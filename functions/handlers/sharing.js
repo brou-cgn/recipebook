@@ -360,7 +360,9 @@ function decodeRecipeLink(ingredient) {
   if (match) {
     const quantityPrefix = match[1].trim();
     return {
-      recipeId: match[2],
+      // Wie im Client (src/utils/recipeLinks.js): Dokument-IDs enthalten nie
+      // Leerzeichen, ein versehentlich gespeichertes gehört nicht zur ID.
+      recipeId: match[2].replace(/\s+/g, ''),
       recipeName: match[3],
       quantityPrefix: quantityPrefix || null,
     };
@@ -744,6 +746,151 @@ exports.getSharedRecipesByIds = onCall(
           .filter((snap) => snap.exists)
           .map((snap) => ({id: snap.id, ...snap.data()}));
 
+      return {recipes};
+    },
+);
+
+/**
+ * Höchstens so viele verlinkte Rezepte liest ein Freigabe-Link, alle Stufen
+ * zusammen (öffentliche Share-Endpunkte begrenzen ihre Lesezugriffe, Tech-Check F8).
+ */
+const MAX_SHARED_LINKED_RECIPES = 50;
+
+/** Obergrenze für die Abfrage der öffentlichen Listen (es gibt eine Systemliste). */
+const MAX_PUBLIC_GROUPS = 20;
+
+/**
+ * Als wer ein Freigabe-Link bei der Sichtbarkeit verlinkter Rezepte zählt
+ * (isVisibleToUser): ein Gast ohne eigene Rezepte und ohne Adminrechte.
+ */
+const SHARE_LINK_VIEWER = {id: 'freigabe-link', isAdmin: false};
+
+/**
+ * Ob ein Verlinkungsziel eine Dokument-ID sein kann. Eine kaputte Verlinkung
+ * (z. B. mit „/") darf keinen Pfad außerhalb von /recipes lesen.
+ * @param {string} id - Rezept-ID aus der Verlinkung
+ * @return {boolean}
+ */
+function isValidLinkedRecipeId(id) {
+  return typeof id === 'string' && id.length > 0 && id.length <= 128 &&
+    !id.includes('/') && id !== '.' && id !== '..' && !/^__.*__$/.test(id);
+}
+
+/**
+ * IDs der in den Zutaten verlinkten Rezepte (#recipe:{id}:{name}), in ihrer
+ * Reihenfolge und ohne Doppelte. Zwischenüberschriften zählen nicht.
+ * @param {Array} ingredients - Zutaten eines Rezepts (Texte oder {type, text})
+ * @return {string[]}
+ */
+function collectLinkedRecipeIds(ingredients) {
+  const ids = [];
+  (Array.isArray(ingredients) ? ingredients : []).forEach((ing) => {
+    if (ing && typeof ing === 'object' && ing.type === 'heading') return;
+    const link = decodeRecipeLink(typeof ing === 'string' ? ing : ing?.text);
+    if (link && isValidLinkedRecipeId(link.recipeId) && !ids.includes(link.recipeId)) {
+      ids.push(link.recipeId);
+    }
+  });
+  return ids;
+}
+
+/**
+ * Listen, in denen ein Freigabe-Link verlinkte Rezepte sehen darf: alle
+ * öffentlichen und, wenn das geteilte Rezept selbst an eine Liste gebunden ist
+ * (für Gäste nicht sichtbar), diese Liste. Wer den Link hat, sieht ein Rezept
+ * dieser Liste schon; ein verlinktes Rezept derselben Liste gehört dazu.
+ * Rezepte anderer Listen bleiben zu, wie in der App für Mitglieder außerhalb
+ * der Liste.
+ * @param {object} db - Firestore-Instanz
+ * @param {Object} sharedRecipe - Das geteilte Rezept (mit id)
+ * @return {Promise<Map<string, {type: string, memberIds: string[]}>>}
+ */
+async function shareLinkGroups(db, sharedRecipe) {
+  const publicGroups = await db.collection('groups')
+      .where('type', '==', 'public')
+      .limit(MAX_PUBLIC_GROUPS)
+      .get();
+  const groupsById = new Map(
+      publicGroups.docs.map((d) => [d.id, {type: 'public', memberIds: []}]),
+  );
+  if (sharedRecipe.groupId && !isVisibleToUser(sharedRecipe, SHARE_LINK_VIEWER, groupsById)) {
+    groupsById.set(sharedRecipe.groupId, {type: 'list', memberIds: [SHARE_LINK_VIEWER.id]});
+  }
+  return groupsById;
+}
+
+/**
+ * Verlinkte Rezepte, die ein Freigabe-Link mit öffnet: die in den Zutaten des
+ * geteilten Rezepts verlinkten und Stufe für Stufe die in deren Zutaten.
+ * Geliefert wird nur, was kein Entwurf ist (Entwürfe sind nicht per Link
+ * teilbar, Tech-Check S2), kein laufender Import und öffentlich oder in der
+ * Liste des geteilten Rezepts (shareLinkGroups). Was nicht geliefert wird,
+ * wird auch nicht weiterverfolgt. Gelesen werden höchstens
+ * MAX_SHARED_LINKED_RECIPES Dokumente.
+ * @param {object} db - Firestore-Instanz
+ * @param {Object} sharedRecipe - Das geteilte Rezept (mit id)
+ * @return {Promise<Object[]>} Verlinkte Rezepte mit id, in der gefundenen Reihenfolge
+ */
+async function loadSharedLinkedRecipes(db, sharedRecipe) {
+  const seen = new Set([sharedRecipe.id]);
+  let pending = collectLinkedRecipeIds(sharedRecipe.ingredients).filter((id) => !seen.has(id));
+  if (pending.length === 0) return [];
+
+  const groupsById = await shareLinkGroups(db, sharedRecipe);
+  const linkedRecipes = [];
+  let reads = 0;
+  while (pending.length > 0 && reads < MAX_SHARED_LINKED_RECIPES) {
+    const batch = pending.slice(0, MAX_SHARED_LINKED_RECIPES - reads);
+    reads += batch.length;
+    batch.forEach((id) => seen.add(id));
+    const snaps = await Promise.all(
+        batch.map((id) => db.collection('recipes').doc(id).get()),
+    );
+    const next = [];
+    snaps.forEach((snap) => {
+      if (!snap.exists) return;
+      const recipe = {id: snap.id, ...snap.data()};
+      if (recipe.isPrivate || !isVisibleToUser(recipe, SHARE_LINK_VIEWER, groupsById)) return;
+      linkedRecipes.push(recipe);
+      collectLinkedRecipeIds(recipe.ingredients).forEach((id) => {
+        if (!seen.has(id) && !next.includes(id)) next.push(id);
+      });
+    });
+    pending = next;
+  }
+  return linkedRecipes;
+}
+
+/**
+ * Cloud Function: verlinkte Rezepte eines geteilten Rezepts (Freigabe-Link,
+ * ohne Login).
+ *
+ * Die Rezeptansicht öffnet ein verlinktes Rezept (Zutat „#recipe:{id}:{name}")
+ * nur, wenn sie es vorliegen hat; auf der Freigabe-Seite hat sie nur das
+ * geteilte Rezept. Gäste und Abgemeldete lesen /recipes nicht direkt
+ * (firestore.rules), deshalb kommen die verlinkten Rezepte von hier. Die
+ * shareId ist die einzige Berechtigung; was sie freigibt, regelt
+ * loadSharedLinkedRecipes.
+ */
+exports.getSharedLinkedRecipes = onCall(
+    {region: 'us-central1', cors: ALLOWED_ORIGINS, invoker: 'public'},
+    async (request) => {
+      const shareId = typeof request.data?.shareId === 'string' ?
+        request.data.shareId.trim() : '';
+      assertValidShareId(shareId);
+
+      const db = getFirestore();
+      const snapshot = await db
+          .collection('recipes')
+          .where('shareId', '==', shareId)
+          .limit(1)
+          .get();
+      if (snapshot.empty) {
+        throw new HttpsError('not-found', 'Rezept nicht gefunden');
+      }
+
+      const recipeDoc = snapshot.docs[0];
+      const recipes = await loadSharedLinkedRecipes(db, {id: recipeDoc.id, ...recipeDoc.data()});
       return {recipes};
     },
 );

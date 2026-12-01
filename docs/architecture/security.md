@@ -97,6 +97,21 @@ Die Prüfung liegt serverseitig in `functions/index.js`, nicht nur in der UI:
 - **`backfillTextUebersetzungen`** (Übersetzungen von Listen, Menüs und Events für den Bestand nachtragen, Einstellungen › KI): nur `admin` (Rolle über `requireAiCaller`, danach Admin-Prüfung). Geht Listen, Menüs und Events nacheinander durch, seitenweise nach Dokument-ID bzw. Pfad (Collection-Group `events`) mit Cursor (höchstens 50 Dokumente je Aufruf, Cursor geprüft), bis zu 25 Dokumente je Gemini-Aufruf, schreibt wie die Trigger nur `textUebersetzung` mit Vorbedingung. Jedes übersetzte Dokument zählt gegen das Titel-Tageslimit des Admins in `aiTitelUebersetzungLimits` (10000).
 - **Tageslimits** je Person und Berliner Tag, Zähler nur per Admin SDK: `aiScanLimits` (Scans und Importe, auch für die Kurzbefehl-Endpunkte), `aiRephraseLimits` (Umformulieren), `aiVersionLimits` (`applyRecipeVersionChanges`, Admin 1000, Moderator 100, Mitglied 40), `aiNutritionLimits` (`parseIngredientAmountG`, `calculateNutritionFromOpenFoodFacts`, `generateNutritionFromReference`; Admin 5000, Moderator 1000, Mitglied 500), `aiWeinprofilLimits` (`generateWeinprofile` und `backfillWeinprofile`, gezählt je von Gemini geschätztes Rezept, übersprungene Rezepte mit aktuellem Profil zählen nicht; Grenzen wie `aiNutritionLimits`), `aiTitelUebersetzungLimits` (`uebersetzeRezeptTitel` gemeinsam unter `automatik`, 3000 Titel; `uebersetzeListenTexte`, `uebersetzeMenueTexte` und `uebersetzeEventTexte` gemeinsam unter `automatikTexte`, 1000 Dokumente; `backfillTitelUebersetzungen` und `backfillTextUebersetzungen` je Admin, zusammen 10000 Titel, Listen, Menüs und Events), `aiInhaltUebersetzungLimits` (`uebersetzeRezeptInhalt` gemeinsam unter `automatik`, 1000 Rezepte; `backfillInhaltUebersetzungen` je Admin, 3000 Rezepte), `aiListenUebersetzungLimits` (`uebersetzeListenwerte` je Admin, 100 Aufrufe; `uebersetzeListenwerteAutomatisch` gemeinsam unter `automatik`, 50 Aufrufe zu je bis zu 100 Werten). Ist der Zähler nicht prüfbar, wird der Aufruf abgelehnt. Der Import-Sweeper `recoverStuckImportJobs` hat einen eigenen Zähler `importSweeperLimits` (20 Neustarts je Autor und Tag, Tech-Check S21), damit hängengebliebene App-Imports nicht gegen das Scan-Limit zählen; ist er nicht prüfbar, bleibt der Job liegen und wird im nächsten Lauf erneut geprüft.
 
+## Freigabe-Links (Cloud Functions ohne Login)
+
+Gäste und Abgemeldete lesen `recipes` nicht direkt; geteilte Rezepte und Menüs kommen über öffentliche
+Callables (`invoker: 'public'`, CORS auf die App-Adressen) in `functions/handlers/sharing.js`. Einzige
+Berechtigung ist die `shareId` (UUID, wird vor dem Zugriff geprüft).
+
+- **`getSharedRecipeByShareId`**, **`getSharedMenuByShareId`**: das Rezept bzw. Menü mit dieser `shareId`.
+- **`getSharedRecipesByIds`**: nur Rezepte, die im geteilten Menü stehen (höchstens 100 IDs je Aufruf).
+- **`getSharedLinkedRecipes`**: die in den Zutaten des geteilten Rezepts verlinkten Rezepte (`#recipe:{id}:{name}`),
+  Stufe für Stufe weiter, höchstens 50 gelesene Rezepte je Aufruf. Geliefert wird ein verlinktes Rezept nur, wenn
+  es kein Entwurf und kein laufender Import ist und öffentlich ist (ohne Liste, öffentliche Liste oder
+  veröffentlicht) oder in derselben Liste liegt wie das geteilte Rezept, sofern dieses selbst nur für die Liste
+  sichtbar ist: Wer den Link hat, sieht diese Liste schon. Was nicht geliefert wird, wird nicht weiterverfolgt.
+  Die Freigabe-Seite ruft die Function auch für angemeldete Mitglieder auf, damit ein Link für alle dasselbe zeigt.
+
 ## Serverseitige Abrufe fremder Seiten
 
 - **Link-Vorschau** (`functions/linkVorschau.js`, genutzt von `wichtelTeilnahme` beim Speichern eines

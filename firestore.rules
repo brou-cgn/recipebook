@@ -122,7 +122,8 @@ service cloud.firestore {
       // Direct reads are for signed-in users with a profile only. Anonymous
       // guests and signed-out visitors get recipes through Cloud Functions that
       // apply the visibility filter server-side: getGuestRecipes (guest list),
-      // getSharedRecipeByShareId/getSharedRecipesByIds (share links). The rules
+      // getSharedRecipeByShareId/getSharedRecipesByIds/getSharedLinkedRecipes
+      // (share links). The rules
       // cannot express "public, no draft, not list-locked", and a shareId clause
       // here would let anyone enumerate every shared recipe with a range query.
       allow get, list: if isAnyUser() && !isAnonymous();

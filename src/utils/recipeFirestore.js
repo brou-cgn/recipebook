@@ -356,6 +356,31 @@ export const getRecipeByShareId = async (shareId) => {
 };
 
 /**
+ * Verlinkte Rezepte eines geteilten Rezepts (Zutaten „#recipe:…“) für die
+ * Freigabe-Seite, auch mehrstufig. Läuft für alle über die Cloud Function
+ * getSharedLinkedRecipes: Sie entscheidet, was der Link mit freigibt
+ * (kein Entwurf, öffentlich oder in der Liste des geteilten Rezepts), für
+ * Gäste wie für angemeldete Mitglieder gleich.
+ * Ohne Antwort (Fehler, Function noch nicht deployt) eine leere Liste: Das
+ * Rezept selbst bleibt lesbar, nur die Verlinkungen öffnen dann nicht.
+ * @param {string} shareId - The shareId of the shared recipe
+ * @returns {Promise<Array>} Linked recipes (with id)
+ */
+export const getSharedLinkedRecipes = async (shareId) => {
+  try {
+    const getLinkedRecipes = httpsCallable(functions, 'getSharedLinkedRecipes');
+    const result = await getLinkedRecipes({ shareId });
+    return Array.isArray(result?.data?.recipes) ? result.data.recipes : [];
+  } catch (error) {
+    // Unbekannter Link: Das meldet schon getRecipeByShareId (Seite „nicht gefunden“)
+    if (error?.code !== 'functions/not-found') {
+      console.error('Error loading linked recipes for share:', error);
+    }
+    return [];
+  }
+};
+
+/**
  * Enable sharing for a recipe by generating a shareId
  * @param {string} recipeId - ID of the recipe
  * @returns {Promise<string>} Promise resolving to the generated shareId
