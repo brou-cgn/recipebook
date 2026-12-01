@@ -21,6 +21,20 @@ updates:
     groups:
       frontend-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # firebase-admin 14 entfernt die Namespace-API (siehe /functions unten). Im
+      # Root-Ordner nutzen es nur die Migrationsskripte unter scripts/, alle noch
+      # mit admin.firestore() usw.; kein Test führt sie aus, die CI bliebe grün
+      # (PR #3804, geschlossen am 01.12.2026). Sperre entfernen, sobald die
+      # Skripte auf modulare Imports (firebase-admin/firestore usw.) umgestellt sind.
+      - dependency-name: firebase-admin
+        update-types: ["version-update:semver-major"]
+      # Babel 8: @babel/preset-env 7 und workbox-build (vite-plugin-pwa) verlangen
+      # @babel/core 7, npm ci scheitert mit ERESOLVE (PR #3805, geschlossen am
+      # 01.12.2026). Babel dient nur Jest (jest.config.js). Sperre entfernen, wenn
+      # workbox-build Babel 8 akzeptiert, dann core und Presets zusammen heben.
+      - dependency-name: "@babel/*"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: chore
 
