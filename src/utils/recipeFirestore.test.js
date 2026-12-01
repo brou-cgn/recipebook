@@ -69,6 +69,7 @@ import {
   initializeRecipeCounts,
   getRecipeByShareId,
   getRecipesByIds,
+  getSharedLinkedRecipes,
   enableRecipeSharing,
   disableRecipeSharing
 } from './recipeFirestore';
@@ -599,6 +600,53 @@ describe('Recipe Firestore - Share Functionality', () => {
       expect(result).toEqual([{ id: 'recipe-1', title: 'Recipe 1' }]);
       expect(mockHttpsCallable).not.toHaveBeenCalled();
       expect(mockGetDoc).toHaveBeenCalled();
+    });
+  });
+
+  // Verlinkte Rezepte der Freigabe-Seite: Was der Link mit freigibt, entscheidet die Function,
+  // deshalb auch für angemeldete Mitglieder kein direkter Lesezugriff.
+  describe('getSharedLinkedRecipes', () => {
+    it.each([
+      ['Gast (abgemeldet)', null],
+      ['angemeldetes Mitglied', { uid: 'user-1' }],
+    ])('lädt über die Callable: %s', async (_name, user) => {
+      mockAuth.currentUser = user;
+      const callable = jest.fn().mockResolvedValue({
+        data: { recipes: [{ id: 'teig', title: 'Pizzateig' }] }
+      });
+      mockHttpsCallable.mockReturnValue(callable);
+
+      const result = await getSharedLinkedRecipes('share-id-1');
+
+      expect(mockHttpsCallable).toHaveBeenCalledWith(mockFunctions, 'getSharedLinkedRecipes');
+      expect(callable).toHaveBeenCalledWith({ shareId: 'share-id-1' });
+      expect(result).toEqual([{ id: 'teig', title: 'Pizzateig' }]);
+      expect(mockGetDoc).not.toHaveBeenCalled();
+      expect(mockGetDocs).not.toHaveBeenCalled();
+    });
+
+    it('gibt bei einem Fehler eine leere Liste zurück', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      mockHttpsCallable.mockReturnValue(jest.fn().mockRejectedValue({ code: 'functions/internal' }));
+
+      await expect(getSharedLinkedRecipes('share-id-1')).resolves.toEqual([]);
+      expect(consoleSpy).toHaveBeenCalled();
+      consoleSpy.mockRestore();
+    });
+
+    it('meldet einen unbekannten Link nicht als Fehler und gibt eine leere Liste zurück', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      mockHttpsCallable.mockReturnValue(jest.fn().mockRejectedValue({ code: 'functions/not-found' }));
+
+      await expect(getSharedLinkedRecipes('share-id-1')).resolves.toEqual([]);
+      expect(consoleSpy).not.toHaveBeenCalled();
+      consoleSpy.mockRestore();
+    });
+
+    it('gibt bei einer unerwarteten Antwort eine leere Liste zurück', async () => {
+      mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({ data: {} }));
+
+      await expect(getSharedLinkedRecipes('share-id-1')).resolves.toEqual([]);
     });
   });
 
