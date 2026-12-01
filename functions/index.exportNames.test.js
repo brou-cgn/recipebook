@@ -32,6 +32,7 @@ const EXPECTED_EXPORTS = [
   'generateWeinprofile',
   'getGuestRecipes',
   'getRecipeOptionsShortcut',
+  'getSharedLinkedRecipes',
   'getSharedMenuByShareId',
   'getSharedRecipeByShareId',
   'getSharedRecipesByIds',

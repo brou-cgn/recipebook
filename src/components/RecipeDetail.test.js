@@ -3659,6 +3659,107 @@ describe('RecipeDetail - Shared-View optional-loader guards', () => {
   });
 });
 
+// Freigabe-Link: Die Freigabe-Seite gibt die verlinkten Rezepte, die der Link mit freigibt, als
+// allRecipes mit (SharePage). Was fehlt, ist für den Gast eine normale Zutat.
+describe('RecipeDetail - Freigabe-Link: verlinkte Rezepte', () => {
+  const gast = { id: 'anonymous', vorname: 'Gast', nachname: '' };
+  const pizza = {
+    id: 'pizza',
+    title: 'Pizza',
+    authorId: 'user-owner',
+    portionen: 4,
+    ingredients: ['1 Teil #recipe:teig:Pizzateig', '2 EL #recipe:pesto:Basilikumpesto', '#recipe:oel:Chiliöl', '100 g Mozzarella'],
+    steps: ['Backen'],
+  };
+  const teig = {
+    id: 'teig',
+    title: 'Pizzateig',
+    authorId: 'user-owner',
+    portionen: 4,
+    ingredients: ['500 g Mehl', '#recipe:sauerteig:Sauerteig'],
+    steps: ['Kneten'],
+  };
+  const sauerteig = {
+    id: 'sauerteig',
+    title: 'Sauerteig',
+    authorId: 'user-owner',
+    portionen: 4,
+    ingredients: ['Roggenmehl'],
+    steps: ['Füttern'],
+  };
+
+  beforeEach(() => {
+    // Desktop: Schließen-Knopf in der Kopfzeile (andere Tests stellen die Breite um)
+    Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 1024 });
+    window.dispatchEvent(new Event('resize'));
+  });
+
+  const zeigeGeteilt = async (allRecipes, onBack = () => {}) => {
+    await act(async () => {
+      render(
+        <RecipeDetail
+          recipe={pizza}
+          allRecipes={allRecipes}
+          onBack={onBack}
+          currentUser={gast}
+          isSharedView={true}
+        />
+      );
+    });
+  };
+  const titel = () => screen.getByRole('heading', { level: 1 }).textContent;
+
+  test('öffnet ein mitgeliefertes verlinktes Rezept und darin das nächste, Schließen führt Stufe für Stufe zurück', async () => {
+    const onBack = jest.fn();
+    await zeigeGeteilt([teig, sauerteig], onBack);
+
+    fireEvent.click(screen.getByRole('button', { name: /Pizzateig/ }));
+    expect(titel()).toBe('Pizzateig');
+    fireEvent.click(screen.getByRole('button', { name: /Sauerteig/ }));
+    expect(titel()).toBe('Sauerteig');
+
+    const schliessen = () => document.querySelector('.recipe-detail-header .recipe-detail__close');
+    fireEvent.click(schliessen());
+    expect(titel()).toBe('Pizzateig');
+    fireEvent.click(schliessen());
+    expect(titel()).toBe('Pizza');
+    expect(onBack).not.toHaveBeenCalled();
+    // Erst vom geteilten Rezept aus verlässt Schließen die Freigabe-Seite
+    fireEvent.click(schliessen());
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('zeigt ein nicht mitgeliefertes verlinktes Rezept als normale Zutat, ohne Knopf und ohne Hinweis', async () => {
+    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
+    await zeigeGeteilt([teig]);
+
+    expect(screen.queryByRole('button', { name: /Basilikumpesto/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Chiliöl/ })).not.toBeInTheDocument();
+    const zutaten = Array.from(document.querySelectorAll('.ingredients-list li')).map((li) => li.textContent);
+    expect(zutaten).toContain('2 EL Basilikumpesto');
+    expect(zutaten).toContain('Chiliöl');
+    // Das mitgelieferte bleibt ein Knopf
+    expect(screen.getByRole('button', { name: /Pizzateig/ })).toBeInTheDocument();
+    expect(alertSpy).not.toHaveBeenCalled();
+    alertSpy.mockRestore();
+  });
+
+  test('ohne Freigabe-Link bleibt eine Verlinkung ohne Rezept ein Knopf (Hinweis zum Neu-Verlinken)', async () => {
+    await act(async () => {
+      render(
+        <RecipeDetail
+          recipe={pizza}
+          allRecipes={[teig]}
+          onBack={() => {}}
+          currentUser={{ id: 'user-owner', vorname: 'Test', nachname: 'User' }}
+        />
+      );
+    });
+
+    expect(screen.getByRole('button', { name: /Basilikumpesto/ })).toBeInTheDocument();
+  });
+});
+
 describe('RecipeDetail - Kulinarik icon', () => {
   const currentUser = {
     id: 'user-1',
