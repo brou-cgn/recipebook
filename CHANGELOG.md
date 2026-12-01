@@ -71,6 +71,7 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 - GitHub Actions Workflow erweitert um automatisches Version-Bumping
 
 ### Behoben
+- Geteilte Rezepte: Wer ein Rezept über einen Freigabe-Link öffnet, kann jetzt auch die darin verlinkten Rezepte öffnen (Zutat wie „1 Teil Pizzateig“), auch über mehrere Stufen; Schließen führt von dort zurück zum geteilten Rezept. Bisher kam nur der Hinweis, die Zutat neu zu verlinken. Mit geöffnet werden verlinkte Rezepte, die keine Entwürfe sind und öffentlich oder in derselben Liste wie das geteilte Rezept liegen; andere erscheinen als normale Zutat. Die Einkaufsliste auf der Freigabe-Seite übernimmt jetzt auch die Zutaten der verlinkten Rezepte.
 - „Rückgängig“ nach dem Entfernen ist am Handy wieder erreichbar: Der Hinweis lag hinter der unteren Navigation und ließ sich dort weder lesen noch antippen. Er erscheint jetzt darüber, in allen Bereichen mit unterer Navigation.
 - Drucklayout: Gespeicherte Druckformate gelten nach einem Neuladen der App sofort. Vorher druckte die App bis zu einer Stunde weiter mit dem alten Stand, weil der Zwischenspeicher der Einstellungen beim Speichern nicht mitgeführt wurde.
 - Zeitleiste in „Mein Kochbuch“: Einträge zwischen Mitternacht und 1 Uhr (Sommerzeit 2 Uhr) landeten beim Vortag, weil nach dem Tag in UTC gruppiert wurde; jetzt zählt der Kalendertag in Ortszeit, wie beim angezeigten Datum.
