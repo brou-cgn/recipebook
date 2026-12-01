@@ -1811,6 +1811,13 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
         ? scaleIngredient(recipeLink.quantityPrefix)
         : '';
       
+      // Freigabe-Link: Ein verlinktes Rezept, das der Link nicht mitliefert (Entwurf,
+      // fremde Liste, gelöscht), ist für den Gast eine normale Zutat. Als Knopf führte
+      // es nur zum Hinweis, die Zutat neu zu verlinken – das kann er nicht.
+      if (isSharedView && !linkedRecipe) {
+        return <li key={index}>{scaledQuantity ? `${scaledQuantity} ${displayName}` : displayName}</li>;
+      }
+
       return (
         <li key={index} className="ingredient-with-link">
           {scaledQuantity && <span>{scaledQuantity} </span>}

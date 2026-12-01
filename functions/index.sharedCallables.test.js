@@ -18,12 +18,21 @@ function loadFunctionsModule(state = {}) {
   const recipesByShareId = state.recipesByShareId || new Map();
   const menusByShareId = state.menusByShareId || new Map();
   const recipesById = state.recipesById || new Map();
+  const publicGroupIds = state.publicGroupIds || [];
+  // Gelesene Rezept-IDs (doc().get()), damit Tests die Obergrenze prüfen können
+  const docReads = state.docReads || [];
 
   const db = {
     collection: (name) => ({
       where: (field, _op, value) => ({
         limit: () => ({
           get: async () => {
+            if (name === 'groups' && field === 'type' && value === 'public') {
+              return {
+                empty: publicGroupIds.length === 0,
+                docs: publicGroupIds.map((id) => ({id, data: () => ({type: 'public'})})),
+              };
+            }
             if (field !== 'shareId') return {empty: true, docs: []};
             if (name === 'recipes') {
               const entry = recipesByShareId.get(value);
@@ -47,6 +56,7 @@ function loadFunctionsModule(state = {}) {
       }),
       doc: (id) => ({
         get: async () => {
+          docReads.push(id);
           const data = recipesById.get(id);
           return {
             exists: Boolean(data),
@@ -145,6 +155,7 @@ test('shared callable functions are public and have CORS', () => {
     'getSharedRecipeByShareId',
     'getSharedMenuByShareId',
     'getSharedRecipesByIds',
+    'getSharedLinkedRecipes',
   ];
 
   functionNames.forEach((name) => {
@@ -229,4 +240,177 @@ test('Freigaben liefern Weinbegleitung des Menüs und Weinprofile der Rezepte mi
   assert.deepEqual(menu.menu.weinbegleitung, weinbegleitung);
   assert.deepEqual(rezepte.recipes[0].weinprofil, weinprofil);
   assert.deepEqual(rezept.recipe.weinprofil, weinprofil);
+});
+
+// Verlinkte Rezepte auf der Freigabe-Seite (Zutat „#recipe:{id}:{name}"): Ohne sie öffnet ein Gast
+// aus dem geteilten Rezept heraus kein verlinktes Rezept.
+const LINK_SHARE_ID = '81a9ba26-c6e0-4fde-8501-340c248ae246';
+
+const sharedRecipeWith = (data, id = 'geteilt') => new Map([[LINK_SHARE_ID, {id, data}]]);
+const linkedIdsOf = (result) => result.recipes.map((recipe) => recipe.id);
+
+test('getSharedLinkedRecipes liefert verlinkte Rezepte über mehrere Stufen, ohne Doppelte und Kreise', async () => {
+  const {mod} = loadFunctionsModule({
+    recipesByShareId: sharedRecipeWith({
+      title: 'Pizza',
+      ingredients: [
+        {type: 'heading', text: 'Teig'},
+        '1 Teil #recipe:teig:Pizzateig',
+        {type: 'ingredient', text: '200 ml #recipe:sauce:Tomatensoße'},
+        // Leerzeichen in der ID (kam in Produktion vor) gehört nicht dazu: dasselbe Rezept
+        '#recipe:te ig:Pizzateig',
+        '#recipe:pizza:Pizza',
+        '100 g Mozzarella',
+      ],
+    }, 'pizza'),
+    recipesById: new Map([
+      ['teig', {title: 'Pizzateig', ingredients: ['500 g Mehl', '#recipe:sauerteig:Sauerteig']}],
+      ['sauce', {title: 'Tomatensoße', ingredients: ['#recipe:pizza:Pizza', '#recipe:teig:Pizzateig']}],
+      ['sauerteig', {title: 'Sauerteig', ingredients: ['Roggenmehl']}],
+    ]),
+  });
+
+  const result = await mod.getSharedLinkedRecipes({data: {shareId: LINK_SHARE_ID}});
+
+  assert.deepEqual(linkedIdsOf(result), ['teig', 'sauce', 'sauerteig']);
+  assert.deepEqual(result.recipes[0], {
+    id: 'teig',
+    title: 'Pizzateig',
+    ingredients: ['500 g Mehl', '#recipe:sauerteig:Sauerteig'],
+  });
+});
+
+test('getSharedLinkedRecipes liefert keine Entwürfe, keine laufenden Importe und keine Rezepte fremder Listen', async () => {
+  const docReads = [];
+  const {mod} = loadFunctionsModule({
+    docReads,
+    publicGroupIds: ['oeffentlich'],
+    recipesByShareId: sharedRecipeWith({
+      title: 'Hauptgericht',
+      groupId: 'oeffentlich',
+      ingredients: [
+        '#recipe:ohne-liste:Ohne Liste',
+        '#recipe:oeffentliche-liste:In der öffentlichen Liste',
+        '#recipe:veroeffentlicht:Aus einer Liste veröffentlicht',
+        '#recipe:entwurf:Entwurf',
+        '#recipe:import:Import läuft',
+        '#recipe:fremde-liste:Fremde Liste',
+        '#recipe:geloescht:Gelöscht',
+      ],
+    }),
+    recipesById: new Map([
+      ['ohne-liste', {title: 'Ohne Liste'}],
+      ['oeffentliche-liste', {title: 'In der öffentlichen Liste', groupId: 'oeffentlich'}],
+      ['veroeffentlicht', {title: 'Veröffentlicht', groupId: 'familie', publishedToPublic: true}],
+      // Entwurf bleibt zu, selbst wenn die Autor-ID der des Links gliche
+      ['entwurf', {title: 'Entwurf', isPrivate: true, authorId: 'freigabe-link'}],
+      ['import', {title: 'Import läuft', isTemp: true}],
+      ['fremde-liste', {title: 'Fremde Liste', groupId: 'familie', ingredients: ['#recipe:dahinter:Dahinter']}],
+      ['dahinter', {title: 'Dahinter'}],
+    ]),
+  });
+
+  const result = await mod.getSharedLinkedRecipes({data: {shareId: LINK_SHARE_ID}});
+
+  assert.deepEqual(linkedIdsOf(result), ['ohne-liste', 'oeffentliche-liste', 'veroeffentlicht']);
+  // Was nicht geliefert wird, wird auch nicht weiterverfolgt
+  assert.ok(!docReads.includes('dahinter'));
+});
+
+test('getSharedLinkedRecipes liefert bei einem Listen-Rezept auch verlinkte Rezepte derselben Liste', async () => {
+  const {mod} = loadFunctionsModule({
+    publicGroupIds: ['oeffentlich'],
+    recipesByShareId: sharedRecipeWith({
+      title: 'Omas Rouladen',
+      groupId: 'familie',
+      ingredients: ['#recipe:rotkohl:Omas Rotkohl', '#recipe:kloesse:Klöße', '#recipe:sosse:Soße', '#recipe:salat:Salat'],
+    }),
+    recipesById: new Map([
+      ['rotkohl', {title: 'Omas Rotkohl', groupId: 'familie', ingredients: ['#recipe:gewuerz:Gewürzmischung']}],
+      ['kloesse', {title: 'Klöße', groupId: 'freunde'}],
+      ['sosse', {title: 'Soße', groupId: 'familie', isPrivate: true}],
+      ['salat', {title: 'Salat', groupId: 'oeffentlich'}],
+      ['gewuerz', {title: 'Gewürzmischung', groupId: 'familie'}],
+    ]),
+  });
+
+  const result = await mod.getSharedLinkedRecipes({data: {shareId: LINK_SHARE_ID}});
+
+  assert.deepEqual(linkedIdsOf(result), ['rotkohl', 'salat', 'gewuerz']);
+});
+
+test('getSharedLinkedRecipes öffnet bei einem für alle sichtbaren Rezept keine Listen-Rezepte', async () => {
+  // Das geteilte Rezept liegt in „familie", ist aber veröffentlicht: Seinen Link kann jeder weitergeben,
+  // die Liste bleibt trotzdem zu – wie in der App für Mitglieder außerhalb der Liste.
+  const {mod} = loadFunctionsModule({
+    recipesByShareId: sharedRecipeWith({
+      title: 'Omas Rouladen',
+      groupId: 'familie',
+      publishedToPublic: true,
+      ingredients: ['#recipe:rotkohl:Omas Rotkohl'],
+    }),
+    recipesById: new Map([
+      ['rotkohl', {title: 'Omas Rotkohl', groupId: 'familie'}],
+    ]),
+  });
+
+  const result = await mod.getSharedLinkedRecipes({data: {shareId: LINK_SHARE_ID}});
+
+  assert.deepEqual(result, {recipes: []});
+});
+
+test('getSharedLinkedRecipes liest höchstens 50 verlinkte Rezepte', async () => {
+  const ids = Array.from({length: 60}, (_, i) => `r${i}`);
+  const docReads = [];
+  const {mod} = loadFunctionsModule({
+    docReads,
+    recipesByShareId: sharedRecipeWith({
+      title: 'Großes Buffet',
+      ingredients: ids.map((id) => `#recipe:${id}:Rezept ${id}`),
+    }),
+    recipesById: new Map(ids.map((id) => [id, {title: id, ingredients: ['#recipe:weiter:Weiter']}])),
+  });
+
+  const result = await mod.getSharedLinkedRecipes({data: {shareId: LINK_SHARE_ID}});
+
+  assert.equal(docReads.length, 50);
+  assert.equal(result.recipes.length, 50);
+  assert.ok(!docReads.includes('weiter'));
+});
+
+test('getSharedLinkedRecipes liest keine Pfade aus kaputten Verlinkungen und nichts ohne Verlinkung', async () => {
+  const docReads = [];
+  const {mod} = loadFunctionsModule({
+    docReads,
+    recipesByShareId: sharedRecipeWith({
+      title: 'Kaputt',
+      ingredients: ['#recipe:../users/u1:Profil', '#recipe:a/b:Unterpfad', '#recipe:__intern__:Intern', '#recipe:ok:Ok'],
+    }),
+    recipesById: new Map([['ok', {title: 'Ok'}]]),
+  });
+
+  const result = await mod.getSharedLinkedRecipes({data: {shareId: LINK_SHARE_ID}});
+  assert.deepEqual(linkedIdsOf(result), ['ok']);
+  assert.deepEqual(docReads, ['ok']);
+
+  const ohneReads = [];
+  const ohne = loadFunctionsModule({
+    docReads: ohneReads,
+    recipesByShareId: sharedRecipeWith({title: 'Ohne', ingredients: ['200 g Mehl']}),
+  });
+  assert.deepEqual(await ohne.mod.getSharedLinkedRecipes({data: {shareId: LINK_SHARE_ID}}), {recipes: []});
+  assert.deepEqual(ohneReads, []);
+});
+
+test('getSharedLinkedRecipes: unbekannte shareId ergibt not-found, ungültige invalid-argument', async () => {
+  const {mod, MockHttpsError} = loadFunctionsModule();
+
+  await assert.rejects(
+      () => mod.getSharedLinkedRecipes({data: {shareId: LINK_SHARE_ID}}),
+      (err) => err instanceof MockHttpsError && err.code === 'not-found',
+  );
+  await assert.rejects(
+      () => mod.getSharedLinkedRecipes({data: {shareId: 'keine-uuid'}}),
+      (err) => err instanceof MockHttpsError && err.code === 'invalid-argument',
+  );
 });

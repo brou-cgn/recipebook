@@ -11,20 +11,22 @@ import { SpracheProvider } from '../contexts/SpracheContext';
 jest.mock('./RecipeDetail', () => {
   const React = require('react');
   const { useNutritionReference } = require('../contexts/NutritionReferenceContext');
-  return function MockRecipeDetail({ recipe }) {
+  return function MockRecipeDetail({ recipe, allRecipes }) {
     const { rows } = useNutritionReference();
     return (
       <div data-testid="recipe-detail">
-        {recipe?.title} rows:{rows.length}
+        {recipe?.title} rows:{rows.length} verlinkt:{(allRecipes || []).map((r) => r.id).join(',')}
       </div>
     );
   };
 });
 
 const mockGetRecipeByShareId = jest.fn();
+const mockGetSharedLinkedRecipes = jest.fn();
 
 jest.mock('../utils/recipeFirestore', () => ({
   getRecipeByShareId: (...args) => mockGetRecipeByShareId(...args),
+  getSharedLinkedRecipes: (...args) => mockGetSharedLinkedRecipes(...args),
 }));
 
 // Firestore stubs required by NutritionReferenceProvider — use top-level
@@ -49,6 +51,8 @@ function renderWithProvider(ui) {
 describe('SharePage', () => {
   beforeEach(() => {
     mockGetRecipeByShareId.mockReset();
+    mockGetSharedLinkedRecipes.mockReset();
+    mockGetSharedLinkedRecipes.mockResolvedValue([]);
     mockGetDocs.mockResolvedValue({ docs: [] });
     mockGetDoc.mockResolvedValue({ exists: () => false, data: () => null });
   });
@@ -97,9 +101,68 @@ describe('SharePage', () => {
   });
 });
 
+// Gast öffnet ein verlinktes Rezept aus dem geteilten Rezept: Die Rezeptansicht findet es nur in
+// allRecipes, die Freigabe-Seite muss die verlinkten Rezepte also mitgeben.
+describe('SharePage: verlinkte Rezepte', () => {
+  const pizza = {
+    id: 'pizza',
+    title: 'Pizza',
+    ingredients: [{ type: 'heading', text: 'Teig' }, { type: 'ingredient', text: '1 Teil #recipe:teig:Pizzateig' }, '100 g Mozzarella'],
+  };
+
+  beforeEach(() => {
+    mockGetRecipeByShareId.mockReset();
+    mockGetSharedLinkedRecipes.mockReset();
+    mockGetDocs.mockResolvedValue({ docs: [] });
+    mockGetDoc.mockResolvedValue({ exists: () => false, data: () => null });
+  });
+
+  test('gibt die verlinkten Rezepte an die Rezeptansicht weiter', async () => {
+    mockGetRecipeByShareId.mockResolvedValue(pizza);
+    mockGetSharedLinkedRecipes.mockResolvedValue([{ id: 'teig', title: 'Pizzateig' }, { id: 'sauerteig', title: 'Sauerteig' }]);
+
+    await act(async () => {
+      renderWithProvider(<SharePage shareId="share-abc" currentUser={null} onClose={() => {}} />);
+    });
+
+    expect(mockGetSharedLinkedRecipes).toHaveBeenCalledWith('share-abc');
+    expect(screen.getByTestId('recipe-detail')).toHaveTextContent('verlinkt:teig,sauerteig');
+  });
+
+  test('wartet bei einem Rezept mit Verlinkung, bis die verlinkten Rezepte da sind', async () => {
+    let verlinkteFertig;
+    mockGetRecipeByShareId.mockResolvedValue(pizza);
+    mockGetSharedLinkedRecipes.mockImplementation(() => new Promise((resolve) => { verlinkteFertig = resolve; }));
+
+    await act(async () => {
+      renderWithProvider(<SharePage shareId="share-abc" currentUser={null} onClose={() => {}} />);
+    });
+    // Sonst wäre die Verlinkung anfangs ein Knopf, der nichts öffnet
+    expect(screen.queryByTestId('recipe-detail')).not.toBeInTheDocument();
+    expect(screen.getByText('Rezept wird geladen…')).toBeInTheDocument();
+
+    await act(async () => verlinkteFertig([{ id: 'teig', title: 'Pizzateig' }]));
+    expect(screen.getByTestId('recipe-detail')).toHaveTextContent('verlinkt:teig');
+  });
+
+  test('wartet bei einem Rezept ohne Verlinkung nicht auf die verlinkten Rezepte', async () => {
+    mockGetRecipeByShareId.mockResolvedValue({ id: 'salat', title: 'Salat', ingredients: ['1 Kopfsalat'] });
+    mockGetSharedLinkedRecipes.mockImplementation(() => new Promise(() => {}));
+
+    await act(async () => {
+      renderWithProvider(<SharePage shareId="share-abc" currentUser={null} onClose={() => {}} />);
+    });
+
+    expect(screen.getByTestId('recipe-detail')).toHaveTextContent('Salat');
+    expect(screen.getByTestId('recipe-detail')).toHaveTextContent(/verlinkt:$/);
+  });
+});
+
 describe('SharePage: Mehrsprachigkeit (PR 6o)', () => {
   beforeEach(() => {
     mockGetRecipeByShareId.mockReset();
+    mockGetSharedLinkedRecipes.mockReset();
+    mockGetSharedLinkedRecipes.mockResolvedValue([]);
     mockGetDocs.mockResolvedValue({ docs: [] });
     mockGetDoc.mockResolvedValue({ exists: () => false, data: () => null });
   });
