@@ -160,8 +160,10 @@ aktualisieren.
   `events.js`; Kategorie- und Getränke-ID darin bleiben, wie gespeichert). Neue Warnungen in `calculateEventDrinks`
   brauchen dort einen Eintrag mit genau demselben deutschen Text (der Test in `eventAnzeige.test.js` prüft die
   vorhandenen). `formatDrinkSummary` in `EventsPage.js` ist ungenutzt (deutsches Zahlenformat) und kann entfallen.
-- **Eigene Version per Diktat:** Seit PR 6o hört die Spracherkennung in der geltenden Sprache zu, seit PR 6q kommt die
-  Zusammenfassung der KI in dieser Sprache und geänderte Einträge bleiben deutsch (Regel 9). Nach dem Deploy einmal mit
+- **Eigene Version per Diktat:** Seit PR 6q kommt die Zusammenfassung der KI in der geltenden Sprache und geänderte
+  Einträge bleiben deutsch (Regel 9). Den eigenen Mikrofon-Knopf (Spracherkennung des Browsers, seit PR 6o in der
+  geltenden Sprache) gibt es seit 02.12.2026 nicht mehr, diktiert wird über das Mikrofon der System-Tastatur: iOS fragt
+  die Freigabe in der Homescreen-App bei jedem Start neu ab (Eigentümer: „Dann entferne das Mikrofon aus dem Textfeld“). Nach dem Deploy einmal mit
   einer englischen Beschreibung ausprobieren, ob die KI die Regel einhält.
 - **Foto-Scan und Primärsprache:** behoben mit PR #3776 (Tech-Check F23), Sprachauswahl als Hilfe mit PR 6r. Offen: nach
   dem Deploy einmal ein englisches Rezeptfoto scannen, mit und ohne die Auswahl „English“ (erwartet: ein vollständiges
@@ -262,8 +264,8 @@ aktualisieren.
 - Menü- und Event-Namen (PR 6u): `useMenueText` und `useEventName` in `src/hooks/useMenueEventText.js` über
   `uebersetzterText` (`src/i18n/textUebersetzung.js`); Trigger und Backfill wie bei den Listen
 - Restposten (PR 6o): Bilder über `bildDateiFehler` und `bildFehler` (`src/utils/imageUtils.js`, Texte in `allgemein.js`);
-  Meldungen beim Einarbeiten einer Version als `VERSION_MELDUNGEN` (`rezeptansicht.js`), Diktat in `diktat.js`
-  (`src/hooks/useSpeechDictation.js`); Warnungen der Getränkeberechnung als `BERECHNUNG_WARNUNGEN` (`events.js`),
+  Meldungen beim Einarbeiten einer Version als `VERSION_MELDUNGEN` (`rezeptansicht.js`); das Diktat (`diktat.js`,
+  `src/hooks/useSpeechDictation.js`) ist seit 02.12.2026 entfernt; Warnungen der Getränkeberechnung als `BERECHNUNG_WARNUNGEN` (`events.js`),
   angezeigt über `berechnungWarnungAnzeige` (`src/utils/eventAnzeige.js`); Zeitleiste und „Meine Küchenstars“ in
   `chefkochUndMehr.js`
 - Anmeldung und Registrierung (PR 6l): Wörterbuch `src/i18n/texte/anmeldung.js`; Meldungen aus `userManagement.js` mit

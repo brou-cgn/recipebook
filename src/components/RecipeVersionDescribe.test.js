@@ -1,7 +1,7 @@
 import React from 'react';
 import fs from 'fs';
 import path from 'path';
-import { screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../test-utils';
 import RecipeVersionDescribe from './RecipeVersionDescribe';
 import rezeptansichtTexte, { VERSION_MELDUNGEN } from '../i18n/texte/rezeptansicht';
@@ -21,11 +21,6 @@ function setup(overrides = {}) {
 }
 
 const typeText = (value) => fireEvent.change(screen.getByLabelText('Was war anders?'), { target: { value } });
-
-afterEach(() => {
-  delete window.SpeechRecognition;
-  delete window.webkitSpeechRecognition;
-});
 
 test('sendet die getrimmte Beschreibung ab', async () => {
   const props = setup();
@@ -81,29 +76,17 @@ test('Escape ruft onCancel', () => {
   expect(props.onCancel).toHaveBeenCalled();
 });
 
-test('ohne Spracherkennung gibt es keinen Diktier-Button', () => {
-  setup();
-  expect(screen.queryByRole('button', { name: /Diktat/ })).not.toBeInTheDocument();
-});
-
-test('Diktat hängt erkannten Text an das Textfeld an', () => {
-  let instance;
-  window.SpeechRecognition = class {
-    constructor() { instance = this; }
-    start() {}
-    stop() { this.onend?.(); }
-    abort() {}
-  };
-  setup();
-  typeText('Ich habe');
-  fireEvent.click(screen.getByRole('button', { name: 'Diktat starten' }));
-  expect(instance.lang).toBe('de-DE');
-  act(() => {
-    instance.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'Olivenöl genommen' }], { isFinal: true })] });
-  });
-  expect(screen.getByLabelText('Was war anders?')).toHaveValue('Ich habe Olivenöl genommen');
-  fireEvent.click(screen.getByRole('button', { name: 'Diktat beenden' }));
-  expect(screen.getByRole('button', { name: 'Diktat starten' })).toBeInTheDocument();
+test('kein eigener Mikrofon-Knopf, auch wenn der Browser Spracherkennung kennt', () => {
+  // Diktiert wird über das Mikrofon der System-Tastatur: iOS fragt die Freigabe
+  // für einen eigenen Knopf in der Homescreen-App bei jedem Start neu ab.
+  window.SpeechRecognition = class {};
+  try {
+    setup({ hasFab: () => false });
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Version erstellen');
+  } finally {
+    delete window.SpeechRecognition;
+  }
 });
 
 describe('Bearbeiten mit KI (modus „bearbeiten“, Rezeptformular)', () => {
@@ -154,19 +137,7 @@ describe('Mehrsprachigkeit (PR 6o)', () => {
     { sprache },
   );
 
-  function spracherkennung() {
-    const erkennung = {};
-    window.SpeechRecognition = class {
-      constructor() { erkennung.instanz = this; }
-      start() {}
-      stop() { this.onend?.(); }
-      abort() {}
-    };
-    return erkennung;
-  }
-
-  test('Englisch: Dialog, Diktat-Knopf und bekannte Meldung der Cloud Function', async () => {
-    spracherkennung();
+  test('Englisch: Dialog und bekannte Meldung der Cloud Function', async () => {
     const onApply = jest.fn().mockRejectedValue(
       new Error('Tageslimit für Versionsbeschreibungen erreicht (40/40). Versuche es morgen erneut.'),
     );
@@ -174,26 +145,12 @@ describe('Mehrsprachigkeit (PR 6o)', () => {
     expect(screen.getByRole('dialog', { name: 'Create your own version' })).toBeInTheDocument();
     const feld = screen.getByLabelText('What was different?');
     expect(feld).toHaveAttribute('placeholder', 'What did you do differently?');
-    expect(screen.getByRole('button', { name: 'Start dictation' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create version' })).toHaveAttribute('title', 'Continue without a description');
 
     fireEvent.change(feld, { target: { value: 'Olive oil instead of butter' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create version' }));
     expect(await screen.findByRole('alert'))
       .toHaveTextContent('Daily limit for version descriptions reached (40/40). Try again tomorrow.');
-  });
-
-  test('Französisch: die Spracherkennung hört französisch zu, ihre Fehler erscheinen französisch', () => {
-    const erkennung = spracherkennung();
-    zeige('fr');
-    expect(screen.getByLabelText('Qu’est-ce qui était différent ?')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Lancer la dictée' }));
-    expect(erkennung.instanz.lang).toBe('fr-FR');
-    expect(screen.getByRole('button', { name: 'Arrêter la dictée' })).toBeInTheDocument();
-    act(() => {
-      erkennung.instanz.onerror({ error: 'no-speech' });
-    });
-    expect(screen.getByRole('alert')).toHaveTextContent('Rien n’a été compris. Réessaie.');
   });
 
   test('ohne Meldung kommt der eigene Ersatztext, eine unbekannte Meldung bleibt, wie sie ist', async () => {

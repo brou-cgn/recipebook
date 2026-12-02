@@ -4,8 +4,7 @@
  * die übrige Ansicht seit PR 6a. Noch deutsch: der Abgleich der ingredientIDs vor dem Berechnen der
  * Nährwerte (kommt mit den Nährwerten, PR 6b). Aufbau und Regeln: src/i18n/texte.js.
  * Seit PR 6o auch die Seite eines geteilten Rezepts (src/components/SharePage.js; ohne Anmeldung in
- * der Sprache des Browsers) und der Dialog „Eigene Version erstellen“ (src/components/RecipeVersionDescribe.js);
- * die Texte seines Mikrofon-Knopfs und der Spracherkennung stehen in src/i18n/texte/diktat.js.
+ * der Sprache des Browsers) und der Dialog „Eigene Version erstellen“ (src/components/RecipeVersionDescribe.js).
  */
 // Geschütztes Leerzeichen: im Französischen vor : ? ! ; und innerhalb von « ».
 const NBSP = '\u00a0';
