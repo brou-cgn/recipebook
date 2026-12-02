@@ -3343,7 +3343,7 @@ describe('RecipeForm - Signature Sentence', () => {
     ));
   });
 
-  test('does not append signature sentence when editing existing recipe', async () => {
+  test('appends signature sentence when saving an own existing recipe that has none yet', async () => {
     const userWithSignature = {
       id: 'user-1',
       vorname: 'John',
@@ -3375,7 +3375,132 @@ describe('RecipeForm - Signature Sentence', () => {
 
     await waitFor(() => expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        steps: ['Bestehender Schritt'],
+        id: 'recipe-1',
+        steps: [
+          { type: 'step', text: 'Bestehender Schritt' },
+          { type: 'step', text: 'Guten Appetit!', isAuthorSignature: true },
+        ],
+      })
+    ));
+  });
+
+  test('does not append own signature sentence to a recipe authored by someone else', async () => {
+    const userWithSignature = {
+      id: 'user-1',
+      vorname: 'John',
+      nachname: 'Doe',
+      email: 'john@example.com',
+      role: 'edit',
+      signatureSatz: 'Guten Appetit!',
+    };
+
+    const foreignRecipe = {
+      id: 'recipe-2',
+      title: 'Fremdes Rezept',
+      ingredients: ['Zutat 1'],
+      steps: ['Fremder Schritt'],
+      authorId: 'user-2',
+      speisekategorie: ['Main Course'],
+    };
+
+    render(
+      <RecipeForm
+        recipe={foreignRecipe}
+        onSave={mockOnSave}
+        onCancel={mockOnCancel}
+        currentUser={userWithSignature}
+      />
+    );
+
+    fireEvent.submit(document.querySelector('.recipe-form'));
+
+    await waitFor(() => expect(mockOnSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        steps: ['Fremder Schritt'],
+      })
+    ));
+  });
+
+  test('marks an unflagged step matching the signature sentence instead of appending it twice', async () => {
+    const userWithSignature = {
+      id: 'user-1',
+      vorname: 'John',
+      nachname: 'Doe',
+      email: 'john@example.com',
+      role: 'edit',
+      signatureSatz: 'Guten Appetit!',
+    };
+
+    // Saved before signature steps were flagged: the sentence is a plain string.
+    const legacyRecipe = {
+      id: 'recipe-1',
+      title: 'Altes Rezept',
+      ingredients: ['Zutat 1'],
+      steps: ['Bestehender Schritt', 'Guten Appetit!'],
+      authorId: 'user-1',
+      speisekategorie: ['Main Course'],
+    };
+
+    render(
+      <RecipeForm
+        recipe={legacyRecipe}
+        onSave={mockOnSave}
+        onCancel={mockOnCancel}
+        currentUser={userWithSignature}
+      />
+    );
+
+    fireEvent.submit(document.querySelector('.recipe-form'));
+
+    await waitFor(() => expect(mockOnSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        steps: [
+          { type: 'step', text: 'Bestehender Schritt' },
+          { type: 'step', text: 'Guten Appetit!', isAuthorSignature: true },
+        ],
+      })
+    ));
+  });
+
+  test('appends signature sentence when creating a version of a recipe without one', async () => {
+    const userWithSignature = {
+      id: 'user-1',
+      vorname: 'John',
+      nachname: 'Doe',
+      email: 'john@example.com',
+      role: 'edit',
+      signatureSatz: 'Guten Appetit!',
+    };
+
+    const parentRecipe = {
+      id: 'recipe-3',
+      title: 'Original',
+      ingredients: ['Zutat 1'],
+      steps: ['Original-Schritt'],
+      authorId: 'user-2',
+      speisekategorie: ['Main Course'],
+    };
+
+    render(
+      <RecipeForm
+        recipe={parentRecipe}
+        isCreatingVersion
+        onSave={mockOnSave}
+        onCancel={mockOnCancel}
+        currentUser={userWithSignature}
+      />
+    );
+
+    fireEvent.submit(document.querySelector('.recipe-form'));
+
+    // The version belongs to the current user (authorId), so their signature applies.
+    await waitFor(() => expect(mockOnSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authorId: 'user-1',
+        steps: [
+          { type: 'step', text: 'Original-Schritt' },
+          { type: 'step', text: 'Guten Appetit!', isAuthorSignature: true },
+        ],
       })
     ));
   });
@@ -3497,10 +3622,8 @@ describe('RecipeForm - Signature Sentence', () => {
 
     fireEvent.submit(document.querySelector('.recipe-form'));
 
-    // Editing an existing recipe never re-appends a signature step (see
-    // "does not append signature sentence when editing existing recipe"
-    // above) - this only confirms that a signature step already flagged in
-    // stored data survives a resave unchanged, object format included.
+    // A recipe that already has a flagged signature step gets no second one,
+    // and the flagged step survives a resave unchanged, object format included.
     await waitFor(() => expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({
         steps: [
