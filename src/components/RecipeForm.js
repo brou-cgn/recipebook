@@ -27,6 +27,7 @@ import DeleteRowButton from './DeleteRowButton';
 import SavingOverlay from './SavingOverlay';
 import RecipeVersionDescribe from './RecipeVersionDescribe';
 import useUndoableDelete from '../hooks/useUndoableDelete';
+import { withSignatureStep } from '../utils/signatureStep';
 import {
   DndContext,
   closestCenter,
@@ -988,7 +989,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
 
   // Indices of steps eligible for AI rephrasing: actual step rows with text,
   // excluding headings and the author's flagged signature sentence (see
-  // isAuthorSignature in handleSubmit) - that sentence is the author's own
+  // src/utils/signatureStep.js) - that sentence is the author's own
   // words and must not be rewritten.
   const rephrasableStepIndices = steps
     .map((item, index) => ({ item, index }))
@@ -1245,17 +1246,18 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
         ? finalIngredients
         : finalIngredients.map(item => item.text);
 
-      // Same for steps
-      const filteredSteps = steps.filter(s => s.text.trim() !== '');
-
-      // Append signature sentence as last step for new recipes (not edits/versions),
-      // including reviewing a pending import (isTemp) — those are new recipes too.
-      // Flagged isAuthorSignature so features that rewrite step text (e.g. the
-      // "Zubereitungsschritte umformulieren" button) can recognize and skip it.
-      const signatureSatz = ((!recipe && !isCreatingVersion) || recipe?.isTemp) ? currentUser?.signatureSatz?.trim() : '';
-      if (signatureSatz) {
-        filteredSteps.push({ type: 'step', text: signatureSatz, isAuthorSignature: true });
-      }
+      // Same for steps. The author's signature sentence (personal settings) is
+      // appended as last step whenever the recipe has none yet - new recipes,
+      // imports, versions and existing recipes alike - but only to the current
+      // user's own recipes, never to one authored by someone else. A signature
+      // removed while editing is not re-added (see withSignatureStep).
+      const nonEmptySteps = steps.filter(s => s.text.trim() !== '');
+      const filteredSteps = currentUser?.id && authorId === currentUser.id
+        ? withSignatureStep(nonEmptySteps, {
+          signatureSatz: currentUser.signatureSatz,
+          storedSteps: recipe?.steps,
+        })
+        : nonEmptySteps;
 
       // Keep object format when headings OR a flagged signature step are present
       // (mirrors hasIngredientIds above) - otherwise mapping down to plain
