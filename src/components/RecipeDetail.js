@@ -562,15 +562,32 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       const header = document.querySelector('header.header');
       const headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
       setStickyTitleTop(headerBottom);
+      const titleRect = el.getBoundingClientRect();
+      // Ganz oben liegt der Titel immer unter dem Bild, nie hinter dem Header; ohne Layout
+      // (Breite und Höhe 0) gibt es nichts zu messen. Beides zählt nie als „gescrollt“: Fiel
+      // die Messung in einen Zwischenzustand, blieb der Titel sonst unsichtbar (opacity 0)
+      // oder der Sticky-Titel stand schon oben auf der Seite unter dem Header.
+      const amSeitenanfang = window.scrollY <= 0;
+      const ohneLayout = titleRect.width === 0 && titleRect.height === 0;
       // Übergang, sobald der Titel die Textposition des Sticky-Titels erreicht (Oberkante + Padding)
-      setShowStickyTitle(el.getBoundingClientRect().top <= headerBottom + STICKY_TITLE_TOP_PADDING_PX);
+      setShowStickyTitle(!amSeitenanfang && !ohneLayout
+        && titleRect.top <= headerBottom + STICKY_TITLE_TOP_PADDING_PX);
     };
     update();
+    // Auch auf den sichtbaren Ausschnitt hören: Öffnet man ein Rezept aus der Suche, ist die
+    // iOS-Tastatur beim Messen noch offen. Schließt sie, ändert sich nur der sichtbare
+    // Ausschnitt – ohne scroll/resize am window, die Messung bliebe sonst auf dem Stand mit
+    // Tastatur stehen.
+    const viewport = window.visualViewport;
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
+    viewport?.addEventListener('resize', update);
+    viewport?.addEventListener('scroll', update);
     return () => {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
+      viewport?.removeEventListener('resize', update);
+      viewport?.removeEventListener('scroll', update);
     };
   }, [selectedRecipe?.id, cookingMode]);
 
