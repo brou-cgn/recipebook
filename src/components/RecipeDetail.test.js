@@ -4116,3 +4116,97 @@ describe('RecipeDetail – Oberfläche auf Englisch und Französisch (Mehrsprach
     expect(document.querySelector('.author-date-caption')).toHaveTextContent('Von Anna erstellt am 15.1.2024');
   });
 });
+
+// Sticky-Titel: Aus der Suche geöffnet, war der Titel auf dem iPhone unsichtbar (opacity 0) oder
+// der Sticky-Titel stand schon oben auf der Seite unter dem Header. Gemessen wurde, während die
+// Tastatur der Suche noch offen war; ihr Schließen ändert nur den sichtbaren Ausschnitt.
+describe('RecipeDetail - Sticky-Titel', () => {
+  const nutzer = { id: 'user-1', vorname: 'Test', nachname: 'User', rolle: 'Familymember' };
+  const rezept = { id: 'sticky-1', title: 'Spaghetti aglio e olio', ingredients: ['Spaghetti'], steps: ['Kochen'] };
+  let geometrie;
+  let header;
+  let viewport;
+
+  const rechteck = (top, height = 40) => ({
+    top, bottom: top + height, left: 0, right: 300, width: height ? 300 : 0, height, x: 0, y: top, toJSON: () => {},
+  });
+
+  const setzeScrollY = (wert) => {
+    Object.defineProperty(window, 'scrollY', { value: wert, configurable: true, writable: true });
+  };
+
+  beforeEach(() => {
+    geometrie = { scrollY: 0, headerBottom: 100, titelTop: 450, titelHoehe: 40 };
+    setzeScrollY(0);
+    header = document.createElement('header');
+    header.className = 'header';
+    document.body.appendChild(header);
+    jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function messen() {
+      if (this === header) return rechteck(geometrie.headerBottom - 100, 100);
+      if (this.classList?.contains('recipe-title')) return rechteck(geometrie.titelTop, geometrie.titelHoehe);
+      return rechteck(0, 0);
+    });
+    jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    viewport = new EventTarget();
+    Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true, writable: true });
+  });
+
+  afterEach(() => {
+    header.remove();
+    delete window.visualViewport;
+    setzeScrollY(0);
+  });
+
+  const zeige = () => render(
+    <RecipeDetail recipe={rezept} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={nutzer} />
+  );
+  const titel = () => document.querySelector('h1.recipe-title');
+  const stickyTitel = () => document.querySelector('.recipe-sticky-title');
+  const neuMessen = (ziel, ereignis) => act(() => { ziel.dispatchEvent(new Event(ereignis)); });
+
+  test('ganz oben bleibt der Titel sichtbar, auch wenn die Messung den Titel über dem Header sieht', () => {
+    // Zwischenzustand mit offener Tastatur: alles nach oben verschoben, Seite aber am Anfang
+    Object.assign(geometrie, { headerBottom: 0, titelTop: -20 });
+    zeige();
+    expect(titel()).not.toHaveClass('recipe-title--stuck');
+    expect(stickyTitel()).not.toHaveClass('recipe-sticky-title--visible');
+  });
+
+  test('ein Titel ohne Layout zählt nicht als hochgescrollt', () => {
+    Object.assign(geometrie, { titelTop: 0, titelHoehe: 0 });
+    setzeScrollY(300);
+    zeige();
+    expect(titel()).not.toHaveClass('recipe-title--stuck');
+  });
+
+  test('schließt die Tastatur, misst der sichtbare Ausschnitt (visualViewport) neu', () => {
+    setzeScrollY(250);
+    Object.assign(geometrie, { titelTop: 40 });
+    zeige();
+    expect(titel()).toHaveClass('recipe-title--stuck');
+    expect(stickyTitel()).toHaveClass('recipe-sticky-title--visible');
+
+    // Tastatur zu: der Titel liegt wieder unter dem Bild, ohne scroll/resize am window
+    Object.assign(geometrie, { titelTop: 450 });
+    neuMessen(viewport, 'resize');
+    expect(titel()).not.toHaveClass('recipe-title--stuck');
+    expect(stickyTitel()).not.toHaveClass('recipe-sticky-title--visible');
+  });
+
+  test('beim Scrollen wechselt der Titel weiterhin unter den Header und zurück', () => {
+    zeige();
+    expect(titel()).not.toHaveClass('recipe-title--stuck');
+
+    setzeScrollY(400);
+    Object.assign(geometrie, { titelTop: 90 });
+    neuMessen(window, 'scroll');
+    expect(titel()).toHaveClass('recipe-title--stuck');
+    expect(stickyTitel()).toHaveClass('recipe-sticky-title--visible');
+    expect(stickyTitel()).toHaveStyle({ top: '100px' });
+
+    setzeScrollY(100);
+    Object.assign(geometrie, { titelTop: 350 });
+    neuMessen(window, 'scroll');
+    expect(titel()).not.toHaveClass('recipe-title--stuck');
+  });
+});
