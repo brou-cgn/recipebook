@@ -1,9 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import useSpeechDictation from '../hooks/useSpeechDictation';
 import { useTexte } from '../contexts/SpracheContext';
 import { findeText } from '../i18n/texte';
 import rezeptansichtTexte, { VERSION_MELDUNGEN } from '../i18n/texte/rezeptansicht';
-import diktatTexte from '../i18n/texte/diktat';
 import './RecipeVersionDescribe.css';
 
 const MAX_LENGTH = 2000;
@@ -19,16 +17,6 @@ function versionFehlerText(meldung, t) {
   if (!meldung) return t('versionFehler');
   const treffer = findeText(rezeptansichtTexte, meldung, VERSION_MELDUNGEN);
   return treffer ? t(treffer.schluessel, treffer.werte) : meldung;
-}
-
-function MicIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="9" y="2" width="6" height="12" rx="3" />
-      <path d="M5 11a7 7 0 0 0 14 0" />
-      <line x1="12" y1="18" x2="12" y2="22" />
-    </svg>
-  );
 }
 
 // Gleiche Schwellen wie RecipeDetail: bis dahin zeigt das Rezept den runden
@@ -60,8 +48,10 @@ const MODUS_TEXTE = {
 
 /**
  * Vorschritt von "Eigene Version erstellen" (Berechtigung versionDictation):
- * Die Abwandlung wird frei beschrieben (getippt oder diktiert); danach arbeitet
- * die KI sie ins Rezept ein und das Formular öffnet sich zur Kontrolle.
+ * Die Abwandlung wird frei beschrieben (getippt oder über das Mikrofon der
+ * System-Tastatur diktiert); danach arbeitet die KI sie ins Rezept ein und das
+ * Formular öffnet sich zur Kontrolle. Einen eigenen Mikrofon-Knopf gibt es nicht
+ * mehr: iOS fragt die Freigabe in der Homescreen-App bei jedem Start neu ab.
  * Mit modus "bearbeiten" derselbe Schritt im Formular "Rezept bearbeiten": Die KI
  * arbeitet die Beschreibung in das aktuelle Rezept ein (RecipeForm).
  *
@@ -83,13 +73,7 @@ function RecipeVersionDescribe({ onApply, onSkip, onCancel, continueRef, onHasTe
   // Fehler beim Einarbeiten: { meldung } wie geworfen, übersetzt erst bei der Anzeige
   const [error, setError] = useState(null);
   const t = useTexte(rezeptansichtTexte);
-  const tDiktat = useTexte(diktatTexte);
   const texte = MODUS_TEXTE[modus] || MODUS_TEXTE.version;
-
-  const appendText = (chunk) => {
-    setText((prev) => `${prev}${prev && !/\s$/.test(prev) ? ' ' : ''}${chunk}`.slice(0, MAX_LENGTH));
-  };
-  const dictation = useSpeechDictation({ onText: appendText });
 
   const textareaRef = useRef(null);
   const overlayRef = useRef(null);
@@ -139,7 +123,6 @@ function RecipeVersionDescribe({ onApply, onSkip, onCancel, continueRef, onHasTe
 
   const submit = async () => {
     if (!canSubmit) return;
-    dictation.stop();
     setIsApplying(true);
     setError(null);
     try {
@@ -175,7 +158,7 @@ function RecipeVersionDescribe({ onApply, onSkip, onCancel, continueRef, onHasTe
   };
 
   const errorText = error ? versionFehlerText(error.meldung, t) : '';
-  const note = errorText || dictation.error || (isApplying ? t('versionWirdEingearbeitet') : dictation.interim);
+  const note = errorText || (isApplying ? t('versionWirdEingearbeitet') : '');
 
   return (
     <div
@@ -190,8 +173,8 @@ function RecipeVersionDescribe({ onApply, onSkip, onCancel, continueRef, onHasTe
       <form className={`version-describe${fabVisible ? ' has-fab' : ''}${modus === 'bearbeiten' ? ' im-formular' : ''}`} onSubmit={handleSubmit}>
         {note && (
           <p
-            className={`version-describe-note${errorText || dictation.error ? ' is-error' : ''}`}
-            role={errorText || dictation.error ? 'alert' : undefined}
+            className={`version-describe-note${errorText ? ' is-error' : ''}`}
+            role={errorText ? 'alert' : undefined}
             aria-live="polite"
           >
             {note}
@@ -210,19 +193,6 @@ function RecipeVersionDescribe({ onApply, onSkip, onCancel, continueRef, onHasTe
             rows={2}
             disabled={isApplying}
           />
-          {dictation.supported && (
-            <button
-              type="button"
-              className={`version-describe-icon-btn version-describe-mic${dictation.listening ? ' listening' : ''}`}
-              onClick={dictation.listening ? dictation.stop : dictation.start}
-              disabled={isApplying}
-              aria-pressed={dictation.listening}
-              aria-label={tDiktat(dictation.listening ? 'diktatBeenden' : 'diktatStarten')}
-              title={tDiktat(dictation.listening ? 'diktatBeenden' : 'diktatStarten')}
-            >
-              <MicIcon />
-            </button>
-          )}
           {!fabVisible && (
             <button
               type="button"
