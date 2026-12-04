@@ -8,7 +8,8 @@ description: Wandelt einen Rezepttext (Titel, Zutaten, Zubereitung, ggf. Beschre
 ## Warum dieser Skill existiert
 
 RecipeBook hat einen Cloud-Function-Endpunkt (`addRecipeViaAPI`, siehe
-`functions/index.js`, Validierung in `validateAndNormaliseRecipeInput`),
+`functions/handlers/importShortcut.js`, Validierung in
+`validateAndNormaliseRecipeInput`),
 der ein Rezept als JSON entgegennimmt und **sofort** speichert — kein
 Scraping, kein KI-Umweg über die Review-Queue. Der Endpunkt ist streng:
 falsche Feldnamen oder ein leeres Pflichtfeld führen zu HTTP 400. Dieser
@@ -22,7 +23,7 @@ den persönlichen Kurzbefehl-Schlüssel des Nutzers ginge das ohnehin nicht. Er 
 fertige JSON (und optional ein curl-Template), das der Nutzer selbst per
 Kurzbefehl, curl oder in der App weiterverwendet.
 
-Anders bei `getRecipeOptionsShortcut` (siehe Regel 3): das ist ein reiner
+Anders bei `getRecipeOptionsShortcut` (siehe Regel 4): das ist ein reiner
 Lesezugriff, der nichts anlegt oder verändert — wenn HTTP-Zugriff und die
 nötigen Zugangsdaten vorhanden sind, darf und sollte der Skill diesen
 Endpoint selbst aufrufen, um die aktuellen Listen zu holen.
@@ -32,8 +33,8 @@ Endpoint selbst aufrufen, um die aktuellen Listen zu holen.
 | Feld (kanonisch) | Akzeptierte Alias-Namen | Typ | Pflicht |
 |---|---|---|---|
 | `title` | `titel` | string | ✅ |
-| `ingredients` | `zutaten` | string[] | ✅ |
-| `steps` | `zubereitung` | string[] | ✅ |
+| `ingredients` | `zutaten` | string[] (Zwischenüberschriften als `"### …"`, Regel 3) | ✅ |
+| `steps` | `zubereitung` | string[] (Zwischenüberschriften als `"### …"`, Regel 3) | ✅ |
 | `portionen` | `servings`, `portions` | number | – |
 | `kochdauer` | `cookTime`, `prepTime`, `zubereitungszeit` | number (Minuten) | – |
 | `schwierigkeit` | `difficulty` | number (1–5) | – |
@@ -101,7 +102,33 @@ unabhängig vom Importweg gleich aussieht.
    Schritte (siehe Pflichtfeld-Hinweis unten — dann lieber nachfragen,
    statt zu raten).
 
-3. **`kulinarik` und `speisekategorie` an die App-Listen anlehnen**: Die
+3. **Zwischenüberschriften übernehmen, nie erfinden**: Ist die
+   Zutatenliste oder die Zubereitung im Ausgangstext in Abschnitte
+   gegliedert (z. B. „Für den Teig:“, „Füllung“, „Für die Sauce“, „Zum
+   Servieren“), wird jede Abschnittsüberschrift ein eigenes Element an
+   ihrer Stelle im Array, mit `"### "` davor und ohne Doppelpunkt am Ende:
+   `"### Für den Teig"`. Die App speichert sie als Zwischenüberschrift
+   (`{type: 'heading'}`), nicht als Zutat oder Schritt (Umwandlung in
+   `functions/shared/rezeptUeberschriften.js`).
+   - Nur Abschnitte, die im Text tatsächlich stehen, im Wortlaut der
+     Quelle. Ohne Gliederung in der Quelle kein einziger `###`-Eintrag —
+     auch nicht bei langen Listen. Gliedert die Quelle nur eine der beiden
+     Listen, bleibt die andere ungegliedert.
+   - Die Überschrift der ganzen Liste („Zutaten“, „Zubereitung“, „Zutaten
+     für 4 Personen“) ist keine Zwischenüberschrift und kommt nicht ins
+     Array (die App würde sie ohnehin verwerfen).
+   - Immer `### ` schreiben, nicht nur den Doppelpunkt stehen lassen: Bei
+     Zutaten erkennt die App „Für den Teig:“ zwar auch, bei Schritten aber
+     nicht — dort bleibt ein Label wie „Ofen vorheizen:“ bewusst Teil des
+     Schritts (Regel 2).
+   - Eine Überschrift ist weder Zutat noch Schritt: Sie zählt nicht bei der
+     Nummerierung und nicht als Inhalt eines Pflichtfelds. Besteht eine
+     Liste nur aus Überschriften, lehnt die Cloud Function mit HTTP 400 ab.
+   - Die API nimmt auch die Objektform `{"type": "heading", "text": "…"}`;
+     im Output trotzdem die Textform verwenden — kürzer und im Kurzbefehl
+     lesbar.
+
+4. **`kulinarik` und `speisekategorie` an die App-Listen anlehnen**: Die
    App validiert diese Felder nicht hart gegen eine feste Liste, aber für
    Konsistenz mit dem Rest des RecipeBooks sollten nur Werte verwendet
    werden, die dort auch tatsächlich existieren.
@@ -137,12 +164,12 @@ unabhängig vom Importweg gleich aussieht.
      ist `speisekategorie` bei `addRecipeViaAPI` ein einzelner String,
      keine Mehrfachauswahl — wähle die am besten passende Kategorie.
 
-4. **Tags**: nur hinzufügen, was im Text explizit erwähnt wird oder
+5. **Tags**: nur hinzufügen, was im Text explizit erwähnt wird oder
    eindeutig aus den Zutaten ableitbar ist (z. B. "glutenfrei", wenn
    explizit so bezeichnet) — nicht mit den `kulinarik`-Werten
    Vegetarisch/Vegan doppeln, die gehören dort hinein, nicht in `tags`.
 
-5. **Fehlende optionale Felder schätzen, aber kennzeichnen**: Wenn
+6. **Fehlende optionale Felder schätzen, aber kennzeichnen**: Wenn
    `kochdauer` oder `schwierigkeit` im Text nicht explizit stehen,
    schätze sie sinnvoll aus dem Kontext (Zutaten, Zubereitungsart,
    Gerichtstyp) statt sie wegzulassen — ein grob geschätztes Feld ist für
@@ -152,11 +179,11 @@ unabhängig vom Importweg gleich aussieht.
    Listen-Regel oben bestimmt), damit der Nutzer sie bei Bedarf
    korrigieren kann, bevor er das JSON verwendet.
 
-6. **`schwierigkeit`** liegt zwischen 1 und 5 (die Cloud Function lehnt
+7. **`schwierigkeit`** liegt zwischen 1 und 5 (die Cloud Function lehnt
    alles außerhalb ab). Schätze nach Anzahl/Komplexität der Schritte und
    Techniken, nicht nach Zutatenanzahl allein.
 
-7. **`kochdauer`** ist die Gesamtzeit in Minuten als reine Zahl (kein
+8. **`kochdauer`** ist die Gesamtzeit in Minuten als reine Zahl (kein
    "ca." oder "Min." im Wert). Nennt der Text Zubereitungszeit und
    Kochzeit getrennt (wie im internen Prompt als `zubereitungszeit` +
    `kochzeit`), addiere sie zu einer Gesamtzahl — `addRecipeViaAPI` hat
@@ -189,7 +216,8 @@ Felder benennen, z. B.: "Geschätzt habe ich `schwierigkeit` (2) und
 `speisekategorie` (Hauptgericht) — im Text nicht explizit genannt."
 
 Wenn ein **Pflichtfeld** (Titel, Zutaten oder Zubereitungsschritte) im
-Ausgangstext fehlt oder leer ist, erzeuge kein unvollständiges JSON,
+Ausgangstext fehlt oder leer ist (Zwischenüberschriften allein zählen
+nicht), erzeuge kein unvollständiges JSON,
 sondern frag kurz nach, was dort rein soll — die Cloud Function würde den
 Request sonst ohnehin mit HTTP 400 ablehnen.
 
@@ -230,3 +258,37 @@ Label im ersten Schritt ist geblieben, die Beschreibung ist in `notizen`
 gewandert, "3 EL" wurde zu "3 Esslöffel" ausgeschrieben, und da das
 Rezept ohne Fleisch/Fisch auskommt, wurde "Vegetarisch" zur `kulinarik`
 hinzugefügt statt es zu ersetzen.)
+
+**Beispiel mit Abschnitten** (Input-Auszug):
+```
+Zutaten
+Für den Teig:
+- 300 g Mehl
+- 1 Ei
+Für den Belag:
+- 1 kg Zwetschgen
+Zubereitung
+Teig
+1. Mehl und Ei verkneten.
+2. 30 Minuten kühl stellen.
+Belag
+3. Zwetschgen entsteinen und auf dem Teig verteilen.
+```
+
+**Output** (Auszug):
+```json
+{
+  "ingredients": ["### Für den Teig", "300 g Mehl", "1 Ei", "### Für den Belag", "1 kg Zwetschgen"],
+  "steps": [
+    "### Teig",
+    "Mehl und Ei verkneten.",
+    "30 Minuten kühl stellen.",
+    "### Belag",
+    "Zwetschgen entsteinen und auf dem Teig verteilen."
+  ]
+}
+```
+(Beachte: „Zutaten“ und „Zubereitung“ benennen die ganze Liste und fehlen
+deshalb, der Doppelpunkt hinter „Für den Teig“ ist weg, und die
+Überschriften behalten den Wortlaut der Quelle — „Teig“ in den Schritten
+wird nicht an „Für den Teig“ angeglichen.)
