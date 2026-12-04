@@ -2,6 +2,9 @@
  * Von mehreren Function-Gruppen genutzte Helfer (htmlExtraction; aus index.js, Tech-Check F2).
  */
 
+const {UEBERSCHRIFT_PRAEFIX, istUeberschrift, istAbschnittsname, bereinigeUeberschrift, anzahlOhneUeberschriften} =
+  require('./rezeptUeberschriften');
+
 /**
  * @param {*} type - A JSON-LD `@type` value (string or array of strings).
  * @returns {boolean} True if the type is (or includes) "Recipe".
@@ -194,13 +197,118 @@ function extractMicrodataRecipeCandidateFromHtml(html) {
 }
 
 /**
+ * Abschnitte der Zutatenliste („Für den Teig“, „Für die Füllung“) aus dem HTML einer Rezeptseite. schema.org kennt
+ * keine Gruppen in `recipeIngredient`, die Liste im JSON-LD ist flach; die Abschnitte stehen nur im HTML, z. B. bei
+ * WP Recipe Maker als `.wprm-recipe-group-name`, sonst meist als h3/h4 vor der jeweiligen Liste oder Tabelle.
+ *
+ * Vorgehen ohne Annahmen über ein bestimmtes Plugin: Die Zeilen der Seite (li, tr) werden der Reihe nach den
+ * Zutaten aus dem JSON-LD zugeordnet; eine Überschrift zwischen zwei zugeordneten Zeilen beginnt einen Abschnitt.
+ * Ergebnis nur, wenn die Zuordnung den größten Teil der Zutaten trifft und mindestens ein Abschnitt mitten in der
+ * Liste beginnt – sonst null, und der Import bleibt wie bisher ohne Überschriften.
+ *
+ * @param {string} html
+ * @param {Object} candidate - Rezept aus JSON-LD oder Microdata (recipeIngredient, name)
+ * @returns {Array<string|null>|null} Je Zutat der Name des Abschnitts, der mit ihr beginnt, sonst null
+ */
+function extractIngredientGroupsFromHtml(html, candidate) {
+  const zutaten = Array.isArray(candidate?.recipeIngredient) ? candidate.recipeIngredient : [];
+  if (!html || zutaten.length < 2) return null;
+  let $;
+  try {
+    const cheerio = require('cheerio');
+    $ = cheerio.load(html);
+  } catch {
+    return null;
+  }
+
+  const vergleichstext = (text) => String(text || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // Nur Buchstaben: „½ TL Salz“ und „1/2 TL Salz“ sind dieselbe Zutat
+  const nurWoerter = (text) => text.replace(/[^\p{L} ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  const ziele = zutaten.map((zutat) => {
+    const voll = vergleichstext(zutat);
+    return {voll, woerter: nurWoerter(voll)};
+  });
+  const passt = (zeile, ziel) => {
+    if (!ziel.voll) return false;
+    if (zeile.voll === ziel.voll) return true;
+    // Zeile mit Anmerkung dahinter („200 g Mehl gesiebt“)
+    if (ziel.voll.length >= 4 && zeile.voll.startsWith(`${ziel.voll} `)) return true;
+    return ziel.woerter.length >= 3 && zeile.woerter === ziel.woerter;
+  };
+  const rezeptName = vergleichstext(candidate.name);
+  const alsAbschnitt = (text) => {
+    const name = bereinigeUeberschrift(String(text || '').replace(/\s+/g, ' '));
+    if (!name || name.length > 60 || istAbschnittsname(name) || vergleichstext(name) === rezeptName) return null;
+    return name;
+  };
+
+  // Text einer Zeile mit Leerzeichen an Zellgrenzen: cheerio.text() machte aus <td>300 g</td><td>Mehl</td> „300 gMehl“
+  const BLOCK = new Set(['td', 'th', 'div', 'p', 'br', 'li', 'tr', 'ul', 'ol']);
+  const zeilenText = (node) => {
+    if (!node) return '';
+    if (node.type === 'text') return node.data || '';
+    if (node.type !== 'tag') return '';
+    const innen = (node.children || []).map(zeilenText).join('');
+    return BLOCK.has((node.name || '').toLowerCase()) ? ` ${innen} ` : innen;
+  };
+
+  const gruppen = new Array(zutaten.length).fill(null);
+  let naechste = 0;
+  let treffer = 0;
+  let offen = null;
+  const auswahl = 'h2,h3,h4,h5,h6,[class*="group-name"],[class*="group-title"],li,tr';
+  $(auswahl).each((_, el) => {
+    if (naechste >= zutaten.length) return false;
+    const $el = $(el);
+    const tag = (el.tagName || '').toLowerCase();
+    if ((tag !== 'li' && tag !== 'tr') || /group-(name|title)/.test($el.attr('class') || '')) {
+      // Überschrift; ein allgemeiner Name („Zutaten“) oder der Rezepttitel schließt einen offenen Abschnitt
+      offen = alsAbschnitt($el.text());
+      return undefined;
+    }
+    if ($el.find('li,tr').length > 0) {
+      // Verschachtelte Liste: <li><strong>Teig</strong><ul><li>…</li></ul></li>
+      const eigenerText = zeilenText($el.clone().children('ul,ol,table').remove().end().get(0));
+      const name = alsAbschnitt(eigenerText);
+      if (name) offen = name;
+      return undefined;
+    }
+    const roh = zeilenText(el).replace(/\s+/g, ' ').trim();
+    const voll = vergleichstext(roh);
+    const zeile = {voll, woerter: nurWoerter(voll)};
+    for (let k = naechste; k < Math.min(naechste + 3, zutaten.length); k++) {
+      if (passt(zeile, ziele[k])) {
+        if (offen) gruppen[k] = offen;
+        offen = null;
+        treffer++;
+        naechste = k + 1;
+        return undefined;
+      }
+    }
+    // Zeile, die keine Zutat ist, aber eine Überschrift („Für den Teig:“)
+    if (istUeberschrift(roh, 'ingredient')) {
+      const name = alsAbschnitt(roh);
+      if (name) offen = name;
+    }
+    return undefined;
+  });
+
+  const genugGetroffen = treffer >= Math.max(2, Math.ceil(zutaten.length * 0.6));
+  const abschnittInDerListe = gruppen.some((name, index) => index > 0 && name);
+  return genugGetroffen && abschnittInDerListe ? gruppen : null;
+}
+
+/**
  * Convert a Schema.org Recipe JSON-LD object to human-readable text.
  * Server-side equivalent of the browser-side jsonLdToText function.
+ * Abschnitte stehen als „### Name“ im Text (rezeptUeberschriften.js): die der Zubereitung aus `HowToSection.name`,
+ * die der Zutaten aus extractIngredientGroupsFromHtml.
  *
  * @param {Object} candidate
+ * @param {Array<string|null>|null} [ingredientGroups] - Je Zutat der Abschnitt, der mit ihr beginnt
  * @returns {string}
  */
-function jsonLdCandidateToText(candidate) {
+function jsonLdCandidateToText(candidate, ingredientGroups = null) {
   let text = `Rezept: ${candidate.name || ''}\n\n`;
   if (candidate.recipeYield) {
     const yieldVal = Array.isArray(candidate.recipeYield)
@@ -224,9 +332,11 @@ function jsonLdCandidateToText(candidate) {
     text += `Kategorie: ${category}\n`;
   }
   text += '\nZutaten:\n';
-  for (const ingredient of candidate.recipeIngredient || []) {
+  (candidate.recipeIngredient || []).forEach((ingredient, index) => {
+    const gruppe = Array.isArray(ingredientGroups) ? ingredientGroups[index] : null;
+    if (gruppe) text += `${UEBERSCHRIFT_PRAEFIX}${gruppe}\n`;
     text += `- ${ingredient}\n`;
-  }
+  });
   text += '\nZubereitung:\n';
   const instructions = Array.isArray(candidate.recipeInstructions)
     ? candidate.recipeInstructions
@@ -238,6 +348,8 @@ function jsonLdCandidateToText(candidate) {
       step['@type'] === 'HowToSection' &&
       Array.isArray(step.itemListElement)
     ) {
+      const abschnitt = typeof step.name === 'string' ? bereinigeUeberschrift(step.name) : '';
+      if (abschnitt && !istAbschnittsname(abschnitt)) text += `${UEBERSCHRIFT_PRAEFIX}${abschnitt}\n`;
       for (const s of step.itemListElement) {
         const sText =
           s['@type'] === 'HowToStep' ? s.text || s.name || '' : '';
@@ -302,12 +414,13 @@ function extractPlainTextFromHtml(html) {
  *   should fall through to the next phase instead of returning immediately.
  */
 function looksLikeIncompleteRecipe(result, sourceText) {
-  const stepsCount = Array.isArray(result?.steps) ? result.steps.length : 0;
-  const ingredientsCount = Array.isArray(result?.ingredients) ? result.ingredients.length : 0;
+  // Zwischenüberschriften („### Teig“) sind keine Schritte und keine Zutaten
+  const stepsCount = anzahlOhneUeberschriften(result?.steps, 'step');
+  const ingredientsCount = anzahlOhneUeberschriften(result?.ingredients, 'ingredient');
   if (stepsCount === 0 && ingredientsCount === 0) return true;
   // A handful of steps extracted from very little source text is a strong
   // sign the fetched HTML only contained a short teaser, not the full recipe.
   return stepsCount < 4 && (sourceText?.length || 0) < 1200;
 }
 
-module.exports = {isRecipeType, hasUsableRecipeContent, extractJsonLdRecipeCandidateFromHtml, microdataPropValue, directItemProps, extractMicrodataInstructions, extractMicrodataRecipeCandidateFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe};
+module.exports = {isRecipeType, hasUsableRecipeContent, extractJsonLdRecipeCandidateFromHtml, microdataPropValue, directItemProps, extractMicrodataInstructions, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe};

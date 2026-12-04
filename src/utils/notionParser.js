@@ -9,6 +9,22 @@
  * - Properties from Notion databases
  */
 
+import { UEBERSCHRIFT_PRAEFIX, istUeberschrift, istAbschnittsname, bereinigeUeberschrift } from './rezeptUeberschriften';
+
+/**
+ * Zwischenüberschrift in den Abschnitten Zutaten und Zubereitung: Markdown ab „###“ oder eine Zeile ohne
+ * Aufzählungszeichen, die mit Doppelpunkt endet („Für den Teig:“). „## Zubereitung“ bleibt ein Abschnittswechsel.
+ * @param {string} line - getrimmte Zeile
+ * @returns {string|null} - Text der Überschrift
+ */
+function zwischenueberschrift(line) {
+  if (/^#{3,6}\s+\S/.test(line) || (!/^([-*]|\d+\.)\s/.test(line) && istUeberschrift(line, 'ingredient'))) {
+    const text = bereinigeUeberschrift(line);
+    return text && !istAbschnittsname(text) ? text : null;
+  }
+  return null;
+}
+
 /**
  * Preprocess Notion Markdown to handle special formatting
  * - Removes all ** bold markers
@@ -82,6 +98,16 @@ export function parseNotionMarkdown(markdownContent) {
     if (line.startsWith('# ') && !recipe.title) {
       recipe.title = line.substring(2).trim();
       continue;
+    }
+
+    // Zwischenüberschrift im Abschnitt Zutaten oder Zubereitung („### Für den Teig“, „Für den Teig:“) bleibt als
+    // „### …“ erhalten; parseRecipeData macht daraus {type: 'heading'} (rezeptUeberschriften.js).
+    if (currentSection === 'ingredients' || currentSection === 'steps') {
+      const ueberschrift = zwischenueberschrift(line);
+      if (ueberschrift) {
+        recipe[currentSection].push(`${UEBERSCHRIFT_PRAEFIX}${ueberschrift}`);
+        continue;
+      }
     }
 
     // Detect section headings

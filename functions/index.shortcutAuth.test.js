@@ -319,6 +319,34 @@ test('addRecipeViaAPI: url wird als sourceUrl im Rezept gespeichert', async () =
   }
 });
 
+test('addRecipeViaAPI: Zwischenüberschriften als „###“ oder Objekt werden zu {type: heading}', async () => {
+  const {mod, saved} = loadFunctions({userData: {role: 'edit'}});
+  const res = makeRes();
+  await mod.addRecipeViaAPI(makeReq({body: {
+    title: 'Käsekuchen',
+    ingredients: ['### Für den Boden', '200 g Mehl', {type: 'heading', text: 'Für die Füllung'}, '500 g Quark'],
+    steps: ['Boden backen.', 'Füllung verteilen.'],
+  }}), res);
+  assert.equal(res.statusCode, 200);
+  const recipe = saved.find((e) => e.name === 'recipes').data;
+  assert.deepEqual(recipe.ingredients, [
+    {type: 'heading', text: 'Für den Boden'},
+    {type: 'ingredient', text: '200 g Mehl'},
+    {type: 'heading', text: 'Für die Füllung'},
+    {type: 'ingredient', text: '500 g Quark'},
+  ]);
+  // Ohne Überschrift bleibt die bisherige Form, und nie "[object Object]"
+  assert.deepEqual(recipe.steps, ['Boden backen.', 'Füllung verteilen.']);
+});
+
+test('addRecipeViaAPI: nur Überschriften ohne Zutat -> 400', async () => {
+  const {mod, saved} = loadFunctions({userData: {role: 'edit'}});
+  const res = makeRes();
+  await mod.addRecipeViaAPI(makeReq({body: {title: 'Leer', ingredients: ['### Teig'], steps: ['Backen.']}}), res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(saved.filter((e) => e.name === 'recipes').length, 0);
+});
+
 test('addRecipeViaAPI: ohne url kein sourceUrl, ungültige url -> 400', async () => {
   let {mod, saved} = loadFunctions({userData: {role: 'edit'}});
   await mod.addRecipeViaAPI(makeReq({body: API_RECIPE}), makeRes());

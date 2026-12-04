@@ -13,6 +13,10 @@ erzwungen — wo das gilt, steht die Datei dabei.
 - Zugriffsregeln: `firestore.rules`, `storage.rules`; Dokumentation in `docs/architecture/security.md`.
 - Rollen: `admin`, `edit`, `comment`, `read`, `guest`. Jedes Rezept hat eine `groupId`.
 - Firestore-Zugriffe liegen in `src/utils/*Firestore.js`, nicht in Komponenten.
+- Rezept-Importe liefern Zwischenüberschriften als `{type: 'heading', text}` in `ingredients`/`steps`. Unterwegs
+  (KI-Antwort, Zusammenführen mehrerer Fotos) ist eine Überschrift ein Text mit `### ` davor; in die Rezeptform bringt
+  sie `mitUeberschriften` aus `functions/shared/rezeptUeberschriften.js` bzw. `src/utils/rezeptUeberschriften.js`
+  (gleiche Ergebnisse, geprüft durch `src/utils/rezeptUeberschriften.test.js`). Ein neuer Importweg nutzt diesen Helfer.
 
 ## Datenzugriff
 - Nie eine ganze Collection lesen. Abfragen immer mit `where` und `limit`.

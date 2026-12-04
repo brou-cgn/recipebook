@@ -9,6 +9,7 @@
  */
 
 import { parseNotionMarkdown, parseNotionCSV } from './notionParser';
+import { mitUeberschriften, anzahlOhneUeberschriften } from './rezeptUeberschriften';
 
 /**
  * Parse and validate imported recipe data
@@ -34,16 +35,17 @@ export function parseRecipeData(data) {
     schwierigkeit: parseNumber(data.schwierigkeit || data.difficulty || data.schwierigkeitsgrad || 3, 1, 5),
     kochdauer: parseNumber(data.kochdauer || data.cookingTime || data.zeit || 30),
     speisekategorie: data.speisekategorie || data.category || data.kategorie || '',
-    ingredients: parseArray(data.ingredients || data.zutaten || []),
-    steps: parseArray(data.steps || data.schritte || data.zubereitung || [])
+    // Zwischenüberschriften als "### Teig" oder {type: 'heading', text: 'Teig'} (rezeptUeberschriften.js)
+    ingredients: parseListe(data.ingredients || data.zutaten || [], 'ingredient'),
+    steps: parseListe(data.steps || data.schritte || data.zubereitung || [], 'step')
   };
 
-  // Validate ingredients and steps
-  if (recipe.ingredients.length === 0) {
+  // Validate ingredients and steps (Überschriften allein reichen nicht)
+  if (anzahlOhneUeberschriften(recipe.ingredients, 'ingredient') === 0) {
     throw new Error('Rezept muss mindestens eine Zutat enthalten');
   }
 
-  if (recipe.steps.length === 0) {
+  if (anzahlOhneUeberschriften(recipe.steps, 'step') === 0) {
     throw new Error('Rezept muss mindestens einen Zubereitungsschritt enthalten');
   }
 
@@ -182,6 +184,17 @@ function parseNumber(value, min = 1, max = 10000) {
   // Allow 0 as a valid value if it's explicitly set
   if (num === 0) return 0;
   return Math.min(Math.max(num, min), max);
+}
+
+/**
+ * Zutaten oder Schritte: Liste wie parseArray, Objekte ({type, text}) bleiben aber erhalten statt zu
+ * "[object Object]" zu werden, und Überschriften werden zu {type: 'heading', text}.
+ * @param {any} value - Liste, JSON-Text oder Text mit Trennzeichen
+ * @param {'ingredient'|'step'} art
+ * @returns {Array} - Texte oder, mit Überschrift, Objekte
+ */
+function parseListe(value, art) {
+  return mitUeberschriften(Array.isArray(value) ? value : parseArray(value), art);
 }
 
 /**

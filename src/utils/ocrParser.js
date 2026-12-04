@@ -94,6 +94,7 @@
 
 import { validateOcrResult } from './ocrValidation';
 import { autoClassifyText } from './ocrClassifier';
+import { mitUeberschriften, istUeberschrift, bereinigeUeberschrift, UEBERSCHRIFT_PRAEFIX } from './rezeptUeberschriften';
 
 /**
  * Tags that should be automatically added as Kulinarik categories.
@@ -155,8 +156,9 @@ export function buildRecipeFromAiResult(aiResult, authorId = '', sourceUrl = '')
 
   return {
     title: aiResult.title || '',
-    ingredients: aiResult.ingredients || [],
-    steps: aiResult.steps || [],
+    // „### Teig“ wird zur Überschrift {type: 'heading', text: 'Teig'} (rezeptUeberschriften.js)
+    ingredients: mitUeberschriften(aiResult.ingredients, 'ingredient'),
+    steps: mitUeberschriften(aiResult.steps, 'step'),
     portionen: aiResult.servings || 4,
     kochdauer: parseTime(aiResult.prepTime) || parseTime(aiResult.cookTime) || 30,
     kulinarik: [...kulinarikSet],
@@ -457,6 +459,18 @@ function mergeStepLines(rawLines) {
   
   for (let i = 0; i < rawLines.length; i++) {
     const line = rawLines[i];
+
+    // Zwischenüberschrift („Für den Teig:“, „### Teig“) wird ein eigener Eintrag mit „### “ und beendet den
+    // laufenden Schritt; buildRecipeFromAiResult macht daraus {type: 'heading'} (rezeptUeberschriften.js).
+    if (istUeberschrift(line.trim(), 'ingredient')) {
+      if (currentStep) steps.push(currentStep.trim());
+      currentStep = '';
+      inNumberedStep = false;
+      const ueberschrift = bereinigeUeberschrift(line);
+      if (ueberschrift) steps.push(`${UEBERSCHRIFT_PRAEFIX}${ueberschrift}`);
+      continue;
+    }
+
     const cleaned = parseStepLine(line);
     
     if (!cleaned) continue;
