@@ -13,6 +13,7 @@ const {assertPublicUrl, validateImageData, isInstagramUrl, runImportFromInstagra
 const {finalizeImportJobBackground, failImportJobBackground, isReelImportSource, runImportFromSource} = require('../shared/importJobs');
 const {getConfiguredImportLists, FALLBACK_CUISINE_TYPES, FALLBACK_MEAL_CATEGORIES} = require('../shared/importLists');
 const {geminiApiKey} = require('../shared/secrets');
+const {mitUeberschriften, anzahlOhneUeberschriften} = require('../shared/rezeptUeberschriften');
 const {authenticateShortcutRequest, enforceShortcutAiLimit} = require('../shared/shortcutAuth');
 
 /**
@@ -630,10 +631,10 @@ function validateAndNormaliseRecipeInput(body) {
         {code: 400},
     );
   }
-  const ingredients = rawIngredients
-      .map((i) => (typeof i === 'string' ? i.trim() : String(i || '').trim()))
-      .filter(Boolean);
-  if (ingredients.length === 0) {
+  // Überschriften als "### Für den Teig" oder {type: 'heading', text: 'Für den Teig'} (rezeptUeberschriften.js);
+  // mit einer Überschrift werden alle Einträge Objekte, wie RecipeForm speichert.
+  const ingredients = mitUeberschriften(rawIngredients, 'ingredient');
+  if (anzahlOhneUeberschriften(ingredients, 'ingredient') === 0) {
     throw Object.assign(
         new Error('ingredients (Zutaten) enthält keine gültigen Einträge'),
         {code: 400},
@@ -648,10 +649,8 @@ function validateAndNormaliseRecipeInput(body) {
         {code: 400},
     );
   }
-  const steps = rawSteps
-      .map((s) => (typeof s === 'string' ? s.trim() : String(s || '').trim()))
-      .filter(Boolean);
-  if (steps.length === 0) {
+  const steps = mitUeberschriften(rawSteps, 'step');
+  if (anzahlOhneUeberschriften(steps, 'step') === 0) {
     throw Object.assign(
         new Error('steps (Zubereitung) enthält keine gültigen Einträge'),
         {code: 400},
@@ -720,6 +719,8 @@ function validateAndNormaliseRecipeInput(body) {
  *   title / titel           {string}   Required – recipe title
  *   ingredients / zutaten   {string[]} Required – list of ingredients
  *   steps / zubereitung     {string[]} Required – list of preparation steps
+ *                            Zwischenüberschrift in beiden Listen: "### Für den Teig"
+ *                            oder {type: 'heading', text: 'Für den Teig'}
  *   portionen / servings    {number}   Optional – number of servings
  *   kochdauer / cookTime    {number}   Optional – cooking time in minutes
  *   schwierigkeit/difficulty{number}   Optional – difficulty 1–5

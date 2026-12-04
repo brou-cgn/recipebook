@@ -6,6 +6,7 @@ const {HttpsError} = require('firebase-functions/v2/https');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {RECIPE_EXTRACTION_PROMPT_CACHE_TTL_MS, resolveImportLists, cuisineFields, normalizeIngredientUnits} = require('./importLists');
 const {geminiGenerateContentRequest} = require('./geminiConfig');
+const {UEBERSCHRIFTEN_REGEL} = require('./rezeptUeberschriften');
 
 /**
  * Shared style + step-boundary rules for the "zubereitung" field, reused by
@@ -313,7 +314,7 @@ async function callGeminiAPI(base64Data, mimeType, lang, apiKey, cuisineTypes, m
     contents: [
       {
         parts: [
-          {text: prompt + scanSpracheRegel(lang)},
+          {text: prompt + UEBERSCHRIFTEN_REGEL + scanSpracheRegel(lang)},
           {
             inline_data: {
               mime_type: mimeType,
@@ -461,7 +462,8 @@ async function callGeminiTextAPI(rawHtml, lang, apiKey, cuisineTypes, mealCatego
 `;
 
   // Combine HTML-specific instructions with the configured prompt and the HTML content
-  const fullPrompt = htmlSpecificInstructions + prompt + `\n\nHTML-Inhalt:\n${rawHtml}`;
+  // Regel zu Zwischenüberschriften im Code, nicht im Prompt aus den Einstellungen (rezeptUeberschriften.js)
+  const fullPrompt = htmlSpecificInstructions + prompt + UEBERSCHRIFTEN_REGEL + `\n\nHTML-Inhalt:\n${rawHtml}`;
 
   const requestBody = {
     contents: [

@@ -7,7 +7,8 @@ const net = require('net');
 const {launchBrowser} = require('../launchBrowser');
 const {istOeffentlicheAdresse, rohHost, abrufOeffentlich, schuetzeSeite} = require('./oeffentlicherAbruf');
 const {transcribeVideoWithGemini, callGeminiTextAPI, callGeminiAPI} = require('./gemini');
-const {extractJsonLdRecipeCandidateFromHtml, extractMicrodataRecipeCandidateFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe} = require('./htmlExtraction');
+const {extractJsonLdRecipeCandidateFromHtml, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe} = require('./htmlExtraction');
+const {istUeberschrift, anzahlOhneUeberschriften} = require('./rezeptUeberschriften');
 
 /**
  * Validate that a URL does not target internal/private infrastructure (SSRF guard).
@@ -203,9 +204,22 @@ function removeDuplicateStrings(items) {
   if (!items || items.length === 0) return [];
   const unique = [];
   for (const item of items) {
+    if (typeof item !== 'string') {
+      unique.push(item);
+      continue;
+    }
     const normalized = item.toLowerCase().trim();
+    // Zwischenüberschriften („### Teig“) sind kurz und ähneln sich schnell („### Teig“ / „### Guss“): Sie zählen
+    // nur bei gleichem Wortlaut als doppelt und werden nicht mit Zutaten oder Schritten verglichen.
+    if (istUeberschrift(item, 'step')) {
+      if (!unique.some((existing) => typeof existing === 'string' && existing.toLowerCase().trim() === normalized)) {
+        unique.push(item);
+      }
+      continue;
+    }
     const isDuplicate = unique.some(
-        (existing) => stringSimilarity(existing.toLowerCase().trim(), normalized) > 0.8,
+        (existing) => typeof existing === 'string' && !istUeberschrift(existing, 'step') &&
+          stringSimilarity(existing.toLowerCase().trim(), normalized) > 0.8,
     );
     if (!isDuplicate) unique.push(item);
   }
@@ -685,7 +699,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
   // short SEO teaser on a JS-rendered page). Kept as a last-resort fallback
   // in case the more thorough screenshot phase below fails outright.
   let bestPartialResult = null;
-  const partialStepsCount = (r) => (Array.isArray(r?.steps) ? r.steps.length : 0);
+  const partialStepsCount = (r) => anzahlOhneUeberschriften(r?.steps, 'step');
 
   if (html) {
     // ── Phase 2: JSON-LD extraction ────────────────────────────────────────
@@ -694,7 +708,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
       const candidate = extractJsonLdRecipeCandidateFromHtml(html);
       if (candidate) {
         console.log(`[importRecipe:jsonld:found] host=${hostname}`);
-        const jsonLdText = jsonLdCandidateToText(candidate);
+        const jsonLdText = jsonLdCandidateToText(candidate, extractIngredientGroupsFromHtml(html, candidate));
         try {
           const result = await callGeminiTextAPI(
               jsonLdText, 'de', apiKey, cuisineTypes, mealCategories,
@@ -738,7 +752,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
       const candidate = extractMicrodataRecipeCandidateFromHtml(html);
       if (candidate) {
         console.log(`[importRecipe:microdata:found] host=${hostname}`);
-        const microdataText = jsonLdCandidateToText(candidate);
+        const microdataText = jsonLdCandidateToText(candidate, extractIngredientGroupsFromHtml(html, candidate));
         try {
           const result = await callGeminiTextAPI(
               microdataText, 'de', apiKey, cuisineTypes, mealCategories,

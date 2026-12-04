@@ -3,6 +3,7 @@
  */
 
 const {getFirestore, FieldValue, Timestamp} = require('firebase-admin/firestore');
+const {mitUeberschriften} = require('./rezeptUeberschriften');
 
 /**
  * Convert a raw Gemini/AI result into the recipe field shape used by
@@ -39,8 +40,9 @@ function buildRecipeFieldsFromResult(aiResult, authorId = '') {
 
   return {
     title: aiResult.title || '',
-    ingredients: aiResult.ingredients || [],
-    steps: aiResult.steps || [],
+    // „### Teig“ wird zur Überschrift {type: 'heading', text: 'Teig'} (rezeptUeberschriften.js)
+    ingredients: mitUeberschriften(aiResult.ingredients, 'ingredient'),
+    steps: mitUeberschriften(aiResult.steps, 'step'),
     portionen: aiResult.servings || 4,
     kochdauer: parseTime(aiResult.prepTime) || parseTime(aiResult.cookTime) || 30,
     kulinarik: [...kulinarikSet],

@@ -299,6 +299,15 @@ Füge im Kurzbefehl eine **„Inhalt von URL laden"** Aktion hinzu und konfiguri
 | `notizen` | `notes` | string | – |
 | `url` | `sourceUrl`, `quelle` | string (http/https) | – (wird als Quell-Link im Rezept angezeigt, nicht abgerufen; ungültige URL → `400`) |
 
+**Zwischenüberschriften** in `ingredients` und `steps` (z. B. „Für den Teig“, „Für die Füllung“): als eigener Eintrag
+mit `### ` davor (`"### Für den Teig"`) oder als Objekt `{"type": "heading", "text": "Für den Teig"}`. Bei Zutaten gilt
+auch eine kurze Zeile ohne Zahlen mit Doppelpunkt am Ende (`"Für den Teig:"`) als Überschrift. Im Rezept erscheinen sie
+als Überschriften; eine Liste nur aus Überschriften gilt als leer (`400`).
+
+```json
+"ingredients": ["### Für den Teig", "300 g Mehl", "1 Ei", "### Für den Belag", "1 kg Zwetschgen"]
+```
+
 ---
 
 ## Erfolgreiche Antwort (HTTP 200)
