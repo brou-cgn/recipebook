@@ -139,6 +139,29 @@ const SCREENS = [
   },
   { name: 'kochbuch', run: async (page, shot) => { await openMenuItem(page, 'Kochbuch'); await shot(); } },
   {
+    // Rechtsswipe auf einer Rezeptkarte deckt „Zur Liste“ auf, die Karte ragt dabei über den rechten
+    // Bildschirmrand. Danach seitlich zu scrollen zeigt, ob die Seite noch an der Displaybreite steht
+    // (05.12.2026: ließ sich um die überstehenden Pixel nach links und rechts schieben).
+    name: 'kochbuch-karte-aufgedeckt',
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Kochbuch');
+      const karte = page.locator('.recipe-card').first();
+      const box = await karte.boundingBox();
+      // Unterhalb des Bildes wischen: Das Bild ist ein eigenes, seitlich scrollendes Karussell.
+      const x = box.x + 40;
+      const y = box.y + box.height - 30;
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });
+      await touch('touchStart', [{ x, y }]);
+      for (let i = 1; i <= 10; i += 1) await touch('touchMove', [{ x: x + i * 12, y }]);
+      await touch('touchEnd', []);
+      await pause(page, 400);
+      await page.evaluate(() => window.scrollTo(400, window.scrollY));
+      await shot();
+    },
+  },
+  {
     // Sprach-Chip im Header (Mehrsprachigkeit): Handy mit Bottom Sheet, Desktop mit Popover
     name: 'sprachwahl',
     run: async (page, shot) => {

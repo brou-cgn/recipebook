@@ -127,6 +127,28 @@ describe('RecipeCard swipe-to-reveal list button', () => {
 
     expect(imageWrapper).toHaveStyle('pointer-events: none');
   });
+
+  // Die Klasse begrenzt die App seitlich (RecipeList.css), solange die Karte über den
+  // Bildschirmrand ragt; sonst ließ sich die ganze Seite nach links und rechts schieben.
+  test('markiert die Karte als verschoben, solange sie zur Seite geschoben ist', () => {
+    const { container } = render(
+      <RecipeCard
+        recipe={{ id: 'r1', title: 'Test' }}
+        onClick={jest.fn()}
+        privateLists={privateLists}
+      />
+    );
+    const wrapper = container.querySelector('.recipe-card-swipe-wrapper');
+    const card = container.querySelector('.recipe-card');
+
+    expect(wrapper).not.toHaveClass('recipe-card-swipe-wrapper--verschoben');
+
+    swipe(card, [{ x: 0, y: 0 }, { x: 60, y: 0 }]);
+    expect(wrapper).toHaveClass('recipe-card-swipe-wrapper--verschoben');
+
+    swipe(card, [{ x: 200, y: 0 }, { x: 140, y: 0 }]);
+    expect(wrapper).not.toHaveClass('recipe-card-swipe-wrapper--verschoben');
+  });
 });
 
 describe('RecipeCard – übersetzter Titel (Mehrsprachigkeit PR 3)', () => {

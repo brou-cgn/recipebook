@@ -525,6 +525,18 @@
   border-radius: 12px;
 }
 
+/* Zur Seite geschoben ragt die Karte um bis zu 80 px über den rechten
+   Bildschirmrand. Ohne Begrenzung macht das die ganze Seite seitlich
+   scrollbar: Sie steht nicht mehr an der Displaybreite und lässt sich nach
+   links und rechts schieben. clip statt hidden: kein eigener Scrollbereich,
+   position: sticky und das Scrollen der Seite bleiben, wie sie sind; die
+   Karte gleitet weiter über den Bildschirmrand hinaus. Nur solange eine Karte
+   verschoben ist, damit die Überlaufprüfung des Screenshot-Werkzeugs
+   (docs/setup/screenshots.md) andere zu breite Elemente weiterhin findet. */
+.App:has(.recipe-card-swipe-wrapper--verschoben) {
+  overflow-x: clip;
+}
+
 .recipe-card-list-reveal-button {
   position: absolute;
   top: 0;

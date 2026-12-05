@@ -183,7 +183,7 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
   const hasImages = orderedImages.length > 0;
 
   return (
-    <div className="recipe-card-swipe-wrapper">
+    <div className={`recipe-card-swipe-wrapper${swipeOffset > 0 ? ' recipe-card-swipe-wrapper--verschoben' : ''}`}>
       {privateLists && privateLists.length > 0 && (
         <div className="recipe-card-list-reveal-button" aria-label={t('zuListe')}>
           <span className="recipe-card-list-reveal-icon" aria-hidden="true">
