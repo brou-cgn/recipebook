@@ -12,6 +12,9 @@ const deployScript = workflow.jobs.deploy.steps.find(
 const iamReadFailure = 'Failed to get the IAM Policy on the Service projects/example/locations/us-central1/services/sharerecipe';
 const readinessFailure = 'Could not create or update Cloud Run service recipeimportpage. Provisioning revision instances to receive traffic. Resource readiness deadline exceeded.';
 const quotaFailure = "Error: Request to https://cloudbilling.googleapis.com/v1/projects/example/billingInfo had HTTP Error: 429, Quota exceeded for quota metric 'All requests' and limit 'All requests per minute'";
+// Deploy-Lauf vom 04.12.2026 (Tech-Check B7): HTTP 500 bei einer einzigen Function, die CLI endet mit 2,
+// bevor Hosting freigegeben ist – die übrigen Functions waren aber schon neu.
+const cloudRunUpdateFailure = '⚠  functions: Request to https://cloudfunctions.googleapis.com/v2/projects/example/locations/us-central1/functions/sendGroupInvitationEmail?updateMask=name had HTTP Error: 500, Could not update Cloud Run service projects/example/locations/us-central1/services/sendgroupinvitationemail.';
 // Antworten mit „exit0:“ geben den Rest aus (ein \n darin wird zum Zeilenumbruch) und enden mit Exit-Code 0.
 // Deploy-Lauf 2130 (Tech-Check B7): Kontingent-Fehler, eine Function bleibt alt, Hosting ohne
 // Freigabe, kein „Deploy complete!“ – und trotzdem Exit-Code 0.
@@ -124,6 +127,22 @@ describe('Firebase deploy workflow: Exit-Code 0 allein ist kein Erfolg (Tech-Che
 
     expect(result.status).toBe(0);
     expect(result.stdout.match(/firebase invoked/g)).toHaveLength(2);
+  });
+
+  test('wiederholt, wenn eine Function mit HTTP 500 scheitert und die CLI vor der Hosting-Freigabe abbricht', () => {
+    const result = runDeploy([cloudRunUpdateFailure, 'Deploy complete!']);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('Firebase deploy attempt 2/3');
+    expect(result.stdout.match(/firebase invoked/g)).toHaveLength(2);
+    expect(result.stderr).toContain('sleep 10');
+  });
+
+  test('wird nach drei HTTP-500-Fehlern rot', () => {
+    const result = runDeploy(Array(3).fill(cloudRunUpdateFailure));
+
+    expect(result.status).toBe(2);
+    expect(result.stdout.match(/firebase invoked/g)).toHaveLength(3);
   });
 
   test('erkennt „Deploy complete!“ auch zwischen den Farbcodes der CLI', () => {

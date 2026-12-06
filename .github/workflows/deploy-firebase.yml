@@ -190,7 +190,11 @@ jobs:
               fi
             fi
 
-            if echo "$deploy_output" | grep -Eiq "Failed to make request to .*serviceusage\.googleapis\.com|HTTP Error: 429|Too Many Requests|Quota exceeded for quota metric|HTTP Error: 503|Service Unavailable"; then
+            # HTTP 500/502: Die Functions-API meldet z. B. „Could not update Cloud Run service“ für eine
+            # einzelne Function. Die CLI bricht dann vor der Hosting-Freigabe ab, die übrigen Functions
+            # sind aber schon neu – ohne Wiederholung laufen Client und Functions auseinander
+            # (Deploy-Lauf vom 04.12.2026, Tech-Check B7).
+            if echo "$deploy_output" | grep -Eiq "Failed to make request to .*serviceusage\.googleapis\.com|HTTP Error: 429|Too Many Requests|Quota exceeded for quota metric|HTTP Error: 50[023]|Service Unavailable"; then
               if [ "$attempt" -lt "$max_attempts" ]; then
                 case "$attempt" in
                   1) sleep_seconds=10 ;;
