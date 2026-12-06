@@ -16,6 +16,7 @@
   --gold:#B08A3E;
   --line:#C9D3CC;
   --danger:#9A3B2E;
+  --gold-soft:#F6EEDD;
   --display:"Cherry Swash", Georgia, serif;
   --hand:"Amatic SC", "Arial Narrow", sans-serif;
   --body:"Quicksand", "Trebuchet MS", system-ui, sans-serif;
@@ -46,12 +47,12 @@ h1{margin:8px 0 0;font-family:var(--display);font-weight:700;font-size:1.9rem;li
 .stat b{display:block;font-family:var(--display);font-size:1.9rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .stat span{font-weight:700;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);overflow-wrap:anywhere}
 .toolbar{display:flex;flex-direction:column;gap:10px}
-.filters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .filters button,.btn{font:700 .95rem var(--body);border-radius:999px;padding:10px 12px;border:2px solid var(--ink);cursor:pointer;background:#fff;color:var(--ink);min-height:44px}
 .filters button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .btn.primary{background:var(--ink);color:var(--paper)}
 .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
-button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button:disabled{opacity:.6;cursor:default}
 ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .item{border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -60,6 +61,8 @@ ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
 .chip{font-weight:700;font-size:.78rem;border-radius:999px;padding:3px 10px;border:2px solid var(--ink);white-space:nowrap}
 .chip.yes{background:var(--sage)}
 .chip.no{background:#fff;color:var(--ink-soft);border-color:var(--line)}
+.chip.manual{background:#fff;border-color:var(--gold);color:var(--ink)}
+.chip.open{background:var(--gold-soft);border-color:var(--gold);color:var(--ink);font-size:.74rem}
 .meta{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:.9rem;font-weight:600}
 .note{margin:0;font-weight:500;overflow-wrap:anywhere;white-space:pre-wrap}
 .time{font-size:.8rem;color:var(--ink-soft);font-weight:600}
@@ -67,12 +70,35 @@ ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
 .link{background:none;border:0;color:var(--ink-soft);font:600 .85rem var(--body);text-decoration:underline;cursor:pointer;padding:6px 2px;min-height:44px}
 .confirm{display:flex;flex-direction:column;gap:8px;background:#fbefec;border-radius:12px;padding:10px 12px}
 .confirm p{margin:0;font-weight:600;font-size:.9rem}
-.confirm .btns{display:flex;gap:8px;flex-wrap:wrap}
+.confirm .btns,.form-btns{display:flex;gap:8px;flex-wrap:wrap}
+dialog{border:2px solid var(--ink);border-radius:22px 18px 24px 16px;padding:20px;background:var(--paper);color:var(--ink);
+  width:calc(100% - 24px);max-width:520px;max-height:calc(100dvh - 24px);overflow:auto;display:flex;flex-direction:column;gap:14px}
+dialog:not([open]){display:none}
+dialog::backdrop{background:rgba(78,95,85,.45)}
+dialog h2{margin:0;font-family:var(--display);font-size:1.5rem;line-height:1.15}
+.total{margin:0;font-weight:700;font-size:.95rem}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper button{width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:#fff;color:var(--ink);font:700 1.3rem var(--body);cursor:pointer;line-height:1;flex:none}
+.stepper output{font-family:var(--display);font-size:1.6rem;min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.counts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{position:relative}
+.choice input{position:absolute;opacity:0;inset:0}
+.choice span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:8px 10px;border:2px solid var(--line);border-radius:14px;font-weight:700;font-size:1rem;cursor:pointer;background:#fff}
+.choice input:checked+span{background:var(--sage);border-color:var(--ink)}
+.choice input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:.95rem;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--ink);margin-top:2px;flex:none}
+.legend{font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+fieldset{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:6px}
+.form-btns{justify-content:flex-end}
 .hint{font-size:.85rem;color:var(--ink-soft);margin:0}
 .err{color:var(--danger);font-weight:600;font-size:.9rem;margin:0}
 .field{display:flex;flex-direction:column;gap:6px}
 label{font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
-input[type=email],input[type=password]{font:inherit;font-weight:500;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
+label.choice,label.check{text-transform:none;letter-spacing:0}
+input[type=email],input[type=password],input[type=text],textarea{font:inherit;font-weight:500;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
+textarea{min-height:76px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:max(20px, env(safe-area-inset-bottom, 0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-weight:700;font-size:.9rem;max-width:calc(100% - 32px)}
 </style>
 </head>
@@ -103,9 +129,15 @@ input[type=email],input[type=password]{font:inherit;font-weight:500;color:var(--
     <section class="stats" aria-label="Kennzahlen">
       <div class="stat"><b id="s-yes">0</b><span>Zusagen</span></div>
       <div class="stat"><b id="s-people">0</b><span>Personen gesamt</span></div>
+      <div class="stat"><b id="s-adults">0</b><span>Erwachsene</span></div>
+      <div class="stat"><b id="s-children">0</b><span>Kinder</span></div>
       <div class="stat"><b id="s-no">0</b><span>Absagen</span></div>
       <div class="stat"><b id="s-punch">0</b><span>Alkoholfreier Punsch</span></div>
     </section>
+    <p class="hint" id="s-open" hidden style="margin:-8px 0 0"></p>
+
+    <button type="button" class="btn primary" id="add">Gast nachtragen</button>
+
 
     <section class="card">
       <div class="toolbar">
@@ -113,6 +145,7 @@ input[type=email],input[type=password]{font:inherit;font-weight:500;color:var(--
           <button type="button" data-filter="all" aria-pressed="true">Alle</button>
           <button type="button" data-filter="yes" aria-pressed="false">Zusagen</button>
           <button type="button" data-filter="no" aria-pressed="false">Absagen</button>
+          <button type="button" data-filter="open" aria-pressed="false">Nicht eingeordnet</button>
         </div>
         <button type="button" class="btn" id="csv">Als CSV kopieren</button>
       </div>
@@ -123,22 +156,75 @@ input[type=email],input[type=password]{font:inherit;font-weight:500;color:var(--
     <button type="button" class="link" id="logout" style="align-self:center">Abmelden</button>
   </div>
 </main>
+<dialog id="entry" aria-labelledby="entry-h">
+  <h2 id="entry-h">Gast nachtragen</h2>
+  <p class="hint" id="f-info" hidden></p>
+  <form id="entry-form" novalidate style="display:flex;flex-direction:column;gap:16px">
+    <div class="field"><label for="f-name">Name</label><input type="text" id="f-name" maxlength="80" autocomplete="off" placeholder="z. B. Familie Berg"></div>
+    <fieldset>
+      <span class="legend">Antwort</span>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="f-answer" value="yes" checked><span>Zusage</span></label>
+        <label class="choice"><input type="radio" name="f-answer" value="no"><span>Absage</span></label>
+      </div>
+    </fieldset>
+    <div id="f-yes" style="display:flex;flex-direction:column;gap:16px">
+      <div class="counts">
+        <div class="field">
+          <span class="legend" id="f-adults-l">Erwachsene</span>
+          <div class="stepper" role="group" aria-labelledby="f-adults-l">
+            <button type="button" data-step="adults" data-by="-1" aria-label="Ein Erwachsener weniger">&minus;</button>
+            <output id="f-adults" aria-live="polite">1</output>
+            <button type="button" data-step="adults" data-by="1" aria-label="Ein Erwachsener mehr">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="legend" id="f-children-l">Kinder</span>
+          <div class="stepper" role="group" aria-labelledby="f-children-l">
+            <button type="button" data-step="children" data-by="-1" aria-label="Ein Kind weniger">&minus;</button>
+            <output id="f-children" aria-live="polite">0</output>
+            <button type="button" data-step="children" data-by="1" aria-label="Ein Kind mehr">+</button>
+          </div>
+        </div>
+      </div>
+      <p class="total" id="f-total"></p>
+      <label class="check" for="f-punch"><input type="checkbox" id="f-punch"> Alkoholfreier Punsch</label>
+    </div>
+    <div class="field"><label for="f-note">Notiz (optional)</label><textarea id="f-note" maxlength="500" placeholder="z. B. Zusage per Telefon"></textarea></div>
+    <p class="err" id="f-err" hidden></p>
+    <div class="form-btns">
+      <button type="button" class="btn" id="f-cancel">Abbrechen</button>
+      <button type="submit" class="btn primary" id="f-save">Speichern</button>
+    </div>
+  </form>
+</dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script type="module">
 var COLLECTION = "rsvps_adventglow_2026";
+// Einordnung der Gast-Antworten in Erwachsene und Kinder, Dokument-ID = ID der Antwort.
+// Eigene Collection: Die Gästeseite ersetzt ihr Dokument beim Speichern und würde
+// Felder darin überschreiben. Nachgetragene Gäste (manual) tragen ihre Zahlen selbst.
+var SPLITS = "rsvps_adventglow_2026_einordnung";
 var EVENT_ID = "advent-glow-2026";
 var SDK = "https://www.gstatic.com/firebasejs/12.9.0/";
+var MAX_MANUAL = 20;    // Erwachsene bzw. Kinder je Nachtrag (firestore.rules)
+var MAX_GUEST = 8;      // Personen je Gast-Antwort, wie auf der Gästeseite (firestore.rules)
 var $ = function (id) { return document.getElementById(id); };
 var show = function (which) {
   ["loading", "denied", "admin"].forEach(function (id) { $(id).hidden = id !== which; });
 };
 
 var fmt = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
-var rows = [];          // { id, name, answer, people, nonAlcoholic, note, ms }
+var docs = [];          // { id, name, answer, people, adults, children, manual, nonAlcoholic, note, ms }
+var splits = {};        // id -> { adults, children, people }
+var rows = [];          // docs + status: "ok" | "open" | "stale" | "none"
 var filter = "all";
 var pendingDelete = null;
-var unsubscribe = null;
+var editRow = null;     // Eintrag, der im Dialog bearbeitet wird (null = Gast nachtragen)
+var opener = null;      // Knopf, der den Dialog geöffnet hat (Fokus danach zurück)
+var form = { adults: 1, children: 0 };
+var unsubscribe = [];
 var fs, db;
 
 function toast(text) {
@@ -148,12 +234,40 @@ function toast(text) {
   toast.t = setTimeout(function () { t.hidden = true; }, 2200);
 }
 
+function persons(n) { return n + (n === 1 ? " Person" : " Personen"); }
+function adultsText(n) { return n + (n === 1 ? " Erwachsener" : " Erwachsene"); }
+function childrenText(n) { return n + (n === 1 ? " Kind" : " Kinder"); }
+
+// Status je Zusage: "ok" = in Erwachsene/Kinder aufgeteilt, "open" = noch nicht,
+// "stale" = eingeordnet, aber der Gast hat seine Personenzahl seitdem geändert.
+function buildRows() {
+  rows = docs.map(function (d) {
+    var r = Object.assign({}, d);
+    if (r.answer !== "yes") { r.status = "none"; r.adults = 0; r.children = 0; return r; }
+    if (r.manual) { r.status = "ok"; return r; }
+    var s = splits[r.id];
+    if (s && s.people === r.people) { r.status = "ok"; r.adults = s.adults; r.children = s.children; }
+    else { r.status = s ? "stale" : "open"; r.adults = null; r.children = null; }
+    return r;
+  });
+}
+
+function sum(list, key) { return list.reduce(function (a, r) { return a + (r[key] || 0); }, 0); }
+
 function renderStats() {
   var yes = rows.filter(function (r) { return r.answer === "yes"; });
+  var ok = yes.filter(function (r) { return r.status === "ok"; });
+  var open = yes.filter(function (r) { return r.status !== "ok"; });
   $("s-yes").textContent = yes.length;
-  $("s-people").textContent = yes.reduce(function (a, r) { return a + (r.people || 0); }, 0);
+  $("s-people").textContent = sum(yes, "people");
+  $("s-adults").textContent = sum(ok, "adults");
+  $("s-children").textContent = sum(ok, "children");
   $("s-no").textContent = rows.length - yes.length;
   $("s-punch").textContent = yes.filter(function (r) { return r.nonAlcoholic; }).length;
+  var openPeople = sum(open, "people");
+  $("s-open").hidden = openPeople === 0;
+  $("s-open").textContent = persons(openPeople) + " aus " + open.length + (open.length === 1 ? " Antwort" : " Antworten") +
+    " noch nicht in Erwachsene und Kinder eingeordnet.";
 }
 
 function el(tag, cls, text) {
@@ -162,58 +276,206 @@ function el(tag, cls, text) {
   if (text != null) e.textContent = text;
   return e;
 }
+function button(cls, text, onClick) {
+  var b = el("button", cls, text); b.type = "button";
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function matchesFilter(r) {
+  if (filter === "all") return true;
+  if (filter === "open") return r.answer === "yes" && r.status !== "ok";
+  return r.answer === filter;
+}
 
 function renderList() {
   var list = $("list");
   list.textContent = "";
-  var shown = rows.filter(function (r) { return filter === "all" || r.answer === filter; });
+  var shown = rows.filter(matchesFilter);
   $("empty").hidden = shown.length > 0;
+  $("empty").textContent = filter === "open" ? "Alle Zusagen sind eingeordnet." : "Noch keine Antworten.";
   shown.forEach(function (r) {
     var li = el("li", "item");
     var top = el("div", "top");
     top.appendChild(el("span", "name", r.name));
+    if (r.manual) top.appendChild(el("span", "chip manual", "nachgetragen"));
     top.appendChild(el("span", "chip " + (r.answer === "yes" ? "yes" : "no"), r.answer === "yes" ? "Zusage" : "Absage"));
     li.appendChild(top);
     var meta = el("div", "meta");
-    if (r.answer === "yes") meta.appendChild(el("span", null, r.people + (r.people === 1 ? " Person" : " Personen")));
+    if (r.answer === "yes") {
+      meta.appendChild(el("span", null, persons(r.people)));
+      if (r.status === "ok") meta.appendChild(el("span", null, adultsText(r.adults) + " · " + childrenText(r.children)));
+      else meta.appendChild(el("span", "chip open", r.status === "stale" ? "Personenzahl geändert, neu einordnen" : "nicht eingeordnet"));
+    }
     if (r.nonAlcoholic) meta.appendChild(el("span", null, "Alkoholfreier Punsch"));
     if (meta.childNodes.length) li.appendChild(meta);
     if (r.note) li.appendChild(el("p", "note", r.note));
-    li.appendChild(el("div", "time", r.ms ? "Zuletzt geändert: " + fmt.format(new Date(r.ms)) : "Wird gespeichert …"));
+    li.appendChild(el("div", "time", r.ms ? (r.manual ? "Nachgetragen, zuletzt geändert: " : "Zuletzt geändert: ") + fmt.format(new Date(r.ms)) : "Wird gespeichert …"));
 
     if (pendingDelete === r.id) {
       var c = el("div", "confirm");
       c.appendChild(el("p", null, "„" + r.name + "“ endgültig löschen?"));
       var b = el("div", "btns");
-      var yes = el("button", "btn danger", "Ja, löschen"); yes.type = "button";
-      yes.addEventListener("click", function () { doDelete(r.id, yes); });
-      var no = el("button", "btn", "Abbrechen"); no.type = "button";
-      no.addEventListener("click", function () { pendingDelete = null; renderList(); });
-      b.appendChild(yes); b.appendChild(no); c.appendChild(b); li.appendChild(c);
+      var no = button("btn", "Abbrechen", function () { pendingDelete = null; renderList(); });
+      var yes = button("btn danger", "Ja, löschen", function () { doDelete(r, yes); });
+      b.appendChild(no); b.appendChild(yes); c.appendChild(b); li.appendChild(c);
     } else {
       var a = el("div", "row-actions");
-      var del = el("button", "link", "Eintrag löschen"); del.type = "button";
+      var needsSplit = r.answer === "yes" && r.status !== "ok";
+      var edit = button("link", needsSplit ? "Einordnen" : "Bearbeiten", function () { openForm(r, edit); });
+      edit.setAttribute("aria-label", r.name + (needsSplit ? " in Erwachsene und Kinder einordnen" : " bearbeiten"));
+      a.appendChild(edit);
+      var del = button("link", "Eintrag löschen", function () { pendingDelete = r.id; renderList(); });
       del.setAttribute("aria-label", r.name + " löschen");
-      del.addEventListener("click", function () { pendingDelete = r.id; renderList(); });
       a.appendChild(del); li.appendChild(a);
     }
     list.appendChild(li);
   });
 }
 
-async function doDelete(id, btn) {
+function render() { buildRows(); renderStats(); renderList(); }
+
+function showListError(text) { $("list-err").textContent = text; $("list-err").hidden = false; }
+
+async function doDelete(r, btn) {
   btn.disabled = true;
   try {
-    await fs.deleteDoc(fs.doc(db, COLLECTION, id));
+    var batch = fs.writeBatch(db);
+    batch.delete(fs.doc(db, COLLECTION, r.id));
+    if (!r.manual) batch.delete(fs.doc(db, SPLITS, r.id));
+    await batch.commit();
     pendingDelete = null;
     toast("Gelöscht");
   } catch (e) {
     console.error(e);
     btn.disabled = false;
-    $("list-err").textContent = "Löschen hat nicht geklappt.";
-    $("list-err").hidden = false;
+    showListError("Löschen hat nicht geklappt.");
   }
 }
+
+// --- Dialog: Gast nachtragen, Eintrag bearbeiten (Nachtrag oder Gast-Antwort) ---
+// Ein Dialog statt eines Formulars in der Zeile: Die Liste wird bei jeder neuen Antwort
+// neu aufgebaut und würde halb ausgefüllte Eingaben verlieren.
+function isGuestEdit() { return !!(editRow && !editRow.manual); }
+function formAnswer() { var c = document.querySelector('input[name=f-answer]:checked'); return c ? c.value : "yes"; }
+function canIncrease(key) {
+  return isGuestEdit() ? form.adults + form.children < MAX_GUEST : form[key] < MAX_MANUAL;
+}
+function syncForm() {
+  $("f-yes").hidden = formAnswer() !== "yes";
+  $("f-adults").textContent = form.adults;
+  $("f-children").textContent = form.children;
+  document.querySelectorAll("[data-step]").forEach(function (b) {
+    b.disabled = Number(b.dataset.by) < 0 ? form[b.dataset.step] <= 0 : !canIncrease(b.dataset.step);
+  });
+  var total = form.adults + form.children;
+  var t = "Zusammen: " + persons(total);
+  if (isGuestEdit() && editRow.answer === "yes" && total !== editRow.people) t += " (vom Gast angegeben: " + editRow.people + ")";
+  $("f-total").textContent = t;
+}
+function openForm(r, from) {
+  editRow = r || null;
+  opener = from || null;
+  pendingDelete = null;
+  $("entry-h").textContent = !r ? "Gast nachtragen" : r.manual ? "Nachtrag bearbeiten" : "Antwort bearbeiten";
+  var info = "";
+  if (r && !r.manual) {
+    info = "Speichert der Gast seine Antwort später selbst neu, gilt wieder seine Fassung.";
+    if (r.answer === "yes" && r.status !== "ok") {
+      info = (r.status === "stale" ? "Der Gast hat seine Personenzahl geändert. " : "Noch nicht eingeordnet. ") +
+        "Bitte die " + persons(r.people) + " in Erwachsene und Kinder aufteilen. " + info;
+    }
+  }
+  $("f-info").textContent = info;
+  $("f-info").hidden = !info;
+  $("f-name").value = r ? r.name : "";
+  document.querySelector('input[name=f-answer][value="' + (r ? r.answer : "yes") + '"]').checked = true;
+  if (r && r.answer === "yes") {
+    // Nicht eingeordnet: erst einmal alle als Erwachsene vorschlagen.
+    form.adults = r.status === "ok" ? r.adults : r.people;
+    form.children = r.status === "ok" ? r.children : 0;
+  } else { form.adults = 1; form.children = 0; }
+  $("f-punch").checked = !!(r && r.nonAlcoholic);
+  $("f-note").value = r ? r.note : "";
+  $("f-err").hidden = true;
+  $("f-save").disabled = false;
+  syncForm();
+  renderList();
+  $("entry").showModal();
+  $("f-name").focus();
+}
+function closeForm() {
+  if ($("entry").open) $("entry").close();
+}
+$("entry").addEventListener("close", function () {
+  editRow = null;
+  var back = opener && document.body.contains(opener) ? opener : $("add");
+  opener = null;
+  if (!$("admin").hidden) back.focus();
+});
+
+$("add").addEventListener("click", function () { openForm(null, $("add")); });
+$("f-cancel").addEventListener("click", closeForm);
+document.querySelectorAll("input[name=f-answer]").forEach(function (x) { x.addEventListener("change", syncForm); });
+document.querySelectorAll("[data-step]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var key = b.dataset.step, by = Number(b.dataset.by);
+    if (by > 0 && !canIncrease(key)) return;
+    form[key] = Math.max(0, form[key] + by);
+    syncForm();
+  });
+});
+$("entry-form").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  var err = $("f-err"), btn = $("f-save");
+  var fail = function (text) { err.textContent = text; err.hidden = false; };
+  var name = $("f-name").value.trim().slice(0, 80);
+  var yes = formAnswer() === "yes";
+  var adults = yes ? form.adults : 0, children = yes ? form.children : 0;
+  err.hidden = true;
+  if (!name) { fail("Bitte einen Namen eingeben."); $("f-name").focus(); return; }
+  if (yes && adults + children < 1) { fail("Bei einer Zusage mindestens eine Person angeben."); return; }
+  var row = editRow;
+  if (row) {
+    // Nicht still überschreiben, was inzwischen jemand anderes (meist der Gast) geändert hat.
+    var now = docs.filter(function (d) { return d.id === row.id; })[0];
+    if (!now) { fail("Diesen Eintrag gibt es nicht mehr."); return; }
+    if (now.ms !== row.ms) { fail("Der Eintrag wurde inzwischen geändert. Bitte abbrechen und neu öffnen."); return; }
+  }
+  var fields = {
+    name: name, answer: yes ? "yes" : "no", people: adults + children,
+    nonAlcoholic: yes && $("f-punch").checked, note: $("f-note").value.trim().slice(0, 500),
+    updatedAt: fs.serverTimestamp()
+  };
+  btn.disabled = true;
+  try {
+    if (row && !row.manual) {
+      // Gast-Antwort: Felder wie auf der Gästeseite, Aufteilung in der eigenen Collection.
+      var batch = fs.writeBatch(db);
+      batch.update(fs.doc(db, COLLECTION, row.id), fields);   // createdAt und eventId bleiben
+      if (yes) {
+        batch.set(fs.doc(db, SPLITS, row.id), {
+          adults: adults, children: children, people: adults + children,
+          eventId: EVENT_ID, updatedAt: fs.serverTimestamp()
+        });
+      } else batch.delete(fs.doc(db, SPLITS, row.id));
+      await batch.commit();
+    } else {
+      Object.assign(fields, { adults: adults, children: children, eventId: EVENT_ID, manual: true });
+      if (row) await fs.updateDoc(fs.doc(db, COLLECTION, row.id), fields);   // createdAt bleibt
+      else {
+        fields.createdAt = fs.serverTimestamp();
+        await fs.addDoc(fs.collection(db, COLLECTION), fields);
+      }
+    }
+    closeForm();
+    toast(row ? "Gespeichert" : "Nachgetragen");
+  } catch (ex) {
+    console.error(ex);
+    fail("Speichern hat nicht geklappt.");
+    btn.disabled = false;
+  }
+});
 
 // Spreadsheet formulas from guest input must not run when pasted into Excel/Sheets.
 function csvCell(v) {
@@ -222,11 +484,13 @@ function csvCell(v) {
   return '"' + s.replace(/"/g, '""') + '"';
 }
 function toCsv() {
-  var head = ["Name", "Antwort", "Personen", "Alkoholfreier Punsch", "Notiz", "Zuletzt geändert"];
+  var head = ["Name", "Antwort", "Personen", "Erwachsene", "Kinder", "Alkoholfreier Punsch", "Notiz", "Quelle", "Zuletzt geändert"];
   var lines = [head.map(csvCell).join(",")];
   rows.forEach(function (r) {
-    lines.push([r.name, r.answer === "yes" ? "Zusage" : "Absage", r.people, r.nonAlcoholic ? "ja" : "nein",
-      r.note, r.ms ? fmt.format(new Date(r.ms)) : ""].map(csvCell).join(","));
+    var known = r.status === "ok" || r.status === "none";
+    lines.push([r.name, r.answer === "yes" ? "Zusage" : "Absage", r.people,
+      known ? r.adults : "", known ? r.children : "", r.nonAlcoholic ? "ja" : "nein",
+      r.note, r.manual ? "nachgetragen" : "Gast", r.ms ? fmt.format(new Date(r.ms)) : ""].map(csvCell).join(","));
   });
   return lines.join("\n");
 }
@@ -252,30 +516,45 @@ $("csv").addEventListener("click", async function () {
   toast((await copyText(toCsv())) ? "CSV kopiert" : "Kopieren nicht möglich");
 });
 
+function onListenError(err) {
+  console.error(err);
+  if (err && err.code === "permission-denied") { stopListening(); show("denied"); }
+  else showListError("Verbindung gestört – Daten sind evtl. nicht aktuell.");
+}
 function startListening() {
-  if (unsubscribe) unsubscribe();
+  stopListening();
   // Filtered + limited, sorted client-side: no composite index needed.
   var q = fs.query(fs.collection(db, COLLECTION), fs.where("eventId", "==", EVENT_ID), fs.limit(500));
-  unsubscribe = fs.onSnapshot(q, function (snap) {
+  unsubscribe.push(fs.onSnapshot(q, function (snap) {
     $("list-err").hidden = true;
-    rows = snap.docs.map(function (d) {
+    docs = snap.docs.map(function (d) {
       var x = d.data({ serverTimestamps: "estimate" });
       return {
         id: d.id, name: String(x.name || ""), answer: x.answer === "yes" ? "yes" : "no",
-        people: Number(x.people) || 0, nonAlcoholic: !!x.nonAlcoholic, note: String(x.note || ""),
+        people: Number(x.people) || 0, manual: x.manual === true,
+        adults: Number(x.adults) || 0, children: Number(x.children) || 0,
+        nonAlcoholic: !!x.nonAlcoholic, note: String(x.note || ""),
         ms: x.updatedAt && x.updatedAt.toMillis ? x.updatedAt.toMillis() : 0
       };
     }).sort(function (a, b) { return b.ms - a.ms; });
-    renderStats(); renderList();
-  }, function (err) {
-    console.error(err);
-    if (err && err.code === "permission-denied") { stopListening(); show("denied"); }
-    else { $("list-err").textContent = "Verbindung gestört – Daten sind evtl. nicht aktuell."; $("list-err").hidden = false; }
-  });
+    render();
+  }, onListenError));
+  var sq = fs.query(fs.collection(db, SPLITS), fs.where("eventId", "==", EVENT_ID), fs.limit(500));
+  unsubscribe.push(fs.onSnapshot(sq, function (snap) {
+    splits = {};
+    snap.docs.forEach(function (d) {
+      var x = d.data();
+      splits[d.id] = { adults: Number(x.adults) || 0, children: Number(x.children) || 0, people: Number(x.people) || 0 };
+    });
+    render();
+  }, onListenError));
 }
 function stopListening() {
-  if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-  rows = [];
+  unsubscribe.forEach(function (u) { u(); });
+  unsubscribe = [];
+  docs = []; splits = {}; rows = [];
+  pendingDelete = null;
+  closeForm();
 }
 
 try {
