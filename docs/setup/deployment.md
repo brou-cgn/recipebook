@@ -67,7 +67,11 @@ Kontingent-Fehler (HTTP 429) mit 0, obwohl eine Function auf dem alten Stand
 blieb und die neue Hosting-Version nicht freigegeben war. Ein solcher Lauf wird
 nach 30 Sekunden wiederholt; unveränderte Functions überspringt die CLI dabei.
 Nach drei Versuchen wird der Workflow rot. Die übrigen Wiederholungen fangen nur
-bekannte, vorübergehende Fehler der Firebase-APIs ab.
+bekannte, vorübergehende Fehler der Firebase-APIs ab – seit dem Deploy-Lauf vom
+04.12.2026 auch HTTP 500/502 der Functions-API (`Could not update Cloud Run
+service`): Dort scheiterte eine einzige Function, die CLI endete vor der
+Hosting-Freigabe, und zwei Tage lang lief der alte Client gegen die neuen
+Functions.
 
 ### Benötigte Secrets
 
@@ -94,17 +98,21 @@ Details zum Anlegen: [GITHUB_SECRETS_SETUP.md](#)
 ### Wenn ein Deploy fehlschlägt
 
 Der Workflow wiederholt sich **nur** bei bekannter Flakiness der Firebase-APIs
-(HTTP 503, Timeouts beim Ausrollen von Functions, „Failed to list functions").
+(HTTP 500/502/503, Timeouts beim Ausrollen von Functions, „Failed to list functions").
 Jeder inhaltliche Fehler bricht sofort ab, statt dreimal dasselbe zu versuchen.
 
 | Meldung im Log | Bedeutung |
 |---|---|
 | `Can't release to … is the current active version` | Derselbe Build ist bereits live. Wird als Erfolg gewertet. |
-| `HTTP Error: 503` / `timed out after` | Firebase-seitig. Wird bis zu 3× wiederholt. |
+| `HTTP Error: 500` / `502` / `503` / `timed out after` | Firebase-seitig. Wird bis zu 3× wiederholt. |
 | Fehler im Build-Schritt | Echter Fehler im Code. Deploy findet nicht statt, die alte Version bleibt live. |
 
-Ein fehlgeschlagener Deploy nimmt nichts zurück: die zuletzt erfolgreich
-ausgerollte Version bleibt unverändert online.
+Ein fehlgeschlagener Deploy nimmt nichts zurück, ist aber nicht unbedingt
+folgenlos: Functions, die vor dem Fehler fertig wurden, laufen schon im neuen
+Stand, Hosting bleibt auf dem alten (die CLI gibt Hosting erst am Ende frei).
+Client und Functions passen dann nicht zusammen. Ein roter Deploy-Lauf wird
+deshalb zügig neu gestartet (Actions → Lauf → *Re-run failed jobs*), nicht bis
+zum nächsten Merge liegen gelassen.
 
 ### Rollback
 
