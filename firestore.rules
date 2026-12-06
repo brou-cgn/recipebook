@@ -638,6 +638,11 @@ service cloud.firestore {
     // pro Gast, die er später ändern kann. Lesen: der Gast nur sein eigenes Dokument,
     // Auflisten und Löschen nur Admins (Ergebnisseite /advent-glow/ergebnisse/).
     // Schreiben nur bis zum Anmeldeschluss 13.12.2026 23:59:59 (MEZ = 22:59:59 UTC).
+    // Admins tragen auf der Ergebnisseite Gäste nach (z. B. Zusage per Telefon): eigenes
+    // Dokument mit Auto-ID, manual == true, Personen aufgeteilt in Erwachsene und Kinder,
+    // ohne Anmeldeschluss. Gast-Antworten ändern Admins mit derselben Feldprüfung wie der
+    // Gast, ebenfalls ohne Anmeldeschluss; die Aufteilung steht dann im nächsten Block.
+    // Aus einer Gast-Antwort wird kein Nachtrag und umgekehrt.
     match /rsvps_adventglow_2026/{rsvpId} {
       function rsvpFieldsValid() {
         let d = request.resource.data;
@@ -658,6 +663,24 @@ service cloud.firestore {
         return request.time <= timestamp.value('2026-12-13T22:59:59Z');
       }
 
+      function rsvpManualValid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'answer', 'people', 'adults', 'children', 'nonAlcoholic',
+                                 'note', 'eventId', 'manual', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['name', 'answer', 'people', 'adults', 'children', 'nonAlcoholic',
+                                'note', 'eventId', 'manual', 'createdAt', 'updatedAt'])
+            && d.manual == true
+            && d.name is string && d.name.trim().size() >= 1 && d.name.size() <= 80
+            && d.adults is int && d.adults >= 0 && d.adults <= 20
+            && d.children is int && d.children >= 0 && d.children <= 20
+            && d.people == d.adults + d.children
+            && ((d.answer == 'yes' && d.people >= 1) || (d.answer == 'no' && d.people == 0))
+            && d.nonAlcoholic is bool
+            && d.note is string && d.note.size() <= 500
+            && d.eventId == 'advent-glow-2026'
+            && d.updatedAt == request.time;
+      }
+
       allow get: if isAuthenticated() && (request.auth.uid == rsvpId || isAdmin());
       allow list: if isAdmin();
       allow create: if isAuthenticated()
@@ -670,7 +693,36 @@ service cloud.firestore {
                     && rsvpOpen()
                     && rsvpFieldsValid()
                     && request.resource.data.createdAt == resource.data.createdAt;
+      allow update: if isAdmin()
+                    && resource.data.get('manual', false) != true
+                    && rsvpFieldsValid()
+                    && request.resource.data.createdAt == resource.data.createdAt;
+      allow create: if isAdmin()
+                    && rsvpManualValid()
+                    && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+                    && resource.data.get('manual', false) == true
+                    && rsvpManualValid()
+                    && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin();
+    }
+
+    // Einordnung einer Gast-Antwort in Erwachsene und Kinder (Ergebnisseite, nur Admins).
+    // Dokument-ID = ID der Antwort in rsvps_adventglow_2026. people hält die Personenzahl
+    // fest, die eingeordnet wurde: Ändert der Gast sie später, zeigt die Seite die Antwort
+    // wieder als nicht eingeordnet. Eigene Collection, damit die Gästeseite die Einordnung
+    // beim Speichern (setDoc ersetzt das Dokument) nicht überschreibt.
+    match /rsvps_adventglow_2026_einordnung/{rsvpId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+                    && request.resource.data.keys().hasOnly(['adults', 'children', 'people', 'eventId', 'updatedAt'])
+                    && request.resource.data.keys().hasAll(['adults', 'children', 'people', 'eventId', 'updatedAt'])
+                    && request.resource.data.adults is int && request.resource.data.adults >= 0
+                    && request.resource.data.children is int && request.resource.data.children >= 0
+                    && request.resource.data.people == request.resource.data.adults + request.resource.data.children
+                    && request.resource.data.people >= 1 && request.resource.data.people <= 8
+                    && request.resource.data.eventId == 'advent-glow-2026'
+                    && request.resource.data.updatedAt == request.time;
     }
 
     // Wichteln (Events > Wichteln, Teilnehmerseite /wichteln/{rundeId}/{token}).
