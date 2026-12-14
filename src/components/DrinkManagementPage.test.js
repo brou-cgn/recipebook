@@ -30,9 +30,11 @@ jest.mock('../utils/customLists', () => ({
 }));
 
 const mockGenerateThumbnailBlob = jest.fn();
+const mockBildInErlaubtesFormat = jest.fn();
 jest.mock('../utils/imageUtils', () => ({
   isBase64Image: () => false,
   generateThumbnailBlob: (...args) => mockGenerateThumbnailBlob(...args),
+  bildInErlaubtesFormat: (...args) => mockBildInErlaubtesFormat(...args),
 }));
 
 const mockUploadDrinkImage = jest.fn();
@@ -55,6 +57,7 @@ describe('DrinkManagementPage', () => {
     mockUploadDrinkImage.mockResolvedValue('https://x/drinks/orig.jpg');
     mockUploadDrinkThumbnail.mockResolvedValue('https://x/drinks/thumb.jpg');
     mockGenerateThumbnailBlob.mockResolvedValue(new Blob(['t'], { type: 'image/jpeg' }));
+    mockBildInErlaubtesFormat.mockImplementation((file) => Promise.resolve(file));
     mockDeleteRecipeImage.mockResolvedValue(undefined);
     mockSaveCustomDrink.mockResolvedValue('new-id');
   });
@@ -1009,6 +1012,24 @@ describe('DrinkManagementPage', () => {
         url: 'https://x/drinks/orig.jpg',
         thumbnailUrl: 'https://x/drinks/thumb.jpg',
       });
+    });
+
+    // iPhone über „Dateien“: HEIC wird vor dem Hochladen umgewandelt (freigestellt: PNG)
+    test('lädt ein HEIC umgewandelt hoch, Original und Vorschau aus derselben Datei', async () => {
+      const heic = new File(['x'], 'IMG_9873.HEIC', { type: 'image/heic' });
+      const png = new File(['p'], 'IMG_9873.png', { type: 'image/png' });
+      mockBildInErlaubtesFormat.mockResolvedValue(png);
+      render(<DrinkManagementPage currentUser={currentUser} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
+
+      await act(async () => {
+        fireEvent.change(document.getElementById('drinkImageFile'), { target: { files: [heic] } });
+      });
+
+      expect(mockBildInErlaubtesFormat).toHaveBeenCalledWith(heic);
+      expect(mockUploadDrinkImage.mock.calls[0][0]).toBe(png);
+      expect(mockGenerateThumbnailBlob.mock.calls[0][0]).toBe(png);
+      expect(screen.getByAltText('Getränkebild')).toBeInTheDocument();
     });
 
     test('Entfernen nutzt DeleteRowButton und löscht die Dateien erst nach dem Speichern', async () => {
