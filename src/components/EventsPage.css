@@ -1936,6 +1936,10 @@
   background: white;
   border-radius: 10px;
   transition: transform 0.15s ease;
+  /* Bildspalte + Textblock nebeneinander; die Ränder (16px 20px) setzt der Inline-Style. */
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
 }
 
 /* Mobile: the delete button is only revealed via the left-swipe gesture,
@@ -2105,16 +2109,27 @@
   padding: 4px;
 }
 
-/* Vorschaubild in der Getränkeliste: vollständig (contain) statt quadratisch zugeschnitten */
-.drink-list-item-thumb {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  object-fit: contain;
-  flex-shrink: 0;
+/* Getränkekachel: Bild links als eigene Spalte (siehe .drink-swipe-content), Titel
+   und Untertitel rechts daneben auf derselben Flucht. */
+.drink-list-item-text {
+  flex: 1;
+  min-width: 0;
 }
 
-.drink-list-item-header .drink-list-item-thumb + h3 {
-  margin-right: auto;
-  align-self: center;
+/* Der Rahmen nimmt die volle Höhe des Textblocks ein; das Bild liegt absolut darin,
+   damit seine Eigengröße die Kachel nicht in die Höhe treibt. */
+.drink-list-item-thumb-frame {
+  position: relative;
+  flex: 0 0 40px;
+  min-height: 40px;
+}
+
+/* Vorschaubild in der Getränkeliste: vollständig (contain) statt quadratisch zugeschnitten */
+.drink-list-item-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  object-fit: contain;
 }
