@@ -2777,6 +2777,57 @@ describe('RecipeDetail - Step Numbering with Headings', () => {
   });
 });
 
+describe('RecipeDetail - Signature-Satz ohne Nummer', () => {
+  const renderSteps = (steps, { authorId = 'user-1', currentUser } = {}) => {
+    const { container } = render(
+      <RecipeDetail
+        recipe={{ id: 'recipe-1', title: 'Test', authorId, portionen: 4, ingredients: [], steps }}
+        onBack={() => {}}
+        onEdit={() => {}}
+        onDelete={() => {}}
+        currentUser={currentUser || { id: 'user-1', vorname: 'Test', nachname: 'User' }}
+      />
+    );
+    return Array.from(container.querySelectorAll('.steps-list li'));
+  };
+
+  test('markierter Signature-Satz bekommt keine Nummer und zählt nicht mit', () => {
+    const items = renderSteps([
+      { type: 'step', text: 'Schritt 1' },
+      { type: 'step', text: 'Guten Appetit!', isAuthorSignature: true },
+      { type: 'step', text: 'Schritt 2' },
+    ]);
+
+    expect(items[1]).toHaveClass('step-signature');
+    expect(items[1]).toHaveTextContent('Guten Appetit!');
+    expect(items[1].getAttribute('value')).toBeNull();
+    expect(items[2].getAttribute('value')).toBe('2');
+  });
+
+  test('Altbestand ohne Markierung: eigener Satz wird am Text erkannt', () => {
+    const items = renderSteps(
+      ['Schritt 1', 'Guten Appetit!'],
+      { currentUser: { id: 'user-1', vorname: 'Test', nachname: 'User', signatureSatz: ' Guten Appetit! ' } }
+    );
+
+    expect(items[0].getAttribute('value')).toBe('1');
+    expect(items[1]).toHaveClass('step-signature');
+  });
+
+  test('Altbestand eines fremden Rezepts: gleicher Text bleibt ein nummerierter Schritt', () => {
+    const items = renderSteps(
+      ['Schritt 1', 'Guten Appetit!'],
+      {
+        authorId: 'user-2',
+        currentUser: { id: 'user-1', vorname: 'Test', nachname: 'User', signatureSatz: 'Guten Appetit!' },
+      }
+    );
+
+    expect(items[1]).not.toHaveClass('step-signature');
+    expect(items[1].getAttribute('value')).toBe('2');
+  });
+});
+
 describe('RecipeDetail - Longpress on minus button in portion selector', () => {
   beforeEach(() => {
     jest.useFakeTimers();

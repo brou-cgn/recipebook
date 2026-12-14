@@ -153,7 +153,13 @@ const RECIPES = [
     id: 'rezept-linsensuppe', hue: 28, title: 'Linsensuppe mit Kreuzkümmel', kulinarik: ['Orientalisch'], speisekategorie: ['Hauptgericht'],
     portionen: 4, kochdauer: 40, schwierigkeit: 2,
     ingredients: ['250 g rote Linsen', '1 Zwiebel', '2 Karotten', '1 TL Kreuzkümmel', '1 l Gemüsebrühe', '1 Zitrone'],
-    steps: ['Zwiebel und Karotten würfeln und in Öl anschwitzen.', 'Linsen und Kreuzkümmel zugeben, mit Brühe aufgießen.', '20 Minuten köcheln, pürieren und mit Zitrone abschmecken.'],
+    // Mit Signature-Satz (src/utils/signatureStep.js): zeigt im Bildschirm „rezept“ den Schritt ohne Nummer
+    steps: [
+      { type: 'step', text: 'Zwiebel und Karotten würfeln und in Öl anschwitzen.' },
+      { type: 'step', text: 'Linsen und Kreuzkümmel zugeben, mit Brühe aufgießen.' },
+      { type: 'step', text: '20 Minuten köcheln, pürieren und mit Zitrone abschmecken.' },
+      { type: 'step', text: 'Lasst es euch schmecken!', isAuthorSignature: true },
+    ],
   },
   {
     id: 'rezept-aglio-olio', hue: 45, title: 'Spaghetti aglio e olio', kulinarik: ['Italienisch'], speisekategorie: ['Hauptgericht'],

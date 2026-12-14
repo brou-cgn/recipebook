@@ -187,6 +187,16 @@ const SCREENS = [
   },
   { name: 'rezept', run: async (page, shot) => { await openRecipe(page, 'Linsensuppe mit Kreuzkümmel'); await shot(); } },
   {
+    // Zubereitungsschritte; der letzte ist der Signature-Satz (seed.js) und steht ohne Nummer
+    name: 'rezept-schritte',
+    run: async (page, shot) => {
+      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+      await page.locator('.steps-list li').last().scrollIntoViewIfNeeded();
+      await pause(page, 300);
+      await shot();
+    },
+  },
+  {
     // „Wein dazu“ mit dem eingerichteten Süßwein-Icon (seed.js) im Chip und im Sheet
     name: 'rezept-wein-dazu-suesswein',
     run: async (page, shot) => {

@@ -9,6 +9,7 @@ import './PortionSelector.css';
 import './RecipeDetail.css';
 import { canDirectlyEditRecipe, canCreateNewVersion, canDeleteRecipe, canDeleteRecipes, canViewRecipeIndex, isCurrentUserAdmin } from '../utils/userManagement';
 import { recipeHasContent } from '../utils/recipeContent';
+import { isSignatureStep } from '../utils/signatureStep';
 import ConfirmDialog from './ConfirmDialog';
 import { isRecipeVersion, getVersionNumber, getRecipeVersions, getParentRecipe, sortRecipeVersions } from '../utils/recipeVersioning';
 import { getUserFavorites } from '../utils/userFavorites';
@@ -713,6 +714,16 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const inhaltAnzeige = zeigeOriginal ? null : inhaltUebersetzung;
   const anzeigeZutaten = inhaltAnzeige ? inhaltAnzeige.zutaten : recipe.ingredients;
   const anzeigeSchritte = inhaltAnzeige ? inhaltAnzeige.schritte : recipe.steps;
+  // Der Signature-Satz (src/utils/signatureStep.js) steht ohne Nummer in der Schrittliste.
+  // Erkannt wird er am Original: die Übersetzung tauscht nur den Text an derselben Position,
+  // und ein unmarkierter Satz aus der Zeit vor isAuthorSignature ist nur am Originaltext zu
+  // erkennen — und nur bei eigenen Rezepten, denn nur deren Signature-Satz ist hier bekannt.
+  const eigenerSignaturSatz = currentUser?.id && currentUser.id === recipe.authorId
+    ? currentUser.signatureSatz
+    : '';
+  const signaturSchrittIndizes = new Set(
+    (recipe.steps || []).flatMap((step, index) => (isSignatureStep(step, eigenerSignaturSatz) ? [index] : []))
+  );
   useEffect(() => {
     setZeigeOriginal(false);
   }, [recipe?.id]);
@@ -2739,7 +2750,13 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
                     if (item.type === 'heading') {
                       return <li key={index} className="step-heading">{item.text}</li>;
                     }
-                    
+
+                    // Signature-Satz: ohne Nummer, aber eingerückt wie die Schritte
+                    // (zählt nicht mit)
+                    if (signaturSchrittIndizes.has(index)) {
+                      return <li key={index} className="step-signature">{item.text}</li>;
+                    }
+
                     // Regular step with explicit value to skip headings in numbering
                     stepCount += 1;
                     return <li key={index} value={stepCount}>{item.text}</li>;
