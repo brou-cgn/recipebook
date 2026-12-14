@@ -110,6 +110,18 @@ Berechtigung ist die `shareId` (UUID, wird vor dem Zugriff geprüft).
   veröffentlicht) oder in derselben Liste liegt wie das geteilte Rezept, sofern dieses selbst nur für die Liste
   sichtbar ist: Wer den Link hat, sieht diese Liste schon. Was nicht geliefert wird, wird nicht weiterverfolgt.
   Die Freigabe-Seite ruft die Function auch für angemeldete Mitglieder auf, damit ein Link für alle dasselbe zeigt.
+- **`shareRecipe`** (HTTP, Hosting-Rewrite `/share/**`): leitet Browser ohne Lesezugriff in die App weiter,
+  Vorschau-Crawlern (User-Agent mit „bot“, WhatsApp usw.) gibt sie nur Open-Graph-Angaben (Titel, Beschreibung
+  oder die ersten fünf Zutaten, Bild). Für **Claude** (User-Agent `Claude-User`, ein Abruf, den ein Nutzer im
+  Gespräch auslöst) liefert sie das Rezept als schlichtes HTML (`functions/rezeptLesefassung.js`): Titel,
+  Eckdaten, Zutaten, Schritte, Notizen, Quelle und die verlinkten Rezepte nach den Regeln von
+  `getSharedLinkedRecipes`, ohne interne Felder (Autor, Liste, `shareId`). Das ist nicht mehr, als die
+  `shareId` über die Callables ohnehin freigibt; der User-Agent ist keine Berechtigung, nur die Wahl der
+  Darstellung. Die Antwort trägt `Cache-Control: private, no-store` (eine zurückgenommene Freigabe wirkt sofort,
+  kein Browser bekommt die Fassung aus einem Cache) und `X-Robots-Tag: noindex, nofollow`. `public/robots.txt`
+  sperrt alles und gibt nur `Claude-User` den Pfad `/share/` frei; Training (`ClaudeBot`) und Suche
+  (`Claude-SearchBot`) bleiben ausgesperrt (erzwungen durch `src/hostingPolicy.test.js`). Menü-Links
+  (`#menu-share/…`) stehen hinter `#` und erreichen den Server nicht; für Claude sind sie nicht lesbar.
 
 ## Serverseitige Abrufe fremder Seiten
 
