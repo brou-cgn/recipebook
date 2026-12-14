@@ -29,9 +29,10 @@ jest.mock('../utils/customLists', () => ({
   getCustomLists: (...args) => mockGetCustomLists(...args),
 }));
 
+const mockGenerateThumbnailBlob = jest.fn();
 jest.mock('../utils/imageUtils', () => ({
   isBase64Image: () => false,
-  generateThumbnailBlob: () => Promise.resolve(new Blob(['t'], { type: 'image/jpeg' })),
+  generateThumbnailBlob: (...args) => mockGenerateThumbnailBlob(...args),
 }));
 
 const mockUploadDrinkImage = jest.fn();
@@ -53,6 +54,7 @@ describe('DrinkManagementPage', () => {
     mockUpdateRecipe.mockResolvedValue(undefined);
     mockUploadDrinkImage.mockResolvedValue('https://x/drinks/orig.jpg');
     mockUploadDrinkThumbnail.mockResolvedValue('https://x/drinks/thumb.jpg');
+    mockGenerateThumbnailBlob.mockResolvedValue(new Blob(['t'], { type: 'image/jpeg' }));
     mockDeleteRecipeImage.mockResolvedValue(undefined);
     mockSaveCustomDrink.mockResolvedValue('new-id');
   });
@@ -997,6 +999,8 @@ describe('DrinkManagementPage', () => {
       // Upload unter der eigenen uid (storage.rules, Tech-Check S25)
       expect(mockUploadDrinkImage.mock.calls[0][1]).toBe('u1');
       expect(mockUploadDrinkThumbnail.mock.calls[0][1]).toBe('u1');
+      // Freigestellte Bilder behalten in der Vorschau den transparenten Grund (PNG statt JPEG)
+      expect(mockGenerateThumbnailBlob.mock.calls[0][4]).toBe(true);
       expect(screen.getByAltText('Getränkebild')).toHaveAttribute('src', 'https://x/drinks/thumb.jpg');
 
       fireEvent.click(screen.getByRole('button', { name: 'Getränk speichern' }));
@@ -1041,6 +1045,38 @@ describe('DrinkManagementPage', () => {
         expect(mockDeleteRecipeImage).toHaveBeenCalledWith('https://x/drinks/thumb.jpg');
       });
       expect(mockSaveCustomDrink).not.toHaveBeenCalled();
+    });
+
+    // Vorschauen freigestellter Bilder waren bis Dezember 2026 JPEG mit schwarzem Grund: dann das Original zeigen
+    describe('Vorschau in Liste und Formular', () => {
+      const storageUrl = (datei) => `https://firebasestorage.googleapis.com/v0/b/demo/o/drinks%2Fu1%2F${datei}?alt=media&token=t`;
+      const zeigeGetraenk = (image) => {
+        const drink = { id: 'd1', name: 'Riesling', einheiten: [{ einheitsgroesse: 0.75 }], image };
+        const { container } = render(<DrinkManagementPage currentUser={currentUser} customDrinks={[drink]} />);
+        const listenBild = container.querySelector('.drink-list-item-thumb').getAttribute('src');
+        fireEvent.click(screen.getByText('Riesling'));
+        return { listenBild, formularBild: screen.getByAltText('Getränkebild').getAttribute('src') };
+      };
+
+      test.each(['png', 'webp', 'gif'])('zeigt bei einem %s-Original mit JPEG-Vorschau das Original', (endung) => {
+        const image = { url: storageUrl(`1-a.${endung}`), thumbnailUrl: storageUrl('thumb-1-a.jpg') };
+        expect(zeigeGetraenk(image)).toEqual({ listenBild: image.url, formularBild: image.url });
+      });
+
+      test('nutzt die PNG-Vorschau eines freigestellten Bildes', () => {
+        const image = { url: storageUrl('1-a.png'), thumbnailUrl: storageUrl('thumb-1-a.png') };
+        expect(zeigeGetraenk(image)).toEqual({ listenBild: image.thumbnailUrl, formularBild: image.thumbnailUrl });
+      });
+
+      test('nutzt bei einem JPEG-Foto die JPEG-Vorschau', () => {
+        const image = { url: storageUrl('1-a.jpg'), thumbnailUrl: storageUrl('thumb-1-a.jpg') };
+        expect(zeigeGetraenk(image)).toEqual({ listenBild: image.thumbnailUrl, formularBild: image.thumbnailUrl });
+      });
+
+      test('zeigt ohne Vorschau das Original', () => {
+        const image = { url: storageUrl('1-a.png'), thumbnailUrl: null };
+        expect(zeigeGetraenk(image)).toEqual({ listenBild: image.url, formularBild: image.url });
+      });
     });
 
     test('zeigt eine Fehlermeldung, wenn der Upload fehlschlägt', async () => {

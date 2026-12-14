@@ -80,10 +80,9 @@ function placeholderImage(hue) {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-/** Platzhalter-Flaschenfoto im Hochformat auf weißem Grund, wie ein Produktfoto aus dem Weinhandel (Getränkebild). */
+/** Platzhalter-Flaschenfoto im Hochformat, freigestellt (transparenter Grund) wie ein Produktfoto aus dem Weinhandel. */
 function flaschenBild() {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1000" viewBox="0 0 300 1000">
-<rect width="300" height="1000" fill="#fff"/>
 <rect x="128" y="20" width="44" height="110" rx="6" fill="#b8962e"/>
 <path d="M126 130 L174 130 L174 260 Q250 330 250 420 L250 950 Q250 980 220 980 L80 980 Q50 980 50 950 L50 420 Q50 330 126 260 Z" fill="#6b5a1e"/>
 <rect x="70" y="520" width="160" height="230" fill="#f4efe1"/><rect x="70" y="600" width="160" height="6" fill="#b8962e"/>
