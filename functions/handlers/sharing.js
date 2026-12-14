@@ -10,6 +10,7 @@ const crypto = require('crypto');
 const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
 const {authorizeListPush} = require('../listPushGuard');
 const {ALLOWED_ORIGINS, escapeHtml} = require('../shared/common');
+const {istClaudeLeseabruf, rezeptLesefassungHtml} = require('../rezeptLesefassung');
 
 /**
  * Recursively resolves an ingredient string that may contain a #recipe:... link.
@@ -450,6 +451,10 @@ function generateRecipeShareHtml(recipe, shareId, functionUrl, defaultLogoUrl = 
  * - Social media crawlers (Facebook, WhatsApp, Twitter, etc.) receive an HTML
  *   page with og:title, og:description, og:image and og:url populated from the
  *   shared recipe's Firestore document.
+ * - Claude (User-Agent "Claude-User", a fetch a user asked for in a chat) gets
+ *   the whole recipe as plain HTML (rezeptLesefassung.js): it runs no
+ *   JavaScript and would only see the empty app shell behind the redirect.
+ *   Same content the share link already shows a guest; not cached.
  * - Regular browsers are redirected immediately to the React app.
  *
  * Firebase Hosting rewrites /share/** to this function, giving share URLs of
@@ -473,11 +478,12 @@ exports.shareRecipe = onRequest(
       }
 
       const userAgent = req.get('user-agent') || '';
-      const isCrawler = CRAWLER_UA_REGEX.test(userAgent);
+      const claudeLeseabruf = istClaudeLeseabruf(userAgent);
+      const isCrawler = !claudeLeseabruf && CRAWLER_UA_REGEX.test(userAgent);
 
       const canonicalUrl = `${req.protocol}://${req.hostname}/share/${shareId}`;
 
-      if (!isCrawler) {
+      if (!isCrawler && !claudeLeseabruf) {
         res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.redirect(302, `${req.protocol}://${req.hostname}/#share/${shareId}`);
         return;
@@ -498,6 +504,25 @@ exports.shareRecipe = onRequest(
 
         const recipeDoc = snapshot.docs[0];
         const recipe = recipeDoc.data();
+
+        if (claudeLeseabruf) {
+          const geteilt = {id: recipeDoc.id, ...recipe};
+          let verlinkteRezepte = [];
+          try {
+            verlinkteRezepte = await loadSharedLinkedRecipes(db, geteilt);
+          } catch (linkErr) {
+            // Ohne die verlinkten Rezepte ist das geteilte Rezept trotzdem lesbar.
+            console.warn('shareRecipe: linked recipes for reader failed:', linkErr);
+          }
+          // Nie zwischenspeichern: sonst bekäme ein Browser unter derselben Adresse
+          // diese Fassung statt der Weiterleitung, und eine zurückgenommene Freigabe
+          // bliebe abrufbar.
+          res.set('Cache-Control', 'private, no-store');
+          res.set('X-Robots-Tag', 'noindex, nofollow');
+          res.status(200).set('Content-Type', 'text/html; charset=utf-8')
+              .send(rezeptLesefassungHtml(geteilt, {canonicalUrl, verlinkteRezepte}));
+          return;
+        }
 
         // Lazy thumbnail generation: if no thumbnail exists, or if it's Base64
         // (which doesn't work in Open Graph meta-tags for WhatsApp/Facebook),
