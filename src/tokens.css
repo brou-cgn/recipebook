@@ -67,8 +67,9 @@
   --color-timer-text: #402c1c;
   --color-timer-done: #2e7d32;
   --color-timer-track: #e0d5c8;
-  /* Zwischenüberschriften (Zutaten/Schritte als Überschrift). Werte wie .step-heading in der
-     Rezeptansicht (Hell RecipeDetail.css, Dunkel darkMode.css). Das Rahmen-Token gilt für das
+  /* Zwischenüberschriften (Zutaten/Schritte als Überschrift). Werte aus den Regeln für .step-heading
+     in der Rezeptansicht (Hell RecipeDetail.css, Dunkel darkMode.css); dort setzen sie sich derzeit
+     nicht durch, .ingredients-list li / .steps-list li färben grau (Tech-Check P31). Das Rahmen-Token gilt für das
      Überschriftenfeld im Rezeptformular: auf Hell braun abgesetzt, auf Dunkel wie die übrigen
      Felder, sonst passt es nicht zum Rahmen des Ziehgriffs. */
   --color-heading: #402c1c;
