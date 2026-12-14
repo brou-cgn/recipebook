@@ -103,6 +103,22 @@ describe('Storage Utilities', () => {
       expect(ref.mock.calls[ref.mock.calls.length - 1][1]).toMatch(/^drinks\/u1\/thumb-[^/]+\.jpg$/);
       await expect(uploadDrinkThumbnail(new Blob(['x']))).rejects.toThrow('valid user id');
     });
+
+    it('legt die Vorschau eines freigestellten Bildes als PNG ab, sonst als JPEG', async () => {
+      const { uploadDrinkThumbnail } = require('./storageUtils');
+      const { ref, uploadBytes, getDownloadURL } = require('firebase/storage');
+      ref.mockReturnValue({ path: 'drinks/u1/thumb' });
+      uploadBytes.mockResolvedValue({ ref: { path: 'drinks/u1/thumb' } });
+      getDownloadURL.mockResolvedValue(MOCK_STORAGE_URL);
+
+      await uploadDrinkThumbnail(new Blob(['x'], { type: 'image/png' }), 'u1');
+      expect(ref.mock.calls[ref.mock.calls.length - 1][1]).toMatch(/^drinks\/u1\/thumb-[^/]+\.png$/);
+      expect(uploadBytes.mock.calls[uploadBytes.mock.calls.length - 1][2]).toMatchObject({ contentType: 'image/png' });
+
+      await uploadDrinkThumbnail(new Blob(['x'], { type: 'image/jpeg' }), 'u1');
+      expect(ref.mock.calls[ref.mock.calls.length - 1][1]).toMatch(/^drinks\/u1\/thumb-[^/]+\.jpg$/);
+      expect(uploadBytes.mock.calls[uploadBytes.mock.calls.length - 1][2]).toMatchObject({ contentType: 'image/jpeg' });
+    });
   });
 
   describe('uploadRecipeImage', () => {

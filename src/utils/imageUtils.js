@@ -9,6 +9,9 @@ export const MAX_BILD_GROESSE = 5 * 1024 * 1024;
 /** Erlaubte Bildformate */
 export const BILD_TYPEN = Object.freeze(['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']);
 
+/** Bildformate, die einen transparenten (freigestellten) Hintergrund haben können. */
+const TRANSPARENTE_BILD_TYPEN = ['image/png', 'image/gif', 'image/webp'];
+
 /**
  * Fehler rund um ein Bild mit Schlüssel aus src/i18n/texte/allgemein.js (Mehrsprachigkeit PR 6o):
  * `message` ist der deutsche Text (Verwaltung, Logs), angezeigt wird er über
@@ -233,16 +236,20 @@ export function analyzeImageBrightness(imageSrc) {
 
 /**
  * Generate a thumbnail Blob from an image File using the browser canvas API.
- * The resulting JPEG is resized to fit within maxWidth × maxHeight while
- * preserving the original aspect ratio.
+ * The thumbnail is resized to fit within maxWidth × maxHeight while preserving
+ * the original aspect ratio.
+ *
+ * JPEG kennt keine Transparenz: Ein freigestelltes Bild (PNG, WebP, GIF) bekäme als JPEG-Vorschau einen
+ * schwarzen Hintergrund. Mit preserveTransparency wird die Vorschau solcher Bilder ein PNG.
  *
  * @param {File} file - The source image file.
  * @param {number} [maxWidth=400]  - Maximum thumbnail width in pixels.
  * @param {number} [maxHeight=300] - Maximum thumbnail height in pixels.
  * @param {number} [quality=0.75]  - JPEG encoding quality (0–1).
- * @returns {Promise<Blob>} A JPEG Blob of the resized thumbnail.
+ * @param {boolean} [preserveTransparency=false] - PNG statt JPEG, wenn das Bild transparent sein kann
+ * @returns {Promise<Blob>} A JPEG Blob, or a PNG Blob for a transparent-capable source with preserveTransparency.
  */
-export function generateThumbnailBlob(file, maxWidth = 400, maxHeight = 300, quality = 0.75) {
+export function generateThumbnailBlob(file, maxWidth = 400, maxHeight = 300, quality = 0.75, preserveTransparency = false) {
   return new Promise((resolve, reject) => {
     if (!file) {
       reject(new Error('generateThumbnailBlob: no file provided'));
@@ -278,7 +285,7 @@ export function generateThumbnailBlob(file, maxWidth = 400, maxHeight = 300, qua
               reject(new Error('generateThumbnailBlob: canvas.toBlob returned null'));
             }
           },
-          'image/jpeg',
+          preserveTransparency && TRANSPARENTE_BILD_TYPEN.includes(file.type) ? 'image/png' : 'image/jpeg',
           quality
         );
       } catch (err) {
