@@ -192,7 +192,7 @@ test('buildFirestoreInventorySection lists totals, old share and change since th
       {label: 'recipes', total: 1234, old: null, delta: 0, isNew: false, error: null},
       {label: 'cookDates', total: 2, old: null, delta: 2, isNew: true, error: null},
       {label: 'tutorials', total: 0, old: null, delta: -2, isNew: false, error: null},
-      {label: 'rsvps_adventglow_2026', total: 0, old: null, delta: 0, isNew: false, error: null},
+      {label: 'leereCollection', total: 0, old: null, delta: 0, isNew: false, error: null},
       {label: 'users/*/favorites', total: null, old: null, delta: null, isNew: false, error: 'Quota exceeded'},
     ],
   });
@@ -208,7 +208,7 @@ test('buildFirestoreInventorySection lists totals, old share and change since th
   assert.match(section.text, /users\/\*\/favorites \| Fehler \| – \| –\n/);
   assert.match(section.text, /Zählung fehlgeschlagen: users\/\*\/favorites \(Quota exceeded\)\./);
   // Leer und unverändert: keine Zeile.
-  assert.doesNotMatch(section.text, /rsvps_adventglow_2026/);
+  assert.doesNotMatch(section.text, /leereCollection/);
   assert.match(section.text, /Usage insights/);
   // Der Abschnitt darf die Tabelle der Firestore-Nutzung nicht nachahmen
   // (die geplante Aufgabe „K1-Recalc“ liest dort „Tag | Lesen | …“).

@@ -184,10 +184,6 @@ registerRoute(
 
     if (url.pathname.startsWith('/_')) {
       return false;
-    } // Static pages next to the app (RSVP page + results), served by Firebase Hosting: never the app shell.
-
-    if (url.pathname === '/advent-glow' || url.pathname.startsWith('/advent-glow/')) {
-      return false;
     } // If this looks like a URL for a resource, because it contains // a file extension, skip.
 
     if (url.pathname.match(fileExtensionRegexp)) {
@@ -207,7 +203,6 @@ registerRoute(
   ({ url }) => {
     return url.origin === self.location.origin && 
            url.pathname.endsWith('.png') && 
-           !url.pathname.startsWith('/advent-glow/') && 
            !url.pathname.endsWith('/logo192.png') && 
            !url.pathname.endsWith('/logo512.png');
   },
