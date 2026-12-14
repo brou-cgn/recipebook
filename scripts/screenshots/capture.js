@@ -16,7 +16,9 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { chromium, devices } = require('playwright');
-const { ACCOUNT, SEED_NOW, patchAccount, patchDoc, setDoc, deleteDoc, accountUid, placeholderImage } = require('./seed');
+const {
+  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, patchAccount, patchDoc, setDoc, deleteDoc, accountUid, placeholderImage,
+} = require('./seed');
 
 const ROOT = path.join(__dirname, '..', '..');
 const PORT = Number(process.env.SCREENSHOT_PORT || 5174);
@@ -566,6 +568,26 @@ const SCREENS = [
       await shot();
     },
   },
+  {
+    // Getränkekachel mit eigenem Foto im Hochformat (seed.js: Riesling): vollständig, in der Höhe der Rezeptkacheln.
+    // Der Abschnitt „Drinks“ kommt nur für diese Aufnahme ins Menü und wird danach wieder entfernt.
+    name: 'menue-getraenkefoto',
+    fullPage: true,
+    run: async (page, shot) => {
+      try {
+        await patchDoc('menus/menu-sonntag', {
+          sections: [...MENU_SONNTAG_SECTIONS, { name: 'Drinks', recipeIds: [], drinkIds: ['getraenk-riesling'] }],
+        });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Sonntagsessen', { exact: true }).first().click();
+        await page.locator('.drink-card-photo').first().waitFor();
+        await pause(page, 1000);
+        await shot();
+      } finally {
+        await patchDoc('menus/menu-sonntag', { sections: MENU_SONNTAG_SECTIONS });
+      }
+    },
+  },
   // Weinbegleitung im Menü mit den eingerichteten Icons (seed.js: Rot, Weiß, Süß, Bier oder Wasser). Die Profile
   // sind aktuell, „Weinbegleitung erstellen“ rechnet also ohne KI-Aufruf; danach wird sie wieder entfernt, damit
   // „menue“ in der nächsten Variante ohne Weinbegleitung bleibt.
@@ -628,6 +650,18 @@ const SCREENS = [
       await pause(page, 1000);
       await page.getByRole('button', { name: /Getränk anlegen/ }).first().click();
       await page.getByRole('button', { name: 'Einheit hinzufügen' }).click();
+      await pause(page);
+      await shot();
+    },
+  },
+  {
+    // Getränkeformular eines Getränks mit Flaschenfoto im Hochformat (seed.js): Vorschau vollständig, nicht beschnitten
+    name: 'getraenk-formular-bild',
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Events');
+      await page.getByRole('button', { name: 'Getränke verwalten', exact: true }).first().click();
+      await page.getByText('Riesling vom Testweingut', { exact: true }).first().click();
+      await page.locator('.drink-image-tile').first().waitFor();
       await pause(page);
       await shot();
     },
