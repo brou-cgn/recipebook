@@ -201,16 +201,23 @@ describe('RecipeDetail CSS – Timer in der Schrittkarte (Feinschliff Tablet, Pu
 
   test('Farben nur über Tokens, die es in Light und Dark gibt; darkMode.css braucht keine Regeln mehr dafür', () => {
     ['.step-timer-start-btn', '.step-timer-top-area', '.step-timer-time', '.step-timer-top-area .step-timer-time',
-      '.step-timer-top-area .step-timer-time.finished'].forEach((selector) => {
+      '.step-timer-top-area .step-timer-time.finished', '.step-timer-progress-bar', '.step-timer-progress-fill',
+      '.step-timer-progress-fill.finished'].forEach((selector) => {
       expect(rule(selector)).not.toBe('');
       expect(rule(selector)).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     });
-    ['--color-timer-surface', '--color-timer-border', '--color-timer-text', '--color-timer-done'].forEach((token) => {
+    ['--color-timer-surface', '--color-timer-border', '--color-timer-text', '--color-timer-done', '--color-timer-track'].forEach((token) => {
       expect(css).toContain(`var(${token})`);
       expect(lightTokens).toContain(`${token}:`);
       expect(darkTokens).toContain(`${token}:`);
     });
-    expect(darkCss).not.toMatch(/\.step-timer-top-area|\.step-timer-time\b/);
+    expect(darkCss).not.toMatch(/\.step-timer-top-area|\.step-timer-time\b|\.step-timer-progress/);
+  });
+
+  test('der Fortschrittsbalken füllt in der Farbe der laufenden Zeit, abgelaufen wie das Häkchen', () => {
+    expect(rule('.step-timer-progress-fill')).toContain('background: var(--color-timer-text);');
+    expect(rule('.step-timer-progress-fill.finished')).toContain('background: var(--color-timer-done);');
+    expect(rule('.step-timer-progress-bar')).toContain('background: var(--color-timer-track);');
   });
 
   test('die Farben schlagen die Sammelregel [data-theme="dark"] span aus darkMode.css (zwei Klassen)', () => {
