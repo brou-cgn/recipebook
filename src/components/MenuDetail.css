@@ -446,14 +446,14 @@
 }
 
 
-/* Eigenes Getränkefoto: vollständig und unbeschnitten in Originalproportion */
+/* Eigenes Getränkefoto: vollständig und unbeschnitten (contain), die Bildfläche so hoch wie bei jeder
+   Rezeptkachel (.recipe-image in RecipeList.css). Ohne grauen Grund: Flaschenfotos auf weißem Grund
+   stehen so frei in der Kachel statt in einem Kasten. */
 .drink-card .recipe-image.drink-card-photo {
-  height: auto;
-  aspect-ratio: auto;
+  background: transparent;
 }
 
 .drink-card .recipe-image.drink-card-photo img {
-  height: auto;
   object-fit: contain;
   display: block;
 }
