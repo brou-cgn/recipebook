@@ -9,7 +9,7 @@ import useUndoableDelete from '../hooks/useUndoableDelete';
 import RecipeTypeahead from './RecipeTypeahead';
 import { DRINK_CATEGORIES, getraenkKategorieAnzeige, getraenkNameAnzeige, mergePredefinedDrinks } from '../utils/drinkCategories';
 import { getCustomLists, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference } from '../utils/customLists';
-import { isBase64Image, generateThumbnailBlob } from '../utils/imageUtils';
+import { isBase64Image, generateThumbnailBlob, bildInErlaubtesFormat } from '../utils/imageUtils';
 import { uploadDrinkImage, uploadDrinkThumbnail, deleteRecipeImage } from '../utils/storageUtils';
 import { encodeRecipeLink, containsHashForTypeahead, decodeRecipeLink } from '../utils/recipeLinks';
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
@@ -421,11 +421,13 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
 
   const handleImageUpload = async (e) => {
     const input = e.target;
-    const file = input.files[0];
-    if (!file) return;
+    const auswahl = input.files[0];
+    if (!auswahl) return;
     setUploadingImage(true);
     setError('');
     try {
+      // HEIC/HEIF vom iPhone (über „Dateien“) in PNG bzw. JPEG umwandeln, freigestellte Bilder bleiben transparent
+      const file = await bildInErlaubtesFormat(auswahl);
       const [url, thumbnailBlob] = await Promise.all([
         uploadDrinkImage(file, currentUser?.id),
         // Freigestellte Bilder behalten in der Vorschau ihren transparenten Hintergrund (PNG statt JPEG)

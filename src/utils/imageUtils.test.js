@@ -1,4 +1,4 @@
-import { fileToBase64, isBase64Image, isValidImageSource, compressImage, analyzeImageBrightness, selectMenuGridImages, convertFirebaseImageToBase64, generateThumbnailBlob } from './imageUtils';
+import { fileToBase64, isBase64Image, isValidImageSource, compressImage, analyzeImageBrightness, selectMenuGridImages, convertFirebaseImageToBase64, generateThumbnailBlob, bildInErlaubtesFormat } from './imageUtils';
 
 describe('imageUtils', () => {
   describe('isBase64Image', () => {
@@ -265,6 +265,98 @@ describe('imageUtils', () => {
       await generateThumbnailBlob(new File(['x'], 'a.png', { type: 'image/png' }));
       expect(canvas.width).toBe(90);
       expect(canvas.height).toBe(300);
+    });
+  });
+
+  // iPhone über „Dateien“: HEIC/HEIF kennt BILD_TYPEN nicht, Safari kann es aber lesen
+  describe('bildInErlaubtesFormat', () => {
+    let originalCreateElement;
+    let originalImage;
+    let originalCreateObjectURL;
+    let originalRevokeObjectURL;
+    let canvas;
+    let bild;
+    let alpha;
+
+    beforeEach(() => {
+      originalCreateElement = document.createElement;
+      originalImage = global.Image;
+      originalCreateObjectURL = URL.createObjectURL;
+      originalRevokeObjectURL = URL.revokeObjectURL;
+      bild = { width: 840, height: 840, lesbar: true };
+      alpha = 255;
+      canvas = {
+        getContext: jest.fn(() => ({
+          drawImage: jest.fn(),
+          getImageData: jest.fn(() => ({ data: new Uint8ClampedArray([0, 0, 0, 255, 0, 0, 0, alpha]) })),
+        })),
+        toBlob: jest.fn((callback, type) => callback(new Blob(['t'], { type }))),
+      };
+      document.createElement = jest.fn((tag) => (tag === 'canvas' ? canvas : originalCreateElement.call(document, tag)));
+      global.Image = jest.fn(function MockImage() {
+        const img = { width: bild.width, height: bild.height };
+        Object.defineProperty(img, 'src', {
+          set() { setTimeout(() => (bild.lesbar ? img.onload() : img.onerror()), 0); },
+        });
+        return img;
+      });
+      URL.createObjectURL = jest.fn(() => 'blob:test');
+      URL.revokeObjectURL = jest.fn();
+    });
+
+    afterEach(() => {
+      document.createElement = originalCreateElement;
+      global.Image = originalImage;
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    });
+
+    test.each(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])('lässt %s unverändert', async (type) => {
+      const file = new File(['x'], 'a', { type });
+      expect(await bildInErlaubtesFormat(file)).toBe(file);
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+    });
+
+    test('lässt eine Datei ohne Bildtyp unverändert', async () => {
+      const file = new File(['x'], 'karte.pdf', { type: 'application/pdf' });
+      expect(await bildInErlaubtesFormat(file)).toBe(file);
+    });
+
+    test('macht aus einem freigestellten HEIC ein PNG', async () => {
+      alpha = 0;
+      const ergebnis = await bildInErlaubtesFormat(new File(['x'], 'IMG_9873.HEIC', { type: 'image/heic' }));
+      expect(ergebnis.type).toBe('image/png');
+      expect(ergebnis.name).toBe('IMG_9873.png');
+      expect(canvas.toBlob.mock.calls[0][1]).toBe('image/png');
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test');
+    });
+
+    test('macht aus einem HEIC ohne Transparenz ein JPEG', async () => {
+      const ergebnis = await bildInErlaubtesFormat(new File(['x'], 'foto.heic', { type: 'image/heic' }));
+      expect(ergebnis.type).toBe('image/jpeg');
+      expect(ergebnis.name).toBe('foto.jpg');
+      expect(canvas.toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.9);
+    });
+
+    test('erkennt HEIF an der Endung, wenn der Browser keinen Typ meldet', async () => {
+      alpha = 0;
+      const ergebnis = await bildInErlaubtesFormat(new File(['x'], 'flasche.heif', { type: '' }));
+      expect(ergebnis.type).toBe('image/png');
+    });
+
+    test('verkleinert auf höchstens 1600 Pixel an der langen Kante', async () => {
+      bild.width = 3024;
+      bild.height = 4032;
+      await bildInErlaubtesFormat(new File(['x'], 'foto.heic', { type: 'image/heic' }));
+      expect(canvas.height).toBe(1600);
+      expect(canvas.width).toBe(1200);
+    });
+
+    test('lässt ein Bild, das der Browser nicht lesen kann, unverändert (die Upload-Prüfung weist es ab)', async () => {
+      bild.lesbar = false;
+      const file = new File(['x'], 'foto.heic', { type: 'image/heic' });
+      expect(await bildInErlaubtesFormat(file)).toBe(file);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test');
     });
   });
 
