@@ -81,11 +81,14 @@ const VERSION_CHANGES_RESPONSE_SCHEMA = {
 };
 
 /**
+ * Der Client schickt {type, text} (buildVersionRequest in src/utils/versionChanges.js), die KI bekommt {typ, text}.
+ * Kommt der Typ nicht an, übernimmt die KI (Regel 3) Überschriften als normale Zeilen. `typ` bleibt als Rückfall.
  * @param {*} list - vom Client geschickte Zutaten- oder Schrittliste
  * @param {string} name - Feldname für Fehlermeldungen
+ * @param {'ingredient'|'step'} defaultType - Typ jeder Zeile, die keine Überschrift ist
  * @return {Array<{typ: string, text: string}>} geprüfte Liste
  */
-function validateEntries(list, name) {
+function validateEntries(list, name, defaultType) {
   if (!Array.isArray(list) || list.length > MAX_ENTRIES) {
     throw new HttpsError('invalid-argument', `${name} must be an array with at most ${MAX_ENTRIES} entries`);
   }
@@ -93,7 +96,8 @@ function validateEntries(list, name) {
     if (!entry || typeof entry.text !== 'string' || entry.text.length > MAX_ENTRY_LENGTH) {
       throw new HttpsError('invalid-argument', `${name} contains an invalid entry`);
     }
-    return {typ: typeof entry.typ === 'string' ? entry.typ : 'ingredient', text: entry.text};
+    const typ = entry.type ?? entry.typ;
+    return {typ: typ === 'heading' ? 'heading' : defaultType, text: entry.text};
   });
 }
 
@@ -161,8 +165,8 @@ exports.applyRecipeVersionChanges = onCall(
       if (!recipe || typeof recipe.title !== 'string' || recipe.title.length > MAX_TITLE_LENGTH) {
         throw new HttpsError('invalid-argument', 'recipe.title is required');
       }
-      const ingredients = validateEntries(recipe.ingredients, 'ingredients');
-      const steps = validateEntries(recipe.steps, 'steps');
+      const ingredients = validateEntries(recipe.ingredients, 'ingredients', 'ingredient');
+      const steps = validateEntries(recipe.steps, 'steps', 'step');
 
       const {userId, isAuthenticated, isAdmin, isModerator} = await requireAiCaller(auth, [VERSION_CHANGES_FEATURE]);
 
