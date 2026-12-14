@@ -224,6 +224,28 @@ describe('RecipeDetail - Cooking Mode Layout', () => {
     expect(stepCounter).toHaveTextContent('Schritt 1 von 3');
   });
 
+  test('Zähler steht außerhalb des scrollenden Textbereichs und wandert bei langem Text nicht mit', () => {
+    setMockWindowWidth(400);
+
+    renderWithProviders(
+      <RecipeDetail
+        recipe={mockRecipe}
+        onBack={() => {}}
+        onEdit={() => {}}
+        onDelete={() => {}}
+        currentUser={currentUser}
+      />
+    );
+
+    fireEvent.click(document.querySelector('.overlay-cooking-mode-static'));
+
+    const firstStepCard = document.querySelector('.step-card');
+    const scroller = firstStepCard.querySelector('.step-card-scroll');
+    expect(scroller).toBeInTheDocument();
+    expect(scroller).toContainElement(firstStepCard.querySelector('.step-content'));
+    expect(scroller).not.toContainElement(firstStepCard.querySelector('.step-counter'));
+  });
+
   test('step text is left-aligned', () => {
     setMockWindowWidth(400);
 

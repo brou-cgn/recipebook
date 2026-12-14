@@ -2084,42 +2084,46 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
                       className={`step-card ${index === currentStepIndex ? 'active' : ''}${showStepCounter ? '' : ' step-card--no-counter'}`}
                       onClick={() => setCurrentStepIndex(index)}
                     >
-                      {/* Timer header: start/stop button at top right */}
-                      {timerLabel && (
-                        <div className="step-timer-header">
-                          {timer ? (
-                            <div className="step-timer-top-area">
-                              <span className={`step-timer-time${timer.finished ? ' finished' : ''}`}>
-                                {timer.finished ? '✓' : formatTime(timer.remainingSeconds)}
-                              </span>
+                      {/* Nur Timer-Knopf und Text scrollen, wenn der Schritt nicht in die Karte passt. Zähler und
+                          Fortschrittsbalken liegen außerhalb und bleiben am unteren Kartenrand stehen. */}
+                      <div className="step-card-scroll">
+                        {/* Timer header: start/stop button at top right */}
+                        {timerLabel && (
+                          <div className="step-timer-header">
+                            {timer ? (
+                              <div className="step-timer-top-area">
+                                <span className={`step-timer-time${timer.finished ? ' finished' : ''}`}>
+                                  {timer.finished ? '✓' : formatTime(timer.remainingSeconds)}
+                                </span>
+                                <button
+                                  className="step-timer-btn stop"
+                                  onClick={e => { e.stopPropagation(); stopTimer(stepKey, 0); }}
+                                  aria-label={tKoch('timerStoppen')}
+                                  title={tKoch('stoppen')}
+                                >
+                                  {isBase64Image(timerStopIcon)
+                                    ? <img src={timerStopIcon} alt={tKoch('timerStoppen')} className="timer-stop-icon-img" />
+                                    : timerStopIcon}
+                                </button>
+                              </div>
+                            ) : (
                               <button
-                                className="step-timer-btn stop"
-                                onClick={e => { e.stopPropagation(); stopTimer(stepKey, 0); }}
-                                aria-label={tKoch('timerStoppen')}
-                                title={tKoch('stoppen')}
+                                className="step-timer-start-btn"
+                                onClick={e => { e.stopPropagation(); startTimer(stepKey, 0, timerSeconds, timerLabel); }}
+                                aria-label={tKoch('timerFuerStarten', { dauer: timerLabel })}
+                                title={tKoch('timerFuerStarten', { dauer: timerLabel })}
                               >
-                                {isBase64Image(timerStopIcon)
-                                  ? <img src={timerStopIcon} alt={tKoch('timerStoppen')} className="timer-stop-icon-img" />
-                                  : timerStopIcon}
+                                {isBase64Image(timerStartIcon)
+                                  ? <img src={timerStartIcon} alt={tKoch('timerStarten')} className="timer-start-icon-img" />
+                                  : timerStartIcon}
+                                <span className="step-timer-start-label">{dauer.kurz}</span>
                               </button>
-                            </div>
-                          ) : (
-                            <button
-                              className="step-timer-start-btn"
-                              onClick={e => { e.stopPropagation(); startTimer(stepKey, 0, timerSeconds, timerLabel); }}
-                              aria-label={tKoch('timerFuerStarten', { dauer: timerLabel })}
-                              title={tKoch('timerFuerStarten', { dauer: timerLabel })}
-                            >
-                              {isBase64Image(timerStartIcon)
-                                ? <img src={timerStartIcon} alt={tKoch('timerStarten')} className="timer-start-icon-img" />
-                                : timerStartIcon}
-                              <span className="step-timer-start-label">{dauer.kurz}</span>
-                            </button>
-                          )}
+                            )}
+                          </div>
+                        )}
+                        <div className="step-content">
+                          {stepTexteAnzeige[index] ?? stepText}
                         </div>
-                      )}
-                      <div className="step-content">
-                        {stepTexteAnzeige[index] ?? stepText}
                       </div>
                       {showStepCounter && (
                         <div className="step-counter">
