@@ -2262,17 +2262,18 @@ p.recipe-translation-note {
   height: 5px;
   border-radius: 0 0 12px 12px;
   overflow: hidden;
-  background: #e0d5c8;
+  background: var(--color-timer-track);
 }
 
+/* Füllung in der Farbe der laufenden Zeit (vorher fest #402C1C, im Dunkelmodus kaum sichtbar) */
 .step-timer-progress-fill {
   height: 100%;
-  background: #402C1C;
+  background: var(--color-timer-text);
   transition: width 1s linear;
 }
 
 .step-timer-progress-fill.finished {
-  background: var(--color-ok);
+  background: var(--color-timer-done);
 }
 
 /* Icon images for timer start button */
