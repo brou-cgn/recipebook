@@ -64,6 +64,12 @@
   --color-timer-border: #c89c6e;
   --color-timer-text: #402c1c;
   --color-timer-done: #2e7d32;
+  /* Zwischenüberschriften (Zutaten/Schritte als Überschrift). Werte wie .step-heading in der
+     Rezeptansicht (Hell RecipeDetail.css, Dunkel darkMode.css). Das Rahmen-Token gilt für das
+     Überschriftenfeld im Rezeptformular: auf Hell braun abgesetzt, auf Dunkel wie die übrigen
+     Felder, sonst passt es nicht zum Rahmen des Ziehgriffs. */
+  --color-heading: #402c1c;
+  --color-heading-field-border: var(--color-heading);
   /* Weinbegleitung: Füllung des Glases je Weinfarbe (WeinDazu). Reine Deko neben dem Stilnamen,
      die Farbe trägt keine Information allein. */
   --color-wein-weiss: #e3cf86;
@@ -202,6 +208,8 @@
   --color-timer-border: #7a5c3a;
   --color-timer-text: #c08060;
   --color-timer-done: #4caf50;
+  --color-heading: #c08060;
+  --color-heading-field-border: var(--color-border);
   --color-wein-weiss: #e8d590;
   --color-wein-rose: #f0aab3;
   --color-wein-rot: #c0485a;

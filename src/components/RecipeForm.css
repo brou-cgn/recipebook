@@ -878,9 +878,9 @@
 .form-list-item.heading-item textarea {
   font-weight: 700;
   font-size: 1.1rem;
-  color: #402C1C;
+  color: var(--color-heading);
   background: transparent;
-  border-color: #402C1C;
+  border-color: var(--color-heading-field-border);
 }
 
 .heading-input::placeholder {
