@@ -1,0 +1,252 @@
+/* Rezept-Vorschau nach langem Druck (RezeptVorschau.js), angelehnt an das Kontextmenü in iOS:
+   unscharfer, leicht abgedunkelter Hintergrund, Karte mit Bild und Zutaten, darunter das Menü
+   aus durchscheinendem Material. Die Karte wächst aus der gedrückten Zeile (transform-origin
+   setzt die Komponente) und materialisiert sich: Unschärfe und Skalierung gemeinsam, ohne
+   Überschwingen. Textfarben mit mindestens 0-1-1 wegen der pauschalen Dunkelmodus-Regel
+   (AGENTS.md, darkTextPolicy). */
+
+.rezept-vorschau-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: var(--color-vorschau-scrim);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  animation: rezept-vorschau-scrim-ein 220ms ease-out both;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rezept-vorschau {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 400px);
+  max-height: 100%;
+  outline: none;
+  will-change: transform, opacity, filter;
+  animation: rezept-vorschau-ein 340ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.rezept-vorschau-overlay--schliesst {
+  animation: rezept-vorschau-scrim-aus 250ms ease-in both;
+}
+
+.rezept-vorschau-overlay--schliesst .rezept-vorschau {
+  animation: rezept-vorschau-aus 250ms ease-in both;
+}
+
+.rezept-vorschau-karte {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--color-surface-card);
+  box-shadow: 0 18px 50px var(--color-vorschau-schatten);
+}
+
+.rezept-vorschau-bild {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 38vh;
+  object-fit: cover;
+  flex-shrink: 0;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.rezept-vorschau-inhalt {
+  padding: 16px 18px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  min-height: 0;
+}
+
+.rezept-vorschau .rezept-vorschau-titel {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.rezept-vorschau .rezept-vorschau-hinweis {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-accent-text);
+}
+
+.rezept-vorschau .rezept-vorschau-eckdaten {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.rezept-vorschau .rezept-vorschau-abschnitt {
+  margin: 14px 0 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.rezept-vorschau-zutaten {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rezept-vorschau li.rezept-vorschau-zutat {
+  padding: 5px 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.rezept-vorschau li.rezept-vorschau-zutat:last-child {
+  border-bottom: none;
+}
+
+.rezept-vorschau li.rezept-vorschau-zwischenueberschrift {
+  padding: 8px 0 2px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.rezept-vorschau .rezept-vorschau-mehr,
+.rezept-vorschau .rezept-vorschau-leer {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+/* Menü unter der Karte: Einträge sind Listenzeilen eines Kontextmenüs, keine Knöpfe des Systems */
+.rezept-vorschau-context-menu {
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-vorschau-material);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 10px 30px var(--color-vorschau-schatten);
+}
+
+.rezept-vorschau-aktion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 18px;
+  border: none;
+  border-bottom: 1px solid var(--color-vorschau-trennlinie);
+  background: transparent;
+  font: inherit;
+  font-size: 1.05rem;
+  color: var(--color-text-strong);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 100ms ease-out;
+}
+
+.rezept-vorschau-aktion:last-child {
+  border-bottom: none;
+}
+
+.rezept-vorschau-aktion:active,
+.rezept-vorschau-aktion:hover {
+  background-color: var(--color-vorschau-druck);
+}
+
+.rezept-vorschau-aktion:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.rezept-vorschau span.rezept-vorschau-aktion-text {
+  color: var(--color-text-strong);
+}
+
+/* Für Tastatur und Screenreader: Tippen neben die Vorschau schließt sie, sichtbar erst bei Fokus */
+.rezept-vorschau-schliessen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.rezept-vorschau-schliessen:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 8px 14px;
+  clip: auto;
+  align-self: center;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-strong);
+  outline: 2px solid var(--color-focus-ring);
+}
+
+@keyframes rezept-vorschau-scrim-ein {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rezept-vorschau-scrim-aus {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes rezept-vorschau-ein {
+  from { opacity: 0; transform: scale(0.6); filter: blur(8px); }
+  to { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+
+@keyframes rezept-vorschau-aus {
+  from { opacity: 1; transform: scale(1); filter: blur(0); }
+  to { opacity: 0; transform: scale(0.85); filter: blur(6px); }
+}
+
+/* Bewegung reduzieren: nur überblenden, nichts wächst oder schrumpft */
+@media (prefers-reduced-motion: reduce) {
+  .rezept-vorschau,
+  .rezept-vorschau-overlay--schliesst .rezept-vorschau {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+/* Transparenz reduzieren: festes Material ohne Unschärfe */
+@media (prefers-reduced-transparency: reduce) {
+  .rezept-vorschau-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .rezept-vorschau-context-menu {
+    background: var(--color-vorschau-material-solide);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

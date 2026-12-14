@@ -16,7 +16,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { chromium, devices } = require('playwright');
-const { ACCOUNT, SEED_NOW, patchAccount, patchDoc } = require('./seed');
+const { ACCOUNT, SEED_NOW, patchAccount, patchDoc, setDoc, deleteDoc, accountUid, placeholderImage } = require('./seed');
 
 const ROOT = path.join(__dirname, '..', '..');
 const PORT = Number(process.env.SCREENSHOT_PORT || 5174);
@@ -420,6 +420,49 @@ const SCREENS = [
       await shot();
     },
   },
+  // Rezeptsuche der Menü-Form mit einer Version des Spargels (nur für diese Bilder angelegt, danach gelöscht):
+  // Original und Version tragen „Original · von …“ bzw. „Version 1 · von …“, auch unter „Ausgewählte Rezepte“.
+  // Die zweite Aufnahme öffnet per Kontextmenü (am Handy: langer Druck) die Vorschau der Version.
+  ...[
+    ['menue-rezeptsuche-versionen', false],
+    ['menue-rezeptvorschau', true],
+  ].map(([name, mitVorschau]) => ({
+    name,
+    run: async (page, shot) => {
+      const versionPfad = 'recipes/rezept-spargel-version';
+      await setDoc(versionPfad, {
+        title: 'Grüner Spargel mit Zitronenbutter', parentRecipeId: 'rezept-spargel', authorId: await accountUid(),
+        kulinarik: ['Deutsch'], speisekategorie: ['Vorspeise'], portionen: 2, kochdauer: 12, schwierigkeit: 1,
+        ingredients: ['500 g grüner Spargel', '2 EL Olivenöl', '1 Bio-Zitrone', '30 g Parmesan', 'Salz', 'Pfeffer'],
+        steps: ['Spargel schälen und im Ofen rösten.', 'Mit Zitrone und Parmesan servieren.'],
+        image: placeholderImage(120), groupId: 'oeffentlich', publishedToPublic: true, isPrivate: false,
+        createdAt: new Date(SEED_NOW.getTime() + 3600000).toISOString(),
+      });
+      try {
+        await page.reload({ waitUntil: 'load' });
+        await page.locator('.hamburger-btn').waitFor({ timeout: 30000 });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Sonntagsessen', { exact: true }).first().click();
+        await pause(page, 1000);
+        await page.locator('[title="Menü bearbeiten"]').first().click();
+        await page.locator('.menu-form-container').first().waitFor();
+        // Suche im Hauptgang: Der Spargel steht schon in der Vorspeise und fehlt dort in den Treffern
+        const suche = page.getByPlaceholder('Rezept suchen und hinzufügen...').nth(1);
+        await suche.scrollIntoViewIfNeeded();
+        await suche.fill('Spargel');
+        await page.locator('.typeahead-item-hinweis').first().waitFor();
+        await pause(page, 300);
+        if (mitVorschau) {
+          await page.locator('.typeahead-item', { hasText: 'Version 1' }).first().dispatchEvent('contextmenu');
+          await page.getByRole('dialog').first().waitFor();
+          await pause(page, 600);
+        }
+        await shot();
+      } finally {
+        await deleteDoc(versionPfad);
+      }
+    },
+  })),
   {
     name: 'persoenliche-daten',
     fullPage: true,
