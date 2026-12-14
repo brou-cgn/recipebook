@@ -163,8 +163,17 @@
   transition: background-color 100ms ease-out;
 }
 
+/* Die äußeren Zeilen übernehmen die Rundung des Menüs: Sonst schneidet es die eckige
+   Fokus-Outline an den Ecken ab und der Ring wirkt dort unterbrochen */
+.rezept-vorschau-aktion:first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
 .rezept-vorschau-aktion:last-child {
   border-bottom: none;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
 }
 
 .rezept-vorschau-aktion:active,
@@ -175,6 +184,14 @@
 .rezept-vorschau-aktion:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: -2px;
+}
+
+/* Den Fokus auf die erste Aktion setzt das Skript beim Öffnen (für Tastatur und Screenreader).
+   Safari auf iOS zeigt dafür :focus-visible, obwohl per langem Druck geöffnet wurde; das
+   Kontextmenü des Systems zeigt keinen Ring. Deshalb erst nach einer Taste
+   (.rezept-vorschau--tastatur setzt RezeptVorschau.js). */
+.rezept-vorschau:not(.rezept-vorschau--tastatur) .rezept-vorschau-aktion:focus-visible {
+  outline: none;
 }
 
 .rezept-vorschau span.rezept-vorschau-aktion-text {
