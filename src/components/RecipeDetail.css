@@ -1240,6 +1240,11 @@ p.recipe-translation-note {
   margin-top: 0;
 }
 
+/* Signature-Satz: ohne Nummer, die Einrückung der Liste (padding-left) bleibt */
+.steps-list .step-signature {
+  list-style: none;
+}
+
 @media (max-width: 768px) {
   .recipe-detail-container {
     padding-top: 0;

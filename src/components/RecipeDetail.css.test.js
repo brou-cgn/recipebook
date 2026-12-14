@@ -295,3 +295,15 @@ describe('RecipeDetail CSS – langer Schritt scrollt nur den Text (Rückmeldung
     expect(scroll).toContain('flex: 1 1 auto;');
   });
 });
+
+describe('RecipeDetail CSS Signature-Satz', () => {
+  test('blendet nur die Nummer aus und behält die Einrückung der Schritte', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'RecipeDetail.css'), 'utf8');
+    const match = css.match(/\.steps-list \.step-signature\s*\{([\s\S]*?)\}/);
+
+    expect(match).not.toBeNull();
+    expect(match[1]).toContain('list-style: none;');
+    // Anders als .step-heading nicht nach links an den Rand ziehen
+    expect(match[1]).not.toMatch(/margin-left|padding-left/);
+  });
+});
