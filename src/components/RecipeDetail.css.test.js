@@ -260,3 +260,31 @@ describe('RecipeDetail CSS – lange Schritte auf dem Tablet (Feinschliff Tablet
     expect(css).not.toMatch(/cooking-mode-active:not\(\.cooking-mode-landscape\) \.step-card\[data-fit/);
   });
 });
+
+describe('RecipeDetail CSS – langer Schritt scrollt nur den Text (Rückmeldung 14.12.2026)', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'RecipeDetail.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (selector) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = css.match(new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([\\s\\S]*?)\\}`, 'm'));
+    return match ? match[1] : '';
+  };
+
+  // Zähler und Timer-Fortschrittsbalken stehen absolut in der Karte: Scrollte die Karte selbst, wanderten sie mit
+  test('die Schrittkarte scrollt nicht selbst, hochkant wie quer', () => {
+    const hochkant = rule('.cooking-mode-active:not(.cooking-mode-landscape) .step-card,\n.cooking-mode-active:not(.cooking-mode-landscape) .step-card.active');
+    const quer = rule('.cooking-mode-landscape .step-card');
+    [hochkant, quer].forEach((body) => {
+      expect(body).toContain('overflow: hidden;');
+      expect(body).not.toMatch(/overflow-y:\s*auto/);
+    });
+    expect(css).not.toMatch(/\.step-card(?:\.active)?\s*\{[^}]*overflow-y:\s*(auto|scroll)/);
+  });
+
+  test('gescrollt wird im Textbereich, der die Höhe der Karte ausfüllt', () => {
+    expect(rule('.step-card')).toMatch(/display: flex;\s*flex-direction: column;/);
+    const scroll = rule('.step-card-scroll');
+    expect(scroll).toContain('overflow-y: auto;');
+    expect(scroll).toContain('min-height: 0;');
+    expect(scroll).toContain('flex: 1 1 auto;');
+  });
+});

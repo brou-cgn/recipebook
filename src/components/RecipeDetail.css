@@ -1476,7 +1476,10 @@ p.recipe-translation-note {
   width: calc(100vw - 32px);
   max-width: 398px;
   background: white;
-  padding: 2rem;
+  /* Oben kein Innenabstand: Den übernimmt .step-card-scroll (--step-card-pad-top), damit ein langer Text bis an
+     die Kartenkante scrollt statt eine Zeile darunter abgeschnitten zu werden */
+  padding: 0 2rem 2rem;
+  --step-card-pad-top: 2rem;
   border-radius: 12px;
   font-size: 1.1rem;
   line-height: 1.8;
@@ -1488,6 +1491,8 @@ p.recipe-translation-note {
   scroll-snap-align: center;
   transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
   cursor: pointer;
+  display: flex;
+  flex-direction: column;
 }
 
 .step-card:not(.active) {
@@ -1499,6 +1504,19 @@ p.recipe-translation-note {
   opacity: 1;
   transform: scale(1);
   box-shadow: 0 4px 16px rgba(150, 98, 47, 0.2); /* CI brown shadow */
+}
+
+/* Langer Schritt: Nur Timer-Knopf und Text scrollen, nicht die ganze Karte. Zähler („Schritt x von y“,
+   „Heute gekocht“) und Timer-Fortschrittsbalken stehen absolut am unteren Kartenrand; scrollte die Karte
+   selbst, wanderten sie mit dem Text nach oben (Rückmeldung 14.12.2026). Der obere Innenabstand der Karte
+   liegt hier, damit der Text oben an der Kartenkante verschwindet. Die 4 px seitlich mit gleich großem
+   negativem Rand lassen dem Fokusring des Timer-Knopfs rechts Platz. */
+.step-card-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: var(--step-card-pad-top, 2rem) 4px 0;
 }
 
 .step-content {
@@ -1584,7 +1602,8 @@ p.recipe-translation-note {
   }
 
   .step-card {
-    padding: 1.5rem;
+    padding: 0 1.5rem 1.5rem;
+    --step-card-pad-top: 1.5rem;
     font-size: 1rem;
   }
 
@@ -1658,11 +1677,12 @@ p.recipe-translation-note {
   border: 1px solid #e8e8e8;
   border-radius: 20px;
   box-sizing: border-box;
-  padding: 1.5rem 1.5rem 4rem;
+  padding: 0 1.5rem 4rem; /* oben 1.5rem in .step-card-scroll */
+  --step-card-pad-top: 1.5rem;
   font-size: clamp(1.4rem, 3.6dvh, 1.9rem);
   font-weight: 600;
   line-height: 1.3;
-  overflow-y: auto;
+  overflow: hidden; /* gescrollt wird in .step-card-scroll */
 }
 
 .cooking-mode-active:not(.cooking-mode-landscape) .step-content {
@@ -2094,11 +2114,12 @@ p.recipe-translation-note {
   max-width: none;
   scroll-snap-align: start;
   box-sizing: border-box;
-  padding: 1rem 1.25rem 3.25rem;
+  padding: 0 1.25rem 3.25rem; /* oben 1rem in .step-card-scroll */
+  --step-card-pad-top: 1rem;
   font-size: clamp(1.15rem, 4.2vh, 1.6rem);
   font-weight: 600;
   line-height: 1.35;
-  overflow-y: auto;
+  overflow: hidden; /* gescrollt wird in .step-card-scroll */
 }
 
 .cooking-mode-landscape .step-card:not(.active) {
