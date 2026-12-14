@@ -3120,10 +3120,6 @@
   background: #c08060;
 }
 
-[data-theme="dark"] .step-timer-progress-bar {
-  background: #3d3d3d;
-}
-
 /* ---- Menu form editing (Menü bearbeiten) ---- */
 [data-theme="dark"] .menu-form {
   background: #1e1e1e;
