@@ -53,13 +53,21 @@ async function patchDoc(docPath, fields) {
   await call('PATCH', `${docUrl(docPath)}?${mask}`, { fields: toValue(kept).mapValue.fields }, { Authorization: 'Bearer owner' });
 }
 
-/** Wie patchDoc, für das Testkonto. */
-async function patchAccount(fields) {
-  const { localId: uid } = await call('POST', `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key`, {
+/** uid des Testkontos (für Dokumente, die ein Bildschirm vorübergehend anlegt). */
+async function accountUid() {
+  const { localId } = await call('POST', `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key`, {
     email: ACCOUNT.email, password: ACCOUNT.password, returnSecureToken: true,
   });
-  await patchDoc(`users/${uid}`, fields);
+  return localId;
 }
+
+/** Wie patchDoc, für das Testkonto. */
+async function patchAccount(fields) {
+  await patchDoc(`users/${await accountUid()}`, fields);
+}
+
+/** Löscht ein Dokument, das ein Bildschirm vorübergehend angelegt hat (capture.js). */
+const deleteDoc = (docPath) => call('DELETE', docUrl(docPath), undefined, { Authorization: 'Bearer owner' });
 
 /** Platzhalterbild als SVG: Teller auf farbigem Grund, je Rezept ein anderer Farbton. */
 function placeholderImage(hue) {
@@ -277,4 +285,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ACCOUNT, SEED_NOW, toValue, patchAccount, patchDoc };
+module.exports = { ACCOUNT, SEED_NOW, toValue, patchAccount, patchDoc, setDoc, deleteDoc, accountUid, placeholderImage };

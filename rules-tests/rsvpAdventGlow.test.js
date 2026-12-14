@@ -1,8 +1,14 @@
 /**
  * RSVP-Seite "A little Advent Glow": rsvps_adventglow_2026/{uid}.
  * Gäste (anonym) schreiben nur ihr eigenes Dokument, Admins lesen und löschen alles.
- * Hinweis: Der Anmeldeschluss (13.12.2026 23:59:59 MEZ) hängt an request.time und lässt
- * sich im Emulator nicht verschieben; er ist hier nicht abgedeckt.
+ *
+ * Anmeldeschluss: 13.12.2026 23:59:59 MEZ (rsvpOpen() in firestore.rules). Er hängt an
+ * request.time und lässt sich im Emulator nicht verschieben. Seit er vorbei ist, kann kein
+ * Test mehr eine erlaubte Gast-Antwort schreiben (bis dahin taten das drei Tests, die am
+ * 14.12.2026 rot wurden). Deshalb prüfen die Tests jetzt:
+ *  - dass die Frist greift: Gäste schreiben auch mit gültigen Daten nichts mehr,
+ *  - die Feldprüfung (rsvpFieldsValid) und das feste createdAt über den Admin-Pfad, der
+ *    Gast-Antworten mit derselben Prüfung ohne Anmeldeschluss ändert.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,18 +27,25 @@ const valid = (over = {}) => ({
   eventId: 'advent-glow-2026', createdAt: ts(), updatedAt: ts(), ...over,
 });
 
-test('Gast legt eigene Antwort an und ändert sie ohne Duplikat', async () => {
+// Gast-Antwort, wie sie vor dem Anmeldeschluss angelegt wurde (an den Regeln vorbei)
+const seedAntwort = (id) => seed(env, (db) => db.doc(`${COL}/${id}`).set({ ...valid(), createdAt: new Date(), updatedAt: new Date() }));
+
+test('Nach dem Anmeldeschluss legt ein Gast keine Antwort mehr an und ändert seine nicht', async () => {
   const a = as.anonymous(env, 'gastA');
-  await assertSucceeds(a.doc(`${COL}/gastA`).set(valid()));
-  const created = (await a.doc(`${COL}/gastA`).get()).data().createdAt;
-  await assertSucceeds(a.doc(`${COL}/gastA`).set(valid({ people: 3, createdAt: created })));
+  await assertFails(a.doc(`${COL}/gastA`).set(valid()));
+  await seedAntwort('gastA');
+  const created = (await a.doc(`${COL}/gastA`).get()).data().createdAt; // lesen bleibt erlaubt
+  await assertFails(a.doc(`${COL}/gastA`).set(valid({ people: 3, createdAt: created })));
+  await assertFails(a.doc(`${COL}/gastA`).update({ people: 3, updatedAt: ts() }));
   await seed(env, async (db) => { assert.equal((await db.collection(COL).get()).size, 1); });
 });
 
-test('Update darf createdAt nicht ändern', async () => {
-  const a = as.anonymous(env, 'gastA');
-  await assertSucceeds(a.doc(`${COL}/gastA`).set(valid()));
-  await assertFails(a.doc(`${COL}/gastA`).set(valid())); // createdAt = neue Zeit
+test('Ändern darf createdAt nicht ändern', async () => {
+  await seedAntwort('gastA');
+  const admin = as.user(env, 'admin');
+  const created = (await admin.doc(`${COL}/gastA`).get()).data().createdAt;
+  await assertFails(admin.doc(`${COL}/gastA`).set(valid())); // createdAt = neue Zeit
+  await assertSucceeds(admin.doc(`${COL}/gastA`).set(valid({ people: 3, createdAt: created })));
 });
 
 test('Gast A darf B weder lesen noch schreiben', async () => {
@@ -50,7 +63,10 @@ test('Nicht angemeldet: nichts', async () => {
 });
 
 test('Unbekannte Felder, falsche Typen und Längen werden abgelehnt', async () => {
-  const a = as.anonymous(env, 'gastA');
+  // Über den Admin-Pfad: dieselbe Feldprüfung wie für den Gast, ohne Anmeldeschluss
+  await seedAntwort('gastA');
+  const admin = as.user(env, 'admin');
+  const created = (await admin.doc(`${COL}/gastA`).get()).data().createdAt;
   const bad = [
     { extra: 1 },
     { name: '' }, { name: '   ' }, { name: 'x'.repeat(81) }, { name: 5 },
@@ -63,11 +79,11 @@ test('Unbekannte Felder, falsche Typen und Längen werden abgelehnt', async () =
     { createdAt: new Date('2020-01-01') },
   ];
   for (const over of bad) {
-    await assertFails(a.doc(`${COL}/gastA`).set(valid(over)));
+    await assertFails(admin.doc(`${COL}/gastA`).set(valid({ createdAt: created, ...over })));
   }
-  const { note, ...withoutNote } = valid();
-  await assertFails(a.doc(`${COL}/gastA`).set(withoutNote));
-  await assertSucceeds(a.doc(`${COL}/gastA`).set(valid({ name: 'x'.repeat(80), note: 'x'.repeat(500), people: 8 })));
+  const { note, ...withoutNote } = valid({ createdAt: created });
+  await assertFails(admin.doc(`${COL}/gastA`).set(withoutNote));
+  await assertSucceeds(admin.doc(`${COL}/gastA`).set(valid({ name: 'x'.repeat(80), note: 'x'.repeat(500), people: 8, createdAt: created })));
 });
 
 test('Auflisten: Admin ja, Gast und Mitglied nein; Löschen nur Admin', async () => {

@@ -30,6 +30,10 @@ import UndoSnackbar from './UndoSnackbar';
 import GuestLinkConflictDialog from './GuestLinkConflictDialog';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
+import useLangerDruck from '../hooks/useLangerDruck';
+import useRezeptHinweis, { doppelteTitelIds } from '../hooks/useRezeptHinweis';
+import RezeptVorschau from './RezeptVorschau';
+import rezeptvorschauTexte from '../i18n/texte/rezeptvorschau';
 import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
 import { titelFassungen } from '../i18n/rezeptTitel';
 import { formatiereDatum } from '../i18n/format';
@@ -110,6 +114,7 @@ function SortableSection({
   onAddRecipeToDrinksSection, onRemoveDrinkFromSection, getFilteredDrinkSectionOptions,
   getDrinkDisplayName, eventDrinks = [], onRemoveEventDrink, onDragEndDrinks,
   showOwnDrinksOnly, onToggleShowOwnDrinksOnly, swipeDeleteIcon,
+  rezeptHinweis = () => null, langerDruck = null,
 }) {
   const {
     attributes,
@@ -184,6 +189,7 @@ function SortableSection({
               key={recipe.id}
               id={recipe.id}
               recipe={recipe}
+              hinweis={rezeptHinweis(recipe)}
               isFavorite={isFavorite}
               sectionIndex={sectionIndex}
               onRemove={onRemoveRecipeFromSection}
@@ -243,6 +249,7 @@ function SortableSection({
                         key={item.compositeId}
                         id={item.compositeId}
                         displayName={item.displayName}
+                        hinweis={item.type === 'recipe' ? rezeptHinweis(recipes.find((r) => r.id === item.id)) : null}
                         isFavorite={item.type === 'recipe' && favoriteIds.includes(item.id)}
                         onRemove={() => {
                           if (item.type === 'recipe') onRemoveRecipeFromSection(sectionIndex, item.id, item.displayName);
@@ -283,16 +290,27 @@ function SortableSection({
                   if (filteredRecipes.length === 0) {
                     return <div className="typeahead-no-results">{t('keineRezepteGefunden')}</div>;
                   }
-                  return filteredRecipes.slice(0, 10).map(recipe => {
+                  const angezeigt = filteredRecipes.slice(0, 10);
+                  // Gleich heißende Treffer ohne Versionsgruppe unterscheidet der Autor
+                  const doppelt = doppelteTitelIds(angezeigt, zeigeTitel);
+                  return angezeigt.map(recipe => {
                     const isFavorite = favoriteIds.includes(recipe.id);
+                    const hinweis = rezeptHinweis(recipe, { autorImmer: doppelt.has(recipe.id) });
                     return (
                       <div
                         key={recipe.id}
-                        className="typeahead-item"
-                        onClick={() => onAddRecipeToSection(sectionIndex, recipe.id)}
+                        className={`typeahead-item${langerDruck ? ' typeahead-item--vorschau' : ''}`}
+                        {...(langerDruck ? langerDruck.binden({ rezept: recipe, sectionIndex, art: 'rezept' }) : {})}
+                        onClick={() => {
+                          if (langerDruck && langerDruck.klickVerbraucht()) return;
+                          onAddRecipeToSection(sectionIndex, recipe.id);
+                        }}
                       >
-                        <span className="recipe-name">
-                          {zeigeTitel(recipe)}
+                        <span className="typeahead-item-text">
+                          <span className="recipe-name">
+                            {zeigeTitel(recipe)}
+                          </span>
+                          {hinweis && <span className="typeahead-item-hinweis">{hinweis}</span>}
                         </span>
                         {isFavorite && <span className="favorite-indicator"><StarIcon /></span>}
                       </div>
@@ -322,16 +340,29 @@ function SortableSection({
                   if (filteredOptions.length === 0) {
                     return <div className="typeahead-no-results">{t('keineRezepteOderGetraenke')}</div>;
                   }
-                  return filteredOptions.slice(0, 10).map(option => {
+                  const angezeigt = filteredOptions.slice(0, 10);
+                  const doppelt = doppelteTitelIds(
+                    angezeigt.filter((option) => option.type === 'recipe').map((option) => option.recipe),
+                    zeigeTitel
+                  );
+                  return angezeigt.map(option => {
                     if (option.type === 'recipe') {
                       const isFavorite = favoriteIds.includes(option.recipe.id);
+                      const hinweis = rezeptHinweis(option.recipe, { autorImmer: doppelt.has(option.recipe.id) });
                       return (
                         <div
                           key={`recipe-${option.id}`}
-                          className="typeahead-item"
-                          onClick={() => onAddRecipeToDrinksSection(sectionIndex, option.id)}
+                          className={`typeahead-item${langerDruck ? ' typeahead-item--vorschau' : ''}`}
+                          {...(langerDruck ? langerDruck.binden({ rezept: option.recipe, sectionIndex, art: 'getraenkRezept' }) : {})}
+                          onClick={() => {
+                            if (langerDruck && langerDruck.klickVerbraucht()) return;
+                            onAddRecipeToDrinksSection(sectionIndex, option.id);
+                          }}
                         >
-                          <span className="recipe-name">{zeigeTitel(option.recipe)}</span>
+                          <span className="typeahead-item-text">
+                            <span className="recipe-name">{zeigeTitel(option.recipe)}</span>
+                            {hinweis && <span className="typeahead-item-hinweis">{hinweis}</span>}
+                          </span>
                           {isFavorite && <span className="favorite-indicator"><StarIcon /></span>}
                         </div>
                       );
@@ -377,7 +408,7 @@ function SortableSection({
 }
 
 // Sortable Recipe Item Component for menu sections
-function SortableRecipeItem({ id, recipe, isFavorite, onRemove, sectionIndex, swipeDeleteIcon }) {
+function SortableRecipeItem({ id, recipe, hinweis = null, isFavorite, onRemove, sectionIndex, swipeDeleteIcon }) {
   const {
     attributes,
     listeners,
@@ -443,6 +474,7 @@ function SortableRecipeItem({ id, recipe, isFavorite, onRemove, sectionIndex, sw
         <span className="recipe-name" {...handlers}>
           {titel}
           {isFavorite && <span className="favorite-indicator"><StarIcon /></span>}
+          {hinweis && <span className="selected-recipe-hinweis">{hinweis}</span>}
         </span>
         <DeleteRowButton
           itemName={titel}
@@ -457,7 +489,7 @@ function SortableRecipeItem({ id, recipe, isFavorite, onRemove, sectionIndex, sw
 // Sortable item for the menu's "Drinks" section, which mixes drink recipes,
 // event-linked drinks, and manually added drinks in a single freely
 // reorderable list (see getDrinksSectionItems).
-function SortableDrinkItem({ id, displayName, isFavorite, onRemove, swipeDeleteIcon }) {
+function SortableDrinkItem({ id, displayName, hinweis = null, isFavorite, onRemove, swipeDeleteIcon }) {
   const {
     attributes,
     listeners,
@@ -521,6 +553,7 @@ function SortableDrinkItem({ id, displayName, isFavorite, onRemove, swipeDeleteI
         <span className="recipe-name" {...handlers}>
           {displayName}
           {isFavorite && <span className="favorite-indicator"><StarIcon /></span>}
+          {hinweis && <span className="selected-recipe-hinweis">{hinweis}</span>}
         </span>
         <DeleteRowButton
           itemName={displayName}
@@ -532,7 +565,7 @@ function SortableDrinkItem({ id, displayName, isFavorite, onRemove, swipeDeleteI
   );
 }
 
-function MenuForm({ menu, recipes, onSave, onCancel, currentUser, events: userEvents = [], guestProfiles = [], allGuestProfiles = [], allGuestProfilesLoaded = false, customDrinks: sharedCustomDrinks = [], customDrinksLoaded }) {
+function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [], events: userEvents = [], guestProfiles = [], allGuestProfiles = [], allGuestProfilesLoaded = false, customDrinks: sharedCustomDrinks = [], customDrinksLoaded }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [menuDate, setMenuDate] = useState('');
@@ -597,6 +630,13 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, events: userEv
   const { sprache, inhalteUebersetzen } = useSprache();
   // Namen verknüpfbarer Events übersetzt (PR 6u); Name und Beschreibung des Menüs bleiben hier das Original
   const eventName = useEventName();
+  // Gleichnamige Rezepte unterscheidbar machen („Version 2 · von Anna“, gezählt wie in der Rezeptansicht)
+  const rezeptHinweis = useRezeptHinweis(recipes, allUsers);
+  // Langer Druck (Handy) bzw. Rechtsklick (Desktop) auf einen Treffer zeigt eine Vorschau des Rezepts.
+  // Gemerkt werden nur Rezept, Abschnitt und Art; hinzugefügt wird mit den Handlern des jeweiligen Renders.
+  const tVorschau = useTexte(rezeptvorschauTexte);
+  const [vorschau, setVorschau] = useState(null);
+  const langerDruck = useLangerDruck((eintrag, { rect }) => setVorschau({ ...eintrag, ursprung: rect }));
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -2009,6 +2049,8 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, events: userEv
                   onDragEndDrinks={handleDragEndDrinks}
                   showOwnDrinksOnly={showOwnDrinksOnly}
                   onToggleShowOwnDrinksOnly={setShowOwnDrinksOnly}
+                  rezeptHinweis={rezeptHinweis}
+                  langerDruck={langerDruck}
                 />
                 {isMobile && (
                   <div className="add-section-gap">
@@ -2084,6 +2126,22 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, events: userEv
         )}
       </button>
       {savingMenu && <SavingOverlay label={t('menueWirdGespeichert')} />}
+      {vorschau && (
+        <RezeptVorschau
+          rezept={vorschau.rezept}
+          hinweis={rezeptHinweis(vorschau.rezept, { autorImmer: true })}
+          ursprung={vorschau.ursprung}
+          onSchliessen={() => setVorschau(null)}
+          aktionen={[{
+            id: 'hinzufuegen',
+            label: tVorschau('zumMenueHinzufuegen'),
+            // Erst beim Tippen auflösen: die Handler sehen so den aktuellen Stand der Abschnitte
+            onClick: () => (vorschau.art === 'getraenkRezept'
+              ? handleAddRecipeToDrinksSection
+              : handleAddRecipeToSection)(vorschau.sectionIndex, vorschau.rezept.id),
+          }]}
+        />
+      )}
       <UndoSnackbar itemName={pendingName} onUndo={undo} />
     </div>
   );
