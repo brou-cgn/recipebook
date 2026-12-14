@@ -374,6 +374,50 @@
   background: #f9f6f3;
 }
 
+/* Treffer der Rezeptsuche: Titel, darunter der Hinweis, der gleichnamige Rezepte unterscheidet
+   („Version 2 · von Anna“, useRezeptHinweis); derselbe Hinweis steht unter ausgewählten Rezepten */
+.typeahead-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.typeahead-item span.typeahead-item-hinweis,
+.selected-recipe-item span.selected-recipe-hinweis {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.selected-recipe-item span.selected-recipe-hinweis {
+  display: block;
+  margin-top: 2px;
+}
+
+/* Langer Druck auf einen Treffer öffnet die Vorschau (RezeptVorschau): kein Markieren, kein
+   iOS-Callout. Beim Halten gibt die Zeile langsam nach – der Hinweis, dass gleich etwas passiert. */
+.typeahead-item--vorschau {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (hover: none) {
+  .typeahead-item--vorschau:active {
+    transform: scale(0.97);
+    background: var(--color-vorschau-druck);
+    transition: transform 450ms cubic-bezier(0.2, 0, 0.2, 1), background-color 100ms ease-out;
+  }
+}
+
+@media (hover: none) and (prefers-reduced-motion: reduce) {
+  .typeahead-item--vorschau:active {
+    transform: none;
+  }
+}
+
 .typeahead-no-results {
   padding: 0.75rem;
   color: #999;

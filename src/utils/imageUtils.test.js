@@ -1,4 +1,4 @@
-import { fileToBase64, isBase64Image, isValidImageSource, compressImage, analyzeImageBrightness, selectMenuGridImages, convertFirebaseImageToBase64 } from './imageUtils';
+import { fileToBase64, isBase64Image, isValidImageSource, compressImage, analyzeImageBrightness, selectMenuGridImages, convertFirebaseImageToBase64, generateThumbnailBlob } from './imageUtils';
 
 describe('imageUtils', () => {
   describe('isBase64Image', () => {
@@ -207,6 +207,64 @@ describe('imageUtils', () => {
       }, 0);
 
       await expect(promise).rejects.toThrow('Failed to load image');
+    });
+  });
+
+  // JPEG kennt keine Transparenz: Freigestellte Getränkebilder bekamen als JPEG-Vorschau einen schwarzen Grund
+  describe('generateThumbnailBlob', () => {
+    let originalCreateElement;
+    let originalImage;
+    let originalCreateObjectURL;
+    let originalRevokeObjectURL;
+    let canvas;
+
+    beforeEach(() => {
+      originalCreateElement = document.createElement;
+      originalImage = global.Image;
+      originalCreateObjectURL = URL.createObjectURL;
+      originalRevokeObjectURL = URL.revokeObjectURL;
+      canvas = {
+        getContext: jest.fn(() => ({ drawImage: jest.fn() })),
+        toBlob: jest.fn((callback, type) => callback(new Blob(['t'], { type }))),
+      };
+      document.createElement = jest.fn((tag) => (tag === 'canvas' ? canvas : originalCreateElement.call(document, tag)));
+      global.Image = jest.fn(function MockImage() {
+        const img = { width: 300, height: 1000 };
+        Object.defineProperty(img, 'src', { set() { setTimeout(() => img.onload(), 0); } });
+        return img;
+      });
+      URL.createObjectURL = jest.fn(() => 'blob:test');
+      URL.revokeObjectURL = jest.fn();
+    });
+
+    afterEach(() => {
+      document.createElement = originalCreateElement;
+      global.Image = originalImage;
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    });
+
+    test('erzeugt ohne preserveTransparency ein JPEG, auch aus einem PNG', async () => {
+      const blob = await generateThumbnailBlob(new File(['x'], 'a.png', { type: 'image/png' }));
+      expect(canvas.toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.75);
+      expect(blob.type).toBe('image/jpeg');
+    });
+
+    test.each(['image/png', 'image/webp', 'image/gif'])('behält mit preserveTransparency bei %s die Transparenz (PNG)', async (type) => {
+      const blob = await generateThumbnailBlob(new File(['x'], 'a', { type }), 400, 300, 0.75, true);
+      expect(canvas.toBlob.mock.calls[0][1]).toBe('image/png');
+      expect(blob.type).toBe('image/png');
+    });
+
+    test('bleibt bei einem JPEG auch mit preserveTransparency JPEG', async () => {
+      await generateThumbnailBlob(new File(['x'], 'a.jpg', { type: 'image/jpeg' }), 400, 300, 0.75, true);
+      expect(canvas.toBlob.mock.calls[0][1]).toBe('image/jpeg');
+    });
+
+    test('verkleinert im Seitenverhältnis', async () => {
+      await generateThumbnailBlob(new File(['x'], 'a.png', { type: 'image/png' }));
+      expect(canvas.width).toBe(90);
+      expect(canvas.height).toBe(300);
     });
   });
 

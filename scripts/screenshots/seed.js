@@ -53,13 +53,21 @@ async function patchDoc(docPath, fields) {
   await call('PATCH', `${docUrl(docPath)}?${mask}`, { fields: toValue(kept).mapValue.fields }, { Authorization: 'Bearer owner' });
 }
 
-/** Wie patchDoc, für das Testkonto. */
-async function patchAccount(fields) {
-  const { localId: uid } = await call('POST', `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key`, {
+/** uid des Testkontos (für Dokumente, die ein Bildschirm vorübergehend anlegt). */
+async function accountUid() {
+  const { localId } = await call('POST', `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key`, {
     email: ACCOUNT.email, password: ACCOUNT.password, returnSecureToken: true,
   });
-  await patchDoc(`users/${uid}`, fields);
+  return localId;
 }
+
+/** Wie patchDoc, für das Testkonto. */
+async function patchAccount(fields) {
+  await patchDoc(`users/${await accountUid()}`, fields);
+}
+
+/** Löscht ein Dokument, das ein Bildschirm vorübergehend angelegt hat (capture.js). */
+const deleteDoc = (docPath) => call('DELETE', docUrl(docPath), undefined, { Authorization: 'Bearer owner' });
 
 /** Platzhalterbild als SVG: Teller auf farbigem Grund, je Rezept ein anderer Farbton. */
 function placeholderImage(hue) {
@@ -71,6 +79,25 @@ function placeholderImage(hue) {
 </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
+
+/** Platzhalter-Flaschenfoto im Hochformat, freigestellt (transparenter Grund) wie ein Produktfoto aus dem Weinhandel. */
+function flaschenBild() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1000" viewBox="0 0 300 1000">
+<rect x="128" y="20" width="44" height="110" rx="6" fill="#b8962e"/>
+<path d="M126 130 L174 130 L174 260 Q250 330 250 420 L250 950 Q250 980 220 980 L80 980 Q50 980 50 950 L50 420 Q50 330 126 260 Z" fill="#6b5a1e"/>
+<rect x="70" y="520" width="160" height="230" fill="#f4efe1"/><rect x="70" y="600" width="160" height="6" fill="#b8962e"/>
+<text x="150" y="580" font-family="serif" font-size="30" fill="#8a6d1f" text-anchor="middle">TEST</text>
+<text x="150" y="680" font-family="serif" font-size="26" fill="#555" text-anchor="middle">Riesling</text>
+</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+// Abschnitte des Menüs „Sonntagsessen“; capture.js (menue-getraenkefoto) stellt sie nach dem Bild wieder her
+const MENU_SONNTAG_SECTIONS = [
+  { name: 'Vorspeise', recipeIds: ['rezept-spargel'] },
+  { name: 'Hauptgang', recipeIds: ['rezept-thai-curry'] },
+  { name: 'Nachtisch', recipeIds: ['rezept-apfelkuchen'] },
+];
 
 // Nährwerte für drei Rezepte: eins berechnet (mit einer nicht berücksichtigten Zutat, damit der
 // Nährwert-Dialog seine Zusammensetzung zeigt), eins in Berechnung (App-Aufrufe, Reiter
@@ -254,12 +281,15 @@ async function main() {
 
   await setDoc('menus/menu-sonntag', {
     name: 'Sonntagsessen', description: 'Drei Gänge für sechs Personen', authorId: uid, privat: false,
-    sections: [
-      { name: 'Vorspeise', recipeIds: ['rezept-spargel'] },
-      { name: 'Hauptgang', recipeIds: ['rezept-thai-curry'] },
-      { name: 'Nachtisch', recipeIds: ['rezept-apfelkuchen'] },
-    ],
+    sections: MENU_SONNTAG_SECTIONS,
     createdAt: now.toISOString(),
+  });
+
+  // Eigenes Getränk mit Flaschenfoto im Hochformat: Getränkeliste (event-getraenke), Getränkeformular
+  // (getraenk-formular-bild) und Menü (menue-getraenkefoto) zeigen das Bild vollständig, nicht beschnitten
+  await setDoc(`users/${uid}/customDrinks/getraenk-riesling`, {
+    name: 'Riesling vom Testweingut', kategorie: 'wein_weisswein', einheiten: [{ einheitsgroesse: 0.75 }],
+    image: { url: flaschenBild(), thumbnailUrl: flaschenBild() }, createdAt: now.toISOString(),
   });
 
   await setDoc(`users/${uid}/events/event-sommerfest`, {
@@ -267,7 +297,7 @@ async function main() {
     guests: { adults: 18, children: 4 }, berechnung: { ergebnis: [] }, ownerId: uid, createdAt: now.toISOString(),
   });
 
-  console.log(`Testdaten angelegt: ${ACCOUNT.email} (Admin, mit Startseite), ${RECIPES.length} Rezepte, ${aufrufNr} Rezeptaufrufe, 3 Listen, 1 Menü, 1 Event, 1 Kochdatum, 1 Bewertung, 1 Saisonmatrix-Eintrag, 2 Kochschule-Einträge, ${Object.keys(WEINPROFILE).length} Weinprofile, ${Object.keys(WEIN_ICONS).length} Wein-Icons.`);
+  console.log(`Testdaten angelegt: ${ACCOUNT.email} (Admin, mit Startseite), ${RECIPES.length} Rezepte, ${aufrufNr} Rezeptaufrufe, 3 Listen, 1 Menü, 1 Event, 1 Getränk mit Foto, 1 Kochdatum, 1 Bewertung, 1 Saisonmatrix-Eintrag, 2 Kochschule-Einträge, ${Object.keys(WEINPROFILE).length} Weinprofile, ${Object.keys(WEIN_ICONS).length} Wein-Icons.`);
 }
 
 if (require.main === module) {
@@ -277,4 +307,6 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ACCOUNT, SEED_NOW, toValue, patchAccount, patchDoc };
+module.exports = {
+  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, toValue, patchAccount, patchDoc, setDoc, deleteDoc, accountUid, placeholderImage,
+};
