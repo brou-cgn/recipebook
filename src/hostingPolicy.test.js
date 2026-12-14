@@ -57,8 +57,24 @@ describe('Hosting', () => {
   });
 
   test('robots.txt sperrt alles, keine Sitemap, keine Demo-Seiten', () => {
-    expect(read('public/robots.txt')).toMatch(/^Disallow:\s*\/\s*$/m);
-    expect(read('public/robots.txt')).not.toMatch(/sitemap/i);
+    const robots = read('public/robots.txt');
+    // Gruppen: je Absatz die User-agent-Zeilen und die Regeln darunter.
+    const gruppen = robots
+      .split(/\n\s*\n/)
+      .map((absatz) => absatz.split('\n').map((z) => z.replace(/#.*/, '').trim()).filter(Boolean))
+      .filter((zeilen) => zeilen.length > 0)
+      .map((zeilen) => ({
+        agents: zeilen.filter((z) => /^user-agent:/i.test(z)).map((z) => z.split(':')[1].trim()),
+        regeln: zeilen.filter((z) => !/^user-agent:/i.test(z)),
+      }));
+    const gruppe = (agent) => gruppen.find((g) => g.agents.includes(agent));
+
+    expect(gruppe('*').regeln).toEqual(['Disallow: /']);
+    // Einzige Ausnahme: Claude-User liest Freigabe-Links (functions/rezeptLesefassung.js).
+    // Training (ClaudeBot) und Suche (Claude-SearchBot) bekommen keine eigene Gruppe.
+    expect(gruppe('Claude-User').regeln).toEqual(['Allow: /share/', 'Disallow: /']);
+    expect(gruppen.flatMap((g) => g.agents).sort()).toEqual(['*', 'Claude-User']);
+    expect(robots).not.toMatch(/sitemap/i);
     ['sitemap.xml', 'demo.html', 'draft-checkbox-demo.html'].forEach((file) => {
       expect(fs.existsSync(path.join(root, 'public', file))).toBe(false);
     });

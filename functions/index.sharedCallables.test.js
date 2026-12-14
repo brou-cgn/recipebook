@@ -414,3 +414,130 @@ test('getSharedLinkedRecipes: unbekannte shareId ergibt not-found, ungültige in
       (err) => err instanceof MockHttpsError && err.code === 'invalid-argument',
   );
 });
+
+// Freigabe-Link für Claude (functions/rezeptLesefassung.js): Claude führt kein JavaScript aus
+// und sähe hinter der Weiterleitung nur die leere App. Browser und Vorschau-Crawler bleiben,
+// wie sie waren.
+const SHARE_ID = '81a9ba26-c6e0-4fde-8501-340c248ae246';
+const CLAUDE_USER_UA =
+  'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)';
+
+function shareRequest(userAgent) {
+  const headers = {'user-agent': userAgent};
+  return {
+    path: `/share/${SHARE_ID}`,
+    query: {},
+    protocol: 'https',
+    hostname: 'broubook.web.app',
+    get: (name) => headers[name.toLowerCase()],
+  };
+}
+
+function createShareRes() {
+  return {
+    statusCode: 200,
+    headers: {},
+    body: undefined,
+    redirectedTo: undefined,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    set(name, value) {
+      this.headers[name] = value;
+      return this;
+    },
+    send(body) {
+      this.body = body;
+      return this;
+    },
+    redirect(code, url) {
+      this.statusCode = code;
+      this.redirectedTo = url;
+      return this;
+    },
+  };
+}
+
+test('shareRecipe liefert Claude das ganze Rezept als HTML, ohne Cache und ohne Index', async () => {
+  const {mod} = loadFunctionsModule({
+    recipesByShareId: new Map([[SHARE_ID, {id: 'r1', data: {
+      title: 'Linsen-Dal',
+      authorId: 'uid-geheim',
+      ingredients: ['200 g rote Linsen', '1 EL #recipe:paste1:Currypaste', '#recipe:fremd1:Fremdes Rezept'],
+      steps: ['Linsen waschen.'],
+    }}]]),
+    recipesById: new Map([
+      ['paste1', {title: 'Currypaste', ingredients: ['Chili'], steps: ['Mörsern.']}],
+      // Entwurf: kommt auch über getSharedLinkedRecipes nicht mit
+      ['fremd1', {title: 'Fremdes Rezept', isPrivate: true, ingredients: ['Geheim']}],
+    ]),
+  });
+  const res = createShareRes();
+
+  await mod.shareRecipe(shareRequest(CLAUDE_USER_UA), res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.redirectedTo, undefined);
+  assert.equal(res.headers['Cache-Control'], 'private, no-store');
+  assert.equal(res.headers['X-Robots-Tag'], 'noindex, nofollow');
+  assert.match(res.headers['Content-Type'], /^text\/html/);
+  assert.match(res.body, /<h1>Linsen-Dal<\/h1>/);
+  assert.match(res.body, /<li>200 g rote Linsen<\/li>/);
+  assert.match(res.body, /<li>Linsen waschen\.<\/li>/);
+  assert.match(res.body, /<h3 id="rezept-paste1">Currypaste<\/h3>/);
+  assert.match(res.body, /<li>Mörsern\.<\/li>/);
+  assert.ok(!res.body.includes('Geheim'));
+  assert.ok(!res.body.includes('uid-geheim'));
+  assert.ok(!res.body.includes('http-equiv="refresh"'));
+});
+
+test('shareRecipe: zurückgenommene Freigabe ist auch für Claude 404', async () => {
+  const {mod} = loadFunctionsModule();
+  const res = createShareRes();
+
+  await mod.shareRecipe(shareRequest(CLAUDE_USER_UA), res);
+
+  assert.equal(res.statusCode, 404);
+});
+
+test('shareRecipe leitet Browser weiter wie bisher, ohne das Rezept zu lesen', async () => {
+  const docReads = [];
+  const {mod} = loadFunctionsModule({
+    docReads,
+    recipesByShareId: new Map([[SHARE_ID, {id: 'r1', data: {title: 'Linsen-Dal'}}]]),
+  });
+  const res = createShareRes();
+
+  await mod.shareRecipe(
+      shareRequest('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15'),
+      res,
+  );
+
+  assert.equal(res.statusCode, 302);
+  assert.equal(res.redirectedTo, `https://broubook.web.app/#share/${SHARE_ID}`);
+  assert.equal(res.body, undefined);
+  assert.deepEqual(docReads, []);
+});
+
+test('shareRecipe gibt Vorschau-Crawlern und ClaudeBot weiter nur die Vorschau', async () => {
+  const {mod} = loadFunctionsModule({
+    recipesByShareId: new Map([[SHARE_ID, {id: 'r1', data: {
+      title: 'Linsen-Dal',
+      ingredients: ['200 g rote Linsen'],
+      steps: ['Geheimer Schritt.'],
+    }}]]),
+  });
+
+  for (const ua of [
+    'WhatsApp/2.23.20.0',
+    'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)',
+  ]) {
+    const res = createShareRes();
+    await mod.shareRecipe(shareRequest(ua), res);
+
+    assert.equal(res.statusCode, 200, ua);
+    assert.match(res.body, /<meta property="og:title" content="Linsen-Dal">/, ua);
+    assert.ok(!res.body.includes('Geheimer Schritt'), ua);
+  }
+});

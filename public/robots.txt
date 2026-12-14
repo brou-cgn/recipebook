@@ -1,3 +1,12 @@
 # Private Familien-App: nichts indexieren.
+#
+# Einzige Ausnahme: Claude-User, der Abruf, den ein Nutzer im Gespräch mit Claude
+# auslöst, darf Freigabe-Links lesen (/share/<id>). Er bekommt dort dieselben Inhalte,
+# die der Link jedem Gast zeigt (functions/rezeptLesefassung.js). Training (ClaudeBot)
+# und Suche (Claude-SearchBot) fallen unter * und bleiben ausgesperrt.
+User-agent: Claude-User
+Allow: /share/
+Disallow: /
+
 User-agent: *
 Disallow: /
