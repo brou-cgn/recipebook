@@ -133,6 +133,14 @@
   --color-print-selected: #1a73e8;
   --color-print-selected-tint: #dbe8fb;
   --color-print-selected-glow: rgba(26, 115, 232, 0.2);
+  /* Rezept-Vorschau nach langem Druck (RezeptVorschau.css, wie das Kontextmenü in iOS): leicht
+     abgedunkelter, unscharfer Hintergrund, Menü aus durchscheinendem Material, tiefer Schatten */
+  --color-vorschau-scrim: rgba(0, 0, 0, 0.22);
+  --color-vorschau-material: rgba(255, 255, 255, 0.82);
+  --color-vorschau-material-solide: #fff;
+  --color-vorschau-trennlinie: rgba(0, 0, 0, 0.1);
+  --color-vorschau-druck: rgba(0, 0, 0, 0.06);
+  --color-vorschau-schatten: rgba(0, 0, 0, 0.28);
   /* Maße der Knöpfe (Tech-Check A10): Höhe auf dem Handy bis 768 px Breite */
   --radius-button: 8px;
   --height-button: 40px;
@@ -248,4 +256,10 @@
   --color-print-selected: #7fb0ff;
   --color-print-selected-tint: #1d3352;
   --color-print-selected-glow: rgba(127, 176, 255, 0.3);
+  --color-vorschau-scrim: rgba(0, 0, 0, 0.5);
+  --color-vorschau-material: rgba(44, 44, 46, 0.82);
+  --color-vorschau-material-solide: #2c2c2e;
+  --color-vorschau-trennlinie: rgba(255, 255, 255, 0.12);
+  --color-vorschau-druck: rgba(255, 255, 255, 0.08);
+  --color-vorschau-schatten: rgba(0, 0, 0, 0.6);
 }

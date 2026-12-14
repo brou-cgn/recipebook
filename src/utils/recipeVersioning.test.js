@@ -5,6 +5,7 @@ import {
   isRecipeVersion,
   createRecipeVersion,
   getVersionNumber,
+  getVersionNumbers,
   groupRecipesByParent,
   sortRecipeVersions
 } from './recipeVersioning';
@@ -187,6 +188,39 @@ describe('Recipe Versioning Utilities', () => {
       const versionNum = getVersionNumber(recipesWithNew, versionWithoutDate);
       expect(typeof versionNum).toBe('number');
       expect(versionNum).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  describe('getVersionNumbers', () => {
+    it('numbers the original 0 and its versions like getVersionNumber', () => {
+      const numbers = getVersionNumbers(allRecipes);
+      expect(numbers.get('recipe-1')).toBe(0);
+      expect(numbers.get('recipe-2')).toBe(getVersionNumber(allRecipes, version1));
+      expect(numbers.get('recipe-3')).toBe(getVersionNumber(allRecipes, version2));
+      expect(numbers.get('recipe-2')).toBe(1);
+      expect(numbers.get('recipe-3')).toBe(2);
+    });
+
+    it('numbers by creation date, not by list order', () => {
+      const numbers = getVersionNumbers([version2, unrelatedRecipe, version1, originalRecipe]);
+      expect(numbers.get('recipe-2')).toBe(1);
+      expect(numbers.get('recipe-3')).toBe(2);
+    });
+
+    it('leaves out recipes without versions', () => {
+      const numbers = getVersionNumbers(allRecipes);
+      expect(numbers.has('recipe-4')).toBe(false);
+      expect(getVersionNumbers([originalRecipe, unrelatedRecipe]).size).toBe(0);
+    });
+
+    it('leaves out versions whose original is not in the list (like the recipe view)', () => {
+      const numbers = getVersionNumbers([version1, version2, unrelatedRecipe]);
+      expect(numbers.size).toBe(0);
+    });
+
+    it('copes with missing input', () => {
+      expect(getVersionNumbers(undefined).size).toBe(0);
+      expect(getVersionNumbers([null, originalRecipe]).size).toBe(0);
     });
   });
 

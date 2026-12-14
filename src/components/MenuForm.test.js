@@ -1163,3 +1163,116 @@ describe('MenuForm in anderer Sprache (Mehrsprachigkeit PR 6g)', () => {
     expect(screen.getByText('Salade de pâtes')).toBeInTheDocument();
   });
 });
+
+describe('MenuForm - Rezeptversionen in der Suche und Vorschau per langem Druck', () => {
+  const allUsers = [
+    { id: 'user-anna', vorname: 'Anna' },
+    { id: 'user-ben', vorname: 'Ben' },
+  ];
+  const versionsRezepte = [
+    { id: 'feldsalat', title: 'Winterlicher Feldsalat', authorId: 'user-anna', portionen: 4, ingredients: ['200 g Feldsalat', '1 Birne'] },
+    {
+      id: 'feldsalat-v1',
+      title: 'Winterlicher Feldsalat',
+      authorId: 'user-ben',
+      parentRecipeId: 'feldsalat',
+      createdAt: '2026-11-01T10:00:00Z',
+      portionen: 2,
+      ingredients: ['150 g Feldsalat', '50 g Walnüsse'],
+    },
+    { id: 'schwein', title: 'Schweinefilet in Cognacsauce', authorId: 'user-anna', ingredients: [] },
+  ];
+
+  const renderForm = () => render(
+    <MenuForm
+      menu={null}
+      recipes={versionsRezepte}
+      onSave={jest.fn()}
+      onCancel={jest.fn()}
+      currentUser={currentUser}
+      allUsers={allUsers}
+      guestProfiles={guests}
+      customDrinks={customDrinks}
+    />
+  );
+
+  const sucheIn = (text) => {
+    const [suche] = screen.getAllByPlaceholderText('Rezept suchen und hinzufügen...');
+    fireEvent.change(suche, { target: { value: text } });
+  };
+
+  const trefferZeile = (hinweis) => screen.getByText(hinweis).closest('.typeahead-item');
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('unterscheidet Original und Version im Dropdown mit Nummer und Autor', () => {
+    renderForm();
+    sucheIn('Wint');
+
+    expect(screen.getByText('Original · von Anna')).toBeInTheDocument();
+    expect(screen.getByText('Version 1 · von Ben')).toBeInTheDocument();
+    // Rezepte ohne Versionen bleiben ohne Hinweis
+    sucheIn('Schwein');
+    expect(screen.getByText('Schweinefilet in Cognacsauce').closest('.typeahead-item').querySelector('.typeahead-item-hinweis')).toBeNull();
+  });
+
+  test('ein normaler Tipp fügt das Rezept weiter direkt hinzu, mit Hinweis in der Auswahl', () => {
+    renderForm();
+    sucheIn('Wint');
+
+    fireEvent.click(trefferZeile('Version 1 · von Ben'));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.querySelector('.selected-recipe-hinweis')).toHaveTextContent('Version 1 · von Ben');
+  });
+
+  test('langer Druck zeigt die Vorschau, ohne das Rezept hinzuzufügen; daraus lässt es sich hinzufügen', () => {
+    jest.useFakeTimers();
+    renderForm();
+    sucheIn('Wint');
+
+    const zeile = trefferZeile('Version 1 · von Ben');
+    fireEvent.touchStart(zeile, { touches: [{ clientX: 10, clientY: 10 }] });
+    act(() => { jest.advanceTimersByTime(500); });
+    fireEvent.touchEnd(zeile);
+    // Ein vom Browser nachgereichter Klick wählt die Zeile nicht
+    fireEvent.click(zeile);
+
+    const dialog = screen.getByRole('dialog', { name: 'Vorschau: Winterlicher Feldsalat' });
+    expect(dialog).toHaveTextContent('Version 1 · von Ben');
+    expect(dialog).toHaveTextContent('2 Portionen');
+    expect(dialog).toHaveTextContent('50 g Walnüsse');
+    expect(document.querySelector('.selected-recipe-hinweis')).toBeNull();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Zum Menü hinzufügen' }));
+    act(() => { jest.advanceTimersByTime(300); });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.querySelector('.selected-recipe-hinweis')).toHaveTextContent('Version 1 · von Ben');
+  });
+
+  test('Scrollen der Trefferliste bricht den langen Druck ab', () => {
+    jest.useFakeTimers();
+    renderForm();
+    sucheIn('Wint');
+
+    const zeile = trefferZeile('Original · von Anna');
+    fireEvent.touchStart(zeile, { touches: [{ clientX: 10, clientY: 10 }] });
+    fireEvent.touchMove(zeile, { touches: [{ clientX: 10, clientY: 40 }] });
+    act(() => { jest.advanceTimersByTime(600); });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('Rechtsklick öffnet die Vorschau am Desktop', () => {
+    renderForm();
+    sucheIn('Wint');
+
+    fireEvent.contextMenu(trefferZeile('Original · von Anna'));
+
+    expect(screen.getByRole('dialog')).toHaveTextContent('Original · von Anna');
+    expect(screen.getByRole('dialog')).toHaveTextContent('200 g Feldsalat');
+  });
+});

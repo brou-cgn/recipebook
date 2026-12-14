@@ -75,19 +75,51 @@ export const createRecipeVersion = (recipe, newAuthorId) => {
  * @param {Object} recipe - Recipe object
  * @returns {number} Version number (0 for original, 1+ for versions)
  */
+// Order of versions for numbering: by creation date, oldest first
+const byCreatedAt = (a, b) => {
+  const dateA = new Date(a.createdAt || 0);
+  const dateB = new Date(b.createdAt || 0);
+  return dateA - dateB;
+};
+
 export const getVersionNumber = (allRecipes, recipe) => {
   if (!recipe.parentRecipeId) return 0;
   
   const versions = getRecipeVersions(allRecipes, recipe.parentRecipeId);
-  // Sort versions by creation date
-  const sortedVersions = versions.sort((a, b) => {
-    const dateA = new Date(a.createdAt || 0);
-    const dateB = new Date(b.createdAt || 0);
-    return dateA - dateB;
-  });
+  const sortedVersions = versions.sort(byCreatedAt);
   
   const index = sortedVersions.findIndex(v => v.id === recipe.id);
   return index >= 0 ? index + 1 : 0;
+};
+
+/**
+ * Version numbers of all recipes that the recipe view shows with a version caption, in one pass
+ * (for lists such as the recipe picker of the menu form, where getVersionNumber per row would scan
+ * all recipes again and again).
+ * Same rule as RecipeDetail: a group counts only if its original is among allRecipes and it has
+ * at least one version. The original gets 0 ("Original"), versions 1, 2, … exactly like
+ * getVersionNumber. Recipes without such a group are missing from the map.
+ * @param {Array} allRecipes - All recipes
+ * @returns {Map<string, number>} recipe id -> version number
+ */
+export const getVersionNumbers = (allRecipes) => {
+  const numbers = new Map();
+  if (!Array.isArray(allRecipes)) return numbers;
+
+  const ids = new Set(allRecipes.map((r) => r?.id));
+  const versionsByParent = new Map();
+  allRecipes.forEach((r) => {
+    if (!r?.parentRecipeId) return;
+    if (!versionsByParent.has(r.parentRecipeId)) versionsByParent.set(r.parentRecipeId, []);
+    versionsByParent.get(r.parentRecipeId).push(r);
+  });
+
+  versionsByParent.forEach((versions, parentId) => {
+    if (!ids.has(parentId)) return;
+    numbers.set(parentId, 0);
+    versions.sort(byCreatedAt).forEach((version, index) => numbers.set(version.id, index + 1));
+  });
+  return numbers;
 };
 
 /**
