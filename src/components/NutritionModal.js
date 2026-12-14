@@ -1,12 +1,27 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { functions, db } from '../firebase';
 import { httpsCallable } from 'firebase/functions';
-import { mapNutritionCalcError, naehrwertePerPortion, naehrwerteToTotals, extractQuantityFromPrefix } from '../utils/nutritionUtils';
+import { mapNutritionCalcError, naehrwertePerPortion, naehrwerteToTotals } from '../utils/nutritionUtils';
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import {
   resolveIngredientNutritionByStatus,
   computeIngredientAmountG,
 } from '../utils/nutritionStatusResolver';
+import {
+  NUTRITION_FIELDS,
+  baueNaehrwertDaten,
+  berechneNaehrwerte,
+  buildPer100gNutrition,
+  deriveLinkedRecipePer100g,
+  filterNotIncludedIngredients,
+  findLinkedRecipeSelfWeightG,
+  parseManualAmountG,
+  resolveFinalWeightGrams,
+  resolveLinkedRecipeNutrition,
+  roundNutritionValue,
+  scaleNutritionByAmountG,
+  sumNutritionFromIngredientDetails,
+} from '../utils/nutritionCalculation';
 import { NUTRITION_REFERENCE_APPROVED_STATUS } from '../utils/nutritionReferenceUtils';
 import { isBase64Image } from '../utils/imageUtils';
 import { normalizeNutritionEmptyIcon, normalizeNutritionSaveManualAmountIcon } from '../utils/nutritionIconUtils';
@@ -26,132 +41,7 @@ const T_DEUTSCH = erstelleT(naehrwerteTexte, STANDARD_SPRACHE);
 
 const CALC_RESULT_STORAGE_KEY_PREFIX = 'nutrition_calc_result_';
 const AMOUNT_G_DECIMALS = 1;
-const NUTRITION_FIELDS = ['kalorien', 'protein', 'fett', 'kohlenhydrate', 'zucker', 'ballaststoffe', 'salz'];
 const DEFAULT_YIELD_SUGGESTION_FACTOR = 0.95;
-
-export function parseManualAmountG(value) {
-  if (value == null) return null;
-  const normalized = String(value).trim().replace(',', '.');
-  if (!normalized) return null;
-  const parsed = Number(normalized);
-  if (!Number.isFinite(parsed) || parsed <= 0) return null;
-  return parsed;
-}
-
-export function scaleNutritionByAmountG(naehrwerte, amountG) {
-  if (!naehrwerte || amountG == null) return null;
-  const factor = amountG / 100;
-  const scaled = {};
-  NUTRITION_FIELDS.forEach((field) => {
-    scaled[field] = (naehrwerte[field] || 0) * factor;
-  });
-  return scaled;
-}
-
-export function sumNutritionFromIngredientDetails(ingredientDetails = [], manualAmountsInput = {}) {
-  const totals = { kalorien: 0, protein: 0, fett: 0, kohlenhydrate: 0, zucker: 0, ballaststoffe: 0, salz: 0 };
-  const normalizedManualAmounts = {};
-  let hasValues = false;
-  let totalAmountG = 0;
-  let hasIncompleteAmountG = false;
-
-  ingredientDetails.forEach((detail) => {
-    if (!detail?.naehrwerte) return;
-
-    if (detail.noAmountG) {
-      const manualAmountG = parseManualAmountG(manualAmountsInput?.[detail.ingredient]);
-      if (manualAmountG == null) return;
-      normalizedManualAmounts[detail.ingredient] = manualAmountG;
-      const scaled = scaleNutritionByAmountG(detail.naehrwerte, manualAmountG);
-      if (!scaled) return;
-      NUTRITION_FIELDS.forEach((field) => {
-        totals[field] += scaled[field] || 0;
-      });
-      totalAmountG += manualAmountG;
-      hasValues = true;
-      return;
-    }
-
-    NUTRITION_FIELDS.forEach((field) => {
-      totals[field] += detail.naehrwerte[field] || 0;
-    });
-    if (typeof detail.amountG === 'number' && detail.amountG > 0) {
-      totalAmountG += detail.amountG;
-    } else {
-      hasIncompleteAmountG = true;
-    }
-    hasValues = true;
-  });
-
-  return {
-    totals: hasValues ? totals : null,
-    normalizedManualAmounts,
-    totalAmountG: !hasIncompleteAmountG && totalAmountG > 0 ? totalAmountG : null,
-  };
-}
-
-function roundNutritionValue(key, value) {
-  if (value == null) return null;
-  if (key === 'kalorien') return Math.round(value);
-  if (key === 'salz') return Math.round(value * 100) / 100;
-  return Math.round(value * 10) / 10;
-}
-
-function normalizeHashToken(value) {
-  return String(value || '')
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]/g, '');
-}
-
-function getIngredientText(item) {
-  if (typeof item === 'string') return item;
-  return item?.text || '';
-}
-
-export function findLinkedRecipeSelfWeightG(linkedRecipe, linkedRecipeName) {
-  const rawIngredients = linkedRecipe?.zutaten || linkedRecipe?.ingredients || [];
-  const nameTokens = [linkedRecipeName, linkedRecipe?.title]
-    .map(normalizeHashToken)
-    .filter(Boolean);
-  if (nameTokens.length === 0) return null;
-
-  for (const rawItem of rawIngredients) {
-    const ingredientText = getIngredientText(rawItem);
-    if (!ingredientText) continue;
-
-    const hashTokens = ingredientText.match(/#[^\s#]+/g) || [];
-    const hasSelfTag = hashTokens.some((token) => nameTokens.includes(normalizeHashToken(token.slice(1))));
-    if (!hasSelfTag) continue;
-
-    const amountG = computeIngredientAmountG(ingredientText);
-    if (amountG != null) return amountG;
-  }
-
-  return null;
-}
-
-export function deriveLinkedRecipePer100g(naehrwerte = {}) {
-  if (!naehrwerte || typeof naehrwerte !== 'object') return null;
-  const directPer100g = naehrwerte.calcPer100g;
-  if (directPer100g && typeof directPer100g === 'object') {
-    return directPer100g;
-  }
-
-  const finalWeightGrams = parseManualAmountG(naehrwerte.calcFinalWeightGrams ?? naehrwerte.calcYieldGrams);
-  if (finalWeightGrams == null) return null;
-
-  const per100g = {};
-  NUTRITION_FIELDS.forEach((field) => {
-    const value = naehrwerte[field];
-    if (value == null) return;
-    per100g[field] = (value / finalWeightGrams) * 100;
-  });
-
-  return Object.keys(per100g).length > 0 ? per100g : null;
-}
 
 function formatRoundedValue(value, decimals = 1, sprache = STANDARD_SPRACHE) {
   if (value == null) return '—';
@@ -176,147 +66,6 @@ function buildLinkedRecipeDetail({ link, amountG, amountEstimated, naehrwerte },
     kh: wert('kohlenhydrate'),
     protein: wert('protein'),
   });
-}
-
-async function estimateAmountG(parseIngredientAmountG, ingredientText) {
-  if (typeof parseIngredientAmountG !== 'function') return null;
-  try {
-    const result = await parseIngredientAmountG(ingredientText);
-    const amountG = parseManualAmountG(result?.data?.amountG ?? result?.amountG);
-    return amountG;
-  } catch {
-    return null;
-  }
-}
-
-function extractUnitFromPrefix(prefix) {
-  if (!prefix) return null;
-  const match = prefix.match(/^(?:\d+\/\d+|\d+(?:[.,]\d+)?)\s+(\S+)/);
-  if (match) return match[1].trim();
-  return null;
-}
-
-function portionUnitMatches(unit, portionUnitId, portionUnits = []) {
-  if (!unit || !portionUnitId) return false;
-  const normalizedUnit = unit.toLowerCase();
-  const portionUnit = portionUnits.find((u) => u.id === portionUnitId);
-  if (portionUnit) {
-    return (
-      normalizedUnit === (portionUnit.singular || '').toLowerCase() ||
-      normalizedUnit === (portionUnit.plural || '').toLowerCase()
-    );
-  }
-  return normalizedUnit === portionUnitId.toLowerCase();
-}
-
-async function resolveLinkedRecipeAmountG({ link, linkedRecipe, parseIngredientAmountG, portionUnits = [] } = {}) {
-  const quantityPrefix = String(link?.quantityPrefix || '').trim();
-  const linkedRecipeName = linkedRecipe?.title || link?.recipeName || '';
-
-  // Priority 1a: Direct gram amount in prefix (e.g. "100 g")
-  const directAmountG = computeIngredientAmountG(quantityPrefix);
-  if (directAmountG != null) {
-    return { amountG: directAmountG, amountEstimated: false };
-  }
-
-  // Priority 1b: Explicit self-weight tag in linked recipe (e.g. "100 g #Trüffelpaste")
-  const explicitSelfWeightG = findLinkedRecipeSelfWeightG(linkedRecipe, link?.recipeName);
-  if (explicitSelfWeightG != null) {
-    const linkedPortionen = Number(linkedRecipe?.portionen) > 0 ? Number(linkedRecipe.portionen) : 1;
-    const quantity = extractQuantityFromPrefix(quantityPrefix) ?? 1;
-    return { amountG: (quantity / linkedPortionen) * explicitSelfWeightG, amountEstimated: false };
-  }
-
-  // Get stored total weight for unit matching and proportion fallback
-  const fallbackRecipeWeightG = parseManualAmountG(
-    linkedRecipe?.naehrwerte?.calcFinalWeightGrams ?? linkedRecipe?.naehrwerte?.calcYieldGrams
-  );
-
-  // Priority 2 (NEW): Unit matching — if the prefix unit matches the portionUnit of the linked
-  // recipe, derive the weight via ratio (quantity / (portionen * yieldFactor)) * totalWeight.
-  if (fallbackRecipeWeightG != null) {
-    const unitWord = extractUnitFromPrefix(quantityPrefix);
-    const portionUnitId = linkedRecipe?.portionUnitId;
-    if (unitWord && portionUnitId && portionUnitMatches(unitWord, portionUnitId, portionUnits)) {
-      const quantity = extractQuantityFromPrefix(quantityPrefix) ?? 1;
-      const linkedPortionen = Number(linkedRecipe?.portionen) > 0 ? Number(linkedRecipe.portionen) : 1;
-      const yieldFactor = parseManualAmountG(linkedRecipe?.naehrwerte?.calcYieldFactor) ?? 1;
-      return { amountG: (quantity / (linkedPortionen * yieldFactor)) * fallbackRecipeWeightG, amountEstimated: false };
-    }
-  }
-
-  // Priority 3: Gemini estimation (fallback)
-  const geminiText = quantityPrefix
-    ? `${quantityPrefix} ${linkedRecipeName}`.trim()
-    : `1 Portion ${linkedRecipeName}`.trim();
-  const fallbackEstimate = await estimateAmountG(parseIngredientAmountG, geminiText);
-  if (fallbackEstimate != null) {
-    return { amountG: fallbackEstimate, amountEstimated: true };
-  }
-
-  // Last resort: stored total weight with simple proportion (no unit-match required)
-  if (fallbackRecipeWeightG != null) {
-    const linkedPortionen = Number(linkedRecipe?.portionen) > 0 ? Number(linkedRecipe.portionen) : 1;
-    const quantity = extractQuantityFromPrefix(quantityPrefix) ?? 1;
-    return { amountG: (quantity / linkedPortionen) * fallbackRecipeWeightG, amountEstimated: false };
-  }
-
-  return { amountG: null, amountEstimated: false };
-}
-
-export async function resolveLinkedRecipeNutrition({ link, linkedRecipe, parseIngredientAmountG, portionUnits = [] } = {}) {
-  if (!linkedRecipe || !linkedRecipe.naehrwerte) {
-    return { found: false, error: linkedRecipe ? T_DEUTSCH('meldungJe100gFehlen') : T_DEUTSCH('meldungVerlinktFehlt') };
-  }
-
-  const per100g = deriveLinkedRecipePer100g(linkedRecipe.naehrwerte);
-  if (!per100g) {
-    return { found: false, error: T_DEUTSCH('meldungJe100gFehlen') };
-  }
-
-  const { amountG, amountEstimated } = await resolveLinkedRecipeAmountG({
-    link,
-    linkedRecipe,
-    parseIngredientAmountG,
-    portionUnits,
-  });
-  if (amountG == null) {
-    return { found: true, noAmountG: true, naehrwerte: per100g, amountG: null };
-  }
-
-  const naehrwerte = scaleNutritionByAmountG(per100g, amountG);
-  if (!naehrwerte) {
-    return { found: false, error: T_DEUTSCH('meldungNichtUmgerechnet') };
-  }
-
-  return { found: true, naehrwerte, amountG, amountEstimated };
-}
-
-function resolveFinalWeightGrams({ sumIngredientAmountsG, calcYieldGrams, calcYieldFactor, storedFinalWeightGrams } = {}) {
-  const normalizedYieldGrams = parseManualAmountG(calcYieldGrams);
-  if (normalizedYieldGrams != null) return normalizedYieldGrams;
-
-  const normalizedIngredientAmountSum = parseManualAmountG(sumIngredientAmountsG);
-  const normalizedYieldFactor = parseManualAmountG(calcYieldFactor);
-  if (normalizedIngredientAmountSum != null && normalizedYieldFactor != null) {
-    return Math.round(normalizedIngredientAmountSum * normalizedYieldFactor * 10) / 10;
-  }
-
-  if (normalizedIngredientAmountSum != null) return normalizedIngredientAmountSum;
-  return parseManualAmountG(storedFinalWeightGrams);
-}
-
-function buildPer100gNutrition(totals, finalWeightGrams) {
-  const weight = parseManualAmountG(finalWeightGrams);
-  if (!totals || weight == null) return null;
-
-  const per100g = {};
-  NUTRITION_FIELDS.forEach((field) => {
-    const value = totals[field];
-    if (value == null) return;
-    per100g[field] = roundNutritionValue(field, (value / weight) * 100);
-  });
-  return per100g;
 }
 
 function loadStoredCalcResult(recipeId) {
@@ -350,11 +99,6 @@ function saveStoredCalcResult(recipeId, result) {
 function clearStoredCalcResult(recipeId) {
   if (!recipeId) return;
   try { localStorage.removeItem(CALC_RESULT_STORAGE_KEY_PREFIX + recipeId); } catch { /* ignore */ }
-}
-
-function filterNotIncludedIngredients(items) {
-  if (!Array.isArray(items)) return [];
-  return items.filter((item) => !item?.isRecipeLink && !decodeRecipeLink(item?.ingredient || ''));
 }
 
 export function getRecipeCalcResult(recipe) {
@@ -506,7 +250,17 @@ export function buildNutritionCompositionRows(recipe, calcResult, reformulationM
   });
 }
 
-export { computeIngredientAmountG, resolveIngredientNutritionByStatus };
+// Die Rechenfunktionen liegen in src/utils/nutritionCalculation.js (Tech-Check A16); hier nur weitergereicht.
+export {
+  computeIngredientAmountG,
+  deriveLinkedRecipePer100g,
+  findLinkedRecipeSelfWeightG,
+  parseManualAmountG,
+  resolveIngredientNutritionByStatus,
+  resolveLinkedRecipeNutrition,
+  scaleNutritionByAmountG,
+  sumNutritionFromIngredientDetails,
+};
 
 function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [], currentUser, onEnsureIngredientIDs, nutritionReferenceRows = [], onReloadNutritionReferences = null, retryAutoCalculateToken = 0, onOpenLinkedRecipe = null, autoCalcIcon = null, manualSaveIcon = null, portionUnits = [] }) {
   const [closing, onClose] = useFadeOutClose(onCloseProp);
@@ -717,38 +471,29 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
     calcPending = recipe?.naehrwerte?.calcPending ?? false,
     calcCompletedAt = recipe?.naehrwerte?.calcCompletedAt ?? null,
     calcError = recipe?.naehrwerte?.calcError ?? null,
-  } = {}) => {
-    const ingredientSummary = ingredientDetails && Array.isArray(ingredientDetails)
-      ? sumNutritionFromIngredientDetails(ingredientDetails, manualAmountsInput)
-      : null;
-    const normalizedManualAmounts = ingredientSummary?.normalizedManualAmounts || {};
-    const normalizedYieldGrams = parseManualAmountG(calcYieldGramsInput);
-    const finalWeightGrams = resolveFinalWeightGrams({
-      sumIngredientAmountsG: ingredientSummary?.totalAmountG ?? calculatedNutritionState.totalAmountG,
-      calcYieldGrams: normalizedYieldGrams,
-      calcYieldFactor: normalizedYieldGrams != null ? null : (recipe?.naehrwerte?.calcYieldFactor ?? autoCalcResult?.calcYieldFactor ?? null),
-      storedFinalWeightGrams: recipe?.naehrwerte?.calcFinalWeightGrams ?? autoCalcResult?.calcFinalWeightGrams ?? null,
-    });
-    const calcPer100g = buildPer100gNutrition(totals, finalWeightGrams);
-    return {
-      ...(recipe?.naehrwerte || {}),
-      ...(totals || {}),
-      calcPending,
-      calcCompletedAt,
-      calcError,
-      calcNotIncluded: notIncluded && notIncluded.length > 0 ? notIncluded : null,
-      calcFoundCount: foundCount,
-      calcTotalCount: totalCount,
-      calcReformulations: reformulationsInput && Object.keys(reformulationsInput).length > 0 ? reformulationsInput : null,
-      calcAcceptedIngredients: acceptedIngredientsInput && acceptedIngredientsInput.length > 0 ? acceptedIngredientsInput : null,
-      calcIngredientDetails: ingredientDetails && ingredientDetails.length > 0 ? ingredientDetails : null,
-      calcManualAmountsG: Object.keys(normalizedManualAmounts).length > 0 ? normalizedManualAmounts : null,
-      calcYieldGrams: normalizedYieldGrams,
-      calcYieldFactor: normalizedYieldGrams != null ? null : (recipe?.naehrwerte?.calcYieldFactor ?? autoCalcResult?.calcYieldFactor ?? null),
-      calcFinalWeightGrams: finalWeightGrams ?? null,
-      calcPer100g: calcPer100g ?? null,
-    };
-  };
+  } = {}) => baueNaehrwertDaten({
+    vorherigeNaehrwerte: recipe?.naehrwerte,
+    summen: totals,
+    nichtEinbezogen: notIncluded,
+    gefunden: foundCount,
+    gesamt: totalCount,
+    details: ingredientDetails,
+    akzeptiert: acceptedIngredientsInput,
+    umformulierungen: reformulationsInput,
+    manuelleMengen: manualAmountsInput,
+    endgewichtEingabe: calcYieldGramsInput,
+    ...gespeicherteGewichte(),
+    calcPending,
+    calcCompletedAt,
+    calcError,
+  });
+
+  // Ausbeute und Endgewicht der letzten Berechnung, für baueNaehrwertDaten und berechneNaehrwerte
+  const gespeicherteGewichte = () => ({
+    ausbeuteFaktor: recipe?.naehrwerte?.calcYieldFactor ?? autoCalcResult?.calcYieldFactor ?? null,
+    gespeichertesEndgewicht: recipe?.naehrwerte?.calcFinalWeightGrams ?? autoCalcResult?.calcFinalWeightGrams ?? null,
+    zutatenSummeGErsatz: calculatedNutritionState.totalAmountG,
+  });
 
   const handleYieldGramsChange = (value) => {
     setYieldGramsInput(value);
@@ -987,224 +732,66 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
       }
     }
 
-    const rawIngredients = currentRecipe.zutaten || currentRecipe.ingredients || [];
-    const allIngredientItems = rawIngredients
-      .filter(item => typeof item === 'string' || (item && typeof item === 'object' && item.type !== 'heading'));
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
 
-    // Keep as objects with text + optional ingredientID
-    const normalizedItems = allIngredientItems.map(item =>
-      typeof item === 'string' ? { text: item } : { ...item, text: item.text || '' }
-    ).filter((item) => item.ignoreNutritionCalculation !== true);
+    // Stand der letzten Berechnung, den die neue übernimmt (manuelle Mengen nur, wenn gespeichert)
+    const gespeicherteMengen = {};
+    Object.keys(savedManualAmounts)
+      .filter((zutat) => savedManualAmounts[zutat])
+      .forEach((zutat) => {
+        gespeicherteMengen[zutat] = manualAmounts[zutat];
+      });
+    const stand = {
+      akzeptierteZutaten: [...acceptedIngredients],
+      kiGeschaetzteZutaten: (autoCalcResult?.ingredientDetails || [])
+        .filter((detail) => detail.aiEstimated)
+        .map((detail) => detail.ingredient),
+      umformulierungen: reformulations,
+      gespeicherteUmformulierungen: {
+        ...(recipe?.naehrwerte?.calcReformulations || {}),
+        ...(autoCalcResult?.calcReformulations || {}),
+      },
+      manuelleMengen: gespeicherteMengen,
+      endgewichtEingabe: yieldGramsInput,
+      ...gespeicherteGewichte(),
+    };
 
-    // Separate recipe-link ingredients from regular ingredients
-    const ingredients = []; // { text, ingredientID? }
-    const recipeLinkItems = [];
-    for (const item of normalizedItems) {
-      const link = decodeRecipeLink(item.text);
-      if (link) {
-        recipeLinkItems.push({ ingredient: item.text, link });
-      } else {
-        ingredients.push(item);
-      }
-    }
+    const berechnung = await berechneNaehrwerte({
+      zutaten: currentRecipe.zutaten || currentRecipe.ingredients || [],
+      vorherigeNaehrwerte: recipe?.naehrwerte,
+      stand,
+      nutritionReferenceRows,
+      allRecipes,
+      portionUnits,
+      dienste: { httpsCallable, functions, db },
+      signal: abortController.signal,
+      beiFortschritt: setCalcProgress,
+      vorDemStart: async ({ total, current }) => {
+        setAutoCalcLoading(true);
+        setAutoCalcResult(null);
+        setManualAmounts({});
+        setSavedManualAmounts({});
+        setManualAmountErrors({});
+        clearStoredCalcResult(recipe?.id);
+        setCalcProgress({ done: 0, total, current });
+        // calcPending speichern, damit die Ladeanzeige ein Verlassen des Dialogs übersteht
+        try {
+          await onSave({ ...(recipe?.naehrwerte || {}), calcPending: true, calcPendingAt: Date.now(), calcError: null });
+        } catch (err) {
+          console.error('Could not set calcPending:', err);
+        }
+      },
+    });
 
-    if (ingredients.length === 0 && recipeLinkItems.length === 0) {
+    if (berechnung.status === 'keine-zutaten') {
+      abortControllerRef.current = null;
       setAutoCalcResult({ error: T_DEUTSCH('meldungKeineZutaten') });
       return;
     }
 
-    const abortController = new AbortController();
-    abortControllerRef.current = abortController;
-
-    // Capture currently saved manual amounts before reset so they can be re-applied after recalculation
-    const prevManualAmounts = { ...manualAmounts };
-    const prevSavedIngredients = new Set(Object.keys(savedManualAmounts).filter(k => savedManualAmounts[k]));
-
-    setAutoCalcLoading(true);
-    setAutoCalcResult(null);
-    setManualAmounts({});
-    setSavedManualAmounts({});
-    setManualAmountErrors({});
-    clearStoredCalcResult(recipe?.id);
-    setCalcProgress({ done: 0, total: ingredients.length + recipeLinkItems.length, current: ingredients[0]?.text || (recipeLinkItems[0]?.link.recipeName) || '' });
-
-    // Persist calcPending so the loading indicator survives navigation away from this modal
-    try {
-      await onSave({ ...(recipe?.naehrwerte || {}), calcPending: true, calcPendingAt: Date.now(), calcError: null });
-    } catch (err) {
-      console.error('Could not set calcPending:', err);
-    }
-
-    const nutritionReferenceByIngredientID = new Map(
-      (nutritionReferenceRows || [])
-        .map((row) => [String(row?.ingredientID || '').trim(), row])
-        .filter(([id]) => Boolean(id))
-    );
-    const totals = { kalorien: 0, protein: 0, fett: 0, kohlenhydrate: 0, zucker: 0, ballaststoffe: 0, salz: 0 };
-    const notIncluded = [];
-    const successfulReformulations = {};
-    const ingredientDetails = [];
-    const aiEstimatedIngredients = new Set(
-      (autoCalcResult?.ingredientDetails || [])
-        .filter(d => d.aiEstimated)
-        .map(d => d.ingredient)
-    );
-    let foundCount = 0;
-    let skippedCount = 0;
-    let anyWritebackHappened = false;
-    const writebackErrors = [];
-    const parseIngredientAmountGCallable = httpsCallable(functions, 'parseIngredientAmountG');
-    const parseLinkedRecipeAmountG = async (ingredientText) => {
-      if (typeof parseIngredientAmountGCallable !== 'function') return null;
-      return parseIngredientAmountGCallable({ ingredientText });
-    };
-
-    // Process regular ingredients
-    for (let i = 0; i < ingredients.length; i++) {
-      if (abortController.signal.aborted) {
-        break;
-      }
-      const ingredientItem = ingredients[i];
-      const ingredient = ingredientItem.text;
-      const ingredientID = String(ingredientItem.ingredientID || '').trim();
-      const existingRow = ingredientID
-        ? nutritionReferenceByIngredientID.get(ingredientID)
-        : null;
-
-      // Skip accepted ingredients – but NOT AI-estimated ones (re-check against OpenFoodFacts)
-      if (acceptedIngredients.has(ingredient) && !aiEstimatedIngredients.has(ingredient)) {
-        setCalcProgress({ done: i, total: ingredients.length + recipeLinkItems.length, current: ingredient });
-        foundCount++;
-        continue;
-      }
-
-      setCalcProgress({ done: i, total: ingredients.length + recipeLinkItems.length, current: ingredient });
-
-      try {
-        const resolved = await resolveIngredientNutritionByStatus(ingredientItem, existingRow, { httpsCallable, functions, db });
-        if (resolved.skipped) {
-          skippedCount++;
-          continue;
-        }
-        if (resolved.wroteBackReference) anyWritebackHappened = true;
-        if (resolved.writebackError) writebackErrors.push(resolved.writebackError);
-        if (resolved.found) {
-          const { naehrwerte: n, fromReference, source, searchTerm, aiEstimated } = resolved;
-          Object.keys(totals).forEach(key => {
-            totals[key] += n[key] || 0;
-          });
-          foundCount++;
-          ingredientDetails.push({
-            ingredient,
-            naehrwerte: n,
-            amountG: resolved.amountG ?? null,
-            searchTerm: searchTerm || null,
-            aiEstimated: Boolean(aiEstimated),
-            fromReference,
-            source,
-          });
-          if (reformulations[ingredient]) {
-            successfulReformulations[ingredient] = reformulations[ingredient];
-          }
-          continue;
-        }
-        if (resolved.noAmountG && resolved.naehrwerte) {
-          ingredientDetails.push({
-            ingredient,
-            naehrwerte: resolved.naehrwerte,
-            amountG: null,
-            noAmountG: true,
-            searchTerm: resolved.searchTerm || null,
-            aiEstimated: Boolean(resolved.aiEstimated),
-            fromReference: resolved.fromReference,
-            source: resolved.source,
-          });
-          continue;
-        }
-        const reform = reformulations[ingredient];
-        notIncluded.push({
-          ingredient,
-          error: resolved.error || T_DEUTSCH('meldungNichtGefunden'),
-          ...(reform && { reformulation: reform.text, changeLog: reform.changeLog }),
-        });
-      } catch (err) {
-        console.error(`Auto-calculation failed for "${ingredient}":`, err);
-        const reform = reformulations[ingredient];
-        notIncluded.push({
-          ingredient,
-          error: mapNutritionCalcError(err),
-          ...(reform && { reformulation: reform.text, changeLog: reform.changeLog }),
-        });
-      }
-    }
-
-    // Process recipe-link ingredients dynamically from linked recipe's naehrwerte
-    for (let i = 0; i < recipeLinkItems.length; i++) {
-      if (abortController.signal.aborted) {
-        break;
-      }
-      const { ingredient, link } = recipeLinkItems[i];
-
-      // Skip accepted ingredients – count them as found without resolution
-      if (acceptedIngredients.has(ingredient)) {
-        setCalcProgress({ done: ingredients.length + i, total: ingredients.length + recipeLinkItems.length, current: ingredient });
-        foundCount++;
-        continue;
-      }
-
-      setCalcProgress({ done: ingredients.length + i, total: ingredients.length + recipeLinkItems.length, current: link.recipeName });
-
-      const linkedRecipe = allRecipes.find(r => r.id === link.recipeId);
-      if (linkedRecipe) {
-        const resolvedLink = await resolveLinkedRecipeNutrition({
-          link,
-          linkedRecipe,
-          parseIngredientAmountG: parseLinkedRecipeAmountG,
-          portionUnits,
-        });
-        if (resolvedLink.found) {
-          if (resolvedLink.noAmountG) {
-            ingredientDetails.push({
-              ingredient,
-              naehrwerte: resolvedLink.naehrwerte,
-              amountG: null,
-              noAmountG: true,
-              searchTerm: null,
-              aiEstimated: false,
-            });
-            continue;
-          }
-          Object.keys(totals).forEach((key) => {
-            totals[key] += resolvedLink.naehrwerte[key] || 0;
-          });
-          ingredientDetails.push({
-            ingredient,
-            naehrwerte: resolvedLink.naehrwerte,
-            amountG: resolvedLink.amountG,
-            amountEstimated: resolvedLink.amountEstimated,
-            searchTerm: null,
-            aiEstimated: false,
-          });
-          foundCount++;
-          continue;
-        }
-        notIncluded.push({
-          ingredient,
-          error: resolvedLink.error || T_DEUTSCH('meldungVerlinktNichtUmgerechnet', { name: link.recipeName }),
-          isRecipeLink: true,
-        });
-      } else {
-        notIncluded.push({
-          ingredient,
-          error: T_DEUTSCH('meldungVerlinktGeloescht', { name: link.recipeName }),
-          isRecipeLink: true,
-        });
-      }
-    }
-
-    // Set per-portion display values in form fields (totals ÷ portionen)
-    const portionen = recipe.portionen || 1;
-    const perPortion = naehrwertePerPortion(totals, portionen);
+    // Werte je Portion in die Felder (Summen ÷ Portionen), auch nach einem Abbruch
+    const perPortion = naehrwertePerPortion(berechnung.summen, recipe.portionen || 1);
     setKalorien(perPortion.kalorien != null ? String(perPortion.kalorien) : '');
     setProtein(perPortion.protein != null ? String(perPortion.protein) : '');
     setFett(perPortion.fett != null ? String(perPortion.fett) : '');
@@ -1217,79 +804,25 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
     setCalcProgress(null);
     setAutoCalcLoading(false);
 
-    if (abortController.signal.aborted) {
+    if (berechnung.status !== 'fertig') {
       return;
     }
 
-    const totalCount = ingredients.length + recipeLinkItems.length - skippedCount;
-    const acceptedArray = acceptedIngredients.size > 0 ? [...acceptedIngredients] : undefined;
-    const mergedReformulations = {
-      ...(recipe?.naehrwerte?.calcReformulations || {}),
-      ...(autoCalcResult?.calcReformulations || {}),
-      ...successfulReformulations,
-    };
-    const filteredNotIncluded = filterNotIncludedIngredients(notIncluded);
-
-    // Re-apply previously saved manual amounts for noAmountG ingredients that are still present
-    const survivingManualAmountsG = {};
-    const survivingSavedAmounts = {};
-    let foundCountBonus = 0;
-    if (prevSavedIngredients.size > 0) {
-      for (const ingredient of prevSavedIngredients) {
-        const detail = ingredientDetails.find(d => d.ingredient === ingredient && d.noAmountG);
-        if (detail) {
-          const savedValue = prevManualAmounts[ingredient];
-          if (parseManualAmountG(savedValue) !== null) {
-            survivingManualAmountsG[ingredient] = savedValue;
-            survivingSavedAmounts[ingredient] = true;
-            foundCountBonus++;
-          }
-        }
-      }
+    const { naehrwerte: finalNaehrwerte, ergebnis, manuelleMengen } = berechnung;
+    setAutoCalcResult(ergebnis);
+    if (Object.keys(manuelleMengen).length > 0) {
+      setManualAmounts(manuelleMengen);
+      setSavedManualAmounts(Object.fromEntries(Object.keys(manuelleMengen).map((zutat) => [zutat, true])));
     }
+    saveStoredCalcResult(recipe?.id, { ...ergebnis, manualAmountsG: manuelleMengen });
 
-    const adjustedFoundCount = foundCount + foundCountBonus;
-    const finalNaehrwerte = buildCalculatedNutritionPayload({
-      totals,
-      notIncluded: filteredNotIncluded,
-      foundCount: adjustedFoundCount,
-      totalCount,
-      ingredientDetails,
-      acceptedIngredientsInput: acceptedArray,
-      reformulationsInput: mergedReformulations,
-      manualAmountsInput: survivingManualAmountsG,
-      calcPending: false,
-      calcCompletedAt: Date.now(),
-      calcError: null,
-    });
-    const result = {
-      foundCount: adjustedFoundCount,
-      totalCount,
-      notIncluded: filteredNotIncluded,
-      ...(acceptedArray && { acceptedIngredients: acceptedArray }),
-      ...(Object.keys(mergedReformulations).length > 0 && { calcReformulations: mergedReformulations }),
-      ...(ingredientDetails.length > 0 && { ingredientDetails }),
-      ...(finalNaehrwerte.calcYieldGrams != null && { calcYieldGrams: finalNaehrwerte.calcYieldGrams }),
-      ...(finalNaehrwerte.calcFinalWeightGrams != null && { calcFinalWeightGrams: finalNaehrwerte.calcFinalWeightGrams }),
-      ...(finalNaehrwerte.calcPer100g && { calcPer100g: finalNaehrwerte.calcPer100g }),
-      ...(writebackErrors.length > 0 && {
-        writebackError: writebackErrors[0]?.message || T_DEUTSCH('meldungReferenzFehlgeschlagen'),
-      }),
-    };
-    setAutoCalcResult(result);
-    if (foundCountBonus > 0) {
-      setManualAmounts(survivingManualAmountsG);
-      setSavedManualAmounts(survivingSavedAmounts);
-    }
-    saveStoredCalcResult(recipe?.id, { ...result, manualAmountsG: survivingManualAmountsG });
-
-    // Reload the NutritionReferenceContext when at least one reference was written back,
-    // so the table "Nährwerte je 100 g" reflects the updated values immediately.
-    if (anyWritebackHappened && typeof onReloadNutritionReferences === 'function') {
+    // Referenzen neu laden, wenn eine zurückgeschrieben wurde, damit die Tabelle
+    // „Nährwerte je 100 g“ die neuen Werte gleich zeigt.
+    if (berechnung.referenzGeaendert && typeof onReloadNutritionReferences === 'function') {
       onReloadNutritionReferences();
     }
 
-    // Persist totals and per-ingredient errors to Firestore automatically
+    // Summen und Fehler je Zutat speichern
     try {
       await onSave(finalNaehrwerte);
     } catch (saveErr) {
