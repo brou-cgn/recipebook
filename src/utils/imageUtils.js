@@ -302,6 +302,66 @@ export function generateThumbnailBlob(file, maxWidth = 400, maxHeight = 300, qua
   });
 }
 
+/** Endungen von Bildformaten außerhalb von BILD_TYPEN, die ein Browser trotzdem lesen kann (Safari: HEIC/HEIF). */
+const UMWANDELBARE_ENDUNGEN = /\.(heic|heif|avif|tiff?)$/i;
+
+/**
+ * Bringt ein Bild in ein Format aus BILD_TYPEN, wenn der Browser es lesen kann.
+ *
+ * Ein iPhone liefert über „Dateien“ das Original, oft HEIC/HEIF, das BILD_TYPEN nicht kennt. Safari kann es
+ * aber anzeigen: Dann wird es hier auf höchstens `maxKante` Pixel verkleinert und neu gespeichert, als PNG,
+ * wenn es transparente Pixel hat (freigestelltes Produktfoto), sonst als JPEG. Über die Fotomediathek wandelt
+ * iOS ein solches Bild selbst in JPEG um, die Transparenz ist dann schon vor der App verloren.
+ *
+ * Bilder in einem erlaubten Format, Dateien ohne Bildtyp und Bilder, die der Browser nicht lesen kann, kommen
+ * unverändert zurück; die Prüfung beim Hochladen (bildDateiFehler) weist sie dann wie bisher ab.
+ *
+ * @param {File|null|undefined} file
+ * @param {{maxKante?: number, quality?: number}} [optionen]
+ * @returns {Promise<File|null|undefined>}
+ */
+export async function bildInErlaubtesFormat(file, { maxKante = 1600, quality = 0.9 } = {}) {
+  if (!file || BILD_TYPEN.includes(file.type)) return file;
+  const istBild = (file.type || '').startsWith('image/') || UMWANDELBARE_ENDUNGEN.test(file.name || '');
+  if (!istBild) return file;
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const bild = new Image();
+      bild.onload = () => resolve(bild);
+      bild.onerror = () => reject(new Error('bildInErlaubtesFormat: Bild nicht lesbar'));
+      bild.src = objectUrl;
+    });
+
+    const faktor = Math.min(1, maxKante / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * faktor));
+    canvas.height = Math.max(1, Math.round(img.height * faktor));
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const pixel = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let transparent = false;
+    for (let i = 3; i < pixel.length; i += 4) {
+      if (pixel[i] < 255) {
+        transparent = true;
+        break;
+      }
+    }
+
+    const typ = transparent ? 'image/png' : 'image/jpeg';
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, typ, quality));
+    if (!blob) return file;
+    const basisName = (file.name || 'bild').replace(/\.[^.]+$/, '') || 'bild';
+    return new File([blob], `${basisName}.${transparent ? 'png' : 'jpg'}`, { type: typ });
+  } catch {
+    return file;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 /**
  * Get the default display image URL for a recipe.
  * Prefers the image flagged as default in the images array, then falls back to
