@@ -883,6 +883,16 @@
   border-color: var(--color-heading-field-border);
 }
 
+/* Die Zutat-Überschrift ist ein input, die Schritt-Überschrift eine textarea. Für input setzt
+   darkMode.css eine Sammelregel mit drei :not() (Spezifität 0-4-1), die die Regel oben (0-2-1)
+   schlägt: Zutat-Überschriften wurden im Dunkelmodus weiß auf Grau statt wie die Schritte.
+   Dieser Selektor (0-5-1) gewinnt ohne !important. */
+.form-list-item.heading-item .input-wrapper.has-drag-handle input.heading-input {
+  color: var(--color-heading);
+  background: transparent;
+  border-color: var(--color-heading-field-border);
+}
+
 .heading-input::placeholder {
   font-weight: 600;
   color: #999;
