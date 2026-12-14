@@ -162,8 +162,9 @@ function DrinkRow({ drink, displayName, isForeign, canManage, canAddUnits, onEdi
         onClick={offset < 0 || !isClickable ? undefined : handleRowClick}
         {...handlers}
       >
-        <div className="drink-list-item-header delete-row-hover-target">
-          {drink.image?.url && (
+        {/* Bild als eigene Spalte über die ganze Inhaltshöhe; Titel und Untertitel stehen daneben auf einer Flucht. */}
+        {drink.image?.url && (
+          <span className="drink-list-item-thumb-frame">
             <img
               src={drinkPreviewUrl(drink.image)}
               alt=""
@@ -171,29 +172,33 @@ function DrinkRow({ drink, displayName, isForeign, canManage, canAddUnits, onEdi
               loading="lazy"
               draggable="false"
             />
-          )}
-          <h3 className={isForeign ? 'drink-list-item-title--foreign' : undefined}>{displayName}</h3>
-          {!drink.predefined && canManage && (
-            <DeleteRowButton
-              itemName={displayName}
-              className="drink-list-item-delete-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(drink);
-              }}
-            />
-          )}
+          </span>
+        )}
+        <div className="drink-list-item-text">
+          <div className="drink-list-item-header delete-row-hover-target">
+            <h3 className={isForeign ? 'drink-list-item-title--foreign' : undefined}>{displayName}</h3>
+            {!drink.predefined && canManage && (
+              <DeleteRowButton
+                itemName={displayName}
+                className="drink-list-item-delete-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(drink);
+                }}
+              />
+            )}
+          </div>
+          <p className="events-card-meta">
+            {[
+              drink.kategorie ? getraenkKategorieAnzeige(drink.kategorie, t) : null,
+              Array.isArray(drink.einheiten) && drink.einheiten.length > 0
+                ? drink.einheiten
+                    .map((e) => getUnitSizeLabel(e.einheitsgroesse, sprache) || String(e.einheitsgroesse))
+                    .join(', ')
+                : null,
+            ].filter(Boolean).join(' · ')}
+          </p>
         </div>
-        <p className="events-card-meta">
-          {[
-            drink.kategorie ? getraenkKategorieAnzeige(drink.kategorie, t) : null,
-            Array.isArray(drink.einheiten) && drink.einheiten.length > 0
-              ? drink.einheiten
-                  .map((e) => getUnitSizeLabel(e.einheitsgroesse, sprache) || String(e.einheitsgroesse))
-                  .join(', ')
-              : null,
-          ].filter(Boolean).join(' · ')}
-        </p>
       </div>
     </div>
   );
