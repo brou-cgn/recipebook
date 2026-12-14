@@ -3040,6 +3040,134 @@ describe('RecipeDetail - ingredientID matching for nutrition calculation', () =>
     }
   });
 
+  describe('new ingredientID is calculated in the first run (Tech-Check A16)', () => {
+    const AMBIGUOUS_ROWS = [
+      { ingredientID: 'tomate', displayName: 'Tomate', synonyms: ['Tomate'] },
+      { ingredientID: 'tomatenmark', displayName: 'Tomatenmark', synonyms: ['Tomate'] },
+    ];
+    const NEW_ROW = { ingredientID: 'tomate-2', displayName: 'Tomate', synonyms: ['Tomate'], status: 'Neu', nutritionRelevant: true };
+    let suggestionSpy;
+
+    beforeEach(() => {
+      suggestionSpy = jest.spyOn(ingredientIdMatching, 'getIngredientIdSuggestions').mockReturnValue([
+        { ingredientID: 'tomate', displayName: 'Tomate', confidencePercent: 100 },
+        { ingredientID: 'tomatenmark', displayName: 'Tomatenmark', confidencePercent: 100 },
+      ]);
+      // jest.restoreAllMocks() im afterEach dieses describe nimmt dem Mock seine Implementierung
+      mockHttpsCallable.mockImplementation((_, name) => {
+        if (name === 'parseIngredientAmountG') return mockParseIngredientAmountCallable;
+        if (name === 'generateNutritionFromReference') return mockGenerateNutritionFromReferenceCallable;
+        return jest.fn();
+      });
+      mockParseIngredientAmountCallable.mockResolvedValue({ data: { amountG: 120 } });
+      mockGenerateNutritionFromReferenceCallable.mockResolvedValue({
+        data: { source: 'openfoodfacts', values: { kalorien: 18, protein: 1, fett: 0.2, kohlenhydrate: 3 } },
+      });
+    });
+
+    afterEach(() => {
+      suggestionSpy.mockRestore();
+    });
+
+    // Wie der echte Kontext: reload liefert die frisch geladenen Zeilen und der nächste Render sieht sie
+    const reloadWithNewRow = () => jest.fn(async () => {
+      const rows = [...AMBIGUOUS_ROWS, NEW_ROW];
+      mockNutritionReferenceState = { ...mockNutritionReferenceState, rows };
+      return rows;
+    });
+
+    const renderRecipe = (overrides = {}) => render(
+      <RecipeDetail
+        recipe={{
+          id: 'recipe-new-id',
+          title: 'Testgericht',
+          authorId: 'user-1',
+          portionen: 2,
+          ingredients: [{ type: 'ingredient', text: '1 Tomate' }],
+          steps: ['Mischen'],
+          speisekategorie: ['Salat'],
+          ...overrides,
+        }}
+        onBack={() => {}}
+        onEdit={() => {}}
+        onDelete={() => {}}
+        currentUser={currentUser}
+      />
+    );
+
+    const chooseNewIngredient = async () => {
+      expect(await screen.findByRole('dialog', { name: 'ingredientID-Zuordnung' })).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText('ingredientID für 1 Tomate'), { target: { value: INGREDIENT_MATCH_CREATE_NEW_OPTION } });
+      fireEvent.click(screen.getByRole('button', { name: 'Übernehmen & berechnen' }));
+    };
+
+    const expectCalculatedNewIngredient = async () => {
+      await waitFor(() => {
+        expect(mockUpdateRecipe).toHaveBeenCalledWith(
+          'recipe-new-id',
+          expect.objectContaining({
+            naehrwerte: expect.objectContaining({
+              calcPending: false,
+              calcNotIncluded: null,
+              calcFoundCount: 1,
+              calcTotalCount: 1,
+              calcIngredientDetails: [expect.objectContaining({ ingredient: '1 Tomate', amountG: 120 })],
+            }),
+          })
+        );
+      });
+      expect(mockGenerateNutritionFromReferenceCallable).toHaveBeenCalledWith(
+        expect.objectContaining({ ingredientID: 'tomate-2' })
+      );
+    };
+
+    test('background calculation uses the reloaded reference rows', async () => {
+      mockNutritionReferenceState = { rows: AMBIGUOUS_ROWS, loading: false, reload: reloadWithNewRow(), lastUpdatedAt: null };
+      renderRecipe();
+
+      fireEvent.click(screen.getByLabelText('Nährwerte berechnen'));
+      await chooseNewIngredient();
+
+      await expectCalculatedNewIngredient();
+      expect(mockNutritionReferenceState.reload).toHaveBeenCalledWith({ throwOnError: true });
+    });
+
+    test('still calculates the new ingredientID when reloading the references fails', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      mockNutritionReferenceState = {
+        rows: AMBIGUOUS_ROWS,
+        loading: false,
+        reload: jest.fn(() => Promise.reject(new Error('offline'))),
+        lastUpdatedAt: null,
+      };
+      try {
+        renderRecipe();
+
+        fireEvent.click(screen.getByLabelText('Nährwerte berechnen'));
+        await chooseNewIngredient();
+
+        await expectCalculatedNewIngredient();
+      } finally {
+        consoleSpy.mockRestore();
+      }
+    });
+
+    test('the open nutrition modal recalculates itself with the new ingredientID', async () => {
+      mockNutritionReferenceState = { rows: AMBIGUOUS_ROWS, loading: false, reload: reloadWithNewRow(), lastUpdatedAt: null };
+      renderRecipe({ naehrwerte: { kalorien: 10 } });
+
+      fireEvent.click(screen.getByLabelText('Nährwerte anzeigen'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Nährwerte automatisch berechnen' }));
+      await chooseNewIngredient();
+
+      await expectCalculatedNewIngredient();
+      // Der Dialog hat selbst gerechnet und zeigt das neue Ergebnis, ohne ihn neu zu öffnen
+      expect(await screen.findByText('1 von 1 Zutaten gefunden.')).toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: 'Nährwerte' })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'ingredientID-Zuordnung' })).not.toBeInTheDocument();
+    });
+  });
+
   test('accepts ambiguous ingredient as ignored via "Zutat ignorieren"', async () => {
     const suggestionSpy = jest.spyOn(ingredientIdMatching, 'getIngredientIdSuggestions').mockReturnValue([
       { ingredientID: 'tomate', displayName: 'Tomate', confidencePercent: 100 },
