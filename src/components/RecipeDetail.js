@@ -17,7 +17,6 @@ import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 import { isBase64Image } from '../utils/imageUtils';
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import { updateRecipe, enableRecipeSharing, disableRecipeSharing, resetRecipeThumbnail } from '../utils/recipeFirestore';
-import { mapNutritionCalcError } from '../utils/nutritionUtils';
 import { scaleIngredient as scaleIngredientUtil, combineIngredients, isWaterIngredient, convertIngredientUnits, formatIngredientAsFraction } from '../utils/ingredientUtils';
 import { buildIngredientMatchLearningPlan, buildPendingNutritionReferenceDraft, classifyIngredientWords } from '../utils/ingredientIdMatching';
 import { normalizeNutritionEmptyIcon } from '../utils/nutritionIconUtils';
@@ -26,7 +25,7 @@ import {
   getNormalizedNutritionReferenceSynonyms,
   normalizeNutritionReferenceId,
 } from '../utils/nutritionReferenceUtils';
-import { resolveIngredientNutritionByStatus } from '../utils/nutritionStatusResolver';
+import { berechneNaehrwerte, referenzZeilenMitEntwuerfen } from '../utils/nutritionCalculation';
 import { db, functions } from '../firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -204,6 +203,8 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const [nutritionRecalcIcon, setNutritionRecalcIcon] = useState(() => defaultButtonIcon('nutritionRecalc', getDarkModePreference()));
   const [nutritionManualSaveIcon, setNutritionManualSaveIcon] = useState(defaultIcon('save'));
   const [showNutritionModal, setShowNutritionModal] = useState(false);
+  // Startet die Berechnung im offenen Nährwert-Dialog neu (nach der ingredientID-Zuordnung aus dem Dialog)
+  const [retryAutoCalculateToken, setRetryAutoCalculateToken] = useState(0);
   const [showShoppingListModal, setShowShoppingListModal] = useState(false);
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [showIndexDialog, setShowIndexDialog] = useState(false);
@@ -1040,70 +1041,42 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     setSelectedRecipe(prev => ({ ...prev, ...updates }));
   };
 
-  const runAutoCalculateAndSave = async (ingredientsInput, ingredientIDMatchingLog = []) => {
-    const ingredientItems = ingredientsInput
-      .filter(item => typeof item === 'string' || (item && typeof item === 'object' && item.type !== 'heading'))
-      .map(item => (typeof item === 'string' ? { text: item } : { ...item, text: item.text || '' }))
-      .filter(item => item.ignoreNutritionCalculation !== true);
-    if (ingredientItems.length === 0) return;
-
-    const nutritionReferenceByIngredientID = new Map(
-      (nutritionReferenceRows || [])
-        .map((row) => [String(row?.ingredientID || '').trim(), row])
-        .filter(([id]) => Boolean(id))
-    );
-    const pending = { ...(recipe.naehrwerte || {}), calcPending: true, calcPendingAt: Date.now(), calcError: null };
-    try {
-      await updateRecipe(recipe.id, { naehrwerte: pending });
-    } catch (persistErr) {
-      console.error('Could not persist calcPending state:', persistErr);
-    }
-    setSelectedRecipe(prev => ({ ...prev, naehrwerte: pending }));
-
-    const totals = { kalorien: 0, protein: 0, fett: 0, kohlenhydrate: 0, zucker: 0, ballaststoffe: 0, salz: 0 };
-    const notIncluded = [];
-    let foundCount = 0;
-    let skippedCount = 0;
-
-    for (let i = 0; i < ingredientItems.length; i++) {
-      const ingredient = ingredientItems[i]?.text || '';
-      const ingredientID = String(ingredientItems[i]?.ingredientID || '').trim();
-      const existingRow = ingredientID
-        ? nutritionReferenceByIngredientID.get(ingredientID)
-        : null;
-      try {
-        const resolved = await resolveIngredientNutritionByStatus(ingredientItems[i], existingRow, { httpsCallable, functions, db });
-        if (resolved.skipped) {
-          skippedCount++;
-          continue;
+  // Rechnet im Hintergrund (ohne offenen Nährwert-Dialog) mit derselben Berechnung wie der Dialog.
+  // referenceRows: nach dem Anlegen neuer Referenzen die frisch geladenen Zeilen – die aus diesem
+  // Render kennen die neuen ingredientIDs noch nicht.
+  const runAutoCalculateAndSave = async (ingredientsInput, ingredientIDMatchingLog = [], referenceRows = nutritionReferenceRows) => {
+    const vorherigeNaehrwerte = recipe.naehrwerte || {};
+    const berechnung = await berechneNaehrwerte({
+      zutaten: ingredientsInput,
+      vorherigeNaehrwerte,
+      nutritionReferenceRows: referenceRows,
+      allRecipes,
+      portionUnits,
+      dienste: { httpsCallable, functions, db },
+      vorDemStart: async () => {
+        const pending = { ...vorherigeNaehrwerte, calcPending: true, calcPendingAt: Date.now(), calcError: null };
+        try {
+          await updateRecipe(recipe.id, { naehrwerte: pending });
+        } catch (persistErr) {
+          console.error('Could not persist calcPending state:', persistErr);
         }
-        if (resolved.found) {
-          const n = resolved.naehrwerte;
-          Object.keys(totals).forEach(key => {
-            totals[key] += n[key] || 0;
-          });
-          foundCount++;
-        } else {
-          notIncluded.push({ ingredient, error: resolved.error || 'Nicht gefunden' });
-        }
-      } catch (err) {
-        console.error(`Auto-calculation failed for "${ingredient}":`, err);
-        notIncluded.push({ ingredient, error: mapNutritionCalcError(err) });
-      }
-    }
+        setSelectedRecipe(prev => ({ ...prev, naehrwerte: pending }));
+      },
+    });
+    if (berechnung.status !== 'fertig') return;
 
     if (ingredientIDMatchingLog.length > 0) {
       console.info('IngredientID matching results for nutrition calculation', ingredientIDMatchingLog);
     }
+    // Eine zurückgeschriebene Referenz neu laden, wie der Dialog es tut
+    if (berechnung.referenzGeaendert) {
+      Promise.resolve(reloadNutritionReferences()).catch((err) => {
+        console.error('Could not refresh nutritionReferences after nutrition calculation:', err);
+      });
+    }
 
     const final = {
-      ...totals,
-      calcPending: false,
-      calcCompletedAt: Date.now(),
-      calcError: null,
-      calcNotIncluded: notIncluded.length > 0 ? notIncluded : null,
-      calcFoundCount: foundCount,
-      calcTotalCount: ingredientItems.length - skippedCount,
+      ...berechnung.naehrwerte,
       ingredientIDMatchingLog: ingredientIDMatchingLog.length > 0 ? ingredientIDMatchingLog : null,
       ingredientIDMatchingLoggedAt: ingredientIDMatchingLog.length > 0 ? Date.now() : null,
     };
@@ -1331,19 +1304,37 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       }
     }
 
+    // Gerechnet wird mit den frisch geladenen Referenzen: Die Zeilen dieses Renders kennen die eben
+    // angelegten ingredientIDs noch nicht (sonst „Keine ingredientID zugeordnet“ bis zum zweiten Lauf).
+    let referenceRowsForCalc = nutritionReferenceRows;
+    let referenceRowsReloaded = true;
     if (referencesToCreate.length > 0 || ingredientLearningData.size > 0 || ingredientLearningRemovals.size > 0) {
       try {
-        await reloadNutritionReferences({ throwOnError: true });
+        const reloadedRows = await reloadNutritionReferences({ throwOnError: true });
+        referenceRowsReloaded = Array.isArray(reloadedRows);
+        referenceRowsForCalc = referenceRowsReloaded
+          ? reloadedRows
+          : referenzZeilenMitEntwuerfen(nutritionReferenceRows, referencesToCreate);
       } catch (err) {
         console.error('Could not refresh nutritionReferences cache after ingredientID match:', err);
+        referenceRowsReloaded = false;
+        referenceRowsForCalc = referenzZeilenMitEntwuerfen(nutritionReferenceRows, referencesToCreate);
       }
     }
 
     await persistIngredientIDs(fieldName, nextIngredients);
+    // Kam die Zuordnung aus dem offenen Nährwert-Dialog, rechnet der Dialog selbst neu (mit Fortschritt
+    // und Ergebnis). Er liest die Referenzen aus dem nächsten Render; das geht nur, wenn sie neu
+    // geladen sind – sonst rechnet die Rezeptansicht mit den ergänzten Zeilen.
+    const recalculateInModal = ingredientMatchFromModalRef.current && showNutritionModal && referenceRowsReloaded;
     setIngredientMatchDialog(null);
     setOpenIngredientInfoIndex(null);
     ingredientMatchFromModalRef.current = false;
-    await runAutoCalculateAndSave(nextIngredients, nextLog);
+    if (recalculateInModal) {
+      setRetryAutoCalculateToken((prev) => prev + 1);
+      return;
+    }
+    await runAutoCalculateAndSave(nextIngredients, nextLog, referenceRowsForCalc);
   };
 
   const handleNutritionButtonClick = () => {
@@ -2802,6 +2793,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           onEnsureIngredientIDs={handleEnsureIngredientIDsForModal}
           nutritionReferenceRows={nutritionReferenceRows}
           onReloadNutritionReferences={reloadNutritionReferences}
+          retryAutoCalculateToken={retryAutoCalculateToken}
           autoCalcIcon={nutritionEmptyIcon}
           manualSaveIcon={nutritionManualSaveIcon}
           portionUnits={portionUnits}
