@@ -219,6 +219,20 @@ test('keeps headings and drops empty entries from the AI reply', async () => {
   assert.deepEqual(result.ingredients, [{type: 'heading', text: 'Teig'}, {type: 'ingredient', text: '250 g Mehl'}]);
 });
 
+// Der Client schickt {type, text}; kam der Typ nicht bei der KI an, gab sie Überschriften als normale Zeilen zurück.
+test('passes headings and step types from the client to the AI', async () => {
+  const recipe = {
+    ...RECIPE,
+    ingredients: [{type: 'heading', text: 'Teig'}, {type: 'ingredient', text: '250 g Mehl'}],
+    steps: [{type: 'heading', text: 'Backen'}, {type: 'step', text: 'Teig anrühren.'}],
+  };
+  await call('edit-1', {description: 'Olivenöl statt Butter', recipe});
+  const prompt = fetchCalls[0].body.contents[0].parts[0].text;
+  const sent = JSON.parse(prompt.match(/REZEPT:\n(.*)\n\nBESCHREIBUNG/)[1]);
+  assert.deepEqual(sent.zutaten, [{typ: 'heading', text: 'Teig'}, {typ: 'ingredient', text: '250 g Mehl'}]);
+  assert.deepEqual(sent.schritte, [{typ: 'heading', text: 'Backen'}, {typ: 'step', text: 'Teig anrühren.'}]);
+});
+
 test('fails with internal when the AI returns no ingredients', async () => {
   mockGemini({...AI_REPLY, zutaten: []});
   await assert.rejects(() => call('edit-1', {description: 'Olivenöl', recipe: RECIPE}), (e) => e.code === 'internal');
