@@ -81,6 +81,9 @@ function RezeptVorschau({ rezept, hinweis = null, ursprung = null, aktionen = []
   const dialogRef = useRef(null);
   const ersteAktionRef = useRef(null);
   const [transformOrigin, setTransformOrigin] = useState(undefined);
+  // Fokusring der Aktionen erst nach einer Taste: Geöffnet wird per langem Druck oder Rechtsklick,
+  // da zeigt das Kontextmenü des Systems keinen Ring (siehe RezeptVorschau.css)
+  const [tastatur, setTastatur] = useState(false);
   const [schliesst, schliessen] = useFadeOutClose(onSchliessen);
   useModalScrollLock(true);
 
@@ -115,7 +118,9 @@ function RezeptVorschau({ rezept, hinweis = null, ursprung = null, aktionen = []
       if (e.key === 'Escape') {
         e.preventDefault();
         schliessen();
+        return;
       }
+      setTastatur(true);
     };
     document.addEventListener('keydown', beiTaste);
     return () => document.removeEventListener('keydown', beiTaste);
@@ -131,7 +136,7 @@ function RezeptVorschau({ rezept, hinweis = null, ursprung = null, aktionen = []
     >
       <div
         ref={dialogRef}
-        className="rezept-vorschau"
+        className={`rezept-vorschau${tastatur ? ' rezept-vorschau--tastatur' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={t('vorschauVon', { titel })}

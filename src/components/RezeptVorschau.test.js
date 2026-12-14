@@ -96,6 +96,16 @@ describe('RezeptVorschau', () => {
     expect(onSchliessen).toHaveBeenCalledTimes(1);
   });
 
+  test('Fokusring erst nach einer Taste, nicht schon nach langem Druck oder Rechtsklick', () => {
+    zeige();
+    const dialog = screen.getByRole('dialog');
+    expect(screen.getByRole('menuitem', { name: 'Zum Menü hinzufügen' })).toHaveFocus();
+    expect(dialog).not.toHaveClass('rezept-vorschau--tastatur');
+
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(dialog).toHaveClass('rezept-vorschau--tastatur');
+  });
+
   test('Tippen neben die Karte und Escape schließen, Tippen auf die Karte nicht', () => {
     jest.useFakeTimers();
     const { onSchliessen } = zeige();
