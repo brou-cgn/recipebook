@@ -97,6 +97,27 @@ const normalizeDrinkImage = (drink) => (drink?.image?.url
   ? { url: drink.image.url, thumbnailUrl: drink.image.thumbnailUrl || null }
   : null);
 
+// Bis Dezember 2026 wurde jede Vorschau als JPEG gespeichert. JPEG kennt keine Transparenz: Bei einem
+// freigestellten Bild (PNG, WebP, GIF) wurde der Hintergrund der Vorschau schwarz, das Original blieb
+// intakt. Für diesen Altbestand das Original zeigen; neue Vorschauen solcher Bilder sind PNG
+// (generateThumbnailBlob mit preserveTransparency) und werden wieder genutzt.
+const dateiEndung = (url) => {
+  try {
+    const treffer = /\.([a-z0-9]+)$/i.exec(decodeURIComponent(new URL(url).pathname));
+    return treffer ? treffer[1].toLowerCase() : '';
+  } catch {
+    return '';
+  }
+};
+
+const drinkPreviewUrl = (image) => {
+  if (!image?.url) return null;
+  if (!image.thumbnailUrl) return image.url;
+  const vorschauOhneTransparenz = ['png', 'webp', 'gif'].includes(dateiEndung(image.url))
+    && dateiEndung(image.thumbnailUrl) === 'jpg';
+  return vorschauOhneTransparenz ? image.url : image.thumbnailUrl;
+};
+
 const deleteDrinkImageFiles = (image) => {
   if (!image) return Promise.resolve();
   return Promise.all([deleteRecipeImage(image.url), deleteRecipeImage(image.thumbnailUrl)]);
@@ -144,7 +165,7 @@ function DrinkRow({ drink, displayName, isForeign, canManage, canAddUnits, onEdi
         <div className="drink-list-item-header delete-row-hover-target">
           {drink.image?.url && (
             <img
-              src={drink.image.thumbnailUrl || drink.image.url}
+              src={drinkPreviewUrl(drink.image)}
               alt=""
               className="drink-list-item-thumb"
               loading="lazy"
@@ -407,7 +428,8 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     try {
       const [url, thumbnailBlob] = await Promise.all([
         uploadDrinkImage(file, currentUser?.id),
-        generateThumbnailBlob(file).catch(() => null),
+        // Freigestellte Bilder behalten in der Vorschau ihren transparenten Hintergrund (PNG statt JPEG)
+        generateThumbnailBlob(file, 400, 300, 0.75, true).catch(() => null),
       ]);
       let thumbnailUrl = null;
       if (thumbnailBlob) {
@@ -664,7 +686,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                   <span>{t('getraenkebild')}</span>
                   <div className="drink-image-tile delete-row-hover-target">
                     <img
-                      src={form.image.thumbnailUrl || form.image.url}
+                      src={drinkPreviewUrl(form.image)}
                       alt={t('getraenkebild')}
                       onError={(e) => { e.target.style.display = 'none'; }}
                     />
