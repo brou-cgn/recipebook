@@ -96,7 +96,8 @@ export async function uploadDrinkImage(file, userId) {
 
 /**
  * Upload a drink image thumbnail Blob to Firebase Storage (`drinks/{userId}/`).
- * @param {Blob} thumbnailBlob - The thumbnail Blob (typically JPEG).
+ * Ein PNG (Vorschau eines freigestellten Bildes) bleibt PNG, alles andere wird als JPEG abgelegt.
+ * @param {Blob} thumbnailBlob - The thumbnail Blob (JPEG, or PNG to keep transparency).
  * @param {string} userId - uid of the uploading member
  * @returns {Promise<string>} Download URL of the uploaded thumbnail.
  */
@@ -107,9 +108,10 @@ export async function uploadDrinkThumbnail(thumbnailBlob, userId) {
   const folder = drinkImageFolder(userId);
 
   try {
-    const filename = `thumb-${Date.now()}-${Math.random().toString(36).substring(2, 15)}.jpg`;
+    const istPng = thumbnailBlob.type === 'image/png';
+    const filename = `thumb-${Date.now()}-${Math.random().toString(36).substring(2, 15)}.${istPng ? 'png' : 'jpg'}`;
     const snapshot = await uploadBytes(ref(storage, `${folder}/${filename}`), thumbnailBlob, {
-      contentType: 'image/jpeg',
+      contentType: istPng ? 'image/png' : 'image/jpeg',
       cacheControl: 'public, max-age=31536000',
     });
     return await getDownloadURL(snapshot.ref);
