@@ -38,6 +38,27 @@ describe('fitStepCards (Feinschliff Tablet, Punkt 6)', () => {
     expect(root.children[2].hasAttribute('data-fit')).toBe(false);
   });
 
+  test('misst den scrollenden Bereich, nicht die Karte, in der Zähler und Balken fest stehen', () => {
+    const root = document.createElement('div');
+    const card = document.createElement('div');
+    card.className = 'step-card';
+    // Die Karte selbst läuft nie über (overflow: hidden), nur ihr Textbereich
+    Object.defineProperty(card, 'clientHeight', { configurable: true, get: () => 300 });
+    Object.defineProperty(card, 'scrollHeight', { configurable: true, get: () => 300 });
+    const scroller = document.createElement('div');
+    scroller.className = 'step-card-scroll';
+    Object.defineProperty(scroller, 'clientHeight', { configurable: true, get: () => 240 });
+    Object.defineProperty(scroller, 'scrollHeight', {
+      configurable: true,
+      get: () => [300, 230, 200][Number(card.getAttribute('data-fit') || 0)],
+    });
+    card.appendChild(scroller);
+    root.appendChild(card);
+
+    fitStepCards(root);
+    expect(card.getAttribute('data-fit')).toBe('1');
+  });
+
   test('misst neu von der Grundgröße aus, wenn sich der Platz geändert hat', () => {
     const root = container([340, 290, 260]);
     fitStepCards(root);

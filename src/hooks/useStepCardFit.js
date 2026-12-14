@@ -3,8 +3,8 @@ import { useLayoutEffect } from 'react';
 /**
  * Schriftstufen für lange Schritte (Vorhaben „Parallel kochen“, Feinschliff Tablet, Punkt 6): Passt der Text
  * einer Schrittkarte nicht in die Karte, setzt der Hook eine Stufe kleiner (data-fit="1", dann "2"; die Größen
- * stehen in RecipeDetail.css, nur auf dem Tablet). Erst wenn auch die kleinste Stufe nicht reicht, scrollt die
- * Karte wie bisher.
+ * stehen in RecipeDetail.css, nur auf dem Tablet). Erst wenn auch die kleinste Stufe nicht reicht, scrollt der
+ * Text in der Karte.
  *
  * Gemessen wird nach dem Rendern, wenn sich der Inhalt ändert (contentKey: Rezept, Timer-Knöpfe), wenn sich die
  * Größe des Schritt-Karussells ändert (Drehen, Karussell kommt oder geht) und nachdem die Schriften geladen sind.
@@ -13,11 +13,14 @@ import { useLayoutEffect } from 'react';
  */
 export const STEP_FIT_LEVELS = 2;
 
-// Jede Karte einzeln: erst ohne Stufe messen, dann so lange eine Stufe kleiner, bis der Text passt
+// Jede Karte einzeln: erst ohne Stufe messen, dann so lange eine Stufe kleiner, bis der Text passt. Gemessen wird
+// der Bereich, der scrollt (.step-card-scroll mit Timer-Knopf und Text); Zähler und Fortschrittsbalken stehen
+// außerhalb davon fest in der Karte. Ohne diesen Bereich die Karte selbst.
 export function fitStepCards(container) {
   container.querySelectorAll('.step-card').forEach((card) => {
+    const scroller = card.querySelector('.step-card-scroll') || card;
     card.removeAttribute('data-fit');
-    for (let level = 1; level <= STEP_FIT_LEVELS && card.scrollHeight > card.clientHeight + 1; level += 1) {
+    for (let level = 1; level <= STEP_FIT_LEVELS && scroller.scrollHeight > scroller.clientHeight + 1; level += 1) {
       card.setAttribute('data-fit', String(level));
     }
   });
