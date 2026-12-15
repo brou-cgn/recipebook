@@ -328,3 +328,35 @@ describe('RecipeDetail CSS Signature-Satz', () => {
     expect(match[1]).not.toMatch(/margin-left|padding-left/);
   });
 });
+
+describe('RecipeDetail CSS – Scrollbalken der Schrittkarte am Kartenrand (Rückmeldung 15.12.2026)', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'RecipeDetail.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const tokens = fs.readFileSync(path.join(__dirname, '..', 'tokens.css'), 'utf8');
+  const rule = (selector) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = css.match(new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([\\s\\S]*?)\\}`, 'm'));
+    return match ? match[1] : '';
+  };
+
+  // Der native Balken stünde um den Innenabstand der Karte eingerückt und war hell auf iOS nicht zu sehen
+  test('der native Balken des Scrollbereichs ist aus', () => {
+    expect(rule('.step-card-scroll')).toContain('scrollbar-width: none;');
+    expect(rule('.step-card-scroll::-webkit-scrollbar')).toContain('display: none;');
+  });
+
+  test('der eigene Balken steht am rechten Kartenrand und fängt keine Berührungen ab', () => {
+    const spur = rule('.step-card-scrollbar');
+    expect(spur).toContain('position: absolute;');
+    const rechts = spur.match(/right:\s*(\d+)px/);
+    expect(rechts).not.toBeNull();
+    expect(Number(rechts[1])).toBeLessThanOrEqual(6);
+    expect(spur).toContain('pointer-events: none;');
+    // `hidden` blendet die Spur aus, solange der Text passt: ein eigenes display würde das überstimmen
+    expect(spur).not.toMatch(/display:/);
+  });
+
+  test('der Daumen nimmt seine Farbe aus einem Token mit Wert für hell und dunkel', () => {
+    expect(rule('.step-card-scrollbar-thumb')).toContain('background: var(--color-step-scroll-thumb);');
+    expect(tokens.match(/--color-step-scroll-thumb:/g)).toHaveLength(2);
+  });
+});

@@ -51,6 +51,7 @@ import CookingSessionRail from './CookingSessionRail';
 import CookingSessionCarousel from './CookingSessionCarousel';
 import useTabletOrientation from '../hooks/useTabletOrientation';
 import useStepCardFit from '../hooks/useStepCardFit';
+import StepCardScroll from './StepCardScroll';
 import useLandscapeCameraSide from '../hooks/useLandscapeCameraSide';
 import useViewportFitCover from '../hooks/useViewportFitCover';
 import { getMenuRecipeIds } from '../utils/menuSections';
@@ -2096,8 +2097,9 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
                       onClick={() => setCurrentStepIndex(index)}
                     >
                       {/* Nur Timer-Knopf und Text scrollen, wenn der Schritt nicht in die Karte passt. Zähler und
-                          Fortschrittsbalken liegen außerhalb und bleiben am unteren Kartenrand stehen. */}
-                      <div className="step-card-scroll">
+                          Fortschrittsbalken liegen außerhalb und bleiben am unteren Kartenrand stehen; der
+                          Scrollbalken steht am rechten Kartenrand (StepCardScroll). */}
+                      <StepCardScroll>
                         {/* Timer header: start/stop button at top right */}
                         {timerLabel && (
                           <div className="step-timer-header">
@@ -2135,7 +2137,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
                         <div className="step-content">
                           {stepTexteAnzeige[index] ?? stepText}
                         </div>
-                      </div>
+                      </StepCardScroll>
                       {showStepCounter && (
                         <div className="step-counter">
                           {showCookedButton && (

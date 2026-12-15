@@ -73,6 +73,9 @@
      Vorher feste Farben in RecipeDetail.css und darkMode.css (dunkel aktiv #c08060). */
   --color-step-dot: #d1d1d6;
   --color-step-dot-active: #402c1c;
+  /* Scrollbalken der Schrittkarte im Kochmodus (eigener statt nativer, Rückmeldung 15.12.2026): auf der weißen
+     Karte 3,1 : 1, warmes Grau passend zum Braun. */
+  --color-step-scroll-thumb: #9a8f85;
   /* Zwischenüberschriften (Zutaten/Schritte als Überschrift). Werte aus den Regeln für .step-heading
      in der Rezeptansicht (Hell RecipeDetail.css, Dunkel darkMode.css); dort setzen sie sich derzeit
      nicht durch, .ingredients-list li / .steps-list li färben grau (Tech-Check P31). Das Rahmen-Token gilt für das
@@ -223,6 +226,8 @@
   --color-timer-fill: var(--color-accent);
   --color-step-dot: #555;
   --color-step-dot-active: var(--color-accent);
+  /* Auf der Karte #1e1e1e 3,9 : 1 */
+  --color-step-scroll-thumb: #7a7a7a;
   --color-heading: #c08060;
   --color-heading-field-border: var(--color-border);
   --color-wein-weiss: #e8d590;

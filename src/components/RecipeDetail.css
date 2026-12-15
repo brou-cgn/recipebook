@@ -1522,6 +1522,29 @@ p.recipe-translation-note {
   overflow-y: auto;
   margin: 0 -4px;
   padding: var(--step-card-pad-top, 2rem) 4px 0;
+  /* Nativer Balken aus: Er stünde um den Innenabstand der Karte eingerückt, und im hellen Modus war er auf
+     iOS nicht zu sehen. Statt seiner zeichnet .step-card-scrollbar (Rückmeldung 15.12.2026). */
+  scrollbar-width: none;
+}
+
+.step-card-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Eigener Scrollbalken am rechten Kartenrand (StepCardScroll, useScrollIndicator): Höhe und Lage der Spur
+   und des Daumens setzt der Hook passend zum Scrollbereich; passt der Text, ist die Spur `hidden`. Nur Anzeige,
+   Berührungen gehen an den Text darunter. Kein `display` hier, sonst wirkt `hidden` nicht. */
+.step-card-scrollbar {
+  position: absolute;
+  right: 4px;
+  width: 4px;
+  pointer-events: none;
+}
+
+.step-card-scrollbar-thumb {
+  width: 100%;
+  border-radius: 999px;
+  background: var(--color-step-scroll-thumb);
 }
 
 .step-content {
