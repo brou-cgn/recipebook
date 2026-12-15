@@ -69,6 +69,10 @@
   --color-timer-done: #2e7d32;
   --color-timer-track: #e0d5c8;
   --color-timer-fill: #402c1c;
+  /* Schrittanzeige (Punkte, im Kochmodus Segmente): aktiv wie die Portionen-Knöpfe und der Timer-Balken.
+     Vorher feste Farben in RecipeDetail.css und darkMode.css (dunkel aktiv #c08060). */
+  --color-step-dot: #d1d1d6;
+  --color-step-dot-active: #402c1c;
   /* Zwischenüberschriften (Zutaten/Schritte als Überschrift). Werte aus den Regeln für .step-heading
      in der Rezeptansicht (Hell RecipeDetail.css, Dunkel darkMode.css); dort setzen sie sich derzeit
      nicht durch, .ingredients-list li / .steps-list li färben grau (Tech-Check P31). Das Rahmen-Token gilt für das
@@ -210,13 +214,15 @@
   --color-undo-floating-action-hover: #ffd4c8;
   --color-undo-floating-focus: rgba(163, 58, 38, 0.5);
   /* Zeitpille (Start-Knopf und laufende Zeit): Rahmen und Schrift hell beige statt Braun (#7a5c3a / #c08060),
-     Vorgabe des Eigentümers vom 15.12.2026; auf #2a2a2a 11 : 1. Der Balken füllt orange wie die Portionen-Knöpfe. */
+     Vorgabe des Eigentümers vom 15.12.2026; auf #2a2a2a 11 : 1. Balken und aktive Schrittanzeige orange wie die Portionen-Knöpfe. */
   --color-timer-surface: #2a2a2a;
   --color-timer-border: #e0d5c7;
   --color-timer-text: #e0d5c7;
   --color-timer-done: #4caf50;
   --color-timer-track: #3d3d3d;
   --color-timer-fill: var(--color-accent);
+  --color-step-dot: #555;
+  --color-step-dot-active: var(--color-accent);
   --color-heading: #c08060;
   --color-heading-field-border: var(--color-border);
   --color-wein-weiss: #e8d590;

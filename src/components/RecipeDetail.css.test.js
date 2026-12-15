@@ -226,6 +226,14 @@ describe('RecipeDetail CSS – Timer in der Schrittkarte (Feinschliff Tablet, Pu
     expect(darkCss).toMatch(/\[data-theme="dark"\] \.serving-btn \{\s*background: linear-gradient\(135deg, #DF7A00/);
   });
 
+  test('die aktive Schrittanzeige ist wie Balken und Portionen-Knöpfe gefärbt (dunkel Orange, hell Braun)', () => {
+    expect(rule('.step-dot')).toContain('background: var(--color-step-dot);');
+    expect(rule('.step-dot.active')).toContain('background: var(--color-step-dot-active);');
+    expect(lightTokens).toContain('--color-step-dot-active: #402c1c;');
+    expect(darkTokens).toContain('--color-step-dot-active: var(--color-accent);');
+    expect(darkCss).not.toMatch(/\.step-dot\b/);
+  });
+
   test('die Zeitpille hat im Dark Mode Rahmen und Schrift in #E0D5C7, im Light Mode bleibt sie braun', () => {
     expect(darkTokens).toContain('--color-timer-border: #e0d5c7;');
     expect(darkTokens).toContain('--color-timer-text: #e0d5c7;');
