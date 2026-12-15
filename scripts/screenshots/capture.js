@@ -363,6 +363,22 @@ const SCREENS = [
     },
   },
   {
+    // Kochmodus mit laufendem Timer im angezeigten Schritt: Zeitpille (Rahmen, Schrift) und Fortschrittsbalken
+    // unten an der Schrittkarte, dessen Füllung wie die Portionen-Knöpfe gefärbt ist (dunkel Orange)
+    name: 'kochmodus-timer-laeuft',
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: async (page, shot) => {
+      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+      await page.locator('[aria-label="Kochmodus aktivieren"]').first().click();
+      await page.locator('.step-card').first().waitFor();
+      await page.locator('.step-dot').nth(2).click();
+      await page.locator('.step-card').nth(2).locator('.step-timer-start-btn').click();
+      await page.locator('.step-card').nth(2).locator('.step-timer-progress-fill').waitFor();
+      await pause(page, 1000);
+      await shot();
+    },
+  },
+  {
     name: 'rezept-loeschen-dialog',
     run: async (page, shot) => {
       await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');

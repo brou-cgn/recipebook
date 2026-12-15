@@ -2265,10 +2265,10 @@ p.recipe-translation-note {
   background: var(--color-timer-track);
 }
 
-/* Füllung in der Farbe der laufenden Zeit (vorher fest #402C1C, im Dunkelmodus kaum sichtbar) */
+/* Füllung in der Farbe der Portionen-Knöpfe: Hell Braun, Dunkel Orange (Token --color-timer-fill) */
 .step-timer-progress-fill {
   height: 100%;
-  background: var(--color-timer-text);
+  background: var(--color-timer-fill);
   transition: width 1s linear;
 }
 
