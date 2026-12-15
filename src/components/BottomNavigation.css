@@ -31,7 +31,19 @@
 .bottom-navigation--crossfaded {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.28s ease;
+  /* Sofort: Beim Übergang zur Pille liegt die Übergangsebene schon an ihrer Stelle */
+  transition: none;
+}
+
+/* Ziel des laufenden Übergangs: unsichtbar, nimmt aber schon Tipps an */
+.bottom-navigation--morph-target {
+  opacity: 0;
+  transition: none;
+}
+
+/* Übergang beendet: übernimmt ohne Blende von der Übergangsebene */
+.bottom-navigation--morphed {
+  transition: none;
 }
 
 .bottom-navigation__tab {
@@ -166,7 +178,16 @@
 .bottom-navigation-pill--crossfaded {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.28s ease;
+  transition: none;
+}
+
+.bottom-navigation-pill--morph-target {
+  opacity: 0;
+  transition: none;
+}
+
+.bottom-navigation-pill--morphed {
+  transition: none;
 }
 
 .bottom-navigation-pill--hidden {
@@ -289,9 +310,89 @@
   color: #D4820A;
 }
 
+/*
+ * Übergangsebene Leiste <-> Pille (bottomNavMorph.js, Entwurf „Bottom Bar Animation“): liegt über beiden,
+ * zeigt nur während des Übergangs etwas. Lage, Ecken, Farben und Clip setzt das Skript.
+ */
+.bottom-navigation-morph {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: none;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.bottom-navigation-morph--active {
+  visibility: visible;
+}
+
+.bottom-navigation-morph__surface {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+}
+
+.bottom-navigation-morph__clip {
+  position: absolute;
+  inset: 0;
+}
+
+.bottom-navigation-morph__icon,
+.bottom-navigation-morph__label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bottom-navigation-morph__label {
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.3px;
+}
+
+/* Die Farbe kommt von der Ebene; ohne das gewänne die pauschale Span-Farbe des Dunkelmodus (darkMode.css) */
+.bottom-navigation-morph .bottom-navigation__icon,
+.bottom-navigation-morph .bottom-navigation__icon-wrapper {
+  color: inherit;
+}
+
+@media (max-width: 768px) {
+  .bottom-navigation-morph {
+    display: block;
+  }
+}
+
+/*
+ * Die runden Knöpfe der Pillen-Seiten (Filter, Favoriten, Neu) gehören den Seiten, nicht der Navigation. Während
+ * sich die Leiste zur Pille zusammenzieht, wachsen sie in den frei werdenden Ecken auf, wie im Entwurf.
+ */
+html[data-bottom-nav-morph="pill"] button.filter-button,
+html[data-bottom-nav-morph="pill"] button.add-icon-button,
+html[data-bottom-nav-morph="pill"] .add-menu-fab-button,
+html[data-bottom-nav-morph="pill"] .menu-favorites-filter-button,
+html[data-bottom-nav-morph="pill"] .add-group-fab-button {
+  animation: bottom-nav-fab-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+@keyframes bottom-nav-fab-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bottom-navigation,
   .bottom-navigation-pill {
     transition: none;
+  }
+
+  /* Statt des Übergangs eine kurze Blende */
+  .bottom-navigation--crossfaded,
+  .bottom-navigation-pill--crossfaded {
+    transition: opacity 0.15s ease;
   }
 }

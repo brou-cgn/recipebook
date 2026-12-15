@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor, within } from '@testing-library/react';
+import { act, render, waitFor, within } from '@testing-library/react';
 import BottomNavigation from './BottomNavigation';
 import { renderWithProviders } from '../test-utils';
 
@@ -153,7 +153,7 @@ describe('BottomNavigation icon rendering', () => {
     }
   });
 
-  test('pill re-centers on Festtafel every time it is reopened, not the tab it was left on', async () => {
+  test('pill opens centered on the active tab, not on the tab it was left on', async () => {
     const allTabs = [
       { key: 'home', label: 'Küche' },
       { key: 'recipes', label: 'Kochbuch' },
@@ -194,21 +194,20 @@ describe('BottomNavigation icon rendering', () => {
       );
       expect(scrollToMock).toHaveBeenLastCalledWith({ left: 200, behavior: 'smooth' });
 
-      // Close the pill via Chefkoch (outside the pill tabs) — the rail resets
-      // to Festtafel right away instead of staying parked on Atelier.
+      // Close the pill via Chefkoch (outside the pill tabs): the rail is left alone.
+      scrollToMock.mockClear();
       rerender(
         <BottomNavigation tabs={allTabs} activeKey="chef" isVisible onSelect={() => {}} />
       );
-      expect(scrollToMock).toHaveBeenLastCalledWith({ left: 100, behavior: 'auto' });
+      expect(scrollToMock).not.toHaveBeenCalled();
 
-      // Reopening on a different pill tab (Kochbuch) must still land there,
-      // not on whatever tab was showing right before the pill last closed.
-      scrollToMock.mockClear();
+      // Reopening on Kochbuch lands there at once (the bar morphs into the pill
+      // with Kochbuch in the middle), without a detour over the last tab.
       rerender(
         <BottomNavigation tabs={allTabs} activeKey="recipes" isVisible onSelect={() => {}} />
       );
-      expect(scrollToMock).toHaveBeenNthCalledWith(1, { left: 100, behavior: 'auto' });
-      expect(scrollToMock).toHaveBeenLastCalledWith({ left: 0, behavior: 'smooth' });
+      expect(scrollToMock).toHaveBeenCalledTimes(1);
+      expect(scrollToMock).toHaveBeenCalledWith({ left: 0, behavior: 'auto' });
     } finally {
       offsetLeftSpy.mockRestore();
       offsetWidthSpy.mockRestore();
@@ -274,5 +273,160 @@ describe('BottomNavigation – Sprache (Mehrsprachigkeit)', () => {
     );
     expect(fr.getAllByRole('navigation').map((nav) => nav.getAttribute('aria-label')))
       .toEqual(expect.arrayContaining(['Navigation principale']));
+  });
+});
+
+describe('BottomNavigation – Übergang Leiste <-> Pille', () => {
+  const allTabs = [
+    { key: 'home', label: 'Küche' },
+    { key: 'recipes', label: 'Kochbuch' },
+    { key: 'menus', label: 'Festtafel' },
+    { key: 'atelier', label: 'Atelier' },
+    { key: 'chef', label: 'Chefkoch' },
+  ];
+  let laeufe;
+  let rectSpy;
+  const originalAnimate = window.HTMLElement.prototype.animate;
+  const originalMatchMedia = window.matchMedia;
+
+  // Jede Animation bekommt ein eigenes finished-Versprechen; beenden() löst alle bisherigen ein
+  const beenden = async () => {
+    await act(async () => {
+      laeufe.forEach((lauf) => lauf.fertig());
+    });
+  };
+
+  beforeEach(() => {
+    // Eigene Icons spielen hier keine Rolle; ein offenes Versprechen hält Zustandswechsel nach dem Test fern
+    jest.requireMock('../utils/customLists').getButtonIcons.mockReturnValue(new Promise(() => {}));
+    laeufe = [];
+    window.HTMLElement.prototype.animate = jest.fn(function animate(keyframes, options) {
+      let fertig;
+      const finished = new Promise((resolve) => { fertig = resolve; });
+      const lauf = { element: this, keyframes, options, finished, fertig, cancel: jest.fn() };
+      laeufe.push(lauf);
+      return lauf;
+    });
+    // jsdom misst nichts; ohne Größe wechselt die Navigation direkt (wie auf dem Desktop)
+    rectSpy = jest.spyOn(window.HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, right: 393, bottom: 852, width: 393, height: 852, x: 0, y: 0,
+    });
+  });
+
+  afterEach(() => {
+    rectSpy.mockRestore();
+    window.HTMLElement.prototype.animate = originalAnimate;
+    window.matchMedia = originalMatchMedia;
+    document.documentElement.removeAttribute('data-bottom-nav-morph');
+  });
+
+  const nav = (container) => container.querySelector('.bottom-navigation');
+  const pill = (container) => container.querySelector('.bottom-navigation-pill');
+  const ebene = (container) => container.querySelector('.bottom-navigation-morph');
+
+  test('rendert die Übergangsebene verborgen für Screenreader, mit Icon und Label je Tab', () => {
+    const { container } = render(
+      <BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />
+    );
+    expect(ebene(container)).toHaveAttribute('aria-hidden', 'true');
+    expect(ebene(container)).not.toHaveClass('bottom-navigation-morph--active');
+    expect(ebene(container).querySelectorAll('.bottom-navigation-morph__icon')).toHaveLength(5);
+    expect(ebene(container).querySelectorAll('.bottom-navigation-morph__label')).toHaveLength(5);
+    // Beim ersten Anzeigen läuft nichts
+    expect(window.HTMLElement.prototype.animate).not.toHaveBeenCalled();
+  });
+
+  test('Leiste zieht sich zur Pille zusammen; danach übernimmt die Pille ohne Blende', async () => {
+    const { container, rerender } = render(
+      <BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />
+    );
+    rerender(<BottomNavigation tabs={allTabs} activeKey="recipes" isVisible onSelect={() => {}} />);
+
+    expect(window.HTMLElement.prototype.animate).toHaveBeenCalled();
+    expect(ebene(container)).toHaveClass('bottom-navigation-morph--active');
+    expect(pill(container)).toHaveClass('bottom-navigation-pill--morph-target');
+    expect(nav(container)).toHaveClass('bottom-navigation--crossfaded');
+    // Die runden Knöpfe der Pillen-Seite wachsen mit
+    expect(document.documentElement.getAttribute('data-bottom-nav-morph')).toBe('pill');
+    // Fläche, Clip und je Tab Icon und Label laufen
+    expect(laeufe).toHaveLength(2 + allTabs.length * 2);
+
+    await beenden();
+
+    expect(ebene(container)).not.toHaveClass('bottom-navigation-morph--active');
+    expect(pill(container)).toHaveClass('bottom-navigation-pill--morphed');
+    expect(nav(container)).toHaveClass('bottom-navigation--crossfaded');
+    expect(document.documentElement.hasAttribute('data-bottom-nav-morph')).toBe(false);
+    laeufe.forEach((lauf) => expect(lauf.cancel).toHaveBeenCalled());
+  });
+
+  test('Pille weitet sich zur Leiste, ohne die Eckknöpfe zu animieren', async () => {
+    const { container, rerender } = render(
+      <BottomNavigation tabs={allTabs} activeKey="recipes" isVisible onSelect={() => {}} />
+    );
+    rerender(<BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />);
+
+    expect(nav(container)).toHaveClass('bottom-navigation--morph-target');
+    expect(pill(container)).toHaveClass('bottom-navigation-pill--crossfaded');
+    expect(document.documentElement.hasAttribute('data-bottom-nav-morph')).toBe(false);
+
+    await beenden();
+    expect(nav(container)).toHaveClass('bottom-navigation--morphed');
+  });
+
+  test('ein Tipp mitten im Übergang kehrt ihn von der gerade sichtbaren Lage aus um', async () => {
+    const { container, rerender } = render(
+      <BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />
+    );
+    rerender(<BottomNavigation tabs={allTabs} activeKey="recipes" isVisible onSelect={() => {}} />);
+    const ersteRunde = [...laeufe];
+
+    rerender(<BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />);
+
+    ersteRunde.forEach((lauf) => expect(lauf.cancel).toHaveBeenCalled());
+    expect(laeufe.length).toBeGreaterThan(ersteRunde.length);
+    expect(nav(container)).toHaveClass('bottom-navigation--morph-target');
+    expect(document.documentElement.hasAttribute('data-bottom-nav-morph')).toBe(false);
+
+    // Das Ende der abgebrochenen Runde ändert nichts mehr
+    await act(async () => { ersteRunde.forEach((lauf) => lauf.fertig()); });
+    expect(ebene(container)).toHaveClass('bottom-navigation-morph--active');
+  });
+
+  test('Ausblenden beim Scrollen beendet einen laufenden Übergang sofort', () => {
+    const { container, rerender } = render(
+      <BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />
+    );
+    rerender(<BottomNavigation tabs={allTabs} activeKey="recipes" isVisible onSelect={() => {}} />);
+    rerender(<BottomNavigation tabs={allTabs} activeKey="recipes" isVisible={false} onSelect={() => {}} />);
+
+    laeufe.forEach((lauf) => expect(lauf.cancel).toHaveBeenCalled());
+    expect(ebene(container)).not.toHaveClass('bottom-navigation-morph--active');
+    expect(pill(container)).toHaveClass('bottom-navigation-pill--hidden');
+    expect(document.documentElement.hasAttribute('data-bottom-nav-morph')).toBe(false);
+  });
+
+  test('mit „Bewegung reduzieren“ wechselt die Navigation ohne Übergang', () => {
+    window.matchMedia = jest.fn().mockReturnValue({ matches: true });
+    const { container, rerender } = render(
+      <BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />
+    );
+    rerender(<BottomNavigation tabs={allTabs} activeKey="recipes" isVisible onSelect={() => {}} />);
+
+    expect(window.HTMLElement.prototype.animate).not.toHaveBeenCalled();
+    expect(ebene(container)).not.toHaveClass('bottom-navigation-morph--active');
+    expect(pill(container).className).toBe('bottom-navigation-pill');
+    expect(nav(container)).toHaveClass('bottom-navigation--crossfaded');
+  });
+
+  test('ohne Größe (Desktop, Navigation ausgeblendet) wechselt sie ebenfalls direkt', () => {
+    rectSpy.mockReturnValue({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 });
+    const { container, rerender } = render(
+      <BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />
+    );
+    rerender(<BottomNavigation tabs={allTabs} activeKey="recipes" isVisible onSelect={() => {}} />);
+
+    expect(window.HTMLElement.prototype.animate).not.toHaveBeenCalled();
+    expect(pill(container).className).toBe('bottom-navigation-pill');
   });
 });

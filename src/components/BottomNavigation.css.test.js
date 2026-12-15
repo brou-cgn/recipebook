@@ -98,4 +98,53 @@ describe('BottomNavigation CSS sizing', () => {
     expect(darkActiveTabIconRule).toContain('color: #D4820A;');
     expect(darkActivePillDescendantsRule).toContain('color: #D4820A;');
   });
+
+  test('Übergangsebene liegt über Leiste und Pille, nur mobil und ohne Tipps abzufangen', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'BottomNavigation.css'), 'utf8');
+    const ebene = getRuleBody(css, '.bottom-navigation-morph');
+
+    expect(ebene).toContain('position: fixed;');
+    expect(ebene).toContain('z-index: 1200;');
+    expect(ebene).toContain('display: none;');
+    expect(ebene).toContain('visibility: hidden;');
+    expect(ebene).toContain('pointer-events: none;');
+    expect(getRuleBody(css, '.bottom-navigation-morph--active')).toContain('visibility: visible;');
+    expect(css).toMatch(/@media \(max-width: 768px\) \{\s*\.bottom-navigation-morph \{\s*display: block;/);
+  });
+
+  test('Ziel und Quelle wechseln ohne Blende, sonst stünde die Navigation doppelt da', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'BottomNavigation.css'), 'utf8');
+
+    ['.bottom-navigation--crossfaded', '.bottom-navigation-pill--crossfaded'].forEach((selektor) => {
+      expect(getRuleBody(css, selektor)).toContain('opacity: 0;');
+      expect(getRuleBody(css, selektor)).toContain('transition: none;');
+    });
+    ['.bottom-navigation--morph-target', '.bottom-navigation-pill--morph-target'].forEach((selektor) => {
+      const regel = getRuleBody(css, selektor);
+      expect(regel).toContain('opacity: 0;');
+      expect(regel).toContain('transition: none;');
+      // Das Ziel nimmt während des Übergangs schon Tipps an
+      expect(regel).not.toContain('pointer-events');
+    });
+    expect(getRuleBody(css, '.bottom-navigation--morphed')).toContain('transition: none;');
+    expect(getRuleBody(css, '.bottom-navigation-pill--morphed')).toContain('transition: none;');
+  });
+
+  test('Icons der Ebene übernehmen deren Farbe statt der pauschalen Span-Farbe im Dunkelmodus', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'BottomNavigation.css'), 'utf8');
+    const regel = getRuleBody(
+      css,
+      '.bottom-navigation-morph .bottom-navigation__icon,\n.bottom-navigation-morph .bottom-navigation__icon-wrapper'
+    );
+    expect(regel).toContain('color: inherit;');
+  });
+
+  test('die runden Knöpfe der Pillen-Seiten wachsen nur während des Übergangs zur Pille auf', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'BottomNavigation.css'), 'utf8');
+
+    ['button.filter-button', 'button.add-icon-button', '.add-menu-fab-button', '.menu-favorites-filter-button', '.add-group-fab-button']
+      .forEach((knopf) => expect(css).toContain(`html[data-bottom-nav-morph="pill"] ${knopf}`));
+    expect(css).toMatch(/animation: bottom-nav-fab-in [^;]*both;/);
+    expect(css).toMatch(/@keyframes bottom-nav-fab-in \{\s*from \{\s*opacity: 0;\s*scale: 0\.6;/);
+  });
 });

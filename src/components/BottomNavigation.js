@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flaecheLesen, kannMorphen, morphStarten, morphTiming, tabsLesen } from './bottomNavMorph';
 import './BottomNavigation.css';
 import { DEFAULT_BUTTON_ICONS, getButtonIcons, getDarkModePreference, getEffectiveIcon } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
@@ -101,8 +102,10 @@ const NAV_ICON_KEYS_ACTIVE = {
 
 // Tabs shown in the compact pill/carousel representation instead of the full bar.
 export const PILL_TAB_KEYS = ['recipes', 'menus', 'atelier'];
-// Tab centered when the pill first opens, before the active tab takes over centering.
-const PILL_DEFAULT_CENTER_KEY = 'menus';
+
+// Auswahl der Icons und Labels, an denen der Übergang misst (Leiste, Pille, Übergangsebene)
+const MORPH_ICON = ['.bottom-navigation__icon-wrapper', '.bottom-navigation__icon', '.bottom-navigation-morph__icon'];
+const MORPH_LABEL = ['.bottom-navigation__label', '.bottom-navigation-pill__label', '.bottom-navigation-morph__label'];
 
 function resolveTabIcon(tab, isActive, buttonIcons, isDarkMode) {
   const Icon = ICONS[tab.key];
@@ -155,9 +158,16 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
   const t = useTexte(navigationTexte);
   const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
   const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  // Übergang Leiste <-> Pille: { ziel: 'pill' | 'bar', laeuft } – solange er läuft, zeigt nur die Übergangsebene
+  // etwas; danach übernimmt das Ziel ohne Überblendung. null = kein Übergang (oder ohne Animation gewechselt).
+  const [morph, setMorph] = useState(null);
+  const navRef = useRef(null);
+  const pillRef = useRef(null);
   const railRef = useRef(null);
+  const morphRef = useRef(null);
+  const morphRunRef = useRef(null);
   const wasPillModeRef = useRef(false);
-  const hasMountedRef = useRef(false);
+  const prevPillModeRef = useRef(null);
 
   const isPillMode = PILL_TAB_KEYS.includes(activeKey);
 
@@ -181,6 +191,8 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
 
   // Layout effect: centering must happen before the first paint, otherwise the
   // freshly mounted pill is briefly shown at scroll position 0 and then jumps.
+  // Runs before the morph effect below, so the morph measures the pill at its
+  // final scroll position.
   useLayoutEffect(() => {
     const rail = railRef.current;
 
@@ -197,58 +209,116 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
     };
 
     if (!isPillMode) {
-      hasMountedRef.current = true;
-      // Reset the rail back to Festtafel the instant the pill closes (rather
-      // than only correcting it on the next open) so it can never be caught
-      // showing a stale scroll position while fading back in.
-      if (wasPillModeRef.current) {
-        centerOn(PILL_DEFAULT_CENTER_KEY, 'auto');
-      }
       wasPillModeRef.current = false;
       return;
     }
 
-    // The pill carousel always opens centered on Festtafel; once open, the
-    // already-active tab takes over centering (see below) on every further change.
     const justOpened = !wasPillModeRef.current;
-    const isInitialMount = !hasMountedRef.current;
-    hasMountedRef.current = true;
     wasPillModeRef.current = true;
 
-    // Remounted while already in pill mode (e.g. returning from a recipe detail,
-    // which unmounts the nav): start directly on the active tab, no rotation.
-    if (isInitialMount) {
-      centerOn(activeKey, 'auto');
-      return;
-    }
-
-    if (justOpened) {
-      centerOn(PILL_DEFAULT_CENTER_KEY, 'auto');
-      // If the active tab isn't Festtafel, animate onto it right after opening,
-      // the same way a later tab selection would.
-      if (activeKey !== PILL_DEFAULT_CENTER_KEY) {
-        centerOn(activeKey, 'smooth');
-      }
-      return;
-    }
-
-    centerOn(activeKey, 'smooth');
+    // Opening (or mounting straight into pill mode): the active tab is centered
+    // at once, as in the design. The morph carries the tabs there from their
+    // places in the bar. Tab changes inside the open pill scroll smoothly.
+    centerOn(activeKey, justOpened ? 'auto' : 'smooth');
   }, [activeKey, tabs, isPillMode]);
 
-  const navStateClass = !isVisible
-    ? ' bottom-navigation--hidden'
-    : isPillMode
-      ? ' bottom-navigation--crossfaded'
-      : '';
-  const pillStateClass = !isVisible
-    ? ' bottom-navigation-pill--hidden'
-    : !isPillMode
-      ? ' bottom-navigation-pill--crossfaded'
-      : '';
+  // Übergang Leiste <-> Pille (Entwurf „Bottom Bar Animation“): misst Anfang (die bisher sichtbare Form oder die
+  // laufende Übergangsebene) und Ende (das Zielelement) und lässt die Ebene dazwischen laufen. Ohne Web Animations,
+  // mit „Bewegung reduzieren“, ausgeblendet oder auf dem Desktop (Elemente ohne Größe) wechselt sie direkt.
+  useLayoutEffect(() => {
+    const prev = prevPillModeRef.current;
+    prevPillModeRef.current = isPillMode;
+    if (prev === null || prev === isPillMode) return;
+
+    const layer = morphRef.current;
+    const nav = navRef.current;
+    const pill = pillRef.current;
+    const laufend = morphRunRef.current;
+    const stopLaufend = () => {
+      if (!morphRunRef.current) return;
+      morphRunRef.current.animations.forEach((animation) => animation.cancel());
+      morphRunRef.current = null;
+      document.documentElement.removeAttribute('data-bottom-nav-morph');
+    };
+
+    const ziel = isPillMode ? 'pill' : 'bar';
+    const quelle = isPillMode ? nav : pill;
+    const zielEl = isPillMode ? pill : nav;
+    const layerRect = layer && layer.getBoundingClientRect();
+    if (!isVisible || !kannMorphen(layer) || !nav || !pill || !layerRect || !layerRect.width
+      || !zielEl.getBoundingClientRect().width) {
+      stopLaufend();
+      setMorph(null);
+      return;
+    }
+
+    const keys = tabs.map((tab) => tab.key);
+    const auswahl = { icon: MORPH_ICON, label: MORPH_LABEL };
+    const leseForm = (element, istLeiste) => ({
+      flaeche: flaecheLesen(element, layerRect, { randAussen: istLeiste }),
+      tabs: tabsLesen(element, keys, auswahl, layerRect),
+    });
+    // Unterbrochen: Anfang ist, was die Ebene gerade zeigt
+    const von = laufend
+      ? {
+        flaeche: flaecheLesen(layer.querySelector('.bottom-navigation-morph__surface'), layerRect),
+        tabs: tabsLesen(layer, keys, auswahl, layerRect),
+      }
+      : leseForm(quelle, quelle === nav);
+    stopLaufend();
+    const nach = leseForm(zielEl, zielEl === nav);
+
+    const animations = morphStarten(layer, { von, nach, timing: morphTiming() });
+    const run = { animations };
+    morphRunRef.current = run;
+    // Die runden Knöpfe der Pillen-Seiten wachsen mit (BottomNavigation.css)
+    if (isPillMode) document.documentElement.setAttribute('data-bottom-nav-morph', 'pill');
+    setMorph({ ziel, laeuft: true });
+
+    Promise.all(animations.map((animation) => animation.finished))
+      .then(() => {
+        if (morphRunRef.current !== run) return;
+        stopLaufend();
+        setMorph({ ziel, laeuft: false });
+      })
+      .catch(() => {});
+  }, [isPillMode, isVisible, tabs]);
+
+  // Ausgeblendet (Scrollen): ein laufender Übergang endet sofort; beim Wiedereinblenden gilt die normale Blende
+  useEffect(() => {
+    if (isVisible) return;
+    if (morphRunRef.current) {
+      morphRunRef.current.animations.forEach((animation) => animation.cancel());
+      morphRunRef.current = null;
+      document.documentElement.removeAttribute('data-bottom-nav-morph');
+    }
+    setMorph(null);
+  }, [isVisible]);
+
+  useEffect(() => () => {
+    if (morphRunRef.current) morphRunRef.current.animations.forEach((animation) => animation.cancel());
+    morphRunRef.current = null;
+    document.documentElement.removeAttribute('data-bottom-nav-morph');
+  }, []);
+
+  // Während des Übergangs sind beide echten Elemente unsichtbar, das Ziel nimmt aber schon Tipps an. Danach
+  // erscheint es ohne Blende ('morphed'), sonst stünde es kurz doppelt bzw. halb durchsichtig da.
+  const zustand = (istPille) => {
+    if (!isVisible) return 'hidden';
+    const istZiel = Boolean(morph) && (morph.ziel === 'pill') === istPille;
+    if (morph && morph.laeuft) return istZiel ? 'morph-target' : 'crossfaded';
+    if (isPillMode !== istPille) return 'crossfaded';
+    return istZiel ? 'morphed' : '';
+  };
+  const navZustand = zustand(false);
+  const pillZustand = zustand(true);
+  const navStateClass = navZustand ? ` bottom-navigation--${navZustand}` : '';
+  const pillStateClass = pillZustand ? ` bottom-navigation-pill--${pillZustand}` : '';
 
   return (
     <>
       <nav
+        ref={navRef}
         className={`bottom-navigation${navStateClass}`}
         role="navigation"
         aria-label={t('hauptnavigation')}
@@ -274,6 +344,7 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
         })}
       </nav>
       <div
+        ref={pillRef}
         className={`bottom-navigation-pill${pillStateClass}`}
         data-visible={isPillMode && isVisible ? 'true' : 'false'}
       >
@@ -306,6 +377,34 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
                 />
                 <span className="bottom-navigation-pill__label">{tab.label}</span>
               </button>
+            );
+          })}
+        </div>
+      </div>
+      {/* Übergangsebene: nur Anzeige, Lage und Farben setzt bottomNavMorph.js */}
+      <div
+        ref={morphRef}
+        className={`bottom-navigation-morph${morph && morph.laeuft ? ' bottom-navigation-morph--active' : ''}`}
+        aria-hidden="true"
+      >
+        <div className="bottom-navigation-morph__surface" />
+        <div className="bottom-navigation-morph__clip">
+          {tabs.map((tab) => {
+            const isActive = tab.key === activeKey;
+            return (
+              <React.Fragment key={tab.key}>
+                <span className="bottom-navigation-morph__icon" data-nav-key={tab.key}>
+                  <TabIcon
+                    tab={tab}
+                    isActive={isActive}
+                    buttonIcons={buttonIcons}
+                    isDarkMode={isDarkMode}
+                    iconClassName="bottom-navigation-pill__icon"
+                    badgeCount={badgeCounts?.[tab.key] || 0}
+                  />
+                </span>
+                <span className="bottom-navigation-morph__label" data-nav-key={tab.key}>{tab.label}</span>
+              </React.Fragment>
             );
           })}
         </div>
