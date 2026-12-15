@@ -154,6 +154,16 @@ function TabIcon({ tab, isActive, buttonIcons, isDarkMode, iconClassName, badgeC
   ) : null;
 }
 
+// Bricht den laufenden bzw. am Ende gehaltenen Übergang ab. Nur aufrufen, wenn die Ebene im selben Frame unsichtbar
+// wird oder sofort neue Animationen bekommt: Ohne Animationen zeigt eine sichtbare Ebene einen Frame lang ihre
+// unanimierte Grundform (das Blitzen am Ende des Übergangs auf dem iPhone).
+function morphAbbrechen(runRef) {
+  if (!runRef.current) return;
+  runRef.current.animations.forEach((animation) => animation.cancel());
+  runRef.current = null;
+  document.documentElement.removeAttribute('data-bottom-nav-morph');
+}
+
 function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts }) {
   const t = useTexte(navigationTexte);
   const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
@@ -234,12 +244,7 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
     const nav = navRef.current;
     const pill = pillRef.current;
     const laufend = morphRunRef.current;
-    const stopLaufend = () => {
-      if (!morphRunRef.current) return;
-      morphRunRef.current.animations.forEach((animation) => animation.cancel());
-      morphRunRef.current = null;
-      document.documentElement.removeAttribute('data-bottom-nav-morph');
-    };
+    const stopLaufend = () => morphAbbrechen(morphRunRef);
 
     const ziel = isPillMode ? 'pill' : 'bar';
     const quelle = isPillMode ? nav : pill;
@@ -275,31 +280,33 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
     if (isPillMode) document.documentElement.setAttribute('data-bottom-nav-morph', 'pill');
     setMorph({ ziel, laeuft: true });
 
+    // Am Ende nur umschalten, nicht abbrechen: finished löst der Browser mitten im Zeichnen eines Frames ein, der
+    // Render mit ausgeblendeter Ebene kommt erst danach. Ein Abbruch hier ließe genau einen Frame lang die sichtbare
+    // Ebene ohne Animation stehen. So hält fill: 'both' den Endstand, bis die Ebene weg ist (Layout-Effekt unten).
     Promise.all(animations.map((animation) => animation.finished))
       .then(() => {
         if (morphRunRef.current !== run) return;
-        stopLaufend();
-        setMorph({ ziel, laeuft: false });
+        setMorph({ ziel, laeuft: false, run });
       })
       .catch(() => {});
   }, [isPillMode, isVisible, tabs]);
 
-  // Ausgeblendet (Scrollen): ein laufender Übergang endet sofort; beim Wiedereinblenden gilt die normale Blende
+  // Übergang beendet: Mit diesem Render ist die Ebene unsichtbar und das Ziel sichtbar; erst jetzt, noch vor dem
+  // Malen, die gehaltenen Animationen abbrechen. Nur die eigene Runde: Hat ein Tipp schon eine neue gestartet,
+  // läuft diese weiter.
+  useLayoutEffect(() => {
+    if (morph && !morph.laeuft && morphRunRef.current === morph.run) morphAbbrechen(morphRunRef);
+  }, [morph]);
+
+  // Ausgeblendet (Scrollen): ein laufender Übergang endet sofort; beim Wiedereinblenden gilt die normale Blende.
+  // Die Ebene ist schon mit dem Render unsichtbar (isVisible in ihrer Klasse), der Abbruch hier also nicht zu sehen.
   useEffect(() => {
     if (isVisible) return;
-    if (morphRunRef.current) {
-      morphRunRef.current.animations.forEach((animation) => animation.cancel());
-      morphRunRef.current = null;
-      document.documentElement.removeAttribute('data-bottom-nav-morph');
-    }
+    morphAbbrechen(morphRunRef);
     setMorph(null);
   }, [isVisible]);
 
-  useEffect(() => () => {
-    if (morphRunRef.current) morphRunRef.current.animations.forEach((animation) => animation.cancel());
-    morphRunRef.current = null;
-    document.documentElement.removeAttribute('data-bottom-nav-morph');
-  }, []);
+  useEffect(() => () => morphAbbrechen(morphRunRef), []);
 
   // Während des Übergangs sind beide echten Elemente unsichtbar, das Ziel nimmt aber schon Tipps an. Danach
   // erscheint es ohne Blende ('morphed'), sonst stünde es kurz doppelt bzw. halb durchsichtig da.
@@ -384,7 +391,7 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
       {/* Übergangsebene: nur Anzeige, Lage und Farben setzt bottomNavMorph.js */}
       <div
         ref={morphRef}
-        className={`bottom-navigation-morph${morph && morph.laeuft ? ' bottom-navigation-morph--active' : ''}`}
+        className={`bottom-navigation-morph${isVisible && morph && morph.laeuft ? ' bottom-navigation-morph--active' : ''}`}
         aria-hidden="true"
       >
         <div className="bottom-navigation-morph__surface" />

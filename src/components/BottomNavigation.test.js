@@ -303,7 +303,12 @@ describe('BottomNavigation – Übergang Leiste <-> Pille', () => {
     window.HTMLElement.prototype.animate = jest.fn(function animate(keyframes, options) {
       let fertig;
       const finished = new Promise((resolve) => { fertig = resolve; });
-      const lauf = { element: this, keyframes, options, finished, fertig, cancel: jest.fn() };
+      const lauf = { element: this, keyframes, options, finished, fertig };
+      // Merkt sich, ob die Ebene beim Abbruch noch sichtbar war (dann zeigte sie einen Frame lang ihre Grundform)
+      lauf.cancel = jest.fn(() => {
+        // Beim Unmount ist die Ebene schon aus dem DOM
+        lauf.ebeneBeimAbbruch = document.querySelector('.bottom-navigation-morph')?.className ?? null;
+      });
       laeufe.push(lauf);
       return lauf;
     });
@@ -360,6 +365,23 @@ describe('BottomNavigation – Übergang Leiste <-> Pille', () => {
     laeufe.forEach((lauf) => expect(lauf.cancel).toHaveBeenCalled());
   });
 
+  test('am Ende bricht er die Animationen erst ab, wenn die Ebene schon unsichtbar ist (sonst blitzt sie)', async () => {
+    const { container, rerender } = render(
+      <BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />
+    );
+    rerender(<BottomNavigation tabs={allTabs} activeKey="recipes" isVisible onSelect={() => {}} />);
+    // Bis zum Ende hält die Ebene ihren Stand, nichts wird vorher abgebrochen
+    laeufe.forEach((lauf) => expect(lauf.cancel).not.toHaveBeenCalled());
+
+    await beenden();
+
+    expect(ebene(container)).not.toHaveClass('bottom-navigation-morph--active');
+    laeufe.forEach((lauf) => {
+      expect(lauf.cancel).toHaveBeenCalledTimes(1);
+      expect(lauf.ebeneBeimAbbruch).not.toContain('bottom-navigation-morph--active');
+    });
+  });
+
   test('Pille weitet sich zur Leiste, ohne die Eckknöpfe zu animieren', async () => {
     const { container, rerender } = render(
       <BottomNavigation tabs={allTabs} activeKey="recipes" isVisible onSelect={() => {}} />
@@ -400,7 +422,10 @@ describe('BottomNavigation – Übergang Leiste <-> Pille', () => {
     rerender(<BottomNavigation tabs={allTabs} activeKey="recipes" isVisible onSelect={() => {}} />);
     rerender(<BottomNavigation tabs={allTabs} activeKey="recipes" isVisible={false} onSelect={() => {}} />);
 
-    laeufe.forEach((lauf) => expect(lauf.cancel).toHaveBeenCalled());
+    laeufe.forEach((lauf) => {
+      expect(lauf.cancel).toHaveBeenCalled();
+      expect(lauf.ebeneBeimAbbruch).not.toContain('bottom-navigation-morph--active');
+    });
     expect(ebene(container)).not.toHaveClass('bottom-navigation-morph--active');
     expect(pill(container)).toHaveClass('bottom-navigation-pill--hidden');
     expect(document.documentElement.hasAttribute('data-bottom-nav-morph')).toBe(false);
