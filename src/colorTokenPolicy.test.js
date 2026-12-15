@@ -52,7 +52,7 @@ const BASELINE = {
   'components/PasswordChangeModal.css': 9,
   'components/PortionSelector.css': 8,
   'components/RatingModal.css': 13,
-  'components/RecipeDetail.css': 81,
+  'components/RecipeDetail.css': 79,
   'components/RecipeFilterSidebar.css': 14,
   'components/RecipeForm.css': 99,
   'components/RecipeImageCarousel.css': 4,
@@ -142,8 +142,9 @@ describe('Farb-Token-Richtlinie', () => {
 // 885 → 883: Stift der Verwaltungslisten als RowIconButton (A8). 868 → 865: Sprachwahl im Foto-Scan
 // entfallen (Tech-Check F23). 865 → 849: Zeitleiste „Mein Kochbuch“ nach Variante A, RecipeTimeline.css nur
 // mit Tokens (14 Regeln), dazu zwei tote Regeln (.timeline-version-badge, .timeline-no-data). 849 → 848:
-// Spur des Timer-Fortschrittsbalkens als Token --color-timer-track.
-const DARK_MODE_SELECTORS = 848;
+// Spur des Timer-Fortschrittsbalkens als Token --color-timer-track. 848 → 846: Schrittanzeige (.step-dot,
+// .step-dot.active) als Tokens --color-step-dot und --color-step-dot-active.
+const DARK_MODE_SELECTORS = 846;
 
 describe('darkMode.css (Altbestand)', () => {
   const css = fs.readFileSync(path.join(SRC, 'darkMode.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');

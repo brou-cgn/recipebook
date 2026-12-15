@@ -206,7 +206,8 @@ describe('RecipeDetail CSS – Timer in der Schrittkarte (Feinschliff Tablet, Pu
       expect(rule(selector)).not.toBe('');
       expect(rule(selector)).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     });
-    ['--color-timer-surface', '--color-timer-border', '--color-timer-text', '--color-timer-done', '--color-timer-track'].forEach((token) => {
+    ['--color-timer-surface', '--color-timer-border', '--color-timer-text', '--color-timer-done', '--color-timer-track',
+      '--color-timer-fill'].forEach((token) => {
       expect(css).toContain(`var(${token})`);
       expect(lightTokens).toContain(`${token}:`);
       expect(darkTokens).toContain(`${token}:`);
@@ -214,10 +215,30 @@ describe('RecipeDetail CSS – Timer in der Schrittkarte (Feinschliff Tablet, Pu
     expect(darkCss).not.toMatch(/\.step-timer-top-area|\.step-timer-time\b|\.step-timer-progress/);
   });
 
-  test('der Fortschrittsbalken füllt in der Farbe der laufenden Zeit, abgelaufen wie das Häkchen', () => {
-    expect(rule('.step-timer-progress-fill')).toContain('background: var(--color-timer-text);');
+  test('der Fortschrittsbalken füllt in der Farbe der Portionen-Knöpfe (dunkel Orange), abgelaufen wie das Häkchen', () => {
+    expect(rule('.step-timer-progress-fill')).toContain('background: var(--color-timer-fill);');
     expect(rule('.step-timer-progress-fill.finished')).toContain('background: var(--color-timer-done);');
     expect(rule('.step-timer-progress-bar')).toContain('background: var(--color-timer-track);');
+    // Hell wie .serving-btn (Braun, unverändert), dunkel wie [data-theme="dark"] .serving-btn (#DF7A00)
+    expect(lightTokens).toContain('--color-timer-fill: #402c1c;');
+    expect(darkTokens).toContain('--color-timer-fill: var(--color-accent);');
+    expect(darkTokens).toContain('--color-accent: #df7a00;');
+    expect(darkCss).toMatch(/\[data-theme="dark"\] \.serving-btn \{\s*background: linear-gradient\(135deg, #DF7A00/);
+  });
+
+  test('die aktive Schrittanzeige ist wie Balken und Portionen-Knöpfe gefärbt (dunkel Orange, hell Braun)', () => {
+    expect(rule('.step-dot')).toContain('background: var(--color-step-dot);');
+    expect(rule('.step-dot.active')).toContain('background: var(--color-step-dot-active);');
+    expect(lightTokens).toContain('--color-step-dot-active: #402c1c;');
+    expect(darkTokens).toContain('--color-step-dot-active: var(--color-accent);');
+    expect(darkCss).not.toMatch(/\.step-dot\b/);
+  });
+
+  test('die Zeitpille hat im Dark Mode Rahmen und Schrift in #E0D5C7, im Light Mode bleibt sie braun', () => {
+    expect(darkTokens).toContain('--color-timer-border: #e0d5c7;');
+    expect(darkTokens).toContain('--color-timer-text: #e0d5c7;');
+    expect(lightTokens).toContain('--color-timer-border: #c89c6e;');
+    expect(lightTokens).toContain('--color-timer-text: #402c1c;');
   });
 
   test('die Farben schlagen die Sammelregel [data-theme="dark"] span aus darkMode.css (zwei Klassen)', () => {

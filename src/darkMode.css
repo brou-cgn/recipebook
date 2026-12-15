@@ -3112,14 +3112,6 @@
   color: #aaa;
 }
 
-[data-theme="dark"] .step-dot {
-  background: #555;
-}
-
-[data-theme="dark"] .step-dot.active {
-  background: #c08060;
-}
-
 /* ---- Menu form editing (Menü bearbeiten) ---- */
 [data-theme="dark"] .menu-form {
   background: #1e1e1e;
