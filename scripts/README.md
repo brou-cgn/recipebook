@@ -75,6 +75,44 @@ node scripts/migrateImportQuelle.js --projekt broubook --wiederherstellen <siche
 - Die Sicherung nach der Prüfung des Laufs löschen.
 - Die BigQuery-Erweiterung behält die alten Fassungen zusätzlich in `recipes_raw_changelog` (Spalten `data` und `old_data`, Tech-Check S34).
 
+## migrateKochdauer.js
+
+Überträgt eine Kochdauer-Vorschlagsliste (CSV) auf die Rezepte. Geschrieben wird nur `kochdauer`, `updatedAt` bleibt unverändert.
+
+**Liste:** Die Spalten heißen „Rezept“, „Kochdauer alt“, „Kochdauer neu“, „Übernehmen“ und „Rezept-ID“. Die Reihenfolge ist egal, weitere Spalten werden ignoriert. Die Datei kann mit Semikolon, Komma oder Tabulator getrennt sein und ein BOM haben, also auch ein de-DE-Export mit WAHR/FALSCH. Ein Häkchen in „Übernehmen“ ist TRUE, WAHR, ja oder x. „780,0“ und „780.0“ werden als 780 gelesen.
+
+**Prüfung vorab:** Bevor das Skript etwas liest oder schreibt, bricht es mit Zeilennummer ab (wie in der Tabelle, die Kopfzeile ist Zeile 1), wenn:
+- eine Spalte fehlt,
+- eine Rezept-ID doppelt ist,
+- eine Zeile mit Häkchen keine ID hat,
+- „Kochdauer neu“ in einer Zeile mit Häkchen keine ganze Zahl von 1 bis 1000 ist,
+- „Kochdauer alt“ weder leer noch eine ganze Zahl ist,
+- „Übernehmen“ einen unbekannten Wert hat,
+- `--nur <id>` nicht in der Liste steht.
+
+„1.000“ ist mehrdeutig und führt ebenfalls zum Abbruch.
+
+**Je Zeile mit Häkchen:** Gelesen werden nur `title`, `kochdauer` und `isTemp`.
+- Fehlt das Rezept oder ist es ein unfertiger Import (`isTemp`), wird es übersprungen.
+- Steht der neue Wert schon drin, passiert nichts.
+- Steht noch der alte Wert drin, wird der neue geschrieben.
+- Steht etwas anderes drin, wird es als „inzwischen geändert“ übersprungen.
+- Ein Rezept, das sich zwischen Lesen und Schreiben ändert, wird nicht überschrieben, sondern als Fehler gelistet.
+
+Die Ausgabe ist im Probelauf und beim Schreiben gleich: eine Tabelle mit Zeile, Rezept, Kochdauer alt, Kochdauer neu und Status, danach die Summen je Status.
+
+**Usage** (Application Default Credentials oder `GOOGLE_APPLICATION_CREDENTIALS`):
+```bash
+node scripts/migrateKochdauer.js --projekt broubook --liste <datei.csv>                        # Probelauf
+node scripts/migrateKochdauer.js --projekt broubook --liste <datei.csv> --nur <id> --apply     # erst ein Rezept
+node scripts/migrateKochdauer.js --projekt broubook --liste <datei.csv> --apply                # dann alle mit Häkchen
+node scripts/migrateKochdauer.js --projekt broubook --wiederherstellen <sicherung.json> [--apply]   # Rückweg
+```
+
+**Sicherung:** Vor dem Schreiben legt das Skript ID, Titel, alten und neuen Wert als JSON ab, unter `~/recipebook-sicherungen/kochdauer-<Zeit>.json` oder an dem Ort aus `--sicherung <datei>`. Es gelten dieselben Regeln wie bei `migrateImportQuelle.js`: nicht im Repo, nie überschreiben, Rechte 600. Jeder Schreiblauf legt eine eigene Sicherung an. Der Rückweg setzt den alten Wert zurück oder löscht das Feld, wenn es vorher fehlte. Er tut das nur, solange noch der neue Wert drinsteht.
+
+Liste und Sicherung enthalten echte Titel und IDs und gehören nicht ins öffentliche Repo.
+
 ## audit-functions-invoker.sh
 
 Auditiert Gen2 Functions, zugehörige Cloud-Run-Services und `roles/run.invoker` Bindings.

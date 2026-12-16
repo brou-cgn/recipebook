@@ -41,10 +41,13 @@
  * Exit-Code 1, wenn ein Rezept nicht geschrieben werden konnte.
  */
 const fs = require('fs');
-const os = require('os');
-const path = require('path');
-
-const REPO_ROOT = path.resolve(__dirname, '..');
+const {
+  pruefeSicherungsPfad,
+  sicherungsReplacer,
+  sicherungsReviver,
+  standardSicherungsPfad: gemeinsamerSicherungsPfad,
+  schreibeSicherung,
+} = require('./migrationGemeinsam');
 
 const IMPORT_STATUS_FELDER = Object.freeze([
   'importStatus',
@@ -181,48 +184,9 @@ function planeWiederherstellung(eintrag, aktuell) {
   return {aenderungen, konflikte};
 }
 
-/**
- * Lehnt einen Sicherungspfad im Repo ab: Das Repo ist öffentlich, die Sicherung
- * enthält Fotos aus Importen.
- * @returns {string} absoluter Pfad
- */
-function pruefeSicherungsPfad(datei, repoRoot = REPO_ROOT) {
-  const absolut = path.resolve(datei);
-  const relativ = path.relative(repoRoot, absolut);
-  if (relativ === '' || (!relativ.startsWith('..') && !path.isAbsolute(relativ))) {
-    throw new Error(`Sicherung nicht im Repo ablegen (öffentlich): ${absolut}`);
-  }
-  return absolut;
-}
-
-/**
- * JSON für die Sicherung: Zeitstempel und Dokument-Referenzen lesbar und
- * umkehrbar ablegen (eine Referenz ließe JSON.stringify sonst scheitern).
- */
-function sicherungsReplacer(_schluessel, wert) {
-  if (wert && typeof wert === 'object') {
-    if (typeof wert.toDate === 'function' && typeof wert.toMillis === 'function') {
-      return {__zeitstempel: wert.toDate().toISOString()};
-    }
-    if (typeof wert.path === 'string' && wert.firestore) return {__referenz: wert.path};
-  }
-  return wert;
-}
-
-/** Gegenstück zu sicherungsReplacer beim Lesen einer Sicherung. */
-function sicherungsReviver(Timestamp, db) {
-  return (_schluessel, wert) => {
-    if (wert && typeof wert === 'object' && !Array.isArray(wert) && Object.keys(wert).length === 1) {
-      if (typeof wert.__zeitstempel === 'string') return Timestamp.fromDate(new Date(wert.__zeitstempel));
-      if (typeof wert.__referenz === 'string') return db.doc(wert.__referenz);
-    }
-    return wert;
-  };
-}
-
+// Sicherungspfad, Format und Schreiben: scripts/migrationGemeinsam.js (auch für migrateKochdauer.js)
 function standardSicherungsPfad(jetzt = new Date()) {
-  const stempel = jetzt.toISOString().replace(/[:.]/g, '-');
-  return path.join(os.homedir(), 'recipebook-sicherungen', `migration-a-${stempel}.json`);
+  return gemeinsamerSicherungsPfad('migration-a', jetzt);
 }
 
 function beschreibe(plan) {
@@ -328,8 +292,6 @@ async function migriere(db, FieldValue, args) {
   }
 
   // 4. Sicherung vor dem ersten Schreiben; eine vorhandene Datei wird nie überschrieben.
-  const datei = pruefeSicherungsPfad(args.sicherung || standardSicherungsPfad());
-  fs.mkdirSync(path.dirname(datei), {recursive: true, mode: 0o700});
   const sicherung = {
     migration: 'A (Importreste)',
     projekt: args.projekt,
@@ -344,7 +306,7 @@ async function migriere(db, FieldValue, args) {
       dokument: g.daten,
     })),
   };
-  fs.writeFileSync(datei, JSON.stringify(sicherung, sicherungsReplacer, 1), {flag: 'wx', mode: 0o600});
+  const datei = schreibeSicherung(args.sicherung || standardSicherungsPfad(), sicherung);
   console.log(`\nSicherung: ${datei} (${geplant.length} Rezept(e))`);
 
   // 5. Schreiben: nur die geplanten Felder, nur wenn das Rezept seit dem Lesen unverändert ist.
