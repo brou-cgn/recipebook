@@ -305,6 +305,11 @@ async function main() {
       ingredientCount: { min: null, max: 8 },
       ownPhoto: true,
       inSeason: true,
+      tasteProfile: {
+        mainIngredient: { include: ['gefluegel', 'rind_lamm'], exclude: [] },
+        preparation: { include: [], exclude: ['frittiert'] },
+        minSpice: 2,
+      },
       lastCooked: { minDays: 365, maxDays: null, includeNever: true },
       scopes: ['own'],
     },

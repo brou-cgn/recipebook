@@ -1,7 +1,7 @@
 import {
   isValidMonthDay, toMonthDay, formatMonthDay, formatPeriod, validateTopic, sortTopics,
   normalizeRecipeRule, formatRecipeRule, toggleScope, getDiscoverTopicImage,
-  hasRecipeRule, countRuleCriteria, emptyRecipeRule,
+  hasRecipeRule, countRuleCriteria, emptyRecipeRule, mainIngredientText, preparationText,
 } from './discoverTopics';
 import { getDoc } from 'firebase/firestore';
 
@@ -189,6 +189,50 @@ describe('discoverTopics', () => {
       expect(formatRecipeRule({ inSeason: true })).toBe('in Saison');
       expect(formatRecipeRule({ mealCategories: { exclude: ['Desserts'] }, ownPhoto: true, inSeason: true }))
         .toBe('Kategorie nicht: Desserts · eigenes Foto · in Saison');
+    });
+  });
+
+  describe('Filter „Geschmacksprofil"', () => {
+    test('normalize keeps the profile values and only spice levels 1 to 3', () => {
+      expect(normalizeRecipeRule({}).tasteProfile).toEqual({
+        mainIngredient: { include: [], exclude: [] }, preparation: { include: [], exclude: [] }, minSpice: null,
+      });
+      expect(normalizeRecipeRule({ tasteProfile: {
+        mainIngredient: { include: [' gefluegel ', 'gefluegel', ''], exclude: 'fisch_fett' },
+        preparation: { include: ['geschmort'] }, minSpice: '2',
+      } }).tasteProfile).toEqual({
+        mainIngredient: { include: ['gefluegel'], exclude: ['fisch_fett'] },
+        preparation: { include: ['geschmort'], exclude: [] }, minSpice: 2,
+      });
+      for (const minSpice of [0, 4, 1.5, '', true, 'x', null, -1]) {
+        expect(normalizeRecipeRule({ tasteProfile: { minSpice } }).tasteProfile.minSpice).toBeNull();
+      }
+      expect(normalizeRecipeRule({ tasteProfile: { minSpice: 3 } }).tasteProfile.minSpice).toBe(3);
+    });
+
+    test('hasRecipeRule and countRuleCriteria count each of the three criteria', () => {
+      expect(hasRecipeRule({ tasteProfile: { minSpice: 2 } })).toBe(true);
+      expect(hasRecipeRule({ tasteProfile: { mainIngredient: { exclude: ['dessert_schoko'] } } })).toBe(true);
+      expect(hasRecipeRule({ tasteProfile: { preparation: { include: ['roh'] } } })).toBe(true);
+      expect(hasRecipeRule({ tasteProfile: { minSpice: 0 } })).toBe(false);
+      expect(hasRecipeRule({ tasteProfile: {} })).toBe(false);
+      expect(countRuleCriteria({
+        tasteProfile: { mainIngredient: { include: ['gefluegel'] }, preparation: { exclude: ['roh'] }, minSpice: 1 },
+        inSeason: true,
+      })).toEqual({ inhalt: 0, merkmale: 4, zeit: 0 });
+    });
+
+    test('the summary shows the German names', () => {
+      expect(formatRecipeRule({ tasteProfile: { minSpice: 2 } })).toBe('Schärfe ab 2');
+      expect(formatRecipeRule({ tasteProfile: {
+        mainIngredient: { include: ['gefluegel', 'fisch_fett'], exclude: ['dessert_schoko'] },
+        preparation: { include: ['geschmort'], exclude: ['frittiert'] }, minSpice: 1,
+      } })).toBe('Hauptzutat: Geflügel / Fisch, fett · Hauptzutat nicht: Dessert mit Schokolade · '
+        + 'Zubereitung: geschmort · Zubereitung nicht: frittiert · Schärfe ab 1');
+      // an unknown value (e.g. from a newer schema) stays readable
+      expect(formatRecipeRule({ tasteProfile: { mainIngredient: { include: ['tofu'] } } })).toBe('Hauptzutat: tofu');
+      expect(mainIngredientText('rind_lamm')).toBe('Rind oder Lamm');
+      expect(preparationText('gedaempft_pochiert')).toBe('gedämpft oder pochiert');
     });
   });
 
