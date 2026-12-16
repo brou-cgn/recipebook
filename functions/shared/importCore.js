@@ -106,6 +106,20 @@ async function writeImportProtocolEntry({jobId, authorId, source, success, steps
 }
 
 /**
+ * Ist das Dokument noch ein unfertiger Import-Job, in den ein Ergebnis oder ein
+ * Fehler geschrieben werden darf? (Tech-Check F26) Nur mit isTemp == true und
+ * gesetztem importStatus. Ein bestätigtes Rezept (isTemp fehlt) bleibt
+ * unberührt, ebenso ein Job, den schon jemand abgeschlossen (importStatus
+ * gelöscht) oder verworfen hat (Dokument gelöscht).
+ *
+ * @param {Object|undefined} data - Dokumentdaten, undefined wenn es das Dokument nicht gibt
+ * @returns {boolean}
+ */
+function isOpenImportJob(data) {
+  return Boolean(data) && data.isTemp === true && Boolean(data.importStatus);
+}
+
+/**
  * Write a completed background-import result directly to its temp-recipe
  * Firestore document, so the job finishes even if the client tab that
  * queued it (RecipeImportQueueContext) was closed before the Cloud
@@ -113,8 +127,10 @@ async function writeImportProtocolEntry({jobId, authorId, source, success, steps
  * Firestore write failure never masks the actual AI result from a client
  * that is still connected and waiting on the callable's response.
  *
- * Runs inside a transaction and only writes when the document still has an
- * importStatus set (queued/processing/error) — once another caller has
+ * Runs inside a transaction and only writes when the document is still an open
+ * import job (isOpenImportJob: isTemp and an importStatus set, i.e.
+ * queued/processing/error) — a recipe the user already confirmed is never
+ * touched (Tech-Check F26), and once another caller has
  * already finalized or discarded the job, importStatus is gone (deleted on
  * success, or the whole doc removed by dismissJob/cancelJob), so a late
  * result from a superseded attempt (e.g. one the sweeper restarted while a
@@ -134,8 +150,7 @@ async function finalizeImportJob(jobId, authorId, aiResult, meta) {
   try {
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
-      if (!snap.exists) return;
-      if (!snap.get('importStatus')) return;
+      if (!isOpenImportJob(snap.data())) return;
       tx.update(ref, {
         ...buildRecipeFieldsFromResult(aiResult, authorId),
         authorId,
@@ -198,7 +213,10 @@ function classifyImportErrorKind(error) {
 /**
  * Mark a background-import job as failed directly in Firestore, mirroring
  * finalizeImportJob above but for the error path. Best-effort for the same
- * reason.
+ * reason, and guarded the same way: inside a transaction, only while the
+ * document is still an open import job (isOpenImportJob). A late failure must
+ * not put importStatus 'error' on a recipe the user already confirmed, nor turn
+ * a result another attempt already wrote back into a failed job (Tech-Check F26).
  *
  * @param {string} jobId - Firestore recipes/{jobId} doc id
  * @param {Error} error - The failure; error.message becomes importError and
@@ -210,11 +228,17 @@ function classifyImportErrorKind(error) {
  */
 async function failImportJob(jobId, error, meta) {
   if (!jobId) return;
+  const db = getFirestore();
+  const ref = db.collection('recipes').doc(jobId);
   try {
-    await getFirestore().collection('recipes').doc(jobId).update({
-      importStatus: 'error',
-      importError: error?.message || 'Import fehlgeschlagen',
-      importErrorKind: classifyImportErrorKind(error),
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!isOpenImportJob(snap.data())) return;
+      tx.update(ref, {
+        importStatus: 'error',
+        importError: error?.message || 'Import fehlgeschlagen',
+        importErrorKind: classifyImportErrorKind(error),
+      });
     });
   } catch (writeError) {
     console.error(`failImportJob: failed to write error state for job ${jobId}:`, writeError);
@@ -226,4 +250,4 @@ async function failImportJob(jobId, error, meta) {
   }
 }
 
-module.exports = {buildRecipeFieldsFromResult, IMPORT_PROTOCOL_TTL_MS, writeImportProtocolEntry, finalizeImportJob, PERMANENT_IMPORT_ERROR_CODES, RETRYABLE_IMPORT_ERROR_CODES, classifyImportErrorKind, failImportJob};
+module.exports = {buildRecipeFieldsFromResult, IMPORT_PROTOCOL_TTL_MS, writeImportProtocolEntry, isOpenImportJob, finalizeImportJob, PERMANENT_IMPORT_ERROR_CODES, RETRYABLE_IMPORT_ERROR_CODES, classifyImportErrorKind, failImportJob};

@@ -17,11 +17,13 @@ import {
   increment,
   query,
   where,
-  deleteField
+  deleteField,
+  runTransaction
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { removeUndefinedFields } from './firestoreUtils';
 import { deleteRecipeImage } from './storageUtils';
+import { istOffenerImport } from './importJobSchreiber';
 
 /**
  * Signed-out visitors and anonymous guests may not read /recipes directly
@@ -243,6 +245,30 @@ export const importFelderZumLoeschen = (recipe) => ({
   ...(recipe?.isTemp ? { isTemp: deleteField(), kulinarikVorschlag: deleteField() } : {}),
   ...(recipe?.importSource !== undefined ? { importSource: deleteField() } : {}),
 });
+
+/**
+ * Schreibt einen Import-Job (RecipeImportQueueContext) nur, solange das Rezept
+ * noch ein unfertiger Import ist (istOffenerImport), geprüft in einer
+ * Transaktion. So landet ein später Erfolg oder Fehler nicht in einem Rezept,
+ * das inzwischen bestätigt wurde (Tech-Check F26): Ohne Prüfung setzte ein
+ * später Erfolg isTemp zurück und überschrieb die geprüften Inhalte, ein später
+ * Fehler hinterließ importStatus 'error' im fertigen Rezept.
+ * @param {string} recipeId - ID des Import-Jobs (recipes/{id})
+ * @param {Object} updates - Zu schreibende Felder, wie bei updateRecipe
+ * @param {{nurLaufend?: boolean}} [optionen] - siehe istOffenerImport
+ * @returns {Promise<boolean>} true, wenn geschrieben wurde; false, wenn das
+ *   Rezept kein unfertiger Import mehr ist
+ */
+export const aktualisiereOffenenImport = async (recipeId, updates, optionen) => {
+  const recipeRef = doc(db, 'recipes', recipeId);
+  const daten = removeUndefinedFields({ ...updates, updatedAt: serverTimestamp() });
+  return runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(recipeRef);
+    if (!istOffenerImport(snap.exists() ? snap.data() : null, optionen)) return false;
+    transaction.update(recipeRef, daten);
+    return true;
+  });
+};
 
 /**
  * Update an existing recipe in Firestore
