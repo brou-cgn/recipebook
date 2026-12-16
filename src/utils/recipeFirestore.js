@@ -24,6 +24,7 @@ import { httpsCallable } from 'firebase/functions';
 import { removeUndefinedFields } from './firestoreUtils';
 import { deleteRecipeImage } from './storageUtils';
 import { istOffenerImport } from './importJobSchreiber';
+import { merkeKategorieBilder } from './rezeptBilder';
 
 /**
  * Signed-out visitors and anonymous guests may not read /recipes directly
@@ -45,6 +46,8 @@ export const loadGuestRecipes = (callback) => {
     .then((result) => {
       if (cancelled) return;
       const recipes = Array.isArray(result?.data?.recipes) ? result.data.recipes : [];
+      // Kategoriebilder der Rezepte ohne eigenes Bild, je Bild einmal (rezeptBilder.js)
+      merkeKategorieBilder(result?.data?.kategorieBilder);
       callback(recipes.filter((recipe) => !recipe.isTemp));
     })
     .catch((error) => {
@@ -358,6 +361,7 @@ export const getRecipesByIds = async (recipeIds, { shareId } = {}) => {
     if (isUnauthenticatedOrGuest() && shareId) {
       const getSharedRecipes = httpsCallable(functions, 'getSharedRecipesByIds');
       const result = await getSharedRecipes({ shareId, recipeIds });
+      merkeKategorieBilder(result?.data?.kategorieBilder);
       return Array.isArray(result?.data?.recipes) ? result.data.recipes : [];
     }
 
@@ -382,6 +386,7 @@ export const getRecipeByShareId = async (shareId) => {
     if (isUnauthenticatedOrGuest()) {
       const getSharedRecipe = httpsCallable(functions, 'getSharedRecipeByShareId');
       const result = await getSharedRecipe({ shareId });
+      merkeKategorieBilder(result?.data?.kategorieBilder);
       return result?.data?.recipe || null;
     }
 
@@ -415,6 +420,7 @@ export const getSharedLinkedRecipes = async (shareId) => {
   try {
     const getLinkedRecipes = httpsCallable(functions, 'getSharedLinkedRecipes');
     const result = await getLinkedRecipes({ shareId });
+    merkeKategorieBilder(result?.data?.kategorieBilder);
     return Array.isArray(result?.data?.recipes) ? result.data.recipes : [];
   } catch (error) {
     // Unbekannter Link: Das meldet schon getRecipeByShareId (Seite „nicht gefunden“)

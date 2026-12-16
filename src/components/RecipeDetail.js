@@ -40,7 +40,8 @@ import { DEFAULT_PRINT_FORMATS, selectPrintFormat } from '../utils/print/printFo
 import { getPrintFormats } from '../utils/printFormatsFirestore';
 import { printRecipe } from './print/printRunner';
 import { DEFAULT_BUTTON_ICONS, getEffectiveIcon, getEffectiveCuisineIcon, getDarkModePreference, getAlarmSoundPreference, getCustomLists, getButtonIcons, getTimelineBubbleIcon, getTimelineCookEventBubbleIcon, getTimelineCookEventDefaultImage, addMissingConversionEntries } from '../utils/customLists';
-import { getCategoryImages } from '../utils/categoryImages';
+import { ladeKategorieBilder, rezeptBilderGeordnet, rezeptHauptbildUrl } from '../utils/rezeptBilder';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 import { useCookingSession } from '../contexts/CookingSessionContext';
 import CookingAlarmModal from './CookingAlarmModal';
 import CookingModeTitleBar, { CookingTimerChips } from './CookingModeTitleBar';
@@ -123,6 +124,8 @@ const STICKY_TITLE_TOP_PADDING_PX = 6.4;
 function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPublish, onToggleFavorite, onCreateVersion, currentUser, allRecipes = [], allUsers = [], onHeaderVisibilityChange, onAddToMyRecipes, isAddToMyRecipesLoading, isAddToMyRecipesSuccess, isSharedView, publicGroupId, menuPortionCount, onPortionCountChange, menu = null, onVersionDescribeContinue, versionDescribeHasText = false }) {
   const [servingMultiplier, setServingMultiplier] = useState(1);
   const [selectedRecipe, setSelectedRecipe] = useState(initialRecipe);
+  // Kategoriebilder für ein Rezept ohne eigenes Bild (rezeptBilder.js)
+  const kategorieBilder = useKategorieBilder(selectedRecipe);
   // Titel in der geltenden Sprache (Mehrsprachigkeit PR 3); bearbeitet wird immer recipe.title
   const zeigeTitel = useRezeptTitel();
   const tAnsicht = useTexte(rezeptansichtTexte);
@@ -307,8 +310,9 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       const [lists, icons, catImages] = await Promise.all([
         getCustomLists(),
         getButtonIcons(),
-        // Skip category image load in shared view – anonymous users lack Firestore access
-        isSharedView ? Promise.resolve([]) : Promise.resolve(getCategoryImages()).catch((err) => { console.error('Error loading category images:', err); return []; }),
+        // Skip category image load in shared view – anonymous users lack Firestore access;
+        // their category images come with the recipes (rezeptBilder.js)
+        isSharedView ? Promise.resolve([]) : ladeKategorieBilder().catch((err) => { console.error('Error loading category images:', err); return []; }),
       ]);
       // Pre-compute individual icon states using the current dark mode preference so
       // that all icon state updates land in the same React batch as setButtonIconsLoaded(true).
@@ -606,21 +610,16 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   // there is never a mixed icon state.
   // Also detects whether the current image is a default category image.
   useEffect(() => {
-    const allImages = Array.isArray(selectedRecipe.images) && selectedRecipe.images.length > 0
-      ? selectedRecipe.images
-      : (selectedRecipe.image ? [{ url: selectedRecipe.image, isDefault: true }] : []);
-    const orderedImages = [
-      ...allImages.filter(img => img.isDefault),
-      ...allImages.filter(img => !img.isDefault),
-    ];
+    const orderedImages = rezeptBilderGeordnet(selectedRecipe, kategorieBilder);
     const safeIdx = Math.min(carouselIndex, Math.max(0, orderedImages.length - 1));
     const currentImage = orderedImages[safeIdx];
     const isBright = currentImage?.imageBrightness?.isBright || false;
     setUseCookingModeAlt(isBright);
     setUseCloseButtonAlt(isBright);
-    const isCatImage = Boolean(currentImage?.url) && categoryImageSet.has(currentImage.url);
+    // Abgeleitetes Kategoriebild (Rezept ohne eigenes Bild) oder gespeichertes Kategoriebild
+    const isCatImage = Boolean(currentImage?.url) && (Boolean(currentImage.kategoriebild) || categoryImageSet.has(currentImage.url));
     setIsDefaultCategoryImage(isCatImage);
-  }, [selectedRecipe.images, selectedRecipe.image, carouselIndex, categoryImageSet]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedRecipe, carouselIndex, categoryImageSet, kategorieBilder]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Hide the app header in mobile landscape and in cooking mode on phones/tablets to maximize cooking space
   // (auch auf dem iPad mit dem Flag, quer wie hochkant: der Kochmodus füllt den ganzen Bildschirm)
@@ -1449,7 +1448,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   };
 
   const handlePrint = () => {
-    const format = selectPrintFormat(printFormats, getRecipeImages(recipe).length);
+    const format = selectPrintFormat(printFormats, getRecipeImages(recipe, kategorieBilder).length);
     printRecipe({
       recipe,
       format,
@@ -2191,16 +2190,10 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
         ) : (
           // Normal mode layout
           <>
-            {(recipe.image || (Array.isArray(recipe.images) && recipe.images.length > 0)) && (() => {
-              // Build ordered images list: use images array if available, else fall back to single image
-              const allImages = Array.isArray(recipe.images) && recipe.images.length > 0
-                ? recipe.images
-                : (recipe.image ? [{ url: recipe.image, isDefault: true }] : []);
-              // Put default image first
-              const orderedImages = [
-                ...allImages.filter(img => img.isDefault),
-                ...allImages.filter(img => !img.isDefault),
-              ];
+            {rezeptBilderGeordnet(recipe, kategorieBilder).length > 0 && (() => {
+              // Bilder in Anzeige-Reihenfolge (Standardbild zuerst); ohne eigenes Bild das
+              // Kategoriebild (rezeptBilder.js)
+              const orderedImages = rezeptBilderGeordnet(recipe, kategorieBilder);
               const safeIndex = Math.min(carouselIndex, orderedImages.length - 1);
               const hasMultiple = orderedImages.length > 1;
               carouselLengthRef.current = orderedImages.length;
@@ -2953,7 +2946,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           allUsers={allUsers}
           recipeAuthorId={recipe.authorId}
           recipeCreatedAt={recipe.createdAt}
-          recipeImage={recipe.image}
+          recipeImage={rezeptHauptbildUrl(recipe, kategorieBilder)}
           timelineBubbleIcon={timelineBubbleIcon}
           timelineCookEventBubbleIcon={timelineCookEventBubbleIcon}
           timelineCookEventDefaultImage={timelineCookEventDefaultImage}

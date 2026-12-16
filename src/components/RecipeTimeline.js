@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import './RecipeTimeline.css';
 import AuswahlGruppe from './AuswahlGruppe';
 import { isBase64Image } from '../utils/imageUtils';
+import { rezeptHauptbildUrl } from '../utils/rezeptBilder';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereAbstandInTagen, formatiereDatum, formatiereZahl } from '../i18n/format';
 import chefkochTexte from '../i18n/texte/chefkochUndMehr';
@@ -107,6 +109,17 @@ function RecipeTimeline({
   const t = useTexte(chefkochTexte);
   const zeigeTitel = useRezeptTitel();
 
+  // Rezepte der Einträge (auch hinter Kochereignissen); ohne eigenes Bild zeigen sie ihr
+  // Kategoriebild (rezeptBilder.js). Menüs haben ihr eigenes Bild.
+  const angezeigteRezepte = useMemo(() => recipes
+    .map((eintrag) => {
+      const art = artVon(eintrag, itemType);
+      if (art === 'cookEvent') return eintrag.originalRecipe || null;
+      return art === 'recipe' ? eintrag : null;
+    })
+    .filter(Boolean), [recipes, itemType]);
+  const kategorieBilder = useKategorieBilder(angezeigteRezepte);
+
   const heute = new Date();
   const heuteSchluessel = tagesSchluessel(heute);
 
@@ -169,9 +182,10 @@ function RecipeTimeline({
     const art = artVon(eintrag, itemType);
     if (art === 'menu') return eintrag.image || defaultImage;
     if (art === 'cookEvent') {
-      return eintrag.originalRecipe?.image || timelineCookEventDefaultImage || defaultImage;
+      const rezeptBild = eintrag.originalRecipe ? rezeptHauptbildUrl(eintrag.originalRecipe, kategorieBilder) : null;
+      return rezeptBild || timelineCookEventDefaultImage || defaultImage;
     }
-    return eintrag.image || null;
+    return rezeptHauptbildUrl(eintrag, kategorieBilder);
   };
 
   // Zeichen vor der Art: das gepflegte Zeitleisten-Icon (Einstellungen › Bilder & Icons) in einem

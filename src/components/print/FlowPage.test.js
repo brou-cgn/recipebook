@@ -243,3 +243,22 @@ describe('language of the fixed texts', () => {
     expect(noPhoto.container.querySelector('.ppv-el-title')).toHaveTextContent('(sans titre)');
   });
 });
+
+// Tech-Check P34, PR 2a: Druck eines Rezepts ohne image und images
+describe('recipe without its own photo', () => {
+  const { _kategorieBilderFuerTests } = require('../../utils/rezeptBilder');
+  const ohneBild = { ...recipe, images: undefined, image: undefined, speisekategorie: ['Pasta'] };
+
+  test('prints the category image of the recipe', () => {
+    _kategorieBilderFuerTests([{ id: 'kat-pasta', image: 'data:image/png;base64,UEFTVEE=', categories: ['Pasta'] }]);
+    const { container } = render(<PrintPage recipe={ohneBild} format={flow()} mode="print" />);
+    const imgs = el(container, 'photos').querySelectorAll('img');
+    expect(Array.from(imgs).map((i) => i.getAttribute('src'))).toEqual(['data:image/png;base64,UEFTVEE=']);
+  });
+
+  test('without a matching category image it stays as before (no photo area)', () => {
+    _kategorieBilderFuerTests([{ id: 'kat-suppe', image: 'data:image/png;base64,U1VQUEU=', categories: ['Suppe'] }]);
+    const { container } = render(<PrintPage recipe={ohneBild} format={flow()} mode="print" />);
+    expect(el(container, 'photos')).toBeNull();
+  });
+});

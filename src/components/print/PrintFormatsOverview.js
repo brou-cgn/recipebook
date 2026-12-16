@@ -4,6 +4,7 @@ import Button from '../Button';
 import { isConvertedFreeFormat, selectPrintFormat } from '../../utils/print/printFormats';
 import { describeFormatRules, formatRuleOverview, formatRuleSentence } from '../../utils/print/printFormatRules';
 import { getRecipeImages } from '../../utils/print/printRecipe';
+import useKategorieBilder from '../../hooks/useKategorieBilder';
 
 const isCatchAll = (format) => format.maxPhotos === null || format.maxPhotos === undefined;
 const photoCountText = (n) => (n === 0 ? 'ohne Foto' : n === 1 ? '1 Foto' : `${n} Fotos`);
@@ -37,6 +38,8 @@ export default function PrintFormatsOverview({
   recipes = [], checkRecipeId = '', onCheckRecipeChange,
   onEdit, onDuplicate, onDelete, onCreate, onSaveNow,
 }) {
+  // Fotoanzahl und Vorschau zählen bei Rezepten ohne eigenes Bild das Kategoriebild mit (rezeptBilder.js)
+  useKategorieBilder(recipes);
   const rules = useMemo(() => describeFormatRules(formats), [formats]);
   const several = formats.length > 1;
   const converted = formats.filter(isConvertedFreeFormat).length;

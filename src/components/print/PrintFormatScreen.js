@@ -9,6 +9,7 @@ import useModalScrollLock from '../../hooks/useModalScrollLock';
 import { isConvertedFreeFormat, selectPrintFormat, validatePrintFormats } from '../../utils/print/printFormats';
 import { describeFormatRules, formatRuleScope, nextFreeLimit } from '../../utils/print/printFormatRules';
 import { getRecipeImages } from '../../utils/print/printRecipe';
+import useKategorieBilder from '../../hooks/useKategorieBilder';
 
 const isCatchAll = (format) => format.maxPhotos === null || format.maxPhotos === undefined;
 const photoCountText = (n) => (n === 0 ? 'ohne Foto' : n === 1 ? '1 Foto' : `${n} Fotos`);
@@ -33,6 +34,8 @@ export default function PrintFormatScreen({
   format, isNew = false, formats, recipes = [], users = [],
   previewRecipeId = '', onPreviewRecipeChange, onSave, onClose,
 }) {
+  // Fotoanzahl und Vorschau zählen bei Rezepten ohne eigenes Bild das Kategoriebild mit (rezeptBilder.js)
+  useKategorieBilder(recipes);
   const [draft, setDraft] = useState(format);
   // Der Stand, mit dem „geändert“ verglichen wird: beim Öffnen, danach das zuletzt Gespeicherte
   const [baseline, setBaseline] = useState(() => JSON.stringify(format));

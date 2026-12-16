@@ -1,6 +1,7 @@
 import React from 'react';
 import CookingAddRecipeButton from './CookingAddRecipeButton';
 import { getRecipeThumbnail } from '../utils/recipeThumbnail';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 import { useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import kochmodusTexte from '../i18n/texte/kochmodus';
 import './CookingModeTitleBar.css';
@@ -20,7 +21,8 @@ import './CookingModeTitleBar.css';
 const MAX_CHIPS = 2;
 
 function TitleBarThumb({ recipe }) {
-  const thumbnail = getRecipeThumbnail(recipe);
+  const kategorieBilder = useKategorieBilder(recipe);
+  const thumbnail = getRecipeThumbnail(recipe, kategorieBilder);
   if (thumbnail) return <img className="cooking-mode-titlebar-thumb" src={thumbnail} alt="" />;
   // Ohne Bild der Anfangsbuchstabe, wie im Karussell
   const initial = (recipe.title || '').trim().charAt(0).toUpperCase();
