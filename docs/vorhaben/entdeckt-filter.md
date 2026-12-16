@@ -38,7 +38,7 @@ Normalisierung, Auswertung, Rotation), `functions/handlers/discover.js` (Nachtla
 | 2 | fix A | „Erstellt“ liest ISO-Datum (`createdAtMillis`), dieser Tracker | PR #3846, gemergt 16.12.2026 (Merge 723278a), Deploy-Lauf 2209 erfolgreich |
 | 2 | fix B | Kachel bleibt bis zum Ende der Anzeige gefüllt (`getRunningTopics`, `rotationRecipeIds`) | PR #3847, gemergt 16.12.2026 (Merge 5b613e7), Deploy-Lauf 2211 erfolgreich |
 | 2 | feat 1–4 | Kochdauer, Anzahl Zutaten, Titel enthält, eigenes Foto; Editor in Gruppen | PR #3848, gemergt 16.12.2026 (Merge 053c88e), Deploy-Lauf 2210 erfolgreich |
-| 3 | feat 5 | Nie gekocht (`lastCooked.includeNever`, `autoRecipeUncooked`) | PR #3849, gemergt 16.12.2026 (Merge 69d9f11) |
+| 3 | feat 5 | Nie gekocht (`lastCooked.includeNever`, `autoRecipeUncooked`) | PR #3849, gemergt 16.12.2026 (Merge 69d9f11), Deploy-Lauf 2212 erfolgreich |
 | 4 | feat 6 | In Saison (`inSeason`) | PR #3850 (offen) |
 | 5 | feat 7 | Geschmacksprofil (`tasteProfile`) | offen |
 
