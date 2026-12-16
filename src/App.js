@@ -56,9 +56,7 @@ import {
 import { addTutorial, updateTutorial, subscribeToTutorials } from './utils/tutorialsFirestore';
 import { deleteRecipeThumbnail } from './utils/storageUtils';
 import { deleteField, serverTimestamp } from 'firebase/firestore';
-import { getSeasonMatrixOnce } from './utils/seasonMatrix';
 import { hasHauptsaisonIngredient } from './utils/recipeSortIndex';
-import { getAllCookDatesForUser } from './utils/recipeCookDates';
 import {
   subscribeToRecipes,
   filterVisibleRecipes,
@@ -92,6 +90,8 @@ import { applyRecipeVersionChanges } from './utils/aiOcrService';
 import { buildVersionRequest, mergeVersionChanges } from './utils/versionChanges';
 import { filterFuerDichEntdecktGroups, isFuerDichEntdecktList, planFuerDichEntdecktSync, syncFuerDichEntdecktList } from './utils/fuerDichEntdeckt';
 import useListenName from './hooks/useListenName';
+import useEigeneKochdaten from './hooks/useEigeneKochdaten';
+import useSaisonmatrix from './hooks/useSaisonmatrix';
 import {
   subscribeToEvents,
   subscribeToAllEvents,
@@ -529,9 +529,11 @@ function App() {
   const [cuisineGroups, setCuisineGroups] = useState([]);
   const [cuisineTypes, setCuisineTypes] = useState([]);
   const [mealCategories, setMealCategories] = useState([]);
-  const [seasonMatrixEntries, setSeasonMatrixEntries] = useState([]);
   const [nutritionReferenceRows, setNutritionReferenceRows] = useState([]);
-  const [cookDatesMap, setCookDatesMap] = useState(new Map());
+  // Saisonmatrix und eigene Kochdaten einmal je Anmeldung; Kochbuch und Startseite bekommen sie von hier
+  // (die Startseite fragte früher je Rezept nach, Tech-Check P32)
+  const { eintraege: seasonMatrixEntries, geladen: seasonMatrixLoaded } = useSaisonmatrix(currentUser?.id);
+  const { kochdaten: cookDatesMap, geladen: cookDatesLoaded } = useEigeneKochdaten(currentUser?.id);
   const [recipeFilters, setRecipeFilters] = useState({
     showDrafts: 'all',
     selectedCuisines: [],
@@ -960,35 +962,6 @@ function App() {
     if (!currentUser) return undefined;
     return trackSessionScroll(() => sessionStateRef.current);
   }, [currentUser]);
-
-  useEffect(() => {
-    if (!currentUser?.id) {
-      setSeasonMatrixEntries([]);
-      return undefined;
-    }
-    let cancelled = false;
-    getSeasonMatrixOnce().then((entries) => {
-      if (!cancelled) setSeasonMatrixEntries(entries);
-    }).catch(() => {
-      if (!cancelled) setSeasonMatrixEntries([]);
-    });
-    return () => { cancelled = true; };
-  }, [currentUser?.id]);
-
-  // Load all cook dates for the current user once on login
-  useEffect(() => {
-    if (!currentUser?.id) {
-      setCookDatesMap(new Map());
-      return;
-    }
-    let cancelled = false;
-    getAllCookDatesForUser(currentUser.id).then((map) => {
-      if (!cancelled) setCookDatesMap(map);
-    }).catch(() => {
-      if (!cancelled) setCookDatesMap(new Map());
-    });
-    return () => { cancelled = true; };
-  }, [currentUser?.id]);
 
   // Load role permissions and apply effective fotoscan/webimport to currentUser
   useEffect(() => {
@@ -3266,7 +3239,7 @@ function App() {
           allUsers={allUsers}
         />
         ) : currentView === 'startseite' ? (
-        <Startseite currentUser={currentUser} onViewChange={handleViewChange} onSelectRecipe={handleSelectRecipe} recipes={recipes} groups={groups} groupsLoading={groupsLoading} onCreateInspirationList={handleCreateInspirationList} onSelectExistingInspirationList={handleSelectExistingInspirationList} onAssignEverydayClassicsList={handleAssignEverydayClassicsList} onOpenPrivateListRecipes={handleOpenPrivateListRecipes} onOpenSeasonalRecipes={handleOpenSeasonalRecipes} onOpenInteractiveList={handleOpenInteractiveList} onAddRecipe={handleAddRecipe} onCarouselsLoadedChange={handleStartseiteCarouselsLoadedChange} />
+        <Startseite currentUser={currentUser} onViewChange={handleViewChange} onSelectRecipe={handleSelectRecipe} recipes={recipes} groups={groups} groupsLoading={groupsLoading} onCreateInspirationList={handleCreateInspirationList} onSelectExistingInspirationList={handleSelectExistingInspirationList} onAssignEverydayClassicsList={handleAssignEverydayClassicsList} onOpenPrivateListRecipes={handleOpenPrivateListRecipes} onOpenSeasonalRecipes={handleOpenSeasonalRecipes} onOpenInteractiveList={handleOpenInteractiveList} onAddRecipe={handleAddRecipe} onCarouselsLoadedChange={handleStartseiteCarouselsLoadedChange} cookDatesMap={cookDatesMap} cookDatesLoaded={cookDatesLoaded} seasonMatrixEntries={seasonMatrixEntries} seasonMatrixLoaded={seasonMatrixLoaded} />
         ) : null}
         </Suspense>
         {requiresPasswordChange && currentUser && (
