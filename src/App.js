@@ -66,7 +66,8 @@ import {
   deleteRecipe as deleteRecipeFromFirestore,
   seedSampleRecipes,
   enableRecipeSharing,
-  importFelderZumLoeschen
+  importFelderZumLoeschen,
+  geleerteFelderZumLoeschen
 } from './utils/recipeFirestore';
 import {
   subscribeToMenus,
@@ -1686,6 +1687,10 @@ function App() {
           }
         }
 
+        // Im Formular geleerte Felder (portionen, kochdauer, sourceUrl) löschen,
+        // sonst bliebe der alte Wert stehen - auch beim Bestätigen eines Imports.
+        const geleerteFelder = geleerteFelderZumLoeschen(editingRecipe, updates);
+
         await updateRecipeInFirestore(
           id,
           {
@@ -1694,6 +1699,7 @@ function App() {
             ...(shouldClearThumbnail ? { imageThumbnail: deleteField() } : {}),
             // isTemp, kulinarikVorschlag und importSource dienen nur dem Import
             ...importFelderZumLoeschen(editingRecipe),
+            ...geleerteFelder,
           },
           editingRecipe.authorId
         );
@@ -1718,6 +1724,7 @@ function App() {
           }
           delete nextSelectedRecipe.isTemp;
           delete nextSelectedRecipe.importSource;
+          Object.keys(geleerteFelder).forEach((feld) => delete nextSelectedRecipe[feld]);
           // Navigate back to the recipe detail view after a successful update
           setSelectedRecipe(nextSelectedRecipe);
         }

@@ -777,6 +777,63 @@ describe('importFelderZumLoeschen', () => {
   });
 });
 
+describe('geleerteFelderZumLoeschen', () => {
+  const { geleerteFelderZumLoeschen } = require('./recipeFirestore');
+  const GELOESCHT = { __deleteField: true };
+  const VORHER = { id: 'r1', title: 'Dal', portionen: 4, kochdauer: 30, sourceUrl: 'https://example.com/dal' };
+  // So liefert das Formular ein geleertes Feld: portionen und kochdauer als undefined, sourceUrl gar nicht
+  const geleert = (feld) => {
+    const daten = { ...VORHER };
+    if (feld === 'sourceUrl') delete daten.sourceUrl;
+    else daten[feld] = undefined;
+    return daten;
+  };
+
+  beforeEach(() => {
+    mockDeleteField.mockReturnValue(GELOESCHT);
+  });
+
+  describe.each(['portionen', 'kochdauer', 'sourceUrl'])('%s', (feld) => {
+    test('geleert: wird gelöscht', () => {
+      expect(geleerteFelderZumLoeschen(VORHER, geleert(feld))).toEqual({ [feld]: GELOESCHT });
+    });
+
+    test('unverändert: nichts zu löschen', () => {
+      expect(geleerteFelderZumLoeschen(VORHER, { ...VORHER })).toEqual({});
+    });
+
+    test('geändert: nichts zu löschen, der neue Wert steht in den Formulardaten', () => {
+      const geaendert = { portionen: 6, kochdauer: 45, sourceUrl: 'https://example.com/anders' };
+      expect(geleerteFelderZumLoeschen(VORHER, { ...VORHER, [feld]: geaendert[feld] })).toEqual({});
+    });
+  });
+
+  test('leerer Text und null gelten als geleert', () => {
+    expect(geleerteFelderZumLoeschen(VORHER, { ...VORHER, sourceUrl: '', kochdauer: null }))
+      .toEqual({ sourceUrl: GELOESCHT, kochdauer: GELOESCHT });
+  });
+
+  test('alle drei geleert', () => {
+    expect(geleerteFelderZumLoeschen(VORHER, { id: 'r1', title: 'Dal', portionen: undefined, kochdauer: undefined }))
+      .toEqual({ portionen: GELOESCHT, kochdauer: GELOESCHT, sourceUrl: GELOESCHT });
+  });
+
+  test('vorher nicht gesetzt: nichts zu löschen', () => {
+    expect(geleerteFelderZumLoeschen({ id: 'r1', title: 'Dal', sourceUrl: '' }, { title: 'Dal' })).toEqual({});
+    expect(geleerteFelderZumLoeschen(null, {})).toEqual({});
+  });
+
+  test('0 Portionen gelten als gesetzt', () => {
+    expect(geleerteFelderZumLoeschen({ portionen: 0 }, {})).toEqual({ portionen: GELOESCHT });
+    expect(geleerteFelderZumLoeschen({ portionen: 4 }, { portionen: 0 })).toEqual({});
+  });
+
+  test('andere Felder sind nicht betroffen', () => {
+    expect(geleerteFelderZumLoeschen({ ...VORHER, schwierigkeit: 3, kulinarik: ['Indisch'] }, { ...VORHER }))
+      .toEqual({});
+  });
+});
+
 describe('aktualisiereOffenenImport (Tech-Check F26)', () => {
   const { aktualisiereOffenenImport } = require('./recipeFirestore');
   let gespeichert;
