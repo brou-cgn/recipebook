@@ -217,13 +217,15 @@ function processListItem(value, itemType = 'ingredient') {
  * @param {Array<string>} headers - CSV headers
  * @param {Array<string>} values - CSV values for this row
  * @param {string} currentUserName - Name of the current user (for authorId mapping)
- * @param {Function} getCategoryImage - Optional async function to get image for categories
  * @returns {Promise<Object>} - Recipe object
  */
-async function parseRecipeRow(headers, values, currentUserName = '', getCategoryImage = null) {
+async function parseRecipeRow(headers, values, currentUserName = '') {
+  // Ohne Bild: image und images bleiben leer. Ein Kategoriebild wird nicht gespeichert, die
+  // Anzeige leitet es aus speisekategorie ab (Tech-Check P34, PR 2b).
   const recipe = {
     title: '',
     image: '',
+    images: [],
     portionen: 4,
     portionUnitId: 'portion',
     kulinarik: [],
@@ -281,15 +283,6 @@ async function parseRecipeRow(headers, values, currentUserName = '', getCategory
     }
   }
   
-  // Apply category image if a getCategoryImage function was provided
-  // and the recipe has meal categories but no image yet
-  if (getCategoryImage && !recipe.image && recipe.speisekategorie.length > 0) {
-    const categoryImage = await getCategoryImage(recipe.speisekategorie);
-    if (categoryImage) {
-      recipe.image = categoryImage;
-    }
-  }
-  
   return recipe;
 }
 
@@ -317,11 +310,10 @@ function validateRecipe(recipe, rowNumber) {
  * Parse CSV content and extract multiple recipes
  * @param {string} csvContent - CSV file content
  * @param {string} currentUserName - Name of current user
- * @param {Function} getCategoryImage - Optional async function to get image for categories
  * @returns {Promise<Array<Object>>} - Promise resolving to array of recipe objects
  * @throws {Error} - If CSV is invalid or parsing fails
  */
-export async function parseBulkCSV(csvContent, currentUserName = '', getCategoryImage = null) {
+export async function parseBulkCSV(csvContent, currentUserName = '') {
   if (!csvContent || typeof csvContent !== 'string') {
     throw new Error('Ungültiger CSV-Inhalt');
   }
@@ -351,7 +343,7 @@ export async function parseBulkCSV(csvContent, currentUserName = '', getCategory
   for (let i = 1; i < lines.length; i++) {
     try {
       const values = parseCSVLine(lines[i], delimiter);
-      const recipe = await parseRecipeRow(headers, values, currentUserName, getCategoryImage);
+      const recipe = await parseRecipeRow(headers, values, currentUserName);
       
       // Validate recipe
       validateRecipe(recipe, i + 1);

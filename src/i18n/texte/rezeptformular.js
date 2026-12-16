@@ -60,6 +60,8 @@ export default {
     alsStandardbild: 'Als Standardbild festlegen',
     standard: 'Standard',
     bildEntfernen: 'Bild entfernen',
+    kategoriebild: 'Kategoriebild',
+    kategoriebildHinweis: 'Das Kategoriebild zeigt die App aus der Speisekategorie an. Beim Speichern wird es nicht mehr im Rezept abgelegt.',
     // Angaben zum Rezept
     autor: 'Autor',
     portionen: 'Portionen',
@@ -171,6 +173,8 @@ export default {
     alsStandardbild: 'Set as default photo',
     standard: 'Default',
     bildEntfernen: 'Remove photo',
+    kategoriebild: 'Category image',
+    kategoriebildHinweis: 'The app shows the category image based on the meal category. It is no longer stored in the recipe when you save.',
     // Angaben zum Rezept
     autor: 'Author',
     portionen: 'Servings',
@@ -282,6 +286,8 @@ export default {
     alsStandardbild: 'Définir comme photo par défaut',
     standard: 'Par défaut',
     bildEntfernen: 'Retirer la photo',
+    kategoriebild: 'Image de catégorie',
+    kategoriebildHinweis: 'L’app affiche l’image de catégorie selon la catégorie du plat. Elle n’est plus enregistrée dans la recette lors de l’enregistrement.',
     // Angaben zum Rezept
     autor: 'Auteur',
     portionen: 'Portions',

@@ -13,7 +13,13 @@ import {
   merkeKategorieBilder,
   vergissKategorieBilder,
   abonniereKategorieBilder,
+  kategorieBilderVollstaendig,
+  istKategoriebildUrl,
+  ohneGespeicherteKategoriebilder,
+  ERSTER_ABSTAND_MS,
+  MAX_VERSUCHE,
   _kategorieBilderFuerTests,
+  vorschaubildVeraltet,
 } from './rezeptBilder';
 
 // Anmeldung und Kategoriebilder steuert der Test (rezeptBilder lädt beides dynamisch)
@@ -132,15 +138,27 @@ describe('Kategoriebilder laden und zwischenspeichern', () => {
     expect(bekannteKategorieBilder()).toHaveLength(2);
   });
 
-  test('ein Fehler (etwa offline ohne Cache) lässt die bekannten Bilder stehen', async () => {
+  test('ein Fehler lässt die bekannten Bilder stehen und gilt nicht als geladen', async () => {
     mockAuth.currentUser = { uid: 'u1' };
     merkeKategorieBilder([KUCHEN]);
     getCategoryImages.mockRejectedValue(new Error('offline'));
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const bilder = await ladeKategorieBilder();
     expect(bilder.map((b) => b.id)).toEqual(['kat-kuchen']);
-    expect(kategorieBilderGeladen()).toBe(true);
+    expect(kategorieBilderGeladen()).toBe(false);
+    expect(kategorieBilderVollstaendig()).toBe(false);
     warn.mockRestore();
+  });
+
+  test('vollständig nur nach dem Laden aus Firestore, nicht ohne Anmeldung', async () => {
+    await ladeKategorieBilder();
+    expect(kategorieBilderGeladen()).toBe(true);
+    expect(kategorieBilderVollstaendig()).toBe(false);
+
+    _kategorieBilderFuerTests();
+    mockAuth.currentUser = { uid: 'u1' };
+    await ladeKategorieBilder();
+    expect(kategorieBilderVollstaendig()).toBe(true);
   });
 
   test('vergessen (Admin ändert Kategoriebilder) und Anmeldewechsel laden neu', async () => {
@@ -158,5 +176,211 @@ describe('Kategoriebilder laden und zwischenspeichern', () => {
     expect(kategorieBilderGeladen()).toBe(false);
     expect(abonnent).toHaveBeenCalled();
     abmelden();
+  });
+});
+
+// Laden scheitert oder kommt leer zurück (PR 2b): nicht als geladen werten, erneut versuchen,
+// mit Abstand und Obergrenze. getCategoryImages fängt Fehler selbst ab und liefert dann [];
+// so sieht auch „offline ohne Cache“ aus.
+describe('Kategoriebilder: erneut laden nach Fehler oder leerer Antwort', () => {
+  const START = new Date('2026-12-16T12:00:00Z').getTime();
+  let warn;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(START);
+    _kategorieBilderFuerTests();
+    mockAuth.currentUser = { uid: 'u1' };
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    _kategorieBilderFuerTests();
+    jest.useRealTimers();
+    warn.mockRestore();
+  });
+
+  const nachMs = async (ms) => { await jest.advanceTimersByTimeAsync(ms); };
+
+  test('leere Antwort: nicht geladen, der nächste Bedarf nach dem Abstand lädt die Bilder', async () => {
+    getCategoryImages.mockResolvedValueOnce([]).mockResolvedValue(KATEGORIEBILDER);
+
+    await ladeKategorieBilder();
+    expect(kategorieBilderGeladen()).toBe(false);
+    expect(bekannteKategorieBilder()).toEqual([]);
+
+    // Gleich danach (etwa beim nächsten Zeichnen): noch kein neuer Versuch
+    await ladeKategorieBilder();
+    expect(getCategoryImages).toHaveBeenCalledTimes(1);
+
+    await nachMs(ERSTER_ABSTAND_MS);
+    const bilder = await ladeKategorieBilder();
+    expect(getCategoryImages).toHaveBeenCalledTimes(2);
+    expect(bilder).toHaveLength(3);
+    expect(kategorieBilderGeladen()).toBe(true);
+    expect(rezeptHauptbildUrl(ohneBild(['Kuchen']))).toBe(KUCHEN.image);
+  });
+
+  test('Fehler, danach Erfolg: lädt beim nächsten Bedarf und meldet es der Anzeige', async () => {
+    getCategoryImages.mockRejectedValueOnce(new Error('unavailable')).mockResolvedValue(KATEGORIEBILDER);
+    const abonnent = jest.fn();
+    const abmelden = abonniereKategorieBilder(abonnent);
+
+    await ladeKategorieBilder();
+    expect(kategorieBilderGeladen()).toBe(false);
+    // Ein Fehlversuch meldet nichts: keine neue Zeichnung, die wieder laden würde
+    expect(abonnent).not.toHaveBeenCalled();
+
+    await nachMs(ERSTER_ABSTAND_MS);
+    await ladeKategorieBilder();
+    expect(kategorieBilderGeladen()).toBe(true);
+    expect(abonnent).toHaveBeenCalledTimes(1);
+    abmelden();
+  });
+
+  test('offline ohne Cache, dann Verbindung zurück: lädt von selbst und zeigt die Bilder', async () => {
+    getCategoryImages.mockResolvedValue([]);
+    const abonnent = jest.fn();
+    const abmelden = abonniereKategorieBilder(abonnent);
+
+    await ladeKategorieBilder();
+    expect(kategorieBilderGeladen()).toBe(false);
+
+    getCategoryImages.mockResolvedValue(KATEGORIEBILDER);
+    window.dispatchEvent(new Event('online'));
+    // Mindestabstand zum letzten Versuch, dann lädt der Zeitgeber ohne weiteren Bedarf
+    await nachMs(ERSTER_ABSTAND_MS);
+    expect(getCategoryImages).toHaveBeenCalledTimes(2);
+    expect(kategorieBilderGeladen()).toBe(true);
+    expect(bekannteKategorieBilder()).toHaveLength(3);
+    expect(abonnent).toHaveBeenCalled();
+    abmelden();
+  });
+
+  test('wachsender Abstand und Obergrenze, auch wenn jede Zeichnung lädt', async () => {
+    getCategoryImages.mockResolvedValue([]);
+    const zeitpunkte = [];
+    getCategoryImages.mockImplementation(async () => { zeitpunkte.push(Date.now() - START); return []; });
+
+    // Zehn Minuten lang jede Sekunde ein Aufruf
+    for (let sekunde = 0; sekunde < 600; sekunde += 1) {
+      await ladeKategorieBilder();
+      await nachMs(1000);
+    }
+
+    expect(getCategoryImages).toHaveBeenCalledTimes(MAX_VERSUCHE);
+    expect(zeitpunkte).toEqual([0, 5000, 15000, 35000, 75000]);
+    expect(kategorieBilderGeladen()).toBe(false);
+  });
+
+  test('nach der Obergrenze lädt erst die zurückgekehrte Verbindung wieder', async () => {
+    getCategoryImages.mockResolvedValue([]);
+    for (let sekunde = 0; sekunde < 300; sekunde += 1) {
+      await ladeKategorieBilder();
+      await nachMs(1000);
+    }
+    expect(getCategoryImages).toHaveBeenCalledTimes(MAX_VERSUCHE);
+
+    getCategoryImages.mockResolvedValue(KATEGORIEBILDER);
+    window.dispatchEvent(new Event('online'));
+    await nachMs(0);
+    expect(getCategoryImages).toHaveBeenCalledTimes(MAX_VERSUCHE + 1);
+    expect(kategorieBilderGeladen()).toBe(true);
+  });
+
+  test('Verbindung zurück ohne vorherigen Bedarf lädt nichts', async () => {
+    window.dispatchEvent(new Event('online'));
+    await nachMs(ERSTER_ABSTAND_MS);
+    expect(getCategoryImages).not.toHaveBeenCalled();
+  });
+
+  test('Anmeldewechsel setzt den Zähler zurück', async () => {
+    getCategoryImages.mockResolvedValue([]);
+    for (let sekunde = 0; sekunde < 300; sekunde += 1) {
+      await ladeKategorieBilder();
+      await nachMs(1000);
+    }
+    expect(getCategoryImages).toHaveBeenCalledTimes(MAX_VERSUCHE);
+
+    mockAuth.currentUser = { uid: 'u2' };
+    mockAuthBeobachter?.({ uid: 'u2' });
+    getCategoryImages.mockResolvedValue(KATEGORIEBILDER);
+    await ladeKategorieBilder();
+    expect(kategorieBilderGeladen()).toBe(true);
+  });
+});
+
+// Speichern ohne Kategoriebild (PR 2b): nur exakte Treffer, nur mit vollständig geladenen
+// Kategoriebildern, eigene Fotos nie
+describe('ohneGespeicherteKategoriebilder', () => {
+  const FOTO = { url: 'https://firebasestorage.googleapis.com/v0/b/x/o/foto.jpg', isDefault: true };
+
+  test('entfernt ein gespeichertes Kategoriebild bei exakter Übereinstimmung: image und images leer', () => {
+    const ergebnis = ohneGespeicherteKategoriebilder(
+      { image: KUCHEN.image, images: [{ url: KUCHEN.image, isDefault: true }] }, KATEGORIEBILDER, true,
+    );
+    expect(ergebnis).toEqual({ bild: '', bilder: [], entfernt: 2 });
+  });
+
+  test('ohne vollständig geladene Kategoriebilder bleibt alles stehen', () => {
+    const felder = { image: KUCHEN.image, images: [{ url: KUCHEN.image, isDefault: true }] };
+    expect(ohneGespeicherteKategoriebilder(felder, KATEGORIEBILDER, false))
+      .toEqual({ bild: KUCHEN.image, bilder: felder.images, entfernt: 0 });
+    // Standard: der Stand des Zwischenspeichers (hier nur aus Function-Antworten)
+    _kategorieBilderFuerTests(KATEGORIEBILDER, { vollstaendig: false });
+    expect(ohneGespeicherteKategoriebilder(felder).entfernt).toBe(0);
+    _kategorieBilderFuerTests(KATEGORIEBILDER);
+    expect(ohneGespeicherteKategoriebilder(felder).entfernt).toBe(2);
+  });
+
+  test('eigene Fotos bleiben unangetastet, auch neben einem Kategoriebild', () => {
+    const nurFoto = { image: FOTO.url, images: [FOTO] };
+    expect(ohneGespeicherteKategoriebilder(nurFoto, KATEGORIEBILDER, true)).toEqual({ bild: FOTO.url, bilder: [FOTO], entfernt: 0 });
+
+    const gemischt = ohneGespeicherteKategoriebilder(
+      { image: KUCHEN.image, images: [{ url: KUCHEN.image, isDefault: true }, { ...FOTO, isDefault: false }] },
+      KATEGORIEBILDER, true,
+    );
+    expect(gemischt.bilder).toEqual([{ ...FOTO, isDefault: true }]);
+    expect(gemischt.bild).toBe('');
+  });
+
+  test('nur exakte Treffer: ein ähnliches Bild bleibt', () => {
+    const fast = `${KUCHEN.image}=`;
+    expect(ohneGespeicherteKategoriebilder({ image: fast, images: [{ url: fast, isDefault: true }] }, KATEGORIEBILDER, true).entfernt)
+      .toBe(0);
+    expect(istKategoriebildUrl(KUCHEN.image, KATEGORIEBILDER)).toBe(true);
+    expect(istKategoriebildUrl('', KATEGORIEBILDER)).toBe(false);
+  });
+
+  test('abgeleitete Einträge (kategoriebild: true) gehören nie ins Rezept', () => {
+    const ergebnis = ohneGespeicherteKategoriebilder(
+      { image: '', images: [{ url: SUPPE.image, isDefault: true, kategoriebild: true }] }, [], false,
+    );
+    expect(ergebnis).toEqual({ bild: '', bilder: [], entfernt: 1 });
+  });
+
+  test('ohne Bild bleibt es leer', () => {
+    expect(ohneGespeicherteKategoriebilder({}, KATEGORIEBILDER, true)).toEqual({ bild: '', bilder: [], entfernt: 0 });
+  });
+});
+
+// Vorschaubild zum Teilen (imageThumbnail) nach dem Speichern verwerfen (App.handleSaveRecipe)
+describe('vorschaubildVeraltet', () => {
+  const VORSCHAU = 'https://storage.googleapis.com/bucket/thumbnails/r1.jpg';
+
+  test('Bild gewechselt oder weggefallen: veraltet', () => {
+    expect(vorschaubildVeraltet('neu.jpg', { image: 'alt.jpg', imageThumbnail: VORSCHAU })).toBe(true);
+    // Gespeichertes Kategoriebild entfernt (PR 2b): sonst zeigte das Teilen weiter die alte Vorschau
+    expect(vorschaubildVeraltet('', { image: KUCHEN.image, imageThumbnail: VORSCHAU })).toBe(true);
+    expect(vorschaubildVeraltet(undefined, { image: 'alt.jpg', imageThumbnail: VORSCHAU })).toBe(true);
+  });
+
+  test('gleiches Bild oder kein Vorschaubild: nichts zu tun', () => {
+    expect(vorschaubildVeraltet('alt.jpg', { image: 'alt.jpg', imageThumbnail: VORSCHAU })).toBe(false);
+    expect(vorschaubildVeraltet('', { image: '', imageThumbnail: VORSCHAU })).toBe(false);
+    expect(vorschaubildVeraltet('', { imageThumbnail: VORSCHAU })).toBe(false);
+    expect(vorschaubildVeraltet('neu.jpg', { image: 'alt.jpg' })).toBe(false);
+    expect(vorschaubildVeraltet('neu.jpg', null)).toBe(false);
   });
 });
