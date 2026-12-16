@@ -6,6 +6,7 @@
  * gesetzt, aber nie gespeichert (oder umgekehrt nie angezeigt).
  */
 import { normalizeRecipeRule, hasRecipeRule, emptyRecipeRule, validateTopic } from './discoverTopics';
+import { hasHauptsaisonIngredient } from './recipeSortIndex';
 
 const server = require('../../functions/fuerDichEntdecktRotation');
 
@@ -31,6 +32,9 @@ const REGELN = [
   { lastCooked: { minDays: 365, includeNever: true }, scopes: ['own'] },
   { created: { minDays: 1095 }, lastCooked: { includeNever: true }, dateMode: 'any' },
   { lastCooked: { includeNever: true }, scopes: ['followed'] },
+  { inSeason: true },
+  { inSeason: 'ja' },
+  { inSeason: true, mealCategories: { exclude: ['Desserts'] }, cookingTime: { max: 30 } },
   {
     ingredientIds: { include: ['Zitrone'] }, mealCategories: { exclude: ['Drinks'] }, cuisines: { include: ['Italienisch'] },
     cookingTime: { min: 0, max: 20 }, ingredientCount: { max: 5 }, titleContains: { include: ['zitron'] },
@@ -70,5 +74,51 @@ describe('Rezepte-Regel: Client und Server', () => {
     for (const regel of [{ cookingTime: { min: -5 } }, { cookingTime: { min: 'schnell' } }, { ingredientCount: { max: -1 } }]) {
       expect(validateTopic({ rubrik: 'R', beschreibung: 'B', recipeRule: regel })).not.toBe('');
     }
+  });
+});
+
+describe('„In Saison": dieselbe Definition wie „Saisonale Rezepte" auf der Startseite', () => {
+  const entries = [
+    { id: 'e1', name: 'Spargel', mainSeasonMonths: [4, 5, 6], secondarySeasonMonths: [3, 7] },
+    { id: 'e2', name: 'kürbis ', mainSeasonMonths: [9, 10, 11], isActive: true },
+    { id: 'e3', name: 'Erdbeere', mainSeasonMonths: [5, 6], isActive: false },
+    { id: 'e4', name: 'Grünkohl', mainSeasonMonths: [11, 12, 1, 2], seasonScore: 20 },
+  ];
+  const rows = [
+    { ingredientID: 'Spargel weiß', seasonRelevant: true, seasonalFamily: 'Spargel' },
+    { ingredientID: 'Hokkaido', seasonRelevant: true, seasonalFamily: 'Kürbis' },
+    { ingredientID: 'Butternut', seasonRelevant: false, seasonalFamily: 'Kürbis' },
+    { ingredientID: 'Erdbeere', seasonRelevant: true, seasonalFamily: 'Erdbeere' },
+    { ingredientID: 'Grünkohl', seasonRelevant: true, seasonalFamily: 'grünkohl' },
+    { ingredientID: 'Salz', seasonRelevant: true, seasonalFamily: '' },
+    { ingredientID: ' Lauch ', seasonRelevant: true, seasonalFamily: 'Spargel' },
+  ];
+  const zutat = (ingredientID, text = 'x') => ({ type: 'ingredient', text, ingredientID });
+  const rezepte = [
+    { ingredients: [zutat('Spargel weiß'), zutat('Salz')] },
+    { ingredients: [zutat('Hokkaido')] },
+    { ingredients: [zutat('Butternut')] },
+    { ingredients: [zutat('Erdbeere')] },
+    { ingredients: [zutat('Grünkohl')] },
+    { ingredients: [zutat('Lauch')] },
+    { ingredients: [zutat('Hokkaido', '')] },
+    { ingredients: [{ type: 'heading', text: 'Kürbis', ingredientID: 'Hokkaido' }] },
+    { ingredients: [{ text: 'Hokkaido', ingredientID: 'Hokkaido' }] },
+    { ingredients: ['Hokkaido'] },
+    { zutaten: [zutat('Spargel weiß')] },
+    { ingredients: [] },
+    {},
+  ];
+
+  test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])('Monat %i', (month) => {
+    // what the nightly search reads: this month's entries and the season-relevant rows only
+    const gelesen = server.seasonIngredientIdsOf(
+      entries.filter((e) => e.mainSeasonMonths.includes(month)), month, rows.filter((r) => r.seasonRelevant === true));
+    const alle = server.seasonIngredientIdsOf(entries, month, rows);
+    rezepte.forEach((rezept) => {
+      const startseite = hasHauptsaisonIngredient(rezept, entries, month, rows);
+      expect([JSON.stringify(rezept), server.isInSeason(rezept, gelesen)]).toEqual([JSON.stringify(rezept), startseite]);
+      expect(server.isInSeason(rezept, alle)).toBe(startseite);
+    });
   });
 });

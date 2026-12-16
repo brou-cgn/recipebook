@@ -178,6 +178,20 @@ describe('discoverTopics', () => {
     });
   });
 
+  describe('Filter „In Saison"', () => {
+    test('normalize, hasRecipeRule, count and summary', () => {
+      expect(normalizeRecipeRule({}).inSeason).toBe(false);
+      expect(normalizeRecipeRule({ inSeason: 'ja' }).inSeason).toBe(false);
+      expect(normalizeRecipeRule({ inSeason: true }).inSeason).toBe(true);
+      expect(hasRecipeRule({ inSeason: true })).toBe(true);
+      expect(hasRecipeRule({ inSeason: false })).toBe(false);
+      expect(countRuleCriteria({ inSeason: true, ownPhoto: true })).toEqual({ inhalt: 0, merkmale: 2, zeit: 0 });
+      expect(formatRecipeRule({ inSeason: true })).toBe('in Saison');
+      expect(formatRecipeRule({ mealCategories: { exclude: ['Desserts'] }, ownPhoto: true, inSeason: true }))
+        .toBe('Kategorie nicht: Desserts · eigenes Foto · in Saison');
+    });
+  });
+
   describe('getDiscoverTopicImage', () => {
     test('liefert die getrimmte URL des Themas', async () => {
       getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ imageUrl: ' https://x/a.jpg ' }) });

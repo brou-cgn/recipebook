@@ -21,6 +21,8 @@
  *     lastCooked.includeNever: true = auch nie gekochte Rezepte erfüllen
  *       „Zuletzt gekocht" (ohne Tage: nur nie gekochte); bei 'own' zählt, ob
  *       der Besitzer der Kachel es nie gekocht hat; nicht mit 'followed'
+ *     inSeason: true = mindestens eine Zutat hat im aktuellen Monat Hauptsaison,
+ *       wie „Saisonale Rezepte" auf der Startseite
  *     dateMode: 'all' | 'any' – gelten beide Datumsbedingungen oder eine
  *     scopes: ['all'] | ['own'] | ['followed'] | ['own', 'followed'] –
  *       Datumsbedingungen für alle Aktionen oder nur die eigenen bzw. die der
@@ -120,6 +122,7 @@ export const emptyRecipeRule = () => ({
   ingredientCount: { min: null, max: null },
   titleContains: { include: [], exclude: [] },
   ownPhoto: false,
+  inSeason: false,
   created: { minDays: null, maxDays: null },
   lastCooked: { minDays: null, maxDays: null, includeNever: false },
   dateMode: 'all',
@@ -139,6 +142,7 @@ export const normalizeRecipeRule = (rule) => ({
   ingredientCount: cleanBounds(rule?.ingredientCount),
   titleContains: cleanFilter(rule?.titleContains),
   ownPhoto: rule?.ownPhoto === true,
+  inSeason: rule?.inSeason === true,
   created: cleanRange(rule?.created),
   lastCooked: cleanLastCooked(rule?.lastCooked),
   dateMode: rule?.dateMode === 'any' ? 'any' : 'all',
@@ -154,7 +158,7 @@ export const hasRecipeRule = (rule) => {
   const r = normalizeRecipeRule(rule);
   return filterActive(r.ingredientIds) || filterActive(r.mealCategories) || filterActive(r.cuisines)
     || boundsActive(r.cookingTime) || boundsActive(r.ingredientCount) || filterActive(r.titleContains)
-    || r.ownPhoto || rangeActive(r.created) || lastCookedActive(r.lastCooked);
+    || r.ownPhoto || r.inSeason || rangeActive(r.created) || lastCookedActive(r.lastCooked);
 };
 
 /** Wie viele Kriterien einer Gruppe gesetzt sind (Editor: geöffnete Gruppen, „2 gesetzt"). */
@@ -162,7 +166,8 @@ export const countRuleCriteria = (rule) => {
   const r = normalizeRecipeRule(rule);
   return {
     inhalt: [r.ingredientIds, r.mealCategories, r.cuisines, r.titleContains].filter(filterActive).length,
-    merkmale: [boundsActive(r.cookingTime), boundsActive(r.ingredientCount), r.ownPhoto].filter(Boolean).length,
+    merkmale: [boundsActive(r.cookingTime), boundsActive(r.ingredientCount), r.ownPhoto, r.inSeason]
+      .filter(Boolean).length,
     zeit: [rangeActive(r.created), lastCookedActive(r.lastCooked)].filter(Boolean).length,
   };
 };
@@ -214,6 +219,7 @@ export const formatRecipeRule = (rule) => {
     describeBounds(r.cookingTime, 'Min.'),
     describeBounds(r.ingredientCount, 'Zutat', 'Zutaten'),
     r.ownPhoto ? 'eigenes Foto' : '',
+    r.inSeason ? 'in Saison' : '',
     `${dates}${ownScope}`,
   ].filter(Boolean).join(' · ');
 };

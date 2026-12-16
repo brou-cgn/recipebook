@@ -110,6 +110,9 @@ const monthDayOf = (now = Date.now()) => {
   return `${get('month')}-${get('day')}`;
 };
 
+/** Month (1-12) of the given moment in the app's time zone. */
+const monthOf = (now = Date.now()) => Number(monthDayOf(now).slice(0, 2));
+
 const MONTH_DAY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 /**
@@ -181,8 +184,11 @@ const normalizeScopes = (rule) => {
  *     include = the title contains at least one of them, exclude = none.
  *   ownPhoto: true = the recipe's default image is an uploaded photo, not a
  *     category image (see hasOwnPhoto).
- *     For these four a recipe without the value (no cooking time, no
- *     ingredients, no title, no image) fails the condition, also an exclude.
+ *   inSeason: true = at least one ingredient is in its main season this
+ *     month, as "Saisonale Rezepte" on the start page (see isInSeason).
+ *     For these five a recipe without the value (no cooking time, no
+ *     ingredients, no title, no image, no ingredient with an ID) fails the
+ *     condition, also an exclude.
  *   scopes: ['all'] (default, exclusive) = the date conditions look at
  *     anybody's actions. 'own' and 'followed' can be combined: every user is
  *     judged by the actor's own actions - "created" needs recipe.authorId ===
@@ -199,6 +205,7 @@ const normalizeRecipeRule = (rule) => ({
   ingredientCount: cleanBounds(rule && rule.ingredientCount),
   titleContains: cleanFilter(rule && rule.titleContains),
   ownPhoto: Boolean(rule && rule.ownPhoto === true),
+  inSeason: Boolean(rule && rule.inSeason === true),
   created: cleanRange(rule && rule.created),
   lastCooked: cleanLastCooked(rule && rule.lastCooked),
   dateMode: rule && rule.dateMode === 'any' ? 'any' : 'all',
@@ -214,7 +221,8 @@ const hasRecipeRule = (rule) => {
   const r = normalizeRecipeRule(rule);
   return filterActive(r.ingredientIds) || filterActive(r.mealCategories) ||
     filterActive(r.cuisines) || boundsActive(r.cookingTime) || boundsActive(r.ingredientCount) ||
-    filterActive(r.titleContains) || r.ownPhoto || rangeActive(r.created) || lastCookedActive(r.lastCooked);
+    filterActive(r.titleContains) || r.ownPhoto || r.inSeason || rangeActive(r.created) ||
+    lastCookedActive(r.lastCooked);
 };
 
 const recipeIngredientIds = (recipe) => (Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
@@ -300,11 +308,68 @@ const hasOwnPhoto = (recipe, categoryImages = new Set()) => {
 };
 
 /**
+ * Ingredients as the start page reads them for "Saisonale Rezepte"
+ * (getRecipeIngredients in src/utils/recipeSortIndex.js): plain strings and
+ * entries of type 'ingredient' with a text; headings and entries without a
+ * type are left out.
+ */
+const seasonIngredientItems = (recipe) => {
+  const raw = recipe.ingredients || recipe.zutaten || [];
+  return (Array.isArray(raw) ? raw : [])
+      .filter((item) => typeof item === 'string' || (item && item.type === 'ingredient'))
+      .map((item) => (typeof item === 'string' ?
+        {text: item, ingredientID: undefined} :
+        {text: item.text || '', ingredientID: item.ingredientID || undefined}))
+      .filter((item) => item.text);
+};
+
+const seasonFamily = (value) => String(value || '').trim().toLowerCase();
+
+/**
+ * IDs of the ingredients in their main season in `month`, by the start page's
+ * definition (hasHauptsaisonIngredient in src/utils/recipeSortIndex.js): the
+ * nutrition reference is season-relevant and its seasonalFamily names an
+ * active season matrix entry (case and outer spaces ignored) whose
+ * mainSeasonMonths contain the month. No minimum seasonScore, secondary
+ * season does not count. For a duplicate ingredientID the first row counts.
+ * @param {Array<Object>} entries - seasonMatrix entries
+ * @param {number} month - 1-12
+ * @param {Array<Object>} references - nutritionReferences rows ({ingredientID, seasonRelevant, seasonalFamily})
+ * @return {Set<string>}
+ */
+const seasonIngredientIdsOf = (entries, month, references) => {
+  const families = new Set((Array.isArray(entries) ? entries : [])
+      .filter((e) => e && e.isActive !== false && Array.isArray(e.mainSeasonMonths) &&
+        e.mainSeasonMonths.includes(month))
+      .map((e) => seasonFamily(e.name))
+      .filter(Boolean));
+  const ids = new Set();
+  const seen = new Set();
+  (Array.isArray(references) ? references : []).forEach((ref) => {
+    const id = String((ref && ref.ingredientID) || '').trim();
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    const family = seasonFamily(ref.seasonalFamily);
+    if (ref.seasonRelevant === true && family && families.has(family)) ids.add(id);
+  });
+  return ids;
+};
+
+/**
+ * Whether at least one ingredient of the recipe is in its main season (see
+ * seasonIngredientIdsOf). Ingredients without an ID never count.
+ * @param {Object} recipe
+ * @param {Set<string>} [seasonIngredientIds]
+ */
+const isInSeason = (recipe, seasonIngredientIds = new Set()) =>
+  seasonIngredientItems(recipe).some((item) => item.ingredientID && seasonIngredientIds.has(item.ingredientID));
+
+/**
  * Content criteria (ingredient, category, cuisine, cooking time, number of
- * ingredients, title, own photo) - independent of any user.
+ * ingredients, title, own photo, in season) - independent of any user.
  * @param {Object} recipe
  * @param {Object} r - normalised rule
- * @param {{categoryImages?: Set<string>}} [context] - extra data some criteria need
+ * @param {{categoryImages?: Set<string>, seasonIngredientIds?: Set<string>}} [context] - extra data some criteria need
  */
 const matchesContentFilters = (recipe, r, context = {}) =>
   passesFilter(r.ingredientIds, recipeIngredientIds(recipe)) &&
@@ -313,10 +378,14 @@ const matchesContentFilters = (recipe, r, context = {}) =>
   inBounds(r.cookingTime, cookingMinutes(recipe)) &&
   inBounds(r.ingredientCount, ingredientCount(recipe)) &&
   passesTitle(r.titleContains, recipe.title) &&
-  (!r.ownPhoto || hasOwnPhoto(recipe, context.categoryImages));
+  (!r.ownPhoto || hasOwnPhoto(recipe, context.categoryImages)) &&
+  (!r.inSeason || isInSeason(recipe, context.seasonIngredientIds));
 
 /** Whether the rule needs the category images (see hasOwnPhoto). */
 const usesCategoryImages = (rule) => normalizeRecipeRule(rule).ownPhoto;
+
+/** Whether the rule needs the season matrix and the nutrition references (see isInSeason). */
+const usesSeasonData = (rule) => normalizeRecipeRule(rule).inSeason;
 
 /**
  * "Zuletzt gekocht": cooked within the range, or - with includeNever - never
@@ -793,6 +862,10 @@ module.exports = {
   matchesRecipeRule,
   hasOwnPhoto,
   usesCategoryImages,
+  usesSeasonData,
+  seasonIngredientIdsOf,
+  isInSeason,
+  monthOf,
   ruleKey,
   computeRuleMatches,
   computeRuleResult,

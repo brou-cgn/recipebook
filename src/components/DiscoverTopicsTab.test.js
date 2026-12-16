@@ -341,3 +341,43 @@ describe('Filter „nie gekocht"', () => {
     expect(topicsApi.saveDiscoverTopic).not.toHaveBeenCalled();
   });
 });
+
+describe('Filter „In Saison"', () => {
+  const seasonTopic = { ...topic, recipeRule: { inSeason: true, mealCategories: { exclude: ['Desserts'] } } };
+  const groupOf = (title) => screen.getByText(title, { selector: '.dtt-rule-group-title' }).closest('details');
+  const savedRule = () => topicsApi.normalizeRecipeRule(topicsApi.saveDiscoverTopic.mock.calls[0][0].recipeRule);
+  const checkbox = () => screen.getByLabelText('Nur Rezepte in Saison');
+
+  test('sets and saves the checkbox', async () => {
+    setup([]);
+    fireEvent.click(screen.getByText('Thema hinzufügen'));
+    fireEvent.change(screen.getByLabelText('Rubrik'), { target: { value: 'Saison' } });
+    fireEvent.change(screen.getByLabelText(/Beschreibung/), { target: { value: 'Gerade frisch' } });
+    fireEvent.click(groupOf('Rezeptmerkmale').querySelector('summary'));
+    expect(checkbox()).not.toBeChecked();
+    fireEvent.click(checkbox());
+    expect(screen.getByText('1 gesetzt')).toBeInTheDocument();
+    expect(screen.getByText(/wie bei „Saisonale Rezepte" auf der/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Speichern'));
+
+    await waitFor(() => expect(topicsApi.saveDiscoverTopic).toHaveBeenCalled());
+    expect(savedRule().inSeason).toBe(true);
+  });
+
+  test('summary in the topic list', () => {
+    setup([seasonTopic]);
+    expect(screen.getByText('Kategorie nicht: Desserts · in Saison')).toBeInTheDocument();
+  });
+
+  test('reopening shows the checkbox in the open group, removing it saves false', async () => {
+    setup([seasonTopic]);
+    fireEvent.click(screen.getByText('Kürbis-Zeit'));
+    expect(groupOf('Rezeptmerkmale').open).toBe(true);
+    expect(checkbox()).toBeChecked();
+    fireEvent.click(checkbox());
+    fireEvent.click(screen.getByText('Speichern'));
+
+    await waitFor(() => expect(topicsApi.saveDiscoverTopic).toHaveBeenCalled());
+    expect(savedRule()).toMatchObject({ inSeason: false, mealCategories: { include: [], exclude: ['Desserts'] } });
+  });
+});

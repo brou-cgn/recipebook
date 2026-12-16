@@ -482,6 +482,14 @@ function TopicEditor({ initial, allRecipes, cuisineOptions, categoryOptions, ing
             Nur Rezepte mit eigenem Foto
           </label>
           <p className="dtt-hint">Das Standardbild ist ein hochgeladenes Foto, kein Kategoriebild.</p>
+          <label className="dtt-check">
+            <input type="checkbox" checked={rule.inSeason} onChange={(e) => setRule({ inSeason: e.target.checked })} />
+            Nur Rezepte in Saison
+          </label>
+          <p className="dtt-hint">
+            Mindestens eine Zutat hat im aktuellen Monat Hauptsaison (Saisonmatrix), wie bei „Saisonale Rezepte" auf der
+            Startseite. Die Treffer wechseln mit dem Monat. Zutaten ohne Verknüpfung zur Nährwerttabelle zählen nicht.
+          </p>
         </RuleGroup>
         <RuleGroup title="Zeit und Personen" count={ruleCounts.zeit}>
           <RuleRange title="Erstellt" range={rule.created} onChange={(created) => setRule({ created })} />
