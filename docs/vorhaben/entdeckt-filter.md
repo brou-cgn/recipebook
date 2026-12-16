@@ -35,7 +35,7 @@ Normalisierung, Auswertung, Rotation), `functions/handlers/discover.js` (Nachtla
 | 1 | – | Analyse | erledigt 16.12.2026 |
 | 2 | fix A | „Erstellt“ liest ISO-Datum (`createdAtMillis`), dieser Tracker | PR #3846, gemergt 16.12.2026 (Merge 723278a), Deploy-Lauf 2209 erfolgreich |
 | 2 | fix B | Kachel bleibt bis zum Ende der Anzeige gefüllt (`getRunningTopics`, `rotationRecipeIds`) | PR #3847 (offen) |
-| 2 | feat 1–4 | Kochdauer, Anzahl Zutaten, Titel enthält, eigenes Foto; Editor in Gruppen | Branch `claude/entdeckt-filter-1-4`, PR folgt |
+| 2 | feat 1–4 | Kochdauer, Anzahl Zutaten, Titel enthält, eigenes Foto; Editor in Gruppen | PR #3848 (offen) |
 | 3 | feat 5 | Nie gekocht (`lastCooked.includeNever`) | offen |
 | 4 | feat 6 | In Saison (`inSeason`) | offen, Trefferzahlen je Monat liefert der Eigentümer |
 | 5 | feat 7 | Geschmacksprofil (`tasteProfile`) | offen |
