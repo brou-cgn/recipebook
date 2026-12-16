@@ -1,6 +1,7 @@
 import React from 'react';
 import StarIcon from './icons/StarIcon';
 import { isBase64Image, getRecipeCardImageUrl } from '../utils/imageUtils';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 import './TrendingCard.css';
 import { useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import startseiteTexte from '../i18n/texte/startseite';
@@ -24,10 +25,11 @@ function TrendingCard({ recipe, onSelectRecipe, difficultyIcon = null, timeIcon 
   const t = useTexte(startseiteTexte);
   // Titel in der geltenden Sprache (Mehrsprachigkeit PR 3, hier seit PR 6e)
   const zeigeTitel = useRezeptTitel();
+  const kategorieBilder = useKategorieBilder(recipe);
   if (!recipe) return null;
   const titel = zeigeTitel(recipe);
 
-  const imageUrl = getRecipeCardImageUrl(recipe);
+  const imageUrl = getRecipeCardImageUrl(recipe, kategorieBilder);
 
   const handleClick = () => {
     onSelectRecipe?.(recipe);

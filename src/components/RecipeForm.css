@@ -298,6 +298,13 @@
   margin-bottom: 1.5rem;
 }
 
+/* Kurzer Hinweis unter einem Feld (z. B. was die Kochdauer umfasst); 0-1-1 gegen darkMode.css (Tech-Check A7) */
+.form-group p.recipe-form-field-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
 .form-group-header {
   display: flex;
   justify-content: space-between;

@@ -45,10 +45,20 @@ describe('vorschauZutaten', () => {
 });
 
 describe('vorschauBild', () => {
-  test('nimmt das einzelne Bild, sonst das Standardbild der Galerie', () => {
-    expect(vorschauBild({ image: 'a.jpg', images: [{ url: 'b.jpg', isDefault: true }] })).toBe('a.jpg');
+  // Dieselbe Regel wie alle Ansichten (rezeptBilder.js): die Galerie geht vor dem alten Einzelfeld.
+  // Bis PR 2a (Tech-Check P34) nahm die Vorschau das Einzelfeld zuerst; in den Daten stimmen beide
+  // überein, die Anzeige ändert sich dadurch nicht.
+  test('nimmt das Standardbild der Galerie, sonst das einzelne Bild', () => {
+    expect(vorschauBild({ image: 'a.jpg', images: [{ url: 'b.jpg', isDefault: true }] })).toBe('b.jpg');
     expect(vorschauBild({ images: [{ url: 'b.jpg' }, { url: 'c.jpg', isDefault: true }] })).toBe('c.jpg');
+    expect(vorschauBild({ image: 'a.jpg' })).toBe('a.jpg');
     expect(vorschauBild({})).toBeNull();
+  });
+
+  test('zeigt ohne eigenes Bild das Kategoriebild', () => {
+    const kategorieBilder = [{ id: 'k1', image: 'kategorie.jpg', categories: ['Dessert'] }];
+    expect(vorschauBild({ speisekategorie: ['Dessert'] }, kategorieBilder)).toBe('kategorie.jpg');
+    expect(vorschauBild({ speisekategorie: ['Suppe'] }, kategorieBilder)).toBeNull();
   });
 });
 

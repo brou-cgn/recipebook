@@ -149,3 +149,18 @@ describe('language of the fixed texts (dictionary i18n/texte/druck.js)', () => {
     expect(buildMetadataItems({ kochdauer: 1440 }, {})[0].text).toBe('1440 Min.');
   });
 });
+
+// Tech-Check P34, PR 2a: Rezept ohne image und images, für Formatwahl (Fotoanzahl) und Druck
+describe('getRecipeImages – Rezept ohne eigenes Bild', () => {
+  const KATEGORIEBILDER = [{ id: 'kat-kuchen', image: 'kuchen.jpg', categories: ['Kuchen'] }];
+
+  test('liefert das Kategoriebild als einziges Foto', () => {
+    expect(getRecipeImages({ speisekategorie: ['Kuchen'] }, KATEGORIEBILDER))
+      .toEqual([{ url: 'kuchen.jpg', isDefault: true, kategoriebild: true }]);
+  });
+
+  test('eigene Bilder gehen vor, ohne Treffer bleibt es leer', () => {
+    expect(getRecipeImages({ image: 'eigen.jpg', speisekategorie: ['Kuchen'] }, KATEGORIEBILDER).map((i) => i.url)).toEqual(['eigen.jpg']);
+    expect(getRecipeImages({ speisekategorie: ['Brot'] }, KATEGORIEBILDER)).toEqual([]);
+  });
+});

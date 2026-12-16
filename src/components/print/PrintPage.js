@@ -1,6 +1,7 @@
 import React from 'react';
 import './PrintPage.css';
 import FlowPage from './FlowPage';
+import useKategorieBilder from '../../hooks/useKategorieBilder';
 
 /**
  * PrintPage – the one renderer for a recipe on a print format page. Used by the
@@ -22,5 +23,7 @@ import FlowPage from './FlowPage';
  * plus the preview props of FlowPage (selectedElement, onSelectElement, thumbnail).
  */
 export default function PrintPage(props) {
+  // Ohne eigenes Bild zeigt das Blatt das Kategoriebild (rezeptBilder.js); neu zeichnen, sobald es geladen ist
+  useKategorieBilder(props.recipe);
   return <FlowPage {...props} />;
 }

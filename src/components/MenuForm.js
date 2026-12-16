@@ -13,7 +13,7 @@ import { fileToBase64, compressImage, selectMenuGridImages, buildMenuGridImage, 
 import { uploadMenuGridImage, uploadMenuGridImageDark, deleteMenuGridImage, deleteMenuGridImageDark, isStorageUrl } from '../utils/storageUtils';
 import { DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference, getButtonIcons } from '../utils/customLists';
 import { defaultButtonIcon } from '../utils/defaultButtonIcons';
-import { getCategoryImages } from '../utils/categoryImages';
+import { ladeKategorieBilder } from '../utils/rezeptBilder';
 import { getEvent, subscribeToEvent, subscribeToCustomDrinks, saveCustomDrink, calculateEventDrinks } from '../utils/eventsFirestore';
 import { updateMenu } from '../utils/menuFirestore';
 import { getGuestDisplayName, computeGuestPreferenceMultipliers } from '../utils/guestPreferences';
@@ -1260,17 +1260,6 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
 
     const allRecipeIds = sections.reduce((ids, section) => [...ids, ...section.recipeIds], []);
 
-    const recipeImageMap = {};
-    for (const id of allRecipeIds) {
-      const r = recipes.find(rec => rec.id === id);
-      if (r) {
-        const img = r.images?.[0]?.url || r.image || null;
-        recipeImageMap[id] = img ? img.substring(0, 80) : '(no image)';
-      } else {
-        recipeImageMap[id] = '(recipe not found)';
-      }
-    }
-
     setSavingMenu(true);
     try {
       // ALWAYS auto-generate a grid image from recipe title images to ensure changes are reflected.
@@ -1278,7 +1267,8 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
       let gridImage = null;
       let gridImageDark = null;
       try {
-        const categoryImages = await getCategoryImages();
+        // Einmal geladene Kategoriebilder (rezeptBilder.js), auch für Rezepte ohne eigenes Bild
+        const categoryImages = await ladeKategorieBilder();
 
         const selectedUrls = selectMenuGridImages(sections, recipes, categoryImages);
 

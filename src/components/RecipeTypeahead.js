@@ -5,6 +5,8 @@ import { useListenwerte, useRezeptTitel, useSprache, useTexte } from '../context
 import { titelFassungen } from '../i18n/rezeptTitel';
 import rezeptformularTexte from '../i18n/texte/rezeptformular';
 import allgemeinTexte from '../i18n/texte/allgemein';
+import { rezeptHauptbildUrl } from '../utils/rezeptBilder';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 
 /**
  * RecipeTypeahead component for selecting recipes with fuzzy search
@@ -46,6 +48,8 @@ function RecipeTypeahead({
 
   // Limit to top 10 results for performance
   const displayedRecipes = filteredRecipes.slice(0, 10);
+  // Ohne eigenes Bild das Kategoriebild (rezeptBilder.js)
+  const kategorieBilder = useKategorieBilder(displayedRecipes);
 
   // Reset selected index when filtered recipes change
   useEffect(() => {
@@ -141,9 +145,9 @@ function RecipeTypeahead({
                 onMouseEnter={() => setSelectedIndex(index)}
               >
                 <div className="recipe-typeahead-item-content">
-                  {recipe.image && (
+                  {rezeptHauptbildUrl(recipe, kategorieBilder) && (
                     <img 
-                      src={recipe.image} 
+                      src={rezeptHauptbildUrl(recipe, kategorieBilder)} 
                       alt={zeigeTitel(recipe)}
                       className="recipe-typeahead-image"
                     />

@@ -21,6 +21,14 @@ function loadFunctionsModule(state = {}) {
   const publicGroupIds = state.publicGroupIds || [];
   // Gelesene Rezept-IDs (doc().get()), damit Tests die Obergrenze prüfen können
   const docReads = state.docReads || [];
+  // Kategoriebilder (Tech-Check P34, PR 2a): Dokumente, Lesezugriffe ('index' bzw. die ID)
+  const categoryImages = state.categoryImages || new Map();
+  const categoryReads = state.categoryReads || [];
+  // Rezept-Updates (shareRecipe speichert ein Vorschaubild nur für eigene Bilder)
+  const recipeUpdates = state.recipeUpdates || [];
+  // Storage: abgelegte Dateien und öffentlich gemachte Pfade
+  const storageFiles = state.storageFiles || new Map();
+  const storageSaves = state.storageSaves || [];
 
   const queryResult = async (name, field, value) => {
     if (name === 'groups' && field === 'type' && value === 'public') {
@@ -35,7 +43,11 @@ function loadFunctionsModule(state = {}) {
       if (!entry) return {empty: true, docs: []};
       return {
         empty: false,
-        docs: [{id: entry.id, data: () => entry.data}],
+        docs: [{
+          id: entry.id,
+          data: () => entry.data,
+          ref: {update: async (felder) => recipeUpdates.push({id: entry.id, felder})},
+        }],
       };
     }
     if (name === 'menus') {
@@ -61,7 +73,22 @@ function loadFunctionsModule(state = {}) {
         limit: () => ({get: () => queryResult(name, field, value)}),
         get: () => queryResult(name, field, value),
       }),
+      // Index der Kategoriebilder: nur die ausgewählten Felder, ohne Bilddaten
+      select: (...felder) => ({
+        limit: () => ({
+          get: async () => {
+            categoryReads.push('index');
+            const docs = name === 'categoryImages' ? [...categoryImages].map(([id, daten]) => ({
+              id,
+              data: () => Object.fromEntries(felder.filter((f) => f in daten).map((f) => [f, daten[f]])),
+            })) : [];
+            return {empty: docs.length === 0, docs};
+          },
+        }),
+      }),
       doc: (id) => ({
+        id,
+        sammlung: name,
         get: async () => {
           docReads.push(id);
           const data = recipesById.get(id);
@@ -75,6 +102,12 @@ function loadFunctionsModule(state = {}) {
     }),
     doc: () => ({
       get: async () => ({exists: false, data: () => ({})}),
+    }),
+    getAll: async (...refs) => refs.map((ref) => {
+      if (ref.sammlung !== 'categoryImages') throw new Error(`getAll: unerwartet ${ref.sammlung}`);
+      categoryReads.push(ref.id);
+      const daten = categoryImages.get(ref.id);
+      return {id: ref.id, exists: Boolean(daten), data: () => daten};
     }),
     runTransaction: async (handler) => handler({
       get: async () => ({exists: false, data: () => ({})}),
@@ -117,7 +150,17 @@ function loadFunctionsModule(state = {}) {
         initializeApp: () => {},
         firestore,
         auth: () => ({getUser: async () => ({uid: 'u1'})}),
-        storage: () => ({bucket: () => ({file: () => ({})})}),
+        storage: () => ({bucket: () => ({
+          name: 'test-bucket',
+          file: (pfad) => ({
+            exists: async () => [storageFiles.has(pfad)],
+            save: async (inhalt) => {
+              storageFiles.set(pfad, inhalt);
+              storageSaves.push(pfad);
+            },
+            makePublic: async () => {},
+          }),
+        })}),
         messaging: () => ({sendEachForMulticast: async () => ({successCount: 0})}),
       });
     }
@@ -611,4 +654,200 @@ test('getGuestRecipes bleibt Gästen vorbehalten', async () => {
       () => mod.getGuestRecipes({auth: {uid: 'u1', token: {firebase: {sign_in_provider: 'password'}}}, data: {}}),
       (err) => err instanceof MockHttpsError && err.code === 'permission-denied',
   );
+});
+
+// Kategoriebilder (Tech-Check P34, PR 2a): Ein Rezept ohne eigenes Bild zeigt das Bild seiner
+// Speisekategorie. Besucher ohne Anmeldung dürfen categoryImages nicht lesen; die Freigaben
+// liefern die nötigen Bilder mit, jedes einmal je Antwort, und lesen nichts, solange jedes
+// Rezept ein eigenes Bild hat.
+const KUCHEN_BILD = 'data:image/png;base64,S1VDSEVO';
+const SUPPE_BILD = 'data:image/png;base64,U1VQUEU=';
+const KATEGORIEBILDER = () => new Map([
+  ['kat-kuchen', {image: KUCHEN_BILD, categories: ['Kuchen', 'Gebäck'], order: 1}],
+  ['kat-suppe', {image: SUPPE_BILD, categories: ['Suppe'], order: 0}],
+  ['kat-salat', {image: 'data:image/png;base64,U0FMQVQ=', categories: ['Salat'], order: 2}],
+]);
+
+test('getSharedRecipeByShareId liefert für ein Rezept ohne Bild sein Kategoriebild mit', async () => {
+  const categoryReads = [];
+  const {mod} = loadFunctionsModule({
+    categoryImages: KATEGORIEBILDER(),
+    categoryReads,
+    recipesByShareId: new Map([[SHARE_ID, {id: 'r1', data: {title: 'Apfelkuchen', speisekategorie: ['Kuchen']}}]]),
+  });
+
+  const result = await mod.getSharedRecipeByShareId({data: {shareId: SHARE_ID}});
+
+  assert.deepEqual(result, {
+    recipe: {id: 'r1', title: 'Apfelkuchen', speisekategorie: ['Kuchen']},
+    kategorieBilder: [{id: 'kat-kuchen', image: KUCHEN_BILD, categories: ['Kuchen', 'Gebäck'], order: 1}],
+  });
+  // Index ohne Bilddaten, dann nur das gebrauchte Bild
+  assert.deepEqual(categoryReads, ['index', 'kat-kuchen']);
+});
+
+test('Freigaben mit eigenen Bildern bleiben wie bisher und lesen keine Kategoriebilder', async () => {
+  const categoryReads = [];
+  const {mod} = loadFunctionsModule({
+    categoryImages: KATEGORIEBILDER(),
+    categoryReads,
+    menusByShareId: new Map([[SHARE_ID, {id: 'm1', data: {sections: [{recipeIds: ['r2', 'r3']}]}}]]),
+    recipesByShareId: new Map([[SHARE_ID, {
+      id: 'r1',
+      data: {title: 'Apfelkuchen', speisekategorie: ['Kuchen'], image: 'https://example.com/a.jpg'},
+    }]]),
+    recipesById: new Map([
+      ['r2', {title: 'Suppe', speisekategorie: 'Suppe', images: [{url: 'https://example.com/s.jpg', isDefault: true}]}],
+      ['r3', {title: 'Salat', speisekategorie: ['Salat'], image: 'https://example.com/b.jpg'}],
+    ]),
+  });
+
+  const einzeln = await mod.getSharedRecipeByShareId({data: {shareId: SHARE_ID}});
+  const ausMenue = await mod.getSharedRecipesByIds({data: {shareId: SHARE_ID, recipeIds: ['r2', 'r3']}});
+
+  assert.equal('kategorieBilder' in einzeln, false);
+  assert.equal('kategorieBilder' in ausMenue, false);
+  assert.equal(einzeln.recipe.image, 'https://example.com/a.jpg');
+  assert.deepEqual(categoryReads, []);
+});
+
+test('getSharedRecipesByIds liefert jedes Kategoriebild einmal, auch für mehrere Rezepte', async () => {
+  const categoryReads = [];
+  const {mod} = loadFunctionsModule({
+    categoryImages: KATEGORIEBILDER(),
+    categoryReads,
+    menusByShareId: new Map([[SHARE_ID, {id: 'm1', data: {sections: [
+      {name: 'Vorspeise', recipeIds: ['suppe']},
+      {name: 'Dessert', recipeIds: ['kuchen1', 'kuchen2', 'eigen']},
+    ]}}]]),
+    recipesById: new Map([
+      ['suppe', {title: 'Kürbissuppe', speisekategorie: ['Suppe']}],
+      // erste Kategorie ohne Bild, die zweite hat eins
+      ['kuchen1', {title: 'Zimtschnecken', speisekategorie: ['Frühstück', 'Gebäck']}],
+      ['kuchen2', {title: 'Apfelkuchen', speisekategorie: 'Kuchen', images: []}],
+      ['eigen', {title: 'Tiramisu', speisekategorie: ['Kuchen'], image: 'https://example.com/t.jpg'}],
+    ]),
+  });
+
+  const result = await mod.getSharedRecipesByIds({
+    data: {shareId: SHARE_ID, recipeIds: ['suppe', 'kuchen1', 'kuchen2', 'eigen']},
+  });
+
+  // Rezepte unverändert (nichts wird ins Rezept geschrieben), Bilder in ihrer Reihenfolge
+  assert.deepEqual(result.recipes.map((r) => [r.id, r.image]), [
+    ['suppe', undefined], ['kuchen1', undefined], ['kuchen2', undefined], ['eigen', 'https://example.com/t.jpg'],
+  ]);
+  assert.deepEqual(result.kategorieBilder.map((b) => b.id), ['kat-suppe', 'kat-kuchen']);
+  assert.deepEqual(categoryReads.filter((r) => r === 'kat-kuchen'), ['kat-kuchen']);
+  assert.equal(categoryReads.includes('kat-salat'), false);
+});
+
+test('getSharedLinkedRecipes liefert die Kategoriebilder der verlinkten Rezepte ohne Bild', async () => {
+  const {mod} = loadFunctionsModule({
+    categoryImages: KATEGORIEBILDER(),
+    recipesByShareId: new Map([[SHARE_ID, {
+      id: 'geteilt',
+      data: {title: 'Menü-Suppe', image: 'https://example.com/m.jpg', ingredients: ['#recipe:brühe:Brühe']},
+    }]]),
+    recipesById: new Map([['brühe', {title: 'Gemüsebrühe', speisekategorie: ['Suppe']}]]),
+  });
+
+  const result = await mod.getSharedLinkedRecipes({data: {shareId: SHARE_ID}});
+
+  assert.deepEqual(result.recipes.map((r) => r.id), ['brühe']);
+  assert.deepEqual(result.kategorieBilder, [{id: 'kat-suppe', image: SUPPE_BILD, categories: ['Suppe'], order: 0}]);
+});
+
+test('Ein Kategoriebild-Eintrag ohne Bilddaten zählt nicht, es gilt die nächste Kategorie', async () => {
+  const kategorien = KATEGORIEBILDER();
+  kategorien.set('kat-leer', {image: '', categories: ['Frühstück'], order: -1});
+  const {mod} = loadFunctionsModule({
+    categoryImages: kategorien,
+    recipesByShareId: new Map([[SHARE_ID, {id: 'r1', data: {title: 'Zimtschnecken', speisekategorie: ['Frühstück', 'Gebäck']}}]]),
+  });
+
+  const result = await mod.getSharedRecipeByShareId({data: {shareId: SHARE_ID}});
+
+  assert.deepEqual(result.kategorieBilder.map((b) => b.id), ['kat-kuchen']);
+});
+
+test('getGuestRecipes bleibt unverändert: Gäste lesen Kategoriebilder selbst (angemeldet, anonym)', async () => {
+  const categoryReads = [];
+  const {mod} = loadFunctionsModule({
+    categoryImages: KATEGORIEBILDER(),
+    categoryReads,
+    recipesById: new Map([['ohne', {title: 'Kürbissuppe', speisekategorie: ['Suppe']}]]),
+  });
+
+  const result = await mod.getGuestRecipes({
+    auth: {uid: 'gast', token: {firebase: {sign_in_provider: 'anonymous'}}},
+    data: {},
+  });
+
+  assert.deepEqual(result, {recipes: [{id: 'ohne', title: 'Kürbissuppe', speisekategorie: ['Suppe']}]});
+  assert.deepEqual(categoryReads, []);
+});
+
+const WHATSAPP_UA = 'WhatsApp/2.23.20.0';
+
+test('shareRecipe: Vorschaubild aus dem Kategoriebild, ohne es ins Rezept zu schreiben', async () => {
+  const recipeUpdates = [];
+  const storageSaves = [];
+  const storageFiles = new Map();
+  const {mod} = loadFunctionsModule({
+    categoryImages: KATEGORIEBILDER(),
+    recipeUpdates,
+    storageSaves,
+    storageFiles,
+    recipesByShareId: new Map([[SHARE_ID, {id: 'r1', data: {title: 'Apfelkuchen', speisekategorie: ['Kuchen']}}]]),
+  });
+
+  const erster = createShareRes();
+  await mod.shareRecipe(shareRequest(WHATSAPP_UA), erster);
+  const zweiter = createShareRes();
+  await mod.shareRecipe(shareRequest(WHATSAPP_UA), zweiter);
+
+  const bild = erster.body.match(/<meta property="og:image" content="([^"]+)">/)[1];
+  assert.match(bild, /^https:\/\/storage\.googleapis\.com\/test-bucket\/thumbnails\/kategorie_kat-kuchen_[0-9a-f]{16}\.jpg$/);
+  assert.match(zweiter.body, new RegExp(`<meta property="og:image" content="${bild.replace(/[.]/g, '\\.')}">`));
+  // einmal abgelegt, beim zweiten Abruf wiederverwendet; das Rezept bleibt unverändert
+  assert.equal(storageSaves.length, 1);
+  assert.deepEqual(recipeUpdates, []);
+});
+
+test('shareRecipe: eigenes Bild wie bisher (Vorschaubild ins Rezept), auch nur in images', async () => {
+  const recipeUpdates = [];
+  const categoryReads = [];
+  const {mod} = loadFunctionsModule({
+    categoryImages: KATEGORIEBILDER(),
+    categoryReads,
+    recipeUpdates,
+    recipesByShareId: new Map([[SHARE_ID, {id: 'r1', data: {
+      title: 'Apfelkuchen',
+      speisekategorie: ['Kuchen'],
+      images: [{url: 'data:image/jpeg;base64,QUJD', isDefault: true}],
+    }}]]),
+  });
+
+  const res = createShareRes();
+  await mod.shareRecipe(shareRequest(WHATSAPP_UA), res);
+
+  assert.equal(recipeUpdates.length, 1);
+  assert.match(recipeUpdates[0].felder.imageThumbnail, /^https:\/\/storage\.googleapis\.com\/test-bucket\/thumbnails\/r1_/);
+  assert.match(res.body, new RegExp(`<meta property="og:image" content="${recipeUpdates[0].felder.imageThumbnail}">`));
+  assert.deepEqual(categoryReads, []);
+});
+
+test('shareRecipe: ohne eigenes Bild und ohne Kategoriebild bleibt das Logo', async () => {
+  const {mod} = loadFunctionsModule({
+    categoryImages: KATEGORIEBILDER(),
+    recipesByShareId: new Map([[SHARE_ID, {id: 'r1', data: {title: 'Brot', speisekategorie: ['Brot']}}]]),
+  });
+
+  const res = createShareRes();
+  await mod.shareRecipe(shareRequest(WHATSAPP_UA), res);
+
+  assert.equal(res.statusCode, 200);
+  assert.ok(!res.body.includes('thumbnails/'));
+  assert.match(res.body, /<meta property="og:image" content="https:\/\/[^"]+">/);
 });

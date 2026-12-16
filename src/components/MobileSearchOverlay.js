@@ -13,6 +13,8 @@ import { splitIntoTwoRows, reorderActiveFirst } from '../utils/pillCarousel';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import useListenName, { useListenNamenSuche, passtZurSuche } from '../hooks/useListenName';
+import { rezeptHauptbildUrl } from '../utils/rezeptBilder';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 
 const DEBOUNCE_DELAY_MS = 200;
 // Delay in ms before auto-focusing the input – gives the slide-up animation
@@ -239,6 +241,8 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
     debouncedTerm,
     (recipe) => titelFassungen(recipe, inhalteUebersetzen).join(' · ')
   );
+  // Kacheln ohne eigenes Bild zeigen das Kategoriebild (rezeptBilder.js); geladen erst bei offener Suche
+  const kategorieBilder = useKategorieBilder(isOpen ? filteredRecipes : []);
 
   const handleSelect = useCallback((recipe) => {
     onClose();
@@ -501,8 +505,8 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
                   onClick={() => handleSelect(recipe)}
                 >
                   <div className="mobile-search-tile-image">
-                    {recipe.image ? (
-                      <img src={recipe.image} alt="" aria-hidden="true" />
+                    {rezeptHauptbildUrl(recipe, kategorieBilder) ? (
+                      <img src={rezeptHauptbildUrl(recipe, kategorieBilder)} alt="" aria-hidden="true" />
                     ) : (
                       <span className="mobile-search-tile-placeholder" aria-hidden="true">
                         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">

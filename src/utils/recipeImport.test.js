@@ -72,7 +72,8 @@ describe('recipeImport', () => {
       expect(result.title).toBe('Minimal Recipe');
       expect(result.portionen).toBe(4);
       expect(result.schwierigkeit).toBe(3);
-      expect(result.kochdauer).toBe(30);
+      // Keine Kochdauer angegeben: Das Feld fehlt (kein Ersatzwert 30, nicht 1 aus parseNumber)
+      expect(result).not.toHaveProperty('kochdauer');
       expect(result.image).toBe('');
       expect(result.speisekategorie).toBe('');
     });

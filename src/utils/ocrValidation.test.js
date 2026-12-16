@@ -76,10 +76,9 @@ describe('ocrValidation', () => {
       expect(result.warnings).toContain('Portionenanzahl nicht erkannt (Standard: 4 verwendet)');
     });
 
-    test('detects missing cooking time (default used)', () => {
+    test('detects missing cooking time (field absent, no default)', () => {
       const recipe = {
         title: 'Test Recipe',
-        kochdauer: 30, // Default value
         portionen: 6,
         ingredients: ['Mehl'],
         steps: ['Mix']
@@ -88,7 +87,22 @@ describe('ocrValidation', () => {
       const result = validateOcrResult(recipe);
 
       expect(result.detected.cookingTime).toBe(false);
-      expect(result.warnings).toContain('Zubereitungsdauer nicht erkannt (Standard: 30 Minuten verwendet)');
+      expect(result.warnings).toContain('Kochdauer nicht erkannt (Feld bleibt leer)');
+    });
+
+    test('treats 30 minutes as a real value now that 30 is no default any more', () => {
+      const recipe = {
+        title: 'Test Recipe',
+        kochdauer: 30,
+        portionen: 6,
+        ingredients: ['Mehl'],
+        steps: ['Mix']
+      };
+
+      const result = validateOcrResult(recipe);
+
+      expect(result.detected.cookingTime).toBe(true);
+      expect(result.warnings.join(' ')).not.toMatch(/Kochdauer nicht erkannt/);
     });
 
     test('marks recipe as invalid when no ingredients', () => {
