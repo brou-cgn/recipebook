@@ -54,12 +54,15 @@ erzwungen — wo das gilt, steht die Datei dabei.
   `defaultButtonIcon(key, isDarkMode)`, kein eingetipptes Wort: Sonst blitzt der Text auf, bis die
   gepflegten Icons geladen sind. Der Knopf trägt seinen Namen über `aria-label` oder den `alt`-Text
   des Bildes. Erzwungen durch `src/utils/defaultButtonIcons.test.js`.
-- **Farben nur über Tokens.** Komponenten-CSS nutzt `var(--color-…)` aus `src/tokens.css`,
+- **Farben nur über Tokens** (Tech-Check A5). Komponenten-CSS nutzt `var(--color-…)` aus `src/tokens.css`,
   keine Hex-Farben; Light und Dark sind dort je Token definiert, ein Eintrag in `darkMode.css`
   ist dann nicht nötig. Neue Dark-Mode-Regeln in `darkMode.css` nicht ergänzen. Fehlt ein Token,
   in `tokens.css` mit beiden Werten anlegen. Erzwungen durch `src/colorTokenPolicy.test.js`
   (Baseline je Datei, darf nur sinken: wer Farben migriert, senkt den Wert; für `darkMode.css`
-  zählt die Zahl der Dark-Selektoren).
+  zählt die Zahl der Dark-Selektoren). Wer dort einen Wert senkt, setzt A5 teilweise um, auch wenn
+  der PR nur eine Farbe auf Wunsch ändert: im Tech-Check-Dashboard bei A5 alte und neue Werte
+  nachtragen und den PR unter den Umsetzungen eintragen (siehe `CLAUDE.md`); in der PR-Vorlage den
+  Tech-Check-Punkt dann nicht als „nicht betroffen“ abhaken.
 - **Textfarben auf `p`, `span`, `label`, `li` im Dunkelmodus** (Tech-Check A7): `darkMode.css` setzt
   sie pauschal auf `#e8e8e8` (`[data-theme="dark"] span` usw., Spezifität 0-1-1). Eine Token-Farbe
   mit nur einer Klasse (`.hinweis { color: var(--color-danger) }`) verliert dagegen und wird im
