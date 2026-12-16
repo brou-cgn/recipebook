@@ -76,6 +76,7 @@ import { formatiereDatum } from '../i18n/format';
 import useRezeptInhalt from '../hooks/useRezeptInhalt';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
+import Scrollbalken from './Scrollbalken';
 import {
   INGREDIENT_MATCH_CREATE_NEW_OPTION,
   INGREDIENT_MATCH_IGNORE_OPTION,
@@ -164,6 +165,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const [showStickyTitle, setShowStickyTitle] = useState(false);
   const [stickyTitleTop, setStickyTitleTop] = useState(0);
   const stepsContainerRef = useRef(null);
+  const cookingIngredientsRef = useRef(null);
   // Tracks whether cooking mode was auto-activated by a landscape rotation
   const landscapeAutoActivatedRef = useRef(false);
   // Carousel refs
@@ -2017,9 +2019,12 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
             )}
 
             {/* Ingredients list */}
-            <section className="cooking-mode-ingredients">
+            <section className="cooking-mode-ingredients" ref={cookingIngredientsRef}>
+              {/* Eigener Balken: Hochkant klebt die Kopfzeile „Zutaten für … / Portionen“ oben im Sheet, und unten
+                  liegt der Home-Indikator im Innenabstand; der native liefe über beides (Scrollbalken.js) */}
+              <Scrollbalken bereichRef={cookingIngredientsRef} />
               {showCookingRail && <h2 className="cooking-mode-landscape-title">{titel}</h2>}
-              <div className="section-header">
+              <div className="section-header" data-scrollbalken-leiste="oben">
                 <h2>{tAnsicht('zutatenFuer')}</h2>
                 {recipe.portionen && (
                   <div className="serving-control">
@@ -2479,6 +2484,10 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
                 style={{ top: stickyTitleTop }}
                 aria-hidden="true"
                 title={titel}
+                // Gehört zur Kopfzeile: Der Scrollbalken beginnt darunter, auch solange er noch ausgeblendet ist
+                // (sonst spränge die Spur, wenn er beim Scrollen erscheint; Scrollbalken.js)
+                data-scrollbalken-leiste="oben"
+                data-scrollbalken-reservieren=""
               >
                 <span className="recipe-sticky-title__text" data-title={titel} />
               </div>

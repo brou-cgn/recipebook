@@ -1,0 +1,71 @@
+/* Eigener Scrollbalken (Scrollbalken.js): läuft zwischen Kopfzeile und Bottom-Bar statt über die volle
+   Bildschirmhöhe, wie in der Fotos-App (Rückmeldung 16.12.2026). Den nativen schaltet das Attribut erst ab, wenn
+   der eigene läuft (an <html> für die Seite, sonst am Scrollbereich). scrollbar-width vererbt sich nicht: andere
+   Scrollbereiche behalten ihren Balken. */
+[data-eigener-scrollbalken] {
+  scrollbar-width: none;
+}
+
+[data-eigener-scrollbalken]::-webkit-scrollbar {
+  display: none;
+}
+
+/* Ebene über dem Seiteninhalt und den runden Knöpfen (1101), unter Bottom-Bar (1200), offenem Kopfzeilen-Menü
+   (1250) und Overlays (ab 1300). Lage und Länge des Daumens setzt das Skript in Viewport-Koordinaten; der
+   Innenabstand ist nur Messwert für Statusleiste und Home-Indikator (env() lässt sich nicht direkt lesen). */
+.scrollbalken {
+  position: fixed;
+  top: 0;
+  right: calc(3px + env(safe-area-inset-right, 0px));
+  bottom: 0;
+  z-index: 1150;
+  width: 3px;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.scrollbalken--sichtbar {
+  opacity: 1;
+  transition: opacity 0.1s ease;
+}
+
+/* Kein display hier, sonst wirkt `hidden` nicht (nichts zu scrollen) */
+.scrollbalken__daumen {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--color-scrollbalken);
+  pointer-events: none;
+  will-change: transform;
+  transition: width 0.15s ease;
+}
+
+/* Greiffläche zum Halten und Ziehen: breiter als der sichtbare Balken, nur solange er zu sehen ist */
+.scrollbalken__daumen::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: -3px;
+  bottom: -8px;
+  left: -21px;
+}
+
+.scrollbalken--sichtbar .scrollbalken__daumen {
+  pointer-events: auto;
+}
+
+/* Gegriffen: breiter und kräftiger, wie der native Balken beim Ziehen */
+.scrollbalken--zieht .scrollbalken__daumen {
+  width: 7px;
+  background: var(--color-scrollbalken-aktiv);
+}
+
+@media print {
+  .scrollbalken {
+    display: none;
+  }
+}
