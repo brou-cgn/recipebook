@@ -271,3 +271,73 @@ describe('Filter Kochdauer, Anzahl Zutaten, Titel enthält, eigenes Foto', () =>
     expect(topicsApi.saveDiscoverTopic).not.toHaveBeenCalled();
   });
 });
+
+describe('Filter „nie gekocht"', () => {
+  const neverTopic = {
+    ...topic,
+    recipeRule: { lastCooked: { minDays: 365, maxDays: null, includeNever: true }, scopes: ['own'] },
+  };
+  const groupOf = (title) => screen.getByText(title, { selector: '.dtt-rule-group-title' }).closest('details');
+  const savedRule = () => topicsApi.normalizeRecipeRule(topicsApi.saveDiscoverTopic.mock.calls[0][0].recipeRule);
+  const checkbox = () => screen.getByLabelText('Nie gekochte Rezepte einschließen');
+
+  test('sets and saves the checkbox without days', async () => {
+    setup([]);
+    fireEvent.click(screen.getByText('Thema hinzufügen'));
+    fireEvent.change(screen.getByLabelText('Rubrik'), { target: { value: 'Neu' } });
+    fireEvent.change(screen.getByLabelText(/Beschreibung/), { target: { value: 'Noch nie gekocht' } });
+    fireEvent.click(groupOf('Zeit und Personen').querySelector('summary'));
+    expect(checkbox()).not.toBeChecked();
+    fireEvent.click(checkbox());
+    expect(screen.getByText('1 gesetzt')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Speichern'));
+
+    await waitFor(() => expect(topicsApi.saveDiscoverTopic).toHaveBeenCalled());
+    expect(savedRule().lastCooked).toEqual({ minDays: null, maxDays: null, includeNever: true });
+  });
+
+  test('the old hint is gone, the new one explains the scopes', () => {
+    setup([]);
+    fireEvent.click(screen.getByText('Thema hinzufügen'));
+    expect(screen.queryByText(/Nie gekochte Rezepte erfüllen keine Bedingung/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Mit Haken und ohne Tage: nur nie gekochte/)).toBeInTheDocument();
+  });
+
+  test('summary in the topic list', () => {
+    setup([neverTopic]);
+    expect(screen.getByText('gekocht vor mind. 365 Tagen oder nie (eigene)')).toBeInTheDocument();
+  });
+
+  test('reopening shows the checkbox with the days; changing the days keeps it', async () => {
+    setup([neverTopic]);
+    fireEvent.click(screen.getByText('Kürbis-Zeit'));
+    expect(groupOf('Zeit und Personen').open).toBe(true);
+    expect(checkbox()).toBeChecked();
+    expect(screen.getByLabelText('Zuletzt gekocht: mindestens Tage')).toHaveValue(365);
+    fireEvent.change(screen.getByLabelText('Zuletzt gekocht: mindestens Tage'), { target: { value: '180' } });
+    fireEvent.click(screen.getByText('Speichern'));
+
+    await waitFor(() => expect(topicsApi.saveDiscoverTopic).toHaveBeenCalled());
+    expect(savedRule().lastCooked).toEqual({ minDays: 180, maxDays: null, includeNever: true });
+  });
+
+  test('removes the checkbox again', async () => {
+    setup([neverTopic]);
+    fireEvent.click(screen.getByText('Kürbis-Zeit'));
+    fireEvent.click(checkbox());
+    fireEvent.click(screen.getByText('Speichern'));
+
+    await waitFor(() => expect(topicsApi.saveDiscoverTopic).toHaveBeenCalled());
+    expect(savedRule().lastCooked).toEqual({ minDays: 365, maxDays: null, includeNever: false });
+  });
+
+  test('with "Aktionen der Gefolgten" the editor shows the message and does not save', () => {
+    setup([neverTopic]);
+    fireEvent.click(screen.getByText('Kürbis-Zeit'));
+    fireEvent.click(screen.getByLabelText('Aktionen der Gefolgten'));
+    fireEvent.click(screen.getByText('Speichern'));
+    expect(screen.getByText('„Nie gekochte einschließen" lässt sich nicht mit „Aktionen der Gefolgten" kombinieren.'))
+      .toBeInTheDocument();
+    expect(topicsApi.saveDiscoverTopic).not.toHaveBeenCalled();
+  });
+});

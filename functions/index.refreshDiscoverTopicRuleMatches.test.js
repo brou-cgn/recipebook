@@ -1,8 +1,8 @@
 /**
  * Tests for refreshDiscoverTopicRuleMatches (03:30): extra collections are
- * read only when a rule needs them - cook dates for "Zuletzt gekocht", the
- * category images for "Eigenes Foto", the latter with where and limit so the
- * embedded data: images are not loaded.
+ * read only when a rule needs them - cook dates for "Zuletzt gekocht" (also
+ * "nie gekocht"), the category images for "Eigenes Foto", the latter with
+ * where and limit so the embedded data: images are not loaded.
  */
 
 const test = require('node:test');
@@ -126,4 +126,17 @@ test('several topics, one with "Eigenes Foto": the category images are read once
   assert.deepEqual([...updates.foto.recipeIds].sort(), ['eigen', 'lang']);
   assert.deepEqual([...updates.schnell.recipeIds].sort(), ['eigen', 'eingebettet', 'kategorieLink']);
   assert.deepEqual(updates.gekocht.recipeIds, ['eigen']);
+});
+
+test('"nie gekocht" reads the cook dates; scope own stores the never cooked recipes without user IDs', async () => {
+  db.discoverTopics.alle = {recipeRule: {lastCooked: {includeNever: true}, mealCategories: {exclude: ['Drinks']}}};
+  db.discoverTopics.eigene = {recipeRule: {lastCooked: {includeNever: true}, scopes: ['own']}};
+  await refresh();
+  assert.equal(readsOf('cookDates').length, 1, 'read once for all topics');
+  // scope all: "eigen" was cooked by somebody
+  assert.deepEqual([...updates.alle.recipeIds].sort(), ['kategorieLink', 'lang']);
+  assert.deepEqual(updates.alle.autoRecipeUncooked, marker('delete'));
+  // scope own: every recipe is never cooked by somebody; who that is, is decided at the rotation
+  assert.deepEqual([...updates.eigene.autoRecipeUncooked].sort(), ['eigen', 'eingebettet', 'kategorieLink', 'lang']);
+  assert.deepEqual(updates.eigene.autoRecipeOwners, marker('delete'));
 });

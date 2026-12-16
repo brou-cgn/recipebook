@@ -26,6 +26,11 @@ const REGELN = [
   { created: { minDays: 1095 } },
   { lastCooked: { minDays: 365, maxDays: 365 }, dateScope: 'own' },
   { created: { maxDays: 30 }, lastCooked: { minDays: 0 }, dateMode: 'any', scopes: ['followed', 'own'] },
+  { lastCooked: { includeNever: true } },
+  { lastCooked: { includeNever: 'ja' } },
+  { lastCooked: { minDays: 365, includeNever: true }, scopes: ['own'] },
+  { created: { minDays: 1095 }, lastCooked: { includeNever: true }, dateMode: 'any' },
+  { lastCooked: { includeNever: true }, scopes: ['followed'] },
   {
     ingredientIds: { include: ['Zitrone'] }, mealCategories: { exclude: ['Drinks'] }, cuisines: { include: ['Italienisch'] },
     cookingTime: { min: 0, max: 20 }, ingredientCount: { max: 5 }, titleContains: { include: ['zitron'] },

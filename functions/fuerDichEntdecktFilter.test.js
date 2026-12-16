@@ -1,6 +1,7 @@
 /**
  * Rezepte-Regel der Themen von „Für dich entdeckt“: Filter Kochdauer, Anzahl
- * Zutaten, Titel enthält und eigenes Foto (docs/vorhaben/entdeckt-filter.md).
+ * Zutaten, Titel enthält, eigenes Foto und „nie gekocht“
+ * (docs/vorhaben/entdeckt-filter.md).
  * Je Filter: Treffer, kein Treffer, fehlender Wert, Kombination mit einem alten
  * Filter; dazu: alte Regeln behalten ihre Treffer.
  */
@@ -8,8 +9,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  normalizeRecipeRule, hasRecipeRule, matchesRecipeRule, computeRuleMatches, ruleKey,
-  hasOwnPhoto, usesCategoryImages,
+  normalizeRecipeRule, hasRecipeRule, matchesRecipeRule, computeRuleMatches, computeRuleResult, ruleKey,
+  hasOwnPhoto, usesCategoryImages, isActorScoped, usesOwnNeverCooked, recipeAvailableToUser,
 } = require('./fuerDichEntdecktRotation');
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -220,7 +221,12 @@ test('old rules keep their matches', () => {
   const byUser = new Map([['a', new Map([['u1', NOW - 365 * DAY]])]]);
   for (const [rule, expected] of OLD_RULES) {
     assert.deepEqual(computeRuleMatches(rule, RECIPES, lastCooked, NOW, byUser), expected, JSON.stringify(rule));
+    assert.deepEqual(computeRuleResult(rule, RECIPES, lastCooked, NOW, byUser).uncooked, [], JSON.stringify(rule));
     assert.equal(usesCategoryImages(rule), false);
+    assert.equal(usesOwnNeverCooked(rule), false);
+    // includeNever: false written explicitly changes nothing
+    const explicit = {...rule, lastCooked: {...rule.lastCooked, includeNever: false}};
+    assert.deepEqual(computeRuleMatches(explicit, RECIPES, lastCooked, NOW, byUser), expected, JSON.stringify(explicit));
   }
 });
 
@@ -229,4 +235,106 @@ test('ruleKey: an unchanged old rule gets the same key every time, new filters c
   assert.equal(ruleKey(rule), ruleKey(normalizeRecipeRule(rule)));
   assert.notEqual(ruleKey(rule), ruleKey({...rule, cookingTime: {max: 20}}));
   assert.notEqual(ruleKey(rule), ruleKey({...rule, ownPhoto: true}));
+  assert.equal(ruleKey(rule), ruleKey({...rule, lastCooked: {includeNever: false}}));
+  assert.notEqual(ruleKey(rule), ruleKey({...rule, lastCooked: {includeNever: true}}));
+});
+
+// Filter 5: „Zuletzt gekocht“ mit „nie gekocht“.
+// Cook dates of RECIPES: a by u1 a year ago, b by u2 ten days ago; c, d, e never.
+const LAST_COOKED = new Map([['a', NOW - 365 * DAY], ['b', NOW - 10 * DAY]]);
+const BY_USER = new Map([['a', new Map([['u1', NOW - 365 * DAY]])], ['b', new Map([['u2', NOW - 10 * DAY]])]]);
+
+test('nie gekocht: normalize and hasRecipeRule', () => {
+  assert.deepEqual(normalizeRecipeRule({}).lastCooked, {minDays: null, maxDays: null, includeNever: false});
+  assert.equal(normalizeRecipeRule({lastCooked: {includeNever: 'ja'}}).lastCooked.includeNever, false,
+      'only true switches it on');
+  assert.deepEqual(normalizeRecipeRule({lastCooked: {minDays: '365', includeNever: true}}).lastCooked,
+      {minDays: 365, maxDays: null, includeNever: true});
+  assert.equal(hasRecipeRule({lastCooked: {includeNever: true}}), true);
+  assert.equal(hasRecipeRule({lastCooked: {includeNever: false}}), false);
+});
+
+test('nie gekocht without days (scope all): only recipes nobody has cooked', () => {
+  const rule = {lastCooked: {includeNever: true}};
+  assert.deepEqual(computeRuleMatches(rule, RECIPES, LAST_COOKED, NOW, BY_USER), ['c', 'd', 'e']);
+  assert.equal(matchesRecipeRule({}, rule, null, NOW), true, 'no cook date = never cooked');
+  assert.equal(matchesRecipeRule({}, rule, NOW - 1000 * DAY, NOW), false, 'cooked long ago is not "never"');
+});
+
+test('nie gekocht with days: cooked in the range or never', () => {
+  const rule = {lastCooked: {minDays: 365, includeNever: true}};
+  assert.deepEqual(computeRuleMatches(rule, RECIPES, LAST_COOKED, NOW, BY_USER), ['a', 'c', 'd', 'e']);
+  // without the checkbox the never cooked ones miss the range as before
+  assert.deepEqual(computeRuleMatches({lastCooked: {minDays: 365}}, RECIPES, LAST_COOKED, NOW, BY_USER), ['a']);
+  // cooked ten days ago: neither in the range nor never
+  assert.equal(matchesRecipeRule({}, rule, NOW - 10 * DAY, NOW), false);
+});
+
+test('nie gekocht combined with old filters and with "Erstellt" (dateMode)', () => {
+  const rule = {lastCooked: {includeNever: true}, cuisines: {include: ['Italienisch']}};
+  assert.deepEqual(computeRuleMatches(rule, RECIPES, LAST_COOKED, NOW, BY_USER), ['d', 'e']);
+  // all: never cooked AND created at least three years ago
+  const created = {lastCooked: {includeNever: true}, created: {minDays: 1095}};
+  assert.deepEqual(computeRuleMatches(created, RECIPES, LAST_COOKED, NOW, BY_USER), ['e']);
+  // any: never cooked OR created at least three years ago
+  assert.deepEqual(computeRuleMatches({...created, dateMode: 'any'}, RECIPES, LAST_COOKED, NOW, BY_USER),
+      ['a', 'b', 'c', 'd', 'e']);
+});
+
+test('nie gekocht scope own: recipes in autoRecipeUncooked, checked against the owner\'s cook dates', () => {
+  const rule = {lastCooked: {minDays: 365, includeNever: true}, scopes: ['own']};
+  assert.equal(isActorScoped(rule), true);
+  assert.equal(usesOwnNeverCooked(rule), true);
+  assert.equal(usesOwnNeverCooked({...rule, scopes: ['all']}), false);
+  assert.equal(usesOwnNeverCooked({lastCooked: {minDays: 365}, scopes: ['own']}), false);
+  const res = computeRuleResult(rule, RECIPES, LAST_COOKED, NOW, BY_USER);
+  // a: u1 cooked it a year ago (actor); every recipe also has users who never cooked it
+  assert.deepEqual(res.owners, {a: ['u1']});
+  assert.deepEqual(res.uncooked, ['a', 'b', 'c', 'd', 'e']);
+  assert.deepEqual(res.matches, ['a', 'b', 'c', 'd', 'e']);
+  const topic = {
+    recipeRule: rule, recipeIds: res.matches, autoRecipeIds: res.matches,
+    autoRecipeOwners: res.owners, autoRecipeUncooked: res.uncooked,
+  };
+  // u2 cooked b ten days ago: not for u2, but for u1 who never cooked it
+  assert.equal(recipeAvailableToUser(topic, 'b', 'u2', new Set(), new Set(['b'])), false);
+  assert.equal(recipeAvailableToUser(topic, 'b', 'u1', new Set(), new Set(['a'])), true);
+  // u1 cooked a a year ago: via the range
+  assert.equal(recipeAvailableToUser(topic, 'a', 'u1', new Set(), new Set(['a'])), true);
+  // cook dates unknown (limit hit): no recipe as "never cooked"
+  assert.equal(recipeAvailableToUser(topic, 'c', 'u1', new Set(), null), false);
+  assert.equal(recipeAvailableToUser(topic, 'c', 'u1'), false);
+});
+
+test('nie gekocht scope own without days: the author who never cooked counts, nobody else\'s cooking', () => {
+  const rule = {lastCooked: {includeNever: true}, scopes: ['own']};
+  const res = computeRuleResult(rule, RECIPES, LAST_COOKED, NOW, BY_USER);
+  assert.deepEqual(res.owners, {}, 'nobody acted: "never" is no action');
+  assert.deepEqual(res.uncooked, ['a', 'b', 'c', 'd', 'e']);
+  const topic = {recipeRule: rule, recipeIds: res.matches, autoRecipeIds: res.matches, autoRecipeUncooked: res.uncooked};
+  // u1 wrote a and cooked it; u2 never cooked a
+  assert.equal(recipeAvailableToUser(topic, 'a', 'u1', new Set(), new Set(['a'])), false);
+  assert.equal(recipeAvailableToUser(topic, 'a', 'u2', new Set(), new Set(['b'])), true);
+  // u1 wrote c and never cooked it
+  assert.equal(recipeAvailableToUser(topic, 'c', 'u1', new Set(), new Set(['a'])), true);
+  // content filters still apply first
+  const italian = computeRuleResult({...rule, cuisines: {include: ['Italienisch']}}, RECIPES, LAST_COOKED, NOW, BY_USER);
+  assert.deepEqual(italian.uncooked, ['a', 'd', 'e']);
+});
+
+test('nie gekocht scope own with "Erstellt": the generic user is no author', () => {
+  const rule = {lastCooked: {includeNever: true}, created: {minDays: 1095}, scopes: ['own']};
+  const all = computeRuleResult(rule, RECIPES, LAST_COOKED, NOW, BY_USER);
+  // all: only the author can fulfil "Erstellt"; u1 cooked a, u2 wrote b and cooked it, e by u1 never cooked
+  assert.deepEqual(all.uncooked, []);
+  assert.deepEqual(all.owners, {e: ['u1']});
+  const any = computeRuleResult({...rule, dateMode: 'any'}, RECIPES, LAST_COOKED, NOW, BY_USER);
+  assert.deepEqual(any.uncooked, ['a', 'b', 'c', 'd', 'e']);
+});
+
+test('nie gekocht is not handed out through "Gefolgte"', () => {
+  const rule = {lastCooked: {includeNever: true}, scopes: ['followed']};
+  const res = computeRuleResult(rule, RECIPES, LAST_COOKED, NOW, BY_USER);
+  assert.deepEqual(res, {matches: [], owners: {}, actors: {}, uncooked: []});
+  assert.equal(usesOwnNeverCooked(rule), false);
 });
