@@ -65,7 +65,8 @@ import {
   updateRecipe as updateRecipeInFirestore,
   deleteRecipe as deleteRecipeFromFirestore,
   seedSampleRecipes,
-  enableRecipeSharing
+  enableRecipeSharing,
+  importFelderZumLoeschen
 } from './utils/recipeFirestore';
 import {
   subscribeToMenus,
@@ -1691,8 +1692,8 @@ function App() {
             ...updates,
             ...importGroupUpdates,
             ...(shouldClearThumbnail ? { imageThumbnail: deleteField() } : {}),
-            // kulinarikVorschlag only serves the import review (RecipeForm)
-            ...(editingRecipe.isTemp ? { isTemp: deleteField(), kulinarikVorschlag: deleteField() } : {}),
+            // isTemp, kulinarikVorschlag und importSource dienen nur dem Import
+            ...importFelderZumLoeschen(editingRecipe),
           },
           editingRecipe.authorId
         );
@@ -1716,6 +1717,7 @@ function App() {
             delete nextSelectedRecipe.imageThumbnail;
           }
           delete nextSelectedRecipe.isTemp;
+          delete nextSelectedRecipe.importSource;
           // Navigate back to the recipe detail view after a successful update
           setSelectedRecipe(nextSelectedRecipe);
         }

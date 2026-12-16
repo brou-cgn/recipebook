@@ -110,6 +110,11 @@ Berechtigung ist die `shareId` (UUID, wird vor dem Zugriff geprüft).
   veröffentlicht) oder in derselben Liste liegt wie das geteilte Rezept, sofern dieses selbst nur für die Liste
   sichtbar ist: Wer den Link hat, sieht diese Liste schon. Was nicht geliefert wird, wird nicht weiterverfolgt.
   Die Freigabe-Seite ruft die Function auch für angemeldete Mitglieder auf, damit ein Link für alle dasselbe zeigt.
+- **Ausgeliefert wird nicht das ganze Dokument:** Diese Callables und `getGuestRecipes` (Rezepte für anonyme
+  Gäste) geben jedes Rezept über `rezeptFuerAusgabe` (`functions/shared/rezeptAusgabe.js`) heraus. Es entfernt
+  Felder, die nur die eigene App braucht: `importSource`, den Schnappschuss der Importquelle (bei Foto-Importen die
+  Fotos selbst, ältere mit EXIF samt GPS). Die App entfernt ihn außerdem beim Bestätigen eines Imports und beim
+  Bearbeiten eines Rezepts, das ihn noch trägt (Tech-Check S33).
 - **`shareRecipe`** (HTTP, Hosting-Rewrite `/share/**`): leitet Browser ohne Lesezugriff in die App weiter,
   Vorschau-Crawlern (User-Agent mit „bot“, WhatsApp usw.) gibt sie nur Open-Graph-Angaben (Titel, Beschreibung
   oder die ersten fünf Zutaten, Bild). Für **Claude** (User-Agent `Claude-User`, ein Abruf, den ein Nutzer im

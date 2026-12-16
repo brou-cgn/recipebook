@@ -22,6 +22,7 @@ import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
 import RecipeImportModal from './RecipeImportModal';
 import OcrScanModal from './OcrScanModal';
 import WebImportModal from './WebImportModal';
+import { quellenLinkAusImport } from '../utils/webImportService';
 import RecipeTypeahead from './RecipeTypeahead';
 import DeleteRowButton from './DeleteRowButton';
 import SavingOverlay from './SavingOverlay';
@@ -670,7 +671,9 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
         ingredients: recipe.ingredients?.length > 0 ? normalizeIngredients(recipe.ingredients) : [{ type: 'ingredient', text: '' }],
         steps: recipe.steps?.length > 0 ? normalizeSteps(recipe.steps) : [{ type: 'step', text: '' }],
         isPrivate: recipe.isPrivate || false,
-        sourceUrl: recipe.sourceUrl || '',
+        // Fehlt sourceUrl, den Link aus der Importquelle übernehmen: Das Speichern
+        // entfernt importSource (importFelderZumLoeschen in recipeFirestore.js).
+        sourceUrl: recipe.sourceUrl || quellenLinkAusImport(recipe.importSource),
         // If creating a version, set current user as author
         authorId: isCreatingVersion ? (currentUser?.id || '') : (recipe.authorId || currentUser?.id || ''),
       };

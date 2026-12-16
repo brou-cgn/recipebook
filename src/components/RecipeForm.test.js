@@ -4435,3 +4435,62 @@ describe('RecipeForm - Bearbeiten mit KI', () => {
     expect(screen.getByDisplayValue('50 g Butter')).toBeInTheDocument();
   });
 });
+
+describe('RecipeForm - Quellen-Link aus dem Import', () => {
+  const mockOnSave = jest.fn();
+  const user = { id: 'user-1', vorname: 'Regular', nachname: 'User', email: 'user@example.com', role: 'edit' };
+  const importiert = (overrides) => ({
+    id: 'recipe-1',
+    title: 'Steinpilzravioli',
+    authorId: 'user-1',
+    portionen: 4,
+    kulinarik: [],
+    schwierigkeit: 3,
+    kochdauer: 30,
+    speisekategorie: ['Main Course'],
+    ingredients: ['Ingredient 1'],
+    steps: ['Step 1'],
+    image: '',
+    ...overrides,
+  });
+  const speichern = async (recipe) => {
+    render(<RecipeForm recipe={recipe} onSave={mockOnSave} onCancel={jest.fn()} currentUser={user} />);
+    fireEvent.submit(document.querySelector('.recipe-form'));
+    await waitFor(() => expect(mockOnSave).toHaveBeenCalled());
+    return mockOnSave.mock.calls[0][0];
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('beim Bestätigen kommt der Link aus importSource nach sourceUrl', async () => {
+    const gespeichert = await speichern(importiert({
+      isTemp: true,
+      importSource: { type: 'web', url: 'https://www.example.com/steinpilzravioli' },
+    }));
+
+    expect(gespeichert.sourceUrl).toBe('https://www.example.com/steinpilzravioli');
+    // importSource selbst gibt das Formular nie weiter
+    expect(gespeichert).not.toHaveProperty('importSource');
+  });
+
+  test('ein vorhandenes sourceUrl bleibt', async () => {
+    const gespeichert = await speichern(importiert({
+      isTemp: true,
+      sourceUrl: 'https://original.example.com/rezept',
+      importSource: { type: 'web', url: 'https://www.example.com/anders' },
+    }));
+
+    expect(gespeichert.sourceUrl).toBe('https://original.example.com/rezept');
+  });
+
+  test('kein Token-Link einer Textimport-Seite', async () => {
+    const gespeichert = await speichern(importiert({
+      isTemp: true,
+      importSource: { type: 'web', url: 'https://broubook.web.app/recipeImportPage?token=abc' },
+    }));
+
+    expect(gespeichert).not.toHaveProperty('sourceUrl');
+  });
+});

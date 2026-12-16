@@ -41,6 +41,7 @@ import {
   importRecipeFromUrl,
   jsonLdToText,
   normalizeImportedUrl,
+  quellenLinkAusImport,
 } from './webImportService';
 import { recognizeRecipeWithAI, processHtmlWithGemini } from './aiOcrService';
 import { parseOcrText } from './ocrParser';
@@ -145,6 +146,28 @@ describe('isRecipeImportPageUrl', () => {
 
   test('returns false for an empty string', () => {
     expect(isRecipeImportPageUrl('')).toBe(false);
+  });
+});
+
+describe('quellenLinkAusImport', () => {
+  test('übernimmt den Link eines Web-Imports, normalisiert', () => {
+    expect(quellenLinkAusImport({ type: 'web', url: 'https://www.chefkoch.de/rezepte/123' }))
+      .toBe('https://www.chefkoch.de/rezepte/123');
+    expect(quellenLinkAusImport({ type: 'universal', url: ' www.lecker.de/puffer ', text: '', images: [] }))
+      .toBe('https://www.lecker.de/puffer');
+  });
+
+  test('keine Textimport-Seite: der Token-Link läuft nach 10 Minuten ab', () => {
+    expect(quellenLinkAusImport({ type: 'web', url: 'https://broubook.web.app/recipeImportPage?token=abc' })).toBe('');
+  });
+
+  test('nur http(s), sonst leer', () => {
+    expect(quellenLinkAusImport({ type: 'web', url: 'javascript:alert(1)' })).toBe('');
+    expect(quellenLinkAusImport({ type: 'web', url: 'kein Link' })).toBe('');
+    expect(quellenLinkAusImport({ type: 'photo', images: ['data:image/jpeg;base64,x'] })).toBe('');
+    expect(quellenLinkAusImport({ type: 'video', storagePath: 'videoImports/u1/a.mp4' })).toBe('');
+    expect(quellenLinkAusImport(null)).toBe('');
+    expect(quellenLinkAusImport(undefined)).toBe('');
   });
 });
 

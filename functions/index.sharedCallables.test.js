@@ -22,37 +22,44 @@ function loadFunctionsModule(state = {}) {
   // Gelesene Rezept-IDs (doc().get()), damit Tests die Obergrenze prüfen können
   const docReads = state.docReads || [];
 
+  const queryResult = async (name, field, value) => {
+    if (name === 'groups' && field === 'type' && value === 'public') {
+      return {
+        empty: publicGroupIds.length === 0,
+        docs: publicGroupIds.map((id) => ({id, data: () => ({type: 'public'})})),
+      };
+    }
+    if (field !== 'shareId') return {empty: true, docs: []};
+    if (name === 'recipes') {
+      const entry = recipesByShareId.get(value);
+      if (!entry) return {empty: true, docs: []};
+      return {
+        empty: false,
+        docs: [{id: entry.id, data: () => entry.data}],
+      };
+    }
+    if (name === 'menus') {
+      const entry = menusByShareId.get(value);
+      if (!entry) return {empty: true, docs: []};
+      return {
+        empty: false,
+        docs: [{id: entry.id, data: () => entry.data}],
+      };
+    }
+    return {empty: true, docs: []};
+  };
+
   const db = {
     collection: (name) => ({
+      // getGuestRecipes liest die ganze Sammlung recipes
+      get: async () => {
+        const docs = name === 'recipes' ?
+          [...recipesById].map(([id, data]) => ({id, data: () => data})) : [];
+        return {empty: docs.length === 0, docs};
+      },
       where: (field, _op, value) => ({
-        limit: () => ({
-          get: async () => {
-            if (name === 'groups' && field === 'type' && value === 'public') {
-              return {
-                empty: publicGroupIds.length === 0,
-                docs: publicGroupIds.map((id) => ({id, data: () => ({type: 'public'})})),
-              };
-            }
-            if (field !== 'shareId') return {empty: true, docs: []};
-            if (name === 'recipes') {
-              const entry = recipesByShareId.get(value);
-              if (!entry) return {empty: true, docs: []};
-              return {
-                empty: false,
-                docs: [{id: entry.id, data: () => entry.data}],
-              };
-            }
-            if (name === 'menus') {
-              const entry = menusByShareId.get(value);
-              if (!entry) return {empty: true, docs: []};
-              return {
-                empty: false,
-                docs: [{id: entry.id, data: () => entry.data}],
-              };
-            }
-            return {empty: true, docs: []};
-          },
-        }),
+        limit: () => ({get: () => queryResult(name, field, value)}),
+        get: () => queryResult(name, field, value),
       }),
       doc: (id) => ({
         get: async () => {
@@ -540,4 +547,68 @@ test('shareRecipe gibt Vorschau-Crawlern und ClaudeBot weiter nur die Vorschau',
     assert.match(res.body, /<meta property="og:title" content="Linsen-Dal">/, ua);
     assert.ok(!res.body.includes('Geheimer Schritt'), ua);
   }
+});
+
+// importSource (Tech-Check S33): der Schnappschuss der Importquelle – bei Foto-Importen die
+// Original-Fotos, teils mit GPS – verlässt keine Function, die Rezepte an Nicht-Mitglieder liefert.
+const FOTO_QUELLE = {type: 'photo', images: ['/9j/4AAQSkZJRgABAQ']};
+
+test('Freigaben liefern Rezepte ohne importSource', async () => {
+  const shareId = '81a9ba26-c6e0-4fde-8501-340c248ae246';
+  const {mod} = loadFunctionsModule({
+    menusByShareId: new Map([[shareId, {id: 'm1', data: {sections: [{recipeIds: ['r1']}]}}]]),
+    recipesByShareId: new Map([[shareId, {
+      id: 'geteilt',
+      data: {title: 'Pizza', ingredients: ['#recipe:r1:Teig'], importSource: FOTO_QUELLE},
+    }]]),
+    recipesById: new Map([['r1', {title: 'Teig', importSource: {type: 'web', url: 'https://example.com/teig'}}]]),
+  });
+
+  const einzeln = await mod.getSharedRecipeByShareId({data: {shareId}});
+  const ausMenue = await mod.getSharedRecipesByIds({data: {shareId, recipeIds: ['r1']}});
+  const verlinkt = await mod.getSharedLinkedRecipes({data: {shareId}});
+
+  assert.deepEqual(einzeln, {
+    recipe: {id: 'geteilt', title: 'Pizza', ingredients: ['#recipe:r1:Teig']},
+  });
+  assert.deepEqual(ausMenue, {recipes: [{id: 'r1', title: 'Teig'}]});
+  assert.deepEqual(verlinkt, {recipes: [{id: 'r1', title: 'Teig'}]});
+});
+
+test('getGuestRecipes liefert sichtbare Rezepte ohne importSource', async () => {
+  const {mod} = loadFunctionsModule({
+    recipesById: new Map([
+      ['foto', {title: 'Kirschtomaten', importSource: FOTO_QUELLE}],
+      ['ohne', {title: 'Dal'}],
+      ['entwurf', {title: 'Entwurf', isPrivate: true, authorId: 'jemand'}],
+      ['import', {title: 'Import läuft', isTemp: true, importSource: FOTO_QUELLE}],
+    ]),
+  });
+
+  const result = await mod.getGuestRecipes({
+    auth: {uid: 'gast', token: {firebase: {sign_in_provider: 'anonymous'}}},
+    data: {},
+  });
+
+  assert.deepEqual(result, {
+    recipes: [
+      {id: 'foto', title: 'Kirschtomaten'},
+      {id: 'ohne', title: 'Dal'},
+    ],
+  });
+});
+
+test('getGuestRecipes bleibt Gästen vorbehalten', async () => {
+  const {mod, MockHttpsError} = loadFunctionsModule({
+    recipesById: new Map([['r1', {title: 'Dal'}]]),
+  });
+
+  await assert.rejects(
+      () => mod.getGuestRecipes({data: {}}),
+      (err) => err instanceof MockHttpsError && err.code === 'unauthenticated',
+  );
+  await assert.rejects(
+      () => mod.getGuestRecipes({auth: {uid: 'u1', token: {firebase: {sign_in_provider: 'password'}}}, data: {}}),
+      (err) => err instanceof MockHttpsError && err.code === 'permission-denied',
+  );
 });
