@@ -113,6 +113,58 @@ node scripts/migrateKochdauer.js --projekt broubook --wiederherstellen <sicherun
 
 Liste und Sicherung enthalten echte Titel und IDs und gehören nicht ins öffentliche Repo.
 
+## migrateKategoriebilder.js
+
+Migration B der Base64-Bereinigung (Tech-Check P34). Entfernt gespeicherte Kategoriebilder aus den Rezepten. Seit PR 2a leitet die App das Kategoriebild bei der Anzeige ab, seit PR 2b schreibt sie es nicht mehr ins Rezept.
+- Ein Bild in `image` oder `images` wird entfernt, wenn es **exakt** einem Bild aus `categoryImages` entspricht. Ohne eigenes Foto bleiben `image: ""` und `images: []`, wie beim Speichern in der App.
+- Eigene Fotos bleiben unverändert. Fällt das Standardbild weg, wird das erste eigene Foto Standard.
+- Ändert sich das Hauptbild, wird das Vorschaubild zum Teilen (`imageThumbnail`) entfernt, wie beim Speichern in der App.
+  - Die Datei in Storage wird nur gelöscht, wenn sie beim Teilen dieses Rezepts erzeugt wurde (`thumbnails/<Rezept-ID>_…`) und kein anderes Rezept auf sie verweist. Sonst bleibt sie, mit Grund in der Ausgabe.
+  - Ein geteilter Link zeigt danach das Vorschaubild der Kategorie.
+- Base64-Bilder ohne Treffer in `categoryImages` werden nicht geändert, sondern gemeldet (Feld, Typ, Größe, Kurz-Hash). Ein Rezept, das neben einem Kategoriebild noch so ein Bild trägt, bleibt ganz unverändert.
+- Unfertige Importe (`isTemp`) bleiben unverändert.
+
+Geschrieben werden nur `image`, `images` und `imageThumbnail`, `updatedAt` bleibt unverändert. Jedes Schreiben setzt voraus, dass das Rezept seit dem Lesen unverändert ist. Ändert die App zwischendurch ein anderes Feld, liest das Skript neu und versucht es noch einmal. Ändert sie ein Bildfeld, wird das Rezept nicht überschrieben, sondern als Fehler gelistet. Ein zweiter Lauf findet nichts mehr.
+
+**Titelübersetzung:** Der Trigger `uebersetzeRezeptTitel` übersetzt bei jedem Schreiben neu, wenn die Übersetzung eines Rezepts veraltet ist.
+- Deshalb zählt der Probelauf die zu schreibenden Rezepte mit veralteter Übersetzung. Es gilt dieselbe Regel wie im Trigger.
+- Geschrieben wird nur, wenn es 0 sind. Sonst bricht `--apply` vor der Sicherung ab (Exit 1).
+- Vorher in den Einstellungen „Titelübersetzungen nachtragen“ ausführen.
+
+**Lesen in kleinen Antworten:** Bei Migration A blieb die Cloud Shell bei großen Antworten hängen. Deshalb liest das Skript in drei Schritten:
+1. Die Kategoriebilder einzeln.
+2. Die Rezeptliste seitenweise, nur mit IDs und kleinen Feldern.
+3. Jedes Rezept einzeln, nur mit den Bildfeldern.
+
+Jeder Zugriff hat ein Zeitlimit (Standard 30 s, `--zeitlimit <s>`) und bis zu 4 Versuche mit wachsender Pause. Kommt ein Schreiben trotz Zeitüberschreitung an, zählt es als geschrieben. Der Fortschritt steht alle 25 Rezepte in der Ausgabe, beim Schreiben bei jedem Rezept.
+
+**Usage** (Application Default Credentials oder `GOOGLE_APPLICATION_CREDENTIALS`):
+```bash
+node scripts/migrateKategoriebilder.js --projekt broubook                                  # Probelauf, alle Rezepte
+node scripts/migrateKategoriebilder.js --projekt broubook --nur <id> --apply               # erst ein Rezept schreiben
+node scripts/migrateKategoriebilder.js --projekt broubook --apply                          # dann den Rest
+node scripts/migrateKategoriebilder.js --projekt broubook --apply --fortsetzen <ordner>    # nach einem Abbruch
+node scripts/migrateKategoriebilder.js --projekt broubook --wiederherstellen <ordner> [--nur <id>] [--apply]   # Rückweg
+```
+
+Auch mit `--nur` liest das Skript alle Rezepte. Die Zusammenfassung zeigt deshalb immer den Gesamtstand, und die Verweise auf Storage-Dateien sind vollständig.
+
+**Nach einem Abbruch:**
+- `--fortsetzen <ordner>` schreibt in dieselbe Sicherung weiter, macht beim nächsten offenen Rezept weiter und holt Datei-Löschungen nach, die der abgebrochene Lauf nicht mehr geschafft hat.
+- Ein einfacher neuer Lauf ist ebenso sicher, er lässt nur solche Dateien liegen.
+- Der Befehl zum Fortsetzen steht am Ende der Ausgabe, wenn etwas offen ist.
+
+**Sicherung:** ein Ordner, standardmäßig `~/recipebook-sicherungen/migration-b-<Zeit>/`, sonst an dem Ort aus `--sicherung <ordner>`.
+- Vor dem Schreiben eines Rezepts hängt das Skript dessen alte Werte an `rezepte.jsonl` an. Eine zu löschende Vorschaubild-Datei legt es mit Metadaten unter `dateien/` ab.
+- `protokoll.jsonl` hält fest, was geschrieben und gelöscht ist.
+- Der Ordner enthält echte Titel, IDs und Bilder und darf nicht ins (öffentliche) Repo. Ein Pfad im Repo wird abgelehnt, ein vorhandener Ordner nie überschrieben (außer mit `--fortsetzen`). Der Ordner hat die Rechte 700, die Dateien 600.
+- Ohne zu ändernde Rezepte legt `--apply` keine Sicherung an.
+- Der Rückweg arbeitet je Rezept ganz oder gar nicht: nur solange `image`, `images` und `imageThumbnail` noch so sind, wie die Migration sie hinterlassen hat.
+  - Er lädt gelöschte Vorschaubild-Dateien mit Inhalt und Metadaten wieder hoch und gibt sie wieder frei.
+  - Ein zweiter Rückweg ändert nichts mehr.
+- Die Sicherung nach der Prüfung des Laufs löschen.
+- Die BigQuery-Erweiterung behält die alten Fassungen zusätzlich in `recipes_raw_changelog`.
+
 ## audit-functions-invoker.sh
 
 Auditiert Gen2 Functions, zugehörige Cloud-Run-Services und `roles/run.invoker` Bindings.
