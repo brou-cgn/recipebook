@@ -1,0 +1,129 @@
+/**
+ * Tests for refreshDiscoverTopicRuleMatches (03:30): extra collections are
+ * read only when a rule needs them - cook dates for "Zuletzt gekocht", the
+ * category images for "Eigenes Foto", the latter with where and limit so the
+ * embedded data: images are not loaded.
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {isFirebaseAdminRequest, firebaseAdminModule} = require('./testSupport');
+
+const OWN = 'https://firebasestorage.googleapis.com/v0/b/x/o/recipes%2Fa.jpg';
+const KATEGORIE_HTTP = 'https://firebasestorage.googleapis.com/v0/b/x/o/categoryImages%2Fsalat.jpg';
+
+let refresh;
+let db; // collection -> { id: data }
+let reads; // [{collection, filters, select, limit}]
+let updates; // topic id -> patch
+
+const marker = (name) => ({__fieldValue: name});
+
+function snapshot(collection, id) {
+  return {
+    id,
+    data: () => db[collection][id],
+    ref: {update: async (patch) => {
+      updates[id] = patch;
+    }},
+  };
+}
+
+function query(name, state = {filters: [], select: null, limit: null}) {
+  return {
+    where: (field, op, value) => query(name, {...state, filters: [...state.filters, [field, op, value]]}),
+    select: (...fields) => query(name, {...state, select: fields}),
+    limit: (n) => query(name, {...state, limit: n}),
+    get: async () => {
+      reads.push({collection: name, ...state});
+      const compare = {'==': (a, b) => a === b, '>=': (a, b) => a >= b, '<': (a, b) => a < b};
+      const docs = Object.keys(db[name] || {})
+          .filter((id) => state.filters.every(([field, op, value]) =>
+            typeof db[name][id][field] === typeof value && compare[op](db[name][id][field], value)))
+          .slice(0, state.limit ?? undefined)
+          .map((id) => snapshot(name, id));
+      return {docs, size: docs.length};
+    },
+  };
+}
+
+function loadFunction() {
+  require('./testSupport').purgeFunctionsCache();
+  const Module = require('module');
+  const originalLoad = Module._load;
+  Module._load = function(request, parent, isMain, ...args) {
+    if (request === 'firebase-functions/v2/https') {
+      return {onCall: (_o, h) => h, onRequest: (_o, h) => h, HttpsError: class extends Error {}};
+    }
+    if (request === 'firebase-functions/v2/firestore') {
+      return {onDocumentCreated: (_o, h) => h, onDocumentWritten: (_o, h) => h};
+    }
+    if (request === 'firebase-functions/v2/scheduler') return {onSchedule: (_o, h) => h};
+    if (request === 'firebase-functions/params') return {defineSecret: () => ({value: () => ''})};
+    if (isFirebaseAdminRequest(request, parent)) {
+      const firestore = () => ({collection: (name) => query(name)});
+      firestore.FieldValue = {serverTimestamp: () => marker('serverTimestamp'), delete: () => marker('delete')};
+      return firebaseAdminModule(request, {initializeApp: () => {}, firestore});
+    }
+    return originalLoad.call(this, request, parent, isMain, ...args);
+  };
+  refresh = require('./index').refreshDiscoverTopicRuleMatches;
+  // Stubs bleiben aktiv: Handler laden sharp/nodemailer erst beim Aufruf (testSupport setzt zurück).
+}
+
+test.beforeEach(() => {
+  reads = [];
+  updates = {};
+  db = {
+    discoverTopics: {},
+    recipes: {
+      eigen: {title: 'Zitronenhuhn', kochdauer: 15, image: OWN, speisekategorie: ['Hauptspeisen']},
+      kategorieLink: {title: 'Salat', kochdauer: 10, image: KATEGORIE_HTTP, speisekategorie: ['Salate']},
+      eingebettet: {title: 'Limonade', kochdauer: 5, image: 'data:image/png;base64,AA', speisekategorie: ['Drinks']},
+      lang: {title: 'Linsensuppe', kochdauer: 45, image: OWN, speisekategorie: ['Suppen & Eintöpfe']},
+    },
+    categoryImages: {
+      salat: {image: KATEGORIE_HTTP, categories: ['Salate']},
+      drinks: {image: 'data:image/png;base64,AA', categories: ['Drinks']},
+    },
+    cookDates: {c1: {recipeId: 'eigen', userId: 'u1', date: {toMillis: () => Date.now()}}},
+  };
+  loadFunction();
+});
+
+const readsOf = (name) => reads.filter((r) => r.collection === name);
+
+test('a rule without "Eigenes Foto" or "Zuletzt gekocht" reads neither category images nor cook dates', async () => {
+  db.discoverTopics.schnell = {recipeRule: {cookingTime: {max: 20}, titleContains: {exclude: ['suppe']}}};
+  await refresh();
+  assert.deepEqual(readsOf('categoryImages'), []);
+  assert.deepEqual(readsOf('cookDates'), []);
+  assert.deepEqual([...updates.schnell.recipeIds].sort(), ['eigen', 'eingebettet', 'kategorieLink']);
+  assert.equal(updates.schnell.ruleMatchedFor,
+      JSON.stringify(require('./fuerDichEntdecktRotation').normalizeRecipeRule(db.discoverTopics.schnell.recipeRule)));
+});
+
+test('"Eigenes Foto" reads only the http category images, with where, select and limit', async () => {
+  db.discoverTopics.foto = {recipeRule: {ownPhoto: true}};
+  await refresh();
+  const [read, ...more] = readsOf('categoryImages');
+  assert.deepEqual(more, [], 'read once for all topics');
+  assert.deepEqual(read.filters, [['image', '>=', 'http'], ['image', '<', 'http']]);
+  assert.deepEqual(read.select, ['image']);
+  assert.ok(read.limit > 0);
+  assert.deepEqual(readsOf('cookDates'), []);
+  // The recipe showing the category image as a link is no own photo.
+  assert.deepEqual([...updates.foto.recipeIds].sort(), ['eigen', 'lang']);
+});
+
+test('several topics, one with "Eigenes Foto": the category images are read once', async () => {
+  db.discoverTopics.foto = {recipeRule: {ownPhoto: true, mealCategories: {exclude: ['Drinks']}}};
+  db.discoverTopics.schnell = {recipeRule: {cookingTime: {max: 20}}};
+  db.discoverTopics.gekocht = {recipeRule: {lastCooked: {maxDays: 7}}};
+  await refresh();
+  assert.equal(readsOf('categoryImages').length, 1);
+  assert.equal(readsOf('cookDates').length, 1);
+  assert.deepEqual([...updates.foto.recipeIds].sort(), ['eigen', 'lang']);
+  assert.deepEqual([...updates.schnell.recipeIds].sort(), ['eigen', 'eingebettet', 'kategorieLink']);
+  assert.deepEqual(updates.gekocht.recipeIds, ['eigen']);
+});

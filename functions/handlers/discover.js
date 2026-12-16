@@ -8,15 +8,39 @@ const {onDocumentCreated} = require('firebase-functions/v2/firestore');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {getMessaging} = require('firebase-admin/messaging');
 const {countNewRecipes, sendFuerDichEntdecktPush} = require('../fuerDichEntdecktPush');
-const {isRotationDue, getProtectedRecipeIds, pruneExpiredCarriedRecipeIds, pruneStaleRecipeIds, pickRotationRecipeIds, getActiveTopics, normalizeRecipeRule, hasRecipeRule, ruleKey, computeRuleResult, recipeAvailableToUser, usesFollowedScope, buildAttribution, mergeRuleMatches, explainTopicExclusion, isVisibleToUser, pickTopic, SYSTEM_KEY: FUER_DICH_ENTDECKT_KEY} = require('../fuerDichEntdecktRotation');
+const {isRotationDue, getProtectedRecipeIds, pruneExpiredCarriedRecipeIds, pruneStaleRecipeIds, pickRotationRecipeIds, getActiveTopics, normalizeRecipeRule, hasRecipeRule, ruleKey, computeRuleResult, recipeAvailableToUser, usesFollowedScope, buildAttribution, mergeRuleMatches, usesCategoryImages, explainTopicExclusion, isVisibleToUser, pickTopic, SYSTEM_KEY: FUER_DICH_ENTDECKT_KEY} = require('../fuerDichEntdecktRotation');
+
+// More category images than ever expected (13 on 16.12.2026); a hit is logged.
+const CATEGORY_IMAGES_LIMIT = 500;
+
+/**
+ * URLs of the category images that are http(s) links (the only ones a
+ * recipe's default image can be compared with, see hasOwnPhoto). Embedded
+ * data: images are left out by the query, so their bytes are not loaded.
+ * @return {Promise<Set<string>>}
+ */
+const loadCategoryImageUrls = async (db) => {
+  const snap = await db.collection('categoryImages')
+      .where('image', '>=', 'http').where('image', '<', 'http\uf8ff')
+      .select('image')
+      .limit(CATEGORY_IMAGES_LIMIT)
+      .get();
+  if (snap.size >= CATEGORY_IMAGES_LIMIT) {
+    console.warn(`applyTopicRules: ${CATEGORY_IMAGES_LIMIT} category images read, the limit may cut some off`);
+  }
+  return new Set(snap.docs
+      .map((d) => d.data().image)
+      .filter((image) => typeof image === 'string')
+      .map((image) => image.trim()));
+};
 
 /**
  * Applies the topics' `recipeRule`s: the matching recipes (visibility is
  * irrelevant, pending imports aside) are written into the topic's `recipeIds`
  * like hand-picked ones; `autoRecipeIds` records which entries the rule added so
  * that stale ones are dropped later (mergeRuleMatches). Topics without a rule
- * lose their earlier automatic entries. Loads cook dates only when a rule looks
- * at them. Shared by the nightly search and the rotation.
+ * lose their earlier automatic entries. Loads cook dates and category images
+ * only when a rule looks at them. Shared by the nightly search and the rotation.
  * @param {Array<FirebaseFirestore.QueryDocumentSnapshot>} topicDocs
  * @param {Array<Object>} recipes
  * @return {Promise<Map<string, Object>>} topic id -> fields written to the topic
@@ -44,12 +68,16 @@ const applyTopicRules = async (db, topicDocs, recipes) => {
       }
     });
   }
+  const context = {};
+  if (topicDocs.some((d) => usesCategoryImages(d.data().recipeRule))) {
+    context.categoryImages = await loadCategoryImageUrls(db);
+  }
   const now = Date.now();
   for (const d of topicDocs) {
     const topic = d.data();
     const ruled = hasRecipeRule(topic.recipeRule);
     const {matches, owners, actors} = ruled ?
-      computeRuleResult(topic.recipeRule, recipes, lastCookedByRecipe, now, lastCookedByUser) :
+      computeRuleResult(topic.recipeRule, recipes, lastCookedByRecipe, now, lastCookedByUser, context) :
       {matches: [], owners: {}, actors: {}};
     const merged = mergeRuleMatches(topic, matches);
     // Scope 'own': who qualifies for each rule-added recipe (hand-picked ones are for everybody).

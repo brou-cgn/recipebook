@@ -288,7 +288,8 @@ async function main() {
 
   // Zwei Themen für „Für dich entdeckt“ (Einstellungen › Für dich entdeckt): eines mit Kachelbild, eines ohne, damit
   // die Spalte „Foto“ beide Fälle zeigt. Die Kachel der Startseite bleibt unverändert, sie liest nur das Thema,
-  // das der Rotationsjob in eine Liste geschrieben hat (der läuft im Emulator nicht).
+  // das der Rotationsjob in eine Liste geschrieben hat (der läuft im Emulator nicht). Der Grillabend hat eine
+  // Rezepte-Regel mit den Filtern aus docs/vorhaben/entdeckt-filter.md (Kurzfassung in der Liste, Editor offen).
   await setDoc('discoverTopics/thema-kuerbis', {
     rubrik: 'Saison', beschreibung: 'Kürbis-Zeit (Testdaten)', imageUrl: placeholderImage(30),
     recipeIds: ['rezept-linsensuppe'], periodStart: '09-15', periodEnd: '11-30', isActive: true, displayDays: 7,
@@ -297,6 +298,13 @@ async function main() {
   await setDoc('discoverTopics/thema-grillabend', {
     rubrik: 'Anlass', beschreibung: 'Grillabend (Testdaten)', imageUrl: '',
     recipeIds: ['rezept-shakshuka', 'rezept-spargel'], periodStart: '', periodEnd: '', isActive: true, displayDays: 14,
+    recipeRule: {
+      mealCategories: { include: [], exclude: ['Drinks'] },
+      titleContains: { include: ['zitron', 'limon'], exclude: [] },
+      cookingTime: { min: null, max: 20 },
+      ingredientCount: { min: null, max: 8 },
+      ownPhoto: true,
+    },
     createdAt: now, updatedAt: now,
   });
 

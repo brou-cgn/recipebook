@@ -779,6 +779,22 @@ const SCREENS = [
       await shot();
     },
   })),
+  // Für dich entdeckt: Editor eines Themas mit Rezepte-Regel (Gruppen Inhalt und Rezeptmerkmale offen, weil dort
+  // Kriterien gesetzt sind; „Zeit und Personen" zugeklappt)
+  {
+    name: 'einstellungen-entdeckt-editor',
+    fullPage: true,
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Einstellungen');
+      await page.locator('.tab-button', { hasText: 'Für dich entdeckt' }).first().click();
+      await pause(page, 1000);
+      await page.locator('.dtt-row-content', { hasText: 'Grillabend (Testdaten)' }).first().click();
+      await page.locator('.dtt-editor').waitFor();
+      await page.mouse.move(0, 0);
+      await pause(page, 500);
+      await shot();
+    },
+  },
   // Tabellen der Verwaltung mit einer Zeile in Bearbeitung: Abbrechen und Speichern in der Zeile (Schritt 7)
   ...[
     ['einstellungen-saison-bearbeiten', 'Saisonmatrix', '.season-matrix-actions'],

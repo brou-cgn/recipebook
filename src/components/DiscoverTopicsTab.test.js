@@ -158,3 +158,116 @@ test('ingredient typeahead only adds IDs from the reference, not free text', () 
   fireEvent.keyDown(ingredient, { key: 'Enter' });
   expect(screen.getByRole('button', { name: 'Tomate entfernen' })).toBeInTheDocument();
 });
+
+describe('Filter Kochdauer, Anzahl Zutaten, Titel enthält, eigenes Foto', () => {
+  const ruleTopic = {
+    ...topic,
+    recipeRule: {
+      cookingTime: { min: null, max: 20 },
+      ingredientCount: { min: 2, max: 5 },
+      titleContains: { include: ['zitron', 'limon'], exclude: [] },
+      ownPhoto: true,
+    },
+  };
+  const groupOf = (title) => screen.getByText(title, { selector: '.dtt-rule-group-title' }).closest('details');
+  const savedRule = () => topicsApi.normalizeRecipeRule(topicsApi.saveDiscoverTopic.mock.calls[0][0].recipeRule);
+
+  test('a new topic: content open, rare criteria collapsed', () => {
+    setup([]);
+    fireEvent.click(screen.getByText('Thema hinzufügen'));
+    expect(groupOf('Inhalt').open).toBe(true);
+    expect(groupOf('Rezeptmerkmale').open).toBe(false);
+    expect(groupOf('Zeit und Personen').open).toBe(false);
+    expect(screen.queryByText(/gesetzt$/)).not.toBeInTheDocument();
+  });
+
+  test('sets and saves all four filters', async () => {
+    setup([]);
+    fireEvent.click(screen.getByText('Thema hinzufügen'));
+    fireEvent.change(screen.getByLabelText('Rubrik'), { target: { value: 'Schnell' } });
+    fireEvent.change(screen.getByLabelText(/Beschreibung/), { target: { value: 'Zitroniges' } });
+    fireEvent.click(groupOf('Rezeptmerkmale').querySelector('summary'));
+    fireEvent.change(screen.getByLabelText('Kochdauer: höchstens'), { target: { value: '20' } });
+    fireEvent.change(screen.getByLabelText('Anzahl Zutaten: mindestens'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Anzahl Zutaten: höchstens'), { target: { value: '5' } });
+    fireEvent.click(screen.getByLabelText('Nur Rezepte mit eigenem Foto'));
+    const include = screen.getByLabelText('Titel enthält einschließen');
+    fireEvent.change(include, { target: { value: 'zitron' } });
+    fireEvent.keyDown(include, { key: 'Enter' });
+    const exclude = screen.getByLabelText('Titel enthält ausschließen');
+    fireEvent.change(exclude, { target: { value: 'kuchen' } });
+    fireEvent.keyDown(exclude, { key: 'Enter' });
+    fireEvent.click(screen.getByText('Speichern'));
+
+    await waitFor(() => expect(topicsApi.saveDiscoverTopic).toHaveBeenCalled());
+    expect(savedRule()).toMatchObject({
+      cookingTime: { min: null, max: 20 },
+      ingredientCount: { min: 2, max: 5 },
+      titleContains: { include: ['zitron'], exclude: ['kuchen'] },
+      ownPhoto: true,
+    });
+  });
+
+  test('summary in the topic list', () => {
+    setup([ruleTopic]);
+    expect(screen.getByText('Titel: zitron / limon · höchstens 20 Min. · 2–5 Zutaten · eigenes Foto')).toBeInTheDocument();
+  });
+
+  test('reopening shows the values, and groups with set criteria are open', () => {
+    setup([ruleTopic]);
+    fireEvent.click(screen.getByText('Kürbis-Zeit'));
+    expect(groupOf('Rezeptmerkmale').open).toBe(true);
+    expect(screen.getByText('3 gesetzt')).toBeInTheDocument();
+    expect(screen.getByText('1 gesetzt')).toBeInTheDocument(); // Inhalt: Titel enthält
+    expect(groupOf('Zeit und Personen').open).toBe(false);
+    expect(screen.getByLabelText('Kochdauer: höchstens')).toHaveValue(20);
+    expect(screen.getByLabelText('Kochdauer: mindestens')).toHaveValue(null);
+    expect(screen.getByLabelText('Anzahl Zutaten: mindestens')).toHaveValue(2);
+    expect(screen.getByLabelText('Nur Rezepte mit eigenem Foto')).toBeChecked();
+    expect(screen.getByRole('button', { name: 'zitron entfernen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'limon entfernen' })).toBeInTheDocument();
+  });
+
+  test('removes the filters again', async () => {
+    setup([ruleTopic]);
+    fireEvent.click(screen.getByText('Kürbis-Zeit'));
+    fireEvent.change(screen.getByLabelText('Kochdauer: höchstens'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Anzahl Zutaten: mindestens'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Anzahl Zutaten: höchstens'), { target: { value: '' } });
+    fireEvent.click(screen.getByLabelText('Nur Rezepte mit eigenem Foto'));
+    fireEvent.click(screen.getByRole('button', { name: 'zitron entfernen' }));
+    fireEvent.click(screen.getByText('Speichern'));
+
+    await waitFor(() => expect(topicsApi.saveDiscoverTopic).toHaveBeenCalled());
+    expect(savedRule()).toMatchObject({
+      cookingTime: { min: null, max: null },
+      ingredientCount: { min: null, max: null },
+      titleContains: { include: ['limon'], exclude: [] },
+      ownPhoto: false,
+    });
+  });
+
+  test('rejects negative values and a min larger than max, and does not save', () => {
+    setup([]);
+    fireEvent.click(screen.getByText('Thema hinzufügen'));
+    fireEvent.change(screen.getByLabelText('Rubrik'), { target: { value: 'Schnell' } });
+    fireEvent.change(screen.getByLabelText(/Beschreibung/), { target: { value: 'Zitroniges' } });
+    // Negative values: the field itself blocks the form (min="0"); validateTopic guards as well (unit test).
+    fireEvent.change(screen.getByLabelText('Kochdauer: mindestens'), { target: { value: '-5' } });
+    fireEvent.click(screen.getByText('Speichern'));
+    expect(screen.getByLabelText('Kochdauer: mindestens')).toBeInvalid();
+    expect(topicsApi.saveDiscoverTopic).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Kochdauer: mindestens'), { target: { value: '30' } });
+    fireEvent.change(screen.getByLabelText('Kochdauer: höchstens'), { target: { value: '20' } });
+    fireEvent.click(screen.getByText('Speichern'));
+    expect(screen.getByText('Kochdauer: „Mindestens" darf nicht größer sein als „Höchstens".')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Kochdauer: mindestens'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Anzahl Zutaten: mindestens'), { target: { value: '8' } });
+    fireEvent.change(screen.getByLabelText('Anzahl Zutaten: höchstens'), { target: { value: '5' } });
+    fireEvent.click(screen.getByText('Speichern'));
+    expect(screen.getByText('Anzahl Zutaten: „Mindestens" darf nicht größer sein als „Höchstens".')).toBeInTheDocument();
+    expect(topicsApi.saveDiscoverTopic).not.toHaveBeenCalled();
+  });
+});
