@@ -7,19 +7,21 @@
 .dtt-head,
 .dtt-row-content {
   display: grid;
-  grid-template-columns: 0.9fr 1.3fr 0.8fr 1.1fr 0.7fr 1.6fr 28px;
+  grid-template-columns: 0.9fr 1.3fr 48px 0.8fr 1.1fr 0.7fr 1.6fr 28px;
   gap: 0.75rem;
   align-items: center;
   padding: 0.7rem 0.9rem;
 }
 .dtt-head { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary, #6b665c); background: rgba(0, 0, 0, 0.03); }
 .dtt-row { position: relative; overflow: hidden; border-top: 1px solid var(--border-color, #e4dfd3); }
-.dtt-row-content { position: relative; z-index: 1; background: var(--card-background, #fff); cursor: pointer; transition: transform 0.15s ease; }
+.dtt-row-content { position: relative; z-index: 1; background: var(--color-surface-card); cursor: pointer; transition: transform 0.15s ease; }
 .dtt-row.dtt-swipe-active .swipe-delete-background { opacity: 1; pointer-events: auto; }
 .dtt-inactive .dtt-cell { opacity: 0.55; }
 .dtt-badge { margin-left: 0.5rem; font-size: 0.7rem; font-style: normal; padding: 1px 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.08); }
 .dtt-empty { padding: 1rem; margin: 0; color: var(--text-secondary, #6b665c); }
 .dtt-cell { overflow-wrap: anywhere; }
+/* Vorschau des Kachelbilds (Spalte „Foto“); 3:2 wie das hochgeladene Bild (1200 × 800) */
+.dtt-thumb { display: inline-block; vertical-align: middle; width: 48px; height: 32px; object-fit: cover; border-radius: 4px; border: 1px solid var(--color-border); }
 
 /* ---- editor ---- */
 .dtt-editor { margin: 1rem 0; padding: 1rem; border: 1px solid var(--border-color, #e4dfd3); border-radius: 10px; display: grid; gap: 0.9rem; }
