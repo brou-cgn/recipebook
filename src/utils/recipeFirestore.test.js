@@ -28,6 +28,7 @@ const mockQuery = jest.fn((...args) => args);
 const mockWhere = jest.fn((...args) => args);
 const mockDeleteField = jest.fn(() => ({ __deleteField: true }));
 const mockHttpsCallable = jest.fn();
+const mockRunTransaction = jest.fn();
 
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
@@ -42,7 +43,8 @@ jest.mock('firebase/firestore', () => ({
   increment: (...args) => mockIncrement(...args),
   query: (...args) => mockQuery(...args),
   where: (...args) => mockWhere(...args),
-  deleteField: () => mockDeleteField()
+  deleteField: () => mockDeleteField(),
+  runTransaction: (...args) => mockRunTransaction(...args)
 }));
 
 jest.mock('firebase/functions', () => ({
@@ -772,5 +774,65 @@ describe('importFelderZumLoeschen', () => {
   test('ohne Importfelder wird nichts gelöscht', () => {
     expect(importFelderZumLoeschen({ id: 'r1', title: 'Dal' })).toEqual({});
     expect(importFelderZumLoeschen(null)).toEqual({});
+  });
+});
+
+describe('aktualisiereOffenenImport (Tech-Check F26)', () => {
+  const { aktualisiereOffenenImport } = require('./recipeFirestore');
+  let gespeichert;
+  let geschrieben;
+
+  // Eine Transaktion, die das Dokument `gespeichert` liest (null = gibt es nicht)
+  beforeEach(() => {
+    geschrieben = [];
+    jest.requireMock('./firestoreUtils').removeUndefinedFields.mockImplementation((obj) => obj);
+    jest.requireMock('firebase/firestore').serverTimestamp.mockReturnValue('mock-timestamp');
+    mockDoc.mockImplementation((db, collection, id) => ({ collection, id }));
+    mockRunTransaction.mockImplementation(async (db, fn) => fn({
+      get: async () => ({ exists: () => gespeichert !== null, data: () => gespeichert }),
+      update: (ref, daten) => geschrieben.push({ ref, daten }),
+    }));
+  });
+
+  test('schreibt in einen laufenden Job, mit updatedAt wie updateRecipe', async () => {
+    gespeichert = { isTemp: true, importStatus: 'processing' };
+    await expect(aktualisiereOffenenImport('job1', { importProgress: 40 })).resolves.toBe(true);
+    expect(geschrieben).toEqual([{
+      ref: { collection: 'recipes', id: 'job1' },
+      daten: { importProgress: 40, updatedAt: 'mock-timestamp' },
+    }]);
+  });
+
+  test('ein später Fehler landet nicht im bestätigten Rezept', async () => {
+    gespeichert = { title: 'Warmer Brie', ingredients: ['Brie'] };
+    await expect(aktualisiereOffenenImport('job1', { importStatus: 'error', importError: 'abgebrochen' }))
+      .resolves.toBe(false);
+    expect(geschrieben).toEqual([]);
+  });
+
+  test('ein später Erfolg setzt ein bestätigtes Rezept nicht auf isTemp zurück', async () => {
+    gespeichert = { title: 'Warmer Brie', ingredients: ['Brie'] };
+    await expect(aktualisiereOffenenImport('job1', { title: 'KI-Ergebnis', isTemp: true }, { nurLaufend: false }))
+      .resolves.toBe(false);
+    expect(geschrieben).toEqual([]);
+  });
+
+  test('ein später Fehler macht ein Server-Ergebnis nicht zum gescheiterten Job', async () => {
+    gespeichert = { isTemp: true, title: 'Vom Server' };
+    await expect(aktualisiereOffenenImport('job1', { importStatus: 'error' })).resolves.toBe(false);
+    expect(geschrieben).toEqual([]);
+  });
+
+  test('das Ergebnis aus dem Browser ergänzt ein unbestätigtes Server-Ergebnis', async () => {
+    gespeichert = { isTemp: true, title: 'Vom Server' };
+    await expect(aktualisiereOffenenImport('job1', { sourceUrl: 'https://example.test/rezept' }, { nurLaufend: false }))
+      .resolves.toBe(true);
+    expect(geschrieben[0].daten.sourceUrl).toBe('https://example.test/rezept');
+  });
+
+  test('ein verworfener Job (kein Dokument) wird nicht geschrieben', async () => {
+    gespeichert = null;
+    await expect(aktualisiereOffenenImport('job1', { importHeartbeatAt: 1 })).resolves.toBe(false);
+    expect(geschrieben).toEqual([]);
   });
 });

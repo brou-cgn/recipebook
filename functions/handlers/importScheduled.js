@@ -11,6 +11,7 @@ const {escapeHtml} = require('../shared/common');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {DEFAULT_AI_RECIPE_PROMPT} = require('../shared/gemini');
 const {finalizeImportJobBackground, failImportJobBackground, isReelImportSource, runImportFromSource} = require('../shared/importJobs');
+const {isOpenImportJob} = require('../shared/importCore');
 const {smtpHost, smtpPort, smtpUser, smtpPassword, smtpFrom, geminiApiKey} = require('../shared/secrets');
 const {mailFehlerCode} = require('../shared/mailFehler');
 
@@ -610,6 +611,37 @@ const MAX_SWEEPER_RESTARTS_PER_AUTHOR_PER_DAY = 20;
 const SWEEPER_LIMIT_COLLECTION = 'importSweeperLimits';
 
 /**
+ * Beansprucht einen liegengebliebenen Job für diesen Lauf (Tech-Check F26), in
+ * einer Transaktion: nur, wenn er noch so dasteht, wie die Abfrage ihn gefunden
+ * hat (unfertiger Import, derselbe importStatus, dieselbe Zahl Versuche, altes
+ * Lebenszeichen). Zwischen Abfrage und diesem Schritt können Minuten liegen
+ * (bis zu MAX_STUCK_IMPORT_JOBS_PER_RUN Jobs, jeder mit eigenem Import). Hat
+ * inzwischen ein Browser den Job neu gestartet und abgeschlossen und jemand das
+ * Rezept bestätigt, setzte der Sweeper sonst importStatus 'processing' auf das
+ * bestätigte Rezept. Das bliebe dort stehen (Ergebnis und Fehler schreiben nur
+ * noch in unfertige Importe), und die Übersetzung ließe das Rezept aus.
+ *
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {FirebaseFirestore.DocumentReference} ref
+ * @param {Object} found - Daten des Jobs aus der Abfrage
+ * @param {number} cutoff - Lebenszeichen älter als dieser Zeitpunkt gilt als liegengeblieben
+ * @param {Object} fields - Zu schreibende Felder
+ * @returns {Promise<boolean>} true, wenn beansprucht
+ */
+async function claimStuckImportJob(db, ref, found, cutoff, fields) {
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const data = snap.data();
+    if (!isOpenImportJob(data)) return false;
+    if (data.importStatus !== found.importStatus) return false;
+    if ((data.importAttempts || 0) !== (found.importAttempts || 0)) return false;
+    if (!(data.importHeartbeatAt < cutoff)) return false;
+    tx.update(ref, fields);
+    return true;
+  });
+}
+
+/**
  * Scheduled Cloud Function: recover background-import jobs (recipes/{id}
  * with isTemp:true and an importStatus) that got stuck because the client
  * tab that owned them closed, reloaded, or crashed before finishing — the
@@ -708,16 +740,27 @@ exports.recoverStuckImportJobs = onSchedule(
 
         // Claim the job (heartbeat + attempt count) before doing any work,
         // so the next tick 10 minutes from now doesn't pick the same doc
-        // again while this attempt is still running.
-        await docSnap.ref.update({
-          importStatus: 'processing',
-          importHeartbeatAt: Date.now(),
-          importAttempts: attempts + 1,
-          ...(wasError ? {
-            importError: FieldValue.delete(),
-            importErrorKind: FieldValue.delete(),
-          } : {}),
-        });
+        // again while this attempt is still running. Only if it is still the
+        // job the query found (claimStuckImportJob, Tech-Check F26).
+        let claimed;
+        try {
+          claimed = await claimStuckImportJob(db, docSnap.ref, data, cutoff, {
+            importStatus: 'processing',
+            importHeartbeatAt: Date.now(),
+            importAttempts: attempts + 1,
+            ...(wasError ? {
+              importError: FieldValue.delete(),
+              importErrorKind: FieldValue.delete(),
+            } : {}),
+          });
+        } catch (claimError) {
+          console.error(`recoverStuckImportJobs: job ${jobId} nicht beanspruchbar, übersprungen`, claimError);
+          claimed = false;
+        }
+        if (!claimed) {
+          skipped++;
+          continue;
+        }
 
         try {
           const result = await runImportFromSource(
