@@ -97,6 +97,11 @@ Entscheidungen, Spezifikation, PR-Plan und offene Punkte stehen in `docs/vorhabe
 Jede Änderung daran trägt dort den Stand nach; berührt sie einen Tech-Check-Befund (z. B. S29, F20),
 aktualisiert sie auch das Dashboard.
 
+### Filter für „Für dich entdeckt“ (Rezepte-Regel der Themen)
+Entscheidungen, PR-Plan, offene Punkte und die Abnahmezahlen stehen in `docs/vorhaben/entdeckt-filter.md`.
+Jede Änderung an der Rezepte-Regel (Client und `functions/`) trägt dort den Stand nach und aktualisiert das
+Tech-Check-Dashboard.
+
 ### Drucklayout (Vorlagen konfigurieren mit Word-Gefühl)
 Entscheidungen, Entwürfe, Stufenplan und offene Punkte stehen in `docs/vorhaben/drucklayout.md`.
 Jede Änderung am Druckmodul trägt dort den Stand nach; berührt sie einen Tech-Check-Befund (z. B. P5),

@@ -50,6 +50,31 @@ node scripts/migrateRemoveIsAdmin.js --apply         # remove the field
 node scripts/migrateRemoveIsAdmin.js --apply --promote-legacy-admins
 ```
 
+## migrateImportQuelle.js
+
+Migration A der Base64-Bereinigung (Tech-Check S33, P34, F26). Räumt bestätigte Rezepte auf, die noch Reste ihres Imports tragen:
+- `importSource` entfernen.
+- `sourceUrl` aus `importSource.url` nachtragen, wenn es leer ist. Die Regel ist dieselbe wie im Formular: nur http(s), keine Token-Links.
+- Einen Importstatus entfernen, den ein später Import-Fehler auf ein schon bestätigtes Rezept geschrieben hat.
+- Ein Vorschaubild (`imageThumbnail`) als Base64 entfernen.
+
+Unfertige Importe (`isTemp == true`) bleiben unverändert und stehen als übersprungen in der Ausgabe. `updatedAt` bleibt unverändert, geschrieben werden nur diese Felder. Ein Rezept, das sich seit dem Lesen geändert hat, wird nicht überschrieben, sondern als Fehler gelistet. Ein zweiter Lauf findet nichts mehr.
+
+**Usage** (Application Default Credentials oder `GOOGLE_APPLICATION_CREDENTIALS`):
+```bash
+node scripts/migrateImportQuelle.js --projekt broubook                      # Dry-Run, alle Rezepte
+node scripts/migrateImportQuelle.js --projekt broubook --nur <id>           # Dry-Run, ein Rezept
+node scripts/migrateImportQuelle.js --projekt broubook --nur <id> --apply   # erst ein Rezept schreiben
+node scripts/migrateImportQuelle.js --projekt broubook --apply              # dann den Rest
+node scripts/migrateImportQuelle.js --projekt broubook --wiederherstellen <sicherung.json> [--apply]   # Rückweg
+```
+
+**Sicherung:** Vor jedem Schreiben legt das Skript die vollständigen betroffenen Rezepte als JSON ab. Standardort ist `~/recipebook-sicherungen/migration-a-<Zeit>.json`, ein anderer Ort geht mit `--sicherung <datei>`.
+- Die Datei enthält Fotos aus Importen und darf nicht ins (öffentliche) Repo. Ein Pfad im Repo wird abgelehnt, eine vorhandene Datei nie überschrieben, die Datei ist nur für den Eigentümer lesbar (600).
+- Der Rückweg schreibt nur die Felder zurück, die die Migration geändert hat, und nur, solange sie seitdem unverändert sind.
+- Die Sicherung nach der Prüfung des Laufs löschen.
+- Die BigQuery-Erweiterung behält die alten Fassungen zusätzlich in `recipes_raw_changelog` (Spalten `data` und `old_data`, Tech-Check S34).
+
 ## audit-functions-invoker.sh
 
 Auditiert Gen2 Functions, zugehörige Cloud-Run-Services und `roles/run.invoker` Bindings.

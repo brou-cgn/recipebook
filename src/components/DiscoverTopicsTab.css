@@ -64,6 +64,17 @@
 .dtt-rule-values { display: grid; gap: 0.35rem; }
 .dtt-rule-range label { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .dtt-rule-range input { width: 5rem; }
+/* Gruppen der Regel: Inhalt offen, seltene Kriterien zugeklappt, Gruppen mit gesetzten Kriterien offen */
+.dtt-rule-group { border-top: 1px solid var(--color-border); padding-top: 0.6rem; margin-top: 0.6rem; }
+.dtt-rule-group > summary { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-weight: 600; font-size: 0.9rem; padding: 0.2rem 0; }
+.dtt-rule-group > summary::-webkit-details-marker { display: none; }
+/* Winkel statt des Standard-Dreiecks (das display: flex ausblendet): zeigt, dass die Gruppe aufklappt */
+.dtt-rule-group > summary::before { content: ''; flex: none; width: 0.4rem; height: 0.4rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-0.1rem) rotate(-45deg); transition: transform 0.15s ease; }
+.dtt-rule-group[open] > summary::before { transform: translateY(-0.2rem) rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .dtt-rule-group > summary::before { transition: none; } }
+.dtt-rule-group > summary:focus-visible { outline: 2px solid var(--color-border-strong); outline-offset: 2px; border-radius: 4px; }
+.dtt-rule-group .dtt-rule-group-count { font-weight: 400; font-size: 0.75rem; color: var(--color-text-muted); }
+.dtt-rule-group-body { display: grid; gap: 0.8rem; padding-top: 0.6rem; }
 @media (max-width: 720px) {
   .dtt-rule-pair { grid-template-columns: 1fr; }
   .dtt-rule-tag { padding-top: 0; }
