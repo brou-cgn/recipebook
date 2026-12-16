@@ -157,6 +157,28 @@ export function isRecipeImportPageUrl(url) {
 }
 
 /**
+ * Rezept-Link aus dem Schnappschuss der Importquelle (importSource): Mit ihm
+ * füllt das Formular ein leeres sourceUrl, bevor das Bestätigen importSource
+ * entfernt. Nur http(s); Textimport-Seiten (recipeImportPage?token=…) laufen
+ * nach 10 Minuten ab und taugen nicht als Link (wie in runWebImport).
+ *
+ * @param {Object|null|undefined} importSource - z. B. {type: 'web', url}
+ * @returns {string} Normalisierte URL oder ''
+ */
+export function quellenLinkAusImport(importSource) {
+  const url = normalizeImportedUrl(importSource?.url);
+  if (!url || isRecipeImportPageUrl(url)) {
+    return '';
+  }
+  try {
+    const { protocol } = new URL(url);
+    return protocol === 'http:' || protocol === 'https:' ? url : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
  * Check whether a URL points to an Instagram post, Reel, or IGTV.
  * Accepts both www.instagram.com and instagram.com, and the path patterns
  * /reel/…, /p/…, and /tv/….

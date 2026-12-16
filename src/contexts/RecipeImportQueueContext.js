@@ -30,13 +30,22 @@ const noopQueue = {
 // size limit — uploaded photos can be up to 5MB uncompressed (see
 // fileToBase64). The live run for the current attempt still uses the
 // original, uncompressed images; only the restart snapshot is compressed.
+//
+// Scheitert die Kompression auch nur eines Bildes, gibt es keinen Schnappschuss:
+// Das Original wird nie gespeichert (unkomprimiert, mit EXIF samt GPS), und ohne
+// das Bild ergäbe ein Neustart ein anderes Rezept. Der laufende Import nutzt die
+// Bilder trotzdem; neu starten lässt er sich dann nicht (canRestart: false).
 async function buildImportSourceSnapshot(source) {
   if (!source) return null;
   if ((source.type === 'universal' || source.type === 'photo') && Array.isArray(source.images) && source.images.length > 0) {
-    const compressedImages = await Promise.all(
-      source.images.map((img) => compressImage(img, 1000, 1400, 0.5).catch(() => img))
-    );
-    return { ...source, images: compressedImages };
+    try {
+      const compressedImages = await Promise.all(
+        source.images.map((img) => compressImage(img, 1000, 1400, 0.5))
+      );
+      return { ...source, images: compressedImages };
+    } catch {
+      return null;
+    }
   }
   return source;
 }

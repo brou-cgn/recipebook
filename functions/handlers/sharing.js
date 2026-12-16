@@ -11,6 +11,7 @@ const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
 const {authorizeListPush} = require('../listPushGuard');
 const {ALLOWED_ORIGINS, escapeHtml} = require('../shared/common');
 const {istClaudeLeseabruf, rezeptLesefassungHtml} = require('../rezeptLesefassung');
+const {rezeptFuerAusgabe} = require('../shared/rezeptAusgabe');
 
 /**
  * Recursively resolves an ingredient string that may contain a #recipe:... link.
@@ -684,7 +685,7 @@ exports.getSharedRecipeByShareId = onCall(
       }
 
       const recipeDoc = snapshot.docs[0];
-      return {recipe: {id: recipeDoc.id, ...recipeDoc.data()}};
+      return {recipe: rezeptFuerAusgabe({id: recipeDoc.id, ...recipeDoc.data()})};
     },
 );
 
@@ -769,7 +770,7 @@ exports.getSharedRecipesByIds = onCall(
       );
       const recipes = recipeSnaps
           .filter((snap) => snap.exists)
-          .map((snap) => ({id: snap.id, ...snap.data()}));
+          .map((snap) => rezeptFuerAusgabe({id: snap.id, ...snap.data()}));
 
       return {recipes};
     },
@@ -916,7 +917,7 @@ exports.getSharedLinkedRecipes = onCall(
 
       const recipeDoc = snapshot.docs[0];
       const recipes = await loadSharedLinkedRecipes(db, {id: recipeDoc.id, ...recipeDoc.data()});
-      return {recipes};
+      return {recipes: recipes.map(rezeptFuerAusgabe)};
     },
 );
 
@@ -952,7 +953,8 @@ exports.getGuestRecipes = onCall(
 
       const recipes = recipeSnap.docs
           .map((d) => ({id: d.id, ...d.data()}))
-          .filter((recipe) => isVisibleToUser(recipe, guest, groupsById));
+          .filter((recipe) => isVisibleToUser(recipe, guest, groupsById))
+          .map(rezeptFuerAusgabe);
       return {recipes};
     },
 );

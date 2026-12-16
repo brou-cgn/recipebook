@@ -746,3 +746,31 @@ describe('anonymous guests', () => {
     expect(mockGetDoc).not.toHaveBeenCalled();
   });
 });
+
+describe('importFelderZumLoeschen', () => {
+  const { importFelderZumLoeschen } = require('./recipeFirestore');
+  const GELOESCHT = { __deleteField: true };
+
+  beforeEach(() => {
+    mockDeleteField.mockReturnValue(GELOESCHT);
+  });
+
+  test('Bestätigen eines Imports löscht isTemp, kulinarikVorschlag und importSource', () => {
+    expect(importFelderZumLoeschen({
+      id: 'r1',
+      isTemp: true,
+      kulinarikVorschlag: ['Italienisch'],
+      importSource: { type: 'photo', images: ['data:image/jpeg;base64,x'] },
+    })).toEqual({ isTemp: GELOESCHT, kulinarikVorschlag: GELOESCHT, importSource: GELOESCHT });
+  });
+
+  test('ein älteres bestätigtes Rezept verliert beim Bearbeiten nur importSource', () => {
+    expect(importFelderZumLoeschen({ id: 'r1', importSource: { type: 'web', url: 'https://example.com' } }))
+      .toEqual({ importSource: GELOESCHT });
+  });
+
+  test('ohne Importfelder wird nichts gelöscht', () => {
+    expect(importFelderZumLoeschen({ id: 'r1', title: 'Dal' })).toEqual({});
+    expect(importFelderZumLoeschen(null)).toEqual({});
+  });
+});

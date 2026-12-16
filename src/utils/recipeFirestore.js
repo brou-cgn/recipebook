@@ -226,6 +226,25 @@ export const addRecipe = async (recipe, authorId) => {
 };
 
 /**
+ * Felder, die beim Speichern eines bestehenden Rezepts aus dem Formular
+ * gelöscht werden (als deleteField()-Sentinels für updateRecipe).
+ *
+ * - isTemp, kulinarikVorschlag: dienen nur der Prüfung eines Imports und
+ *   fallen beim Bestätigen weg.
+ * - importSource: Schnappschuss der Importquelle, nur zum Neustart eines
+ *   unfertigen Imports nötig (bei Foto-Importen die Fotos selbst, teils mit
+ *   GPS). Er fällt beim Bestätigen weg und ebenso beim Bearbeiten eines älteren
+ *   Rezepts, das ihn noch trägt (Tech-Check S33). Den Link daraus übernimmt das
+ *   Formular vorher nach sourceUrl (quellenLinkAusImport).
+ * @param {Object} recipe - Das Rezept, wie es ins Formular geladen wurde
+ * @returns {Object}
+ */
+export const importFelderZumLoeschen = (recipe) => ({
+  ...(recipe?.isTemp ? { isTemp: deleteField(), kulinarikVorschlag: deleteField() } : {}),
+  ...(recipe?.importSource !== undefined ? { importSource: deleteField() } : {}),
+});
+
+/**
  * Update an existing recipe in Firestore
  * @param {string} recipeId - ID of the recipe to update
  * @param {Object} updates - Object containing fields to update
