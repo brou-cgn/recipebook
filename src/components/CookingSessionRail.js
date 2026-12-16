@@ -5,6 +5,7 @@ import useUndoableDelete from '../hooks/useUndoableDelete';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 import useOffscreenItems from '../hooks/useOffscreenItems';
 import { getRecipeThumbnail } from '../utils/recipeThumbnail';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 import { cookingStatus, pickJumpTarget } from '../utils/cookingSessionStatus';
 import { useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import kochmodusTexte from '../i18n/texte/kochmodus';
@@ -37,7 +38,8 @@ import './CookingSessionRail.css';
  */
 
 function RailThumb({ recipe, label = '' }) {
-  const thumbnail = getRecipeThumbnail(recipe);
+  const kategorieBilder = useKategorieBilder(recipe);
+  const thumbnail = getRecipeThumbnail(recipe, kategorieBilder);
   if (thumbnail) return <img className="cooking-rail-thumb" src={thumbnail} alt={label} />;
   // Ohne Bild sähen alle Kreise gleich aus: dann der Anfangsbuchstabe des Rezepts
   const initial = (recipe.title || '').trim().charAt(0).toUpperCase();

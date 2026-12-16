@@ -17,7 +17,8 @@ const fs = require('fs');
 const path = require('path');
 const { chromium, devices } = require('playwright');
 const {
-  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, patchAccount, patchDoc, setDoc, deleteDoc, accountUid, placeholderImage,
+  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, RECIPES, patchAccount, patchDoc, setDoc, deleteDoc, accountUid, placeholderImage,
+  kategorieBild,
 } = require('./seed');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -75,6 +76,28 @@ async function openRecipe(page, title) {
   await openMenuItem(page, 'Kochbuch');
   await page.getByText(title, { exact: true }).first().click();
   await pause(page, 1200);
+}
+
+// Rezepte ohne eigenes Bild (Tech-Check P34): Apfelkuchen (Dessert), Thai-Curry und Aglio e olio (Hauptgericht) verlieren
+// image und images, dazu kommen Kategoriebilder für Dessert und Hauptgericht. Die App zeigt dann das
+// Kategoriebild, ohne es im Rezept zu speichern. Nur für die Bildschirme „kategoriebild-…“; danach sind
+// Rezepte und Kategoriebilder wieder wie in seed.js.
+const OHNE_BILD = ['rezept-apfelkuchen', 'rezept-thai-curry', 'rezept-aglio-olio'];
+const KATEGORIEBILDER = [
+  { id: 'kat-dessert', image: kategorieBild('Dessert', 330), categories: ['Dessert'], order: 0 },
+  { id: 'kat-hauptgericht', image: kategorieBild('Hauptgericht', 200), categories: ['Hauptgericht'], order: 1 },
+];
+async function mitRezeptenOhneBild(run) {
+  try {
+    for (const { id, ...daten } of KATEGORIEBILDER) await setDoc(`categoryImages/${id}`, daten);
+    for (const id of OHNE_BILD) await patchDoc(`recipes/${id}`, { image: undefined, images: undefined });
+    await run();
+  } finally {
+    for (const id of OHNE_BILD) {
+      await patchDoc(`recipes/${id}`, { image: placeholderImage(RECIPES.find((r) => r.id === id).hue) });
+    }
+    for (const { id } of KATEGORIEBILDER) await deleteDoc(`categoryImages/${id}`);
+  }
 }
 
 // Jeder Bildschirm startet angemeldet auf der Startseite („Küche“; außer „anmeldung“ und „registrieren“).
@@ -140,6 +163,55 @@ const SCREENS = [
     },
   },
   { name: 'kochbuch', run: async (page, shot) => { await openMenuItem(page, 'Kochbuch'); await shot(); } },
+  // Rezepte ohne eigenes Bild zeigen ihr Kategoriebild (Tech-Check P34, mitRezeptenOhneBild): Liste, Rezept,
+  // Menü, Kochatelier und Druck. Vor PR 2a zeigten dieselben Bildschirme dort kein Bild.
+  {
+    name: 'kategoriebild-kochbuch',
+    fullPage: true,
+    run: (page, shot) => mitRezeptenOhneBild(async () => { await openMenuItem(page, 'Kochbuch'); await shot(); }),
+  },
+  {
+    name: 'kategoriebild-rezept',
+    run: (page, shot) => mitRezeptenOhneBild(async () => { await openRecipe(page, 'Apfelkuchen vom Blech'); await shot(); }),
+  },
+  {
+    name: 'kategoriebild-menue',
+    fullPage: true,
+    run: (page, shot) => mitRezeptenOhneBild(async () => {
+      await openMenuItem(page, 'Festtafel');
+      await page.getByText('Sonntagsessen', { exact: true }).first().click();
+      await page.locator('.menu-detail-container').first().waitFor();
+      await pause(page, 1500);
+      await shot();
+    }),
+  },
+  {
+    name: 'kategoriebild-kochatelier',
+    run: (page, shot) => mitRezeptenOhneBild(async () => {
+      await openMenuItem(page, 'Kochatelier');
+      await pause(page, 1500);
+      await shot();
+    }),
+  },
+  {
+    // Druckvorschau im Editor eines Druckformats mit dem Apfelkuchen als Vorschau-Rezept
+    name: 'kategoriebild-druck',
+    run: (page, shot) => mitRezeptenOhneBild(async () => {
+      await patchDoc('settings/app', { printFormats: DRUCKFORMATE });
+      try {
+        await openMenuItem(page, 'Einstellungen');
+        await page.locator('.tab-button', { hasText: 'Drucklayout' }).first().click();
+        await page.getByRole('button', { name: 'Klassisch quer bearbeiten' }).waitFor();
+        await page.locator('#pf-check-recipe').selectOption('rezept-apfelkuchen');
+        await page.getByRole('button', { name: 'Klassisch quer bearbeiten' }).click();
+        await page.locator('[data-testid="print-format-screen"]').waitFor();
+        await pause(page, 1500);
+        await shot();
+      } finally {
+        await patchDoc('settings/app', { printFormats: undefined });
+      }
+    }),
+  },
   {
     // Rechtsswipe auf einer Rezeptkarte deckt „Zur Liste“ auf, die Karte ragt dabei über den rechten
     // Bildschirmrand. Danach seitlich zu scrollen zeigt, ob die Seite noch an der Displaybreite steht

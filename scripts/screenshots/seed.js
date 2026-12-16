@@ -81,6 +81,22 @@ function placeholderImage(hue) {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
+/**
+ * Platzhalter für ein Kategoriebild (Einstellungen › Kategoriebilder): Streifen mit der Aufschrift
+ * „Kategoriebild“ und dem Namen der Kategorie, damit es sich in den Bildern von einem Rezeptfoto
+ * unterscheidet (capture.js, Bildschirme „kategoriebild-…“, Tech-Check P34).
+ */
+function kategorieBild(kategorie, hue) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+<defs><pattern id="s" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="60" height="60" fill="hsl(${hue},35%,78%)"/><rect width="30" height="60" fill="hsl(${hue},35%,70%)"/></pattern></defs>
+<rect width="800" height="600" fill="url(#s)"/>
+<rect x="150" y="215" width="500" height="170" rx="16" fill="hsl(${hue},30%,96%)"/>
+<text x="400" y="285" font-family="sans-serif" font-size="34" fill="hsl(${hue},35%,30%)" text-anchor="middle">Kategoriebild</text>
+<text x="400" y="345" font-family="sans-serif" font-size="44" font-weight="700" fill="hsl(${hue},45%,25%)" text-anchor="middle">${kategorie}</text>
+</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 /** Platzhalter-Flaschenfoto im Hochformat, freigestellt (transparenter Grund) wie ein Produktfoto aus dem Weinhandel. */
 function flaschenBild() {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1000" viewBox="0 0 300 1000">
@@ -345,5 +361,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, toValue, patchAccount, patchDoc, setDoc, deleteDoc, accountUid, placeholderImage,
+  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, RECIPES, toValue, patchAccount, patchDoc, setDoc, deleteDoc, accountUid,
+  placeholderImage, kategorieBild,
 };

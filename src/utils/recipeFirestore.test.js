@@ -836,3 +836,81 @@ describe('aktualisiereOffenenImport (Tech-Check F26)', () => {
     expect(geschrieben).toEqual([]);
   });
 });
+
+// Tech-Check P34, PR 2a: Rezepte ohne image und images zeigen ihr Kategoriebild. Besucher ohne
+// Anmeldung (Freigabelinks) bekommen es mit der Function-Antwort, Gäste (anonym angemeldet)
+// lesen categoryImages selbst wie bisher die Detailansicht.
+jest.mock('firebase/auth', () => ({ onAuthStateChanged: () => () => {} }));
+
+describe('Kategoriebilder für Teilen und Gastansicht', () => {
+  const { rezeptHauptbildUrl, bekannteKategorieBilder, ladeKategorieBilder, _kategorieBilderFuerTests } = require('./rezeptBilder');
+  const KUCHEN = { id: 'kat-kuchen', image: 'data:image/png;base64,S1VDSEVO', categories: ['Kuchen'], order: 0 };
+  const ohneBild = { id: 'r1', title: 'Apfelkuchen', speisekategorie: ['Kuchen'] };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    _kategorieBilderFuerTests();
+    mockAuth = { currentUser: null };
+  });
+
+  afterEach(() => {
+    mockAuth = { currentUser: { uid: 'user-1' } };
+  });
+
+  test('Freigabelink ohne Anmeldung: Rezept und Kategoriebild kommen aus der Function', async () => {
+    mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({
+      data: { recipe: ohneBild, kategorieBilder: [KUCHEN] },
+    }));
+
+    const recipe = await getRecipeByShareId('share-1');
+
+    expect(recipe).toEqual(ohneBild);
+    expect(rezeptHauptbildUrl(recipe)).toBe(KUCHEN.image);
+    expect(mockGetDocs).not.toHaveBeenCalled();
+  });
+
+  test('geteiltes Menü und verlinkte Rezepte übernehmen die Kategoriebilder ebenso', async () => {
+    const SUPPE = { id: 'kat-suppe', image: 'data:image/png;base64,U1VQUEU=', categories: ['Suppe'], order: 1 };
+    mockHttpsCallable.mockReturnValueOnce(jest.fn().mockResolvedValue({
+      data: { recipes: [ohneBild], kategorieBilder: [KUCHEN] },
+    }));
+    mockHttpsCallable.mockReturnValueOnce(jest.fn().mockResolvedValue({
+      data: { recipes: [{ id: 'r2', speisekategorie: 'Suppe' }], kategorieBilder: [SUPPE] },
+    }));
+
+    const [menueRezept] = await getRecipesByIds(['r1'], { shareId: 'share-1' });
+    const [verlinkt] = await getSharedLinkedRecipes('share-1');
+
+    expect(rezeptHauptbildUrl(menueRezept)).toBe(KUCHEN.image);
+    expect(rezeptHauptbildUrl(verlinkt)).toBe(SUPPE.image);
+    expect(bekannteKategorieBilder().map((b) => b.id)).toEqual(['kat-kuchen', 'kat-suppe']);
+  });
+
+  test('Antwort ohne kategorieBilder (alle Rezepte mit eigenem Bild) ändert nichts', async () => {
+    mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({
+      data: { recipe: { id: 'r3', image: 'https://example.com/eigen.jpg' } },
+    }));
+
+    const recipe = await getRecipeByShareId('share-1');
+
+    expect(rezeptHauptbildUrl(recipe)).toBe('https://example.com/eigen.jpg');
+    expect(bekannteKategorieBilder()).toEqual([]);
+  });
+
+  test('Gastansicht: Rezepte aus getGuestRecipes, Kategoriebilder liest der Gast selbst (einmal)', async () => {
+    mockAuth = { currentUser: { uid: 'gast-1', isAnonymous: true } };
+    mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({ data: { recipes: [ohneBild] } }));
+    mockGetDocs.mockResolvedValue({
+      empty: false,
+      forEach: (fn) => [KUCHEN].forEach(({ id, ...daten }) => fn({ id, data: () => daten })),
+    });
+    const { loadGuestRecipes } = require('./recipeFirestore');
+
+    const [gastRezept] = await new Promise((resolve) => loadGuestRecipes(resolve));
+    await ladeKategorieBilder();
+    await ladeKategorieBilder();
+
+    expect(rezeptHauptbildUrl(gastRezept)).toBe(KUCHEN.image);
+    expect(mockGetDocs).toHaveBeenCalledTimes(1);
+  });
+});

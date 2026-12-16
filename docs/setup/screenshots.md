@@ -65,12 +65,19 @@ vom Kochbuch aus dorthin navigiert und `shot()` aufruft. `fullPage: true` fotogr
 Seite statt nur den sichtbaren Ausschnitt, `variants` beschränkt einen Bildschirm auf einzelne
 Varianten (etwa Formulare, die es nur auf Desktop gibt). Braucht ein Bildschirm einen anderen Stand
 des Testkontos, etwa ein neues Konto ohne Sammlungen, ändert er ihn mit `patchAccount` aus `seed.js`
-und setzt ihn danach zurück (Beispiel `startseite-einrichtung`). Fehlt ein Bild, steht der Grund in der
+und setzt ihn danach zurück (Beispiel `startseite-einrichtung`). Rezepte ohne eigenes Bild zeigen die
+Bildschirme `kategoriebild-…` (Liste, Rezept, Menü, Kochatelier, Druck): `mitRezeptenOhneBild` nimmt drei
+Rezepten `image` und `images`, legt Kategoriebilder für Dessert und Hauptgericht an und stellt danach alles
+wieder her (Tech-Check P34). Fehlt ein Bild, steht der Grund in der
 Ausgabe und oben in der `index.html`; die übrigen Bilder entstehen trotzdem.
 
 ## Grenzen
 
-- Cloud Functions laufen nicht mit: KI-Import, Nährwertberechnung, Einladungen und Push gehen hier nicht.
+- Cloud Functions laufen nicht mit: KI-Import, Nährwertberechnung, Einladungen, Push, Freigabe-Links und
+  Gastansicht gehen hier nicht. Den Functions-Emulator mit allen Functions bricht die Cloud-Session ab
+  (die Firestore-Trigger brauchen beim Start einen gesperrten Host). Für Freigabe-Link und Gastansicht
+  (PR 2a, Dezember 2026) ging ein einmaliger Lauf mit einem eigenen Einstieg, der nur
+  `functions/handlers/sharing.js` lädt, außerhalb des Repos.
 - Es gibt keine gepflegten Button-Icons. Knöpfe zeigen deshalb die Standard-Symbole aus
   `DEFAULT_BUTTON_ICONS`, nicht die Icons des Live-Projekts.
 - Bilder sind SVG-Platzhalter statt Fotos aus Storage.

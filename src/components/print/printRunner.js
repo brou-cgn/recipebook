@@ -6,6 +6,7 @@ import { getPageSize } from '../../utils/print/printLayout';
 import { getFormatMarginCm } from '../../utils/print/printTemplates';
 import { erstelleT } from '../../i18n/texte';
 import rezeptansichtTexte from '../../i18n/texte/rezeptansicht';
+import { hatEigenesBild, ladeKategorieBilder } from '../../utils/rezeptBilder';
 
 // Ohne mitgegebenen Hinweis gilt der deutsche Text (Mehrsprachigkeit PR 6p)
 const T_DEUTSCH = erstelleT(rezeptansichtTexte, 'de');
@@ -59,6 +60,10 @@ export async function printRecipe({ recipe, format, servings, authorName, portio
     alert(popupHinweis || T_DEUTSCH('popupsErlauben'));
     return;
   }
+
+  // Ohne eigenes Bild druckt das Blatt das Kategoriebild (rezeptBilder.js): vor dem Zeichnen
+  // laden, falls die Ansicht es noch nicht getan hat (sonst sofort aus dem Zwischenspeicher)
+  if (recipe && !hatEigenesBild(recipe)) await ladeKategorieBilder();
 
   const container = document.createElement('div');
   container.id = ROOT_ID;

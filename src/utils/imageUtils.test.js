@@ -698,3 +698,25 @@ describe('getRecipeCardImageUrl', () => {
     expect(getRecipeCardImageUrl(null)).toBeNull();
   });
 });
+
+// Tech-Check P34, PR 2a: Rezepte ohne image und images
+describe('Rezepte ohne eigenes Bild', () => {
+  const { selectMenuGridImages, getRecipeCardImageUrl } = require('./imageUtils');
+  const KUCHEN_BILD = 'https://storage.example.com/kategorie-kuchen.jpg';
+  const kategorieBilder = [{ id: 'kat-kuchen', image: KUCHEN_BILD, categories: ['Kuchen'] }];
+
+  test('Menü-Raster: Kategoriebild für ein Rezept ohne eigenes Bild, eigene Bilder zuerst', () => {
+    const sections = [{ name: 'Dessert', recipeIds: ['ohne', 'eigen'] }];
+    const recipes = [
+      { id: 'ohne', speisekategorie: ['Kuchen'] },
+      { id: 'eigen', speisekategorie: ['Kuchen'], image: 'https://example.com/eigen.jpg' },
+    ];
+    expect(selectMenuGridImages(sections, recipes, kategorieBilder)).toEqual(['https://example.com/eigen.jpg', KUCHEN_BILD]);
+    expect(selectMenuGridImages([{ name: 'Dessert', recipeIds: ['ohne'] }], recipes, kategorieBilder)).toEqual([KUCHEN_BILD]);
+  });
+
+  test('Kachel: das Kategoriebild, nie ein altes gespeichertes Vorschaubild', () => {
+    expect(getRecipeCardImageUrl({ speisekategorie: ['Kuchen'], imageThumbnail: 'https://example.com/alt-t.jpg' }, kategorieBilder))
+      .toBe(KUCHEN_BILD);
+  });
+});
