@@ -116,6 +116,36 @@ async function mitGespeichertemKategoriebild(run) {
   }
 }
 
+// Menü-Collage hell und dunkel (Tech-Check P38). MenuForm legt beim Speichern zwei JPEGs in Storage
+// ab: gridImage mit hellen, gridImageDark mit dunklen Platzhalterflächen. Hier stehen zwei erfundene
+// Storage-Adressen im Menü, und die Seite bekommt für sie SVGs aus page.route: links ein „Foto“,
+// rechts eine Platzhalterfläche in der Farbe der Variante. Die dunkle kommt erst nach
+// COLLAGE_DUNKEL_MS, wie ein Bild, das erst beim Umschalten aus Storage geladen wird.
+// Danach ist das Menü wieder wie in seed.js.
+const COLLAGE_URL = 'https://firebasestorage.googleapis.com/v0/b/demo-recipebook.appspot.com/o/recipes%2Fmenu-grid-';
+const COLLAGE_DUNKEL_MS = 2500;
+function collageSvg(platzhalter, strich) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" viewBox="0 0 600 300">
+<defs><radialGradient id="g" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="hsl(25,55%,62%)"/><stop offset="1" stop-color="hsl(25,45%,28%)"/></radialGradient></defs>
+<rect width="400" height="300" fill="url(#g)"/><circle cx="200" cy="150" r="95" fill="hsl(40,60%,52%)"/>
+<rect x="400" width="200" height="300" fill="${platzhalter}"/>
+<path d="M440 230 L500 70 L560 230 Z M470 170 a12 12 0 1 0 1 0 M515 200 a9 9 0 1 0 1 0" fill="none" stroke="${strich}" stroke-width="5"/>
+</svg>`;
+}
+async function mitMenueCollage(page, run) {
+  await page.route(`${COLLAGE_URL}*`, async (route) => {
+    const dunkel = route.request().url().includes('dunkel');
+    if (dunkel) await new Promise((r) => setTimeout(r, COLLAGE_DUNKEL_MS));
+    await route.fulfill({ contentType: 'image/svg+xml', body: dunkel ? collageSvg('#2a2a2a', '#df7a00') : collageSvg('#e6e6e6', '#c2620a') });
+  });
+  try {
+    await patchDoc('menus/menu-sonntag', { gridImage: `${COLLAGE_URL}hell.svg?alt=media`, gridImageDark: `${COLLAGE_URL}dunkel.svg?alt=media` });
+    await run();
+  } finally {
+    await patchDoc('menus/menu-sonntag', { gridImage: undefined, gridImageDark: undefined });
+  }
+}
+
 async function openRecipeForm(page, title) {
   await openRecipe(page, title);
   await page.locator('[title="Rezept bearbeiten"]').first().click();
@@ -205,6 +235,38 @@ const SCREENS = [
       await page.getByText('Sonntagsessen', { exact: true }).first().click();
       await page.locator('.menu-detail-container').first().waitFor();
       await pause(page, 1500);
+      await shot();
+    }),
+  },
+  {
+    // Festtafel mit Menü-Collage (Tech-Check P38): hell die helle, dunkel die dunkle Variante,
+    // beide fertig geladen
+    name: 'festtafel-collage',
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: (page, shot) => mitMenueCollage(page, async () => {
+      await openMenuItem(page, 'Festtafel');
+      await page.locator('.menu-card-image').first().waitFor();
+      await pause(page, COLLAGE_DUNKEL_MS + 1000);
+      await shot();
+    }),
+  },
+  {
+    // Der Fall aus dem Video vom 16.12.2026 (Tech-Check P38): Erscheinungsbild „Automatisch“, die
+    // Festtafel ist hell offen, dann schaltet das System auf dunkel. Das Bild entsteht 300 ms danach,
+    // die dunkle Collage bräuchte vom Server COLLAGE_DUNKEL_MS. Richtig: Die Kachel ist schon dunkel.
+    name: 'festtafel-collage-umschalten',
+    variants: ['handy-hell'],
+    run: (page, shot) => mitMenueCollage(page, async () => {
+      await page.context().addInitScript(() => localStorage.setItem('darkModePreference', 'auto'));
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.reload({ waitUntil: 'load' });
+      await page.locator('.hamburger-btn').waitFor();
+      await openMenuItem(page, 'Festtafel');
+      await page.locator('.menu-card-image').first().waitFor();
+      await pause(page, COLLAGE_DUNKEL_MS + 1000);
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark');
+      await page.waitForTimeout(300);
       await shot();
     }),
   },

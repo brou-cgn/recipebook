@@ -1,6 +1,8 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
-import MenuList from './MenuList';
+import { act, render, screen, fireEvent } from '@testing-library/react';
+import fs from 'fs';
+import path from 'path';
+import MenuList, { menuKachelBilder } from './MenuList';
 import { renderWithProviders } from '../test-utils';
 import * as menuFavorites from '../utils/menuFavorites';
 
@@ -230,5 +232,117 @@ describe('MenuList: Name und Beschreibung übersetzt (Mehrsprachigkeit PR 6u)', 
     zeige({ sprache: 'en' });
     expect(await screen.findByRole('heading', { name: 'Weihnachtsessen' })).toBeInTheDocument();
     expect(screen.getByText('Mit der ganzen Familie')).toBeInTheDocument();
+  });
+});
+
+// Tech-Check P38: Die Menü-Kachel tauscht beim Wechsel des Dark Modes nicht mehr das src.
+// Sonst zeigt der Browser die helle Collage, bis die dunkle geladen ist.
+describe('MenuList - Kachelbild hell und dunkel', () => {
+  const HELL = 'https://firebasestorage.googleapis.com/v0/b/x/o/recipes%2Fmenu-grid-hell.jpg';
+  const DUNKEL = 'https://firebasestorage.googleapis.com/v0/b/x/o/recipes%2Fmenu-grid-dunkel.jpg';
+  const EIGENES = 'https://firebasestorage.googleapis.com/v0/b/x/o/menus%2Feigenes.jpg';
+
+  afterEach(() => localStorage.clear());
+
+  describe('menuKachelBilder', () => {
+    test('beide Varianten der Collage, hell zuerst', () => {
+      expect(menuKachelBilder({ gridImage: HELL, gridImageDark: DUNKEL })).toEqual([
+        { src: HELL, modus: 'hell' },
+        { src: DUNKEL, modus: 'dunkel' },
+      ]);
+    });
+
+    test('ein eigenes Bild gilt in beiden Modi und geht der Collage vor', () => {
+      expect(menuKachelBilder({ image: EIGENES, gridImage: HELL, gridImageDark: DUNKEL })).toEqual([{ src: EIGENES }]);
+    });
+
+    test('fehlt eine Variante, gilt die andere in beiden Modi', () => {
+      expect(menuKachelBilder({ gridImage: HELL })).toEqual([{ src: HELL }]);
+      expect(menuKachelBilder({ gridImage: HELL, gridImageDark: null })).toEqual([{ src: HELL }]);
+      expect(menuKachelBilder({ gridImageDark: DUNKEL })).toEqual([{ src: DUNKEL }]);
+    });
+
+    test('Base64-Collagen werden nicht gezeigt', () => {
+      const base64 = 'data:image/jpeg;base64,AAAA';
+      expect(menuKachelBilder({ gridImage: base64, gridImageDark: DUNKEL })).toEqual([{ src: DUNKEL }]);
+      expect(menuKachelBilder({ gridImage: base64, gridImageDark: base64 })).toEqual([]);
+      expect(menuKachelBilder({})).toEqual([]);
+    });
+  });
+
+  const zeige = (menue) => render(
+    <MenuList
+      menus={[{ id: '1', name: 'Weihnachtsmenü', menuDate: '2026-12-24', recipeIds: [], authorId: 'user1', ...menue }]}
+      recipes={[]}
+      onSelectMenu={() => {}}
+      onAddMenu={() => {}}
+      onToggleMenuFavorite={() => {}}
+      currentUser={currentUser}
+      allUsers={[]}
+    />
+  );
+  const bilder = (container) => [...container.querySelectorAll('.menu-card-image img')]
+    .map((img) => ({ src: img.getAttribute('src'), klasse: img.className }));
+
+  const BEIDE = [
+    { src: HELL, klasse: 'menu-card-image-img menu-card-image-img--hell' },
+    { src: DUNKEL, klasse: 'menu-card-image-img menu-card-image-img--dunkel' },
+  ];
+
+  test.each([['false'], ['true']])('rendert beide Varianten, gespeicherter Dark Mode %s', async (gespeichert) => {
+    localStorage.setItem('darkModePreference', gespeichert);
+    const { container } = zeige({ gridImage: HELL, gridImageDark: DUNKEL });
+    await screen.findByRole('heading', { name: 'Weihnachtsmenü' });
+    expect(bilder(container)).toEqual(BEIDE);
+  });
+
+  test('der Wechsel des Dark Modes ändert die Bilder nicht', async () => {
+    localStorage.setItem('darkModePreference', 'false');
+    const { container } = zeige({ gridImage: HELL, gridImageDark: DUNKEL });
+    await screen.findByRole('heading', { name: 'Weihnachtsmenü' });
+    const vorher = [...container.querySelectorAll('.menu-card-image img')];
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('darkModeChange', { detail: { isDark: true } }));
+    });
+
+    const nachher = [...container.querySelectorAll('.menu-card-image img')];
+    expect(nachher).toHaveLength(2);
+    nachher.forEach((img, i) => expect(img).toBe(vorher[i]));
+    expect(bilder(container)).toEqual(BEIDE);
+  });
+
+  test('ein eigenes Bild erscheint einmal, ohne Modus-Klasse', async () => {
+    const { container } = zeige({ image: EIGENES, gridImage: HELL, gridImageDark: DUNKEL });
+    await screen.findByRole('heading', { name: 'Weihnachtsmenü' });
+    expect(bilder(container)).toEqual([{ src: EIGENES, klasse: 'menu-card-image-img' }]);
+    expect(screen.getByAltText('Weihnachtsmenü')).toBeInTheDocument();
+  });
+
+  test('ohne Bild keine Bildfläche', async () => {
+    const { container } = zeige({});
+    await screen.findByRole('heading', { name: 'Weihnachtsmenü' });
+    expect(container.querySelector('.menu-card-image')).toBeNull();
+  });
+
+  describe('Stylesheet', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'MenuList.css'), 'utf8');
+    const regel = (selektor) => {
+      const maskiert = selektor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const treffer = [...css.matchAll(new RegExp(`(?:^|\\}|\\*\\/)\\s*${maskiert}\\s*\\{([^}]*)\\}`, 'g'))];
+      return treffer.map((m) => m[1].replace(/\s+/g, ' ').trim());
+    };
+
+    test('hell zeigt die helle, dunkel die dunkle Variante', () => {
+      expect(regel('.menu-card-image-img--dunkel')).toEqual(['display: none;']);
+      expect(regel('[data-theme="dark"] .menu-card-image-img--hell')).toEqual(['display: none;']);
+      expect(regel('[data-theme="dark"] .menu-card-image-img--dunkel')).toEqual(['display: block;']);
+    });
+
+    test('die Modus-Regeln stehen nach der Grundregel, die display: block setzt', () => {
+      const grund = css.search(/(?:^|\})\s*\.menu-card-image-img\s*\{/);
+      expect(grund).toBeGreaterThan(-1);
+      expect(css.indexOf('.menu-card-image-img--dunkel {')).toBeGreaterThan(grund);
+    });
   });
 });

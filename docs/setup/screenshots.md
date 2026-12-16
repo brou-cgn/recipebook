@@ -71,7 +71,11 @@ Rezepten `image` und `images`, legt Kategoriebilder für Dessert und Hauptgerich
 wieder her (Tech-Check P34). Ein noch im Rezept gespeichertes Kategoriebild (Altdaten vor Migration B)
 zeigen `kategoriebild-formular` und `kategoriebild-formular-gespeichert` (`mitGespeichertemKategoriebild`):
 das Formular kennzeichnet es, nach dem Speichern schreibt die Ausgabe, was in `image` und `images` steht
-(gelesen mit `getDoc` aus `seed.js`). Fehlt ein Bild, steht der Grund in der
+(gelesen mit `getDoc` aus `seed.js`). Die Menü-Collage in hell und dunkel zeigen `festtafel-collage` und
+`festtafel-collage-umschalten` (`mitMenueCollage`, Tech-Check P38): Das Menü bekommt zwei erfundene
+Storage-Adressen, deren Bilder `page.route` liefert, das dunkle erst nach 2,5 s. Der zweite Bildschirm
+stellt das Erscheinungsbild auf „Automatisch“, öffnet die Festtafel hell, schaltet das System mit
+`emulateMedia` auf dunkel und fotografiert 300 ms danach: Die Kachel muss dann schon dunkel sein. Fehlt ein Bild, steht der Grund in der
 Ausgabe und oben in der `index.html`; die übrigen Bilder entstehen trotzdem.
 
 ## Grenzen
