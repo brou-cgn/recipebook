@@ -3,6 +3,7 @@ import { useCookingSession, sortByNextDue } from '../contexts/CookingSessionCont
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import { getRecipeThumbnail } from '../utils/recipeThumbnail';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 import { cookingStatus } from '../utils/cookingSessionStatus';
 import { useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import kochmodusTexte from '../i18n/texte/kochmodus';
@@ -25,7 +26,8 @@ function DockChip({ entry, status, compact, onSelect, onRemove }) {
   const titel = useRezeptTitel()(entry.recipe);
   const { offset, isDeleteVisible, reset, handlers } = useSwipeToDelete({ maxOffset: 64 });
   const { recipe } = entry;
-  const thumbnail = getRecipeThumbnail(recipe);
+  const kategorieBilder = useKategorieBilder(recipe);
+  const thumbnail = getRecipeThumbnail(recipe, kategorieBilder);
 
   const handleRemove = (e) => {
     e.stopPropagation();

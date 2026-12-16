@@ -5,7 +5,8 @@
  * Leert Auth- und Firestore-Emulator und legt dann an: ein Admin-Konto, sechs Rezepte mit
  * Platzhalterbildern, die öffentliche Liste, zwei private Listen (eine davon die interaktive
  * Inspirationssammlung), ein Menü, ein Event, einen Kochtagebuch-Eintrag, eine Bewertung, einen
- * Eintrag der Saisonmatrix und zwei Einträge der Kochschule, dazu Weinprofile für die drei Gerichte des
+ * Eintrag der Saisonmatrix, zwei Einträge der Kochschule und zwei Themen für „Für dich entdeckt“ (mit und ohne
+ * Kachelbild), dazu Weinprofile für die drei Gerichte des
  * Menüs und eigene Test-Icons der Weinbegleitung (Rot, Weiß, Süß, Bier oder Wasser). Die Startseite („Küche“) ist für Admins
  * freigeschaltet und hat Inspirationssammlung und Alltagsklassiker gesetzt, damit ihre
  * Karussells samt Plus-Knöpfen erscheinen (Tech-Check T9).
@@ -66,6 +67,9 @@ async function patchAccount(fields) {
   await patchDoc(`users/${await accountUid()}`, fields);
 }
 
+/** Liest ein Dokument (Felder im REST-Format), etwa um zu prüfen, was die App gespeichert hat (capture.js). */
+const getDoc = (docPath) => call('GET', docUrl(docPath), undefined, { Authorization: 'Bearer owner' });
+
 /** Löscht ein Dokument, das ein Bildschirm vorübergehend angelegt hat (capture.js). */
 const deleteDoc = (docPath) => call('DELETE', docUrl(docPath), undefined, { Authorization: 'Bearer owner' });
 
@@ -76,6 +80,22 @@ function placeholderImage(hue) {
 <rect width="800" height="600" fill="url(#g)"/>
 <circle cx="400" cy="300" r="190" fill="hsl(${hue},20%,96%)"/><circle cx="400" cy="300" r="140" fill="hsl(${(hue + 25) % 360},60%,52%)"/>
 <circle cx="350" cy="260" r="34" fill="hsl(${(hue + 90) % 360},55%,45%)"/><circle cx="455" cy="330" r="26" fill="hsl(${(hue + 150) % 360},50%,58%)"/>
+</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+/**
+ * Platzhalter für ein Kategoriebild (Einstellungen › Kategoriebilder): Streifen mit der Aufschrift
+ * „Kategoriebild“ und dem Namen der Kategorie, damit es sich in den Bildern von einem Rezeptfoto
+ * unterscheidet (capture.js, Bildschirme „kategoriebild-…“, Tech-Check P34).
+ */
+function kategorieBild(kategorie, hue) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+<defs><pattern id="s" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="60" height="60" fill="hsl(${hue},35%,78%)"/><rect width="30" height="60" fill="hsl(${hue},35%,70%)"/></pattern></defs>
+<rect width="800" height="600" fill="url(#s)"/>
+<rect x="150" y="215" width="500" height="170" rx="16" fill="hsl(${hue},30%,96%)"/>
+<text x="400" y="285" font-family="sans-serif" font-size="34" fill="hsl(${hue},35%,30%)" text-anchor="middle">Kategoriebild</text>
+<text x="400" y="345" font-family="sans-serif" font-size="44" font-weight="700" fill="hsl(${hue},45%,25%)" text-anchor="middle">${kategorie}</text>
 </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
@@ -285,6 +305,36 @@ async function main() {
     isActive: true, region: 'GLOBAL', synonyms: [], description: 'Testdaten', updatedAt: now,
   });
 
+  // Zwei Themen für „Für dich entdeckt“ (Einstellungen › Für dich entdeckt): eines mit Kachelbild, eines ohne, damit
+  // die Spalte „Foto“ beide Fälle zeigt. Die Kachel der Startseite bleibt unverändert, sie liest nur das Thema,
+  // das der Rotationsjob in eine Liste geschrieben hat (der läuft im Emulator nicht). Der Grillabend hat eine
+  // Rezepte-Regel mit den Filtern aus docs/vorhaben/entdeckt-filter.md (Kurzfassung in der Liste, Editor offen).
+  await setDoc('discoverTopics/thema-kuerbis', {
+    rubrik: 'Saison', beschreibung: 'Kürbis-Zeit (Testdaten)', imageUrl: placeholderImage(30),
+    recipeIds: ['rezept-linsensuppe'], periodStart: '09-15', periodEnd: '11-30', isActive: true, displayDays: 7,
+    createdAt: now, updatedAt: now,
+  });
+  await setDoc('discoverTopics/thema-grillabend', {
+    rubrik: 'Anlass', beschreibung: 'Grillabend (Testdaten)', imageUrl: '',
+    recipeIds: ['rezept-shakshuka', 'rezept-spargel'], periodStart: '', periodEnd: '', isActive: true, displayDays: 14,
+    recipeRule: {
+      mealCategories: { include: [], exclude: ['Drinks'] },
+      titleContains: { include: ['zitron', 'limon'], exclude: [] },
+      cookingTime: { min: null, max: 20 },
+      ingredientCount: { min: null, max: 8 },
+      ownPhoto: true,
+      inSeason: true,
+      tasteProfile: {
+        mainIngredient: { include: ['gefluegel', 'rind_lamm'], exclude: [] },
+        preparation: { include: [], exclude: ['frittiert'] },
+        minSpice: 2,
+      },
+      lastCooked: { minDays: 365, maxDays: null, includeNever: true },
+      scopes: ['own'],
+    },
+    createdAt: now, updatedAt: now,
+  });
+
   await setDoc('menus/menu-sonntag', {
     name: 'Sonntagsessen', description: 'Drei Gänge für sechs Personen', authorId: uid, privat: false,
     sections: MENU_SONNTAG_SECTIONS,
@@ -303,7 +353,7 @@ async function main() {
     guests: { adults: 18, children: 4 }, berechnung: { ergebnis: [] }, ownerId: uid, createdAt: now.toISOString(),
   });
 
-  console.log(`Testdaten angelegt: ${ACCOUNT.email} (Admin, mit Startseite), ${RECIPES.length} Rezepte, ${aufrufNr} Rezeptaufrufe, 3 Listen, 1 Menü, 1 Event, 1 Getränk mit Foto, 1 Kochdatum, 1 Bewertung, 1 Saisonmatrix-Eintrag, 2 Kochschule-Einträge, ${Object.keys(WEINPROFILE).length} Weinprofile, ${Object.keys(WEIN_ICONS).length} Wein-Icons.`);
+  console.log(`Testdaten angelegt: ${ACCOUNT.email} (Admin, mit Startseite), ${RECIPES.length} Rezepte, ${aufrufNr} Rezeptaufrufe, 3 Listen, 1 Menü, 1 Event, 1 Getränk mit Foto, 1 Kochdatum, 1 Bewertung, 1 Saisonmatrix-Eintrag, 2 Kochschule-Einträge, 2 Themen für „Für dich entdeckt“, ${Object.keys(WEINPROFILE).length} Weinprofile, ${Object.keys(WEIN_ICONS).length} Wein-Icons.`);
 }
 
 if (require.main === module) {
@@ -314,5 +364,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, toValue, patchAccount, patchDoc, setDoc, deleteDoc, accountUid, placeholderImage,
+  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, RECIPES, toValue, patchAccount, patchDoc, setDoc, getDoc, deleteDoc, accountUid,
+  placeholderImage, kategorieBild,
 };

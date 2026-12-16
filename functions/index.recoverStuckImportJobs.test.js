@@ -1,7 +1,8 @@
 /**
  * Tests für den Import-Sweeper recoverStuckImportJobs (Tech-Check S21):
  * Neustarts zählen gegen ein eigenes Tageslimit je Autor, bei nicht prüfbarem
- * Zähler bleibt der Job unberührt (fail closed).
+ * Zähler bleibt der Job unberührt (fail closed). Beansprucht wird ein Job nur,
+ * wenn er noch so dasteht, wie die Abfrage ihn gefunden hat (Tech-Check F26).
  */
 
 const test = require('node:test');
@@ -50,10 +51,15 @@ function loadSweeper(jobs) {
       };
     }
     if (isFirebaseAdminRequest(request, parent)) {
+      // job.data: Stand der Abfrage; job.current: Stand beim Beanspruchen (falls inzwischen geändert)
       const docs = jobs.map((job) => ({
         id: job.id,
         data: () => job.data,
-        ref: {update: async (fields) => jobUpdates.push({id: job.id, fields})},
+        ref: {
+          jobId: job.id,
+          current: () => job.current || job.data,
+          update: async (fields) => jobUpdates.push({id: job.id, fields}),
+        },
       }));
       const query = {
         where: () => query,
@@ -67,9 +73,13 @@ function loadSweeper(jobs) {
         runTransaction: async (fn) => {
           if (quotaFails) throw new Error('firestore down');
           return fn({
-            get: async () => ({exists: quotaCount !== null, data: () => ({count: quotaCount})}),
+            get: async (ref) => (ref && ref.jobId ?
+              {exists: true, data: () => ref.current()} :
+              {exists: quotaCount !== null, data: () => ({count: quotaCount})}),
             set: () => {},
-            update: () => {},
+            update: (ref, fields) => {
+              if (ref && ref.jobId) jobUpdates.push({id: ref.jobId, fields});
+            },
           });
         },
       };
@@ -91,16 +101,18 @@ function loadSweeper(jobs) {
   Module._load = originalLoad;
 }
 
-const job = (id, extra = {}) => ({
-  id,
-  data: {
+const job = (id, extra = {}, current = null) => {
+  const data = {
     authorId: 'editor1',
+    isTemp: true,
     importStatus: 'processing',
     importAttempts: 0,
+    importHeartbeatAt: 0,
     importSource: {type: 'web', url: 'https://example.test/rezept'},
     ...extra,
-  },
-});
+  };
+  return {id, data, current: current && current(data)};
+};
 
 test.beforeEach(() => {
   quotaCount = null;
@@ -144,5 +156,37 @@ test('ein Job ohne importSource verbraucht kein Kontingent', async () => {
   await sweeper({});
   assert.equal(failures.length, 1);
   assert.equal(failures[0].code, 'failed-precondition');
+  assert.equal(importRuns.length, 0);
+});
+
+test('ein inzwischen bestätigtes Rezept wird nicht beansprucht und nicht neu importiert', async () => {
+  quotaCount = 5;
+  // Zwischen Abfrage und Beanspruchen hat ein Browser den Job abgeschlossen und
+  // jemand das Rezept bestätigt (isTemp und importStatus gelöscht).
+  loadSweeper([job('j1', {}, (data) => {
+    const confirmed = {...data, title: 'Geprüft'};
+    delete confirmed.isTemp;
+    delete confirmed.importStatus;
+    return confirmed;
+  })]);
+  await sweeper({});
+  assert.deepEqual(jobUpdates, []);
+  assert.equal(importRuns.length, 0);
+  assert.deepEqual(finalized, []);
+});
+
+test('ein inzwischen wieder laufender Job (frisches Lebenszeichen) wird nicht beansprucht', async () => {
+  quotaCount = 5;
+  loadSweeper([job('j1', {}, (data) => ({...data, importStatus: 'queued', importHeartbeatAt: Date.now()}))]);
+  await sweeper({});
+  assert.deepEqual(jobUpdates, []);
+  assert.equal(importRuns.length, 0);
+});
+
+test('ein vom Sweeper schon beanspruchter Job (mehr Versuche) wird nicht doppelt gestartet', async () => {
+  quotaCount = 5;
+  loadSweeper([job('j1', {}, (data) => ({...data, importAttempts: 1}))]);
+  await sweeper({});
+  assert.deepEqual(jobUpdates, []);
   assert.equal(importRuns.length, 0);
 });

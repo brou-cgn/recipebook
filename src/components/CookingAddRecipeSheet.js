@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getMenuRecipeIds } from '../utils/menuSections';
 import { getRecentlyCookedRecipeIds } from '../utils/recipeCookDates';
 import { getRecipeThumbnail } from '../utils/recipeThumbnail';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import { useRezeptTitel, useTexte } from '../contexts/SpracheContext';
@@ -26,7 +27,8 @@ const normalize = (text) => (text || '').toLocaleLowerCase('de');
 function RecipeRow({ recipe, onSelect }) {
   const t = useTexte(kochmodusTexte);
   const titel = useRezeptTitel()(recipe);
-  const thumbnail = getRecipeThumbnail(recipe);
+  const kategorieBilder = useKategorieBilder(recipe);
+  const thumbnail = getRecipeThumbnail(recipe, kategorieBilder);
   return (
     <li>
       <button

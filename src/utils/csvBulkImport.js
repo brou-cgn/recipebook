@@ -13,7 +13,7 @@
  * - Kulinarik → Cuisine types (comma-separated)
  * - Speisenkategorie → Meal category (comma-separated)
  * - Portionen → Portion size + unit
- * - Zubereitung → Cooking time in minutes
+ * - Zubereitung → kochdauer in Minuten: Vorbereitung + Garen, ohne Ruhezeit (leer: Feld fehlt, kein Ersatzwert)
  * - Schwierigkeit → Difficulty (1-5 stars)
  * - Zutat1-31 → Ingredients (max 31 fields)
  * - Zubereitungsschritt1-27 → Preparation steps (max 27 fields)
@@ -133,15 +133,14 @@ function parseDifficulty(value) {
 }
 
 /**
- * Parse cooking time in minutes
+ * Kochdauer in Minuten aus der Spalte „Zubereitung“ (Vorbereitung + Garen), unverändert übernommen
  * @param {string|number} value - Time value (possibly with unit)
- * @returns {number} - Time in minutes
+ * @returns {number|null} - Minuten > 0, sonst null (dann fehlt das Feld)
  */
 function parseCookingTime(value) {
-  if (!value) return 30;
+  if (!value) return null;
   const num = parseInt(value);
-  if (isNaN(num)) return 30;
-  return Math.max(num, 0);
+  return num > 0 ? num : null;
 }
 
 /**
@@ -218,18 +217,19 @@ function processListItem(value, itemType = 'ingredient') {
  * @param {Array<string>} headers - CSV headers
  * @param {Array<string>} values - CSV values for this row
  * @param {string} currentUserName - Name of the current user (for authorId mapping)
- * @param {Function} getCategoryImage - Optional async function to get image for categories
  * @returns {Promise<Object>} - Recipe object
  */
-async function parseRecipeRow(headers, values, currentUserName = '', getCategoryImage = null) {
+async function parseRecipeRow(headers, values, currentUserName = '') {
+  // Ohne Bild: image und images bleiben leer. Ein Kategoriebild wird nicht gespeichert, die
+  // Anzeige leitet es aus speisekategorie ab (Tech-Check P34, PR 2b).
   const recipe = {
     title: '',
     image: '',
+    images: [],
     portionen: 4,
     portionUnitId: 'portion',
     kulinarik: [],
     schwierigkeit: 3,
-    kochdauer: 30,
     speisekategorie: [],
     ingredients: [],
     steps: [],
@@ -263,7 +263,9 @@ async function parseRecipeRow(headers, values, currentUserName = '', getCategory
       recipe.portionen = portion.portionen;
       recipe.portionUnitId = portion.portionUnitId;
     } else if (header === 'Zubereitung') {
-      recipe.kochdauer = parseCookingTime(value);
+      // Vorbereitung + Garen in Minuten, unverändert übernommen; ohne Zahl fehlt das Feld
+      const kochdauer = parseCookingTime(value);
+      if (kochdauer) recipe.kochdauer = kochdauer;
     } else if (header === 'Schwierigkeit') {
       recipe.schwierigkeit = parseDifficulty(value);
     } else if (header.startsWith('Zutat')) {
@@ -278,15 +280,6 @@ async function parseRecipeRow(headers, values, currentUserName = '', getCategory
       if (item) {
         recipe.steps.push(item);
       }
-    }
-  }
-  
-  // Apply category image if a getCategoryImage function was provided
-  // and the recipe has meal categories but no image yet
-  if (getCategoryImage && !recipe.image && recipe.speisekategorie.length > 0) {
-    const categoryImage = await getCategoryImage(recipe.speisekategorie);
-    if (categoryImage) {
-      recipe.image = categoryImage;
     }
   }
   
@@ -317,11 +310,10 @@ function validateRecipe(recipe, rowNumber) {
  * Parse CSV content and extract multiple recipes
  * @param {string} csvContent - CSV file content
  * @param {string} currentUserName - Name of current user
- * @param {Function} getCategoryImage - Optional async function to get image for categories
  * @returns {Promise<Array<Object>>} - Promise resolving to array of recipe objects
  * @throws {Error} - If CSV is invalid or parsing fails
  */
-export async function parseBulkCSV(csvContent, currentUserName = '', getCategoryImage = null) {
+export async function parseBulkCSV(csvContent, currentUserName = '') {
   if (!csvContent || typeof csvContent !== 'string') {
     throw new Error('Ungültiger CSV-Inhalt');
   }
@@ -351,7 +343,7 @@ export async function parseBulkCSV(csvContent, currentUserName = '', getCategory
   for (let i = 1; i < lines.length; i++) {
     try {
       const values = parseCSVLine(lines[i], delimiter);
-      const recipe = await parseRecipeRow(headers, values, currentUserName, getCategoryImage);
+      const recipe = await parseRecipeRow(headers, values, currentUserName);
       
       // Validate recipe
       validateRecipe(recipe, i + 1);

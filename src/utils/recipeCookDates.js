@@ -11,6 +11,7 @@
 
 import { db } from '../firebase';
 import { collection, addDoc, query, where, orderBy, limit, getDocs, onSnapshot, Timestamp, doc, deleteDoc } from 'firebase/firestore';
+import { meldeKochdatenGeaendert } from './kochdatenEreignis';
 
 /**
  * Set the cook date for a recipe for a user.
@@ -29,6 +30,7 @@ export const setCookDate = async (userId, recipeId, date) => {
       date: Timestamp.fromDate(date instanceof Date ? date : new Date(date)),
       createdAt: Timestamp.now(),
     });
+    meldeKochdatenGeaendert();
     return true;
   } catch (error) {
     console.error('Error setting cook date:', error);
@@ -141,6 +143,7 @@ export const deleteCookDate = async (cookDateId) => {
   if (!cookDateId) return false;
   try {
     await deleteDoc(doc(db, 'cookDates', cookDateId));
+    meldeKochdatenGeaendert();
     return true;
   } catch (error) {
     console.error('Error deleting cook date:', error);

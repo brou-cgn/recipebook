@@ -298,6 +298,13 @@
   margin-bottom: 1.5rem;
 }
 
+/* Kurzer Hinweis unter einem Feld (z. B. was die Kochdauer umfasst); 0-1-1 gegen darkMode.css (Tech-Check A7) */
+.form-group p.recipe-form-field-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
 .form-group-header {
   display: flex;
   justify-content: space-between;
@@ -518,6 +525,13 @@
 
 .multi-image-item--default {
   border-color: #402C1C;
+}
+
+/* Noch im Rezept gespeichertes Kategoriebild (Tech-Check P34): wird beim Speichern entfernt */
+.kategoriebild-hinweis {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  opacity: 0.75;
 }
 
 .multi-image-item img {

@@ -17,7 +17,8 @@ const fs = require('fs');
 const path = require('path');
 const { chromium, devices } = require('playwright');
 const {
-  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, patchAccount, patchDoc, setDoc, deleteDoc, accountUid, placeholderImage,
+  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, RECIPES, patchAccount, patchDoc, setDoc, getDoc, deleteDoc, accountUid, placeholderImage,
+  kategorieBild,
 } = require('./seed');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -74,6 +75,51 @@ async function shareIntoApp(page, data) {
 async function openRecipe(page, title) {
   await openMenuItem(page, 'Kochbuch');
   await page.getByText(title, { exact: true }).first().click();
+  await pause(page, 1200);
+}
+
+// Rezepte ohne eigenes Bild (Tech-Check P34): Apfelkuchen (Dessert), Thai-Curry und Aglio e olio (Hauptgericht) verlieren
+// image und images, dazu kommen Kategoriebilder für Dessert und Hauptgericht. Die App zeigt dann das
+// Kategoriebild, ohne es im Rezept zu speichern. Nur für die Bildschirme „kategoriebild-…“; danach sind
+// Rezepte und Kategoriebilder wieder wie in seed.js.
+const OHNE_BILD = ['rezept-apfelkuchen', 'rezept-thai-curry', 'rezept-aglio-olio'];
+const KATEGORIEBILDER = [
+  { id: 'kat-dessert', image: kategorieBild('Dessert', 330), categories: ['Dessert'], order: 0 },
+  { id: 'kat-hauptgericht', image: kategorieBild('Hauptgericht', 200), categories: ['Hauptgericht'], order: 1 },
+];
+async function mitRezeptenOhneBild(run) {
+  try {
+    for (const { id, ...daten } of KATEGORIEBILDER) await setDoc(`categoryImages/${id}`, daten);
+    for (const id of OHNE_BILD) await patchDoc(`recipes/${id}`, { image: undefined, images: undefined });
+    await run();
+  } finally {
+    for (const id of OHNE_BILD) {
+      await patchDoc(`recipes/${id}`, { image: placeholderImage(RECIPES.find((r) => r.id === id).hue) });
+    }
+    for (const { id } of KATEGORIEBILDER) await deleteDoc(`categoryImages/${id}`);
+  }
+}
+
+// Rezept mit noch gespeichertem Kategoriebild (Tech-Check P34, PR 2b), wie die Altdaten vor Migration B:
+// Apfelkuchen trägt das Dessert-Kategoriebild in image und images. Nur für „kategoriebild-formular…“;
+// danach sind Rezept und Kategoriebilder wieder wie in seed.js.
+const APFELKUCHEN = 'rezept-apfelkuchen';
+async function mitGespeichertemKategoriebild(run) {
+  const dessert = KATEGORIEBILDER[0].image;
+  try {
+    for (const { id, ...daten } of KATEGORIEBILDER) await setDoc(`categoryImages/${id}`, daten);
+    await patchDoc(`recipes/${APFELKUCHEN}`, { image: dessert, images: [{ url: dessert, isDefault: true }] });
+    await run(dessert);
+  } finally {
+    await patchDoc(`recipes/${APFELKUCHEN}`, { image: placeholderImage(RECIPES.find((r) => r.id === APFELKUCHEN).hue), images: undefined });
+    for (const { id } of KATEGORIEBILDER) await deleteDoc(`categoryImages/${id}`);
+  }
+}
+
+async function openRecipeForm(page, title) {
+  await openRecipe(page, title);
+  await page.locator('[title="Rezept bearbeiten"]').first().click();
+  await page.locator('form.recipe-form').waitFor();
   await pause(page, 1200);
 }
 
@@ -140,6 +186,55 @@ const SCREENS = [
     },
   },
   { name: 'kochbuch', run: async (page, shot) => { await openMenuItem(page, 'Kochbuch'); await shot(); } },
+  // Rezepte ohne eigenes Bild zeigen ihr Kategoriebild (Tech-Check P34, mitRezeptenOhneBild): Liste, Rezept,
+  // Menü, Kochatelier und Druck. Vor PR 2a zeigten dieselben Bildschirme dort kein Bild.
+  {
+    name: 'kategoriebild-kochbuch',
+    fullPage: true,
+    run: (page, shot) => mitRezeptenOhneBild(async () => { await openMenuItem(page, 'Kochbuch'); await shot(); }),
+  },
+  {
+    name: 'kategoriebild-rezept',
+    run: (page, shot) => mitRezeptenOhneBild(async () => { await openRecipe(page, 'Apfelkuchen vom Blech'); await shot(); }),
+  },
+  {
+    name: 'kategoriebild-menue',
+    fullPage: true,
+    run: (page, shot) => mitRezeptenOhneBild(async () => {
+      await openMenuItem(page, 'Festtafel');
+      await page.getByText('Sonntagsessen', { exact: true }).first().click();
+      await page.locator('.menu-detail-container').first().waitFor();
+      await pause(page, 1500);
+      await shot();
+    }),
+  },
+  {
+    name: 'kategoriebild-kochatelier',
+    run: (page, shot) => mitRezeptenOhneBild(async () => {
+      await openMenuItem(page, 'Kochatelier');
+      await pause(page, 1500);
+      await shot();
+    }),
+  },
+  {
+    // Druckvorschau im Editor eines Druckformats mit dem Apfelkuchen als Vorschau-Rezept
+    name: 'kategoriebild-druck',
+    run: (page, shot) => mitRezeptenOhneBild(async () => {
+      await patchDoc('settings/app', { printFormats: DRUCKFORMATE });
+      try {
+        await openMenuItem(page, 'Einstellungen');
+        await page.locator('.tab-button', { hasText: 'Drucklayout' }).first().click();
+        await page.getByRole('button', { name: 'Klassisch quer bearbeiten' }).waitFor();
+        await page.locator('#pf-check-recipe').selectOption('rezept-apfelkuchen');
+        await page.getByRole('button', { name: 'Klassisch quer bearbeiten' }).click();
+        await page.locator('[data-testid="print-format-screen"]').waitFor();
+        await pause(page, 1500);
+        await shot();
+      } finally {
+        await patchDoc('settings/app', { printFormats: undefined });
+      }
+    }),
+  },
   {
     // Rechtsswipe auf einer Rezeptkarte deckt „Zur Liste“ auf, die Karte ragt dabei über den rechten
     // Bildschirmrand. Danach seitlich zu scrollen zeigt, ob die Seite noch an der Displaybreite steht
@@ -219,6 +314,51 @@ const SCREENS = [
       await pause(page, 1200);
       await shot();
     },
+  },
+  {
+    // Neues Rezept: Feld „Kochdauer (Minuten)“ ohne Platzhalter, mit Hinweis darunter
+    name: 'rezept-neu',
+    variants: ['desktop-hell', 'desktop-dunkel'],
+    run: async (page, shot) => {
+      await openNewRecipeForm(page);
+      await page.locator('#kochdauer').scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.querySelector('#kochdauer').scrollIntoView({ block: 'center' }));
+      await pause(page, 400);
+      await shot();
+    },
+  },
+  // Rezept mit gespeichertem Kategoriebild bearbeiten (Tech-Check P34, PR 2b): die Bildliste kennzeichnet es als
+  // Kategoriebild; nach dem Speichern zeigt das Rezept das abgeleitete Kategoriebild, gespeichert ist keins.
+  // Wie „rezept-bearbeiten“ nur am Desktop.
+  {
+    name: 'kategoriebild-formular',
+    variants: ['desktop-hell', 'desktop-dunkel'],
+    run: (page, shot) => mitGespeichertemKategoriebild(async () => {
+      await openRecipeForm(page, 'Apfelkuchen vom Blech');
+      await page.evaluate(() => document.querySelector('.multi-image-grid')?.scrollIntoView({ block: 'center' }));
+      await pause(page, 400);
+      await shot();
+    }),
+  },
+  {
+    name: 'kategoriebild-formular-gespeichert',
+    variants: ['desktop-hell', 'desktop-dunkel'],
+    run: (page, shot) => mitGespeichertemKategoriebild(async (kategoriebild) => {
+      await openRecipeForm(page, 'Apfelkuchen vom Blech');
+      // Ohne Änderung ist der schwebende Knopf „Mit KI bearbeiten“: das Formular direkt absenden
+      await page.locator('form.recipe-form').evaluate((form) => form.requestSubmit());
+      await page.locator('form.recipe-form').waitFor({ state: 'detached' });
+      await pause(page, 1500);
+      await shot();
+      const { fields } = await getDoc(`recipes/${APFELKUCHEN}`);
+      const wert = (feld) => {
+        if (!feld) return 'fehlt';
+        if ('stringValue' in feld) return feld.stringValue === kategoriebild ? 'Kategoriebild' : JSON.stringify(feld.stringValue.slice(0, 40));
+        if ('arrayValue' in feld) return `${(feld.arrayValue.values || []).length} Einträge`;
+        return JSON.stringify(feld);
+      };
+      console.log(`  gespeichert: image ${wert(fields.image)}, images ${wert(fields.images)}`);
+    }),
   },
   {
     // Rezeptformular mit Emoji im Titel: „Emojis entfernen“ erscheint (Button-System Schritt 5b)
@@ -779,6 +919,22 @@ const SCREENS = [
       await shot();
     },
   })),
+  // Für dich entdeckt: Editor eines Themas mit Rezepte-Regel (Gruppen Inhalt und Rezeptmerkmale offen, weil dort
+  // Kriterien gesetzt sind; „Zeit und Personen" zugeklappt)
+  {
+    name: 'einstellungen-entdeckt-editor',
+    fullPage: true,
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Einstellungen');
+      await page.locator('.tab-button', { hasText: 'Für dich entdeckt' }).first().click();
+      await pause(page, 1000);
+      await page.locator('.dtt-row-content', { hasText: 'Grillabend (Testdaten)' }).first().click();
+      await page.locator('.dtt-editor').waitFor();
+      await page.mouse.move(0, 0);
+      await pause(page, 500);
+      await shot();
+    },
+  },
   // Tabellen der Verwaltung mit einer Zeile in Bearbeitung: Abbrechen und Speichern in der Zeile (Schritt 7)
   ...[
     ['einstellungen-saison-bearbeiten', 'Saisonmatrix', '.season-matrix-actions'],

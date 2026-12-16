@@ -36,7 +36,7 @@ Endpoint selbst aufrufen, um die aktuellen Listen zu holen.
 | `ingredients` | `zutaten` | string[] (Zwischenüberschriften als `"### …"`, Regel 3) | ✅ |
 | `steps` | `zubereitung` | string[] (Zwischenüberschriften als `"### …"`, Regel 3) | ✅ |
 | `portionen` | `servings`, `portions` | number | – |
-| `kochdauer` | `cookTime`, `prepTime`, `zubereitungszeit` | number (Minuten) | – |
+| `kochdauer` | – (die API nimmt sonst `cookTime`/`kochzeit` + `prepTime`/`zubereitungszeit`) | number (Minuten, Regel 8) | – |
 | `schwierigkeit` | `difficulty` | number (1–5) | – |
 | `speisekategorie` | `category`, `kategorie` | string | – |
 | `kulinarik` | `cuisine`, `kulinarisch` | string \| string[] | – |
@@ -170,24 +170,41 @@ unabhängig vom Importweg gleich aussieht.
    Vegetarisch/Vegan doppeln, die gehören dort hinein, nicht in `tags`.
 
 6. **Fehlende optionale Felder schätzen, aber kennzeichnen**: Wenn
-   `kochdauer` oder `schwierigkeit` im Text nicht explizit stehen,
-   schätze sie sinnvoll aus dem Kontext (Zutaten, Zubereitungsart,
-   Gerichtstyp) statt sie wegzulassen — ein grob geschätztes Feld ist für
-   den Nutzer nützlicher als ein fehlendes, das er dann manuell in der
-   App nachträgt. Liste aber am Ende **kurz auf, welche Felder geschätzt
-   wurden** (nicht wörtlich aus dem Text übernommen oder nach der
-   Listen-Regel oben bestimmt), damit der Nutzer sie bei Bedarf
-   korrigieren kann, bevor er das JSON verwendet.
+   `schwierigkeit` im Text nicht explizit steht, schätze sie sinnvoll aus
+   dem Kontext (Zutaten, Zubereitungsart, Gerichtstyp) statt sie
+   wegzulassen — ein grob geschätztes Feld ist für den Nutzer nützlicher
+   als ein fehlendes, das er dann manuell in der App nachträgt. Für
+   `kochdauer` gilt Regel 8: Schätzen nur, wenn Zeiten in den Schritten
+   stehen; steht nirgends eine Zeit, fehlt das Feld. Liste am Ende
+   **kurz auf, welche Felder geschätzt wurden** (nicht wörtlich aus dem
+   Text übernommen oder nach der Listen-Regel oben bestimmt), damit der
+   Nutzer sie bei Bedarf korrigieren kann, bevor er das JSON verwendet.
 
 7. **`schwierigkeit`** liegt zwischen 1 und 5 (die Cloud Function lehnt
    alles außerhalb ab). Schätze nach Anzahl/Komplexität der Schritte und
    Techniken, nicht nach Zutatenanzahl allein.
 
-8. **`kochdauer`** ist die Gesamtzeit in Minuten als reine Zahl (kein
-   "ca." oder "Min." im Wert). Nennt der Text Zubereitungszeit und
-   Kochzeit getrennt (wie im internen Prompt als `zubereitungszeit` +
-   `kochzeit`), addiere sie zu einer Gesamtzahl — `addRecipeViaAPI` hat
-   nur ein einziges Zeitfeld, keine getrennten Vor-/Kochzeiten.
+8. **`kochdauer`** ist **Vorbereitung + Garen** in Minuten als reine Zahl
+   (kein "ca." oder "Min." im Wert), **ohne Ruhe-, Kühl-, Geh- und
+   Marinierzeit**:
+   - Zubereitungszeit (aktive Vorbereitung) und Kochzeit (Kochen, Braten,
+     Backen) getrennt genannt: addieren. Nur eine genannt: diese.
+   - Ist die Kochzeit ausdrücklich genannt, die Gesamtzeit nicht benutzen.
+   - Nur eine Gesamtzeit (oder Gesamtzeit + Zubereitungszeit): zuerst alle
+     Ruhe-, Kühl-, Geh- und Marinierzeiten abziehen, die im Text oder in
+     den Schritten stehen; der Rest ist die Kochdauer.
+   - Zeiten nur in den Schritten: Garzeiten, die nacheinander laufen,
+     addieren (gleichzeitige nur einmal) und die Vorbereitung in
+     5er-Schritten schätzen (als geschätzt kennzeichnen, Regel 6).
+   - Steht nirgends eine Zeit: `kochdauer` weglassen, nicht schätzen.
+   - Bei Spannen ("30–40 Minuten") gilt der kleinere Wert.
+
+   **Danach immer aufrunden**, denn `addRecipeViaAPI` übernimmt eine
+   übergebene `kochdauer` unverändert (die App rundet nur, wenn sie selbst
+   aus `cookTime` + `prepTime` rechnet): bis 45 Minuten auf 5er-Schritte,
+   bis 120 auf 15er, bis 300 auf 30er, darüber auf 60er. Beispiele:
+   41 → 45, 45 → 45, 46 → 60, 80 → 90, 120 → 120, 121 → 150, 220 → 240,
+   300 → 300, 301 → 360, 390 → 420.
 
 ## Output-Format
 

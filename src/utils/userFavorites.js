@@ -6,6 +6,24 @@
 import { db } from '../firebase';
 import { doc, getDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 
+// Zuletzt gelesene Favoriten je Nutzer (Tech-Check P32): Die Startseite sortiert damit beim nächsten Besuch sofort
+// richtig, statt erst nach dem Lesen umzusortieren. getUserFavorites liest trotzdem immer aus Firestore und trägt das
+// Ergebnis hier ein; Hinzufügen, Entfernen und die Migration führen den Eintrag nach.
+const favoritenCache = new Map();
+
+const favoritenMerken = (userId, ids) => {
+  favoritenCache.set(userId, Array.isArray(ids) ? [...ids] : []);
+};
+
+/**
+ * Zuletzt gelesene Favoriten eines Nutzers aus dieser Sitzung, ohne Firestore zu fragen.
+ * @param {string} userId - User ID
+ * @returns {Array<string>|null} Rezept-IDs, oder null, solange in dieser Sitzung noch nicht gelesen
+ */
+export const getCachedUserFavorites = (userId) => (
+  userId && favoritenCache.has(userId) ? favoritenCache.get(userId) : null
+);
+
 /**
  * Get favorite recipe IDs for a specific user from Firestore
  * @param {string} userId - User ID
@@ -16,10 +34,9 @@ export const getUserFavorites = async (userId) => {
   
   try {
     const userDoc = await getDoc(doc(db, 'users', userId));
-    if (userDoc.exists()) {
-      return userDoc.data().favoriteRecipes || [];
-    }
-    return [];
+    const favoriten = userDoc.exists() ? (userDoc.data().favoriteRecipes || []) : [];
+    favoritenMerken(userId, favoriten);
+    return favoriten;
   } catch (error) {
     console.error('Error getting user favorites:', error);
     return [];
@@ -54,6 +71,8 @@ export const addFavorite = async (userId, recipeId) => {
     await updateDoc(userRef, {
       favoriteRecipes: arrayUnion(recipeId)
     });
+    const bisher = getCachedUserFavorites(userId);
+    if (bisher && !bisher.includes(recipeId)) favoritenMerken(userId, [...bisher, recipeId]);
     return true;
   } catch (error) {
     console.error('Error adding favorite:', error);
@@ -75,6 +94,8 @@ export const removeFavorite = async (userId, recipeId) => {
     await updateDoc(userRef, {
       favoriteRecipes: arrayRemove(recipeId)
     });
+    const bisher = getCachedUserFavorites(userId);
+    if (bisher) favoritenMerken(userId, bisher.filter((id) => id !== recipeId));
     return true;
   } catch (error) {
     console.error('Error removing favorite:', error);
@@ -160,6 +181,7 @@ export const migrateGlobalFavorites = async (userId, recipes) => {
     await updateDoc(userRef, {
       favoriteRecipes: userOldFavorites
     });
+    favoritenMerken(userId, userOldFavorites);
     
     console.info(`Migrated ${userOldFavorites.length} favorites for user ${userId}`);
   } catch (error) {

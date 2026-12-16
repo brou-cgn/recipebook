@@ -10,7 +10,8 @@ import { uploadRecipeImage, deleteRecipeImage, uploadRecipeThumbnail } from '../
 import { getCustomLists, saveCustomLists, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference } from '../utils/customLists';
 import { addCuisineProposal } from '../utils/cuisineProposalsFirestore';
 import { getUsers, isCurrentUserAdmin, getUserAiOcrScanCount } from '../utils/userManagement';
-import { getImageForCategories } from '../utils/categoryImages';
+import { eigeneRezeptBilder, hatEigenesBild, istKategoriebildUrl, kategorieBilderVollstaendig, ladeKategorieBilder, ohneGespeicherteKategoriebilder } from '../utils/rezeptBilder';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 import { formatIngredientSpacing, expandSaltAndPepperIngredients } from '../utils/ingredientUtils';
 import { rephraseRecipeSteps, applyRecipeVersionChanges } from '../utils/aiOcrService';
 import { buildVersionRequest, mergeVersionChanges } from '../utils/versionChanges';
@@ -22,6 +23,7 @@ import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
 import RecipeImportModal from './RecipeImportModal';
 import OcrScanModal from './OcrScanModal';
 import WebImportModal from './WebImportModal';
+import { quellenLinkAusImport } from '../utils/webImportService';
 import RecipeTypeahead from './RecipeTypeahead';
 import DeleteRowButton from './DeleteRowButton';
 import SavingOverlay from './SavingOverlay';
@@ -458,6 +460,10 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
   const [image, setImage] = useState('');
   // Array of { url: string, isDefault: boolean } for multi-image support
   const [images, setImages] = useState([]);
+  // Kategoriebilder, um ein noch im Rezept gespeichertes zu erkennen (Tech-Check P34, PR 2b):
+  // Es wird beim Speichern entfernt und in der Bildliste als Kategoriebild gekennzeichnet.
+  const kategorieBilder = useKategorieBilder();
+  const istGespeichertesKategoriebild = (url) => kategorieBilderVollstaendig() && istKategoriebildUrl(url, kategorieBilder);
   const [portionen, setPortionen] = useState('');
   const [portionUnitId, setPortionUnitId] = useState('portion');
   const [kulinarik, setKulinarik] = useState([]);
@@ -648,15 +654,18 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
     });
   };
 
+  // Nur ein Rezept mit gespeichertem Bild kann ein Kategoriebild enthalten
+  useEffect(() => {
+    if (recipe && hatEigenesBild(recipe)) ladeKategorieBilder();
+  }, [recipe]);
+
   useEffect(() => {
     if (recipe) {
       const loaded = {
         title: recipe.title || '',
         image: recipe.image || '',
         // Load images array: prefer stored images array, fall back to single image field
-        images: Array.isArray(recipe.images) && recipe.images.length > 0
-          ? recipe.images
-          : (recipe.image ? [{ url: recipe.image, isDefault: true }] : []),
+        images: eigeneRezeptBilder(recipe),
         portionen: recipe.portionen ?? '',
         portionUnitId: recipe.portionUnitId || 'portion',
         // Handle both old string format and new array format for kulinarik
@@ -670,7 +679,9 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
         ingredients: recipe.ingredients?.length > 0 ? normalizeIngredients(recipe.ingredients) : [{ type: 'ingredient', text: '' }],
         steps: recipe.steps?.length > 0 ? normalizeSteps(recipe.steps) : [{ type: 'step', text: '' }],
         isPrivate: recipe.isPrivate || false,
-        sourceUrl: recipe.sourceUrl || '',
+        // Fehlt sourceUrl, den Link aus der Importquelle übernehmen: Das Speichern
+        // entfernt importSource (importFelderZumLoeschen in recipeFirestore.js).
+        sourceUrl: recipe.sourceUrl || quellenLinkAusImport(recipe.importSource),
         // If creating a version, set current user as author
         authorId: isCreatingVersion ? (currentUser?.id || '') : (recipe.authorId || currentUser?.id || ''),
       };
@@ -1147,6 +1158,8 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       }
       return prev;
     });
+    // Ein gespeichertes Kategoriebild gehört nicht diesem Rezept: nicht aus dem Storage löschen
+    if (istKategoriebildUrl(urlToRemove, kategorieBilder)) return;
     // Delete from Storage
     try {
       await deleteRecipeImage(urlToRemove);
@@ -1190,24 +1203,20 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       return;
     }
 
-    // Auto-populate title image from category images if recipe has no title image
+    // Kein Kategoriebild ins Rezept schreiben (Tech-Check P34, PR 2b): Die Anzeige leitet es aus der
+    // Speisekategorie ab. Ein noch gespeichertes Kategoriebild fällt hier weg, nur bei exakter
+    // Übereinstimmung und nur mit geladenen Kategoriebildern; eigene Fotos bleiben, wie sie sind.
+    // Ohne eigenes Bild bleiben image und images leer.
+    const { bild, bilder } = ohneGespeicherteKategoriebilder({ image, images });
     // Derive the default image from the images array (first isDefault, or first overall)
-    const defaultImg = images.find(img => img.isDefault) || images[0];
-    let finalImage = (defaultImg?.url || image || '').trim();
+    const defaultImg = bilder.find(img => img.isDefault) || bilder[0];
+    const finalImage = (defaultImg?.url || bild || '').trim();
 
     setIsSaving(true);
     try {
-      if (!finalImage && speisekategorie.length > 0) {
-        // Recipe without title image (new or update) - try to get image from category
-        const categoryImage = await getImageForCategories(speisekategorie);
-        if (categoryImage) {
-          finalImage = categoryImage;
-        }
-      }
-
       // Build final images array, ensuring default is correct
-      const finalImages = images.length > 0
-        ? images.map(img => ({ url: img.url, thumbnailUrl: img.thumbnailUrl || null, isDefault: img.url === finalImage, imageBrightness: img.imageBrightness || null }))
+      const finalImages = bilder.length > 0
+        ? bilder.map(img => ({ url: img.url, thumbnailUrl: img.thumbnailUrl || null, isDefault: img.url === finalImage, imageBrightness: img.imageBrightness || null }))
         : (finalImage ? [{ url: finalImage, thumbnailUrl: null, isDefault: true }] : []);
 
       // Filter out empty items and convert to storage format
@@ -1403,14 +1412,8 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
     // Populate form with imported data
     setTitle(importedRecipe.title || '');
     setImage(importedRecipe.image || '');
-    // Populate images array from imported data
-    if (Array.isArray(importedRecipe.images) && importedRecipe.images.length > 0) {
-      setImages(importedRecipe.images);
-    } else if (importedRecipe.image) {
-      setImages([{ url: importedRecipe.image, isDefault: true }]);
-    } else {
-      setImages([]);
-    }
+    // Populate images array from imported data (images, sonst das Einzelfeld image)
+    setImages(eigeneRezeptBilder(importedRecipe));
     setPortionen(importedRecipe.portionen ?? '');
     setPortionUnitId(importedRecipe.portionUnitId || 'portion');
     
@@ -1758,11 +1761,16 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
           <div className="form-group">
             <label>{t('rezeptbilder')}</label>
             <div className="multi-image-grid">
-              {images.map((img, idx) => (
-                <div key={img.url} className={`multi-image-item${img.isDefault ? ' multi-image-item--default' : ''}`}>
+              {images.map((img, idx) => {
+                const kategoriebild = istGespeichertesKategoriebild(img.url);
+                return (
+                <div key={img.url} className={`multi-image-item${img.isDefault && !kategoriebild ? ' multi-image-item--default' : ''}`}>
                   <img src={img.url} alt={t('rezeptbild', { nummer: idx + 1 })} onError={(e) => { e.target.style.display = 'none'; }} />
                   <div className="multi-image-actions">
-                    {!img.isDefault && (
+                    {kategoriebild && (
+                      <span className="default-image-badge kategoriebild-badge" title={t('kategoriebildHinweis')}>{t('kategoriebild')}</span>
+                    )}
+                    {!kategoriebild && !img.isDefault && (
                       <button
                         type="button"
                         className="set-default-image-btn"
@@ -1772,7 +1780,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
                         <StarIcon /> {t('standard')}
                       </button>
                     )}
-                    {img.isDefault && (
+                    {!kategoriebild && img.isDefault && (
                       <span className="default-image-badge"><StarIcon /> {t('standard')}</span>
                     )}
                     <button
@@ -1785,8 +1793,12 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
+            {images.some((img) => istGespeichertesKategoriebild(img.url)) && (
+              <p className="form-hint kategoriebild-hinweis">{t('kategoriebildHinweis')}</p>
+            )}
           </div>
         )}
 
@@ -1835,7 +1847,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
           </div>
 
           <div className="form-group">
-            <label htmlFor="kochdauer">{t('kochzeit')}</label>
+            <label htmlFor="kochdauer">{t('kochdauer')}</label>
             <input
               type="number"
               id="kochdauer"
@@ -1843,8 +1855,9 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               onChange={(e) => setKochdauer(e.target.value)}
               min="1"
               max="1000"
-              placeholder="30"
+              aria-describedby="kochdauer-hinweis"
             />
+            <p id="kochdauer-hinweis" className="recipe-form-field-hint">{t('kochdauerHinweis')}</p>
           </div>
         </div>
 

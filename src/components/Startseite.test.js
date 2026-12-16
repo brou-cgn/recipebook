@@ -22,6 +22,7 @@ jest.mock('../utils/recipeCookDates', () => ({
 
 jest.mock('../utils/userFavorites', () => ({
   getUserFavorites: jest.fn(() => Promise.resolve([])),
+  getCachedUserFavorites: jest.fn(() => null),
 }));
 
 jest.mock('../utils/customLists', () => ({
@@ -61,6 +62,17 @@ jest.mock('../utils/cuisineProposalsFirestore', () => ({
 jest.mock('./TrendingCard', () => ({ recipe, onSelectRecipe, difficultyIcon, timeIcon }) => (
   <div data-testid="trending-card" onClick={() => onSelectRecipe?.(recipe)}>{recipe.title}</div>
 ));
+
+// Saisonmatrix und eigene Kochdaten lädt die App einmal je Anmeldung und reicht sie durch (Tech-Check P32)
+const SPARGEL_MAI_BIS_JUNI = [{
+  id: 'spargel',
+  name: 'Spargel',
+  mainSeasonMonths: [4, 5, 6],
+  secondarySeasonMonths: [],
+  seasonScore: 100,
+  isActive: true,
+}];
+const R1_VOR_DREI_TAGEN = new Map([['r1', new Date('2026-05-12T12:00:00.000Z').getTime()]]);
 
 const mockRecipes = [
   { id: 'r1', title: 'Rezept 1' },
@@ -234,19 +246,15 @@ describe('Startseite', () => {
   test('shows up to 10 recipes with Hauptsaison ingredients in seasonal carousel', async () => {
     const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
     getRecentRecipeCalls.mockResolvedValue([]);
-    const { subscribeToSeasonMatrix } = require('../utils/seasonMatrix');
     const currentMonth = new Date().getMonth() + 1;
-    subscribeToSeasonMatrix.mockImplementation((callback) => {
-      callback([{
-        id: 'spargel',
-        name: 'Spargel',
-        mainSeasonMonths: [currentMonth],
-        secondarySeasonMonths: [],
-        seasonScore: 100,
-        isActive: true,
-      }]);
-      return jest.fn();
-    });
+    const seasonMatrixEntries = [{
+      id: 'spargel',
+      name: 'Spargel',
+      mainSeasonMonths: [currentMonth],
+      secondarySeasonMonths: [],
+      seasonScore: 100,
+      isActive: true,
+    }];
     const recipes = [
       ...Array.from({ length: 11 }, (_, i) => ({
         id: `seasonal-${i}`,
@@ -256,7 +264,7 @@ describe('Startseite', () => {
       { id: 'regular', title: 'Nicht saisonal', ingredients: [{ type: 'ingredient', text: '500g Nudeln' }] },
     ];
 
-    const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={recipes} />);
+    const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={recipes} seasonMatrixEntries={seasonMatrixEntries} />);
     await screen.findByText('Keine Trendrezepte vorhanden.');
 
     const seasonalSection = Array.from(container.querySelectorAll('.startseite-trending-section')).find(
@@ -405,9 +413,7 @@ describe('Startseite', () => {
 
   test('sorts Relevante Rezepte by calculateRecipeSortIndex score, not createdAt', async () => {
     const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    const { getAllCookDates } = require('../utils/recipeCookDates');
     const { getUserFavorites } = require('../utils/userFavorites');
-    const { subscribeToSeasonMatrix } = require('../utils/seasonMatrix');
     try {
       jest.useFakeTimers().setSystemTime(new Date('2026-05-15T12:00:00.000Z'));
       getRecentRecipeCalls.mockResolvedValue([]);
@@ -416,26 +422,11 @@ describe('Startseite', () => {
         { id: 'r2', title: 'Liebling', createdAt: '2026-05-10T12:00:00.000Z', ingredients: [{ type: 'ingredient', text: '200g Nudeln' }] },
         { id: 'r3', title: 'Saisonhit', createdAt: '2026-05-12T12:00:00.000Z', ingredients: [{ type: 'ingredient', text: '500g Spargel', ingredientID: 'ing-spargel' }] },
       ];
-      subscribeToSeasonMatrix.mockImplementation((callback) => {
-        callback([{
-          id: 'spargel',
-          name: 'Spargel',
-          mainSeasonMonths: [4, 5, 6],
-          secondarySeasonMonths: [],
-          seasonScore: 100,
-          isActive: true,
-        }]);
-        return jest.fn();
-      });
       getUserFavorites.mockResolvedValue(['r2']);
-      getAllCookDates.mockImplementation((recipeId) => {
-        if (recipeId === 'r1') {
-          return Promise.resolve([{ id: 'cd-r1', userId: 'u1', recipeId, date: new Date('2026-05-12T12:00:00.000Z') }]);
-        }
-        return Promise.resolve([]);
-      });
 
-      const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={recipes} />);
+      const { container } = render(
+        <Startseite currentUser={{ id: 'u1' }} recipes={recipes} seasonMatrixEntries={SPARGEL_MAI_BIS_JUNI} cookDatesMap={R1_VOR_DREI_TAGEN} />
+      );
       await screen.findByText('Keine Trendrezepte vorhanden.');
       const relevanteSection = Array.from(container.querySelectorAll('.startseite-trending-section')).find(
         (section) => section.querySelector('.startseite-section-title')?.textContent === 'Relevante Rezepte'
@@ -804,9 +795,7 @@ describe('Startseite', () => {
   });
 
   test('sorts alltagsklassiker by calculateRecipeSortIndex score', async () => {
-    const { getAllCookDates } = require('../utils/recipeCookDates');
     const { getUserFavorites } = require('../utils/userFavorites');
-    const { subscribeToSeasonMatrix } = require('../utils/seasonMatrix');
     try {
       jest.useFakeTimers().setSystemTime(new Date('2026-05-15T12:00:00.000Z'));
       const alltagsRecipes = [
@@ -814,30 +803,15 @@ describe('Startseite', () => {
         { id: 'r2', title: 'Liebling', groupId: 'g-classics', ingredients: [{ type: 'ingredient', text: '200g Nudeln' }] },
         { id: 'r3', title: 'Saisonhit', groupId: 'g-classics', ingredients: [{ type: 'ingredient', text: '500g Spargel', ingredientID: 'ing-spargel' }] },
       ];
-      subscribeToSeasonMatrix.mockImplementation((callback) => {
-        callback([{
-          id: 'spargel',
-          name: 'Spargel',
-          mainSeasonMonths: [4, 5, 6],
-          secondarySeasonMonths: [],
-          seasonScore: 100,
-          isActive: true,
-        }]);
-        return jest.fn();
-      });
       getUserFavorites.mockResolvedValue(['r2']);
-      getAllCookDates.mockImplementation((recipeId) => {
-        if (recipeId === 'r1') {
-          return Promise.resolve([{ id: 'cd-r1', userId: 'u1', recipeId, date: new Date('2026-05-12T12:00:00.000Z') }]);
-        }
-        return Promise.resolve([]);
-      });
 
       const { container } = render(
         <Startseite
           currentUser={{ id: 'u1', defaultEverydayClassicsListId: 'g-classics' }}
           groups={[{ id: 'g-classics', type: 'private', ownerId: 'u1', memberIds: ['u1'], recipeIds: ['r3', 'r2', 'r1'] }]}
           recipes={alltagsRecipes}
+          seasonMatrixEntries={SPARGEL_MAI_BIS_JUNI}
+          cookDatesMap={R1_VOR_DREI_TAGEN}
         />
       );
 
@@ -862,9 +836,7 @@ describe('Startseite', () => {
   });
 
   test('sorts alltagsklassiker by calculateRecipeSortIndex when recipeIds are missing', async () => {
-    const { getAllCookDates } = require('../utils/recipeCookDates');
     const { getUserFavorites } = require('../utils/userFavorites');
-    const { subscribeToSeasonMatrix } = require('../utils/seasonMatrix');
     try {
       jest.useFakeTimers().setSystemTime(new Date('2026-05-15T12:00:00.000Z'));
       const alltagsRecipes = [
@@ -872,30 +844,15 @@ describe('Startseite', () => {
         { id: 'r2', title: 'Liebling', groupId: 'g-classics', ingredients: [{ type: 'ingredient', text: '200g Nudeln' }] },
         { id: 'r1', title: 'Frisch gekocht', groupId: 'g-classics', ingredients: [{ type: 'ingredient', text: '500g Spargel', ingredientID: 'ing-spargel' }] },
       ];
-      subscribeToSeasonMatrix.mockImplementation((callback) => {
-        callback([{
-          id: 'spargel',
-          name: 'Spargel',
-          mainSeasonMonths: [4, 5, 6],
-          secondarySeasonMonths: [],
-          seasonScore: 100,
-          isActive: true,
-        }]);
-        return jest.fn();
-      });
       getUserFavorites.mockResolvedValue(['r2']);
-      getAllCookDates.mockImplementation((recipeId) => {
-        if (recipeId === 'r1') {
-          return Promise.resolve([{ id: 'cd-r1', userId: 'u1', recipeId, date: new Date('2026-05-12T12:00:00.000Z') }]);
-        }
-        return Promise.resolve([]);
-      });
 
       const { container } = render(
         <Startseite
           currentUser={{ id: 'u1', defaultEverydayClassicsListId: 'g-classics' }}
           groups={[{ id: 'g-classics', type: 'private', ownerId: 'u1', memberIds: ['u1'], recipeIds: [] }]}
           recipes={alltagsRecipes}
+          seasonMatrixEntries={SPARGEL_MAI_BIS_JUNI}
+          cookDatesMap={R1_VOR_DREI_TAGEN}
         />
       );
 
@@ -1308,5 +1265,100 @@ describe('Startseite in anderer Sprache (Mehrsprachigkeit PR 6e)', () => {
       );
     });
     expect(await screen.findByText('Noch nichts gemeinsam gemerkt.')).toBeInTheDocument();
+  });
+});
+
+describe('Sortierte Karusselle ohne Umsortieren (Tech-Check P32)', () => {
+  const ALLTAGS_REZEPTE = [
+    { id: 'r1', title: 'Frisch gekocht', groupId: 'g-classics', ingredients: [{ type: 'ingredient', text: '500g Spargel', ingredientID: 'ing-spargel' }] },
+    { id: 'r2', title: 'Liebling', groupId: 'g-classics', ingredients: [{ type: 'ingredient', text: '200g Nudeln' }] },
+    { id: 'r3', title: 'Saisonhit', groupId: 'g-classics', ingredients: [{ type: 'ingredient', text: '500g Spargel', ingredientID: 'ing-spargel' }] },
+  ];
+  const ENDGUELTIG = ['Saisonhit', 'Liebling', 'Frisch gekocht'];
+  const PROPS = {
+    currentUser: { id: 'u1', defaultEverydayClassicsListId: 'g-classics' },
+    groups: [{ id: 'g-classics', type: 'private', ownerId: 'u1', memberIds: ['u1'], recipeIds: ['r1', 'r2', 'r3'] }],
+    recipes: ALLTAGS_REZEPTE,
+  };
+
+  const abschnitt = (container, titel) => Array.from(container.querySelectorAll('.startseite-trending-section'))
+    .find((section) => section.querySelector('.startseite-section-title')?.textContent === titel);
+  const kacheln = (container, titel) => Array.from(abschnitt(container, titel).querySelectorAll('[data-testid="trending-card"]'))
+    .map((card) => card.textContent);
+  const laedt = (container, titel) => Boolean(abschnitt(container, titel).querySelector('.startseite-loading'));
+
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-05-15T12:00:00.000Z'));
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('fragt keine Kochdaten je Rezept ab und abonniert die Saisonmatrix nicht selbst', async () => {
+    const { getAllCookDates } = require('../utils/recipeCookDates');
+    const { subscribeToSeasonMatrix } = require('../utils/seasonMatrix');
+    const viele = Array.from({ length: 40 }, (_, i) => ({ id: `x${i}`, title: `Rezept ${i}` }));
+    render(<Startseite {...PROPS} recipes={[...ALLTAGS_REZEPTE, ...viele]} seasonMatrixEntries={SPARGEL_MAI_BIS_JUNI} cookDatesMap={R1_VOR_DREI_TAGEN} />);
+    await screen.findByText('Keine Trendrezepte vorhanden.');
+    expect(getAllCookDates).not.toHaveBeenCalled();
+    expect(subscribeToSeasonMatrix).not.toHaveBeenCalled();
+  });
+
+  test('zeigen „Laden…“, bis alle Sortierdaten da sind, und dann gleich die endgültige Reihenfolge', async () => {
+    const { getUserFavorites } = require('../utils/userFavorites');
+    let favoritenLiefern;
+    getUserFavorites.mockReturnValue(new Promise((resolve) => { favoritenLiefern = resolve; }));
+    const gesehen = [];
+    const merken = (container) => {
+      gesehen.push(kacheln(container, 'Meine Alltagsklassiker'), kacheln(container, 'Relevante Rezepte'));
+    };
+
+    const { container, rerender } = render(
+      <Startseite {...PROPS} seasonMatrixLoaded={false} cookDatesLoaded={false} />
+    );
+    merken(container);
+    expect(laedt(container, 'Meine Alltagsklassiker')).toBe(true);
+    expect(laedt(container, 'Relevante Rezepte')).toBe(true);
+    expect(laedt(container, 'Saisonale Rezepte')).toBe(true);
+
+    // Saisonmatrix da: Saisonal kann schon stehen, die Sortierung wartet noch auf Favoriten und Kochdaten
+    rerender(<Startseite {...PROPS} seasonMatrixEntries={SPARGEL_MAI_BIS_JUNI} cookDatesLoaded={false} />);
+    merken(container);
+    expect(laedt(container, 'Saisonale Rezepte')).toBe(false);
+    expect(laedt(container, 'Meine Alltagsklassiker')).toBe(true);
+
+    await act(async () => { favoritenLiefern(['r2']); });
+    merken(container);
+    expect(laedt(container, 'Meine Alltagsklassiker')).toBe(true);
+
+    rerender(<Startseite {...PROPS} seasonMatrixEntries={SPARGEL_MAI_BIS_JUNI} cookDatesMap={R1_VOR_DREI_TAGEN} />);
+    expect(kacheln(container, 'Meine Alltagsklassiker')).toEqual(ENDGUELTIG);
+    expect(kacheln(container, 'Relevante Rezepte')).toEqual(ENDGUELTIG);
+
+    // Vorher war nie eine (vorläufige) Reihenfolge zu sehen
+    gesehen.forEach((titel) => expect(titel).toEqual([]));
+  });
+
+  test('sortiert mit den in dieser Sitzung gemerkten Favoriten sofort richtig', () => {
+    const { getUserFavorites, getCachedUserFavorites } = require('../utils/userFavorites');
+    getCachedUserFavorites.mockReturnValue(['r2']);
+    getUserFavorites.mockReturnValue(new Promise(() => {}));
+    const { container } = render(
+      <Startseite {...PROPS} seasonMatrixEntries={SPARGEL_MAI_BIS_JUNI} cookDatesMap={R1_VOR_DREI_TAGEN} />
+    );
+    expect(kacheln(container, 'Meine Alltagsklassiker')).toEqual(ENDGUELTIG);
+  });
+
+  test('meldet die Startseite erst als geladen, wenn die Sortierdaten da sind', async () => {
+    const onCarouselsLoadedChange = jest.fn();
+    const { rerender } = render(
+      <Startseite {...PROPS} cookDatesLoaded={false} onCarouselsLoadedChange={onCarouselsLoadedChange} />
+    );
+    await screen.findByText('Keine Trendrezepte vorhanden.');
+    await act(async () => {});
+    expect(onCarouselsLoadedChange).not.toHaveBeenCalledWith(true);
+
+    rerender(<Startseite {...PROPS} cookDatesMap={R1_VOR_DREI_TAGEN} onCarouselsLoadedChange={onCarouselsLoadedChange} />);
+    await waitFor(() => expect(onCarouselsLoadedChange).toHaveBeenLastCalledWith(true));
   });
 });

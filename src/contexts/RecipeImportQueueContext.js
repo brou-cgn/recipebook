@@ -2,11 +2,12 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { deleteField } from 'firebase/firestore';
 import {
   addRecipe,
-  updateRecipe,
+  aktualisiereOffenenImport,
   deleteRecipe,
   subscribeToTempRecipes,
 } from '../utils/recipeFirestore';
 import { compressImage } from '../utils/imageUtils';
+import { erstelleJobSchreiber } from '../utils/importJobSchreiber';
 import { logFailedWebImport } from '../utils/failedWebImportsFirestore';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import { useTexte } from './SpracheContext';
@@ -30,13 +31,22 @@ const noopQueue = {
 // size limit — uploaded photos can be up to 5MB uncompressed (see
 // fileToBase64). The live run for the current attempt still uses the
 // original, uncompressed images; only the restart snapshot is compressed.
+//
+// Scheitert die Kompression auch nur eines Bildes, gibt es keinen Schnappschuss:
+// Das Original wird nie gespeichert (unkomprimiert, mit EXIF samt GPS), und ohne
+// das Bild ergäbe ein Neustart ein anderes Rezept. Der laufende Import nutzt die
+// Bilder trotzdem; neu starten lässt er sich dann nicht (canRestart: false).
 async function buildImportSourceSnapshot(source) {
   if (!source) return null;
   if ((source.type === 'universal' || source.type === 'photo') && Array.isArray(source.images) && source.images.length > 0) {
-    const compressedImages = await Promise.all(
-      source.images.map((img) => compressImage(img, 1000, 1400, 0.5).catch(() => img))
-    );
-    return { ...source, images: compressedImages };
+    try {
+      const compressedImages = await Promise.all(
+        source.images.map((img) => compressImage(img, 1000, 1400, 0.5))
+      );
+      return { ...source, images: compressedImages };
+    } catch {
+      return null;
+    }
   }
   return source;
 }
@@ -149,11 +159,20 @@ export function RecipeImportQueueProvider({ userId, children }) {
     [tempRecipes]
   );
 
+  // Schreibvorgänge eines Jobs: einer nach dem anderen, jeweils nur solange das
+  // Rezept noch ein unfertiger Import ist (Tech-Check F26, importJobSchreiber.js).
+  const [writeJob] = useState(() => erstelleJobSchreiber(
+    (jobId, patch, options) => aktualisiereOffenenImport(jobId, patch, options)
+  ));
+
+  // Start, Lebenszeichen, Fortschritt, Neustart und Fehler: nur solange der Job
+  // läuft oder gescheitert ist (importStatus gesetzt), nie in ein bestätigtes
+  // Rezept und nie in ein Ergebnis, das der Server schon geschrieben hat.
   const patchJob = useCallback((jobId, patch) => {
-    updateRecipe(jobId, patch).catch((error) => {
+    writeJob(jobId, patch).catch((error) => {
       console.error('Fehler beim Aktualisieren des Import-Jobs:', error);
     });
-  }, []);
+  }, [writeJob]);
 
   const patchProgress = useCallback((jobId, progress, label) => {
     const clamped = Math.max(0, Math.min(100, Math.round(progress || 0)));
@@ -192,7 +211,10 @@ export function RecipeImportQueueProvider({ userId, children }) {
             // anymore, so don't persist it.
             cancelledJobsRef.current.delete(job.id);
           } else {
-            await updateRecipe(job.id, {
+            // Das Ergebnis darf ein Server-Ergebnis ergänzen, solange das Rezept
+            // nicht bestätigt ist (nurLaufend: false, siehe istOffenerImport);
+            // ist es schon bestätigt oder verworfen, wird nichts geschrieben.
+            await writeJob(job.id, {
               ...recipe,
               ...job.context,
               // Matches the previous addRecipe(..., job.userId) behavior: the
@@ -204,7 +226,7 @@ export function RecipeImportQueueProvider({ userId, children }) {
               importStatus: deleteField(),
               importProgress: deleteField(),
               importHeartbeatAt: deleteField(),
-            });
+            }, { nurLaufend: false });
           }
           delete lastProgressWriteRef.current[job.id];
         } catch (error) {
@@ -222,7 +244,7 @@ export function RecipeImportQueueProvider({ userId, children }) {
     } finally {
       processingRef.current = false;
     }
-  }, [patchJob, patchProgress]);
+  }, [patchJob, patchProgress, writeJob]);
 
   const enqueueImportJob = useCallback(({ label, run, context = {}, userId: jobUserId, source = null }) => {
     buildImportSourceSnapshot(source).catch(() => null).then((importSource) => (

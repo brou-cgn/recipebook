@@ -88,6 +88,12 @@ function calculateSaisonBonusDetails(recipe, seasonMatrixEntries, currentMonth, 
     }
   }
 
+  return saisonBonusAusTreffern(matchedEntries, (entry) => getIngredientSeasonStatus(entry, currentMonth));
+}
+
+// Saisonbonus aus den Treffern (je Zutat der erste passende Eintrag der Saisonmatrix); gemeinsam für
+// calculateSaisonBonusDetails und createSeasonLookup, damit beide gleich rechnen.
+function saisonBonusAusTreffern(matchedEntries, statusVon) {
   if (matchedEntries.length === 0) {
     return { saisonBonus: 0, saisonBonusIngredient: null };
   }
@@ -97,7 +103,7 @@ function calculateSaisonBonusDetails(recipe, seasonMatrixEntries, currentMonth, 
   let bestMatchedIngredient = null;
 
   for (const matched of matchedEntries) {
-    const status = getIngredientSeasonStatus(matched.entry, currentMonth);
+    const status = statusVon(matched.entry);
     const statusIndex = STATUS_PRIORITY.indexOf(status);
 
     if (statusIndex < bestStatusIndex) {
@@ -360,6 +366,8 @@ export function calculateSaisonBonus(recipe, seasonMatrixEntries, currentMonth, 
  * @param {Object} [params.recipe={}] - Recipe object (needs ingredients/zutaten array)
  * @param {number} [params.currentMonth] - Current month 1–12 (defaults to current calendar month)
  * @param {number} [params.nowMs] - Current time in ms for cook-distance calculation (default: Date.now())
+ * @param {Object} [params.seasonLookup] - Vorbereitete Saison-Nachschlagetabelle aus createSeasonLookup; ersetzt
+ *   seasonMatrixEntries, nutritionReferenceRows, nutritionReferenceIndex und currentMonth (gleiches Ergebnis, schneller)
  * @returns {number} The computed sort index
  */
 export function calculateRecipeSortIndex({
@@ -371,6 +379,7 @@ export function calculateRecipeSortIndex({
   recipe = {},
   currentMonth = new Date().getMonth() + 1,
   nowMs = Date.now(),
+  seasonLookup = null,
 } = {}) {
   return calculateRecipeSortIndexBreakdown({
     isFavorite,
@@ -381,6 +390,7 @@ export function calculateRecipeSortIndex({
     recipe,
     currentMonth,
     nowMs,
+    seasonLookup,
   }).totalIndex;
 }
 
@@ -396,6 +406,7 @@ export function calculateRecipeSortIndex({
  * @param {Object} [params.recipe={}]
  * @param {number} [params.currentMonth]
  * @param {number} [params.nowMs]
+ * @param {Object} [params.seasonLookup] - siehe calculateRecipeSortIndex
  * @returns {{
  *   baseValue: number,
  *   favoritenBonus: number,
@@ -414,16 +425,19 @@ export function calculateRecipeSortIndexBreakdown({
   recipe = {},
   currentMonth = new Date().getMonth() + 1,
   nowMs = Date.now(),
+  seasonLookup = null,
 } = {}) {
   const favoritenBonus = isFavorite ? FAVORITEN_BONUS : 0;
   const kochabstandsBonus = getKochabstandsBonus(lastCookDateMs, nowMs);
-  const saisonBonusDetails = calculateSaisonBonusDetails(
-    recipe,
-    seasonMatrixEntries,
-    currentMonth,
-    nutritionReferenceRows,
-    nutritionReferenceIndex
-  );
+  const saisonBonusDetails = seasonLookup
+    ? seasonLookup.saisonBonusDetails(recipe)
+    : calculateSaisonBonusDetails(
+      recipe,
+      seasonMatrixEntries,
+      currentMonth,
+      nutritionReferenceRows,
+      nutritionReferenceIndex
+    );
 
   return {
     baseValue: BASE_VALUE,
@@ -433,4 +447,111 @@ export function calculateRecipeSortIndexBreakdown({
     saisonBonusIngredient: saisonBonusDetails.saisonBonusIngredient,
     totalIndex: BASE_VALUE + favoritenBonus + kochabstandsBonus + saisonBonusDetails.saisonBonus,
   };
+}
+
+const KEINE_EINTRAEGE = [];
+
+// Wie localeCompare(b, undefined, { sensitivity: 'base' }), aber ohne je Vergleich einen Collator anzulegen
+const TITEL_VERGLEICH = new Intl.Collator(undefined, { sensitivity: 'base' });
+
+/**
+ * Saison-Nachschlagetabelle für viele Rezepte auf einmal (die Startseite bewertet alle Rezepte, Tech-Check P32).
+ * Rechnet wie calculateSaisonBonusDetails bzw. hasHauptsaisonIngredient, schlägt aber je Zutat die Saisonfamilie
+ * nach, statt für jede Zutat alle Einträge der Saisonmatrix durchzugehen. Einmal je Saisonmatrix, Nährwert-Referenz
+ * und Monat bauen und für alle Rezepte verwenden.
+ *
+ * @param {Object} params
+ * @param {Array} [params.seasonMatrixEntries=[]]
+ * @param {Array} [params.nutritionReferenceRows=[]]
+ * @param {Map} [params.nutritionReferenceIndex=null] - Pre-built index (skips internal build when provided)
+ * @param {number} [params.currentMonth] - Current month 1–12 (defaults to current calendar month)
+ * @returns {{
+ *   saisonBonusDetails: function(Object): {saisonBonus: number, saisonBonusIngredient: (string|null)},
+ *   hasHauptsaison: function(Object): boolean
+ * }}
+ */
+export function createSeasonLookup({
+  seasonMatrixEntries = [],
+  nutritionReferenceRows = [],
+  nutritionReferenceIndex = null,
+  currentMonth = new Date().getMonth() + 1,
+} = {}) {
+  const hatEintraege = Array.isArray(seasonMatrixEntries) && seasonMatrixEntries.length > 0;
+  const activeEntries = hatEintraege ? seasonMatrixEntries.filter((entry) => entry?.isActive !== false) : [];
+  const nutritionIndex = nutritionReferenceIndex instanceof Map
+    ? nutritionReferenceIndex
+    : buildNutritionReferenceIndex(nutritionReferenceRows);
+
+  // Saisonfamilie (getrimmt, klein geschrieben) -> aktive Einträge dieses Namens in der Reihenfolge der Matrix.
+  // Entspricht dem Vergleich in matchIngredientToEntryWithIndex (beide Seiten getrimmt, ohne Groß/Klein).
+  const eintraegeJeFamilie = new Map();
+  activeEntries.forEach((entry) => {
+    const name = String(entry?.name || '').trim();
+    if (!name) return;
+    const schluessel = name.toLowerCase();
+    if (!eintraegeJeFamilie.has(schluessel)) eintraegeJeFamilie.set(schluessel, []);
+    eintraegeJeFamilie.get(schluessel).push(entry);
+  });
+
+  const statusJeEintrag = new Map();
+  const statusVon = (entry) => {
+    if (!statusJeEintrag.has(entry)) statusJeEintrag.set(entry, getIngredientSeasonStatus(entry, currentMonth));
+    return statusJeEintrag.get(entry);
+  };
+
+  // Alle aktiven Einträge, zu denen die Zutat passt (leer, wenn keine), wie matchIngredientToEntryWithIndex
+  const eintraegeFuer = (ingredientItem) => {
+    const ingredientID = ingredientItem?.ingredientID || undefined;
+    if (!ingredientID || nutritionIndex.size === 0) return KEINE_EINTRAEGE;
+    const nutritionRef = nutritionIndex.get(ingredientID);
+    if (!nutritionRef || nutritionRef.seasonRelevant !== true) return KEINE_EINTRAEGE;
+    const familie = String(nutritionRef.seasonalFamily || '').trim();
+    if (!familie) return KEINE_EINTRAEGE;
+    return eintraegeJeFamilie.get(familie.toLowerCase()) || KEINE_EINTRAEGE;
+  };
+
+  const saisonBonusDetails = (recipe) => {
+    if (!hatEintraege) return { saisonBonus: 0, saisonBonusIngredient: null };
+    const ingredientItems = getRecipeIngredients(recipe);
+    if (ingredientItems.length === 0 || activeEntries.length === 0) {
+      return { saisonBonus: 0, saisonBonusIngredient: null };
+    }
+    const matchedEntries = [];
+    for (const ingredientItem of ingredientItems) {
+      const eintraege = eintraegeFuer(ingredientItem);
+      if (eintraege.length > 0) matchedEntries.push({ entry: eintraege[0], ingredientItem });
+    }
+    return saisonBonusAusTreffern(matchedEntries, statusVon);
+  };
+
+  const hasHauptsaison = (recipe) => {
+    if (!hatEintraege || activeEntries.length === 0) return false;
+    return getRecipeIngredients(recipe).some((ingredientItem) => (
+      eintraegeFuer(ingredientItem).some((entry) => statusVon(entry) === SAISON_STATUS.HAUPTSAISON)
+    ));
+  };
+
+  return { saisonBonusDetails, hasHauptsaison };
+}
+
+/**
+ * Sortiert Rezepte absteigend nach Sortindex, bei Gleichstand nach Titel und ID (ohne Groß/Klein und Akzente).
+ * Der Index wird je Rezept genau einmal berechnet, nicht in jedem Vergleich (Tech-Check P32).
+ *
+ * @param {Array} recipes
+ * @param {function(Object): number} indexVon - Sortindex eines Rezepts
+ * @returns {Array} neue, sortierte Liste
+ */
+export function sortRecipesBySortIndex(recipes, indexVon) {
+  if (!Array.isArray(recipes)) return [];
+  return recipes
+    .map((recipe) => ({ recipe, index: indexVon(recipe) }))
+    .sort((a, b) => {
+      const indexDiff = b.index - a.index;
+      if (indexDiff !== 0) return indexDiff;
+      const titleDiff = TITEL_VERGLEICH.compare(a.recipe.title || '', b.recipe.title || '');
+      if (titleDiff !== 0) return titleDiff;
+      return TITEL_VERGLEICH.compare(a.recipe.id || '', b.recipe.id || '');
+    })
+    .map((eintrag) => eintrag.recipe);
 }

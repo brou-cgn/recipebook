@@ -17,11 +17,14 @@ import {
   increment,
   query,
   where,
-  deleteField
+  deleteField,
+  runTransaction
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { removeUndefinedFields } from './firestoreUtils';
 import { deleteRecipeImage } from './storageUtils';
+import { istOffenerImport } from './importJobSchreiber';
+import { merkeKategorieBilder } from './rezeptBilder';
 
 /**
  * Signed-out visitors and anonymous guests may not read /recipes directly
@@ -43,6 +46,8 @@ export const loadGuestRecipes = (callback) => {
     .then((result) => {
       if (cancelled) return;
       const recipes = Array.isArray(result?.data?.recipes) ? result.data.recipes : [];
+      // Kategoriebilder der Rezepte ohne eigenes Bild, je Bild einmal (rezeptBilder.js)
+      merkeKategorieBilder(result?.data?.kategorieBilder);
       callback(recipes.filter((recipe) => !recipe.isTemp));
     })
     .catch((error) => {
@@ -226,6 +231,73 @@ export const addRecipe = async (recipe, authorId) => {
 };
 
 /**
+ * Felder, die beim Speichern eines bestehenden Rezepts aus dem Formular
+ * gelöscht werden (als deleteField()-Sentinels für updateRecipe).
+ *
+ * - isTemp, kulinarikVorschlag: dienen nur der Prüfung eines Imports und
+ *   fallen beim Bestätigen weg.
+ * - importSource: Schnappschuss der Importquelle, nur zum Neustart eines
+ *   unfertigen Imports nötig (bei Foto-Importen die Fotos selbst, teils mit
+ *   GPS). Er fällt beim Bestätigen weg und ebenso beim Bearbeiten eines älteren
+ *   Rezepts, das ihn noch trägt (Tech-Check S33). Den Link daraus übernimmt das
+ *   Formular vorher nach sourceUrl (quellenLinkAusImport).
+ * @param {Object} recipe - Das Rezept, wie es ins Formular geladen wurde
+ * @returns {Object}
+ */
+export const importFelderZumLoeschen = (recipe) => ({
+  ...(recipe?.isTemp ? { isTemp: deleteField(), kulinarikVorschlag: deleteField() } : {}),
+  ...(recipe?.importSource !== undefined ? { importSource: deleteField() } : {}),
+});
+
+// Felder, die im Formular leer ankommen können. Ein leeres Feld lässt das Formular
+// weg (portionen und kochdauer als undefined, sourceUrl ganz); updateRecipe filtert
+// undefined heraus. Ohne Löschung bliebe beim Bearbeiten der alte Wert stehen.
+// sourceUrl hat derzeit kein Eingabefeld und kommt unverändert zurück; es steht
+// hier, damit ein leer ankommender Link nicht still stehen bleibt.
+const LEERBARE_FORMULARFELDER = Object.freeze(['portionen', 'kochdauer', 'sourceUrl']);
+const istGesetzt = (wert) => wert !== undefined && wert !== null && wert !== '';
+
+/**
+ * Felder, die beim Speichern eines bestehenden Rezepts im Formular geleert
+ * wurden (als deleteField()-Sentinels für updateRecipe): portionen, kochdauer
+ * und sourceUrl werden gelöscht, wenn sie vorher gesetzt waren und jetzt fehlen.
+ * Gilt beim Bearbeiten und beim Bestätigen eines Imports. Neue Rezepte und
+ * Versionen brauchen das nicht, dort fehlt ein leeres Feld ohnehin.
+ * @param {Object} vorher - Das Rezept, wie es ins Formular geladen wurde
+ * @param {Object} updates - Die Formulardaten beim Speichern
+ * @returns {Object}
+ */
+export const geleerteFelderZumLoeschen = (vorher, updates) => Object.fromEntries(
+  LEERBARE_FORMULARFELDER
+    .filter((feld) => istGesetzt(vorher?.[feld]) && !istGesetzt(updates?.[feld]))
+    .map((feld) => [feld, deleteField()]),
+);
+
+/**
+ * Schreibt einen Import-Job (RecipeImportQueueContext) nur, solange das Rezept
+ * noch ein unfertiger Import ist (istOffenerImport), geprüft in einer
+ * Transaktion. So landet ein später Erfolg oder Fehler nicht in einem Rezept,
+ * das inzwischen bestätigt wurde (Tech-Check F26): Ohne Prüfung setzte ein
+ * später Erfolg isTemp zurück und überschrieb die geprüften Inhalte, ein später
+ * Fehler hinterließ importStatus 'error' im fertigen Rezept.
+ * @param {string} recipeId - ID des Import-Jobs (recipes/{id})
+ * @param {Object} updates - Zu schreibende Felder, wie bei updateRecipe
+ * @param {{nurLaufend?: boolean}} [optionen] - siehe istOffenerImport
+ * @returns {Promise<boolean>} true, wenn geschrieben wurde; false, wenn das
+ *   Rezept kein unfertiger Import mehr ist
+ */
+export const aktualisiereOffenenImport = async (recipeId, updates, optionen) => {
+  const recipeRef = doc(db, 'recipes', recipeId);
+  const daten = removeUndefinedFields({ ...updates, updatedAt: serverTimestamp() });
+  return runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(recipeRef);
+    if (!istOffenerImport(snap.exists() ? snap.data() : null, optionen)) return false;
+    transaction.update(recipeRef, daten);
+    return true;
+  });
+};
+
+/**
  * Update an existing recipe in Firestore
  * @param {string} recipeId - ID of the recipe to update
  * @param {Object} updates - Object containing fields to update
@@ -313,6 +385,7 @@ export const getRecipesByIds = async (recipeIds, { shareId } = {}) => {
     if (isUnauthenticatedOrGuest() && shareId) {
       const getSharedRecipes = httpsCallable(functions, 'getSharedRecipesByIds');
       const result = await getSharedRecipes({ shareId, recipeIds });
+      merkeKategorieBilder(result?.data?.kategorieBilder);
       return Array.isArray(result?.data?.recipes) ? result.data.recipes : [];
     }
 
@@ -337,6 +410,7 @@ export const getRecipeByShareId = async (shareId) => {
     if (isUnauthenticatedOrGuest()) {
       const getSharedRecipe = httpsCallable(functions, 'getSharedRecipeByShareId');
       const result = await getSharedRecipe({ shareId });
+      merkeKategorieBilder(result?.data?.kategorieBilder);
       return result?.data?.recipe || null;
     }
 
@@ -370,6 +444,7 @@ export const getSharedLinkedRecipes = async (shareId) => {
   try {
     const getLinkedRecipes = httpsCallable(functions, 'getSharedLinkedRecipes');
     const result = await getLinkedRecipes({ shareId });
+    merkeKategorieBilder(result?.data?.kategorieBilder);
     return Array.isArray(result?.data?.recipes) ? result.data.recipes : [];
   } catch (error) {
     // Unbekannter Link: Das meldet schon getRecipeByShareId (Seite „nicht gefunden“)

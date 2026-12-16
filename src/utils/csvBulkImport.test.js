@@ -138,6 +138,27 @@ Slow,120,Ingredient,Step`;
       expect(recipes[2].kochdauer).toBe(120);
     });
 
+    test('Zubereitung: Werte unverändert (nicht aufgerundet), leer oder ohne Zahl kein Feld statt 30', async () => {
+      const csv = `Name,Zubereitung,Zutat1,Zubereitungsschritt1
+Krumm,37,Ingredient,Step
+Leer,,Ingredient,Step
+Text,keine Angabe,Ingredient,Step
+Null,0,Ingredient,Step`;
+
+      const recipes = await parseBulkCSV(csv);
+
+      expect(recipes[0].kochdauer).toBe(37);
+      expect(recipes[1]).not.toHaveProperty('kochdauer');
+      expect(recipes[2]).not.toHaveProperty('kochdauer');
+      expect(recipes[3]).not.toHaveProperty('kochdauer');
+    });
+
+    test('ohne Spalte Zubereitung keine Kochdauer', async () => {
+      const recipes = await parseBulkCSV(`Name,Zutat1,Zubereitungsschritt1
+Ohne,Ingredient,Step`);
+      expect(recipes[0]).not.toHaveProperty('kochdauer');
+    });
+
     test('stores author name and created date', async () => {
       const csv = `Name,Erstellt am,Erstellt von,Zutat1,Zubereitungsschritt1
 Test Recipe,2024-01-15,Max Mustermann,Ingredient,Step`;
@@ -340,65 +361,18 @@ Käsespätzle;500g Mehl;Teig kneten`;
       expect(recipes[0].ingredients[0].text).toBe('500g Mehl');
     });
 
-    test('applies category images when getCategoryImage function provided', async () => {
-      const mockGetCategoryImage = jest.fn(async (categories) => {
-        if (categories.includes('Hauptgericht')) {
-          return 'base64-image-main-dish';
-        }
-        return null;
-      });
-
+    test('speichert kein Kategoriebild: ohne Bild bleiben image und images leer (Tech-Check P34)', async () => {
       const csv = `Name;Speisenkategorie;Zutat1;Zubereitungsschritt1
 Test Recipe;Hauptgericht;Ingredient;Step`;
 
-      const recipes = await parseBulkCSV(csv, '', mockGetCategoryImage);
+      // Ein früherer dritter Parameter (Kategoriebild-Lieferant) wird nicht mehr benutzt
+      const lieferant = jest.fn(async () => 'data:image/png;base64,kategoriebild');
+      const recipes = await parseBulkCSV(csv, '', lieferant);
 
-      expect(recipes[0].image).toBe('base64-image-main-dish');
-      expect(mockGetCategoryImage).toHaveBeenCalledWith(['Hauptgericht']);
-    });
-
-    test('applies category image when recipe has no image', async () => {
-      const mockGetCategoryImage = jest.fn(async () => 'base64-category-image');
-
-      const csv = `Name;Speisenkategorie;Zutat1;Zubereitungsschritt1
-Test Recipe;Hauptgericht;Ingredient;Step`;
-
-      const recipes = await parseBulkCSV(csv, '', mockGetCategoryImage);
-
-      // Since recipe.image starts as '' and we have category, it should apply
-      expect(recipes[0].image).toBe('base64-category-image');
-    });
-
-    test('handles recipes without meal categories for image assignment', async () => {
-      const mockGetCategoryImage = jest.fn(async () => 'base64-category-image');
-
-      const csv = `Name;Zutat1;Zubereitungsschritt1
-Test Recipe;Ingredient;Step`;
-
-      const recipes = await parseBulkCSV(csv, '', mockGetCategoryImage);
-
+      expect(recipes[0].speisekategorie).toEqual(['Hauptgericht']);
       expect(recipes[0].image).toBe('');
-      expect(mockGetCategoryImage).not.toHaveBeenCalled();
-    });
-
-    test('properly awaits async getCategoryImage function to avoid Promise objects', async () => {
-      // This test verifies the fix for the bug where Promise objects were being stored
-      const mockGetCategoryImage = jest.fn(async (categories) => {
-        // Simulate async operation (like reading from Firestore)
-        await new Promise(resolve => setTimeout(resolve, 10));
-        return 'base64-async-image';
-      });
-
-      const csv = `Name;Speisenkategorie;Zutat1;Zubereitungsschritt1
-Test Recipe;Hauptgericht;Ingredient;Step`;
-
-      const recipes = await parseBulkCSV(csv, '', mockGetCategoryImage);
-
-      // Verify that the image is a string, not a Promise
-      expect(typeof recipes[0].image).toBe('string');
-      expect(recipes[0].image).toBe('base64-async-image');
-      // Verify it's not a Promise object
-      expect(recipes[0].image).not.toHaveProperty('then');
+      expect(recipes[0].images).toEqual([]);
+      expect(lieferant).not.toHaveBeenCalled();
     });
 
     test('handles German umlauts (ä, ö, ü, ß) in recipe names and ingredients', async () => {

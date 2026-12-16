@@ -13,7 +13,8 @@
  * and that have at least one usable recipe take part in the rotation.
  * `displayDays` of a topic sets how long it stays on a list (default 7 days).
  * `recipeRule` additionally selects recipes by ingredientID, meal category,
- * cuisine, creation date and last cook date (see matchesRecipeRule); rule
+ * cuisine, cooking time, number of ingredients, title, own photo, creation
+ * date and last cook date (see normalizeRecipeRule, matchesRecipeRule); rule
  * matches are written into the topic's `recipeIds` like hand-picked recipes (see
  * mergeRuleMatches; `autoRecipeIds` marks the ones the rule added). The search runs
  * nightly at 03:30 (refreshDiscoverTopicRuleMatches in index.js, stores
@@ -32,6 +33,9 @@
  *
  * Pure functions only - the scheduled function in index.js does the I/O.
  */
+
+const {anzahlOhneUeberschriften} = require('./shared/rezeptUeberschriften');
+const {pruefeWeinprofilWerte} = require('./shared/weinprofil');
 
 const SYSTEM_KEY = 'fuerDichEntdeckt';
 const RECIPES_PER_ROTATION = 5;
@@ -57,22 +61,43 @@ const toMillis = (value) => {
   return typeof value === 'number' ? value : null;
 };
 
+// ISO 8601 as written by toISOString() and the old date import ("2020-11-13T00:00:00.000Z"),
+// also without time or with an offset. Other text is not guessed at: Date.parse would
+// accept engine-specific formats such as "Nov 13 2020".
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+
+/**
+ * A recipe's `createdAt` in ms: Firestore Timestamp, Date, number or ISO text
+ * (115 of 277 recipes on 16.12.2026 carry ISO text, see RecipeForm.js and
+ * recipeVersioning.js). Invalid or other text gives null. Only for createdAt:
+ * rotatedAt and expiresAt are always Timestamps and keep using toMillis.
+ */
+const createdAtMillis = (value) => {
+  if (typeof value !== 'string') return toMillis(value);
+  const text = value.trim();
+  if (!ISO_DATE.test(text)) return null;
+  const ms = Date.parse(text);
+  return Number.isNaN(ms) ? null : ms;
+};
+
 /**
  * @param {Object} list
  * @param {number} [now]
- * @param {Array<Object>|null} [activeTopics] - when given, a list whose current
- *   topic (`themeId`) is no longer among them is due early, so an expired
- *   topic does not linger for the rest of the week.
+ * @param {Array<Object>|null} [runningTopics] - topics a list may keep showing
+ *   (see getRunningTopics). When given, a list whose current topic (`themeId`)
+ *   is no longer among them is due early, so a paused or expired topic does not
+ *   linger for the rest of the week. A topic without matches today is still
+ *   running: its lists keep their recipes until the display duration ends.
  */
-const isRotationDue = (list, now = Date.now(), activeTopics = null) => {
+const isRotationDue = (list, now = Date.now(), runningTopics = null) => {
   if (!list || list.systemKey !== SYSTEM_KEY) return false;
   // Lists rotated before topics existed (no themeId) switch over on the next
   // run instead of waiting out the week.
   if (!list.themeId) return true;
-  if (activeTopics && !activeTopics.some((topic) => topic.id === list.themeId)) return true;
+  if (runningTopics && !runningTopics.some((topic) => topic.id === list.themeId)) return true;
   const last = toMillis(list.rotatedAt);
   if (last === null) return true;
-  const topic = activeTopics && activeTopics.find((t) => t.id === list.themeId);
+  const topic = runningTopics && runningTopics.find((t) => t.id === list.themeId);
   const interval = topic ? getDisplayDays(topic) * DAY_MS - RUN_TOLERANCE_MS : ROTATION_INTERVAL_MS;
   return now - last >= interval;
 };
@@ -85,6 +110,9 @@ const monthDayOf = (now = Date.now()) => {
   const get = (type) => parts.find((p) => p.type === type).value;
   return `${get('month')}-${get('day')}`;
 };
+
+/** Month (1-12) of the given moment in the app's time zone. */
+const monthOf = (now = Date.now()) => Number(monthDayOf(now).slice(0, 2));
 
 const MONTH_DAY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -109,19 +137,37 @@ const isTopicInPeriod = (topic, now = Date.now()) => {
 // which would not equal the composed character from the settings lists.
 const norm = (value) => String(value || '').normalize('NFC').trim().toLowerCase();
 
-const toList = (value) => (Array.isArray(value) ? value : value ? [value] : [])
-    .map(norm).filter(Boolean);
+const toList = (value) => [...new Set((Array.isArray(value) ? value : value ? [value] : [])
+    .map(norm).filter(Boolean))];
 
 const cleanFilter = (filter) => ({
   include: toList(filter && filter.include),
   exclude: toList(filter && filter.exclude),
 });
 
-const cleanRange = (range) => {
-  const num = (v) => (v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ?
-    null : Math.max(0, Math.floor(Number(v))));
-  return {minDays: num(range && range.minDays), maxDays: num(range && range.maxDays)};
+// Whole number >= 0, or null for empty / not a number.
+const toBound = (v) => (v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ?
+  null : Math.max(0, Math.floor(Number(v))));
+
+const cleanRange = (range) => ({minDays: toBound(range && range.minDays), maxDays: toBound(range && range.maxDays)});
+
+const cleanBounds = (bounds) => ({min: toBound(bounds && bounds.min), max: toBound(bounds && bounds.max)});
+
+const cleanLastCooked = (range) => ({...cleanRange(range), includeNever: Boolean(range && range.includeNever === true)});
+
+// Schärfe of the wine profile runs 0-3; "at least 0" would only ask for a profile.
+const SPICE_LEVELS = [1, 2, 3];
+const cleanSpice = (value) => {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  const n = Number(value);
+  return String(value).trim() !== '' && SPICE_LEVELS.includes(n) ? n : null;
 };
+
+const cleanTasteProfile = (profile) => ({
+  mainIngredient: cleanFilter(profile && profile.mainIngredient),
+  preparation: cleanFilter(profile && profile.preparation),
+  minSpice: cleanSpice(profile && profile.minSpice),
+});
 
 const SCOPES = ['own', 'followed'];
 const MAX_ATTRIBUTION_ACTORS = 3;
@@ -141,8 +187,28 @@ const normalizeScopes = (rule) => {
  *     both bounds inclusive, either may be null (open); minDays === maxDays
  *     is "exactly that many days ago". A recipe never cooked has no age and
  *     fails a lastCooked bound.
+ *   lastCooked.includeNever: true = a recipe nobody has cooked (scope 'own':
+ *     the user has not cooked) also fulfils "Zuletzt gekocht"; without days it
+ *     is the only way to fulfil it ("nie gekocht").
  *   dateMode: 'all' (default) = both date conditions must hold, 'any' = one
  *     is enough ("cooked or created exactly a year ago").
+ *   cookingTime: {min, max} = recipe.kochdauer in minutes, both bounds
+ *     inclusive, either may be null (open).
+ *   ingredientCount: {min, max} = number of ingredients without headings.
+ *   titleContains: {include, exclude} = parts of the (original) title;
+ *     include = the title contains at least one of them, exclude = none.
+ *   ownPhoto: true = the recipe's default image is an uploaded photo, not a
+ *     category image (see hasOwnPhoto).
+ *   inSeason: true = at least one ingredient is in its main season this
+ *     month, as "Saisonale Rezepte" on the start page (see isInSeason).
+ *   tasteProfile: the dish profile of the wine pairing (recipe.weinprofil):
+ *     mainIngredient / preparation {include, exclude} = values of
+ *     hauptkomponente / zubereitung (functions/shared/weinprofil.js), minSpice
+ *     1-3 = komponenten.schaerfe at least. Any valid profile counts, also one
+ *     whose inputHash no longer fits the recipe.
+ *     For these six a recipe without the value (no cooking time, no
+ *     ingredients, no title, no image, no ingredient with an ID, no valid
+ *     profile) fails the condition, also an exclude.
  *   scopes: ['all'] (default, exclusive) = the date conditions look at
  *     anybody's actions. 'own' and 'followed' can be combined: every user is
  *     judged by the actor's own actions - "created" needs recipe.authorId ===
@@ -155,19 +221,31 @@ const normalizeRecipeRule = (rule) => ({
   ingredientIds: cleanFilter(rule && rule.ingredientIds),
   mealCategories: cleanFilter(rule && rule.mealCategories),
   cuisines: cleanFilter(rule && rule.cuisines),
+  cookingTime: cleanBounds(rule && rule.cookingTime),
+  ingredientCount: cleanBounds(rule && rule.ingredientCount),
+  titleContains: cleanFilter(rule && rule.titleContains),
+  ownPhoto: Boolean(rule && rule.ownPhoto === true),
+  inSeason: Boolean(rule && rule.inSeason === true),
+  tasteProfile: cleanTasteProfile(rule && rule.tasteProfile),
   created: cleanRange(rule && rule.created),
-  lastCooked: cleanRange(rule && rule.lastCooked),
+  lastCooked: cleanLastCooked(rule && rule.lastCooked),
   dateMode: rule && rule.dateMode === 'any' ? 'any' : 'all',
   scopes: normalizeScopes(rule),
 });
 
 const filterActive = (f) => f.include.length > 0 || f.exclude.length > 0;
 const rangeActive = (r) => r.minDays !== null || r.maxDays !== null;
+const boundsActive = (b) => b.min !== null || b.max !== null;
+const lastCookedActive = (lc) => rangeActive(lc) || lc.includeNever;
+const tasteProfileActive = (tp) => filterActive(tp.mainIngredient) || filterActive(tp.preparation) ||
+  tp.minSpice !== null;
 
 const hasRecipeRule = (rule) => {
   const r = normalizeRecipeRule(rule);
   return filterActive(r.ingredientIds) || filterActive(r.mealCategories) ||
-    filterActive(r.cuisines) || rangeActive(r.created) || rangeActive(r.lastCooked);
+    filterActive(r.cuisines) || boundsActive(r.cookingTime) || boundsActive(r.ingredientCount) ||
+    filterActive(r.titleContains) || r.ownPhoto || r.inSeason || tasteProfileActive(r.tasteProfile) ||
+    rangeActive(r.created) || lastCookedActive(r.lastCooked);
 };
 
 const recipeIngredientIds = (recipe) => (Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
@@ -196,11 +274,167 @@ const inAgeRange = (range, thenMs, now) => {
     (range.maxDays === null || age <= range.maxDays);
 };
 
-/** Ingredient / category / cuisine criteria - independent of any user. */
-const matchesContentFilters = (recipe, r) =>
+/** A positive number (also as numeric text), else null. */
+const positiveNumber = (value) => {
+  const n = typeof value === 'number' ? value :
+    typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/** Cooking time in minutes; 0, negative or not a number counts as missing. */
+const cookingMinutes = (recipe) => positiveNumber(recipe.kochdauer);
+
+/** Number of ingredients without headings; none counts as missing. */
+const ingredientCount = (recipe) => anzahlOhneUeberschriften(recipe.ingredients, 'ingredient') || null;
+
+/** A missing value fails an active bound. */
+const inBounds = (bounds, value) => {
+  if (!boundsActive(bounds)) return true;
+  if (value === null) return false;
+  return (bounds.min === null || value >= bounds.min) && (bounds.max === null || value <= bounds.max);
+};
+
+/** Parts of the title (compared via norm); a recipe without title fails an active filter. */
+const passesTitle = (filter, title) => {
+  if (!filterActive(filter)) return true;
+  const text = norm(title);
+  if (!text) return false;
+  if (filter.include.length > 0 && !filter.include.some((part) => text.includes(part))) return false;
+  return !filter.exclude.some((part) => text.includes(part));
+};
+
+/**
+ * Default image of a recipe, as the app shows it (getRecipeDefaultImage in
+ * src/utils/imageUtils.js): the image flagged isDefault, else the first one,
+ * else the legacy `image` field.
+ */
+const recipeDefaultImage = (recipe) => {
+  if (Array.isArray(recipe.images) && recipe.images.length > 0) {
+    const image = recipe.images.find((img) => img && img.isDefault) || recipe.images[0];
+    return image && typeof image.url === 'string' ? image.url.trim() : '';
+  }
+  return typeof recipe.image === 'string' ? recipe.image.trim() : '';
+};
+
+const HTTP_URL = /^https?:\/\//i;
+
+/**
+ * Whether a recipe shows its own photo: the default image is an http(s) URL
+ * (an upload in Storage) that is not one of the category images. Embedded
+ * data: images are category images copied into the recipe and never count.
+ * @param {Object} recipe
+ * @param {Set<string>} [categoryImages] - image URLs of `categoryImages`
+ */
+const hasOwnPhoto = (recipe, categoryImages = new Set()) => {
+  const url = recipeDefaultImage(recipe);
+  return HTTP_URL.test(url) && !categoryImages.has(url);
+};
+
+/**
+ * Ingredients as the start page reads them for "Saisonale Rezepte"
+ * (getRecipeIngredients in src/utils/recipeSortIndex.js): plain strings and
+ * entries of type 'ingredient' with a text; headings and entries without a
+ * type are left out.
+ */
+const seasonIngredientItems = (recipe) => {
+  const raw = recipe.ingredients || recipe.zutaten || [];
+  return (Array.isArray(raw) ? raw : [])
+      .filter((item) => typeof item === 'string' || (item && item.type === 'ingredient'))
+      .map((item) => (typeof item === 'string' ?
+        {text: item, ingredientID: undefined} :
+        {text: item.text || '', ingredientID: item.ingredientID || undefined}))
+      .filter((item) => item.text);
+};
+
+const seasonFamily = (value) => String(value || '').trim().toLowerCase();
+
+/**
+ * IDs of the ingredients in their main season in `month`, by the start page's
+ * definition (hasHauptsaisonIngredient in src/utils/recipeSortIndex.js): the
+ * nutrition reference is season-relevant and its seasonalFamily names an
+ * active season matrix entry (case and outer spaces ignored) whose
+ * mainSeasonMonths contain the month. No minimum seasonScore, secondary
+ * season does not count. For a duplicate ingredientID the first row counts.
+ * @param {Array<Object>} entries - seasonMatrix entries
+ * @param {number} month - 1-12
+ * @param {Array<Object>} references - nutritionReferences rows ({ingredientID, seasonRelevant, seasonalFamily})
+ * @return {Set<string>}
+ */
+const seasonIngredientIdsOf = (entries, month, references) => {
+  const families = new Set((Array.isArray(entries) ? entries : [])
+      .filter((e) => e && e.isActive !== false && Array.isArray(e.mainSeasonMonths) &&
+        e.mainSeasonMonths.includes(month))
+      .map((e) => seasonFamily(e.name))
+      .filter(Boolean));
+  const ids = new Set();
+  const seen = new Set();
+  (Array.isArray(references) ? references : []).forEach((ref) => {
+    const id = String((ref && ref.ingredientID) || '').trim();
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    const family = seasonFamily(ref.seasonalFamily);
+    if (ref.seasonRelevant === true && family && families.has(family)) ids.add(id);
+  });
+  return ids;
+};
+
+/**
+ * Whether at least one ingredient of the recipe is in its main season (see
+ * seasonIngredientIdsOf). Ingredients without an ID never count.
+ * @param {Object} recipe
+ * @param {Set<string>} [seasonIngredientIds]
+ */
+const isInSeason = (recipe, seasonIngredientIds = new Set()) =>
+  seasonIngredientItems(recipe).some((item) => item.ingredientID && seasonIngredientIds.has(item.ingredientID));
+
+/**
+ * Taste profile criteria. The profile is the one the wine pairing stored; it is
+ * never generated here. A recipe without a valid profile fails every active
+ * criterion, also an exclude.
+ * @param {Object} tp - normalised rule.tasteProfile
+ * @param {Object} recipe
+ */
+const passesTasteProfile = (tp, recipe) => {
+  if (!tasteProfileActive(tp)) return true;
+  const profile = pruefeWeinprofilWerte(recipe.weinprofil);
+  if (!profile) return false;
+  return passesFilter(tp.mainIngredient, [profile.hauptkomponente]) &&
+    passesFilter(tp.preparation, [profile.zubereitung]) &&
+    (tp.minSpice === null || profile.komponenten.schaerfe >= tp.minSpice);
+};
+
+/**
+ * Content criteria (ingredient, category, cuisine, cooking time, number of
+ * ingredients, title, own photo, in season, taste profile) - independent of
+ * any user.
+ * @param {Object} recipe
+ * @param {Object} r - normalised rule
+ * @param {{categoryImages?: Set<string>, seasonIngredientIds?: Set<string>}} [context] - extra data some criteria need
+ */
+const matchesContentFilters = (recipe, r, context = {}) =>
   passesFilter(r.ingredientIds, recipeIngredientIds(recipe)) &&
   passesFilter(r.mealCategories, toList(recipe.speisekategorie)) &&
-  passesFilter(r.cuisines, toList(recipe.kulinarik));
+  passesFilter(r.cuisines, toList(recipe.kulinarik)) &&
+  inBounds(r.cookingTime, cookingMinutes(recipe)) &&
+  inBounds(r.ingredientCount, ingredientCount(recipe)) &&
+  passesTitle(r.titleContains, recipe.title) &&
+  (!r.ownPhoto || hasOwnPhoto(recipe, context.categoryImages)) &&
+  (!r.inSeason || isInSeason(recipe, context.seasonIngredientIds)) &&
+  passesTasteProfile(r.tasteProfile, recipe);
+
+/** Whether the rule needs the category images (see hasOwnPhoto). */
+const usesCategoryImages = (rule) => normalizeRecipeRule(rule).ownPhoto;
+
+/** Whether the rule needs the season matrix and the nutrition references (see isInSeason). */
+const usesSeasonData = (rule) => normalizeRecipeRule(rule).inSeason;
+
+/**
+ * "Zuletzt gekocht": cooked within the range, or - with includeNever - never
+ * cooked (no cook date at all). includeNever without days: only never cooked.
+ */
+const cookedOk = (lastCooked, lastCookedMs, now) =>
+  (rangeActive(lastCooked) && inAgeRange(lastCooked, lastCookedMs, now)) ||
+  (lastCooked.includeNever && lastCookedMs === null);
 
 /**
  * Date criteria for one recipe. `createdOk` lets the caller veto the "created"
@@ -209,9 +443,9 @@ const matchesContentFilters = (recipe, r) =>
 const matchesDateCriteria = (recipe, r, lastCookedMs, now, createdOk = true) => {
   const checks = [];
   if (rangeActive(r.created)) {
-    checks.push(createdOk && inAgeRange(r.created, toMillis(recipe.createdAt), now));
+    checks.push(createdOk && inAgeRange(r.created, createdAtMillis(recipe.createdAt), now));
   }
-  if (rangeActive(r.lastCooked)) checks.push(inAgeRange(r.lastCooked, lastCookedMs, now));
+  if (lastCookedActive(r.lastCooked)) checks.push(cookedOk(r.lastCooked, lastCookedMs, now));
   if (checks.length === 0) return true;
   return r.dateMode === 'any' ? checks.some(Boolean) : checks.every(Boolean);
 };
@@ -219,11 +453,20 @@ const matchesDateCriteria = (recipe, r, lastCookedMs, now, createdOk = true) => 
 /** Whether the rule's date conditions are judged per actor (needs a date range to matter). */
 const isActorScoped = (rule) => {
   const r = normalizeRecipeRule(rule);
-  return !r.scopes.includes('all') && (rangeActive(r.created) || rangeActive(r.lastCooked));
+  return !r.scopes.includes('all') && (rangeActive(r.created) || lastCookedActive(r.lastCooked));
 };
 
 /** Whether recipes of the rule are also handed out to the followers of the actors. */
 const usesFollowedScope = (rule) => isActorScoped(rule) && normalizeRecipeRule(rule).scopes.includes('followed');
+
+/**
+ * Whether the rule hands out "never cooked" recipes under scope 'own': the
+ * rotation then needs the list owner's cook dates (see recipeAvailableToUser).
+ */
+const usesOwnNeverCooked = (rule) => {
+  const r = normalizeRecipeRule(rule);
+  return isActorScoped(rule) && r.scopes.includes('own') && r.lastCooked.includeNever;
+};
 
 /**
  * Whether a recipe satisfies a topic's rule. Different criteria combine with
@@ -233,11 +476,12 @@ const usesFollowedScope = (rule) => isActorScoped(rule) && normalizeRecipeRule(r
  * @param {Object} rule - raw `recipeRule`
  * @param {number|null} lastCookedMs - latest cook date of the recipe, if any
  * @param {number} [now]
+ * @param {{categoryImages?: Set<string>}} [context] - see matchesContentFilters
  */
-const matchesRecipeRule = (recipe, rule, lastCookedMs = null, now = Date.now()) => {
+const matchesRecipeRule = (recipe, rule, lastCookedMs = null, now = Date.now(), context = {}) => {
   if (!hasRecipeRule(rule)) return false;
   const r = normalizeRecipeRule(rule);
-  return matchesContentFilters(recipe, r) && matchesDateCriteria(recipe, r, lastCookedMs, now);
+  return matchesContentFilters(recipe, r, context) && matchesDateCriteria(recipe, r, lastCookedMs, now);
 };
 
 /**
@@ -248,15 +492,16 @@ const matchesRecipeRule = (recipe, rule, lastCookedMs = null, now = Date.now()) 
  * @param {Object} rule - raw `recipeRule`
  * @param {Map<string, number>} lastCookedByUser - userId -> latest cook date (ms) of this recipe
  * @param {number} [now]
+ * @param {{categoryImages?: Set<string>}} [context] - see matchesContentFilters
  * @return {Object<string, {kind: string, ms: number}>} userId -> action
  */
-const ruleActorsOfRecipe = (recipe, rule, lastCookedByUser = new Map(), now = Date.now()) => {
+const ruleActorsOfRecipe = (recipe, rule, lastCookedByUser = new Map(), now = Date.now(), context = {}) => {
   const r = normalizeRecipeRule(rule);
   const actors = {};
-  if (!hasRecipeRule(rule) || !matchesContentFilters(recipe, r)) return actors;
+  if (!hasRecipeRule(rule) || !matchesContentFilters(recipe, r, context)) return actors;
   const candidates = new Set(lastCookedByUser.keys());
   if (recipe.authorId) candidates.add(recipe.authorId);
-  const createdMs = toMillis(recipe.createdAt);
+  const createdMs = createdAtMillis(recipe.createdAt);
   candidates.forEach((userId) => {
     const isAuthor = recipe.authorId === userId;
     const cookedMs = lastCookedByUser.get(userId) ?? null;
@@ -310,54 +555,78 @@ const ruleKey = (rule) => JSON.stringify(normalizeRecipeRule(rule));
  * @param {Map<string, number>} lastCookedByRecipe - recipeId -> latest cook date (ms)
  * @param {number} [now]
  * @param {Map<string, Map<string, number>>} [lastCookedByUser] - recipeId -> userId -> latest cook date (ms)
+ * @param {{categoryImages?: Set<string>}} [context] - see matchesContentFilters
  * @return {string[]}
  */
 const computeRuleMatches = (rule, recipes, lastCookedByRecipe = new Map(), now = Date.now(),
-    lastCookedByUser = new Map()) =>
-  computeRuleResult(rule, recipes, lastCookedByRecipe, now, lastCookedByUser).matches;
+    lastCookedByUser = new Map(), context = {}) =>
+  computeRuleResult(rule, recipes, lastCookedByRecipe, now, lastCookedByUser, context).matches;
 
 const computeRuleResult = (rule, recipes, lastCookedByRecipe = new Map(), now = Date.now(),
-    lastCookedByUser = new Map()) => {
+    lastCookedByUser = new Map(), context = {}) => {
   const assignable = recipes.filter(isAssignable);
   if (!isActorScoped(rule)) {
     return {
       matches: assignable
-          .filter((r) => matchesRecipeRule(r, rule, lastCookedByRecipe.get(r.id) ?? null, now))
+          .filter((r) => matchesRecipeRule(r, rule, lastCookedByRecipe.get(r.id) ?? null, now, context))
           .map((r) => r.id),
       owners: {},
       actors: {},
+      uncooked: [],
     };
   }
+  const r = normalizeRecipeRule(rule);
+  // "Never cooked" under scope 'own' cannot be listed per user: everybody who
+  // has not cooked the recipe qualifies. Such recipes are collected here and
+  // checked against the list owner's cook dates at rotation.
+  const neverForOwn = r.scopes.includes('own') && r.lastCooked.includeNever;
   const owners = {};
   const actors = {};
-  assignable.forEach((r) => {
-    const found = ruleActorsOfRecipe(r, rule, lastCookedByUser.get(r.id) || new Map(), now);
+  const uncooked = new Set();
+  assignable.forEach((recipe) => {
+    const found = ruleActorsOfRecipe(recipe, rule, lastCookedByUser.get(recipe.id) || new Map(), now, context);
     const users = Object.keys(found);
-    if (users.length === 0) return;
-    owners[r.id] = users.sort();
-    actors[r.id] = found;
+    if (users.length > 0) {
+      owners[recipe.id] = users.sort();
+      actors[recipe.id] = found;
+    }
+    // A user who neither cooked nor wrote the recipe (no cook date, not the author).
+    if (neverForOwn && matchesContentFilters(recipe, r, context) && matchesDateCriteria(recipe, r, null, now, false)) {
+      uncooked.add(recipe.id);
+    }
   });
-  return {matches: Object.keys(owners), owners, actors};
+  return {
+    matches: assignable.map((recipe) => recipe.id).filter((id) => owners[id] || uncooked.has(id)),
+    owners,
+    actors,
+    uncooked: [...uncooked],
+  };
 };
 
 /**
  * Whether a topic's recipe may be handed to this user. Hand-picked recipes (and
  * every recipe of a rule with scope 'all') are for everybody; a recipe the rule
- * added under scope 'own' only goes to the users in `autoRecipeOwners`, under
- * 'followed' also to those who follow one of them.
+ * added under scope 'own' only goes to the users in `autoRecipeOwners` - or,
+ * if it is in `autoRecipeUncooked` ("never cooked"), to every user who has
+ * never cooked it; under 'followed' also to those who follow one of the owners.
  * @param {Object} topic
  * @param {string} recipeId
  * @param {string} userId
  * @param {Set<string>} [followedIds] - users this user follows (accepted)
+ * @param {Set<string>|null} [cookedIds] - recipes this user has ever cooked;
+ *   null = unknown, then no recipe is handed out as "never cooked"
  */
-const recipeAvailableToUser = (topic, recipeId, userId, followedIds = new Set()) => {
+const recipeAvailableToUser = (topic, recipeId, userId, followedIds = new Set(), cookedIds = null) => {
   if (!isActorScoped(topic.recipeRule)) return true;
   const auto = Array.isArray(topic.autoRecipeIds) ? topic.autoRecipeIds : [];
   if (!auto.includes(recipeId)) return true;
-  const owners = topic.autoRecipeOwners && topic.autoRecipeOwners[recipeId];
-  if (!Array.isArray(owners)) return false;
+  const owners = (topic.autoRecipeOwners && topic.autoRecipeOwners[recipeId]) || [];
   const {scopes} = normalizeRecipeRule(topic.recipeRule);
-  if (scopes.includes('own') && owners.includes(userId)) return true;
+  if (scopes.includes('own')) {
+    if (owners.includes(userId)) return true;
+    const uncooked = Array.isArray(topic.autoRecipeUncooked) ? topic.autoRecipeUncooked : [];
+    if (cookedIds && uncooked.includes(recipeId) && !cookedIds.has(recipeId)) return true;
+  }
   return scopes.includes('followed') && owners.some((id) => id !== userId && followedIds.has(id));
 };
 
@@ -394,12 +663,13 @@ const buildAttribution = (topic, recipeIds, followedIds) => {
 };
 
 /**
- * Topics that may be rotated in right now: enabled, in period, with at least
- * one recipe assigned to them (visibility is NOT checked here - it depends on
- * the user, see isVisibleToUser). Each result carries the usable recipe IDs:
- * the topic's `recipeIds` (hand-picked plus those the rule added).
+ * Topics that are running right now: enabled and in period, whether or not
+ * they have a recipe today. A list keeps its topic and recipes while the topic
+ * runs (see isRotationDue, pruneStaleRecipeIds). Each result carries the usable
+ * recipe IDs: the topic's `recipeIds` (hand-picked plus those the rule added)
+ * that exist and are no pending import; possibly none.
  */
-const getActiveTopics = (topics, recipes, now = Date.now()) => {
+const getRunningTopics = (topics, recipes, now = Date.now()) => {
   const visible = new Set(recipes.filter(isAssignable).map((r) => r.id));
   return (topics || [])
       .filter((topic) => topic && topic.isActive !== false && isTopicInPeriod(topic, now))
@@ -408,9 +678,16 @@ const getActiveTopics = (topics, recipes, now = Date.now()) => {
         const picked = (Array.isArray(topic.recipeIds) ? topic.recipeIds : [])
             .filter((id) => visible.has(id));
         return {...topic, usableRecipeIds: [...new Set(picked)]};
-      })
-      .filter((topic) => topic.usableRecipeIds.length > 0);
+      });
 };
+
+/**
+ * Topics that may be rotated in right now: running (see getRunningTopics) and
+ * with at least one recipe assigned to them (visibility is NOT checked here -
+ * it depends on the user, see isVisibleToUser).
+ */
+const getActiveTopics = (topics, recipes, now = Date.now()) =>
+  getRunningTopics(topics, recipes, now).filter((topic) => topic.usableRecipeIds.length > 0);
 
 /**
  * Why a topic is not part of the rotation (for the log): inactive, outside its
@@ -557,26 +834,48 @@ const pruneExpiredCarriedRecipeIds = (list, flagDocs, now = Date.now()) => {
 };
 
 /**
+ * Recipes the list's current rotation drew from its topic. They stay on the
+ * list until the display duration ends, even when the rule no longer matches
+ * them ("cooked exactly 365 days ago" matches other recipes tomorrow).
+ * `rotationRecipeIds` is written by the rotation. A list rotated before that
+ * field existed but after `carriedRecipeIds` did holds exactly the drawn
+ * recipes plus the carried ones; older lists have neither and are cleaned up
+ * against the topic as before (their carry-overs may have lost their flags).
+ */
+const drawnRecipeIds = (list, topic) => {
+  if (!list || !topic || !list.themeId || list.themeId !== topic.id) return [];
+  if (Array.isArray(list.rotationRecipeIds)) return list.rotationRecipeIds;
+  if (!Array.isArray(list.carriedRecipeIds) || !Array.isArray(list.recipeIds)) return [];
+  const carried = new Set(list.carriedRecipeIds);
+  return list.recipeIds.filter((id) => !carried.has(id));
+};
+
+/**
  * Cleans up a list against its current topic, independent of
  * `carriedRecipeIds` (lists rotated before that field existed carry stale
  * recipes that field does not know, and their swipe flag documents may be gone).
- * A recipe stays if it belongs to the list's current topic or still has a valid
- * 'kandidat' flag; everything else leaves the list. `carriedRecipeIds` is
- * rewritten to the protected recipes outside the topic.
- * @param {Object} list - with `recipeIds` and optionally `carriedRecipeIds`
- * @param {Object|null} topic - the list's current topic (`usableRecipeIds`);
+ * A recipe stays if it belongs to the list's current topic, was drawn by the
+ * current rotation (drawnRecipeIds) or still has a valid 'kandidat' flag;
+ * everything else leaves the list. `carriedRecipeIds` is rewritten to the
+ * protected recipes that stay only for their flag.
+ * @param {Object} list - with `recipeIds`, optionally `carriedRecipeIds`,
+ *   `rotationRecipeIds` and `themeId`
+ * @param {Object|null} topic - the list's current topic (`id`, `usableRecipeIds`);
  *   null = unknown, then nothing is removed
  * @param {Array<Object>} flagDocs - recipeSwipeFlags data of ONE list
  * @param {number} [now]
+ * @param {function(string): boolean} [isAssignableId] - whether a recipe still
+ *   exists and is no pending import; a drawn recipe that fails it leaves the list
  * @return {{recipeIds: string[], carriedRecipeIds: string[]}|null} null = nothing to change
  */
-const pruneStaleRecipeIds = (list, topic, flagDocs, now = Date.now()) => {
+const pruneStaleRecipeIds = (list, topic, flagDocs, now = Date.now(), isAssignableId = () => true) => {
   if (!list || !topic || !Array.isArray(topic.usableRecipeIds)) return null;
   const recipeIds = Array.isArray(list.recipeIds) ? list.recipeIds : [];
   const topicIds = new Set(topic.usableRecipeIds);
+  const drawn = new Set(drawnRecipeIds(list, topic).filter((id) => isAssignableId(id)));
   const protectedIds = new Set(getProtectedRecipeIds(flagDocs, now));
-  const kept = recipeIds.filter((id) => topicIds.has(id) || protectedIds.has(id));
-  const carried = kept.filter((id) => protectedIds.has(id) && !topicIds.has(id));
+  const kept = recipeIds.filter((id) => topicIds.has(id) || drawn.has(id) || protectedIds.has(id));
+  const carried = kept.filter((id) => protectedIds.has(id) && !topicIds.has(id) && !drawn.has(id));
   const oldCarried = Array.isArray(list.carriedRecipeIds) ? list.carriedRecipeIds : [];
   const same = kept.length === recipeIds.length && carried.length === oldCarried.length &&
     carried.every((id) => oldCarried.includes(id));
@@ -585,6 +884,7 @@ const pruneStaleRecipeIds = (list, topic, flagDocs, now = Date.now()) => {
 
 module.exports = {
   SYSTEM_KEY,
+  createdAtMillis,
   pruneStaleRecipeIds,
   getProtectedRecipeIds,
   pruneExpiredCarriedRecipeIds,
@@ -595,16 +895,24 @@ module.exports = {
   isAssignable,
   isVisibleToUser,
   isTopicInPeriod,
+  getRunningTopics,
   getDisplayDays,
   DEFAULT_DISPLAY_DAYS,
   normalizeRecipeRule,
   hasRecipeRule,
   matchesRecipeRule,
+  hasOwnPhoto,
+  usesCategoryImages,
+  usesSeasonData,
+  seasonIngredientIdsOf,
+  isInSeason,
+  monthOf,
   ruleKey,
   computeRuleMatches,
   computeRuleResult,
   isActorScoped,
   usesFollowedScope,
+  usesOwnNeverCooked,
   ruleActorsOfRecipe,
   ruleOwnersOfRecipe,
   buildAttribution,

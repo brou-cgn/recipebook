@@ -193,3 +193,43 @@ describe('RecipeCard – übersetzte Kulinarik (Mehrsprachigkeit PR 5)', () => {
       .toEqual(['Cuisine italienne', 'Deutsche Küche']);
   });
 });
+
+// Kategoriebilder (Tech-Check P34, PR 2a): Liste mit Rezepten ohne image und images
+describe('RecipeCard – Rezept ohne eigenes Bild', () => {
+  const { _kategorieBilderFuerTests } = require('../utils/rezeptBilder');
+  const KUCHEN_BILD = 'https://storage.example.com/kategorie-kuchen.jpg';
+
+  beforeEach(() => {
+    mockRecipeImageCarousel.mockClear();
+    _kategorieBilderFuerTests([{ id: 'kat-kuchen', image: KUCHEN_BILD, categories: ['Kuchen'], order: 0 }]);
+  });
+
+  test('zeigt das Kategoriebild, ohne ein altes Vorschaubild darüberzulegen', () => {
+    render(
+      <RecipeCard
+        recipe={{
+          id: 'r3',
+          title: 'Apfelkuchen',
+          speisekategorie: ['Kuchen'],
+          imageThumbnail: 'https://example.com/altes-eigenes-foto-thumb.jpg',
+        }}
+        onClick={jest.fn()}
+      />
+    );
+
+    const carouselProps = mockRecipeImageCarousel.mock.calls[0][0];
+    expect(carouselProps.images).toEqual([{ url: KUCHEN_BILD, isDefault: true, kategoriebild: true }]);
+  });
+
+  test('ohne passendes Kategoriebild kein Bild (wie bisher)', () => {
+    render(<RecipeCard recipe={{ id: 'r4', title: 'Brot', speisekategorie: ['Brot'] }} onClick={jest.fn()} />);
+    expect(mockRecipeImageCarousel).not.toHaveBeenCalled();
+  });
+
+  test('eigene Bilder bleiben, wie sie sind', () => {
+    const images = [{ url: 'https://example.com/b.jpg' }, { url: 'https://example.com/a.jpg', isDefault: true }];
+    render(<RecipeCard recipe={{ id: 'r5', title: 'Tiramisu', speisekategorie: ['Kuchen'], images }} onClick={jest.fn()} />);
+    const carouselProps = mockRecipeImageCarousel.mock.calls[0][0];
+    expect(carouselProps.images.map((b) => b.url)).toEqual(['https://example.com/a.jpg', 'https://example.com/b.jpg']);
+  });
+});

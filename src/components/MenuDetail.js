@@ -20,6 +20,8 @@ import { mergePredefinedDrinks } from '../utils/drinkCategories';
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
 import { formatMenuGuestsFliesstext } from '../utils/guestPreferences';
 import { getImageForCategory } from '../utils/categoryImages';
+import { rezeptHauptbildUrl } from '../utils/rezeptBilder';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 import ShoppingListModal from './ShoppingListModal';
 import RecipeCard from './RecipeCard';
 import ConfirmDialog from './ConfirmDialog';
@@ -48,14 +50,7 @@ const formatEventLiter = (value, sprache = STANDARD_SPRACHE) => {
 const ALLE_REZEPTE = 'Alle Rezepte';
 const DATUM_ZAHLEN = { day: 'numeric', month: 'numeric', year: 'numeric' };
 
-const getDrinkImageUrl = (recipe) => {
-  if (!recipe) return null;
-  if (Array.isArray(recipe.images) && recipe.images.length > 0) {
-    const defaultImg = recipe.images.find((img) => img.isDefault) || recipe.images[0];
-    return defaultImg?.url || null;
-  }
-  return recipe.image || null;
-};
+const getDrinkImageUrl = (recipe, kategorieBilder) => (recipe ? rezeptHauptbildUrl(recipe, kategorieBilder) : null);
 
 const DRINKS_MEAL_CATEGORY_NAME = 'Drinks';
 
@@ -111,6 +106,8 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const [linkedEventCustomDrinks, setLinkedEventCustomDrinks] = useState([]);
   const [expandedDrinkId, setExpandedDrinkId] = useState(null);
   const [drinksCategoryImage, setDrinksCategoryImage] = useState(null);
+  // Getränke-Rezepte ohne eigenes Bild zeigen ihr Kategoriebild (rezeptBilder.js), sonst das Drinks-Bild
+  const kategorieBilder = useKategorieBilder(recipes);
   const [manualDrinkCatalog, setManualDrinkCatalog] = useState([]);
   const {
     activeId: portionMinusLongPressActiveId,
@@ -271,7 +268,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
         id: drinkId,
         displayName: display.displayName || drinkId,
         photoUrl: drink?.image?.url || null,
-        imageUrl: getDrinkImageUrl(display.recipe) || drinksCategoryImage,
+        imageUrl: getDrinkImageUrl(display.recipe, kategorieBilder) || drinksCategoryImage,
         literMitPuffer: null,
         recipeId: display.recipeId,
       };
@@ -290,13 +287,13 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
         id: drinkId,
         displayName: display.displayName || drinkId,
         photoUrl: drink?.image?.url || null,
-        imageUrl: getDrinkImageUrl(display.recipe) || drinksCategoryImage,
+        imageUrl: getDrinkImageUrl(display.recipe, kategorieBilder) || drinksCategoryImage,
         literMitPuffer: ergebnisRow?.literMitPuffer ?? null,
         recipeId: display.recipeId,
       };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkedEvent, linkedEventCustomDrinks, recipes, drinksCategoryImage, tGetraenke]);
+  }, [linkedEvent, linkedEventCustomDrinks, recipes, drinksCategoryImage, kategorieBilder, tGetraenke]);
 
   const authorName = useMemo(() => {
     if (!menu.authorId || !allUsers || allUsers.length === 0) return null;

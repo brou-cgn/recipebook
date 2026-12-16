@@ -8,15 +8,99 @@ const {onDocumentCreated} = require('firebase-functions/v2/firestore');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {getMessaging} = require('firebase-admin/messaging');
 const {countNewRecipes, sendFuerDichEntdecktPush} = require('../fuerDichEntdecktPush');
-const {isRotationDue, getProtectedRecipeIds, pruneExpiredCarriedRecipeIds, pruneStaleRecipeIds, pickRotationRecipeIds, getActiveTopics, normalizeRecipeRule, hasRecipeRule, ruleKey, computeRuleResult, recipeAvailableToUser, usesFollowedScope, buildAttribution, mergeRuleMatches, explainTopicExclusion, isVisibleToUser, pickTopic, SYSTEM_KEY: FUER_DICH_ENTDECKT_KEY} = require('../fuerDichEntdecktRotation');
+const {isRotationDue, getProtectedRecipeIds, pruneExpiredCarriedRecipeIds, pruneStaleRecipeIds, pickRotationRecipeIds, getRunningTopics, getActiveTopics, isAssignable, normalizeRecipeRule, hasRecipeRule, ruleKey, computeRuleResult, recipeAvailableToUser, usesFollowedScope, usesOwnNeverCooked, buildAttribution, mergeRuleMatches, explainTopicExclusion, isVisibleToUser, pickTopic, SYSTEM_KEY: FUER_DICH_ENTDECKT_KEY} = require('../fuerDichEntdecktRotation');
+
+const {usesCategoryImages, usesSeasonData, seasonIngredientIdsOf, monthOf} = require('../fuerDichEntdecktRotation');
+
+// More category images than ever expected (13 on 16.12.2026); a hit is logged.
+const CATEGORY_IMAGES_LIMIT = 500;
+
+// Season matrix entries and season-relevant nutrition references for "In
+// Saison": far more than expected; a hit is logged.
+const SEASON_ENTRIES_LIMIT = 500;
+const SEASON_REFERENCES_LIMIT = 3000;
+
+/**
+ * IDs of the ingredients in their main season this month (see
+ * seasonIngredientIdsOf). Reads only the entries whose main season contains
+ * the month and only the season-relevant references (both editor and CSV
+ * import store seasonRelevant as a boolean), with select and limit.
+ * @return {Promise<Set<string>>}
+ */
+const loadSeasonIngredientIds = async (db, month) => {
+  const [entriesSnap, referencesSnap] = await Promise.all([
+    db.collection('seasonMatrix')
+        .where('mainSeasonMonths', 'array-contains', month)
+        .select('name', 'mainSeasonMonths', 'isActive')
+        .limit(SEASON_ENTRIES_LIMIT)
+        .get(),
+    db.collection('nutritionReferences')
+        .where('seasonRelevant', '==', true)
+        .select('ingredientID', 'seasonalFamily', 'seasonRelevant')
+        .limit(SEASON_REFERENCES_LIMIT)
+        .get(),
+  ]);
+  if (entriesSnap.size >= SEASON_ENTRIES_LIMIT || referencesSnap.size >= SEASON_REFERENCES_LIMIT) {
+    console.warn('applyTopicRules: season data at the read limit, "In Saison" may miss recipes');
+  }
+  // As NutritionReferenceContext: the document ID is the ingredientID if the field is missing.
+  const references = referencesSnap.docs.map((d) => ({...d.data(), ingredientID: d.data().ingredientID || d.id}));
+  return seasonIngredientIdsOf(entriesSnap.docs.map((d) => d.data()), month, references);
+};
+
+// Cook dates of one user read for "nie gekocht" (scope 'own'). A user at the
+// limit gets no recipe as "never cooked" - better none than one already cooked.
+const OWNER_COOK_DATES_LIMIT = 5000;
+
+/**
+ * IDs of the recipes the user has ever cooked, for the "never cooked" check of
+ * recipeAvailableToUser. null when the limit was hit (the set may be incomplete).
+ * @return {Promise<Set<string>|null>}
+ */
+const loadCookedRecipeIds = async (db, userId) => {
+  const snap = await db.collection('cookDates')
+      .where('userId', '==', userId)
+      .select('recipeId')
+      .limit(OWNER_COOK_DATES_LIMIT)
+      .get();
+  if (snap.size >= OWNER_COOK_DATES_LIMIT) {
+    console.warn(`rotateFuerDichEntdecktLists: ${OWNER_COOK_DATES_LIMIT} cook dates of one user read, ` +
+      '"never cooked" recipes are left out for this list');
+    return null;
+  }
+  return new Set(snap.docs.map((d) => d.data().recipeId).filter(Boolean));
+};
+
+/**
+ * URLs of the category images that are http(s) links (the only ones a
+ * recipe's default image can be compared with, see hasOwnPhoto). Embedded
+ * data: images are left out by the query, so their bytes are not loaded.
+ * @return {Promise<Set<string>>}
+ */
+const loadCategoryImageUrls = async (db) => {
+  const snap = await db.collection('categoryImages')
+      .where('image', '>=', 'http').where('image', '<', 'http\uf8ff')
+      .select('image')
+      .limit(CATEGORY_IMAGES_LIMIT)
+      .get();
+  if (snap.size >= CATEGORY_IMAGES_LIMIT) {
+    console.warn(`applyTopicRules: ${CATEGORY_IMAGES_LIMIT} category images read, the limit may cut some off`);
+  }
+  return new Set(snap.docs
+      .map((d) => d.data().image)
+      .filter((image) => typeof image === 'string')
+      .map((image) => image.trim()));
+};
 
 /**
  * Applies the topics' `recipeRule`s: the matching recipes (visibility is
  * irrelevant, pending imports aside) are written into the topic's `recipeIds`
  * like hand-picked ones; `autoRecipeIds` records which entries the rule added so
  * that stale ones are dropped later (mergeRuleMatches). Topics without a rule
- * lose their earlier automatic entries. Loads cook dates only when a rule looks
- * at them. Shared by the nightly search and the rotation.
+ * lose their earlier automatic entries. Loads cook dates, category images and
+ * season data only when a rule looks at them. "In Saison" uses the month of
+ * the run (Europe/Berlin): the nightly search switches on the 1st. Shared by
+ * the nightly search and the rotation.
  * @param {Array<FirebaseFirestore.QueryDocumentSnapshot>} topicDocs
  * @param {Array<Object>} recipes
  * @return {Promise<Map<string, Object>>} topic id -> fields written to the topic
@@ -28,7 +112,7 @@ const applyTopicRules = async (db, topicDocs, recipes) => {
   const lastCookedByUser = new Map(); // recipeId -> userId -> latest cook date (ms)
   const needsCookDates = topicDocs.some((d) => {
     const {lastCooked} = normalizeRecipeRule(d.data().recipeRule);
-    return lastCooked.minDays !== null || lastCooked.maxDays !== null;
+    return lastCooked.minDays !== null || lastCooked.maxDays !== null || lastCooked.includeNever;
   });
   if (needsCookDates) {
     const cookSnap = await db.collection('cookDates').get();
@@ -44,13 +128,20 @@ const applyTopicRules = async (db, topicDocs, recipes) => {
       }
     });
   }
+  const context = {};
+  if (topicDocs.some((d) => usesCategoryImages(d.data().recipeRule))) {
+    context.categoryImages = await loadCategoryImageUrls(db);
+  }
+  if (topicDocs.some((d) => usesSeasonData(d.data().recipeRule))) {
+    context.seasonIngredientIds = await loadSeasonIngredientIds(db, monthOf(Date.now()));
+  }
   const now = Date.now();
   for (const d of topicDocs) {
     const topic = d.data();
     const ruled = hasRecipeRule(topic.recipeRule);
-    const {matches, owners, actors} = ruled ?
-      computeRuleResult(topic.recipeRule, recipes, lastCookedByRecipe, now, lastCookedByUser) :
-      {matches: [], owners: {}, actors: {}};
+    const {matches, owners, actors, uncooked} = ruled ?
+      computeRuleResult(topic.recipeRule, recipes, lastCookedByRecipe, now, lastCookedByUser, context) :
+      {matches: [], owners: {}, actors: {}, uncooked: []};
     const merged = mergeRuleMatches(topic, matches);
     // Scope 'own': who qualifies for each rule-added recipe (hand-picked ones are for everybody).
     const autoRecipeOwners = Object.fromEntries(
@@ -58,6 +149,9 @@ const applyTopicRules = async (db, topicDocs, recipes) => {
     // Scopes 'own' / 'followed': what each actor did last (kind + time), for the attribution.
     const autoRecipeActors = Object.fromEntries(
         merged.autoRecipeIds.filter((id) => actors[id]).map((id) => [id, actors[id]]));
+    // Scope 'own' with "nie gekocht": recipes for everybody who has never cooked them (no user IDs).
+    const uncookedIds = new Set(uncooked);
+    const autoRecipeUncooked = merged.autoRecipeIds.filter((id) => uncookedIds.has(id));
     const update = {
       recipeIds: merged.recipeIds,
       autoRecipeIds: merged.autoRecipeIds,
@@ -65,13 +159,21 @@ const applyTopicRules = async (db, topicDocs, recipes) => {
         autoRecipeOwners : FieldValue.delete(),
       autoRecipeActors: Object.keys(autoRecipeActors).length > 0 ?
         autoRecipeActors : FieldValue.delete(),
+      autoRecipeUncooked: autoRecipeUncooked.length > 0 ? autoRecipeUncooked : FieldValue.delete(),
       ruleMatchedFor: ruled ? ruleKey(topic.recipeRule) : FieldValue.delete(),
       ruleMatchedAt: ruled ? FieldValue.serverTimestamp() : FieldValue.delete(),
       // legacy field of an earlier version (matches were stored separately)
       ruleRecipeIds: FieldValue.delete(),
     };
     await d.ref.update(update);
-    updates.set(d.id, {...update, ownersMap: autoRecipeOwners, actorsMap: autoRecipeActors, matchCount: matches.length, added: merged.autoRecipeIds.length});
+    updates.set(d.id, {
+      ...update,
+      ownersMap: autoRecipeOwners,
+      actorsMap: autoRecipeActors,
+      uncookedList: autoRecipeUncooked,
+      matchCount: matches.length,
+      added: merged.autoRecipeIds.length,
+    });
   }
   return updates;
 };
@@ -114,7 +216,11 @@ exports.refreshDiscoverTopicRuleMatches = onSchedule(
  * Loads what a rotation needs: topics (with stale rule matches refreshed),
  * recipes, groups for the visibility check and the topics relevant today.
  * Shared by the weekly rotation and the rotation of a freshly created list.
- * @return {Promise<{recipes: Array<Object>, recipesById: Map, groupsById: Map, activeTopics: Array<Object>}>}
+ * `runningTopics` are enabled and in period, with or without recipes today
+ * (a list keeps such a topic until its display duration ends); `activeTopics`
+ * are those of them that can be drawn (at least one recipe).
+ * @return {Promise<{recipes: Array<Object>, recipesById: Map, groupsById: Map,
+ *   runningTopics: Array<Object>, activeTopics: Array<Object>}>}
  */
 const loadFuerDichEntdecktRotationContext = async (db) => {
   const [topicsSnap, recipesSnap, groupsSnap] = await Promise.all([
@@ -142,9 +248,11 @@ const loadFuerDichEntdecktRotationContext = async (db) => {
       topic.autoRecipeIds = u.autoRecipeIds;
       topic.autoRecipeOwners = u.ownersMap;
       topic.autoRecipeActors = u.actorsMap;
+      topic.autoRecipeUncooked = u.uncookedList;
     });
   }
 
+  const runningTopics = getRunningTopics(topics, recipes);
   const activeTopics = getActiveTopics(topics, recipes);
   topics
       .filter((t) => !activeTopics.some((a) => a.id === t.id))
@@ -154,6 +262,7 @@ const loadFuerDichEntdecktRotationContext = async (db) => {
     recipes,
     recipesById: new Map(recipes.map((r) => [r.id, r])),
     groupsById,
+    runningTopics,
     activeTopics,
   };
 };
@@ -184,12 +293,15 @@ const rotateFuerDichEntdecktList = async (db, listDoc, context, now = Date.now()
         .where('followerId', '==', list.ownerId).where('status', '==', 'accepted').get();
     followsSnap.docs.forEach((d) => followedIds.add(d.data().followeeId));
   }
+  // Topics with scope 'own' and "nie gekocht" need what the owner has ever cooked.
+  const cookedIds = activeTopics.some((t) => usesOwnNeverCooked(t.recipeRule)) ?
+    await loadCookedRecipeIds(db, list.ownerId) : null;
   const candidates = activeTopics
       .map((t) => ({
         ...t,
         usableRecipeIds: t.usableRecipeIds.filter((id) =>
           isVisibleToUser(recipesById.get(id), user, groupsById) &&
-          recipeAvailableToUser(t, id, user.id, followedIds)),
+          recipeAvailableToUser(t, id, user.id, followedIds, cookedIds)),
       }))
       .filter((t) => t.usableRecipeIds.length > 0);
   const topic = pickTopic(candidates, list.themeId || null);
@@ -205,9 +317,13 @@ const rotateFuerDichEntdecktList = async (db, listDoc, context, now = Date.now()
   // Kept only for their flag (not part of the new topic): removed again once it expires.
   const topicIds = new Set(topic.usableRecipeIds);
   const carriedRecipeIds = recipeIds.filter((id) => protectedIds.includes(id) && !topicIds.has(id));
+  // Drawn from the topic: they stay until the display duration ends, even when
+  // the rule no longer matches them (see pruneStaleRecipeIds).
+  const rotationRecipeIds = recipeIds.filter((id) => topicIds.has(id));
   await listDoc.ref.update({
     recipeIds,
     carriedRecipeIds,
+    rotationRecipeIds,
     description: topic.beschreibung || '',
     themeLabel: topic.rubrik || '',
     themeImage: topic.imageUrl || '',
@@ -256,17 +372,21 @@ exports.rotateFuerDichEntdecktLists = onSchedule(
       const context = await loadFuerDichEntdecktRotationContext(db);
       // Recipes outside the list's topic without a valid 'kandidat' flag leave
       // the tile (also old carry-overs that predate `carriedRecipeIds`, whose
-      // flag documents may be gone). Unknown topic: only the carried recipes.
+      // flag documents may be gone) - except those the current rotation drew:
+      // they stay until the display duration ends, even if the rule no longer
+      // matches them today. A running topic without matches today still counts.
+      // Unknown topic: only the carried recipes.
+      const isAssignableId = (id) => isAssignable(context.recipesById.get(id));
       for (const listDoc of listsSnap.docs) {
         const data = listDoc.data();
-        const topic = context.activeTopics.find((t) => t.id === data.themeId) || null;
+        const topic = context.runningTopics.find((t) => t.id === data.themeId) || null;
         const hasCarried = Array.isArray(data.carriedRecipeIds) && data.carriedRecipeIds.length > 0;
         if (!topic && !hasCarried) continue;
         const flagsSnap = await db.collection('recipeSwipeFlags')
             .where('listID', '==', listDoc.id).where('flag', '==', 'kandidat').get();
         const flagDocs = flagsSnap.docs.map((d) => d.data());
         const pruned = topic ?
-          pruneStaleRecipeIds(data, topic, flagDocs) :
+          pruneStaleRecipeIds(data, topic, flagDocs, Date.now(), isAssignableId) :
           pruneExpiredCarriedRecipeIds(data, flagDocs);
         if (pruned) await listDoc.ref.update(pruned);
       }
@@ -277,7 +397,7 @@ exports.rotateFuerDichEntdecktLists = onSchedule(
 
       const now = Date.now();
       const dueLists = listsSnap.docs
-          .filter((d) => isRotationDue(d.data(), now, context.activeTopics));
+          .filter((d) => isRotationDue(d.data(), now, context.runningTopics));
       if (dueLists.length === 0) {
         console.log('rotateFuerDichEntdecktLists: no list due');
         return;
@@ -314,7 +434,7 @@ exports.fillNewFuerDichEntdecktList = onDocumentCreated(
       }
       // Re-read: the client may have written recipeIds/rotatedAt since the event.
       const listDoc = await db.collection('groups').doc(event.params.groupId).get();
-      if (!listDoc.exists || !isRotationDue(listDoc.data(), Date.now(), context.activeTopics)) return;
+      if (!listDoc.exists || !isRotationDue(listDoc.data(), Date.now(), context.runningTopics)) return;
       const filled = await rotateFuerDichEntdecktList(db, listDoc, context, Date.now(), false);
       console.log(`fillNewFuerDichEntdecktList: list ${event.params.groupId}: ${filled ? 'filled' : 'left empty'}`);
     }

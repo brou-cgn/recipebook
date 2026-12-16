@@ -6,6 +6,8 @@
 
 import { db } from '../firebase';
 import { doc, getDoc, updateDoc, collection, getDocs, setDoc, deleteDoc, deleteField, writeBatch } from 'firebase/firestore';
+// Die Anzeige hält die Kategoriebilder zwischengespeichert (rezeptBilder.js); nach einer Änderung lädt sie neu
+import { vergissKategorieBilder } from './rezeptBilder';
 
 const CATEGORY_IMAGES_KEY = 'categoryImages';
 const CATEGORY_IMAGES_COLLECTION = 'categoryImages';
@@ -170,6 +172,7 @@ export async function saveCategoryImages(images) {
         categories: image.categories || []
       });
     }
+    vergissKategorieBilder();
   } catch (error) {
     if (error.code === 'resource-exhausted') {
       throw new Error('Speicherplatz voll. Bitte entfernen Sie einige Kategoriebilder oder verwenden Sie kleinere Bilder.', { cause: error });
@@ -200,6 +203,7 @@ export async function addCategoryImage(imageBase64, categories = [], order) {
       categories: newImage.categories,
       ...orderField
     });
+    vergissKategorieBilder();
     return newImage;
   } catch (error) {
     if (error.code === 'resource-exhausted') {
@@ -221,6 +225,7 @@ export async function reorderCategoryImages(orderedIds) {
       batch.update(doc(db, CATEGORY_IMAGES_COLLECTION, id), { order: index });
     });
     await batch.commit();
+    vergissKategorieBilder();
     return true;
   } catch (error) {
     console.error('Error reordering category images:', error);
@@ -236,16 +241,17 @@ export async function reorderCategoryImages(orderedIds) {
  */
 export async function updateCategoryImage(id, updates) {
   try {
-    const imageDoc = await getDoc(doc(db, CATEGORY_IMAGES_COLLECTION, id));
+    const ref = doc(db, CATEGORY_IMAGES_COLLECTION, id);
+    const imageDoc = await getDoc(ref);
     if (!imageDoc.exists()) return false;
-    
-    const currentData = imageDoc.data();
-    const updatedData = {
-      image: updates.image !== undefined ? updates.image : currentData.image,
-      categories: updates.categories !== undefined ? updates.categories : currentData.categories
-    };
-    
-    await setDoc(doc(db, CATEGORY_IMAGES_COLLECTION, id), updatedData);
+
+    // Nur die geänderten Felder schreiben: order (Reihenfolge in „Bilder & Icons“) und alle
+    // übrigen Felder bleiben erhalten (Tech-Check P35; vorher setDoc ohne merge).
+    const changes = {};
+    if (updates.image !== undefined) changes.image = updates.image;
+    if (updates.categories !== undefined) changes.categories = updates.categories;
+    if (Object.keys(changes).length > 0) await updateDoc(ref, changes);
+    vergissKategorieBilder();
     return true;
   } catch (error) {
     console.error('Error updating category image:', error);
@@ -261,6 +267,7 @@ export async function updateCategoryImage(id, updates) {
 export async function removeCategoryImage(id) {
   try {
     await deleteDoc(doc(db, CATEGORY_IMAGES_COLLECTION, id));
+    vergissKategorieBilder();
     return true;
   } catch (error) {
     console.error('Error removing category image:', error);

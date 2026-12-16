@@ -28,6 +28,7 @@ const mockQuery = jest.fn((...args) => args);
 const mockWhere = jest.fn((...args) => args);
 const mockDeleteField = jest.fn(() => ({ __deleteField: true }));
 const mockHttpsCallable = jest.fn();
+const mockRunTransaction = jest.fn();
 
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
@@ -42,7 +43,8 @@ jest.mock('firebase/firestore', () => ({
   increment: (...args) => mockIncrement(...args),
   query: (...args) => mockQuery(...args),
   where: (...args) => mockWhere(...args),
-  deleteField: () => mockDeleteField()
+  deleteField: () => mockDeleteField(),
+  runTransaction: (...args) => mockRunTransaction(...args)
 }));
 
 jest.mock('firebase/functions', () => ({
@@ -744,5 +746,228 @@ describe('anonymous guests', () => {
 
     expect(recipes).toEqual([{ id: 'r1' }]);
     expect(mockGetDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('importFelderZumLoeschen', () => {
+  const { importFelderZumLoeschen } = require('./recipeFirestore');
+  const GELOESCHT = { __deleteField: true };
+
+  beforeEach(() => {
+    mockDeleteField.mockReturnValue(GELOESCHT);
+  });
+
+  test('Bestätigen eines Imports löscht isTemp, kulinarikVorschlag und importSource', () => {
+    expect(importFelderZumLoeschen({
+      id: 'r1',
+      isTemp: true,
+      kulinarikVorschlag: ['Italienisch'],
+      importSource: { type: 'photo', images: ['data:image/jpeg;base64,x'] },
+    })).toEqual({ isTemp: GELOESCHT, kulinarikVorschlag: GELOESCHT, importSource: GELOESCHT });
+  });
+
+  test('ein älteres bestätigtes Rezept verliert beim Bearbeiten nur importSource', () => {
+    expect(importFelderZumLoeschen({ id: 'r1', importSource: { type: 'web', url: 'https://example.com' } }))
+      .toEqual({ importSource: GELOESCHT });
+  });
+
+  test('ohne Importfelder wird nichts gelöscht', () => {
+    expect(importFelderZumLoeschen({ id: 'r1', title: 'Dal' })).toEqual({});
+    expect(importFelderZumLoeschen(null)).toEqual({});
+  });
+});
+
+describe('geleerteFelderZumLoeschen', () => {
+  const { geleerteFelderZumLoeschen } = require('./recipeFirestore');
+  const GELOESCHT = { __deleteField: true };
+  const VORHER = { id: 'r1', title: 'Dal', portionen: 4, kochdauer: 30, sourceUrl: 'https://example.com/dal' };
+  // So liefert das Formular ein geleertes Feld: portionen und kochdauer als undefined, sourceUrl gar nicht
+  const geleert = (feld) => {
+    const daten = { ...VORHER };
+    if (feld === 'sourceUrl') delete daten.sourceUrl;
+    else daten[feld] = undefined;
+    return daten;
+  };
+
+  beforeEach(() => {
+    mockDeleteField.mockReturnValue(GELOESCHT);
+  });
+
+  describe.each(['portionen', 'kochdauer', 'sourceUrl'])('%s', (feld) => {
+    test('geleert: wird gelöscht', () => {
+      expect(geleerteFelderZumLoeschen(VORHER, geleert(feld))).toEqual({ [feld]: GELOESCHT });
+    });
+
+    test('unverändert: nichts zu löschen', () => {
+      expect(geleerteFelderZumLoeschen(VORHER, { ...VORHER })).toEqual({});
+    });
+
+    test('geändert: nichts zu löschen, der neue Wert steht in den Formulardaten', () => {
+      const geaendert = { portionen: 6, kochdauer: 45, sourceUrl: 'https://example.com/anders' };
+      expect(geleerteFelderZumLoeschen(VORHER, { ...VORHER, [feld]: geaendert[feld] })).toEqual({});
+    });
+  });
+
+  test('leerer Text und null gelten als geleert', () => {
+    expect(geleerteFelderZumLoeschen(VORHER, { ...VORHER, sourceUrl: '', kochdauer: null }))
+      .toEqual({ sourceUrl: GELOESCHT, kochdauer: GELOESCHT });
+  });
+
+  test('alle drei geleert', () => {
+    expect(geleerteFelderZumLoeschen(VORHER, { id: 'r1', title: 'Dal', portionen: undefined, kochdauer: undefined }))
+      .toEqual({ portionen: GELOESCHT, kochdauer: GELOESCHT, sourceUrl: GELOESCHT });
+  });
+
+  test('vorher nicht gesetzt: nichts zu löschen', () => {
+    expect(geleerteFelderZumLoeschen({ id: 'r1', title: 'Dal', sourceUrl: '' }, { title: 'Dal' })).toEqual({});
+    expect(geleerteFelderZumLoeschen(null, {})).toEqual({});
+  });
+
+  test('0 Portionen gelten als gesetzt', () => {
+    expect(geleerteFelderZumLoeschen({ portionen: 0 }, {})).toEqual({ portionen: GELOESCHT });
+    expect(geleerteFelderZumLoeschen({ portionen: 4 }, { portionen: 0 })).toEqual({});
+  });
+
+  test('andere Felder sind nicht betroffen', () => {
+    expect(geleerteFelderZumLoeschen({ ...VORHER, schwierigkeit: 3, kulinarik: ['Indisch'] }, { ...VORHER }))
+      .toEqual({});
+  });
+});
+
+describe('aktualisiereOffenenImport (Tech-Check F26)', () => {
+  const { aktualisiereOffenenImport } = require('./recipeFirestore');
+  let gespeichert;
+  let geschrieben;
+
+  // Eine Transaktion, die das Dokument `gespeichert` liest (null = gibt es nicht)
+  beforeEach(() => {
+    geschrieben = [];
+    jest.requireMock('./firestoreUtils').removeUndefinedFields.mockImplementation((obj) => obj);
+    jest.requireMock('firebase/firestore').serverTimestamp.mockReturnValue('mock-timestamp');
+    mockDoc.mockImplementation((db, collection, id) => ({ collection, id }));
+    mockRunTransaction.mockImplementation(async (db, fn) => fn({
+      get: async () => ({ exists: () => gespeichert !== null, data: () => gespeichert }),
+      update: (ref, daten) => geschrieben.push({ ref, daten }),
+    }));
+  });
+
+  test('schreibt in einen laufenden Job, mit updatedAt wie updateRecipe', async () => {
+    gespeichert = { isTemp: true, importStatus: 'processing' };
+    await expect(aktualisiereOffenenImport('job1', { importProgress: 40 })).resolves.toBe(true);
+    expect(geschrieben).toEqual([{
+      ref: { collection: 'recipes', id: 'job1' },
+      daten: { importProgress: 40, updatedAt: 'mock-timestamp' },
+    }]);
+  });
+
+  test('ein später Fehler landet nicht im bestätigten Rezept', async () => {
+    gespeichert = { title: 'Warmer Brie', ingredients: ['Brie'] };
+    await expect(aktualisiereOffenenImport('job1', { importStatus: 'error', importError: 'abgebrochen' }))
+      .resolves.toBe(false);
+    expect(geschrieben).toEqual([]);
+  });
+
+  test('ein später Erfolg setzt ein bestätigtes Rezept nicht auf isTemp zurück', async () => {
+    gespeichert = { title: 'Warmer Brie', ingredients: ['Brie'] };
+    await expect(aktualisiereOffenenImport('job1', { title: 'KI-Ergebnis', isTemp: true }, { nurLaufend: false }))
+      .resolves.toBe(false);
+    expect(geschrieben).toEqual([]);
+  });
+
+  test('ein später Fehler macht ein Server-Ergebnis nicht zum gescheiterten Job', async () => {
+    gespeichert = { isTemp: true, title: 'Vom Server' };
+    await expect(aktualisiereOffenenImport('job1', { importStatus: 'error' })).resolves.toBe(false);
+    expect(geschrieben).toEqual([]);
+  });
+
+  test('das Ergebnis aus dem Browser ergänzt ein unbestätigtes Server-Ergebnis', async () => {
+    gespeichert = { isTemp: true, title: 'Vom Server' };
+    await expect(aktualisiereOffenenImport('job1', { sourceUrl: 'https://example.test/rezept' }, { nurLaufend: false }))
+      .resolves.toBe(true);
+    expect(geschrieben[0].daten.sourceUrl).toBe('https://example.test/rezept');
+  });
+
+  test('ein verworfener Job (kein Dokument) wird nicht geschrieben', async () => {
+    gespeichert = null;
+    await expect(aktualisiereOffenenImport('job1', { importHeartbeatAt: 1 })).resolves.toBe(false);
+    expect(geschrieben).toEqual([]);
+  });
+});
+
+// Tech-Check P34, PR 2a: Rezepte ohne image und images zeigen ihr Kategoriebild. Besucher ohne
+// Anmeldung (Freigabelinks) bekommen es mit der Function-Antwort, Gäste (anonym angemeldet)
+// lesen categoryImages selbst wie bisher die Detailansicht.
+jest.mock('firebase/auth', () => ({ onAuthStateChanged: () => () => {} }));
+
+describe('Kategoriebilder für Teilen und Gastansicht', () => {
+  const { rezeptHauptbildUrl, bekannteKategorieBilder, ladeKategorieBilder, _kategorieBilderFuerTests } = require('./rezeptBilder');
+  const KUCHEN = { id: 'kat-kuchen', image: 'data:image/png;base64,S1VDSEVO', categories: ['Kuchen'], order: 0 };
+  const ohneBild = { id: 'r1', title: 'Apfelkuchen', speisekategorie: ['Kuchen'] };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    _kategorieBilderFuerTests();
+    mockAuth = { currentUser: null };
+  });
+
+  afterEach(() => {
+    mockAuth = { currentUser: { uid: 'user-1' } };
+  });
+
+  test('Freigabelink ohne Anmeldung: Rezept und Kategoriebild kommen aus der Function', async () => {
+    mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({
+      data: { recipe: ohneBild, kategorieBilder: [KUCHEN] },
+    }));
+
+    const recipe = await getRecipeByShareId('share-1');
+
+    expect(recipe).toEqual(ohneBild);
+    expect(rezeptHauptbildUrl(recipe)).toBe(KUCHEN.image);
+    expect(mockGetDocs).not.toHaveBeenCalled();
+  });
+
+  test('geteiltes Menü und verlinkte Rezepte übernehmen die Kategoriebilder ebenso', async () => {
+    const SUPPE = { id: 'kat-suppe', image: 'data:image/png;base64,U1VQUEU=', categories: ['Suppe'], order: 1 };
+    mockHttpsCallable.mockReturnValueOnce(jest.fn().mockResolvedValue({
+      data: { recipes: [ohneBild], kategorieBilder: [KUCHEN] },
+    }));
+    mockHttpsCallable.mockReturnValueOnce(jest.fn().mockResolvedValue({
+      data: { recipes: [{ id: 'r2', speisekategorie: 'Suppe' }], kategorieBilder: [SUPPE] },
+    }));
+
+    const [menueRezept] = await getRecipesByIds(['r1'], { shareId: 'share-1' });
+    const [verlinkt] = await getSharedLinkedRecipes('share-1');
+
+    expect(rezeptHauptbildUrl(menueRezept)).toBe(KUCHEN.image);
+    expect(rezeptHauptbildUrl(verlinkt)).toBe(SUPPE.image);
+    expect(bekannteKategorieBilder().map((b) => b.id)).toEqual(['kat-kuchen', 'kat-suppe']);
+  });
+
+  test('Antwort ohne kategorieBilder (alle Rezepte mit eigenem Bild) ändert nichts', async () => {
+    mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({
+      data: { recipe: { id: 'r3', image: 'https://example.com/eigen.jpg' } },
+    }));
+
+    const recipe = await getRecipeByShareId('share-1');
+
+    expect(rezeptHauptbildUrl(recipe)).toBe('https://example.com/eigen.jpg');
+    expect(bekannteKategorieBilder()).toEqual([]);
+  });
+
+  test('Gastansicht: Rezepte aus getGuestRecipes, Kategoriebilder liest der Gast selbst (einmal)', async () => {
+    mockAuth = { currentUser: { uid: 'gast-1', isAnonymous: true } };
+    mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({ data: { recipes: [ohneBild] } }));
+    mockGetDocs.mockResolvedValue({
+      empty: false,
+      forEach: (fn) => [KUCHEN].forEach(({ id, ...daten }) => fn({ id, data: () => daten })),
+    });
+    const { loadGuestRecipes } = require('./recipeFirestore');
+
+    const [gastRezept] = await new Promise((resolve) => loadGuestRecipes(resolve));
+    await ladeKategorieBilder();
+    await ladeKategorieBilder();
+
+    expect(rezeptHauptbildUrl(gastRezept)).toBe(KUCHEN.image);
+    expect(mockGetDocs).toHaveBeenCalledTimes(1);
   });
 });

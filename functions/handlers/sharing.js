@@ -11,6 +11,12 @@ const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
 const {authorizeListPush} = require('../listPushGuard');
 const {ALLOWED_ORIGINS, escapeHtml} = require('../shared/common');
 const {istClaudeLeseabruf, rezeptLesefassungHtml} = require('../rezeptLesefassung');
+const {rezeptFuerAusgabe} = require('../shared/rezeptAusgabe');
+const {
+  eigenesHauptbild,
+  kategorieBildDesRezepts,
+  kategorieBilderFuerAusgabe,
+} = require('../shared/kategorieBilder');
 
 /**
  * Recursively resolves an ingredient string that may contain a #recipe:... link.
@@ -446,6 +452,79 @@ function generateRecipeShareHtml(recipe, shareId, functionUrl, defaultLogoUrl = 
 }
 
 /**
+ * Vorschaubild (1200 x 630, JPEG) aus einem Bild: Base64-Daten-URL oder Storage-URL.
+ * @param {string} bild - Daten- oder Storage-URL
+ * @return {Promise<Buffer|null>} null bei einem anderen Format
+ */
+async function vorschaubildAusBild(bild) {
+  let imageBuffer = null;
+  if (bild.startsWith('data:image/')) {
+    // Base64 image → convert to buffer
+    const matches = bild.match(/^data:image\/\w+;base64,(.+)$/s);
+    if (matches) imageBuffer = Buffer.from(matches[1], 'base64');
+  } else if (
+    bild.startsWith('https://firebasestorage.googleapis.com/') ||
+    bild.startsWith('https://storage.googleapis.com/')
+  ) {
+    // Storage URL → download
+    const response = await fetch(bild);
+    if (!response.ok) {
+      throw new Error(`shareRecipe: failed to fetch image (${response.status})`);
+    }
+    imageBuffer = Buffer.from(await response.arrayBuffer());
+  }
+  if (!imageBuffer) return null;
+  const sharp = require('sharp');
+  return sharp(imageBuffer)
+      .resize(1200, 630, {fit: 'inside', withoutEnlargement: true})
+      .jpeg({quality: 80})
+      .toBuffer();
+}
+
+/**
+ * Legt ein Vorschaubild öffentlich lesbar in Storage ab (Open Graph braucht eine
+ * öffentliche URL) und gibt die URL zurück.
+ * @param {string} fileName - Pfad im Bucket
+ * @param {Buffer} buffer - JPEG
+ * @return {Promise<string>} öffentliche URL
+ */
+async function speichereVorschaubild(fileName, buffer) {
+  const bucket = getStorage().bucket();
+  const file = bucket.file(fileName);
+  await file.save(buffer, {
+    metadata: {
+      contentType: 'image/jpeg',
+      cacheControl: 'public, max-age=31536000',
+    },
+  });
+  // Make the file publicly accessible
+  await file.makePublic();
+  return `https://storage.googleapis.com/${bucket.name}/${fileName}`;
+}
+
+/**
+ * Vorschaubild für ein Rezept ohne eigenes Bild: aus seinem Kategoriebild (Tech-Check
+ * P34, PR 2a). Es wird nicht im Rezept gespeichert, sondern je Kategoriebild einmal in
+ * Storage abgelegt; der Pfad enthält einen Hash des Bilds, ein geändertes Kategoriebild
+ * bekommt ein neues Vorschaubild. Öffentlich wird nur dieses verkleinerte Bild, nicht
+ * die Sammlung categoryImages.
+ * @param {object} db - Firestore-Instanz
+ * @param {object} recipe - Rezeptdaten
+ * @return {Promise<string|null>} öffentliche URL oder null ohne Kategoriebild
+ */
+async function kategorieVorschaubildUrl(db, recipe) {
+  const kategorieBild = await kategorieBildDesRezepts(db, recipe);
+  if (!kategorieBild) return null;
+  const hash = crypto.createHash('sha256').update(kategorieBild.image).digest('hex').slice(0, 16);
+  const fileName = `thumbnails/kategorie_${kategorieBild.id}_${hash}.jpg`;
+  const bucket = getStorage().bucket();
+  const [vorhanden] = await bucket.file(fileName).exists();
+  if (vorhanden) return `https://storage.googleapis.com/${bucket.name}/${fileName}`;
+  const buffer = await vorschaubildAusBild(kategorieBild.image);
+  return buffer ? speichereVorschaubild(fileName, buffer) : null;
+}
+
+/**
  * HTTPS function that serves dynamic Open Graph meta-tags for recipe share links.
  *
  * - Social media crawlers (Facebook, WhatsApp, Twitter, etc.) receive an HTML
@@ -531,64 +610,21 @@ exports.shareRecipe = onRequest(
         const needsThumbnailGeneration =
           !recipe.imageThumbnail ||
           recipe.imageThumbnail.startsWith('data:image/');
+        // Eigenes Hauptbild (Standardbild von images, sonst image; Tech-Check P34)
+        const eigenesBild = eigenesHauptbild(recipe);
+        // Vorschaubild für diese Antwort; ohne eigenes Bild das des Kategoriebilds,
+        // das nicht im Rezept gespeichert wird (PR 2a)
+        let vorschauRezept = recipe;
 
-        if (needsThumbnailGeneration && recipe.image) {
+        if (needsThumbnailGeneration && eigenesBild) {
           try {
-            let thumbnailBuffer;
-
-            if (recipe.image.startsWith('data:image/')) {
-              // Base64 image → convert to buffer and resize
-              const matches =
-                recipe.image.match(/^data:image\/\w+;base64,(.+)$/s);
-              if (matches) {
-                const imageBuffer = Buffer.from(matches[1], 'base64');
-                const sharp = require('sharp');
-                thumbnailBuffer = await sharp(imageBuffer)
-                    .resize(1200, 630, {fit: 'inside', withoutEnlargement: true})
-                    .jpeg({quality: 80})
-                    .toBuffer();
-              }
-            } else if (
-              recipe.image.startsWith(
-                  'https://firebasestorage.googleapis.com/') ||
-              recipe.image.startsWith('https://storage.googleapis.com/')
-            ) {
-              // Storage URL → download and resize
-              const response = await fetch(recipe.image);
-              if (!response.ok) {
-                throw new Error(
-                    `shareRecipe: failed to fetch image (${response.status})`);
-              }
-              const arrayBuffer = await response.arrayBuffer();
-              const imageBuffer = Buffer.from(arrayBuffer);
-
-              const sharp = require('sharp');
-              thumbnailBuffer = await sharp(imageBuffer)
-                  .resize(1200, 630, {fit: 'inside', withoutEnlargement: true})
-                  .jpeg({quality: 80})
-                  .toBuffer();
-            }
+            const thumbnailBuffer = await vorschaubildAusBild(eigenesBild);
 
             // Upload thumbnail to Firebase Storage and get public URL
             if (thumbnailBuffer) {
-              const bucket = getStorage().bucket();
               const fileName =
                 `thumbnails/${recipeDoc.id}_${crypto.randomUUID()}.jpg`;
-              const file = bucket.file(fileName);
-
-              await file.save(thumbnailBuffer, {
-                metadata: {
-                  contentType: 'image/jpeg',
-                  cacheControl: 'public, max-age=31536000',
-                },
-              });
-
-              // Make the file publicly accessible
-              await file.makePublic();
-
-              // Get the public URL
-              const publicUrl =
-                `https://storage.googleapis.com/${bucket.name}/${fileName}`;
+              const publicUrl = await speichereVorschaubild(fileName, thumbnailBuffer);
 
               // Save the public URL to Firestore
               await recipeDoc.ref.update({imageThumbnail: publicUrl});
@@ -599,6 +635,13 @@ exports.shareRecipe = onRequest(
             }
           } catch (thumbErr) {
             console.warn('shareRecipe: thumbnail generation failed:', thumbErr);
+          }
+        } else if (needsThumbnailGeneration) {
+          try {
+            const kategorieVorschau = await kategorieVorschaubildUrl(db, recipe);
+            if (kategorieVorschau) vorschauRezept = {...recipe, imageThumbnail: kategorieVorschau};
+          } catch (thumbErr) {
+            console.warn('shareRecipe: category thumbnail failed:', thumbErr);
           }
         }
 
@@ -615,7 +658,7 @@ exports.shareRecipe = onRequest(
           console.warn('shareRecipe: failed to load settings for logo fallback:', settingsErr);
         }
 
-        const html = generateRecipeShareHtml(recipe, shareId, canonicalUrl, defaultLogoUrl);
+        const html = generateRecipeShareHtml(vorschauRezept, shareId, canonicalUrl, defaultLogoUrl);
         res.status(200).set('Content-Type', 'text/html; charset=utf-8').send(html);
       } catch (error) {
         console.error('shareRecipe: error loading recipe:', error);
@@ -623,6 +666,18 @@ exports.shareRecipe = onRequest(
       }
     },
 );
+
+/**
+ * Antwort einer Freigabe-Function mit den Kategoriebildern der Rezepte ohne eigenes Bild
+ * (Tech-Check P34, PR 2a): Besucher ohne Anmeldung dürfen categoryImages nicht lesen.
+ * Jedes Bild einmal; ohne Bedarf bleibt die Antwort wie bisher.
+ * @param {object} antwort - {recipe} oder {recipes}
+ * @param {Array} kategorieBilder - aus kategorieBilderFuerAusgabe
+ * @return {object}
+ */
+function mitKategorieBildern(antwort, kategorieBilder) {
+  return kategorieBilder.length > 0 ? {...antwort, kategorieBilder} : antwort;
+}
 
 /**
  * Validate shareId format for public share endpoints.
@@ -684,7 +739,11 @@ exports.getSharedRecipeByShareId = onCall(
       }
 
       const recipeDoc = snapshot.docs[0];
-      return {recipe: {id: recipeDoc.id, ...recipeDoc.data()}};
+      const recipe = {id: recipeDoc.id, ...recipeDoc.data()};
+      return mitKategorieBildern(
+          {recipe: rezeptFuerAusgabe(recipe)},
+          await kategorieBilderFuerAusgabe(getFirestore(), [recipe]),
+      );
     },
 );
 
@@ -771,7 +830,10 @@ exports.getSharedRecipesByIds = onCall(
           .filter((snap) => snap.exists)
           .map((snap) => ({id: snap.id, ...snap.data()}));
 
-      return {recipes};
+      return mitKategorieBildern(
+          {recipes: recipes.map(rezeptFuerAusgabe)},
+          await kategorieBilderFuerAusgabe(db, recipes),
+      );
     },
 );
 
@@ -916,7 +978,10 @@ exports.getSharedLinkedRecipes = onCall(
 
       const recipeDoc = snapshot.docs[0];
       const recipes = await loadSharedLinkedRecipes(db, {id: recipeDoc.id, ...recipeDoc.data()});
-      return {recipes};
+      return mitKategorieBildern(
+          {recipes: recipes.map(rezeptFuerAusgabe)},
+          await kategorieBilderFuerAusgabe(db, recipes),
+      );
     },
 );
 
@@ -952,7 +1017,8 @@ exports.getGuestRecipes = onCall(
 
       const recipes = recipeSnap.docs
           .map((d) => ({id: d.id, ...d.data()}))
-          .filter((recipe) => isVisibleToUser(recipe, guest, groupsById));
+          .filter((recipe) => isVisibleToUser(recipe, guest, groupsById))
+          .map(rezeptFuerAusgabe);
       return {recipes};
     },
 );

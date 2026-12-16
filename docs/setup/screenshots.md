@@ -49,7 +49,7 @@ dann beide `index.html` nebeneinander ansehen.
    (Passwort `screenshots-only`, gilt nur im Emulator), sechs Rezepte mit Platzhalterbildern, die
    öffentliche und zwei private Listen (eine als Inspirationssammlung), ein Menü, ein Event, ein
    eigenes Getränk mit Flaschenfoto im Hochformat, ein Kochtagebuch-Eintrag und eine Bewertung der Linsensuppe, ein Eintrag der Saisonmatrix, zwei Einträge
-   der Kochschule sowie Weinprofile für die drei Gerichte des Menüs und eigene Test-Icons der Weinbegleitung
+   der Kochschule, zwei Themen für „Für dich entdeckt“ (mit und ohne Kachelbild) sowie Weinprofile für die drei Gerichte des Menüs und eigene Test-Icons der Weinbegleitung
    (Kreise mit R, W, S und B für Rot-, Weiß- und Süßwein und „Bier oder Wasser“). Für Admins ist die Startseite („Küche“)
    freigeschaltet, sie ist daher der erste Bildschirm nach der Anmeldung. Geschrieben wird über die REST-Schnittstelle des Emulators an den Regeln vorbei; die
    App selbst läuft mit den echten `firestore.rules`.
@@ -65,12 +65,22 @@ vom Kochbuch aus dorthin navigiert und `shot()` aufruft. `fullPage: true` fotogr
 Seite statt nur den sichtbaren Ausschnitt, `variants` beschränkt einen Bildschirm auf einzelne
 Varianten (etwa Formulare, die es nur auf Desktop gibt). Braucht ein Bildschirm einen anderen Stand
 des Testkontos, etwa ein neues Konto ohne Sammlungen, ändert er ihn mit `patchAccount` aus `seed.js`
-und setzt ihn danach zurück (Beispiel `startseite-einrichtung`). Fehlt ein Bild, steht der Grund in der
+und setzt ihn danach zurück (Beispiel `startseite-einrichtung`). Rezepte ohne eigenes Bild zeigen die
+Bildschirme `kategoriebild-…` (Liste, Rezept, Menü, Kochatelier, Druck): `mitRezeptenOhneBild` nimmt drei
+Rezepten `image` und `images`, legt Kategoriebilder für Dessert und Hauptgericht an und stellt danach alles
+wieder her (Tech-Check P34). Ein noch im Rezept gespeichertes Kategoriebild (Altdaten vor Migration B)
+zeigen `kategoriebild-formular` und `kategoriebild-formular-gespeichert` (`mitGespeichertemKategoriebild`):
+das Formular kennzeichnet es, nach dem Speichern schreibt die Ausgabe, was in `image` und `images` steht
+(gelesen mit `getDoc` aus `seed.js`). Fehlt ein Bild, steht der Grund in der
 Ausgabe und oben in der `index.html`; die übrigen Bilder entstehen trotzdem.
 
 ## Grenzen
 
-- Cloud Functions laufen nicht mit: KI-Import, Nährwertberechnung, Einladungen und Push gehen hier nicht.
+- Cloud Functions laufen nicht mit: KI-Import, Nährwertberechnung, Einladungen, Push, Freigabe-Links und
+  Gastansicht gehen hier nicht. Den Functions-Emulator mit allen Functions bricht die Cloud-Session ab
+  (die Firestore-Trigger brauchen beim Start einen gesperrten Host). Für Freigabe-Link und Gastansicht
+  (PR 2a, Dezember 2026) ging ein einmaliger Lauf mit einem eigenen Einstieg, der nur
+  `functions/handlers/sharing.js` lädt, außerhalb des Repos.
 - Es gibt keine gepflegten Button-Icons. Knöpfe zeigen deshalb die Standard-Symbole aus
   `DEFAULT_BUTTON_ICONS`, nicht die Icons des Live-Projekts.
 - Bilder sind SVG-Platzhalter statt Fotos aus Storage.

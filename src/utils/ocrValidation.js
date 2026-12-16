@@ -113,8 +113,8 @@ export function validateOcrResult(parsedRecipe) {
       validation.confidence.cookingTime = 60;
       validation.warnings.push(`Ungewöhnliche Kochdauer: ${parsedRecipe.kochdauer} Minuten`);
     }
-  } else if (parsedRecipe.kochdauer && parsedRecipe.kochdauer !== 30) {
-    // Non-default value, probably detected
+  } else if (Number(parsedRecipe.kochdauer) > 0) {
+    // Ohne erkannte Zeit fehlt kochdauer (kein Ersatzwert mehr): jeder Wert ist erkannt
     validation.detected.cookingTime = true;
     if (parsedRecipe.kochdauer >= 1 && parsedRecipe.kochdauer <= 600) {
       validation.confidence.cookingTime = 95;
@@ -123,8 +123,8 @@ export function validateOcrResult(parsedRecipe) {
       validation.warnings.push(`Ungewöhnliche Kochdauer: ${parsedRecipe.kochdauer} Minuten`);
     }
   } else {
-    validation.warnings.push('Zubereitungsdauer nicht erkannt (Standard: 30 Minuten verwendet)');
-    validation.suggestions.push('Fügen Sie eine Zeile hinzu wie "Kochdauer: 45" oder "Zeit: 45 Minuten"');
+    validation.warnings.push('Kochdauer nicht erkannt (Feld bleibt leer)');
+    validation.suggestions.push('Fügen Sie Zeilen hinzu wie "Zubereitungszeit: 15 Minuten" und "Kochzeit: 30 Minuten"');
   }
 
   // Validate ingredients

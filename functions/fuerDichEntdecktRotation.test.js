@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   matchesRecipeRule, computeRuleMatches, computeRuleResult, recipeAvailableToUser, ruleActorsOfRecipe, buildAttribution, normalizeRecipeRule,
-  isRotationDue, isTopicInPeriod, getActiveTopics, pickTopic, pickRecipeIds,
+  isRotationDue, isTopicInPeriod, getRunningTopics, getActiveTopics, pickTopic, pickRecipeIds,
   getProtectedRecipeIds, pickRotationRecipeIds, pruneExpiredCarriedRecipeIds, pruneStaleRecipeIds,
   ROTATION_INTERVAL_MS,
 } = require('./fuerDichEntdecktRotation');
@@ -95,6 +95,39 @@ test('active topics: in period, enabled, with assigned recipes (visibility ignor
   assert.deepEqual(active[0].usableRecipeIds, ['a', 'priv']);
 });
 
+test('running topics: enabled and in period, also without recipes today (Fehler B)', () => {
+  const now = on('2026-10-11');
+  const topics = [
+    {id: 'ok', recipeIds: ['a', 'gone']},
+    {id: 'noHitsToday', recipeIds: []},
+    {id: 'onlyTemp', recipeIds: ['tmp']},
+    {id: 'missing'},
+    {id: 'summer', recipeIds: ['a'], periodStart: '06-01', periodEnd: '08-31'},
+    {id: 'off', recipeIds: ['a'], isActive: false},
+  ];
+  const running = getRunningTopics(topics, recipes, now);
+  assert.deepEqual(running.map((t) => t.id), ['ok', 'noHitsToday', 'onlyTemp', 'missing']);
+  assert.deepEqual(running.map((t) => t.usableRecipeIds), [['a'], [], [], []]);
+  assert.deepEqual(getActiveTopics(topics, recipes, now).map((t) => t.id), ['ok']);
+});
+
+test('a list stays on a running topic that has no recipes today, not on a paused one (Fehler B)', () => {
+  const now = on('2026-10-11');
+  const fresh = list(now - DAY, {themeId: 'tag'});
+  // "Vor genau 365 Tagen gekocht": today nothing matches, the topic still runs.
+  const today = [{id: 'tag', recipeIds: []}, {id: 'other', recipeIds: ['a']}];
+  assert.equal(isRotationDue(fresh, now, getRunningTopics(today, recipes, now)), false);
+  // Before the fix the rotation passed the active topics: the list was due early.
+  assert.equal(isRotationDue(fresh, now, getActiveTopics(today, recipes, now)), true);
+  const paused = [{id: 'tag', recipeIds: ['a'], isActive: false}, {id: 'other', recipeIds: ['a']}];
+  assert.equal(isRotationDue(fresh, now, getRunningTopics(paused, recipes, now)), true);
+  const ended = [{id: 'tag', recipeIds: ['a'], periodStart: '06-01', periodEnd: '08-31'}];
+  assert.equal(isRotationDue(fresh, now, getRunningTopics(ended, recipes, now)), true);
+  // The display duration still ends on time.
+  const week = list(now - ROTATION_INTERVAL_MS, {themeId: 'tag'});
+  assert.equal(isRotationDue(week, now, getRunningTopics(today, recipes, now)), true);
+});
+
 test('pickTopic avoids the previous topic when there is a choice', () => {
   const active = [{id: 'x'}, {id: 'y'}];
   for (const r of [0, 0.4, 0.99]) {
@@ -177,6 +210,55 @@ test('rule: exactly a year ago, cooked or created', () => {
   assert.equal(matchesRecipeRule(recipe(), {...rule, dateMode: 'all'}, null, NOW), false);
 });
 
+test('createdAtMillis reads Timestamp, Date, number and ISO text, nothing else', () => {
+  const {createdAtMillis} = require('./fuerDichEntdecktRotation');
+  const ms = Date.parse('2020-11-13T00:00:00.000Z');
+  assert.equal(createdAtMillis({toMillis: () => ms}), ms);
+  assert.equal(createdAtMillis(new Date(ms)), ms);
+  assert.equal(createdAtMillis(ms), ms);
+  assert.equal(createdAtMillis('2020-11-13T00:00:00.000Z'), ms);
+  assert.equal(createdAtMillis(' 2020-11-13T00:00:00.000Z '), ms);
+  assert.equal(createdAtMillis('2020-11-13'), ms);
+  assert.equal(createdAtMillis('2020-11-13T01:00:00+01:00'), ms);
+  for (const invalid of ['', '13.11.2020', 'Nov 13 2020', 'gestern', '2020-13-45', '2020-11-13T25:99:00Z']) {
+    assert.equal(createdAtMillis(invalid), null, invalid);
+  }
+  assert.equal(createdAtMillis(null), null);
+  assert.equal(createdAtMillis(undefined), null);
+  assert.equal(createdAtMillis({seconds: 1}), null);
+});
+
+test('rule "created": ISO text counts like a Timestamp (Fehler A)', () => {
+  const rule = {created: {minDays: 1095}};
+  const iso = recipe({createdAt: '2020-11-13T00:00:00.000Z'});
+  const ts = recipe({createdAt: {toMillis: () => Date.parse('2020-11-13T00:00:00.000Z')}});
+  assert.equal(matchesRecipeRule(iso, rule, null, NOW), true);
+  assert.equal(matchesRecipeRule(ts, rule, null, NOW), true);
+  assert.equal(matchesRecipeRule(recipe({createdAt: '2026-10-01T09:00:00.000Z'}), rule, null, NOW), false);
+  // invalid or missing text: no age, the condition fails as before
+  assert.equal(matchesRecipeRule(recipe({createdAt: '13.11.2020'}), rule, null, NOW), false);
+  assert.equal(matchesRecipeRule(recipe({createdAt: undefined}), rule, null, NOW), false);
+  // with an old criterion: both must hold
+  const both = {...rule, mealCategories: {include: ['Salate']}};
+  assert.equal(matchesRecipeRule(iso, both, null, NOW), true);
+  assert.equal(matchesRecipeRule({...iso, speisekategorie: ['Desserts']}, both, null, NOW), false);
+});
+
+test('rule "created": ISO text is aged by the Berlin calendar day', () => {
+  // 23:30 UTC on 10.10.2025 is already 11.10.2025 in Berlin (CEST): exactly 365 days before NOW
+  const rule = {created: {minDays: 365, maxDays: 365}};
+  assert.equal(matchesRecipeRule(recipe({createdAt: '2025-10-10T23:30:00.000Z'}), rule, null, NOW), true);
+  assert.equal(matchesRecipeRule(recipe({createdAt: '2025-10-10T21:30:00.000Z'}), rule, null, NOW), false);
+});
+
+test('scope own: the author of a recipe with ISO createdAt is an actor', () => {
+  const rule = {created: {minDays: 365}, scopes: ['own']};
+  const r = recipe({id: 'r1', authorId: 'u1', createdAt: '2020-11-13T00:00:00.000Z'});
+  const actors = ruleActorsOfRecipe(r, rule, new Map(), NOW);
+  assert.deepEqual(actors, {u1: {kind: 'created', ms: Date.parse('2020-11-13T00:00:00.000Z')}});
+  assert.deepEqual(computeRuleResult(rule, [r], new Map(), NOW).owners, {r1: ['u1']});
+});
+
 test('an empty rule matches nothing', () => {
   assert.equal(matchesRecipeRule(recipe(), {}, null, NOW), false);
   assert.equal(matchesRecipeRule(recipe(), undefined, null, NOW), false);
@@ -249,7 +331,9 @@ test('scope "own": every user is judged by their own cook dates and authorship',
   // anna cooked a year ago, ben yesterday; globally the latest date (yesterday) would miss
   const cooked = new Map([['a', new Map([['anna', NOW - 365 * DAY], ['ben', NOW - DAY]])]]);
   const res = computeRuleResult(rule, [r], new Map([['a', NOW - DAY]]), NOW, cooked);
-  assert.deepEqual(res, {matches: ['a'], owners: {a: ['anna']}, actors: {a: {anna: {kind: 'cooked', ms: NOW - 365 * DAY}}}});
+  assert.deepEqual(res, {
+    matches: ['a'], owners: {a: ['anna']}, actors: {a: {anna: {kind: 'cooked', ms: NOW - 365 * DAY}}}, uncooked: [],
+  });
   // scope "all" keeps the global behaviour
   assert.deepEqual(computeRuleMatches({...rule, dateScope: 'all'}, [r], new Map([['a', NOW - DAY]]), NOW), []);
 });
@@ -269,7 +353,7 @@ test('scope "own": "created" needs authorship, dateMode any combines per user', 
 test('scope "own" without a date range behaves like "all"', () => {
   const rule = {ingredientIds: {include: ['Spargel']}, dateScope: 'own'};
   assert.deepEqual(computeRuleResult(rule, [recipe({id: 'a'})], new Map(), NOW),
-      {matches: ['a'], owners: {}, actors: {}});
+      {matches: ['a'], owners: {}, actors: {}, uncooked: []});
 });
 
 test('recipeAvailableToUser hands rule-added recipes only to their owners', () => {
@@ -411,6 +495,44 @@ test('pruneStaleRecipeIds: expired flag outside the topic leaves, topic recipes 
     {recipeID: 't1', flag: 'kandidat', expiresAt: new Date(now - 1000)},
   ];
   assert.deepStrictEqual(pruneStaleRecipeIds(list, {usableRecipeIds: ['t1']}, flags, now),
+      {recipeIds: ['t1'], carriedRecipeIds: []});
+});
+
+test('pruneStaleRecipeIds: recipes the rotation drew stay when the rule no longer matches them (Fehler B)', () => {
+  // Drawn yesterday as "cooked exactly 365 days ago"; today the rule matches other recipes.
+  const list = {themeId: 't1', recipeIds: ['d1', 'd2', 'keep'], rotationRecipeIds: ['d1', 'd2'],
+    carriedRecipeIds: ['keep']};
+  const now = Date.now();
+  const flags = [{recipeID: 'keep', flag: 'kandidat', expiresAt: new Date(now + 1000)}];
+  assert.strictEqual(pruneStaleRecipeIds(list, {id: 't1', usableRecipeIds: ['n1', 'n2']}, flags, now), null);
+  // A running topic without any match today leaves the list as it is, too.
+  assert.strictEqual(pruneStaleRecipeIds(list, {id: 't1', usableRecipeIds: []}, flags, now), null);
+});
+
+test('pruneStaleRecipeIds: a drawn recipe with a flag is not carried; one that was deleted leaves', () => {
+  const now = Date.now();
+  const flags = [{recipeID: 'd1', flag: 'kandidat', expiresAt: new Date(now + 1000)}];
+  const list = {themeId: 't1', recipeIds: ['d1', 'd2'], rotationRecipeIds: ['d1', 'd2'], carriedRecipeIds: []};
+  const topic = {id: 't1', usableRecipeIds: ['n1']};
+  assert.strictEqual(pruneStaleRecipeIds(list, topic, flags, now), null);
+  assert.deepStrictEqual(pruneStaleRecipeIds(list, topic, [], now, (id) => id !== 'd2'),
+      {recipeIds: ['d1'], carriedRecipeIds: []});
+});
+
+test('pruneStaleRecipeIds: a list rotated before rotationRecipeIds keeps what it drew (recipeIds minus carried)', () => {
+  const now = Date.now();
+  const flags = [{recipeID: 'keep', flag: 'kandidat', expiresAt: new Date(now + 1000)}];
+  const list = {themeId: 't1', recipeIds: ['d1', 'd2', 'keep'], carriedRecipeIds: ['keep']};
+  assert.strictEqual(pruneStaleRecipeIds(list, {id: 't1', usableRecipeIds: ['n1']}, flags, now), null);
+  // Its carried recipe still leaves once the flag has expired.
+  assert.deepStrictEqual(pruneStaleRecipeIds(list, {id: 't1', usableRecipeIds: ['n1']}, [], now),
+      {recipeIds: ['d1', 'd2'], carriedRecipeIds: []});
+});
+
+test('pruneStaleRecipeIds: drawn recipes of another topic do not count', () => {
+  // rotationRecipeIds belong to the topic named in themeId only.
+  const list = {themeId: 'alt', recipeIds: ['d1', 't1'], rotationRecipeIds: ['d1']};
+  assert.deepStrictEqual(pruneStaleRecipeIds(list, {id: 't1', usableRecipeIds: ['t1']}, []),
       {recipeIds: ['t1'], carriedRecipeIds: []});
 });
 

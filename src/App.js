@@ -10,6 +10,7 @@ import MobileSearchOverlay from './components/MobileSearchOverlay';
 import BottomNavigation from './components/BottomNavigation';
 import ConfirmDialog from './components/ConfirmDialog';
 import { recipeHasContent } from './utils/recipeContent';
+import { vorschaubildVeraltet } from './utils/rezeptBilder';
 import CookingSessionDock from './components/CookingSessionDock';
 import {
   loginUser, 
@@ -56,9 +57,7 @@ import {
 import { addTutorial, updateTutorial, subscribeToTutorials } from './utils/tutorialsFirestore';
 import { deleteRecipeThumbnail } from './utils/storageUtils';
 import { deleteField, serverTimestamp } from 'firebase/firestore';
-import { getSeasonMatrixOnce } from './utils/seasonMatrix';
 import { hasHauptsaisonIngredient } from './utils/recipeSortIndex';
-import { getAllCookDatesForUser } from './utils/recipeCookDates';
 import {
   subscribeToRecipes,
   filterVisibleRecipes,
@@ -67,7 +66,9 @@ import {
   updateRecipe as updateRecipeInFirestore,
   deleteRecipe as deleteRecipeFromFirestore,
   seedSampleRecipes,
-  enableRecipeSharing
+  enableRecipeSharing,
+  importFelderZumLoeschen,
+  geleerteFelderZumLoeschen
 } from './utils/recipeFirestore';
 import {
   subscribeToMenus,
@@ -92,6 +93,8 @@ import { applyRecipeVersionChanges } from './utils/aiOcrService';
 import { buildVersionRequest, mergeVersionChanges } from './utils/versionChanges';
 import { filterFuerDichEntdecktGroups, isFuerDichEntdecktList, planFuerDichEntdecktSync, syncFuerDichEntdecktList } from './utils/fuerDichEntdeckt';
 import useListenName from './hooks/useListenName';
+import useEigeneKochdaten from './hooks/useEigeneKochdaten';
+import useSaisonmatrix from './hooks/useSaisonmatrix';
 import {
   subscribeToEvents,
   subscribeToAllEvents,
@@ -529,9 +532,11 @@ function App() {
   const [cuisineGroups, setCuisineGroups] = useState([]);
   const [cuisineTypes, setCuisineTypes] = useState([]);
   const [mealCategories, setMealCategories] = useState([]);
-  const [seasonMatrixEntries, setSeasonMatrixEntries] = useState([]);
   const [nutritionReferenceRows, setNutritionReferenceRows] = useState([]);
-  const [cookDatesMap, setCookDatesMap] = useState(new Map());
+  // Saisonmatrix und eigene Kochdaten einmal je Anmeldung; Kochbuch und Startseite bekommen sie von hier
+  // (die Startseite fragte früher je Rezept nach, Tech-Check P32)
+  const { eintraege: seasonMatrixEntries, geladen: seasonMatrixLoaded } = useSaisonmatrix(currentUser?.id);
+  const { kochdaten: cookDatesMap, geladen: cookDatesLoaded } = useEigeneKochdaten(currentUser?.id);
   const [recipeFilters, setRecipeFilters] = useState({
     showDrafts: 'all',
     selectedCuisines: [],
@@ -960,35 +965,6 @@ function App() {
     if (!currentUser) return undefined;
     return trackSessionScroll(() => sessionStateRef.current);
   }, [currentUser]);
-
-  useEffect(() => {
-    if (!currentUser?.id) {
-      setSeasonMatrixEntries([]);
-      return undefined;
-    }
-    let cancelled = false;
-    getSeasonMatrixOnce().then((entries) => {
-      if (!cancelled) setSeasonMatrixEntries(entries);
-    }).catch(() => {
-      if (!cancelled) setSeasonMatrixEntries([]);
-    });
-    return () => { cancelled = true; };
-  }, [currentUser?.id]);
-
-  // Load all cook dates for the current user once on login
-  useEffect(() => {
-    if (!currentUser?.id) {
-      setCookDatesMap(new Map());
-      return;
-    }
-    let cancelled = false;
-    getAllCookDatesForUser(currentUser.id).then((map) => {
-      if (!cancelled) setCookDatesMap(map);
-    }).catch(() => {
-      if (!cancelled) setCookDatesMap(new Map());
-    });
-    return () => { cancelled = true; };
-  }, [currentUser?.id]);
 
   // Load role permissions and apply effective fotoscan/webimport to currentUser
   useEffect(() => {
@@ -1684,7 +1660,9 @@ function App() {
 
         // Automatically clear WhatsApp thumbnail when the default image changes,
         // so it gets regenerated from the new default image on the next share.
-        const shouldClearThumbnail = Boolean(updates.image) && updates.image !== editingRecipe.image && Boolean(editingRecipe.imageThumbnail);
+        // Auch, wenn das Bild wegfällt (etwa ein gespeichertes Kategoriebild, Tech-Check P34):
+        // Sonst zeigte das Teilen weiter das alte Vorschaubild.
+        const shouldClearThumbnail = vorschaubildVeraltet(updates.image, editingRecipe);
         if (shouldClearThumbnail) {
           await deleteRecipeThumbnail(editingRecipe.imageThumbnail);
         }
@@ -1712,14 +1690,19 @@ function App() {
           }
         }
 
+        // Im Formular geleerte Felder (portionen, kochdauer, sourceUrl) löschen,
+        // sonst bliebe der alte Wert stehen - auch beim Bestätigen eines Imports.
+        const geleerteFelder = geleerteFelderZumLoeschen(editingRecipe, updates);
+
         await updateRecipeInFirestore(
           id,
           {
             ...updates,
             ...importGroupUpdates,
             ...(shouldClearThumbnail ? { imageThumbnail: deleteField() } : {}),
-            // kulinarikVorschlag only serves the import review (RecipeForm)
-            ...(editingRecipe.isTemp ? { isTemp: deleteField(), kulinarikVorschlag: deleteField() } : {}),
+            // isTemp, kulinarikVorschlag und importSource dienen nur dem Import
+            ...importFelderZumLoeschen(editingRecipe),
+            ...geleerteFelder,
           },
           editingRecipe.authorId
         );
@@ -1743,6 +1726,8 @@ function App() {
             delete nextSelectedRecipe.imageThumbnail;
           }
           delete nextSelectedRecipe.isTemp;
+          delete nextSelectedRecipe.importSource;
+          Object.keys(geleerteFelder).forEach((feld) => delete nextSelectedRecipe[feld]);
           // Navigate back to the recipe detail view after a successful update
           setSelectedRecipe(nextSelectedRecipe);
         }
@@ -3266,7 +3251,7 @@ function App() {
           allUsers={allUsers}
         />
         ) : currentView === 'startseite' ? (
-        <Startseite currentUser={currentUser} onViewChange={handleViewChange} onSelectRecipe={handleSelectRecipe} recipes={recipes} groups={groups} groupsLoading={groupsLoading} onCreateInspirationList={handleCreateInspirationList} onSelectExistingInspirationList={handleSelectExistingInspirationList} onAssignEverydayClassicsList={handleAssignEverydayClassicsList} onOpenPrivateListRecipes={handleOpenPrivateListRecipes} onOpenSeasonalRecipes={handleOpenSeasonalRecipes} onOpenInteractiveList={handleOpenInteractiveList} onAddRecipe={handleAddRecipe} onCarouselsLoadedChange={handleStartseiteCarouselsLoadedChange} />
+        <Startseite currentUser={currentUser} onViewChange={handleViewChange} onSelectRecipe={handleSelectRecipe} recipes={recipes} groups={groups} groupsLoading={groupsLoading} onCreateInspirationList={handleCreateInspirationList} onSelectExistingInspirationList={handleSelectExistingInspirationList} onAssignEverydayClassicsList={handleAssignEverydayClassicsList} onOpenPrivateListRecipes={handleOpenPrivateListRecipes} onOpenSeasonalRecipes={handleOpenSeasonalRecipes} onOpenInteractiveList={handleOpenInteractiveList} onAddRecipe={handleAddRecipe} onCarouselsLoadedChange={handleStartseiteCarouselsLoadedChange} cookDatesMap={cookDatesMap} cookDatesLoaded={cookDatesLoaded} seasonMatrixEntries={seasonMatrixEntries} seasonMatrixLoaded={seasonMatrixLoaded} />
         ) : null}
         </Suspense>
         {requiresPasswordChange && currentUser && (

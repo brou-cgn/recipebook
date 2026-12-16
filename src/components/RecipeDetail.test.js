@@ -231,6 +231,22 @@ describe('RecipeDetail - Portion Controller', () => {
     }
   });
 
+  test('zeigt die Kochdauer in Minuten', () => {
+    const { container } = render(
+      <RecipeDetail recipe={mockRecipe} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={currentUser} />
+    );
+    expect(container.querySelector('.recipe-metadata')).toHaveTextContent('30 Min.');
+  });
+
+  test('ohne Kochdauer keine Zeitangabe (kein Ersatzwert, keine leere Zeile)', () => {
+    const { kochdauer: _ohne, ...ohneKochdauer } = mockRecipe;
+    const { container } = render(
+      <RecipeDetail recipe={ohneKochdauer} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={currentUser} />
+    );
+    expect(container.querySelector('.recipe-metadata')).not.toHaveTextContent('Min.');
+    expect(screen.getByText('4 Portionen')).toBeInTheDocument();
+  });
+
   test('displays initial portion count correctly', () => {
     render(
       <RecipeDetail
@@ -1677,11 +1693,10 @@ describe('RecipeDetail - Default category image icon switching', () => {
   test('uses default category image icons when current image is a category image', async () => {
     const categoryImageUrl = 'data:image/png;base64,categoryimage';
 
-    // Spy on getCategoryImages to return a category image
-    jest.spyOn(require('../utils/categoryImages'), 'getCategoryImages')
-      .mockResolvedValue([
-        { id: 'cat1', image: categoryImageUrl, categories: ['Hauptgericht'] },
-      ]);
+    // Kategoriebilder, wie sie der zentrale Speicher nach dem Laden kennt (rezeptBilder.js)
+    require('../utils/rezeptBilder')._kategorieBilderFuerTests([
+      { id: 'cat1', image: categoryImageUrl, categories: ['Hauptgericht'] },
+    ]);
 
     // Spy on getButtonIcons to return the new default-img icon keys
     jest.spyOn(require('../utils/customLists'), 'getButtonIcons')
@@ -1726,15 +1741,59 @@ describe('RecipeDetail - Default category image icon switching', () => {
     expect(cookingModeBtn.textContent).toContain('🍳');
   });
 
+  // Tech-Check P34, PR 2a: Rezept ohne image und images zeigt sein Kategoriebild (abgeleitet)
+  test('Rezept ohne eigenes Bild zeigt das Kategoriebild mit den Icons für Kategoriebilder', async () => {
+    const categoryImageUrl = 'data:image/png;base64,kuchen';
+    require('../utils/rezeptBilder')._kategorieBilderFuerTests([
+      { id: 'kat-kuchen', image: categoryImageUrl, categories: ['Kuchen'] },
+    ]);
+    jest.spyOn(require('../utils/customLists'), 'getButtonIcons')
+      .mockResolvedValue({
+        cookingMode: '♨',
+        cookingModeDefaultImg: '🍳',
+        closeButton: '×',
+        closeButtonDefaultImg: '⬅',
+      });
+    jest.spyOn(require('../utils/customLists'), 'getEffectiveIcon')
+      .mockImplementation((icons, key) => icons[key] ?? '');
+    const { isBase64Image } = require('../utils/imageUtils');
+    isBase64Image.mockReturnValue(false);
+
+    const ohneBild = {
+      id: 'recipe-ohne',
+      title: 'Apfelkuchen',
+      speisekategorie: ['Kuchen'],
+      ingredients: ['Äpfel'],
+      steps: ['Backen'],
+    };
+
+    await act(async () => {
+      render(
+        <RecipeDetail
+          recipe={ohneBild}
+          onBack={() => {}}
+          onEdit={() => {}}
+          onDelete={() => {}}
+          currentUser={currentUser}
+        />
+      );
+    });
+
+    expect(document.querySelector(`img[src="${categoryImageUrl}"]`)).toBeInTheDocument();
+    expect(document.querySelector('.overlay-cooking-mode-static').textContent).toContain('🍳');
+    // nichts ins Rezept geschrieben
+    expect(ohneBild.image).toBeUndefined();
+    expect(ohneBild.images).toBeUndefined();
+  });
+
   test('uses normal icons when current image is not a category image', async () => {
     const customImageUrl = 'https://firebasestorage.example.com/custom-photo.jpg';
     const categoryImageUrl = 'data:image/png;base64,categoryimage';
 
-    // Spy on getCategoryImages to return a category image (different from recipe image)
-    jest.spyOn(require('../utils/categoryImages'), 'getCategoryImages')
-      .mockResolvedValue([
-        { id: 'cat1', image: categoryImageUrl, categories: ['Hauptgericht'] },
-      ]);
+    // Kategoriebild bekannt, aber verschieden vom Rezeptbild
+    require('../utils/rezeptBilder')._kategorieBilderFuerTests([
+      { id: 'cat1', image: categoryImageUrl, categories: ['Hauptgericht'] },
+    ]);
 
     // Spy on getButtonIcons to return the new default-img icon keys
     jest.spyOn(require('../utils/customLists'), 'getButtonIcons')
