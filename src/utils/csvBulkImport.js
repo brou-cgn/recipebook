@@ -13,7 +13,7 @@
  * - Kulinarik → Cuisine types (comma-separated)
  * - Speisenkategorie → Meal category (comma-separated)
  * - Portionen → Portion size + unit
- * - Zubereitung → Cooking time in minutes
+ * - Zubereitung → kochdauer in Minuten: Vorbereitung + Garen, ohne Ruhezeit (leer: Feld fehlt, kein Ersatzwert)
  * - Schwierigkeit → Difficulty (1-5 stars)
  * - Zutat1-31 → Ingredients (max 31 fields)
  * - Zubereitungsschritt1-27 → Preparation steps (max 27 fields)
@@ -133,15 +133,14 @@ function parseDifficulty(value) {
 }
 
 /**
- * Parse cooking time in minutes
+ * Kochdauer in Minuten aus der Spalte „Zubereitung“ (Vorbereitung + Garen), unverändert übernommen
  * @param {string|number} value - Time value (possibly with unit)
- * @returns {number} - Time in minutes
+ * @returns {number|null} - Minuten > 0, sonst null (dann fehlt das Feld)
  */
 function parseCookingTime(value) {
-  if (!value) return 30;
+  if (!value) return null;
   const num = parseInt(value);
-  if (isNaN(num)) return 30;
-  return Math.max(num, 0);
+  return num > 0 ? num : null;
 }
 
 /**
@@ -229,7 +228,6 @@ async function parseRecipeRow(headers, values, currentUserName = '', getCategory
     portionUnitId: 'portion',
     kulinarik: [],
     schwierigkeit: 3,
-    kochdauer: 30,
     speisekategorie: [],
     ingredients: [],
     steps: [],
@@ -263,7 +261,9 @@ async function parseRecipeRow(headers, values, currentUserName = '', getCategory
       recipe.portionen = portion.portionen;
       recipe.portionUnitId = portion.portionUnitId;
     } else if (header === 'Zubereitung') {
-      recipe.kochdauer = parseCookingTime(value);
+      // Vorbereitung + Garen in Minuten, unverändert übernommen; ohne Zahl fehlt das Feld
+      const kochdauer = parseCookingTime(value);
+      if (kochdauer) recipe.kochdauer = kochdauer;
     } else if (header === 'Schwierigkeit') {
       recipe.schwierigkeit = parseDifficulty(value);
     } else if (header.startsWith('Zutat')) {

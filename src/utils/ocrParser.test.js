@@ -462,7 +462,8 @@ Zubereitung
         expect(result).toHaveProperty('portionen');
         expect(result).toHaveProperty('kulinarik');
         expect(result).toHaveProperty('schwierigkeit');
-        expect(result).toHaveProperty('kochdauer');
+        // Ohne Zeitangabe fehlt die Kochdauer (kein Ersatzwert 30 mehr)
+        expect(result).not.toHaveProperty('kochdauer');
         expect(result).toHaveProperty('speisekategorie');
         expect(result).toHaveProperty('ingredients');
         expect(result).toHaveProperty('steps');
@@ -1323,5 +1324,69 @@ describe('buildRecipeFromAiResult – kulinarik', () => {
   test('falls back to the single cuisine field', () => {
     expect(buildRecipeFromAiResult({cuisine: 'Deutsche Küche'}).kulinarik).toEqual(['Deutsche Küche']);
     expect(buildRecipeFromAiResult({cuisine: '', cuisines: []}).kulinarik).toEqual([]);
+  });
+});
+
+// Kochdauer = Vorbereitung + Garen, ohne Ruhezeit; ohne Zeit fehlt das Feld (kochdauer.js)
+describe('buildRecipeFromAiResult: kochdauer', () => {
+  const basis = { title: 'Gulasch', ingredients: ['1 kg Rind'], steps: ['Schmoren.'] };
+
+  test('beide Zeiten: addiert und aufgerundet', () => {
+    expect(buildRecipeFromAiResult({ ...basis, prepTime: '20 min', cookTime: '90 min' }).kochdauer).toBe(120);
+    expect(buildRecipeFromAiResult({ ...basis, prepTime: 12, cookTime: 31 }).kochdauer).toBe(45);
+  });
+
+  test('nur eine Zeit: diese, aufgerundet; die Garzeit geht nicht mehr verloren', () => {
+    expect(buildRecipeFromAiResult({ ...basis, prepTime: '', cookTime: '37 min' }).kochdauer).toBe(40);
+    expect(buildRecipeFromAiResult({ ...basis, prepTime: 15 }).kochdauer).toBe(15);
+  });
+
+  test('keine Zeit: kein Schlüssel, kein Ersatzwert 30, nie undefined', () => {
+    const rezept = buildRecipeFromAiResult({ ...basis, prepTime: '', cookTime: null });
+    expect(rezept).not.toHaveProperty('kochdauer');
+    expect(Object.values(rezept)).not.toContain(undefined);
+  });
+});
+
+describe('parseOcrText: kochdauer', () => {
+  const rezept = (zeiten) => `Gulasch
+${zeiten}
+
+Zutaten
+- 1 kg Rind
+
+Zubereitung
+1. Schmoren`;
+
+  test('Zubereitungszeit und Kochzeit werden addiert (bisher gewann die letzte Zeile)', () => {
+    const result = parseOcrText(rezept('Zubereitungszeit: 20 Min.\nKochzeit: 1 Std. 30 Min.'));
+    expect(result.kochdauer).toBe(120);
+    expect(result._detected.kochdauer).toBe(true);
+  });
+
+  test('„Zubereitungszeit:“ ist kein Abschnitt „Zubereitung“: Zutaten und Schritte bleiben, wo sie sind', () => {
+    const result = parseOcrText(rezept('Zubereitungszeit: 15 Min.'));
+    expect(result.kochdauer).toBe(15);
+    expect(result.ingredients).toHaveLength(1);
+    expect(result.steps).toEqual(['Schmoren']);
+  });
+
+  test('Ruhezeit zählt nicht', () => {
+    expect(parseOcrText(rezept('Zubereitungszeit: 20 Min.\nKochzeit: 25 Min.\nRuhezeit: 12 Std.')).kochdauer).toBe(45);
+  });
+
+  test('Gesamtzeit nur, wenn Zubereitungs- und Kochzeit fehlen, dann ohne Ruhezeit', () => {
+    expect(parseOcrText(rezept('Kochzeit: 30 Min.\nGesamtzeit: 2 Std.')).kochdauer).toBe(30);
+    expect(parseOcrText(rezept('Gesamtzeit: 2 Std. 45 Min.\nRuhezeit: 2 Std.')).kochdauer).toBe(45);
+  });
+
+  test('ausdrückliche „Kochdauer“ bleibt unverändert', () => {
+    expect(parseOcrText(rezept('Kochdauer: 37')).kochdauer).toBe(37);
+  });
+
+  test('ohne Zeitangabe fehlt die Kochdauer, und die Prüfung meldet sie als nicht erkannt', () => {
+    const { recipe, validation } = parseOcrTextWithValidation(rezept('Portionen: 4'));
+    expect(recipe).not.toHaveProperty('kochdauer');
+    expect(validation.detected.cookingTime).toBe(false);
   });
 });

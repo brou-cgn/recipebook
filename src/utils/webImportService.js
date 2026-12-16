@@ -8,6 +8,7 @@ import { functions } from '../firebase';
 import { httpsCallable } from 'firebase/functions';
 import { recognizeRecipeWithAI, processHtmlWithGemini } from './aiOcrService';
 import { parseOcrText } from './ocrParser';
+import { minutenAus } from './kochdauer';
 import { getCallableErrorDetails } from './callableErrors';
 
 export { getCallableErrorDetails };
@@ -272,7 +273,9 @@ export async function importInstagramReel(url, onProgress = null, jobMeta = null
       ingredients: recipeData.ingredients || [],
       steps: recipeData.steps || [],
       servings: recipeData.servings || null,
-      cookTime: recipeData.prepTime || recipeData.cookTime || null,
+      // Vorbereitung und Garen getrennt: buildRecipeFromAiResult addiert sie (kochdauer.js)
+      prepTime: recipeData.prepTime || null,
+      cookTime: recipeData.cookTime || null,
       difficulty: recipeData.difficulty || null,
       cuisine: recipeData.cuisine || null,
       category: recipeData.category || null,
@@ -485,7 +488,8 @@ export async function parseRecipeImportPage(url, onProgress = null, jobMeta = nu
       ingredients: aiResult.ingredients || [],
       steps: aiResult.steps || [],
       servings: aiResult.servings || null,
-      cookTime: aiResult.prepTime || aiResult.cookTime || null,
+      prepTime: aiResult.prepTime || null,
+      cookTime: aiResult.cookTime || null,
       difficulty: aiResult.difficulty || null,
       cuisine: aiResult.cuisine || null,
       category: aiResult.category || null,
@@ -544,7 +548,8 @@ export async function parseRecipeImportPage(url, onProgress = null, jobMeta = nu
     ingredients: aiResult.ingredients || [],
     steps: aiResult.steps || [],
     servings: aiResult.servings || null,
-    cookTime: aiResult.prepTime || aiResult.cookTime || null,
+    prepTime: aiResult.prepTime || null,
+    cookTime: aiResult.cookTime || null,
     difficulty: aiResult.difficulty || null,
     cuisine: aiResult.cuisine || null,
     category: aiResult.category || null,
@@ -596,16 +601,6 @@ export function parseJsonLdRecipe(html) {
         (Array.isArray(type) && type.includes('Recipe'));
       if (!isRecipe) continue;
 
-      // Parse ISO 8601 duration like "PT30M" or "PT1H30M" → minutes
-      const parseDuration = (str) => {
-        if (!str) return null;
-        const match = String(str).match(/PT(?:(\d+)H)?(?:(\d+)M)?/i);
-        if (!match) return null;
-        const hours = parseInt(match[1] || '0', 10);
-        const minutes = parseInt(match[2] || '0', 10);
-        return hours * 60 + minutes || null;
-      };
-
       // Extract ingredients
       const ingredients = Array.isArray(candidate.recipeIngredient)
         ? candidate.recipeIngredient.filter(Boolean).map(String)
@@ -639,9 +634,14 @@ export function parseJsonLdRecipe(html) {
         servings = numMatch ? parseInt(numMatch[0], 10) : null;
       }
 
-      const prepMinutes = parseDuration(candidate.prepTime);
-      // cookTime is preferred; fall back to totalTime (may include prepTime) if cookTime is absent
-      const cookMinutes = parseDuration(candidate.cookTime) || parseDuration(candidate.totalTime);
+      // ISO-8601-Dauern („PT1H30M“) in Minuten (kochdauer.js). totalTime enthält die Vorbereitung: Fehlt cookTime,
+      // ist die Garzeit totalTime minus prepTime, wenn größer 0, sonst unbekannt – nie beide gezählt.
+      const prepMinutes = minutenAus(candidate.prepTime);
+      let cookMinutes = minutenAus(candidate.cookTime);
+      if (!cookMinutes) {
+        const restMinutes = (minutenAus(candidate.totalTime) || 0) - (prepMinutes || 0);
+        cookMinutes = restMinutes > 0 ? restMinutes : null;
+      }
 
       return {
         title: candidate.name || '',
@@ -846,7 +846,8 @@ export async function importRecipeFromUrl(url, onProgress = null, jobMeta = null
       ingredients: data.ingredients || [],
       steps: data.steps || [],
       servings: data.servings || null,
-      cookTime: data.prepTime || data.cookTime || null,
+      prepTime: data.prepTime || null,
+      cookTime: data.cookTime || null,
       difficulty: data.difficulty || null,
       cuisine: data.cuisine || null,
       category: data.category || null,

@@ -115,6 +115,20 @@ test('finalizeImportJob schreibt das Ergebnis in einen laufenden Job', async () 
   assert.equal(writes[0].fields.importStatus, '__delete__');
 });
 
+test('finalizeImportJob: ohne Zeiten keine kochdauer und kein undefined im Update', async () => {
+  docs.j1 = offenerJob();
+  await core.finalizeImportJob('j1', 'u1', {title: 'Brie', ingredients: ['Brie'], steps: ['Backen'], prepTime: '', cookTime: ''});
+  assert.equal(writes.length, 1);
+  assert.equal('kochdauer' in writes[0].fields, false);
+  assert.deepEqual(Object.entries(writes[0].fields).filter(([, wert]) => wert === undefined), []);
+});
+
+test('finalizeImportJob: kochdauer = Vorbereitung + Garen, aufgerundet', async () => {
+  docs.j1 = offenerJob();
+  await core.finalizeImportJob('j1', 'u1', {title: 'Brie', ingredients: ['Brie'], steps: ['Backen'], prepTime: 10, cookTime: 22});
+  assert.equal(writes[0].fields.kochdauer, 35);
+});
+
 test('finalizeImportJob überschreibt kein bestätigtes Rezept, auch wenn es noch importStatus trägt', async () => {
   // So stand der Brie in Produktion: bestätigt, aber mit importStatus 'error'.
   docs.j1 = bestaetigt({importStatus: 'error'});

@@ -231,6 +231,22 @@ describe('RecipeDetail - Portion Controller', () => {
     }
   });
 
+  test('zeigt die Kochdauer in Minuten', () => {
+    const { container } = render(
+      <RecipeDetail recipe={mockRecipe} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={currentUser} />
+    );
+    expect(container.querySelector('.recipe-metadata')).toHaveTextContent('30 Min.');
+  });
+
+  test('ohne Kochdauer keine Zeitangabe (kein Ersatzwert, keine leere Zeile)', () => {
+    const { kochdauer: _ohne, ...ohneKochdauer } = mockRecipe;
+    const { container } = render(
+      <RecipeDetail recipe={ohneKochdauer} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={currentUser} />
+    );
+    expect(container.querySelector('.recipe-metadata')).not.toHaveTextContent('Min.');
+    expect(screen.getByText('4 Portionen')).toBeInTheDocument();
+  });
+
   test('displays initial portion count correctly', () => {
     render(
       <RecipeDetail

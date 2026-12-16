@@ -293,6 +293,18 @@ const SCREENS = [
     },
   },
   {
+    // Neues Rezept: Feld „Kochdauer (Minuten)“ ohne Platzhalter, mit Hinweis darunter
+    name: 'rezept-neu',
+    variants: ['desktop-hell', 'desktop-dunkel'],
+    run: async (page, shot) => {
+      await openNewRecipeForm(page);
+      await page.locator('#kochdauer').scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.querySelector('#kochdauer').scrollIntoView({ block: 'center' }));
+      await pause(page, 400);
+      await shot();
+    },
+  },
+  {
     // Rezeptformular mit Emoji im Titel: „Emojis entfernen“ erscheint (Button-System Schritt 5b)
     name: 'rezept-bearbeiten-emoji',
     variants: ['desktop-hell', 'desktop-dunkel'],

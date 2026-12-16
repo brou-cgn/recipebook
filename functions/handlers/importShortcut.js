@@ -14,6 +14,7 @@ const {finalizeImportJobBackground, failImportJobBackground, isReelImportSource,
 const {getConfiguredImportLists, FALLBACK_CUISINE_TYPES, FALLBACK_MEAL_CATEGORIES} = require('../shared/importLists');
 const {geminiApiKey} = require('../shared/secrets');
 const {mitUeberschriften, anzahlOhneUeberschriften} = require('../shared/rezeptUeberschriften');
+const {minutenAus, kochdauerAus} = require('../shared/kochdauer');
 const {authenticateShortcutRequest, enforceShortcutAiLimit} = require('../shared/shortcutAuth');
 
 /**
@@ -659,7 +660,10 @@ function validateAndNormaliseRecipeInput(body) {
 
   // --- optional fields ---
   const portionen = parseInt(body.portionen ?? body.servings ?? body.portions ?? 0, 10) || undefined;
-  const kochdauer = parseInt(body.kochdauer ?? body.cookTime ?? body.prepTime ?? body.zubereitungszeit ?? 0, 10) || undefined;
+  // Eine ausdrückliche kochdauer gilt unverändert. Sonst Garen + Vorbereitung, aufgerundet (kochdauer.js);
+  // ohne Zeit fehlt das Feld.
+  const kochdauer = minutenAus(body.kochdauer) ||
+    kochdauerAus(body.prepTime ?? body.zubereitungszeit, body.cookTime ?? body.kochzeit) || undefined;
   const rawSchwierigkeit = parseInt(body.schwierigkeit ?? body.difficulty ?? 0, 10);
   if (rawSchwierigkeit !== 0 && (rawSchwierigkeit < 1 || rawSchwierigkeit > 5)) {
     throw Object.assign(
@@ -722,7 +726,11 @@ function validateAndNormaliseRecipeInput(body) {
  *                            Zwischenüberschrift in beiden Listen: "### Für den Teig"
  *                            oder {type: 'heading', text: 'Für den Teig'}
  *   portionen / servings    {number}   Optional – number of servings
- *   kochdauer / cookTime    {number}   Optional – cooking time in minutes
+ *   kochdauer               {number}   Optional – Vorbereitung + Garen in Minuten, ohne Ruhezeit;
+ *                            wird unverändert übernommen und hat Vorrang
+ *   cookTime / kochzeit     {number|string} Optional – Garzeit („30“, „30 min“, „PT30M“)
+ *   prepTime / zubereitungszeit {number|string} Optional – Vorbereitung; ohne kochdauer wird
+ *                            Garen + Vorbereitung übernommen, aufgerundet (5er bis 45 Min. usw.)
  *   schwierigkeit/difficulty{number}   Optional – difficulty 1–5
  *   speisekategorie/category{string}   Optional – meal category
  *   kulinarik / cuisine     {string|string[]} Optional – cuisine type(s)
