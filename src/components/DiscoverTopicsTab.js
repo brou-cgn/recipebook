@@ -487,6 +487,16 @@ function TopicEditor({ initial, allRecipes, cuisineOptions, categoryOptions, ing
           <RuleRange title="Erstellt" range={rule.created} onChange={(created) => setRule({ created })} />
           <RuleRange title="Zuletzt gekocht" range={rule.lastCooked}
             onChange={(lastCooked) => setRule({ lastCooked })} />
+          <label className="dtt-check">
+            <input type="checkbox" checked={rule.lastCooked.includeNever}
+              onChange={(e) => setRule({ lastCooked: { ...rule.lastCooked, includeNever: e.target.checked } })} />
+            Nie gekochte Rezepte einschließen
+          </label>
+          <p className="dtt-hint">
+            Ohne Haken erfüllen nie gekochte Rezepte „Zuletzt gekocht" nicht. Mit Haken und ohne Tage: nur nie gekochte;
+            mit Tagen: im Zeitraum gekocht oder nie. Bei „aller Nutzer" hat es niemand gekocht, bei „eigene" der Besitzer
+            der Kachel nicht. Nicht mit „Gefolgte" kombinierbar.
+          </p>
           <label className="dtt-field">
             <span className="dtt-label">Erstellt und Zuletzt gekocht</span>
             <select value={rule.dateMode} onChange={(e) => setRule({ dateMode: e.target.value })}>
@@ -516,7 +526,6 @@ function TopicEditor({ initial, allRecipes, cuisineOptions, categoryOptions, ing
           </p>
           <p className="dtt-hint">
             Gleiche Werte bei „mindestens" und „höchstens" bedeuten „genau vor n Tagen" (z. B. 365 = vor einem Jahr).
-            Nie gekochte Rezepte erfüllen keine Bedingung bei „Zuletzt gekocht".
           </p>
         </RuleGroup>
       </fieldset>

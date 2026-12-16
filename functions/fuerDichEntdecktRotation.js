@@ -149,6 +149,8 @@ const cleanRange = (range) => ({minDays: toBound(range && range.minDays), maxDay
 
 const cleanBounds = (bounds) => ({min: toBound(bounds && bounds.min), max: toBound(bounds && bounds.max)});
 
+const cleanLastCooked = (range) => ({...cleanRange(range), includeNever: Boolean(range && range.includeNever === true)});
+
 const SCOPES = ['own', 'followed'];
 const MAX_ATTRIBUTION_ACTORS = 3;
 
@@ -167,6 +169,9 @@ const normalizeScopes = (rule) => {
  *     both bounds inclusive, either may be null (open); minDays === maxDays
  *     is "exactly that many days ago". A recipe never cooked has no age and
  *     fails a lastCooked bound.
+ *   lastCooked.includeNever: true = a recipe nobody has cooked (scope 'own':
+ *     the user has not cooked) also fulfils "Zuletzt gekocht"; without days it
+ *     is the only way to fulfil it ("nie gekocht").
  *   dateMode: 'all' (default) = both date conditions must hold, 'any' = one
  *     is enough ("cooked or created exactly a year ago").
  *   cookingTime: {min, max} = recipe.kochdauer in minutes, both bounds
@@ -195,7 +200,7 @@ const normalizeRecipeRule = (rule) => ({
   titleContains: cleanFilter(rule && rule.titleContains),
   ownPhoto: Boolean(rule && rule.ownPhoto === true),
   created: cleanRange(rule && rule.created),
-  lastCooked: cleanRange(rule && rule.lastCooked),
+  lastCooked: cleanLastCooked(rule && rule.lastCooked),
   dateMode: rule && rule.dateMode === 'any' ? 'any' : 'all',
   scopes: normalizeScopes(rule),
 });
@@ -203,12 +208,13 @@ const normalizeRecipeRule = (rule) => ({
 const filterActive = (f) => f.include.length > 0 || f.exclude.length > 0;
 const rangeActive = (r) => r.minDays !== null || r.maxDays !== null;
 const boundsActive = (b) => b.min !== null || b.max !== null;
+const lastCookedActive = (lc) => rangeActive(lc) || lc.includeNever;
 
 const hasRecipeRule = (rule) => {
   const r = normalizeRecipeRule(rule);
   return filterActive(r.ingredientIds) || filterActive(r.mealCategories) ||
     filterActive(r.cuisines) || boundsActive(r.cookingTime) || boundsActive(r.ingredientCount) ||
-    filterActive(r.titleContains) || r.ownPhoto || rangeActive(r.created) || rangeActive(r.lastCooked);
+    filterActive(r.titleContains) || r.ownPhoto || rangeActive(r.created) || lastCookedActive(r.lastCooked);
 };
 
 const recipeIngredientIds = (recipe) => (Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
@@ -313,6 +319,14 @@ const matchesContentFilters = (recipe, r, context = {}) =>
 const usesCategoryImages = (rule) => normalizeRecipeRule(rule).ownPhoto;
 
 /**
+ * "Zuletzt gekocht": cooked within the range, or - with includeNever - never
+ * cooked (no cook date at all). includeNever without days: only never cooked.
+ */
+const cookedOk = (lastCooked, lastCookedMs, now) =>
+  (rangeActive(lastCooked) && inAgeRange(lastCooked, lastCookedMs, now)) ||
+  (lastCooked.includeNever && lastCookedMs === null);
+
+/**
  * Date criteria for one recipe. `createdOk` lets the caller veto the "created"
  * condition (scope 'own': the user must be the author).
  */
@@ -321,7 +335,7 @@ const matchesDateCriteria = (recipe, r, lastCookedMs, now, createdOk = true) => 
   if (rangeActive(r.created)) {
     checks.push(createdOk && inAgeRange(r.created, createdAtMillis(recipe.createdAt), now));
   }
-  if (rangeActive(r.lastCooked)) checks.push(inAgeRange(r.lastCooked, lastCookedMs, now));
+  if (lastCookedActive(r.lastCooked)) checks.push(cookedOk(r.lastCooked, lastCookedMs, now));
   if (checks.length === 0) return true;
   return r.dateMode === 'any' ? checks.some(Boolean) : checks.every(Boolean);
 };
@@ -329,11 +343,20 @@ const matchesDateCriteria = (recipe, r, lastCookedMs, now, createdOk = true) => 
 /** Whether the rule's date conditions are judged per actor (needs a date range to matter). */
 const isActorScoped = (rule) => {
   const r = normalizeRecipeRule(rule);
-  return !r.scopes.includes('all') && (rangeActive(r.created) || rangeActive(r.lastCooked));
+  return !r.scopes.includes('all') && (rangeActive(r.created) || lastCookedActive(r.lastCooked));
 };
 
 /** Whether recipes of the rule are also handed out to the followers of the actors. */
 const usesFollowedScope = (rule) => isActorScoped(rule) && normalizeRecipeRule(rule).scopes.includes('followed');
+
+/**
+ * Whether the rule hands out "never cooked" recipes under scope 'own': the
+ * rotation then needs the list owner's cook dates (see recipeAvailableToUser).
+ */
+const usesOwnNeverCooked = (rule) => {
+  const r = normalizeRecipeRule(rule);
+  return isActorScoped(rule) && r.scopes.includes('own') && r.lastCooked.includeNever;
+};
 
 /**
  * Whether a recipe satisfies a topic's rule. Different criteria combine with
@@ -439,38 +462,61 @@ const computeRuleResult = (rule, recipes, lastCookedByRecipe = new Map(), now = 
           .map((r) => r.id),
       owners: {},
       actors: {},
+      uncooked: [],
     };
   }
+  const r = normalizeRecipeRule(rule);
+  // "Never cooked" under scope 'own' cannot be listed per user: everybody who
+  // has not cooked the recipe qualifies. Such recipes are collected here and
+  // checked against the list owner's cook dates at rotation.
+  const neverForOwn = r.scopes.includes('own') && r.lastCooked.includeNever;
   const owners = {};
   const actors = {};
-  assignable.forEach((r) => {
-    const found = ruleActorsOfRecipe(r, rule, lastCookedByUser.get(r.id) || new Map(), now, context);
+  const uncooked = new Set();
+  assignable.forEach((recipe) => {
+    const found = ruleActorsOfRecipe(recipe, rule, lastCookedByUser.get(recipe.id) || new Map(), now, context);
     const users = Object.keys(found);
-    if (users.length === 0) return;
-    owners[r.id] = users.sort();
-    actors[r.id] = found;
+    if (users.length > 0) {
+      owners[recipe.id] = users.sort();
+      actors[recipe.id] = found;
+    }
+    // A user who neither cooked nor wrote the recipe (no cook date, not the author).
+    if (neverForOwn && matchesContentFilters(recipe, r, context) && matchesDateCriteria(recipe, r, null, now, false)) {
+      uncooked.add(recipe.id);
+    }
   });
-  return {matches: Object.keys(owners), owners, actors};
+  return {
+    matches: assignable.map((recipe) => recipe.id).filter((id) => owners[id] || uncooked.has(id)),
+    owners,
+    actors,
+    uncooked: [...uncooked],
+  };
 };
 
 /**
  * Whether a topic's recipe may be handed to this user. Hand-picked recipes (and
  * every recipe of a rule with scope 'all') are for everybody; a recipe the rule
- * added under scope 'own' only goes to the users in `autoRecipeOwners`, under
- * 'followed' also to those who follow one of them.
+ * added under scope 'own' only goes to the users in `autoRecipeOwners` - or,
+ * if it is in `autoRecipeUncooked` ("never cooked"), to every user who has
+ * never cooked it; under 'followed' also to those who follow one of the owners.
  * @param {Object} topic
  * @param {string} recipeId
  * @param {string} userId
  * @param {Set<string>} [followedIds] - users this user follows (accepted)
+ * @param {Set<string>|null} [cookedIds] - recipes this user has ever cooked;
+ *   null = unknown, then no recipe is handed out as "never cooked"
  */
-const recipeAvailableToUser = (topic, recipeId, userId, followedIds = new Set()) => {
+const recipeAvailableToUser = (topic, recipeId, userId, followedIds = new Set(), cookedIds = null) => {
   if (!isActorScoped(topic.recipeRule)) return true;
   const auto = Array.isArray(topic.autoRecipeIds) ? topic.autoRecipeIds : [];
   if (!auto.includes(recipeId)) return true;
-  const owners = topic.autoRecipeOwners && topic.autoRecipeOwners[recipeId];
-  if (!Array.isArray(owners)) return false;
+  const owners = (topic.autoRecipeOwners && topic.autoRecipeOwners[recipeId]) || [];
   const {scopes} = normalizeRecipeRule(topic.recipeRule);
-  if (scopes.includes('own') && owners.includes(userId)) return true;
+  if (scopes.includes('own')) {
+    if (owners.includes(userId)) return true;
+    const uncooked = Array.isArray(topic.autoRecipeUncooked) ? topic.autoRecipeUncooked : [];
+    if (cookedIds && uncooked.includes(recipeId) && !cookedIds.has(recipeId)) return true;
+  }
   return scopes.includes('followed') && owners.some((id) => id !== userId && followedIds.has(id));
 };
 
@@ -752,6 +798,7 @@ module.exports = {
   computeRuleResult,
   isActorScoped,
   usesFollowedScope,
+  usesOwnNeverCooked,
   ruleActorsOfRecipe,
   ruleOwnersOfRecipe,
   buildAttribution,

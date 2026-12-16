@@ -8,12 +8,35 @@ const {onDocumentCreated} = require('firebase-functions/v2/firestore');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {getMessaging} = require('firebase-admin/messaging');
 const {countNewRecipes, sendFuerDichEntdecktPush} = require('../fuerDichEntdecktPush');
-const {isRotationDue, getProtectedRecipeIds, pruneExpiredCarriedRecipeIds, pruneStaleRecipeIds, pickRotationRecipeIds, getRunningTopics, getActiveTopics, isAssignable, normalizeRecipeRule, hasRecipeRule, ruleKey, computeRuleResult, recipeAvailableToUser, usesFollowedScope, buildAttribution, mergeRuleMatches, explainTopicExclusion, isVisibleToUser, pickTopic, SYSTEM_KEY: FUER_DICH_ENTDECKT_KEY} = require('../fuerDichEntdecktRotation');
+const {isRotationDue, getProtectedRecipeIds, pruneExpiredCarriedRecipeIds, pruneStaleRecipeIds, pickRotationRecipeIds, getRunningTopics, getActiveTopics, isAssignable, normalizeRecipeRule, hasRecipeRule, ruleKey, computeRuleResult, recipeAvailableToUser, usesFollowedScope, usesOwnNeverCooked, buildAttribution, mergeRuleMatches, explainTopicExclusion, isVisibleToUser, pickTopic, SYSTEM_KEY: FUER_DICH_ENTDECKT_KEY} = require('../fuerDichEntdecktRotation');
 
 const {usesCategoryImages} = require('../fuerDichEntdecktRotation');
 
 // More category images than ever expected (13 on 16.12.2026); a hit is logged.
 const CATEGORY_IMAGES_LIMIT = 500;
+
+// Cook dates of one user read for "nie gekocht" (scope 'own'). A user at the
+// limit gets no recipe as "never cooked" - better none than one already cooked.
+const OWNER_COOK_DATES_LIMIT = 5000;
+
+/**
+ * IDs of the recipes the user has ever cooked, for the "never cooked" check of
+ * recipeAvailableToUser. null when the limit was hit (the set may be incomplete).
+ * @return {Promise<Set<string>|null>}
+ */
+const loadCookedRecipeIds = async (db, userId) => {
+  const snap = await db.collection('cookDates')
+      .where('userId', '==', userId)
+      .select('recipeId')
+      .limit(OWNER_COOK_DATES_LIMIT)
+      .get();
+  if (snap.size >= OWNER_COOK_DATES_LIMIT) {
+    console.warn(`rotateFuerDichEntdecktLists: ${OWNER_COOK_DATES_LIMIT} cook dates of one user read, ` +
+      '"never cooked" recipes are left out for this list');
+    return null;
+  }
+  return new Set(snap.docs.map((d) => d.data().recipeId).filter(Boolean));
+};
 
 /**
  * URLs of the category images that are http(s) links (the only ones a
@@ -54,7 +77,7 @@ const applyTopicRules = async (db, topicDocs, recipes) => {
   const lastCookedByUser = new Map(); // recipeId -> userId -> latest cook date (ms)
   const needsCookDates = topicDocs.some((d) => {
     const {lastCooked} = normalizeRecipeRule(d.data().recipeRule);
-    return lastCooked.minDays !== null || lastCooked.maxDays !== null;
+    return lastCooked.minDays !== null || lastCooked.maxDays !== null || lastCooked.includeNever;
   });
   if (needsCookDates) {
     const cookSnap = await db.collection('cookDates').get();
@@ -78,9 +101,9 @@ const applyTopicRules = async (db, topicDocs, recipes) => {
   for (const d of topicDocs) {
     const topic = d.data();
     const ruled = hasRecipeRule(topic.recipeRule);
-    const {matches, owners, actors} = ruled ?
+    const {matches, owners, actors, uncooked} = ruled ?
       computeRuleResult(topic.recipeRule, recipes, lastCookedByRecipe, now, lastCookedByUser, context) :
-      {matches: [], owners: {}, actors: {}};
+      {matches: [], owners: {}, actors: {}, uncooked: []};
     const merged = mergeRuleMatches(topic, matches);
     // Scope 'own': who qualifies for each rule-added recipe (hand-picked ones are for everybody).
     const autoRecipeOwners = Object.fromEntries(
@@ -88,6 +111,9 @@ const applyTopicRules = async (db, topicDocs, recipes) => {
     // Scopes 'own' / 'followed': what each actor did last (kind + time), for the attribution.
     const autoRecipeActors = Object.fromEntries(
         merged.autoRecipeIds.filter((id) => actors[id]).map((id) => [id, actors[id]]));
+    // Scope 'own' with "nie gekocht": recipes for everybody who has never cooked them (no user IDs).
+    const uncookedIds = new Set(uncooked);
+    const autoRecipeUncooked = merged.autoRecipeIds.filter((id) => uncookedIds.has(id));
     const update = {
       recipeIds: merged.recipeIds,
       autoRecipeIds: merged.autoRecipeIds,
@@ -95,13 +121,21 @@ const applyTopicRules = async (db, topicDocs, recipes) => {
         autoRecipeOwners : FieldValue.delete(),
       autoRecipeActors: Object.keys(autoRecipeActors).length > 0 ?
         autoRecipeActors : FieldValue.delete(),
+      autoRecipeUncooked: autoRecipeUncooked.length > 0 ? autoRecipeUncooked : FieldValue.delete(),
       ruleMatchedFor: ruled ? ruleKey(topic.recipeRule) : FieldValue.delete(),
       ruleMatchedAt: ruled ? FieldValue.serverTimestamp() : FieldValue.delete(),
       // legacy field of an earlier version (matches were stored separately)
       ruleRecipeIds: FieldValue.delete(),
     };
     await d.ref.update(update);
-    updates.set(d.id, {...update, ownersMap: autoRecipeOwners, actorsMap: autoRecipeActors, matchCount: matches.length, added: merged.autoRecipeIds.length});
+    updates.set(d.id, {
+      ...update,
+      ownersMap: autoRecipeOwners,
+      actorsMap: autoRecipeActors,
+      uncookedList: autoRecipeUncooked,
+      matchCount: matches.length,
+      added: merged.autoRecipeIds.length,
+    });
   }
   return updates;
 };
@@ -176,6 +210,7 @@ const loadFuerDichEntdecktRotationContext = async (db) => {
       topic.autoRecipeIds = u.autoRecipeIds;
       topic.autoRecipeOwners = u.ownersMap;
       topic.autoRecipeActors = u.actorsMap;
+      topic.autoRecipeUncooked = u.uncookedList;
     });
   }
 
@@ -220,12 +255,15 @@ const rotateFuerDichEntdecktList = async (db, listDoc, context, now = Date.now()
         .where('followerId', '==', list.ownerId).where('status', '==', 'accepted').get();
     followsSnap.docs.forEach((d) => followedIds.add(d.data().followeeId));
   }
+  // Topics with scope 'own' and "nie gekocht" need what the owner has ever cooked.
+  const cookedIds = activeTopics.some((t) => usesOwnNeverCooked(t.recipeRule)) ?
+    await loadCookedRecipeIds(db, list.ownerId) : null;
   const candidates = activeTopics
       .map((t) => ({
         ...t,
         usableRecipeIds: t.usableRecipeIds.filter((id) =>
           isVisibleToUser(recipesById.get(id), user, groupsById) &&
-          recipeAvailableToUser(t, id, user.id, followedIds)),
+          recipeAvailableToUser(t, id, user.id, followedIds, cookedIds)),
       }))
       .filter((t) => t.usableRecipeIds.length > 0);
   const topic = pickTopic(candidates, list.themeId || null);

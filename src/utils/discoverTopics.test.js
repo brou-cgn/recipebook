@@ -136,6 +136,48 @@ describe('discoverTopics', () => {
     });
   });
 
+  describe('Filter „nie gekocht" (Zuletzt gekocht)', () => {
+    const ok = { rubrik: 'Saison', beschreibung: 'Kürbis-Zeit' };
+
+    test('normalize and hasRecipeRule', () => {
+      expect(normalizeRecipeRule({}).lastCooked).toEqual({ minDays: null, maxDays: null, includeNever: false });
+      expect(normalizeRecipeRule({ lastCooked: { includeNever: 'ja' } }).lastCooked.includeNever).toBe(false);
+      expect(normalizeRecipeRule({ lastCooked: { minDays: '365', includeNever: true } }).lastCooked)
+        .toEqual({ minDays: 365, maxDays: null, includeNever: true });
+      expect(hasRecipeRule({ lastCooked: { includeNever: true } })).toBe(true);
+      expect(hasRecipeRule({ lastCooked: { includeNever: false } })).toBe(false);
+    });
+
+    test('summary: "nie gekocht" alone, "oder nie" with days, scope and Erstellt', () => {
+      expect(formatRecipeRule({ lastCooked: { includeNever: true } })).toBe('nie gekocht');
+      expect(formatRecipeRule({ lastCooked: { minDays: 365, includeNever: true } }))
+        .toBe('gekocht vor mind. 365 Tagen oder nie');
+      expect(formatRecipeRule({ lastCooked: { includeNever: true }, scopes: ['own'] })).toBe('nie gekocht (eigene)');
+      expect(formatRecipeRule({ created: { minDays: 1095 }, lastCooked: { includeNever: true }, dateMode: 'any' }))
+        .toBe('erstellt vor mind. 1095 Tagen oder nie gekocht');
+      // without the checkbox as before
+      expect(formatRecipeRule({ lastCooked: { minDays: 365 } })).toBe('gekocht vor mind. 365 Tagen');
+    });
+
+    test('validateTopic: not with "Gefolgte"; with "aller Nutzer" or "eigene" fine', () => {
+      expect(validateTopic({ ...ok, recipeRule: { lastCooked: { includeNever: true } } })).toBe('');
+      expect(validateTopic({ ...ok, recipeRule: { lastCooked: { includeNever: true }, scopes: ['own'] } })).toBe('');
+      const message = '„Nie gekochte einschließen" lässt sich nicht mit „Aktionen der Gefolgten" kombinieren.';
+      expect(validateTopic({ ...ok, recipeRule: { lastCooked: { includeNever: true }, scopes: ['followed'] } }))
+        .toBe(message);
+      expect(validateTopic({ ...ok, recipeRule: { lastCooked: { minDays: 30, includeNever: true }, scopes: ['own', 'followed'] } }))
+        .toBe(message);
+      // Gefolgte without the checkbox stays allowed
+      expect(validateTopic({ ...ok, recipeRule: { lastCooked: { minDays: 30 }, scopes: ['followed'] } })).toBe('');
+    });
+
+    test('countRuleCriteria counts "nie gekocht" as the Zuletzt-gekocht criterion', () => {
+      expect(countRuleCriteria({ lastCooked: { includeNever: true } })).toEqual({ inhalt: 0, merkmale: 0, zeit: 1 });
+      expect(countRuleCriteria({ lastCooked: { minDays: 30, includeNever: true }, created: { minDays: 1 } }))
+        .toEqual({ inhalt: 0, merkmale: 0, zeit: 2 });
+    });
+  });
+
   describe('getDiscoverTopicImage', () => {
     test('liefert die getrimmte URL des Themas', async () => {
       getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ imageUrl: ' https://x/a.jpg ' }) });

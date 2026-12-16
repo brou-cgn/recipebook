@@ -304,6 +304,8 @@ async function main() {
       cookingTime: { min: null, max: 20 },
       ingredientCount: { min: null, max: 8 },
       ownPhoto: true,
+      lastCooked: { minDays: 365, maxDays: null, includeNever: true },
+      scopes: ['own'],
     },
     createdAt: now, updatedAt: now,
   });

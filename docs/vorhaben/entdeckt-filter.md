@@ -1,7 +1,7 @@
 # Vorhaben: Neue Filter für die Themen von „Für dich entdeckt“
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 16.12.2026 (Phase 2 umgesetzt, PRs offen bzw. gemergt; Phase 3 wartet auf Freigabe).
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 16.12.2026 (Phase 2 gemergt; Phase 3 als PR offen, Phase 4 wartet auf Freigabe).
 
 **Ziel:** Admins wählen die Rezepte eines Themas über die Rezepte-Regel aus (Einstellungen › Für dich entdeckt).
 Sie filtert heute nach Zutat, Speisekategorie, Kulinariktyp, Erstellt und Zuletzt gekocht. Erst werden zwei
@@ -24,6 +24,7 @@ Normalisierung, Auswertung, Rotation), `functions/handlers/discover.js` (Nachtla
 | Anzahl Zutaten | `ingredientCount {min, max}`, gezählt mit `anzahlOhneUeberschriften(liste, 'ingredient')`; 0 gilt als fehlend. |
 | Titel enthält | `titleContains {include, exclude}`, Wortteile, Vergleich über `norm`, nur der Originaltitel. |
 | Eigenes Foto | `ownPhoto`: Standardbild (images mit isDefault, sonst das erste, sonst image) ist eine http(s)-URL und steht nicht in `categoryImages`. Eingebettete data:-Bilder zählen nicht. Hält vor und nach dem Base64-Umbau (Tech-Check P34): Danach speichert ein Rezept ohne eigenes Foto gar kein Bild mehr. Gelesen werden nur Kategoriebilder mit http(s)-Link (`where` auf den Präfix, `select('image')`, `limit` 500), und nur wenn eine Regel `ownPhoto` nutzt; die Base64-Bilder werden so nicht geladen. |
+| Nie gekocht | `lastCooked.includeNever` (Häkchen „Nie gekochte Rezepte einschließen“ unter „Zuletzt gekocht“). Ohne Tage: nur nie gekochte; mit Tagen: im Zeitraum gekocht oder nie (ODER). „Aller Nutzer“: niemand hat es gekocht (kein Eintrag in `cookDates`). „Eigene“: der Besitzer der Kachel hat es nie gekocht. Weil das nicht je Nutzer gespeichert werden kann, schreibt der Nachtlauf solche Rezepte in `autoRecipeUncooked` (nur Rezept-IDs, keine Nutzer); die Rotation liest dann die Kochdaten des Listenbesitzers (`cookDates where userId == Besitzer`, `select('recipeId')`, `limit` 5000) und nur, wenn ein laufendes Thema das braucht. Am Limit gibt die Rotation kein Rezept als „nie gekocht“ aus (lieber keins als ein schon gekochtes). „Nie“ ist keine Aktion: kein Eintrag in `autoRecipeOwners`/`autoRecipeActors`, nichts für „Gefolgte“; die Kombination mit „Gefolgte“ lehnt `validateTopic` ab. Mit „Erstellt“ und „beide“ muss bei „eigene“ der Besitzer zugleich Autor sein. |
 | Editor | Gruppen „Inhalt“ (immer offen: Zutat, Speisekategorie, Kulinariktyp, Titel enthält), „Rezeptmerkmale“ (Kochdauer, Anzahl Zutaten, eigenes Foto; später In Saison, Geschmacksprofil) und „Zeit und Personen“ (Erstellt, Zuletzt gekocht, Verknüpfung, Gilt für; später nie gekocht). Zugeklappt, außer beim Öffnen ist darin etwas gesetzt; dann mit „n gesetzt“. |
 | Konsistenz | `src/utils/discoverTopicsKonsistenz.test.js` prüft, dass die Client-Normalisierung nichts verliert, was der Server auswertet (gleiche Felder, gleicher `ruleKey`, gleiches `hasRecipeRule` für alles, was `validateTopic` durchlässt). Dafür entfernt der Server jetzt auch Duplikate in Wertelisten, und der Client verträgt einen einzelnen Wert statt einer Liste. Ein neuer Filter braucht beide Seiten, sonst wird dieser Test rot. |
 | Daten nachgerechnet | Alle Abnahmezahlen lassen sich mit diesen Definitionen aus dem BigQuery-Export vom 16.12.2026 nachrechnen (siehe Abnahme). |
@@ -34,9 +35,9 @@ Normalisierung, Auswertung, Rotation), `functions/handlers/discover.js` (Nachtla
 |---|---|---|---|
 | 1 | – | Analyse | erledigt 16.12.2026 |
 | 2 | fix A | „Erstellt“ liest ISO-Datum (`createdAtMillis`), dieser Tracker | PR #3846, gemergt 16.12.2026 (Merge 723278a), Deploy-Lauf 2209 erfolgreich |
-| 2 | fix B | Kachel bleibt bis zum Ende der Anzeige gefüllt (`getRunningTopics`, `rotationRecipeIds`) | PR #3847 (offen) |
-| 2 | feat 1–4 | Kochdauer, Anzahl Zutaten, Titel enthält, eigenes Foto; Editor in Gruppen | PR #3848 (offen) |
-| 3 | feat 5 | Nie gekocht (`lastCooked.includeNever`) | offen |
+| 2 | fix B | Kachel bleibt bis zum Ende der Anzeige gefüllt (`getRunningTopics`, `rotationRecipeIds`) | PR #3847, gemergt 16.12.2026 (Merge 5b613e7), Deploy-Lauf 2211 erfolgreich |
+| 2 | feat 1–4 | Kochdauer, Anzahl Zutaten, Titel enthält, eigenes Foto; Editor in Gruppen | PR #3848, gemergt 16.12.2026 (Merge 053c88e), Deploy-Lauf 2210 erfolgreich |
+| 3 | feat 5 | Nie gekocht (`lastCooked.includeNever`, `autoRecipeUncooked`) | PR #3849 (offen) |
 | 4 | feat 6 | In Saison (`inSeason`) | offen, Trefferzahlen je Monat liefert der Eigentümer |
 | 5 | feat 7 | Geschmacksprofil (`tasteProfile`) | offen |
 
@@ -45,8 +46,12 @@ Normalisierung, Auswertung, Rotation), `functions/handlers/discover.js` (Nachtla
 - Abnahme durch den Eigentümer nach Merge und Deploy (Tabelle unten). Fehler A wirkt ab dem Nachtlauf nach dem
   Deploy vom 16.12.2026.
 
-- Filter 5 (nie gekocht): bei „eigene Aktionen“ prüft die Rotation die Kochdaten des Listenbesitzers
-  (`cookDates where userId == Besitzer`, mit `limit`). Mit „Gefolgte“ nicht kombinierbar (`validateTopic`).
+- Filter 5 (nie gekocht): Die Trefferzahl lässt sich nicht vorab nachrechnen, `cookDates` ist nicht im
+  BigQuery-Export (nur `recipes`). Abnahme deshalb am Ergebnis: ein Thema „nie gekocht“ (aller Nutzer) darf kein
+  Rezept enthalten, das in „Zuletzt gekocht“ eines anderen Themas mit Treffern auftaucht; mit „eigene“ bekommt
+  ein Nutzer auf seiner Kachel kein Rezept, das er schon gekocht hat.
+- Der Nachtlauf liest für „Zuletzt gekocht“ (und jetzt auch „nie gekocht“) weiterhin alle `cookDates` ohne
+  `limit`, wie vor diesem Vorhaben. Gemeldet, nicht geändert.
 - Filter 6 (in Saison): Hauptsaison aus `mainSeasonMonths` mit dem Monat in Europe/Berlin rechnen (Empfehlung)
   oder `currentSeasonStatus` lesen; ob eine Mindestschwelle für `seasonScore` nötig ist, entscheidet sich an den
   Trefferzahlen je Monat.
@@ -69,4 +74,5 @@ Kategoriebilder mit http-Link: keine).
 | Höchstens 5 Zutaten; ohne Drinks, Beilagen & Grundrezepte, Gebäcke & Teige, Dips & Saucen | 13 |
 | Titel enthält zitron, limon oder lemon | 12 |
 | Eigenes Foto; ohne Drinks | 47 |
+| Nie gekocht, aller Nutzer | nicht vorab nachrechenbar (siehe Offene Punkte) |
 | Schärfe ab 2 | 7 von 40 Rezepten mit Profil |

@@ -18,6 +18,9 @@
  *     ingredientIds / mealCategories / cuisines: { include: [], exclude: [] }
  *     created / lastCooked: { minDays, maxDays } = Alter in Tagen (inklusive;
  *       gleiche Werte = "genau vor n Tagen"; null = offen)
+ *     lastCooked.includeNever: true = auch nie gekochte Rezepte erfüllen
+ *       „Zuletzt gekocht" (ohne Tage: nur nie gekochte); bei 'own' zählt, ob
+ *       der Besitzer der Kachel es nie gekocht hat; nicht mit 'followed'
  *     dateMode: 'all' | 'any' – gelten beide Datumsbedingungen oder eine
  *     scopes: ['all'] | ['own'] | ['followed'] | ['own', 'followed'] –
  *       Datumsbedingungen für alle Aktionen oder nur die eigenen bzw. die der
@@ -91,6 +94,7 @@ const toDays = (value) => {
 };
 const cleanRange = (range) => ({ minDays: toDays(range?.minDays), maxDays: toDays(range?.maxDays) });
 const cleanBounds = (bounds) => ({ min: toDays(bounds?.min), max: toDays(bounds?.max) });
+const cleanLastCooked = (range) => ({ ...cleanRange(range), includeNever: range?.includeNever === true });
 
 export const RULE_SCOPES = ['own', 'followed'];
 
@@ -117,7 +121,7 @@ export const emptyRecipeRule = () => ({
   titleContains: { include: [], exclude: [] },
   ownPhoto: false,
   created: { minDays: null, maxDays: null },
-  lastCooked: { minDays: null, maxDays: null },
+  lastCooked: { minDays: null, maxDays: null, includeNever: false },
   dateMode: 'all',
   scopes: ['all'],
 });
@@ -136,7 +140,7 @@ export const normalizeRecipeRule = (rule) => ({
   titleContains: cleanFilter(rule?.titleContains),
   ownPhoto: rule?.ownPhoto === true,
   created: cleanRange(rule?.created),
-  lastCooked: cleanRange(rule?.lastCooked),
+  lastCooked: cleanLastCooked(rule?.lastCooked),
   dateMode: rule?.dateMode === 'any' ? 'any' : 'all',
   scopes: cleanScopes(rule),
 });
@@ -144,12 +148,13 @@ export const normalizeRecipeRule = (rule) => ({
 const filterActive = (f) => f.include.length > 0 || f.exclude.length > 0;
 const rangeActive = (r) => r.minDays !== null || r.maxDays !== null;
 const boundsActive = (b) => b.min !== null || b.max !== null;
+const lastCookedActive = (lc) => rangeActive(lc) || lc.includeNever;
 
 export const hasRecipeRule = (rule) => {
   const r = normalizeRecipeRule(rule);
   return filterActive(r.ingredientIds) || filterActive(r.mealCategories) || filterActive(r.cuisines)
     || boundsActive(r.cookingTime) || boundsActive(r.ingredientCount) || filterActive(r.titleContains)
-    || r.ownPhoto || rangeActive(r.created) || rangeActive(r.lastCooked);
+    || r.ownPhoto || rangeActive(r.created) || lastCookedActive(r.lastCooked);
 };
 
 /** Wie viele Kriterien einer Gruppe gesetzt sind (Editor: geöffnete Gruppen, „2 gesetzt"). */
@@ -158,7 +163,7 @@ export const countRuleCriteria = (rule) => {
   return {
     inhalt: [r.ingredientIds, r.mealCategories, r.cuisines, r.titleContains].filter(filterActive).length,
     merkmale: [boundsActive(r.cookingTime), boundsActive(r.ingredientCount), r.ownPhoto].filter(Boolean).length,
-    zeit: [r.created, r.lastCooked].filter(rangeActive).length,
+    zeit: [rangeActive(r.created), lastCookedActive(r.lastCooked)].filter(Boolean).length,
   };
 };
 
@@ -167,6 +172,13 @@ const describeRange = (label, { minDays, maxDays }) => {
   if (minDays !== null && maxDays !== null) return `${label} vor ${minDays}–${maxDays} Tagen`;
   if (minDays !== null) return `${label} vor mind. ${minDays} Tagen`;
   return `${label} vor höchstens ${maxDays} Tagen`;
+};
+
+// „nie gekocht" bzw. „gekocht vor mind. 365 Tagen oder nie"
+const describeLastCooked = (lastCooked) => {
+  if (!rangeActive(lastCooked)) return lastCooked.includeNever ? 'nie gekocht' : '';
+  const range = describeRange('gekocht', lastCooked);
+  return lastCooked.includeNever ? `${range} oder nie` : range;
 };
 
 const describeFilter = (label, f) => [
@@ -190,7 +202,7 @@ export const formatRecipeRule = (rule) => {
   const r = normalizeRecipeRule(rule);
   const dates = [
     rangeActive(r.created) ? describeRange('erstellt', r.created) : '',
-    rangeActive(r.lastCooked) ? describeRange('gekocht', r.lastCooked) : '',
+    describeLastCooked(r.lastCooked),
   ].filter(Boolean).join(r.dateMode === 'any' ? ' oder ' : ' und ');
   const ownScope = dates && !r.scopes.includes('all') ?
     ` (${r.scopes.map((s) => (s === 'own' ? 'eigene' : 'Gefolgte')).join(' + ')})` : '';
@@ -243,6 +255,9 @@ export const validateTopic = (topic) => {
     if (min !== null && max !== null && min > max) {
       return `${name}: „Mindestens" darf nicht größer sein als „Höchstens".`;
     }
+  }
+  if (rule.lastCooked.includeNever && rule.scopes.includes('followed')) {
+    return '„Nie gekochte einschließen" lässt sich nicht mit „Aktionen der Gefolgten" kombinieren.';
   }
   return '';
 };
