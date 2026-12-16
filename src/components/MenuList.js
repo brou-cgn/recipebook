@@ -13,6 +13,29 @@ import rezeptansichtTexte from '../i18n/texte/rezeptansicht';
 import bereicheTexte from '../i18n/texte/bereiche';
 import { useMenueText } from '../hooks/useMenueEventText';
 
+const istLadbareUrl = (src) => typeof src === 'string' && src !== '' && !src.startsWith('data:image/');
+
+/**
+ * Bilder der Menü-Kachel (Tech-Check P38). Ein eigenes Bild (`menu.image`) gilt in beiden
+ * Modi. Sonst die Collage aus MenuForm: `gridImage` mit hellen, `gridImageDark` mit dunklen
+ * Platzhalterflächen. Gibt es beide, kommen beide ins DOM und das Stylesheet zeigt je nach
+ * `data-theme` eines: Das Bild wechselt im selben Moment wie der Rest der Oberfläche und ist
+ * dann schon geladen. Vorher tauschte der Dark-Mode-Zustand das `src`, und der Browser zeigte
+ * die helle Collage weiter, bis die dunkle aus Storage geladen war (auf dem iPhone beim
+ * Zurückholen aus dem Hintergrund rund 2 s). Fehlt eine Variante, gilt die andere in beiden
+ * Modi. Base64-Collagen (Altbestand) werden nicht gezeigt.
+ * @returns {Array<{src: string, modus?: 'hell'|'dunkel'}>}
+ */
+export function menuKachelBilder(menu) {
+  const eigenesBild = menu.image;
+  if (eigenesBild) return [{ src: eigenesBild }];
+  const hell = istLadbareUrl(menu.gridImage) ? menu.gridImage : null;
+  const dunkel = istLadbareUrl(menu.gridImageDark) ? menu.gridImageDark : null;
+  if (hell && dunkel) return [{ src: hell, modus: 'hell' }, { src: dunkel, modus: 'dunkel' }];
+  const einzig = hell || dunkel;
+  return einzig ? [{ src: einzig }] : [];
+}
+
 function MenuList({ menus, recipes, onSelectMenu, onAddMenu, onToggleMenuFavorite, currentUser, allUsers }) {
   // Texte der Festtafel (Mehrsprachigkeit PR 6f)
   const t = useTexte(festtafelTexte);
@@ -176,18 +199,18 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, onToggleMenuFavorit
                 onClick={() => onSelectMenu(menu)}
               >
                 {(() => {
-                  const gridSrc = isDarkMode && menu.gridImageDark
-                    ? menu.gridImageDark
-                    : menu.gridImage;
-                  const displaySrc = menu.image || (gridSrc && !gridSrc.startsWith('data:image/') ? gridSrc : null);
-                  if (!displaySrc) return null;
+                  const bilder = menuKachelBilder(menu);
+                  if (bilder.length === 0) return null;
                   return (
                     <div className="menu-card-image">
-                      <img
-                        src={displaySrc}
-                        alt={menueText.name(menu)}
-                        className="menu-card-image-img"
-                      />
+                      {bilder.map(({ src, modus }) => (
+                        <img
+                          key={modus || 'einzig'}
+                          src={src}
+                          alt={menueText.name(menu)}
+                          className={modus ? `menu-card-image-img menu-card-image-img--${modus}` : 'menu-card-image-img'}
+                        />
+                      ))}
                     </div>
                   );
                 })()}
