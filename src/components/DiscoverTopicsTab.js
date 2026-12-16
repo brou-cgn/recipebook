@@ -12,6 +12,7 @@ import { useOptionalNutritionReference } from '../contexts/NutritionReferenceCon
 import { searchIngredientIds } from '../utils/ingredientIdMatching';
 import {
   MONTH_NAMES,
+  countRuleCriteria,
   deleteDiscoverTopic,
   emptyRecipeRule,
   formatDisplayDays,
@@ -198,6 +199,41 @@ function RuleRange({ title, range, onChange }) {
   );
 }
 
+// Spanne ohne Tage (Kochdauer in Minuten, Anzahl Zutaten): mindestens / höchstens, beide offen möglich.
+function RuleBounds({ title, unit, bounds, onChange }) {
+  const set = (key) => (e) => onChange({ ...bounds, [key]: e.target.value === '' ? null : e.target.value });
+  return (
+    <div className="dtt-rule-range">
+      <span className="dtt-label">{title}</span>
+      <label>
+        mindestens
+        <input type="number" min="0" inputMode="numeric" aria-label={`${title}: mindestens`}
+          value={bounds.min ?? ''} onChange={set('min')} />
+      </label>
+      <label>
+        und höchstens
+        <input type="number" min="0" inputMode="numeric" aria-label={`${title}: höchstens`}
+          value={bounds.max ?? ''} onChange={set('max')} />
+        {unit}
+      </label>
+    </div>
+  );
+}
+
+// Aufklappbare Gruppe der Rezepte-Regel. Offen, wenn beim Öffnen des Editors etwas darin gesetzt ist.
+function RuleGroup({ title, count, defaultOpen = false, children }) {
+  const [open, setOpen] = useState(defaultOpen || count > 0);
+  return (
+    <details className="dtt-rule-group" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <span className="dtt-rule-group-title">{title}</span>
+        {count > 0 && <span className="dtt-rule-group-count">{count} gesetzt</span>}
+      </summary>
+      <div className="dtt-rule-group-body">{children}</div>
+    </details>
+  );
+}
+
 function TopicRow({ topic, recipeTitles, onEdit, onDelete }) {
   const { offset, isDeleteVisible, reset, handlers } = useSwipeToDelete();
   const name = topic.rubrik || 'Thema';
@@ -267,6 +303,7 @@ function TopicEditor({ initial, allRecipes, cuisineOptions, categoryOptions, ing
   const allYear = !form.periodStart && !form.periodEnd;
   const rule = normalizeRecipeRule(form.recipeRule);
   const setRule = (patch) => set({ recipeRule: { ...rule, ...patch } });
+  const ruleCounts = countRuleCriteria(rule);
 
   const recipesById = useMemo(() => new Map(allRecipes.map((r) => [r.id, r])), [allRecipes]);
   const selected = form.recipeIds.map((id) => ({ id, title: recipesById.get(id)?.title || 'Unbekanntes Rezept' }));
@@ -413,48 +450,75 @@ function TopicEditor({ initial, allRecipes, cuisineOptions, categoryOptions, ing
         <legend className="dtt-label">Rezepte-Regel</legend>
         <p className="dtt-hint">
           Wählt zusätzlich zu den Rezepten oben weitere Rezepte aus. Verschiedene Kriterien gelten zusammen (UND);
-          mehrere Werte beim Einschließen gelten als ODER. Zutaten suchst du per Tippen (unscharf, auch mit Tippfehlern) aus der Zutaten-Referenz.
+          mehrere Werte beim Einschließen gelten als ODER.
         </p>
-        <RuleFilter title="Zutat (ingredientID)" filter={rule.ingredientIds} searchRows={ingredientRows}
-          onChange={(ingredientIds) => setRule({ ingredientIds })} />
-        <RuleFilter title="Speisekategorie" filter={rule.mealCategories} options={categoryOptions}
-          onChange={(mealCategories) => setRule({ mealCategories })} />
-        <RuleFilter title="Kulinariktyp" filter={rule.cuisines} options={cuisineOptions}
-          onChange={(cuisines) => setRule({ cuisines })} />
-        <RuleRange title="Erstellt" range={rule.created} onChange={(created) => setRule({ created })} />
-        <RuleRange title="Zuletzt gekocht" range={rule.lastCooked}
-          onChange={(lastCooked) => setRule({ lastCooked })} />
-        <label className="dtt-field">
-          <span className="dtt-label">Erstellt und Zuletzt gekocht</span>
-          <select value={rule.dateMode} onChange={(e) => setRule({ dateMode: e.target.value })}>
-            <option value="all">müssen beide zutreffen</option>
-            <option value="any">es genügt eines von beiden</option>
-          </select>
-        </label>
-        <fieldset className="dtt-field dtt-scopes">
-          <legend className="dtt-label">Gilt für</legend>
-          {[
-            ['all', 'Aktionen aller Nutzer'],
-            ['own', 'eigene Aktionen (Erstellt / Gekocht)'],
-            ['followed', 'Aktionen der Gefolgten'],
-          ].map(([value, label]) => (
-            <label key={value} className="dtt-check">
-              <input type="checkbox" checked={rule.scopes.includes(value)}
-                onChange={() => setRule({ scopes: toggleScope(rule.scopes, value) })} />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        <p className="dtt-hint">
-          „Eigene" und „Gefolgte": Alle Treffer bleiben im Thema, ausgespielt werden sie aber nur an Nutzer, die das
-          Rezept selbst erstellt bzw. gekocht haben, oder an solche, die einer Person folgen (Anfrage angenommen), die
-          es getan hat. Beides lässt sich kombinieren; „aller Nutzer" schließt die anderen aus. Von Hand ausgewählte
-          Rezepte bekommen weiterhin alle.
-        </p>
-        <p className="dtt-hint">
-          Gleiche Werte bei „mindestens" und „höchstens" bedeuten „genau vor n Tagen" (z. B. 365 = vor einem Jahr).
-          Nie gekochte Rezepte erfüllen keine Bedingung bei „Zuletzt gekocht".
-        </p>
+        <RuleGroup title="Inhalt" count={ruleCounts.inhalt} defaultOpen>
+          <RuleFilter title="Zutat (ingredientID)" filter={rule.ingredientIds} searchRows={ingredientRows}
+            onChange={(ingredientIds) => setRule({ ingredientIds })} />
+          <p className="dtt-hint">Zutaten suchst du per Tippen (unscharf, auch mit Tippfehlern) aus der Zutaten-Referenz.</p>
+          <RuleFilter title="Speisekategorie" filter={rule.mealCategories} options={categoryOptions}
+            onChange={(mealCategories) => setRule({ mealCategories })} />
+          <RuleFilter title="Kulinariktyp" filter={rule.cuisines} options={cuisineOptions}
+            onChange={(cuisines) => setRule({ cuisines })} />
+          <RuleFilter title="Titel enthält" filter={rule.titleContains}
+            onChange={(titleContains) => setRule({ titleContains })} />
+          <p className="dtt-hint">
+            Wortteile, Groß- und Kleinschreibung egal: „zitron" findet „Zitronenhuhn". Geprüft wird nur der
+            Originaltitel, keine Übersetzung. Rezepte ohne Titel erfüllen das Kriterium nie, auch beim Ausschließen.
+          </p>
+        </RuleGroup>
+        <RuleGroup title="Rezeptmerkmale" count={ruleCounts.merkmale}>
+          <RuleBounds title="Kochdauer" unit="Minuten" bounds={rule.cookingTime}
+            onChange={(cookingTime) => setRule({ cookingTime })} />
+          <p className="dtt-hint">
+            Importe ohne Zeitangabe stehen auf 30 Minuten, auch wenn das Rezept länger dauert: „höchstens 20"
+            lässt sie aus, „mindestens 30" nimmt sie mit. Rezepte ohne Kochdauer erfüllen das Kriterium nicht.
+          </p>
+          <RuleBounds title="Anzahl Zutaten" unit="Zutaten" bounds={rule.ingredientCount}
+            onChange={(ingredientCount) => setRule({ ingredientCount })} />
+          <p className="dtt-hint">Gezählt ohne Zwischenüberschriften. Rezepte ohne Zutaten erfüllen das Kriterium nicht.</p>
+          <label className="dtt-check">
+            <input type="checkbox" checked={rule.ownPhoto} onChange={(e) => setRule({ ownPhoto: e.target.checked })} />
+            Nur Rezepte mit eigenem Foto
+          </label>
+          <p className="dtt-hint">Das Standardbild ist ein hochgeladenes Foto, kein Kategoriebild.</p>
+        </RuleGroup>
+        <RuleGroup title="Zeit und Personen" count={ruleCounts.zeit}>
+          <RuleRange title="Erstellt" range={rule.created} onChange={(created) => setRule({ created })} />
+          <RuleRange title="Zuletzt gekocht" range={rule.lastCooked}
+            onChange={(lastCooked) => setRule({ lastCooked })} />
+          <label className="dtt-field">
+            <span className="dtt-label">Erstellt und Zuletzt gekocht</span>
+            <select value={rule.dateMode} onChange={(e) => setRule({ dateMode: e.target.value })}>
+              <option value="all">müssen beide zutreffen</option>
+              <option value="any">es genügt eines von beiden</option>
+            </select>
+          </label>
+          <fieldset className="dtt-field dtt-scopes">
+            <legend className="dtt-label">Gilt für</legend>
+            {[
+              ['all', 'Aktionen aller Nutzer'],
+              ['own', 'eigene Aktionen (Erstellt / Gekocht)'],
+              ['followed', 'Aktionen der Gefolgten'],
+            ].map(([value, label]) => (
+              <label key={value} className="dtt-check">
+                <input type="checkbox" checked={rule.scopes.includes(value)}
+                  onChange={() => setRule({ scopes: toggleScope(rule.scopes, value) })} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <p className="dtt-hint">
+            „Eigene" und „Gefolgte": Alle Treffer bleiben im Thema, ausgespielt werden sie aber nur an Nutzer, die das
+            Rezept selbst erstellt bzw. gekocht haben, oder an solche, die einer Person folgen (Anfrage angenommen), die
+            es getan hat. Beides lässt sich kombinieren; „aller Nutzer" schließt die anderen aus. Von Hand ausgewählte
+            Rezepte bekommen weiterhin alle.
+          </p>
+          <p className="dtt-hint">
+            Gleiche Werte bei „mindestens" und „höchstens" bedeuten „genau vor n Tagen" (z. B. 365 = vor einem Jahr).
+            Nie gekochte Rezepte erfüllen keine Bedingung bei „Zuletzt gekocht".
+          </p>
+        </RuleGroup>
       </fieldset>
 
       <label className="dtt-check">
