@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   matchesRecipeRule, computeRuleMatches, computeRuleResult, recipeAvailableToUser, ruleActorsOfRecipe, buildAttribution, normalizeRecipeRule,
-  isRotationDue, isTopicInPeriod, getActiveTopics, pickTopic, pickRecipeIds,
+  isRotationDue, isTopicInPeriod, getRunningTopics, getActiveTopics, pickTopic, pickRecipeIds,
   getProtectedRecipeIds, pickRotationRecipeIds, pruneExpiredCarriedRecipeIds, pruneStaleRecipeIds,
   ROTATION_INTERVAL_MS,
 } = require('./fuerDichEntdecktRotation');
@@ -93,6 +93,39 @@ test('active topics: in period, enabled, with assigned recipes (visibility ignor
   const active = getActiveTopics(topics, recipes, now);
   assert.deepEqual(active.map((t) => t.id), ['ok', 'allYear', 'onlyPrivate']);
   assert.deepEqual(active[0].usableRecipeIds, ['a', 'priv']);
+});
+
+test('running topics: enabled and in period, also without recipes today (Fehler B)', () => {
+  const now = on('2026-10-11');
+  const topics = [
+    {id: 'ok', recipeIds: ['a', 'gone']},
+    {id: 'noHitsToday', recipeIds: []},
+    {id: 'onlyTemp', recipeIds: ['tmp']},
+    {id: 'missing'},
+    {id: 'summer', recipeIds: ['a'], periodStart: '06-01', periodEnd: '08-31'},
+    {id: 'off', recipeIds: ['a'], isActive: false},
+  ];
+  const running = getRunningTopics(topics, recipes, now);
+  assert.deepEqual(running.map((t) => t.id), ['ok', 'noHitsToday', 'onlyTemp', 'missing']);
+  assert.deepEqual(running.map((t) => t.usableRecipeIds), [['a'], [], [], []]);
+  assert.deepEqual(getActiveTopics(topics, recipes, now).map((t) => t.id), ['ok']);
+});
+
+test('a list stays on a running topic that has no recipes today, not on a paused one (Fehler B)', () => {
+  const now = on('2026-10-11');
+  const fresh = list(now - DAY, {themeId: 'tag'});
+  // "Vor genau 365 Tagen gekocht": today nothing matches, the topic still runs.
+  const today = [{id: 'tag', recipeIds: []}, {id: 'other', recipeIds: ['a']}];
+  assert.equal(isRotationDue(fresh, now, getRunningTopics(today, recipes, now)), false);
+  // Before the fix the rotation passed the active topics: the list was due early.
+  assert.equal(isRotationDue(fresh, now, getActiveTopics(today, recipes, now)), true);
+  const paused = [{id: 'tag', recipeIds: ['a'], isActive: false}, {id: 'other', recipeIds: ['a']}];
+  assert.equal(isRotationDue(fresh, now, getRunningTopics(paused, recipes, now)), true);
+  const ended = [{id: 'tag', recipeIds: ['a'], periodStart: '06-01', periodEnd: '08-31'}];
+  assert.equal(isRotationDue(fresh, now, getRunningTopics(ended, recipes, now)), true);
+  // The display duration still ends on time.
+  const week = list(now - ROTATION_INTERVAL_MS, {themeId: 'tag'});
+  assert.equal(isRotationDue(week, now, getRunningTopics(today, recipes, now)), true);
 });
 
 test('pickTopic avoids the previous topic when there is a choice', () => {
@@ -460,6 +493,44 @@ test('pruneStaleRecipeIds: expired flag outside the topic leaves, topic recipes 
     {recipeID: 't1', flag: 'kandidat', expiresAt: new Date(now - 1000)},
   ];
   assert.deepStrictEqual(pruneStaleRecipeIds(list, {usableRecipeIds: ['t1']}, flags, now),
+      {recipeIds: ['t1'], carriedRecipeIds: []});
+});
+
+test('pruneStaleRecipeIds: recipes the rotation drew stay when the rule no longer matches them (Fehler B)', () => {
+  // Drawn yesterday as "cooked exactly 365 days ago"; today the rule matches other recipes.
+  const list = {themeId: 't1', recipeIds: ['d1', 'd2', 'keep'], rotationRecipeIds: ['d1', 'd2'],
+    carriedRecipeIds: ['keep']};
+  const now = Date.now();
+  const flags = [{recipeID: 'keep', flag: 'kandidat', expiresAt: new Date(now + 1000)}];
+  assert.strictEqual(pruneStaleRecipeIds(list, {id: 't1', usableRecipeIds: ['n1', 'n2']}, flags, now), null);
+  // A running topic without any match today leaves the list as it is, too.
+  assert.strictEqual(pruneStaleRecipeIds(list, {id: 't1', usableRecipeIds: []}, flags, now), null);
+});
+
+test('pruneStaleRecipeIds: a drawn recipe with a flag is not carried; one that was deleted leaves', () => {
+  const now = Date.now();
+  const flags = [{recipeID: 'd1', flag: 'kandidat', expiresAt: new Date(now + 1000)}];
+  const list = {themeId: 't1', recipeIds: ['d1', 'd2'], rotationRecipeIds: ['d1', 'd2'], carriedRecipeIds: []};
+  const topic = {id: 't1', usableRecipeIds: ['n1']};
+  assert.strictEqual(pruneStaleRecipeIds(list, topic, flags, now), null);
+  assert.deepStrictEqual(pruneStaleRecipeIds(list, topic, [], now, (id) => id !== 'd2'),
+      {recipeIds: ['d1'], carriedRecipeIds: []});
+});
+
+test('pruneStaleRecipeIds: a list rotated before rotationRecipeIds keeps what it drew (recipeIds minus carried)', () => {
+  const now = Date.now();
+  const flags = [{recipeID: 'keep', flag: 'kandidat', expiresAt: new Date(now + 1000)}];
+  const list = {themeId: 't1', recipeIds: ['d1', 'd2', 'keep'], carriedRecipeIds: ['keep']};
+  assert.strictEqual(pruneStaleRecipeIds(list, {id: 't1', usableRecipeIds: ['n1']}, flags, now), null);
+  // Its carried recipe still leaves once the flag has expired.
+  assert.deepStrictEqual(pruneStaleRecipeIds(list, {id: 't1', usableRecipeIds: ['n1']}, [], now),
+      {recipeIds: ['d1', 'd2'], carriedRecipeIds: []});
+});
+
+test('pruneStaleRecipeIds: drawn recipes of another topic do not count', () => {
+  // rotationRecipeIds belong to the topic named in themeId only.
+  const list = {themeId: 'alt', recipeIds: ['d1', 't1'], rotationRecipeIds: ['d1']};
+  assert.deepStrictEqual(pruneStaleRecipeIds(list, {id: 't1', usableRecipeIds: ['t1']}, []),
       {recipeIds: ['t1'], carriedRecipeIds: []});
 });
 
