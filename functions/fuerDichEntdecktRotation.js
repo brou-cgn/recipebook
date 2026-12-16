@@ -60,19 +60,21 @@ const toMillis = (value) => {
 /**
  * @param {Object} list
  * @param {number} [now]
- * @param {Array<Object>|null} [activeTopics] - when given, a list whose current
- *   topic (`themeId`) is no longer among them is due early, so an expired
- *   topic does not linger for the rest of the week.
+ * @param {Array<Object>|null} [runningTopics] - topics a list may keep showing
+ *   (see getRunningTopics). When given, a list whose current topic (`themeId`)
+ *   is no longer among them is due early, so a paused or expired topic does not
+ *   linger for the rest of the week. A topic without matches today is still
+ *   running: its lists keep their recipes until the display duration ends.
  */
-const isRotationDue = (list, now = Date.now(), activeTopics = null) => {
+const isRotationDue = (list, now = Date.now(), runningTopics = null) => {
   if (!list || list.systemKey !== SYSTEM_KEY) return false;
   // Lists rotated before topics existed (no themeId) switch over on the next
   // run instead of waiting out the week.
   if (!list.themeId) return true;
-  if (activeTopics && !activeTopics.some((topic) => topic.id === list.themeId)) return true;
+  if (runningTopics && !runningTopics.some((topic) => topic.id === list.themeId)) return true;
   const last = toMillis(list.rotatedAt);
   if (last === null) return true;
-  const topic = activeTopics && activeTopics.find((t) => t.id === list.themeId);
+  const topic = runningTopics && runningTopics.find((t) => t.id === list.themeId);
   const interval = topic ? getDisplayDays(topic) * DAY_MS - RUN_TOLERANCE_MS : ROTATION_INTERVAL_MS;
   return now - last >= interval;
 };
@@ -394,12 +396,13 @@ const buildAttribution = (topic, recipeIds, followedIds) => {
 };
 
 /**
- * Topics that may be rotated in right now: enabled, in period, with at least
- * one recipe assigned to them (visibility is NOT checked here - it depends on
- * the user, see isVisibleToUser). Each result carries the usable recipe IDs:
- * the topic's `recipeIds` (hand-picked plus those the rule added).
+ * Topics that are running right now: enabled and in period, whether or not
+ * they have a recipe today. A list keeps its topic and recipes while the topic
+ * runs (see isRotationDue, pruneStaleRecipeIds). Each result carries the usable
+ * recipe IDs: the topic's `recipeIds` (hand-picked plus those the rule added)
+ * that exist and are no pending import; possibly none.
  */
-const getActiveTopics = (topics, recipes, now = Date.now()) => {
+const getRunningTopics = (topics, recipes, now = Date.now()) => {
   const visible = new Set(recipes.filter(isAssignable).map((r) => r.id));
   return (topics || [])
       .filter((topic) => topic && topic.isActive !== false && isTopicInPeriod(topic, now))
@@ -408,9 +411,16 @@ const getActiveTopics = (topics, recipes, now = Date.now()) => {
         const picked = (Array.isArray(topic.recipeIds) ? topic.recipeIds : [])
             .filter((id) => visible.has(id));
         return {...topic, usableRecipeIds: [...new Set(picked)]};
-      })
-      .filter((topic) => topic.usableRecipeIds.length > 0);
+      });
 };
+
+/**
+ * Topics that may be rotated in right now: running (see getRunningTopics) and
+ * with at least one recipe assigned to them (visibility is NOT checked here -
+ * it depends on the user, see isVisibleToUser).
+ */
+const getActiveTopics = (topics, recipes, now = Date.now()) =>
+  getRunningTopics(topics, recipes, now).filter((topic) => topic.usableRecipeIds.length > 0);
 
 /**
  * Why a topic is not part of the rotation (for the log): inactive, outside its
@@ -557,26 +567,48 @@ const pruneExpiredCarriedRecipeIds = (list, flagDocs, now = Date.now()) => {
 };
 
 /**
+ * Recipes the list's current rotation drew from its topic. They stay on the
+ * list until the display duration ends, even when the rule no longer matches
+ * them ("cooked exactly 365 days ago" matches other recipes tomorrow).
+ * `rotationRecipeIds` is written by the rotation. A list rotated before that
+ * field existed but after `carriedRecipeIds` did holds exactly the drawn
+ * recipes plus the carried ones; older lists have neither and are cleaned up
+ * against the topic as before (their carry-overs may have lost their flags).
+ */
+const drawnRecipeIds = (list, topic) => {
+  if (!list || !topic || !list.themeId || list.themeId !== topic.id) return [];
+  if (Array.isArray(list.rotationRecipeIds)) return list.rotationRecipeIds;
+  if (!Array.isArray(list.carriedRecipeIds) || !Array.isArray(list.recipeIds)) return [];
+  const carried = new Set(list.carriedRecipeIds);
+  return list.recipeIds.filter((id) => !carried.has(id));
+};
+
+/**
  * Cleans up a list against its current topic, independent of
  * `carriedRecipeIds` (lists rotated before that field existed carry stale
  * recipes that field does not know, and their swipe flag documents may be gone).
- * A recipe stays if it belongs to the list's current topic or still has a valid
- * 'kandidat' flag; everything else leaves the list. `carriedRecipeIds` is
- * rewritten to the protected recipes outside the topic.
- * @param {Object} list - with `recipeIds` and optionally `carriedRecipeIds`
- * @param {Object|null} topic - the list's current topic (`usableRecipeIds`);
+ * A recipe stays if it belongs to the list's current topic, was drawn by the
+ * current rotation (drawnRecipeIds) or still has a valid 'kandidat' flag;
+ * everything else leaves the list. `carriedRecipeIds` is rewritten to the
+ * protected recipes that stay only for their flag.
+ * @param {Object} list - with `recipeIds`, optionally `carriedRecipeIds`,
+ *   `rotationRecipeIds` and `themeId`
+ * @param {Object|null} topic - the list's current topic (`id`, `usableRecipeIds`);
  *   null = unknown, then nothing is removed
  * @param {Array<Object>} flagDocs - recipeSwipeFlags data of ONE list
  * @param {number} [now]
+ * @param {function(string): boolean} [isAssignableId] - whether a recipe still
+ *   exists and is no pending import; a drawn recipe that fails it leaves the list
  * @return {{recipeIds: string[], carriedRecipeIds: string[]}|null} null = nothing to change
  */
-const pruneStaleRecipeIds = (list, topic, flagDocs, now = Date.now()) => {
+const pruneStaleRecipeIds = (list, topic, flagDocs, now = Date.now(), isAssignableId = () => true) => {
   if (!list || !topic || !Array.isArray(topic.usableRecipeIds)) return null;
   const recipeIds = Array.isArray(list.recipeIds) ? list.recipeIds : [];
   const topicIds = new Set(topic.usableRecipeIds);
+  const drawn = new Set(drawnRecipeIds(list, topic).filter((id) => isAssignableId(id)));
   const protectedIds = new Set(getProtectedRecipeIds(flagDocs, now));
-  const kept = recipeIds.filter((id) => topicIds.has(id) || protectedIds.has(id));
-  const carried = kept.filter((id) => protectedIds.has(id) && !topicIds.has(id));
+  const kept = recipeIds.filter((id) => topicIds.has(id) || drawn.has(id) || protectedIds.has(id));
+  const carried = kept.filter((id) => protectedIds.has(id) && !topicIds.has(id) && !drawn.has(id));
   const oldCarried = Array.isArray(list.carriedRecipeIds) ? list.carriedRecipeIds : [];
   const same = kept.length === recipeIds.length && carried.length === oldCarried.length &&
     carried.every((id) => oldCarried.includes(id));
@@ -595,6 +627,7 @@ module.exports = {
   isAssignable,
   isVisibleToUser,
   isTopicInPeriod,
+  getRunningTopics,
   getDisplayDays,
   DEFAULT_DISPLAY_DAYS,
   normalizeRecipeRule,

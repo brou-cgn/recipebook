@@ -90,6 +90,9 @@ test('fills a new list with recipes of a topic and stamps rotatedAt', async () =
   assert.equal(data.themeLabel, 'Saison');
   assert.equal(data.themeImage, 'https://img/kuerbis.jpg');
   assert.deepEqual([...data.recipeIds].sort(), ['r1', 'r2']);
+  // Drawn from the topic: they stay until the display duration ends.
+  assert.deepEqual([...data.rotationRecipeIds].sort(), ['r1', 'r2']);
+  assert.deepEqual(data.carriedRecipeIds, []);
   assert.equal(data.rotatedAt, serverTimestamp);
 });
 

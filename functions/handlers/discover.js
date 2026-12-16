@@ -8,7 +8,7 @@ const {onDocumentCreated} = require('firebase-functions/v2/firestore');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {getMessaging} = require('firebase-admin/messaging');
 const {countNewRecipes, sendFuerDichEntdecktPush} = require('../fuerDichEntdecktPush');
-const {isRotationDue, getProtectedRecipeIds, pruneExpiredCarriedRecipeIds, pruneStaleRecipeIds, pickRotationRecipeIds, getActiveTopics, normalizeRecipeRule, hasRecipeRule, ruleKey, computeRuleResult, recipeAvailableToUser, usesFollowedScope, buildAttribution, mergeRuleMatches, explainTopicExclusion, isVisibleToUser, pickTopic, SYSTEM_KEY: FUER_DICH_ENTDECKT_KEY} = require('../fuerDichEntdecktRotation');
+const {isRotationDue, getProtectedRecipeIds, pruneExpiredCarriedRecipeIds, pruneStaleRecipeIds, pickRotationRecipeIds, getRunningTopics, getActiveTopics, isAssignable, normalizeRecipeRule, hasRecipeRule, ruleKey, computeRuleResult, recipeAvailableToUser, usesFollowedScope, buildAttribution, mergeRuleMatches, explainTopicExclusion, isVisibleToUser, pickTopic, SYSTEM_KEY: FUER_DICH_ENTDECKT_KEY} = require('../fuerDichEntdecktRotation');
 
 /**
  * Applies the topics' `recipeRule`s: the matching recipes (visibility is
@@ -114,7 +114,11 @@ exports.refreshDiscoverTopicRuleMatches = onSchedule(
  * Loads what a rotation needs: topics (with stale rule matches refreshed),
  * recipes, groups for the visibility check and the topics relevant today.
  * Shared by the weekly rotation and the rotation of a freshly created list.
- * @return {Promise<{recipes: Array<Object>, recipesById: Map, groupsById: Map, activeTopics: Array<Object>}>}
+ * `runningTopics` are enabled and in period, with or without recipes today
+ * (a list keeps such a topic until its display duration ends); `activeTopics`
+ * are those of them that can be drawn (at least one recipe).
+ * @return {Promise<{recipes: Array<Object>, recipesById: Map, groupsById: Map,
+ *   runningTopics: Array<Object>, activeTopics: Array<Object>}>}
  */
 const loadFuerDichEntdecktRotationContext = async (db) => {
   const [topicsSnap, recipesSnap, groupsSnap] = await Promise.all([
@@ -145,6 +149,7 @@ const loadFuerDichEntdecktRotationContext = async (db) => {
     });
   }
 
+  const runningTopics = getRunningTopics(topics, recipes);
   const activeTopics = getActiveTopics(topics, recipes);
   topics
       .filter((t) => !activeTopics.some((a) => a.id === t.id))
@@ -154,6 +159,7 @@ const loadFuerDichEntdecktRotationContext = async (db) => {
     recipes,
     recipesById: new Map(recipes.map((r) => [r.id, r])),
     groupsById,
+    runningTopics,
     activeTopics,
   };
 };
@@ -205,9 +211,13 @@ const rotateFuerDichEntdecktList = async (db, listDoc, context, now = Date.now()
   // Kept only for their flag (not part of the new topic): removed again once it expires.
   const topicIds = new Set(topic.usableRecipeIds);
   const carriedRecipeIds = recipeIds.filter((id) => protectedIds.includes(id) && !topicIds.has(id));
+  // Drawn from the topic: they stay until the display duration ends, even when
+  // the rule no longer matches them (see pruneStaleRecipeIds).
+  const rotationRecipeIds = recipeIds.filter((id) => topicIds.has(id));
   await listDoc.ref.update({
     recipeIds,
     carriedRecipeIds,
+    rotationRecipeIds,
     description: topic.beschreibung || '',
     themeLabel: topic.rubrik || '',
     themeImage: topic.imageUrl || '',
@@ -256,17 +266,21 @@ exports.rotateFuerDichEntdecktLists = onSchedule(
       const context = await loadFuerDichEntdecktRotationContext(db);
       // Recipes outside the list's topic without a valid 'kandidat' flag leave
       // the tile (also old carry-overs that predate `carriedRecipeIds`, whose
-      // flag documents may be gone). Unknown topic: only the carried recipes.
+      // flag documents may be gone) - except those the current rotation drew:
+      // they stay until the display duration ends, even if the rule no longer
+      // matches them today. A running topic without matches today still counts.
+      // Unknown topic: only the carried recipes.
+      const isAssignableId = (id) => isAssignable(context.recipesById.get(id));
       for (const listDoc of listsSnap.docs) {
         const data = listDoc.data();
-        const topic = context.activeTopics.find((t) => t.id === data.themeId) || null;
+        const topic = context.runningTopics.find((t) => t.id === data.themeId) || null;
         const hasCarried = Array.isArray(data.carriedRecipeIds) && data.carriedRecipeIds.length > 0;
         if (!topic && !hasCarried) continue;
         const flagsSnap = await db.collection('recipeSwipeFlags')
             .where('listID', '==', listDoc.id).where('flag', '==', 'kandidat').get();
         const flagDocs = flagsSnap.docs.map((d) => d.data());
         const pruned = topic ?
-          pruneStaleRecipeIds(data, topic, flagDocs) :
+          pruneStaleRecipeIds(data, topic, flagDocs, Date.now(), isAssignableId) :
           pruneExpiredCarriedRecipeIds(data, flagDocs);
         if (pruned) await listDoc.ref.update(pruned);
       }
@@ -277,7 +291,7 @@ exports.rotateFuerDichEntdecktLists = onSchedule(
 
       const now = Date.now();
       const dueLists = listsSnap.docs
-          .filter((d) => isRotationDue(d.data(), now, context.activeTopics));
+          .filter((d) => isRotationDue(d.data(), now, context.runningTopics));
       if (dueLists.length === 0) {
         console.log('rotateFuerDichEntdecktLists: no list due');
         return;
@@ -314,7 +328,7 @@ exports.fillNewFuerDichEntdecktList = onDocumentCreated(
       }
       // Re-read: the client may have written recipeIds/rotatedAt since the event.
       const listDoc = await db.collection('groups').doc(event.params.groupId).get();
-      if (!listDoc.exists || !isRotationDue(listDoc.data(), Date.now(), context.activeTopics)) return;
+      if (!listDoc.exists || !isRotationDue(listDoc.data(), Date.now(), context.runningTopics)) return;
       const filled = await rotateFuerDichEntdecktList(db, listDoc, context, Date.now(), false);
       console.log(`fillNewFuerDichEntdecktList: list ${event.params.groupId}: ${filled ? 'filled' : 'left empty'}`);
     }
