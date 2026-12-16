@@ -227,6 +227,20 @@
   display: block;
 }
 
+/* Collage in hell und dunkel (Tech-Check P38): Beide sind geladen, data-theme zeigt eine.
+   So wechselt das Bild mit dem Rest der Oberfläche, ohne erst nachzuladen. */
+.menu-card-image-img--dunkel {
+  display: none;
+}
+
+[data-theme="dark"] .menu-card-image-img--hell {
+  display: none;
+}
+
+[data-theme="dark"] .menu-card-image-img--dunkel {
+  display: block;
+}
+
 .menu-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
