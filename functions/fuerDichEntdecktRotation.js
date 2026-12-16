@@ -57,6 +57,25 @@ const toMillis = (value) => {
   return typeof value === 'number' ? value : null;
 };
 
+// ISO 8601 as written by toISOString() and the old date import ("2020-11-13T00:00:00.000Z"),
+// also without time or with an offset. Other text is not guessed at: Date.parse would
+// accept engine-specific formats such as "Nov 13 2020".
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+
+/**
+ * A recipe's `createdAt` in ms: Firestore Timestamp, Date, number or ISO text
+ * (115 of 277 recipes on 16.12.2026 carry ISO text, see RecipeForm.js and
+ * recipeVersioning.js). Invalid or other text gives null. Only for createdAt:
+ * rotatedAt and expiresAt are always Timestamps and keep using toMillis.
+ */
+const createdAtMillis = (value) => {
+  if (typeof value !== 'string') return toMillis(value);
+  const text = value.trim();
+  if (!ISO_DATE.test(text)) return null;
+  const ms = Date.parse(text);
+  return Number.isNaN(ms) ? null : ms;
+};
+
 /**
  * @param {Object} list
  * @param {number} [now]
@@ -209,7 +228,7 @@ const matchesContentFilters = (recipe, r) =>
 const matchesDateCriteria = (recipe, r, lastCookedMs, now, createdOk = true) => {
   const checks = [];
   if (rangeActive(r.created)) {
-    checks.push(createdOk && inAgeRange(r.created, toMillis(recipe.createdAt), now));
+    checks.push(createdOk && inAgeRange(r.created, createdAtMillis(recipe.createdAt), now));
   }
   if (rangeActive(r.lastCooked)) checks.push(inAgeRange(r.lastCooked, lastCookedMs, now));
   if (checks.length === 0) return true;
@@ -256,7 +275,7 @@ const ruleActorsOfRecipe = (recipe, rule, lastCookedByUser = new Map(), now = Da
   if (!hasRecipeRule(rule) || !matchesContentFilters(recipe, r)) return actors;
   const candidates = new Set(lastCookedByUser.keys());
   if (recipe.authorId) candidates.add(recipe.authorId);
-  const createdMs = toMillis(recipe.createdAt);
+  const createdMs = createdAtMillis(recipe.createdAt);
   candidates.forEach((userId) => {
     const isAuthor = recipe.authorId === userId;
     const cookedMs = lastCookedByUser.get(userId) ?? null;
@@ -585,6 +604,7 @@ const pruneStaleRecipeIds = (list, topic, flagDocs, now = Date.now()) => {
 
 module.exports = {
   SYSTEM_KEY,
+  createdAtMillis,
   pruneStaleRecipeIds,
   getProtectedRecipeIds,
   pruneExpiredCarriedRecipeIds,
