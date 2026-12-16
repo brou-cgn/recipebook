@@ -658,12 +658,44 @@ Dies wird beim Import in das Recipe-Format konvertiert:
   ingredients: aiResult.ingredients,
   steps: aiResult.steps,
   portionen: aiResult.servings,
-  kochdauer: parseInt(aiResult.prepTime) || parseInt(aiResult.cookTime),
+  kochdauer: kochdauerAus(aiResult.prepTime, aiResult.cookTime), // fehlt ohne Zeit
   kulinarik: [aiResult.cuisine],
   schwierigkeit: aiResult.difficulty,
   speisekategorie: aiResult.category
 }
 ```
+
+#### Kochdauer
+
+`kochdauer` ist **Vorbereitung + Garen in Minuten, ohne Ruhe-, Kühl-, Geh- und Marinierzeit**. Ist keine Zeit
+bekannt, fehlt das Feld; einen Ersatzwert (früher 30) gibt es nicht. Der Helfer steht zweimal mit gleichen
+Ergebnissen: `functions/shared/kochdauer.js` (Server) und `src/utils/kochdauer.js` (Client), geprüft durch
+`src/utils/kochdauer.test.js`.
+
+- `minutenAus(wert)` liest Zahlen, „30 min“, „1 Std. 30 Min.“, „1,5 Std.“, „PT1H30M“; bei Spannen wie
+  „30-40 Minuten“ gilt der kleinere Wert. Hier wird nicht gerundet.
+- `kochdauerAus(vorbereitung, garen)` addiert beide Zeiten, nimmt sonst die eine, sonst `null`, und **rundet die
+  Summe immer auf**: bis 45 Minuten auf 5er-Schritte, bis 120 auf 15er, bis 300 auf 30er, darüber auf 60er
+  (41 → 45, 46 → 60, 121 → 150, 301 → 360).
+- Nicht gerundet werden von Hand eingetragene Werte, eine ausdrücklich übergebene `kochdauer` bei
+  `addRecipeViaAPI` und die Werte aus dem CSV-Import.
+
+Gemini liefert `zubereitungszeit` und `kochzeit` getrennt. Was hineingehört, regelt `ZEITEN_REGEL`
+(`functions/shared/kochdauer.js`). Sie wird im Code hinter den Prompt aus den Einstellungen gehängt, an denselben
+Stellen wie die Regel zu Zwischenüberschriften, und geht dem Beispiel im Prompt vor:
+- `zubereitungszeit` = aktive Vorbereitung ohne Garen, `kochzeit` = Kochen, Braten, Backen; Ruhezeiten in keinem Feld.
+- Nennt die Quelle die Kochzeit ausdrücklich, wird eine Gesamtzeit nicht benutzt.
+- Gibt es eine Gesamtzeit, aber keine Kochzeit: erst die Ruhezeiten aus Quelle und Schritten abziehen; mit
+  Zubereitungszeit ist `kochzeit` = Rest minus Zubereitungszeit (wenn größer 0, sonst `null`), ohne kommt der Rest
+  ganz in `zubereitungszeit`.
+- Stehen Zeiten nur in den Schritten: `kochzeit` = Summe der nacheinander laufenden Garzeiten (parallele einmal),
+  `zubereitungszeit` in 5er-Schritten geschätzt. Steht nirgends eine Zeit: beide `null`.
+
+JSON-LD wertet der Server nicht selbst aus, sondern gibt Zubereitungs-, Koch- und Gesamtzeit als Text an Gemini
+(`functions/shared/htmlExtraction.js`). Der Client-Parser `parseJsonLdRecipe` rechnet ohne `cookTime` mit
+`totalTime` minus `prepTime`. Die Text-Parser ohne KI (`parseOcrText`, Notion) addieren Zubereitungs- und Kochzeit,
+ignorieren Ruhezeiten und nehmen die Gesamtzeit (ohne Ruhezeiten) nur, wenn beide fehlen; eine Zeile „Kochdauer:“
+gilt unverändert.
 
 ### Styling
 
@@ -787,7 +819,9 @@ The CSV import feature allows users to import multiple recipes at once from a CS
 - **Kulinarik**: Cuisine types (comma-separated, e.g., "Italienisch,Klassisch")
 - **Speisenkategorie**: Meal categories (comma-separated, e.g., "Hauptgericht,Vegetarisch")
 - **Portionen**: Portion size with unit (e.g., "4 Portionen", "6 Personen")
-- **Zubereitung**: Cooking time in minutes
+- **Zubereitung**: Kochdauer in Minuten. Die Spalte muss **Vorbereitung + Garen** enthalten (ohne Ruhe-, Kühl-,
+  Geh- und Marinierzeit). Der Wert wird unverändert übernommen, nicht gerundet; ist die Zelle leer oder keine Zahl,
+  fehlt die Kochdauer (kein Ersatzwert 30).
 - **Schwierigkeit**: Difficulty level (1-5 stars)
 
 #### Special Formatting
@@ -846,7 +880,7 @@ German special characters (ä, ö, ü, ß, Ä, Ö, Ü) are fully supported and w
 | Kulinarik | kulinarik | Array | Split by comma |
 | Speisenkategorie | speisekategorie | Array | Split by comma |
 | Portionen | portionen, portionUnitId | Number, String | Parsed to extract number and unit |
-| Zubereitung | kochdauer | Number | In minutes |
+| Zubereitung | kochdauer | Number | Vorbereitung + Garen in Minuten, unverändert; leer: Feld fehlt |
 | Schwierigkeit | schwierigkeit | Number | 1-5 range |
 | Zutat1-31 | ingredients | Array | Objects with {type, text} |
 | Zubereitungsschritt1-27 | steps | Array | Objects with {type, text} |
@@ -1159,7 +1193,7 @@ The parser recognizes these field names (in both German and English):
 | **portionen** | servings, portions | Number of servings | number (default: 4) |
 | **kulinarik** | cuisine, küche | Cuisine type(s) | string or array |
 | **schwierigkeit** | difficulty | Difficulty level | number 1-5 (default: 3) |
-| **kochdauer** | cookingTime, zeit, time | Cooking time in minutes | number (default: 30) |
+| **kochdauer** | cookingTime, zeit, time | Vorbereitung + Garen in Minuten | number (ohne Angabe fehlt das Feld) |
 | **speisekategorie** | category, type, kategorie | Meal category | string |
 | **image** | foto, photo, bild | Image URL | string |
 
@@ -1225,6 +1259,17 @@ The parser extracts numbers from time fields:
 ```
 
 becomes: `kochdauer: 45`
+
+Zubereitungszeit und Kochzeit werden addiert (und aufgerundet, siehe „Kochdauer“ oben), Ruhe-, Kühl-, Geh- und
+Marinierzeit zählen nicht, eine Gesamtzeit nur, wenn beide fehlen:
+
+```markdown
+**Zubereitungszeit:** 20 Minuten
+**Kochzeit:** 1 Std. 30 Min.
+**Ruhezeit:** 12 Std.
+```
+
+becomes: `kochdauer: 120`. Ohne Zeitangabe fehlt `kochdauer`.
 
 #### Difficulty Levels
 
@@ -1814,7 +1859,8 @@ To get the best results when scanning recipes:
 
 **Properties:**
 - Servings: `Portionen: 4`, `Servings: 4`, `für 8 Personen`
-- Time: `Kochdauer: 30`, `Zeit: 45`, `Time: 60`
+- Time: `Zubereitungszeit: 15 Min.` + `Kochzeit: 30 Min.` (addiert), `Kochdauer: 45` (unverändert),
+  `Gesamtzeit: 1 Std.` (nur ohne die beiden); `Ruhezeit: …` zählt nicht
 - Difficulty: `Schwierigkeit: 3`, `Difficulty: 2`
 - Cuisine: `Kulinarik: Italienisch`, `Cuisine: Italian`
 - Category: `Kategorie: Hauptgericht`, `Category: Main Course`

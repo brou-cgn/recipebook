@@ -95,6 +95,7 @@
 import { validateOcrResult } from './ocrValidation';
 import { autoClassifyText } from './ocrClassifier';
 import { mitUeberschriften, istUeberschrift, bereinigeUeberschrift, UEBERSCHRIFT_PRAEFIX } from './rezeptUeberschriften';
+import { kochdauerAus, kochdauerAusAngaben, sammleZeit, zeitArt, zeitAusZeile } from './kochdauer';
 
 /**
  * Tags that should be automatically added as Kulinarik categories.
@@ -134,11 +135,8 @@ export function extractKulinarikFromTags(tags) {
  * @returns {Object} - Recipe object ready for onImport()
  */
 export function buildRecipeFromAiResult(aiResult, authorId = '', sourceUrl = '') {
-  const parseTime = (timeStr) => {
-    if (!timeStr) return 0;
-    const numMatch = String(timeStr).match(/\d+/);
-    return numMatch ? parseInt(numMatch[0], 10) : 0;
-  };
+  // Vorbereitung + Garen, aufgerundet (kochdauer.js); ohne bekannte Zeit fehlt das Feld
+  const kochdauer = kochdauerAus(aiResult.prepTime, aiResult.cookTime);
 
   // The Cloud Functions map the AI cuisine onto the configured types and send
   // all matches as `cuisines`; `cuisine` alone is the first one (older shape).
@@ -160,7 +158,7 @@ export function buildRecipeFromAiResult(aiResult, authorId = '', sourceUrl = '')
     ingredients: mitUeberschriften(aiResult.ingredients, 'ingredient'),
     steps: mitUeberschriften(aiResult.steps, 'step'),
     portionen: aiResult.servings || 4,
-    kochdauer: parseTime(aiResult.prepTime) || parseTime(aiResult.cookTime) || 30,
+    ...(kochdauer ? { kochdauer } : {}),
     kulinarik: [...kulinarikSet],
     ...(kulinarikVorschlag.length > 0 ? { kulinarikVorschlag } : {}),
     schwierigkeit: aiResult.difficulty || 3,
@@ -189,7 +187,6 @@ export function parseOcrText(text, lang = 'de') {
     portionen: 4,
     kulinarik: [],
     schwierigkeit: 3,
-    kochdauer: 30,
     speisekategorie: '',
     ingredients: [],
     steps: [],
@@ -203,12 +200,22 @@ export function parseOcrText(text, lang = 'de') {
   let currentSection = null;
   let titleFound = false;
   let rawStepLines = []; // Collect raw step lines for intelligent merging
+  // Zeitangaben nach Art (Vorbereitung, Garen, Ruhe, Gesamt, Kochdauer); daraus am Ende die kochdauer
+  const zeiten = {};
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     
     // Skip standalone bullet points
     if (isStandaloneBulletPoint(line)) {
+      continue;
+    }
+
+    // Zeitangabe („Zubereitungszeit: 15 Min.“, „Koch-/Backzeit: 30 Min.“) vor Titel und Abschnitten prüfen:
+    // „Zubereitungszeit“ beginnt wie der Abschnitt „Zubereitung“ und ging sonst verloren.
+    const zeit = zeitAusZeile(line);
+    if (zeit) {
+      sammleZeit(zeiten, zeit);
       continue;
     }
     
@@ -265,6 +272,13 @@ export function parseOcrText(text, lang = 'de') {
   // Process any remaining step lines
   if (rawStepLines.length > 0) {
     recipe.steps = mergeStepLines(rawStepLines);
+  }
+
+  // Vorbereitung + Garen (aufgerundet), Ruhezeit nie; die Gesamtzeit nur, wenn beide fehlen. Ohne Zeit fehlt das Feld.
+  const kochdauer = kochdauerAusAngaben(zeiten);
+  if (kochdauer) {
+    recipe.kochdauer = kochdauer;
+    recipe._detected.kochdauer = true;
   }
 
   // Fallback: if no title found, use generic title
@@ -426,14 +440,8 @@ function applyProperty(recipe, key, value) {
     return;
   }
   
-  // Kochdauer / Cooking time
-  if (key.includes('kochdauer') || key.includes('dauer') || 
-      key.includes('zeit') || key.includes('time') || key.includes('cook')) {
-    const num = extractNumber(value);
-    if (num) {
-      recipe.kochdauer = num;
-      recipe._detected.kochdauer = true;
-    }
+  // Zeitangaben wertet parseOcrText über zeitAusZeile aus; hier bleibt eine ohne lesbare Zeit liegen
+  if (zeitArt(key)) {
     return;
   }
   

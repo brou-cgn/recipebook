@@ -138,6 +138,27 @@ Slow,120,Ingredient,Step`;
       expect(recipes[2].kochdauer).toBe(120);
     });
 
+    test('Zubereitung: Werte unverändert (nicht aufgerundet), leer oder ohne Zahl kein Feld statt 30', async () => {
+      const csv = `Name,Zubereitung,Zutat1,Zubereitungsschritt1
+Krumm,37,Ingredient,Step
+Leer,,Ingredient,Step
+Text,keine Angabe,Ingredient,Step
+Null,0,Ingredient,Step`;
+
+      const recipes = await parseBulkCSV(csv);
+
+      expect(recipes[0].kochdauer).toBe(37);
+      expect(recipes[1]).not.toHaveProperty('kochdauer');
+      expect(recipes[2]).not.toHaveProperty('kochdauer');
+      expect(recipes[3]).not.toHaveProperty('kochdauer');
+    });
+
+    test('ohne Spalte Zubereitung keine Kochdauer', async () => {
+      const recipes = await parseBulkCSV(`Name,Zutat1,Zubereitungsschritt1
+Ohne,Ingredient,Step`);
+      expect(recipes[0]).not.toHaveProperty('kochdauer');
+    });
+
     test('stores author name and created date', async () => {
       const csv = `Name,Erstellt am,Erstellt von,Zutat1,Zubereitungsschritt1
 Test Recipe,2024-01-15,Max Mustermann,Ingredient,Step`;
