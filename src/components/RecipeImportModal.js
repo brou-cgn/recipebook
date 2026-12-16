@@ -5,7 +5,6 @@ import Button from './Button';
 import RowIconButton from './RowIconButton';
 import CloseThinIcon from './icons/CloseThinIcon';
 import { parseBulkCSV } from '../utils/csvBulkImport';
-import { getImageForCategories } from '../utils/categoryImages';
 import { useTexte } from '../contexts/SpracheContext';
 import { importTextAnzeige } from '../utils/importAnzeige';
 import rezeptimportTexte from '../i18n/texte/rezeptimport';
@@ -93,8 +92,8 @@ function RecipeImportModal({ onImport, onBulkImport, onCancel }) {
       // Read file with proper encoding detection for umlauts
       const text = await readCSVFileWithEncoding(file);
       
-      // Parse CSV with category image support (parseBulkCSV is now async)
-      const recipes = await parseBulkCSV(text, '', getImageForCategories);
+      // Ohne Kategoriebild: die Anzeige leitet es ab (Tech-Check P34, PR 2b)
+      const recipes = await parseBulkCSV(text, '');
       
       // Store parsed recipes for later import when button is clicked
       setCsvRecipes(recipes);

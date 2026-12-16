@@ -10,6 +10,7 @@ import MobileSearchOverlay from './components/MobileSearchOverlay';
 import BottomNavigation from './components/BottomNavigation';
 import ConfirmDialog from './components/ConfirmDialog';
 import { recipeHasContent } from './utils/recipeContent';
+import { vorschaubildVeraltet } from './utils/rezeptBilder';
 import CookingSessionDock from './components/CookingSessionDock';
 import {
   loginUser, 
@@ -1658,7 +1659,9 @@ function App() {
 
         // Automatically clear WhatsApp thumbnail when the default image changes,
         // so it gets regenerated from the new default image on the next share.
-        const shouldClearThumbnail = Boolean(updates.image) && updates.image !== editingRecipe.image && Boolean(editingRecipe.imageThumbnail);
+        // Auch, wenn das Bild wegfällt (etwa ein gespeichertes Kategoriebild, Tech-Check P34):
+        // Sonst zeigte das Teilen weiter das alte Vorschaubild.
+        const shouldClearThumbnail = vorschaubildVeraltet(updates.image, editingRecipe);
         if (shouldClearThumbnail) {
           await deleteRecipeThumbnail(editingRecipe.imageThumbnail);
         }

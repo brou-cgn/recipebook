@@ -121,6 +121,60 @@ export function rezeptHauptbildUrl(rezept, kategorieBilder) {
   return rezeptHauptbild(rezept, kategorieBilder)?.url || null;
 }
 
+/**
+ * Ob url exakt einem der Kategoriebilder entspricht (ein im Rezept gespeichertes Kategoriebild).
+ * @param {string} url
+ * @param {Array} kategorieBilder
+ * @returns {boolean}
+ */
+export function istKategoriebildUrl(url, kategorieBilder = bekannteKategorieBilder()) {
+  return Boolean(url) && kategorieBilder.some((kategorieBild) => kategorieBild?.image === url);
+}
+
+/**
+ * Werte für image und images beim Speichern eines Rezepts (Tech-Check P34, PR 2b): ohne Kategoriebild.
+ * Ein Kategoriebild gehört nicht ins Rezept, die Anzeige leitet es ab (rezeptBilder). Entfernt
+ * wird ein abgeleiteter Eintrag (kategoriebild: true) und ein noch gespeichertes Kategoriebild,
+ * dieses nur bei exakter Übereinstimmung und nur mit vollständig geladenen Kategoriebildern;
+ * sonst bleibt es stehen. Eigene Fotos bleiben unangetastet. Fiel das Standardbild weg, wird das
+ * erste verbleibende eigene Bild zum Standardbild.
+ * @param {{image?: string, images?: Array}} felder - Stand des Formulars
+ * @param {Array} [kategorieBilder]
+ * @param {boolean} [vollstaendig] - kategorieBilderVollstaendig()
+ * @returns {{bild: string, bilder: Array, entfernt: number}} bild für image, bilder für images,
+ *   entfernt: Zahl der weggefallenen Einträge
+ */
+export function ohneGespeicherteKategoriebilder(
+  { image, images } = {},
+  kategorieBilder = bekannteKategorieBilder(),
+  vollstaendig = kategorieBilderVollstaendig(),
+) {
+  const vergleich = vollstaendig ? kategorieBilder : [];
+  const liste = Array.isArray(images) ? images : [];
+  const behalten = liste.filter((bild) => bild && !bild.kategoriebild && !istKategoriebildUrl(bild.url, vergleich));
+  const mitStandard = behalten.length === 0 || behalten.some((bild) => bild.isDefault)
+    ? behalten
+    : behalten.map((bild, index) => ({ ...bild, isDefault: index === 0 }));
+  const altesImage = typeof image === 'string' ? image : '';
+  const neuesImage = istKategoriebildUrl(altesImage, vergleich) ? '' : altesImage;
+  return {
+    bild: neuesImage,
+    bilder: mitStandard,
+    entfernt: (liste.length - behalten.length) + (neuesImage === altesImage ? 0 : 1),
+  };
+}
+
+/**
+ * Ob das gespeicherte Vorschaubild zum Teilen (imageThumbnail) nach dem Speichern veraltet ist:
+ * Das Hauptbild hat sich geändert oder ist weggefallen, etwa ein entferntes Kategoriebild.
+ * @param {string} neuesImage - image, wie es gespeichert wird
+ * @param {Object} bisher - das Rezept vor dem Speichern
+ * @returns {boolean}
+ */
+export function vorschaubildVeraltet(neuesImage, bisher) {
+  return Boolean(bisher?.imageThumbnail) && (neuesImage || '') !== (bisher?.image || '');
+}
+
 // ---------------------------------------------------------------------------
 // Kategoriebilder: einmal laden, zwischenspeichern, an die Anzeige verteilen
 // ---------------------------------------------------------------------------
@@ -128,9 +182,25 @@ export function rezeptHauptbildUrl(rezept, kategorieBilder) {
 let bekannte = [];
 let geladen = false;
 let ladevorgang = null;
-let geladenFuerUid = null;
+// Anmeldung des letzten Ladeversuchs (null: ohne Anmeldung); ein Wechsel lädt neu
+let standFuerUid = null;
 let anmeldungBeobachtet = false;
 const abonnenten = new Set();
+
+// Erneute Versuche (Tech-Check P34, PR 2b): Ein Fehler oder eine leere Antwort gilt nicht als
+// geladen (getCategoryImages fängt Fehler selbst ab und liefert dann []). Neu versucht wird beim
+// nächsten Bedarf, frühestens nach einem wachsenden Abstand und höchstens MAX_VERSUCHE-mal je
+// Anmeldung, und sobald die Verbindung zurück ist. Ein Fehlversuch meldet nichts an die Anzeige;
+// so entsteht keine Schleife, auch wenn eine Ansicht bei jedem Zeichnen lädt.
+export const ERSTER_ABSTAND_MS = 5000;
+export const MAX_ABSTAND_MS = 5 * 60 * 1000;
+export const MAX_VERSUCHE = 5;
+let fehlversuche = 0;
+let naechsterVersuchAb = 0;
+let letzterVersuch = 0;
+let bedarf = false;
+let verbindungBeobachtet = false;
+let verbindungTimer = null;
 
 const melden = () => abonnenten.forEach((abonnent) => abonnent());
 
@@ -142,6 +212,15 @@ export function bekannteKategorieBilder() {
 /** Ob der Ladevorgang für die aktuelle Anmeldung erledigt ist. */
 export function kategorieBilderGeladen() {
   return geladen;
+}
+
+/**
+ * Ob die Kategoriebilder für die aktuelle Anmeldung vollständig aus Firestore geladen sind,
+ * nicht nur einzelne aus Function-Antworten. Nur dann erkennt das Speichern ein gespeichertes
+ * Kategoriebild (ohneGespeicherteKategoriebilder).
+ */
+export function kategorieBilderVollstaendig() {
+  return geladen && standFuerUid !== null;
 }
 
 /**
@@ -173,6 +252,13 @@ export function merkeKategorieBilder(kategorieBilder) {
   melden();
 }
 
+function versucheZuruecksetzen() {
+  fehlversuche = 0;
+  naechsterVersuchAb = 0;
+  clearTimeout(verbindungTimer);
+  verbindungTimer = null;
+}
+
 /**
  * Vergisst den geladenen Stand, etwa nachdem ein Admin Kategoriebilder geändert hat oder
  * sich die Anmeldung ändert. Die Anzeige lädt bei Bedarf neu.
@@ -181,6 +267,7 @@ export function vergissKategorieBilder() {
   bekannte = [];
   geladen = false;
   ladevorgang = null;
+  versucheZuruecksetzen();
   melden();
 }
 
@@ -191,42 +278,80 @@ async function anmeldungBeobachten(auth) {
     const { onAuthStateChanged } = await import('firebase/auth');
     onAuthStateChanged(auth, (nutzer) => {
       const uid = nutzer?.uid || null;
-      if (geladen && uid !== geladenFuerUid) vergissKategorieBilder();
+      if ((geladen || fehlversuche > 0) && uid !== standFuerUid) vergissKategorieBilder();
     });
   } catch (error) {
     console.warn('Kategoriebilder: Anmeldung nicht beobachtbar', error);
   }
 }
 
+/** Verbindung zurück: neuer Versuch, im Mindestabstand zum letzten, mit neuem Zähler. */
+function beiVerbindung() {
+  if (geladen || !bedarf || ladevorgang) return;
+  fehlversuche = 0;
+  const warten = Math.max(0, letzterVersuch + ERSTER_ABSTAND_MS - Date.now());
+  naechsterVersuchAb = Date.now() + warten;
+  clearTimeout(verbindungTimer);
+  verbindungTimer = setTimeout(() => {
+    verbindungTimer = null;
+    ladeKategorieBilder();
+  }, warten);
+}
+
+function verbindungBeobachten() {
+  if (verbindungBeobachtet || typeof window === 'undefined' || !window.addEventListener) return;
+  verbindungBeobachtet = true;
+  window.addEventListener('online', beiVerbindung);
+}
+
 /**
  * Lädt die Kategoriebilder einmal je Anmeldung. Für Angemeldete aus Firestore (offline aus
  * dem Cache); für Besucher ohne Anmeldung nichts, sie bekommen die Bilder mit den
- * Rezepten (merkeKategorieBilder).
+ * Rezepten (merkeKategorieBilder). Scheitert das Laden oder kommt nichts zurück, bleibt der
+ * Stand „nicht geladen“ und ein späterer Aufruf versucht es erneut (siehe oben).
  * @returns {Promise<Array>} die bekannten Kategoriebilder
  */
 export function ladeKategorieBilder() {
+  bedarf = true;
+  verbindungBeobachten();
   if (geladen) return Promise.resolve(bekannte);
   if (ladevorgang) return ladevorgang;
+  if (fehlversuche >= MAX_VERSUCHE || Date.now() < naechsterVersuchAb) return Promise.resolve(bekannte);
+  letzterVersuch = Date.now();
   const vorgang = (async () => {
+    let uid = null;
+    let erfolg = false;
+    let auth = null;
     try {
-      const { auth } = await import('../firebase');
+      ({ auth } = await import('../firebase'));
       anmeldungBeobachten(auth);
-      const uid = auth?.currentUser?.uid || null;
-      if (uid) {
+      uid = auth?.currentUser?.uid || null;
+      if (!uid) {
+        erfolg = true;
+      } else {
         const { getCategoryImages } = await import('./categoryImages');
         const liste = await getCategoryImages();
-        if (ladevorgang !== vorgang) return bekannte;
-        bekannte = vereinige(bekannte, Array.isArray(liste) ? liste : []);
+        if (ladevorgang === vorgang && Array.isArray(liste) && liste.length > 0) {
+          bekannte = vereinige(bekannte, liste);
+          erfolg = true;
+        }
       }
-      if (ladevorgang !== vorgang) return bekannte;
-      geladenFuerUid = uid;
     } catch (error) {
       console.warn('Kategoriebilder konnten nicht geladen werden:', error);
     }
-    if (ladevorgang === vorgang) {
+    if (ladevorgang !== vorgang) return bekannte;
+    ladevorgang = null;
+    // Anmeldung während des Ladens geändert (etwa beim Start, bevor Firebase sie wiederherstellt):
+    // für die neue Anmeldung gleich noch einmal, ohne den Versuch als Fehlschlag zu zählen
+    if (auth && (auth.currentUser?.uid || null) !== uid) return ladeKategorieBilder();
+    standFuerUid = uid;
+    if (erfolg) {
       geladen = true;
-      ladevorgang = null;
+      versucheZuruecksetzen();
       melden();
+    } else {
+      fehlversuche += 1;
+      naechsterVersuchAb = Date.now() + Math.min(ERSTER_ABSTAND_MS * 2 ** (fehlversuche - 1), MAX_ABSTAND_MS);
     }
     return bekannte;
   })();
@@ -234,11 +359,17 @@ export function ladeKategorieBilder() {
   return vorgang;
 }
 
-/** Nur für Tests: Ausgangszustand bzw. ein fester Stand ohne Laden. */
-export function _kategorieBilderFuerTests(kategorieBilder = null) {
+/**
+ * Nur für Tests: Ausgangszustand (ohne Argument: nicht geladen) bzw. ein fester Stand ohne
+ * Laden. vollstaendig: false steht für Bilder nur aus Function-Antworten.
+ */
+export function _kategorieBilderFuerTests(kategorieBilder = null, { vollstaendig = true } = {}) {
   bekannte = kategorieBilder ? inReihenfolge(kategorieBilder) : [];
   geladen = Boolean(kategorieBilder);
   ladevorgang = null;
-  geladenFuerUid = null;
+  standFuerUid = kategorieBilder && vollstaendig ? 'test' : null;
+  bedarf = false;
+  letzterVersuch = 0;
+  versucheZuruecksetzen();
   melden();
 }

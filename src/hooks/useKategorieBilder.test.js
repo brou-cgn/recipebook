@@ -41,4 +41,28 @@ describe('useKategorieBilder', () => {
     act(() => merkeKategorieBilder([KUCHEN]));
     expect(result.current).toEqual([KUCHEN]);
   });
+
+  test('nach einem leeren Laden (offline ohne Cache) zeigt die Ansicht die Bilder, sobald die Verbindung zurück ist', async () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      getCategoryImages.mockResolvedValueOnce([]).mockResolvedValue([KUCHEN]);
+      const rezept = { id: 'd', speisekategorie: ['Kuchen'] };
+      const { result } = renderHook(() => useKategorieBilder(rezept));
+      await act(async () => { await jest.advanceTimersByTimeAsync(0); });
+      expect(getCategoryImages).toHaveBeenCalledTimes(1);
+      expect(result.current).toEqual([]);
+
+      await act(async () => {
+        window.dispatchEvent(new Event('online'));
+        await jest.advanceTimersByTimeAsync(5000);
+      });
+      expect(getCategoryImages).toHaveBeenCalledTimes(2);
+      expect(result.current).toEqual([KUCHEN]);
+    } finally {
+      _kategorieBilderFuerTests();
+      jest.useRealTimers();
+      warn.mockRestore();
+    }
+  });
 });

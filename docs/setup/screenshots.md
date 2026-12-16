@@ -68,7 +68,10 @@ des Testkontos, etwa ein neues Konto ohne Sammlungen, ändert er ihn mit `patchA
 und setzt ihn danach zurück (Beispiel `startseite-einrichtung`). Rezepte ohne eigenes Bild zeigen die
 Bildschirme `kategoriebild-…` (Liste, Rezept, Menü, Kochatelier, Druck): `mitRezeptenOhneBild` nimmt drei
 Rezepten `image` und `images`, legt Kategoriebilder für Dessert und Hauptgericht an und stellt danach alles
-wieder her (Tech-Check P34). Fehlt ein Bild, steht der Grund in der
+wieder her (Tech-Check P34). Ein noch im Rezept gespeichertes Kategoriebild (Altdaten vor Migration B)
+zeigen `kategoriebild-formular` und `kategoriebild-formular-gespeichert` (`mitGespeichertemKategoriebild`):
+das Formular kennzeichnet es, nach dem Speichern schreibt die Ausgabe, was in `image` und `images` steht
+(gelesen mit `getDoc` aus `seed.js`). Fehlt ein Bild, steht der Grund in der
 Ausgabe und oben in der `index.html`; die übrigen Bilder entstehen trotzdem.
 
 ## Grenzen

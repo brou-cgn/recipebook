@@ -527,6 +527,13 @@
   border-color: #402C1C;
 }
 
+/* Noch im Rezept gespeichertes Kategoriebild (Tech-Check P34): wird beim Speichern entfernt */
+.kategoriebild-hinweis {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
 .multi-image-item img {
   width: 100%;
   height: 100%;
