@@ -13,6 +13,7 @@ jest.mock("firebase/firestore", () => ({
 
 import {
   getUserFavorites,
+  getCachedUserFavorites,
   isRecipeFavorite,
   addFavorite,
   removeFavorite,
@@ -237,5 +238,37 @@ describe("userFavorites utility functions", () => {
       expect(await hasAnyFavoriteInGroup("user1", undefined)).toBe(false);
       expect(await hasAnyFavoriteInGroup("user1", "not an array")).toBe(false);
     });
+  });
+});
+
+describe("getCachedUserFavorites (Tech-Check P32)", () => {
+  test("kennt die Favoriten erst nach dem ersten Lesen und führt Hinzufügen und Entfernen nach", async () => {
+    seedUser("cache-user", ["a"]);
+    expect(getCachedUserFavorites("cache-user")).toBeNull();
+    await getUserFavorites("cache-user");
+    expect(getCachedUserFavorites("cache-user")).toEqual(["a"]);
+    await addFavorite("cache-user", "b");
+    expect(getCachedUserFavorites("cache-user")).toEqual(["a", "b"]);
+    await removeFavorite("cache-user", "a");
+    expect(getCachedUserFavorites("cache-user")).toEqual(["b"]);
+  });
+
+  test("merkt nichts, wenn das Lesen scheitert, und ändert nichts, wenn das Schreiben scheitert", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const { getDoc, updateDoc } = require("firebase/firestore");
+    getDoc.mockRejectedValueOnce(new Error("offline"));
+    await getUserFavorites("fehler-user");
+    expect(getCachedUserFavorites("fehler-user")).toBeNull();
+
+    seedUser("fehler-user", ["a"]);
+    await getUserFavorites("fehler-user");
+    updateDoc.mockRejectedValueOnce(new Error("offline"));
+    await addFavorite("fehler-user", "b");
+    expect(getCachedUserFavorites("fehler-user")).toEqual(["a"]);
+    consoleError.mockRestore();
+  });
+
+  test("ohne Nutzer null", () => {
+    expect(getCachedUserFavorites(undefined)).toBeNull();
   });
 });
