@@ -167,3 +167,38 @@ describe('printRecipe', () => {
     expect(window.alert).toHaveBeenCalledWith('Please allow pop-ups for this page to print the recipe.');
   });
 });
+
+// Tech-Check P34, PR 2a: Druck eines Rezepts ohne image und images, auch wenn die Ansicht die
+// Kategoriebilder noch nicht geladen hat
+describe('printRecipe – Rezept ohne eigenes Bild', () => {
+  const rezeptBilder = require('../../utils/rezeptBilder');
+  const KUCHEN_BILD = 'data:image/png;base64,S1VDSEVO';
+
+  // jsdom lädt keine Bilder; der Druck wartet sonst bis zu 5 s auf sie
+  beforeEach(() => {
+    jest.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
+  });
+
+  test('lädt die Kategoriebilder vor dem Zeichnen und druckt das Kategoriebild', async () => {
+    rezeptBilder._kategorieBilderFuerTests();
+    jest.spyOn(rezeptBilder, 'ladeKategorieBilder').mockImplementation(async () => {
+      rezeptBilder.merkeKategorieBilder([{ id: 'kat-kuchen', image: KUCHEN_BILD, categories: ['Kuchen'] }]);
+      return rezeptBilder.bekannteKategorieBilder();
+    });
+    let bilder;
+    printSpy.mockImplementation(() => {
+      bilder = Array.from(document.querySelectorAll('#print-root img')).map((img) => img.getAttribute('src'));
+    });
+
+    await printRecipe({ recipe: { ...recipe, speisekategorie: ['Kuchen'] }, format: createFlowFormat(), servings: 2 });
+
+    expect(rezeptBilder.ladeKategorieBilder).toHaveBeenCalled();
+    expect(bilder).toEqual([KUCHEN_BILD]);
+  });
+
+  test('mit eigenem Bild lädt der Druck nichts nach', async () => {
+    jest.spyOn(rezeptBilder, 'ladeKategorieBilder');
+    await printRecipe({ recipe: { ...recipe, image: 'data:image/png;base64,RUlHRU4=' }, format: createFlowFormat(), servings: 2 });
+    expect(rezeptBilder.ladeKategorieBilder).not.toHaveBeenCalled();
+  });
+});

@@ -8,6 +8,8 @@ import { isBase64Image } from '../utils/imageUtils';
 import { useListenwerte, useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import kochbuchTexte from '../i18n/texte/kochbuch';
 import useListenName from '../hooks/useListenName';
+import useKategorieBilder from '../hooks/useKategorieBilder';
+import { rezeptBilderGeordnet } from '../utils/rezeptBilder';
 
 const MAX_KULINARIK_TAGS = 5;
 
@@ -41,6 +43,7 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
   const listen = useListenwerte();
   const t = useTexte(kochbuchTexte);
   const listenName = useListenName();
+  const kategorieBilder = useKategorieBilder(recipe);
   const touchStartX = useRef(null);
   const touchStartY = useRef(null);
   const isSwiping = useRef(false);
@@ -162,21 +165,15 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
     }
   };
 
-  const allImages = Array.isArray(recipe.images) && recipe.images.length > 0
-    ? recipe.images
-    : recipe.image
-    ? [{ url: recipe.image, isDefault: true }]
-    : [];
-  const orderedImages = [
-    ...allImages.filter(img => img.isDefault),
-    ...allImages.filter(img => !img.isDefault),
-  ];
+  const orderedImages = rezeptBilderGeordnet(recipe, kategorieBilder);
   const defaultImageUrl = orderedImages[0]?.url || '';
   const isDefaultImageRemoteUrl = isRemoteUrl(defaultImageUrl);
+  // Das gespeicherte Vorschaubild gehört zu einem eigenen Bild, nie zum abgeleiteten Kategoriebild
   const hasValidImageThumbnail =
     recipe.imageThumbnail &&
     isRemoteUrl(recipe.imageThumbnail) &&
-    isDefaultImageRemoteUrl;
+    isDefaultImageRemoteUrl &&
+    !orderedImages[0]?.kategoriebild;
   if (hasValidImageThumbnail && orderedImages.length > 0) {
     orderedImages[0] = { ...orderedImages[0], thumbnailUrl: recipe.imageThumbnail };
   }

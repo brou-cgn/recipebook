@@ -6,15 +6,18 @@ import useRezeptInhalt from '../hooks/useRezeptInhalt';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import { decodeRecipeLink } from '../utils/recipeLinks';
+import { rezeptHauptbildUrl } from '../utils/rezeptBilder';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 
 // So viele Zutaten zeigt die Vorschau; der Rest steht als „+ n weitere Zutaten“ darunter
 export const MAX_ZUTATEN = 8;
 
-/** Titelbild eines Rezepts: das Standardbild der Galerie, sonst das einzelne Bild. */
-export function vorschauBild(rezept) {
-  const bilder = Array.isArray(rezept?.images) ? rezept.images.filter((b) => b && b.url) : [];
-  const standard = bilder.find((b) => b.isDefault) || bilder[0];
-  return rezept?.image || standard?.url || null;
+/**
+ * Titelbild eines Rezepts: sein Hauptbild wie in allen Ansichten (rezeptBilder.js), ohne
+ * eigenes Bild das Kategoriebild.
+ */
+export function vorschauBild(rezept, kategorieBilder) {
+  return rezeptHauptbildUrl(rezept, kategorieBilder);
 }
 
 /**
@@ -88,7 +91,8 @@ function RezeptVorschau({ rezept, hinweis = null, ursprung = null, aktionen = []
   useModalScrollLock(true);
 
   const titel = zeigeTitel(rezept);
-  const bild = vorschauBild(rezept);
+  const kategorieBilder = useKategorieBilder(rezept);
+  const bild = vorschauBild(rezept, kategorieBilder);
   const { zeilen, rest } = vorschauZutaten(inhalt ? inhalt.zutaten : rezept?.ingredients);
   const eckdaten = [
     rezept?.portionen ? t('portionen', { anzahl: Number(rezept.portionen) || rezept.portionen }) : null,

@@ -13,6 +13,7 @@ import { erstelleT } from '../../i18n/texte';
 import { formatiereDatum } from '../../i18n/format';
 import { STANDARD_SPRACHE } from '../../i18n/sprachen';
 import druckWoerterbuch from '../../i18n/texte/druck';
+import { rezeptBilder } from '../rezeptBilder';
 
 const uebersetzer = new Map();
 
@@ -30,13 +31,14 @@ const NUMERIC_DATE = { day: 'numeric', month: 'numeric', year: 'numeric' };
 
 /**
  * All images of a recipe as `{ url, isDefault }` objects, default image first.
- * Falls back to the single `recipe.image` (string) when `images` is empty.
+ * Falls back to the single `recipe.image` (string) when `images` is empty, and to the
+ * category image when the recipe has no image of its own (rezeptBilder.js).
+ * @param {Object} recipe
+ * @param {Array} [kategorieBilder] - from useKategorieBilder; default: the known ones
  */
-export function getRecipeImages(recipe) {
+export function getRecipeImages(recipe, kategorieBilder) {
   if (!recipe) return [];
-  const raw = Array.isArray(recipe.images) && recipe.images.length > 0
-    ? recipe.images
-    : (recipe.image ? [{ url: recipe.image, isDefault: true }] : []);
+  const raw = rezeptBilder(recipe, kategorieBilder);
   const images = raw
     .map((img) => (typeof img === 'string' ? { url: img } : img))
     .filter((img) => img && img.url);

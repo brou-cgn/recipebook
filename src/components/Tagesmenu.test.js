@@ -3014,3 +3014,35 @@ describe('Tagesmenu in anderer Sprache (Mehrsprachigkeit PR 6n)', () => {
     expect(screen.getByText('Apple cake')).toBeInTheDocument();
   });
 });
+
+// Kategoriebilder (Tech-Check P34, PR 2a): Rezept ohne image und images zeigt sein Kategoriebild,
+// abgeleitet und nicht gespeichert; eigene Bilder bleiben wie bisher.
+describe('Tagesmenu – Rezepte ohne eigenes Bild', () => {
+  const { _kategorieBilderFuerTests } = require('../utils/rezeptBilder');
+  const KUCHEN_BILD = 'data:image/png;base64,S1VDSEVO';
+
+  test('Stapelkarte und Ergebnis-Kachel zeigen das Kategoriebild', async () => {
+    _kategorieBilderFuerTests([{ id: 'kat-kuchen', image: KUCHEN_BILD, categories: ['Kuchen'], order: 0 }]);
+    const ohneBild = { ...makeRecipe('r-ohne', 'Apfelkuchen'), speisekategorie: ['Kuchen'] };
+    await act(async () => { renderMenu([ohneBild]); });
+
+    const topCard = document.querySelector('.tagesmenu-card-top');
+    expect(topCard.querySelector(`img[src="${KUCHEN_BILD}"]`)).not.toBeNull();
+
+    swipeLeft(topCard);
+    finishSwipeAnimation(topCard);
+    expect(document.querySelector(`.tagesmenu-results-tile img[src="${KUCHEN_BILD}"]`)).not.toBeNull();
+    expect(ohneBild.image).toBeUndefined();
+    expect(ohneBild.images).toBeUndefined();
+  });
+
+  test('eigenes Bild geht vor dem Kategoriebild', async () => {
+    _kategorieBilderFuerTests([{ id: 'kat-kuchen', image: KUCHEN_BILD, categories: ['Kuchen'], order: 0 }]);
+    const mitBild = { ...makeRecipe('r-eigen', 'Tiramisu'), speisekategorie: ['Kuchen'], image: '/test/eigen.jpg' };
+    await act(async () => { renderMenu([mitBild]); });
+
+    const topCard = document.querySelector('.tagesmenu-card-top');
+    expect(topCard.querySelector('img[src="/test/eigen.jpg"]')).not.toBeNull();
+    expect(topCard.querySelector(`img[src="${KUCHEN_BILD}"]`)).toBeNull();
+  });
+});

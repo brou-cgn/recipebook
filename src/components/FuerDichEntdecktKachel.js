@@ -1,5 +1,6 @@
 import React from 'react';
 import { getRecipeCardImageUrl } from '../utils/imageUtils';
+import useKategorieBilder from '../hooks/useKategorieBilder';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereDatum } from '../i18n/format';
 import startseiteTexte from '../i18n/texte/startseite';
@@ -37,6 +38,7 @@ function FuerDichEntdecktKachel({ list, recipes = [], themeImage = '', themeTitl
   const t = useTexte(startseiteTexte);
   const { sprache } = useSprache();
   const listenBeschreibung = useListenBeschreibung();
+  const kategorieBilder = useKategorieBilder(recipes);
   if (!list) return null;
 
   // Übernommene Kandidaten (carriedRecipeIds) gehören nicht zum aktuellen Thema:
@@ -49,7 +51,7 @@ function FuerDichEntdecktKachel({ list, recipes = [], themeImage = '', themeTitl
   const collage = shown.slice(0, COLLAGE_MAX).map((recipe) => ({
     id: recipe.id,
     title: recipe.title,
-    imageUrl: getRecipeCardImageUrl(recipe),
+    imageUrl: getRecipeCardImageUrl(recipe, kategorieBilder),
   }));
   // Thema und Rubrik sind Inhalt (gepflegt bzw. vom System gesetzt), der Ersatztext ist Oberfläche. Das Thema
   // steht als Beschreibung an der Liste und erscheint übersetzt wie die Beschreibungen eigener Listen (PR 6u).

@@ -1,5 +1,6 @@
 import { erstelleT } from '../i18n/texte';
 import allgemeinTexte from '../i18n/texte/allgemein';
+import { rezeptHauptbild, rezeptHauptbildUrl } from './rezeptBilder';
 
 const tAllgemeinDeutsch = erstelleT(allgemeinTexte, 'de');
 
@@ -363,18 +364,15 @@ export async function bildInErlaubtesFormat(file, { maxKante = 1600, quality = 0
 }
 
 /**
- * Get the default display image URL for a recipe.
- * Prefers the image flagged as default in the images array, then falls back to
- * the legacy single `image` field.
+ * Get the default display image URL for a recipe (rezeptHauptbildUrl): the image
+ * flagged as default in the images array, then the legacy single `image` field,
+ * then the category image derived from its meal categories.
  * @param {Object} recipe
+ * @param {Array} [categoryImages] - category images ({image, categories, order})
  * @returns {string|null}
  */
-function getRecipeDefaultImage(recipe) {
-  if (Array.isArray(recipe.images) && recipe.images.length > 0) {
-    const defaultImg = recipe.images.find(img => img.isDefault) || recipe.images[0];
-    return defaultImg?.url || null;
-  }
-  return recipe.image || null;
+function getRecipeDefaultImage(recipe, categoryImages) {
+  return rezeptHauptbildUrl(recipe, categoryImages);
 }
 
 /**
@@ -420,12 +418,12 @@ export function selectMenuGridImages(sections, recipes, categoryImages = [], max
 
 
     const withCustomImage = sectionRecipes.filter(r => {
-      const img = getRecipeDefaultImage(r);
+      const img = getRecipeDefaultImage(r, categoryImages);
       return img && isCustomImage(img) && !selectedRecipeIds.has(r.id);
     });
 
     const withAnyImage = sectionRecipes.filter(r => {
-      const img = getRecipeDefaultImage(r);
+      const img = getRecipeDefaultImage(r, categoryImages);
       return img && !selectedRecipeIds.has(r.id);
     });
 
@@ -433,7 +431,7 @@ export function selectMenuGridImages(sections, recipes, categoryImages = [], max
     const candidates = withCustomImage.length > 0 ? withCustomImage : withAnyImage;
 
     for (const recipe of candidates) {
-      const img = getRecipeDefaultImage(recipe);
+      const img = getRecipeDefaultImage(recipe, categoryImages);
       if (img) {
         selectedRecipeIds.add(recipe.id);
         selectedImages.push(img);
@@ -451,11 +449,11 @@ export function selectMenuGridImages(sections, recipes, categoryImages = [], max
 
   const remaining = [
     ...allMenuRecipes.filter(r => {
-      const img = getRecipeDefaultImage(r);
+      const img = getRecipeDefaultImage(r, categoryImages);
       return img && isCustomImage(img) && !selectedRecipeIds.has(r.id);
     }),
     ...allMenuRecipes.filter(r => {
-      const img = getRecipeDefaultImage(r);
+      const img = getRecipeDefaultImage(r, categoryImages);
       return img && !isCustomImage(img) && !selectedRecipeIds.has(r.id);
     }),
   ];
@@ -463,7 +461,7 @@ export function selectMenuGridImages(sections, recipes, categoryImages = [], max
 
   for (const recipe of remaining) {
     if (selectedImages.length >= maxImages) break;
-    const img = getRecipeDefaultImage(recipe);
+    const img = getRecipeDefaultImage(recipe, categoryImages);
     if (img && !selectedRecipeIds.has(recipe.id)) {
       selectedRecipeIds.add(recipe.id);
       selectedImages.push(img);
@@ -681,17 +679,19 @@ const isRemoteImageUrl = (url) => typeof url === 'string' && /^https?:\/\//.test
  * Bild-URL für kleine Rezeptkacheln: bevorzugt das Vorschaubild (400×300) des
  * Standardbilds statt des unverkleinerten Originals (bis 5 MB). Fällt auf
  * `recipe.imageThumbnail` (nur für ein entferntes Standardbild) und dann auf das Original zurück.
+ * Ohne eigenes Bild das Kategoriebild (rezeptBilder.js).
  * @param {Object} recipe
+ * @param {Array} [kategorieBilder] - aus useKategorieBilder
  * @returns {string|null}
  */
-export function getRecipeCardImageUrl(recipe) {
+export function getRecipeCardImageUrl(recipe, kategorieBilder) {
   if (!recipe) return null;
-  const hasImages = Array.isArray(recipe.images) && recipe.images.length > 0;
-  const image = hasImages ? (recipe.images.find((img) => img.isDefault) || recipe.images[0]) : null;
-  const url = hasImages ? image?.url || null : recipe.image || null;
+  const image = rezeptHauptbild(recipe, kategorieBilder);
+  const url = image?.url || null;
   if (!url) return null;
   if (!isRemoteImageUrl(url)) return url;
   if (isRemoteImageUrl(image?.thumbnailUrl)) return image.thumbnailUrl;
-  if (isRemoteImageUrl(recipe.imageThumbnail)) return recipe.imageThumbnail;
+  // Das gespeicherte Vorschaubild gehört zu einem eigenen Bild, nie zum Kategoriebild
+  if (!image.kategoriebild && isRemoteImageUrl(recipe.imageThumbnail)) return recipe.imageThumbnail;
   return url;
 }

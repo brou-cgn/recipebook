@@ -32,3 +32,10 @@ if (!globalThis.crypto) {
 // Browsersprache brauchen, überschreiben navigator.language(s) selbst (Getter, damit jest.spyOn(…, 'get') geht).
 Object.defineProperty(window.navigator, 'language', { get: () => 'de-DE', configurable: true });
 Object.defineProperty(window.navigator, 'languages', { get: () => ['de-DE', 'de'], configurable: true });
+
+// Kategoriebilder lädt die App einmal je Anmeldung und hält sie modulweit (utils/rezeptBilder.js).
+// Jeder Test beginnt mit einem geladenen, leeren Stand: Kein Test hängt vom vorigen ab, und keine
+// Komponente lädt nebenbei das echte Firebase nach. Tests des Ladens setzen den Stand mit
+// _kategorieBilderFuerTests() (ohne Argument) auf „nicht geladen“ zurück.
+const { _kategorieBilderFuerTests } = require('./utils/rezeptBilder');
+beforeEach(() => _kategorieBilderFuerTests([]));

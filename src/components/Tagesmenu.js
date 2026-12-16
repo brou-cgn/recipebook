@@ -20,6 +20,8 @@ import { useListenwerte, useRezeptTitel, useTexte } from '../contexts/SpracheCon
 import tagesmenuTexte from '../i18n/texte/tagesmenu';
 import TagesmenuKartenInhalt from './TagesmenuKartenInhalt';
 import bereicheTexte from '../i18n/texte/bereiche';
+import useKategorieBilder from '../hooks/useKategorieBilder';
+import { rezeptBilderGeordnet } from '../utils/rezeptBilder';
 
 /**
  * Tagesmenü page – shows recipe cards as a swipeable Tinder-style stack.
@@ -110,6 +112,8 @@ function Tagesmenu({
   // Texte des Tagesmenüs (Mehrsprachigkeit PR 6n); Titel und Listenwerte übersetzt, gespeichert bleibt das Original
   const t = useTexte(tagesmenuTexte);
   const tB = useTexte(bereicheTexte);
+  // Kategoriebilder für Rezepte ohne eigenes Bild (rezeptBilder.js), geladen erst bei Bedarf
+  const kategorieBilder = useKategorieBilder(recipes);
   const zeigeTitel = useRezeptTitel();
   const listen = useListenwerte();
   // Restore list + view (stack / results grid / Meine Auswahl) after returning from a recipe
@@ -1240,16 +1244,7 @@ function Tagesmenu({
                 }`}
               >
                 {allListsKandidaten.map(({ recipe, listId }) => {
-                  const allImages =
-                    Array.isArray(recipe.images) && recipe.images.length > 0
-                      ? recipe.images
-                      : recipe.image
-                      ? [{ url: recipe.image, isDefault: true }]
-                      : [];
-                  const orderedImages = [
-                    ...allImages.filter((img) => img.isDefault),
-                    ...allImages.filter((img) => !img.isDefault),
-                  ];
+                  const orderedImages = rezeptBilderGeordnet(recipe, kategorieBilder);
                   const authorName = getAuthorName(recipe.authorId);
                   const tileList = interactiveLists.find((l) => l.id === listId);
                   return (
@@ -1346,16 +1341,7 @@ function Tagesmenu({
                 <h3 className="tagesmenu-results-group-title">{t(titel)}</h3>
                 <div className={`tagesmenu-results-tiles ${group.length <= 6 ? 'tagesmenu-results-tiles--2col' : 'tagesmenu-results-tiles--3col'}`}>
                   {group.map((recipe) => {
-                    const allImages =
-                      Array.isArray(recipe.images) && recipe.images.length > 0
-                        ? recipe.images
-                        : recipe.image
-                        ? [{ url: recipe.image, isDefault: true }]
-                        : [];
-                    const orderedImages = [
-                      ...allImages.filter((img) => img.isDefault),
-                      ...allImages.filter((img) => !img.isDefault),
-                    ];
+                    const orderedImages = rezeptBilderGeordnet(recipe, kategorieBilder);
                     const authorName = getAuthorName(recipe.authorId);
                     return (
                       <div
@@ -1434,16 +1420,7 @@ function Tagesmenu({
           {(listMemberIds.length > 1 || isFuerDichEntdecktList(selectedList)) && (() => {
             // Helper to render a recipe tile (reused across groups)
             const renderTile = (recipe) => {
-              const allImages =
-                Array.isArray(recipe.images) && recipe.images.length > 0
-                  ? recipe.images
-                  : recipe.image
-                  ? [{ url: recipe.image, isDefault: true }]
-                  : [];
-              const orderedImages = [
-                ...allImages.filter((img) => img.isDefault),
-                ...allImages.filter((img) => !img.isDefault),
-              ];
+              const orderedImages = rezeptBilderGeordnet(recipe, kategorieBilder);
               const authorName = getAuthorName(recipe.authorId);
               return (
                 <div
@@ -1549,16 +1526,7 @@ function Tagesmenu({
                 <h3 className="tagesmenu-results-group-title">{t(titel)}</h3>
                 <div className={`tagesmenu-results-tiles ${group.length <= 6 ? 'tagesmenu-results-tiles--2col' : 'tagesmenu-results-tiles--3col'}`}>
                   {group.map((recipe) => {
-                    const allImages =
-                      Array.isArray(recipe.images) && recipe.images.length > 0
-                        ? recipe.images
-                        : recipe.image
-                        ? [{ url: recipe.image, isDefault: true }]
-                        : [];
-                    const orderedImages = [
-                      ...allImages.filter((img) => img.isDefault),
-                      ...allImages.filter((img) => !img.isDefault),
-                    ];
+                    const orderedImages = rezeptBilderGeordnet(recipe, kategorieBilder);
                     const authorName = getAuthorName(recipe.authorId);
                     return (
                       <div
@@ -1632,16 +1600,7 @@ function Tagesmenu({
             const depth = visibleRecipes.length - 1 - revIdx; // 0 = top card
             const isTop = depth === 0;
 
-            const allImages =
-              Array.isArray(recipe.images) && recipe.images.length > 0
-                ? recipe.images
-                : recipe.image
-                ? [{ url: recipe.image, isDefault: true }]
-                : [];
-            const orderedImages = [
-              ...allImages.filter((img) => img.isDefault),
-              ...allImages.filter((img) => !img.isDefault),
-            ];
+            const orderedImages = rezeptBilderGeordnet(recipe, kategorieBilder);
             const authorName = getAuthorName(recipe.authorId);
 
             // Build per-card inline style
