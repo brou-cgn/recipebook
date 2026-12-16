@@ -27,7 +27,7 @@ const BASELINE = {
   'components/ButtonIconsAdminTab.css': 167,
   'components/CookDateModal.css': 12,
   'components/DeleteRowButton.css': 4,
-  'components/DiscoverTopicsTab.css': 14,
+  'components/DiscoverTopicsTab.css': 13,
   'components/DrinkWeightsTab.css': 16,
   'components/EventsPage.css': 108,
   'components/EventsTable.css': 2,

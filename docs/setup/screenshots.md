@@ -49,7 +49,7 @@ dann beide `index.html` nebeneinander ansehen.
    (Passwort `screenshots-only`, gilt nur im Emulator), sechs Rezepte mit Platzhalterbildern, die
    öffentliche und zwei private Listen (eine als Inspirationssammlung), ein Menü, ein Event, ein
    eigenes Getränk mit Flaschenfoto im Hochformat, ein Kochtagebuch-Eintrag und eine Bewertung der Linsensuppe, ein Eintrag der Saisonmatrix, zwei Einträge
-   der Kochschule sowie Weinprofile für die drei Gerichte des Menüs und eigene Test-Icons der Weinbegleitung
+   der Kochschule, zwei Themen für „Für dich entdeckt“ (mit und ohne Kachelbild) sowie Weinprofile für die drei Gerichte des Menüs und eigene Test-Icons der Weinbegleitung
    (Kreise mit R, W, S und B für Rot-, Weiß- und Süßwein und „Bier oder Wasser“). Für Admins ist die Startseite („Küche“)
    freigeschaltet, sie ist daher der erste Bildschirm nach der Anmeldung. Geschrieben wird über die REST-Schnittstelle des Emulators an den Regeln vorbei; die
    App selbst läuft mit den echten `firestore.rules`.

@@ -5,7 +5,8 @@
  * Leert Auth- und Firestore-Emulator und legt dann an: ein Admin-Konto, sechs Rezepte mit
  * Platzhalterbildern, die öffentliche Liste, zwei private Listen (eine davon die interaktive
  * Inspirationssammlung), ein Menü, ein Event, einen Kochtagebuch-Eintrag, eine Bewertung, einen
- * Eintrag der Saisonmatrix und zwei Einträge der Kochschule, dazu Weinprofile für die drei Gerichte des
+ * Eintrag der Saisonmatrix, zwei Einträge der Kochschule und zwei Themen für „Für dich entdeckt“ (mit und ohne
+ * Kachelbild), dazu Weinprofile für die drei Gerichte des
  * Menüs und eigene Test-Icons der Weinbegleitung (Rot, Weiß, Süß, Bier oder Wasser). Die Startseite („Küche“) ist für Admins
  * freigeschaltet und hat Inspirationssammlung und Alltagsklassiker gesetzt, damit ihre
  * Karussells samt Plus-Knöpfen erscheinen (Tech-Check T9).
@@ -285,6 +286,20 @@ async function main() {
     isActive: true, region: 'GLOBAL', synonyms: [], description: 'Testdaten', updatedAt: now,
   });
 
+  // Zwei Themen für „Für dich entdeckt“ (Einstellungen › Für dich entdeckt): eines mit Kachelbild, eines ohne, damit
+  // die Spalte „Foto“ beide Fälle zeigt. Die Kachel der Startseite bleibt unverändert, sie liest nur das Thema,
+  // das der Rotationsjob in eine Liste geschrieben hat (der läuft im Emulator nicht).
+  await setDoc('discoverTopics/thema-kuerbis', {
+    rubrik: 'Saison', beschreibung: 'Kürbis-Zeit (Testdaten)', imageUrl: placeholderImage(30),
+    recipeIds: ['rezept-linsensuppe'], periodStart: '09-15', periodEnd: '11-30', isActive: true, displayDays: 7,
+    createdAt: now, updatedAt: now,
+  });
+  await setDoc('discoverTopics/thema-grillabend', {
+    rubrik: 'Anlass', beschreibung: 'Grillabend (Testdaten)', imageUrl: '',
+    recipeIds: ['rezept-shakshuka', 'rezept-spargel'], periodStart: '', periodEnd: '', isActive: true, displayDays: 14,
+    createdAt: now, updatedAt: now,
+  });
+
   await setDoc('menus/menu-sonntag', {
     name: 'Sonntagsessen', description: 'Drei Gänge für sechs Personen', authorId: uid, privat: false,
     sections: MENU_SONNTAG_SECTIONS,
@@ -303,7 +318,7 @@ async function main() {
     guests: { adults: 18, children: 4 }, berechnung: { ergebnis: [] }, ownerId: uid, createdAt: now.toISOString(),
   });
 
-  console.log(`Testdaten angelegt: ${ACCOUNT.email} (Admin, mit Startseite), ${RECIPES.length} Rezepte, ${aufrufNr} Rezeptaufrufe, 3 Listen, 1 Menü, 1 Event, 1 Getränk mit Foto, 1 Kochdatum, 1 Bewertung, 1 Saisonmatrix-Eintrag, 2 Kochschule-Einträge, ${Object.keys(WEINPROFILE).length} Weinprofile, ${Object.keys(WEIN_ICONS).length} Wein-Icons.`);
+  console.log(`Testdaten angelegt: ${ACCOUNT.email} (Admin, mit Startseite), ${RECIPES.length} Rezepte, ${aufrufNr} Rezeptaufrufe, 3 Listen, 1 Menü, 1 Event, 1 Getränk mit Foto, 1 Kochdatum, 1 Bewertung, 1 Saisonmatrix-Eintrag, 2 Kochschule-Einträge, 2 Themen für „Für dich entdeckt“, ${Object.keys(WEINPROFILE).length} Weinprofile, ${Object.keys(WEIN_ICONS).length} Wein-Icons.`);
 }
 
 if (require.main === module) {
