@@ -10,10 +10,43 @@ const {getMessaging} = require('firebase-admin/messaging');
 const {countNewRecipes, sendFuerDichEntdecktPush} = require('../fuerDichEntdecktPush');
 const {isRotationDue, getProtectedRecipeIds, pruneExpiredCarriedRecipeIds, pruneStaleRecipeIds, pickRotationRecipeIds, getRunningTopics, getActiveTopics, isAssignable, normalizeRecipeRule, hasRecipeRule, ruleKey, computeRuleResult, recipeAvailableToUser, usesFollowedScope, usesOwnNeverCooked, buildAttribution, mergeRuleMatches, explainTopicExclusion, isVisibleToUser, pickTopic, SYSTEM_KEY: FUER_DICH_ENTDECKT_KEY} = require('../fuerDichEntdecktRotation');
 
-const {usesCategoryImages} = require('../fuerDichEntdecktRotation');
+const {usesCategoryImages, usesSeasonData, seasonIngredientIdsOf, monthOf} = require('../fuerDichEntdecktRotation');
 
 // More category images than ever expected (13 on 16.12.2026); a hit is logged.
 const CATEGORY_IMAGES_LIMIT = 500;
+
+// Season matrix entries and season-relevant nutrition references for "In
+// Saison": far more than expected; a hit is logged.
+const SEASON_ENTRIES_LIMIT = 500;
+const SEASON_REFERENCES_LIMIT = 3000;
+
+/**
+ * IDs of the ingredients in their main season this month (see
+ * seasonIngredientIdsOf). Reads only the entries whose main season contains
+ * the month and only the season-relevant references (both editor and CSV
+ * import store seasonRelevant as a boolean), with select and limit.
+ * @return {Promise<Set<string>>}
+ */
+const loadSeasonIngredientIds = async (db, month) => {
+  const [entriesSnap, referencesSnap] = await Promise.all([
+    db.collection('seasonMatrix')
+        .where('mainSeasonMonths', 'array-contains', month)
+        .select('name', 'mainSeasonMonths', 'isActive')
+        .limit(SEASON_ENTRIES_LIMIT)
+        .get(),
+    db.collection('nutritionReferences')
+        .where('seasonRelevant', '==', true)
+        .select('ingredientID', 'seasonalFamily', 'seasonRelevant')
+        .limit(SEASON_REFERENCES_LIMIT)
+        .get(),
+  ]);
+  if (entriesSnap.size >= SEASON_ENTRIES_LIMIT || referencesSnap.size >= SEASON_REFERENCES_LIMIT) {
+    console.warn('applyTopicRules: season data at the read limit, "In Saison" may miss recipes');
+  }
+  // As NutritionReferenceContext: the document ID is the ingredientID if the field is missing.
+  const references = referencesSnap.docs.map((d) => ({...d.data(), ingredientID: d.data().ingredientID || d.id}));
+  return seasonIngredientIdsOf(entriesSnap.docs.map((d) => d.data()), month, references);
+};
 
 // Cook dates of one user read for "nie gekocht" (scope 'own'). A user at the
 // limit gets no recipe as "never cooked" - better none than one already cooked.
@@ -64,8 +97,10 @@ const loadCategoryImageUrls = async (db) => {
  * irrelevant, pending imports aside) are written into the topic's `recipeIds`
  * like hand-picked ones; `autoRecipeIds` records which entries the rule added so
  * that stale ones are dropped later (mergeRuleMatches). Topics without a rule
- * lose their earlier automatic entries. Loads cook dates and category images
- * only when a rule looks at them. Shared by the nightly search and the rotation.
+ * lose their earlier automatic entries. Loads cook dates, category images and
+ * season data only when a rule looks at them. "In Saison" uses the month of
+ * the run (Europe/Berlin): the nightly search switches on the 1st. Shared by
+ * the nightly search and the rotation.
  * @param {Array<FirebaseFirestore.QueryDocumentSnapshot>} topicDocs
  * @param {Array<Object>} recipes
  * @return {Promise<Map<string, Object>>} topic id -> fields written to the topic
@@ -96,6 +131,9 @@ const applyTopicRules = async (db, topicDocs, recipes) => {
   const context = {};
   if (topicDocs.some((d) => usesCategoryImages(d.data().recipeRule))) {
     context.categoryImages = await loadCategoryImageUrls(db);
+  }
+  if (topicDocs.some((d) => usesSeasonData(d.data().recipeRule))) {
+    context.seasonIngredientIds = await loadSeasonIngredientIds(db, monthOf(Date.now()));
   }
   const now = Date.now();
   for (const d of topicDocs) {

@@ -21,6 +21,12 @@
  *     lastCooked.includeNever: true = auch nie gekochte Rezepte erfüllen
  *       „Zuletzt gekocht" (ohne Tage: nur nie gekochte); bei 'own' zählt, ob
  *       der Besitzer der Kachel es nie gekocht hat; nicht mit 'followed'
+ *     inSeason: true = mindestens eine Zutat hat im aktuellen Monat Hauptsaison,
+ *       wie „Saisonale Rezepte" auf der Startseite
+ *     tasteProfile: { mainIngredient, preparation: { include, exclude }, minSpice }
+ *       – Gericht-Profil der Weinbegleitung (recipe.weinprofil): Werte von
+ *       hauptkomponente / zubereitung, Schärfe mindestens 1–3; ohne gültiges
+ *       Profil nie erfüllt
  *     dateMode: 'all' | 'any' – gelten beide Datumsbedingungen oder eine
  *     scopes: ['all'] | ['own'] | ['followed'] | ['own', 'followed'] –
  *       Datumsbedingungen für alle Aktionen oder nur die eigenen bzw. die der
@@ -32,6 +38,7 @@
  */
 
 import { db } from '../firebase';
+import { HAUPTKOMPONENTE_TEXT, ZUBEREITUNG_TEXT } from './weinbegleitung/profilTexte';
 import {
   collection,
   doc,
@@ -96,6 +103,19 @@ const cleanRange = (range) => ({ minDays: toDays(range?.minDays), maxDays: toDay
 const cleanBounds = (bounds) => ({ min: toDays(bounds?.min), max: toDays(bounds?.max) });
 const cleanLastCooked = (range) => ({ ...cleanRange(range), includeNever: range?.includeNever === true });
 
+// Schärfe im Weinprofil läuft von 0 bis 3; „mindestens 0" verlangte nur ein Profil.
+export const SPICE_LEVELS = [1, 2, 3];
+const cleanSpice = (value) => {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  const n = Number(value);
+  return String(value).trim() !== '' && SPICE_LEVELS.includes(n) ? n : null;
+};
+const cleanTasteProfile = (profile) => ({
+  mainIngredient: cleanFilter(profile?.mainIngredient),
+  preparation: cleanFilter(profile?.preparation),
+  minSpice: cleanSpice(profile?.minSpice),
+});
+
 export const RULE_SCOPES = ['own', 'followed'];
 
 const cleanScopes = (rule) => {
@@ -120,6 +140,12 @@ export const emptyRecipeRule = () => ({
   ingredientCount: { min: null, max: null },
   titleContains: { include: [], exclude: [] },
   ownPhoto: false,
+  inSeason: false,
+  tasteProfile: {
+    mainIngredient: { include: [], exclude: [] },
+    preparation: { include: [], exclude: [] },
+    minSpice: null,
+  },
   created: { minDays: null, maxDays: null },
   lastCooked: { minDays: null, maxDays: null, includeNever: false },
   dateMode: 'all',
@@ -139,6 +165,8 @@ export const normalizeRecipeRule = (rule) => ({
   ingredientCount: cleanBounds(rule?.ingredientCount),
   titleContains: cleanFilter(rule?.titleContains),
   ownPhoto: rule?.ownPhoto === true,
+  inSeason: rule?.inSeason === true,
+  tasteProfile: cleanTasteProfile(rule?.tasteProfile),
   created: cleanRange(rule?.created),
   lastCooked: cleanLastCooked(rule?.lastCooked),
   dateMode: rule?.dateMode === 'any' ? 'any' : 'all',
@@ -149,12 +177,15 @@ const filterActive = (f) => f.include.length > 0 || f.exclude.length > 0;
 const rangeActive = (r) => r.minDays !== null || r.maxDays !== null;
 const boundsActive = (b) => b.min !== null || b.max !== null;
 const lastCookedActive = (lc) => rangeActive(lc) || lc.includeNever;
+const tasteProfileCriteria = (tp) =>
+  [filterActive(tp.mainIngredient), filterActive(tp.preparation), tp.minSpice !== null].filter(Boolean).length;
 
 export const hasRecipeRule = (rule) => {
   const r = normalizeRecipeRule(rule);
   return filterActive(r.ingredientIds) || filterActive(r.mealCategories) || filterActive(r.cuisines)
     || boundsActive(r.cookingTime) || boundsActive(r.ingredientCount) || filterActive(r.titleContains)
-    || r.ownPhoto || rangeActive(r.created) || lastCookedActive(r.lastCooked);
+    || r.ownPhoto || r.inSeason || tasteProfileCriteria(r.tasteProfile) > 0
+    || rangeActive(r.created) || lastCookedActive(r.lastCooked);
 };
 
 /** Wie viele Kriterien einer Gruppe gesetzt sind (Editor: geöffnete Gruppen, „2 gesetzt"). */
@@ -162,7 +193,8 @@ export const countRuleCriteria = (rule) => {
   const r = normalizeRecipeRule(rule);
   return {
     inhalt: [r.ingredientIds, r.mealCategories, r.cuisines, r.titleContains].filter(filterActive).length,
-    merkmale: [boundsActive(r.cookingTime), boundsActive(r.ingredientCount), r.ownPhoto].filter(Boolean).length,
+    merkmale: [boundsActive(r.cookingTime), boundsActive(r.ingredientCount), r.ownPhoto, r.inSeason]
+      .filter(Boolean).length + tasteProfileCriteria(r.tasteProfile),
     zeit: [rangeActive(r.created), lastCookedActive(r.lastCooked)].filter(Boolean).length,
   };
 };
@@ -181,10 +213,14 @@ const describeLastCooked = (lastCooked) => {
   return lastCooked.includeNever ? `${range} oder nie` : range;
 };
 
-const describeFilter = (label, f) => [
-  f.include.length ? `${label}: ${f.include.join(' / ')}` : '',
-  f.exclude.length ? `${label} nicht: ${f.exclude.join(' / ')}` : '',
+const describeFilter = (label, f, text = (v) => v) => [
+  f.include.length ? `${label}: ${f.include.map(text).join(' / ')}` : '',
+  f.exclude.length ? `${label} nicht: ${f.exclude.map(text).join(' / ')}` : '',
 ].filter(Boolean);
+
+// Deutscher Name eines Profilwerts, Unbekanntes unverändert
+export const mainIngredientText = (value) => HAUPTKOMPONENTE_TEXT[value] || value;
+export const preparationText = (value) => ZUBEREITUNG_TEXT[value] || value;
 
 // z. B. „höchstens 20 Min.", „10–30 Min.", „genau 5 Zutaten", „mind. 1 Zutat"
 const describeBounds = ({ min, max }, singular, plural = singular) => {
@@ -214,6 +250,10 @@ export const formatRecipeRule = (rule) => {
     describeBounds(r.cookingTime, 'Min.'),
     describeBounds(r.ingredientCount, 'Zutat', 'Zutaten'),
     r.ownPhoto ? 'eigenes Foto' : '',
+    r.inSeason ? 'in Saison' : '',
+    ...describeFilter('Hauptzutat', r.tasteProfile.mainIngredient, mainIngredientText),
+    ...describeFilter('Zubereitung', r.tasteProfile.preparation, preparationText),
+    r.tasteProfile.minSpice !== null ? `Schärfe ab ${r.tasteProfile.minSpice}` : '',
     `${dates}${ownScope}`,
   ].filter(Boolean).join(' · ');
 };

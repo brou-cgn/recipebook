@@ -18,7 +18,9 @@ import {
   formatDisplayDays,
   formatPeriod,
   formatRecipeRule,
+  mainIngredientText,
   normalizeRecipeRule,
+  preparationText,
   saveDiscoverTopic,
   sortTopics,
   toggleScope,
@@ -27,6 +29,7 @@ import {
   validateTopic,
 } from '../utils/discoverTopics';
 import Button from './Button';
+import { HAUPTKOMPONENTEN, ZUBEREITUNGEN } from '../utils/weinbegleitung/profilSchema';
 
 const emptyForm = () => ({
   id: '',
@@ -79,7 +82,9 @@ function MonthDayInput({ label, value, onChange }) {
 }
 
 // Ein-/Ausschlussliste der Rezepte-Regel. Mit `options` Auswahl aus einer Liste, sonst Freitext.
-function RuleValues({ label, values, options, searchRows, onChange }) {
+// `labelOf` zeigt gespeicherte Werte (z. B. „gefluegel") mit ihrem deutschen Namen an.
+const showValue = (v) => v;
+function RuleValues({ label, values, options, searchRows, onChange, labelOf = showValue }) {
   const [draft, setDraft] = useState('');
   const [active, setActive] = useState(0);
   // Typeahead nur, wenn eine Zutaten-Referenz geladen ist; sonst Freitext.
@@ -107,15 +112,15 @@ function RuleValues({ label, values, options, searchRows, onChange }) {
       <ul className="dtt-chips">
         {values.map((v) => (
           <li key={v} className="dtt-chip delete-row-hover-target">
-            <span>{v}</span>
-            <DeleteRowButton itemName={v} onClick={() => onChange(values.filter((x) => x !== v))} />
+            <span>{labelOf(v)}</span>
+            <DeleteRowButton itemName={labelOf(v)} onClick={() => onChange(values.filter((x) => x !== v))} />
           </li>
         ))}
       </ul>
       {options ? (
         <select aria-label={label} value="" onChange={(e) => add(e.target.value)}>
           <option value="">+ hinzufügen</option>
-          {options.filter((o) => !values.includes(o)).map((o) => <option key={o} value={o}>{o}</option>)}
+          {options.filter((o) => !values.includes(o)).map((o) => <option key={o} value={o}>{labelOf(o)}</option>)}
         </select>
       ) : (
         <>
@@ -152,7 +157,7 @@ function RuleValues({ label, values, options, searchRows, onChange }) {
   );
 }
 
-function RuleFilter({ title, filter, options, searchRows, onChange }) {
+function RuleFilter({ title, filter, options, searchRows, onChange, labelOf }) {
   return (
     <div className="dtt-rule-filter">
       <span className="dtt-label">{title}</span>
@@ -163,6 +168,7 @@ function RuleFilter({ title, filter, options, searchRows, onChange }) {
           values={filter.include}
           options={options}
           searchRows={searchRows}
+          labelOf={labelOf}
           onChange={(include) => onChange({ ...filter, include })}
         />
         <span className="dtt-rule-tag">Ausschließen</span>
@@ -171,6 +177,7 @@ function RuleFilter({ title, filter, options, searchRows, onChange }) {
           values={filter.exclude}
           options={options}
           searchRows={searchRows}
+          labelOf={labelOf}
           onChange={(exclude) => onChange({ ...filter, exclude })}
         />
       </div>
@@ -303,6 +310,7 @@ function TopicEditor({ initial, allRecipes, cuisineOptions, categoryOptions, ing
   const allYear = !form.periodStart && !form.periodEnd;
   const rule = normalizeRecipeRule(form.recipeRule);
   const setRule = (patch) => set({ recipeRule: { ...rule, ...patch } });
+  const setTaste = (patch) => setRule({ tasteProfile: { ...rule.tasteProfile, ...patch } });
   const ruleCounts = countRuleCriteria(rule);
 
   const recipesById = useMemo(() => new Map(allRecipes.map((r) => [r.id, r])), [allRecipes]);
@@ -482,6 +490,33 @@ function TopicEditor({ initial, allRecipes, cuisineOptions, categoryOptions, ing
             Nur Rezepte mit eigenem Foto
           </label>
           <p className="dtt-hint">Das Standardbild ist ein hochgeladenes Foto, kein Kategoriebild.</p>
+          <label className="dtt-check">
+            <input type="checkbox" checked={rule.inSeason} onChange={(e) => setRule({ inSeason: e.target.checked })} />
+            Nur Rezepte in Saison
+          </label>
+          <p className="dtt-hint">
+            Mindestens eine Zutat hat im aktuellen Monat Hauptsaison (Saisonmatrix), wie bei „Saisonale Rezepte" auf der
+            Startseite. Die Treffer wechseln mit dem Monat. Zutaten ohne Verknüpfung zur Nährwerttabelle zählen nicht.
+          </p>
+          <RuleFilter title="Hauptzutat" filter={rule.tasteProfile.mainIngredient} options={HAUPTKOMPONENTEN}
+            labelOf={mainIngredientText} onChange={(mainIngredient) => setTaste({ mainIngredient })} />
+          <RuleFilter title="Zubereitung" filter={rule.tasteProfile.preparation} options={ZUBEREITUNGEN}
+            labelOf={preparationText} onChange={(preparation) => setTaste({ preparation })} />
+          <label className="dtt-field">
+            <span className="dtt-label">Schärfe mindestens</span>
+            <select value={rule.tasteProfile.minSpice ?? ''}
+              onChange={(e) => setTaste({ minSpice: e.target.value === '' ? null : Number(e.target.value) })}>
+              <option value="">egal</option>
+              <option value="1">1 – leicht</option>
+              <option value="2">2 – mittel</option>
+              <option value="3">3 – stark</option>
+            </select>
+          </label>
+          <p className="dtt-hint">
+            Hauptzutat, Zubereitung und Schärfe (0 bis 3) stammen aus dem Gericht-Profil der Weinbegleitung, es gibt
+            keinen neuen KI-Aufruf. Rezepte ohne Profil erfüllen diese Kriterien nie, auch beim Ausschließen. Ein Profil, das nach einer
+            Rezeptänderung noch nicht neu erstellt wurde, zählt mit seinen bisherigen Werten.
+          </p>
         </RuleGroup>
         <RuleGroup title="Zeit und Personen" count={ruleCounts.zeit}>
           <RuleRange title="Erstellt" range={rule.created} onChange={(created) => setRule({ created })} />

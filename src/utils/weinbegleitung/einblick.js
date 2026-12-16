@@ -9,6 +9,7 @@
  * Anzeigen löst nie einen KI-Aufruf aus.
  */
 import { normalisiereWeinprofil, KOMPONENTEN } from './profilSchema';
+import { HAUPTKOMPONENTE_TEXT, ZUBEREITUNG_TEXT } from './profilTexte';
 import { bewerteAlleStile, istKandidat } from './bewertung';
 import { empfehlungFuerWeinprofil } from './engine';
 import { getStil } from './wissensbasis';
@@ -29,39 +30,6 @@ const ROLLE_TEXT = {
   beilage: 'Beilage',
   getraenk: 'Getränk',
   snack: 'Snack',
-};
-
-const HAUPTKOMPONENTE_TEXT = {
-  fisch_mager: 'Fisch, mager',
-  fisch_fett: 'Fisch, fett',
-  meeresfruechte: 'Meeresfrüchte',
-  gefluegel: 'Geflügel',
-  schwein_kalb: 'Schwein oder Kalb',
-  rind_lamm: 'Rind oder Lamm',
-  wild: 'Wild',
-  wurst_schinken: 'Wurst oder Schinken',
-  spargel: 'Spargel',
-  gemuese: 'Gemüse',
-  pilze: 'Pilze',
-  huelsenfruechte_getreide: 'Hülsenfrüchte oder Getreide',
-  kaese_frisch: 'Frischkäse',
-  kaese_hart: 'Hartkäse',
-  kaese_blau: 'Blauschimmelkäse',
-  ei: 'Ei',
-  dessert_frucht: 'Dessert mit Frucht',
-  dessert_schoko: 'Dessert mit Schokolade',
-  dessert_creme: 'Dessert mit Creme',
-};
-
-const ZUBEREITUNG_TEXT = {
-  roh: 'roh',
-  gedaempft_pochiert: 'gedämpft oder pochiert',
-  gebraten: 'gebraten',
-  gegrillt_geroestet: 'gegrillt oder geröstet',
-  geschmort: 'geschmort',
-  frittiert: 'frittiert',
-  gebacken: 'gebacken',
-  kalt: 'kalt angerichtet',
 };
 
 const SAUCE_TEXT = {

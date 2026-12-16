@@ -2,7 +2,9 @@
  * Tests for refreshDiscoverTopicRuleMatches (03:30): extra collections are
  * read only when a rule needs them - cook dates for "Zuletzt gekocht" (also
  * "nie gekocht"), the category images for "Eigenes Foto", the latter with
- * where and limit so the embedded data: images are not loaded.
+ * where and limit so the embedded data: images are not loaded, and for
+ * "In Saison" the season matrix entries of this month and the season-relevant
+ * nutrition references, both with where, select and limit.
  */
 
 const test = require('node:test');
@@ -36,10 +38,14 @@ function query(name, state = {filters: [], select: null, limit: null}) {
     limit: (n) => query(name, {...state, limit: n}),
     get: async () => {
       reads.push({collection: name, ...state});
-      const compare = {'==': (a, b) => a === b, '>=': (a, b) => a >= b, '<': (a, b) => a < b};
+      const compare = {
+        '==': (a, b) => typeof a === typeof b && a === b,
+        '>=': (a, b) => typeof a === typeof b && a >= b,
+        '<': (a, b) => typeof a === typeof b && a < b,
+        'array-contains': (a, b) => Array.isArray(a) && a.includes(b),
+      };
       const docs = Object.keys(db[name] || {})
-          .filter((id) => state.filters.every(([field, op, value]) =>
-            typeof db[name][id][field] === typeof value && compare[op](db[name][id][field], value)))
+          .filter((id) => state.filters.every(([field, op, value]) => compare[op](db[name][id][field], value)))
           .slice(0, state.limit ?? undefined)
           .map((id) => snapshot(name, id));
       return {docs, size: docs.length};
@@ -98,6 +104,8 @@ test('a rule without "Eigenes Foto" or "Zuletzt gekocht" reads neither category 
   await refresh();
   assert.deepEqual(readsOf('categoryImages'), []);
   assert.deepEqual(readsOf('cookDates'), []);
+  assert.deepEqual(readsOf('seasonMatrix'), []);
+  assert.deepEqual(readsOf('nutritionReferences'), []);
   assert.deepEqual([...updates.schnell.recipeIds].sort(), ['eigen', 'eingebettet', 'kategorieLink']);
   assert.equal(updates.schnell.ruleMatchedFor,
       JSON.stringify(require('./fuerDichEntdecktRotation').normalizeRecipeRule(db.discoverTopics.schnell.recipeRule)));
@@ -139,4 +147,39 @@ test('"nie gekocht" reads the cook dates; scope own stores the never cooked reci
   // scope own: every recipe is never cooked by somebody; who that is, is decided at the rotation
   assert.deepEqual([...updates.eigene.autoRecipeUncooked].sort(), ['eigen', 'eingebettet', 'kategorieLink', 'lang']);
   assert.deepEqual(updates.eigene.autoRecipeOwners, marker('delete'));
+});
+
+test('"In Saison" reads only this month\'s season entries and season-relevant references, with select and limit', async () => {
+  const {monthOf} = require('./fuerDichEntdecktRotation');
+  const month = monthOf(Date.now());
+  const other = (month % 12) + 1;
+  db.seasonMatrix = {
+    zitrus: {name: 'Zitrone', mainSeasonMonths: [month], seasonScore: 80},
+    linse: {name: 'Linse', mainSeasonMonths: [other]},
+    aus: {name: 'Huhn', mainSeasonMonths: [month], isActive: false},
+  };
+  db.nutritionReferences = {
+    'Zitrone': {seasonRelevant: true, seasonalFamily: 'Zitrone'},
+    'Linsen': {ingredientID: 'Linsen', seasonRelevant: true, seasonalFamily: 'Linse'},
+    'Huhn': {ingredientID: 'Huhn', seasonRelevant: true, seasonalFamily: 'Huhn'},
+    'Salz': {ingredientID: 'Salz', seasonRelevant: false, seasonalFamily: 'Zitrone'},
+  };
+  const zutat = (id) => ({type: 'ingredient', text: id, ingredientID: id});
+  db.recipes.eigen.ingredients = [zutat('Huhn'), zutat('Zitrone')];
+  db.recipes.lang.ingredients = [zutat('Linsen')];
+  db.recipes.kategorieLink.ingredients = [zutat('Salz')];
+  db.discoverTopics.saison = {recipeRule: {inSeason: true}};
+  await refresh();
+  const [entries, ...moreEntries] = readsOf('seasonMatrix');
+  const [references, ...moreReferences] = readsOf('nutritionReferences');
+  assert.deepEqual([moreEntries, moreReferences], [[], []], 'read once');
+  assert.deepEqual(entries.filters, [['mainSeasonMonths', 'array-contains', month]]);
+  assert.deepEqual(entries.select, ['name', 'mainSeasonMonths', 'isActive']);
+  assert.ok(entries.limit > 0);
+  assert.deepEqual(references.filters, [['seasonRelevant', '==', true]]);
+  assert.deepEqual(references.select, ['ingredientID', 'seasonalFamily', 'seasonRelevant']);
+  assert.ok(references.limit > 0);
+  assert.deepEqual(readsOf('cookDates'), []);
+  // Zitrone is in season (ID from the document ID); Linse is not this month, Huhn inactive, Salz not relevant
+  assert.deepEqual(updates.saison.recipeIds, ['eigen']);
 });

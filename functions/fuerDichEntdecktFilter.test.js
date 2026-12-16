@@ -1,7 +1,7 @@
 /**
  * Rezepte-Regel der Themen von „Für dich entdeckt“: Filter Kochdauer, Anzahl
- * Zutaten, Titel enthält, eigenes Foto und „nie gekocht“
- * (docs/vorhaben/entdeckt-filter.md).
+ * Zutaten, Titel enthält, eigenes Foto, „nie gekocht“, „In Saison“ und
+ * Geschmacksprofil (docs/vorhaben/entdeckt-filter.md).
  * Je Filter: Treffer, kein Treffer, fehlender Wert, Kombination mit einem alten
  * Filter; dazu: alte Regeln behalten ihre Treffer.
  */
@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const {
   normalizeRecipeRule, hasRecipeRule, matchesRecipeRule, computeRuleMatches, computeRuleResult, ruleKey,
   hasOwnPhoto, usesCategoryImages, isActorScoped, usesOwnNeverCooked, recipeAvailableToUser,
+  usesSeasonData, seasonIngredientIdsOf, isInSeason, monthOf,
 } = require('./fuerDichEntdecktRotation');
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -224,6 +225,7 @@ test('old rules keep their matches', () => {
     assert.deepEqual(computeRuleResult(rule, RECIPES, lastCooked, NOW, byUser).uncooked, [], JSON.stringify(rule));
     assert.equal(usesCategoryImages(rule), false);
     assert.equal(usesOwnNeverCooked(rule), false);
+    assert.equal(usesSeasonData(rule), false);
     // includeNever: false written explicitly changes nothing
     const explicit = {...rule, lastCooked: {...rule.lastCooked, includeNever: false}};
     assert.deepEqual(computeRuleMatches(explicit, RECIPES, lastCooked, NOW, byUser), expected, JSON.stringify(explicit));
@@ -337,4 +339,139 @@ test('nie gekocht is not handed out through "Gefolgte"', () => {
   const res = computeRuleResult(rule, RECIPES, LAST_COOKED, NOW, BY_USER);
   assert.deepEqual(res, {matches: [], owners: {}, actors: {}, uncooked: []});
   assert.equal(usesOwnNeverCooked(rule), false);
+});
+
+// Filter 6: „In Saison“ (wie „Saisonale Rezepte“ auf der Startseite).
+const SEASON_ENTRIES = [
+  {name: 'Spargel', mainSeasonMonths: [4, 5, 6], secondarySeasonMonths: [3]},
+  {name: 'Kürbis', mainSeasonMonths: [9, 10, 11], isActive: true},
+  {name: 'Erdbeere', mainSeasonMonths: [5, 6], isActive: false},
+];
+const SEASON_REFERENCES = [
+  {ingredientID: 'Spargel weiß', seasonRelevant: true, seasonalFamily: ' spargel '},
+  {ingredientID: 'Hokkaido', seasonRelevant: true, seasonalFamily: 'Kürbis'},
+  {ingredientID: 'Butternut', seasonRelevant: false, seasonalFamily: 'Kürbis'},
+  {ingredientID: 'Erdbeere', seasonRelevant: true, seasonalFamily: 'Erdbeere'},
+  {ingredientID: 'Salz', seasonRelevant: true, seasonalFamily: ''},
+];
+const zutat = (ingredientID, text = ingredientID) => ({type: 'ingredient', text, ingredientID});
+
+test('In Saison: normalize, hasRecipeRule, ruleKey', () => {
+  assert.equal(normalizeRecipeRule({}).inSeason, false);
+  assert.equal(normalizeRecipeRule({inSeason: 'ja'}).inSeason, false, 'only true switches it on');
+  assert.equal(hasRecipeRule({inSeason: true}), true);
+  assert.equal(hasRecipeRule({inSeason: false}), false);
+  assert.equal(usesSeasonData({inSeason: true}), true);
+  assert.equal(ruleKey({cuisines: {include: ['Thai']}}), ruleKey({cuisines: {include: ['Thai']}, inSeason: false}));
+  assert.notEqual(ruleKey({}), ruleKey({inSeason: true}));
+});
+
+test('In Saison: only the main season of active entries; seasonRelevant and family as on the start page', () => {
+  assert.deepEqual([...seasonIngredientIdsOf(SEASON_ENTRIES, 5, SEASON_REFERENCES)], ['Spargel weiß']);
+  assert.deepEqual([...seasonIngredientIdsOf(SEASON_ENTRIES, 10, SEASON_REFERENCES)], ['Hokkaido']);
+  assert.deepEqual([...seasonIngredientIdsOf(SEASON_ENTRIES, 3, SEASON_REFERENCES)], [], 'secondary season does not count');
+  assert.deepEqual([...seasonIngredientIdsOf(SEASON_ENTRIES, 6, SEASON_REFERENCES)], ['Spargel weiß'], 'inactive entry');
+  // the first row of a duplicate ingredientID counts
+  const dup = [{ingredientID: 'Hokkaido', seasonRelevant: false, seasonalFamily: 'Kürbis'}, ...SEASON_REFERENCES];
+  assert.deepEqual([...seasonIngredientIdsOf(SEASON_ENTRIES, 10, dup)], []);
+});
+
+test('In Saison: hit, no hit, missing value', () => {
+  const ids = seasonIngredientIdsOf(SEASON_ENTRIES, 10, SEASON_REFERENCES);
+  assert.equal(isInSeason({ingredients: [zutat('Salz'), zutat('Hokkaido', 'Kürbis')]}, ids), true);
+  assert.equal(isInSeason({ingredients: [zutat('Salz'), zutat('Butternut')]}, ids), false);
+  // missing value: no ingredients, no IDs, plain text, entries without type or text, headings
+  for (const ingredients of [undefined, [], ['Hokkaido'], [{text: 'Hokkaido', ingredientID: 'Hokkaido'}],
+    [{type: 'ingredient', text: '', ingredientID: 'Hokkaido'}], [{type: 'heading', text: 'Hokkaido', ingredientID: 'Hokkaido'}],
+    [zutat(undefined, 'Hokkaido')]]) {
+    assert.equal(isInSeason({ingredients}, ids), false, JSON.stringify(ingredients));
+  }
+  assert.equal(isInSeason({zutaten: [zutat('Hokkaido')]}, ids), true, 'old field zutaten as on the start page');
+  assert.equal(isInSeason({ingredients: [zutat('Hokkaido')]}), false, 'without season data nothing is in season');
+});
+
+test('In Saison combined with old and new filters', () => {
+  const context = {seasonIngredientIds: seasonIngredientIdsOf(SEASON_ENTRIES, 10, SEASON_REFERENCES)};
+  const suppe = {id: 's', title: 'Kürbissuppe', speisekategorie: ['Suppen & Eintöpfe'], kochdauer: 30,
+    ingredients: [zutat('Hokkaido'), zutat('Salz')]};
+  const kuchen = {id: 'k', title: 'Kürbiskuchen', speisekategorie: ['Desserts'], kochdauer: 90,
+    ingredients: [zutat('Hokkaido')]};
+  const salat = {id: 'x', title: 'Spargelsalat', speisekategorie: ['Salate'], kochdauer: 15,
+    ingredients: [zutat('Spargel weiß')]};
+  const all = [suppe, kuchen, salat];
+  const match = (rule) => computeRuleMatches(rule, all, new Map(), NOW, new Map(), context);
+  assert.deepEqual(match({inSeason: true}), ['s', 'k']);
+  assert.deepEqual(match({inSeason: true, mealCategories: {exclude: ['Desserts']}}), ['s']);
+  assert.deepEqual(match({inSeason: true, cookingTime: {max: 20}}), []);
+  assert.deepEqual(match({cookingTime: {max: 20}}), ['x'], 'without the filter the season plays no role');
+});
+
+test('In Saison: the month is the one in Berlin', () => {
+  assert.equal(monthOf(Date.parse('2026-11-30T22:30:00Z')), 11);
+  assert.equal(monthOf(Date.parse('2026-11-30T23:30:00Z')), 12, 'already 1 December in Berlin');
+  assert.equal(monthOf(Date.parse('2026-06-30T22:30:00Z')), 7, 'summer time');
+});
+
+// Filter 7: Geschmacksprofil aus recipe.weinprofil (Weinbegleitung).
+const profil = (hauptkomponente, zubereitung, schaerfe, extra = {}) => ({
+  schemaVersion: 1, inputHash: 'alt', rolle: 'hauptgericht', hauptkomponente, zubereitung, sauce: 'keine',
+  intensitaet: 3, konfidenz: 0.8,
+  komponenten: {saeure: 1, suesse: 0, salz: 1, fett: 1, schaerfe, bitter: 0, umami: 1}, ...extra,
+});
+const PROFIL_REZEPTE = [
+  {id: 'curry', title: 'Hähnchencurry', speisekategorie: ['Hauptspeisen'], weinprofil: profil('gefluegel', 'geschmort', 2)},
+  {id: 'chili', title: 'Chili', speisekategorie: ['Hauptspeisen'], weinprofil: profil('rind_lamm', 'geschmort', 3)},
+  {id: 'lachs', title: 'Lachs', speisekategorie: ['Hauptspeisen'], weinprofil: profil('fisch_fett', 'gebraten', 0)},
+  {id: 'mousse', title: 'Mousse', speisekategorie: ['Desserts'], weinprofil: profil('dessert_schoko', 'kalt', 0)},
+  {id: 'ohne', title: 'Ohne Profil', speisekategorie: ['Hauptspeisen']},
+  {id: 'kaputt', title: 'Kaputt', speisekategorie: ['Hauptspeisen'], weinprofil: profil('gefluegel', 'gekocht', 2)},
+];
+const profilTreffer = (rule) => computeRuleMatches(rule, PROFIL_REZEPTE, new Map(), NOW);
+
+test('Geschmacksprofil: normalize, hasRecipeRule, ruleKey', () => {
+  assert.deepEqual(normalizeRecipeRule({}).tasteProfile, {
+    mainIngredient: {include: [], exclude: []}, preparation: {include: [], exclude: []}, minSpice: null,
+  });
+  for (const [raw, expected] of [[2, 2], ['3', 3], [0, null], [4, null], [1.5, null], ['', null], [true, null], ['x', null]]) {
+    assert.equal(normalizeRecipeRule({tasteProfile: {minSpice: raw}}).tasteProfile.minSpice, expected, String(raw));
+  }
+  assert.equal(hasRecipeRule({tasteProfile: {minSpice: 2}}), true);
+  assert.equal(hasRecipeRule({tasteProfile: {mainIngredient: {exclude: ['gefluegel']}}}), true);
+  assert.equal(hasRecipeRule({tasteProfile: {preparation: {include: ['gebraten']}}}), true);
+  assert.equal(hasRecipeRule({tasteProfile: {minSpice: 0}}), false);
+  assert.equal(ruleKey({ownPhoto: true}), ruleKey({ownPhoto: true, tasteProfile: {minSpice: null}}));
+  assert.notEqual(ruleKey({ownPhoto: true}), ruleKey({ownPhoto: true, tasteProfile: {minSpice: 1}}));
+});
+
+test('Geschmacksprofil: Schärfe ab (Abnahme „Schärfe ab 2“)', () => {
+  assert.deepEqual(profilTreffer({tasteProfile: {minSpice: 2}}), ['curry', 'chili']);
+  assert.deepEqual(profilTreffer({tasteProfile: {minSpice: 3}}), ['chili']);
+  assert.deepEqual(profilTreffer({tasteProfile: {minSpice: 1}}), ['curry', 'chili']);
+});
+
+test('Geschmacksprofil: Hauptzutat und Zubereitung, include OR, exclude', () => {
+  assert.deepEqual(profilTreffer({tasteProfile: {mainIngredient: {include: ['gefluegel', 'fisch_fett']}}}), ['curry', 'lachs']);
+  assert.deepEqual(profilTreffer({tasteProfile: {preparation: {include: ['geschmort']}}}), ['curry', 'chili']);
+  // exclude: recipes without a valid profile stay out, too
+  assert.deepEqual(profilTreffer({tasteProfile: {mainIngredient: {exclude: ['gefluegel']}}}), ['chili', 'lachs', 'mousse']);
+  // the criteria within the profile combine with AND
+  assert.deepEqual(profilTreffer({tasteProfile: {preparation: {include: ['geschmort']}, minSpice: 3}}), ['chili']);
+});
+
+test('Geschmacksprofil: missing or invalid profile fails; an outdated one counts', () => {
+  const rule = {tasteProfile: {minSpice: 2}};
+  assert.equal(matches({weinprofil: undefined}, rule), false);
+  assert.equal(matches({weinprofil: profil('gefluegel', 'gekocht', 2)}, rule), false, 'unknown preparation');
+  assert.equal(matches({weinprofil: profil('gefluegel', 'geschmort', 5)}, rule), false, 'spice out of range');
+  assert.equal(matches({weinprofil: {...profil('gefluegel', 'geschmort', 2), konfidenz: undefined}}, rule), false);
+  assert.equal(matches({title: 'Neu', weinprofil: profil('gefluegel', 'geschmort', 2, {inputHash: 'passt-nicht-mehr'})}, rule),
+      true, 'inputHash is not checked');
+});
+
+test('Geschmacksprofil combined with old and new filters', () => {
+  assert.deepEqual(profilTreffer({tasteProfile: {minSpice: 1}, titleContains: {include: ['chili']}}), ['chili']);
+  assert.deepEqual(profilTreffer({tasteProfile: {mainIngredient: {exclude: ['gefluegel']}}, mealCategories: {exclude: ['Desserts']}}),
+      ['chili', 'lachs']);
+  // without the filter the profile plays no role: also recipes without one match
+  assert.deepEqual(profilTreffer({mealCategories: {include: ['Hauptspeisen']}}), ['curry', 'chili', 'lachs', 'ohne', 'kaputt']);
 });
