@@ -45,13 +45,26 @@ test('non-admins get no list and no subscription', () => {
 
 test('shows the columns for each topic', () => {
   setup();
-  ['Rubrik', 'Beschreibung', 'Relevante Rezepte', 'Zeitraum', 'Anzeige-Dauer', 'Rezepte-Regel'].forEach((h) => {
+  ['Rubrik', 'Beschreibung', 'Foto', 'Relevante Rezepte', 'Zeitraum', 'Anzeige-Dauer', 'Rezepte-Regel'].forEach((h) => {
     expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument();
   });
   expect(screen.getByText('Kürbis-Zeit')).toBeInTheDocument();
   expect(screen.getByText('1 Rezept')).toBeInTheDocument();
   expect(screen.getByText('15. September – 30. November')).toBeInTheDocument();
   expect(screen.getByText('7 Tage')).toBeInTheDocument();
+});
+
+test('shows a thumbnail for topics with a photo and a dash for those without', () => {
+  setup([
+    { ...topic, imageUrl: 'https://example.com/kuerbis.jpg' },
+    { ...topic, id: 't2', rubrik: 'Anlass', beschreibung: 'Grillabend', recipeIds: [], imageUrl: '  ' },
+  ]);
+  const thumb = screen.getByRole('img', { name: 'Foto zu Saison' });
+  expect(thumb).toHaveAttribute('src', 'https://example.com/kuerbis.jpg');
+  expect(screen.queryByRole('img', { name: 'Foto zu Anlass' })).not.toBeInTheDocument();
+  const noPhoto = screen.getByTitle(/Kein Foto/);
+  expect(noPhoto).toHaveTextContent('—');
+  expect(noPhoto.closest('.dtt-row')).toHaveTextContent('Grillabend');
 });
 
 test('shows display days and a summary of the rule', () => {

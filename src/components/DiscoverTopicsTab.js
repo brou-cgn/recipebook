@@ -202,6 +202,7 @@ function TopicRow({ topic, recipeTitles, onEdit, onDelete }) {
   const { offset, isDeleteVisible, reset, handlers } = useSwipeToDelete();
   const name = topic.rubrik || 'Thema';
   const recipeCount = topic.recipeIds?.length || 0;
+  const imageUrl = String(topic.imageUrl || '').trim();
 
   return (
     <div className={`dtt-row${offset < 0 ? ' dtt-swipe-active' : ''}${topic.isActive === false ? ' dtt-inactive' : ''}`}>
@@ -228,6 +229,15 @@ function TopicRow({ topic, recipeTitles, onEdit, onDelete }) {
           {topic.isActive === false && <em className="dtt-badge">pausiert</em>}
         </span>
         <span className="dtt-cell dtt-cell-beschreibung" data-label="Beschreibung">{topic.beschreibung}</span>
+        <span
+          className="dtt-cell dtt-cell-foto"
+          data-label="Foto"
+          title={imageUrl ? undefined : 'Kein Foto: Die Kachel zeigt die Rezeptbild-Collage.'}
+        >
+          {imageUrl ? (
+            <img className="dtt-thumb" src={imageUrl} alt={`Foto zu ${name}`} loading="lazy" decoding="async" />
+          ) : '—'}
+        </span>
         <span
           className="dtt-cell dtt-cell-rezepte"
           data-label="Relevante Rezepte"
@@ -465,8 +475,8 @@ function TopicEditor({ initial, allRecipes, cuisineOptions, categoryOptions, ing
 
 /**
  * DiscoverTopicsTab – Admin-Liste der Themen für die Kachel "Für dich
- * entdeckt" (Einstellungen). Spalten: Rubrik, Beschreibung, Relevante
- * Rezepte, Zeitraum, Anzeige-Dauer, Rezepte-Regel. Der Rotationsjob zieht daraus die aktuell relevanten
+ * entdeckt" (Einstellungen). Spalten: Rubrik, Beschreibung, Foto (Vorschau
+ * des Kachelbilds oder „—"), Relevante Rezepte, Zeitraum, Anzeige-Dauer, Rezepte-Regel. Der Rotationsjob zieht daraus die aktuell relevanten
  * Themen (siehe utils/discoverTopics.js).
  */
 function DiscoverTopicsTab({ currentUser, allRecipes = [] }) {
@@ -573,6 +583,7 @@ function DiscoverTopicsTab({ currentUser, allRecipes = [] }) {
         <div className="dtt-head" role="row">
           <span role="columnheader">Rubrik</span>
           <span role="columnheader">Beschreibung</span>
+          <span role="columnheader">Foto</span>
           <span role="columnheader">Relevante Rezepte</span>
           <span role="columnheader">Zeitraum</span>
           <span role="columnheader">Anzeige-Dauer</span>
