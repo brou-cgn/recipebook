@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium, devices } = require('playwright');
 const {
-  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, RECIPES, patchAccount, patchDoc, setDoc, deleteDoc, accountUid, placeholderImage,
+  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, RECIPES, patchAccount, patchDoc, setDoc, getDoc, deleteDoc, accountUid, placeholderImage,
   kategorieBild,
 } = require('./seed');
 
@@ -98,6 +98,29 @@ async function mitRezeptenOhneBild(run) {
     }
     for (const { id } of KATEGORIEBILDER) await deleteDoc(`categoryImages/${id}`);
   }
+}
+
+// Rezept mit noch gespeichertem Kategoriebild (Tech-Check P34, PR 2b), wie die Altdaten vor Migration B:
+// Apfelkuchen trägt das Dessert-Kategoriebild in image und images. Nur für „kategoriebild-formular…“;
+// danach sind Rezept und Kategoriebilder wieder wie in seed.js.
+const APFELKUCHEN = 'rezept-apfelkuchen';
+async function mitGespeichertemKategoriebild(run) {
+  const dessert = KATEGORIEBILDER[0].image;
+  try {
+    for (const { id, ...daten } of KATEGORIEBILDER) await setDoc(`categoryImages/${id}`, daten);
+    await patchDoc(`recipes/${APFELKUCHEN}`, { image: dessert, images: [{ url: dessert, isDefault: true }] });
+    await run(dessert);
+  } finally {
+    await patchDoc(`recipes/${APFELKUCHEN}`, { image: placeholderImage(RECIPES.find((r) => r.id === APFELKUCHEN).hue), images: undefined });
+    for (const { id } of KATEGORIEBILDER) await deleteDoc(`categoryImages/${id}`);
+  }
+}
+
+async function openRecipeForm(page, title) {
+  await openRecipe(page, title);
+  await page.locator('[title="Rezept bearbeiten"]').first().click();
+  await page.locator('form.recipe-form').waitFor();
+  await pause(page, 1200);
 }
 
 // Jeder Bildschirm startet angemeldet auf der Startseite („Küche“; außer „anmeldung“ und „registrieren“).
@@ -303,6 +326,39 @@ const SCREENS = [
       await pause(page, 400);
       await shot();
     },
+  },
+  // Rezept mit gespeichertem Kategoriebild bearbeiten (Tech-Check P34, PR 2b): die Bildliste kennzeichnet es als
+  // Kategoriebild; nach dem Speichern zeigt das Rezept das abgeleitete Kategoriebild, gespeichert ist keins.
+  // Wie „rezept-bearbeiten“ nur am Desktop.
+  {
+    name: 'kategoriebild-formular',
+    variants: ['desktop-hell', 'desktop-dunkel'],
+    run: (page, shot) => mitGespeichertemKategoriebild(async () => {
+      await openRecipeForm(page, 'Apfelkuchen vom Blech');
+      await page.evaluate(() => document.querySelector('.multi-image-grid')?.scrollIntoView({ block: 'center' }));
+      await pause(page, 400);
+      await shot();
+    }),
+  },
+  {
+    name: 'kategoriebild-formular-gespeichert',
+    variants: ['desktop-hell', 'desktop-dunkel'],
+    run: (page, shot) => mitGespeichertemKategoriebild(async (kategoriebild) => {
+      await openRecipeForm(page, 'Apfelkuchen vom Blech');
+      // Ohne Änderung ist der schwebende Knopf „Mit KI bearbeiten“: das Formular direkt absenden
+      await page.locator('form.recipe-form').evaluate((form) => form.requestSubmit());
+      await page.locator('form.recipe-form').waitFor({ state: 'detached' });
+      await pause(page, 1500);
+      await shot();
+      const { fields } = await getDoc(`recipes/${APFELKUCHEN}`);
+      const wert = (feld) => {
+        if (!feld) return 'fehlt';
+        if ('stringValue' in feld) return feld.stringValue === kategoriebild ? 'Kategoriebild' : JSON.stringify(feld.stringValue.slice(0, 40));
+        if ('arrayValue' in feld) return `${(feld.arrayValue.values || []).length} Einträge`;
+        return JSON.stringify(feld);
+      };
+      console.log(`  gespeichert: image ${wert(fields.image)}, images ${wert(fields.images)}`);
+    }),
   },
   {
     // Rezeptformular mit Emoji im Titel: „Emojis entfernen“ erscheint (Button-System Schritt 5b)

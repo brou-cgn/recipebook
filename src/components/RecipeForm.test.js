@@ -99,7 +99,10 @@ jest.mock('../utils/userManagement', () => ({
 }));
 
 jest.mock('../utils/categoryImages', () => ({
+  // Das Formular fragt kein Kategoriebild mehr ab (Tech-Check P34, PR 2b); der Mock belegt das
   getImageForCategories: jest.fn(),
+  // Für ladeKategorieBilder (rezeptBilder.js), falls ein Test den Stand „nicht geladen“ prüft
+  getCategoryImages: jest.fn(() => Promise.resolve([])),
 }));
 
 jest.mock('../utils/ingredientUtils', () => {
@@ -1162,216 +1165,187 @@ describe('RecipeForm - Multi-Select Fields', () => {
   });
 });
 
-describe('RecipeForm - Category Image Integration', () => {
+describe('RecipeForm - Kategoriebild nicht im Rezept speichern (Tech-Check P34, PR 2b)', () => {
   const mockOnSave = jest.fn();
   const mockOnCancel = jest.fn();
+  const { _kategorieBilderFuerTests } = require('../utils/rezeptBilder');
+  const KUCHEN = { id: 'kuchen', image: 'data:image/png;base64,kuchen-kategoriebild', categories: ['Dessert'], order: 0 };
+  const EIGENES = 'https://firebasestorage.googleapis.com/v0/b/demo/o/recipes%2Feigenes.jpg?alt=media';
+  const nutzer = { id: 'user-1', vorname: 'Regular', nachname: 'User', email: 'user@example.com', role: 'edit' };
+  const basis = {
+    id: 'recipe-1',
+    title: 'Apfelkuchen',
+    authorId: 'user-1',
+    portionen: 4,
+    kulinarik: [],
+    schwierigkeit: 3,
+    kochdauer: 30,
+    speisekategorie: ['Dessert'],
+    ingredients: ['Mehl'],
+    steps: ['Backen'],
+  };
+  const mitKategoriebild = { ...basis, image: KUCHEN.image, images: [{ url: KUCHEN.image, isDefault: true }] };
 
   beforeEach(() => {
     jest.clearAllMocks();
-    // Reset the mock implementation
-    const { getImageForCategories } = require('../utils/categoryImages');
-    getImageForCategories.mockReset();
+    _kategorieBilderFuerTests([KUCHEN]);
   });
 
-  test('uses category image as title image for new recipe without image', async () => {
+  const zeigen = (props) => render(
+    <RecipeForm onSave={mockOnSave} onCancel={mockOnCancel} currentUser={nutzer} {...props} />
+  );
+
+  const speichern = async () => {
+    fireEvent.submit(document.querySelector('.recipe-form'));
+    await waitFor(() => expect(mockOnSave).toHaveBeenCalledTimes(1));
+    return mockOnSave.mock.calls[0][0];
+  };
+
+  test('neues Rezept ohne Foto: image und images leer, kein Kategoriebild abgefragt', async () => {
     const { getImageForCategories } = require('../utils/categoryImages');
-    getImageForCategories.mockResolvedValue('data:image/png;base64,category-image');
+    zeigen({ recipe: null });
 
-    const regularUser = {
-      id: 'user-1',
-      vorname: 'Regular',
-      nachname: 'User',
-      email: 'user@example.com',
-      role: 'edit',
-    };
-
-    render(
-      <RecipeForm
-        recipe={null}
-        onSave={mockOnSave}
-        onCancel={mockOnCancel}
-        currentUser={regularUser}
-      />
-    );
-
-    // Fill in required title
-    fireEvent.change(screen.getByLabelText('Rezepttitel *'), {
-      target: { value: 'Test Recipe' },
-    });
-
-    // Fill in required ingredient and step
+    fireEvent.change(screen.getByLabelText('Rezepttitel *'), { target: { value: 'Test Recipe' } });
     fireEvent.change(screen.getByPlaceholderText('Zutat 1'), { target: { value: 'Test Zutat' } });
     fireEvent.change(screen.getByPlaceholderText('Schritt 1'), { target: { value: 'Test Schritt' } });
-
-    // Select a meal category (wait for options to load first)
     const speisekategorieField = screen.getByLabelText('Speisekategorie (Mehrfachauswahl möglich)');
     await waitFor(() => expect(speisekategorieField.options.length).toBeGreaterThan(0));
-    const mainCourseOption = screen.getByRole('option', { name: 'Main Course' });
-    mainCourseOption.selected = true;
+    screen.getByRole('option', { name: 'Main Course' }).selected = true;
     fireEvent.change(speisekategorieField);
 
-    // Submit form without uploading an image
-    fireEvent.submit(document.querySelector('.recipe-form'));
-
-    // Wait for async operations to complete
-    await waitFor(() => {
-      // Check that getImageForCategories was called with the selected category
-      expect(getImageForCategories).toHaveBeenCalledWith(['Main Course']);
-
-      // Check that onSave was called with the category image
-      expect(mockOnSave).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title: 'Test Recipe',
-          image: 'data:image/png;base64,category-image',
-          speisekategorie: ['Main Course'],
-        })
-      );
-    });
-  });
-
-  test('uses category image as title image when updating recipe without image', async () => {
-    const { getImageForCategories } = require('../utils/categoryImages');
-    getImageForCategories.mockResolvedValue('data:image/png;base64,category-image');
-
-    const regularUser = {
-      id: 'user-1',
-      vorname: 'Regular',
-      nachname: 'User',
-      email: 'user@example.com',
-      role: 'edit',
-    };
-
-    const existingRecipeWithoutImage = {
-      id: 'recipe-1',
-      title: 'Existing Recipe',
-      authorId: 'user-1',
-      portionen: 4,
-      kulinarik: [],
-      schwierigkeit: 3,
-      kochdauer: 30,
-      speisekategorie: ['Main Course'],
-      ingredients: ['Ingredient 1'],
-      steps: ['Step 1'],
-      image: '',
-    };
-
-    render(
-      <RecipeForm
-        recipe={existingRecipeWithoutImage}
-        onSave={mockOnSave}
-        onCancel={mockOnCancel}
-        currentUser={regularUser}
-      />
-    );
-
-    // Submit form without uploading an image
-    fireEvent.submit(document.querySelector('.recipe-form'));
-
-    // Wait for async operations to complete
-    await waitFor(() => {
-      // Check that getImageForCategories was called with the selected category
-      expect(getImageForCategories).toHaveBeenCalledWith(['Main Course']);
-
-      // Check that onSave was called with the category image
-      expect(mockOnSave).toHaveBeenCalledWith(
-        expect.objectContaining({
-          id: 'recipe-1',
-          image: 'data:image/png;base64,category-image',
-          speisekategorie: ['Main Course'],
-        })
-      );
-    });
-  });
-
-  test('does not use category image when recipe already has title image', async () => {
-    const { getImageForCategories } = require('../utils/categoryImages');
-    getImageForCategories.mockResolvedValue('data:image/png;base64,category-image');
-
-    const regularUser = {
-      id: 'user-1',
-      vorname: 'Regular',
-      nachname: 'User',
-      email: 'user@example.com',
-      role: 'edit',
-    };
-
-    const existingRecipe = {
-      id: 'recipe-1',
-      title: 'Existing Recipe',
-      authorId: 'user-1',
-      portionen: 4,
-      kulinarik: [],
-      schwierigkeit: 3,
-      kochdauer: 30,
-      speisekategorie: ['Dessert'],
-      ingredients: ['Ingredient 1'],
-      steps: ['Step 1'],
-      image: 'data:image/png;base64,existing-image',
-    };
-
-    render(
-      <RecipeForm
-        recipe={existingRecipe}
-        onSave={mockOnSave}
-        onCancel={mockOnCancel}
-        currentUser={regularUser}
-      />
-    );
-
-    // Submit form without changing the image
-    fireEvent.submit(document.querySelector('.recipe-form'));
-
-    // Wait for async operations
-    await waitFor(() => {
-      // Category image should NOT be used - existing image should be preserved
-      expect(getImageForCategories).not.toHaveBeenCalled();
-
-      // Check that onSave was called with the existing image
-      expect(mockOnSave).toHaveBeenCalledWith(
-        expect.objectContaining({
-          id: 'recipe-1',
-          image: 'data:image/png;base64,existing-image',
-        })
-      );
-    });
-  });
-
-  test('does not use category image when no categories selected', async () => {
-    const { getImageForCategories } = require('../utils/categoryImages');
-    getImageForCategories.mockResolvedValue(null);
-
-    const regularUser = {
-      id: 'user-1',
-      vorname: 'Regular',
-      nachname: 'User',
-      email: 'user@example.com',
-      role: 'edit',
-    };
-
-    const alertMock = jest.spyOn(window, 'alert').mockImplementation(() => {});
-
-    render(
-      <RecipeForm
-        recipe={null}
-        onSave={mockOnSave}
-        onCancel={mockOnCancel}
-        currentUser={regularUser}
-      />
-    );
-
-    // Fill in required title
-    fireEvent.change(screen.getByLabelText('Rezepttitel *'), {
-      target: { value: 'Test Recipe' },
-    });
-
-    // Submit form without selecting categories
-    fireEvent.submit(document.querySelector('.recipe-form'));
-
-    // Category validation should block the save before getImageForCategories is called
+    const gespeichert = await speichern();
+    expect(gespeichert).toEqual(expect.objectContaining({ title: 'Test Recipe', speisekategorie: ['Main Course'], image: '', images: [] }));
     expect(getImageForCategories).not.toHaveBeenCalled();
+  });
+
+  test('Rezept ohne Foto bearbeiten: bleibt ohne Bild', async () => {
+    zeigen({ recipe: { ...basis, image: '' } });
+    const gespeichert = await speichern();
+    expect(gespeichert).toEqual(expect.objectContaining({ id: 'recipe-1', image: '', images: [] }));
+  });
+
+  test('gespeichertes Kategoriebild: als Kategoriebild gekennzeichnet und beim Speichern entfernt', async () => {
+    zeigen({ recipe: mitKategoriebild });
+
+    expect(screen.getByText('Kategoriebild')).toBeInTheDocument();
+    expect(screen.getByText(/Beim Speichern wird es nicht mehr im Rezept abgelegt/)).toBeInTheDocument();
+    // Kein Standardbild-Abzeichen für das Kategoriebild
+    expect(screen.queryByText('Standard')).not.toBeInTheDocument();
+
+    const gespeichert = await speichern();
+    expect(gespeichert).toEqual(expect.objectContaining({ id: 'recipe-1', image: '', images: [] }));
+  });
+
+  test('nur image (altes Einzelfeld) mit Kategoriebild: wird ebenfalls entfernt', async () => {
+    zeigen({ recipe: { ...basis, image: KUCHEN.image } });
+    const gespeichert = await speichern();
+    expect(gespeichert).toEqual(expect.objectContaining({ image: '', images: [] }));
+  });
+
+  test('neue Version eines Rezepts mit gespeichertem Kategoriebild: ohne Kategoriebild', async () => {
+    zeigen({ recipe: mitKategoriebild, isCreatingVersion: true });
+    const gespeichert = await speichern();
+    expect(gespeichert).toEqual(expect.objectContaining({ image: '', images: [] }));
+    expect(gespeichert.versionCreatedFrom).toBe('Apfelkuchen');
+  });
+
+  test('Import bestätigen (isTemp) mit gespeichertem Kategoriebild: ohne Kategoriebild', async () => {
+    zeigen({ recipe: { ...mitKategoriebild, id: 'temp-1', isTemp: true } });
+    const gespeichert = await speichern();
+    expect(gespeichert).toEqual(expect.objectContaining({ id: 'temp-1', image: '', images: [] }));
+  });
+
+  test('Kategoriebilder nur aus Function-Antworten (nicht vollständig geladen): nichts entfernen', async () => {
+    _kategorieBilderFuerTests([KUCHEN], { vollstaendig: false });
+    zeigen({ recipe: mitKategoriebild });
+
+    expect(screen.queryByText('Kategoriebild')).not.toBeInTheDocument();
+    const gespeichert = await speichern();
+    expect(gespeichert.image).toBe(KUCHEN.image);
+    expect(gespeichert.images).toEqual([expect.objectContaining({ url: KUCHEN.image, isDefault: true })]);
+  });
+
+  test('Kategoriebilder nicht geladen: nichts entfernen', async () => {
+    const { getCategoryImages } = require('../utils/categoryImages');
+    // Laden scheitert (getCategoryImages liefert bei Fehlern [])
+    getCategoryImages.mockResolvedValue([]);
+    _kategorieBilderFuerTests();
+    zeigen({ recipe: mitKategoriebild });
+
+    const gespeichert = await speichern();
+    expect(gespeichert.image).toBe(KUCHEN.image);
+    expect(gespeichert.images).toEqual([expect.objectContaining({ url: KUCHEN.image, isDefault: true })]);
+  });
+
+  test('eigenes Foto neben gespeichertem Kategoriebild: Foto bleibt und wird Standardbild', async () => {
+    zeigen({
+      recipe: {
+        ...basis,
+        image: KUCHEN.image,
+        images: [
+          { url: KUCHEN.image, isDefault: true },
+          { url: EIGENES, isDefault: false, thumbnailUrl: 'https://example.com/eigenes-thumb.jpg', imageBrightness: 'dark' },
+        ],
+      },
+    });
+    const gespeichert = await speichern();
+    expect(gespeichert.image).toBe(EIGENES);
+    expect(gespeichert.images).toEqual([
+      { url: EIGENES, isDefault: true, thumbnailUrl: 'https://example.com/eigenes-thumb.jpg', imageBrightness: 'dark' },
+    ]);
+  });
+
+  test('eigene Fotos bleiben unangetastet, auch fast gleiche Daten-URLs', async () => {
+    const fastGleich = `${KUCHEN.image}x`;
+    zeigen({
+      recipe: {
+        ...basis,
+        image: EIGENES,
+        images: [
+          { url: EIGENES, isDefault: true },
+          { url: fastGleich, isDefault: false },
+        ],
+      },
+    });
+
+    expect(screen.queryByText('Kategoriebild')).not.toBeInTheDocument();
+    const gespeichert = await speichern();
+    expect(gespeichert.image).toBe(EIGENES);
+    expect(gespeichert.images.map((bild) => bild.url)).toEqual([EIGENES, fastGleich]);
+  });
+
+  test('gespeichertes Kategoriebild entfernen: löscht nichts im Storage', async () => {
+    const { deleteRecipeImage } = require('../utils/storageUtils');
+    zeigen({
+      recipe: {
+        ...basis,
+        image: EIGENES,
+        images: [
+          { url: EIGENES, isDefault: true },
+          { url: KUCHEN.image, isDefault: false },
+        ],
+      },
+    });
+
+    const entfernen = screen.getAllByTitle('Bild entfernen');
+    expect(entfernen).toHaveLength(2);
+    fireEvent.click(entfernen[1]);
+    await waitFor(() => expect(screen.queryByText('Kategoriebild')).not.toBeInTheDocument());
+    expect(deleteRecipeImage).not.toHaveBeenCalled();
+
+    // Eigenes Foto entfernen löscht es wie bisher
+    fireEvent.click(screen.getByTitle('Bild entfernen'));
+    await waitFor(() => expect(deleteRecipeImage).toHaveBeenCalledWith(EIGENES));
+  });
+
+  test('Validierung blockiert ohne Speisekategorie, wie bisher', async () => {
+    const alertMock = jest.spyOn(window, 'alert').mockImplementation(() => {});
+    zeigen({ recipe: null });
+    fireEvent.change(screen.getByLabelText('Rezepttitel *'), { target: { value: 'Test Recipe' } });
+    fireEvent.submit(document.querySelector('.recipe-form'));
+
     expect(screen.getByRole('alert')).toHaveTextContent('Bitte wähle mindestens eine Speisekategorie aus');
     expect(mockOnSave).not.toHaveBeenCalled();
-
     alertMock.mockRestore();
   });
 });

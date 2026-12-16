@@ -195,7 +195,12 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const [useCloseButtonAlt, setUseCloseButtonAlt] = useState(false);
   // Whether the current carousel image is a default category image
   const [isDefaultCategoryImage, setIsDefaultCategoryImage] = useState(false);
-  const [categoryImageSet, setCategoryImageSet] = useState(new Set());
+  // Kategoriebild-URLs aus dem Zwischenspeicher (rezeptBilder.js): Gelingt das Laden erst bei
+  // einem späteren Versuch, erkennt die Ansicht gespeicherte Kategoriebilder dann auch (PR 2b)
+  const categoryImageSet = useMemo(
+    () => new Set(kategorieBilder.map((ci) => ci.image).filter(Boolean)),
+    [kategorieBilder]
+  );
   // Track whether category images have been loaded to avoid flashing wrong icons
   const [categoryImageSetLoaded, setCategoryImageSetLoaded] = useState(false);
   // Track whether button icons have been loaded to avoid flashing text defaults
@@ -307,7 +312,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
 
   useEffect(() => {
     const loadSettings = async () => {
-      const [lists, icons, catImages] = await Promise.all([
+      const [lists, icons] = await Promise.all([
         getCustomLists(),
         getButtonIcons(),
         // Skip category image load in shared view – anonymous users lack Firestore access;
@@ -356,7 +361,6 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       setCuisineIcons(lists.cuisineIcons || {});
       setButtonIconsLoaded(true);
       setConversionTable(lists.conversionTable || []);
-      setCategoryImageSet(new Set((catImages || []).map(ci => ci.image).filter(Boolean)));
       setCategoryImageSetLoaded(true);
       const [bubbleIcon, cookEventBubbleIcon, cookEventDefaultImg, formats] = await Promise.all([
         getTimelineBubbleIcon(),

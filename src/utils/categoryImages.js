@@ -241,16 +241,16 @@ export async function reorderCategoryImages(orderedIds) {
  */
 export async function updateCategoryImage(id, updates) {
   try {
-    const imageDoc = await getDoc(doc(db, CATEGORY_IMAGES_COLLECTION, id));
+    const ref = doc(db, CATEGORY_IMAGES_COLLECTION, id);
+    const imageDoc = await getDoc(ref);
     if (!imageDoc.exists()) return false;
-    
-    const currentData = imageDoc.data();
-    const updatedData = {
-      image: updates.image !== undefined ? updates.image : currentData.image,
-      categories: updates.categories !== undefined ? updates.categories : currentData.categories
-    };
-    
-    await setDoc(doc(db, CATEGORY_IMAGES_COLLECTION, id), updatedData);
+
+    // Nur die geänderten Felder schreiben: order (Reihenfolge in „Bilder & Icons“) und alle
+    // übrigen Felder bleiben erhalten (Tech-Check P35; vorher setDoc ohne merge).
+    const changes = {};
+    if (updates.image !== undefined) changes.image = updates.image;
+    if (updates.categories !== undefined) changes.categories = updates.categories;
+    if (Object.keys(changes).length > 0) await updateDoc(ref, changes);
     vergissKategorieBilder();
     return true;
   } catch (error) {

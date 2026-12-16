@@ -67,6 +67,9 @@ async function patchAccount(fields) {
   await patchDoc(`users/${await accountUid()}`, fields);
 }
 
+/** Liest ein Dokument (Felder im REST-Format), etwa um zu prüfen, was die App gespeichert hat (capture.js). */
+const getDoc = (docPath) => call('GET', docUrl(docPath), undefined, { Authorization: 'Bearer owner' });
+
 /** Löscht ein Dokument, das ein Bildschirm vorübergehend angelegt hat (capture.js). */
 const deleteDoc = (docPath) => call('DELETE', docUrl(docPath), undefined, { Authorization: 'Bearer owner' });
 
@@ -361,6 +364,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, RECIPES, toValue, patchAccount, patchDoc, setDoc, deleteDoc, accountUid,
+  ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, RECIPES, toValue, patchAccount, patchDoc, setDoc, getDoc, deleteDoc, accountUid,
   placeholderImage, kategorieBild,
 };

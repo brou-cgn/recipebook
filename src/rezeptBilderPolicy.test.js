@@ -22,10 +22,12 @@ const SRC = __dirname;
 const HELFER = 'utils/rezeptBilder.js';
 const FELDER = new Set(['image', 'images']);
 
-// Stand 16.12.2026 (PR 2a). Vorher 165 Zugriffe, davon 84 Rezept-Leser, die jetzt den Helfer nehmen.
+// Stand 16.12.2026 (PR 2b). PR 2a: vorher 165 Zugriffe, davon 84 Rezept-Leser, die jetzt den
+// Helfer nehmen. PR 2b: Formular und CSV-Import schreiben kein Kategoriebild mehr, 83 → 69.
 const BASELINE = {
-  // Schreibwege des Rezepts (Teilen-Vorschaubild beim Bearbeiten, Web-Share-Target): PR 2b
-  'App.js': 8,
+  // Web-Share-Target (geteilte Dateien, kein Rezept) und das neue Bild beim Bearbeiten
+  // (updates.image, ob das Teilen-Vorschaubild veraltet ist)
+  'App.js': 6,
   // Kategoriebilder und Icons in der Verwaltung (Felder der Kategoriebild-Dokumente)
   'components/ButtonIconsAdminTab.js': 6,
   // Getränke (drink.image) und ihr Formular
@@ -39,8 +41,10 @@ const BASELINE = {
   'components/MenuList.js': 1,
   // Kategoriebild-Dokumente (ci.image), um gespeicherte Kategoriebilder zu erkennen
   'components/RecipeDetail.js': 1,
-  // Bearbeiten: Formular liest und schreibt die gespeicherten Felder (PR 2b)
-  'components/RecipeForm.js': 16,
+  // Bearbeiten: Formular lädt die gespeicherten Felder in den Formularstand (Laden, Vergleich
+  // auf ungespeicherte Änderungen, Import ins Formular). Gespeichert wird über
+  // ohneGespeicherteKategoriebilder, das Laden der Bilder über eigeneRezeptBilder.
+  'components/RecipeForm.js': 6,
   // Prop images: bekommt die Bilder vom Aufrufer (rezeptBilderGeordnet)
   'components/RecipeImageCarousel.js': 1,
   // Menübild (menu.image) in der Zeitleiste
@@ -50,8 +54,6 @@ const BASELINE = {
   'contexts/RecipeImportQueueContext.js': 5,
   // Kategoriebild-Dokumente
   'utils/categoryImages.js': 10,
-  // CSV-Import schreibt das Feld (PR 2b)
-  'utils/csvBulkImport.js': 2,
   // Kategoriebild-Dokumente (ci.image) im Menü-Raster
   'utils/imageUtils.js': 1,
   // Importquelle (Fotos des Imports)

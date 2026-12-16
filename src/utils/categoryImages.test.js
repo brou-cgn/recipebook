@@ -226,13 +226,46 @@ describe('categoryImages', () => {
       });
       
       expect(result).toBe(true);
-      // Verify setDoc was called with the right data
-      const calls = setDoc.mock.calls;
-      expect(calls.length).toBeGreaterThan(0);
-      expect(calls[calls.length - 1][1]).toEqual({
-        image: 'data:image/png;base64,abc',
-        categories: ['Main Course', 'Dessert']
+      // Nur das geänderte Feld, kein Überschreiben des ganzen Dokuments (Tech-Check P35)
+      expect(setDoc).not.toHaveBeenCalled();
+      expect(updateDoc).toHaveBeenCalledTimes(1);
+      expect(updateDoc.mock.calls[0][1]).toEqual({ categories: ['Main Course', 'Dessert'] });
+    });
+
+    test('keeps order and other fields when the image is replaced (P35)', async () => {
+      getDoc.mockResolvedValue({
+        exists: () => true,
+        data: () => ({ image: 'data:image/png;base64,alt', categories: ['Dessert'], order: 3 })
       });
+
+      const result = await updateCategoryImage('img-3', { image: 'data:image/png;base64,neu' });
+
+      expect(result).toBe(true);
+      expect(setDoc).not.toHaveBeenCalled();
+      // updateDoc lässt order und categories stehen, weil sie nicht mitgeschrieben werden
+      expect(updateDoc).toHaveBeenCalledTimes(1);
+      expect(updateDoc.mock.calls[0][1]).toEqual({ image: 'data:image/png;base64,neu' });
+    });
+
+    test('writes nothing when no field changes', async () => {
+      getDoc.mockResolvedValue({ exists: () => true, data: () => ({ image: 'x', categories: [], order: 0 }) });
+
+      const result = await updateCategoryImage('img-4', {});
+
+      expect(result).toBe(true);
+      expect(setDoc).not.toHaveBeenCalled();
+      expect(updateDoc).not.toHaveBeenCalled();
+    });
+
+    test('returns false when the write fails', async () => {
+      getDoc.mockResolvedValue({ exists: () => true, data: () => ({ image: 'x', categories: ['A'], order: 0 }) });
+      updateDoc.mockRejectedValue(new Error('permission-denied'));
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      const result = await updateCategoryImage('img-5', { categories: ['B'] });
+
+      expect(result).toBe(false);
+      console.error.mockRestore();
     });
 
     test('returns false for non-existent image', async () => {
@@ -479,11 +512,10 @@ describe('categoryImages', () => {
 
       await renameMealCategoryInImages('Hauptgericht', 'Hauptgang');
 
-      const calls = setDoc.mock.calls;
-      expect(calls[calls.length - 1][1]).toEqual({
-        image: image.image,
-        categories: ['Hauptgang', 'Vorspeise']
-      });
+      // Nur die Kategorien, order und Bild bleiben unangetastet (Tech-Check P35)
+      expect(setDoc).not.toHaveBeenCalled();
+      const calls = updateDoc.mock.calls;
+      expect(calls[calls.length - 1][1]).toEqual({ categories: ['Hauptgang', 'Vorspeise'] });
     });
 
     test('does nothing when no image has the old category', async () => {
@@ -492,6 +524,7 @@ describe('categoryImages', () => {
       await renameMealCategoryInImages('Nichtvorhanden', 'Neu');
 
       expect(setDoc).not.toHaveBeenCalled();
+      expect(updateDoc).not.toHaveBeenCalled();
     });
 
     test('merges into the existing category instead of duplicating when the new name is already assigned', async () => {
@@ -503,11 +536,9 @@ describe('categoryImages', () => {
 
       await renameMealCategoryInImages('Hauptgericht', 'Hauptgang');
 
-      const calls = setDoc.mock.calls;
-      expect(calls[calls.length - 1][1]).toEqual({
-        image: image.image,
-        categories: ['Hauptgang']
-      });
+      expect(setDoc).not.toHaveBeenCalled();
+      const calls = updateDoc.mock.calls;
+      expect(calls[calls.length - 1][1]).toEqual({ categories: ['Hauptgang'] });
     });
 
     test('does nothing when old and new name are the same', async () => {
@@ -528,11 +559,9 @@ describe('categoryImages', () => {
 
       await removeMealCategoryFromImages('Hauptgericht');
 
-      const calls = setDoc.mock.calls;
-      expect(calls[calls.length - 1][1]).toEqual({
-        image: image.image,
-        categories: ['Vorspeise']
-      });
+      expect(setDoc).not.toHaveBeenCalled();
+      const calls = updateDoc.mock.calls;
+      expect(calls[calls.length - 1][1]).toEqual({ categories: ['Vorspeise'] });
     });
 
     test('does nothing when no image has the category', async () => {
@@ -541,6 +570,7 @@ describe('categoryImages', () => {
       await removeMealCategoryFromImages('Nichtvorhanden');
 
       expect(setDoc).not.toHaveBeenCalled();
+      expect(updateDoc).not.toHaveBeenCalled();
     });
   });
 });
