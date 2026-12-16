@@ -431,4 +431,53 @@ Test Recipe,4,,`;
       expect(result.schwierigkeit).toBe(3); // Should use default
     });
   });
+
+  // Kochdauer = Vorbereitung + Garen, ohne Ruhezeit; ohne Zeit fehlt das Feld (kochdauer.js)
+  describe('kochdauer', () => {
+    const markdown = (zeiten) => `# Gulasch
+
+${zeiten}
+
+## Zutaten
+- 1 kg Rind
+
+## Zubereitung
+1. Schmoren
+`;
+
+    test('Zubereitungszeit und Kochzeit werden addiert (bisher gewann die letzte Zeile)', () => {
+      const result = parseNotionMarkdown(markdown('**Zubereitungszeit:** 20 Minuten\n**Kochzeit:** 1 Std. 30 Min.'));
+      expect(result.kochdauer).toBe(120);
+    });
+
+    test('Ruhezeit zählt nicht, auch nicht als letzte Zeile', () => {
+      const result = parseNotionMarkdown(markdown('Zubereitungszeit: 20 Min.\nKoch-/Backzeit: 25 Min.\nRuhezeit: 12 Std.'));
+      expect(result.kochdauer).toBe(45);
+    });
+
+    test('Gesamtzeit nur, wenn beide fehlen, dann ohne Ruhezeit', () => {
+      expect(parseNotionMarkdown(markdown('Kochzeit: 30 Min.\nGesamtzeit: 2 Std.')).kochdauer).toBe(30);
+      expect(parseNotionMarkdown(markdown('Gesamtzeit: 2 Std. 45 Min.\nRuhezeit: 2 Std.')).kochdauer).toBe(45);
+    });
+
+    test('ohne Zeitangabe fehlt die Kochdauer (kein Ersatzwert 30)', () => {
+      expect(parseNotionMarkdown(markdown('**Portionen:** 4'))).not.toHaveProperty('kochdauer');
+    });
+
+    test('Tabelle und CSV: Zeiten aus den Spalten', () => {
+      const tabelle = markdown('| Zubereitungszeit | Kochzeit | Ruhezeit |\n|---|---|---|\n| 15 Min. | 40 Min. | 30 Min. |');
+      expect(parseNotionMarkdown(tabelle).kochdauer).toBe(60);
+      const csv = `Name,Zubereitungszeit,Kochzeit,Ruhezeit
+Gulasch,20 Min.,25 Min.,1 Std.`;
+      expect(parseNotionCSV(csv).kochdauer).toBe(45);
+      expect(parseNotionCSV(`Name,Portionen
+Gulasch,4`)).not.toHaveProperty('kochdauer');
+    });
+
+    test('Notion-Import über parseRecipeData: kein Ersatzwert', () => {
+      const { importFromNotionMarkdown } = require('./recipeImport');
+      expect(importFromNotionMarkdown(markdown('**Portionen:** 4'))).not.toHaveProperty('kochdauer');
+      expect(importFromNotionMarkdown(markdown('Zubereitungszeit: 10 Min.\nKochzeit: 20 Min.')).kochdauer).toBe(30);
+    });
+  });
 });

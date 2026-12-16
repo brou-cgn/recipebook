@@ -1838,7 +1838,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
           </div>
 
           <div className="form-group">
-            <label htmlFor="kochdauer">{t('kochzeit')}</label>
+            <label htmlFor="kochdauer">{t('kochdauer')}</label>
             <input
               type="number"
               id="kochdauer"
@@ -1846,8 +1846,9 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               onChange={(e) => setKochdauer(e.target.value)}
               min="1"
               max="1000"
-              placeholder="30"
+              aria-describedby="kochdauer-hinweis"
             />
+            <p id="kochdauer-hinweis" className="recipe-form-field-hint">{t('kochdauerHinweis')}</p>
           </div>
         </div>
 

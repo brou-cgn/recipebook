@@ -10,6 +10,7 @@
  */
 
 import { UEBERSCHRIFT_PRAEFIX, istUeberschrift, istAbschnittsname, bereinigeUeberschrift } from './rezeptUeberschriften';
+import { kochdauerAusAngaben, sammleZeit, zeitArt, zeitAusAngabe, zeitAusZeile } from './kochdauer';
 
 /**
  * Zwischenüberschrift in den Abschnitten Zutaten und Zubereitung: Markdown ab „###“ oder eine Zeile ohne
@@ -79,11 +80,12 @@ export function parseNotionMarkdown(markdownContent) {
     portionen: 4,
     kulinarik: [],
     schwierigkeit: 3,
-    kochdauer: 30,
     speisekategorie: '',
     ingredients: [],
     steps: []
   };
+  // Zeitangaben nach Art; daraus am Ende die kochdauer (kochdauer.js)
+  const zeiten = {};
 
   let currentSection = null;
   let inTable = false;
@@ -132,7 +134,7 @@ export function parseNotionMarkdown(markdownContent) {
       } else {
         // Table data row
         const values = line.split('|').map(v => v.trim()).filter(v => v);
-        parseTableRow(recipe, tableHeaders, values);
+        parseTableRow(recipe, tableHeaders, values, zeiten);
         continue;
       }
     } else {
@@ -163,16 +165,35 @@ export function parseNotionMarkdown(markdownContent) {
       continue;
     }
 
+    // Zeitangabe, auch mit Zeichen im Namen („Koch-/Backzeit: 30 Min.“)
+    const zeit = zeitAusZeile(line);
+    if (zeit) {
+      sammleZeit(zeiten, zeit);
+      continue;
+    }
+
     // Extract property-value pairs (Notion database properties in text format)
     // Format: "Property: Value" or "**Property:** Value"
     const propertyMatch = line.match(/^(?:\*\*)?([A-Za-zäöüÄÖÜß\s]+)(?:\*\*)?:\s*(.+)$/);
     if (propertyMatch) {
       const [, key, value] = propertyMatch;
-      parseProperty(recipe, key.trim().toLowerCase(), value.trim());
+      parseProperty(recipe, key.trim().toLowerCase(), value.trim(), zeiten);
     }
   }
 
+  setzeKochdauer(recipe, zeiten);
   return recipe;
+}
+
+/**
+ * Kochdauer aus den gesammelten Zeitangaben: Zubereitungszeit + Kochzeit (aufgerundet), Ruhezeit nie, die
+ * Gesamtzeit nur, wenn beide fehlen. Ohne Zeit fehlt das Feld (kein Ersatzwert).
+ * @param {Object} recipe
+ * @param {Object} zeiten
+ */
+function setzeKochdauer(recipe, zeiten) {
+  const kochdauer = kochdauerAusAngaben(zeiten);
+  if (kochdauer) recipe.kochdauer = kochdauer;
 }
 
 /**
@@ -198,22 +219,23 @@ function detectSection(heading) {
  * @param {Object} recipe - Recipe object to update
  * @param {Array} headers - Table headers
  * @param {Array} values - Table values
+ * @param {Object} zeiten - Zeitangaben nach Art (sammleZeit), wird ergänzt
  */
-function parseTableRow(recipe, headers, values) {
+function parseTableRow(recipe, headers, values, zeiten) {
   // Check if this is a property-value table (first column is property name)
   if (headers.length === 2 && 
       (headers[0].toLowerCase() === 'property' || headers[0].toLowerCase() === 'eigenschaft' ||
        headers[1].toLowerCase() === 'value' || headers[1].toLowerCase() === 'wert')) {
     // Property-value format: first column is property name, second is value
     if (values.length >= 2) {
-      parseProperty(recipe, values[0], values[1]);
+      parseProperty(recipe, values[0], values[1], zeiten);
     }
   } else {
     // Standard table format: headers are property names, values are in columns
     for (let i = 0; i < Math.min(headers.length, values.length); i++) {
       const header = headers[i];
       const value = values[i];
-      parseProperty(recipe, header, value);
+      parseProperty(recipe, header, value, zeiten);
     }
   }
 }
@@ -223,8 +245,9 @@ function parseTableRow(recipe, headers, values) {
  * @param {Object} recipe - Recipe object to update
  * @param {string} key - Property key
  * @param {string} value - Property value
+ * @param {Object} zeiten - Zeitangaben nach Art (sammleZeit), wird ergänzt
  */
-function parseProperty(recipe, key, value) {
+function parseProperty(recipe, key, value, zeiten = {}) {
   // Clean up value (remove markdown formatting)
   const cleanValue = value.replace(/\*\*/g, '').replace(/\*/g, '').trim();
 
@@ -252,11 +275,9 @@ function parseProperty(recipe, key, value) {
     if (num) recipe.schwierigkeit = num;
   }
   
-  // Kochdauer / Cooking time
-  else if (keyLower.includes('kochdauer') || keyLower.includes('dauer') || 
-           keyLower.includes('zeit') || keyLower.includes('time') || keyLower.includes('cook')) {
-    const num = extractNumber(cleanValue);
-    if (num) recipe.kochdauer = num;
+  // Zeitangaben (Zubereitungszeit, Kochzeit, Ruhezeit, Gesamtzeit, Kochdauer) sammeln; setzeKochdauer rechnet
+  else if (zeitArt(keyLower)) {
+    sammleZeit(zeiten, zeitAusAngabe(keyLower, cleanValue));
   }
   
   // Speisekategorie / Category
@@ -322,11 +343,11 @@ export function parseNotionCSV(csvContent) {
     portionen: 4,
     kulinarik: [],
     schwierigkeit: 3,
-    kochdauer: 30,
     speisekategorie: '',
     ingredients: [],
     steps: []
   };
+  const zeiten = {};
 
   // Map CSV columns to recipe properties
   for (let i = 0; i < Math.min(headers.length, values.length); i++) {
@@ -341,10 +362,11 @@ export function parseNotionCSV(csvContent) {
     }
     // Parse other properties
     else {
-      parseProperty(recipe, header, value);
+      parseProperty(recipe, header, value, zeiten);
     }
   }
 
+  setzeKochdauer(recipe, zeiten);
   return recipe;
 }
 

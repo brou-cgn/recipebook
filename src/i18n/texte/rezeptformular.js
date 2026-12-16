@@ -63,7 +63,8 @@ export default {
     // Angaben zum Rezept
     autor: 'Autor',
     portionen: 'Portionen',
-    kochzeit: 'Kochzeit (Minuten)',
+    kochdauer: 'Kochdauer (Minuten)',
+    kochdauerHinweis: 'Vorbereitung und Garen, ohne Ruhezeit',
     speisekategorie: 'Speisekategorie (Mehrfachauswahl möglich)',
     kategorieFehlt: 'Bitte wähle mindestens eine Speisekategorie aus.',
     kulinarik: 'Kulinarik (Mehrfachauswahl möglich)',
@@ -173,7 +174,8 @@ export default {
     // Angaben zum Rezept
     autor: 'Author',
     portionen: 'Servings',
-    kochzeit: 'Cooking time (minutes)',
+    kochdauer: 'Cooking time (minutes)',
+    kochdauerHinweis: 'Prep and cooking, without resting time',
     speisekategorie: 'Meal category (multiple choice)',
     kategorieFehlt: 'Please select at least one meal category.',
     kulinarik: 'Cuisine (multiple choice)',
@@ -283,7 +285,8 @@ export default {
     // Angaben zum Rezept
     autor: 'Auteur',
     portionen: 'Portions',
-    kochzeit: 'Temps de cuisson (minutes)',
+    kochdauer: 'Durée (minutes)',
+    kochdauerHinweis: 'Préparation et cuisson, sans temps de repos',
     speisekategorie: 'Catégorie de plat (choix multiple)',
     kategorieFehlt: 'Choisis au moins une catégorie de plat.',
     kulinarik: 'Cuisine (choix multiple)',

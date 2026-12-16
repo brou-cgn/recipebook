@@ -45,6 +45,9 @@ import {
 } from './webImportService';
 import { recognizeRecipeWithAI, processHtmlWithGemini } from './aiOcrService';
 import { parseOcrText } from './ocrParser';
+
+// Echt, nicht gemockt: prüft, dass aus den getrennten Zeiten die richtige kochdauer wird
+const { buildRecipeFromAiResult } = jest.requireActual('./ocrParser');
 import { httpsCallable } from 'firebase/functions';
 
 // --------------------------------------------------------------------------
@@ -775,13 +778,24 @@ describe('importInstagramReel', () => {
     expect(result.category).toBe('Hauptgericht');
   });
 
-  test('maps prepTime to cookTime in the result', async () => {
+  test('passes prepTime and cookTime through separately (no time lost)', async () => {
+    const mockCallable = jest.fn().mockResolvedValue({ data: mockReelResult });
+    httpsCallable.mockReturnValue(mockCallable);
+
+    const result = await importInstagramReel(validReelUrl);
+
+    expect(result.prepTime).toBe('10 min');
+    expect(result.cookTime).toBe('20 min');
+  });
+
+  test('keeps a missing cookTime missing instead of using prepTime for it', async () => {
     const mockCallable = jest.fn().mockResolvedValue({ data: { ...mockReelResult, cookTime: null } });
     httpsCallable.mockReturnValue(mockCallable);
 
     const result = await importInstagramReel(validReelUrl);
 
-    expect(result.cookTime).toBe('10 min');
+    expect(result.prepTime).toBe('10 min');
+    expect(result.cookTime).toBeNull();
   });
 
   test('reports progress during the Cloud Function call', async () => {
@@ -1044,6 +1058,48 @@ describe('parseJsonLdRecipe', () => {
     expect(result.cuisine).toBe('Mediterran');
     expect(result.category).toBe('Hauptgericht');
   });
+
+  // totalTime enthält die Vorbereitung: einfach addieren hieße sie doppelt zählen
+  const zeitenRezept = (zeiten) => buildRecipePage({
+    '@type': 'Recipe', name: 'Gulasch', recipeIngredient: ['1 kg Rind'], recipeInstructions: ['Schmoren.'], ...zeiten,
+  });
+
+  test('derives cookTime as totalTime minus prepTime when cookTime is missing', () => {
+    const result = parseJsonLdRecipe(zeitenRezept({ prepTime: 'PT20M', totalTime: 'PT1H50M' }));
+
+    expect(result.prepTime).toBe('20 min');
+    expect(result.cookTime).toBe('90 min');
+    expect(buildRecipeFromAiResult(result).kochdauer).toBe(120);
+  });
+
+  test('ignores totalTime when cookTime is given', () => {
+    const result = parseJsonLdRecipe(zeitenRezept({ prepTime: 'PT15M', cookTime: 'PT30M', totalTime: 'PT3H' }));
+
+    expect(result.prepTime).toBe('15 min');
+    expect(result.cookTime).toBe('30 min');
+  });
+
+  test('leaves cookTime empty when totalTime is not longer than prepTime', () => {
+    const result = parseJsonLdRecipe(zeitenRezept({ prepTime: 'PT30M', totalTime: 'PT30M' }));
+
+    expect(result.prepTime).toBe('30 min');
+    expect(result.cookTime).toBeNull();
+  });
+
+  test('uses totalTime alone when it is the only time', () => {
+    const result = parseJsonLdRecipe(zeitenRezept({ totalTime: 'PT45M' }));
+
+    expect(result.prepTime).toBeNull();
+    expect(result.cookTime).toBe('45 min');
+  });
+
+  test('has no times when the page names none', () => {
+    const result = parseJsonLdRecipe(zeitenRezept({}));
+
+    expect(result.prepTime).toBeNull();
+    expect(result.cookTime).toBeNull();
+    expect(buildRecipeFromAiResult(result)).not.toHaveProperty('kochdauer');
+  });
 });
 
 // --------------------------------------------------------------------------
@@ -1189,14 +1245,26 @@ describe('importRecipeFromUrl', () => {
     );
   });
 
-  test('uses prepTime as cookTime when cookTime is absent', async () => {
+  test('passes prepTime separately when cookTime is absent', async () => {
     const dataWithPrepTime = { ...mockRecipeData, prepTime: '20 min', cookTime: null };
     const mockCallable = jest.fn().mockResolvedValue({ data: dataWithPrepTime });
     httpsCallable.mockReturnValue(mockCallable);
 
     const result = await importRecipeFromUrl('https://example.com/rezept');
 
-    expect(result.cookTime).toBe('20 min');
+    expect(result.prepTime).toBe('20 min');
+    expect(result.cookTime).toBeNull();
+  });
+
+  test('passes both times through, so the recipe gets preparation + cooking', async () => {
+    const mockCallable = jest.fn().mockResolvedValue({ data: { ...mockRecipeData, prepTime: '15 min', cookTime: '25 min' } });
+    httpsCallable.mockReturnValue(mockCallable);
+
+    const result = await importRecipeFromUrl('https://example.com/rezept');
+
+    expect(result.prepTime).toBe('15 min');
+    expect(result.cookTime).toBe('25 min');
+    expect(buildRecipeFromAiResult(result).kochdauer).toBe(40);
   });
 
   test('reports progress during import', async () => {

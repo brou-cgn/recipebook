@@ -478,6 +478,66 @@ describe('RecipeForm - Difficulty Field', () => {
   });
 });
 
+describe('RecipeForm - Kochdauer', () => {
+  const currentUser = { id: 'user-1', vorname: 'Regular', nachname: 'User', email: 'user@example.com', role: 'edit' };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('Feld heißt „Kochdauer (Minuten)“, erklärt sich und hat keinen Platzhalter 30', () => {
+    render(<RecipeForm recipe={null} onSave={jest.fn()} onCancel={jest.fn()} currentUser={currentUser} />);
+
+    const feld = screen.getByLabelText('Kochdauer (Minuten)');
+    expect(feld).toHaveValue(null);
+    expect(feld).not.toHaveAttribute('placeholder');
+    expect(feld).toHaveAccessibleDescription('Vorbereitung und Garen, ohne Ruhezeit');
+  });
+
+  test('Rezept ohne Kochdauer: Feld bleibt leer', () => {
+    const rezept = { id: 'r1', title: 'Salat', ingredients: ['1 Gurke'], steps: ['Schneiden.'], speisekategorie: [] };
+    render(<RecipeForm recipe={rezept} onSave={jest.fn()} onCancel={jest.fn()} currentUser={currentUser} />);
+
+    expect(screen.getByLabelText('Kochdauer (Minuten)')).toHaveValue(null);
+  });
+
+  test('Rezept mit Kochdauer: Wert steht im Feld', () => {
+    const rezept = { id: 'r1', title: 'Salat', ingredients: ['1 Gurke'], steps: ['Schneiden.'], kochdauer: 37 };
+    render(<RecipeForm recipe={rezept} onSave={jest.fn()} onCancel={jest.fn()} currentUser={currentUser} />);
+
+    expect(screen.getByLabelText('Kochdauer (Minuten)')).toHaveValue(37);
+  });
+
+  test('neues Rezept ohne Kochdauer wird ohne Wert gespeichert (kein Ersatzwert)', async () => {
+    const onSave = jest.fn(() => Promise.resolve());
+    render(<RecipeForm recipe={null} onSave={onSave} onCancel={jest.fn()} currentUser={currentUser} />);
+
+    fireEvent.change(screen.getByLabelText('Rezepttitel *'), { target: { value: 'Gurkensalat' } });
+    fireEvent.change(screen.getByPlaceholderText('Zutat 1'), { target: { value: '1 Gurke' } });
+    fireEvent.change(screen.getByPlaceholderText('Schritt 1'), { target: { value: 'Schneiden.' } });
+    const kategorie = screen.getByLabelText('Speisekategorie (Mehrfachauswahl möglich)');
+    await waitFor(() => expect(kategorie.options.length).toBeGreaterThan(0));
+    kategorie.options[0].selected = true;
+    fireEvent.change(kategorie);
+    fireEvent.submit(document.querySelector('.recipe-form'));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].kochdauer).toBeUndefined();
+  });
+
+  test.each([
+    ['en', 'Cooking time (minutes)', 'Prep and cooking, without resting time'],
+    ['fr', 'Durée (minutes)', 'Préparation et cuisson, sans temps de repos'],
+  ])('%s: Beschriftung und Hinweis übersetzt', (sprache, beschriftung, hinweis) => {
+    render(
+      <SpracheProvider profilSprache={sprache} speicher={null}>
+        <RecipeForm recipe={null} onSave={jest.fn()} onCancel={jest.fn()} currentUser={currentUser} />
+      </SpracheProvider>
+    );
+    expect(screen.getByLabelText(beschriftung)).toHaveAccessibleDescription(hinweis);
+  });
+});
+
 describe('RecipeForm - Multi-Select Fields', () => {
   const mockOnSave = jest.fn();
   const mockOnCancel = jest.fn();

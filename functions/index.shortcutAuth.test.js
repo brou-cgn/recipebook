@@ -339,6 +339,32 @@ test('addRecipeViaAPI: Zwischenüberschriften als „###“ oder Objekt werden z
   assert.deepEqual(recipe.steps, ['Boden backen.', 'Füllung verteilen.']);
 });
 
+test('addRecipeViaAPI: kochdauer hat Vorrang und bleibt unverändert, sonst Garen + Vorbereitung aufgerundet', async () => {
+  const faelle = [
+    // [Felder, erwartete kochdauer (undefined: Feld fehlt)]
+    [{kochdauer: 37, cookTime: 30, prepTime: 15}, 37],
+    [{kochdauer: '1 Std. 30 Min.'}, 90],
+    [{cookTime: 30, prepTime: 12}, 45],
+    [{cookTime: 30, zubereitungszeit: 15}, 45],
+    [{cookTime: 30, zubereitungszeit: 20}, 60],
+    [{kochzeit: '25 min', zubereitungszeit: '10 min'}, 35],
+    [{cookTime: 'PT1H40M'}, 105],
+    [{prepTime: 7}, 10],
+    [{kochdauer: 0, kochzeit: 46}, 60],
+    [{}, undefined],
+    [{cookTime: '', prepTime: null}, undefined],
+  ];
+  for (const [felder, erwartet] of faelle) {
+    const {mod, saved} = loadFunctions({userData: {role: 'edit'}});
+    const res = makeRes();
+    await mod.addRecipeViaAPI(makeReq({body: {...API_RECIPE, ...felder}}), res);
+    assert.equal(res.statusCode, 200, JSON.stringify(felder));
+    const recipe = saved.find((e) => e.name === 'recipes').data;
+    assert.equal(recipe.kochdauer, erwartet, JSON.stringify(felder));
+    if (erwartet === undefined) assert.equal('kochdauer' in recipe, false, JSON.stringify(felder));
+  }
+});
+
 test('addRecipeViaAPI: nur Überschriften ohne Zutat -> 400', async () => {
   const {mod, saved} = loadFunctions({userData: {role: 'edit'}});
   const res = makeRes();

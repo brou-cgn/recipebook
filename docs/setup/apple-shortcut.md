@@ -285,13 +285,20 @@ Füge im Kurzbefehl eine **„Inhalt von URL laden"** Aktion hinzu und konfiguri
 
 ### Unterstützte Felder
 
+**Kochdauer:** Vorbereitung + Garen in Minuten, ohne Ruhe-, Kühl-, Geh- und Marinierzeit. Ein übergebenes
+`kochdauer` gilt unverändert. Sonst addiert die API `cookTime` und `prepTime` (bzw. `kochzeit` und
+`zubereitungszeit`) und rundet die Summe auf: bis 45 Minuten auf 5er-Schritte, bis 120 auf 15er, bis 300 auf 30er,
+darüber auf 60er (z. B. 15 + 32 = 47 → 60). Fehlen alle drei, hat das Rezept keine Kochdauer (kein Ersatzwert).
+
 | Internes Feld | Akzeptiert als | Typ | Pflichtfeld |
 |---|---|---|---|
 | `title` | `titel` | string | ✅ |
 | `ingredients` | `zutaten` | string[] | ✅ |
 | `steps` | `zubereitung` | string[] | ✅ |
 | `portionen` | `servings`, `portions` | number | – |
-| `kochdauer` | `cookTime`, `prepTime`, `zubereitungszeit` | number | – |
+| `kochdauer` | – | number (Minuten) | – (Vorbereitung + Garen, ohne Ruhezeit; wird unverändert übernommen und hat Vorrang) |
+| `cookTime` | `kochzeit` | number \| string | – (Garzeit: `30`, `"30 min"`, `"1 Std. 30 Min."`, `"PT30M"`) |
+| `prepTime` | `zubereitungszeit` | number \| string | – (aktive Vorbereitung ohne Garen) |
 | `schwierigkeit` | `difficulty` | number (1–5) | – |
 | `speisekategorie` | `category`, `kategorie` | string | – |
 | `kulinarik` | `cuisine`, `kulinarisch` | string \| string[] | – |
@@ -344,7 +351,7 @@ Du kannst im Kurzbefehl **OpenAI** (oder eine andere KI) nutzen, um Rezepttexte 
 
 1. Nimm ein Foto oder füge Text ein
 2. Schicke ihn an die OpenAI API mit einem Prompt wie:
-   > „Extrahiere dieses Rezept als JSON mit den Feldern: title, ingredients (Array), steps (Array), portionen, kochdauer, schwierigkeit (1-5), speisekategorie, kulinarik."
+   > „Extrahiere dieses Rezept als JSON mit den Feldern: title, ingredients (Array), steps (Array), portionen, prepTime (aktive Vorbereitung in Minuten), cookTime (Kochen, Braten, Backen in Minuten; Ruhezeiten zählen nicht), schwierigkeit (1-5), speisekategorie, kulinarik."
 3. Das strukturierte JSON schickst du dann an `addRecipeViaAPI`
 
 So ersetzt du den bisherigen „Notiz erstellen"-Schritt durch einen direkten Import ins RecipeBook.

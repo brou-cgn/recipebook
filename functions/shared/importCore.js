@@ -4,6 +4,7 @@
 
 const {getFirestore, FieldValue, Timestamp} = require('firebase-admin/firestore');
 const {mitUeberschriften} = require('./rezeptUeberschriften');
+const {kochdauerAus} = require('./kochdauer');
 
 /**
  * Convert a raw Gemini/AI result into the recipe field shape used by
@@ -17,11 +18,8 @@ const {mitUeberschriften} = require('./rezeptUeberschriften');
  * @returns {Object} Recipe field object matching the RecipeForm shape
  */
 function buildRecipeFieldsFromResult(aiResult, authorId = '') {
-  const parseTime = (timeStr) => {
-    if (!timeStr) return 0;
-    const numMatch = String(timeStr).match(/\d+/);
-    return numMatch ? parseInt(numMatch[0], 10) : 0;
-  };
+  // Vorbereitung + Garen, aufgerundet (kochdauer.js); ohne bekannte Zeit fehlt das Feld, nie undefined an Firestore
+  const kochdauer = kochdauerAus(aiResult.prepTime, aiResult.cookTime);
 
   const kulinarikTagKeywords = {vegetarisch: 'Vegetarisch', vegan: 'Vegan'};
   const tags = Array.isArray(aiResult.tags) ? aiResult.tags : [];
@@ -44,7 +42,7 @@ function buildRecipeFieldsFromResult(aiResult, authorId = '') {
     ingredients: mitUeberschriften(aiResult.ingredients, 'ingredient'),
     steps: mitUeberschriften(aiResult.steps, 'step'),
     portionen: aiResult.servings || 4,
-    kochdauer: parseTime(aiResult.prepTime) || parseTime(aiResult.cookTime) || 30,
+    ...(kochdauer ? {kochdauer} : {}),
     kulinarik: [...kulinarikSet],
     ...(kulinarikVorschlag.length > 0 ? {kulinarikVorschlag} : {}),
     schwierigkeit: aiResult.difficulty || 3,

@@ -13,6 +13,7 @@ const {resolveImportLists} = require('./importLists');
 const {geminiApiKey} = require('./secrets');
 const {geminiGenerateContentRequest} = require('./geminiConfig');
 const {UEBERSCHRIFTEN_REGEL} = require('./rezeptUeberschriften');
+const {ZEITEN_REGEL} = require('./kochdauer');
 
 /**
  * Push a data-only FCM message to a user's own devices when a fully
@@ -379,7 +380,7 @@ async function callGeminiMultiImageAPI(imageInputs, lang, apiKey, cuisineTypes, 
       '(z. B. nur Zubereitungsschritte ohne eigenen Titel) – solche Fotos ergänzen die Informationen der anderen.';
 
   // Regel zur Sprache vor dem Hinweis zu den Bildern: Der soll als letzte Anweisung vor den Fotos stehen.
-  const parts = [{text: prompt + UEBERSCHRIFTEN_REGEL + scanSpracheRegel(lang) + multiPageNote}];
+  const parts = [{text: prompt + UEBERSCHRIFTEN_REGEL + ZEITEN_REGEL + scanSpracheRegel(lang) + multiPageNote}];
   for (const {mimeType, base64Data} of imageInputs) {
     parts.push({inline_data: {mime_type: mimeType, data: base64Data}});
   }

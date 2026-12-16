@@ -26,6 +26,10 @@ export function parseRecipeData(data) {
     throw new Error('Rezepttitel fehlt');
   }
 
+  // Kochdauer nur, wenn eine angegeben ist; kein Ersatzwert (parseNumber machte aus nichts sonst 1)
+  const kochdauerWert = data.kochdauer || data.cookingTime || data.zeit;
+  const kochdauer = kochdauerWert ? parseNumber(kochdauerWert) : null;
+
   // Map common field variations to our schema
   const recipe = {
     title: data.title || data.name || '',
@@ -33,7 +37,7 @@ export function parseRecipeData(data) {
     portionen: parseNumber(data.portionen || data.servings || data.portions || 4),
     kulinarik: parseArray(data.kulinarik || data.cuisine || data.kulinarisch),
     schwierigkeit: parseNumber(data.schwierigkeit || data.difficulty || data.schwierigkeitsgrad || 3, 1, 5),
-    kochdauer: parseNumber(data.kochdauer || data.cookingTime || data.zeit || 30),
+    ...(kochdauer > 0 ? { kochdauer } : {}),
     speisekategorie: data.speisekategorie || data.category || data.kategorie || '',
     // Zwischenüberschriften als "### Teig" oder {type: 'heading', text: 'Teig'} (rezeptUeberschriften.js)
     ingredients: parseListe(data.ingredients || data.zutaten || [], 'ingredient'),
