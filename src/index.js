@@ -5,6 +5,7 @@ import './tokens.css';
 import './darkMode.css';
 import './focusRing.css';
 import App from './App';
+import Scrollbalken from './components/Scrollbalken';
 import { SpracheProvider } from './contexts/SpracheContext';
 import * as serviceWorkerRegistration from './serviceWorkerRegistration';
 import reportWebVitals from './reportWebVitals';
@@ -15,6 +16,8 @@ root.render(
   <React.StrictMode>
     <SpracheProvider>
       <App />
+      {/* Neben der App statt darin: gilt für jede Ansicht, auch Anmeldung und Freigabe-Links */}
+      <Scrollbalken />
     </SpracheProvider>
   </React.StrictMode>
 );

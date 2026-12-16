@@ -108,6 +108,14 @@ erzwungen — wo das gilt, steht die Datei dabei.
   in der das nicht passt (Eingabezeile), stellt ihn lokal zurück. Neben-Knöpfe direkt auf dem grauen
   Seitenhintergrund statt in einer Karte sind weiß mit Rand: den Container in die Liste in `Button.css`
   aufnehmen. Vorgabe: Designvorschlag https://claude.ai/artifact/6rhAdarajgh9jkVg2HJ5zk (Tech-Check A8).
+- **Scrollbalken** (Rückmeldung 16.12.2026, wie in der Fotos-App): Auf Touch-Geräten zeichnet
+  `src/components/Scrollbalken.js` den Balken der Seite nur zwischen Kopfzeile und Bottom-Bar; der native,
+  der über die volle Höhe liefe, ist dann aus. Eine neue feste Leiste über dem Seiteninhalt trägt
+  `data-scrollbalken-leiste="oben"` bzw. `"unten"` (erscheint sie erst beim Scrollen, zusätzlich
+  `data-scrollbalken-reservieren`). Ein eigener Scrollbereich, über dem eine Leiste liegt oder in dem eine
+  Kopfzeile klebt, bekommt `<Scrollbalken bereichRef={ref} />` statt des nativen Balkens (Beispiele:
+  Atelier-Ergebnisse, Zutaten-Sheet im Kochmodus). Kopfzeile und Bottom-Bar erzwingt
+  `src/components/Scrollbalken.test.js`.
 - Hooks wiederverwenden, keine eigene Logik: `src/hooks/useSwipeToDelete.js`
   (Direction-Lock 6 px, Schwelle 56 px, max. 96 px Offset) und `src/hooks/useUndoableDelete.js`
   (Mutation erst nach Ablauf des Undo-Fensters oder bei Unmount/`pagehide`;

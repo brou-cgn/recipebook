@@ -11,6 +11,7 @@ import { subscribeToSeasonMatrix } from '../utils/seasonMatrix';
 import { calculateRecipeSortIndex } from '../utils/recipeSortIndex';
 import { isBase64Image } from '../utils/imageUtils';
 import TagesmenuFilterOverlay from './TagesmenuFilterOverlay';
+import Scrollbalken from './Scrollbalken';
 import { isFuerDichEntdecktList, hideExpiredCarriedRecipes } from '../utils/fuerDichEntdeckt';
 import { describeActors, useFuerDichAttribution } from '../utils/fuerDichAttribution';
 import FuerDichAttributionText from './FuerDichAttributionText';
@@ -466,6 +467,7 @@ function Tagesmenu({
 
   // Active gesture tracking (ref to avoid stale closure issues)
   const gestureRef = useRef(null);
+  const containerRef = useRef(null);
 
   // Tracks the swipe direction and recipe for the currently flying card so that
   // handleTransitionEnd can record the flag after the animation completes.
@@ -1224,9 +1226,15 @@ function Tagesmenu({
   // must be fully loaded before rendering anything. This prevents the swipe stack from
   // briefly flashing when the threshold is already met at initial load time.
   const readyToRender = flagsLoaded && maxKandidatenSchwelleLoaded && allMembersFlagsLoaded;
+  const isResultsView = allSwiped || showMeineAuswahl || showAllLists || (gridCarriedOver && !readyToRender);
 
   return (
-    <div className={`tagesmenu-container${(allSwiped || showMeineAuswahl || showAllLists || (gridCarriedOver && !readyToRender)) ? ' tagesmenu-container--results' : ''}`}>
+    <div
+      ref={containerRef}
+      className={`tagesmenu-container${isResultsView ? ' tagesmenu-container--results' : ''}`}
+    >
+      {/* Die Ergebnisse scrollen im Container, nicht in der Seite: eigener Balken über der Pille (Scrollbalken.js) */}
+      {isResultsView && <Scrollbalken bereichRef={containerRef} />}
       {showAllLists ? (
         <div className="tagesmenu-results">
           <div className="tagesmenu-results-page-header">

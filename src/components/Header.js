@@ -329,7 +329,11 @@ const Header = forwardRef(function Header({
 
   return (
     <>
-    <header className={`header ${!visible ? 'header-hidden' : ''} ${menuOpen || sprachwahlOffen ? 'header--menu-open' : ''}`}> 
+    {/* data-scrollbalken-leiste: Der Scrollbalken der Seite beginnt unter der Kopfzeile (Scrollbalken.js) */}
+    <header
+      className={`header ${!visible ? 'header-hidden' : ''} ${menuOpen || sprachwahlOffen ? 'header--menu-open' : ''}`}
+      data-scrollbalken-leiste="oben"
+    >
       <div className="header-content">
         <div className="header-title">
           {onViewChange ? (

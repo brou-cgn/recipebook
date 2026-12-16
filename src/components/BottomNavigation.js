@@ -330,6 +330,7 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
         role="navigation"
         aria-label={t('hauptnavigation')}
         data-visible={isVisible ? 'true' : 'false'}
+        data-scrollbalken-leiste="unten"
       >
         {tabs.map((tab) => {
           const isActive = tab.key === activeKey;
@@ -354,6 +355,7 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
         ref={pillRef}
         className={`bottom-navigation-pill${pillStateClass}`}
         data-visible={isPillMode && isVisible ? 'true' : 'false'}
+        data-scrollbalken-leiste="unten"
       >
         <div
           className="bottom-navigation-pill__rail"
