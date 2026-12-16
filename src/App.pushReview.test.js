@@ -1,7 +1,8 @@
 import React from 'react';
 import { render, screen, act, cleanup, fireEvent } from '@testing-library/react';
 import App from './App';
-import { deleteRecipe } from './utils/recipeFirestore';
+import { deleteField } from 'firebase/firestore';
+import { addRecipe, deleteRecipe, updateRecipe } from './utils/recipeFirestore';
 
 let mockAuthStateCallback;
 let mockEmitTempRecipes;
@@ -9,6 +10,8 @@ const mockTakePendingReviewImport = jest.fn();
 const mockRecipeListRender = jest.fn();
 const mockRecipeFormProps = jest.fn();
 const mockTagesmenuProps = jest.fn();
+const mockRecipeDetailProps = jest.fn();
+let mockOffenesRezept = { id: 'recipe-1', title: 'Recipe 1' };
 
 jest.mock('./components/RecipeList', () => function MockRecipeList(props) {
   mockRecipeListRender(props);
@@ -16,7 +19,7 @@ jest.mock('./components/RecipeList', () => function MockRecipeList(props) {
     <div data-testid="recipe-list-view">
       Recipe List
       <button type="button" onClick={() => props.onAddRecipe?.()}>add-recipe</button>
-      <button type="button" onClick={() => props.onSelectRecipe?.({ id: 'recipe-1', title: 'Recipe 1' })}>open-recipe</button>
+      <button type="button" onClick={() => props.onSelectRecipe?.(mockOffenesRezept)}>open-recipe</button>
     </div>
   );
 });
@@ -41,10 +44,13 @@ jest.mock('./components/Startseite', () => function MockStartseite(props) {
 });
 
 jest.mock('./components/RecipeDetail', () => function MockRecipeDetail(props) {
+  mockRecipeDetailProps(props);
   return (
     <div data-testid="recipe-detail-view">
       Recipe Detail
       <button type="button" onClick={() => props.onBack?.()}>back-from-recipe</button>
+      <button type="button" onClick={() => props.onEdit?.(props.recipe)}>edit-recipe</button>
+      <button type="button" onClick={() => props.onCreateVersion?.(props.recipe)}>version-recipe</button>
     </div>
   );
 });
@@ -328,6 +334,9 @@ jest.mock('./utils/recipeFirestore', () => ({
   deleteRecipe: jest.fn(),
   seedSampleRecipes: () => Promise.resolve(),
   enableRecipeSharing: () => Promise.resolve(),
+  // Die echten Löschhelfer: sie liefern nur deleteField()-Sentinels.
+  importFelderZumLoeschen: (...args) => jest.requireActual('./utils/recipeFirestore').importFelderZumLoeschen(...args),
+  geleerteFelderZumLoeschen: (...args) => jest.requireActual('./utils/recipeFirestore').geleerteFelderZumLoeschen(...args),
 }));
 
 jest.mock('./utils/menuFirestore', () => ({
@@ -537,6 +546,124 @@ describe('Push-Tipp öffnet das Prüf-Rezept', () => {
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       expect(deleteRecipe).toHaveBeenCalledWith('b');
       expect(screen.queryByTestId('recipe-form-view')).not.toBeInTheDocument();
+    });
+  });
+
+  /**
+   * Speichern aus dem Formular: Ein geleertes Feld lässt das Formular weg
+   * (portionen und kochdauer als undefined, sourceUrl ganz). Bei einem
+   * bestehenden Rezept wird es gelöscht, wenn es vorher gesetzt war – beim
+   * Bearbeiten und beim Bestätigen eines Imports. Neue Rezepte und Versionen
+   * bekommen kein deleteField(). (sourceUrl hat im Formular derzeit kein
+   * Eingabefeld; der Fall ist hier mit Formulardaten ohne sourceUrl nachgestellt.)
+   */
+  describe('Speichern: im Formular geleerte Felder werden gelöscht', () => {
+    const GESETZT = { portionen: 4, kochdauer: 30, sourceUrl: 'https://example.com/rezept' };
+    const istGeloescht = (wert) => Boolean(wert) && deleteField().isEqual(wert);
+    const enthaeltLoeschung = (daten) => Object.values(daten).some(istGeloescht);
+    const formularDaten = (felder) => ({
+      title: 'Testrezept', image: '', images: [], portionUnitId: 'portion', kulinarik: [], schwierigkeit: 3,
+      speisekategorie: [], ingredients: ['1 Ei'], steps: ['Rühren'], authorId: 'user-1', parentRecipeId: null,
+      isPrivate: false, createdAt: '2026-01-01T00:00:00.000Z', versionCreatedFrom: null,
+      portionen: undefined, kochdauer: undefined, ...felder,
+    });
+    const klicke = async (text) => fireEvent.click(await screen.findByText(text));
+    const speichere = async (daten) => {
+      await screen.findByTestId('recipe-form-view');
+      const { onSave } = mockRecipeFormProps.mock.calls[mockRecipeFormProps.mock.calls.length - 1][0];
+      await act(async () => { await onSave(daten); });
+    };
+    const oeffneRezept = async () => {
+      await loginWithQueue([]);
+      fireEvent.click(screen.getByText('open-recipe'));
+      await screen.findByTestId('recipe-detail-view');
+    };
+
+    beforeEach(() => {
+      updateRecipe.mockReset();
+      updateRecipe.mockResolvedValue();
+      addRecipe.mockReset();
+      addRecipe.mockResolvedValue({ id: 'neu-1' });
+      mockRecipeDetailProps.mockClear();
+      mockOffenesRezept = { id: 'recipe-1', title: 'Testrezept', authorId: 'user-1', ...GESETZT };
+    });
+    afterEach(() => {
+      mockOffenesRezept = { id: 'recipe-1', title: 'Recipe 1' };
+    });
+
+    test.each([
+      ['portionen', { portionen: undefined }],
+      ['kochdauer', { kochdauer: undefined }],
+      ['sourceUrl', {}],
+    ])('Bearbeiten: geleertes Feld %s wird gelöscht, die anderen bleiben', async (feld, geleert) => {
+      await oeffneRezept();
+      await klicke('edit-recipe');
+
+      const daten = { id: 'recipe-1', ...GESETZT, ...geleert };
+      if (feld === 'sourceUrl') delete daten.sourceUrl;
+      await speichere(formularDaten(daten));
+
+      expect(updateRecipe).toHaveBeenCalledTimes(1);
+      const [id, update] = updateRecipe.mock.calls[0];
+      expect(id).toBe('recipe-1');
+      expect(istGeloescht(update[feld])).toBe(true);
+      Object.keys(GESETZT).filter((f) => f !== feld).forEach((f) => expect(update[f]).toBe(GESETZT[f]));
+      // Die Ansicht danach zeigt das Feld nicht mehr
+      const angezeigt = mockRecipeDetailProps.mock.calls[mockRecipeDetailProps.mock.calls.length - 1][0].recipe;
+      expect(angezeigt).not.toHaveProperty(feld);
+    });
+
+    test('Bearbeiten: unverändert und geändert ergeben kein deleteField()', async () => {
+      await oeffneRezept();
+      await klicke('edit-recipe');
+
+      await speichere(formularDaten({ id: 'recipe-1', portionen: 4, kochdauer: 45, sourceUrl: 'https://example.com/anders' }));
+
+      const [, update] = updateRecipe.mock.calls[0];
+      expect(update).toMatchObject({ portionen: 4, kochdauer: 45, sourceUrl: 'https://example.com/anders' });
+      expect(enthaeltLoeschung(update)).toBe(false);
+    });
+
+    test('Bearbeiten: ein vorher leeres Feld bleibt leer, ohne deleteField()', async () => {
+      mockOffenesRezept = { id: 'recipe-1', title: 'Testrezept', authorId: 'user-1' };
+      await oeffneRezept();
+      await klicke('edit-recipe');
+
+      await speichere(formularDaten({ id: 'recipe-1' }));
+
+      expect(updateRecipe.mock.calls[0][0]).toBe('recipe-1');
+      expect(enthaeltLoeschung(updateRecipe.mock.calls[0][1])).toBe(false);
+    });
+
+    test('Import bestätigen: geleerte Felder werden gelöscht, geänderte übernommen', async () => {
+      await loginWithQueue([{ ...tempRecipe('b', 'Neues Rezept'), ...GESETZT }]);
+      await tapNotification('b');
+
+      await speichere(formularDaten({ id: 'b', portionen: 2, sourceUrl: GESETZT.sourceUrl }));
+
+      const [id, update] = updateRecipe.mock.calls[0];
+      expect(id).toBe('b');
+      expect(update.portionen).toBe(2);
+      expect(update.sourceUrl).toBe(GESETZT.sourceUrl);
+      expect(istGeloescht(update.kochdauer)).toBe(true);
+      expect(istGeloescht(update.isTemp)).toBe(true);
+    });
+
+    test('neues Rezept und neue Version: kein deleteField()', async () => {
+      await oeffneRezept();
+      await klicke('version-recipe');
+      await speichere(formularDaten({ createdAt: '2026-02-01T00:00:00.000Z', versionCreatedFrom: 'Testrezept' }));
+
+      expect(updateRecipe).not.toHaveBeenCalled();
+      expect(addRecipe).toHaveBeenCalledTimes(1);
+      expect(enthaeltLoeschung(addRecipe.mock.calls[0][0])).toBe(false);
+      expect(addRecipe.mock.calls[0][0]).not.toHaveProperty('sourceUrl');
+
+      await klicke('back-from-recipe');
+      await klicke('add-recipe');
+      await speichere(formularDaten({}));
+      expect(addRecipe).toHaveBeenCalledTimes(2);
+      expect(enthaeltLoeschung(addRecipe.mock.calls[1][0])).toBe(false);
     });
   });
 });

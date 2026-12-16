@@ -4528,3 +4528,76 @@ describe('RecipeForm - Quellen-Link aus dem Import', () => {
     expect(gespeichert).not.toHaveProperty('sourceUrl');
   });
 });
+
+/**
+ * Was das Formular beim Speichern für geleerte Felder liefert: portionen und
+ * kochdauer als undefined, sourceUrl gar nicht. App.js löscht diese Felder dann
+ * im bestehenden Rezept (geleerteFelderZumLoeschen in recipeFirestore.js).
+ * Für sourceUrl gibt es kein Eingabefeld; das Formular gibt den geladenen Wert
+ * unverändert zurück.
+ */
+describe('RecipeForm - geleerte Felder beim Bearbeiten', () => {
+  const mockOnSave = jest.fn();
+  const user = { id: 'user-1', vorname: 'Regular', nachname: 'User', email: 'user@example.com', role: 'edit' };
+  const rezept = {
+    id: 'recipe-1',
+    title: 'Linsensuppe',
+    authorId: 'user-1',
+    portionen: 4,
+    kulinarik: [],
+    schwierigkeit: 3,
+    kochdauer: 30,
+    speisekategorie: ['Main Course'],
+    ingredients: ['Ingredient 1'],
+    steps: ['Step 1'],
+    image: '',
+    sourceUrl: 'https://example.com/linsensuppe',
+  };
+  const speichern = async (aendern = () => {}) => {
+    render(<RecipeForm recipe={rezept} onSave={mockOnSave} onCancel={jest.fn()} currentUser={user} />);
+    aendern();
+    fireEvent.submit(document.querySelector('.recipe-form'));
+    await waitFor(() => expect(mockOnSave).toHaveBeenCalled());
+    return mockOnSave.mock.calls[0][0];
+  };
+  const leere = (id) => fireEvent.change(document.getElementById(id), { target: { value: '' } });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('geleert: portionen und kochdauer kommen als undefined', async () => {
+    const gespeichert = await speichern(() => {
+      leere('portionen');
+      leere('kochdauer');
+    });
+
+    expect(gespeichert).toMatchObject({ id: 'recipe-1', sourceUrl: rezept.sourceUrl });
+    expect(gespeichert.portionen).toBeUndefined();
+    expect(gespeichert.kochdauer).toBeUndefined();
+  });
+
+  test('unverändert: alle drei Werte kommen zurück', async () => {
+    const gespeichert = await speichern();
+
+    expect(gespeichert).toMatchObject({ portionen: 4, kochdauer: 30, sourceUrl: rezept.sourceUrl });
+  });
+
+  test('geändert: die neuen Werte kommen zurück', async () => {
+    const gespeichert = await speichern(() => {
+      fireEvent.change(document.getElementById('portionen'), { target: { value: '6' } });
+      fireEvent.change(document.getElementById('kochdauer'), { target: { value: '45' } });
+    });
+
+    expect(gespeichert).toMatchObject({ portionen: 6, kochdauer: 45, sourceUrl: rezept.sourceUrl });
+  });
+
+  test('ohne sourceUrl im Rezept fehlt der Schlüssel', async () => {
+    mockOnSave.mockClear();
+    render(<RecipeForm recipe={{ ...rezept, sourceUrl: undefined }} onSave={mockOnSave} onCancel={jest.fn()} currentUser={user} />);
+    fireEvent.submit(document.querySelector('.recipe-form'));
+    await waitFor(() => expect(mockOnSave).toHaveBeenCalled());
+
+    expect(mockOnSave.mock.calls[0][0]).not.toHaveProperty('sourceUrl');
+  });
+});
