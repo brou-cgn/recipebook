@@ -41,7 +41,7 @@ Normalisierung, Auswertung, Rotation), `functions/handlers/discover.js` (Nachtla
 | 2 | feat 1–4 | Kochdauer, Anzahl Zutaten, Titel enthält, eigenes Foto; Editor in Gruppen | PR #3848, gemergt 16.12.2026 (Merge 053c88e), Deploy-Lauf 2210 erfolgreich |
 | 3 | feat 5 | Nie gekocht (`lastCooked.includeNever`, `autoRecipeUncooked`) | PR #3849, gemergt 16.12.2026 (Merge 69d9f11), Deploy-Lauf 2212 erfolgreich |
 | 4 | feat 6 | In Saison (`inSeason`) | PR #3850, gemergt 16.12.2026 (Merge 0c6348c), Deploy-Lauf 2213 erfolgreich |
-| 5 | feat 7 | Geschmacksprofil (`tasteProfile`: Hauptzutat, Zubereitung, Schärfe) | Branch claude/entdeckt-filter-7 (noch kein PR) |
+| 5 | feat 7 | Geschmacksprofil (`tasteProfile`: Hauptzutat, Zubereitung, Schärfe) | PR #3852 (offen) |
 
 ## Offene Punkte
 
