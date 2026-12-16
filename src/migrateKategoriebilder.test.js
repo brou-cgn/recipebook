@@ -2,12 +2,14 @@
  * Migration B (scripts/migrateKategoriebilder.js): entfernt gespeicherte Kategoriebilder aus image und images, nur
  * bei exakter Übereinstimmung mit categoryImages; eigene Fotos und Base64 ohne Treffer bleiben. Das Vorschaubild zum
  * Teilen fällt mit dem alten Hauptbild weg, seine Datei nur, wenn sie allein diesem Rezept gehört. Probelauf ist
- * Standard, geschrieben wird nur ohne veraltete Titelübersetzung, mit Sicherung und Rückweg. Alle Titel, IDs und
- * Bilder hier sind erfunden.
+ * Standard, geschrieben wird nur ohne veraltete Titelübersetzung, mit Sicherung und Rückweg. Gelesen wird in kleinen
+ * Antworten über eine Verbindung, die sich erneuert, mit Zwischenstand je Rezept. Alle Titel, IDs und Bilder hier sind
+ * erfunden.
  */
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { spawnSync } from 'child_process';
 
 const {
   KLEINE_FELDER,
@@ -80,58 +82,85 @@ const DATEIEN = {
   [`${BUCKET}/thumbnails/r-foto_e5.jpg`]: { inhalt: 'JPEG-FOTO' },
 };
 
-// Firestore im Speicher: updateTime ist eine Versionsnummer, update prüft sie wie lastUpdateTime. Abfragen und
-// getAll beachten select bzw. die Feldmaske und werden mitgeschrieben. stoerung(art, id, nr) kann einen Aufruf
-// hängen lassen ('haengen'), nach dem Schreiben hängen lassen ('haengenNachSchreiben') oder scheitern lassen (Error).
+// Firestore im Speicher mit mehreren Clients (neuerClient), die sich die Daten teilen. updateTime ist eine
+// Versionsnummer, update prüft sie wie lastUpdateTime. Abfragen und getAll beachten select bzw. die Feldmaske und werden
+// mit der Client-Nummer mitgeschrieben. stoerung(art, id, nr, client) kann einen Aufruf hängen lassen ('haengen'),
+// nach dem Schreiben hängen lassen ('haengenNachSchreiben') oder scheitern lassen (Error).
 function fakeDb(rezepte, kategorien, { stoerung = () => null } = {}) {
   const sammlungen = {
     recipes: new Map(Object.entries(rezepte).map(([id, daten]) => [id, { daten: kopie(daten), version: 1 }])),
     categoryImages: new Map(Object.entries(kategorien).map(([id, daten]) => [id, { daten: kopie(daten), version: 1 }])),
   };
   const zaehler = {};
-  const protokoll = { abfragen: [], getAll: [], writes: [] };
+  const protokoll = { abfragen: [], getAll: [], writes: [], clients: 0, geschlossen: [] };
   const nie = () => new Promise(() => {});
-  const pruefeStoerung = (art, id) => {
+  const pruefeStoerung = (art, id, client) => {
     const schluessel = `${art}:${id}`;
     zaehler[schluessel] = (zaehler[schluessel] || 0) + 1;
-    return stoerung(art, id, zaehler[schluessel]);
+    return stoerung(art, id, zaehler[schluessel], client);
   };
   const nurFelder = (daten, felder) => (felder ? Object.fromEntries(Object.entries(daten).filter(([f]) => felder.includes(f))) : daten);
-  const ref = (sammlung, id) => ({
-    id,
-    sammlung,
-    update: async (update, vorbedingung) => {
-      const s = pruefeStoerung('update', id);
-      if (s instanceof Error) throw s;
-      const aktuell = sammlungen[sammlung].get(id);
-      if (!aktuell) throw Object.assign(new Error('NOT_FOUND'), { code: 5 });
-      if (!vorbedingung || vorbedingung.lastUpdateTime !== aktuell.version) {
-        throw Object.assign(new Error('FAILED_PRECONDITION'), { code: 9 });
-      }
-      protokoll.writes.push({ id, update: kopie(update) });
-      Object.entries(update).forEach(([feld, wert]) => {
-        if (wert === LOESCHEN) delete aktuell.daten[feld];
-        else aktuell.daten[feld] = kopie(wert);
-      });
-      aktuell.version += 1;
-      if (s === 'haengenNachSchreiben') return nie();
-      return undefined;
-    },
-  });
-  const abfrage = (sammlung, zustand) => ({
-    orderBy: () => abfrage(sammlung, zustand),
-    select: (...felder) => abfrage(sammlung, { ...zustand, felder }),
-    limit: (n) => abfrage(sammlung, { ...zustand, limit: n }),
-    startAfter: (id) => abfrage(sammlung, { ...zustand, nach: id }),
-    get: async () => {
-      protokoll.abfragen.push({ sammlung, felder: zustand.felder, nach: zustand.nach || null });
-      const ids = [...sammlungen[sammlung].keys()].sort().filter((id) => !zustand.nach || id > zustand.nach);
-      const seite = zustand.limit ? ids.slice(0, zustand.limit) : ids;
-      return {
-        docs: seite.map((id) => ({ id, ref: ref(sammlung, id), data: () => kopie(nurFelder(sammlungen[sammlung].get(id).daten, zustand.felder)) })),
-      };
-    },
-  });
+  const client = (nr) => {
+    const ref = (sammlung, id) => ({
+      id,
+      sammlung,
+      update: async (update, vorbedingung) => {
+        const s = pruefeStoerung('update', id, nr);
+        if (s === 'haengen') return nie();
+        if (s instanceof Error) throw s;
+        const aktuell = sammlungen[sammlung].get(id);
+        if (!aktuell) throw Object.assign(new Error('NOT_FOUND'), { code: 5 });
+        if (!vorbedingung || vorbedingung.lastUpdateTime !== aktuell.version) {
+          throw Object.assign(new Error('FAILED_PRECONDITION'), { code: 9 });
+        }
+        protokoll.writes.push({ id, update: kopie(update), client: nr });
+        Object.entries(update).forEach(([feld, wert]) => {
+          if (wert === LOESCHEN) delete aktuell.daten[feld];
+          else aktuell.daten[feld] = kopie(wert);
+        });
+        aktuell.version += 1;
+        if (s === 'haengenNachSchreiben') return nie();
+        return undefined;
+      },
+    });
+    const abfrage = (sammlung, zustand) => ({
+      orderBy: () => abfrage(sammlung, zustand),
+      select: (...felder) => abfrage(sammlung, { ...zustand, felder }),
+      limit: (n) => abfrage(sammlung, { ...zustand, limit: n }),
+      startAfter: (id) => abfrage(sammlung, { ...zustand, nach: id }),
+      get: async () => {
+        protokoll.abfragen.push({ sammlung, felder: zustand.felder, nach: zustand.nach || null, client: nr });
+        const ids = [...sammlungen[sammlung].keys()].sort().filter((id) => !zustand.nach || id > zustand.nach);
+        const seite = zustand.limit ? ids.slice(0, zustand.limit) : ids;
+        return {
+          docs: seite.map((id) => ({
+            id,
+            updateTime: sammlungen[sammlung].get(id).version,
+            data: () => kopie(nurFelder(sammlungen[sammlung].get(id).daten, zustand.felder)),
+          })),
+        };
+      },
+    });
+    return {
+      collection: (name) => ({ doc: (id) => ref(name, id), ...abfrage(name, {}) }),
+      getAll: async (...argumente) => {
+        const optionen = argumente.pop();
+        const s = pruefeStoerung('getAll', argumente[0].id, nr);
+        if (s === 'haengen') return nie();
+        if (s instanceof Error) throw s;
+        protokoll.getAll.push({ ids: argumente.map((r) => r.id), fieldMask: optionen && optionen.fieldMask, client: nr });
+        return argumente.map((r) => {
+          const eintrag = sammlungen[r.sammlung].get(r.id);
+          return {
+            id: r.id,
+            exists: Boolean(eintrag),
+            updateTime: eintrag && eintrag.version,
+            data: () => eintrag && kopie(nurFelder(eintrag.daten, optionen.fieldMask)),
+          };
+        });
+      },
+    };
+  };
   return {
     protokoll,
     daten: (id) => sammlungen.recipes.get(id) && sammlungen.recipes.get(id).daten,
@@ -140,23 +169,15 @@ function fakeDb(rezepte, kategorien, { stoerung = () => null } = {}) {
       eintrag.daten = kopie(daten);
       eintrag.version += 1;
     },
-    collection: (name) => ({ doc: (id) => ref(name, id), ...abfrage(name, {}) }),
-    getAll: async (...argumente) => {
-      const optionen = argumente.pop();
-      const s = pruefeStoerung('getAll', argumente[0].id);
-      if (s === 'haengen') return nie();
-      if (s instanceof Error) throw s;
-      protokoll.getAll.push({ ids: argumente.map((r) => r.id), fieldMask: optionen && optionen.fieldMask });
-      return argumente.map((r) => {
-        const eintrag = sammlungen[r.sammlung].get(r.id);
-        return {
-          id: r.id,
-          ref: r,
-          exists: Boolean(eintrag),
-          updateTime: eintrag && eintrag.version,
-          data: () => eintrag && kopie(nurFelder(eintrag.daten, optionen.fieldMask)),
-        };
-      });
+    neuerClient: () => {
+      protokoll.clients += 1;
+      const nr = protokoll.clients;
+      return {
+        db: client(nr),
+        schliesse: async () => {
+          protokoll.geschlossen.push(nr);
+        },
+      };
     },
   };
 }
@@ -213,17 +234,21 @@ afterEach(() => {
 const text = () => ausgabe.join('\n');
 const zeile = (anfang) => ausgabe.join('\n').split('\n').map((z) => z.trim()).find((z) => z.startsWith(anfang));
 const umgebung = (weitere = {}) => ({
-  zeitlimitMs: 1000, versuche: 4, pauseMs: 1, schlafe: async () => {}, log: (...t) => ausgabe.push(t.join(' ')),
+  zeitlimitMs: 1000, versuche: 4, pauseMs: 1, erneuernAlle: 20, schlafe: async () => {}, log: (...t) => ausgabe.push(t.join(' ')),
   jetzt: () => new Date('2026-12-21T08:00:00Z'), repoRoot: REPO_ROOT, ...weitere,
 });
 const args = (weitere = {}) => ({
-  apply: false, projekt: 'testprojekt', nur: '', sicherung: path.join(tmp, 'sicherung'), fortsetzen: '', wiederherstellen: '', zeitlimit: 30, ...weitere,
+  apply: false, projekt: 'testprojekt', nur: '', sicherung: path.join(tmp, 'sicherung'), fortsetzen: '', wiederherstellen: '',
+  zwischenstand: path.join(tmp, 'zwischenstand.jsonl'), neu: false, zeitlimit: 30, ...weitere,
 });
 const zugriffe = (db, storage) => ({
-  db, storage, FieldValue: { delete: () => LOESCHEN }, FieldPath: { documentId: () => '__name__' }, Timestamp: { fromDate: (d) => d },
+  neuerClient: db.neuerClient, storage, FieldValue: { delete: () => LOESCHEN }, FieldPath: { documentId: () => '__name__' }, Timestamp: { fromDate: (d) => d },
 });
 const INDEX = kategorieBildIndex(Object.entries(KATEGORIEN).map(([id, k]) => ({ id, ...k })));
 const zeilenVon = (datei) => fs.readFileSync(datei, 'utf8').trim().split('\n').map((z) => JSON.parse(z));
+const PERMISSION_DENIED = () => Object.assign(new Error('PERMISSION_DENIED'), { code: 7 });
+// Einzeln gelesene Rezepte (mit den Bildfeldern), in Reihenfolge
+const rezeptLesungen = (db) => db.protokoll.getAll.filter((g) => g.fieldMask.join() === BILD_FELDER.join());
 
 describe('planeRezept', () => {
   test('nur Kategoriebild in image und images: beides leer, Vorschaubild weg', () => {
@@ -370,6 +395,9 @@ describe('leseArgumente', () => {
     expect(() => leseArgumente(['--projekt', 'p', '--fortsetzen', '/x'])).toThrow('nur zusammen mit --apply');
     expect(() => leseArgumente(['--projekt', 'p', '--zeitlimit', '0'])).toThrow('--zeitlimit');
     expect(() => leseArgumente(['--projekt', 'p', '--gibtsnicht'])).toThrow('Unbekanntes Argument');
+    expect(() => leseArgumente(['--projekt', 'p', '--nur', ' , '])).toThrow('--nur braucht');
+    expect(leseArgumente(['--projekt', 'p', '--nur', 'a,b', '--neu', '--zwischenstand', '/z.jsonl']))
+      .toEqual(expect.objectContaining({ nur: 'a,b', neu: true, zwischenstand: '/z.jsonl' }));
   });
 
   test('Standardordner der Sicherung liegt außerhalb des Repos', () => {
@@ -395,7 +423,7 @@ describe('migriere', () => {
     expect(db.protokoll.getAll.every((g) => g.ids.length === 1)).toBe(true);
     expect(db.protokoll.getAll.filter((g) => g.fieldMask.join() === BILD_FELDER.join())).toHaveLength(Object.keys(BESTAND).length);
 
-    expect(zeile('Rezepte gesamt:')).toBe('Rezepte gesamt: 12');
+    expect(zeile('Rezepte geprüft:')).toBe('Rezepte geprüft: 12');
     expect(zeile('mit gespeichertem Kategoriebild:')).toBe('mit gespeichertem Kategoriebild: 7 (davon mit eigenem Foto daneben: 2)');
     expect(zeile('nur mit eigenem Foto:')).toBe('nur mit eigenem Foto: 4');
     expect(zeile('ohne Bild:')).toBe('ohne Bild: 1');
@@ -410,7 +438,7 @@ describe('migriere', () => {
     expect(text()).toContain('„Curry“ (r-geteilt): Kategoriebild (Hauptgericht) entfernen; danach ohne gespeichertes Bild; Vorschaubild entfernen, Datei bleibt: auch verwendet von r-kopie:imageThumbnail');
     expect(text()).toContain('[melden]       „Kategoriebild und Base64“ (r-beides)');
     expect(text()).toContain('[base64]       „Foto-Import“ (r-base64): image image/jpeg');
-    expect(text()).toContain('[12/12] einzeln gelesen');
+    expect(text()).toContain('[12/12] geprüft (einzeln gelesen 12, aus dem Zwischenstand 0, Verbindung 1)');
     expect(text()).toContain('PROBELAUF: nichts geschrieben');
   });
 
@@ -472,7 +500,7 @@ describe('migriere', () => {
     expect(kuchen.datei).toEqual(expect.objectContaining({ art: 'loeschen', oeffentlich: true, contentType: 'image/jpeg', metadata: { firebaseStorageDownloadTokens: 'tok' } }));
     expect(fs.readFileSync(path.join(ordner, kuchen.datei.sicherung), 'utf8')).toBe('JPEG-KUCHEN');
     expect(text()).toContain('[5/5]');
-    expect(text()).toContain('Geändert: 5 · schon bereinigt: 0 · übersprungen: 0 · Fehler: 0');
+    expect(text()).toContain('Geändert: 5 · schon bereinigt: 0 · übersprungen: 0 · Fehler oder offen: 0');
 
     // Ein zweiter Lauf findet nichts mehr und legt keine Sicherung an
     ausgabe = [];
@@ -509,6 +537,8 @@ describe('migriere', () => {
     const ok = await migriere(zugriffe(db, fakeStorage(DATEIEN)), args({ apply: true }), umgebung({ zeitlimitMs: 30 }));
     expect(ok).toBe(true);
     expect(text()).toContain('Rezept r-suppe: keine Antwort nach 0 s – Versuch 2/4');
+    expect(text()).toContain('Neue Verbindung 2 nach Zeitüberschreitung (Rezept r-suppe)');
+    expect(text()).toContain('Neue Verbindung 3 nach Zeitüberschreitung (Rezept r-kuchen schreiben)');
     expect(text()).toContain('Rezept r-fremd schreiben: UNAVAILABLE – Versuch 2/4');
     expect(db.daten('r-kuchen')).toEqual(expect.objectContaining({ image: '', images: [] }));
     expect(db.protokoll.writes.filter((w) => w.id === 'r-kuchen')).toHaveLength(1);
@@ -530,7 +560,7 @@ describe('migriere', () => {
     expect(db.daten('r-suppe')).toEqual({ ...BESTAND['r-suppe'], portionen: 6, image: '', images: [] });
     expect(db.daten('r-fremd')).toEqual({ ...BESTAND['r-fremd'], title: 'Szegediner Gulasch' });
     expect(text()).toContain('„Gulasch“ (r-fremd): übersprungen (Titelübersetzung inzwischen veraltet)');
-    expect(text()).toContain('Geändert: 4 · schon bereinigt: 0 · übersprungen: 1 · Fehler: 0');
+    expect(text()).toContain('Geändert: 4 · schon bereinigt: 0 · übersprungen: 1 · Fehler oder offen: 0');
   });
 
   test('inzwischen in der App geändert: nicht überschreiben, Fehler melden', async () => {
@@ -575,7 +605,7 @@ describe('migriere', () => {
     expect(await migriere(zugriffe(db, storage), args({ apply: true, sicherung: '', fortsetzen: ordner }), umgebung())).toBe(true);
     // Kuchen: geschrieben, Datei offen → nachgeholt; Tarte: nie geschrieben, Datei noch verwendet → bleibt bis zum Schreiben
     expect(text()).toContain('[offen]        „Tarte“ (r-gemischt): Datei thumbnails/r-gemischt_d4.jpg noch verwendet, bleibt');
-    expect(text()).toContain('Offene Löschungen aus dem abgebrochenen Lauf: 2, nachgeholt: 1');
+    expect(text()).toContain('Offene Löschungen aus dem früheren Lauf: 2, nachgeholt: 1');
     expect(zeile('Zu ändern:')).toBe('Zu ändern: 2');
     expect(storage.store.has(`${BUCKET}/thumbnails/r-kuchen_a1.jpg`)).toBe(false);
     expect(storage.store.has(`${BUCKET}/thumbnails/r-gemischt_d4.jpg`)).toBe(false);
@@ -590,7 +620,254 @@ describe('migriere', () => {
     // Ein weiteres Fortsetzen hat nichts mehr offen
     ausgabe = [];
     expect(await migriere(zugriffe(db, storage), args({ apply: true, sicherung: '', fortsetzen: ordner }), umgebung())).toBe(true);
-    expect(text()).toContain('Offene Löschungen aus dem abgebrochenen Lauf: 0, nachgeholt: 0');
+    expect(text()).toContain('Offene Löschungen aus dem früheren Lauf: 0, nachgeholt: 0');
+  });
+});
+
+// Echte Kindprozesse mit echten Timern: Eine Pause darf den Prozess nicht still mit Exit-Code 0 beenden, und ohne
+// Abschlusszeile ist der Exit-Code 1.
+describe('Prozess', () => {
+  const SKRIPT = path.join(REPO_ROOT, 'scripts', 'migrateKategoriebilder.js');
+  const kind = (code) => spawnSync(process.execPath, ['-e', `const m = require(${JSON.stringify(SKRIPT)});\n${code}`], {
+    cwd: REPO_ROOT, encoding: 'utf8', timeout: 20000,
+  });
+
+  test('Fehler code 14 in der Wiederholung: Pause, zweiter Versuch, Ergebnis, Exit 0', () => {
+    const r = kind(`
+      const abschluss = m.ueberwacheAbschluss();
+      let n = 0;
+      const u = { ...m.umgebungFuer(m.leseArgumente(['--projekt', 'p'])), pauseMs: 200 };
+      m.mitWiederholung('Test', async () => {
+        n += 1;
+        if (n === 1) throw Object.assign(new Error('UNAVAILABLE'), { code: 14 });
+        return 'da';
+      }, u).then((ergebnis) => {
+        console.log('ERGEBNIS', ergebnis, n);
+        abschluss.schliesseAb(true, console.log);
+      });
+    `);
+    expect(r.stdout).toContain('Test: UNAVAILABLE – Versuch 2/4');
+    expect(r.stdout).toContain('ERGEBNIS da 2');
+    expect(r.stdout).toContain('ENDE: fertig, ohne Fehler');
+    expect(r.status).toBe(0);
+  });
+
+  test('Antwort bleibt aus: das Zeitlimit hält den Prozess am Leben, dann neuer Versuch', () => {
+    const r = kind(`
+      const abschluss = m.ueberwacheAbschluss();
+      let n = 0;
+      const u = { ...m.umgebungFuer(m.leseArgumente(['--projekt', 'p', '--zeitlimit', '0.2'])), pauseMs: 50 };
+      m.mitWiederholung('Test', () => {
+        n += 1;
+        return n === 1 ? new Promise(() => {}) : 'da';
+      }, u).then((ergebnis) => {
+        console.log('ERGEBNIS', ergebnis, n);
+        abschluss.schliesseAb(true, console.log);
+      });
+    `);
+    expect(r.stdout).toContain('ERGEBNIS da 2');
+    expect(r.status).toBe(0);
+  });
+
+  test('ohne Abschlusszeile Exit-Code 1: leere Ereignisschleife', () => {
+    const r = kind(`
+      m.ueberwacheAbschluss();
+      new Promise(() => {}).then(() => console.log('nie'));
+    `);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('ABBRUCH: Das Skript endete ohne Abschlusszeile');
+  });
+
+  test('ohne Abschlusszeile Exit-Code 1: process.exit(0)', () => {
+    const r = kind(`
+      m.ueberwacheAbschluss();
+      setTimeout(() => process.exit(0), 10);
+    `);
+    expect(r.status).toBe(1);
+  });
+
+  test('der echte Aufruf mit falschem Argument endet mit Exit-Code 1', () => {
+    const r = spawnSync(process.execPath, [SKRIPT, '--projekt', 'p', '--gibtsnicht'], { cwd: REPO_ROOT, encoding: 'utf8', timeout: 20000 });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('Unbekanntes Argument: --gibtsnicht');
+  });
+});
+
+describe('--nur', () => {
+  test('liest nur die genannten Rezepte einzeln; die Verweise kommen aus der kleinen Liste', async () => {
+    const db = fakeDb(BESTAND, KATEGORIEN);
+    const storage = fakeStorage(DATEIEN);
+    expect(await migriere(zugriffe(db, storage), args({ nur: 'r-kuchen, r-geteilt' }), umgebung())).toBe(true);
+    expect(rezeptLesungen(db).map((g) => g.ids[0])).toEqual(['r-geteilt', 'r-kuchen']);
+    expect(zeile('Rezepte geprüft:')).toBe('Rezepte geprüft: 2');
+    expect(text()).toContain('Rezeptliste: 12 · geprüft: 2 (nur r-kuchen, r-geteilt)');
+    // r-kopie wird nicht einzeln gelesen; sein imageThumbnail aus der kleinen Liste hält die geteilte Datei
+    expect(text()).toContain('„Curry“ (r-geteilt): Kategoriebild (Hauptgericht) entfernen; danach ohne gespeichertes Bild; ' +
+      'Vorschaubild entfernen, Datei bleibt: auch verwendet von r-kopie:imageThumbnail');
+
+    ausgabe = [];
+    expect(await migriere(zugriffe(db, storage), args({ apply: true, nur: 'r-geteilt,r-kuchen' }), umgebung())).toBe(true);
+    expect(db.protokoll.writes.map((w) => w.id)).toEqual(['r-geteilt', 'r-kuchen']);
+    expect(storage.geloescht).toEqual([`${BUCKET}/thumbnails/r-kuchen_a1.jpg`]);
+    expect(storage.store.has(`${BUCKET}/thumbnails/r-geteilt_b2.jpg`)).toBe(true);
+    // Im Schreiblauf kommt die Prüfung aus dem Zwischenstand; gelesen werden nur die beiden, frisch vor dem Schreiben
+    expect(rezeptLesungen(db).slice(2).map((g) => g.ids[0])).toEqual(['r-geteilt', 'r-kuchen']);
+    expect(db.daten('r-kopie')).toEqual(BESTAND['r-kopie']);
+  });
+});
+
+describe('Verbindung', () => {
+  test('alle n Rezepte ein neuer Client, die alten werden geschlossen', async () => {
+    const db = fakeDb(BESTAND, KATEGORIEN);
+    expect(await migriere(zugriffe(db, fakeStorage(DATEIEN)), args(), umgebung({ erneuernAlle: 5 }))).toBe(true);
+    expect(rezeptLesungen(db).map((g) => g.client)).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3]);
+    expect(db.protokoll.clients).toBe(3);
+    expect([...db.protokoll.geschlossen].sort()).toEqual([1, 2, 3]);
+    expect(text()).toContain('Verbindungen: 3 (neu alle 5 Rezepte und nach jeder Zeitüberschreitung, davon 0 nach Zeitüberschreitung)');
+  });
+
+  test('hängt die Verbindung, geht es nach der Zeitüberschreitung mit einem neuen Client weiter', async () => {
+    // Client 1 antwortet ab dem dritten Rezept nicht mehr, wie die Cloud Shell in Migration A
+    let beantwortet = 0;
+    const db = fakeDb(BESTAND, KATEGORIEN, {
+      stoerung: (art, id, nr, client) => {
+        if (art !== 'getAll' || !id.startsWith('r-') || client !== 1) return null;
+        beantwortet += 1;
+        return beantwortet > 2 ? 'haengen' : null;
+      },
+    });
+    expect(await migriere(zugriffe(db, fakeStorage(DATEIEN)), args(), umgebung({ zeitlimitMs: 20, erneuernAlle: 100 }))).toBe(true);
+    expect(text()).toContain('Neue Verbindung 2 nach Zeitüberschreitung (Rezept r-fast)');
+    expect(zeile('Rezepte geprüft:')).toBe('Rezepte geprüft: 12');
+    expect(rezeptLesungen(db).map((g) => g.client)).toEqual([1, 1, ...Array(10).fill(2)]);
+    expect(db.protokoll.geschlossen).toContain(1);
+  });
+});
+
+describe('Zwischenstand', () => {
+  const zusammenfassung = () => {
+    const alle = text().split('\n');
+    return alle.slice(alle.findIndex((z) => z.startsWith('Rezepte geprüft:')), alle.findIndex((z) => z.includes('PROBELAUF:')));
+  };
+
+  test('ein neuer Start liest nur, was sich geändert hat oder fehlt, mit derselben Zusammenfassung', async () => {
+    const db = fakeDb(BESTAND, KATEGORIEN);
+    const storage = fakeStorage(DATEIEN);
+    await migriere(zugriffe(db, storage), args(), umgebung());
+    const erste = zusammenfassung();
+    const datei = path.join(tmp, 'zwischenstand.jsonl');
+    expect(fs.statSync(datei).mode & 0o777).toBe(0o600);
+    const inhalt = fs.readFileSync(datei, 'utf8');
+    expect(inhalt).not.toContain('data:');
+    expect(inhalt).not.toContain('base64,');
+    expect(inhalt).not.toContain('Apfelkuchen');
+    expect(zeilenVon(datei)[0]).toEqual(expect.objectContaining({ art: 'kopf', projekt: 'testprojekt', version: 1 }));
+
+    ausgabe = [];
+    await migriere(zugriffe(db, storage), args(), umgebung());
+    expect(rezeptLesungen(db)).toHaveLength(12);
+    expect(text()).toContain('einzeln gelesen: 0 · aus dem Zwischenstand: 12');
+    expect(zusammenfassung()).toEqual(erste);
+
+    // Ein in der App geändertes Rezept wird neu gelesen
+    db.setze('r-foto', { ...BESTAND['r-foto'], image: SUPPE, images: [{ url: SUPPE, isDefault: true }] });
+    ausgabe = [];
+    await migriere(zugriffe(db, storage), args(), umgebung());
+    expect(rezeptLesungen(db).slice(12).map((g) => g.ids[0])).toEqual(['r-foto']);
+    expect(zeile('Zu ändern:')).toBe('Zu ändern: 6');
+  });
+
+  test('Abbruch im Probelauf: der nächste Start liest nur die offenen Rezepte', async () => {
+    let kaputt = true;
+    const db = fakeDb(BESTAND, KATEGORIEN, {
+      stoerung: (art, id) => (kaputt && art === 'getAll' && id === 'r-suppe' ? PERMISSION_DENIED() : null),
+    });
+    const storage = fakeStorage(DATEIEN);
+    expect(await migriere(zugriffe(db, storage), args(), umgebung())).toBe(false);
+    expect(text()).toContain('[fehler]       „Linsensuppe“ (r-suppe): PERMISSION_DENIED');
+    expect(rezeptLesungen(db)).toHaveLength(11);
+
+    kaputt = false;
+    ausgabe = [];
+    expect(await migriere(zugriffe(db, storage), args(), umgebung())).toBe(true);
+    expect(rezeptLesungen(db).slice(11).map((g) => g.ids[0])).toEqual(['r-suppe']);
+    expect(text()).toContain('einzeln gelesen: 1 · aus dem Zwischenstand: 11 · Lesefehler: 0');
+    expect(zeile('Zu ändern:')).toBe('Zu ändern: 5');
+  });
+
+  test('andere Kategoriebilder oder --neu: Zwischenstand verworfen; unvollständige letzte Zeile übersprungen; nicht im Repo', async () => {
+    const storage = fakeStorage(DATEIEN);
+    await migriere(zugriffe(fakeDb(BESTAND, KATEGORIEN), storage), args(), umgebung());
+
+    ausgabe = [];
+    const andere = fakeDb(BESTAND, { ...KATEGORIEN, 'kat-neu': { image: 'data:image/png;base64,TkVV', categories: ['Neu'] } });
+    await migriere(zugriffe(andere, storage), args(), umgebung());
+    expect(text()).toContain('passt nicht (anderes Projekt oder geänderte Kategoriebilder): neu begonnen');
+    expect(rezeptLesungen(andere)).toHaveLength(12);
+
+    ausgabe = [];
+    const neu = fakeDb(BESTAND, { ...KATEGORIEN, 'kat-neu': { image: 'data:image/png;base64,TkVV', categories: ['Neu'] } });
+    await migriere(zugriffe(neu, storage), args({ neu: true }), umgebung());
+    expect(rezeptLesungen(neu)).toHaveLength(12);
+
+    // Abbruch mitten im Anhängen: die abgeschnittene Zeile zählt nicht, die nächste beginnt in einer neuen Zeile
+    const datei = path.join(tmp, 'zwischenstand.jsonl');
+    fs.appendFileSync(datei, '{"id":"r-kuchen","zeit":"1","pl');
+    neu.setze('r-leer', { ...BESTAND['r-leer'], portionen: 2 });
+    ausgabe = [];
+    await migriere(zugriffe(neu, storage), args(), umgebung());
+    expect(text()).toContain('1 unvollständige Zeile(n)');
+    expect(rezeptLesungen(neu).slice(12).map((g) => g.ids[0])).toEqual(['r-leer']);
+    ausgabe = [];
+    await migriere(zugriffe(neu, storage), args(), umgebung());
+    expect(text()).toContain('einzeln gelesen: 0 · aus dem Zwischenstand: 12');
+    expect(text()).toContain('1 unvollständige Zeile(n)');
+
+    await expect(migriere(zugriffe(neu, storage), args({ zwischenstand: path.join(REPO_ROOT, 'zwischenstand.jsonl') }), umgebung()))
+      .rejects.toThrow('nicht im Repo');
+  });
+});
+
+describe('Lesefehler: keine Dateien löschen', () => {
+  test('Lesefehler beim Prüfen: Dateien bleiben offen, --fortsetzen holt sie ohne Lesefehler nach', async () => {
+    let kaputt = true;
+    const db = fakeDb(BESTAND, KATEGORIEN, {
+      stoerung: (art, id) => (kaputt && art === 'getAll' && id === 'r-base64' ? PERMISSION_DENIED() : null),
+    });
+    const storage = fakeStorage(DATEIEN);
+    const ordner = path.join(tmp, 'sicherung');
+    expect(await migriere(zugriffe(db, storage), args({ apply: true }), umgebung())).toBe(false);
+    expect(db.protokoll.writes.map((w) => w.id).sort()).toEqual(['r-fremd', 'r-gemischt', 'r-geteilt', 'r-kuchen', 'r-suppe']);
+    expect(storage.geloescht).toEqual([]);
+    expect(text()).toContain('In diesem Lauf werden keine Vorschaubild-Dateien gelöscht');
+    expect(text()).toContain('„Apfelkuchen“ (r-kuchen): geändert (Datei bleibt bis --fortsetzen (Lesefehler in diesem Lauf))');
+    expect(text()).toContain(`--apply --fortsetzen ${ordner}`);
+    const offen = zeilenVon(path.join(ordner, 'protokoll.jsonl')).filter((p) => p.schritt === 'datei-offen');
+    expect(offen.map((p) => p.id).sort()).toEqual(['r-gemischt', 'r-kuchen']);
+
+    // Solange der Lesefehler bleibt, holt auch --fortsetzen nichts nach
+    ausgabe = [];
+    expect(await migriere(zugriffe(db, storage), args({ apply: true, sicherung: '', fortsetzen: ordner }), umgebung())).toBe(false);
+    expect(text()).toContain('Offene Löschungen aus dem früheren Lauf: 2, bleiben offen (Lesefehler in diesem Lauf)');
+    expect(storage.geloescht).toEqual([]);
+
+    kaputt = false;
+    ausgabe = [];
+    expect(await migriere(zugriffe(db, storage), args({ apply: true, sicherung: '', fortsetzen: ordner }), umgebung())).toBe(true);
+    expect(text()).toContain('Offene Löschungen aus dem früheren Lauf: 2, nachgeholt: 2');
+    expect(storage.geloescht.sort()).toEqual([`${BUCKET}/thumbnails/r-gemischt_d4.jpg`, `${BUCKET}/thumbnails/r-kuchen_a1.jpg`]);
+  });
+
+  test('Lesefehler mitten im Schreiben: ab da keine Löschungen mehr', async () => {
+    const db = fakeDb(BESTAND, KATEGORIEN, {
+      stoerung: (art, id, nr) => (art === 'getAll' && id === 'r-fremd' && nr === 2 ? PERMISSION_DENIED() : null),
+    });
+    const storage = fakeStorage(DATEIEN);
+    expect(await migriere(zugriffe(db, storage), args({ apply: true }), umgebung())).toBe(false);
+    expect(text()).toContain('„Gulasch“ (r-fremd): FEHLER PERMISSION_DENIED');
+    expect(text()).toContain('Lesefehler: Ab hier werden keine Vorschaubild-Dateien mehr gelöscht');
+    expect(db.protokoll.writes.map((w) => w.id).sort()).toEqual(['r-gemischt', 'r-geteilt', 'r-kuchen', 'r-suppe']);
+    expect(storage.geloescht).toEqual([]);
   });
 });
 

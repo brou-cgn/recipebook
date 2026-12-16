@@ -138,19 +138,38 @@ Geschrieben werden nur `image`, `images` und `imageThumbnail`, `updatedAt` bleib
 
 Jeder Zugriff hat ein Zeitlimit (Standard 30 s, `--zeitlimit <s>`) und bis zu 4 Versuche mit wachsender Pause. Kommt ein Schreiben trotz Zeitüberschreitung an, zählt es als geschrieben. Der Fortschritt steht alle 25 Rezepte in der Ausgabe, beim Schreiben bei jedem Rezept.
 
+**Neue Verbindung:** In Migration A wurden Läufe in der Cloud Shell mit jedem Rezept langsamer, ein neuer Prozess lief sofort wieder.
+- Das Skript nimmt deshalb alle 20 Rezepte und nach jeder Zeitüberschreitung einen neuen Firestore-Client. Der alte wird im Hintergrund geschlossen.
+- Jeder Client hat einen eigenen Verbindungspool (`grpc.use_local_subchannel_pool`). Ohne diese Einstellung teilen sich alle Clients eines Prozesses dieselbe TCP-Verbindung, und ein neuer Client hilft nicht.
+- Am Ende steht die Zahl der Verbindungen in der Ausgabe.
+
+**Zwischenstand:** Der Probelauf merkt sich je Rezept die Entscheidung, ohne Bilddaten und Titel.
+- Der Zwischenstand liegt unter `~/recipebook-sicherungen/migration-b-<Projekt>-zwischenstand.jsonl` oder an dem Ort aus `--zwischenstand <datei>`. Er enthält IDs, Updatezeit, Aktion und Feldnamen, Rechte 600. Ein Pfad im Repo wird abgelehnt.
+- Ein neuer Start liest nur Rezepte neu, deren Updatezeit sich geändert hat. Nach einem Abbruch geht es also beim nächsten offenen Rezept weiter.
+- Ändern sich die Kategoriebilder oder das Projekt, beginnt der Zwischenstand neu. Mit `--neu` geht das auch von Hand.
+- Vor dem Schreiben liest das Skript jedes Rezept trotzdem frisch.
+- Den Zwischenstand nach der Migration löschen.
+
+**Lesefehler:** Konnte ein Rezept auch nach allen Versuchen nicht gelesen werden, löscht der Lauf ab dann keine Vorschaubild-Dateien mehr.
+- Das gilt für den ganzen Lauf, wenn es beim Prüfen passiert, sonst ab dem Fehler.
+- Die Rezepte werden trotzdem bereinigt. Die Dateien bleiben in der Sicherung als offen vermerkt, `--fortsetzen <ordner>` holt sie in einem Lauf ohne Lesefehler nach.
+- Grund: Ohne vollständiges Lesen ist nicht sicher, dass kein anderes Rezept auf die Datei verweist.
+
+**Ende:** Ein vollständiger Lauf endet mit der Zeile `ENDE: fertig, ohne Fehler` (Exit 0) oder `ENDE: fertig, mit Fehlern oder Offenem` (Exit 1). Endet der Prozess ohne diese Zeile, ist der Exit-Code 1, mit `ABBRUCH` auf stderr. Dann denselben Aufruf neu starten.
+
 **Usage** (Application Default Credentials oder `GOOGLE_APPLICATION_CREDENTIALS`):
 ```bash
 node scripts/migrateKategoriebilder.js --projekt broubook                                  # Probelauf, alle Rezepte
-node scripts/migrateKategoriebilder.js --projekt broubook --nur <id> --apply               # erst ein Rezept schreiben
+node scripts/migrateKategoriebilder.js --projekt broubook --nur <id>[,<id>…] --apply       # erst ein Rezept schreiben
 node scripts/migrateKategoriebilder.js --projekt broubook --apply                          # dann den Rest
 node scripts/migrateKategoriebilder.js --projekt broubook --apply --fortsetzen <ordner>    # nach einem Abbruch
-node scripts/migrateKategoriebilder.js --projekt broubook --wiederherstellen <ordner> [--nur <id>] [--apply]   # Rückweg
+node scripts/migrateKategoriebilder.js --projekt broubook --wiederherstellen <ordner> [--nur <id>[,<id>…]] [--apply]   # Rückweg
 ```
 
-Auch mit `--nur` liest das Skript alle Rezepte. Die Zusammenfassung zeigt deshalb immer den Gesamtstand, und die Verweise auf Storage-Dateien sind vollständig.
+Mit `--nur` (eine oder mehrere IDs, durch Komma getrennt) liest das Skript nur diese Rezepte einzeln. Die Verweise auf Storage-Dateien kommen aus `imageThumbnail` in der kleinen Rezeptliste, sind also trotzdem vollständig. Eine unbekannte ID bricht ab.
 
 **Nach einem Abbruch:**
-- `--fortsetzen <ordner>` schreibt in dieselbe Sicherung weiter, macht beim nächsten offenen Rezept weiter und holt Datei-Löschungen nach, die der abgebrochene Lauf nicht mehr geschafft hat.
+- `--fortsetzen <ordner>` schreibt in dieselbe Sicherung weiter, macht beim nächsten offenen Rezept weiter und holt Datei-Löschungen nach, die ein früherer Lauf nicht mehr geschafft oder wegen eines Lesefehlers zurückgestellt hat.
 - Ein einfacher neuer Lauf ist ebenso sicher, er lässt nur solche Dateien liegen.
 - Der Befehl zum Fortsetzen steht am Ende der Ausgabe, wenn etwas offen ist.
 
@@ -162,7 +181,7 @@ Auch mit `--nur` liest das Skript alle Rezepte. Die Zusammenfassung zeigt deshal
 - Der Rückweg arbeitet je Rezept ganz oder gar nicht: nur solange `image`, `images` und `imageThumbnail` noch so sind, wie die Migration sie hinterlassen hat.
   - Er lädt gelöschte Vorschaubild-Dateien mit Inhalt und Metadaten wieder hoch und gibt sie wieder frei.
   - Ein zweiter Rückweg ändert nichts mehr.
-- Die Sicherung nach der Prüfung des Laufs löschen.
+- Die Sicherung nach der Prüfung des Laufs löschen, ebenso den Zwischenstand.
 - Die BigQuery-Erweiterung behält die alten Fassungen zusätzlich in `recipes_raw_changelog`.
 
 ## audit-functions-invoker.sh
