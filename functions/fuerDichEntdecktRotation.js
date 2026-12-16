@@ -35,6 +35,7 @@
  */
 
 const {anzahlOhneUeberschriften} = require('./shared/rezeptUeberschriften');
+const {pruefeWeinprofilWerte} = require('./shared/weinprofil');
 
 const SYSTEM_KEY = 'fuerDichEntdeckt';
 const RECIPES_PER_ROTATION = 5;
@@ -154,6 +155,20 @@ const cleanBounds = (bounds) => ({min: toBound(bounds && bounds.min), max: toBou
 
 const cleanLastCooked = (range) => ({...cleanRange(range), includeNever: Boolean(range && range.includeNever === true)});
 
+// Schärfe of the wine profile runs 0-3; "at least 0" would only ask for a profile.
+const SPICE_LEVELS = [1, 2, 3];
+const cleanSpice = (value) => {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  const n = Number(value);
+  return String(value).trim() !== '' && SPICE_LEVELS.includes(n) ? n : null;
+};
+
+const cleanTasteProfile = (profile) => ({
+  mainIngredient: cleanFilter(profile && profile.mainIngredient),
+  preparation: cleanFilter(profile && profile.preparation),
+  minSpice: cleanSpice(profile && profile.minSpice),
+});
+
 const SCOPES = ['own', 'followed'];
 const MAX_ATTRIBUTION_ACTORS = 3;
 
@@ -186,9 +201,14 @@ const normalizeScopes = (rule) => {
  *     category image (see hasOwnPhoto).
  *   inSeason: true = at least one ingredient is in its main season this
  *     month, as "Saisonale Rezepte" on the start page (see isInSeason).
- *     For these five a recipe without the value (no cooking time, no
- *     ingredients, no title, no image, no ingredient with an ID) fails the
- *     condition, also an exclude.
+ *   tasteProfile: the dish profile of the wine pairing (recipe.weinprofil):
+ *     mainIngredient / preparation {include, exclude} = values of
+ *     hauptkomponente / zubereitung (functions/shared/weinprofil.js), minSpice
+ *     1-3 = komponenten.schaerfe at least. Any valid profile counts, also one
+ *     whose inputHash no longer fits the recipe.
+ *     For these six a recipe without the value (no cooking time, no
+ *     ingredients, no title, no image, no ingredient with an ID, no valid
+ *     profile) fails the condition, also an exclude.
  *   scopes: ['all'] (default, exclusive) = the date conditions look at
  *     anybody's actions. 'own' and 'followed' can be combined: every user is
  *     judged by the actor's own actions - "created" needs recipe.authorId ===
@@ -206,6 +226,7 @@ const normalizeRecipeRule = (rule) => ({
   titleContains: cleanFilter(rule && rule.titleContains),
   ownPhoto: Boolean(rule && rule.ownPhoto === true),
   inSeason: Boolean(rule && rule.inSeason === true),
+  tasteProfile: cleanTasteProfile(rule && rule.tasteProfile),
   created: cleanRange(rule && rule.created),
   lastCooked: cleanLastCooked(rule && rule.lastCooked),
   dateMode: rule && rule.dateMode === 'any' ? 'any' : 'all',
@@ -216,13 +237,15 @@ const filterActive = (f) => f.include.length > 0 || f.exclude.length > 0;
 const rangeActive = (r) => r.minDays !== null || r.maxDays !== null;
 const boundsActive = (b) => b.min !== null || b.max !== null;
 const lastCookedActive = (lc) => rangeActive(lc) || lc.includeNever;
+const tasteProfileActive = (tp) => filterActive(tp.mainIngredient) || filterActive(tp.preparation) ||
+  tp.minSpice !== null;
 
 const hasRecipeRule = (rule) => {
   const r = normalizeRecipeRule(rule);
   return filterActive(r.ingredientIds) || filterActive(r.mealCategories) ||
     filterActive(r.cuisines) || boundsActive(r.cookingTime) || boundsActive(r.ingredientCount) ||
-    filterActive(r.titleContains) || r.ownPhoto || r.inSeason || rangeActive(r.created) ||
-    lastCookedActive(r.lastCooked);
+    filterActive(r.titleContains) || r.ownPhoto || r.inSeason || tasteProfileActive(r.tasteProfile) ||
+    rangeActive(r.created) || lastCookedActive(r.lastCooked);
 };
 
 const recipeIngredientIds = (recipe) => (Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
@@ -365,8 +388,25 @@ const isInSeason = (recipe, seasonIngredientIds = new Set()) =>
   seasonIngredientItems(recipe).some((item) => item.ingredientID && seasonIngredientIds.has(item.ingredientID));
 
 /**
+ * Taste profile criteria. The profile is the one the wine pairing stored; it is
+ * never generated here. A recipe without a valid profile fails every active
+ * criterion, also an exclude.
+ * @param {Object} tp - normalised rule.tasteProfile
+ * @param {Object} recipe
+ */
+const passesTasteProfile = (tp, recipe) => {
+  if (!tasteProfileActive(tp)) return true;
+  const profile = pruefeWeinprofilWerte(recipe.weinprofil);
+  if (!profile) return false;
+  return passesFilter(tp.mainIngredient, [profile.hauptkomponente]) &&
+    passesFilter(tp.preparation, [profile.zubereitung]) &&
+    (tp.minSpice === null || profile.komponenten.schaerfe >= tp.minSpice);
+};
+
+/**
  * Content criteria (ingredient, category, cuisine, cooking time, number of
- * ingredients, title, own photo, in season) - independent of any user.
+ * ingredients, title, own photo, in season, taste profile) - independent of
+ * any user.
  * @param {Object} recipe
  * @param {Object} r - normalised rule
  * @param {{categoryImages?: Set<string>, seasonIngredientIds?: Set<string>}} [context] - extra data some criteria need
@@ -379,7 +419,8 @@ const matchesContentFilters = (recipe, r, context = {}) =>
   inBounds(r.ingredientCount, ingredientCount(recipe)) &&
   passesTitle(r.titleContains, recipe.title) &&
   (!r.ownPhoto || hasOwnPhoto(recipe, context.categoryImages)) &&
-  (!r.inSeason || isInSeason(recipe, context.seasonIngredientIds));
+  (!r.inSeason || isInSeason(recipe, context.seasonIngredientIds)) &&
+  passesTasteProfile(r.tasteProfile, recipe);
 
 /** Whether the rule needs the category images (see hasOwnPhoto). */
 const usesCategoryImages = (rule) => normalizeRecipeRule(rule).ownPhoto;

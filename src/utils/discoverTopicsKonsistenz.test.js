@@ -7,6 +7,8 @@
  */
 import { normalizeRecipeRule, hasRecipeRule, emptyRecipeRule, validateTopic } from './discoverTopics';
 import { hasHauptsaisonIngredient } from './recipeSortIndex';
+import { HAUPTKOMPONENTEN, ZUBEREITUNGEN } from './weinbegleitung/profilSchema';
+import { HAUPTKOMPONENTE_TEXT, ZUBEREITUNG_TEXT } from './weinbegleitung/profilTexte';
 
 const server = require('../../functions/fuerDichEntdecktRotation');
 
@@ -35,6 +37,15 @@ const REGELN = [
   { inSeason: true },
   { inSeason: 'ja' },
   { inSeason: true, mealCategories: { exclude: ['Desserts'] }, cookingTime: { max: 30 } },
+  { tasteProfile: { minSpice: 2 } },
+  { tasteProfile: { minSpice: '3' } },
+  { tasteProfile: { minSpice: 0 } },
+  { tasteProfile: { minSpice: 4 } },
+  { tasteProfile: { minSpice: 1.5 } },
+  { tasteProfile: { mainIngredient: { include: ['gefluegel', ' Gefluegel '], exclude: 'fisch_fett' } } },
+  { tasteProfile: { preparation: { exclude: ['roh', ''] } }, mealCategories: { include: ['Hauptspeisen'] } },
+  { tasteProfile: { mainIngredient: { include: ['rind_lamm'] }, preparation: { include: ['geschmort'] }, minSpice: 1 } },
+  { tasteProfile: 'scharf' },
   {
     ingredientIds: { include: ['Zitrone'] }, mealCategories: { exclude: ['Drinks'] }, cuisines: { include: ['Italienisch'] },
     cookingTime: { min: 0, max: 20 }, ingredientCount: { max: 5 }, titleContains: { include: ['zitron'] },
@@ -74,6 +85,17 @@ describe('Rezepte-Regel: Client und Server', () => {
     for (const regel of [{ cookingTime: { min: -5 } }, { cookingTime: { min: 'schnell' } }, { ingredientCount: { max: -1 } }]) {
       expect(validateTopic({ rubrik: 'R', beschreibung: 'B', recipeRule: regel })).not.toBe('');
     }
+  });
+});
+
+describe('Geschmacksprofil: Auswahl im Editor', () => {
+  const weinprofil = require('../../functions/shared/weinprofil');
+
+  test('offers exactly the values the server accepts, each with a German name', () => {
+    expect(HAUPTKOMPONENTEN).toEqual(weinprofil.HAUPTKOMPONENTEN);
+    expect(ZUBEREITUNGEN).toEqual(weinprofil.ZUBEREITUNGEN);
+    expect(Object.keys(HAUPTKOMPONENTE_TEXT).sort()).toEqual([...HAUPTKOMPONENTEN].sort());
+    expect(Object.keys(ZUBEREITUNG_TEXT).sort()).toEqual([...ZUBEREITUNGEN].sort());
   });
 });
 

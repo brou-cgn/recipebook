@@ -381,3 +381,64 @@ describe('Filter „In Saison"', () => {
     expect(savedRule()).toMatchObject({ inSeason: false, mealCategories: { include: [], exclude: ['Desserts'] } });
   });
 });
+
+describe('Filter „Geschmacksprofil"', () => {
+  const tasteTopic = {
+    ...topic,
+    recipeRule: { tasteProfile: { mainIngredient: { include: ['gefluegel'] }, preparation: { exclude: ['frittiert'] }, minSpice: 2 } },
+  };
+  const groupOf = (title) => screen.getByText(title, { selector: '.dtt-rule-group-title' }).closest('details');
+  const savedRule = () => topicsApi.normalizeRecipeRule(topicsApi.saveDiscoverTopic.mock.calls[0][0].recipeRule);
+  const spice = () => screen.getByLabelText('Schärfe mindestens');
+
+  test('sets main ingredient, preparation and spice with German names and saves the stored values', async () => {
+    setup([]);
+    fireEvent.click(screen.getByText('Thema hinzufügen'));
+    fireEvent.change(screen.getByLabelText('Rubrik'), { target: { value: 'Scharf' } });
+    fireEvent.change(screen.getByLabelText(/Beschreibung/), { target: { value: 'Für Mutige' } });
+    fireEvent.click(groupOf('Rezeptmerkmale').querySelector('summary'));
+
+    const include = screen.getByLabelText('Hauptzutat einschließen');
+    expect(screen.getAllByRole('option', { name: 'Geflügel' }).length).toBeGreaterThan(0);
+    fireEvent.change(include, { target: { value: 'gefluegel' } });
+    fireEvent.change(include, { target: { value: 'rind_lamm' } });
+    expect(screen.getByRole('button', { name: 'Geflügel entfernen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rind oder Lamm entfernen' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Zubereitung ausschließen'), { target: { value: 'gedaempft_pochiert' } });
+    expect(screen.getByRole('button', { name: 'gedämpft oder pochiert entfernen' })).toBeInTheDocument();
+    expect(spice()).toHaveValue('');
+    fireEvent.change(spice(), { target: { value: '2' } });
+    expect(screen.getByText('3 gesetzt')).toBeInTheDocument();
+    expect(screen.getByText(/keinen neuen KI-Aufruf/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Speichern'));
+
+    await waitFor(() => expect(topicsApi.saveDiscoverTopic).toHaveBeenCalled());
+    expect(savedRule().tasteProfile).toEqual({
+      mainIngredient: { include: ['gefluegel', 'rind_lamm'], exclude: [] },
+      preparation: { include: [], exclude: ['gedaempft_pochiert'] },
+      minSpice: 2,
+    });
+  });
+
+  test('summary in the topic list', () => {
+    setup([tasteTopic]);
+    expect(screen.getByText('Hauptzutat: Geflügel · Zubereitung nicht: frittiert · Schärfe ab 2')).toBeInTheDocument();
+  });
+
+  test('reopening shows the values in the open group, removing them saves an empty profile', async () => {
+    setup([tasteTopic]);
+    fireEvent.click(screen.getByText('Kürbis-Zeit'));
+    expect(groupOf('Rezeptmerkmale').open).toBe(true);
+    expect(screen.getByText('3 gesetzt')).toBeInTheDocument();
+    expect(spice()).toHaveValue('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Geflügel entfernen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'frittiert entfernen' }));
+    fireEvent.change(spice(), { target: { value: '' } });
+    expect(screen.queryByText('Geflügel', { selector: '.dtt-chip span' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Speichern'));
+
+    await waitFor(() => expect(topicsApi.saveDiscoverTopic).toHaveBeenCalled());
+    expect(savedRule().tasteProfile).toEqual(topicsApi.emptyRecipeRule().tasteProfile);
+    expect(topicsApi.hasRecipeRule(savedRule())).toBe(false);
+  });
+});
