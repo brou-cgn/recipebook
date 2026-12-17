@@ -1,0 +1,153 @@
+/**
+ * Konkrete Weine im Menü (Tracker docs/vorhaben/weinbegleitung.md, „Konkrete Weine im Menü“):
+ * Stehen im Menü Weine aus der Getränkeverwaltung (Abschnitt „Drinks“ oder verknüpftes Event),
+ * zeigt die Weinbegleitung ihre Getränkekacheln statt der allgemeinen Weinstile.
+ *
+ * Jeder Wein hat über getraenkStil.js einen Stil der Wissensbasis und wird mit denselben Regeln
+ * bewertet wie die Stile (bewerteGang). Die Logik bleibt die der Weinbegleitung:
+ *  - „Pro Gang“: Empfehlung ist der Wein mit dem höchsten Score; hat der gespeicherte Gang einen
+ *    Stil, den einer der Weine hat (Menüfolge oder Fixierung), gewinnt dieser. Daneben je Farbe
+ *    (Rot, Weiß) der beste Wein der anderen Farbe, auch unter S_MIN („passt bedingt“).
+ *  - „Ein Wein für alles“: je Farbe ein Wein für alle Nicht-Dessert-Gänge (waehleEinWeinStil),
+ *    Empfehlung der gespeicherte gemeinsame Stil, sonst die Option mit dem höheren Minimum.
+ *    Dessert-Gänge behalten ihren eigenen Wein.
+ * Erreicht kein Wein S_MIN (bzw. im Modus „Ein Wein“ das Minimum S_MIN über alle Gänge), bleibt
+ * es bei den allgemeinen Weinstilen: Sie zeigen dann, was fehlt.
+ *
+ * Berechnet beim Anzeigen aus den aktuellen Gang-Profilen (gaengeAusMenue), nicht im Snapshot:
+ * Weine kommen oft erst nach der Weinbegleitung dazu, und ein Event ändert seine Getränke live.
+ * Kein KI-Aufruf, keine neue RULES_VERSION.
+ */
+import { S_MIN, OPTION_FARBEN } from './konstanten';
+import { ermittleGruende, istKandidat } from './bewertung';
+import { bewerteGang, labelFuerOption, waehleEinWeinStil } from './engine';
+import { GANG_STATUS_OK } from './gang';
+import { getStil } from './wissensbasis';
+
+const farbeVon = (eintrag) => getStil(eintrag.stilId)?.farbe || null;
+
+const gruende = (stilId, bewertung, gang) => ermittleGruende(getStil(stilId), bewertung?.profil || gang.gang.profil);
+
+const sektion = (gang) => ({ sektionIndex: gang.sektionIndex, sektionName: gang.sektionName });
+
+/**
+ * Weine eines Gangs im Modus „Pro Gang“ (und bei älteren Snapshots „Ein Wein“ je Gang).
+ * @param {Object} gang - Eintrag aus gaengeAusMenue
+ * @param {Array<Object>} weine - Weine mit `stilId` (weineMitStil)
+ * @param {{bevorzugterStilId?: string|null, fixiert?: boolean}} [optionen] - Stil und Fixierung des
+ *   gespeicherten Gangs
+ * @returns {Array<Object>|null} Einträge (Empfehlung zuerst) mit wein, stilId, farbe, label,
+ *   regelIds, istEmpfehlung, fixiert; null, wenn kein Wein infrage kommt oder S_MIN erreicht
+ */
+export function weineFuerGang(gang, weine, { bevorzugterStilId = null, fixiert = false } = {}) {
+  if (!gang || gang.gang?.status !== GANG_STATUS_OK || !Array.isArray(weine) || weine.length === 0) return null;
+  const nachStil = new Map(bewerteGang(gang).map((bewertung) => [bewertung.stilId, bewertung]));
+  const kandidaten = weine
+    .map((wein, index) => ({ wein, index, stilId: wein.stilId, bewertung: nachStil.get(wein.stilId) }))
+    .filter((eintrag) => eintrag.bewertung?.infrage)
+    .sort((a, b) => (b.bewertung.score - a.bewertung.score) || (a.index - b.index));
+
+  const bevorzugt = bevorzugterStilId
+    ? kandidaten.find((eintrag) => eintrag.stilId === bevorzugterStilId
+      && (fixiert || eintrag.bewertung.score >= S_MIN))
+    : null;
+  const empfehlung = bevorzugt || (kandidaten[0] && istKandidat(kandidaten[0].bewertung) ? kandidaten[0] : null);
+  if (!empfehlung) return null;
+
+  const empfehlungFarbe = farbeVon(empfehlung);
+  const optionen = OPTION_FARBEN
+    .filter((farbe) => farbe !== empfehlungFarbe)
+    .map((farbe) => kandidaten.find((eintrag) => eintrag !== empfehlung && farbeVon(eintrag) === farbe))
+    .filter(Boolean)
+    .sort((a, b) => (b.bewertung.score - a.bewertung.score) || (a.index - b.index));
+
+  return [empfehlung, ...optionen].map((eintrag) => ({
+    wein: eintrag.wein,
+    stilId: eintrag.stilId,
+    farbe: farbeVon(eintrag),
+    label: labelFuerOption(eintrag.bewertung.score),
+    regelIds: gruende(eintrag.stilId, eintrag.bewertung, gang),
+    istEmpfehlung: eintrag === empfehlung,
+    fixiert: eintrag === empfehlung && Boolean(bevorzugt) && fixiert,
+  }));
+}
+
+const nachMinimum = (a, b) => (b.minimum - a.minimum) || (b.summe - a.summe) || (a.index - b.index);
+
+/**
+ * Weine im Kopf im Modus „Ein Wein für alles“.
+ * @param {Array<Object>} gaenge - Ergebnis von gaengeAusMenue
+ * @param {Array<Object>} weine - Weine mit `stilId` (weineMitStil)
+ * @param {{bevorzugterStilId?: string|null, fixiert?: boolean}} [optionen] - gespeicherter gemeinsamer
+ *   Stil und ob ein Bearbeiter ihn festgelegt hat
+ * @returns {{optionen: Array<Object>|null, desserts: Map<number, Array<Object>>}} optionen: je Farbe
+ *   ein Wein (Empfehlung zuerst) mit wein, stilId, farbe, label (schwächster Gang), istEmpfehlung,
+ *   fixiert, besteGaenge, gaenge (je Gang label und regelIds); null, wenn keiner zu allen Gängen
+ *   passt. desserts: je sektionIndex eines Dessert-Gangs dessen Wein (wie weineFuerGang, nur
+ *   die Empfehlung)
+ */
+export function weineFuerEinWein(gaenge, weine, { bevorzugterStilId = null, fixiert = false } = {}) {
+  const leer = { optionen: null, desserts: new Map() };
+  if (!Array.isArray(weine) || weine.length === 0 || !Array.isArray(gaenge)) return leer;
+
+  const bewertet = gaenge
+    .filter((gang) => gang.gang?.status === GANG_STATUS_OK)
+    .map((gang) => ({ ...gang, bewertungen: bewerteGang(gang) }));
+  const hauptgaenge = bewertet.filter((gang) => !gang.istDessert && gang.bewertungen.some(istKandidat));
+
+  const desserts = new Map();
+  bewertet.filter((gang) => gang.istDessert).forEach((gang) => {
+    const eintraege = weineFuerGang(gang, weine);
+    if (eintraege) desserts.set(gang.sektionIndex, eintraege.slice(0, 1));
+  });
+
+  if (hauptgaenge.length === 0) return { optionen: null, desserts };
+
+  const eintraege = weine.map((wein, index) => {
+    const bewertungen = hauptgaenge.map((gang) => gang.bewertungen.find((bewertung) => bewertung.stilId === wein.stilId));
+    if (bewertungen.some((bewertung) => !bewertung?.infrage)) return null;
+    const scores = bewertungen.map((bewertung) => bewertung.score);
+    return {
+      wein,
+      index,
+      stilId: wein.stilId,
+      bewertungen,
+      scores,
+      minimum: Math.min(...scores),
+      summe: scores.reduce((summe, score) => summe + score, 0),
+    };
+  }).filter(Boolean);
+
+  const optionen = OPTION_FARBEN
+    .map((farbe) => waehleEinWeinStil(eintraege.filter((eintrag) => farbeVon(eintrag) === farbe)))
+    .filter(Boolean)
+    .sort(nachMinimum);
+
+  const bevorzugt = bevorzugterStilId
+    ? optionen.find((eintrag) => eintrag.stilId === bevorzugterStilId && (fixiert || eintrag.minimum >= S_MIN))
+    : null;
+  const empfehlung = bevorzugt || (optionen[0] && optionen[0].minimum >= S_MIN ? optionen[0] : null);
+  if (!empfehlung) return { optionen: null, desserts };
+
+  const reihenfolge = [empfehlung, ...optionen.filter((eintrag) => eintrag !== empfehlung)];
+  return {
+    optionen: reihenfolge.map((eintrag) => {
+      const bester = Math.max(...eintrag.scores);
+      return {
+        wein: eintrag.wein,
+        stilId: eintrag.stilId,
+        farbe: farbeVon(eintrag),
+        label: labelFuerOption(eintrag.minimum),
+        istEmpfehlung: eintrag === empfehlung,
+        fixiert: eintrag === empfehlung && Boolean(bevorzugt) && fixiert,
+        besteGaenge: hauptgaenge.filter((_, i) => eintrag.scores[i] >= bester).map(sektion),
+        gaenge: hauptgaenge.map((gang, i) => ({
+          ...sektion(gang),
+          label: labelFuerOption(eintrag.scores[i]),
+          regelIds: gruende(eintrag.stilId, eintrag.bewertungen[i], gang),
+        })),
+      };
+    }),
+    desserts,
+  };
+}

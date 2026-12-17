@@ -93,6 +93,8 @@ export default {
     bedingtGang: 'Die beste Wahl in dieser Farbe, aber kein idealer Partner für diesen Gang.',
     weinZu: 'Wein zu {gang}',
     weineZu: 'Weine zu {gang}',
+    // Konkrete Weine im Menü (Getränkekacheln statt Weinstil): der Stil, als den die App den Wein einordnet
+    eingeordnetAls: 'Eingeordnet als {stil}',
     fehlerWeinbegleitungSpeichern: 'Die Weinbegleitung konnte nicht gespeichert werden. Versuch es gleich noch einmal.',
     gerichteNichtEingeschaetzt: { one: 'Ein Gericht konnte nicht eingeschätzt werden. {grund}', other: '{anzahl} Gerichte konnten nicht eingeschätzt werden. {grund}' },
     // Seite „Weinbegleitung“ unter „Chefkoch & mehr“ (WeinbegleitungSeite.js), PR 6o; „Profile nachtragen“ bleibt deutsch (Admin)
@@ -196,6 +198,7 @@ export default {
     bedingtGang: 'The best choice in this colour, but not an ideal match for this course.',
     weinZu: 'Wine with {gang}',
     weineZu: 'Wines with {gang}',
+    eingeordnetAls: 'Classed as {stil}',
     fehlerWeinbegleitungSpeichern: 'The wine pairing could not be saved. Try again in a moment.',
     gerichteNichtEingeschaetzt: { one: 'One dish could not be assessed. {grund}', other: '{anzahl} dishes could not be assessed. {grund}' },
     // Seite „Weinbegleitung“ unter „Chefkoch & mehr“ (WeinbegleitungSeite.js), PR 6o; „Profile nachtragen“ bleibt deutsch (Admin)
@@ -299,6 +302,7 @@ export default {
     bedingtGang: 'Le meilleur choix dans cette couleur, mais pas le partenaire idéal pour ce plat.',
     weinZu: 'Vin pour {gang}',
     weineZu: 'Vins pour {gang}',
+    eingeordnetAls: 'Classé comme {stil}',
     fehlerWeinbegleitungSpeichern: 'L’accord mets-vin n’a pas pu être enregistré. Réessaie dans un instant.',
     gerichteNichtEingeschaetzt: { one: 'Un plat n’a pas pu être évalué. {grund}', other: '{anzahl} plats n’ont pas pu être évalués. {grund}' },
     // Seite „Weinbegleitung“ unter „Chefkoch & mehr“ (WeinbegleitungSeite.js), PR 6o; „Profile nachtragen“ bleibt deutsch (Admin)

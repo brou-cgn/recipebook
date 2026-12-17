@@ -15,9 +15,12 @@ import {
   gangFuerSektion,
   mitFixierung,
   ohneFixierung,
+  zeigtEinWeinImKopf,
 } from '../utils/weinbegleitung/menue';
 import { neueresProfil, weinprofilFehlertext } from '../utils/weinbegleitung/anzeige';
 import { regionenFuerGaenge } from '../utils/weinbegleitung/kulinarik';
+import { weineMitStil } from '../utils/weinbegleitung/getraenkStil';
+import { weineFuerGang, weineFuerEinWein } from '../utils/weinbegleitung/konkreteWeine';
 import { generiereWeinprofile, MAX_REZEPTE_JE_AUFRUF } from '../utils/weinbegleitung/weinprofilCallable';
 import { useTexte } from '../contexts/SpracheContext';
 import weinTexte from '../i18n/texte/wein';
@@ -33,8 +36,12 @@ import weinTexte from '../i18n/texte/wein';
  *
  * MenuDetail hält das Menü nach dem Öffnen im eigenen Zustand, deshalb führt der Hook den
  * gespeicherten Snapshot selbst nach.
+ *
+ * `getraenke`: die Getränke des Menüs (Abschnitt „Drinks“ und verknüpftes Event). Sind Weine
+ * darunter, liefern `weineFuer` (je Gang) und `weineKopf` („Ein Wein“ im Kopf) ihre Bewertung,
+ * und die Weinbegleitung zeigt deren Getränkekacheln statt der Weinstile (konkreteWeine.js).
  */
-export default function useMenueWeinbegleitung({ menu, recipes, currentUser, isSharedView = false }) {
+export default function useMenueWeinbegleitung({ menu, recipes, currentUser, isSharedView = false, getraenke = null }) {
   const gespeichert = istGueltigerSnapshot(menu?.weinbegleitung) ? menu.weinbegleitung : null;
   const [snapshot, setSnapshot] = useState(gespeichert);
   const [lokaleProfile, setLokaleProfile] = useState({});
@@ -247,6 +254,39 @@ export default function useMenueWeinbegleitung({ menu, recipes, currentUser, isS
     [regionen],
   );
 
+  // Konkrete Weine des Menüs: bewertet beim Anzeigen mit den aktuellen Gang-Profilen, nur wenn es
+  // eine Weinbegleitung gibt (ohne Snapshot keine Anzeige)
+  const weine = useMemo(() => weineMitStil(getraenke), [getraenke]);
+  const konkret = useMemo(() => {
+    if (!snapshot || weine.length === 0) return null;
+    if (zeigtEinWeinImKopf(snapshot)) {
+      return {
+        kopf: weineFuerEinWein(gaenge, weine, {
+          bevorzugterStilId: snapshot.gemeinsamerStilId,
+          fixiert: Boolean(snapshot.gemeinsamerStilId)
+            && snapshot.gemeinsamerStilId === snapshot.gewaehlterGemeinsamerStilId,
+        }),
+        jeGang: null,
+      };
+    }
+    const jeGang = new Map();
+    gaenge.forEach((gang) => {
+      const gespeichert = gangFuerSektion(snapshot, gang.sektionIndex, gang.sektionName);
+      if (!gespeichert) return;
+      const eintraege = weineFuerGang(gang, weine, {
+        bevorzugterStilId: gespeichert.stilId,
+        fixiert: Boolean(gespeichert.fixiert),
+      });
+      if (eintraege) jeGang.set(gang.sektionIndex, eintraege);
+    });
+    return { kopf: null, jeGang };
+  }, [snapshot, weine, gaenge]);
+
+  const weineFuer = useCallback(
+    (sektionIndex) => konkret?.jeGang?.get(sektionIndex) || null,
+    [konkret],
+  );
+
   return {
     sichtbar: hatGaenge && (Boolean(snapshot) || darfBearbeiten),
     snapshot,
@@ -258,6 +298,8 @@ export default function useMenueWeinbegleitung({ menu, recipes, currentUser, isS
     gangFuer,
     regionFuer,
     regionMenue: regionen.menue,
+    weineFuer,
+    weineKopf: konkret?.kopf || null,
     berechnen,
     modusWechseln,
     alternativeWaehlen,
