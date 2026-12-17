@@ -303,7 +303,7 @@ darüber auf 60er (z. B. 15 + 32 = 47 → 60). Fehlen alle drei, hat das Rezept 
 | `speisekategorie` | `category`, `kategorie` | string | – |
 | `kulinarik` | `cuisine`, `kulinarisch` | string \| string[] | – |
 | `tags` | – | string \| string[] | – |
-| `notizen` | `notes` | string | – |
+| `notizen` | `notes` | string | – (wird gespeichert, in der App derzeit nicht angezeigt; ein Freigabe-Link darin verlinkt eine Zutat, siehe unten) |
 | `url` | `sourceUrl`, `quelle` | string (http/https) | – (wird als Quell-Link im Rezept angezeigt, nicht abgerufen; ungültige URL → `400`) |
 
 **Zwischenüberschriften** in `ingredients` und `steps` (z. B. „Für den Teig“, „Für die Füllung“): als eigener Eintrag
@@ -315,6 +315,25 @@ als Überschriften; eine Liste nur aus Überschriften gilt als leer (`400`).
 "ingredients": ["### Für den Teig", "300 g Mehl", "1 Ei", "### Für den Belag", "1 kg Zwetschgen"]
 ```
 
+**Verlinkte Rezepte:** Steht in `notizen` (oder in einer Zutat) der Freigabe-Link eines Rezepts der App
+(`https://broubook.web.app/share/<id>`, auch `broubook.firebaseapp.com` und `/#share/<id>`), sucht die API die Zutat,
+die wie dieses Rezept heißt, und macht sie zur Rezept-Zutat – wie eine im Formular über `#` verlinkte Zutat: In der App
+führt sie aufs Rezept, die Menge davor skaliert mit den Portionen.
+
+```json
+"ingredients": ["625 ml naturtrüber Apfelsaft", "100 ml Glühweinsirup", "1 Orange"],
+"notizen": "Rezept für den Glühweinsirup: https://broubook.web.app/share/1cf2634c-c0ee-4c53-95d1-e87020dc70dd"
+```
+
+Gespeichert wird `"100 ml #recipe:<id>:Glühweinsirup"`. Regeln (`functions/shared/rezeptVerlinkung.js`):
+- Der Name muss die Zutat **abschließen**; was davor steht, bleibt Menge (`100 ml`, auch `100 ml selbstgemachter`).
+  Ein Zusatz dahinter (`100 ml Glühweinsirup (selbstgemacht)`) verhindert die Verknüpfung, er ginge im Link verloren.
+- Groß-/Kleinschreibung, Bindestriche und Leerzeichen zählen nicht (`Glühwein-Sirup` = `Glühweinsirup`). Ist der Titel
+  länger, muss er mit dem Zutatennamen beginnen oder der Name mindestens die Hälfte davon ausmachen
+  (`Glühweinsirup mit Orange und Zimt` passt, `Selbstgemachter Glühweinsirup nach Omas Rezept` nicht).
+- Je Link wird eine Zutat verlinkt, die am besten passende; höchstens 5 Links je Rezept. Ein Link ohne Rezept dahinter
+  oder ohne passende Zutat ändert nichts, der Import läuft trotzdem durch. Die Notizen bleiben unverändert.
+
 ---
 
 ## Erfolgreiche Antwort (HTTP 200)
@@ -323,9 +342,14 @@ als Überschriften; eine Liste nur aus Überschriften gilt als leer (`400`).
 {
   "success": true,
   "recipeId": "abc123xyz",
-  "shareUrl": "https://broubook.web.app/share/1a2b3c4d-..."
+  "shareUrl": "https://broubook.web.app/share/1a2b3c4d-...",
+  "verlinkteRezepte": [
+    {"recipeId": "sirup1", "title": "Glühweinsirup", "zutat": "100 ml Glühweinsirup"}
+  ]
 }
 ```
+
+`verlinkteRezepte` nennt die Zutaten, die über einen Freigabe-Link verlinkt wurden (leer, wenn keine).
 
 Das Rezept landet automatisch in deiner **Inspirationssammlung**-Liste (die unter Einstellungen → Inspirationssammlung hinterlegte private Liste, sofern eingerichtet – Hamburger-Menü → Persönliche Daten) und ist sofort über `shareUrl` teilbar, genau wie Rezepte aus dem normalen Review-Queue-Import.
 
