@@ -23,7 +23,7 @@ import { formatiereZahl } from '../i18n/format';
 import { STANDARD_SPRACHE } from '../i18n/sprachen';
 import getraenkeTexte from '../i18n/texte/getraenke';
 import allgemeinTexte from '../i18n/texte/allgemein';
-import { landName, laenderAuswahl } from '../i18n/laender';
+import { laenderAuswahl } from '../i18n/laender';
 import {
   GESCHMACKSPROFIL,
   istWeinArt,
@@ -160,12 +160,16 @@ function DrinkRow({ drink, displayName, isForeign, canManage, canAddUnits, onEdi
   const t = useTexte(getraenkeTexte);
   const { sprache } = useSprache();
   const isClickable = canManage || canAddUnits;
-  // Rebsorte(n), Geschmacksprofil und Herkunftsland unter Kategorie und Größen
-  const profilZeile = [
-    bereinigeRebsorten(drink.rebsorten).join(', '),
-    bereinigeGeschmacksprofil(drink.geschmacksprofil).map((id) => t(`geschmack_${id}`)).join(', '),
-    landName(drink.herkunftsland, sprache),
-  ].filter(Boolean).join(' · ');
+  // Die Karte zeigt nur Größen und Geschmacksprofil. Die Kategorie steht schon in der Gruppenüberschrift;
+  // Rebsorten und Herkunftsland stehen nur im Formular.
+  const groessenZeile = Array.isArray(drink.einheiten)
+    ? drink.einheiten
+        .map((e) => getUnitSizeLabel(e.einheitsgroesse, sprache) || String(e.einheitsgroesse))
+        .join(', ')
+    : '';
+  const profilZeile = bereinigeGeschmacksprofil(drink.geschmacksprofil)
+    .map((id) => t(`geschmack_${id}`))
+    .join(', ');
   const handleRowClick = () => {
     if (canManage) onEdit(drink);
     else if (canAddUnits) onAddUnits(drink);
@@ -226,17 +230,11 @@ function DrinkRow({ drink, displayName, isForeign, canManage, canAddUnits, onEdi
               />
             )}
           </div>
-          <p className="events-card-meta">
-            {[
-              drink.kategorie ? getraenkKategorieAnzeige(drink.kategorie, t) : null,
-              Array.isArray(drink.einheiten) && drink.einheiten.length > 0
-                ? drink.einheiten
-                    .map((e) => getUnitSizeLabel(e.einheitsgroesse, sprache) || String(e.einheitsgroesse))
-                    .join(', ')
-                : null,
-            ].filter(Boolean).join(' · ')}
-          </p>
-          {profilZeile && <p className="events-card-meta drink-list-item-profil">{profilZeile}</p>}
+          {groessenZeile && <p className="events-card-meta">{groessenZeile}</p>}
+          {/* Einzeilig; was nicht passt, endet in „…“, der volle Text steht im Tooltip. */}
+          {profilZeile && (
+            <p className="events-card-meta drink-list-item-profil" title={profilZeile}>{profilZeile}</p>
+          )}
         </div>
       </div>
     </div>

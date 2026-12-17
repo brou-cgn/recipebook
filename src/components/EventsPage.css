@@ -2157,6 +2157,13 @@
   min-width: 0;
 }
 
+/* Geschmacksprofil auf der Getränkekarte: immer einzeilig, Rest als „…“. */
+.drink-list-item-profil {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Der Rahmen nimmt die volle Höhe des Textblocks ein; das Bild liegt absolut darin,
    damit seine Eigengröße die Kachel nicht in die Höhe treibt. */
 .drink-list-item-thumb-frame {
