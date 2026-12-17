@@ -1,7 +1,8 @@
 // analysiereWeinUrl: Wein-Analyse über einen Weblink (Getränkeverwaltung).
 // Geprüft wird serverseitig: Anmeldung, Rolle ab edit mit Berechtigung webimport, gültige und
-// öffentliche Adresse, KI-Tageslimit (fail closed), Rückfall auf die Adresse bei nicht lesbarer
-// Seite und das Bereinigen der KI-Antwort; dazu die Helfer aus shared/weinAnalyse.js.
+// öffentliche Adresse, KI-Tageslimit (fail closed), Browser-Rückfall für leere Hüllen von
+// JavaScript-Shops und Bot-Abwehr (Fake-Browser statt Chromium), Rückfall auf die Adresse bei nicht
+// lesbarer Seite und das Bereinigen der KI-Antwort; dazu die Helfer aus shared/weinAnalyse.js.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -22,6 +23,41 @@ let abrufe;
 let geminiAntwort;
 let geminiAufrufe;
 let handlers;
+let browserSeite;
+let browserProtokoll;
+
+/** Fake-Browser für den Browser-Rückfall: `browserSeite` legt Start, Navigation, h1 und HTML fest. */
+function fakeBrowser() {
+  let adresse = 'about:blank';
+  const page = {
+    // schuetzeSeite (echt) schaltet die Prüfung jeder Anfrage ein
+    setRequestInterception: async () => browserProtokoll.push('schutz'),
+    on: () => {},
+    setViewport: async () => {},
+    evaluateOnNewDocument: async () => {},
+    setUserAgent: async () => {},
+    setExtraHTTPHeaders: async () => {},
+    goto: async (ziel) => {
+      browserProtokoll.push('goto');
+      if (browserSeite.gotoFehler) throw browserSeite.gotoFehler;
+      adresse = browserSeite.endUrl || ziel;
+      if (browserSeite.zeitNachLaden) throw Object.assign(new Error('Navigation timeout'), {name: 'TimeoutError'});
+      return {status: () => browserSeite.status || 200};
+    },
+    waitForSelector: async (selektor) => {
+      if (selektor === 'h1' && browserSeite.h1 !== false) return {};
+      throw Object.assign(new Error('Waiting failed'), {name: 'TimeoutError'});
+    },
+    evaluate: async () => undefined,
+    click: async () => {},
+    content: async () => browserSeite.html,
+    url: () => adresse,
+  };
+  return {
+    newPage: async () => page,
+    close: async () => browserProtokoll.push('close'),
+  };
+}
 
 const echterAbruf = require('./shared/oeffentlicherAbruf');
 
@@ -40,7 +76,7 @@ function loadHandlers() {
         }
       }
       return {
-        onCall: (_opts, handler) => handler,
+        onCall: (opts, handler) => Object.assign(handler, {optionen: opts}),
         onRequest: (_opts, handler) => handler,
         HttpsError: MockHttpsError,
       };
@@ -51,6 +87,15 @@ function loadHandlers() {
     if (request === 'firebase-functions/v2/storage') return {onObjectFinalized: (_opts, handler) => handler};
     if (request === 'firebase-functions/v2/scheduler') return {onSchedule: (_opts, handler) => handler};
     if (request === 'firebase-functions/params') return {defineSecret: () => ({value: () => 'test-secret'})};
+    if (/(^|\/)launchBrowser$/.test(request)) {
+      return {
+        launchBrowser: async () => {
+          browserProtokoll.push('launch');
+          if (browserSeite.launchFehler) throw browserSeite.launchFehler;
+          return fakeBrowser();
+        },
+      };
+    }
     if (/oeffentlicherAbruf$/.test(request)) {
       return {
         ...echterAbruf,
@@ -154,8 +199,14 @@ const geminiFetch = async (url, optionen) => {
 };
 
 const echtesFetch = global.fetch;
+const echtesSetTimeout = global.setTimeout;
 
 test.beforeEach(() => {
+  // Feste Wartezeiten des Browsers (Consent, Nachlauf nach der Überschrift) laufen im Test sofort ab.
+  global.setTimeout = (fn, ms, ...rest) => echtesSetTimeout(fn, ms >= 100 && ms <= 2000 ? 0 : ms, ...rest);
+  // Ohne eigene Einstellung scheitert der Browser (wie ohne Chromium): Rückfall auf die Adresse.
+  browserSeite = {launchFehler: new Error('kein Chromium im Test')};
+  browserProtokoll = [];
   userRoles = {editor: 'edit', leser: 'read', admin1: 'admin'};
   rolePermissions = {edit: {webimport: true}};
   quota = {};
@@ -170,6 +221,7 @@ test.beforeEach(() => {
 
 test.afterEach(() => {
   global.fetch = echtesFetch;
+  global.setTimeout = echtesSetTimeout;
   require('./testSupport').purgeFunctionsCache();
 });
 
@@ -225,7 +277,7 @@ test('liest die Seite, fragt Gemini mit Schema und gibt die bereinigte Analyse z
   assert.equal(quota[`aiScanLimits/editor_${heute()}`], 1, 'zählt gegen das KI-Tageslimit des Webimports');
 });
 
-test('nicht lesbare Seite (Bot-Abwehr, Fehlerstatus, Zeitüberschreitung): nur die Adresse geht an Gemini', async () => {
+test('nicht lesbare Seite (Bot-Abwehr, Fehlerstatus, Zeitüberschreitung), Browser scheitert: nur die Adresse geht an Gemini', async () => {
   for (const nichtLesbar of [
     {status: 403, typ: 'text/html', html: '<title>Just a moment...</title>'},
     {status: 200, typ: 'application/pdf', html: ''},
@@ -253,7 +305,7 @@ const SHOP_HUELLE = `<!doctype html><html lang="de"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/static/app.css"><script defer src="/static/app.js"></script></head>
 <body><div id="root"></div><noscript>Bitte aktiviere JavaScript, um diese Seite zu nutzen.</noscript></body></html>`;
 
-test('leere Shop-Hülle: gilt als nicht gelesen, nur die Adresse geht an Gemini', async () => {
+test('leere Shop-Hülle, Browser scheitert: gilt als nicht gelesen, nur die Adresse geht an Gemini', async () => {
   seite = {status: 200, typ: 'text/html; charset=utf-8', html: SHOP_HUELLE};
   geminiAntwort = {...ANTWORT, name: 'Winter Grauburgunder', rebsorten: ['Grauburgunder'], geschaetzt: true};
   const ergebnis = await call('editor', {url: 'https://www.jacques.de/wein/14702/Winter-Grauburgunder'});
@@ -270,6 +322,100 @@ test('leere Shop-Hülle und nichts aus der Adresse: erkannt false, seiteGelesen 
   const ergebnis = await call('editor', {url: 'https://www.jacques.de/p/14702'});
   assert.equal(ergebnis.erkannt, false);
   assert.equal(ergebnis.seiteGelesen, false);
+});
+
+// So sieht dieselbe Seite aus, nachdem das JavaScript gelaufen ist (React: ohne Leerraum zwischen den
+// Elementen), mit Empfehlungen weiterer Weine unter dem Hauptprodukt.
+const GERENDERT = `<!doctype html><html><head><title>Jacques’ Wein-Depot | Wein online kaufen</title></head>
+<body><header>Weißwein Rotwein Rosé</header><div id="root"><main><h1>Winter Grauburgunder trocken</h1>` +
+`<div class="preis">9,90 €</div><button>In den Warenkorb</button><dl><dt>Rebsorte</dt><dd>Grauburgunder</dd>` +
+`<dt>Herkunft</dt><dd>Deutschland, Rheinhessen</dd><dt>Geschmack</dt><dd>trocken</dd></dl>` +
+`<p>Saftig und cremig, mit Noten von Birne und Nuss. Passt zu Pasta mit Pilzen und hellem Geflügel.</p>` +
+`<section><h2>Das könnte dir auch gefallen</h2><ul><li>Weingut Winter Riesling</li><li>Gutzler Spätburgunder</li></ul></section>` +
+`</main></div><footer>Impressum</footer></body></html>`;
+
+test('leere Shop-Hülle: Browser rendert die Seite, Gemini bekommt den gerenderten Text', async () => {
+  seite = {status: 200, typ: 'text/html; charset=utf-8', html: SHOP_HUELLE};
+  browserSeite = {html: GERENDERT, endUrl: 'https://www.jacques.de/wein/14702/Winter-Grauburgunder?ref=1'};
+  geminiAntwort = {...ANTWORT, name: 'Winter Grauburgunder trocken', rebsorten: ['Grauburgunder']};
+  const ergebnis = await call('editor', {url: 'https://www.jacques.de/wein/14702/Winter-Grauburgunder'});
+
+  assert.equal(ergebnis.seiteGelesen, true);
+  assert.equal(ergebnis.erkannt, true);
+  assert.equal(ergebnis.url, 'https://www.jacques.de/wein/14702/Winter-Grauburgunder');
+  assert.deepEqual(browserProtokoll, ['launch', 'schutz', 'goto', 'close'], 'jede Anfrage geprüft, bevor die Seite lädt; Browser zu');
+  const prompt = geminiAufrufe[0].body.contents[0].parts[0].text;
+  assert.match(prompt, /Adresse der Seite: https:\/\/www\.jacques\.de\/wein\/14702\/Winter-Grauburgunder\?ref=1/);
+  assert.match(prompt, /<seite>[\s\S]*Seitentext: Winter Grauburgunder trocken 9,90 €[\s\S]*Rebsorte Grauburgunder/);
+  assert.doesNotMatch(prompt, /Impressum|Weißwein Rotwein Rosé/);
+  assert.match(prompt, /neben dem Hauptprodukt|daneben empfohlen werden/, 'Empfehlungen zählen nicht als Liste');
+});
+
+test('Bot-Abwehr (403, 429, 503): Browser versucht es; andere Fehler, PDF und Zeitüberschreitung nicht', async () => {
+  for (const status of [403, 429, 503]) {
+    seite = {status, typ: 'text/html', html: '<title>Just a moment...</title>'};
+    browserSeite = {html: GERENDERT};
+    browserProtokoll = [];
+    geminiAufrufe = [];
+    const ergebnis = await call('editor', {url: 'https://shop.example/winter-grauburgunder'});
+    assert.equal(ergebnis.seiteGelesen, true, String(status));
+    assert.ok(browserProtokoll.includes('goto'), String(status));
+  }
+  for (const nichtFuerBrowser of [
+    {status: 404, typ: 'text/html', html: '<title>Nicht gefunden</title>'},
+    {status: 200, typ: 'application/pdf', html: ''},
+    Object.assign(new Error('timeout'), {name: 'TimeoutError'}),
+  ]) {
+    seite = nichtFuerBrowser;
+    browserSeite = {html: GERENDERT};
+    browserProtokoll = [];
+    const ergebnis = await call('editor', {url: 'https://shop.example/winter-grauburgunder'});
+    assert.equal(ergebnis.seiteGelesen, false);
+    assert.deepEqual(browserProtokoll, [], 'kein Browser');
+  }
+});
+
+test('lesbare Seite: kein Browser', async () => {
+  browserSeite = {html: GERENDERT};
+  await call('editor', {url: 'https://shop.example/keller-riesling'});
+  assert.deepEqual(browserProtokoll, []);
+});
+
+test('Browser scheitert (Navigation abgebrochen, wieder leere Hülle, Fehlerseite): Adresse, Browser zu', async () => {
+  for (const fall of [
+    {gotoFehler: new Error('net::ERR_BLOCKED_BY_CLIENT')},
+    {html: SHOP_HUELLE},
+    {status: 403, h1: false, html: `<body><p>${'Zugriff verweigert. '.repeat(20)}</p></body>`},
+  ]) {
+    seite = {status: 200, typ: 'text/html', html: SHOP_HUELLE};
+    browserSeite = fall;
+    browserProtokoll = [];
+    geminiAufrufe = [];
+    const ergebnis = await call('editor', {url: 'https://www.jacques.de/wein/14702/Winter-Grauburgunder'});
+    assert.equal(ergebnis.seiteGelesen, false, JSON.stringify(fall));
+    assert.equal(browserProtokoll.at(-1), 'close', JSON.stringify(fall));
+    const prompt = geminiAufrufe[0].body.contents[0].parts[0].text;
+    assert.match(prompt, /nur ihre Adresse: https:\/\/www\.jacques\.de\/wein\/14702\/Winter-Grauburgunder/);
+  }
+});
+
+test('Navigation lädt nur zu lange: die Seite wird trotzdem gelesen', async () => {
+  seite = {status: 200, typ: 'text/html', html: SHOP_HUELLE};
+  browserSeite = {gotoFehler: Object.assign(new Error('Navigation timeout'), {name: 'TimeoutError'}), html: GERENDERT};
+  // goto wirft, die Seite steht dann noch auf about:blank: nicht geladen, Adresse
+  let ergebnis = await call('editor', {url: 'https://www.jacques.de/wein/14702/Winter-Grauburgunder'});
+  assert.equal(ergebnis.seiteGelesen, false);
+  // goto wirft erst, als die Seite schon da ist (Tracking lädt ewig): gelesen
+  browserSeite = {zeitNachLaden: true, html: GERENDERT};
+  ergebnis = await call('editor', {url: 'https://www.jacques.de/wein/14702/Winter-Grauburgunder'});
+  assert.equal(ergebnis.seiteGelesen, true);
+});
+
+test('Laufzeit-Optionen: 2 GiB für Chromium, eine Anfrage je Instanz, 120 s', () => {
+  const {memory, concurrency, timeoutSeconds} = handlers.analysiereWeinUrl.optionen;
+  assert.equal(memory, '2GiB');
+  assert.equal(concurrency, 1);
+  assert.equal(timeoutSeconds, 120);
 });
 
 test('Weiterleitung ins interne Netz bricht ab: invalid-argument, kein Gemini-Aufruf', async () => {

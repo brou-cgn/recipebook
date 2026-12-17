@@ -65,6 +65,7 @@ const WEIN_ANALYSE_PROMPT = `Du liest die Produktseite eines Weins oder Schaumwe
 
 Regeln:
 - erkannt: true nur, wenn die Seite genau EINEN bestimmten Wein oder Schaumwein zeigt. Bei Listen, Kategorieseiten, Startseiten, gesperrten Seiten (Cookie-Wand, Bot-Abwehr) oder anderen Getränken: false, dann alle Felder leer ("" bzw. []), art "kein_wein".
+- Maßgeblich ist das Hauptprodukt der Seite (Überschrift, Preis, Warenkorb). Weitere Weine, die daneben empfohlen werden („Das könnte dir auch gefallen“, „Kunden kauften auch“, „Passend dazu“, zuletzt angesehen), machen eine Produktseite nicht zur Liste und gehen nicht ins Datenblatt ein.
 - name: Erzeuger und Name des Weins, wie auf der Seite, z. B. "Weingut Keller Riesling trocken". Ohne Jahrgang, Preis, Flaschengröße und Shop-Zusätze.
 - art: weisswein, rotwein, rose, schaumwein (Sekt, Champagner, Crémant, Cava, Prosecco, Spumante, Pet Nat, Winzersekt), wein (Farbe unklar, z. B. Orange Wine) oder kein_wein.
 - herkunftsland: Ländercode nach ISO 3166-1 alpha-2 in Großbuchstaben (DE, FR, IT, ES, AT, PT …), sonst "".

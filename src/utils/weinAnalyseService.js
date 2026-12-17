@@ -7,6 +7,10 @@ import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase';
 import { getCallableErrorDetails } from './callableErrors';
 
+// Länger als die 120 s der Function (die im schlimmsten Fall einen Browser startet, 85 s): So kommt deren
+// Fehlermeldung an, statt dass der Client vorher mit deadline-exceeded abbricht. Standard wären 70 s.
+export const ANALYSE_TIMEOUT_MS = 130000;
+
 // Fehlercodes der Callable → Grund für den Text analyseFehler_<grund> in src/i18n/texte/getraenke.js
 const GRUENDE = {
   unauthenticated: 'anmeldung',
@@ -26,7 +30,7 @@ const GRUENDE = {
  */
 export async function analysiereWeinUrl(url) {
   try {
-    const ergebnis = await httpsCallable(functions, 'analysiereWeinUrl')({ url });
+    const ergebnis = await httpsCallable(functions, 'analysiereWeinUrl', { timeout: ANALYSE_TIMEOUT_MS })({ url });
     return ergebnis.data;
   } catch (error) {
     const { code } = getCallableErrorDetails(error);

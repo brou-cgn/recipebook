@@ -5,6 +5,10 @@
  * Herkunftsland, Rebsorte(n) und Geschmacksprofil (feste Liste) bestimmen. Gespeichert wird hier
  * nichts: Der Client füllt damit das Getränkeformular, die Person prüft und ändert die Angaben und
  * speichert selbst. Helfer (Seitentext, Prompt, Schema, Prüfung) stehen in shared/weinAnalyse.js.
+ *
+ * Gelesen wird zuerst einfach per HTTP. Liefert das keinen Inhalt (leere Hülle eines JavaScript-Shops,
+ * Bot-Abwehr mit 403/429/503), rendert ein Headless-Chromium die Seite (shared/browserSeite.js). Scheitert
+ * auch das, arbeitet die Analyse nur mit der Adresse.
  */
 
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
@@ -15,6 +19,7 @@ const {geminiApiKey} = require('../shared/secrets');
 const {geminiGenerateContentRequest} = require('../shared/geminiConfig');
 const {assertPublicUrl} = require('../shared/importSources');
 const {abrufOeffentlich} = require('../shared/oeffentlicherAbruf');
+const {rendereSeite} = require('../shared/browserSeite');
 const {
   WEIN_ANALYSE_RESPONSE_SCHEMA,
   seitenTextAusHtml,
@@ -31,6 +36,14 @@ const MAX_URL_LAENGE = 2000;
 const ABRUF_TIMEOUT_MS = 15000;
 const ABRUF_MAX_BYTES = 3 * 1024 * 1024;
 const GEMINI_TIMEOUT_MS = 30000;
+/**
+ * Zeitbudget des Browsers (Start, Navigation 20 s, Überschrift, Consent). Schlimmster Fall je Aufruf:
+ * Abruf 15 s + Browser 40 s + Gemini 30 s = 85 s; die Function hat 120 s, der Client wartet 130 s
+ * (src/utils/weinAnalyseService.js).
+ */
+const BROWSER_BUDGET_MS = 40000;
+/** Fehlerstatus, hinter denen meist eine Bot-Abwehr steckt, die ein echter Browser passieren kann. */
+const BOT_ABWEHR_STATUS = new Set([403, 429, 503]);
 
 const ANFRAGE_HEADER = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -39,34 +52,74 @@ const ANFRAGE_HEADER = {
 };
 
 /**
- * Lädt die Seite und macht daraus Text. Nicht lesbar (Fehlerstatus, Bot-Abwehr, kein HTML,
- * Zeitüberschreitung, leere Hülle eines JavaScript-Shops) heißt: leerer Text, die Analyse arbeitet
- * dann nur mit der Adresse. Ein Ziel im internen Netz bricht den Aufruf dagegen ab.
+ * Einfacher Abruf per HTTP. Nicht lesbar (Fehlerstatus, kein HTML, Zeitüberschreitung, leere Hülle
+ * eines JavaScript-Shops) heißt: leerer Text. Ein Ziel im internen Netz bricht den Aufruf ab.
  * @param {string} url
- * @return {Promise<{seitenText: string, endUrl: string}>}
+ * @return {Promise<{seitenText: string, endUrl: string, browserLohnt: boolean}>} browserLohnt: Ein
+ *   echter Browser kann hier mehr sehen (leere Hülle oder Bot-Abwehr); nicht nach Zeitüberschreitung
+ *   (sonst wartete die Person über eine Minute) und nicht bei Dateien wie PDF.
  */
-async function leseSeite(url) {
+async function leseEinfach(url) {
   try {
     const antwort = await abrufOeffentlich(url, {
       headers: ANFRAGE_HEADER,
       timeoutMs: ABRUF_TIMEOUT_MS,
       maxBytes: ABRUF_MAX_BYTES,
     });
+    const endUrl = antwort.url || url;
     const typ = antwort.headers.get('content-type') || '';
     if (!antwort.ok || (!typ.includes('text/html') && !typ.includes('application/xhtml'))) {
       console.warn(`analysiereWeinUrl: Seite nicht lesbar (Status ${antwort.status})`);
-      return {seitenText: '', endUrl: antwort.url || url};
+      return {seitenText: '', endUrl, browserLohnt: BOT_ABWEHR_STATUS.has(antwort.status)};
     }
     const seitenText = seitenTextAusHtml(await antwort.text());
     if (!seitenText) console.warn('analysiereWeinUrl: Seite ohne Inhalt (leere Hülle, lädt per JavaScript)');
-    return {seitenText, endUrl: antwort.url || url};
+    return {seitenText, endUrl, browserLohnt: !seitenText};
   } catch (error) {
     if (error?.code === 'ZIEL_GESPERRT') {
       throw new HttpsError('invalid-argument', 'URL targets a disallowed host');
     }
     console.warn(`analysiereWeinUrl: Abruf fehlgeschlagen: ${error?.name || 'Fehler'}`);
-    return {seitenText: '', endUrl: url};
+    return {seitenText: '', endUrl: url, browserLohnt: false};
   }
+}
+
+/**
+ * Rendert die Seite im Headless-Chromium (jede Anfrage nur an öffentliche Ziele, Consent-Banner,
+ * Warten auf die Überschrift) und macht aus dem HTML Text. Jeder Fehler und eine weiterhin leere Seite
+ * ergeben leeren Text: Die Analyse arbeitet dann mit der Adresse.
+ * @param {string} url
+ * @param {string} endUrl - Adresse nach den Weiterleitungen des einfachen Abrufs
+ * @return {Promise<{seitenText: string, endUrl: string}>}
+ */
+async function leseImBrowser(url, endUrl) {
+  const start = Date.now();
+  try {
+    const seite = await rendereSeite(url, {gesamtMs: BROWSER_BUDGET_MS});
+    const seitenText = seitenTextAusHtml(seite.html);
+    console.log(
+        `analysiereWeinUrl: Browser ${seitenText ? 'mit Inhalt' : 'weiterhin ohne Inhalt'} ` +
+        `(Überschrift=${seite.ueberschrift}, Consent=${seite.consent}, ${Date.now() - start} ms)`,
+    );
+    return seitenText ? {seitenText, endUrl: seite.endUrl || endUrl} : {seitenText: '', endUrl};
+  } catch (error) {
+    console.warn(`analysiereWeinUrl: Browser fehlgeschlagen: ${error?.name || 'Fehler'} (${Date.now() - start} ms)`);
+    return {seitenText: '', endUrl};
+  }
+}
+
+/**
+ * Lädt die Seite und macht daraus Text: erst einfach, ohne Inhalt im Browser. Leerer Text heißt, die
+ * Analyse arbeitet nur mit der Adresse.
+ * @param {string} url
+ * @return {Promise<{seitenText: string, endUrl: string, browser: boolean}>}
+ */
+async function leseSeite(url) {
+  const einfach = await leseEinfach(url);
+  if (einfach.seitenText || !einfach.browserLohnt) {
+    return {seitenText: einfach.seitenText, endUrl: einfach.endUrl, browser: false};
+  }
+  return {...await leseImBrowser(url, einfach.endUrl), browser: true};
 }
 
 /**
@@ -137,8 +190,12 @@ exports.analysiereWeinUrl = onCall(
       cors: ALLOWED_ORIGINS,
       invoker: 'public',
       maxInstances: 5,
-      memory: '512MiB',
-      timeoutSeconds: 60,
+      // Chromium für den Browser-Rückfall braucht mehr als 1,5 GB. Eine Anfrage je Instanz: Mit 2 GiB
+      // ließe Cloud Run sonst bis zu 80 gleichzeitig zu, und mehrere Browser sprengten den Speicher.
+      memory: '2GiB',
+      concurrency: 1,
+      // Schlimmster Fall 85 s (siehe BROWSER_BUDGET_MS)
+      timeoutSeconds: 120,
     },
     async (request) => {
       if (!request.auth) {
@@ -166,9 +223,12 @@ exports.analysiereWeinUrl = onCall(
         );
       }
 
-      const {seitenText, endUrl} = await leseSeite(url);
+      const {seitenText, endUrl, browser} = await leseSeite(url);
       const analyse = await frageGemini(apiKey, baueWeinAnalysePrompt({url: endUrl, seitenText}));
-      console.log(`analysiereWeinUrl: Nutzer ${userId}, erkannt=${analyse.erkannt}, seiteGelesen=${Boolean(seitenText)}`);
+      console.log(
+          `analysiereWeinUrl: Nutzer ${userId}, erkannt=${analyse.erkannt}, seiteGelesen=${Boolean(seitenText)}, ` +
+          `browser=${browser}`,
+      );
       return {
         ...analyse,
         seiteGelesen: Boolean(seitenText),
