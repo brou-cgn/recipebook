@@ -37,6 +37,11 @@ jest.mock('../utils/imageUtils', () => ({
   bildInErlaubtesFormat: (...args) => mockBildInErlaubtesFormat(...args),
 }));
 
+const mockAnalysiereWeinUrl = jest.fn();
+jest.mock('../utils/weinAnalyseService', () => ({
+  analysiereWeinUrl: (...args) => mockAnalysiereWeinUrl(...args),
+}));
+
 const mockUploadDrinkImage = jest.fn();
 const mockUploadDrinkThumbnail = jest.fn();
 const mockDeleteRecipeImage = jest.fn();
@@ -1366,5 +1371,178 @@ describe('DrinkManagementPage: Herkunftsland, Rebsorte(n) und Geschmacksprofil',
     fireEvent.click(screen.getByText('Gutsriesling'));
     expect(screen.getByText('Cépage(s)')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Profil gustatif' })).toBeInTheDocument();
+  });
+});
+
+describe('DrinkManagementPage: Wein per Weblink bestimmen (KI)', () => {
+  const mitWebimport = { id: 'u1', webimport: true };
+
+  const ANALYSE = {
+    erkannt: true,
+    name: 'Weingut Keller Riesling trocken',
+    art: 'weisswein',
+    herkunftsland: 'DE',
+    rebsorten: ['Riesling'],
+    geschmacksprofil: ['trocken', 'frisch', 'mineralisch'],
+    geschaetzt: false,
+    seiteGelesen: true,
+    url: 'https://www.weinhandel.de/keller-riesling',
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetCustomLists.mockResolvedValue({ packageUnits: [] });
+    mockSaveCustomDrink.mockResolvedValue('new-id');
+    mockAnalysiereWeinUrl.mockResolvedValue(ANALYSE);
+  });
+
+  const rebsortenFelder = () => screen.getAllByRole('combobox', { name: /^Rebsorte \d+$/ });
+  const oeffneAnalyse = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Wein per Weblink bestimmen' }));
+    return screen.getByRole('dialog', { name: 'Wein oder Sekt per Weblink bestimmen' });
+  };
+  const analysiere = async (dialog, url) => {
+    fireEvent.change(within(dialog).getByLabelText('Weblink'), { target: { value: url } });
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Analysieren' }));
+    });
+  };
+
+  test('ohne Berechtigung webimport kein Knopf', () => {
+    render(<DrinkManagementPage currentUser={{ id: 'u1' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
+    expect(screen.queryByRole('button', { name: 'Wein per Weblink bestimmen' })).toBeNull();
+  });
+
+  test('übernimmt Name, Kategorie, Land, Rebsorte und Profil ins Formular; gespeichert wird erst mit Speichern', async () => {
+    render(<DrinkManagementPage currentUser={mitWebimport} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
+
+    const dialog = oeffneAnalyse();
+    await analysiere(dialog, 'www.weinhandel.de/keller-riesling');
+
+    expect(mockAnalysiereWeinUrl).toHaveBeenCalledWith('https://www.weinhandel.de/keller-riesling');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(mockSaveCustomDrink).not.toHaveBeenCalled();
+
+    expect(screen.getByRole('textbox', { name: /^Name/ })).toHaveValue('Weingut Keller Riesling trocken');
+    expect(screen.getByRole('combobox', { name: 'Getränkekategorie' })).toHaveValue('wein_weisswein');
+    expect(screen.getByRole('combobox', { name: 'Herkunftsland' })).toHaveValue('DE');
+    expect(rebsortenFelder().map((feld) => feld.value)).toEqual(['Riesling']);
+    expect(screen.getByRole('button', { name: 'mineralisch' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'fruchtbetont' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByLabelText('Weblink')).toHaveValue('https://www.weinhandel.de/keller-riesling');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Übernommen aus weinhandel.de: Name, Getränkekategorie, Herkunftsland, Rebsorte(n), Geschmacksprofil. Prüfe die Angaben und speichere.'
+    );
+
+    // Nachträglich ändern wie sonst auch
+    fireEvent.click(screen.getByRole('button', { name: 'fruchtbetont' }));
+    fireEvent.change(rebsortenFelder()[0], { target: { value: 'Riesling (Alte Reben)' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    await waitFor(() => expect(mockSaveCustomDrink).toHaveBeenCalled());
+    expect(mockSaveCustomDrink.mock.calls[0][1]).toEqual(expect.objectContaining({
+      name: 'Weingut Keller Riesling trocken',
+      kategorie: 'wein_weisswein',
+      herkunftsland: 'DE',
+      rebsorten: ['Riesling (Alte Reben)'],
+      geschmacksprofil: ['trocken', 'frisch', 'fruchtbetont', 'mineralisch'],
+      quelleUrl: 'https://www.weinhandel.de/keller-riesling',
+    }));
+  });
+
+  test('beim Bearbeiten bleibt der Name, das Fenster startet mit dem gespeicherten Weblink; Hinweis auf Ergänztes', async () => {
+    mockAnalysiereWeinUrl.mockResolvedValue({ ...ANALYSE, art: 'schaumwein', geschaetzt: true, seiteGelesen: false });
+    render(
+      <DrinkManagementPage
+        currentUser={mitWebimport}
+        customDrinks={[{
+          id: 's1',
+          ownerId: 'u1',
+          name: 'Hochzeitssekt',
+          kategorie: 'sekt',
+          quelleUrl: 'https://sekt.example/brut',
+          einheiten: [{ einheitsgroesse: 0.75 }],
+        }]}
+      />
+    );
+    fireEvent.click(screen.getByText('Hochzeitssekt'));
+    const dialog = oeffneAnalyse();
+    expect(within(dialog).getByLabelText('Weblink')).toHaveValue('https://sekt.example/brut');
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Analysieren' }));
+    });
+
+    expect(mockAnalysiereWeinUrl).toHaveBeenCalledWith('https://sekt.example/brut');
+    expect(screen.getByRole('textbox', { name: /^Name/ })).toHaveValue('Hochzeitssekt');
+    const hinweis = screen.getByRole('status');
+    expect(hinweis).toHaveTextContent('Übernommen aus weinhandel.de: Herkunftsland, Rebsorte(n), Geschmacksprofil.');
+    expect(hinweis).toHaveTextContent('Rebsorte oder Geschmack stehen nicht auf der Seite, die KI hat sie ergänzt.');
+    expect(hinweis).toHaveTextContent('Die Seite ließ sich nicht lesen, die Angaben stammen nur aus dem Link.');
+  });
+
+  test('kein Wein erkannt: Fenster bleibt offen mit Hinweis, Formular unverändert', async () => {
+    mockAnalysiereWeinUrl.mockResolvedValue({ erkannt: false, art: 'kein_wein', rebsorten: [], geschmacksprofil: [] });
+    render(<DrinkManagementPage currentUser={mitWebimport} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
+    const dialog = oeffneAnalyse();
+    await analysiere(dialog, 'https://www.weinhandel.de/rotweine');
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Auf dieser Seite wurde kein einzelner Wein oder Sekt erkannt.');
+    expect(screen.getByRole('textbox', { name: /^Name/ })).toHaveValue('');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('leere oder ungültige Eingabe ruft die KI nicht; Fehler der Function erscheinen als Text', async () => {
+    render(<DrinkManagementPage currentUser={mitWebimport} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
+    const dialog = oeffneAnalyse();
+
+    await analysiere(dialog, '   ');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Bitte gib einen Weblink ein.');
+    await analysiere(dialog, 'Riesling trocken');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Bitte gib einen gültigen Weblink ein');
+    expect(mockAnalysiereWeinUrl).not.toHaveBeenCalled();
+
+    mockAnalysiereWeinUrl.mockRejectedValue(Object.assign(new Error('limit'), { grund: 'tageslimit' }));
+    await analysiere(dialog, 'https://shop.example/wein');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Das KI-Tageslimit ist erreicht.');
+  });
+
+  test('ein ungültiger Weblink wird nicht gespeichert, „www.…“ wird zu https://', async () => {
+    render(<DrinkManagementPage currentUser={mitWebimport} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Hauswein' } });
+    fireEvent.change(screen.getByLabelText('Weblink'), { target: { value: 'javascript:alert(1)' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(await screen.findByText(/Bitte gib einen gültigen Weblink ein/)).toBeInTheDocument();
+    expect(mockSaveCustomDrink).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Weblink'), { target: { value: 'www.weinhandel.de/hauswein' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(mockSaveCustomDrink).toHaveBeenCalled());
+    expect(mockSaveCustomDrink.mock.calls[0][1]).toEqual(expect.objectContaining({
+      quelleUrl: 'https://www.weinhandel.de/hauswein',
+    }));
+  });
+
+  test('ohne Weblink wird keiner gespeichert', async () => {
+    render(<DrinkManagementPage currentUser={mitWebimport} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Hauswein' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(mockSaveCustomDrink).toHaveBeenCalled());
+    expect(mockSaveCustomDrink.mock.calls[0][1]).toEqual(expect.objectContaining({ quelleUrl: null }));
+  });
+
+  test('Englisch: Knopf und Fenster in der Sprache der App', () => {
+    renderWithProviders(<DrinkManagementPage currentUser={mitWebimport} />, { sprache: 'en' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add drink' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Identify wine from a web link' }));
+    expect(screen.getByRole('dialog', { name: 'Identify wine or sparkling wine from a web link' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Analyse' })).toBeInTheDocument();
   });
 });

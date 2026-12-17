@@ -231,8 +231,9 @@ async function main() {
     role: 'admin', fotoscan: false, createdAt: now.toISOString(),
     defaultWebImportListId: 'inspiration', defaultEverydayClassicsListId: 'familie',
   });
-  // Startseite („Küche“) für Admins freischalten; ohne sie fehlte die Startseite in den Bildern (T9)
-  await setDoc('rolePermissions/admin', { startseite: true });
+  // Startseite („Küche“) für Admins freischalten; ohne sie fehlte die Startseite in den Bildern (T9). Webimport
+  // freischalten: ohne ihn fehlten der Knopf der Wein-Analyse im Getränkeformular und der Webimport im Rezeptformular
+  await setDoc('rolePermissions/admin', { startseite: true, webimport: true });
   await setDoc(`publicProfiles/${uid}`, { vorname: ACCOUNT.vorname, nachname: ACCOUNT.nachname, versteckt: false, recipe_count: RECIPES.length });
   await setDoc('groups/oeffentlich', { type: 'public', name: 'Öffentlich', ownerId: null, memberIds: [], memberRoles: {}, createdAt: now });
   await setDoc('groups/familie', {

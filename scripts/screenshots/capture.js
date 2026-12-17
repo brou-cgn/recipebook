@@ -907,6 +907,53 @@ const SCREENS = [
       await shot();
     },
   },
+  {
+    // Wein per Weblink bestimmen (KI): das Fenster mit eingetragenem Link über dem Getränkeformular
+    name: 'getraenk-wein-analyse',
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Events');
+      await page.getByRole('button', { name: 'Getränke verwalten', exact: true }).first().click();
+      await page.getByText('Riesling vom Testweingut', { exact: true }).first().click();
+      await page.getByRole('button', { name: 'Wein per Weblink bestimmen' }).click();
+      await page.getByLabel('Weblink').last().fill('https://www.weinhandel.example/testweingut-riesling-trocken');
+      await pause(page);
+      await shot();
+    },
+  },
+  {
+    // Nach der Analyse: übernommene Angaben im Formular und der Hinweis darauf. Die Cloud Function läuft im
+    // Emulator nicht; ihre Antwort kommt aus page.route (Protokoll der Callables: {result}).
+    name: 'getraenk-wein-analyse-ergebnis',
+    fullPage: true,
+    run: async (page, shot) => {
+      const cors = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Headers': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      };
+      await page.route('**/analysiereWeinUrl', (route) => (route.request().method() === 'OPTIONS'
+        ? route.fulfill({ status: 204, headers: cors })
+        : route.fulfill({
+          status: 200,
+          headers: cors,
+          contentType: 'application/json',
+          body: JSON.stringify({ result: {
+            erkannt: true, name: 'Testweingut Riesling trocken', art: 'weisswein', herkunftsland: 'DE',
+            rebsorten: ['Riesling'], geschmacksprofil: ['trocken', 'leicht', 'frisch', 'mineralisch'],
+            geschaetzt: false, seiteGelesen: true, url: 'https://www.weinhandel.example/testweingut-riesling-trocken',
+          } }),
+        })));
+      await openMenuItem(page, 'Events');
+      await page.getByRole('button', { name: 'Getränke verwalten', exact: true }).first().click();
+      await page.getByText('Riesling vom Testweingut', { exact: true }).first().click();
+      await page.getByRole('button', { name: 'Wein per Weblink bestimmen' }).click();
+      await page.getByLabel('Weblink').last().fill('https://www.weinhandel.example/testweingut-riesling-trocken');
+      await page.getByRole('button', { name: 'Analysieren' }).click();
+      await page.locator('.drink-analyse-hinweis').waitFor();
+      await pause(page);
+      await shot();
+    },
+  },
   // Die drei Verwaltungsseiten öffnen auf Desktop Knöpfe über der Liste, auf dem Handy schwebende
   // Knöpfe; beide tragen denselben Namen
   ...[['event-getraenke', 'Getränke verwalten'], ['event-gaeste', 'Gäste verwalten'], ['event-wichteln', 'Wichteln']].map(([name, label]) => ({
