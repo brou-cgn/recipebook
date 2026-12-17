@@ -11,7 +11,7 @@ import { getUserMenuFavorites } from '../utils/menuFavorites';
 import { groupRecipesBySections, applyItemOrder, DRINKS_SECTION_NAME, abschnittAnzeige } from '../utils/menuSections';
 import { canEditMenu, canDeleteMenu } from '../utils/userManagement';
 import { isBase64Image } from '../utils/imageUtils';
-import { enableMenuSharing, disableMenuSharing } from '../utils/menuFirestore';
+import { enableMenuSharing, disableMenuSharing, getSharedMenuWeine } from '../utils/menuFirestore';
 import { scaleIngredient, combineIngredients, convertIngredientUnits, isWaterIngredient } from '../utils/ingredientUtils';
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import { getDarkModePreference, getEffectiveIcon, getButtonIcons, getCustomLists, addMissingConversionEntries } from '../utils/customLists';
@@ -61,6 +61,16 @@ const weinAngabenVon = (drink, display) => ({
   kategorie: drink?.kategorie || null,
   rebsorten: Array.isArray(drink?.rebsorten) ? drink.rebsorten : [],
   geschmacksprofil: Array.isArray(drink?.geschmacksprofil) ? drink.geschmacksprofil : [],
+});
+
+// Ein Wein von getSharedMenuWeine (Freigabe-Seite) in der Form eines Getränks aus der Bibliothek
+const getraenkAusFreigabe = (wein) => ({
+  id: wein.id,
+  name: wein.name,
+  kategorie: wein.kategorie,
+  rebsorten: wein.rebsorten,
+  geschmacksprofil: wein.geschmacksprofil,
+  image: wein.photoUrl ? { url: wein.photoUrl } : null,
 });
 
 const MOBILE_TABLET_BREAKPOINT = 768;
@@ -118,6 +128,8 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   // Getränke-Rezepte ohne eigenes Bild zeigen ihr Kategoriebild (rezeptBilder.js), sonst das Drinks-Bild
   const kategorieBilder = useKategorieBilder(recipes);
   const [manualDrinkCatalog, setManualDrinkCatalog] = useState([]);
+  // Weine des Menüs von getSharedMenuWeine (nur Freigabe-Seite, siehe unten), sonst null
+  const [freigabeWeine, setFreigabeWeine] = useState(null);
   const {
     activeId: portionMinusLongPressActiveId,
     triggeredRef: portionMinusLongPressTriggeredRef,
@@ -277,11 +289,34 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     };
   }, [hasManualDrinks, currentUser?.id]);
 
+  // Freigabe-Seite: Wer das verknüpfte Event nicht lesen darf (Gäste, andere Mitglieder) oder ohne
+  // Anmeldung keine Getränke-Bibliothek, bekommt die Weine des Menüs vom Server (nur Weine und Sekt,
+  // ohne Mengen). Schlägt das fehl, bleiben die Listen leer und die Weinbegleitung zeigt die Weinstile.
+  const brauchtFreigabeWeine = Boolean(isSharedView && menu.shareId) && (
+    (Boolean(menu.eventId) && !eventLesbar) || (hasManualDrinks && !currentUser?.id)
+  );
+  useEffect(() => {
+    if (!brauchtFreigabeWeine) {
+      setFreigabeWeine(null);
+      return undefined;
+    }
+    let cancelled = false;
+    getSharedMenuWeine(menu.shareId).then((weine) => {
+      if (!cancelled) setFreigabeWeine(weine);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [brauchtFreigabeWeine, menu.shareId]);
+
   const resolveManualDrinks = useCallback((drinkIds) => {
     if (!Array.isArray(drinkIds) || drinkIds.length === 0) return [];
-    const allDrinks = mergePredefinedDrinks(manualDrinkCatalog, currentUser?.id);
+    const freigabeKatalog = [...(freigabeWeine?.event || []), ...(freigabeWeine?.menue || [])].map(getraenkAusFreigabe);
+    const allDrinks = mergePredefinedDrinks([...freigabeKatalog, ...manualDrinkCatalog], currentUser?.id);
     return drinkIds.map((drinkId) => {
       const drink = allDrinks.find((d) => d.id === drinkId);
+      // Auf der Freigabe-Seite kein Getränk, das sich nicht auflösen lässt: sonst stünde die interne ID als Name da
+      if (!drink && isSharedView) return null;
       const display = resolveDrinkDisplay(drink || drinkId, recipes, tGetraenke);
       return {
         id: drinkId,
@@ -292,8 +327,15 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
         recipeId: display.recipeId,
         ...weinAngabenVon(drink, display),
       };
-    });
-  }, [manualDrinkCatalog, currentUser?.id, recipes, tGetraenke, kategorieBilder, drinksCategoryImage]);
+    }).filter(Boolean);
+  }, [freigabeWeine, manualDrinkCatalog, currentUser?.id, isSharedView, recipes, tGetraenke, kategorieBilder, drinksCategoryImage]);
+
+  // Weine des verknüpften Events von getSharedMenuWeine: nur für die Weinbegleitung, nicht als Karten unter
+  // „Drinks“ (dort stünden ohne Mengen und ohne die übrigen Getränke des Events nur die Weine)
+  const freigabeEventWeine = useMemo(
+    () => resolveManualDrinks((freigabeWeine?.event || []).map((wein) => wein.id)),
+    [freigabeWeine, resolveManualDrinks]
+  );
 
   const eventDrinks = useMemo(() => {
     if (!linkedEvent) return [];
@@ -494,10 +536,11 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   // Weinbegleitung deren Getränkekacheln statt der allgemeinen Weinstile
   const menuGetraenke = useMemo(() => [
     ...eventDrinks,
+    ...freigabeEventWeine,
     ...displaySections
       .filter((section) => section.name?.toLowerCase() === DRINKS_SECTION_NAME.toLowerCase())
       .flatMap((section) => resolveManualDrinks(section.drinkIds)),
-  ], [eventDrinks, displaySections, resolveManualDrinks]);
+  ], [eventDrinks, freigabeEventWeine, displaySections, resolveManualDrinks]);
 
   // Weinbegleitung (Variante B): Zusammenfassung vor den Gängen, Weinzeile je Gang
   const wein = useMenueWeinbegleitung({ menu, recipes, currentUser, isSharedView, getraenke: menuGetraenke });

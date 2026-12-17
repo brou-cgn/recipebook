@@ -206,6 +206,7 @@ test('shared callable functions are public and have CORS', () => {
     'getSharedMenuByShareId',
     'getSharedRecipesByIds',
     'getSharedLinkedRecipes',
+    'getSharedMenuWeine',
   ];
 
   functionNames.forEach((name) => {

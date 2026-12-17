@@ -1,4 +1,4 @@
-import { isValidGridImage, getMenuByShareId } from './menuFirestore';
+import { isValidGridImage, getMenuByShareId, getSharedMenuWeine } from './menuFirestore';
 
 // Mock Firebase modules
 let mockAuth = { currentUser: { uid: 'user-1' } };
@@ -114,5 +114,41 @@ describe('menuFirestore - getMenuByShareId', () => {
     const result = await getMenuByShareId('missing-share-id');
 
     expect(result).toBeNull();
+  });
+});
+
+describe('menuFirestore - getSharedMenuWeine', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it.each([
+    ['einen Gast ohne Anmeldung', null],
+    ['ein angemeldetes Mitglied', { uid: 'user-1' }],
+  ])('holt die Weine für %s über die Callable', async (_name, nutzer) => {
+    mockAuth.currentUser = nutzer;
+    const wein = { id: 'w1', name: 'Riesling', photoUrl: null, kategorie: 'wein', rebsorten: [], geschmacksprofil: [] };
+    const callable = jest.fn().mockResolvedValue({ data: { event: [wein], menue: [] } });
+    mockHttpsCallable.mockReturnValue(callable);
+
+    await expect(getSharedMenuWeine('share-id-1')).resolves.toEqual({ event: [wein], menue: [] });
+    expect(mockHttpsCallable).toHaveBeenCalledWith(mockFunctions, 'getSharedMenuWeine');
+    expect(callable).toHaveBeenCalledWith({ shareId: 'share-id-1' });
+    expect(mockGetDocs).not.toHaveBeenCalled();
+  });
+
+  it('gibt bei einem Fehler oder unerwarteter Antwort leere Listen zurück, die Seite zeigt dann die Weinstile', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockHttpsCallable.mockReturnValue(jest.fn().mockRejectedValue({ code: 'functions/unavailable' }));
+    await expect(getSharedMenuWeine('share-id-1')).resolves.toEqual({ event: [], menue: [] });
+
+    mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({ data: { event: 'kaputt' } }));
+    await expect(getSharedMenuWeine('share-id-1')).resolves.toEqual({ event: [], menue: [] });
+    consoleError.mockRestore();
+  });
+
+  it('ruft ohne shareId nichts auf', async () => {
+    await expect(getSharedMenuWeine(undefined)).resolves.toEqual({ event: [], menue: [] });
+    expect(mockHttpsCallable).not.toHaveBeenCalled();
   });
 });

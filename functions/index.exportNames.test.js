@@ -35,6 +35,7 @@ const EXPECTED_EXPORTS = [
   'getRecipeOptionsShortcut',
   'getSharedLinkedRecipes',
   'getSharedMenuByShareId',
+  'getSharedMenuWeine',
   'getSharedRecipeByShareId',
   'getSharedRecipesByIds',
   'getVideoUploadUrl',

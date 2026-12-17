@@ -224,6 +224,32 @@ export const getMenuByShareId = async (shareId) => {
 };
 
 /**
+ * Weine und Sekt eines geteilten Menüs für die Weinbegleitung auf der Freigabe-Seite
+ * (Callable getSharedMenuWeine): `event` aus dem verknüpften Event, `menue` aus den Abschnitten.
+ * Gäste ohne Anmeldung lesen keine Getränke-Bibliothek, das Event darf nur sein Besitzer lesen.
+ * Je Wein nur id, name, photoUrl, kategorie, rebsorten und geschmacksprofil. Schlägt der Abruf
+ * fehl, bleiben beide Listen leer: Die Seite bleibt bedienbar und zeigt die Weinstile.
+ * @param {string} shareId - shareId des Menüs
+ * @returns {Promise<{event: Object[], menue: Object[]}>}
+ */
+export const getSharedMenuWeine = async (shareId) => {
+  const leer = { event: [], menue: [] };
+  if (!shareId) return leer;
+  try {
+    const abrufen = httpsCallable(functions, 'getSharedMenuWeine');
+    const result = await abrufen({ shareId });
+    const daten = result?.data || {};
+    return {
+      event: Array.isArray(daten.event) ? daten.event : [],
+      menue: Array.isArray(daten.menue) ? daten.menue : [],
+    };
+  } catch (error) {
+    console.error('Error getting wines of shared menu:', error);
+    return leer;
+  }
+};
+
+/**
  * Enable sharing for a menu by generating a shareId
  * @param {string} menuId - ID of the menu
  * @returns {Promise<string>} Promise resolving to the generated shareId

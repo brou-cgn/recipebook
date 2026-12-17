@@ -986,6 +986,131 @@ exports.getSharedLinkedRecipes = onCall(
 );
 
 /**
+ * Kategorien, die die Weinbegleitung als Wein liest: Wein mit und ohne Farbe
+ * und Sekt (src/utils/drinkCategories.js, src/utils/weinbegleitung/getraenkStil.js).
+ */
+const WEIN_KATEGORIEN = new Set(['wein', 'wein_weisswein', 'wein_rose', 'wein_rotwein', 'sekt']);
+
+/**
+ * Höchstens so viele Getränke liest ein Freigabe-Link eines Menüs, Event und
+ * Abschnitte zusammen (öffentliche Share-Endpunkte begrenzen ihre Lesezugriffe,
+ * Tech-Check F8).
+ */
+const MAX_SHARED_MENU_DRINKS = 50;
+
+/** Vordefinierte Getränke (Mineralwasser) stehen in der App, nicht in Firestore. */
+const PREDEFINED_DRINK_PREFIX = 'predefined_';
+
+/**
+ * Getränke-IDs aus einer gespeicherten Liste: nur Werte, die eine Dokument-ID
+ * sein können (dieselbe Prüfung wie bei verlinkten Rezepten, kein „/"), ohne
+ * vordefinierte und ohne Doppelte.
+ * @param {*} liste - drinkIds eines Abschnitts bzw. customDrinkIds eines Events
+ * @return {string[]}
+ */
+function getraenkeIdsAus(liste) {
+  const ids = [];
+  (Array.isArray(liste) ? liste : []).forEach((id) => {
+    if (isValidLinkedRecipeId(id) && !id.startsWith(PREDEFINED_DRINK_PREFIX) && !ids.includes(id)) {
+      ids.push(id);
+    }
+  });
+  return ids;
+}
+
+/**
+ * Was ein Freigabe-Link von einem Wein zeigt, sonst nichts: keine Mengen,
+ * Gebinde, Preise, Notizen oder Besitzer.
+ * @param {string} id - Dokument-ID des Getränks
+ * @param {Object} daten - Getränke-Dokument
+ * @return {{id: string, name: string, photoUrl: ?string, kategorie: string,
+ *   rebsorten: string[], geschmacksprofil: string[]}}
+ */
+function weinFuerFreigabe(id, daten) {
+  const texte = (liste) => (Array.isArray(liste) ? liste.filter((text) => typeof text === 'string') : []);
+  const foto = daten.image && typeof daten.image.url === 'string' ? daten.image.url : '';
+  return {
+    id,
+    name: typeof daten.name === 'string' ? daten.name : '',
+    photoUrl: foto || null,
+    kategorie: daten.kategorie,
+    rebsorten: texte(daten.rebsorten),
+    geschmacksprofil: texte(daten.geschmacksprofil),
+  };
+}
+
+/**
+ * Weine und Sekt eines geteilten Menüs, gelesen aus der Getränke-Bibliothek
+ * des Menü-Autors (users/{autor}/customDrinks): die des verknüpften Events
+ * (customDrinkIds) und die der Abschnitte (drinkIds). Event-Weine nur, wenn
+ * das Event dem Autor gehört: eventId und eventOwnerId schreibt der Client,
+ * ein fremdes Event bliebe sonst über ein eigenes Menü auslesbar (Tech-Check S36).
+ * Getränke anderer Bibliotheken, Beiträge zu fremden Getränken (extendsOwnerId)
+ * und alles, was kein Wein ist, bleiben weg. Gelesen werden höchstens das
+ * Event und MAX_SHARED_MENU_DRINKS Getränke.
+ * @param {object} db - Firestore-Instanz
+ * @param {Object} menu - Menü-Dokument
+ * @return {Promise<{event: Object[], menue: Object[]}>}
+ */
+async function loadSharedMenuWeine(db, menu) {
+  const autorId = menu.authorId;
+  if (!isValidLinkedRecipeId(autorId)) return {event: [], menue: []};
+
+  const abschnitte = Array.isArray(menu.sections) ? menu.sections : [];
+  const menueIds = getraenkeIdsAus(abschnitte.flatMap(
+      (abschnitt) => (Array.isArray(abschnitt?.drinkIds) ? abschnitt.drinkIds : []),
+  ));
+  let eventIds = [];
+  if (menu.eventOwnerId === autorId && isValidLinkedRecipeId(menu.eventId)) {
+    const eventSnap = await db.doc(`users/${autorId}/events/${menu.eventId}`).get();
+    if (eventSnap.exists) eventIds = getraenkeIdsAus(eventSnap.data()?.customDrinkIds);
+  }
+
+  const zuLesen = [...new Set([...eventIds, ...menueIds])].slice(0, MAX_SHARED_MENU_DRINKS);
+  const weine = new Map();
+  if (zuLesen.length > 0) {
+    const snaps = await db.getAll(...zuLesen.map((id) => db.doc(`users/${autorId}/customDrinks/${id}`)));
+    snaps.forEach((snap, index) => {
+      const daten = snap.exists ? snap.data() || {} : null;
+      if (!daten || daten.extendsOwnerId || !WEIN_KATEGORIEN.has(daten.kategorie)) return;
+      weine.set(zuLesen[index], weinFuerFreigabe(zuLesen[index], daten));
+    });
+  }
+  const auswahl = (ids) => ids.map((id) => weine.get(id)).filter(Boolean);
+  return {event: auswahl(eventIds), menue: auswahl(menueIds)};
+}
+
+/**
+ * Cloud Function: Weine eines geteilten Menüs (Freigabe-Link).
+ *
+ * Die Weinbegleitung zeigt die eigenen Weine eines Menüs statt der Weinstile.
+ * Auf der Freigabe-Seite fehlen sie: Gäste ohne Anmeldung lesen keine
+ * Getränke-Bibliothek, und das verknüpfte Event darf nur sein Besitzer lesen
+ * (firestore.rules), auch kein anderes Mitglied. Die shareId ist die einzige
+ * Berechtigung; was sie freigibt, regelt loadSharedMenuWeine.
+ */
+exports.getSharedMenuWeine = onCall(
+    {region: 'us-central1', cors: ALLOWED_ORIGINS, invoker: 'public'},
+    async (request) => {
+      const shareId = typeof request.data?.shareId === 'string' ?
+        request.data.shareId.trim() : '';
+      assertValidShareId(shareId);
+
+      const db = getFirestore();
+      const snapshot = await db
+          .collection('menus')
+          .where('shareId', '==', shareId)
+          .limit(1)
+          .get();
+      if (snapshot.empty) {
+        throw new HttpsError('not-found', 'Menü nicht gefunden');
+      }
+
+      return loadSharedMenuWeine(db, snapshot.docs[0].data() || {});
+    },
+);
+
+/**
  * Cloud Function: recipes for anonymous guests.
  *
  * Anonymous guests may not read /recipes directly (see firestore.rules): the

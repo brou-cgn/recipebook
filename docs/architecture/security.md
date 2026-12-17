@@ -111,6 +111,15 @@ Berechtigung ist die `shareId` (UUID, wird vor dem Zugriff geprüft).
   veröffentlicht) oder in derselben Liste liegt wie das geteilte Rezept, sofern dieses selbst nur für die Liste
   sichtbar ist: Wer den Link hat, sieht diese Liste schon. Was nicht geliefert wird, wird nicht weiterverfolgt.
   Die Freigabe-Seite ruft die Function auch für angemeldete Mitglieder auf, damit ein Link für alle dasselbe zeigt.
+- **`getSharedMenuWeine`** (Weinbegleitung auf der Freigabe-Seite eines Menüs, Vorhaben Weinbegleitung (d)): nur
+  Weine und Sekt (`wein`, `wein_weisswein`, `wein_rose`, `wein_rotwein`, `sekt`) aus der Getränke-Bibliothek des
+  Menü-Autors, aus den Abschnitten (`drinkIds`) und aus dem verknüpften Event (`customDrinkIds`), je Wein nur `id`,
+  `name`, Foto-URL, `kategorie`, `rebsorten` und `geschmacksprofil`: keine Mengen, Gäste, Preise oder sonstigen
+  Event-Daten. Event-Weine nur, wenn `eventOwnerId` gleich `authorId` ist; gelesen wird nur unter
+  `users/{authorId}/…`, höchstens das Event und 50 Getränke. `authorId`, `eventId` und `eventOwnerId` setzt der
+  Client, die Rules prüfen sie bisher nicht (Tech-Check S36). Die App ruft die Function auf der Freigabe-Seite für
+  alle, die das Event nicht lesen dürfen (Gäste, andere Mitglieder), und für Gäste ohne Anmeldung, die keine
+  Getränke-Bibliothek lesen. `firestore.rules` bleibt dafür unverändert.
 - **Ausgeliefert wird nicht das ganze Dokument:** Diese Callables und `getGuestRecipes` (Rezepte für anonyme
   Gäste) geben jedes Rezept über `rezeptFuerAusgabe` (`functions/shared/rezeptAusgabe.js`) heraus. Es entfernt
   Felder, die nur die eigene App braucht: `importSource`, den Schnappschuss der Importquelle (bei Foto-Importen die

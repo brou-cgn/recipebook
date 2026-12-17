@@ -84,7 +84,14 @@ Ausgabe und oben in der `index.html`; die übrigen Bilder entstehen trotzdem.
   Gastansicht gehen hier nicht. Den Functions-Emulator mit allen Functions bricht die Cloud-Session ab
   (die Firestore-Trigger brauchen beim Start einen gesperrten Host). Für Freigabe-Link und Gastansicht
   (PR 2a, Dezember 2026) ging ein einmaliger Lauf mit einem eigenen Einstieg, der nur
-  `functions/handlers/sharing.js` lädt, außerhalb des Repos.
+  `functions/handlers/sharing.js` lädt, außerhalb des Repos. So entstanden am 17.12.2026 auch die Bilder
+  `menue-freigabe-weine-gast`, `-mitglied` und `-besitzer`: ein Ordner mit `firebase.json` (wie die des Repos,
+  dazu der Functions-Emulator auf Port 5001 und `functions.source` auf einen Unterordner), den kopierten Rules,
+  im Unterordner `package.json`, ein `index.js` mit `initializeApp()` und
+  `module.exports = require('<Repo>/functions/handlers/sharing.js')` sowie ein Link auf `functions/node_modules`;
+  dann `npx firebase emulators:exec --config <Ordner>/firebase.json --only auth,firestore,storage,functions …` aus
+  `rules-tests` wie in `run.sh`. Mit `run.sh` allein öffnet der Gast die Freigabe-Seite nicht, und das Mitglied
+  sieht die Weinstile.
 - Es gibt keine gepflegten Button-Icons. Knöpfe zeigen deshalb die Standard-Symbole aus
   `DEFAULT_BUTTON_ICONS`, nicht die Icons des Live-Projekts.
 - Bilder sind SVG-Platzhalter statt Fotos aus Storage.
