@@ -10,46 +10,12 @@ import { recognizeRecipeWithAI, processHtmlWithGemini } from './aiOcrService';
 import { parseOcrText } from './ocrParser';
 import { minutenAus } from './kochdauer';
 import { getCallableErrorDetails } from './callableErrors';
+import { normalizeImportedUrl } from './importUrl';
 
 export { getCallableErrorDetails };
 
-const SINGLE_SLASH_PROTOCOL_RE = /^([a-z][a-z0-9+.-]*):\/(?!\/)/i;
-const HAS_PROTOCOL_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
-const BARE_HOST_RE = /^[\w.-]+\.[a-z]{2,}(?::\d+)?(?:[/?#][^\s]*)?$/i;
-
-/**
- * Normalize user-provided recipe URLs so common mobile/share variants still
- * parse as regular HTTP(S) URLs.
- *
- * @param {string} url - Raw user input
- * @returns {string} Normalized URL candidate
- */
-export function normalizeImportedUrl(url) {
-  if (typeof url !== 'string') {
-    return '';
-  }
-
-  // Some mobile share/clipboard flows insert zero-width spaces into pasted URLs.
-  let normalizedUrl = url.trim().replace(/\u200B/g, '');
-  if (!normalizedUrl) {
-    return '';
-  }
-
-  // Repair inputs like "https:/example.com" where mobile share/paste lost one slash.
-  if (SINGLE_SLASH_PROTOCOL_RE.test(normalizedUrl)) {
-    normalizedUrl = normalizedUrl.replace(SINGLE_SLASH_PROTOCOL_RE, '$1://');
-  } else if (normalizedUrl.startsWith('//')) {
-    normalizedUrl = `https:${normalizedUrl}`;
-  } else if (
-    // Accept bare host/path inputs like "www.example.com/rezept" and default to HTTPS.
-    !HAS_PROTOCOL_RE.test(normalizedUrl) &&
-    BARE_HOST_RE.test(normalizedUrl)
-  ) {
-    normalizedUrl = `https://${normalizedUrl}`;
-  }
-
-  return normalizedUrl;
-}
+// Seit Dezember 2026 in importUrl.js, damit die Wein-Analyse sie ohne diesen Service nutzen kann
+export { normalizeImportedUrl };
 
 /**
  * Capture a screenshot of a website

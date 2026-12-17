@@ -15,6 +15,7 @@ const {isFirebaseAdminRequest, firebaseAdminModule} = require('./testSupport');
 
 const EXPECTED_EXPORTS = [
   'addRecipeViaAPI',
+  'analysiereWeinUrl',
   'applyRecipeVersionChanges',
   'aggregateRecipeRating',
   'backfillRecipeThumbnails',

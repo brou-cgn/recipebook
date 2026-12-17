@@ -4,6 +4,7 @@ import TrashIcon from './icons/TrashIcon';
 import './EventsPage.css';
 import { saveCustomDrink, deleteCustomDrink } from '../utils/eventsFirestore';
 import OverviewAddFab from './OverviewAddFab';
+import WeinAnalyseModal from './WeinAnalyseModal';
 import DeleteRowButton from './DeleteRowButton';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import RecipeTypeahead from './RecipeTypeahead';
@@ -29,7 +30,9 @@ import {
   bereinigeRebsorten,
   bereinigeGeschmacksprofil,
   rebsortenVorschlaege,
+  uebernimmWeinAnalyse,
 } from '../utils/weinAngaben';
+import { httpUrlAusEingabe, seitenName } from '../utils/importUrl';
 
 const DRINK_RECIPE_CATEGORY = 'Drinks';
 
@@ -100,8 +103,18 @@ const emptyForm = () => ({
   herkunftsland: '',
   rebsorten: [''],
   geschmacksprofil: [],
+  quelleUrl: '',
   einheiten: [emptyEinheit()],
 });
+
+// Felder, die die Wein-Analyse ins Formular übernimmt → Beschriftung des Feldes (Hinweis nach der Analyse)
+const FELD_BESCHRIFTUNG = {
+  name: 'name',
+  kategorie: 'getraenkekategorie',
+  herkunftsland: 'herkunftsland',
+  rebsorten: 'rebsorten',
+  geschmacksprofil: 'geschmacksprofil',
+};
 
 // Gespeicherte Rebsorten fürs Formular: mindestens eine (leere) Zeile zum Eintippen
 const rebsortenFuerFormular = (drink) => {
@@ -297,6 +310,9 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
   const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
   const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
   const [fabPressed, setFabPressed] = useState(false);
+  // Wein-Analyse über einen Weblink: Fenster offen, Hinweis nach der Übernahme ins Formular
+  const [showWeinAnalyse, setShowWeinAnalyse] = useState(false);
+  const [analyseHinweis, setAnalyseHinweis] = useState(null);
   const [cancelPressed, setCancelPressed] = useState(false);
   const einheitUndo = useUndoableDelete();
   const einheitSessionRef = useRef(0);
@@ -346,6 +362,8 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
   const rebsortenListe = useMemo(() => rebsortenVorschlaege(drinks), [drinks]);
 
   const nameDrinkDisplay = resolveDrinkDisplay(form.name, recipes);
+  // Wein-Analyse wie der Rezept-Webimport nur mit der Berechtigung webimport (die Cloud Function prüft sie auch)
+  const canWeinAnalyse = Boolean(currentUser?.webimport) && !isPredefined && !isAddUnitsMode;
 
   const openNew = () => {
     setEditId(null);
@@ -357,6 +375,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     savedImageRef.current = null;
     setError('');
     setShowNameTypeahead(false);
+    setAnalyseHinweis(null);
     setShowForm(true);
   };
 
@@ -374,6 +393,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
       herkunftsland: drink.herkunftsland || '',
       rebsorten: rebsortenFuerFormular(drink),
       geschmacksprofil: bereinigeGeschmacksprofil(drink.geschmacksprofil),
+      quelleUrl: drink.quelleUrl || '',
       einheiten:
         Array.isArray(drink.einheiten) && drink.einheiten.length > 0
           ? drink.einheiten.map((e) => ({
@@ -386,6 +406,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     });
     setError('');
     setShowNameTypeahead(false);
+    setAnalyseHinweis(null);
     setShowForm(true);
   };
 
@@ -408,6 +429,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
         einheitenProGebinde: e.einheitenProGebinde ?? '',
       }));
     savedImageRef.current = null;
+    setAnalyseHinweis(null);
     setForm({
       ...emptyForm(),
       name: drink.name || '',
@@ -495,6 +517,8 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
   const closeForm = () => {
     discardUnsavedImage(form.image);
     setShowNameTypeahead(false);
+    setShowWeinAnalyse(false);
+    setAnalyseHinweis(null);
     setShowForm(false);
     setIsAddUnitsMode(false);
     setAddUnitsDrink(null);
@@ -554,6 +578,23 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
         ? f.geschmacksprofil.filter((g) => g !== id)
         : bereinigeGeschmacksprofil([...f.geschmacksprofil, id]),
     }));
+  };
+
+  // Ergebnis der Wein-Analyse ins Formular: Was übernommen wurde, nennt der Hinweis unter dem Namen; gespeichert
+  // wird erst mit „Speichern“ (auch über den FAB), alles bleibt bis dahin änderbar.
+  const handleWeinAnalyse = (analyse) => {
+    const { form: neu, uebernommen } = uebernimmWeinAnalyse(form, analyse);
+    setForm(neu);
+    setShowNameTypeahead(false);
+    setShowWeinAnalyse(false);
+    setError('');
+    setAnalyseHinweis({
+      quelle: seitenName(analyse.url),
+      felder: uebernommen,
+      geschaetzt: Boolean(analyse.geschaetzt)
+        && (uebernommen.includes('rebsorten') || uebernommen.includes('geschmacksprofil')),
+      nurAdresse: analyse.seiteGelesen === false && uebernommen.length > 0,
+    });
   };
 
   const undoBanner = (feld) => einheitUndo.banners
@@ -644,6 +685,12 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
         return;
       }
     }
+    // Weblink nur als http(s)-Adresse speichern, damit er später gefahrlos als Link erscheinen kann
+    const quelleUrl = String(form.quelleUrl || '').trim() ? httpUrlAusEingabe(form.quelleUrl) : '';
+    if (String(form.quelleUrl || '').trim() && !quelleUrl) {
+      setError(t('weinAnalyseFehlerUngueltig'));
+      return;
+    }
     setSaving(true);
     setError('');
     try {
@@ -656,6 +703,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
         herkunftsland: form.herkunftsland || null,
         rebsorten: weinArt ? bereinigeRebsorten(form.rebsorten) : [],
         geschmacksprofil: weinArt ? bereinigeGeschmacksprofil(form.geschmacksprofil) : [],
+        quelleUrl: quelleUrl || null,
         einheiten: buildEinheitenPayload(),
       };
       const targetOwnerId = editId ? (editOwnerId || currentUser.id) : currentUser.id;
@@ -741,6 +789,21 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                     </button>
                   )}
                 </div>
+                {canWeinAnalyse && (
+                  <button
+                    type="button"
+                    className="drink-add-image-btn"
+                    onClick={() => setShowWeinAnalyse(true)}
+                    title={t('weinAnalyseOeffnen')}
+                    aria-label={t('weinAnalyseOeffnen')}
+                  >
+                    {isBase64Image(getEffectiveIcon(buttonIcons, 'webImport', isDarkMode)) ? (
+                      <img src={getEffectiveIcon(buttonIcons, 'webImport', isDarkMode)} alt="" className="drink-add-image-icon-img" />
+                    ) : (
+                      getEffectiveIcon(buttonIcons, 'webImport', isDarkMode)
+                    )}
+                  </button>
+                )}
                 <label
                   htmlFor="drinkImageFile"
                   className="drink-add-image-btn"
@@ -762,6 +825,21 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                 />
                 </div>
               </div>
+
+              {analyseHinweis && (
+                <div className="events-form-field drink-analyse-hinweis" role="status">
+                  <p className="events-info-text">
+                    {analyseHinweis.felder.length > 0
+                      ? t('weinAnalyseUebernommen', {
+                        quelle: analyseHinweis.quelle,
+                        felder: analyseHinweis.felder.map((feld) => t(FELD_BESCHRIFTUNG[feld])).join(', '),
+                      })
+                      : t('weinAnalyseNichtsNeues', { quelle: analyseHinweis.quelle })}
+                  </p>
+                  {analyseHinweis.geschaetzt && <p className="events-info-text">{t('weinAnalyseGeschaetzt')}</p>}
+                  {analyseHinweis.nurAdresse && <p className="events-info-text">{t('weinAnalyseNurAdresse')}</p>}
+                </div>
+              )}
 
               {form.image && (
                 <div className="events-form-field">
@@ -814,6 +892,22 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                   ))}
                 </select>
               </label>
+
+              {!isPredefined && (
+                <label className="events-form-field">
+                  <span>{t('weblink')}</span>
+                  {/* Text statt type="url": „www.shop.de/…“ soll speicherbar sein (wird zu https://…), die
+                      Prüfung des Browsers würde das Speichern sonst ohne eigene Meldung blockieren */}
+                  <input
+                    type="text"
+                    inputMode="url"
+                    value={form.quelleUrl}
+                    onChange={(e) => setForm((f) => ({ ...f, quelleUrl: e.target.value }))}
+                    placeholder={t('weblinkBeispiel')}
+                    autoComplete="off"
+                  />
+                </label>
+              )}
 
               {istWeinArt(form.kategorie) && (
                 <>
@@ -1122,6 +1216,14 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
             onSelect={handleNameRecipeSelect}
             onCancel={() => setShowNameTypeahead(false)}
             inputValue={form.name}
+          />
+        )}
+
+        {showWeinAnalyse && (
+          <WeinAnalyseModal
+            initialUrl={form.quelleUrl}
+            onCancel={() => setShowWeinAnalyse(false)}
+            onErgebnis={handleWeinAnalyse}
           />
         )}
       </div>
