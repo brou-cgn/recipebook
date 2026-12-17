@@ -118,9 +118,9 @@ const COMMON_ADJECTIVE_GROUP_LABELS = {
 };
 
 const COMMON_ADJECTIVE_GROUP_DESCRIPTIONS = {
-  temperature: 'Temperatur-Adjektive für das ingredientID-Matching.',
-  state: 'Zustands-Adjektive für das ingredientID-Matching.',
-  sizing: 'Größen-Adjektive für das ingredientID-Matching.',
+  temperature: 'Zusätzliche Temperatur-Adjektive für das ingredientID-Matching. Die eingebauten (warm, kalt, heiß, …) gelten immer.',
+  state: 'Zusätzliche Zustands-Adjektive für das ingredientID-Matching. Die eingebauten (frisch, reif, getrocknet, …) gelten immer.',
+  sizing: 'Zusätzliche Größen-Adjektive für das ingredientID-Matching. Die eingebauten (groß, klein, mittel) gelten immer.',
   protected: 'Geschützte Adjektive, die beim ingredientID-Matching erhalten bleiben.',
 };
 
@@ -132,10 +132,10 @@ const COMMON_UNIT_GROUP_LABELS = {
 };
 
 const COMMON_UNIT_GROUP_DESCRIPTIONS = {
-  volume: 'Volumeneinheiten (ml, l, dl, cl)',
-  kitchenSize: 'Kücheneinheiten (EL, TL, Tasse, Prise, ...)',
-  weight: 'Gewichtseinheiten (g, kg, mg, Pfund)',
-  dimension: 'Maßeinheiten (cm, mm)',
+  volume: 'Zusätzliche Volumeneinheiten. Eingebaut und immer aktiv: ml, l, dl, cl, Liter.',
+  kitchenSize: 'Zusätzliche Kücheneinheiten. Eingebaut und immer aktiv: EL, TL, Tasse, Prise, Beutel, Dose, Packung, …',
+  weight: 'Zusätzliche Gewichtseinheiten. Eingebaut und immer aktiv: g, kg, mg, Pfund.',
+  dimension: 'Zusätzliche Maßeinheiten. Eingebaut und immer aktiv: cm, mm.',
 };
 
 const getEmptyCommonAdjectiveGroups = () => COMMON_ADJECTIVE_GROUPS.reduce((acc, group) => {
@@ -353,6 +353,14 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
     dimension: '',
   });
   const [standardTermsFeedback, setStandardTermsFeedback] = useState('');
+  // Die drei Listen starten leer und kommen asynchron. Bis eine geladen ist, darf sie nicht
+  // gespeichert werden: Sonst überschreibt „leere Startliste + neuer Eintrag“ den gespeicherten
+  // Stand (commonTerms/commonUnits enthielt danach nur noch „kg“).
+  const [standardTermsLoaded, setStandardTermsLoaded] = useState({ adjectives: false, ignored: false, units: false });
+  const markStandardTermsLoaded = useCallback((key) => {
+    setStandardTermsLoaded((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
+  }, []);
+  const allStandardTermsLoaded = standardTermsLoaded.adjectives && standardTermsLoaded.ignored && standardTermsLoaded.units;
   const [inspirationListName, setInspirationListName] = useState(DEFAULT_INSPIRATION_LIST_NAME);
   const [inspirationListDescription, setInspirationListDescription] = useState(DEFAULT_INSPIRATION_LIST_DESCRIPTION);
   const [inspirationTargetListName, setInspirationTargetListName] = useState(DEFAULT_INSPIRATION_TARGET_LIST_NAME);
@@ -403,6 +411,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
         return acc;
       }, {});
       setCommonAdjectives(loadedGroups);
+      markStandardTermsLoaded('adjectives');
       Promise.resolve(initializeCommonAdjectivesFromFirebase({ forceReload: true })).catch((error) => {
         console.warn('Common adjectives initialization failed after loading grouped adjectives.', error);
       });
@@ -412,6 +421,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
     });
     Promise.resolve(getIgnoredTerms()).then((terms = []) => {
       setIgnoredTerms(Array.isArray(terms) ? terms : []);
+      markStandardTermsLoaded('ignored');
       Promise.resolve(initializeIgnoredMarkersFromFirebase({ forceReload: true })).catch((error) => {
         console.warn('Ignored markers initialization failed after loading terms.', error);
       });
@@ -425,6 +435,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
         return acc;
       }, {});
       setCommonUnits(loadedGroups);
+      markStandardTermsLoaded('units');
       Promise.resolve(initializeCommonUnitsFromFirebase({ forceReload: true })).catch((error) => {
         console.warn('Common units initialization failed after loading grouped units.', error);
       });
@@ -1255,7 +1266,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
   };
 
   const handleAddCommonAdjective = async (group, value) => {
-    if (!COMMON_ADJECTIVE_GROUPS.includes(group)) return;
+    if (!standardTermsLoaded.adjectives || !COMMON_ADJECTIVE_GROUPS.includes(group)) return;
     const entry = String(value || '').trim();
     if (!entry) return;
     const currentGroupEntries = commonAdjectives[group] || [];
@@ -1271,7 +1282,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
   };
 
   const handleRemoveCommonAdjective = async (group, entry) => {
-    if (!COMMON_ADJECTIVE_GROUPS.includes(group)) return;
+    if (!standardTermsLoaded.adjectives || !COMMON_ADJECTIVE_GROUPS.includes(group)) return;
     const currentEntries = commonAdjectives[group] || [];
     const entryIndex = currentEntries.indexOf(entry);
     const updatedGroups = {
@@ -1296,7 +1307,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
   };
 
   const handleAddCommonUnit = async (group, value) => {
-    if (!COMMON_UNIT_GROUPS.includes(group)) return;
+    if (!standardTermsLoaded.units || !COMMON_UNIT_GROUPS.includes(group)) return;
     const entry = String(value || '').trim();
     if (!entry) return;
     const currentGroupEntries = commonUnits[group] || [];
@@ -1312,6 +1323,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
   };
 
   const handleAddIgnoredTerm = async (value) => {
+    if (!standardTermsLoaded.ignored) return;
     const entry = String(value || '').trim();
     if (!entry) return;
     if (ignoredTerms.some((term) => term.toLowerCase() === entry.toLowerCase())) return;
@@ -1323,6 +1335,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
   };
 
   const handleRemoveIgnoredTerm = async (entry) => {
+    if (!standardTermsLoaded.ignored) return;
     const entryIndex = ignoredTerms.indexOf(entry);
     const updatedTerms = ignoredTerms.filter((term) => term !== entry);
     setIgnoredTerms(updatedTerms);
@@ -1342,7 +1355,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
   };
 
   const handleRemoveCommonUnit = async (group, value) => {
-    if (!COMMON_UNIT_GROUPS.includes(group)) return;
+    if (!standardTermsLoaded.units || !COMMON_UNIT_GROUPS.includes(group)) return;
     const currentEntries = commonUnits[group] || [];
     const entryIndex = currentEntries.indexOf(value);
     const updatedGroups = {
@@ -1395,6 +1408,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
               <select
                 className="ingredient-word-context-select"
                 value=""
+                disabled={!allStandardTermsLoaded}
                 onChange={(e) => {
                   const segment = e.target.value;
                   if (segment) handleDirectWordSegmentAssign(trimmedWord, segment);
