@@ -706,20 +706,23 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
     setLinkedEventLoading(true);
     let firstEventSnapshot = true;
     let firstDrinksSnapshot = true;
+    // Gehört das Event jemand anderem (Bearbeiter öffnet ein fremdes Menü), lehnen die Regeln das
+    // Lesen ab: Dann endet „Lädt …“, und es steht „Verknüpftes Event konnte nicht geladen werden.“
+    const zugriffVerweigert = () => setLinkedEventLoading(false);
     const unsubEvent = subscribeToEvent(eventOwnerId, eventId, (event) => {
       setLinkedEvent(event);
       if (firstEventSnapshot) {
         firstEventSnapshot = false;
         if (!firstDrinksSnapshot) setLinkedEventLoading(false);
       }
-    });
+    }, { onPermissionDenied: zugriffVerweigert });
     const unsubDrinks = subscribeToCustomDrinks(eventOwnerId, (drinks) => {
       setLinkedEventCustomDrinks(drinks);
       if (firstDrinksSnapshot) {
         firstDrinksSnapshot = false;
         if (!firstEventSnapshot) setLinkedEventLoading(false);
       }
-    });
+    }, { onPermissionDenied: zugriffVerweigert });
     return () => {
       unsubEvent();
       unsubDrinks();

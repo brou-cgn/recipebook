@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { defaultIcon, defaultButtonIcon } from '../utils/defaultButtonIcons';
 import StarIcon from './icons/StarIcon';
 import TrashIcon from './icons/TrashIcon';
@@ -16,6 +16,7 @@ import { scaleIngredient, combineIngredients, convertIngredientUnits, isWaterIng
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import { getDarkModePreference, getEffectiveIcon, getButtonIcons, getCustomLists, addMissingConversionEntries } from '../utils/customLists';
 import { subscribeToEvent, subscribeToCustomDrinks, getAllCustomDrinks, subscribeToGuestProfiles } from '../utils/eventsFirestore';
+import { darfEventLesen } from '../utils/eventLeserecht';
 import { mergePredefinedDrinks } from '../utils/drinkCategories';
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
 import { formatMenuGuestsFliesstext } from '../utils/guestPreferences';
@@ -53,6 +54,14 @@ const DATUM_ZAHLEN = { day: 'numeric', month: 'numeric', year: 'numeric' };
 const getDrinkImageUrl = (recipe, kategorieBilder) => (recipe ? rezeptHauptbildUrl(recipe, kategorieBilder) : null);
 
 const DRINKS_MEAL_CATEGORY_NAME = 'Drinks';
+
+// Angaben, aus denen die Weinbegleitung den Stil eines Weins bestimmt (getraenkStil.js)
+const weinAngabenVon = (drink, display) => ({
+  name: display.displayName || '',
+  kategorie: drink?.kategorie || null,
+  rebsorten: Array.isArray(drink?.rebsorten) ? drink.rebsorten : [],
+  geschmacksprofil: Array.isArray(drink?.geschmacksprofil) ? drink.geschmacksprofil : [],
+});
 
 const MOBILE_TABLET_BREAKPOINT = 768;
 
@@ -173,36 +182,46 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     loadFavorites();
   }, [currentUser?.id]);
 
+  // Das verknüpfte Event dürfen nur sein Besitzer und Admins lesen (firestore.rules). Alle anderen
+  // abonnieren es gar nicht erst: Sie bekämen nur „permission-denied“, der Abschnitt „Drinks“ bliebe
+  // beim Laden stehen, und eine Fehlermeldung zum Event wäre für sie irreführend.
+  const eventLesbar = darfEventLesen(currentUser, menu.eventOwnerId);
+  // Fehlermeldung zum Event nur für den, der es lesen darf, und nie auf Freigabe-Seiten
+  const eventFehlerZeigen = Boolean(menu.eventId) && eventLesbar && !isSharedView;
+
   // Live-track the linked event's drinks, so changes made on the event side
   // (or synced back from another menu edit) show up immediately here too.
   useEffect(() => {
-    if (!menu.eventId || !menu.eventOwnerId) {
+    if (!menu.eventId || !menu.eventOwnerId || !eventLesbar) {
       setLinkedEvent(null);
       setLinkedEventCustomDrinks([]);
+      setLinkedEventLoading(false);
       return undefined;
     }
     setLinkedEventLoading(true);
     let firstEventSnapshot = true;
     let firstDrinksSnapshot = true;
+    // Lehnen die Regeln trotzdem endgültig ab (z. B. Rolle entzogen), endet das Laden ohne Getränke
+    const zugriffVerweigert = () => setLinkedEventLoading(false);
     const unsubEvent = subscribeToEvent(menu.eventOwnerId, menu.eventId, (event) => {
       setLinkedEvent(event);
       if (firstEventSnapshot) {
         firstEventSnapshot = false;
         if (!firstDrinksSnapshot) setLinkedEventLoading(false);
       }
-    });
+    }, { onPermissionDenied: zugriffVerweigert });
     const unsubDrinks = subscribeToCustomDrinks(menu.eventOwnerId, (drinks) => {
       setLinkedEventCustomDrinks(drinks);
       if (firstDrinksSnapshot) {
         firstDrinksSnapshot = false;
         if (!firstEventSnapshot) setLinkedEventLoading(false);
       }
-    });
+    }, { onPermissionDenied: zugriffVerweigert });
     return () => {
       unsubEvent();
       unsubDrinks();
     };
-  }, [menu.eventId, menu.eventOwnerId]);
+  }, [menu.eventId, menu.eventOwnerId, eventLesbar]);
 
   // Guests selected for this menu, used to show a "Gäste: ..." Fließtext on
   // the menu's recipe cards. Only resolvable when the viewer is the menu's
@@ -258,7 +277,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     };
   }, [hasManualDrinks, currentUser?.id]);
 
-  const resolveManualDrinks = (drinkIds) => {
+  const resolveManualDrinks = useCallback((drinkIds) => {
     if (!Array.isArray(drinkIds) || drinkIds.length === 0) return [];
     const allDrinks = mergePredefinedDrinks(manualDrinkCatalog, currentUser?.id);
     return drinkIds.map((drinkId) => {
@@ -271,9 +290,10 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
         imageUrl: getDrinkImageUrl(display.recipe, kategorieBilder) || drinksCategoryImage,
         literMitPuffer: null,
         recipeId: display.recipeId,
+        ...weinAngabenVon(drink, display),
       };
     });
-  };
+  }, [manualDrinkCatalog, currentUser?.id, recipes, tGetraenke, kategorieBilder, drinksCategoryImage]);
 
   const eventDrinks = useMemo(() => {
     if (!linkedEvent) return [];
@@ -290,6 +310,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
         imageUrl: getDrinkImageUrl(display.recipe, kategorieBilder) || drinksCategoryImage,
         literMitPuffer: ergebnisRow?.literMitPuffer ?? null,
         recipeId: display.recipeId,
+        ...weinAngabenVon(drink, display),
       };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -469,8 +490,17 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     return [...recipeSections, { name: DRINKS_SECTION_NAME, recipes: [] }];
   }, [recipeSections]);
 
+  // Getränke des Menüs (verknüpftes Event und Abschnitt „Drinks“): Sind Weine darunter, zeigt die
+  // Weinbegleitung deren Getränkekacheln statt der allgemeinen Weinstile
+  const menuGetraenke = useMemo(() => [
+    ...eventDrinks,
+    ...displaySections
+      .filter((section) => section.name?.toLowerCase() === DRINKS_SECTION_NAME.toLowerCase())
+      .flatMap((section) => resolveManualDrinks(section.drinkIds)),
+  ], [eventDrinks, displaySections, resolveManualDrinks]);
+
   // Weinbegleitung (Variante B): Zusammenfassung vor den Gängen, Weinzeile je Gang
-  const wein = useMenueWeinbegleitung({ menu, recipes, currentUser, isSharedView });
+  const wein = useMenueWeinbegleitung({ menu, recipes, currentUser, isSharedView, getraenke: menuGetraenke });
   // Eingerichtete Icons wie im Rezept-Sheet (weinRot, weinWeiss, weinSuess, weinKeinStil), leer = Glas
   const weinIcons = useMemo(
     () => (allButtonIcons ? weinIconsAus((schluessel) => getEffectiveIcon(allButtonIcons, schluessel, isDarkMode)) : null),
@@ -802,15 +832,17 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
               )
             : section.recipes.map((recipe) => ({ compositeId: `recipe:${recipe.id}`, type: 'recipe', recipe }));
 
-          // A Drinks section with nothing in it and no linked event has no content to
-          // show and no action to offer a viewer, so it's suppressed entirely rather
-          // than rendering an empty heading with a placeholder message underneath.
-          if (isDrinksSection && !hasCards && !menu.eventId && !isLoadingDrinks) {
+          // A Drinks section with nothing in it has no content to show and no action
+          // to offer a viewer, so it's suppressed entirely rather than rendering an
+          // empty heading with a placeholder message underneath. Only someone who may
+          // read the linked event (and not on a share page) still sees it, with the
+          // note that the event could not be loaded.
+          if (isDrinksSection && !hasCards && !isLoadingDrinks && !eventFehlerZeigen) {
             return null;
           }
 
           let emptyText = t('keineRezepte');
-          if (isDrinksSection && menu.eventId && !linkedEventLoading && !linkedEvent) {
+          if (isDrinksSection && eventFehlerZeigen && !linkedEventLoading && !linkedEvent) {
             emptyText = t('eventFehlt');
           }
           // Standardnamen (auch „Drinks“ und „Alle Rezepte“) in der geltenden Sprache, eigene Namen bleiben

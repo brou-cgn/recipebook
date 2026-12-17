@@ -305,6 +305,21 @@
   color: var(--color-text-muted);
 }
 
+/* Im Kopf („Ein Wein für alles“) steht „Besser passt“ unter dem Umschalter bzw. unter „Dessert“, nicht
+   unter einer Gang-Überschrift: ohne den negativen Abstand nach oben, sonst schiebt sich die Zeile
+   darunter (Eigentümer 17.12.2026). Zur Kachelliste darunter der Abstand wie am Gang. */
+.weinbegleitung-uebersicht .weinbegleitung-gang-hinweis {
+  margin: 0.75rem 0 0;
+}
+
+.weinbegleitung-kopf-dessert .weinbegleitung-gang-hinweis {
+  margin-top: 0.4rem;
+}
+
+.weinbegleitung-uebersicht .weinbegleitung-gang-hinweis + .weinbegleitung-optionen {
+  margin-top: 0.4rem;
+}
+
 /* „Hier lieber Bier oder Wasser“ mit Symbol (Button-Icon weinKeinStil oder leeres Glas) */
 .weinbegleitung-gang-hinweis--symbol {
   display: flex;
@@ -316,4 +331,78 @@
 [data-theme="dark"] .weinbegleitung-umschalter-knopf[aria-pressed="true"] {
   background: var(--color-accent);
   color: var(--color-on-accent);
+}
+
+/* Konkrete Weine im Menü: Getränkekachel im Querformat wie die Karte der Getränkeübersicht
+   (Foto links als eigene Spalte über die Texthöhe, Name in der Farbe der Getränke, darunter
+   Temperatur mit Geschmacksprofil und das Label), untereinander wie die Weinzeilen. Die ganze
+   Kachel ist ein Knopf, der die Gründe aufklappt. Textfarben mit zwei Klassen (Tech-Check A7). */
+.weinbegleitung-kacheln .weinbegleitung-kachel {
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--color-surface-card);
+}
+
+.weinbegleitung-kacheln .weinbegleitung-kachel--empfehlung {
+  background: var(--color-accent-tint);
+}
+
+.weinbegleitung-kachel .weinbegleitung-kachel-knopf {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 64px;
+  padding: 0.7rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Innen, weil die Kachel überlaufende Ränder abschneidet (Rahmen mit Radius) */
+.weinbegleitung-kachel .weinbegleitung-kachel-knopf:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Der Rahmen nimmt die Höhe des Textblocks ein; das Foto liegt absolut darin und wird ganz
+   gezeigt (contain), damit eine Flaschenaufnahme die Kachel nicht in die Höhe treibt. */
+.weinbegleitung-kachel .weinbegleitung-kachel-bild {
+  position: relative;
+  flex: 0 0 40px;
+  align-self: stretch;
+  min-height: 48px;
+}
+
+.weinbegleitung-kachel .weinbegleitung-kachel-bild img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Der Name bricht um wie in der Getränkeübersicht: Er ist das, woran man die Flasche erkennt. */
+.weinbegleitung-kachel .weinbegleitung-kachel-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-events);
+  overflow-wrap: anywhere;
+}
+
+.weinbegleitung-kachel .weinbegleitung-kachel-details {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.weinbegleitung-kachel .weinbegleitung-gang-panel {
+  padding: 0 0.9rem 0.9rem;
 }

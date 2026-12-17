@@ -39,6 +39,17 @@ const VARIANTS = [
 
 const pause = (page, ms = 700) => page.waitForTimeout(ms);
 
+/** Platzhalter-Flaschenfoto im Hochformat mit eigener Farbe und Aufschrift (Weine nur für einzelne Bildschirme). */
+function flaschenFoto(farbe, text) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1000" viewBox="0 0 300 1000">
+<rect x="128" y="20" width="44" height="110" rx="6" fill="#222"/>
+<path d="M126 130 L174 130 L174 260 Q250 330 250 420 L250 950 Q250 980 220 980 L80 980 Q50 980 50 950 L50 420 Q50 330 126 260 Z" fill="${farbe}"/>
+<rect x="70" y="520" width="160" height="230" fill="#f4efe1"/>
+<text x="150" y="650" font-family="serif" font-size="30" fill="#555" text-anchor="middle">${text}</text>
+</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 async function openMenuItem(page, label) {
   await page.locator('.hamburger-btn').click();
   await page.locator('.hamburger-dropdown').getByText(label, { exact: true }).click();
@@ -843,6 +854,134 @@ const SCREENS = [
       }
     },
   })),
+  // Weinbegleitung mit konkreten Weinen im Abschnitt „Drinks“: Getränkekacheln mit Temperatur und Empfehlung statt
+  // der Weinstile (konkreteWeine.js). Der Riesling aus seed.js passt zur Vorspeise, die Auslese zum Nachtisch; der
+  // Spätburgunder ist die Rot-Option. Das Curry bleibt bei „Hier lieber Bier oder Wasser“. Die beiden zusätzlichen
+  // Weine, der Abschnitt „Drinks“ und die Weinbegleitung werden danach wieder entfernt.
+  ...[
+    { name: 'menue-weinbegleitung-weine', einWein: false },
+    { name: 'menue-weinbegleitung-weine-ein-wein', einWein: true },
+  ].map(({ name, einWein }) => ({
+    name,
+    fullPage: true,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const weine = [
+        { id: 'getraenk-spaetburgunder', name: 'Spätburgunder vom Testweingut', kategorie: 'wein_rotwein',
+          rebsorten: ['Spätburgunder'], geschmacksprofil: ['trocken', 'fruchtbetont'], farbe: '#5a1424', text: 'Pinot' },
+        { id: 'getraenk-auslese', name: 'Riesling Auslese', kategorie: 'wein_weisswein',
+          rebsorten: ['Riesling'], geschmacksprofil: ['suess', 'fruchtbetont'], farbe: '#8a6a12', text: 'Auslese' },
+      ];
+      try {
+        for (const { id, farbe, text, ...daten } of weine) {
+          await setDoc(`users/${uid}/customDrinks/${id}`, {
+            ...daten, einheiten: [{ einheitsgroesse: 0.75 }], image: { url: flaschenFoto(farbe, text), thumbnailUrl: flaschenFoto(farbe, text) },
+            createdAt: SEED_NOW.toISOString(),
+          });
+        }
+        await patchDoc('menus/menu-sonntag', {
+          sections: [...MENU_SONNTAG_SECTIONS, {
+            name: 'Drinks', recipeIds: [], drinkIds: ['getraenk-riesling', 'getraenk-spaetburgunder', 'getraenk-auslese'],
+          }],
+        });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Sonntagsessen', { exact: true }).first().click();
+        await page.locator('.menu-detail-container').first().waitFor();
+        await page.locator('.drink-card-photo').first().waitFor();
+        await page.getByRole('button', { name: 'Weinbegleitung erstellen' }).click();
+        await page.locator('.weinbegleitung-kachel').first().waitFor();
+        if (einWein) {
+          await page.getByRole('button', { name: 'Ein Wein für alles' }).click();
+          await page.locator('.weinbegleitung-uebersicht .weinbegleitung-kachel').first().waitFor();
+        }
+        await pause(page, 1000);
+        await shot();
+      } finally {
+        await patchDoc('menus/menu-sonntag', { sections: MENU_SONNTAG_SECTIONS, weinbegleitung: undefined });
+        for (const { id } of weine) await deleteDoc(`users/${uid}/customDrinks/${id}`);
+      }
+    },
+  })),
+  // Eigene Weine, die nicht gut passen (Eigentümer 17.12.2026, offener Punkt (b) der Weinbegleitung): Nur ein
+  // Rotwein steht im Abschnitt „Drinks“. Wo er keinen guten Partner abgibt, erscheint er trotzdem, ohne
+  // Empfehlung und als „passt bedingt“, darüber der besser passende Weinstil bzw. „Hier lieber Bier oder Wasser“.
+  // Vor der Entscheidung standen dort die allgemeinen Weinstile. Im Modus „Ein Wein für alles“ ein kräftiger Rotwein,
+  // der auch zur Vorspeise nur bedingt passt: „Besser passt“ steht unter dem Umschalter, und beim Nachtisch steht
+  // nicht noch einmal derselbe Wein, sondern dessen Weinstil (Eigentümer 17.12.2026: Die Zeile überlappte den
+  // Umschalter bzw. „Dessert“, der Wein stand doppelt).
+  ...[
+    {
+      name: 'menue-weinbegleitung-weine-bedingt', einWein: false, id: 'getraenk-spaetburgunder', farbe: '#5a1424', text: 'Pinot',
+      daten: { name: 'Spätburgunder vom Testweingut', rebsorten: ['Spätburgunder'], geschmacksprofil: ['trocken', 'fruchtbetont'] },
+    },
+    {
+      name: 'menue-weinbegleitung-weine-bedingt-ein-wein', einWein: true, id: 'getraenk-douro', farbe: '#3d0f1c', text: 'Douro',
+      daten: { name: 'Douro vom Testweingut', rebsorten: ['Touriga Nacional'], geschmacksprofil: ['trocken', 'vollmundig'] },
+    },
+  ].map(({ name, einWein, id, farbe, text, daten }) => ({
+    name,
+    fullPage: true,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      try {
+        await setDoc(`users/${uid}/customDrinks/${id}`, {
+          ...daten, kategorie: 'wein_rotwein', einheiten: [{ einheitsgroesse: 0.75 }],
+          image: { url: flaschenFoto(farbe, text), thumbnailUrl: flaschenFoto(farbe, text) },
+          createdAt: SEED_NOW.toISOString(),
+        });
+        await patchDoc('menus/menu-sonntag', {
+          sections: [...MENU_SONNTAG_SECTIONS, { name: 'Drinks', recipeIds: [], drinkIds: [id] }],
+        });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Sonntagsessen', { exact: true }).first().click();
+        await page.locator('.menu-detail-container').first().waitFor();
+        await page.locator('.drink-card-photo').first().waitFor();
+        await page.getByRole('button', { name: 'Weinbegleitung erstellen' }).click();
+        await page.locator('.weinbegleitung-kachel').first().waitFor();
+        if (einWein) {
+          await page.getByRole('button', { name: 'Ein Wein für alles' }).click();
+          await page.locator('.weinbegleitung-uebersicht .weinbegleitung-kachel').first().waitFor();
+        }
+        await pause(page, 1000);
+        await shot();
+      } finally {
+        await patchDoc('menus/menu-sonntag', { sections: MENU_SONNTAG_SECTIONS, weinbegleitung: undefined });
+        await deleteDoc(`users/${uid}/customDrinks/${id}`);
+      }
+    },
+  })),
+  // Menü mit einem verknüpften Event, das dem Betrachter nicht gehört: Lesen dürfen es laut firestore.rules nur
+  // der Besitzer und Admins. Das Testkonto ist dafür vorübergehend Bearbeiter (edit) statt Admin, das Event gehört
+  // einem anderen Konto. Früher stand im Abschnitt „Drinks“ endlos „Getränke werden geladen …“ statt des
+  // Rieslings, und die Weinbegleitung kannte ihn nicht; jetzt abonniert das Menü das fremde Event gar nicht.
+  {
+    name: 'menue-fremdes-event',
+    fullPage: true,
+    run: async (page, shot) => {
+      try {
+        await patchAccount({ role: 'edit' });
+        await patchDoc('menus/menu-sonntag', {
+          sections: [...MENU_SONNTAG_SECTIONS, { name: 'Drinks', recipeIds: [], drinkIds: ['getraenk-riesling'] }],
+          eventId: 'event-fremd',
+          eventOwnerId: 'konto-fremd',
+        });
+        await page.reload({ waitUntil: 'load' });
+        await page.locator('.hamburger-btn').waitFor({ timeout: 30000 });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Sonntagsessen', { exact: true }).first().click();
+        await page.locator('.menu-detail-container').first().waitFor();
+        await page.getByRole('button', { name: 'Weinbegleitung erstellen' }).click();
+        await page.locator('.weinbegleitung-gang').first().waitFor();
+        await pause(page, 2500);
+        await shot();
+      } finally {
+        await patchDoc('menus/menu-sonntag', {
+          sections: MENU_SONNTAG_SECTIONS, weinbegleitung: undefined, eventId: undefined, eventOwnerId: undefined,
+        });
+        await patchAccount({ role: 'admin' });
+      }
+    },
+  },
   { name: 'events', run: async (page, shot) => { await openMenuItem(page, 'Events'); await shot(); } },
   {
     name: 'event',
