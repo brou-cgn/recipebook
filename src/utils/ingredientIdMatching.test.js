@@ -19,6 +19,7 @@ import {
   classifyIngredientWords,
   setCustomIngredientMatchingTerms,
   initializeCommonAdjectivesFromFirebase,
+  initializeCommonUnitsFromFirebase,
   initializeIgnoredMarkersFromFirebase,
   buildPendingNutritionReferenceDraft,
 } from './ingredientIdMatching';
@@ -37,6 +38,7 @@ beforeEach(async () => {
   setCustomIngredientMatchingTerms();
   getDoc.mockResolvedValue(defaultCommonAdjectivesDoc);
   await initializeCommonAdjectivesFromFirebase({ forceReload: true });
+  await initializeCommonUnitsFromFirebase({ forceReload: true });
   await initializeIgnoredMarkersFromFirebase({ forceReload: true });
 });
 
@@ -685,6 +687,80 @@ describe('normalizeIngredientNameForIdMatching with adjectives', () => {
     expect(normalizeIngredientNameForIdMatching('frischen Kräutern')).toBe('Kräutern');
     expect(normalizeIngredientNameForIdMatching('mittleren Zwiebeln')).toBe('Zwiebeln');
     expect(normalizeIngredientNameForIdMatching('weißem Reis')).toBe('weißem Reis');
+  });
+
+  describe('gepflegte Einheiten und Adjektive ergänzen die Grundliste (Rückmeldung 17.12.2026)', () => {
+    // Stand von commonTerms/commonUnits am 17.12.2026: nur „kg“, alle anderen Gruppen leer.
+    const commonUnitsNurKg = {
+      exists: () => true,
+      data: () => ({
+        volume: [],
+        kitchenSize: [],
+        weight: ['kg'],
+        dimension: [],
+        normalizedVolume: [],
+        normalizedKitchenSize: [],
+        normalizedWeight: ['kg'],
+        normalizedDimension: [],
+      }),
+    };
+
+    test('ml, g, Beutel und Gläser bleiben Einheiten, auch wenn die gepflegte Liste sie nicht enthält', async () => {
+      getDoc.mockResolvedValue(commonUnitsNurKg);
+      await initializeCommonUnitsFromFirebase({ forceReload: true });
+
+      expect(parseIngredientNameAndUnit('1000 ml Wasser')).toEqual({ quantity: 1000, name: 'Wasser', unit: 'ml' });
+      expect(parseIngredientNameAndUnit('500 g Mehl')).toEqual({ quantity: 500, name: 'Mehl', unit: 'g' });
+      expect(parseIngredientNameAndUnit('5 Beutel Rooibostee Wildkirsche')).toEqual({
+        quantity: 5,
+        name: 'Rooibostee Wildkirsche',
+        unit: 'Beutel',
+      });
+      expect(parseIngredientNameAndUnit('2 Gläser Gewürzgurken')).toEqual({ quantity: 2, name: 'Gewürzgurken', unit: 'Gläser' });
+      expect(classifyIngredientWords('1000 ml naturtrüber Apfelsaft')).toMatchObject({
+        amount: '1000',
+        unit: 'ml',
+        ingredientWords: ['naturtrüber', 'Apfelsaft'],
+      });
+    });
+
+    test('„1000 ml Wasser“ wird ohne Rückfrage zugeordnet', async () => {
+      getDoc.mockResolvedValue(commonUnitsNurKg);
+      await initializeCommonUnitsFromFirebase({ forceReload: true });
+
+      const rows = [{ ingredientID: 'wasser', synonyms: ['Wasser'] }];
+      expect(resolveAutoAssignableSuggestion(getIngredientIdSuggestions('1000 ml Wasser', rows), rows))
+        .toMatchObject({ ingredientID: 'wasser', confidencePercent: 100 });
+    });
+
+    test('eine gepflegte Einheit kommt zur Grundliste hinzu', async () => {
+      getDoc.mockResolvedValue({
+        exists: () => true,
+        data: () => ({ normalizedKitchenSize: ['schaelchen'] }),
+      });
+      await initializeCommonUnitsFromFirebase({ forceReload: true });
+
+      expect(parseIngredientNameAndUnit('2 Schälchen Erdbeeren')).toEqual({ quantity: 2, name: 'Erdbeeren', unit: 'Schälchen' });
+      expect(parseIngredientNameAndUnit('200 ml Sahne')).toEqual({ quantity: 200, name: 'Sahne', unit: 'ml' });
+    });
+
+    test('gepflegte Adjektive ersetzen die eingebauten nicht', async () => {
+      getDoc.mockResolvedValue({
+        exists: () => true,
+        data: () => ({
+          normalizedTemperature: ['vorgegarte'],
+          normalizedState: ['verquirlt'],
+          normalizedSizing: ['mittelgrosse'],
+          normalizedProtected: [],
+        }),
+      });
+      await initializeCommonAdjectivesFromFirebase({ forceReload: true });
+
+      expect(normalizeIngredientNameForIdMatching('große Zwiebeln')).toBe('Zwiebeln');
+      expect(normalizeIngredientNameForIdMatching('frische Petersilie')).toBe('Petersilie');
+      expect(normalizeIngredientNameForIdMatching('verquirlte Eier')).toBe('Eier');
+      expect(normalizeIngredientNameForIdMatching('mittelgroße Kartoffeln')).toBe('Kartoffeln');
+    });
   });
 
   test('removes former protected adjective when not in normalizedProtected', async () => {

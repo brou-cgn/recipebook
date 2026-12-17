@@ -1650,6 +1650,40 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
     ));
   });
 
+  test('speichert eine Einheitengruppe erst, wenn sie geladen ist (sonst überschreibt die leere Startliste den Stand)', async () => {
+    const { getCommonUnits, saveCommonUnits } = require('../utils/customLists');
+    let resolveUnits;
+    getCommonUnits.mockImplementationOnce(() => new Promise((resolve) => { resolveUnits = resolve; }));
+
+    render(
+      <AppCallsPage
+        onBack={jest.fn()}
+        currentUser={adminUser}
+        recipes={[]}
+        onUpdateRecipe={jest.fn()}
+      />
+    );
+
+    fireEvent.click(await screen.findByText('Standardeinheiten/-adjektive'));
+    const volumenSection = screen.getByText('Volumen').closest('.standard-terms-group-section');
+    const input = within(volumenSection).getByPlaceholderText('Volumen hinzufügen...');
+
+    fireEvent.change(input, { target: { value: 'dl' } });
+    fireEvent.click(within(volumenSection).getByRole('button', { name: 'Hinzufügen' }));
+    await Promise.resolve();
+    expect(saveCommonUnits).not.toHaveBeenCalled();
+    expect(input).toHaveValue('dl');
+
+    resolveUnits({ volume: ['ml'], kitchenSize: ['Esslöffel'], weight: ['kg'], dimension: [] });
+    await within(volumenSection).findByText('ml');
+
+    fireEvent.click(within(volumenSection).getByRole('button', { name: 'Hinzufügen' }));
+    await waitFor(() => expect(saveCommonUnits).toHaveBeenCalledWith(
+      { volume: ['ml', 'dl'], kitchenSize: ['Esslöffel'], weight: ['kg'], dimension: [] },
+      adminUser.id,
+    ));
+  });
+
   describe('AppCallsPage – Standardbegriffe: Löschen mit Rückgängig (D4)', () => {
     const openTab = async () => {
       render(

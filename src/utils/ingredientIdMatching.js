@@ -14,10 +14,10 @@ const BASE_COMMON_UNITS = [
   // Küchenmaße (Löffel, Tasse, Glas)
   'el', 'tl', 'essloffel', 'essloeffel', 'teeloffel', 'teeloeffel',
   'tasse', 'tassen',
-  'glas', 'glaser',
+  'glas', 'glaser', 'glaeser',
   // Verpackungen
   'dose', 'dosen',
-  'packung', 'packungen', 'pck', 'pkg',
+  'packung', 'packungen', 'pck', 'pk', 'pkg',
   'packchen', 'paeckchen',
   'flasche', 'flaschen',
   'becher',
@@ -31,7 +31,7 @@ const BASE_COMMON_UNITS = [
   'stange', 'stangen',
   'prise', 'prisen',
   'bund', 'zehe', 'zehen',
-  'stück', 'stueck', 'stk', 'st',
+  'stueck', 'stk', 'st',
   // Mengenangaben
   'portion', 'portionen',
   'stuck', 'stuecke',
@@ -222,7 +222,10 @@ export async function initializeCommonUnitsFromFirebase({ forceReload = false } 
       const loadedBase = BASE_UNIT_GROUPS
         .flatMap((group) => loadedByGroup[group] || []);
 
-      applyCommonUnitSets(hasConfiguredFields ? loadedBase : defaultBase);
+      // Die gepflegten Gruppen ergänzen die Grundliste, sie ersetzen sie nicht: Stand am
+      // 17.12.2026 enthielt commonTerms/commonUnits nur „kg“, danach galten ml, g, EL, Beutel
+      // usw. außerhalb der Admin-Seite nicht mehr als Einheit („1000 ml Wasser“ → Zutat „ml Wasser“).
+      applyCommonUnitSets(hasConfiguredFields ? [...defaultBase, ...loadedBase] : defaultBase);
     } catch (error) {
       console.error('Error loading common units for ingredient matching:', error);
       applyCommonUnitSets(defaultBase);
@@ -279,8 +282,11 @@ export async function initializeCommonAdjectivesFromFirebase({ forceReload = fal
         .flatMap((group) => loadedByGroup[group] || []);
       const loadedProtected = loadedByGroup.protected || [];
 
+      // Wie bei den Einheiten ergänzen die gepflegten Gruppen die Grundliste. Die geschützten
+      // Adjektive bleiben eine bewusste Auswahl: Wer „weiß“ aus „Geschützt“ entfernt, will es
+      // beim Matching weglassen.
       applyCommonAdjectiveSets(
-        hasConfiguredBaseFields ? loadedBase : defaultBase,
+        hasConfiguredBaseFields ? [...defaultBase, ...loadedBase] : defaultBase,
         hasConfiguredProtectedField ? loadedProtected : defaultProtected
       );
     } catch (error) {
