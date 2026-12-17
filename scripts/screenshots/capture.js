@@ -50,6 +50,18 @@ function flaschenFoto(farbe, text) {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
+// Abmelden ohne Menü: Firebase Auth hält die Anmeldung in IndexedDB (firebaseLocalStorageDb). Auf einer Datei
+// derselben Herkunft (favicon.ico) läuft die App nicht und hält die Datenbank nicht offen.
+async function abmelden(page) {
+  await page.goto(`${URL}favicon.ico`);
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const anfrage = indexedDB.deleteDatabase('firebaseLocalStorageDb');
+    anfrage.onsuccess = () => resolve();
+    anfrage.onerror = () => reject(anfrage.error);
+    anfrage.onblocked = () => reject(new Error('firebaseLocalStorageDb ist noch geöffnet'));
+  }));
+}
+
 async function openMenuItem(page, label) {
   await page.locator('.hamburger-btn').click();
   await page.locator('.hamburger-dropdown').getByText(label, { exact: true }).click();
@@ -968,6 +980,62 @@ const SCREENS = [
       }
     },
   },
+  // Weine auf Freigabe-Seiten (Eigentümer 17.12.2026, offener Punkt (d) der Weinbegleitung): Das Menü teilt einen
+  // Link und ist mit einem Event verknüpft, das den Spätburgunder führt; im Abschnitt „Drinks“ steht der Riesling.
+  // Gast ohne Anmeldung und ein anderes Mitglied bekommen die Weine über getSharedMenuWeine (der Gast auch den
+  // Riesling), der Besitzer liest sein Event selbst. Die Weinbegleitung entsteht vorher in der App (als Admin).
+  // Braucht den Functions-Emulator mit den Freigabe-Functions, den run.sh nicht startet (docs/setup/screenshots.md,
+  // Grenzen); ohne ihn öffnet der Gast die Seite nicht, und das Mitglied sieht dort die Weinstile.
+  ...['gast', 'mitglied', 'besitzer'].map((wer) => ({
+    name: `menue-freigabe-weine-${wer}`,
+    fullPage: true,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      // Beim Mitglied gehören Menü, Event und Spätburgunder einem anderen Konto, das Testkonto ist nur Bearbeiter
+      const besitzer = wer === 'mitglied' ? 'konto-fremd' : uid;
+      const shareId = '5f0c2a1e-7b3d-4c8e-9a6f-1d2e3f4a5b6c';
+      const wein = `users/${besitzer}/customDrinks/getraenk-spaetburgunder`;
+      const event = `users/${besitzer}/events/event-freigabe`;
+      try {
+        await setDoc(wein, {
+          name: 'Spätburgunder vom Testweingut', kategorie: 'wein_rotwein', rebsorten: ['Spätburgunder'],
+          geschmacksprofil: ['trocken', 'fruchtbetont'], einheiten: [{ einheitsgroesse: 0.75 }],
+          image: { url: flaschenFoto('#5a1424', 'Pinot'), thumbnailUrl: flaschenFoto('#5a1424', 'Pinot') },
+          createdAt: SEED_NOW.toISOString(),
+        });
+        await setDoc(event, {
+          eventName: 'Sommerfest', date: '2026-07-04', durationHours: 5, eventType: 'party', status: 'berechnet',
+          guests: { adults: 18, children: 4 }, customDrinkIds: ['getraenk-spaetburgunder'], berechnung: { ergebnis: [] },
+          ownerId: besitzer, createdAt: SEED_NOW.toISOString(),
+        });
+        await patchDoc('menus/menu-sonntag', {
+          sections: [...MENU_SONNTAG_SECTIONS, { name: 'Drinks', recipeIds: [], drinkIds: ['getraenk-riesling'] }],
+          authorId: besitzer, eventId: 'event-freigabe', eventOwnerId: besitzer, shareId,
+        });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Sonntagsessen', { exact: true }).first().click();
+        await page.locator('.menu-detail-container').first().waitFor();
+        await page.getByRole('button', { name: 'Weinbegleitung erstellen' }).click();
+        await page.locator('.weinbegleitung-gang').first().waitFor();
+        await pause(page, 1500);
+        if (wer === 'gast') await abmelden(page);
+        if (wer === 'mitglied') await patchAccount({ role: 'edit' });
+        await page.goto(`${URL}#menu-share/${shareId}`, { waitUntil: 'load' });
+        await page.reload({ waitUntil: 'load' });
+        await page.locator('.weinbegleitung-gang').first().waitFor({ timeout: 30000 });
+        await pause(page, 3000);
+        await shot();
+      } finally {
+        await patchDoc('menus/menu-sonntag', {
+          sections: MENU_SONNTAG_SECTIONS, weinbegleitung: undefined, authorId: uid,
+          eventId: undefined, eventOwnerId: undefined, shareId: undefined,
+        });
+        await deleteDoc(wein);
+        await deleteDoc(event);
+        if (wer === 'mitglied') await patchAccount({ role: 'admin' });
+      }
+    },
+  })),
   { name: 'events', run: async (page, shot) => { await openMenuItem(page, 'Events'); await shot(); } },
   {
     name: 'event',
