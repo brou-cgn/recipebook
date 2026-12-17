@@ -902,6 +902,72 @@ const SCREENS = [
       }
     },
   })),
+  // Eigene Weine, die nicht gut passen (Eigentümer 17.12.2026, offener Punkt (b) der Weinbegleitung): Nur der
+  // Spätburgunder steht im Abschnitt „Drinks“. Wo er keinen guten Partner abgibt, erscheint er trotzdem, ohne
+  // Empfehlung und als „passt bedingt“, darüber der besser passende Weinstil bzw. „Hier lieber Bier oder Wasser“.
+  // Vor der Entscheidung standen dort die allgemeinen Weinstile.
+  {
+    name: 'menue-weinbegleitung-weine-bedingt',
+    fullPage: true,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const id = 'getraenk-spaetburgunder';
+      try {
+        await setDoc(`users/${uid}/customDrinks/${id}`, {
+          name: 'Spätburgunder vom Testweingut', kategorie: 'wein_rotwein', rebsorten: ['Spätburgunder'],
+          geschmacksprofil: ['trocken', 'fruchtbetont'], einheiten: [{ einheitsgroesse: 0.75 }],
+          image: { url: flaschenFoto('#5a1424', 'Pinot'), thumbnailUrl: flaschenFoto('#5a1424', 'Pinot') },
+          createdAt: SEED_NOW.toISOString(),
+        });
+        await patchDoc('menus/menu-sonntag', {
+          sections: [...MENU_SONNTAG_SECTIONS, { name: 'Drinks', recipeIds: [], drinkIds: [id] }],
+        });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Sonntagsessen', { exact: true }).first().click();
+        await page.locator('.menu-detail-container').first().waitFor();
+        await page.locator('.drink-card-photo').first().waitFor();
+        await page.getByRole('button', { name: 'Weinbegleitung erstellen' }).click();
+        await page.locator('.weinbegleitung-kachel').first().waitFor();
+        await pause(page, 1000);
+        await shot();
+      } finally {
+        await patchDoc('menus/menu-sonntag', { sections: MENU_SONNTAG_SECTIONS, weinbegleitung: undefined });
+        await deleteDoc(`users/${uid}/customDrinks/${id}`);
+      }
+    },
+  },
+  // Menü mit einem verknüpften Event, das dem Betrachter nicht gehört: Lesen dürfen es laut firestore.rules nur
+  // der Besitzer und Admins. Das Testkonto ist dafür vorübergehend Bearbeiter (edit) statt Admin, das Event gehört
+  // einem anderen Konto. Früher stand im Abschnitt „Drinks“ endlos „Getränke werden geladen …“ statt des
+  // Rieslings, und die Weinbegleitung kannte ihn nicht; jetzt abonniert das Menü das fremde Event gar nicht.
+  {
+    name: 'menue-fremdes-event',
+    fullPage: true,
+    run: async (page, shot) => {
+      try {
+        await patchAccount({ role: 'edit' });
+        await patchDoc('menus/menu-sonntag', {
+          sections: [...MENU_SONNTAG_SECTIONS, { name: 'Drinks', recipeIds: [], drinkIds: ['getraenk-riesling'] }],
+          eventId: 'event-fremd',
+          eventOwnerId: 'konto-fremd',
+        });
+        await page.reload({ waitUntil: 'load' });
+        await page.locator('.hamburger-btn').waitFor({ timeout: 30000 });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Sonntagsessen', { exact: true }).first().click();
+        await page.locator('.menu-detail-container').first().waitFor();
+        await page.getByRole('button', { name: 'Weinbegleitung erstellen' }).click();
+        await page.locator('.weinbegleitung-gang').first().waitFor();
+        await pause(page, 2500);
+        await shot();
+      } finally {
+        await patchDoc('menus/menu-sonntag', {
+          sections: MENU_SONNTAG_SECTIONS, weinbegleitung: undefined, eventId: undefined, eventOwnerId: undefined,
+        });
+        await patchAccount({ role: 'admin' });
+      }
+    },
+  },
   { name: 'events', run: async (page, shot) => { await openMenuItem(page, 'Events'); await shot(); } },
   {
     name: 'event',

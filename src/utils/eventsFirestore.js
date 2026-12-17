@@ -3,7 +3,7 @@
  * Handles Getränke-Event data storage and calls to the calculation Cloud Functions.
  */
 
-import { db, functions } from '../firebase';
+import { auth, db, functions } from '../firebase';
 import {
   collection,
   collectionGroup,
@@ -88,13 +88,27 @@ const isEmptySnapshot = (snapshot) => {
 
 let nextListenerId = 0;
 
-const subscribeWithRetry = (label, ref, onData) => {
+// permission-denied is ambiguous: it is the documented transient error while
+// the ID token is mid-refresh (see above), but it is also what a user gets who
+// may simply not read the document (someone else's event, linked to a menu
+// they are viewing). Retrying the latter never succeeds, so a caller waiting
+// for the first snapshot (a "loading…" flag) would wait forever. Callers that
+// need to know pass `onPermissionDenied`; for them a permission-denied before
+// any server data is re-checked once with a freshly refreshed token, and only
+// if that is refused too (or nobody is signed in) is it final: the listener
+// stops and the callback fires once. A permission-denied after data has been
+// delivered, a failed token refresh and every other error keep the retry
+// below. Callers without the callback behave exactly as before.
+const isPermissionDenied = (error) => error?.code === 'permission-denied';
+
+const subscribeWithRetry = (label, ref, onData, { onPermissionDenied = null } = {}) => {
   const listenerId = `${label}#${(nextListenerId += 1)}`;
   let attempt = 0;
   let retryTimer = null;
   let stopped = false;
   let currentUnsubscribe = null;
   let hasDeliveredServerData = false;
+  let recheckedWithFreshToken = false;
 
   bindFirestoreRecoveryTriggers();
 
@@ -136,14 +150,49 @@ const subscribeWithRetry = (label, ref, onData) => {
       currentUnsubscribe();
       currentUnsubscribe = null;
     }
-    currentUnsubscribe = onSnapshot(ref, { includeMetadataChanges: true }, handleSnapshot, (error) => {
-      console.error(`Error subscribing to ${label}:`, error);
-      if (stopped) return;
-      const delay = RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
-      attempt += 1;
-      retryTimer = setTimeout(start, delay);
-    });
+    currentUnsubscribe = onSnapshot(ref, { includeMetadataChanges: true }, handleSnapshot, handleError);
   };
+
+  const scheduleRetry = () => {
+    const delay = RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
+    attempt += 1;
+    retryTimer = setTimeout(start, delay);
+  };
+
+  const giveUp = (error) => {
+    stopped = true;
+    reportServerSnapshot(listenerId);
+    onPermissionDenied(error);
+  };
+
+  const recheckWithFreshToken = (error) => {
+    recheckedWithFreshToken = true;
+    const user = auth?.currentUser;
+    // Nobody signed in: no token refresh can change the rules' answer
+    if (!user) {
+      giveUp(error);
+      return;
+    }
+    user.getIdToken(true).then(
+      () => { if (!stopped) start(); },
+      () => {
+        // Refresh failed (offline, …): cannot tell, so treat it as transient
+        recheckedWithFreshToken = false;
+        if (!stopped) scheduleRetry();
+      },
+    );
+  };
+
+  function handleError(error) {
+    console.error(`Error subscribing to ${label}:`, error);
+    if (stopped) return;
+    if (onPermissionDenied && isPermissionDenied(error) && !hasDeliveredServerData) {
+      if (recheckedWithFreshToken) giveUp(error);
+      else recheckWithFreshToken(error);
+      return;
+    }
+    scheduleRetry();
+  }
 
   // The most common trigger for a terminal error here is the ID token being
   // mid-refresh right when the tab was backgrounded (phone locked, app
@@ -230,13 +279,15 @@ export const subscribeToEvents = (uid, callback) => {
  * @param {string} uid - Owner of the event
  * @param {string} eventId - ID of the event
  * @param {Function} callback - Receives the event ({ id, ...data }) or null if it doesn't exist
+ * @param {{onPermissionDenied?: Function}} [options] - called once when the current user may not
+ *   read the event (see subscribeWithRetry); the listener has stopped then
  * @returns {Function} Unsubscribe function
  */
-export const subscribeToEvent = (uid, eventId, callback) => {
+export const subscribeToEvent = (uid, eventId, callback, { onPermissionDenied = null } = {}) => {
   const eventRef = doc(db, 'users', uid, 'events', eventId);
   return subscribeWithRetry('event', eventRef, (snap) => {
     callback(snap.exists() ? { id: snap.id, ...snap.data() } : null);
-  });
+  }, { onPermissionDenied });
 };
 
 /**
@@ -443,9 +494,11 @@ export const submitConsumption = async (eventId, gebinde, verbrauchGesperrtKateg
  * Set up a real-time listener for a user's custom drinks, ordered by name.
  * @param {string} uid - Current user ID
  * @param {Function} callback - Receives the array of custom drinks
+ * @param {{onPermissionDenied?: Function}} [options] - called once when the current user may not
+ *   read the drinks (see subscribeWithRetry); the listener has stopped then
  * @returns {Function} Unsubscribe function
  */
-export const subscribeToCustomDrinks = (uid, callback) => {
+export const subscribeToCustomDrinks = (uid, callback, { onPermissionDenied = null } = {}) => {
   const ref = collection(db, 'users', uid, 'customDrinks');
   const q = query(ref, orderBy('name', 'asc'));
   return subscribeWithRetry('customDrinks', q, (snapshot) => {
@@ -458,7 +511,7 @@ export const subscribeToCustomDrinks = (uid, callback) => {
       drinks.push({ id: docSnap.id, ...data });
     });
     callback(drinks);
-  });
+  }, { onPermissionDenied });
 };
 
 /**

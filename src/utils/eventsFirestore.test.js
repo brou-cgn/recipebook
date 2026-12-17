@@ -2,7 +2,9 @@
  * Tests for eventsFirestore utilities – custom drinks and guest profiles.
  */
 
-jest.mock('../firebase', () => ({ db: {}, functions: {} }));
+const mockAuth = { currentUser: null };
+// Getter: jest.mock wird über die Konstante gehoben, gelesen wird erst beim Aufruf
+jest.mock('../firebase', () => ({ db: {}, functions: {}, get auth() { return mockAuth; } }));
 
 const mockAddDoc = jest.fn();
 const mockSetDoc = jest.fn();
@@ -47,6 +49,7 @@ jest.mock('./firestoreConnection', () => ({
 }));
 
 import {
+  subscribeToEvent,
   subscribeToCustomDrinks,
   subscribeToAllCustomDrinks,
   getAllCustomDrinks,
@@ -475,5 +478,155 @@ describe('deleteGuestProfile', () => {
     mockGuestCallable.mockRejectedValue(new Error('not found'));
 
     await expect(deleteGuestProfile('user1', 'profile-xyz')).rejects.toThrow('not found');
+  });
+});
+
+describe('subscribeWithRetry permission-denied (onPermissionDenied)', () => {
+  const verweigert = () => Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
+  const eventSnapshot = { exists: () => true, id: 'event-1', data: () => ({ name: 'Grillfest' }), metadata: { fromCache: false } };
+  // Promise-Ketten (Token-Erneuerung) abarbeiten
+  const flush = () => new Promise((resolve) => { jest.requireActual('timers').setImmediate(resolve); });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    mockAuth.currentUser = null;
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    mockAuth.currentUser = null;
+  });
+
+  it('gives up for good when the rules refuse even with a fresh token – someone else\'s event behind a menu – so the caller can stop loading', async () => {
+    const getIdToken = jest.fn(() => Promise.resolve('frisch'));
+    mockAuth.currentUser = { uid: 'leser', getIdToken };
+    mockOnSnapshot.mockImplementation((_ref, _opts, _cb, errorCb) => {
+      errorCb(verweigert());
+      return jest.fn();
+    });
+
+    const callback = jest.fn();
+    const onPermissionDenied = jest.fn();
+    subscribeToEvent('besitzer', 'event-1', callback, { onPermissionDenied });
+    expect(onPermissionDenied).not.toHaveBeenCalled();
+    await flush();
+
+    expect(getIdToken).toHaveBeenCalledWith(true);
+    expect(mockOnSnapshot).toHaveBeenCalledTimes(2);
+    expect(onPermissionDenied).toHaveBeenCalledTimes(1);
+    expect(onPermissionDenied.mock.calls[0][0].code).toBe('permission-denied');
+    expect(callback).not.toHaveBeenCalled();
+
+    // No further attempts: neither by timer nor on resume
+    jest.runOnlyPendingTimers();
+    window.dispatchEvent(new Event('online'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(mockOnSnapshot).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps going when the fresh token lets the listener through – the transient mid-refresh case', async () => {
+    mockAuth.currentUser = { uid: 'besitzer', getIdToken: jest.fn(() => Promise.resolve('frisch')) };
+    let versuch = 0;
+    mockOnSnapshot.mockImplementation((_ref, _opts, cb, errorCb) => {
+      versuch += 1;
+      if (versuch === 1) errorCb(verweigert());
+      else cb(eventSnapshot);
+      return jest.fn();
+    });
+
+    const callback = jest.fn();
+    const onPermissionDenied = jest.fn();
+    subscribeToEvent('besitzer', 'event-1', callback, { onPermissionDenied });
+    await flush();
+
+    expect(callback).toHaveBeenCalledWith({ id: 'event-1', name: 'Grillfest' });
+    expect(onPermissionDenied).not.toHaveBeenCalled();
+  });
+
+  it('gives up at once when nobody is signed in: a token cannot change the rules\' answer', () => {
+    mockOnSnapshot.mockImplementation((_ref, _opts, _cb, errorCb) => {
+      errorCb(verweigert());
+      return jest.fn();
+    });
+
+    const onPermissionDenied = jest.fn();
+    subscribeToCustomDrinks('besitzer', jest.fn(), { onPermissionDenied });
+
+    expect(onPermissionDenied).toHaveBeenCalledTimes(1);
+    jest.runOnlyPendingTimers();
+    expect(mockOnSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a permission-denied after data was delivered – the token expired while the app was in the background', () => {
+    mockAuth.currentUser = { uid: 'besitzer', getIdToken: jest.fn(() => Promise.resolve('frisch')) };
+    let versuch = 0;
+    let fehler;
+    mockOnSnapshot.mockImplementation((_ref, _opts, cb, errorCb) => {
+      versuch += 1;
+      if (versuch === 1) {
+        cb(eventSnapshot);
+        fehler = errorCb;
+      } else {
+        cb(eventSnapshot);
+      }
+      return jest.fn();
+    });
+
+    const callback = jest.fn();
+    const onPermissionDenied = jest.fn();
+    subscribeToEvent('besitzer', 'event-1', callback, { onPermissionDenied });
+    fehler(verweigert());
+    jest.runOnlyPendingTimers();
+
+    expect(mockOnSnapshot).toHaveBeenCalledTimes(2);
+    expect(callback).toHaveBeenCalledTimes(2);
+    expect(onPermissionDenied).not.toHaveBeenCalled();
+    expect(mockAuth.currentUser.getIdToken).not.toHaveBeenCalled();
+  });
+
+  it('retries when the token refresh itself fails (offline): it cannot tell, so it treats it as transient', async () => {
+    mockAuth.currentUser = { uid: 'leser', getIdToken: jest.fn(() => Promise.reject(new Error('offline'))) };
+    mockOnSnapshot.mockImplementation((_ref, _opts, _cb, errorCb) => {
+      errorCb(verweigert());
+      return jest.fn();
+    });
+
+    const onPermissionDenied = jest.fn();
+    subscribeToEvent('besitzer', 'event-1', jest.fn(), { onPermissionDenied });
+    await flush();
+    expect(onPermissionDenied).not.toHaveBeenCalled();
+
+    jest.runOnlyPendingTimers();
+    expect(mockOnSnapshot).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries other errors as before, even with the callback', () => {
+    mockAuth.currentUser = { uid: 'besitzer', getIdToken: jest.fn() };
+    mockOnSnapshot.mockImplementation((_ref, _opts, _cb, errorCb) => {
+      errorCb(Object.assign(new Error('unavailable'), { code: 'unavailable' }));
+      return jest.fn();
+    });
+
+    const onPermissionDenied = jest.fn();
+    subscribeToEvent('besitzer', 'event-1', jest.fn(), { onPermissionDenied });
+    jest.runOnlyPendingTimers();
+
+    expect(mockOnSnapshot).toHaveBeenCalledTimes(2);
+    expect(onPermissionDenied).not.toHaveBeenCalled();
+    expect(mockAuth.currentUser.getIdToken).not.toHaveBeenCalled();
+  });
+
+  it('leaves callers without the callback as before: permission-denied is retried', () => {
+    mockOnSnapshot.mockImplementation((_ref, _opts, _cb, errorCb) => {
+      errorCb(verweigert());
+      return jest.fn();
+    });
+
+    subscribeToEvent('besitzer', 'event-1', jest.fn());
+    jest.runOnlyPendingTimers();
+    jest.runOnlyPendingTimers();
+
+    expect(mockOnSnapshot).toHaveBeenCalledTimes(3);
   });
 });

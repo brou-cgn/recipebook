@@ -989,3 +989,73 @@ describe('MenuDetail in anderer Sprache (Mehrsprachigkeit PR 6f)', () => {
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Do you really want to delete “Testmenü”?');
   });
 });
+
+describe('MenuDetail - verknüpftes Event nur für Besitzer und Admins (Ladezustand)', () => {
+  const menuMitEvent = {
+    id: 'menu-event',
+    name: 'Menü mit Event',
+    authorId: 'besitzer',
+    eventId: 'event-1',
+    eventOwnerId: 'besitzer',
+    sections: [{ name: 'Hauptgang', recipeIds: [] }, { name: 'Drinks', recipeIds: [], drinkIds: [] }],
+  };
+
+  const zeige = ({ nutzer, isSharedView = false, menu = menuMitEvent }) => render(
+    <MenuDetail
+      menu={menu}
+      recipes={[]}
+      onBack={() => {}}
+      onEdit={() => {}}
+      onDelete={() => {}}
+      onSelectRecipe={() => {}}
+      onToggleMenuFavorite={() => Promise.resolve()}
+      currentUser={nutzer}
+      allUsers={[]}
+      isSharedView={isSharedView}
+    />
+  );
+
+  it.each([
+    ['ein angemeldetes Mitglied, dem das Event nicht gehört', { id: 'leser', role: 'read' }, false],
+    ['ein Gast auf der Freigabe-Seite', null, true],
+    ['ein Mitglied auf der Freigabe-Seite', { id: 'leser', role: 'edit' }, true],
+  ])('abonniert das Event nicht für %s: kein Laden, keine Fehlermeldung, leerer Drinks-Abschnitt entfällt', (_name, nutzer, isSharedView) => {
+    zeige({ nutzer, isSharedView });
+
+    expect(mockSubscribeToEvent).not.toHaveBeenCalled();
+    expect(mockSubscribeToCustomDrinks).not.toHaveBeenCalled();
+    expect(screen.queryByText('Getränke werden geladen …')).toBeNull();
+    expect(screen.queryByText('Verknüpftes Event konnte nicht geladen werden.')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Drinks' })).toBeNull();
+  });
+
+  it('abonniert das Event für Admins, die laut Regeln jedes Event lesen dürfen', () => {
+    zeige({ nutzer: { id: 'chef', role: 'admin' } });
+    expect(mockSubscribeToEvent).toHaveBeenCalledWith('besitzer', 'event-1', expect.any(Function), expect.objectContaining({ onPermissionDenied: expect.any(Function) }));
+  });
+
+  it('beendet das Laden, wenn die Regeln den Besitzer endgültig ablehnen, und meldet es ihm', () => {
+    let ablehnen;
+    mockSubscribeToEvent.mockImplementation((_owner, _id, _cb, { onPermissionDenied }) => {
+      ablehnen = onPermissionDenied;
+      return () => {};
+    });
+    zeige({ nutzer: { id: 'besitzer', role: 'edit' } });
+    expect(screen.getByText('Getränke werden geladen …')).toBeInTheDocument();
+
+    act(() => ablehnen(Object.assign(new Error('denied'), { code: 'permission-denied' })));
+
+    expect(screen.queryByText('Getränke werden geladen …')).toBeNull();
+    expect(screen.getByText('Verknüpftes Event konnte nicht geladen werden.')).toBeInTheDocument();
+  });
+
+  it('zeigt dem Besitzer auf der Freigabe-Seite keine Fehlermeldung zum Event; ohne Getränke entfällt der Abschnitt', () => {
+    mockSubscribeToEvent.mockImplementation((_owner, _id, cb) => { cb(null); return () => {}; });
+    mockSubscribeToCustomDrinks.mockImplementation((_owner, cb) => { cb([]); return () => {}; });
+    zeige({ nutzer: { id: 'besitzer', role: 'edit' }, isSharedView: true });
+
+    expect(mockSubscribeToEvent).toHaveBeenCalled();
+    expect(screen.queryByText('Verknüpftes Event konnte nicht geladen werden.')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Drinks' })).toBeNull();
+  });
+});
