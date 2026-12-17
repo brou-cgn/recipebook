@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { defaultIcon, defaultButtonIcon } from '../utils/defaultButtonIcons';
 import StarIcon from './icons/StarIcon';
 import TrashIcon from './icons/TrashIcon';
@@ -53,6 +53,14 @@ const DATUM_ZAHLEN = { day: 'numeric', month: 'numeric', year: 'numeric' };
 const getDrinkImageUrl = (recipe, kategorieBilder) => (recipe ? rezeptHauptbildUrl(recipe, kategorieBilder) : null);
 
 const DRINKS_MEAL_CATEGORY_NAME = 'Drinks';
+
+// Angaben, aus denen die Weinbegleitung den Stil eines Weins bestimmt (getraenkStil.js)
+const weinAngabenVon = (drink, display) => ({
+  name: display.displayName || '',
+  kategorie: drink?.kategorie || null,
+  rebsorten: Array.isArray(drink?.rebsorten) ? drink.rebsorten : [],
+  geschmacksprofil: Array.isArray(drink?.geschmacksprofil) ? drink.geschmacksprofil : [],
+});
 
 const MOBILE_TABLET_BREAKPOINT = 768;
 
@@ -258,7 +266,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     };
   }, [hasManualDrinks, currentUser?.id]);
 
-  const resolveManualDrinks = (drinkIds) => {
+  const resolveManualDrinks = useCallback((drinkIds) => {
     if (!Array.isArray(drinkIds) || drinkIds.length === 0) return [];
     const allDrinks = mergePredefinedDrinks(manualDrinkCatalog, currentUser?.id);
     return drinkIds.map((drinkId) => {
@@ -271,9 +279,10 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
         imageUrl: getDrinkImageUrl(display.recipe, kategorieBilder) || drinksCategoryImage,
         literMitPuffer: null,
         recipeId: display.recipeId,
+        ...weinAngabenVon(drink, display),
       };
     });
-  };
+  }, [manualDrinkCatalog, currentUser?.id, recipes, tGetraenke, kategorieBilder, drinksCategoryImage]);
 
   const eventDrinks = useMemo(() => {
     if (!linkedEvent) return [];
@@ -290,6 +299,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
         imageUrl: getDrinkImageUrl(display.recipe, kategorieBilder) || drinksCategoryImage,
         literMitPuffer: ergebnisRow?.literMitPuffer ?? null,
         recipeId: display.recipeId,
+        ...weinAngabenVon(drink, display),
       };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -469,8 +479,17 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     return [...recipeSections, { name: DRINKS_SECTION_NAME, recipes: [] }];
   }, [recipeSections]);
 
+  // Getränke des Menüs (verknüpftes Event und Abschnitt „Drinks“): Sind Weine darunter, zeigt die
+  // Weinbegleitung deren Getränkekacheln statt der allgemeinen Weinstile
+  const menuGetraenke = useMemo(() => [
+    ...eventDrinks,
+    ...displaySections
+      .filter((section) => section.name?.toLowerCase() === DRINKS_SECTION_NAME.toLowerCase())
+      .flatMap((section) => resolveManualDrinks(section.drinkIds)),
+  ], [eventDrinks, displaySections, resolveManualDrinks]);
+
   // Weinbegleitung (Variante B): Zusammenfassung vor den Gängen, Weinzeile je Gang
-  const wein = useMenueWeinbegleitung({ menu, recipes, currentUser, isSharedView });
+  const wein = useMenueWeinbegleitung({ menu, recipes, currentUser, isSharedView, getraenke: menuGetraenke });
   // Eingerichtete Icons wie im Rezept-Sheet (weinRot, weinWeiss, weinSuess, weinKeinStil), leer = Glas
   const weinIcons = useMemo(
     () => (allButtonIcons ? weinIconsAus((schluessel) => getEffectiveIcon(allButtonIcons, schluessel, isDarkMode)) : null),

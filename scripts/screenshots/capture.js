@@ -39,6 +39,17 @@ const VARIANTS = [
 
 const pause = (page, ms = 700) => page.waitForTimeout(ms);
 
+/** Platzhalter-Flaschenfoto im Hochformat mit eigener Farbe und Aufschrift (Weine nur für einzelne Bildschirme). */
+function flaschenFoto(farbe, text) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1000" viewBox="0 0 300 1000">
+<rect x="128" y="20" width="44" height="110" rx="6" fill="#222"/>
+<path d="M126 130 L174 130 L174 260 Q250 330 250 420 L250 950 Q250 980 220 980 L80 980 Q50 980 50 950 L50 420 Q50 330 126 260 Z" fill="${farbe}"/>
+<rect x="70" y="520" width="160" height="230" fill="#f4efe1"/>
+<text x="150" y="650" font-family="serif" font-size="30" fill="#555" text-anchor="middle">${text}</text>
+</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 async function openMenuItem(page, label) {
   await page.locator('.hamburger-btn').click();
   await page.locator('.hamburger-dropdown').getByText(label, { exact: true }).click();
@@ -840,6 +851,54 @@ const SCREENS = [
         await shot();
       } finally {
         await patchDoc('menus/menu-sonntag', { weinbegleitung: undefined });
+      }
+    },
+  })),
+  // Weinbegleitung mit konkreten Weinen im Abschnitt „Drinks“: Getränkekacheln mit Temperatur und Empfehlung statt
+  // der Weinstile (konkreteWeine.js). Der Riesling aus seed.js passt zur Vorspeise, die Auslese zum Nachtisch; der
+  // Spätburgunder ist die Rot-Option. Das Curry bleibt bei „Hier lieber Bier oder Wasser“. Die beiden zusätzlichen
+  // Weine, der Abschnitt „Drinks“ und die Weinbegleitung werden danach wieder entfernt.
+  ...[
+    { name: 'menue-weinbegleitung-weine', einWein: false },
+    { name: 'menue-weinbegleitung-weine-ein-wein', einWein: true },
+  ].map(({ name, einWein }) => ({
+    name,
+    fullPage: true,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const weine = [
+        { id: 'getraenk-spaetburgunder', name: 'Spätburgunder vom Testweingut', kategorie: 'wein_rotwein',
+          rebsorten: ['Spätburgunder'], geschmacksprofil: ['trocken', 'fruchtbetont'], farbe: '#5a1424', text: 'Pinot' },
+        { id: 'getraenk-auslese', name: 'Riesling Auslese', kategorie: 'wein_weisswein',
+          rebsorten: ['Riesling'], geschmacksprofil: ['suess', 'fruchtbetont'], farbe: '#8a6a12', text: 'Auslese' },
+      ];
+      try {
+        for (const { id, farbe, text, ...daten } of weine) {
+          await setDoc(`users/${uid}/customDrinks/${id}`, {
+            ...daten, einheiten: [{ einheitsgroesse: 0.75 }], image: { url: flaschenFoto(farbe, text), thumbnailUrl: flaschenFoto(farbe, text) },
+            createdAt: SEED_NOW.toISOString(),
+          });
+        }
+        await patchDoc('menus/menu-sonntag', {
+          sections: [...MENU_SONNTAG_SECTIONS, {
+            name: 'Drinks', recipeIds: [], drinkIds: ['getraenk-riesling', 'getraenk-spaetburgunder', 'getraenk-auslese'],
+          }],
+        });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Sonntagsessen', { exact: true }).first().click();
+        await page.locator('.menu-detail-container').first().waitFor();
+        await page.locator('.drink-card-photo').first().waitFor();
+        await page.getByRole('button', { name: 'Weinbegleitung erstellen' }).click();
+        await page.locator('.weinbegleitung-kachel').first().waitFor();
+        if (einWein) {
+          await page.getByRole('button', { name: 'Ein Wein für alles' }).click();
+          await page.locator('.weinbegleitung-uebersicht .weinbegleitung-kachel').first().waitFor();
+        }
+        await pause(page, 1000);
+        await shot();
+      } finally {
+        await patchDoc('menus/menu-sonntag', { sections: MENU_SONNTAG_SECTIONS, weinbegleitung: undefined });
+        for (const { id } of weine) await deleteDoc(`users/${uid}/customDrinks/${id}`);
       }
     },
   })),

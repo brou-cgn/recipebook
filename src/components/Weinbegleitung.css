@@ -317,3 +317,80 @@
   background: var(--color-accent);
   color: var(--color-on-accent);
 }
+
+/* Konkrete Weine im Menü: Getränkekacheln wie im Abschnitt „Drinks“ (.recipe-card.drink-card im
+   Raster .recipes-grid, MenuDetail.css), dazu Trinktemperatur und Empfehlung. Die ganze Kachel ist
+   ein Knopf, der die Gründe aufklappt. Textfarben mit zwei Klassen (Tech-Check A7). */
+.weinbegleitung-kacheln {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weinbegleitung-kacheln .weinbegleitung-kachel {
+  overflow: hidden;
+}
+
+.weinbegleitung-kacheln .recipe-card.weinbegleitung-kachel--empfehlung {
+  background: var(--color-accent-tint);
+}
+
+.weinbegleitung-kachel .weinbegleitung-kachel-knopf {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Innen, weil die Kachel überlaufende Ränder abschneidet (getönte Empfehlung mit Radius) */
+.weinbegleitung-kachel .weinbegleitung-kachel-knopf:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.weinbegleitung-kachel .recipe-image {
+  display: block;
+}
+
+.weinbegleitung-kachel .weinbegleitung-kachel-inhalt {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 1rem;
+}
+
+.weinbegleitung-kachel .weinbegleitung-kachel-name {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.weinbegleitung-kachel .weinbegleitung-kachel-temperatur {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.weinbegleitung-kachel .weinbegleitung-gang-label {
+  font-size: 0.9rem;
+}
+
+.weinbegleitung-kachel .weinbegleitung-kachel-panel {
+  padding: 0 1rem 1rem;
+}
+
+.weinbegleitung-uebersicht .weinbegleitung-kacheln {
+  margin-top: 0.75rem;
+}
+
+.weinbegleitung-kopf-dessert .weinbegleitung-kacheln {
+  margin-top: 0.4rem;
+}

@@ -37,8 +37,8 @@ jest.mock('../utils/userManagement', () => ({
 const AUTOR = { id: 'u1', role: 'edit' };
 const LESER = { id: 'u2', role: 'read' };
 
-function Menue({ menu, recipes, currentUser, isSharedView = false, icons = null }) {
-  const wein = useMenueWeinbegleitung({ menu, recipes, currentUser, isSharedView });
+function Menue({ menu, recipes, currentUser, isSharedView = false, icons = null, getraenke = null }) {
+  const wein = useMenueWeinbegleitung({ menu, recipes, currentUser, isSharedView, getraenke });
   return (
     <div>
       <WeinbegleitungUebersicht wein={wein} icons={icons} />
@@ -64,8 +64,8 @@ const mitSnapshot = (menu, rezepte, optionen = {}) => {
   return { ...menu, weinbegleitung: erstelleSnapshot({ ergebnis, inputHash: optionen.inputHash ?? null, nutzerId: 'u1', jetzt: 1 }) };
 };
 
-const zeige = ({ menu, rezepte, nutzer = AUTOR, isSharedView = false, icons = null }) => renderWithProviders(
-  <Menue menu={menu} recipes={rezepte} currentUser={nutzer} isSharedView={isSharedView} icons={icons} />,
+const zeige = ({ menu, rezepte, nutzer = AUTOR, isSharedView = false, icons = null, getraenke = null }) => renderWithProviders(
+  <Menue menu={menu} recipes={rezepte} currentUser={nutzer} isSharedView={isSharedView} icons={icons} getraenke={getraenke} />,
 );
 
 const gespeicherterSnapshot = (aufruf = 0) => saveMenuWeinbegleitung.mock.calls[aufruf][1];
@@ -542,5 +542,138 @@ describe('Weinbegleitung in anderer Sprache (Mehrsprachigkeit PR 6g)', () => {
 
     expect(screen.getByText('Un vin pour tous les plats sauf le dessert : blanc ou rouge.')).toBeInTheDocument();
     expect(screen.getAllByText('Idéal avec : Hauptgang').length).toBeGreaterThan(0);
+  });
+});
+
+describe('Konkrete Weine im Menü (Getränkekacheln statt Weinstil)', () => {
+  // Getränke wie MenuDetail sie aus dem Abschnitt „Drinks“ und dem Event reicht
+  const getraenk = (id, displayName, kategorie, felder = {}) => ({
+    id, displayName, name: displayName, kategorie, photoUrl: `https://bilder.test/${id}.jpg`, imageUrl: null, ...felder,
+  });
+  const RIESLING = getraenk('riesling', 'Riesling vom Testweingut', 'wein_weisswein', { rebsorten: ['Riesling'] });
+  const CHIANTI = getraenk('chianti', 'Chianti Classico', 'wein_rotwein', { rebsorten: ['Sangiovese'] });
+  const CABERNET = getraenk('cabernet', 'Napa Cabernet', 'wein_rotwein', { rebsorten: ['Cabernet Sauvignon'], photoUrl: null, imageUrl: 'https://bilder.test/drinks.jpg' });
+  const PORT = getraenk('port', 'Ruby Portwein', 'wein_rotwein');
+  const PILS = getraenk('pils', 'Pils', 'bier_pils');
+  const ALLE = [RIESLING, CHIANTI, CABERNET, PORT, PILS];
+
+  it('zeigt je Gang die Getränkekacheln mit Temperatur und Empfehlung statt der Weinstile', () => {
+    const { menu, rezepte } = festtafel();
+    zeige({ menu: mitSnapshot(menu, rezepte), rezepte, nutzer: LESER, getraenke: ALLE });
+
+    const vorspeise = within(screen.getByRole('region', { name: 'Vorspeise' }));
+    const [empfehlung, option] = within(vorspeise.getByRole('list', { name: 'Weine zu Vorspeise' })).getAllByRole('listitem');
+    expect(within(empfehlung).getByText('Riesling vom Testweingut')).toBeInTheDocument();
+    expect(within(empfehlung).getByText('8–10 °C')).toBeInTheDocument();
+    expect(within(empfehlung).getByText('Empfehlung · passt hervorragend')).toBeInTheDocument();
+    expect(empfehlung.querySelector('img')).toHaveAttribute('src', 'https://bilder.test/riesling.jpg');
+    expect(within(option).getByText('Chianti Classico')).toBeInTheDocument();
+    expect(within(option).getByText('16–18 °C')).toBeInTheDocument();
+    expect(within(option).getByText('passt')).toBeInTheDocument();
+    // Die allgemeinen Weinstile stehen dort nicht mehr
+    expect(vorspeise.queryByText('Weißwein, leicht und frisch')).not.toBeInTheDocument();
+    expect(vorspeise.queryByText('Rotwein, leicht')).not.toBeInTheDocument();
+
+    const hauptgang = within(screen.getByRole('region', { name: 'Hauptgang' }));
+    expect(hauptgang.getAllByRole('listitem').map((kachel) => within(kachel).getAllByText(/./)[0].textContent))
+      .toEqual(['Napa Cabernet', 'Riesling vom Testweingut']);
+    expect(hauptgang.getByText('Empfehlung · passt hervorragend')).toBeInTheDocument();
+    expect(hauptgang.getByText('passt bedingt')).toBeInTheDocument();
+
+    // Süßwein nur zum Dessert, Bier nirgends
+    const dessert = within(screen.getByRole('region', { name: 'Dessert' }));
+    expect(dessert.getByText('Ruby Portwein')).toBeInTheDocument();
+    expect(dessert.getByText('Empfehlung · passt gut')).toBeInTheDocument();
+    expect(hauptgang.queryByText('Ruby Portwein')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pils')).not.toBeInTheDocument();
+    expect(saveMenuWeinbegleitung).not.toHaveBeenCalled();
+  });
+
+  it('klappt die Kachel auf: Stil, als den die App den Wein einordnet, und die Gründe', () => {
+    const { menu, rezepte } = festtafel();
+    zeige({ menu: mitSnapshot(menu, rezepte), rezepte, nutzer: LESER, getraenke: ALLE });
+    const vorspeise = within(screen.getByRole('region', { name: 'Vorspeise' }));
+
+    const kachel = vorspeise.getByRole('button', { name: /Chianti Classico/ });
+    expect(kachel).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(kachel);
+    expect(kachel).toHaveAttribute('aria-expanded', 'true');
+    expect(vorspeise.getByText('Eingeordnet als Rotwein, mittelkräftig')).toBeInTheDocument();
+    expect(vorspeise.getByRole('heading', { name: 'Warum passt das?' })).toBeInTheDocument();
+    expect(vorspeise.queryByRole('button', { name: /als Empfehlung festlegen/ })).not.toBeInTheDocument();
+  });
+
+  it('bleibt bei den Weinstilen, wo keiner der Weine passt, und ohne Weinbegleitung bei nichts', () => {
+    const { menu, rezepte } = festtafel();
+    zeige({ menu: mitSnapshot(menu, rezepte), rezepte, nutzer: LESER, getraenke: [CABERNET, PILS] });
+
+    // Cabernet zum Lachstatar erreicht S_MIN nicht: dort die Weinstile wie bisher
+    const vorspeise = within(screen.getByRole('region', { name: 'Vorspeise' }));
+    expect(vorspeise.getByText('Weißwein, leicht und frisch')).toBeInTheDocument();
+    expect(vorspeise.queryByText('Napa Cabernet')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Hauptgang' })).getByText('Napa Cabernet')).toBeInTheDocument();
+  });
+
+  it('zeigt ohne gespeicherte Weinbegleitung keine Kacheln', () => {
+    const { menu, rezepte } = festtafel();
+    zeige({ menu, rezepte, nutzer: LESER, getraenke: ALLE });
+    expect(screen.queryByText('Riesling vom Testweingut')).not.toBeInTheDocument();
+  });
+
+  it('legt einen Wein als Empfehlung fest: Sein Stil wird für den Gang fixiert', async () => {
+    const { menu, rezepte } = festtafel();
+    zeige({ menu: mitSnapshot(menu, rezepte), rezepte, getraenke: ALLE });
+    const vorspeise = within(screen.getByRole('region', { name: 'Vorspeise' }));
+
+    fireEvent.click(vorspeise.getByRole('button', { name: /Chianti Classico/ }));
+    fireEvent.click(vorspeise.getByRole('button', { name: '„Chianti Classico“ als Empfehlung festlegen' }));
+
+    await waitFor(() => expect(saveMenuWeinbegleitung).toHaveBeenCalledTimes(1));
+    expect(gespeicherterSnapshot().fixierungen).toEqual([{ sektionIndex: 0, sektionName: 'Vorspeise', stilId: 'rot_mittel' }]);
+    const empfehlung = await vorspeise.findByText('· fixiert');
+    expect(empfehlung.closest('li')).toHaveTextContent('Chianti Classico');
+    expect(generiereWeinprofile).not.toHaveBeenCalled();
+  });
+
+  it('Ein Wein für alles: je Farbe ein Wein im Kopf, das Dessert mit seinem eigenen', () => {
+    const { menu, rezepte } = festtafel();
+    zeige({ menu: mitSnapshot(menu, rezepte, { modus: 'einWein' }), rezepte, nutzer: LESER, getraenke: ALLE });
+
+    const kopf = within(screen.getByRole('region', { name: 'Weinbegleitung' }));
+    const [rot, weiss] = within(kopf.getByRole('list', { name: 'Ein Wein für alle Gänge' })).getAllByRole('listitem');
+    expect(within(rot).getByText('Chianti Classico')).toBeInTheDocument();
+    expect(within(rot).getByText('Empfehlung · passt')).toBeInTheDocument();
+    expect(within(rot).getByText('Am besten zu: Hauptgang')).toBeInTheDocument();
+    expect(within(weiss).getByText('Riesling vom Testweingut')).toBeInTheDocument();
+    expect(within(weiss).getByText('passt bedingt')).toBeInTheDocument();
+    expect(kopf.queryByText('Rotwein, mittelkräftig')).not.toBeInTheDocument();
+
+    const dessert = within(kopf.getByRole('list', { name: 'Wein zu Dessert' }));
+    expect(dessert.getByText('Ruby Portwein')).toBeInTheDocument();
+    expect(dessert.getByText('10–12 °C')).toBeInTheDocument();
+
+    fireEvent.click(within(rot).getByRole('button', { name: /Chianti Classico/ }));
+    expect(within(rot).getByRole('heading', { name: 'Vorspeise: passt' })).toBeInTheDocument();
+    expect(within(rot).getByRole('heading', { name: 'Hauptgang: passt' })).toBeInTheDocument();
+  });
+
+  it('Ein Wein für alles: ohne Wein für alle Gänge bleiben die Weinstile im Kopf', () => {
+    const { menu, rezepte } = festtafel();
+    zeige({ menu: mitSnapshot(menu, rezepte, { modus: 'einWein' }), rezepte, nutzer: LESER, getraenke: [RIESLING] });
+    const kopf = within(screen.getByRole('region', { name: 'Weinbegleitung' }));
+    expect(kopf.getByText('Rotwein, mittelkräftig')).toBeInTheDocument();
+    expect(kopf.queryByText('Riesling vom Testweingut')).not.toBeInTheDocument();
+  });
+
+  it('Englisch: Einordnung in der Sprache der App', () => {
+    const { menu, rezepte } = festtafel();
+    renderWithProviders(
+      <Menue menu={mitSnapshot(menu, rezepte)} recipes={rezepte} currentUser={LESER} getraenke={ALLE} />,
+      { sprache: 'en' },
+    );
+    const vorspeise = within(screen.getByRole('region', { name: 'Vorspeise' }));
+    fireEvent.click(vorspeise.getByRole('button', { name: /Riesling vom Testweingut/ }));
+    expect(vorspeise.getByText(/^Classed as /)).toBeInTheDocument();
+    expect(vorspeise.getByText('Recommendation · excellent match')).toBeInTheDocument();
   });
 });
