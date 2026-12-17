@@ -1431,7 +1431,8 @@ describe('DrinkManagementPage: Wein per Weblink bestimmen (KI)', () => {
     expect(rebsortenFelder().map((feld) => feld.value)).toEqual(['Riesling']);
     expect(screen.getByRole('button', { name: 'mineralisch' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'fruchtbetont' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByLabelText('Weblink')).toHaveValue('https://www.weinhandel.de/keller-riesling');
+    // Kein Weblink-Feld im Formular: der Link steht in der Pille
+    expect(screen.queryByLabelText('Weblink')).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent(
       'Übernommen aus weinhandel.de: Name, Getränkekategorie, Herkunftsland, Rebsorte(n), Geschmacksprofil. Prüfe die Angaben und speichere.'
     );
@@ -1534,6 +1535,24 @@ describe('DrinkManagementPage: Wein per Weblink bestimmen (KI)', () => {
       expect(mockSaveCustomDrink).not.toHaveBeenCalled();
     });
 
+    test('Link geleert, Stift: der gespeicherte Weblink fällt weg', async () => {
+      render(
+        <DrinkManagementPage
+          currentUser={mitWebimport}
+          customDrinks={[{ id: 's1', ownerId: 'u1', name: 'Hochzeitssekt', kategorie: 'sekt', quelleUrl: 'https://sekt.example/brut', einheiten: [{ einheitsgroesse: 0.75 }] }]}
+        />
+      );
+      fireEvent.click(screen.getByText('Hochzeitssekt'));
+      const dialog = oeffneAnalyse();
+      fireEvent.change(within(dialog).getByLabelText('Weblink'), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Formular' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+      await waitFor(() => expect(mockSaveCustomDrink).toHaveBeenCalled());
+      expect(mockSaveCustomDrink.mock.calls[0][1]).toEqual(expect.objectContaining({ quelleUrl: null }));
+    });
+
     test('gespeicherter Weblink: der runde Button steht gleich auf „Analysieren“', () => {
       render(
         <DrinkManagementPage
@@ -1563,13 +1582,61 @@ describe('DrinkManagementPage: Wein per Weblink bestimmen (KI)', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Das KI-Tageslimit ist erreicht.');
   });
 
-  test('ein ungültiger Weblink wird nicht gespeichert, „www.…“ wird zu https://', async () => {
+  test('der Weblink steht nur in der Pille: Schließen übernimmt ihn, „www.…“ wird zu https://', async () => {
     render(<DrinkManagementPage currentUser={mitWebimport} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
+    expect(screen.queryByLabelText('Weblink')).toBeNull();
+    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Hauswein' } });
+
+    let dialog = oeffneAnalyse();
+    fireEvent.change(within(dialog).getByLabelText('Weblink'), { target: { value: 'www.weinhandel.de/hauswein' } });
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(mockAnalysiereWeinUrl).not.toHaveBeenCalled();
+
+    // Beim nächsten Öffnen steht der Link wieder da
+    dialog = oeffneAnalyse();
+    expect(within(dialog).getByLabelText('Weblink')).toHaveValue('www.weinhandel.de/hauswein');
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(mockSaveCustomDrink).toHaveBeenCalled());
+    expect(mockSaveCustomDrink.mock.calls[0][1]).toEqual(expect.objectContaining({
+      quelleUrl: 'https://www.weinhandel.de/hauswein',
+    }));
+  });
+
+  test('ein ungültiger Weblink wird nicht gespeichert: die Pille öffnet mit der Meldung', async () => {
+    render(<DrinkManagementPage currentUser={mitWebimport} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Hauswein' } });
+    let dialog = oeffneAnalyse();
+    fireEvent.change(within(dialog).getByLabelText('Weblink'), { target: { value: 'javascript:alert(1)' } });
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    dialog = await screen.findByRole('dialog', { name: 'Wein oder Sekt per Weblink bestimmen' });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Bitte gib einen gültigen Weblink ein');
+    expect(within(dialog).getByLabelText('Weblink')).toHaveValue('javascript:alert(1)');
+    expect(mockSaveCustomDrink).not.toHaveBeenCalled();
+
+    // Geleert und geschlossen: kein Weblink, Meldung weg, Speichern klappt
+    fireEvent.change(within(dialog).getByLabelText('Weblink'), { target: { value: '' } });
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByText(/Bitte gib einen gültigen Weblink ein/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(mockSaveCustomDrink).toHaveBeenCalled());
+    expect(mockSaveCustomDrink.mock.calls[0][1]).toEqual(expect.objectContaining({ quelleUrl: null }));
+  });
+
+  test('ohne Berechtigung webimport bleibt der Weblink ein Feld im Formular', async () => {
+    render(<DrinkManagementPage currentUser={{ id: 'u1' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
     fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Hauswein' } });
     fireEvent.change(screen.getByLabelText('Weblink'), { target: { value: 'javascript:alert(1)' } });
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     expect(await screen.findByText(/Bitte gib einen gültigen Weblink ein/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(mockSaveCustomDrink).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText('Weblink'), { target: { value: 'www.weinhandel.de/hauswein' } });

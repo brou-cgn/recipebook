@@ -314,6 +314,8 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
   // Solange die Eingabe offen ist, ist der runde Button unten rechts ihr „Weiter“ (wie im Rezeptformular).
   const [showWeinAnalyse, setShowWeinAnalyse] = useState(false);
   const [weinAnalyseHatText, setWeinAnalyseHatText] = useState(false);
+  // Meldung, mit der die Pille öffnet (ungültiger Weblink beim Speichern)
+  const [weblinkFehler, setWeblinkFehler] = useState('');
   const weinAnalyseWeiterRef = useRef(null);
   const [analyseHinweis, setAnalyseHinweis] = useState(null);
   const [cancelPressed, setCancelPressed] = useState(false);
@@ -367,6 +369,8 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
   const nameDrinkDisplay = resolveDrinkDisplay(form.name, recipes);
   // Wein-Analyse wie der Rezept-Webimport nur mit der Berechtigung webimport (die Cloud Function prüft sie auch)
   const canWeinAnalyse = Boolean(currentUser?.webimport) && !isPredefined && !isAddUnitsMode;
+  // Mit der Analyse steht der Weblink nur in der Pille am unteren Rand (Globus neben dem Namen), sonst als Feld im Formular
+  const weblinkImFormular = !isPredefined && !canWeinAnalyse;
 
   const openNew = () => {
     setEditId(null);
@@ -521,6 +525,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     discardUnsavedImage(form.image);
     setShowNameTypeahead(false);
     setShowWeinAnalyse(false);
+    setWeblinkFehler('');
     setAnalyseHinweis(null);
     setShowForm(false);
     setIsAddUnitsMode(false);
@@ -590,6 +595,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     setForm(neu);
     setShowNameTypeahead(false);
     setShowWeinAnalyse(false);
+    setWeblinkFehler('');
     setError('');
     setAnalyseHinweis({
       quelle: seitenName(analyse.url),
@@ -613,6 +619,15 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     zurueck: t('weinAnalyseZurueck'),
     analysieren: t('weinAnalyseStarten'),
   }[fabZustand];
+
+  // Pille schließen: Der eingetragene Link gilt als Weblink des Getränks (leer: keiner), gespeichert mit „Speichern“
+  const schliesseWeinAnalyse = (link) => {
+    setForm((f) => ({ ...f, quelleUrl: typeof link === 'string' ? link : f.quelleUrl }));
+    // Die Meldung „ungültiger Weblink“ vom Speichern gehört zur Pille; danach zählt der neue Versuch
+    if (weblinkFehler) setError('');
+    setWeblinkFehler('');
+    setShowWeinAnalyse(false);
+  };
 
   const undoBanner = (feld) => einheitUndo.banners
     .filter((banner) => banner.key.startsWith(`${feld}-${einheitSessionRef.current}-`))
@@ -706,6 +721,11 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     const quelleUrl = String(form.quelleUrl || '').trim() ? httpUrlAusEingabe(form.quelleUrl) : '';
     if (String(form.quelleUrl || '').trim() && !quelleUrl) {
       setError(t('weinAnalyseFehlerUngueltig'));
+      // Der Link steht in der Pille: gleich dort öffnen, damit er sich korrigieren lässt
+      if (!weblinkImFormular) {
+        setWeblinkFehler(t('weinAnalyseFehlerUngueltig'));
+        setShowWeinAnalyse(true);
+      }
       return;
     }
     setSaving(true);
@@ -810,7 +830,10 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                   <button
                     type="button"
                     className="drink-add-image-btn"
-                    onClick={() => setShowWeinAnalyse(true)}
+                    onClick={() => {
+                      setWeblinkFehler('');
+                      setShowWeinAnalyse(true);
+                    }}
                     title={t('weinAnalyseOeffnen')}
                     aria-label={t('weinAnalyseOeffnen')}
                   >
@@ -910,7 +933,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                 </select>
               </label>
 
-              {!isPredefined && (
+              {weblinkImFormular && (
                 <label className="events-form-field">
                   <span>{t('weblink')}</span>
                   {/* Text statt type="url": „www.shop.de/…“ soll speicherbar sein (wird zu https://…), die
@@ -1241,7 +1264,8 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
         {showWeinAnalyse && (
           <WeinAnalyseEingabe
             initialUrl={form.quelleUrl}
-            onCancel={() => setShowWeinAnalyse(false)}
+            startFehler={weblinkFehler}
+            onCancel={schliesseWeinAnalyse}
             onErgebnis={handleWeinAnalyse}
             continueRef={weinAnalyseWeiterRef}
             onHasTextChange={setWeinAnalyseHatText}

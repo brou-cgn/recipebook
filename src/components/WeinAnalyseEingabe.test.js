@@ -107,7 +107,7 @@ describe('WeinAnalyseEingabe', () => {
     expect(onHasTextChange).toHaveBeenLastCalledWith(false);
 
     act(() => { continueRef.current(); });
-    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledWith('');
     expect(mockAnalysiereWeinUrl).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText('Weblink'), { target: { value: 'weingut.example/riesling' } });
@@ -138,5 +138,22 @@ describe('WeinAnalyseEingabe', () => {
     expect(screen.getByLabelText('Weblink')).toBeDisabled();
     fireEvent.click(screen.getByRole('dialog'));
     expect(onCancel).not.toHaveBeenCalled();
+  });
+  it('ist das Weblink-Feld: Schließen gibt den eingetragenen Link zurück, startFehler erscheint beim Öffnen', () => {
+    const onCancel = jest.fn();
+    renderWithProviders(
+      <WeinAnalyseEingabe
+        initialUrl="javascript:alert(1)"
+        startFehler="Bitte gib einen gültigen Weblink ein (z. B. https://…)."
+        onCancel={onCancel}
+        onErgebnis={jest.fn()}
+      />
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Bitte gib einen gültigen Weblink ein');
+
+    fireEvent.change(screen.getByLabelText('Weblink'), { target: { value: '  weingut.example/riesling ' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledWith('weingut.example/riesling');
   });
 });
