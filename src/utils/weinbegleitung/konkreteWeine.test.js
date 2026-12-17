@@ -161,8 +161,20 @@ describe('weineFuerEinWein (Ein Wein für alles)', () => {
       ['Vorspeise', LABEL_TOP],
       ['Hauptgang', LABEL_BEDINGT],
     ]);
-    // Auch das Dessert bekommt den Wein, ohne Empfehlung
-    expect(kurz(ergebnis.desserts.get(2))).toEqual([['riesling', LABEL_BEDINGT, false]]);
+    // Der Riesling steht schon im Kopf: Das Dessert behält seinen Weinstil (Eigentümer 17.12.2026)
+    expect(ergebnis.desserts.has(2)).toBe(false);
+  });
+
+  // Eigentümer 17.12.2026 („warum taucht der Weißwein doppelt auf?“): Ein Wein aus dem Kopf erscheint
+  // beim Dessert nicht noch einmal, auch nicht als „passt bedingt“.
+  it('nimmt beim Dessert keinen Wein, der schon im Kopf steht', () => {
+    const nurKopfweine = weineFuerEinWein(gaenge, weineMitStil([RIESLING, CHIANTI]));
+    expect(kurz(nurKopfweine.optionen).map(([id]) => id)).toEqual(['chianti', 'riesling']);
+    expect(nurKopfweine.desserts.has(2)).toBe(false);
+    // Ein weiterer Wein kommt zum Dessert, auch unter S_MIN (Cabernet würde sonst hinter dem Riesling stehen)
+    const mitCabernet = weineFuerEinWein(gaenge, weineMitStil([RIESLING, CHIANTI, CABERNET]));
+    expect(kurz(mitCabernet.optionen).map(([id]) => id)).toEqual(['chianti', 'riesling']);
+    expect(kurz(mitCabernet.desserts.get(2))).toEqual([['cabernet', LABEL_BEDINGT, false]]);
   });
 
   it('gibt keine Optionen, wenn kein Wein für alle Gänge infrage kommt', () => {

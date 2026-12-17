@@ -11,7 +11,9 @@
  *  - „Ein Wein für alles“: je Farbe ein Wein für alle Nicht-Dessert-Gänge (waehleEinWeinStil),
  *    Empfehlung der gespeicherte gemeinsame Stil, sonst die Option mit dem höheren Minimum.
  *    Rosé nur, wenn kein Rot- oder Weißwein (Sekt zählt als Weiß) zu allen Gängen infrage kommt.
- *    Dessert-Gänge behalten ihren eigenen Wein.
+ *    Dessert-Gänge behalten ihren eigenen Wein; ein Wein, der schon im Kopf steht, erscheint dort
+ *    nicht noch einmal (Eigentümer, 17.12.2026: „warum taucht der Weißwein doppelt auf?“). Bleibt
+ *    keiner, steht beim Dessert der Weinstil.
  * Eigene Weine haben Vorrang (Eigentümer, 17.12.2026, offener Punkt (b)): Kommt ein Wein infrage
  * (nurZu), erscheint er auch, wenn keiner S_MIN erreicht (bzw. im Modus „Ein Wein“ das Minimum
  * S_MIN über alle Gänge). Dann ist keiner die Empfehlung, alle heißen „passt bedingt“, und die
@@ -95,7 +97,7 @@ const nachMinimum = (a, b) => (b.minimum - a.minimum) || (b.summe - a.summe) || 
  *   (schwächster Gang), istEmpfehlung, fixiert, besteGaenge, gaenge (je Gang label und regelIds);
  *   erreicht keiner das Minimum S_MIN, ist keiner die Empfehlung; null, wenn keiner für alle Gänge
  *   infrage kommt. desserts: je sektionIndex eines Dessert-Gangs dessen Wein (wie weineFuerGang,
- *   nur der erste)
+ *   nur der erste), ohne die Weine aus optionen; kommt sonst keiner infrage, fehlt der Gang
  */
 export function weineFuerEinWein(gaenge, weine, { bevorzugterStilId = null, fixiert = false } = {}) {
   const leer = { optionen: null, desserts: new Map() };
@@ -106,13 +108,19 @@ export function weineFuerEinWein(gaenge, weine, { bevorzugterStilId = null, fixi
     .map((gang) => ({ ...gang, bewertungen: bewerteGang(gang) }));
   const hauptgaenge = bewertet.filter((gang) => !gang.istDessert && gang.bewertungen.some(istKandidat));
 
-  const desserts = new Map();
-  bewertet.filter((gang) => gang.istDessert).forEach((gang) => {
-    const eintraege = weineFuerGang(gang, weine);
-    if (eintraege) desserts.set(gang.sektionIndex, eintraege.slice(0, 1));
-  });
+  // Dessert-Gänge mit eigenem Wein, ohne die Weine, die schon im Kopf stehen
+  const dessertsOhne = (imKopf = []) => {
+    const ausgeschlossen = new Set(imKopf.map((eintrag) => eintrag.wein));
+    const uebrige = weine.filter((wein) => !ausgeschlossen.has(wein));
+    const desserts = new Map();
+    bewertet.filter((gang) => gang.istDessert).forEach((gang) => {
+      const eintraege = weineFuerGang(gang, uebrige);
+      if (eintraege) desserts.set(gang.sektionIndex, eintraege.slice(0, 1));
+    });
+    return desserts;
+  };
 
-  if (hauptgaenge.length === 0) return { optionen: null, desserts };
+  if (hauptgaenge.length === 0) return { optionen: null, desserts: dessertsOhne() };
 
   const eintraege = weine.map((wein, index) => {
     const bewertungen = hauptgaenge.map((gang) => gang.bewertungen.find((bewertung) => bewertung.stilId === wein.stilId));
@@ -136,7 +144,7 @@ export function weineFuerEinWein(gaenge, weine, { bevorzugterStilId = null, fixi
   // Rosé nur, wenn kein Rot- oder Weißwein für alle Gänge infrage kommt (sonst kein Rosé im Kopf)
   const rotWeiss = jeFarbe(OPTION_FARBEN);
   const optionen = rotWeiss.length > 0 ? rotWeiss : jeFarbe([FARBE_ROSE]);
-  if (optionen.length === 0) return { optionen: null, desserts };
+  if (optionen.length === 0) return { optionen: null, desserts: dessertsOhne() };
 
   const bevorzugt = bevorzugterStilId
     ? optionen.find((eintrag) => eintrag.stilId === bevorzugterStilId && (fixiert || eintrag.minimum >= S_MIN))
@@ -164,6 +172,6 @@ export function weineFuerEinWein(gaenge, weine, { bevorzugterStilId = null, fixi
         })),
       };
     }),
-    desserts,
+    desserts: dessertsOhne(optionen),
   };
 }
