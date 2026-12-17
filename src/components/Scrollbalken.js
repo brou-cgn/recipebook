@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './Scrollbalken.css';
 import { daumenGeometrie, scrollTopFuerDaumen, SPUR_RAND } from '../utils/scrollbalkenGeometrie';
+import { gummibandVersatz, GUMMIBAND_EREIGNIS } from '../utils/gummiband';
 
 /**
  * Eigener Scrollbalken auf Touch-Geräten, wie in der Fotos-App (Rückmeldung 16.12.2026).
@@ -110,14 +111,22 @@ export default function Scrollbalken({ bereichRef = null }) {
       }
       : {
         ziel: window,
-        scrollTop: () => (typeof window.scrollY === 'number' ? window.scrollY : html.scrollTop),
-        scrollHeight: () => (document.scrollingElement || html).scrollHeight,
+        // Gummiband (Gummiband.js): über den Anfang gezogen zählt wie scrollTop < 0, über das Ende wie > Maximum –
+        // so staucht sich der Daumen wie in iOS
+        scrollTop: () => (typeof window.scrollY === 'number' ? window.scrollY : html.scrollTop) - gummibandVersatz(),
+        // Der nach unten gezogene Inhalt verlängert die Seite um den Versatz: solange die Höhe von davor
+        scrollHeight: () => {
+          const hoehe = (document.scrollingElement || html).scrollHeight;
+          if (gummibandVersatz() === 0 || ruheHoehe === null) ruheHoehe = hoehe;
+          return ruheHoehe;
+        },
         sichtHoehe: () => window.innerHeight,
         kasten: () => ({ top: 0, bottom: window.innerHeight }),
         scrollen: (y) => window.scrollTo(0, y),
       };
 
     let geometrie = null;
+    let ruheHoehe = null;
     let frame = 0;
     let ausblendTimer = 0;
     let nachlaufTimer = 0;
@@ -178,6 +187,12 @@ export default function Scrollbalken({ bereichRef = null }) {
         window.clearTimeout(nachlaufTimer);
         nachlaufTimer = window.setTimeout(() => { nachlauf = false; }, NACHLAUF_MS);
       }
+    };
+
+    // Gummiband: Der Inhalt steht über, der Daumen staucht sich; das ist Scrollen mit dem Finger oder Schwung
+    const beimGummiband = () => {
+      messen();
+      zeigen();
     };
 
     // Finger auf der ganzen Seite verfolgen: nur damit gescrollt zeigt den Balken
@@ -264,6 +279,7 @@ export default function Scrollbalken({ bereichRef = null }) {
 
     messen();
     quelle.ziel.addEventListener('scroll', beimScrollen, { passive: true });
+    if (!bereich) window.addEventListener(GUMMIBAND_EREIGNIS, beimGummiband);
     window.addEventListener('resize', planeMessen);
     window.addEventListener('orientationchange', planeMessen);
     window.addEventListener('touchstart', fingerStart, { passive: true, capture: true });
@@ -308,6 +324,7 @@ export default function Scrollbalken({ bereichRef = null }) {
       window.clearTimeout(nachlaufTimer);
       window.clearTimeout(halteTimer);
       quelle.ziel.removeEventListener('scroll', beimScrollen);
+      window.removeEventListener(GUMMIBAND_EREIGNIS, beimGummiband);
       window.removeEventListener('resize', planeMessen);
       window.removeEventListener('orientationchange', planeMessen);
       window.removeEventListener('touchstart', fingerStart, { capture: true });

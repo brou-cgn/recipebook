@@ -6,6 +6,7 @@ import './darkMode.css';
 import './focusRing.css';
 import App from './App';
 import Scrollbalken from './components/Scrollbalken';
+import Gummiband from './components/Gummiband';
 import { SpracheProvider } from './contexts/SpracheContext';
 import * as serviceWorkerRegistration from './serviceWorkerRegistration';
 import reportWebVitals from './reportWebVitals';
@@ -18,6 +19,8 @@ root.render(
       <App />
       {/* Neben der App statt darin: gilt für jede Ansicht, auch Anmeldung und Freigabe-Links */}
       <Scrollbalken />
+      {/* Über den Anfang und das Ende der Seite hinaus ziehen und zurückfedern lassen, wie in iOS */}
+      <Gummiband />
     </SpracheProvider>
   </React.StrictMode>
 );

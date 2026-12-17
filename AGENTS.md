@@ -116,6 +116,12 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Kopfzeile klebt, bekommt `<Scrollbalken bereichRef={ref} />` statt des nativen Balkens (Beispiele:
   Atelier-Ergebnisse, Zutaten-Sheet im Kochmodus). Kopfzeile und Bottom-Bar erzwingt
   `src/components/Scrollbalken.test.js`.
+- **Gummiband** (Rückmeldung 17.12.2026): Über Anfang und Ende der Seite hinaus ziehen und zurückfedern
+  macht `src/components/Gummiband.js`, nicht iOS: `overscroll-behavior-y: none` an html/body bleibt
+  (sonst flackert die fixierte Bottom-Bar, 24.08.2026). Es verschiebt `.App` per `position: relative; top`;
+  an `.App` deshalb nie `transform`, `filter` o. Ä. – das machte alles `position: fixed` darin relativ zum
+  Inhalt. Angeheftete klebende Leisten mit `data-scrollbalken-leiste="oben"` hält es gegen. Wo eine Geste
+  einem Element gehört (Ziehgriff), `touch-action` ohne `pan-y` setzen oder `preventDefault()` rufen.
 - Hooks wiederverwenden, keine eigene Logik: `src/hooks/useSwipeToDelete.js`
   (Direction-Lock 6 px, Schwelle 56 px, max. 96 px Offset) und `src/hooks/useUndoableDelete.js`
   (Mutation erst nach Ablauf des Undo-Fensters oder bei Unmount/`pagehide`;
