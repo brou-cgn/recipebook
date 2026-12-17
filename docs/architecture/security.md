@@ -137,9 +137,18 @@ Berechtigung ist die `shareId` (UUID, wird vor dem Zugriff geprüft).
   im DNS-Lookup beim Verbindungsaufbau, also für jede Weiterleitung (höchstens 5) und ohne Lücke für
   DNS-Rebinding. Je Abruf 5 s und 2 MB. Zurück gehen nur Bild-Adresse, Titel und Seitenname. Das Bild lädt
   der Browser des Betrachters direkt vom Shop, ohne Referrer (die Teilnehmer-URL enthält das Token).
-- **Rezept-Import** (`assertPublicUrl` in `functions/shared/importSources.js`; `fetchRecipeHtml`,
-  `captureWebsiteScreenshot`, `importRecipeCallable`, `importRecipeShortcut`): prüft nur den Hostnamen als
-  Text, nicht die aufgelöste Adresse und nicht die Ziele von Weiterleitungen (Tech-Check S28, offen).
+- **Rezept-Import** (`fetchRecipeHtml`, `captureWebsiteScreenshot`, `importRecipeCallable`, `importRecipeShortcut`,
+  `scrapeInstagramReel`, `scrapeInstagramReelShortcut`; Tech-Check S28, behoben mit PR #3697): `assertPublicUrl`
+  (`functions/shared/importSources.js`) prüft vorab Protokoll (nur http/https), Zugangsdaten in der Adresse und
+  IP-Adressen im Link mit derselben Liste wie die Link-Vorschau. Abgerufen wird über `abrufOeffentlich`
+  (`functions/shared/oeffentlicherAbruf.js`): Die aufgelöste Adresse wird beim Verbindungsaufbau geprüft, jede
+  Weiterleitung einzeln (höchstens 5), ein gesperrtes Ziel bricht mit `invalid-argument` ab; ebenso lädt
+  `backfillRecipeThumbnails` Bild-URLs aus Rezeptdaten. Die Browser-Seiten (Bildschirmfoto, Screenshot-Phase des
+  Imports, Instagram) prüfen über `schuetzeSeite` jede Anfrage vor dem Abschicken – Navigation, Weiterleitung,
+  Unterressource. Restrisiko, bewusst: Chrome löst den Namen nach der Prüfung selbst noch einmal auf
+  (DNS-Rebinding theoretisch möglich); der Download des Instagram-Videos nutzt weiter `fetch` (die Adresse stammt
+  aus den Antworten der geprüften Seite). Die Wein-Analyse (`analysiereWeinUrl`) nutzt dieselben Helfer, siehe
+  „KI-Functions“.
 
 ## Bekannte Lücken
 
