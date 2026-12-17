@@ -1408,10 +1408,38 @@ describe('DrinkManagementPage: Wein per Weblink bestimmen (KI)', () => {
     });
   };
 
-  test('ohne Berechtigung webimport kein Knopf', () => {
+  test('ohne Berechtigung webimport kein Stift: der runde Button speichert gleich', () => {
     render(<DrinkManagementPage currentUser={{ id: 'u1' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
     expect(screen.queryByRole('button', { name: 'Wein per Weblink bestimmen' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Getränk speichern' })).not.toHaveClass('ist-ki');
+  });
+
+  test('runder Button wie bei Rezepten: Stift, solange am Getränk nichts geändert ist, sonst Speichern', () => {
+    render(
+      <DrinkManagementPage
+        currentUser={mitWebimport}
+        customDrinks={[{ id: 'w1', ownerId: 'u1', name: 'Hauswein', kategorie: 'wein_rotwein', einheiten: [{ einheitsgroesse: 0.75 }] }]}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
+    // Nur der runde Button öffnet die Weblink-Pille, kein eigener Knopf neben dem Namen
+    const fab = screen.getByRole('button', { name: 'Wein per Weblink bestimmen' });
+    expect(fab).toHaveClass('drink-save-fab-button', 'ist-ki');
+
+    const name = screen.getByRole('textbox', { name: /^Name/ });
+    fireEvent.change(name, { target: { value: 'Grauburgunder' } });
+    expect(fab).toHaveAccessibleName('Getränk speichern');
+    expect(fab).not.toHaveClass('ist-ki');
+    // Zurück auf den Ausgangsstand: wieder der Stift
+    fireEvent.change(name, { target: { value: '' } });
+    expect(fab).toHaveAccessibleName('Wein per Weblink bestimmen');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    fireEvent.click(screen.getByText('Hauswein'));
+    const fabBearbeiten = screen.getByRole('button', { name: 'Wein per Weblink bestimmen' });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Getränkekategorie' }), { target: { value: 'wein_rose' } });
+    expect(fabBearbeiten).toHaveAccessibleName('Getränk aktualisieren');
   });
 
   test('übernimmt Name, Kategorie, Land, Rebsorte und Profil ins Formular; gespeichert wird erst mit Speichern', async () => {
@@ -1502,10 +1530,10 @@ describe('DrinkManagementPage: Wein per Weblink bestimmen (KI)', () => {
     beforeEach(() => { window.innerWidth = 390; });
     afterEach(() => { window.innerWidth = breiteVorher; });
 
-    test('ohne Link „Zurück zum Formular“, mit Link „Analysieren“; danach wieder Speichern', async () => {
+    test('Stift öffnet, ohne Link „Zurück zum Formular“, mit Link „Analysieren“; nach der Übernahme Speichern', async () => {
       render(<DrinkManagementPage currentUser={mitWebimport} />);
       fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
-      expect(screen.getByRole('button', { name: 'Getränk speichern' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Wein per Weblink bestimmen' })).toHaveClass('drink-save-fab-button');
 
       const dialog = oeffneAnalyse();
       // Auf dem Handy steht kein eigener Knopf in der Pille, der runde Button übernimmt
@@ -1582,23 +1610,20 @@ describe('DrinkManagementPage: Wein per Weblink bestimmen (KI)', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Das KI-Tageslimit ist erreicht.');
   });
 
-  test('der Weblink steht nur in der Pille: Schließen übernimmt ihn, „www.…“ wird zu https://', async () => {
+  test('der Weblink steht nur in der Pille: Schließen übernimmt ihn als Änderung, „www.…“ wird zu https://', async () => {
     render(<DrinkManagementPage currentUser={mitWebimport} />);
     fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
     expect(screen.queryByLabelText('Weblink')).toBeNull();
-    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Hauswein' } });
 
-    let dialog = oeffneAnalyse();
+    const dialog = oeffneAnalyse();
     fireEvent.change(within(dialog).getByLabelText('Weblink'), { target: { value: 'www.weinhandel.de/hauswein' } });
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(mockAnalysiereWeinUrl).not.toHaveBeenCalled();
+    // Der Link ist eine Änderung am Getränk: der runde Button speichert jetzt
+    expect(screen.getByRole('button', { name: 'Getränk speichern' })).toHaveClass('drink-save-fab-button');
 
-    // Beim nächsten Öffnen steht der Link wieder da
-    dialog = oeffneAnalyse();
-    expect(within(dialog).getByLabelText('Weblink')).toHaveValue('www.weinhandel.de/hauswein');
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-
+    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Hauswein' } });
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(mockSaveCustomDrink).toHaveBeenCalled());
     expect(mockSaveCustomDrink.mock.calls[0][1]).toEqual(expect.objectContaining({
@@ -1609,10 +1634,10 @@ describe('DrinkManagementPage: Wein per Weblink bestimmen (KI)', () => {
   test('ein ungültiger Weblink wird nicht gespeichert: die Pille öffnet mit der Meldung', async () => {
     render(<DrinkManagementPage currentUser={mitWebimport} />);
     fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
-    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Hauswein' } });
     let dialog = oeffneAnalyse();
     fireEvent.change(within(dialog).getByLabelText('Weblink'), { target: { value: 'javascript:alert(1)' } });
     fireEvent.keyDown(dialog, { key: 'Escape' });
+    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Hauswein' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     dialog = await screen.findByRole('dialog', { name: 'Wein oder Sekt per Weblink bestimmen' });

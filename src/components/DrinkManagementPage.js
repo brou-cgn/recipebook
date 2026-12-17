@@ -316,6 +316,8 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
   const [weinAnalyseHatText, setWeinAnalyseHatText] = useState(false);
   // Meldung, mit der die Pille öffnet (ungültiger Weblink beim Speichern)
   const [weblinkFehler, setWeblinkFehler] = useState('');
+  // Formular beim Öffnen (JSON): Solange es so ist, steht unten rechts der Stift statt Speichern (wie bei Rezepten)
+  const [formAusgangslage, setFormAusgangslage] = useState(null);
   const weinAnalyseWeiterRef = useRef(null);
   const [analyseHinweis, setAnalyseHinweis] = useState(null);
   const [cancelPressed, setCancelPressed] = useState(false);
@@ -378,7 +380,9 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     setIsPredefined(false);
     setIsAddUnitsMode(false);
     setAddUnitsDrink(null);
-    setForm(emptyForm());
+    const leer = emptyForm();
+    setForm(leer);
+    setFormAusgangslage(JSON.stringify(leer));
     savedImageRef.current = null;
     setError('');
     setShowNameTypeahead(false);
@@ -393,7 +397,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     setIsAddUnitsMode(false);
     setAddUnitsDrink(null);
     savedImageRef.current = normalizeDrinkImage(drink);
-    setForm({
+    const startForm = {
       name: drink.name || '',
       kategorie: drink.kategorie || '',
       image: normalizeDrinkImage(drink),
@@ -410,7 +414,9 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
               einheitenProGebinde: e.einheitenProGebinde ?? '',
             }))
           : [emptyEinheit()],
-    });
+    };
+    setForm(startForm);
+    setFormAusgangslage(JSON.stringify(startForm));
     setError('');
     setShowNameTypeahead(false);
     setAnalyseHinweis(null);
@@ -437,6 +443,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
       }));
     savedImageRef.current = null;
     setAnalyseHinweis(null);
+    setFormAusgangslage(null);
     setForm({
       ...emptyForm(),
       name: drink.name || '',
@@ -606,16 +613,22 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     });
   };
 
-  // Runder Button unten rechts wie im Rezeptformular: Speichern, bei offener Wein-Analyse ohne Link „Zurück zum
-  // Formular“ (Stift), mit Link „Analysieren“ (Haken); Icons wie dort (newVersionDescribing, newVersionWithText).
-  const fabZustand = showWeinAnalyse ? (weinAnalyseHatText ? 'analysieren' : 'zurueck') : 'speichern';
+  // Runder Button unten rechts wie im Rezeptformular: solange am Getränk nichts geändert ist, der Stift
+  // (editRecipe, wie bei unveränderten Rezepten) – er öffnet die Weblink-Pille; dort ohne Link „Zurück zum
+  // Formular“ (newVersionDescribing), mit Link „Analysieren“ (newVersionWithText); sonst Speichern.
+  const formUnveraendert = formAusgangslage !== null && JSON.stringify(form) === formAusgangslage;
+  const fabZustand = showWeinAnalyse
+    ? (weinAnalyseHatText ? 'analysieren' : 'zurueck')
+    : (canWeinAnalyse && formUnveraendert ? 'weblink' : 'speichern');
   const fabIcon = {
     speichern: getEffectiveIcon(buttonIcons, 'saveRecipe', isDarkMode) || defaultIcon('save'),
+    weblink: getEffectiveIcon(buttonIcons, 'editRecipe', isDarkMode) || defaultButtonIcon('editRecipe', isDarkMode),
     zurueck: getEffectiveIcon(buttonIcons, 'newVersionDescribing', isDarkMode) || defaultButtonIcon('newVersionDescribing', isDarkMode),
     analysieren: getEffectiveIcon(buttonIcons, 'newVersionWithText', isDarkMode) || defaultButtonIcon('newVersionWithText', isDarkMode),
   }[fabZustand];
   const fabLabel = {
     speichern: isAddUnitsMode ? t('einheitenSpeichern') : editId ? t('getraenkAktualisieren') : t('getraenkSpeichern'),
+    weblink: t('weinAnalyseOeffnen'),
     zurueck: t('weinAnalyseZurueck'),
     analysieren: t('weinAnalyseStarten'),
   }[fabZustand];
@@ -826,24 +839,6 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                     </button>
                   )}
                 </div>
-                {canWeinAnalyse && (
-                  <button
-                    type="button"
-                    className="drink-add-image-btn"
-                    onClick={() => {
-                      setWeblinkFehler('');
-                      setShowWeinAnalyse(true);
-                    }}
-                    title={t('weinAnalyseOeffnen')}
-                    aria-label={t('weinAnalyseOeffnen')}
-                  >
-                    {isBase64Image(getEffectiveIcon(buttonIcons, 'webImport', isDarkMode)) ? (
-                      <img src={getEffectiveIcon(buttonIcons, 'webImport', isDarkMode)} alt="" className="drink-add-image-icon-img" />
-                    ) : (
-                      getEffectiveIcon(buttonIcons, 'webImport', isDarkMode)
-                    )}
-                  </button>
-                )}
                 <label
                   htmlFor="drinkImageFile"
                   className="drink-add-image-btn"
@@ -1201,12 +1196,18 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
         {/* Runder Button unten rechts: Speichern; bei offener Wein-Analyse zurück zum Formular (ohne Link) bzw. analysieren */}
         <button
           type="button"
-          className={`drink-save-fab-button events-save-mobile-only${fabPressed ? ' pressed' : ''}${showWeinAnalyse ? ' version-describing' : ''}`}
+          className={`drink-save-fab-button events-save-mobile-only${fabPressed ? ' pressed' : ''}${showWeinAnalyse ? ' version-describing' : ''}${fabZustand !== 'speichern' ? ' ist-ki' : ''}`}
           onClick={(e) => {
             e.preventDefault();
             if (showWeinAnalyse) {
               e.stopPropagation();
               weinAnalyseWeiterRef.current?.();
+              return;
+            }
+            if (fabZustand === 'weblink') {
+              e.stopPropagation();
+              setWeblinkFehler('');
+              setShowWeinAnalyse(true);
               return;
             }
             if (formRef.current) {
