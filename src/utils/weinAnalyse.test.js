@@ -11,11 +11,15 @@ import {
 } from './weinAngaben';
 import { DRINK_CATEGORIES } from './drinkCategories';
 import { httpUrlAusEingabe, seitenName } from './importUrl';
-import { analysiereWeinUrl } from './weinAnalyseService';
+import { ANALYSE_TIMEOUT_MS, analysiereWeinUrl } from './weinAnalyseService';
 
 const mockCallable = jest.fn();
+const mockCallableOptionen = jest.fn();
 jest.mock('firebase/functions', () => ({
-  httpsCallable: (_functions, name) => (data) => mockCallable(name, data),
+  httpsCallable: (_functions, name, optionen) => {
+    mockCallableOptionen(name, optionen);
+    return (data) => mockCallable(name, data);
+  },
 }));
 jest.mock('../firebase', () => ({ functions: {} }));
 
@@ -169,6 +173,9 @@ describe('analysiereWeinUrl', () => {
     mockCallable.mockResolvedValue({ data: ANALYSE });
     await expect(analysiereWeinUrl('https://shop.example/keller-riesling')).resolves.toEqual(ANALYSE);
     expect(mockCallable).toHaveBeenCalledWith('analysiereWeinUrl', { url: 'https://shop.example/keller-riesling' });
+    // Die Function darf 120 s laufen (Browser-Rückfall); der Client wartet länger als sie.
+    expect(mockCallableOptionen).toHaveBeenCalledWith('analysiereWeinUrl', { timeout: ANALYSE_TIMEOUT_MS });
+    expect(ANALYSE_TIMEOUT_MS).toBeGreaterThan(120000);
   });
 
   test.each([

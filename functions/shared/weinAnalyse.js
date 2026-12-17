@@ -32,6 +32,17 @@ const MAX_GESCHMACK = 6;
 /** So viel Seitentext geht höchstens an Gemini. */
 const MAX_SEITENTEXT_ZEICHEN = 30000;
 const MAX_JSONLD_ZEICHEN = 8000;
+/**
+ * Weniger sichtbarer Text (ohne Navigation, Kopf- und Fußzeile) und kein Produkt in den strukturierten
+ * Daten: Die Seite ist eine leere Hülle, die ihren Inhalt erst per JavaScript lädt (z. B. jacques.de).
+ * Titel und Meta-Angaben nennen dort nur den Shop, sie zählen nicht als gelesen.
+ */
+const MIN_SICHTBAR_ZEICHEN = 200;
+/** Elemente, hinter denen im Seitentext ein Leerzeichen steht. */
+const BLOCK_ELEMENTE = 'address, article, aside, blockquote, br, dd, div, dl, dt, figcaption, h1, h2, h3, h4, h5, h6, ' +
+  'hr, li, main, ol, p, pre, section, table, td, th, tr, ul';
+/** @type-Werte von schema.org, die ein einzelnes Produkt beschreiben. */
+const PRODUKT_TYPEN = new Set(['product', 'productgroup', 'individualproduct', 'productmodel']);
 
 const enumSchema = (werte) => ({type: 'STRING', format: 'enum', enum: werte});
 
@@ -54,6 +65,7 @@ const WEIN_ANALYSE_PROMPT = `Du liest die Produktseite eines Weins oder Schaumwe
 
 Regeln:
 - erkannt: true nur, wenn die Seite genau EINEN bestimmten Wein oder Schaumwein zeigt. Bei Listen, Kategorieseiten, Startseiten, gesperrten Seiten (Cookie-Wand, Bot-Abwehr) oder anderen Getränken: false, dann alle Felder leer ("" bzw. []), art "kein_wein".
+- Maßgeblich ist das Hauptprodukt der Seite (Überschrift, Preis, Warenkorb). Weitere Weine, die daneben empfohlen werden („Das könnte dir auch gefallen“, „Kunden kauften auch“, „Passend dazu“, zuletzt angesehen), machen eine Produktseite nicht zur Liste und gehen nicht ins Datenblatt ein.
 - name: Erzeuger und Name des Weins, wie auf der Seite, z. B. "Weingut Keller Riesling trocken". Ohne Jahrgang, Preis, Flaschengröße und Shop-Zusätze.
 - art: weisswein, rotwein, rose, schaumwein (Sekt, Champagner, Crémant, Cava, Prosecco, Spumante, Pet Nat, Winzersekt), wein (Farbe unklar, z. B. Orange Wine) oder kein_wein.
 - herkunftsland: Ländercode nach ISO 3166-1 alpha-2 in Großbuchstaben (DE, FR, IT, ES, AT, PT …), sonst "".
@@ -74,9 +86,46 @@ Regeln:
 const sauber = (wert) => (typeof wert === 'string' ? wert.replace(/\s+/g, ' ').trim() : '');
 
 /**
+ * Ob ein @type-Wert ein Produkt ist ("Product", "schema:Product", "https://schema.org/Product" …).
+ * @param {*} typ
+ * @return {boolean}
+ */
+const istProduktTyp = (typ) => typeof typ === 'string' &&
+  PRODUKT_TYPEN.has(typ.trim().split(/[/:#]/).pop().toLowerCase());
+
+/**
+ * Ob strukturierte Daten (JSON-LD) ein Produkt beschreiben, auch verschachtelt (@graph, Listen,
+ * mainEntity). Nicht lesbares JSON wird nach dem Typ durchsucht.
+ * @param {string[]} bloecke - Inhalt der ld+json-Skripte
+ * @return {boolean}
+ */
+function hatJsonLdProdukt(bloecke) {
+  const gesehen = new Set();
+  const suche = (wert, tiefe) => {
+    if (!wert || typeof wert !== 'object' || tiefe > 6 || gesehen.has(wert)) return false;
+    gesehen.add(wert);
+    if (Array.isArray(wert)) return wert.some((eintrag) => suche(eintrag, tiefe + 1));
+    const typ = wert['@type'];
+    if ((Array.isArray(typ) ? typ : [typ]).some(istProduktTyp)) return true;
+    return Object.values(wert).some((eintrag) => suche(eintrag, tiefe + 1));
+  };
+  return bloecke.some((block) => {
+    try {
+      return suche(JSON.parse(block), 0);
+    } catch {
+      return /"@type"\s*:\s*\[?\s*"(?:[^"]*[/:#])?(?:Individual)?Product(?:Group|Model)?"/i.test(block);
+    }
+  });
+}
+
+/**
  * Das Wesentliche einer HTML-Seite als Text für Gemini: Titel, Beschreibungen aus den Meta-Angaben,
  * strukturierte Daten (JSON-LD, etwa schema.org/Product) und der sichtbare Text. Skripte, Stile,
  * Navigation und Fußzeile fallen weg.
+ *
+ * Leer bleibt der Text auch bei einer leeren Hülle: weniger als MIN_SICHTBAR_ZEICHEN sichtbarer Text
+ * und kein Produkt in den strukturierten Daten. Solche Seiten (JavaScript-Shops) nennen im Titel nur
+ * den Shop; die Analyse gilt dann als „Seite nicht gelesen“ und arbeitet mit der Adresse.
  * @param {string} html
  * @return {string} höchstens MAX_SEITENTEXT_ZEICHEN Zeichen, leer ohne verwertbaren Inhalt
  */
@@ -95,16 +144,20 @@ function seitenTextAusHtml(html) {
   ].filter((wert, index, alle) => wert && alle.indexOf(wert) === index);
   if (beschreibungen.length) teile.push(`Beschreibung: ${beschreibungen.join(' | ')}`);
 
-  const jsonLd = $('script[type="application/ld+json"]')
-      .map((_, el) => sauber($(el).text()))
+  const jsonLdBloecke = $('script[type="application/ld+json"]')
+      .map((_, el) => $(el).text())
       .get()
-      .filter(Boolean)
-      .join('\n')
-      .slice(0, MAX_JSONLD_ZEICHEN);
+      .filter((block) => block.trim());
+  const jsonLd = jsonLdBloecke.map(sauber).join('\n').slice(0, MAX_JSONLD_ZEICHEN);
   if (jsonLd) teile.push(`Strukturierte Daten: ${jsonLd}`);
 
+  // Nur der Body: Cheerio legt immer einen an, und der Text der Wurzel enthielte den Titel ein zweites Mal.
   $('script, style, noscript, svg, iframe, template, nav, footer, header, form').remove();
-  const sichtbar = sauber($('body').text() || $.root().text());
+  // Gerendertes HTML (React & Co.) hat zwischen Blöcken keinen Leerraum; ohne ihn klebten Überschrift
+  // und Text zusammen („GrauburgunderDer …“).
+  $('body').find(BLOCK_ELEMENTE).after(' ');
+  const sichtbar = sauber($('body').text());
+  if (sichtbar.length < MIN_SICHTBAR_ZEICHEN && !hatJsonLdProdukt(jsonLdBloecke)) return '';
   if (sichtbar) teile.push(`Seitentext: ${sichtbar}`);
   return teile.join('\n').slice(0, MAX_SEITENTEXT_ZEICHEN);
 }

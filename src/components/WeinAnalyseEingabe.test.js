@@ -139,6 +139,31 @@ describe('WeinAnalyseEingabe', () => {
     fireEvent.click(screen.getByRole('dialog'));
     expect(onCancel).not.toHaveBeenCalled();
   });
+  it('kein Wein erkannt: eigener Hinweis, wenn die Seite nicht lesbar war (z. B. JavaScript-Shop)', async () => {
+    const leer = { erkannt: false, name: '', art: 'kein_wein', herkunftsland: '', rebsorten: [], geschmacksprofil: [], geschaetzt: false };
+    mockAnalysiereWeinUrl.mockResolvedValueOnce({ ...leer, seiteGelesen: false });
+    const onErgebnis = jest.fn();
+    const { unmount } = renderWithProviders(
+      <WeinAnalyseEingabe initialUrl="https://www.jacques.de/p/14702" onCancel={jest.fn()} onErgebnis={onErgebnis} />
+    );
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Analysieren' })); });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Die Seite ließ sich nicht lesen, und aus dem Link allein war kein Wein zu erkennen.'
+    );
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Produktseite');
+    expect(onErgebnis).not.toHaveBeenCalled();
+    unmount();
+
+    // Gelesene Seite ohne einzelnen Wein (Liste, Kategorie): weiter der Hinweis auf die Produktseite.
+    mockAnalysiereWeinUrl.mockResolvedValueOnce({ ...leer, seiteGelesen: true });
+    renderWithProviders(
+      <WeinAnalyseEingabe initialUrl="https://www.jacques.de/rotweine" onCancel={jest.fn()} onErgebnis={jest.fn()} />,
+      { sprache: 'en' }
+    );
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Analyse' })); });
+    expect(screen.getByRole('alert')).toHaveTextContent('Try the link to the product page.');
+  });
+
   it('ist das Weblink-Feld: Schließen gibt den eingetragenen Link zurück, startFehler erscheint beim Öffnen', () => {
     const onCancel = jest.fn();
     renderWithProviders(

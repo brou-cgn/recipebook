@@ -6,6 +6,7 @@ const {HttpsError} = require('firebase-functions/v2/https');
 const net = require('net');
 const {launchBrowser} = require('../launchBrowser');
 const {istOeffentlicheAdresse, rohHost, abrufOeffentlich, schuetzeSeite} = require('./oeffentlicherAbruf');
+const {oeffneGeschuetzteSeite, akzeptiereConsent} = require('./browserSeite');
 const {transcribeVideoWithGemini, callGeminiTextAPI, callGeminiAPI} = require('./gemini');
 const {extractJsonLdRecipeCandidateFromHtml, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe} = require('./htmlExtraction');
 const {istUeberschrift, anzahlOhneUeberschriften} = require('./rezeptUeberschriften');
@@ -829,18 +830,8 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
   try {
     browser = await launchBrowser();
 
-    const page = await browser.newPage();
-    // Every request of the page only to public targets (Tech-Check S28).
-    await schuetzeSeite(page);
-    await page.setViewport({width: 1280, height: 800});
-    await page.evaluateOnNewDocument(() => {
-      Object.defineProperty(navigator, 'webdriver', {get: () => false});
-    });
-    await page.setUserAgent(
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
-        '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-    );
-    await page.setExtraHTTPHeaders({'Accept-Language': 'de-DE,de;q=0.9'});
+    // Every request of the page only to public targets (Tech-Check S28), desktop Chrome, German.
+    const page = await oeffneGeschuetzteSeite(browser);
 
     try {
       await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 30000});
@@ -850,55 +841,11 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
 
     await new Promise((resolve) => setTimeout(resolve, 2000));
 
-    // Dismiss consent banners (Usercentrics JS API)
-    try {
-      await page.evaluate(() => {
-        if (window.UC_UI && typeof window.UC_UI.acceptAllConsents === 'function') {
-          window.UC_UI.acceptAllConsents();
-        }
-      });
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      console.log(`[importRecipe:consent:uc_api] host=${hostname}`);
-    } catch (_) {
-      // ignore
-    }
-
-    // CSS selector consent dismissal
-    const cookieSelectors = [
-      'button[data-testid="uc-accept-all-button"]',
-      '#CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll',
-      '.borlabs-cookie-btn-accept-all',
-      'button[id*="accept"][id*="cookie"]',
-      'button[class*="accept-all"]',
-      'a.cmplz-btn.cmplz-accept',
-    ];
-    for (const selector of cookieSelectors) {
-      try {
-        await page.waitForSelector(selector, {timeout: 800});
-        await page.click(selector);
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        console.log(`[importRecipe:consent:selector] host=${hostname} sel=${selector}`);
-        break;
-      } catch (_) {
-        // try next
-      }
-    }
-
-    // Usercentrics shadow DOM
-    try {
-      await page.evaluate(() => {
-        const host = document.querySelector('#usercentrics-root');
-        if (host && host.shadowRoot) {
-          const btn = host.shadowRoot.querySelector(
-              'button[data-testid="uc-accept-all-button"]',
-          );
-          if (btn) btn.click();
-        }
-      });
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    } catch (_) {
-      // ignore
-    }
+    // Dismiss consent banners (Usercentrics API, known buttons, Usercentrics shadow DOM)
+    await akzeptiereConsent(page, {
+      beiApi: () => console.log(`[importRecipe:consent:uc_api] host=${hostname}`),
+      beiKnopf: (selector) => console.log(`[importRecipe:consent:selector] host=${hostname} sel=${selector}`),
+    });
 
     // Scroll to fragment if present
     try {
