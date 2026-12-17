@@ -17,22 +17,25 @@ const ohneUmbrueche = (wert) => wert.replace(/[\r\n]+/g, ' ');
  * bearbeiten“ (RecipeVersionDescribe im Rezeptformular): Formular unscharf dahinter, Link in der Pille am unteren
  * Rand, der runde Button der Seite ist „Weiter“ (continueRef): ohne Link zurück zum Formular, mit Link analysieren.
  * Ohne runden Button (Desktop) steht „Analysieren“ in der Pille.
+ * Die Pille ist zugleich das Weblink-Feld des Getränks: Beim Schließen bekommt onCancel den eingetragenen Link,
+ * das Formular übernimmt ihn (leer: kein Weblink) und speichert ihn mit „Speichern“.
  * Ein erkannter Wein geht an onErgebnis; das Formular übernimmt ihn (uebernimmWeinAnalyse in
  * src/utils/weinAngaben.js), die Person prüft und speichert selbst. Ohne erkannten Wein und bei Fehlern
  * bleibt die Eingabe offen, damit ein anderer Link probiert werden kann.
  *
  * @param {Object} props
- * @param {string} [props.initialUrl] - der gespeicherte Weblink des Getränks
- * @param {Function} props.onCancel
+ * @param {string} [props.initialUrl] - der Weblink des Getränks, wie er gerade im Formular steht
+ * @param {string} [props.startFehler] - Meldung beim Öffnen, z. B. ungültiger Weblink beim Speichern
+ * @param {(link: string) => void} props.onCancel - schließt; bekommt den eingetragenen Link
  * @param {(analyse: Object) => void} props.onErgebnis
  * @param {{current: ?Function}} [props.continueRef] - bekommt die Weiter-Aktion für den runden Button
  * @param {(hatText: boolean) => void} [props.onHasTextChange] - meldet, ob ein Link eingetragen ist
  * @param {() => boolean} [props.hasFab]
  */
-function WeinAnalyseEingabe({ initialUrl = '', onCancel, onErgebnis, continueRef, onHasTextChange, hasFab = hatFormularFab }) {
+function WeinAnalyseEingabe({ initialUrl = '', startFehler = '', onCancel, onErgebnis, continueRef, onHasTextChange, hasFab = hatFormularFab }) {
   const t = useTexte(getraenkeTexte);
   const [url, setUrl] = useState(() => ohneUmbrueche(initialUrl));
-  const [fehler, setFehler] = useState('');
+  const [fehler, setFehler] = useState(startFehler);
   const [laeuft, setLaeuft] = useState(false);
   // Nach dem Schließen kommt eine späte Antwort nicht mehr ins Formular. Beim Einhängen wieder auf true setzen:
   // StrictMode hängt im Dev-Modus einmal aus und wieder ein, sonst bliebe es false und jedes Ergebnis fiele weg.
@@ -77,11 +80,13 @@ function WeinAnalyseEingabe({ initialUrl = '', onCancel, onErgebnis, continueRef
     }
   };
 
+  const schliessen = () => onCancel(url.trim());
+
   // Runder Button: ohne Link zurück zum Formular, mit Link analysieren (wie im Rezeptformular).
   const weiter = () => {
     if (laeuft) return;
     if (hatText) starten();
-    else onCancel();
+    else schliessen();
   };
 
   useEffect(() => {
@@ -108,7 +113,7 @@ function WeinAnalyseEingabe({ initialUrl = '', onCancel, onErgebnis, continueRef
       weiterLabel={t('weinAnalyseStarten')}
       onWeiter={starten}
       onSubmit={starten}
-      onCancel={onCancel}
+      onCancel={schliessen}
       enterSendet
       feldAttribute={{
         inputMode: 'url',
