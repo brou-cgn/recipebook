@@ -589,6 +589,28 @@ describe('Konkrete Weine im Menü (Getränkekacheln statt Weinstil)', () => {
     expect(saveMenuWeinbegleitung).not.toHaveBeenCalled();
   });
 
+  it('Kachel im Querformat: Foto links, Temperatur mit Geschmacksprofil, ohne Foto das Symbol des Stils', () => {
+    const { menu, rezepte } = festtafel();
+    const riesling = { ...RIESLING, geschmacksprofil: ['mineralisch', 'trocken', 'unbekannt'] };
+    zeige({ menu: mitSnapshot(menu, rezepte), rezepte, nutzer: LESER, getraenke: [riesling, CHIANTI, CABERNET] });
+
+    const vorspeise = within(screen.getByRole('region', { name: 'Vorspeise' }));
+    const empfehlung = vorspeise.getByRole('button', { name: /Riesling vom Testweingut/ });
+    // Nur bekannte Begriffe, in der Reihenfolge des Formulars; der volle Text auch im Tooltip
+    const details = within(empfehlung).getByText('8–10 °C').parentElement;
+    expect(details).toHaveTextContent('8–10 °C · trocken, mineralisch');
+    expect(details).toHaveAttribute('title', 'trocken, mineralisch');
+    expect(empfehlung.querySelector('.weinbegleitung-kachel-bild img')).toHaveAttribute('src', 'https://bilder.test/riesling.jpg');
+    // Ohne Geschmacksprofil nur die Temperatur
+    const chianti = vorspeise.getByRole('button', { name: /Chianti Classico/ });
+    expect(within(chianti).getByText('16–18 °C').parentElement).toHaveTextContent(/^16–18 °C$/);
+
+    // Napa Cabernet hat kein eigenes Foto: das Glas des Stils statt des Kategoriebilds
+    const cabernet = within(screen.getByRole('region', { name: 'Hauptgang' })).getByRole('button', { name: /Napa Cabernet/ });
+    expect(cabernet.querySelector('img')).toBeNull();
+    expect(cabernet.querySelector('svg.wein-glas')).not.toBeNull();
+  });
+
   it('klappt die Kachel auf: Stil, als den die App den Wein einordnet, und die Gründe', () => {
     const { menu, rezepte } = festtafel();
     zeige({ menu: mitSnapshot(menu, rezepte), rezepte, nutzer: LESER, getraenke: ALLE });

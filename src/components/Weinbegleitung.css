@@ -318,29 +318,29 @@
   color: var(--color-on-accent);
 }
 
-/* Konkrete Weine im Menü: Getränkekacheln wie im Abschnitt „Drinks“ (.recipe-card.drink-card im
-   Raster .recipes-grid, MenuDetail.css), dazu Trinktemperatur und Empfehlung. Die ganze Kachel ist
-   ein Knopf, der die Gründe aufklappt. Textfarben mit zwei Klassen (Tech-Check A7). */
-.weinbegleitung-kacheln {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
+/* Konkrete Weine im Menü: Getränkekachel im Querformat wie die Karte der Getränkeübersicht
+   (Foto links als eigene Spalte über die Texthöhe, Name in der Farbe der Getränke, darunter
+   Temperatur mit Geschmacksprofil und das Label), untereinander wie die Weinzeilen. Die ganze
+   Kachel ist ein Knopf, der die Gründe aufklappt. Textfarben mit zwei Klassen (Tech-Check A7). */
 .weinbegleitung-kacheln .weinbegleitung-kachel {
   overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--color-surface-card);
 }
 
-.weinbegleitung-kacheln .recipe-card.weinbegleitung-kachel--empfehlung {
+.weinbegleitung-kacheln .weinbegleitung-kachel--empfehlung {
   background: var(--color-accent-tint);
 }
 
 .weinbegleitung-kachel .weinbegleitung-kachel-knopf {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
   width: 100%;
-  padding: 0;
+  min-height: 64px;
+  padding: 0.7rem 0.9rem;
   border: 0;
-  border-radius: 12px;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -348,49 +348,46 @@
   cursor: pointer;
 }
 
-/* Innen, weil die Kachel überlaufende Ränder abschneidet (getönte Empfehlung mit Radius) */
+/* Innen, weil die Kachel überlaufende Ränder abschneidet (Rahmen mit Radius) */
 .weinbegleitung-kachel .weinbegleitung-kachel-knopf:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: -2px;
 }
 
-.weinbegleitung-kachel .recipe-image {
-  display: block;
+/* Der Rahmen nimmt die Höhe des Textblocks ein; das Foto liegt absolut darin und wird ganz
+   gezeigt (contain), damit eine Flaschenaufnahme die Kachel nicht in die Höhe treibt. */
+.weinbegleitung-kachel .weinbegleitung-kachel-bild {
+  position: relative;
+  flex: 0 0 40px;
+  align-self: stretch;
+  min-height: 48px;
 }
 
-.weinbegleitung-kachel .weinbegleitung-kachel-inhalt {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 1rem;
+.weinbegleitung-kachel .weinbegleitung-kachel-bild img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
+/* Der Name bricht um wie in der Getränkeübersicht: Er ist das, woran man die Flasche erkennt. */
 .weinbegleitung-kachel .weinbegleitung-kachel-name {
-  margin: 0 0 0.35rem;
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: var(--color-text);
+  line-height: 1.3;
+  color: var(--color-events);
+  overflow-wrap: anywhere;
+}
+
+.weinbegleitung-kachel .weinbegleitung-kachel-details {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.weinbegleitung-kachel .weinbegleitung-kachel-temperatur {
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.weinbegleitung-kachel .weinbegleitung-gang-label {
-  font-size: 0.9rem;
-}
-
-.weinbegleitung-kachel .weinbegleitung-kachel-panel {
-  padding: 0 1rem 1rem;
-}
-
-.weinbegleitung-uebersicht .weinbegleitung-kacheln {
-  margin-top: 0.75rem;
-}
-
-.weinbegleitung-kopf-dessert .weinbegleitung-kacheln {
-  margin-top: 0.4rem;
+.weinbegleitung-kachel .weinbegleitung-gang-panel {
+  padding: 0 0.9rem 0.9rem;
 }

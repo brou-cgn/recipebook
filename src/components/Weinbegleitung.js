@@ -15,6 +15,8 @@ import { beispielText, labelText, regionName, stilName } from '../utils/weinbegl
 import { abschnittAnzeige } from '../utils/menuSections';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import weinTexte from '../i18n/texte/wein';
+import getraenkeTexte from '../i18n/texte/getraenke';
+import { bereinigeGeschmacksprofil } from '../utils/weinAngaben';
 import festtafelTexte from '../i18n/texte/festtafel';
 import './Weinbegleitung.css';
 
@@ -35,8 +37,9 @@ import './Weinbegleitung.css';
  * Weinzeilen und „Hier lieber Bier oder Wasser“, leer = eingebautes Glas. Das Glas im Kopf bleibt
  * das eingebaute (füllt sich beim Berechnen).
  * Konkrete Weine: Stehen im Menü Weine aus der Getränkeverwaltung, zeigen Gang und Kopf deren
- * Getränkekacheln (Bild, Name, Trinktemperatur, Empfehlung und Label) statt der Weinstile, wo einer
- * passt (`wein.weineFuer`, `wein.weineKopf` aus useMenueWeinbegleitung, konkreteWeine.js).
+ * Getränkekacheln statt der Weinstile, wo einer passt (`wein.weineFuer`, `wein.weineKopf` aus
+ * useMenueWeinbegleitung, konkreteWeine.js). Querformat wie die Weinzeilen und die Karte der
+ * Getränkeübersicht: Foto links, daneben Name, Trinktemperatur mit Geschmacksprofil, Empfehlung und Label.
  *
  * Texte aus wein.js in der geltenden Sprache (Mehrsprachigkeit PR 6g); Stile, Rebsorten, Regionen und
  * Labels über sprache.js, Standardnamen der Gänge über abschnittAnzeige. Der Snapshot bleibt deutsch.
@@ -264,20 +267,24 @@ function amBestenZu(option, t, tFesttafel) {
 }
 
 /**
- * Getränkekachel eines konkreten Weins (wie im Abschnitt „Drinks“: Bild und Name), dazu
- * Trinktemperatur seines Stils und Empfehlung mit Label, darunter optional ein Zusatz („Am besten
- * zu: …“). Antippen klappt den Stil, als den die App den Wein einordnet, und den Inhalt
- * (`children`, Gründe) auf.
+ * Getränkekachel eines konkreten Weins im Querformat (Eigentümer, 17.12.2026): wie die Karte der
+ * Getränkeübersicht Foto links und Name daneben, dazu Trinktemperatur seines Stils mit dem
+ * Geschmacksprofil, Empfehlung und Label, darunter optional ein Zusatz („Am besten zu: …“). Ohne
+ * eigenes Foto steht dort das Symbol des Stils wie in den Weinzeilen. Antippen klappt den Stil, als
+ * den die App den Wein einordnet, und den Inhalt (`children`, Gründe) auf.
  */
-function WeinKachel({ eintrag, zusatz = null, offen, onUmschalten, children }) {
+function WeinKachel({ eintrag, zusatz = null, icons = null, offen, onUmschalten, children }) {
   const panelId = sichereId('weinbegleitung-kachel', useId());
   const t = useTexte(weinTexte);
+  const tGetraenke = useTexte(getraenkeTexte);
   const { sprache } = useSprache();
   const { wein, label, istEmpfehlung, fixiert } = eintrag;
   const stil = getStil(eintrag.stilId);
-  const bild = wein.photoUrl || wein.imageUrl;
+  const profil = bereinigeGeschmacksprofil(wein.geschmacksprofil)
+    .map((id) => tGetraenke(`geschmack_${id}`))
+    .join(', ');
   return (
-    <li className={`recipe-card drink-card weinbegleitung-kachel${istEmpfehlung ? ' weinbegleitung-kachel--empfehlung' : ''}`}>
+    <li className={`weinbegleitung-kachel${istEmpfehlung ? ' weinbegleitung-kachel--empfehlung' : ''}`}>
       <button
         type="button"
         className="weinbegleitung-kachel-knopf"
@@ -285,14 +292,20 @@ function WeinKachel({ eintrag, zusatz = null, offen, onUmschalten, children }) {
         aria-controls={panelId}
         onClick={onUmschalten}
       >
-        {bild && (
-          <span className={`recipe-image${wein.photoUrl ? ' drink-card-photo' : ''}`}>
-            <img src={bild} alt="" />
+        {wein.photoUrl ? (
+          <span className="weinbegleitung-kachel-bild">
+            <img src={wein.photoUrl} alt="" loading="lazy" draggable="false" />
           </span>
+        ) : (
+          <WeinSymbol stil={stil} icons={icons} groesse={22} />
         )}
-        <span className="recipe-card-content weinbegleitung-kachel-inhalt">
+        <span className="weinbegleitung-gang-text">
           <span className="weinbegleitung-kachel-name">{wein.displayName}</span>
-          <span className="weinbegleitung-kachel-temperatur">{formatTemperatur(stil)}</span>
+          {/* Einzeilig wie das Profil der Getränkekarte; die Temperatur steht vorn und bleibt sichtbar */}
+          <span className="weinbegleitung-kachel-details" title={profil || undefined}>
+            <span className="weinbegleitung-nowrap">{formatTemperatur(stil)}</span>
+            {profil && ` · ${profil}`}
+          </span>
           <span className={`weinbegleitung-gang-label${label === LABEL_BEDINGT ? ' weinbegleitung-gang-label--bedingt' : ''}`}>
             {istEmpfehlung && `${t('empfehlung')} · `}
             {labelText(label, t)}
@@ -300,10 +313,11 @@ function WeinKachel({ eintrag, zusatz = null, offen, onUmschalten, children }) {
           </span>
           {zusatz && <span className="weinbegleitung-gang-zusatz">{zusatz}</span>}
         </span>
+        <Pfeil offen={offen} />
       </button>
 
       {offen && (
-        <div className="weinbegleitung-gang-panel weinbegleitung-kachel-panel" id={panelId}>
+        <div className="weinbegleitung-gang-panel" id={panelId}>
           <p className="weinbegleitung-region">{t('eingeordnetAls', { stil: stilName(stil, sprache) })}</p>
           {children}
         </div>
@@ -312,10 +326,10 @@ function WeinKachel({ eintrag, zusatz = null, offen, onUmschalten, children }) {
   );
 }
 
-/** Getränkekacheln mehrerer Weine im Raster der Rezeptkacheln. */
+/** Getränkekacheln mehrerer Weine untereinander wie die Weinzeilen. */
 function WeinKacheln({ label, children }) {
   return (
-    <ul className="recipes-grid weinbegleitung-kacheln" aria-label={label}>
+    <ul className="weinbegleitung-optionen weinbegleitung-kacheln" aria-label={label}>
       {children}
     </ul>
   );
@@ -325,7 +339,7 @@ function WeinKacheln({ label, children }) {
  * Konkrete Weine im Kopf („Ein Wein für alles“): je Farbe ein Wein für alle Gänge, aufgeklappt
  * Label und Gründe je Gang; Festlegen und Lösen wie bei den Weinstilen.
  */
-function EinWeinKopfKacheln({ wein, optionen }) {
+function EinWeinKopfKacheln({ wein, optionen, icons }) {
   const [offen, setOffen] = useState(null);
   const t = useTexte(weinTexte);
   const tFesttafel = useTexte(festtafelTexte);
@@ -337,6 +351,7 @@ function EinWeinKopfKacheln({ wein, optionen }) {
           key={option.wein.id}
           eintrag={option}
           zusatz={amBestenZu(option, t, tFesttafel)}
+          icons={icons}
           offen={offen === option.wein.id}
           onUmschalten={() => setOffen((vorher) => (vorher === option.wein.id ? null : option.wein.id))}
         >
@@ -371,7 +386,7 @@ function EinWeinKopfKacheln({ wein, optionen }) {
  * Konkrete Weine eines Gangs: Empfehlung und je Farbe der beste Wein der anderen Farbe;
  * Festlegen fixiert den Stil des Weins für den Gang.
  */
-function GangKacheln({ wein, gang, eintraege, label, darfTauschen }) {
+function GangKacheln({ wein, gang, eintraege, label, darfTauschen, icons }) {
   const [offen, setOffen] = useState(null);
   const t = useTexte(weinTexte);
   return (
@@ -380,6 +395,7 @@ function GangKacheln({ wein, gang, eintraege, label, darfTauschen }) {
         <WeinKachel
           key={eintrag.wein.id}
           eintrag={eintrag}
+          icons={icons}
           offen={offen === eintrag.wein.id}
           onUmschalten={() => setOffen((vorher) => (vorher === eintrag.wein.id ? null : eintrag.wein.id))}
         >
@@ -418,7 +434,7 @@ function EinWeinKopf({ wein, icons }) {
 
   return (
     <>
-      {konkret?.optionen && <EinWeinKopfKacheln wein={wein} optionen={konkret.optionen} />}
+      {konkret?.optionen && <EinWeinKopfKacheln wein={wein} optionen={konkret.optionen} icons={icons} />}
 
       {!konkret?.optionen && optionen.length > 0 && (
         <ul className="weinbegleitung-optionen" aria-label={t('einWeinAlleGaengeLabel')}>
@@ -474,7 +490,7 @@ function EinWeinKopf({ wein, icons }) {
           return (
             <div key={schluessel} className="weinbegleitung-kopf-dessert">
               <p className="weinbegleitung-kopf-abschnitt">{gangName}</p>
-              <GangKacheln wein={wein} gang={null} eintraege={dessertWeine} label={t('weinZu', { gang: gangName })} darfTauschen={false} />
+              <GangKacheln wein={wein} gang={null} eintraege={dessertWeine} label={t('weinZu', { gang: gangName })} darfTauschen={false} icons={icons} />
             </div>
           );
         }
@@ -560,7 +576,7 @@ export function WeinbegleitungGang({ wein, sektionIndex, sektionName, icons = nu
   if (konkreteWeine) {
     return (
       <div className="weinbegleitung-gang">
-        <GangKacheln wein={wein} gang={gang} eintraege={konkreteWeine} label={weineLabel} darfTauschen={darfTauschen} />
+        <GangKacheln wein={wein} gang={gang} eintraege={konkreteWeine} label={weineLabel} darfTauschen={darfTauschen} icons={icons} />
       </div>
     );
   }
