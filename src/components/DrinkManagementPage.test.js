@@ -375,8 +375,10 @@ describe('DrinkManagementPage', () => {
     );
 
     expect(screen.getByText('Craft-Bier')).toBeInTheDocument();
-    // The card meta should show "Kölsch · 500 ml" (gebindeinheit is hidden in the overview)
-    expect(screen.getByText(/500 ml/)).toBeInTheDocument();
+    // The card meta shows only the size "500 ml": the category is already the group header,
+    // gebindeinheit is hidden in the overview
+    const karte = screen.getByText('Craft-Bier').closest('.drink-list-item');
+    expect(karte.querySelector('.events-card-meta')).toHaveTextContent(/^500 ml$/);
     expect(screen.queryByText(/Flasche/)).not.toBeInTheDocument();
   });
 
@@ -1284,7 +1286,7 @@ describe('DrinkManagementPage: Herkunftsland, Rebsorte(n) und Geschmacksprofil',
     }));
   });
 
-  test('Liste zeigt Rebsorten, Geschmacksprofil und Land; Bearbeiten füllt die Felder', () => {
+  test('Karte zeigt Größen und Geschmacksprofil, aber weder Kategorie noch Rebsorten noch Land; Bearbeiten füllt die Felder', () => {
     render(
       <DrinkManagementPage
         currentUser={currentUser}
@@ -1301,7 +1303,13 @@ describe('DrinkManagementPage: Herkunftsland, Rebsorte(n) und Geschmacksprofil',
       />
     );
 
-    expect(screen.getByText('Riesling, Silvaner · fruchtbetont, aromatisch · Deutschland')).toBeInTheDocument();
+    const karte = screen.getByText('Gutsriesling').closest('.drink-list-item');
+    const profil = karte.querySelector('.drink-list-item-profil');
+    expect(profil).toHaveTextContent(/^fruchtbetont, aromatisch$/);
+    // Einzeilig mit „…“ (CSS), der volle Text steht im Tooltip
+    expect(profil).toHaveAttribute('title', 'fruchtbetont, aromatisch');
+    expect(karte).toHaveTextContent('750 ml');
+    expect(karte).not.toHaveTextContent(/Riesling,|Silvaner|Deutschland|Weißwein/);
 
     fireEvent.click(screen.getByText('Gutsriesling'));
     expect(rebsortenFelder().map((feld) => feld.value)).toEqual(['Riesling', 'Silvaner']);
@@ -1360,14 +1368,15 @@ describe('DrinkManagementPage: Herkunftsland, Rebsorte(n) und Geschmacksprofil',
       geschmacksprofil: ['fruchtbetont'],
     };
     const { unmount } = renderWithProviders(<DrinkManagementPage currentUser={currentUser} customDrinks={[wein]} />, { sprache: 'en' });
-    expect(screen.getByText('Riesling · fruit-forward · Germany')).toBeInTheDocument();
+    // Auf der Karte nur das Geschmacksprofil; das Land steht im Formular
+    expect(document.querySelector('.drink-list-item-profil')).toHaveTextContent(/^fruit-forward$/);
     fireEvent.click(screen.getByText('Gutsriesling'));
     expect(screen.getByText('Grape variety (varieties)')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Country of origin' })).toHaveDisplayValue('Germany');
     unmount();
 
     renderWithProviders(<DrinkManagementPage currentUser={currentUser} customDrinks={[wein]} />, { sprache: 'fr' });
-    expect(screen.getByText('Riesling · fruité · Allemagne')).toBeInTheDocument();
+    expect(document.querySelector('.drink-list-item-profil')).toHaveTextContent(/^fruité$/);
     fireEvent.click(screen.getByText('Gutsriesling'));
     expect(screen.getByText('Cépage(s)')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Profil gustatif' })).toBeInTheDocument();
