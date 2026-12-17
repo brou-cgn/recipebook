@@ -555,7 +555,15 @@ describe('Konkrete Weine im Menü (Getränkekacheln statt Weinstil)', () => {
   const CABERNET = getraenk('cabernet', 'Napa Cabernet', 'wein_rotwein', { rebsorten: ['Cabernet Sauvignon'], photoUrl: null, imageUrl: 'https://bilder.test/drinks.jpg' });
   const PORT = getraenk('port', 'Ruby Portwein', 'wein_rotwein');
   const PILS = getraenk('pils', 'Pils', 'bier_pils');
+  const ROSE = getraenk('rose', 'Rosé vom Testweingut', 'wein_rose');
+  const SEKT = getraenk('sekt', 'Winzersekt', 'sekt');
+  // „Wein“ ohne Farbe und ohne Rebsorte: keinem Stil zuordenbar
+  const OHNE_STIL = getraenk('hauswein', 'Hauswein', 'wein');
   const ALLE = [RIESLING, CHIANTI, CABERNET, PORT, PILS];
+  const zwischenmenue = () => ({
+    menu: { id: 'm3', authorId: 'u1', sections: [{ name: 'Zwischengang', recipeIds: ['extrem'] }, { name: 'Hauptgang', recipeIds: ['braten'] }] },
+    rezepte: [rezept('extrem', E3_EXTREM), rezept('braten', G5_RINDERSCHMORBRATEN)],
+  });
 
   it('zeigt je Gang die Getränkekacheln mit Temperatur und Empfehlung statt der Weinstile', () => {
     const { menu, rezepte } = festtafel();
@@ -625,15 +633,71 @@ describe('Konkrete Weine im Menü (Getränkekacheln statt Weinstil)', () => {
     expect(vorspeise.queryByRole('button', { name: /als Empfehlung festlegen/ })).not.toBeInTheDocument();
   });
 
-  it('bleibt bei den Weinstilen, wo keiner der Weine passt, und ohne Weinbegleitung bei nichts', () => {
+  // Eigentümer 17.12.2026 (offener Punkt (b)): Eigene Weine haben Vorrang. Früher blieben hier die
+  // Weinstile stehen, wo kein Wein S_MIN erreichte.
+  it('zeigt eigene Weine auch, wo keiner gut passt: „passt bedingt“, keine Empfehlung, darüber der bessere Stil', () => {
     const { menu, rezepte } = festtafel();
     zeige({ menu: mitSnapshot(menu, rezepte), rezepte, nutzer: LESER, getraenke: [CABERNET, PILS] });
 
-    // Cabernet zum Lachstatar erreicht S_MIN nicht: dort die Weinstile wie bisher
+    // Cabernet zum Lachstatar erreicht S_MIN nicht, kommt aber infrage
+    const vorspeise = within(screen.getByRole('region', { name: 'Vorspeise' }));
+    const [kachel] = within(vorspeise.getByRole('list', { name: 'Weine zu Vorspeise' })).getAllByRole('listitem');
+    expect(within(kachel).getByText('Napa Cabernet')).toBeInTheDocument();
+    expect(within(kachel).getByText('passt bedingt')).toBeInTheDocument();
+    expect(vorspeise.queryByText(/Empfehlung ·/)).not.toBeInTheDocument();
+    expect(vorspeise.getByText('Besser passt: Weißwein, leicht und frisch')).toBeInTheDocument();
+    // Die Weinstil-Optionen stehen dort nicht mehr
+    expect(vorspeise.queryByText('Rotwein, leicht')).not.toBeInTheDocument();
+
+    // Wo der Wein passt, wie bisher die Empfehlung ohne Hinweis
+    const hauptgang = within(screen.getByRole('region', { name: 'Hauptgang' }));
+    expect(hauptgang.getByText('Empfehlung · passt hervorragend')).toBeInTheDocument();
+    expect(hauptgang.queryByText(/Besser passt/)).not.toBeInTheDocument();
+  });
+
+  it('bleibt bei den Weinstilen, wo kein Wein infrage kommt oder keiner einem Stil zuordenbar ist', () => {
+    const { menu, rezepte } = festtafel();
+    zeige({ menu: mitSnapshot(menu, rezepte), rezepte, nutzer: LESER, getraenke: [PORT, PILS, OHNE_STIL] });
+
+    // Likörwein kommt zum Lachstatar nicht infrage, der Hauswein hat keinen Stil
     const vorspeise = within(screen.getByRole('region', { name: 'Vorspeise' }));
     expect(vorspeise.getByText('Weißwein, leicht und frisch')).toBeInTheDocument();
-    expect(vorspeise.queryByText('Napa Cabernet')).not.toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Hauptgang' })).getByText('Napa Cabernet')).toBeInTheDocument();
+    expect(vorspeise.queryByText('Ruby Portwein')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hauswein')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Besser passt/)).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Dessert' })).getByText('Ruby Portwein')).toBeInTheDocument();
+  });
+
+  it('zeigt eigene Weine zum Gang ohne passenden Stil mit „Hier lieber Bier oder Wasser“', () => {
+    const { menu, rezepte } = zwischenmenue();
+    zeige({ menu: mitSnapshot(menu, rezepte), rezepte, nutzer: LESER, getraenke: [CHIANTI, RIESLING] });
+
+    const zwischengang = within(screen.getByRole('region', { name: 'Zwischengang' }));
+    expect(zwischengang.getByText(/Hier lieber Bier oder Wasser\. Wer trotzdem Wein möchte:/)).toBeInTheDocument();
+    expect(zwischengang.getAllByRole('listitem').map((kachel) => within(kachel).getAllByText(/./)[0].textContent))
+      .toEqual(['Riesling vom Testweingut', 'Chianti Classico']);
+    expect(zwischengang.getAllByText('passt bedingt')).toHaveLength(2);
+    expect(zwischengang.queryByText(/Empfehlung ·/)).not.toBeInTheDocument();
+    expect(zwischengang.queryByText(/Besser passt/)).not.toBeInTheDocument();
+    // Keine Weinstil-Optionen daneben
+    expect(zwischengang.queryByText('Weißwein, leicht und frisch')).not.toBeInTheDocument();
+  });
+
+  it('zeigt auch nur Rosé oder nur Sekt', () => {
+    const { menu, rezepte } = festtafel();
+    const { unmount } = zeige({ menu: mitSnapshot(menu, rezepte), rezepte, nutzer: LESER, getraenke: [ROSE] });
+    let hauptgang = within(screen.getByRole('region', { name: 'Hauptgang' }));
+    expect(hauptgang.getByText('Rosé vom Testweingut')).toBeInTheDocument();
+    expect(hauptgang.getByText('passt bedingt')).toBeInTheDocument();
+    expect(hauptgang.getByText('Besser passt: Rotwein, kräftig')).toBeInTheDocument();
+    // Zur Vorspeise passt der Rosé gut: dort ist er die Empfehlung
+    expect(within(screen.getByRole('region', { name: 'Vorspeise' })).getByText('Empfehlung · passt gut')).toBeInTheDocument();
+    unmount();
+
+    zeige({ menu: mitSnapshot(menu, rezepte), rezepte, nutzer: LESER, getraenke: [SEKT] });
+    hauptgang = within(screen.getByRole('region', { name: 'Hauptgang' }));
+    expect(hauptgang.getByText('Winzersekt')).toBeInTheDocument();
+    expect(hauptgang.getByText('Besser passt: Rotwein, kräftig')).toBeInTheDocument();
   });
 
   it('zeigt ohne gespeicherte Weinbegleitung keine Kacheln', () => {
@@ -679,12 +743,58 @@ describe('Konkrete Weine im Menü (Getränkekacheln statt Weinstil)', () => {
     expect(within(rot).getByRole('heading', { name: 'Hauptgang: passt' })).toBeInTheDocument();
   });
 
-  it('Ein Wein für alles: ohne Wein für alle Gänge bleiben die Weinstile im Kopf', () => {
+  // Eigentümer 17.12.2026 (offener Punkt (b)): Früher blieben hier die Weinstile im Kopf stehen.
+  it('Ein Wein für alles: passt kein Wein zu allen Gängen gut, der eigene ohne Empfehlung und der bessere Stil', () => {
     const { menu, rezepte } = festtafel();
     zeige({ menu: mitSnapshot(menu, rezepte, { modus: 'einWein' }), rezepte, nutzer: LESER, getraenke: [RIESLING] });
     const kopf = within(screen.getByRole('region', { name: 'Weinbegleitung' }));
+    const alle = within(kopf.getByRole('list', { name: 'Ein Wein für alle Gänge' }));
+    expect(alle.getByText('Riesling vom Testweingut')).toBeInTheDocument();
+    expect(alle.getByText('passt bedingt')).toBeInTheDocument();
+    expect(kopf.getByText('Besser passt: Rotwein, mittelkräftig')).toBeInTheDocument();
+    expect(alle.queryByText(/Empfehlung ·/)).not.toBeInTheDocument();
+    // Die Weinstil-Optionen stehen dort nicht mehr
+    expect(alle.queryByText('Rotwein, mittelkräftig')).not.toBeInTheDocument();
+
+    // Dessert: der Riesling ohne Empfehlung, darüber der Stil des Gangs
+    const dessert = within(kopf.getByRole('list', { name: 'Wein zu Dessert' }));
+    expect(dessert.getByText('Riesling vom Testweingut')).toBeInTheDocument();
+    expect(dessert.getByText('passt bedingt')).toBeInTheDocument();
+    expect(kopf.getByText('Besser passt: Likörwein')).toBeInTheDocument();
+  });
+
+  it('Ein Wein für alles: ohne Wein, der für alle Gänge infrage kommt, bleiben die Weinstile im Kopf', () => {
+    const { menu, rezepte } = festtafel();
+    zeige({ menu: mitSnapshot(menu, rezepte, { modus: 'einWein' }), rezepte, nutzer: LESER, getraenke: [PORT] });
+    const kopf = within(screen.getByRole('region', { name: 'Weinbegleitung' }));
     expect(kopf.getByText('Rotwein, mittelkräftig')).toBeInTheDocument();
-    expect(kopf.queryByText('Riesling vom Testweingut')).not.toBeInTheDocument();
+    expect(kopf.queryByText(/Besser passt/)).not.toBeInTheDocument();
+    // Der Portwein bleibt beim Dessert, dort als Empfehlung
+    const dessert = within(kopf.getByRole('list', { name: 'Wein zu Dessert' }));
+    expect(dessert.getByText('Ruby Portwein')).toBeInTheDocument();
+    expect(dessert.getByText('Empfehlung · passt gut')).toBeInTheDocument();
+  });
+
+  it('Ein Wein für alles: Rosé im Kopf nur, wenn kein Rot- oder Weißwein infrage kommt', () => {
+    const { menu, rezepte } = festtafel();
+    const { unmount } = zeige({ menu: mitSnapshot(menu, rezepte, { modus: 'einWein' }), rezepte, nutzer: LESER, getraenke: [ROSE] });
+    let alle = within(screen.getByRole('list', { name: 'Ein Wein für alle Gänge' }));
+    expect(alle.getByText('Rosé vom Testweingut')).toBeInTheDocument();
+    expect(alle.getByText('passt bedingt')).toBeInTheDocument();
+    unmount();
+
+    zeige({ menu: mitSnapshot(menu, rezepte, { modus: 'einWein' }), rezepte, nutzer: LESER, getraenke: [ROSE, CHIANTI] });
+    alle = within(screen.getByRole('list', { name: 'Ein Wein für alle Gänge' }));
+    expect(alle.getByText('Chianti Classico')).toBeInTheDocument();
+    expect(alle.queryByText('Rosé vom Testweingut')).not.toBeInTheDocument();
+  });
+
+  it('Ein Wein für alles: am Gang ohne passenden Stil bleibt nur der Hinweis', () => {
+    const { menu, rezepte } = zwischenmenue();
+    zeige({ menu: mitSnapshot(menu, rezepte, { modus: 'einWein' }), rezepte, nutzer: LESER, getraenke: [CHIANTI, RIESLING] });
+    const zwischengang = within(screen.getByRole('region', { name: 'Zwischengang' }));
+    expect(zwischengang.getByText('Hier lieber Bier oder Wasser.')).toBeInTheDocument();
+    expect(zwischengang.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('Englisch: Einordnung in der Sprache der App', () => {

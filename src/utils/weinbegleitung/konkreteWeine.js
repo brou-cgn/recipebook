@@ -10,9 +10,13 @@
  *    (Rot, Weiß) der beste Wein der anderen Farbe, auch unter S_MIN („passt bedingt“).
  *  - „Ein Wein für alles“: je Farbe ein Wein für alle Nicht-Dessert-Gänge (waehleEinWeinStil),
  *    Empfehlung der gespeicherte gemeinsame Stil, sonst die Option mit dem höheren Minimum.
+ *    Rosé nur, wenn kein Rot- oder Weißwein (Sekt zählt als Weiß) zu allen Gängen infrage kommt.
  *    Dessert-Gänge behalten ihren eigenen Wein.
- * Erreicht kein Wein S_MIN (bzw. im Modus „Ein Wein“ das Minimum S_MIN über alle Gänge), bleibt
- * es bei den allgemeinen Weinstilen: Sie zeigen dann, was fehlt.
+ * Eigene Weine haben Vorrang (Eigentümer, 17.12.2026, offener Punkt (b)): Kommt ein Wein infrage
+ * (nurZu), erscheint er auch, wenn keiner S_MIN erreicht (bzw. im Modus „Ein Wein“ das Minimum
+ * S_MIN über alle Gänge). Dann ist keiner die Empfehlung, alle heißen „passt bedingt“, und die
+ * Anzeige nennt den besser passenden Weinstil. Nur wenn kein Wein infrage kommt, bleibt es bei
+ * den allgemeinen Weinstilen.
  *
  * Berechnet beim Anzeigen aus den aktuellen Gang-Profilen (gaengeAusMenue), nicht im Snapshot:
  * Weine kommen oft erst nach der Weinbegleitung dazu, und ein Event ändert seine Getränke live.
@@ -26,6 +30,9 @@ import { getStil } from './wissensbasis';
 
 const farbeVon = (eintrag) => getStil(eintrag.stilId)?.farbe || null;
 
+// Farbe der Rosé-Stile in stile.json (Sekt zählt dort als Weiß)
+const FARBE_ROSE = 'rose';
+
 const gruende = (stilId, bewertung, gang) => ermittleGruende(getStil(stilId), bewertung?.profil || gang.gang.profil);
 
 const sektion = (gang) => ({ sektionIndex: gang.sektionIndex, sektionName: gang.sektionName });
@@ -36,8 +43,9 @@ const sektion = (gang) => ({ sektionIndex: gang.sektionIndex, sektionName: gang.
  * @param {Array<Object>} weine - Weine mit `stilId` (weineMitStil)
  * @param {{bevorzugterStilId?: string|null, fixiert?: boolean}} [optionen] - Stil und Fixierung des
  *   gespeicherten Gangs
- * @returns {Array<Object>|null} Einträge (Empfehlung zuerst) mit wein, stilId, farbe, label,
- *   regelIds, istEmpfehlung, fixiert; null, wenn kein Wein infrage kommt oder S_MIN erreicht
+ * @returns {Array<Object>|null} Einträge (Empfehlung bzw. bester Wein zuerst) mit wein, stilId,
+ *   farbe, label, regelIds, istEmpfehlung, fixiert; ohne Wein ab S_MIN ist keiner die Empfehlung.
+ *   null, wenn kein Wein infrage kommt
  */
 export function weineFuerGang(gang, weine, { bevorzugterStilId = null, fixiert = false } = {}) {
   if (!gang || gang.gang?.status !== GANG_STATUS_OK || !Array.isArray(weine) || weine.length === 0) return null;
@@ -52,16 +60,18 @@ export function weineFuerGang(gang, weine, { bevorzugterStilId = null, fixiert =
       && (fixiert || eintrag.bewertung.score >= S_MIN))
     : null;
   const empfehlung = bevorzugt || (kandidaten[0] && istKandidat(kandidaten[0].bewertung) ? kandidaten[0] : null);
-  if (!empfehlung) return null;
+  // Ohne Empfehlung führt der beste Wein, welcher Farbe auch immer (auch Rosé)
+  const erster = empfehlung || kandidaten[0];
+  if (!erster) return null;
 
-  const empfehlungFarbe = farbeVon(empfehlung);
+  const ersteFarbe = farbeVon(erster);
   const optionen = OPTION_FARBEN
-    .filter((farbe) => farbe !== empfehlungFarbe)
-    .map((farbe) => kandidaten.find((eintrag) => eintrag !== empfehlung && farbeVon(eintrag) === farbe))
+    .filter((farbe) => farbe !== ersteFarbe)
+    .map((farbe) => kandidaten.find((eintrag) => eintrag !== erster && farbeVon(eintrag) === farbe))
     .filter(Boolean)
     .sort((a, b) => (b.bewertung.score - a.bewertung.score) || (a.index - b.index));
 
-  return [empfehlung, ...optionen].map((eintrag) => ({
+  return [erster, ...optionen].map((eintrag) => ({
     wein: eintrag.wein,
     stilId: eintrag.stilId,
     farbe: farbeVon(eintrag),
@@ -81,10 +91,11 @@ const nachMinimum = (a, b) => (b.minimum - a.minimum) || (b.summe - a.summe) || 
  * @param {{bevorzugterStilId?: string|null, fixiert?: boolean}} [optionen] - gespeicherter gemeinsamer
  *   Stil und ob ein Bearbeiter ihn festgelegt hat
  * @returns {{optionen: Array<Object>|null, desserts: Map<number, Array<Object>>}} optionen: je Farbe
- *   ein Wein (Empfehlung zuerst) mit wein, stilId, farbe, label (schwächster Gang), istEmpfehlung,
- *   fixiert, besteGaenge, gaenge (je Gang label und regelIds); null, wenn keiner zu allen Gängen
- *   passt. desserts: je sektionIndex eines Dessert-Gangs dessen Wein (wie weineFuerGang, nur
- *   die Empfehlung)
+ *   ein Wein (Empfehlung zuerst, sonst das höhere Minimum zuerst) mit wein, stilId, farbe, label
+ *   (schwächster Gang), istEmpfehlung, fixiert, besteGaenge, gaenge (je Gang label und regelIds);
+ *   erreicht keiner das Minimum S_MIN, ist keiner die Empfehlung; null, wenn keiner für alle Gänge
+ *   infrage kommt. desserts: je sektionIndex eines Dessert-Gangs dessen Wein (wie weineFuerGang,
+ *   nur der erste)
  */
 export function weineFuerEinWein(gaenge, weine, { bevorzugterStilId = null, fixiert = false } = {}) {
   const leer = { optionen: null, desserts: new Map() };
@@ -118,18 +129,23 @@ export function weineFuerEinWein(gaenge, weine, { bevorzugterStilId = null, fixi
     };
   }).filter(Boolean);
 
-  const optionen = OPTION_FARBEN
+  const jeFarbe = (farben) => farben
     .map((farbe) => waehleEinWeinStil(eintraege.filter((eintrag) => farbeVon(eintrag) === farbe)))
     .filter(Boolean)
     .sort(nachMinimum);
+  // Rosé nur, wenn kein Rot- oder Weißwein für alle Gänge infrage kommt (sonst kein Rosé im Kopf)
+  const rotWeiss = jeFarbe(OPTION_FARBEN);
+  const optionen = rotWeiss.length > 0 ? rotWeiss : jeFarbe([FARBE_ROSE]);
+  if (optionen.length === 0) return { optionen: null, desserts };
 
   const bevorzugt = bevorzugterStilId
     ? optionen.find((eintrag) => eintrag.stilId === bevorzugterStilId && (fixiert || eintrag.minimum >= S_MIN))
     : null;
-  const empfehlung = bevorzugt || (optionen[0] && optionen[0].minimum >= S_MIN ? optionen[0] : null);
-  if (!empfehlung) return { optionen: null, desserts };
+  const empfehlung = bevorzugt || (optionen[0].minimum >= S_MIN ? optionen[0] : null);
 
-  const reihenfolge = [empfehlung, ...optionen.filter((eintrag) => eintrag !== empfehlung)];
+  const reihenfolge = empfehlung
+    ? [empfehlung, ...optionen.filter((eintrag) => eintrag !== empfehlung)]
+    : optionen;
   return {
     optionen: reihenfolge.map((eintrag) => {
       const bester = Math.max(...eintrag.scores);

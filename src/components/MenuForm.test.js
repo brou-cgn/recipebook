@@ -582,6 +582,34 @@ describe('MenuForm - Drinks section manual drink selection', () => {
 });
 
 describe('MenuForm - linked event drinks display', () => {
+  test('ends "Lädt …" when the rules refuse the linked event – an editor opening someone else\'s menu', async () => {
+    mockSubscribeToEvent.mockImplementation((uid, eventId, callback, { onPermissionDenied }) => {
+      onPermissionDenied(Object.assign(new Error('denied'), { code: 'permission-denied' }));
+      return () => {};
+    });
+
+    render(
+      <MenuForm
+        menu={{
+          id: 'menu-1',
+          name: 'Testmenü',
+          sections: [{ name: 'Drinks', recipeIds: [], drinkIds: [] }],
+          eventId: 'event-1',
+          eventOwnerId: 'someone-else',
+        }}
+        recipes={recipes}
+        onSave={jest.fn()}
+        onCancel={jest.fn()}
+        currentUser={currentUser}
+        guestProfiles={guests}
+        customDrinks={customDrinks}
+      />
+    );
+
+    expect(await screen.findByText('Verknüpftes Event konnte nicht geladen werden.')).toBeInTheDocument();
+    expect(screen.queryByText('Lädt …')).not.toBeInTheDocument();
+  });
+
   test('shows the linked event\'s planned drinks in the Drinks section, not in the header', async () => {
     mockSubscribeToEvent.mockImplementation((uid, eventId, callback) => {
       callback({ id: 'event-1', eventName: 'Testparty', customDrinkIds: ['drink-cola'] });

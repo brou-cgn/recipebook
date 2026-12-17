@@ -37,9 +37,11 @@ import './Weinbegleitung.css';
  * Weinzeilen und „Hier lieber Bier oder Wasser“, leer = eingebautes Glas. Das Glas im Kopf bleibt
  * das eingebaute (füllt sich beim Berechnen).
  * Konkrete Weine: Stehen im Menü Weine aus der Getränkeverwaltung, zeigen Gang und Kopf deren
- * Getränkekacheln statt der Weinstile, wo einer passt (`wein.weineFuer`, `wein.weineKopf` aus
+ * Getränkekacheln statt der Weinstile, wo einer infrage kommt (`wein.weineFuer`, `wein.weineKopf` aus
  * useMenueWeinbegleitung, konkreteWeine.js). Querformat wie die Weinzeilen und die Karte der
  * Getränkeübersicht: Foto links, daneben Name, Trinktemperatur mit Geschmacksprofil, Empfehlung und Label.
+ * Ist keiner der Weine die Empfehlung (alle „passt bedingt“), steht darüber, was besser passt
+ * (`BesserPasstZeile`).
  *
  * Texte aus wein.js in der geltenden Sprache (Mehrsprachigkeit PR 6g); Stile, Rebsorten, Regionen und
  * Labels über sprache.js, Standardnamen der Gänge über abschnittAnzeige. Der Snapshot bleibt deutsch.
@@ -169,6 +171,28 @@ function HinweisZeile({ gang, mitOptionen, icons }) {
   }
   return null;
 }
+
+/**
+ * Über eigenen Weinen, von denen keiner die Empfehlung ist (Eigentümer, 17.12.2026): der besser
+ * passende Weinstil (Empfehlung des gespeicherten Gangs bzw. gemeinsamer Stil), beim Gang ohne
+ * passenden Stil „Hier lieber Bier oder Wasser“. Ohne beides keine Zeile.
+ */
+function BesserPasstZeile({ stilId = null, hinweis = null, icons }) {
+  const t = useTexte(weinTexte);
+  const { sprache } = useSprache();
+  const stil = getStil(stilId);
+  if (!stil) {
+    return hinweis === HINWEIS_KEIN_STIL ? <HinweisZeile gang={{ hinweis }} mitOptionen icons={icons} /> : null;
+  }
+  return (
+    <p className="weinbegleitung-gang-hinweis weinbegleitung-gang-hinweis--symbol">
+      <WeinSymbol stil={stil} icons={icons} groesse={22} />
+      {t('besserPasst', { stil: stilName(stil, sprache) })}
+    </p>
+  );
+}
+
+const ohneEmpfehlung = (eintraege) => !eintraege.some((eintrag) => eintrag.istEmpfehlung);
 
 function Pfeil({ offen }) {
   return (
@@ -337,7 +361,8 @@ function WeinKacheln({ label, children }) {
 
 /**
  * Konkrete Weine im Kopf („Ein Wein für alles“): je Farbe ein Wein für alle Gänge, aufgeklappt
- * Label und Gründe je Gang; Festlegen und Lösen wie bei den Weinstilen.
+ * Label und Gründe je Gang; Festlegen und Lösen wie bei den Weinstilen. Ohne Empfehlung darüber
+ * der gemeinsame Stil, der besser passt.
  */
 function EinWeinKopfKacheln({ wein, optionen, icons }) {
   const [offen, setOffen] = useState(null);
@@ -345,40 +370,43 @@ function EinWeinKopfKacheln({ wein, optionen, icons }) {
   const tFesttafel = useTexte(festtafelTexte);
   const darfAendern = wein.darfBearbeiten && !wein.arbeit;
   return (
-    <WeinKacheln label={t('einWeinAlleGaengeLabel')}>
-      {optionen.map((option) => (
-        <WeinKachel
-          key={option.wein.id}
-          eintrag={option}
-          zusatz={amBestenZu(option, t, tFesttafel)}
-          icons={icons}
-          offen={offen === option.wein.id}
-          onUmschalten={() => setOffen((vorher) => (vorher === option.wein.id ? null : option.wein.id))}
-        >
-          <h3 className="weinbegleitung-abschnitt">{t('warumPasst')}</h3>
-          {option.label === LABEL_BEDINGT && <p className="weinbegleitung-bedingt">{t('bedingtAlle')}</p>}
-          {option.gaenge.map((gang) => (
-            <div key={`${gang.sektionIndex}-${gang.sektionName}`} className="weinbegleitung-gruende-gang">
-              <h4 className="weinbegleitung-gruende-gang-titel">
-                {t('gangMitLabel', {
-                  gang: abschnittAnzeige(gang.sektionName, tFesttafel),
-                  label: (
-                    <span key="label" className={gang.label === LABEL_BEDINGT ? 'weinbegleitung-gang-label--bedingt' : undefined}>
-                      {labelText(gang.label, t)}
-                    </span>
-                  ),
-                })}
-              </h4>
-              <Gruende regelIds={gang.regelIds} mitQuellen={false} />
-            </div>
-          ))}
-          {!option.istEmpfehlung && darfAendern && (
-            <FestlegenKnopf name={option.wein.displayName} onClick={() => wein.alternativeWaehlen(null, option.stilId)} />
-          )}
-          {option.fixiert && darfAendern && <LoesenKnopf onClick={() => wein.fixierungLoesen(null)} />}
-        </WeinKachel>
-      ))}
-    </WeinKacheln>
+    <>
+      {ohneEmpfehlung(optionen) && <BesserPasstZeile stilId={wein.snapshot.gemeinsamerStilId} icons={icons} />}
+      <WeinKacheln label={t('einWeinAlleGaengeLabel')}>
+        {optionen.map((option) => (
+          <WeinKachel
+            key={option.wein.id}
+            eintrag={option}
+            zusatz={amBestenZu(option, t, tFesttafel)}
+            icons={icons}
+            offen={offen === option.wein.id}
+            onUmschalten={() => setOffen((vorher) => (vorher === option.wein.id ? null : option.wein.id))}
+          >
+            <h3 className="weinbegleitung-abschnitt">{t('warumPasst')}</h3>
+            {option.label === LABEL_BEDINGT && <p className="weinbegleitung-bedingt">{t('bedingtAlle')}</p>}
+            {option.gaenge.map((gang) => (
+              <div key={`${gang.sektionIndex}-${gang.sektionName}`} className="weinbegleitung-gruende-gang">
+                <h4 className="weinbegleitung-gruende-gang-titel">
+                  {t('gangMitLabel', {
+                    gang: abschnittAnzeige(gang.sektionName, tFesttafel),
+                    label: (
+                      <span key="label" className={gang.label === LABEL_BEDINGT ? 'weinbegleitung-gang-label--bedingt' : undefined}>
+                        {labelText(gang.label, t)}
+                      </span>
+                    ),
+                  })}
+                </h4>
+                <Gruende regelIds={gang.regelIds} mitQuellen={false} />
+              </div>
+            ))}
+            {!option.istEmpfehlung && darfAendern && (
+              <FestlegenKnopf name={option.wein.displayName} onClick={() => wein.alternativeWaehlen(null, option.stilId)} />
+            )}
+            {option.fixiert && darfAendern && <LoesenKnopf onClick={() => wein.fixierungLoesen(null)} />}
+          </WeinKachel>
+        ))}
+      </WeinKacheln>
+    </>
   );
 }
 
@@ -490,6 +518,7 @@ function EinWeinKopf({ wein, icons }) {
           return (
             <div key={schluessel} className="weinbegleitung-kopf-dessert">
               <p className="weinbegleitung-kopf-abschnitt">{gangName}</p>
+              {ohneEmpfehlung(dessertWeine) && <BesserPasstZeile stilId={gang.stilId} icons={icons} />}
               <GangKacheln wein={wein} gang={null} eintraege={dessertWeine} label={t('weinZu', { gang: gangName })} darfTauschen={false} icons={icons} />
             </div>
           );
@@ -571,11 +600,12 @@ export function WeinbegleitungGang({ wein, sektionIndex, sektionName, icons = nu
     && !(wein.snapshot.modus === MODUS_EIN_WEIN && gang.istDessert);
   const weineLabel = t('weineZu', { gang: abschnittAnzeige(sektionName, tFesttafel) });
 
-  // Konkrete Weine des Menüs statt der Weinstile, wenn einer zum Gang passt
+  // Konkrete Weine des Menüs statt der Weinstile, wenn einer für den Gang infrage kommt
   const konkreteWeine = wein.weineFuer?.(sektionIndex);
   if (konkreteWeine) {
     return (
       <div className="weinbegleitung-gang">
+        {ohneEmpfehlung(konkreteWeine) && <BesserPasstZeile stilId={gang.stilId} hinweis={gang.hinweis} icons={icons} />}
         <GangKacheln wein={wein} gang={gang} eintraege={konkreteWeine} label={weineLabel} darfTauschen={darfTauschen} icons={icons} />
       </div>
     );

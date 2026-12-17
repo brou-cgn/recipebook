@@ -16,6 +16,7 @@ import { scaleIngredient, combineIngredients, convertIngredientUnits, isWaterIng
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import { getDarkModePreference, getEffectiveIcon, getButtonIcons, getCustomLists, addMissingConversionEntries } from '../utils/customLists';
 import { subscribeToEvent, subscribeToCustomDrinks, getAllCustomDrinks, subscribeToGuestProfiles } from '../utils/eventsFirestore';
+import { darfEventLesen } from '../utils/eventLeserecht';
 import { mergePredefinedDrinks } from '../utils/drinkCategories';
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
 import { formatMenuGuestsFliesstext } from '../utils/guestPreferences';
@@ -181,36 +182,46 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     loadFavorites();
   }, [currentUser?.id]);
 
+  // Das verknüpfte Event dürfen nur sein Besitzer und Admins lesen (firestore.rules). Alle anderen
+  // abonnieren es gar nicht erst: Sie bekämen nur „permission-denied“, der Abschnitt „Drinks“ bliebe
+  // beim Laden stehen, und eine Fehlermeldung zum Event wäre für sie irreführend.
+  const eventLesbar = darfEventLesen(currentUser, menu.eventOwnerId);
+  // Fehlermeldung zum Event nur für den, der es lesen darf, und nie auf Freigabe-Seiten
+  const eventFehlerZeigen = Boolean(menu.eventId) && eventLesbar && !isSharedView;
+
   // Live-track the linked event's drinks, so changes made on the event side
   // (or synced back from another menu edit) show up immediately here too.
   useEffect(() => {
-    if (!menu.eventId || !menu.eventOwnerId) {
+    if (!menu.eventId || !menu.eventOwnerId || !eventLesbar) {
       setLinkedEvent(null);
       setLinkedEventCustomDrinks([]);
+      setLinkedEventLoading(false);
       return undefined;
     }
     setLinkedEventLoading(true);
     let firstEventSnapshot = true;
     let firstDrinksSnapshot = true;
+    // Lehnen die Regeln trotzdem endgültig ab (z. B. Rolle entzogen), endet das Laden ohne Getränke
+    const zugriffVerweigert = () => setLinkedEventLoading(false);
     const unsubEvent = subscribeToEvent(menu.eventOwnerId, menu.eventId, (event) => {
       setLinkedEvent(event);
       if (firstEventSnapshot) {
         firstEventSnapshot = false;
         if (!firstDrinksSnapshot) setLinkedEventLoading(false);
       }
-    });
+    }, { onPermissionDenied: zugriffVerweigert });
     const unsubDrinks = subscribeToCustomDrinks(menu.eventOwnerId, (drinks) => {
       setLinkedEventCustomDrinks(drinks);
       if (firstDrinksSnapshot) {
         firstDrinksSnapshot = false;
         if (!firstEventSnapshot) setLinkedEventLoading(false);
       }
-    });
+    }, { onPermissionDenied: zugriffVerweigert });
     return () => {
       unsubEvent();
       unsubDrinks();
     };
-  }, [menu.eventId, menu.eventOwnerId]);
+  }, [menu.eventId, menu.eventOwnerId, eventLesbar]);
 
   // Guests selected for this menu, used to show a "Gäste: ..." Fließtext on
   // the menu's recipe cards. Only resolvable when the viewer is the menu's
@@ -821,15 +832,17 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
               )
             : section.recipes.map((recipe) => ({ compositeId: `recipe:${recipe.id}`, type: 'recipe', recipe }));
 
-          // A Drinks section with nothing in it and no linked event has no content to
-          // show and no action to offer a viewer, so it's suppressed entirely rather
-          // than rendering an empty heading with a placeholder message underneath.
-          if (isDrinksSection && !hasCards && !menu.eventId && !isLoadingDrinks) {
+          // A Drinks section with nothing in it has no content to show and no action
+          // to offer a viewer, so it's suppressed entirely rather than rendering an
+          // empty heading with a placeholder message underneath. Only someone who may
+          // read the linked event (and not on a share page) still sees it, with the
+          // note that the event could not be loaded.
+          if (isDrinksSection && !hasCards && !isLoadingDrinks && !eventFehlerZeigen) {
             return null;
           }
 
           let emptyText = t('keineRezepte');
-          if (isDrinksSection && menu.eventId && !linkedEventLoading && !linkedEvent) {
+          if (isDrinksSection && eventFehlerZeigen && !linkedEventLoading && !linkedEvent) {
             emptyText = t('eventFehlt');
           }
           // Standardnamen (auch „Drinks“ und „Alle Rezepte“) in der geltenden Sprache, eigene Namen bleiben
