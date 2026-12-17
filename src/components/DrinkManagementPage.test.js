@@ -1156,3 +1156,215 @@ describe('DrinkManagementPage in anderer Sprache (Mehrsprachigkeit PR 6k)', () =
     expect(screen.getByText('1,5 l')).toBeInTheDocument();
   });
 });
+
+describe('DrinkManagementPage: Herkunftsland, Rebsorte(n) und Geschmacksprofil', () => {
+  const currentUser = { id: 'u1' };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetCustomLists.mockResolvedValue({ packageUnits: [] });
+    mockSaveCustomDrink.mockResolvedValue('new-id');
+  });
+
+  const neuesGetraenk = (name, kategorie) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Getränk anlegen' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Name/i }), { target: { value: name } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Getränkekategorie' }), { target: { value: kategorie } });
+  };
+
+  const rebsortenFelder = () => screen.getAllByRole('combobox', { name: /^Rebsorte \d+$/ });
+
+  test('Herkunftsland gibt es für jedes Getränk, gespeichert wird der Ländercode', async () => {
+    render(<DrinkManagementPage currentUser={currentUser} />);
+    neuesGetraenk('Dom Kölsch', 'bier_koelsch');
+
+    const land = screen.getByRole('combobox', { name: 'Herkunftsland' });
+    expect(within(land).getByRole('option', { name: 'Keine Angabe' })).toHaveValue('');
+    fireEvent.change(land, { target: { value: 'DE' } });
+    expect(land).toHaveDisplayValue('Deutschland');
+
+    // Rebsorten und Geschmacksprofil gibt es bei Bier nicht
+    expect(screen.queryByText('Rebsorte(n)')).toBeNull();
+    expect(screen.queryByText('Geschmacksprofil')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(mockSaveCustomDrink).toHaveBeenCalled());
+    expect(mockSaveCustomDrink.mock.calls[0][1]).toEqual(expect.objectContaining({
+      name: 'Dom Kölsch',
+      herkunftsland: 'DE',
+      rebsorten: [],
+      geschmacksprofil: [],
+    }));
+  });
+
+  test('ohne Angabe wird kein Herkunftsland gespeichert', async () => {
+    render(<DrinkManagementPage currentUser={currentUser} />);
+    neuesGetraenk('Hauswein', 'wein');
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(mockSaveCustomDrink).toHaveBeenCalled());
+    expect(mockSaveCustomDrink.mock.calls[0][1]).toEqual(expect.objectContaining({
+      herkunftsland: null,
+      rebsorten: [],
+      geschmacksprofil: [],
+    }));
+  });
+
+  test('Wein: mehrere Rebsorten und Geschmacksprofil werden bereinigt gespeichert', async () => {
+    render(<DrinkManagementPage currentUser={currentUser} />);
+    neuesGetraenk('Cuvée Weiß', 'wein_weisswein');
+
+    expect(screen.getByText('Rebsorte(n)')).toBeInTheDocument();
+    fireEvent.change(rebsortenFelder()[0], { target: { value: ' Riesling ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rebsorte hinzufügen' }));
+    fireEvent.change(rebsortenFelder()[1], { target: { value: 'Silvaner' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rebsorte hinzufügen' }));
+    fireEvent.change(rebsortenFelder()[2], { target: { value: 'riesling' } });
+    // Vorschläge über eine datalist
+    expect(rebsortenFelder()[0]).toHaveAttribute('list', 'drinkRebsortenVorschlaege');
+    expect(document.querySelector('#drinkRebsortenVorschlaege option[value="Grauburgunder"]')).not.toBeNull();
+
+    const fruchtbetont = screen.getByRole('button', { name: 'fruchtbetont' });
+    expect(fruchtbetont).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(fruchtbetont);
+    fireEvent.click(screen.getByRole('button', { name: 'aromatisch' }));
+    fireEvent.click(screen.getByRole('button', { name: 'trocken' }));
+    fireEvent.click(screen.getByRole('button', { name: 'trocken' }));
+    expect(fruchtbetont).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'trocken' })).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Herkunftsland' }), { target: { value: 'AT' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    await waitFor(() => expect(mockSaveCustomDrink).toHaveBeenCalled());
+    expect(mockSaveCustomDrink.mock.calls[0][1]).toEqual(expect.objectContaining({
+      kategorie: 'wein_weisswein',
+      herkunftsland: 'AT',
+      rebsorten: ['Riesling', 'Silvaner'],
+      geschmacksprofil: ['fruchtbetont', 'aromatisch'],
+    }));
+  });
+
+  test('Sekt fragt ebenfalls nach Rebsorte(n) und Geschmacksprofil', () => {
+    render(<DrinkManagementPage currentUser={currentUser} />);
+    neuesGetraenk('Winzersekt', 'sekt');
+    expect(screen.getByText('Rebsorte(n)')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Geschmacksprofil' })).toBeInTheDocument();
+  });
+
+  test('Wechsel von Wein zu einer anderen Kategorie speichert keine unsichtbaren Rebsorten', async () => {
+    render(
+      <DrinkManagementPage
+        currentUser={currentUser}
+        customDrinks={[{
+          id: 'w1',
+          ownerId: 'u1',
+          name: 'Versehen',
+          kategorie: 'wein_rotwein',
+          rebsorten: ['Merlot'],
+          geschmacksprofil: ['samtig'],
+          einheiten: [{ einheitsgroesse: 0.75 }],
+        }]}
+      />
+    );
+    fireEvent.click(screen.getByText('Versehen'));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Getränkekategorie' }), { target: { value: 'spirituosen' } });
+    expect(screen.queryByText('Rebsorte(n)')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(mockSaveCustomDrink).toHaveBeenCalled());
+    expect(mockSaveCustomDrink.mock.calls[0][1]).toEqual(expect.objectContaining({
+      kategorie: 'spirituosen',
+      rebsorten: [],
+      geschmacksprofil: [],
+    }));
+  });
+
+  test('Liste zeigt Rebsorten, Geschmacksprofil und Land; Bearbeiten füllt die Felder', () => {
+    render(
+      <DrinkManagementPage
+        currentUser={currentUser}
+        customDrinks={[{
+          id: 'w1',
+          ownerId: 'u1',
+          name: 'Gutsriesling',
+          kategorie: 'wein_weisswein',
+          herkunftsland: 'DE',
+          rebsorten: ['Riesling', 'Silvaner'],
+          geschmacksprofil: ['aromatisch', 'fruchtbetont'],
+          einheiten: [{ einheitsgroesse: 0.75 }],
+        }]}
+      />
+    );
+
+    expect(screen.getByText('Riesling, Silvaner · fruchtbetont, aromatisch · Deutschland')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Gutsriesling'));
+    expect(rebsortenFelder().map((feld) => feld.value)).toEqual(['Riesling', 'Silvaner']);
+    expect(screen.getByRole('button', { name: 'aromatisch' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'fruchtbetont' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'mineralisch' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('combobox', { name: 'Herkunftsland' })).toHaveValue('DE');
+  });
+
+  test('Getränk ohne die neuen Angaben zeigt keine zweite Zeile', () => {
+    render(
+      <DrinkManagementPage
+        currentUser={currentUser}
+        customDrinks={[{ id: 'b1', ownerId: 'u1', name: 'Pils', kategorie: 'bier_pils' }]}
+      />
+    );
+    expect(document.querySelector('.drink-list-item-profil')).toBeNull();
+  });
+
+  test('Rebsorte entfernen wirkt sofort, Rückgängig setzt sie an der alten Stelle wieder ein', () => {
+    render(<DrinkManagementPage currentUser={currentUser} />);
+    neuesGetraenk('Cuvée Rot', 'wein_rotwein');
+    fireEvent.change(rebsortenFelder()[0], { target: { value: 'Merlot' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rebsorte hinzufügen' }));
+    fireEvent.change(rebsortenFelder()[1], { target: { value: 'Cabernet Sauvignon' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rebsorte 1 entfernen' }));
+    expect(rebsortenFelder().map((feld) => feld.value)).toEqual(['Cabernet Sauvignon']);
+    expect(screen.getByRole('status')).toHaveTextContent('Rebsorte entfernt.');
+    // Die letzte Zeile bleibt zum Eintippen stehen
+    expect(screen.queryByRole('button', { name: /^Rebsorte \d entfernen$/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }));
+    expect(rebsortenFelder().map((feld) => feld.value)).toEqual(['Merlot', 'Cabernet Sauvignon']);
+  });
+
+  test('eine leere Rebsorten-Zeile verschwindet ohne Snackbar', () => {
+    render(<DrinkManagementPage currentUser={currentUser} />);
+    neuesGetraenk('Cuvée Rot', 'wein_rotwein');
+    fireEvent.change(rebsortenFelder()[0], { target: { value: 'Merlot' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rebsorte hinzufügen' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rebsorte 2 entfernen' }));
+    expect(rebsortenFelder().map((feld) => feld.value)).toEqual(['Merlot']);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  test('Englisch und Französisch: Land und Geschmacksprofil in der Sprache der App', () => {
+    const wein = {
+      id: 'w1',
+      ownerId: 'u1',
+      name: 'Gutsriesling',
+      kategorie: 'wein_weisswein',
+      herkunftsland: 'DE',
+      rebsorten: ['Riesling'],
+      geschmacksprofil: ['fruchtbetont'],
+    };
+    const { unmount } = renderWithProviders(<DrinkManagementPage currentUser={currentUser} customDrinks={[wein]} />, { sprache: 'en' });
+    expect(screen.getByText('Riesling · fruit-forward · Germany')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Gutsriesling'));
+    expect(screen.getByText('Grape variety (varieties)')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Country of origin' })).toHaveDisplayValue('Germany');
+    unmount();
+
+    renderWithProviders(<DrinkManagementPage currentUser={currentUser} customDrinks={[wein]} />, { sprache: 'fr' });
+    expect(screen.getByText('Riesling · fruité · Allemagne')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Gutsriesling'));
+    expect(screen.getByText('Cépage(s)')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Profil gustatif' })).toBeInTheDocument();
+  });
+});

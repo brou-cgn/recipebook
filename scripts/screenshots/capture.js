@@ -894,6 +894,19 @@ const SCREENS = [
       await shot();
     },
   },
+  {
+    // Getränkeformular eines Weins (seed.js): Herkunftsland, Rebsorte(n) als Zeilen mit Vorschlägen, Geschmacksprofil als Chips
+    name: 'getraenk-formular-wein',
+    fullPage: true,
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Events');
+      await page.getByRole('button', { name: 'Getränke verwalten', exact: true }).first().click();
+      await page.getByText('Riesling vom Testweingut', { exact: true }).first().click();
+      await page.locator('.drink-geschmack-chips').first().waitFor();
+      await pause(page);
+      await shot();
+    },
+  },
   // Die drei Verwaltungsseiten öffnen auf Desktop Knöpfe über der Liste, auf dem Handy schwebende
   // Knöpfe; beide tragen denselben Namen
   ...[['event-getraenke', 'Getränke verwalten'], ['event-gaeste', 'Gäste verwalten'], ['event-wichteln', 'Wichteln']].map(([name, label]) => ({
