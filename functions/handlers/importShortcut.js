@@ -15,6 +15,7 @@ const {getConfiguredImportLists, FALLBACK_CUISINE_TYPES, FALLBACK_MEAL_CATEGORIE
 const {geminiApiKey} = require('../shared/secrets');
 const {mitUeberschriften, anzahlOhneUeberschriften} = require('../shared/rezeptUeberschriften');
 const {minutenAus, kochdauerAus} = require('../shared/kochdauer');
+const {freigegebeneRezepteVerlinken} = require('../shared/rezeptVerlinkung');
 const {authenticateShortcutRequest, enforceShortcutAiLimit} = require('../shared/shortcutAuth');
 
 /**
@@ -735,7 +736,10 @@ function validateAndNormaliseRecipeInput(body) {
  *   speisekategorie/category{string}   Optional – meal category
  *   kulinarik / cuisine     {string|string[]} Optional – cuisine type(s)
  *   tags                    {string[]} Optional – tags
- *   notizen / notes         {string}   Optional – additional notes
+ *   notizen / notes         {string}   Optional – additional notes. Ein Freigabe-Link auf ein
+ *                            Rezept der App (https://broubook.web.app/share/<id>) verlinkt
+ *                            die Zutat, die wie dieses Rezept heißt (shared/rezeptVerlinkung.js);
+ *                            ein solcher Link darf auch in der Zutat selbst stehen.
  *   url / sourceUrl / quelle{string}   Optional – Quelle (http/https), wird als
  *                            Link im Rezept angezeigt, nicht abgerufen
  *
@@ -747,7 +751,8 @@ function validateAndNormaliseRecipeInput(body) {
  * normal review flow can be attached/shared.
  *
  * Returns:
- *   200 { success: true, recipeId: string, shareUrl: string }
+ *   200 { success: true, recipeId: string, shareUrl: string,
+ *         verlinkteRezepte: [{recipeId, title, zutat}] }  – über Freigabe-Links verlinkte Zutaten
  *   400 { success: false, error: string }
  *   401 { success: false, error: string, requiredHeaders?: string[] }
  *   403 { success: false, error: string }
@@ -819,6 +824,17 @@ exports.addRecipeViaAPI = onRequest(
         if (kulinarikVorschlag.length > 0) recipeData.kulinarikVorschlag = kulinarikVorschlag;
       }
 
+      // Freigabe-Links auf Rezepte der App (z. B. in den Notizen) machen die passende Zutat zur
+      // Rezept-Zutat, die in der App aufs Rezept führt. Ohne Treffer oder bei einem Fehler bleibt sie Text.
+      let verlinkteRezepte = [];
+      try {
+        const verlinkung = await freigegebeneRezepteVerlinken(db, recipeData);
+        recipeData.ingredients = verlinkung.ingredients;
+        verlinkteRezepte = verlinkung.verlinkt;
+      } catch (err) {
+        console.warn('addRecipeViaAPI: Freigabe-Links nicht aufgelöst:', err);
+      }
+
       // --- Save to Firestore ---
       try {
         const now = FieldValue.serverTimestamp();
@@ -871,6 +887,7 @@ exports.addRecipeViaAPI = onRequest(
           success: true,
           recipeId: docRef.id,
           shareUrl: `https://broubook.web.app/share/${shareId}`,
+          verlinkteRezepte,
         });
       } catch (err) {
         console.error('addRecipeViaAPI: Firestore error:', err);

@@ -16,7 +16,9 @@ const TOKEN_DOC = {hash: crypto.createHash('sha256').update(TOKEN_SECRET).digest
 // `pinDoc` ein übrig gebliebenes Dokument des abgeschafften PINs,
 // `scanCount` der heutige Stand des KI-Tageszählers (null = noch kein Scan heute),
 // `limitCheckFails` lässt die Transaktion des Tageszählers scheitern.
-function loadFunctions({userData, tokenDoc = TOKEN_DOC, pinDoc = null, scanCount = null, limitCheckFails = false}) {
+// `sharedRecipes` ordnet shareId -> {id, title} zu (Rezepte, auf die ein Freigabe-Link zeigt).
+function loadFunctions({userData, tokenDoc = TOKEN_DOC, pinDoc = null, scanCount = null, limitCheckFails = false,
+  sharedRecipes = {}}) {
   require('./testSupport').purgeFunctionsCache();
   const Module = require('module');
   const originalLoad = Module._load;
@@ -32,6 +34,16 @@ function loadFunctions({userData, tokenDoc = TOKEN_DOC, pinDoc = null, scanCount
       });
     },
     collection: (name) => ({
+      where: (_field, _op, value) => ({
+        limit: () => ({
+          get: async () => {
+            const rezept = name === 'recipes' ? sharedRecipes[value] : null;
+            return rezept ?
+              {empty: false, docs: [{id: rezept.id, data: () => ({title: rezept.title})}]} :
+              {empty: true, docs: []};
+          },
+        }),
+      }),
       add: async (data) => {
         saved.push({name, data});
         return {id: 'r1'};
@@ -383,4 +395,41 @@ test('addRecipeViaAPI: ohne url kein sourceUrl, ungültige url -> 400', async ()
   await mod.addRecipeViaAPI(makeReq({body: {...API_RECIPE, url: 'javascript:alert(1)'}}), res);
   assert.equal(res.statusCode, 400);
   assert.equal(saved.filter((e) => e.name === 'recipes').length, 0);
+});
+
+test('addRecipeViaAPI: Freigabe-Link in den Notizen verlinkt die passende Zutat aufs Rezept', async () => {
+  const shareId = '1cf2634c-c0ee-4c53-95d1-e87020dc70dd';
+  const {mod, saved} = loadFunctions({
+    userData: {role: 'edit'},
+    sharedRecipes: {[shareId]: {id: 'sirup1', title: 'Glühweinsirup'}},
+  });
+  const res = makeRes();
+  const notizen = `Alkoholfreier Punsch.\n\nRezept für den Glühweinsirup: https://broubook.web.app/share/${shareId}`;
+  await mod.addRecipeViaAPI(makeReq({body: {
+    title: 'Kinderpunsch mit Glühweinsirup',
+    portionen: 5,
+    ingredients: ['500 ml Wasser', '625 ml naturtrüber Apfelsaft', '100 ml Glühweinsirup', '1 Orange'],
+    steps: ['Den Glühweinsirup in den Apfelsaft rühren.'],
+    notizen,
+  }}), res);
+  assert.equal(res.statusCode, 200);
+  const recipe = saved.find((e) => e.name === 'recipes').data;
+  assert.deepEqual(recipe.ingredients,
+      ['500 ml Wasser', '625 ml naturtrüber Apfelsaft', '100 ml #recipe:sirup1:Glühweinsirup', '1 Orange']);
+  // Die Notizen bleiben, wie sie kamen.
+  assert.equal(recipe.notizen, notizen);
+  assert.deepEqual(res.body.verlinkteRezepte,
+      [{recipeId: 'sirup1', title: 'Glühweinsirup', zutat: '100 ml Glühweinsirup'}]);
+});
+
+test('addRecipeViaAPI: Freigabe-Link ohne Rezept dahinter lässt die Zutaten unverändert', async () => {
+  const {mod, saved} = loadFunctions({userData: {role: 'edit'}});
+  const res = makeRes();
+  await mod.addRecipeViaAPI(makeReq({body: {
+    ...API_RECIPE,
+    notizen: 'Dazu passt https://broubook.web.app/share/gibt-es-nicht-123',
+  }}), res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(saved.find((e) => e.name === 'recipes').data.ingredients, API_RECIPE.ingredients);
+  assert.deepEqual(res.body.verlinkteRezepte, []);
 });
