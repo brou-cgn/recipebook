@@ -305,6 +305,21 @@
   color: var(--color-text-muted);
 }
 
+/* Im Kopf („Ein Wein für alles“) steht „Besser passt“ unter dem Umschalter bzw. unter „Dessert“, nicht
+   unter einer Gang-Überschrift: ohne den negativen Abstand nach oben, sonst schiebt sich die Zeile
+   darunter (Eigentümer 17.12.2026). Zur Kachelliste darunter der Abstand wie am Gang. */
+.weinbegleitung-uebersicht .weinbegleitung-gang-hinweis {
+  margin: 0.75rem 0 0;
+}
+
+.weinbegleitung-kopf-dessert .weinbegleitung-gang-hinweis {
+  margin-top: 0.4rem;
+}
+
+.weinbegleitung-uebersicht .weinbegleitung-gang-hinweis + .weinbegleitung-optionen {
+  margin-top: 0.4rem;
+}
+
 /* „Hier lieber Bier oder Wasser“ mit Symbol (Button-Icon weinKeinStil oder leeres Glas) */
 .weinbegleitung-gang-hinweis--symbol {
   display: flex;

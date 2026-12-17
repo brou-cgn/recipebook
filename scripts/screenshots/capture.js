@@ -914,21 +914,31 @@ const SCREENS = [
       }
     },
   })),
-  // Eigene Weine, die nicht gut passen (Eigentümer 17.12.2026, offener Punkt (b) der Weinbegleitung): Nur der
-  // Spätburgunder steht im Abschnitt „Drinks“. Wo er keinen guten Partner abgibt, erscheint er trotzdem, ohne
+  // Eigene Weine, die nicht gut passen (Eigentümer 17.12.2026, offener Punkt (b) der Weinbegleitung): Nur ein
+  // Rotwein steht im Abschnitt „Drinks“. Wo er keinen guten Partner abgibt, erscheint er trotzdem, ohne
   // Empfehlung und als „passt bedingt“, darüber der besser passende Weinstil bzw. „Hier lieber Bier oder Wasser“.
-  // Vor der Entscheidung standen dort die allgemeinen Weinstile.
-  {
-    name: 'menue-weinbegleitung-weine-bedingt',
+  // Vor der Entscheidung standen dort die allgemeinen Weinstile. Im Modus „Ein Wein für alles“ ein kräftiger Rotwein,
+  // der auch zur Vorspeise nur bedingt passt: „Besser passt“ steht unter dem Umschalter, und beim Nachtisch steht
+  // nicht noch einmal derselbe Wein, sondern dessen Weinstil (Eigentümer 17.12.2026: Die Zeile überlappte den
+  // Umschalter bzw. „Dessert“, der Wein stand doppelt).
+  ...[
+    {
+      name: 'menue-weinbegleitung-weine-bedingt', einWein: false, id: 'getraenk-spaetburgunder', farbe: '#5a1424', text: 'Pinot',
+      daten: { name: 'Spätburgunder vom Testweingut', rebsorten: ['Spätburgunder'], geschmacksprofil: ['trocken', 'fruchtbetont'] },
+    },
+    {
+      name: 'menue-weinbegleitung-weine-bedingt-ein-wein', einWein: true, id: 'getraenk-douro', farbe: '#3d0f1c', text: 'Douro',
+      daten: { name: 'Douro vom Testweingut', rebsorten: ['Touriga Nacional'], geschmacksprofil: ['trocken', 'vollmundig'] },
+    },
+  ].map(({ name, einWein, id, farbe, text, daten }) => ({
+    name,
     fullPage: true,
     run: async (page, shot) => {
       const uid = await accountUid();
-      const id = 'getraenk-spaetburgunder';
       try {
         await setDoc(`users/${uid}/customDrinks/${id}`, {
-          name: 'Spätburgunder vom Testweingut', kategorie: 'wein_rotwein', rebsorten: ['Spätburgunder'],
-          geschmacksprofil: ['trocken', 'fruchtbetont'], einheiten: [{ einheitsgroesse: 0.75 }],
-          image: { url: flaschenFoto('#5a1424', 'Pinot'), thumbnailUrl: flaschenFoto('#5a1424', 'Pinot') },
+          ...daten, kategorie: 'wein_rotwein', einheiten: [{ einheitsgroesse: 0.75 }],
+          image: { url: flaschenFoto(farbe, text), thumbnailUrl: flaschenFoto(farbe, text) },
           createdAt: SEED_NOW.toISOString(),
         });
         await patchDoc('menus/menu-sonntag', {
@@ -940,6 +950,10 @@ const SCREENS = [
         await page.locator('.drink-card-photo').first().waitFor();
         await page.getByRole('button', { name: 'Weinbegleitung erstellen' }).click();
         await page.locator('.weinbegleitung-kachel').first().waitFor();
+        if (einWein) {
+          await page.getByRole('button', { name: 'Ein Wein für alles' }).click();
+          await page.locator('.weinbegleitung-uebersicht .weinbegleitung-kachel').first().waitFor();
+        }
         await pause(page, 1000);
         await shot();
       } finally {
@@ -947,7 +961,7 @@ const SCREENS = [
         await deleteDoc(`users/${uid}/customDrinks/${id}`);
       }
     },
-  },
+  })),
   // Menü mit einem verknüpften Event, das dem Betrachter nicht gehört: Lesen dürfen es laut firestore.rules nur
   // der Besitzer und Admins. Das Testkonto ist dafür vorübergehend Bearbeiter (edit) statt Admin, das Event gehört
   // einem anderen Konto. Früher stand im Abschnitt „Drinks“ endlos „Getränke werden geladen …“ statt des

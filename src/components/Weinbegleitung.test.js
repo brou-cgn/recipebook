@@ -756,11 +756,25 @@ describe('Konkrete Weine im Menü (Getränkekacheln statt Weinstil)', () => {
     // Die Weinstil-Optionen stehen dort nicht mehr
     expect(alle.queryByText('Rotwein, mittelkräftig')).not.toBeInTheDocument();
 
-    // Dessert: der Riesling ohne Empfehlung, darüber der Stil des Gangs
+    // Dessert: Der Riesling steht schon im Kopf und erscheint dort nicht noch einmal (Eigentümer
+    // 17.12.2026, „warum taucht der Weißwein doppelt auf?“); es bleibt der Weinstil des Gangs.
+    expect(kopf.getAllByText('Riesling vom Testweingut')).toHaveLength(1);
     const dessert = within(kopf.getByRole('list', { name: 'Wein zu Dessert' }));
-    expect(dessert.getByText('Riesling vom Testweingut')).toBeInTheDocument();
-    expect(dessert.getByText('passt bedingt')).toBeInTheDocument();
-    expect(kopf.getByText('Besser passt: Likörwein')).toBeInTheDocument();
+    expect(dessert.getByText('Likörwein')).toBeInTheDocument();
+    expect(kopf.queryByText('Besser passt: Likörwein')).not.toBeInTheDocument();
+  });
+
+  it('Ein Wein für alles: zum Dessert ein anderer eigener Wein als im Kopf', () => {
+    const { menu, rezepte } = festtafel();
+    zeige({ menu: mitSnapshot(menu, rezepte, { modus: 'einWein' }), rezepte, nutzer: LESER, getraenke: [RIESLING, CHIANTI, CABERNET] });
+    const kopf = within(screen.getByRole('region', { name: 'Weinbegleitung' }));
+    const alle = within(kopf.getByRole('list', { name: 'Ein Wein für alle Gänge' }));
+    expect(alle.getAllByRole('listitem').map((kachel) => within(kachel).getAllByText(/./)[0].textContent))
+      .toEqual(['Chianti Classico', 'Riesling vom Testweingut']);
+    const dessert = within(kopf.getByRole('list', { name: 'Wein zu Dessert' }));
+    expect(dessert.getByText('Napa Cabernet')).toBeInTheDocument();
+    expect(dessert.queryByText('Riesling vom Testweingut')).not.toBeInTheDocument();
+    expect(dessert.queryByText('Chianti Classico')).not.toBeInTheDocument();
   });
 
   it('Ein Wein für alles: ohne Wein, der für alle Gänge infrage kommt, bleiben die Weinstile im Kopf', () => {
