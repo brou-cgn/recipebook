@@ -1,8 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTexte } from '../contexts/SpracheContext';
 import { findeText } from '../i18n/texte';
 import rezeptansichtTexte, { VERSION_MELDUNGEN } from '../i18n/texte/rezeptansicht';
-import './RecipeVersionDescribe.css';
+import KiEingabeOverlay from './KiEingabeOverlay';
 
 const MAX_LENGTH = 2000;
 
@@ -75,36 +75,6 @@ function RecipeVersionDescribe({ onApply, onSkip, onCancel, continueRef, onHasTe
   const t = useTexte(rezeptansichtTexte);
   const texte = MODUS_TEXTE[modus] || MODUS_TEXTE.version;
 
-  const textareaRef = useRef(null);
-  const overlayRef = useRef(null);
-
-  // Rezept dahinter bleibt stehen, solange das Textfeld offen ist. Nativ
-  // registriert, weil React touchmove/wheel passiv einhängt (preventDefault
-  // wirkte sonst nicht). Das Textfeld selbst darf weiter scrollen.
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const overlay = overlayRef.current;
-    const block = (e) => {
-      if (!e.target.closest?.('.version-describe-textarea')) e.preventDefault();
-    };
-    overlay?.addEventListener('touchmove', block, { passive: false });
-    overlay?.addEventListener('wheel', block, { passive: false });
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      overlay?.removeEventListener('touchmove', block);
-      overlay?.removeEventListener('wheel', block);
-    };
-  }, []);
-
-  // Pille wächst mit dem Text (mindestens 2 Zeilen Platz, danach nach Bedarf).
-  useLayoutEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    if (el.scrollHeight > 0) el.style.height = `${el.scrollHeight}px`;
-  }, [text]);
-
   const trimmed = text.trim();
   const hasText = trimmed.length > 0;
   useEffect(() => {
@@ -113,13 +83,6 @@ function RecipeVersionDescribe({ onApply, onSkip, onCancel, continueRef, onHasTe
   }, [hasText]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const canSubmit = hasText && !isApplying;
-
-  const [fabVisible, setFabVisible] = useState(hasFab);
-  useEffect(() => {
-    const onResize = () => setFabVisible(hasFab());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [hasFab]);
 
   const submit = async () => {
     if (!canSubmit) return;
@@ -131,11 +94,6 @@ function RecipeVersionDescribe({ onApply, onSkip, onCancel, continueRef, onHasTe
       setError({ meldung: err?.message || '' });
       setIsApplying(false);
     }
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    submit();
   };
 
   // "Weiter": ohne Beschreibung überspringen, mit Beschreibung einarbeiten.
@@ -151,63 +109,28 @@ function RecipeVersionDescribe({ onApply, onSkip, onCancel, continueRef, onHasTe
     return () => { continueRef.current = null; };
   });
 
-  // Klick neben Pille und Hinweiskarte schließt den Vorschritt.
-  const handleOverlayClick = (e) => {
-    if (isApplying || e.target.closest('.version-describe-pill, .version-describe-note')) return;
-    onCancel();
-  };
-
   const errorText = error ? versionFehlerText(error.meldung, t) : '';
   const note = errorText || (isApplying ? t('versionWirdEingearbeitet') : '');
 
   return (
-    <div
-      ref={overlayRef}
-      className="version-describe-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t(texte.dialog)}
-      onClick={handleOverlayClick}
-      onKeyDown={(e) => { if (e.key === 'Escape' && !isApplying) onCancel(); }}
-    >
-      <form className={`version-describe${fabVisible ? ' has-fab' : ''}${modus === 'bearbeiten' ? ' im-formular' : ''}`} onSubmit={handleSubmit}>
-        {note && (
-          <p
-            className={`version-describe-note${errorText ? ' is-error' : ''}`}
-            role={errorText ? 'alert' : undefined}
-            aria-live="polite"
-          >
-            {note}
-          </p>
-        )}
-
-        <div className="version-describe-pill">
-          <textarea
-            ref={textareaRef}
-            id="version-describe-text"
-            className="version-describe-textarea"
-            value={text}
-            onChange={(e) => setText(e.target.value.slice(0, MAX_LENGTH))}
-            aria-label={t(texte.feld)}
-            placeholder={t(texte.platzhalter)}
-            rows={2}
-            disabled={isApplying}
-          />
-          {!fabVisible && (
-            <button
-              type="button"
-              className="version-describe-continue"
-              onClick={proceed}
-              disabled={isApplying}
-              aria-label={t(texte.weiter)}
-              title={t(hasText ? 'versionEinarbeitenTitel' : texte.weiterOhneText)}
-            >
-              {t(texte.weiter)}
-            </button>
-          )}
-        </div>
-      </form>
-    </div>
+    <KiEingabeOverlay
+      dialogLabel={t(texte.dialog)}
+      feldLabel={t(texte.feld)}
+      platzhalter={t(texte.platzhalter)}
+      text={text}
+      onTextChange={setText}
+      maxLength={MAX_LENGTH}
+      hinweis={note}
+      hinweisIstFehler={Boolean(errorText)}
+      beschaeftigt={isApplying}
+      hasFab={hasFab}
+      imFormular={modus === 'bearbeiten'}
+      weiterLabel={t(texte.weiter)}
+      weiterTitel={t(hasText ? 'versionEinarbeitenTitel' : texte.weiterOhneText)}
+      onWeiter={proceed}
+      onSubmit={submit}
+      onCancel={onCancel}
+    />
   );
 }
 

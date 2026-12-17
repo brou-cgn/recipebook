@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { defaultIcon } from '../utils/defaultButtonIcons';
+import { defaultIcon, defaultButtonIcon } from '../utils/defaultButtonIcons';
 import TrashIcon from './icons/TrashIcon';
 import './EventsPage.css';
 import { saveCustomDrink, deleteCustomDrink } from '../utils/eventsFirestore';
 import OverviewAddFab from './OverviewAddFab';
-import WeinAnalyseModal from './WeinAnalyseModal';
+import WeinAnalyseEingabe from './WeinAnalyseEingabe';
 import DeleteRowButton from './DeleteRowButton';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import RecipeTypeahead from './RecipeTypeahead';
@@ -310,8 +310,11 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
   const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
   const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
   const [fabPressed, setFabPressed] = useState(false);
-  // Wein-Analyse über einen Weblink: Fenster offen, Hinweis nach der Übernahme ins Formular
+  // Wein-Analyse über einen Weblink: Eingabe offen (mit oder ohne Link), Hinweis nach der Übernahme ins Formular.
+  // Solange die Eingabe offen ist, ist der runde Button unten rechts ihr „Weiter“ (wie im Rezeptformular).
   const [showWeinAnalyse, setShowWeinAnalyse] = useState(false);
+  const [weinAnalyseHatText, setWeinAnalyseHatText] = useState(false);
+  const weinAnalyseWeiterRef = useRef(null);
   const [analyseHinweis, setAnalyseHinweis] = useState(null);
   const [cancelPressed, setCancelPressed] = useState(false);
   const einheitUndo = useUndoableDelete();
@@ -596,6 +599,20 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
       nurAdresse: analyse.seiteGelesen === false && uebernommen.length > 0,
     });
   };
+
+  // Runder Button unten rechts wie im Rezeptformular: Speichern, bei offener Wein-Analyse ohne Link „Zurück zum
+  // Formular“ (Stift), mit Link „Analysieren“ (Haken); Icons wie dort (newVersionDescribing, newVersionWithText).
+  const fabZustand = showWeinAnalyse ? (weinAnalyseHatText ? 'analysieren' : 'zurueck') : 'speichern';
+  const fabIcon = {
+    speichern: getEffectiveIcon(buttonIcons, 'saveRecipe', isDarkMode) || defaultIcon('save'),
+    zurueck: getEffectiveIcon(buttonIcons, 'newVersionDescribing', isDarkMode) || defaultButtonIcon('newVersionDescribing', isDarkMode),
+    analysieren: getEffectiveIcon(buttonIcons, 'newVersionWithText', isDarkMode) || defaultButtonIcon('newVersionWithText', isDarkMode),
+  }[fabZustand];
+  const fabLabel = {
+    speichern: isAddUnitsMode ? t('einheitenSpeichern') : editId ? t('getraenkAktualisieren') : t('getraenkSpeichern'),
+    zurueck: t('weinAnalyseZurueck'),
+    analysieren: t('weinAnalyseStarten'),
+  }[fabZustand];
 
   const undoBanner = (feld) => einheitUndo.banners
     .filter((banner) => banner.key.startsWith(`${feld}-${einheitSessionRef.current}-`))
@@ -1158,12 +1175,17 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
           </div>
         </form>
 
-        {/* FAB Save Button - mobile only */}
+        {/* Runder Button unten rechts: Speichern; bei offener Wein-Analyse zurück zum Formular (ohne Link) bzw. analysieren */}
         <button
           type="button"
-          className={`drink-save-fab-button events-save-mobile-only${fabPressed ? ' pressed' : ''}`}
+          className={`drink-save-fab-button events-save-mobile-only${fabPressed ? ' pressed' : ''}${showWeinAnalyse ? ' version-describing' : ''}`}
           onClick={(e) => {
             e.preventDefault();
+            if (showWeinAnalyse) {
+              e.stopPropagation();
+              weinAnalyseWeiterRef.current?.();
+              return;
+            }
             if (formRef.current) {
               if (typeof formRef.current.requestSubmit === 'function') {
                 formRef.current.requestSubmit();
@@ -1178,15 +1200,12 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
           onTouchStart={() => setFabPressed(true)}
           onTouchEnd={() => setFabPressed(false)}
           disabled={saving}
-          aria-label={isAddUnitsMode ? t('einheitenSpeichern') : editId ? t('getraenkAktualisieren') : t('getraenkSpeichern')}
-          title={isAddUnitsMode ? t('einheitenSpeichern') : editId ? t('getraenkAktualisieren') : t('getraenkSpeichern')}
+          aria-label={fabLabel}
+          title={fabLabel}
         >
-          {(() => {
-            const saveIcon = getEffectiveIcon(buttonIcons, 'saveRecipe', isDarkMode) || defaultIcon('save');
-            return isBase64Image(saveIcon)
-              ? <img src={saveIcon} alt={tAllgemein('speichern')} className="button-icon-image" draggable="false" />
-              : saveIcon;
-          })()}
+          {isBase64Image(fabIcon)
+            ? <img src={fabIcon} alt="" className="button-icon-image" draggable="false" />
+            : fabIcon}
         </button>
         {/* Cancel FAB button - positioned at bottom-left, mobile only */}
         <button
@@ -1220,10 +1239,12 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
         )}
 
         {showWeinAnalyse && (
-          <WeinAnalyseModal
+          <WeinAnalyseEingabe
             initialUrl={form.quelleUrl}
             onCancel={() => setShowWeinAnalyse(false)}
             onErgebnis={handleWeinAnalyse}
+            continueRef={weinAnalyseWeiterRef}
+            onHasTextChange={setWeinAnalyseHatText}
           />
         )}
       </div>
