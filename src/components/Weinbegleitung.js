@@ -445,7 +445,8 @@ function GangKacheln({ wein, gang, eintraege, label, darfTauschen, icons }) {
 /**
  * Modus „Ein Wein für alles“ im Kopf: je eine Weiß- und eine Rotwein-Option für alle Gänge
  * (Empfehlung zuerst) mit dem Gang, zu dem sie am besten passt; aufgeklappt Label und Gründe
- * je Gang. Darunter der eigene Wein jedes Dessert-Gangs.
+ * je Gang. Darunter der eigene Wein jedes Dessert-Gangs; ein konkreter Wein aus dem Kopf steht dort
+ * nicht noch einmal (konkreteWeine.js), ohne anderen bleibt der Weinstil.
  */
 function EinWeinKopf({ wein, icons }) {
   const [offen, setOffen] = useState(null);
