@@ -22,6 +22,14 @@ import { formatiereZahl } from '../i18n/format';
 import { STANDARD_SPRACHE } from '../i18n/sprachen';
 import getraenkeTexte from '../i18n/texte/getraenke';
 import allgemeinTexte from '../i18n/texte/allgemein';
+import { landName, laenderAuswahl } from '../i18n/laender';
+import {
+  GESCHMACKSPROFIL,
+  istWeinArt,
+  bereinigeRebsorten,
+  bereinigeGeschmacksprofil,
+  rebsortenVorschlaege,
+} from '../utils/weinAngaben';
 
 const DRINK_RECIPE_CATEGORY = 'Drinks';
 
@@ -89,8 +97,19 @@ const emptyForm = () => ({
   name: '',
   kategorie: '',
   image: null,
+  herkunftsland: '',
+  rebsorten: [''],
+  geschmacksprofil: [],
   einheiten: [emptyEinheit()],
 });
+
+// Gespeicherte Rebsorten fürs Formular: mindestens eine (leere) Zeile zum Eintippen
+const rebsortenFuerFormular = (drink) => {
+  const rebsorten = bereinigeRebsorten(drink?.rebsorten);
+  return rebsorten.length > 0 ? rebsorten : [''];
+};
+
+const DATALIST_REBSORTEN = 'drinkRebsortenVorschlaege';
 
 // Stored drink photo: { url, thumbnailUrl } (thumbnailUrl may be missing).
 const normalizeDrinkImage = (drink) => (drink?.image?.url
@@ -128,6 +147,12 @@ function DrinkRow({ drink, displayName, isForeign, canManage, canAddUnits, onEdi
   const t = useTexte(getraenkeTexte);
   const { sprache } = useSprache();
   const isClickable = canManage || canAddUnits;
+  // Rebsorte(n), Geschmacksprofil und Herkunftsland unter Kategorie und Größen
+  const profilZeile = [
+    bereinigeRebsorten(drink.rebsorten).join(', '),
+    bereinigeGeschmacksprofil(drink.geschmacksprofil).map((id) => t(`geschmack_${id}`)).join(', '),
+    landName(drink.herkunftsland, sprache),
+  ].filter(Boolean).join(' · ');
   const handleRowClick = () => {
     if (canManage) onEdit(drink);
     else if (canAddUnits) onAddUnits(drink);
@@ -198,21 +223,21 @@ function DrinkRow({ drink, displayName, isForeign, canManage, canAddUnits, onEdi
                 : null,
             ].filter(Boolean).join(' · ')}
           </p>
+          {profilZeile && <p className="events-card-meta drink-list-item-profil">{profilZeile}</p>}
         </div>
       </div>
     </div>
   );
 }
 
-// Eine Gebindeeinheit im Getränkeformular. Entfernen wie jede Zeile der App (CLAUDE.md, Tech-Check D7):
-// am Desktop DeleteRowButton am rechten Rand, auf dem Handy Linksswipe; die Snackbar „Rückgängig“
-// verwaltet die Seite.
-function EinheitGroup({ index, canRemove, onRemove, swipeDeleteIcon, children }) {
+// Eine Zeile im Getränkeformular (Gebindeeinheit, Rebsorte). Entfernen wie jede Zeile der App (CLAUDE.md,
+// Tech-Check D7): am Desktop DeleteRowButton am rechten Rand, auf dem Handy Linksswipe; die Snackbar
+// „Rückgängig“ verwaltet die Seite. kompakt: ohne Trennlinie zur vorigen Zeile (Rebsorten).
+function FormularZeile({ index, itemName, kompakt = false, canRemove, onRemove, swipeDeleteIcon, children }) {
   const { offset, isDeleteVisible, reset, handlers } = useSwipeToDelete({ disabled: !canRemove });
   const t = useTexte(getraenkeTexte);
-  const itemName = t('einheitNummer', { nummer: index + 1 });
   return (
-    <div className={`events-einheit-group${offset < 0 ? ' swipe-delete-active' : ''}`}>
+    <div className={`events-einheit-group${kompakt ? ' events-einheit-group--kompakt' : ''}${offset < 0 ? ' swipe-delete-active' : ''}`}>
       {canRemove && (
         <div className="drink-swipe-delete-background events-einheit-swipe-background" aria-hidden={!isDeleteVisible}>
           {isDeleteVisible && (
@@ -317,6 +342,8 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     return merged.filter((drink) => !drink.ownerId || drink.ownerId === currentUser?.id);
   }, [drinks, currentUser?.id, showOwnOnly, pendingDeleteKeys]);
   const groupedDrinks = useMemo(() => groupDrinksByCategory(allDrinks, recipes, t), [allDrinks, recipes, t]);
+  const laender = useMemo(() => laenderAuswahl(sprache), [sprache]);
+  const rebsortenListe = useMemo(() => rebsortenVorschlaege(drinks), [drinks]);
 
   const nameDrinkDisplay = resolveDrinkDisplay(form.name, recipes);
 
@@ -344,6 +371,9 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
       name: drink.name || '',
       kategorie: drink.kategorie || '',
       image: normalizeDrinkImage(drink),
+      herkunftsland: drink.herkunftsland || '',
+      rebsorten: rebsortenFuerFormular(drink),
+      geschmacksprofil: bereinigeGeschmacksprofil(drink.geschmacksprofil),
       einheiten:
         Array.isArray(drink.einheiten) && drink.einheiten.length > 0
           ? drink.einheiten.map((e) => ({
@@ -379,9 +409,9 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
       }));
     savedImageRef.current = null;
     setForm({
+      ...emptyForm(),
       name: drink.name || '',
       kategorie: drink.kategorie || '',
-      image: null,
       einheiten: ownEinheiten.length > 0 ? ownEinheiten : [emptyEinheit()],
     });
     setError('');
@@ -474,29 +504,68 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     setForm((f) => ({ ...f, einheiten: [...f.einheiten, emptyEinheit()] }));
   };
 
-  // Entfernen wirkt sofort, „Rückgängig“ setzt die Einheit an der alten Stelle wieder ein. Die Sitzung
-  // zählt hoch, sobald das Formular schließt oder ein anderes Getränk zeigt: Ein Rückgängig aus einem
-  // früheren Formular darf nicht im neuen landen.
-  const removeEinheit = (idx) => {
-    const removed = form.einheiten[idx];
-    if (!removed) return;
+  // Entfernen wirkt sofort, „Rückgängig“ setzt die Zeile (Einheit, Rebsorte) an der alten Stelle wieder ein.
+  // Die Sitzung zählt hoch, sobald das Formular schließt oder ein anderes Getränk zeigt: Ein Rückgängig aus
+  // einem früheren Formular darf nicht im neuen landen. Der Schlüssel beginnt mit dem Feld, damit die
+  // Snackbar unter der richtigen Liste erscheint.
+  const removeFormZeile = (feld, idx, message) => {
+    if (idx < 0 || idx >= form[feld].length) return;
+    const removed = form[feld][idx];
     const session = einheitSessionRef.current;
-    setForm((f) => ({ ...f, einheiten: f.einheiten.filter((_, i) => i !== idx) }));
+    setForm((f) => ({ ...f, [feld]: f[feld].filter((_, i) => i !== idx) }));
+    if (!message) return;
     einheitRemovalCounterRef.current += 1;
     einheitUndo.scheduleDelete({
-      key: `einheit-${session}-${einheitRemovalCounterRef.current}`,
-      message: t('einheitEntfernt'),
+      key: `${feld}-${session}-${einheitRemovalCounterRef.current}`,
+      message,
       onConfirm: () => {},
       onUndo: () => {
         if (einheitSessionRef.current !== session) return;
         setForm((f) => {
-          const next = [...f.einheiten];
+          const next = [...f[feld]];
           next.splice(Math.min(idx, next.length), 0, removed);
-          return { ...f, einheiten: next };
+          return { ...f, [feld]: next };
         });
       },
     });
   };
+
+  const removeEinheit = (idx) => removeFormZeile('einheiten', idx, t('einheitEntfernt'));
+
+  // Eine leere Rebsorten-Zeile verschwindet ohne Snackbar: Es gibt nichts zurückzuholen.
+  const removeRebsorte = (idx) => removeFormZeile(
+    'rebsorten',
+    idx,
+    String(form.rebsorten[idx] || '').trim() ? t('rebsorteEntfernt') : null,
+  );
+
+  const addRebsorte = () => {
+    setForm((f) => ({ ...f, rebsorten: [...f.rebsorten, ''] }));
+  };
+
+  const updateRebsorte = (idx, value) => {
+    setForm((f) => ({ ...f, rebsorten: f.rebsorten.map((r, i) => (i === idx ? value : r)) }));
+  };
+
+  const toggleGeschmack = (id) => {
+    setForm((f) => ({
+      ...f,
+      geschmacksprofil: f.geschmacksprofil.includes(id)
+        ? f.geschmacksprofil.filter((g) => g !== id)
+        : bereinigeGeschmacksprofil([...f.geschmacksprofil, id]),
+    }));
+  };
+
+  const undoBanner = (feld) => einheitUndo.banners
+    .filter((banner) => banner.key.startsWith(`${feld}-${einheitSessionRef.current}-`))
+    .map((banner) => (
+      <div key={banner.id} className="undo-snackbar" role="status">
+        <span>{banner.message}</span>
+        <button type="button" className="undo-snackbar-btn" onClick={() => einheitUndo.undoDelete(banner.id)}>
+          {tAllgemein('rueckgaengig')}
+        </button>
+      </div>
+    ));
 
   const updateEinheit = (idx, field, value) => {
     setForm((f) => ({
@@ -578,9 +647,15 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     setSaving(true);
     setError('');
     try {
+      // Rebsorten und Geschmacksprofil nur bei Wein und Sekt; bei anderer Kategorie geleert, damit nach
+      // einem Wechsel der Kategorie nichts Unsichtbares gespeichert bleibt (setDoc mit merge)
+      const weinArt = istWeinArt(form.kategorie);
       const payload = {
         ...(isPredefined ? {} : { name: form.name.trim(), kategorie: form.kategorie || null }),
         image: form.image,
+        herkunftsland: form.herkunftsland || null,
+        rebsorten: weinArt ? bereinigeRebsorten(form.rebsorten) : [],
+        geschmacksprofil: weinArt ? bereinigeGeschmacksprofil(form.geschmacksprofil) : [],
         einheiten: buildEinheitenPayload(),
       };
       const targetOwnerId = editId ? (editOwnerId || currentUser.id) : currentUser.id;
@@ -726,6 +801,75 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                   )}
                 </select>
               </label>
+
+              <label className="events-form-field">
+                <span>{t('herkunftsland')}</span>
+                <select
+                  value={form.herkunftsland}
+                  onChange={(e) => setForm((f) => ({ ...f, herkunftsland: e.target.value }))}
+                >
+                  <option value="">{t('keineAngabe')}</option>
+                  {laender.map((land) => (
+                    <option key={land.code} value={land.code}>{land.name}</option>
+                  ))}
+                </select>
+              </label>
+
+              {istWeinArt(form.kategorie) && (
+                <>
+                  <div className="events-form-field">
+                    <span>{t('rebsorten')}</span>
+                    {form.rebsorten.map((rebsorte, idx) => (
+                      <FormularZeile
+                        key={idx}
+                        index={idx}
+                        itemName={t('rebsorteNummer', { nummer: idx + 1 })}
+                        kompakt
+                        canRemove={form.rebsorten.length > 1}
+                        onRemove={removeRebsorte}
+                        swipeDeleteIcon={getEffectiveIcon(buttonIcons, 'swipeDelete', isDarkMode)}
+                      >
+                        <input
+                          type="text"
+                          value={rebsorte}
+                          onChange={(e) => updateRebsorte(idx, e.target.value)}
+                          placeholder={t('rebsorteBeispiel')}
+                          aria-label={t('rebsorteNummer', { nummer: idx + 1 })}
+                          list={DATALIST_REBSORTEN}
+                          autoComplete="off"
+                        />
+                      </FormularZeile>
+                    ))}
+                    <datalist id={DATALIST_REBSORTEN}>
+                      {rebsortenListe.map((name) => <option key={name} value={name} />)}
+                    </datalist>
+                    {undoBanner('rebsorten')}
+                    <Button onClick={addRebsorte}>
+                      {t('rebsorteHinzufuegen')}
+                    </Button>
+                  </div>
+
+                  <div className="events-form-field">
+                    <span id="drinkGeschmacksprofilLabel">{t('geschmacksprofil')}</span>
+                    <div className="drink-geschmack-chips" role="group" aria-labelledby="drinkGeschmacksprofilLabel">
+                      {GESCHMACKSPROFIL.map((id) => {
+                        const aktiv = form.geschmacksprofil.includes(id);
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            className={`drink-geschmack-chip${aktiv ? ' active' : ''}`}
+                            aria-pressed={aktiv}
+                            onClick={() => toggleGeschmack(id)}
+                          >
+                            {t(`geschmack_${id}`)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
             </>
           )}
 
@@ -752,9 +896,10 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
           <div className="events-form-field">
             <span>{isAddUnitsMode ? t('meineZusaetzlichenEinheiten') : t('einheiten')}</span>
             {form.einheiten.map((einheit, idx) => (
-              <EinheitGroup
+              <FormularZeile
                 key={idx}
                 index={idx}
+                itemName={t('einheitNummer', { nummer: idx + 1 })}
                 canRemove={form.einheiten.length > 1 || isAddUnitsMode}
                 onRemove={removeEinheit}
                 swipeDeleteIcon={getEffectiveIcon(buttonIcons, 'swipeDelete', isDarkMode)}
@@ -844,18 +989,9 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                     )}
                   </label>
                 </div>
-              </EinheitGroup>
+              </FormularZeile>
             ))}
-            {einheitUndo.banners
-              .filter((banner) => banner.key.startsWith(`einheit-${einheitSessionRef.current}-`))
-              .map((banner) => (
-                <div key={banner.id} className="undo-snackbar" role="status">
-                  <span>{banner.message}</span>
-                  <button type="button" className="undo-snackbar-btn" onClick={() => einheitUndo.undoDelete(banner.id)}>
-                    {tAllgemein('rueckgaengig')}
-                  </button>
-                </div>
-              ))}
+            {undoBanner('einheiten')}
             <Button onClick={addEinheit}>
               {t('einheitHinzufuegen')}
             </Button>

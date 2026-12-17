@@ -342,9 +342,11 @@ async function main() {
   });
 
   // Eigenes Getränk mit Flaschenfoto im Hochformat: Getränkeliste (event-getraenke), Getränkeformular
-  // (getraenk-formular-bild) und Menü (menue-getraenkefoto) zeigen das Bild vollständig, nicht beschnitten
+  // (getraenk-formular-bild) und Menü (menue-getraenkefoto) zeigen das Bild vollständig, nicht beschnitten.
+  // Herkunftsland, Rebsorten und Geschmacksprofil: zweite Zeile in der Liste, Formular getraenk-formular-wein
   await setDoc(`users/${uid}/customDrinks/getraenk-riesling`, {
     name: 'Riesling vom Testweingut', kategorie: 'wein_weisswein', einheiten: [{ einheitsgroesse: 0.75 }],
+    herkunftsland: 'DE', rebsorten: ['Riesling', 'Silvaner'], geschmacksprofil: ['trocken', 'fruchtbetont', 'aromatisch'],
     image: { url: flaschenBild(), thumbnailUrl: flaschenBild() }, createdAt: now.toISOString(),
   });
 
