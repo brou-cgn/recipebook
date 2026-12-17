@@ -133,7 +133,7 @@
 
 /* Getränkeformular: Stift und Haken so groß wie im Rezeptformular (.save-fab-icon.is-ki in RecipeForm.css),
    das Speichern-Icon bleibt 1.2rem. */
-.drink-save-fab-button.version-describing .button-icon-image {
+.drink-save-fab-button.ist-ki .button-icon-image {
   width: 1.4rem;
   height: 1.4rem;
 }
