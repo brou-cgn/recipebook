@@ -68,7 +68,9 @@ function WeinAnalyseEingabe({ initialUrl = '', startFehler = '', onCancel, onErg
       const analyse = await analysiereWeinUrl(adresse);
       if (!offenRef.current) return;
       if (!analyse?.erkannt) {
-        setFehler(t('weinAnalyseNichtErkannt'));
+        // Seite nicht lesbar (Bot-Abwehr, JavaScript-Shop) und der Link allein nennt keinen Wein:
+        // Der Hinweis auf die Produktseite liefe hier ins Leere, der Link ist ja schon die Produktseite.
+        setFehler(t(analyse?.seiteGelesen === false ? 'weinAnalyseNichtLesbar' : 'weinAnalyseNichtErkannt'));
         setLaeuft(false);
         return;
       }

@@ -243,6 +243,35 @@ test('nicht lesbare Seite (Bot-Abwehr, Fehlerstatus, Zeitüberschreitung): nur d
   }
 });
 
+// Leere Hülle eines JavaScript-Shops (z. B. jacques.de): Das rohe HTML nennt im Titel nur den Shop, der
+// Wein kommt erst per JavaScript. Früher galt das als gelesen, Gemini sah nur den Shop-Titel (doppelt,
+// über $.root() auch als „Seitentext“) und meldete „kein Wein“, statt den Link zu nutzen.
+const SHOP_HUELLE = `<!doctype html><html lang="de"><head><meta charset="utf-8">
+<title>Jacques’ Wein-Depot | Wein online kaufen</title>
+<meta name="description" content="Über 1.000 Weine aus aller Welt im Online-Shop von Jacques’ Wein-Depot.">
+<meta property="og:title" content="Jacques’ Wein-Depot">
+<link rel="stylesheet" href="/static/app.css"><script defer src="/static/app.js"></script></head>
+<body><div id="root"></div><noscript>Bitte aktiviere JavaScript, um diese Seite zu nutzen.</noscript></body></html>`;
+
+test('leere Shop-Hülle: gilt als nicht gelesen, nur die Adresse geht an Gemini', async () => {
+  seite = {status: 200, typ: 'text/html; charset=utf-8', html: SHOP_HUELLE};
+  geminiAntwort = {...ANTWORT, name: 'Winter Grauburgunder', rebsorten: ['Grauburgunder'], geschaetzt: true};
+  const ergebnis = await call('editor', {url: 'https://www.jacques.de/wein/14702/Winter-Grauburgunder'});
+  assert.equal(ergebnis.seiteGelesen, false);
+  assert.equal(ergebnis.erkannt, true);
+  const prompt = geminiAufrufe[0].body.contents[0].parts[0].text;
+  assert.match(prompt, /nur ihre Adresse: https:\/\/www\.jacques\.de\/wein\/14702\/Winter-Grauburgunder/);
+  assert.doesNotMatch(prompt, /Wein-Depot|<seite>/, 'kein Shop-Titel als Seiteninhalt');
+});
+
+test('leere Shop-Hülle und nichts aus der Adresse: erkannt false, seiteGelesen false', async () => {
+  seite = {status: 200, typ: 'text/html', html: SHOP_HUELLE};
+  geminiAntwort = {...ANTWORT, erkannt: false};
+  const ergebnis = await call('editor', {url: 'https://www.jacques.de/p/14702'});
+  assert.equal(ergebnis.erkannt, false);
+  assert.equal(ergebnis.seiteGelesen, false);
+});
+
 test('Weiterleitung ins interne Netz bricht ab: invalid-argument, kein Gemini-Aufruf', async () => {
   seite = Object.assign(new Error('Ziel nicht erlaubt'), {code: 'ZIEL_GESPERRT'});
   await assert.rejects(call('editor', {url: 'https://shop.example/umleitung'}), {code: 'invalid-argument'});
@@ -316,6 +345,46 @@ test('seitenTextAusHtml: Titel, Beschreibung, JSON-LD und sichtbarer Text ohne S
   assert.equal(seitenTextAusHtml(''), '');
   assert.equal(seitenTextAusHtml(null), '');
   assert.ok(seitenTextAusHtml(`<p>${'Wein '.repeat(20000)}</p>`).length <= 30000);
+});
+
+test('seitenTextAusHtml: leere Hülle (wenig sichtbarer Text, kein Produkt) ergibt leeren Text', () => {
+  assert.equal(seitenTextAusHtml(SHOP_HUELLE), '');
+  // Text nur in Kopf, Navigation und Fußzeile zählt nicht.
+  assert.equal(seitenTextAusHtml(
+      `<title>Shop</title><body><header>${'Menü '.repeat(60)}</header><nav>${'Weißwein '.repeat(40)}</nav>` +
+      `<div id="app"></div><footer>${'Impressum '.repeat(40)}</footer></body>`,
+  ), '');
+  // Andere strukturierte Daten machen eine Hülle nicht lesbar.
+  assert.equal(seitenTextAusHtml(
+      '<title>Shop</title><script type="application/ld+json">{"@type":"Organization","name":"Shop"}</script><body></body>',
+  ), '');
+});
+
+test('seitenTextAusHtml: leerer Body bringt den Titel nicht ein zweites Mal als Seitentext', () => {
+  const text = seitenTextAusHtml(
+      '<title>Weingut Winter Grauburgunder</title>' +
+      '<script type="application/ld+json">{"@type":"Product","name":"Winter Grauburgunder"}</script><body></body>',
+  );
+  assert.match(text, /^Titel: Weingut Winter Grauburgunder/);
+  assert.doesNotMatch(text, /Seitentext/);
+});
+
+test('seitenTextAusHtml: Produkt in den strukturierten Daten zählt auch ohne sichtbaren Text', () => {
+  for (const jsonLd of [
+    '{"@context":"https://schema.org","@graph":[{"@type":"WebPage"},{"@type":["Product","Thing"],"name":"Winter Grauburgunder"}]}',
+    '[{"@type":"BreadcrumbList"},{"@type":"https://schema.org/ProductGroup","name":"Winter Grauburgunder"}]',
+    '{"@type":"WebPage","mainEntity":{"@type":"IndividualProduct","name":"Winter Grauburgunder"}}',
+    '{"@type": "Product", "name": "Winter Grauburgunder", kaputt}',
+  ]) {
+    const text = seitenTextAusHtml(`<title>Shop</title><script type="application/ld+json">${jsonLd}</script><body><div id="root"></div></body>`);
+    assert.match(text, /Strukturierte Daten: .*Winter Grauburgunder/, jsonLd);
+  }
+});
+
+test('seitenTextAusHtml: genug sichtbarer Text ohne strukturierte Daten zählt als gelesen', () => {
+  const beschreibung = 'Der Grauburgunder vom Weingut Winter ist trocken, vollmundig und duftet nach Birne und Nuss. ';
+  const text = seitenTextAusHtml(`<title>Shop</title><body><h1>Winter Grauburgunder</h1><p>${beschreibung.repeat(3)}</p></body>`);
+  assert.match(text, /Seitentext: Winter Grauburgunder Der Grauburgunder/);
 });
 
 test('baueWeinAnalysePrompt: Seite in Begrenzern, ohne Seite nur die Adresse', () => {

@@ -40,8 +40,8 @@ const ANFRAGE_HEADER = {
 
 /**
  * Lädt die Seite und macht daraus Text. Nicht lesbar (Fehlerstatus, Bot-Abwehr, kein HTML,
- * Zeitüberschreitung) heißt: leerer Text, die Analyse arbeitet dann nur mit der Adresse.
- * Ein Ziel im internen Netz bricht den Aufruf dagegen ab.
+ * Zeitüberschreitung, leere Hülle eines JavaScript-Shops) heißt: leerer Text, die Analyse arbeitet
+ * dann nur mit der Adresse. Ein Ziel im internen Netz bricht den Aufruf dagegen ab.
  * @param {string} url
  * @return {Promise<{seitenText: string, endUrl: string}>}
  */
@@ -57,7 +57,9 @@ async function leseSeite(url) {
       console.warn(`analysiereWeinUrl: Seite nicht lesbar (Status ${antwort.status})`);
       return {seitenText: '', endUrl: antwort.url || url};
     }
-    return {seitenText: seitenTextAusHtml(await antwort.text()), endUrl: antwort.url || url};
+    const seitenText = seitenTextAusHtml(await antwort.text());
+    if (!seitenText) console.warn('analysiereWeinUrl: Seite ohne Inhalt (leere Hülle, lädt per JavaScript)');
+    return {seitenText, endUrl: antwort.url || url};
   } catch (error) {
     if (error?.code === 'ZIEL_GESPERRT') {
       throw new HttpsError('invalid-argument', 'URL targets a disallowed host');
