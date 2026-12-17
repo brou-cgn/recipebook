@@ -908,7 +908,8 @@ const SCREENS = [
     },
   },
   {
-    // Wein per Weblink bestimmen (KI): das Fenster mit eingetragenem Link über dem Getränkeformular
+    // Wein per Weblink bestimmen (KI): Link in der Pille am unteren Rand, Formular unscharf dahinter, der runde
+    // Button steht auf „Analysieren“ (wie „Rezept mit KI bearbeiten“)
     name: 'getraenk-wein-analyse',
     run: async (page, shot) => {
       await openMenuItem(page, 'Events');
@@ -948,7 +949,8 @@ const SCREENS = [
       await page.getByText('Riesling vom Testweingut', { exact: true }).first().click();
       await page.getByRole('button', { name: 'Wein per Weblink bestimmen' }).click();
       await page.getByLabel('Weblink').last().fill('https://www.weinhandel.example/testweingut-riesling-trocken');
-      await page.getByRole('button', { name: 'Analysieren' }).click();
+      // Der runde Button kommt im DOM vor der Pille; auf Desktop steht „Analysieren“ zusätzlich in der Pille
+      await page.getByRole('button', { name: 'Analysieren' }).first().click();
       await page.locator('.drink-analyse-hinweis').waitFor();
       await pause(page);
       await shot();

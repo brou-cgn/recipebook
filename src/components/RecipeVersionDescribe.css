@@ -123,9 +123,17 @@
 }
 
 /* Versionsbutton des Rezepts bzw. Speichern-Button des Formulars bleibt über dem
-   Blur-Overlay erreichbar. */
+   Blur-Overlay erreichbar (auch im Getränkeformular bei der Wein-Analyse, WeinAnalyseEingabe). */
 .new-version-fab-button.version-describing,
 .edit-fab-button.version-describing,
-.save-fab-button.version-describing {
+.save-fab-button.version-describing,
+.drink-save-fab-button.version-describing {
   z-index: 2400;
+}
+
+/* Getränkeformular: Stift und Haken so groß wie im Rezeptformular (.save-fab-icon.is-ki in RecipeForm.css),
+   das Speichern-Icon bleibt 1.2rem. */
+.drink-save-fab-button.version-describing .button-icon-image {
+  width: 1.4rem;
+  height: 1.4rem;
 }
