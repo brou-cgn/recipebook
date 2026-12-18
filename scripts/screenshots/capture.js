@@ -123,6 +123,39 @@ async function mitRezeptenOhneBild(run) {
   }
 }
 
+// Buchstabenleiste der alphabetischen Rezeptübersicht (Rückmeldung 18.12.2026): erscheint erst ab 10 Rezepten
+// (RecipeList.js, BUCHSTABENLEISTE_AB), die Testdaten haben sechs. Fünf weitere nur für „kochbuch-buchstabenleiste“;
+// danach sind die Rezepte wieder wie in seed.js.
+const WEITERE_REZEPTE = [
+  { id: 'rezept-bananenbrot', hue: 50, title: 'Bananenbrot', speisekategorie: ['Dessert'] },
+  { id: 'rezept-kaiserschmarrn', hue: 35, title: 'Kaiserschmarrn', speisekategorie: ['Dessert'] },
+  { id: 'rezept-ofengemuese', hue: 120, title: 'Ofengemüse mit Feta', speisekategorie: ['Hauptgericht'] },
+  { id: 'rezept-rote-bete', hue: 330, title: 'Rote-Bete-Salat', speisekategorie: ['Vorspeise'] },
+  { id: 'rezept-zucchini-puffer', hue: 80, title: 'Zucchini-Puffer', speisekategorie: ['Hauptgericht'] },
+];
+async function mitWeiterenRezepten(run) {
+  const uid = await accountUid();
+  try {
+    for (const [i, { id, hue, ...daten }] of WEITERE_REZEPTE.entries()) {
+      await setDoc(`recipes/${id}`, {
+        ...daten,
+        kulinarik: ['Deutsch'],
+        ingredients: ['1 Testzutat'],
+        steps: ['Testschritt.'],
+        image: placeholderImage(hue),
+        authorId: uid,
+        groupId: 'oeffentlich',
+        publishedToPublic: true,
+        isPrivate: false,
+        createdAt: new Date(SEED_NOW.getTime() - (40 + i) * 86400000).toISOString(),
+      });
+    }
+    await run();
+  } finally {
+    for (const { id } of WEITERE_REZEPTE) await deleteDoc(`recipes/${id}`);
+  }
+}
+
 // Rezept mit noch gespeichertem Kategoriebild (Tech-Check P34, PR 2b), wie die Altdaten vor Migration B:
 // Apfelkuchen trägt das Dessert-Kategoriebild in image und images. Nur für „kategoriebild-formular…“;
 // danach sind Rezept und Kategoriebilder wieder wie in seed.js.
@@ -318,6 +351,28 @@ const SCREENS = [
       } finally {
         await patchDoc('settings/app', { printFormats: undefined });
       }
+    }),
+  },
+  {
+    // Buchstabenleiste am rechten Rand (Rückmeldung 18.12.2026, wie in Kontakte): Der Finger liegt auf „K“, die
+    // Übersicht ist zu Kaiserschmarrn gesprungen, die Blase daneben zeigt den Buchstaben. Nur Handy: am Desktop
+    // (mit Maus) gibt es keine Leiste.
+    name: 'kochbuch-buchstabenleiste',
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: (page, shot) => mitWeiterenRezepten(async () => {
+      await openMenuItem(page, 'Kochbuch');
+      const leiste = page.getByRole('navigation', { name: 'Rezepte nach Anfangsbuchstabe' });
+      await leiste.waitFor();
+      await page.getByText('Zucchini-Puffer', { exact: true }).first().waitFor();
+      const box = await leiste.boundingBox();
+      // A bis Z ohne „#“, 14 px je Zeile: „K“ ist Zeile 10
+      const x = box.x + box.width - 8;
+      const y = box.y + 10 * 14 + 7;
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await pause(page, 600);
+      await shot();
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     }),
   },
   {

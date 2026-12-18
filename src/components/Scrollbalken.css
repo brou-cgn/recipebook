@@ -64,6 +64,13 @@
   background: var(--color-scrollbalken-aktiv);
 }
 
+/* Buchstabenleiste der alphabetischen Rezeptübersicht (Buchstabenleiste.js): Sie steht am selben Rand und führt
+   selbst durch die Liste; beide lägen sonst übereinander. Das Attribut an <html> setzt sie, solange sie zu sehen
+   ist. Nur der Balken der Seite tritt zurück, nicht der eines Sheets oder Overlays darüber. */
+html[data-buchstabenleiste] .scrollbalken--seite {
+  display: none;
+}
+
 @media print {
   .scrollbalken {
     display: none;

@@ -1,0 +1,82 @@
+/* Buchstabenleiste (Buchstabenleiste.js): Buchstabenindex am rechten Rand der alphabetisch sortierten
+   Rezeptübersicht, wie in der Kontakte-App (Rückmeldung 18.12.2026). Die Buchstaben stehen im Rand neben den
+   Karten (1rem); die Greiffläche reicht ein Stück über die Karte, damit der Finger sie sicher trifft.
+   Ebene wie der Scrollbalken: über Seiteninhalt und runden Knöpfen (1101), unter Bottom-Bar (1200), offenem
+   Kopfzeilen-Menü (1250) und Overlays (ab 1300). Lage und Höhe setzt das Skript. */
+.buchstabenleiste {
+  position: fixed;
+  right: env(safe-area-inset-right, 0px);
+  z-index: 1150;
+  width: 28px;
+  /* Die Geste gehört der Leiste: kein Scrollen der Seite, kein Gummiband (Gummiband.js) */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.buchstabenleiste__liste {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.buchstabenleiste__zeile {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 14px;
+}
+
+.buchstabenleiste__zeichen {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent-text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  cursor: pointer;
+}
+
+.buchstabenleiste__punkt {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-accent-text);
+}
+
+/* Neben dem Finger: der Buchstabe, den er verdeckt */
+.buchstabenleiste__blase {
+  position: fixed;
+  right: calc(40px + env(safe-area-inset-right, 0px));
+  z-index: 1150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-accent-text);
+  font-size: 28px;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+}
+
+@media print {
+  .buchstabenleiste,
+  .buchstabenleiste__blase {
+    display: none;
+  }
+}
