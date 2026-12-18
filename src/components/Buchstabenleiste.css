@@ -14,6 +14,19 @@
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  /* Erst beim Scrollen mit dem Finger zu sehen, wie ein Scrollbalken (Rückmeldung 18.12.2026). Ausgeblendet
+     nimmt sie keine Berührung an: Wischen am rechten Rand scrollt dann die Seite. */
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+/* Beim Scrollen eingeblendet (Buchstabenleiste.js); mit der Tastatur, solange ein Buchstabe den Fokus hat */
+.buchstabenleiste--sichtbar,
+.buchstabenleiste:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.1s ease;
 }
 
 .buchstabenleiste__liste {

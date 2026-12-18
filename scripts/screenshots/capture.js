@@ -354,25 +354,42 @@ const SCREENS = [
     }),
   },
   {
-    // Buchstabenleiste am rechten Rand (Rückmeldung 18.12.2026, wie in Kontakte): Der Finger liegt auf „K“, die
-    // Übersicht ist zu Kaiserschmarrn gesprungen, die Blase daneben zeigt den Buchstaben. Nur Handy: am Desktop
-    // (mit Maus) gibt es keine Leiste.
+    // Buchstabenleiste in Ruhe (Rückmeldung 18.12.2026): erst beim Scrollen zu sehen, wie ein Scrollbalken
+    name: 'kochbuch-buchstabenleiste-ruhe',
+    variants: ['handy-hell'],
+    run: (page, shot) => mitWeiterenRezepten(async () => {
+      await openMenuItem(page, 'Kochbuch');
+      await page.getByRole('navigation', { name: 'Rezepte nach Anfangsbuchstabe' }).waitFor({ state: 'attached' });
+      await page.getByText('Zucchini-Puffer', { exact: true }).first().waitFor({ state: 'attached' });
+      await shot();
+    }),
+  },
+  {
+    // Buchstabenleiste am rechten Rand (Rückmeldung 18.12.2026, wie in Kontakte): Nach einem Wisch erscheint sie,
+    // der Finger liegt auf „K“, die Übersicht ist zu Kaiserschmarrn gesprungen, die Blase daneben zeigt den
+    // Buchstaben. Nur Handy: am Desktop (mit Maus) gibt es keine Leiste.
     name: 'kochbuch-buchstabenleiste',
     variants: ['handy-hell', 'handy-dunkel'],
     run: (page, shot) => mitWeiterenRezepten(async () => {
       await openMenuItem(page, 'Kochbuch');
       const leiste = page.getByRole('navigation', { name: 'Rezepte nach Anfangsbuchstabe' });
-      await leiste.waitFor();
-      await page.getByText('Zucchini-Puffer', { exact: true }).first().waitFor();
+      await leiste.waitFor({ state: 'attached' });
+      await page.getByText('Zucchini-Puffer', { exact: true }).first().waitFor({ state: 'attached' });
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });
+      // Wisch nach oben in der Mitte der Seite: Die Leiste erscheint
+      await touch('touchStart', [{ x: 180, y: 520 }]);
+      for (let i = 1; i <= 8; i += 1) await touch('touchMove', [{ x: 180, y: 520 - i * 20 }]);
+      await touch('touchEnd', []);
+      await page.locator('.buchstabenleiste--sichtbar').waitFor();
+      // Schwung auslaufen lassen; die Leiste bleibt 1,5 s nach dem letzten Scrollen
+      await pause(page, 700);
       const box = await leiste.boundingBox();
       // A bis Z ohne „#“, 14 px je Zeile: „K“ ist Zeile 10
-      const x = box.x + box.width - 8;
-      const y = box.y + 10 * 14 + 7;
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await touch('touchStart', [{ x: box.x + box.width - 8, y: box.y + 10 * 14 + 7 }]);
       await pause(page, 600);
       await shot();
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await touch('touchEnd', []);
     }),
   },
   {

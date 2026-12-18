@@ -1,6 +1,6 @@
-import React from 'react';
 import { act, fireEvent, screen } from '@testing-library/react';
 import RecipeList, { BUCHSTABENLEISTE_AB } from './RecipeList';
+import { AUSBLENDEN_NACH_MS } from './Buchstabenleiste';
 import { renderWithProviders } from '../test-utils';
 
 // Buchstabenleiste in der alphabetischen Rezeptübersicht (Rückmeldung 18.12.2026)
@@ -74,6 +74,14 @@ function liste(recipes = rezepte(TITEL)) {
 
 const leiste = () => screen.queryByRole('navigation', { name: 'Rezepte nach Anfangsbuchstabe' });
 const karteMitAnker = (buchstabe) => document.querySelector(`[data-buchstabenanker="${buchstabe}"]`);
+const eingeblendet = () => leiste().classList.contains('buchstabenleiste--sichtbar');
+
+// Wisch auf der Seite: Finger auf, mehr als 10 px bewegt, die Seite scrollt
+function mitFingerScrollen() {
+  fireEvent.touchStart(window, { touches: [{ clientX: 200, clientY: 500 }] });
+  fireEvent.touchMove(window, { touches: [{ clientX: 200, clientY: 440 }] });
+  fireEvent.scroll(window);
+}
 
 describe('RecipeList – Buchstabenleiste', () => {
   const originalMatchMedia = window.matchMedia;
@@ -125,6 +133,8 @@ describe('RecipeList – Buchstabenleiste', () => {
     nav.getBoundingClientRect = () => ({ top: 100, bottom: 100 + 27 * 14, height: 27 * 14 });
     karteMitAnker('B').getBoundingClientRect = () => ({ top: 500 });
     karteMitAnker('C').getBoundingClientRect = () => ({ top: 700 });
+    mitFingerScrollen();
+    fireEvent.touchEnd(window, { touches: [] });
 
     fireEvent.touchStart(nav, { touches: [{ clientX: 380, clientY: 135 }] });
     expect(scrollTo).toHaveBeenLastCalledWith(0, 492);
@@ -134,8 +144,68 @@ describe('RecipeList – Buchstabenleiste', () => {
     expect(scrollTo).toHaveBeenLastCalledWith(0, 692);
     expect(document.querySelector('.buchstabenleiste__blase')).toHaveTextContent('C');
 
+    // Beim Loslassen noch einmal zum Ziel: Schwung eines vorigen Wischs hätte die Seite sonst verschoben
+    karteMitAnker('C').getBoundingClientRect = () => ({ top: 20 });
     fireEvent.touchEnd(nav, { touches: [] });
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 12);
     expect(document.querySelector('.buchstabenleiste__blase')).toBeNull();
+  });
+
+  describe('erscheint nur beim Scrollen mit dem Finger, wie ein Scrollbalken', () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    test('in Ruhe ausgeblendet, beim Wischen eingeblendet', async () => {
+      liste();
+      await screen.findByText('Aglio e Olio');
+      expect(eingeblendet()).toBe(false);
+      mitFingerScrollen();
+      expect(eingeblendet()).toBe(true);
+    });
+
+    test('scrollt die App selbst (Zurück aus einem Rezept), bleibt sie aus', async () => {
+      liste();
+      await screen.findByText('Aglio e Olio');
+      fireEvent.scroll(window);
+      expect(eingeblendet()).toBe(false);
+      // Ein Tipp ohne Bewegung ist kein Scrollen
+      fireEvent.touchStart(window, { touches: [{ clientX: 200, clientY: 500 }] });
+      fireEvent.touchEnd(window, { touches: [] });
+      fireEvent.scroll(window);
+      expect(eingeblendet()).toBe(false);
+    });
+
+    test('blendet nach dem letzten Scrollen wieder aus, der Schwung zählt mit', async () => {
+      liste();
+      await screen.findByText('Aglio e Olio');
+      jest.useFakeTimers();
+      mitFingerScrollen();
+      fireEvent.touchEnd(window, { touches: [] });
+      // Schwung nach dem Loslassen: weitere Scroll-Ereignisse halten sie
+      act(() => { jest.advanceTimersByTime(100); });
+      fireEvent.scroll(window);
+      act(() => { jest.advanceTimersByTime(AUSBLENDEN_NACH_MS - 1); });
+      expect(eingeblendet()).toBe(true);
+      act(() => { jest.advanceTimersByTime(1); });
+      expect(eingeblendet()).toBe(false);
+    });
+
+    test('bleibt, solange der Finger auf der Leiste liegt, und blendet danach aus', async () => {
+      liste();
+      await screen.findByText('Aglio e Olio');
+      jest.useFakeTimers();
+      const nav = leiste();
+      nav.getBoundingClientRect = () => ({ top: 100, bottom: 100 + 27 * 14, height: 27 * 14 });
+      mitFingerScrollen();
+      fireEvent.touchEnd(window, { touches: [] });
+      fireEvent.touchStart(nav, { touches: [{ clientX: 380, clientY: 135 }] });
+      act(() => { jest.advanceTimersByTime(AUSBLENDEN_NACH_MS * 3); });
+      expect(eingeblendet()).toBe(true);
+      fireEvent.touchEnd(nav, { touches: [] });
+      act(() => { jest.advanceTimersByTime(AUSBLENDEN_NACH_MS); });
+      expect(eingeblendet()).toBe(false);
+    });
   });
 
   test('der Scrollbalken tritt zurück, solange die Leiste da ist', async () => {
