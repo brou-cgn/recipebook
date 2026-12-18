@@ -680,7 +680,12 @@ export function computeRecipeDrinkEinheitsgroesse(ingredients, portionen) {
 /**
  * Combines duplicate ingredients by summing their amounts.
  * Ingredients with the same name and unit (case-insensitive) are merged.
- * Example: ["100 g Zucker", "50 g Zucker"] => ["150 g Zucker"]
+ * Names that differ only by a trailing "n" (singular/plural such as
+ * "Zwiebel"/"Zwiebeln", "Tomate"/"Tomaten") count as the same name; the
+ * merged line uses the "n" form for a total above 1 and the other one
+ * otherwise. Only forms that actually occur in the list are used.
+ * Example: ["100 g Zucker", "50 g Zucker"] => ["150 g Zucker"],
+ *          ["1 Zwiebel", "2 Zwiebeln"] => ["3 Zwiebeln"]
  * @param {string[]} ingredients - Array of ingredient strings
  * @returns {string[]} - Array with duplicates combined
  */
@@ -695,21 +700,36 @@ export function combineIngredients(ingredients) {
     const { amount, amountMax, unit, name } = parseIngredientPartsSync(ingredient);
     // Bei Bereichsmengen: obere Grenze für die Einkaufsliste verwenden
     const effectiveAmount = amountMax !== undefined ? amountMax : amount;
-    const key = `${name.toLowerCase()}|${(unit || '').toLowerCase()}`;
+    const lowerName = name.toLowerCase();
+    const endsWithN = lowerName.endsWith('n');
+    // "Zwiebeln" and "Zwiebel" share the key "zwiebel".
+    const key = `${endsWithN ? lowerName.slice(0, -1) : lowerName}|${(unit || '').toLowerCase()}`;
 
     if (combined.has(key)) {
       const existing = combined.get(key);
       if (effectiveAmount !== null && existing.amount !== null) {
         existing.amount += effectiveAmount;
       }
+      if (endsWithN) existing.nameWithN = existing.nameWithN || name;
+      else existing.nameWithoutN = existing.nameWithoutN || name;
     } else {
-      combined.set(key, { amount: effectiveAmount, unit, name });
+      combined.set(key, {
+        amount: effectiveAmount,
+        unit,
+        name,
+        nameWithN: endsWithN ? name : null,
+        nameWithoutN: endsWithN ? null : name,
+      });
       order.push(key);
     }
   }
 
   return order.map(key => {
-    const { amount, unit, name } = combined.get(key);
+    const { amount, unit, nameWithN, nameWithoutN } = combined.get(key);
+    let { name } = combined.get(key);
+    if (nameWithN && nameWithoutN && amount !== null) {
+      name = amount > 1 ? nameWithN : nameWithoutN;
+    }
     if (amount === null) return name;
     let formatted;
     if (amount % 1 === 0) {

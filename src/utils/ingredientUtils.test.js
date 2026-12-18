@@ -286,6 +286,43 @@ describe('combineIngredients', () => {
     expect(combineIngredients(['100 g Zucker', '50 g Zucker'])).toEqual(['150 g Zucker']);
   });
 
+  describe('names that differ only by a trailing "n"', () => {
+    test('merges singular and plural and uses the plural for a total above 1', () => {
+      expect(combineIngredients(['1 Zwiebel', '2 Zwiebeln'])).toEqual(['3 Zwiebeln']);
+      expect(combineIngredients(['2 Zwiebeln', '1 Zwiebel'])).toEqual(['3 Zwiebeln']);
+      expect(combineIngredients(['1 Zwiebel', '1 Zwiebeln'])).toEqual(['2 Zwiebeln']);
+    });
+
+    test('uses the singular for a total of 1 or less', () => {
+      expect(combineIngredients(['1/2 Zwiebel', '1/2 Zwiebeln'])).toEqual(['1 Zwiebel']);
+    });
+
+    test('merges with a unit when the unit matches', () => {
+      expect(combineIngredients(['200 g Tomaten', '100 g Tomate'])).toEqual(['300 g Tomaten']);
+    });
+
+    test('keeps different units apart', () => {
+      expect(combineIngredients(['200 g Tomaten', '1 Tomate'])).toEqual(['200 g Tomaten', '1 Tomate']);
+    });
+
+    test('ignores case and keeps the spelling that occurs in the list', () => {
+      expect(combineIngredients(['1 Kartoffel', '2 kartoffeln'])).toEqual(['3 kartoffeln']);
+    });
+
+    test('does not invent a plural when only one form occurs', () => {
+      expect(combineIngredients(['1 Zwiebel', '2 Zwiebel'])).toEqual(['3 Zwiebel']);
+    });
+
+    test('keeps the first spelling when there are no amounts', () => {
+      expect(combineIngredients(['Zwiebeln', 'Zwiebel'])).toEqual(['Zwiebeln']);
+    });
+
+    test('does not merge names that differ by more than a trailing "n"', () => {
+      expect(combineIngredients(['2 kleine Zwiebel', '3 Zwiebeln'])).toEqual(['2 kleine Zwiebel', '3 Zwiebeln']);
+      expect(combineIngredients(['1 Ei', '2 Eier'])).toEqual(['1 Ei', '2 Eier']);
+    });
+  });
+
   test('combines same ingredient with integer result', () => {
     expect(combineIngredients(['200 g Mehl', '300 g Mehl'])).toEqual(['500 g Mehl']);
   });
