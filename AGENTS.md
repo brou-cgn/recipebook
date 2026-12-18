@@ -117,7 +117,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Atelier-Ergebnisse, Zutaten-Sheet im Kochmodus). Kopfzeile und Bottom-Bar erzwingt
   `src/components/Scrollbalken.test.js`. In der alphabetisch sortierten Rezeptübersicht steht am selben Rand die
   Buchstabenleiste (`src/components/Buchstabenleiste.js`, Rückmeldung 18.12.2026, wie in Kontakte; ab 10 Rezepten,
-  nur auf Touch-Geräten); solange sie zu sehen ist, tritt der Balken der Seite zurück (`data-buchstabenleiste` an `<html>`).
+  nur auf Touch-Geräten). Sie erscheint wie ein Scrollbalken erst beim Scrollen mit dem Finger und blendet 1,5 s danach
+  aus; solange die Übersicht mit ihr zu sehen ist, tritt der Balken der Seite zurück (`data-buchstabenleiste` an `<html>`).
 - **Gummiband** (Rückmeldung 17.12.2026): Über Anfang und Ende der Seite hinaus ziehen und zurückfedern
   macht `src/components/Gummiband.js`, nicht iOS: `overscroll-behavior-y: none` an html/body bleibt
   (sonst flackert die fixierte Bottom-Bar, 24.08.2026). Es verschiebt `.App` per `position: relative; top`;
