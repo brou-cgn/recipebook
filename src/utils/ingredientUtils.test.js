@@ -1,4 +1,4 @@
-import { formatIngredientSpacing, formatIngredients, scaleIngredient, combineIngredients, isWaterIngredient, convertIngredientUnits, parseIngredientParts, parseIngredientPartsSync, formatIngredientForBringExport, decimalToFraction, formatIngredientAsFraction, isSaltAndPepperCombination, expandSaltAndPepperIngredients, computeRecipeDrinkEinheitsgroesse } from './ingredientUtils';
+import { formatIngredientSpacing, formatIngredients, scaleIngredient, combineIngredients, isWaterIngredient, convertIngredientUnits, parseIngredientParts, parseIngredientPartsSync, formatIngredientForBringExport, loadBringWordRules, decimalToFraction, formatIngredientAsFraction, isSaltAndPepperCombination, expandSaltAndPepperIngredients, computeRecipeDrinkEinheitsgroesse } from './ingredientUtils';
 
 async function hasRangeAmountMaxSupport() {
   const parsedRange = await parseIngredientParts('3-4 EL Öl');
@@ -284,6 +284,43 @@ describe('combineIngredients', () => {
 
   test('combines same ingredient with same unit', () => {
     expect(combineIngredients(['100 g Zucker', '50 g Zucker'])).toEqual(['150 g Zucker']);
+  });
+
+  describe('names that differ only by a trailing "n"', () => {
+    test('merges singular and plural and uses the plural for a total above 1', () => {
+      expect(combineIngredients(['1 Zwiebel', '2 Zwiebeln'])).toEqual(['3 Zwiebeln']);
+      expect(combineIngredients(['2 Zwiebeln', '1 Zwiebel'])).toEqual(['3 Zwiebeln']);
+      expect(combineIngredients(['1 Zwiebel', '1 Zwiebeln'])).toEqual(['2 Zwiebeln']);
+    });
+
+    test('uses the singular for a total of 1 or less', () => {
+      expect(combineIngredients(['1/2 Zwiebel', '1/2 Zwiebeln'])).toEqual(['1 Zwiebel']);
+    });
+
+    test('merges with a unit when the unit matches', () => {
+      expect(combineIngredients(['200 g Tomaten', '100 g Tomate'])).toEqual(['300 g Tomaten']);
+    });
+
+    test('keeps different units apart', () => {
+      expect(combineIngredients(['200 g Tomaten', '1 Tomate'])).toEqual(['200 g Tomaten', '1 Tomate']);
+    });
+
+    test('ignores case and keeps the spelling that occurs in the list', () => {
+      expect(combineIngredients(['1 Kartoffel', '2 kartoffeln'])).toEqual(['3 kartoffeln']);
+    });
+
+    test('does not invent a plural when only one form occurs', () => {
+      expect(combineIngredients(['1 Zwiebel', '2 Zwiebel'])).toEqual(['3 Zwiebel']);
+    });
+
+    test('keeps the first spelling when there are no amounts', () => {
+      expect(combineIngredients(['Zwiebeln', 'Zwiebel'])).toEqual(['Zwiebeln']);
+    });
+
+    test('does not merge names that differ by more than a trailing "n"', () => {
+      expect(combineIngredients(['2 kleine Zwiebel', '3 Zwiebeln'])).toEqual(['2 kleine Zwiebel', '3 Zwiebeln']);
+      expect(combineIngredients(['1 Ei', '2 Eier'])).toEqual(['1 Ei', '2 Eier']);
+    });
   });
 
   test('combines same ingredient with integer result', () => {
@@ -672,15 +709,74 @@ describe('formatIngredientForBringExport', () => {
   });
 
   test('falls back to loading configured words when none are provided', async () => {
-    expect(await formatIngredientForBringExport('3 kleine Zwiebeln')).toBe('3 Zwiebeln');
+    expect(await formatIngredientForBringExport('3 kleine Zwiebeln')).toBe('3 Zwiebeln, klein');
+    expect(await formatIngredientForBringExport('200 g kalte Butter')).toBe('200 g Butter');
   });
 
-  test('strips a declined form not literally listed in the defaults (dative "-em")', async () => {
+  test('matches a declined form not literally listed in the defaults (dative "-em")', async () => {
     // DEFAULT_COMMON_ADJECTIVES only lists e/er/es/en forms, not the dative
-    // "-em" form - this only passes because loadBringStrippedWords expands
+    // "-em" form - this only passes because loadBringWordRules expands
     // every configured adjective into all declined forms.
-    expect(await formatIngredientForBringExport('mit kleinem Messer')).toBe('mit Messer');
+    expect(await formatIngredientForBringExport('mit kleinem Messer')).toBe('mit Messer, klein');
     expect(await formatIngredientForBringExport('mit warmem Wasser übergießen')).toBe('mit Wasser übergießen');
+  });
+
+  describe('size words and frisch/getrocknet go into the description', () => {
+    const describedWords = new Map([
+      ['kleine', 'klein'], ['klein', 'klein'], ['kleinen', 'klein'],
+      ['große', 'groß'], ['frischer', 'frisch'], ['getrocknete', 'getrocknet'],
+    ]);
+    const rules = { strippedWords: new Set(['kalte', 'optional']), describedWords };
+
+    test('moves a size word behind the name, in its base form', async () => {
+      expect(await formatIngredientForBringExport('2 kleine Zwiebel optional', rules)).toBe('2 Zwiebel, klein');
+      expect(await formatIngredientForBringExport('2 kleinen Zwiebeln', { describedWords })).toBe('2 Zwiebeln, klein');
+    });
+
+    test('moves frisch/getrocknet behind the name', async () => {
+      expect(await formatIngredientForBringExport('200 g frischer Ingwer', { describedWords })).toBe('200 g Ingwer, frisch');
+      expect(await formatIngredientForBringExport('getrocknete Chili', { describedWords })).toBe('Chili, getrocknet');
+    });
+
+    test('puts the description before parenthetical specs', async () => {
+      expect(await formatIngredientForBringExport('2 große Zwiebeln (rot)', { describedWords })).toBe('2 Zwiebeln, groß, rot');
+    });
+
+    test('keeps a size word in parentheses as description instead of dropping it', async () => {
+      expect(await formatIngredientForBringExport('1 Zwiebel (klein)', { describedWords })).toBe('1 Zwiebel, klein');
+    });
+
+    test('does not repeat a description that is also in parentheses', async () => {
+      expect(await formatIngredientForBringExport('1 kleine Zwiebel (klein)', { describedWords })).toBe('1 Zwiebel, klein');
+    });
+
+    test('drops the separator a moved trailing word leaves behind', async () => {
+      expect(await formatIngredientForBringExport('1 Zwiebel, klein', { describedWords })).toBe('1 Zwiebel, klein');
+    });
+
+    test('combines a description with fraction rewriting', async () => {
+      expect(await formatIngredientForBringExport('1 1/2 kleine Zwiebeln', { describedWords })).toBe('1.5 Zwiebeln, klein');
+    });
+
+    test('never moves the only word of a name away', async () => {
+      expect(await formatIngredientForBringExport('2 kleine', { describedWords })).toBe('2 kleine');
+    });
+  });
+
+  test('loadBringWordRules sorts the default adjectives into stripped and described words', async () => {
+    const { strippedWords: stripped, describedWords: described } = await loadBringWordRules();
+    expect(described.get('kleinen')).toBe('klein');
+    expect(described.get('große')).toBe('groß');
+    expect(described.get('mittlere')).toBe('mittel');
+    expect(described.get('frischer')).toBe('frisch');
+    expect(described.get('getrockneten')).toBe('getrocknet');
+    expect(stripped.has('kalte')).toBe(true);
+    expect(stripped.has('reife')).toBe(true);
+    expect(stripped.has('optional')).toBe(true);
+    expect(stripped.has('kleine')).toBe(false);
+    expect(stripped.has('frische')).toBe(false);
+    expect(stripped.has('weiß')).toBe(false);
+    expect(described.has('weiß')).toBe(false);
   });
 
   test('ignores trailing punctuation when matching a stripped word', async () => {

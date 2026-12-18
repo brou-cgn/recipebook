@@ -379,78 +379,82 @@ const ADJECTIVE_DECLENSION_SUFFIXES = ['er', 'en', 'em', 'es', 'e'];
  * @returns {string[]} Lowercased declined forms, including the bare stem
  */
 function declinedAdjectiveForms(word) {
-  const lower = String(word || '').toLowerCase();
-  let stem = lower;
-  for (const suffix of ADJECTIVE_DECLENSION_SUFFIXES) {
-    if (lower.length - suffix.length >= 2 && lower.endsWith(suffix)) {
-      stem = lower.slice(0, lower.length - suffix.length);
-      break;
-    }
-  }
+  const stem = adjectiveStem(word);
   return ['', ...ADJECTIVE_DECLENSION_SUFFIXES].map((suffix) => stem + suffix);
 }
 
 /**
- * Loads the words to strip from ingredient names before a Bring! export:
- * the "Temperatur"/"Zustand"/"Größe" adjective groups (expanded to every
- * declined form, see declinedAdjectiveForms) and the configured
- * "ignorierte Begriffe" list (see AppCallsPage settings) - those are taken
- * as-is, not declined, since they're not adjectives (e.g. "optional").
- * The "protected" adjective group is intentionally excluded - those words
- * are part of an ingredient's actual name (e.g. "weiß" in "Weißkohl") and
- * must stay.
- * @returns {Promise<Set<string>>} Lowercased words to remove
+ * Lowercased form of a German adjective without its declension ending
+ * ("kleine" -> "klein", "frischer" -> "frisch").
+ * @param {string} word
+ * @returns {string}
  */
-export async function loadBringStrippedWords() {
+function adjectiveStem(word) {
+  const lower = String(word || '').toLowerCase();
+  for (const suffix of ADJECTIVE_DECLENSION_SUFFIXES) {
+    if (lower.length - suffix.length >= 2 && lower.endsWith(suffix)) {
+      return lower.slice(0, lower.length - suffix.length);
+    }
+  }
+  return lower;
+}
+
+// Stems whose ending-free form is no word ("mittlere" -> "mittler"), mapped to
+// the word that goes into Bring!'s description instead.
+const IRREGULAR_ADJECTIVE_BASE_FORMS = { mittler: 'mittel' };
+
+// "Zustand" adjectives that say what to buy rather than how to prepare it
+// (fresh vs. dried ginger). Like the "Größe" group they go into Bring!'s
+// "Menge/Beschreibung" field instead of being dropped.
+const BRING_DESCRIBED_STATE_STEMS = new Set(['frisch', 'getrocknet']);
+
+/**
+ * Loads the word rules for a Bring! export from the settings:
+ * - strippedWords: dropped from the item name - the "Temperatur" adjectives,
+ *   the "Zustand" adjectives except frisch/getrocknet, and the configured
+ *   "ignorierte Begriffe" (taken as-is, not declined, since they're not
+ *   adjectives, e.g. "optional").
+ * - describedWords: moved from the item name into Bring!'s
+ *   "Menge/Beschreibung" field, in their base form - the "Größe" adjectives
+ *   and frisch/getrocknet ("2 kleine Zwiebeln" -> "2 Zwiebeln, klein").
+ * Adjectives are expanded to every declined form (see declinedAdjectiveForms).
+ * An ignored term wins over a described word. The "protected" adjective group
+ * is intentionally excluded - those words are part of an ingredient's actual
+ * name (e.g. "weiß" in "Weißkohl") and must stay.
+ * @returns {Promise<{strippedWords: Set<string>, describedWords: Map<string, string>}>}
+ *   Lowercased word forms; describedWords maps each to its base form.
+ */
+export async function loadBringWordRules() {
   const { getCommonAdjectives, getIgnoredTerms } = await import('./customLists');
   const [commonAdjectives, ignoredTerms] = await Promise.all([
     getCommonAdjectives(),
     getIgnoredTerms(),
   ]);
-  const words = new Set();
-  for (const adjective of [
-    ...commonAdjectives.temperature,
-    ...commonAdjectives.state,
-    ...commonAdjectives.sizing,
-  ]) {
-    declinedAdjectiveForms(adjective).forEach((form) => words.add(form));
-  }
-  ignoredTerms.forEach((term) => words.add(String(term).toLowerCase()));
-  return words;
+  const strippedWords = new Set();
+  const describedWords = new Map();
+  const strip = (adjective) => {
+    declinedAdjectiveForms(adjective).forEach((form) => strippedWords.add(form));
+  };
+  const describe = (adjective) => {
+    const stem = adjectiveStem(adjective);
+    const baseForm = IRREGULAR_ADJECTIVE_BASE_FORMS[stem] || stem;
+    declinedAdjectiveForms(adjective).forEach((form) => {
+      if (!describedWords.has(form)) describedWords.set(form, baseForm);
+    });
+  };
+  commonAdjectives.temperature.forEach(strip);
+  commonAdjectives.state.forEach((adjective) => (
+    BRING_DESCRIBED_STATE_STEMS.has(adjectiveStem(adjective)) ? describe(adjective) : strip(adjective)
+  ));
+  commonAdjectives.sizing.forEach(describe);
+  ignoredTerms.forEach((term) => {
+    const lower = String(term).toLowerCase();
+    strippedWords.add(lower);
+    describedWords.delete(lower);
+  });
+  return { strippedWords, describedWords };
 }
 
-/**
- * Reformats an ingredient line for export to external shopping-list apps
- * (currently Bring!):
- * - Strips descriptive words that don't belong on a shopping list — the
- *   standardized "Temperatur"/"Zustand"/"Größe" adjectives and the
- *   configured "ignorierte Begriffe" (e.g. "3 kleine Zwiebeln" -> "3 Zwiebeln",
- *   "kalte Butter" -> "Butter").
- * - Rewrites a fraction or mixed number amount as a single decimal token.
- *   Bring!'s own parser only recognizes one leading number token, so
- *   "3 1/2 kg Zucker" gets misparsed as amount "3" with "1/2 kg Zucker"
- *   swallowed into the name; this rewrites it to "3.5 kg Zucker".
- * - Moves everything in parentheses out of the item name and appends it as a
- *   comma-separated suffix, which is what Bring! puts into its
- *   "Menge/Beschreibung" field ("200 g Mehl (Type 405)" -> "200 g Mehl,
- *   Type 405"). Without this the parenthesis ends up as part of the item name
- *   and Bring! creates a separate custom item for it.
- * Lines that need none of these changes (no matching words, no "/", no
- * parentheses) are returned byte-for-byte unchanged, including their original
- * spacing.
- * Uses the sync unit parser (the static default unit list) rather than the
- * Firestore-backed one — this runs per ingredient on every export, and unit
- * recognition here only decides where the name starts, so it doesn't need
- * custom units. The only Firestore-backed data used is the adjective/ignored
- * term list, which is the actual point of this function.
- * @param {string} ingredient - The ingredient string to reformat
- * @param {Object} [options]
- * @param {Set<string>} [options.strippedWords] - Pre-built lowercase set of
- *   words to remove from the name. Pass this when formatting many
- *   ingredients at once to avoid loading the settings repeatedly; omitted,
- *   it is loaded on demand.
- * @returns {Promise<string>}
- */
 // Leading/trailing punctuation to ignore when matching a name word against
 // strippedWords, so e.g. "kleine," (followed by a comma) still matches "kleine".
 const WORD_PUNCTUATION_REGEX = /^[,.;:()]+|[,.;:()]+$/g;
@@ -501,10 +505,51 @@ function removeStrippedWords(text, words) {
     .trim();
 }
 
-export async function formatIngredientForBringExport(ingredient, { strippedWords } = {}) {
+/**
+ * Reformats an ingredient line for export to external shopping-list apps
+ * (currently Bring!):
+ * - Strips descriptive words that don't belong on a shopping list — the
+ *   "Temperatur" adjectives, most "Zustand" adjectives and the configured
+ *   "ignorierte Begriffe" (e.g. "200 g kalte Butter" -> "200 g Butter",
+ *   "1 Ei optional" -> "1 Ei").
+ * - Moves the "Größe" adjectives and frisch/getrocknet out of the item name
+ *   into the comma-separated suffix, in their base form, because they matter
+ *   when shopping ("2 kleine Zwiebeln" -> "2 Zwiebeln, klein",
+ *   "frischer Ingwer" -> "Ingwer, frisch"). See loadBringWordRules.
+ * - Rewrites a fraction or mixed number amount as a single decimal token.
+ *   Bring!'s own parser only recognizes one leading number token, so
+ *   "3 1/2 kg Zucker" gets misparsed as amount "3" with "1/2 kg Zucker"
+ *   swallowed into the name; this rewrites it to "3.5 kg Zucker".
+ * - Moves everything in parentheses out of the item name and appends it as a
+ *   comma-separated suffix, which is what Bring! puts into its
+ *   "Menge/Beschreibung" field ("200 g Mehl (Type 405)" -> "200 g Mehl,
+ *   Type 405"). Without this the parenthesis ends up as part of the item name
+ *   and Bring! creates a separate custom item for it.
+ * Lines that need none of these changes (no matching words, no "/", no
+ * parentheses) are returned byte-for-byte unchanged, including their original
+ * spacing.
+ * Uses the sync unit parser (the static default unit list) rather than the
+ * Firestore-backed one — this runs per ingredient on every export, and unit
+ * recognition here only decides where the name starts, so it doesn't need
+ * custom units. The only Firestore-backed data used is the adjective/ignored
+ * term list, which is the actual point of this function.
+ * @param {string} ingredient - The ingredient string to reformat
+ * @param {Object} [options] - The word rules from loadBringWordRules. Pass
+ *   them when formatting many ingredients at once to avoid loading the
+ *   settings repeatedly; with neither given, they are loaded on demand.
+ * @param {Set<string>} [options.strippedWords] - Lowercase words to remove
+ *   from the name.
+ * @param {Map<string, string>} [options.describedWords] - Lowercase words to
+ *   move from the name into the description, each mapped to its base form.
+ * @returns {Promise<string>}
+ */
+export async function formatIngredientForBringExport(ingredient, { strippedWords, describedWords } = {}) {
   if (!ingredient || typeof ingredient !== 'string') return ingredient;
 
-  const words = strippedWords || await loadBringStrippedWords();
+  const rules = strippedWords || describedWords
+    ? { strippedWords: strippedWords || new Set(), describedWords: describedWords || new Map() }
+    : await loadBringWordRules();
+  const words = rules.strippedWords;
   const trimmed = ingredient.trim();
   const { base, specs } = splitIngredientParentheticals(trimmed);
   // A line that is nothing but a parenthetical has no name left to keep -
@@ -514,17 +559,36 @@ export async function formatIngredientForBringExport(ingredient, { strippedWords
   const specSuffix = hasBase
     ? specs.map((spec) => removeStrippedWords(spec, words)).filter(Boolean)
     : [];
-  const withSpec = (line) => (specSuffix.length > 0 ? `${line}, ${specSuffix.join(', ')}` : line);
 
   const { amount, amountMax, unit, name } = parseIngredientPartsSync(str);
 
   const nameWords = name.split(/\s+/).filter(Boolean);
-  const filteredWords = nameWords.filter((word) => {
-    const bareWord = word.replace(WORD_PUNCTUATION_REGEX, '');
-    return !words.has(bareWord.toLowerCase());
-  });
+  const keptWords = [];
+  const descriptions = [];
+  for (const word of nameWords) {
+    const bareWord = word.replace(WORD_PUNCTUATION_REGEX, '').toLowerCase();
+    if (words.has(bareWord)) continue;
+    const baseForm = rules.describedWords.get(bareWord);
+    if (baseForm) {
+      descriptions.push(baseForm);
+      continue;
+    }
+    keptWords.push(word);
+  }
   // Never strip a name down to nothing - keep the original words in that case.
-  const cleanedName = (filteredWords.length > 0 ? filteredWords : nameWords).join(' ');
+  const keepsAllWords = keptWords.length === 0 || keptWords.length === nameWords.length;
+  const cleanedName = keepsAllWords
+    ? nameWords.join(' ')
+    // Removing a trailing word can leave its separator behind ("Zwiebel, klein").
+    : keptWords.join(' ').replace(/[,;:]+$/, '');
+
+  const suffixParts = [];
+  for (const part of [...(keptWords.length > 0 ? descriptions : []), ...specSuffix]) {
+    if (!suffixParts.some((existing) => existing.toLowerCase() === part.toLowerCase())) {
+      suffixParts.push(part);
+    }
+  }
+  const withSpec = (line) => (suffixParts.length > 0 ? `${line}, ${suffixParts.join(', ')}` : line);
 
   if (amount == null) {
     return withSpec(cleanedName || str);
@@ -616,7 +680,12 @@ export function computeRecipeDrinkEinheitsgroesse(ingredients, portionen) {
 /**
  * Combines duplicate ingredients by summing their amounts.
  * Ingredients with the same name and unit (case-insensitive) are merged.
- * Example: ["100 g Zucker", "50 g Zucker"] => ["150 g Zucker"]
+ * Names that differ only by a trailing "n" (singular/plural such as
+ * "Zwiebel"/"Zwiebeln", "Tomate"/"Tomaten") count as the same name; the
+ * merged line uses the "n" form for a total above 1 and the other one
+ * otherwise. Only forms that actually occur in the list are used.
+ * Example: ["100 g Zucker", "50 g Zucker"] => ["150 g Zucker"],
+ *          ["1 Zwiebel", "2 Zwiebeln"] => ["3 Zwiebeln"]
  * @param {string[]} ingredients - Array of ingredient strings
  * @returns {string[]} - Array with duplicates combined
  */
@@ -631,21 +700,36 @@ export function combineIngredients(ingredients) {
     const { amount, amountMax, unit, name } = parseIngredientPartsSync(ingredient);
     // Bei Bereichsmengen: obere Grenze für die Einkaufsliste verwenden
     const effectiveAmount = amountMax !== undefined ? amountMax : amount;
-    const key = `${name.toLowerCase()}|${(unit || '').toLowerCase()}`;
+    const lowerName = name.toLowerCase();
+    const endsWithN = lowerName.endsWith('n');
+    // "Zwiebeln" and "Zwiebel" share the key "zwiebel".
+    const key = `${endsWithN ? lowerName.slice(0, -1) : lowerName}|${(unit || '').toLowerCase()}`;
 
     if (combined.has(key)) {
       const existing = combined.get(key);
       if (effectiveAmount !== null && existing.amount !== null) {
         existing.amount += effectiveAmount;
       }
+      if (endsWithN) existing.nameWithN = existing.nameWithN || name;
+      else existing.nameWithoutN = existing.nameWithoutN || name;
     } else {
-      combined.set(key, { amount: effectiveAmount, unit, name });
+      combined.set(key, {
+        amount: effectiveAmount,
+        unit,
+        name,
+        nameWithN: endsWithN ? name : null,
+        nameWithoutN: endsWithN ? null : name,
+      });
       order.push(key);
     }
   }
 
   return order.map(key => {
-    const { amount, unit, name } = combined.get(key);
+    const { amount, unit, nameWithN, nameWithoutN } = combined.get(key);
+    let { name } = combined.get(key);
+    if (nameWithN && nameWithoutN && amount !== null) {
+      name = amount > 1 ? nameWithN : nameWithoutN;
+    }
     if (amount === null) return name;
     let formatted;
     if (amount % 1 === 0) {

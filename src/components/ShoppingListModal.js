@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import PencilIcon from './icons/PencilIcon';
 import { isBase64Image } from '../utils/imageUtils';
-import { formatIngredientForBringExport, loadBringStrippedWords, getRecognizedUnits } from '../utils/ingredientUtils';
+import { formatIngredientForBringExport, loadBringWordRules, getRecognizedUnits } from '../utils/ingredientUtils';
 import './ShoppingListModal.css';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useModalScrollLock from '../hooks/useModalScrollLock';
@@ -25,7 +25,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
   const [editText, setEditText] = useState('');
   const [bringLoading, setBringLoading] = useState(false);
   const closeButtonRef = useRef(null);
-  const bringStrippedWordsRef = useRef(null);
+  const bringWordRulesRef = useRef(null);
 
   useEffect(() => {
     if (closeButtonRef.current) {
@@ -40,7 +40,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
     // installed app for a deeplink when the navigation happens inside the
     // click's user-gesture window; any noticeable delay here makes them
     // fall back to a plain web navigation (Bring!'s "get the app" page).
-    bringStrippedWordsRef.current = loadBringStrippedWords();
+    bringWordRulesRef.current = loadBringWordRules();
     getRecognizedUnits();
   }, []);
 
@@ -110,15 +110,16 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
       // before they are passed to this modal as the `items` prop). Each item is
       // reformatted for Bring!: mixed numbers ("3 1/2 kg Zucker") are rewritten
       // to decimals so Bring!'s own parser splits amount/unit/name correctly,
-      // and configured adjectives/ignored terms (e.g. "kleine", "optional")
-      // are stripped from the name so they aren't sent along. Reuse the
-      // in-flight/resolved promise from the mount effect instead of starting
-      // a fresh Firestore read here (see comment there).
-      const strippedWords = await (bringStrippedWordsRef.current || loadBringStrippedWords());
+      // configured adjectives/ignored terms (e.g. "kalte", "optional") are
+      // stripped from the name, and size words plus frisch/getrocknet move
+      // into Bring!'s description ("2 kleine Zwiebeln" -> "2 Zwiebeln, klein").
+      // Reuse the in-flight/resolved promise from the mount effect instead of
+      // starting a fresh Firestore read here (see comment there).
+      const wordRules = await (bringWordRulesRef.current || loadBringWordRules());
       const uncheckedItems = await Promise.all(
         currentItems
           .filter((i) => !i.checked)
-          .map((i) => formatIngredientForBringExport(i.text, { strippedWords }))
+          .map((i) => formatIngredientForBringExport(i.text, wordRules))
       );
       const saveRes = await fetch('/bring-export', {
         method: 'POST',
