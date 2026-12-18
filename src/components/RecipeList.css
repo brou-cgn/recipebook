@@ -538,10 +538,12 @@
 }
 
 /* Langer Druck auf eine Kachel zeigt die Vorschau des Rezepts (RecipeList.js, wie in der Menü-Form):
-   kein Callout von iOS (Bild sichern, Link teilen) und keine Textauswahl auf Touch-Geräten. Solange
-   der Finger liegt, gibt die Kachel langsam nach, so lange wie der Druck bis zur Vorschau dauert
-   (useLangerDruck); auf dem Wrapper, weil die Karte ihren Transform für das Wischen inline setzt.
-   Nicht, wenn die Karte zur Seite geschoben ist. */
+   kein Callout von iOS (Bild sichern, Link teilen) und keine Textauswahl auf Touch-Geräten.
+   Anders als die Zeilen der Menü-Form gibt die Kachel beim Drücken nicht nach: Ein Transform per
+   :active läge auf einem Vorfahren des Bildkarussells (eigener Scrollbereich) und setzte mit jeder
+   Berührung ein. Mit diesem Nachgeben ließ sich das Karussell nicht mehr wischen (Rückmeldung
+   18.12.2026; in Chromium nicht nachzustellen, vermutlich Safari auf iOS). Die Vorschau wächst
+   ohnehin aus der Kachel heraus. */
 .recipe-card-swipe-wrapper--vorschau {
   -webkit-touch-callout: none;
 }
@@ -550,18 +552,6 @@
   .recipe-card-swipe-wrapper--vorschau {
     -webkit-user-select: none;
     user-select: none;
-    transition: transform 150ms ease-out;
-  }
-
-  .recipe-card-swipe-wrapper--vorschau:not(.recipe-card-swipe-wrapper--verschoben):active {
-    transform: scale(0.97);
-    transition: transform 450ms cubic-bezier(0.2, 0, 0.2, 1);
-  }
-}
-
-@media (hover: none) and (prefers-reduced-motion: reduce) {
-  .recipe-card-swipe-wrapper--vorschau:not(.recipe-card-swipe-wrapper--verschoben):active {
-    transform: none;
   }
 }
 
