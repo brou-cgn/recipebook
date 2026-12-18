@@ -17,6 +17,11 @@ import RecipeCard from './RecipeCard';
 import TutorialCard from './TutorialCard';
 import Buchstabenleiste from './Buchstabenleiste';
 import { buchstabenAnker } from '../utils/buchstabenleiste';
+import RezeptVorschau from './RezeptVorschau';
+import ChevronRightIcon from './icons/ChevronRightIcon';
+import useLangerDruck from '../hooks/useLangerDruck';
+import useRezeptHinweis from '../hooks/useRezeptHinweis';
+import rezeptvorschauTexte from '../i18n/texte/rezeptvorschau';
 
 const TUTORIAL_WEAVE_INTERVAL = 4;
 // Ab so vielen Rezepten zeigt die alphabetische Übersicht die Buchstabenleiste (bei wenigen lohnt kein Index)
@@ -178,7 +183,7 @@ const LONG_PRESS_CLICK_SUPPRESSION_MS = 500;
 
 const EMPTY_ROWS = [];
 
-function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEditTutorial, tutorials = [], categoryFilter, currentUser, onCategoryFilterChange, searchTerm, onOpenSearch, onClearSearch, activePrivateListName, activePrivateListId, activeFilters, onClearCuisineFilter, onClearAllFilters, showFavoritesOnly: showFavoritesOnlyProp, showSeasonalOnly = false, showRecipes = true, showTutorials = true, onShowFavoritesOnlyChange, privateLists, onAddToPrivateList, onRemoveFromPrivateList, publicGroupId, onMoveRecipeToPublic, cookDatesMap = new Map(), seasonMatrixEntries = [] }) {
+function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEditTutorial, tutorials = [], categoryFilter, currentUser, onCategoryFilterChange, searchTerm, onOpenSearch, onClearSearch, activePrivateListName, activePrivateListId, activeFilters, onClearCuisineFilter, onClearAllFilters, showFavoritesOnly: showFavoritesOnlyProp, showSeasonalOnly = false, showRecipes = true, showTutorials = true, onShowFavoritesOnlyChange, privateLists, onAddToPrivateList, onRemoveFromPrivateList, publicGroupId, onMoveRecipeToPublic, cookDatesMap = new Map(), seasonMatrixEntries = [], alleRezepte = null }) {
   const nutritionReferenceRows = useOptionalNutritionReference()?.rows ?? EMPTY_ROWS;
   const { sprache, inhalteUebersetzen } = useSprache();
   // Texte des Kochbuchs (Mehrsprachigkeit PR 6d)
@@ -212,6 +217,13 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
   const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
   const [sortSettings, setSortSettings] = useState(null);
   const [viewCounts, setViewCounts] = useState(null);
+  // Langer Druck (Handy) bzw. Rechtsklick (Desktop) auf eine Kachel zeigt eine Vorschau des Rezepts,
+  // wie die Rezeptauswahl in der Menü-Form. Versionen zählen über alle Rezepte (nicht nur die gefilterten),
+  // damit die Nummer der in der Rezeptansicht entspricht.
+  const tVorschau = useTexte(rezeptvorschauTexte);
+  const rezeptHinweis = useRezeptHinweis(alleRezepte || recipes, allUsers);
+  const [vorschau, setVorschau] = useState(null);
+  const langerDruck = useLangerDruck((rezept, { rect }) => setVorschau({ rezept, ursprung: rect }));
   
   // Load button icons on mount (first to minimize icon-switch delay)
   useEffect(() => {
@@ -635,6 +647,7 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
                 publicGroupId={publicGroupId}
                 onMoveRecipeToPublic={onMoveRecipeToPublic}
                 buchstabenAnker={buchstabeJeStapel?.get(group.primaryRecipe.id)}
+                langerDruck={langerDruck}
               />
             );
           })}
@@ -642,6 +655,21 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
       )}
       {feedEntries.length > 0 && buchstabenAnkerMap && (
         <Buchstabenleiste anker={buchstabenAnkerMap} bereichRef={gridRef} />
+      )}
+      {vorschau && (
+        <RezeptVorschau
+          rezept={vorschau.rezept}
+          hinweis={rezeptHinweis(vorschau.rezept, { autorImmer: true })}
+          ursprung={vorschau.ursprung}
+          onSchliessen={() => setVorschau(null)}
+          aktionen={[{
+            id: 'oeffnen',
+            label: tVorschau('rezeptOeffnen'),
+            // Die Kachel zeigt die oberste Version ihres Stapels; dieselbe öffnet auch ein Tipp
+            onClick: () => onSelectRecipe(vorschau.rezept),
+            symbol: <span className="rezept-vorschau-symbol" aria-hidden="true"><ChevronRightIcon size={20} /></span>,
+          }]}
+        />
       )}
     </div>
   );

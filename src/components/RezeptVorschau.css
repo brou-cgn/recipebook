@@ -198,6 +198,13 @@
   color: var(--color-text-strong);
 }
 
+/* Eigenes Symbol einer Aktion (statt des Plus), z. B. der Pfeil bei „Rezept öffnen“ in der Rezeptübersicht */
+.rezept-vorschau span.rezept-vorschau-symbol {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--color-text-strong);
+}
+
 /* Für Tastatur und Screenreader: Tippen neben die Vorschau schließt sie, sichtbar erst bei Fokus */
 .rezept-vorschau-schliessen {
   position: absolute;

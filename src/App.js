@@ -2930,6 +2930,7 @@ function App() {
           onMoveRecipeToPublic={handleMoveRecipeToPublic}
           cookDatesMap={cookDatesMap}
           seasonMatrixEntries={seasonMatrixEntries}
+          alleRezepte={recipes}
         />
       </div>
     </div>
