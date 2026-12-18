@@ -484,6 +484,19 @@ const SCREENS = [
       await shot();
     },
   },
+  {
+    // Rezept verknüpfen: „#“ in einer Zutat öffnet die Rezeptsuche (RecipeTypeahead), die erste Zeile ist markiert.
+    // Im Dunkelmodus war die markierte Zeile unlesbar (Rückmeldung 18.12.2026). Wie „rezept-bearbeiten“ nur am Desktop.
+    name: 'rezept-verknuepfen',
+    variants: ['desktop-hell', 'desktop-dunkel'],
+    run: async (page, shot) => {
+      await openNewRecipeForm(page);
+      await page.getByPlaceholder('Zutat 1').fill('#');
+      await page.locator('.recipe-typeahead-item.selected').waitFor();
+      await pause(page, 400);
+      await shot();
+    },
+  },
   // Rezept mit gespeichertem Kategoriebild bearbeiten (Tech-Check P34, PR 2b): die Bildliste kennzeichnet es als
   // Kategoriebild; nach dem Speichern zeigt das Rezept das abgeleitete Kategoriebild, gespeichert ist keins.
   // Wie „rezept-bearbeiten“ nur am Desktop.
