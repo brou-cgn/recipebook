@@ -37,7 +37,7 @@ function renderKulinarikTags(kulinarik, anzeige, t) {
   );
 }
 
-function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, authorName, versionCount, currentUser, privateLists, onAddToPrivateList, onRemoveFromPrivateList, swipeRightIcon, publicGroupId, onMoveRecipeToPublic }) {
+function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, authorName, versionCount, currentUser, privateLists, onAddToPrivateList, onRemoveFromPrivateList, swipeRightIcon, publicGroupId, onMoveRecipeToPublic, buchstabenAnker }) {
   // Titel in der geltenden Sprache (Mehrsprachigkeit PR 3), sonst das Original
   const titel = useRezeptTitel()(recipe);
   const listen = useListenwerte();
@@ -180,7 +180,11 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
   const hasImages = orderedImages.length > 0;
 
   return (
-    <div className={`recipe-card-swipe-wrapper${swipeOffset > 0 ? ' recipe-card-swipe-wrapper--verschoben' : ''}`}>
+    // data-buchstabenanker: erste Karte ihres Anfangsbuchstabens, Sprungziel der Buchstabenleiste (Buchstabenleiste.js)
+    <div
+      className={`recipe-card-swipe-wrapper${swipeOffset > 0 ? ' recipe-card-swipe-wrapper--verschoben' : ''}`}
+      data-buchstabenanker={buchstabenAnker}
+    >
       {privateLists && privateLists.length > 0 && (
         <div className="recipe-card-list-reveal-button" aria-label={t('zuListe')}>
           <span className="recipe-card-list-reveal-icon" aria-hidden="true">

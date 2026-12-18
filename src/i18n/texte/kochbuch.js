@@ -1,6 +1,6 @@
 /**
  * Texte des Kochbuchs mit Suche und Filtern (src/components/RecipeList.js, RecipeCard.js,
- * SortCarousel.js, TutorialCard.js, RecipeFilterSidebar.js, MobileSearchOverlay.js).
+ * SortCarousel.js, TutorialCard.js, RecipeFilterSidebar.js, MobileSearchOverlay.js, Buchstabenleiste.js).
  * Vorhaben Mehrsprachigkeit, PR 6d. Aufbau und Regeln: src/i18n/texte.js.
  *
  * Namen von Kategorien und Küchen kommen aus den Auswahllisten (useListenwerte, PR 5), Autoren,
@@ -40,6 +40,9 @@ export default {
     sortNeu: 'Neue Rezepte',
     sortBewertung: 'Nach Bewertung',
     sortRelevanz: 'Nach Relevanz',
+    buchstabenleiste: 'Rezepte nach Anfangsbuchstabe',
+    zuBuchstabe: 'Zu {buchstabe} springen',
+    zuSonstigen: 'Zu Titeln mit Zahl oder Zeichen springen',
     tutorialBearbeiten: '{titel} (lang drücken zum Bearbeiten)',
     tutorial: 'Tutorial',
     tutorialSchneiden: 'Schneidetechniken',
@@ -124,6 +127,9 @@ export default {
     sortNeu: 'New recipes',
     sortBewertung: 'By rating',
     sortRelevanz: 'By relevance',
+    buchstabenleiste: 'Recipes by first letter',
+    zuBuchstabe: 'Jump to {buchstabe}',
+    zuSonstigen: 'Jump to titles starting with a number or symbol',
     tutorialBearbeiten: '{titel} (long press to edit)',
     tutorial: 'Tutorial',
     tutorialSchneiden: 'Knife skills',
@@ -207,6 +213,9 @@ export default {
     sortNeu: 'Nouvelles recettes',
     sortBewertung: 'Par note',
     sortRelevanz: 'Par pertinence',
+    buchstabenleiste: 'Recettes par initiale',
+    zuBuchstabe: 'Aller à {buchstabe}',
+    zuSonstigen: 'Aller aux titres commençant par un chiffre ou un symbole',
     tutorialBearbeiten: '{titel} (appui long pour modifier)',
     tutorial: 'Tutoriel',
     tutorialSchneiden: 'Techniques de découpe',

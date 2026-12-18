@@ -15,8 +15,12 @@ import bereicheTexte from '../i18n/texte/bereiche';
 import { rezeptTitel, titelFassungen } from '../i18n/rezeptTitel';
 import RecipeCard from './RecipeCard';
 import TutorialCard from './TutorialCard';
+import Buchstabenleiste from './Buchstabenleiste';
+import { buchstabenAnker } from '../utils/buchstabenleiste';
 
 const TUTORIAL_WEAVE_INTERVAL = 4;
+// Ab so vielen Rezepten zeigt die alphabetische Übersicht die Buchstabenleiste (bei wenigen lohnt kein Index)
+export const BUCHSTABENLEISTE_AB = 10;
 
 // Mixes tutorial rows into the recipe feed - one every TUTORIAL_WEAVE_INTERVAL
 // recipes, cycling through whatever tutorials are available. Exported so the
@@ -431,6 +435,21 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
     return sortRecipeGroups(filteredGroups, activeSort, sortSettings, viewCounts, { favoriteIds, cookDatesMap, seasonMatrixEntries, nutritionReferenceRows, titelVon });
   }, [allRecipeGroups, showFavoritesOnly, favoriteIds, searchTerm, activeSort, sortSettings, viewCounts, cookDatesMap, seasonMatrixEntries, nutritionReferenceRows, sprache, inhalteUebersetzen]);
 
+  // Buchstabenleiste (Rückmeldung 18.12.2026): nur in der alphabetischen Sortierung, sonst stimmen die Buchstaben
+  // nicht mit der Reihenfolge überein. Erster Rezept-Stapel je Anfangsbuchstabe, nach demselben Titel wie die
+  // Sortierung; seine Karte ist das Sprungziel.
+  const gridRef = useRef(null);
+  const buchstabenAnkerMap = useMemo(() => {
+    if (activeSort !== 'alphabetical' || !showRecipes || recipeGroups.length < BUCHSTABENLEISTE_AB) return null;
+    return buchstabenAnker(recipeGroups.map((group) => ({
+      schluessel: group.primaryRecipe.id,
+      titel: rezeptTitel(group.primaryRecipe, sprache, inhalteUebersetzen),
+    })));
+  }, [activeSort, showRecipes, recipeGroups, sprache, inhalteUebersetzen]);
+  const buchstabeJeStapel = useMemo(() => (buchstabenAnkerMap
+    ? new Map(Array.from(buchstabenAnkerMap, ([buchstabe, schluessel]) => [schluessel, buchstabe]))
+    : null), [buchstabenAnkerMap]);
+
   const handleRecipeClick = (group) => {
     // Select the recipe that is at the top according to current sorting order
     // This ensures consistency between the overview and detail view
@@ -579,7 +598,7 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
           </p>
         </div>
       ) : (
-        <div className="recipe-grid">
+        <div className="recipe-grid" ref={gridRef}>
           {/* Ausnahme beim Weave ist der Speisekategorie-Filter: passt ein
               Tutorial mit zugeordneter Kategorie nicht dazu, faellt es raus. */}
           {feedEntries.map((entry) => {
@@ -615,10 +634,14 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
                 swipeRightIcon={getEffectiveIcon(buttonIcons, 'recipeCardSwipeRight', isDarkMode)}
                 publicGroupId={publicGroupId}
                 onMoveRecipeToPublic={onMoveRecipeToPublic}
+                buchstabenAnker={buchstabeJeStapel?.get(group.primaryRecipe.id)}
               />
             );
           })}
         </div>
+      )}
+      {feedEntries.length > 0 && buchstabenAnkerMap && (
+        <Buchstabenleiste anker={buchstabenAnkerMap} bereichRef={gridRef} />
       )}
     </div>
   );

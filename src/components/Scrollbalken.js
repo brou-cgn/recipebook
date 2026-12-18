@@ -343,7 +343,7 @@ export default function Scrollbalken({ bereichRef = null }) {
   if (!aktiv || typeof document === 'undefined') return null;
   // Am body statt an Ort und Stelle: ein Vorfahr mit transform (Einblend-Animation) machte `fixed` sonst relativ
   return createPortal(
-    <div className="scrollbalken" ref={balkenRef} aria-hidden="true">
+    <div className={`scrollbalken${bereichRef ? '' : ' scrollbalken--seite'}`} ref={balkenRef} aria-hidden="true">
       <div className="scrollbalken__daumen" ref={daumenRef} hidden />
     </div>,
     document.body,
