@@ -218,16 +218,16 @@ describe('ShoppingListModal', () => {
       });
     });
 
-    test('strips configured Temperatur/Zustand/Größe adjectives and ignorierte Begriffe before exporting', async () => {
+    test('strips Temperatur adjectives and ignorierte Begriffe, moves Größe and frisch into the description', async () => {
       const { getCommonAdjectives, getIgnoredTerms } = require('../utils/customLists');
       getCommonAdjectives.mockResolvedValueOnce({
-        temperature: [], state: [], sizing: ['kleine'], protected: [],
+        temperature: ['kalt'], state: ['frisch', 'reif'], sizing: ['kleine'], protected: [],
       });
       getIgnoredTerms.mockResolvedValueOnce(['optional']);
 
       render(
         <ShoppingListModal
-          items={['3 kleine Zwiebeln', '1 Ei optional']}
+          items={['3 kleine Zwiebeln', '1 Ei optional', '200 g kalte Butter', '1 reife Mango', '20 g frischer Ingwer']}
           title="Test Rezept"
           onClose={mockOnClose}
           shareId="test-share-id-123"
@@ -239,7 +239,31 @@ describe('ShoppingListModal', () => {
 
       await waitFor(() => {
         const body = JSON.parse(fetchSpy.mock.calls[0][1].body);
-        expect(body.items).toEqual(['3 Zwiebeln', '1 Ei']);
+        expect(body.items).toEqual(['3 Zwiebeln, klein', '1 Ei', '200 g Butter', '1 Mango', '20 g Ingwer, frisch']);
+      });
+    });
+
+    test('an ignorierter Begriff wins over a Größe adjective of the same spelling', async () => {
+      const { getCommonAdjectives, getIgnoredTerms } = require('../utils/customLists');
+      getCommonAdjectives.mockResolvedValueOnce({
+        temperature: [], state: [], sizing: ['kleine'], protected: [],
+      });
+      getIgnoredTerms.mockResolvedValueOnce(['kleine']);
+
+      render(
+        <ShoppingListModal
+          items={['3 kleine Zwiebeln']}
+          title="Test Rezept"
+          onClose={mockOnClose}
+          shareId="test-share-id-123"
+        />
+      );
+
+      fireEvent.click(screen.getByTitle('Einkaufsliste an Bring! übergeben'));
+
+      await waitFor(() => {
+        const body = JSON.parse(fetchSpy.mock.calls[0][1].body);
+        expect(body.items).toEqual(['3 Zwiebeln']);
       });
     });
 
