@@ -37,7 +37,9 @@ function renderKulinarikTags(kulinarik, anzeige, t) {
   );
 }
 
-function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, authorName, versionCount, currentUser, privateLists, onAddToPrivateList, onRemoveFromPrivateList, swipeRightIcon, publicGroupId, onMoveRecipeToPublic, buchstabenAnker }) {
+// langerDruck: useLangerDruck der Liste. Langer Druck (Handy) bzw. Rechtsklick (Desktop) irgendwo auf
+// der Karte, auch auf dem Bild, meldet das Rezept, z. B. für die Vorschau in der Rezeptübersicht (RecipeList)
+function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, authorName, versionCount, currentUser, privateLists, onAddToPrivateList, onRemoveFromPrivateList, swipeRightIcon, publicGroupId, onMoveRecipeToPublic, buchstabenAnker, langerDruck = null }) {
   // Titel in der geltenden Sprache (Mehrsprachigkeit PR 3), sonst das Original
   const titel = useRezeptTitel()(recipe);
   const listen = useListenwerte();
@@ -53,8 +55,12 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
   const [swipeRevealed, setSwipeRevealed] = useState(false);
 
   const hasSwipeAction = Boolean(privateLists && privateLists.length > 0);
+  // Langer Druck und Wischen teilen sich die Berührung: Wischen oder Scrollen bewegt den Finger um mehr
+  // als 10 px, das bricht den langen Druck ab (useLangerDruck)
+  const druck = langerDruck ? langerDruck.binden(recipe) : null;
 
   const handleTouchStart = (e) => {
+    druck?.onTouchStart(e);
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
     isSwiping.current = false;
@@ -62,6 +68,7 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
   };
 
   const handleTouchMove = (e) => {
+    druck?.onTouchMove(e);
     if (touchStartX.current === null || touchStartY.current === null) return;
     const deltaX = e.touches[0].clientX - touchStartX.current;
     const deltaY = e.touches[0].clientY - touchStartY.current;
@@ -93,7 +100,8 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
     }
   };
 
-  const handleTouchEnd = () => {
+  const handleTouchEnd = (e) => {
+    druck?.onTouchEnd(e);
     if (isSwiping.current) {
       if (swipeRevealed) {
         if (swipeOffset <= MAX_SWIPE_OFFSET - SWIPE_REVEAL_THRESHOLD) {
@@ -117,7 +125,8 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
     touchStartY.current = null;
   };
 
-  const handleTouchCancel = () => {
+  const handleTouchCancel = (e) => {
+    druck?.onTouchCancel(e);
     isSwiping.current = false;
     swipeDirectionLocked.current = null;
     touchStartX.current = null;
@@ -127,11 +136,19 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
   };
 
   const handleCardClick = (e) => {
+    // Der Klick, den der Browser nach einem langen Druck noch schickt, öffnet das Rezept nicht
+    if (langerDruck && langerDruck.klickVerbraucht()) return;
     if (swipeRevealed) {
       setSwipeRevealed(false);
       setSwipeOffset(0);
       return;
     }
+    onClick?.(e);
+  };
+
+  // Das Bild fängt seinen Klick selbst ab (Karussell), deshalb hier dieselbe Prüfung
+  const handleImageClick = (e) => {
+    if (langerDruck && langerDruck.klickVerbraucht()) return;
     onClick?.(e);
   };
 
@@ -182,7 +199,7 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
   return (
     // data-buchstabenanker: erste Karte ihres Anfangsbuchstabens, Sprungziel der Buchstabenleiste (Buchstabenleiste.js)
     <div
-      className={`recipe-card-swipe-wrapper${swipeOffset > 0 ? ' recipe-card-swipe-wrapper--verschoben' : ''}`}
+      className={`recipe-card-swipe-wrapper${swipeOffset > 0 ? ' recipe-card-swipe-wrapper--verschoben' : ''}${langerDruck ? ' recipe-card-swipe-wrapper--vorschau' : ''}`}
       data-buchstabenanker={buchstabenAnker}
     >
       {privateLists && privateLists.length > 0 && (
@@ -224,6 +241,8 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchCancel}
         onTouchMove={handleTouchMove}
+        onMouseDown={druck ? druck.onMouseDown : undefined}
+        onContextMenu={druck ? druck.onContextMenu : undefined}
       >
         {isFavorite && (
           <div className="recipe-favorite-badge">
@@ -251,7 +270,7 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
               key={recipe.id}
               images={orderedImages}
               altText={titel}
-              onImageClick={onClick}
+              onImageClick={handleImageClick}
               useThumbnails={true}
             />
           </div>

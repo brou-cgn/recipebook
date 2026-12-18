@@ -1,6 +1,6 @@
 /**
  * Texte der Rezept-Vorschau (langer Druck auf ein Rezept in einer Auswahlliste, z. B. in der
- * Menü-Form) und des Hinweises, der gleichnamige Rezepte unterscheidbar macht
+ * Menü-Form, oder auf eine Kachel der Rezeptübersicht) und des Hinweises, der gleichnamige Rezepte unterscheidbar macht
  * („Version 2 · von Anna“). Versionen zählen wie in der Rezeptansicht (getVersionNumbers).
  */
 // Geschütztes Leerzeichen: im Französischen vor : ? ! ; und innerhalb von « ».
@@ -17,6 +17,7 @@ export default {
     keineZutaten: 'Keine Zutaten aufgelistet',
     weitereZutaten: { one: '+ {anzahl} weitere Zutat', other: '+ {anzahl} weitere Zutaten' },
     zumMenueHinzufuegen: 'Zum Menü hinzufügen',
+    rezeptOeffnen: 'Rezept öffnen',
     vorschauSchliessen: 'Vorschau schließen',
     vorschauVon: 'Vorschau: {titel}',
   },
@@ -30,6 +31,7 @@ export default {
     keineZutaten: 'No ingredients listed',
     weitereZutaten: { one: '+ {anzahl} more ingredient', other: '+ {anzahl} more ingredients' },
     zumMenueHinzufuegen: 'Add to menu',
+    rezeptOeffnen: 'Open recipe',
     vorschauSchliessen: 'Close preview',
     vorschauVon: 'Preview: {titel}',
   },
@@ -43,6 +45,7 @@ export default {
     keineZutaten: 'Aucun ingrédient indiqué',
     weitereZutaten: { one: '+ {anzahl} autre ingrédient', other: '+ {anzahl} autres ingrédients' },
     zumMenueHinzufuegen: 'Ajouter au menu',
+    rezeptOeffnen: 'Ouvrir la recette',
     vorschauSchliessen: 'Fermer l’aperçu',
     vorschauVon: `Aperçu${NBSP}: {titel}`,
   },

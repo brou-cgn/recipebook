@@ -416,6 +416,31 @@ const SCREENS = [
     },
   },
   {
+    // Langer Druck auf eine Kachel der Rezeptübersicht zeigt die Vorschau des Rezepts mit „Rezept öffnen“
+    // (Rückmeldung 18.12.2026, wie die Rezeptauswahl der Menü-Form). Handy: echter langer Druck mitten aufs
+    // Bild der Kachel; Desktop: Rechtsklick.
+    name: 'kochbuch-rezeptvorschau',
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Kochbuch');
+      const karte = page.locator('.recipe-card').first();
+      await karte.waitFor();
+      await pause(page, 500);
+      if (page.viewportSize().width < 768) {
+        const box = await karte.boundingBox();
+        const cdp = await page.context().newCDPSession(page);
+        const touch = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });
+        await touch('touchStart', [{ x: box.x + box.width / 2, y: box.y + 80 }]);
+        await pause(page, 700);
+        await touch('touchEnd', []);
+      } else {
+        await karte.click({ button: 'right' });
+      }
+      await page.getByRole('dialog').first().waitFor();
+      await pause(page, 600);
+      await shot();
+    },
+  },
+  {
     // Sprach-Chip im Header (Mehrsprachigkeit): Handy mit Bottom Sheet, Desktop mit Popover
     name: 'sprachwahl',
     run: async (page, shot) => {
