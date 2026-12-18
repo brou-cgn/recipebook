@@ -59,7 +59,6 @@ const BASELINE = {
   'components/RecipeImportModal.css': 10,
   'components/RecipeList.css': 23,
   'components/RecipeRating.css': 7,
-  'components/RecipeTypeahead.css': 12,
   'components/SavingOverlay.css': 1,
   'components/SeasonMatrixTab.css': 58,
   'components/Settings.css': 149,
@@ -143,8 +142,10 @@ describe('Farb-Token-Richtlinie', () => {
 // entfallen (Tech-Check F23). 865 → 849: Zeitleiste „Mein Kochbuch“ nach Variante A, RecipeTimeline.css nur
 // mit Tokens (14 Regeln), dazu zwei tote Regeln (.timeline-version-badge, .timeline-no-data). 849 → 848:
 // Spur des Timer-Fortschrittsbalkens als Token --color-timer-track. 848 → 846: Schrittanzeige (.step-dot,
-// .step-dot.active) als Tokens --color-step-dot und --color-step-dot-active.
-const DARK_MODE_SELECTORS = 846;
+// .step-dot.active) als Tokens --color-step-dot und --color-step-dot-active. 846 → 838: RecipeTypeahead.css nur
+// mit Tokens (markierte Zeile im Dunkelmodus unlesbar, Rückmeldung 18.12.2026); drei Regeln überflüssig, fünf
+// tot (.recipe-typeahead-result*, .recipe-typeahead-no-results).
+const DARK_MODE_SELECTORS = 838;
 
 describe('darkMode.css (Altbestand)', () => {
   const css = fs.readFileSync(path.join(SRC, 'darkMode.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
