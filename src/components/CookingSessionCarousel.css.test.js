@@ -83,7 +83,8 @@ describe('CookingSessionCarousel CSS', () => {
     const body = getRuleBody(carouselCss, '.cooking-carousel-item.swipe-delete-active .swipe-delete-background');
     expect(body).toContain('opacity: 1;');
     expect(body).toContain('pointer-events: auto;');
-    expect(getRuleBody(carouselCss, '.cooking-carousel-card')).toContain('background: var(--color-surface-card);');
+    // Deckend in der Farbe des Grunds der Bühne (Konzept C), nicht durchsichtig: sonst schiene die rote Fläche durch
+    expect(getRuleBody(carouselCss, '.cooking-carousel-card')).toContain('background: var(--color-cooking-stage-ground);');
   });
 
   test('bald fällig und abgelaufen: orange wie in Leiste und Schiene', () => {
@@ -205,14 +206,119 @@ describe('CookingSessionCarousel CSS', () => {
     });
   });
 
-  test('liegt in derselben Fläche wie die Schrittspalte, keine zwei Grautöne nebeneinander', () => {
-    expect(getRuleBody(carouselCss, '.cooking-carousel')).toContain('background: var(--color-surface-subtle);');
-    // Keine Linie in der Displaymitte zwischen Karussell und Rezept vorn
-    expect(getRuleBody(carouselCss, '.cooking-carousel')).not.toMatch(/border(-right)?:/);
-    expect(getRuleBody(recipeDetailCss, '.cooking-mode-steps')).toContain('background: var(--color-surface-subtle);');
-    // Die Fläche des ganzen Kochmodus hochkant (dahinter) nutzt dasselbe Token (Light #f9f9f9)
-    expect(lightTokens).toContain('--color-surface-subtle: #f9f9f9;');
-    expect(getRuleBody(recipeDetailCss, '.recipe-detail-content.cooking-mode-active:not(.cooking-mode-landscape)'))
-      .toContain('background: var(--color-surface-subtle);');
+  describe('Bühne: Fokus auf das Rezept vorn (Konzept C, 19.12.2026)', () => {
+    const stageTokens = [
+      'ground', 'text', 'name', 'thumb', 'dot', 'dot-active', 'sheet', 'ring', 'shadow',
+      'band', 'band-text', 'band-muted', 'band-thumb', 'band-track', 'band-chip', 'divider',
+    ].map((name) => `--color-cooking-stage-${name}`);
+
+    test('alle Farben der Bühne sind Tokens mit Light- und Dark-Wert', () => {
+      stageTokens.forEach((token) => {
+        expect(lightTokens).toContain(`${token}:`);
+        expect(darkTokens).toContain(`${token}:`);
+      });
+      expect(lightTokens).toContain('--color-cooking-stage-ground: #e7e3de;');
+      expect(darkTokens).toContain('--color-cooking-stage-ground: #0a0a0a;');
+    });
+
+    test('der Grund ist abgesenkt und schlägt die Dunkel-Regel der Hochformat-Fläche (darkMode.css, 0-4-0)', () => {
+      const ground = getRuleBody(recipeDetailCss,
+        '.recipe-detail-content.cooking-mode-active.cooking-mode-split:not(.cooking-mode-landscape):not(.cooking-mode-has-rail)');
+      expect(ground).toContain('background: var(--color-cooking-stage-ground);');
+      // Das Karussell hat keine eigene Fläche und keine Linie in der Displaymitte
+      const carousel = getRuleBody(carouselCss, '.cooking-carousel');
+      expect(carousel).toContain('background: transparent;');
+      expect(carousel).not.toMatch(/border(-right)?:/);
+    });
+
+    test('das Rezept vorn ist ein erhöhtes Blatt über die rechte Spalte, sein Kopf braun über Titelzeile und Fortschritt', () => {
+      const both = getRuleBody(recipeDetailCss,
+        '.recipe-detail-content.cooking-mode-active.cooking-mode-split::before,\n.recipe-detail-content.cooking-mode-active.cooking-mode-split::after');
+      expect(both).toContain("content: '';");
+      expect(both).toContain('grid-column: 2;');
+      expect(both).toContain('z-index: -1;');
+      expect(both).toContain('pointer-events: none;');
+
+      const sheet = getRuleBody(recipeDetailCss, '.recipe-detail-content.cooking-mode-active.cooking-mode-split::before');
+      expect(sheet).toContain('grid-row: 1 / -1;');
+      expect(sheet).toContain('background: var(--color-cooking-stage-sheet);');
+      expect(sheet).toContain('var(--color-cooking-stage-shadow)');
+
+      // Eigene Regel nach der gemeinsamen (getRuleBody fände die zweite Zeile der gemeinsamen Selektorliste)
+      const band = recipeDetailCss.match(/\}\s*\.recipe-detail-content\.cooking-mode-active\.cooking-mode-split::after\s*\{([^}]*)\}/)[1];
+      expect(band).toContain('grid-row: 1 / 3;');
+      expect(band).toContain('background: var(--color-cooking-stage-band);');
+
+      // Der Schatten des Blatts fällt über den Rand der Karten (Karussell darunter)
+      expect(getRuleBody(recipeDetailCss, '.cooking-mode-split .cooking-carousel')).toContain('z-index: -2;');
+    });
+
+    test('Kopf: Name und Schritt hell auf Braun, Fortschritt orange, Timer-Chips durchscheinend', () => {
+      expect(getRuleBody(recipeDetailCss, '.cooking-mode-split .cooking-mode-titlebar .cooking-mode-titlebar-title'))
+        .toContain('color: var(--color-cooking-stage-band-text);');
+      expect(recipeDetailCss).toMatch(
+        /\.cooking-mode-split \.cooking-mode-titlebar \.cooking-mode-titlebar-step,[^{]*\{\s*color: var\(--color-cooking-stage-band-muted\);/
+      );
+      expect(getRuleBody(recipeDetailCss, '.cooking-mode-split .step-dots .step-dot'))
+        .toContain('background: var(--color-cooking-stage-band-track);');
+      expect(getRuleBody(recipeDetailCss, '.cooking-mode-split .step-dots .step-dot.active'))
+        .toContain('background: var(--color-accent);');
+      expect(getRuleBody(recipeDetailCss, '.cooking-mode-split .cooking-mode-timer-chip:not(.cooking-mode-timer-chip--urgent)'))
+        .toContain('background: var(--color-cooking-stage-band-chip);');
+    });
+
+    test('Schritt und Zutaten liegen auf dem Blatt: ohne eigene Karte, getrennt durch eine Linie', () => {
+      const card = getRuleBody(recipeDetailCss, '.recipe-detail-content.cooking-mode-active.cooking-mode-split .step-carousel .step-card');
+      expect(card).toContain('background: transparent;');
+      expect(card).toContain('border-color: transparent;');
+      expect(card).toContain('box-shadow: none;');
+
+      const ingredients = getRuleBody(recipeDetailCss, '.recipe-detail-content.cooking-mode-active.cooking-mode-split > .cooking-mode-ingredients');
+      expect(ingredients).toContain('background: transparent;');
+      expect(ingredients).toContain('border-radius: 0;');
+      expect(ingredients).toContain('box-shadow: none;');
+
+      const header = getRuleBody(recipeDetailCss,
+        '.recipe-detail-content.cooking-mode-active.cooking-mode-split:not(.cooking-mode-landscape) .cooking-mode-ingredients .section-header');
+      expect(header).toContain('background: var(--color-cooking-stage-sheet);');
+      expect(header).toContain('box-shadow: inset 0 1px 0 var(--color-cooking-stage-divider);');
+    });
+
+    test('die weiteren Rezepte sind gedämpft: Grund-Farbe, graue Bilder und Balken, kleinere Schrift', () => {
+      expect(getRuleBody(carouselCss, '.cooking-carousel-card')).toContain('border: 1px solid transparent;');
+      const thumb = getRuleBody(carouselCss, '.cooking-carousel-card .cooking-carousel-thumb');
+      expect(thumb).toContain('filter: grayscale(1);');
+      expect(thumb).toContain('opacity: 0.6;');
+      expect(getRuleBody(carouselCss, '.cooking-carousel-steps-dot--active'))
+        .toContain('background: var(--color-cooking-stage-dot-active);');
+      expect(getRuleBody(carouselCss, '.cooking-carousel-timer-fill'))
+        .toContain('background: var(--color-cooking-stage-dot-active);');
+      // Vorher 20–26 px halbfett
+      const step = getRuleBody(carouselCss, '.cooking-carousel-step');
+      expect(step).toContain('font-size: clamp(1rem, 2.3dvh, 1.1875rem);');
+      expect(step).toContain('font-weight: 500;');
+    });
+
+    test('Schriftfarben mit zwei Klassen, sonst gewinnt im Dunkelmodus [data-theme="dark"] span (Tech-Check A7)', () => {
+      expect(getRuleBody(carouselCss, '.cooking-carousel .cooking-carousel-name'))
+        .toContain('color: var(--color-cooking-stage-name);');
+      expect(getRuleBody(carouselCss, '.cooking-carousel .cooking-carousel-step-number,\n.cooking-carousel .cooking-carousel-step'))
+        .toContain('color: var(--color-cooking-stage-text);');
+      ['.cooking-carousel-name', '.cooking-carousel-step-number', '.cooking-carousel-step'].forEach((selector) => {
+        expect(getRuleBody(carouselCss, selector)).not.toMatch(/(^|\s)color:/);
+      });
+    });
+
+    test('durchs Dämpfen bricht, was eilt: die fällige Karte wird hell, Bild und Schrift voll', () => {
+      expect(getRuleBody(carouselCss, '.cooking-carousel-item--urgent .cooking-carousel-card'))
+        .toContain('background: var(--color-surface-card);');
+      const urgentThumb = getRuleBody(carouselCss, '.cooking-carousel-item--urgent .cooking-carousel-head .cooking-carousel-thumb');
+      expect(urgentThumb).toContain('filter: none;');
+      expect(urgentThumb).toContain('opacity: 1;');
+      expect(getRuleBody(carouselCss, '.cooking-carousel .cooking-carousel-item--urgent .cooking-carousel-name'))
+        .toContain('color: var(--color-text-strong);');
+      expect(getRuleBody(carouselCss, '.cooking-carousel .cooking-carousel-item--urgent .cooking-carousel-step'))
+        .toContain('color: var(--color-text);');
+    });
   });
 });

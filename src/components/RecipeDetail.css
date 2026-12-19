@@ -1815,6 +1815,8 @@ p.recipe-translation-note {
    13" quer 423 px. Hochkant liegt 31vw unter der Untergrenze: 360 px auf allen iPads (auf dem 13" vorher 440). */
 .recipe-detail-content.cooking-mode-active.cooking-mode-split {
   --cooking-carousel-width: clamp(360px, 31vw, 440px);
+  /* Abstand des Blatts (Bühne, unten) vom oberen Rand; Titelzeile und Karussell rücken um ihn nach unten */
+  --cooking-stage-top: 12px;
   position: fixed;
   top: 0;
   right: 0;
@@ -1831,11 +1833,17 @@ p.recipe-translation-note {
 .cooking-mode-split .cooking-carousel {
   grid-column: 1;
   grid-row: 1 / -1;
+  /* Überschrift „Am Herd“ auf einer Höhe mit der Titelzeile im Kopf des Blatts */
+  padding-top: calc(var(--cooking-stage-top) + 0.875rem);
+  /* Unter dem Blatt der Bühne (z-index -1, siehe unten): Dessen Schatten fällt über den Rand der Karten,
+     statt an ihrer (deckenden) Fläche abzubrechen */
+  z-index: -2;
 }
 
 .cooking-mode-split .cooking-mode-titlebar {
   grid-column: 2;
   grid-row: 1;
+  padding: calc(var(--cooking-stage-top) + 0.875rem) 1rem 0 1.25rem;
 }
 
 .cooking-mode-split .step-dots {
@@ -1876,6 +1884,102 @@ p.recipe-translation-note {
   .cooking-mode-split .cooking-mode-ingredients .ingredients-list {
     columns: auto;
   }
+}
+
+/* ── Bühne: Fokus auf das Rezept vorn (Konzept C, 19.12.2026) ──────────────────────────
+   Leinwand „Parallel kochen – Fokus auf aktives Rezept“ (https://claude.ai/artifact/Xe7vo32oXGG72Q8ifCCdWw),
+   Auftrag „Setze C um“. Der Grund des Kochmodus ist abgesenkt (hell warmes Grau, dunkel fast schwarz); darauf
+   liegen links die weiteren Rezepte ohne eigene Fläche und gedämpft (CookingSessionCarousel.css). Das Rezept
+   vorn ist ein einziges erhöhtes Blatt über die rechte Spalte: Kopf in Braun mit Titelzeile und Fortschritt,
+   darunter Schritt und Zutaten auf einer Fläche, getrennt durch eine Linie statt durch zwei Karten.
+   Das Blatt und sein Kopf sind Pseudo-Elemente des Rasters (Spalte 2, alle Zeilen bzw. Zeilen 1 und 2), so bleibt
+   der Aufbau von RecipeDetail.js unverändert. z-index -1 legt sie hinter Titelzeile, Schritte und Zutaten, aber
+   über den Grund: Der Kochmodus ist position: fixed und damit ein eigener Stapelkontext.
+   Rechts reicht das Blatt bis an den Bildschirmrand; die Kochmodus-Lasche liegt wie bisher darauf, die Spalte
+   behält ihre Breite (Zeilenlängen und Schriftstufen wie gemessen, Feinschliff Tablet Punkte 1 und 6).
+   Zwei :not() heben die Fläche über die Dunkel-Regel der Hochformat-Fläche (darkMode.css, 0-4-0); Split,
+   Handy-Querformat und Schiene schließen sich ohnehin aus. */
+.recipe-detail-content.cooking-mode-active.cooking-mode-split:not(.cooking-mode-landscape):not(.cooking-mode-has-rail) {
+  background: var(--color-cooking-stage-ground);
+}
+
+.recipe-detail-content.cooking-mode-active.cooking-mode-split::before,
+.recipe-detail-content.cooking-mode-active.cooking-mode-split::after {
+  content: '';
+  grid-column: 2;
+  z-index: -1;
+  margin-top: var(--cooking-stage-top);
+  border-radius: 28px 0 0 0;
+  pointer-events: none;
+}
+
+.recipe-detail-content.cooking-mode-active.cooking-mode-split::before {
+  grid-row: 1 / -1;
+  background: var(--color-cooking-stage-sheet);
+  box-shadow: 0 0 0 1px var(--color-cooking-stage-ring), 0 12px 40px var(--color-cooking-stage-shadow);
+}
+
+.recipe-detail-content.cooking-mode-active.cooking-mode-split::after {
+  grid-row: 1 / 3;
+  background: var(--color-cooking-stage-band);
+}
+
+/* Kopf: Name, Schritt und Fortschritt hell auf Braun. Drei Klassen: [data-theme="dark"] h2 und span aus
+   darkMode.css gewinnen sonst (Tech-Check A7). Der Fortschritt orange wie das aktive Segment im Dunkelmodus;
+   auf dem Braun hell 4,4 : 1, dunkel 4,5 : 1. */
+.cooking-mode-split .cooking-mode-titlebar .cooking-mode-titlebar-title {
+  color: var(--color-cooking-stage-band-text);
+}
+
+.cooking-mode-split .cooking-mode-titlebar .cooking-mode-titlebar-step,
+.cooking-mode-split .cooking-mode-titlebar .cooking-mode-titlebar-thumb--initial,
+.cooking-mode-split .cooking-mode-timer-chips .cooking-mode-timer-chips-more {
+  color: var(--color-cooking-stage-band-muted);
+}
+
+.cooking-mode-split .cooking-mode-titlebar .cooking-mode-titlebar-thumb {
+  background: var(--color-cooking-stage-band-thumb);
+}
+
+/* Timer anderer Schritte: durchscheinend hell auf dem Kopf (die helle Chipfläche wäre dunkel so braun wie
+   der Kopf); bald fällig und abgelaufen bleiben orange */
+.cooking-mode-split .cooking-mode-timer-chip:not(.cooking-mode-timer-chip--urgent) {
+  background: var(--color-cooking-stage-band-chip);
+  color: var(--color-cooking-stage-band-text);
+}
+
+.recipe-detail-content.cooking-mode-active.cooking-mode-split .step-dots {
+  padding-bottom: 1rem;
+}
+
+.cooking-mode-split .step-dots .step-dot {
+  background: var(--color-cooking-stage-band-track);
+}
+
+.cooking-mode-split .step-dots .step-dot.active {
+  background: var(--color-accent);
+}
+
+/* Schritt und Zutaten liegen auf dem Blatt: keine eigene Karte, kein eigenes Sheet. Die Schrittkarte bleibt
+   als Element (Wischen, Einrasten, Scrollen, Timer), nur ohne Fläche, Rahmen und Schatten. */
+.recipe-detail-content.cooking-mode-active.cooking-mode-split .step-carousel .step-card {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.recipe-detail-content.cooking-mode-active.cooking-mode-split > .cooking-mode-ingredients {
+  margin-top: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Die klebende Kopfzeile „Zutaten für“ deckt die durchscrollende Liste in der Farbe des Blatts ab und trägt
+   die Linie zum Schritt darüber, eingerückt wie die Liste */
+.recipe-detail-content.cooking-mode-active.cooking-mode-split:not(.cooking-mode-landscape) .cooking-mode-ingredients .section-header {
+  background: var(--color-cooking-stage-sheet);
+  box-shadow: inset 0 1px 0 var(--color-cooking-stage-divider);
 }
 
 /* ── Tablet mit nur einem Rezept (Entwurf T1, Feinschliff Tablet Punkt 7) ─────────────
