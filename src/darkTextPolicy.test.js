@@ -27,7 +27,8 @@ const BASELINE = {
   'components/ConfirmDialog.css': 1,
   'components/CookingAddRecipeSheet.css': 5,
   'components/CookingAlarmModal.css': 2,
-  'components/CookingSessionCarousel.css': 6,
+  // 19.12.2026: 6 → 3 (Bühne, Konzept C: Name, Schrittzahl und Schritt mit zwei Klassen)
+  'components/CookingSessionCarousel.css': 3,
   'components/CookingSessionRail.css': 2,
   'components/EventsPage.css': 2,
   'components/IngredientCatalogSearchModal.css': 3,

@@ -1,5 +1,6 @@
 /* Titelzeile des Kochmodus (CookingModeTitleBar). Farben nur über Tokens, Light und Dark aus tokens.css.
-   Lage im Kochmodus (Reihenfolge, Abstand, Spalte im Split) regelt RecipeDetail.css.
+   Lage im Kochmodus (Reihenfolge, Abstand, Spalte im Split) regelt RecipeDetail.css; dort auch die Farben im
+   braunen Kopf des Blatts auf dem iPad mit weiteren Rezepten (Bühne, Konzept C).
    Raster statt Flexbox: Die Timer-Chips stehen je nach Platz neben dem Namen oder in einer eigenen Zeile
    darunter, und der Knopf „Rezept dazunehmen“ bleibt dabei oben rechts. */
 .cooking-mode-titlebar {

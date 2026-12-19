@@ -1,8 +1,11 @@
 /* Karussell der Kochsitzung auf dem Tablet (CookingSessionCarousel, Entwürfe I4 quer und T1 hochkant).
-   Farben nur über Tokens, Light und Dark kommen aus tokens.css: Die Spalte liegt in der
-   Fläche der Schrittspalte (--color-surface-subtle), die Karten in der Farbe der Schrittkarte (--color-surface-card).
-   Bald fällig und abgelaufen: orange wie in Leiste und Schiene. Die Lage in der linken
-   Spalte regelt RecipeDetail.css (.cooking-mode-split). */
+   Farben nur über Tokens, Light und Dark kommen aus tokens.css.
+   Bühne (Konzept C, 19.12.2026, Leinwand „Parallel kochen – Fokus auf aktives Rezept“): Die weiteren Rezepte
+   treten hinter das Rezept vorn zurück. Sie liegen ohne eigene Fläche auf dem abgesenkten Grund des Kochmodus
+   (--color-cooking-stage-ground, gesetzt in RecipeDetail.css), mit gedämpfter, kleinerer Schrift und grauen
+   Bildern. Durch das Dämpfen bricht, was Handeln verlangt: Die Restzeit bleibt groß und farbig, und ein bald
+   fälliges oder abgelaufenes Rezept bekommt seine helle Karte mit orangem Rahmen und volle Schrift zurück.
+   Die Lage in der linken Spalte regelt RecipeDetail.css (.cooking-mode-split). */
 .cooking-carousel {
   position: relative;
   min-width: 0;
@@ -11,9 +14,9 @@
   flex-direction: column;
   box-sizing: border-box;
   padding: 12px 16px 16px 20px;
-  /* Dieselbe Fläche wie die Schrittspalte rechts und der Streifen unter der Statusleiste (RecipeDetail.css),
-     sonst stoßen zwei Grautöne aneinander. Ohne Trennlinie zur Schrittspalte: Die Spalten trennt der Abstand. */
-  background: var(--color-surface-subtle);
+  /* Ohne eigene Fläche: Das Karussell liegt auf dem Grund der Bühne (RecipeDetail.css), wie der Rand um das
+     Blatt rechts. Ohne Trennlinie zum Blatt: Die Spalten trennt der Abstand. */
+  background: transparent;
 }
 
 /* Auf einer Höhe mit der Titelzeile rechts (12 px Abstand, Bild und Knopf 56 px seit Feinschliff Tablet, Punkt 2) */
@@ -27,7 +30,11 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
+}
+
+/* Zwei Klassen: [data-theme="dark"] h2 aus darkMode.css gewinnt sonst (Tech-Check A7) */
+.cooking-carousel .cooking-carousel-heading {
+  color: var(--color-cooking-stage-text);
 }
 
 /* Ohne weitere Rezepte: Hinweis und „Rezept dazunehmen“ in einer gestrichelten Fläche,
@@ -109,7 +116,9 @@
   scroll-snap-align: start;
 }
 
-/* Deckend, damit die rote Swipe-Fläche dahinter erst beim Wischen sichtbar wird */
+/* Deckend, damit die rote Swipe-Fläche dahinter erst beim Wischen sichtbar wird: in der Farbe des Grunds,
+   sodass die Karte als Fläche verschwindet. Der Rahmen bleibt (durchsichtig) stehen, damit beim Hervorheben
+   eines fälligen Rezepts nichts verrutscht. */
 .cooking-carousel-card {
   position: relative;
   z-index: 1;
@@ -122,10 +131,10 @@
   margin: 0;
   padding: 18px 20px 24px;
   overflow: hidden;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid transparent;
   border-radius: inherit;
-  background: var(--color-surface-card);
-  color: var(--color-text);
+  background: var(--color-cooking-stage-ground);
+  color: var(--color-cooking-stage-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -137,10 +146,12 @@
   outline-offset: -2px;
 }
 
-/* Bald fällig oder abgelaufen: oranger Rahmen (innen verstärkt, damit nichts verrutscht) */
+/* Bald fällig oder abgelaufen: Die Karte kommt aus dem Grund heraus, hell wie das Blatt vorn, mit orangem
+   Rahmen (innen verstärkt, damit nichts verrutscht); Schrift und Bild unten wieder in voller Stärke */
 .cooking-carousel-item--urgent .cooking-carousel-card {
   border-color: var(--color-accent);
   box-shadow: inset 0 0 0 1px var(--color-accent);
+  background: var(--color-surface-card);
 }
 
 /* Nach dem Linksswipe: rote Fläche mit Papierkorb sichtbar und antippbar */
@@ -165,6 +176,17 @@
   background: var(--color-surface-raised);
 }
 
+/* Auf der Bühne grau und blasser: Farbe hat nur das Rezept vorn (und ein fälliges, siehe unten) */
+.cooking-carousel-card .cooking-carousel-thumb {
+  background: var(--color-cooking-stage-thumb);
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.cooking-carousel-card .cooking-carousel-thumb--initial {
+  color: var(--color-cooking-stage-text);
+}
+
 /* Ohne Rezeptbild: Anfangsbuchstabe statt leerer Kreis */
 .cooking-carousel-thumb--initial {
   display: inline-flex;
@@ -178,6 +200,8 @@
 
 .cooking-carousel-item--urgent .cooking-carousel-head .cooking-carousel-thumb {
   box-shadow: 0 0 0 2.5px var(--color-accent);
+  filter: none;
+  opacity: 1;
 }
 
 .cooking-carousel-titles {
@@ -190,10 +214,9 @@
 
 .cooking-carousel-name {
   overflow: hidden;
-  font-size: 20px;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight: 700;
   line-height: 1.25;
-  color: var(--color-text-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -211,8 +234,31 @@
 .cooking-carousel-step-number {
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* Schriftfarben der Bühne. Zwei Klassen: [data-theme="dark"] span aus darkMode.css gewinnt sonst (Tech-Check A7);
+   bis 19.12.2026 stand die Schrittzahl im Dunkelmodus deshalb weiß statt grau. */
+.cooking-carousel .cooking-carousel-name {
+  color: var(--color-cooking-stage-name);
+}
+
+.cooking-carousel .cooking-carousel-step-number,
+.cooking-carousel .cooking-carousel-step {
+  color: var(--color-cooking-stage-text);
+}
+
+/* Fälliges Rezept: Schrift wie auf einer Karte vorn */
+.cooking-carousel .cooking-carousel-item--urgent .cooking-carousel-name {
+  color: var(--color-text-strong);
+}
+
+.cooking-carousel .cooking-carousel-item--urgent .cooking-carousel-step-number {
+  color: var(--color-text-muted);
+}
+
+.cooking-carousel .cooking-carousel-item--urgent .cooking-carousel-step {
+  color: var(--color-text);
 }
 
 /* Restzeit (Feinschliff Tablet, Punkt 5): der wichtigste Wert der Karte, vom Herd aus lesbar.
@@ -266,26 +312,27 @@
   flex: 1;
   height: 4px;
   border-radius: 2px;
-  background: var(--color-border);
+  background: var(--color-cooking-stage-dot);
 }
 
+/* Grau statt Braun: Der braune bzw. orange Fortschritt gehört dem Rezept vorn */
 .cooking-carousel-steps-dot--active {
-  background: var(--color-brand);
+  background: var(--color-cooking-stage-dot-active);
 }
 
-/* Der Schritt, an dem das Rezept steht: groß genug, um ihn vom Herd aus zu lesen. Er füllt den Rest
-   der Karte, was nicht hineinpasst, blendet unten aus. Feste Zeilenzahlen (vorher 6, kompakt 3) passen
-   nicht mehr, seit die Restzeit die Kopfzeile je nach Karte höher macht: auf dem iPad mini quer wäre
-   sonst die letzte Zeile mitten durchgeschnitten. */
+/* Der Schritt, an dem das Rezept steht. Er füllt den Rest der Karte, was nicht hineinpasst, blendet unten
+   aus. Feste Zeilenzahlen (vorher 6, kompakt 3) passen nicht mehr, seit die Restzeit die Kopfzeile je nach
+   Karte höher macht: auf dem iPad mini quer wäre sonst die letzte Zeile mitten durchgeschnitten.
+   Bühne: 16–19 px statt 20–26 px und nicht mehr halbfett. Der Schritt dient zum Nachsehen, vorlesen soll ihn
+   das Rezept vorn; vom Herd aus groß lesbar bleibt hier die Restzeit. */
 .cooking-carousel-step {
   flex: 1 1 0;
   min-height: 0;
   overflow: hidden;
-  font-size: clamp(1.25rem, 3.1vh, 1.625rem);
-  font-size: clamp(1.25rem, 3.1dvh, 1.625rem);
-  font-weight: 600;
-  line-height: 1.32;
-  color: var(--color-text);
+  font-size: clamp(1rem, 2.3vh, 1.1875rem);
+  font-size: clamp(1rem, 2.3dvh, 1.1875rem);
+  font-weight: 500;
+  line-height: 1.4;
   -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 0.8em), transparent);
   mask-image: linear-gradient(to bottom, black calc(100% - 0.8em), transparent);
 }
@@ -297,13 +344,14 @@
   bottom: 0;
   left: 0;
   height: 5px;
-  background: var(--color-border-subtle);
+  background: var(--color-cooking-stage-dot);
 }
 
+/* Grau wie der Fortschritt: Die Restzeit steht groß in der Karte; farbig wird der Balken erst, wenn es eilt */
 .cooking-carousel-timer-fill {
   display: block;
   height: 100%;
-  background: var(--color-brand);
+  background: var(--color-cooking-stage-dot-active);
   transition: width 1s linear;
 }
 
@@ -330,7 +378,7 @@
 }
 
 .cooking-carousel--compact .cooking-carousel-name {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .cooking-carousel--compact .cooking-carousel-step-number {
@@ -345,8 +393,8 @@
 
 /* Die Restzeit bleibt auch kompakt groß: Mit vielen Rezepten ist sie das, wonach man sucht. */
 .cooking-carousel--compact .cooking-carousel-step {
-  font-size: clamp(1.125rem, 2.5vh, 1.3125rem);
-  font-size: clamp(1.125rem, 2.5dvh, 1.3125rem);
+  font-size: clamp(0.9375rem, 2.1vh, 1.0625rem);
+  font-size: clamp(0.9375rem, 2.1dvh, 1.0625rem);
 }
 
 /* Die ganze Höhe geteilt: nichts scrollt, keine Karte schaut heraus.
