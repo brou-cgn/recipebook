@@ -10,6 +10,7 @@ import kochbuchTexte from '../i18n/texte/kochbuch';
 import useListenName from '../hooks/useListenName';
 import useKategorieBilder from '../hooks/useKategorieBilder';
 import { rezeptBilderGeordnet } from '../utils/rezeptBilder';
+import { bildkarussellKannZurueck } from '../utils/bildkarussell';
 
 const MAX_KULINARIK_TAGS = 5;
 
@@ -50,6 +51,8 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
   const touchStartY = useRef(null);
   const isSwiping = useRef(false);
   const swipeDirectionLocked = useRef(null);
+  // Die Berührung gehört dem Bildkarussell (zurück zum vorigen Bild), die Kachel bleibt stehen
+  const karussellGehoertGeste = useRef(false);
 
   const [swipeOffset, setSwipeOffset] = useState(0);
   const [swipeRevealed, setSwipeRevealed] = useState(false);
@@ -65,10 +68,15 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
     touchStartY.current = e.touches[0].clientY;
     isSwiping.current = false;
     swipeDirectionLocked.current = null;
+    // Karussell und Kachel wischen beide mit dem Finger nach rechts: Steht das Karussell nicht auf dem
+    // ersten Bild, blättert es zurück, sonst schiebt sich die Kachel (utils/bildkarussell.js).
+    // Ist die Kachel schon verschoben, nimmt das Karussell keine Berührung an, das Zuklappen bleibt.
+    karussellGehoertGeste.current = !swipeRevealed && bildkarussellKannZurueck(e.target);
   };
 
   const handleTouchMove = (e) => {
     druck?.onTouchMove(e);
+    if (karussellGehoertGeste.current) return;
     if (touchStartX.current === null || touchStartY.current === null) return;
     const deltaX = e.touches[0].clientX - touchStartX.current;
     const deltaY = e.touches[0].clientY - touchStartY.current;
@@ -121,6 +129,7 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
     }
     isSwiping.current = false;
     swipeDirectionLocked.current = null;
+    karussellGehoertGeste.current = false;
     touchStartX.current = null;
     touchStartY.current = null;
   };
@@ -129,6 +138,7 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
     druck?.onTouchCancel(e);
     isSwiping.current = false;
     swipeDirectionLocked.current = null;
+    karussellGehoertGeste.current = false;
     touchStartX.current = null;
     touchStartY.current = null;
     setSwipeOffset(0);
