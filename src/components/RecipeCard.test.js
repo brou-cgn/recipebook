@@ -3,9 +3,14 @@ import { render, fireEvent } from '@testing-library/react';
 import RecipeCard from './RecipeCard';
 import { SpracheProvider } from '../contexts/SpracheContext';
 
-const mockRecipeImageCarousel = jest.fn(() => <div data-testid="mock-carousel" />);
+const mockRecipeImageCarousel = jest.fn();
 
-jest.mock('./RecipeImageCarousel', () => (props) => mockRecipeImageCarousel(props));
+// Der Ersatz trägt die Klasse der Spur des echten Karussells: Daran erkennt die Kachel, dass eine
+// Berührung im Karussell beginnt (utils/bildkarussell.js)
+jest.mock('./RecipeImageCarousel', () => (props) => {
+  mockRecipeImageCarousel(props);
+  return require('react').createElement('div', { className: 'ric-track', 'data-testid': 'mock-carousel' });
+});
 jest.mock('./RecipeRating', () => () => <div data-testid="mock-rating" />);
 
 describe('RecipeCard thumbnail handling', () => {
@@ -148,6 +153,79 @@ describe('RecipeCard swipe-to-reveal list button', () => {
 
     swipe(card, [{ x: 200, y: 0 }, { x: 140, y: 0 }]);
     expect(wrapper).not.toHaveClass('recipe-card-swipe-wrapper--verschoben');
+  });
+});
+
+// Rückmeldung 20.12.2026: Zurückwischen im Bildkarussell und Wischen der Kachel nutzen dieselbe
+// Fingerbewegung. Das Karussell gewinnt, solange es nicht auf dem ersten Bild steht.
+describe('RecipeCard – Wischen im Bildkarussell', () => {
+  const privateLists = [{ id: 'l1', name: 'Meine Liste', recipeIds: [] }];
+  const recipe = {
+    id: 'r1',
+    title: 'Test',
+    images: [
+      { url: 'https://example.com/a.jpg', isDefault: true },
+      { url: 'https://example.com/b.jpg' },
+    ],
+  };
+
+  // Im Browser geht jedes touchmove an das Element, auf dem der Finger aufgesetzt hat
+  const wischen = (ziel, points) => {
+    fireEvent.touchStart(ziel, { touches: [{ clientX: points[0].x, clientY: points[0].y }] });
+    points.slice(1).forEach(({ x, y }) => {
+      fireEvent.touchMove(ziel, { touches: [{ clientX: x, clientY: y }] });
+    });
+    fireEvent.touchEnd(ziel);
+  };
+
+  const aufBild = (spur, nummer) => {
+    Object.defineProperty(spur, 'scrollLeft', { configurable: true, value: (nummer - 1) * 300 });
+  };
+
+  const rendern = () => {
+    const { container, getByTestId } = render(
+      <RecipeCard recipe={recipe} onClick={jest.fn()} privateLists={privateLists} />
+    );
+    return { card: container.querySelector('.recipe-card'), spur: getByTestId('mock-carousel') };
+  };
+
+  test('auf Bild 2 blättert das Karussell zurück, die Kachel bleibt stehen', () => {
+    const { card, spur } = rendern();
+    aufBild(spur, 2);
+
+    wischen(spur, [{ x: 0, y: 0 }, { x: 60, y: 0 }]);
+
+    expect(card).toHaveStyle('transform: translateX(0px)');
+  });
+
+  test('auf Bild 1 schiebt dasselbe Wischen die Kachel zur Seite', () => {
+    const { card, spur } = rendern();
+    aufBild(spur, 1);
+
+    wischen(spur, [{ x: 0, y: 0 }, { x: 60, y: 0 }]);
+
+    expect(card).toHaveStyle('transform: translateX(80px)');
+  });
+
+  test('außerhalb des Bildes schiebt das Wischen die Kachel, auch wenn das Karussell auf Bild 2 steht', () => {
+    const { card, spur } = rendern();
+    aufBild(spur, 2);
+
+    wischen(card.querySelector('.recipe-card-content'), [{ x: 0, y: 0 }, { x: 60, y: 0 }]);
+
+    expect(card).toHaveStyle('transform: translateX(80px)');
+  });
+
+  test('entschieden wird beim Aufsetzen: zurück auf Bild 1, erst das nächste Wischen schiebt die Kachel', () => {
+    const { card, spur } = rendern();
+    aufBild(spur, 2);
+
+    wischen(spur, [{ x: 0, y: 0 }, { x: 60, y: 0 }]);
+    expect(card).toHaveStyle('transform: translateX(0px)');
+
+    aufBild(spur, 1);
+    wischen(spur, [{ x: 0, y: 0 }, { x: 60, y: 0 }]);
+    expect(card).toHaveStyle('transform: translateX(80px)');
   });
 });
 

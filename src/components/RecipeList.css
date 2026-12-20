@@ -525,6 +525,14 @@
   border-radius: 12px;
 }
 
+/* Auf dem ersten Bild schiebt Wischen nach rechts die Kachel statt das Karussell
+   (utils/bildkarussell.js). Das Karussell federt dabei nicht mit nach (iOS
+   zöge sonst das Bild über den Rand, während die Kachel schon rutscht) und
+   reicht die Geste nicht an die Seite weiter. */
+.recipe-card .ric-track {
+  overscroll-behavior-x: none;
+}
+
 /* Zur Seite geschoben ragt die Karte um bis zu 80 px über den rechten
    Bildschirmrand. Ohne Begrenzung macht das die ganze Seite seitlich
    scrollbar: Sie steht nicht mehr an der Displaybreite und lässt sich nach
