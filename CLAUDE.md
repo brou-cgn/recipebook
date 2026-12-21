@@ -107,9 +107,11 @@ Entscheidungen, Entwürfe, Stufenplan und offene Punkte stehen in `docs/vorhaben
 Jede Änderung am Druckmodul trägt dort den Stand nach; berührt sie einen Tech-Check-Befund (z. B. P5),
 aktualisiert sie auch das Dashboard.
 
-### Abendplaner (Fahrplan; Paket 5: Nutzungszähler, Paket 6: Ablaufprofil je Rezept)
+### Abendplaner (Fahrplan; Paket 5: Nutzungszähler, Paket 6: Ablaufprofil je Rezept, Paket 7: Planer)
 Entscheidungen, Spezifikation, PR-Plan und offene Punkte stehen in `docs/vorhaben/abendplaner.md`.
 Jede Änderung daran trägt dort den Stand nach; berührt sie einen Tech-Check-Befund (z. B. F29, S39),
 aktualisiert sie auch das Dashboard. Das Ablaufprofil (`ablaufprofile/{recipeId}`) schreiben nur Cloud Functions.
 Die Nutzungszähler (`nutzungTage/{Tag}`) auch: nur Summen über alle, nie Namen, uids oder IDs; neue Zähler
 nur über `ZAEHLER_SCHEMA` in `functions/nutzungZaehler.js` (mit Versionssprung).
+Den Plan rechnet nur `planeAblauf` (`src/utils/ablauf/`); jede neue Regel steht auch im Prüfer (`pruefer.js`), der
+weder Modell noch Suche benutzt.

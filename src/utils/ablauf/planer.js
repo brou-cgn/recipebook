@@ -1,0 +1,221 @@
+/**
+ * Der Abendplaner (Paket 7, Tracker docs/vorhaben/abendplaner.md): rechnet aus Gängen mit Uhrzeit und den
+ * Ablaufprofilen ihrer Gerichte rückwärts einen Plan für den ganzen Abend – oder sagt, woran es scheitert.
+ * Reine Rechnung: keine Oberfläche, kein Netz, keine KI. Sichtbare Texte entstehen erst in der Anzeige; hier
+ * stehen nur Kennungen und Minuten.
+ */
+import { begruende } from './begruendung';
+import { baueModell, ofenAbstand, teilenOfen } from './modell';
+import { pruefePlan } from './pruefer';
+import { regelnMit } from './regeln';
+import { sucheAblauf } from './suche';
+
+const wartezeit = (s, modell, zeiten) => {
+  const danach = modell.abschnitte.filter((x) => x.nach.includes(s.id)).map((x) => zeiten.get(x.id).von);
+  return Math.max(...(danach.length > 0 ? danach : [s.serviert])) - zeiten.get(s.id).bis;
+};
+
+// Ohne Ausnahmen wird kürzer gesucht als mit: Erst wenn auch Ausnahmen nicht helfen, zählt jede Möglichkeit. Beim
+// Weglassen von Ausnahmen gibt es schon einen Plan. So bleibt auch ein schwieriges Menü auf dem Handy unter einer Sekunde.
+const KNOTEN_STRENG = 800;
+const KNOTEN_WEGLASSEN = 300;
+
+/**
+ * Sucht einen Plan mit so wenig Ausnahmen wie möglich: erst streng nach Profil, dann Ruhen in Folie statt im
+ * Ofen, dann einzelne Ergebnisse, die etwas länger warten. Ausnahmen, ohne die es auch geht, fallen weg.
+ */
+function loese(modell, regeln) {
+  const suche = (folie, locker, knotenMax) =>
+    ({ ...sucheAblauf(modell, regeln, { folie: new Set(folie), locker: new Set(locker), knotenMax }), folie, locker });
+  const kannFolie = modell.abschnitte.filter((s) => s.folieMoeglich).map((s) => s.id);
+  const kannWarten = modell.abschnitte.filter((s) => s.wartenLocker > s.warten).map((s) => s.id);
+
+  const ausnahmen = kannFolie.length + kannWarten.length > 0;
+  const streng = suche([], [], ausnahmen ? KNOTEN_STRENG : undefined);
+  if (streng.zeiten || !ausnahmen) return streng;
+  const alles = suche(kannFolie, kannWarten);
+  if (!alles.zeiten) return alles;
+
+  let beste = alles;
+  const versuche = (folie, locker) => {
+    const ergebnis = suche(folie, locker, KNOTEN_WEGLASSEN);
+    if (ergebnis.zeiten) beste = ergebnis;
+    return Boolean(ergebnis.zeiten);
+  };
+  if (kannWarten.length > 0 && kannFolie.length > 0 && !versuche(kannFolie, [])) versuche([], kannWarten);
+  const gebraucht = beste.locker.filter((id) => {
+    const s = modell.abschnitte.find((x) => x.id === id);
+    return wartezeit(s, modell, beste.zeiten) > s.warten;
+  });
+  beste = { ...beste, locker: gebraucht };
+  for (const id of beste.locker) versuche(beste.folie, beste.locker.filter((x) => x !== id));
+  for (const id of beste.folie) versuche(beste.folie.filter((x) => x !== id), beste.locker);
+  return beste;
+}
+
+/**
+ * Was allein läuft, rückt so früh nach vorn, wie es sein Profil erlaubt: Dann ist abends mehr Luft. Arbeit mit
+ * den Händen bleibt, wo sie ist, und ein Griff, der etwas unterbricht, auch.
+ */
+function legeFrueher(modell, regeln, loesung) {
+  const zeiten = new Map(loesung.zeiten);
+  const griffe = loesung.griffe.map((griff) => ({ ...griff }));
+  const { abschnitte } = modell;
+  const g = regeln.griffMinuten;
+  const ofen = (s) => s.geraet === 'ofen' && !loesung.folie.includes(s.id);
+  const stoert = (a, b) => a.von < b.bis && b.von < a.bis;
+
+  const passt = (s, von) => {
+    const neu = { von, bis: von + s.minuten };
+    const neueGriffe = s.griffe.map(({ art }) => (art === 'start' ? { von, bis: von + g } : { von: neu.bis - g, bis: neu.bis }));
+    const handgriffe = [
+      ...abschnitte.filter((x) => x.person).map((x) => zeiten.get(x.id)),
+      ...griffe.filter((x) => x.abschnitt !== s.id && !x.unterbricht),
+    ];
+    const frei = neueGriffe.every((griff) => handgriffe.filter((x) => stoert(x, griff)).length < regeln.personen &&
+      ![...modell.nacht, ...modell.tisch].some((zeit) => stoert(zeit, griff)));
+    if (!frei) return false;
+    if (s.geraet !== 'herd' && !ofen(s)) return true;
+    const platz = s.geraet === 'herd' ? regeln.herdplatten : regeln.ofenEbenen;
+    const andere = abschnitte.filter((x) => x !== s && (s.geraet === 'herd' ? x.geraet === 'herd' : ofen(x)));
+    const da = andere.map((x) => zeiten.get(x.id)).filter((x) => stoert(x, neu));
+    if ([neu, ...da].some((x) => x.von >= von && da.filter((y) => y.von <= x.von && y.bis > x.von).length >= platz)) return false;
+    if (s.geraet === 'herd') return true;
+    if (s.grad !== null) {
+      const an = von - regeln.vorheizMinuten;
+      if (an < modell.fruehestens || modell.nacht.some((zeit) => an >= zeit.von && an < zeit.bis)) return false;
+    }
+    return andere.every((x) => {
+      const { von: xVon, bis: xBis } = zeiten.get(x.id);
+      return teilenOfen(s, x, regeln) || neu.bis + ofenAbstand(s, x, regeln) <= xVon || xBis + ofenAbstand(x, s, regeln) <= von;
+    });
+  };
+
+  const beweglich = abschnitte.filter((s) => !s.person && !griffe.some((griff) => griff.abschnitt === s.id && griff.unterbricht));
+  for (let neu = true; neu;) {
+    neu = false;
+    for (const s of [...beweglich].sort((a, b) => zeiten.get(a.id).von - zeiten.get(b.id).von)) {
+      const jetzt = zeiten.get(s.id).von;
+      // Was warten darf, darf es höchstens so lange wie im Profil; ist es schon länger, bleibt es stehen.
+      const spielraum = s.warten - wartezeit(s, modell, zeiten);
+      const ab = Math.max(modell.fruehestens, jetzt - spielraum, ...s.nach.map((id) => zeiten.get(id).bis));
+      for (let von = ab; von < jetzt; von++) {
+        if (!passt(s, von)) continue;
+        zeiten.set(s.id, { von, bis: von + s.minuten });
+        for (const griff of griffe.filter((x) => x.abschnitt === s.id)) {
+          griff.von = griff.art === 'start' ? von : von + s.minuten - g;
+          griff.bis = griff.von + g;
+        }
+        neu = true;
+        break;
+      }
+    }
+  }
+  return { ...loesung, zeiten, griffe };
+}
+
+const wer = ({ gang, gericht, abschnitt }) => ({ gang, gericht, abschnitt });
+
+/** Heizt der Ofen für diesen Abschnitt neu auf, oder ist er noch an? */
+function mussVorheizen(s, heiss, zeiten, regeln) {
+  const { von } = zeiten.get(s.id);
+  return !heiss.some((x) => {
+    const andere = zeiten.get(x.id);
+    const frueher = andere.von < von || (andere.von === von && heiss.indexOf(x) < heiss.indexOf(s));
+    return x !== s && frueher && von - andere.bis <= regeln.vorheizMinuten && (teilenOfen(x, s, regeln) || s.davor.has(x.id));
+  });
+}
+
+function baueZeilen(modell, regeln, { zeiten, griffe, folie }) {
+  const nachId = new Map(modell.abschnitte.map((s) => [s.id, s]));
+  const ersatz = (s) => (folie.includes(s.id) ? { ersatz: 'folie' } : {});
+  const heiss = modell.abschnitte.filter((s) => s.geraet === 'ofen' && s.grad !== null);
+  const vorheizen = regeln.vorheizMinuten > 0 ? heiss.filter((s) => mussVorheizen(s, heiss, zeiten, regeln)) : [];
+  return [
+    ...vorheizen.map((s) => {
+      const { von } = zeiten.get(s.id);
+      return { art: 'vorheizen', von: von - regeln.vorheizMinuten, bis: von, ...wer(s), grad: s.grad, heizart: s.heizart };
+    }),
+    ...modell.abschnitte.map((s) => ({ art: 'abschnitt', ...zeiten.get(s.id), ...wer(s), ...ersatz(s) })),
+    ...griffe.map(({ abschnitt, art, griff, von, bis, unterbricht }) => ({
+      art: 'griff', von, bis, ...wer(nachId.get(abschnitt)), wann: art, griff,
+      ...(unterbricht ? { unterbricht: wer(nachId.get(unterbricht)) } : {}),
+      ...ersatz(nachId.get(abschnitt)),
+    })),
+  ].sort((a, b) => a.von - b.von || b.bis - a.bis);
+}
+
+/** Was man dem Plan nicht ansieht, aber wissen muss. */
+function baueHinweise(modell, regeln, { zeiten, folie }, gaenge) {
+  const hinweise = [];
+  for (const s of modell.abschnitte) {
+    const { von, bis } = zeiten.get(s.id);
+    if (folie.includes(s.id)) {
+      // Wer braucht den Ofen in dieser Zeit?
+      const wegen = modell.abschnitte.filter((x) => {
+        if (x.geraet !== 'ofen' || x.grad === null || x === s) return false;
+        const andere = zeiten.get(x.id);
+        return andere.von < bis + ofenAbstand(s, x, regeln) && von < andere.bis + ofenAbstand(x, s, regeln);
+      });
+      hinweise.push({ art: 'folie', ...wer(s), wegen: wegen.map((x) => ({ ...wer(x), grad: x.grad })) });
+    }
+    const gewartet = wartezeit(s, modell, zeiten);
+    if (gewartet > s.warten) hinweise.push({ art: 'warten', ...wer(s), minuten: gewartet, profil: s.warten });
+    if (s.betreuung === 'ab_und_zu') {
+      for (const tisch of modell.tisch) {
+        if (von < tisch.bis && tisch.von < bis) {
+          hinweise.push({ art: 'betreuung_am_tisch', ...wer(s), amTisch: tisch.gang, von: Math.max(von, tisch.von), bis: Math.min(bis, tisch.bis) });
+        }
+      }
+    }
+  }
+  for (const gang of gaenge) {
+    for (const gericht of gang.gerichte || []) {
+      const menge = gericht.portionen / gericht.portionenBasis;
+      if (menge >= regeln.grosseMengeAb) hinweise.push({ art: 'grosse_menge', gang: gang.id, gericht: gericht.id, faktor: menge });
+      for (const abschnitt of gericht.abschnitte) {
+        // Das verlinkte Rezept (Teig, Sauce) steht nicht im Plan und muss bis dahin fertig sein.
+        for (const rezept of abschnitt.rezepte || []) {
+          const s = modell.abschnitte.find((x) => x.gang === gang.id && x.gericht === gericht.id && x.abschnitt === abschnitt.id);
+          hinweise.push({ art: 'verlinktes_rezept', ...wer(s), rezept, bis: zeiten.get(s.id).von });
+        }
+      }
+    }
+  }
+  return hinweise;
+}
+
+/**
+ * @param {object} eingabe
+ * @param {Array<{id: string, art: string, beginn: number, tischMinuten?: number, gerichte: Array<{id: string,
+ *   abschnitte: Array<object>, portionen?: number, portionenBasis?: number}>}>} eingabe.gaenge
+ *   `beginn`: Servieren in Minuten seit Mitternacht am Tag des Essens; `abschnitte`: geltender Teil des
+ *   Ablaufprofils (Schema 2)
+ * @param {number} [eingabe.fruehestens] - vorher beginnt nichts, z. B. „jetzt“; ohne Angabe Tage vorher
+ * @param {object} [eingabe.regeln] - Abweichungen von STANDARD_REGELN
+ * @returns {{ok: true, zeilen: Array<object>, hinweise: Array<object>}
+ *   |{ok: false, fehler: string, gang?: string, gericht?: string}
+ *   |{ok: false, bewiesen: boolean, konflikte: Array<object>}}
+ *   `fehler`: an der Eingabe fehlt etwas. `bewiesen`: es gibt sicher keinen Plan, `konflikte` sagt warum; sonst
+ *   ist die Suche an ihre Grenze gestoßen und weiß es nicht.
+ */
+export function planeAblauf({ gaenge, fruehestens, regeln: abweichend }) {
+  const regeln = regelnMit(abweichend);
+  const modell = baueModell(gaenge, regeln, fruehestens);
+  if (modell.fehler) return { ok: false, ...modell };
+
+  const loesung = loese(modell, regeln);
+  if (!loesung.zeiten) {
+    const konflikte = begruende(modell, regeln, loesung.bewiesen);
+    return { ok: false, bewiesen: loesung.bewiesen || konflikte.length > 0, konflikte };
+  }
+  // Der Prüfer hat das letzte Wort: Findet er etwas, gibt es diesen Plan nicht.
+  let verstoesse = [];
+  for (const kandidat of [legeFrueher(modell, regeln, loesung), loesung]) {
+    const zeilen = baueZeilen(modell, regeln, kandidat);
+    const hinweise = baueHinweise(modell, regeln, kandidat, gaenge);
+    verstoesse = pruefePlan({ gaenge, regeln, fruehestens, zeilen, hinweise });
+    if (verstoesse.length === 0) return { ok: true, zeilen, hinweise };
+  }
+  return { ok: false, bewiesen: false, konflikte: [], verstoesse };
+}

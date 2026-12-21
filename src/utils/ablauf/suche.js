@@ -1,0 +1,397 @@
+/**
+ * Die Suche hinter dem Abendplaner. Sie probiert nicht zufällig, sondern entscheidet Streitfragen der Reihe nach
+ * („erst schneiden oder erst rühren?“) und nimmt eine Entscheidung zurück, wenn sie in eine Sackgasse führt. Sind
+ * alle Möglichkeiten durch, ist bewiesen, dass es keinen Plan gibt.
+ *
+ * Grundlage ist eine Tabelle der Abstände zwischen allen Zeitpunkten: `D[v * N + u]` ist die größte erlaubte
+ * Differenz „Zeitpunkt u minus Zeitpunkt v“. Punkt 0 ist Mitternacht; seine Zeile enthält damit für jeden
+ * Zeitpunkt die späteste erlaubte Uhrzeit. Diese spätesten Zeiten sind zusammen immer ein Plan, der alle bisher
+ * getroffenen Entscheidungen einhält – die Suche schaut nur noch, welche Streitfrage er verletzt.
+ *
+ * Eine Bedingung („Kante“) ist `[u, v, c]` und heißt: u höchstens c Minuten nach v.
+ */
+import { ofenAbstand, teilenOfen } from './modell';
+
+const UNBEGRENZT = 1e8;
+const NULLPUNKT = [0, 0];
+// Zustand einer Frage: Bitmaske der noch möglichen Antworten, 0 = beantwortet, INNEN = Griff unterbricht die Arbeit
+const INNEN = -1;
+// Antworten auf die Frage „Griff und Arbeit“, in dieser Reihenfolge; NEBENBEI nur, wenn mehrere Personen da sind
+const ANTWORT_INNEN = 2;
+const INNEN_BIT = 1 << ANTWORT_INNEN;
+
+/** So viele Entscheidungen probiert die Suche höchstens; auf dem Handy sind das unter einer Sekunde. */
+const KNOTEN_MAX = 2000;
+
+export const REGEL_ARTEN = ['haende', 'ofen', 'herd', 'tisch', 'nacht', 'vorlauf'];
+
+/** „Punkt q frühestens `abstand` Minuten nach Punkt p“; ein Punkt ist [Nummer, Versatz in Minuten]. */
+const nach = (p, q, abstand) => [p[0], q[0], q[1] - p[1] - abstand];
+
+/**
+ * @param {object} modell - aus baueModell
+ * @param {object} regeln - vollständige Regeln
+ * @param {object} [optionen]
+ * @param {Set<string>} [optionen.folie] - Abschnitte, die statt im ausgeschalteten Ofen in Folie ruhen
+ * @param {Set<string>} [optionen.locker] - Abschnitte, deren Ergebnis etwas länger warten darf
+ * @param {Set<string>} [optionen.ohne] - Regeln, die nicht gelten (REGEL_ARTEN), für die Begründung
+ * @param {Set<string>} [optionen.stumm] - Abschnitte, die weder Hände noch Gerät brauchen, für die Begründung
+ * @param {Set<string>} [optionen.geduldig] - Abschnitte, deren Ergebnis beliebig lange wartet, für die Begründung
+ * @param {number} [optionen.knotenMax] - so viele Entscheidungen höchstens
+ * @returns {{zeiten: ?Map<string, {von: number, bis: number}>, griffe: Array, bewiesen: boolean, knoten: number}}
+ *   `bewiesen` nur ohne Plan: true, wenn alle Möglichkeiten durch sind; false, wenn `knotenMax` erreicht war
+ */
+export function sucheAblauf(modell, regeln, {
+  folie = new Set(),
+  locker = new Set(),
+  ohne = new Set(),
+  stumm = new Set(),
+  geduldig = new Set(),
+  knotenMax = KNOTEN_MAX,
+} = {}) {
+  const { abschnitte } = modell;
+  const griffMinuten = regeln.griffMinuten;
+  const gilt = (regel) => !ohne.has(regel);
+  const laut = abschnitte.filter((s) => !stumm.has(s.id));
+  const arbeiten = laut.filter((s) => s.person);
+  const imOfen = gilt('ofen') ? laut.filter((s) => s.geraet === 'ofen' && !folie.has(s.id)) : [];
+  const aufHerd = gilt('herd') ? laut.filter((s) => s.geraet === 'herd') : [];
+  const eineHand = regeln.personen === 1;
+
+  // --- Zeitpunkte: Beginn jedes Abschnitts; ein eigenes Ende nur, wo ein Griff die Arbeit verlängern kann ---
+  let anzahl = 1;
+  const beginn = new Map(abschnitte.map((s) => [s.id, [anzahl++, 0]]));
+  const ende = new Map(abschnitte.map((s) => [s.id, arbeiten.includes(s) && s.unterbrechbar && gilt('haende') ? [anzahl++, 0] : [beginn.get(s.id)[0], s.minuten]]));
+  const N = anzahl;
+  const griffe = laut.flatMap((s) => s.griffe.map(({ art, griff }) => ({
+    abschnitt: s,
+    art,
+    griff,
+    punkt: [beginn.get(s.id)[0], art === 'start' ? 0 : s.minuten - griffMinuten],
+  })));
+
+  const moeglich = (D, [u, v, c]) => (u === v ? c >= 0 : D[u * N + v] + c >= 0);
+  const erzwungen = (D, [u, v, c]) => (u === v ? c >= 0 : D[v * N + u] <= c);
+  /** Trägt eine Bedingung ein und rechnet alle Abstände nach; false, wenn sie dem bisherigen Stand widerspricht. */
+  const setze = (D, kante) => {
+    if (!moeglich(D, kante)) return false;
+    if (erzwungen(D, kante)) return true;
+    const [u, v, c] = kante;
+    for (let i = 0; i < N; i++) {
+      const bisV = D[i * N + v];
+      if (bisV >= UNBEGRENZT) continue;
+      const bisU = bisV + c;
+      if (bisU >= D[i * N + u]) continue;
+      for (let j = 0; j < N; j++) {
+        const weiter = D[u * N + j];
+        if (weiter < UNBEGRENZT && bisU + weiter < D[i * N + j]) D[i * N + j] = bisU + weiter;
+      }
+    }
+    return true;
+  };
+
+  // --- Was immer gilt: Reihenfolge, Wartegrenzen, Servieren, Vorlauf ---
+  const wurzel = new Int32Array(N * N).fill(UNBEGRENZT);
+  for (let i = 0; i < N; i++) wurzel[i * N + i] = 0;
+  const immer = [];
+  const nachId = new Map(abschnitte.map((s) => [s.id, s]));
+  const wartet = (s) => {
+    if (geduldig.has(s.id)) return UNBEGRENZT / 2;
+    return locker.has(s.id) ? s.wartenLocker : s.warten;
+  };
+  for (const s of abschnitte) {
+    const a = beginn.get(s.id);
+    const e = ende.get(s.id);
+    if (e[0] !== a[0]) immer.push(nach(a, e, s.minuten), nach(e, a, -(s.minuten + griffe.length * griffMinuten)));
+    if (s.serviert !== null) immer.push(nach(e, NULLPUNKT, -s.serviert), nach(NULLPUNKT, e, s.serviert - wartet(s)));
+    for (const id of s.nach) immer.push(nach(ende.get(id), a, 0), nach(a, ende.get(id), -wartet(nachId.get(id))));
+    if (gilt('vorlauf')) immer.push(nach(NULLPUNKT, a, modell.fruehestens));
+  }
+  const heiss = imOfen.filter((s) => s.grad !== null);
+  if (gilt('vorlauf')) for (const s of heiss) immer.push(nach(NULLPUNKT, beginn.get(s.id), modell.fruehestens + regeln.vorheizMinuten));
+  if (!immer.every((kante) => setze(wurzel, kante))) return { zeiten: null, griffe: [], bewiesen: true, knoten: 0 };
+
+  // --- Streitfragen: Jede Antwort ist eine Liste von Bedingungen ---
+  const fragen = [];
+  const reihenfolge = (x, y, xDannY, yDannX = xDannY) => [
+    [nach(ende.get(x.id), beginn.get(y.id), xDannY)],
+    [nach(ende.get(y.id), beginn.get(x.id), yDannX)],
+  ];
+  const ausserhalb = (a, e, zeit) => [[nach(e, NULLPUNKT, -zeit.von)], [nach(NULLPUNKT, a, zeit.bis)]];
+  const bisGriff = (g) => [g.punkt[0], g.punkt[1] + griffMinuten];
+
+  for (const [i, x] of imOfen.entries()) {
+    for (const y of imOfen.slice(0, i)) {
+      if (!teilenOfen(x, y, regeln)) fragen.push(reihenfolge(x, y, ofenAbstand(x, y, regeln), ofenAbstand(y, x, regeln)));
+      else if (regeln.ofenEbenen === 1) fragen.push(reihenfolge(x, y, 0));
+    }
+  }
+  if (gilt('nacht')) {
+    for (const zeit of modell.nacht) {
+      for (const s of arbeiten) fragen.push(ausserhalb(beginn.get(s.id), ende.get(s.id), zeit));
+      for (const g of griffe) fragen.push(ausserhalb(g.punkt, bisGriff(g), zeit));
+      // Auch einschalten muss jemand – außer der Ofen ist schon heiß.
+      for (const s of heiss) {
+        const a = beginn.get(s.id);
+        const an = [a[0], a[1] - regeln.vorheizMinuten];
+        const schonHeiss = heiss
+          .filter((x) => x !== s && (s.davor.has(x.id) || teilenOfen(x, s, regeln)))
+          .map((x) => [nach(beginn.get(x.id), a, 1), nach(a, ende.get(x.id), -regeln.vorheizMinuten)]);
+        fragen.push([[nach([an[0], an[1] + 1], NULLPUNKT, -zeit.von)], [nach(NULLPUNKT, an, zeit.bis)], ...schonHeiss]);
+      }
+    }
+  }
+  if (gilt('tisch')) {
+    for (const zeit of modell.tisch) {
+      for (const s of arbeiten) if (s.minuten > regeln.tischHaendeMinuten) fragen.push(ausserhalb(beginn.get(s.id), ende.get(s.id), zeit));
+    }
+  }
+  const griffFragen = new Map(arbeiten.map((s) => [s.id, []])); // je Arbeit: Nummern der Fragen, welcher Griff sie unterbricht
+  const griffNummern = new Map(griffe.map((g) => [g, []]));
+  if (gilt('haende')) {
+    if (eineHand) {
+      for (const [i, x] of arbeiten.entries()) for (const y of arbeiten.slice(0, i)) fragen.push(reihenfolge(x, y, 0));
+      for (const [i, x] of griffe.entries()) {
+        for (const y of griffe.slice(0, i)) {
+          if (x.abschnitt !== y.abschnitt) fragen.push([[nach(x.punkt, y.punkt, griffMinuten)], [nach(y.punkt, x.punkt, griffMinuten)]]);
+        }
+      }
+    }
+    for (const g of griffe) {
+      for (const s of arbeiten) {
+        const a = beginn.get(s.id);
+        const e = ende.get(s.id);
+        const danachDavor = [[nach(e, g.punkt, 0)], [nach(bisGriff(g), a, 0)]];
+        if (s.unterbrechbar) {
+          const innen = [nach(a, g.punkt, 1), nach(bisGriff(g), e, 1)];
+          griffFragen.get(s.id).push(fragen.length);
+          griffNummern.get(g).push(fragen.length);
+          fragen.push([...danachDavor, innen, ...(eineHand ? [] : [[]])]);
+        } else if (eineHand) fragen.push(danachDavor);
+      }
+    }
+  }
+
+  const griffFrage = new Uint8Array(fragen.length);
+  for (const nummern of griffFragen.values()) for (const i of nummern) griffFrage[i] = 1;
+  const unterbrechungen = (nummern, stand) => {
+    let sicher = 0;
+    let offen = 0;
+    for (const i of nummern) {
+      if (stand[i] === INNEN) sicher++;
+      else if (stand[i] > 0 && stand[i] & INNEN_BIT) offen++;
+    }
+    return { sicher, offen };
+  };
+
+  // --- Folgerungen: Bleibt nur eine Antwort übrig, gilt sie ---
+  let aktiv = fragen.map((_, i) => i); // ohne die Fragen, die schon vor der ersten Entscheidung beantwortet sind
+  const folgere = (D, stand) => {
+    for (let neu = true; neu;) {
+      neu = false;
+      for (const i of aktiv) {
+        let maske = stand[i];
+        if (maske <= 0) continue;
+        const frage = fragen[i];
+        let zahl = 0;
+        let letzte = -1;
+        for (let k = 0; k < frage.length; k++) {
+          if (!(maske & (1 << k))) continue;
+          if (frage[k].every((kante) => moeglich(D, kante))) {
+            zahl++;
+            letzte = k;
+          } else maske &= ~(1 << k);
+        }
+        if (zahl === 0) return false;
+        // Mit einer zweiten Person ist nur offen, ob der Griff die Arbeit unterbricht.
+        stand[i] = griffFrage[i] && !eineHand && !(maske & INNEN_BIT) ? 0 : maske;
+        if (zahl > 1) continue;
+        if (!frage[letzte].every((kante) => setze(D, kante))) return false;
+        stand[i] = griffFrage[i] && letzte === ANTWORT_INNEN ? INNEN : 0;
+        neu = true;
+      }
+      // Jeder Griff, der eine Arbeit unterbricht, verlängert sie.
+      for (const s of arbeiten) {
+        const nummern = griffFragen.get(s.id);
+        if (nummern.length === 0) continue;
+        const { sicher, offen } = unterbrechungen(nummern, stand);
+        const a = beginn.get(s.id);
+        const e = ende.get(s.id);
+        const kuerzest = nach(a, e, s.minuten + sicher * griffMinuten);
+        const laengst = nach(e, a, -(s.minuten + (sicher + offen) * griffMinuten));
+        if (erzwungen(D, kuerzest) && erzwungen(D, laengst)) continue;
+        if (!setze(D, kuerzest) || !setze(D, laengst)) return false;
+        neu = true;
+      }
+    }
+    return true;
+  };
+
+  // --- Was der späteste Plan verletzt; jede Stelle liefert die Entscheidungen, von denen eine gelten muss ---
+  const erfuellt = (D, [u, v, c]) => D[v] - D[u] + c >= 0;
+  const zeit = (D, s) => {
+    const a = beginn.get(s.id);
+    const e = ende.get(s.id);
+    return { von: D[a[0]] + a[1], bis: D[e[0]] + e[1] };
+  };
+  const antwort = (i, k) => ({ kanten: fragen[i][k], frage: i, stand: griffFrage[i] && k === ANTWORT_INNEN ? INNEN : 0 });
+  const ohneInnen = (nummern) => ({ kanten: [], nichtInnen: nummern });
+
+  /** Die engste Streitfrage, die der Plan noch falsch beantwortet. Zuerst die Antwort mit am meisten Luft. */
+  const engsteFrage = (D, stand) => {
+    let wahl = null;
+    let engste = UNBEGRENZT;
+    let unterbricht = -1;
+    for (const i of aktiv) {
+      const maske = stand[i];
+      if (maske <= 0) continue;
+      const frage = fragen[i];
+      let passt = -1;
+      for (let k = 0; k < frage.length; k++) {
+        if (maske & (1 << k) && (passt < 0 || passt === ANTWORT_INNEN) && frage[k].every((kante) => erfuellt(D, kante))) passt = k;
+      }
+      if (passt >= 0) {
+        if (griffFrage[i] && passt === ANTWORT_INNEN) unterbricht = i;
+        continue;
+      }
+      const luft = [];
+      for (let k = 0; k < frage.length; k++) {
+        if (maske & (1 << k)) luft.push([Math.min(...frage[k].map(([u, v, c]) => (u === v ? 0 : D[u * N + v]) + c)), k]);
+      }
+      const werte = luft.map(([wert]) => wert);
+      const enge = Math.min(...werte) + Math.max(...werte) / 100 + werte.length * 5;
+      if (enge < engste) {
+        engste = enge;
+        wahl = { i, luft };
+      }
+    }
+    if (wahl) return { zweige: wahl.luft.sort((a, b) => b[0] - a[0]).map(([, k]) => antwort(wahl.i, k)) };
+    return { unterbricht };
+  };
+
+  /** Zu viele gleichzeitig: Von `platz + 1` überlappenden müssen zwei nacheinander laufen. */
+  const spitze = (eintraege, platz) => {
+    for (const x of eintraege) {
+      const da = eintraege.filter((y) => y.von <= x.von && y.bis > x.von);
+      if (da.length > platz) return [x, ...da.filter((y) => y !== x)].slice(0, platz + 1);
+    }
+    return null;
+  };
+  const nacheinander = (eintraege, abstand = 0) => eintraege.flatMap((x) => eintraege.filter((y) => y !== x)
+    .map((y) => ({ kanten: [nach(x.p2, y.p1, abstand)] })));
+  const eintrag = (D, s) => ({ ...zeit(D, s), p1: beginn.get(s.id), p2: ende.get(s.id), minuten: s.minuten });
+  const griffEintrag = (D, g) => {
+    const von = D[g.punkt[0]] + g.punkt[1];
+    return { von, bis: von + griffMinuten, p1: g.punkt, p2: bisGriff(g), minuten: griffMinuten, griff: g };
+  };
+
+  const ueberlastet = (D, stand) => {
+    const zuviel = (aufHerd.length > regeln.herdplatten && spitze(aufHerd.map((s) => eintrag(D, s)), regeln.herdplatten)) ||
+      (imOfen.length > regeln.ofenEbenen && spitze(imOfen.map((s) => eintrag(D, s)), regeln.ofenEbenen));
+    if (zuviel) return nacheinander(zuviel);
+    if (eineHand || !gilt('haende')) return null;
+    // Zwei Griffe, die dieselbe Arbeit unterbrechen, macht dieselbe Person nacheinander.
+    for (const nummern of griffFragen.values()) {
+      const inArbeit = griffe.filter((g) => griffNummern.get(g).some((i) => stand[i] === INNEN && nummern.includes(i)));
+      const zugleich = spitze(inArbeit.map((g) => griffEintrag(D, g)), 1);
+      if (zugleich) return nacheinander(zugleich);
+    }
+    const frei = griffe.filter((g) => !griffNummern.get(g).some((i) => stand[i] === INNEN));
+    const personen = spitze([...arbeiten.map((s) => eintrag(D, s)), ...frei.map((g) => griffEintrag(D, g))], regeln.personen);
+    if (!personen) return null;
+    // Statt einer freien Person kann auch jemand seine Arbeit kurz unterbrechen.
+    const unterbrechen = personen.filter((x) => x.griff).flatMap((x) => griffNummern.get(x.griff))
+      .filter((i) => stand[i] > 0 && stand[i] & INNEN_BIT).map((i) => antwort(i, ANTWORT_INNEN));
+    return [...nacheinander(personen), ...unterbrechen];
+  };
+
+  /** Am Tisch: zu viele Minuten Handarbeit ohne Pause dazwischen. */
+  const zuLangeWeg = (D) => {
+    if (!gilt('tisch')) return null;
+    const alle = [...arbeiten.map((s) => eintrag(D, s)), ...griffe.map((g) => griffEintrag(D, g))];
+    for (const tisch of modell.tisch) {
+      const dabei = alle.filter((x) => x.von < tisch.bis && x.bis > tisch.von).sort((a, b) => a.von - b.von);
+      let gruppe = [];
+      let bis = 0;
+      for (const x of dabei) {
+        if (gruppe.length > 0 && x.von - bis >= regeln.tischPauseMinuten) gruppe = [];
+        bis = gruppe.length > 0 ? Math.max(bis, x.bis) : x.bis;
+        gruppe.push(x);
+        if (gruppe.reduce((summe, y) => summe + y.minuten, 0) <= regeln.tischHaendeMinuten) continue;
+        return [
+          ...gruppe.map((y) => ({ kanten: ausserhalb(y.p1, y.p2, tisch)[0] })),
+          ...gruppe.map((y) => ({ kanten: ausserhalb(y.p1, y.p2, tisch)[1] })),
+          ...nacheinander(gruppe, regeln.tischPauseMinuten).filter(({ kanten }) => !kanten.every((kante) => erfuellt(D, kante))),
+        ];
+      }
+    }
+    return null;
+  };
+
+  /** Eine Arbeit dauert genau so lange wie im Profil plus die Griffe, die sie unterbrechen. */
+  const unklareLaenge = (D, stand) => {
+    for (const s of arbeiten) {
+      const nummern = griffFragen.get(s.id);
+      const { sicher, offen } = unterbrechungen(nummern, stand);
+      const { von, bis } = zeit(D, s);
+      if (offen === 0 || bis - von === s.minuten + sicher * griffMinuten) continue;
+      const unklar = nummern.filter((i) => stand[i] > 0 && stand[i] & INNEN_BIT);
+      return [ohneInnen(unklar), ...unklar.map((i, x) => ({ ...antwort(i, ANTWORT_INNEN), nichtInnen: unklar.slice(0, x) }))];
+    }
+    return null;
+  };
+
+  // --- Die Suche selbst ---
+  let knoten = 0;
+  let abgebrochen = false;
+  const suche = (D, stand) => {
+    knoten++;
+    if (knoten > knotenMax) {
+      abgebrochen = true;
+      return null;
+    }
+    if (!folgere(D, stand)) return null;
+    const { zweige: frage, unterbricht } = engsteFrage(D, stand);
+    const zweige = frage || ueberlastet(D, stand) || zuLangeWeg(D) ||
+      (unterbricht >= 0 ? [antwort(unterbricht, ANTWORT_INNEN), ohneInnen([unterbricht])] : null) || unklareLaenge(D, stand);
+    if (!zweige) return { D, stand };
+    for (const { kanten, frage: i, stand: neu, nichtInnen = [] } of zweige) {
+      if (!kanten.every((kante) => moeglich(D, kante))) continue;
+      const D2 = D.slice();
+      if (!kanten.every((kante) => setze(D2, kante))) continue;
+      const stand2 = stand.slice();
+      for (const n of nichtInnen) stand2[n] &= ~INNEN_BIT;
+      if (i !== undefined) {
+        stand2[i] = neu;
+        // Ein Griff unterbricht höchstens eine Arbeit.
+        if (neu === INNEN) for (const n of griffNummern.get(griffe.find((g) => griffNummern.get(g).includes(i)))) if (stand2[n] > 0) stand2[n] &= ~INNEN_BIT;
+      }
+      const ergebnis = suche(D2, stand2);
+      if (ergebnis || abgebrochen) return ergebnis;
+      // Diese Entscheidung ist ausgeschlossen; für die übrigen gilt das Gegenteil, damit nichts doppelt probiert wird.
+      if (neu === INNEN) stand[i] &= ~INNEN_BIT;
+      else if (kanten.length === 1) {
+        const [u, v, c] = kanten[0];
+        if (!setze(D, [v, u, -c - 1])) return null;
+      }
+    }
+    return null;
+  };
+
+  const anfang = Int32Array.from(fragen, (frage) => (1 << frage.length) - 1);
+  if (!folgere(wurzel, anfang)) return { zeiten: null, griffe: [], bewiesen: true, knoten: 0 };
+  aktiv = aktiv.filter((i) => anfang[i] > 0);
+  const ergebnis = suche(wurzel, anfang);
+  if (!ergebnis) return { zeiten: null, griffe: [], bewiesen: !abgebrochen, knoten };
+  const { D, stand } = ergebnis;
+  return {
+    zeiten: new Map(abschnitte.map((s) => [s.id, zeit(D, s)])),
+    griffe: griffe.map((g) => {
+      const { von, bis } = griffEintrag(D, g);
+      const unterbrochen = arbeiten.find((s) => griffFragen.get(s.id).some((i) => stand[i] === INNEN && griffNummern.get(g).includes(i)));
+      return { abschnitt: g.abschnitt.id, art: g.art, griff: g.griff, von, bis, unterbricht: unterbrochen?.id ?? null };
+    }),
+    bewiesen: false,
+    knoten,
+  };
+}

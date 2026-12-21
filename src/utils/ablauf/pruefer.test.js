@@ -1,0 +1,126 @@
+/**
+ * Gegenproben: Der Prüfer ist nur etwas wert, wenn er kaputte Pläne erkennt. Jeder Fall verletzt mit Absicht
+ * genau eine Regel – mal in einem gerechneten Plan, mal in einem von Hand geschriebenen.
+ */
+import { planeAblauf } from './planer';
+import { pruefePlan } from './pruefer';
+import { ab, gericht, uhr } from './__fixtures__/profil';
+import { wildmenue } from './__fixtures__/testmenues';
+
+const regelnIn = (verstoesse) => [...new Set(verstoesse.map(({ regel }) => regel))].sort();
+
+describe('Gegenproben am Testmenü', () => {
+  const gaenge = wildmenue();
+  const plan = planeAblauf({ gaenge });
+  /** Kopie des Plans, in der `aendern` eine Zeile verstellt; `wen` ist „gericht.abschnitt“ */
+  const mit = (art, wen, aendern, wann) => {
+    const zeilen = plan.zeilen.map((zeile) => ({ ...zeile }));
+    const zeile = zeilen.find((z) => z.art === art && `${z.gericht}.${z.abschnitt}` === wen && (!wann || z.wann === wann));
+    aendern(zeile, zeilen);
+    return pruefePlan({ gaenge, zeilen, hinweise: plan.hinweise });
+  };
+  const schiebe = (minuten) => (zeile) => {
+    zeile.von += minuten;
+    zeile.bis += minuten;
+  };
+  const entferne = (zeile, zeilen) => zeilen.splice(zeilen.indexOf(zeile), 1);
+
+  it('lässt den unveränderten Plan durch', () => {
+    expect(pruefePlan({ gaenge, zeilen: plan.zeilen, hinweise: plan.hinweise })).toEqual([]);
+  });
+
+  const FAELLE = [
+    ['ein Abschnitt fehlt', 'vollstaendig', 'abschnitt', 'rotkohl.b4', entferne],
+    ['ein Abschnitt steht doppelt da', 'vollstaendig', 'abschnitt', 'rotkohl.b4', (zeile, zeilen) => zeilen.push({ ...zeile })],
+    ['ein Abschnitt ist zu kurz', 'dauer', 'abschnitt', 'faecherkartoffeln.k6', (zeile) => { zeile.bis -= 1; }],
+    ['die Reihenfolge stimmt nicht', 'reihenfolge', 'abschnitt', 'maronensuppe.s2', schiebe(-30)],
+    ['ein Ergebnis wartet zu lange', 'warten', 'abschnitt', 'faecherkartoffeln.k1', schiebe(-60)],
+    ['ein Gericht ist zu spät fertig', 'servieren', 'abschnitt', 'creme-brulee.c5', schiebe(1)],
+    ['zwei Arbeiten liegen übereinander', 'haende', 'abschnitt', 'faecherkartoffeln.k6', schiebe(5)],
+    ['ein Griff fehlt', 'griff', 'griff', 'faecherkartoffeln.k5', entferne, 'start'],
+    ['ein Griff kommt zu spät', 'griff', 'griff', 'faecherkartoffeln.k5', schiebe(1), 'start'],
+    ['ein Griff heißt anders', 'griff', 'griff', 'rotkohl.b3', (zeile) => { zeile.griff = 'abseihen'; }, 'ende'],
+    ['eine Unterbrechung wird nicht gezählt', 'dauer', 'griff', 'faecherkartoffeln.k3', (zeile) => { delete zeile.unterbricht; }, 'start'],
+    ['das Vorheizen fehlt', 'vorheizen', 'vorheizen', 'creme-brulee.c3', entferne],
+    ['das Vorheizen ist zu kurz', 'vorheizen', 'vorheizen', 'creme-brulee.c3', (zeile) => { zeile.von += 5; }],
+    ['das Vorheizen hat die falsche Temperatur', 'vorheizen', 'vorheizen', 'creme-brulee.c3', (zeile) => { zeile.grad = 200; }],
+    ['Folie ohne Ersatzvermerk', 'ofen', 'abschnitt', 'rehruecken.r5', (zeile) => { delete zeile.ersatz; }],
+    ['Folie, wo sie nicht hilft', 'ersatz', 'abschnitt', 'rehruecken.r4', (zeile) => { zeile.ersatz = 'folie'; }],
+    ['eine Zeile gehört zu nichts', 'unbekannt', 'abschnitt', 'rotkohl.b4', (zeile, zeilen) => zeilen.push({ ...zeile, abschnitt: 'b9' })],
+    ['eine Uhrzeit ist keine', 'zeit', 'abschnitt', 'rotkohl.b4', (zeile) => { zeile.von = NaN; }],
+  ];
+  it.each(FAELLE.map((fall) => [fall[0], fall]))('%s', (_name, [, regel, art, wen, aendern, wann]) => {
+    expect(regelnIn(mit(art, wen, aendern, wann))).toContain(regel);
+  });
+
+  it('verlangt zu jeder Ausnahme einen Hinweis', () => {
+    const ohne = plan.hinweise.filter(({ art }) => art !== 'folie');
+    expect(regelnIn(pruefePlan({ gaenge, zeilen: plan.zeilen, hinweise: ohne }))).toEqual(['ersatz']);
+  });
+
+  it('hält sich an geänderte Regeln', () => {
+    const pruefe = (regeln, fruehestens) => regelnIn(pruefePlan({ gaenge, regeln, fruehestens, zeilen: plan.zeilen, hinweise: plan.hinweise }));
+    expect(pruefe({ nachtVon: 21 * 60 })).toEqual(['nacht']);
+    expect(pruefe({ tischHaendeMinuten: 4 })).toEqual(['tisch']);
+    expect(pruefe({ herdplatten: 0 })).toEqual(['herd']);
+    expect(pruefe({ ofenEbenen: 1 })).toEqual(['ofen']);
+    expect(pruefe({}, uhr('9:00'))).toEqual(['vorlauf']);
+  });
+});
+
+describe('Gegenproben von Hand', () => {
+  const zeile = (gerichtId, id, von, bis, mehr = {}) => ({ art: 'abschnitt', gang: 'g', gericht: gerichtId, abschnitt: id, von: uhr(von), bis: uhr(bis), ...mehr });
+  const vorheizen = (gerichtId, von, bis, grad, heizart = 'ober_unterhitze') => zeile(gerichtId, 'a', von, bis, { art: 'vorheizen', grad, heizart });
+  const mitGriffen = (x) => [
+    x,
+    { ...x, art: 'griff', wann: 'start', griff: 'einschieben', bis: x.von + 1 },
+    { ...x, art: 'griff', wann: 'ende', griff: 'herausnehmen', von: x.bis - 1 },
+  ];
+  const zwei = (a, b) => [{ id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [gericht('a', [a]), gericht('b', [b])] }];
+  const pruefe = (gaenge, zeilen, regeln) => regelnIn(pruefePlan({ gaenge, zeilen, regeln }));
+
+  it('achtet auf die Pause beim Temperaturwechsel', () => {
+    const gaenge = zwei(ab('a', 'Backen', 30, 'ofen180', [], 60), ab('a', 'Backen', 30, 'ofen220', [], 60));
+    const plan = (ende) => [
+      vorheizen('a', '18:15', '18:30', 180), ...mitGriffen(zeile('a', 'a', '18:30', '19:00')),
+      vorheizen('b', '19:10', '19:25', 220), ...mitGriffen(zeile('b', 'a', '19:25', '19:55')),
+    ].map((x) => (x.gericht === 'a' ? { ...x, von: x.von + ende, bis: x.bis + ende } : x));
+    expect(pruefe(gaenge, plan(0))).toEqual([]);
+    expect(pruefe(gaenge, plan(1))).toEqual(['ofen']);
+  });
+
+  it('erkennt Grill neben einem anderen Gericht', () => {
+    const gaenge = zwei(ab('a', 'Überbacken', 30, 'grill220', [], 0), ab('a', 'Überbacken', 32, 'grill220', [], 0));
+    const zeilen = [
+      vorheizen('a', '19:15', '19:30', 220, 'grill'), ...mitGriffen(zeile('a', 'a', '19:30', '20:00')),
+      vorheizen('b', '19:13', '19:28', 220, 'grill'), ...mitGriffen(zeile('b', 'a', '19:28', '20:00')),
+    ];
+    expect(pruefe(gaenge, zeilen, { personen: 2 })).toEqual(['ofen', 'vorheizen']);
+  });
+
+  it('zählt am Tisch die Minuten je Abwesenheit, auch mit kurzen Pausen dazwischen', () => {
+    const gaenge = [
+      { id: 'v', art: 'vorspeise', beginn: uhr('19:30'), tischMinuten: 25, gerichte: [] },
+      ...zwei(ab('a', 'Anrichten', 3, 'hand', [], 30), ab('a', 'Anrichten', 3, 'hand', [], 30)),
+    ];
+    const mitPause = (von, bis) => [zeile('a', 'a', '19:35', '19:38'), zeile('b', 'a', von, bis)];
+    expect(pruefe(gaenge, mitPause('19:43', '19:46'))).toEqual([]);
+    expect(pruefe(gaenge, mitPause('19:42', '19:45'))).toEqual(['tisch']);
+  });
+
+  it('lässt nachts weder Handgriffe noch Einschalten zu', () => {
+    const gaenge = [{ id: 'g', art: 'hauptgang', beginn: uhr('9:30'), gerichte: [gericht('a', [ab('a', 'Backen', 60, 'ofen180', [], 30)])] }];
+    const plan = (an, von, bis) => [vorheizen('a', an, von, 180), ...mitGriffen(zeile('a', 'a', von, bis))];
+    expect(pruefe(gaenge, plan('8:00', '8:15', '9:15'))).toEqual([]);
+    expect(pruefe(gaenge, plan('7:55', '8:10', '9:10'))).toEqual(['nacht']);
+  });
+
+  it('lässt rohes Ei auch mit Hinweis nicht länger warten', () => {
+    const gaenge = (empfindlich) => [{ id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [gericht('a', [ab('a', 'Rühren', 10, 'hand', [], 0, { empfindlich })])] }];
+    const zeilen = [zeile('a', 'a', '19:47', '19:57')];
+    const hinweise = [{ art: 'warten', gang: 'g', gericht: 'a', abschnitt: 'a' }];
+    expect(pruefePlan({ gaenge: gaenge([]), zeilen, hinweise })).toEqual([]);
+    expect(regelnIn(pruefePlan({ gaenge: gaenge(['ei']), zeilen, hinweise }))).toEqual(['warten']);
+    expect(regelnIn(pruefePlan({ gaenge: gaenge([]), zeilen, hinweise: [] }))).toEqual(['warten']);
+  });
+});
