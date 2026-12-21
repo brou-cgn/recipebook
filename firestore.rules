@@ -656,6 +656,10 @@ service cloud.firestore {
     match /aiWeinprofilLimits/{limitId} {
       allow read, write: if false;
     }
+    // Tageszähler von generateAblaufprofile und backfillAblaufprofile (Abendplaner), je geschätztes Rezept.
+    match /aiAblaufprofilLimits/{limitId} {
+      allow read, write: if false;
+    }
     // Tageszähler der Titelübersetzung (Mehrsprachigkeit): uebersetzeRezeptTitel unter
     // `automatik`, backfillTitelUebersetzungen je Admin, je übersetztem Titel; Listen (PR 6u)
     // Listen, Menüs und Events (PR 6u) unter `automatikTexte`, backfillTextUebersetzungen je Admin.
@@ -669,8 +673,9 @@ service cloud.firestore {
       allow get: if isAnyUser() && !isAnonymous();
       allow list, write: if false;
     }
-    // Ablaufprofil je Rezept (Abendplaner, Paket 6): Teil `ki` (Schätzung) und Teil `autor`
-    // (Bestätigung) schreiben nur Cloud Functions. Lesen wie die Übersetzung: angemeldete Mitglieder,
+    // Ablaufprofil je Rezept (Abendplaner, Paket 6): Teil `ki` (Schätzung, generateAblaufprofile und
+    // backfillAblaufprofile), `fehlversuch` und Teil `autor` (Bestätigung) schreiben nur Cloud Functions;
+    // loescheAblaufprofil löscht das Profil mit dem Rezept. Lesen wie die Übersetzung: angemeldete Mitglieder,
     // nicht anonym, nur einzeln; die App lädt das Profil des geöffneten Rezepts.
     match /ablaufprofile/{recipeId} {
       allow get: if isAnyUser() && !isAnonymous();

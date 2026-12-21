@@ -95,6 +95,9 @@ const EXPECTED_EXPORTS = [
   'uebersetzeMenueTexte',
   'uebersetzeEventTexte',
   'backfillTextUebersetzungen',
+  'generateAblaufprofile',
+  'backfillAblaufprofile',
+  'loescheAblaufprofil',
 ];
 
 function loadIndex() {
