@@ -12,7 +12,7 @@ PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 geme
 Regeln nach der ersten Abnahme: PR #3910 gemergt, alle fünf Proberezepte geschätzt; Notizen (Tech-Check P39), PR #3909 gemergt;
 Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 gemergt; Paket 6, verlinkte Rezepte
 (Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: PR #3920 gemergt; Paket 6, schärfere Prüfung (Kühlschrank ohne Hände,
-Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Paket 6, Zeiten in Worten: in Arbeit).
+Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Paket 6, Zeiten in Worten: PR #3922 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -123,7 +123,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, verlinkte Rezepte | Schema 2: Feld `rezepte` je Abschnitt, Prompt mit Kennungen statt IDs und Regel „Zeit nicht mitrechnen“, Prüfung `rezepte` und `rezept_fehlt`, Pflichtgruppen aus dem Titel des verlinkten Rezepts; „Ablauf prüfen“ zeigt „Braucht fertiges Rezept: …“ und einen Hinweis (de/en/fr); Diagnose kennt die neuen Codes; Bildschirm `rezept-ablauf-verlinkt` | PR #3919 gemergt 21.12.2026 (Merge d720a2a), Deploy-Lauf 2281 erfolgreich (Branch `claude/ablauf-verlinkt`, Commit fde84ef) |
 | Paket 6, Neu schätzen | Admins ersetzen in der Diagnose eine gültige, aber falsche Schätzung (`neuSchaetzen`), auch eine bestätigte: Besteht die neue Antwort die Prüfung, sind Schätzung und Bestätigung ersetzt, sonst bleibt alles und der Fehlversuch ist vermerkt. Anlass: Rehrücken nach Schema 2 (Umsetzungsnotiz unten) | PR #3920 gemergt 21.12.2026 (Merge 6a03b94), Deploy-Lauf 2283 erfolgreich (Branch `claude/ablauf-neu-schaetzen`, Commit bf6bc5c) |
 | Paket 6, schärfere Prüfung | Kühlschrank ohne Hände, Zeitprüfung je Schritt (`genannteMinuten`, `zeitLuecke`), Feld und Absatz zu verlinkten Rezepten nur bei Links; geltende Teile werden vor dem Überspringen erneut geprüft; „Ablauf bestätigen“ meldet zu knappe Minuten mit Schritt und Mindestzeit (de/en/fr); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js`, `src/utils/ablaufprofil/anzeige.test.js`, `src/components/AblaufPruefen.test.js` | PR #3921 gemergt 21.12.2026 (Merge 391e328), Deploy-Lauf 2284 erfolgreich (Branch `claude/ablauf-pruefregeln`, Commit c0d8324) |
-| Paket 6, Zeiten in Worten | Die Zeitprüfung liest Zahlwörter vor einer Einheit („drei Stunden“, „ein bis zwei Stunden“, „Fünfzehn Minuten“), dazu „halbe Stunde“, „anderthalb“, „Viertelstunde“, „Dreiviertelstunde“ (`zeitenAlsZiffern`); gilt auch für die Quelle „rezept“; Tests in `functions/ablaufprofil.test.js` | Branch `claude/ablauf-zahlwoerter` (noch kein PR) |
+| Paket 6, Zeiten in Worten | Die Zeitprüfung liest Zahlwörter vor einer Einheit („drei Stunden“, „ein bis zwei Stunden“, „Fünfzehn Minuten“), dazu „halbe Stunde“, „anderthalb“, „Viertelstunde“, „Dreiviertelstunde“ (`zeitenAlsZiffern`); gilt auch für die Quelle „rezept“; Tests in `functions/ablaufprofil.test.js` | PR #3922 (offen, noch nicht gemergt; Branch `claude/ablauf-zahlwoerter`, Commit c9beb86) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
@@ -273,7 +273,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Welche Zeit nennt ein Schritt (`genannteMinuten`): die größte Angabe in Ziffern, bei einer Spanne deren Anfang,
   „über Nacht“ 360 Minuten. Die kleineren Angaben sind im Bestand fast immer Teile davon („25 Minuten backen, nach
   15 Minuten wenden“), daher nicht die Summe. Nicht gezählt: Rückverweise („nach den 3 Stunden“, Gulasch).
-- Zeiten in Worten (Nachtrag, PR nach #3921): Zuerst aus Vorsicht weggelassen, ohne die Schritte anzusehen. Die
+- Zeiten in Worten (Nachtrag, PR #3922): Zuerst aus Vorsicht weggelassen, ohne die Schritte anzusehen. Die
   Durchsicht der 41 Schritte mit Zahlwörtern (37 ohne jede Ziffer) zeigte fast nur saubere Dauern, darunter lange
   Wartezeiten („mindestens sechs Stunden kochen“, „drei Stunden kaltstellen“, „zwei bis drei Stunden gehen“).
   Einziger fraglicher Satz: „Die Butter eine Stunde vor dem Servieren aus dem Kühlschrank nehmen“; auch das ist eine
