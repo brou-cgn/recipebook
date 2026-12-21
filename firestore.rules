@@ -161,10 +161,24 @@ service cloud.firestore {
 
     // Menus collection
     match /menus/{menuId} {
-      // Unauthenticated share-link access is handled via Cloud Functions
-      // getSharedRecipeByShareId/getSharedMenuByShareId/getSharedRecipesByIds.
-      allow get: if isAnyUser() || resource.data.shareId != null;
-      allow list: if isAnyUser() || resource.data.shareId != null;
+      // Lesen (Tech-Check S38): öffentliche Menüs (privat == false) alle mit Rolle, auch anonyme
+      // Gäste; private nur ihr Autor und Admins, dazu der Eigentümer eines verknüpften Events
+      // (EventForm und guestLinkSync fragen eventId und eventOwnerId == eigene uid ab).
+      // Regeln filtern keine Abfragen: Die App fragt gezielt (privat == false, authorId == uid,
+      // Admins ohne Filter), siehe subscribeToMenus in src/utils/menuFirestore.js.
+      // Freigabe-Links laufen für alle über die Cloud Function getSharedMenuByShareId; eine
+      // shareId-Klausel hier ließe jeden geteilte Menüs per Bereichsabfrage auflisten (wie S1 bei
+      // recipes). Menüs ohne Feld privat galten in der App als öffentlich; hier gelten sie als
+      // privat, und die Abfrage privat == false fände sie ohnehin nicht: scripts/migrateMenuPrivat.js
+      // trägt privat: false nach. Bewusst ohne get('privat', false): Mit diesem Ersatzwert ließe der
+      // Emulator eine Abfrage ohne Filter auf privat durch, also die ganze Collection.
+      function menuLesbar() {
+        return isAdmin()
+          || (isAnyUser() && resource.data.privat == false)
+          || (isAuthenticated() && resource.data.get('authorId', null) == request.auth.uid)
+          || (isMember() && resource.data.get('eventOwnerId', null) == request.auth.uid);
+      }
+      allow get, list: if menuLesbar();
       allow create: if isEditOrAdmin() && !setsTextUebersetzung();
       allow update: if isEditOrAdmin() && !changesTextUebersetzung();
       allow delete: if isEditOrAdmin();
