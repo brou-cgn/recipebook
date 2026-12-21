@@ -2,8 +2,8 @@
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 21.12.2026 (Paket 6,
-PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, Branch `claude/ablaufprofil-schema`,
-PR offen; Modell-Fix aus Paket 3 vorgezogen, PR #3894 gemergt).
+PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 (offen, noch nicht gemergt;
+Branch `claude/ablaufprofil-schema`); Modell-Fix aus Paket 3 vorgezogen, PR #3894 gemergt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -83,7 +83,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | PR | Inhalt | Stand |
 |---|---|---|
 | Modell-Fix (aus Paket 3 vorgezogen) | `GEMINI_MODEL` `gemini-3.5-flash-lite`, keine Sampling-Parameter, Modell aus der Antwort speichern | PR #3894 gemergt 21.12.2026 (Merge 2df70b1); offen aus Paket 3: Vergleich an 12 Importen, Warnung 60 Tage vor einer Abschaltung |
-| Paket 6, PR 1 | Tracker, CLAUDE.md, Schema, strenge Prüfung, Hash, Sicherheitsgrenzen, Firestore-Regel, Tests | Branch `claude/ablaufprofil-schema`, PR offen |
+| Paket 6, PR 1 | Tracker, CLAUDE.md, Schema, strenge Prüfung, Hash, Sicherheitsgrenzen, Firestore-Regel, Tests | PR #3895 (offen, noch nicht gemergt; Branch `claude/ablaufprofil-schema`, Commit 3ef14b9) |
 | Paket 6, PR 2 | Callable zum Schätzen (ab Rolle `edit`, Sichtbarkeit, Tageslimit je Rezept, fail closed, höchstens 20 Rezepte je Aufruf, 4 gleichzeitig, überspringt Rezepte mit geltendem Profil), Prompt mit festem Antwortschema, Nachtrag für Admins wie `backfillWeinprofile`, Profil mit dem Rezept löschen, Namen in `functions/index.exportNames.test.js`, `security.md` | offen |
 | Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); Texte de/en/fr | offen |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
