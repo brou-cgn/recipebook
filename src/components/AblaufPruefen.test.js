@@ -333,6 +333,18 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
     expect(diagnose()).not.toHaveTextContent('älterer Stand');
   });
 
+  it.each([
+    [{ fehler: 'kurz', detail: ['a3', 'fr', 'zu_lang', 63] }, 'Abschnitt a3, Französisch: zu lang (63 Zeichen)'],
+    [{ fehler: 'kurz', detail: ['a1', 'en', 'leer', 0] }, 'Abschnitt a1, Englisch: fehlt'],
+    [{ fehler: 'minuten', detail: ['a2'] }, 'Abschnitt a2'],
+  ])('nennt beim Fehler eines Abschnitts, welcher es war (%o)', async (fehler, text) => {
+    ladeAblaufprofil.mockResolvedValue(verworfen(fehler));
+    zeige({ currentUser: ADMIN });
+    oeffne();
+    await screen.findByRole('region', { name: 'Diagnose' });
+    expect(diagnose()).toHaveTextContent(text);
+  });
+
   it('„Erneut schätzen“ schickt die Option mit und lädt danach den neuen Stand', async () => {
     ladeAblaufprofil.mockResolvedValueOnce(verworfen())
       .mockResolvedValueOnce(verworfen({ fehler: 'schritt_fehlt', detail: [2, 3] }));
