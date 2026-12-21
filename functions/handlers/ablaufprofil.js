@@ -6,7 +6,8 @@
  * in den Teil `ki` von ablaufprofile/{recipeId}. Den Teil `autor` (Bestätigung über „Ablauf prüfen“)
  * fasst sie nie an. Übersprungen wird ohne KI-Aufruf, wenn ein Teil zum aktuellen Rezeptinhalt passt
  * (inputHash), das Rezept keine Schritte hat, gerade importiert wird oder genau dieser Inhalt schon
- * einmal verworfen wurde (`fehlversuch`).
+ * einmal verworfen wurde (`fehlversuch`). Admins können einen Fehlversuch mit
+ * `fehlversucheWiederholen: true` erneut schätzen lassen (Abnahme, Diagnose).
  *
  * backfillAblaufprofile (nur admin) trägt Profile für den Bestand nach, seitenweise nach Dokument-ID
  * mit Cursor wie backfillWeinprofile.
@@ -52,6 +53,8 @@ const MAX_PARALLEL = 4;
 /** Länger als beim Weinprofil: Die Antwort hat bis zu 15 Abschnitte. */
 const GEMINI_TIMEOUT_MS = 60000;
 const MAX_ID_LAENGE = 200;
+/** So viel der verworfenen Antwort bleibt im Fehlversuch, damit sich der Grund nachvollziehen lässt. */
+const ANTWORT_TEXT_MAX = 20000;
 /** Backfill: Rezepte je Aufruf; 20 Rezepte zu je höchstens 60 s bei 4 parallel bleiben unter 540 s. */
 const BACKFILL_ANZAHL_STANDARD = 12;
 const BACKFILL_ANZAHL_MAX = 20;
@@ -149,8 +152,9 @@ function ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen = f
  * Fehler beenden nicht den ganzen Aufruf, sondern nur dieses Rezept.
  * @param {string} apiKey
  * @param {object} rezept - Rezept mit id
- * @return {Promise<{abschnitte?: Array<object>, grund?: string, fehler?: string, modell: string,
- *   modellAntwort: (string|null)}>} fehler: Code aus pruefeAblaufprofil oder 'json'
+ * @return {Promise<{abschnitte?: Array<object>, grund?: string, fehler?: string, detail?: Array<(number|string)>,
+ *   antwortText?: (string|null), modell: string, modellAntwort: (string|null)}>} fehler: Code aus
+ *   pruefeAblaufprofil oder 'json'; detail und antwortText (gekürzt) nur bei einer verworfenen Antwort
  */
 async function schaetzeAblaufprofil(apiKey, rezept) {
   const {url, headers, modell} = geminiGenerateContentRequest(apiKey, AUFGABE);
@@ -177,17 +181,20 @@ async function schaetzeAblaufprofil(apiKey, rezept) {
     const data = await response.json();
     const modellAntwort = antwortendesModell(data);
     const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const antwortText = typeof text === 'string' ? text.slice(0, ANTWORT_TEXT_MAX) : null;
     let geparst;
     try {
       geparst = JSON.parse(text);
     } catch {
       console.error(`ablaufprofil: keine JSON-Antwort für Rezept ${rezept.id}`);
-      return {grund: GRUND.KI_UNGUELTIG, fehler: 'json', modell, modellAntwort};
+      return {grund: GRUND.KI_UNGUELTIG, fehler: 'json', detail: null, antwortText, modell, modellAntwort};
     }
     const geprueft = pruefeAblaufprofil(geparst, rezept);
     if (geprueft.fehler) {
-      console.error(`ablaufprofil: Antwort verworfen für Rezept ${rezept.id}: ${geprueft.fehler}`);
-      return {grund: GRUND.KI_UNGUELTIG, fehler: geprueft.fehler, modell, modellAntwort};
+      const detail = geprueft.detail ?? null;
+      console.error(`ablaufprofil: Antwort verworfen für Rezept ${rezept.id}: ${geprueft.fehler}` +
+          (detail ? ` (${detail.join(', ')})` : ''));
+      return {grund: GRUND.KI_UNGUELTIG, fehler: geprueft.fehler, detail, antwortText, modell, modellAntwort};
     }
     return {abschnitte: geprueft.abschnitte, modell, modellAntwort};
   } catch (error) {
@@ -201,8 +208,8 @@ async function schaetzeAblaufprofil(apiKey, rezept) {
 
 /**
  * Schätzt ein Rezept und schreibt den Teil `ki` (merge: `autor` bleibt). Eine verworfene Antwort
- * wird als `fehlversuch` vermerkt, ein Netz- oder Dienstfehler nicht: Den versucht der nächste
- * Aufruf erneut.
+ * wird als `fehlversuch` vermerkt, mit Fehlercode, Angabe, was fehlte, und dem Anfang der Antwort;
+ * ein Netz- oder Dienstfehler nicht: Den versucht der nächste Aufruf erneut.
  * @param {string} apiKey
  * @param {{id: string, rezept: object, inputHash: string, ref: object}} eintrag - ref auf ablaufprofile/{id}
  * @return {Promise<{ki?: object, grund?: string}>}
@@ -230,6 +237,8 @@ async function schaetzeUndSpeichere(apiKey, eintrag) {
           inputHash: eintrag.inputHash,
           schemaVersion: SCHEMA_VERSION,
           fehler: ergebnis.fehler,
+          detail: ergebnis.detail ?? null,
+          antwortText: ergebnis.antwortText ?? null,
           modell: ergebnis.modell,
           modellAntwort: ergebnis.modellAntwort ?? null,
           am: jetzt,
@@ -244,10 +253,23 @@ async function schaetzeUndSpeichere(apiKey, eintrag) {
 }
 
 /**
+ * @param {*} data - request.data
+ * @return {boolean} fehlversucheWiederholen, Standard false
+ */
+function pruefeWiederholen(data) {
+  const wert = data?.fehlversucheWiederholen ?? false;
+  if (typeof wert !== 'boolean') {
+    throw new HttpsError('invalid-argument', 'fehlversucheWiederholen muss true oder false sein');
+  }
+  return wert;
+}
+
+/**
  * Cloud Function: Ablaufprofile schätzen.
  *
- * Eingabe: {recipeIds: string[]} (1 bis 20). Rolle ab edit (requireAiCaller), nur Rezepte, die die
- * Person sehen darf (isVisibleToUser wie in der App).
+ * Eingabe: {recipeIds: string[]} (1 bis 20), optional fehlversucheWiederholen: true (nur admin; schätzt
+ * auch einen Inhalt, dessen letzte Antwort verworfen wurde). Rolle ab edit (requireAiCaller), nur
+ * Rezepte, die die Person sehen darf (isVisibleToUser wie in der App).
  *
  * Antwort: {profile: {recipeId: {teil, ...Teil}}, uebersprungen: string[], fehlgeschlagen: string[],
  * fehlerGruende: {recipeId: grund}, remainingRequests, dailyLimit}. `profile` enthält auch die
@@ -267,7 +289,11 @@ exports.generateAblaufprofile = onCall(
         throw new HttpsError('unauthenticated', 'Anmeldung erforderlich');
       }
       const recipeIds = pruefeRecipeIds(request.data?.recipeIds);
+      const fehlversucheWiederholen = pruefeWiederholen(request.data);
       const caller = await requireAiCaller(request.auth);
+      if (fehlversucheWiederholen && !caller.isAdmin) {
+        throw new HttpsError('permission-denied', 'Fehlversuche erneut schätzen dürfen nur Admins');
+      }
 
       const db = getFirestore();
       const [snaps, profilSnaps] = await Promise.all([
@@ -309,7 +335,7 @@ exports.generateAblaufprofile = onCall(
         }
         const dokument = profilSnaps[index].exists ? profilSnaps[index].data() : undefined;
         const inputHash = ablaufInputHash(rezept);
-        const ohne = ohneSchaetzung(rezept, dokument, inputHash);
+        const ohne = ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen);
         if (ohne?.uebersprungen) {
           profile[id] = {teil: ohne.uebersprungen, ...dokument[ohne.uebersprungen]};
           uebersprungen.push(id);
@@ -379,11 +405,7 @@ function pruefeBackfillEingabe(data) {
   if (!Number.isInteger(anzahl) || anzahl < 1 || anzahl > BACKFILL_ANZAHL_MAX) {
     throw new HttpsError('invalid-argument', `anzahl muss eine ganze Zahl von 1 bis ${BACKFILL_ANZAHL_MAX} sein`);
   }
-  const fehlversucheWiederholen = data?.fehlversucheWiederholen ?? false;
-  if (typeof fehlversucheWiederholen !== 'boolean') {
-    throw new HttpsError('invalid-argument', 'fehlversucheWiederholen muss true oder false sein');
-  }
-  return {cursor, anzahl, fehlversucheWiederholen};
+  return {cursor, anzahl, fehlversucheWiederholen: pruefeWiederholen(data)};
 }
 
 /**
