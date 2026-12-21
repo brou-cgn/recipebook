@@ -9,7 +9,8 @@
  * Supported columns:
  * - Name → Recipe title
  * - Erstellt am → Created date
- * - Erstellt von → Author name
+ * - Erstellt von → wird ignoriert: Der Autor ist authorId (wer importiert), ein Name als Text
+ *   gehört nicht ins Rezept (Tech-Check S39)
  * - Kulinarik → Cuisine types (comma-separated)
  * - Speisenkategorie → Meal category (comma-separated)
  * - Portionen → Portion size + unit
@@ -234,7 +235,6 @@ async function parseRecipeRow(headers, values, currentUserName = '') {
     ingredients: [],
     steps: [],
     createdAt: null,
-    authorName: '',
     isPrivate: true, // All imported recipes are draft
   };
   
@@ -252,8 +252,6 @@ async function parseRecipeRow(headers, values, currentUserName = '') {
       // Parse the date string and store both the parsed Date and the raw string
       recipe.createdAt = parseDate(value);
       recipe.createdAtStr = value;
-    } else if (header === 'Erstellt von') {
-      recipe.authorName = value;
     } else if (header === 'Kulinarik') {
       recipe.kulinarik = parseCommaSeparated(value);
     } else if (header === 'Speisenkategorie') {
