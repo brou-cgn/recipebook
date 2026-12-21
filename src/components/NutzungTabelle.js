@@ -26,7 +26,7 @@ function nachtlaufText(spalte, ansicht) {
 }
 
 /**
- * Nutzungszähler im Küchenbetrieb, nur für Admins (Fahrplan zum Abendplaner, Paket 5, PR 2).
+ * Nutzungszähler im Küchenbetrieb, nur für Admins und Moderatoren (Fahrplan zum Abendplaner, Paket 5, PR 2).
  * Summen über alle Mitglieder je Woche oder Tag, aus nutzungTage; keine Namen.
  */
 function NutzungTabelle() {
@@ -65,8 +65,8 @@ function NutzungTabelle() {
         Summen über alle Mitglieder, ohne Namen. Ein nächtlicher Job rechnet jede Nacht die letzten sieben Tage
         neu, weil Einträge im Kochtagebuch oft nachträglich kommen. „Gekocht“ sieht er nur, wenn jemand
         „Heute gekocht“ einträgt; die Zahl ist also eine Untergrenze. „Mitglieder“ zählt verschiedene Personen
-        in den sieben Tagen bis zum Ende der Spalte. Importfehler sind ein Teilbild, bis die Importe alle Fehler
-        protokollieren.
+        in den sieben Tagen bis zum Ende der Spalte. Importfehler protokollieren alle Importwege erst seit dem
+        21.12.2026; davor steht dort 0.
       </p>
       <div className="nutzung-ansicht" role="radiogroup" aria-label="Ansicht">
         {ANSICHTEN.map((option) => (
