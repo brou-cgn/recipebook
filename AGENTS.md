@@ -30,6 +30,12 @@ erzwungen — wo das gilt, steht die Datei dabei.
   (geprüft durch `src/utils/importAnzeige.test.js`). Jeder Importweg läuft durch `mitImportProtokoll`: Tageszähler
   `importTage` je Quelle, Stufe und Ursache, Fehlschläge mit Link in Grundform in `importFehlschlaege` (30 Tage),
   nie uid, Name oder Nutzer-ID (Tech-Check S41, F31).
+- Notizen eines Rezepts (`notizen`, Tech-Check P39) sind eine Arbeitsnotiz: nur im Rezeptformular zu sehen und zu
+  ändern, nicht in Rezeptansicht, Kochmodus oder Druck, nicht übersetzt; die Lesefassung für Claude
+  (`functions/rezeptLesefassung.js`) zeigt sie weiter (Entscheidungen des Eigentümers, 21.12.2026;
+  `RecipeDetail.test.js` prüft es). KI-Ergebnisse tragen sie als `notes`, ins Rezept kommen sie über
+  `notizenFelder` in `functions/shared/importCore.js` bzw. `src/utils/ocrParser.js` (gleicher Code, geprüft durch
+  `src/utils/ocrParser.notizen.test.js`).
 
 ## Datenzugriff
 - Nie eine ganze Collection lesen. Abfragen immer mit `where` und `limit`.

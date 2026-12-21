@@ -303,7 +303,7 @@ darüber auf 60er (z. B. 15 + 32 = 47 → 60). Fehlen alle drei, hat das Rezept 
 | `speisekategorie` | `category`, `kategorie` | string | – |
 | `kulinarik` | `cuisine`, `kulinarisch` | string \| string[] | – |
 | `tags` | – | string \| string[] | – |
-| `notizen` | `notes` | string | – (wird gespeichert, in der App derzeit nicht angezeigt; ein Freigabe-Link darin verlinkt eine Zutat, siehe unten) |
+| `notizen` | `notes` | string | – (wird gespeichert; in der App nur im Rezeptformular zu sehen und zu ändern, nicht in der Rezeptansicht, Tech-Check P39; ein Freigabe-Link darin verlinkt eine Zutat, siehe unten) |
 | `url` | `sourceUrl`, `quelle` | string (http/https) | – (wird als Quell-Link im Rezept angezeigt, nicht abgerufen; ungültige URL → `400`) |
 
 **Zwischenüberschriften** in `ingredients` und `steps` (z. B. „Für den Teig“, „Für die Füllung“): als eigener Eintrag

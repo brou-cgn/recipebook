@@ -541,6 +541,79 @@ describe('RecipeForm - Kochdauer', () => {
   });
 });
 
+describe('RecipeForm - Notizen (Tech-Check P39)', () => {
+  const currentUser = { id: 'user-1', vorname: 'Regular', nachname: 'User', email: 'user@example.com', role: 'edit' };
+  const rezept = (extra = {}) => ({
+    id: 'r1', title: 'Kinderpunsch', authorId: 'user-1', portionen: 4, kulinarik: [], schwierigkeit: 2,
+    speisekategorie: ['Main Course'], ingredients: ['1 l Apfelsaft'], steps: ['Erwärmen.'], image: '', ...extra,
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('Feld „Notizen“ mit Hinweis, dass es nur im Formular steht', () => {
+    render(<RecipeForm recipe={null} onSave={jest.fn()} onCancel={jest.fn()} currentUser={currentUser} />);
+
+    const feld = screen.getByLabelText('Notizen');
+    expect(feld.tagName).toBe('TEXTAREA');
+    expect(feld).toHaveValue('');
+    expect(feld).toHaveAccessibleDescription('Nur hier im Formular sichtbar, nicht in der Rezeptansicht.');
+  });
+
+  test('gespeicherte Notizen stehen im Feld, auch mehrzeilig', () => {
+    render(<RecipeForm recipe={rezept({ notizen: 'Für kleine Kinder halb dosieren.\nHeiß servieren.' })}
+      onSave={jest.fn()} onCancel={jest.fn()} currentUser={currentUser} />);
+
+    expect(screen.getByLabelText('Notizen')).toHaveValue('Für kleine Kinder halb dosieren.\nHeiß servieren.');
+  });
+
+  test('geänderte Notizen werden getrimmt gespeichert', async () => {
+    const onSave = jest.fn(() => Promise.resolve());
+    render(<RecipeForm recipe={rezept()} onSave={onSave} onCancel={jest.fn()} currentUser={currentUser} />);
+
+    fireEvent.change(screen.getByLabelText('Notizen'), { target: { value: '  Mit Zimtstange.  ' } });
+    fireEvent.submit(document.querySelector('.recipe-form'));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].notizen).toBe('Mit Zimtstange.');
+  });
+
+  test('geleerte Notizen kommen als undefined an (App löscht das Feld)', async () => {
+    const onSave = jest.fn(() => Promise.resolve());
+    render(<RecipeForm recipe={rezept({ notizen: 'Alt' })} onSave={onSave} onCancel={jest.fn()} currentUser={currentUser} />);
+
+    fireEvent.change(screen.getByLabelText('Notizen'), { target: { value: '   ' } });
+    fireEvent.submit(document.querySelector('.recipe-form'));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].notizen).toBeUndefined();
+  });
+
+  test('eigene Version übernimmt die Notizen', async () => {
+    const onSave = jest.fn(() => Promise.resolve());
+    render(<RecipeForm recipe={rezept({ notizen: 'Variante mit Orangensaft.' })} isCreatingVersion
+      onSave={onSave} onCancel={jest.fn()} currentUser={currentUser} />);
+
+    fireEvent.submit(document.querySelector('.recipe-form'));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].notizen).toBe('Variante mit Orangensaft.');
+  });
+
+  test.each([
+    ['en', 'Notes', 'Only visible here in the form, not in the recipe view.'],
+    ['fr', 'Notes', 'Visible uniquement ici dans le formulaire, pas dans la fiche recette.'],
+  ])('%s: Beschriftung und Hinweis übersetzt', (sprache, beschriftung, hinweis) => {
+    render(
+      <SpracheProvider profilSprache={sprache} speicher={null}>
+        <RecipeForm recipe={null} onSave={jest.fn()} onCancel={jest.fn()} currentUser={currentUser} />
+      </SpracheProvider>
+    );
+    expect(screen.getByLabelText(beschriftung)).toHaveAccessibleDescription(hinweis);
+  });
+});
+
 describe('RecipeForm - Multi-Select Fields', () => {
   const mockOnSave = jest.fn();
   const mockOnCancel = jest.fn();
