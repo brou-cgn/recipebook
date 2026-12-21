@@ -11,7 +11,7 @@ PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 geme
 `failedWebImports` gelöscht, Abnahme offen; Paket 6, Diagnose nach dem ersten echten Lauf: PR #3905 gemergt; Paket 6,
 Regeln nach der ersten Abnahme: PR #3910 gemergt, alle fünf Proberezepte geschätzt; Notizen (Tech-Check P39), PR #3909 gemergt;
 Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 gemergt; Paket 6, verlinkte Rezepte
-(Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: in Arbeit).
+(Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: PR #3920 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -117,7 +117,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, Regeln nach der ersten Abnahme | Kurztext bis 60 Zeichen (Prompt weiter 40); Handgriffe an Abschnitten mit Händen bereinigt statt verworfen; Ofen aus, aber belegt (`grad: null`); Prompt: Vorheiz-Schritt gehört in den ersten Ofen-Abschnitt; Diagnose nennt Abschnitt, Sprache und Länge; Anzeige „Im ausgeschalteten Ofen“ de/en/fr | PR #3910 gemergt 21.12.2026 (Merge 2b1e851), Deploy-Lauf 2273 erfolgreich (Branch `claude/ablauf-regeln`, Commit f5ec0bf) |
 | Paket 6, Chip nur für Admins | Nach der Berechnung zeigt die Rezeptansicht „Ablauf prüfen“ nur noch Admins (siehe Entschieden); Lesen des Stands für den Autor beim Anzeigen; Tests in `src/components/AblaufPruefen.test.js` | PR #3916 gemergt 21.12.2026 (Merge 5ae2b22), Deploy-Lauf 2279 erfolgreich (Branch `claude/optimistic-heisenberg-mxubh2`, Commit 1024e2c) |
 | Paket 6, verlinkte Rezepte | Schema 2: Feld `rezepte` je Abschnitt, Prompt mit Kennungen statt IDs und Regel „Zeit nicht mitrechnen“, Prüfung `rezepte` und `rezept_fehlt`, Pflichtgruppen aus dem Titel des verlinkten Rezepts; „Ablauf prüfen“ zeigt „Braucht fertiges Rezept: …“ und einen Hinweis (de/en/fr); Diagnose kennt die neuen Codes; Bildschirm `rezept-ablauf-verlinkt` | PR #3919 gemergt 21.12.2026 (Merge d720a2a), Deploy-Lauf 2281 erfolgreich (Branch `claude/ablauf-verlinkt`, Commit fde84ef) |
-| Paket 6, Neu schätzen | Admins ersetzen in der Diagnose eine gültige, aber falsche Schätzung (`neuSchaetzen`), auch eine bestätigte: Besteht die neue Antwort die Prüfung, sind Schätzung und Bestätigung ersetzt, sonst bleibt alles und der Fehlversuch ist vermerkt. Anlass: Rehrücken nach Schema 2 (Umsetzungsnotiz unten) | Branch `claude/ablauf-neu-schaetzen` (noch kein PR) |
+| Paket 6, Neu schätzen | Admins ersetzen in der Diagnose eine gültige, aber falsche Schätzung (`neuSchaetzen`), auch eine bestätigte: Besteht die neue Antwort die Prüfung, sind Schätzung und Bestätigung ersetzt, sonst bleibt alles und der Fehlversuch ist vermerkt. Anlass: Rehrücken nach Schema 2 (Umsetzungsnotiz unten) | PR #3920 (offen, noch nicht gemergt; Branch `claude/ablauf-neu-schaetzen`, Commit bf6bc5c) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
