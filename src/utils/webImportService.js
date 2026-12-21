@@ -6,7 +6,7 @@
 
 import { functions } from '../firebase';
 import { httpsCallable } from 'firebase/functions';
-import { recognizeRecipeWithAI, processHtmlWithGemini } from './aiOcrService';
+import { processHtmlWithGemini } from './aiOcrService';
 import { parseOcrText } from './ocrParser';
 import { minutenAus } from './kochdauer';
 import { getCallableErrorDetails } from './callableErrors';
@@ -268,53 +268,6 @@ export async function importInstagramReel(url, onProgress = null, jobMeta = null
 }
 
 /**
- * Render text onto an HTML canvas and return a base64-encoded PNG data URL.
- * Used to convert plain recipe text into an image for AI processing.
- *
- * @param {string} text - Text to render
- * @returns {string} Base64-encoded PNG data URL
- */
-export function textToCanvasBase64(text) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 800;
-  canvas.height = Math.min(4000, Math.max(600, text.split('\n').length * 24 + 80));
-  const ctx = canvas.getContext('2d');
-
-  if (!ctx) {
-    // Canvas not supported in this environment
-    return '';
-  }
-
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#000000';
-  ctx.font = '18px Arial, sans-serif';
-
-  const lines = text.split('\n');
-  let y = 40;
-  for (const line of lines) {
-    const words = line.split(' ');
-    let currentLine = '';
-    for (const word of words) {
-      const testLine = currentLine + (currentLine ? ' ' : '') + word;
-      if (ctx.measureText(testLine).width > 760 && currentLine) {
-        ctx.fillText(currentLine, 20, y);
-        y += 26;
-        currentLine = word;
-      } else {
-        currentLine = testLine;
-      }
-    }
-    if (currentLine) {
-      ctx.fillText(currentLine, 20, y);
-      y += 26;
-    }
-  }
-
-  return canvas.toDataURL('image/png');
-}
-
-/**
  * Extract plain text from raw HTML, removing scripts, styles and boilerplate.
  * Keeps the content under 80,000 characters so it stays within the Cloud Function limit.
  * @param {string} html - Raw HTML string
@@ -355,9 +308,9 @@ export function extractTextFromHtml(html) {
  * @param {Function} [onProgress] - Optional progress callback (0–100)
  * @param {{jobId?: string, authorId?: string}} [jobMeta] - Background-import
  *   job to finalize server-side. Only honored on the raw-HTML branch below
- *   (processHtmlWithGemini); the JSON-LD/canvas-vision branch can still fall
- *   back to local text parsing on AI failure, so it isn't wired up as the
- *   job's authoritative final step.
+ *   (processHtmlWithGemini); the JSON-LD/text branch can still fall back to
+ *   local text parsing on AI failure, so it isn't wired up as the job's
+ *   authoritative final step.
  * @returns {Promise<Object>} Structured recipe data
  */
 export async function parseRecipeImportPage(url, onProgress = null, jobMeta = null) {
@@ -459,18 +412,14 @@ export async function parseRecipeImportPage(url, onProgress = null, jobMeta = nu
 
   if (onProgress) onProgress(50);
 
-  // Render the raw text onto a canvas image and analyze with Gemini AI.
-  // This produces properly structured ingredients, steps and metadata –
-  // much more reliably than a keyword-based text parser.
-  const imageBase64 = textToCanvasBase64(rawText);
-
+  // Der Text geht als Text an die KI, nicht als Bild: Auf ein Bild gemalt liefen lange Texte unten aus dem
+  // Bild, und die letzten Schritte fehlten ohne Hinweis (Tech-Check P44). Ohne jobMeta, weil bei einem
+  // KI-Fehler unten noch die Textauswertung einspringt (siehe Kommentar über der Funktion).
   let aiResult;
   try {
-    aiResult = await recognizeRecipeWithAI(imageBase64, {
-      language: 'de',
-      provider: 'gemini',
-      onProgress: onProgress ? (p) => onProgress(50 + Math.round(p * 0.5)) : null,
-    });
+    aiResult = await processHtmlWithGemini(rawText, 'de',
+      onProgress ? (p) => onProgress(50 + Math.round(p * 0.5)) : null,
+    );
   } catch (aiError) {
     // When AI processing fails, fall back to keyword-based text parsing so that
     // the import does not fail completely for well-structured recipe texts.

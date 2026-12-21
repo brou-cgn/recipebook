@@ -23,7 +23,6 @@ export const GESPEICHERTE_TEXTE = Object.freeze([
   'fotoScan',
   'fotoScanBilder',
   'ladeWebsite',
-  'analysiereWebsite',
   'analysiereText',
   'analysiereBild',
   'analysiereBilder',
@@ -96,7 +95,6 @@ export default {
     fotoScan: 'Foto-Scan',
     fotoScanBilder: 'Foto-Scan ({anzahl} Bilder)',
     ladeWebsite: 'Lade Website...',
-    analysiereWebsite: 'Analysiere Website...',
     analysiereText: 'Analysiere Text...',
     analysiereBild: 'Analysiere Bild...',
     analysiereBilder: 'Analysiere {anzahl} Bilder...',
@@ -157,6 +155,9 @@ export default {
     weitereBilder: 'Weitere Bilder hinzufügen',
     fehlerBilderLaden: 'Fehler beim Laden der Bilder: {fehler}',
     universalFehlerLeer: 'Bitte füge mindestens einen Inhalt hinzu.',
+    // Was mit Link und Text passiert (zerlegeEingabe in linkQuelle.js, Paket 4)
+    universalHinweisLink: 'Importiert wird der Link. Der kurze Text daneben wird nicht ausgewertet.',
+    universalHinweisQuelle: 'Der Text wird als Rezept ausgewertet. Der Link wird nur als Quelle gespeichert, nicht abgerufen.',
     // Foto-Scan (OcrScanModal.js)
     schrittVon: 'Schritt {schritt} von 2',
     scanTitel: 'Rezept scannen',
@@ -254,7 +255,6 @@ export default {
     fotoScan: 'Photo scan',
     fotoScanBilder: 'Photo scan ({anzahl} images)',
     ladeWebsite: 'Loading website…',
-    analysiereWebsite: 'Analysing website…',
     analysiereText: 'Analysing text…',
     analysiereBild: 'Analysing image…',
     analysiereBilder: 'Analysing {anzahl} images…',
@@ -315,6 +315,9 @@ export default {
     weitereBilder: 'Add more images',
     fehlerBilderLaden: 'Error loading the images: {fehler}',
     universalFehlerLeer: 'Please add at least one item.',
+    // Was mit Link und Text passiert (zerlegeEingabe in linkQuelle.js, Paket 4)
+    universalHinweisLink: 'The link will be imported. The short text next to it is not analysed.',
+    universalHinweisQuelle: 'The text will be analysed as the recipe. The link is only saved as the source, not opened.',
     // Foto-Scan (OcrScanModal.js)
     schrittVon: 'Step {schritt} of 2',
     scanTitel: 'Scan recipe',
@@ -412,7 +415,6 @@ export default {
     fotoScan: 'Scan photo',
     fotoScanBilder: 'Scan photo ({anzahl} images)',
     ladeWebsite: 'Chargement du site…',
-    analysiereWebsite: 'Analyse du site…',
     analysiereText: 'Analyse du texte…',
     analysiereBild: 'Analyse de l’image…',
     analysiereBilder: 'Analyse de {anzahl} images…',
@@ -473,6 +475,9 @@ export default {
     weitereBilder: 'Ajouter d’autres images',
     fehlerBilderLaden: `Erreur lors du chargement des images${NBSP}: {fehler}`,
     universalFehlerLeer: 'Ajoute au moins un contenu.',
+    // Was mit Link und Text passiert (zerlegeEingabe in linkQuelle.js, Paket 4)
+    universalHinweisLink: 'C’est le lien qui sera importé. Le court texte à côté n’est pas analysé.',
+    universalHinweisQuelle: 'Le texte sera analysé comme recette. Le lien est seulement enregistré comme source, sans être ouvert.',
     // Foto-Scan (OcrScanModal.js)
     schrittVon: 'Étape {schritt} sur 2',
     scanTitel: 'Scanner une recette',

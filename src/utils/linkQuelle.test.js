@@ -5,7 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { PLATTFORMEN, erkenneLink, isInstagramUrl } from './linkQuelle';
+import { PLATTFORMEN, LINK_TEXT_GRENZE, erkenneLink, isInstagramUrl, linkAusText, zerlegeEingabe } from './linkQuelle';
 
 const functionsSeite = require('../../functions/shared/linkQuelle');
 
@@ -93,6 +93,71 @@ describe('erkenneLink: App und Functions mit derselben Falltabelle', () => {
     expect(PLATTFORMEN).toEqual(functionsSeite.PLATTFORMEN);
     const gefunden = new Set(FAELLE.filter(([, , e]) => e).map(([, , e]) => e.plattform));
     expect([...gefunden].sort()).toEqual([...PLATTFORMEN].sort());
+  });
+});
+
+const IG_GETEILT = 'https://www.instagram.com/reel/DTXPDu9DHHb/?igsh=MWx0bWZ5';
+const IG_GRUNDFORM = 'https://www.instagram.com/reel/DTXPDu9DHHb/';
+const CHEFKOCH = 'https://www.chefkoch.de/rezepte/123/x.html';
+const LANGER_TEXT = `Zutaten:\n${'200 g Mehl\n'.repeat(30)}Zubereitung:\nAlles verrühren.`;
+
+// [Beschreibung, Text, erwarteter Link]
+const LINK_IM_TEXT_FAELLE = [
+  ['nur der Link', IG_GETEILT, IG_GETEILT],
+  ['Android-Teilen mit Titel davor', `Schau dir dieses Reel an ${IG_GETEILT}`, IG_GETEILT],
+  ['Satzzeichen am Ende', `Rezept hier: ${CHEFKOCH}.`, CHEFKOCH],
+  ['Klammer am Ende', `(siehe ${CHEFKOCH})`, CHEFKOCH],
+  ['Anführungszeichen', `„${CHEFKOCH}“`, CHEFKOCH],
+  ['erster von zwei Links', `${CHEFKOCH} und ${IG_GETEILT}`, CHEFKOCH],
+  ['Zeilenumbruch danach', `${CHEFKOCH}\nLecker!`, CHEFKOCH],
+  ['ohne Link', 'Nudeln mit Tomatensauce', ''],
+  ['nur Domain ohne http', 'www.chefkoch.de/rezepte/123', ''],
+  ['leer', '', ''],
+  ['kein Text', undefined, ''],
+];
+
+// [Beschreibung, Eingabe, erwartete Zerlegung]
+const ZERLEGEN_FAELLE = [
+  ['Link im Feld, kein Text', { url: CHEFKOCH, text: '' }, { abrufen: CHEFKOCH, quelle: '', text: '' }],
+  ['Link im Text (Android)', { url: '', text: `Pasta-Reel ${IG_GETEILT}` }, { abrufen: IG_GETEILT, quelle: '', text: '' }],
+  ['Link und genau 200 weitere Zeichen', { url: '', text: `${'a'.repeat(200)} ${CHEFKOCH}` },
+    { abrufen: CHEFKOCH, quelle: '', text: '' }],
+  ['Link und 201 weitere Zeichen', { url: '', text: `${'a'.repeat(201)} ${CHEFKOCH}` },
+    { abrufen: '', quelle: CHEFKOCH, text: `${'a'.repeat(201)} ${CHEFKOCH}` }],
+  ['Link im Feld und kurzer Text', { url: CHEFKOCH, text: 'Unbedingt probieren!' }, { abrufen: CHEFKOCH, quelle: '', text: '' }],
+  ['Link im Feld und langer Text', { url: IG_GETEILT, text: LANGER_TEXT },
+    { abrufen: '', quelle: IG_GRUNDFORM, text: LANGER_TEXT }],
+  ['Instagram-Link im langen Text: Quelle in Grundform', { url: '', text: `${LANGER_TEXT}\n${IG_GETEILT}` },
+    { abrufen: '', quelle: IG_GRUNDFORM, text: `${LANGER_TEXT}\n${IG_GETEILT}` }],
+  ['derselbe Link in Feld und Text zählt nicht als Begleittext', { url: CHEFKOCH, text: `${CHEFKOCH} ` },
+    { abrufen: CHEFKOCH, quelle: '', text: '' }],
+  ['nur Text', { url: '', text: '  Nudeln kochen.  ' }, { abrufen: '', quelle: '', text: 'Nudeln kochen.' }],
+  ['ungültiges Feld, Link im Text', { url: 'kein link', text: CHEFKOCH }, { abrufen: CHEFKOCH, quelle: '', text: '' }],
+  ['ungültiges Feld, kein Link', { url: 'kein link', text: '' }, { abrufen: '', quelle: '', text: '' }],
+  ['nichts', {}, { abrufen: '', quelle: '', text: '' }],
+];
+
+describe('Link im Text: App und Functions mit derselben Falltabelle (Paket 4)', () => {
+  test('die Grenze steht auf beiden Seiten bei 200 Zeichen', () => {
+    expect(LINK_TEXT_GRENZE).toBe(200);
+    expect(functionsSeite.LINK_TEXT_GRENZE).toBe(200);
+  });
+
+  test.each(LINK_IM_TEXT_FAELLE)('linkAusText: %s', (_name, text, erwartet) => {
+    expect(linkAusText(text)).toBe(erwartet);
+    expect(functionsSeite.linkAusText(text)).toBe(erwartet);
+  });
+
+  test.each(ZERLEGEN_FAELLE)('zerlegeEingabe: %s', (_name, eingabe, erwartet) => {
+    expect(zerlegeEingabe(eingabe)).toEqual(erwartet);
+    expect(functionsSeite.zerlegeEingabe(eingabe)).toEqual(erwartet);
+  });
+
+  test('ein Text von 3.000 Zeichen mit Link bleibt Zeichen für Zeichen erhalten', () => {
+    const text = `${'Schritt mit vielen Worten. '.repeat(120).slice(0, 3000 - 1 - CHEFKOCH.length)}\n${CHEFKOCH}`;
+    expect(text.length).toBe(3000);
+    expect(zerlegeEingabe({ text }).text).toBe(text);
+    expect(functionsSeite.zerlegeEingabe({ text }).text).toBe(text);
   });
 });
 

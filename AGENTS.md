@@ -21,7 +21,9 @@ erzwungen — wo das gilt, steht die Datei dabei.
   sonst Webseite) und die Grundform eines Instagram-Beitrags liefert nur `erkenneLink` bzw. `isInstagramUrl` aus
   `functions/shared/linkQuelle.js` und `src/utils/linkQuelle.js` (Tech-Check P42), keine eigene Prüfung auf
   `instagram.com`. Beide Dateien haben denselben Code; erzwungen durch `src/utils/linkQuelle.test.js` (eine Falltabelle
-  für beide Seiten und Vergleich der Dateien).
+  für beide Seiten und Vergleich der Dateien). Dort steht auch, was ein Import aus Link und Text macht
+  (`zerlegeEingabe`: Link mit höchstens 200 Zeichen Begleittext wird abgerufen, längerer Text geht als Text an die KI
+  und der Link ist nur Quelle). Text geht als Text an die KI, nie als gemaltes Bild (Tech-Check P41, P44).
 
 ## Datenzugriff
 - Nie eine ganze Collection lesen. Abfragen immer mit `where` und `limit`.

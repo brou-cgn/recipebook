@@ -8,7 +8,7 @@ const {getStorage} = require('firebase-admin/storage');
 const {getMessaging} = require('firebase-admin/messaging');
 const {finalizeImportJob, failImportJob} = require('./importCore');
 const {BATCH_IMAGE_CONCURRENCY, validateImageData, runImportFromInstagram, runImportFromUrl, mergePhotoAiResultsServer, MAX_REEL_VIDEO_SIZE} = require('./importSources');
-const {isInstagramUrl} = require('./linkQuelle');
+const {isInstagramUrl, zerlegeEingabe} = require('./linkQuelle');
 const {callGeminiAPI, callGeminiTextAPI, getRecipeExtractionPrompt, RECIPE_EXTRACTION_RESPONSE_SCHEMA, scanSpracheRegel, rezeptAusAntwort, transcribeVideoWithGemini} = require('./gemini');
 const {resolveImportLists} = require('./importLists');
 const {geminiApiKey} = require('./secrets');
@@ -270,34 +270,36 @@ async function runImportFromWebSource(source, {apiKey, steps} = {}) {
     throw error;
   }
   if (isInstagramUrl(url)) {
+    // liefert die Grundform als sourceUrl mit (runImportFromInstagram)
     return runImportFromInstagram(url, {language: 'de', apiKey, steps});
   }
-  return runImportFromUrl(url, {apiKey, source: 'sweeper'});
+  // Der Link kommt mit ins Rezept, wie beim Import in der App
+  return {...await runImportFromUrl(url, {apiKey, source: 'sweeper'}), sourceUrl: url};
 }
 
 /**
  * Rebuilds the 'universal' leg combination (url/text/images) of
  * runImportFromSource, server-side equivalent of runUniversalImport in
- * src/utils/importRunners.js. Two differences from the client version, both
- * because this runs without a browser: the text leg is sent straight to
- * callGeminiTextAPI instead of being rendered onto a canvas first (Gemini
- * doesn't need that detour — it only existed to reuse the vision-only
- * client OCR path), and the url leg reuses runImportFromUrl's multi-phase
- * chain instead of a dedicated screenshot capture.
+ * src/utils/importRunners.js, with the same rule for link and text
+ * (zerlegeEingabe, linkQuelle.js): a link with a short text goes through the
+ * web import chain (Instagram included), a long text goes to the AI as text
+ * and its link is only stored as the source.
  *
  * @param {{url?: string, text?: string, images?: string[]}} source
  * @param {{apiKey: string}} opts
  * @returns {Promise<Object>}
  */
 async function runImportFromUniversalSource(source, {apiKey} = {}) {
-  const url = (source && source.url || '').trim();
-  const text = (source && source.text || '').trim();
+  const {abrufen, quelle, text} = zerlegeEingabe({url: source && source.url, text: source && source.text});
   const images = Array.isArray(source && source.images) ? source.images : [];
   const results = [];
+  let link = quelle;
 
-  if (url) {
+  if (abrufen) {
     try {
-      results.push(await runImportFromUrl(url, {apiKey, source: 'sweeper-universal'}));
+      const result = await runImportFromWebSource({url: abrufen}, {apiKey});
+      results.push(result);
+      link = result.sourceUrl || abrufen;
     } catch (error) {
       results.push({error: error.message});
     }
@@ -317,7 +319,8 @@ async function runImportFromUniversalSource(source, {apiKey} = {}) {
     results.push(hasValidImageResult ? mergePhotoAiResultsServer(imageResults) : {error: 'Keine gültigen OCR-Ergebnisse gefunden'});
   }
 
-  return mergeUniversalAiResultsServer(results);
+  const merged = mergeUniversalAiResultsServer(results);
+  return link ? {...merged, sourceUrl: link} : merged;
 }
 
 /**
