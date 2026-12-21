@@ -10,7 +10,8 @@ gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, PR #3903 gemergt; 
 PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 gemergt; Paket 4 umgesetzt, Altbestand
 `failedWebImports` gelöscht, Abnahme offen; Paket 6, Diagnose nach dem ersten echten Lauf: PR #3905 gemergt; Paket 6,
 Regeln nach der ersten Abnahme: PR #3910 gemergt, alle fünf Proberezepte geschätzt; Notizen (Tech-Check P39), PR #3909 gemergt;
-Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 gemergt).
+Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 gemergt; Paket 6, verlinkte Rezepte
+(Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: in Arbeit).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
