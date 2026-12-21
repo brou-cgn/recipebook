@@ -38,7 +38,8 @@ const AGE_FIELDS = Object.freeze({
   // zum Ende des Vormonats bzw. des Trend-Zeitfensters; alte deuten auf einen Fehler.
   appCallDays: {field: 'day', type: 'day'},
   recipeCallDays: {field: 'day', type: 'day'},
-  failedWebImports: {field: 'createdAt', type: 'timestamp'},
+  importFehlschlaege: {field: 'erstelltAm', type: 'timestamp'},
+  importTage: {field: 'tag', type: 'day'},
   jobRequests: {field: 'requestedAt', type: 'timestamp'},
   cookingTimerAlarms: {field: 'createdAt', type: 'timestamp'},
   recipeSwipeFlags: {field: 'createdAt', type: 'timestamp'},

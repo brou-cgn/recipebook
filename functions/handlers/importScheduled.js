@@ -4,13 +4,14 @@
 
 const {onSchedule} = require('firebase-functions/v2/scheduler');
 const {defineSecret} = require('firebase-functions/params');
-const {getFirestore, FieldValue, Timestamp} = require('firebase-admin/firestore');
+const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {getAuth} = require('firebase-admin/auth');
 const {AI_IMPORTER_TEST_UID} = require('../shared/auth');
 const {escapeHtml} = require('../shared/common');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {DEFAULT_AI_RECIPE_PROMPT} = require('../shared/gemini');
-const {finalizeImportJobBackground, failImportJobBackground, isReelImportSource, runImportFromSource} = require('../shared/importJobs');
+const {finalizeImportJobBackground, failImportJobBackground, runImportFromSource} = require('../shared/importJobs');
+const {loescheAbgelaufeneFehlschlaege} = require('../shared/importProtokoll');
 const {isOpenImportJob} = require('../shared/importCore');
 const {smtpHost, smtpPort, smtpUser, smtpPassword, smtpFrom, geminiApiKey} = require('../shared/secrets');
 const {mailFehlerCode} = require('../shared/mailFehler');
@@ -530,51 +531,18 @@ exports.dailyAiImporterTest = onSchedule(
 );
 
 /**
- * Scheduled Cloud Function: deletes expired Reel/video import protocol
- * entries from failedWebImports (see writeImportProtocolEntry) — only
- * entries logged for a *successful* import carry an expiresAt (7 days out);
- * failed entries have none and are never matched by this query, so they're
- * kept indefinitely for developer review, same as the pre-existing
- * dismissed-web-import log this collection already held.
+ * Nachtjob: löscht Fehlschlag-Einträge des Import-Protokolls (importFehlschlaege) nach 30 Tagen
+ * (shared/importProtokoll.js). Ersetzt nightlyImportProtocolCleanup für failedWebImports
+ * (Fahrplan zum Abendplaner, Paket 4, PR 3). Die Tageszähler in importTage bleiben: Sie enthalten nur Summen.
  */
-exports.nightlyImportProtocolCleanup = onSchedule(
+exports.importProtokollAufraeumen = onSchedule(
     {
       schedule: '30 1 * * *',
       timeZone: 'Europe/Berlin',
     },
     async (_event) => {
-      const db = getFirestore();
-      const now = Timestamp.now();
-      const snapshot = await db.collection('failedWebImports')
-          .where('expiresAt', '<=', now)
-          .get();
-
-      if (snapshot.empty) {
-        console.log('nightlyImportProtocolCleanup: no expired protocol entries found');
-        return;
-      }
-
-      let deletedCount = 0;
-      let batch = db.batch();
-      let operationCount = 0;
-
-      for (const docSnap of snapshot.docs) {
-        batch.delete(docSnap.ref);
-        operationCount += 1;
-        if (operationCount >= 450) {
-          await batch.commit();
-          deletedCount += operationCount;
-          batch = db.batch();
-          operationCount = 0;
-        }
-      }
-
-      if (operationCount > 0) {
-        await batch.commit();
-        deletedCount += operationCount;
-      }
-
-      console.log(`nightlyImportProtocolCleanup: deleted ${deletedCount} expired import protocol entr${deletedCount === 1 ? 'y' : 'ies'}`);
+      const geloescht = await loescheAbgelaufeneFehlschlaege();
+      console.log(`importProtokollAufraeumen: ${geloescht} abgelaufene Einträge gelöscht`);
     },
 );
 
@@ -705,14 +673,10 @@ exports.recoverStuckImportJobs = onSchedule(
           continue;
         }
 
-        const reelMeta = isReelImportSource(data.importSource) ?
-          {steps: [], source: data.importSource} :
-          undefined;
-
         if (attempts >= MAX_IMPORT_ATTEMPTS) {
           const error = new Error(`Import endgültig fehlgeschlagen nach ${attempts} Versuchen`);
           error.code = 'failed-precondition';
-          await failImportJobBackground(jobId, authorId, error, reelMeta);
+          await failImportJobBackground(jobId, authorId, error);
           abandoned++;
           continue;
         }
@@ -733,7 +697,7 @@ exports.recoverStuckImportJobs = onSchedule(
         if (!quota.allowed) {
           const error = new Error('Tageslimit für automatische Import-Wiederherstellung erreicht. Starte den Import morgen oder manuell neu.');
           error.code = 'resource-exhausted';
-          await failImportJobBackground(jobId, authorId, error, reelMeta);
+          await failImportJobBackground(jobId, authorId, error);
           abandoned++;
           continue;
         }
@@ -763,14 +727,12 @@ exports.recoverStuckImportJobs = onSchedule(
         }
 
         try {
-          const result = await runImportFromSource(
-              data.importSource, authorId, jobId, reelMeta && reelMeta.steps,
-          );
-          await finalizeImportJobBackground(jobId, authorId, result, reelMeta);
+          const result = await runImportFromSource(data.importSource, authorId, jobId);
+          await finalizeImportJobBackground(jobId, authorId, result);
           restarted++;
         } catch (error) {
           console.error(`recoverStuckImportJobs: job ${jobId} failed`, error);
-          await failImportJobBackground(jobId, authorId, error, reelMeta);
+          await failImportJobBackground(jobId, authorId, error);
           abandoned++;
         }
       }

@@ -21,8 +21,8 @@
  *                 der Nachtlauf, sondern der Trigger auf cookingSessions (handlers/nutzung.js),
  *                 weil eine Sitzung keinen Verlauf hat und am Ende geleert wird.
  *   rezepte       neu (ohne unfertige Importe und Rezeptversionen), perLink je Quelle der Seite
- *   importFehler  je Quelle. Teilbild: Heute protokollieren nur Reel- und Video-Importe und
- *                 verworfene Web-Importe (failedWebImports). Vollständig mit Paket 4, PR 3.
+ *   importFehler  je Quelle: Summe über alle Ursachen aus den Tageszählern des Import-Protokolls
+ *                 (importTage, shared/importProtokoll.js; Paket 4, PR 3). Tage vor dessen Start zählen 0.
  *   ki            scanAufrufe: Summe des gemeinsamen KI-Tageslimits (aiScanLimits: Importe,
  *                 Foto-Scans, Weinetiketten)
  *   personen      aktiv7Tage (verschiedene angemeldete Mitglieder mit App-Aufruf in den 7 Tagen bis
@@ -218,8 +218,8 @@ async function sammleRohdaten(db, tage) {
     // Ältere Rezepte tragen createdAt als ISO-Text (Tech-Check A18); Firestore vergleicht nur gleiche Typen.
     lese(zeitraum('recipes', 'createdAt', beginn.toISOString(), ende.toISOString())
         .select('createdAt', 'sourceUrl', 'isTemp', 'importStatus', 'parentRecipeId'), 'recipes.createdAt (Text)'),
-    lese(zeitraum('failedWebImports', 'createdAt', beginn, ende).select('url', 'success', 'createdAt'),
-        'failedWebImports.createdAt'),
+    lese(db.collection('importTage').where('tag', '>=', ersterTag).where('tag', '<=', letzterTag)
+        .select('tag', 'fehler'), 'importTage.tag'),
     lese(db.collection('aiScanLimits').where('date', '>=', ersterTag).where('date', '<=', letzterTag)
         .select('date', 'count'), 'aiScanLimits.date'),
     lese(zeitraum('appCalls', 'timestamp', personenBeginn, ende).select('userId', 'isGuest', 'timestamp'),
@@ -337,12 +337,19 @@ function berechneTage(roh, tage) {
     if (text(rezept.sourceUrl).trim()) zaehler.rezepte.perLink[quelleAusUrl(rezept.sourceUrl)] += 1;
   });
 
-  // Importfehler: Einträge ohne success: true (verworfene Web-Importe tragen kein success).
+  // Importfehler: Tageszähler des Import-Protokolls (importTage), je Quelle die Summe über alle Ursachen.
+  // Unbekannte Quellen und alles außer ganzen Zahlen ab 1 fallen weg.
   (roh.importFehler || []).forEach((eintrag) => {
-    const zaehler = zaehlerVon(tagVon(eintrag.createdAt));
-    if (!zaehler || eintrag.success === true) return;
-    const quelle = text(eintrag.url).trim() ? quelleAusUrl(eintrag.url) : 'ohneLink';
-    zaehler.importFehler[quelle] += 1;
+    const zaehler = gueltigerTag(eintrag.tag) ? zaehlerVon(eintrag.tag) : null;
+    const fehler = eintrag.fehler;
+    if (!zaehler || !fehler || typeof fehler !== 'object') return;
+    FEHLER_QUELLEN.forEach((quelle) => {
+      const jeUrsache = fehler[quelle];
+      if (!jeUrsache || typeof jeUrsache !== 'object') return;
+      Object.values(jeUrsache).forEach((anzahl) => {
+        if (Number.isSafeInteger(anzahl) && anzahl > 0) zaehler.importFehler[quelle] += anzahl;
+      });
+    });
   });
 
   (roh.kiZaehler || []).forEach((eintrag) => {

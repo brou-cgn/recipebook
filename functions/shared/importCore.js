@@ -2,7 +2,7 @@
  * Von mehreren Function-Gruppen genutzte Helfer (importCore; aus index.js, Tech-Check F2).
  */
 
-const {getFirestore, FieldValue, Timestamp} = require('firebase-admin/firestore');
+const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {mitUeberschriften} = require('./rezeptUeberschriften');
 const {kochdauerAus} = require('./kochdauer');
 
@@ -71,57 +71,6 @@ function buildRecipeFieldsFromResult(aiResult, authorId = '') {
 }
 
 /**
- * Retention window for successful Reel/video import protocol entries in
- * failedWebImports (see writeImportProtocolEntry) before
- * nightlyImportProtocolCleanup removes them. Failed entries have no
- * expiresAt and are kept indefinitely for developer review.
- */
-const IMPORT_PROTOCOL_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
-
-/**
- * Persists a step-by-step record ("Protokoll") of an Instagram Reel / video
- * import attempt to failedWebImports — the same collection
- * src/utils/failedWebImportsFirestore.js already logs dismissed failed web
- * imports to, so there is one place to look for "what happened with an
- * import". Only called for Reel-style sources (see isReelImportSource):
- * those are the paths detailed enough (navigate, video capture,
- * transcription, caption, combined text, AI extraction) to produce a
- * meaningful step list; other import types (plain web/universal/photo)
- * aren't instrumented and never reach here. Best-effort — a logging failure
- * must never mask the actual import outcome.
- *
- * @param {Object} params
- * @param {string|null} params.jobId - Firestore recipes/{jobId} doc id, or null
- *   (the synchronous Shortcut endpoint creates its recipe doc only on success)
- * @param {string|null} params.authorId
- * @param {Object} params.source - importSource-shaped object ({type, url|storagePath, ...})
- * @param {boolean} params.success
- * @param {Array<{step: string, ok: boolean, detail?: string, at?: number}>} params.steps
- * @param {Error} [params.error] - The failure, when success is false
- * @returns {Promise<void>}
- */
-async function writeImportProtocolEntry({jobId, authorId, source, success, steps, error}) {
-  try {
-    const entry = {
-      jobId: jobId || null,
-      userId: authorId || null,
-      sourceType: (source && source.type) || null,
-      url: (source && source.url) || null,
-      success: Boolean(success),
-      steps: Array.isArray(steps) ? steps : [],
-      error: success ? null : (error && error.message ? error.message : 'Import fehlgeschlagen'),
-      createdAt: FieldValue.serverTimestamp(),
-      ...(success ? {
-        expiresAt: Timestamp.fromMillis(Date.now() + IMPORT_PROTOCOL_TTL_MS),
-      } : {}),
-    };
-    await getFirestore().collection('failedWebImports').add(entry);
-  } catch (writeError) {
-    console.error('writeImportProtocolEntry: failed to write import protocol entry:', writeError);
-  }
-}
-
-/**
  * Ist das Dokument noch ein unfertiger Import-Job, in den ein Ergebnis oder ein
  * Fehler geschrieben werden darf? (Tech-Check F26) Nur mit isTemp == true und
  * gesetztem importStatus. Ein bestätigtes Rezept (isTemp fehlt) bleibt
@@ -155,11 +104,9 @@ function isOpenImportJob(data) {
  * @param {string} jobId - Firestore recipes/{jobId} doc id (the temp recipe)
  * @param {string} authorId - Owner of the queued job
  * @param {Object} aiResult - Structured recipe data to persist
- * @param {{steps: Array, source: Object}} [meta] - Reel import protocol data
- *   (see writeImportProtocolEntry); omitted for non-Reel import types.
  * @returns {Promise<void>}
  */
-async function finalizeImportJob(jobId, authorId, aiResult, meta) {
+async function finalizeImportJob(jobId, authorId, aiResult) {
   if (!jobId) return;
   const db = getFirestore();
   const ref = db.collection('recipes').doc(jobId);
@@ -175,11 +122,6 @@ async function finalizeImportJob(jobId, authorId, aiResult, meta) {
         importProgress: FieldValue.delete(),
       });
     });
-    if (meta && meta.steps) {
-      await writeImportProtocolEntry({
-        jobId, authorId, source: meta.source, success: true, steps: meta.steps,
-      });
-    }
   } catch (error) {
     // Previously logged-and-swallowed: the job was left stuck on its prior
     // importStatus forever (no error, no result) since nothing else marks it
@@ -187,7 +129,7 @@ async function finalizeImportJob(jobId, authorId, aiResult, meta) {
     // it surfaces in the app (and becomes retryable via "Neu starten")
     // instead of silently hanging.
     console.error(`finalizeImportJob: failed to write result for job ${jobId}:`, error);
-    await failImportJob(jobId, error, meta);
+    await failImportJob(jobId, error);
   }
 }
 
@@ -238,11 +180,9 @@ function classifyImportErrorKind(error) {
  * @param {Error} error - The failure; error.message becomes importError and
  *   error.code (a Firebase Functions error code, e.g. from an HttpsError or
  *   from a plain Error assigned one) is classified into importErrorKind.
- * @param {{steps: Array, source: Object, authorId?: string}} [meta] - Reel import
- *   protocol data (see writeImportProtocolEntry); omitted for non-Reel import types.
  * @returns {Promise<void>}
  */
-async function failImportJob(jobId, error, meta) {
+async function failImportJob(jobId, error) {
   if (!jobId) return;
   const db = getFirestore();
   const ref = db.collection('recipes').doc(jobId);
@@ -259,11 +199,6 @@ async function failImportJob(jobId, error, meta) {
   } catch (writeError) {
     console.error(`failImportJob: failed to write error state for job ${jobId}:`, writeError);
   }
-  if (meta && meta.steps) {
-    await writeImportProtocolEntry({
-      jobId, authorId: meta.authorId || null, source: meta.source, success: false, steps: meta.steps, error,
-    });
-  }
 }
 
-module.exports = {buildRecipeFieldsFromResult, IMPORT_PROTOCOL_TTL_MS, writeImportProtocolEntry, isOpenImportJob, finalizeImportJob, PERMANENT_IMPORT_ERROR_CODES, RETRYABLE_IMPORT_ERROR_CODES, classifyImportErrorKind, failImportJob};
+module.exports = {buildRecipeFieldsFromResult, isOpenImportJob, finalizeImportJob, PERMANENT_IMPORT_ERROR_CODES, RETRYABLE_IMPORT_ERROR_CODES, classifyImportErrorKind, failImportJob};

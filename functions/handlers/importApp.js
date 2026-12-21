@@ -5,7 +5,8 @@
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
 const {launchBrowser} = require('../launchBrowser');
 const {abrufOeffentlich, schuetzeSeite} = require('../shared/oeffentlicherAbruf');
-const {requireAiCaller} = require('../shared/auth');
+const {requireAiCaller, AI_IMPORTER_TEST_UID} = require('../shared/auth');
+const {mitImportProtokoll} = require('../shared/importProtokoll');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {RECIPE_STEP_STYLE_RULE, RECIPE_STEP_BOUNDARY_RULE, callGeminiAPI, callGeminiTextAPI} = require('../shared/gemini');
 const {finalizeImportJob, failImportJob} = require('../shared/importCore');
@@ -139,7 +140,9 @@ exports.scanRecipeWithAI = onCall(
 
       // Call Gemini API
       try {
-        const result = await callGeminiAPI(base64Data, mimeType, language, apiKey, cuisineTypes, mealCategories);
+        // Import-Protokoll ohne Personenbezug (shared/importProtokoll.js); der nächtliche Testlauf zählt nicht
+        const result = await mitImportProtokoll({stufe: 'foto', testlauf: userId === AI_IMPORTER_TEST_UID},
+            () => callGeminiAPI(base64Data, mimeType, language, apiKey, cuisineTypes, mealCategories));
         console.log(`AI Scan successful for user ${userId}`);
         if (jobId) await finalizeImportJob(jobId, authorId || userId, result);
         return {
@@ -362,7 +365,8 @@ exports.scanRecipesWithAI = onCall(
       await Promise.all(Array.from({length: workerCount}, worker));
 
       try {
-        const merged = mergePhotoAiResultsServer(results);
+        const merged = await mitImportProtokoll({stufe: 'foto', testlauf: userId === AI_IMPORTER_TEST_UID},
+            async () => mergePhotoAiResultsServer(results));
         console.log(`Batch AI Scan successful for user ${userId}`);
         if (jobId) await finalizeImportJob(jobId, authorId || userId, merged);
         return {
@@ -452,10 +456,12 @@ exports.processHtmlWithAI = onCall(
         // Die Quelle wird nur gespeichert, nie abgerufen; eine unbrauchbare Angabe fällt still weg
         const quelle = typeof sourceUrl === 'string' && sourceUrl.length <= 2048 ?
           (erkenneLink(sourceUrl) || {}).url || '' : '';
-        const result = {
-          ...await callGeminiTextAPI(rawHtml, language, apiKey, cuisineTypes, mealCategories),
-          ...(quelle ? {sourceUrl: quelle} : {}),
-        };
+        const result = await mitImportProtokoll(
+            {link: quelle, stufe: 'eingabe', testlauf: userId === AI_IMPORTER_TEST_UID},
+            async () => ({
+              ...await callGeminiTextAPI(rawHtml, language, apiKey, cuisineTypes, mealCategories),
+              ...(quelle ? {sourceUrl: quelle} : {}),
+            }));
         console.log(`HTML processing successful for user ${userId}`);
         if (jobId) await finalizeImportJob(jobId, authorId || userId, result);
         return {
@@ -546,13 +552,12 @@ exports.scrapeInstagramReel = onCall(
         );
       }
 
-      const steps = [];
       try {
-        const result = await runImportFromInstagram(url, {language, apiKey, cuisineTypes, mealCategories, steps});
+        const result = await mitImportProtokoll(
+            {link: url, stufe: 'instagram', testlauf: userId === AI_IMPORTER_TEST_UID},
+            () => runImportFromInstagram(url, {language, apiKey, cuisineTypes, mealCategories}));
         console.log(`Instagram Reel import successful for user ${userId}`);
-        if (jobId) {
-          await finalizeImportJob(jobId, authorId || userId, result, {steps, source: {type: 'instagram', url}});
-        }
+        if (jobId) await finalizeImportJob(jobId, authorId || userId, result);
         return {
           ...result,
           remainingScans: rateLimitResult.remaining,
@@ -560,10 +565,9 @@ exports.scrapeInstagramReel = onCall(
         };
       } catch (error) {
         console.error(`Instagram Reel scrape failed for user ${userId}:`, error);
-        const httpsError = new HttpsError(error.code || 'internal', error.message);
-        if (jobId) {
-          await failImportJob(jobId, httpsError, {steps, source: {type: 'instagram', url}, authorId: authorId || userId});
-        }
+        // Ein HttpsError behält seine Ursache (details.ursache) und Meldung für die App (Paket 4, PR 3)
+        const httpsError = error instanceof HttpsError ? error : new HttpsError(error.code || 'internal', error.message);
+        if (jobId) await failImportJob(jobId, httpsError);
         throw httpsError;
       }
     },
@@ -948,13 +952,14 @@ exports.importRecipeCallable = onCall(
       }
 
       try {
-        const result = await runImportFromUrl(url, {
-          apiKey,
-          cuisineTypes,
-          mealCategories,
-          source: 'callable',
-          userId,
-        });
+        const result = await mitImportProtokoll({link: url, stufe: 'sonstige', testlauf: userId === AI_IMPORTER_TEST_UID},
+            () => runImportFromUrl(url, {
+              apiKey,
+              cuisineTypes,
+              mealCategories,
+              source: 'callable',
+              userId,
+            }));
         // Der Link kommt mit ins Rezept, auch wenn die App vor dem Ende geschlossen wurde
         if (jobId) await finalizeImportJob(jobId, authorId || userId, {...result, sourceUrl: url});
         return result;

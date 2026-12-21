@@ -30,7 +30,6 @@ jest.mock('../utils/importRunners', () => ({
   runPhotoScanImport: jest.fn(),
 }));
 jest.mock('../utils/imageUtils', () => ({ compressImage: jest.fn() }));
-jest.mock('../utils/failedWebImportsFirestore', () => ({ logFailedWebImport: jest.fn() }));
 jest.mock('firebase/firestore', () => ({ deleteField: () => '__deleteField__' }));
 
 const staleJob = (overrides = {}) => ({

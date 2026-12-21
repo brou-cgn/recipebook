@@ -8,7 +8,6 @@ import {
 } from '../utils/recipeFirestore';
 import { compressImage } from '../utils/imageUtils';
 import { erstelleJobSchreiber } from '../utils/importJobSchreiber';
-import { logFailedWebImport } from '../utils/failedWebImportsFirestore';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import { useTexte } from './SpracheContext';
 import rezeptimportTexte from '../i18n/texte/rezeptimport';
@@ -269,31 +268,19 @@ export function RecipeImportQueueProvider({ userId, children }) {
   }, [processQueue]);
 
   const dismissJob = useCallback((id, label) => {
-    // Snapshot the job now (not inside onConfirm) — by the time the 6s undo
-    // window passes, this job may already have been removed from tempRecipes.
-    const tempRecipe = tempRecipes.find((r) => r.id === id);
     scheduleDelete({
       key: id,
       message: t('verworfen', { name: label || t('import') }),
       onConfirm: () => {
-        // Log dismissed, failed web imports (URL + error) so app development
-        // can look into what went wrong on that site. Only web imports have
-        // a meaningful source URL for this purpose.
-        if (tempRecipe?.importStatus === 'error' && tempRecipe.importSource?.type === 'web') {
-          logFailedWebImport({
-            url: tempRecipe.importSource.url,
-            error: tempRecipe.importError,
-            title: tempRecipe.title,
-            userId: tempRecipe.authorId,
-          });
-        }
+        // Fehlgeschlagene Importe zählt das Import-Protokoll ohne Personenbezug in den Functions
+        // (functions/shared/importProtokoll.js, Paket 4, PR 3); die App schreibt dafür nichts mehr.
         deleteRecipe(id).catch((error) => {
           console.error('Fehler beim Verwerfen des Import-Jobs:', error);
         });
       },
       onUndo: () => {},
     });
-  }, [scheduleDelete, tempRecipes, t]);
+  }, [scheduleDelete, t]);
 
   // Cancels a queued or actively running job: it disappears from the list
   // immediately and, if the job is mid-run, its eventual result is discarded
