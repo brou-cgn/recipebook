@@ -1,5 +1,5 @@
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
-const {getFirestore} = require('firebase-admin/firestore');
+const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {DRINK_WEIGHTS, CHILDREN_DRINK_WEIGHTS, SEASON_FACTORS, durationFactor, timeFactor, BASE_RATE_PER_PERSON_PER_HOUR, getDrinkWeight, getWeightSubcategoryParents, CHILDREN_BASE_RATE_PER_PERSON_PER_HOUR, getChildrenDrinkWeight, loadDrinkWeightsFromFirestore, loadChildrenDrinkWeightsFromFirestore} = require('./drinkRates');
 
 /**
@@ -674,7 +674,8 @@ exports.calculateEventDrinks = onCall({maxInstances: 10}, async (request) => {
   const eventsRef = db.collection('users').doc(targetUid).collection('events');
   // textUebersetzung (übersetzter Name, Mehrsprachigkeit PR 6u) schreibt nur uebersetzeEventTexte;
   // was der Client davon mitschickt, fällt weg, eine vorhandene Übersetzung bleibt (mergeFields).
-  const {textUebersetzung: _ohneUebersetzung, ...eventDaten} = event;
+  // createdAt setzt nur der Server, beim ersten Speichern (Nutzungszähler, Abendplaner Paket 5).
+  const {textUebersetzung: _ohneUebersetzung, createdAt: _ohneAnlegedatum, ...eventDaten} = event;
   const payload = {...eventDaten, berechnung: result, status};
   let docRef;
   if (eventId) {
@@ -688,7 +689,7 @@ exports.calculateEventDrinks = onCall({maxInstances: 10}, async (request) => {
     // istVerbrauch) untouched, exactly like {merge: true} did for those.
     await docRef.set(payload, {mergeFields: Object.keys(payload)});
   } else {
-    docRef = await eventsRef.add(payload);
+    docRef = await eventsRef.add({...payload, createdAt: FieldValue.serverTimestamp()});
   }
 
   return {eventId: docRef.id, ...result};

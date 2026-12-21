@@ -769,6 +769,15 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Nutzungszähler (Fahrplan zum Abendplaner, Paket 5; functions/nutzungZaehler.js): ein Dokument
+    // je Tag mit Summen über alle, ohne Namen und IDs. Schreiben nur der Nachtlauf
+    // nightlyNutzungszaehler und der Trigger zaehleKochsitzung (Admin SDK). Lesen nur Admins: Bei
+    // wenigen Mitgliedern sind auch Summen nicht anonym.
+    match /nutzungTage/{tag} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // Wichteln (Events > Wichteln, Teilnehmerseite /wichteln/{rundeId}/{token}).
     // Runden, Teilnehmer (mit geheimem Link-Token), Zuordnung (wer wen gezogen hat) und
     // Einträge (Wünsche, Geschenkideen) laufen ausschließlich über die Cloud Functions
