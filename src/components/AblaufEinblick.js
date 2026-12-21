@@ -25,6 +25,8 @@ const FEHLER_TEXT = {
   schleife: 'Abschnitte hängen im Kreis voneinander ab',
   schritt_fehlt: 'Ein Rezeptschritt gehört zu keinem Abschnitt',
   gruppe_fehlt: 'Eine Zutatengruppe aus der Zutatenliste trägt kein Abschnitt',
+  rezepte: 'Verweis auf ein unbekanntes verlinktes Rezept',
+  rezept_fehlt: 'Ein verlinktes Rezept braucht kein Abschnitt',
   keine_schritte: 'Rezept ohne nummerierte Schritte',
 };
 
@@ -52,6 +54,7 @@ function detailText(fehlversuch) {
   if (detail.length === 0) return '';
   if (fehlversuch.fehler === 'gruppe_fehlt') return `Fehlt: ${detail.map((gruppe) => GRUPPE_TEXT[gruppe] || gruppe).join(', ')}`;
   if (fehlversuch.fehler === 'schritt_fehlt') return `Schritte ohne Abschnitt: ${detail.join(', ')}`;
+  if (fehlversuch.fehler === 'rezept_fehlt') return `Ohne Abschnitt: ${detail.join(', ')}`;
   const [id, sprache, grund, laenge] = detail;
   if (fehlversuch.fehler === 'kurz' && KURZ_GRUND_TEXT[grund]) {
     return `Abschnitt ${id}, ${SPRACHE_TEXT[sprache] || sprache}: ${KURZ_GRUND_TEXT[grund](laenge)}`;

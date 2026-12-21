@@ -8,6 +8,7 @@ const {
   SICHERHEIT,
   zubereitung,
   nummerierteSchritte,
+  verlinkteRezepte,
   portionenBasis,
   ablaufHashEingabe,
   ablaufInputHash,
@@ -51,18 +52,18 @@ function antwort() {
     abschnitte: [
       {
         id: 'mari', kurz: kurz('Hähnchen marinieren'), schritte: [1], minuten: 30, haende: false,
-        betreuung: 'keine', geraet: 'kuehlschrank', grad: null, heizart: null, nach: [], wartetHoechstens: 720,
+        betreuung: 'keine', geraet: 'kuehlschrank', grad: null, heizart: null, nach: [], rezepte: [], wartetHoechstens: 720,
         vorab: true, griffStart: null, griffEnde: null, empfindlich: ['gefluegel'], quelle: 'rezept',
       },
       {
         id: 'ofen', kurz: kurz('Hähnchen im Ofen'), schritte: [2], minuten: 45, haende: false,
-        betreuung: 'ab_und_zu', geraet: 'ofen', grad: 200, heizart: 'ober_unterhitze', nach: ['mari'],
+        betreuung: 'ab_und_zu', geraet: 'ofen', grad: 200, heizart: 'ober_unterhitze', nach: ['mari'], rezepte: [],
         wartetHoechstens: 240, vorab: false, griffStart: 'einschieben', griffEnde: 'herausnehmen',
         empfindlich: ['gefluegel'], quelle: 'rezept',
       },
       {
         id: 'sauce', kurz: kurz('Sauce einkochen'), schritte: [3], minuten: 8, haende: true,
-        betreuung: 'dauernd', geraet: 'herd', grad: null, heizart: null, nach: [], wartetHoechstens: 30,
+        betreuung: 'dauernd', geraet: 'herd', grad: null, heizart: null, nach: [], rezepte: [], wartetHoechstens: 30,
         vorab: false, griffStart: null, griffEnde: null, empfindlich: ['sahne'], quelle: 'rezept',
       },
     ],
@@ -215,7 +216,7 @@ test('pruefeAblaufprofil: gültige Antwort, Code setzt Grenzen und Quelle', () =
     ['sauce', 30, 'geschaetzt'], // 8 Minuten stehen nicht im Schritt („5 Min.“)
   ]);
   assert.deepEqual(Object.keys(abschnitte[1]), [
-    'id', 'kurz', 'schritte', 'minuten', 'haende', 'betreuung', 'geraet', 'grad', 'heizart', 'nach',
+    'id', 'kurz', 'schritte', 'minuten', 'haende', 'betreuung', 'geraet', 'grad', 'heizart', 'nach', 'rezepte',
     'wartetHoechstens', 'vorab', 'griffStart', 'griffEnde', 'empfindlich', 'quelle',
   ]);
 });
@@ -336,7 +337,7 @@ test('pruefeAblaufprofil: ausgeschalteter Ofen ist belegt, ohne Grad und Heizart
   const roh = antwort();
   roh.abschnitte.push({
     id: 'ruhen', kurz: kurz('Im Ofen ruhen'), schritte: [2], minuten: 15, haende: false, betreuung: 'keine',
-    geraet: 'ofen', grad: null, heizart: 'umluft', nach: ['ofen'], wartetHoechstens: 300, vorab: false,
+    geraet: 'ofen', grad: null, heizart: 'umluft', nach: ['ofen'], rezepte: [], wartetHoechstens: 300, vorab: false,
     griffStart: null, griffEnde: 'herausnehmen', empfindlich: ['gefluegel'], quelle: 'geschaetzt',
   });
   const {abschnitte, fehler} = pruefeAblaufprofil(roh, REZEPT);
@@ -361,7 +362,7 @@ test('Abnahme 21.12.2026, nachgebaut: Vorheizen, Ofen aus, lange Kurztexte und H
       'Den Bratensatz mit Sahne loskochen und abschmecken.',
     ],
   };
-  const leer = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], vorab: false, nach: []};
+  const leer = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], vorab: false, nach: [], rezepte: []};
   const roh = {abschnitte: [
     {...leer, id: 'a1', kurz: {de: 'Braten anbraten', en: 'Sear the roast', fr: 'Faire revenir le rôti et préparer le four'},
       schritte: [2], minuten: 10, haende: true, betreuung: 'dauernd', geraet: 'herd', wartetHoechstens: 30,
@@ -389,6 +390,105 @@ test('Abnahme 21.12.2026, nachgebaut: Vorheizen, Ofen aus, lange Kurztexte und H
   assert.deepEqual(pruefeAblaufprofil(roh, rezept), {fehler: 'schritt_fehlt', detail: [1]});
 });
 
+test('verlinkteRezepte: Verweise in Zutaten, mit und ohne Menge, jedes Rezept einmal', () => {
+  const rezept = {ingredients: [
+    '500 g #recipe:teig01:Pizzateig',
+    {type: 'heading', text: '#recipe:kopf:Überschrift'},
+    '#recipe:sau ce02:Tomatensauce', // Leerzeichen in der ID stammen vom Kopieren
+    '100 g Mozzarella',
+    '1 Portion #recipe:teig01:Pizzateig',
+    {text: '2 EL #recipe:pesto3:Basilikum-Pesto'},
+    '#recipe::Ohne ID',
+  ]};
+  assert.deepEqual(verlinkteRezepte(rezept), [
+    {kennung: 'r1', recipeId: 'teig01', titel: 'Pizzateig'},
+    {kennung: 'r2', recipeId: 'sauce02', titel: 'Tomatensauce'},
+    {kennung: 'r3', recipeId: 'pesto3', titel: 'Basilikum-Pesto'},
+  ]);
+  assert.deepEqual(verlinkteRezepte({}), []);
+  assert.deepEqual(verlinkteRezepte(REZEPT), []);
+});
+
+test('pflichtGruppen: bei verlinkten Rezepten zählt der Titel, nie die ID', () => {
+  assert.deepEqual(pflichtGruppen({ingredients: ['200 g #recipe:abc:Lachstatar']}), ['fisch']);
+  assert.deepEqual(pflichtGruppen({ingredients: ['1 #recipe:SahneHack1:Brot']}), []);
+  assert.deepEqual(pflichtGruppen({ingredients: ['500 ml #recipe:f1:Fischfond']}), []); // Fond wie bisher
+});
+
+// Muster aus dem Bestand (Pizza mit verlinktem Teig und verlinkter Sauce), mit eigenem Rezepttext.
+const PIZZA = {
+  title: 'Pizza mit Pilzen',
+  portionen: 2,
+  ingredients: ['1 Portion #recipe:teig01:Pizzateig', '150 ml #recipe:sauce02:Tomatensauce', '200 g Champignons'],
+  steps: [
+    'Den Pizzateig nach Anleitung zubereiten.',
+    'Den Backofen mit Pizzastein auf 250 °C vorheizen.',
+    'Den Teig ausrollen, mit der Tomatensauce bestreichen und mit Pilzen belegen.',
+    'Die Pizza 8 Minuten backen.',
+  ],
+};
+
+function pizzaAntwort() {
+  const leer = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], vorab: false};
+  return {abschnitte: [
+    {...leer, id: 'a1', kurz: kurz('Pizza belegen'), schritte: [1, 3], minuten: 10, haende: true,
+      betreuung: 'dauernd', geraet: 'keins', nach: [], rezepte: ['r1', 'r2', 'r1'], wartetHoechstens: 15,
+      quelle: 'geschaetzt'},
+    {...leer, id: 'a2', kurz: kurz('Pizza backen'), schritte: [2, 4], minuten: 8, haende: false,
+      betreuung: 'dauernd', geraet: 'ofen', grad: 250, heizart: 'ober_unterhitze', nach: ['a1'], rezepte: [],
+      wartetHoechstens: 0, griffStart: 'einschieben', griffEnde: 'herausnehmen', quelle: 'rezept'},
+  ]};
+}
+
+test('pruefeAblaufprofil: verlinkte Rezepte stehen als recipeId beim Abschnitt, der sie braucht', () => {
+  const {abschnitte, fehler} = pruefeAblaufprofil(pizzaAntwort(), PIZZA);
+  assert.equal(fehler, undefined);
+  assert.deepEqual(abschnitte.map((a) => [a.id, a.rezepte]), [['a1', ['teig01', 'sauce02']], ['a2', []]]);
+
+  // Bestätigen prüft den gespeicherten Teil erneut: dann mit recipeIds, Kennungen gelten nicht mehr.
+  assert.deepEqual(pruefeAblaufprofil({abschnitte}, PIZZA, {gespeichert: true}), {abschnitte});
+  assert.deepEqual(pruefeAblaufprofil(pizzaAntwort(), PIZZA, {gespeichert: true}), {fehler: 'rezepte', detail: ['a1', 'r1']});
+});
+
+test('pruefeAblaufprofil: fehlende, unbekannte oder rohe Verweise auf Rezepte werden verworfen', () => {
+  const mit = (aenderung) => {
+    const roh = pizzaAntwort();
+    Object.assign(roh.abschnitte[0], aenderung);
+    return roh;
+  };
+  const ohneFeld = pizzaAntwort();
+  delete ohneFeld.abschnitte[1].rezepte;
+  assert.deepEqual(pruefeAblaufprofil(mit({rezepte: ['r1']}), PIZZA), {fehler: 'rezept_fehlt', detail: ['Tomatensauce']});
+  assert.deepEqual(pruefeAblaufprofil(mit({rezepte: []}), PIZZA), {fehler: 'rezept_fehlt', detail: ['Pizzateig', 'Tomatensauce']});
+  assert.deepEqual(pruefeAblaufprofil(mit({rezepte: ['r1', 'r9']}), PIZZA), {fehler: 'rezepte', detail: ['a1', 'r9']});
+  assert.deepEqual(pruefeAblaufprofil(mit({rezepte: ['teig01', 'r2']}), PIZZA), {fehler: 'rezepte', detail: ['a1', 'teig01']});
+  assert.deepEqual(pruefeAblaufprofil(mit({rezepte: [1]}), PIZZA), {fehler: 'rezepte', detail: ['a1', '1']});
+  assert.deepEqual(pruefeAblaufprofil(mit({rezepte: 'r1'}), PIZZA), {fehler: 'rezepte', detail: ['a1']});
+  assert.deepEqual(pruefeAblaufprofil(ohneFeld, PIZZA), {fehler: 'rezepte', detail: ['a2']});
+  // Ohne verlinkte Rezepte gibt es keine Kennung.
+  const roh = antwort();
+  roh.abschnitte[0].rezepte = ['r1'];
+  assert.deepEqual(pruefeAblaufprofil(roh, REZEPT), {fehler: 'rezepte', detail: ['mari', 'r1']});
+});
+
+test('Prompt: verlinkte Rezepte mit Kennung statt ID, vollständig auch bei langer Zutatenliste', () => {
+  const prompt = baueAblaufprofilPrompt(PIZZA);
+  const daten = JSON.parse(prompt.split('REZEPT:\n')[1]);
+  assert.deepEqual(daten.zutaten, [
+    '1 Portion Pizzateig (eigenes Rezept r1)', '150 ml Tomatensauce (eigenes Rezept r2)', '200 g Champignons',
+  ]);
+  assert.deepEqual(daten.eigeneRezepte, [{kennung: 'r1', titel: 'Pizzateig'}, {kennung: 'r2', titel: 'Tomatensauce'}]);
+  assert.doesNotMatch(prompt, /teig01|sauce02|#recipe/);
+  assert.match(prompt, /Rechne seine Zeit nirgends mit/);
+  assert.match(prompt, /gehört in "schritte" des ersten Abschnitts, der dessen Ergebnis verwendet, und verlängert ihn nicht/);
+  assert.match(prompt, /"rezepte": die Kennungen aus "eigeneRezepte"/);
+
+  const lang = {...PIZZA, ingredients: [...Array.from({length: 85}, (_, i) => `${i + 1} g Zutat`), '#recipe:spaet9:Kräuteröl']};
+  const langDaten = JSON.parse(baueAblaufprofilPrompt(lang).split('REZEPT:\n')[1]);
+  assert.equal(langDaten.zutaten.length, 80);
+  assert.deepEqual(langDaten.eigeneRezepte, [{kennung: 'r1', titel: 'Kräuteröl'}]);
+});
+
 test('pruefeAblaufprofil: Rezept ohne Zeitangaben ergibt nur Schätzungen', () => {
   const ohneZeiten = {...REZEPT, steps: ['Hähnchen würzen.', 'Im Ofen garen.', 'Sahne einkochen.']};
   const {abschnitte} = pruefeAblaufprofil(antwort(), ohneZeiten);
@@ -412,6 +512,7 @@ test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung e
     titel: 'Ofenhähnchen mit Rahmsauce',
     portionen: 2,
     zutaten: ['500 g Hähnchenschenkel', 'Sauce:', '200 ml Sahne', '1 EL Sojasauce'],
+    eigeneRezepte: [],
     zubereitung: [
       {ueberschrift: 'Vorbereiten'},
       {nr: 1, text: 'Hähnchen würzen und abgedeckt 30 Minuten im Kühlschrank marinieren.'},

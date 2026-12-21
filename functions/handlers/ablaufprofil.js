@@ -643,7 +643,7 @@ exports.bestaetigeAblaufprofil = onCall(
       const geprueft = pruefeAblaufprofil({
         abschnitte: basis.map((abschnitt) => (Object.hasOwn(minuten, abschnitt.id) ?
           {...abschnitt, minuten: minuten[abschnitt.id]} : abschnitt)),
-      }, rezept);
+      }, rezept, {gespeichert: true});
       if (geprueft.fehler) {
         // Nur möglich, wenn sich die Prüfung seit der Schätzung verschärft hat.
         console.error(`bestaetigeAblaufprofil: Ablauf für Rezept ${recipeId} ungültig: ${geprueft.fehler}`);

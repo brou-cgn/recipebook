@@ -5,7 +5,8 @@
  * dass die Listen hier und dort gleich sind.
  */
 
-export const SCHEMA_VERSION = 1;
+// 2 seit 21.12.2026: Feld `rezepte` je Abschnitt (verlinkte Rezepte rechnen nicht mit).
+export const SCHEMA_VERSION = 2;
 
 export const BETREUUNG = ['keine', 'ab_und_zu', 'dauernd'];
 export const GERAETE = ['ofen', 'herd', 'kuehlschrank', 'keins'];
