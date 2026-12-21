@@ -5,7 +5,8 @@ Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand
 PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemergt; Modell-Fix aus Paket 3
 vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
-PR #3899 (offen, noch nicht gemergt; Branch `claude/ablauf-pruefen`)).
+PR #3899 gemergt; Paket 4, PR 1: Link-Erkennung, PR #3900 gemergt; Paket 5, PR 1: Nutzungszähler, PR #3901
+(offen, noch nicht gemergt; Branch `claude/laughing-goldberg-ewo2gb`)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -94,7 +95,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Modell-Fix (aus Paket 3 vorgezogen) | `GEMINI_MODEL` `gemini-3.5-flash-lite`, keine Sampling-Parameter, Modell aus der Antwort speichern | PR #3894 gemergt 21.12.2026 (Merge 2df70b1). Paket 3 (Vergleich an echten Importen, Importmodell `gemini-3.8-flash`, `modellAntwort`, Warnung in der Recalc-Mail): PR #3896 gemergt 21.12.2026 (Merge 016e21f), Deploy-Lauf 2259 erfolgreich |
 | Paket 6, PR 1 | Tracker, CLAUDE.md, Schema, strenge Prüfung, Hash, Sicherheitsgrenzen, Firestore-Regel, Tests | PR #3895 gemergt 21.12.2026 (Merge 36c7c5d), Deploy-Lauf 2258 erfolgreich (Branch `claude/ablaufprofil-schema`, Commit 3ef14b9) |
 | Paket 6, PR 2 | Callable zum Schätzen (ab Rolle `edit`, Sichtbarkeit, Tageslimit je Rezept, fail closed, höchstens 20 Rezepte je Aufruf, 4 gleichzeitig, überspringt Rezepte mit geltendem Profil), Prompt mit festem Antwortschema, Nachtrag für Admins wie `backfillWeinprofile`, Profil mit dem Rezept löschen, Namen in `functions/index.exportNames.test.js`, `security.md` | PR #3898 gemergt 21.12.2026 (Merge 11a399e), Deploy-Lauf 2261 erfolgreich (Branch `claude/ablaufprofil-schaetzen`, Commit 0cae0fb) |
-| Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); „Ablauf schätzen“ auf Wunsch; alte Minuten als Vorschlag nach einer Rezeptänderung; „Ablaufprofile nachtragen“ für Admins in Einstellungen › KI; Texte de/en/fr | PR #3899 (offen, noch nicht gemergt; Branch `claude/ablauf-pruefen`, Commit f8f9814) |
+| Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); „Ablauf schätzen“ auf Wunsch; alte Minuten als Vorschlag nach einer Rezeptänderung; „Ablaufprofile nachtragen“ für Admins in Einstellungen › KI; Texte de/en/fr | PR #3899 gemergt 21.12.2026 (Merge ee398ed), Deploy-Lauf 2262 (Branch `claude/ablauf-pruefen`, Commit f8f9814) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
@@ -189,6 +190,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - `functions/shared/geminiConfig.js`: `GEMINI_MODELLE`, `modellFuer`, `denkEinstellung`, `antwortendesModell`
 - Vorbild: `functions/shared/weinprofil.js`, `functions/handlers/weinbegleitung.js` (`generateWeinprofile`, `backfillWeinprofile`)
 - `functions/shared/kochdauer.js`, `src/utils/kochdauer.js`: `kochdauer` (bleibt unverändert)
+- Paket 5: `functions/nutzungZaehler.js` (Zähler, Schema, Prüfung), `functions/handlers/nutzung.js` (Nachtlauf, Trigger)
 
 ## Paket 4: Import reparieren (Tech-Check P41, P42)
 
@@ -206,6 +208,73 @@ ankommt und zehn Seiten mit Rezeptdaten ohne Bildschirmfoto importiert werden.
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket 4, PR 1 | Link-Erkennung an einer Stelle (`linkQuelle.js` in `functions/shared/` und `src/utils/`, Gleichheit per Test), alle fünf Instagram-Formen, Grundform des Links; TikTok, YouTube, Pinterest und Facebook nur erkannt | PR #3900 (offen, noch nicht gemergt; Branch `claude/link-erkennung`, Commit f04a8e4c) |
+| Paket 4, PR 1 | Link-Erkennung an einer Stelle (`linkQuelle.js` in `functions/shared/` und `src/utils/`, Gleichheit per Test), alle fünf Instagram-Formen, Grundform des Links; TikTok, YouTube, Pinterest und Facebook nur erkannt | PR #3900 gemergt 21.12.2026 (Merge 8591808), Deploy-Lauf 2263 (Branch `claude/link-erkennung`, Commit f04a8e4c) |
 | Paket 4, PR 2 | Teilen-Dialog nimmt Links und Text an (`share_target`), Links über die Kette des Web-Imports, Text als Text an die KI, kein Malen auf ein Bild mehr (auch beim Kurzbefehl-Text); Rezeptdaten mit Zutaten und Schritten ohne Bildschirmfoto | offen |
 | Paket 4, PR 3 | Meldung je Ursache (Anmeldung nötig, Video zu groß, kein Rezept gefunden), Protokoll ohne Personenbezug, `failedWebImports` abgelöst | offen |
+
+## Paket 5: Nutzung zählen, ohne Namen (Tech-Check S39)
+
+**Ziel:** sehen, ob Mitglieder Abende planen und nach Plan kochen, nicht wer. **Grenzen:** keine Messung im
+Browser, kein Analysedienst, nichts je Person.
+
+**Fertig, wenn** (geschärft 21.12.2026, „Ja“ zu den Empfehlungen aus Phase 1)
+1. ein Test belegt, dass kein Zähler-Dokument einen Namen, eine uid oder eine ID enthält
+   (`functions/nutzungZaehler.test.js`, PR 1),
+2. die Admin-Tabelle sieben Nächte ohne Lücke zeigt (`berechnetAm` jeden Tag neu, keine fehlende Zeile),
+3. zwei Gegenproben stimmen: ein Testmenü für einen späteren Tag anlegen (`menues.fuerSpaeter` +1 am
+   Anlegetag) und ein Gericht als gekocht eintragen (`kochtagebuch.neu` +1).
+
+### Entschieden (21.12.2026, Eigentümer: „Ja“ zu den sieben Empfehlungen aus Phase 1)
+
+| Thema | Entscheidung |
+|---|---|
+| Schnitt | PR 1: Nachtlauf, Trigger, Regeln, `security.md`. PR 2: Admin-Tabelle und Firestore-Regel „`authorName` nie schreiben“. `authorName` ist schon entfernt (Tech-Check S39, PR #3893, Skript in Produktion gelaufen); übrig sind Altstände im BigQuery-Export (`recipes_raw_changelog`: 415 Zeilen mit `authorName` in `data`, 396 in `old_data`). Die Bereinigung dort ist ein eigener Schritt unter Tech-Check S34 (Skript mit Probelauf, der Eigentümer führt es aus), nicht Teil von Paket 5. |
+| Speicherort | `nutzungTage/{JJJJ-MM-TT}` (Berliner Tag), nur ganze Zahlen ab 0 in festen Gruppen (`ZAEHLER_SCHEMA`). `pruefeZaehler` lehnt vor jedem Schreiben unbekannte Felder, Text und Listen ab. Lesen nur Admins, schreiben niemand außer den Functions. Kein Export nach BigQuery. |
+| Nachtlauf | `nightlyNutzungszaehler` um 4:45 (nach der Konsolidierung der App-Aufrufe um 4:30) rechnet die letzten 7 Tage neu, weil Kochtagebuch-Einträge oft nachträglich kommen. Jede Abfrage mit Feldauswahl und Limit 5000; wird es erreicht, schlägt der Lauf fehl, statt zu wenig zu zählen. |
+| Kochsitzungen | Eigener Trigger `zaehleKochsitzung` auf `cookingSessions/{uid}`: Eine Sitzung hat keinen Verlauf und wird am Ende geleert, nachts ist nichts mehr zu zählen. Gezählt wird der Wechsel von unter zwei auf mindestens zwei Rezepte (`kochsitzungen.mehrereRezepte`). Kosten: ein Function-Aufruf je Schreiben der Sitzung (etwa ein Schritt). |
+| Events | Bekommen ab PR 1 ein Anlegedatum (`createdAt`, nur `calculateEventDrinks` beim ersten Speichern; Tech-Check A21). Ältere Events zählen nicht als `events.neu`. |
+| Importfehler | Felder `importFehler.<quelle>` schon in PR 1, Quelle über `erkenneLink` aus `functions/shared/linkQuelle.js` (Paket 4, PR 1; keine zweite Erkennung). Heute protokollieren nur Reel- und Video-Importe und verworfene Web-Importe (`failedWebImports`), das Bild ist also unvollständig. Paket 4, PR 3 bringt eigene Tageszähler je Quelle, Stufe und Ursache und löst `failedWebImports` ab: Dann liest der Nachtlauf `importFehler` aus diesen Zählern (Prompt 4 im Fahrplan ergänzt), sonst zählt er ab da null. |
+| Personenzahlen | `personen.aktiv7Tage` und `personen.planend7Tage` (verschiedene Mitglieder in den 7 Tagen bis einschließlich des Tags); Admins zählen mit, nicht getrennt. Gezählt wird im Speicher, gespeichert nur die Zahl. Bei wenigen Mitgliedern sind Summen nicht anonym, deshalb nur Admins. |
+| BigQuery | Jetzt nicht. Falls gewünscht später ein eigener Lauf (PR 3). |
+| Ablauf und Planer | Zähler für „Ablauf gerechnet“ und „nach Plan gekocht (±10 Minuten)“ kommen mit den Paketen 10 und 11 (Prompts im Fahrplan ergänzt), Version 2 des Schemas. |
+
+### Zähler (Version 1)
+
+| Gruppe | Felder | Bedeutung |
+|---|---|---|
+| `menues` | `neu`, `fuerSpaeter`, `mitEvent`, `abDreiGerichten` | am Tag angelegt; `fuerSpaeter`: Menüdatum nach dem Anlegetag (das Formular setzt sonst heute ein) |
+| `abende` | `geplant`, `gekocht`, `gerichteGeplant`, `gerichteGekocht` | Menüs mit Datum = Tag und mindestens drei Gerichten; gekocht laut Kochtagebuch für den Tag |
+| `kochtagebuch` | `neu` | am Tag erfasste Einträge (auch Nachträge) |
+| `events` | `neu`, `amTag`, `mitMenue` | angelegt (ab PR 1), stattfindend, davon mit verknüpftem Menü |
+| `kochsitzungen` | `mehrereRezepte` | Trigger, nicht Nachtlauf |
+| `rezepte` | `neu`, `perLink.{instagram, tiktok, youtube, pinterest, facebook, web}` | ohne unfertige Importe und Versionen; Quelle nur als Kategorie |
+| `importFehler` | dieselben Quellen und `ohneLink` | Teilbild bis Paket 4, PR 3 |
+| `ki` | `scanAufrufe` | Summe des gemeinsamen KI-Tageslimits (`aiScanLimits`) |
+| `personen` | `aktiv7Tage`, `planend7Tage` | Anzahl verschiedener Mitglieder (ohne Gäste) |
+
+Grenze der Abende: Ob „nach Plan“ gekocht wurde, sieht der Zähler nur, wenn jemand „Heute gekocht“
+einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Untergrenze.
+
+### Stand Paket 5
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket 5, PR 1 | `functions/nutzungZaehler.js`, `functions/handlers/nutzung.js` (`nightlyNutzungszaehler`, `zaehleKochsitzung`), `createdAt` für neue Events, Index `events.createdAt`, Regel `nutzungTage`, `security.md`, Tests (`functions/nutzungZaehler.test.js`, `functions/index.nutzung.test.js`, `rules-tests/nutzungTage.test.js`) | PR #3901 (offen, noch nicht gemergt; Branch `claude/laughing-goldberg-ewo2gb`, Commit cd6a513) |
+| Paket 5, PR 2 | Admin-Tabelle (Wochensummen, Tage aufklappbar), Firestore-Regel: Rezepte ohne `authorName` | offen |
+| S34 (getrennt) | Bereinigung des BigQuery-Changelogs (Skript mit Probelauf, Eigentümer führt aus) | offen |
+
+### Offen (Paket 5)
+
+1. **Sicherung löschen:** Das Skript aus S39 hat eine Sicherung mit Autorennamen unter
+   `~/recipebook-sicherungen/` auf dem Rechner des Eigentümers abgelegt. Löschen, sobald nichts mehr
+   zurückgespielt werden muss.
+2. **Menüdatum in UTC:** Das Menüformular setzt als Standard das Datum in UTC (`toISOString`); zwischen
+   0 und 1 Uhr (Sommer 2 Uhr) ist das der Vortag. Verfälscht `fuerSpaeter` kaum, ist aber ein eigener Fehler
+   (Tech-Check P45).
+5. **Namen in den Rezeptaufrufen:** Jedes Mitglied sieht in `recipeCalls` und `recipeCallDays`, wer an welchem
+   Tag welche Rezepte aufgerufen hat; „Im Trend“ bräuchte nur die Zahlen (Tech-Check S42, nicht Teil von Paket 5).
+3. **Importfehler mit Paket 4, PR 3 umstellen:** Sobald `failedWebImports` wegfällt, liest `sammleRohdaten` die
+   Tageszähler aus Paket 4 (gleiche Quellen, Summe über Stufe und Ursache). Ohne diese Umstellung bleibt
+   `importFehler` stumm bei null, ohne Fehlermeldung.
+4. **Kochtagebuch-Menge unbekannt:** `cookDates` ist nicht im BigQuery-Export; wie oft „Heute gekocht“
+   genutzt wird, zeigen erst die Zähler.
