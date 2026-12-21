@@ -56,6 +56,8 @@ export default {
     fehlerKiFehler: 'Der KI-Dienst hat nicht geantwortet. Versuche es gleich noch einmal.',
     fehlerImportLaeuft: 'Das Rezept wird noch importiert.',
     fehlerVeraendert: 'Das Rezept wurde inzwischen geändert. Lade den Ablauf neu.',
+    fehlerZeitFehlt: 'Zu wenig Zeit für Schritt {schritt}: Laut Rezept braucht er mindestens {mindestens} Minuten, die Abschnitte dazu haben zusammen {abgedeckt}.',
+    fehlerRegeln: 'Dieser Ablauf erfüllt die aktuellen Prüfregeln nicht mehr. Er muss neu geschätzt werden, bevor du ihn bestätigen kannst.',
     fehlerAllgemein: 'Das hat nicht geklappt. Versuche es noch einmal.',
   },
   en: {
@@ -106,6 +108,8 @@ export default {
     fehlerKiFehler: 'The AI service did not respond. Try again in a moment.',
     fehlerImportLaeuft: 'The recipe is still being imported.',
     fehlerVeraendert: 'The recipe has changed in the meantime. Reload the timing.',
+    fehlerZeitFehlt: 'Not enough time for step {schritt}: the recipe needs at least {mindestens} minutes there, but its sections add up to {abgedeckt}.',
+    fehlerRegeln: 'This timing no longer meets the current checks. It has to be estimated again before you can confirm it.',
     fehlerAllgemein: 'That did not work. Please try again.',
   },
   fr: {
@@ -156,6 +160,8 @@ export default {
     fehlerKiFehler: 'Le service d’IA n’a pas répondu. Réessaie dans un instant.',
     fehlerImportLaeuft: 'La recette est encore en cours d’importation.',
     fehlerVeraendert: 'La recette a été modifiée entre-temps. Recharge le déroulé.',
+    fehlerZeitFehlt: `Pas assez de temps pour l’étape {schritt}${NBSP}: la recette demande au moins {mindestens} minutes, ses sections n’en totalisent que {abgedeckt}.`,
+    fehlerRegeln: 'Ce déroulé ne respecte plus les règles de contrôle actuelles. Il doit être réestimé avant que tu puisses le confirmer.',
     fehlerAllgemein: 'Cela n’a pas fonctionné. Réessaie.',
   },
 };

@@ -137,4 +137,16 @@ describe('Fehlertexte', () => {
     expect(bestaetigenFehler({ code: 'functions/permission-denied' }, t)).toEqual({ text: t('fehlerRolle'), neuLaden: false });
     expect(bestaetigenFehler(new Error('Netz'), t)).toEqual({ text: t('fehlerAllgemein'), neuLaden: false });
   });
+
+  it('nennt zu knappe Minuten mit Schritt und Mindestzeit, verschärfte Regeln ohne „Neu laden“', () => {
+    const details = { fehler: 'zeit_fehlt', schritt: 1, mindestens: 240, abgedeckt: 20 };
+    expect(bestaetigenFehler({ code: 'functions/invalid-argument', details }, t)).toEqual({
+      text: 'Zu wenig Zeit für Schritt 1: Laut Rezept braucht er mindestens 240 Minuten, die Abschnitte dazu haben zusammen 20.',
+      neuLaden: false,
+    });
+    expect(bestaetigenFehler({ code: 'functions/failed-precondition', details: { grund: 'regeln' } }, t))
+      .toEqual({ text: t('fehlerRegeln'), neuLaden: false });
+    // Andere ungültige Eingaben bleiben allgemein
+    expect(bestaetigenFehler({ code: 'functions/invalid-argument' }, t)).toEqual({ text: t('fehlerAllgemein'), neuLaden: false });
+  });
 });

@@ -4,9 +4,11 @@
  * generateAblaufprofile schätzt für bis zu 20 Rezepte, in welchen Abschnitten ein Gericht entsteht
  * (Minuten, Hände, Gerät, Reihenfolge, wie lange ein Ergebnis warten darf), und schreibt die Schätzung
  * in den Teil `ki` von ablaufprofile/{recipeId}. Den Teil `autor` (Bestätigung über „Ablauf prüfen“)
- * fasst sie nicht an, außer bei „Neu schätzen“. Übersprungen wird ohne KI-Aufruf, wenn ein Teil zum aktuellen
- * Rezeptinhalt passt (inputHash), das Rezept keine Schritte hat, gerade importiert wird oder genau dieser Inhalt
- * schon einmal verworfen wurde (`fehlversuch`). Admins können einen Fehlversuch mit
+ * fasst sie nicht an, außer bei „Neu schätzen“ und wenn sie die aktuellen Regeln nicht mehr erfüllt. Übersprungen
+ * wird ohne KI-Aufruf, wenn ein Teil zum aktuellen Rezeptinhalt passt (inputHash) und die aktuelle Prüfung besteht,
+ * das Rezept keine Schritte hat, gerade importiert wird oder genau dieser Inhalt schon einmal verworfen wurde
+ * (`fehlversuch`). Besteht der geltende Teil die Prüfung nicht mehr (verschärfte Regeln), wird einmal neu
+ * geschätzt; war es die Bestätigung, verwirft eine gültige neue Schätzung sie. Admins können einen Fehlversuch mit
  * `fehlversucheWiederholen: true` erneut schätzen lassen (Abnahme, Diagnose) und mit `neuSchaetzen: true` eine
  * gültige, aber falsche Schätzung ersetzen; besteht die neue Antwort die Prüfung, ist auch die Bestätigung weg
  * (`autor: null`), sonst bleibt alles, wie es war, und der Fehlversuch ist vermerkt.
@@ -133,6 +135,15 @@ async function mitBegrenzterParallelitaet(eintraege, maxParallel, arbeit) {
 }
 
 /**
+ * Besteht der gespeicherte Teil die aktuelle Prüfung? Nach einer Verschärfung der Regeln (ohne neue
+ * SCHEMA_VERSION) gilt ein älterer Teil sonst weiter, obwohl eine neue Antwort gleichen Inhalts verworfen würde.
+ * @param {object} teil - dokument.ki oder dokument.autor
+ * @param {object} rezept
+ * @return {boolean}
+ */
+const erfuelltRegeln = (teil, rezept) => !pruefeAblaufprofil({abschnitte: teil.abschnitte}, rezept, {gespeichert: true}).fehler;
+
+/**
  * Warum wird ein Rezept nicht geschätzt? null: Es braucht eine Schätzung.
  * @param {object} rezept
  * @param {*} dokument - Daten aus ablaufprofile/{recipeId} oder undefined
@@ -146,10 +157,21 @@ function ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen = f
   if (nummerierteSchritte(rezept).length === 0) return {grund: GRUND.KEINE_SCHRITTE};
   if (neuSchaetzen) return null;
   const teil = geltenderTeil(dokument, inputHash);
-  if (teil) return {uebersprungen: teil};
+  if (teil && erfuelltRegeln(dokument[teil], rezept)) return {uebersprungen: teil};
   if (!fehlversucheWiederholen && hatFehlversuch(dokument, inputHash)) return {grund: GRUND.FEHLVERSUCH};
   return null;
 }
+
+/**
+ * Muss eine gültige neue Schätzung die Bestätigung verwerfen? Bei „Neu schätzen“ immer; sonst, wenn die
+ * Bestätigung noch zum Rezept passt: Dann wird nur geschätzt, weil sie die aktuellen Regeln nicht erfüllt
+ * (ohneSchaetzung), und sie gälte sonst weiter. Eine ältere Bestätigung bleibt (Vorschläge in „Ablauf prüfen“).
+ * @param {*} dokument
+ * @param {string} inputHash
+ * @param {boolean} neuSchaetzen
+ * @return {boolean}
+ */
+const verwirftAutor = (dokument, inputHash, neuSchaetzen) => neuSchaetzen || geltenderTeil(dokument, inputHash) === 'autor';
 
 /**
  * Ein Gemini-Aufruf für ein Rezept (JSON mit festem Schema), danach die strenge Prüfung.
@@ -216,11 +238,11 @@ async function schaetzeAblaufprofil(apiKey, rezept) {
  * Antwort; ein Netz- oder Dienstfehler nicht: Den versucht der nächste Aufruf erneut.
  * @param {string} apiKey
  * @param {{id: string, rezept: object, inputHash: string, ref: object}} eintrag - ref auf ablaufprofile/{id}
- * @param {boolean} [neuSchaetzen] - eine gültige neue Schätzung verwirft auch die Bestätigung (`autor: null`),
- *   sonst gälte die alte weiter; eine verworfene lässt `ki` und `autor` stehen
- * @return {Promise<{ki?: object, grund?: string}>}
+ * @param {boolean} [autorVerwerfen] - eine gültige neue Schätzung verwirft auch die Bestätigung (`autor: null`),
+ *   sonst gälte die alte weiter (verwirftAutor); eine verworfene lässt `ki` und `autor` stehen
+ * @return {Promise<{ki?: object, autorVerworfen?: boolean, grund?: string}>}
  */
-async function schaetzeUndSpeichere(apiKey, eintrag, neuSchaetzen = false) {
+async function schaetzeUndSpeichere(apiKey, eintrag, autorVerwerfen = false) {
   const ergebnis = await schaetzeAblaufprofil(apiKey, eintrag.rezept);
   const jetzt = Date.now();
   try {
@@ -234,8 +256,8 @@ async function schaetzeUndSpeichere(apiKey, eintrag, neuSchaetzen = false) {
         modellAntwort: ergebnis.modellAntwort ?? null,
         erstelltAm: jetzt,
       };
-      await eintrag.ref.set({ki, fehlversuch: null, ...(neuSchaetzen ? {autor: null} : {})}, {merge: true});
-      return {ki};
+      await eintrag.ref.set({ki, fehlversuch: null, ...(autorVerwerfen ? {autor: null} : {})}, {merge: true});
+      return {ki, autorVerworfen: autorVerwerfen};
     }
     if (ergebnis.grund === GRUND.KI_UNGUELTIG) {
       await eintrag.ref.set({
@@ -291,8 +313,9 @@ function pruefeNeuSchaetzen(data) {
  * Rolle ab edit (requireAiCaller), nur Rezepte, die die Person sehen darf (isVisibleToUser wie in der App).
  *
  * Antwort: {profile: {recipeId: {teil, ...Teil}}, uebersprungen: string[], fehlgeschlagen: string[],
- * fehlerGruende: {recipeId: grund}, remainingRequests, dailyLimit}. `profile` enthält auch die
- * übersprungenen Rezepte mit geltendem Teil (`teil`: 'autor' oder 'ki').
+ * fehlerGruende: {recipeId: grund}, autorVerworfen: string[], remainingRequests, dailyLimit}. `profile` enthält
+ * auch die übersprungenen Rezepte mit geltendem Teil (`teil`: 'autor' oder 'ki'); `autorVerworfen` nennt die
+ * Rezepte, deren Bestätigung die neue Schätzung ersetzt hat.
  */
 exports.generateAblaufprofile = onCall(
     {
@@ -345,6 +368,7 @@ exports.generateAblaufprofile = onCall(
       };
 
       const zuSchaetzen = [];
+      const autorVerworfenFuer = [];
       snaps.forEach((snap, index) => {
         const id = recipeIds[index];
         if (!snap.exists) {
@@ -365,7 +389,10 @@ exports.generateAblaufprofile = onCall(
         } else if (ohne) {
           fehler(id, ohne.grund);
         } else {
-          zuSchaetzen.push({id, rezept, inputHash, ref: profilSnaps[index].ref});
+          zuSchaetzen.push({
+            id, rezept, inputHash, ref: profilSnaps[index].ref,
+            autorVerwerfen: verwirftAutor(dokument, inputHash, neuSchaetzen),
+          });
         }
       });
 
@@ -397,9 +424,13 @@ exports.generateAblaufprofile = onCall(
         }
 
         await mitBegrenzterParallelitaet(erlaubt, MAX_PARALLEL, async (eintrag) => {
-          const {ki, grund} = await schaetzeUndSpeichere(apiKey, eintrag, neuSchaetzen);
-          if (ki) profile[eintrag.id] = {teil: 'ki', ...ki};
-          else fehler(eintrag.id, grund);
+          const {ki, autorVerworfen, grund} = await schaetzeUndSpeichere(apiKey, eintrag, eintrag.autorVerwerfen);
+          if (ki) {
+            profile[eintrag.id] = {teil: 'ki', ...ki};
+            if (autorVerworfen) autorVerworfenFuer.push(eintrag.id);
+          } else {
+            fehler(eintrag.id, grund);
+          }
         });
       }
 
@@ -408,6 +439,7 @@ exports.generateAblaufprofile = onCall(
         uebersprungen,
         fehlgeschlagen,
         fehlerGruende,
+        autorVerworfen: autorVerworfenFuer,
         remainingRequests,
         dailyLimit: limit,
       };
@@ -454,9 +486,10 @@ async function zaehleRezepte(rezepte) {
  * (Standard false; true schätzt auch Rezepte, deren Antwort für diesen Inhalt schon verworfen wurde,
  * etwa nach einer Verbesserung des Prompts)}. Liest die nächste Seite der Rezepte nach Dokument-ID
  * ab `cursor`, überspringt Rezepte ohne Schätzbedarf (kein KI-Aufruf, kein Limit) und schätzt die
- * übrigen wie generateAblaufprofile; jedes geschätzte Rezept zählt gegen das Tageslimit
- * (aiAblaufprofilLimits). Ist das Limit erreicht, endet die Seite vor dem ersten Rezept, das nicht
- * mehr geschätzt werden darf; der Cursor zeigt auf das letzte bearbeitete Rezept.
+ * übrigen wie generateAblaufprofile, auch solche, deren geltender Teil die aktuellen Regeln nicht mehr
+ * erfüllt; jedes geschätzte Rezept zählt gegen das Tageslimit (aiAblaufprofilLimits). Ist das Limit
+ * erreicht, endet die Seite vor dem ersten Rezept, das nicht mehr geschätzt werden darf; der Cursor zeigt
+ * auf das letzte bearbeitete Rezept.
  *
  * Antwort: {geprueft, neu, uebersprungen, fehlgeschlagen: string[], fehlerGruende, naechsterCursor
  * (null wenn fertig), fertig, tageslimitErreicht, gesamt (nur beim ersten Aufruf ohne Cursor),
@@ -517,7 +550,10 @@ exports.backfillAblaufprofile = onCall(
             break;
           }
           remainingRequests = quota.remaining;
-          zuSchaetzen.push({id: snap.id, rezept, inputHash, ref: profilSnaps[index].ref});
+          zuSchaetzen.push({
+            id: snap.id, rezept, inputHash, ref: profilSnaps[index].ref,
+            autorVerwerfen: verwirftAutor(dokument, inputHash, false),
+          });
         }
         letzteId = snap.id;
         geprueft += 1;
@@ -534,7 +570,7 @@ exports.backfillAblaufprofile = onCall(
       const fehlgeschlagen = [];
       const fehlerGruende = {};
       await mitBegrenzterParallelitaet(zuSchaetzen, MAX_PARALLEL, async (eintrag) => {
-        const {ki, grund} = await schaetzeUndSpeichere(apiKey, eintrag);
+        const {ki, grund} = await schaetzeUndSpeichere(apiKey, eintrag, eintrag.autorVerwerfen);
         if (ki) {
           neu += 1;
         } else {
@@ -611,6 +647,9 @@ function pruefeMinuten(wert) {
  * gibt es nichts zu bestätigen. Geändert werden nur die Minuten der genannten Abschnitte, alles andere
  * bleibt, wie die Schätzung es festgelegt hat. Danach prüft pruefeAblaufprofil das Ganze erneut: Die
  * Quelle wird „geschaetzt“, wenn die neuen Minuten nicht im Rezept stehen, die Wartegrenzen bleiben.
+ * Unterschreiten die neuen Minuten eine Zeit, die ein Schritt nennt: invalid-argument mit details
+ * {fehler: 'zeit_fehlt', schritt, mindestens, abgedeckt}. Erfüllt schon der gespeicherte Teil die aktuellen
+ * Regeln nicht: failed-precondition mit details {grund: 'regeln'}.
  * Geschrieben wird nur der Teil `autor` (merge), `ki` und `fehlversuch` bleiben. Kein KI-Aufruf,
  * kein Tageslimit.
  *
@@ -663,15 +702,26 @@ exports.bestaetigeAblaufprofil = onCall(
       if (unbekannt !== undefined) {
         throw new HttpsError('invalid-argument', `Abschnitt ${unbekannt} gibt es im Ablauf nicht`);
       }
+      const regelwidrig = (fehler) => {
+        // Nur möglich, wenn sich die Prüfung seit der Schätzung verschärft hat.
+        console.error(`bestaetigeAblaufprofil: Ablauf für Rezept ${recipeId} ungültig: ${fehler}`);
+        return new HttpsError('failed-precondition', 'Der Ablauf passt nicht mehr zu den Regeln und muss neu geschätzt werden.',
+            {grund: 'regeln'});
+      };
+      const grundlage = pruefeAblaufprofil({abschnitte: basis}, rezept, {gespeichert: true});
+      if (grundlage.fehler) throw regelwidrig(grundlage.fehler);
       const geprueft = pruefeAblaufprofil({
         abschnitte: basis.map((abschnitt) => (Object.hasOwn(minuten, abschnitt.id) ?
           {...abschnitt, minuten: minuten[abschnitt.id]} : abschnitt)),
       }, rezept, {gespeichert: true});
-      if (geprueft.fehler) {
-        // Nur möglich, wenn sich die Prüfung seit der Schätzung verschärft hat.
-        console.error(`bestaetigeAblaufprofil: Ablauf für Rezept ${recipeId} ungültig: ${geprueft.fehler}`);
-        throw new HttpsError('failed-precondition', 'Der Ablauf passt nicht mehr zu den Regeln und muss neu geschätzt werden.');
+      if (geprueft.fehler === 'zeit_fehlt') {
+        // Die geänderten Minuten unterschreiten eine Zeit, die ein Schritt nennt.
+        const [schritt, mindestens, abgedeckt] = geprueft.detail;
+        throw new HttpsError('invalid-argument',
+            `Schritt ${schritt} braucht laut Rezept mindestens ${mindestens} Minuten, die Abschnitte dazu haben ${abgedeckt}.`,
+            {fehler: 'zeit_fehlt', schritt, mindestens, abgedeckt});
       }
+      if (geprueft.fehler) throw regelwidrig(geprueft.fehler);
 
       const autor = {
         abschnitte: geprueft.abschnitte,
