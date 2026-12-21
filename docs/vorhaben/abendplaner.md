@@ -170,8 +170,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
   Hälfte erledigt). Wahrscheinliche Ursache ein Fehlalarm der Zutatenprüfung: `pflichtGruppen` hielt Gänse- und
   Entenschmalz (auch Gänse- und Entenfett, Geflügelschmalz) für Geflügel, die KI zu Recht nicht. Der Eigentümer
   hat bestätigt, dass Schmalz im Rezept steht (21.12.2026); ohne `detail` sagte der Fehlversuch nicht, welche
-  Gruppe fehlte. Die Bestätigung folgt mit „Erneut schätzen“: Der Fix ändert die Prüfung, nicht den `inputHash`,
-  der Fehlversuch sperrt das Rezept also, bis ein Admin neu schätzt.
+  Gruppe fehlte. Bestätigt am 21.12.2026: Nach dem Merge hat „Erneut schätzen“ den Kirsch-Rotkohl ohne Fehler geschätzt
+  (der Fix ändert die Prüfung, nicht den `inputHash`; ohne den Knopf hätte der Fehlversuch das Rezept gesperrt).
 - Behoben in `ZUTATEN_AUSNAHMEN`: ausgelassenes Fett nur zusammen mit der Tierart (`gänseschmalz`, `entenfett` …),
   damit „fettarm“ und „Butterschmalz“ nichts auslösen; Gänsebrust und Entenkeulen zählen weiter.
 - Fehlversuch mit `detail` und `antwortText` (siehe Spezifikation), damit der nächste Fehlschlag ohne Rätselraten
@@ -193,9 +193,9 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    ersten echten Lauf und für PR 4.
 2. **PR 4 braucht den Eigentümer:** etwa ein bis zwei Stunden, um 15 bis 20 Profile gegenzulesen.
 3. **Gegen die echte Gemini-API nur zur Hälfte geprüft:** Das Antwortschema wird angenommen (erster Lauf am
-   21.12.2026, siehe Umsetzungsnotiz Diagnose). Offen ist, wie oft Antworten die Prüfung bestehen. Als
-   Nächstes (Eigentümer): Kirsch-Rotkohl über „Diagnose (nur Admins)“ › „Erneut schätzen“, die übrigen vier
-   über „Ablauf schätzen“; Gründe verworfener Antworten stehen in der Diagnose.
+   21.12.2026, siehe Umsetzungsnotiz Diagnose). Offen ist, wie oft Antworten die Prüfung bestehen. Stand:
+   Kirsch-Rotkohl besteht nach dem Fix (1 von 5). Als Nächstes (Eigentümer): die übrigen vier über „Ablauf
+   schätzen“; Gründe verworfener Antworten stehen in der Diagnose.
 4. **Für den Planer (spätere Pakete):** Vorheizen, Warmhalten bei mindestens 60 °C (laut BfR beliebig
    lange, das Schema kennt nur „ungekühlt“), zwei Bleche bei mehr Portionen, Ofen mit zwei Temperaturen.
 5. **Restrisiko Lesen:** Wie bei `rezeptUebersetzungen` liest, wer die ID eines privaten Rezepts kennt,
