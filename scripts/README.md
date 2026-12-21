@@ -201,6 +201,22 @@ Mit `--nur` (eine oder mehrere IDs, durch Komma getrennt) liest das Skript nur d
 - Die Sicherung nach der Prüfung des Laufs löschen, ebenso den Zwischenstand.
 - Die BigQuery-Erweiterung behält die alten Fassungen zusätzlich in `recipes_raw_changelog`.
 
+## migrateMenuPrivat.js
+
+Trägt das Feld `privat` in Menüs nach (Tech-Check S38). Die App zeigte ein Menü ohne `privat` als öffentlich; seit S38 lesen Mitglieder fremde Menüs nur mit `privat == false` (`firestore.rules`), und die App fragt genau das ab. **Vor dem Deploy der neuen Regeln laufen lassen**, sonst verschwinden solche Menüs für alle außer Autor und Admins.
+
+Fehlt `privat`, ist es `null` oder leer, wird es `false`; ein anderer gefüllter Wert wird `true` (wie `!menu.privat` in der App bisher). `true` und `false` bleiben. `updatedAt` bleibt unverändert, ein seit dem Lesen geändertes Menü wird nicht überschrieben, ein zweiter Lauf findet nichts mehr.
+
+**Usage** (Application Default Credentials oder `GOOGLE_APPLICATION_CREDENTIALS`):
+```bash
+node scripts/migrateMenuPrivat.js --projekt broubook                      # Dry-Run, alle Menüs
+node scripts/migrateMenuPrivat.js --projekt broubook --nur <id> --apply   # erst ein Menü schreiben
+node scripts/migrateMenuPrivat.js --projekt broubook --apply              # dann den Rest
+node scripts/migrateMenuPrivat.js --projekt broubook --wiederherstellen <sicherung.json> [--apply]   # Rückweg
+```
+
+**Sicherung:** ID, Name und alter Wert von `privat` je Menü unter `~/recipebook-sicherungen/menue-privat-<Zeit>.json` (oder `--sicherung <datei>`), nicht im Repo, nach der Prüfung löschen.
+
 ## audit-functions-invoker.sh
 
 Auditiert Gen2 Functions, zugehörige Cloud-Run-Services und `roles/run.invoker` Bindings.

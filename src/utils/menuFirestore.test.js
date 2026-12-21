@@ -1,4 +1,4 @@
-import { isValidGridImage, getMenuByShareId, getSharedMenuWeine } from './menuFirestore';
+import { isValidGridImage, getMenuByShareId, getSharedMenuWeine, subscribeToMenus, getMenusByEventId, MAX_MENUES } from './menuFirestore';
 
 // Mock Firebase modules
 let mockAuth = { currentUser: { uid: 'user-1' } };
@@ -15,18 +15,22 @@ jest.mock('../firebase', () => ({
 
 const mockGetDocs = jest.fn();
 const mockHttpsCallable = jest.fn();
+const mockOnSnapshot = jest.fn();
 
+// query/where/limit als lesbare Objekte, damit die Tests die Bedingungen prüfen können
+// (einfache Funktionen statt jest.fn: resetMocks setzt deren Implementierung zurück)
 jest.mock('firebase/firestore', () => ({
-  collection: jest.fn(),
+  collection: (_db, name) => ({ collection: name }),
   doc: jest.fn(),
   getDocs: (...args) => mockGetDocs(...args),
   addDoc: jest.fn(),
   updateDoc: jest.fn(),
   deleteDoc: jest.fn(),
-  onSnapshot: jest.fn(),
+  onSnapshot: (...args) => mockOnSnapshot(...args),
   serverTimestamp: jest.fn(),
-  query: jest.fn(),
-  where: jest.fn(),
+  query: (ref, ...bedingungen) => ({ ...ref, bedingungen }),
+  where: (feld, op, wert) => ['where', feld, op, wert],
+  limit: (anzahl) => ['limit', anzahl],
   deleteField: jest.fn()
 }));
 
@@ -93,17 +97,18 @@ describe('menuFirestore - getMenuByShareId', () => {
     expect(mockGetDocs).not.toHaveBeenCalled();
   });
 
-  it('keeps direct Firestore query path for authenticated users', async () => {
-    const mockMenuDoc = {
-      id: 'menu-1',
-      data: () => ({ title: 'Direct Menu', shareId: 'share-id-2' })
-    };
-    mockGetDocs.mockResolvedValue({ empty: false, docs: [mockMenuDoc] });
+  it('nutzt die Function auch für angemeldete Mitglieder: das Menü kann privat sein (Tech-Check S38)', async () => {
+    const callable = jest.fn().mockResolvedValue({
+      data: { menu: { id: 'menu-1', title: 'Privates Menü', privat: true, shareId: 'share-id-2' } }
+    });
+    mockHttpsCallable.mockReturnValue(callable);
 
     const result = await getMenuByShareId('share-id-2');
 
-    expect(result).toEqual({ id: 'menu-1', title: 'Direct Menu', shareId: 'share-id-2' });
-    expect(mockHttpsCallable).not.toHaveBeenCalled();
+    expect(mockHttpsCallable).toHaveBeenCalledWith(mockFunctions, 'getSharedMenuByShareId');
+    expect(callable).toHaveBeenCalledWith({ shareId: 'share-id-2' });
+    expect(result).toEqual({ id: 'menu-1', title: 'Privates Menü', privat: true, shareId: 'share-id-2' });
+    expect(mockGetDocs).not.toHaveBeenCalled();
   });
 
   it('returns null for callable not-found error', async () => {
@@ -150,5 +155,93 @@ describe('menuFirestore - getSharedMenuWeine', () => {
   it('ruft ohne shareId nichts auf', async () => {
     await expect(getSharedMenuWeine(undefined)).resolves.toEqual({ event: [], menue: [] });
     expect(mockHttpsCallable).not.toHaveBeenCalled();
+  });
+});
+
+describe('menuFirestore - subscribeToMenus (Tech-Check S38)', () => {
+  // Jede onSnapshot-Abfrage merkt sich ihre Rückrufe, die Tests liefern die Ergebnisse von Hand.
+  let abos;
+  const snapshot = (menus) => ({ forEach: (fn) => menus.forEach(({ id, ...daten }) => fn({ id, data: () => daten })) });
+  const bedingungen = () => abos.map((abo) => abo.abfrage.bedingungen);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    abos = [];
+    mockOnSnapshot.mockImplementation((abfrage, weiter, fehler) => {
+      const abo = { abfrage, weiter, fehler, abgemeldet: false };
+      abos.push(abo);
+      return () => { abo.abgemeldet = true; };
+    });
+  });
+
+  it('Mitglieder: nur öffentliche und eigene Menüs, beide begrenzt, nie die ganze Collection', () => {
+    subscribeToMenus('user-1', false, jest.fn());
+
+    expect(bedingungen()).toEqual([
+      [['where', 'privat', '==', false], ['limit', MAX_MENUES]],
+      [['where', 'authorId', '==', 'user-1'], ['limit', MAX_MENUES]],
+    ]);
+  });
+
+  it('Admins: alle Menüs, aber begrenzt', () => {
+    subscribeToMenus('admin-1', true, jest.fn());
+
+    expect(bedingungen()).toEqual([[['limit', MAX_MENUES]]]);
+  });
+
+  it('meldet erst, wenn beide Abfragen geantwortet haben, und führt sie ohne Doppelte zusammen', () => {
+    const callback = jest.fn();
+    subscribeToMenus('user-1', false, callback);
+
+    abos[0].weiter(snapshot([{ id: 'oeffentlich', privat: false }, { id: 'eigenes-offen', privat: false, authorId: 'user-1' }]));
+    expect(callback).not.toHaveBeenCalled();
+
+    abos[1].weiter(snapshot([{ id: 'eigenes-offen', privat: false, authorId: 'user-1' }, { id: 'eigenes-privat', privat: true, authorId: 'user-1' }]));
+    expect(callback).toHaveBeenLastCalledWith([
+      { id: 'oeffentlich', privat: false },
+      { id: 'eigenes-offen', privat: false, authorId: 'user-1' },
+      { id: 'eigenes-privat', privat: true, authorId: 'user-1' },
+    ]);
+
+    // Ein eigenes Menü wird privat: Es fällt aus der öffentlichen Abfrage, bleibt über die eigene.
+    abos[0].weiter(snapshot([{ id: 'oeffentlich', privat: false }]));
+    abos[1].weiter(snapshot([{ id: 'eigenes-offen', privat: true, authorId: 'user-1' }, { id: 'eigenes-privat', privat: true, authorId: 'user-1' }]));
+    expect(callback.mock.calls.at(-1)[0].map((menu) => menu.id)).toEqual(['oeffentlich', 'eigenes-offen', 'eigenes-privat']);
+    expect(callback.mock.calls.at(-1)[0][1].privat).toBe(true);
+  });
+
+  it('ein Fehler in einer Abfrage lässt die andere stehen', () => {
+    const callback = jest.fn();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    subscribeToMenus('user-1', false, callback);
+
+    abos[1].fehler(new Error('permission-denied'));
+    abos[0].weiter(snapshot([{ id: 'oeffentlich', privat: false }]));
+
+    expect(callback).toHaveBeenLastCalledWith([{ id: 'oeffentlich', privat: false }]);
+    console.error.mockRestore();
+  });
+
+  it('Abmelden beendet alle Abfragen', () => {
+    const abmelden = subscribeToMenus('user-1', false, jest.fn());
+    abmelden();
+    expect(abos.every((abo) => abo.abgemeldet)).toBe(true);
+  });
+});
+
+describe('menuFirestore - getMenusByEventId', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('fragt Event und Eigentümer ab, begrenzt (die Rules erlauben das dem Event-Eigentümer)', async () => {
+    mockGetDocs.mockResolvedValue({ docs: [{ id: 'm1', data: () => ({ eventId: 'e1', eventOwnerId: 'u1' }) }] });
+
+    const menus = await getMenusByEventId('u1', 'e1');
+
+    expect(menus).toEqual([{ id: 'm1', eventId: 'e1', eventOwnerId: 'u1' }]);
+    expect(mockGetDocs.mock.calls[0][0].bedingungen).toEqual([
+      ['where', 'eventId', '==', 'e1'],
+      ['where', 'eventOwnerId', '==', 'u1'],
+      ['limit', 50],
+    ]);
   });
 });
