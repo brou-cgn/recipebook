@@ -69,8 +69,10 @@ const ZUTATEN_HINWEISE = {
   fisch: /lachs|forelle|kabeljau|dorsch|zander|thunfisch|makrele|hering|scholle|seezunge|heilbutt|wolfsbarsch|dorade|rotbarsch|saibling|karpfen|garnele|krabbe|shrimp|scampi|gambas|hummer|muschel|tintenfisch|calamar|oktopus|\bfisch(?:filets?)?\b/,
   sahne: /sahne|\brahm\b|sauerrahm|cr(?:è|e)me double/,
 };
-// Zeilen, die zwar so heißen, aber kein frisches Lebensmittel der Gruppe sind.
-const ZUTATEN_AUSNAHMEN = /br(?:ü|ue)he|fond\b|bouillon|br(?:ü|ue)hw(?:ü|ue)rfel|sauce|so(?:ß|ss)e|paste|pulver|w(?:ü|ue)rze\b|gew(?:ü|ue)rz(?!t)|chips|sahnesteif|meerrettich|wachtelei|h(?:ü|ue)hnerei|lachsschinken|nudeln|kokos|soja|hafer|vegan|pflanzlich/;
+// Zeilen, die zwar so heißen, aber kein frisches Lebensmittel der Gruppe sind. Ausgelassenes Fett
+// (Gänseschmalz, Entenfett) ist kein Geflügel; nur zusammen mit der Tierart, damit „fettarm“ und
+// „Butterschmalz“ nichts auslösen.
+const ZUTATEN_AUSNAHMEN = /(?:g(?:ä|ae)nse|enten|h(?:ü|ue)hner|gefl(?:ü|ue)gel)(?:schmalz|fett)|br(?:ü|ue)he|fond\b|bouillon|br(?:ü|ue)hw(?:ü|ue)rfel|sauce|so(?:ß|ss)e|paste|pulver|w(?:ü|ue)rze\b|gew(?:ü|ue)rz(?!t)|chips|sahnesteif|meerrettich|wachtelei|h(?:ü|ue)hnerei|lachsschinken|nudeln|kokos|soja|hafer|vegan|pflanzlich/;
 
 // Zeitangabe in einem Schritt, wie bei den Schritt-Timern (TIME_REGEX_SOURCE in RecipeDetail.js),
 // dazu Spannen („50–60 Minuten“).
@@ -372,7 +374,8 @@ function hatSchleife(abschnitte) {
  * - wartetHoechstens höchstens bis zur Sicherheitsgrenze (sicherheitsGrenzen).
  * @param {*} antwort - geparstes JSON, {abschnitte: [...]}
  * @param {object} rezept - das geschätzte Rezept
- * @return {{abschnitte: Array<object>}|{fehler: string}}
+ * @return {{abschnitte: Array<object>}|{fehler: string, detail?: Array<(number|string)>}} detail bei
+ *   schritt_fehlt: die Schrittnummern ohne Abschnitt; bei gruppe_fehlt: die Gruppen, die kein Abschnitt trägt
  */
 function pruefeAblaufprofil(antwort, rezept) {
   const schritte = nummerierteSchritte(rezept);
@@ -396,10 +399,12 @@ function pruefeAblaufprofil(antwort, rezept) {
   if (hatSchleife(abschnitte)) return {fehler: 'schleife'};
 
   const abgedeckt = new Set(abschnitte.flatMap((abschnitt) => abschnitt.schritte));
-  if (schritte.some(({nr}) => !abgedeckt.has(nr))) return {fehler: 'schritt_fehlt'};
+  const ohneAbschnitt = schritte.map(({nr}) => nr).filter((nr) => !abgedeckt.has(nr));
+  if (ohneAbschnitt.length > 0) return {fehler: 'schritt_fehlt', detail: ohneAbschnitt};
 
   const getragen = new Set(abschnitte.flatMap((abschnitt) => abschnitt.empfindlich));
-  if (pflichtGruppen(rezept).some((gruppe) => !getragen.has(gruppe))) return {fehler: 'gruppe_fehlt'};
+  const ohneGruppe = pflichtGruppen(rezept).filter((gruppe) => !getragen.has(gruppe));
+  if (ohneGruppe.length > 0) return {fehler: 'gruppe_fehlt', detail: ohneGruppe};
 
   const textNachNr = new Map(schritte.map(({nr, text}) => [nr, text]));
   const grenzen = sicherheitsGrenzen(abschnitte);

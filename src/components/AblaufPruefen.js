@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AblaufEinblick from './AblaufEinblick';
 import Button from './Button';
 import UntenSheet from './UntenSheet';
-import { canDirectlyEditRecipe, canEditRecipes } from '../utils/userManagement';
+import { ROLES, canDirectlyEditRecipe, canEditRecipes } from '../utils/userManagement';
 import { ablaufHashEingabe, ablaufInputHash, geltenderTeil, hatFehlversuch, nummerierteSchritte } from '../utils/ablaufprofil/hash';
 import { SCHEMA_VERSION, istUnsicher } from '../utils/ablaufprofil/schema';
 import {
@@ -31,6 +32,8 @@ import './AblaufPruefen.css';
  * Fehlt ein passender Teil, schätzt „Ablauf schätzen“ (generateAblaufprofile) auf ausdrücklichen
  * Wunsch; das Öffnen allein löst nie einen KI-Aufruf aus. Wurde ein früher bestätigter Ablauf durch
  * eine Rezeptänderung ungültig, stehen die alten Minuten gleichnamiger Abschnitte als Vorschlag daneben.
+ * Admins sehen darunter die Diagnose (AblaufEinblick): Grund eines Fehlversuchs, „Erneut schätzen“,
+ * „Für Abnahme kopieren“.
  */
 
 const ZUSTAND = { LAEDT: 'laedt', FEHLER: 'fehler', BEREIT: 'bereit' };
@@ -94,7 +97,7 @@ function Abschnitt({ abschnitt, eingabe, vorschlag, onEingabe, darfAendern }) {
   );
 }
 
-function AblaufSheet({ recipe, onClose }) {
+function AblaufSheet({ recipe, onClose, istAdmin }) {
   const t = useTexte(ablaufTexte);
   const { sprache } = useSprache();
   const [zustand, setZustand] = useState(ZUSTAND.LAEDT);
@@ -162,11 +165,14 @@ function AblaufSheet({ recipe, onClose }) {
     recipe.kochdauer,
   );
 
-  const schaetzen = async () => {
+  // wiederholen: nur aus der Diagnose (Admins), schätzt auch einen verworfenen Inhalt erneut
+  const schaetzen = async (wiederholen = false) => {
     setAktion('schaetzen');
     setFehler(null);
     try {
-      const antwort = await schaetzeAblaufprofile([rezeptId]);
+      const antwort = await (wiederholen
+        ? schaetzeAblaufprofile([rezeptId], { fehlversucheWiederholen: true })
+        : schaetzeAblaufprofile([rezeptId]));
       if (!aktivRef.current) return;
       const neu = antwort?.profile?.[rezeptId];
       if (neu) {
@@ -179,6 +185,11 @@ function AblaufSheet({ recipe, onClose }) {
       }
       const grund = antwort?.fehlerGruende?.[rezeptId];
       if (grund === 'kiUngueltig' || grund === 'fehlversuch') {
+        // Admins sehen in der Diagnose, woran es lag; das steht nur im gespeicherten Fehlversuch.
+        if (istAdmin) {
+          laden();
+          return;
+        }
         // Verworfen: Für diesen Inhalt schätzt die Function nicht erneut, das zeigt der Hinweis.
         setDaten((alt) => ({
           ...alt,
@@ -214,6 +225,16 @@ function AblaufSheet({ recipe, onClose }) {
     }
   };
 
+  const diagnose = istAdmin && daten && (
+    <AblaufEinblick
+      rezept={recipe}
+      dokument={dokument}
+      inputHash={daten.inputHash}
+      onErneutSchaetzen={() => schaetzen(true)}
+      schaetzt={aktion === 'schaetzen'}
+    />
+  );
+
   const fehlerZeile = fehler && (
     <div className="ablauf-pruefen-meldung ablauf-pruefen-meldung--fehler">
       <p role="alert">{fehler.text}</p>
@@ -240,13 +261,14 @@ function AblaufSheet({ recipe, onClose }) {
         <p className="ablauf-pruefen-text">{t('keinAblauf')}</p>
         {verworfen && <p className="ablauf-pruefen-text ablauf-pruefen-hinweis">{t('fehlversuch')}</p>}
         {fehlerZeile}
+        {diagnose}
       </>
     );
     if (!verworfen) {
       fuss = (
         <div className="ablauf-pruefen-knoepfe">
           {aktion === 'schaetzen' && <p className="ablauf-pruefen-text" role="status">{t('wirdGeschaetzt')}</p>}
-          <Button variant="primary" onClick={schaetzen} loading={aktion === 'schaetzen'}>
+          <Button variant="primary" onClick={() => schaetzen()} loading={aktion === 'schaetzen'}>
             {t('schaetzen')}
           </Button>
         </div>
@@ -281,6 +303,7 @@ function AblaufSheet({ recipe, onClose }) {
             />
           ))}
         </ul>
+        {diagnose}
       </>
     );
     fuss = (
@@ -334,7 +357,7 @@ function AblaufPruefen({ recipe, currentUser, isSharedView = false }) {
         <AblaufSymbol />
         {t('ablaufPruefen')}
       </button>
-      {offen && <AblaufSheet recipe={recipe} onClose={schliessen} />}
+      {offen && <AblaufSheet recipe={recipe} onClose={schliessen} istAdmin={currentUser?.role === ROLES.ADMIN} />}
     </div>
   );
 }

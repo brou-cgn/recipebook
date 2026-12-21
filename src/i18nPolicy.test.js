@@ -38,6 +38,9 @@ const NUR_DEUTSCH = new Set([
   // Einstellungen › KI: Backfill der Titel- und Inhaltsübersetzungen (Mehrsprachigkeit PR 3 und 4)
   'components/UebersetzungBackfill.js',
   'components/UserManagement.js',
+  // „Diagnose (nur Admins)“ in „Ablauf prüfen“: Grund eines verworfenen Ablaufprofils, erneut schätzen,
+  // Daten für die Abnahme kopieren; nur für die Rolle admin (Abendplaner Paket 6)
+  'components/AblaufEinblick.js',
   // „Einschätzung im Detail“ in „Wein dazu“: Diagnoseansicht mit der Berechtigung weinprofilEinblick,
   // standardmäßig nur für Admins (Mehrsprachigkeit PR 6c)
   'components/WeinprofilEinblick.js',

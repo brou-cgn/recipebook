@@ -16,6 +16,7 @@ jest.mock('../utils/ablaufprofil/callables', () => ({
 
 // Wie in der App: ab Rolle edit; direkt bearbeiten nur Autor und Admin
 jest.mock('../utils/userManagement', () => ({
+  ROLES: { ADMIN: 'admin' },
   canEditRecipes: (user) => ['edit', 'moderator', 'admin'].includes(user?.role),
   canDirectlyEditRecipe: (user, recipe) => user?.role === 'admin' || (Boolean(recipe) && recipe.authorId === user?.id),
 }));
@@ -299,5 +300,100 @@ describe('AblaufPruefen: Sheet', () => {
     fireEvent.touchMove(zone, { touches: [{ clientY: 260 }] });
     fireEvent.touchEnd(zone);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
+describe('AblaufPruefen: Diagnose für Admins', () => {
+  const ADMIN = { id: 'admin', role: 'admin' };
+  const diagnose = () => screen.getByRole('region', { name: 'Diagnose' });
+  const verworfen = (extra = {}) => ({
+    fehlversuch: {
+      inputHash: hash, schemaVersion: SCHEMA_VERSION, fehler: 'gruppe_fehlt', detail: ['gefluegel'],
+      antwortText: '{"abschnitte":[]}', modell: 'gemini-x', modellAntwort: 'gemini-x', am: Date.UTC(2026, 11, 21, 12), ...extra,
+    },
+  });
+
+  it('nicht für den Autor ohne Admin-Rolle', async () => {
+    ladeAblaufprofil.mockResolvedValue(verworfen());
+    zeige();
+    oeffne();
+    await screen.findByText(/war unbrauchbar und wurde verworfen/);
+    expect(screen.queryByRole('region', { name: 'Diagnose' })).not.toBeInTheDocument();
+  });
+
+  it('zeigt bei verworfener Schätzung gleich den Grund und was fehlte', async () => {
+    ladeAblaufprofil.mockResolvedValue(verworfen());
+    zeige({ currentUser: ADMIN });
+    oeffne();
+    await screen.findByRole('region', { name: 'Diagnose' });
+    expect(within(diagnose()).getByRole('button', { name: 'Diagnose (nur Admins)' })).toHaveAttribute('aria-expanded', 'true');
+    expect(diagnose()).toHaveTextContent('Letzte Schätzung verworfen');
+    expect(diagnose()).toHaveTextContent('Eine Zutatengruppe aus der Zutatenliste trägt kein Abschnitt gruppe_fehlt');
+    expect(diagnose()).toHaveTextContent('Fehlt: Geflügel');
+    expect(diagnose()).not.toHaveTextContent('älterer Stand');
+  });
+
+  it('„Erneut schätzen“ schickt die Option mit und lädt danach den neuen Stand', async () => {
+    ladeAblaufprofil.mockResolvedValueOnce(verworfen())
+      .mockResolvedValueOnce(verworfen({ fehler: 'schritt_fehlt', detail: [2, 3] }));
+    schaetzeAblaufprofile.mockResolvedValue({ profile: {}, uebersprungen: [], fehlgeschlagen: ['r1'], fehlerGruende: { r1: 'kiUngueltig' } });
+    zeige({ currentUser: ADMIN });
+    oeffne();
+    fireEvent.click(await screen.findByRole('button', { name: 'Erneut schätzen' }));
+    expect(schaetzeAblaufprofile).toHaveBeenCalledWith(['r1'], { fehlversucheWiederholen: true });
+    expect(await screen.findByText('Schritte ohne Abschnitt: 2, 3')).toBeInTheDocument();
+    expect(ladeAblaufprofil).toHaveBeenCalledTimes(2);
+  });
+
+  it('„Erneut schätzen“ mit gültiger Antwort zeigt die Abschnitte', async () => {
+    ladeAblaufprofil.mockResolvedValue(verworfen());
+    schaetzeAblaufprofile.mockResolvedValue({ profile: { r1: { teil: 'ki', ...ki() } }, uebersprungen: [], fehlgeschlagen: [], fehlerGruende: {} });
+    zeige({ currentUser: ADMIN });
+    oeffne();
+    fireEvent.click(await screen.findByRole('button', { name: 'Erneut schätzen' }));
+    expect(await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl schmoren“' })).toHaveValue('60');
+    expect(screen.queryByRole('button', { name: 'Erneut schätzen' })).not.toBeInTheDocument();
+  });
+
+  it('ein Fehlversuch zu einem älteren Stand bietet kein erneutes Schätzen an', async () => {
+    ladeAblaufprofil.mockResolvedValue(verworfen({ inputHash: 'alt' }));
+    zeige({ currentUser: ADMIN });
+    oeffne();
+    await screen.findByRole('button', { name: 'Ablauf schätzen' });
+    fireEvent.click(within(diagnose()).getByRole('button', { name: 'Diagnose (nur Admins)' }));
+    expect(diagnose()).toHaveTextContent('Letzte Schätzung verworfen (älterer Stand des Rezepts)');
+    expect(screen.queryByRole('button', { name: 'Erneut schätzen' })).not.toBeInTheDocument();
+  });
+
+  it('kopiert Rezept, Schätzung und Fehlversuch als eine Zeile JSON für die Abnahme', async () => {
+    const writeText = jest.fn().mockResolvedValue();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const dokument = { ki: ki(), ...verworfen({ inputHash: 'alt' }) };
+    ladeAblaufprofil.mockResolvedValue(dokument);
+    zeige({ currentUser: ADMIN });
+    oeffne();
+    await screen.findByRole('list', { name: 'Abschnitte' });
+    fireEvent.click(within(diagnose()).getByRole('button', { name: 'Diagnose (nur Admins)' }));
+    expect(diagnose()).toHaveTextContent('Es gilt');
+    expect(diagnose()).toHaveTextContent('Schätzung');
+    fireEvent.click(screen.getByRole('button', { name: 'Für Abnahme kopieren' }));
+    expect(await screen.findByText('Kopiert')).toBeInTheDocument();
+    const text = writeText.mock.calls[0][0];
+    expect(text).not.toContain('\n');
+    expect(JSON.parse(text)).toEqual({
+      art: 'ablaufprofil-abnahme',
+      rezeptId: 'r1',
+      titel: 'Kirsch-Rotkohl',
+      portionen: 6,
+      kochdauer: 80,
+      ingredients: REZEPT.ingredients,
+      steps: REZEPT.steps,
+      inputHash: hash,
+      teil: 'ki',
+      ki: dokument.ki,
+      autor: null,
+      fehlversuch: dokument.fehlversuch,
+    });
+    delete navigator.clipboard;
   });
 });
