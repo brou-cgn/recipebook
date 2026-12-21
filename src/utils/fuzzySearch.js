@@ -3,6 +3,8 @@
  * Provides fuzzy string matching for search functionality
  */
 
+import { suchText } from './suchText';
+
 /**
  * Calculate fuzzy match score for a string against a query
  * Higher scores indicate better matches
@@ -13,8 +15,9 @@
 export const fuzzyScore = (str, query) => {
   if (!str || !query) return 0;
   
-  const strLower = str.toLowerCase();
-  const queryLower = query.toLowerCase();
+  // Akzente zählen nicht: „creme“ findet „Crème“ (suchText.js)
+  const strLower = suchText(str);
+  const queryLower = suchText(query);
   
   // Exact match gets highest score
   if (strLower === queryLower) return 1000;

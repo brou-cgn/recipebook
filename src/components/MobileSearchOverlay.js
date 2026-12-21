@@ -15,6 +15,7 @@ import useModalScrollLock from '../hooks/useModalScrollLock';
 import useListenName, { useListenNamenSuche, passtZurSuche } from '../hooks/useListenName';
 import { rezeptHauptbildUrl } from '../utils/rezeptBilder';
 import useKategorieBilder from '../hooks/useKategorieBilder';
+import { suchText } from '../utils/suchText';
 
 const DEBOUNCE_DELAY_MS = 200;
 // Delay in ms before auto-focusing the input – gives the slide-up animation
@@ -343,13 +344,13 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
 
   const visibleCuisinePills = useMemo(() => {
     if (!debouncedTerm) return allCuisinePills;
-    const lower = debouncedTerm.toLowerCase();
+    const lower = suchText(debouncedTerm);
     const result = [];
     const seen = new Set();
     const groupNames = new Set((cuisineGroups || []).map((g) => g.name));
     let cuisineTypeCount = 0;
     allCuisinePills.forEach((name) => {
-      if ([name, listen.kulinarik(name)].some((text) => text.toLowerCase().includes(lower))) {
+      if ([name, listen.kulinarik(name)].some((text) => suchText(text).includes(lower))) {
         if (!seen.has(name)) {
           result.push(name);
           seen.add(name);
@@ -376,7 +377,7 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
     if (cuisineTypeCount < MAX_CUISINE_TYPE_PILLS) {
       for (const type of allSortedCuisineTypes) {
         if (cuisineTypeCount >= MAX_CUISINE_TYPE_PILLS) break;
-        if (!seen.has(type) && type.toLowerCase().includes(lower)) {
+        if (!seen.has(type) && suchText(type).includes(lower)) {
           result.push(type);
           seen.add(type);
           cuisineTypeCount++;
@@ -419,9 +420,9 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
 
   const visibleCategoryPills = useMemo(() => {
     if (!debouncedTerm) return availableCategories;
-    const lower = debouncedTerm.toLowerCase();
+    const lower = suchText(debouncedTerm);
     return availableCategories.filter((name) => [name, listen.text('mealCategories', name)]
-      .some((text) => text.toLowerCase().includes(lower)));
+      .some((text) => suchText(text).includes(lower)));
   }, [availableCategories, debouncedTerm, listen]);
 
   // Row membership stays stable regardless of selection; within each row,
@@ -443,8 +444,8 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
   const orderedAuthorPills = useMemo(() => {
     let authors = availableAuthors || [];
     if (debouncedTerm) {
-      const lower = debouncedTerm.toLowerCase();
-      authors = authors.filter((a) => a.name.toLowerCase().includes(lower));
+      const lower = suchText(debouncedTerm);
+      authors = authors.filter((a) => suchText(a.name).includes(lower));
     }
     const active = authors.filter((a) => selectedAuthors.includes(a.id));
     const inactive = authors.filter((a) => !selectedAuthors.includes(a.id));
@@ -455,7 +456,7 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
   const orderedPrivateListPills = useMemo(() => {
     let lists = privateLists || [];
     if (debouncedTerm) {
-      const lower = debouncedTerm.toLowerCase();
+      const lower = suchText(debouncedTerm);
       lists = lists.filter((l) => passtZurSuche(listenNamenSuche(l), lower));
     }
     const active = lists.filter((l) => selectedPrivateLists.includes(l.id));

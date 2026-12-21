@@ -1367,3 +1367,31 @@ describe('RecipeList - Überschrift in anderen Sprachen (Mehrsprachigkeit PR 6d)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('My Starters');
   });
 });
+
+describe('RecipeList - Suche ohne Akzente', () => {
+  const { renderWithProviders } = require('../test-utils');
+  const rezepte = [
+    { id: 'c1', title: 'Crème Brûlée' },
+    { id: 'c2', title: 'Apple Crumble auf Zimtcrème' },
+    { id: 'c3', title: 'Creme fraiche Dip' },
+    { id: 'c4', title: 'Spargel-Pasta' },
+  ];
+  const liste = (searchTerm) => (
+    <RecipeList recipes={rezepte} onSelectRecipe={() => {}} onAddRecipe={() => {}} categoryFilter="" searchTerm={searchTerm} />
+  );
+
+  test('„Creme“ findet auch Rezepte mit „Crème“', () => {
+    renderWithProviders(liste('Creme'));
+    expect(screen.getByText('Crème Brûlée')).toBeInTheDocument();
+    expect(screen.getByText('Apple Crumble auf Zimtcrème')).toBeInTheDocument();
+    expect(screen.getByText('Creme fraiche Dip')).toBeInTheDocument();
+    expect(screen.queryByText('Spargel-Pasta')).not.toBeInTheDocument();
+  });
+
+  test('„crème“ findet auch Rezepte mit „Creme“, Leerzeichen am Rand zählen nicht', () => {
+    renderWithProviders(liste(' crème '));
+    expect(screen.getByText('Crème Brûlée')).toBeInTheDocument();
+    expect(screen.getByText('Creme fraiche Dip')).toBeInTheDocument();
+    expect(screen.queryByText('Spargel-Pasta')).not.toBeInTheDocument();
+  });
+});
