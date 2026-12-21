@@ -1,0 +1,303 @@
+import { screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { webcrypto } from 'crypto';
+import { TextEncoder as NodeTextEncoder } from 'util';
+import { renderWithProviders } from '../test-utils';
+import AblaufPruefen from './AblaufPruefen';
+import { ladeAblaufprofil } from '../utils/ablaufprofil/laden';
+import { bestaetigeAblaufprofil, schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
+import { ablaufInputHash } from '../utils/ablaufprofil/hash';
+import { SCHEMA_VERSION } from '../utils/ablaufprofil/schema';
+
+jest.mock('../utils/ablaufprofil/laden', () => ({ ladeAblaufprofil: jest.fn() }));
+jest.mock('../utils/ablaufprofil/callables', () => ({
+  schaetzeAblaufprofile: jest.fn(),
+  bestaetigeAblaufprofil: jest.fn(),
+}));
+
+// Wie in der App: ab Rolle edit; direkt bearbeiten nur Autor und Admin
+jest.mock('../utils/userManagement', () => ({
+  canEditRecipes: (user) => ['edit', 'moderator', 'admin'].includes(user?.role),
+  canDirectlyEditRecipe: (user, recipe) => user?.role === 'admin' || (Boolean(recipe) && recipe.authorId === user?.id),
+}));
+
+const AUTOR = { id: 'u1', role: 'edit' };
+
+const REZEPT = {
+  id: 'r1',
+  title: 'Kirsch-Rotkohl',
+  portionen: 6,
+  kochdauer: 80,
+  ingredients: ['1 Rotkohl', '200 g Kirschen'],
+  steps: ['Rotkohl fein hobeln.', 'Im Topf anschwitzen und 60 Minuten schmoren.', 'Kirschen unterheben.'],
+  authorId: 'u1',
+};
+
+const kurz = (de, en = `${de} EN`) => ({ de, en, fr: `${de} FR` });
+const ABSCHNITTE = [
+  { id: 'a1', kurz: kurz('Rotkohl hobeln', 'Slice the cabbage'), schritte: [1], minuten: 15, haende: true, betreuung: 'dauernd',
+    geraet: 'keins', grad: null, heizart: null, nach: [], wartetHoechstens: 60, vorab: false, griffStart: null, griffEnde: null,
+    empfindlich: [], quelle: 'geschaetzt' },
+  { id: 'a2', kurz: kurz('Rotkohl schmoren'), schritte: [2], minuten: 60, haende: false, betreuung: 'ab_und_zu', geraet: 'herd',
+    grad: null, heizart: null, nach: ['a1'], wartetHoechstens: 120, vorab: true, griffStart: null, griffEnde: 'vom_herd',
+    empfindlich: [], quelle: 'rezept' },
+  { id: 'a3', kurz: kurz('Kirschen unterheben'), schritte: [3], minuten: 5, haende: true, betreuung: 'dauernd', geraet: 'herd',
+    grad: null, heizart: null, nach: ['a2'], wartetHoechstens: 120, vorab: true, griffStart: null, griffEnde: null,
+    empfindlich: [], quelle: 'geschaetzt' },
+];
+
+let hash;
+const ki = (extra = {}) => ({
+  abschnitte: ABSCHNITTE, inputHash: hash, portionenBasis: 6, schemaVersion: SCHEMA_VERSION, modell: 'm', modellAntwort: 'm', erstelltAm: 1, ...extra,
+});
+
+const zeige = (props = {}, optionen = {}) => renderWithProviders(
+  <AblaufPruefen recipe={REZEPT} currentUser={AUTOR} {...props} />,
+  optionen,
+);
+const oeffne = () => fireEvent.click(screen.getByRole('button', { name: 'Ablauf prüfen' }));
+const sheet = () => screen.getByRole('dialog', { name: 'Ablauf prüfen' });
+const feld = (name) => screen.getByRole('textbox', { name: `Minuten für „${name}“` });
+
+beforeAll(async () => {
+  if (typeof globalThis.TextEncoder === 'undefined') globalThis.TextEncoder = NodeTextEncoder;
+  hash = await ablaufInputHash(REZEPT, { subtle: webcrypto.subtle });
+});
+
+beforeEach(() => {
+  global.crypto = { subtle: webcrypto.subtle };
+  ladeAblaufprofil.mockReset();
+  schaetzeAblaufprofile.mockReset();
+  bestaetigeAblaufprofil.mockReset();
+});
+
+afterEach(() => {
+  global.crypto = undefined;
+});
+
+describe('AblaufPruefen: wer es sieht', () => {
+  it.each([
+    ['Leser', { currentUser: { id: 'u1', role: 'read' } }],
+    ['andere Bearbeiter', { currentUser: { id: 'u2', role: 'edit' } }],
+    ['Moderatoren, die nicht Autor sind', { currentUser: { id: 'u3', role: 'moderator' } }],
+    ['Freigabe-Seiten', { isSharedView: true }],
+    ['Rezepte ohne Schritte', { recipe: { ...REZEPT, steps: [{ type: 'heading', text: 'Später' }] } }],
+    ['Rezepte im Import', { recipe: { ...REZEPT, importStatus: 'processing' } }],
+    ['ohne Anmeldung', { currentUser: null }],
+  ])('nicht für %s', (_name, props) => {
+    const { container } = zeige(props);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('für den Autor und für Admins, ohne beim Anzeigen etwas zu lesen', () => {
+    zeige();
+    expect(screen.getByRole('button', { name: 'Ablauf prüfen' })).toHaveAttribute('aria-haspopup', 'dialog');
+    zeige({ currentUser: { id: 'admin', role: 'admin' } });
+    expect(screen.getAllByRole('button', { name: 'Ablauf prüfen' })).toHaveLength(2);
+    expect(ladeAblaufprofil).not.toHaveBeenCalled();
+    expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
+  });
+});
+
+describe('AblaufPruefen: Abschnitte prüfen und bestätigen', () => {
+  it('lädt erst beim Öffnen und zeigt die Abschnitte der Schätzung, ohne KI-Aufruf', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    zeige();
+    oeffne();
+    expect(ladeAblaufprofil).toHaveBeenCalledWith('r1');
+    expect(within(sheet()).getByRole('status')).toHaveTextContent('Ablauf wird geladen');
+
+    expect(await within(sheet()).findByText('Geschätzt, noch nicht bestätigt · Für 6 Portionen')).toBeInTheDocument();
+    const zeilen = within(screen.getByRole('list', { name: 'Abschnitte' })).getAllByRole('listitem');
+    expect(zeilen).toHaveLength(3);
+    expect(within(zeilen[1]).getByText('Rotkohl schmoren')).toBeInTheDocument();
+    expect(within(zeilen[1]).getByText('Schritt 2 · Ab und zu nachsehen · Herd')).toBeInTheDocument();
+    expect(within(zeilen[1]).getByText('Steht im Rezept')).toBeInTheDocument();
+    expect(within(zeilen[0]).queryByText('Steht im Rezept')).not.toBeInTheDocument();
+    expect(feld('Rotkohl hobeln')).toHaveValue('15');
+    expect(feld('Rotkohl schmoren')).toHaveValue('60');
+    expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
+    expect(screen.queryByText(/passen schlecht/)).not.toBeInTheDocument();
+  });
+
+  it('schickt geänderte Minuten mit dem gesehenen Stand und zeigt danach die Bestätigung', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    let fertig;
+    bestaetigeAblaufprofil.mockReturnValue(new Promise((resolve) => { fertig = resolve; }));
+    zeige();
+    oeffne();
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl schmoren“' }), { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ablauf bestätigen' }));
+
+    expect(bestaetigeAblaufprofil).toHaveBeenCalledWith({ recipeId: 'r1', inputHash: hash, minuten: { a1: 15, a2: 45, a3: 5 } });
+    expect(screen.getByRole('button', { name: 'Wird gespeichert …' })).toBeDisabled();
+    expect(feld('Rotkohl hobeln')).toBeDisabled();
+
+    const bestaetigtAm = new Date(2026, 11, 21).getTime();
+    const abschnitte = ABSCHNITTE.map((a) => (a.id === 'a2' ? { ...a, minuten: 45, quelle: 'geschaetzt' } : a));
+    fertig({ profil: { teil: 'autor', abschnitte, inputHash: hash, portionenBasis: 6, schemaVersion: SCHEMA_VERSION, bestaetigtVon: 'u1', bestaetigtAm } });
+
+    expect(await screen.findByText('Ablauf bestätigt.')).toBeInTheDocument();
+    expect(screen.getByText('Bestätigt am 21. Dezember 2026 · Für 6 Portionen')).toBeInTheDocument();
+    expect(feld('Rotkohl schmoren')).toHaveValue('45');
+    expect(within(screen.getAllByRole('listitem')[1]).queryByText('Steht im Rezept')).not.toBeInTheDocument();
+  });
+
+  it('nimmt nur ganze Minuten von 1 bis 2880 an', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    zeige();
+    oeffne();
+    const eingabe = await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl hobeln“' });
+    for (const wert of ['', '0', '3000']) {
+      fireEvent.change(eingabe, { target: { value: wert } });
+      expect(eingabe).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByText('Ganze Minuten von 1 bis 2880')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Ablauf bestätigen' })).toBeDisabled();
+    }
+    fireEvent.change(eingabe, { target: { value: '2a0' } });
+    expect(eingabe).toHaveValue('20');
+    expect(eingabe).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByRole('button', { name: 'Ablauf bestätigen' })).toBeEnabled();
+  });
+
+  it('markiert ein Profil, das schlecht zur Zeitangabe des Rezepts passt, auch während der Eingabe', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    zeige();
+    oeffne();
+    // Hände und Herd: 15 + 60 + 5 = 80 Minuten, so viel wie die kochdauer
+    const eingabe = await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl schmoren“' });
+    expect(screen.queryByText(/passen schlecht/)).not.toBeInTheDocument();
+    fireEvent.change(eingabe, { target: { value: '300' } });
+    expect(screen.getByText(/passen schlecht zur Zeitangabe/)).toBeInTheDocument();
+  });
+
+  it('nach einer Änderung des Rezepts seit dem Öffnen: Hinweis und „Neu laden“', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    bestaetigeAblaufprofil.mockRejectedValue(Object.assign(new Error('geändert'), { code: 'functions/failed-precondition' }));
+    zeige();
+    oeffne();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ablauf bestätigen' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Das Rezept wurde inzwischen geändert. Lade den Ablauf neu.');
+    fireEvent.click(screen.getByRole('button', { name: 'Neu laden' }));
+    await waitFor(() => expect(ladeAblaufprofil).toHaveBeenCalledTimes(2));
+  });
+
+  it('schlägt nach einer Rezeptänderung die alten Minuten gleichnamiger Abschnitte vor', async () => {
+    const altAutor = {
+      abschnitte: [{ ...ABSCHNITTE[0], minuten: 25 }, { ...ABSCHNITTE[1], minuten: 60 }],
+      inputHash: 'vorher', portionenBasis: 6, schemaVersion: SCHEMA_VERSION, bestaetigtVon: 'u1', bestaetigtAm: 1,
+    };
+    ladeAblaufprofil.mockResolvedValue({ ki: ki(), autor: altAutor });
+    zeige();
+    oeffne();
+    expect(await screen.findByText(/seit deiner letzten Bestätigung geändert/)).toBeInTheDocument();
+    expect(screen.getByText('Geschätzt, noch nicht bestätigt · Für 6 Portionen')).toBeInTheDocument();
+    expect(screen.getAllByText(/Vorher bestätigt/)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Alte Minutenzahl für „Rotkohl hobeln“ übernehmen' }));
+    expect(feld('Rotkohl hobeln')).toHaveValue('25');
+  });
+
+  it('zeigt Kurztexte auf Englisch nur mit übersetzten Inhalten', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    zeige({}, { sprache: 'en', inhalteUebersetzen: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Check timing' }));
+    expect(await screen.findByText('Slice the cabbage')).toBeInTheDocument();
+    expect(screen.getByText('Estimated, not yet confirmed · For 6 servings')).toBeInTheDocument();
+  });
+
+  it('zeigt auf Englisch ohne übersetzte Inhalte das deutsche Original', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    zeige({}, { sprache: 'en' });
+    fireEvent.click(screen.getByRole('button', { name: 'Check timing' }));
+    expect(await screen.findByText('Rotkohl hobeln')).toBeInTheDocument();
+  });
+});
+
+describe('AblaufPruefen: ohne passenden Ablauf', () => {
+  it('schätzt erst auf ausdrücklichen Wunsch und zeigt danach die Abschnitte', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki({ inputHash: 'alter-stand' }) });
+    let fertig;
+    schaetzeAblaufprofile.mockReturnValue(new Promise((resolve) => { fertig = resolve; }));
+    zeige();
+    oeffne();
+    expect(await screen.findByText('Für diesen Stand des Rezepts gibt es noch keinen Ablauf.')).toBeInTheDocument();
+    expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ablauf schätzen' }));
+    expect(schaetzeAblaufprofile).toHaveBeenCalledWith(['r1']);
+    expect(screen.getByText('Ablauf wird geschätzt …')).toBeInTheDocument();
+
+    fertig({ profile: { r1: { teil: 'ki', ...ki() } }, uebersprungen: [], fehlgeschlagen: [], fehlerGruende: {} });
+    expect(await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl schmoren“' })).toHaveValue('60');
+  });
+
+  it('zeigt bei verworfener Schätzung den Hinweis statt des Knopfs', async () => {
+    ladeAblaufprofil.mockResolvedValue({ fehlversuch: { inputHash: hash, schemaVersion: SCHEMA_VERSION, fehler: 'nach' } });
+    zeige();
+    oeffne();
+    expect(await screen.findByText(/war unbrauchbar und wurde verworfen/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ablauf schätzen' })).not.toBeInTheDocument();
+  });
+
+  it('wird die neue Schätzung verworfen, erscheint derselbe Hinweis', async () => {
+    ladeAblaufprofil.mockResolvedValue(null);
+    schaetzeAblaufprofile.mockResolvedValue({ profile: {}, uebersprungen: [], fehlgeschlagen: ['r1'], fehlerGruende: { r1: 'kiUngueltig' } });
+    zeige();
+    oeffne();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ablauf schätzen' }));
+    expect(await screen.findByText(/war unbrauchbar und wurde verworfen/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ablauf schätzen' })).not.toBeInTheDocument();
+  });
+
+  it('meldet das Tageslimit', async () => {
+    ladeAblaufprofil.mockResolvedValue(null);
+    schaetzeAblaufprofile.mockRejectedValue(Object.assign(new Error('limit'), { code: 'functions/resource-exhausted' }));
+    zeige();
+    oeffne();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ablauf schätzen' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tageslimit für Ablauf-Schätzungen erreicht');
+    expect(screen.getByRole('button', { name: 'Ablauf schätzen' })).toBeEnabled();
+  });
+
+  it('meldet einen Ladefehler und lädt auf Wunsch erneut', async () => {
+    ladeAblaufprofil.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ ki: ki() });
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    zeige();
+    oeffne();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Der Ablauf konnte nicht geladen werden.');
+    fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
+    expect(await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl hobeln“' })).toBeInTheDocument();
+    console.error.mockRestore();
+  });
+});
+
+describe('AblaufPruefen: Sheet', () => {
+  it('schließt mit Escape und gibt den Fokus an den Chip zurück', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    zeige();
+    const chip = screen.getByRole('button', { name: 'Ablauf prüfen' });
+    fireEvent.click(chip);
+    await screen.findByRole('list', { name: 'Abschnitte' });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(chip).toHaveFocus();
+  });
+
+  it('schließt beim Wischen nach unten am Griff, nicht bei einem kurzen Zug', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    zeige();
+    oeffne();
+    await screen.findByRole('list', { name: 'Abschnitte' });
+    const zone = sheet().querySelector('.unten-sheet-ziehzone');
+
+    fireEvent.touchStart(zone, { touches: [{ clientY: 100 }] });
+    fireEvent.touchMove(zone, { touches: [{ clientY: 120 }] });
+    expect(sheet().style.transform).toBe('translateY(20px)');
+    fireEvent.touchEnd(zone);
+    expect(sheet().style.transform).toBe('');
+
+    fireEvent.touchStart(zone, { touches: [{ clientY: 100 }] });
+    fireEvent.touchMove(zone, { touches: [{ clientY: 260 }] });
+    fireEvent.touchEnd(zone);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});

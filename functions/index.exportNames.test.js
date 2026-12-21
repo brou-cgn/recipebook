@@ -98,6 +98,7 @@ const EXPECTED_EXPORTS = [
   'generateAblaufprofile',
   'backfillAblaufprofile',
   'loescheAblaufprofil',
+  'bestaetigeAblaufprofil',
 ];
 
 function loadIndex() {

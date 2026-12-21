@@ -1,7 +1,7 @@
-// Ablaufprofil (docs/vorhaben/abendplaner.md, Paket 6 PR 2): generateAblaufprofile, backfillAblaufprofile und
-// loescheAblaufprofil. Geprüft wird serverseitig: Rolle ab edit, Sichtbarkeit, Tageslimit je geschätztem Rezept,
-// kein KI-Aufruf bei unverändertem Rezept, Verwerfen ungültiger Antworten samt Fehlversuch, und dass die
-// Schätzung den Teil `autor` nie anfasst.
+// Ablaufprofil (docs/vorhaben/abendplaner.md, Paket 6 PR 2 und 3): generateAblaufprofile, backfillAblaufprofile,
+// loescheAblaufprofil und bestaetigeAblaufprofil. Geprüft wird serverseitig: Rolle ab edit, Sichtbarkeit,
+// Tageslimit je geschätztem Rezept, kein KI-Aufruf bei unverändertem Rezept, Verwerfen ungültiger Antworten samt
+// Fehlversuch, dass die Schätzung den Teil `autor` nie anfasst und die Bestätigung nur Minuten ändert.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -122,6 +122,7 @@ function loadHandlers() {
 const auth = (uid) => ({uid, token: {firebase: {sign_in_provider: 'password'}}});
 const call = (uid, data) => handlers.generateAblaufprofile({auth: uid ? auth(uid) : null, data});
 const backfill = (uid, data) => handlers.backfillAblaufprofile({auth: uid ? auth(uid) : null, data});
+const bestaetige = (uid, data) => handlers.bestaetigeAblaufprofil({auth: uid ? auth(uid) : null, data});
 
 const heute = () => new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Berlin'});
 const quotaPfad = (uid) => `aiAblaufprofilLimits/${uid}_${heute()}`;
@@ -183,7 +184,7 @@ const kiTeil = (rezept, extra = {}) => ({
 });
 
 test.beforeEach(() => {
-  userRoles = {'edit-1': 'edit', 'mod-1': 'moderator', 'admin-1': 'admin', 'read-1': 'read'};
+  userRoles = {'edit-1': 'edit', 'edit-2': 'edit', 'mod-1': 'moderator', 'admin-1': 'admin', 'read-1': 'read'};
   setFails = false;
   writes = [];
   quota = {};
@@ -432,4 +433,127 @@ test('loescheAblaufprofil: löscht das Profil nur mit dem Rezept', async () => {
   await handlers.loescheAblaufprofil({params: {recipeId: 'rotkohl'}, data: {before: snap(true), after: snap(false)}});
   assert.deepEqual(writes, [{path: 'ablaufprofile/rotkohl', delete: true}]);
   assert.equal('rotkohl' in store.ablaufprofile, false);
+});
+
+// --- bestaetigeAblaufprofil („Ablauf prüfen“, PR 3) ---
+
+/** Schätzt rotkohl über die Function (Gemini gemockt) und setzt die Zähler zurück. */
+async function mitSchaetzung(id = 'rotkohl', uid = 'edit-1') {
+  await call(uid, {recipeIds: [id]});
+  writes = [];
+  fetchCalls = [];
+  quota = {};
+  return store.ablaufprofile[id].ki;
+}
+
+test('bestaetigeAblaufprofil: lehnt Abgemeldete, ungültige Eingaben, Rollen unter edit und Fremde ab', async () => {
+  await mitSchaetzung();
+  const hash = ablaufInputHash(ROTKOHL);
+  await assert.rejects(() => bestaetige(null, {recipeId: 'rotkohl', inputHash: hash}), (e) => e.code === 'unauthenticated');
+  const ungueltig = [
+    {inputHash: hash},
+    {recipeId: 'a/b', inputHash: hash},
+    {recipeId: 'rotkohl'},
+    {recipeId: 'rotkohl', inputHash: hash, minuten: [15]},
+    {recipeId: 'rotkohl', inputHash: hash, minuten: {a1: 0}},
+    {recipeId: 'rotkohl', inputHash: hash, minuten: {a1: 2881}},
+    {recipeId: 'rotkohl', inputHash: hash, minuten: {a1: 1.5}},
+    {recipeId: 'rotkohl', inputHash: hash, minuten: {a1: '15'}},
+    {recipeId: 'rotkohl', inputHash: hash, minuten: Object.fromEntries(Array.from({length: 16}, (_, i) => [`a${i}`, 5]))},
+  ];
+  for (const data of ungueltig) {
+    await assert.rejects(() => bestaetige('edit-1', data), (e) => e.code === 'invalid-argument', JSON.stringify(data));
+  }
+  // Nur Autor und Admin, wie Ändern in firestore.rules: kein anderes Mitglied, auch kein Moderator.
+  for (const uid of ['read-1', 'ohne-profil', 'edit-2', 'mod-1']) {
+    await assert.rejects(() => bestaetige(uid, {recipeId: 'rotkohl', inputHash: hash}), (e) => e.code === 'permission-denied', uid);
+  }
+  assert.deepEqual(writes, []);
+});
+
+test('bestaetigeAblaufprofil: der Autor ändert nur Minuten, schreibt nur den Teil autor, ohne KI und ohne Limit', async () => {
+  const ki = await mitSchaetzung();
+  const ergebnis = await bestaetige('edit-1', {
+    recipeId: 'rotkohl',
+    inputHash: ablaufInputHash(ROTKOHL),
+    minuten: {a1: 20, a2: 45},
+  });
+
+  assert.equal(fetchCalls.length, 0);
+  assert.deepEqual(quota, {});
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].path, 'ablaufprofile/rotkohl');
+  assert.deepEqual(writes[0].optionen, {merge: true});
+  assert.deepEqual(Object.keys(writes[0].data), ['autor']);
+  const {autor} = writes[0].data;
+  assert.deepEqual({...autor, abschnitte: [], bestaetigtAm: 0}, {
+    abschnitte: [],
+    inputHash: ablaufInputHash(ROTKOHL),
+    portionenBasis: 6,
+    schemaVersion: SCHEMA_VERSION,
+    bestaetigtVon: 'edit-1',
+    bestaetigtAm: 0,
+  });
+  assert.ok(autor.bestaetigtAm > 0);
+  // Nur die Minuten ändern sich; 45 steht nicht im Rezept, also „geschaetzt“. Die Grenze bleibt.
+  assert.deepEqual(autor.abschnitte.map((a) => [a.id, a.minuten, a.quelle, a.wartetHoechstens]), [
+    ['a1', 20, 'geschaetzt', 60], ['a2', 45, 'geschaetzt', 120], ['a3', 5, 'geschaetzt', 120],
+  ]);
+  const ohneMinuten = (abschnitte) => abschnitte.map(({minuten, quelle, ...rest}) => rest);
+  assert.deepEqual(ohneMinuten(autor.abschnitte), ohneMinuten(ki.abschnitte));
+  // Die Schätzung bleibt unverändert daneben stehen.
+  assert.deepEqual(store.ablaufprofile.rotkohl.ki, ki);
+  assert.deepEqual(ergebnis, {profil: {teil: 'autor', ...autor}});
+
+  // Danach gilt die Bestätigung, ohne neue Schätzung.
+  const danach = await call('edit-1', {recipeIds: ['rotkohl']});
+  assert.equal(fetchCalls.length, 0);
+  assert.equal(danach.profile.rotkohl.teil, 'autor');
+  assert.equal(danach.profile.rotkohl.abschnitte[1].minuten, 45);
+});
+
+test('bestaetigeAblaufprofil: ohne Änderung bleibt „rezept“, eine zweite Bestätigung baut auf der ersten auf', async () => {
+  await mitSchaetzung();
+  const hash = ablaufInputHash(ROTKOHL);
+  const erstes = await bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: hash});
+  assert.deepEqual(erstes.profil.abschnitte.map((a) => [a.id, a.minuten, a.quelle]), [
+    ['a1', 15, 'geschaetzt'], ['a2', 60, 'rezept'], ['a3', 5, 'geschaetzt'],
+  ]);
+  await bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: hash, minuten: {a3: 8}});
+  await bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: hash, minuten: {a1: 25}});
+  assert.deepEqual(store.ablaufprofile.rotkohl.autor.abschnitte.map((a) => a.minuten), [25, 60, 8]);
+});
+
+test('bestaetigeAblaufprofil: Admins bestätigen auch fremde Rezepte', async () => {
+  await mitSchaetzung('privat', 'admin-1');
+  const hash = ablaufInputHash(store.recipes.privat);
+  await assert.rejects(() => bestaetige('edit-1', {recipeId: 'privat', inputHash: hash}), (e) => e.code === 'permission-denied');
+  const ergebnis = await bestaetige('admin-1', {recipeId: 'privat', inputHash: hash, minuten: {a2: 70}});
+  assert.equal(ergebnis.profil.bestaetigtVon, 'admin-1');
+  assert.equal(store.ablaufprofile.privat.autor.abschnitte[1].minuten, 70);
+});
+
+test('bestaetigeAblaufprofil: geändertes Rezept, fehlende Schätzung, unbekannter Abschnitt oder Rezept: nichts gespeichert', async () => {
+  const hash = ablaufInputHash(ROTKOHL);
+  await assert.rejects(() => bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: hash}), (e) => e.code === 'failed-precondition');
+  await assert.rejects(() => bestaetige('admin-1', {recipeId: 'weg', inputHash: hash}), (e) => e.code === 'not-found');
+
+  await mitSchaetzung();
+  await assert.rejects(
+      () => bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: hash, minuten: {a9: 10}}),
+      (e) => e.code === 'invalid-argument',
+  );
+  // Die Person hat einen älteren Stand gesehen: Das Rezept wurde seither geändert.
+  await assert.rejects(
+      () => bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: 'alt', minuten: {a1: 10}}),
+      (e) => e.code === 'failed-precondition',
+  );
+  // Das Rezept ist geändert, die Schätzung gehört zum alten Stand.
+  store.recipes.rotkohl = {...ROTKOHL, title: 'Neu'};
+  await assert.rejects(
+      () => bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: ablaufInputHash(store.recipes.rotkohl)}),
+      (e) => e.code === 'failed-precondition',
+  );
+  assert.deepEqual(writes, []);
+  assert.equal(store.ablaufprofile.rotkohl.autor, undefined);
 });

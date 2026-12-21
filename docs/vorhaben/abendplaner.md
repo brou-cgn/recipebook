@@ -4,7 +4,8 @@ Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offe
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 21.12.2026 (Paket 6,
 PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemergt; Modell-Fix aus Paket 3
 vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
-Nachtragen und Löschen, PR #3898 (offen, noch nicht gemergt; Branch `claude/ablaufprofil-schaetzen`)).
+Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
+Branch `claude/ablauf-pruefen`, noch kein PR).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -92,8 +93,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 |---|---|---|
 | Modell-Fix (aus Paket 3 vorgezogen) | `GEMINI_MODEL` `gemini-3.5-flash-lite`, keine Sampling-Parameter, Modell aus der Antwort speichern | PR #3894 gemergt 21.12.2026 (Merge 2df70b1). Paket 3 (Vergleich an echten Importen, Importmodell `gemini-3.8-flash`, `modellAntwort`, Warnung in der Recalc-Mail): PR #3896 gemergt 21.12.2026 (Merge 016e21f), Deploy-Lauf 2259 erfolgreich |
 | Paket 6, PR 1 | Tracker, CLAUDE.md, Schema, strenge Prüfung, Hash, Sicherheitsgrenzen, Firestore-Regel, Tests | PR #3895 gemergt 21.12.2026 (Merge 36c7c5d), Deploy-Lauf 2258 erfolgreich (Branch `claude/ablaufprofil-schema`, Commit 3ef14b9) |
-| Paket 6, PR 2 | Callable zum Schätzen (ab Rolle `edit`, Sichtbarkeit, Tageslimit je Rezept, fail closed, höchstens 20 Rezepte je Aufruf, 4 gleichzeitig, überspringt Rezepte mit geltendem Profil), Prompt mit festem Antwortschema, Nachtrag für Admins wie `backfillWeinprofile`, Profil mit dem Rezept löschen, Namen in `functions/index.exportNames.test.js`, `security.md` | PR #3898 (offen, noch nicht gemergt; Branch `claude/ablaufprofil-schaetzen`, Commit 0cae0fb) |
-| Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); Texte de/en/fr | offen |
+| Paket 6, PR 2 | Callable zum Schätzen (ab Rolle `edit`, Sichtbarkeit, Tageslimit je Rezept, fail closed, höchstens 20 Rezepte je Aufruf, 4 gleichzeitig, überspringt Rezepte mit geltendem Profil), Prompt mit festem Antwortschema, Nachtrag für Admins wie `backfillWeinprofile`, Profil mit dem Rezept löschen, Namen in `functions/index.exportNames.test.js`, `security.md` | PR #3898 gemergt 21.12.2026 (Merge 11a399e), Deploy-Lauf 2261 erfolgreich (Branch `claude/ablaufprofil-schaetzen`, Commit 0cae0fb) |
+| Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); „Ablauf schätzen“ auf Wunsch; alte Minuten als Vorschlag nach einer Rezeptänderung; „Ablaufprofile nachtragen“ für Admins in Einstellungen › KI; Texte de/en/fr | Branch `claude/ablauf-pruefen`, noch kein PR |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
@@ -129,6 +130,33 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Noch ohne Aufrufer in der App: Den Knopf für Admins zum Nachtragen und die Anzeige bringt PR 3. Bis dahin
   entstehen keine KI-Kosten.
 
+### Umsetzungsnotiz PR 3 (21.12.2026)
+
+- `bestaetigeAblaufprofil` (`functions/handlers/ablaufprofil.js`): Eingabe `{recipeId, inputHash, minuten}`. Nur der
+  Autor ab Rolle `edit` und Admins (wie Ändern in `firestore.rules`), nicht Moderatoren. `inputHash` ist der Stand,
+  den die Person gesehen hat; hat sich das Rezept seither geändert oder gibt es keinen geltenden Teil, wird nichts
+  gespeichert (`failed-precondition`). Grundlage ist der geltende Teil (`autor` vor `ki`), geändert werden nur die
+  Minuten genannter Abschnitte (ganze Zahlen 1 bis 2880, unbekannte Abschnitte abgelehnt). Danach prüft
+  `pruefeAblaufprofil` erneut: Stehen geänderte Minuten nicht im Rezept, wird die Quelle `geschaetzt`; umgekehrt hebt
+  die Bestätigung eine Schätzung nicht auf `rezept`. Wartegrenzen bleiben. Geschrieben wird nur `autor` (merge),
+  kein KI-Aufruf, kein Tageslimit.
+- Rezeptansicht: Chip „Ablauf prüfen“ unter „Wein dazu“ (`src/components/AblaufPruefen.js`), nur für Autor und Admin
+  ab Rolle `edit`, nicht auf Freigabe-Seiten, nicht bei Rezepten ohne Schritte oder im Import. Erst das Öffnen liest
+  `ablaufprofile/{id}` (einzeln, `src/utils/ablaufprofil/laden.js`), geschätzt wird nur auf „Ablauf schätzen“.
+  Angezeigt werden je Abschnitt Kurztext (Englisch und Französisch nur mit übersetzten Inhalten, sonst Deutsch),
+  Schritte, Hände bzw. Betreuung, Gerät, „Steht im Rezept“ und das Minutenfeld; dazu Stand (geschätzt oder bestätigt
+  am), Portionen des Profils und der Hinweis aus `istUnsicher`, der beim Tippen mitrechnet. Nach einem verworfenen
+  Versuch erscheint statt des Knopfs ein Hinweis (`hatFehlversuch`, jetzt auch im Client und in `konsistenz.test.js`).
+- Vorschlag nach einer Rezeptänderung: Die Abschnitte einer neuen Schätzung heißen wieder a1, a2 …; die id sagt nichts
+  darüber, ob es derselbe Abschnitt ist. Zugeordnet wird deshalb über den gleichen deutschen Kurztext
+  (`vorschlaegeAusAltemAutor`); heißt ein Abschnitt anders, gibt es keinen Vorschlag.
+- Sheet als eigener Baustein `src/components/UntenSheet.js` (Gestalt und Wischgeste wie „Wein dazu“, Einfahren mit
+  `animation-fill-mode: backwards`, damit die Zugstrecke danach sichtbar wirkt). „Wein dazu“ ist noch nicht umgestellt.
+- Admin: Abschnitt „Ablaufprofile nachtragen“ in Einstellungen › KI (`UebersetzungBackfill` mit `neuText` und
+  `startText`, Aufruf `trageAblaufprofileNach`, 12 Rezepte je Seite). Fehlversuche wiederholt der Knopf nicht.
+- Screenshot-Bildschirm `rezept-ablauf-pruefen` in `scripts/screenshots/capture.js` (legt das Profil der Linsensuppe
+  selbst an und löscht es danach).
+
 ## Offen
 
 1. **Die fünf Rezepttexte** für den Probelauf (Rehrücken nach Alfred Biolek, Fächerkartoffeln mit
@@ -146,12 +174,18 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    dessen Ablauf (Kurztexte und Minuten). IDs lassen sich nicht auflisten.
 6. **Ungeprüft:** welcher Denkaufwand für das Zerlegen reicht (PR 4). `modelVersion` lieferten im Vergleich
    vom 21.12.2026 alle Antworten; fehlt es, bleibt `modellAntwort` null.
+7. **Nachtragen erst nach PR 4 für alle starten:** Eine Schätzung bleibt gültig, bis sich das Rezept ändert. Ein
+   besserer Prompt oder ein anderes Modell aus PR 4 ersetzt vorhandene Teile `ki` deshalb nicht; dafür bräuchte es
+   eine Prompt-Kennung im Teil `ki` (oder eine neue `HASH_KENNUNG`, die auch bestätigte Teile ungültig machte).
+   Entscheidung in PR 4. Bis dahin „Ablauf schätzen“ nur an einzelnen Rezepten (etwa den fünf aus Punkt 1).
+8. **„Wein dazu“ auf `UntenSheet` umstellen** (gleiche Gestalt, heute doppelter Code): eigener kleiner PR, wenn gewünscht.
 
 ## Wichtige Stellen im Code
 
 - `functions/shared/ablaufprofil.js`: Listen, `SICHERHEIT`, `pruefeAblaufprofil`, `ablaufInputHash`, `geltenderTeil`, `hatFehlversuch`, Prompt und Antwortschema
-- `functions/handlers/ablaufprofil.js`: `generateAblaufprofile`, `backfillAblaufprofile`, `loescheAblaufprofil`
-- `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`
+- `functions/handlers/ablaufprofil.js`: `generateAblaufprofile`, `backfillAblaufprofile`, `bestaetigeAblaufprofil`, `loescheAblaufprofil`
+- `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`; `anzeige.js` (Texte, Vorschläge), `callables.js`, `laden.js`
+- `src/components/AblaufPruefen.js`, `src/components/UntenSheet.js`, Texte `src/i18n/texte/ablauf.js`
 - `functions/shared/geminiConfig.js`: `GEMINI_MODELLE`, `modellFuer`, `denkEinstellung`, `antwortendesModell`
 - Vorbild: `functions/shared/weinprofil.js`, `functions/handlers/weinbegleitung.js` (`generateWeinprofile`, `backfillWeinprofile`)
 - `functions/shared/kochdauer.js`, `src/utils/kochdauer.js`: `kochdauer` (bleibt unverändert)
