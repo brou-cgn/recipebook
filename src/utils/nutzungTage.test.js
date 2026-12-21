@@ -114,7 +114,7 @@ describe('nutzungTage – Zeilen', () => {
       'rezepte.perLink.instagram': 2, 'rezepte.perLink.web': 1, 'importFehler.ohneLink': 3, 'importFehler.tiktok': 1,
     });
     expect(wertDerZeile(zeileMitLabel('davon per Link'), dok)).toBe(3);
-    expect(wertDerZeile(zeileMitLabel('Importfehler (Teilbild)'), dok)).toBe(4);
+    expect(wertDerZeile(zeileMitLabel('Importfehler'), dok)).toBe(4);
   });
 
   it('jede Zeile zeigt auf einen Zähler, den der Nachtlauf schreibt', () => {
