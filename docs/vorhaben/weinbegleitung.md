@@ -420,7 +420,7 @@ Nachtrag KI-Modell (21.12.2026, Tech-Check F29, Paket 3): Entscheidung des Eigen
 angefragte Modell, das antwortende steht daneben in `modellAntwort` (null, wenn die Antwort keins nennt).
 PR #3894 hatte in `modell` das antwortende gespeichert; seit dessen Deploy sind beide gleich
 (`gemini-3.5-flash-lite`), vorhandene Profile bleiben also richtig. Die Anfrage setzt die Denkstufe
-ausdrücklich (MINIMAL). Der Weinprofil-Einblick zeigt weiter `modell`. Branch `claude/ki-modell-f29` (noch kein PR).
+ausdrücklich (MINIMAL). Der Weinprofil-Einblick zeigt weiter `modell`. PR #3896 (offen, noch nicht gemergt; Branch `claude/ki-modell-f29`, Commit 4050ffc).
 
 ## Offen
 

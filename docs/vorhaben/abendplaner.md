@@ -82,7 +82,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Modell-Fix (aus Paket 3 vorgezogen) | `GEMINI_MODEL` `gemini-3.5-flash-lite`, keine Sampling-Parameter, Modell aus der Antwort speichern | PR #3894 gemergt 21.12.2026 (Merge 2df70b1). Paket 3 (Vergleich an echten Importen, Importmodell `gemini-3.8-flash`, `modellAntwort`, Warnung in der Recalc-Mail): Branch `claude/ki-modell-f29` (noch kein PR) |
+| Modell-Fix (aus Paket 3 vorgezogen) | `GEMINI_MODEL` `gemini-3.5-flash-lite`, keine Sampling-Parameter, Modell aus der Antwort speichern | PR #3894 gemergt 21.12.2026 (Merge 2df70b1). Paket 3 (Vergleich an echten Importen, Importmodell `gemini-3.8-flash`, `modellAntwort`, Warnung in der Recalc-Mail): PR #3896 (offen, noch nicht gemergt; Branch `claude/ki-modell-f29`, Commit 4050ffc) |
 | Paket 6, PR 1 | Tracker, CLAUDE.md, Schema, strenge Prüfung, Hash, Sicherheitsgrenzen, Firestore-Regel, Tests | PR #3895 (offen, noch nicht gemergt; Branch `claude/ablaufprofil-schema`, Commit 3ef14b9) |
 | Paket 6, PR 2 | Callable zum Schätzen (ab Rolle `edit`, Sichtbarkeit, Tageslimit je Rezept, fail closed, höchstens 20 Rezepte je Aufruf, 4 gleichzeitig, überspringt Rezepte mit geltendem Profil), Prompt mit festem Antwortschema, Nachtrag für Admins wie `backfillWeinprofile`, Profil mit dem Rezept löschen, Namen in `functions/index.exportNames.test.js`, `security.md` | offen |
 | Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); Texte de/en/fr | offen |
