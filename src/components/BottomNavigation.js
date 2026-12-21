@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { flaecheLesen, kannMorphen, morphStarten, morphTiming, tabsLesen } from './bottomNavMorph';
+import { flaecheLesen, kannMorphen, morphStarten, morphTiming, tabsLesen, uebergangMelden } from './bottomNavMorph';
 import './BottomNavigation.css';
 import { DEFAULT_BUTTON_ICONS, getButtonIcons, getDarkModePreference, getEffectiveIcon } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
@@ -276,6 +276,8 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
     const animations = morphStarten(layer, { von, nach, timing: morphTiming() });
     const run = { animations };
     morphRunRef.current = run;
+    // Seiten mit teurem Laden (Startseite) warten darauf (Tech-Check P33)
+    uebergangMelden(animations);
     // Die runden Knöpfe der Pillen-Seiten wachsen mit (BottomNavigation.css)
     if (isPillMode) document.documentElement.setAttribute('data-bottom-nav-morph', 'pill');
     setMorph({ ziel, laeuft: true });

@@ -7,7 +7,7 @@ import StartseitenKarussell from './StartseitenKarussell';
 import FuerDichEntdecktKachel from './FuerDichEntdecktKachel';
 import { getDiscoverTopicInfo, readCachedDiscoverTopicInfo } from '../utils/discoverTopics';
 import { findFuerDichEntdecktList, isFuerDichEntdecktList, hideExpiredCarriedRecipes } from '../utils/fuerDichEntdeckt';
-import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference, getGroupStatusThresholds, getMaxKandidatenSchwelle, getStartseitenKandidatenLeertext, DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT, DEFAULT_MAX_KANDIDATEN_SCHWELLE, getAlltagsklassikerLeertext, DEFAULT_ALLTAGSKLASSIKER_LEERTEXT } from '../utils/customLists';
+import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference, getMaxKandidatenSchwelle, getStartseitenKandidatenLeertext, DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT, DEFAULT_MAX_KANDIDATEN_SCHWELLE, getAlltagsklassikerLeertext, DEFAULT_ALLTAGSKLASSIKER_LEERTEXT } from '../utils/customLists';
 import { getAllMembersSwipeFlagDocsForList, getSwipeFlagDocsByRecipeForUser } from '../utils/recipeSwipeFlags';
 import { isBase64Image } from '../utils/imageUtils';
 import { calculateRecipeSortIndex, buildNutritionReferenceIndex, createSeasonLookup, sortRecipesBySortIndex } from '../utils/recipeSortIndex';
@@ -19,6 +19,7 @@ import startseiteTexte from '../i18n/texte/startseite';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import useListenName from '../hooks/useListenName';
 import useFavoritenIds from '../hooks/useFavoritenIds';
+import useSitzungsWert, { useNachUebergang } from '../hooks/useSitzungsWert';
 
 const TRENDING_DAYS = 7;
 const TRENDING_TOP = 10;
@@ -29,6 +30,8 @@ const KOCHIDEEN_KARUSSELL_MAX = 6;
 const SORT_STORAGE_KEY = 'recipebook_active_sort';
 const KEINE_KOCHDATEN = new Map();
 const KEINE_SAISONEINTRAEGE = [];
+const KEINE_VORSCHLAEGE = [];
+const KEINE_FLAGS = {};
 
 function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], groups = [], groupsLoading = false, onCreateInspirationList, onSelectExistingInspirationList, onAssignEverydayClassicsList, onOpenPrivateListRecipes, onOpenSeasonalRecipes, onOpenInteractiveList, onAddRecipe, onCarouselsLoadedChange, cookDatesMap = KEINE_KOCHDATEN, cookDatesLoaded = true, seasonMatrixEntries = KEINE_SAISONEINTRAEGE, seasonMatrixLoaded = true }) {
   // Texte der Startseite (Mehrsprachigkeit PR 6e)
@@ -43,74 +46,54 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
     () => buildNutritionReferenceIndex(nutritionReferenceRows),
     [nutritionReferenceRows]
   );
-  const [topRecipes, setTopRecipes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
   const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
   const [isCreatingInspiration, setIsCreatingInspiration] = useState(false);
   const [fabPressed, setFabPressed] = useState(false);
-  const [buttonIconsLoaded, setButtonIconsLoaded] = useState(false);
   const [showInspirationPicker, setShowInspirationPicker] = useState(false);
   const [showAlltagsklassikerPicker, setShowAlltagsklassikerPicker] = useState(false);
   const [isAssigningAlltagsklassiker, setIsAssigningAlltagsklassiker] = useState(false);
-  const [cuisineProposals, setCuisineProposals] = useState([]);
 
-  // State for Gemeinsame Kandidaten carousel
-  const [allMembersFlagDocs, setAllMembersFlagDocs] = useState({});
-  const [, setGroupThresholds] = useState({});
-  const [maxKandidatenSchwelle, setMaxKandidatenSchwelle] = useState(DEFAULT_MAX_KANDIDATEN_SCHWELLE);
-  const [kandidatenLoading, setKandidatenLoading] = useState(true);
-  const [kandidatenLeertext, setKandidatenLeertext] = useState(DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT);
-  const [alltagsklassikerLeertextValue, setAlltagsklassikerLeertextValue] = useState(DEFAULT_ALLTAGSKLASSIKER_LEERTEXT);
+  // Was die Startseite selbst lädt, merkt sie sich für die Sitzung und frischt es erst nach dem Übergang der Bottom
+  // Bar auf (Tech-Check P33): Beim Wechsel zur Küche liefen sonst alle Abfragen samt Offline-Cache, während die
+  // Pille zur Leiste wird, und sie stand still. Ab dem zweiten Besuch steht der letzte Stand sofort da.
+  const nachUebergang = useNachUebergang();
+  const sitzung = currentUser?.id || 'gast';
 
-  useEffect(() => {
-    let cancelled = false;
-    const fetchTrending = async () => {
-      try {
-        const calls = await getRecentRecipeCalls(TRENDING_DAYS);
-        if (cancelled) return;
-        const callCounts = new Map();
-        calls.forEach(call => {
-          if (call.recipeId) {
-            callCounts.set(call.recipeId, (callCounts.get(call.recipeId) || 0) + 1);
-          }
-        });
-        const top = recipes
-          .filter(r => callCounts.has(r.id))
-          .map(r => ({ recipe: r, count: callCounts.get(r.id) }))
-          .sort((a, b) => b.count - a.count)
-          .slice(0, TRENDING_TOP)
-          .map(item => item.recipe);
-        setTopRecipes(top);
-      } catch (error) {
-        console.error('Fehler beim Laden der Trendrezepte:', error);
-      } finally {
-        if (!cancelled) setLoading(false);
+  // Im Trend: Aufrufe je Rezept der letzten Tage (die Rezepte selbst kommen aus den Props)
+  const trend = useSitzungsWert(`${sitzung}:trend`, async () => {
+    let calls;
+    try {
+      calls = await getRecentRecipeCalls(TRENDING_DAYS);
+    } catch (error) {
+      console.error('Fehler beim Laden der Trendrezepte:', error);
+      throw error;
+    }
+    const callCounts = new Map();
+    calls.forEach(call => {
+      if (call.recipeId) {
+        callCounts.set(call.recipeId, (callCounts.get(call.recipeId) || 0) + 1);
       }
-    };
-    fetchTrending();
-    return () => { cancelled = true; };
-  }, [recipes]);
+    });
+    return callCounts;
+  }, { bereit: nachUebergang, fehlerWert: new Map() });
+  const loading = !trend.geladen;
+  const topRecipes = useMemo(() => {
+    const callCounts = trend.wert;
+    if (!callCounts) return [];
+    return recipes
+      .filter(r => callCounts.has(r.id))
+      .map(r => ({ recipe: r, count: callCounts.get(r.id) }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, TRENDING_TOP)
+      .map(item => item.recipe);
+  }, [recipes, trend.wert]);
 
-  // Load button icons on mount
-  useEffect(() => {
-    const loadIcons = async () => {
-      try {
-        const icons = await getButtonIcons();
-        setButtonIcons(icons);
-      } catch (error) {
-        // Keep default values if loading fails
-      } finally {
-        setButtonIconsLoaded(true);
-      }
-    };
-    loadIcons();
-  }, []);
+  const icons = useSitzungsWert(`${sitzung}:icons`, getButtonIcons, { bereit: nachUebergang, fehlerWert: DEFAULT_BUTTON_ICONS });
+  const buttonIcons = icons.wert || DEFAULT_BUTTON_ICONS;
+  const buttonIconsLoaded = icons.geladen;
 
-  // Load alltagsklassiker empty-state text on mount
-  useEffect(() => {
-    getAlltagsklassikerLeertext().then(setAlltagsklassikerLeertextValue).catch(() => {});
-  }, []);
+  const alltagsklassikerLeertext = useSitzungsWert(`${sitzung}:alltagsklassikerLeertext`, getAlltagsklassikerLeertext, { bereit: nachUebergang });
+  const alltagsklassikerLeertextValue = alltagsklassikerLeertext.wert || DEFAULT_ALLTAGSKLASSIKER_LEERTEXT;
 
   // Listen for dark mode changes
   useEffect(() => {
@@ -141,49 +124,15 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
     return privateListsForCurrentUser.find(g => g.id === listId) || null;
   }, [privateListsForCurrentUser, currentUser?.defaultEverydayClassicsListId]);
 
-  useEffect(() => {
-    if (!currentUser?.kuecheFab) {
-      setCuisineProposals([]);
-      return;
-    }
-    getCuisineProposals().then((proposals) => {
-      setCuisineProposals(proposals);
-    }).catch((error) => {
+  const vorschlaege = useSitzungsWert(currentUser?.kuecheFab ? `${sitzung}:kulinarikVorschlaege` : null, async () => {
+    try {
+      return await getCuisineProposals();
+    } catch (error) {
       console.error('Fehler beim Laden der Kulinariktypen-Vorschläge', error);
-      setCuisineProposals([]);
-    });
-  }, [currentUser]);
-
-  // Load settings and swipe flags for Gemeinsame Kandidaten carousel in parallel.
-  // Settings are fetched unconditionally; swipe flags require defaultWebImportList.
-  // Starting both at the same time reduces total wait to max(settingsTime, swipeFlagsTime).
-  useEffect(() => {
-    let cancelled = false;
-    setKandidatenLoading(true);
-    const memberIds = defaultWebImportList ? (Array.isArray(defaultWebImportList.memberIds) ? defaultWebImportList.memberIds : []) : [];
-    const allMemberIds = defaultWebImportList?.ownerId
-      ? [...new Set([defaultWebImportList.ownerId, ...memberIds])]
-      : memberIds;
-    const swipeFlagsPromise = defaultWebImportList && allMemberIds.length > 0
-      ? getAllMembersSwipeFlagDocsForList(defaultWebImportList.id, allMemberIds)
-      : Promise.resolve({});
-    Promise.all([
-      Promise.all([getGroupStatusThresholds(), getMaxKandidatenSchwelle(), getStartseitenKandidatenLeertext()]),
-      swipeFlagsPromise,
-    ]).then(([[thresholds, schwelle, leertext], flagDocs]) => {
-      if (cancelled) return;
-      setGroupThresholds(thresholds);
-      setMaxKandidatenSchwelle(schwelle);
-      setKandidatenLeertext(leertext);
-      setAllMembersFlagDocs(flagDocs);
-      setKandidatenLoading(false);
-    }).catch(() => {
-      if (cancelled) return;
-      setKandidatenLoading(false);
-    });
-    return () => { cancelled = true; };
-  }, [defaultWebImportList]);
-
+      throw error;
+    }
+  }, { bereit: nachUebergang, fehlerWert: [] });
+  const cuisineProposals = vorschlaege.wert || KEINE_VORSCHLAEGE;
 
   // Compute list member IDs for the default web import list
   const listMemberIds = useMemo(() => {
@@ -193,6 +142,27 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
       ? [...new Set([defaultWebImportList.ownerId, ...memberIds])]
       : memberIds;
   }, [defaultWebImportList]);
+
+  // Gemeinsame Kandidaten: Einstellungen und die Swipe-Flags aller Mitglieder der Inspirationsliste, parallel geladen
+  // (Dauer = die längere der beiden Abfragen). Neu geladen wird bei einer anderen Liste oder anderen Mitgliedern.
+  const kandidatenListeId = defaultWebImportList?.id || '';
+  const kandidatenMitglieder = listMemberIds.join(',');
+  const kandidaten = useSitzungsWert(`${sitzung}:kandidaten:${kandidatenListeId}:${kandidatenMitglieder}`, async () => {
+    const swipeFlagsPromise = kandidatenListeId && listMemberIds.length > 0
+      ? getAllMembersSwipeFlagDocsForList(kandidatenListeId, listMemberIds)
+      : Promise.resolve({});
+    const [[schwelle, leertextWert], flagDocs] = await Promise.all([
+      Promise.all([getMaxKandidatenSchwelle(), getStartseitenKandidatenLeertext()]),
+      swipeFlagsPromise,
+    ]);
+    return { schwelle, leertext: leertextWert, flagDocs };
+  }, { bereit: nachUebergang, fehlerWert: {} });
+  const kandidatenLoading = !kandidaten.geladen;
+  const allMembersFlagDocs = kandidaten.wert?.flagDocs || KEINE_FLAGS;
+  const maxKandidatenSchwelle = kandidaten.wert && 'schwelle' in kandidaten.wert
+    ? kandidaten.wert.schwelle
+    : DEFAULT_MAX_KANDIDATEN_SCHWELLE;
+  const kandidatenLeertext = kandidaten.wert?.leertext || DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT;
 
   // All recipes belonging to the default web import list
   const allListRecipes = useMemo(() => {
@@ -231,17 +201,14 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   const fuerDichEntdecktTitle = listThemeTitle || topicInfo.beschreibung;
 
   // Eigene Swipe-Flags, nur nötig wenn die Liste übernommene Kandidaten trägt.
-  const [fuerDichSwipeDocs, setFuerDichSwipeDocs] = useState(null);
   const fuerDichHasCarried = (fuerDichEntdecktList?.carriedRecipeIds?.length || 0) > 0;
-  useEffect(() => {
-    let cancelled = false;
-    setFuerDichSwipeDocs(null);
-    if (!fuerDichEntdecktList || !fuerDichHasCarried || !currentUser?.id) return undefined;
-    getSwipeFlagDocsByRecipeForUser(currentUser.id, fuerDichEntdecktList.id).then((docs) => {
-      if (!cancelled) setFuerDichSwipeDocs(docs);
-    });
-    return () => { cancelled = true; };
-  }, [fuerDichEntdecktList?.id, fuerDichHasCarried, currentUser?.id]);
+  const fuerDichListeId = fuerDichEntdecktList?.id || '';
+  const fuerDichSwipe = useSitzungsWert(
+    fuerDichListeId && fuerDichHasCarried && currentUser?.id ? `${sitzung}:fuerDichSwipe:${fuerDichListeId}` : null,
+    () => getSwipeFlagDocsByRecipeForUser(currentUser.id, fuerDichListeId),
+    { bereit: nachUebergang },
+  );
+  const fuerDichSwipeDocs = fuerDichSwipe.wert || null;
 
   const fuerDichEntdecktRecipes = useMemo(() => {
     if (!fuerDichEntdecktList) return [];

@@ -365,6 +365,23 @@ describe('BottomNavigation – Übergang Leiste <-> Pille', () => {
     laeufe.forEach((lauf) => expect(lauf.cancel).toHaveBeenCalled());
   });
 
+  test('meldet den Übergang: Seiten mit teurem Laden warten bis zu seinem Ende (Tech-Check P33)', async () => {
+    const { nachUebergang } = jest.requireActual('./bottomNavMorph');
+    const { rerender } = render(
+      <BottomNavigation tabs={allTabs} activeKey="recipes" isVisible onSelect={() => {}} />
+    );
+    // Zur Küche: die Pille wird zur Leiste
+    rerender(<BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />);
+    let fertig = false;
+    nachUebergang().then(() => { fertig = true; });
+    await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 60); }); });
+    expect(fertig).toBe(false);
+
+    await beenden();
+    await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 60); }); });
+    expect(fertig).toBe(true);
+  });
+
   test('am Ende bricht er die Animationen erst ab, wenn die Ebene schon unsichtbar ist (sonst blitzt sie)', async () => {
     const { container, rerender } = render(
       <BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />

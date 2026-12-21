@@ -1,4 +1,6 @@
-import { clipForm, federVerlauf, flaecheLesen, kannMorphen, morphStarten, morphTiming, tabsLesen } from './bottomNavMorph';
+import {
+  clipForm, federVerlauf, flaecheLesen, kannMorphen, morphStarten, morphTiming, nachUebergang, tabsLesen, uebergangMelden,
+} from './bottomNavMorph';
 
 const rect = (left, top, width, height) => ({
   left, top, width, height, right: left + width, bottom: top + height, x: left, y: top,
@@ -126,5 +128,69 @@ describe('bottomNavMorph – morphStarten', () => {
     expect(icon.optionen).toEqual({ duration: 660, easing: 'linear(0, 1)', fill: 'both' });
     // Das Label übernimmt die Schrift des Ziels (Knopf-Schrift statt Body-Schrift)
     expect(ebene.querySelector('.bottom-navigation-morph__label').style.fontFamily).toBe('Arial');
+  });
+});
+
+// Seiten mit teurem Laden warten auf das Ende des Übergangs (Tech-Check P33)
+describe('bottomNavMorph – nachUebergang', () => {
+  const offen = () => {
+    let fertig;
+    let abbrechen;
+    const finished = new Promise((resolve, reject) => { fertig = resolve; abbrechen = reject; });
+    return { finished, fertig, abbrechen };
+  };
+  const erledigt = async (versprechen, ms = 50) => {
+    let fertig = false;
+    versprechen.then(() => { fertig = true; });
+    // Microtasks, ein Bild und das setTimeout danach
+    await new Promise((resolve) => { setTimeout(resolve, ms); });
+    return fertig;
+  };
+
+  test('löst ohne laufenden Übergang sofort ein', async () => {
+    const a = offen();
+    uebergangMelden([a]);
+    a.fertig();
+    await erledigt(Promise.resolve());
+    await expect(erledigt(nachUebergang())).resolves.toBe(true);
+  });
+
+  test('wartet, bis alle Animationen des Übergangs fertig sind', async () => {
+    const a = offen();
+    const b = offen();
+    uebergangMelden([a, b]);
+    const warten = nachUebergang();
+    a.fertig();
+    expect(await erledigt(warten)).toBe(false);
+    b.fertig();
+    expect(await erledigt(warten)).toBe(true);
+  });
+
+  test('ein abgebrochener Übergang zählt als beendet', async () => {
+    const a = offen();
+    uebergangMelden([a]);
+    const warten = nachUebergang();
+    a.abbrechen(new Error('AbortError'));
+    expect(await erledigt(warten)).toBe(true);
+  });
+
+  test('ein neuer Übergang ersetzt den alten; gewartet wird auf den neuen', async () => {
+    const alt = offen();
+    const neu = offen();
+    uebergangMelden([alt]);
+    uebergangMelden([neu]);
+    const warten = nachUebergang();
+    alt.abbrechen(new Error('AbortError'));
+    expect(await erledigt(warten)).toBe(false);
+    neu.fertig();
+    expect(await erledigt(warten)).toBe(true);
+  });
+
+  test('wartet höchstens die Frist, falls kein Ende kommt', async () => {
+    const a = offen();
+    uebergangMelden([a]);
+    const warten = nachUebergang(20);
+    expect(await erledigt(warten, 300)).toBe(true);
+    a.fertig();
   });
 });
