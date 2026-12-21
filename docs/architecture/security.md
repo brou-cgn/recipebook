@@ -64,6 +64,7 @@ Quelle ist immer `firestore.rules` bzw. `storage.rules`; diese Tabelle gibt den 
 | `aiScanLimits` | `edit`+ | Admin |
 | `aiNutritionLimits`, `aiRephraseLimits`, `aiVersionLimits`, `aiWeinprofilLimits`, `aiTitelUebersetzungLimits`, `aiInhaltUebersetzungLimits`, `aiListenUebersetzungLimits`, `importSweeperLimits` | niemand | niemand (nur Cloud Function) |
 | `rezeptUebersetzungen` | Mitglieder und Nutzer ohne Profil (nicht anonym), nur einzeln (`get`), kein Auflisten | niemand (nur Cloud Function: `uebersetzeRezeptInhalt`, `backfillInhaltUebersetzungen`; Mehrsprachigkeit) |
+| `ablaufprofile` | Mitglieder und Nutzer ohne Profil (nicht anonym), nur einzeln (`get`), kein Auflisten; wie bei `rezeptUebersetzungen` liest, wer die ID eines privaten Rezepts kennt, dessen Ablauf (Kurztexte der Abschnitte und Minuten) | niemand (nur Cloud Functions, ab Abendplaner Paket 6 PR 2; Teil `ki` die Schätzung, Teil `autor` die Bestätigung des Autors) |
 | `jobRequests`, `invitations` | niemand (nur Cloud Functions) | niemand |
 | `appConfig/firestoreInventory` | niemand (nur Cloud Functions; Vergleichsstand für den Bestand je Collection im Nährwert-Recalc-Bericht, nur Dokumentenzahlen je Tag) | niemand |
 | `failedWebImports` | Admin | Anlegen: `isAnyUser()`; sonst Admin |

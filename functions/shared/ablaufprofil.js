@@ -1,0 +1,435 @@
+/**
+ * Ablaufprofil je Rezept (Paket 6 im Fahrplan zum Abendplaner, Tracker docs/vorhaben/abendplaner.md):
+ * Wertelisten, Schrittnummern, inputHash, die strenge Prüfung der KI-Antwort und die Grenzen für
+ * ungekühlte Wartezeiten. Das Profil liegt in `ablaufprofile/{recipeId}` und wird nur von Cloud
+ * Functions geschrieben: die Schätzung im Teil `ki`, die Bestätigung des Autors im Teil `autor`.
+ *
+ * Dieselben Listen, dieselbe Hash-Eingabe, dieselben Grenzen und dieselbe Wahl des geltenden Teils
+ * stehen im Client in src/utils/ablaufprofil/; src/utils/ablaufprofil/konsistenz.test.js prüft die
+ * Gleichheit. Deshalb hier nur node:crypto und keine Firebase-Module: der Client-Test lädt die Datei.
+ */
+
+const crypto = require('crypto');
+const {SPRACHEN} = require('./sprachen');
+
+const SCHEMA_VERSION = 1;
+
+// Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung,
+// und alle Profile gelten als veraltet.
+const HASH_KENNUNG = 'ablaufprofil-v1';
+
+// Wer muss während eines Abschnitts ohne Hände in der Nähe sein? Mit Händen immer „dauernd“.
+const BETREUUNG = ['keine', 'ab_und_zu', 'dauernd'];
+// Brenner, Pürierstab, Mixer und Ähnliches zählen als „keins“: Sie blockieren keinen Platz.
+const GERAETE = ['ofen', 'herd', 'kuehlschrank', 'keins'];
+// Nur beim Ofen: Ob zwei Gerichte gleichzeitig hineinpassen, hängt auch an der Heizart.
+const HEIZARTEN = ['ober_unterhitze', 'umluft', 'grill'];
+// Kurzer Handgriff am Anfang oder Ende eines Abschnitts ohne Hände, feste Liste statt Freitext.
+const GRIFFE = ['einschieben', 'herausnehmen', 'vom_herd', 'abseihen', 'kalt_stellen', 'bepinseln', 'umruehren'];
+// Lebensmittelgruppen, für die der Code die ungekühlte Wartezeit begrenzt (SICHERHEIT unten).
+const EMPFINDLICH = ['gefluegel', 'hackfleisch', 'fisch', 'ei', 'sahne'];
+const QUELLEN = ['rezept', 'geschaetzt'];
+
+const MAX_ABSCHNITTE = 15;
+const MINUTEN_MIN = 1;
+const MINUTEN_MAX = 2880;
+const WARTEN_MAX = 2880;
+const GRAD_MIN = 50;
+const GRAD_MAX = 300;
+const KURZ_MAX = 40;
+const ID_MUSTER = /^[a-z][a-z0-9]{0,7}$/;
+
+// Portionen ohne gültige Angabe: wie überall in der App (MenuDetail.js: recipe.portionen || 4).
+const STANDARD_PORTIONEN = 4;
+
+/**
+ * Höchstens so viele Minuten darf das Ergebnis eines Abschnitts ungekühlt warten. Die Grenze setzt
+ * der Code, nicht die KI. BfR und BZfE nennen keine Minuten je Lebensmittelgruppe; die Werte sind
+ * die Lesart dieser Stellen (Entscheidung des Eigentümers am 21.12.2026):
+ * - BfR, FAQ „Lebensmittelinfektionen im Privathaushalt“ (22.08.2024): Eierspeisen „unverzüglich
+ *   verzehren oder bei maximal 7 °C im Kühlschrank aufbewahren“, also 0 Minuten bei rohem Ei;
+ *   warme Speisen heiß halten oder „innerhalb von wenigen Stunden auf unter 7 °C abkühlen“.
+ * - BfR, Verbrauchertipps bakterielle Toxine (2020): leicht Verderbliches und Erhitztes „nicht
+ *   längere Zeit“ zwischen 7 und 60 °C; Stellungnahme 037/2020: vier Stunden ohne
+ *   Temperaturkontrolle sind „keine akzeptable Alternative“. Daher 120 Minuten.
+ * - BZfE, Hygiene (Stand 13.08.2026): Fleisch, Fisch und Sahne enthalten viel Eiweiß, Bakterien
+ *   vermehren sich darin besser.
+ */
+const SICHERHEIT = {
+  ROHES_EI: 0,
+  UNGEKUEHLT: 120,
+};
+
+// Zutaten, bei denen mindestens ein Abschnitt die Gruppe tragen muss, sonst wird das Profil
+// verworfen. Bewusst eng gefasst: Ein Fehlalarm kostet eine verworfene Schätzung. Rohes Ei fehlt
+// mit Absicht: Eier im Kuchenteig sind nach dem Backen kein rohes Ei mehr.
+const ZUTATEN_HINWEISE = {
+  gefluegel: /h(?:ä|ae|ü|ue)hnchen|huhn\b|h(?:ü|ue)hner(?:brust|keule|schenkel|fleisch|leber|herz)|\b(?:puten|enten|g(?:ä|ae)nse)|\b(?:pute|ente|gans)\b|truthahn|gefl(?:ü|ue)gel|chicken|stubenk(?:ü|ue)ken|wachtel/,
+  hackfleisch: /(?:^|[^a-zäöüß])(?:rinder|schweine|lamm|kalbs|puten|gefl(?:ü|ue)gel)?hack(?:fleisch)?\b|gemischtes hack|faschiert|\bmett\b|br(?:ä|ae)t\b/,
+  fisch: /lachs|forelle|kabeljau|dorsch|zander|thunfisch|makrele|hering|scholle|seezunge|heilbutt|wolfsbarsch|dorade|rotbarsch|saibling|karpfen|garnele|krabbe|shrimp|scampi|gambas|hummer|muschel|tintenfisch|calamar|oktopus|\bfisch(?:filets?)?\b/,
+  sahne: /sahne|\brahm\b|sauerrahm|cr(?:è|e)me double/,
+};
+// Zeilen, die zwar so heißen, aber kein frisches Lebensmittel der Gruppe sind.
+const ZUTATEN_AUSNAHMEN = /br(?:ü|ue)he|fond\b|bouillon|br(?:ü|ue)hw(?:ü|ue)rfel|sauce|so(?:ß|ss)e|paste|pulver|w(?:ü|ue)rze\b|gew(?:ü|ue)rz(?!t)|chips|sahnesteif|meerrettich|wachtelei|h(?:ü|ue)hnerei|lachsschinken|nudeln|kokos|soja|hafer|vegan|pflanzlich/;
+
+// Zeitangabe in einem Schritt, wie bei den Schritt-Timern (TIME_REGEX_SOURCE in RecipeDetail.js),
+// dazu Spannen („50–60 Minuten“).
+const ZEIT_IM_SCHRITT = /(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|—|bis)\s*(\d+(?:[.,]\d+)?))?\s*(stunden?|std\.?|h\b|minuten?|min\.?)/gi;
+
+/**
+ * Text eines Zutaten- oder Schritt-Eintrags (String oder {type, text}).
+ * @param {*} eintrag
+ * @return {string}
+ */
+function eintragText(eintrag) {
+  if (typeof eintrag === 'string') return eintrag.trim();
+  if (eintrag && typeof eintrag.text === 'string') return eintrag.text.trim();
+  return '';
+}
+
+const istUeberschrift = (eintrag) => Boolean(eintrag) && typeof eintrag === 'object' && eintrag.type === 'heading';
+const istSignatur = (eintrag) => Boolean(eintrag) && typeof eintrag === 'object' && eintrag.isAuthorSignature === true;
+
+/**
+ * Zubereitung als Folge von Überschriften und Schritten, ohne leere Einträge und ohne den
+ * Signature-Satz (isAuthorSignature, src/utils/signatureStep.js).
+ * @param {object} rezept
+ * @return {Array<{art: ('ueberschrift'|'schritt'), text: string, nr?: number}>} Schritte mit Nummer ab 1
+ */
+function zubereitung(rezept) {
+  const liste = Array.isArray(rezept?.steps) ? rezept.steps : [];
+  let nr = 0;
+  const ergebnis = [];
+  for (const eintrag of liste) {
+    const text = eintragText(eintrag);
+    if (!text || istSignatur(eintrag)) continue;
+    if (istUeberschrift(eintrag)) {
+      ergebnis.push({art: 'ueberschrift', text});
+    } else {
+      nr += 1;
+      ergebnis.push({art: 'schritt', text, nr});
+    }
+  }
+  return ergebnis;
+}
+
+/**
+ * Nummerierte Schritte: Nummer = Position unter den Schritten, Überschriften zählen nicht mit
+ * (wie die Schrittliste und der Kochmodus der App).
+ * @param {object} rezept
+ * @return {Array<{nr: number, text: string}>}
+ */
+function nummerierteSchritte(rezept) {
+  return zubereitung(rezept).filter((eintrag) => eintrag.art === 'schritt').map(({nr, text}) => ({nr, text}));
+}
+
+/**
+ * Portionen, für die das Profil gilt. Umrechnen auf andere Portionen tut der Client.
+ * @param {object} rezept
+ * @return {number}
+ */
+function portionenBasis(rezept) {
+  const portionen = Number(rezept?.portionen);
+  return Number.isFinite(portionen) && portionen > 0 ? portionen : STANDARD_PORTIONEN;
+}
+
+/**
+ * Eingabe des inputHash: Titel, Zutaten-Texte, Zubereitung mit Überschriften, Portionen.
+ * Muss Zeichen für Zeichen der Client-Fassung entsprechen.
+ * @param {object} rezept
+ * @return {string}
+ */
+function ablaufHashEingabe(rezept) {
+  return JSON.stringify([
+    HASH_KENNUNG,
+    typeof rezept?.title === 'string' ? rezept.title.trim() : '',
+    (Array.isArray(rezept?.ingredients) ? rezept.ingredients : []).map(eintragText).filter(Boolean),
+    zubereitung(rezept).map(({art, text}) => [art === 'ueberschrift' ? 'h' : 's', text]),
+    portionenBasis(rezept),
+  ]);
+}
+
+/**
+ * @param {object} rezept
+ * @return {string} sha256 als Hex
+ */
+function ablaufInputHash(rezept) {
+  return crypto.createHash('sha256').update(ablaufHashEingabe(rezept), 'utf8').digest('hex');
+}
+
+/**
+ * Welcher Teil des Profildokuments gilt? Die Bestätigung des Autors geht vor, solange sie zum
+ * Rezept passt; sonst die Schätzung, wenn sie passt. Passt keiner, braucht das Rezept eine Schätzung.
+ * @param {*} dokument - Daten aus ablaufprofile/{recipeId}
+ * @param {string} inputHash - Hash des aktuellen Rezeptinhalts
+ * @return {('autor'|'ki'|null)}
+ */
+function geltenderTeil(dokument, inputHash) {
+  const passt = (teil) => Boolean(teil) && typeof teil === 'object' && teil.schemaVersion === SCHEMA_VERSION &&
+    teil.inputHash === inputHash && Array.isArray(teil.abschnitte) && teil.abschnitte.length > 0;
+  if (passt(dokument?.autor)) return 'autor';
+  if (passt(dokument?.ki)) return 'ki';
+  return null;
+}
+
+/**
+ * Grenze der ungekühlten Wartezeit je Abschnitt. Erhitzt ist ein Abschnitt auf Ofen oder Herd und
+ * jeder, der ohne Kühlschrank dazwischen auf einen erhitzten folgt.
+ * @param {Array<object>} abschnitte - mit id, geraet, nach, empfindlich; `nach` ohne Schleifen
+ * @return {Object<string, (number|null)>} Minuten je id, null ohne Grenze (Kühlschrank oder nichts Empfindliches)
+ */
+function sicherheitsGrenzen(abschnitte) {
+  const nachId = new Map(abschnitte.map((abschnitt) => [abschnitt.id, abschnitt]));
+  const erhitzt = new Map();
+  const istErhitzt = (abschnitt) => {
+    if (erhitzt.has(abschnitt.id)) return erhitzt.get(abschnitt.id);
+    erhitzt.set(abschnitt.id, false); // Schutz, falls doch eine Schleife durchkommt
+    let wert = false;
+    if (abschnitt.geraet === 'ofen' || abschnitt.geraet === 'herd') {
+      wert = true;
+    } else if (abschnitt.geraet !== 'kuehlschrank') {
+      wert = (abschnitt.nach || []).some((id) => nachId.has(id) && istErhitzt(nachId.get(id)));
+    }
+    erhitzt.set(abschnitt.id, wert);
+    return wert;
+  };
+  const grenzen = {};
+  for (const abschnitt of abschnitte) {
+    const gruppen = Array.isArray(abschnitt.empfindlich) ? abschnitt.empfindlich : [];
+    let grenze = null;
+    if (abschnitt.geraet !== 'kuehlschrank') {
+      if (gruppen.includes('ei')) {
+        grenze = SICHERHEIT.ROHES_EI;
+      } else if (gruppen.length > 0 || istErhitzt(abschnitt)) {
+        grenze = SICHERHEIT.UNGEKUEHLT;
+      }
+    }
+    grenzen[abschnitt.id] = grenze;
+  }
+  return grenzen;
+}
+
+const istGanzzahlImBereich = (wert, min, max) => Number.isInteger(wert) && wert >= min && wert <= max;
+const zahl = (text) => parseFloat(String(text).replace(',', '.'));
+
+/**
+ * Zeitangaben in einem Schritttext als Minutenbereiche.
+ * @param {string} text
+ * @return {Array<{von: number, bis: number}>}
+ */
+function zeitenImText(text) {
+  const zeiten = [];
+  for (const [, a, b, einheit] of String(text).matchAll(ZEIT_IM_SCHRITT)) {
+    const faktor = /^(stund|std|h)/i.test(einheit) ? 60 : 1;
+    const werte = [zahl(a), b === undefined ? zahl(a) : zahl(b)].map((wert) => wert * faktor);
+    if (werte.every(Number.isFinite)) zeiten.push({von: Math.min(...werte), bis: Math.max(...werte)});
+  }
+  return zeiten;
+}
+
+const summeDerZeiten = (zeiten) => zeiten.reduce((acc, {von, bis}) => ({von: acc.von + von, bis: acc.bis + bis}), {von: 0, bis: 0});
+
+/**
+ * Stimmt „quelle: rezept“? Die Minuten müssen in einem der genannten Schritte stehen: als einzelne
+ * Angabe, innerhalb einer Spanne, als Summe der Angaben eines Schritts („1 Std. 30 Min.“) oder als
+ * Summe aller Angaben dieser Schritte, je ±1 Minute.
+ * @param {number} minuten
+ * @param {string[]} texte - Texte der Schritte des Abschnitts
+ * @return {boolean}
+ */
+function minutenStehenImRezept(minuten, texte) {
+  const jeSchritt = texte.map(zeitenImText).filter((zeiten) => zeiten.length > 0);
+  if (jeSchritt.length === 0) return false;
+  const kandidaten = [...jeSchritt.flat(), ...jeSchritt.map(summeDerZeiten), summeDerZeiten(jeSchritt.flat())];
+  return kandidaten.some(({von, bis}) => minuten >= von - 1 && minuten <= bis + 1);
+}
+
+/**
+ * Gruppen, die laut Zutatenliste in mindestens einem Abschnitt stehen müssen.
+ * @param {object} rezept
+ * @return {string[]}
+ */
+function pflichtGruppen(rezept) {
+  const zeilen = (Array.isArray(rezept?.ingredients) ? rezept.ingredients : [])
+      .filter((eintrag) => !istUeberschrift(eintrag))
+      .map((eintrag) => eintragText(eintrag).toLowerCase())
+      .filter((zeile) => zeile && !ZUTATEN_AUSNAHMEN.test(zeile));
+  return Object.keys(ZUTATEN_HINWEISE).filter((gruppe) => zeilen.some((zeile) => ZUTATEN_HINWEISE[gruppe].test(zeile)));
+}
+
+/**
+ * Prüft einen Abschnitt für sich und gibt ihn bereinigt zurück.
+ * @param {*} roh
+ * @param {number} anzahlSchritte
+ * @return {{abschnitt?: object, fehler?: string}}
+ */
+function pruefeAbschnitt(roh, anzahlSchritte) {
+  if (!roh || typeof roh !== 'object' || Array.isArray(roh)) return {fehler: 'aufbau'};
+  if (typeof roh.id !== 'string' || !ID_MUSTER.test(roh.id)) return {fehler: 'id'};
+
+  const kurz = {};
+  for (const sprache of SPRACHEN) {
+    const text = typeof roh.kurz?.[sprache] === 'string' ? roh.kurz[sprache].trim() : '';
+    if (!text || text.length > KURZ_MAX || /[\r\n]/.test(text)) return {fehler: 'kurz'};
+    kurz[sprache] = text;
+  }
+
+  if (!Array.isArray(roh.schritte) || !roh.schritte.every((nr) => istGanzzahlImBereich(nr, 1, anzahlSchritte))) {
+    return {fehler: 'schritte'};
+  }
+  const schritte = [...new Set(roh.schritte)].sort((a, b) => a - b);
+
+  if (!istGanzzahlImBereich(roh.minuten, MINUTEN_MIN, MINUTEN_MAX)) return {fehler: 'minuten'};
+  if (typeof roh.haende !== 'boolean') return {fehler: 'haende'};
+  if (!BETREUUNG.includes(roh.betreuung)) return {fehler: 'betreuung'};
+  if (!GERAETE.includes(roh.geraet)) return {fehler: 'geraet'};
+
+  let grad = null;
+  let heizart = null;
+  if (roh.geraet === 'ofen') {
+    if (!istGanzzahlImBereich(roh.grad, GRAD_MIN, GRAD_MAX)) return {fehler: 'grad'};
+    if (!HEIZARTEN.includes(roh.heizart)) return {fehler: 'heizart'};
+    grad = roh.grad;
+    heizart = roh.heizart;
+  }
+
+  if (!Array.isArray(roh.nach) || !roh.nach.every((id) => typeof id === 'string')) return {fehler: 'nach'};
+  if (!istGanzzahlImBereich(roh.wartetHoechstens, 0, WARTEN_MAX)) return {fehler: 'warten'};
+  if (typeof roh.vorab !== 'boolean') return {fehler: 'vorab'};
+
+  const griff = (wert) => (wert === null || wert === undefined ? null : wert);
+  const griffStart = griff(roh.griffStart);
+  const griffEnde = griff(roh.griffEnde);
+  if ([griffStart, griffEnde].some((wert) => wert !== null && !GRIFFE.includes(wert))) return {fehler: 'griff'};
+  if (roh.haende && (griffStart || griffEnde)) return {fehler: 'griff_mit_haenden'};
+
+  if (!Array.isArray(roh.empfindlich) || !roh.empfindlich.every((gruppe) => EMPFINDLICH.includes(gruppe))) {
+    return {fehler: 'empfindlich'};
+  }
+  if (!QUELLEN.includes(roh.quelle)) return {fehler: 'quelle'};
+
+  return {
+    abschnitt: {
+      id: roh.id,
+      kurz,
+      schritte,
+      minuten: roh.minuten,
+      haende: roh.haende,
+      // Mit Händen ist jemand ohnehin die ganze Zeit dabei.
+      betreuung: roh.haende ? 'dauernd' : roh.betreuung,
+      geraet: roh.geraet,
+      grad,
+      heizart,
+      nach: [...new Set(roh.nach)],
+      wartetHoechstens: roh.wartetHoechstens,
+      vorab: roh.vorab,
+      griffStart,
+      griffEnde,
+      empfindlich: EMPFINDLICH.filter((gruppe) => roh.empfindlich.includes(gruppe)),
+      quelle: roh.quelle,
+    },
+  };
+}
+
+/**
+ * Hat der Graph aus `nach` eine Schleife?
+ * @param {Array<{id: string, nach: string[]}>} abschnitte
+ * @return {boolean}
+ */
+function hatSchleife(abschnitte) {
+  const nachId = new Map(abschnitte.map((abschnitt) => [abschnitt.id, abschnitt]));
+  const zustand = new Map(); // 1 = in Arbeit, 2 = fertig
+  const besuche = (id) => {
+    if (zustand.get(id) === 2) return false;
+    if (zustand.get(id) === 1) return true;
+    zustand.set(id, 1);
+    if (nachId.get(id).nach.some(besuche)) return true;
+    zustand.set(id, 2);
+    return false;
+  };
+  return abschnitte.some((abschnitt) => besuche(abschnitt.id));
+}
+
+/**
+ * Prüft die Antwort der KI streng. Ist ein Wert ungültig, wird das ganze Profil verworfen, nicht
+ * geraten. Danach setzt der Code, was nicht der KI überlassen bleibt:
+ * - Betreuung „dauernd“ bei Abschnitten mit Händen; Grad und Heizart nur beim Ofen.
+ * - „quelle: rezept“ nur, wenn die Minuten in einem der Schritte stehen, sonst „geschaetzt“.
+ * - wartetHoechstens höchstens bis zur Sicherheitsgrenze (sicherheitsGrenzen).
+ * @param {*} antwort - geparstes JSON, {abschnitte: [...]}
+ * @param {object} rezept - das geschätzte Rezept
+ * @return {{abschnitte: Array<object>}|{fehler: string}}
+ */
+function pruefeAblaufprofil(antwort, rezept) {
+  const schritte = nummerierteSchritte(rezept);
+  if (schritte.length === 0) return {fehler: 'keine_schritte'};
+  const roh = antwort?.abschnitte;
+  if (!Array.isArray(roh)) return {fehler: 'aufbau'};
+  if (roh.length < 1 || roh.length > MAX_ABSCHNITTE) return {fehler: 'anzahl'};
+
+  const abschnitte = [];
+  for (const eintrag of roh) {
+    const {abschnitt, fehler} = pruefeAbschnitt(eintrag, schritte.length);
+    if (fehler) return {fehler};
+    abschnitte.push(abschnitt);
+  }
+
+  const ids = new Set(abschnitte.map((abschnitt) => abschnitt.id));
+  if (ids.size !== abschnitte.length) return {fehler: 'id_doppelt'};
+  if (abschnitte.some((abschnitt) => abschnitt.nach.some((id) => id === abschnitt.id || !ids.has(id)))) {
+    return {fehler: 'nach'};
+  }
+  if (hatSchleife(abschnitte)) return {fehler: 'schleife'};
+
+  const abgedeckt = new Set(abschnitte.flatMap((abschnitt) => abschnitt.schritte));
+  if (schritte.some(({nr}) => !abgedeckt.has(nr))) return {fehler: 'schritt_fehlt'};
+
+  const getragen = new Set(abschnitte.flatMap((abschnitt) => abschnitt.empfindlich));
+  if (pflichtGruppen(rezept).some((gruppe) => !getragen.has(gruppe))) return {fehler: 'gruppe_fehlt'};
+
+  const textNachNr = new Map(schritte.map(({nr, text}) => [nr, text]));
+  const grenzen = sicherheitsGrenzen(abschnitte);
+  return {
+    abschnitte: abschnitte.map((abschnitt) => {
+      const grenze = grenzen[abschnitt.id];
+      const imRezept = abschnitt.quelle === 'rezept' &&
+        minutenStehenImRezept(abschnitt.minuten, abschnitt.schritte.map((nr) => textNachNr.get(nr)));
+      return {
+        ...abschnitt,
+        wartetHoechstens: grenze === null ? abschnitt.wartetHoechstens : Math.min(abschnitt.wartetHoechstens, grenze),
+        quelle: imRezept ? 'rezept' : 'geschaetzt',
+      };
+    }),
+  };
+}
+
+module.exports = {
+  SCHEMA_VERSION,
+  HASH_KENNUNG,
+  BETREUUNG,
+  GERAETE,
+  HEIZARTEN,
+  GRIFFE,
+  EMPFINDLICH,
+  QUELLEN,
+  MAX_ABSCHNITTE,
+  MINUTEN_MIN,
+  MINUTEN_MAX,
+  WARTEN_MAX,
+  GRAD_MIN,
+  GRAD_MAX,
+  KURZ_MAX,
+  STANDARD_PORTIONEN,
+  SICHERHEIT,
+  zubereitung,
+  nummerierteSchritte,
+  portionenBasis,
+  ablaufHashEingabe,
+  ablaufInputHash,
+  geltenderTeil,
+  sicherheitsGrenzen,
+  zeitenImText,
+  minutenStehenImRezept,
+  pflichtGruppen,
+  pruefeAblaufprofil,
+};

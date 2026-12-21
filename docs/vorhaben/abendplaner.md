@@ -1,0 +1,125 @@
+# Vorhaben: Abendplaner
+
+Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 21.12.2026 (Paket 6,
+PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 (offen, noch nicht gemergt;
+Branch `claude/ablaufprofil-schema`); Modell-Fix aus Paket 3 vorgezogen, PR #3894 gemergt).
+
+**Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
+jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
+später rechnen kann. Muster ist das Gericht-Profil der Weinbegleitung (`docs/vorhaben/weinbegleitung.md`).
+
+**Fahrplan mit allen Paketen und ihren Aufträgen:** Docs-Artefakt „brouBook: Fahrplan zum Abendplaner“,
+https://claude.ai/artifact/FiJDypWVwYk5wUMKMDsL7z. Dieser Tracker hält fest, was davon im Code
+entschieden und umgesetzt ist.
+
+**Grenzen von Paket 6:** `kochdauer` bleibt, wie sie ist. Noch keine Uhrzeiten, keine Planung.
+
+**Paket 6 ist fertig, wenn**
+1. ungültige KI-Antworten verworfen statt geraten werden (`pruefeAblaufprofil`, PR 1),
+2. ein unverändertes Rezept keinen KI-Aufruf auslöst (`inputHash` und `geltenderTeil`, PR 1; der Aufruf in PR 2),
+3. in den gegengelesenen Profilen höchstens jede fünfte Dauer um mehr als ein Drittel danebenliegt (PR 4).
+
+## Entschieden
+
+| Thema | Entscheidung |
+|---|---|
+| Speicherort (21.12.2026, Eigentümer: „Eigene Collection“) | Eigene Collection `ablaufprofile/{recipeId}` statt Feld am Rezept. Ein Profil hat 2 bis 4 KB; die App lädt alle Rezepte live (`subscribeToRecipes`), am Rezept wären das bei jedem Start rund 0,75 MB mehr, und jede Schätzung ginge an alle offenen Geräte. Muster: `rezeptUebersetzungen`. Lesen angemeldete Mitglieder (nicht anonym) nur einzeln, schreiben nur Cloud Functions. |
+| Zwei Teile: Schätzung und Bestätigung (21.12.2026, „Go mit Vorschlägen“) | Teil `ki` schreibt nur die Schätzung, Teil `autor` nur „Ablauf prüfen“ (PR 3). Die Schätzung fasst `autor` nie an. `autor` ist eine vollständige Kopie mit den geänderten Minuten. Es gilt `autor`, solange sein `inputHash` zum Rezept passt, sonst `ki`, wenn der passt; dann wird nicht neu geschätzt. Nach einer Rezeptänderung wird neu geschätzt, die alten Minuten des Autors erscheinen in PR 3 als Vorschlag. Bestätigen dürfen nur Autor und Admin, über eine eigene Function (`bestaetigeAblaufprofil`). |
+| Schema-Ergänzungen (21.12.2026, „Go mit Vorschlägen“) | Gegenüber dem ersten Vorschlag neu: `vorab` (das Ergebnis darf gekühlt bis zum Folgetag warten), `heizart` beim Ofen, `empfindlich` (Lebensmittelgruppen: die KI ordnet zu, der Code setzt die Minuten), Griffe als feste Liste statt Freitext, Gerät `kuehlschrank` statt `kalt`, `kurz` in drei Sprachen. Vorheizen ist kein Abschnitt (ergänzt später der Planer); steht im Rezept eine Spanne, gilt die Mitte; Brenner, Pürierstab und Mixer zählen als Gerät `keins`. |
+| Ungekühlt höchstens (21.12.2026, „Go mit Vorschlägen“) | Die Grenze setzt der Code, nicht die KI (`SICHERHEIT` in `functions/shared/ablaufprofil.js`): Abschnitt mit rohem Ei 0 Minuten; mit Geflügel, Hackfleisch, Fisch oder Sahne und jeder erhitzte Abschnitt (Ofen, Herd und was ohne Kühlschrank dazwischen darauf folgt) 120 Minuten; Kühlschrank ohne Grenze. BfR und BZfE nennen keine Minuten je Gruppe; die Werte sind die Lesart von: BfR, FAQ „Lebensmittelinfektionen im Privathaushalt“ (22.08.2024: Eierspeisen „unverzüglich verzehren oder bei maximal 7 °C im Kühlschrank aufbewahren“, warme Speisen heiß halten oder „innerhalb von wenigen Stunden auf unter 7 °C abkühlen“); BfR, Verbrauchertipps bakterielle Toxine (2020: „nicht längere Zeit“ zwischen 7 und 60 °C); BfR-Stellungnahme 037/2020 (vier Stunden ohne Temperaturkontrolle „keine akzeptable Alternative“); BZfE, Hygiene (Stand 13.08.2026: Fleisch, Fisch und Sahne enthalten viel Eiweiß). Damit gilt auch nach dem Abflämmen der Crème Brûlée 0 Minuten (streng nach Wortlaut; 30 Minuten wären die Alternative). |
+| Pflichtgruppen | Stehen Hähnchen, Hack, Fisch oder Sahne in der Zutatenliste, muss mindestens ein Abschnitt die Gruppe tragen, sonst wird das Profil verworfen. Die Erkennung ist bewusst eng (Ausnahmen wie Brühe, Fond, Sauce, Sahnesteif, Lachsschinken, Kokossahne), weil ein Fehlalarm die Schätzung des Rezepts jedes Mal verwirft. Rohes Ei ist keine Pflichtgruppe: Eier im Kuchenteig sind nach dem Backen kein rohes Ei mehr. |
+| Quelle | `rezept` nur, wenn die Minuten in einem der Schritte des Abschnitts stehen (einzelne Angabe, innerhalb einer Spanne, Summe eines Schritts wie „1 Std. 30 Min.“ oder Summe aller Schritte des Abschnitts, je ±1 Minute). Sonst setzt der Code `geschaetzt`, statt das Profil zu verwerfen (21.12.2026, „Go mit Vorschlägen“). Abweichung von Phase 1: Dort war die Zeiterkennung `minutenAus` genannt; die addiert aber alle Zahlen eines Textes und taugt für ganze Schritttexte nicht. Die eigene Erkennung (`ZEIT_IM_SCHRITT`) folgt den Schritt-Timern (`TIME_REGEX_SOURCE` in `RecipeDetail.js`) und kennt Spannen. |
+| Rezept ohne Zeiten | Die KI schätzt jede Dauer, alle Abschnitte stehen auf `geschaetzt`. Hat das Rezept eine `kochdauer`, vergleicht die App nur: Weichen Hände plus Ofen und Herd um mehr als das Doppelte von der `kochdauer` ab, gilt das Profil als unsicher (`istUnsicher`, beim Anzeigen berechnet, nicht gespeichert). Verworfen wird deshalb nichts; die `kochdauer` ist oft selbst geschätzt und bleibt unverändert. |
+| Portionen | Das Profil gilt für die Portionen des Rezepts (`portionenBasis`, ohne gültige Angabe 4 wie überall in der App); sie gehen in den `inputHash` ein. Umrechnen tut die App, nicht die KI (`minutenFuerPortionen`): Abschnitte mit Händen × (Ziel/Basis)^0,7, doppelt also etwa × 1,6, halb etwa × 0,6; Ofen, Herd, Kühlschrank und Warten bleiben gleich. Grenze: Dass ein größerer Braten länger gart, erkennt die Regel nicht; die Abnahme in PR 4 misst nur bei der Portionszahl des Rezepts. |
+| `kurz` in drei Sprachen | Die KI liefert `kurz` im selben Aufruf auf Deutsch, Englisch und Französisch (höchstens 40 Zeichen, eine Zeile); die Prüfung verlangt alle drei. Keine Inhaltsübersetzung per Trigger (das wäre ein zweiter KI-Aufruf mit eigenem Fingerabdruck). Englisch und Französisch zeigt die App wie andere übersetzte Inhalte nur mit der Berechtigung `sprachwahl`. |
+| KI-Modell (21.12.2026, „Modell-Fix vorziehen“) | `gemini-2.5-flash` ist seit 01.12.2026 abgeschaltet, Anfragen landeten bei `gemini-3.5-flash-lite`, das `temperature` still ignoriert. PR #3894 setzt `GEMINI_MODEL` auf `gemini-3.5-flash-lite`, entfernt die Sampling-Parameter und speichert das Modell aus der Antwort (`antwortendesModell`). Das Ablaufprofil speichert in `ki.modell` ebenso das antwortende Modell. Welches Modell und welcher Denkaufwand reichen, wird in PR 4 an den gegengelesenen Profilen gemessen. Tech-Check F29. |
+| Kosten (Schätzung 21.12.2026, nicht gemessen) | Flash-Lite mit wenig Denkaufwand etwa 0,3 Cent je Rezept: alle 249 Gerichte etwa 0,80 $, 100 neue im Monat etwa 0,35 $. Mit mittlerem Denkaufwand etwa das Dreifache. Die Kosten entscheiden nichts, die Qualität schon. |
+
+## Spezifikation (Paket 6)
+
+### Dokument `ablaufprofile/{recipeId}`
+
+```
+ki:    { abschnitte, inputHash, portionenBasis, schemaVersion, modell, erstelltAm }        // nur die Schätzung (PR 2)
+autor: { abschnitte, inputHash, portionenBasis, schemaVersion, bestaetigtVon, bestaetigtAm } // nur „Ablauf prüfen“ (PR 3)
+```
+
+### Abschnitt (höchstens 15 je Profil)
+
+| Feld | Werte | Regel |
+|---|---|---|
+| `id` | `a` bis 8 Zeichen, Kleinbuchstaben und Ziffern | eindeutig im Profil |
+| `kurz` | `{de, en, fr}` | je höchstens 40 Zeichen, eine Zeile, alle drei Pflicht |
+| `schritte` | Nummern der Rezeptschritte | ab 1, Überschriften, leere Einträge und Signatur zählen nicht mit (wie Schrittliste und Kochmodus); jeder Schritt in mindestens einem Abschnitt |
+| `minuten` | 1 bis 2880, ganze Zahl | |
+| `haende` | ja/nein | |
+| `betreuung` | `keine`, `ab_und_zu`, `dauernd` | mit Händen setzt der Code `dauernd` |
+| `geraet` | `ofen`, `herd`, `kuehlschrank`, `keins` | |
+| `grad`, `heizart` | 50 bis 300; `ober_unterhitze`, `umluft`, `grill` | beim Ofen Pflicht, sonst setzt der Code `null` |
+| `nach` | ids | nur vorhandene, nicht sich selbst, keine Schleife |
+| `wartetHoechstens` | 0 bis 2880 | der Code senkt auf die Sicherheitsgrenze |
+| `vorab` | ja/nein | darf gekühlt bis zum Folgetag warten |
+| `griffStart`, `griffEnde` | `einschieben`, `herausnehmen`, `vom_herd`, `abseihen`, `kalt_stellen`, `bepinseln`, `umruehren` oder `null` | nur bei Abschnitten ohne Hände |
+| `empfindlich` | `gefluegel`, `hackfleisch`, `fisch`, `ei`, `sahne` | `ei` heißt rohes oder nur leicht gestocktes Ei |
+| `quelle` | `rezept`, `geschaetzt` | `rezept` nur, wenn die Minuten im Schritt stehen |
+
+### Prüfung
+
+`pruefeAblaufprofil(antwort, rezept)` liefert die bereinigten Abschnitte oder einen Fehlercode und
+verwirft dann das ganze Profil: `keine_schritte`, `aufbau`, `anzahl`, `id`, `kurz`, `schritte`, `minuten`,
+`haende`, `betreuung`, `geraet`, `grad`, `heizart`, `nach`, `warten`, `vorab`, `griff`, `griff_mit_haenden`,
+`empfindlich`, `quelle`, `id_doppelt`, `schleife`, `schritt_fehlt`, `gruppe_fehlt`. Unbekannte Felder
+fallen weg. Danach setzt der Code Betreuung, Grad und Heizart, die Quelle und die Wartegrenze (siehe oben).
+
+### Fingerabdruck (`inputHash`)
+
+sha256 über `["ablaufprofil-v1", Titel, Zutaten-Texte, Zubereitung als [["h"|"s", Text], …], portionenBasis]`.
+Nicht darin: `kochdauer`, Bild, Kategorien, Kulinarik, Signatur. Ändert sich, was eingeht, steigt die
+Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Zeichen für Zeichen gleich.
+
+## Stand der Umsetzung
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Modell-Fix (aus Paket 3 vorgezogen) | `GEMINI_MODEL` `gemini-3.5-flash-lite`, keine Sampling-Parameter, Modell aus der Antwort speichern | PR #3894 gemergt 21.12.2026 (Merge 2df70b1); offen aus Paket 3: Vergleich an 12 Importen, Warnung 60 Tage vor einer Abschaltung |
+| Paket 6, PR 1 | Tracker, CLAUDE.md, Schema, strenge Prüfung, Hash, Sicherheitsgrenzen, Firestore-Regel, Tests | PR #3895 (offen, noch nicht gemergt; Branch `claude/ablaufprofil-schema`, Commit 3ef14b9) |
+| Paket 6, PR 2 | Callable zum Schätzen (ab Rolle `edit`, Sichtbarkeit, Tageslimit je Rezept, fail closed, höchstens 20 Rezepte je Aufruf, 4 gleichzeitig, überspringt Rezepte mit geltendem Profil), Prompt mit festem Antwortschema, Nachtrag für Admins wie `backfillWeinprofile`, Profil mit dem Rezept löschen, Namen in `functions/index.exportNames.test.js`, `security.md` | offen |
+| Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); Texte de/en/fr | offen |
+| Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
+
+### Umsetzungsnotiz PR 1 (21.12.2026)
+
+- Function-Seite: `functions/shared/ablaufprofil.js` (nur `node:crypto` und `./sprachen`, damit der
+  Client-Test die Datei laden kann), Tests in `functions/ablaufprofil.test.js`.
+- Client: `src/utils/ablaufprofil/schema.js` (Listen, `minutenFuerPortionen`, `istUnsicher`) und
+  `hash.js` (Schrittnummern, `inputHash`, `geltenderTeil`); `konsistenz.test.js` vergleicht beide Seiten
+  an Rezepten mit Überschriften, leeren Einträgen, Signatur und Portionen als Text.
+- `firestore.rules`: `ablaufprofile/{recipeId}` lesen nur einzeln, nicht anonym, schreiben niemand;
+  Regeltest in `rules-tests/access.test.js`, Zeile in `docs/architecture/security.md`.
+- Noch ohne Nutzer: Erst PR 2 schreibt Profile, erst PR 3 zeigt sie an. Der Merge ändert für Nutzer nichts
+  außer der neuen Firestore-Regel.
+
+## Offen
+
+1. **Die fünf Rezepttexte** für den Probelauf (Rehrücken nach Alfred Biolek, Fächerkartoffeln mit
+   Thymian-Knoblauch-Butter, Kirsch-Rotkohl mit Vanille, Getrüffelte Maronensuppe, Crème Brûlée). Die
+   Rezepte liegen nur in Firestore. Gebraucht spätestens für PR 2 (Prompt) und PR 4.
+2. **PR 4 braucht den Eigentümer:** etwa ein bis zwei Stunden, um 15 bis 20 Profile gegenzulesen.
+3. **Verworfene Schätzungen in PR 2:** Wird ein Profil verworfen (z. B. `gruppe_fehlt` durch einen
+   Fehlalarm), soll der Fehler mit dem `inputHash` gespeichert werden, damit dasselbe Rezept nicht bei
+   jedem Aufruf neu geschätzt wird und das Tageslimit nicht leerläuft.
+4. **Für den Planer (spätere Pakete):** Vorheizen, Warmhalten bei mindestens 60 °C (laut BfR beliebig
+   lange, das Schema kennt nur „ungekühlt“), zwei Bleche bei mehr Portionen, Ofen mit zwei Temperaturen.
+5. **Restrisiko Lesen:** Wie bei `rezeptUebersetzungen` liest, wer die ID eines privaten Rezepts kennt,
+   dessen Ablauf (Kurztexte und Minuten). IDs lassen sich nicht auflisten.
+6. **Ungeprüft:** ob `generateContent` bei `gemini-3.5-flash-lite` immer `modelVersion` mitliefert
+   (sonst gilt `GEMINI_MODEL`) und welcher Denkaufwand für das Zerlegen reicht (PR 4).
+
+## Wichtige Stellen im Code
+
+- `functions/shared/ablaufprofil.js`: Listen, `SICHERHEIT`, `pruefeAblaufprofil`, `ablaufInputHash`, `geltenderTeil`
+- `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`
+- `functions/shared/geminiConfig.js`: `GEMINI_MODEL`, `antwortendesModell`
+- Vorbild: `functions/shared/weinprofil.js`, `functions/handlers/weinbegleitung.js` (`generateWeinprofile`, `backfillWeinprofile`)
+- `functions/shared/kochdauer.js`, `src/utils/kochdauer.js`: `kochdauer` (bleibt unverändert)

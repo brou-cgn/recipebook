@@ -1,0 +1,58 @@
+/**
+ * Ablaufprofil je Rezept im Client (Paket 6, Tracker docs/vorhaben/abendplaner.md): Wertelisten
+ * und was die App selbst ausrechnet, ohne die Cloud Function zu fragen. Geschrieben wird das
+ * Profil nur von Cloud Functions (functions/shared/ablaufprofil.js); konsistenz.test.js prüft,
+ * dass die Listen hier und dort gleich sind.
+ */
+
+export const SCHEMA_VERSION = 1;
+
+export const BETREUUNG = ['keine', 'ab_und_zu', 'dauernd'];
+export const GERAETE = ['ofen', 'herd', 'kuehlschrank', 'keins'];
+export const HEIZARTEN = ['ober_unterhitze', 'umluft', 'grill'];
+export const GRIFFE = ['einschieben', 'herausnehmen', 'vom_herd', 'abseihen', 'kalt_stellen', 'bepinseln', 'umruehren'];
+export const EMPFINDLICH = ['gefluegel', 'hackfleisch', 'fisch', 'ei', 'sahne'];
+export const QUELLEN = ['rezept', 'geschaetzt'];
+
+export const MINUTEN_MIN = 1;
+export const MINUTEN_MAX = 2880;
+export const STANDARD_PORTIONEN = 4;
+
+// Arbeit mit den Händen wächst mit der Menge, aber langsamer: doppelte Menge etwa 1,6-mal so lang,
+// halbe Menge etwa 0,6-mal. Ofen, Herd und Kühlschrank brauchen gleich lang.
+const SKALIERUNG_EXPONENT = 0.7;
+
+// Weichen Profil und kochdauer um mehr als diesen Faktor voneinander ab, gilt das Profil als unsicher.
+const UNSICHER_FAKTOR = 2;
+
+/**
+ * Minuten eines Abschnitts für eine andere Portionenzahl. Nur Abschnitte mit Händen wachsen mit.
+ * @param {{minuten: number, haende: boolean}} abschnitt
+ * @param {number} zielPortionen
+ * @param {number} basisPortionen - portionenBasis, für die das Profil geschätzt wurde
+ * @returns {number}
+ */
+export function minutenFuerPortionen(abschnitt, zielPortionen, basisPortionen) {
+  const ziel = Number(zielPortionen);
+  const basis = Number(basisPortionen);
+  if (!abschnitt.haende || !(ziel > 0) || !(basis > 0) || ziel === basis) return abschnitt.minuten;
+  return Math.max(MINUTEN_MIN, Math.round(abschnitt.minuten * (ziel / basis) ** SKALIERUNG_EXPONENT));
+}
+
+/**
+ * Passt das Profil nicht zur kochdauer des Rezepts? Verglichen wird, was die kochdauer zählt:
+ * Arbeit mit den Händen sowie Ofen und Herd, ohne Ruhe-, Kühl- und Wartezeiten. Die kochdauer
+ * selbst bleibt unverändert; sie ist oft auch nur geschätzt, deshalb markiert das nur, statt zu verwerfen.
+ * @param {Array<{minuten: number, haende: boolean, geraet: string}>} abschnitte
+ * @param {*} kochdauer - Feld kochdauer des Rezepts in Minuten
+ * @returns {boolean}
+ */
+export function istUnsicher(abschnitte, kochdauer) {
+  const dauer = Number(kochdauer);
+  if (!Number.isFinite(dauer) || dauer <= 0 || !Array.isArray(abschnitte)) return false;
+  const vergleich = abschnitte
+    .filter((abschnitt) => abschnitt.haende || abschnitt.geraet === 'ofen' || abschnitt.geraet === 'herd')
+    .reduce((summe, abschnitt) => summe + abschnitt.minuten, 0);
+  if (vergleich <= 0) return true;
+  return vergleich > dauer * UNSICHER_FAKTOR || dauer > vergleich * UNSICHER_FAKTOR;
+}

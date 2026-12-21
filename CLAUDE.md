@@ -106,3 +106,8 @@ Tech-Check-Dashboard.
 Entscheidungen, Entwürfe, Stufenplan und offene Punkte stehen in `docs/vorhaben/drucklayout.md`.
 Jede Änderung am Druckmodul trägt dort den Stand nach; berührt sie einen Tech-Check-Befund (z. B. P5),
 aktualisiert sie auch das Dashboard.
+
+### Abendplaner (Fahrplan; Paket 6: Ablaufprofil je Rezept)
+Entscheidungen, Spezifikation, PR-Plan und offene Punkte stehen in `docs/vorhaben/abendplaner.md`.
+Jede Änderung daran trägt dort den Stand nach; berührt sie einen Tech-Check-Befund (z. B. F29),
+aktualisiert sie auch das Dashboard. Das Ablaufprofil (`ablaufprofile/{recipeId}`) schreiben nur Cloud Functions.

@@ -669,6 +669,13 @@ service cloud.firestore {
       allow get: if isAnyUser() && !isAnonymous();
       allow list, write: if false;
     }
+    // Ablaufprofil je Rezept (Abendplaner, Paket 6): Teil `ki` (Schätzung) und Teil `autor`
+    // (Bestätigung) schreiben nur Cloud Functions. Lesen wie die Übersetzung: angemeldete Mitglieder,
+    // nicht anonym, nur einzeln; die App lädt das Profil des geöffneten Rezepts.
+    match /ablaufprofile/{recipeId} {
+      allow get: if isAnyUser() && !isAnonymous();
+      allow list, write: if false;
+    }
     // Tageszähler der Inhaltsübersetzung: `automatik` (Trigger) und je Admin (Backfill).
     match /aiInhaltUebersetzungLimits/{limitId} {
       allow read, write: if false;
