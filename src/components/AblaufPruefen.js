@@ -178,13 +178,14 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
     recipe.kochdauer,
   );
 
-  // wiederholen: nur aus der Diagnose (Admins), schätzt auch einen verworfenen Inhalt erneut
-  const schaetzen = async (wiederholen = false) => {
+  // modus nur aus der Diagnose (Admins): 'wiederholen' schätzt einen verworfenen Inhalt erneut, 'neu' ersetzt
+  // eine geltende Schätzung samt Bestätigung (die Function setzt autor auf null, wenn die Antwort besteht)
+  const schaetzen = async (modus = null) => {
     setAktion('schaetzen');
     setFehler(null);
     try {
-      const antwort = await (wiederholen
-        ? schaetzeAblaufprofile([rezeptId], { fehlversucheWiederholen: true })
+      const antwort = await (modus
+        ? schaetzeAblaufprofile([rezeptId], modus === 'neu' ? { neuSchaetzen: true } : { fehlversucheWiederholen: true })
         : schaetzeAblaufprofile([rezeptId]));
       if (!aktivRef.current) return;
       const neu = antwort?.profile?.[rezeptId];
@@ -192,7 +193,12 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
         const { teil: neuerTeil, ...inhalt } = neu;
         setDaten((alt) => ({
           ...alt,
-          dokument: { ...(alt?.dokument || {}), [neuerTeil]: inhalt, ...(neuerTeil === 'ki' ? { fehlversuch: null } : {}) },
+          dokument: {
+            ...(alt?.dokument || {}),
+            [neuerTeil]: inhalt,
+            ...(neuerTeil === 'ki' ? { fehlversuch: null } : {}),
+            ...(modus === 'neu' ? { autor: null } : {}),
+          },
         }));
         return;
       }
@@ -243,7 +249,8 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
       rezept={recipe}
       dokument={dokument}
       inputHash={daten.inputHash}
-      onErneutSchaetzen={() => schaetzen(true)}
+      onErneutSchaetzen={() => schaetzen('wiederholen')}
+      onNeuSchaetzen={() => schaetzen('neu')}
       schaetzt={aktion === 'schaetzen'}
     />
   );

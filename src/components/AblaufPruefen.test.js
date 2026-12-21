@@ -465,6 +465,34 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
     expect(screen.queryByRole('button', { name: 'Erneut schätzen' })).not.toBeInTheDocument();
   });
 
+  it('„Neu schätzen“ ersetzt eine bestätigte Schätzung und zeigt die neue, noch nicht bestätigt', async () => {
+    const autor = { abschnitte: ABSCHNITTE.map((a) => ({ ...a, minuten: a.minuten + 10 })), inputHash: hash, portionenBasis: 6,
+      schemaVersion: SCHEMA_VERSION, bestaetigtVon: 'u1', bestaetigtAm: 1 };
+    ladeAblaufprofil.mockResolvedValue({ ki: ki(), autor });
+    const neueAbschnitte = ABSCHNITTE.map((a) => (a.id === 'a1' ? { ...a, minuten: 18 } : a));
+    schaetzeAblaufprofile.mockResolvedValue({
+      profile: { r1: { teil: 'ki', ...ki({ abschnitte: neueAbschnitte }) } }, uebersprungen: [], fehlgeschlagen: [], fehlerGruende: {},
+    });
+    zeigeAdmin();
+    await oeffne();
+    expect(await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl hobeln“' })).toHaveValue('25');
+    fireEvent.click(within(diagnose()).getByRole('button', { name: 'Diagnose (nur Admins)' }));
+    expect(diagnose()).toHaveTextContent('ersetzt die Schätzung und verwirft die Bestätigung');
+    fireEvent.click(within(diagnose()).getByRole('button', { name: 'Neu schätzen' }));
+    expect(schaetzeAblaufprofile).toHaveBeenCalledWith(['r1'], { neuSchaetzen: true });
+    await waitFor(() => expect(feld('Rotkohl hobeln')).toHaveValue('18'));
+    expect(screen.getByText('Geschätzt, noch nicht bestätigt · Für 6 Portionen')).toBeInTheDocument();
+    expect(diagnose()).not.toHaveTextContent('verwirft die Bestätigung');
+  });
+
+  it('ohne geltenden Teil gibt es kein „Neu schätzen“', async () => {
+    ladeAblaufprofil.mockResolvedValue(verworfen());
+    zeige({ currentUser: ADMIN });
+    await oeffne();
+    await screen.findByRole('button', { name: 'Erneut schätzen' });
+    expect(screen.queryByRole('button', { name: 'Neu schätzen' })).not.toBeInTheDocument();
+  });
+
   it('ein Fehlversuch zu einem älteren Stand bietet kein erneutes Schätzen an', async () => {
     ladeAblaufprofil.mockResolvedValue(verworfen({ inputHash: 'alt' }));
     zeige({ currentUser: ADMIN });
