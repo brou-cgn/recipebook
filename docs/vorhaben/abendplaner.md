@@ -9,7 +9,7 @@ PR #3899 gemergt; Paket 4, PR 1: Link-Erkennung, PR #3900 gemergt; Paket 5, PR 1
 gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, PR #3903 gemergt; Paket 4, PR 2: Teilen-Dialog,
 PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 gemergt; Paket 4 umgesetzt, Abnahme
 und Löschen des Altbestands offen; Paket 6, Diagnose nach dem ersten echten Lauf: PR #3905 gemergt; Paket 6,
-Regeln nach der ersten Abnahme: PR #3910 (offen, noch nicht gemergt)).
+Regeln nach der ersten Abnahme: PR #3910 (offen, noch nicht gemergt); Notizen (Tech-Check P39), PR #3909 gemergt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -263,7 +263,7 @@ ankommt und zehn Seiten mit Rezeptdaten ohne Bildschirmfoto importiert werden.
 | Link im Text (21.12.2026, Eigentümer: „Kurzer Text = Link“) | Ein Link mit höchstens rund 200 weiteren Zeichen gilt als Link-Import. Bei längerem Text geht der Text als Text an die KI; der Link wird nur als Quelle gespeichert, nicht abgerufen. |
 | Protokoll (21.12.2026, „Fehler mit vollem Link“) | Tägliche Zähler je Quelle, Stufe und Ursache; je Fehlschlag ein Eintrag mit dem Link in Grundform (ohne `igsh`, ohne Nutzernamen), ohne Nutzer-ID, Löschfrist 30 Tage. |
 | Alte Einträge in `failedWebImports` (21.12.2026, „Alles löschen“) | PR 3 schreibt `failedWebImports` nicht mehr und nimmt Regel, Eintrag in `security.md` und Nachtjob heraus. Den Bestand löscht der Eigentümer nach dem Merge über einen Weg, den PR 3 mitbringt. |
-| Notizen (Tech-Check P39, 21.12.2026) | Eigener PR direkt nach Paket 4, nicht Teil davon. Umfang (21.12.2026, Eigentümer: „Original zeigen“, „Nur im Formular“): Notizen sind eine Arbeitsnotiz, nur im Rezeptformular zu sehen und zu ändern (also für Autor und Admins), nicht in Rezeptansicht, Kochmodus oder Druck, nicht übersetzt. Die Lesefassung für Claude (`rezeptLesefassung.js`) zeigt sie weiter (21.12.2026, Eigentümer: „Lesefassung so lassen“). KI-Importe übernehmen die Hinweise der KI als `notizen`. PR #3909 (offen, noch nicht gemergt; Branch `claude/notizen`, Commit ca13e004). |
+| Notizen (Tech-Check P39, 21.12.2026) | Eigener PR direkt nach Paket 4, nicht Teil davon. Umfang (21.12.2026, Eigentümer: „Original zeigen“, „Nur im Formular“): Notizen sind eine Arbeitsnotiz, nur im Rezeptformular zu sehen und zu ändern (also für Autor und Admins), nicht in Rezeptansicht, Kochmodus oder Druck, nicht übersetzt. Die Lesefassung für Claude (`rezeptLesefassung.js`) zeigt sie weiter (21.12.2026, Eigentümer: „Lesefassung so lassen“). KI-Importe übernehmen die Hinweise der KI als `notizen`. PR #3909 gemergt 21.12.2026 (Merge 9675896), Deploy-Lauf 2272 erfolgreich (Branch `claude/notizen`, Commit ca13e004). |
 
 | PR | Inhalt | Stand |
 |---|---|---|
@@ -280,7 +280,8 @@ ankommt und zehn Seiten mit Rezeptdaten ohne Bildschirmfoto importiert werden.
    echten Importen ablesen. Offen ist auch, ob die 1.200-Zeichen-Grenze App-Hüllen wie KptnCook sicher trennt (Tech-Check F33).
 3. **Nicht live geprüft:** 3.000 Zeichen gegen die echte KI (P41), Teilen vom Handy an die installierte App (M21),
    ob Instagram die Anmeldeschranke so meldet, wie der Code sie erkennt (Zähler `fehler.instagram.anmeldung`).
-4. **Notizen (Tech-Check P39):** PR #3909 (offen, noch nicht gemergt; Branch `claude/notizen`, Commit ca13e004); Umfang siehe Entscheidungen oben.
+4. **Notizen (Tech-Check P39):** erledigt, PR #3909 gemergt 21.12.2026 (Merge 9675896), Deploy-Lauf 2272 erfolgreich; Umfang siehe
+   Entscheidungen oben.
 
 ## Paket 5: Nutzung zählen, ohne Namen (Tech-Check S39)
 
