@@ -6,8 +6,10 @@ import {
   geraetText,
   kurzText,
   minutenAusEingabe,
+  rezepteText,
   schaetzenFehlertext,
   schritteText,
+  titelVerlinkterRezepte,
   vorschlaegeAusAltemAutor,
 } from './anzeige';
 
@@ -94,6 +96,29 @@ describe('Texte eines Abschnitts', () => {
     expect(schritteText({ schritte: [2] }, t)).toBe('Schritt 2');
     expect(schritteText({ schritte: [1, 3] }, t)).toBe('Schritte 1, 3');
     expect(schritteText({ schritte: [] }, t)).toBeNull();
+  });
+});
+
+describe('verlinkte Rezepte', () => {
+  it('liest die Titel aus den Zutaten, ohne Überschriften, jedes Rezept einmal', () => {
+    expect(titelVerlinkterRezepte([
+      '500 g #recipe:teig01:Pizzateig',
+      { type: 'heading', text: '#recipe:kopf:Überschrift' },
+      { text: '150 ml #recipe:sauce02:Tomatensauce' },
+      '200 g Champignons',
+      '1 Portion #recipe:teig01:Anderer Titel',
+    ])).toEqual({ teig01: 'Pizzateig', sauce02: 'Tomatensauce' });
+    expect(titelVerlinkterRezepte(undefined)).toEqual({});
+  });
+
+  it('nennt, welche fertigen Rezepte ein Abschnitt braucht, in Einzahl und Mehrzahl', () => {
+    const titel = { teig01: 'Pizzateig', sauce02: 'Tomatensauce' };
+    expect(rezepteText({ rezepte: ['teig01'] }, titel, t)).toBe('Braucht fertiges Rezept: Pizzateig');
+    expect(rezepteText({ rezepte: ['teig01', 'sauce02'] }, titel, t)).toBe('Braucht fertige Rezepte: Pizzateig, Tomatensauce');
+    expect(rezepteText({ rezepte: ['weg'] }, titel, t)).toBeNull();
+    expect(rezepteText({ rezepte: [] }, titel, t)).toBeNull();
+    expect(rezepteText({}, titel, t)).toBeNull();
+    expect(rezepteText({ rezepte: ['teig01'] }, titel, erstelleT(ablaufTexte, 'fr'))).toBe('Recette prête requise\u00a0: Pizzateig');
   });
 });
 

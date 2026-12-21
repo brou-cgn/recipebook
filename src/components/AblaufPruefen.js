@@ -11,8 +11,10 @@ import {
   geraetText,
   kurzText,
   minutenAusEingabe,
+  rezepteText,
   schaetzenFehlertext,
   schritteText,
+  titelVerlinkterRezepte,
   vorschlaegeAusAltemAutor,
 } from '../utils/ablaufprofil/anzeige';
 import { bestaetigeAblaufprofil, schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
@@ -56,13 +58,15 @@ function AblaufSymbol() {
   );
 }
 
-function Abschnitt({ abschnitt, eingabe, vorschlag, onEingabe, darfAendern }) {
+function Abschnitt({ abschnitt, eingabe, vorschlag, onEingabe, darfAendern, verlinkt }) {
   const t = useTexte(ablaufTexte);
   const { sprache, inhalteUebersetzen } = useSprache();
   const name = kurzText(abschnitt, sprache, inhalteUebersetzen);
   const ungueltig = minutenAusEingabe(eingabe) === null;
   const fehlerId = `ablauf-pruefen-fehler-${abschnitt.id}`;
-  const details = [schritteText(abschnitt, t), artText(abschnitt, t), geraetText(abschnitt, t)].filter(Boolean).join(' · ');
+  const details = [schritteText(abschnitt, t), artText(abschnitt, t), geraetText(abschnitt, t), rezepteText(abschnitt, verlinkt, t)]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <li className="ablauf-pruefen-abschnitt">
@@ -285,6 +289,7 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
     }
   } else {
     const hatVorschlaege = Object.keys(vorschlaege).length > 0;
+    const verlinkt = titelVerlinkterRezepte(recipe.ingredients);
     inhalt = (
       <>
         <p className="ablauf-pruefen-text">{t('erklaerung')}</p>
@@ -297,6 +302,7 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
         </p>
         {unsicher && <p className="ablauf-pruefen-text ablauf-pruefen-hinweis">{t('unsicher')}</p>}
         {hatVorschlaege && <p className="ablauf-pruefen-text ablauf-pruefen-hinweis">{t('vorherHinweis')}</p>}
+        {Object.keys(verlinkt).length > 0 && <p className="ablauf-pruefen-text ablauf-pruefen-hinweis">{t('verlinktHinweis')}</p>}
         <ul className="ablauf-pruefen-liste" aria-label={t('abschnitte')}>
           {abschnitte.map((abschnitt) => (
             <Abschnitt
@@ -305,6 +311,7 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
               eingabe={eingabeFuer(abschnitt)}
               vorschlag={vorschlaege[abschnitt.id]}
               darfAendern={aktion === null}
+              verlinkt={verlinkt}
               onEingabe={(wert) => {
                 setGespeichert(false);
                 setzeEingabe(abschnitt.id, wert);

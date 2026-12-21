@@ -39,19 +39,22 @@ const VARIANTS = [
 
 const pause = (page, ms = 700) => page.waitForTimeout(ms);
 
-/** Geschätzter Ablauf der Linsensuppe (Teil `ki`), passend zum Rezept aus seed.js (gleicher inputHash). */
-function ablaufprofilLinsensuppe() {
+/**
+ * Geschätzter Ablauf der Linsensuppe (Teil `ki`), passend zum Rezept aus seed.js (gleicher inputHash).
+ * Mit `rezepteBeimAufgiessen` braucht „Linsen aufgießen“ verlinkte Rezepte (dann mit linsensuppeMitBruehe()).
+ */
+function ablaufprofilLinsensuppe(rezept = RECIPES.find((r) => r.id === 'rezept-linsensuppe'), rezepteBeimAufgiessen = []) {
   const { ablaufInputHash, portionenBasis, SCHEMA_VERSION } = require('../../functions/shared/ablaufprofil');
-  const rezept = RECIPES.find((r) => r.id === 'rezept-linsensuppe');
   const kurz = (de, en, fr) => ({ de, en, fr });
-  const leer = { grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], vorab: false };
+  const leer = { grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], vorab: false, rezepte: [] };
   const abschnitte = [
     { ...leer, id: 'a1', kurz: kurz('Gemüse würfeln', 'Dice the vegetables', 'Couper les légumes en dés'), schritte: [1],
       minuten: 10, haende: true, betreuung: 'dauernd', geraet: 'keins', nach: [], wartetHoechstens: 60, quelle: 'geschaetzt' },
     { ...leer, id: 'a2', kurz: kurz('Gemüse anschwitzen', 'Sweat the vegetables', 'Faire suer les légumes'), schritte: [1],
       minuten: 5, haende: true, betreuung: 'dauernd', geraet: 'herd', nach: ['a1'], wartetHoechstens: 30, quelle: 'geschaetzt' },
     { ...leer, id: 'a3', kurz: kurz('Linsen aufgießen', 'Add lentils and stock', 'Ajouter lentilles et bouillon'), schritte: [2],
-      minuten: 3, haende: true, betreuung: 'dauernd', geraet: 'herd', nach: ['a2'], wartetHoechstens: 0, quelle: 'geschaetzt' },
+      minuten: 3, haende: true, betreuung: 'dauernd', geraet: 'herd', nach: ['a2'], rezepte: rezepteBeimAufgiessen,
+      wartetHoechstens: 0, quelle: 'geschaetzt' },
     { ...leer, id: 'a4', kurz: kurz('Linsen köcheln', 'Simmer the lentils', 'Faire mijoter les lentilles'), schritte: [3],
       minuten: 20, haende: false, betreuung: 'ab_und_zu', geraet: 'herd', nach: ['a3'], wartetHoechstens: 120, vorab: true,
       griffEnde: 'vom_herd', quelle: 'rezept' },
@@ -66,6 +69,13 @@ function ablaufprofilLinsensuppe() {
     },
     fehlversuch: null,
   };
+}
+
+/** Linsensuppe, deren Gemüsebrühe ein verlinktes eigenes Rezept ist (das es in den Testdaten nicht gibt). */
+function linsensuppeMitBruehe() {
+  const rezept = RECIPES.find((r) => r.id === 'rezept-linsensuppe');
+  const ingredients = rezept.ingredients.map((zutat) => (zutat === '1 l Gemüsebrühe' ? '1 l #recipe:rezept-gemuesebruehe:Gemüsebrühe' : zutat));
+  return { ...rezept, ingredients };
 }
 
 /** Linsensuppe ohne geltenden Teil, mit verworfener Schätzung zum aktuellen Stand (Diagnose für Admins). */
@@ -585,6 +595,27 @@ const SCREENS = [
         await shot();
       } finally {
         await deleteDoc('ablaufprofile/rezept-linsensuppe');
+      }
+    },
+  },
+  {
+    // Verlinktes Rezept: Der Abschnitt nennt die Gemüsebrühe, die fertig sein muss; ein Hinweis sagt, dass sie
+    // nicht mitzählt. Zutaten und Profil legt der Bildschirm an und stellt danach den Stand aus seed.js wieder her.
+    name: 'rezept-ablauf-verlinkt',
+    run: async (page, shot) => {
+      const original = RECIPES.find((r) => r.id === 'rezept-linsensuppe').ingredients;
+      const rezept = linsensuppeMitBruehe();
+      await patchDoc('recipes/rezept-linsensuppe', { ingredients: rezept.ingredients });
+      await setDoc('ablaufprofile/rezept-linsensuppe', ablaufprofilLinsensuppe(rezept, ['rezept-gemuesebruehe']));
+      try {
+        await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+        await page.getByRole('button', { name: 'Ablauf prüfen' }).click();
+        await page.getByText('Braucht fertiges Rezept: Gemüsebrühe', { exact: false }).waitFor();
+        await pause(page, 600);
+        await shot();
+      } finally {
+        await deleteDoc('ablaufprofile/rezept-linsensuppe');
+        await patchDoc('recipes/rezept-linsensuppe', { ingredients: original });
       }
     },
   },

@@ -196,6 +196,27 @@ describe('AblaufPruefen: Abschnitte prüfen und bestätigen (Admins)', () => {
     expect(screen.queryByText(/passen schlecht/)).not.toBeInTheDocument();
   });
 
+  it('nennt beim Abschnitt das verlinkte Rezept, das er fertig braucht, und dass dessen Zeit nicht mitzählt', async () => {
+    const mitLink = { ...REZEPT, ingredients: [...REZEPT.ingredients, '100 ml #recipe:sirup01:Kirschsirup'] };
+    const mitLinkHash = await ablaufInputHash(mitLink, { subtle: webcrypto.subtle });
+    const abschnitte = ABSCHNITTE.map((abschnitt) => ({ ...abschnitt, rezepte: abschnitt.id === 'a3' ? ['sirup01'] : [] }));
+    ladeAblaufprofil.mockResolvedValue({ ki: ki({ abschnitte, inputHash: mitLinkHash }) });
+    zeigeAdmin({ recipe: mitLink });
+    await oeffne();
+    const zeilen = within(await screen.findByRole('list', { name: 'Abschnitte' })).getAllByRole('listitem');
+    expect(within(zeilen[2]).getByText('Schritt 3 · Mit den Händen · Herd · Braucht fertiges Rezept: Kirschsirup')).toBeInTheDocument();
+    expect(within(zeilen[1]).getByText('Schritt 2 · Ab und zu nachsehen · Herd')).toBeInTheDocument();
+    expect(screen.getByText('Verlinkte Rezepte haben einen eigenen Ablauf und zählen hier nicht mit.')).toBeInTheDocument();
+  });
+
+  it('ohne verlinkte Rezepte gibt es den Hinweis nicht', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    zeigeAdmin();
+    await oeffne();
+    await screen.findByRole('list', { name: 'Abschnitte' });
+    expect(screen.queryByText(/Verlinkte Rezepte/)).not.toBeInTheDocument();
+  });
+
   it('schickt geänderte Minuten mit dem gesehenen Stand und zeigt danach die Bestätigung', async () => {
     ladeAblaufprofil.mockResolvedValue({ ki: ki() });
     let fertig;
