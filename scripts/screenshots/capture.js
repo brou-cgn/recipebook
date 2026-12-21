@@ -231,6 +231,52 @@ async function mitMenueCollage(page, run) {
   }
 }
 
+/**
+ * Tagesdokumente nutzungTage/{Tag} für den Reiter Nutzung: 40 Berliner Tage bis gestern, ohne den Tag
+ * vor drei Tagen (fehlende Nacht). Form wie der Nachtlauf (functions/nutzungZaehler.js, leererTag),
+ * Werte aus dem Tagesabstand gerechnet, damit jeder Lauf dieselben Bilder liefert.
+ */
+function mitNutzungTagen() {
+  const { leererTag, VERSION } = require('../../functions/nutzungZaehler');
+  const berlinTag = (d) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+  const tagVor = (n) => berlinTag(new Date(Date.now() - n * 86400000));
+  const zahl = (n, faktor, max) => (n * faktor + 3) % (max + 1);
+  const pfade = [];
+  const dokument = (n) => {
+    const tag = leererTag();
+    const wochenende = [0, 6].includes(new Date(`${tagVor(n)}T12:00:00Z`).getUTCDay());
+    tag.menues = { neu: zahl(n, 5, 3), fuerSpaeter: zahl(n, 5, 3) > 1 ? 1 : 0, mitEvent: n % 9 === 0 ? 1 : 0, abDreiGerichten: zahl(n, 5, 3) > 0 ? 1 : 0 };
+    tag.abende = wochenende
+      ? { geplant: 2, gekocht: n % 3 === 0 ? 2 : 1, gerichteGeplant: 8, gerichteGekocht: n % 3 === 0 ? 7 : 4 }
+      : { geplant: n % 4 === 0 ? 1 : 0, gekocht: 0, gerichteGeplant: n % 4 === 0 ? 3 : 0, gerichteGekocht: 0 };
+    tag.kochtagebuch = { neu: zahl(n, 7, 6) };
+    tag.events = { neu: n % 11 === 0 ? 1 : 0, amTag: n % 13 === 0 ? 1 : 0, mitMenue: n % 13 === 0 ? 1 : 0 };
+    tag.kochsitzungen = { mehrereRezepte: wochenende ? 1 : 0 };
+    tag.rezepte.neu = zahl(n, 3, 5);
+    tag.rezepte.perLink.instagram = zahl(n, 3, 5) > 2 ? 1 : 0;
+    tag.rezepte.perLink.web = zahl(n, 3, 5) > 3 ? 1 : 0;
+    tag.importFehler.web = n % 6 === 0 ? 1 : 0;
+    tag.ki.scanAufrufe = zahl(n, 2, 4);
+    tag.personen = { aktiv7Tage: 9 + (n % 4), planend7Tage: 3 + (n % 3) };
+    return {
+      tag: tagVor(n), version: VERSION, berechnetAm: new Date(Date.now() - (n - 1) * 86400000), ...tag,
+    };
+  };
+  return {
+    anlegen: async () => {
+      for (let n = 1; n <= 40; n += 1) {
+        if (n === 3) continue;
+        const pfad = `nutzungTage/${tagVor(n)}`;
+        pfade.push(pfad);
+        await setDoc(pfad, dokument(n));
+      }
+    },
+    entfernen: async () => {
+      for (const pfad of pfade.splice(0)) await deleteDoc(pfad);
+    },
+  };
+}
+
 async function openRecipeForm(page, title) {
   await openRecipe(page, title);
   await page.locator('[title="Rezept bearbeiten"]').first().click();
@@ -1458,6 +1504,30 @@ const SCREENS = [
       if (label) await page.locator('.app-calls-tab', { hasText: label }).first().click();
       await pause(page, 1000);
       await shot();
+    },
+  })),
+  // Reiter Nutzung (Abendplaner Paket 5): Tageszähler der letzten 40 Tage bis gestern, gerechnet von
+  // der echten Uhr, weil die Tabelle bis „gestern“ zeigt. Vor drei Tagen fehlt der Nachtlauf (Spalte
+  // „fehlt“, Woche „6 von 7“). Die Zahlen sind ausgedacht und nur plausibel, nicht aus seed.js.
+  ...[
+    ['appaufrufe-nutzung', null],
+    ['appaufrufe-nutzung-tage', 'Tage'],
+  ].map(([name, ansicht]) => ({
+    name,
+    fullPage: true,
+    run: async (page, shot) => {
+      const tage = mitNutzungTagen();
+      await tage.anlegen();
+      try {
+        await openMenuItem(page, 'Appaufrufe');
+        await page.locator('.app-calls-tab', { hasText: 'Nutzung' }).first().click();
+        await page.locator('.nutzung-tabelle').waitFor();
+        if (ansicht) await page.getByRole('radio', { name: ansicht }).click();
+        await pause(page, 600);
+        await shot();
+      } finally {
+        await tage.entfernen();
+      }
     },
   })),
   {

@@ -6,7 +6,8 @@ PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemerg
 vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
 PR #3899 gemergt; Paket 4, PR 1: Link-Erkennung, PR #3900 gemergt; Paket 5, PR 1: Nutzungszähler, PR #3901
-gemergt; Paket 4, PR 2: Teilen-Dialog, PR #3902 offen; Paket 4, PR 3: Meldung je Ursache und Protokoll, offen).
+gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, PR #3903 gemergt; Paket 4, PR 2: Teilen-Dialog,
+PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -209,7 +210,7 @@ ankommt und zehn Seiten mit Rezeptdaten ohne Bildschirmfoto importiert werden.
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket 4, PR 1 | Link-Erkennung an einer Stelle (`linkQuelle.js` in `functions/shared/` und `src/utils/`, Gleichheit per Test), alle fünf Instagram-Formen, Grundform des Links; TikTok, YouTube, Pinterest und Facebook nur erkannt | PR #3900 gemergt 21.12.2026 (Merge 8591808), Deploy-Lauf 2263 (Branch `claude/link-erkennung`, Commit f04a8e4c) |
-| Paket 4, PR 2 | Teilen-Dialog nimmt Links und Text an (`share_target`), Links über die Kette des Web-Imports, Text als Text an die KI, kein Malen auf ein Bild mehr (auch beim Kurzbefehl-Text); Rezeptdaten mit Zutaten und Schritten ohne Bildschirmfoto, jedes Ergebnis nennt seine Stufe | PR #3902 (offen, noch nicht gemergt; Branch `claude/teilen-dialog`, Commit e73a50f6) |
+| Paket 4, PR 2 | Teilen-Dialog nimmt Links und Text an (`share_target`), Links über die Kette des Web-Imports, Text als Text an die KI, kein Malen auf ein Bild mehr (auch beim Kurzbefehl-Text); Rezeptdaten mit Zutaten und Schritten ohne Bildschirmfoto, jedes Ergebnis nennt seine Stufe | PR #3902 gemergt 21.12.2026 (Merge 857535f), Deploy-Lauf 2265 (Branch `claude/teilen-dialog`, Commit e73a50f6) |
 | Paket 4, PR 3 | Meldung je Ursache (Anmeldung nötig, Video zu groß, kein Rezept gefunden) aus `importMeldungen.js`, wortgleich in der App; jeder Importweg läuft durch `mitImportProtokoll`: Tageszähler `importTage` je Quelle, Stufe und Ursache, Fehlschläge mit Link in Grundform in `importFehlschlaege` (30 Tage, Nachtjob `importProtokollAufraeumen`), ohne uid; `failedWebImports` und das alte Reel-Protokoll abgelöst, Löschskript `scripts/loescheFailedWebImports.js` für den Bestand; Nachtlauf aus Paket 5 liest `importFehler` aus `importTage` | Branch `claude/import-meldungen` (noch kein PR) |
 
 ## Paket 5: Nutzung zählen, ohne Namen (Tech-Check S39)
@@ -223,6 +224,9 @@ Browser, kein Analysedienst, nichts je Person.
 2. die Admin-Tabelle sieben Nächte ohne Lücke zeigt (`berechnetAm` jeden Tag neu, keine fehlende Zeile),
 3. zwei Gegenproben stimmen: ein Testmenü für einen späteren Tag anlegen (`menues.fuerSpaeter` +1 am
    Anlegetag) und ein Gericht als gekocht eintragen (`kochtagebuch.neu` +1).
+
+Die Uhr läuft ab dem ersten Nachtlauf am 22.12.2026; frühestens nach der Nacht zum 28.12.2026 sind es sieben.
+Bis PR 2 gemergt ist, stehen die Tage nur in der Firebase-Konsole (Sammlung `nutzungTage`).
 
 ### Entschieden (21.12.2026, Eigentümer: „Ja“ zu den sieben Empfehlungen aus Phase 1)
 
@@ -259,8 +263,8 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket 5, PR 1 | `functions/nutzungZaehler.js`, `functions/handlers/nutzung.js` (`nightlyNutzungszaehler`, `zaehleKochsitzung`), `createdAt` für neue Events, Index `events.createdAt`, Regel `nutzungTage`, `security.md`, Tests (`functions/nutzungZaehler.test.js`, `functions/index.nutzung.test.js`, `rules-tests/nutzungTage.test.js`) | PR #3901 (offen, noch nicht gemergt; Branch `claude/laughing-goldberg-ewo2gb`, Commit cd6a513) |
-| Paket 5, PR 2 | Admin-Tabelle (Wochensummen, Tage aufklappbar), Firestore-Regel: Rezepte ohne `authorName` | offen |
+| Paket 5, PR 1 | `functions/nutzungZaehler.js`, `functions/handlers/nutzung.js` (`nightlyNutzungszaehler`, `zaehleKochsitzung`), `createdAt` für neue Events, Index `events.createdAt`, Regel `nutzungTage`, `security.md`, Tests (`functions/nutzungZaehler.test.js`, `functions/index.nutzung.test.js`, `rules-tests/nutzungTage.test.js`) | PR #3901 gemergt 21.12.2026 (Merge dcbb730), Deploy-Lauf 2264; erster Nachtlauf 22.12.2026, 4:45 |
+| Paket 5, PR 2 | Reiter „Nutzung“ im Küchenbetrieb, nur für Admins (`src/components/NutzungTabelle.js`, Rechnung in `src/utils/nutzungTage.js`): Kennzahlen als Zeilen, 8 Wochen oder 14 Tage als Spalten, Zeile „Nachtlauf“ zeigt Lücken; Firestore-Regel: Rezepte ohne `authorName` (Anlegen und Ändern, auch Admins); Tests in `rules-tests/schreibrechte.test.js`; Screenshots `appaufrufe-nutzung` und `appaufrufe-nutzung-tage` (`scripts/screenshots/capture.js`, mit ausgedachten Tageswerten und einer fehlenden Nacht) | PR #3903 gemergt 21.12.2026 (Merge e8d38da), Deploy-Lauf 2266 (Branch `claude/laughing-goldberg-ewo2gb`, Commit 0d53d71) |
 | S34 (getrennt) | Bereinigung des BigQuery-Changelogs (Skript mit Probelauf, Eigentümer führt aus) | offen |
 
 ### Offen (Paket 5)

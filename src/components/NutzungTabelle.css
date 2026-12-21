@@ -1,0 +1,109 @@
+/* Nutzungszähler im Küchenbetrieb (NutzungTabelle.js). Tabelle aus AppCallsPage.css (.app-calls-table),
+   hier nur Zahlenspalten, Gruppenzeilen und der Umschalter Wochen/Tage. Farben nur über Tokens. */
+.nutzung-ansicht {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kachel-farbe) 10%, var(--color-surface-card));
+}
+
+.nutzung-ansicht-knopf {
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0 1rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kachel-farbe);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nutzung-ansicht-knopf.is-aktiv {
+  background: var(--kachel-farbe);
+  color: var(--color-surface-card);
+}
+
+.nutzung-ansicht-knopf:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Zeilennamen: normal geschrieben (der Kopfstil der Tabelle setzt Großbuchstaben) und beim seitlichen
+   Scrollen stehen bleibend, damit man in der Tagesansicht weiß, welche Zahl was ist. Der Hintergrund
+   der Kopfzellen aus AppCallsPage.css/darkMode.css deckt die Zahlen darunter ab. */
+.nutzung-tabelle th[scope='row'] {
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.nutzung-tabelle th[scope='row'],
+.nutzung-tabelle thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+/* Gruppenzeilen gehen über die ganze Breite; ihr Name bleibt links stehen. */
+.nutzung-tabelle .nutzung-gruppe th > span {
+  position: sticky;
+  left: 12px;
+}
+
+.nutzung-tabelle th[scope='row'].nutzung-eingerueckt {
+  padding-left: 28px;
+  color: var(--color-text-muted);
+}
+
+.nutzung-tabelle .nutzung-zahl {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.nutzung-spalte-titel,
+.nutzung-spalte-untertitel {
+  display: block;
+}
+
+.nutzung-spalte-untertitel {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* tr. davor, damit die Farbe auch gegen [data-theme='dark'] .app-calls-table th (darkMode.css) gilt */
+.nutzung-tabelle tr.nutzung-gruppe th {
+  padding-top: 18px;
+  font-weight: 600;
+  color: var(--kachel-farbe);
+}
+
+.nutzung-tabelle td.nutzung-fehlt {
+  color: var(--color-bad-text);
+  font-weight: 600;
+}
+
+/* Handy: Zeilennamen brechen um, damit neben ihnen mehrere Spalten Platz haben. */
+@media (max-width: 768px) {
+  .nutzung-tabelle th[scope='row'] {
+    min-width: 8.5rem;
+    max-width: 10rem;
+    white-space: normal;
+  }
+
+  .nutzung-tabelle th[scope='row'].nutzung-eingerueckt {
+    padding-left: 16px;
+  }
+
+  .nutzung-tabelle .nutzung-gruppe th > span {
+    left: 6px;
+  }
+}

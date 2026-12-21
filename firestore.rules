@@ -105,6 +105,13 @@ service cloud.firestore {
       return request.resource.data.keys().hasAny(['ratingAvg', 'ratingCount', 'weinprofil', 'titelUebersetzung']);
     }
 
+    // authorName (Vor- und Nachname als Text, Tech-Check S39): Die App liest den Autor über authorId,
+    // das Feld ist aus allen Rezepten entfernt (scripts/migrateAutorName.js). Kein Client schreibt es
+    // wieder, weder beim Anlegen noch beim Ändern (Fahrplan zum Abendplaner, Paket 5).
+    function traegtAutorName() {
+      return 'authorName' in request.resource.data;
+    }
+
     // textUebersetzung (übersetzter Name und übersetzte Beschreibung, Mehrsprachigkeit PR 6u) an
     // Listen, Menüs und Events schreiben nur die Cloud Functions uebersetzeListenTexte,
     // uebersetzeMenueTexte, uebersetzeEventTexte und backfillTextUebersetzungen. Ein Client bringt es
@@ -208,12 +215,14 @@ service cloud.firestore {
       }
 
       allow create: if isEditOrAdmin() && !createsShortcutOrigin() && !setsFunctionOwnedRecipeFields()
+                    && !traegtAutorName()
                     && (isAdmin() || request.resource.data.get('authorId', null) == request.auth.uid);
       allow delete: if isAdmin() || (isEditOrAdmin() && rezeptAutor() == request.auth.uid);
       // ratingAvg/ratingCount (aggregateRecipeRating), weinprofil (generateWeinprofile) und
       // titelUebersetzung (uebersetzeRezeptTitel) schreiben nur Cloud Functions, siehe
       // changesFunctionOwnedRecipeFields.
       allow update: if isEditOrAdmin() && !setsShortcutOrigin() && !changesFunctionOwnedRecipeFields()
+                    && !traegtAutorName()
                     && (isAdmin() || bearbeitetEigenesRezept() || aendertFremdesRezept());
 
       // Ratings subcollection – anyone (including guests) may read and write their own rating.
