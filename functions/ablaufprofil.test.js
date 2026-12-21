@@ -263,7 +263,7 @@ test('pruefeAblaufprofil: ungültige Antworten werden verworfen, nicht geraten',
     [mit(0, {id: 'sehrlangeid'}), 'id'],
     [ohne(0, 'kurz'), 'kurz'],
     [mit(0, {kurz: {de: 'Marinieren', en: 'Marinate'}}), 'kurz'],
-    [mit(0, {kurz: kurz('x'.repeat(41))}), 'kurz'],
+    [mit(0, {kurz: kurz('x'.repeat(61))}), 'kurz'],
     [mit(0, {kurz: {de: 'Zwei\nZeilen', en: 'a', fr: 'b'}}), 'kurz'],
     [mit(0, {schritte: [0]}), 'schritte'],
     [mit(0, {schritte: [4]}), 'schritte'],
@@ -276,7 +276,8 @@ test('pruefeAblaufprofil: ungültige Antworten werden verworfen, nicht geraten',
     [mit(0, {betreuung: 'manchmal'}), 'betreuung'],
     [mit(0, {geraet: 'mikrowelle'}), 'geraet'],
     [mit(1, {grad: 40}), 'grad'],
-    [mit(1, {grad: null}), 'grad'],
+    [mit(1, {grad: undefined}), 'grad'],
+    [mit(1, {grad: null, haende: true}), 'grad'], // ausgeschalteter Ofen nur ohne Hände
     [mit(1, {heizart: 'heissluft'}), 'heizart'],
     [ohne(1, 'nach'), 'nach'],
     [mit(1, {nach: ['gibtsnicht']}), 'nach'],
@@ -285,7 +286,6 @@ test('pruefeAblaufprofil: ungültige Antworten werden verworfen, nicht geraten',
     [mit(0, {wartetHoechstens: null}), 'warten'],
     [mit(0, {vorab: 'ja'}), 'vorab'],
     [mit(1, {griffEnde: 'anrichten'}), 'griff'],
-    [mit(2, {griffStart: 'umruehren'}), 'griff_mit_haenden'],
     [mit(0, {empfindlich: ['rind']}), 'empfindlich'],
     [ohne(0, 'empfindlich'), 'empfindlich'],
     [mit(0, {quelle: 'ki'}), 'quelle'],
@@ -293,8 +293,19 @@ test('pruefeAblaufprofil: ungültige Antworten werden verworfen, nicht geraten',
     [mit(0, {nach: ['ofen']}), 'schleife'],
   ];
   for (const [roh, fehler] of faelle) {
-    assert.deepEqual(pruefeAblaufprofil(roh, REZEPT), {fehler}, `${fehler}: ${JSON.stringify(roh)}`);
+    const ergebnis = pruefeAblaufprofil(roh, REZEPT);
+    assert.equal(ergebnis.fehler, fehler, `${fehler}: ${JSON.stringify(roh)}`);
+    assert.equal('abschnitte' in ergebnis, false, fehler);
   }
+  // Fehler eines Abschnitts nennen ihn, beim Kurztext auch Sprache, Grund und Länge.
+  assert.deepEqual(pruefeAblaufprofil(mit(1, {minuten: 0}), REZEPT), {fehler: 'minuten', detail: ['ofen']});
+  assert.deepEqual(pruefeAblaufprofil(mit(0, {kurz: {...kurz('Marinieren'), fr: 'y'.repeat(61)}}), REZEPT),
+      {fehler: 'kurz', detail: ['mari', 'fr', 'zu_lang', 61]});
+  assert.deepEqual(pruefeAblaufprofil(mit(0, {kurz: {...kurz('Marinieren'), en: ' '}}), REZEPT),
+      {fehler: 'kurz', detail: ['mari', 'en', 'leer', 0]});
+  assert.deepEqual(pruefeAblaufprofil(mit(0, {kurz: {...kurz('Marinieren'), de: 'Zwei\nZeilen'}}), REZEPT),
+      {fehler: 'kurz', detail: ['mari', 'de', 'zeilen', 11]});
+  assert.deepEqual(pruefeAblaufprofil({abschnitte: [null]}, REZEPT), {fehler: 'aufbau'});
   // Mit Angabe, was fehlt, damit ein Fehlversuch zeigt, woran es lag.
   assert.deepEqual(pruefeAblaufprofil(mit(2, {schritte: [2]}), REZEPT), {fehler: 'schritt_fehlt', detail: [3]});
   assert.deepEqual(pruefeAblaufprofil(mit(2, {empfindlich: []}), REZEPT), {fehler: 'gruppe_fehlt', detail: ['sahne']});
@@ -304,6 +315,78 @@ test('pruefeAblaufprofil: ungültige Antworten werden verworfen, nicht geraten',
   });
   assert.deepEqual(pruefeAblaufprofil(ohneZwei, REZEPT), {fehler: 'gruppe_fehlt', detail: ['gefluegel', 'sahne']});
   assert.deepEqual(pruefeAblaufprofil(antwort(), {...REZEPT, steps: [{type: 'heading', text: 'Nur Titel'}]}), {fehler: 'keine_schritte'});
+});
+
+test('pruefeAblaufprofil: Kurztext bis 60 Zeichen, Handgriffe mit Händen fallen weg statt zu verwerfen', () => {
+  const roh = antwort();
+  roh.abschnitte[0].kurz = {...kurz('Marinieren'), fr: 'Faire revenir le lard et préparer la viande'}; // 43
+  roh.abschnitte[2].kurz = {de: 'z'.repeat(60), en: 'Sauce', fr: 'Sauce'};
+  Object.assign(roh.abschnitte[2], {griffStart: 'vom_herd', griffEnde: 'abseihen'}); // mit Händen
+  const {abschnitte, fehler} = pruefeAblaufprofil(roh, REZEPT);
+  assert.equal(fehler, undefined);
+  assert.equal(abschnitte[0].kurz.fr, 'Faire revenir le lard et préparer la viande');
+  assert.deepEqual([abschnitte[2].griffStart, abschnitte[2].griffEnde], [null, null]);
+  assert.deepEqual([abschnitte[1].griffStart, abschnitte[1].griffEnde], ['einschieben', 'herausnehmen']); // ohne Hände bleiben sie
+  // Ein unbekannter Handgriff bleibt ein Fehler, auch mit Händen.
+  roh.abschnitte[2].griffStart = 'wenden';
+  assert.deepEqual(pruefeAblaufprofil(roh, REZEPT), {fehler: 'griff', detail: ['sauce']});
+});
+
+test('pruefeAblaufprofil: ausgeschalteter Ofen ist belegt, ohne Grad und Heizart, und zählt als erhitzt', () => {
+  const roh = antwort();
+  roh.abschnitte.push({
+    id: 'ruhen', kurz: kurz('Im Ofen ruhen'), schritte: [2], minuten: 15, haende: false, betreuung: 'keine',
+    geraet: 'ofen', grad: null, heizart: 'umluft', nach: ['ofen'], wartetHoechstens: 300, vorab: false,
+    griffStart: null, griffEnde: 'herausnehmen', empfindlich: ['gefluegel'], quelle: 'geschaetzt',
+  });
+  const {abschnitte, fehler} = pruefeAblaufprofil(roh, REZEPT);
+  assert.equal(fehler, undefined);
+  const ruhen = abschnitte.find((a) => a.id === 'ruhen');
+  assert.deepEqual([ruhen.geraet, ruhen.grad, ruhen.heizart], ['ofen', null, null]);
+  assert.equal(ruhen.wartetHoechstens, 120); // Geflügel, erhitzt: Grenze wie im Ofen
+});
+
+test('Abnahme 21.12.2026, nachgebaut: Vorheizen, Ofen aus, lange Kurztexte und Handgriffe bestehen die Prüfung', () => {
+  // Die Muster der drei verworfenen Antworten aus dem ersten echten Lauf, mit eigenem Rezepttext
+  // (das Repo ist öffentlich, die Rezepte des Eigentümers gehören nicht hinein).
+  const rezept = {
+    title: 'Schweinebraten mit Rahmsauce',
+    portionen: 4,
+    ingredients: ['1 kg Schweinenacken', '200 ml Sahne', '2 EL Gänseschmalz'],
+    steps: [
+      'Den Backofen auf 180 °C Ober-/Unterhitze vorheizen.',
+      'Den Braten salzen und im Gänseschmalz rundum anbraten.',
+      'Im Ofen 90 Minuten braten.',
+      'Den Braten im abgeschalteten Ofen ruhen lassen.',
+      'Den Bratensatz mit Sahne loskochen und abschmecken.',
+    ],
+  };
+  const leer = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], vorab: false, nach: []};
+  const roh = {abschnitte: [
+    {...leer, id: 'a1', kurz: {de: 'Braten anbraten', en: 'Sear the roast', fr: 'Faire revenir le rôti et préparer le four'},
+      schritte: [2], minuten: 10, haende: true, betreuung: 'dauernd', geraet: 'herd', wartetHoechstens: 30,
+      griffEnde: 'vom_herd', quelle: 'geschaetzt'},
+    {...leer, id: 'a2', kurz: kurz('Im Ofen braten'), schritte: [1, 3], minuten: 90, haende: false,
+      betreuung: 'ab_und_zu', geraet: 'ofen', grad: 180, heizart: 'ober_unterhitze', nach: ['a1'],
+      wartetHoechstens: 5, griffStart: 'einschieben', quelle: 'rezept'},
+    {...leer, id: 'a3', kurz: kurz('Im Ofen ruhen'), schritte: [4], minuten: 10, haende: false, betreuung: 'keine',
+      geraet: 'ofen', nach: ['a2'], wartetHoechstens: 15, griffEnde: 'herausnehmen', quelle: 'geschaetzt'},
+    {...leer, id: 'a4', kurz: kurz('Sauce kochen'), schritte: [5], minuten: 10, haende: true, betreuung: 'dauernd',
+      geraet: 'herd', nach: ['a2'], wartetHoechstens: 10, griffStart: 'vom_herd', empfindlich: ['sahne'],
+      quelle: 'geschaetzt'},
+  ]};
+  assert.deepEqual(pflichtGruppen(rezept), ['sahne']); // Gänseschmalz ist kein Geflügel
+  const {abschnitte, fehler} = pruefeAblaufprofil(roh, rezept);
+  assert.equal(fehler, undefined);
+  assert.deepEqual(abschnitte.map((a) => [a.id, a.geraet, a.grad, a.griffStart, a.griffEnde]), [
+    ['a1', 'herd', null, null, null],
+    ['a2', 'ofen', 180, 'einschieben', null],
+    ['a3', 'ofen', null, null, 'herausnehmen'],
+    ['a4', 'herd', null, null, null],
+  ]);
+  // Ohne den Vorheiz-Schritt bleibt es verworfen: Die Prüfung verlangt jeden Schritt, der Prompt sagt, wohin er gehört.
+  roh.abschnitte[1].schritte = [3];
+  assert.deepEqual(pruefeAblaufprofil(roh, rezept), {fehler: 'schritt_fehlt', detail: [1]});
 });
 
 test('pruefeAblaufprofil: Rezept ohne Zeitangaben ergibt nur Schätzungen', () => {
@@ -338,7 +421,9 @@ test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung e
     ],
   });
   assert.deepEqual(daten.zubereitung.filter((e) => e.nr).map((e) => e.nr), nummerierteSchritte(REZEPT).map((s) => s.nr));
-  assert.match(prompt, /Vorheizen ist kein eigener Abschnitt/);
+  assert.match(prompt, /Vorheizen ist kein eigener Abschnitt: Ein Schritt, der nur das Vorheizen nennt, gehört in "schritte" des ersten Abschnitts im Ofen/);
+  assert.match(prompt, /ausgeschalteten Ofen .* geraet ofen, grad null und heizart null/);
+  assert.match(prompt, /je höchstens 40 Zeichen/); // Ziel im Prompt, die Prüfung lässt bis 60 durch
   assert.match(prompt, /die Grenze setzt das Programm/);
   assert.doesNotMatch(prompt, /Guten Appetit/); // Signatur nicht
   const lang = baueAblaufprofilPrompt({title: 'X', steps: ['a'.repeat(2000)]});

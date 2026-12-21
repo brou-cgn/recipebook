@@ -77,13 +77,14 @@ export function artText(abschnitt, t) {
 const HEIZART_SCHLUESSEL = { ober_unterhitze: 'oberUnterhitze', umluft: 'umluft', grill: 'grill' };
 
 /**
- * Gerät des Abschnitts; null bei `keins` (Arbeitsfläche).
+ * Gerät des Abschnitts; null bei `keins` (Arbeitsfläche). Ofen ohne Grad: ausgeschaltet, aber belegt.
  * @param {{geraet: string, grad?: number, heizart?: string}} abschnitt
  * @param {Function} t
  * @returns {string|null}
  */
 export function geraetText(abschnitt, t) {
   if (abschnitt.geraet === 'ofen') {
+    if (abschnitt.grad === null || abschnitt.grad === undefined) return t('ofenAus');
     return t('ofen', { grad: abschnitt.grad, heizart: t(HEIZART_SCHLUESSEL[abschnitt.heizart] || 'oberUnterhitze') });
   }
   if (abschnitt.geraet === 'herd') return t('herd');
