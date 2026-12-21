@@ -1,0 +1,537 @@
+/**
+ * Ablaufprofil je Rezept (Abendplaner Paket 6, Tracker docs/vorhaben/abendplaner.md).
+ *
+ * generateAblaufprofile schätzt für bis zu 20 Rezepte, in welchen Abschnitten ein Gericht entsteht
+ * (Minuten, Hände, Gerät, Reihenfolge, wie lange ein Ergebnis warten darf), und schreibt die Schätzung
+ * in den Teil `ki` von ablaufprofile/{recipeId}. Den Teil `autor` (Bestätigung über „Ablauf prüfen“)
+ * fasst sie nie an. Übersprungen wird ohne KI-Aufruf, wenn ein Teil zum aktuellen Rezeptinhalt passt
+ * (inputHash), das Rezept keine Schritte hat, gerade importiert wird oder genau dieser Inhalt schon
+ * einmal verworfen wurde (`fehlversuch`).
+ *
+ * backfillAblaufprofile (nur admin) trägt Profile für den Bestand nach, seitenweise nach Dokument-ID
+ * mit Cursor wie backfillWeinprofile.
+ *
+ * loescheAblaufprofil löscht das Profil mit dem Rezept.
+ */
+
+const {onCall, HttpsError} = require('firebase-functions/v2/https');
+const {onDocumentWritten} = require('firebase-functions/v2/firestore');
+const {getFirestore, FieldPath} = require('firebase-admin/firestore');
+const {requireAiCaller} = require('../shared/auth');
+const {ALLOWED_ORIGINS} = require('../shared/common');
+const {consumeDailyQuota} = require('../shared/rateLimit');
+const {geminiApiKey} = require('../shared/secrets');
+const {antwortendesModell, denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
+const {
+  SCHEMA_VERSION,
+  ABLAUFPROFIL_RESPONSE_SCHEMA,
+  ablaufInputHash,
+  baueAblaufprofilPrompt,
+  geltenderTeil,
+  hatFehlversuch,
+  nummerierteSchritte,
+  portionenBasis,
+  pruefeAblaufprofil,
+} = require('../shared/ablaufprofil');
+
+const PROFILE = 'ablaufprofile';
+/** Modell der Aufgabe in GEMINI_MODELLE; welches reicht, misst PR 4 an gegengelesenen Profilen. */
+const AUFGABE = 'text';
+
+/** Höchstens so viele Rezepte je Aufruf; der Client teilt größere Mengen auf. */
+const MAX_REZEPTE_JE_AUFRUF = 20;
+/** Gleichzeitige Gemini-Aufrufe je Function-Aufruf. */
+const MAX_PARALLEL = 4;
+/** Länger als beim Weinprofil: Die Antwort hat bis zu 15 Abschnitte. */
+const GEMINI_TIMEOUT_MS = 60000;
+const MAX_ID_LAENGE = 200;
+/** Backfill: Rezepte je Aufruf; 20 Rezepte zu je höchstens 60 s bei 4 parallel bleiben unter 540 s. */
+const BACKFILL_ANZAHL_STANDARD = 12;
+const BACKFILL_ANZAHL_MAX = 20;
+
+/**
+ * Tageslimit je Person in aiAblaufprofilLimits, Grenzen wie aiWeinprofilLimits. Gezählt wird jedes
+ * Rezept, das Gemini schätzt; übersprungene zählen nicht. Gäste 0: requireAiCaller lehnt sie ab.
+ */
+const RATE_LIMITS_ABLAUFPROFIL = {
+  admin: 5000,
+  moderator: 1000,
+  authenticated: 500,
+  guest: 0,
+};
+const LIMIT_COLLECTION = 'aiAblaufprofilLimits';
+
+/** Gründe in fehlerGruende der Antwort. */
+const GRUND = {
+  NICHT_GEFUNDEN: 'nichtGefunden',
+  KEIN_ZUGRIFF: 'keinZugriff',
+  KEINE_SCHRITTE: 'keineSchritte',
+  IMPORT_LAEUFT: 'importLaeuft',
+  FEHLVERSUCH: 'fehlversuch',
+  TAGESLIMIT: 'tageslimit',
+  KI_FEHLER: 'kiFehler',
+  KI_UNGUELTIG: 'kiUngueltig',
+  SPEICHERN: 'speichern',
+};
+
+/**
+ * @param {*} wert - request.data.recipeIds
+ * @return {string[]} geprüfte, eindeutige IDs
+ */
+function pruefeRecipeIds(wert) {
+  if (!Array.isArray(wert) || wert.length === 0 || wert.length > MAX_REZEPTE_JE_AUFRUF) {
+    throw new HttpsError(
+        'invalid-argument',
+        `recipeIds muss ein Array mit 1 bis ${MAX_REZEPTE_JE_AUFRUF} IDs sein`,
+    );
+  }
+  const ids = wert.map((id) => (typeof id === 'string' ? id.trim() : ''));
+  if (ids.some((id) => !id || id.includes('/') || id.length > MAX_ID_LAENGE)) {
+    throw new HttpsError('invalid-argument', 'recipeIds enthält eine ungültige ID');
+  }
+  return [...new Set(ids)];
+}
+
+/**
+ * @param {{isAdmin: boolean, isModerator: boolean, isAuthenticated: boolean}} caller
+ * @return {number}
+ */
+const limitFuer = (caller) => (caller.isAdmin ? RATE_LIMITS_ABLAUFPROFIL.admin
+  : caller.isModerator ? RATE_LIMITS_ABLAUFPROFIL.moderator
+  : caller.isAuthenticated ? RATE_LIMITS_ABLAUFPROFIL.authenticated
+  : RATE_LIMITS_ABLAUFPROFIL.guest);
+
+/**
+ * Führt `arbeit` für alle Einträge aus, höchstens `maxParallel` gleichzeitig.
+ * @param {Array} eintraege
+ * @param {number} maxParallel
+ * @param {function(*): Promise<void>} arbeit
+ * @return {Promise<void>}
+ */
+async function mitBegrenzterParallelitaet(eintraege, maxParallel, arbeit) {
+  let naechster = 0;
+  const arbeiter = async () => {
+    while (naechster < eintraege.length) {
+      const eintrag = eintraege[naechster];
+      naechster += 1;
+      await arbeit(eintrag);
+    }
+  };
+  await Promise.all(Array.from({length: Math.min(maxParallel, eintraege.length)}, arbeiter));
+}
+
+/**
+ * Warum wird ein Rezept nicht geschätzt? null: Es braucht eine Schätzung.
+ * @param {object} rezept
+ * @param {*} dokument - Daten aus ablaufprofile/{recipeId} oder undefined
+ * @param {string} inputHash
+ * @param {boolean} fehlversucheWiederholen
+ * @return {{uebersprungen: ('autor'|'ki')}|{grund: string}|null}
+ */
+function ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen = false) {
+  if (rezept.importStatus) return {grund: GRUND.IMPORT_LAEUFT};
+  if (nummerierteSchritte(rezept).length === 0) return {grund: GRUND.KEINE_SCHRITTE};
+  const teil = geltenderTeil(dokument, inputHash);
+  if (teil) return {uebersprungen: teil};
+  if (!fehlversucheWiederholen && hatFehlversuch(dokument, inputHash)) return {grund: GRUND.FEHLVERSUCH};
+  return null;
+}
+
+/**
+ * Ein Gemini-Aufruf für ein Rezept (JSON mit festem Schema), danach die strenge Prüfung.
+ * Fehler beenden nicht den ganzen Aufruf, sondern nur dieses Rezept.
+ * @param {string} apiKey
+ * @param {object} rezept - Rezept mit id
+ * @return {Promise<{abschnitte?: Array<object>, grund?: string, fehler?: string, modell: string,
+ *   modellAntwort: (string|null)}>} fehler: Code aus pruefeAblaufprofil oder 'json'
+ */
+async function schaetzeAblaufprofil(apiKey, rezept) {
+  const {url, headers, modell} = geminiGenerateContentRequest(apiKey, AUFGABE);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [{parts: [{text: baueAblaufprofilPrompt(rezept)}]}],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: ABLAUFPROFIL_RESPONSE_SCHEMA,
+          thinkingConfig: denkEinstellung(AUFGABE),
+        },
+      }),
+    });
+    if (!response.ok) {
+      console.error(`ablaufprofil: Gemini antwortet ${response.status} für Rezept ${rezept.id}`);
+      return {grund: GRUND.KI_FEHLER, modell, modellAntwort: null};
+    }
+    const data = await response.json();
+    const modellAntwort = antwortendesModell(data);
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    let geparst;
+    try {
+      geparst = JSON.parse(text);
+    } catch {
+      console.error(`ablaufprofil: keine JSON-Antwort für Rezept ${rezept.id}`);
+      return {grund: GRUND.KI_UNGUELTIG, fehler: 'json', modell, modellAntwort};
+    }
+    const geprueft = pruefeAblaufprofil(geparst, rezept);
+    if (geprueft.fehler) {
+      console.error(`ablaufprofil: Antwort verworfen für Rezept ${rezept.id}: ${geprueft.fehler}`);
+      return {grund: GRUND.KI_UNGUELTIG, fehler: geprueft.fehler, modell, modellAntwort};
+    }
+    return {abschnitte: geprueft.abschnitte, modell, modellAntwort};
+  } catch (error) {
+    const art = error?.name === 'AbortError' ? 'Zeitüberschreitung' : error?.message;
+    console.error(`ablaufprofil: Gemini nicht erreichbar für Rezept ${rezept.id}: ${art}`);
+    return {grund: GRUND.KI_FEHLER, modell, modellAntwort: null};
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Schätzt ein Rezept und schreibt den Teil `ki` (merge: `autor` bleibt). Eine verworfene Antwort
+ * wird als `fehlversuch` vermerkt, ein Netz- oder Dienstfehler nicht: Den versucht der nächste
+ * Aufruf erneut.
+ * @param {string} apiKey
+ * @param {{id: string, rezept: object, inputHash: string, ref: object}} eintrag - ref auf ablaufprofile/{id}
+ * @return {Promise<{ki?: object, grund?: string}>}
+ */
+async function schaetzeUndSpeichere(apiKey, eintrag) {
+  const ergebnis = await schaetzeAblaufprofil(apiKey, eintrag.rezept);
+  const jetzt = Date.now();
+  try {
+    if (ergebnis.abschnitte) {
+      const ki = {
+        abschnitte: ergebnis.abschnitte,
+        inputHash: eintrag.inputHash,
+        portionenBasis: portionenBasis(eintrag.rezept),
+        schemaVersion: SCHEMA_VERSION,
+        modell: ergebnis.modell,
+        modellAntwort: ergebnis.modellAntwort ?? null,
+        erstelltAm: jetzt,
+      };
+      await eintrag.ref.set({ki, fehlversuch: null}, {merge: true});
+      return {ki};
+    }
+    if (ergebnis.grund === GRUND.KI_UNGUELTIG) {
+      await eintrag.ref.set({
+        fehlversuch: {
+          inputHash: eintrag.inputHash,
+          schemaVersion: SCHEMA_VERSION,
+          fehler: ergebnis.fehler,
+          modell: ergebnis.modell,
+          modellAntwort: ergebnis.modellAntwort ?? null,
+          am: jetzt,
+        },
+      }, {merge: true});
+    }
+    return {grund: ergebnis.grund};
+  } catch (error) {
+    console.error(`ablaufprofil: Speichern für Rezept ${eintrag.id} fehlgeschlagen: ${error?.code || error?.message}`);
+    return {grund: ergebnis.abschnitte ? GRUND.SPEICHERN : ergebnis.grund};
+  }
+}
+
+/**
+ * Cloud Function: Ablaufprofile schätzen.
+ *
+ * Eingabe: {recipeIds: string[]} (1 bis 20). Rolle ab edit (requireAiCaller), nur Rezepte, die die
+ * Person sehen darf (isVisibleToUser wie in der App).
+ *
+ * Antwort: {profile: {recipeId: {teil, ...Teil}}, uebersprungen: string[], fehlgeschlagen: string[],
+ * fehlerGruende: {recipeId: grund}, remainingRequests, dailyLimit}. `profile` enthält auch die
+ * übersprungenen Rezepte mit geltendem Teil (`teil`: 'autor' oder 'ki').
+ */
+exports.generateAblaufprofile = onCall(
+    {
+      secrets: [geminiApiKey],
+      cors: ALLOWED_ORIGINS,
+      invoker: 'public',
+      maxInstances: 5,
+      memory: '256MiB',
+      timeoutSeconds: 300,
+    },
+    async (request) => {
+      if (!request.auth) {
+        throw new HttpsError('unauthenticated', 'Anmeldung erforderlich');
+      }
+      const recipeIds = pruefeRecipeIds(request.data?.recipeIds);
+      const caller = await requireAiCaller(request.auth);
+
+      const db = getFirestore();
+      const [snaps, profilSnaps] = await Promise.all([
+        Promise.all(recipeIds.map((id) => db.collection('recipes').doc(id).get())),
+        Promise.all(recipeIds.map((id) => db.collection(PROFILE).doc(id).get())),
+      ]);
+
+      // Gruppen nur für die Sichtbarkeitsprüfung laden; Admins sehen alles.
+      const groupIds = caller.isAdmin ? [] : [...new Set(snaps
+          .filter((snap) => snap.exists)
+          .map((snap) => snap.data()?.groupId)
+          .filter((groupId) => typeof groupId === 'string' && groupId && !groupId.includes('/')))];
+      const groupSnaps = await Promise.all(groupIds.map((groupId) => db.collection('groups').doc(groupId).get()));
+      const groupsById = new Map(groupSnaps
+          .filter((snap) => snap.exists)
+          .map((snap) => [snap.id, snap.data() || {}]));
+      const nutzer = {id: caller.userId, isAdmin: caller.isAdmin};
+
+      const profile = {};
+      const uebersprungen = [];
+      const fehlgeschlagen = [];
+      const fehlerGruende = {};
+      const fehler = (id, grund) => {
+        fehlgeschlagen.push(id);
+        fehlerGruende[id] = grund;
+      };
+
+      const zuSchaetzen = [];
+      snaps.forEach((snap, index) => {
+        const id = recipeIds[index];
+        if (!snap.exists) {
+          fehler(id, GRUND.NICHT_GEFUNDEN);
+          return;
+        }
+        const rezept = {id, ...snap.data()};
+        if (!isVisibleToUser(rezept, nutzer, groupsById)) {
+          fehler(id, GRUND.KEIN_ZUGRIFF);
+          return;
+        }
+        const dokument = profilSnaps[index].exists ? profilSnaps[index].data() : undefined;
+        const inputHash = ablaufInputHash(rezept);
+        const ohne = ohneSchaetzung(rezept, dokument, inputHash);
+        if (ohne?.uebersprungen) {
+          profile[id] = {teil: ohne.uebersprungen, ...dokument[ohne.uebersprungen]};
+          uebersprungen.push(id);
+        } else if (ohne) {
+          fehler(id, ohne.grund);
+        } else {
+          zuSchaetzen.push({id, rezept, inputHash, ref: profilSnaps[index].ref});
+        }
+      });
+
+      const limit = limitFuer(caller);
+      let remainingRequests = null;
+      if (zuSchaetzen.length > 0) {
+        const apiKey = geminiApiKey.value();
+        if (!apiKey) {
+          console.error('generateAblaufprofile: GEMINI_API_KEY ist nicht gesetzt');
+          throw new HttpsError('failed-precondition', 'Der KI-Dienst ist nicht eingerichtet.');
+        }
+
+        // Tageslimit je Rezept, vor dem Gemini-Aufruf (fail closed: ein nicht prüfbarer
+        // Zähler wirft in consumeDailyQuota und beendet den Aufruf).
+        const erlaubt = [];
+        for (const eintrag of zuSchaetzen) {
+          const quota = await consumeDailyQuota(LIMIT_COLLECTION, limit, caller);
+          if (!quota.allowed) break;
+          remainingRequests = quota.remaining;
+          erlaubt.push(eintrag);
+        }
+        zuSchaetzen.slice(erlaubt.length).forEach((eintrag) => fehler(eintrag.id, GRUND.TAGESLIMIT));
+
+        if (erlaubt.length === 0 && uebersprungen.length === 0) {
+          throw new HttpsError(
+              'resource-exhausted',
+              `Tageslimit für Ablauf-Schätzungen erreicht (${limit}/${limit}). Versuche es morgen erneut.`,
+          );
+        }
+
+        await mitBegrenzterParallelitaet(erlaubt, MAX_PARALLEL, async (eintrag) => {
+          const {ki, grund} = await schaetzeUndSpeichere(apiKey, eintrag);
+          if (ki) profile[eintrag.id] = {teil: 'ki', ...ki};
+          else fehler(eintrag.id, grund);
+        });
+      }
+
+      return {
+        profile,
+        uebersprungen,
+        fehlgeschlagen,
+        fehlerGruende,
+        remainingRequests,
+        dailyLimit: limit,
+      };
+    },
+);
+
+/**
+ * @param {*} data - request.data des Backfills
+ * @return {{cursor: (string|null), anzahl: number, fehlversucheWiederholen: boolean}}
+ */
+function pruefeBackfillEingabe(data) {
+  const cursor = data?.cursor ?? null;
+  if (cursor !== null &&
+      (typeof cursor !== 'string' || !cursor.trim() || cursor.includes('/') || cursor.length > MAX_ID_LAENGE)) {
+    throw new HttpsError('invalid-argument', 'cursor muss eine Rezept-ID oder null sein');
+  }
+  const anzahl = data?.anzahl ?? BACKFILL_ANZAHL_STANDARD;
+  if (!Number.isInteger(anzahl) || anzahl < 1 || anzahl > BACKFILL_ANZAHL_MAX) {
+    throw new HttpsError('invalid-argument', `anzahl muss eine ganze Zahl von 1 bis ${BACKFILL_ANZAHL_MAX} sein`);
+  }
+  const fehlversucheWiederholen = data?.fehlversucheWiederholen ?? false;
+  if (typeof fehlversucheWiederholen !== 'boolean') {
+    throw new HttpsError('invalid-argument', 'fehlversucheWiederholen muss true oder false sein');
+  }
+  return {cursor, anzahl, fehlversucheWiederholen};
+}
+
+/**
+ * Anzahl aller Rezepte über eine Zählabfrage (liest keine Dokumente). Nur für die
+ * Fortschrittsanzeige; scheitert sie, fehlt die Gesamtzahl einfach.
+ * @param {object} rezepte - Collection-Referenz
+ * @return {Promise<number|null>}
+ */
+async function zaehleRezepte(rezepte) {
+  try {
+    const snap = await rezepte.count().get();
+    return snap.data().count;
+  } catch (error) {
+    console.warn(`backfillAblaufprofile: Zählen der Rezepte fehlgeschlagen: ${error?.message}`);
+    return null;
+  }
+}
+
+/**
+ * Cloud Function: Ablaufprofile für den Bestand nachtragen (nur admin).
+ *
+ * Eingabe: {cursor: string|null, anzahl: 1 bis 20 (Standard 12), fehlversucheWiederholen: boolean
+ * (Standard false; true schätzt auch Rezepte, deren Antwort für diesen Inhalt schon verworfen wurde,
+ * etwa nach einer Verbesserung des Prompts)}. Liest die nächste Seite der Rezepte nach Dokument-ID
+ * ab `cursor`, überspringt Rezepte ohne Schätzbedarf (kein KI-Aufruf, kein Limit) und schätzt die
+ * übrigen wie generateAblaufprofile; jedes geschätzte Rezept zählt gegen das Tageslimit
+ * (aiAblaufprofilLimits). Ist das Limit erreicht, endet die Seite vor dem ersten Rezept, das nicht
+ * mehr geschätzt werden darf; der Cursor zeigt auf das letzte bearbeitete Rezept.
+ *
+ * Antwort: {geprueft, neu, uebersprungen, fehlgeschlagen: string[], fehlerGruende, naechsterCursor
+ * (null wenn fertig), fertig, tageslimitErreicht, gesamt (nur beim ersten Aufruf ohne Cursor),
+ * remainingRequests, dailyLimit}.
+ */
+exports.backfillAblaufprofile = onCall(
+    {
+      secrets: [geminiApiKey],
+      cors: ALLOWED_ORIGINS,
+      invoker: 'public',
+      maxInstances: 1,
+      memory: '256MiB',
+      timeoutSeconds: 540,
+    },
+    async (request) => {
+      if (!request.auth) {
+        throw new HttpsError('unauthenticated', 'Anmeldung erforderlich');
+      }
+      const {cursor, anzahl, fehlversucheWiederholen} = pruefeBackfillEingabe(request.data);
+      const caller = await requireAiCaller(request.auth);
+      if (!caller.isAdmin) {
+        throw new HttpsError('permission-denied', 'Ablaufprofile nachtragen dürfen nur Admins.');
+      }
+      const apiKey = geminiApiKey.value();
+      if (!apiKey) {
+        console.error('backfillAblaufprofile: GEMINI_API_KEY ist nicht gesetzt');
+        throw new HttpsError('failed-precondition', 'Der KI-Dienst ist nicht eingerichtet.');
+      }
+
+      const db = getFirestore();
+      const rezepte = db.collection('recipes');
+      let abfrage = rezepte.orderBy(FieldPath.documentId()).limit(anzahl);
+      if (cursor) abfrage = abfrage.startAfter(cursor);
+      const [seite, gesamt] = await Promise.all([
+        abfrage.get(),
+        cursor ? Promise.resolve(null) : zaehleRezepte(rezepte),
+      ]);
+      const profilSnaps = await Promise.all(seite.docs.map((snap) => db.collection(PROFILE).doc(snap.id).get()));
+
+      const limit = limitFuer(caller);
+      let remainingRequests = null;
+      let tageslimitErreicht = false;
+      let letzteId = cursor;
+      let geprueft = 0;
+      let uebersprungen = 0;
+      const zuSchaetzen = [];
+      for (const [index, snap] of seite.docs.entries()) {
+        const rezept = {id: snap.id, ...snap.data()};
+        const dokument = profilSnaps[index].exists ? profilSnaps[index].data() : undefined;
+        const inputHash = ablaufInputHash(rezept);
+        if (ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen)) {
+          uebersprungen += 1;
+        } else {
+          // Tageslimit vor dem Gemini-Aufruf (fail closed wie generateAblaufprofile).
+          const quota = await consumeDailyQuota(LIMIT_COLLECTION, limit, caller);
+          if (!quota.allowed) {
+            tageslimitErreicht = true;
+            break;
+          }
+          remainingRequests = quota.remaining;
+          zuSchaetzen.push({id: snap.id, rezept, inputHash, ref: profilSnaps[index].ref});
+        }
+        letzteId = snap.id;
+        geprueft += 1;
+      }
+
+      if (tageslimitErreicht && geprueft === 0) {
+        throw new HttpsError(
+            'resource-exhausted',
+            `Tageslimit für Ablauf-Schätzungen erreicht (${limit}/${limit}). Versuche es morgen erneut.`,
+        );
+      }
+
+      let neu = 0;
+      const fehlgeschlagen = [];
+      const fehlerGruende = {};
+      await mitBegrenzterParallelitaet(zuSchaetzen, MAX_PARALLEL, async (eintrag) => {
+        const {ki, grund} = await schaetzeUndSpeichere(apiKey, eintrag);
+        if (ki) {
+          neu += 1;
+        } else {
+          fehlgeschlagen.push(eintrag.id);
+          fehlerGruende[eintrag.id] = grund;
+        }
+      });
+
+      const fertig = !tageslimitErreicht && seite.docs.length < anzahl;
+      console.log(`backfillAblaufprofile: ${geprueft} geprüft, ${neu} neu, ${uebersprungen} übersprungen, ` +
+        `${fehlgeschlagen.length} fehlgeschlagen${fertig ? ', fertig' : ''}`);
+      return {
+        geprueft,
+        neu,
+        uebersprungen,
+        fehlgeschlagen,
+        fehlerGruende,
+        naechsterCursor: fertig ? null : letzteId,
+        fertig,
+        tageslimitErreicht,
+        gesamt,
+        remainingRequests,
+        dailyLimit: limit,
+      };
+    },
+);
+
+/**
+ * Trigger: löscht ablaufprofile/{id} mit dem Rezept. onDocumentWritten statt onDocumentDeleted wie
+ * bei uebersetzeRezeptInhalt; jede andere Änderung endet sofort, ohne Lese- oder Schreibzugriff.
+ * Eine Änderung am Rezept braucht hier nichts: Der inputHash passt dann nicht mehr, und die nächste
+ * Schätzung ersetzt den Teil `ki`.
+ */
+exports.loescheAblaufprofil = onDocumentWritten(
+    {
+      document: 'recipes/{recipeId}',
+      region: 'us-central1',
+      memory: '256MiB',
+      timeoutSeconds: 60,
+      maxInstances: 5,
+    },
+    async (event) => {
+      if (event.data?.after?.exists || !event.data?.before?.exists) return;
+      const id = event.params?.recipeId || event.data.before.id;
+      try {
+        await getFirestore().collection(PROFILE).doc(id).delete();
+      } catch (error) {
+        console.error(`loescheAblaufprofil: Löschen für Rezept ${id} fehlgeschlagen: ${error?.message}`);
+      }
+    },
+);

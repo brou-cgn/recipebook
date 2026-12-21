@@ -17,6 +17,15 @@ const {
   minutenStehenImRezept,
   pflichtGruppen,
   pruefeAblaufprofil,
+  hatFehlversuch,
+  baueAblaufprofilPrompt,
+  ABLAUFPROFIL_RESPONSE_SCHEMA,
+  BETREUUNG,
+  GERAETE,
+  HEIZARTEN,
+  GRIFFE,
+  EMPFINDLICH,
+  QUELLEN,
 } = require('./shared/ablaufprofil');
 
 const REZEPT = {
@@ -290,4 +299,54 @@ test('pruefeAblaufprofil: Rezept ohne Zeitangaben ergibt nur Schätzungen', () =
   const ohneZeiten = {...REZEPT, steps: ['Hähnchen würzen.', 'Im Ofen garen.', 'Sahne einkochen.']};
   const {abschnitte} = pruefeAblaufprofil(antwort(), ohneZeiten);
   assert.deepEqual(abschnitte.map((a) => a.quelle), ['geschaetzt', 'geschaetzt', 'geschaetzt']);
+});
+
+test('hatFehlversuch: nur für denselben Inhalt und dieselbe Schema-Version', () => {
+  const hash = ablaufInputHash(REZEPT);
+  const versuch = {inputHash: hash, schemaVersion: SCHEMA_VERSION, fehler: 'nach'};
+  assert.equal(hatFehlversuch({fehlversuch: versuch}, hash), true);
+  assert.equal(hatFehlversuch({fehlversuch: versuch}, 'anderer'), false);
+  assert.equal(hatFehlversuch({fehlversuch: {...versuch, schemaVersion: SCHEMA_VERSION + 1}}, hash), false);
+  assert.equal(hatFehlversuch({fehlversuch: null}, hash), false);
+  assert.equal(hatFehlversuch(undefined, hash), false);
+});
+
+test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung erwartet', () => {
+  const prompt = baueAblaufprofilPrompt(REZEPT);
+  const daten = JSON.parse(prompt.split('REZEPT:\n')[1]);
+  assert.deepEqual(daten, {
+    titel: 'Ofenhähnchen mit Rahmsauce',
+    portionen: 2,
+    zutaten: ['500 g Hähnchenschenkel', 'Sauce:', '200 ml Sahne', '1 EL Sojasauce'],
+    zubereitung: [
+      {ueberschrift: 'Vorbereiten'},
+      {nr: 1, text: 'Hähnchen würzen und abgedeckt 30 Minuten im Kühlschrank marinieren.'},
+      {ueberschrift: 'Garen'},
+      {nr: 2, text: 'Im Ofen bei 200 °C Ober-/Unterhitze 40–45 Minuten garen.'},
+      {nr: 3, text: 'Sahne aufkochen und 5 Min. einkochen lassen.'},
+    ],
+  });
+  assert.deepEqual(daten.zubereitung.filter((e) => e.nr).map((e) => e.nr), nummerierteSchritte(REZEPT).map((s) => s.nr));
+  assert.match(prompt, /Vorheizen ist kein eigener Abschnitt/);
+  assert.match(prompt, /die Grenze setzt das Programm/);
+  assert.doesNotMatch(prompt, /Guten Appetit/); // Signatur nicht
+  const lang = baueAblaufprofilPrompt({title: 'X', steps: ['a'.repeat(2000)]});
+  assert.match(lang, /"text":"a{1500}…"/);
+});
+
+test('Antwortschema: dieselben Listen und Felder in derselben Reihenfolge wie die geprüfte Ausgabe', () => {
+  const abschnitt = ABLAUFPROFIL_RESPONSE_SCHEMA.properties.abschnitte.items;
+  const {abschnitte} = pruefeAblaufprofil(antwort(), REZEPT);
+  assert.deepEqual(abschnitt.propertyOrdering, Object.keys(abschnitte[0]));
+  assert.deepEqual(abschnitt.required, Object.keys(abschnitte[0]));
+  assert.deepEqual(Object.keys(abschnitt.properties), Object.keys(abschnitte[0]));
+  assert.deepEqual(abschnitt.properties.betreuung.enum, BETREUUNG);
+  assert.deepEqual(abschnitt.properties.geraet.enum, GERAETE);
+  assert.deepEqual(abschnitt.properties.heizart.enum, HEIZARTEN);
+  assert.equal(abschnitt.properties.heizart.nullable, true);
+  assert.deepEqual(abschnitt.properties.griffStart.enum, GRIFFE);
+  assert.deepEqual(abschnitt.properties.griffEnde.enum, GRIFFE);
+  assert.deepEqual(abschnitt.properties.empfindlich.items.enum, EMPFINDLICH);
+  assert.deepEqual(abschnitt.properties.quelle.enum, QUELLEN);
+  assert.deepEqual(abschnitt.properties.kurz.required, ['de', 'en', 'fr']);
 });

@@ -3,7 +3,8 @@
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 21.12.2026 (Paket 6,
 PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemergt; Modell-Fix aus Paket 3
-vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; als Nächstes Paket 6, PR 2).
+vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
+Nachtragen und Löschen, Branch `claude/ablaufprofil-schaetzen`, noch kein PR).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -41,9 +42,16 @@ entschieden und umgesetzt ist.
 ### Dokument `ablaufprofile/{recipeId}`
 
 ```
-ki:    { abschnitte, inputHash, portionenBasis, schemaVersion, modell, erstelltAm }        // nur die Schätzung (PR 2)
-autor: { abschnitte, inputHash, portionenBasis, schemaVersion, bestaetigtVon, bestaetigtAm } // nur „Ablauf prüfen“ (PR 3)
+ki:          { abschnitte, inputHash, portionenBasis, schemaVersion, modell, modellAntwort, erstelltAm } // nur die Schätzung (PR 2)
+fehlversuch: { inputHash, schemaVersion, fehler, modell, modellAntwort, am } | null                  // letzte verworfene Antwort (PR 2)
+autor:       { abschnitte, inputHash, portionenBasis, schemaVersion, bestaetigtVon, bestaetigtAm }      // nur „Ablauf prüfen“ (PR 3)
 ```
+
+`fehlversuch` hält fest, dass genau dieser Rezeptinhalt schon einmal geschätzt und die Antwort verworfen
+wurde (`fehler`: Code aus `pruefeAblaufprofil` oder `json`). Solange `inputHash` und `schemaVersion` passen,
+schätzt `generateAblaufprofile` nicht erneut; `backfillAblaufprofile` nur mit `fehlversucheWiederholen: true`
+(etwa nach einer Verbesserung des Prompts). Eine gültige Schätzung setzt `fehlversuch` auf `null`.
+Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der nächste Aufruf versucht es erneut.
 
 ### Abschnitt (höchstens 15 je Profil)
 
@@ -84,7 +92,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 |---|---|---|
 | Modell-Fix (aus Paket 3 vorgezogen) | `GEMINI_MODEL` `gemini-3.5-flash-lite`, keine Sampling-Parameter, Modell aus der Antwort speichern | PR #3894 gemergt 21.12.2026 (Merge 2df70b1). Paket 3 (Vergleich an echten Importen, Importmodell `gemini-3.8-flash`, `modellAntwort`, Warnung in der Recalc-Mail): PR #3896 gemergt 21.12.2026 (Merge 016e21f), Deploy-Lauf 2259 erfolgreich |
 | Paket 6, PR 1 | Tracker, CLAUDE.md, Schema, strenge Prüfung, Hash, Sicherheitsgrenzen, Firestore-Regel, Tests | PR #3895 gemergt 21.12.2026 (Merge 36c7c5d), Deploy-Lauf 2258 erfolgreich (Branch `claude/ablaufprofil-schema`, Commit 3ef14b9) |
-| Paket 6, PR 2 | Callable zum Schätzen (ab Rolle `edit`, Sichtbarkeit, Tageslimit je Rezept, fail closed, höchstens 20 Rezepte je Aufruf, 4 gleichzeitig, überspringt Rezepte mit geltendem Profil), Prompt mit festem Antwortschema, Nachtrag für Admins wie `backfillWeinprofile`, Profil mit dem Rezept löschen, Namen in `functions/index.exportNames.test.js`, `security.md` | offen |
+| Paket 6, PR 2 | Callable zum Schätzen (ab Rolle `edit`, Sichtbarkeit, Tageslimit je Rezept, fail closed, höchstens 20 Rezepte je Aufruf, 4 gleichzeitig, überspringt Rezepte mit geltendem Profil), Prompt mit festem Antwortschema, Nachtrag für Admins wie `backfillWeinprofile`, Profil mit dem Rezept löschen, Namen in `functions/index.exportNames.test.js`, `security.md` | Branch `claude/ablaufprofil-schaetzen` (noch kein PR) |
 | Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); Texte de/en/fr | offen |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
@@ -100,15 +108,38 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Noch ohne Nutzer: Erst PR 2 schreibt Profile, erst PR 3 zeigt sie an. Der Merge ändert für Nutzer nichts
   außer der neuen Firestore-Regel.
 
+### Umsetzungsnotiz PR 2 (21.12.2026)
+
+- `functions/handlers/ablaufprofil.js`: `generateAblaufprofile` (ab Rolle `edit`, bis zu 20 Rezepte,
+  4 gleichzeitig, 60 s je KI-Aufruf), `backfillAblaufprofile` (nur Admins, Seiten bis 20 Rezepte,
+  Standard 12, Cursor nach Dokument-ID) und `loescheAblaufprofil` (Trigger auf `recipes/{id}`; wie
+  `uebersetzeRezeptInhalt` über `onDocumentWritten`, jede andere Änderung endet ohne Zugriff).
+- Tageslimit `aiAblaufprofilLimits` je Person und Tag (Admin 5000, Moderator 1000, Mitglied 500), gezählt
+  je geschätztem Rezept, fail closed. Übersprungen ohne KI und ohne Limit: geltender Teil (gleicher
+  `inputHash`), keine Schritte (`keineSchritte`), Import läuft (`importLaeuft`), Fehlversuch für denselben
+  Inhalt (`fehlversuch`).
+- Modell: `modellFuer('text')` mit `denkEinstellung('text')` (heute `gemini-3.5-flash-lite`, Denkstufe
+  MINIMAL), gespeichert als `ki.modell`, das antwortende als `ki.modellAntwort`. Ob das für das Zerlegen
+  reicht, misst PR 4; ein eigener Eintrag in `GEMINI_MODELLE` erst dann, wenn es nicht reicht.
+- Prompt und Antwortschema in `functions/shared/ablaufprofil.js` (`baueAblaufprofilPrompt`,
+  `ABLAUFPROFIL_RESPONSE_SCHEMA`): Rezept als JSON mit denselben Schrittnummern wie die Prüfung, Schritte
+  werden nie weggelassen (nur je Eintrag auf 1.500 Zeichen gekürzt). Das Schema nutzt nur Angaben, die die
+  anderen KI-Aufrufe auch nutzen (`enum`, `nullable`, `propertyOrdering`); Bereiche, Längen und Verweise
+  prüft der Code.
+- Noch ohne Aufrufer in der App: Den Knopf für Admins zum Nachtragen und die Anzeige bringt PR 3. Bis dahin
+  entstehen keine KI-Kosten.
+
 ## Offen
 
 1. **Die fünf Rezepttexte** für den Probelauf (Rehrücken nach Alfred Biolek, Fächerkartoffeln mit
    Thymian-Knoblauch-Butter, Kirsch-Rotkohl mit Vanille, Getrüffelte Maronensuppe, Crème Brûlée). Die
-   Rezepte liegen nur in Firestore. Gebraucht spätestens für PR 2 (Prompt) und PR 4.
+   Rezepte liegen nur in Firestore. Der Prompt aus PR 2 ist nur an Testdaten geprüft; gebraucht für den
+   ersten echten Lauf und für PR 4.
 2. **PR 4 braucht den Eigentümer:** etwa ein bis zwei Stunden, um 15 bis 20 Profile gegenzulesen.
-3. **Verworfene Schätzungen in PR 2:** Wird ein Profil verworfen (z. B. `gruppe_fehlt` durch einen
-   Fehlalarm), soll der Fehler mit dem `inputHash` gespeichert werden, damit dasselbe Rezept nicht bei
-   jedem Aufruf neu geschätzt wird und das Tageslimit nicht leerläuft.
+3. **Nicht gegen die echte Gemini-API geprüft** (kein API-Schlüssel in der Session): ob das Antwortschema
+   (`nullable` bei Listenwerten, `propertyOrdering`) angenommen wird und wie oft Antworten die Prüfung
+   bestehen. Erster Test: `generateAblaufprofile` für die fünf Rezepte, danach `fehlversuch` in
+   `ablaufprofile` ansehen.
 4. **Für den Planer (spätere Pakete):** Vorheizen, Warmhalten bei mindestens 60 °C (laut BfR beliebig
    lange, das Schema kennt nur „ungekühlt“), zwei Bleche bei mehr Portionen, Ofen mit zwei Temperaturen.
 5. **Restrisiko Lesen:** Wie bei `rezeptUebersetzungen` liest, wer die ID eines privaten Rezepts kennt,
@@ -118,7 +149,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 
 ## Wichtige Stellen im Code
 
-- `functions/shared/ablaufprofil.js`: Listen, `SICHERHEIT`, `pruefeAblaufprofil`, `ablaufInputHash`, `geltenderTeil`
+- `functions/shared/ablaufprofil.js`: Listen, `SICHERHEIT`, `pruefeAblaufprofil`, `ablaufInputHash`, `geltenderTeil`, `hatFehlversuch`, Prompt und Antwortschema
+- `functions/handlers/ablaufprofil.js`: `generateAblaufprofile`, `backfillAblaufprofile`, `loescheAblaufprofil`
 - `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`
 - `functions/shared/geminiConfig.js`: `GEMINI_MODELLE`, `modellFuer`, `denkEinstellung`, `antwortendesModell`
 - Vorbild: `functions/shared/weinprofil.js`, `functions/handlers/weinbegleitung.js` (`generateWeinprofile`, `backfillWeinprofile`)
