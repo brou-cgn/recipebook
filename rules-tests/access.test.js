@@ -91,6 +91,20 @@ test('rezeptUebersetzungen (Mehrsprachigkeit): Mitglieder lesen einzeln, niemand
   }
 });
 
+test('ablaufprofile (Abendplaner): Mitglieder lesen einzeln, niemand listet oder schreibt, auch nicht der Autor', async () => {
+  const teil = { abschnitte: [{ id: 'a', minuten: 30 }], inputHash: 'h', portionenBasis: 4, schemaVersion: 1 };
+  await seed(env, (db) => db.doc('ablaufprofile/open').set({ ki: teil }));
+  await assertSucceeds(as.user(env, 'reader').doc('ablaufprofile/open').get());
+  await assertFails(as.anonymous(env).doc('ablaufprofile/open').get());
+  await assertFails(as.unauth(env).doc('ablaufprofile/open').get());
+  await assertFails(as.user(env, 'reader').collection('ablaufprofile').get());
+  for (const uid of ['editor', 'admin']) {
+    await assertFails(as.user(env, uid).doc('ablaufprofile/open').set({ autor: teil }, { merge: true }));
+    await assertFails(as.user(env, uid).doc('ablaufprofile/neu').set({ ki: teil }));
+    await assertFails(as.user(env, uid).doc('ablaufprofile/open').delete());
+  }
+});
+
 test('settings/app (Mehrsprachigkeit): listenUebersetzungen pflegen wie die Listen, nur als Map', async () => {
   await seed(env, (db) => db.doc('settings/app').set({ cuisineTypes: ['Italienische Küche'] }));
   const uebersetzungen = { cuisineTypes: [{ wert: 'Italienische Küche', en: 'Italian cuisine', fr: 'Cuisine italienne' }] };
