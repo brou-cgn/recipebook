@@ -100,7 +100,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, PR 1 | Tracker, CLAUDE.md, Schema, strenge Prüfung, Hash, Sicherheitsgrenzen, Firestore-Regel, Tests | PR #3895 gemergt 21.12.2026 (Merge 36c7c5d), Deploy-Lauf 2258 erfolgreich (Branch `claude/ablaufprofil-schema`, Commit 3ef14b9) |
 | Paket 6, PR 2 | Callable zum Schätzen (ab Rolle `edit`, Sichtbarkeit, Tageslimit je Rezept, fail closed, höchstens 20 Rezepte je Aufruf, 4 gleichzeitig, überspringt Rezepte mit geltendem Profil), Prompt mit festem Antwortschema, Nachtrag für Admins wie `backfillWeinprofile`, Profil mit dem Rezept löschen, Namen in `functions/index.exportNames.test.js`, `security.md` | PR #3898 gemergt 21.12.2026 (Merge 11a399e), Deploy-Lauf 2261 erfolgreich (Branch `claude/ablaufprofil-schaetzen`, Commit 0cae0fb) |
 | Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); „Ablauf schätzen“ auf Wunsch; alte Minuten als Vorschlag nach einer Rezeptänderung; „Ablaufprofile nachtragen“ für Admins in Einstellungen › KI; Texte de/en/fr | PR #3899 gemergt 21.12.2026 (Merge ee398ed), Deploy-Lauf 2262 erfolgreich (Branch `claude/ablauf-pruefen`, Commit f8f9814) |
-| Paket 6, Diagnose | Nach dem ersten echten Lauf: Gänse- und Entenschmalz zählen nicht mehr als Geflügel; Fehlversuch mit `detail` und gekürzter Antwort; „Diagnose (nur Admins)“ in „Ablauf prüfen“ mit Grund, „Erneut schätzen“ (`fehlversucheWiederholen`, nur Admin) und „Für Abnahme kopieren“ | PR #3905 (offen, noch nicht gemergt; Branch `claude/ablauf-diagnose`, Commit d112dc0) |
+| Paket 6, Diagnose | Nach dem ersten echten Lauf: Gänse- und Entenschmalz zählen nicht mehr als Geflügel; Fehlversuch mit `detail` und gekürzter Antwort; „Diagnose (nur Admins)“ in „Ablauf prüfen“ mit Grund, „Erneut schätzen“ (`fehlversucheWiederholen`, nur Admin) und „Für Abnahme kopieren“ | PR #3905 gemergt 21.12.2026 (Merge 42e3f20), Deploy-Lauf 2268 erfolgreich (Branch `claude/ablauf-diagnose`, Commit d112dc0) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
@@ -168,8 +168,10 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Erster echter Lauf (Eigentümer, Kirsch-Rotkohl mit Vanille): verworfen mit `gruppe_fehlt`, Modell
   `gemini-3.5-flash-lite`. Gemini hat das Antwortschema also angenommen (HTTP 200, gültiges JSON; Offen 3 zur
   Hälfte erledigt). Wahrscheinliche Ursache ein Fehlalarm der Zutatenprüfung: `pflichtGruppen` hielt Gänse- und
-  Entenschmalz (auch Gänse- und Entenfett, Geflügelschmalz) für Geflügel, die KI zu Recht nicht. Welche Zeile im
-  Rezept steht, ist nicht bestätigt; ohne `detail` sagte der Fehlversuch nicht, welche Gruppe fehlte.
+  Entenschmalz (auch Gänse- und Entenfett, Geflügelschmalz) für Geflügel, die KI zu Recht nicht. Der Eigentümer
+  hat bestätigt, dass Schmalz im Rezept steht (21.12.2026); ohne `detail` sagte der Fehlversuch nicht, welche
+  Gruppe fehlte. Bestätigt am 21.12.2026: Nach dem Merge hat „Erneut schätzen“ den Kirsch-Rotkohl ohne Fehler geschätzt
+  (der Fix ändert die Prüfung, nicht den `inputHash`; ohne den Knopf hätte der Fehlversuch das Rezept gesperrt).
 - Behoben in `ZUTATEN_AUSNAHMEN`: ausgelassenes Fett nur zusammen mit der Tierart (`gänseschmalz`, `entenfett` …),
   damit „fettarm“ und „Butterschmalz“ nichts auslösen; Gänsebrust und Entenkeulen zählen weiter.
 - Fehlversuch mit `detail` und `antwortText` (siehe Spezifikation), damit der nächste Fehlschlag ohne Rätselraten
@@ -191,8 +193,9 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    ersten echten Lauf und für PR 4.
 2. **PR 4 braucht den Eigentümer:** etwa ein bis zwei Stunden, um 15 bis 20 Profile gegenzulesen.
 3. **Gegen die echte Gemini-API nur zur Hälfte geprüft:** Das Antwortschema wird angenommen (erster Lauf am
-   21.12.2026, siehe Umsetzungsnotiz Diagnose). Offen ist, wie oft Antworten die Prüfung bestehen. Nach dem
-   Merge der Diagnose die fünf Rezepte erneut schätzen; Gründe stehen dann in „Diagnose (nur Admins)“.
+   21.12.2026, siehe Umsetzungsnotiz Diagnose). Offen ist, wie oft Antworten die Prüfung bestehen. Stand:
+   Kirsch-Rotkohl besteht nach dem Fix (1 von 5). Als Nächstes (Eigentümer): die übrigen vier über „Ablauf
+   schätzen“; Gründe verworfener Antworten stehen in der Diagnose.
 4. **Für den Planer (spätere Pakete):** Vorheizen, Warmhalten bei mindestens 60 °C (laut BfR beliebig
    lange, das Schema kennt nur „ungekühlt“), zwei Bleche bei mehr Portionen, Ofen mit zwei Temperaturen.
 5. **Restrisiko Lesen:** Wie bei `rezeptUebersetzungen` liest, wer die ID eines privaten Rezepts kennt,
