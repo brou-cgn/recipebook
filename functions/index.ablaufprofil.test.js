@@ -5,7 +5,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {ablaufInputHash, SCHEMA_VERSION} = require('./shared/ablaufprofil');
+const {ablaufInputHash, pruefeAblaufprofil, SCHEMA_VERSION} = require('./shared/ablaufprofil');
 const {modellFuer} = require('./shared/geminiConfig');
 const {isFirebaseAdminRequest, firebaseAdminModule} = require('./testSupport');
 
@@ -27,9 +27,10 @@ function loadHandlers() {
   Module._load = function(request, parent, isMain, ...args) {
     if (request === 'firebase-functions/v2/https') {
       class MockHttpsError extends Error {
-        constructor(code, message) {
+        constructor(code, message, details) {
           super(message);
           this.code = code;
+          this.details = details;
         }
       }
       return {onCall: (_opts, handler) => handler, onRequest: (_opts, handler) => handler, HttpsError: MockHttpsError};
@@ -172,8 +173,12 @@ function mockGemini() {
   };
 }
 
+// Gespeicherte Abschnitte, die die aktuelle Prüfung bestehen: Ein geltender Teil wird vor dem Überspringen
+// erneut geprüft (verschärfte Regeln ohne neue Schema-Version).
+const GEPRUEFT = pruefeAblaufprofil(ANTWORT, ROTKOHL).abschnitte;
+
 const kiTeil = (rezept, extra = {}) => ({
-  abschnitte: [{id: 'alt'}],
+  abschnitte: GEPRUEFT,
   inputHash: ablaufInputHash(rezept),
   portionenBasis: 6,
   schemaVersion: SCHEMA_VERSION,
@@ -450,6 +455,62 @@ test('Neu schätzen: nur Admins; ersetzt eine geltende Schätzung samt Bestätig
   assert.equal(quota[quotaPfad('admin-1')], 2);
 });
 
+test('Verschärfte Regeln: ein geltender Teil, der sie nicht erfüllt, wird einmal neu geschätzt', async () => {
+  // Wie der Rehrücken am 21.12.2026: die Wartezeit in einem Abschnitt mit Händen im Kühlschrank.
+  const regelwidrig = structuredClone(GEPRUEFT);
+  Object.assign(regelwidrig[1], {haende: true, geraet: 'kuehlschrank', betreuung: 'dauernd', griffEnde: null});
+  const autor = kiTeil(ROTKOHL, {abschnitte: regelwidrig, bestaetigtVon: 'edit-1', bestaetigtAm: 5});
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: regelwidrig}), autor};
+
+  // Die Bestätigung erfüllt die Regeln nicht: neue Schätzung, sie ersetzt auch die Bestätigung.
+  const ergebnis = await call('edit-1', {recipeIds: ['rotkohl']});
+  assert.equal(fetchCalls.length, 1);
+  assert.equal(ergebnis.profile.rotkohl.teil, 'ki');
+  assert.deepEqual(ergebnis.autorVerworfen, ['rotkohl']);
+  assert.equal(store.ablaufprofile.rotkohl.autor, null);
+  assert.deepEqual(store.ablaufprofile.rotkohl.ki.abschnitte, GEPRUEFT);
+  // Danach gilt die neue Schätzung: kein weiterer Aufruf.
+  const zweites = await call('edit-1', {recipeIds: ['rotkohl']});
+  assert.equal(fetchCalls.length, 1);
+  assert.deepEqual(zweites.uebersprungen, ['rotkohl']);
+  assert.deepEqual(zweites.autorVerworfen, []);
+
+  // Eine ältere Bestätigung (anderer Rezeptstand) bleibt für die Vorschläge in „Ablauf prüfen“.
+  const alterStand = kiTeil({...ROTKOHL, title: 'Vorher'}, {bestaetigtVon: 'edit-1'});
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: regelwidrig}), autor: alterStand};
+  const mitAltem = await call('edit-1', {recipeIds: ['rotkohl']});
+  assert.equal(fetchCalls.length, 2);
+  assert.deepEqual(mitAltem.autorVerworfen, []);
+  assert.deepEqual(store.ablaufprofile.rotkohl.autor, alterStand);
+
+  // Ist die neue Antwort für diesen Inhalt schon verworfen worden, bleibt es bei einem Aufruf.
+  const kaputt = structuredClone(ANTWORT);
+  kaputt.abschnitte[1].nach = ['a9'];
+  geminiAntwort = () => ({text: JSON.stringify(kaputt)});
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: regelwidrig})};
+  const verworfen = await call('edit-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual(verworfen.fehlerGruende, {rotkohl: 'kiUngueltig'});
+  const danach = await call('edit-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual(danach.fehlerGruende, {rotkohl: 'fehlversuch'});
+  assert.equal(fetchCalls.length, 3);
+});
+
+test('backfillAblaufprofile: schätzt Profile neu, die die aktuellen Regeln nicht erfüllen', async () => {
+  store.recipes = {rotkohl: {...ROTKOHL}, privat: {...store.recipes.privat}};
+  const zuKurz = structuredClone(GEPRUEFT);
+  zuKurz[1].minuten = 30; // Schritt 2 nennt 60 Minuten, zwei Drittel davon sind 40
+  store.ablaufprofile = {
+    privat: {ki: kiTeil(store.recipes.privat)},
+    rotkohl: {ki: kiTeil(ROTKOHL, {abschnitte: zuKurz}), autor: kiTeil(ROTKOHL, {abschnitte: zuKurz, bestaetigtVon: 'edit-1'})},
+  };
+  const ergebnis = await backfill('admin-1', {});
+  assert.equal(ergebnis.neu, 1);
+  assert.equal(ergebnis.uebersprungen, 1);
+  assert.equal(fetchCalls.length, 1);
+  assert.equal(store.ablaufprofile.rotkohl.ki.abschnitte[1].minuten, 60);
+  assert.equal(store.ablaufprofile.rotkohl.autor, null);
+});
+
 test('keine JSON-Antwort zählt als Fehlversuch, ein Dienstfehler nicht', async () => {
   geminiAntwort = () => ({text: '{abgeschnitten'});
   await call('edit-1', {recipeIds: ['rotkohl']});
@@ -649,6 +710,31 @@ test('bestaetigeAblaufprofil: Admins bestätigen auch fremde Rezepte', async () 
   const ergebnis = await bestaetige('admin-1', {recipeId: 'privat', inputHash: hash, minuten: {a2: 70}});
   assert.equal(ergebnis.profil.bestaetigtVon, 'admin-1');
   assert.equal(store.ablaufprofile.privat.autor.abschnitte[1].minuten, 70);
+});
+
+test('bestaetigeAblaufprofil: Minuten unter der Zeit, die ein Schritt nennt, oder regelwidrige Grundlage: nichts gespeichert', async () => {
+  const hash = ablaufInputHash(ROTKOHL);
+  await mitSchaetzung();
+  // Schritt 2 nennt 60 Minuten: 40 reichen (zwei Drittel), 39 nicht.
+  await assert.rejects(
+      () => bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: hash, minuten: {a2: 39}}),
+      (e) => e.code === 'invalid-argument' &&
+        JSON.stringify(e.details) === JSON.stringify({fehler: 'zeit_fehlt', schritt: 2, mindestens: 40, abgedeckt: 39}),
+  );
+  assert.deepEqual(writes, []);
+  await bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: hash, minuten: {a2: 40}});
+  assert.equal(store.ablaufprofile.rotkohl.autor.abschnitte[1].minuten, 40);
+
+  // Erfüllt schon die gespeicherte Schätzung die Regeln nicht, hilft kein Bestätigen.
+  const regelwidrig = structuredClone(GEPRUEFT);
+  Object.assign(regelwidrig[1], {haende: true, geraet: 'kuehlschrank', betreuung: 'dauernd', griffEnde: null});
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: regelwidrig})};
+  writes = [];
+  await assert.rejects(
+      () => bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: hash}),
+      (e) => e.code === 'failed-precondition' && e.details?.grund === 'regeln',
+  );
+  assert.deepEqual(writes, []);
 });
 
 test('bestaetigeAblaufprofil: geändertes Rezept, fehlende Schätzung, unbekannter Abschnitt oder Rezept: nichts gespeichert', async () => {

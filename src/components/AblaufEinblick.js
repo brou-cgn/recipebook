@@ -29,6 +29,8 @@ const FEHLER_TEXT = {
   gruppe_fehlt: 'Eine Zutatengruppe aus der Zutatenliste trägt kein Abschnitt',
   rezepte: 'Verweis auf ein unbekanntes verlinktes Rezept',
   rezept_fehlt: 'Ein verlinktes Rezept braucht kein Abschnitt',
+  kuehlschrank: 'Abschnitt im Kühlschrank mit Händen',
+  zeit_fehlt: 'Abschnitte kürzer als die Zeit, die ein Schritt nennt',
   keine_schritte: 'Rezept ohne nummerierte Schritte',
 };
 
@@ -57,6 +59,10 @@ function detailText(fehlversuch) {
   if (fehlversuch.fehler === 'gruppe_fehlt') return `Fehlt: ${detail.map((gruppe) => GRUPPE_TEXT[gruppe] || gruppe).join(', ')}`;
   if (fehlversuch.fehler === 'schritt_fehlt') return `Schritte ohne Abschnitt: ${detail.join(', ')}`;
   if (fehlversuch.fehler === 'rezept_fehlt') return `Ohne Abschnitt: ${detail.join(', ')}`;
+  if (fehlversuch.fehler === 'zeit_fehlt') {
+    const [schritt, mindestens, abgedeckt] = detail;
+    return `Schritt ${schritt}: mindestens ${mindestens} Min. nötig, die Abschnitte haben ${abgedeckt} Min.`;
+  }
   const [id, sprache, grund, laenge] = detail;
   if (fehlversuch.fehler === 'kurz' && KURZ_GRUND_TEXT[grund]) {
     return `Abschnitt ${id}, ${SPRACHE_TEXT[sprache] || sprache}: ${KURZ_GRUND_TEXT[grund](laenge)}`;

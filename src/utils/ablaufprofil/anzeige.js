@@ -163,13 +163,21 @@ export function schaetzenFehlertext(grundOderFehler, t) {
 
 /**
  * Fehlertext für „Ablauf bestätigen“. failed-precondition heißt: Das Rezept oder die Schätzung
- * passt nicht mehr zu dem, was angezeigt wird.
+ * passt nicht mehr zu dem, was angezeigt wird; mit details.grund 'regeln' erfüllt der Ablauf die
+ * verschärften Prüfregeln nicht mehr. invalid-argument mit details.fehler 'zeit_fehlt': Die Minuten
+ * unterschreiten eine Zeit, die ein Schritt nennt (bestaetigeAblaufprofil).
  * @param {Error} fehler
  * @param {Function} t
  * @returns {{text: string, neuLaden: boolean}}
  */
 export function bestaetigenFehler(fehler, t) {
   const { code } = getCallableErrorDetails(fehler);
+  const details = fehler?.details;
+  if (code === 'invalid-argument' && details?.fehler === 'zeit_fehlt') {
+    const { schritt, mindestens, abgedeckt } = details;
+    return { text: t('fehlerZeitFehlt', { schritt, mindestens, abgedeckt }), neuLaden: false };
+  }
+  if (code === 'failed-precondition' && details?.grund === 'regeln') return { text: t('fehlerRegeln'), neuLaden: false };
   if (code === 'failed-precondition') return { text: t('fehlerVeraendert'), neuLaden: true };
   if (code === 'permission-denied') return { text: t('fehlerRolle'), neuLaden: false };
   return { text: t('fehlerAllgemein'), neuLaden: false };

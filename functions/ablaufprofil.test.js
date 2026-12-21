@@ -15,6 +15,8 @@ const {
   geltenderTeil,
   sicherheitsGrenzen,
   zeitenImText,
+  genannteMinuten,
+  UEBER_NACHT_MINUTEN,
   minutenStehenImRezept,
   pflichtGruppen,
   pruefeAblaufprofil,
@@ -482,11 +484,109 @@ test('Prompt: verlinkte Rezepte mit Kennung statt ID, vollständig auch bei lang
   assert.match(prompt, /Rechne seine Zeit nirgends mit/);
   assert.match(prompt, /gehört in "schritte" des ersten Abschnitts, der dessen Ergebnis verwendet, und verlängert ihn nicht/);
   assert.match(prompt, /"rezepte": die Kennungen aus "eigeneRezepte"/);
+  assert.match(prompt, /\n\nEigene Rezepte: .*Kühlen oder Ruhen.*\n\nDie Rezeptdaten unten/);
+  assert.doesNotMatch(prompt, /immer leer/);
 
   const lang = {...PIZZA, ingredients: [...Array.from({length: 85}, (_, i) => `${i + 1} g Zutat`), '#recipe:spaet9:Kräuteröl']};
   const langDaten = JSON.parse(baueAblaufprofilPrompt(lang).split('REZEPT:\n')[1]);
   assert.equal(langDaten.zutaten.length, 80);
   assert.deepEqual(langDaten.eigeneRezepte, [{kennung: 'r1', titel: 'Kräuteröl'}]);
+});
+
+test('pruefeAblaufprofil: ein Abschnitt im Kühlschrank hat keine Hände', () => {
+  const roh = antwort();
+  Object.assign(roh.abschnitte[0], {haende: true, betreuung: 'dauernd'});
+  assert.deepEqual(pruefeAblaufprofil(roh, REZEPT), {fehler: 'kuehlschrank', detail: ['mari']});
+  // Mit Händen ohne Kühlschrank bleibt erlaubt, ebenso der Kühlschrank ohne Hände.
+  Object.assign(roh.abschnitte[0], {geraet: 'keins'});
+  assert.equal(pruefeAblaufprofil(roh, REZEPT).fehler, undefined);
+  assert.equal(pruefeAblaufprofil(antwort(), REZEPT).fehler, undefined);
+});
+
+test('genannteMinuten: größte Angabe, Spanne ab ihrem Anfang, über Nacht, ohne Rückverweis', () => {
+  assert.equal(UEBER_NACHT_MINUTEN, 360);
+  const faelle = [
+    ['Hähnchen 30 Minuten marinieren.', 30],
+    ['Im Ofen 40–45 Minuten garen.', 40],
+    ['25 Minuten backen, nach 15 Minuten wenden.', 25],
+    ['3-4 Minuten pro Seite braten.', 3],
+    ['Mindestens 2 Std. kaltstellen.', 120],
+    ['1 Std. 30 Min. schmoren.', 60],
+    ['Den Rehrücken einlegen und über Nacht im Kühlschrank marinieren.', 360],
+    ['Ueber Nacht ziehen lassen.', 360],
+    ['Mindestens vier Stunden oder über Nacht kaltstellen.', 360], // Zahlwörter zählen nicht
+    ['Mindestens 12 Stunden (oder eine ganze Nacht) kühlen.', 720],
+    ['Optional: am Abend ansetzen und nach den 3 Stunden den Ofen ausschalten.', 0],
+    ['Hole die Pizza nach ca. 2 Minuten aus dem Ofen.', 2],
+    ['Bei 180 Grad backen, bis er goldbraun ist.', 0],
+    ['72 Stunden reifen lassen.', 2880],
+  ];
+  for (const [text, minuten] of faelle) assert.equal(genannteMinuten(text), minuten, text);
+});
+
+// Gekürzt nach dem Rehrücken aus dem Bestand: alles bis zur Nacht im Kühlschrank steht in Schritt 1.
+const WILD = {
+  title: 'Rehrücken in Rotwein',
+  portionen: 4,
+  ingredients: ['1,2 kg Rehrücken', 'Rotwein', '100 g Speck', '200 ml Sahne'],
+  steps: [
+    'Den Rehrücken enthäuten, die Marinade anrühren und das Fleisch darin über Nacht im Kühlschrank marinieren.',
+    'Am nächsten Tag den Speck auslassen und den Rehrücken darin anbraten.',
+    'Im Ofen bei 200 °C 35 Minuten braten.',
+    'Die Marinade einkochen und mit der Sahne binden.',
+  ],
+};
+
+function wildAntwort() {
+  const leer = {grad: null, heizart: null, griffStart: null, griffEnde: null, rezepte: [], vorab: false, quelle: 'geschaetzt'};
+  return {abschnitte: [
+    {...leer, id: 'a1', kurz: kurz('Fleisch vorbereiten'), schritte: [1], minuten: 20, haende: true, betreuung: 'dauernd',
+      geraet: 'keins', nach: [], wartetHoechstens: 30, empfindlich: []},
+    {...leer, id: 'a2', kurz: kurz('Über Nacht marinieren'), schritte: [1], minuten: 720, haende: false, betreuung: 'keine',
+      geraet: 'kuehlschrank', nach: ['a1'], wartetHoechstens: 720, empfindlich: []},
+    {...leer, id: 'a3', kurz: kurz('Anbraten'), schritte: [2], minuten: 15, haende: true, betreuung: 'dauernd',
+      geraet: 'herd', nach: ['a2'], wartetHoechstens: 10, empfindlich: []},
+    {...leer, id: 'a4', kurz: kurz('Im Ofen braten'), schritte: [3], minuten: 35, haende: false, betreuung: 'ab_und_zu',
+      geraet: 'ofen', grad: 200, heizart: 'ober_unterhitze', nach: ['a3'], wartetHoechstens: 10, empfindlich: [],
+      quelle: 'rezept'},
+    {...leer, id: 'a5', kurz: kurz('Sauce binden'), schritte: [4], minuten: 10, haende: true, betreuung: 'dauernd',
+      geraet: 'herd', nach: ['a4'], wartetHoechstens: 10, empfindlich: ['sahne']},
+  ]};
+}
+
+test('pruefeAblaufprofil: nennt ein Schritt eine Zeit, decken seine Abschnitte mindestens zwei Drittel davon', () => {
+  const {abschnitte, fehler} = pruefeAblaufprofil(wildAntwort(), WILD);
+  assert.equal(fehler, undefined);
+  // Die Abschnitte eines Schritts zählen zusammen: 20 + 720 für Schritt 1.
+  assert.deepEqual(pruefeAblaufprofil({abschnitte}, WILD, {gespeichert: true}), {abschnitte});
+
+  // Wie die Schätzung vom 21.12.2026: die Nacht im kurzen Abschnitt mit Händen. Ohne Kühlschrank fällt sie hier auf.
+  const ohneNacht = wildAntwort();
+  ohneNacht.abschnitte.splice(1, 1);
+  ohneNacht.abschnitte[1].nach = ['a1'];
+  assert.deepEqual(pruefeAblaufprofil(ohneNacht, WILD), {fehler: 'zeit_fehlt', detail: [1, 240, 20]});
+
+  // Grenze: zwei Drittel von 360 Minuten für „über Nacht“ (240) und von 35 Minuten (24).
+  const knapp = wildAntwort();
+  knapp.abschnitte[1].minuten = 220;
+  assert.equal(pruefeAblaufprofil(knapp, WILD).fehler, undefined);
+  knapp.abschnitte[1].minuten = 219;
+  assert.deepEqual(pruefeAblaufprofil(knapp, WILD), {fehler: 'zeit_fehlt', detail: [1, 240, 239]});
+  const ofen = wildAntwort();
+  ofen.abschnitte[3].minuten = 24;
+  assert.equal(pruefeAblaufprofil(ofen, WILD).fehler, undefined);
+  ofen.abschnitte[3].minuten = 23;
+  assert.deepEqual(pruefeAblaufprofil(ofen, WILD), {fehler: 'zeit_fehlt', detail: [3, 24, 23]});
+});
+
+test('pruefeAblaufprofil: Zeiten in Schritten, die ein verlinktes Rezept nennen, prüft die Zeitregel nicht', () => {
+  const pizza = {...PIZZA, steps: [...PIZZA.steps]};
+  pizza.steps[0] = 'Den Pizzateig nach Anleitung zubereiten und 24 Stunden reifen lassen.';
+  assert.equal(pruefeAblaufprofil(pizzaAntwort(), pizza).fehler, undefined);
+  // Ein eigener Schritt mit Zeit wird weiter geprüft: Schritt 4 nennt 8 Minuten.
+  const roh = pizzaAntwort();
+  roh.abschnitte[1].minuten = 5;
+  assert.deepEqual(pruefeAblaufprofil(roh, pizza), {fehler: 'zeit_fehlt', detail: [4, 6, 5]});
 });
 
 test('pruefeAblaufprofil: Rezept ohne Zeitangaben ergibt nur Schätzungen', () => {
@@ -512,7 +612,6 @@ test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung e
     titel: 'Ofenhähnchen mit Rahmsauce',
     portionen: 2,
     zutaten: ['500 g Hähnchenschenkel', 'Sauce:', '200 ml Sahne', '1 EL Sojasauce'],
-    eigeneRezepte: [],
     zubereitung: [
       {ueberschrift: 'Vorbereiten'},
       {nr: 1, text: 'Hähnchen würzen und abgedeckt 30 Minuten im Kühlschrank marinieren.'},
@@ -526,6 +625,11 @@ test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung e
   assert.match(prompt, /ausgeschalteten Ofen .* geraet ofen, grad null und heizart null/);
   assert.match(prompt, /je höchstens 40 Zeichen/); // Ziel im Prompt, die Prüfung lässt bis 60 durch
   assert.match(prompt, /die Grenze setzt das Programm/);
+  assert.match(prompt, /Ein Abschnitt im Kühlschrank hat immer haende false; das Vorbereiten davor .* ist ein eigener Abschnitt mit Händen/);
+  assert.match(prompt, /Nennt ein Schritt eine Zeit, dauern die Abschnitte, in deren "schritte" er steht, zusammen mindestens so lange; "über Nacht" heißt mindestens 360 Minuten/);
+  // Ohne verlinkte Rezepte nichts dazu: Der Absatz („weder … Kühlen oder Ruhen“) soll keine Wartezeit kosten.
+  assert.match(prompt, /- "rezepte": immer leer \(\[\]\)\./);
+  assert.doesNotMatch(prompt, /eigene(?:s|n)? Rezept|eigeneRezepte|Kühlen oder Ruhen/);
   assert.doesNotMatch(prompt, /Guten Appetit/); // Signatur nicht
   const lang = baueAblaufprofilPrompt({title: 'X', steps: ['a'.repeat(2000)]});
   assert.match(lang, /"text":"a{1500}…"/);

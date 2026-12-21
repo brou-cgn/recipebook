@@ -435,6 +435,8 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
     [{ fehler: 'kurz', detail: ['a3', 'fr', 'zu_lang', 63] }, 'Abschnitt a3, Französisch: zu lang (63 Zeichen)'],
     [{ fehler: 'kurz', detail: ['a1', 'en', 'leer', 0] }, 'Abschnitt a1, Englisch: fehlt'],
     [{ fehler: 'minuten', detail: ['a2'] }, 'Abschnitt a2'],
+    [{ fehler: 'kuehlschrank', detail: ['a1'] }, 'Abschnitt im Kühlschrank mit Händen kuehlschrankAbschnitt a1'],
+    [{ fehler: 'zeit_fehlt', detail: [1, 240, 20] }, 'Schritt 1: mindestens 240 Min. nötig, die Abschnitte haben 20 Min.'],
   ])('nennt beim Fehler eines Abschnitts, welcher es war (%o)', async (fehler, text) => {
     ladeAblaufprofil.mockResolvedValue(verworfen(fehler));
     zeige({ currentUser: ADMIN });

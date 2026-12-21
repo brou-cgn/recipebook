@@ -11,7 +11,8 @@ PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 geme
 `failedWebImports` gelöscht, Abnahme offen; Paket 6, Diagnose nach dem ersten echten Lauf: PR #3905 gemergt; Paket 6,
 Regeln nach der ersten Abnahme: PR #3910 gemergt, alle fünf Proberezepte geschätzt; Notizen (Tech-Check P39), PR #3909 gemergt;
 Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 gemergt; Paket 6, verlinkte Rezepte
-(Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: PR #3920 (offen, noch nicht gemergt)).
+(Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: PR #3920 gemergt; Paket 6, schärfere Prüfung (Kühlschrank ohne Hände,
+Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): in Arbeit).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -44,6 +45,7 @@ entschieden und umgesetzt ist.
 | Echte Rezepte in den festen Tests von PR 4 (21.12.2026, Eigentümer: „Rezepte dürfen rein“) | Die gegengelesenen Rezepte des Eigentümers kommen mit Zutaten und Schritten als feste Tests ins öffentliche Repo, zusammen mit Teil `ki` und den bestätigten Minuten (Teil `autor`). Quelle ist „Für Abnahme kopieren“. Die Frage galt den Rezepten des Eigentümers; Rezepte anderer Mitglieder nur mit deren Zustimmung. |
 | Rehrücken in den Tests (21.12.2026, Eigentümer: „Rehrücken gekürzt rein“) | Der Rehrücken (anderer Autor, Vorlage Alfred Biolek) kommt mit Zutaten, aber mit gekürzten Schritten in eigenen Worten hinein. Die Kurzfassung behält Nummer und Zeitangaben jedes Schritts, sonst würde die Prüfung `quelle: rezept` zu `geschaetzt` machen. Der `inputHash` der Kurzfassung weicht vom gespeicherten ab; der Test prüft ihn für dieses Rezept nicht. |
 | Verlinkte Rezepte (21.12.2026, Eigentümer: „Verlinkte Rezepte sollen nur im verlinkten Rezept berechnet werden“, dann „Go mit Verknüpfung“) | Eine Zutat `#recipe:<id>:<Titel>` ist ein eigenes Rezept mit eigenem Profil. Seine Zeit zählt im verweisenden Rezept nicht mit, auch nicht ein Schritt wie „nach Anleitung zubereiten“; der gehört in den Abschnitt, der das Ergebnis verwendet. Jeder Abschnitt nennt in `rezepte`, welche verlinkten Rezepte vor seinem Beginn fertig sein müssen; der Code verlangt jedes verlinkte Rezept bei mindestens einem Abschnitt. So zählt der Planer nichts doppelt und kann Unabhängiges parallel legen. `SCHEMA_VERSION` 2: alle älteren Profile gelten nicht mehr, auch bestätigte. Ob die KI die Zeit wirklich weglässt, kann der Code nicht prüfen; das zeigt die Abnahme. |
+| Schärfere Prüfung (21.12.2026, Eigentümer: „Baue alle drei“, Anlass Rehrücken nach Schema 2) | (a) Ein Abschnitt im Kühlschrank hat keine Hände (`kuehlschrank`). (b) Nennt ein Schritt eine Zeit, decken die Abschnitte, in deren `schritte` er steht, zusammen mindestens zwei Drittel davon (`zeit_fehlt`); „über Nacht“ zählt als 360 Minuten. Zwei Drittel ist die Wahl des Umsetzers, angelehnt an Kriterium 3 (Abweichung bis ein Drittel); die Regel soll grobe Lücken fangen, nicht Genauigkeit messen. (c) Feld und Absatz zu verlinkten Rezepten stehen nur im Prompt, wenn das Rezept welche hat. Ein geltender Teil, der die verschärften Regeln nicht erfüllt, wird einmal neu geschätzt; eine solche Bestätigung fällt weg. |
 | Portionen | Das Profil gilt für die Portionen des Rezepts (`portionenBasis`, ohne gültige Angabe 4 wie überall in der App); sie gehen in den `inputHash` ein. Umrechnen tut die App, nicht die KI (`minutenFuerPortionen`): Abschnitte mit Händen × (Ziel/Basis)^0,7, doppelt also etwa × 1,6, halb etwa × 0,6; Ofen, Herd, Kühlschrank und Warten bleiben gleich. Grenze: Dass ein größerer Braten länger gart, erkennt die Regel nicht; die Abnahme in PR 4 misst nur bei der Portionszahl des Rezepts. |
 | `kurz` in drei Sprachen | Die KI liefert `kurz` im selben Aufruf auf Deutsch, Englisch und Französisch (der Prompt verlangt höchstens 40 Zeichen, die Prüfung lässt seit der ersten Abnahme bis 60 durch; eine Zeile);
 die Prüfung verlangt alle drei. Keine Inhaltsübersetzung per Trigger (das wäre ein zweiter KI-Aufruf mit eigenem Fingerabdruck). Englisch und Französisch zeigt die App wie andere übersetzte Inhalte nur mit der Berechtigung `sprachwahl`. |
@@ -93,8 +95,10 @@ Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der
 `pruefeAblaufprofil(antwort, rezept)` liefert die bereinigten Abschnitte oder einen Fehlercode und
 verwirft dann das ganze Profil: `keine_schritte`, `aufbau`, `anzahl`, `id`, `kurz`, `schritte`, `minuten`,
 `haende`, `betreuung`, `geraet`, `grad`, `heizart`, `nach`, `warten`, `vorab`, `griff`, `empfindlich`, `quelle`,
-`id_doppelt`, `schleife`, `schritt_fehlt`, `gruppe_fehlt`, seit Schema 2 `rezepte` und `rezept_fehlt` (`griff_mit_haenden` gibt es seit der ersten Abnahme nicht
-mehr). `detail` nennt bei `schritt_fehlt`, `gruppe_fehlt` und `rezept_fehlt` (Titel), was fehlt, bei Fehlern eines Abschnitts dessen id, bei
+`id_doppelt`, `schleife`, `schritt_fehlt`, `gruppe_fehlt`, seit Schema 2 `rezepte` und `rezept_fehlt`, seit der schärferen
+Prüfung `kuehlschrank` und `zeit_fehlt` (`griff_mit_haenden` gibt es seit der ersten Abnahme nicht
+mehr). `detail` nennt bei `schritt_fehlt`, `gruppe_fehlt` und `rezept_fehlt` (Titel), was fehlt, bei `zeit_fehlt` Schritt,
+mindestens nötige und abgedeckte Minuten, bei Fehlern eines Abschnitts dessen id, bei
 `kurz` dazu Sprache, Grund (`leer`, `zu_lang`, `zeilen`) und Länge, bei `rezepte` den unbekannten Eintrag. Mit
 `{gespeichert: true}` (Bestätigen prüft einen gespeicherten Teil erneut) erwartet `rezepte` recipeIds statt Kennungen. Unbekannte Felder fallen weg. Danach setzt der
 Code Betreuung, Handgriffe, Grad und Heizart, die Quelle und die Wartegrenze (siehe oben).
@@ -117,7 +121,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, Regeln nach der ersten Abnahme | Kurztext bis 60 Zeichen (Prompt weiter 40); Handgriffe an Abschnitten mit Händen bereinigt statt verworfen; Ofen aus, aber belegt (`grad: null`); Prompt: Vorheiz-Schritt gehört in den ersten Ofen-Abschnitt; Diagnose nennt Abschnitt, Sprache und Länge; Anzeige „Im ausgeschalteten Ofen“ de/en/fr | PR #3910 gemergt 21.12.2026 (Merge 2b1e851), Deploy-Lauf 2273 erfolgreich (Branch `claude/ablauf-regeln`, Commit f5ec0bf) |
 | Paket 6, Chip nur für Admins | Nach der Berechnung zeigt die Rezeptansicht „Ablauf prüfen“ nur noch Admins (siehe Entschieden); Lesen des Stands für den Autor beim Anzeigen; Tests in `src/components/AblaufPruefen.test.js` | PR #3916 gemergt 21.12.2026 (Merge 5ae2b22), Deploy-Lauf 2279 erfolgreich (Branch `claude/optimistic-heisenberg-mxubh2`, Commit 1024e2c) |
 | Paket 6, verlinkte Rezepte | Schema 2: Feld `rezepte` je Abschnitt, Prompt mit Kennungen statt IDs und Regel „Zeit nicht mitrechnen“, Prüfung `rezepte` und `rezept_fehlt`, Pflichtgruppen aus dem Titel des verlinkten Rezepts; „Ablauf prüfen“ zeigt „Braucht fertiges Rezept: …“ und einen Hinweis (de/en/fr); Diagnose kennt die neuen Codes; Bildschirm `rezept-ablauf-verlinkt` | PR #3919 gemergt 21.12.2026 (Merge d720a2a), Deploy-Lauf 2281 erfolgreich (Branch `claude/ablauf-verlinkt`, Commit fde84ef) |
-| Paket 6, Neu schätzen | Admins ersetzen in der Diagnose eine gültige, aber falsche Schätzung (`neuSchaetzen`), auch eine bestätigte: Besteht die neue Antwort die Prüfung, sind Schätzung und Bestätigung ersetzt, sonst bleibt alles und der Fehlversuch ist vermerkt. Anlass: Rehrücken nach Schema 2 (Umsetzungsnotiz unten) | PR #3920 (offen, noch nicht gemergt; Branch `claude/ablauf-neu-schaetzen`, Commit bf6bc5c) |
+| Paket 6, Neu schätzen | Admins ersetzen in der Diagnose eine gültige, aber falsche Schätzung (`neuSchaetzen`), auch eine bestätigte: Besteht die neue Antwort die Prüfung, sind Schätzung und Bestätigung ersetzt, sonst bleibt alles und der Fehlversuch ist vermerkt. Anlass: Rehrücken nach Schema 2 (Umsetzungsnotiz unten) | PR #3920 gemergt 21.12.2026 (Merge 6a03b94), Deploy-Lauf 2283 erfolgreich (Branch `claude/ablauf-neu-schaetzen`, Commit bf6bc5c) |
+| Paket 6, schärfere Prüfung | Kühlschrank ohne Hände, Zeitprüfung je Schritt (`genannteMinuten`, `zeitLuecke`), Feld und Absatz zu verlinkten Rezepten nur bei Links; geltende Teile werden vor dem Überspringen erneut geprüft; „Ablauf bestätigen“ meldet zu knappe Minuten mit Schritt und Mindestzeit (de/en/fr); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js`, `src/utils/ablaufprofil/anzeige.test.js`, `src/components/AblaufPruefen.test.js` | Branch `claude/ablauf-pruefregeln` (noch kein PR) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
@@ -254,10 +259,35 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
   vorher und nachher trennt das nicht.
 - Die Prüfung ließ es durch, aus zwei Gründen: Sie vergleicht keine Wartezeit aus dem Schritt mit den Minuten, und sie
   erlaubt Hände im Kühlschrank. Und eine gültige, bestätigte Schätzung ließ sich nicht neu schätzen.
-- Umgesetzt: „Neu schätzen“ für Admins. Vorgeschlagen, nicht entschieden: (a) Kühlschrank nur ohne Hände; (b) Wartezeit
-  im Schritt („35 bis 40 Minuten“, „2 Stunden“, „über Nacht“ als mindestens 6 Stunden) muss in den Minuten der
-  Abschnitte dieses Schritts stecken, Schritte mit einem verlinkten Rezept ausgenommen; (c) der Absatz zu verlinkten
-  Rezepten nur im Prompt, wenn das Rezept Links hat.
+- Umgesetzt: „Neu schätzen“ für Admins (PR #3920). Vorgeschlagen und am 21.12.2026 entschieden („Baue alle drei“):
+  (a) Kühlschrank nur ohne Hände; (b) Wartezeit im Schritt muss in den Minuten der Abschnitte dieses Schritts
+  stecken, „über Nacht“ als mindestens 6 Stunden, Schritte mit einem verlinkten Rezept ausgenommen; (c) der Absatz zu
+  verlinkten Rezepten nur im Prompt, wenn das Rezept Links hat. Umsetzung: Umsetzungsnotiz schärfere Prüfung.
+
+### Umsetzungsnotiz schärfere Prüfung (21.12.2026)
+
+- Messung vorab am BigQuery-Export (282 Rezepte, 2055 Schritte): 320 Schritte in 187 Rezepten nennen eine Zeit in
+  Ziffern, 9 sagen „über Nacht“, 39 nennen Zeiten nur in Worten („vier Stunden“). Die Profile selbst sind nicht im
+  Export; wie viele gespeicherte Profile die neuen Regeln verletzen, zeigt erst das Nachtragen (unten).
+- Welche Zeit nennt ein Schritt (`genannteMinuten`): die größte Angabe in Ziffern, bei einer Spanne deren Anfang,
+  „über Nacht“ 360 Minuten. Die kleineren Angaben sind im Bestand fast immer Teile davon („25 Minuten backen, nach
+  15 Minuten wenden“), daher nicht die Summe. Nicht gezählt: Zahlwörter (weniger Fehlalarme, dafür fällt „vier
+  Stunden kalt stellen“ nicht auf) und Rückverweise („nach den 3 Stunden“, Gulasch).
+- Ausnahme: Ein Schritt, der ein Wort (ab 5 Buchstaben) aus dem Titel eines verlinkten Rezepts nennt, wird nicht
+  geprüft. In den 40 Rezepten mit Links gehört heute keine genannte Zeit zum verlinkten Rezept; die Ausnahme hält
+  Prompt und Prüfung nur widerspruchsfrei.
+- Rehrücken: Die Antwort vom 21.12.2026 scheitert an (a) (`kuehlschrank`, a1); ohne Hände schlüge (b) an
+  (`zeit_fehlt`, Schritt 1: mindestens 240, abgedeckt 20). Die Antwort mit Schema 1 (eigener Abschnitt für die
+  Nacht) besteht. Test mit gekürztem Rezepttext in `functions/ablaufprofil.test.js` (`WILD`).
+- Gespeicherte Profile: Keine neue `SCHEMA_VERSION` (der Aufbau bleibt), sonst gälten alle Profile und Bestätigungen
+  nicht mehr. Stattdessen prüfen `generateAblaufprofile` und `backfillAblaufprofile` einen geltenden Teil vor dem
+  Überspringen erneut (`erfuelltRegeln`). Fällt er durch, wird einmal neu geschätzt: Danach gilt die neue Schätzung
+  oder der Fehlversuch für diesen Inhalt, ein unverändertes Rezept kostet also nicht bei jedem Aufruf (Kriterium 2).
+  Fiel die Bestätigung durch, setzt eine gültige neue Schätzung `autor` auf `null`; eine Bestätigung zu einem älteren
+  Rezeptstand bleibt (Vorschläge in „Ablauf prüfen“).
+- „Ablauf bestätigen“: Minuten unter zwei Drittel einer genannten Zeit lehnt die Function mit `invalid-argument` und
+  `details` ab; die App sagt, welcher Schritt wie viele Minuten braucht. Erfüllt schon die gespeicherte Schätzung die
+  Regeln nicht, sagt sie, dass neu geschätzt werden muss (statt „Rezept geändert“).
 
 ## Offen
 
@@ -276,6 +306,9 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    Antworten im Bestand bestehen, zeigt erst ein größerer Lauf (PR 4). Gültig heißt nicht richtig: Der Rehrücken
    bestand nach Schema 2 ohne die Nacht (Umsetzungsnotiz Rehrücken); die Abnahme muss auch die Abschnitte prüfen,
    nicht nur die Minuten.
+   Nach dem Deploy der schärferen Prüfung: einmal „Ablaufprofile nachtragen“ (Admin) laufen lassen. Es schätzt nur
+   Profile neu, die die neuen Regeln verletzen; die Zahl der neu geschätzten Rezepte ist die erste echte Messung,
+   wie oft das vorkam. Zahlwörter in Schritten erkennt die Zeitprüfung noch nicht (39 Schritte im Bestand).
 4. **Für den Planer (spätere Pakete):** Vorheizen, Warmhalten bei mindestens 60 °C (laut BfR beliebig
    lange, das Schema kennt nur „ungekühlt“), zwei Bleche bei mehr Portionen, Ofen mit zwei Temperaturen. Verlinkte
    Rezepte: Das Profil sagt, welcher Abschnitt sie fertig braucht, nicht wie viel (die Menge steht in der Zutat, das
