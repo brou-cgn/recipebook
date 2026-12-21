@@ -260,7 +260,7 @@ Browser, kein Analysedienst, nichts je Person.
    Anlegetag) und ein Gericht als gekocht eintragen (`kochtagebuch.neu` +1).
 
 Die Uhr läuft ab dem ersten Nachtlauf am 22.12.2026; frühestens nach der Nacht zum 28.12.2026 sind es sieben.
-Bis PR 2 gemergt ist, stehen die Tage nur in der Firebase-Konsole (Sammlung `nutzungTage`).
+Die Tage zeigt der Reiter „Nutzung“ im Küchenbetrieb (live seit Deploy-Lauf 2266, nur für Admins).
 
 ### Entschieden (21.12.2026, Eigentümer: „Ja“ zu den sieben Empfehlungen aus Phase 1)
 
@@ -317,3 +317,7 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
    2267 am 21.12.2026). Tage davor zählen 0, auch die 7 Tage, die der Nachtlauf neu rechnet.
 4. **Kochtagebuch-Menge unbekannt:** `cookDates` ist nicht im BigQuery-Export; wie oft „Heute gekocht“
    genutzt wird, zeigen erst die Zähler.
+6. **Tabelle sagt noch „Teilbild“:** Seit PR #3904 protokolliert jeder Importweg seine Fehler. Die Zeile
+   „Importfehler (Teilbild)“ (`src/utils/nutzungTage.js`) und der Satz dazu im Infotext
+   (`src/components/NutzungTabelle.js`) gelten nur noch für Tage vor dem 21.12.2026, die ohnehin 0 zeigen.
+   Kleine Textänderung, beim nächsten PR am Küchenbetrieb mitnehmen.
