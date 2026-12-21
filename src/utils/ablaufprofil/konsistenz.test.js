@@ -13,6 +13,7 @@ import {
   ablaufHashEingabe,
   ablaufInputHash,
   geltenderTeil,
+  hatFehlversuch,
 } from './hash';
 import {
   SCHEMA_VERSION,
@@ -105,5 +106,22 @@ describe('Konsistenz mit functions/shared/ablaufprofil.js', () => {
       expect(geltenderTeil(dokument, 'h')).toBe(functionsSeite.geltenderTeil(dokument, 'h'));
     }
     expect(dokumente.slice(0, 5).map((dokument) => geltenderTeil(dokument, 'h'))).toEqual(['autor', 'ki', null, null, 'ki']);
+  });
+
+  it('erkennt denselben Fehlversuch', () => {
+    const versuch = (inputHash, extra = {}) => ({ inputHash, schemaVersion: SCHEMA_VERSION, fehler: 'nach', ...extra });
+    const dokumente = [
+      { fehlversuch: versuch('h') },
+      { fehlversuch: versuch('alt') },
+      { fehlversuch: versuch('h', { schemaVersion: 99 }) },
+      { fehlversuch: null },
+      { fehlversuch: 'kaputt' },
+      null,
+      undefined,
+    ];
+    for (const dokument of dokumente) {
+      expect(hatFehlversuch(dokument, 'h')).toBe(functionsSeite.hatFehlversuch(dokument, 'h'));
+    }
+    expect(dokumente.map((dokument) => hatFehlversuch(dokument, 'h'))).toEqual([true, false, false, false, false, false, false]);
   });
 });

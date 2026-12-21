@@ -1,0 +1,203 @@
+/* Sheet von unten bzw. mittiges Fenster (UntenSheet.js), Gestalt wie „Wein dazu“ (WeinDazu.css).
+   Farben nur über Tokens (src/tokens.css). */
+
+/* Über der Bottom-Navigation (1200), unter dem Alarm (9999), wie „Wein dazu“ */
+.unten-sheet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.unten-sheet-scrim {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: unten-sheet-scrim-ein 0.25s ease-out backwards;
+  cursor: pointer;
+}
+
+.unten-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: min(85dvh, 720px);
+  padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  background: var(--color-surface-card);
+  color: var(--color-text);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
+  /* backwards statt both: Nach dem Einfahren muss die Zugstrecke (transform im style) wirken */
+  animation: unten-sheet-ein 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  /* Nach dem Loslassen federt das Sheet zurück; beim Ziehen folgt es dem Finger direkt */
+  transition: transform 0.2s ease-out;
+}
+
+.unten-sheet:focus {
+  outline: none;
+}
+
+.unten-sheet--ziehend {
+  transition: none;
+}
+
+@keyframes unten-sheet-scrim-ein {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes unten-sheet-scrim-aus {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Von unten ganz hoch und beim Schließen wieder ganz nach unten */
+@keyframes unten-sheet-ein {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes unten-sheet-aus {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+
+/* Weggewischt: ab der aktuellen Zugstrecke ganz nach unten */
+@keyframes unten-sheet-weg {
+  from { transform: translateY(var(--unten-sheet-zug, 0px)); }
+  to { transform: translateY(100%); }
+}
+
+/* Mittiges Fenster (Desktop): nur leicht einschweben und ausblenden */
+@keyframes unten-sheet-fenster-ein {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes unten-sheet-fenster-aus {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(24px); opacity: 0; }
+}
+
+.unten-sheet-root--closing {
+  pointer-events: none;
+}
+
+.unten-sheet-root--closing .unten-sheet-scrim {
+  animation: unten-sheet-scrim-aus 0.25s ease-in both;
+}
+
+.unten-sheet-root--closing .unten-sheet {
+  animation: unten-sheet-aus 0.25s ease-in both;
+}
+
+.unten-sheet-root--gewischt .unten-sheet {
+  animation: unten-sheet-weg 0.25s ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unten-sheet,
+  .unten-sheet-scrim {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Oberer Bereich (Griff und Titel): hier zieht man das Sheet nach unten zu */
+.unten-sheet-ziehzone {
+  flex-shrink: 0;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Griff ohne Füllung erweitert die Trefferfläche, sichtbar ist nur der Strich */
+.unten-sheet-grabber {
+  display: block;
+  position: relative;
+  width: 64px;
+  height: 24px;
+  margin: -0.25rem auto 0.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: grab;
+}
+
+.unten-sheet-grabber::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 9px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-border-strong);
+}
+
+.unten-sheet-grabber:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.unten-sheet-titel {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.unten-sheet-inhalt {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 0.5rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.unten-sheet-fuss {
+  flex-shrink: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 768px) {
+  /* Mobil schließt nur das Wischen am Griff, nicht das Antippen des Hintergrunds */
+  .unten-sheet-scrim {
+    pointer-events: none;
+    cursor: default;
+  }
+}
+
+@media (min-width: 769px) {
+  /* Auf breiten Bildschirmen als mittiges Fenster statt Bottom-Sheet */
+  .unten-sheet-root {
+    justify-content: center;
+  }
+
+  .unten-sheet {
+    border-radius: 20px;
+    padding-bottom: 1.25rem;
+    animation-name: unten-sheet-fenster-ein;
+  }
+
+  .unten-sheet-root--closing .unten-sheet {
+    animation-name: unten-sheet-fenster-aus;
+  }
+
+  .unten-sheet-grabber {
+    display: none;
+  }
+}

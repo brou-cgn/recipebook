@@ -1,0 +1,51 @@
+/**
+ * Aufrufe der Cloud Functions zum Ablaufprofil (functions/handlers/ablaufprofil.js, Paket 6,
+ * Tracker docs/vorhaben/abendplaner.md). Nur auf ausdrücklichen Wunsch: „Ablauf schätzen“ und
+ * „Ablauf bestätigen“ in „Ablauf prüfen“ am Rezept, „Ablaufprofile nachtragen“ für Admins in
+ * Einstellungen › KI. Das Anzeigen löst nie einen KI-Aufruf aus.
+ */
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '../../firebase';
+
+// Die Function darf 300 s laufen (20 Rezepte, je höchstens 60 s, vier gleichzeitig). Der Standard
+// des Callable-SDK (70 s) bräche sonst ab, während die Function noch erfolgreich schreibt.
+const SCHAETZEN_TIMEOUT_MS = 310000;
+// backfillAblaufprofile darf 540 s laufen.
+const NACHTRAGEN_TIMEOUT_MS = 550000;
+
+/**
+ * @param {string[]} recipeIds - 1 bis 20 Rezept-IDs
+ * @returns {Promise<{profile: Object, uebersprungen: string[], fehlgeschlagen: string[], fehlerGruende: Object}>}
+ */
+export async function schaetzeAblaufprofile(recipeIds) {
+  const callable = httpsCallable(functions, 'generateAblaufprofile', { timeout: SCHAETZEN_TIMEOUT_MS });
+  const ergebnis = await callable({ recipeIds });
+  return ergebnis?.data || { profile: {}, uebersprungen: [], fehlgeschlagen: [], fehlerGruende: {} };
+}
+
+/**
+ * Bestätigt den Ablauf eines Rezepts (nur Autor und Admin). Ändert nur Minuten; `inputHash` ist der
+ * Stand des Rezepts, den die Person gesehen hat.
+ * @param {{recipeId: string, inputHash: string, minuten: Object<string, number>}} eingabe
+ * @returns {Promise<{profil: Object|null}>} profil mit teil 'autor'
+ */
+export async function bestaetigeAblaufprofil({ recipeId, inputHash, minuten }) {
+  const callable = httpsCallable(functions, 'bestaetigeAblaufprofil');
+  const ergebnis = await callable({ recipeId, inputHash, minuten });
+  return ergebnis?.data || { profil: null };
+}
+
+/** Rezepte je Seite beim Nachtragen (die Function erlaubt 1 bis 20). */
+export const NACHTRAGEN_ANZAHL = 12;
+
+/**
+ * Aufruf der Cloud Function backfillAblaufprofile (nur admin): die nächste Seite des Rezeptbestands
+ * ab `cursor` (null = von vorn). Verworfene Schätzungen werden nicht wiederholt.
+ * @param {{cursor?: string|null}} eingabe
+ * @returns {Promise<Object|null>} Seite wie trageWeinprofileNach
+ */
+export async function trageAblaufprofileNach({ cursor = null } = {}) {
+  const callable = httpsCallable(functions, 'backfillAblaufprofile', { timeout: NACHTRAGEN_TIMEOUT_MS });
+  const ergebnis = await callable({ cursor, anzahl: NACHTRAGEN_ANZAHL });
+  return ergebnis?.data || null;
+}

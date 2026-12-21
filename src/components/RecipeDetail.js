@@ -61,6 +61,7 @@ import CookDateModal from './CookDateModal';
 import FollowButton from './FollowButton';
 import FollowName from './FollowName';
 import WeinDazu from './WeinDazu';
+import AblaufPruefen from './AblaufPruefen';
 import { weinIconsAus } from '../utils/weinbegleitung/anzeige';
 import { getAllCookDates } from '../utils/recipeCookDates';
 import { subscribeToSeasonMatrix } from '../utils/seasonMatrix';
@@ -2692,6 +2693,12 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
               currentUser={currentUser}
               isSharedView={isSharedView}
               icons={weinIcons}
+            />
+
+            <AblaufPruefen
+              recipe={recipe}
+              currentUser={currentUser}
+              isSharedView={isSharedView}
             />
 
             <section className="recipe-section recipe-section--ingredients">

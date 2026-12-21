@@ -1,0 +1,189 @@
+/* „Ablauf prüfen“ in der Rezeptansicht (AblaufPruefen.js, Abendplaner Paket 6 PR 3). Das Sheet selbst
+   gestaltet UntenSheet.css. Farben nur über Tokens (src/tokens.css); Textfarben auf p und span mit
+   mindestens 0-1-1 (darkTextPolicy). */
+
+.ablauf-pruefen {
+  padding: 0.5rem 1.5rem 0;
+}
+
+/* Chip wie „Wein dazu“, aber ohne Füllung: eine Arbeitsfunktion für den Autor, keine Empfehlung */
+.ablauf-pruefen-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 0.9rem 0 0.65rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-brand);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ablauf-pruefen-chip:hover {
+  border-color: var(--color-brand);
+}
+
+.ablauf-pruefen-chip:focus-visible,
+.ablauf-pruefen-minuten input:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ablauf-pruefen-symbol {
+  flex-shrink: 0;
+}
+
+.ablauf-pruefen-sheet .ablauf-pruefen-text {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--color-text-body);
+}
+
+.ablauf-pruefen-sheet .ablauf-pruefen-hinweis {
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+
+.ablauf-pruefen-sheet .ablauf-pruefen-stand {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.ablauf-pruefen-liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ablauf-pruefen-abschnitt {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.ablauf-pruefen-abschnitt-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ablauf-pruefen-sheet .ablauf-pruefen-kurz {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.ablauf-pruefen-sheet .ablauf-pruefen-details {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.ablauf-pruefen-sheet .ablauf-pruefen-marke {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-accent-tint);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-brand);
+}
+
+.ablauf-pruefen-sheet .ablauf-pruefen-vorschlag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-body);
+}
+
+.ablauf-pruefen-sheet .ablauf-pruefen-feldfehler {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-bad-text);
+}
+
+.ablauf-pruefen-minuten {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.ablauf-pruefen-minuten input {
+  width: 4.5rem;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ablauf-pruefen-minuten input[aria-invalid='true'] {
+  border-color: var(--color-bad-text);
+}
+
+.ablauf-pruefen-sheet .ablauf-pruefen-einheit {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.ablauf-pruefen-meldung {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.ablauf-pruefen-sheet .ablauf-pruefen-meldung p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-bad-text);
+}
+
+.ablauf-pruefen-sheet .ablauf-pruefen-erfolg {
+  margin-bottom: 0.5rem;
+  color: var(--color-text-body);
+  font-weight: 600;
+}
+
+.ablauf-pruefen-knoepfe {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+@media (max-width: 768px) {
+  .ablauf-pruefen {
+    padding: 0.5rem 1rem 0;
+  }
+
+  .ablauf-pruefen-knoepfe {
+    align-items: stretch;
+  }
+}
