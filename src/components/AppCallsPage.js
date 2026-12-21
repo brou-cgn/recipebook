@@ -46,7 +46,7 @@ import useUndoableDelete from '../hooks/useUndoableDelete';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import UndoSnackbar from './UndoSnackbar';
 import { enableRecipeSharing } from '../utils/recipeFirestore';
-import { canDirectlyEditRecipe } from '../utils/userManagement';
+import { canAssignIngredientIDs } from '../utils/userManagement';
 import { useNutritionReference } from '../contexts/NutritionReferenceContext';
 import NutritionModal from './NutritionModal';
 import IngredientIDSelect from './IngredientIDSelect';
@@ -578,8 +578,8 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
     persistIngredientIDs: async ({ recipe: targetRecipe, fieldName, updatedIngredients }) => {
       const recipeId = targetRecipe?.id;
       if (!recipeId || !fieldName || !onUpdateRecipe) return;
-      // Zutaten fremder Rezepte speichern nur Autor und Admin (Tech-Check S37, firestore.rules)
-      if (!canDirectlyEditRecipe(currentUser, targetRecipe)) return;
+      // Zutaten fremder Rezepte speichern nur Autor, Moderatoren und Admins (Tech-Check S37, firestore.rules)
+      if (!canAssignIngredientIDs(currentUser, targetRecipe)) return;
       try {
         await onUpdateRecipe(recipeId, { [fieldName]: updatedIngredients });
       } catch (err) {
@@ -1841,10 +1841,10 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
                             <Button
                               onClick={() => handleAssignIngredientIDs(recipe)}
                               loading={assigningIngredientIdRecipeId === recipe.id}
-                              disabled={!canDirectlyEditRecipe(currentUser, recipe)}
-                              title={canDirectlyEditRecipe(currentUser, recipe)
+                              disabled={!canAssignIngredientIDs(currentUser, recipe)}
+                              title={canAssignIngredientIDs(currentUser, recipe)
                                 ? 'ingredientIDs zuordnen'
-                                : 'Zutaten fremder Rezepte speichern nur Autor und Admin'}
+                                : 'Zutaten fremder Rezepte speichern nur Autor, Moderatoren und Admins'}
                             >
                               {assigningIngredientIdRecipeId === recipe.id ? 'Wird zugeordnet…' : 'IDs zuordnen'}
                             </Button>

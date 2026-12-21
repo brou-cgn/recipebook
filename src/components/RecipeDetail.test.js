@@ -48,6 +48,7 @@ jest.mock('../utils/userManagement', () => ({
   // Weinbegleitung (WeinDazu): ohne Recht kein Knopf „Passenden Wein finden“
   canEditRecipes: () => false,
   canDirectlyEditRecipe: () => mockDarfDirektBearbeiten,
+  canAssignIngredientIDs: () => mockDarfDirektBearbeiten,
   canCreateNewVersion: () => true,
   canDeleteRecipe: () => true,
   canDeleteRecipes: () => true,
