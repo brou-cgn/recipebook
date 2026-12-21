@@ -985,17 +985,20 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
-    // Failed web imports collection - logs URL + error message whenever a user dismisses
-    // a failed web import, so app development can investigate what went wrong on that
-    // site. Write-only debugging data for admins; regular users cannot read others' logs.
-    // Also holds server-written step-by-step protocol entries for Instagram Reel / video
-    // imports (see writeImportProtocolEntry in functions/index.js) - those writes use the
-    // Admin SDK and bypass these rules entirely; failed entries are kept indefinitely,
-    // successful ones are deleted after 7 days by nightlyImportProtocolCleanup.
-    match /failedWebImports/{entryId} {
+    // Import-Protokoll ohne Personenbezug (Fahrplan zum Abendplaner, Paket 4, PR 3; functions/shared/importProtokoll.js):
+    // importTage zählt je Berliner Tag Erfolge je Quelle und Stufe und Fehlschläge je Quelle und Ursache,
+    // importFehlschlaege hält je Fehlschlag Quelle, Ursache, Fehlercode und den Link in Grundform, 30 Tage lang.
+    // Keine Nutzer-ID, kein Titel. Schreiben nur die Functions (Admin SDK), lesen nur Admins. Löst
+    // failedWebImports ab: Die App schreibt dort nicht mehr, ohne Regel ist die Sammlung für Clients gesperrt;
+    // den Altbestand löscht scripts/loescheFailedWebImports.js.
+    match /importTage/{tag} {
       allow read: if isAdmin();
-      allow create: if isAnyUser();
-      allow update, delete: if isAdmin();
+      allow write: if false;
+    }
+
+    match /importFehlschlaege/{eintragId} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // Cuisine proposals collection - tracks user-proposed cuisine types for admin review

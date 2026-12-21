@@ -9,6 +9,7 @@ const {getStorage} = require('firebase-admin/storage');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {finalizeImportJobBackground, failImportJobBackground, runImportFromVideoSource} = require('../shared/importJobs');
 const {geminiApiKey} = require('../shared/secrets');
+const {mitImportProtokoll} = require('../shared/importProtokoll');
 const {authenticateShortcutRequest, enforceShortcutAiLimit} = require('../shared/shortcutAuth');
 
 /**
@@ -175,15 +176,13 @@ exports.processVideoImportUpload = onObjectFinalized(
       const bucket = getStorage().bucket(event.data.bucket);
       const file = bucket.file(filePath);
 
-      const steps = [];
-      let jobData = null;
       try {
         const jobSnap = await jobRef.get();
         if (!jobSnap.exists) {
           console.warn(`processVideoImportUpload: job ${jobId} not found, discarding upload`);
           return;
         }
-        jobData = jobSnap.data();
+        const jobData = jobSnap.data();
         if (jobData.importStatus !== 'awaiting_upload' || jobData.authorId !== userId) {
           // Already processed (or redriven by recoverStuckImportJobs), or a
           // path/user mismatch – don't reprocess or clobber that outcome.
@@ -205,14 +204,14 @@ exports.processVideoImportUpload = onObjectFinalized(
 
         const language = jobData.importSource?.language || 'de';
         const caption = jobData.importSource?.caption || '';
-        const result = await runImportFromVideoSource({storagePath: filePath, language, caption}, {apiKey, steps});
-        await finalizeImportJobBackground(jobId, userId, result, {steps, source: {type: 'video', storagePath: filePath}});
+        // Import-Protokoll ohne Personenbezug (shared/importProtokoll.js)
+        const link = typeof jobData.importSource?.url === 'string' ? jobData.importSource.url : '';
+        const result = await mitImportProtokoll({link, stufe: 'video'},
+            () => runImportFromVideoSource({storagePath: filePath, language, caption}, {apiKey}));
+        await finalizeImportJobBackground(jobId, userId, result);
       } catch (error) {
         console.error(`processVideoImportUpload: job ${jobId} failed`, error);
-        await failImportJobBackground(
-            jobId, userId, error,
-            {steps, source: jobData?.importSource || {type: 'video', storagePath: filePath}},
-        );
+        await failImportJobBackground(jobId, userId, error);
       } finally {
         await file.delete().catch((delErr) => {
           console.warn(`processVideoImportUpload: failed to delete ${filePath}:`, delErr.message || delErr);

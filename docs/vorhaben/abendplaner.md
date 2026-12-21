@@ -6,8 +6,8 @@ PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemerg
 vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
 PR #3899 gemergt; Paket 4, PR 1: Link-Erkennung, PR #3900 gemergt; Paket 5, PR 1: Nutzungszähler, PR #3901
-gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, PR #3903
-(offen, noch nicht gemergt)).
+gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, PR #3903 gemergt; Paket 4, PR 2: Teilen-Dialog,
+PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -210,8 +210,8 @@ ankommt und zehn Seiten mit Rezeptdaten ohne Bildschirmfoto importiert werden.
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket 4, PR 1 | Link-Erkennung an einer Stelle (`linkQuelle.js` in `functions/shared/` und `src/utils/`, Gleichheit per Test), alle fünf Instagram-Formen, Grundform des Links; TikTok, YouTube, Pinterest und Facebook nur erkannt | PR #3900 gemergt 21.12.2026 (Merge 8591808), Deploy-Lauf 2263 (Branch `claude/link-erkennung`, Commit f04a8e4c) |
-| Paket 4, PR 2 | Teilen-Dialog nimmt Links und Text an (`share_target`), Links über die Kette des Web-Imports, Text als Text an die KI, kein Malen auf ein Bild mehr (auch beim Kurzbefehl-Text); Rezeptdaten mit Zutaten und Schritten ohne Bildschirmfoto, jedes Ergebnis nennt seine Stufe | PR #3902 (offen, noch nicht gemergt; Branch `claude/teilen-dialog`, Commit e73a50f6) |
-| Paket 4, PR 3 | Meldung je Ursache (Anmeldung nötig, Video zu groß, kein Rezept gefunden), Protokoll ohne Personenbezug, `failedWebImports` abgelöst | offen |
+| Paket 4, PR 2 | Teilen-Dialog nimmt Links und Text an (`share_target`), Links über die Kette des Web-Imports, Text als Text an die KI, kein Malen auf ein Bild mehr (auch beim Kurzbefehl-Text); Rezeptdaten mit Zutaten und Schritten ohne Bildschirmfoto, jedes Ergebnis nennt seine Stufe | PR #3902 gemergt 21.12.2026 (Merge 857535f), Deploy-Lauf 2265 (Branch `claude/teilen-dialog`, Commit e73a50f6) |
+| Paket 4, PR 3 | Meldung je Ursache (Anmeldung nötig, Video zu groß, kein Rezept gefunden) aus `importMeldungen.js`, wortgleich in der App; jeder Importweg läuft durch `mitImportProtokoll`: Tageszähler `importTage` je Quelle, Stufe und Ursache, Fehlschläge mit Link in Grundform in `importFehlschlaege` (30 Tage, Nachtjob `importProtokollAufraeumen`), ohne uid; `failedWebImports` und das alte Reel-Protokoll abgelöst, Löschskript `scripts/loescheFailedWebImports.js` für den Bestand; Nachtlauf aus Paket 5 liest `importFehler` aus `importTage` | PR #3904 (offen, noch nicht gemergt; Branch `claude/import-meldungen`, Commit 3580b055) |
 
 ## Paket 5: Nutzung zählen, ohne Namen (Tech-Check S39)
 
@@ -237,7 +237,7 @@ Bis PR 2 gemergt ist, stehen die Tage nur in der Firebase-Konsole (Sammlung `nut
 | Nachtlauf | `nightlyNutzungszaehler` um 4:45 (nach der Konsolidierung der App-Aufrufe um 4:30) rechnet die letzten 7 Tage neu, weil Kochtagebuch-Einträge oft nachträglich kommen. Jede Abfrage mit Feldauswahl und Limit 5000; wird es erreicht, schlägt der Lauf fehl, statt zu wenig zu zählen. |
 | Kochsitzungen | Eigener Trigger `zaehleKochsitzung` auf `cookingSessions/{uid}`: Eine Sitzung hat keinen Verlauf und wird am Ende geleert, nachts ist nichts mehr zu zählen. Gezählt wird der Wechsel von unter zwei auf mindestens zwei Rezepte (`kochsitzungen.mehrereRezepte`). Kosten: ein Function-Aufruf je Schreiben der Sitzung (etwa ein Schritt). |
 | Events | Bekommen ab PR 1 ein Anlegedatum (`createdAt`, nur `calculateEventDrinks` beim ersten Speichern; Tech-Check A21). Ältere Events zählen nicht als `events.neu`. |
-| Importfehler | Felder `importFehler.<quelle>` schon in PR 1, Quelle über `erkenneLink` aus `functions/shared/linkQuelle.js` (Paket 4, PR 1; keine zweite Erkennung). Heute protokollieren nur Reel- und Video-Importe und verworfene Web-Importe (`failedWebImports`), das Bild ist also unvollständig. Paket 4, PR 3 bringt eigene Tageszähler je Quelle, Stufe und Ursache und löst `failedWebImports` ab: Dann liest der Nachtlauf `importFehler` aus diesen Zählern (Prompt 4 im Fahrplan ergänzt), sonst zählt er ab da null. |
+| Importfehler | Felder `importFehler.<quelle>` schon in PR 1, Quelle über `erkenneLink` aus `functions/shared/linkQuelle.js` (Paket 4, PR 1; keine zweite Erkennung). Heute protokollieren nur Reel- und Video-Importe und verworfene Web-Importe (`failedWebImports`), das Bild ist also unvollständig. Paket 4, PR 3 bringt eigene Tageszähler je Quelle, Stufe und Ursache und löst `failedWebImports` ab: Dann liest der Nachtlauf `importFehler` aus diesen Zählern (Prompt 4 im Fahrplan ergänzt), sonst zählt er ab da null. Umgesetzt in Paket 4, PR 3: `sammleRohdaten` summiert `importTage` über Stufe und Ursache. |
 | Personenzahlen | `personen.aktiv7Tage` und `personen.planend7Tage` (verschiedene Mitglieder in den 7 Tagen bis einschließlich des Tags); Admins zählen mit, nicht getrennt. Gezählt wird im Speicher, gespeichert nur die Zahl. Bei wenigen Mitgliedern sind Summen nicht anonym, deshalb nur Admins. |
 | BigQuery | Jetzt nicht. Falls gewünscht später ein eigener Lauf (PR 3). |
 | Ablauf und Planer | Zähler für „Ablauf gerechnet“ und „nach Plan gekocht (±10 Minuten)“ kommen mit den Paketen 10 und 11 (Prompts im Fahrplan ergänzt), Version 2 des Schemas. |
@@ -252,7 +252,7 @@ Bis PR 2 gemergt ist, stehen die Tage nur in der Firebase-Konsole (Sammlung `nut
 | `events` | `neu`, `amTag`, `mitMenue` | angelegt (ab PR 1), stattfindend, davon mit verknüpftem Menü |
 | `kochsitzungen` | `mehrereRezepte` | Trigger, nicht Nachtlauf |
 | `rezepte` | `neu`, `perLink.{instagram, tiktok, youtube, pinterest, facebook, web}` | ohne unfertige Importe und Versionen; Quelle nur als Kategorie |
-| `importFehler` | dieselben Quellen und `ohneLink` | Teilbild bis Paket 4, PR 3 |
+| `importFehler` | dieselben Quellen und `ohneLink` | Teilbild bis Paket 4, PR 3; danach aus `importTage` (Summe über Stufe und Ursache) |
 | `ki` | `scanAufrufe` | Summe des gemeinsamen KI-Tageslimits (`aiScanLimits`) |
 | `personen` | `aktiv7Tage`, `planend7Tage` | Anzahl verschiedener Mitglieder (ohne Gäste) |
 
@@ -264,7 +264,7 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket 5, PR 1 | `functions/nutzungZaehler.js`, `functions/handlers/nutzung.js` (`nightlyNutzungszaehler`, `zaehleKochsitzung`), `createdAt` für neue Events, Index `events.createdAt`, Regel `nutzungTage`, `security.md`, Tests (`functions/nutzungZaehler.test.js`, `functions/index.nutzung.test.js`, `rules-tests/nutzungTage.test.js`) | PR #3901 gemergt 21.12.2026 (Merge dcbb730), Deploy-Lauf 2264; erster Nachtlauf 22.12.2026, 4:45 |
-| Paket 5, PR 2 | Reiter „Nutzung“ im Küchenbetrieb, nur für Admins (`src/components/NutzungTabelle.js`, Rechnung in `src/utils/nutzungTage.js`): Kennzahlen als Zeilen, 8 Wochen oder 14 Tage als Spalten, Zeile „Nachtlauf“ zeigt Lücken; Firestore-Regel: Rezepte ohne `authorName` (Anlegen und Ändern, auch Admins); Tests in `rules-tests/schreibrechte.test.js`; Screenshots `appaufrufe-nutzung` und `appaufrufe-nutzung-tage` (`scripts/screenshots/capture.js`, mit ausgedachten Tageswerten und einer fehlenden Nacht) | PR #3903 (offen, noch nicht gemergt; Branch `claude/laughing-goldberg-ewo2gb`, Commit 0d53d71) |
+| Paket 5, PR 2 | Reiter „Nutzung“ im Küchenbetrieb, nur für Admins (`src/components/NutzungTabelle.js`, Rechnung in `src/utils/nutzungTage.js`): Kennzahlen als Zeilen, 8 Wochen oder 14 Tage als Spalten, Zeile „Nachtlauf“ zeigt Lücken; Firestore-Regel: Rezepte ohne `authorName` (Anlegen und Ändern, auch Admins); Tests in `rules-tests/schreibrechte.test.js`; Screenshots `appaufrufe-nutzung` und `appaufrufe-nutzung-tage` (`scripts/screenshots/capture.js`, mit ausgedachten Tageswerten und einer fehlenden Nacht) | PR #3903 gemergt 21.12.2026 (Merge e8d38da), Deploy-Lauf 2266 (Branch `claude/laughing-goldberg-ewo2gb`, Commit 0d53d71) |
 | S34 (getrennt) | Bereinigung des BigQuery-Changelogs (Skript mit Probelauf, Eigentümer führt aus) | offen |
 
 ### Offen (Paket 5)
@@ -279,6 +279,7 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
    Tag welche Rezepte aufgerufen hat; „Im Trend“ bräuchte nur die Zahlen (Tech-Check S42, nicht Teil von Paket 5).
 3. **Importfehler mit Paket 4, PR 3 umstellen:** Sobald `failedWebImports` wegfällt, liest `sammleRohdaten` die
    Tageszähler aus Paket 4 (gleiche Quellen, Summe über Stufe und Ursache). Ohne diese Umstellung bleibt
-   `importFehler` stumm bei null, ohne Fehlermeldung.
+   `importFehler` stumm bei null, ohne Fehlermeldung. Umgesetzt in Paket 4, PR 3 (noch nicht gemergt); gilt
+   ab dessen Deploy. Tage davor zählen 0, auch die 7 Tage, die der Nachtlauf neu rechnet.
 4. **Kochtagebuch-Menge unbekannt:** `cookDates` ist nicht im BigQuery-Export; wie oft „Heute gekocht“
    genutzt wird, zeigen erst die Zähler.

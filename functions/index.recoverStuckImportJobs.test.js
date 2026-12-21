@@ -41,7 +41,6 @@ function loadSweeper(jobs) {
     }
     if (/^\.\.\/shared\/importJobs$/.test(request)) {
       return {
-        isReelImportSource: () => false,
         runImportFromSource: async (source, authorId, jobId) => {
           importRuns.push({authorId, jobId});
           return {title: 'ok'};

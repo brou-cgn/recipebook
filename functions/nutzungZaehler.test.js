@@ -201,15 +201,13 @@ function seedMitPersonen() {
       isTemp: true, importStatus: 'pending', sourceUrl: 'https://vm.tiktok.com/abc'},
     'recipes/r-version': {title: 'Rotkohl v2', authorId: GEHEIM.ben, createdAt: ts('2026-12-21T16:00:00Z'),
       parentRecipeId: b},
-    // Importfehler: Reel fehlgeschlagen (mit uid), Video ohne Link, ein erfolgreiches Protokoll.
-    'failedWebImports/f1': {url: GEHEIM.url, userId: GEHEIM.anna, success: false, sourceType: 'instagram',
-      steps: [{step: 'navigate', ok: false}], createdAt: ts('2026-12-21T09:05:00Z')},
-    'failedWebImports/f2': {url: null, userId: GEHEIM.ben, success: false, sourceType: 'video',
-      createdAt: ts('2026-12-21T09:06:00Z')},
-    'failedWebImports/f3': {url: 'https://www.youtube.com/watch?v=x', userId: GEHEIM.ben, success: true,
-      createdAt: ts('2026-12-21T09:07:00Z')},
-    'failedWebImports/f4': {url: 'https://pin.it/abc', error: 'kein Rezept', title: GEHEIM.titel, userId: GEHEIM.ben,
-      createdAt: ts('2026-12-21T09:08:00Z')},
+    // Importfehler aus den Tageszählern des Import-Protokolls (Paket 4, PR 3): je Quelle die Summe über alle
+    // Ursachen; Erfolge, unbekannte Quellen und Unsinn zählen nicht, ein Tag außerhalb des Fensters auch nicht.
+    [`importTage/${TAG}`]: {tag: TAG, version: 1,
+      erfolg: {youtube: {jsonld: 4}, web: {bildschirmfoto: 2}},
+      fehler: {instagram: {anmeldung: 1}, pinterest: {keinRezept: 1}, ohneLink: {videoZuGross: 1},
+        web: {sonstiges: -2, keinRezept: 'viele'}, unbekannt: {keinRezept: 9}}},
+    'importTage/2026-11-01': {tag: '2026-11-01', version: 1, fehler: {web: {keinRezept: 7}}},
     // KI-Tageslimit je Person und Tag, die uid steckt in der ID.
     [`aiScanLimits/${GEHEIM.anna}_${TAG}`]: {date: TAG, count: 3},
     [`aiScanLimits/${GEHEIM.ben}_${TAG}`]: {date: TAG, count: 2},

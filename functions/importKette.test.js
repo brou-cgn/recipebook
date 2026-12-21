@@ -4,6 +4,8 @@
  *   Rezept kurz ist (Tech-Check F33). Seiten, die ihren Inhalt erst im Browser aufbauen, bleiben bei der alten Regel.
  * - Das Ergebnis nennt die Stufe, die es geliefert hat (importStufe).
  * - Der Neustart eines Imports aus dem Teilen-Dialog folgt derselben Regel für Link und Text wie die App.
+ * Paket 4, PR 3: Fehlschläge nennen ihre Ursache (Anmeldung nötig, Video zu groß, kein Rezept) mit verständlicher
+ * Meldung; ein Ergebnis ohne Zutaten und Schritte ist kein Rezept (Tech-Check F31).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -229,4 +231,101 @@ test('importRecipeCallable: der abgeschlossene Auftrag behält den Link', async 
   await handlers.importRecipeCallable({...ANFRAGE, data: {url: 'https://www.chefkoch.de/r/1', jobId: 'job1'}});
   assert.equal(abgeschlossen[0].sourceUrl, 'https://www.chefkoch.de/r/1');
   assert.equal(abgeschlossen[0].importStufe, 'jsonld');
+});
+
+// ── Paket 4, PR 3: Ursache statt leerem Rezept oder unverständlicher Meldung ────────────────────────────
+
+const {MELDUNGEN} = require('./shared/importMeldungen');
+
+/** Erwartet einen Fehler mit Ursache und verständlicher Meldung. */
+function mitUrsache(ursache) {
+  return (fehler) => {
+    assert.equal(fehler.details && fehler.details.ursache, ursache);
+    assert.equal(fehler.code, ursache === 'videoZuGross' ? 'invalid-argument' : 'not-found');
+    assert.ok(fehler.message.startsWith(MELDUNGEN[ursache].split('{')[0]), fehler.message);
+    return true;
+  };
+}
+
+test('Web: ein Ergebnis ohne Zutaten und Schritte ist kein Rezept, auch als letzter Rest (Tech-Check F31)', async () => {
+  const {runImportFromUrl} = ladeMitStubs('./shared/importSources', {
+    '(^|/)oeffentlicherAbruf$': (echt) => ({
+      ...echt, abrufOeffentlich: async () => ({ok: true, status: 200, text: async () => seite({jsonLd: DRESSING})}),
+    }),
+    '(^|/)gemini$': (echt) => ({...echt, callGeminiTextAPI: async () => ({title: 'Captcha', ingredients: [], steps: []})}),
+    '(^|/)launchBrowser$': () => ({launchBrowser: async () => {
+      throw new Error('kein Browser im Test');
+    }}),
+  });
+  await assert.rejects(runImportFromUrl('https://www.rewe.de/rezepte/x/', {apiKey: 'k'}), mitUrsache('keinRezept'));
+});
+
+/** Browser-Ersatz für den Instagram-Weg: Login-Wall oder Seite mit Text, ohne Video. */
+function instagramBrowser({loginWall = false, bodyText = ''} = {}) {
+  let evaluate = 0;
+  const page = {
+    setUserAgent: async () => {}, setViewport: async () => {}, setExtraHTTPHeaders: async () => {},
+    evaluateOnNewDocument: async () => {}, on: () => {}, cookies: async () => [],
+    setRequestInterception: async () => {},
+    goto: async () => ({status: () => 200}),
+    url: () => loginWall ? 'https://www.instagram.com/accounts/login/?next=%2Freel%2FABC%2F' :
+      'https://www.instagram.com/reel/ABC/',
+    waitForSelector: async () => {
+      throw new Error('timeout');
+    },
+    evaluate: async () => (++evaluate === 1 ? false : {title: '', description: '', bodyText}),
+  };
+  return {newPage: async () => page, close: async () => {}};
+}
+
+function instagramKette(browserArt, kiErgebnis) {
+  return ladeMitStubs('./shared/importSources', {
+    '(^|/)launchBrowser$': () => ({launchBrowser: async () => instagramBrowser(browserArt)}),
+    '(^|/)gemini$': (echt) => ({...echt, callGeminiTextAPI: async () => kiErgebnis}),
+  }).runImportFromInstagram;
+}
+
+test('Instagram: Login-Wall meldet „Anmeldung nötig“ mit dem Weg über den Video-Upload', async () => {
+  const runImportFromInstagram = instagramKette({loginWall: true}, KURZES_ERGEBNIS);
+  await assert.rejects(runImportFromInstagram('https://www.instagram.com/reel/ABC/', {apiKey: 'k'}),
+      mitUrsache('anmeldung'));
+});
+
+test('Instagram: eine leere KI-Antwort ist kein Rezept (Tech-Check F31)', async () => {
+  const text = 'Bildunterschrift mit vielen Worten über das Abendessen. '.repeat(10);
+  const runImportFromInstagram = instagramKette({bodyText: text}, {title: 'Reel', ingredients: [], steps: []});
+  await assert.rejects(runImportFromInstagram('https://www.instagram.com/reel/ABC/', {apiKey: 'k'}),
+      mitUrsache('keinRezept'));
+});
+
+test('Instagram: ein Ergebnis nennt die Stufe instagram', async () => {
+  const text = 'Bildunterschrift mit vielen Worten über das Abendessen. '.repeat(10);
+  const runImportFromInstagram = instagramKette({bodyText: text}, KURZES_ERGEBNIS);
+  const ergebnis = await runImportFromInstagram('https://www.instagram.com/reel/ABC/', {apiKey: 'k'});
+  assert.equal(ergebnis.importStufe, 'instagram');
+});
+
+test('Video-Upload: zu groß meldet „Video zu groß“ mit der Grenze 14,9 MB', async () => {
+  const {runImportFromVideoSource} = ladeMitStubs('./shared/importJobs', {
+    '^firebase-admin/storage$': (echt) => ({
+      ...echt,
+      getStorage: () => ({bucket: () => ({file: () => ({getMetadata: async () => [{size: 40 * 1024 * 1024}]})})}),
+    }),
+  });
+  await assert.rejects(runImportFromVideoSource({storagePath: 'videoImports/u/x.mp4'}, {apiKey: 'k'}),
+      (fehler) => mitUrsache('videoZuGross')(fehler) && fehler.message.includes('(höchstens 14,9 MB)'));
+});
+
+test('Server-Job mit nur einem Link: dessen Fehler kommt mit Ursache an, nicht als Sammelfehler', async () => {
+  const {runImportFromUniversalSource} = ladeMitStubs('./shared/importJobs', {
+    '(^|/)importSources$': (echt) => ({
+      ...echt,
+      runImportFromInstagram: async () => {
+        throw require('./shared/importProtokoll').fehlerMitUrsache('anmeldung', 'not-found');
+      },
+    }),
+  });
+  await assert.rejects(
+      runImportFromUniversalSource({url: 'https://www.instagram.com/reel/ABC/'}, {apiKey: 'k'}),
+      mitUrsache('anmeldung'));
 });

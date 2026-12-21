@@ -24,6 +24,12 @@ erzwungen — wo das gilt, steht die Datei dabei.
   für beide Seiten und Vergleich der Dateien). Dort steht auch, was ein Import aus Link und Text macht
   (`zerlegeEingabe`: Link mit höchstens 200 Zeichen Begleittext wird abgerufen, längerer Text geht als Text an die KI
   und der Link ist nur Quelle). Text geht als Text an die KI, nie als gemaltes Bild (Tech-Check P41, P44).
+- Ein Importfehler, den die Person selbst beheben kann, trägt seine Ursache: `fehlerMitUrsache` aus
+  `functions/shared/importProtokoll.js` (Ursachen dort in `URSACHEN`), der Text kommt aus
+  `functions/shared/importMeldungen.js` und steht wortgleich in `DIENST_MELDUNGEN` von `src/i18n/texte/rezeptimport.js`
+  (geprüft durch `src/utils/importAnzeige.test.js`). Jeder Importweg läuft durch `mitImportProtokoll`: Tageszähler
+  `importTage` je Quelle, Stufe und Ursache, Fehlschläge mit Link in Grundform in `importFehlschlaege` (30 Tage),
+  nie uid, Name oder Nutzer-ID (Tech-Check S41, F31).
 
 ## Datenzugriff
 - Nie eine ganze Collection lesen. Abfragen immer mit `where` und `limit`.

@@ -4,6 +4,9 @@ import { erstelleT } from '../i18n/texte';
 import rezeptimportTexte, { DIENST_MELDUNGEN, GESPEICHERTE_TEXTE } from '../i18n/texte/rezeptimport';
 import { importTextAnzeige } from './importAnzeige';
 
+// Meldungen je Ursache der Cloud Functions (Paket 4, PR 3), ohne Abhängigkeiten ladbar
+const { MELDUNGEN, meldung } = require('../../functions/shared/importMeldungen');
+
 const tDe = erstelleT(rezeptimportTexte, 'de');
 const tEn = erstelleT(rezeptimportTexte, 'en');
 const tFr = erstelleT(rezeptimportTexte, 'fr');
@@ -87,11 +90,33 @@ describe('importTextAnzeige: Meldungen der Import-Dienste (Mehrsprachigkeit PR 6
       '../functions/handlers/importApp.js',
       '../functions/shared/gemini.js',
       '../functions/shared/auth.js',
-    ].map((datei) => fs.readFileSync(path.join(__dirname, '..', datei), 'utf8')).join('\n');
+    ].map((datei) => fs.readFileSync(path.join(__dirname, '..', datei), 'utf8'))
+      // Die Meldungen je Ursache stehen als zusammengesetzte Texte in importMeldungen.js
+      .concat(Object.values(MELDUNGEN)).join('\n');
     DIENST_MELDUNGEN.forEach((schluessel) => {
       rezeptimportTexte.de[schluessel].split(/\{\w+\}/).filter((teil) => teil.trim()).forEach((teil) => {
         expect({ schluessel, gefunden: quellen.includes(teil) }).toEqual({ schluessel, gefunden: true });
       });
     });
+  });
+});
+
+describe('importTextAnzeige: Meldungen je Ursache (Paket 4, PR 3)', () => {
+  const SCHLUESSEL = { anmeldung: 'importAnmeldung', videoZuGross: 'importVideoZuGross', keinRezept: 'importKeinRezept' };
+
+  it('hat für jede Ursache der Functions genau dieses Deutsch in der App', () => {
+    expect(Object.keys(MELDUNGEN).sort()).toEqual(Object.keys(SCHLUESSEL).sort());
+    Object.entries(SCHLUESSEL).forEach(([ursache, schluessel]) => {
+      expect(DIENST_MELDUNGEN).toContain(schluessel);
+      expect(rezeptimportTexte.de[schluessel]).toBe(MELDUNGEN[ursache]);
+    });
+  });
+
+  it('übersetzt die gespeicherte Meldung, auch mit der Videogrenze', () => {
+    expect(importTextAnzeige(meldung('keinRezept'), tEn))
+      .toBe('No recipe was found at this link, or the site blocked the request. Copy the recipe text into the import or upload a photo of it.');
+    expect(importTextAnzeige(meldung('videoZuGross', { max: '14,9' }), tFr))
+      .toBe('La vidéo est trop lourde pour l’import (au maximum 14,9 Mo). Raccourcis-la, ou copie le texte de la recette dans l’import.');
+    expect(importTextAnzeige(meldung('anmeldung'), tDe)).toBe(MELDUNGEN.anmeldung);
   });
 });
