@@ -67,6 +67,10 @@ jest.mock('../utils/recipeCallsFirestore', () => ({
   RECIPE_CALLS_LIMIT: 5000,
 }));
 
+jest.mock('../utils/nutzungFirestore', () => ({
+  getNutzungTage: jest.fn(() => Promise.resolve([])),
+}));
+
 jest.mock('../utils/imageUtils', () => ({
   isBase64Image: jest.fn(() => false),
 }));
@@ -2725,5 +2729,62 @@ describe('AppCallsPage – tab preservation', () => {
       const naehrwertBtn = screen.getByRole('button', { name: 'Nährwertberechnungen' });
       expect(naehrwertBtn.className).toContain('active');
     });
+  });
+});
+
+describe('AppCallsPage – Reiter Nutzung (Abendplaner Paket 5)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockNutritionReferenceState = { rows: [], loading: false, reload: jest.fn(), lastUpdatedAt: null };
+    mockGetIngredientIdSuggestions.mockReturnValue([]);
+    const { getCustomLists, getButtonIcons, getInspirationListSettings } = require('../utils/customLists');
+    const { getCuisineProposals } = require('../utils/cuisineProposalsFirestore');
+    const { getAppCalls } = require('../utils/appCallsFirestore');
+    const { getRecipeCalls } = require('../utils/recipeCallsFirestore');
+    const { getNutzungTage } = require('../utils/nutzungFirestore');
+    getButtonIcons.mockResolvedValue({});
+    getCustomLists.mockResolvedValue({ cuisineTypes: [], cuisineGroups: [] });
+    getCuisineProposals.mockResolvedValue([]);
+    getAppCalls.mockResolvedValue([]);
+    getRecipeCalls.mockResolvedValue([]);
+    getNutzungTage.mockResolvedValue([]);
+    getInspirationListSettings.mockResolvedValue({
+      inspirationListName: 'Inspirationen',
+      inspirationListDescription: '',
+      inspirationTargetListName: 'Für jeden Tag',
+      inspirationTargetListDescription: '',
+    });
+  });
+
+  test('Admins sehen den Reiter und die Zähler', async () => {
+    render(<AppCallsPage onBack={jest.fn()} currentUser={adminUser} recipes={[]} onUpdateRecipe={jest.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Nutzung' }));
+    expect(await screen.findByText(/Noch keine Zähler/)).toBeInTheDocument();
+    const { getNutzungTage } = require('../utils/nutzungFirestore');
+    expect(getNutzungTage).toHaveBeenCalledTimes(1);
+  });
+
+  test('Rollen mit der Berechtigung appCalls, aber ohne Admin, sehen ihn nicht', () => {
+    render(<AppCallsPage onBack={jest.fn()} currentUser={moderatorUser} recipes={[]} onUpdateRecipe={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'App-Aufrufe' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nutzung' })).not.toBeInTheDocument();
+    const { getNutzungTage } = require('../utils/nutzungFirestore');
+    expect(getNutzungTage).not.toHaveBeenCalled();
+  });
+
+  test('ein von außen gesetzter Reiter nutzung fällt für Nicht-Admins auf den ersten Reiter zurück', () => {
+    render(
+      <AppCallsPage
+        onBack={jest.fn()}
+        currentUser={moderatorUser}
+        recipes={[]}
+        onUpdateRecipe={jest.fn()}
+        activeTab="nutzung"
+        onActiveTabChange={jest.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'App-Aufrufe' })).toHaveClass('active');
+    const { getNutzungTage } = require('../utils/nutzungFirestore');
+    expect(getNutzungTage).not.toHaveBeenCalled();
   });
 });

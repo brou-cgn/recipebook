@@ -3,6 +3,8 @@ import { hasMissingIngredientIDs } from './ingredientIdMatching';
 export const KUECHENBETRIEB_TABS = {
   APP: 'app',
   RECIPE: 'recipe',
+  // Nutzungszähler (nutzungTage), nur für Admins (Fahrplan zum Abendplaner, Paket 5)
+  NUTZUNG: 'nutzung',
   NOLINK: 'nolink',
   NAEHRWERT: 'naehrwert',
   MISSING_INGREDIENT_IDS: 'missingIngredientIDs',

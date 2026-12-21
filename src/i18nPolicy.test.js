@@ -47,6 +47,8 @@ const NUR_DEUTSCH = new Set([
   // App-Aufrufe und die Eventplanung mit Kalibrierung (Entscheidung vom 23.11.2026). Die Kacheln dorthin sind übersetzt.
   'components/CallLogPanel.js',
   'components/EventplanungPage.js',
+  // Küchenbetrieb › Nutzung: Nutzungszähler, nur für die Rolle admin (Fahrplan zum Abendplaner, Paket 5)
+  'components/NutzungTabelle.js',
   'components/KalibrierungsAuswertung.js',
   // Einstellungen › Drucklayout: Übersicht der Formate, Editor im Vollfenster und Vorlagen-Editor
   // (Mehrsprachigkeit PR 6h; seit Stufe 2 des Vorhabens Drucklayout im Ordner components/print/, seit

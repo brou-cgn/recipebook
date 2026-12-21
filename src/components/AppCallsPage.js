@@ -11,6 +11,7 @@ import { getAppCalls, getAppCallDays, getAppCallAggregates, APP_CALLS_LIMIT } fr
 import { getRecipeCalls, getRecipeCallDays, getRecipeCallAggregates, RECIPE_CALLS_LIMIT } from '../utils/recipeCallsFirestore';
 import useCallLog from '../hooks/useCallLog';
 import CallLogPanel from './CallLogPanel';
+import NutzungTabelle from './NutzungTabelle';
 import {
   getButtonIcons,
   DEFAULT_BUTTON_ICONS,
@@ -274,6 +275,7 @@ const loadRecipeCallLog = () => Promise.all([getRecipeCalls(), getRecipeCallDays
 const APP_CALLS_TAB_ORDER = [
   KUECHENBETRIEB_TABS.APP,
   KUECHENBETRIEB_TABS.RECIPE,
+  KUECHENBETRIEB_TABS.NUTZUNG,
   KUECHENBETRIEB_TABS.NOLINK,
   KUECHENBETRIEB_TABS.NAEHRWERT,
   KUECHENBETRIEB_TABS.MISSING_INGREDIENT_IDS,
@@ -500,10 +502,13 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
     ? KUECHE_FAB_TAB_ORDER.filter((tabId) => visibleTabs.includes(tabId))
     : [];
   const hasRestrictedTabAccess = restrictedVisibleTabs.length > 0;
+  // Die Nutzungszähler lesen nur Admins (firestore.rules nutzungTage), auch nicht Rollen mit appCalls.
+  const canSeeNutzung = currentUser?.role === 'admin';
   const visibleTabIds = (() => {
-    if (!hasRestrictedTabAccess) return APP_CALLS_TAB_ORDER;
-    const filteredTabIds = APP_CALLS_TAB_ORDER.filter((tabId) => restrictedVisibleTabs.includes(tabId));
-    return filteredTabIds.length > 0 ? filteredTabIds : APP_CALLS_TAB_ORDER;
+    const allowedTabIds = APP_CALLS_TAB_ORDER.filter((tabId) => tabId !== KUECHENBETRIEB_TABS.NUTZUNG || canSeeNutzung);
+    if (!hasRestrictedTabAccess) return allowedTabIds;
+    const filteredTabIds = allowedTabIds.filter((tabId) => restrictedVisibleTabs.includes(tabId));
+    return filteredTabIds.length > 0 ? filteredTabIds : allowedTabIds;
   })();
   const effectiveActiveTab = visibleTabIds.includes(activeTab) ? activeTab : visibleTabIds[0];
   const canOpenPage = Boolean(currentUser?.appCalls) || hasRestrictedTabAccess;
@@ -1492,6 +1497,14 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
             Rezeptaufrufe
           </button>
         )}
+        {visibleTabIds.includes(KUECHENBETRIEB_TABS.NUTZUNG) && (
+          <button
+            className={`app-calls-tab${effectiveActiveTab === KUECHENBETRIEB_TABS.NUTZUNG ? ' active' : ''}`}
+            onClick={() => setActiveTab(KUECHENBETRIEB_TABS.NUTZUNG)}
+          >
+            Nutzung
+          </button>
+        )}
         {visibleTabIds.includes(KUECHENBETRIEB_TABS.NOLINK) && (
           <button
             className={`app-calls-tab${effectiveActiveTab === KUECHENBETRIEB_TABS.NOLINK ? ' active' : ''}`}
@@ -1559,6 +1572,8 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
               ownerFilter
             />
           </>
+        ) : effectiveActiveTab === KUECHENBETRIEB_TABS.NUTZUNG ? (
+          <NutzungTabelle />
         ) : effectiveActiveTab === 'recipe' ? (
           <>
             <p className="app-calls-info-text">
