@@ -10,6 +10,7 @@ const {oeffneGeschuetzteSeite, akzeptiereConsent} = require('./browserSeite');
 const {transcribeVideoWithGemini, callGeminiTextAPI, callGeminiAPI} = require('./gemini');
 const {extractJsonLdRecipeCandidateFromHtml, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe} = require('./htmlExtraction');
 const {istUeberschrift, anzahlOhneUeberschriften} = require('./rezeptUeberschriften');
+const {erkenneLink} = require('./linkQuelle');
 
 /**
  * Validate that a URL does not target internal/private infrastructure (SSRF guard).
@@ -266,25 +267,6 @@ function mergePhotoAiResultsServer(results) {
 }
 
 /**
- * Validate that a URL points to an Instagram post, Reel, or IGTV.
- * Accepts both www.instagram.com and instagram.com, and the path patterns
- * /reel/…, /p/…, and /tv/….
- * @param {string} url - URL to check
- * @returns {boolean}
- */
-function isInstagramUrl(url) {
-  try {
-    const urlObj = new URL(url);
-    return (
-      (urlObj.hostname === 'www.instagram.com' || urlObj.hostname === 'instagram.com') &&
-      /^\/(reel|p|tv)\/[A-Za-z0-9_-]+\/?$/.test(urlObj.pathname)
-    );
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Core Instagram Reel/post scraping + Gemini extraction: navigates with
  * Puppeteer, extracts the caption/page text (and transcribes the Reel's
  * audio when a video URL is captured), then runs the combined text through
@@ -294,11 +276,14 @@ function isInstagramUrl(url) {
  * ('not-found' / 'deadline-exceeded' / 'internal') — HttpsError wrapping is
  * the onCall wrapper's job, not this function's.
  *
- * @param {string} url - Instagram Reel/post URL (validated by the caller)
+ * @param {string} eingabeUrl - Instagram Reel/post URL in any form isInstagramUrl accepts (validated by the caller)
  * @param {{language?: string, apiKey: string, cuisineTypes?: string[], mealCategories?: string[]}} opts
- * @returns {Promise<Object>} Structured recipe data (same shape as callGeminiAPI), plus sourceUrl
+ * @returns {Promise<Object>} Structured recipe data (same shape as callGeminiAPI), plus sourceUrl (Grundform)
  */
-async function runImportFromInstagram(url, {language = 'de', apiKey, cuisineTypes, mealCategories, steps} = {}) {
+async function runImportFromInstagram(eingabeUrl, {language = 'de', apiKey, cuisineTypes, mealCategories, steps} = {}) {
+  // Grundform des Beitrags (Tech-Check P42): ohne Nutzernamen, m.-Host und Anhänge wie ?igsh=. Sie wird geladen und
+  // als Quelle ins Rezept übernommen; Teilen-Links (/share/…) bleiben, der Browser folgt ihrer Weiterleitung.
+  const url = (erkenneLink(eingabeUrl) || {}).url || eingabeUrl;
 
   // Appends a step to the caller's protocol array (see writeImportProtocolEntry)
   // when one was passed in; a no-op otherwise so this function works standalone.
@@ -1052,4 +1037,4 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
   }
 }
 
-module.exports = {assertPublicUrl, MAX_IMAGE_SIZE, GEMINI_INLINE_REQUEST_LIMIT, MAX_REEL_VIDEO_SIZE, MAX_FETCH_HTML_SIZE, ALLOWED_MIME_TYPES, validateImageData, BATCH_IMAGE_CONCURRENCY, levenshteinDistance, stringSimilarity, removeDuplicateStrings, mergePhotoAiResultsServer, isInstagramUrl, runImportFromInstagram, runImportFromUrl};
+module.exports = {assertPublicUrl, MAX_IMAGE_SIZE, GEMINI_INLINE_REQUEST_LIMIT, MAX_REEL_VIDEO_SIZE, MAX_FETCH_HTML_SIZE, ALLOWED_MIME_TYPES, validateImageData, BATCH_IMAGE_CONCURRENCY, levenshteinDistance, stringSimilarity, removeDuplicateStrings, mergePhotoAiResultsServer, runImportFromInstagram, runImportFromUrl};

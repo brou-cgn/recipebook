@@ -5,7 +5,9 @@ import {
   importInstagramReel,
   importRecipeFromUrl,
   captureWebsiteScreenshot,
+  normalizeImportedUrl,
 } from './webImportService';
+import { erkenneLink } from './linkQuelle';
 import { buildRecipeFromAiResult } from './ocrParser';
 import { recognizeRecipeWithAI, scanRecipesWithAI } from './aiOcrService';
 
@@ -37,6 +39,8 @@ export async function runWebImport(normalizedUrl, authorId, onProgress, jobMeta)
   if (isInstagramUrl(normalizedUrl)) {
     // Instagram path (post, reel, or IGTV) – extract caption and page text with Puppeteer + Gemini
     result = await importInstagramReel(normalizedUrl, onProgress, jobMeta);
+    // Als Rezept-Link die Grundform des Beitrags, ohne Nutzernamen und Anhänge wie ?igsh= (linkQuelle.js, Tech-Check P42)
+    linkUrl = erkenneLink(normalizeImportedUrl(normalizedUrl))?.url || normalizedUrl;
   } else if (isRecipeImportPageUrl(normalizedUrl)) {
     // Direct HTML parsing path – no screenshot or AI needed
     result = await parseRecipeImportPage(normalizedUrl, onProgress, jobMeta);
