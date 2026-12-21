@@ -15,7 +15,7 @@ Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916
 Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Paket 6, Zeiten in Worten: PR #3922 gemergt; Paket 7, PR 1:
 Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: Puffer, Auswege, zwei Testmenüs,
 PR #3926 (offen, noch nicht gemergt); Paket 6, PR 4: Testsatz festgelegt (15 Rezepte aus zwei
-Menüs und der gekürzte Rehrücken)).
+Menüs und der gekürzte Rehrücken), PR #3925 (offen, noch nicht gemergt; Branch `claude/ablauf-testsatz`, Commit e196a8a)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
