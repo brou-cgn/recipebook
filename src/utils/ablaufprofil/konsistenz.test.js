@@ -27,6 +27,7 @@ import {
   MINUTEN_MAX,
   STANDARD_PORTIONEN,
 } from './schema';
+import { titelVerlinkterRezepte } from './anzeige';
 
 const functionsSeite = require('../../../functions/shared/ablaufprofil');
 
@@ -99,13 +100,32 @@ describe('Konsistenz mit functions/shared/ablaufprofil.js', () => {
       { ki: teil('h', { schemaVersion: 99 }) },
       { autor: teil('h', { abschnitte: [] }), ki: teil('h') },
       { ki: 'kaputt' },
+      // Profile vor den verlinkten Rezepten (Version 1) gelten nicht mehr, auch bestätigte
+      { autor: teil('h', { schemaVersion: 1 }), ki: teil('h', { schemaVersion: 1 }) },
       null,
       undefined,
     ];
     for (const dokument of dokumente) {
       expect(geltenderTeil(dokument, 'h')).toBe(functionsSeite.geltenderTeil(dokument, 'h'));
     }
+    expect(geltenderTeil(dokumente[6], 'h')).toBeNull();
     expect(dokumente.slice(0, 5).map((dokument) => geltenderTeil(dokument, 'h'))).toEqual(['autor', 'ki', null, null, 'ki']);
+  });
+
+  it('erkennt dieselben verlinkten Rezepte wie die Function', () => {
+    const zutaten = [
+      '500 g #recipe:teig01:Pizzateig',
+      { type: 'heading', text: '#recipe:kopf:Überschrift' },
+      { text: '150 ml #recipe:sauce02:Tomatensauce ' },
+      '#recipe:sau ce03:Mit Leerzeichen in der ID',
+      '200 g Champignons',
+      '1 Portion #recipe:teig01:Pizzateig',
+      '#recipe::Ohne ID',
+      'Salz # nach Geschmack',
+    ];
+    const server = functionsSeite.verlinkteRezepte({ ingredients: zutaten });
+    expect(Object.fromEntries(server.map(({ recipeId, titel }) => [recipeId, titel]))).toEqual(titelVerlinkterRezepte(zutaten));
+    expect(server.map(({ recipeId }) => recipeId)).toEqual(['teig01', 'sauce02', 'sauce03']);
   });
 
   it('erkennt denselben Fehlversuch', () => {

@@ -4,6 +4,7 @@
  * src/i18n/texte/ablauf.js über die übergebene Funktion `t`.
  */
 import { getCallableErrorDetails } from '../callableErrors';
+import { decodeRecipeLink } from '../recipeLinks';
 import { MINUTEN_MIN, MINUTEN_MAX } from './schema';
 
 /**
@@ -102,6 +103,37 @@ export function schritteText(abschnitt, t) {
   const schritte = Array.isArray(abschnitt.schritte) ? abschnitt.schritte : [];
   if (schritte.length === 0) return null;
   return t('schritte', { anzahl: schritte.length, liste: schritte.join(', ') });
+}
+
+/**
+ * Titel der verlinkten Rezepte in den Zutaten (`#recipe:<id>:<Titel>`), nach recipeId. Überschriften zählen nicht.
+ * @param {Array<string|{type?: string, text?: string}>} ingredients
+ * @returns {Object<string, string>}
+ */
+export function titelVerlinkterRezepte(ingredients) {
+  const titel = {};
+  for (const eintrag of Array.isArray(ingredients) ? ingredients : []) {
+    if (eintrag && typeof eintrag === 'object' && eintrag.type === 'heading') continue;
+    const verweis = decodeRecipeLink(typeof eintrag === 'string' ? eintrag : eintrag?.text);
+    if (verweis && !(verweis.recipeId in titel)) titel[verweis.recipeId] = verweis.recipeName.trim();
+  }
+  return titel;
+}
+
+/**
+ * Verlinkte Rezepte, die fertig sein müssen, bevor der Abschnitt beginnt („Braucht fertiges Rezept: Pizzateig“).
+ * Ihre Zeit steckt nicht im Abschnitt, sie haben ein eigenes Ablaufprofil. Eine ID ohne passende Zutat fällt weg.
+ * @param {{rezepte?: string[]}} abschnitt
+ * @param {Object<string, string>} titelNachId - aus titelVerlinkterRezepte
+ * @param {Function} t
+ * @returns {string|null}
+ */
+export function rezepteText(abschnitt, titelNachId, t) {
+  const titel = (Array.isArray(abschnitt.rezepte) ? abschnitt.rezepte : [])
+    .map((recipeId) => titelNachId?.[recipeId])
+    .filter(Boolean);
+  if (titel.length === 0) return null;
+  return t('brauchtRezepte', { anzahl: titel.length, liste: titel.join(', ') });
 }
 
 // Grund aus der Antwort von generateAblaufprofile (fehlerGruende) → Schlüssel in ablauf.js

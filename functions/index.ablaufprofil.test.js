@@ -142,7 +142,7 @@ const ROTKOHL = {
 };
 
 const kurz = (de) => ({de, en: `${de} (en)`, fr: `${de} (fr)`});
-const ABSCHNITT = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], vorab: false};
+const ABSCHNITT = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], vorab: false, rezepte: []};
 const ANTWORT = {
   abschnitte: [
     {...ABSCHNITT, id: 'a1', kurz: kurz('Rotkohl hobeln'), schritte: [1], minuten: 15, haende: true,
@@ -342,6 +342,36 @@ test('Fehlversuch hält fest, was fehlte, und den Anfang der Antwort, gekürzt',
   assert.deepEqual(fehlversuch.detail, ['gefluegel', 'sahne']);
   assert.equal(fehlversuch.antwortText.length, 20000);
   assert.ok(fehlversuch.antwortText.startsWith('{"abschnitte":'));
+});
+
+test('Verlinktes Rezept: Kennung im Prompt, recipeId im Profil, Bestätigen prüft den gespeicherten Teil', async () => {
+  store.recipes.rotkohl = {...ROTKOHL, ingredients: [...ROTKOHL.ingredients, '100 ml #recipe:sirup01:Kirschsirup']};
+  let prompt = '';
+  geminiAntwort = (text) => {
+    prompt = text;
+    const antwort = structuredClone(ANTWORT);
+    antwort.abschnitte[2].rezepte = ['r1'];
+    return {text: JSON.stringify(antwort)};
+  };
+  const ergebnis = await call('edit-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual(ergebnis.fehlgeschlagen, []);
+  assert.match(prompt, /100 ml Kirschsirup \(eigenes Rezept r1\)/);
+  assert.doesNotMatch(prompt, /sirup01/);
+  assert.deepEqual(store.ablaufprofile.rotkohl.ki.abschnitte.map((a) => a.rezepte), [[], [], ['sirup01']]);
+
+  const bestaetigt = await bestaetige('edit-1', {
+    recipeId: 'rotkohl', inputHash: ablaufInputHash(store.recipes.rotkohl), minuten: {a3: 7},
+  });
+  assert.deepEqual(bestaetigt.profil.abschnitte.map((a) => [a.minuten, a.rezepte]), [[15, []], [60, []], [7, ['sirup01']]]);
+});
+
+test('Verlinktes Rezept, das kein Abschnitt braucht: verworfen, der Titel steht im Fehlversuch', async () => {
+  store.recipes.rotkohl = {...ROTKOHL, ingredients: [...ROTKOHL.ingredients, '100 ml #recipe:sirup01:Kirschsirup']};
+  const ergebnis = await call('edit-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual(ergebnis.fehlgeschlagen, ['rotkohl']);
+  const {fehlversuch} = store.ablaufprofile.rotkohl;
+  assert.equal(fehlversuch.fehler, 'rezept_fehlt');
+  assert.deepEqual(fehlversuch.detail, ['Kirschsirup']);
 });
 
 test('Gänseschmalz ist kein Geflügel: die Schätzung wird nicht verworfen', async () => {
