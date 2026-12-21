@@ -151,8 +151,11 @@ function mockGemini() {
     const body = JSON.parse(init.body);
     const anfrage = anfrageAusPrompt(body.contents[0].parts[0].text);
     fetchCalls.push(anfrage);
-    const {status = 200, json} = geminiAntwort(anfrage);
-    return {ok: status === 200, status, json: async () => ({candidates: [{content: {parts: [{text: JSON.stringify(json)}]}}]})};
+    const {status = 200, json, modelVersion} = geminiAntwort(anfrage);
+    return {ok: status === 200, status, json: async () => ({
+      candidates: [{content: {parts: [{text: JSON.stringify(json)}]}}],
+      ...(modelVersion ? {modelVersion} : {}),
+    })};
   };
 }
 
@@ -307,6 +310,18 @@ test('Trigger: übersetzt ein neues Rezept und legt rezeptUebersetzungen an', as
   assert.deepEqual(dokument.en.zutaten.slice(3), ['1 Teil #recipe:abc:Gemüsebrühe', '']);
   assert.equal(daten[quotaPfad('automatik')].count, 1);
   assert.equal(daten['recipes/r1'].updatedAt, undefined, 'das Rezept selbst bleibt unberührt');
+});
+
+// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert wird, wer geantwortet hat.
+test('Trigger und Backfill speichern das Modell, das laut Antwort geantwortet hat', async () => {
+  geminiAntwort = (anfrage) => ({json: uebersetzt(anfrage), modelVersion: 'gemini-umgeleitet-001'});
+  daten['recipes/r1'] = REZEPT;
+  await handlers.uebersetzeRezeptInhalt(ereignis('r1', undefined, REZEPT));
+  assert.equal(daten['rezeptUebersetzungen/r1'].modell, 'gemini-umgeleitet-001');
+
+  daten['recipes/b'] = {...REZEPT, steps: ['B']};
+  await backfill('admin-1', {anzahl: 3});
+  assert.equal(daten['rezeptUebersetzungen/b'].modell, 'gemini-umgeleitet-001');
 });
 
 test('Trigger: bei unverändertem Inhalt kein Lesezugriff und kein KI-Aufruf', async () => {

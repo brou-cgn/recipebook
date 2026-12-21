@@ -203,7 +203,6 @@ exports.applyRecipeVersionChanges = onCall(
           }],
         }],
         generationConfig: {
-          temperature: 0.2,
           responseMimeType: 'application/json',
           responseSchema: VERSION_CHANGES_RESPONSE_SCHEMA,
         },

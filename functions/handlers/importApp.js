@@ -219,7 +219,6 @@ exports.rephraseRecipeSteps = onCall(
           },
         ],
         generationConfig: {
-          temperature: 0.4,
           responseMimeType: 'application/json',
           responseSchema: {type: 'ARRAY', items: {type: 'STRING'}},
         },

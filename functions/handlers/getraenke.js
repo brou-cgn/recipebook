@@ -123,7 +123,7 @@ async function leseSeite(url) {
 }
 
 /**
- * Ein Gemini-Aufruf (temperature 0, JSON mit festem Schema).
+ * Ein Gemini-Aufruf (JSON mit festem Schema).
  * @param {string} apiKey
  * @param {string} prompt
  * @return {Promise<object>} geprüfte Analyse
@@ -140,7 +140,6 @@ async function frageGemini(apiKey, prompt) {
       body: JSON.stringify({
         contents: [{parts: [{text: prompt}]}],
         generationConfig: {
-          temperature: 0,
           responseMimeType: 'application/json',
           responseSchema: WEIN_ANALYSE_RESPONSE_SCHEMA,
         },

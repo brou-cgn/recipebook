@@ -155,8 +155,11 @@ function mockGemini() {
     const prompt = body.contents[0].parts[0].text;
     const liste = titelAusPrompt(prompt);
     fetchCalls.push(liste.map((eintrag) => eintrag.text));
-    const {status = 200, json} = geminiAntwort(liste);
-    return {ok: status === 200, status, json: async () => ({candidates: [{content: {parts: [{text: JSON.stringify(json)}]}}]})};
+    const {status = 200, json, modelVersion} = geminiAntwort(liste);
+    return {ok: status === 200, status, json: async () => ({
+      candidates: [{content: {parts: [{text: JSON.stringify(json)}]}}],
+      ...(modelVersion ? {modelVersion} : {}),
+    })};
   };
 }
 
@@ -437,6 +440,19 @@ test('Backfill: übersetzt seitenweise nur, was fehlt, mit einem Gemini-Aufruf j
   assert.equal(zweite.naechsterCursor, null);
   assert.equal(zweite.gesamt, null);
   assert.equal(quota[quotaPfad('admin-1')], 3);
+});
+
+// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert wird, wer geantwortet hat.
+test('Trigger und Backfill speichern das Modell, das laut Antwort geantwortet hat', async () => {
+  geminiAntwort = (liste) => ({json: uebersetzt(liste), modelVersion: 'gemini-umgeleitet-001'});
+  store.recipes.r1 = {title: 'Omas Apfelkuchen'};
+  await handlers.uebersetzeRezeptTitel(ereignis('r1'));
+  assert.equal(updates[0].patch.titelUebersetzung.modell, 'gemini-umgeleitet-001');
+
+  store.recipes = {b: {title: 'Brot'}};
+  updates = [];
+  await backfill('admin-1', {anzahl: 4});
+  assert.equal(updates[0].patch.titelUebersetzung.modell, 'gemini-umgeleitet-001');
 });
 
 test('Backfill: erneuert Übersetzungen nach älteren Regeln, aktuelle bleiben', async () => {

@@ -388,9 +388,6 @@ async function callGeminiMultiImageAPI(imageInputs, lang, apiKey, cuisineTypes, 
   const requestBody = {
     contents: [{parts}],
     generationConfig: {
-      temperature: 0.1,
-      topK: 32,
-      topP: 1,
       maxOutputTokens: 8192,
       responseMimeType: 'application/json',
       responseSchema: RECIPE_EXTRACTION_RESPONSE_SCHEMA,

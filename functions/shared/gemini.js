@@ -326,9 +326,6 @@ async function callGeminiAPI(base64Data, mimeType, lang, apiKey, cuisineTypes, m
       },
     ],
     generationConfig: {
-      temperature: 0.1, // Low temperature for more consistent outputs
-      topK: 32,
-      topP: 1,
       maxOutputTokens: 8192, // Erhöht von 2048 für vollständige Rezepte mit Zubereitungsschritten
       responseMimeType: 'application/json',
       responseSchema: RECIPE_EXTRACTION_RESPONSE_SCHEMA,
@@ -477,9 +474,6 @@ async function callGeminiTextAPI(rawHtml, lang, apiKey, cuisineTypes, mealCatego
       },
     ],
     generationConfig: {
-      temperature: 0.1,
-      topK: 32,
-      topP: 1,
       maxOutputTokens: 8192,
       responseMimeType: 'application/json',
       responseSchema: RECIPE_EXTRACTION_RESPONSE_SCHEMA,
@@ -594,7 +588,6 @@ async function transcribeVideoWithGemini(videoBuffer, language, apiKey, mimeType
         },
       ],
       generationConfig: {
-        temperature: 0.1,
         maxOutputTokens: 4096,
       },
     };

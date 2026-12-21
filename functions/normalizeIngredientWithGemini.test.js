@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {createNutritionNormalizationUtils} = require('./nutritionNormalization');
+const {GEMINI_MODEL} = require('./shared/geminiConfig');
 
 function createFakeGoogleGenAI(handler) {
   return class FakeGoogleGenAI {
@@ -132,7 +133,7 @@ test('normalizeIngredientWithGemini returns null without an API key', async () =
   assert.equal(result, null);
 });
 
-test('normalizeIngredientWithGemini uses gemini-2.5-flash by default', async () => {
+test('normalizeIngredientWithGemini uses the configured model without sampling parameters', async () => {
   let modelName;
   let generationConfig;
   const utils = createNutritionNormalizationUtils({
@@ -156,8 +157,8 @@ test('normalizeIngredientWithGemini uses gemini-2.5-flash by default', async () 
 
   await utils.normalizeIngredientWithGemini('1 Prise Salz');
 
-  assert.equal(modelName, 'gemini-2.5-flash');
-  assert.deepEqual(generationConfig, {responseMimeType: 'application/json', temperature: 0});
+  assert.equal(modelName, GEMINI_MODEL);
+  assert.deepEqual(generationConfig, {responseMimeType: 'application/json'});
 });
 
 test('normalizeIngredientWithGemini handles typical German ingredient strings', async () => {
@@ -327,7 +328,7 @@ test('estimateNutritionWithGemini returns null when Gemini returns null', async 
   assert.equal(result, null);
 });
 
-test('estimateNutritionWithGemini uses gemini-2.5-flash by default', async () => {
+test('estimateNutritionWithGemini uses the configured model without sampling parameters', async () => {
   let modelName;
   let generationConfig;
   const utils = createNutritionNormalizationUtils({
@@ -359,8 +360,8 @@ test('estimateNutritionWithGemini uses gemini-2.5-flash by default', async () =>
     searchName: 'salt',
   });
 
-  assert.equal(modelName, 'gemini-2.5-flash');
-  assert.deepEqual(generationConfig, {responseMimeType: 'application/json', temperature: 0});
+  assert.equal(modelName, GEMINI_MODEL);
+  assert.deepEqual(generationConfig, {responseMimeType: 'application/json'});
 });
 
 test('estimateNutritionWithGemini maps null nutrient fields to zero', async () => {
@@ -698,5 +699,5 @@ test('mit dem echten @google/genai geht der JSON-Aufruf an /v1beta/', async () =
     global.fetch = originalFetch;
   }
   assert.equal(urls.length, 1);
-  assert.match(urls[0], /\/v1beta\/models\/gemini-2\.5-flash:generateContent/);
+  assert.ok(urls[0].includes(`/v1beta/models/${GEMINI_MODEL}:generateContent`), urls[0]);
 });

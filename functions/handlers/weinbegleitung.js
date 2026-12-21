@@ -18,7 +18,7 @@ const {requireAiCaller} = require('../shared/auth');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {GEMINI_MODEL, geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {antwortendesModell, geminiGenerateContentRequest} = require('../shared/geminiConfig');
 const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
 const {
   SCHEMA_VERSION,
@@ -110,11 +110,12 @@ async function mitBegrenzterParallelitaet(eintraege, maxParallel, arbeit) {
 }
 
 /**
- * Ein Gemini-Aufruf für ein Rezept (temperature 0, JSON mit festem Schema).
+ * Ein Gemini-Aufruf für ein Rezept (JSON mit festem Schema).
  * Fehler beenden nicht den ganzen Aufruf, sondern nur dieses Rezept.
  * @param {string} apiKey
  * @param {object} rezept - Rezept mit id
- * @return {Promise<{profil?: object, grund?: string}>}
+ * @return {Promise<{profil?: object, modell?: string, grund?: string}>} modell: das Modell, das
+ *   geantwortet hat
  */
 async function schaetzeWeinprofil(apiKey, rezept) {
   const {url, headers} = geminiGenerateContentRequest(apiKey);
@@ -128,7 +129,6 @@ async function schaetzeWeinprofil(apiKey, rezept) {
       body: JSON.stringify({
         contents: [{parts: [{text: baueWeinprofilPrompt(rezept)}]}],
         generationConfig: {
-          temperature: 0,
           responseMimeType: 'application/json',
           responseSchema: WEINPROFIL_RESPONSE_SCHEMA,
         },
@@ -152,7 +152,7 @@ async function schaetzeWeinprofil(apiKey, rezept) {
       console.error(`weinprofil: Antwort außerhalb der Listen für Rezept ${rezept.id}`);
       return {grund: GRUND.KI_UNGUELTIG};
     }
-    return {profil};
+    return {profil, modell: antwortendesModell(data)};
   } catch (error) {
     const art = error?.name === 'AbortError' ? 'Zeitüberschreitung' : error?.message;
     console.error(`weinprofil: Gemini nicht erreichbar für Rezept ${rezept.id}: ${art}`);
@@ -175,7 +175,7 @@ async function schaetzeUndSpeichere(apiKey, eintrag) {
   const weinprofil = {
     ...ergebnis.profil,
     inputHash: eintrag.inputHash,
-    modell: GEMINI_MODEL,
+    modell: ergebnis.modell,
     schemaVersion: SCHEMA_VERSION,
     erstelltAm: Date.now(),
   };
