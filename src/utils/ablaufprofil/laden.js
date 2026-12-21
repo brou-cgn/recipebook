@@ -1,6 +1,7 @@
 /**
  * Liest ablaufprofile/{recipeId} einzeln (firestore.rules: lesen nur einzeln, nicht anonym; schreiben
- * nur Cloud Functions). Erst, wenn jemand „Ablauf prüfen“ öffnet; die Rezeptansicht selbst liest nichts.
+ * nur Cloud Functions). Beim Öffnen von „Ablauf prüfen“; für den Autor ohne Admin-Rolle zusätzlich einmal
+ * beim Anzeigen des Rezepts, weil der Chip nach der Berechnung nur noch Admins erscheint.
  */
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../firebase';

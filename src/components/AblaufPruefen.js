@@ -34,6 +34,15 @@ import './AblaufPruefen.css';
  * eine Rezeptänderung ungültig, stehen die alten Minuten gleichnamiger Abschnitte als Vorschlag daneben.
  * Admins sehen darunter die Diagnose (AblaufEinblick): Grund eines Fehlversuchs, „Erneut schätzen“,
  * „Für Abnahme kopieren“.
+ *
+ * Ist der Ablauf berechnet (es gibt einen Teil, der zum aktuellen Rezept passt, siehe geltenderTeil),
+ * sehen den Chip nur noch Admins. Dafür liest die Rezeptansicht für den Autor ohne Admin-Rolle
+ * ablaufprofile/{id} einmal beim Anzeigen (und neu, wenn sich der Rezeptinhalt ändert); bis die Antwort
+ * da ist, bleibt der Chip verborgen, schlägt das Lesen fehl, erscheint er wie bisher. Admins sehen ihn
+ * immer, ohne dass beim Anzeigen etwas gelesen wird. Schätzt der Autor im Sheet, bleibt der Chip bis zum
+ * nächsten Öffnen des Rezepts, damit er den frischen Ablauf gleich prüfen und bestätigen kann. Nach einer
+ * Rezeptänderung passt kein Teil mehr, dann sieht der Autor den Chip wieder (neu schätzen, alte Minuten
+ * als Vorschlag).
  */
 
 const ZUSTAND = { LAEDT: 'laedt', FEHLER: 'fehler', BEREIT: 'bereit' };
@@ -327,23 +336,51 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
 function AblaufPruefen({ recipe, currentUser, isSharedView = false }) {
   const t = useTexte(ablaufTexte);
   const [offen, setOffen] = useState(false);
+  const [stand, setStand] = useState({ schluessel: null, berechnet: null });
   const chipRef = useRef(null);
+  const rezeptRef = useRef(recipe);
+  rezeptRef.current = recipe;
   const rezeptId = recipe?.id;
   const hatSchritte = useMemo(() => Boolean(recipe) && nummerierteSchritte(recipe).length > 0, [recipe]);
+  const hashEingabe = useMemo(() => (recipe ? ablaufHashEingabe(recipe) : ''), [recipe]);
+  const schluessel = `${rezeptId}|${hashEingabe}`;
+
+  // Bestätigen dürfen nur Autor und Admin ab Rolle edit (wie bestaetigeAblaufprofil und firestore.rules)
+  const darf = !isSharedView && canEditRecipes(currentUser) && canDirectlyEditRecipe(currentUser, recipe);
+  const moeglich = Boolean(recipe) && Boolean(rezeptId) && darf && hatSchritte && !recipe.importStatus;
+  const istAdmin = moeglich && currentUser?.role === ROLES.ADMIN;
+  // Nur für den Autor ohne Admin-Rolle hängt die Sichtbarkeit davon ab, ob der Ablauf schon berechnet ist
+  const standPruefen = moeglich && !istAdmin;
 
   // Anderes Rezept (z. B. verknüpftes Unterrezept): Sheet schließen
   useEffect(() => {
     setOffen(false);
   }, [rezeptId]);
 
+  useEffect(() => {
+    if (!standPruefen) return undefined;
+    let aktiv = true;
+    Promise.all([ladeAblaufprofil(rezeptId), ablaufInputHash(rezeptRef.current)])
+      .then(([dokument, inputHash]) => {
+        if (aktiv) setStand({ schluessel, berechnet: geltenderTeil(dokument, inputHash) !== null });
+      })
+      .catch((error) => {
+        // Im Zweifel wie vor der Regel: Chip zeigen, das Sheet meldet den Ladefehler selbst
+        console.error('Ablauf prüfen: Stand nicht geladen', error);
+        if (aktiv) setStand({ schluessel, berechnet: false });
+      });
+    return () => { aktiv = false; };
+  }, [standPruefen, rezeptId, schluessel]);
+
   const schliessen = useCallback(() => {
     setOffen(false);
     if (chipRef.current) chipRef.current.focus();
   }, []);
 
-  // Bestätigen dürfen nur Autor und Admin ab Rolle edit (wie bestaetigeAblaufprofil und firestore.rules)
-  const darf = !isSharedView && canEditRecipes(currentUser) && canDirectlyEditRecipe(currentUser, recipe);
-  if (!recipe || !rezeptId || !darf || !hatSchritte || recipe.importStatus) return null;
+  if (!moeglich) return null;
+  // Offenes Sheet nie wegnehmen; sonst für Nicht-Admins nur, solange sicher kein Ablauf berechnet ist
+  const berechnet = stand.schluessel === schluessel ? stand.berechnet : null;
+  if (!istAdmin && !offen && berechnet !== false) return null;
 
   return (
     <div className="ablauf-pruefen">
@@ -357,7 +394,7 @@ function AblaufPruefen({ recipe, currentUser, isSharedView = false }) {
         <AblaufSymbol />
         {t('ablaufPruefen')}
       </button>
-      {offen && <AblaufSheet recipe={recipe} onClose={schliessen} istAdmin={currentUser?.role === ROLES.ADMIN} />}
+      {offen && <AblaufSheet recipe={recipe} onClose={schliessen} istAdmin={istAdmin} />}
     </div>
   );
 }

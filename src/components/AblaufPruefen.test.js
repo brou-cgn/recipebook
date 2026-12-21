@@ -5,10 +5,15 @@ import { renderWithProviders } from '../test-utils';
 import AblaufPruefen from './AblaufPruefen';
 import { ladeAblaufprofil } from '../utils/ablaufprofil/laden';
 import { bestaetigeAblaufprofil, schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
-import { ablaufInputHash } from '../utils/ablaufprofil/hash';
+import { ablaufInputHash, geltenderTeil } from '../utils/ablaufprofil/hash';
 import { SCHEMA_VERSION } from '../utils/ablaufprofil/schema';
 
 jest.mock('../utils/ablaufprofil/laden', () => ({ ladeAblaufprofil: jest.fn() }));
+// Echte Rechnung; mitgezählt, damit Tests wissen, wann die Rezeptansicht den Stand ausgewertet hat
+jest.mock('../utils/ablaufprofil/hash', () => {
+  const echt = jest.requireActual('../utils/ablaufprofil/hash');
+  return { ...echt, geltenderTeil: jest.fn(echt.geltenderTeil) };
+});
 jest.mock('../utils/ablaufprofil/callables', () => ({
   schaetzeAblaufprofile: jest.fn(),
   bestaetigeAblaufprofil: jest.fn(),
@@ -22,6 +27,7 @@ jest.mock('../utils/userManagement', () => ({
 }));
 
 const AUTOR = { id: 'u1', role: 'edit' };
+const ADMIN = { id: 'admin', role: 'admin' };
 
 const REZEPT = {
   id: 'r1',
@@ -55,7 +61,10 @@ const zeige = (props = {}, optionen = {}) => renderWithProviders(
   <AblaufPruefen recipe={REZEPT} currentUser={AUTOR} {...props} />,
   optionen,
 );
-const oeffne = () => fireEvent.click(screen.getByRole('button', { name: 'Ablauf prüfen' }));
+// Ein berechneter Ablauf ist nur noch für Admins zu öffnen
+const zeigeAdmin = (props = {}, optionen = {}) => zeige({ currentUser: ADMIN, ...props }, optionen);
+// Für den Autor erscheint der Chip erst, wenn feststeht, dass noch kein Ablauf berechnet ist
+const oeffne = async () => fireEvent.click(await screen.findByRole('button', { name: 'Ablauf prüfen' }));
 const sheet = () => screen.getByRole('dialog', { name: 'Ablauf prüfen' });
 const feld = (name) => screen.getByRole('textbox', { name: `Minuten für „${name}“` });
 
@@ -67,6 +76,8 @@ beforeAll(async () => {
 beforeEach(() => {
   global.crypto = { subtle: webcrypto.subtle };
   ladeAblaufprofil.mockReset();
+  // resetMocks (jest.config.js) nimmt der Attrappe vor jedem Test die echte Rechnung
+  geltenderTeil.mockImplementation(jest.requireActual('../utils/ablaufprofil/hash').geltenderTeil);
   schaetzeAblaufprofile.mockReset();
   bestaetigeAblaufprofil.mockReset();
 });
@@ -84,26 +95,91 @@ describe('AblaufPruefen: wer es sieht', () => {
     ['Rezepte ohne Schritte', { recipe: { ...REZEPT, steps: [{ type: 'heading', text: 'Später' }] } }],
     ['Rezepte im Import', { recipe: { ...REZEPT, importStatus: 'processing' } }],
     ['ohne Anmeldung', { currentUser: null }],
-  ])('nicht für %s', (_name, props) => {
+  ])('nicht für %s, ohne etwas zu lesen', (_name, props) => {
     const { container } = zeige(props);
     expect(container).toBeEmptyDOMElement();
+    expect(ladeAblaufprofil).not.toHaveBeenCalled();
   });
 
-  it('für den Autor und für Admins, ohne beim Anzeigen etwas zu lesen', () => {
-    zeige();
+  it('für Admins sofort, auch mit berechnetem Ablauf, ohne beim Anzeigen etwas zu lesen', () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    zeigeAdmin();
     expect(screen.getByRole('button', { name: 'Ablauf prüfen' })).toHaveAttribute('aria-haspopup', 'dialog');
-    zeige({ currentUser: { id: 'admin', role: 'admin' } });
-    expect(screen.getAllByRole('button', { name: 'Ablauf prüfen' })).toHaveLength(2);
     expect(ladeAblaufprofil).not.toHaveBeenCalled();
     expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
   });
+
+  it('für den Autor, solange kein Ablauf berechnet ist: erst nach dem Lesen, ohne KI-Aufruf', async () => {
+    ladeAblaufprofil.mockResolvedValue(null);
+    const { container } = zeige();
+    expect(container).toBeEmptyDOMElement();
+    expect(await screen.findByRole('button', { name: 'Ablauf prüfen' })).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(ladeAblaufprofil).toHaveBeenCalledTimes(1);
+    expect(ladeAblaufprofil).toHaveBeenCalledWith('r1');
+    expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['eine Schätzung', () => ({ ki: ki() })],
+    ['eine Bestätigung', () => ({
+      autor: { abschnitte: ABSCHNITTE, inputHash: hash, portionenBasis: 6, schemaVersion: SCHEMA_VERSION, bestaetigtVon: 'u1', bestaetigtAm: 1 },
+    })],
+    ['eine Schätzung neben einer veralteten Bestätigung', () => ({
+      ki: ki(),
+      autor: { abschnitte: ABSCHNITTE, inputHash: 'vorher', portionenBasis: 6, schemaVersion: SCHEMA_VERSION, bestaetigtVon: 'u1', bestaetigtAm: 1 },
+    })],
+  ])('nicht mehr für den Autor, wenn %s zum Rezept passt', async (_name, dokument) => {
+    ladeAblaufprofil.mockResolvedValue(dokument());
+    const { container } = zeige();
+    await waitFor(() => expect(geltenderTeil).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('für den Autor wieder, wenn der Ablauf nach einer Rezeptänderung nicht mehr passt', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki({ inputHash: 'alter-stand' }) });
+    zeige();
+    expect(await screen.findByRole('button', { name: 'Ablauf prüfen' })).toBeInTheDocument();
+  });
+
+  it('für den Autor auch nach einer verworfenen Schätzung (kein Ablauf berechnet)', async () => {
+    ladeAblaufprofil.mockResolvedValue({ fehlversuch: { inputHash: hash, schemaVersion: SCHEMA_VERSION, fehler: 'nach' } });
+    zeige();
+    expect(await screen.findByRole('button', { name: 'Ablauf prüfen' })).toBeInTheDocument();
+  });
+
+  it('für den Autor, wenn sich der Stand nicht lesen lässt', async () => {
+    ladeAblaufprofil.mockRejectedValue(new Error('offline'));
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    zeige();
+    expect(await screen.findByRole('button', { name: 'Ablauf prüfen' })).toBeInTheDocument();
+    console.error.mockRestore();
+  });
+
+  it('schätzt der Autor im Sheet, bleibt der Chip bis zum nächsten Öffnen des Rezepts', async () => {
+    ladeAblaufprofil.mockResolvedValue(null);
+    schaetzeAblaufprofile.mockResolvedValue({ profile: { r1: { teil: 'ki', ...ki() } }, uebersprungen: [], fehlgeschlagen: [], fehlerGruende: {} });
+    const { unmount } = zeige();
+    await oeffne();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ablauf schätzen' }));
+    expect(await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl schmoren“' })).toHaveValue('60');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Ablauf prüfen' })).toHaveFocus();
+    unmount();
+
+    ladeAblaufprofil.mockResolvedValue({ ki: ki() });
+    geltenderTeil.mockClear();
+    const { container } = zeige();
+    await waitFor(() => expect(geltenderTeil).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
+  });
 });
 
-describe('AblaufPruefen: Abschnitte prüfen und bestätigen', () => {
+describe('AblaufPruefen: Abschnitte prüfen und bestätigen (Admins)', () => {
   it('lädt erst beim Öffnen und zeigt die Abschnitte der Schätzung, ohne KI-Aufruf', async () => {
     ladeAblaufprofil.mockResolvedValue({ ki: ki() });
-    zeige();
-    oeffne();
+    zeigeAdmin();
+    await oeffne();
     expect(ladeAblaufprofil).toHaveBeenCalledWith('r1');
     expect(within(sheet()).getByRole('status')).toHaveTextContent('Ablauf wird geladen');
 
@@ -124,8 +200,8 @@ describe('AblaufPruefen: Abschnitte prüfen und bestätigen', () => {
     ladeAblaufprofil.mockResolvedValue({ ki: ki() });
     let fertig;
     bestaetigeAblaufprofil.mockReturnValue(new Promise((resolve) => { fertig = resolve; }));
-    zeige();
-    oeffne();
+    zeigeAdmin();
+    await oeffne();
     fireEvent.change(await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl schmoren“' }), { target: { value: '45' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ablauf bestätigen' }));
 
@@ -145,8 +221,8 @@ describe('AblaufPruefen: Abschnitte prüfen und bestätigen', () => {
 
   it('nimmt nur ganze Minuten von 1 bis 2880 an', async () => {
     ladeAblaufprofil.mockResolvedValue({ ki: ki() });
-    zeige();
-    oeffne();
+    zeigeAdmin();
+    await oeffne();
     const eingabe = await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl hobeln“' });
     for (const wert of ['', '0', '3000']) {
       fireEvent.change(eingabe, { target: { value: wert } });
@@ -162,8 +238,8 @@ describe('AblaufPruefen: Abschnitte prüfen und bestätigen', () => {
 
   it('markiert ein Profil, das schlecht zur Zeitangabe des Rezepts passt, auch während der Eingabe', async () => {
     ladeAblaufprofil.mockResolvedValue({ ki: ki() });
-    zeige();
-    oeffne();
+    zeigeAdmin();
+    await oeffne();
     // Hände und Herd: 15 + 60 + 5 = 80 Minuten, so viel wie die kochdauer
     const eingabe = await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl schmoren“' });
     expect(screen.queryByText(/passen schlecht/)).not.toBeInTheDocument();
@@ -174,32 +250,17 @@ describe('AblaufPruefen: Abschnitte prüfen und bestätigen', () => {
   it('nach einer Änderung des Rezepts seit dem Öffnen: Hinweis und „Neu laden“', async () => {
     ladeAblaufprofil.mockResolvedValue({ ki: ki() });
     bestaetigeAblaufprofil.mockRejectedValue(Object.assign(new Error('geändert'), { code: 'functions/failed-precondition' }));
-    zeige();
-    oeffne();
+    zeigeAdmin();
+    await oeffne();
     fireEvent.click(await screen.findByRole('button', { name: 'Ablauf bestätigen' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Das Rezept wurde inzwischen geändert. Lade den Ablauf neu.');
     fireEvent.click(screen.getByRole('button', { name: 'Neu laden' }));
     await waitFor(() => expect(ladeAblaufprofil).toHaveBeenCalledTimes(2));
   });
 
-  it('schlägt nach einer Rezeptänderung die alten Minuten gleichnamiger Abschnitte vor', async () => {
-    const altAutor = {
-      abschnitte: [{ ...ABSCHNITTE[0], minuten: 25 }, { ...ABSCHNITTE[1], minuten: 60 }],
-      inputHash: 'vorher', portionenBasis: 6, schemaVersion: SCHEMA_VERSION, bestaetigtVon: 'u1', bestaetigtAm: 1,
-    };
-    ladeAblaufprofil.mockResolvedValue({ ki: ki(), autor: altAutor });
-    zeige();
-    oeffne();
-    expect(await screen.findByText(/seit deiner letzten Bestätigung geändert/)).toBeInTheDocument();
-    expect(screen.getByText('Geschätzt, noch nicht bestätigt · Für 6 Portionen')).toBeInTheDocument();
-    expect(screen.getAllByText(/Vorher bestätigt/)).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Alte Minutenzahl für „Rotkohl hobeln“ übernehmen' }));
-    expect(feld('Rotkohl hobeln')).toHaveValue('25');
-  });
-
   it('zeigt Kurztexte auf Englisch nur mit übersetzten Inhalten', async () => {
     ladeAblaufprofil.mockResolvedValue({ ki: ki() });
-    zeige({}, { sprache: 'en', inhalteUebersetzen: true });
+    zeigeAdmin({}, { sprache: 'en', inhalteUebersetzen: true });
     fireEvent.click(screen.getByRole('button', { name: 'Check timing' }));
     expect(await screen.findByText('Slice the cabbage')).toBeInTheDocument();
     expect(screen.getByText('Estimated, not yet confirmed · For 6 servings')).toBeInTheDocument();
@@ -207,7 +268,7 @@ describe('AblaufPruefen: Abschnitte prüfen und bestätigen', () => {
 
   it('zeigt auf Englisch ohne übersetzte Inhalte das deutsche Original', async () => {
     ladeAblaufprofil.mockResolvedValue({ ki: ki() });
-    zeige({}, { sprache: 'en' });
+    zeigeAdmin({}, { sprache: 'en' });
     fireEvent.click(screen.getByRole('button', { name: 'Check timing' }));
     expect(await screen.findByText('Rotkohl hobeln')).toBeInTheDocument();
   });
@@ -219,7 +280,7 @@ describe('AblaufPruefen: ohne passenden Ablauf', () => {
     let fertig;
     schaetzeAblaufprofile.mockReturnValue(new Promise((resolve) => { fertig = resolve; }));
     zeige();
-    oeffne();
+    await oeffne();
     expect(await screen.findByText('Für diesen Stand des Rezepts gibt es noch keinen Ablauf.')).toBeInTheDocument();
     expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
 
@@ -231,10 +292,27 @@ describe('AblaufPruefen: ohne passenden Ablauf', () => {
     expect(await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl schmoren“' })).toHaveValue('60');
   });
 
+  it('schlägt nach dem neuen Schätzen die alten Minuten gleichnamiger Abschnitte vor', async () => {
+    const altAutor = {
+      abschnitte: [{ ...ABSCHNITTE[0], minuten: 25 }, { ...ABSCHNITTE[1], minuten: 60 }],
+      inputHash: 'vorher', portionenBasis: 6, schemaVersion: SCHEMA_VERSION, bestaetigtVon: 'u1', bestaetigtAm: 1,
+    };
+    ladeAblaufprofil.mockResolvedValue({ autor: altAutor });
+    schaetzeAblaufprofile.mockResolvedValue({ profile: { r1: { teil: 'ki', ...ki() } }, uebersprungen: [], fehlgeschlagen: [], fehlerGruende: {} });
+    zeige();
+    await oeffne();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ablauf schätzen' }));
+    expect(await screen.findByText(/seit deiner letzten Bestätigung geändert/)).toBeInTheDocument();
+    expect(screen.getByText('Geschätzt, noch nicht bestätigt · Für 6 Portionen')).toBeInTheDocument();
+    expect(screen.getAllByText(/Vorher bestätigt/)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Alte Minutenzahl für „Rotkohl hobeln“ übernehmen' }));
+    expect(feld('Rotkohl hobeln')).toHaveValue('25');
+  });
+
   it('zeigt bei verworfener Schätzung den Hinweis statt des Knopfs', async () => {
     ladeAblaufprofil.mockResolvedValue({ fehlversuch: { inputHash: hash, schemaVersion: SCHEMA_VERSION, fehler: 'nach' } });
     zeige();
-    oeffne();
+    await oeffne();
     expect(await screen.findByText(/war unbrauchbar und wurde verworfen/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ablauf schätzen' })).not.toBeInTheDocument();
   });
@@ -243,7 +321,7 @@ describe('AblaufPruefen: ohne passenden Ablauf', () => {
     ladeAblaufprofil.mockResolvedValue(null);
     schaetzeAblaufprofile.mockResolvedValue({ profile: {}, uebersprungen: [], fehlgeschlagen: ['r1'], fehlerGruende: { r1: 'kiUngueltig' } });
     zeige();
-    oeffne();
+    await oeffne();
     fireEvent.click(await screen.findByRole('button', { name: 'Ablauf schätzen' }));
     expect(await screen.findByText(/war unbrauchbar und wurde verworfen/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ablauf schätzen' })).not.toBeInTheDocument();
@@ -253,7 +331,7 @@ describe('AblaufPruefen: ohne passenden Ablauf', () => {
     ladeAblaufprofil.mockResolvedValue(null);
     schaetzeAblaufprofile.mockRejectedValue(Object.assign(new Error('limit'), { code: 'functions/resource-exhausted' }));
     zeige();
-    oeffne();
+    await oeffne();
     fireEvent.click(await screen.findByRole('button', { name: 'Ablauf schätzen' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Tageslimit für Ablauf-Schätzungen erreicht');
     expect(screen.getByRole('button', { name: 'Ablauf schätzen' })).toBeEnabled();
@@ -262,8 +340,8 @@ describe('AblaufPruefen: ohne passenden Ablauf', () => {
   it('meldet einen Ladefehler und lädt auf Wunsch erneut', async () => {
     ladeAblaufprofil.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ ki: ki() });
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    zeige();
-    oeffne();
+    zeigeAdmin();
+    await oeffne();
     expect(await screen.findByRole('alert')).toHaveTextContent('Der Ablauf konnte nicht geladen werden.');
     fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
     expect(await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl hobeln“' })).toBeInTheDocument();
@@ -274,7 +352,7 @@ describe('AblaufPruefen: ohne passenden Ablauf', () => {
 describe('AblaufPruefen: Sheet', () => {
   it('schließt mit Escape und gibt den Fokus an den Chip zurück', async () => {
     ladeAblaufprofil.mockResolvedValue({ ki: ki() });
-    zeige();
+    zeigeAdmin();
     const chip = screen.getByRole('button', { name: 'Ablauf prüfen' });
     fireEvent.click(chip);
     await screen.findByRole('list', { name: 'Abschnitte' });
@@ -285,8 +363,8 @@ describe('AblaufPruefen: Sheet', () => {
 
   it('schließt beim Wischen nach unten am Griff, nicht bei einem kurzen Zug', async () => {
     ladeAblaufprofil.mockResolvedValue({ ki: ki() });
-    zeige();
-    oeffne();
+    zeigeAdmin();
+    await oeffne();
     await screen.findByRole('list', { name: 'Abschnitte' });
     const zone = sheet().querySelector('.unten-sheet-ziehzone');
 
@@ -304,7 +382,6 @@ describe('AblaufPruefen: Sheet', () => {
 });
 
 describe('AblaufPruefen: Diagnose für Admins', () => {
-  const ADMIN = { id: 'admin', role: 'admin' };
   const diagnose = () => screen.getByRole('region', { name: 'Diagnose' });
   const verworfen = (extra = {}) => ({
     fehlversuch: {
@@ -316,7 +393,7 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
   it('nicht für den Autor ohne Admin-Rolle', async () => {
     ladeAblaufprofil.mockResolvedValue(verworfen());
     zeige();
-    oeffne();
+    await oeffne();
     await screen.findByText(/war unbrauchbar und wurde verworfen/);
     expect(screen.queryByRole('region', { name: 'Diagnose' })).not.toBeInTheDocument();
   });
@@ -324,7 +401,7 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
   it('zeigt bei verworfener Schätzung gleich den Grund und was fehlte', async () => {
     ladeAblaufprofil.mockResolvedValue(verworfen());
     zeige({ currentUser: ADMIN });
-    oeffne();
+    await oeffne();
     await screen.findByRole('region', { name: 'Diagnose' });
     expect(within(diagnose()).getByRole('button', { name: 'Diagnose (nur Admins)' })).toHaveAttribute('aria-expanded', 'true');
     expect(diagnose()).toHaveTextContent('Letzte Schätzung verworfen');
@@ -338,7 +415,7 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
       .mockResolvedValueOnce(verworfen({ fehler: 'schritt_fehlt', detail: [2, 3] }));
     schaetzeAblaufprofile.mockResolvedValue({ profile: {}, uebersprungen: [], fehlgeschlagen: ['r1'], fehlerGruende: { r1: 'kiUngueltig' } });
     zeige({ currentUser: ADMIN });
-    oeffne();
+    await oeffne();
     fireEvent.click(await screen.findByRole('button', { name: 'Erneut schätzen' }));
     expect(schaetzeAblaufprofile).toHaveBeenCalledWith(['r1'], { fehlversucheWiederholen: true });
     expect(await screen.findByText('Schritte ohne Abschnitt: 2, 3')).toBeInTheDocument();
@@ -349,7 +426,7 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
     ladeAblaufprofil.mockResolvedValue(verworfen());
     schaetzeAblaufprofile.mockResolvedValue({ profile: { r1: { teil: 'ki', ...ki() } }, uebersprungen: [], fehlgeschlagen: [], fehlerGruende: {} });
     zeige({ currentUser: ADMIN });
-    oeffne();
+    await oeffne();
     fireEvent.click(await screen.findByRole('button', { name: 'Erneut schätzen' }));
     expect(await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl schmoren“' })).toHaveValue('60');
     expect(screen.queryByRole('button', { name: 'Erneut schätzen' })).not.toBeInTheDocument();
@@ -358,7 +435,7 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
   it('ein Fehlversuch zu einem älteren Stand bietet kein erneutes Schätzen an', async () => {
     ladeAblaufprofil.mockResolvedValue(verworfen({ inputHash: 'alt' }));
     zeige({ currentUser: ADMIN });
-    oeffne();
+    await oeffne();
     await screen.findByRole('button', { name: 'Ablauf schätzen' });
     fireEvent.click(within(diagnose()).getByRole('button', { name: 'Diagnose (nur Admins)' }));
     expect(diagnose()).toHaveTextContent('Letzte Schätzung verworfen (älterer Stand des Rezepts)');
@@ -371,7 +448,7 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
     const dokument = { ki: ki(), ...verworfen({ inputHash: 'alt' }) };
     ladeAblaufprofil.mockResolvedValue(dokument);
     zeige({ currentUser: ADMIN });
-    oeffne();
+    await oeffne();
     await screen.findByRole('list', { name: 'Abschnitte' });
     fireEvent.click(within(diagnose()).getByRole('button', { name: 'Diagnose (nur Admins)' }));
     expect(diagnose()).toHaveTextContent('Es gilt');
