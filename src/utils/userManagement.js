@@ -727,6 +727,21 @@ export const canDirectlyEditRecipe = (user, recipe) => {
 };
 
 /**
+ * Check if user may save the ingredientID assignment of a specific recipe
+ * („IDs zuordnen“ im Küchenbetrieb, Zuordnung beim Nährwerte-Berechnen in der Rezeptansicht).
+ * Autor und Admins wie bei canDirectlyEditRecipe, dazu Moderatoren auch an fremden Rezepten
+ * (Entscheidung des Eigentümers, 21.12.2026). firestore.rules lässt Moderatoren dafür die
+ * Zutaten (ingredients, zutaten) fremder Rezepte schreiben (Tech-Check S37).
+ * @param {Object} user - User object
+ * @param {Object} recipe - Recipe object with authorId field
+ * @returns {boolean}
+ */
+export const canAssignIngredientIDs = (user, recipe) => {
+  if (!user || !recipe) return false;
+  return canDirectlyEditRecipe(user, recipe) || hasPermission(user, ROLES.MODERATOR);
+};
+
+/**
  * Check if user can create a new version of a recipe
  * Users with EDIT permission or higher can create new versions.
  * @param {Object} user - User object

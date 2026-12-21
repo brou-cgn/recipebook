@@ -2452,6 +2452,55 @@ describe('AppCallsPage – Fehlende Zutaten-IDs tab', () => {
     expect(await screen.findByRole('button', { name: 'IDs zuordnen' })).toBeInTheDocument();
   });
 
+  test('„IDs zuordnen“ an fremden Rezepten: Moderatoren ja, Bearbeiten nicht (Tech-Check S37)', async () => {
+    const recipes = [
+      { id: 'r1', title: 'Tomatensuppe', authorId: 'jemand-anders', ingredients: [{ type: 'ingredient', text: '200 g Tomaten' }] },
+    ];
+    const { unmount } = render(<AppCallsPage currentUser={moderatorUser} recipes={recipes} onUpdateRecipe={jest.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Fehlende Zutaten-IDs' }));
+    expect(await screen.findByRole('button', { name: 'IDs zuordnen' })).toBeEnabled();
+    unmount();
+
+    const editUser = { id: 'edit-1', role: 'edit', appCalls: true };
+    render(<AppCallsPage currentUser={editUser} recipes={recipes} onUpdateRecipe={jest.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Fehlende Zutaten-IDs' }));
+    const knopf = await screen.findByRole('button', { name: 'IDs zuordnen' });
+    expect(knopf).toBeDisabled();
+    expect(knopf).toHaveAttribute('title', 'Zutaten fremder Rezepte speichern nur Autor, Moderatoren und Admins');
+  });
+
+  test('Moderator speichert die Zuordnung an einem fremden Rezept (Tech-Check S37)', async () => {
+    mockNutritionReferenceState = {
+      rows: [{ ingredientID: 'tomate', displayName: 'Tomate', synonyms: ['Tomate'] }],
+      loading: false,
+      reload: jest.fn(() => Promise.resolve([])),
+      lastUpdatedAt: null,
+    };
+    mockGetIngredientIdSuggestions.mockReturnValue([
+      { ingredientID: 'tomate', displayName: 'Tomate', confidencePercent: 75 },
+    ]);
+    const onUpdateRecipe = jest.fn(() => Promise.resolve());
+
+    render(
+      <AppCallsPage
+        currentUser={moderatorUser}
+        recipes={[{ id: 'r1', title: 'Suppe', authorId: 'jemand-anders', ingredients: [{ type: 'ingredient', text: '200 g Tomaten' }] }]}
+        onUpdateRecipe={onUpdateRecipe}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Fehlende Zutaten-IDs' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'IDs zuordnen' }));
+    expect(await screen.findByRole('dialog', { name: 'ingredientID-Zuordnung' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('ingredientID für 200 g Tomaten'), { target: { value: 'tomate' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Übernehmen & berechnen' }));
+
+    await waitFor(() => expect(onUpdateRecipe).toHaveBeenCalledWith(
+      'r1',
+      { ingredients: [{ type: 'ingredient', text: '200 g Tomaten', ingredientID: 'tomate' }] }
+    ));
+  });
+
   test('opens recipe detail when recipe title is clicked', async () => {
     const onSelectRecipe = jest.fn();
     const recipe = { id: 'r1', title: 'Tomatensuppe', ingredients: [{ type: 'ingredient', text: '200 g Tomaten' }] };
