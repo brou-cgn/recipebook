@@ -24,6 +24,20 @@ function importModellFelder(aiResult) {
 }
 
 /**
+ * Hinweise aus dem KI-Ergebnis (notes, Tech-Check P39) als notizen ans Rezept; ohne Text kein Schlüssel.
+ * Notizen sind eine Arbeitsnotiz: nur im Rezeptformular zu sehen und zu ändern, nicht in Ansicht,
+ * Kochmodus oder Druck und nicht übersetzt (Entscheidung des Eigentümers, 21.12.2026).
+ * Gegenstück zu notizenFelder in src/utils/ocrParser.js.
+ * @param {Object} aiResult
+ * @return {Object}
+ */
+function notizenFelder(aiResult) {
+  const roh = typeof aiResult?.notes === 'string' ? aiResult.notes : aiResult?.notizen;
+  const notizen = typeof roh === 'string' ? roh.trim() : '';
+  return notizen ? {notizen} : {};
+}
+
+/**
  * Convert a raw Gemini/AI result into the recipe field shape used by
  * RecipeForm/RecipeImportQueueContext. Node-side port of the browser
  * buildRecipeFromAiResult (src/utils/ocrParser.js) so background import
@@ -66,6 +80,7 @@ function buildRecipeFieldsFromResult(aiResult, authorId = '') {
     speisekategorie: aiResult.category || '',
     ...(authorId ? {authorId} : {}),
     ...(aiResult.sourceUrl ? {sourceUrl: aiResult.sourceUrl} : {}),
+    ...notizenFelder(aiResult),
     ...importModellFelder(aiResult),
   };
 }
@@ -201,4 +216,4 @@ async function failImportJob(jobId, error) {
   }
 }
 
-module.exports = {buildRecipeFieldsFromResult, isOpenImportJob, finalizeImportJob, PERMANENT_IMPORT_ERROR_CODES, RETRYABLE_IMPORT_ERROR_CODES, classifyImportErrorKind, failImportJob};
+module.exports = {buildRecipeFieldsFromResult, notizenFelder, isOpenImportJob, finalizeImportJob, PERMANENT_IMPORT_ERROR_CODES, RETRYABLE_IMPORT_ERROR_CODES, classifyImportErrorKind, failImportJob};
