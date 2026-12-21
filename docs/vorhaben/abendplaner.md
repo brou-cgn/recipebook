@@ -189,3 +189,23 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - `functions/shared/geminiConfig.js`: `GEMINI_MODELLE`, `modellFuer`, `denkEinstellung`, `antwortendesModell`
 - Vorbild: `functions/shared/weinprofil.js`, `functions/handlers/weinbegleitung.js` (`generateWeinprofile`, `backfillWeinprofile`)
 - `functions/shared/kochdauer.js`, `src/utils/kochdauer.js`: `kochdauer` (bleibt unverändert)
+
+## Paket 4: Import reparieren (Tech-Check P41, P42)
+
+Auftrag aus dem Fahrplan. Grenzen: kein neuer Weg an Anmeldeschranken vorbei, die Tarnung des
+Instagram-Abrufs wird nicht ausgebaut; TikTok, YouTube, Pinterest und Facebook werden nur erkannt und
+gezählt. Fertig, wenn alle fünf Instagram-Formen erkannt werden, ein Text von 3.000 Zeichen vollständig
+ankommt und zehn Seiten mit Rezeptdaten ohne Bildschirmfoto importiert werden.
+
+| Thema | Entscheidung |
+|---|---|
+| Link im Text (21.12.2026, Eigentümer: „Kurzer Text = Link“) | Ein Link mit höchstens rund 200 weiteren Zeichen gilt als Link-Import. Bei längerem Text geht der Text als Text an die KI; der Link wird nur als Quelle gespeichert, nicht abgerufen. |
+| Protokoll (21.12.2026, „Fehler mit vollem Link“) | Tägliche Zähler je Quelle, Stufe und Ursache; je Fehlschlag ein Eintrag mit dem Link in Grundform (ohne `igsh`, ohne Nutzernamen), ohne Nutzer-ID, Löschfrist 30 Tage. |
+| Alte Einträge in `failedWebImports` (21.12.2026, „Alles löschen“) | PR 3 schreibt `failedWebImports` nicht mehr und nimmt Regel, Eintrag in `security.md` und Nachtjob heraus. Den Bestand löscht der Eigentümer nach dem Merge über einen Weg, den PR 3 mitbringt. |
+| Notizen (Tech-Check P39, 21.12.2026) | Eigener PR direkt nach Paket 4, nicht Teil davon. |
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket 4, PR 1 | Link-Erkennung an einer Stelle (`linkQuelle.js` in `functions/shared/` und `src/utils/`, Gleichheit per Test), alle fünf Instagram-Formen, Grundform des Links; TikTok, YouTube, Pinterest und Facebook nur erkannt | PR #3900 (offen, noch nicht gemergt; Branch `claude/link-erkennung`, Commit f04a8e4c) |
+| Paket 4, PR 2 | Teilen-Dialog nimmt Links und Text an (`share_target`), Links über die Kette des Web-Imports, Text als Text an die KI, kein Malen auf ein Bild mehr (auch beim Kurzbefehl-Text); Rezeptdaten mit Zutaten und Schritten ohne Bildschirmfoto | offen |
+| Paket 4, PR 3 | Meldung je Ursache (Anmeldung nötig, Video zu groß, kein Rezept gefunden), Protokoll ohne Personenbezug, `failedWebImports` abgelöst | offen |
