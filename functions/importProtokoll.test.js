@@ -11,7 +11,7 @@ const {HttpsError} = require('firebase-functions/v2/https');
 const {purgeFunctionsCache} = require('./testSupport');
 const {
   QUELLEN, quelleVon, linkFuerProtokoll, fehlerMitUrsache, ursacheVon, istLeeresRezept, protokolliereImport,
-  mitImportProtokoll, loescheAbgelaufeneFehlschlaege, LOESCHFRIST_MS,
+  loescheAbgelaufeneFehlschlaege, LOESCHFRIST_MS,
 } = require('./shared/importProtokoll');
 const {MELDUNGEN} = require('./shared/importMeldungen');
 const {PLATTFORMEN} = require('./shared/linkQuelle');
