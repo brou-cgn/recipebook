@@ -618,6 +618,20 @@ const SCREENS = [
     },
   },
   {
+    // Notizen (Tech-Check P39): Feld unter der Zubereitung, mit Hinweis, dass es nur im Formular steht
+    name: 'rezept-notizen',
+    variants: ['desktop-hell', 'desktop-dunkel'],
+    run: async (page, shot) => {
+      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+      await page.locator('[title="Rezept bearbeiten"]').first().click();
+      await page.locator('#notizen').waitFor();
+      await page.locator('#notizen').fill('Linsen nicht einweichen.\nSchmeckt am nächsten Tag noch besser.');
+      await page.evaluate(() => document.querySelector('#notizen').scrollIntoView({ block: 'center' }));
+      await pause(page, 400);
+      await shot();
+    },
+  },
+  {
     // Neues Rezept: Feld „Kochdauer (Minuten)“ ohne Platzhalter, mit Hinweis darunter
     name: 'rezept-neu',
     variants: ['desktop-hell', 'desktop-dunkel'],

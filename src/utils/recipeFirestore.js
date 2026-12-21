@@ -252,17 +252,17 @@ export const importFelderZumLoeschen = (recipe) => ({
 });
 
 // Felder, die im Formular leer ankommen können. Ein leeres Feld lässt das Formular
-// weg (portionen und kochdauer als undefined, sourceUrl ganz); updateRecipe filtert
+// weg (portionen, kochdauer und notizen als undefined, sourceUrl ganz); updateRecipe filtert
 // undefined heraus. Ohne Löschung bliebe beim Bearbeiten der alte Wert stehen.
 // sourceUrl hat derzeit kein Eingabefeld und kommt unverändert zurück; es steht
 // hier, damit ein leer ankommender Link nicht still stehen bleibt.
-const LEERBARE_FORMULARFELDER = Object.freeze(['portionen', 'kochdauer', 'sourceUrl']);
+const LEERBARE_FORMULARFELDER = Object.freeze(['portionen', 'kochdauer', 'sourceUrl', 'notizen']);
 const istGesetzt = (wert) => wert !== undefined && wert !== null && wert !== '';
 
 /**
  * Felder, die beim Speichern eines bestehenden Rezepts im Formular geleert
- * wurden (als deleteField()-Sentinels für updateRecipe): portionen, kochdauer
- * und sourceUrl werden gelöscht, wenn sie vorher gesetzt waren und jetzt fehlen.
+ * wurden (als deleteField()-Sentinels für updateRecipe): portionen, kochdauer,
+ * sourceUrl und notizen werden gelöscht, wenn sie vorher gesetzt waren und jetzt fehlen.
  * Gilt beim Bearbeiten und beim Bestätigen eines Imports. Neue Rezepte und
  * Versionen brauchen das nicht, dort fehlt ein leeres Feld ohnehin.
  * @param {Object} vorher - Das Rezept, wie es ins Formular geladen wurde
