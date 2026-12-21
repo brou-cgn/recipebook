@@ -75,6 +75,23 @@ node scripts/migrateImportQuelle.js --projekt broubook --wiederherstellen <siche
 - Die Sicherung nach der Prüfung des Laufs löschen.
 - Die BigQuery-Erweiterung behält die alten Fassungen zusätzlich in `recipes_raw_changelog` (Spalten `data` und `old_data`, Tech-Check S34).
 
+## migrateAutorName.js
+
+Entfernt das alte Feld `authorName` aus den Rezepten (Tech-Check S39). Der frühere CSV-Import schrieb den Autor als Vor- und Nachnamen ins Rezept; die App liest das Feld nicht (sie löst `authorId` auf). Seit S39 schreibt der Import es nicht mehr und die Functions liefern es nicht aus (`functions/shared/rezeptAusgabe.js`).
+
+Geschrieben wird nur `authorName` (gelöscht, auch wenn leer), `updatedAt` bleibt unverändert. Die Ausgabe nennt Titel, IDs und Zahlen, keine Namen. Ein Rezept, das sich seit dem Lesen geändert hat, wird nicht überschrieben, sondern als Fehler gelistet. Ein zweiter Lauf findet nichts mehr.
+
+**Usage** (Application Default Credentials oder `GOOGLE_APPLICATION_CREDENTIALS`):
+```bash
+node scripts/migrateAutorName.js --projekt broubook                      # Dry-Run, alle Rezepte
+node scripts/migrateAutorName.js --projekt broubook --nur <id>           # Dry-Run, ein Rezept
+node scripts/migrateAutorName.js --projekt broubook --nur <id> --apply   # erst ein Rezept schreiben
+node scripts/migrateAutorName.js --projekt broubook --apply              # dann den Rest
+node scripts/migrateAutorName.js --projekt broubook --wiederherstellen <sicherung.json> [--apply]   # Rückweg
+```
+
+**Sicherung:** Vor jedem Schreiben legt das Skript ID, Titel und den bisherigen `authorName` je Rezept als JSON ab (`~/recipebook-sicherungen/autorname-<Zeit>.json`, sonst `--sicherung <datei>`). Sie enthält Namen: nicht ins Repo (wird abgelehnt), nach der Prüfung des Laufs löschen. Die alten Fassungen im BigQuery-Export (`recipes_raw_changelog`) ändert das Skript nicht, die bereinigt S34.
+
 ## migrateKochdauer.js
 
 Überträgt eine Kochdauer-Vorschlagsliste (CSV) auf die Rezepte. Geschrieben wird nur `kochdauer`, `updatedAt` bleibt unverändert.

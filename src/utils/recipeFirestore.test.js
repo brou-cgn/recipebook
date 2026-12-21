@@ -318,6 +318,16 @@ describe('Recipe Firestore - Recipe Count', () => {
       expect(gespeichert).not.toHaveProperty('titelUebersetzung');
     });
 
+    it('entfernt authorName (Name als Text aus dem alten CSV-Import, Tech-Check S39)', async () => {
+      const { removeUndefinedFields } = jest.requireMock('./firestoreUtils');
+      removeUndefinedFields.mockImplementation((obj) => obj);
+      await addRecipe({ title: 'Exportiert', authorName: 'Erika Beispiel' }, 'user1');
+
+      const gespeichert = mockAddDoc.mock.calls[0][1];
+      expect(gespeichert).toMatchObject({ title: 'Exportiert', authorId: 'user1' });
+      expect(gespeichert).not.toHaveProperty('authorName');
+    });
+
     it('should not update recipe_count when no authorId is provided', async () => {
       await addRecipe({ title: 'Test Recipe' }, null);
 
