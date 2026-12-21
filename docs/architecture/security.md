@@ -125,7 +125,10 @@ Berechtigung ist die `shareId` (UUID, wird vor dem Zugriff geprüft).
   Gäste) geben jedes Rezept über `rezeptFuerAusgabe` (`functions/shared/rezeptAusgabe.js`) heraus. Es entfernt
   Felder, die nur die eigene App braucht: `importSource`, den Schnappschuss der Importquelle (bei Foto-Importen die
   Fotos selbst, ältere mit EXIF samt GPS). Die App entfernt ihn außerdem beim Bestätigen eines Imports und beim
-  Bearbeiten eines Rezepts, das ihn noch trägt (Tech-Check S33).
+  Bearbeiten eines Rezepts, das ihn noch trägt (Tech-Check S33). Ebenso `authorName`, Vor- und Nachname des
+  Autors als Text aus dem alten CSV-Import, den die App nicht liest (sie löst `authorId` auf). Der Import schreibt
+  ihn nicht mehr, `addRecipe` übernimmt ihn nicht aus exportierten Rezepten, `scripts/migrateAutorName.js` entfernt
+  ihn aus dem Bestand (Tech-Check S39).
 - **`shareRecipe`** (HTTP, Hosting-Rewrite `/share/**`): leitet Browser ohne Lesezugriff in die App weiter,
   Vorschau-Crawlern (User-Agent mit „bot“, WhatsApp usw.) gibt sie nur Open-Graph-Angaben (Titel, Beschreibung
   oder die ersten fünf Zutaten, Bild). Für **Claude** (User-Agent `Claude-User`, ein Abruf, den ein Nutzer im

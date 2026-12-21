@@ -19,6 +19,11 @@ test('entfernt importSource und lässt alle anderen Felder stehen', () => {
   });
 });
 
+test('entfernt authorName aus dem alten CSV-Import (Tech-Check S39)', () => {
+  const rezept = {id: 'r3', title: 'Grünkohl', authorId: 'u1', authorName: 'Erika Beispiel'};
+  assert.deepEqual(rezeptFuerAusgabe(rezept), {id: 'r3', title: 'Grünkohl', authorId: 'u1'});
+});
+
 test('ändert das übergebene Rezept nicht', () => {
   const rezept = {id: 'r1', importSource: {type: 'web', url: 'https://example.com'}};
   rezeptFuerAusgabe(rezept);
@@ -31,5 +36,6 @@ test('Rezept ohne importSource bleibt gleich', () => {
 
 test('die Liste der nicht ausgelieferten Felder ist eingefroren', () => {
   assert.ok(NICHT_AUSGELIEFERTE_FELDER.includes('importSource'));
+  assert.ok(NICHT_AUSGELIEFERTE_FELDER.includes('authorName'));
   assert.ok(Object.isFrozen(NICHT_AUSGELIEFERTE_FELDER));
 });
