@@ -3,7 +3,7 @@
  * Handles menu data storage and real-time sync with Firestore
  */
 
-import { db, auth, functions } from '../firebase';
+import { db, functions } from '../firebase';
 import {
   collection,
   doc,
@@ -15,6 +15,7 @@ import {
   serverTimestamp,
   query,
   where,
+  limit,
   deleteField
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -64,9 +65,18 @@ function sanitizeMenuData(menuData) {
   return daten;
 }
 
+// Obergrenze je Abfrage (AGENTS.md, Datenzugriff: nie eine ganze Collection lesen).
+// Heute sind es wenige Dutzend Menüs; die Grenze schützt vor einem Ausreißer.
+export const MAX_MENUES = 500;
+// Menüs, die an einem Event hängen: in der App eines oder wenige.
+const MAX_MENUES_JE_EVENT = 50;
+
 /**
  * Set up real-time listener for menus
- * Filters private menus: only the author and admins can see private menus.
+ * Fragt gezielt ab, was der Nutzer lesen darf (Tech-Check S38, firestore.rules):
+ * Admins alle Menüs, alle anderen die öffentlichen (privat == false) und die eigenen.
+ * Private Menüs anderer erreichen den Browser nicht mehr. Menüs ohne Feld privat
+ * findet die Abfrage nicht: scripts/migrateMenuPrivat.js trägt es nach.
  * @param {string} userId - Current user ID
  * @param {boolean} isAdmin - Whether current user is an admin
  * @param {Function} callback - Callback function that receives menus array
@@ -74,24 +84,37 @@ function sanitizeMenuData(menuData) {
  */
 export const subscribeToMenus = (userId, isAdmin, callback) => {
   const menusRef = collection(db, 'menus');
-  
-  return onSnapshot(menusRef, (snapshot) => {
+  const abfragen = isAdmin
+    ? [query(menusRef, limit(MAX_MENUES))]
+    : [
+      query(menusRef, where('privat', '==', false), limit(MAX_MENUES)),
+      ...(userId ? [query(menusRef, where('authorId', '==', userId), limit(MAX_MENUES))] : []),
+    ];
+
+  // Je Abfrage das letzte Ergebnis; gemeldet wird erst, wenn jede einmal geantwortet hat,
+  // damit die Liste nicht erst halb und dann vollständig erscheint.
+  const teile = abfragen.map(() => null);
+  const melde = () => {
+    if (teile.some((teil) => teil === null)) return;
+    const nachId = new Map();
+    teile.forEach((teil) => teil.forEach((menu) => nachId.set(menu.id, menu)));
+    callback([...nachId.values()]);
+  };
+
+  const abmelden = abfragen.map((abfrage, index) => onSnapshot(abfrage, (snapshot) => {
     const menus = [];
     snapshot.forEach((doc) => {
-      const menu = {
-        id: doc.id,
-        ...doc.data()
-      };
-      // Include menu if privat is false/undefined (public) OR user is admin OR menu author
-      if (!menu.privat || isAdmin || menu.authorId === userId) {
-        menus.push(menu);
-      }
+      menus.push({ id: doc.id, ...doc.data() });
     });
-    callback(menus);
+    teile[index] = menus;
+    melde();
   }, (error) => {
     console.error('Error subscribing to menus:', error);
-    callback([]);
-  });
+    teile[index] = [];
+    melde();
+  }));
+
+  return () => abmelden.forEach((abmelde) => abmelde());
 };
 
 /**
@@ -186,7 +209,12 @@ export const deleteMenu = async (menuId) => {
 export const getMenusByEventId = async (eventOwnerId, eventId) => {
   try {
     const menusRef = collection(db, 'menus');
-    const q = query(menusRef, where('eventId', '==', eventId), where('eventOwnerId', '==', eventOwnerId));
+    const q = query(
+      menusRef,
+      where('eventId', '==', eventId),
+      where('eventOwnerId', '==', eventOwnerId),
+      limit(MAX_MENUES_JE_EVENT),
+    );
     const snapshot = await getDocs(q);
     return snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
   } catch (error) {
@@ -197,23 +225,16 @@ export const getMenusByEventId = async (eventOwnerId, eventId) => {
 
 /**
  * Get a menu by its shareId (public access, no authentication required)
+ * Läuft für alle über die Cloud Function getSharedMenuByShareId (Tech-Check S38): Ein
+ * geteiltes Menü kann privat sein, und private Menüs anderer lesen Mitglieder nicht direkt.
  * @param {string} shareId - The shareId of the menu
  * @returns {Promise<Object|null>} Promise resolving to the menu or null if not found
  */
 export const getMenuByShareId = async (shareId) => {
   try {
-    if (!auth.currentUser) {
-      const getSharedMenu = httpsCallable(functions, 'getSharedMenuByShareId');
-      const result = await getSharedMenu({ shareId });
-      return result?.data?.menu || null;
-    }
-
-    const menusRef = collection(db, 'menus');
-    const q = query(menusRef, where('shareId', '==', shareId));
-    const snapshot = await getDocs(q);
-    if (snapshot.empty) return null;
-    const menuDoc = snapshot.docs[0];
-    return { id: menuDoc.id, ...menuDoc.data() };
+    const getSharedMenu = httpsCallable(functions, 'getSharedMenuByShareId');
+    const result = await getSharedMenu({ shareId });
+    return result?.data?.menu || null;
   } catch (error) {
     if (error?.code === 'functions/not-found') {
       return null;
