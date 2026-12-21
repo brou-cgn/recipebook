@@ -142,6 +142,34 @@ const platzieren = (element, rect) => {
   element.style.height = `${rect.height}px`;
 };
 
+// Der Übergang animiert Lage und Größe und braucht dafür den Main-Thread. Seiten, die beim Wechsel teure Arbeit
+// anstoßen (Abfragen, Offline-Cache), warten mit nachUebergang darauf, sonst steht die Pille still und springt
+// (Tech-Check P33). Gemeldet wird das Ende, ob fertig oder abgebrochen.
+let laufenderUebergang = null;
+
+export function uebergangMelden(animationen) {
+  const ende = Promise.all(animationen.map((animation) => animation.finished)).then(() => {}, () => {});
+  laufenderUebergang = ende;
+  ende.then(() => {
+    if (laufenderUebergang === ende) laufenderUebergang = null;
+  });
+}
+
+/**
+ * Löst ein, wenn kein Übergang (mehr) läuft: sofort, wenn keiner läuft, sonst ein Bild nach seinem Ende, spätestens
+ * nach `hoechstensMs` (falls ein Ende nie gemeldet wird).
+ */
+export function nachUebergang(hoechstensMs = 1000) {
+  const laufend = laufenderUebergang;
+  if (!laufend) return Promise.resolve();
+  const frist = new Promise((resolve) => { setTimeout(resolve, hoechstensMs); });
+  return Promise.race([laufend, frist]).then(() => new Promise((resolve) => {
+    // Erst das letzte Bild des Übergangs malen lassen
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(resolve, 0));
+    else setTimeout(resolve, 0);
+  }));
+}
+
 /**
  * Startet den Übergang auf der Ebene: setzt alles an den Endplatz und lässt es vom Anfang dorthin laufen.
  * Gibt die Animationen zurück; ihre `finished`-Versprechen sagen, wann die echten Elemente übernehmen.

@@ -81,6 +81,8 @@ const mockRecipes = [
 ];
 
 beforeEach(() => {
+  // Jeder Test beginnt wie nach dem Laden der App: nichts aus einem früheren Besuch gemerkt (Tech-Check P33)
+  require('../hooks/useSitzungsWert').sitzungVergessen();
   const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
   getRecentRecipeCalls.mockResolvedValue([]);
   const { getAllCookDates } = require('../utils/recipeCookDates');
@@ -157,10 +159,9 @@ describe('Startseite', () => {
     const calls = manyRecipes.map((r, i) => ({ id: `c${i}`, recipeId: r.id }));
     getRecentRecipeCalls.mockResolvedValue(calls);
     const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={manyRecipes} />);
-    await screen.findAllByText('Rezept 0');
     // Im Trend, Neue Rezepte and Relevante Rezepte cap at 10 each → 30 items total
-    const items = container.querySelectorAll('.startseite-carousel-item');
-    expect(items.length).toBe(30);
+    // (Im Trend lädt nach den übrigen; Neue Rezepte steht sofort da)
+    await waitFor(() => expect(container.querySelectorAll('.startseite-carousel-item')).toHaveLength(30));
   });
 
   test('renders "mehr" buttons for all six carousels', async () => {
@@ -221,11 +222,12 @@ describe('Startseite', () => {
         onSelectRecipe={onSelectRecipe}
       />
     );
-    await screen.findAllByText('Rezept 1');
-    const trendSection = Array.from(container.querySelectorAll('.startseite-trending-section')).find(
+    const trendSection = () => Array.from(container.querySelectorAll('.startseite-trending-section')).find(
       (section) => section.querySelector('.startseite-section-title')?.textContent === 'Im Trend'
     );
-    fireEvent.click(trendSection.querySelector('[data-testid="trending-card"]'));
+    // „Rezept 1“ steht auch in Neue Rezepte; auf die Karte in Im Trend warten
+    await waitFor(() => expect(trendSection().querySelector('[data-testid="trending-card"]')).toBeTruthy());
+    fireEvent.click(trendSection().querySelector('[data-testid="trending-card"]'));
     expect(onSelectRecipe).toHaveBeenCalledWith(mockRecipes[0]);
   });
 
@@ -522,16 +524,13 @@ describe('Startseite', () => {
 
     const { container } = render(<Startseite currentUser={user} recipes={recipes} groups={[group]} />);
 
-    // Wait for the candidates carousel to finish loading
-    await screen.findAllByText('Apfelkuchen');
-
-    // Find the "Meine Kochideen" section and check the order of items
-    const sections = container.querySelectorAll('.startseite-trending-section');
-    const kandidatenSection = Array.from(sections).find(
+    // Find the "Meine Kochideen" section and wait for its carousel to finish loading
+    // („Apfelkuchen“ steht auch in Neue Rezepte, das sofort da ist)
+    const kandidatenSection = () => Array.from(container.querySelectorAll('.startseite-trending-section')).find(
       (s) => s.querySelector('.startseite-section-title')?.textContent === 'Meine Kochideen'
     );
-    expect(kandidatenSection).toBeTruthy();
-    const kandidatenCards = kandidatenSection.querySelectorAll('[data-testid="trending-card"]');
+    await waitFor(() => expect(kandidatenSection().querySelectorAll('[data-testid="trending-card"]').length).toBeGreaterThan(0));
+    const kandidatenCards = kandidatenSection().querySelectorAll('[data-testid="trending-card"]');
     const titles = Array.from(kandidatenCards).map((c) => c.textContent);
     expect(titles).toEqual(['Apfelkuchen', 'Möhrensuppe', 'Zitronenhuhn']);
   });
@@ -1360,5 +1359,78 @@ describe('Sortierte Karusselle ohne Umsortieren (Tech-Check P32)', () => {
 
     rerender(<Startseite {...PROPS} cookDatesMap={R1_VOR_DREI_TAGEN} onCarouselsLoadedChange={onCarouselsLoadedChange} />);
     await waitFor(() => expect(onCarouselsLoadedChange).toHaveBeenLastCalledWith(true));
+  });
+});
+
+// Tech-Check P33: Beim Wechsel zur Küche lief alles Laden, während die Pille zur Leiste wurde
+describe('Startseite – Laden nach dem Übergang und je Sitzung gemerkt (Tech-Check P33)', () => {
+  const imTrend = (container) => Array.from(container.querySelectorAll('.startseite-trending-section')).find(
+    (section) => section.querySelector('.startseite-section-title')?.textContent === 'Im Trend'
+  );
+  // Warten auf das Ende des Übergangs (ein Bild, dann setTimeout) und die Antworten der Abfragen, alles in act
+  const warten = (ms = 100) => act(async () => { await new Promise((resolve) => { setTimeout(resolve, ms); }); });
+
+  test('lädt erst, wenn der Übergang der Bottom Bar beendet ist', async () => {
+    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
+    const { getAllMembersSwipeFlagDocsForList } = require('../utils/recipeSwipeFlags');
+    const { getCuisineProposals } = require('../utils/cuisineProposalsFirestore');
+    const { uebergangMelden } = require('./bottomNavMorph');
+    let fertig;
+    uebergangMelden([{ finished: new Promise((resolve) => { fertig = resolve; }) }]);
+    const group = { id: 'liste', type: 'private', ownerId: 'u1', memberIds: ['u2'] };
+    render(
+      <Startseite
+        currentUser={{ id: 'u1', kuecheFab: true, defaultWebImportListId: 'liste' }}
+        recipes={mockRecipes}
+        groups={[group]}
+      />
+    );
+    await warten();
+    expect(getRecentRecipeCalls).not.toHaveBeenCalled();
+    expect(getAllMembersSwipeFlagDocsForList).not.toHaveBeenCalled();
+    expect(getCuisineProposals).not.toHaveBeenCalled();
+
+    await act(async () => { fertig(); });
+    await warten();
+    expect(getRecentRecipeCalls).toHaveBeenCalledTimes(1);
+    expect(getAllMembersSwipeFlagDocsForList).toHaveBeenCalledWith('liste', ['u1', 'u2']);
+    expect(getCuisineProposals).toHaveBeenCalledTimes(1);
+  });
+
+  test('beim nächsten Besuch steht Im Trend sofort da, ohne „Laden…“, und wird danach aufgefrischt', async () => {
+    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeCalls.mockResolvedValue([{ id: 'c1', recipeId: 'r2' }]);
+    const erster = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
+    await warten();
+    expect(imTrend(erster.container).querySelector('[data-testid="trending-card"]')).toHaveTextContent('Rezept 2');
+    erster.unmount();
+
+    getRecentRecipeCalls.mockClear();
+    let liefern;
+    getRecentRecipeCalls.mockReturnValue(new Promise((resolve) => { liefern = resolve; }));
+    const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
+    // Gleich beim ersten Bild: der gemerkte Stand, kein Ladehinweis
+    expect(imTrend(container).querySelector('.startseite-loading')).toBeNull();
+    expect(imTrend(container).querySelector('[data-testid="trending-card"]')).toHaveTextContent('Rezept 2');
+
+    // Aufgefrischt wird trotzdem, das Ergebnis ersetzt den gemerkten Stand
+    await warten();
+    expect(getRecentRecipeCalls).toHaveBeenCalledTimes(1);
+    await act(async () => { liefern([{ id: 'c2', recipeId: 'r3' }]); });
+    await warten();
+    expect(imTrend(container).querySelector('[data-testid="trending-card"]')).toHaveTextContent('Rezept 3');
+  });
+
+  test('merkt sich je Nutzer: ein anderes Konto sieht den Stand des ersten nicht', async () => {
+    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeCalls.mockResolvedValue([{ id: 'c1', recipeId: 'r2' }]);
+    const erster = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
+    await warten();
+    expect(imTrend(erster.container).querySelector('[data-testid="trending-card"]')).toHaveTextContent('Rezept 2');
+    erster.unmount();
+
+    getRecentRecipeCalls.mockReturnValue(new Promise(() => {}));
+    const { container } = render(<Startseite currentUser={{ id: 'u2' }} recipes={mockRecipes} />);
+    expect(imTrend(container).querySelector('.startseite-loading')).not.toBeNull();
   });
 });
