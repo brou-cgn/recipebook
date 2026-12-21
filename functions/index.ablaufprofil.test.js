@@ -314,8 +314,8 @@ test('ungültige Antwort: verworfen, als Fehlversuch vermerkt, derselbe Inhalt w
   assert.equal(writes.length, 1);
   assert.deepEqual(Object.keys(writes[0].data), ['fehlversuch']);
   assert.deepEqual({...writes[0].data.fehlversuch, am: 0}, {
-    inputHash: ablaufInputHash(ROTKOHL), schemaVersion: SCHEMA_VERSION, fehler: 'nach',
-    modell: modellFuer('text').name, modellAntwort: null, am: 0,
+    inputHash: ablaufInputHash(ROTKOHL), schemaVersion: SCHEMA_VERSION, fehler: 'nach', detail: null,
+    antwortText: JSON.stringify(kaputt), modell: modellFuer('text').name, modellAntwort: null, am: 0,
   });
   assert.equal(quota[quotaPfad('edit-1')], 1);
 
@@ -333,10 +333,56 @@ test('ungültige Antwort: verworfen, als Fehlversuch vermerkt, derselbe Inhalt w
   assert.equal(store.ablaufprofile.rotkohl.fehlversuch, null);
 });
 
+test('Fehlversuch hält fest, was fehlte, und den Anfang der Antwort, gekürzt', async () => {
+  store.recipes.rotkohl = {...ROTKOHL, ingredients: [...ROTKOHL.ingredients, '1 Entenbrust', '100 ml Sahne']};
+  geminiAntwort = () => ({text: JSON.stringify({...ANTWORT, notiz: 'x'.repeat(30000)})});
+  await call('edit-1', {recipeIds: ['rotkohl']});
+  const {fehlversuch} = store.ablaufprofile.rotkohl;
+  assert.equal(fehlversuch.fehler, 'gruppe_fehlt');
+  assert.deepEqual(fehlversuch.detail, ['gefluegel', 'sahne']);
+  assert.equal(fehlversuch.antwortText.length, 20000);
+  assert.ok(fehlversuch.antwortText.startsWith('{"abschnitte":'));
+});
+
+test('Gänseschmalz ist kein Geflügel: die Schätzung wird nicht verworfen', async () => {
+  store.recipes.rotkohl = {...ROTKOHL, ingredients: [...ROTKOHL.ingredients, '2 EL Gänseschmalz']};
+  const ergebnis = await call('edit-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual(ergebnis.fehlgeschlagen, []);
+  assert.equal(ergebnis.profile.rotkohl.teil, 'ki');
+});
+
+test('Fehlversuch erneut schätzen: nur Admins, sonst wie gehabt kein KI-Aufruf', async () => {
+  store.ablaufprofile.rotkohl = {fehlversuch: {inputHash: ablaufInputHash(ROTKOHL), schemaVersion: SCHEMA_VERSION, fehler: 'nach'}};
+  for (const uid of ['edit-1', 'mod-1']) {
+    await assert.rejects(() => call(uid, {recipeIds: ['rotkohl'], fehlversucheWiederholen: true}),
+        (e) => e.code === 'permission-denied', uid);
+  }
+  await assert.rejects(() => call('admin-1', {recipeIds: ['rotkohl'], fehlversucheWiederholen: 'ja'}),
+      (e) => e.code === 'invalid-argument');
+  assert.equal(fetchCalls.length, 0);
+  assert.deepEqual(quota, {});
+
+  const ohne = await call('admin-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual(ohne.fehlerGruende, {rotkohl: 'fehlversuch'});
+  assert.equal(fetchCalls.length, 0);
+
+  const mit = await call('admin-1', {recipeIds: ['rotkohl'], fehlversucheWiederholen: true});
+  assert.equal(fetchCalls.length, 1);
+  assert.equal(mit.profile.rotkohl.teil, 'ki');
+  assert.equal(store.ablaufprofile.rotkohl.fehlversuch, null);
+  assert.equal(quota[quotaPfad('admin-1')], 1);
+
+  // Ein geltender Teil bleibt auch mit der Option unangetastet: kein zweiter Aufruf.
+  const danach = await call('admin-1', {recipeIds: ['rotkohl'], fehlversucheWiederholen: true});
+  assert.equal(fetchCalls.length, 1);
+  assert.deepEqual(danach.uebersprungen, ['rotkohl']);
+});
+
 test('keine JSON-Antwort zählt als Fehlversuch, ein Dienstfehler nicht', async () => {
   geminiAntwort = () => ({text: '{abgeschnitten'});
   await call('edit-1', {recipeIds: ['rotkohl']});
   assert.equal(store.ablaufprofile.rotkohl.fehlversuch.fehler, 'json');
+  assert.equal(store.ablaufprofile.rotkohl.fehlversuch.antwortText, '{abgeschnitten');
 
   delete store.ablaufprofile.rotkohl;
   writes = [];
