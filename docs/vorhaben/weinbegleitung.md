@@ -48,8 +48,9 @@ Menüansicht, dazu die Zustände). Keine Mockups im Repo.
 **Gericht-Profil** `recipes/{id}.weinprofil` (schreibt nur die Cloud Function; Listen in `src/utils/weinbegleitung/profilSchema.js`):
 `rolle`, `hauptkomponente`, `zubereitung`, `sauce` (je aus fester Liste), `intensitaet` 1–5, `komponenten`
 (`saeure`, `suesse`, `salz`, `fett`, `schaerfe`, `bitter`, `umami`, je 0–3), `konfidenz` 0–1, Metadaten
-`inputHash` (sha256 über title, Zutaten-Texte, steps, speisekategorie, kulinarik), `modell`,
-`schemaVersion` 1, `erstelltAm`. Gemini mit temperature 0, `responseMimeType` application/json und
+`inputHash` (sha256 über title, Zutaten-Texte, steps, speisekategorie, kulinarik), `modell` (seit 21.12.2026
+das Modell, das laut Antwort gerechnet hat), `schemaVersion` 1, `erstelltAm`. Gemini mit
+`responseMimeType` application/json (bis 21.12.2026 zusätzlich temperature 0, siehe Umsetzungsnotiz) und
 `responseSchema` mit genau diesen Listen; die `speisekategorie` geht nur als Hinweis für die Rolle in den
 deutschen Prompt (Kategorien sind frei konfigurierbar). Ungültige Antworten verwerfen, nicht raten.
 
@@ -157,7 +158,7 @@ Umsetzungsnotizen PR 2:
   Rezept. `resource-exhausted` kommt nur, wenn das Limit erschöpft ist und kein Rezept übersprungen wurde.
 - Ablauf je Rezept: Sichtbarkeit (`isVisibleToUser`, Gruppen werden dafür gelesen), Hash bilden, bei
   aktuellem Profil überspringen, sonst ein Zähler aus `aiWeinprofilLimits` (vor dem KI-Aufruf), Gemini
-  per REST (`geminiGenerateContentRequest`, temperature 0, JSON mit `responseSchema` aus Enums,
+  per REST (`geminiGenerateContentRequest`, JSON mit `responseSchema` aus Enums,
   Zeitlimit 30 s, höchstens 4 gleichzeitig), strenge Prüfung, dann `update({weinprofil})`. `updatedAt`
   bleibt unverändert; `erstelltAm` ist ein Zeitstempel in Millisekunden. `timeoutSeconds` 120.
 - Hash: `weinprofilHashEingabe` = JSON aus Kennung `weinprofil-v1`, getrimmtem Titel, Texten der Zutaten
@@ -406,6 +407,14 @@ Umsetzungsnotiz Drinks (21.11.2026): Die Speisekategorie „Drinks“ steht jetz
 `KATEGORIEN_OHNE_WEIN` (Client und Server). Drink-Rezepte zeigen damit keinen Chip und kein „Passenden Wein
 finden“ mehr, zählen im Menü nicht mit und bekommen serverseitig kein Profil. Grund: Die KI-Rolle `getraenk`
 griff nicht zuverlässig, Drinks bekamen Empfehlungen. Kein Tech-Check-Befund berührt.
+
+Umsetzungsnotiz KI-Modell (21.12.2026, Tech-Check F29): Google hat `gemini-2.5-flash` zum 01.12.2026
+abgekündigt und leitet Anfragen seitdem still auf `gemini-3.5-flash-lite` um. Die Profile seit dem 01.12.
+stammen also schon von diesem Modell, obwohl `modell` den alten Namen trägt. Jetzt steht
+`gemini-3.5-flash-lite` in `functions/shared/geminiConfig.js`, `temperature` ist aus der Anfrage entfernt
+(für dieses Modell abgekündigt), und `modell` speichert das Modell aus `modelVersion` der Antwort. Vorhandene
+Profile bleiben gültig: Der Hash und `istAktuellesWeinprofil` hängen nicht am Modell, es wird nichts neu
+geschätzt. Branch `claude/gemini-modell-festlegen`.
 
 ## Offen
 

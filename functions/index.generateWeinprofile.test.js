@@ -5,6 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {weinprofilInputHash} = require('./shared/weinprofil');
+const {GEMINI_MODEL} = require('./shared/geminiConfig');
 const {isFirebaseAdminRequest, firebaseAdminModule} = require('./testSupport');
 
 let userRoles;
@@ -143,11 +144,11 @@ function mockGemini() {
   global.fetch = async (url, init) => {
     const body = JSON.parse(init.body);
     fetchCalls.push({url, headers: init.headers, body});
-    const {status = 200, text} = geminiAntwort(body.contents[0].parts[0].text);
+    const {status = 200, text, modelVersion} = geminiAntwort(body.contents[0].parts[0].text);
     return {
       ok: status === 200,
       status,
-      json: async () => ({candidates: [{content: {parts: [{text}]}}]}),
+      json: async () => ({candidates: [{content: {parts: [{text}]}}], ...(modelVersion ? {modelVersion} : {})}),
     };
   };
 }
@@ -216,7 +217,7 @@ test('schätzt ein Rezept, schreibt nur weinprofil und zählt das Tageslimit', a
   assert.deepEqual({...profil, erstelltAm: 0}, {
     ...PROFIL,
     inputHash: weinprofilInputHash(BRATEN),
-    modell: 'gemini-2.5-flash',
+    modell: GEMINI_MODEL, // die Antwort nennt kein Modell: der eingestellte Name
     schemaVersion: 1,
     erstelltAm: 0,
   });
@@ -230,12 +231,20 @@ test('schätzt ein Rezept, schreibt nur weinprofil und zählt das Tageslimit', a
   assert.equal(ergebnis.remainingRequests, 499);
 });
 
-test('fragt Gemini mit temperature 0, JSON und festen Listen, ohne Weinnamen', async () => {
+// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert wird, wer geantwortet hat.
+test('speichert das Modell, das laut Antwort geantwortet hat', async () => {
+  geminiAntwort = () => ({text: JSON.stringify(PROFIL), modelVersion: 'gemini-umgeleitet-001'});
+  const ergebnis = await call('edit-1', {recipeIds: ['braten']});
+  assert.equal(updates[0].patch.weinprofil.modell, 'gemini-umgeleitet-001');
+  assert.equal(ergebnis.profile.braten.modell, 'gemini-umgeleitet-001');
+});
+
+test('fragt Gemini ohne Sampling-Parameter, mit JSON und festen Listen, ohne Weinnamen', async () => {
   await call('edit-1', {recipeIds: ['braten']});
   const {body, headers, url} = fetchCalls[0];
-  assert.match(url, /gemini-2\.5-flash:generateContent$/);
+  assert.ok(url.endsWith(`/models/${GEMINI_MODEL}:generateContent`));
   assert.equal(headers['x-goog-api-key'], 'test-secret');
-  assert.equal(body.generationConfig.temperature, 0);
+  for (const veraltet of ['temperature', 'topK', 'topP']) assert.equal(veraltet in body.generationConfig, false, veraltet);
   assert.equal(body.generationConfig.responseMimeType, 'application/json');
   const schema = body.generationConfig.responseSchema;
   assert.ok(schema.properties.hauptkomponente.enum.includes('rind_lamm'));

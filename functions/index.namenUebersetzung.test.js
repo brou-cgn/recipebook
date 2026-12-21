@@ -169,8 +169,11 @@ function mockGemini() {
     const prompt = body.contents[0].parts[0].text;
     const liste = eintraegeAusPrompt(prompt);
     fetchCalls.push(liste.map((eintrag) => eintrag.name));
-    const {status = 200, json} = geminiAntwort(liste);
-    return {ok: status === 200, status, json: async () => ({candidates: [{content: {parts: [{text: JSON.stringify(json)}]}}]})};
+    const {status = 200, json, modelVersion} = geminiAntwort(liste);
+    return {ok: status === 200, status, json: async () => ({
+      candidates: [{content: {parts: [{text: JSON.stringify(json)}]}}],
+      ...(modelVersion ? {modelVersion} : {}),
+    })};
   };
 }
 
@@ -341,6 +344,14 @@ test('Trigger: übersetzt eine neue Liste und schreibt nur textUebersetzung', as
   assert.deepEqual(vorbedingung, {lastUpdateTime: 'stand-1'});
   assert.equal(quota[quotaPfad('automatikTexte')], 1);
   assert.equal(quota[quotaPfad('automatik')], undefined, 'eigener Zähler, die Rezepttitel bleiben unberührt');
+});
+
+// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert wird, wer geantwortet hat.
+test('Trigger: speichert das Modell, das laut Antwort geantwortet hat', async () => {
+  geminiAntwort = (liste) => ({json: uebersetzt(liste), modelVersion: 'gemini-umgeleitet-001'});
+  store.groups.g1 = privat('Sonntagsessen', 'Für die Familie');
+  await handlers.uebersetzeListenTexte(ereignis('groups', 'g1'));
+  assert.equal(updates[0].patch.textUebersetzung.modell, 'gemini-umgeleitet-001');
 });
 
 test('Trigger: übersetzt ein neues Menü mit Beschreibung', async () => {

@@ -303,7 +303,7 @@ async function withTimeout(promise, timeoutMs) {
  *
  * @param {Function} GoogleGenAI - Client class from @google/genai
  * @param {string} apiKey
- * @param {object} config - generationConfig, e.g. {responseMimeType, temperature}
+ * @param {object} config - generationConfig, e.g. {responseMimeType}
  * @return {{generateContent: function(string): Promise<{response: {text: function(): Promise<string>}}>}}
  */
 function createGenAiModel(GoogleGenAI, apiKey, config) {
@@ -347,7 +347,6 @@ function createNutritionNormalizationUtils({GoogleGenAI, env = process.env} = {}
       options.createModel(apiKey) :
       createGenAiModel(GoogleGenAI, apiKey, {
           responseMimeType: 'application/json',
-          temperature: 0,
         }));
 
     const result = await withTimeout(
@@ -392,7 +391,6 @@ function createNutritionNormalizationUtils({GoogleGenAI, env = process.env} = {}
       options.createModel(apiKey) :
       createGenAiModel(GoogleGenAI, apiKey, {
           responseMimeType: 'application/json',
-          temperature: 0,
         }));
 
     const maxRetries = options.retries ?? 1;
@@ -462,7 +460,6 @@ function createNutritionNormalizationUtils({GoogleGenAI, env = process.env} = {}
       options.createModel(apiKey) :
       createGenAiModel(GoogleGenAI, apiKey, {
           responseMimeType: 'application/json',
-          temperature: 0,
         }));
 
     try {
