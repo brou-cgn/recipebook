@@ -126,7 +126,9 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
     // „dauernd“ ohne Hände (Karamell) heißt: niemand darf weggehen. Das bindet eine Person genauso.
     const person = abschnitt.haende || abschnitt.betreuung === 'dauernd';
     const grenze = grenzen[abschnitt.id];
-    const locker = abschnitt.wartetHoechstens + regeln.warteToleranzMinuten;
+    // Vorher zubereitet und kalt gestellt zählt die Grenze für Ungekühltes nicht.
+    const warten = gericht.vorher && abschnitt.vorab ? Math.max(abschnitt.wartetHoechstens, regeln.vorherMinuten) : abschnitt.wartetHoechstens;
+    const locker = warten + regeln.warteToleranzMinuten;
     return {
       id: schluessel(abschnitt.id),
       gerichtNr: praefix,
@@ -142,8 +144,11 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
       heizart: abschnitt.heizart ?? null,
       nach: abschnitt.nach.map(schluessel),
       davor: new Set([...davor.get(abschnitt.id)].map(schluessel)),
-      warten: abschnitt.wartetHoechstens,
-      wartenLocker: Math.max(abschnitt.wartetHoechstens, grenze === null ? locker : Math.min(locker, grenze)),
+      warten,
+      wartenProfil: abschnitt.wartetHoechstens,
+      wartenLocker: Math.max(warten, grenze === null ? locker : Math.min(locker, grenze)),
+      // So lange darf das Ergebnis ungekühlt stehen, egal warum.
+      sicherBis: grenze === null ? Infinity : Math.max(warten, grenze),
       // Der letzte Abschnitt eines Gerichts muss bis zum Servieren fertig sein.
       serviert: gebraucht.has(abschnitt.id) ? null : gang.beginn,
       // Ruhen im ausgeschalteten Ofen geht zur Not auch in Folie, Garen bei wenig Grad nicht.

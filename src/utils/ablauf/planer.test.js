@@ -12,6 +12,9 @@ const plane = (eingabe) => {
 const abschnitt = (plan, gerichtId, id) => plan.zeilen.find((zeile) => zeile.art === 'abschnitt' && zeile.gericht === gerichtId && zeile.abschnitt === id);
 const griffe = (plan, gerichtId, id) => plan.zeilen.filter((zeile) => zeile.art === 'griff' && zeile.gericht === gerichtId && zeile.abschnitt === id);
 const hinweise = (plan, art) => plan.hinweise.filter((hinweis) => hinweis.art === art);
+/** Was der Prüfer meldet, wenn eine Art von Hinweis fehlt */
+const regelnOhne = (eingabe, plan, art) =>
+  pruefePlan({ ...eingabe, zeilen: plan.zeilen, hinweise: plan.hinweise.filter((hinweis) => hinweis.art !== art) }).map(({ regel }) => regel);
 const abend = (abschnitte, mehr = {}) => [{ id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [gericht('a', abschnitte)], ...mehr }];
 
 describe('Testmenü Wild', () => {
@@ -108,7 +111,7 @@ describe('Regeln', () => {
   });
 
   it('macht zwischen 22 und 8 Uhr keine Handgriffe, am Abend selbst aber schon', () => {
-    const spaet = plane({ gaenge: abend([ab('a', 'Anrichten', 10, 'hand', [], 0)], { beginn: uhr('22:30') }) });
+    const spaet = plane({ gaenge: abend([ab('a', 'Anrichten', 10, 'hand', [], 0)], { beginn: uhr('22:30') }), regeln: { pufferAnteil: 0 } });
     expect(abschnitt(spaet, 'a', 'a')).toMatchObject({ von: uhr('22:20'), bis: uhr('22:30') });
     const frueh = planeAblauf({ gaenge: abend([ab('a', 'Anrichten', 10, 'hand', [], 0)], { beginn: uhr('8:05') }) });
     expect(frueh).toMatchObject({ ok: false, bewiesen: true, konflikte: [{ regeln: ['nacht'] }] });
@@ -179,10 +182,68 @@ describe('Ausnahmen', () => {
   });
 });
 
+describe('Puffer', () => {
+  const puffer = (plan) => Object.fromEntries(plan.zeilen.filter((zeile) => zeile.puffer !== undefined).map((zeile) => [`${zeile.gericht}.${zeile.abschnitt}`, zeile.puffer]));
+
+  it('lässt nach jeder Handarbeit 30 % Luft, aufgerundet', () => {
+    const profil = [ab('a', 'Schneiden', 20, 'hand', [], 30), ab('b', 'Köcheln', 30, 'herd', ['a'], 5), ab('c', 'Anrichten', 5, 'hand', ['b'], 5)];
+    const plan = plane({ gaenge: abend(profil) });
+    expect(puffer(plan)).toEqual({ 'a.a': 6, 'a.c': 2 });
+    expect(abschnitt(plan, 'a', 'c').bis).toBe(uhr('19:58'));
+    expect(abschnitt(plan, 'a', 'b').von - abschnitt(plan, 'a', 'a').bis).toBeGreaterThanOrEqual(6);
+  });
+
+  it('gibt im Testmenü allen Handarbeiten Luft außer der Sauce, für die keine Zeit ist', () => {
+    const plan = planeAblauf({ gaenge: wildmenue() });
+    expect(Object.entries(puffer(plan)).filter(([, minuten]) => minuten === 0).map(([wer]) => wer)).toEqual(['rehruecken.r6']);
+  });
+
+  it('nimmt nie einen Plan weg: Was keinen Puffer verträgt, bekommt keinen', () => {
+    const ohneLuft = [ab('a', 'Braten', 30, 'ofen200', [], 0), ab('b', 'Ruhen', 12, 'ruht', ['a'], 0), ab('c', 'Sauce', 12, 'hand+herd', ['a'], 0)];
+    const plan = plane({ gaenge: abend(ohneLuft), regeln: { warteToleranzMinuten: 0 } });
+    expect(puffer(plan)).toEqual({ 'a.c': 0 });
+  });
+
+  it('lässt sich abschalten', () => {
+    const plan = plane({ gaenge: wildmenue(), regeln: { pufferAnteil: 0 } });
+    expect(Object.values(puffer(plan)).every((minuten) => minuten === 0)).toBe(true);
+  });
+
+  it('dehnt damit nie die Grenze der Lebensmittelsicherheit', () => {
+    // Rohes Ei darf nicht stehen: Der Puffer danach wäre Wartezeit.
+    const profil = [ab('a', 'Ei aufschlagen', 10, 'hand', [], 0, { empfindlich: ['ei'] }), ab('b', 'Backen', 30, 'ofen180', ['a'], 5)];
+    expect(puffer(plane({ gaenge: abend(profil) }))).toEqual({ 'a.a': 0 });
+  });
+});
+
+describe('Vorher zubereitet', () => {
+  const profil = [ab('a', 'Creme kochen', 20, 'hand+herd', [], 60, { vorab: true }), ab('b', 'Anrichten', 5, 'hand', ['a'], 0)];
+  const nurVorabend = (mehr) => ({
+    gaenge: abend(profil, { gerichte: [{ ...gericht('a', profil), ...mehr }] }),
+    // Den ganzen Tag über steht niemand in der Küche: Nachtruhe bis kurz vor dem Essen
+    regeln: { nachtBis: uhr('19:50') },
+  });
+
+  it('nutzt „vorab“ nur, wenn es für das Gericht verlangt ist, und sagt, was kalt gestellt wird', () => {
+    expect(planeAblauf(nurVorabend())).toMatchObject({ ok: false, bewiesen: true });
+    const plan = plane(nurVorabend({ vorher: true }));
+    expect(abschnitt(plan, 'a', 'a').bis).toBeLessThanOrEqual(uhr('22:00') - 1440);
+    expect(hinweise(plan, 'kalt_stellen')).toEqual([expect.objectContaining({ gericht: 'a', abschnitt: 'a' })]);
+    expect(regelnOhne(nurVorabend({ vorher: true }), plan, 'kalt_stellen')).toEqual(['warten']);
+  });
+
+  it('ändert nichts, wenn das Profil es nicht erlaubt', () => {
+    const { gaenge, regeln } = nurVorabend({ vorher: true });
+    gaenge[0].gerichte[0].abschnitte = profil.map((x) => ({ ...x, vorab: false }));
+    expect(planeAblauf({ gaenge, regeln })).toMatchObject({ ok: false, bewiesen: true });
+  });
+});
+
 describe('Plan im Einzelnen', () => {
   it('legt, was allein läuft, so früh wie das Profil erlaubt', () => {
     const plan = plane({ gaenge: abend([ab('a', 'Rühren', 10, 'hand', [], 5), ab('b', 'Kühlen', 60, 'kalt', ['a'], 120), ab('c', 'Anrichten', 5, 'hand', ['b'], 0)]) });
-    expect(abschnitt(plan, 'a', 'b').von).toBe(abschnitt(plan, 'a', 'a').bis);
+    const ruehren = abschnitt(plan, 'a', 'a');
+    expect(abschnitt(plan, 'a', 'b').von).toBe(ruehren.bis + ruehren.puffer);
   });
 
   it('rechnet Handarbeit auf die Portionen um, Ofenzeit nicht', () => {
@@ -193,7 +254,7 @@ describe('Plan im Einzelnen', () => {
   });
 
   it('sagt, bis wann ein verlinktes Rezept fertig sein muss', () => {
-    const plan = plane({ gaenge: abend([ab('a', 'Belegen', 10, 'hand', [], 0, { rezepte: ['teig01'] })]) });
+    const plan = plane({ gaenge: abend([ab('a', 'Belegen', 10, 'hand', [], 0, { rezepte: ['teig01'] })]), regeln: { pufferAnteil: 0 } });
     expect(hinweise(plan, 'verlinktes_rezept')).toEqual([{ art: 'verlinktes_rezept', gang: 'g', gericht: 'a', abschnitt: 'a', rezept: 'teig01', bis: uhr('19:50') }]);
   });
 

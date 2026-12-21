@@ -34,16 +34,19 @@ const nach = (p, q, abstand) => [p[0], q[0], q[1] - p[1] - abstand];
  * @param {object} [optionen]
  * @param {Set<string>} [optionen.folie] - Abschnitte, die statt im ausgeschalteten Ofen in Folie ruhen
  * @param {Set<string>} [optionen.locker] - Abschnitte, deren Ergebnis etwas länger warten darf
+ * @param {Map<string, number>} [optionen.puffer] - Minuten, um die eine Handarbeit länger dauern darf, je Abschnitt
  * @param {Set<string>} [optionen.ohne] - Regeln, die nicht gelten (REGEL_ARTEN), für die Begründung
  * @param {Set<string>} [optionen.stumm] - Abschnitte, die weder Hände noch Gerät brauchen, für die Begründung
  * @param {Set<string>} [optionen.geduldig] - Abschnitte, deren Ergebnis beliebig lange wartet, für die Begründung
  * @param {number} [optionen.knotenMax] - so viele Entscheidungen höchstens
  * @returns {{zeiten: ?Map<string, {von: number, bis: number}>, griffe: Array, bewiesen: boolean, knoten: number}}
+ *   `zeiten` samt Puffer: `bis` ist, wann der nächste Handgriff spätestens dran ist
  *   `bewiesen` nur ohne Plan: true, wenn alle Möglichkeiten durch sind; false, wenn `knotenMax` erreicht war
  */
 export function sucheAblauf(modell, regeln, {
   folie = new Set(),
   locker = new Set(),
+  puffer = new Map(),
   ohne = new Set(),
   stumm = new Set(),
   geduldig = new Set(),
@@ -57,11 +60,12 @@ export function sucheAblauf(modell, regeln, {
   const imOfen = gilt('ofen') ? laut.filter((s) => s.geraet === 'ofen' && !folie.has(s.id)) : [];
   const aufHerd = gilt('herd') ? laut.filter((s) => s.geraet === 'herd') : [];
   const eineHand = regeln.personen === 1;
+  const dauer = (s) => s.minuten + (puffer.get(s.id) ?? 0);
 
   // --- Zeitpunkte: Beginn jedes Abschnitts; ein eigenes Ende nur, wo ein Griff die Arbeit verlängern kann ---
   let anzahl = 1;
   const beginn = new Map(abschnitte.map((s) => [s.id, [anzahl++, 0]]));
-  const ende = new Map(abschnitte.map((s) => [s.id, arbeiten.includes(s) && s.unterbrechbar && gilt('haende') ? [anzahl++, 0] : [beginn.get(s.id)[0], s.minuten]]));
+  const ende = new Map(abschnitte.map((s) => [s.id, arbeiten.includes(s) && s.unterbrechbar && gilt('haende') ? [anzahl++, 0] : [beginn.get(s.id)[0], dauer(s)]]));
   const N = anzahl;
   const griffe = laut.flatMap((s) => s.griffe.map(({ art, griff }) => ({
     abschnitt: s,
@@ -97,12 +101,13 @@ export function sucheAblauf(modell, regeln, {
   const nachId = new Map(abschnitte.map((s) => [s.id, s]));
   const wartet = (s) => {
     if (geduldig.has(s.id)) return UNBEGRENZT / 2;
-    return locker.has(s.id) ? s.wartenLocker : s.warten;
+    // Wer schneller fertig ist, lässt den Puffer verstreichen. Die Lebensmittelsicherheit gilt auch dann.
+    return Math.min(locker.has(s.id) ? s.wartenLocker : s.warten, s.sicherBis - (puffer.get(s.id) ?? 0));
   };
   for (const s of abschnitte) {
     const a = beginn.get(s.id);
     const e = ende.get(s.id);
-    if (e[0] !== a[0]) immer.push(nach(a, e, s.minuten), nach(e, a, -(s.minuten + griffe.length * griffMinuten)));
+    if (e[0] !== a[0]) immer.push(nach(a, e, dauer(s)), nach(e, a, -(dauer(s) + griffe.length * griffMinuten)));
     if (s.serviert !== null) immer.push(nach(e, NULLPUNKT, -s.serviert), nach(NULLPUNKT, e, s.serviert - wartet(s)));
     for (const id of s.nach) immer.push(nach(ende.get(id), a, 0), nach(a, ende.get(id), -wartet(nachId.get(id))));
     if (gilt('vorlauf')) immer.push(nach(NULLPUNKT, a, modell.fruehestens));
@@ -217,8 +222,8 @@ export function sucheAblauf(modell, regeln, {
         const { sicher, offen } = unterbrechungen(nummern, stand);
         const a = beginn.get(s.id);
         const e = ende.get(s.id);
-        const kuerzest = nach(a, e, s.minuten + sicher * griffMinuten);
-        const laengst = nach(e, a, -(s.minuten + (sicher + offen) * griffMinuten));
+        const kuerzest = nach(a, e, dauer(s) + sicher * griffMinuten);
+        const laengst = nach(e, a, -(dauer(s) + (sicher + offen) * griffMinuten));
         if (erzwungen(D, kuerzest) && erzwungen(D, laengst)) continue;
         if (!setze(D, kuerzest) || !setze(D, laengst)) return false;
         neu = true;
@@ -328,13 +333,13 @@ export function sucheAblauf(modell, regeln, {
     return null;
   };
 
-  /** Eine Arbeit dauert genau so lange wie im Profil plus die Griffe, die sie unterbrechen. */
+  /** Eine Arbeit dauert genau so lange wie im Profil plus Puffer plus die Griffe, die sie unterbrechen. */
   const unklareLaenge = (D, stand) => {
     for (const s of arbeiten) {
       const nummern = griffFragen.get(s.id);
       const { sicher, offen } = unterbrechungen(nummern, stand);
       const { von, bis } = zeit(D, s);
-      if (offen === 0 || bis - von === s.minuten + sicher * griffMinuten) continue;
+      if (offen === 0 || bis - von === dauer(s) + sicher * griffMinuten) continue;
       const unklar = nummern.filter((i) => stand[i] > 0 && stand[i] & INNEN_BIT);
       return [ohneInnen(unklar), ...unklar.map((i, x) => ({ ...antwort(i, ANTWORT_INNEN), nichtInnen: unklar.slice(0, x) }))];
     }
