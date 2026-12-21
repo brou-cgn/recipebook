@@ -13,7 +13,7 @@ Regeln nach der ersten Abnahme: PR #3910 gemergt, alle fünf Proberezepte gesch�
 Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 gemergt; Paket 6, verlinkte Rezepte
 (Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: PR #3920 gemergt; Paket 6, schärfere Prüfung (Kühlschrank ohne Hände,
 Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Paket 6, Zeiten in Worten: PR #3922 gemergt; Paket 7, PR 1:
-Planer, Prüfer, Testmenü und Begründungen, Branch `claude/abendplaner-rechnen` (noch kein PR)).
+Planer, Prüfer, Testmenü und Begründungen, PR #3924 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -495,7 +495,7 @@ negativ). `gaenge`: `{ id, art, beginn, tischMinuten?, gerichte: [{ id, abschnit
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket 7, PR 1 | `src/utils/ablauf/` (Regeln, Modell, Suche, Begründung, Planer, Prüfer, Testmenü Wild), `src/utils/ablaufprofil/sicherheit.js` mit Vergleich in `konsistenz.test.js`, Tests | Branch `claude/abendplaner-rechnen` (noch kein PR) |
+| Paket 7, PR 1 | `src/utils/ablauf/` (Regeln, Modell, Suche, Begründung, Planer, Prüfer, Testmenü Wild), `src/utils/ablaufprofil/sicherheit.js` mit Vergleich in `konsistenz.test.js`, Tests | PR #3924 (offen, noch nicht gemergt; Branch `claude/abendplaner-rechnen`, Commit 99ccc76) |
 | Paket 7, PR 2 | Puffer, Auswege, zwei weitere Testmenüs | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
