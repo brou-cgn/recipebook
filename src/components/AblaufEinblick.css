@@ -1,0 +1,123 @@
+/* Diagnose in „Ablauf prüfen“, nur für Admins (AblaufEinblick.js, Abendplaner Paket 6). Aufbau wie der
+   Weinprofil-Einblick, eigene Klassen. Farben nur über Tokens; Textfarben auf p und span mit mindestens
+   0-1-1 (darkTextPolicy). */
+
+.ablauf-einblick {
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.ablauf-einblick-schalter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.15rem;
+  border: none;
+  background: none;
+  color: var(--color-brand);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ablauf-einblick-schalter:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.ablauf-einblick-pfeil {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.ablauf-einblick-pfeil--offen {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ablauf-einblick-pfeil {
+    transition: none;
+  }
+}
+
+.ablauf-einblick-inhalt {
+  padding: 0.25rem 0 0.5rem;
+  font-size: 0.9rem;
+  color: var(--color-text-body);
+}
+
+.ablauf-einblick-werte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0 0 0.75rem;
+}
+
+.ablauf-einblick-wert {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ablauf-einblick-wert dt {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.ablauf-einblick-wert dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-text-strong);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ablauf-einblick-fehlversuch {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--color-bad-text);
+  border-radius: 12px;
+}
+
+.ablauf-einblick .ablauf-einblick-titel {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.ablauf-einblick .ablauf-einblick-zeile {
+  margin: 0 0 0.25rem;
+  color: var(--color-text-body);
+  overflow-wrap: anywhere;
+}
+
+.ablauf-einblick-zeile code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85em;
+}
+
+.ablauf-einblick .ablauf-einblick-nebensache {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.ablauf-einblick-aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.ablauf-einblick .ablauf-einblick-status {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-body);
+}

@@ -15,11 +15,13 @@ const NACHTRAGEN_TIMEOUT_MS = 550000;
 
 /**
  * @param {string[]} recipeIds - 1 bis 20 Rezept-IDs
+ * @param {{fehlversucheWiederholen?: boolean}} [optionen] - nur für Admins (Diagnose): auch einen Inhalt
+ *   schätzen, dessen letzte Antwort verworfen wurde; die Function lehnt es für andere Rollen ab
  * @returns {Promise<{profile: Object, uebersprungen: string[], fehlgeschlagen: string[], fehlerGruende: Object}>}
  */
-export async function schaetzeAblaufprofile(recipeIds) {
+export async function schaetzeAblaufprofile(recipeIds, { fehlversucheWiederholen = false } = {}) {
   const callable = httpsCallable(functions, 'generateAblaufprofile', { timeout: SCHAETZEN_TIMEOUT_MS });
-  const ergebnis = await callable({ recipeIds });
+  const ergebnis = await callable(fehlversucheWiederholen ? { recipeIds, fehlversucheWiederholen: true } : { recipeIds });
   return ergebnis?.data || { profile: {}, uebersprungen: [], fehlgeschlagen: [], fehlerGruende: {} };
 }
 

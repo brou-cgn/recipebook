@@ -187,6 +187,8 @@ test('pflichtGruppen: frische Zutaten der Gruppe ja, Fehlalarme nein', () => {
   assert.deepEqual(gruppen('100 g saure Sahne', '50 g Crème double'), ['sahne']);
   assert.deepEqual(gruppen({text: '300 g Putenbrust'}, '150 ml Sahne'), ['gefluegel', 'sahne']);
   assert.deepEqual(gruppen('500 g Hähnchenbrust, gewürzt'), ['gefluegel']);
+  assert.deepEqual(gruppen('1 Gänsebrust', '2 EL Gänseschmalz'), ['gefluegel']); // Fleisch zählt weiter
+  assert.deepEqual(gruppen('4 Entenkeulen'), ['gefluegel']);
 
   for (const zeile of [
     '1 Bund Petersilie, gehackt', '50 g gehackte Mandeln', '2 EL Fischsauce', '500 ml Hühnerbrühe',
@@ -194,6 +196,9 @@ test('pflichtGruppen: frische Zutaten der Gruppe ja, Fehlalarme nein', () => {
     '250 g Muschelnudeln', '200 ml Kokossahne', '200 ml Hafersahne', '1 TL Sahnemeerrettich', '4 Eier',
     '200 g Puderzucker', '1 Zitrone, Schale', '2 TL Hähnchengewürz', '1 Zwiebel', '3 Kartoffeln',
     'Salz, Pfeffer', '50 g Studentenfutter',
+    // Ausgelassenes Fett ist kein Geflügel (Kirsch-Rotkohl, Abnahme PR 3)
+    '2 EL Gänseschmalz', '1 EL Entenschmalz', '2 EL Gänsefett', 'Entenfett', '1 EL Hühnerfett',
+    '2 EL Geflügelschmalz', '2 EL Butterschmalz', '200 ml fettarme Milch',
   ]) {
     assert.deepEqual(gruppen(zeile), [], zeile);
   }
@@ -286,12 +291,18 @@ test('pruefeAblaufprofil: ungültige Antworten werden verworfen, nicht geraten',
     [mit(0, {quelle: 'ki'}), 'quelle'],
     [mit(2, {id: 'mari'}), 'id_doppelt'],
     [mit(0, {nach: ['ofen']}), 'schleife'],
-    [mit(2, {schritte: [2]}), 'schritt_fehlt'],
-    [mit(2, {empfindlich: []}), 'gruppe_fehlt'],
   ];
   for (const [roh, fehler] of faelle) {
     assert.deepEqual(pruefeAblaufprofil(roh, REZEPT), {fehler}, `${fehler}: ${JSON.stringify(roh)}`);
   }
+  // Mit Angabe, was fehlt, damit ein Fehlversuch zeigt, woran es lag.
+  assert.deepEqual(pruefeAblaufprofil(mit(2, {schritte: [2]}), REZEPT), {fehler: 'schritt_fehlt', detail: [3]});
+  assert.deepEqual(pruefeAblaufprofil(mit(2, {empfindlich: []}), REZEPT), {fehler: 'gruppe_fehlt', detail: ['sahne']});
+  const ohneZwei = antwort();
+  ohneZwei.abschnitte.forEach((abschnitt) => {
+    abschnitt.empfindlich = [];
+  });
+  assert.deepEqual(pruefeAblaufprofil(ohneZwei, REZEPT), {fehler: 'gruppe_fehlt', detail: ['gefluegel', 'sahne']});
   assert.deepEqual(pruefeAblaufprofil(antwort(), {...REZEPT, steps: [{type: 'heading', text: 'Nur Titel'}]}), {fehler: 'keine_schritte'});
 });
 

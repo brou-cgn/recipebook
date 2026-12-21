@@ -8,7 +8,7 @@ Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ a
 PR #3899 gemergt; Paket 4, PR 1: Link-Erkennung, PR #3900 gemergt; Paket 5, PR 1: Nutzungszähler, PR #3901
 gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, PR #3903 gemergt; Paket 4, PR 2: Teilen-Dialog,
 PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 gemergt; Paket 4 umgesetzt, Abnahme
-und Löschen des Altbestands offen).
+und Löschen des Altbestands offen; Paket 6, Diagnose nach dem ersten echten Lauf: PR #3905 gemergt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -47,14 +47,16 @@ entschieden und umgesetzt ist.
 
 ```
 ki:          { abschnitte, inputHash, portionenBasis, schemaVersion, modell, modellAntwort, erstelltAm } // nur die Schätzung (PR 2)
-fehlversuch: { inputHash, schemaVersion, fehler, modell, modellAntwort, am } | null                  // letzte verworfene Antwort (PR 2)
+fehlversuch: { inputHash, schemaVersion, fehler, detail, antwortText, modell, modellAntwort, am } | null // letzte verworfene Antwort (PR 2, detail und antwortText seit der Diagnose)
 autor:       { abschnitte, inputHash, portionenBasis, schemaVersion, bestaetigtVon, bestaetigtAm }      // nur „Ablauf prüfen“ (PR 3)
 ```
 
 `fehlversuch` hält fest, dass genau dieser Rezeptinhalt schon einmal geschätzt und die Antwort verworfen
-wurde (`fehler`: Code aus `pruefeAblaufprofil` oder `json`). Solange `inputHash` und `schemaVersion` passen,
-schätzt `generateAblaufprofile` nicht erneut; `backfillAblaufprofile` nur mit `fehlversucheWiederholen: true`
-(etwa nach einer Verbesserung des Prompts). Eine gültige Schätzung setzt `fehlversuch` auf `null`.
+wurde (`fehler`: Code aus `pruefeAblaufprofil` oder `json`; `detail`: was fehlte, bei `schritt_fehlt` die
+Schrittnummern, bei `gruppe_fehlt` die Gruppen, sonst `null`; `antwortText`: die Antwort, gekürzt auf
+20 000 Zeichen, `null` ohne Text). Solange `inputHash` und `schemaVersion` passen, schätzt
+`generateAblaufprofile` nicht erneut, außer für Admins mit `fehlversucheWiederholen: true` (Diagnose);
+`backfillAblaufprofile` nur mit `fehlversucheWiederholen: true` (etwa nach einer Verbesserung des Prompts). Eine gültige Schätzung setzt `fehlversuch` auf `null`.
 Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der nächste Aufruf versucht es erneut.
 
 ### Abschnitt (höchstens 15 je Profil)
@@ -81,8 +83,8 @@ Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der
 `pruefeAblaufprofil(antwort, rezept)` liefert die bereinigten Abschnitte oder einen Fehlercode und
 verwirft dann das ganze Profil: `keine_schritte`, `aufbau`, `anzahl`, `id`, `kurz`, `schritte`, `minuten`,
 `haende`, `betreuung`, `geraet`, `grad`, `heizart`, `nach`, `warten`, `vorab`, `griff`, `griff_mit_haenden`,
-`empfindlich`, `quelle`, `id_doppelt`, `schleife`, `schritt_fehlt`, `gruppe_fehlt`. Unbekannte Felder
-fallen weg. Danach setzt der Code Betreuung, Grad und Heizart, die Quelle und die Wartegrenze (siehe oben).
+`empfindlich`, `quelle`, `id_doppelt`, `schleife`, `schritt_fehlt`, `gruppe_fehlt`; bei den letzten beiden
+nennt `detail`, was fehlt. Unbekannte Felder fallen weg. Danach setzt der Code Betreuung, Grad und Heizart, die Quelle und die Wartegrenze (siehe oben).
 
 ### Fingerabdruck (`inputHash`)
 
@@ -97,7 +99,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Modell-Fix (aus Paket 3 vorgezogen) | `GEMINI_MODEL` `gemini-3.5-flash-lite`, keine Sampling-Parameter, Modell aus der Antwort speichern | PR #3894 gemergt 21.12.2026 (Merge 2df70b1). Paket 3 (Vergleich an echten Importen, Importmodell `gemini-3.8-flash`, `modellAntwort`, Warnung in der Recalc-Mail): PR #3896 gemergt 21.12.2026 (Merge 016e21f), Deploy-Lauf 2259 erfolgreich |
 | Paket 6, PR 1 | Tracker, CLAUDE.md, Schema, strenge Prüfung, Hash, Sicherheitsgrenzen, Firestore-Regel, Tests | PR #3895 gemergt 21.12.2026 (Merge 36c7c5d), Deploy-Lauf 2258 erfolgreich (Branch `claude/ablaufprofil-schema`, Commit 3ef14b9) |
 | Paket 6, PR 2 | Callable zum Schätzen (ab Rolle `edit`, Sichtbarkeit, Tageslimit je Rezept, fail closed, höchstens 20 Rezepte je Aufruf, 4 gleichzeitig, überspringt Rezepte mit geltendem Profil), Prompt mit festem Antwortschema, Nachtrag für Admins wie `backfillWeinprofile`, Profil mit dem Rezept löschen, Namen in `functions/index.exportNames.test.js`, `security.md` | PR #3898 gemergt 21.12.2026 (Merge 11a399e), Deploy-Lauf 2261 erfolgreich (Branch `claude/ablaufprofil-schaetzen`, Commit 0cae0fb) |
-| Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); „Ablauf schätzen“ auf Wunsch; alte Minuten als Vorschlag nach einer Rezeptänderung; „Ablaufprofile nachtragen“ für Admins in Einstellungen › KI; Texte de/en/fr | PR #3899 gemergt 21.12.2026 (Merge ee398ed), Deploy-Lauf 2262 (Branch `claude/ablauf-pruefen`, Commit f8f9814) |
+| Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); „Ablauf schätzen“ auf Wunsch; alte Minuten als Vorschlag nach einer Rezeptänderung; „Ablaufprofile nachtragen“ für Admins in Einstellungen › KI; Texte de/en/fr | PR #3899 gemergt 21.12.2026 (Merge ee398ed), Deploy-Lauf 2262 erfolgreich (Branch `claude/ablauf-pruefen`, Commit f8f9814) |
+| Paket 6, Diagnose | Nach dem ersten echten Lauf: Gänse- und Entenschmalz zählen nicht mehr als Geflügel; Fehlversuch mit `detail` und gekürzter Antwort; „Diagnose (nur Admins)“ in „Ablauf prüfen“ mit Grund, „Erneut schätzen“ (`fehlversucheWiederholen`, nur Admin) und „Für Abnahme kopieren“ | PR #3905 (offen, noch nicht gemergt; Branch `claude/ablauf-diagnose`, Commit d112dc0) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
@@ -160,6 +163,26 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Screenshot-Bildschirm `rezept-ablauf-pruefen` in `scripts/screenshots/capture.js` (legt das Profil der Linsensuppe
   selbst an und löscht es danach).
 
+### Umsetzungsnotiz Diagnose (21.12.2026)
+
+- Erster echter Lauf (Eigentümer, Kirsch-Rotkohl mit Vanille): verworfen mit `gruppe_fehlt`, Modell
+  `gemini-3.5-flash-lite`. Gemini hat das Antwortschema also angenommen (HTTP 200, gültiges JSON; Offen 3 zur
+  Hälfte erledigt). Wahrscheinliche Ursache ein Fehlalarm der Zutatenprüfung: `pflichtGruppen` hielt Gänse- und
+  Entenschmalz (auch Gänse- und Entenfett, Geflügelschmalz) für Geflügel, die KI zu Recht nicht. Welche Zeile im
+  Rezept steht, ist nicht bestätigt; ohne `detail` sagte der Fehlversuch nicht, welche Gruppe fehlte.
+- Behoben in `ZUTATEN_AUSNAHMEN`: ausgelassenes Fett nur zusammen mit der Tierart (`gänseschmalz`, `entenfett` …),
+  damit „fettarm“ und „Butterschmalz“ nichts auslösen; Gänsebrust und Entenkeulen zählen weiter.
+- Fehlversuch mit `detail` und `antwortText` (siehe Spezifikation), damit der nächste Fehlschlag ohne Rätselraten
+  erklärbar ist.
+- `src/components/AblaufEinblick.js` (deutsch, in `NUR_DEUTSCH`): „Diagnose (nur Admins)“ unter den Abschnitten bzw.
+  unter dem Hinweis. Zeigt, welcher Teil gilt, Modell und Zeitpunkt von Schätzung und Bestätigung, den letzten
+  Fehlversuch mit Klartext, Code und Detail (aufgeklappt, wenn er zum aktuellen Stand gehört). „Erneut schätzen“
+  nur bei einem Fehlversuch zum aktuellen Stand; danach lädt das Sheet das Profil neu, damit ein neuer Grund
+  sichtbar wird. „Für Abnahme kopieren“ legt Rezept (Titel, Portionen, `kochdauer`, Zutaten und Schritte wie
+  gespeichert), `inputHash`, geltenden Teil, `ki`, `autor` und `fehlversuch` als eine Zeile JSON in die
+  Zwischenablage (`src/utils/ablaufprofil/einblick.js`). Das ist der Weg, auf dem die gegengelesenen Profile für
+  PR 4 in die Tests kommen.
+
 ## Offen
 
 1. **Die fünf Rezepttexte** für den Probelauf (Rehrücken nach Alfred Biolek, Fächerkartoffeln mit
@@ -167,10 +190,9 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    Rezepte liegen nur in Firestore. Der Prompt aus PR 2 ist nur an Testdaten geprüft; gebraucht für den
    ersten echten Lauf und für PR 4.
 2. **PR 4 braucht den Eigentümer:** etwa ein bis zwei Stunden, um 15 bis 20 Profile gegenzulesen.
-3. **Nicht gegen die echte Gemini-API geprüft** (kein API-Schlüssel in der Session): ob das Antwortschema
-   (`nullable` bei Listenwerten, `propertyOrdering`) angenommen wird und wie oft Antworten die Prüfung
-   bestehen. Erster Test: `generateAblaufprofile` für die fünf Rezepte, danach `fehlversuch` in
-   `ablaufprofile` ansehen.
+3. **Gegen die echte Gemini-API nur zur Hälfte geprüft:** Das Antwortschema wird angenommen (erster Lauf am
+   21.12.2026, siehe Umsetzungsnotiz Diagnose). Offen ist, wie oft Antworten die Prüfung bestehen. Nach dem
+   Merge der Diagnose die fünf Rezepte erneut schätzen; Gründe stehen dann in „Diagnose (nur Admins)“.
 4. **Für den Planer (spätere Pakete):** Vorheizen, Warmhalten bei mindestens 60 °C (laut BfR beliebig
    lange, das Schema kennt nur „ungekühlt“), zwei Bleche bei mehr Portionen, Ofen mit zwei Temperaturen.
 5. **Restrisiko Lesen:** Wie bei `rezeptUebersetzungen` liest, wer die ID eines privaten Rezepts kennt,
@@ -187,8 +209,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 
 - `functions/shared/ablaufprofil.js`: Listen, `SICHERHEIT`, `pruefeAblaufprofil`, `ablaufInputHash`, `geltenderTeil`, `hatFehlversuch`, Prompt und Antwortschema
 - `functions/handlers/ablaufprofil.js`: `generateAblaufprofile`, `backfillAblaufprofile`, `bestaetigeAblaufprofil`, `loescheAblaufprofil`
-- `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`; `anzeige.js` (Texte, Vorschläge), `callables.js`, `laden.js`
-- `src/components/AblaufPruefen.js`, `src/components/UntenSheet.js`, Texte `src/i18n/texte/ablauf.js`
+- `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`; `anzeige.js` (Texte, Vorschläge), `einblick.js` (Diagnose, Abnahme-JSON), `callables.js`, `laden.js`
+- `src/components/AblaufPruefen.js`, `src/components/AblaufEinblick.js` (Diagnose, nur Admins), `src/components/UntenSheet.js`, Texte `src/i18n/texte/ablauf.js`
 - `functions/shared/geminiConfig.js`: `GEMINI_MODELLE`, `modellFuer`, `denkEinstellung`, `antwortendesModell`
 - Vorbild: `functions/shared/weinprofil.js`, `functions/handlers/weinbegleitung.js` (`generateWeinprofile`, `backfillWeinprofile`)
 - `functions/shared/kochdauer.js`, `src/utils/kochdauer.js`: `kochdauer` (bleibt unverändert)

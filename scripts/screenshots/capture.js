@@ -68,6 +68,17 @@ function ablaufprofilLinsensuppe() {
   };
 }
 
+/** Linsensuppe ohne geltenden Teil, mit verworfener Schätzung zum aktuellen Stand (Diagnose für Admins). */
+function ablaufFehlversuchLinsensuppe() {
+  const { ki } = ablaufprofilLinsensuppe();
+  return {
+    fehlversuch: {
+      inputHash: ki.inputHash, schemaVersion: ki.schemaVersion, fehler: 'gruppe_fehlt', detail: ['gefluegel'],
+      antwortText: '{"abschnitte":[]}', modell: 'testdaten', modellAntwort: null, am: Date.UTC(2026, 11, 21, 14, 30),
+    },
+  };
+}
+
 /** Platzhalter-Flaschenfoto im Hochformat mit eigener Farbe und Aufschrift (Weine nur für einzelne Bildschirme). */
 function flaschenFoto(farbe, text) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1000" viewBox="0 0 300 1000">
@@ -570,6 +581,22 @@ const SCREENS = [
         await page.getByRole('button', { name: 'Ablauf prüfen' }).click();
         await page.getByRole('list', { name: 'Abschnitte' }).waitFor();
         await page.getByRole('textbox', { name: 'Minuten für „Gemüse würfeln“' }).fill('12');
+        await pause(page, 600);
+        await shot();
+      } finally {
+        await deleteDoc('ablaufprofile/rezept-linsensuppe');
+      }
+    },
+  },
+  {
+    // Verworfene Schätzung: Hinweis und „Diagnose (nur Admins)“ mit Grund (die Testperson ist Admin)
+    name: 'rezept-ablauf-diagnose',
+    run: async (page, shot) => {
+      await setDoc('ablaufprofile/rezept-linsensuppe', ablaufFehlversuchLinsensuppe());
+      try {
+        await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+        await page.getByRole('button', { name: 'Ablauf prüfen' }).click();
+        await page.getByRole('region', { name: 'Diagnose' }).getByText('Fehlt: Geflügel').waitFor();
         await pause(page, 600);
         await shot();
       } finally {
