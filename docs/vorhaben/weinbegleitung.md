@@ -414,7 +414,7 @@ stammen also schon von diesem Modell, obwohl `modell` den alten Namen trägt. Je
 `gemini-3.5-flash-lite` in `functions/shared/geminiConfig.js`, `temperature` ist aus der Anfrage entfernt
 (für dieses Modell abgekündigt), und `modell` speichert das Modell aus `modelVersion` der Antwort. Vorhandene
 Profile bleiben gültig: Der Hash und `istAktuellesWeinprofil` hängen nicht am Modell, es wird nichts neu
-geschätzt. PR #3894 (offen, Branch `claude/gemini-modell-festlegen`, Commit cac865a).
+geschätzt. PR #3894 gemergt 21.12.2026 (Merge 2df70b1), deployt mit Lauf 2257.
 
 ## Offen
 
