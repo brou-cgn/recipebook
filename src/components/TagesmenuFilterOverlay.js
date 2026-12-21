@@ -5,6 +5,7 @@ import { useListenwerte, useTexte } from '../contexts/SpracheContext';
 import useListenName, { useListenNamenSuche, passtZurSuche } from '../hooks/useListenName';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import tagesmenuTexte from '../i18n/texte/tagesmenu';
+import { suchText } from '../utils/suchText';
 
 const DEBOUNCE_DELAY_MS = 200;
 // Delay in ms before auto-focusing the input – gives the slide-up animation
@@ -110,7 +111,7 @@ function TagesmenuFilterOverlay({
   const orderedListPills = useMemo(() => {
     let lists = interactiveLists || [];
     if (debouncedTerm) {
-      const lower = debouncedTerm.toLowerCase();
+      const lower = suchText(debouncedTerm);
       lists = lists.filter((l) => passtZurSuche(listenNamenSuche(l), lower));
     }
     const active = lists.filter((l) => l.id === selectedListId);

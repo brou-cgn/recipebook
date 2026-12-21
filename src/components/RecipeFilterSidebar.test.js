@@ -133,6 +133,12 @@ describe('RecipeFilterSidebar', () => {
     expect(screen.getByRole('button', { name: /Filter zurücksetzen/i })).toBeInTheDocument();
   });
 
+  test('die Suche ignoriert Umlaute und Akzente bei den Filter-Pills', () => {
+    renderSidebar({ searchTerm: 'thailandisch' });
+    expect(screen.getByRole('button', { name: 'Thailändische Küche' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Japanische Küche' })).not.toBeInTheDocument();
+  });
+
   test('calls onSearchChange when typing in the search input', () => {
     const onSearchChange = jest.fn();
     renderSidebar({ onSearchChange });

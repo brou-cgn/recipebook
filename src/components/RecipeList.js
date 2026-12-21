@@ -22,6 +22,7 @@ import ChevronRightIcon from './icons/ChevronRightIcon';
 import useLangerDruck from '../hooks/useLangerDruck';
 import useRezeptHinweis from '../hooks/useRezeptHinweis';
 import rezeptvorschauTexte from '../i18n/texte/rezeptvorschau';
+import { suchText } from '../utils/suchText';
 
 const TUTORIAL_WEAVE_INTERVAL = 4;
 // Ab so vielen Rezepten zeigt die alphabetische Übersicht die Buchstabenleiste (bei wenigen lohnt kein Index)
@@ -433,11 +434,12 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
 
     // Filter by search term
     if (searchTerm && searchTerm.trim()) {
-      const lowerSearchTerm = searchTerm.toLowerCase();
+      // Akzente zählen nicht: „creme“ findet „Crème Brûlée“ (suchText.js)
+      const suche = suchText(searchTerm.trim());
       filteredGroups = filteredGroups.filter(group => {
         // Search in any recipe title within the group
         return group.allRecipes.some(recipe =>
-          titelFassungen(recipe, inhalteUebersetzen).some(titel => titel.toLowerCase().includes(lowerSearchTerm))
+          titelFassungen(recipe, inhalteUebersetzen).some(titel => suchText(titel).includes(suche))
         );
       });
     }

@@ -4,6 +4,7 @@ import startseiteTexte from '../i18n/texte/startseite';
 import gruppenTexte from '../i18n/texte/gruppen';
 import { listenAnzeigeName } from '../utils/fuerDichEntdeckt';
 import { namenFassungen, uebersetzterText } from '../i18n/textUebersetzung';
+import { suchText } from '../utils/suchText';
 
 /**
  * Anzeigename einer Liste in der geltenden Sprache (Mehrsprachigkeit PR 6p, PR 6s, PR 6u): die Systemliste
@@ -49,7 +50,10 @@ export function useListenNamenSuche() {
 
 /**
  * @param {string[]} fassungen - aus useListenNamenSuche
- * @param {string} suche - bereits kleingeschrieben
+ * @param {string} suche - Suchbegriff; Groß-/Kleinschreibung und Akzente zählen nicht (suchText.js)
  * @returns {boolean}
  */
-export const passtZurSuche = (fassungen, suche) => fassungen.some((name) => name.toLowerCase().includes(suche));
+export const passtZurSuche = (fassungen, suche) => {
+  const s = suchText(suche);
+  return fassungen.some((name) => suchText(name).includes(s));
+};
