@@ -4,12 +4,11 @@ import {
   isInstagramUrl,
   importInstagramReel,
   importRecipeFromUrl,
-  captureWebsiteScreenshot,
   normalizeImportedUrl,
 } from './webImportService';
-import { erkenneLink } from './linkQuelle';
+import { erkenneLink, zerlegeEingabe } from './linkQuelle';
 import { buildRecipeFromAiResult } from './ocrParser';
-import { recognizeRecipeWithAI, scanRecipesWithAI } from './aiOcrService';
+import { recognizeRecipeWithAI, scanRecipesWithAI, processHtmlWithGemini } from './aiOcrService';
 
 // Max number of images processed at the same time during a multi-image
 // import/scan. Images are independent OCR calls, so processing several in
@@ -30,27 +29,31 @@ const BATCH_CONCURRENCY = 3;
 // closed before the call returns. See RecipeImportQueueContext for how
 // jobMeta is threaded through.
 export async function runWebImport(normalizedUrl, authorId, onProgress, jobMeta) {
-  let result;
+  const { result, linkUrl } = await importiereLink(normalizedUrl, onProgress, jobMeta);
+  return buildRecipeFromAiResult(result, authorId, linkUrl);
+}
+
+// Ein Link durch die Kette des Web-Imports, für runWebImport und den Link im
+// Teilen-Dialog (runUniversalImport). Liefert das Ergebnis der KI und den Link,
+// der ins Rezept kommt.
+async function importiereLink(normalizedUrl, onProgress, jobMeta) {
   // Textimport-Seiten (recipeImportPage?token=…) laufen nach 10 Minuten ab –
   // als Rezept-Link taugen sie nicht. Dort zählt nur die beim Import
   // mitgegebene Quelle (result.sourceUrl), sonst bleibt der Link leer.
-  let linkUrl = normalizedUrl;
-
   if (isInstagramUrl(normalizedUrl)) {
     // Instagram path (post, reel, or IGTV) – extract caption and page text with Puppeteer + Gemini
-    result = await importInstagramReel(normalizedUrl, onProgress, jobMeta);
+    const result = await importInstagramReel(normalizedUrl, onProgress, jobMeta);
     // Als Rezept-Link die Grundform des Beitrags, ohne Nutzernamen und Anhänge wie ?igsh= (linkQuelle.js, Tech-Check P42)
-    linkUrl = erkenneLink(normalizeImportedUrl(normalizedUrl))?.url || normalizedUrl;
-  } else if (isRecipeImportPageUrl(normalizedUrl)) {
-    // Direct HTML parsing path – no screenshot or AI needed
-    result = await parseRecipeImportPage(normalizedUrl, onProgress, jobMeta);
-    linkUrl = result.sourceUrl || '';
-  } else {
-    // Multi-step import: JSON-LD → Text+Gemini → Screenshot+Vision
-    result = await importRecipeFromUrl(normalizedUrl, onProgress, jobMeta);
+    return { result, linkUrl: erkenneLink(normalizeImportedUrl(normalizedUrl))?.url || normalizedUrl };
   }
-
-  return buildRecipeFromAiResult(result, authorId, linkUrl);
+  if (isRecipeImportPageUrl(normalizedUrl)) {
+    // Direct HTML parsing path – no screenshot needed
+    const result = await parseRecipeImportPage(normalizedUrl, onProgress, jobMeta);
+    return { result, linkUrl: result.sourceUrl || '' };
+  }
+  // Multi-step import: JSON-LD → Text+Gemini → Screenshot+Vision
+  const result = await importRecipeFromUrl(normalizedUrl, onProgress, jobMeta);
+  return { result, linkUrl: normalizedUrl };
 }
 
 function mergeUniversalAiResults(results) {
@@ -105,77 +108,42 @@ function mergeUniversalAiResults(results) {
 // merged recipe. Passed as the `run` function to enqueueImportJob() from
 // UniversalImportModal, and reconstructed identically on restart.
 //
+// Link und Text teilt zerlegeEingabe (linkQuelle.js, Paket 4) auf: Ein Link mit
+// kurzem Begleittext läuft durch die Kette des Web-Imports wie in runWebImport
+// (Instagram, JSON-LD, Seitentext, erst zuletzt ein Bildschirmfoto). Ein langer
+// Text geht als Text an die KI, nicht als Bild (Tech-Check P41); ein Link darin
+// wird nur als Quelle gespeichert.
+//
 // jobMeta ({jobId, authorId}) lets the underlying Cloud Function call write
 // its result directly to the queued temp recipe document, so the import
 // survives this tab being closed mid-run. That's only safe when exactly one
-// content leg (url XOR text XOR images) was submitted — with several legs,
+// content leg (link XOR text XOR images) was submitted — with several legs,
 // the final recipe only exists after mergeUniversalAiResults() below runs
 // client-side, so soleLegMeta stays null and none of them finalize the job.
-export async function runUniversalImport({ images, text, url }, onProgress, jobMeta) {
+export async function runUniversalImport({ images = [], text = '', url = '' }, onProgress, jobMeta) {
+  const eingabe = zerlegeEingabe({ url: normalizeImportedUrl(url), text });
   const results = [];
-  const legCount = (url.trim() ? 1 : 0) + (text.trim() ? 1 : 0) + (images.length > 0 ? 1 : 0);
+  const legCount = (eingabe.abrufen ? 1 : 0) + (eingabe.text ? 1 : 0) + (images.length > 0 ? 1 : 0);
   const soleLegMeta = legCount === 1 ? jobMeta : null;
+  let linkUrl = eingabe.quelle;
 
-  if (url.trim()) {
-    const screenshotBase64 = await captureWebsiteScreenshot(url.trim(), (prog) => {
-      onProgress(Math.round(prog * 0.5), 'Lade Website...');
-    });
-    onProgress(50, 'Analysiere Website...');
+  if (eingabe.abrufen) {
+    onProgress(0, 'Lade Website...');
     try {
-      const result = await recognizeRecipeWithAI(screenshotBase64, {
-        language: 'de',
-        provider: 'gemini',
-        onProgress: (prog) => onProgress(50 + Math.round(prog * 0.5)),
-        jobMeta: soleLegMeta,
-      });
-      results.push(result);
+      const link = await importiereLink(normalizeImportedUrl(eingabe.abrufen), onProgress, soleLegMeta);
+      results.push(link.result);
+      linkUrl = link.linkUrl;
     } catch (err) {
-      results.push({ error: err.message });
+      results.push({ error: err.message, fehler: err });
     }
   }
 
-  if (text.trim()) {
+  if (eingabe.text) {
     onProgress(0, 'Analysiere Text...');
-    // Create a simple canvas image with the text for Gemini to extract from
-    const canvas = document.createElement('canvas');
-    canvas.width = 800;
-    canvas.height = Math.min(4000, Math.max(600, text.split('\n').length * 24 + 80));
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#000000';
-    ctx.font = '18px Arial, sans-serif';
-    const lines = text.split('\n');
-    let y = 40;
-    for (const line of lines) {
-      const words = line.split(' ');
-      let currentLine = '';
-      for (const word of words) {
-        const testLine = currentLine + (currentLine ? ' ' : '') + word;
-        if (ctx.measureText(testLine).width > 760 && currentLine) {
-          ctx.fillText(currentLine, 20, y);
-          y += 26;
-          currentLine = word;
-        } else {
-          currentLine = testLine;
-        }
-      }
-      if (currentLine) {
-        ctx.fillText(currentLine, 20, y);
-        y += 26;
-      }
-    }
-    const textImageBase64 = canvas.toDataURL('image/png');
     try {
-      const result = await recognizeRecipeWithAI(textImageBase64, {
-        language: 'de',
-        provider: 'gemini',
-        onProgress: (prog) => onProgress(prog),
-        jobMeta: soleLegMeta,
-      });
-      results.push(result);
+      results.push(await processHtmlWithGemini(eingabe.text, 'de', onProgress, soleLegMeta, eingabe.quelle));
     } catch (err) {
-      results.push({ error: err.message });
+      results.push({ error: err.message, fehler: err });
     }
   }
 
@@ -239,8 +207,11 @@ export async function runUniversalImport({ images, text, url }, onProgress, jobM
     results.push(...imageResults);
   }
 
+  // Nur ein Weg und der ist gescheitert: dessen Fehler weitergeben, nicht den allgemeinen
+  if (legCount === 1 && results[0]?.fehler) throw results[0].fehler;
+
   const merged = mergeUniversalAiResults(results);
-  return buildRecipeFromAiResult(merged, '', url.trim());
+  return buildRecipeFromAiResult(merged, '', linkUrl);
 }
 
 // Runs AI OCR on a batch of images and returns the merged recipe. Passed as

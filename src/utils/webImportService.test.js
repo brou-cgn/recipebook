@@ -19,16 +19,6 @@ jest.mock('./ocrParser', () => ({
   extractKulinarikFromTags: jest.fn().mockReturnValue([]),
 }));
 
-// Mock canvas API since jsdom does not implement it
-HTMLCanvasElement.prototype.getContext = jest.fn().mockReturnValue({
-  fillStyle: '',
-  fillRect: jest.fn(),
-  fillText: jest.fn(),
-  measureText: jest.fn().mockReturnValue({ width: 0 }),
-  font: '',
-});
-HTMLCanvasElement.prototype.toDataURL = jest.fn().mockReturnValue('data:image/png;base64,mockcanvas');
-
 import {
   captureWebsiteScreenshot,
   isRecipeImportPageUrl,
@@ -251,17 +241,6 @@ describe('parseRecipeImportPage', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    // Reset canvas mocks
-    HTMLCanvasElement.prototype.getContext.mockReturnValue({
-      fillStyle: '',
-      fillRect: jest.fn(),
-      fillText: jest.fn(),
-      measureText: jest.fn().mockReturnValue({ width: 0 }),
-      font: '',
-    });
-    HTMLCanvasElement.prototype.toDataURL.mockReturnValue('data:image/png;base64,mockcanvas');
-    recognizeRecipeWithAI.mockResolvedValue(mockAiResult);
-    // Also mock processHtmlWithGemini so HTML-content tests succeed by default
     processHtmlWithGemini.mockResolvedValue(mockAiResult);
     parseOcrText.mockReturnValue({
       title: 'Fallback Rezept',
@@ -335,7 +314,7 @@ ${withJsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
     }
   });
 
-  test('calls AI with text from JSON-LD description', async () => {
+  test('schickt den Text aus der JSON-LD-Beschreibung als Text an die KI (Tech-Check P44)', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       text: jest.fn().mockResolvedValue(buildHtml()),
@@ -343,11 +322,22 @@ ${withJsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
 
     await parseRecipeImportPage('https://example.com/recipeImportPage?token=abc');
 
-    // AI should have been called with a canvas image and German language
-    expect(recognizeRecipeWithAI).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ language: 'de', provider: 'gemini' }),
-    );
+    expect(processHtmlWithGemini).toHaveBeenCalledWith('Spaghetti Carbonara\nZutaten\n400g Spaghetti', 'de', null);
+    expect(recognizeRecipeWithAI).not.toHaveBeenCalled();
+  });
+
+  test('ein Text von 3.000 Zeichen kommt vollständig bei der KI an', async () => {
+    const schritte = Array.from({ length: 40 }, (_, i) => `${i + 1}. Schritt mit genug Worten, damit die Zeile umbricht.`);
+    const langerText = `Zutaten\n${schritte.join('\n')}`.padEnd(3000, ' Ende.');
+    expect(langerText).toHaveLength(3000);
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      text: jest.fn().mockResolvedValue(buildHtml({ rawText: langerText })),
+    });
+
+    await parseRecipeImportPage('https://example.com/recipeImportPage?token=abc');
+
+    expect(processHtmlWithGemini.mock.calls[0][0]).toBe(langerText);
   });
 
   test('falls back to h1/pre text when JSON-LD is absent', async () => {
@@ -358,8 +348,8 @@ ${withJsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
 
     await parseRecipeImportPage('https://example.com/recipeImportPage?token=abc');
 
-    // AI should still be called (with text from <pre> rendered to canvas)
-    expect(recognizeRecipeWithAI).toHaveBeenCalled();
+    // Text aus <pre>, als Text an die KI
+    expect(processHtmlWithGemini).toHaveBeenCalledWith('Spaghetti Carbonara\nZutaten\n400g Spaghetti', 'de', null);
   });
 
   test('reports progress across the 10–100 range', async () => {
@@ -405,7 +395,7 @@ ${withJsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   });
 
   test('uses JSON-LD title when AI returns no title', async () => {
-    recognizeRecipeWithAI.mockResolvedValue({
+    processHtmlWithGemini.mockResolvedValue({
       ...mockAiResult,
       title: '',
     });
@@ -421,7 +411,7 @@ ${withJsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   });
 
   test('handles null cuisine and category gracefully', async () => {
-    recognizeRecipeWithAI.mockResolvedValue({
+    processHtmlWithGemini.mockResolvedValue({
       ...mockAiResult,
       cuisine: null,
       category: null,
@@ -439,7 +429,7 @@ ${withJsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   });
 
   test('includes tags from AI result', async () => {
-    recognizeRecipeWithAI.mockResolvedValue({
+    processHtmlWithGemini.mockResolvedValue({
       ...mockAiResult,
       tags: ['vegetarisch', 'glutenfrei'],
     });
@@ -455,7 +445,7 @@ ${withJsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   });
 
   test('falls back to text parsing when AI throws an error', async () => {
-    recognizeRecipeWithAI.mockRejectedValue(new Error('AI parsing failed'));
+    processHtmlWithGemini.mockRejectedValue(new Error('AI parsing failed'));
 
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -474,7 +464,7 @@ ${withJsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   });
 
   test('fallback uses JSON-LD title when parsed title is absent', async () => {
-    recognizeRecipeWithAI.mockRejectedValue(new Error('AI error'));
+    processHtmlWithGemini.mockRejectedValue(new Error('AI error'));
     parseOcrText.mockReturnValue({
       title: '',
       ingredients: ['Zutat 1'],
@@ -498,7 +488,7 @@ ${withJsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
 
   test('re-throws AI error when rawText is empty and AI fails', async () => {
     const aiError = new Error('AI error');
-    recognizeRecipeWithAI.mockRejectedValue(aiError);
+    processHtmlWithGemini.mockRejectedValue(aiError);
 
     // Build HTML without any rawText (empty description and pre)
     const emptyHtml = `<!DOCTYPE html><html><head></head><body><h1>Test</h1><pre></pre></body></html>`;
@@ -544,7 +534,7 @@ ${withJsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
       null,
     );
 
-    // recognizeRecipeWithAI (canvas-based) should NOT have been called
+    // recognizeRecipeWithAI (Bild-Weg) should NOT have been called
     expect(recognizeRecipeWithAI).not.toHaveBeenCalled();
 
     // Result should match the mocked AI output
@@ -607,7 +597,7 @@ ${withJsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
 
   test('re-throws AI error when text parsing also fails', async () => {
     const aiError = new Error('AI error');
-    recognizeRecipeWithAI.mockRejectedValue(aiError);
+    processHtmlWithGemini.mockRejectedValue(aiError);
     parseOcrText.mockImplementation(() => { throw new Error('parse error'); });
 
     global.fetch = jest.fn().mockResolvedValue({
