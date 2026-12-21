@@ -7,7 +7,8 @@ const {getFirestore} = require('firebase-admin/firestore');
 const {getStorage} = require('firebase-admin/storage');
 const {getMessaging} = require('firebase-admin/messaging');
 const {finalizeImportJob, failImportJob} = require('./importCore');
-const {BATCH_IMAGE_CONCURRENCY, validateImageData, runImportFromInstagram, runImportFromUrl, mergePhotoAiResultsServer, MAX_REEL_VIDEO_SIZE} = require('./importSources');
+const {BATCH_IMAGE_CONCURRENCY, validateImageData, runImportFromInstagram, runImportFromUrl, mergePhotoAiResultsServer, MAX_REEL_VIDEO_SIZE, MAX_VIDEO_MB_TEXT} = require('./importSources');
+const {fehlerMitUrsache, mitImportProtokoll} = require('./importProtokoll');
 const {isInstagramUrl, zerlegeEingabe} = require('./linkQuelle');
 const {callGeminiAPI, callGeminiTextAPI, getRecipeExtractionPrompt, RECIPE_EXTRACTION_RESPONSE_SCHEMA, scanSpracheRegel, rezeptAusAntwort, transcribeVideoWithGemini} = require('./gemini');
 const {resolveImportLists} = require('./importLists');
@@ -132,8 +133,8 @@ async function sendImportStatusPush(authorId, {jobId, status, title, errorMessag
  * sendImportStatusPush) — writes the result and then, best-effort, notifies
  * the user's own devices.
  */
-async function finalizeImportJobBackground(jobId, authorId, aiResult, meta) {
-  await finalizeImportJob(jobId, authorId, aiResult, meta);
+async function finalizeImportJobBackground(jobId, authorId, aiResult) {
+  await finalizeImportJob(jobId, authorId, aiResult);
   await sendImportStatusPush(authorId, {jobId, status: 'ready', title: aiResult?.title});
 }
 
@@ -142,25 +143,9 @@ async function finalizeImportJobBackground(jobId, authorId, aiResult, meta) {
  * sendImportStatusPush) — writes the error state and then, best-effort,
  * notifies the user's own devices.
  */
-async function failImportJobBackground(jobId, authorId, error, meta) {
-  await failImportJob(jobId, error, meta ? {...meta, authorId} : meta);
+async function failImportJobBackground(jobId, authorId, error) {
+  await failImportJob(jobId, error);
   await sendImportStatusPush(authorId, {jobId, status: 'error', errorMessage: error?.message});
-}
-
-/**
- * Whether a persisted importSource is a Reel-style import (Instagram scrape
- * or the video-upload fallback) — the two paths detailed enough to produce a
- * step-by-step protocol (see writeImportProtocolEntry). A plain 'web'
- * source only counts when its URL is actually an Instagram link; 'universal'
- * and 'photo' sources never do.
- * @param {Object} source - importSource-shaped object ({type, url|storagePath, ...})
- * @returns {boolean}
- */
-function isReelImportSource(source) {
-  const type = source && source.type;
-  if (type === 'video') return true;
-  if (type === 'web' && isInstagramUrl(source && source.url)) return true;
-  return false;
 }
 
 /**
@@ -294,13 +279,19 @@ async function runImportFromUniversalSource(source, {apiKey} = {}) {
   const images = Array.isArray(source && source.images) ? source.images : [];
   const results = [];
   let link = quelle;
+  // Nur ein Teil (Link, Text oder Bilder): Sein Fehler geht unverändert weiter, mit Ursache und Meldung
+  // (Paket 4, PR 3), wie bei runUniversalImport in der App.
+  const teile = (abrufen ? 1 : 0) + (text ? 1 : 0) + (images.length > 0 ? 1 : 0);
+  let stufe = teile === 1 && text ? 'eingabe' : teile === 1 && images.length > 0 ? 'foto' : 'sonstige';
 
   if (abrufen) {
     try {
       const result = await runImportFromWebSource({url: abrufen}, {apiKey});
       results.push(result);
       link = result.sourceUrl || abrufen;
+      if (teile === 1) stufe = result.importStufe || stufe;
     } catch (error) {
+      if (teile === 1) throw error;
       results.push({error: error.message});
     }
   }
@@ -309,6 +300,7 @@ async function runImportFromUniversalSource(source, {apiKey} = {}) {
     try {
       results.push(await callGeminiTextAPI(text, 'de', apiKey));
     } catch (error) {
+      if (teile === 1) throw error;
       results.push({error: error.message});
     }
   }
@@ -319,7 +311,7 @@ async function runImportFromUniversalSource(source, {apiKey} = {}) {
     results.push(hasValidImageResult ? mergePhotoAiResultsServer(imageResults) : {error: 'Keine gültigen OCR-Ergebnisse gefunden'});
   }
 
-  const merged = mergeUniversalAiResultsServer(results);
+  const merged = {...mergeUniversalAiResultsServer(results), importStufe: stufe};
   return link ? {...merged, sourceUrl: link} : merged;
 }
 
@@ -532,11 +524,8 @@ async function runImportFromVideoSource(source, {apiKey, steps} = {}) {
   const [metadata] = await file.getMetadata();
   const size = Number(metadata.size) || 0;
   if (size > MAX_REEL_VIDEO_SIZE) {
-    const error = new Error(
-        `Video ist zu groß (${(size / (1024 * 1024)).toFixed(1)} MB, ` +
-        `max. ${(MAX_REEL_VIDEO_SIZE / (1024 * 1024)).toFixed(1)} MB).`,
-    );
-    error.code = 'invalid-argument';
+    // Verständliche Meldung mit Ursache videoZuGross (Paket 4, PR 3)
+    const error = fehlerMitUrsache('videoZuGross', 'invalid-argument', {max: MAX_VIDEO_MB_TEXT});
     recordStep('video_downloaded', false, error.message);
     throw error;
   }
@@ -595,11 +584,33 @@ async function runImportFromVideoSource(source, {apiKey, steps} = {}) {
  * @param {Object} source - Persisted importSource ({type, ...})
  * @param {string} authorId - Owner of the job (used only for logging here)
  * @param {string} jobId - Firestore recipes/{jobId} doc id (used only for logging here)
- * @param {Array} [steps] - Protocol step collector (see writeImportProtocolEntry), only
- *   populated for Reel-style sources (web/Instagram, video) — ignored otherwise.
  * @returns {Promise<Object>} Structured recipe data (same shape as callGeminiAPI)
  */
-async function runImportFromSource(source, authorId, jobId, steps) {
+async function runImportFromSource(source, authorId, jobId) {
+  // Jeder Lauf zählt im Import-Protokoll ohne Personenbezug (shared/importProtokoll.js)
+  return mitImportProtokoll(protokollArt(source), () => fuehreImportAus(source, authorId, jobId));
+}
+
+/**
+ * Link und Stufe eines gespeicherten importSource fürs Import-Protokoll; die Stufe gilt, wenn das Ergebnis
+ * keine importStufe nennt.
+ * @param {Object} source
+ * @returns {{link: string, stufe: string}}
+ */
+function protokollArt(source) {
+  const typ = source && source.type;
+  const url = source && typeof source.url === 'string' ? source.url : '';
+  if (typ === 'universal') {
+    const {abrufen, quelle} = zerlegeEingabe({url, text: source.text});
+    return {link: abrufen || quelle, stufe: 'sonstige'};
+  }
+  if (typ === 'photo') return {link: '', stufe: 'foto'};
+  if (typ === 'video') return {link: url, stufe: 'video'};
+  return {link: url, stufe: 'sonstige'};
+}
+
+/** runImportFromSource ohne Protokoll. */
+async function fuehreImportAus(source, authorId, jobId) {
   const apiKey = geminiApiKey.value();
   if (!apiKey) {
     const error = new Error('AI service not configured. Please contact administrator.');
@@ -611,13 +622,13 @@ async function runImportFromSource(source, authorId, jobId, steps) {
 
   switch (source && source.type) {
     case 'web':
-      return runImportFromWebSource(source, {apiKey, steps});
+      return runImportFromWebSource(source, {apiKey});
     case 'universal':
       return runImportFromUniversalSource(source, {apiKey});
     case 'photo':
       return runImportFromPhotoSource(source, {apiKey});
     case 'video':
-      return runImportFromVideoSource(source, {apiKey, steps});
+      return runImportFromVideoSource(source, {apiKey});
     default: {
       const error = new Error(`Unbekannter importSource-Typ: ${source && source.type}`);
       error.code = 'invalid-argument';
@@ -626,4 +637,4 @@ async function runImportFromSource(source, authorId, jobId, steps) {
   }
 }
 
-module.exports = {sendImportStatusPush, finalizeImportJobBackground, failImportJobBackground, isReelImportSource, scanImagesWithGemini, mergeUniversalAiResultsServer, runImportFromWebSource, runImportFromUniversalSource, callGeminiMultiImageAPI, runImportFromPhotoSource, runImportFromVideoSource, runImportFromSource};
+module.exports = {sendImportStatusPush, finalizeImportJobBackground, failImportJobBackground, scanImagesWithGemini, mergeUniversalAiResultsServer, runImportFromWebSource, runImportFromUniversalSource, callGeminiMultiImageAPI, runImportFromPhotoSource, runImportFromVideoSource, runImportFromSource};

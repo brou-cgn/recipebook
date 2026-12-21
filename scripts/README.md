@@ -92,6 +92,18 @@ node scripts/migrateAutorName.js --projekt broubook --wiederherstellen <sicherun
 
 **Sicherung:** Vor jedem Schreiben legt das Skript ID, Titel und den bisherigen `authorName` je Rezept als JSON ab (`~/recipebook-sicherungen/autorname-<Zeit>.json`, sonst `--sicherung <datei>`). Sie enthält Namen: nicht ins Repo (wird abgelehnt), nach der Prüfung des Laufs löschen. Die alten Fassungen im BigQuery-Export (`recipes_raw_changelog`) ändert das Skript nicht, die bereinigt S34.
 
+## loescheFailedWebImports.js
+
+Löscht den Altbestand der Sammlung `failedWebImports` (Fahrplan zum Abendplaner, Paket 4, PR 3; Tech-Check S41). Seit PR 3 schreibt niemand mehr dorthin, das Import-Protokoll ohne Personenbezug steht in `importTage` und `importFehlschlaege` (`functions/shared/importProtokoll.js`). Die alten Einträge enthalten Nutzer-IDs, Links, Titel und Fehlertexte; Entscheidung des Eigentümers vom 21.12.2026: alles löschen, ohne Sicherung. Erst nach dem Deploy von PR 3 ausführen.
+
+**Usage** (Application Default Credentials oder `GOOGLE_APPLICATION_CREDENTIALS`):
+```bash
+node scripts/loescheFailedWebImports.js --projekt broubook           # Dry-Run: zählt nur
+node scripts/loescheFailedWebImports.js --projekt broubook --apply   # löscht alles in Stapeln zu 400
+```
+
+Die Ausgabe nennt nur Zahlen. Ein zweiter Lauf findet nichts mehr; Exit-Code 1, wenn nach dem Löschen noch Einträge übrig sind.
+
 ## migrateKochdauer.js
 
 Überträgt eine Kochdauer-Vorschlagsliste (CSV) auf die Rezepte. Geschrieben wird nur `kochdauer`, `updatedAt` bleibt unverändert.

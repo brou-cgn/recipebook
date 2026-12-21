@@ -8,10 +8,11 @@ const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const crypto = require('crypto');
 const {normalizeCuisines, suggestNewCuisines} = require('../cuisineNormalization');
 const {ALLOWED_ORIGINS} = require('../shared/common');
-const {buildRecipeFieldsFromResult, writeImportProtocolEntry} = require('../shared/importCore');
+const {buildRecipeFieldsFromResult} = require('../shared/importCore');
+const {mitImportProtokoll, ursacheVon} = require('../shared/importProtokoll');
 const {assertPublicUrl, validateImageData, runImportFromInstagram} = require('../shared/importSources');
 const {isInstagramUrl} = require('../shared/linkQuelle');
-const {finalizeImportJobBackground, failImportJobBackground, isReelImportSource, runImportFromSource} = require('../shared/importJobs');
+const {finalizeImportJobBackground, failImportJobBackground, runImportFromSource} = require('../shared/importJobs');
 const {getConfiguredImportLists, FALLBACK_CUISINE_TYPES, FALLBACK_MEAL_CATEGORIES} = require('../shared/importLists');
 const {geminiApiKey} = require('../shared/secrets');
 const {mitUeberschriften, anzahlOhneUeberschriften} = require('../shared/rezeptUeberschriften');
@@ -550,23 +551,19 @@ exports.scrapeInstagramReelShortcut = onRequest(
       // ingredients/steps that only appear in the video's audio.
       const videoFound = () => Boolean(steps.find((s) => s.step === 'video_element_found')?.ok);
       try {
-        const result = await runImportFromInstagram(url, {language: 'de', apiKey, cuisineTypes, mealCategories, steps});
+        // Import-Protokoll ohne Personenbezug (shared/importProtokoll.js)
+        const result = await mitImportProtokoll({link: url, stufe: 'instagram'},
+            () => runImportFromInstagram(url, {language: 'de', apiKey, cuisineTypes, mealCategories, steps}));
         const docRef = await db.collection('recipes').add({
           ...buildRecipeFieldsFromResult(result, userId),
           isTemp: true,
           createdAt: FieldValue.serverTimestamp(),
         });
         console.log(`scrapeInstagramReelShortcut: recipe ${docRef.id} created for user ${userId}`);
-        await writeImportProtocolEntry({
-          jobId: docRef.id, authorId: userId, source: {type: 'instagram', url}, success: true, steps,
-        });
         res.status(200).json({success: true, recipeId: docRef.id, videoFound: videoFound()});
       } catch (error) {
         console.error(`scrapeInstagramReelShortcut: scrape failed for user ${userId}:`, error);
-        const loginWall = /Login-Wall/i.test(error.message || '');
-        await writeImportProtocolEntry({
-          jobId: null, authorId: userId, source: {type: 'instagram', url}, success: false, steps, error,
-        });
+        const loginWall = ursacheVon(error) === 'anmeldung';
         // 200, not 4xx/5xx: the request itself was handled correctly, the
         // scrape just didn't find a recipe — the Shortcut branches on the
         // success field in the body, not the HTTP status.
@@ -1093,16 +1090,12 @@ exports.processShortcutImportJob = onDocumentCreated(
         importAttempts: 1,
       });
 
-      const steps = [];
-      const reelMeta = isReelImportSource(data.importSource) ?
-        {steps, source: data.importSource} :
-        undefined;
       try {
-        const result = await runImportFromSource(data.importSource, authorId, jobId, steps);
-        await finalizeImportJobBackground(jobId, authorId, result, reelMeta);
+        const result = await runImportFromSource(data.importSource, authorId, jobId);
+        await finalizeImportJobBackground(jobId, authorId, result);
       } catch (error) {
         console.error(`processShortcutImportJob: job ${jobId} failed`, error);
-        await failImportJobBackground(jobId, authorId, error, reelMeta);
+        await failImportJobBackground(jobId, authorId, error);
       }
     },
 );

@@ -11,6 +11,7 @@ const {transcribeVideoWithGemini, callGeminiTextAPI, callGeminiAPI} = require('.
 const {extractJsonLdRecipeCandidateFromHtml, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe, rezeptdatenVollstaendig} = require('./htmlExtraction');
 const {istUeberschrift, anzahlOhneUeberschriften} = require('./rezeptUeberschriften');
 const {erkenneLink} = require('./linkQuelle');
+const {fehlerMitUrsache, istLeeresRezept} = require('./importProtokoll');
 
 /**
  * Validate that a URL does not target internal/private infrastructure (SSRF guard).
@@ -83,6 +84,8 @@ const MAX_IMAGE_SIZE = 20 * 1024 * 1024; // 20 MB in bytes (Gemini API limit)
 const GEMINI_INLINE_REQUEST_LIMIT = 20 * 1024 * 1024;
 
 const MAX_REEL_VIDEO_SIZE = Math.floor((GEMINI_INLINE_REQUEST_LIMIT - 64 * 1024) * 3 / 4); // ~14.95 MB raw
+// Grenze für die Meldung „Video zu groß“ (importMeldungen.js), abgerundet: „14,9“
+const MAX_VIDEO_MB_TEXT = (Math.floor(MAX_REEL_VIDEO_SIZE / (1024 * 1024) * 10) / 10).toFixed(1).replace('.', ',');
 
 const MAX_FETCH_HTML_SIZE = 1000000; // 1 MB – higher limit for raw HTML fetch to avoid truncating JSON-LD on large pages
 
@@ -470,6 +473,8 @@ async function runImportFromInstagram(eingabeUrl, {language = 'de', apiKey, cuis
     recordStep('video_url_captured', Boolean(videoUrl), videoUrl ? 'video url captured' : 'no video url captured within timeout');
 
     let transcribedAudio = null;
+    // Video übersprungen, weil zu groß: Fehlt dann ein Rezept, nennt die Meldung das (Paket 4, PR 3)
+    let videoZuGross = false;
     if (videoUrl) {
       try {
         const videoResponse = await fetch(videoUrl, {
@@ -504,6 +509,7 @@ async function runImportFromInstagram(eingabeUrl, {language = 'de', apiKey, cuis
                 `(max ${MAX_REEL_VIDEO_SIZE})`,
             );
             recordStep('video_transcription', false, `video too large (header): ${contentLength} bytes`);
+            videoZuGross = true;
           } else {
             const videoArrayBuffer = await videoResponse.arrayBuffer();
             const videoBuffer = Buffer.from(videoArrayBuffer);
@@ -514,6 +520,7 @@ async function runImportFromInstagram(eingabeUrl, {language = 'de', apiKey, cuis
                   `(max ${MAX_REEL_VIDEO_SIZE})`,
               );
               recordStep('video_transcription', false, `video too large (downloaded): ${videoBuffer.length} bytes`);
+              videoZuGross = true;
             } else {
               transcribedAudio = await transcribeVideoWithGemini(
                   videoBuffer, language, apiKey,
@@ -562,25 +569,13 @@ async function runImportFromInstagram(eingabeUrl, {language = 'de', apiKey, cuis
     );
 
     if (!combinedText.trim() || combinedText.length < MIN_COMBINED_TEXT_LENGTH) {
-      // Distinguish the two empty-result causes so the user gets an actionable
-      // message instead of a generic "nothing found": a login-wall redirect
-      // means Instagram blocked this request entirely — no caption, no video —
-      // and it reflects a temporary block against this IP/URL rather than a
-      // per-request coin flip, so retrying immediately won't help. Point the
-      // user at the video-upload Shortcut path instead, which never touches
-      // Instagram from our server at all.
-      const notFoundError = navResult.loginWall ?
-        new Error(
-            'Instagram hat diese Anfrage blockiert und keine Inhalte ausgeliefert (Login-Wall). ' +
-            'Das ist meist eine vorübergehende Sperre – ein sofortiger erneuter Versuch wird ' +
-            'vermutlich genauso fehlschlagen. Nutze stattdessen den Video-Upload-Kurzbefehl: Video ' +
-            'über „Video speichern" sichern und direkt hochladen statt den Link zu importieren.',
-        ) :
-        new Error(
-            'Kein Rezeptinhalt auf der Instagram-Seite gefunden. ' +
-            'Das Reel ist möglicherweise privat oder enthält kein Rezept in der Bildunterschrift.',
-        );
-      notFoundError.code = 'not-found';
+      // Ursache statt „nichts gefunden“ (Paket 4, PR 3): Eine Login-Wall heißt, Instagram hat den Beitrag
+      // gar nicht ausgeliefert, meist eine vorübergehende Sperre; ein sofortiger neuer Versuch hilft nicht, der
+      // Video-Upload-Kurzbefehl geht nie über Instagram. Wurde das Video übersprungen, weil es zu groß war,
+      // sagt die Meldung das. Sonst: kein Rezept (privat oder nicht in der Bildunterschrift).
+      const notFoundError = navResult.loginWall ? fehlerMitUrsache('anmeldung', 'not-found') :
+        videoZuGross ? fehlerMitUrsache('videoZuGross', 'not-found', {max: MAX_VIDEO_MB_TEXT}) :
+          fehlerMitUrsache('keinRezept', 'not-found');
       recordStep('result', false, notFoundError.message);
       throw notFoundError;
     }
@@ -591,9 +586,15 @@ async function runImportFromInstagram(eingabeUrl, {language = 'de', apiKey, cuis
     const result = await callGeminiTextAPI(
         combinedText, language, apiKey, cuisineTypes, mealCategories,
     );
+    if (istLeeresRezept(result)) {
+      // Weder Zutaten noch Schritte: kein Rezept, statt eines leeren Rezepts (Tech-Check F31)
+      const leerFehler = fehlerMitUrsache('keinRezept', 'not-found');
+      recordStep('ai_extraction', false, leerFehler.message);
+      throw leerFehler;
+    }
     recordStep('ai_extraction', true, 'Gemini-Extraktion erfolgreich');
 
-    return {...result, sourceUrl: url};
+    return {...result, sourceUrl: url, importStufe: 'instagram'};
   } catch (error) {
     if (browser) {
       try {
@@ -624,7 +625,8 @@ async function runImportFromInstagram(eingabeUrl, {language = 'de', apiKey, cuis
 /**
  * Shared import pipeline: HTML fetch → JSON-LD → plain text → screenshot/vision.
  * Das Ergebnis nennt in importStufe, welche Stufe es geliefert hat: 'jsonld', 'microdata', 'text' oder
- * 'bildschirmfoto' (Tech-Check F33; gezählt wird es in Paket 4, PR 3).
+ * 'bildschirmfoto' (Tech-Check F33; gezählt in shared/importProtokoll.js). Ohne Zutaten und ohne Schritte
+ * ist es kein Rezept: Dann wirft er die Ursache keinRezept (fehlerMitUrsache, Tech-Check F31).
  *
  * @param {string} url - Validated public URL to import from
  * @param {Object} opts
@@ -970,6 +972,8 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
       const result = await callGeminiAPI(
           base64Data, 'image/jpeg', 'de', apiKey, cuisineTypes, mealCategories,
       );
+      // Bot-Schutz-Seite statt Rezept („Captcha“): Fehlschlag, kein leeres Rezept (Tech-Check F31)
+      if (istLeeresRezept(result)) throw fehlerMitUrsache('keinRezept', 'not-found');
       console.log(
           `[importRecipe:vision:ok] host=${hostname} ` +
           `elapsed=${Date.now() - startMs}ms`,
@@ -998,6 +1002,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
     await Promise.all(Array.from({length: tileWorkerCount}, tileWorker));
 
     const result = mergePhotoAiResultsServer(tileResults);
+    if (istLeeresRezept(result)) throw fehlerMitUrsache('keinRezept', 'not-found');
     console.log(
         `[importRecipe:vision:tiled_ok] host=${hostname} tiles=${screenshots.length} ` +
         `elapsed=${Date.now() - startMs}ms`,
@@ -1019,14 +1024,16 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
     // The screenshot/vision phase failed outright (navigation error, no
     // Gemini result on any tile, etc.) – rather than failing the whole
     // import, fall back to the incomplete-but-non-empty result an earlier
-    // phase produced, if any. A partial recipe beats no recipe.
-    if (bestPartialResult) {
+    // phase produced, if any. A partial recipe beats no recipe; an empty one is none (Tech-Check F31).
+    if (bestPartialResult && !istLeeresRezept(bestPartialResult)) {
       console.warn(
           `[importRecipe:fallback_to_partial] host=${hostname} ` +
           `steps=${partialStepsCount(bestPartialResult)}`,
       );
       return bestPartialResult;
     }
+    // Eine frühere Stufe hat die Seite gelesen und weder Zutaten noch Schritte gefunden: kein Rezept
+    if (bestPartialResult) throw fehlerMitUrsache('keinRezept', 'not-found');
 
     const context = hasFragment ? ` (fragment: ${fragmentHash})` : '';
     if (error instanceof HttpsError) throw error;
@@ -1043,4 +1050,4 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
   }
 }
 
-module.exports = {assertPublicUrl, MAX_IMAGE_SIZE, GEMINI_INLINE_REQUEST_LIMIT, MAX_REEL_VIDEO_SIZE, MAX_FETCH_HTML_SIZE, ALLOWED_MIME_TYPES, validateImageData, BATCH_IMAGE_CONCURRENCY, levenshteinDistance, stringSimilarity, removeDuplicateStrings, mergePhotoAiResultsServer, runImportFromInstagram, runImportFromUrl};
+module.exports = {assertPublicUrl, MAX_IMAGE_SIZE, GEMINI_INLINE_REQUEST_LIMIT, MAX_REEL_VIDEO_SIZE, MAX_VIDEO_MB_TEXT, MAX_FETCH_HTML_SIZE, ALLOWED_MIME_TYPES, validateImageData, BATCH_IMAGE_CONCURRENCY, levenshteinDistance, stringSimilarity, removeDuplicateStrings, mergePhotoAiResultsServer, runImportFromInstagram, runImportFromUrl};

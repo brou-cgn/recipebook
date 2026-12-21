@@ -68,7 +68,9 @@ Quelle ist immer `firestore.rules` bzw. `storage.rules`; diese Tabelle gibt den 
 | `ablaufprofile` | Mitglieder und Nutzer ohne Profil (nicht anonym), nur einzeln (`get`), kein Auflisten; wie bei `rezeptUebersetzungen` liest, wer die ID eines privaten Rezepts kennt, dessen Ablauf (Kurztexte der Abschnitte und Minuten) | niemand (nur Cloud Functions: Teil `ki` und `fehlversuch` `generateAblaufprofile` und `backfillAblaufprofile`, Teil `autor` nur `bestaetigeAblaufprofil`; `loescheAblaufprofil` löscht mit dem Rezept) |
 | `jobRequests`, `invitations` | niemand (nur Cloud Functions) | niemand |
 | `appConfig/firestoreInventory` | niemand (nur Cloud Functions; Vergleichsstand für den Bestand je Collection im Nährwert-Recalc-Bericht, nur Dokumentenzahlen je Tag) | niemand |
-| `failedWebImports` | Admin | Anlegen: `isAnyUser()`; sonst Admin |
+| `importTage` | Admin | niemand (nur Cloud Functions, `functions/shared/importProtokoll.js`; Fahrplan zum Abendplaner, Paket 4, PR 3). Ein Dokument je Berliner Tag: Importe je Quelle (Plattform des Links oder `ohneLink`) und Stufe bzw. Ursache, nur Summen. Liest der Nachtlauf `nightlyNutzungszaehler` für `importFehler` |
+| `importFehlschlaege` | Admin | niemand (nur Cloud Functions, wie `importTage`). Je Fehlschlag Quelle, Ursache, Fehlercode und der Link in Grundform (Instagram ohne Nutzernamen und `igsh`, sonst ohne Anker, Zugangsdaten und Parameter außer denen, die den Inhalt bezeichnen). **Keine Nutzer-ID, kein Titel, kein Fehlertext.** Gelöscht nach 30 Tagen (`loeschenAb`, Nachtjob `importProtokollAufraeumen`) |
+| `failedWebImports` (abgelöst) | niemand (keine Regel mehr) | niemand; der Altbestand mit Nutzer-IDs wird mit `scripts/loescheFailedWebImports.js` gelöscht (Eigentümer, nach dem Merge von Paket 4, PR 3) |
 | `cuisineProposals` | `isAnyUser()` | Anlegen: `edit`+ (nicht freigegeben); Ändern: Autor oder `moderator`+; Löschen: `moderator`+ |
 | Collection-Group `events`, `profiles` | Admin | |
 | Collection-Group `customDrinks` | `isAnyUser()` | |

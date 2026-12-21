@@ -53,6 +53,9 @@ export const DIENST_MELDUNGEN = Object.freeze([
   'instagramKeinErgebnis',
   'instagramAnmelden',
   'instagramKeinRezept',
+  'importAnmeldung',
+  'importVideoZuGross',
+  'importKeinRezept',
   'instagramZuLangsam',
   'instagramFehlgeschlagen',
   'ocrNichtFreigeschaltet',
@@ -210,6 +213,10 @@ export default {
     instagramKeinErgebnis: 'Kein Ergebnis vom Instagram-Import-Service',
     instagramAnmelden: 'Bitte melde dich an, um den Instagram-Import zu nutzen.',
     instagramKeinRezept: 'Kein Rezept auf der Instagram-Seite gefunden. Der Beitrag ist möglicherweise privat.',
+    // Meldungen je Ursache (Paket 4, PR 3): Deutsch genau wie functions/shared/importMeldungen.js
+    importAnmeldung: 'Instagram gibt diesen Beitrag nur nach einer Anmeldung heraus. Speichere das Video und lade es über den Video-Upload-Kurzbefehl hoch, oder kopiere die Bildunterschrift in den Import.',
+    importVideoZuGross: 'Das Video ist zu groß für den Import (höchstens {max} MB). Kürze es, oder kopiere den Rezepttext in den Import.',
+    importKeinRezept: 'Unter diesem Link wurde kein Rezept gefunden, oder die Seite hat den Abruf blockiert. Kopiere den Rezepttext in den Import oder lade ein Foto davon hoch.',
     instagramZuLangsam: 'Die Instagram-Seite hat zu lange gebraucht. Bitte versuche es erneut.',
     instagramFehlgeschlagen: 'Instagram-Import fehlgeschlagen. Bitte versuche es erneut.',
     // KI-Erkennung (aiOcrService.js)
@@ -370,6 +377,9 @@ export default {
     instagramKeinErgebnis: 'No result from the Instagram import service',
     instagramAnmelden: 'Please sign in to use the Instagram import.',
     instagramKeinRezept: 'No recipe found on the Instagram page. The post may be private.',
+    importAnmeldung: 'Instagram only shows this post after signing in. Save the video and upload it with the video upload shortcut, or copy the caption into the import.',
+    importVideoZuGross: 'The video is too large to import (at most {max} MB). Shorten it, or copy the recipe text into the import.',
+    importKeinRezept: 'No recipe was found at this link, or the site blocked the request. Copy the recipe text into the import or upload a photo of it.',
     instagramZuLangsam: 'The Instagram page took too long. Please try again.',
     instagramFehlgeschlagen: 'Instagram import failed. Please try again.',
     // KI-Erkennung (aiOcrService.js)
@@ -530,6 +540,9 @@ export default {
     instagramKeinErgebnis: 'Aucun résultat du service d’import Instagram',
     instagramAnmelden: 'Connecte-toi pour utiliser l’import Instagram.',
     instagramKeinRezept: 'Aucune recette trouvée sur la page Instagram. La publication est peut-être privée.',
+    importAnmeldung: 'Instagram n’affiche cette publication qu’après connexion. Enregistre la vidéo et envoie-la avec le raccourci d’envoi de vidéo, ou copie la légende dans l’import.',
+    importVideoZuGross: 'La vidéo est trop lourde pour l’import (au maximum {max} Mo). Raccourcis-la, ou copie le texte de la recette dans l’import.',
+    importKeinRezept: 'Aucune recette trouvée à ce lien, ou le site a bloqué la demande. Copie le texte de la recette dans l’import ou envoie une photo de celle-ci.',
     instagramZuLangsam: 'La page Instagram a mis trop de temps. Réessaie.',
     instagramFehlgeschlagen: 'L’import Instagram a échoué. Réessaie.',
     // KI-Erkennung (aiOcrService.js)
