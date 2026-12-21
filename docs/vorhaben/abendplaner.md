@@ -7,8 +7,8 @@ vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, 
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
 PR #3899 gemergt; Paket 4, PR 1: Link-Erkennung, PR #3900 gemergt; Paket 5, PR 1: Nutzungszähler, PR #3901
 gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, PR #3903 gemergt; Paket 4, PR 2: Teilen-Dialog,
-PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 (offen, noch nicht gemergt); Paket 6,
-Diagnose nach dem ersten echten Lauf: PR #3905 (offen, noch nicht gemergt)).
+PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 gemergt; Paket 4 umgesetzt, Abnahme
+und Löschen des Altbestands offen; Paket 6, Diagnose nach dem ersten echten Lauf: PR #3905 gemergt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -234,7 +234,18 @@ ankommt und zehn Seiten mit Rezeptdaten ohne Bildschirmfoto importiert werden.
 |---|---|---|
 | Paket 4, PR 1 | Link-Erkennung an einer Stelle (`linkQuelle.js` in `functions/shared/` und `src/utils/`, Gleichheit per Test), alle fünf Instagram-Formen, Grundform des Links; TikTok, YouTube, Pinterest und Facebook nur erkannt | PR #3900 gemergt 21.12.2026 (Merge 8591808), Deploy-Lauf 2263 (Branch `claude/link-erkennung`, Commit f04a8e4c) |
 | Paket 4, PR 2 | Teilen-Dialog nimmt Links und Text an (`share_target`), Links über die Kette des Web-Imports, Text als Text an die KI, kein Malen auf ein Bild mehr (auch beim Kurzbefehl-Text); Rezeptdaten mit Zutaten und Schritten ohne Bildschirmfoto, jedes Ergebnis nennt seine Stufe | PR #3902 gemergt 21.12.2026 (Merge 857535f), Deploy-Lauf 2265 (Branch `claude/teilen-dialog`, Commit e73a50f6) |
-| Paket 4, PR 3 | Meldung je Ursache (Anmeldung nötig, Video zu groß, kein Rezept gefunden) aus `importMeldungen.js`, wortgleich in der App; jeder Importweg läuft durch `mitImportProtokoll`: Tageszähler `importTage` je Quelle, Stufe und Ursache, Fehlschläge mit Link in Grundform in `importFehlschlaege` (30 Tage, Nachtjob `importProtokollAufraeumen`), ohne uid; `failedWebImports` und das alte Reel-Protokoll abgelöst, Löschskript `scripts/loescheFailedWebImports.js` für den Bestand; Nachtlauf aus Paket 5 liest `importFehler` aus `importTage` | PR #3904 (offen, noch nicht gemergt; Branch `claude/import-meldungen`, Commit 3580b055) |
+| Paket 4, PR 3 | Meldung je Ursache (Anmeldung nötig, Video zu groß, kein Rezept gefunden) aus `importMeldungen.js`, wortgleich in der App; jeder Importweg läuft durch `mitImportProtokoll`: Tageszähler `importTage` je Quelle, Stufe und Ursache, Fehlschläge mit Link in Grundform in `importFehlschlaege` (30 Tage, Nachtjob `importProtokollAufraeumen`), ohne uid; `failedWebImports` und das alte Reel-Protokoll abgelöst, Löschskript `scripts/loescheFailedWebImports.js` für den Bestand; Nachtlauf aus Paket 5 liest `importFehler` aus `importTage` | PR #3904 gemergt 21.12.2026 (Merge 968f3ff), Deploy-Lauf 2267 (Branch `claude/import-meldungen`, Commit 3580b055) |
+
+**Offen nach Paket 4** (Stand 21.12.2026, nach Deploy-Lauf 2267)
+1. **Altbestand `failedWebImports` löschen (Eigentümer):** `node scripts/loescheFailedWebImports.js --projekt broubook`
+   als Probelauf, dann mit `--apply`; ein zweiter Lauf muss 0 finden (Tech-Check S41). Bis dahin liegen dort
+   Nutzer-IDs und Links ohne Löschfrist.
+2. **Abnahme „zehn Seiten mit Rezeptdaten ohne Bildschirmfoto“:** steht aus; die Sandbox erreichte keine Rezeptseiten.
+   Seit dem Deploy zeigt `importTage` die Stufe je Import (`erfolg.web.jsonld` usw.), damit lässt sie sich auch an
+   echten Importen ablesen. Offen ist auch, ob die 1.200-Zeichen-Grenze App-Hüllen wie KptnCook sicher trennt (Tech-Check F33).
+3. **Nicht live geprüft:** 3.000 Zeichen gegen die echte KI (P41), Teilen vom Handy an die installierte App (M21),
+   ob Instagram die Anmeldeschranke so meldet, wie der Code sie erkennt (Zähler `fehler.instagram.anmeldung`).
+4. **Notizen (Tech-Check P39):** eigener PR als Nächstes.
 
 ## Paket 5: Nutzung zählen, ohne Namen (Tech-Check S39)
 
@@ -302,7 +313,7 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
    Tag welche Rezepte aufgerufen hat; „Im Trend“ bräuchte nur die Zahlen (Tech-Check S42, nicht Teil von Paket 5).
 3. **Importfehler mit Paket 4, PR 3 umstellen:** Sobald `failedWebImports` wegfällt, liest `sammleRohdaten` die
    Tageszähler aus Paket 4 (gleiche Quellen, Summe über Stufe und Ursache). Ohne diese Umstellung bleibt
-   `importFehler` stumm bei null, ohne Fehlermeldung. Umgesetzt in Paket 4, PR 3 (noch nicht gemergt); gilt
-   ab dessen Deploy. Tage davor zählen 0, auch die 7 Tage, die der Nachtlauf neu rechnet.
+   `importFehler` stumm bei null, ohne Fehlermeldung. Umgesetzt in Paket 4, PR 3 (PR #3904 gemergt, Deploy-Lauf
+   2267 am 21.12.2026). Tage davor zählen 0, auch die 7 Tage, die der Nachtlauf neu rechnet.
 4. **Kochtagebuch-Menge unbekannt:** `cookDates` ist nicht im BigQuery-Export; wie oft „Heute gekocht“
    genutzt wird, zeigen erst die Zähler.
