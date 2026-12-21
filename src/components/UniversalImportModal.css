@@ -302,6 +302,14 @@
   font-size: 0.95rem;
 }
 
+/* Was mit Link und Text passiert (Paket 4); 0-1-1 gegen die pauschale Textfarbe im Dunkelmodus (A7) */
+.universal-import-content p.universal-import-hinweis {
+  margin: 0 0 16px;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
 /* Error */
 .universal-error {
   padding: 12px;

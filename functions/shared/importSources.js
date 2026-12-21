@@ -8,7 +8,7 @@ const {launchBrowser} = require('../launchBrowser');
 const {istOeffentlicheAdresse, rohHost, abrufOeffentlich, schuetzeSeite} = require('./oeffentlicherAbruf');
 const {oeffneGeschuetzteSeite, akzeptiereConsent} = require('./browserSeite');
 const {transcribeVideoWithGemini, callGeminiTextAPI, callGeminiAPI} = require('./gemini');
-const {extractJsonLdRecipeCandidateFromHtml, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe} = require('./htmlExtraction');
+const {extractJsonLdRecipeCandidateFromHtml, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe, rezeptdatenVollstaendig} = require('./htmlExtraction');
 const {istUeberschrift, anzahlOhneUeberschriften} = require('./rezeptUeberschriften');
 const {erkenneLink} = require('./linkQuelle');
 
@@ -623,6 +623,8 @@ async function runImportFromInstagram(eingabeUrl, {language = 'de', apiKey, cuis
 
 /**
  * Shared import pipeline: HTML fetch → JSON-LD → plain text → screenshot/vision.
+ * Das Ergebnis nennt in importStufe, welche Stufe es geliefert hat: 'jsonld', 'microdata', 'text' oder
+ * 'bildschirmfoto' (Tech-Check F33; gezählt wird es in Paket 4, PR 3).
  *
  * @param {string} url - Validated public URL to import from
  * @param {Object} opts
@@ -631,7 +633,7 @@ async function runImportFromInstagram(eingabeUrl, {language = 'de', apiKey, cuis
  * @param {string[]|undefined} opts.mealCategories
  * @param {string}   [opts.source]       - 'callable' | 'shortcut' (for log context)
  * @param {string}   [opts.userId]       - User ID (for log context)
- * @returns {Promise<Object>} Structured recipe data (same shape as callGeminiTextAPI)
+ * @returns {Promise<Object>} Structured recipe data (same shape as callGeminiTextAPI), plus importStufe
  */
 async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, source = 'unknown', userId = 'unknown'} = {}) {
   let hostname;
@@ -690,6 +692,8 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
   // in case the more thorough screenshot phase below fails outright.
   let bestPartialResult = null;
   const partialStepsCount = (r) => anzahlOhneUeberschriften(r?.steps, 'step');
+  // Text der Seite: Stufe 3 und die Prüfung, ob die Seite mehr als eine leere Hülle ist (rezeptdatenVollstaendig)
+  const seitentext = html ? extractPlainTextFromHtml(html) : '';
 
   if (html) {
     // ── Phase 2: JSON-LD extraction ────────────────────────────────────────
@@ -703,18 +707,19 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
           const result = await callGeminiTextAPI(
               jsonLdText, 'de', apiKey, cuisineTypes, mealCategories,
           );
-          if (looksLikeIncompleteRecipe(result, jsonLdText)) {
+          const vollstaendig = rezeptdatenVollstaendig(candidate, seitentext);
+          if (looksLikeIncompleteRecipe(result, jsonLdText, {rezeptdatenVollstaendig: vollstaendig})) {
             console.warn(
                 `[importRecipe:jsonld:incomplete] host=${hostname} ` +
                 `steps=${partialStepsCount(result)} – trying next phase`,
             );
-            bestPartialResult = result;
+            bestPartialResult = {...result, importStufe: 'jsonld'};
           } else {
             console.log(
                 `[importRecipe:jsonld:ai_ok] host=${hostname} ` +
                 `elapsed=${Date.now() - startMs}ms`,
             );
-            return result;
+            return {...result, importStufe: 'jsonld'};
           }
         } catch (aiErr) {
           console.warn(
@@ -747,20 +752,21 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
           const result = await callGeminiTextAPI(
               microdataText, 'de', apiKey, cuisineTypes, mealCategories,
           );
-          if (looksLikeIncompleteRecipe(result, microdataText)) {
+          const vollstaendig = rezeptdatenVollstaendig(candidate, seitentext);
+          if (looksLikeIncompleteRecipe(result, microdataText, {rezeptdatenVollstaendig: vollstaendig})) {
             console.warn(
                 `[importRecipe:microdata:incomplete] host=${hostname} ` +
                 `steps=${partialStepsCount(result)} – trying next phase`,
             );
             if (partialStepsCount(result) > partialStepsCount(bestPartialResult)) {
-              bestPartialResult = result;
+              bestPartialResult = {...result, importStufe: 'microdata'};
             }
           } else {
             console.log(
                 `[importRecipe:microdata:ai_ok] host=${hostname} ` +
                 `elapsed=${Date.now() - startMs}ms`,
             );
-            return result;
+            return {...result, importStufe: 'microdata'};
           }
         } catch (aiErr) {
           console.warn(
@@ -781,7 +787,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
     // ── Phase 3: Plain text extraction ────────────────────────────────────
     try {
       console.log(`[importRecipe:text:start] host=${hostname}`);
-      const plainText = extractPlainTextFromHtml(html);
+      const plainText = seitentext;
       if (plainText && plainText.trim()) {
         const result = await callGeminiTextAPI(
             plainText, 'de', apiKey, cuisineTypes, mealCategories,
@@ -792,14 +798,14 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
               `steps=${partialStepsCount(result)} – trying next phase`,
           );
           if (partialStepsCount(result) > partialStepsCount(bestPartialResult)) {
-            bestPartialResult = result;
+            bestPartialResult = {...result, importStufe: 'text'};
           }
         } else {
           console.log(
               `[importRecipe:text:ok] host=${hostname} ` +
               `elapsed=${Date.now() - startMs}ms`,
           );
-          return result;
+          return {...result, importStufe: 'text'};
         }
       }
     } catch (textErr) {
@@ -968,7 +974,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
           `[importRecipe:vision:ok] host=${hostname} ` +
           `elapsed=${Date.now() - startMs}ms`,
       );
-      return result;
+      return {...result, importStufe: 'bildschirmfoto'};
     }
 
     const tileResults = new Array(screenshots.length);
@@ -996,7 +1002,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
         `[importRecipe:vision:tiled_ok] host=${hostname} tiles=${screenshots.length} ` +
         `elapsed=${Date.now() - startMs}ms`,
     );
-    return result;
+    return {...result, importStufe: 'bildschirmfoto'};
   } catch (error) {
     if (browser) {
       try {

@@ -5,6 +5,10 @@
 const {UEBERSCHRIFT_PRAEFIX, istUeberschrift, istAbschnittsname, bereinigeUeberschrift, anzahlOhneUeberschriften} =
   require('./rezeptUeberschriften');
 
+// Unter so vielen Zeichen gilt ein Text als kurz: als Quelle eines Rezepts mit wenigen Schritten (Teaser) und als
+// Seitentext einer Seite, die ihren Inhalt erst im Browser aufbaut
+const KURZER_TEXT = 1200;
+
 /**
  * @param {*} type - A JSON-LD `@type` value (string or array of strings).
  * @returns {boolean} True if the type is (or includes) "Recipe".
@@ -410,17 +414,42 @@ function extractPlainTextFromHtml(html) {
  *
  * @param {Object} result - Structured recipe data from callGeminiTextAPI
  * @param {string} sourceText - The text that was sent to Gemini for this phase
+ * @param {{rezeptdatenVollstaendig: (boolean|undefined)}} [opts] - rezeptdatenVollstaendig: the page's own recipe
+ *   data holds ingredients and steps (see rezeptdatenVollstaendig), so a short result is not a teaser
  * @returns {boolean} True when the result looks incomplete and the pipeline
  *   should fall through to the next phase instead of returning immediately.
  */
-function looksLikeIncompleteRecipe(result, sourceText) {
+function looksLikeIncompleteRecipe(result, sourceText, {rezeptdatenVollstaendig = false} = {}) {
   // Zwischenüberschriften („### Teig“) sind keine Schritte und keine Zutaten
   const stepsCount = anzahlOhneUeberschriften(result?.steps, 'step');
   const ingredientsCount = anzahlOhneUeberschriften(result?.ingredients, 'ingredient');
   if (stepsCount === 0 && ingredientsCount === 0) return true;
+  // Liefert die Seite Zutaten und Schritte selbst (rezeptdatenVollstaendig), ist ein Ergebnis mit beidem
+  // vollständig, auch wenn das Rezept kurz ist: Dressing, Dip oder Drink mit drei Schritten (Tech-Check F33).
+  if (rezeptdatenVollstaendig) return stepsCount === 0 || ingredientsCount === 0;
   // A handful of steps extracted from very little source text is a strong
   // sign the fetched HTML only contained a short teaser, not the full recipe.
-  return stepsCount < 4 && (sourceText?.length || 0) < 1200;
+  return stepsCount < 4 && (sourceText?.length || 0) < KURZER_TEXT;
 }
 
-module.exports = {isRecipeType, hasUsableRecipeContent, extractJsonLdRecipeCandidateFromHtml, microdataPropValue, directItemProps, extractMicrodataInstructions, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe};
+/**
+ * Liefert die Seite ein vollständiges Rezept in ihren Rezeptdaten (JSON-LD oder Microdata)? Zutaten und Schritte
+ * müssen darin stehen, und die Seite muss mehr sein als eine leere Hülle: Seiten, die ihren Inhalt erst im Browser
+ * aufbauen, haben im HTML kaum Text und in den Rezeptdaten oft nur einen Teaser (Anlass der Längenregel in
+ * looksLikeIncompleteRecipe war KptnCook). Dann bleibt es bei der Längenregel (Tech-Check F33).
+ *
+ * @param {Object|null} candidate - Rezeptdaten aus extractJsonLdRecipeCandidateFromHtml bzw. ...Microdata...
+ * @param {string} seitentext - Text der Seite (extractPlainTextFromHtml)
+ * @returns {boolean}
+ */
+function rezeptdatenVollstaendig(candidate, seitentext) {
+  if (!candidate) return false;
+  const zutaten = Array.isArray(candidate.recipeIngredient) &&
+    candidate.recipeIngredient.some((zutat) => typeof zutat === 'string' && zutat.trim());
+  const anleitung = candidate.recipeInstructions;
+  const schritte = Array.isArray(anleitung) ? anleitung.length > 0 :
+    typeof anleitung === 'string' && anleitung.trim().length > 0;
+  return zutaten && schritte && (seitentext?.length || 0) >= KURZER_TEXT;
+}
+
+module.exports = {isRecipeType, hasUsableRecipeContent, extractJsonLdRecipeCandidateFromHtml, microdataPropValue, directItemProps, extractMicrodataInstructions, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe, rezeptdatenVollstaendig};

@@ -10,7 +10,7 @@ const {ALLOWED_ORIGINS} = require('../shared/common');
 const {RECIPE_STEP_STYLE_RULE, RECIPE_STEP_BOUNDARY_RULE, callGeminiAPI, callGeminiTextAPI} = require('../shared/gemini');
 const {finalizeImportJob, failImportJob} = require('../shared/importCore');
 const {assertPublicUrl, MAX_FETCH_HTML_SIZE, validateImageData, BATCH_IMAGE_CONCURRENCY, mergePhotoAiResultsServer, runImportFromInstagram, runImportFromUrl} = require('../shared/importSources');
-const {isInstagramUrl} = require('../shared/linkQuelle');
+const {erkenneLink, isInstagramUrl} = require('../shared/linkQuelle');
 const {consumeDailyQuota, getRateLimit, checkRateLimit} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
 const {denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
@@ -381,11 +381,14 @@ exports.scanRecipesWithAI = onCall(
 /**
  * Cloud Function: Process raw HTML with Gemini AI to extract recipe data.
  * Used when the Apple Shortcut passes raw HTML from Instagram reels or
- * other social-media pages via a recipeImportPage deeplink.
+ * other social-media pages via a recipeImportPage deeplink, and for recipe
+ * text from the share dialog and the text import page, which goes to the AI
+ * as text (Tech-Check P41, P44).
  *
  * Input data:
- * - rawHtml: Raw HTML string to process
+ * - rawHtml: Raw HTML string or recipe text to process
  * - language: Language code ('de' or 'en'), defaults to 'de'
+ * - sourceUrl: optional http(s) link, stored as the recipe's source when the job is finalized here (never fetched)
  *
  * Returns: Structured recipe data (same shape as scanRecipeWithAI)
  */
@@ -397,7 +400,7 @@ exports.processHtmlWithAI = onCall(
       timeoutSeconds: 60,
     },
     async (request) => {
-      const {rawHtml, language = 'de', cuisineTypes, mealCategories, jobId, authorId} = request.data;
+      const {rawHtml, language = 'de', cuisineTypes, mealCategories, jobId, authorId, sourceUrl} = request.data;
 
       // Authentication check
       const auth = request.auth;
@@ -446,7 +449,13 @@ exports.processHtmlWithAI = onCall(
       }
 
       try {
-        const result = await callGeminiTextAPI(rawHtml, language, apiKey, cuisineTypes, mealCategories);
+        // Die Quelle wird nur gespeichert, nie abgerufen; eine unbrauchbare Angabe fällt still weg
+        const quelle = typeof sourceUrl === 'string' && sourceUrl.length <= 2048 ?
+          (erkenneLink(sourceUrl) || {}).url || '' : '';
+        const result = {
+          ...await callGeminiTextAPI(rawHtml, language, apiKey, cuisineTypes, mealCategories),
+          ...(quelle ? {sourceUrl: quelle} : {}),
+        };
         console.log(`HTML processing successful for user ${userId}`);
         if (jobId) await finalizeImportJob(jobId, authorId || userId, result);
         return {
@@ -946,7 +955,8 @@ exports.importRecipeCallable = onCall(
           source: 'callable',
           userId,
         });
-        if (jobId) await finalizeImportJob(jobId, authorId || userId, result);
+        // Der Link kommt mit ins Rezept, auch wenn die App vor dem Ende geschlossen wurde
+        if (jobId) await finalizeImportJob(jobId, authorId || userId, {...result, sourceUrl: url});
         return result;
       } catch (error) {
         if (error instanceof HttpsError) {

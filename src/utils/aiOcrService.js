@@ -81,17 +81,20 @@ async function getRecipeExtractionPrompt(lang = 'de') {
 
 /**
  * Process raw HTML content with Gemini AI via Cloud Function.
- * Used to extract recipe data from Instagram reels or other social-media HTML.
+ * Used to extract recipe data from Instagram reels or other social-media HTML,
+ * and for recipe text from the share dialog, which goes to the AI as text (Tech-Check P41).
  *
- * @param {string} rawHtml - Raw HTML string to process
+ * @param {string} rawHtml - Raw HTML string or recipe text to process
  * @param {string} lang - Language code ('de' or 'en')
  * @param {Function} onProgress - Optional progress callback
  * @param {{jobId?: string, authorId?: string}} [jobMeta] - Background-import
  *   job to finalize server-side if this call is the job's sole/final step —
  *   see RecipeImportQueueContext for how jobId/authorId are supplied.
+ * @param {string} [sourceUrl] - Link stored as the recipe's source when the
+ *   function finalizes the job (not fetched)
  * @returns {Promise<Object>} Structured recipe data
  */
-export async function processHtmlWithGemini(rawHtml, lang = 'de', onProgress = null, jobMeta = null) {
+export async function processHtmlWithGemini(rawHtml, lang = 'de', onProgress = null, jobMeta = null, sourceUrl = '') {
   if (onProgress) onProgress(10);
 
   if (!rawHtml || typeof rawHtml !== 'string') {
@@ -139,6 +142,7 @@ export async function processHtmlWithGemini(rawHtml, lang = 'de', onProgress = n
         mealCategories,
         jobId: jobMeta?.jobId,
         authorId: jobMeta?.authorId,
+        ...(sourceUrl ? { sourceUrl } : {}),
       });
 
       clearInterval(progressInterval);

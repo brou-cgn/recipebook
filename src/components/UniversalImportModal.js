@@ -4,6 +4,8 @@ import './UniversalImportModal.css';
 import Button from './Button';
 import { fileToBase64 } from '../utils/imageUtils';
 import { runUniversalImport } from '../utils/importRunners';
+import { normalizeImportedUrl } from '../utils/importUrl';
+import { erkenneLink, zerlegeEingabe } from '../utils/linkQuelle';
 import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
 import { useTexte } from '../contexts/SpracheContext';
 import { ergebnisText } from '../i18n/texte';
@@ -14,10 +16,21 @@ function buildInitialText(title, text) {
   return [title, text].filter(Boolean).join('\n\n');
 }
 
+// Geteilte Inhalte auf die Felder verteilen. Android gibt den Link oft im Text mit; er kommt ins Link-Feld.
+// Ist der Text daneben kurz, gilt die Eingabe als Link (zerlegeEingabe, Paket 4) und der Text fällt weg.
+function initialeFelder(title, text, url) {
+  const ganzerText = buildInitialText(title, text);
+  if (url) return { url, text: ganzerText };
+  const eingabe = zerlegeEingabe({ text: ganzerText });
+  if (eingabe.abrufen) return { url: eingabe.abrufen, text: '' };
+  return { url: '', text: ganzerText };
+}
+
 function UniversalImportModal({ onCancel, initialImages = [], initialText = '', initialUrl = '', initialTitle = '', userId = '', importContext = {} }) {
   const [images, setImages] = useState(initialImages);
-  const [text, setText] = useState(buildInitialText(initialTitle, initialText));
-  const [url, setUrl] = useState(initialUrl);
+  const [start] = useState(() => initialeFelder(initialTitle, initialText, initialUrl));
+  const [text, setText] = useState(start.text);
+  const [url, setUrl] = useState(start.url);
   const [error, setError] = useState('');
   const { enqueueImportJob } = useRecipeImportQueue();
   // Texte des Rezept-Imports (Mehrsprachigkeit PR 6i); die Bezeichnung des Imports bleibt deutsch gespeichert
@@ -26,7 +39,13 @@ function UniversalImportModal({ onCancel, initialImages = [], initialText = '', 
 
   const fileInputRef = useRef(null);
 
-  const hasContent = images.length > 0 || text.trim() || url.trim();
+  // Was der Import aus Link und Text macht, dieselbe Regel wie in runUniversalImport
+  const eingabe = zerlegeEingabe({ url: normalizeImportedUrl(url), text });
+  const urlUngueltig = Boolean(url.trim()) && !erkenneLink(normalizeImportedUrl(url));
+  const hasContent = images.length > 0 || Boolean(eingabe.abrufen) || Boolean(eingabe.text) || urlUngueltig;
+  let hinweis = '';
+  if (eingabe.abrufen && text.trim()) hinweis = t('universalHinweisLink');
+  if (eingabe.quelle) hinweis = t('universalHinweisQuelle');
 
   const handleAddImages = async (e) => {
     const files = Array.from(e.target.files);
@@ -51,10 +70,14 @@ function UniversalImportModal({ onCancel, initialImages = [], initialText = '', 
       setError(t('universalFehlerLeer'));
       return;
     }
+    if (urlUngueltig) {
+      setError(t('webFehlerUngueltig'));
+      return;
+    }
 
-    const snapshot = { images: [...images], text, url };
+    const snapshot = { images: [...images], text, url: normalizeImportedUrl(url) };
     enqueueImportJob({
-      label: snapshot.url.trim() || 'Rezept-Import',
+      label: eingabe.abrufen || eingabe.quelle || 'Rezept-Import',
       userId,
       context: importContext,
       run: (onProgress, jobMeta) => runUniversalImport(snapshot, onProgress, jobMeta),
@@ -67,7 +90,7 @@ function UniversalImportModal({ onCancel, initialImages = [], initialText = '', 
     onCancel();
   };
 
-  const totalItems = images.length + (text.trim() ? 1 : 0) + (url.trim() ? 1 : 0);
+  const totalItems = images.length + (eingabe.text ? 1 : 0) + (eingabe.abrufen ? 1 : 0);
 
   return (
     <div className="modal-overlay">
@@ -143,6 +166,8 @@ function UniversalImportModal({ onCancel, initialImages = [], initialText = '', 
               </label>
             </div>
           </div>
+
+          {hinweis && <p className="universal-import-hinweis">{hinweis}</p>}
 
           {error && <div className="universal-error">{error}</div>}
         </div>

@@ -3,6 +3,7 @@
  * seine Grundform. Instagram-Links kommen in vielen Formen (/reel/, /reels/, /p/, /tv/, mit Nutzername davor, als
  * Teilen-Link unter /share/, über m.instagram.com, mit Anhängen wie ?igsh=); alle Beitragsformen gehen in den
  * Instagram-Weg. TikTok, YouTube, Pinterest und Facebook werden nur erkannt (zum Zählen), sie haben keinen eigenen Weg.
+ * Dazu die Regel, was ein Import aus Link und Text macht (zerlegeEingabe, Paket 4: kurzer Text gilt als Link).
  *
  * Gegenstück im Client: src/utils/linkQuelle.js mit denselben Regeln. src/utils/linkQuelle.test.js prüft beide Seiten
  * mit derselben Falltabelle. Diese Datei hat keine Abhängigkeiten, damit der Client-Test sie laden kann.
@@ -28,6 +29,10 @@ const INSTAGRAM_KEIN_NAME = new Set([
 ]);
 const INSTAGRAM_NAME = /^[A-Za-z0-9._]{1,30}$/;
 const KENNUNG = /^[A-Za-z0-9_-]+$/;
+// Höchstens so viele Zeichen Begleittext neben einem Link, damit die Eingabe als Link-Import gilt (zerlegeEingabe)
+const LINK_TEXT_GRENZE = 200;
+const LINK_IM_TEXT = /https?:\/\/[^\s<>"'«»“”]+/i;
+const LINK_ENDE = /[.,;:!?)\]}'"»“”]+$/;
 
 /**
  * Eingabe als http(s)-Adresse lesen.
@@ -135,4 +140,40 @@ function isInstagramUrl(eingabe) {
   return Boolean(link && link.plattform === 'instagram' && link.art);
 }
 
-module.exports = {PLATTFORMEN, erkenneLink, isInstagramUrl};
+/**
+ * Den ersten http(s)-Link aus einem Text holen. Android gibt beim Teilen den Link oft im Text mit, nicht im Feld
+ * für Links. Satzzeichen und Klammern direkt am Ende gehören nicht zum Link.
+ * @param {*} text
+ * @return {string} der Link, wie er im Text steht; '' ohne Link
+ */
+function linkAusText(text) {
+  if (typeof text !== 'string') return '';
+  const treffer = text.match(LINK_IM_TEXT);
+  if (!treffer) return '';
+  const link = treffer[0].replace(LINK_ENDE, '');
+  return erkenneLink(link) ? link : '';
+}
+
+/**
+ * Was ein Import aus Link und Text macht (Paket 4, Entscheidung des Eigentümers vom 21.12.2026: „Kurzer Text =
+ * Link“). Der Link kommt aus dem Link-Feld oder, wenn dort keiner steht, aus dem Text.
+ * - Link mit höchstens LINK_TEXT_GRENZE weiteren Zeichen: Der Link wird abgerufen, der kurze Text nicht ausgewertet.
+ * - Link mit längerem Text: Der Text geht unverändert als Text an die KI, der Link wird nur als Quelle gespeichert
+ *   (bei Instagram-Beiträgen in der Grundform) und nicht abgerufen.
+ * - ohne Link: nur der Text.
+ *
+ * @param {{url: (string|undefined), text: (string|undefined)}} eingabe
+ * @return {{abrufen: string, quelle: string, text: string}} abrufen: Link für den Link-Import; quelle: Link, der
+ *   nur als Quelle gespeichert wird; text: Text für die KI (jeweils '', wenn es ihn nicht gibt)
+ */
+function zerlegeEingabe({url = '', text = ''} = {}) {
+  const feld = typeof url === 'string' ? url.trim() : '';
+  const inhalt = typeof text === 'string' ? text.trim() : '';
+  const link = feld && erkenneLink(feld) ? feld : linkAusText(inhalt);
+  if (!link) return {abrufen: '', quelle: '', text: inhalt};
+  const rest = inhalt.split(link).join(' ').replace(/\s+/g, ' ').trim();
+  if (rest.length <= LINK_TEXT_GRENZE) return {abrufen: link, quelle: '', text: ''};
+  return {abrufen: '', quelle: erkenneLink(link).url, text: inhalt};
+}
+
+module.exports = {PLATTFORMEN, LINK_TEXT_GRENZE, erkenneLink, isInstagramUrl, linkAusText, zerlegeEingabe};
