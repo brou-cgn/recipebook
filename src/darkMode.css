@@ -1235,15 +1235,6 @@
   border-top-color: #3d3d3d;
 }
 
-[data-theme="dark"] .nutrition-calc-progress {
-  background: #2a2a2a;
-  border-color: #3d3d3d;
-}
-
-[data-theme="dark"] .nutrition-calc-progress-header {
-  color: #ccc;
-}
-
 [data-theme="dark"] .group-dialog-field select {
   background: #2a2a2a;
   color: #e8e8e8;
@@ -2181,14 +2172,6 @@
 }
 
 [data-theme="dark"] .nutrition-autocalc-detail-reason {
-  color: #aaa;
-}
-
-[data-theme="dark"] .nutrition-calc-progress-bar-track {
-  background: #2a2a2a;
-}
-
-[data-theme="dark"] .nutrition-calc-current {
   color: #aaa;
 }
 

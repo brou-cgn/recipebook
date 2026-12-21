@@ -47,7 +47,7 @@ const BASELINE = {
   'components/MenuForm.css': 44,
   'components/MenuList.css': 6,
   'components/MobileSearchOverlay.css': 21,
-  'components/NutritionModal.css': 50,
+  'components/NutritionModal.css': 44,
   'components/OcrScanModal.css': 67,
   'components/PasswordChangeModal.css': 9,
   'components/PortionSelector.css': 8,
@@ -144,8 +144,9 @@ describe('Farb-Token-Richtlinie', () => {
 // Spur des Timer-Fortschrittsbalkens als Token --color-timer-track. 848 → 846: Schrittanzeige (.step-dot,
 // .step-dot.active) als Tokens --color-step-dot und --color-step-dot-active. 846 → 838: RecipeTypeahead.css nur
 // mit Tokens (markierte Zeile im Dunkelmodus unlesbar, Rückmeldung 18.12.2026); drei Regeln überflüssig, fünf
-// tot (.recipe-typeahead-result*, .recipe-typeahead-no-results).
-const DARK_MODE_SELECTORS = 838;
+// tot (.recipe-typeahead-result*, .recipe-typeahead-no-results). 838 → 834: Fortschritt der Nährwert-Berechnung
+// als Tokens --color-progress-* (Balken im Dunkelmodus kaum sichtbar, Rückmeldung 21.12.2026).
+const DARK_MODE_SELECTORS = 834;
 
 describe('darkMode.css (Altbestand)', () => {
   const css = fs.readFileSync(path.join(SRC, 'darkMode.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
