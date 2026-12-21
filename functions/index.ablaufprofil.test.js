@@ -408,6 +408,48 @@ test('Fehlversuch erneut schätzen: nur Admins, sonst wie gehabt kein KI-Aufruf'
   assert.deepEqual(danach.uebersprungen, ['rotkohl']);
 });
 
+test('Neu schätzen: nur Admins; ersetzt eine geltende Schätzung samt Bestätigung, eine verworfene Antwort nichts', async () => {
+  const hash = ablaufInputHash(ROTKOHL);
+  const alt = await mitSchaetzung();
+  await bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: hash, minuten: {a1: 25}});
+  writes = [];
+  for (const uid of ['edit-1', 'mod-1']) {
+    await assert.rejects(() => call(uid, {recipeIds: ['rotkohl'], neuSchaetzen: true}), (e) => e.code === 'permission-denied', uid);
+  }
+  await assert.rejects(() => call('admin-1', {recipeIds: ['rotkohl'], neuSchaetzen: 'ja'}), (e) => e.code === 'invalid-argument');
+  assert.equal(fetchCalls.length, 0);
+  assert.deepEqual(writes, []);
+
+  // Ohne die Option gilt die Bestätigung, kein KI-Aufruf.
+  const ohne = await call('admin-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual(ohne.uebersprungen, ['rotkohl']);
+  assert.equal(fetchCalls.length, 0);
+
+  // Verworfene neue Antwort: Schätzung und Bestätigung bleiben, der Fehlversuch ist vermerkt.
+  const kaputt = structuredClone(ANTWORT);
+  kaputt.abschnitte[1].nach = ['a9'];
+  geminiAntwort = () => ({text: JSON.stringify(kaputt)});
+  const verworfen = await call('admin-1', {recipeIds: ['rotkohl'], neuSchaetzen: true});
+  assert.deepEqual(verworfen.fehlerGruende, {rotkohl: 'kiUngueltig'});
+  assert.deepEqual(store.ablaufprofile.rotkohl.ki, alt);
+  assert.equal(store.ablaufprofile.rotkohl.autor.abschnitte[0].minuten, 25);
+  assert.equal(store.ablaufprofile.rotkohl.fehlversuch.fehler, 'nach');
+
+  // Gültige neue Antwort: neue Schätzung, Bestätigung und Fehlversuch weg; auch über einen Fehlversuch hinweg.
+  const besser = structuredClone(ANTWORT);
+  besser.abschnitte[0].minuten = 18;
+  geminiAntwort = () => ({text: JSON.stringify(besser)});
+  const neu = await call('admin-1', {recipeIds: ['rotkohl'], neuSchaetzen: true});
+  assert.equal(fetchCalls.length, 2);
+  assert.equal(neu.profile.rotkohl.teil, 'ki');
+  assert.equal(neu.profile.rotkohl.abschnitte[0].minuten, 18);
+  const {ki, autor, fehlversuch} = store.ablaufprofile.rotkohl;
+  assert.equal(ki.abschnitte[0].minuten, 18);
+  assert.equal(autor, null);
+  assert.equal(fehlversuch, null);
+  assert.equal(quota[quotaPfad('admin-1')], 2);
+});
+
 test('keine JSON-Antwort zählt als Fehlversuch, ein Dienstfehler nicht', async () => {
   geminiAntwort = () => ({text: '{abgeschnitten'});
   await call('edit-1', {recipeIds: ['rotkohl']});

@@ -8,8 +8,10 @@ import './AblaufEinblick.css';
  * Diagnose in „Ablauf prüfen“, nur für Admins (Abendplaner Paket 6, Tracker docs/vorhaben/abendplaner.md):
  * welcher Teil gilt, woran die letzte Schätzung gescheitert ist (Fehlercode und was fehlte), „Erneut
  * schätzen“ trotz Fehlversuch (generateAblaufprofile mit fehlversucheWiederholen, die Function prüft
- * die Rolle) und „Für Abnahme kopieren“: Rezept, Schätzung, Bestätigung und Fehlversuch als eine Zeile
- * JSON für die gegengelesenen Profile (PR 4). Deutsch wie der übrige Admin-Bereich.
+ * die Rolle), „Neu schätzen“ für eine gültige, aber falsche Schätzung (neuSchaetzen; verwirft auch die
+ * Bestätigung, sobald die neue Antwort die Prüfung besteht) und „Für Abnahme kopieren“: Rezept, Schätzung,
+ * Bestätigung und Fehlversuch als eine Zeile JSON für die gegengelesenen Profile (PR 4). Deutsch wie der übrige
+ * Admin-Bereich.
  */
 
 const FEHLER_TEXT = {
@@ -90,7 +92,7 @@ function Pfeil({ offen }) {
   );
 }
 
-function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, schaetzt = false }) {
+function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuSchaetzen, schaetzt = false }) {
   const stand = useMemo(() => einblickStand(dokument, inputHash), [dokument, inputHash]);
   // Offen, wenn der aktuelle Stand verworfen wurde: Dann ist der Grund das Erste, was zählt.
   const [offen, setOffen] = useState(stand.fehlversuchAktuell);
@@ -163,6 +165,11 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, schaet
                 Erneut schätzen
               </Button>
             )}
+            {stand.teil && onNeuSchaetzen && (
+              <Button variant="secondary" onClick={onNeuSchaetzen} loading={schaetzt}>
+                Neu schätzen
+              </Button>
+            )}
             <Button variant="ghost" onClick={kopieren}>
               Für Abnahme kopieren
             </Button>
@@ -171,8 +178,10 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, schaet
             )}
           </div>
           <p className="ablauf-einblick-nebensache">
-            „Erneut schätzen“ zählt zum Tageslimit. Die Kopie enthält Rezept, Schätzung, Bestätigung und den
-            letzten Fehlversuch als eine Zeile JSON.
+            {stand.teil
+              ? `„Neu schätzen“ zählt zum Tageslimit und ersetzt die Schätzung${stand.teil === 'autor' ? ' und verwirft die Bestätigung' : ''}, sobald die neue Antwort die Prüfung besteht. `
+              : '„Erneut schätzen“ zählt zum Tageslimit. '}
+            Die Kopie enthält Rezept, Schätzung, Bestätigung und den letzten Fehlversuch als eine Zeile JSON.
           </p>
         </div>
       )}

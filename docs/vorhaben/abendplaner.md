@@ -10,7 +10,8 @@ gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, PR #3903 gemergt; 
 PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 gemergt; Paket 4 umgesetzt, Altbestand
 `failedWebImports` gelöscht, Abnahme offen; Paket 6, Diagnose nach dem ersten echten Lauf: PR #3905 gemergt; Paket 6,
 Regeln nach der ersten Abnahme: PR #3910 gemergt, alle fünf Proberezepte geschätzt; Notizen (Tech-Check P39), PR #3909 gemergt;
-Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 (offen, noch nicht gemergt)).
+Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 gemergt; Paket 6, verlinkte Rezepte
+(Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: PR #3920 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -114,8 +115,9 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); „Ablauf schätzen“ auf Wunsch; alte Minuten als Vorschlag nach einer Rezeptänderung; „Ablaufprofile nachtragen“ für Admins in Einstellungen › KI; Texte de/en/fr | PR #3899 gemergt 21.12.2026 (Merge ee398ed), Deploy-Lauf 2262 erfolgreich (Branch `claude/ablauf-pruefen`, Commit f8f9814) |
 | Paket 6, Diagnose | Nach dem ersten echten Lauf: Gänse- und Entenschmalz zählen nicht mehr als Geflügel; Fehlversuch mit `detail` und gekürzter Antwort; „Diagnose (nur Admins)“ in „Ablauf prüfen“ mit Grund, „Erneut schätzen“ (`fehlversucheWiederholen`, nur Admin) und „Für Abnahme kopieren“ | PR #3905 gemergt 21.12.2026 (Merge 42e3f20), Deploy-Lauf 2268 erfolgreich (Branch `claude/ablauf-diagnose`, Commit d112dc0) |
 | Paket 6, Regeln nach der ersten Abnahme | Kurztext bis 60 Zeichen (Prompt weiter 40); Handgriffe an Abschnitten mit Händen bereinigt statt verworfen; Ofen aus, aber belegt (`grad: null`); Prompt: Vorheiz-Schritt gehört in den ersten Ofen-Abschnitt; Diagnose nennt Abschnitt, Sprache und Länge; Anzeige „Im ausgeschalteten Ofen“ de/en/fr | PR #3910 gemergt 21.12.2026 (Merge 2b1e851), Deploy-Lauf 2273 erfolgreich (Branch `claude/ablauf-regeln`, Commit f5ec0bf) |
-| Paket 6, Chip nur für Admins | Nach der Berechnung zeigt die Rezeptansicht „Ablauf prüfen“ nur noch Admins (siehe Entschieden); Lesen des Stands für den Autor beim Anzeigen; Tests in `src/components/AblaufPruefen.test.js` | PR #3916 (offen, noch nicht gemergt; Branch `claude/optimistic-heisenberg-mxubh2`, Commit 1024e2c) |
-| Paket 6, verlinkte Rezepte | Schema 2: Feld `rezepte` je Abschnitt, Prompt mit Kennungen statt IDs und Regel „Zeit nicht mitrechnen“, Prüfung `rezepte` und `rezept_fehlt`, Pflichtgruppen aus dem Titel des verlinkten Rezepts; „Ablauf prüfen“ zeigt „Braucht fertiges Rezept: …“ und einen Hinweis (de/en/fr); Diagnose kennt die neuen Codes; Bildschirm `rezept-ablauf-verlinkt` | PR #3919 (offen, noch nicht gemergt; Branch `claude/ablauf-verlinkt`, Commit fde84ef) |
+| Paket 6, Chip nur für Admins | Nach der Berechnung zeigt die Rezeptansicht „Ablauf prüfen“ nur noch Admins (siehe Entschieden); Lesen des Stands für den Autor beim Anzeigen; Tests in `src/components/AblaufPruefen.test.js` | PR #3916 gemergt 21.12.2026 (Merge 5ae2b22), Deploy-Lauf 2279 erfolgreich (Branch `claude/optimistic-heisenberg-mxubh2`, Commit 1024e2c) |
+| Paket 6, verlinkte Rezepte | Schema 2: Feld `rezepte` je Abschnitt, Prompt mit Kennungen statt IDs und Regel „Zeit nicht mitrechnen“, Prüfung `rezepte` und `rezept_fehlt`, Pflichtgruppen aus dem Titel des verlinkten Rezepts; „Ablauf prüfen“ zeigt „Braucht fertiges Rezept: …“ und einen Hinweis (de/en/fr); Diagnose kennt die neuen Codes; Bildschirm `rezept-ablauf-verlinkt` | PR #3919 gemergt 21.12.2026 (Merge d720a2a), Deploy-Lauf 2281 erfolgreich (Branch `claude/ablauf-verlinkt`, Commit fde84ef) |
+| Paket 6, Neu schätzen | Admins ersetzen in der Diagnose eine gültige, aber falsche Schätzung (`neuSchaetzen`), auch eine bestätigte: Besteht die neue Antwort die Prüfung, sind Schätzung und Bestätigung ersetzt, sonst bleibt alles und der Fehlversuch ist vermerkt. Anlass: Rehrücken nach Schema 2 (Umsetzungsnotiz unten) | PR #3920 (offen, noch nicht gemergt; Branch `claude/ablauf-neu-schaetzen`, Commit bf6bc5c) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
@@ -241,6 +243,22 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Unverändert: `istUnsicher` vergleicht mit der `kochdauer`. Enthält die die Zeit eines verlinkten Rezepts, wird das
   Profil öfter als unsicher markiert; das ist nur ein Hinweis.
 
+### Umsetzungsnotiz Rehrücken nach Schema 2 (21.12.2026)
+
+- Nach dem Merge von PR #3919 neu geschätzt, 21 Sekunden später bestätigt. Das Rezept ist unverändert (Export). Schritt 1
+  endet mit „Mindestens über Nacht ziehen lassen“. Die Antwort mit Schema 1 hatte dafür einen eigenen Abschnitt
+  („Über Nacht marinieren“, 720 Min., Kühlschrank, ohne Hände). Die neue fasst Schritt 1 in einen Abschnitt mit Händen,
+  20 Min., Gerät Kühlschrank, `wartetHoechstens` 1440: Die Nacht fehlt, der Planer finge am selben Tag an.
+- Ursache offen: Streuung des Modells (Flash-Lite, ohne `temperature`) oder der neue Absatz zu verlinkten Rezepten
+  („weder Zubereiten noch Backen, Kühlen oder Ruhen“), der in jedem Prompt steht, auch ohne Links. Je eine Antwort
+  vorher und nachher trennt das nicht.
+- Die Prüfung ließ es durch, aus zwei Gründen: Sie vergleicht keine Wartezeit aus dem Schritt mit den Minuten, und sie
+  erlaubt Hände im Kühlschrank. Und eine gültige, bestätigte Schätzung ließ sich nicht neu schätzen.
+- Umgesetzt: „Neu schätzen“ für Admins. Vorgeschlagen, nicht entschieden: (a) Kühlschrank nur ohne Hände; (b) Wartezeit
+  im Schritt („35 bis 40 Minuten“, „2 Stunden“, „über Nacht“ als mindestens 6 Stunden) muss in den Minuten der
+  Abschnitte dieses Schritts stecken, Schritte mit einem verlinkten Rezept ausgenommen; (c) der Absatz zu verlinkten
+  Rezepten nur im Prompt, wenn das Rezept Links hat.
+
 ## Offen
 
 1. **Erledigt (21.12.2026): Probelauf mit fünf Rezepten** (Rehrücken nach Alfred Biolek, Fächerkartoffeln mit
@@ -255,7 +273,9 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    21.12.2026, siehe Umsetzungsnotiz Diagnose). Stand nach PR #3910: alle fünf Proberezepte bestehen. Im ersten Versuch
    bestand keines der vier geschätzten; alle Ablehnungen lagen an unseren Regeln, nicht an den Inhalten. Eine
    Ablehnung nach dem Merge lief 11 Sekunden vor dem Ende des Deploys noch gegen die alten Regeln. Wie oft
-   Antworten im Bestand bestehen, zeigt erst ein größerer Lauf (PR 4).
+   Antworten im Bestand bestehen, zeigt erst ein größerer Lauf (PR 4). Gültig heißt nicht richtig: Der Rehrücken
+   bestand nach Schema 2 ohne die Nacht (Umsetzungsnotiz Rehrücken); die Abnahme muss auch die Abschnitte prüfen,
+   nicht nur die Minuten.
 4. **Für den Planer (spätere Pakete):** Vorheizen, Warmhalten bei mindestens 60 °C (laut BfR beliebig
    lange, das Schema kennt nur „ungekühlt“), zwei Bleche bei mehr Portionen, Ofen mit zwei Temperaturen. Verlinkte
    Rezepte: Das Profil sagt, welcher Abschnitt sie fertig braucht, nicht wie viel (die Menge steht in der Zutat, das
@@ -329,7 +349,7 @@ Browser, kein Analysedienst, nichts je Person.
    Anlegetag) und ein Gericht als gekocht eintragen (`kochtagebuch.neu` +1).
 
 Die Uhr läuft ab dem ersten Nachtlauf am 22.12.2026; frühestens nach der Nacht zum 28.12.2026 sind es sieben.
-Die Tage zeigt der Reiter „Nutzung“ im Küchenbetrieb (live seit Deploy-Lauf 2266, für Admins und ab Paket 5, PR 3 auch für Moderatoren).
+Die Tage zeigt der Reiter „Nutzung“ im Küchenbetrieb (live seit Deploy-Lauf 2266, für Admins; für Moderatoren seit Deploy-Lauf 2276).
 
 ### Entschieden (21.12.2026, Eigentümer: „Ja“ zu den sieben Empfehlungen aus Phase 1)
 
@@ -369,7 +389,7 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
 |---|---|---|
 | Paket 5, PR 1 | `functions/nutzungZaehler.js`, `functions/handlers/nutzung.js` (`nightlyNutzungszaehler`, `zaehleKochsitzung`), `createdAt` für neue Events, Index `events.createdAt`, Regel `nutzungTage`, `security.md`, Tests (`functions/nutzungZaehler.test.js`, `functions/index.nutzung.test.js`, `rules-tests/nutzungTage.test.js`) | PR #3901 gemergt 21.12.2026 (Merge dcbb730), Deploy-Lauf 2264; erster Nachtlauf 22.12.2026, 4:45 |
 | Paket 5, PR 2 | Reiter „Nutzung“ im Küchenbetrieb, nur für Admins (`src/components/NutzungTabelle.js`, Rechnung in `src/utils/nutzungTage.js`): Kennzahlen als Zeilen, 8 Wochen oder 14 Tage als Spalten, Zeile „Nachtlauf“ zeigt Lücken; Firestore-Regel: Rezepte ohne `authorName` (Anlegen und Ändern, auch Admins); Tests in `rules-tests/schreibrechte.test.js`; Screenshots `appaufrufe-nutzung` und `appaufrufe-nutzung-tage` (`scripts/screenshots/capture.js`, mit ausgedachten Tageswerten und einer fehlenden Nacht) | PR #3903 gemergt 21.12.2026 (Merge e8d38da), Deploy-Lauf 2266 (Branch `claude/laughing-goldberg-ewo2gb`, Commit 0d53d71) |
-| Paket 5, PR 3 | Moderatoren sehen die Nutzung (Regel `nutzungTage`, Reiter in `AppCallsPage.js`, Tests in `rules-tests/nutzungTage.test.js` und `AppCallsPage.test.js`); Zeile „Importfehler“ ohne „(Teilbild)“, Infotext nennt den 21.12.2026 | PR #3913 (offen, noch nicht gemergt; Branch `claude/laughing-goldberg-ewo2gb`, Commit 212be12) |
+| Paket 5, PR 3 | Moderatoren sehen die Nutzung (Regel `nutzungTage`, Reiter in `AppCallsPage.js`, Tests in `rules-tests/nutzungTage.test.js` und `AppCallsPage.test.js`); Zeile „Importfehler“ ohne „(Teilbild)“, Infotext nennt den 21.12.2026 | PR #3913 gemergt 21.12.2026 (Merge a8815f0), Deploy-Lauf 2276 |
 | S34 (getrennt) | Bereinigung des BigQuery-Changelogs (Skript mit Probelauf, Eigentümer führt aus) | offen |
 
 ### Offen (Paket 5)

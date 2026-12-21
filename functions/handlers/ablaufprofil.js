@@ -4,10 +4,12 @@
  * generateAblaufprofile schätzt für bis zu 20 Rezepte, in welchen Abschnitten ein Gericht entsteht
  * (Minuten, Hände, Gerät, Reihenfolge, wie lange ein Ergebnis warten darf), und schreibt die Schätzung
  * in den Teil `ki` von ablaufprofile/{recipeId}. Den Teil `autor` (Bestätigung über „Ablauf prüfen“)
- * fasst sie nie an. Übersprungen wird ohne KI-Aufruf, wenn ein Teil zum aktuellen Rezeptinhalt passt
- * (inputHash), das Rezept keine Schritte hat, gerade importiert wird oder genau dieser Inhalt schon
- * einmal verworfen wurde (`fehlversuch`). Admins können einen Fehlversuch mit
- * `fehlversucheWiederholen: true` erneut schätzen lassen (Abnahme, Diagnose).
+ * fasst sie nicht an, außer bei „Neu schätzen“. Übersprungen wird ohne KI-Aufruf, wenn ein Teil zum aktuellen
+ * Rezeptinhalt passt (inputHash), das Rezept keine Schritte hat, gerade importiert wird oder genau dieser Inhalt
+ * schon einmal verworfen wurde (`fehlversuch`). Admins können einen Fehlversuch mit
+ * `fehlversucheWiederholen: true` erneut schätzen lassen (Abnahme, Diagnose) und mit `neuSchaetzen: true` eine
+ * gültige, aber falsche Schätzung ersetzen; besteht die neue Antwort die Prüfung, ist auch die Bestätigung weg
+ * (`autor: null`), sonst bleibt alles, wie es war, und der Fehlversuch ist vermerkt.
  *
  * backfillAblaufprofile (nur admin) trägt Profile für den Bestand nach, seitenweise nach Dokument-ID
  * mit Cursor wie backfillWeinprofile.
@@ -136,11 +138,13 @@ async function mitBegrenzterParallelitaet(eintraege, maxParallel, arbeit) {
  * @param {*} dokument - Daten aus ablaufprofile/{recipeId} oder undefined
  * @param {string} inputHash
  * @param {boolean} fehlversucheWiederholen
+ * @param {boolean} [neuSchaetzen] - auch mit geltendem Teil (nur Admins, „Neu schätzen“ in der Diagnose)
  * @return {{uebersprungen: ('autor'|'ki')}|{grund: string}|null}
  */
-function ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen = false) {
+function ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen = false, neuSchaetzen = false) {
   if (rezept.importStatus) return {grund: GRUND.IMPORT_LAEUFT};
   if (nummerierteSchritte(rezept).length === 0) return {grund: GRUND.KEINE_SCHRITTE};
+  if (neuSchaetzen) return null;
   const teil = geltenderTeil(dokument, inputHash);
   if (teil) return {uebersprungen: teil};
   if (!fehlversucheWiederholen && hatFehlversuch(dokument, inputHash)) return {grund: GRUND.FEHLVERSUCH};
@@ -207,14 +211,16 @@ async function schaetzeAblaufprofil(apiKey, rezept) {
 }
 
 /**
- * Schätzt ein Rezept und schreibt den Teil `ki` (merge: `autor` bleibt). Eine verworfene Antwort
- * wird als `fehlversuch` vermerkt, mit Fehlercode, Angabe, was fehlte, und dem Anfang der Antwort;
- * ein Netz- oder Dienstfehler nicht: Den versucht der nächste Aufruf erneut.
+ * Schätzt ein Rezept und schreibt den Teil `ki` (merge: `autor` bleibt, außer bei „Neu schätzen“). Eine
+ * verworfene Antwort wird als `fehlversuch` vermerkt, mit Fehlercode, Angabe, was fehlte, und dem Anfang der
+ * Antwort; ein Netz- oder Dienstfehler nicht: Den versucht der nächste Aufruf erneut.
  * @param {string} apiKey
  * @param {{id: string, rezept: object, inputHash: string, ref: object}} eintrag - ref auf ablaufprofile/{id}
+ * @param {boolean} [neuSchaetzen] - eine gültige neue Schätzung verwirft auch die Bestätigung (`autor: null`),
+ *   sonst gälte die alte weiter; eine verworfene lässt `ki` und `autor` stehen
  * @return {Promise<{ki?: object, grund?: string}>}
  */
-async function schaetzeUndSpeichere(apiKey, eintrag) {
+async function schaetzeUndSpeichere(apiKey, eintrag, neuSchaetzen = false) {
   const ergebnis = await schaetzeAblaufprofil(apiKey, eintrag.rezept);
   const jetzt = Date.now();
   try {
@@ -228,7 +234,7 @@ async function schaetzeUndSpeichere(apiKey, eintrag) {
         modellAntwort: ergebnis.modellAntwort ?? null,
         erstelltAm: jetzt,
       };
-      await eintrag.ref.set({ki, fehlversuch: null}, {merge: true});
+      await eintrag.ref.set({ki, fehlversuch: null, ...(neuSchaetzen ? {autor: null} : {})}, {merge: true});
       return {ki};
     }
     if (ergebnis.grund === GRUND.KI_UNGUELTIG) {
@@ -265,11 +271,24 @@ function pruefeWiederholen(data) {
 }
 
 /**
+ * @param {*} data - request.data
+ * @return {boolean} neuSchaetzen, Standard false
+ */
+function pruefeNeuSchaetzen(data) {
+  const wert = data?.neuSchaetzen ?? false;
+  if (typeof wert !== 'boolean') {
+    throw new HttpsError('invalid-argument', 'neuSchaetzen muss true oder false sein');
+  }
+  return wert;
+}
+
+/**
  * Cloud Function: Ablaufprofile schätzen.
  *
  * Eingabe: {recipeIds: string[]} (1 bis 20), optional fehlversucheWiederholen: true (nur admin; schätzt
- * auch einen Inhalt, dessen letzte Antwort verworfen wurde). Rolle ab edit (requireAiCaller), nur
- * Rezepte, die die Person sehen darf (isVisibleToUser wie in der App).
+ * auch einen Inhalt, dessen letzte Antwort verworfen wurde), optional neuSchaetzen: true (nur admin; schätzt
+ * auch mit geltender Schätzung oder Bestätigung und verwirft beide, wenn die neue Antwort die Prüfung besteht).
+ * Rolle ab edit (requireAiCaller), nur Rezepte, die die Person sehen darf (isVisibleToUser wie in der App).
  *
  * Antwort: {profile: {recipeId: {teil, ...Teil}}, uebersprungen: string[], fehlgeschlagen: string[],
  * fehlerGruende: {recipeId: grund}, remainingRequests, dailyLimit}. `profile` enthält auch die
@@ -290,9 +309,13 @@ exports.generateAblaufprofile = onCall(
       }
       const recipeIds = pruefeRecipeIds(request.data?.recipeIds);
       const fehlversucheWiederholen = pruefeWiederholen(request.data);
+      const neuSchaetzen = pruefeNeuSchaetzen(request.data);
       const caller = await requireAiCaller(request.auth);
       if (fehlversucheWiederholen && !caller.isAdmin) {
         throw new HttpsError('permission-denied', 'Fehlversuche erneut schätzen dürfen nur Admins');
+      }
+      if (neuSchaetzen && !caller.isAdmin) {
+        throw new HttpsError('permission-denied', 'Neu schätzen dürfen nur Admins');
       }
 
       const db = getFirestore();
@@ -335,7 +358,7 @@ exports.generateAblaufprofile = onCall(
         }
         const dokument = profilSnaps[index].exists ? profilSnaps[index].data() : undefined;
         const inputHash = ablaufInputHash(rezept);
-        const ohne = ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen);
+        const ohne = ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen, neuSchaetzen);
         if (ohne?.uebersprungen) {
           profile[id] = {teil: ohne.uebersprungen, ...dokument[ohne.uebersprungen]};
           uebersprungen.push(id);
@@ -374,7 +397,7 @@ exports.generateAblaufprofile = onCall(
         }
 
         await mitBegrenzterParallelitaet(erlaubt, MAX_PARALLEL, async (eintrag) => {
-          const {ki, grund} = await schaetzeUndSpeichere(apiKey, eintrag);
+          const {ki, grund} = await schaetzeUndSpeichere(apiKey, eintrag, neuSchaetzen);
           if (ki) profile[eintrag.id] = {teil: 'ki', ...ki};
           else fehler(eintrag.id, grund);
         });
