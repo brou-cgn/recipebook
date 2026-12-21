@@ -10,7 +10,7 @@ gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, PR #3903 gemergt; 
 PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 gemergt; Paket 4 umgesetzt, Abnahme
 und Löschen des Altbestands offen; Paket 6, Diagnose nach dem ersten echten Lauf: PR #3905 gemergt; Paket 6,
 Regeln nach der ersten Abnahme: PR #3910 gemergt, alle fünf Proberezepte geschätzt; Notizen (Tech-Check P39), PR #3909 gemergt;
-Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 (offen, noch nicht gemergt)).
+Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 gemergt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -109,7 +109,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); „Ablauf schätzen“ auf Wunsch; alte Minuten als Vorschlag nach einer Rezeptänderung; „Ablaufprofile nachtragen“ für Admins in Einstellungen › KI; Texte de/en/fr | PR #3899 gemergt 21.12.2026 (Merge ee398ed), Deploy-Lauf 2262 erfolgreich (Branch `claude/ablauf-pruefen`, Commit f8f9814) |
 | Paket 6, Diagnose | Nach dem ersten echten Lauf: Gänse- und Entenschmalz zählen nicht mehr als Geflügel; Fehlversuch mit `detail` und gekürzter Antwort; „Diagnose (nur Admins)“ in „Ablauf prüfen“ mit Grund, „Erneut schätzen“ (`fehlversucheWiederholen`, nur Admin) und „Für Abnahme kopieren“ | PR #3905 gemergt 21.12.2026 (Merge 42e3f20), Deploy-Lauf 2268 erfolgreich (Branch `claude/ablauf-diagnose`, Commit d112dc0) |
 | Paket 6, Regeln nach der ersten Abnahme | Kurztext bis 60 Zeichen (Prompt weiter 40); Handgriffe an Abschnitten mit Händen bereinigt statt verworfen; Ofen aus, aber belegt (`grad: null`); Prompt: Vorheiz-Schritt gehört in den ersten Ofen-Abschnitt; Diagnose nennt Abschnitt, Sprache und Länge; Anzeige „Im ausgeschalteten Ofen“ de/en/fr | PR #3910 gemergt 21.12.2026 (Merge 2b1e851), Deploy-Lauf 2273 erfolgreich (Branch `claude/ablauf-regeln`, Commit f5ec0bf) |
-| Paket 6, Chip nur für Admins | Nach der Berechnung zeigt die Rezeptansicht „Ablauf prüfen“ nur noch Admins (siehe Entschieden); Lesen des Stands für den Autor beim Anzeigen; Tests in `src/components/AblaufPruefen.test.js` | PR #3916 (offen, noch nicht gemergt; Branch `claude/optimistic-heisenberg-mxubh2`, Commit 1024e2c) |
+| Paket 6, Chip nur für Admins | Nach der Berechnung zeigt die Rezeptansicht „Ablauf prüfen“ nur noch Admins (siehe Entschieden); Lesen des Stands für den Autor beim Anzeigen; Tests in `src/components/AblaufPruefen.test.js` | PR #3916 gemergt 21.12.2026 (Merge 5ae2b22), Deploy-Lauf 2279 erfolgreich (Branch `claude/optimistic-heisenberg-mxubh2`, Commit 1024e2c) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
