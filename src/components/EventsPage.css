@@ -1019,6 +1019,18 @@
   box-shadow: 0 0 0 3px rgba(47, 93, 80, 0.3);
 }
 
+/* Fremdes Rezept: nur der Autor legt fest, was in die Kalkulation zählt (Tech-Check S37) */
+.drink-recipe-ingredient-toggle input:disabled + .drink-recipe-ingredient-toggle-slider {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.events-form-field .drink-recipe-ingredient-hinweis {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
 .drink-own-filter-row {
   display: flex;
   justify-content: flex-end;

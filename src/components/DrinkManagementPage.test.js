@@ -15,6 +15,7 @@ jest.mock('../utils/eventsFirestore', () => ({
 
 jest.mock('../utils/userManagement', () => ({
   getUsers: () => Promise.resolve([]),
+  canDirectlyEditRecipe: jest.requireActual('../utils/userManagement').canDirectlyEditRecipe,
 }));
 
 jest.mock('../utils/recipeFirestore', () => ({
@@ -675,6 +676,7 @@ describe('DrinkManagementPage', () => {
         {
           id: 'r1',
           title: 'Mojito',
+          authorId: 'u1',
           speisekategorie: ['Drinks'],
           portionen: 2,
           ingredients: [
@@ -801,6 +803,41 @@ describe('DrinkManagementPage', () => {
             ],
           });
         });
+      });
+
+      test('bei einem fremden Rezept ist der Schalter gesperrt, gespeichert wird nichts (Tech-Check S37)', () => {
+        const fremd = recipesWithIngredients.map((r) => (r.id === 'r1' ? { ...r, authorId: 'u2' } : r));
+        render(
+          <DrinkManagementPage
+            currentUser={currentUser}
+            recipes={fremd}
+            customDrinks={[{ id: 'd1', name: '#recipe:r1:Mojito', kategorie: 'longdrink', einheiten: [] }]}
+          />
+        );
+
+        fireEvent.click(screen.getByText('Mojito'));
+
+        const rumToggle = screen.getByRole('checkbox', { name: 'Rum in Kalkulation berücksichtigen' });
+        expect(rumToggle).toBeDisabled();
+        fireEvent.click(rumToggle);
+        expect(mockUpdateRecipe).not.toHaveBeenCalled();
+        expect(screen.getByText('Was in die Kalkulation zählt, legt der Autor des Rezepts fest.')).toBeInTheDocument();
+      });
+
+      test('Admins schalten auch bei fremden Rezepten', async () => {
+        const fremd = recipesWithIngredients.map((r) => (r.id === 'r1' ? { ...r, authorId: 'u2' } : r));
+        render(
+          <DrinkManagementPage
+            currentUser={{ id: 'u1', role: 'admin' }}
+            recipes={fremd}
+            customDrinks={[{ id: 'd1', name: '#recipe:r1:Mojito', kategorie: 'longdrink', einheiten: [] }]}
+          />
+        );
+
+        fireEvent.click(screen.getByText('Mojito'));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Rum in Kalkulation berücksichtigen' }));
+        await waitFor(() => expect(mockUpdateRecipe).toHaveBeenCalledTimes(1));
+        expect(screen.queryByText('Was in die Kalkulation zählt, legt der Autor des Rezepts fest.')).not.toBeInTheDocument();
       });
     });
   });
