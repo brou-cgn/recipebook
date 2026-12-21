@@ -28,6 +28,7 @@ import {
   STANDARD_PORTIONEN,
 } from './schema';
 import { titelVerlinkterRezepte } from './anzeige';
+import { SICHERHEIT, sicherheitsGrenzen } from './sicherheit';
 
 const functionsSeite = require('../../../functions/shared/ablaufprofil');
 
@@ -75,6 +76,22 @@ describe('Konsistenz mit functions/shared/ablaufprofil.js', () => {
     expect(functionsSeite.MINUTEN_MIN).toBe(MINUTEN_MIN);
     expect(functionsSeite.MINUTEN_MAX).toBe(MINUTEN_MAX);
     expect(functionsSeite.STANDARD_PORTIONEN).toBe(STANDARD_PORTIONEN);
+  });
+
+  it('hat dieselben Grenzen der Lebensmittelsicherheit', () => {
+    expect(functionsSeite.SICHERHEIT).toEqual(SICHERHEIT);
+    const abschnitte = [
+      { id: 'a', geraet: 'keins', nach: [] },
+      { id: 'b', geraet: 'keins', nach: [], empfindlich: ['ei', 'sahne'] },
+      { id: 'c', geraet: 'ofen', nach: ['a', 'b'] },
+      { id: 'd', geraet: 'keins', nach: ['c'], empfindlich: [] },
+      { id: 'e', geraet: 'kuehlschrank', nach: ['d'], empfindlich: ['ei'] },
+      { id: 'f', geraet: 'keins', nach: ['e'] },
+      { id: 'g', geraet: 'keins', nach: ['f'], empfindlich: ['fisch'] },
+      { id: 'h', geraet: 'herd', nach: [] },
+    ];
+    expect(sicherheitsGrenzen(abschnitte)).toEqual(functionsSeite.sicherheitsGrenzen(abschnitte));
+    expect(sicherheitsGrenzen(abschnitte)).toEqual({ a: null, b: 0, c: 120, d: 120, e: null, f: null, g: 120, h: 120 });
   });
 
   it.each(fall(REZEPTE))('nummeriert Rezept %i gleich', (_index, rezept) => {

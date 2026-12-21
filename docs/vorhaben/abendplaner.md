@@ -12,7 +12,8 @@ PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 geme
 Regeln nach der ersten Abnahme: PR #3910 gemergt, alle fünf Proberezepte geschätzt; Notizen (Tech-Check P39), PR #3909 gemergt;
 Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 gemergt; Paket 6, verlinkte Rezepte
 (Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: PR #3920 gemergt; Paket 6, schärfere Prüfung (Kühlschrank ohne Hände,
-Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Paket 6, Zeiten in Worten: PR #3922 (offen, noch nicht gemergt)).
+Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Paket 6, Zeiten in Worten: PR #3922 gemergt; Paket 7, PR 1:
+Planer, Prüfer, Testmenü und Begründungen, Branch `claude/abendplaner-rechnen` (noch kein PR)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -123,7 +124,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, verlinkte Rezepte | Schema 2: Feld `rezepte` je Abschnitt, Prompt mit Kennungen statt IDs und Regel „Zeit nicht mitrechnen“, Prüfung `rezepte` und `rezept_fehlt`, Pflichtgruppen aus dem Titel des verlinkten Rezepts; „Ablauf prüfen“ zeigt „Braucht fertiges Rezept: …“ und einen Hinweis (de/en/fr); Diagnose kennt die neuen Codes; Bildschirm `rezept-ablauf-verlinkt` | PR #3919 gemergt 21.12.2026 (Merge d720a2a), Deploy-Lauf 2281 erfolgreich (Branch `claude/ablauf-verlinkt`, Commit fde84ef) |
 | Paket 6, Neu schätzen | Admins ersetzen in der Diagnose eine gültige, aber falsche Schätzung (`neuSchaetzen`), auch eine bestätigte: Besteht die neue Antwort die Prüfung, sind Schätzung und Bestätigung ersetzt, sonst bleibt alles und der Fehlversuch ist vermerkt. Anlass: Rehrücken nach Schema 2 (Umsetzungsnotiz unten) | PR #3920 gemergt 21.12.2026 (Merge 6a03b94), Deploy-Lauf 2283 erfolgreich (Branch `claude/ablauf-neu-schaetzen`, Commit bf6bc5c) |
 | Paket 6, schärfere Prüfung | Kühlschrank ohne Hände, Zeitprüfung je Schritt (`genannteMinuten`, `zeitLuecke`), Feld und Absatz zu verlinkten Rezepten nur bei Links; geltende Teile werden vor dem Überspringen erneut geprüft; „Ablauf bestätigen“ meldet zu knappe Minuten mit Schritt und Mindestzeit (de/en/fr); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js`, `src/utils/ablaufprofil/anzeige.test.js`, `src/components/AblaufPruefen.test.js` | PR #3921 gemergt 21.12.2026 (Merge 391e328), Deploy-Lauf 2284 erfolgreich (Branch `claude/ablauf-pruefregeln`, Commit c0d8324) |
-| Paket 6, Zeiten in Worten | Die Zeitprüfung liest Zahlwörter vor einer Einheit („drei Stunden“, „ein bis zwei Stunden“, „Fünfzehn Minuten“), dazu „halbe Stunde“, „anderthalb“, „Viertelstunde“, „Dreiviertelstunde“ (`zeitenAlsZiffern`); gilt auch für die Quelle „rezept“; Tests in `functions/ablaufprofil.test.js` | PR #3922 (offen, noch nicht gemergt; Branch `claude/ablauf-zahlwoerter`, Commit c9beb86) |
+| Paket 6, Zeiten in Worten | Die Zeitprüfung liest Zahlwörter vor einer Einheit („drei Stunden“, „ein bis zwei Stunden“, „Fünfzehn Minuten“), dazu „halbe Stunde“, „anderthalb“, „Viertelstunde“, „Dreiviertelstunde“ (`zeitenAlsZiffern`); gilt auch für die Quelle „rezept“; Tests in `functions/ablaufprofil.test.js` | PR #3922 gemergt 21.12.2026 (Merge a9ddfd1), Deploy-Lauf 2285 erfolgreich (Branch `claude/ablauf-zahlwoerter`, Commit c9beb86) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
@@ -344,6 +345,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Vorbild: `functions/shared/weinprofil.js`, `functions/handlers/weinbegleitung.js` (`generateWeinprofile`, `backfillWeinprofile`)
 - `functions/shared/kochdauer.js`, `src/utils/kochdauer.js`: `kochdauer` (bleibt unverändert)
 - Paket 5: `functions/nutzungZaehler.js` (Zähler, Schema, Prüfung), `functions/handlers/nutzung.js` (Nachtlauf, Trigger)
+- Paket 7: `src/utils/ablauf/` (Einstieg `planeAblauf` in `planer.js`), `src/utils/ablaufprofil/sicherheit.js`
 
 ## Paket 4: Import reparieren (Tech-Check P41, P42)
 
@@ -447,3 +449,77 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
 
 Erledigt: Importfehler aus den Tageszählern von Paket 4 (PR #3904, Deploy-Lauf 2267 am 21.12.2026; Tage davor
 zählen 0, auch die 7 Tage, die der Nachtlauf neu rechnet); Text „Teilbild“ in der Tabelle (Paket 5, PR 3).
+
+## Paket 7: Planer rechnen
+
+**Ziel:** Eine reine Funktion bekommt Gänge mit Uhrzeit und Ablaufprofilen und liefert einen Plan oder sagt genau,
+woran es scheitert. **Grenzen:** keine Oberfläche, kein Netz, keine KI; in der App ruft sie noch niemand auf
+(Pakete 10 und 11).
+
+**Fertig, wenn**
+1. drei Testmenüs ohne Verstoß aufgehen (eins mit PR 1, zwei wählt der Eigentümer vor PR 2),
+2. 1.000 zufällige Menüs nie einen ungültigen Plan liefern, höchstens eine Begründung (`zufall.test.js`, PR 1),
+3. die Rechnung auf dem Handy unter einer Sekunde bleibt (PR 1 gemessen; mit Puffer in PR 2 erneut messen).
+
+### Entschieden (21.12.2026, Eigentümer: „Go mit Vorschlägen“)
+
+| Thema | Entscheidung |
+|---|---|
+| Verfahren | Systematische Suche statt Losen. Losen fand in Phase 1 bei 440 frischen Menüs etwa die Hälfte der lösbaren nicht und kann nie sagen, dass es keinen Plan gibt. Eine Absage gilt nur mit Beweis; ohne Urteil bleiben darf höchstens 1 % der Zufallsmenüs. |
+| Prüfer | Rechnet jeden Plan unabhängig nach, auch in der App. Findet er etwas, gibt es keinen Plan. |
+| Regeln | `STANDARD_REGELN` in `src/utils/ablauf/regeln.js`, je Aufruf überschreibbar: 1 Person, 4 Herdplatten, 1 Ofen mit 2 Ebenen, Teilen bis 10 Grad Unterschied, 15 Minuten vorheizen, 10 Minuten Luft beim Wechsel, Nachtruhe 22 bis 8 Uhr, am Tisch 20 (Vorspeise) und 35 Minuten (Hauptgang). |
+| Ofen | Heizart zählt mit: Umluft und Ober-/Unterhitze teilen nicht, Grill nie. Gibt das Rezept den Wechsel selbst vor („erst 160, dann 220 Grad“), kostet er keine Extrazeit. |
+| Griffe | 1 Minute je Griff, eigene Zeile im Plan. Unterbricht ein Griff eine Arbeit, dauert sie entsprechend länger. Folgt etwas ohne Hände höchstens 5 Minuten nach Ofen oder Herd, ist Rausnehmen und Weglegen ein Griff. |
+| Warten | „Darf höchstens warten“ ist hart, wenn es um Lebensmittelsicherheit geht, sonst bis 5 Minuten dehnbar, mit Hinweis und nur, wenn es anders nicht aufgeht. |
+| Am Tisch | 5 Minuten Handarbeit je Abwesenheit, Griffe mitgezählt (statt 3 Minuten je Handgriff). Eine neue Abwesenheit beginnt nach 5 Minuten Pause (Festlegung bei der Umsetzung, einstellbar). |
+| Nachtruhe | Gilt für die Nächte vor dem Essen, nicht am Abend selbst. Auch das Einschalten des Ofens zählt. |
+| Frühestens ab | Eingabe `fruehestens`; ohne Angabe darf der Plan Tage vorher beginnen. |
+| Folie | Ersetzt nur das Ruhen im ausgeschalteten Ofen (`grad: null`), nicht das Garen bei wenig Grad. |
+| Menge | Ab dem 1,5-Fachen der Portionen im Rezept ein Hinweis auf Bleche und Garzeit, keine Schätzung. |
+| Schnitt | PR 1: Planer, Prüfer, Testmenü, bewiesene Begründungen. PR 2: zuerst Puffer, dann Auswege (jeder nachgerechnet) und zwei weitere Testmenüs. |
+
+### Eingabe und Ergebnis
+
+`planeAblauf({ gaenge, fruehestens, regeln })`; Zeiten sind Minuten seit Mitternacht am Tag des Essens (Vorabend
+negativ). `gaenge`: `{ id, art, beginn, tischMinuten?, gerichte: [{ id, abschnitte, portionen, portionenBasis }] }`,
+`abschnitte` ist der geltende Teil des Ablaufprofils (Schema 2).
+
+| Ergebnis | Bedeutung |
+|---|---|
+| `{ ok: true, zeilen, hinweise }` | Zeilen `abschnitt`, `griff`, `vorheizen`. Hinweise `folie` (mit `wegen`), `warten`, `betreuung_am_tisch`, `grosse_menge`, `verlinktes_rezept`. Nur Kennungen und Minuten; Texte de/en/fr kommen mit der Anzeige. |
+| `{ ok: false, bewiesen: true, konflikte }` | Es gibt keinen Plan. Bis zu drei unabhängige Gründe, je mit den kleinsten beteiligten Regeln, Gerichten und Abschnitten. Ohne Regel widersprechen sich die Zeiten im Profil selbst. |
+| `{ ok: false, bewiesen: false }` | Die Suche ist an ihre Grenze gestoßen und weiß es nicht. |
+| `{ ok: false, fehler }` | An der Eingabe fehlt etwas (Uhrzeit, Profil). |
+
+### Stand Paket 7
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket 7, PR 1 | `src/utils/ablauf/` (Regeln, Modell, Suche, Begründung, Planer, Prüfer, Testmenü Wild), `src/utils/ablaufprofil/sicherheit.js` mit Vergleich in `konsistenz.test.js`, Tests | Branch `claude/abendplaner-rechnen` (noch kein PR) |
+| Paket 7, PR 2 | Puffer, Auswege, zwei weitere Testmenüs | offen |
+
+### Umsetzungsnotiz PR 1 (21.12.2026)
+
+- **Testmenü Wild** (Maronensuppe, Rehrücken, Fächerkartoffeln, Rotkohl, Crème Brûlée): geht ohne Verstoß auf, erster
+  Handgriff am Vorabend 21:34 bis 21:59, Hauptgang fertig zwischen 19:58 und 20:15, einzige Ausnahme Reh in Folie, weil
+  die Kartoffeln den Ofen bei 200 Grad brauchen. Am selben Tag ab 9 Uhr geht es nicht (Marinade über Nacht).
+- **Gegenrechnung außerhalb des Repos** mit einem exakten Löser (OR-Tools CP-SAT) für die endgültigen Regeln: rund
+  6.000 frische Zufallsmenüs und 1.000 mit stark verstellten Regeln (bis 3 Personen, 1 bis 3 Ofenebenen, Griff 0 bis
+  2 Minuten). Kein Plan und keine Absage widersprach ihm.
+- **Massenlauf:** 10.000 weitere Zufallsmenüs, 2.998 Pläne, keiner ungültig, 3 Menüs ohne Urteil. Kommt die Suche nicht zum
+  Ende, prüft `begruende`, ob schon ein Teil der Gerichte allein unmöglich ist.
+- **Laufzeit** in Chromium mit 6-fach gebremstem Prozessor (Annahme für ein älteres Handy, kein echtes Gerät): Testmenü
+  0,2 Sekunden beim ersten, 0,07 beim zweiten Mal; 150 Zufallsmenüs mit bis zu sieben Gerichten höchstens 0,1 Sekunden.
+  Die zehn langsamsten aus etwa 20.000 Menüs brauchen bis 0,7 Sekunden. Dafür begrenzt `KNOTEN_MAX` die Suche.
+- **Korrektur gegenüber Phase 1:** Der Prototyp verlangte auch innerhalb eines Gerichts 25 Minuten zwischen zwei
+  Temperaturen. Damit scheiterten Gerichte wie Ente (160, dann 220 Grad) immer; jetzt gilt der Wechsel aus dem Rezept.
+- **„dauernd“ ohne Hände** (Karamell, nicht weggehen) bindet eine Person wie Handarbeit, ein Griff darf es nicht unterbrechen.
+- Viele Absagen der Zufallsmenüs sind gewollt (kleine Küche, zwei Ofentemperaturen). Ihre Quote sagt nichts über echte Abende.
+
+### Offen (Paket 7)
+
+1. **Eigentümer:** zwei weitere Testmenüs für PR 2, möglichst aus Rezepten mit bestätigtem Ablauf.
+2. **PR 2:** Puffer. In der Simulation aus Phase 1 (2.000 Abende, Handarbeit 15 % kürzer bis 45 % länger) kam der
+   Hauptgang ohne Puffer im Mittel 12,7 Minuten zu spät, mit Puffer 3,1. Ohne Puffer sollte kein Plan in die App.
+3. **Verlinkte Rezepte** sind nur ein Hinweis („muss bis … fertig sein“), sie stehen nicht im Plan.
+4. **Nicht im Modell:** zweites Blech bei mehr Portionen, Warmhalten bei 60 °C, mehrere Öfen.
