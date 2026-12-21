@@ -30,7 +30,7 @@
  *                 Tagen ein Menü für später angelegt haben)
  *
  * Bei wenigen Mitgliedern sind Summen nicht anonym: Wer die Runde kennt, ahnt oft, wer gezählt
- * wurde. Deshalb lesen die Tagesdokumente nur Admins (firestore.rules).
+ * wurde. Deshalb lesen die Tagesdokumente nur Admins und Moderatoren (firestore.rules).
  *
  * Der Nachtlauf rechnet jede Nacht die letzten 7 Tage neu: Kochtagebuch-Einträge kommen oft
  * nachträglich, ein Import wird erst später bestätigt. Er schreibt nur seine Felder (mergeFields),
