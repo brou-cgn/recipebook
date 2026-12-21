@@ -13,6 +13,7 @@ const {fetchFirestoreInventory, buildFirestoreInventorySection} = require('../fi
 const {NUTRITION_REFERENCE_COLLECTION, calculateNutritionFromOpenFoodFactsCore} = require('../shared/nutritionCore');
 const {smtpHost, smtpPort, smtpUser, smtpPassword, smtpFrom, geminiApiKey} = require('../shared/secrets');
 const {mailVersandFehler} = require('../shared/mailFehler');
+const {buildModellHinweisSection} = require('../shared/modellHinweis');
 
 function extractRecipeIngredientItems(recipeData = {}) {
   const rawIngredients = Array.isArray(recipeData?.zutaten) ?
@@ -79,7 +80,8 @@ function nutritionRecalcLowCarbLabel(action) {
   return null;
 }
 
-function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inventorySection = null) {
+function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inventorySection = null,
+    modellSection = null) {
   const updatedCount = report.updatedRecipes.length;
   const failedCount = report.failedRecipes.length;
   const skippedCount = report.skippedRecipes.length;
@@ -89,7 +91,9 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
   const lowCarbRemovedCount = report.updatedRecipes
       .filter((entry) => entry.lowCarbAction === 'removed').length;
   const status = failedCount === 0 && !report.fatalError ? '✅ Erfolgreich' : '⚠️ Mit Fehlern';
-  const subject = `[RecipeBook] Nährwert-Recalc ${status} (${runAt})`;
+  // Warnung zu den KI-Modellen (Tech-Check F29) auch im Betreff, damit sie nicht in der täglichen Mail untergeht
+  const modellWarnung = modellSection?.warnung ? ' · ⚠️ KI-Modell prüfen' : '';
+  const subject = `[RecipeBook] Nährwert-Recalc ${status}${modellWarnung} (${runAt})`;
 
   let text = `Nährwert-Recalc Bericht\n`;
   text += `Ausgeführt: ${runAt}\n`;
@@ -116,6 +120,9 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
     report.failedRecipes.forEach((entry) => {
       text += `- ${entry.title} (${entry.recipeId}): ${entry.error}\n`;
     });
+  }
+  if (modellSection) {
+    text += modellSection.text;
   }
   if (usageSection) {
     text += usageSection.text;
@@ -150,6 +157,7 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
   })}
       <h3>Fehlgeschlagene Rezepte</h3>
       ${htmlList(report.failedRecipes, (entry) => `${escapeNutritionRecalcHtml(entry.title)} (${escapeNutritionRecalcHtml(entry.recipeId)}): ${escapeNutritionRecalcHtml(entry.error)}`)}
+      ${modellSection ? modellSection.html : ''}
       ${usageSection ? usageSection.html : ''}
       ${inventorySection ? inventorySection.html : ''}
     </div>
@@ -254,13 +262,27 @@ async function loadFirestoreInventorySection() {
   }
 }
 
+/**
+ * Abschnitt „KI-Modelle“ (Tech-Check F29). Ein Fehler darin darf die Mail nicht verhindern.
+ * @return {{text: string, html: string, warnung: boolean}|null}
+ */
+function loadModellHinweisSection() {
+  try {
+    return buildModellHinweisSection();
+  } catch (error) {
+    console.warn('loadModellHinweisSection: Abschnitt nicht verfügbar:', (error && error.message) || String(error));
+    return null;
+  }
+}
+
 async function sendNutritionRecalcSummary(report) {
   const runAt = new Date(report.finishedAt || Date.now()).toLocaleString('de-DE', {timeZone: 'Europe/Berlin'});
   const [usageSection, inventorySection] = await Promise.all([
     loadFirestoreUsageSection(),
     loadFirestoreInventorySection(),
   ]);
-  const mailContent = buildNutritionRecalcSummaryMail(report, runAt, usageSection, inventorySection);
+  const mailContent = buildNutritionRecalcSummaryMail(report, runAt, usageSection, inventorySection,
+      loadModellHinweisSection());
   await sendAdminReportMail({
     subject: mailContent.subject,
     text: mailContent.text,

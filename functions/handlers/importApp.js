@@ -12,7 +12,7 @@ const {finalizeImportJob, failImportJob} = require('../shared/importCore');
 const {assertPublicUrl, MAX_FETCH_HTML_SIZE, validateImageData, BATCH_IMAGE_CONCURRENCY, mergePhotoAiResultsServer, isInstagramUrl, runImportFromInstagram, runImportFromUrl} = require('../shared/importSources');
 const {consumeDailyQuota, getRateLimit, checkRateLimit} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
 
 /**
  * Rate limit for rephraseRecipeSteps - a separate daily quota from the AI
@@ -221,6 +221,7 @@ exports.rephraseRecipeSteps = onCall(
         generationConfig: {
           responseMimeType: 'application/json',
           responseSchema: {type: 'ARRAY', items: {type: 'STRING'}},
+          thinkingConfig: denkEinstellung(),
         },
       };
 

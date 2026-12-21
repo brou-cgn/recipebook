@@ -127,6 +127,23 @@ export function extractKulinarikFromTags(tags) {
 }
 
 /**
+ * Welches KI-Modell das Rezept importiert hat (Tech-Check F29): importModell ist das angefragte,
+ * importModellAntwort das, das geantwortet hat. Fehlt ohne KI (etwa JSON-LD).
+ * Gegenstück zu importModellFelder in functions/shared/importCore.js.
+ * @param {Object} aiResult
+ * @returns {Object}
+ */
+export function importModellFelder(aiResult) {
+  const name = (wert) => (typeof wert === 'string' && wert.trim() && wert.length <= 100 ? wert.trim() : null);
+  const importModell = name(aiResult?.modell);
+  const importModellAntwort = name(aiResult?.modellAntwort);
+  return {
+    ...(importModell ? { importModell } : {}),
+    ...(importModellAntwort ? { importModellAntwort } : {}),
+  };
+}
+
+/**
  * Convert an AI OCR/import result (from recognizeRecipeWithAI, web import, etc.)
  * into the recipe object shape expected by RecipeForm's handleImport().
  * @param {Object} aiResult - Raw AI result (title, ingredients, steps, servings, ...)
@@ -165,6 +182,7 @@ export function buildRecipeFromAiResult(aiResult, authorId = '', sourceUrl = '')
     speisekategorie: aiResult.category || '',
     ...(authorId ? { authorId } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
+    ...importModellFelder(aiResult),
   };
 }
 

@@ -5,7 +5,7 @@
  *
  * Übersetzt werden Zutaten und Zubereitungsschritte samt Zwischenüberschriften. Das Ergebnis
  * steht in rezeptUebersetzungen/{recipeId}, geschrieben nur von der Cloud Function:
- *   {quellHash, originalSprache, schemaVersion, modell, erstelltAm,
+ *   {quellHash, originalSprache, schemaVersion, modell, modellAntwort, erstelltAm,
  *    <sprache>: {zutaten: string[], schritte: string[]}}  (für jede Sprache außer der des Originals)
  * Die Listen stehen Eintrag für Eintrag wie im Rezept: gleiche Länge, gleiche Reihenfolge.
  * Verknüpfte Rezepte (#recipe:…) und leere Einträge bleiben unverändert.
@@ -176,13 +176,15 @@ function pruefeInhaltAntwort(antwort, anfrage) {
  * @param {object} rezept
  * @param {string} quellHash
  * @param {{originalSprache: string, sprachen: object}} ergebnis - aus pruefeInhaltAntwort
- * @param {string} modell
+ * @param {{modell: string, modellAntwort: (string|null)}} ki - angefragtes Modell und das, das geantwortet
+ *   hat (Tech-Check F29; null, wenn die Antwort keins nennt)
  * @param {number} jetzt - Date.now()
  * @return {object}
  */
-function baueUebersetzungsDokument(rezept, quellHash, ergebnis, modell, jetzt) {
+function baueUebersetzungsDokument(rezept, quellHash, ergebnis, ki, jetzt) {
   const ausrichten = (eintraege, texte) => liste(eintraege).map((eintrag, index) => texte.get(index + 1) ?? eintragText(eintrag));
-  const dokument = {quellHash, originalSprache: ergebnis.originalSprache, schemaVersion: SCHEMA_VERSION, modell, erstelltAm: jetzt};
+  const dokument = {quellHash, originalSprache: ergebnis.originalSprache, schemaVersion: SCHEMA_VERSION,
+    modell: ki.modell, modellAntwort: ki.modellAntwort ?? null, erstelltAm: jetzt};
   for (const [sprache, teil] of Object.entries(ergebnis.sprachen)) {
     dokument[sprache] = {
       zutaten: ausrichten(rezept?.ingredients, teil.zutaten),

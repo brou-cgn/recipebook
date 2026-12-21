@@ -16,7 +16,7 @@ const {requireAiCaller} = require('../shared/auth');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {checkRateLimit, getRateLimit} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
 const {assertPublicUrl} = require('../shared/importSources');
 const {abrufOeffentlich} = require('../shared/oeffentlicherAbruf');
 const {rendereSeite} = require('../shared/browserSeite');
@@ -142,6 +142,7 @@ async function frageGemini(apiKey, prompt) {
         generationConfig: {
           responseMimeType: 'application/json',
           responseSchema: WEIN_ANALYSE_RESPONSE_SCHEMA,
+          thinkingConfig: denkEinstellung(),
         },
       }),
     });

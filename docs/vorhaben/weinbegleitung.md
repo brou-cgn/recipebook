@@ -416,6 +416,12 @@ stammen also schon von diesem Modell, obwohl `modell` den alten Namen trägt. Je
 Profile bleiben gültig: Der Hash und `istAktuellesWeinprofil` hängen nicht am Modell, es wird nichts neu
 geschätzt. PR #3894 gemergt 21.12.2026 (Merge 2df70b1), deployt mit Lauf 2257.
 
+Nachtrag KI-Modell (21.12.2026, Tech-Check F29, Paket 3): Entscheidung des Eigentümers: `modell` ist das
+angefragte Modell, das antwortende steht daneben in `modellAntwort` (null, wenn die Antwort keins nennt).
+PR #3894 hatte in `modell` das antwortende gespeichert; seit dessen Deploy sind beide gleich
+(`gemini-3.5-flash-lite`), vorhandene Profile bleiben also richtig. Die Anfrage setzt die Denkstufe
+ausdrücklich (MINIMAL). Der Weinprofil-Einblick zeigt weiter `modell`. Branch `claude/ki-modell-f29` (noch kein PR).
+
 ## Offen
 
 - **Ausbau nach der Analyse vom 15.11.2026 (Vorschläge, Entscheidung beim Eigentümer).** Zahlen und Grenzen

@@ -2,7 +2,7 @@
  * Nutrition ingredient normalization helpers.
  */
 
-const {GEMINI_MODEL, GEMINI_API_VERSION} = require('./shared/geminiConfig');
+const {GEMINI_MODEL, GEMINI_API_VERSION, denkEinstellung} = require('./shared/geminiConfig');
 
 /**
  * Parse an ingredient string and return the estimated weight in grams and
@@ -313,7 +313,7 @@ function createGenAiModel(GoogleGenAI, apiKey, config) {
       const response = await client.models.generateContent({
         model: GEMINI_MODEL,
         contents: prompt,
-        config,
+        config: {...config, thinkingConfig: denkEinstellung()},
       });
       return {response: {text: async () => response.text}};
     },
