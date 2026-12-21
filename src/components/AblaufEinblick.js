@@ -30,6 +30,15 @@ const FEHLER_TEXT = {
 
 const GRUPPE_TEXT = { gefluegel: 'Geflügel', hackfleisch: 'Hackfleisch', fisch: 'Fisch', sahne: 'Sahne', ei: 'rohes Ei' };
 
+const SPRACHE_TEXT = { de: 'Deutsch', en: 'Englisch', fr: 'Französisch' };
+
+// detail bei kurz: [id, sprache, grund, länge]
+const KURZ_GRUND_TEXT = {
+  leer: () => 'fehlt',
+  zu_lang: (laenge) => `zu lang (${laenge} Zeichen)`,
+  zeilen: () => 'mehrere Zeilen',
+};
+
 const KOPIER_TEXT = { kopiert: 'Kopiert', fehler: 'Kopieren nicht möglich' };
 
 const ZEITPUNKT = { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' };
@@ -43,7 +52,12 @@ function detailText(fehlversuch) {
   if (detail.length === 0) return '';
   if (fehlversuch.fehler === 'gruppe_fehlt') return `Fehlt: ${detail.map((gruppe) => GRUPPE_TEXT[gruppe] || gruppe).join(', ')}`;
   if (fehlversuch.fehler === 'schritt_fehlt') return `Schritte ohne Abschnitt: ${detail.join(', ')}`;
-  return detail.join(', ');
+  const [id, sprache, grund, laenge] = detail;
+  if (fehlversuch.fehler === 'kurz' && KURZ_GRUND_TEXT[grund]) {
+    return `Abschnitt ${id}, ${SPRACHE_TEXT[sprache] || sprache}: ${KURZ_GRUND_TEXT[grund](laenge)}`;
+  }
+  // Fehler eines einzelnen Abschnitts: dessen id
+  return `Abschnitt ${detail.join(', ')}`;
 }
 
 function herkunft(teil) {

@@ -36,7 +36,11 @@ const MINUTEN_MAX = 2880;
 const WARTEN_MAX = 2880;
 const GRAD_MIN = 50;
 const GRAD_MAX = 300;
-const KURZ_MAX = 40;
+// Kurztext: Der Prompt verlangt höchstens KURZ_ZIEL Zeichen, die Prüfung verwirft erst ab KURZ_MAX.
+// Französisch lief in der ersten Abnahme (21.12.2026) zweimal knapp darüber (42 und 43 Zeichen); der
+// Kurztext ist Anzeige, kein Rechenwert, und soll nicht das ganze Profil kosten.
+const KURZ_ZIEL = 40;
+const KURZ_MAX = 60;
 const ID_MUSTER = /^[a-z][a-z0-9]{0,7}$/;
 
 // Portionen ohne gültige Angabe: wie überall in der App (MenuDetail.js: recipe.portionen || 4).
@@ -277,52 +281,61 @@ function pflichtGruppen(rezept) {
  * Prüft einen Abschnitt für sich und gibt ihn bereinigt zurück.
  * @param {*} roh
  * @param {number} anzahlSchritte
- * @return {{abschnitt?: object, fehler?: string}}
+ * @return {{abschnitt?: object, fehler?: string, detail?: Array<(number|string)>}} detail: id des Abschnitts,
+ *   bei kurz dazu Sprache, Grund (leer, zu_lang, zeilen) und Länge
  */
 function pruefeAbschnitt(roh, anzahlSchritte) {
   if (!roh || typeof roh !== 'object' || Array.isArray(roh)) return {fehler: 'aufbau'};
   if (typeof roh.id !== 'string' || !ID_MUSTER.test(roh.id)) return {fehler: 'id'};
+  const verworfen = (fehler, ...mehr) => ({fehler, detail: [roh.id, ...mehr]});
 
   const kurz = {};
   for (const sprache of SPRACHEN) {
     const text = typeof roh.kurz?.[sprache] === 'string' ? roh.kurz[sprache].trim() : '';
-    if (!text || text.length > KURZ_MAX || /[\r\n]/.test(text)) return {fehler: 'kurz'};
+    if (!text) return verworfen('kurz', sprache, 'leer', 0);
+    if (text.length > KURZ_MAX) return verworfen('kurz', sprache, 'zu_lang', text.length);
+    if (/[\r\n]/.test(text)) return verworfen('kurz', sprache, 'zeilen', text.length);
     kurz[sprache] = text;
   }
 
   if (!Array.isArray(roh.schritte) || !roh.schritte.every((nr) => istGanzzahlImBereich(nr, 1, anzahlSchritte))) {
-    return {fehler: 'schritte'};
+    return verworfen('schritte');
   }
   const schritte = [...new Set(roh.schritte)].sort((a, b) => a - b);
 
-  if (!istGanzzahlImBereich(roh.minuten, MINUTEN_MIN, MINUTEN_MAX)) return {fehler: 'minuten'};
-  if (typeof roh.haende !== 'boolean') return {fehler: 'haende'};
-  if (!BETREUUNG.includes(roh.betreuung)) return {fehler: 'betreuung'};
-  if (!GERAETE.includes(roh.geraet)) return {fehler: 'geraet'};
+  if (!istGanzzahlImBereich(roh.minuten, MINUTEN_MIN, MINUTEN_MAX)) return verworfen('minuten');
+  if (typeof roh.haende !== 'boolean') return verworfen('haende');
+  if (!BETREUUNG.includes(roh.betreuung)) return verworfen('betreuung');
+  if (!GERAETE.includes(roh.geraet)) return verworfen('geraet');
 
   let grad = null;
   let heizart = null;
-  if (roh.geraet === 'ofen') {
-    if (!istGanzzahlImBereich(roh.grad, GRAD_MIN, GRAD_MAX)) return {fehler: 'grad'};
-    if (!HEIZARTEN.includes(roh.heizart)) return {fehler: 'heizart'};
+  // Ofen aus, aber belegt (Nachgaren, Warmhalten im abgeschalteten Ofen; Entscheidung vom 21.12.2026):
+  // ausdrücklich grad null, nur ohne Hände. Eine Heizart gibt es dann nicht.
+  const ofenAus = roh.geraet === 'ofen' && roh.grad === null && !roh.haende;
+  if (roh.geraet === 'ofen' && !ofenAus) {
+    if (!istGanzzahlImBereich(roh.grad, GRAD_MIN, GRAD_MAX)) return verworfen('grad');
+    if (!HEIZARTEN.includes(roh.heizart)) return verworfen('heizart');
     grad = roh.grad;
     heizart = roh.heizart;
   }
 
-  if (!Array.isArray(roh.nach) || !roh.nach.every((id) => typeof id === 'string')) return {fehler: 'nach'};
-  if (!istGanzzahlImBereich(roh.wartetHoechstens, 0, WARTEN_MAX)) return {fehler: 'warten'};
-  if (typeof roh.vorab !== 'boolean') return {fehler: 'vorab'};
+  if (!Array.isArray(roh.nach) || !roh.nach.every((id) => typeof id === 'string')) return verworfen('nach');
+  if (!istGanzzahlImBereich(roh.wartetHoechstens, 0, WARTEN_MAX)) return verworfen('warten');
+  if (typeof roh.vorab !== 'boolean') return verworfen('vorab');
 
   const griff = (wert) => (wert === null || wert === undefined ? null : wert);
-  const griffStart = griff(roh.griffStart);
-  const griffEnde = griff(roh.griffEnde);
-  if ([griffStart, griffEnde].some((wert) => wert !== null && !GRIFFE.includes(wert))) return {fehler: 'griff'};
-  if (roh.haende && (griffStart || griffEnde)) return {fehler: 'griff_mit_haenden'};
+  if ([roh.griffStart, roh.griffEnde].some((wert) => griff(wert) !== null && !GRIFFE.includes(wert))) {
+    return verworfen('griff');
+  }
+  // Handgriffe gibt es nur bei Abschnitten ohne Hände; mit Händen ist jemand ohnehin dabei (wie betreuung).
+  const griffStart = roh.haende ? null : griff(roh.griffStart);
+  const griffEnde = roh.haende ? null : griff(roh.griffEnde);
 
   if (!Array.isArray(roh.empfindlich) || !roh.empfindlich.every((gruppe) => EMPFINDLICH.includes(gruppe))) {
-    return {fehler: 'empfindlich'};
+    return verworfen('empfindlich');
   }
-  if (!QUELLEN.includes(roh.quelle)) return {fehler: 'quelle'};
+  if (!QUELLEN.includes(roh.quelle)) return verworfen('quelle');
 
   return {
     abschnitt: {
@@ -369,13 +382,15 @@ function hatSchleife(abschnitte) {
 /**
  * Prüft die Antwort der KI streng. Ist ein Wert ungültig, wird das ganze Profil verworfen, nicht
  * geraten. Danach setzt der Code, was nicht der KI überlassen bleibt:
- * - Betreuung „dauernd“ bei Abschnitten mit Händen; Grad und Heizart nur beim Ofen.
+ * - Betreuung „dauernd“ und keine Handgriffe bei Abschnitten mit Händen; Grad und Heizart nur beim
+ *   Ofen, beim ausgeschalteten Ofen (grad null, ohne Hände) keine.
  * - „quelle: rezept“ nur, wenn die Minuten in einem der Schritte stehen, sonst „geschaetzt“.
  * - wartetHoechstens höchstens bis zur Sicherheitsgrenze (sicherheitsGrenzen).
  * @param {*} antwort - geparstes JSON, {abschnitte: [...]}
  * @param {object} rezept - das geschätzte Rezept
  * @return {{abschnitte: Array<object>}|{fehler: string, detail?: Array<(number|string)>}} detail bei
- *   schritt_fehlt: die Schrittnummern ohne Abschnitt; bei gruppe_fehlt: die Gruppen, die kein Abschnitt trägt
+ *   schritt_fehlt: die Schrittnummern ohne Abschnitt; bei gruppe_fehlt: die Gruppen, die kein Abschnitt trägt;
+ *   bei Fehlern eines Abschnitts seine id, bei kurz dazu Sprache, Grund und Länge
  */
 function pruefeAblaufprofil(antwort, rezept) {
   const schritte = nummerierteSchritte(rezept);
@@ -386,8 +401,8 @@ function pruefeAblaufprofil(antwort, rezept) {
 
   const abschnitte = [];
   for (const eintrag of roh) {
-    const {abschnitt, fehler} = pruefeAbschnitt(eintrag, schritte.length);
-    if (fehler) return {fehler};
+    const {abschnitt, fehler, detail} = pruefeAbschnitt(eintrag, schritte.length);
+    if (fehler) return detail ? {fehler, detail} : {fehler};
     abschnitte.push(abschnitt);
   }
 
@@ -476,13 +491,13 @@ Ein Abschnitt ist zusammenhängende Arbeit mit derselben Art: entweder mit den H
 
 Gib ausschließlich JSON zurück: {"abschnitte": [...]}, je Abschnitt diese Felder:
 - "id": a1, a2, a3 … in der Reihenfolge, in der man sie normalerweise macht.
-- "kurz": Kurztext für eine Zeitachse auf Deutsch ("de"), Englisch ("en") und Französisch ("fr"), je höchstens ${KURZ_MAX} Zeichen, eine Zeile, ohne Punkt am Ende, z. B. "Kartoffeln schälen", "Peel the potatoes", "Éplucher les pommes de terre".
+- "kurz": Kurztext für eine Zeitachse auf Deutsch ("de"), Englisch ("en") und Französisch ("fr"), je höchstens ${KURZ_ZIEL} Zeichen, eine Zeile, ohne Punkt am Ende, z. B. "Kartoffeln schälen", "Peel the potatoes", "Éplucher les pommes de terre".
 - "schritte": die Nummern der Rezeptschritte (Feld "nr" unten), die zu diesem Abschnitt gehören. Jeder Schritt gehört zu mindestens einem Abschnitt. Ein Schritt mit zwei Teilen ("30 Minuten marinieren, dann anbraten") darf in zwei Abschnitten stehen. Zwischenüberschriften haben keine Nummer.
 - "minuten": Dauer in ganzen Minuten für die angegebenen Portionen, von ${MINUTEN_MIN} bis ${MINUTEN_MAX}. Nennt der Schritt eine Zeit, nimm sie; bei einer Spanne ("50–60 Minuten") die Mitte. Nennt er keine, schätze, wie lange es in einer normalen Haushaltsküche dauert.
 - "haende": true, wenn jemand die ganze Zeit aktiv arbeitet; false, wenn es von allein läuft.
 - "betreuung": nur für Abschnitte ohne Hände wichtig: keine (läuft allein), ab_und_zu (umrühren, nachsehen, wenden), dauernd (darf man nicht verlassen, z. B. Karamell). Bei Abschnitten mit Händen: dauernd.
 - "geraet": ofen, herd, kuehlschrank (kühlen, kalt marinieren, gelieren, durchziehen im Kühlschrank) oder keins (Arbeitsfläche, ruhen bei Raumtemperatur; auch Pürierstab, Mixer, Brenner).
-- "grad" und "heizart": nur beim Ofen, sonst null. grad wie im Rezept, heizart ober_unterhitze, umluft oder grill; sagt das Rezept nichts, ober_unterhitze. Vorheizen ist kein eigener Abschnitt.
+- "grad" und "heizart": nur beim Ofen, sonst null. grad wie im Rezept, heizart ober_unterhitze, umluft oder grill; sagt das Rezept nichts, ober_unterhitze. Ruht etwas im ausgeschalteten Ofen (nachgaren, warm stellen), ist das ein Abschnitt ohne Hände mit geraet ofen, grad null und heizart null: Der Ofen ist dann belegt, aber aus. Vorheizen ist kein eigener Abschnitt: Ein Schritt, der nur das Vorheizen nennt, gehört in "schritte" des ersten Abschnitts im Ofen.
 - "nach": die ids der Abschnitte, die fertig sein müssen, bevor dieser beginnt. Leer, wenn er sofort beginnen kann. Was gleichzeitig laufen kann, hängt nicht voneinander ab.
 - "wartetHoechstens": wie viele Minuten das Ergebnis liegen darf, bis der nächste Abschnitt beginnt oder serviert wird, ohne schlechter zu werden (z. B. Pommes 0, geschnittenes Gemüse 60, Schmorgericht 120). Lebensmittelsicherheit musst du nicht beachten, die Grenze setzt das Programm.
 - "vorab": true, wenn das Ergebnis gekühlt bis zum nächsten Tag warten kann und dabei nicht schlechter wird (Rotkohl, Suppe, Creme, Dessert im Kühlschrank), sonst false.
@@ -534,6 +549,7 @@ module.exports = {
   WARTEN_MAX,
   GRAD_MIN,
   GRAD_MAX,
+  KURZ_ZIEL,
   KURZ_MAX,
   STANDARD_PORTIONEN,
   SICHERHEIT,
