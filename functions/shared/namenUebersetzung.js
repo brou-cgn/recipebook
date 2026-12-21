@@ -11,7 +11,7 @@
  *
  * Feld am Dokument, das nur die Cloud Functions schreiben (firestore.rules):
  *   textUebersetzung: {quelle: {name, description}, originalSprache, en: {name, description},
- *                      fr: {name, description}, version, modell, erstelltAm}
+ *                      fr: {name, description}, version, modell, modellAntwort, erstelltAm}
  * `name` und `description` stehen hier für die Felder der Art (bei Events `eventName`). `quelle`
  * sind die übersetzten Texte, getrimmt. Jedes Feld gilt für sich: Weicht der Name von `quelle.name`
  * ab, zeigt der Client bis zur neuen Übersetzung den Originalnamen, die Beschreibung aber weiter
@@ -217,17 +217,19 @@ function brauchtNamenUebersetzung(art, daten) {
  * Das Feld textUebersetzung für ein geprüftes Ergebnis.
  * @param {{name: string, description: string}} quelle - übersetzte Texte, wie in quelleAus
  * @param {object} ergebnis - {en: {name, description}, fr: {…}}
- * @param {string} modell
+ * @param {{modell: string, modellAntwort: (string|null)}} ki - angefragtes Modell und das, das geantwortet
+ *   hat (Tech-Check F29; null, wenn die Antwort keins nennt)
  * @param {number} jetzt - Date.now()
  * @return {object}
  */
-function baueNamenUebersetzung(quelle, ergebnis, modell, jetzt) {
+function baueNamenUebersetzung(quelle, ergebnis, ki, jetzt) {
   return {
     quelle: {name: quelle.name, description: quelle.description},
     originalSprache: ORIGINAL_SPRACHE,
     ...Object.fromEntries(ZIEL_SPRACHEN.map((sprache) => [sprache, {...ergebnis[sprache]}])),
     version: NAMEN_VERSION,
-    modell,
+    modell: ki.modell,
+    modellAntwort: ki.modellAntwort ?? null,
     erstelltAm: jetzt,
   };
 }

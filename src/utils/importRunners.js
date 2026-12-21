@@ -89,6 +89,10 @@ function mergeUniversalAiResults(results) {
     merged.cuisineSuggestions = validResults.find(r => r.cuisineSuggestions?.length)?.cuisineSuggestions;
   }
   merged.category = merged.category || validResults.find(r => r.category)?.category;
+  // Modell des ersten Teils, der die KI gefragt hat (Tech-Check F29)
+  const mitModell = validResults.find(r => r.modell);
+  merged.modell = mitModell?.modell || null;
+  merged.modellAntwort = mitModell?.modellAntwort || null;
 
   return merged;
 }

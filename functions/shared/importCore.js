@@ -7,6 +7,23 @@ const {mitUeberschriften} = require('./rezeptUeberschriften');
 const {kochdauerAus} = require('./kochdauer');
 
 /**
+ * Welches KI-Modell das Rezept importiert hat (Tech-Check F29): importModell ist das angefragte,
+ * importModellAntwort das, das geantwortet hat. Fehlt ohne KI (etwa JSON-LD), nie undefined an Firestore.
+ * Gegenstück zu importModellFelder in src/utils/ocrParser.js.
+ * @param {Object} aiResult
+ * @return {Object}
+ */
+function importModellFelder(aiResult) {
+  const name = (wert) => (typeof wert === 'string' && wert.trim() && wert.length <= 100 ? wert.trim() : null);
+  const importModell = name(aiResult?.modell);
+  const importModellAntwort = name(aiResult?.modellAntwort);
+  return {
+    ...(importModell ? {importModell} : {}),
+    ...(importModellAntwort ? {importModellAntwort} : {}),
+  };
+}
+
+/**
  * Convert a raw Gemini/AI result into the recipe field shape used by
  * RecipeForm/RecipeImportQueueContext. Node-side port of the browser
  * buildRecipeFromAiResult (src/utils/ocrParser.js) so background import
@@ -49,6 +66,7 @@ function buildRecipeFieldsFromResult(aiResult, authorId = '') {
     speisekategorie: aiResult.category || '',
     ...(authorId ? {authorId} : {}),
     ...(aiResult.sourceUrl ? {sourceUrl: aiResult.sourceUrl} : {}),
+    ...importModellFelder(aiResult),
   };
 }
 

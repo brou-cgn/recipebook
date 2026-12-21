@@ -217,7 +217,8 @@ test('schätzt ein Rezept, schreibt nur weinprofil und zählt das Tageslimit', a
   assert.deepEqual({...profil, erstelltAm: 0}, {
     ...PROFIL,
     inputHash: weinprofilInputHash(BRATEN),
-    modell: GEMINI_MODEL, // die Antwort nennt kein Modell: der eingestellte Name
+    modell: GEMINI_MODEL, // angefragt
+    modellAntwort: null, // die Antwort nennt kein Modell
     schemaVersion: 1,
     erstelltAm: 0,
   });
@@ -231,12 +232,14 @@ test('schätzt ein Rezept, schreibt nur weinprofil und zählt das Tageslimit', a
   assert.equal(ergebnis.remainingRequests, 499);
 });
 
-// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert wird, wer geantwortet hat.
-test('speichert das Modell, das laut Antwort geantwortet hat', async () => {
+// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert werden das angefragte
+// (modell) und das, das laut Antwort geantwortet hat (modellAntwort).
+test('speichert das angefragte und das antwortende Modell', async () => {
   geminiAntwort = () => ({text: JSON.stringify(PROFIL), modelVersion: 'gemini-umgeleitet-001'});
   const ergebnis = await call('edit-1', {recipeIds: ['braten']});
-  assert.equal(updates[0].patch.weinprofil.modell, 'gemini-umgeleitet-001');
-  assert.equal(ergebnis.profile.braten.modell, 'gemini-umgeleitet-001');
+  assert.equal(updates[0].patch.weinprofil.modell, GEMINI_MODEL);
+  assert.equal(updates[0].patch.weinprofil.modellAntwort, 'gemini-umgeleitet-001');
+  assert.equal(ergebnis.profile.braten.modellAntwort, 'gemini-umgeleitet-001');
 });
 
 test('fragt Gemini ohne Sampling-Parameter, mit JSON und festen Listen, ohne Weinnamen', async () => {
@@ -245,6 +248,7 @@ test('fragt Gemini ohne Sampling-Parameter, mit JSON und festen Listen, ohne Wei
   assert.ok(url.endsWith(`/models/${GEMINI_MODEL}:generateContent`));
   assert.equal(headers['x-goog-api-key'], 'test-secret');
   for (const veraltet of ['temperature', 'topK', 'topP']) assert.equal(veraltet in body.generationConfig, false, veraltet);
+  assert.deepEqual(body.generationConfig.thinkingConfig, {thinkingLevel: 'MINIMAL'});
   assert.equal(body.generationConfig.responseMimeType, 'application/json');
   const schema = body.generationConfig.responseSchema;
   assert.ok(schema.properties.hauptkomponente.enum.includes('rind_lamm'));

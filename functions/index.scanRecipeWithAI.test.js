@@ -621,3 +621,36 @@ test('mehrere Bilder: deutscher Hinweis, Regel und deutsche Felder, auch bei "en
   assert.match(parts[0].text, /WICHTIGER HINWEIS ZU DEN BILDERN/);
   assert.doesNotMatch(parts[0].text, /IMPORTANT NOTE ABOUT THE IMAGES/);
 });
+
+// Tech-Check F29: Der Rezeptimport fragt das Importmodell mit Denkstufe LOW und gibt angefragtes und
+// antwortendes Modell mit (landen als importModell/importModellAntwort am Rezept).
+test('Import fragt das Importmodell mit Denkstufe LOW und nennt angefragtes und antwortendes Modell', async () => {
+  const {GEMINI_IMPORT_MODEL} = require('./shared/geminiConfig');
+  const {callGeminiTextAPI} = require('./shared/gemini');
+  const {callGeminiMultiImageAPI} = require('./shared/importJobs');
+  const aufrufe = [];
+  global.fetch = async (url, init) => {
+    if (url && url.includes('generativelanguage.googleapis.com')) {
+      aufrufe.push({url, body: JSON.parse(init.body)});
+      return okResponse({...GEMINI_SUCCESS_BODY, modelVersion: 'gemini-umgeleitet-001'});
+    }
+    return okResponse({});
+  };
+  const bild = {mimeType: 'image/jpeg', base64Data: 'A'.repeat(200)};
+
+  const ergebnisse = [
+    await scanRecipeWithAI({auth: AUTH_EDIT, data: {imageBase64: VALID_IMAGE, language: 'de'}}),
+    await callGeminiMultiImageAPI([bild, bild], 'de', 'test-gemini-api-key'),
+    await callGeminiTextAPI('<p>Rührei</p>', 'de', 'test-gemini-api-key'),
+  ];
+
+  assert.equal(aufrufe.length, 3);
+  for (const {url, body} of aufrufe) {
+    assert.ok(url.endsWith(`/models/${GEMINI_IMPORT_MODEL}:generateContent`), url);
+    assert.deepEqual(body.generationConfig.thinkingConfig, {thinkingLevel: 'LOW'});
+  }
+  for (const ergebnis of ergebnisse) {
+    assert.equal(ergebnis.modell, GEMINI_IMPORT_MODEL);
+    assert.equal(ergebnis.modellAntwort, 'gemini-umgeleitet-001');
+  }
+});

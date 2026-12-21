@@ -12,7 +12,7 @@ const {requireAiCaller} = require('../shared/auth');
 const {RECIPE_STEP_STYLE_RULE} = require('../shared/gemini');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
 const {normalisiereSprache} = require('../shared/sprachen');
 
 /** Rolle muss diese Funktion in rolePermissions/{rolle} freigeschaltet haben. */
@@ -205,6 +205,7 @@ exports.applyRecipeVersionChanges = onCall(
         generationConfig: {
           responseMimeType: 'application/json',
           responseSchema: VERSION_CHANGES_RESPONSE_SCHEMA,
+          thinkingConfig: denkEinstellung(),
         },
       };
 

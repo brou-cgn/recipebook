@@ -18,7 +18,7 @@ const {requireAiCaller} = require('../shared/auth');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {antwortendesModell, geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {antwortendesModell, denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
 const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
 const {
   SCHEMA_VERSION,
@@ -114,11 +114,11 @@ async function mitBegrenzterParallelitaet(eintraege, maxParallel, arbeit) {
  * Fehler beenden nicht den ganzen Aufruf, sondern nur dieses Rezept.
  * @param {string} apiKey
  * @param {object} rezept - Rezept mit id
- * @return {Promise<{profil?: object, modell?: string, grund?: string}>} modell: das Modell, das
- *   geantwortet hat
+ * @return {Promise<{profil?: object, modell?: string, modellAntwort?: (string|null), grund?: string}>}
+ *   modell: das angefragte Modell; modellAntwort: das, das geantwortet hat (Tech-Check F29)
  */
 async function schaetzeWeinprofil(apiKey, rezept) {
-  const {url, headers} = geminiGenerateContentRequest(apiKey);
+  const {url, headers, modell} = geminiGenerateContentRequest(apiKey);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
   try {
@@ -131,6 +131,7 @@ async function schaetzeWeinprofil(apiKey, rezept) {
         generationConfig: {
           responseMimeType: 'application/json',
           responseSchema: WEINPROFIL_RESPONSE_SCHEMA,
+          thinkingConfig: denkEinstellung(),
         },
       }),
     });
@@ -152,7 +153,7 @@ async function schaetzeWeinprofil(apiKey, rezept) {
       console.error(`weinprofil: Antwort außerhalb der Listen für Rezept ${rezept.id}`);
       return {grund: GRUND.KI_UNGUELTIG};
     }
-    return {profil, modell: antwortendesModell(data)};
+    return {profil, modell, modellAntwort: antwortendesModell(data)};
   } catch (error) {
     const art = error?.name === 'AbortError' ? 'Zeitüberschreitung' : error?.message;
     console.error(`weinprofil: Gemini nicht erreichbar für Rezept ${rezept.id}: ${art}`);
@@ -176,6 +177,7 @@ async function schaetzeUndSpeichere(apiKey, eintrag) {
     ...ergebnis.profil,
     inputHash: eintrag.inputHash,
     modell: ergebnis.modell,
+    modellAntwort: ergebnis.modellAntwort ?? null,
     schemaVersion: SCHEMA_VERSION,
     erstelltAm: Date.now(),
   };

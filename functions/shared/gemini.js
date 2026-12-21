@@ -5,7 +5,7 @@
 const {HttpsError} = require('firebase-functions/v2/https');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {RECIPE_EXTRACTION_PROMPT_CACHE_TTL_MS, resolveImportLists, cuisineFields, normalizeIngredientUnits} = require('./importLists');
-const {geminiGenerateContentRequest} = require('./geminiConfig');
+const {antwortendesModell, denkEinstellung, geminiGenerateContentRequest} = require('./geminiConfig');
 const {UEBERSCHRIFTEN_REGEL} = require('./rezeptUeberschriften');
 const {ZEITEN_REGEL} = require('./kochdauer');
 
@@ -150,9 +150,11 @@ function scanSpracheRegel(lang) {
  * @param {Object} recipeData - geparste Antwort
  * @param {string} textResponse - Rohtext der Antwort (rawResponse)
  * @param {string[]|undefined} cuisineTypes - konfigurierte Kulinarik-Typen
+ * @param {{modell: (string|undefined), modellAntwort: (string|null|undefined)}} [ki] - angefragtes und
+ *   antwortendes Modell (Tech-Check F29); landen als importModell/importModellAntwort am Rezept
  * @return {Object} Rezept mit title, servings, ingredients, steps …
  */
-function rezeptAusAntwort(recipeData, textResponse, cuisineTypes) {
+function rezeptAusAntwort(recipeData, textResponse, cuisineTypes, ki = {}) {
   return {
     title: recipeData.titel || recipeData.title || '',
     servings: recipeData.portionen || recipeData.servings || 0,
@@ -167,6 +169,8 @@ function rezeptAusAntwort(recipeData, textResponse, cuisineTypes) {
     notes: recipeData.notizen || recipeData.notes || '',
     confidence: 95,
     provider: 'gemini',
+    modell: ki.modell || null,
+    modellAntwort: ki.modellAntwort || null,
     rawResponse: textResponse,
   };
 }
@@ -329,10 +333,11 @@ async function callGeminiAPI(base64Data, mimeType, lang, apiKey, cuisineTypes, m
       maxOutputTokens: 8192, // Erhöht von 2048 für vollständige Rezepte mit Zubereitungsschritten
       responseMimeType: 'application/json',
       responseSchema: RECIPE_EXTRACTION_RESPONSE_SCHEMA,
+      thinkingConfig: denkEinstellung('import'),
     },
   };
 
-  const {url, headers: geminiHeaders} = geminiGenerateContentRequest(apiKey);
+  const {url, headers: geminiHeaders, modell} = geminiGenerateContentRequest(apiKey, 'import');
 
   try {
     const response = await fetch(url, {
@@ -381,7 +386,7 @@ async function callGeminiAPI(base64Data, mimeType, lang, apiKey, cuisineTypes, m
     }
 
     const recipeData = JSON.parse(jsonText);
-    return rezeptAusAntwort(recipeData, textResponse, cuisineTypes);
+    return rezeptAusAntwort(recipeData, textResponse, cuisineTypes, {modell, modellAntwort: antwortendesModell(data)});
   } catch (error) {
     if (error instanceof HttpsError) {
       throw error;
@@ -477,10 +482,11 @@ async function callGeminiTextAPI(rawHtml, lang, apiKey, cuisineTypes, mealCatego
       maxOutputTokens: 8192,
       responseMimeType: 'application/json',
       responseSchema: RECIPE_EXTRACTION_RESPONSE_SCHEMA,
+      thinkingConfig: denkEinstellung('import'),
     },
   };
 
-  const {url, headers: geminiHeaders} = geminiGenerateContentRequest(apiKey);
+  const {url, headers: geminiHeaders, modell} = geminiGenerateContentRequest(apiKey, 'import');
 
   try {
     const response = await fetch(url, {
@@ -524,7 +530,7 @@ async function callGeminiTextAPI(rawHtml, lang, apiKey, cuisineTypes, mealCatego
     }
 
     const recipeData = JSON.parse(jsonText);
-    return rezeptAusAntwort(recipeData, textResponse, cuisineTypes);
+    return rezeptAusAntwort(recipeData, textResponse, cuisineTypes, {modell, modellAntwort: antwortendesModell(data)});
   } catch (error) {
     if (error instanceof HttpsError) {
       throw error;
@@ -589,10 +595,11 @@ async function transcribeVideoWithGemini(videoBuffer, language, apiKey, mimeType
       ],
       generationConfig: {
         maxOutputTokens: 4096,
+        thinkingConfig: denkEinstellung('import'),
       },
     };
 
-    const {url, headers: geminiHeaders} = geminiGenerateContentRequest(apiKey);
+    const {url, headers: geminiHeaders} = geminiGenerateContentRequest(apiKey, 'import');
     const response = await fetch(url, {
       method: 'POST',
       headers: geminiHeaders,

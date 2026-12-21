@@ -273,7 +273,7 @@ test('baueTitelUebersetzung: Deutsch ist der Titel selbst, dazu Englisch, Franz�
   const feld = baueTitelUebersetzung(
       'American Pancakes mit Blaubeeren',
       {en: 'American Pancakes with blueberries', fr: 'American Pancakes aux myrtilles'},
-      'm',
+      {modell: 'm', modellAntwort: 'm-001'},
       42,
   );
   assert.deepEqual(feld, {
@@ -284,6 +284,7 @@ test('baueTitelUebersetzung: Deutsch ist der Titel selbst, dazu Englisch, Franz�
     fr: 'American Pancakes aux myrtilles',
     version: TITEL_VERSION,
     modell: 'm',
+    modellAntwort: 'm-001',
     erstelltAm: 42,
   });
 });
@@ -442,17 +443,21 @@ test('Backfill: übersetzt seitenweise nur, was fehlt, mit einem Gemini-Aufruf j
   assert.equal(quota[quotaPfad('admin-1')], 3);
 });
 
-// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert wird, wer geantwortet hat.
-test('Trigger und Backfill speichern das Modell, das laut Antwort geantwortet hat', async () => {
+// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert werden das angefragte (modell)
+// und das, das laut Antwort geantwortet hat (modellAntwort).
+test('Trigger und Backfill speichern das angefragte und das antwortende Modell', async () => {
+  const {GEMINI_MODEL} = require('./shared/geminiConfig');
   geminiAntwort = (liste) => ({json: uebersetzt(liste), modelVersion: 'gemini-umgeleitet-001'});
   store.recipes.r1 = {title: 'Omas Apfelkuchen'};
   await handlers.uebersetzeRezeptTitel(ereignis('r1'));
-  assert.equal(updates[0].patch.titelUebersetzung.modell, 'gemini-umgeleitet-001');
+  assert.equal(updates[0].patch.titelUebersetzung.modell, GEMINI_MODEL);
+  assert.equal(updates[0].patch.titelUebersetzung.modellAntwort, 'gemini-umgeleitet-001');
 
   store.recipes = {b: {title: 'Brot'}};
   updates = [];
   await backfill('admin-1', {anzahl: 4});
-  assert.equal(updates[0].patch.titelUebersetzung.modell, 'gemini-umgeleitet-001');
+  assert.equal(updates[0].patch.titelUebersetzung.modell, GEMINI_MODEL);
+  assert.equal(updates[0].patch.titelUebersetzung.modellAntwort, 'gemini-umgeleitet-001');
 });
 
 test('Backfill: erneuert Übersetzungen nach älteren Regeln, aktuelle bleiben', async () => {

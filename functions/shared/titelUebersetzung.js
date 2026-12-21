@@ -4,7 +4,7 @@
  * in handlers/uebersetzung.js. Ohne Firestore und Netz, damit es ohne Emulator testbar ist.
  *
  * Feld am Rezept, das nur die Cloud Function schreibt (firestore.rules):
- *   titelUebersetzung: {quelle, originalSprache, de, en, fr, version, modell, erstelltAm}
+ *   titelUebersetzung: {quelle, originalSprache, de, en, fr, version, modell, modellAntwort, erstelltAm}
  * `quelle` ist der Titel, der übersetzt wurde. Weicht `title` davon ab, ist die Übersetzung
  * veraltet: Der Trigger übersetzt neu, der Client zeigt bis dahin das Original
  * (src/i18n/rezeptTitel.js).
@@ -132,18 +132,20 @@ function brauchtTitelUebersetzung(rezept) {
  * Das Feld titelUebersetzung für ein geprüftes Ergebnis.
  * @param {string} quelle - übersetzter Titel, genau wie im Rezept
  * @param {{en: string, fr: string}} ergebnis
- * @param {string} modell
+ * @param {{modell: string, modellAntwort: (string|null)}} ki - angefragtes Modell und das, das geantwortet
+ *   hat (Tech-Check F29; null, wenn die Antwort keins nennt)
  * @param {number} jetzt - Date.now()
  * @return {object}
  */
-function baueTitelUebersetzung(quelle, ergebnis, modell, jetzt) {
+function baueTitelUebersetzung(quelle, ergebnis, ki, jetzt) {
   return {
     quelle,
     originalSprache: ORIGINAL_SPRACHE,
     [ORIGINAL_SPRACHE]: quelle,
     ...Object.fromEntries(ZIEL_SPRACHEN.map((sprache) => [sprache, ergebnis[sprache]])),
     version: TITEL_VERSION,
-    modell,
+    modell: ki.modell,
+    modellAntwort: ki.modellAntwort ?? null,
     erstelltAm: jetzt,
   };
 }

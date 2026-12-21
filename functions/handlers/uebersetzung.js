@@ -47,7 +47,7 @@ const {requireAiCaller} = require('../shared/auth');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {antwortendesModell, geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {antwortendesModell, denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
 const {
   MAX_TITEL_JE_AUFRUF,
   TITEL_RESPONSE_SCHEMA,
@@ -115,11 +115,12 @@ const GRUND = {
  * @param {string} prompt
  * @param {object} schema - responseSchema
  * @param {string} protokoll - Präfix und Umfang für Protokolle, etwa „titelUebersetzung (3 Titel)“
- * @return {Promise<{antwort: *, modell: string}|null>} geparste Antwort und das Modell, das
- *   geantwortet hat, oder null, wenn der KI-Dienst nicht brauchbar geantwortet hat
+ * @return {Promise<{antwort: *, ki: {modell: string, modellAntwort: (string|null)}}|null>} geparste
+ *   Antwort und das angefragte und das antwortende Modell, oder null, wenn der KI-Dienst nicht brauchbar
+ *   geantwortet hat
  */
 async function geminiJson(apiKey, prompt, schema, protokoll) {
-  const {url, headers} = geminiGenerateContentRequest(apiKey);
+  const {url, headers, modell} = geminiGenerateContentRequest(apiKey);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
   try {
@@ -132,6 +133,7 @@ async function geminiJson(apiKey, prompt, schema, protokoll) {
         generationConfig: {
           responseMimeType: 'application/json',
           responseSchema: schema,
+          thinkingConfig: denkEinstellung(),
         },
       }),
     });
@@ -141,7 +143,10 @@ async function geminiJson(apiKey, prompt, schema, protokoll) {
     }
     const data = await response.json();
     try {
-      return {antwort: JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text), modell: antwortendesModell(data)};
+      return {
+        antwort: JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text),
+        ki: {modell, modellAntwort: antwortendesModell(data)},
+      };
     } catch {
       console.error(`${protokoll}: keine JSON-Antwort`);
       return null;
@@ -160,14 +165,14 @@ async function geminiJson(apiKey, prompt, schema, protokoll) {
  * null zurück.
  * @param {string} apiKey
  * @param {string[]} titel
- * @return {Promise<{ergebnisse: Array<object|null>, modell: (string|null)}>} ergebnisse: je Titel
- *   {en, fr} oder null; modell: das Modell, das geantwortet hat
+ * @return {Promise<{ergebnisse: Array<object|null>, ki: (object|null)}>} ergebnisse: je Titel
+ *   {en, fr} oder null; ki: angefragtes und antwortendes Modell (geminiJson)
  */
 async function uebersetzeTitel(apiKey, titel) {
   const json = await geminiJson(apiKey, baueTitelPrompt(titel), TITEL_RESPONSE_SCHEMA,
       `titelUebersetzung (${titel.length} Titel)`);
-  if (json === null) return {ergebnisse: titel.map(() => null), modell: null};
-  return {ergebnisse: pruefeTitelAntwort(json.antwort, titel.length), modell: json.modell};
+  if (json === null) return {ergebnisse: titel.map(() => null), ki: null};
+  return {ergebnisse: pruefeTitelAntwort(json.antwort, titel.length), ki: json.ki};
 }
 
 /** Vorbedingung lastUpdateTime verletzt: Das Rezept wurde seit dem Lesen geändert. */
@@ -178,11 +183,11 @@ const istUeberholt = (error) => error?.code === 9 || error?.code === 'failed-pre
  * Schreibt die Übersetzung an das Rezept, nur das Feld titelUebersetzung.
  * @param {{id: string, ref: object, titel: string, updateTime: *}} eintrag
  * @param {object} ergebnis - geprüftes Ergebnis aus uebersetzeTitel
- * @param {string} modell - das Modell, das geantwortet hat
+ * @param {{modell: string, modellAntwort: (string|null)}} ki - angefragtes und antwortendes Modell
  * @return {Promise<'neu'|'ueberholt'|'speichern'>}
  */
-async function speichere(eintrag, ergebnis, modell) {
-  const titelUebersetzung = baueTitelUebersetzung(eintrag.titel, ergebnis, modell, Date.now());
+async function speichere(eintrag, ergebnis, ki) {
+  const titelUebersetzung = baueTitelUebersetzung(eintrag.titel, ergebnis, ki, Date.now());
   try {
     if (eintrag.updateTime) {
       await eintrag.ref.update({titelUebersetzung}, {lastUpdateTime: eintrag.updateTime});
@@ -233,13 +238,13 @@ exports.uebersetzeRezeptTitel = onDocumentWritten(
         return;
       }
 
-      const {ergebnisse: [ergebnis], modell} = await uebersetzeTitel(apiKey, [rezept.title]);
+      const {ergebnisse: [ergebnis], ki} = await uebersetzeTitel(apiKey, [rezept.title]);
       if (!ergebnis) {
         console.error(`uebersetzeRezeptTitel: keine gültige Übersetzung für Rezept ${id}`);
         return;
       }
       const stand = await speichere({id, ref: nachher.ref, titel: rezept.title, updateTime: nachher.updateTime}, ergebnis,
-          modell);
+          ki);
       if (stand === 'ueberholt') {
         console.log(`uebersetzeRezeptTitel: Rezept ${id} wurde inzwischen geändert, die neuere Änderung übersetzt`);
       }
@@ -362,14 +367,14 @@ exports.backfillTitelUebersetzungen = onCall(
       const fehlerGruende = {};
       for (let start = 0; start < zuUebersetzen.length; start += MAX_TITEL_JE_AUFRUF) {
         const block = zuUebersetzen.slice(start, start + MAX_TITEL_JE_AUFRUF);
-        const {ergebnisse, modell} = await uebersetzeTitel(apiKey, block.map((eintrag) => eintrag.titel));
+        const {ergebnisse, ki} = await uebersetzeTitel(apiKey, block.map((eintrag) => eintrag.titel));
         for (const [index, eintrag] of block.entries()) {
           if (!ergebnisse[index]) {
             fehlgeschlagen.push(eintrag.id);
             fehlerGruende[eintrag.id] = GRUND.KI;
             continue;
           }
-          const stand = await speichere(eintrag, ergebnisse[index], modell);
+          const stand = await speichere(eintrag, ergebnisse[index], ki);
           if (stand === 'neu') {
             neu += 1;
           } else if (stand === 'ueberholt') {
@@ -440,11 +445,11 @@ async function mitBegrenzterParallelitaet(eintraege, maxParallel, arbeit) {
  * @param {string} apiKey
  * @param {{zutaten: Array<object>, schritte: Array<object>}} anfrage
  * @param {string} id - Rezept-ID, nur für Protokolle
- * @return {Promise<{ergebnis: object, modell: string}|null>} geprüftes Ergebnis aus
- *   pruefeInhaltAntwort und das Modell, das geantwortet hat, oder null
+ * @return {Promise<{ergebnis: object, ki: {modell: string, modellAntwort: (string|null)}}|null>} geprüftes
+ *   Ergebnis aus pruefeInhaltAntwort und das angefragte und das antwortende Modell, oder null
  */
 async function uebersetzeInhalt(apiKey, anfrage, id) {
-  const {url, headers} = geminiGenerateContentRequest(apiKey);
+  const {url, headers, modell} = geminiGenerateContentRequest(apiKey);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), INHALT_GEMINI_TIMEOUT_MS);
   try {
@@ -457,6 +462,7 @@ async function uebersetzeInhalt(apiKey, anfrage, id) {
         generationConfig: {
           responseMimeType: 'application/json',
           responseSchema: INHALT_RESPONSE_SCHEMA,
+          thinkingConfig: denkEinstellung(),
         },
       }),
     });
@@ -478,7 +484,7 @@ async function uebersetzeInhalt(apiKey, anfrage, id) {
       console.error(`inhaltUebersetzung: unvollständige Antwort für Rezept ${id}`);
       return null;
     }
-    return {ergebnis, modell: antwortendesModell(data)};
+    return {ergebnis, ki: {modell, modellAntwort: antwortendesModell(data)}};
   } catch (error) {
     const art = error?.name === 'AbortError' ? 'Zeitüberschreitung' : error?.message;
     console.error(`inhaltUebersetzung: Gemini nicht erreichbar für Rezept ${id}: ${art}`);
@@ -581,7 +587,7 @@ exports.uebersetzeRezeptInhalt = onDocumentWritten(
 
       const antwort = await uebersetzeInhalt(apiKey, anfrage, id);
       if (!antwort) return;
-      const dokument = baueUebersetzungsDokument(rezept, quellHash, antwort.ergebnis, antwort.modell, Date.now());
+      const dokument = baueUebersetzungsDokument(rezept, quellHash, antwort.ergebnis, antwort.ki, Date.now());
       const stand = await speichereInhalt(db, nachher.ref, uebersetzungRef, quellHash, dokument);
       if (stand === 'ueberholt') {
         console.log(`uebersetzeRezeptInhalt: Rezept ${id} wurde inzwischen geändert, die neuere Änderung übersetzt`);
@@ -702,7 +708,7 @@ exports.backfillInhaltUebersetzungen = onCall(
           fehlerGruende[eintrag.id] = GRUND.KI;
           return;
         }
-        const dokument = baueUebersetzungsDokument(eintrag.rezept, eintrag.quellHash, antwort.ergebnis, antwort.modell,
+        const dokument = baueUebersetzungsDokument(eintrag.rezept, eintrag.quellHash, antwort.ergebnis, antwort.ki,
             Date.now());
         const uebersetzungRef = db.collection(UEBERSETZUNGEN).doc(eintrag.id);
         const stand = await speichereInhalt(db, eintrag.ref, uebersetzungRef, eintrag.quellHash, dokument);
@@ -769,6 +775,7 @@ async function uebersetzeListen(apiKey, eintraege, name) {
         generationConfig: {
           responseMimeType: 'application/json',
           responseSchema: LISTEN_RESPONSE_SCHEMA,
+          thinkingConfig: denkEinstellung(),
         },
       }),
     });
@@ -931,14 +938,14 @@ const EVENT_PFAD = /^users\/[^/]+\/events\/[^/]+$/;
  * @param {string} apiKey
  * @param {string} art - liste, menue oder event
  * @param {Array<{name: string, description: string}>} quellen
- * @return {Promise<{ergebnisse: Array<object|null>, modell: (string|null)}>} ergebnisse: je Dokument
- *   {en, fr} oder null; modell: das Modell, das geantwortet hat
+ * @return {Promise<{ergebnisse: Array<object|null>, ki: (object|null)}>} ergebnisse: je Dokument
+ *   {en, fr} oder null; ki: angefragtes und antwortendes Modell (geminiJson)
  */
 async function uebersetzeNamen(apiKey, art, quellen) {
   const json = await geminiJson(apiKey, baueNamenPrompt(art, quellen), NAMEN_RESPONSE_SCHEMA,
       `namenUebersetzung (${quellen.length} × ${art})`);
-  if (json === null) return {ergebnisse: quellen.map(() => null), modell: null};
-  return {ergebnisse: pruefeNamenAntwort(json.antwort, quellen), modell: json.modell};
+  if (json === null) return {ergebnisse: quellen.map(() => null), ki: null};
+  return {ergebnisse: pruefeNamenAntwort(json.antwort, quellen), ki: json.ki};
 }
 
 /**
@@ -946,11 +953,11 @@ async function uebersetzeNamen(apiKey, art, quellen) {
  * lastUpdateTime: Wurde es seit dem Lesen geändert, gewinnt die neuere Änderung.
  * @param {{pfad: string, ref: object, quelle: object, updateTime: *}} eintrag
  * @param {object} ergebnis - geprüftes Ergebnis aus uebersetzeNamen
- * @param {string} modell - das Modell, das geantwortet hat
+ * @param {{modell: string, modellAntwort: (string|null)}} ki - angefragtes und antwortendes Modell
  * @return {Promise<'neu'|'ueberholt'|'speichern'>}
  */
-async function speichereNamen(eintrag, ergebnis, modell) {
-  const textUebersetzung = baueNamenUebersetzung(eintrag.quelle, ergebnis, modell, Date.now());
+async function speichereNamen(eintrag, ergebnis, ki) {
+  const textUebersetzung = baueNamenUebersetzung(eintrag.quelle, ergebnis, ki, Date.now());
   try {
     if (eintrag.updateTime) {
       await eintrag.ref.update({textUebersetzung}, {lastUpdateTime: eintrag.updateTime});
@@ -1008,13 +1015,13 @@ function namenTrigger(art, document, name) {
         }
 
         const quelle = quelleAus(art, daten);
-        const {ergebnisse: [ergebnis], modell} = await uebersetzeNamen(apiKey, art, [quelle]);
+        const {ergebnisse: [ergebnis], ki} = await uebersetzeNamen(apiKey, art, [quelle]);
         if (!ergebnis) {
           console.error(`${name}: keine gültige Übersetzung für ${pfad}`);
           return;
         }
         const stand = await speichereNamen({pfad, ref: nachher.ref, quelle, updateTime: nachher.updateTime}, ergebnis,
-            modell);
+            ki);
         if (stand === 'ueberholt') {
           console.log(`${name}: ${pfad} wurde inzwischen geändert, die neuere Änderung übersetzt`);
         }
@@ -1147,7 +1154,7 @@ exports.backfillTextUebersetzungen = onCall(
       const fehlerGruende = {};
       for (let start = 0; start < zuUebersetzen.length; start += MAX_NAMEN_JE_AUFRUF) {
         const block = zuUebersetzen.slice(start, start + MAX_NAMEN_JE_AUFRUF);
-        const {ergebnisse, modell} = await uebersetzeNamen(apiKey, art, block.map((eintrag) => eintrag.quelle));
+        const {ergebnisse, ki} = await uebersetzeNamen(apiKey, art, block.map((eintrag) => eintrag.quelle));
         for (const [index, eintrag] of block.entries()) {
           const kennung = `${art}|${eintrag.pfad}`;
           if (!ergebnisse[index]) {
@@ -1155,7 +1162,7 @@ exports.backfillTextUebersetzungen = onCall(
             fehlerGruende[kennung] = GRUND.KI;
             continue;
           }
-          const stand = await speichereNamen(eintrag, ergebnisse[index], modell);
+          const stand = await speichereNamen(eintrag, ergebnisse[index], ki);
           if (stand === 'neu') {
             neu += 1;
           } else if (stand === 'ueberholt') {

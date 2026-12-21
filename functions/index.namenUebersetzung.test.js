@@ -300,7 +300,7 @@ test('baueNamenUebersetzung: Quelle, Englisch, Französisch, Version, Modell und
   const feld = baueNamenUebersetzung(
       {name: 'Meal Prep', description: 'Für die Woche'},
       {en: {name: 'Meal Prep', description: 'For the week'}, fr: {name: 'Meal Prep', description: 'Pour la semaine'}},
-      'm',
+      {modell: 'm', modellAntwort: 'm-001'},
       42,
   );
   assert.deepEqual(feld, {
@@ -310,6 +310,7 @@ test('baueNamenUebersetzung: Quelle, Englisch, Französisch, Version, Modell und
     fr: {name: 'Meal Prep', description: 'Pour la semaine'},
     version: NAMEN_VERSION,
     modell: 'm',
+    modellAntwort: 'm-001',
     erstelltAm: 42,
   });
 });
@@ -346,12 +347,15 @@ test('Trigger: übersetzt eine neue Liste und schreibt nur textUebersetzung', as
   assert.equal(quota[quotaPfad('automatik')], undefined, 'eigener Zähler, die Rezepttitel bleiben unberührt');
 });
 
-// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert wird, wer geantwortet hat.
-test('Trigger: speichert das Modell, das laut Antwort geantwortet hat', async () => {
+// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert werden das angefragte (modell)
+// und das, das laut Antwort geantwortet hat (modellAntwort).
+test('Trigger: speichert das angefragte und das antwortende Modell', async () => {
+  const {GEMINI_MODEL} = require('./shared/geminiConfig');
   geminiAntwort = (liste) => ({json: uebersetzt(liste), modelVersion: 'gemini-umgeleitet-001'});
   store.groups.g1 = privat('Sonntagsessen', 'Für die Familie');
   await handlers.uebersetzeListenTexte(ereignis('groups', 'g1'));
-  assert.equal(updates[0].patch.textUebersetzung.modell, 'gemini-umgeleitet-001');
+  assert.equal(updates[0].patch.textUebersetzung.modell, GEMINI_MODEL);
+  assert.equal(updates[0].patch.textUebersetzung.modellAntwort, 'gemini-umgeleitet-001');
 });
 
 test('Trigger: übersetzt ein neues Menü mit Beschreibung', async () => {

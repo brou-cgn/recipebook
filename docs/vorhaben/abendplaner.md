@@ -33,7 +33,7 @@ entschieden und umgesetzt ist.
 | Rezept ohne Zeiten | Die KI schätzt jede Dauer, alle Abschnitte stehen auf `geschaetzt`. Hat das Rezept eine `kochdauer`, vergleicht die App nur: Weichen Hände plus Ofen und Herd um mehr als das Doppelte von der `kochdauer` ab, gilt das Profil als unsicher (`istUnsicher`, beim Anzeigen berechnet, nicht gespeichert). Verworfen wird deshalb nichts; die `kochdauer` ist oft selbst geschätzt und bleibt unverändert. |
 | Portionen | Das Profil gilt für die Portionen des Rezepts (`portionenBasis`, ohne gültige Angabe 4 wie überall in der App); sie gehen in den `inputHash` ein. Umrechnen tut die App, nicht die KI (`minutenFuerPortionen`): Abschnitte mit Händen × (Ziel/Basis)^0,7, doppelt also etwa × 1,6, halb etwa × 0,6; Ofen, Herd, Kühlschrank und Warten bleiben gleich. Grenze: Dass ein größerer Braten länger gart, erkennt die Regel nicht; die Abnahme in PR 4 misst nur bei der Portionszahl des Rezepts. |
 | `kurz` in drei Sprachen | Die KI liefert `kurz` im selben Aufruf auf Deutsch, Englisch und Französisch (höchstens 40 Zeichen, eine Zeile); die Prüfung verlangt alle drei. Keine Inhaltsübersetzung per Trigger (das wäre ein zweiter KI-Aufruf mit eigenem Fingerabdruck). Englisch und Französisch zeigt die App wie andere übersetzte Inhalte nur mit der Berechtigung `sprachwahl`. |
-| KI-Modell (21.12.2026, „Modell-Fix vorziehen“) | `gemini-2.5-flash` ist seit 01.12.2026 abgeschaltet, Anfragen landeten bei `gemini-3.5-flash-lite`, das `temperature` still ignoriert. PR #3894 setzt `GEMINI_MODEL` auf `gemini-3.5-flash-lite`, entfernt die Sampling-Parameter und speichert das Modell aus der Antwort (`antwortendesModell`). Das Ablaufprofil speichert in `ki.modell` ebenso das antwortende Modell. Welches Modell und welcher Denkaufwand reichen, wird in PR 4 an den gegengelesenen Profilen gemessen. Tech-Check F29. |
+| KI-Modell (21.12.2026, „Modell-Fix vorziehen“) | `gemini-2.5-flash` ist seit 01.12.2026 abgeschaltet, Anfragen landeten bei `gemini-3.5-flash-lite`, das `temperature` still ignoriert. PR #3894 setzt `GEMINI_MODEL` auf `gemini-3.5-flash-lite`, entfernt die Sampling-Parameter und speichert das Modell aus der Antwort (`antwortendesModell`). Paket 3 (21.12.2026, Entscheidung des Eigentümers): `modell` ist das angefragte Modell, `modellAntwort` das, das geantwortet hat; Modelle je Aufgabe in `GEMINI_MODELLE` (`modellFuer('text')`, Denkstufe über `denkEinstellung()`). Das Ablaufprofil speichert entsprechend `ki.modell` und `ki.modellAntwort`. Welches Modell und welcher Denkaufwand reichen, wird in PR 4 an den gegengelesenen Profilen gemessen. Tech-Check F29. |
 | Kosten (Schätzung 21.12.2026, nicht gemessen) | Flash-Lite mit wenig Denkaufwand etwa 0,3 Cent je Rezept: alle 249 Gerichte etwa 0,80 $, 100 neue im Monat etwa 0,35 $. Mit mittlerem Denkaufwand etwa das Dreifache. Die Kosten entscheiden nichts, die Qualität schon. |
 
 ## Spezifikation (Paket 6)
@@ -82,7 +82,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Modell-Fix (aus Paket 3 vorgezogen) | `GEMINI_MODEL` `gemini-3.5-flash-lite`, keine Sampling-Parameter, Modell aus der Antwort speichern | PR #3894 gemergt 21.12.2026 (Merge 2df70b1); offen aus Paket 3: Vergleich an 12 Importen, Warnung 60 Tage vor einer Abschaltung |
+| Modell-Fix (aus Paket 3 vorgezogen) | `GEMINI_MODEL` `gemini-3.5-flash-lite`, keine Sampling-Parameter, Modell aus der Antwort speichern | PR #3894 gemergt 21.12.2026 (Merge 2df70b1). Paket 3 (Vergleich an echten Importen, Importmodell `gemini-3.8-flash`, `modellAntwort`, Warnung in der Recalc-Mail): PR #3896 (offen, noch nicht gemergt; Branch `claude/ki-modell-f29`, Commit 4050ffc) |
 | Paket 6, PR 1 | Tracker, CLAUDE.md, Schema, strenge Prüfung, Hash, Sicherheitsgrenzen, Firestore-Regel, Tests | PR #3895 (offen, noch nicht gemergt; Branch `claude/ablaufprofil-schema`, Commit 3ef14b9) |
 | Paket 6, PR 2 | Callable zum Schätzen (ab Rolle `edit`, Sichtbarkeit, Tageslimit je Rezept, fail closed, höchstens 20 Rezepte je Aufruf, 4 gleichzeitig, überspringt Rezepte mit geltendem Profil), Prompt mit festem Antwortschema, Nachtrag für Admins wie `backfillWeinprofile`, Profil mit dem Rezept löschen, Namen in `functions/index.exportNames.test.js`, `security.md` | offen |
 | Paket 6, PR 3 | „Ablauf prüfen“ am Rezept: Autor sieht die Abschnitte, ändert Minuten, bestätigt (`bestaetigeAblaufprofil`, nur Autor und Admin, nur Minuten); Texte de/en/fr | offen |
@@ -113,13 +113,13 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    lange, das Schema kennt nur „ungekühlt“), zwei Bleche bei mehr Portionen, Ofen mit zwei Temperaturen.
 5. **Restrisiko Lesen:** Wie bei `rezeptUebersetzungen` liest, wer die ID eines privaten Rezepts kennt,
    dessen Ablauf (Kurztexte und Minuten). IDs lassen sich nicht auflisten.
-6. **Ungeprüft:** ob `generateContent` bei `gemini-3.5-flash-lite` immer `modelVersion` mitliefert
-   (sonst gilt `GEMINI_MODEL`) und welcher Denkaufwand für das Zerlegen reicht (PR 4).
+6. **Ungeprüft:** welcher Denkaufwand für das Zerlegen reicht (PR 4). `modelVersion` lieferten im Vergleich
+   vom 21.12.2026 alle Antworten; fehlt es, bleibt `modellAntwort` null.
 
 ## Wichtige Stellen im Code
 
 - `functions/shared/ablaufprofil.js`: Listen, `SICHERHEIT`, `pruefeAblaufprofil`, `ablaufInputHash`, `geltenderTeil`
 - `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`
-- `functions/shared/geminiConfig.js`: `GEMINI_MODEL`, `antwortendesModell`
+- `functions/shared/geminiConfig.js`: `GEMINI_MODELLE`, `modellFuer`, `denkEinstellung`, `antwortendesModell`
 - Vorbild: `functions/shared/weinprofil.js`, `functions/handlers/weinbegleitung.js` (`generateWeinprofile`, `backfillWeinprofile`)
 - `functions/shared/kochdauer.js`, `src/utils/kochdauer.js`: `kochdauer` (bleibt unverändert)

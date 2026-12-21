@@ -158,7 +158,8 @@ test('normalizeIngredientWithGemini uses the configured model without sampling p
   await utils.normalizeIngredientWithGemini('1 Prise Salz');
 
   assert.equal(modelName, GEMINI_MODEL);
-  assert.deepEqual(generationConfig, {responseMimeType: 'application/json'});
+  // Tech-Check F29: Denkstufe ausdrücklich, keine Sampling-Parameter
+  assert.deepEqual(generationConfig, {responseMimeType: 'application/json', thinkingConfig: {thinkingLevel: 'MINIMAL'}});
 });
 
 test('normalizeIngredientWithGemini handles typical German ingredient strings', async () => {
@@ -361,7 +362,8 @@ test('estimateNutritionWithGemini uses the configured model without sampling par
   });
 
   assert.equal(modelName, GEMINI_MODEL);
-  assert.deepEqual(generationConfig, {responseMimeType: 'application/json'});
+  // Tech-Check F29: Denkstufe ausdrücklich, keine Sampling-Parameter
+  assert.deepEqual(generationConfig, {responseMimeType: 'application/json', thinkingConfig: {thinkingLevel: 'MINIMAL'}});
 });
 
 test('estimateNutritionWithGemini maps null nutrient fields to zero', async () => {

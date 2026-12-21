@@ -11,7 +11,7 @@ const {isInstagramUrl, BATCH_IMAGE_CONCURRENCY, validateImageData, runImportFrom
 const {callGeminiAPI, callGeminiTextAPI, getRecipeExtractionPrompt, RECIPE_EXTRACTION_RESPONSE_SCHEMA, scanSpracheRegel, rezeptAusAntwort, transcribeVideoWithGemini} = require('./gemini');
 const {resolveImportLists} = require('./importLists');
 const {geminiApiKey} = require('./secrets');
-const {geminiGenerateContentRequest} = require('./geminiConfig');
+const {antwortendesModell, denkEinstellung, geminiGenerateContentRequest} = require('./geminiConfig');
 const {UEBERSCHRIFTEN_REGEL} = require('./rezeptUeberschriften');
 const {ZEITEN_REGEL} = require('./kochdauer');
 
@@ -240,6 +240,10 @@ function mergeUniversalAiResultsServer(results) {
       validResults.find((r) => r.cuisineSuggestions?.length)?.cuisineSuggestions;
   }
   merged.category = merged.category || validResults.find((r) => r.category)?.category;
+  // Modell des ersten Teils, der die KI gefragt hat (Tech-Check F29)
+  const mitModell = validResults.find((r) => r.modell);
+  merged.modell = mitModell?.modell || null;
+  merged.modellAntwort = mitModell?.modellAntwort || null;
 
   return merged;
 }
@@ -391,10 +395,11 @@ async function callGeminiMultiImageAPI(imageInputs, lang, apiKey, cuisineTypes, 
       maxOutputTokens: 8192,
       responseMimeType: 'application/json',
       responseSchema: RECIPE_EXTRACTION_RESPONSE_SCHEMA,
+      thinkingConfig: denkEinstellung('import'),
     },
   };
 
-  const {url, headers: geminiHeaders} = geminiGenerateContentRequest(apiKey);
+  const {url, headers: geminiHeaders, modell} = geminiGenerateContentRequest(apiKey, 'import');
 
   try {
     const response = await fetch(url, {
@@ -436,7 +441,7 @@ async function callGeminiMultiImageAPI(imageInputs, lang, apiKey, cuisineTypes, 
     }
 
     const recipeData = JSON.parse(jsonText);
-    return rezeptAusAntwort(recipeData, textResponse, cuisineTypes);
+    return rezeptAusAntwort(recipeData, textResponse, cuisineTypes, {modell, modellAntwort: antwortendesModell(data)});
   } catch (error) {
     if (error instanceof HttpsError) {
       throw error;

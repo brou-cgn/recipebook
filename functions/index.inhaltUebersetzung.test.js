@@ -276,13 +276,14 @@ test('Aktuell: gleicher Hash, gleiches Schema und Deutsch als Original', () => {
 test('Dokument: Listen in der Länge des Rezepts, Verknüpfungen und leere Einträge bleiben', () => {
   const anfrage = anfrageAusRezept(REZEPT);
   const ergebnis = pruefeInhaltAntwort(uebersetzt(anfrage), anfrage);
-  const dokument = baueUebersetzungsDokument(REZEPT, 'h1', ergebnis, 'modell', 7);
+  const dokument = baueUebersetzungsDokument(REZEPT, 'h1', ergebnis, {modell: 'm', modellAntwort: 'm-001'}, 7);
   assert.deepEqual(dokument.en.zutaten, ['EN Suppe', 'EN 200 g Linsen', 'EN 1,5 l Gemüsebrühe', '1 Teil #recipe:abc:Gemüsebrühe', '']);
   assert.deepEqual(dokument.fr.schritte, ['FR Linsen waschen.', 'FR Kochen', 'FR 20 Minuten köcheln.']);
   assert.equal(dokument.de, undefined);
   assert.deepEqual(
-      {quellHash: dokument.quellHash, originalSprache: dokument.originalSprache, schemaVersion: dokument.schemaVersion, modell: dokument.modell, erstelltAm: dokument.erstelltAm},
-      {quellHash: 'h1', originalSprache: 'de', schemaVersion: SCHEMA_VERSION, modell: 'modell', erstelltAm: 7},
+      {quellHash: dokument.quellHash, originalSprache: dokument.originalSprache, schemaVersion: dokument.schemaVersion,
+        modell: dokument.modell, modellAntwort: dokument.modellAntwort, erstelltAm: dokument.erstelltAm},
+      {quellHash: 'h1', originalSprache: 'de', schemaVersion: SCHEMA_VERSION, modell: 'm', modellAntwort: 'm-001', erstelltAm: 7},
   );
 });
 
@@ -312,16 +313,20 @@ test('Trigger: übersetzt ein neues Rezept und legt rezeptUebersetzungen an', as
   assert.equal(daten['recipes/r1'].updatedAt, undefined, 'das Rezept selbst bleibt unberührt');
 });
 
-// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert wird, wer geantwortet hat.
-test('Trigger und Backfill speichern das Modell, das laut Antwort geantwortet hat', async () => {
+// Tech-Check F29: Google leitet abgekündigte Modelle still um; gespeichert werden das angefragte (modell)
+// und das, das laut Antwort geantwortet hat (modellAntwort).
+test('Trigger und Backfill speichern das angefragte und das antwortende Modell', async () => {
+  const {GEMINI_MODEL} = require('./shared/geminiConfig');
   geminiAntwort = (anfrage) => ({json: uebersetzt(anfrage), modelVersion: 'gemini-umgeleitet-001'});
   daten['recipes/r1'] = REZEPT;
   await handlers.uebersetzeRezeptInhalt(ereignis('r1', undefined, REZEPT));
-  assert.equal(daten['rezeptUebersetzungen/r1'].modell, 'gemini-umgeleitet-001');
+  assert.equal(daten['rezeptUebersetzungen/r1'].modell, GEMINI_MODEL);
+  assert.equal(daten['rezeptUebersetzungen/r1'].modellAntwort, 'gemini-umgeleitet-001');
 
   daten['recipes/b'] = {...REZEPT, steps: ['B']};
   await backfill('admin-1', {anzahl: 3});
-  assert.equal(daten['rezeptUebersetzungen/b'].modell, 'gemini-umgeleitet-001');
+  assert.equal(daten['rezeptUebersetzungen/b'].modell, GEMINI_MODEL);
+  assert.equal(daten['rezeptUebersetzungen/b'].modellAntwort, 'gemini-umgeleitet-001');
 });
 
 test('Trigger: bei unverändertem Inhalt kein Lesezugriff und kein KI-Aufruf', async () => {
