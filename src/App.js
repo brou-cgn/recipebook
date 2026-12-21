@@ -1690,7 +1690,7 @@ function App() {
           }
         }
 
-        // Im Formular geleerte Felder (portionen, kochdauer, sourceUrl) löschen,
+        // Im Formular geleerte Felder (portionen, kochdauer, sourceUrl, notizen) löschen,
         // sonst bliebe der alte Wert stehen - auch beim Bestätigen eines Imports.
         const geleerteFelder = geleerteFelderZumLoeschen(editingRecipe, updates);
 

@@ -144,6 +144,20 @@ export function importModellFelder(aiResult) {
 }
 
 /**
+ * Hinweise aus dem KI-Ergebnis (notes, Tech-Check P39) als notizen ans Rezept; ohne Text kein Schlüssel.
+ * Notizen sind eine Arbeitsnotiz: nur im Rezeptformular zu sehen und zu ändern, nicht in Ansicht,
+ * Kochmodus oder Druck und nicht übersetzt (Entscheidung des Eigentümers, 21.12.2026).
+ * Gegenstück zu notizenFelder in functions/shared/importCore.js.
+ * @param {Object} aiResult
+ * @returns {Object}
+ */
+export function notizenFelder(aiResult) {
+  const roh = typeof aiResult?.notes === 'string' ? aiResult.notes : aiResult?.notizen;
+  const notizen = typeof roh === 'string' ? roh.trim() : '';
+  return notizen ? { notizen } : {};
+}
+
+/**
  * Convert an AI OCR/import result (from recognizeRecipeWithAI, web import, etc.)
  * into the recipe object shape expected by RecipeForm's handleImport().
  * @param {Object} aiResult - Raw AI result (title, ingredients, steps, servings, ...)
@@ -182,6 +196,7 @@ export function buildRecipeFromAiResult(aiResult, authorId = '', sourceUrl = '')
     speisekategorie: aiResult.category || '',
     ...(authorId ? { authorId } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
+    ...notizenFelder(aiResult),
     ...importModellFelder(aiResult),
   };
 }

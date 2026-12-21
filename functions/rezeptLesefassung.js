@@ -172,6 +172,8 @@ function rezeptAbschnitt(recipe, ebene, mitgelieferteIds) {
   const schritte = gegliederteListe(recipe.steps, 'ol', h(2), escapeHtml);
   if (schritte) teile.push(`<h${h(1)}>Zubereitung</h${h(1)}>`, schritte);
 
+  // Notizen sind in der App nur im Rezeptformular zu sehen (Tech-Check P39); hier bleiben sie bewusst stehen
+  // (Entscheidung des Eigentümers, 21.12.2026: „Lesefassung so lassen“).
   if (typeof recipe.notizen === 'string' && recipe.notizen.trim()) {
     const absatz = escapeHtml(recipe.notizen.trim()).replace(/\r?\n/g, '<br>\n');
     teile.push(`<h${h(1)}>Notizen</h${h(1)}>`, `<p>${absatz}</p>`);

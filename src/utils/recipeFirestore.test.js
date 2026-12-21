@@ -790,8 +790,11 @@ describe('importFelderZumLoeschen', () => {
 describe('geleerteFelderZumLoeschen', () => {
   const { geleerteFelderZumLoeschen } = require('./recipeFirestore');
   const GELOESCHT = { __deleteField: true };
-  const VORHER = { id: 'r1', title: 'Dal', portionen: 4, kochdauer: 30, sourceUrl: 'https://example.com/dal' };
-  // So liefert das Formular ein geleertes Feld: portionen und kochdauer als undefined, sourceUrl gar nicht
+  const VORHER = {
+    id: 'r1', title: 'Dal', portionen: 4, kochdauer: 30, sourceUrl: 'https://example.com/dal',
+    notizen: 'Linsen vorher nicht einweichen.',
+  };
+  // So liefert das Formular ein geleertes Feld: portionen, kochdauer und notizen als undefined, sourceUrl gar nicht
   const geleert = (feld) => {
     const daten = { ...VORHER };
     if (feld === 'sourceUrl') delete daten.sourceUrl;
@@ -803,7 +806,7 @@ describe('geleerteFelderZumLoeschen', () => {
     mockDeleteField.mockReturnValue(GELOESCHT);
   });
 
-  describe.each(['portionen', 'kochdauer', 'sourceUrl'])('%s', (feld) => {
+  describe.each(['portionen', 'kochdauer', 'sourceUrl', 'notizen'])('%s', (feld) => {
     test('geleert: wird gelöscht', () => {
       expect(geleerteFelderZumLoeschen(VORHER, geleert(feld))).toEqual({ [feld]: GELOESCHT });
     });
@@ -813,7 +816,9 @@ describe('geleerteFelderZumLoeschen', () => {
     });
 
     test('geändert: nichts zu löschen, der neue Wert steht in den Formulardaten', () => {
-      const geaendert = { portionen: 6, kochdauer: 45, sourceUrl: 'https://example.com/anders' };
+      const geaendert = {
+        portionen: 6, kochdauer: 45, sourceUrl: 'https://example.com/anders', notizen: 'Mit Kokosmilch.',
+      };
       expect(geleerteFelderZumLoeschen(VORHER, { ...VORHER, [feld]: geaendert[feld] })).toEqual({});
     });
   });
@@ -823,9 +828,11 @@ describe('geleerteFelderZumLoeschen', () => {
       .toEqual({ sourceUrl: GELOESCHT, kochdauer: GELOESCHT });
   });
 
-  test('alle drei geleert', () => {
-    expect(geleerteFelderZumLoeschen(VORHER, { id: 'r1', title: 'Dal', portionen: undefined, kochdauer: undefined }))
-      .toEqual({ portionen: GELOESCHT, kochdauer: GELOESCHT, sourceUrl: GELOESCHT });
+  test('alle vier geleert', () => {
+    expect(geleerteFelderZumLoeschen(VORHER, {
+      id: 'r1', title: 'Dal', portionen: undefined, kochdauer: undefined, notizen: undefined,
+    }))
+      .toEqual({ portionen: GELOESCHT, kochdauer: GELOESCHT, sourceUrl: GELOESCHT, notizen: GELOESCHT });
   });
 
   test('vorher nicht gesetzt: nichts zu löschen', () => {
