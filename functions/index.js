@@ -44,4 +44,5 @@ Object.assign(exports, require('./handlers/discover'), require('./handlers/follo
     require('./handlers/weinbegleitung'),
     require('./handlers/ablaufprofil'),
     require('./handlers/getraenke'),
+    require('./handlers/nutzung'),
     require('./handlers/uebersetzung'));

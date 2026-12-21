@@ -46,6 +46,7 @@ const EXPECTED_EXPORTS = [
   'nightlyGroupInvitationsMigration',
   'nightlyImportProtocolCleanup',
   'nightlyNutritionRecalc',
+  'nightlyNutzungszaehler',
   'nightlySwipeFlagsCleanup',
   'notifyAdminsOnUserRegistration',
   'notifyPrivateListMembers',
@@ -99,6 +100,7 @@ const EXPECTED_EXPORTS = [
   'backfillAblaufprofile',
   'loescheAblaufprofil',
   'bestaetigeAblaufprofil',
+  'zaehleKochsitzung',
 ];
 
 function loadIndex() {
