@@ -41,9 +41,10 @@ export function minutenFuerPortionen(abschnitt, zielPortionen, basisPortionen) {
 
 /**
  * Passt das Profil nicht zur kochdauer des Rezepts? Verglichen wird, was die kochdauer zählt:
- * Arbeit mit den Händen sowie Ofen und Herd, ohne Ruhe-, Kühl- und Wartezeiten. Die kochdauer
- * selbst bleibt unverändert; sie ist oft auch nur geschätzt, deshalb markiert das nur, statt zu verwerfen.
- * @param {Array<{minuten: number, haende: boolean, geraet: string}>} abschnitte
+ * Arbeit mit den Händen sowie Ofen und Herd, ohne Ruhe-, Kühl- und Wartezeiten (auch nicht im
+ * ausgeschalteten Ofen, grad null). Die kochdauer selbst bleibt unverändert; sie ist oft auch nur
+ * geschätzt, deshalb markiert das nur, statt zu verwerfen.
+ * @param {Array<{minuten: number, haende: boolean, geraet: string, grad?: (number|null)}>} abschnitte
  * @param {*} kochdauer - Feld kochdauer des Rezepts in Minuten
  * @returns {boolean}
  */
@@ -51,7 +52,8 @@ export function istUnsicher(abschnitte, kochdauer) {
   const dauer = Number(kochdauer);
   if (!Number.isFinite(dauer) || dauer <= 0 || !Array.isArray(abschnitte)) return false;
   const vergleich = abschnitte
-    .filter((abschnitt) => abschnitt.haende || abschnitt.geraet === 'ofen' || abschnitt.geraet === 'herd')
+    // Ofen mit grad null: ruht im ausgeschalteten Ofen, also Ruhezeit
+    .filter((abschnitt) => abschnitt.haende || (abschnitt.geraet === 'ofen' && abschnitt.grad !== null) || abschnitt.geraet === 'herd')
     .reduce((summe, abschnitt) => summe + abschnitt.minuten, 0);
   if (vergleich <= 0) return true;
   return vergleich > dauer * UNSICHER_FAKTOR || dauer > vergleich * UNSICHER_FAKTOR;

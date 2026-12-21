@@ -43,6 +43,12 @@ describe('istUnsicher', () => {
     expect(istUnsicher([{ minuten: 240, haende: false, geraet: 'kuehlschrank' }], 20)).toBe(true);
   });
 
+  it('Ruhen im ausgeschalteten Ofen zählt wie Ruhezeit nicht mit', () => {
+    const mitRuhen = [...abschnitte, { minuten: 60, haende: false, geraet: 'ofen', grad: null }];
+    expect(istUnsicher(mitRuhen, 30)).toBe(false);
+    expect(istUnsicher([...abschnitte, { minuten: 60, haende: false, geraet: 'ofen', grad: 180 }], 30)).toBe(true);
+  });
+
   it('ohne kochdauer nichts zu vergleichen', () => {
     for (const kochdauer of [undefined, null, 0, -5, 'abc']) expect(istUnsicher(abschnitte, kochdauer)).toBe(false);
     expect(istUnsicher(undefined, 60)).toBe(false);
