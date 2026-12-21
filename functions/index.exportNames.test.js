@@ -51,6 +51,7 @@ const EXPECTED_EXPORTS = [
   'notifyAdminsOnUserRegistration',
   'notifyPrivateListMembers',
   'onNutritionReferenceChanged',
+  'ordneZutatenIdsZu',
   'parseIngredientAmountG',
   'processGroupInvitationsOnUserRegistration',
   'processHtmlWithAI',

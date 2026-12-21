@@ -142,11 +142,12 @@ service cloud.firestore {
       // nur Admins.
       // Andere Mitglieder ab Rolle edit schreiben an fremden Rezepten nur, was die App dort
       // bewusst schreibt (Entscheidung des Eigentümers, 21.12.2026), siehe aendertFremdesRezept.
-      // Zutaten (ingredients, zutaten) gehören nur für Moderatoren dazu: Die Zuordnung der
-      // ingredientIDs („IDs zuordnen“ im Küchenbetrieb, Rezeptansicht) speichern Autor, Moderatoren
-      // und Admins (Entscheidung des Eigentümers, 21.12.2026, canAssignIngredientIDs). Die Regeln
-      // können nicht prüfen, dass sich in der Liste nur die IDs ändern; Moderatoren pflegen ohnehin
-      // die nutritionReferences. Den Schalter „in Kalkulation“ der Getränke speichern Autor und Admin.
+      // Zutaten (ingredients, zutaten) gehören nicht dazu: Die Regeln können in einer Liste nicht
+      // prüfen, dass sich nur die IDs ändern. Die Zuordnung der ingredientIDs an fremden Rezepten
+      // („IDs zuordnen“ im Küchenbetrieb, Rezeptansicht) speichern Moderatoren deshalb über die
+      // Cloud Function ordneZutatenIdsZu, die je Zutat nur ingredientID und
+      // ignoreNutritionCalculation setzt (Tech-Check S43, functions/zutatenIdsZuordnen.js). Den
+      // Schalter „in Kalkulation“ der Getränke speichern Autor und Admin.
       function rezeptAutor() {
         return resource.data.get('authorId', null);
       }
@@ -160,9 +161,7 @@ service cloud.firestore {
       function aendertFremdesRezept() {
         let felder = geaenderteRezeptFelder();
         return felder.hasOnly(['shareId', 'naehrwerte', 'kulinarik', 'groupId',
-                               'publishedToPublic', 'publishedAt', 'updatedAt',
-                               'ingredients', 'zutaten'])
-          && (!felder.hasAny(['ingredients', 'zutaten']) || isModeratorOrAdmin())
+                               'publishedToPublic', 'publishedAt', 'updatedAt'])
           && (!felder.hasAny(['shareId']) || setztShareIdErstmals())
           && (!felder.hasAny(['kulinarik']) || aendertNurLowCarb() || canSeeAppCalls())
           && (!felder.hasAny(['groupId']) || darfListeWechseln())

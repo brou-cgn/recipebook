@@ -2469,7 +2469,9 @@ describe('AppCallsPage – Fehlende Zutaten-IDs tab', () => {
     expect(knopf).toHaveAttribute('title', 'Zutaten fremder Rezepte speichern nur Autor, Moderatoren und Admins');
   });
 
-  test('Moderator speichert die Zuordnung an einem fremden Rezept (Tech-Check S37)', async () => {
+  test('Moderator speichert die Zuordnung an einem fremden Rezept über die Cloud Function (Tech-Check S43)', async () => {
+    const mockOrdneZu = jest.fn(() => Promise.resolve({ data: { geaendert: 1 } }));
+    mockHttpsCallable.mockImplementation((_functions, name) => (name === 'ordneZutatenIdsZu' ? mockOrdneZu : jest.fn()));
     mockNutritionReferenceState = {
       rows: [{ ingredientID: 'tomate', displayName: 'Tomate', synonyms: ['Tomate'] }],
       loading: false,
@@ -2495,10 +2497,45 @@ describe('AppCallsPage – Fehlende Zutaten-IDs tab', () => {
     fireEvent.change(screen.getByLabelText('ingredientID für 200 g Tomaten'), { target: { value: 'tomate' } });
     fireEvent.click(screen.getByRole('button', { name: 'Übernehmen & berechnen' }));
 
+    await waitFor(() => expect(mockOrdneZu).toHaveBeenCalledWith({
+      recipeId: 'r1',
+      feld: 'ingredients',
+      zuordnungen: [{ index: 0, text: '200 g Tomaten', ingredientID: 'tomate' }],
+    }));
+    // Die Zutaten eines fremden Rezepts schreibt der Moderator nicht direkt (firestore.rules)
+    expect(onUpdateRecipe).not.toHaveBeenCalledWith('r1', expect.objectContaining({ ingredients: expect.anything() }));
+  });
+
+  test('Admin speichert die Zuordnung an einem fremden Rezept direkt', async () => {
+    mockNutritionReferenceState = {
+      rows: [{ ingredientID: 'tomate', displayName: 'Tomate', synonyms: ['Tomate'] }],
+      loading: false,
+      reload: jest.fn(() => Promise.resolve([])),
+      lastUpdatedAt: null,
+    };
+    mockGetIngredientIdSuggestions.mockReturnValue([
+      { ingredientID: 'tomate', displayName: 'Tomate', confidencePercent: 75 },
+    ]);
+    const onUpdateRecipe = jest.fn(() => Promise.resolve());
+
+    render(
+      <AppCallsPage
+        currentUser={adminUser}
+        recipes={[{ id: 'r1', title: 'Suppe', authorId: 'jemand-anders', ingredients: [{ type: 'ingredient', text: '200 g Tomaten' }] }]}
+        onUpdateRecipe={onUpdateRecipe}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Fehlende Zutaten-IDs' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'IDs zuordnen' }));
+    fireEvent.change(await screen.findByLabelText('ingredientID für 200 g Tomaten'), { target: { value: 'tomate' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Übernehmen & berechnen' }));
+
     await waitFor(() => expect(onUpdateRecipe).toHaveBeenCalledWith(
       'r1',
       { ingredients: [{ type: 'ingredient', text: '200 g Tomaten', ingredientID: 'tomate' }] }
     ));
+    expect(mockHttpsCallable).not.toHaveBeenCalledWith(expect.anything(), 'ordneZutatenIdsZu');
   });
 
   test('opens recipe detail when recipe title is clicked', async () => {

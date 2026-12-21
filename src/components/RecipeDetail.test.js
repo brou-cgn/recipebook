@@ -42,13 +42,15 @@ jest.mock('../utils/userFavorites', () => ({
   getUserFavorites: () => Promise.resolve([]),
 }));
 
-// Tech-Check S37: einzelne Tests schalten auf „fremdes Rezept“ (Zutaten werden nicht gespeichert)
+// Tech-Check S37: einzelne Tests schalten auf „fremdes Rezept“ (Zutaten werden nicht gespeichert).
+// mockDarfZuordnen: Moderator an einem fremden Rezept (Zuordnung über die Cloud Function, S43).
 let mockDarfDirektBearbeiten = true;
+let mockDarfZuordnen = null;
 jest.mock('../utils/userManagement', () => ({
   // Weinbegleitung (WeinDazu): ohne Recht kein Knopf „Passenden Wein finden“
   canEditRecipes: () => false,
   canDirectlyEditRecipe: () => mockDarfDirektBearbeiten,
-  canAssignIngredientIDs: () => mockDarfDirektBearbeiten,
+  canAssignIngredientIDs: () => mockDarfZuordnen ?? mockDarfDirektBearbeiten,
   canCreateNewVersion: () => true,
   canDeleteRecipe: () => true,
   canDeleteRecipes: () => true,
@@ -2988,6 +2990,7 @@ describe('RecipeDetail - ingredientID matching for nutrition calculation', () =>
   afterEach(() => {
     jest.restoreAllMocks();
     mockDarfDirektBearbeiten = true;
+    mockDarfZuordnen = null;
   });
 
   test('fremdes Rezept: die Zuordnung bleibt in der Ansicht, gespeichert werden nur die Nährwerte (Tech-Check S37)', async () => {
@@ -3041,6 +3044,73 @@ describe('RecipeDetail - ingredientID matching for nutrition calculation', () =>
         'recipe-1',
         expect.objectContaining({ naehrwerte: expect.objectContaining({ kalorien: expect.any(Number) }) })
       );
+    });
+    for (const [, updates] of mockUpdateRecipe.mock.calls) {
+      expect(updates).not.toHaveProperty('ingredients');
+    }
+  });
+
+  test('Moderator an einem fremden Rezept: Zuordnung über die Cloud Function, Zutaten nicht direkt (Tech-Check S43)', async () => {
+    mockDarfDirektBearbeiten = false;
+    mockDarfZuordnen = true;
+    const mockOrdneZu = jest.fn(() => Promise.resolve({ data: { geaendert: 1 } }));
+    mockHttpsCallable.mockImplementation((_, name) => {
+      if (name === 'ordneZutatenIdsZu') return mockOrdneZu;
+      if (name === 'calculateNutritionFromOpenFoodFacts') return mockCalculateNutritionCallable;
+      if (name === 'parseIngredientAmountG') return mockParseIngredientAmountCallable;
+      if (name === 'generateNutritionFromReference') return mockGenerateNutritionFromReferenceCallable;
+      return jest.fn();
+    });
+    mockParseIngredientAmountCallable.mockResolvedValue({ data: { amountG: 200, name: 'Tomaten' } });
+    mockNutritionReferenceState = {
+      rows: [
+        {
+          ingredientID: 'tomate',
+          status: 'Freigegeben',
+          source: 'manual',
+          defaultAmountG: 100,
+          kalorien: 20,
+          protein: 1,
+          fett: 0,
+          kohlenhydrate: 3,
+          zucker: 2,
+          ballaststoffe: 1,
+          salz: 0.01,
+          synonyms: ['Tomaten'],
+          possibleUnits: ['g'],
+        },
+      ],
+      loading: false,
+      reload: jest.fn(),
+      lastUpdatedAt: null,
+    };
+
+    render(
+      <RecipeDetail
+        recipe={{
+          id: 'recipe-1',
+          title: 'Tomatensalat',
+          authorId: 'jemand-anders',
+          portionen: 2,
+          ingredients: [{ type: 'ingredient', text: '200 g Tomaten' }],
+          steps: ['Mischen'],
+          speisekategorie: ['Salat'],
+        }}
+        onBack={() => {}}
+        onEdit={() => {}}
+        onDelete={() => {}}
+        currentUser={currentUser}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText('Nährwerte berechnen'));
+
+    await waitFor(() => {
+      expect(mockOrdneZu).toHaveBeenCalledWith({
+        recipeId: 'recipe-1',
+        feld: 'ingredients',
+        zuordnungen: [{ index: 0, text: '200 g Tomaten', ingredientID: 'tomate' }],
+      });
     });
     for (const [, updates] of mockUpdateRecipe.mock.calls) {
       expect(updates).not.toHaveProperty('ingredients');

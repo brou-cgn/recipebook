@@ -46,7 +46,8 @@ import useUndoableDelete from '../hooks/useUndoableDelete';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import UndoSnackbar from './UndoSnackbar';
 import { enableRecipeSharing } from '../utils/recipeFirestore';
-import { canAssignIngredientIDs } from '../utils/userManagement';
+import { canAssignIngredientIDs, canDirectlyEditRecipe } from '../utils/userManagement';
+import { speichereZutatenIdsFremd } from '../utils/zutatenIdsZuordnen';
 import { useNutritionReference } from '../contexts/NutritionReferenceContext';
 import NutritionModal from './NutritionModal';
 import IngredientIDSelect from './IngredientIDSelect';
@@ -578,10 +579,15 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
     persistIngredientIDs: async ({ recipe: targetRecipe, fieldName, updatedIngredients }) => {
       const recipeId = targetRecipe?.id;
       if (!recipeId || !fieldName || !onUpdateRecipe) return;
-      // Zutaten fremder Rezepte speichern nur Autor, Moderatoren und Admins (Tech-Check S37, firestore.rules)
+      // Zuordnen dürfen Autor, Moderatoren und Admins (Tech-Check S37). Autor und Admin speichern
+      // direkt; Moderatoren an fremden Rezepten über die Cloud Function, die nur die IDs setzt (S43).
       if (!canAssignIngredientIDs(currentUser, targetRecipe)) return;
       try {
-        await onUpdateRecipe(recipeId, { [fieldName]: updatedIngredients });
+        if (canDirectlyEditRecipe(currentUser, targetRecipe)) {
+          await onUpdateRecipe(recipeId, { [fieldName]: updatedIngredients });
+        } else {
+          await speichereZutatenIdsFremd(targetRecipe, fieldName, updatedIngredients);
+        }
       } catch (err) {
         console.error('Could not persist ingredientIDs:', err);
       }

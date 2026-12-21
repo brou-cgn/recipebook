@@ -7,6 +7,7 @@ import { useAcceleratingLongPress, stepToNextMultiple } from '../hooks/useAccele
 import './DeleteFabButton.css';
 import './PortionSelector.css';
 import './RecipeDetail.css';
+import { speichereZutatenIdsFremd } from '../utils/zutatenIdsZuordnen';
 import { canAssignIngredientIDs, canDirectlyEditRecipe, canCreateNewVersion, canDeleteRecipe, canDeleteRecipes, canViewRecipeIndex, isCurrentUserAdmin } from '../utils/userManagement';
 import { recipeHasContent } from '../utils/recipeContent';
 import { isSignatureStep } from '../utils/signatureStep';
@@ -786,15 +787,20 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     persistIngredientIDs: async ({ recipe: targetRecipe, fieldName, updatedIngredients }) => {
       if (!fieldName) return;
       const recipeId = targetRecipe?.id || recipe.id;
-      // Zutaten fremder Rezepte speichern nur Autor, Moderatoren und Admins (Tech-Check S37,
-      // firestore.rules). Für alle anderen gilt die Zuordnung nur in dieser Ansicht; die Nährwerte
-      // rechnen trotzdem.
-      if (!canAssignIngredientIDs(currentUser, targetRecipe || recipe)) {
+      // Zuordnen dürfen Autor, Moderatoren und Admins (Tech-Check S37). Für alle anderen gilt die
+      // Zuordnung nur in dieser Ansicht; die Nährwerte rechnen trotzdem. Autor und Admin speichern
+      // direkt, Moderatoren an fremden Rezepten über die Cloud Function, die nur die IDs setzt (S43).
+      const zielRezept = targetRecipe || recipe;
+      if (!canAssignIngredientIDs(currentUser, zielRezept)) {
         setSelectedRecipe(prev => ({ ...prev, [fieldName]: updatedIngredients }));
         return;
       }
       try {
-        await updateRecipe(recipeId, { [fieldName]: updatedIngredients });
+        if (canDirectlyEditRecipe(currentUser, zielRezept)) {
+          await updateRecipe(recipeId, { [fieldName]: updatedIngredients });
+        } else {
+          await speichereZutatenIdsFremd({ ...zielRezept, id: recipeId }, fieldName, updatedIngredients);
+        }
         setSelectedRecipe(prev => ({ ...prev, [fieldName]: updatedIngredients }));
       } catch (err) {
         console.error('Could not persist ingredientIDs:', err);
