@@ -11,6 +11,9 @@
  * backfillAblaufprofile (nur admin) trägt Profile für den Bestand nach, seitenweise nach Dokument-ID
  * mit Cursor wie backfillWeinprofile.
  *
+ * bestaetigeAblaufprofil („Ablauf prüfen“ am Rezept, PR 3) schreibt den Teil `autor`: eine Kopie des
+ * geltenden Teils, in der nur die Minuten geändert sein dürfen. Kein KI-Aufruf.
+ *
  * loescheAblaufprofil löscht das Profil mit dem Rezept.
  */
 
@@ -25,6 +28,9 @@ const {antwortendesModell, denkEinstellung, geminiGenerateContentRequest} = requ
 const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
 const {
   SCHEMA_VERSION,
+  MAX_ABSCHNITTE,
+  MINUTEN_MIN,
+  MINUTEN_MAX,
   ABLAUFPROFIL_RESPONSE_SCHEMA,
   ablaufInputHash,
   baueAblaufprofilPrompt,
@@ -508,6 +514,130 @@ exports.backfillAblaufprofile = onCall(
         remainingRequests,
         dailyLimit: limit,
       };
+    },
+);
+
+/**
+ * @param {*} wert - request.data.recipeId
+ * @return {string}
+ */
+function pruefeRecipeId(wert) {
+  const id = typeof wert === 'string' ? wert.trim() : '';
+  if (!id || id.includes('/') || id.length > MAX_ID_LAENGE) {
+    throw new HttpsError('invalid-argument', 'recipeId fehlt oder ist ungültig');
+  }
+  return id;
+}
+
+/**
+ * Minuten je Abschnitt aus „Ablauf prüfen“: ein Objekt {abschnittId: ganze Minuten}. Fehlt es,
+ * bestätigt der Autor ohne Änderung.
+ * @param {*} wert - request.data.minuten
+ * @return {Object<string, number>}
+ */
+function pruefeMinuten(wert) {
+  if (wert === undefined || wert === null) return {};
+  if (typeof wert !== 'object' || Array.isArray(wert)) {
+    throw new HttpsError('invalid-argument', 'minuten muss ein Objekt {Abschnitt: Minuten} sein');
+  }
+  const eintraege = Object.entries(wert);
+  if (eintraege.length > MAX_ABSCHNITTE) {
+    throw new HttpsError('invalid-argument', `minuten hat mehr als ${MAX_ABSCHNITTE} Abschnitte`);
+  }
+  for (const [, minuten] of eintraege) {
+    if (!Number.isInteger(minuten) || minuten < MINUTEN_MIN || minuten > MINUTEN_MAX) {
+      throw new HttpsError(
+          'invalid-argument',
+          `Minuten müssen ganze Zahlen von ${MINUTEN_MIN} bis ${MINUTEN_MAX} sein`,
+      );
+    }
+  }
+  return Object.fromEntries(eintraege);
+}
+
+/**
+ * Cloud Function: Ablauf bestätigen („Ablauf prüfen“ am Rezept, Paket 6 PR 3).
+ *
+ * Eingabe: {recipeId, inputHash, minuten: {abschnittId: Minuten}}. `inputHash` ist der Stand des
+ * Rezepts, den die Person gesehen hat; hat sich das Rezept seither geändert, wird nichts gespeichert.
+ *
+ * Bestätigen dürfen der Autor des Rezepts ab Rolle edit und Admins, wie Ändern in firestore.rules.
+ * Grundlage ist der geltende Teil (`autor` vor `ki`, siehe geltenderTeil); ohne passende Schätzung
+ * gibt es nichts zu bestätigen. Geändert werden nur die Minuten der genannten Abschnitte, alles andere
+ * bleibt, wie die Schätzung es festgelegt hat. Danach prüft pruefeAblaufprofil das Ganze erneut: Die
+ * Quelle wird „geschaetzt“, wenn die neuen Minuten nicht im Rezept stehen, die Wartegrenzen bleiben.
+ * Geschrieben wird nur der Teil `autor` (merge), `ki` und `fehlversuch` bleiben. Kein KI-Aufruf,
+ * kein Tageslimit.
+ *
+ * Antwort: {profil: {teil: 'autor', ...autor}}.
+ */
+exports.bestaetigeAblaufprofil = onCall(
+    {
+      cors: ALLOWED_ORIGINS,
+      invoker: 'public',
+      maxInstances: 5,
+      memory: '256MiB',
+      timeoutSeconds: 60,
+    },
+    async (request) => {
+      if (!request.auth) {
+        throw new HttpsError('unauthenticated', 'Anmeldung erforderlich');
+      }
+      const recipeId = pruefeRecipeId(request.data?.recipeId);
+      const gesehen = request.data?.inputHash;
+      if (typeof gesehen !== 'string' || !gesehen || gesehen.length > MAX_ID_LAENGE) {
+        throw new HttpsError('invalid-argument', 'inputHash fehlt oder ist ungültig');
+      }
+      const minuten = pruefeMinuten(request.data?.minuten);
+      const caller = await requireAiCaller(request.auth);
+
+      const db = getFirestore();
+      const ref = db.collection(PROFILE).doc(recipeId);
+      const [rezeptSnap, profilSnap] = await Promise.all([db.collection('recipes').doc(recipeId).get(), ref.get()]);
+      if (!rezeptSnap.exists) {
+        throw new HttpsError('not-found', 'Rezept nicht gefunden');
+      }
+      const rezept = {id: recipeId, ...rezeptSnap.data()};
+      if (!caller.isAdmin && rezept.authorId !== caller.userId) {
+        throw new HttpsError('permission-denied', 'Den Ablauf bestätigen nur der Autor des Rezepts und Admins.');
+      }
+
+      const inputHash = ablaufInputHash(rezept);
+      if (gesehen !== inputHash) {
+        throw new HttpsError('failed-precondition', 'Das Rezept wurde inzwischen geändert.');
+      }
+      const dokument = profilSnap.exists ? profilSnap.data() : undefined;
+      const teil = geltenderTeil(dokument, inputHash);
+      if (!teil) {
+        throw new HttpsError('failed-precondition', 'Für diesen Stand des Rezepts gibt es noch keine Schätzung.');
+      }
+
+      const basis = dokument[teil].abschnitte;
+      const ids = new Set(basis.map((abschnitt) => abschnitt?.id));
+      const unbekannt = Object.keys(minuten).find((id) => !ids.has(id));
+      if (unbekannt !== undefined) {
+        throw new HttpsError('invalid-argument', `Abschnitt ${unbekannt} gibt es im Ablauf nicht`);
+      }
+      const geprueft = pruefeAblaufprofil({
+        abschnitte: basis.map((abschnitt) => (Object.hasOwn(minuten, abschnitt.id) ?
+          {...abschnitt, minuten: minuten[abschnitt.id]} : abschnitt)),
+      }, rezept);
+      if (geprueft.fehler) {
+        // Nur möglich, wenn sich die Prüfung seit der Schätzung verschärft hat.
+        console.error(`bestaetigeAblaufprofil: Ablauf für Rezept ${recipeId} ungültig: ${geprueft.fehler}`);
+        throw new HttpsError('failed-precondition', 'Der Ablauf passt nicht mehr zu den Regeln und muss neu geschätzt werden.');
+      }
+
+      const autor = {
+        abschnitte: geprueft.abschnitte,
+        inputHash,
+        portionenBasis: portionenBasis(rezept),
+        schemaVersion: SCHEMA_VERSION,
+        bestaetigtVon: caller.userId,
+        bestaetigtAm: Date.now(),
+      };
+      await ref.set({autor}, {merge: true});
+      return {profil: {teil: 'autor', ...autor}};
     },
 );
 

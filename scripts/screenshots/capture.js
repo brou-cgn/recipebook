@@ -39,6 +39,35 @@ const VARIANTS = [
 
 const pause = (page, ms = 700) => page.waitForTimeout(ms);
 
+/** Geschätzter Ablauf der Linsensuppe (Teil `ki`), passend zum Rezept aus seed.js (gleicher inputHash). */
+function ablaufprofilLinsensuppe() {
+  const { ablaufInputHash, portionenBasis, SCHEMA_VERSION } = require('../../functions/shared/ablaufprofil');
+  const rezept = RECIPES.find((r) => r.id === 'rezept-linsensuppe');
+  const kurz = (de, en, fr) => ({ de, en, fr });
+  const leer = { grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], vorab: false };
+  const abschnitte = [
+    { ...leer, id: 'a1', kurz: kurz('Gemüse würfeln', 'Dice the vegetables', 'Couper les légumes en dés'), schritte: [1],
+      minuten: 10, haende: true, betreuung: 'dauernd', geraet: 'keins', nach: [], wartetHoechstens: 60, quelle: 'geschaetzt' },
+    { ...leer, id: 'a2', kurz: kurz('Gemüse anschwitzen', 'Sweat the vegetables', 'Faire suer les légumes'), schritte: [1],
+      minuten: 5, haende: true, betreuung: 'dauernd', geraet: 'herd', nach: ['a1'], wartetHoechstens: 30, quelle: 'geschaetzt' },
+    { ...leer, id: 'a3', kurz: kurz('Linsen aufgießen', 'Add lentils and stock', 'Ajouter lentilles et bouillon'), schritte: [2],
+      minuten: 3, haende: true, betreuung: 'dauernd', geraet: 'herd', nach: ['a2'], wartetHoechstens: 0, quelle: 'geschaetzt' },
+    { ...leer, id: 'a4', kurz: kurz('Linsen köcheln', 'Simmer the lentils', 'Faire mijoter les lentilles'), schritte: [3],
+      minuten: 20, haende: false, betreuung: 'ab_und_zu', geraet: 'herd', nach: ['a3'], wartetHoechstens: 120, vorab: true,
+      griffEnde: 'vom_herd', quelle: 'rezept' },
+    { ...leer, id: 'a5', kurz: kurz('Pürieren und abschmecken', 'Blend and season', 'Mixer et assaisonner'), schritte: [3],
+      minuten: 5, haende: true, betreuung: 'dauernd', geraet: 'keins', nach: ['a4'], wartetHoechstens: 120, vorab: true,
+      quelle: 'geschaetzt' },
+  ];
+  return {
+    ki: {
+      abschnitte, inputHash: ablaufInputHash(rezept), portionenBasis: portionenBasis(rezept), schemaVersion: SCHEMA_VERSION,
+      modell: 'testdaten', modellAntwort: null, erstelltAm: 0,
+    },
+    fehlversuch: null,
+  };
+}
+
 /** Platzhalter-Flaschenfoto im Hochformat mit eigener Farbe und Aufschrift (Weine nur für einzelne Bildschirme). */
 function flaschenFoto(farbe, text) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1000" viewBox="0 0 300 1000">
@@ -482,6 +511,24 @@ const SCREENS = [
       await page.getByRole('dialog', { name: 'Wein dazu' }).waitFor();
       await pause(page, 600);
       await shot();
+    },
+  },
+  {
+    // „Ablauf prüfen“ (Abendplaner Paket 6 PR 3): geschätzter Ablauf der Linsensuppe, eine Minutenzahl geändert.
+    // Das Profil schreiben sonst nur Cloud Functions; hier legt es der Bildschirm selbst an und löscht es danach.
+    name: 'rezept-ablauf-pruefen',
+    run: async (page, shot) => {
+      await setDoc('ablaufprofile/rezept-linsensuppe', ablaufprofilLinsensuppe());
+      try {
+        await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+        await page.getByRole('button', { name: 'Ablauf prüfen' }).click();
+        await page.getByRole('list', { name: 'Abschnitte' }).waitFor();
+        await page.getByRole('textbox', { name: 'Minuten für „Gemüse würfeln“' }).fill('12');
+        await pause(page, 600);
+        await shot();
+      } finally {
+        await deleteDoc('ablaufprofile/rezept-linsensuppe');
+      }
     },
   },
   {

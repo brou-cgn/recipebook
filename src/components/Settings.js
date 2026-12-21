@@ -32,6 +32,7 @@ import ListenUebersetzungen from './ListenUebersetzungen';
 import { sloganUebersetzungenZumSpeichern } from '../i18n/slogan';
 import kopfzeileTexte from '../i18n/texte/kopfzeile';
 import { trageInhaltUebersetzungenNach, trageTextUebersetzungenNach, trageTitelUebersetzungenNach } from '../utils/uebersetzungCallables';
+import { trageAblaufprofileNach } from '../utils/ablaufprofil/callables';
 import UndoSnackbar from './UndoSnackbar';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
@@ -2285,6 +2286,23 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                 aufruf={trageTextUebersetzungenNach}
                 textNurAdmins="Übersetzungen von Listen, Menüs und Events nachtragen dürfen nur Admins."
                 einheit="Einträge"
+              />
+            </div>
+            <div className="settings-section">
+              <h3>Ablaufprofile nachtragen</h3>
+              <p className="section-description">
+                Für den Abendplaner zerlegt die KI jedes Rezept in Abschnitte mit Minuten, Händen und Gerät
+                (Ablaufprofil). Autoren prüfen und bestätigen es am Rezept unter „Ablauf prüfen“. Hier trägst du
+                die Profile für die bestehenden Rezepte nach, zwölf Rezepte je Schritt. Übersprungen werden Rezepte
+                mit passendem Profil, ohne Zubereitungsschritte und solche, deren Schätzung für denselben Inhalt
+                schon einmal verworfen wurde. Eine Schätzung bleibt gültig, bis sich das Rezept ändert; ein besserer
+                Prompt ersetzt vorhandene Profile nicht. Zählt zum Tageslimit der Ablauf-Schätzungen.
+              </p>
+              <UebersetzungBackfill
+                aufruf={trageAblaufprofileNach}
+                textNurAdmins="Ablaufprofile nachtragen dürfen nur Admins."
+                neuText="geschätzt"
+                startText="Ablaufprofile nachtragen"
               />
             </div>
             <div className="settings-section">

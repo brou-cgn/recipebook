@@ -98,3 +98,17 @@ export function geltenderTeil(dokument, inputHash) {
   if (passt(dokument?.ki)) return 'ki';
   return null;
 }
+
+/**
+ * Wurde genau dieser Rezeptinhalt schon einmal geschätzt und die Antwort verworfen? Dann schätzt
+ * generateAblaufprofile nicht erneut, bis sich das Rezept ändert (wie hatFehlversuch in
+ * functions/shared/ablaufprofil.js).
+ * @param {*} dokument
+ * @param {string} inputHash
+ * @returns {boolean}
+ */
+export function hatFehlversuch(dokument, inputHash) {
+  const versuch = dokument?.fehlversuch;
+  return Boolean(versuch) && typeof versuch === 'object' && versuch.schemaVersion === SCHEMA_VERSION
+    && versuch.inputHash === inputHash;
+}

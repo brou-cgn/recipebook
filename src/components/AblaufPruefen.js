@@ -1,0 +1,342 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Button from './Button';
+import UntenSheet from './UntenSheet';
+import { canDirectlyEditRecipe, canEditRecipes } from '../utils/userManagement';
+import { ablaufHashEingabe, ablaufInputHash, geltenderTeil, hatFehlversuch, nummerierteSchritte } from '../utils/ablaufprofil/hash';
+import { SCHEMA_VERSION, istUnsicher } from '../utils/ablaufprofil/schema';
+import {
+  artText,
+  bestaetigenFehler,
+  geraetText,
+  kurzText,
+  minutenAusEingabe,
+  schaetzenFehlertext,
+  schritteText,
+  vorschlaegeAusAltemAutor,
+} from '../utils/ablaufprofil/anzeige';
+import { bestaetigeAblaufprofil, schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
+import { ladeAblaufprofil } from '../utils/ablaufprofil/laden';
+import { formatiereDatum } from '../i18n/format';
+import { useSprache, useTexte } from '../contexts/SpracheContext';
+import ablaufTexte from '../i18n/texte/ablauf';
+import './AblaufPruefen.css';
+
+/**
+ * „Ablauf prüfen“ in der Rezeptansicht (Abendplaner Paket 6 PR 3, Tracker docs/vorhaben/abendplaner.md):
+ * ein Chip unter „Wein dazu“, nur für den Autor des Rezepts ab Rolle edit und für Admins, nie auf
+ * Freigabe-Seiten. Antippen öffnet ein Sheet, das erst dann ablaufprofile/{id} liest.
+ *
+ * Im Sheet sieht der Autor die Abschnitte des geltenden Teils (Bestätigung vor Schätzung, solange sie
+ * zum Rezept passt), ändert Minuten und bestätigt (Callable bestaetigeAblaufprofil, nur Minuten).
+ * Fehlt ein passender Teil, schätzt „Ablauf schätzen“ (generateAblaufprofile) auf ausdrücklichen
+ * Wunsch; das Öffnen allein löst nie einen KI-Aufruf aus. Wurde ein früher bestätigter Ablauf durch
+ * eine Rezeptänderung ungültig, stehen die alten Minuten gleichnamiger Abschnitte als Vorschlag daneben.
+ */
+
+const ZUSTAND = { LAEDT: 'laedt', FEHLER: 'fehler', BEREIT: 'bereit' };
+
+function AblaufSymbol() {
+  // Zeitachse mit drei Abschnitten
+  return (
+    <svg className="ablauf-pruefen-symbol" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4 7h7M8 12h9M13 17h7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Abschnitt({ abschnitt, eingabe, vorschlag, onEingabe, darfAendern }) {
+  const t = useTexte(ablaufTexte);
+  const { sprache, inhalteUebersetzen } = useSprache();
+  const name = kurzText(abschnitt, sprache, inhalteUebersetzen);
+  const ungueltig = minutenAusEingabe(eingabe) === null;
+  const fehlerId = `ablauf-pruefen-fehler-${abschnitt.id}`;
+  const details = [schritteText(abschnitt, t), artText(abschnitt, t), geraetText(abschnitt, t)].filter(Boolean).join(' · ');
+
+  return (
+    <li className="ablauf-pruefen-abschnitt">
+      <div className="ablauf-pruefen-abschnitt-text">
+        <p className="ablauf-pruefen-kurz">{name}</p>
+        <p className="ablauf-pruefen-details">{details}</p>
+        {abschnitt.quelle === 'rezept' && <span className="ablauf-pruefen-marke">{t('imRezept')}</span>}
+        {vorschlag !== undefined && (
+          <p className="ablauf-pruefen-vorschlag">
+            {t('vorherBestaetigt', { minuten: vorschlag })}
+            {darfAendern && (
+              <Button
+                variant="ghost"
+                className="ablauf-pruefen-uebernehmen"
+                aria-label={t('uebernehmenFuer', { abschnitt: name })}
+                onClick={() => onEingabe(String(vorschlag))}
+              >
+                {t('uebernehmen')}
+              </Button>
+            )}
+          </p>
+        )}
+        {ungueltig && <p className="ablauf-pruefen-feldfehler" id={fehlerId}>{t('minutenUngueltig')}</p>}
+      </div>
+      <div className="ablauf-pruefen-minuten">
+        <input
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={4}
+          value={eingabe}
+          disabled={!darfAendern}
+          onChange={(event) => onEingabe(event.target.value.replace(/\D/g, ''))}
+          aria-label={t('minutenFuer', { abschnitt: name })}
+          aria-invalid={ungueltig || undefined}
+          aria-describedby={ungueltig ? fehlerId : undefined}
+        />
+        <span className="ablauf-pruefen-einheit" aria-hidden="true">{t('minutenKurz')}</span>
+      </div>
+    </li>
+  );
+}
+
+function AblaufSheet({ recipe, onClose }) {
+  const t = useTexte(ablaufTexte);
+  const { sprache } = useSprache();
+  const [zustand, setZustand] = useState(ZUSTAND.LAEDT);
+  const [daten, setDaten] = useState(null); // { dokument, inputHash }
+  const [eingaben, setEingaben] = useState({ profil: null, werte: {} });
+  const [aktion, setAktion] = useState(null); // 'schaetzen' | 'speichern' | null
+  const [fehler, setFehler] = useState(null); // { text, neuLaden }
+  const [gespeichert, setGespeichert] = useState(false);
+  const aktivRef = useRef(true);
+  const rezeptRef = useRef(recipe);
+  rezeptRef.current = recipe;
+  const rezeptId = recipe.id;
+  // Neu laden, wenn sich ändert, was in den inputHash eingeht (nicht bei jeder neuen Objektkopie des Rezepts)
+  const hashEingabe = useMemo(() => JSON.stringify(ablaufHashEingabe(recipe)), [recipe]);
+
+  useEffect(() => {
+    aktivRef.current = true;
+    return () => { aktivRef.current = false; };
+  }, []);
+
+  const laden = useCallback(async () => {
+    setZustand(ZUSTAND.LAEDT);
+    setFehler(null);
+    setGespeichert(false);
+    try {
+      const [dokument, inputHash] = await Promise.all([
+        ladeAblaufprofil(rezeptId),
+        ablaufInputHash(rezeptRef.current),
+      ]);
+      if (!aktivRef.current) return;
+      setDaten({ dokument, inputHash });
+      setZustand(ZUSTAND.BEREIT);
+    } catch (error) {
+      console.error('Ablauf prüfen: Laden fehlgeschlagen', error);
+      if (aktivRef.current) setZustand(ZUSTAND.FEHLER);
+    }
+  }, [rezeptId]);
+
+  useEffect(() => {
+    laden();
+  }, [laden, hashEingabe]);
+
+  const dokument = daten?.dokument || null;
+  const teil = daten ? geltenderTeil(dokument, daten.inputHash) : null;
+  const profil = teil ? dokument[teil] : null;
+  const abschnitte = useMemo(() => profil?.abschnitte || [], [profil]);
+  const vorschlaege = useMemo(
+    () => (teil === 'ki' ? vorschlaegeAusAltemAutor(abschnitte, dokument?.autor) : {}),
+    [teil, abschnitte, dokument],
+  );
+
+  // Eingaben gehören zum angezeigten Profil: Wird es neu geladen, geschätzt oder bestätigt, gelten
+  // wieder seine Minuten (ohne Effekt, damit die Felder nie kurz leer sind).
+  const eigeneEingaben = eingaben.profil === profil ? eingaben.werte : {};
+  const eingabeFuer = (abschnitt) => eigeneEingaben[abschnitt.id] ?? String(abschnitt.minuten);
+  const setzeEingabe = (id, wert) => setEingaben((alt) => ({
+    profil,
+    werte: { ...(alt.profil === profil ? alt.werte : {}), [id]: wert },
+  }));
+
+  const minuten = Object.fromEntries(abschnitte.map((abschnitt) => [abschnitt.id, minutenAusEingabe(eingabeFuer(abschnitt))]));
+  const alleGueltig = abschnitte.length > 0 && Object.values(minuten).every((wert) => wert !== null);
+  const unsicher = istUnsicher(
+    abschnitte.map((abschnitt) => ({ ...abschnitt, minuten: minuten[abschnitt.id] ?? abschnitt.minuten })),
+    recipe.kochdauer,
+  );
+
+  const schaetzen = async () => {
+    setAktion('schaetzen');
+    setFehler(null);
+    try {
+      const antwort = await schaetzeAblaufprofile([rezeptId]);
+      if (!aktivRef.current) return;
+      const neu = antwort?.profile?.[rezeptId];
+      if (neu) {
+        const { teil: neuerTeil, ...inhalt } = neu;
+        setDaten((alt) => ({
+          ...alt,
+          dokument: { ...(alt?.dokument || {}), [neuerTeil]: inhalt, ...(neuerTeil === 'ki' ? { fehlversuch: null } : {}) },
+        }));
+        return;
+      }
+      const grund = antwort?.fehlerGruende?.[rezeptId];
+      if (grund === 'kiUngueltig' || grund === 'fehlversuch') {
+        // Verworfen: Für diesen Inhalt schätzt die Function nicht erneut, das zeigt der Hinweis.
+        setDaten((alt) => ({
+          ...alt,
+          dokument: { ...(alt?.dokument || {}), fehlversuch: { inputHash: alt?.inputHash, schemaVersion: SCHEMA_VERSION } },
+        }));
+        return;
+      }
+      setFehler({ text: schaetzenFehlertext(grund, t), neuLaden: false });
+    } catch (error) {
+      if (aktivRef.current) setFehler({ text: schaetzenFehlertext(error, t), neuLaden: false });
+    } finally {
+      if (aktivRef.current) setAktion(null);
+    }
+  };
+
+  const bestaetigen = async () => {
+    if (!alleGueltig || !daten) return;
+    setAktion('speichern');
+    setFehler(null);
+    setGespeichert(false);
+    try {
+      const antwort = await bestaetigeAblaufprofil({ recipeId: rezeptId, inputHash: daten.inputHash, minuten });
+      if (!aktivRef.current) return;
+      if (!antwort?.profil) throw new Error('Keine Antwort');
+      const autor = { ...antwort.profil };
+      delete autor.teil;
+      setDaten((alt) => ({ ...alt, dokument: { ...(alt?.dokument || {}), autor } }));
+      setGespeichert(true);
+    } catch (error) {
+      if (aktivRef.current) setFehler(bestaetigenFehler(error, t));
+    } finally {
+      if (aktivRef.current) setAktion(null);
+    }
+  };
+
+  const fehlerZeile = fehler && (
+    <div className="ablauf-pruefen-meldung ablauf-pruefen-meldung--fehler">
+      <p role="alert">{fehler.text}</p>
+      {fehler.neuLaden && <Button variant="secondary" onClick={laden}>{t('neuLaden')}</Button>}
+    </div>
+  );
+
+  let inhalt;
+  let fuss = null;
+  if (zustand === ZUSTAND.LAEDT) {
+    inhalt = <p className="ablauf-pruefen-text" role="status">{t('laedt')}</p>;
+  } else if (zustand === ZUSTAND.FEHLER) {
+    inhalt = (
+      <div className="ablauf-pruefen-meldung ablauf-pruefen-meldung--fehler">
+        <p role="alert">{t('ladeFehler')}</p>
+        <Button variant="secondary" onClick={laden}>{t('erneutVersuchen')}</Button>
+      </div>
+    );
+  } else if (!profil) {
+    const verworfen = hatFehlversuch(dokument, daten.inputHash);
+    inhalt = (
+      <>
+        <p className="ablauf-pruefen-text">{t('erklaerung')}</p>
+        <p className="ablauf-pruefen-text">{t('keinAblauf')}</p>
+        {verworfen && <p className="ablauf-pruefen-text ablauf-pruefen-hinweis">{t('fehlversuch')}</p>}
+        {fehlerZeile}
+      </>
+    );
+    if (!verworfen) {
+      fuss = (
+        <div className="ablauf-pruefen-knoepfe">
+          {aktion === 'schaetzen' && <p className="ablauf-pruefen-text" role="status">{t('wirdGeschaetzt')}</p>}
+          <Button variant="primary" onClick={schaetzen} loading={aktion === 'schaetzen'}>
+            {t('schaetzen')}
+          </Button>
+        </div>
+      );
+    }
+  } else {
+    const hatVorschlaege = Object.keys(vorschlaege).length > 0;
+    inhalt = (
+      <>
+        <p className="ablauf-pruefen-text">{t('erklaerung')}</p>
+        <p className="ablauf-pruefen-stand">
+          {teil === 'autor'
+            ? t('bestaetigtAm', { datum: formatiereDatum(profil.bestaetigtAm, sprache) })
+            : t('geschaetzt')}
+          {' · '}
+          {t('fuerPortionen', { anzahl: profil.portionenBasis })}
+        </p>
+        {unsicher && <p className="ablauf-pruefen-text ablauf-pruefen-hinweis">{t('unsicher')}</p>}
+        {hatVorschlaege && <p className="ablauf-pruefen-text ablauf-pruefen-hinweis">{t('vorherHinweis')}</p>}
+        <ul className="ablauf-pruefen-liste" aria-label={t('abschnitte')}>
+          {abschnitte.map((abschnitt) => (
+            <Abschnitt
+              key={abschnitt.id}
+              abschnitt={abschnitt}
+              eingabe={eingabeFuer(abschnitt)}
+              vorschlag={vorschlaege[abschnitt.id]}
+              darfAendern={aktion === null}
+              onEingabe={(wert) => {
+                setGespeichert(false);
+                setzeEingabe(abschnitt.id, wert);
+              }}
+            />
+          ))}
+        </ul>
+      </>
+    );
+    fuss = (
+      <div className="ablauf-pruefen-knoepfe">
+        {fehlerZeile}
+        {gespeichert && <p className="ablauf-pruefen-text ablauf-pruefen-erfolg" role="status">{t('gespeichert')}</p>}
+        <Button variant="primary" onClick={bestaetigen} loading={aktion === 'speichern'} disabled={!alleGueltig}>
+          {aktion === 'speichern' ? t('wirdGespeichert') : t('bestaetigen')}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <UntenSheet titel={t('ablaufPruefen')} onClose={onClose} fuss={fuss} className="ablauf-pruefen-sheet">
+      {inhalt}
+    </UntenSheet>
+  );
+}
+
+function AblaufPruefen({ recipe, currentUser, isSharedView = false }) {
+  const t = useTexte(ablaufTexte);
+  const [offen, setOffen] = useState(false);
+  const chipRef = useRef(null);
+  const rezeptId = recipe?.id;
+  const hatSchritte = useMemo(() => Boolean(recipe) && nummerierteSchritte(recipe).length > 0, [recipe]);
+
+  // Anderes Rezept (z. B. verknüpftes Unterrezept): Sheet schließen
+  useEffect(() => {
+    setOffen(false);
+  }, [rezeptId]);
+
+  const schliessen = useCallback(() => {
+    setOffen(false);
+    if (chipRef.current) chipRef.current.focus();
+  }, []);
+
+  // Bestätigen dürfen nur Autor und Admin ab Rolle edit (wie bestaetigeAblaufprofil und firestore.rules)
+  const darf = !isSharedView && canEditRecipes(currentUser) && canDirectlyEditRecipe(currentUser, recipe);
+  if (!recipe || !rezeptId || !darf || !hatSchritte || recipe.importStatus) return null;
+
+  return (
+    <div className="ablauf-pruefen">
+      <button
+        type="button"
+        className="ablauf-pruefen-chip"
+        onClick={() => setOffen(true)}
+        aria-haspopup="dialog"
+        ref={chipRef}
+      >
+        <AblaufSymbol />
+        {t('ablaufPruefen')}
+      </button>
+      {offen && <AblaufSheet recipe={recipe} onClose={schliessen} />}
+    </div>
+  );
+}
+
+export default AblaufPruefen;

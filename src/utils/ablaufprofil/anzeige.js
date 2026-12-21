@@ -1,0 +1,143 @@
+/**
+ * Anzeige des Ablaufprofils in „Ablauf prüfen“ (src/components/AblaufPruefen.js, Paket 6 PR 3,
+ * Tracker docs/vorhaben/abendplaner.md). Reine Hilfsfunktionen ohne Firebase; Texte aus
+ * src/i18n/texte/ablauf.js über die übergebene Funktion `t`.
+ */
+import { getCallableErrorDetails } from '../callableErrors';
+import { MINUTEN_MIN, MINUTEN_MAX } from './schema';
+
+/**
+ * Kurztext eines Abschnitts in der Sprache der App. Englisch und Französisch nur, wenn die Person
+ * übersetzte Inhalte sieht (Berechtigung `sprachwahl`, `inhalteUebersetzen` aus useSprache), sonst
+ * wie alle Rezeptinhalte das deutsche Original.
+ * @param {{kurz?: Object<string, string>}} abschnitt
+ * @param {string} sprache
+ * @param {boolean} inhalteUebersetzen
+ * @returns {string}
+ */
+export function kurzText(abschnitt, sprache, inhalteUebersetzen) {
+  const kurz = abschnitt?.kurz || {};
+  if (inhalteUebersetzen && typeof kurz[sprache] === 'string' && kurz[sprache].trim()) return kurz[sprache];
+  return typeof kurz.de === 'string' ? kurz.de : '';
+}
+
+const normiert = (text) => (typeof text === 'string' ? text.trim().toLocaleLowerCase('de') : '');
+
+/**
+ * Alte Minuten des Autors als Vorschlag, nachdem sich das Rezept geändert hat und neu geschätzt
+ * wurde. Die Abschnitte der neuen Schätzung heißen a1, a2 … nach ihrer Reihenfolge; eine id sagt
+ * deshalb nichts darüber, ob es derselbe Abschnitt ist. Zugeordnet wird über den gleichen deutschen
+ * Kurztext, jeder alte Abschnitt höchstens einmal. Nur Abweichungen werden vorgeschlagen.
+ * @param {Array<{id: string, kurz: Object, minuten: number}>} abschnitte - gelten jetzt
+ * @param {{abschnitte?: Array<object>}|null|undefined} altAutor - veralteter Teil `autor`
+ * @returns {Object<string, number>} Minuten je id der neuen Abschnitte
+ */
+export function vorschlaegeAusAltemAutor(abschnitte, altAutor) {
+  const alt = Array.isArray(altAutor?.abschnitte) ? [...altAutor.abschnitte] : [];
+  const vorschlaege = {};
+  for (const abschnitt of Array.isArray(abschnitte) ? abschnitte : []) {
+    const name = normiert(abschnitt?.kurz?.de);
+    if (!name) continue;
+    const index = alt.findIndex((eintrag) => normiert(eintrag?.kurz?.de) === name);
+    if (index < 0) continue;
+    const [treffer] = alt.splice(index, 1);
+    const minuten = treffer?.minuten;
+    if (Number.isInteger(minuten) && minuten >= MINUTEN_MIN && minuten <= MINUTEN_MAX && minuten !== abschnitt.minuten) {
+      vorschlaege[abschnitt.id] = minuten;
+    }
+  }
+  return vorschlaege;
+}
+
+/**
+ * Eingabe im Minutenfeld als ganze Zahl im erlaubten Bereich, sonst null.
+ * @param {*} eingabe
+ * @returns {number|null}
+ */
+export function minutenAusEingabe(eingabe) {
+  const text = String(eingabe ?? '').trim();
+  if (!/^\d+$/.test(text)) return null;
+  const minuten = Number(text);
+  return minuten >= MINUTEN_MIN && minuten <= MINUTEN_MAX ? minuten : null;
+}
+
+/**
+ * Was der Abschnitt von einem braucht: Hände oder wie oft man nachsehen muss.
+ * @param {{haende: boolean, betreuung: string}} abschnitt
+ * @param {Function} t
+ * @returns {string}
+ */
+export function artText(abschnitt, t) {
+  if (abschnitt.haende) return t('mitHaenden');
+  if (abschnitt.betreuung === 'dauernd') return t('nichtVerlassen');
+  if (abschnitt.betreuung === 'ab_und_zu') return t('abUndZu');
+  return t('laeuftAllein');
+}
+
+const HEIZART_SCHLUESSEL = { ober_unterhitze: 'oberUnterhitze', umluft: 'umluft', grill: 'grill' };
+
+/**
+ * Gerät des Abschnitts; null bei `keins` (Arbeitsfläche).
+ * @param {{geraet: string, grad?: number, heizart?: string}} abschnitt
+ * @param {Function} t
+ * @returns {string|null}
+ */
+export function geraetText(abschnitt, t) {
+  if (abschnitt.geraet === 'ofen') {
+    return t('ofen', { grad: abschnitt.grad, heizart: t(HEIZART_SCHLUESSEL[abschnitt.heizart] || 'oberUnterhitze') });
+  }
+  if (abschnitt.geraet === 'herd') return t('herd');
+  if (abschnitt.geraet === 'kuehlschrank') return t('kuehlschrank');
+  return null;
+}
+
+/**
+ * Nummern der Rezeptschritte („Schritte 1, 2“).
+ * @param {{schritte: number[]}} abschnitt
+ * @param {Function} t
+ * @returns {string|null}
+ */
+export function schritteText(abschnitt, t) {
+  const schritte = Array.isArray(abschnitt.schritte) ? abschnitt.schritte : [];
+  if (schritte.length === 0) return null;
+  return t('schritte', { anzahl: schritte.length, liste: schritte.join(', ') });
+}
+
+// Grund aus der Antwort von generateAblaufprofile (fehlerGruende) → Schlüssel in ablauf.js
+const GRUND_SCHLUESSEL = {
+  tageslimit: 'fehlerTageslimit',
+  kiUngueltig: 'fehlerKiUngueltig',
+  fehlversuch: 'fehlversuch',
+  kiFehler: 'fehlerKiFehler',
+  importLaeuft: 'fehlerImportLaeuft',
+  keineSchritte: 'ohneSchritte',
+  keinZugriff: 'fehlerRolle',
+};
+
+/**
+ * Fehlertext für „Ablauf schätzen“: ein Grund aus der Antwort oder ein geworfener Callable-Fehler.
+ * @param {string|Error} grundOderFehler
+ * @param {Function} t
+ * @returns {string}
+ */
+export function schaetzenFehlertext(grundOderFehler, t) {
+  if (typeof grundOderFehler === 'string') return t(GRUND_SCHLUESSEL[grundOderFehler] || 'fehlerAllgemein');
+  const { code } = getCallableErrorDetails(grundOderFehler);
+  if (code === 'resource-exhausted') return t('fehlerTageslimit');
+  if (code === 'permission-denied') return t('fehlerRolle');
+  return t('fehlerAllgemein');
+}
+
+/**
+ * Fehlertext für „Ablauf bestätigen“. failed-precondition heißt: Das Rezept oder die Schätzung
+ * passt nicht mehr zu dem, was angezeigt wird.
+ * @param {Error} fehler
+ * @param {Function} t
+ * @returns {{text: string, neuLaden: boolean}}
+ */
+export function bestaetigenFehler(fehler, t) {
+  const { code } = getCallableErrorDetails(fehler);
+  if (code === 'failed-precondition') return { text: t('fehlerVeraendert'), neuLaden: true };
+  if (code === 'permission-denied') return { text: t('fehlerRolle'), neuLaden: false };
+  return { text: t('fehlerAllgemein'), neuLaden: false };
+}
