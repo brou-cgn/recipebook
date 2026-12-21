@@ -6,6 +6,7 @@ import './RecipeFilterSidebar.css';
 import { useListenwerte, useTexte } from '../contexts/SpracheContext';
 import useListenName, { useListenNamenSuche, passtZurSuche } from '../hooks/useListenName';
 import kochbuchTexte from '../i18n/texte/kochbuch';
+import { suchText } from '../utils/suchText';
 
 const COLLAPSED_STORAGE_KEY = 'recipeFilterSidebar_collapsed';
 const MAX_VISIBLE_PILLS = 5;
@@ -138,14 +139,14 @@ function RecipeFilterSidebar({
   // Narrow the pill lists down to whatever matches the current search term,
   // same behaviour as MobileSearchOverlay's pill carousels. Already active
   // pills are kept sorted first among the survivors.
-  const trimmedSearch = searchTerm?.trim().toLowerCase() || '';
+  const trimmedSearch = suchText(searchTerm?.trim());
 
   // While searching, show every match (no cap). Otherwise cap at the top 5
   // (by recipe count); the rest stay hidden behind a "+" toggle.
   const visibleCategories = useMemo(() => {
     if (trimmedSearch) {
       return availableCategories.filter((name) => [name, listen.text('mealCategories', name)]
-        .some((text) => text.toLowerCase().includes(trimmedSearch)));
+        .some((text) => suchText(text).includes(trimmedSearch)));
     }
     return showAllCategories ? availableCategories : availableCategories.slice(0, MAX_VISIBLE_PILLS);
   }, [availableCategories, trimmedSearch, showAllCategories, listen]);
@@ -157,7 +158,7 @@ function RecipeFilterSidebar({
   const visibleCuisinePills = useMemo(() => {
     if (trimmedSearch) {
       return cuisinePills.filter((name) => [name, listen.kulinarik(name)]
-        .some((text) => text.toLowerCase().includes(trimmedSearch)));
+        .some((text) => suchText(text).includes(trimmedSearch)));
     }
     return showAllCuisines ? cuisinePills : cuisinePills.slice(0, MAX_VISIBLE_PILLS);
   }, [cuisinePills, trimmedSearch, showAllCuisines, listen]);
@@ -168,7 +169,7 @@ function RecipeFilterSidebar({
 
   const visibleAuthors = useMemo(() => {
     if (!trimmedSearch) return availableAuthors;
-    return availableAuthors.filter((author) => author.name?.toLowerCase().includes(trimmedSearch));
+    return availableAuthors.filter((author) => suchText(author.name).includes(trimmedSearch));
   }, [availableAuthors, trimmedSearch]);
 
   const visiblePrivateLists = useMemo(() => {

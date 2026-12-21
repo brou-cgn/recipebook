@@ -119,5 +119,12 @@ describe('fuzzySearch utilities', () => {
       const results = fuzzyFilter(items, 'ccc', getName);
       expect(results.some(item => item.name.includes('Chocolate Chip Cookies'))).toBe(true);
     });
+
+    test('Akzente zählen nicht: „creme“ findet „Crème Brûlée“ und umgekehrt', () => {
+      const rezepte = [{ name: 'Crème Brûlée' }, { name: 'Creme fraiche' }, { name: 'Pasta' }];
+      expect(fuzzyFilter(rezepte, 'creme', getName).map(getName)).toEqual(['Crème Brûlée', 'Creme fraiche']);
+      expect(fuzzyFilter(rezepte, 'Crème', getName).map(getName)).toEqual(['Crème Brûlée', 'Creme fraiche']);
+      expect(fuzzyScore('Crème Brûlée', 'creme brulee')).toBe(1000);
+    });
   });
 });
