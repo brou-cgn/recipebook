@@ -44,7 +44,7 @@ export const ZEILEN = Object.freeze([
   { gruppe: 'Rezepte', label: 'davon von Instagram', pfad: 'rezepte.perLink.instagram', eingerueckt: true },
   {
     gruppe: 'Rezepte',
-    label: 'Importfehler (Teilbild)',
+    label: 'Importfehler',
     summe: ['instagram', 'tiktok', 'youtube', 'pinterest', 'facebook', 'web', 'ohneLink'].map((q) => `importFehler.${q}`),
   },
   { gruppe: 'Rezepte', label: 'KI-Aufrufe', pfad: 'ki.scanAufrufe' },

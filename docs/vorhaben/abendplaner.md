@@ -263,20 +263,21 @@ Browser, kein Analysedienst, nichts je Person.
    Anlegetag) und ein Gericht als gekocht eintragen (`kochtagebuch.neu` +1).
 
 Die Uhr läuft ab dem ersten Nachtlauf am 22.12.2026; frühestens nach der Nacht zum 28.12.2026 sind es sieben.
-Die Tage zeigt der Reiter „Nutzung“ im Küchenbetrieb (live seit Deploy-Lauf 2266, nur für Admins).
+Die Tage zeigt der Reiter „Nutzung“ im Küchenbetrieb (live seit Deploy-Lauf 2266, für Admins und ab Paket 5, PR 3 auch für Moderatoren).
 
 ### Entschieden (21.12.2026, Eigentümer: „Ja“ zu den sieben Empfehlungen aus Phase 1)
 
 | Thema | Entscheidung |
 |---|---|
 | Schnitt | PR 1: Nachtlauf, Trigger, Regeln, `security.md`. PR 2: Admin-Tabelle und Firestore-Regel „`authorName` nie schreiben“. `authorName` ist schon entfernt (Tech-Check S39, PR #3893, Skript in Produktion gelaufen); übrig sind Altstände im BigQuery-Export (`recipes_raw_changelog`: 415 Zeilen mit `authorName` in `data`, 396 in `old_data`). Die Bereinigung dort ist ein eigener Schritt unter Tech-Check S34 (Skript mit Probelauf, der Eigentümer führt es aus), nicht Teil von Paket 5. |
-| Speicherort | `nutzungTage/{JJJJ-MM-TT}` (Berliner Tag), nur ganze Zahlen ab 0 in festen Gruppen (`ZAEHLER_SCHEMA`). `pruefeZaehler` lehnt vor jedem Schreiben unbekannte Felder, Text und Listen ab. Lesen nur Admins, schreiben niemand außer den Functions. Kein Export nach BigQuery. |
+| Speicherort | `nutzungTage/{JJJJ-MM-TT}` (Berliner Tag), nur ganze Zahlen ab 0 in festen Gruppen (`ZAEHLER_SCHEMA`). `pruefeZaehler` lehnt vor jedem Schreiben unbekannte Felder, Text und Listen ab. Lesen nur Admins und Moderatoren, schreiben niemand außer den Functions. Kein Export nach BigQuery. |
 | Nachtlauf | `nightlyNutzungszaehler` um 4:45 (nach der Konsolidierung der App-Aufrufe um 4:30) rechnet die letzten 7 Tage neu, weil Kochtagebuch-Einträge oft nachträglich kommen. Jede Abfrage mit Feldauswahl und Limit 5000; wird es erreicht, schlägt der Lauf fehl, statt zu wenig zu zählen. |
 | Kochsitzungen | Eigener Trigger `zaehleKochsitzung` auf `cookingSessions/{uid}`: Eine Sitzung hat keinen Verlauf und wird am Ende geleert, nachts ist nichts mehr zu zählen. Gezählt wird der Wechsel von unter zwei auf mindestens zwei Rezepte (`kochsitzungen.mehrereRezepte`). Kosten: ein Function-Aufruf je Schreiben der Sitzung (etwa ein Schritt). |
 | Events | Bekommen ab PR 1 ein Anlegedatum (`createdAt`, nur `calculateEventDrinks` beim ersten Speichern; Tech-Check A21). Ältere Events zählen nicht als `events.neu`. |
 | Importfehler | Felder `importFehler.<quelle>` schon in PR 1, Quelle über `erkenneLink` aus `functions/shared/linkQuelle.js` (Paket 4, PR 1; keine zweite Erkennung). Heute protokollieren nur Reel- und Video-Importe und verworfene Web-Importe (`failedWebImports`), das Bild ist also unvollständig. Paket 4, PR 3 bringt eigene Tageszähler je Quelle, Stufe und Ursache und löst `failedWebImports` ab: Dann liest der Nachtlauf `importFehler` aus diesen Zählern (Prompt 4 im Fahrplan ergänzt), sonst zählt er ab da null. Umgesetzt in Paket 4, PR 3: `sammleRohdaten` summiert `importTage` über Stufe und Ursache. |
-| Personenzahlen | `personen.aktiv7Tage` und `personen.planend7Tage` (verschiedene Mitglieder in den 7 Tagen bis einschließlich des Tags); Admins zählen mit, nicht getrennt. Gezählt wird im Speicher, gespeichert nur die Zahl. Bei wenigen Mitgliedern sind Summen nicht anonym, deshalb nur Admins. |
-| BigQuery | Jetzt nicht. Falls gewünscht später ein eigener Lauf (PR 3). |
+| Personenzahlen | `personen.aktiv7Tage` und `personen.planend7Tage` (verschiedene Mitglieder in den 7 Tagen bis einschließlich des Tags); Admins zählen mit, nicht getrennt. Gezählt wird im Speicher, gespeichert nur die Zahl. Bei wenigen Mitgliedern sind Summen nicht anonym, deshalb nur Admins und Moderatoren. |
+| BigQuery | Jetzt nicht. Falls gewünscht später ein eigener Lauf. |
+| Moderatoren | Sehen die Nutzung mit (21.12.2026, Eigentümer: „Moderatoren sollen Nutzung ebenfalls sehen. Das sind aktuell die gleichen Personen“; Paket 5, PR 3). Regel `nutzungTage` mit `isModeratorOrAdmin()`, Reiter bei beiden Rollen. Die Freigabe hängt an der Rolle, nicht an der Person: Wer später Moderator wird, ohne Admin zu sein, sieht die Zahlen mit. Bei der nächsten Vergabe der Rolle Moderator daran denken. Voraussetzung: Die Rolle Moderator braucht in Einstellungen › Benutzerverwaltung „App-Aufrufe“ (Seite Küchenbetrieb) und für das ☰-Menü „Menüpunkt“; in der Grundeinstellung (`userManagement.js`) sind beide aus. Ob sie in Produktion an sind, ist von hier nicht prüfbar (Rollenrechte sind nicht im BigQuery-Export). |
 | Ablauf und Planer | Zähler für „Ablauf gerechnet“ und „nach Plan gekocht (±10 Minuten)“ kommen mit den Paketen 10 und 11 (Prompts im Fahrplan ergänzt), Version 2 des Schemas. |
 
 ### Zähler (Version 1)
@@ -302,6 +303,7 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
 |---|---|---|
 | Paket 5, PR 1 | `functions/nutzungZaehler.js`, `functions/handlers/nutzung.js` (`nightlyNutzungszaehler`, `zaehleKochsitzung`), `createdAt` für neue Events, Index `events.createdAt`, Regel `nutzungTage`, `security.md`, Tests (`functions/nutzungZaehler.test.js`, `functions/index.nutzung.test.js`, `rules-tests/nutzungTage.test.js`) | PR #3901 gemergt 21.12.2026 (Merge dcbb730), Deploy-Lauf 2264; erster Nachtlauf 22.12.2026, 4:45 |
 | Paket 5, PR 2 | Reiter „Nutzung“ im Küchenbetrieb, nur für Admins (`src/components/NutzungTabelle.js`, Rechnung in `src/utils/nutzungTage.js`): Kennzahlen als Zeilen, 8 Wochen oder 14 Tage als Spalten, Zeile „Nachtlauf“ zeigt Lücken; Firestore-Regel: Rezepte ohne `authorName` (Anlegen und Ändern, auch Admins); Tests in `rules-tests/schreibrechte.test.js`; Screenshots `appaufrufe-nutzung` und `appaufrufe-nutzung-tage` (`scripts/screenshots/capture.js`, mit ausgedachten Tageswerten und einer fehlenden Nacht) | PR #3903 gemergt 21.12.2026 (Merge e8d38da), Deploy-Lauf 2266 (Branch `claude/laughing-goldberg-ewo2gb`, Commit 0d53d71) |
+| Paket 5, PR 3 | Moderatoren sehen die Nutzung (Regel `nutzungTage`, Reiter in `AppCallsPage.js`, Tests in `rules-tests/nutzungTage.test.js` und `AppCallsPage.test.js`); Zeile „Importfehler“ ohne „(Teilbild)“, Infotext nennt den 21.12.2026 | Branch `claude/laughing-goldberg-ewo2gb` (noch kein PR) |
 | S34 (getrennt) | Bereinigung des BigQuery-Changelogs (Skript mit Probelauf, Eigentümer führt aus) | offen |
 
 ### Offen (Paket 5)
@@ -312,15 +314,10 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
 2. **Menüdatum in UTC:** Das Menüformular setzt als Standard das Datum in UTC (`toISOString`); zwischen
    0 und 1 Uhr (Sommer 2 Uhr) ist das der Vortag. Verfälscht `fuerSpaeter` kaum, ist aber ein eigener Fehler
    (Tech-Check P45).
-5. **Namen in den Rezeptaufrufen:** Jedes Mitglied sieht in `recipeCalls` und `recipeCallDays`, wer an welchem
-   Tag welche Rezepte aufgerufen hat; „Im Trend“ bräuchte nur die Zahlen (Tech-Check S42, nicht Teil von Paket 5).
-3. **Importfehler mit Paket 4, PR 3 umstellen:** Sobald `failedWebImports` wegfällt, liest `sammleRohdaten` die
-   Tageszähler aus Paket 4 (gleiche Quellen, Summe über Stufe und Ursache). Ohne diese Umstellung bleibt
-   `importFehler` stumm bei null, ohne Fehlermeldung. Umgesetzt in Paket 4, PR 3 (PR #3904 gemergt, Deploy-Lauf
-   2267 am 21.12.2026). Tage davor zählen 0, auch die 7 Tage, die der Nachtlauf neu rechnet.
-4. **Kochtagebuch-Menge unbekannt:** `cookDates` ist nicht im BigQuery-Export; wie oft „Heute gekocht“
+3. **Kochtagebuch-Menge unbekannt:** `cookDates` ist nicht im BigQuery-Export; wie oft „Heute gekocht“
    genutzt wird, zeigen erst die Zähler.
-6. **Tabelle sagt noch „Teilbild“:** Seit PR #3904 protokolliert jeder Importweg seine Fehler. Die Zeile
-   „Importfehler (Teilbild)“ (`src/utils/nutzungTage.js`) und der Satz dazu im Infotext
-   (`src/components/NutzungTabelle.js`) gelten nur noch für Tage vor dem 21.12.2026, die ohnehin 0 zeigen.
-   Kleine Textänderung, beim nächsten PR am Küchenbetrieb mitnehmen.
+4. **Namen in den Rezeptaufrufen:** Jedes Mitglied sieht in `recipeCalls` und `recipeCallDays`, wer an welchem
+   Tag welche Rezepte aufgerufen hat; „Im Trend“ bräuchte nur die Zahlen (Tech-Check S42, nicht Teil von Paket 5).
+
+Erledigt: Importfehler aus den Tageszählern von Paket 4 (PR #3904, Deploy-Lauf 2267 am 21.12.2026; Tage davor
+zählen 0, auch die 7 Tage, die der Nachtlauf neu rechnet); Text „Teilbild“ in der Tabelle (Paket 5, PR 3).

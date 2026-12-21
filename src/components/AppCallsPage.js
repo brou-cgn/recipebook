@@ -502,8 +502,9 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
     ? KUECHE_FAB_TAB_ORDER.filter((tabId) => visibleTabs.includes(tabId))
     : [];
   const hasRestrictedTabAccess = restrictedVisibleTabs.length > 0;
-  // Die Nutzungszähler lesen nur Admins (firestore.rules nutzungTage), auch nicht Rollen mit appCalls.
-  const canSeeNutzung = currentUser?.role === 'admin';
+  // Die Nutzungszähler lesen nur Admins und Moderatoren (firestore.rules nutzungTage), auch nicht
+  // andere Rollen mit appCalls.
+  const canSeeNutzung = currentUser?.role === 'admin' || currentUser?.role === 'moderator';
   const visibleTabIds = (() => {
     const allowedTabIds = APP_CALLS_TAB_ORDER.filter((tabId) => tabId !== KUECHENBETRIEB_TABS.NUTZUNG || canSeeNutzung);
     if (!hasRestrictedTabAccess) return allowedTabIds;

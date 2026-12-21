@@ -20,14 +20,17 @@ test.beforeEach(async () => {
   await seedUsers(env);
   await seed(env, async (db) => {
     await db.doc('rolePermissions/edit').set({ appCalls: true });
+    await db.doc('users/moderator').set({ role: 'moderator', vorname: 'moderator', email: 'moderator@example.test' });
     await db.doc('nutzungTage/2026-12-21').set(TAG);
   });
 });
 
-test('nutzungTage: Admins lesen, auch per Zeitfenster-Abfrage', async () => {
-  await assertSucceeds(as.user(env, 'admin').doc('nutzungTage/2026-12-21').get());
-  await assertSucceeds(as.user(env, 'admin').collection('nutzungTage')
-    .orderBy('tag', 'desc').limit(70).get());
+test('nutzungTage: Admins und Moderatoren lesen, auch per Zeitfenster-Abfrage', async () => {
+  for (const uid of ['admin', 'moderator']) {
+    await assertSucceeds(as.user(env, uid).doc('nutzungTage/2026-12-21').get());
+    await assertSucceeds(as.user(env, uid).collection('nutzungTage')
+      .orderBy('tag', 'desc').limit(70).get());
+  }
 });
 
 test('nutzungTage: Mitglieder, auch mit der Berechtigung appCalls, Gäste und Abgemeldete lesen nichts', async () => {
@@ -38,7 +41,8 @@ test('nutzungTage: Mitglieder, auch mit der Berechtigung appCalls, Gäste und Ab
   await assertFails(as.unauth(env).doc('nutzungTage/2026-12-21').get());
 });
 
-test('nutzungTage: niemand schreibt, auch kein Admin (nur Nachtlauf und Trigger)', async () => {
+test('nutzungTage: niemand schreibt, auch kein Admin oder Moderator (nur Nachtlauf und Trigger)', async () => {
+  await assertFails(as.user(env, 'moderator').doc('nutzungTage/2026-12-21').update({ 'menues.neu': 99 }));
   await assertFails(as.user(env, 'admin').doc('nutzungTage/2026-12-22').set({ tag: '2026-12-22' }));
   await assertFails(as.user(env, 'admin').doc('nutzungTage/2026-12-21').update({ 'menues.neu': 99 }));
   await assertFails(as.user(env, 'reader').doc('nutzungTage/2026-12-21').update({ 'menues.neu': 99 }));

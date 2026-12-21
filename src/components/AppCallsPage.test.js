@@ -2756,27 +2756,35 @@ describe('AppCallsPage – Reiter Nutzung (Abendplaner Paket 5)', () => {
     });
   });
 
-  test('Admins sehen den Reiter und die Zähler', async () => {
-    render(<AppCallsPage onBack={jest.fn()} currentUser={adminUser} recipes={[]} onUpdateRecipe={jest.fn()} />);
+  // Andere Rolle mit Zugang zum Küchenbetrieb (appCalls), aber weder Admin noch Moderator
+  const editorMitAppCalls = {
+    id: 'editor-1', vorname: 'Editor', nachname: 'User', email: 'editor@example.com', role: 'edit', appCalls: true,
+  };
+
+  test.each([
+    ['Admins', adminUser],
+    ['Moderatoren', moderatorUser],
+  ])('%s sehen den Reiter und die Zähler', async (_rolle, user) => {
+    render(<AppCallsPage onBack={jest.fn()} currentUser={user} recipes={[]} onUpdateRecipe={jest.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Nutzung' }));
     expect(await screen.findByText(/Noch keine Zähler/)).toBeInTheDocument();
     const { getNutzungTage } = require('../utils/nutzungFirestore');
     expect(getNutzungTage).toHaveBeenCalledTimes(1);
   });
 
-  test('Rollen mit der Berechtigung appCalls, aber ohne Admin, sehen ihn nicht', () => {
-    render(<AppCallsPage onBack={jest.fn()} currentUser={moderatorUser} recipes={[]} onUpdateRecipe={jest.fn()} />);
+  test('Rollen mit der Berechtigung appCalls, aber weder Admin noch Moderator, sehen ihn nicht', () => {
+    render(<AppCallsPage onBack={jest.fn()} currentUser={editorMitAppCalls} recipes={[]} onUpdateRecipe={jest.fn()} />);
     expect(screen.getByRole('button', { name: 'App-Aufrufe' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nutzung' })).not.toBeInTheDocument();
     const { getNutzungTage } = require('../utils/nutzungFirestore');
     expect(getNutzungTage).not.toHaveBeenCalled();
   });
 
-  test('ein von außen gesetzter Reiter nutzung fällt für Nicht-Admins auf den ersten Reiter zurück', () => {
+  test('ein von außen gesetzter Reiter nutzung fällt für andere Rollen auf den ersten Reiter zurück', () => {
     render(
       <AppCallsPage
         onBack={jest.fn()}
-        currentUser={moderatorUser}
+        currentUser={editorMitAppCalls}
         recipes={[]}
         onUpdateRecipe={jest.fn()}
         activeTab="nutzung"

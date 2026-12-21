@@ -780,10 +780,11 @@ service cloud.firestore {
 
     // Nutzungszähler (Fahrplan zum Abendplaner, Paket 5; functions/nutzungZaehler.js): ein Dokument
     // je Tag mit Summen über alle, ohne Namen und IDs. Schreiben nur der Nachtlauf
-    // nightlyNutzungszaehler und der Trigger zaehleKochsitzung (Admin SDK). Lesen nur Admins: Bei
-    // wenigen Mitgliedern sind auch Summen nicht anonym.
+    // nightlyNutzungszaehler und der Trigger zaehleKochsitzung (Admin SDK). Lesen nur Admins und
+    // Moderatoren (Entscheidung des Eigentümers vom 21.12.2026; beide Rollen haben dieselben Personen):
+    // Bei wenigen Mitgliedern sind auch Summen nicht anonym, deshalb keine weiteren Rollen.
     match /nutzungTage/{tag} {
-      allow read: if isAdmin();
+      allow read: if isModeratorOrAdmin();
       allow write: if false;
     }
 

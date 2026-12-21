@@ -1,6 +1,6 @@
 /**
  * Lädt die Nutzungszähler (nutzungTage, Fahrplan zum Abendplaner, Paket 5). Lesen dürfen nur Admins
- * (firestore.rules); die Dokumente enthalten nur Summen, keine Namen und keine IDs.
+ * und Moderatoren (firestore.rules); die Dokumente enthalten nur Summen, keine Namen und keine IDs.
  */
 import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { db } from '../firebase';
