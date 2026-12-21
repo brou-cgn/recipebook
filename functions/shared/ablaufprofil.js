@@ -87,13 +87,43 @@ const ZEIT_IM_SCHRITT = /(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|—|bis)\s*(\d+(?:[.,]\
 // Zeitprüfung (Entscheidung des Eigentümers vom 21.12.2026, Anlass Rehrücken): Nennt ein Schritt eine Zeit,
 // müssen die Abschnitte, in deren `schritte` er steht, zusammen mindestens ZEIT_ANTEIL davon dauern.
 // Gemessen an allen 282 Rezepten am 21.12.2026: 320 von 2055 Schritten nennen eine Zeit in Ziffern,
-// 9 sagen „über Nacht“. Zeiten in Worten („vier Stunden“) zählen bewusst nicht mit: weniger Fehlalarme.
+// 9 sagen „über Nacht“, 37 nennen eine Zeit nur in Worten („drei Stunden kaltstellen“). Die Worte zählen seit
+// dem 21.12.2026 mit (Eigentümer: „Ja“): Darunter sind lange Wartezeiten, die die Regel fangen soll.
 const UEBER_NACHT = /(?:ü|ue)ber\s+nacht/i;
 const UEBER_NACHT_MINUTEN = 360;
 // Zwei Drittel: Abweichungen bis ein Drittel lässt Kriterium 3 zu, gröbere Lücken (die Nacht fehlt) nicht.
 const ZEIT_ANTEIL = {zaehler: 2, nenner: 3};
 // „nach den 3 Stunden …“ verweist auf eine schon genannte Zeit und ist keine neue Dauer.
 const RUECKVERWEIS = /nach\s+(?:den|der|dem)\s*$/i;
+
+// Zeiten in Worten werden vor dem Lesen zu Ziffern („zwei bis drei Stunden“ → „2 bis 3 Stunden“). Ein Zahlwort
+// zählt nur direkt vor einer Einheit oder als Anfang einer Spanne davor; „ein“ allein (Artikel) also nicht.
+const ZAHLWOERTER = {
+  ein: 1, eine: 1, einer: 1, einen: 1, zwei: 2, drei: 3, vier: 4, 'fünf': 5, sechs: 6, sieben: 7, acht: 8, neun: 9,
+  zehn: 10, elf: 11, 'zwölf': 12, 'fünfzehn': 15, zwanzig: 20, 'fünfundzwanzig': 25, 'dreißig': 30, vierzig: 40,
+  'fünfundvierzig': 45, 'fünfzig': 50, sechzig: 60, neunzig: 90, anderthalb: 1.5, eineinhalb: 1.5,
+};
+const ZAHLWORT = `(?:${Object.keys(ZAHLWOERTER).sort((a, b) => b.length - a.length).join('|')})`;
+const EINHEIT = '(?:stunden?|std\\.?|minuten?|min\\.?)(?![a-zäöüß])';
+const ZAHLWORT_VOR_EINHEIT = new RegExp(
+    `(?<![a-zäöüß])${ZAHLWORT}(?=\\s*(?:(?:-|–|—|bis)\\s*(?:${ZAHLWORT}|\\d+(?:[.,]\\d+)?)\\s*)?\\s${EINHEIT})`, 'gi');
+// Vor den Zahlwörtern ersetzt, sonst würde aus „eine halbe Stunde“ nichts und aus „Viertelstunde“ nichts.
+const STUNDENTEILE = [
+  [/(?<![a-zäöüß])(?:eine[nr]?\s+)?dreiviertelstunde(?![a-zäöüß])/gi, '45 Minuten'],
+  [/(?<![a-zäöüß])(?:eine[nr]?\s+)?viertelstunde(?![a-zäöüß])/gi, '15 Minuten'],
+  [/(?<![a-zäöüß])(?:eine[nr]?\s+)?halbe[nr]?\s+stunde(?![a-zäöüß])/gi, '30 Minuten'],
+];
+
+/**
+ * Text, wie die Zeiterkennung ihn liest: Zeiten in Worten als Ziffern.
+ * @param {string} text
+ * @return {string}
+ */
+function zeitenAlsZiffern(text) {
+  let ergebnis = String(text);
+  for (const [muster, ersatz] of STUNDENTEILE) ergebnis = ergebnis.replace(muster, ersatz);
+  return ergebnis.replace(ZAHLWORT_VOR_EINHEIT, (wort) => String(ZAHLWOERTER[wort.toLowerCase()]));
+}
 
 /**
  * Text eines Zutaten- oder Schritt-Eintrags (String oder {type, text}).
@@ -308,7 +338,7 @@ function zeitenImText(text) {
  */
 function zeitTreffer(text) {
   const zeiten = [];
-  for (const treffer of String(text).matchAll(ZEIT_IM_SCHRITT)) {
+  for (const treffer of zeitenAlsZiffern(text).matchAll(ZEIT_IM_SCHRITT)) {
     const [, a, b, einheit] = treffer;
     const faktor = /^(stund|std|h)/i.test(einheit) ? 60 : 1;
     const werte = [zahl(a), b === undefined ? zahl(a) : zahl(b)].map((wert) => wert * faktor);
@@ -327,8 +357,10 @@ function zeitTreffer(text) {
 function genannteMinuten(text) {
   const inhalt = String(text);
   let minuten = UEBER_NACHT.test(inhalt) ? UEBER_NACHT_MINUTEN : 0;
+  // Die Stellen der Treffer gelten im Text mit Ziffern (zeitenAlsZiffern), daher dort nach dem Rückverweis suchen.
+  const ziffern = zeitenAlsZiffern(inhalt);
   for (const {von, index} of zeitTreffer(inhalt)) {
-    if (!RUECKVERWEIS.test(inhalt.slice(0, index))) minuten = Math.max(minuten, von);
+    if (!RUECKVERWEIS.test(ziffern.slice(0, index))) minuten = Math.max(minuten, von);
   }
   return Math.min(minuten, MINUTEN_MAX);
 }

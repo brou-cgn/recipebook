@@ -514,7 +514,7 @@ test('genannteMinuten: größte Angabe, Spanne ab ihrem Anfang, über Nacht, ohn
     ['1 Std. 30 Min. schmoren.', 60],
     ['Den Rehrücken einlegen und über Nacht im Kühlschrank marinieren.', 360],
     ['Ueber Nacht ziehen lassen.', 360],
-    ['Mindestens vier Stunden oder über Nacht kaltstellen.', 360], // Zahlwörter zählen nicht
+    ['Mindestens vier Stunden oder über Nacht kaltstellen.', 360], // „vier Stunden“ zählt, über Nacht ist mehr
     ['Mindestens 12 Stunden (oder eine ganze Nacht) kühlen.', 720],
     ['Optional: am Abend ansetzen und nach den 3 Stunden den Ofen ausschalten.', 0],
     ['Hole die Pizza nach ca. 2 Minuten aus dem Ofen.', 2],
@@ -522,6 +522,45 @@ test('genannteMinuten: größte Angabe, Spanne ab ihrem Anfang, über Nacht, ohn
     ['72 Stunden reifen lassen.', 2880],
   ];
   for (const [text, minuten] of faelle) assert.equal(genannteMinuten(text), minuten, text);
+});
+
+test('genannteMinuten: Zeiten in Worten wie im Bestand, Zahlwörter nur vor einer Einheit', () => {
+  const faelle = [
+    ['Acht Minuten köcheln lassen.', 8],
+    ['Für mindestens eine Stunde ins Gefrierfach legen.', 60],
+    ['Mit Folie bedeckt für zwei Stunden kaltstellen.', 120],
+    ['Für drei bis vier Minuten von beiden Seiten anbraten.', 3],
+    ['Die Teiglinge für ein bis zwei Stunden gehen lassen.', 60],
+    ['Die Zutaten für mindestens sechs Stunden kochen.', 360],
+    ['Fünfzehn Minuten backen.', 15],
+    ['Zwölf Minuten garen.', 12],
+    ['Eine halbe Stunde ruhen lassen.', 30],
+    ['Nach einer halben Stunde umrühren und weitere anderthalb Stunden schmoren.', 90],
+    ['Eine Viertelstunde ziehen lassen, dann eine Dreiviertelstunde backen.', 45],
+    ['Im Ofen (je Kilogramm eine Stunde) braten, alle 30 Minuten übergießen, nach ca. 2 Stunden wenden.', 120],
+    // Ein Zahlwort ohne Einheit ist keine Zeit, auch nicht als Artikel
+    ['Ein Ei unterrühren und eine Prise Salz zugeben.', 0],
+    ['Einen Moment warten.', 0],
+    ['Einige Minuten ziehen lassen.', 0],
+    ['Ständig rühren, keine Minute aus den Augen lassen.', 0], // „eine“ steckt in „keine“
+    ['Den Teig zwei- bis dreimal falten.', 0],
+    // Rückverweis bleibt ausgenommen, auch in Worten
+    ['Nach den drei Stunden den Ofen ausschalten.', 0],
+  ];
+  for (const [text, minuten] of faelle) assert.equal(genannteMinuten(text), minuten, text);
+  // Auch die Quelle „rezept“ erkennt die Worte jetzt
+  assert.deepEqual(zeitenImText('zwei bis drei Stunden gehen lassen'), [{von: 120, bis: 180}]);
+  assert.equal(minutenStehenImRezept(150, ['Lass die Croissants zwei bis drei Stunden gehen.']), true);
+});
+
+test('pruefeAblaufprofil: eine Zeit in Worten müssen die Abschnitte ebenso decken', () => {
+  const rezept = {...REZEPT, steps: [...REZEPT.steps]};
+  rezept.steps[1] = 'Hähnchen würzen und abgedeckt drei Stunden im Kühlschrank marinieren.';
+  // Der Abschnitt „mari“ hat 30 Minuten; drei Stunden verlangen mindestens 120.
+  assert.deepEqual(pruefeAblaufprofil(antwort(), rezept), {fehler: 'zeit_fehlt', detail: [1, 120, 30]});
+  const roh = antwort();
+  roh.abschnitte[0].minuten = 180;
+  assert.equal(pruefeAblaufprofil(roh, rezept).fehler, undefined);
 });
 
 // Gekürzt nach dem Rehrücken aus dem Bestand: alles bis zur Nacht im Kühlschrank steht in Schritt 1.
