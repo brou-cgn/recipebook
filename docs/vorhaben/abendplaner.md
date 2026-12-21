@@ -6,8 +6,8 @@ PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemerg
 vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
 PR #3899 gemergt; Paket 4, PR 1: Link-Erkennung, PR #3900 gemergt; Paket 5, PR 1: Nutzungszähler, PR #3901
-gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, Branch `claude/laughing-goldberg-ewo2gb`, noch
-kein PR).
+gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, PR #3903
+(offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -264,7 +264,7 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket 5, PR 1 | `functions/nutzungZaehler.js`, `functions/handlers/nutzung.js` (`nightlyNutzungszaehler`, `zaehleKochsitzung`), `createdAt` für neue Events, Index `events.createdAt`, Regel `nutzungTage`, `security.md`, Tests (`functions/nutzungZaehler.test.js`, `functions/index.nutzung.test.js`, `rules-tests/nutzungTage.test.js`) | PR #3901 gemergt 21.12.2026 (Merge dcbb730), Deploy-Lauf 2264; erster Nachtlauf 22.12.2026, 4:45 |
-| Paket 5, PR 2 | Reiter „Nutzung“ im Küchenbetrieb, nur für Admins (`src/components/NutzungTabelle.js`, Rechnung in `src/utils/nutzungTage.js`): Kennzahlen als Zeilen, 8 Wochen oder 14 Tage als Spalten, Zeile „Nachtlauf“ zeigt Lücken; Firestore-Regel: Rezepte ohne `authorName` (Anlegen und Ändern, auch Admins); Tests in `rules-tests/schreibrechte.test.js`; Screenshots `appaufrufe-nutzung` und `appaufrufe-nutzung-tage` (`scripts/screenshots/capture.js`, mit ausgedachten Tageswerten und einer fehlenden Nacht) | Branch `claude/laughing-goldberg-ewo2gb` (Commit 0d53d71, noch kein PR) |
+| Paket 5, PR 2 | Reiter „Nutzung“ im Küchenbetrieb, nur für Admins (`src/components/NutzungTabelle.js`, Rechnung in `src/utils/nutzungTage.js`): Kennzahlen als Zeilen, 8 Wochen oder 14 Tage als Spalten, Zeile „Nachtlauf“ zeigt Lücken; Firestore-Regel: Rezepte ohne `authorName` (Anlegen und Ändern, auch Admins); Tests in `rules-tests/schreibrechte.test.js`; Screenshots `appaufrufe-nutzung` und `appaufrufe-nutzung-tage` (`scripts/screenshots/capture.js`, mit ausgedachten Tageswerten und einer fehlenden Nacht) | PR #3903 (offen, noch nicht gemergt; Branch `claude/laughing-goldberg-ewo2gb`, Commit 0d53d71) |
 | S34 (getrennt) | Bereinigung des BigQuery-Changelogs (Skript mit Probelauf, Eigentümer führt aus) | offen |
 
 ### Offen (Paket 5)
