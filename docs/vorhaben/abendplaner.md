@@ -7,8 +7,8 @@ vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, 
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
 PR #3899 gemergt; Paket 4, PR 1: Link-Erkennung, PR #3900 gemergt; Paket 5, PR 1: Nutzungszähler, PR #3901
 gemergt; Paket 5, PR 2: Admin-Tabelle und Regel `authorName`, PR #3903 gemergt; Paket 4, PR 2: Teilen-Dialog,
-PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 gemergt; Paket 4 umgesetzt, Abnahme
-und Löschen des Altbestands offen; Paket 6, Diagnose nach dem ersten echten Lauf: PR #3905 gemergt; Paket 6,
+PR #3902 gemergt; Paket 4, PR 3: Meldung je Ursache und Protokoll, PR #3904 gemergt; Paket 4 umgesetzt, Altbestand
+`failedWebImports` gelöscht, Abnahme offen; Paket 6, Diagnose nach dem ersten echten Lauf: PR #3905 gemergt; Paket 6,
 Regeln nach der ersten Abnahme: PR #3910 gemergt, alle fünf Proberezepte geschätzt; Notizen (Tech-Check P39), PR #3909 gemergt;
 Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 (offen, noch nicht gemergt)).
 
@@ -296,7 +296,7 @@ ankommt und zehn Seiten mit Rezeptdaten ohne Bildschirmfoto importiert werden.
 |---|---|
 | Link im Text (21.12.2026, Eigentümer: „Kurzer Text = Link“) | Ein Link mit höchstens rund 200 weiteren Zeichen gilt als Link-Import. Bei längerem Text geht der Text als Text an die KI; der Link wird nur als Quelle gespeichert, nicht abgerufen. |
 | Protokoll (21.12.2026, „Fehler mit vollem Link“) | Tägliche Zähler je Quelle, Stufe und Ursache; je Fehlschlag ein Eintrag mit dem Link in Grundform (ohne `igsh`, ohne Nutzernamen), ohne Nutzer-ID, Löschfrist 30 Tage. |
-| Alte Einträge in `failedWebImports` (21.12.2026, „Alles löschen“) | PR 3 schreibt `failedWebImports` nicht mehr und nimmt Regel, Eintrag in `security.md` und Nachtjob heraus. Den Bestand löscht der Eigentümer nach dem Merge über einen Weg, den PR 3 mitbringt. |
+| Alte Einträge in `failedWebImports` (21.12.2026, „Alles löschen“) | PR 3 schreibt `failedWebImports` nicht mehr und nimmt Regel, Eintrag in `security.md` und Nachtjob heraus. Den Bestand löscht der Eigentümer nach dem Merge über einen Weg, den PR 3 mitbringt. Gelöscht am 21.12.2026 (Eigentümer, `scripts/loescheFailedWebImports.js`). |
 | Notizen (Tech-Check P39, 21.12.2026) | Eigener PR direkt nach Paket 4, nicht Teil davon. Umfang (21.12.2026, Eigentümer: „Original zeigen“, „Nur im Formular“): Notizen sind eine Arbeitsnotiz, nur im Rezeptformular zu sehen und zu ändern (also für Autor und Admins), nicht in Rezeptansicht, Kochmodus oder Druck, nicht übersetzt. Die Lesefassung für Claude (`rezeptLesefassung.js`) zeigt sie weiter (21.12.2026, Eigentümer: „Lesefassung so lassen“). KI-Importe übernehmen die Hinweise der KI als `notizen`. PR #3909 gemergt 21.12.2026 (Merge 9675896), Deploy-Lauf 2272 erfolgreich (Branch `claude/notizen`, Commit ca13e004). |
 
 | PR | Inhalt | Stand |
@@ -306,9 +306,8 @@ ankommt und zehn Seiten mit Rezeptdaten ohne Bildschirmfoto importiert werden.
 | Paket 4, PR 3 | Meldung je Ursache (Anmeldung nötig, Video zu groß, kein Rezept gefunden) aus `importMeldungen.js`, wortgleich in der App; jeder Importweg läuft durch `mitImportProtokoll`: Tageszähler `importTage` je Quelle, Stufe und Ursache, Fehlschläge mit Link in Grundform in `importFehlschlaege` (30 Tage, Nachtjob `importProtokollAufraeumen`), ohne uid; `failedWebImports` und das alte Reel-Protokoll abgelöst, Löschskript `scripts/loescheFailedWebImports.js` für den Bestand; Nachtlauf aus Paket 5 liest `importFehler` aus `importTage` | PR #3904 gemergt 21.12.2026 (Merge 968f3ff), Deploy-Lauf 2267 (Branch `claude/import-meldungen`, Commit 3580b055) |
 
 **Offen nach Paket 4** (Stand 21.12.2026, nach Deploy-Lauf 2267)
-1. **Altbestand `failedWebImports` löschen (Eigentümer):** `node scripts/loescheFailedWebImports.js --projekt broubook`
-   als Probelauf, dann mit `--apply`; ein zweiter Lauf muss 0 finden (Tech-Check S41). Bis dahin liegen dort
-   Nutzer-IDs und Links ohne Löschfrist.
+1. **Altbestand `failedWebImports` löschen (Eigentümer):** erledigt am 21.12.2026, gelöscht mit
+   `scripts/loescheFailedWebImports.js` (Tech-Check S41 behoben).
 2. **Abnahme „zehn Seiten mit Rezeptdaten ohne Bildschirmfoto“:** steht aus; die Sandbox erreichte keine Rezeptseiten.
    Seit dem Deploy zeigt `importTage` die Stufe je Import (`erfolg.web.jsonld` usw.), damit lässt sie sich auch an
    echten Importen ablesen. Offen ist auch, ob die 1.200-Zeichen-Grenze App-Hüllen wie KptnCook sicher trennt (Tech-Check F33).
