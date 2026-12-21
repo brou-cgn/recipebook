@@ -187,3 +187,22 @@ test('menus (S37): ein neues Menü trägt die eigene uid als Autor, Admins ausge
   await assertFails(editor.collection('menus').add({ name: 'Ohne Autor', privat: true }));
   await assertSucceeds(as.user(env, 'admin').collection('menus').add({ name: 'Für editor', authorId: 'editor', privat: false }));
 });
+
+test('recipes (S39): authorName schreibt kein Client, weder beim Anlegen noch beim Ändern, auch kein Admin', async () => {
+  const autor = as.user(env, 'editor');
+  const admin = as.user(env, 'admin');
+  await assertFails(autor.doc('recipes/neu').set({ title: 'Neu', authorId: 'editor', authorName: 'Ed Itor' }));
+  await assertFails(admin.doc('recipes/neu2').set({ title: 'Neu', authorId: 'admin', authorName: '' }));
+  await assertFails(autor.doc('recipes/r1').update({ authorName: 'Ed Itor' }));
+  await assertFails(admin.doc('recipes/alt').update({ authorName: 'Jemand' }));
+  // Ohne das Feld geht beides wie bisher.
+  await assertSucceeds(autor.doc('recipes/neu3').set({ title: 'Neu', authorId: 'editor' }));
+  await assertSucceeds(autor.doc('recipes/r1').update({ title: 'Pilzrisotto', updatedAt: jetzt() }));
+});
+
+test('recipes (S39): ein Altbestand mit authorName lässt sich nur noch ändern, wenn das Feld dabei wegfällt', async () => {
+  await seed(env, (db) => db.doc('recipes/mitName').set({ title: 'Alt', authorId: 'editor', authorName: 'Ed Itor' }));
+  const autor = as.user(env, 'editor');
+  await assertFails(autor.doc('recipes/mitName').update({ title: 'Neu' }));
+  await assertSucceeds(autor.doc('recipes/mitName').update({ title: 'Neu', authorName: loeschen() }));
+});
