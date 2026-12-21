@@ -75,6 +75,23 @@ node scripts/migrateImportQuelle.js --projekt broubook --wiederherstellen <siche
 - Die Sicherung nach der Prüfung des Laufs löschen.
 - Die BigQuery-Erweiterung behält die alten Fassungen zusätzlich in `recipes_raw_changelog` (Spalten `data` und `old_data`, Tech-Check S34).
 
+## migrateAutorName.js
+
+Entfernt das alte Feld `authorName` aus den Rezepten (Tech-Check S39). Der frühere CSV-Import schrieb den Autor als Vor- und Nachnamen ins Rezept; die App liest das Feld nicht (sie löst `authorId` auf). Seit S39 schreibt der Import es nicht mehr und die Functions liefern es nicht aus (`functions/shared/rezeptAusgabe.js`).
+
+Geschrieben wird nur `authorName` (gelöscht, auch wenn leer), `updatedAt` bleibt unverändert. Die Ausgabe nennt Titel, IDs und Zahlen, keine Namen. Ein Rezept, das sich seit dem Lesen geändert hat, wird nicht überschrieben, sondern als Fehler gelistet. Ein zweiter Lauf findet nichts mehr.
+
+**Usage** (Application Default Credentials oder `GOOGLE_APPLICATION_CREDENTIALS`):
+```bash
+node scripts/migrateAutorName.js --projekt broubook                      # Dry-Run, alle Rezepte
+node scripts/migrateAutorName.js --projekt broubook --nur <id>           # Dry-Run, ein Rezept
+node scripts/migrateAutorName.js --projekt broubook --nur <id> --apply   # erst ein Rezept schreiben
+node scripts/migrateAutorName.js --projekt broubook --apply              # dann den Rest
+node scripts/migrateAutorName.js --projekt broubook --wiederherstellen <sicherung.json> [--apply]   # Rückweg
+```
+
+**Sicherung:** Vor jedem Schreiben legt das Skript ID, Titel und den bisherigen `authorName` je Rezept als JSON ab (`~/recipebook-sicherungen/autorname-<Zeit>.json`, sonst `--sicherung <datei>`). Sie enthält Namen: nicht ins Repo (wird abgelehnt), nach der Prüfung des Laufs löschen. Die alten Fassungen im BigQuery-Export (`recipes_raw_changelog`) ändert das Skript nicht, die bereinigt S34.
+
 ## migrateKochdauer.js
 
 Überträgt eine Kochdauer-Vorschlagsliste (CSV) auf die Rezepte. Geschrieben wird nur `kochdauer`, `updatedAt` bleibt unverändert.
@@ -183,6 +200,22 @@ Mit `--nur` (eine oder mehrere IDs, durch Komma getrennt) liest das Skript nur d
   - Ein zweiter Rückweg ändert nichts mehr.
 - Die Sicherung nach der Prüfung des Laufs löschen, ebenso den Zwischenstand.
 - Die BigQuery-Erweiterung behält die alten Fassungen zusätzlich in `recipes_raw_changelog`.
+
+## migrateMenuPrivat.js
+
+Trägt das Feld `privat` in Menüs nach (Tech-Check S38). Die App zeigte ein Menü ohne `privat` als öffentlich; seit S38 lesen Mitglieder fremde Menüs nur mit `privat == false` (`firestore.rules`), und die App fragt genau das ab. **Vor dem Deploy der neuen Regeln laufen lassen**, sonst verschwinden solche Menüs für alle außer Autor und Admins.
+
+Fehlt `privat`, ist es `null` oder leer, wird es `false`; ein anderer gefüllter Wert wird `true` (wie `!menu.privat` in der App bisher). `true` und `false` bleiben. `updatedAt` bleibt unverändert, ein seit dem Lesen geändertes Menü wird nicht überschrieben, ein zweiter Lauf findet nichts mehr.
+
+**Usage** (Application Default Credentials oder `GOOGLE_APPLICATION_CREDENTIALS`):
+```bash
+node scripts/migrateMenuPrivat.js --projekt broubook                      # Dry-Run, alle Menüs
+node scripts/migrateMenuPrivat.js --projekt broubook --nur <id> --apply   # erst ein Menü schreiben
+node scripts/migrateMenuPrivat.js --projekt broubook --apply              # dann den Rest
+node scripts/migrateMenuPrivat.js --projekt broubook --wiederherstellen <sicherung.json> [--apply]   # Rückweg
+```
+
+**Sicherung:** ID, Name und alter Wert von `privat` je Menü unter `~/recipebook-sicherungen/menue-privat-<Zeit>.json` (oder `--sicherung <datei>`), nicht im Repo, nach der Prüfung löschen.
 
 ## audit-functions-invoker.sh
 

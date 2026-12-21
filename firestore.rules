@@ -127,12 +127,94 @@ service cloud.firestore {
       // cannot express "public, no draft, not list-locked", and a shareId clause
       // here would let anyone enumerate every shared recipe with a range query.
       allow get, list: if isAnyUser() && !isAnonymous();
-      allow create: if isEditOrAdmin() && !createsShortcutOrigin() && !setsFunctionOwnedRecipeFields();
-      allow delete: if isEditOrAdmin();
+
+      // Schreiben (Tech-Check S37): Ändern und Löschen darf ein Rezept nur sein Autor und ein
+      // Admin, wie die App es anbietet (canDirectlyEditRecipe, canDeleteRecipe in
+      // src/utils/userManagement.js). Ein neues Rezept trägt die eigene uid als authorId; den
+      // Autor wechselt nur ein Admin (Auswahl im Rezeptformular). Rezepte ohne authorId ändern
+      // nur Admins.
+      // Andere Mitglieder ab Rolle edit schreiben an fremden Rezepten nur, was die App dort
+      // bewusst schreibt (Entscheidung des Eigentümers, 21.12.2026), siehe aendertFremdesRezept.
+      // Zutaten (ingredients, zutaten) gehören nicht dazu: Die Zuordnung der ingredientIDs und der
+      // Schalter „in Kalkulation“ bei den Getränken speichern nur Autor und Admin.
+      function rezeptAutor() {
+        return resource.data.get('authorId', null);
+      }
+      function geaenderteRezeptFelder() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      function bearbeitetEigenesRezept() {
+        return rezeptAutor() == request.auth.uid
+          && !geaenderteRezeptFelder().hasAny(['authorId']);
+      }
+      function aendertFremdesRezept() {
+        let felder = geaenderteRezeptFelder();
+        return felder.hasOnly(['shareId', 'naehrwerte', 'kulinarik', 'groupId',
+                               'publishedToPublic', 'publishedAt', 'updatedAt'])
+          && (!felder.hasAny(['shareId']) || setztShareIdErstmals())
+          && (!felder.hasAny(['kulinarik']) || aendertNurLowCarb() || canSeeAppCalls())
+          && (!felder.hasAny(['groupId']) || darfListeWechseln())
+          && (!felder.hasAny(['publishedToPublic', 'publishedAt'])
+              || (felder.hasAny(['groupId']) && veroeffentlichtBeimWechsel()));
+      }
+      // „Teilen“ und der Bring-Knopf legen einen Freigabelink an; beenden darf ihn nur der Autor.
+      function setztShareIdErstmals() {
+        return resource.data.get('shareId', null) == null
+          && request.resource.data.get('shareId', null) is string;
+      }
+      // Nährwerte speichern setzt oder entfernt das Schlagwort „Low Carb“ (withLowCarbTag in
+      // RecipeDetail, src/utils/lowCarb.js); alle anderen Kulinarik-Einträge bleiben. Mit der
+      // Berechtigung appCalls (Umbenennen einer Kulinarik in allen Rezepten) auch mehr.
+      function alsListe(wert) {
+        return wert is list ? wert : (wert is string && wert.trim() != '' ? [wert] : []);
+      }
+      function istLowCarb(eintrag) {
+        return eintrag is string && eintrag.trim().lower() == 'low carb';
+      }
+      function aendertNurLowCarb() {
+        let vorher = alsListe(resource.data.get('kulinarik', null));
+        let nachher = alsListe(request.resource.data.get('kulinarik', null));
+        let entfernt = vorher.removeAll(nachher);
+        return nachher.removeAll(vorher).hasOnly(['Low Carb'])
+          && entfernt.size() <= 2
+          && (entfernt.size() < 1 || istLowCarb(entfernt[0]))
+          && (entfernt.size() < 2 || istLowCarb(entfernt[1]));
+      }
+      // Listen umhängen (Entscheidung des Eigentümers, 21.12.2026: Listenmitglieder): wer
+      // Eigentümer oder Mitglied der bisherigen Liste ist, darf das Rezept in die öffentliche Liste
+      // oder in eine eigene Liste hängen. „Aus Liste entfernen“ (handleMoveRecipeToPublic in
+      // App.js) veröffentlicht dabei (publishedToPublic, publishedAt), das Tagesmenü hängt in die
+      // Zielliste der interaktiven Liste.
+      function listenPfad(id) {
+        return /databases/$(database)/documents/groups/$(id);
+      }
+      function istListenMitglied(id) {
+        return id is string && exists(listenPfad(id)) && (
+          get(listenPfad(id)).data.get('ownerId', null) == request.auth.uid
+          || request.auth.uid in get(listenPfad(id)).data.get('memberIds', []));
+      }
+      function istOeffentlicheListe(id) {
+        return id is string && exists(listenPfad(id))
+          && get(listenPfad(id)).data.get('type', null) == 'public';
+      }
+      function darfListeWechseln() {
+        let nachher = request.resource.data.get('groupId', null);
+        return istListenMitglied(resource.data.get('groupId', null))
+          && (istOeffentlicheListe(nachher) || istListenMitglied(nachher));
+      }
+      function veroeffentlichtBeimWechsel() {
+        return istOeffentlicheListe(request.resource.data.get('groupId', null))
+          && request.resource.data.get('publishedToPublic', null) == true;
+      }
+
+      allow create: if isEditOrAdmin() && !createsShortcutOrigin() && !setsFunctionOwnedRecipeFields()
+                    && (isAdmin() || request.resource.data.get('authorId', null) == request.auth.uid);
+      allow delete: if isAdmin() || (isEditOrAdmin() && rezeptAutor() == request.auth.uid);
       // ratingAvg/ratingCount (aggregateRecipeRating), weinprofil (generateWeinprofile) und
       // titelUebersetzung (uebersetzeRezeptTitel) schreiben nur Cloud Functions, siehe
       // changesFunctionOwnedRecipeFields.
-      allow update: if isEditOrAdmin() && !setsShortcutOrigin() && !changesFunctionOwnedRecipeFields();
+      allow update: if isEditOrAdmin() && !setsShortcutOrigin() && !changesFunctionOwnedRecipeFields()
+                    && (isAdmin() || bearbeitetEigenesRezept() || aendertFremdesRezept());
 
       // Ratings subcollection – anyone (including guests) may read and write their own rating.
       // Guests are identified by a localStorage-generated ID (prefixed 'guest_');
@@ -161,13 +243,55 @@ service cloud.firestore {
 
     // Menus collection
     match /menus/{menuId} {
-      // Unauthenticated share-link access is handled via Cloud Functions
-      // getSharedRecipeByShareId/getSharedMenuByShareId/getSharedRecipesByIds.
-      allow get: if isAnyUser() || resource.data.shareId != null;
-      allow list: if isAnyUser() || resource.data.shareId != null;
-      allow create: if isEditOrAdmin() && !setsTextUebersetzung();
-      allow update: if isEditOrAdmin() && !changesTextUebersetzung();
-      allow delete: if isEditOrAdmin();
+      // Lesen (Tech-Check S38): öffentliche Menüs (privat == false) alle mit Rolle, auch anonyme
+      // Gäste; private nur ihr Autor und Admins, dazu der Eigentümer eines verknüpften Events
+      // (EventForm und guestLinkSync fragen eventId und eventOwnerId == eigene uid ab).
+      // Regeln filtern keine Abfragen: Die App fragt gezielt (privat == false, authorId == uid,
+      // Admins ohne Filter), siehe subscribeToMenus in src/utils/menuFirestore.js.
+      // Freigabe-Links laufen für alle über die Cloud Function getSharedMenuByShareId; eine
+      // shareId-Klausel hier ließe jeden geteilte Menüs per Bereichsabfrage auflisten (wie S1 bei
+      // recipes). Menüs ohne Feld privat galten in der App als öffentlich; hier gelten sie als
+      // privat, und die Abfrage privat == false fände sie ohnehin nicht: scripts/migrateMenuPrivat.js
+      // trägt privat: false nach. Bewusst ohne get('privat', false): Mit diesem Ersatzwert ließe der
+      // Emulator eine Abfrage ohne Filter auf privat durch, also die ganze Collection.
+      function menuLesbar() {
+        return isAdmin()
+          || (isAnyUser() && resource.data.privat == false)
+          || (isAuthenticated() && resource.data.get('authorId', null) == request.auth.uid)
+          || (isMember() && resource.data.get('eventOwnerId', null) == request.auth.uid);
+      }
+      allow get, list: if menuLesbar();
+
+      // Schreiben (Tech-Check S37): Ändern und Löschen darf ein Menü nur sein Autor und ein Admin,
+      // wie die App es anbietet (canEditMenu, canDeleteMenu). Ein neues Menü trägt die eigene uid
+      // als authorId (deckt den Autor-Teil von S36 ab); den Autor wechselt nur ein Admin.
+      // Andere Mitglieder ab Rolle edit schreiben an fremden Menüs nur, was die App dort bewusst
+      // schreibt: die Portionen je Rezept (handleMenuPortionCountChange in App.js), einen neuen
+      // Freigabelink (Bring-Knopf in MenuDetail) und updatedAt. Der Eigentümer eines verknüpften
+      // Events gleicht dazu die Gänge (EventForm) und die Gäste der Beschreibung (guestLinkSync) ab.
+      function menueAutor() {
+        return resource.data.get('authorId', null);
+      }
+      function geaenderteMenueFelder() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      function aendertFremdesMenue() {
+        let felder = geaenderteMenueFelder();
+        let erlaubt = resource.data.get('eventOwnerId', null) == request.auth.uid
+          ? ['portionCounts', 'shareId', 'updatedAt', 'sections', 'descriptionGuestIds']
+          : ['portionCounts', 'shareId', 'updatedAt'];
+        return felder.hasOnly(erlaubt)
+          && (!felder.hasAny(['shareId'])
+              || (resource.data.get('shareId', null) == null
+                  && request.resource.data.get('shareId', null) is string));
+      }
+      allow create: if isEditOrAdmin() && !setsTextUebersetzung()
+                    && (isAdmin() || request.resource.data.get('authorId', null) == request.auth.uid);
+      allow update: if isEditOrAdmin() && !changesTextUebersetzung()
+                    && (isAdmin()
+                        || (menueAutor() == request.auth.uid && !geaenderteMenueFelder().hasAny(['authorId']))
+                        || aendertFremdesMenue());
+      allow delete: if isAdmin() || (isEditOrAdmin() && menueAutor() == request.auth.uid);
     }
 
     // Season matrix collection

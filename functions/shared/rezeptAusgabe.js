@@ -11,9 +11,13 @@
  * die Original-Fotos samt EXIF/GPS). Er wird nur zum Neustart eines
  * unfertigen Imports gebraucht und beim Bestätigen entfernt; ältere Rezepte
  * tragen ihn noch (Tech-Check S33).
+ *
+ * authorName: Vor- und Nachname des Autors als Text, geschrieben vom alten
+ * CSV-Import. Die App liest das Feld nicht (sie löst authorId auf), Gäste und
+ * Freigabe-Links brauchen es nicht (Tech-Check S39).
  */
 
-const NICHT_AUSGELIEFERTE_FELDER = Object.freeze(['importSource']);
+const NICHT_AUSGELIEFERTE_FELDER = Object.freeze(['importSource', 'authorName']);
 
 /**
  * Kopie des Rezepts ohne die Felder, die nicht ausgeliefert werden.
