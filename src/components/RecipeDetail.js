@@ -785,6 +785,12 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     persistIngredientIDs: async ({ recipe: targetRecipe, fieldName, updatedIngredients }) => {
       if (!fieldName) return;
       const recipeId = targetRecipe?.id || recipe.id;
+      // Zutaten fremder Rezepte speichern nur Autor und Admin (Tech-Check S37, firestore.rules).
+      // Für alle anderen gilt die Zuordnung nur in dieser Ansicht; die Nährwerte rechnen trotzdem.
+      if (!canDirectlyEditRecipe(currentUser, targetRecipe || recipe)) {
+        setSelectedRecipe(prev => ({ ...prev, [fieldName]: updatedIngredients }));
+        return;
+      }
       try {
         await updateRecipe(recipeId, { [fieldName]: updatedIngredients });
         setSelectedRecipe(prev => ({ ...prev, [fieldName]: updatedIngredients }));

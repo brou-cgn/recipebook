@@ -1,0 +1,189 @@
+/**
+ * Wer Rezepte und Menüs ändern und löschen darf (Tech-Check S37): nur Autor und Admins, wie die
+ * App es anbietet (canDirectlyEditRecipe, canDeleteRecipe, canEditMenu, canDeleteMenu). Andere
+ * Mitglieder ab Rolle edit schreiben an fremden Dokumenten nur, was die App dort bewusst schreibt
+ * (Entscheidung des Eigentümers, 21.12.2026):
+ * - Rezepte: Nährwerte samt Schlagwort „Low Carb“, einen neuen Freigabelink, als
+ *   Listenmitglied das Umhängen in die öffentliche oder eine eigene Liste; Zutaten nicht.
+ * - Menüs: Portionen je Rezept, einen neuen Freigabelink; der Eigentümer eines verknüpften
+ *   Events dazu Gänge und Gäste der Beschreibung.
+ * Beim Anlegen trägt ein Dokument die eigene uid als authorId (Admins ausgenommen).
+ */
+const test = require('node:test');
+const firebase = require('firebase/compat/app');
+const { setupEnv, seedUsers, seed, as, assertFails, assertSucceeds } = require('./helpers');
+
+const jetzt = () => firebase.firestore.FieldValue.serverTimestamp();
+const loeschen = () => firebase.firestore.FieldValue.delete();
+
+let env;
+test.before(async () => { env = await setupEnv(); });
+test.after(async () => { await env.cleanup(); });
+test.beforeEach(async () => {
+  await seedUsers(env);
+  await seed(env, async (db) => {
+    // Ein zweiter Editor und ein Moderator, die nicht Autor sind.
+    await db.doc('users/editor2').set({ role: 'edit', vorname: 'editor2' });
+    await db.doc('users/moderator').set({ role: 'moderator', vorname: 'moderator' });
+
+    await db.doc('groups/liste').set({ type: 'private', ownerId: 'editor', memberIds: ['editor', 'editor2'] });
+    await db.doc('groups/eigene').set({ type: 'private', ownerId: 'editor2', memberIds: ['editor2'] });
+    await db.doc('groups/fremde').set({ type: 'private', ownerId: 'other', memberIds: ['other'] });
+    await db.doc('groups/pub').set({ type: 'public', name: 'Öffentlich', ownerId: null, memberIds: [] });
+
+    await db.doc('recipes/r1').set({
+      title: 'Risotto', authorId: 'editor', groupId: 'liste', kulinarik: ['Italienisch'],
+      ingredients: [{ type: 'ingredient', text: '200 g Reis' }], naehrwerte: { kalorien: 500 },
+    });
+    await db.doc('recipes/geteilt').set({ title: 'Suppe', authorId: 'editor', groupId: 'pub', shareId: 'abc' });
+    await db.doc('recipes/alt').set({ title: 'Ohne Autor', groupId: 'pub', kulinarik: 'Deutsch' });
+
+    await db.doc('menus/m1').set({ name: 'Sommerfest', authorId: 'editor', privat: false, sections: [] });
+    // Ein Admin hat ein Menü an das Event von editor2 gehängt.
+    await db.doc('menus/amEvent').set({
+      name: 'Grillabend', authorId: 'admin', privat: false, eventId: 'e1', eventOwnerId: 'editor2', sections: [],
+    });
+  });
+});
+
+test('recipes (S37): der Autor ändert und löscht sein Rezept, den Autor wechselt nur ein Admin', async () => {
+  const autor = as.user(env, 'editor');
+  await assertSucceeds(autor.doc('recipes/r1').update({ title: 'Pilzrisotto', ingredients: [], updatedAt: jetzt() }));
+  await assertFails(autor.doc('recipes/r1').update({ authorId: 'editor2' }));
+  await assertSucceeds(autor.doc('recipes/r1').delete());
+
+  const admin = as.user(env, 'admin');
+  await assertSucceeds(admin.doc('recipes/geteilt').update({ authorId: 'editor2', title: 'Neu' }));
+  await assertSucceeds(admin.doc('recipes/alt').update({ title: 'Mit Titel' }));
+  await assertSucceeds(admin.doc('recipes/alt').delete());
+});
+
+test('recipes (S37): fremde Rezepte lassen sich nicht überschreiben oder löschen', async () => {
+  for (const uid of ['editor2', 'moderator']) {
+    const db = as.user(env, uid);
+    await assertFails(db.doc('recipes/r1').update({ title: 'Übernommen' }));
+    await assertFails(db.doc('recipes/r1').update({ authorId: uid }));
+    await assertFails(db.doc('recipes/r1').set({ title: 'Ersetzt', authorId: 'editor' }));
+    await assertFails(db.doc('recipes/r1').delete());
+    // Zutaten nur Autor und Admin (Zuordnung der ingredientIDs, Schalter „in Kalkulation“)
+    await assertFails(db.doc('recipes/r1').update({ ingredients: [{ type: 'ingredient', text: '200 g Reis', ingredientID: 'reis' }] }));
+    await assertFails(db.doc('recipes/r1').update({ naehrwerte: { kalorien: 1 }, title: 'Mit' }));
+    // Rezept ohne authorId: nur Admins
+    await assertFails(db.doc('recipes/alt').update({ title: 'Meins' }));
+    await assertFails(db.doc('recipes/alt').delete());
+  }
+  // Rolle read schreibt gar nicht, auch nicht die erlaubten Felder
+  await assertFails(as.user(env, 'reader').doc('recipes/r1').update({ naehrwerte: { kalorien: 1 } }));
+});
+
+test('recipes (S37): Nährwerte und das Schlagwort „Low Carb“ dürfen alle ab Rolle edit speichern', async () => {
+  const db = as.user(env, 'editor2');
+  await assertSucceeds(db.doc('recipes/r1').update({ naehrwerte: { kalorien: 500, calcPending: true }, updatedAt: jetzt() }));
+  await assertSucceeds(db.doc('recipes/r1').update({ naehrwerte: { kalorien: 300 }, kulinarik: ['Italienisch', 'Low Carb'], updatedAt: jetzt() }));
+  await assertSucceeds(db.doc('recipes/r1').update({ naehrwerte: { kalorien: 900 }, kulinarik: ['Italienisch'], updatedAt: jetzt() }));
+  // Schreibweisen von früher entfernt die App auch (isLowCarbTag vergleicht ohne Groß/Klein)
+  await seed(env, (s) => s.doc('recipes/r1').update({ kulinarik: ['Italienisch', 'low carb ', 'Low Carb'] }));
+  await assertSucceeds(db.doc('recipes/r1').update({ naehrwerte: { kalorien: 900 }, kulinarik: ['Italienisch'] }));
+  // Alter Einzelwert als Text
+  await assertSucceeds(db.doc('recipes/alt').update({ naehrwerte: { kalorien: 200 }, kulinarik: ['Deutsch', 'Low Carb'] }));
+
+  // Andere Schlagwörter nicht
+  await assertFails(db.doc('recipes/r1').update({ kulinarik: ['Italienisch', 'Vegan'] }));
+  await assertFails(db.doc('recipes/r1').update({ kulinarik: [] }));
+  await assertFails(db.doc('recipes/r1').update({ kulinarik: ['Asiatisch', 'Low Carb'] }));
+  await assertFails(db.doc('recipes/r1').update({ kulinarik: loeschen() }));
+});
+
+test('recipes (S37): mit der Berechtigung appCalls auch Kulinarik umbenennen', async () => {
+  const mod = as.user(env, 'moderator');
+  await assertFails(mod.doc('recipes/r1').update({ kulinarik: ['Italienische Küche'] }));
+  await seed(env, (s) => s.doc('rolePermissions/moderator').set({ appCalls: true }));
+  await assertSucceeds(mod.doc('recipes/r1').update({ kulinarik: ['Italienische Küche'] }));
+  await assertFails(mod.doc('recipes/r1').update({ title: 'Trotzdem nicht' }));
+});
+
+test('recipes (S37): einen Freigabelink legt jeder ab Rolle edit an, ändern und beenden nur der Autor', async () => {
+  const db = as.user(env, 'editor2');
+  await assertSucceeds(db.doc('recipes/r1').update({ shareId: 'neu-1', updatedAt: jetzt() }));
+  await assertFails(db.doc('recipes/geteilt').update({ shareId: 'gekapert' }));
+  await assertFails(db.doc('recipes/geteilt').update({ shareId: loeschen() }));
+  await assertSucceeds(as.user(env, 'editor').doc('recipes/geteilt').update({ shareId: loeschen() }));
+});
+
+test('recipes (S37): Listenmitglieder hängen fremde Rezepte in die öffentliche oder eine eigene Liste', async () => {
+  const mitglied = as.user(env, 'editor2');
+  // „Aus Liste entfernen“: in die öffentliche Liste, dabei veröffentlicht
+  await assertSucceeds(mitglied.doc('recipes/r1').update({
+    groupId: 'pub', publishedToPublic: true, publishedAt: jetzt(), updatedAt: jetzt(),
+  }));
+  await seed(env, (s) => s.doc('recipes/r1').update({ groupId: 'liste', publishedToPublic: false }));
+  // Tagesmenü: in die Zielliste, hier eine eigene
+  await assertSucceeds(mitglied.doc('recipes/r1').update({ groupId: 'eigene' }));
+  await seed(env, (s) => s.doc('recipes/r1').update({ groupId: 'liste' }));
+
+  await assertFails(mitglied.doc('recipes/r1').update({ groupId: 'fremde' }));
+  await assertFails(mitglied.doc('recipes/r1').update({ groupId: 'gibtsnicht' }));
+  await assertFails(mitglied.doc('recipes/r1').update({ groupId: loeschen() }));
+  // Veröffentlichen nur zusammen mit dem Wechsel in die öffentliche Liste
+  await assertFails(mitglied.doc('recipes/r1').update({ publishedToPublic: true, publishedAt: jetzt() }));
+  await assertFails(mitglied.doc('recipes/r1').update({ groupId: 'eigene', publishedToPublic: true }));
+  // Wer nicht in der bisherigen Liste ist, hängt nichts um
+  await assertFails(as.user(env, 'moderator').doc('recipes/r1').update({
+    groupId: 'pub', publishedToPublic: true, publishedAt: jetzt(),
+  }));
+});
+
+test('recipes (S37): ein neues Rezept trägt die eigene uid als Autor, Admins ausgenommen', async () => {
+  const editor = as.user(env, 'editor');
+  await assertSucceeds(editor.collection('recipes').add({ title: 'Neu', authorId: 'editor', groupId: 'pub' }));
+  await assertFails(editor.collection('recipes').add({ title: 'Untergeschoben', authorId: 'editor2', groupId: 'pub' }));
+  await assertFails(editor.collection('recipes').add({ title: 'Ohne Autor', groupId: 'pub' }));
+  await assertSucceeds(as.user(env, 'admin').collection('recipes').add({ title: 'Für editor', authorId: 'editor' }));
+  await assertFails(as.user(env, 'reader').collection('recipes').add({ title: 'Leser', authorId: 'reader' }));
+});
+
+test('menus (S37): der Autor ändert und löscht sein Menü, den Autor wechselt nur ein Admin', async () => {
+  const autor = as.user(env, 'editor');
+  await assertSucceeds(autor.doc('menus/m1').update({ name: 'Herbstfest', privat: true, updatedAt: jetzt() }));
+  await assertFails(autor.doc('menus/m1').update({ authorId: 'editor2' }));
+  await assertSucceeds(autor.doc('menus/m1').delete());
+
+  const admin = as.user(env, 'admin');
+  await assertSucceeds(admin.doc('menus/amEvent').update({ authorId: 'editor2' }));
+  await assertSucceeds(admin.doc('menus/amEvent').delete());
+});
+
+test('menus (S37): fremde Menüs: nur Portionen und ein neuer Freigabelink', async () => {
+  for (const uid of ['editor2', 'moderator']) {
+    const db = as.user(env, uid);
+    await assertFails(db.doc('menus/m1').update({ name: 'Übernommen' }));
+    await assertFails(db.doc('menus/m1').update({ sections: [{ name: 'Vorspeise', recipeIds: [] }] }));
+    await assertFails(db.doc('menus/m1').update({ authorId: uid }));
+    await assertFails(db.doc('menus/m1').update({ privat: true }));
+    await assertFails(db.doc('menus/m1').delete());
+    await assertSucceeds(db.doc('menus/m1').update({ 'portionCounts.r1': 6, updatedAt: jetzt() }));
+  }
+  const db = as.user(env, 'editor2');
+  await assertSucceeds(db.doc('menus/m1').update({ shareId: 'menue-1', updatedAt: jetzt() }));
+  await assertFails(db.doc('menus/m1').update({ shareId: 'gekapert' }));
+  await assertFails(db.doc('menus/m1').update({ shareId: loeschen() }));
+  await assertFails(as.user(env, 'reader').doc('menus/m1').update({ 'portionCounts.r1': 2 }));
+});
+
+test('menus (S37): der Eigentümer eines verknüpften Events gleicht Gänge und Gäste ab', async () => {
+  const eventBesitzer = as.user(env, 'editor2');
+  await assertSucceeds(eventBesitzer.doc('menus/amEvent').update({ sections: [{ name: 'Grill', recipeIds: ['r1'] }], updatedAt: jetzt() }));
+  await assertSucceeds(eventBesitzer.doc('menus/amEvent').update({ descriptionGuestIds: ['g1', 'g2'], updatedAt: jetzt() }));
+  await assertFails(eventBesitzer.doc('menus/amEvent').update({ name: 'Meins' }));
+  await assertFails(eventBesitzer.doc('menus/amEvent').update({ eventOwnerId: 'moderator' }));
+  await assertFails(eventBesitzer.doc('menus/amEvent').delete());
+  await assertFails(as.user(env, 'moderator').doc('menus/amEvent').update({ sections: [] }));
+});
+
+test('menus (S37): ein neues Menü trägt die eigene uid als Autor, Admins ausgenommen', async () => {
+  const editor = as.user(env, 'editor');
+  await assertSucceeds(editor.collection('menus').add({ name: 'Neu', authorId: 'editor', privat: true }));
+  await assertFails(editor.collection('menus').add({ name: 'Untergeschoben', authorId: 'editor2', privat: true }));
+  await assertFails(editor.collection('menus').add({ name: 'Ohne Autor', privat: true }));
+  await assertSucceeds(as.user(env, 'admin').collection('menus').add({ name: 'Für editor', authorId: 'editor', privat: false }));
+});

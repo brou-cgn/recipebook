@@ -44,9 +44,9 @@ test('recipes (BEKANNTE LÜCKE, bewusst nicht umgesetzt, Tech-Check S2): jedes M
 });
 
 test('recipes: anlegen nur ab Rolle edit', async () => {
-  const recipe = { title: 'Neu', authorId: 'x', groupId: 'g1' };
-  await assertFails(as.user(env, 'reader').collection('recipes').add(recipe));
-  await assertSucceeds(as.user(env, 'editor').collection('recipes').add(recipe));
+  // Mit der eigenen uid als Autor (Tech-Check S37, siehe schreibrechte.test.js)
+  await assertFails(as.user(env, 'reader').collection('recipes').add({ title: 'Neu', authorId: 'reader', groupId: 'g1' }));
+  await assertSucceeds(as.user(env, 'editor').collection('recipes').add({ title: 'Neu', authorId: 'editor', groupId: 'g1' }));
 });
 
 test('recipes (Tech-Check S29): ratingAvg, ratingCount und weinprofil ändern nur Cloud Functions', async () => {
@@ -156,7 +156,9 @@ test('recipes (Tech-Check S20): das Shortcut-Flag lässt sich nachträglich nich
   // Fertige Shortcut-Imports prüft und speichert die App weiter, auch per vollständigem set().
   await assertSucceeds(editor.doc('recipes/shortcutJob').update({ title: 'Geprüft', isTemp: false }));
   await assertSucceeds(editor.doc('recipes/shortcutJob').update({ importOrigin: 'shortcut', importStatus: 'done' }));
-  await assertSucceeds(editor.doc('recipes/shortcutJob').set({ title: 'Geprüft', importOrigin: 'shortcut' }));
+  // Ein vollständiges set() muss den Autor behalten (Tech-Check S37).
+  await assertSucceeds(editor.doc('recipes/shortcutJob').set({ title: 'Geprüft', authorId: 'editor', importOrigin: 'shortcut' }));
+  await assertFails(editor.doc('recipes/appJob').set({ title: 'Ohne Autor' }));
   await assertSucceeds(editor.doc('recipes/appJob').update({ title: 'App 2' }));
 });
 

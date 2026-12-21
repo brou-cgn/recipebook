@@ -45,13 +45,24 @@ describe('NutritionModal dark mode styles', () => {
     expect(tableAmountRule).toContain('color: #e8e8e8;');
   });
 
-  test('uses dark styles for calculation progress banner', () => {
-    const progressRule = getRuleBody(css, '[data-theme="dark"] .nutrition-calc-progress');
-    const headerRule = getRuleBody(css, '[data-theme="dark"] .nutrition-calc-progress-header');
+  // Seit 21.12.2026 über Tokens statt darkMode.css: dunkel lag die Spur vorher in der Farbe der Box
+  // und die Füllung blieb dunkelbraun, der Balken war kaum zu sehen.
+  test('calculation progress banner uses tokens with a visible bar in dark mode', () => {
+    const modalCss = fs.readFileSync(path.join(__dirname, 'NutritionModal.css'), 'utf8');
+    const tokensCss = fs.readFileSync(path.join(__dirname, '..', 'tokens.css'), 'utf8');
+    const darkTokens = tokensCss.slice(tokensCss.indexOf('[data-theme="dark"] {'));
+    const darkToken = (name) => {
+      const match = darkTokens.match(new RegExp(`--${name}:\\s*([^;]+);`));
+      return match ? match[1].trim() : null;
+    };
 
-    expect(progressRule).toContain('background');
-    expect(progressRule).toContain('border');
-    expect(headerRule).toContain('color');
+    expect(getRuleBody(modalCss, '.nutrition-calc-progress')).toContain('var(--color-progress-surface)');
+    expect(getRuleBody(modalCss, '.nutrition-calc-progress-bar-track')).toContain('var(--color-progress-track)');
+    expect(getRuleBody(modalCss, '.nutrition-calc-progress-bar-fill')).toContain('var(--color-progress-fill)');
+    expect(css).not.toContain('.nutrition-calc-progress');
+
+    expect(darkToken('color-progress-fill')).toBe('var(--color-accent)');
+    expect(darkToken('color-progress-track')).not.toBe(darkToken('color-progress-surface'));
   });
 
   test('uses a distinct readable highlight color for composition rows that need review', () => {

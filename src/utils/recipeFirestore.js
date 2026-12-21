@@ -197,7 +197,9 @@ export const addRecipe = async (recipe, authorId) => {
     // (Tech-Check S29, Mehrsprachigkeit); firestore.rules lehnt sie beim Anlegen ab. Exportierte
     // Rezepte im Sammelimport und Rezeptversionen bringen sie mit – ein neues Rezept startet
     // ohne Bewertung, Profil und Übersetzung (die übersetzt dann der Trigger).
-    const { ratingAvg, ratingCount, weinprofil, titelUebersetzung, ...ohneFunctionFelder } = recipe;
+    // authorName (Name als Text aus dem alten CSV-Import) liest die App nicht, sie löst authorId
+    // auf; ein exportiertes Rezept bringt ihn nicht wieder ins Rezept (Tech-Check S39).
+    const { ratingAvg, ratingCount, weinprofil, titelUebersetzung, authorName, ...ohneFunctionFelder } = recipe;
     const recipeData = {
       ...ohneFunctionFelder,
       authorId,

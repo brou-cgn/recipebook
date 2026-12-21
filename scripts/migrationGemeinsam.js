@@ -1,6 +1,6 @@
 /**
- * Gemeinsame Bausteine der Migrationsskripte (migrateImportQuelle.js, migrateKochdauer.js): Sicherung außerhalb des
- * Repos und ihr Format.
+ * Gemeinsame Bausteine der Migrationsskripte (migrateImportQuelle.js, migrateKochdauer.js, migrateAutorName.js):
+ * Sicherung außerhalb des Repos und ihr Format.
  *
  * Das Repo ist öffentlich. Eine Sicherung enthält echte Rezepte (Titel, IDs, teils Fotos aus Importen) und darf
  * deshalb nie im Repo liegen: Ein Pfad im Repo wird abgelehnt, eine vorhandene Datei nie überschrieben, die Datei ist

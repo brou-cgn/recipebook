@@ -159,14 +159,14 @@ Ohne,Ingredient,Step`);
       expect(recipes[0]).not.toHaveProperty('kochdauer');
     });
 
-    test('stores author name and created date', async () => {
+    test('stores created date, ignores the author name (Tech-Check S39)', async () => {
       const csv = `Name,Erstellt am,Erstellt von,Zutat1,Zubereitungsschritt1
 Test Recipe,2024-01-15,Max Mustermann,Ingredient,Step`;
 
       const recipes = await parseBulkCSV(csv);
 
       expect(recipes[0].createdAtStr).toBe('2024-01-15');
-      expect(recipes[0].authorName).toBe('Max Mustermann');
+      expect(recipes[0]).not.toHaveProperty('authorName');
       expect(recipes[0].createdAt).toBeInstanceOf(Date);
       expect(recipes[0].createdAt.getFullYear()).toBe(2024);
       expect(recipes[0].createdAt.getMonth()).toBe(0); // January = 0
@@ -292,21 +292,21 @@ Recipe 3;Ingredient C;Step C`;
 
     test('parses semicolon-delimited CSV from the bug report', async () => {
       const csv = `Name;Erstellt am;Erstellt von;Kulinarik;Speisenkategorie;Portionen;Zubereitung;Schwierigkeit;Zutat1;Zubereitungsschritt1
-Babybrokkoli mit Weihnachtsbutter;27.11.2024;Benjamin Rousselli;Vegan;Gemüse;4;30;3;500g Brokkoli;Brokkoli kochen
-Pizza Bianco al Tartufo;08.02.2026;Benjamin Rousselli;Italienische Küche;Hauptgericht;2;25;4;300g Mehl;Teig zubereiten`;
+Babybrokkoli mit Weihnachtsbutter;27.11.2024;Max Mustermann;Vegan;Gemüse;4;30;3;500g Brokkoli;Brokkoli kochen
+Pizza Bianco al Tartufo;08.02.2026;Max Mustermann;Italienische Küche;Hauptgericht;2;25;4;300g Mehl;Teig zubereiten`;
 
       const recipes = await parseBulkCSV(csv);
 
       expect(recipes).toHaveLength(2);
       expect(recipes[0].title).toBe('Babybrokkoli mit Weihnachtsbutter');
-      expect(recipes[0].authorName).toBe('Benjamin Rousselli');
+      expect(recipes[0]).not.toHaveProperty('authorName');
       expect(recipes[0].createdAtStr).toBe('27.11.2024');
       expect(recipes[0].createdAt).toBeInstanceOf(Date);
       expect(recipes[0].createdAt.getFullYear()).toBe(2024);
       expect(recipes[0].createdAt.getMonth()).toBe(10); // November = 10
       expect(recipes[0].createdAt.getDate()).toBe(27);
       expect(recipes[1].title).toBe('Pizza Bianco al Tartufo');
-      expect(recipes[1].authorName).toBe('Benjamin Rousselli');
+      expect(recipes[1]).not.toHaveProperty('authorName');
       expect(recipes[1].createdAtStr).toBe('08.02.2026');
       expect(recipes[1].createdAt).toBeInstanceOf(Date);
       expect(recipes[1].createdAt.getFullYear()).toBe(2026);
@@ -402,7 +402,7 @@ Apfelstrudel;6;4;6 Äpfel;200g Mürbeteig;Zucker;Äpfel schälen und würfeln;Im
       expect(recipes[2].ingredients[1].text).toBe('50ml Öl');
     });
 
-    test('handles umlauts in author names and category fields', async () => {
+    test('handles umlauts in category fields, ignores the author column', async () => {
       const csv = `Name;Erstellt von;Kulinarik;Speisenkategorie;Zutat1;Zubereitungsschritt1
 Grünkohl;Müller;Traditionell,Würzig;Gemüse;500g Grünkohl;Kohl würzen`;
 
@@ -410,7 +410,7 @@ Grünkohl;Müller;Traditionell,Würzig;Gemüse;500g Grünkohl;Kohl würzen`;
 
       expect(recipes).toHaveLength(1);
       expect(recipes[0].title).toBe('Grünkohl');
-      expect(recipes[0].authorName).toBe('Müller');
+      expect(recipes[0]).not.toHaveProperty('authorName');
       expect(recipes[0].kulinarik).toEqual(['Traditionell', 'Würzig']);
       expect(recipes[0].speisekategorie).toEqual(['Gemüse']);
       expect(recipes[0].ingredients[0].text).toBe('500g Grünkohl');

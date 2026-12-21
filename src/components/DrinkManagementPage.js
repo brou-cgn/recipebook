@@ -16,6 +16,7 @@ import { encodeRecipeLink, containsHashForTypeahead, decodeRecipeLink } from '..
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
 import { parseIngredientPartsSync, computeRecipeDrinkEinheitsgroesse, scaleIngredient, decimalToFraction } from '../utils/ingredientUtils';
 import { updateRecipe } from '../utils/recipeFirestore';
+import { canDirectlyEditRecipe } from '../utils/userManagement';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import Button from './Button';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
@@ -658,9 +659,12 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     }));
   };
 
+  // Zutaten fremder Rezepte speichern nur Autor und Admin (Tech-Check S37, firestore.rules)
+  const darfRezeptZutatenAendern = canDirectlyEditRecipe(currentUser, nameDrinkDisplay.recipe);
+
   const handleToggleIngredientIncluded = async (ingredientIndex) => {
     const recipe = nameDrinkDisplay.recipe;
-    if (!recipe) return;
+    if (!recipe || !canDirectlyEditRecipe(currentUser, recipe)) return;
     const currentIngredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
     const updatedIngredients = currentIngredients.map((item, idx) => {
       if (idx !== ingredientIndex) return item;
@@ -1167,6 +1171,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                             type="checkbox"
                             checked={included}
                             onChange={() => handleToggleIngredientIncluded(idx)}
+                            disabled={!darfRezeptZutatenAendern}
                             aria-label={t('inKalkulation', { name })}
                           />
                           <span className="drink-recipe-ingredient-toggle-slider" aria-hidden="true" />
@@ -1176,6 +1181,9 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                   });
                 })()}
               </ul>
+              {!darfRezeptZutatenAendern && (
+                <p className="drink-recipe-ingredient-hinweis">{t('kalkulationNurAutor')}</p>
+              )}
             </div>
           )}
 
