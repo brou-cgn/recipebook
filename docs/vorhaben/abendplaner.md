@@ -232,7 +232,7 @@ Browser, kein Analysedienst, nichts je Person.
 | Speicherort | `nutzungTage/{JJJJ-MM-TT}` (Berliner Tag), nur ganze Zahlen ab 0 in festen Gruppen (`ZAEHLER_SCHEMA`). `pruefeZaehler` lehnt vor jedem Schreiben unbekannte Felder, Text und Listen ab. Lesen nur Admins, schreiben niemand außer den Functions. Kein Export nach BigQuery. |
 | Nachtlauf | `nightlyNutzungszaehler` um 4:45 (nach der Konsolidierung der App-Aufrufe um 4:30) rechnet die letzten 7 Tage neu, weil Kochtagebuch-Einträge oft nachträglich kommen. Jede Abfrage mit Feldauswahl und Limit 5000; wird es erreicht, schlägt der Lauf fehl, statt zu wenig zu zählen. |
 | Kochsitzungen | Eigener Trigger `zaehleKochsitzung` auf `cookingSessions/{uid}`: Eine Sitzung hat keinen Verlauf und wird am Ende geleert, nachts ist nichts mehr zu zählen. Gezählt wird der Wechsel von unter zwei auf mindestens zwei Rezepte (`kochsitzungen.mehrereRezepte`). Kosten: ein Function-Aufruf je Schreiben der Sitzung (etwa ein Schritt). |
-| Events | Bekommen ab PR 1 ein Anlegedatum (`createdAt`, nur `calculateEventDrinks` beim ersten Speichern). Ältere Events zählen nicht als `events.neu`. |
+| Events | Bekommen ab PR 1 ein Anlegedatum (`createdAt`, nur `calculateEventDrinks` beim ersten Speichern; Tech-Check A21). Ältere Events zählen nicht als `events.neu`. |
 | Importfehler | Felder `importFehler.<quelle>` schon in PR 1, Quelle über `erkenneLink` aus `functions/shared/linkQuelle.js` (Paket 4, PR 1; keine zweite Erkennung). Heute protokollieren nur Reel- und Video-Importe und verworfene Web-Importe (`failedWebImports`), das Bild ist also unvollständig. Paket 4, PR 3 bringt eigene Tageszähler je Quelle, Stufe und Ursache und löst `failedWebImports` ab: Dann liest der Nachtlauf `importFehler` aus diesen Zählern (Prompt 4 im Fahrplan ergänzt), sonst zählt er ab da null. |
 | Personenzahlen | `personen.aktiv7Tage` und `personen.planend7Tage` (verschiedene Mitglieder in den 7 Tagen bis einschließlich des Tags); Admins zählen mit, nicht getrennt. Gezählt wird im Speicher, gespeichert nur die Zahl. Bei wenigen Mitgliedern sind Summen nicht anonym, deshalb nur Admins. |
 | BigQuery | Jetzt nicht. Falls gewünscht später ein eigener Lauf (PR 3). |
@@ -270,7 +270,9 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
    zurückgespielt werden muss.
 2. **Menüdatum in UTC:** Das Menüformular setzt als Standard das Datum in UTC (`toISOString`); zwischen
    0 und 1 Uhr (Sommer 2 Uhr) ist das der Vortag. Verfälscht `fuerSpaeter` kaum, ist aber ein eigener Fehler
-   (Tech-Check, neuer Befund).
+   (Tech-Check P45).
+5. **Namen in den Rezeptaufrufen:** Jedes Mitglied sieht in `recipeCalls` und `recipeCallDays`, wer an welchem
+   Tag welche Rezepte aufgerufen hat; „Im Trend“ bräuchte nur die Zahlen (Tech-Check S42, nicht Teil von Paket 5).
 3. **Importfehler mit Paket 4, PR 3 umstellen:** Sobald `failedWebImports` wegfällt, liest `sammleRohdaten` die
    Tageszähler aus Paket 4 (gleiche Quellen, Summe über Stufe und Ursache). Ohne diese Umstellung bleibt
    `importFehler` stumm bei null, ohne Fehlermeldung.
