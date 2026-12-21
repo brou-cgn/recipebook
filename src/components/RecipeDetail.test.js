@@ -48,6 +48,7 @@ jest.mock('../utils/userManagement', () => ({
   // Weinbegleitung (WeinDazu): ohne Recht kein Knopf „Passenden Wein finden“
   canEditRecipes: () => false,
   canDirectlyEditRecipe: () => mockDarfDirektBearbeiten,
+  canAssignIngredientIDs: () => mockDarfDirektBearbeiten,
   canCreateNewVersion: () => true,
   canDeleteRecipe: () => true,
   canDeleteRecipes: () => true,
@@ -238,6 +239,15 @@ describe('RecipeDetail - Portion Controller', () => {
       <RecipeDetail recipe={mockRecipe} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={currentUser} />
     );
     expect(container.querySelector('.recipe-metadata')).toHaveTextContent('30 Min.');
+  });
+
+  test('Notizen erscheinen nicht in der Rezeptansicht, nur im Formular (Tech-Check P39, Entscheidung 21.12.2026)', () => {
+    const { container } = render(
+      <RecipeDetail recipe={{ ...mockRecipe, notizen: 'Arbeitsnotiz: Für Kinder halb dosieren.' }}
+        onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={currentUser} />
+    );
+    expect(container).not.toHaveTextContent('Arbeitsnotiz');
+    expect(screen.getByText('Step 1')).toBeInTheDocument();
   });
 
   test('ohne Kochdauer keine Zeitangabe (kein Ersatzwert, keine leere Zeile)', () => {

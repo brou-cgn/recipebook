@@ -92,6 +92,7 @@ import {
   canEditRecipe,
   canDeleteRecipe,
   canDirectlyEditRecipe,
+  canAssignIngredientIDs,
   canCreateNewVersion,
   canEditMenu,
   canDeleteMenu,
@@ -887,6 +888,27 @@ describe("User Management Utilities", () => {
         expect(canDirectlyEditRecipe(null, recipeByEditUser)).toBe(false);
         expect(canDirectlyEditRecipe(editUser, null)).toBe(false);
         expect(canDirectlyEditRecipe(null, null)).toBe(false);
+      });
+    });
+
+    describe("canAssignIngredientIDs (Tech-Check S37: Autor, Moderatoren, Admins)", () => {
+      const moderatorUser = { id: "mod-1", role: ROLES.MODERATOR };
+      const commentUser = { id: "user-3", role: ROLES.COMMENT };
+      test("Autor und Admin wie bei canDirectlyEditRecipe", () => {
+        expect(canAssignIngredientIDs(editUser, recipeByEditUser)).toBe(true);
+        expect(canAssignIngredientIDs(adminUser, recipeByAnotherUser)).toBe(true);
+      });
+      test("Moderatoren auch an fremden Rezepten", () => {
+        expect(canAssignIngredientIDs(moderatorUser, recipeByAnotherUser)).toBe(true);
+      });
+      test("Bearbeiten, Kommentieren und Lesen nicht an fremden Rezepten", () => {
+        expect(canAssignIngredientIDs(editUser, recipeByAnotherUser)).toBe(false);
+        expect(canAssignIngredientIDs(commentUser, recipeByAnotherUser)).toBe(false);
+        expect(canAssignIngredientIDs(readUser, recipeByAnotherUser)).toBe(false);
+      });
+      test("ohne Nutzer oder Rezept false", () => {
+        expect(canAssignIngredientIDs(null, recipeByAnotherUser)).toBe(false);
+        expect(canAssignIngredientIDs(moderatorUser, null)).toBe(false);
       });
     });
 

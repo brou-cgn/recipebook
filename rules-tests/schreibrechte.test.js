@@ -4,7 +4,8 @@
  * Mitglieder ab Rolle edit schreiben an fremden Dokumenten nur, was die App dort bewusst schreibt
  * (Entscheidung des Eigentümers, 21.12.2026):
  * - Rezepte: Nährwerte samt Schlagwort „Low Carb“, einen neuen Freigabelink, als
- *   Listenmitglied das Umhängen in die öffentliche oder eine eigene Liste; Zutaten nicht.
+ *   Listenmitglied das Umhängen in die öffentliche oder eine eigene Liste; Zutaten nur
+ *   Moderatoren (Zuordnung der ingredientIDs, Entscheidung des Eigentümers, 21.12.2026).
  * - Menüs: Portionen je Rezept, einen neuen Freigabelink; der Eigentümer eines verknüpften
  *   Events dazu Gänge und Gäste der Beschreibung.
  * Beim Anlegen trägt ein Dokument die eigene uid als authorId (Admins ausgenommen).
@@ -65,8 +66,6 @@ test('recipes (S37): fremde Rezepte lassen sich nicht überschreiben oder lösch
     await assertFails(db.doc('recipes/r1').update({ authorId: uid }));
     await assertFails(db.doc('recipes/r1').set({ title: 'Ersetzt', authorId: 'editor' }));
     await assertFails(db.doc('recipes/r1').delete());
-    // Zutaten nur Autor und Admin (Zuordnung der ingredientIDs, Schalter „in Kalkulation“)
-    await assertFails(db.doc('recipes/r1').update({ ingredients: [{ type: 'ingredient', text: '200 g Reis', ingredientID: 'reis' }] }));
     await assertFails(db.doc('recipes/r1').update({ naehrwerte: { kalorien: 1 }, title: 'Mit' }));
     // Rezept ohne authorId: nur Admins
     await assertFails(db.doc('recipes/alt').update({ title: 'Meins' }));
@@ -74,6 +73,23 @@ test('recipes (S37): fremde Rezepte lassen sich nicht überschreiben oder lösch
   }
   // Rolle read schreibt gar nicht, auch nicht die erlaubten Felder
   await assertFails(as.user(env, 'reader').doc('recipes/r1').update({ naehrwerte: { kalorien: 1 } }));
+});
+
+test('recipes (S37): Zutaten fremder Rezepte (Zuordnung der ingredientIDs) speichern nur Moderatoren', async () => {
+  const mitId = [{ type: 'ingredient', text: '200 g Reis', ingredientID: 'reis' }];
+  // Rolle edit nicht, auch nicht der Schalter „in Kalkulation“ der Getränke
+  const editor = as.user(env, 'editor2');
+  await assertFails(editor.doc('recipes/r1').update({ ingredients: mitId, updatedAt: jetzt() }));
+  await assertFails(editor.doc('recipes/r1').update({ zutaten: mitId }));
+
+  const mod = as.user(env, 'moderator');
+  await assertSucceeds(mod.doc('recipes/r1').update({ ingredients: mitId, updatedAt: jetzt() }));
+  await assertSucceeds(mod.doc('recipes/r1').update({ zutaten: mitId }));
+  // Mit den Zutaten nichts anderes
+  await assertFails(mod.doc('recipes/r1').update({ ingredients: mitId, title: 'Übernommen' }));
+  await assertFails(mod.doc('recipes/r1').update({ ingredients: mitId, authorId: 'moderator' }));
+  // Auch an Rezepten ohne authorId, wie die übrigen erlaubten Felder
+  await assertSucceeds(mod.doc('recipes/alt').update({ ingredients: mitId }));
 });
 
 test('recipes (S37): Nährwerte und das Schlagwort „Low Carb“ dürfen alle ab Rolle edit speichern', async () => {

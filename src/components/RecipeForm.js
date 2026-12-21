@@ -88,6 +88,7 @@ function formSnapshot(values) {
     isPrivate: Boolean(values.isPrivate),
     sourceUrl: values.sourceUrl,
     authorId: values.authorId,
+    notizen: (values.notizen || '').trim(),
   });
 }
 
@@ -474,6 +475,8 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
   const [categoryMissing, setCategoryMissing] = useState(false);
   const categoryGroupRef = useRef(null);
   const [sourceUrl, setSourceUrl] = useState('');
+  // Notizen (Tech-Check P39): Arbeitsnotiz, nur hier im Formular, nicht in der Rezeptansicht
+  const [notizen, setNotizen] = useState('');
   const [ingredients, setIngredients] = useState([{ type: 'ingredient', text: '' }]);
   const [steps, setSteps] = useState([{ type: 'step', text: '' }]);
   const [rephrasingSteps, setRephrasingSteps] = useState(false);
@@ -684,6 +687,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
         sourceUrl: recipe.sourceUrl || quellenLinkAusImport(recipe.importSource),
         // If creating a version, set current user as author
         authorId: isCreatingVersion ? (currentUser?.id || '') : (recipe.authorId || currentUser?.id || ''),
+        notizen: typeof recipe.notizen === 'string' ? recipe.notizen : '',
       };
       setTitle(loaded.title);
       setImage(loaded.image);
@@ -699,6 +703,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       setSteps(loaded.steps);
       setIsPrivate(loaded.isPrivate);
       setSourceUrl(loaded.sourceUrl);
+      setNotizen(loaded.notizen);
       setAuthorId(loaded.authorId);
       // A version tracks its parent
       setParentRecipeId(isCreatingVersion ? (recipe.id || '') : (recipe.parentRecipeId || ''));
@@ -712,6 +717,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       setParentRecipeId('');
       setIsPrivate(false);
       setSourceUrl('');
+      setNotizen('');
       if (!initialWebImportUrl) {
         setSelectedPrivateListId('');
       }
@@ -1303,6 +1309,8 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
         createdAt: isCreatingVersion ? new Date().toISOString() : (recipe ? (recipe.createdAt || new Date().toISOString()) : undefined),
         versionCreatedFrom: isCreatingVersion ? recipe?.title : null,
         ...(sourceUrl ? { sourceUrl } : {}),
+        // Leer: undefined, beim Bearbeiten löscht geleerteFelderZumLoeschen das Feld
+        notizen: notizen.trim() || undefined,
         ...(((!recipe && !isCreatingVersion) || recipe?.isTemp) && selectedPrivateListId ? { selectedGroupId: selectedPrivateListId } : {}),
       };
 
@@ -1356,8 +1364,8 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
   // Bearbeiten mit KI: nur beim direkten Bearbeiten eines gespeicherten Rezepts
   // (nicht bei neuer Version, neuem Rezept oder Import-Prüfung).
   const currentSnapshot = useMemo(
-    () => formSnapshot({ title, image, images, portionen, portionUnitId, kulinarik, schwierigkeit, kochdauer, speisekategorie, ingredients, steps, isPrivate, sourceUrl, authorId }),
-    [title, image, images, portionen, portionUnitId, kulinarik, schwierigkeit, kochdauer, speisekategorie, ingredients, steps, isPrivate, sourceUrl, authorId]
+    () => formSnapshot({ title, image, images, portionen, portionUnitId, kulinarik, schwierigkeit, kochdauer, speisekategorie, ingredients, steps, isPrivate, sourceUrl, authorId, notizen }),
+    [title, image, images, portionen, portionUnitId, kulinarik, schwierigkeit, kochdauer, speisekategorie, ingredients, steps, isPrivate, sourceUrl, authorId, notizen]
   );
   const canAiEdit = Boolean(recipe?.id) && !isCreatingVersion && !recipe?.isTemp && Boolean(currentUser?.versionDictation);
   const isUnchanged = formBaseline !== null && currentSnapshot === formBaseline;
@@ -1443,6 +1451,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
     // Normalize to object format
     setIngredients(normalizeIngredients(importedRecipe.ingredients || []));
     setSteps(normalizeSteps(importedRecipe.steps || []));
+    setNotizen(typeof importedRecipe.notizen === 'string' ? importedRecipe.notizen : '');
     
     // Close the import modal
     setShowImportModal(false);
@@ -2119,6 +2128,22 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               addStepIcon
             )}
           </button>
+        </div>
+
+        {/* Notizen (Tech-Check P39): Arbeitsnotiz für Autor und Admins. Erscheint nur hier, nicht in
+            Rezeptansicht, Kochmodus oder Druck, und wird nicht übersetzt (Entscheidung des Eigentümers, 21.12.2026). */}
+        <div className="form-group">
+          <label htmlFor="notizen">{t('notizen')}</label>
+          <textarea
+            id="notizen"
+            className="recipe-form-notizen"
+            value={notizen}
+            onChange={(e) => setNotizen(e.target.value)}
+            placeholder={t('notizenPlatzhalter')}
+            rows={4}
+            aria-describedby="notizen-hinweis"
+          />
+          <p id="notizen-hinweis" className="recipe-form-field-hint">{t('notizenHinweis')}</p>
         </div>
 
         {/* Draft checkbox - only visible to admins */}
