@@ -675,6 +675,20 @@ describe('isInstagramUrl', () => {
   });
 });
 
+describe('isInstagramUrl: weitere Formen eines Beitrags (Tech-Check P42)', () => {
+  test.each([
+    'https://www.instagram.com/reels/DTXPDu9DHHb/',
+    'https://www.instagram.com/share/reel/BAbC123xyz/',
+    'https://www.instagram.com/kochprofi/reel/DTXPDu9DHHb/',
+    'https://www.instagram.com/kochprofi/p/DTXPDu9DHHb/',
+    'https://m.instagram.com/reel/DTXPDu9DHHb/',
+    // ohne https:// eingefügt: wird wie jeder Import-Link vorher vereinheitlicht
+    'instagram.com/reels/DTXPDu9DHHb/',
+  ])('%s ist ein Instagram-Beitrag', (url) => {
+    expect(isInstagramUrl(url)).toBe(true);
+  });
+});
+
 // --------------------------------------------------------------------------
 // isInstagramReelUrl (backward-compat alias)
 // --------------------------------------------------------------------------

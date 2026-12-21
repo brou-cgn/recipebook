@@ -17,6 +17,11 @@ erzwungen — wo das gilt, steht die Datei dabei.
   (KI-Antwort, Zusammenführen mehrerer Fotos) ist eine Überschrift ein Text mit `### ` davor; in die Rezeptform bringt
   sie `mitUeberschriften` aus `functions/shared/rezeptUeberschriften.js` bzw. `src/utils/rezeptUeberschriften.js`
   (gleiche Ergebnisse, geprüft durch `src/utils/rezeptUeberschriften.test.js`). Ein neuer Importweg nutzt diesen Helfer.
+- Von welcher Plattform ein Import-Link stammt (Instagram-Beitrag in jeder Form, TikTok, YouTube, Pinterest, Facebook,
+  sonst Webseite) und die Grundform eines Instagram-Beitrags liefert nur `erkenneLink` bzw. `isInstagramUrl` aus
+  `functions/shared/linkQuelle.js` und `src/utils/linkQuelle.js` (Tech-Check P42), keine eigene Prüfung auf
+  `instagram.com`. Beide Dateien haben denselben Code; erzwungen durch `src/utils/linkQuelle.test.js` (eine Falltabelle
+  für beide Seiten und Vergleich der Dateien).
 
 ## Datenzugriff
 - Nie eine ganze Collection lesen. Abfragen immer mit `where` und `limit`.

@@ -11,6 +11,7 @@ import { parseOcrText } from './ocrParser';
 import { minutenAus } from './kochdauer';
 import { getCallableErrorDetails } from './callableErrors';
 import { normalizeImportedUrl } from './importUrl';
+import { isInstagramUrl as istInstagramBeitrag } from './linkQuelle';
 
 export { getCallableErrorDetails };
 
@@ -146,23 +147,15 @@ export function quellenLinkAusImport(importSource) {
 }
 
 /**
- * Check whether a URL points to an Instagram post, Reel, or IGTV.
- * Accepts both www.instagram.com and instagram.com, and the path patterns
- * /reel/…, /p/…, and /tv/….
+ * Ist die Eingabe ein Instagram-Beitrag (Reel, Post, IGTV, Teilen-Link), in jeder Form, die Instagram ausgibt
+ * (/reels/, Nutzername im Pfad, m.instagram.com, ?igsh= …)? Die Regel steht in linkQuelle.js (Tech-Check P42);
+ * hier wird die Eingabe vorher wie jeder Import-Link vereinheitlicht (normalizeImportedUrl).
  *
  * @param {string} url - URL to test
  * @returns {boolean}
  */
 export function isInstagramUrl(url) {
-  try {
-    const urlObj = new URL(normalizeImportedUrl(url));
-    return (
-      (urlObj.hostname === 'www.instagram.com' || urlObj.hostname === 'instagram.com') &&
-      /^\/(reel|p|tv)\/[A-Za-z0-9_-]+\/?$/.test(urlObj.pathname)
-    );
-  } catch {
-    return false;
-  }
+  return istInstagramBeitrag(normalizeImportedUrl(url));
 }
 
 // Backward-compatibility alias

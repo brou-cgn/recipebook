@@ -259,6 +259,30 @@ test('KI-Limit: scrapeInstagramReelShortcut -> 429 bei erreichtem Tageslimit, oh
   assert.equal(saved.length, 0);
 });
 
+// Tech-Check P42: Alle Formen eines Instagram-Beitrags kommen am Instagram-Check vorbei. Das Tageslimit (429)
+// hält den Aufruf danach an, bevor gescrapt wird; abgelehnt würde mit 400.
+for (const url of [
+  'https://www.instagram.com/reels/abc123/',
+  'https://www.instagram.com/share/reel/BAbc123/',
+  'https://www.instagram.com/kochprofi/reel/abc123/',
+  'https://www.instagram.com/kochprofi/p/abc123/',
+  'https://m.instagram.com/reel/abc123/',
+]) {
+  test(`P42: scrapeInstagramReelShortcut nimmt ${url} als Instagram an`, async () => {
+    const {mod} = loadFunctions({userData: {role: 'edit'}, scanCount: 20});
+    const res = makeRes();
+    await mod.scrapeInstagramReelShortcut(makeReq({body: {url}}), res);
+    assert.equal(res.statusCode, 429);
+  });
+}
+
+test('P42: scrapeInstagramReelShortcut lehnt ein Instagram-Profil weiter ab (kein Beitrag)', async () => {
+  const {mod} = loadFunctions({userData: {role: 'edit'}, scanCount: 0});
+  const res = makeRes();
+  await mod.scrapeInstagramReelShortcut(makeReq({body: {url: 'https://www.instagram.com/kochprofi/'}}), res);
+  assert.equal(res.statusCode, 400);
+});
+
 test('KI-Limit: Zähler nicht prüfbar -> 503 (fail closed), kein Job', async () => {
   const {mod, saved} = loadFunctions({userData: {role: 'edit'}, limitCheckFails: true});
   const res = makeRes();
