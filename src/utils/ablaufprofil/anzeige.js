@@ -89,6 +89,8 @@ export function geraetText(abschnitt, t) {
     return t('ofen', { grad: abschnitt.grad, heizart: t(HEIZART_SCHLUESSEL[abschnitt.heizart] || 'oberUnterhitze') });
   }
   if (abschnitt.geraet === 'herd') return t('herd');
+  if (abschnitt.geraet === 'grill') return t('aufDemGrill');
+  if (abschnitt.geraet === 'pizzaofen') return t('pizzaofen');
   if (abschnitt.geraet === 'kuehlschrank') return t('kuehlschrank');
   return null;
 }

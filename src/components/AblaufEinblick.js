@@ -27,6 +27,7 @@ const FEHLER_TEXT = {
   schleife: 'Abschnitte hängen im Kreis voneinander ab',
   schritt_fehlt: 'Ein Rezeptschritt gehört zu keinem Abschnitt',
   gruppe_fehlt: 'Eine Zutatengruppe aus der Zutatenliste trägt kein Abschnitt',
+  geraet_fehlt: 'Das Rezept nennt ein Gerät, das kein Abschnitt benutzt',
   rezepte: 'Verweis auf ein unbekanntes verlinktes Rezept',
   rezept_fehlt: 'Ein verlinktes Rezept braucht kein Abschnitt',
   kuehlschrank: 'Abschnitt im Kühlschrank mit Händen',
@@ -35,6 +36,8 @@ const FEHLER_TEXT = {
 };
 
 const GRUPPE_TEXT = { gefluegel: 'Geflügel', hackfleisch: 'Hackfleisch', fisch: 'Fisch', sahne: 'Sahne', ei: 'rohes Ei' };
+
+const GERAET_TEXT = { grill: 'Grill', pizzaofen: 'Pizzaofen' };
 
 const SPRACHE_TEXT = { de: 'Deutsch', en: 'Englisch', fr: 'Französisch' };
 
@@ -57,6 +60,7 @@ function detailText(fehlversuch) {
   const detail = Array.isArray(fehlversuch?.detail) ? fehlversuch.detail : [];
   if (detail.length === 0) return '';
   if (fehlversuch.fehler === 'gruppe_fehlt') return `Fehlt: ${detail.map((gruppe) => GRUPPE_TEXT[gruppe] || gruppe).join(', ')}`;
+  if (fehlversuch.fehler === 'geraet_fehlt') return `Fehlt: ${detail.map((geraet) => GERAET_TEXT[geraet] || geraet).join(', ')}`;
   if (fehlversuch.fehler === 'schritt_fehlt') return `Schritte ohne Abschnitt: ${detail.join(', ')}`;
   if (fehlversuch.fehler === 'rezept_fehlt') return `Ohne Abschnitt: ${detail.join(', ')}`;
   if (fehlversuch.fehler === 'zeit_fehlt') {

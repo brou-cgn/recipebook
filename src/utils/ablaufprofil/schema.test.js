@@ -49,6 +49,12 @@ describe('istUnsicher', () => {
     expect(istUnsicher([...abschnitte, { minuten: 60, haende: false, geraet: 'ofen', grad: 180 }], 30)).toBe(true);
   });
 
+  it('Grill und Pizzaofen zählen mit wie Ofen und Herd', () => {
+    for (const geraet of ['grill', 'pizzaofen']) {
+      expect(istUnsicher([...abschnitte, { minuten: 60, haende: false, geraet, grad: null }], 30)).toBe(true);
+    }
+  });
+
   it('ohne kochdauer nichts zu vergleichen', () => {
     for (const kochdauer of [undefined, null, 0, -5, 'abc']) expect(istUnsicher(abschnitte, kochdauer)).toBe(false);
     expect(istUnsicher(undefined, 60)).toBe(false);

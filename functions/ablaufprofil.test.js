@@ -21,6 +21,9 @@ const {
   pflichtGruppen,
   pruefeAblaufprofil,
   hatFehlversuch,
+  verlangteGeraete,
+  brauchtNeuenVersuch,
+  REGEL_STAND,
   baueAblaufprofilPrompt,
   ABLAUFPROFIL_RESPONSE_SCHEMA,
   BETREUUNG,
@@ -152,7 +155,13 @@ test('sicherheitsGrenzen: rohes Ei 0, Empfindliches und Erhitztes 120, Kühlschr
     a('kalt', 'kuehlschrank', ['ei'], ['herd']),
     a('aus', 'keins', [], ['kalt']),
     a('salat', 'keins'),
-  ]), {ei: 0, lachs: SICHERHEIT.UNGEKUEHLT, herd: 120, ofen: 120, danach: 120, weiter: 120, kalt: null, aus: null, salat: null});
+    a('grill', 'grill'),
+    a('pizza', 'pizzaofen'),
+    a('belag', 'keins', [], ['pizza']),
+  ]), {
+    ei: 0, lachs: SICHERHEIT.UNGEKUEHLT, herd: 120, ofen: 120, danach: 120, weiter: 120, kalt: null, aus: null, salat: null,
+    grill: 120, pizza: 120, belag: 120,
+  });
 });
 
 test('zeitenImText: Minuten, Stunden, Spannen, Kommazahlen', () => {
@@ -644,6 +653,65 @@ test('hatFehlversuch: nur für denselben Inhalt und dieselbe Schema-Version', ()
   assert.equal(hatFehlversuch(undefined, hash), false);
 });
 
+const geraeteAus = (...steps) => verlangteGeraete({steps});
+
+test('verlangteGeraete: Grill und Pizzaofen nur, wenn ein Schritt sie eindeutig nennt', () => {
+  assert.deepEqual(geraeteAus('Im gut vorgeheizten Pizzaofen backen.'), ['pizzaofen']);
+  for (const schritt of [
+    'Die Spieße auf dem Grill rundum bräunen.',
+    'Auf den heißen Grill legen und 3 Minuten grillen.',
+    'Den Grill für direkte und indirekte Hitze einrichten.',
+    'Vom Grill nehmen und ruhen lassen.',
+    'Den Gasgrill auf 200 °C vorheizen.',
+    'Über glühender Holzkohle garen.',
+  ]) assert.deepEqual(geraeteAus(schritt), ['grill'], schritt);
+  assert.deepEqual(geraeteAus('Gemüse auf dem Grill rösten.', 'Die Pizza im Pizzaofen backen.'), ['grill', 'pizzaofen']);
+  // Die Grillfunktion gehört zum Backofen, und wer die Wahl lässt, verlangt nichts.
+  for (const schritt of [
+    'Den Backofen auf 250 °C (Grill) vorheizen.',
+    'Den Ofen auf Grill stellen und 5 Minuten überbacken.',
+    'Unter dem Grill goldbraun werden lassen.',
+    'Die letzten Minuten den Grill dazuschalten.',
+    'Mit der Grillfunktion im Ofen knusprig werden lassen.',
+    'Auf dem Grillrost auf mittlerer Schiene backen.',
+    'Gegrillte Paprika in Streifen schneiden.',
+    'Im Pizzaofen oder im Backofen bei 250 °C backen.',
+    'Auf dem Pizzastein backen.',
+  ]) assert.deepEqual(geraeteAus(schritt), [], schritt);
+  // Überschriften sind keine Schritte
+  assert.deepEqual(geraeteAus({type: 'heading', text: 'Auf dem Grill'}, 'Würzen.'), []);
+});
+
+const PIZZAOFEN_REZEPT = {title: 'Pizza', portionen: 1, ingredients: ['Tomaten'], steps: ['Teig belegen.', 'Im Pizzaofen backen, dabei drehen.']};
+const grillAntwort = (backen) => ({
+  abschnitte: [['belegen', 1, {}], ['backen', 2, {nach: ['belegen'], ...backen}]].map(([id, schritt, mehr]) => ({
+    id, kurz: kurz(id), schritte: [schritt], minuten: 2, haende: true, betreuung: 'dauernd', geraet: 'keins', grad: null, heizart: null,
+    nach: [], rezepte: [], wartetHoechstens: 0, vorab: false, griffStart: null, griffEnde: null, empfindlich: [], quelle: 'geschaetzt', ...mehr,
+  })),
+});
+
+test('pruefeAblaufprofil: Grill und Pizzaofen sind eigene Geräte, ohne Grad und Heizart', () => {
+  const {abschnitte, fehler} = pruefeAblaufprofil(grillAntwort({geraet: 'pizzaofen', grad: 430, heizart: 'ober_unterhitze'}), PIZZAOFEN_REZEPT);
+  assert.equal(fehler, undefined);
+  assert.deepEqual([abschnitte[1].geraet, abschnitte[1].grad, abschnitte[1].heizart], ['pizzaofen', null, null]);
+  const grillen = {...PIZZAOFEN_REZEPT, steps: ['Vorbereiten.', 'Auf dem Grill garen.']};
+  assert.equal(pruefeAblaufprofil(grillAntwort({geraet: 'grill'}), grillen).fehler, undefined);
+});
+
+test('pruefeAblaufprofil: nennt das Rezept Grill oder Pizzaofen, muss ein Abschnitt darauf stehen', () => {
+  const imOfen = grillAntwort({geraet: 'ofen', grad: 300, heizart: 'ober_unterhitze'});
+  assert.deepEqual(pruefeAblaufprofil(imOfen, PIZZAOFEN_REZEPT), {fehler: 'geraet_fehlt', detail: ['pizzaofen']});
+  // Auch eine gespeicherte Bestätigung besteht dann nicht mehr, „Ablaufprofile nachtragen“ schätzt neu.
+  assert.equal(pruefeAblaufprofil(imOfen, PIZZAOFEN_REZEPT, {gespeichert: true}).fehler, 'geraet_fehlt');
+  assert.equal(pruefeAblaufprofil(imOfen, {...PIZZAOFEN_REZEPT, steps: ['Teig belegen.', 'Im Backofen backen.']}).fehler, undefined);
+});
+
+test('brauchtNeuenVersuch: nur Fehlversuche von vor Grill und Pizzaofen, nur bei Rezepten damit', () => {
+  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'grad'}}, PIZZAOFEN_REZEPT), true);
+  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'grad', regelStand: REGEL_STAND}}, PIZZAOFEN_REZEPT), false);
+  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'grad'}}, REZEPT), false);
+});
+
 test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung erwartet', () => {
   const prompt = baueAblaufprofilPrompt(REZEPT);
   const daten = JSON.parse(prompt.split('REZEPT:\n')[1]);
@@ -661,6 +729,8 @@ test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung e
   });
   assert.deepEqual(daten.zubereitung.filter((e) => e.nr).map((e) => e.nr), nummerierteSchritte(REZEPT).map((s) => s.nr));
   assert.match(prompt, /Vorheizen ist kein eigener Abschnitt: Ein Schritt, der nur das Vorheizen nennt, gehört in "schritte" des ersten Abschnitts im Ofen/);
+  assert.match(prompt, /Dasselbe gilt für Grill und Pizzaofen\./);
+  assert.match(prompt, /grill \(ein eigener Grill, .* nie die Grillfunktion des Backofens\), pizzaofen \(nur, wenn das Rezept einen Pizzaofen nennt\)/);
   assert.match(prompt, /ausgeschalteten Ofen .* geraet ofen, grad null und heizart null/);
   assert.match(prompt, /je höchstens 40 Zeichen/); // Ziel im Prompt, die Prüfung lässt bis 60 durch
   assert.match(prompt, /die Grenze setzt das Programm/);

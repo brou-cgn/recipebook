@@ -5,7 +5,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {ablaufInputHash, pruefeAblaufprofil, SCHEMA_VERSION} = require('./shared/ablaufprofil');
+const {ablaufInputHash, pruefeAblaufprofil, REGEL_STAND, SCHEMA_VERSION} = require('./shared/ablaufprofil');
 const {modellFuer} = require('./shared/geminiConfig');
 const {isFirebaseAdminRequest, firebaseAdminModule} = require('./testSupport');
 
@@ -319,7 +319,7 @@ test('ungültige Antwort: verworfen, als Fehlversuch vermerkt, derselbe Inhalt w
   assert.equal(writes.length, 1);
   assert.deepEqual(Object.keys(writes[0].data), ['fehlversuch']);
   assert.deepEqual({...writes[0].data.fehlversuch, am: 0}, {
-    inputHash: ablaufInputHash(ROTKOHL), schemaVersion: SCHEMA_VERSION, fehler: 'nach', detail: null,
+    inputHash: ablaufInputHash(ROTKOHL), schemaVersion: SCHEMA_VERSION, regelStand: REGEL_STAND, fehler: 'nach', detail: null,
     antwortText: JSON.stringify(kaputt), modell: modellFuer('text').name, modellAntwort: null, am: 0,
   });
   assert.equal(quota[quotaPfad('edit-1')], 1);
@@ -601,6 +601,36 @@ test('backfillAblaufprofile: Fehlversuche nur auf Wunsch wiederholen', async () 
   assert.equal(mit.neu, 1);
   assert.equal(fetchCalls.length, 1);
   assert.equal(store.ablaufprofile.rotkohl.fehlversuch, null);
+});
+
+test('backfillAblaufprofile: Grill und Pizzaofen werden einmal neu geschätzt, alles andere bleibt', async () => {
+  const grillkohl = {...ROTKOHL, title: 'Rotkohl vom Grill', steps: [...ROTKOHL.steps, 'Kurz auf dem Grill rösten.']};
+  const pizza = {...ROTKOHL, title: 'Rotkohl-Pizza', steps: [...ROTKOHL.steps, 'Im Pizzaofen backen.']};
+  store.recipes = {grillkohl, pizza, rotkohl: {...ROTKOHL}};
+  const bestaetigt = {...kiTeil(ROTKOHL), bestaetigtAm: 1};
+  store.ablaufprofile = {
+    // Von vor den neuen Geräten: einmal als Herdgericht geschätzt und bestätigt, einmal an den 300 Grad gescheitert
+    grillkohl: {ki: kiTeil(grillkohl), autor: kiTeil(grillkohl)},
+    pizza: {fehlversuch: {inputHash: ablaufInputHash(pizza), schemaVersion: SCHEMA_VERSION, fehler: 'grad'}},
+    rotkohl: {ki: kiTeil(ROTKOHL), autor: bestaetigt},
+  };
+  const mit = (geraet) => ({text: JSON.stringify({abschnitte: [...ANTWORT.abschnitte,
+    {...ANTWORT.abschnitte[0], id: 'a4', schritte: [4], minuten: 5, geraet, nach: ['a3']}]})});
+  geminiAntwort = (prompt) => mit(prompt.split('REZEPT:')[1].includes('auf dem Grill') ? 'grill' : 'ofen');
+
+  const erster = await backfill('admin-1', {});
+  assert.equal(erster.neu, 1);
+  assert.deepEqual(erster.fehlgeschlagen, ['pizza']);
+  assert.equal(erster.uebersprungen, 1);
+  assert.equal(store.ablaufprofile.grillkohl.ki.abschnitte[3].geraet, 'grill');
+  assert.equal(store.ablaufprofile.grillkohl.autor, null); // die Bestätigung galt noch dem falschen Ablauf
+  assert.equal(store.ablaufprofile.rotkohl.autor, bestaetigt);
+  assert.equal(store.ablaufprofile.pizza.fehlversuch.regelStand, REGEL_STAND);
+
+  // Beim nächsten Lauf kein weiterer Versuch, auch nicht für die wieder verworfene Pizza
+  const zweiter = await backfill('admin-1', {});
+  assert.equal(zweiter.uebersprungen, 3);
+  assert.equal(fetchCalls.length, 2);
 });
 
 test('loescheAblaufprofil: löscht das Profil nur mit dem Rezept', async () => {

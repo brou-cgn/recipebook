@@ -23,7 +23,11 @@ const HASH_KENNUNG = 'ablaufprofil-v1';
 // Wer muss während eines Abschnitts ohne Hände in der Nähe sein? Mit Händen immer „dauernd“.
 const BETREUUNG = ['keine', 'ab_und_zu', 'dauernd'];
 // Brenner, Pürierstab, Mixer und Ähnliches zählen als „keins“: Sie blockieren keinen Platz.
-const GERAETE = ['ofen', 'herd', 'kuehlschrank', 'keins'];
+// Grill und Pizzaofen stehen für sich: Der Backofen bleibt daneben frei. Die Grillfunktion des Backofens ist
+// dagegen eine Heizart des Ofens.
+const GERAETE = ['ofen', 'herd', 'grill', 'pizzaofen', 'kuehlschrank', 'keins'];
+// Auf diesen Geräten wird erhitzt (Lebensmittelsicherheit, Vergleich mit der kochdauer).
+const HEISSE_GERAETE = ['ofen', 'herd', 'grill', 'pizzaofen'];
 // Nur beim Ofen: Ob zwei Gerichte gleichzeitig hineinpassen, hängt auch an der Heizart.
 const HEIZARTEN = ['ober_unterhitze', 'umluft', 'grill'];
 // Kurzer Handgriff am Anfang oder Ende eines Abschnitts ohne Hände, feste Liste statt Freitext.
@@ -79,6 +83,21 @@ const ZUTATEN_HINWEISE = {
 // (Gänseschmalz, Entenfett) ist kein Geflügel; nur zusammen mit der Tierart, damit „fettarm“ und
 // „Butterschmalz“ nichts auslösen.
 const ZUTATEN_AUSNAHMEN = /(?:g(?:ä|ae)nse|enten|h(?:ü|ue)hner|gefl(?:ü|ue)gel)(?:schmalz|fett)|br(?:ü|ue)he|fond\b|bouillon|br(?:ü|ue)hw(?:ü|ue)rfel|sauce|so(?:ß|ss)e|paste|pulver|w(?:ü|ue)rze\b|gew(?:ü|ue)rz(?!t)|chips|sahnesteif|meerrettich|wachtelei|h(?:ü|ue)hnerei|lachsschinken|nudeln|kokos|soja|hafer|vegan|pflanzlich/;
+
+// Nennt ein Schritt eines dieser Geräte, muss mindestens ein Abschnitt darauf stehen, sonst wird das Profil
+// verworfen: Als Backofen gerechnet, stritte der Lachs vom Grill mit den Kartoffeln im Ofen. Eng gefasst wie
+// ZUTATEN_HINWEISE. „Backofen auf Grill stellen“, „unter dem Grill“ und „Grillfunktion“ meinen den Backofen.
+// Geprüft am 22.12.2026 an allen 282 Rezepten: 9 mit Pizzaofen, 4 mit Grill, kein Fehlalarm bei 5 mit Backofengrill.
+const GERAET_HINWEISE = {
+  grill: /(?:gas|kugel|holzkohlen?)grill|holzkohle|\bvom (?:\S+ )?grill\b|\bauf (?:dem|den|einem|einen) (?:\S+ )?grill\b|\bgrill f(?:ü|ue)r (?:in)?direkte/i,
+  pizzaofen: /pizza-?ofen/i,
+};
+// Lässt der Schritt die Wahl („im Pizzaofen oder Backofen“), ist beides richtig.
+const NENNT_BACKOFEN = /backofen|ofengrill|grillfunktion/i;
+
+// Steigt, wenn eine verworfene Antwort unter den neuen Regeln eine Chance hätte (brauchtNeuenVersuch).
+// 1 seit 22.12.2026: Grill und Pizzaofen; davor ohne Angabe.
+const REGEL_STAND = 1;
 
 // Zeitangabe in einem Schritt, wie bei den Schritt-Timern (TIME_REGEX_SOURCE in RecipeDetail.js),
 // dazu Spannen („50–60 Minuten“).
@@ -283,7 +302,29 @@ function hatFehlversuch(dokument, inputHash) {
 }
 
 /**
- * Grenze der ungekühlten Wartezeit je Abschnitt. Erhitzt ist ein Abschnitt auf Ofen oder Herd und
+ * Grill und Pizzaofen, die das Rezept ausdrücklich nennt (GERAET_HINWEISE).
+ * @param {object} rezept
+ * @return {string[]}
+ */
+function verlangteGeraete(rezept) {
+  const texte = nummerierteSchritte(rezept).map(({text}) => text).filter((text) => !NENNT_BACKOFEN.test(text));
+  return Object.keys(GERAET_HINWEISE).filter((geraet) => texte.some((text) => GERAET_HINWEISE[geraet].test(text)));
+}
+
+/**
+ * Stammt der Fehlversuch aus der Zeit vor Grill und Pizzaofen, und nennt das Rezept eins davon? Dann war die
+ * Antwort kaum richtig möglich (Pizzaofen mit 400 Grad: `grad`), und das Rezept bekommt einen neuen Versuch.
+ * Der nächste Fehlversuch trägt den aktuellen REGEL_STAND; dabei bleibt es dann.
+ * @param {*} dokument - Daten aus ablaufprofile/{recipeId}
+ * @param {object} rezept
+ * @return {boolean}
+ */
+function brauchtNeuenVersuch(dokument, rezept) {
+  return (dokument?.fehlversuch?.regelStand ?? 0) < REGEL_STAND && verlangteGeraete(rezept).length > 0;
+}
+
+/**
+ * Grenze der ungekühlten Wartezeit je Abschnitt. Erhitzt ist ein Abschnitt auf einem der HEISSE_GERAETE und
  * jeder, der ohne Kühlschrank dazwischen auf einen erhitzten folgt.
  * @param {Array<object>} abschnitte - mit id, geraet, nach, empfindlich; `nach` ohne Schleifen
  * @return {Object<string, (number|null)>} Minuten je id, null ohne Grenze (Kühlschrank oder nichts Empfindliches)
@@ -295,7 +336,7 @@ function sicherheitsGrenzen(abschnitte) {
     if (erhitzt.has(abschnitt.id)) return erhitzt.get(abschnitt.id);
     erhitzt.set(abschnitt.id, false); // Schutz, falls doch eine Schleife durchkommt
     let wert = false;
-    if (abschnitt.geraet === 'ofen' || abschnitt.geraet === 'herd') {
+    if (HEISSE_GERAETE.includes(abschnitt.geraet)) {
       wert = true;
     } else if (abschnitt.geraet !== 'kuehlschrank') {
       wert = (abschnitt.nach || []).some((id) => nachId.has(id) && istErhitzt(nachId.get(id)));
@@ -540,14 +581,15 @@ function hatSchleife(abschnitte) {
  * - wartetHoechstens höchstens bis zur Sicherheitsgrenze (sicherheitsGrenzen).
  * - `rezepte` mit den recipeIds der verlinkten Rezepte; jedes verlinkte Rezept braucht mindestens ein Abschnitt.
  * - Kein Abschnitt im Kühlschrank mit Händen; nennt ein Schritt eine Zeit, decken seine Abschnitte sie (zeitLuecke).
+ * - Nennt das Rezept Grill oder Pizzaofen, steht mindestens ein Abschnitt darauf (verlangteGeraete).
  * @param {*} antwort - geparstes JSON, {abschnitte: [...]}
  * @param {object} rezept - das geschätzte Rezept
  * @param {{gespeichert?: boolean}} [optionen] - gespeichert: `rezepte` enthält schon recipeIds (Bestätigen
  *   prüft einen gespeicherten Teil erneut); sonst die Kennungen r1, r2 … aus dem Prompt
  * @return {{abschnitte: Array<object>}|{fehler: string, detail?: Array<(number|string)>}} detail bei
  *   schritt_fehlt: die Schrittnummern ohne Abschnitt; bei gruppe_fehlt: die Gruppen, die kein Abschnitt trägt;
- *   bei rezept_fehlt: die Titel der verlinkten Rezepte ohne Abschnitt; bei zeit_fehlt: Schritt, mindestens nötige
- *   und abgedeckte Minuten; bei Fehlern eines Abschnitts seine id,
+ *   bei geraet_fehlt: die Geräte ohne Abschnitt; bei rezept_fehlt: die Titel der verlinkten Rezepte ohne
+ *   Abschnitt; bei zeit_fehlt: Schritt, mindestens nötige und abgedeckte Minuten; bei Fehlern eines Abschnitts seine id,
  *   bei kurz dazu Sprache, Grund und Länge, bei rezepte der unbekannte Eintrag
  */
 function pruefeAblaufprofil(antwort, rezept, {gespeichert = false} = {}) {
@@ -580,6 +622,10 @@ function pruefeAblaufprofil(antwort, rezept, {gespeichert = false} = {}) {
   const getragen = new Set(abschnitte.flatMap((abschnitt) => abschnitt.empfindlich));
   const ohneGruppe = pflichtGruppen(rezept).filter((gruppe) => !getragen.has(gruppe));
   if (ohneGruppe.length > 0) return {fehler: 'gruppe_fehlt', detail: ohneGruppe};
+
+  const benutzt = new Set(abschnitte.map((abschnitt) => abschnitt.geraet));
+  const ohneGeraet = verlangteGeraete(rezept).filter((geraet) => !benutzt.has(geraet));
+  if (ohneGeraet.length > 0) return {fehler: 'geraet_fehlt', detail: ohneGeraet};
 
   const gebraucht = new Set(abschnitte.flatMap((abschnitt) => abschnitt.rezepte));
   const ungenutzt = verlinkt.filter(({recipeId}) => !gebraucht.has(recipeId)).map(({titel}) => titel.slice(0, 80));
@@ -678,8 +724,8 @@ Gib ausschließlich JSON zurück: {"abschnitte": [...]}, je Abschnitt diese Feld
 - "minuten": Dauer in ganzen Minuten für die angegebenen Portionen, von ${MINUTEN_MIN} bis ${MINUTEN_MAX}. Nennt der Schritt eine Zeit, nimm sie; bei einer Spanne ("50–60 Minuten") die Mitte. Nennt er keine, schätze, wie lange es in einer normalen Haushaltsküche dauert. Nennt ein Schritt eine Zeit, dauern die Abschnitte, in deren "schritte" er steht, zusammen mindestens so lange; "über Nacht" heißt mindestens ${UEBER_NACHT_MINUTEN} Minuten.
 - "haende": true, wenn jemand die ganze Zeit aktiv arbeitet; false, wenn es von allein läuft.
 - "betreuung": nur für Abschnitte ohne Hände wichtig: keine (läuft allein), ab_und_zu (umrühren, nachsehen, wenden), dauernd (darf man nicht verlassen, z. B. Karamell). Bei Abschnitten mit Händen: dauernd.
-- "geraet": ofen, herd, kuehlschrank (kühlen, kalt marinieren, gelieren, durchziehen im Kühlschrank) oder keins (Arbeitsfläche, ruhen bei Raumtemperatur; auch Pürierstab, Mixer, Brenner). Ein Abschnitt im Kühlschrank hat immer haende false; das Vorbereiten davor (Marinade anrühren, einlegen) ist ein eigener Abschnitt mit Händen.
-- "grad" und "heizart": nur beim Ofen, sonst null. grad wie im Rezept, heizart ober_unterhitze, umluft oder grill; sagt das Rezept nichts, ober_unterhitze. Ruht etwas im ausgeschalteten Ofen (nachgaren, warm stellen), ist das ein Abschnitt ohne Hände mit geraet ofen, grad null und heizart null: Der Ofen ist dann belegt, aber aus. Vorheizen ist kein eigener Abschnitt: Ein Schritt, der nur das Vorheizen nennt, gehört in "schritte" des ersten Abschnitts im Ofen.
+- "geraet": ofen (der Backofen, auch mit Grillfunktion), herd, grill (ein eigener Grill, etwa Gas- oder Holzkohlegrill, nie die Grillfunktion des Backofens), pizzaofen (nur, wenn das Rezept einen Pizzaofen nennt), kuehlschrank (kühlen, kalt marinieren, gelieren, durchziehen im Kühlschrank) oder keins (Arbeitsfläche, ruhen bei Raumtemperatur; auch Pürierstab, Mixer, Brenner). Ein Abschnitt im Kühlschrank hat immer haende false; das Vorbereiten davor (Marinade anrühren, einlegen) ist ein eigener Abschnitt mit Händen.
+- "grad" und "heizart": nur beim Ofen, sonst null, auch bei grill und pizzaofen. grad wie im Rezept, heizart ober_unterhitze, umluft oder grill; sagt das Rezept nichts, ober_unterhitze. Ruht etwas im ausgeschalteten Ofen (nachgaren, warm stellen), ist das ein Abschnitt ohne Hände mit geraet ofen, grad null und heizart null: Der Ofen ist dann belegt, aber aus. Vorheizen ist kein eigener Abschnitt: Ein Schritt, der nur das Vorheizen nennt, gehört in "schritte" des ersten Abschnitts im Ofen. Dasselbe gilt für Grill und Pizzaofen.
 - "nach": die ids der Abschnitte, die fertig sein müssen, bevor dieser beginnt. Leer, wenn er sofort beginnen kann. Was gleichzeitig laufen kann, hängt nicht voneinander ab.
 ${mitEigenenRezepten ? FELD_REZEPTE_MIT : FELD_REZEPTE_OHNE}
 - "wartetHoechstens": wie viele Minuten das Ergebnis liegen darf, bis der nächste Abschnitt beginnt oder serviert wird, ohne schlechter zu werden (z. B. Pommes 0, geschnittenes Gemüse 60, Schmorgericht 120). Lebensmittelsicherheit musst du nicht beachten, die Grenze setzt das Programm.
@@ -728,9 +774,11 @@ function baueAblaufprofilPrompt(rezept) {
 
 module.exports = {
   SCHEMA_VERSION,
+  REGEL_STAND,
   HASH_KENNUNG,
   BETREUUNG,
   GERAETE,
+  HEISSE_GERAETE,
   HEIZARTEN,
   GRIFFE,
   EMPFINDLICH,
@@ -754,6 +802,8 @@ module.exports = {
   geltenderTeil,
   hatFehlversuch,
   sicherheitsGrenzen,
+  verlangteGeraete,
+  brauchtNeuenVersuch,
   zeitenImText,
   genannteMinuten,
   UEBER_NACHT_MINUTEN,

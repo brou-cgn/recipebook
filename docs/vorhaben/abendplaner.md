@@ -1,7 +1,7 @@
 # Vorhaben: Abendplaner
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 21.12.2026 (Paket 6,
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 22.12.2026 (Paket 6,
 PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemergt; Modell-Fix aus Paket 3
 vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
@@ -14,8 +14,8 @@ Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916
 (Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: PR #3920 gemergt; Paket 6, schärfere Prüfung (Kühlschrank ohne Hände,
 Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Paket 6, Zeiten in Worten: PR #3922 gemergt; Paket 7, PR 1:
 Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: Puffer, Auswege, zwei Testmenüs,
-PR #3926 (offen, noch nicht gemergt); Paket 6, PR 4: Testsatz festgelegt (15 Rezepte aus zwei
-Menüs und der gekürzte Rehrücken), PR #3925 (offen, noch nicht gemergt; Branch `claude/ablauf-testsatz`, Commit e196a8a)).
+PR #3926 gemergt; Paket 6, PR 4: Testsatz festgelegt (15 Rezepte aus zwei Menüs und der gekürzte Rehrücken), PR #3925
+gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -50,6 +50,7 @@ entschieden und umgesetzt ist.
 | Testsatz für PR 4 (21.12.2026, Eigentümer: „Alle 15 nehmen“) | Die Rezepte zweier geteilter Menüs des Eigentümers: Rote Bete-Schaumsuppe mit Parmesanchips und Rindertatar, Gegrilltes Lachsfilet mit Champagnersauce, Fächerkartoffeln mit Thymian-Knoblauch-Butter, Fondant Kartoffeln, Winterlicher Feldsalat, Orangen-Vanillen-Crème mit Lebkuchen und Zwetschgen-Chili-Karamell, Chrismopolitan, Pizza Salame, Pizza Quattro Formaggi, Pizza Burrata e Avocado con Pistacchio, dazu die fünf verlinkten Rezepte Rindertatar, Zwetschgen-Chili-Karamell, Glühweinsirup, Pizzateig Napoletana und Pizzasauce. Mit dem gekürzten Rehrücken (Zeile oben) sind es 16. Alle 15 gehören dem Konto, das die Menüs angelegt und geteilt hat. Der Vorschlag des Umsetzers, zwei der drei Pizzas gegen Gerichte mit langer Garzeit zu tauschen (gleiche Verweise, je etwa 2 Minuten im Pizzaofen, prüfen also fast dasselbe), ist verworfen. Was die Zeitprüfung im Satz fängt: Pizzateig mit 16 bis 24 Stunden im Kühlschrank und „eine Stunde“ und „ein bis zwei Stunden“ in Worten, Pizzasauce mit 1 bis 2 Stunden köcheln, die beiden Backphasen der Fächerkartoffeln. Ohne Zeitangabe, also frei geschätzt: Feldsalat, Rindertatar, Glühweinsirup, die Crème. Gemessen wird bei der Portionszahl des Rezepts (Zeile Portionen); Zeiten aus einem Abend mit mehr Portionen sind kein Messwert für Kriterium 3. |
 | Verlinkte Rezepte (21.12.2026, Eigentümer: „Verlinkte Rezepte sollen nur im verlinkten Rezept berechnet werden“, dann „Go mit Verknüpfung“) | Eine Zutat `#recipe:<id>:<Titel>` ist ein eigenes Rezept mit eigenem Profil. Seine Zeit zählt im verweisenden Rezept nicht mit, auch nicht ein Schritt wie „nach Anleitung zubereiten“; der gehört in den Abschnitt, der das Ergebnis verwendet. Jeder Abschnitt nennt in `rezepte`, welche verlinkten Rezepte vor seinem Beginn fertig sein müssen; der Code verlangt jedes verlinkte Rezept bei mindestens einem Abschnitt. So zählt der Planer nichts doppelt und kann Unabhängiges parallel legen. `SCHEMA_VERSION` 2: alle älteren Profile gelten nicht mehr, auch bestätigte. Ob die KI die Zeit wirklich weglässt, kann der Code nicht prüfen; das zeigt die Abnahme. |
 | Schärfere Prüfung (21.12.2026, Eigentümer: „Baue alle drei“, Anlass Rehrücken nach Schema 2) | (a) Ein Abschnitt im Kühlschrank hat keine Hände (`kuehlschrank`). (b) Nennt ein Schritt eine Zeit, decken die Abschnitte, in deren `schritte` er steht, zusammen mindestens zwei Drittel davon (`zeit_fehlt`); „über Nacht“ zählt als 360 Minuten. Zwei Drittel ist die Wahl des Umsetzers, angelehnt an Kriterium 3 (Abweichung bis ein Drittel); die Regel soll grobe Lücken fangen, nicht Genauigkeit messen. (c) Feld und Absatz zu verlinkten Rezepten stehen nur im Prompt, wenn das Rezept welche hat. Zeiten in Worten zählen seit dem 21.12.2026 mit (Eigentümer: „Ja“, nach der Messung unten). Ein geltender Teil, der die verschärften Regeln nicht erfüllt, wird einmal neu geschätzt; eine solche Bestätigung fällt weg. |
+| Grill und Pizzaofen (22.12.2026, Eigentümer: „Ja mach das so“) | Zwei eigene Geräte: `grill` (Gas-, Kugel-, Holzkohlegrill) und `pizzaofen`, beide ohne `grad` und `heizart`. Die Grillfunktion des Backofens bleibt `geraet: ofen` mit `heizart: grill`. Ein Airfryer bekommt kein Gerät (ein Rezept im Bestand). Nennt ein Rezept Grill oder Pizzaofen, muss mindestens ein Abschnitt darauf stehen (`geraet_fehlt`), außer derselbe Schritt lässt den Backofen als Wahl. Beide gelten als erhitzt, also höchstens 120 Minuten ungekühlt. Keine neue `SCHEMA_VERSION`: Alle anderen Profile und Bestätigungen gelten weiter. |
 | Portionen | Das Profil gilt für die Portionen des Rezepts (`portionenBasis`, ohne gültige Angabe 4 wie überall in der App); sie gehen in den `inputHash` ein. Umrechnen tut die App, nicht die KI (`minutenFuerPortionen`): Abschnitte mit Händen × (Ziel/Basis)^0,7, doppelt also etwa × 1,6, halb etwa × 0,6; Ofen, Herd, Kühlschrank und Warten bleiben gleich. Grenze: Dass ein größerer Braten länger gart, erkennt die Regel nicht; die Abnahme in PR 4 misst nur bei der Portionszahl des Rezepts. |
 | `kurz` in drei Sprachen | Die KI liefert `kurz` im selben Aufruf auf Deutsch, Englisch und Französisch (der Prompt verlangt höchstens 40 Zeichen, die Prüfung lässt seit der ersten Abnahme bis 60 durch; eine Zeile);
 die Prüfung verlangt alle drei. Keine Inhaltsübersetzung per Trigger (das wäre ein zweiter KI-Aufruf mit eigenem Fingerabdruck). Englisch und Französisch zeigt die App wie andere übersetzte Inhalte nur mit der Berechtigung `sprachwahl`. |
@@ -62,7 +63,7 @@ die Prüfung verlangt alle drei. Keine Inhaltsübersetzung per Trigger (das wär
 
 ```
 ki:          { abschnitte, inputHash, portionenBasis, schemaVersion, modell, modellAntwort, erstelltAm } // nur die Schätzung (PR 2)
-fehlversuch: { inputHash, schemaVersion, fehler, detail, antwortText, modell, modellAntwort, am } | null // letzte verworfene Antwort (PR 2, detail und antwortText seit der Diagnose)
+fehlversuch: { inputHash, schemaVersion, regelStand, fehler, detail, antwortText, modell, modellAntwort, am } | null // letzte verworfene Antwort (PR 2, detail und antwortText seit der Diagnose)
 autor:       { abschnitte, inputHash, portionenBasis, schemaVersion, bestaetigtVon, bestaetigtAm }      // nur „Ablauf prüfen“ (PR 3)
 ```
 
@@ -84,7 +85,7 @@ Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der
 | `minuten` | 1 bis 2880, ganze Zahl | |
 | `haende` | ja/nein | |
 | `betreuung` | `keine`, `ab_und_zu`, `dauernd` | mit Händen setzt der Code `dauernd` |
-| `geraet` | `ofen`, `herd`, `kuehlschrank`, `keins` | |
+| `geraet` | `ofen`, `herd`, `grill`, `pizzaofen`, `kuehlschrank`, `keins` | Grill und Pizzaofen seit 22.12.2026; nennt das Rezept eins davon, muss ein Abschnitt darauf stehen |
 | `grad`, `heizart` | 50 bis 300; `ober_unterhitze`, `umluft`, `grill` | beim Ofen Pflicht, außer beim ausgeschalteten Ofen (`grad: null`, nur ohne Hände, Heizart dann `null`); sonst setzt der Code `null` |
 | `nach` | ids | nur vorhandene, nicht sich selbst, keine Schleife |
 | `rezepte` | recipeIds verlinkter Rezepte (seit Schema 2) | müssen fertig sein, bevor der Abschnitt beginnt; ihre Zeit steckt nicht in `minuten`. Die KI antwortet mit den Kennungen `r1`, `r2` … aus dem Prompt, der Code setzt die IDs ein; jedes verlinkte Rezept bei mindestens einem Abschnitt |
@@ -100,8 +101,8 @@ Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der
 verwirft dann das ganze Profil: `keine_schritte`, `aufbau`, `anzahl`, `id`, `kurz`, `schritte`, `minuten`,
 `haende`, `betreuung`, `geraet`, `grad`, `heizart`, `nach`, `warten`, `vorab`, `griff`, `empfindlich`, `quelle`,
 `id_doppelt`, `schleife`, `schritt_fehlt`, `gruppe_fehlt`, seit Schema 2 `rezepte` und `rezept_fehlt`, seit der schärferen
-Prüfung `kuehlschrank` und `zeit_fehlt` (`griff_mit_haenden` gibt es seit der ersten Abnahme nicht
-mehr). `detail` nennt bei `schritt_fehlt`, `gruppe_fehlt` und `rezept_fehlt` (Titel), was fehlt, bei `zeit_fehlt` Schritt,
+Prüfung `kuehlschrank` und `zeit_fehlt`, seit Grill und Pizzaofen `geraet_fehlt` (`griff_mit_haenden` gibt es seit der ersten Abnahme nicht
+mehr). `detail` nennt bei `schritt_fehlt`, `gruppe_fehlt`, `geraet_fehlt` und `rezept_fehlt` (Titel), was fehlt, bei `zeit_fehlt` Schritt,
 mindestens nötige und abgedeckte Minuten, bei Fehlern eines Abschnitts dessen id, bei
 `kurz` dazu Sprache, Grund (`leer`, `zu_lang`, `zeilen`) und Länge, bei `rezepte` den unbekannten Eintrag. Mit
 `{gespeichert: true}` (Bestätigen prüft einen gespeicherten Teil erneut) erwartet `rezepte` recipeIds statt Kennungen. Unbekannte Felder fallen weg. Danach setzt der
@@ -128,6 +129,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, Neu schätzen | Admins ersetzen in der Diagnose eine gültige, aber falsche Schätzung (`neuSchaetzen`), auch eine bestätigte: Besteht die neue Antwort die Prüfung, sind Schätzung und Bestätigung ersetzt, sonst bleibt alles und der Fehlversuch ist vermerkt. Anlass: Rehrücken nach Schema 2 (Umsetzungsnotiz unten) | PR #3920 gemergt 21.12.2026 (Merge 6a03b94), Deploy-Lauf 2283 erfolgreich (Branch `claude/ablauf-neu-schaetzen`, Commit bf6bc5c) |
 | Paket 6, schärfere Prüfung | Kühlschrank ohne Hände, Zeitprüfung je Schritt (`genannteMinuten`, `zeitLuecke`), Feld und Absatz zu verlinkten Rezepten nur bei Links; geltende Teile werden vor dem Überspringen erneut geprüft; „Ablauf bestätigen“ meldet zu knappe Minuten mit Schritt und Mindestzeit (de/en/fr); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js`, `src/utils/ablaufprofil/anzeige.test.js`, `src/components/AblaufPruefen.test.js` | PR #3921 gemergt 21.12.2026 (Merge 391e328), Deploy-Lauf 2284 erfolgreich (Branch `claude/ablauf-pruefregeln`, Commit c0d8324) |
 | Paket 6, Zeiten in Worten | Die Zeitprüfung liest Zahlwörter vor einer Einheit („drei Stunden“, „ein bis zwei Stunden“, „Fünfzehn Minuten“), dazu „halbe Stunde“, „anderthalb“, „Viertelstunde“, „Dreiviertelstunde“ (`zeitenAlsZiffern`); gilt auch für die Quelle „rezept“; Tests in `functions/ablaufprofil.test.js` | PR #3922 gemergt 21.12.2026 (Merge a9ddfd1), Deploy-Lauf 2285 erfolgreich (Branch `claude/ablauf-zahlwoerter`, Commit c9beb86) |
+| Paket 6, Grill und Pizzaofen | Zwei neue Geräte im Schema, im Prompt und in „Ablauf prüfen“ (de/en/fr); Prüfung `geraet_fehlt`; beide zählen als erhitzt; ein alter Fehlversuch bei diesen Rezepten bekommt einmal einen neuen Versuch (`regelStand`); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js` und den Client-Tests | PR #3927 (offen, noch nicht gemergt; Branch `claude/ablauf-grill-pizzaofen`) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
@@ -299,6 +301,20 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
   `details` ab; die App sagt, welcher Schritt wie viele Minuten braucht. Erfüllt schon die gespeicherte Schätzung die
   Regeln nicht, sagt sie, dass neu geschätzt werden muss (statt „Rezept geändert“).
 
+### Umsetzungsnotiz Grill und Pizzaofen (22.12.2026)
+
+- Anlass: Das Schema kannte nur `ofen`. Der Lachs vom Grill hätte im Plan mit den Kartoffeln im Backofen gestritten,
+  und ein Pizzaofen mit 400 Grad und mehr scheiterte an `GRAD_MAX` (300).
+- Erkennung im Rezepttext (`GERAET_HINWEISE`, `verlangteGeraete`), geprüft am BigQuery-Export (282 Rezepte): 9 Pizzen mit
+  Pizzaofen, 4 Gerichte vom Grill, kein Fehlalarm bei den 5 Rezepten mit Backofen-Grillfunktion. Die Muster sind
+  bewusst eng: Ein Fehlalarm verwirft eine richtige Schätzung, eine Lücke lässt nur die KI allein entscheiden.
+- Gespeicherte Profile: Diese 13 fallen bei der erneuten Prüfung durch (`erfuelltRegeln`), sobald ihr Ablauf noch auf
+  Backofen oder „kein Gerät“ steht. „Ablaufprofile nachtragen“ schätzt sie neu, eine Bestätigung fällt dabei weg.
+- Alte Fehlversuche: „Ablaufprofile nachtragen“ überspringt sie sonst. Eine Pizza, die an 400 Grad gescheitert ist, bliebe
+  also liegen. Darum trägt ein Fehlversuch jetzt `regelStand`; fehlt er und nennt das Rezept Grill oder Pizzaofen, gibt es
+  genau einen neuen Versuch (`brauchtNeuenVersuch`). Alle anderen Fehlversuche bleiben, wie sie sind.
+- Nicht geprüft: Ob die KI die neuen Geräte bei den 13 Rezepten richtig setzt, zeigt erst das Nachtragen nach dem Deploy.
+
 ## Offen
 
 1. **Erledigt (21.12.2026): Probelauf mit fünf Rezepten** (Rehrücken nach Alfred Biolek, Fächerkartoffeln mit
@@ -321,6 +337,9 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    Profile neu, die die neuen Regeln verletzen; die Zahl der neu geschätzten Rezepte ist die erste echte Messung,
    wie oft das vorkam. Nach dem Deploy der Zeiten in Worten (Deploy-Lauf 2285, fertig 21.12.2026 20:24 UTC) noch einmal nachtragen: Dann fallen die Profile auf,
    denen eine Wartezeit in Worten fehlt (37 Schritte im Bestand nennen eine Zeit nur in Worten).
+   Nach dem Deploy von Grill und Pizzaofen ebenso einmal nachtragen. Erst danach die vier betroffenen Rezepte des
+   Testsatzes gegenlesen (Lachsfilet, Pizza Salame, Pizza Burrata, Pizza Quattro Formaggi); die zwölf anderen sind nicht
+   betroffen und lassen sich vorher bestätigen.
 4. **Für den Planer (spätere Pakete):** Vorheizen, Warmhalten bei mindestens 60 °C (laut BfR beliebig
    lange, das Schema kennt nur „ungekühlt“), zwei Bleche bei mehr Portionen, Ofen mit zwei Temperaturen. Verlinkte
    Rezepte: Das Profil sagt, welcher Abschnitt sie fertig braucht, nicht wie viel (die Menge steht in der Zutat, das
@@ -506,7 +525,7 @@ nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, mus
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket 7, PR 1 | `src/utils/ablauf/` (Regeln, Modell, Suche, Begründung, Planer, Prüfer, Testmenü Wild), `src/utils/ablaufprofil/sicherheit.js` mit Vergleich in `konsistenz.test.js`, Tests | PR #3924 gemergt (6ec8e19), Deploy-Lauf 2287 erfolgreich |
-| Paket 7, PR 2 | Puffer (`gibPuffer` in `planer.js`), „vorher zubereiten“ (`vorher` am Gericht), Auswege (`auswege.js`, Einstieg `findeAuswege`), zwei weitere Testmenüs | PR #3926 (offen, noch nicht gemergt; Branch `claude/abendplaner-puffer`) |
+| Paket 7, PR 2 | Puffer (`gibPuffer` in `planer.js`), „vorher zubereiten“ (`vorher` am Gericht), Auswege (`auswege.js`, Einstieg `findeAuswege`), zwei weitere Testmenüs | PR #3926 gemergt 22.12.2026 (Merge 0bcafde), Deploy-Lauf 2288 erfolgreich |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
 
@@ -551,9 +570,9 @@ nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, mus
    1,3 Sekunden bis zum Plan und 2,0 mit Puffer, die Auswege 3,6. Für die Anzeige (Pakete 10 und 11): im Hintergrund
    (Web Worker) rechnen, erst den Plan ohne Puffer zeigen (`pufferAnteil: 0`), dann Puffer oder Auswege nachreichen. Ein echtes
    Handy ist noch nicht gemessen.
-2. **Grill im Freien und Pizzaofen kennt das Profil nicht.** Es gibt nur `ofen`; der Planer hielte beide für den Küchenofen
-   und ließe den Lachs vom Grill mit den Kartoffeln im Ofen streiten. Dazu verwirft `pruefeAblaufprofil` alles über 300 Grad
-   (`GRAD_MAX`), ein Pizzaofen hat 400 und mehr. Vorschlag: eigenes Gerät `draussen` im Schema, eigenes Paket.
+2. **Grill und Pizzaofen kennt das Profil (Paket 6, 22.12.2026), der Planer noch nicht.** Er lehnt ein Profil mit einem der
+   beiden Geräte als ungültig ab. Freigegeben sind eigene Plätze und eigenes Vorheizen, einstellbar: Pizzaofen 1 Pizza
+   gleichzeitig und 20 Minuten Vorheizen, Grill 2 Gerichte gleichzeitig und 15 Minuten (Annahmen, nicht gemessen).
 3. **Gerichte nacheinander servieren** (Pizza in Runden) ist noch kein Ausweg, nur über eigene Gänge möglich.
 4. **Testmenüs ohne bestätigten Ablauf:** Profile sind über Freigabe-Links nicht lesbar; die Zeiten beider neuen Menüs sind
    aus den Rezepten abgeleitet, die Uhrzeiten angenommen.
