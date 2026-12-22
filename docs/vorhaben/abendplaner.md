@@ -19,7 +19,7 @@ gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927
 gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 gemergt; Paket 10, PR 1: Uhrzeit je Gang:
 PR #3929 gemergt; Paket 10, PR 2: verlinkte Rezepte und „am Vortag kochen“ im Planer:
 PR #3931 gemergt; Paket 10, PR 2b: Vorgekochtes hält 36 Stunden:
-PR #3934 gemergt; Paket 6, Formfehler bereinigen statt verwerfen (Regelstand 2): PR #PRNR (offen, noch nicht gemergt)).
+PR #3934 gemergt; Paket 6, Formfehler bereinigen statt verwerfen (Regelstand 2): PR #3936 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -138,7 +138,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, schärfere Prüfung | Kühlschrank ohne Hände, Zeitprüfung je Schritt (`genannteMinuten`, `zeitLuecke`), Feld und Absatz zu verlinkten Rezepten nur bei Links; geltende Teile werden vor dem Überspringen erneut geprüft; „Ablauf bestätigen“ meldet zu knappe Minuten mit Schritt und Mindestzeit (de/en/fr); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js`, `src/utils/ablaufprofil/anzeige.test.js`, `src/components/AblaufPruefen.test.js` | PR #3921 gemergt 21.12.2026 (Merge 391e328), Deploy-Lauf 2284 erfolgreich (Branch `claude/ablauf-pruefregeln`, Commit c0d8324) |
 | Paket 6, Zeiten in Worten | Die Zeitprüfung liest Zahlwörter vor einer Einheit („drei Stunden“, „ein bis zwei Stunden“, „Fünfzehn Minuten“), dazu „halbe Stunde“, „anderthalb“, „Viertelstunde“, „Dreiviertelstunde“ (`zeitenAlsZiffern`); gilt auch für die Quelle „rezept“; Tests in `functions/ablaufprofil.test.js` | PR #3922 gemergt 21.12.2026 (Merge a9ddfd1), Deploy-Lauf 2285 erfolgreich (Branch `claude/ablauf-zahlwoerter`, Commit c9beb86) |
 | Paket 6, Grill und Pizzaofen | Zwei neue Geräte im Schema, im Prompt und in „Ablauf prüfen“ (de/en/fr); Prüfung `geraet_fehlt`; beide zählen als erhitzt; ein alter Fehlversuch bei diesen Rezepten bekommt einmal einen neuen Versuch (`regelStand`); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js` und den Client-Tests | PR #3927 gemergt 22.12.2026 (Merge a9432c0), Deploy-Lauf 2290 erfolgreich |
-| Paket 6, Formfehler bereinigen | Regelstand 2: `grad` 0, Kurztext, `wartetHoechstens` und vergessene Schritte ohne Arbeit (`functions/shared/schrittOhneArbeit.js`) bereinigt statt verworfen; „nach X Minuten“ zählt den Schritt davor mit; Prompt trennt Arbeit und Warten; einmaliger neuer Versuch beim Nachtragen; Tests in `functions/ablaufprofil.test.js` und `functions/index.ablaufprofil.test.js` | PR #PRNR (offen, noch nicht gemergt; Branch `claude/jolly-heisenberg-x8x3nm`) |
+| Paket 6, Formfehler bereinigen | Regelstand 2: `grad` 0, Kurztext, `wartetHoechstens` und vergessene Schritte ohne Arbeit (`functions/shared/schrittOhneArbeit.js`) bereinigt statt verworfen; „nach X Minuten“ zählt den Schritt davor mit; Prompt trennt Arbeit und Warten; einmaliger neuer Versuch beim Nachtragen; Tests in `functions/ablaufprofil.test.js` und `functions/index.ablaufprofil.test.js` | PR #3936 (offen, noch nicht gemergt; Branch `claude/jolly-heisenberg-x8x3nm`) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
