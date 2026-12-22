@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './PortionSelector.css';
+import PortionenZeile from './PortionenZeile';
 import './EventsPage.css';
 import {
   submitConsumption,
@@ -12,9 +13,10 @@ import {
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
 import { calculateCascadingEinkauf } from '../utils/einkaufCascade';
 import { formatQuantityFraction, parseFractionQuantity } from '../utils/fractionFormat';
-import { useLongPress } from '../utils/useLongPress';
 import { useGroupLock } from '../hooks/useGroupLock';
-import { sammleZutaten, rechneZeilen, zeileOhneID } from '../utils/einkaufsliste';
+import { rechneZeilen, zeileOhneID } from '../utils/einkaufsliste';
+import { verlinktSchluessel } from '../utils/einkaufPortionen';
+import { verlinkteRezepte, portionenMitVerlinkten, alsEigeneAuswahl, sammleMitVerlinkten } from '../utils/einkaufVerweise';
 import { getCustomLists, getButtonIcons, getEffectiveIcon, getDarkModePreference, addMissingConversionEntries, DEFAULT_BUTTON_ICONS } from '../utils/customLists';
 import { defaultButtonIcon } from '../utils/defaultButtonIcons';
 import { isBase64Image } from '../utils/imageUtils';
@@ -332,7 +334,10 @@ function LockStateIcon({ state }) {
   );
 }
 
-function ConsumptionForm({ event, recipes, onDone, onCancel, currentUser, ownerId }) {
+// Beim Event zählen nur Zutaten, die auf der Getränk-bearbeiten-Karte nicht abgewählt sind, auch bei Verweisen
+const NUR_EINGERECHNETE = { nurEingerechnete: true };
+
+function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, ownerId }) {
   const eventName = useEventName();
   const effectiveOwnerId = ownerId || currentUser?.id;
   // Texte von Einkauf und Verbrauch (Mehrsprachigkeit PR 6k); Getraenke- und Gebindeeinheiten
@@ -406,13 +411,6 @@ function ConsumptionForm({ event, recipes, onDone, onCancel, currentUser, ownerI
   const missingSavedRef = useRef(false);
   const autoSubmitTriggeredRef = useRef(false);
   const formRef = useRef(null);
-  const {
-    activeId: portionMinusLongPressActiveId,
-    triggeredRef: portionMinusLongPressTriggeredRef,
-    start: handlePortionMinusPressStart,
-    end: handlePortionMinusPressEnd,
-  } = useLongPress();
-
   useEffect(() => {
     const loadShoppingListSettings = async () => {
       const [icons, lists] = await Promise.all([getButtonIcons(), getCustomLists()]);
@@ -474,15 +472,7 @@ function ConsumptionForm({ event, recipes, onDone, onCancel, currentUser, ownerI
   };
 
   const getShoppingListIngredients = () => {
-    const zutaten = linkedRecipes.flatMap((linkedRecipe) => {
-      const portionen = linkedRecipe.portionen || 4;
-      const targetPortions = linkedPortionCounts[linkedRecipe.id] ?? portionen;
-      if (targetPortions === 0) return [];
-      return sammleZutaten(linkedRecipe, {
-        faktor: targetPortions / portionen,
-        nurEingerechnete: true, // nur auf der Getränk-bearbeiten-Karte aktivierte Zutaten
-      });
-    });
+    const zutaten = sammleMitVerlinkten(linkedRecipes, recipes, allePortionen(linkedPortionCounts), NUR_EINGERECHNETE);
     const { zeilen, missing } = rechneZeilen(zutaten, conversionTable);
     if (missing.length > 0 && !missingSavedRef.current) {
       missingSavedRef.current = true;
@@ -494,14 +484,14 @@ function ConsumptionForm({ event, recipes, onDone, onCancel, currentUser, ownerI
   const einkaufPerson = currentUser?.isGuest ? null : currentUser?.id;
   const einkaufListeId = `event_${event.id}`;
   const holeGemerktePortionen = useGemerktePortionen({ uid: einkaufPerson, listeId: einkaufListeId });
-  const allePortionen = (counts) => Object.fromEntries(
-    linkedRecipes.map((linkedRecipe) => [linkedRecipe.id, counts[linkedRecipe.id] ?? (linkedRecipe.portionen || 4)])
-  );
+  const allePortionen = (counts) => portionenMitVerlinkten(linkedRecipes, recipes, counts, NUR_EINGERECHNETE);
 
   const handleShoppingListClick = () => {
     if (linkedRecipes.length > 0) {
       holeGemerktePortionen(allePortionen(linkedRecipeEingekauft), null, (gemerkt) => {
-        setLinkedPortionCounts(gemerkt || { ...linkedRecipeEingekauft });
+        setLinkedPortionCounts(gemerkt
+          ? alsEigeneAuswahl(linkedRecipes, recipes, gemerkt, NUR_EINGERECHNETE)
+          : { ...linkedRecipeEingekauft });
         setShowPortionSelector(true);
       });
     } else {
@@ -655,6 +645,17 @@ function ConsumptionForm({ event, recipes, onDone, onCancel, currentUser, ownerI
   };
 
   const cascadeUnitsByKey = buildCascadeUnitsByKey(drinkGroups);
+
+  const verlinkteInGetraenken = showPortionSelector ? verlinkteRezepte(linkedRecipes, recipes, NUR_EINGERECHNETE) : [];
+  const angezeigtePortionen = showPortionSelector ? allePortionen(linkedPortionCounts) : {};
+  const portionenZeile = (recipe, key) => (
+    <PortionenZeile
+      key={key}
+      name={zeigeTitel(recipe)}
+      anzahl={angezeigtePortionen[key]}
+      onAendern={(anzahl) => setLinkedPortionCounts((prev) => ({ ...prev, [key]: anzahl }))}
+    />
+  );
 
   return (
     <div className="events-page-container">
@@ -944,51 +945,14 @@ function ConsumptionForm({ event, recipes, onDone, onCancel, currentUser, ownerI
               </button>
             </div>
             <div className="portion-selector-body">
-              <div className="portion-selector-section-label">{tRezept('verlinkteRezepte')}</div>
-              {linkedRecipes.map(linkedRecipe => {
-                const current = linkedPortionCounts[linkedRecipe.id] ?? (linkedRecipe.portionen || 4);
-                return (
-                  <div key={linkedRecipe.id} className="portion-selector-item">
-                    <span className="portion-selector-recipe-name">{zeigeTitel(linkedRecipe)}</span>
-                    <div className="portion-selector-controls">
-                      <button
-                        className={`portion-selector-btn${portionMinusLongPressActiveId === linkedRecipe.id ? ' longpress-active' : ''}`}
-                        onClick={() => {
-                          if (portionMinusLongPressTriggeredRef.current) {
-                            portionMinusLongPressTriggeredRef.current = false;
-                            return;
-                          }
-                          setLinkedPortionCounts(prev => ({
-                            ...prev,
-                            [linkedRecipe.id]: Math.max(0, current - 1)
-                          }));
-                        }}
-                        onMouseDown={() => handlePortionMinusPressStart(linkedRecipe.id, () => setLinkedPortionCounts(prev => ({ ...prev, [linkedRecipe.id]: 0 })))}
-                        onMouseUp={handlePortionMinusPressEnd}
-                        onMouseLeave={handlePortionMinusPressEnd}
-                        onTouchStart={() => handlePortionMinusPressStart(linkedRecipe.id, () => setLinkedPortionCounts(prev => ({ ...prev, [linkedRecipe.id]: 0 })))}
-                        onTouchEnd={handlePortionMinusPressEnd}
-                        onTouchCancel={handlePortionMinusPressEnd}
-                        aria-label={tRezept('portionenVerringern')}
-                        disabled={current === 0}
-                      >
-                        −
-                      </button>
-                      <span className="portion-selector-count">{current}</span>
-                      <button
-                        className="portion-selector-btn"
-                        onClick={() => setLinkedPortionCounts(prev => ({
-                          ...prev,
-                          [linkedRecipe.id]: current + 1
-                        }))}
-                        aria-label={tRezept('portionenErhoehen')}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="portion-selector-section-label">{t('getraenke')}</div>
+              {linkedRecipes.map((recipe) => portionenZeile(recipe, recipe.id))}
+              {verlinkteInGetraenken.length > 0 && (
+                <>
+                  <div className="portion-selector-section-label">{tRezept('verlinkteRezepte')}</div>
+                  {verlinkteInGetraenken.map((recipe) => portionenZeile(recipe, verlinktSchluessel(recipe.id)))}
+                </>
+              )}
             </div>
             <div className="portion-selector-footer">
               <Button

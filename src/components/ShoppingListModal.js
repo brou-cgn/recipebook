@@ -158,7 +158,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
 
   // Nach einer Änderung weiß niemand mehr, ob der Text noch zur Zutat passt: Die Zeile bleibt auf der Liste
   const mitBearbeitung = (zeilen) => zeilen.map((item) => (
-    item.id === editingId && item.text !== editText ? { ...item, ...zeileOhneID(editText) } : item
+    item.id === editingId && item.text !== editText ? { ...item, ...zeileOhneID(editText), rezeptFehlt: false } : item
   ));
 
   const saveEdit = () => {
@@ -301,6 +301,9 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
                   )}
                   {item.geholt && (
                     <span className="shopping-list-item-grund">{tVorrat('diesmalKaufen')}</span>
+                  )}
+                  {item.rezeptFehlt && (
+                    <span className="shopping-list-item-grund">{t('rezeptFehlt')}</span>
                   )}
                   {platz[item.id] === 'gross' && (
                     <span className="shopping-list-item-grund">{tVorrat('grosseMenge')}</span>

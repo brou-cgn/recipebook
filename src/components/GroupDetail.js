@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { defaultIcon, defaultButtonIcon } from '../utils/defaultButtonIcons';
 import TrashIcon from './icons/TrashIcon';
-import { useLongPress } from '../utils/useLongPress';
 import './DeleteFabButton.css';
 import Button from './Button';
 import DeleteRowButton from './DeleteRowButton';
@@ -9,10 +8,13 @@ import UndoSnackbar from './UndoSnackbar';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import './PortionSelector.css';
+import PortionenZeile from './PortionenZeile';
 import './GroupDetail.css';
 import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference, getSortSettings, DEFAULT_TRENDING_DAYS } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
-import { sammleZutaten, zeilenJeZutat } from '../utils/einkaufsliste';
+import { zeilenJeZutat } from '../utils/einkaufsliste';
+import { verlinktSchluessel } from '../utils/einkaufPortionen';
+import { verlinkteRezepte, portionenMitVerlinkten, alsEigeneAuswahl, sammleMitVerlinkten } from '../utils/einkaufVerweise';
 import { sendGroupInvitation, invitationStored } from '../utils/groupFirestore';
 import { listenArtText } from '../utils/listenArt';
 import { getCallableErrorDetails } from '../utils/callableErrors';
@@ -41,7 +43,6 @@ import chefkochTexte from '../i18n/texte/chefkochUndMehr';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import useListenName, { useListenBeschreibung } from '../hooks/useListenName';
 
-const DEFAULT_PORTIONS = 4;
 const TAB_RECIPES = 'rezepte';
 const TAB_SETTINGS = 'einstellungen';
 const DEFAULT_LIST_SETTINGS_ICON = defaultIcon('gear');
@@ -108,6 +109,7 @@ function GroupMemberRemovableRow({ name, onRemove }) {
  * @param {Function} props.onDeleteGroup - Called with groupId to delete the group
  * @param {Function} [props.onAddRecipe] - Called with groupId to open the recipe form
  * @param {Array}  [props.recipes] - All recipes (filtered to this group's recipes)
+ * @param {Array}  [props.allRecipes] - Alle Rezepte, auf die ein Verweis zeigen kann (Einkaufsliste); ohne Angabe `recipes`
  * @param {Function} [props.onSelectRecipe] - Called with a recipe when a tile is clicked
  * @param {Array}  [props.privateLists] - Private lists available as target lists when editing an interactive list
  * @param {Function} [props.onEditGroupProperties] - Called with (groupId, editData) to save list property changes
@@ -122,6 +124,7 @@ function GroupDetail({
   onDeleteGroup,
   onAddRecipe,
   recipes,
+  allRecipes = recipes || [],
   onSelectRecipe,
   privateLists = [],
   onEditGroupProperties,
@@ -195,12 +198,6 @@ function GroupDetail({
   const filterLongPressTimer = useRef(null);
   const filterLongPressed = useRef(false);
   const filterLongPressJustFired = useRef(false);
-  const {
-    activeId: portionMinusLongPressActiveId,
-    triggeredRef: portionMinusLongPressTriggeredRef,
-    start: handlePortionMinusPressStart,
-    end: handlePortionMinusPressEnd,
-  } = useLongPress();
 
   useEffect(() => {
     const loadIcons = async () => {
@@ -528,16 +525,14 @@ function GroupDetail({
     }
   };
 
-  const allePortionen = (counts) => Object.fromEntries(
-    groupRecipes.map((recipe) => [recipe.id, counts[recipe.id] ?? (recipe.portionen || DEFAULT_PORTIONS)])
-  );
+  const allePortionen = (counts) => portionenMitVerlinkten(groupRecipes, allRecipes, counts);
 
   const handleShoppingListClick = () => {
     // Beim ersten Öffnen zählt die angefangene Liste, danach geht vor, was hier ausgewählt wurde
     const gewaehlt = portionenGezeigtRef.current ? allePortionen(portionCounts) : null;
     holeGemerktePortionen(allePortionen({}), gewaehlt, (gemerkt) => {
       portionenGezeigtRef.current = true;
-      if (gemerkt) setPortionCounts(gemerkt);
+      if (gemerkt) setPortionCounts(alsEigeneAuswahl(groupRecipes, allRecipes, gemerkt));
       setShowPortionSelector(true);
     });
   };
@@ -584,20 +579,21 @@ function GroupDetail({
     onOpenSearch?.();
   };
 
-  const getGroupShoppingListIngredients = () => {
-    const zutaten = [];
-    for (const recipe of groupRecipes) {
-      const recipePortions = recipe.portionen || DEFAULT_PORTIONS;
-      const targetPortions = portionCounts[recipe.id] ?? recipePortions;
-      if (targetPortions === 0) continue;
-      zutaten.push(...sammleZutaten(recipe, {
-        faktor: targetPortions / recipePortions,
-        // Verweise auf andere Rezepte löst dieser Weg nicht auf, sie stehen als Text in der Liste
-        beiVerweis: (_, zutat) => [zutat],
-      }));
-    }
-    return zeilenJeZutat(zutaten);
-  };
+  // Dieser Weg rechnet nicht um und fasst nichts zusammen
+  const getGroupShoppingListIngredients = () => (
+    zeilenJeZutat(sammleMitVerlinkten(groupRecipes, allRecipes, allePortionen(portionCounts)))
+  );
+
+  const verlinkteInListe = showPortionSelector ? verlinkteRezepte(groupRecipes, allRecipes) : [];
+  const angezeigtePortionen = showPortionSelector ? allePortionen(portionCounts) : {};
+  const portionenZeile = (recipe, key) => (
+    <PortionenZeile
+      key={key}
+      name={zeigeTitel(recipe)}
+      anzahl={angezeigtePortionen[key]}
+      onAendern={(anzahl) => setPortionCounts((prev) => ({ ...prev, [key]: anzahl }))}
+    />
+  );
 
   return (
     <div className="group-detail-container">
@@ -975,50 +971,13 @@ function GroupDetail({
               </button>
             </div>
             <div className="portion-selector-body">
-              {groupRecipes.map((recipe) => {
-                const current = portionCounts[recipe.id] ?? (recipe.portionen || DEFAULT_PORTIONS);
-                return (
-                  <div key={recipe.id} className="portion-selector-item">
-                    <span className="portion-selector-recipe-name">{zeigeTitel(recipe)}</span>
-                    <div className="portion-selector-controls">
-                      <button
-                        className={`portion-selector-btn${portionMinusLongPressActiveId === recipe.id ? ' longpress-active' : ''}`}
-                        onClick={() => {
-                          if (portionMinusLongPressTriggeredRef.current) {
-                            portionMinusLongPressTriggeredRef.current = false;
-                            return;
-                          }
-                          setPortionCounts((prev) => ({
-                            ...prev,
-                            [recipe.id]: Math.max(0, current - 1)
-                          }));
-                        }}
-                        onMouseDown={() => handlePortionMinusPressStart(recipe.id, () => setPortionCounts((prev) => ({ ...prev, [recipe.id]: 0 })))}
-                        onMouseUp={handlePortionMinusPressEnd}
-                        onMouseLeave={handlePortionMinusPressEnd}
-                        onTouchStart={() => handlePortionMinusPressStart(recipe.id, () => setPortionCounts((prev) => ({ ...prev, [recipe.id]: 0 })))}
-                        onTouchEnd={handlePortionMinusPressEnd}
-                        onTouchCancel={handlePortionMinusPressEnd}
-                        aria-label={tAnsicht('portionenVerringern')}
-                        disabled={current === 0}
-                      >
-                        −
-                      </button>
-                      <span className="portion-selector-count">{current}</span>
-                      <button
-                        className="portion-selector-btn"
-                        onClick={() => setPortionCounts((prev) => ({
-                          ...prev,
-                          [recipe.id]: current + 1
-                        }))}
-                        aria-label={tAnsicht('portionenErhoehen')}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+              {groupRecipes.map((recipe) => portionenZeile(recipe, recipe.id))}
+              {verlinkteInListe.length > 0 && (
+                <>
+                  <div className="portion-selector-section-label">{tAnsicht('verlinkteRezepte')}</div>
+                  {verlinkteInListe.map((recipe) => portionenZeile(recipe, verlinktSchluessel(recipe.id)))}
+                </>
+              )}
             </div>
             <div className="portion-selector-footer">
               <button

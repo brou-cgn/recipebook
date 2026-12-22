@@ -36,6 +36,11 @@ describe('sammleZutaten', () => {
     expect(texte).toEqual(['aus geloescht', '3 Tomaten', '1 Tomate']);
   });
 
+  test('beiVerweis ohne Ergebnis: der Titel steht mit seiner Menge in der Liste', () => {
+    expect(sammleZutaten(VERWEIS_INS_LEERE, { faktor: 2, beiVerweis: () => null })[0])
+      .toEqual({ text: '2 Gelöschtes Rezept', ingredientID: null, rezeptFehlt: true });
+  });
+
   test('nurEingerechnete lässt abgewählte Zutaten weg', () => {
     const texte = (optionen) => sammleZutaten(SONDERFAELLE, optionen).map((z) => z.text);
     expect(texte()).toContain('1 Dose Tomaten');
@@ -44,6 +49,21 @@ describe('sammleZutaten', () => {
 
   test('Rezept ohne Zutaten', () => {
     expect(sammleZutaten({})).toEqual([]);
+  });
+});
+
+describe('nicht gefundene Rezepte', () => {
+  const FEHLT = { text: '4 Stück Bruschetta', ingredientID: null, rezeptFehlt: true };
+  const zeile = { text: '4 Stück Bruschetta', ingredientIDs: [null], rezeptFehlt: true };
+
+  test('stehen am Ende, unverändert und ohne Eintrag für die Umrechnungstabelle', () => {
+    const { zeilen, missing } = rechneZeilen([FEHLT, { text: '1 kg Mehl', ingredientID: 'weizenmehl' }], DEFAULT_CONVERSION_TABLE);
+    expect(zeilen).toEqual([{ text: '1000 g Mehl', ingredientIDs: ['weizenmehl'] }, zeile]);
+    expect(missing).toEqual([]);
+  });
+
+  test('behalten ihre Kennzeichnung auch ohne Umrechnen', () => {
+    expect(zeilenJeZutat([FEHLT])).toEqual([zeile]);
   });
 });
 

@@ -1047,7 +1047,8 @@ describe('ConsumptionForm in anderer Sprache (Mehrsprachigkeit PR 6k)', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Choose servings' });
     expect(within(dialog).getByText('Servings for the shopping list')).toBeInTheDocument();
-    expect(within(dialog).getByText('Linked recipes')).toBeInTheDocument();
+    expect(within(dialog).getByText('Drinks')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Linked recipes')).not.toBeInTheDocument();
     expect(within(dialog).getByText('Hugo with elderflower')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('More servings')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Fewer servings')).toBeInTheDocument();

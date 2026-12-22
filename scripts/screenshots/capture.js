@@ -182,6 +182,44 @@ async function mitEinkaufsliste(page, fn) {
   }
 }
 
+// Verlinkte Rezepte auf der Einkaufsliste (Bildschirme „einkaufsliste-verlinkt-…“): Apfelkuchen der Familienliste und
+// ein Glühwein im Sommerfest verlinken ein Rezept, das selbst nicht in Liste oder Event steht, und eins, das es nicht
+// gibt. Danach sind Apfelkuchen und Event wieder wie in seed.js.
+async function mitVerlinktenRezepten(run) {
+  const uid = await accountUid();
+  const event = `users/${uid}/events/event-sommerfest`;
+  const gemerkt = ['liste_familie', 'event_event-sommerfest'].map((id) => `users/${uid}/einkaufslisten/${id}`);
+  const { id: _id, hue, ingredients, ...vorlage } = RECIPES.find((r) => r.id === 'rezept-apfelkuchen');
+  const rezept = (id, daten) => setDoc(`recipes/${id}`, {
+    ...vorlage, image: placeholderImage(hue), authorId: uid, groupId: 'oeffentlich', publishedToPublic: true, isPrivate: false,
+    createdAt: SEED_NOW.toISOString(), ...daten,
+  });
+  const einheiten = [{ einheitsgroesse: 0.2, einheit: 'Glas', gebindeinheit: '', einheitenProGebinde: '' }];
+  await rezept('rezept-sirup', {
+    title: 'Glühweinsirup', portionen: 100, ingredients: ['200 ml Wasser', '2 Zimtstangen', '8 Gewürznelken', '1 Orange'],
+  });
+  await rezept('rezept-gluehwein', {
+    title: 'Glühwein', portionen: 8,
+    ingredients: ['1000 ml Rotwein', '100 ml #recipe:rezept-sirup:Glühweinsirup', '1 mal #recipe:geloescht:Gewürzzucker'],
+  });
+  await patchDoc('recipes/rezept-apfelkuchen', {
+    ingredients: [...ingredients, '50 ml #recipe:rezept-sirup:Glühweinsirup', '1 mal #recipe:geloescht:Wiener Boden'],
+  });
+  await patchDoc(event, { berechnung: { ergebnis: [{
+    kategorie: 'd1:0', drinkId: 'd1', drinkLabel: '#recipe:rezept-gluehwein:Glühwein', isCustomDrink: true, einheitIdx: 0,
+    literMitPuffer: 4.8, gebinde: null, gebindeGroesseLiter: 0.2, einheiten,
+  }] } });
+  // Leer heißt „Nicht jetzt“: Die Frage nach dem Vorrat läge sonst über der Liste
+  await setDoc(`vorrat/${uid}`, { zutaten: [], updatedAt: new Date() });
+  try {
+    await run();
+  } finally {
+    await patchDoc('recipes/rezept-apfelkuchen', { ingredients });
+    await patchDoc(event, { berechnung: { ergebnis: [] } });
+    for (const pfad of ['recipes/rezept-sirup', 'recipes/rezept-gluehwein', `vorrat/${uid}`, ...gemerkt]) await deleteDoc(pfad);
+  }
+}
+
 // Rezepte ohne eigenes Bild (Tech-Check P34): Apfelkuchen (Dessert), Thai-Curry und Aglio e olio (Hauptgericht) verlieren
 // image und images, dazu kommen Kategoriebilder für Dessert und Hauptgericht. Die App zeigt dann das
 // Kategoriebild, ohne es im Rezept zu speichern. Nur für die Bildschirme „kategoriebild-…“; danach sind
@@ -1179,6 +1217,32 @@ const SCREENS = [
       await shot();
     }),
   },
+  // Verlinkte Rezepte: Portionsfenster und fertige Liste, einmal aus der Liste „Familienrezepte“, einmal aus dem Event
+  ...['liste', 'event'].flatMap((weg) => ['portionen', 'zeilen'].map((stand) => ({
+    name: `einkaufsliste-verlinkt-${weg}-${stand}`,
+    run: (page, shot) => mitVerlinktenRezepten(async () => {
+      if (weg === 'liste') {
+        await openMenuItem(page, 'Chefkoch & mehr');
+        await page.getByRole('button', { name: 'Meine Mise en Place', exact: true }).first().click();
+        await pause(page, 1000);
+        await page.getByRole('button', { name: 'Familienrezepte', exact: true }).first().click();
+        await pause(page, 1000);
+        await page.getByLabel('Einkaufsliste öffnen').first().click();
+      } else {
+        await openMenuItem(page, 'Events');
+        await page.getByText('Sommerfest', { exact: true }).first().click();
+        await page.getByRole('button', { name: /Einkauf/ }).first().click();
+        await page.getByRole('button', { name: /Einkaufsliste erstellen/ }).first().click();
+      }
+      await page.locator('.portion-selector-item', { hasText: 'Glühweinsirup' }).waitFor();
+      if (stand === 'zeilen') {
+        await page.locator('.portion-selector-footer button').click();
+        await page.getByText('Rezept fehlt').scrollIntoViewIfNeeded();
+      }
+      await pause(page, 600);
+      await shot();
+    }),
+  }))),
   { name: 'festtafel', run: async (page, shot) => { await openMenuItem(page, 'Festtafel'); await shot(); } },
   {
     name: 'menue',
