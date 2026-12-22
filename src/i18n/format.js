@@ -53,3 +53,18 @@ export function formatiereUhrzeit(minuten, sprache) {
   if (typeof minuten !== 'number' || !Number.isFinite(minuten)) return '';
   return formatiereDatum(new Date(2000, 0, 1, 0, minuten), sprache, { hour: '2-digit', minute: '2-digit' });
 }
+
+/**
+ * Dauer in Stunden und Minuten, kurz geschrieben: „1 Std. 22 Min.“ / „1 hr 22 mins“ / „1 h 22 min“.
+ * @param {number} minuten
+ * @param {string} sprache - 'de', 'en' oder 'fr'
+ * @returns {string} leer, wenn `minuten` keine endliche Zahl ist
+ */
+export function formatiereDauer(minuten, sprache) {
+  if (typeof minuten !== 'number' || !Number.isFinite(minuten)) return '';
+  const gesamt = Math.max(0, Math.round(minuten));
+  const einheit = (zahl, unit) => formatiereZahl(zahl, sprache, { style: 'unit', unit, unitDisplay: 'short' });
+  const stunden = Math.floor(gesamt / 60);
+  const rest = gesamt % 60;
+  return [stunden > 0 && einheit(stunden, 'hour'), (rest > 0 || stunden === 0) && einheit(rest, 'minute')].filter(Boolean).join(' ');
+}

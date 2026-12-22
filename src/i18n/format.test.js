@@ -1,4 +1,4 @@
-import { formatiereAbstandInTagen, formatiereDatum, formatiereUhrzeit, formatiereZahl } from './format';
+import { formatiereAbstandInTagen, formatiereDatum, formatiereDauer, formatiereUhrzeit, formatiereZahl } from './format';
 
 // Französisch trennt Tausender mit einem schmalen geschützten Leerzeichen.
 const normal = (text) => text.replace(/\s/g, ' ');
@@ -84,5 +84,20 @@ describe('formatiereUhrzeit', () => {
   it('ohne Minuten leer', () => {
     expect(formatiereUhrzeit(null, 'de')).toBe('');
     expect(formatiereUhrzeit(NaN, 'de')).toBe('');
+  });
+});
+
+describe('formatiereDauer', () => {
+  it('schreibt Stunden und Minuten kurz, in jeder Sprache', () => {
+    expect(['de', 'en', 'fr'].map((sprache) => normal(formatiereDauer(82, sprache)))).toEqual(['1 Std. 22 Min.', '1 hr 22 mins', '1 h 22 min']);
+    expect(normal(formatiereDauer(720, 'de'))).toBe('12 Std.');
+    expect(normal(formatiereDauer(8, 'de'))).toBe('8 Min.');
+    expect(normal(formatiereDauer(0, 'de'))).toBe('0 Min.');
+    expect(normal(formatiereDauer(59.6, 'de'))).toBe('1 Std.');
+  });
+
+  it('ohne Zahl leer', () => {
+    expect(formatiereDauer(undefined, 'de')).toBe('');
+    expect(formatiereDauer(NaN, 'de')).toBe('');
   });
 });

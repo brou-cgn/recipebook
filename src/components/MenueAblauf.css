@@ -1,0 +1,547 @@
+/* Ansicht „Ablauf“ am Menü (MenueAblauf.js), Entwurf B „Als Nächstes“. Farben nur über Tokens (src/tokens.css).
+   Texte auf p, span und li mit mindestens zwei Klassen, siehe AGENTS.md (Dunkelmodus). */
+
+/* Leiste unter dem Kopf des Menüs: „Ablauf planen“ und „Uhrzeiten festlegen“ */
+.menue-ablauf-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.menue-ablauf-leiste:empty {
+  display: none;
+}
+
+.menue-ablauf-leiste .menue-ablauf-knopf-hinweis {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
+
+/* Über Kopfzeile und Bottom-Bar (1200), unter dem Sheet mit den Uhrzeiten (1300) */
+.menue-ablauf {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-text);
+  animation: menue-ablauf-ein 0.25s ease-out backwards;
+}
+
+.menue-ablauf:focus {
+  outline: none;
+}
+
+.menue-ablauf--closing {
+  pointer-events: none;
+  animation: menue-ablauf-aus 0.25s ease-in both;
+}
+
+@keyframes menue-ablauf-ein {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes menue-ablauf-aus {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(24px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menue-ablauf,
+  .menue-ablauf--closing {
+    animation: none;
+  }
+}
+
+.menue-ablauf-kopf {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 1rem 0.75rem;
+}
+
+.menue-ablauf-titel {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.menue-ablauf-kopf .menue-ablauf-datum {
+  margin: 0.1rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+}
+
+.menue-ablauf-schliessen {
+  align-self: start;
+  margin-top: 0.25rem;
+}
+
+/* Uhrzeiten der Gänge: gleich breite Kacheln, bei vielen Gängen seitlich scrollbar */
+.menue-ablauf-zeiten {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(6.25rem, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.menue-ablauf-zeiten::-webkit-scrollbar {
+  display: none;
+}
+
+.menue-ablauf-zeiten .menue-ablauf-zeit {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+  font: inherit;
+}
+
+button.menue-ablauf-zeit {
+  cursor: pointer;
+}
+
+button.menue-ablauf-zeit:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.menue-ablauf-zeit .menue-ablauf-zeit-uhr {
+  color: var(--color-text-strong);
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.menue-ablauf-zeit .menue-ablauf-zeit-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menue-ablauf-inhalt .menue-ablauf-personen {
+  margin: 0.75rem 0 1rem;
+}
+
+.menue-ablauf-inhalt {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.25rem 1rem calc(2rem + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Status, Fehler, fehlende Abläufe, veraltet */
+.menue-ablauf-inhalt .ablauf-status,
+.menue-ablauf-inhalt .ablauf-fehler {
+  margin: 0.5rem 0 1rem;
+  font-size: 1rem;
+}
+
+.menue-ablauf-inhalt .ablauf-status {
+  color: var(--color-text-muted);
+}
+
+.menue-ablauf-inhalt .ablauf-fehler {
+  color: var(--color-bad-text);
+}
+
+.ablauf-meldung {
+  margin: 0.25rem 0 1rem;
+  padding: 1rem;
+  border-radius: 14px;
+  background: var(--color-surface-card);
+}
+
+.ablauf-meldung-titel {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 1.1rem;
+}
+
+.ablauf-meldung .ablauf-meldung-text {
+  margin: 0.35rem 0 0;
+  color: var(--color-text-body);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.ablauf-fehlend {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ablauf-fehlend li {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--color-border-subtle);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.ablauf-fehlend .ablauf-fehlend-grund {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.ablauf-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.ablauf-hinweise {
+  margin: 0.25rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.ablauf-hinweise li {
+  margin-top: 0.35rem;
+  color: var(--color-text-body);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.menue-ablauf-inhalt .ablauf-stand {
+  margin: 1rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+/* Als Nächstes */
+.ablauf-naechstes {
+  align-self: start;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--color-progress-border);
+  border-radius: 16px;
+  background: var(--color-accent-tint);
+}
+
+.ablauf-naechstes-label {
+  margin: 0;
+  color: var(--color-text-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.ablauf-naechstes .ablauf-naechstes-tag {
+  margin: 0.35rem 0 0;
+  color: var(--color-text-body);
+  font-size: 1rem;
+}
+
+.ablauf-naechstes .ablauf-naechstes-zeit {
+  margin: 0.35rem 0 0;
+  color: var(--color-text-strong);
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ablauf-naechstes .ablauf-naechstes-bis {
+  margin-left: 0.5rem;
+  color: var(--color-text-body);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.ablauf-naechstes .ablauf-naechstes-name {
+  margin: 0.15rem 0 0;
+  color: var(--color-text-strong);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.ablauf-naechstes .ablauf-naechstes-details {
+  margin: 0.4rem 0 0;
+  color: var(--color-text-body);
+  font-size: 1rem;
+}
+
+/* Blöcke */
+.ablauf-spalten {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.ablauf-spalte {
+  min-width: 0;
+}
+
+.ablauf-spalte-titel {
+  margin: 0 0 0.5rem;
+  color: var(--color-text-strong);
+  font-size: 1.1rem;
+}
+
+.ablauf-karte + .ablauf-karte .ablauf-spalte-titel {
+  margin-top: 1.25rem;
+}
+
+.ablauf-karte + .ablauf-karte .ablauf-block {
+  margin-top: 0.75rem;
+}
+
+.ablauf-block {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-surface-card);
+}
+
+.ablauf-block-ueberschrift {
+  margin: 0;
+  font: inherit;
+}
+
+.ablauf-block-kopf {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.85rem 1rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.ablauf-block-kopf {
+  cursor: pointer;
+}
+
+button.ablauf-block-kopf:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.ablauf-block-kopf .ablauf-block-zeit {
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.ablauf-block-kopf .ablauf-block-tag {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.ablauf-block-kopf .ablauf-block-titel {
+  display: block;
+  color: var(--color-text-strong);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.ablauf-block-kopf .ablauf-block-unterzeile {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.ablauf-block-kopf .ablauf-block-pfeil {
+  display: inline-flex;
+  align-self: center;
+  color: var(--color-text-faint);
+  transform: rotate(90deg);
+  transition: transform 0.2s ease;
+}
+
+.ablauf-block-kopf .ablauf-block-pfeil--offen {
+  transform: rotate(-90deg);
+}
+
+/* Schritte */
+.ablauf-schritte {
+  margin: 0;
+  padding: 0 1rem 0.35rem;
+  list-style: none;
+}
+
+.ablauf-schritt {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ablauf-schritt .ablauf-schritt-zeit {
+  color: var(--color-text-body);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dauer rechts neben dem Titel, in schmalen Spalten darunter; die Zeilen darunter nutzen die ganze Breite */
+.ablauf-schritt .ablauf-schritt-titel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1rem;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+/* Handarbeit trägt den Abend, alles andere läuft nebenher */
+.ablauf-schritt--arbeit .ablauf-schritt-titel {
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+
+.ablauf-schritt .ablauf-schritt-details,
+.ablauf-schritt .ablauf-schritt-dauer {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.ablauf-schritt .ablauf-schritt-details {
+  margin: 0.1rem 0 0;
+}
+
+.ablauf-schritt .ablauf-schritt-name {
+  flex: 1 1 8.5rem;
+  min-width: 0;
+  hyphens: auto;
+}
+
+.ablauf-schritt .ablauf-schritt-dauer {
+  flex: none;
+  font-weight: 400;
+}
+
+.menue-ablauf .ablauf-schritt-hinweis {
+  margin: 0.3rem 0 0;
+  color: var(--color-accent-text);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+/* Servieren */
+.ablauf-gang {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-cooking-stage-band);
+}
+
+.ablauf-gang .ablauf-gang-zeit,
+.ablauf-gang .ablauf-gang-name {
+  margin: 0;
+  color: var(--color-cooking-stage-band-text);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.ablauf-gang .ablauf-gang-gerichte {
+  margin: 0.1rem 0 0;
+  color: var(--color-cooking-stage-band-muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+/* Tablet und Desktop: alles offen, Spalten statt Aufklappen. Zwei Spalten im Hochformat, quer bis zu vier. */
+@media (min-width: 769px) {
+  .menue-ablauf-kopf {
+    display: flex;
+    gap: 1rem;
+    padding: calc(1rem + env(safe-area-inset-top, 0px)) 1.5rem 1rem;
+  }
+
+  .menue-ablauf-kopf-text {
+    flex-shrink: 0;
+  }
+
+  .menue-ablauf-zeiten {
+    flex: 1 1 auto;
+    min-width: 0;
+    grid-auto-columns: minmax(5.75rem, 7.5rem);
+  }
+
+  .menue-ablauf-personen {
+    flex: 0 0 11.5rem;
+  }
+
+  .menue-ablauf-schliessen {
+    order: 1;
+    align-self: center;
+    margin: 0;
+  }
+
+  .menue-ablauf-inhalt {
+    padding: 0.25rem 1.5rem 2rem;
+  }
+
+  .ablauf-meldung,
+  .ablauf-hinweise {
+    max-width: 46rem;
+  }
+
+  .ablauf-spalten {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .menue-ablauf-personen {
+    flex-basis: 14rem;
+  }
+
+  .ablauf-spalten--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ablauf-spalten--4 {
+    grid-template-columns: 17rem minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}

@@ -40,14 +40,16 @@ export function uhrzeitAusMinuten(minuten) {
 }
 
 /**
- * Gänge, die eine Uhrzeit bekommen: Abschnitte mit mindestens einem Rezept, ohne „Drinks“. Alte Menüs ohne
+ * Abschnitte eines Menüs, die als Gang serviert werden: mit mindestens einem Rezept, ohne „Drinks“. Alte Menüs ohne
  * Abschnitte haben einen Gang („Alle Rezepte“).
  * @param {Object} menu
- * @returns {Array<{sektionName: string}>} in der Reihenfolge des Menüs
+ * @returns {Array<{name: string, recipeIds: Array<string>}>} in der Reihenfolge des Menüs
  */
-export const gaengeMitUhrzeit = (menu) => menueSektionen(menu)
-  .filter((sektion) => typeof sektion?.name === 'string' && !istDrinksSektion(sektion.name) && sektion.recipeIds?.length > 0)
-  .map((sektion) => ({ sektionName: sektion.name }));
+export const sektionenAlsGang = (menu) => menueSektionen(menu)
+  .filter((sektion) => typeof sektion?.name === 'string' && !istDrinksSektion(sektion.name) && sektion.recipeIds?.length > 0);
+
+/** Gänge, die eine Uhrzeit bekommen. @returns {Array<{sektionName: string}>} */
+export const gaengeMitUhrzeit = (menu) => sektionenAlsGang(menu).map((sektion) => ({ sektionName: sektion.name }));
 
 /**
  * @param {Object} menu
@@ -59,6 +61,9 @@ export function zeitFuerSektion(menu, sektionName) {
   const beginn = menu.gangZeiten.find((eintrag) => schluessel(eintrag?.sektionName) === schluessel(sektionName))?.beginn;
   return istZeit(beginn) ? beginn : null;
 }
+
+/** Hat jeder Gang eine Uhrzeit? Erst dann lässt sich ein Ablauf planen. */
+export const hatAlleUhrzeiten = (menu) => gaengeMitUhrzeit(menu).every((gang) => zeitFuerSektion(menu, gang.sektionName) !== null);
 
 /** Fehlende Uhrzeiten: 45 Minuten nach dem Gang davor, am Anfang 45 Minuten vor dem ersten bekannten. */
 export function ergaenzeZeiten(zeiten) {

@@ -1,5 +1,5 @@
 import { deleteField, updateDoc } from 'firebase/firestore';
-import { isValidGridImage, getMenuByShareId, getSharedMenuWeine, subscribeToMenus, getMenusByEventId, saveMenuGangZeiten, MAX_MENUES } from './menuFirestore';
+import { isValidGridImage, getMenuByShareId, getSharedMenuWeine, subscribeToMenus, getMenusByEventId, saveMenuAblauf, saveMenuGangZeiten, MAX_MENUES } from './menuFirestore';
 
 // Mock Firebase modules
 let mockAuth = { currentUser: { uid: 'user-1' } };
@@ -258,5 +258,12 @@ describe('menuFirestore - saveMenuGangZeiten', () => {
     deleteField.mockReturnValue('entfernt');
     await saveMenuGangZeiten('m1', null);
     expect(updateDoc.mock.calls[0][1]).toEqual({ gangZeiten: 'entfernt' });
+  });
+});
+
+describe('menuFirestore - saveMenuAblauf', () => {
+  it('schreibt nur den Ablauf, updatedAt bleibt', async () => {
+    await saveMenuAblauf('m1', { version: 1 });
+    expect(updateDoc.mock.calls[0][1]).toEqual({ ablauf: { version: 1 } });
   });
 });

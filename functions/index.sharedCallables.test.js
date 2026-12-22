@@ -238,6 +238,16 @@ test('getSharedMenuByShareId throws not-found when menu does not exist', async (
   );
 });
 
+test('getSharedMenuByShareId liefert die Uhrzeiten der Gänge, aber nicht den Ablauf', async () => {
+  const shareId = '81a9ba26-c6e0-4fde-8501-340c248ae246';
+  const gangZeiten = [{sektionName: 'Vorspeise', beginn: 1170}];
+  const {mod} = loadFunctionsModule({
+    menusByShareId: new Map([[shareId, {id: 'm1', data: {name: 'Festessen', gangZeiten, ablauf: {version: 1, zeilen: []}}}]]),
+  });
+
+  assert.deepEqual(await mod.getSharedMenuByShareId({data: {shareId}}), {menu: {id: 'm1', name: 'Festessen', gangZeiten}});
+});
+
 test('getSharedRecipesByIds only returns recipes referenced by shared menu', async () => {
   const shareId = '81a9ba26-c6e0-4fde-8501-340c248ae246';
   const {mod} = loadFunctionsModule({

@@ -25,6 +25,7 @@ export const ZEILEN = Object.freeze([
   { gruppe: 'Planen', label: 'Menüs angelegt', pfad: 'menues.neu' },
   { gruppe: 'Planen', label: 'davon für einen späteren Tag', pfad: 'menues.fuerSpaeter', eingerueckt: true },
   { gruppe: 'Planen', label: 'davon mit Event', pfad: 'menues.mitEvent', eingerueckt: true },
+  { gruppe: 'Planen', label: 'Abläufe gerechnet', pfad: 'ablaeufe.gerechnet' },
   { gruppe: 'Planen', label: 'Events angelegt', pfad: 'events.neu' },
   { gruppe: 'Kochen', label: 'Abende mit Menü (ab 3 Gerichten)', pfad: 'abende.geplant' },
   { gruppe: 'Kochen', label: 'davon gekocht laut Kochtagebuch', pfad: 'abende.gekocht', eingerueckt: true },

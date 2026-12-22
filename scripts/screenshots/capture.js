@@ -20,6 +20,7 @@ const {
   ACCOUNT, SEED_NOW, MENU_SONNTAG_SECTIONS, RECIPES, patchAccount, patchDoc, setDoc, getDoc, deleteDoc, accountUid, placeholderImage,
   kategorieBild,
 } = require('./seed');
+const WILDMENUE = require('./wildmenue');
 
 const ROOT = path.join(__dirname, '..', '..');
 const PORT = Number(process.env.SCREENSHOT_PORT || 5174);
@@ -297,6 +298,9 @@ function mitNutzungTagen() {
     const tag = leererTag();
     const wochenende = [0, 6].includes(new Date(`${tagVor(n)}T12:00:00Z`).getUTCDay());
     tag.menues = { neu: zahl(n, 5, 3), fuerSpaeter: zahl(n, 5, 3) > 1 ? 1 : 0, mitEvent: n % 9 === 0 ? 1 : 0, abDreiGerichten: zahl(n, 5, 3) > 0 ? 1 : 0 };
+    // Den Zähler gibt es erst seit Version 2 der Tagesdokumente; ältere Tage haben ihn nicht
+    if (n > 20) delete tag.ablaeufe;
+    else tag.ablaeufe.gerechnet = zahl(n, 3, 2);
     tag.abende = wochenende
       ? { geplant: 2, gekocht: n % 3 === 0 ? 2 : 1, gerichteGeplant: 8, gerichteGekocht: n % 3 === 0 ? 7 : 4 }
       : { geplant: n % 4 === 0 ? 1 : 0, gekocht: 0, gerichteGeplant: n % 4 === 0 ? 3 : 0, gerichteGekocht: 0 };
@@ -1357,6 +1361,43 @@ const SCREENS = [
       } finally {
         await patchDoc('menus/menu-sonntag', { gangZeiten: undefined, eventId: undefined, eventOwnerId: undefined });
         await deleteDoc(event);
+      }
+    },
+  })),
+  // Ablauf des Abends (Abendplaner Paket 10, Entwurf B): fehlende Abläufe, der fertige Plan und ein veralteter
+  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-veraltet'].map((name) => ({
+    name,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const profile = Object.entries(WILDMENUE.PROFILE).filter(([id]) => name !== 'menue-ablauf-fehlt' || !['wild-reh', 'wild-creme'].includes(id));
+      try {
+        for (const { id, hue, ...rezept } of WILDMENUE.REZEPTE) {
+          const bild = placeholderImage(hue, rezept.title);
+          await setDoc(`recipes/${id}`, { ...rezept, authorId: uid, privat: false, image: bild, images: [{ url: bild, isDefault: true }], createdAt: SEED_NOW.toISOString() });
+        }
+        for (const [id, profil] of profile) await setDoc(`ablaufprofile/${id}`, profil);
+        await setDoc('menus/menu-wild', WILDMENUE.menue(uid));
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Wildmenü', { exact: true }).first().click();
+        await page.getByRole('button', { name: 'Ablauf planen' }).click();
+        await page.locator(name === 'menue-ablauf-fehlt' ? '.ablauf-fehlend' : '.ablauf-block').first().waitFor({ timeout: 60000 });
+        if (name === 'menue-ablauf-offen' && page.viewportSize().width < 768) {
+          await page.getByRole('button', { name: /Kochen bis zum ersten Gang/ }).click();
+          await page.locator('.ablauf-schritt').first().waitFor();
+          await page.locator('.ablauf-gang').first().scrollIntoViewIfNeeded();
+        }
+        if (name === 'menue-ablauf-veraltet') {
+          await patchDoc('menus/menu-wild', { portionCounts: { 'wild-suppe': 8 } });
+          await page.getByText('Der Ablauf ist nicht mehr aktuell').waitFor();
+        }
+        await pause(page, 700);
+        await shot();
+      } finally {
+        await deleteDoc('menus/menu-wild');
+        for (const { id } of WILDMENUE.REZEPTE) {
+          await deleteDoc(`recipes/${id}`);
+          await deleteDoc(`ablaufprofile/${id}`);
+        }
       }
     },
   })),
