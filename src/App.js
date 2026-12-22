@@ -3216,6 +3216,7 @@ function App() {
             onDeleteGroup={handleDeleteGroup}
             onAddRecipe={handleAddRecipe}
             recipes={selectedGroupRecipes}
+            allRecipes={recipes}
             onSelectRecipe={handleSelectRecipe}
             privateLists={privateListsForUser}
             onEditGroupProperties={handleEditGroupProperties}

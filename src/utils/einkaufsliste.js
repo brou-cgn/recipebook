@@ -9,7 +9,8 @@
  *
  * Zeile: `{ text, ingredientIDs }`. `null` in `ingredientIDs` steht für eine Quelle ohne ID. Wer
  * anhand der IDs etwas aussortiert, muss alle Einträge prüfen; eine Zeile mit `null` darf nie
- * verschwinden.
+ * verschwinden. `rezeptFehlt: true` trägt die Zeile eines Verweises auf ein Rezept, das nicht zu finden ist (gelöscht
+ * oder für diese Person nicht sichtbar).
  */
 import { decodeRecipeLink } from './recipeLinks';
 import {
@@ -31,10 +32,11 @@ export function zeileOhneID(text) {
  * @param {Object} [optionen]
  * @param {number} [optionen.faktor] - Portionen im Verhältnis zum Rezept
  * @param {(text: string) => string} [optionen.skaliere] - eigene Skalierung statt `faktor`
- * @param {(link: Object, zutat: Object) => Object[]} [optionen.beiVerweis] - was ein Verweis auf ein
- *   anderes Rezept beiträgt; ohne Angabe nichts
+ * @param {(link: Object) => Object[]|null} [optionen.beiVerweis] - was ein Verweis auf ein anderes Rezept
+ *   beiträgt; ohne Angabe nichts. `null` heißt, das Rezept ist nicht zu finden: Dann steht sein Titel mit
+ *   `rezeptFehlt` in der Liste, damit nichts still verschwindet
  * @param {boolean} [optionen.nurEingerechnete] - lässt Zutaten mit `includedInCalculation: false` weg
- * @returns {{ text: string, ingredientID: string|null }[]}
+ * @returns {{ text: string, ingredientID: string|null, rezeptFehlt?: boolean }[]}
  */
 export function sammleZutaten(recipe, {
   faktor = 1,
@@ -50,7 +52,8 @@ export function sammleZutaten(recipe, {
     const { text } = zutat;
     const link = decodeRecipeLink(text);
     if (link) {
-      zutaten.push(...beiVerweis(link, { text: skaliere(text), ingredientID: null }));
+      const titel = [link.quantityPrefix, link.recipeName].filter(Boolean).join(' ');
+      zutaten.push(...(beiVerweis(link) || [{ text: skaliere(titel), ingredientID: null, rezeptFehlt: true }]));
     } else if (!isWaterIngredient(text)) {
       zutaten.push({ text: skaliere(text), ingredientID: zutat.ingredientID || null });
     }
@@ -60,18 +63,22 @@ export function sammleZutaten(recipe, {
 
 /** Zutaten unverändert als Zeilen, ohne Umrechnen und Zusammenfassen (Weg „Liste“) */
 export function zeilenJeZutat(zutaten) {
-  return zutaten.map(({ text, ingredientID }) => ({ text, ingredientIDs: [ingredientID] }));
+  return zutaten.map(({ text, ingredientID, rezeptFehlt }) => (
+    { text, ingredientIDs: [ingredientID], ...(rezeptFehlt && { rezeptFehlt }) }
+  ));
 }
 
 /**
- * Rechnet Einheiten um und fasst gleiche Zutaten zusammen.
+ * Rechnet Einheiten um und fasst gleiche Zutaten zusammen. Nicht gefundene Rezepte stehen unverändert am Ende: Sie sind
+ * keine Zutat und sollen auch nicht als fehlende Umrechnung in der Tabelle landen.
  *
- * @param {{ text: string, ingredientID: string|null }[]} zutaten
+ * @param {{ text: string, ingredientID: string|null, rezeptFehlt?: boolean }[]} alleZutaten
  * @param {Object[]} conversionTable
- * @returns {{ zeilen: { text: string, ingredientIDs: (string|null)[] }[],
+ * @returns {{ zeilen: { text: string, ingredientIDs: (string|null)[], rezeptFehlt?: boolean }[],
  *   missing: { unit: string, ingredient: string }[] }}
  */
-export function rechneZeilen(zutaten, conversionTable) {
+export function rechneZeilen(alleZutaten, conversionTable) {
+  const zutaten = alleZutaten.filter(({ rezeptFehlt }) => !rezeptFehlt);
   // convertIngredientUnits liefert je Zutat genau einen Text in derselben Reihenfolge; der Index
   // führt deshalb von der fertigen Zeile zurück zur Zutat.
   const { converted, missing } = convertIngredientUnits(zutaten.map((z) => z.text), conversionTable);
@@ -79,7 +86,7 @@ export function rechneZeilen(zutaten, conversionTable) {
     text,
     ingredientIDs: [...new Set(sources.map((index) => zutaten[index].ingredientID))],
   }));
-  return { zeilen, missing };
+  return { zeilen: [...zeilen, ...zeilenJeZutat(alleZutaten.filter(({ rezeptFehlt }) => rezeptFehlt))], missing };
 }
 
 /**

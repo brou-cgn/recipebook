@@ -231,6 +231,16 @@ function parseQuantityString(str) {
 const QUANTITY_PATTERN = '(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?)';
 
 /**
+ * Zahl am Anfang eines Texts, z. B. "1 Teil" -> 1, "1,5 Teelöffel" -> 1.5, "1/2" -> 0.5.
+ * @param {string|null} text
+ * @returns {number|null} null ohne Zahl am Anfang
+ */
+export function leadingQuantity(text) {
+  const match = (text || '').trim().match(new RegExp(`^${QUANTITY_PATTERN}`));
+  return match ? parseQuantityString(match[0]) : null;
+}
+
+/**
  * Parses an ingredient string into its amount, unit and name components.
  * Examples:
  *   "200 g Mehl"  -> { amount: 200, unit: 'g',  name: 'Mehl' }

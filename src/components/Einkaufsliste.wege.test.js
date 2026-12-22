@@ -72,6 +72,9 @@ const REZEPTE = [...TESTMENUE, GRUNDTEIG, SONDERFAELLE, VERWEIS_INS_LEERE].map((
 
 const zeilen = () => [...document.querySelectorAll('.shopping-list-item-text')].map((el) => el.textContent);
 const idsVon = (text) => mockItems.find((item) => item.text === text)?.ingredientIDs;
+const fehlendeRezepte = () => [...document.querySelectorAll('.shopping-list-item')]
+  .filter((el) => within(el).queryByText('Rezept fehlt'))
+  .map((el) => el.querySelector('.shopping-list-item-text').textContent);
 const fehlendeUmrechnungen = () => (
   addMissingConversionEntries.mock.calls.flatMap(([fehlend]) => fehlend.map(({ unit, ingredient }) => [unit, ingredient]))
 );
@@ -91,8 +94,9 @@ async function oeffne() {
 /**
  * Vergleich vorher/nachher (Vorhaben Vorrat, PR 1): Die erwarteten Zeilen hat der Code vor dem Umbau
  * ausgegeben (main e6fa7c6), nicht jemand von Hand geschrieben. Wer die Ausgabe absichtlich ändert,
- * passt sie hier an. Auch Bekanntes, das kein Vorbild ist, steht deshalb so da: Der Weg „Liste“ zeigt
- * Verweise auf andere Rezepte als rohen Text und fasst nichts zusammen.
+ * passt sie hier an. Auch Bekanntes, das kein Vorbild ist, steht deshalb so da: Der Weg „Liste“ fasst nichts
+ * zusammen. Absichtlich geändert (PR 5): Liste und Event lösen verlinkte Rezepte auf, und ein Verweis auf ein
+ * Rezept, das es nicht gibt, steht als eigene Zeile da.
  */
 describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
   beforeEach(() => {
@@ -176,8 +180,9 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
     expect(zeilen()).toEqual([
       '4 1/2 Zwiebeln', '3 kleine Zwiebeln', '54 g Zucker', '19 1/8 g Salz', '2295 ml Milch', '60 ml Rum',
       'Muskat', '150 ml lauwarmes Wasser', 'Gewürze (nach Wahl)', '1 1/2 Msp. Backpulver', '431 1/4 g Mehl',
-      'Salz', 'Tomaten', '3/5 Würfel Hefe',
+      'Salz', 'Tomaten', '3/5 Würfel Hefe', '1 Gelöschtes Rezept',
     ]);
+    expect(fehlendeRezepte()).toEqual(['1 Gelöschtes Rezept']);
     expect(fehlendeUmrechnungen()).toEqual([['Prise', 'Muskat'], ['Dose', 'Tomaten']]);
   });
 
@@ -186,7 +191,8 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
       <GroupDetail
         group={{ id: 'liste-1', type: 'private', name: 'Familie', ownerId: 'user-1', memberIds: ['user-1'], memberRoles: {} }}
         allUsers={[person]} currentUser={person}
-        recipes={REZEPTE.filter((r) => ['sonderfaelle', 'cremebrulee'].includes(r.id))}
+        recipes={REZEPTE.filter((r) => ['sonderfaelle', 'cremebrulee', 'verweis-ins-leere'].includes(r.id))}
+        allRecipes={REZEPTE}
         onBack={() => {}} onUpdateGroup={() => Promise.resolve()} onRemoveMember={() => Promise.resolve()}
         onDeleteGroup={() => {}} onSelectRecipe={() => {}} onAddRecipe={() => {}}
       />
@@ -195,13 +201,33 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
     expect(zeilen()).toEqual([
       '800 ml Schlagsahne', '80 g Zucker', '1 Vanilleschote', '8 Eigelb', 'Brauner Zucker', '1 Zwiebel',
       '2 Zwiebeln', '2 kleine Zwiebeln', '2-3 EL Zucker', '1/2 TL Salz', '1 TL Salz', '1 1/2 l Milch',
-      '2 EL Milch', '4 cl Rum', '1 Prise Muskat', '100 ml lauwarmes Wasser', '3 Teile #recipe:grundteig:Grundteig',
-      'Gewürze (nach Wahl)', '1 Msp. Backpulver', '100 g Mehl', 'Salz', '1 Dose Tomaten',
+      '2 EL Milch', '4 cl Rum', '1 Prise Muskat', '100 ml lauwarmes Wasser', 'Gewürze (nach Wahl)',
+      '1 Msp. Backpulver', '100 g Mehl', 'Salz', '1 Dose Tomaten', '1 Gelöschtes Rezept', '3 Tomaten', '1 Tomate',
+      '187 1/2 g Mehl', '3 3/4 g Salz', '3/8 Würfel Hefe',
     ]);
     expect(fehlendeUmrechnungen()).toEqual([]);
     expect(idsVon('2-3 EL Zucker')).toEqual(['zucker']);
-    expect(idsVon('3 Teile #recipe:grundteig:Grundteig')).toEqual([null]);
+    // 3 von 8 Teilen Grundteig, obwohl er selbst nicht in der Liste steht
+    expect(idsVon('187 1/2 g Mehl')).toEqual(['weizenmehl']);
+    expect(fehlendeRezepte()).toEqual(['1 Gelöschtes Rezept']);
     expect(mockListen).toEqual([['user-1', 'liste_liste-1']]);
+  });
+
+  test('Rezept: ein Verweis auf ein Rezept, das es nicht gibt, steht als Zeile da; umbenannt ist es eine eigene Zeile', async () => {
+    renderWithProviders(
+      <RecipeDetail
+        recipe={REZEPTE.find((r) => r.id === 'verweis-ins-leere')} allRecipes={REZEPTE}
+        onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={person}
+      />
+    );
+    await oeffne();
+    expect(zeilen()).toEqual(['4 Tomaten', '1 Gelöschtes Rezept']);
+    expect(fehlendeRezepte()).toEqual(['1 Gelöschtes Rezept']);
+    fireEvent.click(screen.getAllByLabelText('Zutat bearbeiten')[1]);
+    fireEvent.change(document.querySelector('.shopping-list-edit-input'), { target: { value: '1 Tortenboden' } });
+    fireEvent.keyDown(document.querySelector('.shopping-list-edit-input'), { key: 'Enter' });
+    expect(zeilen()).toEqual(['4 Tomaten', '1 Tortenboden']);
+    expect(fehlendeRezepte()).toEqual([]);
   });
 
   test('Event', async () => {
@@ -233,8 +259,8 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
     fireEvent.click(await screen.findByText('Einkaufsliste erstellen', { selector: '.portion-selector-footer button' }));
     await waitFor(() => expect(document.querySelector('.shopping-list-modal')).toBeInTheDocument());
     expect(zeilen()).toEqual([
-      '15 Zwiebeln', '10 kleine Zwiebeln', '180 g Zucker', '45 g Salz', '7650 ml Milch', '200 ml Rum', 'Muskat',
-      '500 ml lauwarmes Wasser', 'Gewürze (nach Wahl)', '5 Msp. Backpulver', '500 g Mehl', 'Salz',
+      '15 Zwiebeln', '10 kleine Zwiebeln', '180 g Zucker', '63 3/4 g Salz', '7650 ml Milch', '200 ml Rum', 'Muskat',
+      '500 ml lauwarmes Wasser', 'Gewürze (nach Wahl)', '5 Msp. Backpulver', '1437 1/2 g Mehl', 'Salz', '1 7/8 Würfel Hefe',
       'Bier. 0.0%, 1 3/4 Kasten',
     ]);
     expect(fehlendeUmrechnungen()).toEqual([['Prise', 'Muskat']]);
@@ -481,6 +507,46 @@ describe('Einkaufsliste merkt sich die Portionen mit den Haken (PR 4)', () => {
     expect(screen.getByText('Für 6 Portionen, wie zuletzt')).toBeInTheDocument();
   });
 
+  test('Liste: das verlinkte Rezept geht mit, bis es selbst eingestellt wird, und ist nach dem Neustart wieder da', async () => {
+    const liste = () => renderWithProviders(
+      <GroupDetail
+        group={{ id: 'liste-1', type: 'private', name: 'Familie', ownerId: 'user-1', memberIds: ['user-1'], memberRoles: {} }}
+        allUsers={[person]} currentUser={person}
+        recipes={REZEPTE.filter((r) => r.id === 'sonderfaelle')} allRecipes={REZEPTE}
+        onBack={() => {}} onUpdateGroup={() => Promise.resolve()} onRemoveMember={() => Promise.resolve()}
+        onDeleteGroup={() => {}} onSelectRecipe={() => {}} onAddRecipe={() => {}}
+      />
+    );
+    const { unmount } = liste();
+    await auswahl();
+    expect([portionen('Sonderfälle'), portionen('Grundteig')]).toEqual(['4', '3']);
+    plus('Sonderfälle', 2);
+    expect(portionen('Grundteig')).toBe('4,5');
+    await erstelle();
+    hakeAb('5 5/8 g Salz');
+    unmount();
+
+    const zweite = liste();
+    await auswahl();
+    expect([portionen('Sonderfälle'), portionen('Grundteig')]).toEqual(['6', '4,5']);
+    plus('Sonderfälle', 2);
+    expect(portionen('Grundteig')).toBe('6');
+    plus('Grundteig', 2);
+    plus('Sonderfälle', 4);
+    expect([portionen('Sonderfälle'), portionen('Grundteig')]).toEqual(['12', '8']);
+    await erstelle();
+    const vorher = zeilen();
+    hakeAb('500 g Mehl');
+    zweite.unmount();
+
+    liste();
+    await auswahl();
+    expect([portionen('Sonderfälle'), portionen('Grundteig')]).toEqual(['12', '8']);
+    await erstelle();
+    expect(zeilen()).toEqual(vorher);
+    expect(abgehakt()).toEqual(['500 g Mehl']);
+  });
+
   test('Liste und Event: die Auswahl ist nach dem Neustart wieder da', async () => {
     const liste = () => renderWithProviders(
       <GroupDetail
@@ -524,14 +590,15 @@ describe('Einkaufsliste merkt sich die Portionen mit den Haken (PR 4)', () => {
     };
     const erstesEvent = event();
     await oeffneEvent();
-    expect(portionen('Sonderfälle')).toBe('20');
+    expect([portionen('Sonderfälle'), portionen('Grundteig')]).toEqual(['20', '15']);
     plus('Sonderfälle', 4);
+    expect(portionen('Grundteig')).toBe('18');
     await erstelle();
     hakeAb('18 Zwiebeln');
     erstesEvent.unmount();
     event();
     await oeffneEvent();
-    expect(portionen('Sonderfälle')).toBe('24');
+    expect([portionen('Sonderfälle'), portionen('Grundteig')]).toEqual(['24', '18']);
     await erstelle();
     expect(abgehakt()).toEqual(['18 Zwiebeln']);
   });
