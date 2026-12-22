@@ -57,6 +57,11 @@ export const STANDARD_REGELN = {
   rohMinuten: 6 * 60,
   // Was gekühlt wartet und heiß weiter muss (`heissWeiter` im Profil), steht vorher so lange auf dem Herd.
   aufwaermMinuten: 10,
+  // Um das Essen herum bleiben nur die letzten Schritte: So viele Minuten vor dem ersten Gang ist alles getan, was sich
+  // vorbereiten lässt (istVorarbeit); was allein läuft (schmoren, kühlen), hat dann begonnen. Ein Wunsch, keine Grenze:
+  // Geht es so nicht auf, plant er wie ohne. Wird nur einmal serviert, gilt er nicht, das kommt frisch auf den Tisch.
+  // 0 schaltet ihn ab.
+  vorarbeitFertigMinuten: 60,
   // Weiter schiebt der Ausweg „Gang später“ nicht.
   spaeterHoechstensMinuten: 60,
   // Nach jeder Handarbeit bleibt so viel Luft, als Anteil ihrer Dauer. Passt das nicht überall, bleibt der Puffer
@@ -92,6 +97,9 @@ export const stufeVon = ({ stufe }) => (STUFEN.includes(stufe) ? stufe : null);
 /** Wartet das Ergebnis im Kühlschrank? Haltbares steht bei Raumtemperatur, außer es steckt Empfindliches darin. */
 export const wartetGekuehlt = (abschnitt) => ['kuehl', 'vortag'].includes(stufeVon(abschnitt))
   || (stufeVon(abschnitt) === 'haltbar' && abschnitt.empfindlich?.length > 0);
+
+/** Lässt sich das vorbereiten, ohne dass es dem Essen schadet? */
+export const istVorarbeit = (abschnitt) => ['kuehl', 'vortag', 'haltbar'].includes(stufeVon(abschnitt));
 
 /** Darf das Ergebnis bis zum nächsten Tag warten, wenn das Gericht vorher gekocht wird? */
 export const istVorab = (abschnitt) => (stufeVon(abschnitt) ? ['vortag', 'haltbar'].includes(stufeVon(abschnitt)) : Boolean(abschnitt.vorab));

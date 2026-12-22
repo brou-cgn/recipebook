@@ -209,10 +209,12 @@ function planHinweise(plan, werkzeug) {
   const fehlend = (plan.ohne || []).map(titelVon).filter(Boolean).join(', ');
   const geschaetzt = unbestaetigte(plan).length;
   const beginn = plan.zeilen[0].von;
+  const ausPlan = (art) => plan.hinweise.filter((hinweis) => hinweis.art === art).map((hinweis) => hinweisText(hinweis, werkzeug));
   return [
     plan.zuSpaet && t('zuSpaet', { tag: tag(tagVon(beginn)), zeit: uhr(beginn) }),
     fehlend && t('nichtImPlan', { liste: fehlend }),
-    ...plan.hinweise.filter((hinweis) => hinweis.art === 'grosse_menge').map((hinweis) => hinweisText(hinweis, werkzeug)),
+    ...ausPlan('vorarbeit_fertig'),
+    ...ausPlan('grosse_menge'),
     geschaetzt > 0 && t('geschaetzt', { anzahl: geschaetzt }),
   ].filter(Boolean);
 }
@@ -238,6 +240,12 @@ function Plan({ plan, jetzt, schmal, werkzeug }) {
   const dran = bloecke.find((block) => block.schritte.some((schritt) => schritt.id === naechster?.schritt.id))?.id;
   const istOffen = (id) => umgeschaltet[id] ?? id === dran;
   const spalten = schmal ? [{ art: 'alle', bloecke }] : verteileAufSpalten(bloecke);
+  /** Auf dem Tablet der Tag, wo er wechselt. Steht er schon in der Spalte davor, sagt die mittlere, wozu sie führt. */
+  const ueberschrift = (block, art) => {
+    if (schmal || art === 'danach') return null;
+    if (block.tag !== bloecke[bloecke.indexOf(block) - 1]?.tag) return werkzeug.tag(block.tag);
+    return art === 'bisErsterGang' ? werkzeug.t(werkzeug.anzahlGaenge === 1 ? 'vorEssen' : 'vorErstemGang') : null;
+  };
   const zeigeBlock = (block) => (
     <Block
       key={block.id}
@@ -254,14 +262,15 @@ function Plan({ plan, jetzt, schmal, werkzeug }) {
       {spalten.map((spalte) => (
         <div key={spalte.art} className="ablauf-spalte">
           {spalte.art === 'danach' && <h3 className="ablauf-spalte-titel">{werkzeug.t('nachErstemGang')}</h3>}
-          {spalte.bloecke.map((block, i) => (
-            <div key={block.id} className="ablauf-karte">
-              {!schmal && spalte.art !== 'danach' && block.tag !== spalte.bloecke[i - 1]?.tag && (
-                <h3 className="ablauf-spalte-titel">{werkzeug.tag(block.tag)}</h3>
-              )}
-              {zeigeBlock(block)}
-            </div>
-          ))}
+          {spalte.bloecke.map((block) => {
+            const titel = ueberschrift(block, spalte.art);
+            return (
+              <div key={block.id} className="ablauf-karte">
+                {titel && <h3 className="ablauf-spalte-titel">{titel}</h3>}
+                {zeigeBlock(block)}
+              </div>
+            );
+          })}
         </div>
       ))}
     </div>

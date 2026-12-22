@@ -287,4 +287,13 @@ describe('planeAbend', () => {
     expect(plan).toMatchObject({ ok: true, zuSpaet: true });
     expect(plan.zeilen).toEqual(planeAblauf(kurz).zeilen);
   });
+
+  it('zu spät: Der Plan zeigt den spätesten Beginn, nicht den mit früher Vorarbeit', () => {
+    const salat = [ab('a', 'Salat putzen', 15, 'hand', [], 5, { stufe: 'kuehl' }), ab('b', 'Anmachen', 5, 'hand', ['a'], 5, { stufe: 'sofort' })];
+    const zweiGaenge = { ...kurz, gaenge: [{ id: 'g0', art: 'vorspeise', beginn: uhr('18:00'), gerichte: [{ id: 's', abschnitte: salat, portionen: 4, portionenBasis: 4 }] }, ...kurz.gaenge] };
+    const ohneWunsch = planeAblauf({ ...zweiGaenge, regeln: { ...zweiGaenge.regeln, vorarbeitFertigMinuten: 0 } });
+    expect(planeAblauf(zweiGaenge).zeilen[0].von).toBeLessThan(ohneWunsch.zeilen[0].von);
+    const plan = planeAbend(zweiGaenge, uhr('17:55'));
+    expect(plan).toEqual({ ...ohneWunsch, zuSpaet: true });
+  });
 });

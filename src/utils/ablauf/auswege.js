@@ -9,9 +9,9 @@ import { sucheInAnlaeufen } from './suche';
 
 // Ein Versuch soll schnell Ja sagen; was nach so vielen kurzen Anläufen offen bleibt, wird nicht angeboten. Der
 // Planer selbst macht mindestens dieselben, findet also jeden Plan wieder.
-const ANLAEUFE_JE_VERSUCH = 5;
+const ANLAEUFE_JE_VERSUCH = 3;
 // Für alle Versuche zusammen, damit es auch bei einem schwierigen Menü nicht lange dauert; der Aufbau zählt mit.
-const KNOTEN_GESAMT = 2500;
+const KNOTEN_GESAMT = 5000;
 const KNOTEN_AUFBAU = 20;
 const SPAETER_SCHRITT = 5;
 
@@ -135,7 +135,8 @@ export function findeAuswege(eingabe, absage = {}) {
   /** Bietet an, was der Planer samt Prüfer bestätigt. */
   const nimm = (schritte) => {
     const neu = schritte.reduce(wende, eingabe);
-    if (!istLeer(neu) && !planeAblauf({ ...neu, regeln: { ...neu.regeln, pufferAnteil: 0 } }).ok) return false;
+    // Puffer und „Vorarbeit fertig“ gibt es nur, wo Platz ist: Ob es aufgeht, hängt nicht daran.
+    if (!istLeer(neu) && !planeAblauf({ ...neu, regeln: { ...neu.regeln, pufferAnteil: 0, vorarbeitFertigMinuten: 0 } }).ok) return false;
     auswege.push({ schritte, eingabe: neu });
     return true;
   };

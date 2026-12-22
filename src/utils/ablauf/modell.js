@@ -4,7 +4,7 @@
  */
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
 import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
-import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, stufeVon, VORHEIZ_REGEL, wartetGekuehlt } from './regeln';
+import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, istVorarbeit, stufeVon, VORHEIZ_REGEL, wartetGekuehlt } from './regeln';
 
 const TAG = 1440;
 // Ohne Angabe darf der Plan so weit zurückreichen: doppelt so lange wie das längste Gericht und drei Tage dazu.
@@ -348,12 +348,13 @@ function planeAufwaermen(abschnitte, regeln, art) {
 /**
  * Lässt das Aufwärmen weg, wo nichts kalt wird: Zwischen Fertigwerden und Weiterverarbeiten liegt nicht mehr als `kurz`.
  * @param {(id: string) => {von: number, bis: number}} zeitVon - aus einem fertigen Plan
+ * @param {Set<string>} [bleibt] - ids, die trotzdem stehen bleiben
  * @returns {{modell: object, weg: Set<string>}} `weg`: ids der weggelassenen Abschnitte
  */
-export function ohneUnnoetigesAufwaermen(modell, regeln, zeitVon) {
+export function ohneUnnoetigesAufwaermen(modell, regeln, zeitVon, bleibt = new Set()) {
   const danach = werBraucht(modell.abschnitte);
   const ersatz = new Map();
-  for (const w of modell.abschnitte.filter((s) => s.waermt)) {
+  for (const w of modell.abschnitte.filter((s) => s.waermt && !bleibt.has(s.id))) {
     const weiter = [...danach.get(w.id).map((x) => zeitVon(x.id).von), ...(w.serviert === null ? [] : [w.serviert])];
     if (Math.max(...weiter) - zeitVon(w.waermt).bis <= regeln.stufenMinuten.kurz) ersatz.set(w.id, w);
   }
@@ -377,8 +378,9 @@ export function ohneUnnoetigesAufwaermen(modell, regeln, zeitVon) {
  * @param {object} regeln - vollständige Regeln (regelnMit)
  * @param {{aufwaermen?: ('immer'|'warm'|'offen')}} [optionen] - siehe planeAufwaermen
  * @returns {{abschnitte: Array<object>, gerichte: Array<{gang: ?string, daten: object}>, nacht: Array, tisch: Array,
- *   fruehestens: number, kannKaltWerden: boolean}|{fehler: string}} `gerichte` samt verlinkten Rezepten, dort ist
- *   `gang` null; `kannKaltWerden`: Es gibt etwas, das vielleicht aufgewärmt werden muss
+ *   fruehestens: number, kannKaltWerden: boolean, vorarbeitBis: ?number}|{fehler: string}} `gerichte` samt verlinkten
+ *   Rezepten, dort ist `gang` null; `kannKaltWerden`: Es gibt etwas, das vielleicht aufgewärmt werden muss;
+ *   `vorarbeitBis`: Bis dahin soll alles vorbereitet sein (`vorarbeitFertigMinuten`), null ohne diesen Wunsch
  */
 export function baueModell({ gaenge, verlinkt = [], fruehestens }, regeln, { aufwaermen = 'immer' } = {}) {
   const fehler = eingabeFehler(gaenge, verlinkt);
@@ -399,7 +401,9 @@ export function baueModell({ gaenge, verlinkt = [], fruehestens }, regeln, { auf
   const dauer = ({ abschnitte: profil }) => profil.reduce((summe, abschnitt) => summe + abschnitt.minuten, 0);
   const laengstes = Math.max(...gerichte.map(({ daten, rezepte }) =>
     verlinkt.filter(({ id }) => rezepte.has(id)).reduce((summe, rezept) => summe + dauer(rezept), dauer(daten))));
-  const vorlauf = Math.min(...gaenge.map((gang) => gang.beginn)) - 2 * laengstes - VORLAUF_TAGE * TAG;
+  const serviert = new Set(gaenge.map((gang) => gang.beginn));
+  const erstes = Math.min(...serviert);
+  const vorlauf = erstes - 2 * laengstes - VORLAUF_TAGE * TAG;
   const ab = Number.isFinite(fruehestens) ? Math.max(vorlauf, Math.ceil(fruehestens)) : vorlauf;
   return {
     abschnitte,
@@ -408,5 +412,6 @@ export function baueModell({ gaenge, verlinkt = [], fruehestens }, regeln, { auf
     tisch: tischZeiten(gaenge, regeln),
     fruehestens: ab,
     kannKaltWerden,
+    vorarbeitBis: regeln.vorarbeitFertigMinuten > 0 && serviert.size > 1 && abschnitte.some(istVorarbeit) ? erstes - regeln.vorarbeitFertigMinuten : null,
   };
 }

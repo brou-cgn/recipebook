@@ -197,6 +197,14 @@ describe('Aufwärmen', () => {
     expect(allein.hinweise).toEqual([]);
   });
 
+  it('bleibt stehen, wo sein Griff eine Arbeit unterbricht, deren Ergebnis keine Minute warten darf', () => {
+    // Fiele der Griff weg, stünde der Teig mit rohem Ei eine Minute vor dem Ofen: Der Prüfer lehnte den Plan ab.
+    const teig = [ab('t1', 'Teig mit Ei rühren', 10, 'hand', [], 0, { stufe: 'sofort', empfindlich: ['ei'] }), ab('t2', 'Backen', 10, 'ofen200', ['t1'], 5, { stufe: 'sofort' })];
+    const mitTeig = plane(abend({ a: suppe(heiss), t: teig }));
+    expect(mitTeig.ok).toBe(true);
+    expect(zeile(mitTeig, 't.t1').bis).toBe(zeile(mitTeig, 't.t2').von);
+  });
+
   it('entfällt, wo der nächste Abschnitt selbst auf dem Herd steht', () => {
     const weiter = [ab('a1', 'Suppe kochen', 20, 'hand+herd', [], 5, heiss), ab('a2', 'Aufkochen', 5, 'hand+herd', ['a1'], 5)];
     expect(plane(abend({ a: weiter, b: VON_19_BIS_19_50 })).zeilen.some(({ art }) => art === 'aufwaermen')).toBe(false);
@@ -219,5 +227,77 @@ describe('Aufwärmen', () => {
     const plan3 = planeAblauf(voll);
     expect(plan3.ok && plan3.zeilen.some(({ art }) => art === 'aufwaermen')).toBe(false);
     expect(nachgeprueft({ ...eingabe, regeln: { ...eingabe.regeln, herdplatten: 0 } }, plan, () => {})).toContain('herd');
+  });
+});
+
+describe('Vorarbeit fertig', () => {
+  const kuehl = { stufe: 'kuehl' };
+  const sofort = { stufe: 'sofort' };
+  const salat = [ab('s1', 'Salat putzen', 15, 'hand', [], 5, kuehl), ab('s2', 'Anmachen', 5, 'hand', ['s1'], 5, sofort)];
+  const curry = [ab('c1', 'Gemüse schneiden', 20, 'hand', [], 5, kuehl), ab('c2', 'Braten', 10, 'hand+herd', ['c1'], 5, sofort)];
+  /** Vorspeise um 19, Hauptgang um 20 Uhr: Bis 18 Uhr soll alles vorbereitet sein. */
+  const menue = ({ hauptgang = curry, beginn = '19:00', regeln, ...mehr } = {}) => ({
+    gaenge: [
+      { id: 'v', art: 'vorspeise', beginn: uhr(beginn), gerichte: [gericht('salat', salat)] },
+      { id: 'h', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [gericht('curry', hauptgang)] },
+    ],
+    regeln: { pufferAnteil: 0, ...regeln },
+    ...mehr,
+  });
+  const OHNE = { regeln: { vorarbeitFertigMinuten: 0 } };
+  const FERTIG = { art: 'vorarbeit_fertig', bis: uhr('18:00') };
+  const fertig = (plan) => plan.hinweise.filter(({ art }) => art === 'vorarbeit_fertig');
+
+  it('eine Stunde vor dem ersten Gang ist alles vorbereitet, und der Plan sagt es', () => {
+    const plan = plane(menue());
+    expect(['salat.s1', 'curry.c1'].map((wen) => zeile(plan, wen).bis <= uhr('18:00'))).toEqual([true, true]);
+    expect(fertig(plan)).toEqual([FERTIG]);
+    const ohne = plane(menue(OHNE));
+    expect(zeile(ohne, 'salat.s1').bis).toBeGreaterThan(uhr('18:00'));
+    expect(fertig(ohne)).toEqual([]);
+  });
+
+  it('auch der Puffer ist dann vorbei', () => {
+    const plan = plane(menue({ regeln: { pufferAnteil: 0.3 } }));
+    const arbeiten = ['salat.s1', 'curry.c1'].map((wen) => zeile(plan, wen));
+    expect(arbeiten.map(({ puffer }) => puffer)).toEqual([5, 6]);
+    expect(arbeiten.every(({ bis, puffer }) => bis + puffer <= uhr('18:00'))).toBe(true);
+    expect(fertig(plan)).toEqual([FERTIG]);
+  });
+
+  it('was allein läuft, hat dann nur begonnen', () => {
+    const plan = plane(menue({ hauptgang: [ab('c1', 'Schmoren', 90, 'ofen150', [], 5, { stufe: 'vortag' }), ab('c2', 'Aufschneiden', 5, 'hand', ['c1'], 5, sofort)] }));
+    expect(zeile(plan, 'curry.c1').von).toBeLessThan(uhr('18:00'));
+    expect(zeile(plan, 'curry.c1').bis).toBeGreaterThan(uhr('18:00'));
+    expect(fertig(plan)).toEqual([FERTIG]);
+  });
+
+  it('geht es so nicht auf, plant er wie ohne die Regel', () => {
+    const spaet = { fruehestens: uhr('17:50') };
+    const plan = plane(menue(spaet));
+    expect(plan.ok).toBe(true);
+    expect(plan).toEqual(planeAblauf(menue({ ...spaet, ...OHNE })));
+  });
+
+  it('gilt nicht, wenn nur einmal serviert wird: Das kommt frisch auf den Tisch', () => {
+    const zusammen = { beginn: '20:00' };
+    expect(plane(menue(zusammen))).toEqual(planeAblauf(menue({ ...zusammen, ...OHNE })));
+  });
+
+  it('fehlt irgendwo die Stufe, verspricht der Plan nichts', () => {
+    const plan = plane(menue({ hauptgang: [curry[0], { ...curry[1], stufe: undefined }] }));
+    expect(zeile(plan, 'curry.c1').bis).toBeLessThanOrEqual(uhr('18:00'));
+    expect(fertig(plan)).toEqual([]);
+  });
+
+  it('der Prüfer glaubt es nur, wenn es stimmt', () => {
+    const eingabe = menue();
+    const plan = plane(eingabe);
+    const spaeter = (p) => schiebe(zeile(p, 'curry.c1'), uhr('18:20') - zeile(p, 'curry.c1').von);
+    expect(nachgeprueft(eingabe, plan, spaeter)).toEqual(['vorarbeit']);
+    // Ohne das Versprechen ist derselbe Plan gültig: Die Regel ist ein Wunsch.
+    expect(nachgeprueft(eingabe, plan, (p) => { spaeter(p); p.hinweise = p.hinweise.filter(({ art }) => art !== 'vorarbeit_fertig'); })).toEqual([]);
+    expect(nachgeprueft(eingabe, plan, (p) => { p.hinweise.find(({ art }) => art === 'vorarbeit_fertig').bis += 30; })).toEqual(['vorarbeit']);
+    expect(nachgeprueft(menue({ hauptgang: [curry[0], { ...curry[1], stufe: undefined }] }), plan, () => {})).toEqual(['vorarbeit']);
   });
 });

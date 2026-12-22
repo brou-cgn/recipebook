@@ -3,8 +3,12 @@
  * Begründung. Ohne Urteil darf er bei höchstens 1 % bleiben.
  */
 import { findeAuswege } from './auswege';
+import { findeUnmoeglichenTeil, zaehleGriffe } from './begruendung';
+import { baueModell } from './modell';
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
+import { regelnMit } from './regeln';
+import { sucheInAnlaeufen } from './suche';
 import { eingebaut, mitStufen, mitVerlinkten, zufallsmenue } from './__fixtures__/zufallsmenue';
 
 const MENUES = 1000;
@@ -93,7 +97,7 @@ it('kommt zum selben Urteil, ob ein Rezept verlinkt oder fest eingebaut ist', ()
 }, 60000);
 
 it(`liefert auch mit Wartestufen bei ${MENUES} zufälligen Menüs nie einen ungültigen Plan`, () => {
-  const zahl = { plan: 0, absage: 0, ohneUrteil: 0, kalt: 0, aufgewaermt: 0 };
+  const zahl = { plan: 0, absage: 0, ohneUrteil: 0, kalt: 0, aufgewaermt: 0, vorarbeitFertig: 0 };
   for (let nummer = 1; nummer <= MENUES; nummer++) {
     // Jedes vierte mit verlinkten Rezepten und „am Vortag kochen“
     const menue = mitStufen(nummer % 4 === 0 ? mitVerlinkten(nummer) : zufallsmenue(nummer), nummer);
@@ -102,6 +106,7 @@ it(`liefert auch mit Wartestufen bei ${MENUES} zufälligen Menüs nie einen ung�
       zahl.plan++;
       if (plan.hinweise.some(({ art }) => art === 'kalt_stellen')) zahl.kalt++;
       if (plan.zeilen.some(({ art }) => art === 'aufwaermen')) zahl.aufgewaermt++;
+      if (plan.hinweise.some(({ art }) => art === 'vorarbeit_fertig')) zahl.vorarbeitFertig++;
       const verstoesse = pruefePlan({ ...menue, zeilen: plan.zeilen, hinweise: plan.hinweise });
       if (verstoesse.length > 0) throw new Error(`Menü ${nummer}: ${JSON.stringify(verstoesse)}`);
       continue;
@@ -117,5 +122,21 @@ it(`liefert auch mit Wartestufen bei ${MENUES} zufälligen Menüs nie einen ung�
   expect(zahl.absage).toBeGreaterThan(200);
   expect(zahl.kalt).toBeGreaterThan(200);
   expect(zahl.aufgewaermt).toBeGreaterThan(50);
+  expect(zahl.vorarbeitFertig).toBeGreaterThan(zahl.plan * 0.8);
   expect(zahl.ohneUrteil).toBeLessThanOrEqual(MENUES / 100);
+}, 60000);
+
+it('sagt nur dann nach einem kurzen Blick ab, wenn auch die Suche keinen Plan findet', () => {
+  let sicher = 0;
+  for (let nummer = 1; nummer <= 400; nummer++) {
+    const menue = nummer % 2 === 0 ? mitVerlinkten(nummer) : mitStufen(zufallsmenue(nummer), nummer);
+    const regeln = regelnMit(menue.regeln);
+    const [modell, leichter] = ['immer', 'offen'].map((aufwaermen) => baueModell(menue, regeln, { aufwaermen }));
+    if (!findeUnmoeglichenTeil(leichter, regeln, zaehleGriffe(modell.abschnitte))?.sicher) continue;
+    sicher++;
+    const folie = new Set(modell.abschnitte.filter((s) => s.folieMoeglich).map((s) => s.id));
+    const locker = new Set(modell.abschnitte.map((s) => s.id));
+    if (sucheInAnlaeufen(modell, regeln, { folie, locker, anlaeufe: 2 }).zeiten) throw new Error(`Menü ${nummer} geht doch auf`);
+  }
+  expect(sicher).toBeGreaterThan(100);
 }, 60000);

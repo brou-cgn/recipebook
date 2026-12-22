@@ -63,6 +63,7 @@ const zeige = async (menue = menu, props, optionen) => {
 const knopf = (name) => screen.getByRole('button', { name });
 const tippe = (name) => act(async () => { fireEvent.click(typeof name === 'string' ? knopf(name) : name); });
 const fenster = () => screen.getByRole('dialog', { name: 'Ablauf' });
+const ueberschriften = () => within(fenster()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
 const gespeichert = () => saveMenuAblauf.mock.calls[saveMenuAblauf.mock.calls.length - 1][1];
 const breite = (px) => {
   Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: px });
@@ -113,6 +114,24 @@ describe('Ablauf des Abends am Menü', () => {
       expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
       expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
       expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 2, personen: 1, rechenTage: { '2026-12-22': 1 } }));
+    });
+
+    it('ist die Vorarbeit eine Stunde vor dem ersten Gang getan, steht das über dem Plan', async () => {
+      const mitStufen = (id) => abschnitte[id].map((abschnitt, i) => ({ ...abschnitt, stufe: i === 0 ? 'kuehl' : 'kurz' }));
+      profile = new Map(['a', 'b'].map((id) => [id, { teil: 'ki', abschnitte: mitStufen(id) }]));
+      await zeige();
+      await tippe('Ablauf planen');
+      expect(await within(fenster()).findByText('Bis 18:30 Uhr ist die Vorarbeit getan. Danach kommen nur noch die letzten Schritte.')).toBeInTheDocument();
+      expect(gespeichert().hinweise).toContainEqual({ art: 'vorarbeit_fertig', bis: 1110 });
+      expect(ueberschriften()).toEqual(['Als Nächstes', 'Samstag, 9. Januar', 'Vor dem ersten Gang', 'Nach dem ersten Gang']);
+    });
+
+    it('steht der Tag schon in der Spalte davor, heißt die nächste bei nur einem Gang „Vor dem Essen“', async () => {
+      profile = new Map([['a', { teil: 'ki', abschnitte: [ab('a1', 'Rühren', 20, 'hand', [], 5), ab('a2', 'Kühlen', 180, 'kalt', ['a1'], 5), ab('a3', 'Anrichten', 5, 'hand', ['a2'], 5)] }]]);
+      await zeige({ ...menu, sections: menu.sections.slice(0, 1), gangZeiten: zeiten.slice(0, 1) });
+      await tippe('Ablauf planen');
+      expect(await within(fenster()).findByText('Kochen bis zum Essen')).toBeInTheDocument();
+      expect(ueberschriften()).toEqual(['Als Nächstes', 'Samstag, 9. Januar', 'Vor dem Essen']);
     });
 
     it('ohne Uhrzeiten fragt er zuerst danach und plant nach dem Speichern weiter', async () => {

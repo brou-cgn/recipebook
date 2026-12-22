@@ -5,10 +5,10 @@
  * stehen nur Kennungen und Minuten.
  */
 import { HEISSE_GERAETE } from '../ablaufprofil/schema';
-import { begruende } from './begruendung';
+import { begruende, findeUnmoeglichenTeil, zaehleGriffe } from './begruendung';
 import { baueModell, ofenAbstand, ohneUnnoetigesAufwaermen, vertragenSich } from './modell';
 import { pruefePlan } from './pruefer';
-import { PLATZ_REGEL, regelnMit } from './regeln';
+import { istVorarbeit, PLATZ_REGEL, regelnMit } from './regeln';
 import { sucheInAnlaeufen } from './suche';
 
 const wartezeit = (s, modell, zeiten) => {
@@ -27,17 +27,26 @@ const KNOTEN_AUFBAU = 40;
 /**
  * Sucht einen Plan mit so wenig Ausnahmen wie möglich: erst streng nach Profil, dann Ruhen in Folie statt im
  * Ofen, dann einzelne Ergebnisse, die etwas länger warten. Ausnahmen, ohne die es auch geht, fallen weg.
+ * Mit `gruendlich` probiert er am Ende alle Möglichkeiten, sonst bleibt es bei kurzen Anläufen.
  */
-function loese(modell, regeln) {
-  const suche = (folie, locker, optionen) =>
-    ({ ...sucheInAnlaeufen(modell, regeln, { folie: new Set(folie), locker: new Set(locker), ...optionen }), folie, locker });
+function loese(modell, regeln, gruendlich = true) {
+  const sucheMit = (vorarbeit, folie, locker, optionen) =>
+    ({ ...sucheInAnlaeufen(modell, regeln, { folie: new Set(folie), locker: new Set(locker), vorarbeit, ...optionen }), folie, locker, vorarbeit });
+  // Dass die Vorarbeit vor dem Essen fertig ist, ist nur ein Wunsch: ein kurzer Anlauf damit, sonst ohne.
+  const suche = (folie, locker, optionen) => {
+    if (modell.vorarbeitBis === null) return sucheMit(false, folie, locker, optionen);
+    const mit = sucheMit(true, folie, locker, { anlaeufe: 1 });
+    if (mit.zeiten) return mit;
+    const ohne = sucheMit(false, folie, locker, optionen);
+    return { ...ohne, knoten: mit.knoten + ohne.knoten };
+  };
   const kannFolie = modell.abschnitte.filter((s) => s.folieMoeglich).map((s) => s.id);
   const kannWarten = modell.abschnitte.filter((s) => s.wartenLocker > s.warten).map((s) => s.id);
 
   const ausnahmen = kannFolie.length + kannWarten.length > 0;
-  const streng = suche([], [], ausnahmen ? { anlaeufe: ANLAEUFE_STRENG } : { gruendlich: true });
+  const streng = suche([], [], ausnahmen ? { anlaeufe: ANLAEUFE_STRENG } : { gruendlich });
   if (streng.zeiten || !ausnahmen) return streng;
-  const alles = suche(kannFolie, kannWarten, { gruendlich: true });
+  const alles = suche(kannFolie, kannWarten, { gruendlich });
   if (!alles.zeiten) return alles;
 
   let beste = alles;
@@ -75,7 +84,7 @@ function unmoeglich(modell, regeln) {
  */
 function gibPuffer(modell, regeln, loesung) {
   if (!(regeln.pufferAnteil > 0)) return loesung;
-  const optionen = { folie: new Set(loesung.folie), locker: new Set(loesung.locker) };
+  const optionen = { folie: new Set(loesung.folie), locker: new Set(loesung.locker), vorarbeit: loesung.vorarbeit };
   let beste = { ...loesung, puffer: new Map() };
   let knoten = KNOTEN_PUFFER;
   const versuche = (liste, anteil) => {
@@ -104,19 +113,24 @@ function gibPuffer(modell, regeln, loesung) {
   return beste;
 }
 
-/** Streicht Aufwärmen, das niemand braucht. Hat ein Griff dafür eine Arbeit unterbrochen, wird die Minute zu Puffer. */
+/**
+ * Streicht Aufwärmen, das niemand braucht. Hat ein Griff dafür eine Arbeit unterbrochen, wird die Minute zu Puffer.
+ * Darf deren Ergebnis nicht so lange stehen (Teig mit rohem Ei), bleibt das Aufwärmen im Plan.
+ */
 function streicheAufwaermen(modell, regeln, loesung) {
-  const { modell: neu, weg } = ohneUnnoetigesAufwaermen(modell, regeln, (id) => loesung.zeiten.get(id));
+  const zeitVon = (id) => loesung.zeiten.get(id);
+  const minutenFrei = (id, weg) => loesung.griffe.filter((griff) => griff.unterbricht === id && weg.has(griff.abschnitt)).length * regeln.griffMinuten;
+  const { weg: unnoetig } = ohneUnnoetigesAufwaermen(modell, regeln, zeitVon);
+  const zuKnapp = new Set(modell.abschnitte
+    .filter((s) => wartezeit(s, modell, loesung.zeiten) + (loesung.puffer?.get(s.id) ?? 0) + minutenFrei(s.id, unnoetig) > s.sicherBis).map((s) => s.id));
+  const bleibt = new Set(loesung.griffe.filter((griff) => zuKnapp.has(griff.unterbricht)).map((griff) => griff.abschnitt));
+  const { modell: neu, weg } = ohneUnnoetigesAufwaermen(modell, regeln, zeitVon, bleibt);
   if (weg.size === 0) return { modell, loesung };
-  const puffer = new Map(loesung.puffer);
-  for (const griff of loesung.griffe) {
-    if (weg.has(griff.abschnitt) && griff.unterbricht) puffer.set(griff.unterbricht, (puffer.get(griff.unterbricht) ?? 0) + regeln.griffMinuten);
-  }
   return {
     modell: neu,
     loesung: {
       ...loesung,
-      puffer,
+      puffer: new Map(modell.abschnitte.map((s) => [s.id, (loesung.puffer?.get(s.id) ?? 0) + minutenFrei(s.id, weg)]).filter(([, minuten]) => minuten > 0)),
       zeiten: new Map([...loesung.zeiten].filter(([id]) => !weg.has(id))),
       griffe: loesung.griffe.filter((griff) => !weg.has(griff.abschnitt)),
     },
@@ -282,6 +296,10 @@ function baueHinweise(modell, regeln, { zeiten, folie }) {
   for (const s of modell.abschnitte) {
     for (const rezept of s.rezepte) if (!imPlan.has(rezept)) hinweise.push({ art: 'verlinktes_rezept', ...wer(s), rezept, bis: zeiten.get(s.id).von });
   }
+  // Ging der Wunsch auf? Nur wenn jeder Abschnitt eine Stufe hat, ist klar, was Vorarbeit ist.
+  const { vorarbeitBis } = modell;
+  const getan = (s) => (s.person ? zeiten.get(s.id).frei : zeiten.get(s.id).von + regeln.griffMinuten) <= vorarbeitBis;
+  if (vorarbeitBis !== null && modell.abschnitte.every((s) => s.stufe && (!istVorarbeit(s) || getan(s)))) hinweise.push({ art: 'vorarbeit_fertig', bis: vorarbeitBis });
   return hinweise;
 }
 
@@ -310,18 +328,20 @@ export function planeAblauf({ gaenge, verlinkt, fruehestens, regeln: abweichend 
   let modell = baue('immer');
   if (modell.fehler) return { ok: false, ...modell };
 
-  let loesung = loese(modell, regeln);
+  // Ohne Aufwärmen gerechnet ist es leichter: Geht es auch so nicht, ist es bewiesen.
+  const leichter = modell.kannKaltWerden ? baue('offen') : modell;
+  // Geht schon ein Teil nicht, lohnt die lange Suche nicht: kurz nachsehen, ob die übrigen Gerichte doch helfen.
+  const teil = findeUnmoeglichenTeil(leichter, regeln, zaehleGriffe(modell.abschnitte));
+  let loesung = teil?.sicher ? { zeiten: null } : loese(modell, regeln, !teil);
   if (!loesung.zeiten) {
-    // Ohne Aufwärmen gerechnet ist es leichter: Geht es auch so nicht, ist es bewiesen. Sonst hilft vielleicht, dass
-    // alles so spät fertig wird, dass es warm bleibt.
-    const leichter = modell.kannKaltWerden ? baue('offen') : modell;
-    const bewiesen = modell.kannKaltWerden ? unmoeglich(leichter, regeln) : loesung.bewiesen;
+    const bewiesen = Boolean(teil) || (modell.kannKaltWerden ? unmoeglich(leichter, regeln) : loesung.bewiesen);
+    // Sonst hilft vielleicht, dass alles so spät fertig wird, dass es warm bleibt.
     if (modell.kannKaltWerden && !bewiesen) {
       modell = baue('warm');
       loesung = loese(modell, regeln);
     }
     if (!loesung.zeiten) {
-      const konflikte = begruende(leichter, regeln, bewiesen);
+      const konflikte = begruende(leichter, regeln, bewiesen, teil?.gerichte);
       return { ok: false, bewiesen: bewiesen || konflikte.length > 0, konflikte };
     }
   }

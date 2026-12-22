@@ -11,7 +11,7 @@
  * Eine Bedingung („Kante“) ist `[u, v, c]` und heißt: u höchstens c Minuten nach v.
  */
 import { ofenAbstand, vertragenSich } from './modell';
-import { PLATZ_REGEL } from './regeln';
+import { istVorarbeit, PLATZ_REGEL } from './regeln';
 
 const UNBEGRENZT = 1e8;
 const NULLPUNKT = [0, 0];
@@ -27,6 +27,8 @@ const KNOTEN_MAX = 2000;
 const STREUUNG_MINUTEN = 30;
 const ANLAEUFE = 5;
 const KNOTEN_JE_ANLAUF = 100;
+// Auch ohne Umweg braucht ein großes Menü mehr: meist zwei bis fünf Entscheidungen je Abschnitt, bis zu acht.
+const KNOTEN_JE_ABSCHNITT = 8;
 // Die gründliche Suche hängt längere an. Ein volles Festmenü zu zweit mit verlinkten Rezepten fand sonst oft keinen Plan.
 const LANGE_ANLAEUFE = 5;
 const KNOTEN_JE_LANGEM_ANLAUF = 300;
@@ -43,9 +45,11 @@ const nach = (p, q, abstand) => [p[0], q[0], q[1] - p[1] - abstand];
  * @param {Set<string>} [optionen.folie] - Abschnitte, die statt im ausgeschalteten Ofen in Folie ruhen
  * @param {Set<string>} [optionen.locker] - Abschnitte, deren Ergebnis etwas länger warten darf
  * @param {Map<string, number>} [optionen.puffer] - Minuten, um die eine Handarbeit länger dauern darf, je Abschnitt
+ * @param {boolean} [optionen.vorarbeit] - Vorarbeit ist bis `modell.vorarbeitBis` getan
  * @param {Set<string>} [optionen.ohne] - Regeln, die nicht gelten (REGEL_ARTEN), für die Begründung
  * @param {Set<string>} [optionen.stumm] - Abschnitte, die weder Hände noch Gerät brauchen, für die Begründung
  * @param {Set<string>} [optionen.geduldig] - Abschnitte, deren Ergebnis beliebig lange wartet (ohne Fristen), für die Begründung
+ * @param {number} [optionen.fremdeGriffe] - so viele Griffe, die hier fehlen, könnten eine Arbeit noch verlängern, für die Begründung
  * @param {number} [optionen.variante] - andere Reihenfolge der Entscheidungen; gleiche Zahl, gleiches Ergebnis
  * @param {number} [optionen.knotenMax] - so viele Entscheidungen höchstens
  * @returns {{zeiten: ?Map<string, {von: number, bis: number}>, griffe: Array, bewiesen: boolean, knoten: number}}
@@ -61,9 +65,11 @@ function bereiteSuche(modell, regeln, {
   folie = new Set(),
   locker = new Set(),
   puffer = new Map(),
+  vorarbeit = false,
   ohne = new Set(),
   stumm = new Set(),
   geduldig = new Set(),
+  fremdeGriffe = 0,
 }) {
   const { abschnitte } = modell;
   const griffMinuten = regeln.griffMinuten;
@@ -121,8 +127,10 @@ function bereiteSuche(modell, regeln, {
   for (const s of abschnitte) {
     const a = beginn.get(s.id);
     const e = ende.get(s.id);
-    if (e[0] !== a[0]) immer.push(nach(a, e, dauer(s)), nach(e, a, -(dauer(s) + griffe.length * griffMinuten)));
+    if (e[0] !== a[0]) immer.push(nach(a, e, dauer(s)), nach(e, a, -(dauer(s) + (griffe.length + fremdeGriffe) * griffMinuten)));
     if (s.serviert !== null) immer.push(nach(e, NULLPUNKT, -s.serviert), nach(NULLPUNKT, e, s.serviert - wartet(s)));
+    // Was allein läuft, muss dann nur begonnen haben.
+    if (vorarbeit && istVorarbeit(s)) immer.push(nach(s.person ? e : [a[0], a[1] + griffMinuten], NULLPUNKT, -modell.vorarbeitBis));
     if (s.spaetestens !== null && gilt('vortag')) immer.push(nach(e, NULLPUNKT, -s.spaetestens));
     for (const id of s.nach) immer.push(nach(ende.get(id), a, 0), nach(a, ende.get(id), -wartet(nachId.get(id))));
     if (gilt('vorlauf')) immer.push(nach(NULLPUNKT, a, modell.fruehestens));
@@ -184,19 +192,6 @@ function bereiteSuche(modell, regeln, {
         }
       }
     }
-    if (regeln.personen === 2) {
-      // Von je drei Arbeiten müssen zwei nacheinander laufen. Ab drei Personen lohnt die Vorausschau nicht mehr.
-      const paare = arbeiten.map((x, i) => arbeiten.slice(0, i).map((y) => {
-        const antworten = reihenfolge(x, y, 0);
-        return antworten.some(([kante]) => erzwungen(wurzel, kante)) ? null : antworten.filter(([kante]) => moeglich(wurzel, kante));
-      }));
-      for (let x = 0; x < arbeiten.length; x++) {
-        for (let y = 0; y < x; y++) {
-          if (!paare[x][y]) continue;
-          for (let z = 0; z < y; z++) if (paare[x][z] && paare[y][z]) fragen.push([...paare[x][y], ...paare[x][z], ...paare[y][z]]);
-        }
-      }
-    }
     for (const g of griffe) {
       for (const s of arbeiten) {
         const a = beginn.get(s.id);
@@ -234,6 +229,48 @@ function bereiteSuche(modell, regeln, {
       if (u !== v && D[v * N + u] > c) schon = 1;
     }
     return schon;
+  };
+
+  // --- Zu zweit: Von je drei Arbeiten müssen zwei nacheinander laufen. Ab drei Personen lohnt die Vorausschau nicht ---
+  // Das wären in einem Festmenü 6.000 Streitfragen. Eng wird es aber erst, wo sich zwei Arbeiten überlappen müssen,
+  // deshalb merkt sich die Suche nur je Paar, ob x noch vor y passt: 0 = geht nicht mehr, 1 = noch offen, 2 = gilt schon.
+  const zuZweit = regeln.personen === 2 && gilt('haende') ? arbeiten : [];
+  const P = zuZweit.length;
+  const vorher = new Int8Array(P * P);
+  const paarVon = Int32Array.from(zuZweit, (s) => ende.get(s.id)[0]);
+  const paarZu = Int32Array.from(zuZweit, (s) => beginn.get(s.id)[0]);
+  const paarSpielraum = Int32Array.from(zuZweit, (s) => -ende.get(s.id)[1]);
+  /** „x vor y“ als Bedingung */
+  const xVorY = (x, y) => [paarVon[x], paarZu[y], paarSpielraum[x]];
+  const schauePaareAn = (D) => {
+    for (let x = 0; x < P; x++) {
+      for (let y = 0; y < P; y++) {
+        if (x === y) continue;
+        const [u, v, c] = [paarVon[x], paarZu[y], paarSpielraum[x]];
+        if (D[u * N + v] + c < 0) vorher[x * P + y] = 0;
+        else vorher[x * P + y] = D[v * N + u] <= c ? 2 : 1;
+      }
+    }
+  };
+  /** Muss sich eine Arbeit mit zwei anderen überlappen, laufen diese beiden nacheinander. */
+  const folgereDreier = (D) => {
+    schauePaareAn(D);
+    let neu = false;
+    for (let x = 0; x < P; x++) {
+      const zugleich = [];
+      for (let y = 0; y < P; y++) if (y !== x && vorher[x * P + y] === 0 && vorher[y * P + x] === 0) zugleich.push(y);
+      for (const [i, y] of zugleich.entries()) {
+        for (const z of zugleich.slice(0, i)) {
+          const yz = vorher[y * P + z];
+          const zy = vorher[z * P + y];
+          if (yz === 0 && zy === 0) return null;
+          if (yz === 2 || zy === 2 || (yz === 1 && zy === 1)) continue;
+          if (!setze(D, yz === 1 ? xVorY(y, z) : xVorY(z, y))) return null;
+          neu = true;
+        }
+      }
+    }
+    return neu;
   };
 
   const griffFrage = new Uint8Array(fragen.length);
@@ -282,6 +319,9 @@ function bereiteSuche(modell, regeln, {
         stand[i] = griffFrage[i] && letzte === ANTWORT_INNEN ? INNEN : 0;
         neu = true;
       }
+      const dreier = folgereDreier(D);
+      if (dreier === null) return false;
+      neu ||= dreier;
       // Jeder Griff, der eine Arbeit unterbricht, verlängert sie.
       for (const s of arbeiten) {
         const nummern = griffFragen.get(s.id);
@@ -290,7 +330,7 @@ function bereiteSuche(modell, regeln, {
         const a = beginn.get(s.id);
         const e = ende.get(s.id);
         const kuerzest = nach(a, e, dauer(s) + sicher * griffMinuten);
-        const laengst = nach(e, a, -(dauer(s) + (sicher + offen) * griffMinuten));
+        const laengst = nach(e, a, -(dauer(s) + (sicher + offen + fremdeGriffe) * griffMinuten));
         if (erzwungen(D, kuerzest) && erzwungen(D, laengst)) continue;
         if (!setze(D, kuerzest) || !setze(D, laengst)) return false;
         neu = true;
@@ -318,6 +358,9 @@ function bereiteSuche(modell, regeln, {
   let variante = 0;
   const streuung = (i) => (variante === 0 ? 0 : (Math.imul((i + 1) * variante, 0x9e3779b1) >>> 0) / 4294967296 * STREUUNG_MINUTEN);
 
+  const dreierNr = (x, y, z) => (x * (x - 1) * (x - 2)) / 6 + (y * (y - 1)) / 2 + z;
+  const bewerte = (werte, nummer) => Math.min(...werte) + Math.max(...werte) / 100 + werte.length * 5 + streuung(nummer);
+
   /** Die engste Streitfrage, die der Plan noch falsch beantwortet. Zuerst die Antwort mit am meisten Luft. */
   const engsteFrage = (D, stand) => {
     let wahl = null;
@@ -339,14 +382,32 @@ function bereiteSuche(modell, regeln, {
       for (let k = 0; k < frage.length; k++) {
         if (maske & (1 << k)) luft.push([Math.min(...frage[k].map(([u, v, c]) => (u === v ? 0 : D[u * N + v]) + c)), k]);
       }
-      const werte = luft.map(([wert]) => wert);
-      const enge = Math.min(...werte) + Math.max(...werte) / 100 + werte.length * 5 + streuung(i);
+      const enge = bewerte(luft.map(([wert]) => wert), i);
       if (enge < engste) {
         engste = enge;
         wahl = { i, luft };
       }
     }
-    if (wahl) return { zweige: wahl.luft.sort((a, b) => b[0] - a[0]).map(([, k]) => antwort(wahl.i, k)) };
+    // Drei Arbeiten zugleich? Die Lage je Paar steht noch von `folgere`.
+    const zugleich = (x, y) => D[paarZu[y]] - D[paarVon[x]] + paarSpielraum[x] < 0 && D[paarZu[x]] - D[paarVon[y]] + paarSpielraum[y] < 0;
+    for (let x = 0; x < P; x++) {
+      const davor = [];
+      for (let y = 0; y < x; y++) {
+        if (!zugleich(x, y)) continue;
+        for (const z of davor) {
+          if (!zugleich(y, z)) continue;
+          const luft = [[x, y], [y, x], [x, z], [z, x], [y, z], [z, y]].filter(([a, b]) => vorher[a * P + b] > 0)
+            .map(([a, b]) => [D[paarVon[a] * N + paarZu[b]] + paarSpielraum[a], xVorY(a, b)]);
+          const enge = bewerte(luft.map(([wert]) => wert), fragen.length + dreierNr(x, y, z));
+          if (enge < engste) {
+            engste = enge;
+            wahl = { luft };
+          }
+        }
+        davor.push(y);
+      }
+    }
+    if (wahl) return { zweige: wahl.luft.sort((a, b) => b[0] - a[0]).map(([, k]) => (wahl.i === undefined ? { kanten: [k] } : antwort(wahl.i, k))) };
     return { unterbricht };
   };
 
@@ -500,8 +561,9 @@ function bereiteSuche(modell, regeln, {
 export function sucheInAnlaeufen(modell, regeln, { anlaeufe = ANLAEUFE, gruendlich = false, ...optionen } = {}) {
   const versuche = bereiteSuche(modell, regeln, optionen);
   let knoten = 0;
-  const grenzen = Array(anlaeufe).fill(KNOTEN_JE_ANLAUF);
-  if (gruendlich) grenzen.push(...Array(LANGE_ANLAEUFE).fill(KNOTEN_JE_LANGEM_ANLAUF), KNOTEN_MAX);
+  const kurz = Math.max(KNOTEN_JE_ANLAUF, KNOTEN_JE_ABSCHNITT * modell.abschnitte.length);
+  const grenzen = Array(anlaeufe).fill(kurz);
+  if (gruendlich) grenzen.push(...Array(LANGE_ANLAEUFE).fill(Math.max(KNOTEN_JE_LANGEM_ANLAUF, kurz)), KNOTEN_MAX);
   for (const [i, grenze] of grenzen.entries()) {
     const ergebnis = versuche(grenze === KNOTEN_MAX ? 0 : i, grenze);
     knoten += ergebnis.knoten;

@@ -497,6 +497,20 @@ describe('Plan im Einzelnen', () => {
 });
 
 describe('Begründung', () => {
+  it('sagt nicht wegen eines Gerichts ab, dem ein anderes hilft', () => {
+    // Allein fehlt dem Risotto eine Minute. Nimmt man beim Anrichten den Reis vom Herd, dauert das Anrichten eine länger.
+    const risotto = gericht('risotto', [ab('r1', 'Rühren', 20, 'hand+herd', [], 5), ab('r2', 'Ruhen', 5, 'ruht', ['r1'], 5), ab('r3', 'Anrichten', 10, 'hand', ['r2'], 5)]);
+    const reis = gericht('reis', [ab('k', 'Reis kochen', 15, 'herd', [], 20)]);
+    const mit = (...gerichte) => ({
+      gaenge: [{ id: 'v', art: 'vorspeise', beginn: uhr('19:30'), gerichte: [] }, { id: 'h', art: 'hauptgang', beginn: uhr('20:16'), gerichte }],
+      regeln: { pufferAnteil: 0 },
+    });
+    expect(plane(mit(risotto))).toMatchObject({ ok: false, bewiesen: true, konflikte: [{ regeln: ['tisch'] }] });
+    const plan = plane(mit(risotto, reis));
+    expect(plan.ok).toBe(true);
+    expect(griffe(plan, 'reis', 'k').map(({ unterbricht }) => unterbricht?.abschnitt)).toContain('r3');
+  });
+
   it('nennt mehrere Gründe, die nichts miteinander zu tun haben', () => {
     const gaenge = [
       { id: 'v', art: 'vorspeise', beginn: uhr('18:00'), gerichte: [gericht('a', [ab('a', 'Backen', 40, 'ofen180', [], 5)]), gericht('b', [ab('a', 'Backen', 40, 'ofen220', [], 5)])] },

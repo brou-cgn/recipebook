@@ -71,15 +71,11 @@ export function hinweisText(hinweis, { t, uhr, dauer, zahl, titelVon }) {
       const gericht = titelVon(hinweis.gericht);
       return gericht ? t('hinweisMenge', { gericht, faktor: zahl(hinweis.faktor) }) : null;
     }
+    case 'vorarbeit_fertig':
+      return t('hinweisVorarbeit', { zeit: uhr(hinweis.bis) });
     default:
       return null;
   }
-}
-
-/** „Reh, Rotkohl und 1 weiteres“ */
-function aufzaehlung(titel, t) {
-  const gezeigt = titel.slice(0, 2).join(', ');
-  return titel.length > 2 ? t('undWeitere', { gerichte: gezeigt, anzahl: titel.length - 2 }) : gezeigt;
 }
 
 /**
@@ -94,8 +90,11 @@ export function blockText(block, werkzeug) {
   if (gang?.erster) titel = t(anzahlGaenge === 1 ? 'bisEssen' : 'bisErsterGang');
   else if (gang) titel = t('gangFertig', { gang: gangName(gang) });
   else {
-    const gerichte = [...new Set(block.schritte.map((schritt) => titelVon(schritt.gericht)).filter(Boolean))];
-    titel = gerichte.length > 0 ? t('vorbereiten', { gerichte: aufzaehlung(gerichte, t) }) : kurz(block.schritte[0].abschnitt);
+    // Mehr als zwei Namen sprengen die Überschrift, sie stehen ohnehin an jedem Schritt.
+    const rezepte = [...new Set(block.schritte.map((schritt) => schritt.gericht))];
+    const namen = rezepte.map(titelVon).filter(Boolean);
+    if (rezepte.length > 2) titel = t('vorarbeitFuer', { anzahl: rezepte.length });
+    else titel = namen.length > 0 ? t('vorbereiten', { gerichte: namen.join(', ') }) : kurz(block.schritte[0].abschnitt);
   }
   const unterzeile = nurText([
     block.arbeit > 0 ? t('handarbeit', { dauer: dauer(block.arbeit) }) : t('keineHandarbeit'),
