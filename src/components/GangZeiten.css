@@ -1,0 +1,94 @@
+/* Uhrzeit je Gang in der Menüansicht (GangZeiten.js). Farben nur über Tokens (src/tokens.css). */
+
+.gang-zeiten-festlegen {
+  margin: 0.5rem 0 1rem;
+}
+
+/* p.gang-zeit bzw. button: mindestens 0-1-1 wegen der pauschalen Textfarben im Dunkelmodus (AGENTS.md) */
+.section-title-row .gang-zeit {
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--color-brand);
+  font-size: 1.1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Der Knopf ist höher als die Überschrift; ohne Ausgleich rückten die Rezeptkarten nach unten */
+.section-title-row .gang-zeit--knopf {
+  margin: -0.5rem 0;
+  padding: 0 0.9rem;
+}
+
+.section-title-row .gang-zeit--fehlt {
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
+
+.menu-detail-body .gang-zeiten-fehler {
+  margin: 0 0 1rem;
+  color: var(--color-bad-text);
+  font-size: 0.95rem;
+}
+
+.gang-zeiten-sheet .gang-zeiten-text {
+  margin: 0 0 0.75rem;
+  color: var(--color-text-body);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.gang-zeiten-liste {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.gang-zeiten-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 56px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.gang-zeiten-sheet .gang-zeiten-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.gang-zeiten-sheet .gang-zeiten-tag {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.gang-zeiten-liste li:last-child .gang-zeiten-zeile {
+  border-bottom: 0;
+}
+
+/* 16 px Schrift: darunter vergrößert iOS die Seite beim Antippen. Breit genug für „07:30 PM“ auf Geräten
+   mit 12-Stunden-Anzeige; das Format des Felds bestimmt das Gerät, nicht die App */
+.gang-zeiten-zeile input {
+  flex-shrink: 0;
+  width: 9rem;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gang-zeiten-zeile input:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
