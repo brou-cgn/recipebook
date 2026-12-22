@@ -708,6 +708,26 @@ const SCREENS = [
     },
   },
   {
+    // Wartestufen zum Gegenlesen in der Diagnose (Abendplaner, Wartestufen PR 2)
+    name: 'rezept-ablauf-stufen',
+    run: async (page, shot) => {
+      const { ki } = ablaufprofilLinsensuppe();
+      const stufen = ['kuehl', 'kuehl', 'sofort', 'vortag', 'vortag'];
+      const abschnitte = ki.abschnitte.map((abschnitt, i) => ({ ...abschnitt, stufe: stufen[i], heissWeiter: i > 2, empfindlich: i === 4 ? ['sahne'] : [] }));
+      await setDoc('ablaufprofile/rezept-linsensuppe', { ki: { ...ki, abschnitte } });
+      try {
+        await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+        await page.getByRole('button', { name: 'Ablauf prüfen' }).click();
+        await page.getByRole('button', { name: 'Diagnose (nur Admins)' }).click();
+        await page.getByRole('button', { name: 'Stufen neu ergänzen' }).scrollIntoViewIfNeeded();
+        await pause(page, 600);
+        await shot();
+      } finally {
+        await deleteDoc('ablaufprofile/rezept-linsensuppe');
+      }
+    },
+  },
+  {
     // Auf dem Handy öffnet der schwebende Knopf das Formular in der Testumgebung nicht zuverlässig
     name: 'rezept-bearbeiten',
     variants: ['desktop-hell', 'desktop-dunkel'],

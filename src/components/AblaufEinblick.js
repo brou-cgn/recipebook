@@ -10,8 +10,9 @@ import './AblaufEinblick.css';
  * schätzen“ trotz Fehlversuch (generateAblaufprofile mit fehlversucheWiederholen, die Function prüft
  * die Rolle), „Neu schätzen“ für eine gültige, aber falsche Schätzung (neuSchaetzen; verwirft auch die
  * Bestätigung, sobald die neue Antwort die Prüfung besteht) und „Für Abnahme kopieren“: Rezept, Schätzung,
- * Bestätigung und Fehlversuch als eine Zeile JSON für die gegengelesenen Profile (PR 4). Deutsch wie der übrige
- * Admin-Bereich.
+ * Bestätigung und Fehlversuch als eine Zeile JSON für die gegengelesenen Profile (PR 4). Dazu die Wartestufe je
+ * Abschnitt zum Gegenlesen und „Stufen ergänzen“, das Minuten, Reihenfolge und Bestätigung nicht anfasst
+ * (ergaenzeAblaufStufen). Deutsch wie der übrige Admin-Bereich.
  */
 
 const FEHLER_TEXT = {
@@ -33,9 +34,23 @@ const FEHLER_TEXT = {
   kuehlschrank: 'Abschnitt im Kühlschrank mit Händen',
   zeit_fehlt: 'Abschnitte kürzer als die Zeit, die ein Schritt nennt',
   keine_schritte: 'Rezept ohne nummerierte Schritte',
+  abschnitte: 'Die KI hat nicht genau die vorhandenen Abschnitte genannt',
 };
 
-const GRUPPE_TEXT = { gefluegel: 'Geflügel', hackfleisch: 'Hackfleisch', fisch: 'Fisch', sahne: 'Sahne', ei: 'rohes Ei' };
+const GRUPPE_TEXT = {
+  gefluegel: 'Geflügel', hackfleisch: 'Hackfleisch', fisch: 'Fisch', sahne: 'Sahne', ei: 'rohes Ei', fleisch: 'Fleisch', raeucherfisch: 'geräucherter Fisch',
+};
+
+const STUFE_TEXT = { sofort: 'sofort', kurz: 'kurz', kuehl: 'kühl', vortag: 'Vortag', haltbar: 'haltbar' };
+
+// Warum „Stufen ergänzen“ nichts geschrieben hat (GRUND in functions/handlers/ablaufprofil.js oder Code des Callables)
+const STUFEN_GRUND_TEXT = {
+  kiUngueltig: 'Die Antwort der KI wurde verworfen, der Ablauf ist unverändert.',
+  kiFehler: 'Der KI-Dienst ist gerade nicht erreichbar.',
+  geaendert: 'Der Ablauf wurde inzwischen geändert. Schließe „Ablauf prüfen“ und öffne es neu.',
+  keinAblauf: 'Es gibt keinen Ablauf, der zum Rezept passt.',
+  tageslimit: 'Das Tageslimit ist erreicht.',
+};
 
 const GERAET_TEXT = { grill: 'Grill', pizzaofen: 'Pizzaofen' };
 
@@ -102,13 +117,21 @@ function Pfeil({ offen }) {
   );
 }
 
-function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuSchaetzen, schaetzt = false }) {
+const stufeText = ({ stufe, heissWeiter, empfindlich = [] }) => [
+  STUFE_TEXT[stufe] || 'ohne Stufe',
+  heissWeiter && 'heiß weiter',
+  ...empfindlich.map((gruppe) => GRUPPE_TEXT[gruppe] || gruppe),
+].filter(Boolean).join(' · ');
+
+function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuSchaetzen, onStufenErgaenzen, stufenFehler = null, aktion = null }) {
   const stand = useMemo(() => einblickStand(dokument, inputHash), [dokument, inputHash]);
   // Offen, wenn der aktuelle Stand verworfen wurde: Dann ist der Grund das Erste, was zählt.
   const [offen, setOffen] = useState(stand.fehlversuchAktuell);
   const [kopierStatus, setKopierStatus] = useState(null);
   const panelId = `ablauf-einblick-${useId().replace(/:/g, '')}`;
   const { ki, autor, fehlversuch } = dokument || {};
+  const abschnitte = stand.teil ? dokument[stand.teil].abschnitte : [];
+  const hatStufen = abschnitte.some(({ stufe }) => stufe);
 
   const kopieren = async () => {
     try {
@@ -169,14 +192,45 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
             </div>
           )}
 
+          {hatStufen && (
+            <>
+              <p className="ablauf-einblick-titel">Wartestufen</p>
+              <dl className="ablauf-einblick-werte ablauf-einblick-stufen" aria-label="Wartestufen">
+                {abschnitte.map((abschnitt) => (
+                  <div className="ablauf-einblick-wert" key={abschnitt.id}>
+                    <dt>{abschnitt.id} {abschnitt.kurz.de}</dt>
+                    <dd>{stufeText(abschnitt)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+
+          {stufenFehler && (
+            <div className="ablauf-einblick-fehlversuch" role="alert">
+              <p className="ablauf-einblick-titel">Stufen nicht ergänzt</p>
+              <p className="ablauf-einblick-zeile">{STUFEN_GRUND_TEXT[stufenFehler.grund] || 'Das hat nicht geklappt. Versuche es später noch einmal.'}</p>
+              {stufenFehler.fehler && (
+                <p className="ablauf-einblick-zeile">
+                  {[fehlerText(stufenFehler.fehler), detailText(stufenFehler)].filter(Boolean).join('. ')}
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="ablauf-einblick-aktionen">
+            {stand.teil && onStufenErgaenzen && (
+              <Button variant="secondary" onClick={onStufenErgaenzen} loading={aktion === 'stufen'} disabled={aktion !== null}>
+                {hatStufen ? 'Stufen neu ergänzen' : 'Stufen ergänzen'}
+              </Button>
+            )}
             {stand.fehlversuchAktuell && !stand.teil && (
-              <Button variant="secondary" onClick={onErneutSchaetzen} loading={schaetzt}>
+              <Button variant="secondary" onClick={onErneutSchaetzen} loading={aktion === 'schaetzen'} disabled={aktion !== null}>
                 Erneut schätzen
               </Button>
             )}
             {stand.teil && onNeuSchaetzen && (
-              <Button variant="secondary" onClick={onNeuSchaetzen} loading={schaetzt}>
+              <Button variant="secondary" onClick={onNeuSchaetzen} loading={aktion === 'schaetzen'} disabled={aktion !== null}>
                 Neu schätzen
               </Button>
             )}
@@ -188,6 +242,7 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
             )}
           </div>
           <p className="ablauf-einblick-nebensache">
+            {stand.teil && '„Stufen ergänzen“ zählt zum Tageslimit; Minuten, Reihenfolge und Bestätigung bleiben. '}
             {stand.teil
               ? `„Neu schätzen“ zählt zum Tageslimit und ersetzt die Schätzung${stand.teil === 'autor' ? ' und verwirft die Bestätigung' : ''}, sobald die neue Antwort die Prüfung besteht. `
               : '„Erneut schätzen“ zählt zum Tageslimit. '}

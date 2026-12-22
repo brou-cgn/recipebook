@@ -43,11 +43,11 @@ export function sicherheitsGrenzen(abschnitte) {
   return grenzen;
 }
 
-// `fleisch` (Rind, Schwein, Kalb, Lamm, Wild am Stück) kommt mit dem neuen Prompt; ältere Profile kennen es nicht.
+// Geräucherter Fisch und Sardellen (`raeucherfisch`) fehlen mit Absicht: gekühlt ja, aber keine Frist für roh Gegessenes.
 const ROH_GEFAEHRLICH = ['gefluegel', 'hackfleisch', 'fisch', 'fleisch', 'ei'];
 
 /**
- * Was Rohes steckt im Ergebnis eines Abschnitts? `ei` steht im Profil nur für rohes oder kaum gestocktes Ei; Fleisch,
+ * Was Rohes steckt im Ergebnis eines Abschnitts? (Gleichlauf mit der Cloud Function: konsistenz.test.js) `ei` steht im Profil nur für rohes oder kaum gestocktes Ei; Fleisch,
  * Hack, Geflügel und Fisch gelten als roh, bis ein Abschnitt, der sie nennt oder verarbeitet, auf ein heißes Gerät kommt.
  * @param {Array<{id: string, geraet: string, nach: string[], empfindlich?: string[]}>} abschnitte - auch aus mehreren
  *   Rezepten, wenn `nach` über Verweise reicht

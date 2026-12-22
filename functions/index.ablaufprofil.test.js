@@ -16,6 +16,7 @@ let store;
 let quota;
 let writes;
 let setFails;
+let updateFehler;
 let abfragen;
 let handlers;
 
@@ -47,7 +48,7 @@ function loadHandlers() {
           path: `${name}/${id}`,
           get: async () => {
             const data = store[name]?.[id];
-            return {exists: data !== undefined, id, ref, data: () => data};
+            return {exists: data !== undefined, id, ref, updateTime: `stand-${id}`, data: () => data};
           },
           set: async (data, optionen) => {
             if (setFails) throw Object.assign(new Error('unavailable'), {code: 'unavailable'});
@@ -55,8 +56,9 @@ function loadHandlers() {
             store[name] = store[name] || {};
             store[name][id] = optionen?.merge ? {...(store[name][id] || {}), ...data} : data;
           },
-          update: async (data) => {
-            writes.push({path: `${name}/${id}`, data, update: true});
+          update: async (data, vorbedingung) => {
+            if (updateFehler) throw Object.assign(new Error('update'), {code: updateFehler});
+            writes.push({path: `${name}/${id}`, data, vorbedingung, update: true});
           },
           delete: async () => {
             writes.push({path: `${name}/${id}`, delete: true});
@@ -123,6 +125,7 @@ function loadHandlers() {
 const auth = (uid) => ({uid, token: {firebase: {sign_in_provider: 'password'}}});
 const call = (uid, data) => handlers.generateAblaufprofile({auth: uid ? auth(uid) : null, data});
 const backfill = (uid, data) => handlers.backfillAblaufprofile({auth: uid ? auth(uid) : null, data});
+const ergaenze = (uid, data) => handlers.ergaenzeAblaufStufen({auth: uid ? auth(uid) : null, data});
 const bestaetige = (uid, data) => handlers.bestaetigeAblaufprofil({auth: uid ? auth(uid) : null, data});
 
 const heute = () => new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Berlin'});
@@ -143,16 +146,16 @@ const ROTKOHL = {
 };
 
 const kurz = (de) => ({de, en: `${de} (en)`, fr: `${de} (fr)`});
-const ABSCHNITT = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], vorab: false, rezepte: []};
+const ABSCHNITT = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], heissWeiter: false, rezepte: []};
 const ANTWORT = {
   abschnitte: [
     {...ABSCHNITT, id: 'a1', kurz: kurz('Rotkohl hobeln'), schritte: [1], minuten: 15, haende: true,
-      betreuung: 'dauernd', geraet: 'keins', nach: [], wartetHoechstens: 60, quelle: 'geschaetzt'},
+      betreuung: 'dauernd', geraet: 'keins', nach: [], stufe: 'kuehl', quelle: 'geschaetzt'},
     {...ABSCHNITT, id: 'a2', kurz: kurz('Rotkohl schmoren'), schritte: [2], minuten: 60, haende: false,
-      betreuung: 'ab_und_zu', geraet: 'herd', nach: ['a1'], wartetHoechstens: 240, vorab: true,
+      betreuung: 'ab_und_zu', geraet: 'herd', nach: ['a1'], stufe: 'vortag',
       griffEnde: 'vom_herd', quelle: 'rezept'},
     {...ABSCHNITT, id: 'a3', kurz: kurz('Kirschen unterheben'), schritte: [3], minuten: 5, haende: true,
-      betreuung: 'dauernd', geraet: 'herd', nach: ['a2'], wartetHoechstens: 240, vorab: true, quelle: 'geschaetzt'},
+      betreuung: 'dauernd', geraet: 'herd', nach: ['a2'], stufe: 'vortag', heissWeiter: true, quelle: 'geschaetzt'},
   ],
 };
 
@@ -191,6 +194,7 @@ const kiTeil = (rezept, extra = {}) => ({
 test.beforeEach(() => {
   userRoles = {'edit-1': 'edit', 'edit-2': 'edit', 'mod-1': 'moderator', 'admin-1': 'admin', 'read-1': 'read'};
   setFails = false;
+  updateFehler = null;
   writes = [];
   quota = {};
   fetchCalls = [];
@@ -298,6 +302,21 @@ test('unverändertes Rezept: kein KI-Aufruf, kein Limit, der geltende Teil kommt
   assert.equal(fetchCalls.length, 0);
   assert.equal(zweites.profile.rotkohl.teil, 'autor');
   assert.equal(zweites.profile.rotkohl.bestaetigtVon, 'edit-1');
+});
+
+// Ein Ablauf von vor den Wartestufen (22.12.2026)
+const OHNE_STUFEN = GEPRUEFT.map(({stufe: _stufe, heissWeiter: _heissWeiter, ...abschnitt}) => ({...abschnitt, wartetHoechstens: 60}));
+
+test('Ablauf ohne Wartestufen: gilt weiter, weder Schätzen noch Nachtragen fragt die KI', async () => {
+  const autor = kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN, bestaetigtVon: 'edit-1'});
+  store.recipes = {rotkohl: {...ROTKOHL}};
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN}), autor};
+  const ergebnis = await call('edit-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual(ergebnis.uebersprungen, ['rotkohl']);
+  assert.deepEqual(ergebnis.profile.rotkohl.abschnitte, OHNE_STUFEN);
+  assert.equal((await backfill('admin-1', {})).uebersprungen, 1);
+  assert.equal(fetchCalls.length, 0);
+  assert.deepEqual(writes, []);
 });
 
 test('geändertes Rezept: neu schätzen, der Teil autor bleibt unberührt', async () => {
@@ -821,4 +840,113 @@ test('bestaetigeAblaufprofil: geändertes Rezept, fehlende Schätzung, unbekannt
   );
   assert.deepEqual(writes, []);
   assert.equal(store.ablaufprofile.rotkohl.autor, undefined);
+});
+
+// --- ergaenzeAblaufStufen: Wartestufen an vorhandenen Abläufen (Wartestufen, PR 2) ---
+
+const STUFEN_ANTWORT = {abschnitte: [
+  {id: 'a1', ergebnis: 'gehobelter Kohl, roh', stufe: 'kuehl', heissWeiter: false, fleisch: false},
+  {id: 'a2', ergebnis: 'geschmorter Kohl, heiß', stufe: 'vortag', heissWeiter: false, fleisch: false},
+  {id: 'a3', ergebnis: 'fertiger Rotkohl, heiß', stufe: 'vortag', heissWeiter: true, fleisch: false},
+]};
+
+test('ergaenzeAblaufStufen: nur Admins, 1 bis 20 IDs; sonst weder KI noch Limit', async () => {
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN})};
+  await assert.rejects(() => ergaenze(null, {recipeIds: ['rotkohl']}), (e) => e.code === 'unauthenticated');
+  for (const uid of ['read-1', 'edit-1', 'mod-1']) {
+    await assert.rejects(() => ergaenze(uid, {recipeIds: ['rotkohl']}), (e) => e.code === 'permission-denied', uid);
+  }
+  for (const recipeIds of [undefined, [], ['a/b'], Array.from({length: 21}, (_, i) => `r${i}`)]) {
+    await assert.rejects(() => ergaenze('admin-1', {recipeIds}), (e) => e.code === 'invalid-argument');
+  }
+  assert.equal(fetchCalls.length, 0);
+  assert.deepEqual(quota, {});
+  assert.deepEqual(writes, []);
+});
+
+test('ergaenzeAblaufStufen: schreibt nur die Abschnitte des geltenden Teils, die Bestätigung bleibt', async () => {
+  geminiAntwort = () => ({text: JSON.stringify(STUFEN_ANTWORT)});
+  const eigene = OHNE_STUFEN.map((abschnitt) => (abschnitt.id === 'a1' ? {...abschnitt, minuten: 25} : abschnitt));
+  const autor = kiTeil(ROTKOHL, {abschnitte: eigene, bestaetigtVon: 'edit-1', bestaetigtAm: 7});
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN}), autor};
+  const ergebnis = await ergaenze('admin-1', {recipeIds: ['rotkohl']});
+
+  assert.equal(fetchCalls.length, 1);
+  const {generationConfig, contents} = fetchCalls[0].body;
+  assert.deepEqual(generationConfig.responseSchema.properties.abschnitte.items.required, ['id', 'ergebnis', 'stufe', 'heissWeiter', 'fleisch']);
+  assert.match(contents[0].parts[0].text, /"name":"Rotkohl hobeln","schritte":\[1\],"minuten":25/);
+
+  // Ein einziges Feld, und nur, wenn das Profil seit dem Lesen unverändert ist
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].path, 'ablaufprofile/rotkohl');
+  assert.deepEqual(Object.keys(writes[0].data), ['autor.abschnitte']);
+  assert.deepEqual(writes[0].vorbedingung, {lastUpdateTime: 'stand-rotkohl'});
+  const neu = writes[0].data['autor.abschnitte'];
+  assert.deepEqual(neu.map((a) => [a.id, a.minuten, a.stufe, a.heissWeiter]), [
+    ['a1', 25, 'kuehl', false], ['a2', 60, 'vortag', false], ['a3', 5, 'vortag', true],
+  ]);
+  assert.deepEqual(neu.map(({stufe: _stufe, heissWeiter: _heissWeiter, ...rest}) => rest), eigene);
+  assert.deepEqual(ergebnis.profile.rotkohl, {teil: 'autor', ...autor, abschnitte: neu});
+  assert.deepEqual([ergebnis.fehlgeschlagen, ergebnis.verworfen], [[], {}]);
+  assert.equal(quota[quotaPfad('admin-1')], 1);
+  assert.equal(ergebnis.remainingRequests, 4999);
+
+  // Ohne Bestätigung in der Schätzung
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN})};
+  await ergaenze('admin-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual(Object.keys(writes[1].data), ['ki.abschnitte']);
+});
+
+test('ergaenzeAblaufStufen: ohne geltenden Ablauf wird nichts geschätzt', async () => {
+  store.ablaufprofile.rotkohl = {ki: kiTeil({...ROTKOHL, title: 'Vorher'})};
+  const regelwidrig = OHNE_STUFEN.map((abschnitt) => (abschnitt.id === 'a2' ? {...abschnitt, minuten: 5} : abschnitt));
+  store.ablaufprofile.privat = {ki: kiTeil(store.recipes.privat, {abschnitte: regelwidrig})};
+  const ergebnis = await ergaenze('admin-1', {recipeIds: ['rotkohl', 'privat', 'leer', 'gibtsnicht']});
+  assert.deepEqual(ergebnis.fehlerGruende, {rotkohl: 'keinAblauf', privat: 'keinAblauf', leer: 'keinAblauf', gibtsnicht: 'nichtGefunden'});
+  assert.equal(fetchCalls.length, 0);
+  assert.deepEqual([quota, writes], [{}, []]);
+});
+
+test('ergaenzeAblaufStufen: verworfene Antwort nennt den Grund und ändert nichts, auch keinen Fehlversuch', async () => {
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN})};
+  geminiAntwort = () => ({text: JSON.stringify({abschnitte: STUFEN_ANTWORT.abschnitte.slice(0, 2)})});
+  const ergebnis = await ergaenze('admin-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual(ergebnis.fehlerGruende, {rotkohl: 'kiUngueltig'});
+  assert.deepEqual(ergebnis.verworfen, {rotkohl: {fehler: 'abschnitte', detail: ['a3']}});
+  geminiAntwort = () => ({text: 'kein JSON'});
+  assert.deepEqual((await ergaenze('admin-1', {recipeIds: ['rotkohl']})).verworfen, {rotkohl: {fehler: 'json', detail: null}});
+  geminiAntwort = () => ({status: 503});
+  const dienst = await ergaenze('admin-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual([dienst.fehlerGruende, dienst.verworfen], [{rotkohl: 'kiFehler'}, {}]);
+  assert.deepEqual(writes, []);
+});
+
+test('ergaenzeAblaufStufen: hat sich das Profil inzwischen geändert, bleibt die neuere Fassung', async () => {
+  geminiAntwort = () => ({text: JSON.stringify(STUFEN_ANTWORT)});
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN})};
+  for (const [code, grund] of [[9, 'geaendert'], [5, 'geaendert'], [14, 'speichern']]) {
+    updateFehler = code;
+    const ergebnis = await ergaenze('admin-1', {recipeIds: ['rotkohl']});
+    assert.deepEqual([ergebnis.fehlerGruende, ergebnis.profile], [{rotkohl: grund}, {}], String(code));
+  }
+  assert.deepEqual(writes, []);
+});
+
+test('ergaenzeAblaufStufen: am Tageslimit bleibt der Rest liegen', async () => {
+  geminiAntwort = () => ({text: JSON.stringify(STUFEN_ANTWORT)});
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN})};
+  store.ablaufprofile.privat = {ki: kiTeil(store.recipes.privat, {abschnitte: OHNE_STUFEN})};
+  quota[quotaPfad('admin-1')] = 4999;
+  const ergebnis = await ergaenze('admin-1', {recipeIds: ['rotkohl', 'privat']});
+  assert.deepEqual(Object.keys(ergebnis.profile), ['rotkohl']);
+  assert.deepEqual(ergebnis.fehlerGruende, {privat: 'tageslimit'});
+  assert.equal(fetchCalls.length, 1);
+});
+
+test('bestaetigeAblaufprofil: Wartestufen bleiben beim Bestätigen erhalten', async () => {
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL)};
+  const {profil} = await bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: ablaufInputHash(ROTKOHL), minuten: {a1: 20}});
+  assert.deepEqual(profil.abschnitte.map((a) => [a.minuten, a.stufe, a.heissWeiter]), [
+    [20, 'kuehl', false], [60, 'vortag', false], [5, 'vortag', true],
+  ]);
 });

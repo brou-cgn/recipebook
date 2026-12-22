@@ -100,6 +100,7 @@ const EXPECTED_EXPORTS = [
   'backfillAblaufprofile',
   'loescheAblaufprofil',
   'bestaetigeAblaufprofil',
+  'ergaenzeAblaufStufen',
   'zaehleKochsitzung',
 ];
 

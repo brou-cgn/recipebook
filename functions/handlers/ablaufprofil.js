@@ -19,6 +19,9 @@
  * bestaetigeAblaufprofil („Ablauf prüfen“ am Rezept, PR 3) schreibt den Teil `autor`: eine Kopie des
  * geltenden Teils, in der nur die Minuten geändert sein dürfen. Kein KI-Aufruf.
  *
+ * ergaenzeAblaufStufen (nur admin, Diagnose in „Ablauf prüfen“) lässt die KI nur die Wartestufen zu den vorhandenen
+ * Abschnitten des geltenden Teils nennen und trägt sie dort ein. Minuten, Reihenfolge und Bestätigung bleiben.
+ *
  * loescheAblaufprofil löscht das Profil mit dem Rezept.
  */
 
@@ -46,6 +49,9 @@ const {
   nummerierteSchritte,
   portionenBasis,
   pruefeAblaufprofil,
+  STUFEN_RESPONSE_SCHEMA,
+  baueStufenPrompt,
+  ergaenzeStufen,
 } = require('../shared/ablaufprofil');
 
 const PROFILE = 'ablaufprofile';
@@ -88,6 +94,9 @@ const GRUND = {
   KI_FEHLER: 'kiFehler',
   KI_UNGUELTIG: 'kiUngueltig',
   SPEICHERN: 'speichern',
+  // nur ergaenzeAblaufStufen
+  KEIN_ABLAUF: 'keinAblauf',
+  GEAENDERT: 'geaendert',
 };
 
 /**
@@ -178,15 +187,17 @@ function ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen = f
 const verwirftAutor = (dokument, inputHash, neuSchaetzen) => neuSchaetzen || geltenderTeil(dokument, inputHash) === 'autor';
 
 /**
- * Ein Gemini-Aufruf für ein Rezept (JSON mit festem Schema), danach die strenge Prüfung.
+ * Ein Gemini-Aufruf für ein Rezept (JSON mit festem Schema), danach die strenge Prüfung der Antwort.
  * Fehler beenden nicht den ganzen Aufruf, sondern nur dieses Rezept.
  * @param {string} apiKey
- * @param {object} rezept - Rezept mit id
+ * @param {string} id - Rezept-ID, nur für das Log
+ * @param {{prompt: string, responseSchema: object, pruefe: function(*): object}} auftrag - pruefe gibt {abschnitte}
+ *   oder {fehler, detail} zurück
  * @return {Promise<{abschnitte?: Array<object>, grund?: string, fehler?: string, detail?: Array<(number|string)>,
- *   antwortText?: (string|null), modell: string, modellAntwort: (string|null)}>} fehler: Code aus
- *   pruefeAblaufprofil oder 'json'; detail und antwortText (gekürzt) nur bei einer verworfenen Antwort
+ *   antwortText?: (string|null), modell: string, modellAntwort: (string|null)}>} fehler: Code der Prüfung oder
+ *   'json'; detail und antwortText (gekürzt) nur bei einer verworfenen Antwort
  */
-async function schaetzeAblaufprofil(apiKey, rezept) {
+async function frageGemini(apiKey, id, {prompt, responseSchema, pruefe}) {
   const {url, headers, modell} = geminiGenerateContentRequest(apiKey, AUFGABE);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
@@ -196,16 +207,16 @@ async function schaetzeAblaufprofil(apiKey, rezept) {
       headers,
       signal: controller.signal,
       body: JSON.stringify({
-        contents: [{parts: [{text: baueAblaufprofilPrompt(rezept)}]}],
+        contents: [{parts: [{text: prompt}]}],
         generationConfig: {
           responseMimeType: 'application/json',
-          responseSchema: ABLAUFPROFIL_RESPONSE_SCHEMA,
+          responseSchema,
           thinkingConfig: denkEinstellung(AUFGABE),
         },
       }),
     });
     if (!response.ok) {
-      console.error(`ablaufprofil: Gemini antwortet ${response.status} für Rezept ${rezept.id}`);
+      console.error(`ablaufprofil: Gemini antwortet ${response.status} für Rezept ${id}`);
       return {grund: GRUND.KI_FEHLER, modell, modellAntwort: null};
     }
     const data = await response.json();
@@ -216,25 +227,36 @@ async function schaetzeAblaufprofil(apiKey, rezept) {
     try {
       geparst = JSON.parse(text);
     } catch {
-      console.error(`ablaufprofil: keine JSON-Antwort für Rezept ${rezept.id}`);
+      console.error(`ablaufprofil: keine JSON-Antwort für Rezept ${id}`);
       return {grund: GRUND.KI_UNGUELTIG, fehler: 'json', detail: null, antwortText, modell, modellAntwort};
     }
-    const geprueft = pruefeAblaufprofil(geparst, rezept);
+    const geprueft = pruefe(geparst);
     if (geprueft.fehler) {
       const detail = geprueft.detail ?? null;
-      console.error(`ablaufprofil: Antwort verworfen für Rezept ${rezept.id}: ${geprueft.fehler}` +
+      console.error(`ablaufprofil: Antwort verworfen für Rezept ${id}: ${geprueft.fehler}` +
           (detail ? ` (${detail.join(', ')})` : ''));
       return {grund: GRUND.KI_UNGUELTIG, fehler: geprueft.fehler, detail, antwortText, modell, modellAntwort};
     }
     return {abschnitte: geprueft.abschnitte, modell, modellAntwort};
   } catch (error) {
     const art = error?.name === 'AbortError' ? 'Zeitüberschreitung' : error?.message;
-    console.error(`ablaufprofil: Gemini nicht erreichbar für Rezept ${rezept.id}: ${art}`);
+    console.error(`ablaufprofil: Gemini nicht erreichbar für Rezept ${id}: ${art}`);
     return {grund: GRUND.KI_FEHLER, modell, modellAntwort: null};
   } finally {
     clearTimeout(timer);
   }
 }
+
+/**
+ * @param {string} apiKey
+ * @param {object} rezept - Rezept mit id
+ * @return {Promise<object>} wie frageGemini
+ */
+const schaetzeAblaufprofil = (apiKey, rezept) => frageGemini(apiKey, rezept.id, {
+  prompt: baueAblaufprofilPrompt(rezept),
+  responseSchema: ABLAUFPROFIL_RESPONSE_SCHEMA,
+  pruefe: (antwort) => pruefeAblaufprofil(antwort, rezept),
+});
 
 /**
  * Schätzt ein Rezept und schreibt den Teil `ki` (merge: `autor` bleibt, außer bei „Neu schätzen“). Eine
@@ -604,6 +626,124 @@ exports.backfillAblaufprofile = onCall(
 );
 
 /**
+ * Ergänzt die Stufen im geltenden Teil eines Profils. Geschrieben wird nur `abschnitte` dieses Teils, und nur, wenn das
+ * Profil seit dem Lesen unverändert ist (lastUpdateTime): Bestätigt der Autor während des KI-Aufrufs andere Minuten,
+ * gewinnt er. Eine verworfene Antwort hinterlässt nichts, auch keinen Fehlversuch: Der Ablauf gilt ja weiter.
+ * @param {string} apiKey
+ * @param {{id: string, rezept: object, dokument: object, teil: ('autor'|'ki'), profilSnap: object}} eintrag
+ * @return {Promise<{profil?: object, grund?: string, fehler?: string, detail?: Array<(number|string)>}>}
+ */
+async function ergaenzeUndSpeichere(apiKey, {id, rezept, dokument, teil, profilSnap}) {
+  const vorhanden = dokument[teil].abschnitte;
+  const ergebnis = await frageGemini(apiKey, id, {
+    prompt: baueStufenPrompt(rezept, vorhanden),
+    responseSchema: STUFEN_RESPONSE_SCHEMA,
+    pruefe: (antwort) => ergaenzeStufen(antwort, rezept, vorhanden),
+  });
+  if (!ergebnis.abschnitte) return {grund: ergebnis.grund, fehler: ergebnis.fehler, detail: ergebnis.detail};
+  try {
+    await profilSnap.ref.update({[`${teil}.abschnitte`]: ergebnis.abschnitte}, {lastUpdateTime: profilSnap.updateTime});
+  } catch (error) {
+    console.error(`ablaufprofil: Stufen für Rezept ${id} nicht gespeichert: ${error?.code || error?.message}`);
+    // gRPC FAILED_PRECONDITION (9): Das Profil wurde inzwischen geändert; NOT_FOUND (5): gelöscht.
+    return {grund: [5, 9].includes(error?.code) ? GRUND.GEAENDERT : GRUND.SPEICHERN};
+  }
+  return {profil: {teil, ...dokument[teil], abschnitte: ergebnis.abschnitte}};
+}
+
+/**
+ * Cloud Function: Wartestufen an vorhandenen Abläufen ergänzen (nur admin).
+ *
+ * Eingabe: {recipeIds: string[]} (1 bis 20). Bewusst ohne Durchlauf über den Bestand: Ergänzt wird nur, was
+ * ausdrücklich genannt ist. Rezepte ohne geltenden Teil, der die Prüfung besteht, werden nicht geschätzt (keinAblauf).
+ * Hat ein Ablauf schon Stufen, werden sie ersetzt. Jedes gefragte Rezept zählt gegen das Tageslimit
+ * (aiAblaufprofilLimits).
+ *
+ * Antwort: {profile: {recipeId: {teil, ...Teil}}, fehlgeschlagen: string[], fehlerGruende: {recipeId: grund},
+ * verworfen: {recipeId: {fehler, detail}}, remainingRequests, dailyLimit}.
+ */
+exports.ergaenzeAblaufStufen = onCall(
+    {
+      secrets: [geminiApiKey],
+      cors: ALLOWED_ORIGINS,
+      invoker: 'public',
+      maxInstances: 1,
+      memory: '256MiB',
+      // 20 Rezepte zu je höchstens 60 s, vier gleichzeitig
+      timeoutSeconds: 330,
+    },
+    async (request) => {
+      if (!request.auth) {
+        throw new HttpsError('unauthenticated', 'Anmeldung erforderlich');
+      }
+      const recipeIds = pruefeRecipeIds(request.data?.recipeIds);
+      const caller = await requireAiCaller(request.auth);
+      if (!caller.isAdmin) {
+        throw new HttpsError('permission-denied', 'Wartestufen ergänzen dürfen nur Admins.');
+      }
+      const apiKey = geminiApiKey.value();
+      if (!apiKey) {
+        console.error('ergaenzeAblaufStufen: GEMINI_API_KEY ist nicht gesetzt');
+        throw new HttpsError('failed-precondition', 'Der KI-Dienst ist nicht eingerichtet.');
+      }
+
+      const db = getFirestore();
+      const [snaps, profilSnaps] = await Promise.all([
+        Promise.all(recipeIds.map((id) => db.collection('recipes').doc(id).get())),
+        Promise.all(recipeIds.map((id) => db.collection(PROFILE).doc(id).get())),
+      ]);
+
+      const profile = {};
+      const fehlgeschlagen = [];
+      const fehlerGruende = {};
+      const verworfen = {};
+      const fehler = (id, grund) => {
+        fehlgeschlagen.push(id);
+        fehlerGruende[id] = grund;
+      };
+
+      const limit = limitFuer(caller);
+      let remainingRequests = null;
+      let tageslimitErreicht = false;
+      const zuErgaenzen = [];
+      for (const [index, id] of recipeIds.entries()) {
+        if (!snaps[index].exists) {
+          fehler(id, GRUND.NICHT_GEFUNDEN);
+          continue;
+        }
+        const rezept = {id, ...snaps[index].data()};
+        const dokument = profilSnaps[index].exists ? profilSnaps[index].data() : undefined;
+        const teil = geltenderTeil(dokument, ablaufInputHash(rezept));
+        if (!teil || !erfuelltRegeln(dokument[teil], rezept)) {
+          fehler(id, GRUND.KEIN_ABLAUF);
+          continue;
+        }
+        // Tageslimit vor dem Gemini-Aufruf (fail closed wie generateAblaufprofile).
+        const quota = tageslimitErreicht ? {allowed: false} : await consumeDailyQuota(LIMIT_COLLECTION, limit, caller);
+        if (!quota.allowed) {
+          tageslimitErreicht = true;
+          fehler(id, GRUND.TAGESLIMIT);
+          continue;
+        }
+        remainingRequests = quota.remaining;
+        zuErgaenzen.push({id, rezept, dokument, teil, profilSnap: profilSnaps[index]});
+      }
+
+      await mitBegrenzterParallelitaet(zuErgaenzen, MAX_PARALLEL, async (eintrag) => {
+        const ergebnis = await ergaenzeUndSpeichere(apiKey, eintrag);
+        if (ergebnis.profil) {
+          profile[eintrag.id] = ergebnis.profil;
+        } else {
+          fehler(eintrag.id, ergebnis.grund);
+          if (ergebnis.fehler) verworfen[eintrag.id] = {fehler: ergebnis.fehler, detail: ergebnis.detail ?? null};
+        }
+      });
+
+      return {profile, fehlgeschlagen, fehlerGruende, verworfen, remainingRequests, dailyLimit: limit};
+    },
+);
+
+/**
  * @param {*} wert - request.data.recipeId
  * @return {string}
  */
@@ -650,7 +790,7 @@ function pruefeMinuten(wert) {
  * Bestätigen dürfen der Autor des Rezepts ab Rolle edit und Admins, wie Ändern in firestore.rules.
  * Grundlage ist der geltende Teil (`autor` vor `ki`, siehe geltenderTeil); ohne passende Schätzung
  * gibt es nichts zu bestätigen. Geändert werden nur die Minuten der genannten Abschnitte, alles andere
- * bleibt, wie die Schätzung es festgelegt hat. Danach prüft pruefeAblaufprofil das Ganze erneut: Die
+ * bleibt, wie die Schätzung es festgelegt hat, auch die Wartestufen. Danach prüft pruefeAblaufprofil das Ganze erneut: Die
  * Quelle wird „geschaetzt“, wenn die neuen Minuten nicht im Rezept stehen, die Wartegrenzen bleiben.
  * Unterschreiten die neuen Minuten eine Zeit, die ein Schritt nennt: invalid-argument mit details
  * {fehler: 'zeit_fehlt', schritt, mindestens, abgedeckt}. Erfüllt schon der gespeicherte Teil die aktuellen
