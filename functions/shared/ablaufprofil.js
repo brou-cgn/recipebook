@@ -7,9 +7,11 @@
  * Dieselben Listen, dieselbe Hash-Eingabe, dieselben Grenzen und dieselbe Wahl des geltenden Teils
  * stehen im Client in src/utils/ablaufprofil/; src/utils/ablaufprofil/konsistenz.test.js prüft die
  * Gleichheit. Deshalb hier nur node:crypto und keine Firebase-Module: der Client-Test lädt die Datei.
+ * Prüfung und Prompt gibt es nur hier.
  */
 
 const crypto = require('crypto');
+const {ohneEigeneArbeit} = require('./schrittOhneArbeit');
 const {SPRACHEN} = require('./sprachen');
 
 // 2 seit 21.12.2026: Feld `rezepte` je Abschnitt (verlinkte Rezepte rechnen nicht mit). Profile mit
@@ -42,9 +44,9 @@ const MINUTEN_MAX = 2880;
 const WARTEN_MAX = 2880;
 const GRAD_MIN = 50;
 const GRAD_MAX = 300;
-// Kurztext: Der Prompt verlangt höchstens KURZ_ZIEL Zeichen, die Prüfung verwirft erst ab KURZ_MAX.
-// Französisch lief in der ersten Abnahme (21.12.2026) zweimal knapp darüber (42 und 43 Zeichen); der
-// Kurztext ist Anzeige, kein Rechenwert, und soll nicht das ganze Profil kosten.
+// Kurztext: Der Prompt verlangt höchstens KURZ_ZIEL Zeichen, die Prüfung lässt KURZ_MAX zu und kürzt darüber
+// (kuerzeKurztext). Französisch lief in der ersten Abnahme (21.12.2026) zweimal knapp über das Ziel (42 und 43
+// Zeichen); der Kurztext ist Anzeige, kein Rechenwert, und soll nicht das ganze Profil kosten.
 const KURZ_ZIEL = 40;
 const KURZ_MAX = 60;
 const ID_MUSTER = /^[a-z][a-z0-9]{0,7}$/;
@@ -97,7 +99,12 @@ const NENNT_BACKOFEN = /backofen|ofengrill|grillfunktion/i;
 
 // Steigt, wenn eine verworfene Antwort unter den neuen Regeln eine Chance hätte (brauchtNeuenVersuch).
 // 1 seit 22.12.2026: Grill und Pizzaofen; davor ohne Angabe.
-const REGEL_STAND = 1;
+// 2 seit 22.12.2026: Formfehler werden bereinigt, „nach X Minuten“ zählt den Schritt davor mit, und der Prompt
+// trennt Arbeit und Warten.
+const REGEL_STAND = 2;
+// Daran scheiterten Antworten bis Stand 1, die mit Stand 2 eine Chance haben. `minuten` fehlt mit Absicht:
+// MINUTEN_MAX ist geblieben, sieben Tage Fermentieren passen weiter nicht hinein.
+const NEUE_CHANCE_STAND_2 = ['grad', 'kurz', 'warten', 'schritt_fehlt', 'zeit_fehlt', 'kuehlschrank'];
 
 // Zeitangabe in einem Schritt, wie bei den Schritt-Timern (TIME_REGEX_SOURCE in RecipeDetail.js),
 // dazu Spannen („50–60 Minuten“).
@@ -114,6 +121,9 @@ const UEBER_NACHT_MINUTEN = 360;
 const ZEIT_ANTEIL = {zaehler: 2, nenner: 3};
 // „nach den 3 Stunden …“ verweist auf eine schon genannte Zeit und ist keine neue Dauer.
 const RUECKVERWEIS = /nach\s+(?:den|der|dem)\s*$/i;
+// „Nach ca. 5 Minuten herausnehmen“ meint meist das Backen im Schritt davor (genannteZeiten). „Danach 10 Minuten
+// köcheln“ ist dagegen eine eigene Dauer.
+const NACH_ZEIT = /(?<![a-zäöüß])nach\s+(?:(?:ca\.?|circa|etwa|ungef(?:ä|ae)hr|rund)\s+)?$/i;
 
 // Zeiten in Worten werden vor dem Lesen zu Ziffern („zwei bis drei Stunden“ → „2 bis 3 Stunden“). Ein Zahlwort
 // zählt nur direkt vor einer Einheit oder als Anfang einer Spanne davor; „ein“ allein (Artikel) also nicht.
@@ -312,15 +322,18 @@ function verlangteGeraete(rezept) {
 }
 
 /**
- * Stammt der Fehlversuch aus der Zeit vor Grill und Pizzaofen, und nennt das Rezept eins davon? Dann war die
- * Antwort kaum richtig möglich (Pizzaofen mit 400 Grad: `grad`), und das Rezept bekommt einen neuen Versuch.
- * Der nächste Fehlversuch trägt den aktuellen REGEL_STAND; dabei bleibt es dann.
+ * Hätte eine neue Antwort unter den heutigen Regeln eine Chance, die der Fehlversuch nicht hatte?
+ * - Von vor Stand 1: Das Rezept nennt Grill oder Pizzaofen, eine richtige Antwort war kaum möglich.
+ * - Von vor Stand 2: Er scheiterte an etwas, das der Code jetzt bereinigt oder der Prompt klarer sagt.
+ * Dann bekommt das Rezept genau einen neuen Versuch: Der nächste Fehlversuch trägt den aktuellen REGEL_STAND.
  * @param {*} dokument - Daten aus ablaufprofile/{recipeId}
  * @param {object} rezept
  * @return {boolean}
  */
 function brauchtNeuenVersuch(dokument, rezept) {
-  return (dokument?.fehlversuch?.regelStand ?? 0) < REGEL_STAND && verlangteGeraete(rezept).length > 0;
+  const stand = dokument?.fehlversuch?.regelStand ?? 0;
+  if (stand < 1 && verlangteGeraete(rezept).length > 0) return true;
+  return stand < 2 && NEUE_CHANCE_STAND_2.includes(dokument?.fehlversuch?.fehler);
 }
 
 /**
@@ -389,43 +402,77 @@ function zeitTreffer(text) {
 }
 
 /**
- * Welche Dauer nennt ein Schritt? Die größte Zeitangabe, bei einer Spanne deren Anfang („25–30 Minuten“: 25);
+ * Welche Dauer nennt ein Schritt? Je die größte Zeitangabe, bei einer Spanne deren Anfang („25–30 Minuten“: 25);
  * „über Nacht“ zählt als UEBER_NACHT_MINUTEN. Ein Rückverweis („nach den 3 Stunden“) zählt nicht. Höchstens
  * MINUTEN_MAX. Die kleineren Angaben eines Schritts sind meist Teile davon („25 Minuten backen, nach 15 wenden“).
  * @param {string} text
- * @return {number} Minuten, 0 ohne Angabe
+ * @return {{eigen: number, nach: number}} Minuten, 0 ohne Angabe. nach: „nach (ca.) X Minuten“ im ersten Satz, das
+ *   den Schritt davor meinen kann; in einem späteren Satz meint es den eigenen Schritt („Das Brot backen.
+ *   Nach 40 Minuten abdecken“) und zählt als eigen
  */
-function genannteMinuten(text) {
+function genannteZeiten(text) {
   const inhalt = String(text);
-  let minuten = UEBER_NACHT.test(inhalt) ? UEBER_NACHT_MINUTEN : 0;
-  // Die Stellen der Treffer gelten im Text mit Ziffern (zeitenAlsZiffern), daher dort nach dem Rückverweis suchen.
+  // Die Stellen der Treffer gelten im Text mit Ziffern (zeitenAlsZiffern), daher dort nach „nach“ suchen.
   const ziffern = zeitenAlsZiffern(inhalt);
+  let eigen = UEBER_NACHT.test(inhalt) ? UEBER_NACHT_MINUTEN : 0;
+  let nach = 0;
   for (const {von, index} of zeitTreffer(inhalt)) {
-    if (!RUECKVERWEIS.test(ziffern.slice(0, index))) minuten = Math.max(minuten, von);
+    const davor = ziffern.slice(0, index);
+    if (RUECKVERWEIS.test(davor)) continue;
+    if (NACH_ZEIT.test(davor) && !/[.!?]\s/.test(davor.replace(NACH_ZEIT, ''))) {
+      nach = Math.max(nach, von);
+    } else {
+      eigen = Math.max(eigen, von);
+    }
   }
-  return Math.min(minuten, MINUTEN_MAX);
+  return {eigen: Math.min(eigen, MINUTEN_MAX), nach: Math.min(nach, MINUTEN_MAX)};
+}
+
+/**
+ * Alle Abschnitte, die laut `nach` vor einem der genannten fertig sein müssen, auch mittelbar.
+ * @param {Array<{id: string, nach: string[]}>} start
+ * @param {Array<{id: string, nach: string[]}>} abschnitte
+ * @return {Set<string>} ids
+ */
+function vorgaengerIds(start, abschnitte) {
+  const nachId = new Map(abschnitte.map((abschnitt) => [abschnitt.id, abschnitt]));
+  const ids = new Set();
+  const offen = start.flatMap((abschnitt) => abschnitt.nach);
+  while (offen.length > 0) {
+    const id = offen.pop();
+    if (ids.has(id)) continue;
+    ids.add(id);
+    offen.push(...nachId.get(id).nach);
+  }
+  return ids;
 }
 
 /**
  * Erster Schritt, dessen genannte Zeit die Abschnitte nicht abdecken: Summe der Minuten aller Abschnitte,
- * in deren `schritte` er steht, unter ZEIT_ANTEIL der genannten Dauer. Schritte, die ein verlinktes Rezept
- * nennen, prüft die Regel nicht: Dessen Zeit rechnet nicht mit (Prompt „Eigene Rezepte“).
+ * in deren `schritte` er steht, unter ZEIT_ANTEIL der genannten Dauer. Bei „nach (ca.) X Minuten“ zählen auch die
+ * Abschnitte des Schritts davor, aber nur, wenn sie laut Ablauf wirklich vorher fertig sind. Schritte, die ein
+ * verlinktes Rezept nennen, prüft die Regel nicht: Dessen Zeit rechnet nicht mit (Prompt „Eigene Rezepte“).
  * @param {Array<{nr: number, text: string}>} schritte
- * @param {Array<{schritte: number[], minuten: number}>} abschnitte
+ * @param {Array<{id: string, schritte: number[], minuten: number, nach: string[]}>} abschnitte
  * @param {Array<{titel: string}>} verlinkt
  * @return {Array<number>|null} [Schritt, mindestens nötige Minuten, abgedeckte Minuten] oder null
  */
 function zeitLuecke(schritte, abschnitte, verlinkt) {
   const titelWoerter = verlinkt.flatMap(({titel}) => titel.toLowerCase().split(/[^a-zäöüß]+/).filter((wort) => wort.length >= 5));
+  const summe = (liste) => liste.reduce((minuten, abschnitt) => minuten + abschnitt.minuten, 0);
   for (const {nr, text} of schritte) {
-    const genannt = genannteMinuten(text);
-    if (genannt === 0) continue;
+    const {eigen, nach} = genannteZeiten(text);
+    if (eigen === 0 && nach === 0) continue;
     const klein = text.toLowerCase();
     if (titelWoerter.some((wort) => klein.includes(wort))) continue;
-    const abgedeckt = abschnitte.filter((abschnitt) => abschnitt.schritte.includes(nr))
-        .reduce((summe, abschnitt) => summe + abschnitt.minuten, 0);
-    if (abgedeckt * ZEIT_ANTEIL.nenner < genannt * ZEIT_ANTEIL.zaehler) {
-      return [nr, Math.ceil(genannt * ZEIT_ANTEIL.zaehler / ZEIT_ANTEIL.nenner), abgedeckt];
+    const eigene = abschnitte.filter((abschnitt) => abschnitt.schritte.includes(nr));
+    const vorher = vorgaengerIds(eigene, abschnitte);
+    const mitSchrittDavor = abschnitte.filter((abschnitt) => abschnitt.schritte.includes(nr) ||
+      (abschnitt.schritte.includes(nr - 1) && vorher.has(abschnitt.id)));
+    for (const [genannt, abgedeckt] of [[eigen, summe(eigene)], [nach, summe(mitSchrittDavor)]]) {
+      if (abgedeckt * ZEIT_ANTEIL.nenner < genannt * ZEIT_ANTEIL.zaehler) {
+        return [nr, Math.ceil(genannt * ZEIT_ANTEIL.zaehler / ZEIT_ANTEIL.nenner), abgedeckt];
+      }
     }
   }
   return null;
@@ -463,6 +510,19 @@ function pflichtGruppen(rezept) {
 }
 
 /**
+ * Kurztext auf höchstens KURZ_MAX Zeichen, gekürzt an einer Wortgrenze und mit „…“ am Ende.
+ * @param {string} text
+ * @return {string} leer, wenn es keine Wortgrenze gibt
+ */
+function kuerzeKurztext(text) {
+  if (text.length <= KURZ_MAX) return text;
+  const anfang = text.slice(0, KURZ_MAX);
+  if (!/\s/.test(anfang)) return '';
+  const gekuerzt = anfang.replace(/\s+\S*$/, '').replace(/[\s,;:–-]+$/, '');
+  return gekuerzt && `${gekuerzt}…`;
+}
+
+/**
  * Prüft einen Abschnitt für sich und gibt ihn bereinigt zurück.
  * @param {*} roh
  * @param {number} anzahlSchritte
@@ -479,9 +539,9 @@ function pruefeAbschnitt(roh, anzahlSchritte, rezeptNach) {
   for (const sprache of SPRACHEN) {
     const text = typeof roh.kurz?.[sprache] === 'string' ? roh.kurz[sprache].trim() : '';
     if (!text) return verworfen('kurz', sprache, 'leer', 0);
-    if (text.length > KURZ_MAX) return verworfen('kurz', sprache, 'zu_lang', text.length);
     if (/[\r\n]/.test(text)) return verworfen('kurz', sprache, 'zeilen', text.length);
-    kurz[sprache] = text;
+    kurz[sprache] = kuerzeKurztext(text);
+    if (!kurz[sprache]) return verworfen('kurz', sprache, 'zu_lang', text.length);
   }
 
   if (!Array.isArray(roh.schritte) || !roh.schritte.every((nr) => istGanzzahlImBereich(nr, 1, anzahlSchritte))) {
@@ -500,8 +560,9 @@ function pruefeAbschnitt(roh, anzahlSchritte, rezeptNach) {
   let grad = null;
   let heizart = null;
   // Ofen aus, aber belegt (Nachgaren, Warmhalten im abgeschalteten Ofen; Entscheidung vom 21.12.2026):
-  // ausdrücklich grad null, nur ohne Hände. Eine Heizart gibt es dann nicht.
-  const ofenAus = roh.geraet === 'ofen' && roh.grad === null && !roh.haende;
+  // ausdrücklich grad null, nur ohne Hände. Eine Heizart gibt es dann nicht. Die KI schreibt dafür manchmal 0
+  // (vier Antworten am 22.12.2026, etwa Teig, der bei Licht im Ofen geht); eine Temperatur ist 0 nie.
+  const ofenAus = roh.geraet === 'ofen' && (roh.grad === null || roh.grad === 0) && !roh.haende;
   if (roh.geraet === 'ofen' && !ofenAus) {
     if (!istGanzzahlImBereich(roh.grad, GRAD_MIN, GRAD_MAX)) return verworfen('grad');
     if (!HEIZARTEN.includes(roh.heizart)) return verworfen('heizart');
@@ -513,7 +574,7 @@ function pruefeAbschnitt(roh, anzahlSchritte, rezeptNach) {
   if (!Array.isArray(roh.rezepte)) return verworfen('rezepte');
   const unbekanntesRezept = roh.rezepte.find((eintrag) => typeof eintrag !== 'string' || !rezeptNach.has(eintrag));
   if (unbekanntesRezept !== undefined) return verworfen('rezepte', String(unbekanntesRezept).slice(0, 40));
-  if (!istGanzzahlImBereich(roh.wartetHoechstens, 0, WARTEN_MAX)) return verworfen('warten');
+  if (!Number.isInteger(roh.wartetHoechstens) || roh.wartetHoechstens < 0) return verworfen('warten');
   if (typeof roh.vorab !== 'boolean') return verworfen('vorab');
 
   const griff = (wert) => (wert === null || wert === undefined ? null : wert);
@@ -543,7 +604,8 @@ function pruefeAbschnitt(roh, anzahlSchritte, rezeptNach) {
       heizart,
       nach: [...new Set(roh.nach)],
       rezepte: [...new Set(roh.rezepte.map((eintrag) => rezeptNach.get(eintrag)))],
-      wartetHoechstens: roh.wartetHoechstens,
+      // „Hält im Kühlschrank drei Tage“: Länger als WARTEN_MAX rechnet der Planer nicht.
+      wartetHoechstens: Math.min(roh.wartetHoechstens, WARTEN_MAX),
       vorab: roh.vorab,
       griffStart,
       griffEnde,
@@ -551,6 +613,27 @@ function pruefeAbschnitt(roh, anzahlSchritte, rezeptNach) {
       quelle: roh.quelle,
     },
   };
+}
+
+/**
+ * Schritte, die kein Abschnitt nennt: Hat einer keine eigene Arbeit (ohneEigeneArbeit), gehört er zum Abschnitt des
+ * Schritts davor. So bleibt er in „Ablauf prüfen“ sichtbar, und jeder Schritt steht weiter bei einem Abschnitt.
+ * @param {Array<{nr: number, text: string}>} schritte
+ * @param {Array<{schritte: number[]}>} abschnitte - `schritte` wird ergänzt
+ * @return {number[]} Nummern der Schritte, die trotzdem fehlen
+ */
+function ordneVergesseneZu(schritte, abschnitte) {
+  const fehlend = [];
+  for (const {nr, text} of schritte) {
+    if (abschnitte.some((abschnitt) => abschnitt.schritte.includes(nr))) continue;
+    const davor = abschnitte.filter((abschnitt) => abschnitt.schritte.includes(nr - 1)).pop();
+    if (davor && ohneEigeneArbeit(text)) {
+      davor.schritte = [...davor.schritte, nr].sort((a, b) => a - b);
+    } else {
+      fehlend.push(nr);
+    }
+  }
+  return fehlend;
 }
 
 /**
@@ -574,7 +657,9 @@ function hatSchleife(abschnitte) {
 
 /**
  * Prüft die Antwort der KI streng. Ist ein Wert ungültig, wird das ganze Profil verworfen, nicht
- * geraten. Danach setzt der Code, was nicht der KI überlassen bleibt:
+ * geraten. Nur harmlose Formfehler bereinigt der Code (Entscheidung des Eigentümers vom 22.12.2026): grad 0 beim
+ * ausgeschalteten Ofen, ein zu langer Kurztext, wartetHoechstens über WARTEN_MAX und ein vergessener Schritt ohne
+ * eigene Arbeit (ordneVergesseneZu). Danach setzt er, was nicht der KI überlassen bleibt:
  * - Betreuung „dauernd“ und keine Handgriffe bei Abschnitten mit Händen; Grad und Heizart nur beim
  *   Ofen, beim ausgeschalteten Ofen (grad null, ohne Hände) keine.
  * - „quelle: rezept“ nur, wenn die Minuten in einem der Schritte stehen, sonst „geschaetzt“.
@@ -587,7 +672,7 @@ function hatSchleife(abschnitte) {
  * @param {{gespeichert?: boolean}} [optionen] - gespeichert: `rezepte` enthält schon recipeIds (Bestätigen
  *   prüft einen gespeicherten Teil erneut); sonst die Kennungen r1, r2 … aus dem Prompt
  * @return {{abschnitte: Array<object>}|{fehler: string, detail?: Array<(number|string)>}} detail bei
- *   schritt_fehlt: die Schrittnummern ohne Abschnitt; bei gruppe_fehlt: die Gruppen, die kein Abschnitt trägt;
+ *   schritt_fehlt: die Schritte mit Arbeit ohne Abschnitt; bei gruppe_fehlt: die Gruppen, die kein Abschnitt trägt;
  *   bei geraet_fehlt: die Geräte ohne Abschnitt; bei rezept_fehlt: die Titel der verlinkten Rezepte ohne
  *   Abschnitt; bei zeit_fehlt: Schritt, mindestens nötige und abgedeckte Minuten; bei Fehlern eines Abschnitts seine id,
  *   bei kurz dazu Sprache, Grund und Länge, bei rezepte der unbekannte Eintrag
@@ -615,8 +700,7 @@ function pruefeAblaufprofil(antwort, rezept, {gespeichert = false} = {}) {
   }
   if (hatSchleife(abschnitte)) return {fehler: 'schleife'};
 
-  const abgedeckt = new Set(abschnitte.flatMap((abschnitt) => abschnitt.schritte));
-  const ohneAbschnitt = schritte.map(({nr}) => nr).filter((nr) => !abgedeckt.has(nr));
+  const ohneAbschnitt = ordneVergesseneZu(schritte, abschnitte);
   if (ohneAbschnitt.length > 0) return {fehler: 'schritt_fehlt', detail: ohneAbschnitt};
 
   const getragen = new Set(abschnitte.flatMap((abschnitt) => abschnitt.empfindlich));
@@ -715,17 +799,17 @@ const ABSATZ_EIGENE_REZEPTE = `Eigene Rezepte: Eine Zutat mit "(eigenes Rezept r
  */
 const ablaufprofilAnweisung = (mitEigenenRezepten) => `Du zerlegst ein Rezept in Abschnitte, damit ein Planer später ausrechnen kann, wann man womit anfangen muss. Du planst selbst nichts und nennst keine Uhrzeiten.
 
-Ein Abschnitt ist zusammenhängende Arbeit mit derselben Art: entweder mit den Händen (schneiden, rühren, anbraten unter Aufsicht, anrichten) oder ohne Hände (backen, schmoren, köcheln, kühlen, ruhen, marinieren). Höchstens ${MAX_ABSCHNITTE} Abschnitte, so wenige wie möglich, so viele wie nötig.
+Ein Abschnitt ist zusammenhängende Arbeit mit derselben Art: entweder mit den Händen (schneiden, rühren, anbraten unter Aufsicht, anrichten) oder ohne Hände (backen, schmoren, köcheln, kühlen, ruhen, marinieren). Vorbereiten und Kühlen sind immer zwei Abschnitte, nie einer: "Creme rühren und kaltstellen" ist erst ein Abschnitt mit Händen (Creme rühren), danach einer ohne Hände (Creme kühlen). Genauso trennst du Arbeit vom Ruhen, Gehen, Abkühlen, Gefrieren und Marinieren, egal auf welchem Gerät und auch, wenn beides im selben Rezeptschritt steht. Höchstens ${MAX_ABSCHNITTE} Abschnitte, so wenige wie möglich, so viele wie nötig.
 
 Gib ausschließlich JSON zurück: {"abschnitte": [...]}, je Abschnitt diese Felder:
 - "id": a1, a2, a3 … in der Reihenfolge, in der man sie normalerweise macht.
 - "kurz": Kurztext für eine Zeitachse auf Deutsch ("de"), Englisch ("en") und Französisch ("fr"), je höchstens ${KURZ_ZIEL} Zeichen, eine Zeile, ohne Punkt am Ende, z. B. "Kartoffeln schälen", "Peel the potatoes", "Éplucher les pommes de terre".
 - "schritte": die Nummern der Rezeptschritte (Feld "nr" unten), die zu diesem Abschnitt gehören. Jeder Schritt gehört zu mindestens einem Abschnitt. Ein Schritt mit zwei Teilen ("30 Minuten marinieren, dann anbraten") darf in zwei Abschnitten stehen. Zwischenüberschriften haben keine Nummer.
-- "minuten": Dauer in ganzen Minuten für die angegebenen Portionen, von ${MINUTEN_MIN} bis ${MINUTEN_MAX}. Nennt der Schritt eine Zeit, nimm sie; bei einer Spanne ("50–60 Minuten") die Mitte. Nennt er keine, schätze, wie lange es in einer normalen Haushaltsküche dauert. Nennt ein Schritt eine Zeit, dauern die Abschnitte, in deren "schritte" er steht, zusammen mindestens so lange; "über Nacht" heißt mindestens ${UEBER_NACHT_MINUTEN} Minuten.
+- "minuten": Dauer in ganzen Minuten für die angegebenen Portionen, von ${MINUTEN_MIN} bis ${MINUTEN_MAX}. Nennt der Schritt eine Zeit, nimm sie; bei einer Spanne ("50–60 Minuten") die Mitte. Nennt er keine, schätze, wie lange es in einer normalen Haushaltsküche dauert. Auch eine Kühl-, Geh- oder Ruhezeit ohne Angabe ("kaltstellen", "abkühlen lassen") bekommt eine realistische Dauer: so lange, bis es wirklich kalt, fest oder aufgegangen ist, eine Creme etwa 120 Minuten, nie nur die Minuten für das Hineinstellen. Nennt ein Schritt eine Zeit, dauern die Abschnitte, in deren "schritte" er steht, zusammen mindestens so lange; "über Nacht" heißt mindestens ${UEBER_NACHT_MINUTEN} Minuten.
 - "haende": true, wenn jemand die ganze Zeit aktiv arbeitet; false, wenn es von allein läuft.
 - "betreuung": nur für Abschnitte ohne Hände wichtig: keine (läuft allein), ab_und_zu (umrühren, nachsehen, wenden), dauernd (darf man nicht verlassen, z. B. Karamell). Bei Abschnitten mit Händen: dauernd.
 - "geraet": ofen (der Backofen, auch mit Grillfunktion), herd, grill (ein eigener Grill, etwa Gas- oder Holzkohlegrill, nie die Grillfunktion des Backofens), pizzaofen (nur, wenn das Rezept einen Pizzaofen nennt), kuehlschrank (kühlen, kalt marinieren, gelieren, durchziehen im Kühlschrank) oder keins (Arbeitsfläche, ruhen bei Raumtemperatur; auch Pürierstab, Mixer, Brenner). Ein Abschnitt im Kühlschrank hat immer haende false; das Vorbereiten davor (Marinade anrühren, einlegen) ist ein eigener Abschnitt mit Händen.
-- "grad" und "heizart": nur beim Ofen, sonst null, auch bei grill und pizzaofen. grad wie im Rezept, heizart ober_unterhitze, umluft oder grill; sagt das Rezept nichts, ober_unterhitze. Ruht etwas im ausgeschalteten Ofen (nachgaren, warm stellen), ist das ein Abschnitt ohne Hände mit geraet ofen, grad null und heizart null: Der Ofen ist dann belegt, aber aus. Vorheizen ist kein eigener Abschnitt: Ein Schritt, der nur das Vorheizen nennt, gehört in "schritte" des ersten Abschnitts im Ofen. Dasselbe gilt für Grill und Pizzaofen.
+- "grad" und "heizart": nur beim Ofen, sonst null, auch bei grill und pizzaofen. grad wie im Rezept, heizart ober_unterhitze, umluft oder grill; sagt das Rezept nichts, ober_unterhitze. Ruht etwas im ausgeschalteten Ofen (nachgaren, warm stellen), ist das ein Abschnitt ohne Hände mit geraet ofen, grad null und heizart null: Der Ofen ist dann belegt, aber aus. Ofen aus heißt immer grad null, nie 0, auch wenn nur das Licht brennt (Teig gehen lassen). Hält der Ofen etwas bei niedriger Temperatur warm (etwa 50 °C), ist er an: grad wie im Rezept. Vorheizen ist kein eigener Abschnitt: Ein Schritt, der nur das Vorheizen nennt, gehört in "schritte" des ersten Abschnitts im Ofen. Dasselbe gilt für Grill und Pizzaofen.
 - "nach": die ids der Abschnitte, die fertig sein müssen, bevor dieser beginnt. Leer, wenn er sofort beginnen kann. Was gleichzeitig laufen kann, hängt nicht voneinander ab.
 ${mitEigenenRezepten ? FELD_REZEPTE_MIT : FELD_REZEPTE_OHNE}
 - "wartetHoechstens": wie viele Minuten das Ergebnis liegen darf, bis der nächste Abschnitt beginnt oder serviert wird, ohne schlechter zu werden (z. B. Pommes 0, geschnittenes Gemüse 60, Schmorgericht 120). Lebensmittelsicherheit musst du nicht beachten, die Grenze setzt das Programm.
@@ -805,7 +889,7 @@ module.exports = {
   verlangteGeraete,
   brauchtNeuenVersuch,
   zeitenImText,
-  genannteMinuten,
+  genannteZeiten,
   UEBER_NACHT_MINUTEN,
   minutenStehenImRezept,
   pflichtGruppen,

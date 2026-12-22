@@ -633,6 +633,37 @@ test('backfillAblaufprofile: Grill und Pizzaofen werden einmal neu geschätzt, a
   assert.equal(fetchCalls.length, 2);
 });
 
+test('backfillAblaufprofile: Fehlversuche von Regelstand 1 genau einmal neu, gültige und „minuten“ gar nicht', async () => {
+  const mitTitel = (title) => ({...ROTKOHL, title});
+  const versuch = (rezept, fehler) => ({
+    fehlversuch: {inputHash: ablaufInputHash(rezept), schemaVersion: SCHEMA_VERSION, regelStand: 1, fehler, detail: ['a1']},
+  });
+  store.recipes = {a_gut: mitTitel('Kohl A'), b_wieder: mitTitel('Kohl B'), c_minuten: mitTitel('Kohl C'), d_gueltig: mitTitel('Kohl D')};
+  const bestaetigt = {...kiTeil(store.recipes.d_gueltig), bestaetigtAm: 1};
+  store.ablaufprofile = {
+    a_gut: versuch(store.recipes.a_gut, 'schritt_fehlt'),
+    b_wieder: versuch(store.recipes.b_wieder, 'kuehlschrank'),
+    c_minuten: versuch(store.recipes.c_minuten, 'minuten'),
+    d_gueltig: {ki: kiTeil(store.recipes.d_gueltig), autor: bestaetigt},
+  };
+  const imKuehlschrank = {abschnitte: ANTWORT.abschnitte.map((a, i) => (i === 0 ? {...a, haende: true, geraet: 'kuehlschrank'} : a))};
+  geminiAntwort = (prompt) => ({text: JSON.stringify(prompt.includes('Kohl B') ? imKuehlschrank : ANTWORT)});
+
+  const erster = await backfill('admin-1', {});
+  assert.equal(fetchCalls.length, 2);
+  assert.equal(erster.neu, 1);
+  assert.deepEqual(erster.fehlgeschlagen, ['b_wieder']);
+  assert.equal(erster.uebersprungen, 2);
+  assert.equal(store.ablaufprofile.a_gut.fehlversuch, null);
+  assert.equal(store.ablaufprofile.b_wieder.fehlversuch.regelStand, REGEL_STAND);
+  assert.equal(store.ablaufprofile.c_minuten.fehlversuch.regelStand, 1); // unangetastet
+  assert.equal(store.ablaufprofile.d_gueltig.autor, bestaetigt);
+
+  const zweiter = await backfill('admin-1', {});
+  assert.equal(zweiter.uebersprungen, 4);
+  assert.equal(fetchCalls.length, 2);
+});
+
 test('loescheAblaufprofil: löscht das Profil nur mit dem Rezept', async () => {
   store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL)};
   const snap = (exists) => ({exists, id: 'rotkohl'});

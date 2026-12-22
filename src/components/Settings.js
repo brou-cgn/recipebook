@@ -2295,8 +2295,9 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                 (Ablaufprofil). Autoren prüfen und bestätigen es am Rezept unter „Ablauf prüfen“. Hier trägst du
                 die Profile für die bestehenden Rezepte nach, zwölf Rezepte je Schritt. Übersprungen werden Rezepte
                 mit passendem Profil, ohne Zubereitungsschritte und solche, deren Schätzung für denselben Inhalt
-                schon einmal verworfen wurde. Eine Schätzung bleibt gültig, bis sich das Rezept ändert; ein besserer
-                Prompt ersetzt vorhandene Profile nicht. Zählt zum Tageslimit der Ablauf-Schätzungen.
+                schon einmal verworfen wurde; hätte sie unter neuen Regeln eine Chance, gibt es genau einen neuen
+                Versuch. Eine Schätzung bleibt gültig, bis sich das Rezept ändert; ein besserer Prompt ersetzt
+                vorhandene Profile nicht. Zählt zum Tageslimit der Ablauf-Schätzungen.
               </p>
               <UebersetzungBackfill
                 aufruf={trageAblaufprofileNach}
