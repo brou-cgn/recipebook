@@ -16,12 +16,14 @@ const vereint = (a, b) => [...new Set([...a, ...b])];
  * @param {string|null} optionen.uid - ohne uid oder listeId gilt der Stand nur, solange die Liste offen ist
  * @param {string|null} optionen.listeId - z. B. „menue_<ID>“
  * @param {string[]} optionen.schluessel - Schlüssel aller Zeilen (schluesselJeZeile), beim Öffnen festgehalten
+ * @param {{ portionen: Object, vorgabe: string }|null} [optionen.portionen] - mitzumerken (portionenZumMerken)
  * @param {(stand: { haken: string[], geholt: string[] }) => boolean} optionen.istErledigt
  * @returns {{ haken: string[], geholt: string[], gemerktAm: number|null, aendere: (fn: Function) => void }}
  *   `gemerktAm`: Zeitpunkt der letzten Änderung, solange der gemerkte Stand unverändert zu sehen ist
  */
-export default function useGemerkteListe({ uid, listeId, schluessel, istErledigt }) {
+export default function useGemerkteListe({ uid, listeId, schluessel, portionen = null, istErledigt }) {
   const [fingerabdruck] = useState(() => fingerabdruckVon(schluessel));
+  const [portionenBeimOeffnen] = useState(portionen);
   const [stand, setStand] = useState(LEER);
   const [gemerktAm, setGemerktAm] = useState(null);
   const standRef = useRef(LEER);
@@ -41,9 +43,9 @@ export default function useGemerkteListe({ uid, listeId, schluessel, istErledigt
     const vergessen = (haken.length === 0 && geholt.length === 0) || istErledigtRef.current(standRef.current);
     (vergessen
       ? deleteEinkaufsliste(uid, listeId)
-      : saveEinkaufsliste(uid, listeId, { fingerabdruck, haken, geholt })
+      : saveEinkaufsliste(uid, listeId, { fingerabdruck, haken, geholt, ...portionenBeimOeffnen })
     ).catch((error) => console.error('Haken der Einkaufsliste merken:', error));
-  }, [uid, listeId, fingerabdruck]);
+  }, [uid, listeId, fingerabdruck, portionenBeimOeffnen]);
 
   useEffect(() => {
     if (!uid || !listeId) return undefined;

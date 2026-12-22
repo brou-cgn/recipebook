@@ -515,12 +515,13 @@ service cloud.firestore {
     }
 
     // Gemerkte Haken der Einkaufsliste (Vorhaben docs/vorhaben/vorrat.md): ein Dokument je angefangener Liste mit
-    // den Texten der abgehakten und der aus dem Vorrat zurückgeholten Zeilen. Nur der Eigentümer; keine Gäste.
+    // den Texten der abgehakten und der aus dem Vorrat zurückgeholten Zeilen und, wenn sie von der Vorgabe abweichen,
+    // den gewählten Portionen. Nur der Eigentümer; keine Gäste.
     match /users/{userId}/einkaufslisten/{listeId} {
       allow read, delete: if isMember() && request.auth.uid == userId;
       allow create, update: if isMember()
                     && request.auth.uid == userId
-                    && request.resource.data.keys().hasOnly(['fingerabdruck', 'haken', 'geholt', 'geaendertAm'])
+                    && request.resource.data.keys().hasOnly(['fingerabdruck', 'haken', 'geholt', 'portionen', 'vorgabe', 'geaendertAm'])
                     && request.resource.data.keys().hasAll(['fingerabdruck', 'haken', 'geholt', 'geaendertAm'])
                     && request.resource.data.fingerabdruck is string
                     && request.resource.data.fingerabdruck.size() <= 64
@@ -528,6 +529,10 @@ service cloud.firestore {
                     && request.resource.data.haken.size() <= 1000
                     && request.resource.data.geholt is list
                     && request.resource.data.geholt.size() <= 1000
+                    && request.resource.data.get('portionen', {}) is map
+                    && request.resource.data.get('portionen', {}).size() <= 200
+                    && request.resource.data.get('vorgabe', '') is string
+                    && request.resource.data.get('vorgabe', '').size() <= 64
                     && request.resource.data.geaendertAm == request.time;
     }
 

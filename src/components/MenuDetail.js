@@ -13,6 +13,7 @@ import { canEditMenu, canDeleteMenu, canEditRecipes } from '../utils/userManagem
 import { isBase64Image } from '../utils/imageUtils';
 import { enableMenuSharing, disableMenuSharing, getSharedMenuWeine, saveMenuGangZeiten } from '../utils/menuFirestore';
 import { sammleZutaten, rechneZeilen } from '../utils/einkaufsliste';
+import { verlinktSchluessel } from '../utils/einkaufPortionen';
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import { getDarkModePreference, getEffectiveIcon, getButtonIcons, getCustomLists, addMissingConversionEntries } from '../utils/customLists';
 import { subscribeToEvent, subscribeToCustomDrinks, getAllCustomDrinks, subscribeToGuestProfiles } from '../utils/eventsFirestore';
@@ -29,6 +30,7 @@ import ConfirmDialog from './ConfirmDialog';
 import Button from './Button';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
+import useGemerktePortionen from '../hooks/useGemerktePortionen';
 import useMenueWeinbegleitung from '../hooks/useMenueWeinbegleitung';
 import { WeinbegleitungUebersicht, WeinbegleitungGang } from './Weinbegleitung';
 import { weinIconsAus } from '../utils/weinbegleitung/anzeige';
@@ -119,7 +121,8 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   // Wie die Einkaufsliste: Seite dahinter gesperrt, Overlay blendet ein und aus
   useModalScrollLock(showPortionSelector);
   const [portionSelectorClosing, closePortionSelector] = useFadeOutClose(() => setShowPortionSelector(false));
-  const [portionCounts, setPortionCounts] = useState(initialMenu.portionCounts || {});
+  const [menuePortionen] = useState(initialMenu.portionCounts || {});
+  const [portionCounts, setPortionCounts] = useState(menuePortionen);
   const [zeigeGangZeiten, setZeigeGangZeiten] = useState(false);
   const [gangZeitenFehler, setGangZeitenFehler] = useState(null);
   const [linkedPortionCounts, setLinkedPortionCounts] = useState({});
@@ -614,12 +617,12 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     return null;
   };
 
-  // Calculate total parts needed per linked recipe based on current portionCounts
-  const calculateLinkedRecipeRequirements = () => {
+  // Calculate total parts needed per linked recipe based on the given portionCounts
+  const calculateLinkedRecipeRequirements = (counts) => {
     const requirements = {};
     for (const section of recipeSections) {
       for (const recipe of section.recipes) {
-        const targetPortions = portionCounts[recipe.id] ?? (recipe.portionen || 4);
+        const targetPortions = counts[recipe.id] ?? (recipe.portionen || 4);
         if (targetPortions === 0) continue;
         const recipePortions = recipe.portionen || 4;
         const multiplier = targetPortions / recipePortions;
@@ -639,10 +642,32 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     return requirements;
   };
 
+  const einkaufPerson = isSharedView || currentUser?.isGuest ? null : currentUser?.id;
+  const einkaufListeId = `menue_${menu.id}`;
+  const holeGemerktePortionen = useGemerktePortionen({ uid: einkaufPerson, listeId: einkaufListeId });
+  const portionenGezeigtRef = useRef(false);
+
+  const hauptPortionen = (counts) => Object.fromEntries(recipeSections.flatMap((section) => section.recipes)
+    .map((recipe) => [recipe.id, counts[recipe.id] ?? (recipe.portionen || 4)]));
+  const allePortionen = (counts, linkedCounts) => ({
+    ...hauptPortionen(counts),
+    ...Object.fromEntries(allLinkedRecipes.map((linked) => [
+      verlinktSchluessel(linked.id), linkedCounts[linked.id] ?? (linked.portionen || 4),
+    ])),
+  });
+  const portionenVorgabe = () => allePortionen(menuePortionen, calculateLinkedRecipeRequirements(menuePortionen));
+
   const handleShoppingListClick = () => {
-    const requirements = calculateLinkedRecipeRequirements();
-    setLinkedPortionCounts(requirements);
-    setShowPortionSelector(true);
+    // Beim ersten Öffnen zählt die angefangene Liste, danach geht vor, was hier ausgewählt wurde
+    const gewaehlt = portionenGezeigtRef.current ? hauptPortionen(portionCounts) : null;
+    holeGemerktePortionen(portionenVorgabe(), gewaehlt, (gemerkt) => {
+      portionenGezeigtRef.current = true;
+      if (gemerkt) setPortionCounts((prev) => ({ ...prev, ...hauptPortionen(gemerkt) }));
+      setLinkedPortionCounts(gemerkt
+        ? Object.fromEntries(allLinkedRecipes.map((linked) => [linked.id, gemerkt[verlinktSchluessel(linked.id)]]))
+        : calculateLinkedRecipeRequirements(portionCounts));
+      setShowPortionSelector(true);
+    });
   };
 
   const getMenuShoppingListIngredients = () => {
@@ -1031,8 +1056,9 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           items={getMenuShoppingListIngredients()}
           title={menuName}
           onClose={() => setShowShoppingListModal(false)}
-          person={isSharedView || currentUser?.isGuest ? null : currentUser?.id}
-          listeId={`menue_${menu.id}`}
+          person={einkaufPerson}
+          listeId={einkaufListeId}
+          portionen={{ vorgabe: portionenVorgabe(), gewaehlt: allePortionen(portionCounts, linkedPortionCounts) }}
           shareId={menu.shareId}
           bringButtonIcon={bringButtonIcon}
           onEnableSharing={async () => {

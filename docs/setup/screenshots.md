@@ -78,7 +78,8 @@ stellt das Erscheinungsbild auf „Automatisch“, öffnet die Festtafel hell, s
 `emulateMedia` auf dunkel und fotografiert 300 ms danach: Die Kachel muss dann schon dunkel sein. Die Einkaufsliste mit Vorrat zeigen
 die Bildschirme `einkaufsliste-vorrat-…` (`mitEinkaufsliste`): Die Linsensuppe bekommt dafür Zutaten mit IDs, der Vorrat des
 Testkontos wird vorher und nachher gelöscht. `einkaufsliste-haken` hakt zwei Zeilen ab, schließt das Fenster, datiert die
-gemerkten Haken drei Tage zurück und öffnet die Liste erneut. Fehlt ein Bild, steht der Grund in der
+gemerkten Haken drei Tage zurück und öffnet die Liste erneut. `einkaufsliste-portionen` stellt 6 statt 4 Portionen ein,
+hakt ab, lädt die App neu und erwartet dieselbe Liste mit beiden Haken. Fehlt ein Bild, steht der Grund in der
 Ausgabe und oben in der `index.html`; die übrigen Bilder entstehen trotzdem.
 
 ## Grenzen

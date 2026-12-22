@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { renderWithProviders } from '../test-utils';
 import RecipeDetail from './RecipeDetail';
 import MenuDetail from './MenuDetail';
@@ -39,10 +39,20 @@ jest.mock('../utils/vorratFirestore', () => ({
 }));
 // Unter welchem Namen jeder Weg seine Haken merkt
 const mockListen = [];
+// Datenbank mit den angefangenen Listen; leer heißt: nichts gemerkt
+let mockGemerkt = {};
 jest.mock('../utils/einkaufslistenFirestore', () => ({
-  subscribeEinkaufsliste: (uid, listeId) => { mockListen.push([uid, listeId]); return () => {}; },
-  saveEinkaufsliste: () => Promise.resolve(),
-  deleteEinkaufsliste: () => Promise.resolve(),
+  ladeEinkaufsliste: (uid, listeId, callback) => callback(mockGemerkt[listeId] || null),
+  subscribeEinkaufsliste: (uid, listeId, callback) => {
+    mockListen.push([uid, listeId]);
+    callback(mockGemerkt[listeId] || null);
+    return () => {};
+  },
+  saveEinkaufsliste: (uid, listeId, stand) => {
+    mockGemerkt[listeId] = { ...stand, geaendertAmMs: Date.now() };
+    return Promise.resolve();
+  },
+  deleteEinkaufsliste: (uid, listeId) => { delete mockGemerkt[listeId]; return Promise.resolve(); },
 }));
 
 // Die echte Liste rendern und nebenbei festhalten, was bei ihr ankommt
@@ -89,6 +99,7 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
     addMissingConversionEntries.mockResolvedValue(undefined);
     mockVorrat = null;
     mockListen.length = 0;
+    mockGemerkt = {};
   });
 
   test('Rezept', async () => {
@@ -247,6 +258,7 @@ describe('Einkaufsliste mit Vorrat', () => {
     addMissingConversionEntries.mockResolvedValue(undefined);
     mockVorrat = GRUNDZUTATEN;
     mockListen.length = 0;
+    mockGemerkt = {};
   });
 
   test('Menü: 34 statt 46 Zeilen, die übrigen 12 stehen im Abschnitt darunter', async () => {
@@ -294,5 +306,233 @@ describe('Einkaufsliste mit Vorrat', () => {
     );
     await oeffne();
     expect(zeilen()).toEqual(['800 ml Schlagsahne', '1 Vanilleschote', '8 Eigelb']);
+  });
+});
+
+/** „App geschlossen und wieder geöffnet“ heißt hier: unmount und neu rendern; mockGemerkt ist die Datenbank. */
+describe('Einkaufsliste merkt sich die Portionen mit den Haken (PR 4)', () => {
+  beforeEach(() => {
+    addMissingConversionEntries.mockResolvedValue(undefined);
+    mockVorrat = null;
+    mockListen.length = 0;
+    mockGemerkt = {};
+  });
+
+  const zeile = (rezept) => within(screen.getByRole('dialog', { name: 'Portionen auswählen' }))
+    .getByText(rezept).closest('.portion-selector-item');
+  const portionen = (rezept) => zeile(rezept).querySelector('.portion-selector-count').textContent;
+  const plus = (rezept, mal = 1) => {
+    for (let i = 0; i < mal; i += 1) fireEvent.click(within(zeile(rezept)).getByLabelText('Portionen erhöhen'));
+  };
+  const auswahl = async () => { await geladen(); fireEvent.click(screen.getByLabelText('Einkaufsliste öffnen')); };
+  const erstelle = async () => {
+    fireEvent.click(screen.getByText('Einkaufsliste erstellen', { selector: '.portion-selector-footer button' }));
+    await waitFor(() => expect(document.querySelector('.shopping-list-modal')).toBeInTheDocument());
+  };
+  const hakeAb = (text) => fireEvent.click(screen.getByRole('checkbox', { name: text }));
+  const abgehakt = () => [...document.querySelectorAll('.shopping-list-checkbox')].filter((box) => box.checked)
+    .map((box) => box.getAttribute('aria-label'));
+  const schliesse = async () => {
+    fireEvent.click(screen.getByLabelText('Einkaufsliste schließen'));
+    await waitFor(() => expect(document.querySelector('.shopping-list-modal')).not.toBeInTheDocument());
+  };
+
+  const menue = (extra) => renderWithProviders(
+    <MenuDetail
+      menu={{ id: 'menu-2', name: 'Sonderfälle', recipeIds: ['sonderfaelle', 'cremebrulee'], ...extra }}
+      recipes={REZEPTE}
+      onBack={() => {}} onEdit={() => {}} onDelete={() => {}} onSelectRecipe={() => {}}
+      onToggleMenuFavorite={() => Promise.resolve()}
+      currentUser={person} allUsers={[]}
+    />
+  );
+  const rezept = (id) => renderWithProviders(
+    <RecipeDetail
+      recipe={REZEPTE.find((r) => r.id === id)} allRecipes={REZEPTE}
+      onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={person}
+    />
+  );
+  const portionenImRezept = () => document.querySelector('.serving-control').textContent;
+  const mehrImRezept = (mal) => {
+    for (let i = 0; i < mal; i += 1) fireEvent.click([...document.querySelectorAll('.serving-control .serving-btn')].at(-1));
+  };
+
+  test('Menü: 6 statt 4 und mehr vom verlinkten Rezept, nach dem Neustart dieselbe Liste mit Haken', async () => {
+    const { unmount } = menue();
+    await auswahl();
+    expect([portionen('Sonderfälle'), portionen('Crème brûlée'), portionen('Grundteig')]).toEqual(['4', '4', '3']);
+    plus('Sonderfälle', 2);
+    plus('Grundteig', 1);
+    await erstelle();
+    const vorher = zeilen();
+    hakeAb('8 Eigelb');
+    unmount();
+
+    menue();
+    await auswahl();
+    expect([portionen('Sonderfälle'), portionen('Crème brûlée'), portionen('Grundteig')]).toEqual(['6', '4', '4']);
+    await erstelle();
+    expect(zeilen()).toEqual(vorher);
+    expect(abgehakt()).toEqual(['8 Eigelb']);
+  });
+
+  test('Menü: andere Portionen im Menü gespeichert, dann gelten die und keine alten Haken', async () => {
+    const { unmount } = menue();
+    await auswahl();
+    plus('Crème brûlée', 2);
+    await erstelle();
+    hakeAb('12 Eigelb');
+    unmount();
+    menue({ portionCounts: { cremebrulee: 8 } });
+    await auswahl();
+    expect(portionen('Crème brûlée')).toBe('8');
+    await erstelle();
+    expect(abgehakt()).toEqual([]);
+  });
+
+  test('Menü: ohne Neustart geht vor, was zuletzt ausgewählt wurde', async () => {
+    menue();
+    await auswahl();
+    plus('Crème brûlée', 2);
+    await erstelle();
+    hakeAb('12 Eigelb');
+    await schliesse();
+    await auswahl();
+    expect(portionen('Crème brûlée')).toBe('6');
+    plus('Crème brûlée', 2);
+    await erstelle();
+    await schliesse();
+    await auswahl();
+    expect(portionen('Crème brûlée')).toBe('8');
+  });
+
+  test('Menü: Liste zurückgesetzt oder nie etwas abgehakt, dann gilt wieder die Vorgabe', async () => {
+    const { unmount } = menue();
+    await auswahl();
+    plus('Crème brûlée', 2);
+    await erstelle();
+    expect(mockGemerkt).toEqual({});
+    hakeAb('12 Eigelb');
+    expect(Object.keys(mockGemerkt)).toEqual(['menue_menu-2']);
+    fireEvent.click(screen.getByText('Zurücksetzen'));
+    expect(mockGemerkt).toEqual({});
+    unmount();
+    menue();
+    await auswahl();
+    expect(portionen('Crème brûlée')).toBe('4');
+  });
+
+  test('Rezept ohne Auswahlfenster: Liste und Anzeige springen auf 6, die Liste sagt es', async () => {
+    const { unmount } = rezept('cremebrulee');
+    await geladen();
+    expect(portionenImRezept()).toContain('4 Portionen');
+    mehrImRezept(2);
+    await auswahl();
+    expect(screen.queryByText(/wie zuletzt/)).not.toBeInTheDocument();
+    hakeAb('12 Eigelb');
+    unmount();
+
+    rezept('cremebrulee');
+    await auswahl();
+    expect(abgehakt()).toEqual(['12 Eigelb']);
+    expect(screen.getByText('Für 6 Portionen, wie zuletzt')).toBeInTheDocument();
+    expect(portionenImRezept()).toContain('6 Portionen');
+  });
+
+  test('Rezept: selbst eingestellte Portionen gehen vor, auch die ursprünglichen', async () => {
+    const { unmount } = rezept('cremebrulee');
+    await geladen();
+    mehrImRezept(2);
+    await auswahl();
+    hakeAb('12 Eigelb');
+    unmount();
+
+    rezept('cremebrulee');
+    await geladen();
+    mehrImRezept(4);
+    await auswahl();
+    expect(zeilen()).toContain('16 Eigelb');
+    expect(abgehakt()).toEqual([]);
+    await schliesse();
+    for (let i = 0; i < 4; i += 1) fireEvent.click(document.querySelector('.serving-control .serving-btn'));
+    expect(portionenImRezept()).toContain('4 Portionen');
+    await auswahl();
+    expect(zeilen()).toContain('8 Eigelb');
+    expect(screen.queryByText(/wie zuletzt/)).not.toBeInTheDocument();
+  });
+
+  test('Rezept mit verlinktem Rezept: beide Portionen sind wieder da', async () => {
+    const { unmount } = rezept('sonderfaelle');
+    await geladen();
+    mehrImRezept(2);
+    await auswahl();
+    plus('Grundteig', 2);
+    await erstelle();
+    const vorher = zeilen();
+    hakeAb('Tomaten');
+    unmount();
+
+    rezept('sonderfaelle');
+    await auswahl();
+    expect(portionen('Grundteig')).toBe('10');
+    await erstelle();
+    expect(zeilen()).toEqual(vorher);
+    expect(abgehakt()).toEqual(['Tomaten']);
+    expect(screen.getByText('Für 6 Portionen, wie zuletzt')).toBeInTheDocument();
+  });
+
+  test('Liste und Event: die Auswahl ist nach dem Neustart wieder da', async () => {
+    const liste = () => renderWithProviders(
+      <GroupDetail
+        group={{ id: 'liste-1', type: 'private', name: 'Familie', ownerId: 'user-1', memberIds: ['user-1'], memberRoles: {} }}
+        allUsers={[person]} currentUser={person} recipes={REZEPTE.filter((r) => r.id === 'cremebrulee')}
+        onBack={() => {}} onUpdateGroup={() => Promise.resolve()} onRemoveMember={() => Promise.resolve()}
+        onDeleteGroup={() => {}} onSelectRecipe={() => {}} onAddRecipe={() => {}}
+      />
+    );
+    const { unmount } = liste();
+    await auswahl();
+    plus('Crème brûlée', 2);
+    await erstelle();
+    hakeAb('12 Eigelb');
+    unmount();
+    const zweite = liste();
+    await auswahl();
+    expect(portionen('Crème brûlée')).toBe('6');
+    await erstelle();
+    expect(abgehakt()).toEqual(['12 Eigelb']);
+    zweite.unmount();
+
+    const event = () => renderWithProviders(
+      <ConsumptionForm
+        event={{
+          id: 'event1', eventName: 'Testfest',
+          berechnung: {
+            ergebnis: [{
+              kategorie: 'd1:0', drinkId: 'd1', drinkLabel: encodeRecipeLink('sonderfaelle', 'Sonderfälle'),
+              isCustomDrink: true, einheitIdx: 0, literMitPuffer: 4, gebinde: null, gebindeGroesseLiter: 0.2,
+              einheiten: [{ einheitsgroesse: 0.2, einheit: 'Glas', gebindeinheit: '', einheitenProGebinde: '' }],
+            }],
+          },
+        }}
+        recipes={REZEPTE} onDone={() => {}} onCancel={() => {}} currentUser={person}
+      />
+    );
+    const oeffneEvent = async () => {
+      await geladen();
+      fireEvent.click(screen.getByRole('button', { name: /Einkaufsliste erstellen/ }));
+    };
+    const erstesEvent = event();
+    await oeffneEvent();
+    expect(portionen('Sonderfälle')).toBe('20');
+    plus('Sonderfälle', 4);
+    await erstelle();
+    hakeAb('18 Zwiebeln');
+    erstesEvent.unmount();
+    event();
+    await oeffneEvent();
+    expect(portionen('Sonderfälle')).toBe('24');
+    await erstelle();
+    expect(abgehakt()).toEqual(['18 Zwiebeln']);
   });
 });

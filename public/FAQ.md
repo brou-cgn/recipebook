@@ -161,6 +161,8 @@ Die Einkaufsliste erstellst du direkt aus einem **Rezept**, einem **Menü**, ein
 
 **Haken bleiben:** Was du abhakst, ist auch beim nächsten Öffnen noch abgehakt, auf allen deinen Geräten. Die Haken verschwinden, sobald du alles abgehakt hast, auf **„Zurücksetzen“** tippst oder sich die Liste ändert, etwa durch andere Portionen oder ein anderes Rezept im Menü. Stammen sie von einem früheren Tag, steht unten das Datum dabei.
 
+Auch die **Portionen** merkt sich die App, solange auf der Liste etwas abgehakt ist: Kaufst du für 6 statt 4 ein, geht die Liste beim nächsten Mal wieder mit 6 auf. Stellst du vorher selbst andere Portionen ein, gelten deine.
+
 Deine Änderungen an einzelnen Einträgen gelten nur, solange die Liste offen ist. Für unterwegs übergibst du sie an Bring!.
 
 ### Bring! Integration

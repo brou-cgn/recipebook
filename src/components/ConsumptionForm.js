@@ -28,6 +28,7 @@ import CupIcon from './icons/CupIcon';
 import ChevronRightIcon from './icons/ChevronRightIcon';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
+import useGemerktePortionen from '../hooks/useGemerktePortionen';
 import Button from './Button';
 import { useSprache, useTexte, useRezeptTitel } from '../contexts/SpracheContext';
 import { formatiereZahl } from '../i18n/format';
@@ -490,10 +491,19 @@ function ConsumptionForm({ event, recipes, onDone, onCancel, currentUser, ownerI
     return [...zeilen, ...getOtherDrinkItems().map(zeileOhneID)];
   };
 
+  const einkaufPerson = currentUser?.isGuest ? null : currentUser?.id;
+  const einkaufListeId = `event_${event.id}`;
+  const holeGemerktePortionen = useGemerktePortionen({ uid: einkaufPerson, listeId: einkaufListeId });
+  const allePortionen = (counts) => Object.fromEntries(
+    linkedRecipes.map((linkedRecipe) => [linkedRecipe.id, counts[linkedRecipe.id] ?? (linkedRecipe.portionen || 4)])
+  );
+
   const handleShoppingListClick = () => {
     if (linkedRecipes.length > 0) {
-      setLinkedPortionCounts({ ...linkedRecipeEingekauft });
-      setShowPortionSelector(true);
+      holeGemerktePortionen(allePortionen(linkedRecipeEingekauft), null, (gemerkt) => {
+        setLinkedPortionCounts(gemerkt || { ...linkedRecipeEingekauft });
+        setShowPortionSelector(true);
+      });
     } else {
       missingSavedRef.current = false;
       setShowShoppingListModal(true);
@@ -908,8 +918,9 @@ function ConsumptionForm({ event, recipes, onDone, onCancel, currentUser, ownerI
           shareId={event.id}
           bringButtonIcon={bringButtonIcon}
           accentTheme="event"
-          person={currentUser?.isGuest ? null : currentUser?.id}
-          listeId={`event_${event.id}`}
+          person={einkaufPerson}
+          listeId={einkaufListeId}
+          portionen={{ vorgabe: allePortionen(linkedRecipeEingekauft), gewaehlt: allePortionen(linkedPortionCounts) }}
           mitVorrat={false}
         />
       )}
