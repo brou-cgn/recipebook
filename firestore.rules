@@ -299,9 +299,15 @@ service cloud.firestore {
               || (resource.data.get('shareId', null) == null
                   && request.resource.data.get('shareId', null) is string));
       }
-      allow create: if isEditOrAdmin() && !setsTextUebersetzung()
+      // Uhrzeit je Gang (Abendplaner Paket 10, src/utils/ablauf/gangZeiten.js): eine Liste, höchstens ein
+      // Eintrag je Gang. Schreiben darf sie nur, wer das ganze Menü ändern darf (nicht in aendertFremdesMenue).
+      function gangZeitenGueltig() {
+        let zeiten = request.resource.data.get('gangZeiten', []);
+        return zeiten is list && zeiten.size() <= 50;
+      }
+      allow create: if isEditOrAdmin() && !setsTextUebersetzung() && gangZeitenGueltig()
                     && (isAdmin() || request.resource.data.get('authorId', null) == request.auth.uid);
-      allow update: if isEditOrAdmin() && !changesTextUebersetzung()
+      allow update: if isEditOrAdmin() && !changesTextUebersetzung() && gangZeitenGueltig()
                     && (isAdmin()
                         || (menueAutor() == request.auth.uid && !geaenderteMenueFelder().hasAny(['authorId']))
                         || aendertFremdesMenue());

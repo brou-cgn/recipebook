@@ -196,6 +196,26 @@ test('menus (S37): der Eigentümer eines verknüpften Events gleicht Gänge und 
   await assertFails(as.user(env, 'moderator').doc('menus/amEvent').update({ sections: [] }));
 });
 
+test('menus: die Uhrzeiten der Gänge schreiben nur Autor und Admins, und nur als Liste', async () => {
+  const gangZeiten = [{ sektionName: 'Vorspeise', beginn: 1170 }];
+  const autor = as.user(env, 'editor');
+  await assertSucceeds(autor.doc('menus/m1').update({ gangZeiten }));
+  await assertSucceeds(autor.doc('menus/m1').update({ name: 'Herbstfest' }));
+  await assertSucceeds(autor.doc('menus/m1').update({ gangZeiten: loeschen() }));
+  await assertSucceeds(as.user(env, 'admin').doc('menus/m1').update({ gangZeiten }));
+
+  await assertFails(autor.doc('menus/m1').update({ gangZeiten: '19:30' }));
+  await assertFails(autor.doc('menus/m1').update({ gangZeiten: Array.from({ length: 51 }, () => gangZeiten[0]) }));
+  await assertFails(autor.collection('menus').add({ name: 'Neu', authorId: 'editor', gangZeiten: 'x' }));
+
+  // Fremde Mitglieder nicht, auch nicht der Eigentümer des verknüpften Events
+  const spaeter = [{ sektionName: 'Vorspeise', beginn: 1200 }];
+  await assertFails(as.user(env, 'editor2').doc('menus/m1').update({ gangZeiten: spaeter }));
+  await assertFails(as.user(env, 'moderator').doc('menus/m1').update({ gangZeiten: spaeter }));
+  await assertFails(as.user(env, 'editor2').doc('menus/amEvent').update({ gangZeiten: spaeter }));
+  await assertFails(as.user(env, 'reader').doc('menus/m1').update({ gangZeiten: spaeter }));
+});
+
 test('menus (S37): ein neues Menü trägt die eigene uid als Autor, Admins ausgenommen', async () => {
   const editor = as.user(env, 'editor');
   await assertSucceeds(editor.collection('menus').add({ name: 'Neu', authorId: 'editor', privat: true }));

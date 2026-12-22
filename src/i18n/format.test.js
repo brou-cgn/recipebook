@@ -1,4 +1,4 @@
-import { formatiereAbstandInTagen, formatiereDatum, formatiereZahl } from './format';
+import { formatiereAbstandInTagen, formatiereDatum, formatiereUhrzeit, formatiereZahl } from './format';
 
 // Französisch trennt Tausender mit einem schmalen geschützten Leerzeichen.
 const normal = (text) => text.replace(/\s/g, ' ');
@@ -69,5 +69,20 @@ describe('formatiereAbstandInTagen', () => {
   it('ohne Zahl leer', () => {
     expect(formatiereAbstandInTagen(NaN, 'de')).toBe('');
     expect(formatiereAbstandInTagen(undefined, 'de')).toBe('');
+  });
+});
+
+describe('formatiereUhrzeit', () => {
+  it('schreibt in jeder Sprache 24 Stunden, auch nach Mitternacht', () => {
+    ['de', 'en', 'fr'].forEach((sprache) => {
+      expect(formatiereUhrzeit(1170, sprache)).toBe('19:30');
+      expect(formatiereUhrzeit(1455, sprache)).toBe('00:15');
+      expect(formatiereUhrzeit(545, sprache)).toBe('09:05');
+    });
+  });
+
+  it('ohne Minuten leer', () => {
+    expect(formatiereUhrzeit(null, 'de')).toBe('');
+    expect(formatiereUhrzeit(NaN, 'de')).toBe('');
   });
 });
