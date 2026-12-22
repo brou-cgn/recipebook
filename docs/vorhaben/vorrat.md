@@ -1,7 +1,7 @@
 # Vorhaben: Vorrat abziehen (Einkaufsliste)
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 22.12.2026 (Paket 8, PR 1 bis 3 gemergt, PR 4 umgesetzt).
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 22.12.2026 (Paket 8, PR 1 bis 4 gemergt, PR 5 umgesetzt).
 
 **Ziel:** Was jemand immer da hat, steht nicht mehr auf der Einkaufsliste, ohne dass er oder sie Mengen pflegt.
 
@@ -18,6 +18,8 @@ fünf klickbare Zustände). Keine Mockups im Repo.
 `src/hooks/useVorrat.js` und `src/utils/vorratFirestore.js` (Dokument `vorrat/{uid}`),
 `src/hooks/useGemerkteListe.js` und `src/utils/einkaufslistenFirestore.js` (Haken, `users/{uid}/einkaufslisten/{listeId}`),
 `src/hooks/useGemerktePortionen.js` und `src/utils/einkaufPortionen.js` (Portionen der angefangenen Liste),
+`src/utils/einkaufVerweise.js` (verlinkte Rezepte in Menü, Liste und Event), `src/components/PortionenZeile.js` (Zeile im
+Portionsfenster von Liste und Event),
 `src/components/ShoppingListModal.js` (Fenster) mit `VorratFach.js` (Abschnitt) und `VorratAuswahl.js` (Frage und
 „Auswahl ändern“). Die vier Wege zur Liste: `RecipeDetail.js`, `MenuDetail.js`, `GroupDetail.js` (Liste),
 `ConsumptionForm.js` (Event). Vorrat und Haken gehören zu `person`; ohne `person` (Gast, geteilte Ansicht) gibt es beides
@@ -40,6 +42,9 @@ schaltet beim Event nur den Vorrat ab.
 | Wann Haken verfallen | Sobald die Liste andere Zeilen oder Mengen hat (Fingerabdruck über alle Zeilen, die Reihenfolge zählt nicht). Nicht nach Zeit; Haken von einem früheren Tag tragen dafür ihr Datum („Haken vom 19. Dezember“), weil Abgehaktes nicht an Bring! geht. Zeilen im Vorrat zählen nicht zum Erledigen. |
 | „diesmal kaufen“ | Wird mit den Haken gemerkt und verfällt mit ihnen. „Zurücksetzen“ nimmt nur die Haken weg. |
 | Portionen | Werden mit den Haken gemerkt, wenn sie von der Vorgabe (Rezept, Menü, Event) abweichen, und verfallen mit ihnen. Beim Öffnen sind sie voreingestellt, solange die Vorgabe dieselbe ist. Wer in der offenen Ansicht selbst etwas einstellt, geht vor. Ein Rezept ohne Portionsauswahl springt auf die gemerkten Portionen und sagt es oben in der Liste („Für 6 Portionen, wie zuletzt“). Ohne Haken merkt sich die App keine Portionen. |
+| Verlinkte Rezepte | Alle vier Wege lösen sie auf. Menü, Liste und Event rechnen gleich: Die Zahl im Verweis sind Portionen des verlinkten Rezepts („1 Teil“ von 8 = ein Achtel), umgerechnet auf die gewählten Portionen; jedes verlinkte Rezept steht einmal im Portionsfenster. In Liste und Event geht es mit, wenn jemand dort die Portionen ändert, bis es selbst eingestellt wird. Beim Event zählen abgewählte Zutaten auch als Verweis nicht. |
+| Verlinktes Rezept nicht zu finden | Steht mit Menge und Titel in der Liste, mit dem Vermerk „Rezept fehlt“ (gelöscht oder für diese Person nicht sichtbar), und geht auch an Bring!. In die Umrechnungstabelle kommt es nicht. |
+| Zweistufige Verlinkungen | Soll es nicht geben (Eigentümer, 22.12.2026). Die Einkaufsliste löst sie nicht auf, die App verhindert sie aber auch nicht („Nein nicht verhindern“). |
 | Zwei Geräte zugleich | Bis zum ersten eigenen Tipp folgt das Fenster dem anderen Gerät, danach führt das eigene; es gilt der letzte Tipp. |
 | Große Mengen | Mehl und Zucker (Weizenmehl, Zucker, brauner Zucker, Puderzucker) bleiben ab 500 g auf der Liste, mit dem Vermerk „große Menge“. Ausdrückliches Ja des Eigentümers, obwohl es eine Mengenregel ist. Gezählt wird je Zutat über die ganze Liste, nach Portionen und Umrechnung; bei einem Bereich gilt die obere Grenze. Zeilen ohne Gewicht in g oder kg zählen nicht mit. |
 | „Nicht jetzt“ | Gilt als Antwort (leere Auswahl): Die App fragt nicht bei jeder Liste erneut, „Auswahl ändern“ bleibt im Abschnitt erreichbar. Nur Schließen ohne Antwort fragt beim nächsten Mal wieder. |
@@ -54,7 +59,8 @@ schaltet beim Event nur den Vorrat ab.
 | 1 | ID läuft auf allen vier Wegen bis zur Liste mit, Ausgabe unverändert | PR #3930, gemergt 22.12.2026 (Merge fe7e170), Deploy-Lauf 2294 |
 | 2 | Vorrat speichern, 15 Grundzutaten vorschlagen, Bring! bekommt nur den Rest, 500-g-Regel | PR #3932, gemergt 22.12.2026 (Merge 595a858), Deploy-Lauf 2295 |
 | 3 | Haken merken, bis die Liste erledigt ist oder sich das Menü ändert | PR #3933, gemergt 22.12.2026 (Merge b30bada), Deploy-Lauf 2296 |
-| 4 | Portionen mit den Haken merken | PR #3935 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn`, neu von `main`) |
+| 4 | Portionen mit den Haken merken | PR #3935, gemergt 22.12.2026 (Merge 6de11e2), Deploy-Lauf 2298 |
+| 5 | Verlinkte Rezepte auch in Liste und Event, Hinweis bei einem Verweis ins Leere | PR #NUMMER (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn`, neu von `main`) |
 
 **Vergleich vorher/nachher (PR 1):** `src/components/Einkaufsliste.wege.test.js` öffnet die Liste auf allen vier Wegen
 und vergleicht sie mit den Zeilen, die der Code vor dem Umbau (main `e6fa7c6`) ausgegeben hat. Wer die Ausgabe
@@ -77,8 +83,15 @@ neu und erwartet dieselbe Liste mit denselben Haken. Sichtprüfung mit dem Bilds
 Einkaufsliste liest jetzt erst den gemerkten Stand; kommt er nicht binnen 0,8 s, zählt, was das Gerät kennt. **Beim Merge** geht
 eine erweiterte Regel für `users/{uid}/einkaufslisten` live (`portionen`, `vorgabe`).
 
+**Abnahme (PR 5):** `src/utils/einkaufVerweise.test.js` und `src/components/Einkaufsliste.wege.test.js` (alle vier Wege, Portionen
+nach dem Neustart). Sichtprüfung mit den Bildschirmen `einkaufsliste-verlinkt-liste-…` und `einkaufsliste-verlinkt-event-…`.
+Beim Menü ändert sich dadurch eins: Ein Rezept auf 0 Portionen zieht sein verlinktes Rezept nicht mehr mit einer vollen Menge nach.
+
 ## Zahlen (BigQuery-Export, 22.12.2026, 282 Rezepte)
 
+- 40 Rezepte verlinken andere Rezepte (55 Zutaten). Stand 22.12.2026 zeigt kein Verweis ins Leere und keiner auf ein Rezept,
+  das selbst verlinkt. Wer das nachzählt: Leerzeichen in der ID im Verweis entfernen, wie `decodeRecipeLink`; sonst gilt z. B.
+  der „Wiener Boden“ in der Schwarzwälder Kirschtorte fälschlich als gelöscht.
 - 2.841 Zutatenzeilen, davon 2.832 mit ID (99,7 %). Die 15 Grundzutaten machen 811 Zeilen aus (28,5 %).
 - Testmenü, gerechnet mit der Standard-Umrechnungstabelle: 46 Zeilen, ohne Vorrat 34. Die gepflegte Tabelle steht nicht
   im Export; mit leerer Tabelle und anderen Rezeptvarianten waren es 10 bis 12 Zeilen weniger.
@@ -87,9 +100,9 @@ eine erweiterte Regel für `users/{uid}/einkaufslisten` live (`portionen`, `vorg
 
 - Der Vorrat lässt sich nur aus den 15 Grundzutaten zusammenstellen. Weitere Zutaten (Butter, Reis, Eier) brauchen eine
   Suche; Datenmodell und Regeln lassen sie schon zu (bis 200 IDs), und „Auswahl ändern“ behält sie.
-- Weg „Liste“: Verweise auf andere Rezepte stehen als roher Text (`#recipe:…`) in der Liste, ihre Zutaten fehlen. Vorher
-  schon so; PR 1 ändert die Ausgabe absichtlich nicht. Eigener Fix.
-- Verweise in verlinkten Rezepten (zweite Ebene) werden übersprungen (im Bestand ein Fall: Marillenpunsch mit Glühwein),
-  und zwei Rezepte verweisen auf gelöschte Rezepte (Trio della Bruschetta, Schwarzwälder Kirschtorte). Deren Zutaten
-  fehlen ohne Hinweis. Vorher schon so, eigener Fix.
+- Einheiten im Verweis: Gerechnet wird mit der Zahl, nicht mit der Einheit. „2 Teelöffel Glühweinsirup“ zählt bei einem Rezept
+  für 100 ml als 2 ml statt 10 ml (Orange Noël, Pera Navidad), und „200 ml Fischfond“ (Safransuppe) bei einem Rezept für
+  4 Portionen als 200 Portionen. Im Menü schon immer so, seit PR 5 auch in Liste und Event. Löffel in ml umzurechnen ist ein
+  eigener Schritt; beim Fischfond hilft nur, die Portionen im Rezept auf ml umzustellen.
+- Im Menü geht ein verlinktes Rezept nicht mit, wenn jemand im Portionsfenster die Portionen ändert (in Liste und Event schon).
 - Datenfehler: „1 gelbe Zucchini“ in „Parmigiana e Burrata“ trägt die ID `gelierzucker`.

@@ -12,9 +12,9 @@ import { groupRecipesBySections, applyItemOrder, DRINKS_SECTION_NAME, abschnittA
 import { canEditMenu, canDeleteMenu, canEditRecipes } from '../utils/userManagement';
 import { isBase64Image } from '../utils/imageUtils';
 import { enableMenuSharing, disableMenuSharing, getSharedMenuWeine, saveMenuGangZeiten } from '../utils/menuFirestore';
-import { sammleZutaten, rechneZeilen } from '../utils/einkaufsliste';
+import { rechneZeilen } from '../utils/einkaufsliste';
+import { verlinkteRezepte, portionenMitVerlinkten, sammleMitVerlinkten } from '../utils/einkaufVerweise';
 import { verlinktSchluessel } from '../utils/einkaufPortionen';
-import { decodeRecipeLink } from '../utils/recipeLinks';
 import { getDarkModePreference, getEffectiveIcon, getButtonIcons, getCustomLists, addMissingConversionEntries } from '../utils/customLists';
 import { subscribeToEvent, subscribeToCustomDrinks, getAllCustomDrinks, subscribeToGuestProfiles } from '../utils/eventsFirestore';
 import { darfEventLesen } from '../utils/eventLeserecht';
@@ -580,66 +580,13 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   );
 
   // Collect all unique linked (sub-)recipes referenced in menu recipe ingredients
-  const allLinkedRecipes = useMemo(() => {
-    const seenIds = new Set();
-    const result = [];
-    for (const section of recipeSections) {
-      for (const recipe of section.recipes) {
-        for (const ing of (recipe.ingredients || [])) {
-          const text = typeof ing === 'string' ? ing : ing?.text;
-          const link = decodeRecipeLink(text);
-          if (link && !seenIds.has(link.recipeId)) {
-            const linked = recipes.find(r => r.id === link.recipeId);
-            if (linked) {
-              seenIds.add(link.recipeId);
-              result.push(linked);
-            }
-          }
-        }
-      }
-    }
-    return result;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recipeSections, recipes]);
+  const menueRezepte = useMemo(() => recipeSections.flatMap((section) => section.recipes), [recipeSections]);
+  const allLinkedRecipes = useMemo(() => verlinkteRezepte(menueRezepte, recipes), [menueRezepte, recipes]);
 
-  // Extract a numeric quantity from a prefix string like "1 Teil", "0.5 Stück", "1/2"
-  const extractQuantityFromPrefix = (prefix) => {
-    if (!prefix) return null;
-    const match = prefix.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+)/);
-    if (match) {
-      const num = match[1];
-      if (num.includes('/')) {
-        const [numerator, denominator] = num.split('/');
-        return parseFloat(numerator) / parseFloat(denominator);
-      }
-      return parseFloat(num.replace(',', '.'));
-    }
-    return null;
-  };
-
-  // Calculate total parts needed per linked recipe based on the given portionCounts
+  // Wie viel von jedem verlinkten Rezept die gewählten Portionen brauchen
   const calculateLinkedRecipeRequirements = (counts) => {
-    const requirements = {};
-    for (const section of recipeSections) {
-      for (const recipe of section.recipes) {
-        const targetPortions = counts[recipe.id] ?? (recipe.portionen || 4);
-        if (targetPortions === 0) continue;
-        const recipePortions = recipe.portionen || 4;
-        const multiplier = targetPortions / recipePortions;
-        for (const ing of (recipe.ingredients || [])) {
-          const item = typeof ing === 'string' ? { type: 'ingredient', text: ing } : ing;
-          if (item.type === 'heading') continue;
-          const text = typeof ing === 'string' ? ing : ing.text;
-          const recipeLink = decodeRecipeLink(text);
-          if (recipeLink) {
-            const quantityFromLink = extractQuantityFromPrefix(recipeLink.quantityPrefix) || 1;
-            const partsNeeded = quantityFromLink * multiplier;
-            requirements[recipeLink.recipeId] = (requirements[recipeLink.recipeId] || 0) + partsNeeded;
-          }
-        }
-      }
-    }
-    return requirements;
+    const portionen = portionenMitVerlinkten(menueRezepte, recipes, counts);
+    return Object.fromEntries(allLinkedRecipes.map(({ id }) => [id, portionen[verlinktSchluessel(id)]]));
   };
 
   const einkaufPerson = isSharedView || currentUser?.isGuest ? null : currentUser?.id;
@@ -647,7 +594,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const holeGemerktePortionen = useGemerktePortionen({ uid: einkaufPerson, listeId: einkaufListeId });
   const portionenGezeigtRef = useRef(false);
 
-  const hauptPortionen = (counts) => Object.fromEntries(recipeSections.flatMap((section) => section.recipes)
+  const hauptPortionen = (counts) => Object.fromEntries(menueRezepte
     .map((recipe) => [recipe.id, counts[recipe.id] ?? (recipe.portionen || 4)]));
   const allePortionen = (counts, linkedCounts) => ({
     ...hauptPortionen(counts),
@@ -671,26 +618,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   };
 
   const getMenuShoppingListIngredients = () => {
-    const zutaten = [];
-
-    // Collect normal ingredients from all recipes
-    for (const section of recipeSections) {
-      for (const recipe of section.recipes) {
-        const recipePortions = recipe.portionen || 4;
-        const targetPortions = portionCounts[recipe.id] ?? recipePortions;
-        if (targetPortions === 0) continue;
-        zutaten.push(...sammleZutaten(recipe, { faktor: targetPortions / recipePortions }));
-      }
-    }
-
-    // Add each linked recipe's ingredients exactly once using the portion slider value
-    for (const linkedRecipe of allLinkedRecipes) {
-      const portionen = linkedRecipe.portionen || 4;
-      const linkedTarget = linkedPortionCounts[linkedRecipe.id] ?? portionen;
-      if (linkedTarget === 0) continue;
-      zutaten.push(...sammleZutaten(linkedRecipe, { faktor: linkedTarget / portionen }));
-    }
-
+    const zutaten = sammleMitVerlinkten(menueRezepte, recipes, allePortionen(portionCounts, linkedPortionCounts));
     const { zeilen, missing } = rechneZeilen(zutaten, conversionTable);
     if (missing.length > 0 && !missingSavedRef.current) {
       missingSavedRef.current = true;
@@ -1088,7 +1016,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
               </button>
             </div>
             <div className="portion-selector-body">
-              {recipeSections.flatMap(s => s.recipes).map(recipe => {
+              {menueRezepte.map(recipe => {
                 const current = portionCounts[recipe.id] ?? (recipe.portionen || 4);
                 const portionMinusId = `main-${recipe.id}`;
                 return (

@@ -1381,7 +1381,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       // Verlinkte Rezepte an der Stelle des Verweises auflösen, Verweise darin nicht mehr
       beiVerweis: ({ recipeId }) => {
         const linkedRecipe = allRecipes.find(r => r.id === recipeId);
-        if (!linkedRecipe) return [];
+        if (!linkedRecipe) return null;
         const targetPortions = linkedPortionCounts[recipeId] ?? (linkedRecipe.portionen || 4);
         if (targetPortions === 0) return [];
         return sammleZutaten(linkedRecipe, { faktor: targetPortions / (linkedRecipe.portionen || 4) });

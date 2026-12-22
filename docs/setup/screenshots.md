@@ -81,6 +81,8 @@ Testkontos wird vorher und nachher gelöscht. `einkaufsliste-haken` hakt zwei Ze
 gemerkten Haken drei Tage zurück und öffnet die Liste erneut. `einkaufsliste-portionen` stellt 6 statt 4 Portionen ein,
 hakt ab, lädt die App neu und erwartet dieselbe Liste mit beiden Haken. Fehlt ein Bild, steht der Grund in der
 Ausgabe und oben in der `index.html`; die übrigen Bilder entstehen trotzdem.
+`einkaufsliste-verlinkt-…` (`mitVerlinktenRezepten`) zeigt Portionsfenster und Liste mit verlinkten Rezepten, aus der
+Familienliste und aus dem Sommerfest, samt einem Verweis auf ein Rezept, das es nicht gibt.
 
 ## Grenzen
 

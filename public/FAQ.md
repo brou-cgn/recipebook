@@ -154,7 +154,7 @@ Die **Mengenkalkulation** schätzt, wie viel du von jedem Getränk brauchst. Unt
 Die Einkaufsliste erstellst du direkt aus einem **Rezept**, einem **Menü**, einer **Liste** oder einem **Event**.
 
 1. Tippe auf **„Einkaufsliste öffnen"**.
-2. Wähle die **Portionen**. Enthält das Rezept verlinkte Rezepte (z. B. eine Soße), stellst du deren Portionen separat ein – auf 0 lässt du sie weg.
+2. Wähle die **Portionen**. Enthalten die Rezepte verlinkte Rezepte (z. B. eine Soße), stellst du deren Portionen separat ein – auf 0 lässt du sie weg.
 3. Die Zutaten erscheinen als Liste. Hake ab, was du schon zu Hause hast, und passe einzelne Einträge über **„Bearbeiten"** an.
 
 **Habe ich immer da:** Beim ersten Öffnen fragt dich die App, was du immer zu Hause hast, etwa Salz, Olivenöl oder Honig. Das steht dann nicht mehr auf der Liste, sondern eingeklappt darunter. Fehlt dir doch etwas, tippe es dort an, und es steht für dieses Mal wieder auf der Liste. Über **„Auswahl ändern"** passt du deine Auswahl dauerhaft an; sie gilt nur für dich, auf allen deinen Geräten. Zwei Ausnahmen: Mehl und Zucker bleiben ab 500 g auf der Liste, und bei Events bleibt die Liste immer vollständig.
@@ -203,7 +203,7 @@ Im Rezept steht über den Zutaten **„Zutaten für …"** mit Plus und Minus. D
 
 Manche Rezepte bauen auf anderen auf – die Lasagne auf der Bolognese, der Burger auf dem Brioche. Solche Grundrezepte sind als Zutat **verlinkt**: Ein Tipp darauf öffnet das verlinkte Rezept.
 
-Beim Anlegen verlinkst du ein Rezept, indem du in der Zutatenzeile **#** tippst und dann das Rezept aus der Vorschlagsliste auswählst. In der Einkaufsliste und bei den Nährwerten werden verlinkte Rezepte mitberechnet.
+Beim Anlegen verlinkst du ein Rezept, indem du in der Zutatenzeile **#** tippst und dann das Rezept aus der Vorschlagsliste auswählst. In der Einkaufsliste und bei den Nährwerten werden verlinkte Rezepte mitberechnet. Gibt es das verlinkte Rezept nicht mehr, steht sein Name mit dem Hinweis **„Rezept fehlt“** auf der Einkaufsliste.
 
 ### Heute gekocht – das Kochtagebuch
 <!-- id: faq-heute-gekocht -->
