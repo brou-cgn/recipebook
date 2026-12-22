@@ -15,7 +15,7 @@ Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916
 Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Paket 6, Zeiten in Worten: PR #3922 gemergt; Paket 7, PR 1:
 Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: Puffer, Auswege, zwei Testmenüs,
 PR #3926 gemergt; Paket 6, PR 4: Testsatz festgelegt (15 Rezepte aus zwei Menüs und der gekürzte Rehrücken), PR #3925
-gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: Branch `claude/ablauf-grill-pizzaofen` (noch kein PR)).
+gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -129,7 +129,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, Neu schätzen | Admins ersetzen in der Diagnose eine gültige, aber falsche Schätzung (`neuSchaetzen`), auch eine bestätigte: Besteht die neue Antwort die Prüfung, sind Schätzung und Bestätigung ersetzt, sonst bleibt alles und der Fehlversuch ist vermerkt. Anlass: Rehrücken nach Schema 2 (Umsetzungsnotiz unten) | PR #3920 gemergt 21.12.2026 (Merge 6a03b94), Deploy-Lauf 2283 erfolgreich (Branch `claude/ablauf-neu-schaetzen`, Commit bf6bc5c) |
 | Paket 6, schärfere Prüfung | Kühlschrank ohne Hände, Zeitprüfung je Schritt (`genannteMinuten`, `zeitLuecke`), Feld und Absatz zu verlinkten Rezepten nur bei Links; geltende Teile werden vor dem Überspringen erneut geprüft; „Ablauf bestätigen“ meldet zu knappe Minuten mit Schritt und Mindestzeit (de/en/fr); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js`, `src/utils/ablaufprofil/anzeige.test.js`, `src/components/AblaufPruefen.test.js` | PR #3921 gemergt 21.12.2026 (Merge 391e328), Deploy-Lauf 2284 erfolgreich (Branch `claude/ablauf-pruefregeln`, Commit c0d8324) |
 | Paket 6, Zeiten in Worten | Die Zeitprüfung liest Zahlwörter vor einer Einheit („drei Stunden“, „ein bis zwei Stunden“, „Fünfzehn Minuten“), dazu „halbe Stunde“, „anderthalb“, „Viertelstunde“, „Dreiviertelstunde“ (`zeitenAlsZiffern`); gilt auch für die Quelle „rezept“; Tests in `functions/ablaufprofil.test.js` | PR #3922 gemergt 21.12.2026 (Merge a9ddfd1), Deploy-Lauf 2285 erfolgreich (Branch `claude/ablauf-zahlwoerter`, Commit c9beb86) |
-| Paket 6, Grill und Pizzaofen | Zwei neue Geräte im Schema, im Prompt und in „Ablauf prüfen“ (de/en/fr); Prüfung `geraet_fehlt`; beide zählen als erhitzt; ein alter Fehlversuch bei diesen Rezepten bekommt einmal einen neuen Versuch (`regelStand`); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js` und den Client-Tests | Branch `claude/ablauf-grill-pizzaofen`, noch kein PR |
+| Paket 6, Grill und Pizzaofen | Zwei neue Geräte im Schema, im Prompt und in „Ablauf prüfen“ (de/en/fr); Prüfung `geraet_fehlt`; beide zählen als erhitzt; ein alter Fehlversuch bei diesen Rezepten bekommt einmal einen neuen Versuch (`regelStand`); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js` und den Client-Tests | PR #3927 (offen, noch nicht gemergt; Branch `claude/ablauf-grill-pizzaofen`) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
