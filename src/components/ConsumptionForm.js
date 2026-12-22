@@ -14,8 +14,7 @@ import { calculateCascadingEinkauf } from '../utils/einkaufCascade';
 import { formatQuantityFraction, parseFractionQuantity } from '../utils/fractionFormat';
 import { useLongPress } from '../utils/useLongPress';
 import { useGroupLock } from '../hooks/useGroupLock';
-import { decodeRecipeLink } from '../utils/recipeLinks';
-import { scaleIngredient, combineIngredients, isWaterIngredient, convertIngredientUnits } from '../utils/ingredientUtils';
+import { sammleZutaten, rechneZeilen, zeileOhneID } from '../utils/einkaufsliste';
 import { getCustomLists, getButtonIcons, getEffectiveIcon, getDarkModePreference, addMissingConversionEntries, DEFAULT_BUTTON_ICONS } from '../utils/customLists';
 import { defaultButtonIcon } from '../utils/defaultButtonIcons';
 import { isBase64Image } from '../utils/imageUtils';
@@ -474,27 +473,21 @@ function ConsumptionForm({ event, recipes, onDone, onCancel, currentUser, ownerI
   };
 
   const getShoppingListIngredients = () => {
-    const ingredients = [];
-    linkedRecipes.forEach((linkedRecipe) => {
-      const targetPortions = linkedPortionCounts[linkedRecipe.id] ?? (linkedRecipe.portionen || 4);
-      if (targetPortions === 0) return;
-      const multiplier = targetPortions / (linkedRecipe.portionen || 4);
-      (linkedRecipe.ingredients || []).forEach((ing) => {
-        const item = typeof ing === 'string' ? { type: 'ingredient', text: ing } : ing;
-        if (item.type === 'heading') return;
-        if (item.includedInCalculation === false) return; // nur auf der Getränk-bearbeiten-Karte aktivierte Zutaten
-        const text = typeof ing === 'string' ? ing : ing.text;
-        if (decodeRecipeLink(text)) return; // skip nested links
-        if (isWaterIngredient(text)) return; // skip water
-        ingredients.push(multiplier !== 1 ? scaleIngredient(text, multiplier) : text);
+    const zutaten = linkedRecipes.flatMap((linkedRecipe) => {
+      const portionen = linkedRecipe.portionen || 4;
+      const targetPortions = linkedPortionCounts[linkedRecipe.id] ?? portionen;
+      if (targetPortions === 0) return [];
+      return sammleZutaten(linkedRecipe, {
+        faktor: targetPortions / portionen,
+        nurEingerechnete: true, // nur auf der Getränk-bearbeiten-Karte aktivierte Zutaten
       });
     });
-    const { converted, missing } = convertIngredientUnits(ingredients, conversionTable);
+    const { zeilen, missing } = rechneZeilen(zutaten, conversionTable);
     if (missing.length > 0 && !missingSavedRef.current) {
       missingSavedRef.current = true;
       addMissingConversionEntries(missing, conversionTable).catch(console.error);
     }
-    return [...combineIngredients(converted), ...getOtherDrinkItems()];
+    return [...zeilen, ...getOtherDrinkItems().map(zeileOhneID)];
   };
 
   const handleShoppingListClick = () => {

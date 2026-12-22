@@ -16,7 +16,7 @@ jest.mock('./ShoppingListModal', () => function MockShoppingListModal({ items })
   return (
     <ul data-testid="shopping-list">
       {(items || []).map((item, i) => (
-        <li key={i} data-testid="shopping-item">{item}</li>
+        <li key={i} data-testid="shopping-item">{item.text}</li>
       ))}
     </ul>
   );

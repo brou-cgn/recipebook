@@ -12,7 +12,7 @@ import './PortionSelector.css';
 import './GroupDetail.css';
 import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference, getSortSettings, DEFAULT_TRENDING_DAYS } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
-import { isWaterIngredient, scaleIngredient } from '../utils/ingredientUtils';
+import { sammleZutaten, zeilenJeZutat } from '../utils/einkaufsliste';
 import { sendGroupInvitation, invitationStored } from '../utils/groupFirestore';
 import { listenArtText } from '../utils/listenArt';
 import { getCallableErrorDetails } from '../utils/callableErrors';
@@ -570,21 +570,18 @@ function GroupDetail({
   };
 
   const getGroupShoppingListIngredients = () => {
-    const ingredients = [];
+    const zutaten = [];
     for (const recipe of groupRecipes) {
-      const targetPortions = portionCounts[recipe.id] ?? (recipe.portionen || DEFAULT_PORTIONS);
-      if (targetPortions === 0) continue;
       const recipePortions = recipe.portionen || DEFAULT_PORTIONS;
-      const multiplier = targetPortions / recipePortions;
-      for (const ing of (recipe.ingredients || [])) {
-        const item = typeof ing === 'string' ? { type: 'ingredient', text: ing } : ing;
-        if (item.type !== 'heading') {
-          const text = typeof ing === 'string' ? ing : ing.text;
-          if (!isWaterIngredient(text)) ingredients.push(multiplier !== 1 ? scaleIngredient(text, multiplier) : text);
-        }
-      }
+      const targetPortions = portionCounts[recipe.id] ?? recipePortions;
+      if (targetPortions === 0) continue;
+      zutaten.push(...sammleZutaten(recipe, {
+        faktor: targetPortions / recipePortions,
+        // Verweise auf andere Rezepte löst dieser Weg nicht auf, sie stehen als Text in der Liste
+        beiVerweis: (_, zutat) => [zutat],
+      }));
     }
-    return ingredients;
+    return zeilenJeZutat(zutaten);
   };
 
   return (

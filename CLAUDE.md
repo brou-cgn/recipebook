@@ -115,3 +115,9 @@ Die Nutzungszähler (`nutzungTage/{Tag}`) auch: nur Summen über alle, nie Namen
 nur über `ZAEHLER_SCHEMA` in `functions/nutzungZaehler.js` (mit Versionssprung).
 Den Plan rechnet nur `planeAblauf` (`src/utils/ablauf/`); jede neue Regel steht auch im Prüfer (`pruefer.js`), der
 weder Modell noch Suche benutzt. Auswege nennt nur `findeAuswege`, und nur solche, mit denen der Plan nachgerechnet aufgeht.
+
+### Vorrat abziehen (Einkaufsliste, „Habe ich immer da“)
+Entscheidungen, PR-Plan und offene Punkte stehen in `docs/vorhaben/vorrat.md`.
+Jede Änderung daran trägt dort den Stand nach; berührt sie einen Tech-Check-Befund,
+aktualisiert sie auch das Dashboard. Zutaten für die Einkaufsliste sammelt nur `src/utils/einkaufsliste.js`, auf allen
+vier Wegen (Rezept, Menü, Liste, Event); jede Zeile kennt die `ingredientID` aller ihrer Quellen.

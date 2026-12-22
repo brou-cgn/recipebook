@@ -1,0 +1,83 @@
+/**
+ * Einkaufsliste: von den Zutaten der Rezepte zu den Zeilen der Liste (Vorhaben Vorrat,
+ * docs/vorhaben/vorrat.md).
+ *
+ * Alle vier Wege (Rezept, Menü, Liste, Event) sammeln ihre Zutaten hier. Jede Zutat bringt ihre
+ * `ingredientID` mit, und jede Zeile der Liste kennt die IDs aller Zutaten, aus denen sie entstanden
+ * ist. Umrechnen und Zusammenfassen arbeiten weiter allein mit dem Text (ingredientUtils.js): Die ID
+ * fährt nur mit und ändert weder Mengen noch Wortlaut noch Reihenfolge.
+ *
+ * Zeile: `{ text, ingredientIDs }`. `null` in `ingredientIDs` steht für eine Quelle ohne ID. Wer
+ * anhand der IDs etwas aussortiert, muss alle Einträge prüfen; eine Zeile mit `null` darf nie
+ * verschwinden.
+ */
+import { decodeRecipeLink } from './recipeLinks';
+import {
+  scaleIngredient,
+  isWaterIngredient,
+  convertIngredientUnits,
+  combineIngredientsWithSources,
+} from './ingredientUtils';
+
+/** Zeile ohne bekannte Zutat, z. B. ein Getränk aus „Einkauf & Verbrauch“ */
+export function zeileOhneID(text) {
+  return { text, ingredientIDs: [null] };
+}
+
+/**
+ * Sammelt die Zutaten eines Rezepts für die Einkaufsliste, ohne Überschriften und Wasser.
+ *
+ * @param {Object} recipe
+ * @param {Object} [optionen]
+ * @param {number} [optionen.faktor] - Portionen im Verhältnis zum Rezept
+ * @param {(text: string) => string} [optionen.skaliere] - eigene Skalierung statt `faktor`
+ * @param {(link: Object, zutat: Object) => Object[]} [optionen.beiVerweis] - was ein Verweis auf ein
+ *   anderes Rezept beiträgt; ohne Angabe nichts
+ * @param {boolean} [optionen.nurEingerechnete] - lässt Zutaten mit `includedInCalculation: false` weg
+ * @returns {{ text: string, ingredientID: string|null }[]}
+ */
+export function sammleZutaten(recipe, {
+  faktor = 1,
+  skaliere = (text) => (faktor !== 1 ? scaleIngredient(text, faktor) : text),
+  beiVerweis = () => [],
+  nurEingerechnete = false,
+} = {}) {
+  const zutaten = [];
+  for (const eintrag of (recipe.ingredients || [])) {
+    const zutat = typeof eintrag === 'string' ? { type: 'ingredient', text: eintrag } : eintrag;
+    if (zutat.type === 'heading') continue;
+    if (nurEingerechnete && zutat.includedInCalculation === false) continue;
+    const { text } = zutat;
+    const link = decodeRecipeLink(text);
+    if (link) {
+      zutaten.push(...beiVerweis(link, { text: skaliere(text), ingredientID: null }));
+    } else if (!isWaterIngredient(text)) {
+      zutaten.push({ text: skaliere(text), ingredientID: zutat.ingredientID || null });
+    }
+  }
+  return zutaten;
+}
+
+/** Zutaten unverändert als Zeilen, ohne Umrechnen und Zusammenfassen (Weg „Liste“) */
+export function zeilenJeZutat(zutaten) {
+  return zutaten.map(({ text, ingredientID }) => ({ text, ingredientIDs: [ingredientID] }));
+}
+
+/**
+ * Rechnet Einheiten um und fasst gleiche Zutaten zusammen.
+ *
+ * @param {{ text: string, ingredientID: string|null }[]} zutaten
+ * @param {Object[]} conversionTable
+ * @returns {{ zeilen: { text: string, ingredientIDs: (string|null)[] }[],
+ *   missing: { unit: string, ingredient: string }[] }}
+ */
+export function rechneZeilen(zutaten, conversionTable) {
+  // convertIngredientUnits liefert je Zutat genau einen Text in derselben Reihenfolge; der Index
+  // führt deshalb von der fertigen Zeile zurück zur Zutat.
+  const { converted, missing } = convertIngredientUnits(zutaten.map((z) => z.text), conversionTable);
+  const zeilen = combineIngredientsWithSources(converted).map(({ text, sources }) => ({
+    text,
+    ingredientIDs: [...new Set(sources.map((index) => zutaten[index].ingredientID))],
+  }));
+  return { zeilen, missing };
+}

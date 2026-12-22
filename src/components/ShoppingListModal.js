@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import PencilIcon from './icons/PencilIcon';
 import { isBase64Image } from '../utils/imageUtils';
+import { zeileOhneID } from '../utils/einkaufsliste';
 import { formatIngredientForBringExport, loadBringWordRules, getRecognizedUnits } from '../utils/ingredientUtils';
 import './ShoppingListModal.css';
 import useFadeOutClose from '../hooks/useFadeOutClose';
@@ -19,7 +20,9 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
   const tAllgemein = useTexte(allgemeinTexte);
   useModalScrollLock();
   const [listItems, setListItems] = useState(() =>
-    items.map((text, index) => ({ id: index, text, checked: false }))
+    items.map((item, index) => ({
+      ...(typeof item === 'string' ? zeileOhneID(item) : item), id: index, checked: false,
+    }))
   );
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState('');

@@ -12,7 +12,7 @@ import { groupRecipesBySections, applyItemOrder, DRINKS_SECTION_NAME, abschnittA
 import { canEditMenu, canDeleteMenu, canEditRecipes } from '../utils/userManagement';
 import { isBase64Image } from '../utils/imageUtils';
 import { enableMenuSharing, disableMenuSharing, getSharedMenuWeine, saveMenuGangZeiten } from '../utils/menuFirestore';
-import { scaleIngredient, combineIngredients, convertIngredientUnits, isWaterIngredient } from '../utils/ingredientUtils';
+import { sammleZutaten, rechneZeilen } from '../utils/einkaufsliste';
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import { getDarkModePreference, getEffectiveIcon, getButtonIcons, getCustomLists, addMissingConversionEntries } from '../utils/customLists';
 import { subscribeToEvent, subscribeToCustomDrinks, getAllCustomDrinks, subscribeToGuestProfiles } from '../utils/eventsFirestore';
@@ -646,48 +646,32 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   };
 
   const getMenuShoppingListIngredients = () => {
-    const ingredients = [];
+    const zutaten = [];
 
     // Collect normal ingredients from all recipes
     for (const section of recipeSections) {
       for (const recipe of section.recipes) {
-        const targetPortions = portionCounts[recipe.id] ?? (recipe.portionen || 4);
-        if (targetPortions === 0) continue;
         const recipePortions = recipe.portionen || 4;
-        const multiplier = targetPortions / recipePortions;
-        for (const ing of (recipe.ingredients || [])) {
-          const item = typeof ing === 'string' ? { type: 'ingredient', text: ing } : ing;
-          if (item.type === 'heading') continue;
-          const text = typeof ing === 'string' ? ing : ing.text;
-          if (decodeRecipeLink(text)) continue; // skip recipe links
-          if (isWaterIngredient(text)) continue; // skip water
-          ingredients.push(multiplier !== 1 ? scaleIngredient(text, multiplier) : text);
-        }
+        const targetPortions = portionCounts[recipe.id] ?? recipePortions;
+        if (targetPortions === 0) continue;
+        zutaten.push(...sammleZutaten(recipe, { faktor: targetPortions / recipePortions }));
       }
     }
 
     // Add each linked recipe's ingredients exactly once using the portion slider value
     for (const linkedRecipe of allLinkedRecipes) {
-      const linkedTarget = linkedPortionCounts[linkedRecipe.id] ?? (linkedRecipe.portionen || 4);
-      if (linkedTarget === 0) continue;
       const portionen = linkedRecipe.portionen || 4;
-      const linkedMultiplier = linkedTarget / portionen;
-      for (const linkedIng of (linkedRecipe.ingredients || [])) {
-        const linkedItem = typeof linkedIng === 'string' ? { type: 'ingredient', text: linkedIng } : linkedIng;
-        if (linkedItem.type === 'heading') continue;
-        const linkedText = typeof linkedIng === 'string' ? linkedIng : linkedIng.text;
-        if (decodeRecipeLink(linkedText)) continue; // skip nested links
-        if (isWaterIngredient(linkedText)) continue; // skip water
-        ingredients.push(linkedMultiplier !== 1 ? scaleIngredient(linkedText, linkedMultiplier) : linkedText);
-      }
+      const linkedTarget = linkedPortionCounts[linkedRecipe.id] ?? portionen;
+      if (linkedTarget === 0) continue;
+      zutaten.push(...sammleZutaten(linkedRecipe, { faktor: linkedTarget / portionen }));
     }
 
-    const { converted, missing } = convertIngredientUnits(ingredients, conversionTable);
+    const { zeilen, missing } = rechneZeilen(zutaten, conversionTable);
     if (missing.length > 0 && !missingSavedRef.current) {
       missingSavedRef.current = true;
       addMissingConversionEntries(missing, conversionTable).catch(console.error);
     }
-    return combineIngredients(converted);
+    return zeilen;
   };
 
   const canEdit = canEditMenu(currentUser, menu);

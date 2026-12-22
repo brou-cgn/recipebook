@@ -691,11 +691,20 @@ export function computeRecipeDrinkEinheitsgroesse(ingredients, portionen) {
  */
 export function combineIngredients(ingredients) {
   if (!Array.isArray(ingredients)) return ingredients;
+  return combineIngredientsWithSources(ingredients).map(({ text }) => text);
+}
 
+/**
+ * combineIngredients, plus the information which input lines went into each
+ * combined line (their indices, in input order).
+ * @param {string[]} ingredients - Array of ingredient strings
+ * @returns {{ text: string, sources: number[] }[]}
+ */
+export function combineIngredientsWithSources(ingredients) {
   const combined = new Map();
   const order = [];
 
-  for (const ingredient of ingredients) {
+  for (const [index, ingredient] of ingredients.entries()) {
     if (!ingredient) continue;
     const { amount, amountMax, unit, name } = parseIngredientPartsSync(ingredient);
     // Bei Bereichsmengen: obere Grenze für die Einkaufsliste verwenden
@@ -712,6 +721,7 @@ export function combineIngredients(ingredients) {
       }
       if (endsWithN) existing.nameWithN = existing.nameWithN || name;
       else existing.nameWithoutN = existing.nameWithoutN || name;
+      existing.sources.push(index);
     } else {
       combined.set(key, {
         amount: effectiveAmount,
@@ -719,27 +729,32 @@ export function combineIngredients(ingredients) {
         name,
         nameWithN: endsWithN ? name : null,
         nameWithoutN: endsWithN ? null : name,
+        sources: [index],
       });
       order.push(key);
     }
   }
 
   return order.map(key => {
-    const { amount, unit, nameWithN, nameWithoutN } = combined.get(key);
-    let { name } = combined.get(key);
-    if (nameWithN && nameWithoutN && amount !== null) {
-      name = amount > 1 ? nameWithN : nameWithoutN;
-    }
-    if (amount === null) return name;
-    let formatted;
-    if (amount % 1 === 0) {
-      formatted = amount.toString();
-    } else {
-      const fraction = decimalToFraction(amount);
-      formatted = fraction !== null ? fraction : amount.toFixed(1);
-    }
-    return unit ? `${formatted} ${unit} ${name}` : `${formatted} ${name}`;
+    const entry = combined.get(key);
+    return { text: formatCombinedIngredient(entry), sources: entry.sources };
   });
+}
+
+function formatCombinedIngredient({ amount, unit, name: firstName, nameWithN, nameWithoutN }) {
+  let name = firstName;
+  if (nameWithN && nameWithoutN && amount !== null) {
+    name = amount > 1 ? nameWithN : nameWithoutN;
+  }
+  if (amount === null) return name;
+  let formatted;
+  if (amount % 1 === 0) {
+    formatted = amount.toString();
+  } else {
+    const fraction = decimalToFraction(amount);
+    formatted = fraction !== null ? fraction : amount.toFixed(1);
+  }
+  return unit ? `${formatted} ${unit} ${name}` : `${formatted} ${name}`;
 }
 
 /**
