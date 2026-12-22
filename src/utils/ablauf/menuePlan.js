@@ -20,11 +20,12 @@ import { schluessel } from './schluessel';
 
 /**
  * Aufbau von `menus/{id}.ablauf`. Version 2: Zeilen der Art `aufwaermen` und Griffe mit `aufwaermen: true`. Version 3:
- * Zeilen der Art `ereignis`, dazu `fest`, `ereignisse` und `wer` (eigenes.js), `geloest` und `gang` je Rezept.
+ * Zeilen der Art `ereignis`, dazu `fest`, `ereignisse` und `wer` (eigenes.js), `geloest` und `gang` je Rezept. Version 4:
+ * `vortag` (eigenes.js). Eine ältere App wüsste davon nichts und plante alles wieder auf den Tag des Essens.
  */
-export const PLAN_VERSION = 3;
+export const PLAN_VERSION = 4;
 /** Diese Aufbauten zeigt die App an; ein Plan mit anderer Version wird neu gerechnet. */
-const LESBARE_VERSIONEN = [1, 2, PLAN_VERSION];
+const LESBARE_VERSIONEN = [1, 2, 3, PLAN_VERSION];
 /** Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung. */
 const HASH_KENNUNG = 'menueablauf-v1';
 /** Der Nachtlauf zählt sieben Tage zurück (functions/nutzungZaehler.js); älter braucht `rechenTage` nichts. */
@@ -232,7 +233,7 @@ const fuerFirestore = (plan) => JSON.parse(JSON.stringify(plan));
  * @param {string} parameter.profilStand - profilHash
  * @param {string[]} [parameter.ohne] - Rezepte ohne Ablauf, die bewusst weggelassen wurden
  * @param {object|null} [parameter.vorher] - bisheriger Plan (für `rechenTage` und `berechnetAm`)
- * @param {{ereignisse: Array, wer: object, verloren: Array}} [parameter.eigenes] - nimmMit (eigenes.js)
+ * @param {{ereignisse: Array, wer: object, vortag: string[], verloren: Array}} [parameter.eigenes] - nimmMit (eigenes.js)
  * @param {Date} [parameter.jetzt]
  */
 export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, profilStand, ohne = [], vorher = null, eigenes = {}, jetzt = new Date() }) {
@@ -266,6 +267,7 @@ export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, pr
     fest: ergebnis.fest ?? [],
     ereignisse: eigenes.ereignisse ?? [],
     wer: eigenes.wer ?? {},
+    vortag: eigenes.vortag ?? [],
     geloest: geloesteUhrzeiten(ergebnis, eingabe, eigenes, profile, vorher),
   };
   return fuerFirestore(plan);

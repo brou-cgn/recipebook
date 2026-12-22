@@ -211,8 +211,8 @@ describe('Plan aus dem Menü', () => {
     pruefe(baue());
   });
 
-  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1) und vor dem Kalender (Version 2) zeigt die App weiter', () => {
-    [1, 2].forEach((version) => {
+  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2) und vor dem Vortag (3) zeigt die App weiter', () => {
+    [1, 2, 3].forEach((version) => {
       const alt = { ...baue(), version };
       expect(lesbarerPlan(alt)).toBe(alt);
     });
@@ -237,10 +237,10 @@ describe('Plan aus dem Menü', () => {
     it('steht samt Namen im Plan und kommt beim nächsten Rechnen wieder mit', () => {
       const fest = [{ ...suppeSchneiden, von: baue().zeilen.find(({ abschnitt }) => abschnitt === 's1').von - 5 }];
       const ergebnis = planeAbend({ ...eingabe, fest, ereignisse: [{ ...tisch, name: undefined }] });
-      const plan = baue({ ergebnis, eingabe: { ...eingabe, fest }, eigenes: { ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, verloren: [] } });
-      expect(plan).toMatchObject({ version: 3, fest, ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, geloest: [] });
+      const plan = baue({ ergebnis, eingabe: { ...eingabe, fest }, eigenes: { ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], verloren: [] } });
+      expect(plan).toMatchObject({ version: 4, fest, ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], geloest: [] });
       expect(plan.zeilen.find(({ ereignis }) => ereignis === 'x1').bis).toBeLessThanOrEqual(uhr('19:00'));
-      expect(nimmMit(plan, gaenge, profile)).toEqual({ fest, ereignisse: [tisch], wer: {}, verloren: [] });
+      expect(nimmMit(plan, gaenge, profile)).toEqual({ fest, ereignisse: [tisch], wer: {}, vortag: ['kohl'], amVortag: [], verloren: [] });
     });
 
     it('nennt Uhrzeiten, die nicht mehr passen, mit dem Text von damals', () => {
@@ -256,10 +256,10 @@ describe('Plan aus dem Menü', () => {
     });
 
     it('eine Änderung im Kalender macht den Plan neuer, zählt aber nicht als Rechnung', () => {
-      const alt = { ...baue(), version: 2, geloest: [{ kurz: {}, von: 1 }] };
+      const alt = { ...baue(), version: 2, vortag: ['kohl'], geloest: [{ kurz: {}, von: 1 }] };
       const zeilen = [{ ...alt.zeilen[0], unterbricht: { gang: 'g1' }, von: 5, puffer: undefined }];
       const neu = aenderePlan(alt, { zeilen, ereignisse: [tisch] }, new Date(jetzt.getTime() - 60000));
-      expect(neu).toEqual({ ...alt, version: 3, geloest: [], berechnetAm: alt.berechnetAm + 1, ereignisse: [tisch], zeilen: [{ ...JSON.parse(JSON.stringify(alt.zeilen[0])), von: 5, puffer: undefined, zwischendurch: true }] });
+      expect(neu).toEqual({ ...alt, version: 4, geloest: [], berechnetAm: alt.berechnetAm + 1, ereignisse: [tisch], zeilen: [{ ...JSON.parse(JSON.stringify(alt.zeilen[0])), von: 5, puffer: undefined, zwischendurch: true }] });
       expect(neu.rechenTage).toEqual(alt.rechenTage);
       expect(JSON.stringify(neu)).toBe(JSON.stringify(JSON.parse(JSON.stringify(neu))));
       expect(Object.keys(neu.zeilen[0])).not.toContain('puffer');

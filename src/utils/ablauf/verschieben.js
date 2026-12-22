@@ -98,11 +98,11 @@ export function verschiebe(eingabe, bisher, wen, von, { jetzt = null } = {}) {
   const probiere = (seins, weite, { ohne, ...optionen }) => bereiteAenderungen(seins, regeln, alt, { jetzt, ...optionen }).some(({ geht }) => geht(weite, ohne));
 
   if (wen.ereignis && von === null) {
-    const { minuten, spaetestens } = modell.abschnitte.find((s) => istDas(s, wen));
+    const { minuten, fruehestens, spaetestens } = modell.abschnitte.find((s) => istDas(s, wen));
     const letzte = Math.floor((spaetestens - minuten) / RASTER) * RASTER;
     for (const { zurueck, weite } of LUECKEN) {
       const vorrat = { knoten: KNOTEN_PROBE };
-      for (let minute = letzte; minute >= Math.max(letzte - zurueck, jetzt ?? -Infinity); minute -= RASTER) {
+      for (let minute = letzte; minute >= Math.max(letzte - zurueck, fruehestens, modell.fruehestens, jetzt ?? -Infinity); minute -= RASTER) {
         const vorschlag = { wen, von: minute };
         const plan = probiere(mit(null), weite, { vorrat, vorschlag }) && fertig(null, vorschlag);
         if (plan) return { ok: true, ...plan };
@@ -138,36 +138,42 @@ export function verschiebe(eingabe, bisher, wen, von, { jetzt = null } = {}) {
 
 /**
  * Plant neu und behält, was jemand selbst festgelegt hat. Geht es damit nicht auf, plant er erst ohne und trägt dann eins nach
- * dem anderen wieder ein: zuerst Ereignisse mit Uhrzeit, dann Schritte, zuletzt Ereignisse, die nur Platz brauchen.
+ * dem anderen wieder ein: zuerst Ereignisse mit Uhrzeit, dann Schritte. Ereignisse, die nur Platz brauchen, kommen immer
+ * zuletzt und so spät dran wie beim Eintragen im Kalender.
  * @param {object} eingabe - wie bei planeAblauf
  * @returns {object} wie bei planeAblauf; mit Plan dazu `fest` und `ereignisse`, die darin stehen, und `geloest`: für welche
  *   Schritte und Ereignisse (`wen`) kein Platz mehr ist
  */
 export function planeMitFestem(eingabe) {
   const { fest = [], ereignisse = [] } = eingabe;
-  const alles = planeAblauf(eingabe);
-  if (alles.ok) return { ...alles, fest, ereignisse, geloest: [] };
-  if (fest.length + ereignisse.length === 0) return alles;
-  const ohne = planeAblauf({ ...eingabe, fest: [], ereignisse: [] });
-  if (!ohne.ok) return ohne;
-  let stand = { ...ohne, fest: [], ereignisse: [], geloest: [] };
-  const trageEin = (wen, neu, plan) => {
-    stand = plan.ok ? { ...stand, ...neu, zeilen: plan.zeilen, hinweise: plan.hinweise } : { ...stand, geloest: [...stand.geloest, wen] };
+  const mitUhrzeit = ereignisse.filter(({ von }) => Number.isFinite(von));
+  const plan = planeAblauf({ ...eingabe, ereignisse: mitUhrzeit });
+  let stand = { ...plan, fest, ereignisse: mitUhrzeit, geloest: [] };
+  const trageEin = (wen, neu, geaendert) => {
+    stand = geaendert.ok ? { ...stand, ...neu, zeilen: geaendert.zeilen, hinweise: geaendert.hinweise } : { ...stand, geloest: [...stand.geloest, wen] };
   };
-  const mitUhrzeit = ({ von }) => Number.isFinite(von);
-  for (const ereignis of ereignisse.filter(mitUhrzeit)) {
-    const neu = { fest: stand.fest, ereignisse: [...stand.ereignisse, ereignis] };
-    trageEin({ ereignis: ereignis.id }, neu, aendereAblauf({ ...eingabe, ...neu }, stand));
+  if (!plan.ok) {
+    if (fest.length + mitUhrzeit.length === 0) return plan;
+    const ohne = planeAblauf({ ...eingabe, fest: [], ereignisse: [] });
+    if (!ohne.ok) return ohne;
+    stand = { ...ohne, fest: [], ereignisse: [], geloest: [] };
+    for (const ereignis of mitUhrzeit) {
+      const neu = { fest: stand.fest, ereignisse: [...stand.ereignisse, ereignis] };
+      trageEin({ ereignis: ereignis.id }, neu, aendereAblauf({ ...eingabe, ...neu }, stand));
+    }
+    for (const { gang, gericht, abschnitt, von } of fest) {
+      const wen = { gang, gericht, abschnitt };
+      const neu = lege(stand, wen, von);
+      trageEin(wen, neu, aendereAblauf({ ...eingabe, ...neu }, stand));
+    }
   }
-  for (const { gang, gericht, abschnitt, von } of fest) {
-    const wen = { gang, gericht, abschnitt };
-    const neu = lege(stand, wen, von);
-    trageEin(wen, neu, aendereAblauf({ ...eingabe, ...neu }, stand));
-  }
-  for (const ereignis of ereignisse.filter((x) => !mitUhrzeit(x))) {
+  for (const ereignis of ereignisse.filter((x) => !mitUhrzeit.includes(x))) {
     const wen = { ereignis: ereignis.id };
     const neu = { fest: stand.fest, ereignisse: [...stand.ereignisse, ereignis] };
     trageEin(wen, neu, verschiebe({ ...eingabe, ...neu }, stand, wen, null));
   }
-  return stand;
+  if (!plan.ok || stand.geloest.length === 0) return stand;
+  // Eins nach dem anderen fand nicht jedes Platz, vielleicht geht es, wenn alles zusammen gerechnet wird.
+  const zusammen = planeAblauf(eingabe);
+  return zusammen.ok ? { ...zusammen, fest, ereignisse, geloest: [] } : stand;
 }

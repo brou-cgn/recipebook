@@ -113,7 +113,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(within(fenster()).getByText('Kochen bis zum ersten Gang')).toBeInTheDocument();
       expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
       expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
-      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 3, personen: 1, rechenTage: { '2026-12-22': 1 } }));
+      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 4, personen: 1, vortag: [], rechenTage: { '2026-12-22': 1 } }));
     });
 
     it('ist die Vorarbeit eine Stunde vor dem ersten Gang getan, steht das über dem Plan', async () => {
@@ -399,6 +399,239 @@ describe('Ablauf des Abends am Menü', () => {
       await tippe('Ablauf ansehen');
       expect(within(fenster()).queryByRole('heading', { name: 'Als Nächstes' })).not.toBeInTheDocument();
       expect(within(fenster()).getByText('Gemüse schneiden')).toBeInTheDocument();
+    });
+  });
+
+  describe('Vortag', () => {
+    // Die Suppe hält sich bis zum nächsten Tag, das Reh nicht
+    const mitStufen = () => {
+      const stufen = { a1: 'kuehl', a2: 'vortag', b1: 'kuehl', b2: 'sofort' };
+      profile = new Map(['a', 'b'].map((id) => [id, { teil: 'ki', abschnitte: abschnitte[id].map((x) => ({ ...x, stufe: stufen[x.id] })) }]));
+    };
+    /** Rechnen und Laden dauern einen Moment, dann erst ist der Knopf da. */
+    const tippeAuf = async (name) => tippe(await screen.findByRole('button', { name }));
+    const auswahl = (name = 'Am Vortag vorbereiten') => within(screen.getByRole('dialog', { name }));
+    const beginn = (plan, id) => plan.zeilen.find((x) => x.art === 'abschnitt' && x.abschnitt === id).von;
+    const amVortag = (plan) => plan.zeilen.filter((x) => x.art === 'abschnitt' && x.von < 0).map(({ abschnitt }) => abschnitt).sort();
+    /** Öffnet die Ansicht mit einem Plan, in dem die Suppe am Vortag gekocht wird. */
+    const mitVortag = async (menue = menu) => {
+      const { unmount } = await zeige(menue);
+      await tippe('Ablauf planen');
+      await tippeAuf('Am Vortag vorbereiten');
+      await tippe(await auswahl().findByRole('checkbox', { name: /^Suppe/ }));
+      await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
+      await waitFor(() => expect(gespeichert().vortag).toEqual(['a']));
+      const plan = gespeichert();
+      unmount();
+      saveMenuAblauf.mockClear();
+      return plan;
+    };
+    const oeffne = async (ablauf) => {
+      await zeige({ ...menu, ablauf });
+      await tippe('Ablauf ansehen');
+    };
+    /** Wer auf etwas wartet, das nicht kommen soll */
+    const warteKurz = () => act(async () => { await new Promise((r) => { setTimeout(r, 30); }); });
+    beforeEach(mitStufen);
+
+    it('zeigt, was sich dort vorbereiten lässt, und legt es nach „Übernehmen“ auf den Vortag', async () => {
+      await zeige();
+      await tippe('Ablauf planen');
+      await tippeAuf('Am Vortag vorbereiten');
+      expect(amVortag(gespeichert())).toEqual([]);
+      expect(await auswahl().findAllByRole('checkbox')).toHaveLength(1);
+      expect(auswahl().getByText('20 Min. Arbeit: Gemüse schneiden')).toBeInTheDocument();
+      expect(auswahl().getByText('Erst am Tag selbst: Reh.')).toBeInTheDocument();
+      await tippe(auswahl().getByRole('checkbox', { name: /^Suppe/ }));
+      expect(auswahl().getByText('Zusammen 20 Min. Arbeit am Vortag.')).toBeInTheDocument();
+      await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
+      await waitFor(() => expect(amVortag(gespeichert())).toEqual(['a1', 'a2']));
+      expect(gespeichert()).toMatchObject({ version: 4, vortag: ['a'] });
+      expect(screen.queryByRole('dialog', { name: 'Am Vortag vorbereiten' })).not.toBeInTheDocument();
+      expect(ueberschriften()).toContain('Freitag, 8. Januar');
+      expect(knopf('Am Vortag: 1 Rezept')).toBeInTheDocument();
+
+      // „Zu zweit“ behält die Auswahl, ohne Haken kommt alles zurück
+      await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
+      await waitFor(() => expect(gespeichert()).toMatchObject({ personen: 2, vortag: ['a'] }));
+      expect(amVortag(gespeichert())).toEqual(['a1', 'a2']);
+      await tippeAuf('Am Vortag: 1 Rezept');
+      expect(await auswahl().findByRole('checkbox', { name: /^Suppe/ })).toBeChecked();
+      await tippe(auswahl().getByRole('checkbox', { name: /^Suppe/ }));
+      await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
+      await waitFor(() => expect(gespeichert().vortag).toEqual([]));
+      expect(amVortag(gespeichert())).toEqual([]);
+    });
+
+    it('ohne Änderung rechnet „Übernehmen“ nichts neu', async () => {
+      await oeffne(await mitVortag());
+      await tippeAuf('Am Vortag: 1 Rezept');
+      await auswahl().findByRole('checkbox', { name: /^Suppe/ });
+      await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
+      expect(screen.queryByRole('dialog', { name: 'Am Vortag vorbereiten' })).not.toBeInTheDocument();
+      await warteKurz();
+      expect(saveMenuAblauf).not.toHaveBeenCalled();
+    });
+
+    it('hält sich nichts so lange, sagt es das Fenster', async () => {
+      setzeProfile('a', 'b');
+      await zeige();
+      await tippe('Ablauf planen');
+      await tippeAuf('Am Vortag vorbereiten');
+      expect(await auswahl().findByText('Kein Rezept dieses Menüs hält sich vorbereitet bis zum nächsten Tag.')).toBeInTheDocument();
+      expect(auswahl().queryByRole('button', { name: 'Übernehmen' })).not.toBeInTheDocument();
+    });
+
+    it('geht es am Tag selbst nicht auf, hilft vielleicht der Vortag: Der Knopf steht bei der Meldung', async () => {
+      profile.set('a', { teil: 'ki', abschnitte: [{ ...ab('a1', 'Plätzchen backen', 700, 'hand', [], 0), stufe: 'haltbar' }] });
+      await zeige();
+      await tippe('Ablauf planen');
+      expect(await screen.findByRole('alert')).toHaveTextContent('Mit diesen Uhrzeiten geht der Ablauf nicht auf.');
+      await tippeAuf('Am Vortag vorbereiten');
+      await tippe(await auswahl().findByRole('checkbox', { name: /^Suppe/ }));
+      await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
+      await waitFor(() => expect(amVortag(gespeichert())).toEqual(['a1']));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('reicht der Vorabend nicht mehr, liegt es an der Auswahl, und die lässt sich ändern', async () => {
+      stelleUhr(2027, 0, 8, 21, 30);
+      await zeige();
+      await tippe('Ablauf planen');
+      await tippeAuf('Am Vortag vorbereiten');
+      saveMenuAblauf.mockClear();
+      await tippe(await auswahl().findByRole('checkbox', { name: /^Suppe/ }));
+      await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Mit dem, was für den Vortag geplant ist, geht der Ablauf nicht auf.');
+      expect(saveMenuAblauf).not.toHaveBeenCalled();
+      await tippeAuf('Am Vortag: 1 Rezept');
+      await tippe(await auswahl().findByRole('checkbox', { name: /^Suppe/ }));
+      await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
+      await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(amVortag(gespeichert())).toEqual([]);
+    });
+
+    it('„Zu zweit“ nach so einer Absage versucht es mit derselben Auswahl', async () => {
+      // Allein sind das am Vorabend 80 Minuten Arbeit, zu zweit 40
+      profile = new Map(['a', 'b'].map((id) => [id, { teil: 'ki', abschnitte: [{ ...ab('x', `Schritt ${id}`, 40, 'hand', [], 0), stufe: 'haltbar' }] }]));
+      stelleUhr(2027, 0, 8, 21, 0);
+      await zeige();
+      await tippe('Ablauf planen');
+      await tippeAuf('Am Vortag vorbereiten');
+      for (const haken of await auswahl().findAllByRole('checkbox')) await tippe(haken);
+      await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Mit dem, was für den Vortag geplant ist, geht der Ablauf nicht auf.');
+      saveMenuAblauf.mockClear();
+      await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
+      await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
+      expect(gespeichert()).toMatchObject({ personen: 2, vortag: ['a', 'b'] });
+      expect(gespeichert().zeilen.every(({ von }) => von < 0)).toBe(true);
+    });
+
+    it('„Ab jetzt neu berechnen“ am Vorabend heißt: Es ist noch nichts getan', async () => {
+      const ablauf = await mitVortag();
+      stelleUhr(2027, 0, 8, 20, 0, 60 * (beginn(ablauf, 'a1') + 1440 - 1200 + 5));
+      const jetzt = beginn(ablauf, 'a1') + 5;
+      await zeige({ ...menu, ablauf: { ...ablauf, zeilen: ablauf.zeilen.map((x) => (x.von < 0 ? { ...x, von: x.von - 60, bis: x.bis - 60 } : x)) } });
+      await tippe('Ablauf ansehen');
+      await tippeAuf('Noch nicht angefangen? Ab jetzt neu berechnen');
+      await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
+      const neuerBeginn = beginn(gespeichert(), 'a1');
+      expect(neuerBeginn).toBeGreaterThanOrEqual(jetzt);
+      expect(amVortag(gespeichert())).toEqual(['a1', 'a2']);
+      // Das gilt für dieses eine Mal: Was seitdem begonnen hat, bleibt bei der nächsten Rechnung stehen
+      stelleUhr(2027, 0, 8, 0, 1440 + neuerBeginn + 5);
+      saveMenuAblauf.mockClear();
+      await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
+      await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
+      expect(beginn(gespeichert(), 'a1')).toBe(neuerBeginn);
+    });
+
+    it('„Ab jetzt neu berechnen“ am Tag selbst lässt den Vortag, wie er war', async () => {
+      const ablauf = await mitVortag();
+      const jetzt = beginn(ablauf, 'b1') + 3;
+      stelleUhr(2027, 0, 9, 0, jetzt);
+      await oeffne(ablauf);
+      await tippeAuf('Noch nicht angefangen? Ab jetzt neu berechnen');
+      await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
+      for (const id of ['a1', 'a2']) expect(beginn(gespeichert(), id)).toBe(beginn(ablauf, id));
+      expect(beginn(gespeichert(), 'b1')).toBeGreaterThanOrEqual(jetzt);
+    });
+
+    it('reicht die Zeit am Tag selbst nicht mehr, zählt, wann es dort hätte losgehen müssen', async () => {
+      const ablauf = await mitVortag();
+      stelleUhr(2027, 0, 9, 20, 0);
+      await oeffne(ablauf);
+      await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
+      expect(await screen.findByText(/Nach Plan ging es los: Samstag, 9\. Januar, \d\d:\d\d Uhr\./)).toBeInTheDocument();
+    });
+
+    it('am Tag selbst gilt es als fertig und bleibt stehen, auch wenn dann jemand mitkocht', async () => {
+      const ablauf = await mitVortag();
+      stelleUhr(2027, 0, 9, 10, 0);
+      await oeffne(ablauf);
+      expect(within(fenster()).getByText('Was am Vortag geplant war, gilt als fertig. Fehlt etwas, tippe oben auf „Vortag erledigt?“.')).toBeInTheDocument();
+      expect(within(fenster()).getByRole('region', { name: 'Als Nächstes' })).toHaveTextContent('Reh würzen');
+      // Der Vortag steht zugeklappt da, sonst müsste man daran vorbei
+      expect(within(fenster()).getAllByRole('button', { expanded: false })).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: /Ab jetzt neu berechnen/ })).not.toBeInTheDocument();
+      await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
+      await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
+      expect(gespeichert()).toMatchObject({ personen: 2, vortag: ['a'] });
+      for (const id of ['a1', 'a2']) expect(beginn(gespeichert(), id)).toBe(beginn(ablauf, id));
+    });
+
+    it('ist am Vortag etwas nicht fertig geworden, kommt es auf den Tag selbst', async () => {
+      const ablauf = await mitVortag();
+      stelleUhr(2027, 0, 9, 10, 0);
+      await oeffne(ablauf);
+      await tippeAuf('Vortag erledigt?');
+      const fertig = auswahl('Was ist fertig geworden?');
+      expect(fertig.getByRole('checkbox', { name: 'Suppe Gemüse schneiden' })).toBeChecked();
+      await tippe(fertig.getByRole('checkbox'));
+      await tippe(fertig.getByRole('button', { name: 'Übernehmen' }));
+      await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
+      expect(gespeichert().vortag).toEqual([]);
+      expect(Math.min(...gespeichert().zeilen.map(({ von }) => von))).toBeGreaterThanOrEqual(600);
+      expect(screen.queryByRole('button', { name: 'Vortag erledigt?' })).not.toBeInTheDocument();
+    });
+
+    it('Escape schließt nur das Fenster', async () => {
+      await oeffne(await mitVortag());
+      await tippeAuf('Am Vortag: 1 Rezept');
+      await act(async () => { fireEvent.keyDown(document, { key: 'Escape' }); });
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Am Vortag vorbereiten' })).not.toBeInTheDocument());
+      expect(fenster()).toBeInTheDocument();
+    });
+
+    it('lassen sich die Abläufe dafür nicht laden, sagt es das Fenster', async () => {
+      // Seit der Rechnung hat sich ein Rezept geändert, deshalb liest es die Abläufe neu
+      const ablauf = { ...await mitVortag(), inputHash: 'alt' };
+      await zeige({ ...menu, ablauf });
+      await tippe('Ablauf ansehen');
+      ladeGeltendeProfile.mockRejectedValue(new Error('offline'));
+      await tippeAuf('Am Vortag: 1 Rezept');
+      expect(await auswahl().findByRole('alert')).toHaveTextContent('Die Abläufe der Rezepte konnten nicht geladen werden.');
+    });
+
+    it('wer nur ansehen darf, wählt nichts aus', async () => {
+      const ablauf = await mitVortag();
+      canEditMenu.mockReturnValue(false);
+      await zeige({ ...menu, ablauf }, { currentUser: { id: 'u2', role: 'read' } });
+      await tippe('Ablauf ansehen');
+      expect(ueberschriften()).toContain('Freitag, 8. Januar');
+      expect(within(fenster()).queryByRole('button', { name: /Vortag/ })).not.toBeInTheDocument();
+    });
+
+    it('auf Englisch ist alles englisch', async () => {
+      const ablauf = await mitVortag();
+      await zeige({ ...menu, ablauf }, {}, { sprache: 'en', inhalteUebersetzen: true });
+      await tippe('View cooking plan');
+      await tippeAuf('Day before: 1 recipe');
+      const dialog = await screen.findByRole('dialog', { name: 'Prepare the day before' });
+      expect(await within(dialog).findByText('20 mins of work: Cut the vegetables')).toBeInTheDocument();
+      expect(dialog).not.toHaveTextContent(/Arbeit|Vortag|Übernehmen/);
     });
   });
 

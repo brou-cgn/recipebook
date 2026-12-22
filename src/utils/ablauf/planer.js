@@ -61,7 +61,7 @@ function loese(modell, regeln, gruendlich = true) {
   if (kannWarten.length > 0 && kannFolie.length > 0 && !versuche(kannFolie, [])) versuche([], kannWarten);
   const gebraucht = beste.locker.filter((id) => {
     const s = modell.abschnitte.find((x) => x.id === id);
-    return wartezeit(s, modell, beste.zeiten) > s.warten;
+    return wartezeit(s, modell, beste.zeiten) - (s.reserve ?? 0) > s.warten;
   });
   beste = { ...beste, locker: gebraucht };
   for (const id of beste.locker) versuche(beste.folie, beste.locker.filter((x) => x !== id));
@@ -98,7 +98,7 @@ function gibPuffer(modell, regeln, loesung) {
   };
   // Von vorn nach hinten: Früh am Tag ist meist für alle Platz. Eng wird es kurz vor dem Servieren, dort braucht es
   // viele Versuche; in der Simulation war der Abend andersherum nicht pünktlicher, nur die Rechnung länger.
-  const arbeiten = modell.abschnitte.filter((s) => s.unterbrechbar && !s.ereignis).sort((a, b) => loesung.zeiten.get(a.id).von - loesung.zeiten.get(b.id).von);
+  const arbeiten = modell.abschnitte.filter((s) => s.unterbrechbar && !s.ereignis && !s.getan).sort((a, b) => loesung.zeiten.get(a.id).von - loesung.zeiten.get(b.id).von);
   const verteile = (liste) => {
     if (liste.length === 0 || (liste.length < arbeiten.length && versuche(liste, regeln.pufferAnteil))) return;
     if (liste.length === 1) {
@@ -118,11 +118,12 @@ function gibPuffer(modell, regeln, loesung) {
  * Darf deren Ergebnis nicht so lange stehen (Teig mit rohem Ei), bleibt das Aufwärmen im Plan.
  */
 function streicheAufwaermen(modell, regeln, loesung) {
-  const zeitVon = (id) => loesung.zeiten.get(id);
-  const minutenFrei = (id, weg) => loesung.griffe.filter((griff) => griff.unterbricht === id && weg.has(griff.abschnitt)).length * regeln.griffMinuten;
+  const reserve = new Map(modell.abschnitte.map((s) => [s.id, s.reserve ?? 0]));
+  const zeitVon = (id) => ({ von: loesung.zeiten.get(id).von, bis: loesung.zeiten.get(id).bis + reserve.get(id) });
+  const minutenFrei = ({ id, getan }, weg) => (getan ? 0 : loesung.griffe.filter((griff) => griff.unterbricht === id && weg.has(griff.abschnitt)).length * regeln.griffMinuten);
   const { weg: unnoetig } = ohneUnnoetigesAufwaermen(modell, regeln, zeitVon);
   const zuKnapp = new Set(modell.abschnitte
-    .filter((s) => wartezeit(s, modell, loesung.zeiten) + (loesung.puffer?.get(s.id) ?? 0) + minutenFrei(s.id, unnoetig) > s.sicherBis).map((s) => s.id));
+    .filter((s) => wartezeit(s, modell, loesung.zeiten) + (loesung.puffer?.get(s.id) ?? 0) + minutenFrei(s, unnoetig) > s.sicherBis).map((s) => s.id));
   const bleibt = new Set(loesung.griffe.filter((griff) => zuKnapp.has(griff.unterbricht)).map((griff) => griff.abschnitt));
   const { modell: neu, weg } = ohneUnnoetigesAufwaermen(modell, regeln, zeitVon, bleibt);
   if (weg.size === 0) return { modell, loesung };
@@ -130,7 +131,7 @@ function streicheAufwaermen(modell, regeln, loesung) {
     modell: neu,
     loesung: {
       ...loesung,
-      puffer: new Map(modell.abschnitte.map((s) => [s.id, (loesung.puffer?.get(s.id) ?? 0) + minutenFrei(s.id, weg)]).filter(([, minuten]) => minuten > 0)),
+      puffer: new Map(modell.abschnitte.map((s) => [s.id, (loesung.puffer?.get(s.id) ?? 0) + minutenFrei(s, weg)]).filter(([, minuten]) => minuten > 0)),
       zeiten: new Map([...loesung.zeiten].filter(([id]) => !weg.has(id))),
       griffe: loesung.griffe.filter((griff) => !weg.has(griff.abschnitt)),
     },
@@ -141,9 +142,13 @@ function streicheAufwaermen(modell, regeln, loesung) {
  * Trennt Arbeit und Puffer: Die Suche kennt nur beides zusammen. Ein Griff, der erst in den Puffer fällt,
  * unterbricht nichts mehr.
  */
-function trennePuffer(regeln, loesung) {
+function trennePuffer(modell, regeln, loesung) {
   const zeiten = new Map(loesung.zeiten);
   const griffe = loesung.griffe.map((griff) => ({ ...griff }));
+  for (const { id, reserve } of modell.abschnitte.filter((s) => s.getan)) {
+    const { von, bis } = zeiten.get(id);
+    zeiten.set(id, { von, bis, frei: bis + reserve });
+  }
   for (const [id, puffer] of loesung.puffer ?? []) {
     const { von, bis: frei } = zeiten.get(id);
     const unterbrechungen = griffe.filter((griff) => griff.unterbricht === id).sort((a, b) => a.von - b.von);
@@ -234,16 +239,17 @@ function mussVorheizen(s, heiss, zeiten, regeln) {
 
 function baueZeilen(modell, regeln, { zeiten, griffe, folie }) {
   const nachId = new Map(modell.abschnitte.map((s) => [s.id, s]));
-  const ersatz = (s) => (folie.includes(s.id) ? { ersatz: 'folie' } : {});
+  const ersatz = (s) => (folie.includes(s.id) || s.getan?.some((zeile) => zeile.ersatz === 'folie') ? { ersatz: 'folie' } : {});
   const heiss = modell.abschnitte.filter((s) => s.vorheizen > 0);
-  const vorheizen = heiss.filter((s) => mussVorheizen(s, heiss, zeiten, regeln));
+  const vorheizen = heiss.filter((s) => !s.getan && mussVorheizen(s, heiss, zeiten, regeln));
   return [
     ...vorheizen.map((s) => {
       const { von } = zeiten.get(s.id);
       return { art: 'vorheizen', von: von - s.vorheizen, bis: von, ...wer(s), geraet: s.geraet, grad: s.grad, heizart: s.heizart };
     }),
+    ...modell.abschnitte.flatMap((s) => s.getan ?? []),
     // Ein Ereignis für zwei steht einmal im Plan.
-    ...modell.abschnitte.filter((s) => !s.mit).map((s) => {
+    ...modell.abschnitte.filter((s) => !s.mit && !s.getan).map((s) => {
       const { von, bis, frei } = zeiten.get(s.id);
       if (s.ereignis) return { art: 'ereignis', von, bis, ...wer(s), personen: s.personen };
       if (s.waermt) return { art: 'aufwaermen', von, bis, ...wer(s) };
@@ -302,8 +308,8 @@ function baueHinweise(modell, regeln, { zeiten, folie }) {
   }
   // Ging der Wunsch auf? Nur wenn jeder Abschnitt eine Stufe hat, ist klar, was Vorarbeit ist.
   const { vorarbeitBis } = modell;
-  const getan = (s) => (s.person ? zeiten.get(s.id).frei : zeiten.get(s.id).von + regeln.griffMinuten) <= vorarbeitBis;
-  if (vorarbeitBis !== null && abschnitte.every((s) => s.stufe && (!istVorarbeit(s) || getan(s)))) hinweise.push({ art: 'vorarbeit_fertig', bis: vorarbeitBis });
+  const rechtzeitig = (s) => (s.person ? zeiten.get(s.id).frei : zeiten.get(s.id).von + regeln.griffMinuten) <= vorarbeitBis;
+  if (vorarbeitBis !== null && abschnitte.every((s) => s.stufe && (!istVorarbeit(s) || rechtzeitig(s)))) hinweise.push({ art: 'vorarbeit_fertig', bis: vorarbeitBis });
   return hinweise;
 }
 
@@ -315,7 +321,7 @@ function baueHinweise(modell, regeln, { zeiten, folie }) {
  */
 export function schreibePlan(eingabe, regeln, modell, loesung, { frueher = false } = {}) {
   const schlank = streicheAufwaermen(modell, regeln, loesung);
-  const getrennt = trennePuffer(regeln, schlank.loesung);
+  const getrennt = trennePuffer(schlank.modell, regeln, schlank.loesung);
   const fertig = frueher ? legeFrueher(schlank.modell, regeln, getrennt) : getrennt;
   const zeilen = baueZeilen(schlank.modell, regeln, fertig);
   const hinweise = baueHinweise(schlank.modell, regeln, fertig);
@@ -338,6 +344,11 @@ export function schreibePlan(eingabe, regeln, modell, loesung, { frueher = false
  * @param {Array<{gang: ?string, gericht: string, abschnitt: string, von: number}>} [eingabe.fest] - Schritte, die jemand
  *   selbst auf eine Uhrzeit gelegt hat. Reihenfolge, Wartezeiten, Hände und Geräte gelten weiter; ob das in der Nacht oder
  *   während des Essens liegt, entscheidet der Mensch.
+ * @param {Array<{gang: ?string, gericht: string, abschnitt: string, zeilen: Array<object>, laeuft?: boolean}>} [eingabe.getan] - Schritte,
+ *   die schon erledigt sind (vortag.js), mit ihren Zeilen aus dem bisherigen Plan. Sie stehen genau so wieder im neuen, auch vor
+ *   `fruehestens`, und brauchen weder Hände noch Gerät, außer mit `laeuft`. Ihr Ergebnis wartet weiter nur, so lange es darf.
+ * @param {Array<{geraet: string, grad: ?number, heizart: ?string, von: number}>} [eingabe.heizt] - Geräte, die seit `von` für etwas
+ *   vorheizen, das noch nicht begonnen hat, auch wenn das vor `fruehestens` liegt
  * @param {Array<{id: string, minuten: number, personen?: number, von?: ?number, bis?: ?number, unterbrechbar?: boolean}>} [eingabe.ereignisse]
  *   Eigenes im Kalender (Tisch decken), bindet `personen` (1, bei 0 niemanden): beginnt um `von`; ohne `von` sucht der Planer
  *   eine Zeit, so spät es geht, bis `bis` (letzter Gang) ist es dann vorbei. `unterbrechbar`: Eine Person darf zwischendurch an den Ofen.
@@ -346,8 +357,8 @@ export function schreibePlan(eingabe, regeln, modell, loesung, { frueher = false
  *   |{ok: false, fehler: string, gang?: string, gericht?: string}
  *   |{ok: false, bewiesen: boolean, konflikte: Array<object>}}
  *   `fehler`: an der Eingabe fehlt etwas. `bewiesen`: es gibt sicher keinen Plan, `konflikte` sagt warum; sonst
- *   ist die Suche an ihre Grenze gestoßen und weiß es nicht. Mit `fest` oder `ereignisse` bleibt `konflikte` leer: Ob es
- *   daran liegt, zeigt nur eine Rechnung ohne sie.
+ *   ist die Suche an ihre Grenze gestoßen und weiß es nicht. Mit `fest`, `getan` oder `ereignisse` bleibt `konflikte`
+ *   leer: Ob es daran liegt, zeigt nur eine Rechnung ohne sie.
  */
 export function planeAblauf(eingabe) {
   const regeln = regelnMit(eingabe.regeln);
@@ -362,13 +373,17 @@ export function planeAblauf(eingabe) {
   let loesung = teil?.sicher ? { zeiten: null } : loese(modell, regeln, !teil);
   if (!loesung.zeiten) {
     const bewiesen = Boolean(teil) || (modell.kannKaltWerden ? unmoeglich(leichter, regeln) : loesung.bewiesen);
-    // Sonst hilft vielleicht, dass alles so spät fertig wird, dass es warm bleibt.
+    // Sonst hilft vielleicht, dass alles so spät fertig wird, dass es warm bleibt. Was schon getan ist, ist noch warm oder
+    // muss noch einmal auf den Herd.
     if (modell.kannKaltWerden && !bewiesen) {
-      modell = baue('warm');
-      loesung = loese(modell, regeln);
+      for (const getanes of eingabe.getan?.length > 0 ? ['warm', 'immer'] : ['warm']) {
+        modell = baue((s) => (s.getan ? getanes : 'warm'));
+        loesung = loese(modell, regeln);
+        if (loesung.zeiten) break;
+      }
     }
     if (!loesung.zeiten) {
-      if (eingabe.fest?.length > 0 || eingabe.ereignisse?.length > 0) return { ok: false, bewiesen, konflikte: [] };
+      if ([eingabe.fest, eingabe.getan, eingabe.ereignisse].some((liste) => liste?.length > 0)) return { ok: false, bewiesen, konflikte: [] };
       const konflikte = begruende(leichter, regeln, bewiesen, teil?.gerichte);
       return { ok: false, bewiesen: bewiesen || konflikte.length > 0, konflikte };
     }

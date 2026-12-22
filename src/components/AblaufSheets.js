@@ -39,7 +39,8 @@ function ZeitFeld({ name, wert, tage, bereich, worte, onAendern }) {
   const zurWahl = tage.includes(wert.tag) ? tage : [...tage, wert.tag].sort((a, b) => a - b);
   const beimTippen = (text) => {
     const minuten = minutenAusUhrzeit(text);
-    onAendern({ text, tag: (minuten === null ? null : tagDerUhrzeit(bereich, minuten)) ?? wert.tag });
+    // Wer den Vortag gewählt hat, bleibt dort
+    onAendern({ text, tag: (minuten === null || wert.tag < 0 ? null : tagDerUhrzeit(bereich, minuten)) ?? wert.tag });
   };
   return (
     <div className="ablauf-feld">
@@ -81,7 +82,7 @@ function Wahl({ name, optionen, wert, onWaehlen }) {
  * @param {function(): void} props.onClose
  */
 export function SchrittSheet({ eintrag, schritte, person, tage, bereich, aenderbar, hinweis, spielraum, worte, onUebernehmen, onLoesen, onClose }) {
-  const { tKalender: t, zeit, uhr, dauer, titelVon, kurz } = worte;
+  const { tKalender: t, zeit, uhrMitTag, dauer, titelVon, kurz } = worte;
   const { wen, zeile, gericht } = eintrag;
   const [beginn, setBeginn] = useState(() => zeitfeld(eintrag.von));
   const [wer, setWer] = useState(person);
@@ -96,11 +97,15 @@ export function SchrittSheet({ eintrag, schritte, person, tage, bereich, aenderb
   }, [aenderbar, spielraum, wen]);
 
   const uebernehme = () => {
-    if (spanne && von !== eintrag.von && (von < spanne.ab || von > spanne.bis)) setFehler(grenzeText(spanne, von < spanne.ab ? 'ab' : 'bis', worte));
+    if (spanne && von !== eintrag.von && (von < spanne.ab || von > spanne.bis)) setFehler(grenzeText(spanne, von < spanne.ab ? 'ab' : 'bis', worte, beginn.tag));
     else onUebernehmen({ von, person: wer });
   };
   // Name und Gericht stehen schon oben im Fenster
   const werkzeug = { ...worte, titelVon: (id) => (id === gericht ? null : titelVon(id)) };
+  const moeglich = ({ ab, bis }) => {
+    const fruehestens = Math.max(ab, bereich.von);
+    return t('moeglich', { von: tagVon(fruehestens) === tagVon(bis) ? zeit(fruehestens) : uhrMitTag(fruehestens), bis: uhrMitTag(bis, beginn.tag) });
+  };
   const eigener = schritte.find((schritt) => schritt.von === eintrag.von && (schritt.art === 'vorheizen') === (eintrag.art === 'vorheizen'));
   const text = eigener && schrittText(eigener, werkzeug);
   const weitere = schritte.filter((schritt) => schritt !== eigener);
@@ -119,7 +124,7 @@ export function SchrittSheet({ eintrag, schritte, person, tage, bereich, aenderb
     >
       {titelVon(gericht) && <p className="ablauf-sheet-gericht">{titelVon(gericht)}</p>}
       {eintrag.art !== 'schritt' && <p className="ablauf-sheet-text">{t('gehoertZu', { schritt: kurz(eintrag.abschnitt) })}</p>}
-      {text && <p className="ablauf-sheet-text">{[text.dauer ?? t('vonBis', { von: zeit(eintrag.von), bis: uhr(eintrag.bis) }), ...text.details].join(' · ')}</p>}
+      {text && <p className="ablauf-sheet-text">{[text.dauer ?? t('vonBis', { von: zeit(eintrag.von), bis: uhrMitTag(eintrag.bis) }), ...text.details].join(' · ')}</p>}
       {zeile.puffer > 0 && <p className="ablauf-sheet-text">{t('reserve', { dauer: dauer(zeile.puffer) })}</p>}
       {text?.hinweise.map((satz) => <p key={satz} className="ablauf-sheet-text ablauf-sheet-wichtig">{satz}</p>)}
       {aenderbar && (
@@ -127,7 +132,7 @@ export function SchrittSheet({ eintrag, schritte, person, tage, bereich, aenderb
           <ZeitFeld name={t('beginn')} wert={beginn} tage={tage} bereich={bereich} worte={worte} onAendern={(neu) => { setBeginn(neu); setFehler(null); }} />
           {fehler
             ? <p className="ablauf-sheet-fehler" role="alert">{fehler}</p>
-            : spanne && <p className="ablauf-feld-hilfe">{t('moeglich', { von: zeit(spanne.ab), bis: uhr(spanne.bis) })}</p>}
+            : spanne && <p className="ablauf-feld-hilfe">{moeglich(spanne)}</p>}
           {eintrag.fest && <p className="ablauf-feld-hilfe">{t('festText')}</p>}
           {person !== null && (
             <Wahl name={t('wer')} optionen={[0, 1].map((nr) => ({ wert: nr, label: t('person', { nr: nr + 1 }) }))} wert={wer} onWaehlen={setWer} />
@@ -183,7 +188,7 @@ const neueKennung = () => `x${Date.now().toString(36)}${Math.random().toString(3
  * @param {function(): void} props.onClose
  */
 export function EreignisSheet({ ereignis, von: getippt, plan, eintraege, tage, bereich, aenderbar, hinweis, rechnet, worte, onUebernehmen, onFertig, onLoeschen, onClose }) {
-  const { t, tKalender, uhr, dauer } = worte;
+  const { t, tKalender, uhrMitTag, dauer } = worte;
   const nameId = useId();
   const fertigRef = useRef(null);
   const gaenge = [...plan.gaenge].sort((a, b) => a.beginn - b.beginn);
@@ -237,8 +242,8 @@ export function EreignisSheet({ ereignis, von: getippt, plan, eintraege, tage, b
     const eintrag = { id: `e|${neu.id}`, art: 'ereignis', ereignis: neu, von: zeitpunkt, bis: zeitpunkt + minuten };
     setAbsage({
       text: sucht
-        ? tKalender('keineLuecke', { zeit: uhr(zeitpunkt), dauer: dauer(minuten) })
-        : tKalender('umDieseZeit', { zeit: uhr(zeitpunkt), grund: grundText(antwort.grund, { eintrag, von: zeitpunkt, eintraege }, worte) }),
+        ? tKalender('keineLuecke', { zeit: uhrMitTag(zeitpunkt), dauer: dauer(minuten) })
+        : tKalender('umDieseZeit', { zeit: uhrMitTag(zeitpunkt), grund: grundText(antwort.grund, { eintrag, von: zeitpunkt, eintraege }, worte) }),
       nimm: antwort.nimm.map((statt) => ({
         von: statt.von,
         tun: () => {
@@ -325,7 +330,7 @@ export function EreignisSheet({ ereignis, von: getippt, plan, eintraege, tage, b
               <p className="ablauf-sheet-absage">{absage.text}</p>
               {absage.nimm.length > 0 && (
                 <div className="ablauf-knoepfe">
-                  {absage.nimm.map(({ von, tun }) => <Button key={von} onClick={tun}>{tKalender('nehmen', { zeit: uhr(von) })}</Button>)}
+                  {absage.nimm.map(({ von, tun }) => <Button key={von} onClick={tun}>{tKalender('nehmen', { zeit: uhrMitTag(von) })}</Button>)}
                 </div>
               )}
             </div>

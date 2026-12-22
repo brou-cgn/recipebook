@@ -80,14 +80,14 @@ function stelleAuf(modell, regeln, {
   const laut = abschnitte.filter((s) => !stumm.has(s.id));
   const arbeiten = laut.filter((s) => s.person);
   const belegung = Object.entries(PLATZ_REGEL)
-    .map(([geraet, regel]) => ({ platz: regeln[regel], belegt: gilt(geraet) ? laut.filter((s) => s.geraet === geraet && !folie.has(s.id)) : [] }))
+    .map(([geraet, regel]) => ({ platz: regeln[regel], belegt: gilt(geraet) ? laut.filter((s) => s.geraet === geraet && !folie.has(s.id) && !s.geraetFrei) : [] }))
     .filter(({ belegt }) => belegt.length > 0);
   const dauer = (s) => s.minuten + (puffer.get(s.id) ?? 0);
 
   // --- Zeitpunkte: Beginn jedes Abschnitts; ein eigenes Ende nur, wo ein Griff die Arbeit verlängern kann ---
   let anzahl = 1;
   const beginn = new Map(abschnitte.map((s) => [s.id, [anzahl++, 0]]));
-  const ende = new Map(abschnitte.map((s) => [s.id, arbeiten.includes(s) && s.unterbrechbar && gilt('haende') ? [anzahl++, 0] : [beginn.get(s.id)[0], dauer(s)]]));
+  const ende = new Map(abschnitte.map((s) => [s.id, arbeiten.includes(s) && s.unterbrechbar && !s.getan && gilt('haende') ? [anzahl++, 0] : [beginn.get(s.id)[0], dauer(s)]]));
   const N = anzahl;
   const griffe = laut.flatMap((s) => s.griffe.map(({ art, griff }) => ({
     abschnitt: s,
@@ -124,7 +124,7 @@ function stelleAuf(modell, regeln, {
   const wartet = (s) => {
     if (geduldig.has(s.id)) return UNBEGRENZT / 2;
     // Wer schneller fertig ist, lässt den Puffer verstreichen. Die Lebensmittelsicherheit gilt auch dann.
-    return Math.min(locker.has(s.id) ? s.wartenLocker : s.warten, s.sicherBis - (puffer.get(s.id) ?? 0));
+    return Math.min((locker.has(s.id) ? s.wartenLocker : s.warten) + (s.reserve ?? 0), s.sicherBis - (puffer.get(s.id) ?? 0));
   };
   for (const s of abschnitte) {
     const a = beginn.get(s.id);
@@ -134,24 +134,36 @@ function stelleAuf(modell, regeln, {
     // Was allein läuft, muss dann nur begonnen haben. Was jemand selbst später legt, hält die übrige Vorarbeit nicht auf.
     if (vorarbeit && istVorarbeit(s) && !istFest(s)) immer.push(nach(s.person ? e : [a[0], a[1] + griffMinuten], NULLPUNKT, -modell.vorarbeitBis));
     if (s.spaetestens !== null && gilt('vortag')) immer.push(nach(e, NULLPUNKT, -s.spaetestens));
+    if (Number.isFinite(s.fruehestens)) immer.push(nach(NULLPUNKT, a, s.fruehestens));
     for (const [ab, bis] of [istFest(s) && [s.fest, s.fest], s.fenster].filter(Boolean)) immer.push(nach(NULLPUNKT, a, ab), nach(a, NULLPUNKT, -bis));
     if (s.mit) immer.push(nach(beginn.get(s.mit), a, 0), nach(a, beginn.get(s.mit), 0));
     for (const id of s.nach) immer.push(nach(ende.get(id), a, 0), nach(a, ende.get(id), -wartet(nachId.get(id))));
-    if (gilt('vorlauf')) immer.push(nach(NULLPUNKT, a, modell.fruehestens));
+    if (gilt('vorlauf') && !s.getan) immer.push(nach(NULLPUNKT, a, modell.fruehestens));
     // In einem Teil des Menüs (Begründung) kann das Ziel fehlen, dann gilt die Frist dort nicht.
     for (const { letzter, bis, minute, abstand } of geduldig.has(s.id) ? [] : s.fristen) {
       if (nachId.has(letzter)) immer.push(bis === null ? nach(NULLPUNKT, a, minute - abstand) : nach(beginn.get(bis), a, -abstand));
     }
   }
-  const heiss = belegung.flatMap(({ belegt }) => belegt.filter((s) => s.vorheizen !== null));
-  if (gilt('vorlauf')) for (const s of heiss) immer.push(nach(NULLPUNKT, beginn.get(s.id), modell.fruehestens + s.vorheizen));
+  const heiss = belegung.flatMap(({ belegt }) => belegt.filter((s) => s.vorheizen !== null && !s.getan));
+  /** Eigenes Vorheizen beginnt frühestens jetzt, außer das Gerät heizt schon. */
+  const vorgeheizt = (s) => nach(NULLPUNKT, beginn.get(s.id), Math.min(modell.fruehestens, s.heiztSeit) + s.vorheizen);
+  /** Oder etwas anderes hat es schon heiß gemacht: je Möglichkeit eine Antwort. */
+  const schonHeiss = (s) => [
+    ...heiss.filter((x) => x !== s && x.geraet === s.geraet && (s.davor.has(x.id) || vertragenSich(x, s, regeln)))
+      .map((x) => [nach(beginn.get(x.id), beginn.get(s.id), 1), nach(beginn.get(s.id), ende.get(x.id), -s.vorheizen)]),
+    ...s.nochHeiss.map(({ ab, bis }) => [nach(NULLPUNKT, beginn.get(s.id), ab), nach(beginn.get(s.id), NULLPUNKT, -bis)]),
+  ];
+  // Vor allem anderen heizt etwas erst auf, deshalb gilt es für alle. Nur was am Vortag lief, kann das Gerät schon geheizt haben.
+  const vielleichtHeiss = gilt('vorlauf') ? heiss.filter((s) => heiss.some((x) => x.geraet === s.geraet && x.nochHeiss.length > 0)) : [];
+  if (gilt('vorlauf')) for (const s of heiss) if (!vielleichtHeiss.includes(s)) immer.push(vorgeheizt(s));
   const geht = immer.every((kante) => setze(wurzel, kante));
-  return { gilt, arbeiten, belegung, heiss, griffe, fremdeGriffe, dauer, beginn, ende, N, moeglich, erzwungen, setze, wurzel, geht };
+  const waerme = { heiss, vielleichtHeiss, vorgeheizt, schonHeiss };
+  return { gilt, arbeiten, belegung, waerme, griffe, fremdeGriffe, dauer, beginn, ende, N, moeglich, erzwungen, setze, wurzel, geht };
 }
 
 /** Baut die Aufgabe einmal auf und gibt die Suche zurück; jeder Anlauf beginnt wieder beim selben Stand. */
 function bereiteSuche(modell, regeln, optionen) {
-  const { gilt, arbeiten, belegung, heiss, griffe, fremdeGriffe, dauer, beginn, ende, N, moeglich, erzwungen, setze, wurzel, geht } = stelleAuf(modell, regeln, optionen);
+  const { gilt, arbeiten, belegung, waerme, griffe, fremdeGriffe, dauer, beginn, ende, N, moeglich, erzwungen, setze, wurzel, geht } = stelleAuf(modell, regeln, optionen);
   const unmoeglich = () => ({ zeiten: null, griffe: [], bewiesen: true, knoten: 0 });
   if (!geht) return unmoeglich;
   const { abschnitte } = modell;
@@ -180,17 +192,15 @@ function bereiteSuche(modell, regeln, optionen) {
       for (const s of arbeiten) if (!istFest(s)) fragen.push(ausserhalb(beginn.get(s.id), ende.get(s.id), zeit));
       for (const g of griffe) if (!istFest(g.abschnitt)) fragen.push(ausserhalb(g.punkt, bisGriff(g), zeit));
       // Auch einschalten muss jemand – außer das Gerät ist schon heiß.
-      for (const s of heiss) {
+      for (const s of waerme.heiss) {
         if (istFest(s)) continue;
         const a = beginn.get(s.id);
         const an = [a[0], a[1] - s.vorheizen];
-        const schonHeiss = heiss
-          .filter((x) => x !== s && x.geraet === s.geraet && (s.davor.has(x.id) || vertragenSich(x, s, regeln)))
-          .map((x) => [nach(beginn.get(x.id), a, 1), nach(a, ende.get(x.id), -s.vorheizen)]);
-        fragen.push([[nach([an[0], an[1] + 1], NULLPUNKT, -zeit.von)], [nach(NULLPUNKT, an, zeit.bis)], ...schonHeiss]);
+        fragen.push([[nach([an[0], an[1] + 1], NULLPUNKT, -zeit.von)], [nach(NULLPUNKT, an, zeit.bis)], ...waerme.schonHeiss(s)]);
       }
     }
   }
+  for (const s of waerme.vielleichtHeiss) fragen.push([[waerme.vorgeheizt(s)], ...waerme.schonHeiss(s)]);
   if (gilt('tisch')) {
     for (const zeit of modell.tisch) {
       for (const s of arbeiten) if (!istFest(s) && s.minuten > regeln.tischHaendeMinuten) fragen.push(ausserhalb(beginn.get(s.id), ende.get(s.id), zeit));
@@ -337,10 +347,10 @@ function bereiteSuche(modell, regeln, optionen) {
       const dreier = folgereDreier(D);
       if (dreier === null) return false;
       neu ||= dreier;
-      // Jeder Griff, der eine Arbeit unterbricht, verlängert sie.
+      // Jeder Griff, der eine Arbeit unterbricht, verlängert sie. Läuft sie schon, steht ihr Ende fest.
       for (const s of arbeiten) {
         const nummern = griffFragen.get(s.id);
-        if (nummern.length === 0) continue;
+        if (nummern.length === 0 || s.getan) continue;
         const { sicher, offen } = unterbrechungen(nummern, stand);
         const a = beginn.get(s.id);
         const e = ende.get(s.id);
@@ -498,7 +508,7 @@ function bereiteSuche(modell, regeln, optionen) {
       const nummern = griffFragen.get(s.id);
       const { sicher, offen } = unterbrechungen(nummern, stand);
       const { von, bis } = zeit(D, s);
-      if (offen === 0 || bis - von === dauer(s) + sicher * griffMinuten) continue;
+      if (s.getan || offen === 0 || bis - von === dauer(s) + sicher * griffMinuten) continue;
       const unklar = nummern.filter((i) => stand[i] > 0 && stand[i] & INNEN_BIT);
       return [ohneInnen(unklar), ...unklar.map((i, x) => ({ ...antwort(i, ANTWORT_INNEN), nichtInnen: unklar.slice(0, x) }))];
     }

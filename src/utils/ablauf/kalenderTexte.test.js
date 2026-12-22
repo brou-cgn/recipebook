@@ -13,6 +13,11 @@ const worte = (sprache = 'de') => ({
   tProfil: erstelleT(ablaufTexte, sprache),
   tKalender: erstelleT(kalenderTexte, sprache),
   uhr: (minuten) => `${formatiereUhrzeit(minuten, sprache)}${sprache === 'de' ? ' Uhr' : ''}`,
+  uhrMitTag: (minuten, gewaehlt = 0) => {
+    const zeit = worte(sprache).uhr(minuten);
+    if (minuten < 0) return worte(sprache).t('zeitAmVortag', { zeit });
+    return gewaehlt !== 0 ? worte(sprache).t('zeitAmTag', { zeit }) : zeit;
+  },
   zeit: (minuten) => formatiereUhrzeit(minuten, sprache),
   dauer: (minuten) => ohneSchmal(formatiereDauer(minuten, sprache)),
   titelVon: (id) => ({ reh: 'Rehrücken' })[id] ?? null,
@@ -62,6 +67,15 @@ describe('Warum es nicht geht', () => {
     expect(grenzeText(spanne, 'ab', worte())).toBe('Frühestens 17:30 Uhr. Davor ist die Zeit schon vorbei.');
     expect(grenzeText(spanne, 'bis', worte())).toBe('Spätestens 19:10 Uhr. Sonst ist der Gang nicht rechtzeitig fertig.');
   });
+
+  it('nennt den Vortag dazu, denn dieselbe Uhrzeit gibt es dann zweimal', () => {
+    const wartet = { ab: uhr('21:15') - 1440, bis: uhr('19:10'), abGrund: 'wartet', bisGrund: 'servieren' };
+    expect(absageText('wartet', wunsch(uhr('20:00') - 1440), worte())).toMatch(/^„Tisch decken“ geht um 20:00 Uhr am Vortag nicht\. /);
+    expect(grenzeText(wartet, 'ab', worte())).toMatch(/^Frühestens 21:15 Uhr am Vortag\. /);
+    expect(grenzeText(wartet, 'bis', worte())).toMatch(/^Spätestens 19:10 Uhr\. /);
+    // Wer den Vortag gewählt hat, soll die Uhrzeit nicht für seine halten
+    expect(grenzeText({ ab: uhr('8:00'), abGrund: 'wartet' }, 'ab', worte(), -1)).toBe('Frühestens 08:00 Uhr am Tag selbst. Sonst steht danach etwas zu lange.');
+  });
 });
 
 describe('Was eine Änderung bewirkt', () => {
@@ -73,6 +87,7 @@ describe('Was eine Änderung bewirkt', () => {
     expect(nach(uhr('18:10'))).toBe('„Tisch decken“ beginnt um 18:10 Uhr. Sonst bleibt alles, wie es war.');
     expect(nach(uhr('18:10'), { bewegt: [['a', -5]] })).toBe('„Tisch decken“ beginnt um 18:10 Uhr. Ein anderer Schritt rückt 5 Min. mit.');
     expect(nach(uhr('18:10'), { bewegt: [['a', -12], ['b', 5]] })).toBe('„Tisch decken“ beginnt um 18:10 Uhr. 2 andere Schritte rücken bis zu 12 Min. mit.');
+    expect(nach(uhr('21:00') - 1440)).toBe('„Tisch decken“ beginnt um 21:00 Uhr am Vortag. Sonst bleibt alles, wie es war.');
   });
 
   it('sagt dazu, wenn die Vorarbeit nicht mehr rechtzeitig getan ist oder etwas in die Zeit am Tisch fällt', () => {

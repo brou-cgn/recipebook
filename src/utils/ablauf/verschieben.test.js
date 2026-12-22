@@ -172,6 +172,38 @@ describe('Neu berechnen', () => {
     expect(zeile(plan, 'salat.s1').von).toBe(uhr('11:00'));
   });
 
+  it('legt ein Ereignis ohne Uhrzeit so spät wie beim Eintragen im Kalender', () => {
+    const fertig = festmenue({ hauptgang: '21:30', dessert: '22:45' });
+    const eingabe = { gaenge: fertig, verlinkt: festRezepte(), regeln: { personen: 2 } };
+    const neu = planeMitFestem({ ...eingabe, ereignisse: [{ ...tisch, personen: 1 }] });
+    const bisher = plane(eingabe);
+    const eingetragen = verschiebe({ ...eingabe, ereignisse: [{ ...tisch, personen: 1 }] }, bisher, { ereignis: 'tisch' }, null);
+    expect(ereignis(neu, 'tisch')).toEqual(ereignis(eingetragen, 'tisch'));
+    gueltig(eingabe, neu);
+  });
+
+  it('legt nichts von sich aus auf den Vortag, auch wenn der Tag voll ist', () => {
+    const brunch = (bis) => planeMitFestem({
+      gaenge: [gang('g', 'hauptgang', '10:00', { teig: [ab('t1', 'Backen', 120, 'hand', [], 0)] })], regeln: { pufferAnteil: 0 }, ereignisse: [{ ...tisch, bis }],
+    });
+    expect(brunch(uhr('10:00'))).toMatchObject({ ok: true, ereignisse: [], geloest: [{ ereignis: 'tisch' }] });
+    // Es soll am Abend davor fertig sein: Das hat jemand so gewählt
+    expect(ereignis(brunch(uhr('20:00') - 1440), 'tisch').bis).toBe(uhr('20:00') - 1440);
+  });
+
+  it('rechnet alles zusammen, wenn eins nach dem anderen keinen Platz findet', () => {
+    // Frei ist nur von 14:00 bis 14:20 und von 18:00 bis 18:30 Uhr. „kurz“ kommt zuerst dran und nähme „lang“ den einzigen Platz
+    const eingabe = { gaenge: [gang('g', 'hauptgang', '19:00', { steak: [ab('s1', 'Braten', 30, 'hand', [], 0)] })], regeln: { pufferAnteil: 0 } };
+    const ereignisse = [
+      { id: 'vormittag', minuten: 360, von: uhr('8:00') }, { id: 'nachmittag', minuten: 220, von: uhr('14:20') },
+      { id: 'kurz', minuten: 20, von: null, bis: uhr('18:30') }, { id: 'lang', minuten: 30, von: null, bis: uhr('18:30') },
+    ];
+    const plan = planeMitFestem({ ...eingabe, ereignisse });
+    expect(plan).toMatchObject({ ok: true, ereignisse, geloest: [] });
+    expect([ereignis(plan, 'kurz').von, ereignis(plan, 'lang').von]).toEqual([uhr('14:00'), uhr('18:00')]);
+    gueltig(eingabe, plan);
+  });
+
   it('löst nur, was nicht mehr passt, und sagt, was das ist', () => {
     const passt = { ...wen('salat.s2'), von: uhr('12:00') };
     const eingabe = abend({ salat }, {

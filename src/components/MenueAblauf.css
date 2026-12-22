@@ -147,6 +147,11 @@ button.menue-ablauf-zeit:focus-visible {
   margin: 0.75rem 0 1rem;
 }
 
+/* Auf dem Handy unter „Wer kocht?“, sonst rechts neben der Auswahl der Ansicht */
+.menue-ablauf-vortag {
+  margin: 0 0 1rem;
+}
+
 .menue-ablauf-inhalt {
   flex: 1 1 auto;
   min-height: 0;

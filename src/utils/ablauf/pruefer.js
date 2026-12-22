@@ -14,15 +14,14 @@ const summe = (liste, wert) => liste.reduce((zahl, eintrag) => zahl + wert(eintr
 const momente = (eintraege) => eintraege.map((x) => eintraege.filter((y) => y.von <= x.von && x.von < y.bis));
 
 /**
- * @param {{gaenge: Array, verlinkt?: Array, regeln?: object, fruehestens?: number, fest?: Array, ereignisse?: Array,
- *   zeilen: Array, hinweise?: Array}} plan - `fest` und `ereignisse` wie bei planeAblauf
+ * @param {{gaenge: Array, verlinkt?: Array, regeln?: object, fruehestens?: number, fest?: Array, getan?: Array, heizt?: Array,
+ *   ereignisse?: Array, zeilen: Array, hinweise?: Array}} plan - `fest`, `getan`, `heizt` und `ereignisse` wie bei planeAblauf
  * @returns {Array<{regel: string, gang?: string, gericht?: string, abschnitt?: string, ereignis?: string}>} Verstöße, leer = gültig
  */
-export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehestens, fest = [], ereignisse = [], zeilen: alleZeilen, hinweise = [] }) {
+export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehestens, fest = [], getan = [], heizt = [], ereignisse = [], zeilen: alleZeilen, hinweise = [] }) {
   const regeln = regelnMit(abweichend);
   const verstoesse = [];
   const melde = (regel, x = {}) => verstoesse.push({ regel, gang: x.gang, gericht: x.gericht, abschnitt: x.abschnitt, ...(x.ereignis ? { ereignis: x.ereignis } : {}) });
-  const zeilen = alleZeilen.filter((zeile) => zeile.art !== 'ereignis');
   const ereignisZeilen = alleZeilen.filter((zeile) => zeile.art === 'ereignis');
   const gemeldet = (art, x) => hinweise.some((h) => h.art === art && h.gang === x.gang && h.gericht === x.gericht && h.abschnitt === x.abschnitt);
 
@@ -45,19 +44,32 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     }
   }
   const gleich = (a, b) => a.gang === b.gang && a.gericht === b.gericht && a.abschnitt === b.abschnitt;
+  // --- Schon Getanes steht Zeile für Zeile da wie vorher. Alle anderen Zeilen sind neu, für sie gelten alle Regeln ---
+  const wortlaut = (zeile) => JSON.stringify(zeile);
+  const alteZeilen = new Set();
+  for (const x of soll) {
+    x.getan = getan.find((g) => gleich(g, x));
+    for (const zeile of x.getan?.zeilen ?? []) {
+      alteZeilen.add(wortlaut(zeile));
+      if (!gleich(zeile, x) || alleZeilen.filter((y) => wortlaut(y) === wortlaut(zeile)).length !== 1) melde('getan', x);
+    }
+  }
+  const zeilen = alleZeilen.filter((zeile) => zeile.art !== 'ereignis' && !alteZeilen.has(wortlaut(zeile)));
   const eigene = (art, x) => zeilen.filter((zeile) => zeile.art === art && gleich(zeile, x));
   for (const zeile of zeilen) {
     if (!soll.some((x) => gleich(x, zeile))) melde('unbekannt', zeile);
     if (!Number.isInteger(zeile.von) || !Number.isInteger(zeile.bis) || zeile.bis <= zeile.von) melde('zeit', zeile);
   }
   for (const x of soll) {
-    const treffer = eigene('abschnitt', x);
+    const treffer = [...eigene('abschnitt', x), ...(x.getan?.zeilen ?? []).filter((zeile) => zeile.art === 'abschnitt')];
     if (treffer.length !== 1) melde('vollstaendig', x);
     x.zeile = treffer[0];
     // Der Puffer gehört zur Arbeit: Bis dahin ist nichts anderes dran.
     const puffer = treffer[0]?.puffer ?? 0;
     if (!Number.isInteger(puffer) || puffer < 0 || (puffer > 0 && !x.profil.haende)) melde('puffer', x);
-    x.frei = treffer[0]?.bis + puffer;
+    x.wartetAb = treffer[0]?.bis + puffer;
+    // Was getan ist, braucht keine Reserve mehr.
+    x.frei = x.getan ? treffer[0]?.bis : x.wartetAb;
   }
   // --- Von Hand Festgelegtes und eigene Ereignisse: jedes einmal und genau dann, wann es stehen soll ---
   const vonHand = soll.filter((x) => fest.some((f) => gleich(f, x)));
@@ -69,7 +81,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     const griffe = zeilen.filter((zeile) => unterbricht(zeile, id));
     const passt = da.length === 1 && Number.isInteger(da[0].von) && da[0].personen === personen
       && da[0].bis - da[0].von === minuten + griffe.length * regeln.griffMinuten
-      && (von === null ? bis === null || da[0].bis <= bis : da[0].von === von)
+      && (von === null ? da[0].bis <= (bis ?? Infinity) && (da[0].von >= 0 || (bis !== null && bis <= 0)) : da[0].von === von)
       && (griffe.length === 0 || (unterbrechbar && personen === 1));
     if (!passt) melde('ereignis', { ereignis: id });
   }
@@ -77,6 +89,8 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
 
   const vorige = (x) => x.profil.nach.map((id) => soll.find((y) => gleich(y, { ...x, abschnitt: id })));
   const bindet = (x) => x.profil.haende || x.profil.betreuung === 'dauernd';
+  /** Was getan ist, braucht weder Hände noch Gerät, außer es läuft noch. */
+  const beschaeftigt = soll.filter((x) => !x.getan || x.getan.laeuft);
   const griffZeilen = zeilen.filter((zeile) => zeile.art === 'griff');
   // Vorher zubereitet darf länger warten, aber nur kalt gestellt und nur, was laut Profil bis zum nächsten Tag hält.
   const vorgekocht = (x) => Boolean((x.gerichtDaten.vorher || x.gerichtDaten.vortag) && istVorab(x.profil));
@@ -126,6 +140,9 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     if (!HEISSE_GERAETE.includes(y.profil.geraet)) return rohBis(y, hack);
     return hack ? y.zeile.von : -Infinity;
   })));
+  // Was von Hand auf dem Tag des Essens liegt oder so lange läuft, gilt vor „am Vortag“, auch für alles, was darauf aufbaut.
+  const erstAmTag = new Set(soll.filter((x) => (x.getan || vonHand.includes(x)) && x.zeile.bis > regeln.nachtBis));
+  for (const x of erstAmTag) x.spaeter.forEach((y) => erstAmTag.add(y));
   function pruefeStufe(x, gewartet, ohnePuffer) {
     if (!ungekuehlteStufe(x)) {
       if (gewartet > darfWarten(x)) melde('warten', x);
@@ -137,7 +154,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     if (wartetGekuehlt(x.profil) && x.profil.geraet !== 'kuehlschrank' && ohnePuffer > kaltAb && !gemeldet('kalt_stellen', x)) melde('kalt_stellen', x);
     if (!(regeln.aufwaermMinuten > 0)) return;
     for (const y of x.spaeter.length > 0 ? x.spaeter : [null]) {
-      if (brauchtHeiss(x, y) && braucht(x, y) - x.frei > regeln.stufenMinuten.kurz && !gewaermtFuer(x, y)) melde('aufwaermen', x);
+      if (!y?.getan && brauchtHeiss(x, y) && braucht(x, y) - x.wartetAb > regeln.stufenMinuten.kurz && !gewaermtFuer(x, y)) melde('aufwaermen', x);
     }
   }
 
@@ -146,18 +163,18 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     const { von, bis } = x.zeile;
     const minuten = minutenFuerPortionen(x.profil, x.gerichtDaten.portionen, x.gerichtDaten.portionenBasis);
     const unterbrochen = griffZeilen.filter((griff) => griff.unterbricht && gleich(griff.unterbricht, x)).length;
-    if (bis - von !== minuten + unterbrochen * regeln.griffMinuten) melde('dauer', x);
-    if (Number.isFinite(fruehestens) && von < fruehestens) melde('vorlauf', x);
+    if (!x.getan && bis - von !== minuten + unterbrochen * regeln.griffMinuten) melde('dauer', x);
+    if (!x.getan && Number.isFinite(fruehestens) && von < fruehestens) melde('vorlauf', x);
 
     const { spaeter } = x;
     if (spaeter.some((y) => y.zeile.von < x.frei)) melde('reihenfolge', x);
-    if (x.gerichtDaten.vortag && istVorab(x.profil) && x.frei > regeln.nachtBis) melde('vortag', x);
+    if (x.gerichtDaten.vortag && istVorab(x.profil) && x.frei > regeln.nachtBis && !erstAmTag.has(x)) melde('vortag', x);
     if (spaeter.length === 0 && x.frei > x.beginn) melde('servieren', x);
     // Wird es vorher aufgewärmt, wartet es nur bis dahin.
     const gewartet = Math.max(...(spaeter.length > 0 ? spaeter : [null]).map((y) => gewaermtFuer(x, y)?.von ?? braucht(x, y))) - bis;
     // Den Puffer wartet nur, wer schneller fertig ist; die Lebensmittelsicherheit rechnet ihn trotzdem mit.
     const erlaubt = darfWarten(x);
-    const ohnePuffer = gewartet - (x.frei - bis);
+    const ohnePuffer = gewartet - (x.wartetAb - bis);
     if (gewartet > erlaubt) {
       const sicher = x.grenze === null || gewartet <= x.grenze;
       const zuLange = ohnePuffer > erlaubt + regeln.warteToleranzMinuten;
@@ -166,7 +183,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     if (stufeVon(x.profil)) pruefeStufe(x, gewartet, ohnePuffer);
 
     const { ersatz } = x.zeile;
-    if (ersatz && (ersatz !== 'folie' || x.profil.geraet !== 'ofen' || x.profil.grad !== null || !gemeldet('folie', x))) melde('ersatz', x);
+    if (ersatz && (ersatz !== 'folie' || x.profil.geraet !== 'ofen' || x.profil.grad !== null || !(x.getan || gemeldet('folie', x)))) melde('ersatz', x);
   }
 
   // --- Vorarbeit: Ein Wunsch, keine Pflicht. Sagt der Plan aber, dass sie vor dem Essen getan ist, muss das stimmen ---
@@ -174,8 +191,8 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
   for (const { bis } of hinweise.filter(({ art }) => art === 'vorarbeit_fertig')) {
     if (bis !== vorarbeitBis) melde('vorarbeit');
     for (const x of soll) {
-      const getan = bindet(x) ? x.frei : x.zeile.von + regeln.griffMinuten;
-      if (!stufeVon(x.profil) || (istVorarbeit(x.profil) && getan > vorarbeitBis)) melde('vorarbeit', x);
+      const erledigt = bindet(x) ? x.frei : x.zeile.von + regeln.griffMinuten;
+      if (!stufeVon(x.profil) || (istVorarbeit(x.profil) && erledigt > vorarbeitBis)) melde('vorarbeit', x);
     }
   }
 
@@ -186,8 +203,10 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     ['ofen', 'herd', 'grill', 'pizzaofen'].includes(y.profil.geraet) && darfWarten(y) <= EIN_GRIFF_BIS_MINUTEN && hatEnde(y));
   for (const x of soll) {
     const noetig = [];
-    if (griffName(x, 'start') && !mitVorigemGriff(x)) noetig.push({ griff: griffName(x, 'start'), von: x.zeile.von });
-    if (hatEnde(x)) noetig.push({ griff: griffName(x, 'ende'), von: x.zeile.bis - regeln.griffMinuten });
+    // Von etwas Getanem fehlt höchstens noch der Griff am Ende, wenn es bis dahin weiterläuft.
+    const endeKommt = !x.getan || (x.getan.laeuft && !x.getan.zeilen.some(({ art, wann, aufwaermen }) => art === 'griff' && wann === 'ende' && !aufwaermen));
+    if (!x.getan && griffName(x, 'start') && !mitVorigemGriff(x)) noetig.push({ griff: griffName(x, 'start'), von: x.zeile.von });
+    if (endeKommt && hatEnde(x)) noetig.push({ griff: griffName(x, 'ende'), von: x.zeile.bis - regeln.griffMinuten });
     const da = eigene('griff', x).filter((griff) => !griff.aufwaermen);
     const passt = da.length === noetig.length && noetig.every((n) =>
       da.some((g) => g.griff === n.griff && g.von === n.von && g.bis === n.von + regeln.griffMinuten));
@@ -208,7 +227,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
   const eigenes = ereignisse.flatMap(({ id, minuten, personen = 1, von = null, unterbrechbar }) => (
     Array(personen).fill({ ...ereignisZeilen.find((zeile) => zeile.ereignis === id), minuten, unterbrechbar, selbstGelegt: von !== null })));
   const arbeiten = [
-    ...soll.filter(bindet).map((x) => ({ ...x.zeile, minuten: minutenFuerPortionen(x.profil, x.gerichtDaten.portionen, x.gerichtDaten.portionenBasis), unterbrechbar: x.profil.haende })),
+    ...beschaeftigt.filter(bindet).map((x) => ({ ...x.zeile, minuten: minutenFuerPortionen(x.profil, x.gerichtDaten.portionen, x.gerichtDaten.portionenBasis), unterbrechbar: x.profil.haende })),
     ...eigenes,
   ];
   const selbeArbeit = (a, b) => gleich(a, b) && a.ereignis === b.ereignis;
@@ -222,11 +241,12 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     if (da.length > regeln.personen) melde('haende', da[0]);
   }
   // Im Puffer darf ein kurzer Griff liegen, aber keine andere Arbeit beginnen.
-  const mitPuffer = [...soll.filter(bindet).map((x) => ({ ...x.zeile, bis: x.frei })), ...eigenes];
+  const mitPuffer = [...beschaeftigt.filter(bindet).map((x) => ({ ...x.zeile, bis: x.frei })), ...eigenes];
   for (const da of momente(mitPuffer)) if (da.length > regeln.personen) melde('puffer', da[0]);
 
-  // --- Nacht und Tisch, außer jemand hat es selbst dorthin gelegt ---
-  const selbstGelegt = (zeile) => (zeile.ereignis ? zeile.selbstGelegt : !zeile.aufwaermen && vonHand.some((x) => gleich(x, zeile)));
+  // --- Nacht und Tisch, außer jemand hat es selbst dorthin gelegt oder es ist schon getan ---
+  const stehtFest = soll.filter((x) => x.getan || vonHand.includes(x));
+  const selbstGelegt = (zeile) => (zeile.ereignis ? zeile.selbstGelegt : !zeile.aufwaermen && stehtFest.some((x) => gleich(x, zeile)));
   const handgriffe = [...arbeiten, ...griffZeilen.map((griff) => ({ ...griff, minuten: regeln.griffMinuten }))].filter((zeile) => !selbstGelegt(zeile));
   const vorheizen = zeilen.filter((zeile) => zeile.art === 'vorheizen');
   const nachts = (minute) => {
@@ -258,18 +278,20 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     ['grill', regeln.grillPlaetze, regeln.grillVorheizMinuten],
     ['pizzaofen', regeln.pizzaofenPlaetze, regeln.pizzaofenVorheizMinuten],
   ]) {
-    const drauf = [...soll.filter((x) => x.profil.geraet === geraet).map((x) => x.zeile), ...(geraet === 'herd' ? waermt : [])];
+    const drauf = [...beschaeftigt.filter((x) => x.profil.geraet === geraet).map((x) => ({ ...x.zeile, getan: x.getan })), ...(geraet === 'herd' ? waermt : [])];
+    const alleDrauf = soll.filter((x) => x.profil.geraet === geraet).map((x) => x.zeile);
     for (const da of momente(drauf)) if (da.length > platz) melde(geraet, da[0]);
-    for (const a of heizen > 0 ? drauf : []) {
-      const nochHeiss = drauf.some((b) => b.von < a.von && a.von - b.bis <= heizen);
+    for (const a of heizen > 0 ? drauf.filter((x) => !x.getan) : []) {
+      const nochHeiss = alleDrauf.some((b) => b.von < a.von && a.von - b.bis <= heizen);
       const vorgeheizt = vorheizen.some((x) => x.geraet === geraet && x.bis === a.von && x.bis - x.von === heizen);
       if (!nochHeiss && !vorgeheizt) melde('vorheizen', a);
     }
   }
 
   // --- Ofen ---
-  const imOfen = soll.filter((x) => x.profil.geraet === 'ofen' && !x.zeile.ersatz)
+  const warImOfen = soll.filter((x) => x.profil.geraet === 'ofen' && !x.zeile.ersatz)
     .map((x) => ({ ...x.zeile, grad: x.profil.grad, heizart: x.profil.heizart, soll: x }));
+  const imOfen = warImOfen.filter((x) => beschaeftigt.includes(x.soll));
   for (const da of momente(imOfen)) if (da.length > regeln.ofenEbenen) melde('ofen', da[0]);
   const vertragen = (a, b) => {
     if (a.grad === null || b.grad === null) return a.grad === b.grad;
@@ -290,16 +312,17 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
         if (b.von - a.bis < luecke) melde('ofen', b);
       }
     }
-    if (a.grad === null) continue;
+    if (a.grad === null || a.soll.getan) continue;
     // Beim Einschieben muss der Ofen heiß sein: vorgeheizt, noch an, oder das Rezept wechselt selbst die Temperatur.
-    const nochAn = imOfen.some((b) => b.grad !== null && b.von < a.von && a.von - b.bis <= regeln.vorheizMinuten &&
+    const nochAn = warImOfen.some((b) => b.grad !== null && b.von < a.von && a.von - b.bis <= regeln.vorheizMinuten &&
       (vertragen(a, b) || selbesGericht(b, a)));
     const vorgeheizt = vorheizen.some((x) => x.geraet === 'ofen' && x.bis === a.von && x.bis - x.von === regeln.vorheizMinuten &&
       x.heizart === a.heizart && Math.abs(x.grad - a.grad) <= regeln.ofenToleranzGrad);
     if (regeln.vorheizMinuten > 0 && !nochAn && !vorgeheizt) melde('vorheizen', a);
   }
   for (const x of vorheizen) {
-    if (Number.isFinite(fruehestens) && x.von < fruehestens) melde('vorlauf', x);
+    const heiztSchon = heizt.some((y) => y.geraet === x.geraet && y.von <= x.von && (x.geraet !== 'ofen' || vertragen(x, y)));
+    if (Number.isFinite(fruehestens) && x.von < fruehestens && !heiztSchon) melde('vorlauf', x);
     if (soll.find((y) => gleich(y, x)).profil.geraet !== x.geraet) melde('vorheizen', x);
     if (x.geraet === 'ofen' && imOfen.some((b) => ueberlappt(b, x) && !vertragen(b, x))) melde('vorheizen', x);
   }

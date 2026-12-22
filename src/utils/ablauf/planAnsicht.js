@@ -20,8 +20,8 @@ const AM_ENDE = ['warten', 'kalt_stellen'];
 /** Aufwärmen steht als eigener Schritt auf dem Herd, egal wo der Abschnitt selbst entstand. */
 const AUF_DEM_HERD = { haende: false, betreuung: 'keine', geraet: 'herd', grad: null, heizart: null };
 
-/** Der erste Handgriff in der Küche; eigene Ereignisse wie „Getränke kalt stellen“ zählen nicht. */
-export const ersterHandgriff = ({ zeilen }) => zeilen.find(({ art }) => art !== 'ereignis');
+/** Der erste Handgriff in der Küche, frühestens um `ab`; eigene Ereignisse wie „Getränke kalt stellen“ zählen nicht. */
+export const ersterHandgriff = ({ zeilen }, ab = -Infinity) => zeilen.find(({ art, von }) => art !== 'ereignis' && von >= ab);
 
 /**
  * Schritte des Plans in der Reihenfolge des Abends. Was allein läuft, steht einmal: beim Hineinschieben oder Aufsetzen

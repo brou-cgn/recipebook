@@ -2,7 +2,9 @@
  * Sätze zum Kalender im Ablauf (src/components/AblaufKalender.js, AblaufSheets.js): wie ein Termin heißt, was eine Änderung
  * bewirkt und warum etwas nicht geht. `worte` ist das `werkzeug` aus planTexte.js, dazu
  *   tKalender       Texte aus src/i18n/texte/ablaufKalender.js
- *   zeit(minuten)   „19:30“
+ *   zeit(minuten)       „19:30“
+ *   uhrMitTag(minuten, gewaehlt)  „19:30 Uhr“, an einem anderen Tag „21:00 Uhr am Vortag“; hat jemand einen anderen Tag
+ *                   gewählt als den des Essens, „19:30 Uhr am Tag selbst“
  *   gangName(gang)  Name des Gangs in der Sprache der App
  */
 import { geraetText } from '../ablaufprofil/anzeige';
@@ -45,18 +47,20 @@ export function grundText(grund, { eintrag, von, eintraege }, worte) {
 }
 
 export const absageText = (grund, wunsch, worte) => worte.tKalender('gehtNicht', {
-  name: terminName(wunsch.eintrag, worte), zeit: worte.uhr(wunsch.von), grund: grundText(grund, wunsch, worte),
+  name: terminName(wunsch.eintrag, worte), zeit: worte.uhrMitTag(wunsch.von), grund: grundText(grund, wunsch, worte),
 });
 
 /**
  * Warum lässt sich der Schritt nicht weiter ziehen?
  * @param {{ab: number, bis: number, abGrund: string, bisGrund: string}} spanne - spielraum (verschieben.js)
  * @param {('ab'|'bis')} ende
+ * @param {object} worte
+ * @param {number} [gewaehlt] - Tag, den jemand im Fenster gewählt hat
  */
-export function grenzeText(spanne, ende, { tKalender, uhr }) {
+export function grenzeText(spanne, ende, { tKalender, uhrMitTag }, gewaehlt) {
   const grund = spanne[`${ende}Grund`];
   return tKalender(ende === 'ab' ? 'fruehestens' : 'spaetestens', {
-    zeit: uhr(spanne[ende]), grund: tKalender(grund === 'jetzt' ? 'grundVorbei' : GRUND[grund] || 'grundSonst'),
+    zeit: uhrMitTag(spanne[ende], gewaehlt), grund: tKalender(grund === 'jetzt' ? 'grundVorbei' : GRUND[grund] || 'grundSonst'),
   });
 }
 
@@ -67,12 +71,12 @@ export function grenzeText(spanne, ende, { tKalender, uhr }) {
  * @param {{vorher: object, nachher: object, bewegt: Map<string, number>}} aenderung - Pläne davor und danach
  */
 export function erfolgText(eintrag, von, { vorher, nachher, bewegt }, worte) {
-  const { tKalender, uhr, dauer, gangName } = worte;
+  const { tKalender, uhr, uhrMitTag, dauer, gangName } = worte;
   const weit = Math.max(0, ...[...bewegt.values()].map(Math.abs));
   const amTisch = eintrag.haende && nachher.gaenge.find((gang) => ueberschneidetSich({ von: gang.beginn, bis: gang.tischBis }, von, von + dauerVon(eintrag)));
   const fertig = vorarbeitBis(vorher);
   return [
-    tKalender('beginnt', { name: terminName(eintrag, worte), zeit: uhr(von) }),
+    tKalender('beginnt', { name: terminName(eintrag, worte), zeit: uhrMitTag(von) }),
     bewegt.size === 0 ? tKalender('sonstBleibt') : tKalender('rueckenMit', { anzahl: bewegt.size, dauer: dauer(weit) }),
     fertig !== null && vorarbeitBis(nachher) === null && tKalender('vorarbeitSpaeter', { zeit: uhr(fertig) }),
     amTisch && tKalender('liegtAmTisch', { gang: gangName(amTisch) }),

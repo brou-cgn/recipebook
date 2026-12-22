@@ -4,6 +4,7 @@ import AblaufSchritt from './AblaufSchritt';
 import AuswahlGruppe from './AuswahlGruppe';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
+import VortagSheet from './VortagSheet';
 import CloseThinIcon from './icons/CloseThinIcon';
 import ChevronRightIcon from './icons/ChevronRightIcon';
 import useAblaufKalender from '../hooks/useAblaufKalender';
@@ -15,6 +16,7 @@ import { gaengeMitUhrzeit, zeitFuerSektion } from '../utils/ablauf/gangZeiten';
 import { minutenAmEssenstag } from '../utils/ablauf/menuePlan';
 import { baueBloecke, baueSchritte, ersterHandgriff, naechsterSchritt, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
 import { blockText, hinweisText, mengenText, schrittText } from '../utils/ablauf/planTexte';
+import { vortagVorbei, zeilenVomVortag } from '../utils/ablauf/vortag';
 import { abschnittAnzeige } from '../utils/menuSections';
 import { formatiereDatum, formatiereDauer, formatiereUhrzeit, formatiereZahl } from '../i18n/format';
 import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
@@ -32,8 +34,10 @@ import './MenueAblauf.css';
 
 const UHR_TAKT_MS = 30000;
 const FEHLER = {
-  laden: 'fehlerLaden', speichern: 'fehlerSpeichern', konflikt: 'fehlerKonflikt', verlinkt_im_kreis: 'fehlerKreis', kein_gericht: 'fehlerKeinGericht',
+  laden: 'fehlerLaden', speichern: 'fehlerSpeichern', konflikt: 'fehlerKonflikt', vortag: 'fehlerVortag', verlinkt_im_kreis: 'fehlerKreis', kein_gericht: 'fehlerKeinGericht',
 };
+/** Hier hilft eine andere Einstellung, kein neuer Versuch. */
+const GEHT_NICHT_AUF = ['konflikt', 'vortag'];
 
 /** Knopf in der Menüansicht: planen, oder den vorhandenen Plan ansehen. */
 export function MenueAblaufKnopf({ ablauf, darfPlanen, onOeffnen }) {
@@ -75,12 +79,20 @@ function useWerkzeug(menu, recipes, anzahlGaenge) {
       if (tag > 0) return t('nachMitternacht');
       return tag === -1 ? t('vortag') : t('tageVorher', { anzahl: -tag });
     };
+    const uhr = (minuten) => tUhr('uhr', { zeit: formatiereUhrzeit(minuten, sprache) });
+    const tagMitDatum = (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'short', day: 'numeric', month: 'short' }) : ohneDatum(nr));
     return {
       t,
       tProfil,
       sprache,
       anzahlGaenge,
-      uhr: (minuten) => tUhr('uhr', { zeit: formatiereUhrzeit(minuten, sprache) }),
+      uhr,
+      uhrMitTag: (minuten, gewaehlt = 0) => {
+        const tag = tagVon(minuten);
+        if (tag === 0 && gewaehlt !== 0) return t('zeitAmTag', { zeit: uhr(minuten) });
+        if (tag >= 0) return uhr(minuten);
+        return tag === -1 ? t('zeitAmVortag', { zeit: uhr(minuten) }) : t('zeitAnTag', { zeit: uhr(minuten), tag: tagMitDatum(tag) });
+      },
       zeit: (minuten) => formatiereUhrzeit(minuten, sprache),
       dauer: (minuten) => formatiereDauer(minuten, sprache),
       zahl: (wert) => formatiereZahl(wert, sprache, { maximumFractionDigits: 1 }),
@@ -89,7 +101,7 @@ function useWerkzeug(menu, recipes, anzahlGaenge) {
       gangName: (gang) => abschnittAnzeige(gang.name, tFesttafel),
       tag: (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'long', day: 'numeric', month: 'long' }) : ohneDatum(nr)),
       tagKurz: (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'short' }) : nr !== 0 && ohneDatum(nr)),
-      tagMitDatum: (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'short', day: 'numeric', month: 'short' }) : ohneDatum(nr)),
+      tagMitDatum,
     };
   }, [menu.menuDate, recipes, anzahlGaenge, t, tProfil, tUhr, tFesttafel, sprache, inhalteUebersetzen, zeigeTitel]);
 }
@@ -193,21 +205,22 @@ function arbeitsText({ art, fertig, gesamt }, t) {
 const unbestaetigte = (plan) => Object.keys(plan.rezepte).filter((id) => !plan.rezepte[id].bestaetigt);
 
 /** Was man über den ganzen Plan wissen muss, bevor man sich auf ihn verlässt. */
-function planHinweise(plan, werkzeug, { imKalender }) {
-  const { t, titelVon, tag, uhr, kurz } = werkzeug;
+function planHinweise(plan, werkzeug, { imKalender, vortagFertig }) {
+  const { t, titelVon, tag, uhr, uhrMitTag, kurz } = werkzeug;
   const fehlend = (plan.ohne || []).map(titelVon).filter(Boolean).join(', ');
   const geschaetzt = unbestaetigte(plan).length;
-  const beginn = ersterHandgriff(plan).von;
+  const beginn = (ersterHandgriff(plan, vortagFertig ? 0 : undefined) ?? ersterHandgriff(plan)).von;
   const wartend = ohnePlatz(plan).map(({ name }) => name || t('ereignis')).join(', ');
   const geloest = plan.geloest || [];
   const ausPlan = (art) => plan.hinweise.filter((hinweis) => hinweis.art === art).map((hinweis) => hinweisText(hinweis, werkzeug));
   return [
     plan.zuSpaet && t('zuSpaet', { tag: tag(tagVon(beginn)), zeit: uhr(beginn) }),
+    vortagFertig && t('vortagGilt'),
     fehlend && t('nichtImPlan', { liste: fehlend }),
     ...ausPlan('vorarbeit_fertig'),
     // Im Kalender stehen sie darüber zum Antippen
     wartend && !imKalender && t('nichtEingeplant', { liste: wartend }),
-    geloest.length > 0 && t('geloesteZeiten', { anzahl: geloest.length, liste: geloest.map((x) => t('geloesteZeit', { schritt: kurz(x), zeit: uhr(x.von) })).join(', ') }),
+    geloest.length > 0 && t('geloesteZeiten', { anzahl: geloest.length, liste: geloest.map((x) => t('geloesteZeit', { schritt: kurz(x), zeit: uhrMitTag(x.von) })).join(', ') }),
     mengenText(plan.hinweise, werkzeug),
     geschaetzt > 0 && t('geschaetzt', { anzahl: geschaetzt }),
   ].filter(Boolean);
@@ -233,6 +246,8 @@ function Plan({ plan, jetzt, schmal, werkzeug }) {
   const [umgeschaltet, setUmgeschaltet] = useState({});
   const dran = bloecke.find((block) => block.schritte.some((schritt) => schritt.id === naechster?.schritt.id))?.id;
   const istOffen = (id) => umgeschaltet[id] ?? id === dran;
+  /** Was an einem früheren Tag getan wurde, steht heute nicht mehr im Weg. */
+  const istVorbei = (block) => naechster !== null && jetzt !== null && block.tag < tagVon(jetzt);
   const spalten = schmal ? [{ art: 'alle', bloecke }] : verteileAufSpalten(bloecke);
   /** Auf dem Tablet der Tag, wo er wechselt. Steht er schon in der Spalte davor, sagt die mittlere, wozu sie führt. */
   const ueberschrift = (block, art) => {
@@ -245,7 +260,7 @@ function Plan({ plan, jetzt, schmal, werkzeug }) {
       key={block.id}
       block={block}
       werkzeug={werkzeug}
-      klappbar={schmal}
+      klappbar={schmal || istVorbei(block)}
       offen={istOffen(block.id)}
       onUmschalten={() => setUmgeschaltet((bisher) => ({ ...bisher, [block.id]: !istOffen(block.id) }))}
     />
@@ -298,7 +313,8 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
   const [kalenderZustand, setKalenderZustand] = useState(KALENDER_ANFANG);
   const setzeKalender = useCallback((teile) => setKalenderZustand((bisher) => ({ ...bisher, ...teile })), []);
   const kalender = useAblaufKalender({ menuDate: menu.menuDate, ablauf, darfPlanen: darfPlanen && imKalender });
-  const fensterOffen = verdeckt || kalenderZustand.blatt !== null;
+  const [vortagOffen, setVortagOffen] = useState(false);
+  const fensterOffen = verdeckt || kalenderZustand.blatt !== null || vortagOffen;
 
   useEffect(() => { dialogRef.current?.focus(); }, []);
   useEffect(() => {
@@ -308,16 +324,26 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
     return () => document.removeEventListener('keydown', beiTaste);
   }, [schliessen, fensterOffen]);
 
-  const letzterGang = plan ? Math.max(...plan.gaenge.map((gang) => gang.beginn)) : null;
-  const begonnen = plan && jetzt !== null && jetzt > ersterHandgriff(plan).von && jetzt < letzterGang;
-  const hinweise = plan ? planHinweise(plan, werkzeug, { imKalender }) : [];
+  const letzterGang = plan ? Math.max(...plan.gaenge.map((gang) => gang.beginn)) : Infinity;
+  const vorbei = vortagVorbei(jetzt !== null && jetzt < letzterGang ? jetzt : null);
+  const vortagFertig = vorbei && Boolean(plan) && zeilenVomVortag(plan.zeilen).length > 0;
+  // Was am Vortag dran war, ist dann getan: Es zählt, was am Tag selbst zuerst kommt
+  const begonnen = plan && jetzt !== null && jetzt > (ersterHandgriff(plan, vorbei ? 0 : undefined)?.von ?? Infinity) && jetzt < letzterGang;
+  const hinweise = plan ? planHinweise(plan, werkzeug, { imKalender, vortagFertig: vortagFertig && darfPlanen }) : [];
   const warnung = Boolean(arbeit || offen || fehler || (plan && veraltet));
 
-  /** Der Knopf steht ganz unten; was dabei herauskommt, steht oben. */
-  const abJetzt = () => {
+  /** Was dabei herauskommt, steht oben. */
+  const planeVonOben = (optionen) => {
     inhaltRef.current.scrollTop = 0;
-    planen();
+    planen(optionen);
   };
+
+  const anzahlVortag = ablauf.vortag?.length ?? 0;
+  const vortagKnopf = darfPlanen && (vorbei ? vortagFertig : Boolean(plan) || GEHT_NICHT_AUF.includes(fehler)) && (
+    <Button fullWidth={schmal} disabled={Boolean(arbeit)} onClick={() => setVortagOffen(true)}>
+      {vorbei ? t('vortagErledigt') : anzahlVortag > 0 ? t('vortagAnzahl', { anzahl: anzahlVortag }) : t('vortagKnopf')}
+    </Button>
+  );
 
   // Auf dem Handy scrollen Uhrzeiten und Schalter mit, sonst bliebe für den Ablauf kaum Platz
   const einstellungen = (
@@ -341,7 +367,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
           );
         })}
       </ul>
-      {darfPlanen && (plan || fehler === 'konflikt') && (
+      {darfPlanen && (plan || GEHT_NICHT_AUF.includes(fehler)) && (
         <div className="menue-ablauf-personen">
           <AuswahlGruppe
             aria-label={t('personen')}
@@ -384,13 +410,19 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
               onWaehlen={setAnsicht}
             />
           </div>
-          {imKalender && <KalenderWerkzeuge kalender={kalender} zustand={kalenderZustand} setze={setzeKalender} schmal={schmal} darfPlanen={darfPlanen} />}
+          {((!schmal && vortagKnopf) || imKalender) && (
+            <div className="menue-ablauf-ansicht-rechts">
+              {!schmal && vortagKnopf}
+              {imKalender && <KalenderWerkzeuge kalender={kalender} zustand={kalenderZustand} setze={setzeKalender} schmal={schmal} darfPlanen={darfPlanen} />}
+            </div>
+          )}
         </div>
       )}
 
       {/* Eigener Bereich je Ansicht: Jede beginnt oben, der Kalender scrollt selbst zum nächsten Schritt */}
       <div key={imKalender ? 'kalender' : 'naechstes'} ref={inhaltRef} className={`menue-ablauf-inhalt${imKalender ? ' menue-ablauf-inhalt--kalender' : ''}`}>
         {schmal && einstellungen}
+        {schmal && vortagKnopf && <div className="menue-ablauf-vortag">{vortagKnopf}</div>}
         {arbeit && <p className="ablauf-status" role="status">{arbeitsText(arbeit, t)}</p>}
         {!arbeit && fehler && (
           <p className="ablauf-fehler" role="alert">
@@ -398,8 +430,9 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
             {plan && fehler !== 'speichern' && ` ${t('bisherigerPlan')}`}
           </p>
         )}
+        {!schmal && !plan && vortagKnopf && !arbeit && <div className="ablauf-knoepfe">{vortagKnopf}</div>}
         {!arbeit && offen && <FehlendeAblaeufe ablauf={ablauf} werkzeug={werkzeug} />}
-        {!arbeit && !offen && fehler && !['konflikt', 'speichern'].includes(fehler) && (
+        {!arbeit && !offen && fehler && ![...GEHT_NICHT_AUF, 'speichern'].includes(fehler) && (
           <div className="ablauf-knoepfe"><Button onClick={() => planen()}>{t('neuBerechnen')}</Button></div>
         )}
         {!arbeit && !offen && !fehler && plan && veraltet && (
@@ -431,7 +464,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
               />
             ) : <Plan plan={plan} jetzt={jetzt} schmal={schmal} werkzeug={werkzeug} />}
             {darfPlanen && begonnen && !veraltet && !plan.zuSpaet && !arbeit && (
-              <Button variant="ghost" onClick={abJetzt}>{t('abJetzt')}</Button>
+              <Button variant="ghost" onClick={() => planeVonOben({ vonVorn: true })}>{t('abJetzt')}</Button>
             )}
             {imKalender && kalender.bereit && !begonnen && plan.fest?.length > 0 && (
               <Button variant="ghost" loading={kalender.rechnet} onClick={kalender.loeseAlle}>{t('alleLoesen')}</Button>
@@ -443,6 +476,17 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
           </>
         )}
       </div>
+      {vortagOffen && (
+        <VortagSheet
+          plan={plan}
+          vortag={ablauf.vortag ?? []}
+          vorbei={vorbei}
+          laden={ablauf.ladeVortagAuswahl}
+          werkzeug={werkzeug}
+          onUebernehmen={(auswahl) => planeVonOben({ ...auswahl, wieBisher: true })}
+          onClose={() => setVortagOffen(false)}
+        />
+      )}
     </div>
   );
 }

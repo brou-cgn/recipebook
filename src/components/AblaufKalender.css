@@ -18,6 +18,13 @@
   flex: 1 1 auto;
 }
 
+.menue-ablauf-ansicht-rechts {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .ablauf-kalender-werkzeuge {
   flex-shrink: 0;
   display: flex;
@@ -84,7 +91,7 @@
 .ablauf-kalender-koepfe {
   position: sticky;
   top: 0;
-  z-index: 70;
+  z-index: 1070;
   box-sizing: border-box;
   display: flex;
   height: 40px;
@@ -165,10 +172,25 @@
   pointer-events: none;
 }
 
-.ablauf-kalender-tag .ablauf-kalender-datum {
+/* Je Tag ein Schild. Die Spur ist so hoch wie der Tag, so weit bleibt es beim Scrollen stehen. */
+.ablauf-kalender-schilder {
+  position: relative;
+  z-index: 1055;
+  height: 0;
+  pointer-events: none;
+}
+
+.ablauf-kalender-schilder .ablauf-kalender-spur {
   position: absolute;
-  z-index: 5;
   right: 0.5rem;
+}
+
+.ablauf-kalender-spur--bleibt .ablauf-kalender-datum {
+  position: sticky;
+  top: 48px;
+}
+
+.ablauf-kalender-schilder .ablauf-kalender-datum {
   margin: 0;
   padding: 0.15rem 0.6rem;
   border-radius: 999px;
@@ -176,6 +198,16 @@
   color: var(--color-text-strong);
   font-size: 0.8125rem;
   font-weight: 600;
+  pointer-events: none;
+}
+
+/* Zusammengeklappte Nacht vor einem weiteren Tag; deckt die Linien darunter zu */
+.ablauf-kalender-nacht {
+  position: absolute;
+  left: var(--zeitspalte);
+  right: 0;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
   pointer-events: none;
 }
 
@@ -230,7 +262,7 @@
 
 .ablauf-kalender-vorarbeit .ablauf-kalender-vorarbeit-text {
   position: absolute;
-  z-index: 50;
+  z-index: 1050;
   left: 0.5rem;
   top: 0;
   padding: 0 0.5rem;
@@ -331,7 +363,7 @@
 }
 
 .ablauf-termin--zieht {
-  z-index: 90 !important;
+  z-index: 1090 !important;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), inset 0 0 0 1.5px var(--farbe);
   cursor: grabbing;
   opacity: 1;
@@ -340,7 +372,7 @@
 
 /* Losgelassen, der Planer rechnet; meist ist er fertig, bevor es zu pulsieren beginnt */
 .ablauf-termin--wartet {
-  z-index: 89 !important;
+  z-index: 1089 !important;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22), inset 0 0 0 1.5px var(--farbe);
   animation: ablauf-termin-wartet 1s ease-in-out 0.16s infinite alternate;
 }
@@ -534,7 +566,7 @@
 
 .ablauf-kalender-sperre {
   position: absolute;
-  z-index: 60;
+  z-index: 1060;
   left: var(--zeitspalte);
   right: 0;
   background: color-mix(in srgb, var(--color-surface-card) 45%, transparent)
@@ -578,7 +610,7 @@
 
 .ablauf-kalender-tag .ablauf-kalender-uhr {
   position: absolute;
-  z-index: 95;
+  z-index: 1095;
   top: 0;
   left: 1px;
   padding: 0 4px;
@@ -594,7 +626,7 @@
 
 .ablauf-kalender-jetzt {
   position: absolute;
-  z-index: 65;
+  z-index: 1065;
   left: 0;
   right: 0;
   border-top: 2px solid var(--color-accent);

@@ -234,7 +234,7 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
 /**
  * Was jemand selbst in den Abend einträgt (Tisch decken, Bescherung): bindet Hände wie eine Arbeit, gehört aber zu
  * keinem Gericht. Für zwei Personen sind es zwei Abschnitte, die zusammen beginnen (`mit`); kommen nur die Gäste, bindet
- * es niemanden.
+ * es niemanden. Ohne Uhrzeit bleibt es an dem Tag, an dem es fertig sein soll: Auf den Vortag legt es nur ein Mensch.
  */
 const ereignisAbschnitte = ({ id, minuten, personen = 1, von = null, bis = null, unterbrechbar = false }, letzterGang) => (
   Array.from({ length: Math.max(1, personen) }, (_, i) => ({
@@ -270,6 +270,7 @@ const ereignisAbschnitte = ({ id, minuten, personen = 1, von = null, bis = null,
     serviert: null,
     ergebnis: false,
     rezepte: [],
+    fruehestens: von === null ? Math.min(0, Math.ceil((bis ?? letzterGang) / TAG) - 1) * TAG : null,
     spaetestens: von === null ? bis ?? letzterGang : null,
     folieMoeglich: false,
     griffe: [],
@@ -346,7 +347,7 @@ function planeAufwaermen(abschnitte, regeln, art) {
   const { kurz } = regeln.stufenMinuten;
   const faelle = abschnitte
     .filter((s) => s.heissWeiter)
-    .map((s) => ({ s, verarbeiter: danach.get(s.id).filter((x) => x.geraet === 'keins') }))
+    .map((s) => ({ s, verarbeiter: danach.get(s.id).filter((x) => x.geraet === 'keins' && !x.getan) }))
     .filter(({ s, verarbeiter }) => verarbeiter.length > 0 || s.serviert !== null);
   for (const { s, verarbeiter } of faelle) {
     const hier = typeof art === 'function' ? art(s) : art;
@@ -360,6 +361,9 @@ function planeAufwaermen(abschnitte, regeln, art) {
         id: `${s.id}~${nr}`,
         waermt: s.id,
         fest: null,
+        getan: null,
+        reserve: 0,
+        geraetFrei: false,
         person: false,
         unterbrechbar: false,
         vorheizen: null,
@@ -422,7 +426,53 @@ export function ohneUnnoetigesAufwaermen(modell, regeln, zeitVon, bleibt = new S
 }
 
 /**
- * @param {{gaenge: Array<object>, verlinkt?: Array<object>, fruehestens?: number, fest?: Array<object>, ereignisse?: Array<object>}} eingabe - siehe planeAblauf
+ * Schon getan: Der Schritt steht, wo er war, und braucht weder Hände noch Gerät. Läuft er noch, bindet er beides weiter, und
+ * der Griff am Ende kommt vielleicht erst. Für sein Ergebnis gilt weiter, wie lange es warten darf, gezählt nach der Reserve
+ * (`reserve`); beginnen darf der nächste Schritt schon vorher.
+ * @param {{zeilen: Array<object>, laeuft?: boolean}} was - siehe planeAblauf
+ */
+function setzeGetan(s, { zeilen, laeuft = false }) {
+  const { von, bis, puffer = 0 } = zeilen.find(({ art }) => art === 'abschnitt');
+  Object.assign(s, {
+    getan: zeilen,
+    fest: von,
+    minuten: bis - von,
+    reserve: puffer,
+    person: s.person && laeuft,
+    unterbrechbar: s.unterbrechbar && laeuft,
+    griffe: laeuft && !zeilen.some(({ art, wann, aufwaermen }) => art === 'griff' && wann === 'ende' && !aufwaermen) ? s.griffe.filter(({ art }) => art === 'ende') : [],
+    geraetFrei: !laeuft || zeilen.some(({ ersatz }) => ersatz === 'folie'),
+    folieMoeglich: false,
+  });
+}
+
+/**
+ * Muss das Gerät erst heiß werden? `heiztSeit`: Es heizt schon so lange. `nochHeiss`: In dieser Zeit ist es das noch von etwas
+ * Getanem. Beides steht am Schritt selbst, damit es auch gilt, wenn nur ein Teil des Menüs gerechnet wird (begruendung.js).
+ */
+function setzeWaerme(abschnitte, heizt, fruehestens, regeln) {
+  for (const s of abschnitte.filter(({ vorheizen }) => vorheizen !== null)) {
+    const passt = (x) => x.geraet === s.geraet && (s.davor.has(x.id) || vertragenSich(x, s, regeln));
+    s.heiztSeit = Math.min(Infinity, ...heizt.filter(passt).map(({ von }) => von));
+    s.nochHeiss = abschnitte.filter((x) => x.getan && x.vorheizen !== null && passt(x))
+      .map((x) => ({ ab: x.fest + 1, bis: x.fest + x.minuten + s.vorheizen }))
+      .filter(({ bis }) => bis >= fruehestens);
+  }
+}
+
+/** Was von Hand auf dem Tag des Essens liegt oder bis dahin läuft, gilt vor „am Vortag“, auch für alles, was darauf aufbaut. */
+function loeseVomVortag(abschnitte, regeln) {
+  const danach = werBraucht(abschnitte);
+  const spaeter = new Set(abschnitte.filter((s) => Number.isFinite(s.fest) && s.fest + s.minuten > regeln.nachtBis));
+  for (const s of spaeter) {
+    s.spaetestens = null;
+    danach.get(s.id).forEach((x) => spaeter.add(x));
+  }
+}
+
+/**
+ * @param {{gaenge: Array<object>, verlinkt?: Array<object>, fruehestens?: number, fest?: Array<object>, getan?: Array<object>,
+ *   heizt?: Array<object>, ereignisse?: Array<object>}} eingabe - siehe planeAblauf
  * @param {object} regeln - vollständige Regeln (regelnMit)
  * @param {{aufwaermen?: ('immer'|'warm'|'offen'|function(object): string)}} [optionen] - siehe planeAufwaermen
  * @returns {{abschnitte: Array<object>, gerichte: Array<{gang: ?string, daten: object}>, nacht: Array, tisch: Array,
@@ -430,7 +480,7 @@ export function ohneUnnoetigesAufwaermen(modell, regeln, zeitVon, bleibt = new S
  *   Rezepten, dort ist `gang` null; `kannKaltWerden`: Es gibt etwas, das vielleicht aufgewärmt werden muss;
  *   `vorarbeitBis`: Bis dahin soll alles vorbereitet sein (`vorarbeitFertigMinuten`), null ohne diesen Wunsch
  */
-export function baueModell({ gaenge, verlinkt = [], fruehestens, fest = [], ereignisse = [] }, regeln, { aufwaermen = 'immer' } = {}) {
+export function baueModell({ gaenge, verlinkt = [], fruehestens, fest = [], getan = [], heizt = [], ereignisse = [] }, regeln, { aufwaermen = 'immer' } = {}) {
   const fehler = eingabeFehler(gaenge, verlinkt);
   if (fehler) return fehler;
   const gerichte = gaenge.flatMap((gang, g) => (gang.gerichte || []).map((daten, r) => (
@@ -444,10 +494,13 @@ export function baueModell({ gaenge, verlinkt = [], fruehestens, fest = [], erei
   // Nur `nach`, nicht `davor`: Einen Wechsel der Ofentemperatur zwischen zwei Rezepten gibt keines von beiden vor.
   for (const s of abschnitte) s.nach = [...s.nach, ...s.rezepte.flatMap((id) => ergebnisse.get(id) || [])];
   // Gibt es den Abschnitt nicht mehr (Rezept geändert), fällt die Festlegung weg.
-  for (const x of fest) {
+  const setze = (x, wie) => {
     const s = abschnitte.find((y) => y.gang === x.gang && y.gericht === x.gericht && y.abschnitt === x.abschnitt);
-    if (s) s.fest = x.von;
-  }
+    if (s) wie(s);
+  };
+  for (const x of fest) setze(x, (s) => { s.fest = x.von; });
+  for (const x of getan) setze(x, (s) => setzeGetan(s, x));
+  loeseVomVortag(abschnitte, regeln);
   setzeFristen(abschnitte, regeln);
   const kannKaltWerden = planeAufwaermen(abschnitte, regeln, aufwaermen);
   const letzterGang = Math.max(...gaenge.map(({ beginn }) => beginn));
@@ -460,6 +513,7 @@ export function baueModell({ gaenge, verlinkt = [], fruehestens, fest = [], erei
   const erstes = Math.min(...serviert);
   const vorlauf = erstes - 2 * laengstes - VORLAUF_TAGE * TAG;
   const ab = Number.isFinite(fruehestens) ? Math.max(vorlauf, Math.ceil(fruehestens)) : vorlauf;
+  setzeWaerme(abschnitte, heizt, ab, regeln);
   return {
     abschnitte,
     gerichte: [...gerichte, ...eigene].map(({ gang, daten }) => ({ gang: gang.id, daten })),
