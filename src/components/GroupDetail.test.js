@@ -4,6 +4,14 @@ import GroupDetail from './GroupDetail';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import { sendGroupInvitation } from '../utils/groupFirestore';
 
+// Angefangene Einkaufslisten (docs/vorhaben/vorrat.md): hier ist nie eine gemerkt
+jest.mock('../utils/einkaufslistenFirestore', () => ({
+  ladeEinkaufsliste: (_uid, _listeId, callback) => callback(null),
+  subscribeEinkaufsliste: () => () => {},
+  saveEinkaufsliste: () => Promise.resolve(),
+  deleteEinkaufsliste: () => Promise.resolve(),
+}));
+
 jest.mock('./RecipeRating', () => () => <div data-testid="mock-rating" />);
 jest.mock('./RecipeImageCarousel', () => () => <div data-testid="mock-carousel" />);
 

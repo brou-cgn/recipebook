@@ -30,6 +30,7 @@ import { UnterseiteKopf } from './Unterseite';
 import SortCarousel from './SortCarousel';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
+import useGemerktePortionen from '../hooks/useGemerktePortionen';
 import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
 import { titelFassungen } from '../i18n/rezeptTitel';
 import { erkannterText } from '../i18n/texte';
@@ -168,6 +169,10 @@ function GroupDetail({
   useModalScrollLock(showPortionSelector);
   const [portionSelectorClosing, closePortionSelector] = useFadeOutClose(() => setShowPortionSelector(false));
   const [portionCounts, setPortionCounts] = useState({});
+  const portionenGezeigtRef = useRef(false);
+  const einkaufPerson = currentUser?.isGuest ? null : currentUser?.id;
+  const einkaufListeId = `liste_${group?.id}`;
+  const holeGemerktePortionen = useGemerktePortionen({ uid: einkaufPerson, listeId: einkaufListeId });
   const [showAddMember, setShowAddMember] = useState(false);
   const [addMemberIds, setAddMemberIds] = useState([]);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -523,8 +528,18 @@ function GroupDetail({
     }
   };
 
+  const allePortionen = (counts) => Object.fromEntries(
+    groupRecipes.map((recipe) => [recipe.id, counts[recipe.id] ?? (recipe.portionen || DEFAULT_PORTIONS)])
+  );
+
   const handleShoppingListClick = () => {
-    setShowPortionSelector(true);
+    // Beim ersten Öffnen zählt die angefangene Liste, danach geht vor, was hier ausgewählt wurde
+    const gewaehlt = portionenGezeigtRef.current ? allePortionen(portionCounts) : null;
+    holeGemerktePortionen(allePortionen({}), gewaehlt, (gemerkt) => {
+      portionenGezeigtRef.current = true;
+      if (gemerkt) setPortionCounts(gemerkt);
+      setShowPortionSelector(true);
+    });
   };
 
   const handleFilterTouchStart = () => {
@@ -1024,8 +1039,9 @@ function GroupDetail({
           items={getGroupShoppingListIngredients()}
           title={gruppenName}
           onClose={() => setShowShoppingListModal(false)}
-          person={currentUser?.isGuest ? null : currentUser?.id}
-          listeId={`liste_${group.id}`}
+          person={einkaufPerson}
+          listeId={einkaufListeId}
+          portionen={{ vorgabe: allePortionen({}), gewaehlt: allePortionen(portionCounts) }}
           hideBringButton={true}
         />
       )}

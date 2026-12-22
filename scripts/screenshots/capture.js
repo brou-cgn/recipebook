@@ -1147,6 +1147,34 @@ const SCREENS = [
       await shot();
     }),
   },
+  {
+    // Gemerkte Portionen: im Rezept 6 statt 4 eingestellt, abgehakt, App neu geladen, Liste wieder geöffnet
+    name: 'einkaufsliste-portionen',
+    run: (page, shot) => mitEinkaufsliste(page, async () => {
+      await page.getByRole('button', { name: '15 übernehmen' }).click();
+      await page.getByRole('button', { name: /^Habe ich immer da/ }).waitFor();
+      const schliesse = async () => {
+        await page.locator('.shopping-list-close').click();
+        await page.locator('.shopping-list-body').waitFor({ state: 'detached' });
+      };
+      await schliesse();
+      for (let i = 0; i < 2; i += 1) await page.locator('.serving-control .serving-btn').last().click();
+      await page.getByLabel('Einkaufsliste öffnen').first().click();
+      await page.getByRole('checkbox', { name: '375 g rote Linsen' }).check();
+      await page.getByRole('checkbox', { name: '3 Karotten' }).check();
+      await pause(page, 500);
+      await schliesse();
+      await page.reload({ waitUntil: 'load' });
+      await pause(page, 1500);
+      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+      await page.getByLabel('Einkaufsliste öffnen').first().click();
+      await page.getByText('Für 6 Portionen, wie zuletzt').waitFor();
+      // Die Haken kommen einen Moment nach der Liste
+      await page.locator('.shopping-list-checkbox:checked').nth(1).waitFor({ timeout: 5000 });
+      await pause(page, 500);
+      await shot();
+    }),
+  },
   { name: 'festtafel', run: async (page, shot) => { await openMenuItem(page, 'Festtafel'); await shot(); } },
   {
     name: 'menue',

@@ -20,6 +20,7 @@ import { decodeRecipeLink } from '../utils/recipeLinks';
 import { updateRecipe, enableRecipeSharing, disableRecipeSharing, resetRecipeThumbnail } from '../utils/recipeFirestore';
 import { scaleIngredient as scaleIngredientUtil, formatIngredientAsFraction } from '../utils/ingredientUtils';
 import { sammleZutaten, rechneZeilen } from '../utils/einkaufsliste';
+import { verlinktSchluessel } from '../utils/einkaufPortionen';
 import { buildIngredientMatchLearningPlan, buildPendingNutritionReferenceDraft, classifyIngredientWords } from '../utils/ingredientIdMatching';
 import { normalizeNutritionEmptyIcon } from '../utils/nutritionIconUtils';
 import {
@@ -78,6 +79,7 @@ import { formatiereDatum } from '../i18n/format';
 import useRezeptInhalt from '../hooks/useRezeptInhalt';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
+import useGemerktePortionen from '../hooks/useGemerktePortionen';
 import Scrollbalken from './Scrollbalken';
 import {
   INGREDIENT_MATCH_CREATE_NEW_OPTION,
@@ -227,6 +229,8 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   useModalScrollLock(showPortionSelector);
   const [portionSelectorClosing, closePortionSelector] = useFadeOutClose(() => setShowPortionSelector(false));
   const [linkedPortionCounts, setLinkedPortionCounts] = useState({});
+  // Die Einkaufsliste hat die Portionen der angefangenen Liste übernommen, die Anzeige im Rezept ist mitgesprungen
+  const [portionenWieZuletzt, setPortionenWieZuletzt] = useState(false);
   const [shoppingListIcon, setShoppingListIcon] = useState(() => defaultButtonIcon('shoppingList', getDarkModePreference()));
   const [bringButtonIcon, setBringButtonIcon] = useState(() => defaultButtonIcon('bringButton', getDarkModePreference()));
   const [timerStartIcon, setTimerStartIcon] = useState(defaultIcon('play'));
@@ -1473,9 +1477,14 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     currentServingsRef.current = currentServings;
   }, [currentServings]);
 
+  // Hat jemand hier selbst Portionen eingestellt? Dann gehen sie der angefangenen Einkaufsliste vor
+  const portionenGewaehltRef = useRef(false);
+  useEffect(() => { portionenGewaehltRef.current = false; }, [recipe.id]);
+
   const applyServingStep = useCallback((direction, stepSize) => {
     const basePortions = recipe.portionen || 4;
     const newServings = Math.max(1, stepToNextMultiple(currentServingsRef.current, direction, stepSize));
+    portionenGewaehltRef.current = true;
     setServingMultiplier(newServings / basePortions);
     // Nur Rezepte der offenen Festtafel schreiben ihre Portionen dorthin, dazugenommene nicht
     if (onPortionCountChange && (!menu || getMenuRecipeIds(menu).includes(recipe.id))) {
@@ -1485,14 +1494,34 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
 
   const servingLongPress = useAcceleratingLongPress(applyServingStep);
 
+  const einkaufPerson = isSharedView || currentUser?.isGuest ? null : currentUser?.id;
+  const einkaufListeId = `rezept_${recipe.id}`;
+  const holeGemerktePortionen = useGemerktePortionen({ uid: einkaufPerson, listeId: einkaufListeId });
+  const allePortionen = (servings, linkedCounts) => ({
+    [recipe.id]: servings,
+    ...Object.fromEntries(linkedRecipes.map((linked) => [
+      verlinktSchluessel(linked.id), linkedCounts[linked.id] ?? (linked.portionen || 4),
+    ])),
+  });
+
   const handleShoppingListClick = () => {
-    if (linkedRecipes.length > 0) {
-      setLinkedPortionCounts({});
-      setShowPortionSelector(true);
-    } else {
-      missingSavedRef.current = false;
-      setShowShoppingListModal(true);
-    }
+    const basePortions = recipe.portionen || 4;
+    const gewaehlt = portionenGewaehltRef.current || currentServings !== basePortions
+      ? { [recipe.id]: currentServings }
+      : null;
+    holeGemerktePortionen(allePortionen(basePortions, {}), gewaehlt, (gemerkt) => {
+      setPortionenWieZuletzt(Boolean(gemerkt) && gemerkt[recipe.id] !== currentServings);
+      if (gemerkt) setServingMultiplier(gemerkt[recipe.id] / basePortions);
+      if (linkedRecipes.length > 0) {
+        setLinkedPortionCounts(gemerkt
+          ? Object.fromEntries(linkedRecipes.map((linked) => [linked.id, gemerkt[verlinktSchluessel(linked.id)]]))
+          : {});
+        setShowPortionSelector(true);
+      } else {
+        missingSavedRef.current = false;
+        setShowShoppingListModal(true);
+      }
+    });
   };
 
   // Get the portion unit for the recipe
@@ -2934,8 +2963,10 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           items={getShoppingListIngredients()}
           title={titel}
           onClose={() => setShowShoppingListModal(false)}
-          person={isSharedView || currentUser?.isGuest ? null : currentUser?.id}
-          listeId={`rezept_${recipe.id}`}
+          person={einkaufPerson}
+          listeId={einkaufListeId}
+          portionen={{ vorgabe: allePortionen(recipe.portionen || 4, {}), gewaehlt: allePortionen(currentServings, linkedPortionCounts) }}
+          wieZuletzt={portionenWieZuletzt ? `${currentServings} ${portionLabel}` : null}
           shareId={recipe.shareId}
           bringButtonIcon={bringButtonIcon}
           onEnableSharing={async () => {

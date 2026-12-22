@@ -5,6 +5,14 @@ import RecipeDetail from './RecipeDetail';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import useRezeptInhalt from '../hooks/useRezeptInhalt';
 
+// Angefangene Einkaufslisten (docs/vorhaben/vorrat.md): hier ist nie eine gemerkt
+jest.mock('../utils/einkaufslistenFirestore', () => ({
+  ladeEinkaufsliste: (_uid, _listeId, callback) => callback(null),
+  subscribeEinkaufsliste: () => () => {},
+  saveEinkaufsliste: () => Promise.resolve(),
+  deleteEinkaufsliste: () => Promise.resolve(),
+}));
+
 // Übersetzter Inhalt (Mehrsprachigkeit PR 4): ohne eigenen Rückgabewert (resetMocks) kein Inhalt
 jest.mock('../hooks/useRezeptInhalt', () => jest.fn());
 import * as ingredientIdMatching from '../utils/ingredientIdMatching';

@@ -24,6 +24,7 @@ test('einkaufslisten: Mitglied merkt, liest und löscht die eigenen Haken', asyn
   await assertSucceeds(ref.delete());
   await assertSucceeds(ref.set(gueltig()));
   await assertSucceeds(ref.set(gueltig({ haken: [], geholt: ['1|Muskat'] })));
+  await assertSucceeds(ref.set(gueltig({ portionen: { r1: 6, 'verlinkt:r2': 0.5 }, vorgabe: '2-abc' })));
   await assertSucceeds(ref.get());
   await assertSucceeds(ref.delete());
 });
@@ -57,4 +58,8 @@ test('einkaufslisten: unbekannte oder fehlende Felder, falsche Typen, zu lange W
   await assertFails(ref.set(gueltig({ geholt: { a: 1 } })));
   await assertFails(ref.set(gueltig({ haken: Array.from({ length: 1001 }, (_, i) => `${i}`) })));
   await assertFails(ref.set(gueltig({ geaendertAm: Timestamp.fromMillis(0) })));
+  await assertFails(ref.set(gueltig({ portionen: [6] })));
+  await assertFails(ref.set(gueltig({ portionen: Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`r${i}`, 6])) })));
+  await assertFails(ref.set(gueltig({ vorgabe: 4 })));
+  await assertFails(ref.set(gueltig({ vorgabe: 'x'.repeat(65) })));
 });

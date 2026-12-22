@@ -14,6 +14,7 @@ import useVorrat from '../hooks/useVorrat';
 import useGemerkteListe from '../hooks/useGemerkteListe';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import { ordneNachVorrat } from '../utils/vorrat';
+import { portionenZumMerken } from '../utils/einkaufPortionen';
 import { formatiereDatum } from '../i18n/format';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import einkaufslisteTexte from '../i18n/texte/einkaufsliste';
@@ -33,8 +34,11 @@ const istHeute = (ms) => new Date(ms).toDateString() === new Date().toDateString
  * merkt sie sich die Haken, bis die Liste erledigt ist oder sich ändert. Ohne `person` (Gast, geteilte Ansicht)
  * bleibt die Liste vollständig und vergisst die Haken beim Schließen. Events zeigen mit `mitVorrat={false}` immer
  * alles.
+ *
+ * `portionen` ({ vorgabe, gewaehlt }, siehe utils/einkaufPortionen.js) merkt sie sich mit den Haken. `wieZuletzt`
+ * („6 Portionen“) sagt, dass die Ansicht die Portionen der angefangenen Liste übernommen hat.
  */
-function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnableSharing, hideBringButton, bringButtonIcon, accentTheme, person = null, listeId = null, mitVorrat = true }) {
+function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnableSharing, hideBringButton, bringButtonIcon, accentTheme, person = null, listeId = null, mitVorrat = true, portionen = null, wieZuletzt = null }) {
   const [closing, onClose] = useFadeOutClose(onCloseProp);
   const t = useTexte(einkaufslisteTexte);
   const tAllgemein = useTexte(allgemeinTexte);
@@ -61,6 +65,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
     uid: person,
     listeId,
     schluessel: listItems.map((item) => item.schluessel),
+    portionen: portionen && portionenZumMerken(portionen.vorgabe, portionen.gewaehlt),
     istErledigt: (stand) => listItems
       .filter((item) => stehtAufListe(item, stand.geholt))
       .every((item) => stand.haken.includes(item.schluessel)),
@@ -250,6 +255,9 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
 
         {title && (
           <div className="shopping-list-subtitle">{title}</div>
+        )}
+        {wieZuletzt && (
+          <p className="shopping-list-wie-zuletzt">{t('wieZuletzt', { portionen: wieZuletzt })}</p>
         )}
 
         <div className="shopping-list-body">

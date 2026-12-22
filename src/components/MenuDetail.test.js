@@ -3,6 +3,14 @@ import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { SpracheProvider } from '../contexts/SpracheContext';
 import MenuDetail from './MenuDetail';
 
+// Angefangene Einkaufslisten (docs/vorhaben/vorrat.md): hier ist nie eine gemerkt
+jest.mock('../utils/einkaufslistenFirestore', () => ({
+  ladeEinkaufsliste: (_uid, _listeId, callback) => callback(null),
+  subscribeEinkaufsliste: () => () => {},
+  saveEinkaufsliste: () => Promise.resolve(),
+  deleteEinkaufsliste: () => Promise.resolve(),
+}));
+
 jest.mock('./RecipeCard', () => function MockRecipeCard({ recipe, onClick, isFavorite }) {
   return (
     <div data-testid="recipe-card" onClick={onClick}>
