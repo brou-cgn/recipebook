@@ -41,12 +41,19 @@ export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hi
     const treffer = eigene('abschnitt', x);
     if (treffer.length !== 1) melde('vollstaendig', x);
     x.zeile = treffer[0];
+    // Der Puffer gehört zur Arbeit: Bis dahin ist nichts anderes dran.
+    const puffer = treffer[0]?.puffer ?? 0;
+    if (!Number.isInteger(puffer) || puffer < 0 || (puffer > 0 && !x.profil.haende)) melde('puffer', x);
+    x.frei = treffer[0]?.bis + puffer;
   }
   if (verstoesse.length > 0) return verstoesse;
 
   const vorige = (x) => x.profil.nach.map((id) => soll.find((y) => gleich(y, { ...x, abschnitt: id })));
   const bindet = (x) => x.profil.haende || x.profil.betreuung === 'dauernd';
   const griffZeilen = zeilen.filter((zeile) => zeile.art === 'griff');
+  // Vorher zubereitet darf länger warten, aber nur kalt gestellt und nur, was das Profil als `vorab` kennt.
+  const kuehlbar = (x) => Boolean(x.gerichtDaten.vorher && x.profil.vorab);
+  const darfWarten = (x) => (kuehlbar(x) ? Math.max(x.profil.wartetHoechstens, regeln.vorherMinuten) : x.profil.wartetHoechstens);
 
   // --- Dauer, Reihenfolge, Warten, Servieren ---
   for (const x of soll) {
@@ -57,14 +64,17 @@ export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hi
     if (Number.isFinite(fruehestens) && von < fruehestens) melde('vorlauf', x);
 
     const spaeter = soll.filter((y) => y.gang === x.gang && y.gericht === x.gericht && y.profil.nach.includes(x.abschnitt));
-    if (spaeter.some((y) => y.zeile.von < bis)) melde('reihenfolge', x);
-    if (spaeter.length === 0 && bis > x.beginn) melde('servieren', x);
+    if (spaeter.some((y) => y.zeile.von < x.frei)) melde('reihenfolge', x);
+    if (spaeter.length === 0 && x.frei > x.beginn) melde('servieren', x);
     const gewartet = Math.max(...(spaeter.length > 0 ? spaeter.map((y) => y.zeile.von) : [x.beginn])) - bis;
-    const erlaubt = x.profil.wartetHoechstens;
+    // Den Puffer wartet nur, wer schneller fertig ist; die Lebensmittelsicherheit rechnet ihn trotzdem mit.
+    const erlaubt = darfWarten(x);
+    const ohnePuffer = gewartet - (x.frei - bis);
     if (gewartet > erlaubt) {
       const sicher = x.grenze === null || gewartet <= x.grenze;
-      if (gewartet > erlaubt + regeln.warteToleranzMinuten || !sicher || !gemeldet('warten', x)) melde('warten', x);
-    }
+      const zuLange = ohnePuffer > erlaubt + regeln.warteToleranzMinuten;
+      if (zuLange || !sicher || (ohnePuffer > erlaubt && !gemeldet('warten', x))) melde('warten', x);
+    } else if (ohnePuffer > x.profil.wartetHoechstens && !gemeldet('kalt_stellen', x)) melde('warten', x);
 
     const { ersatz } = x.zeile;
     if (ersatz && (ersatz !== 'folie' || x.profil.geraet !== 'ofen' || x.profil.grad !== null || !gemeldet('folie', x))) melde('ersatz', x);
@@ -74,7 +84,7 @@ export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hi
   const griffName = (x, wann) => (bindet(x) || !(regeln.griffMinuten > 0) ? null : x.profil[wann === 'start' ? 'griffStart' : 'griffEnde'] || GRIFF_VORGABE[x.profil.geraet][wann]);
   const hatEnde = (x) => Boolean(griffName(x, 'ende')) && (!griffName(x, 'start') || x.profil.minuten >= 2 * regeln.griffMinuten);
   const mitVorigemGriff = (x) => vorige(x).length > 0 && vorige(x).every((y) =>
-    ['ofen', 'herd'].includes(y.profil.geraet) && y.profil.wartetHoechstens <= EIN_GRIFF_BIS_MINUTEN && hatEnde(y));
+    ['ofen', 'herd'].includes(y.profil.geraet) && darfWarten(y) <= EIN_GRIFF_BIS_MINUTEN && hatEnde(y));
   for (const x of soll) {
     const noetig = [];
     if (griffName(x, 'start') && !mitVorigemGriff(x)) noetig.push({ griff: griffName(x, 'start'), von: x.zeile.von });
@@ -96,6 +106,9 @@ export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hi
   for (const da of momente([...arbeiten, ...griffZeilen.filter((griff) => !griff.unterbricht)])) {
     if (da.length > regeln.personen) melde('haende', da[0]);
   }
+  // Im Puffer darf ein kurzer Griff liegen, aber keine andere Arbeit beginnen.
+  const mitPuffer = soll.filter(bindet).map((x) => ({ ...x.zeile, bis: x.frei }));
+  for (const da of momente(mitPuffer)) if (da.length > regeln.personen) melde('puffer', da[0]);
 
   // --- Nacht und Tisch ---
   const handgriffe = [...arbeiten, ...griffZeilen.map((griff) => ({ ...griff, minuten: regeln.griffMinuten }))];
@@ -107,7 +120,7 @@ export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hi
   };
   for (const x of handgriffe) {
     let stoert = false;
-    for (let minute = x.von; minute < x.bis && !stoert; minute += 1) stoert = nachts(minute);
+    for (let minute = x.von; minute < x.bis + (x.puffer ?? 0) && !stoert; minute += 1) stoert = nachts(minute);
     if (stoert) melde('nacht', x);
   }
   for (const x of vorheizen) if (nachts(x.von)) melde('nacht', x);

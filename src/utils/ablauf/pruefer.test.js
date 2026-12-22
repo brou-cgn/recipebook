@@ -47,6 +47,10 @@ describe('Gegenproben am Testmenü', () => {
     ['Folie ohne Ersatzvermerk', 'ofen', 'abschnitt', 'rehruecken.r5', (zeile) => { delete zeile.ersatz; }],
     ['Folie, wo sie nicht hilft', 'ersatz', 'abschnitt', 'rehruecken.r4', (zeile) => { zeile.ersatz = 'folie'; }],
     ['eine Zeile gehört zu nichts', 'unbekannt', 'abschnitt', 'rotkohl.b4', (zeile, zeilen) => zeilen.push({ ...zeile, abschnitt: 'b9' })],
+    ['der Puffer reicht in die nächste Arbeit', 'puffer', 'abschnitt', 'faecherkartoffeln.k6', (zeile) => { zeile.puffer += 15; }],
+    ['der Puffer reicht über das Servieren hinaus', 'servieren', 'abschnitt', 'creme-brulee.c5', (zeile) => { zeile.puffer += 1; }],
+    ['Puffer steht an etwas, das allein läuft', 'puffer', 'abschnitt', 'rotkohl.b3', (zeile) => { zeile.puffer = 5; }],
+    ['der Puffer ist negativ', 'puffer', 'abschnitt', 'rotkohl.b4', (zeile) => { zeile.puffer = -1; }],
     ['eine Uhrzeit ist keine', 'zeit', 'abschnitt', 'rotkohl.b4', (zeile) => { zeile.von = NaN; }],
   ];
   it.each(FAELLE.map((fall) => [fall[0], fall]))('%s', (_name, [, regel, art, wen, aendern, wann]) => {

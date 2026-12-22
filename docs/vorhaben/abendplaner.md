@@ -13,7 +13,8 @@ Regeln nach der ersten Abnahme: PR #3910 gemergt, alle fünf Proberezepte gesch�
 Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 gemergt; Paket 6, verlinkte Rezepte
 (Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: PR #3920 gemergt; Paket 6, schärfere Prüfung (Kühlschrank ohne Hände,
 Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Paket 6, Zeiten in Worten: PR #3922 gemergt; Paket 7, PR 1:
-Planer, Prüfer, Testmenü und Begründungen, PR #3924 (offen, noch nicht gemergt)).
+Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: Puffer, Auswege, zwei Testmenüs,
+PR #3926 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -477,6 +478,9 @@ woran es scheitert. **Grenzen:** keine Oberfläche, kein Netz, keine KI; in der 
 | Folie | Ersetzt nur das Ruhen im ausgeschalteten Ofen (`grad: null`), nicht das Garen bei wenig Grad. |
 | Menge | Ab dem 1,5-Fachen der Portionen im Rezept ein Hinweis auf Bleche und Garzeit, keine Schätzung. |
 | Schnitt | PR 1: Planer, Prüfer, Testmenü, bewiesene Begründungen. PR 2: zuerst Puffer, dann Auswege (jeder nachgerechnet) und zwei weitere Testmenüs. |
+| Puffer (PR 2) | Nach jeder Handarbeit 30 % ihrer Dauer (`pufferAnteil`). Verträgt eine ihn nicht, bekommt sie 15 % oder nichts; ein Plan fällt dadurch nie weg. Die Grenze der Lebensmittelsicherheit rechnet den Puffer mit. |
+| Vorher zubereiten (PR 2) | Steht `vorher` am Gericht, darf bis zu 24 Stunden gekühlt warten, was im Profil als `vorab` steht, mit Hinweis `kalt_stellen`. Der Planer nutzt es nie von sich aus, nur als Ausweg. |
+| Auswege (PR 2) | Eigener Aufruf nach der Absage. Reihenfolge: vorher zubereiten, früher anfangen, Gang später (5-Minuten-Schritte, höchstens 60, spätere Gänge rücken mit), zu zweit, Gericht tauschen. Zwei zusammen nur, wenn keiner allein reicht. Angeboten wird nur, was der Planer samt Prüfer durchgerechnet hat. |
 
 ### Eingabe und Ergebnis
 
@@ -486,17 +490,20 @@ negativ). `gaenge`: `{ id, art, beginn, tischMinuten?, gerichte: [{ id, abschnit
 
 | Ergebnis | Bedeutung |
 |---|---|
-| `{ ok: true, zeilen, hinweise }` | Zeilen `abschnitt`, `griff`, `vorheizen`. Hinweise `folie` (mit `wegen`), `warten`, `betreuung_am_tisch`, `grosse_menge`, `verlinktes_rezept`. Nur Kennungen und Minuten; Texte de/en/fr kommen mit der Anzeige. |
+| `{ ok: true, zeilen, hinweise }` | Zeilen `abschnitt` (Handarbeit mit `puffer`), `griff`, `vorheizen`. Hinweise `folie` (mit `wegen`), `warten`, `kalt_stellen`, `betreuung_am_tisch`, `grosse_menge`, `verlinktes_rezept`. Nur Kennungen und Minuten; Texte de/en/fr kommen mit der Anzeige. |
 | `{ ok: false, bewiesen: true, konflikte }` | Es gibt keinen Plan. Bis zu drei unabhängige Gründe, je mit den kleinsten beteiligten Regeln, Gerichten und Abschnitten. Ohne Regel widersprechen sich die Zeiten im Profil selbst. |
 | `{ ok: false, bewiesen: false }` | Die Suche ist an ihre Grenze gestoßen und weiß es nicht. |
 | `{ ok: false, fehler }` | An der Eingabe fehlt etwas (Uhrzeit, Profil). |
+
+`findeAuswege(eingabe, absage)` liefert `[{ schritte, eingabe }]`; `eingabe` geht so in `planeAblauf`. Bei `tauschen` ist
+nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, muss neu gerechnet werden.
 
 ### Stand Paket 7
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket 7, PR 1 | `src/utils/ablauf/` (Regeln, Modell, Suche, Begründung, Planer, Prüfer, Testmenü Wild), `src/utils/ablaufprofil/sicherheit.js` mit Vergleich in `konsistenz.test.js`, Tests | PR #3924 (offen, noch nicht gemergt; Branch `claude/abendplaner-rechnen`, Commit 99ccc76) |
-| Paket 7, PR 2 | Puffer, Auswege, zwei weitere Testmenüs | offen |
+| Paket 7, PR 1 | `src/utils/ablauf/` (Regeln, Modell, Suche, Begründung, Planer, Prüfer, Testmenü Wild), `src/utils/ablaufprofil/sicherheit.js` mit Vergleich in `konsistenz.test.js`, Tests | PR #3924 gemergt (6ec8e19), Deploy-Lauf 2287 erfolgreich |
+| Paket 7, PR 2 | Puffer (`gibPuffer` in `planer.js`), „vorher zubereiten“ (`vorher` am Gericht), Auswege (`auswege.js`, Einstieg `findeAuswege`), zwei weitere Testmenüs | PR #3926 (offen, noch nicht gemergt; Branch `claude/abendplaner-puffer`) |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
 
@@ -516,10 +523,36 @@ negativ). `gaenge`: `{ id, art, beginn, tischMinuten?, gerichte: [{ id, abschnit
 - **„dauernd“ ohne Hände** (Karamell, nicht weggehen) bindet eine Person wie Handarbeit, ein Griff darf es nicht unterbrechen.
 - Viele Absagen der Zufallsmenüs sind gewollt (kleine Küche, zwei Ofentemperaturen). Ihre Quote sagt nichts über echte Abende.
 
+### Umsetzungsnotiz PR 2 (22.12.2026)
+
+- **Testmenü Festmenü** (vom Eigentümer gewählt; Cocktail, Suppe, Lachs vom Grill, Fächer- und Fondantkartoffeln, Feldsalat,
+  Orangencreme, 12 bis 16 Portionen): allein bewiesen unmöglich. Zu zweit geht es ohne die Fondantkartoffeln oder mit dem
+  Hauptgang eine Stunde später, beides ohne Verstoß.
+- **Testmenü Pizza-Abend** (drei Sorten, je zwei Stück): allein nicht zugleich möglich, in Runden alle 15 Minuten ohne Verstoß.
+- **Puffer, simuliert** (Handarbeit 15 % kürzer bis 45 % länger, Ofen −5 bis +15 %): Testmenü Wild kommt im Hauptgang im Mittel
+  3,4 statt 17,8 Minuten zu spät, 120 Zufallsmenüs 2,5 statt 6,4. Wo keine Luft ist, hilft er nicht: Das volle Festmenü zu
+  zweit mit Hauptgang 21:30 geht auf, käme aber im Mittel 20 Minuten zu spät. Ohne eine der beiden Kartoffelbeilagen sind es 3.
+  „Geht auf“ heißt also nicht „entspannt“; die Anzeige sollte sagen, wie viel Puffer fehlt.
+- **Suche nachgebessert:** Das Festmenü blieb zu zweit erst ohne Urteil, obwohl es einen Plan gibt. Jetzt macht die Suche mehrere
+  kurze Anläufe (`sucheInAnlaeufen`), entscheidet auch bei Überlast zuerst, was am meisten Luft lässt, und schaut bei zwei
+  Personen voraus, ob drei Arbeiten sich zwangsläufig überschneiden.
+- **Gegenrechnung** mit dem exakten Löser nach dem Umbau: 160 frische Zufallsmenüs (zwei Drittel zu zweit), kein Widerspruch.
+- **Massenlauf:** 3.600 frische Zufallsmenüs, 1.066 Pläne, keiner ungültig, 1 Menü ohne Urteil. Auswege: 323 Absagen, 316 mit
+  mindestens einem Ausweg, jeder nachgerechnet.
+- **Laufzeit** (Chromium, 6-fach gebremst): Testmenü Wild 0,4 Sekunden beim ersten, 0,2 beim zweiten Mal, Pizza-Abend 0,1,
+  150 Zufallsmenüs höchstens 0,5.
+
 ### Offen (Paket 7)
 
-1. **Eigentümer:** zwei weitere Testmenüs für PR 2, möglichst aus Rezepten mit bestätigtem Ablauf.
-2. **PR 2:** Puffer. In der Simulation aus Phase 1 (2.000 Abende, Handarbeit 15 % kürzer bis 45 % länger) kam der
-   Hauptgang ohne Puffer im Mittel 12,7 Minuten zu spät, mit Puffer 3,1. Ohne Puffer sollte kein Plan in die App.
-3. **Verlinkte Rezepte** sind nur ein Hinweis („muss bis … fertig sein“), sie stehen nicht im Plan.
-4. **Nicht im Modell:** zweites Blech bei mehr Portionen, Warmhalten bei 60 °C, mehrere Öfen.
+1. **Laufzeit bei sehr großen Menüs:** Das Festmenü zu zweit (39 Abschnitte) braucht im 6-fach gebremsten Browser
+   1,3 Sekunden bis zum Plan und 2,0 mit Puffer, die Auswege 3,6. Für die Anzeige (Pakete 10 und 11): im Hintergrund
+   (Web Worker) rechnen, erst den Plan ohne Puffer zeigen (`pufferAnteil: 0`), dann Puffer oder Auswege nachreichen. Ein echtes
+   Handy ist noch nicht gemessen.
+2. **Grill im Freien und Pizzaofen kennt das Profil nicht.** Es gibt nur `ofen`; der Planer hielte beide für den Küchenofen
+   und ließe den Lachs vom Grill mit den Kartoffeln im Ofen streiten. Dazu verwirft `pruefeAblaufprofil` alles über 300 Grad
+   (`GRAD_MAX`), ein Pizzaofen hat 400 und mehr. Vorschlag: eigenes Gerät `draussen` im Schema, eigenes Paket.
+3. **Gerichte nacheinander servieren** (Pizza in Runden) ist noch kein Ausweg, nur über eigene Gänge möglich.
+4. **Testmenüs ohne bestätigten Ablauf:** Profile sind über Freigabe-Links nicht lesbar; die Zeiten beider neuen Menüs sind
+   aus den Rezepten abgeleitet, die Uhrzeiten angenommen.
+5. **Verlinkte Rezepte** sind nur ein Hinweis („muss bis … fertig sein“), sie stehen nicht im Plan.
+6. **Nicht im Modell:** zweites Blech bei mehr Portionen, Warmhalten bei 60 °C, mehrere Öfen.

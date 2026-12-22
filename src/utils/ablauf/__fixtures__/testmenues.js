@@ -54,3 +54,96 @@ export const wildmenue = (portionen = 4) => [
   },
   { id: 'dessert', art: 'dessert', beginn: uhr('21:15'), gerichte: [gericht('creme-brulee', cremeBrulee, portionen)] },
 ];
+
+// --- Festmenü für 12 bis 16 Gäste. Zeiten aus den Rezepten, wo sie eine nennen, sonst geschätzt (kein bestätigter
+// Ablauf). Der Lachs gart auf dem Grill im Freien; der ist kein Küchenofen, deshalb steht er hier ohne Gerät. ---
+const rotebeteSuppe = [
+  ab('s1', 'Rote Bete und Zwiebel schneiden', 12, 'hand', [], 60),
+  ab('s2', 'Andünsten und ablöschen', 7, 'hand+herd', ['s1'], 0),
+  ab('s3', 'Weich garen', 20, 'herd', ['s2'], 60, { vorab: true }),
+  ab('s4', 'Pürieren, Sahne dazu', 5, 'hand', ['s3'], 60, { vorab: true, empfindlich: ['sahne'] }),
+  ab('s5', 'Parmesan aufs Blech', 6, 'hand', [], 60),
+  ab('s6', 'Parmesanchips backen', 7, 'umluft140', ['s5'], 2),
+  ab('s7', 'Chips ablösen', 2, 'hand', ['s6'], 240),
+  ab('s8', 'Erwärmen, einfüllen, Tatar anlegen', 8, 'hand+herd', ['s4', 's7'], 3, { rezepte: ['tatar'], empfindlich: ['hackfleisch', 'sahne'] }),
+];
+const lachsVomGrill = [
+  ab('l1', 'Butter würfeln, Gemüse vierteln', 6, 'hand', [], 240),
+  ab('l2', 'Sud köcheln und einkochen', 20, 'herd', ['l1'], 120, { betreuung: 'ab_und_zu', empfindlich: ['fisch'] }),
+  ab('l3', 'Lachs portionieren und salzen', 8, 'hand', [], 30, { empfindlich: ['fisch'] }),
+  ab('l4', 'Grill vorheizen', 15, 'ruht', [], 30),
+  ab('l5', 'Lachs direkt grillen', 4, 'hand', ['l3', 'l4'], 0, { empfindlich: ['fisch'] }),
+  ab('l6', 'Lachs indirekt garen', 10, 'ruht', ['l5'], 2, { griffEnde: 'herausnehmen', empfindlich: ['fisch'] }),
+  ab('l7', 'Sauce aufschlagen', 6, 'hand+herd', ['l2'], 5, { empfindlich: ['sahne', 'fisch'] }),
+  ab('l8', 'Anrichten', 3, 'hand', ['l6', 'l7'], 2, { empfindlich: ['sahne', 'fisch'] }),
+];
+const fondantKartoffeln = [
+  ab('f1', 'Kartoffeln rund schneiden', 12, 'hand', [], 60),
+  ab('f2', 'Von beiden Seiten anbraten', 14, 'hand+herd', ['f1'], 0),
+  ab('f3', 'Butter, Kräuter und Brühe dazu', 4, 'hand+herd', ['f2'], 0),
+  ab('f4', 'Zugedeckt köcheln', 28, 'herd', ['f3'], 10),
+  ab('f5', 'Anrichten', 2, 'hand', ['f4'], 2),
+];
+const feldsalat = [
+  ab('w1', 'Salat putzen, Orangen filetieren', 14, 'hand', [], 90),
+  ab('w2', 'Dressing rühren', 3, 'hand', [], 240, { vorab: true }),
+  ab('w3', 'Anrichten', 4, 'hand', ['w1', 'w2'], 5),
+];
+const orangencreme = [
+  ab('d1', 'Lebkuchen hacken', 4, 'hand', [], 1440),
+  ab('d2', 'Orangensirup einkochen', 8, 'hand+herd', [], 0),
+  ab('d3', 'Sirup abkühlen', 30, 'ruht', ['d2'], 240),
+  ab('d4', 'Creme aufschlagen', 9, 'hand', ['d3'], 10, { empfindlich: ['sahne'], vorab: true }),
+  ab('d5', 'Schichten', 6, 'hand', ['d1', 'd4'], 60, { empfindlich: ['sahne'], vorab: true, rezepte: ['karamell'] }),
+];
+const cocktail = [
+  ab('c1', 'Gläser kühlen', 5, 'kalt', [], 240),
+  ab('c2', 'Limetten pressen', 2, 'hand', [], 60),
+  ab('c3', 'Shaken und eingießen', 3, 'hand', ['c1', 'c2'], 0, { rezepte: ['sirup'] }),
+];
+const fuer = (id, abschnitte, portionenBasis, portionen) => ({ id, abschnitte, portionenBasis, portionen });
+
+/** Sieben Gerichte, 39 Abschnitte. Allein nicht zu schaffen, zu zweit nur mit weniger Beilagen oder später. */
+export const festmenue = ({ hauptgang = '20:30', dessert = '21:45', ohne = [] } = {}) => [
+  { id: 'aperitif', art: 'aperitif', beginn: uhr('18:30'), gerichte: [fuer('cocktail', cocktail, 1, 12)] },
+  { id: 'vorspeise', art: 'vorspeise', beginn: uhr('19:15'), gerichte: [fuer('suppe', rotebeteSuppe, 6, 12)] },
+  {
+    id: 'hauptgang',
+    art: 'hauptgang',
+    beginn: uhr(hauptgang),
+    gerichte: [
+      fuer('lachs', lachsVomGrill, 4, 16),
+      fuer('faecherkartoffeln', faecherkartoffeln, 6, 15),
+      fuer('fondantkartoffeln', fondantKartoffeln, 4, 12),
+      fuer('feldsalat', feldsalat, 4, 16),
+    ].filter(({ id }) => !ohne.includes(id)),
+  },
+  { id: 'dessert', art: 'dessert', beginn: uhr(dessert), gerichte: [fuer('orangencreme', orangencreme, 4, 12)] },
+];
+
+// --- Pizza-Abend. Der Pizzaofen fasst eine Pizza (`PIZZAOFEN` als Regeln mitgeben); das Schema kennt höchstens 300 Grad. ---
+const backen = (id, nach, wartet) => ab(id, 'Backen und drehen', 2, 'hand+ofen300', [nach], wartet);
+const formen = (id, nach) => ab(id, 'Teig formen und belegen', 5, 'hand', [nach], 3, { rezepte: ['pizzateig', 'pizzasauce'] });
+const PIZZEN = {
+  salame: [ab('p1', 'Belag vorbereiten', 3, 'hand', [], 60), formen('p2', 'p1'), backen('p3', 'p2', 1)],
+  burrata: [
+    ab('p1', 'Pistazien und Avocado vorbereiten', 5, 'hand', [], 30), formen('p2', 'p1'), backen('p3', 'p2', 0),
+    ab('p4', 'Mit Burrata belegen', 1, 'hand', ['p3'], 1),
+  ],
+  formaggi: [
+    ab('p1', 'Käse zerteilen und reiben', 5, 'hand', [], 0), ab('p2', 'Mozzarella abtropfen', 30, 'ruht', ['p1'], 60),
+    formen('p3', 'p2'), backen('p4', 'p3', 0), ab('p5', 'Parmesan und Öl darüber', 1, 'hand', ['p4'], 1),
+  ],
+};
+export const PIZZAOFEN = { ofenEbenen: 1 };
+
+/** Drei Pizzen, je zweimal. Mit `runden` kommt alle 15 Minuten eine Sorte, und niemand muss am Tisch sitzen bleiben. */
+export const pizzaabend = ({ runden = false } = {}) => {
+  const sorten = Object.entries(PIZZEN).map(([id, abschnitte]) => fuer(id, abschnitte, 1, 2));
+  return [
+    { id: 'aperitif', art: 'aperitif', beginn: uhr('18:30'), gerichte: [fuer('cocktail', cocktail, 1, 1)] },
+    ...(runden
+      ? sorten.map((sorte, i) => ({ id: `runde${i + 1}`, art: 'hauptgang', tischMinuten: 0, beginn: uhr('19:15') + 15 * i, gerichte: [sorte] }))
+      : [{ id: 'hauptgang', art: 'hauptgang', beginn: uhr('19:15'), gerichte: sorten }]),
+  ];
+};

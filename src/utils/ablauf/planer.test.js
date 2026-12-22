@@ -1,7 +1,7 @@
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
 import { ab, gericht, uhr } from './__fixtures__/profil';
-import { wildmenue } from './__fixtures__/testmenues';
+import { festmenue, PIZZAOFEN, pizzaabend, wildmenue } from './__fixtures__/testmenues';
 
 /** Plant und lässt den Prüfer auch im Test noch einmal schauen. */
 const plane = (eingabe) => {
@@ -12,6 +12,9 @@ const plane = (eingabe) => {
 const abschnitt = (plan, gerichtId, id) => plan.zeilen.find((zeile) => zeile.art === 'abschnitt' && zeile.gericht === gerichtId && zeile.abschnitt === id);
 const griffe = (plan, gerichtId, id) => plan.zeilen.filter((zeile) => zeile.art === 'griff' && zeile.gericht === gerichtId && zeile.abschnitt === id);
 const hinweise = (plan, art) => plan.hinweise.filter((hinweis) => hinweis.art === art);
+/** Was der Prüfer meldet, wenn eine Art von Hinweis fehlt */
+const regelnOhne = (eingabe, plan, art) =>
+  pruefePlan({ ...eingabe, zeilen: plan.zeilen, hinweise: plan.hinweise.filter((hinweis) => hinweis.art !== art) }).map(({ regel }) => regel);
 const abend = (abschnitte, mehr = {}) => [{ id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [gericht('a', abschnitte)], ...mehr }];
 
 describe('Testmenü Wild', () => {
@@ -76,6 +79,45 @@ describe('Testmenü Wild', () => {
   });
 });
 
+describe('Testmenü Festmenü (12 bis 16 Gäste)', () => {
+  const zuZweit = { personen: 2 };
+
+  it('ist allein nicht zu schaffen, und das ist bewiesen', () => {
+    const ergebnis = planeAblauf({ gaenge: festmenue() });
+    expect(ergebnis).toMatchObject({ ok: false, bewiesen: true });
+    expect(ergebnis.konflikte.length).toBeGreaterThan(0);
+  });
+
+  it('geht zu zweit ohne die zweite Kartoffelbeilage ohne Verstoß auf', () => {
+    const plan = plane({ gaenge: festmenue({ ohne: ['fondantkartoffeln'] }), regeln: zuZweit });
+    expect(plan.ok).toBe(true);
+    // Tatar, Karamell und Sirup sind eigene Rezepte und müssen vorher fertig sein.
+    expect(hinweise(plan, 'verlinktes_rezept').map(({ rezept }) => rezept).sort()).toEqual(['karamell', 'sirup', 'tatar']);
+    expect(hinweise(plan, 'grosse_menge')).toHaveLength(6);
+  });
+
+  it('geht zu zweit auch vollständig auf, wenn der Hauptgang eine Stunde später kommt', () => {
+    // Findet die Suche nur mit mehreren Anläufen
+    expect(plane({ gaenge: festmenue({ hauptgang: '21:30', dessert: '22:45' }), regeln: zuZweit }).ok).toBe(true);
+  });
+});
+
+describe('Testmenü Pizza-Abend', () => {
+  it('geht allein nicht auf, wenn alle Pizzen zugleich fertig sein sollen', () => {
+    expect(planeAblauf({ gaenge: pizzaabend(), regeln: PIZZAOFEN })).toMatchObject({ ok: false, bewiesen: true });
+  });
+
+  it('geht in Runden ohne Verstoß auf: immer nur eine Sorte im Ofen, einmal vorheizen', () => {
+    const plan = plane({ gaenge: pizzaabend({ runden: true }), regeln: PIZZAOFEN });
+    expect(plan.ok).toBe(true);
+    const gebacken = [['salame', 'p3'], ['burrata', 'p3'], ['formaggi', 'p4']].map(([sorte, id]) => abschnitt(plan, sorte, id));
+    expect(gebacken[1].von).toBeGreaterThanOrEqual(gebacken[0].bis);
+    expect(gebacken[2].von).toBeGreaterThanOrEqual(gebacken[1].bis);
+    expect(plan.zeilen.filter((zeile) => zeile.art === 'vorheizen')).toHaveLength(1);
+    expect(hinweise(plan, 'verlinktes_rezept').filter(({ rezept }) => rezept === 'pizzateig')).toHaveLength(3);
+  });
+});
+
 describe('Regeln', () => {
   const braten = (grad, heizart = 'ofen') => [ab('a', 'Garen', 40, `${heizart}${grad}`, [], 10)];
   const zwei = (a, b, mehr = {}) => [{ id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [gericht('a', a), gericht('b', b)], ...mehr }];
@@ -108,7 +150,7 @@ describe('Regeln', () => {
   });
 
   it('macht zwischen 22 und 8 Uhr keine Handgriffe, am Abend selbst aber schon', () => {
-    const spaet = plane({ gaenge: abend([ab('a', 'Anrichten', 10, 'hand', [], 0)], { beginn: uhr('22:30') }) });
+    const spaet = plane({ gaenge: abend([ab('a', 'Anrichten', 10, 'hand', [], 0)], { beginn: uhr('22:30') }), regeln: { pufferAnteil: 0 } });
     expect(abschnitt(spaet, 'a', 'a')).toMatchObject({ von: uhr('22:20'), bis: uhr('22:30') });
     const frueh = planeAblauf({ gaenge: abend([ab('a', 'Anrichten', 10, 'hand', [], 0)], { beginn: uhr('8:05') }) });
     expect(frueh).toMatchObject({ ok: false, bewiesen: true, konflikte: [{ regeln: ['nacht'] }] });
@@ -179,10 +221,68 @@ describe('Ausnahmen', () => {
   });
 });
 
+describe('Puffer', () => {
+  const puffer = (plan) => Object.fromEntries(plan.zeilen.filter((zeile) => zeile.puffer !== undefined).map((zeile) => [`${zeile.gericht}.${zeile.abschnitt}`, zeile.puffer]));
+
+  it('lässt nach jeder Handarbeit 30 % Luft, aufgerundet', () => {
+    const profil = [ab('a', 'Schneiden', 20, 'hand', [], 30), ab('b', 'Köcheln', 30, 'herd', ['a'], 5), ab('c', 'Anrichten', 5, 'hand', ['b'], 5)];
+    const plan = plane({ gaenge: abend(profil) });
+    expect(puffer(plan)).toEqual({ 'a.a': 6, 'a.c': 2 });
+    expect(abschnitt(plan, 'a', 'c').bis).toBe(uhr('19:58'));
+    expect(abschnitt(plan, 'a', 'b').von - abschnitt(plan, 'a', 'a').bis).toBeGreaterThanOrEqual(6);
+  });
+
+  it('gibt im Testmenü allen Handarbeiten Luft außer der Sauce, für die keine Zeit ist', () => {
+    const plan = planeAblauf({ gaenge: wildmenue() });
+    expect(Object.entries(puffer(plan)).filter(([, minuten]) => minuten === 0).map(([wer]) => wer)).toEqual(['rehruecken.r6']);
+  });
+
+  it('nimmt nie einen Plan weg: Was keinen Puffer verträgt, bekommt keinen', () => {
+    const ohneLuft = [ab('a', 'Braten', 30, 'ofen200', [], 0), ab('b', 'Ruhen', 12, 'ruht', ['a'], 0), ab('c', 'Sauce', 12, 'hand+herd', ['a'], 0)];
+    const plan = plane({ gaenge: abend(ohneLuft), regeln: { warteToleranzMinuten: 0 } });
+    expect(puffer(plan)).toEqual({ 'a.c': 0 });
+  });
+
+  it('lässt sich abschalten', () => {
+    const plan = plane({ gaenge: wildmenue(), regeln: { pufferAnteil: 0 } });
+    expect(Object.values(puffer(plan)).every((minuten) => minuten === 0)).toBe(true);
+  });
+
+  it('dehnt damit nie die Grenze der Lebensmittelsicherheit', () => {
+    // Rohes Ei darf nicht stehen: Der Puffer danach wäre Wartezeit.
+    const profil = [ab('a', 'Ei aufschlagen', 10, 'hand', [], 0, { empfindlich: ['ei'] }), ab('b', 'Backen', 30, 'ofen180', ['a'], 5)];
+    expect(puffer(plane({ gaenge: abend(profil) }))).toEqual({ 'a.a': 0 });
+  });
+});
+
+describe('Vorher zubereitet', () => {
+  const profil = [ab('a', 'Creme kochen', 20, 'hand+herd', [], 60, { vorab: true }), ab('b', 'Anrichten', 5, 'hand', ['a'], 0)];
+  const nurVorabend = (mehr) => ({
+    gaenge: abend(profil, { gerichte: [{ ...gericht('a', profil), ...mehr }] }),
+    // Den ganzen Tag über steht niemand in der Küche: Nachtruhe bis kurz vor dem Essen
+    regeln: { nachtBis: uhr('19:50') },
+  });
+
+  it('nutzt „vorab“ nur, wenn es für das Gericht verlangt ist, und sagt, was kalt gestellt wird', () => {
+    expect(planeAblauf(nurVorabend())).toMatchObject({ ok: false, bewiesen: true });
+    const plan = plane(nurVorabend({ vorher: true }));
+    expect(abschnitt(plan, 'a', 'a').bis).toBeLessThanOrEqual(uhr('22:00') - 1440);
+    expect(hinweise(plan, 'kalt_stellen')).toEqual([expect.objectContaining({ gericht: 'a', abschnitt: 'a' })]);
+    expect(regelnOhne(nurVorabend({ vorher: true }), plan, 'kalt_stellen')).toEqual(['warten']);
+  });
+
+  it('ändert nichts, wenn das Profil es nicht erlaubt', () => {
+    const { gaenge, regeln } = nurVorabend({ vorher: true });
+    gaenge[0].gerichte[0].abschnitte = profil.map((x) => ({ ...x, vorab: false }));
+    expect(planeAblauf({ gaenge, regeln })).toMatchObject({ ok: false, bewiesen: true });
+  });
+});
+
 describe('Plan im Einzelnen', () => {
   it('legt, was allein läuft, so früh wie das Profil erlaubt', () => {
     const plan = plane({ gaenge: abend([ab('a', 'Rühren', 10, 'hand', [], 5), ab('b', 'Kühlen', 60, 'kalt', ['a'], 120), ab('c', 'Anrichten', 5, 'hand', ['b'], 0)]) });
-    expect(abschnitt(plan, 'a', 'b').von).toBe(abschnitt(plan, 'a', 'a').bis);
+    const ruehren = abschnitt(plan, 'a', 'a');
+    expect(abschnitt(plan, 'a', 'b').von).toBe(ruehren.bis + ruehren.puffer);
   });
 
   it('rechnet Handarbeit auf die Portionen um, Ofenzeit nicht', () => {
@@ -193,7 +293,7 @@ describe('Plan im Einzelnen', () => {
   });
 
   it('sagt, bis wann ein verlinktes Rezept fertig sein muss', () => {
-    const plan = plane({ gaenge: abend([ab('a', 'Belegen', 10, 'hand', [], 0, { rezepte: ['teig01'] })]) });
+    const plan = plane({ gaenge: abend([ab('a', 'Belegen', 10, 'hand', [], 0, { rezepte: ['teig01'] })]), regeln: { pufferAnteil: 0 } });
     expect(hinweise(plan, 'verlinktes_rezept')).toEqual([{ art: 'verlinktes_rezept', gang: 'g', gericht: 'a', abschnitt: 'a', rezept: 'teig01', bis: uhr('19:50') }]);
   });
 

@@ -11,7 +11,7 @@ const VORSPEISEN = {
   ziegenkaese: [ab('a', 'Vorbereiten', 10, 'hand', [], 60), ab('b', 'Überbacken', 8, 'grill240', ['a'], 0), ab('c', 'Anrichten', 4, 'hand', ['b'], 2)],
   lachstatar: [
     ab('a', 'Lachs würfeln', 20, 'hand', [], 0, { empfindlich: ['fisch'] }),
-    ab('b', 'Durchziehen', 60, 'kalt', ['a'], 240, { empfindlich: ['fisch'] }),
+    ab('b', 'Durchziehen', 60, 'kalt', ['a'], 240, { empfindlich: ['fisch'], vorab: true }),
     ab('c', 'Anrichten', 6, 'hand', ['b'], 5, { empfindlich: ['fisch'] }),
   ],
   quiche: [
@@ -33,9 +33,9 @@ const HAUPTGERICHTE = {
   ],
   lachs: [ab('a', 'Würzen', 10, 'hand', [], 30, { empfindlich: ['fisch'] }), ab('b', 'Garen', 18, 'umluft180', ['a'], 3), ab('c', 'Anrichten', 3, 'hand', ['b'], 2)],
   risotto: [ab('a', 'Schneiden', 10, 'hand', [], 60), ab('b', 'Rühren', 25, 'hand+herd', ['a'], 2)],
-  schmorbraten: [ab('a', 'Anbraten', 25, 'hand+herd', [], 5), ab('b', 'Schmoren', 180, 'ofen150', ['a'], 60), ab('c', 'Sauce', 12, 'hand+herd', ['b'], 15)],
+  schmorbraten: [ab('a', 'Anbraten', 25, 'hand+herd', [], 5), ab('b', 'Schmoren', 180, 'ofen150', ['a'], 60, { vorab: true }), ab('c', 'Sauce', 12, 'hand+herd', ['b'], 15)],
   steak: [ab('a', 'Anbraten', 10, 'hand+herd', [], 3), ab('b', 'Nachgaren', 20, 'ofen120', ['a'], 3), ab('c', 'Ruhen', 5, 'ruht', ['b'], 2), ab('d', 'Aufschneiden', 3, 'hand', ['c'], 2)],
-  curry: [ab('a', 'Schneiden', 20, 'hand', [], 90), ab('b', 'Anbraten', 10, 'hand+herd', ['a'], 0), ab('c', 'Köcheln', 25, 'herd', ['b'], 60), ab('d', 'Abschmecken', 3, 'hand', ['c'], 3)],
+  curry: [ab('a', 'Schneiden', 20, 'hand', [], 90), ab('b', 'Anbraten', 10, 'hand+herd', ['a'], 0), ab('c', 'Köcheln', 25, 'herd', ['b'], 60, { vorab: true }), ab('d', 'Abschmecken', 3, 'hand', ['c'], 3)],
   roastbeef: [ab('a', 'Anbraten', 12, 'hand+herd', [], 5), ab('b', 'Braten', 60, 'ofen80', ['a'], 0), ab('c', 'Im ausgeschalteten Ofen ruhen', 15, 'ofenaus', ['b'], 5), ab('d', 'Aufschneiden', 5, 'hand', ['c'], 3)],
 };
 const BEILAGEN = {
@@ -52,8 +52,8 @@ const DESSERTS = {
   cremeBrulee,
   mousse: [ab('a', 'Aufschlagen', 20, 'hand+herd', [], 0, { empfindlich: ['ei', 'sahne'] }), ab('b', 'Fest werden', 240, 'kalt', ['a'], 1200, { empfindlich: ['ei', 'sahne'] }), ab('c', 'Anrichten', 5, 'hand', ['b'], 5)],
   fondant: [ab('a', 'Teig rühren', 15, 'hand+herd', [], 60), ab('b', 'Backen', 12, 'ofen200', ['a'], 2), ab('c', 'Stürzen', 3, 'hand', ['b'], 1)],
-  crumble: [ab('a', 'Streusel kneten', 15, 'hand', [], 60), ab('b', 'Backen', 35, 'ofen180', ['a'], 20), ab('c', 'Anrichten', 3, 'hand', ['b'], 3)],
-  karamell: [ab('a', 'Karamell kochen', 8, 'herd', [], 2, { betreuung: 'dauernd' }), ab('b', 'Mit Sahne aufgießen', 6, 'hand+herd', ['a'], 120), ab('c', 'Anrichten', 5, 'hand', ['b'], 5)],
+  crumble: [ab('a', 'Streusel kneten', 15, 'hand', [], 60, { vorab: true }), ab('b', 'Backen', 35, 'ofen180', ['a'], 20), ab('c', 'Anrichten', 3, 'hand', ['b'], 3)],
+  karamell: [ab('a', 'Karamell kochen', 8, 'herd', [], 2, { betreuung: 'dauernd' }), ab('b', 'Mit Sahne aufgießen', 6, 'hand+herd', ['a'], 120, { vorab: true }), ab('c', 'Anrichten', 5, 'hand', ['b'], 5)],
   tarte: [
     ab('a', 'Teig kneten', 20, 'hand', [], 0),
     ab('b', 'Kühlen', 60, 'kalt', ['a'], 600),

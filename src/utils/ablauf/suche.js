@@ -20,8 +20,12 @@ const INNEN = -1;
 const ANTWORT_INNEN = 2;
 const INNEN_BIT = 1 << ANTWORT_INNEN;
 
-/** So viele Entscheidungen probiert die Suche höchstens; auf dem Handy sind das unter einer Sekunde. */
+/** So viele Entscheidungen probiert die gründliche Suche höchstens. */
 const KNOTEN_MAX = 2000;
+// Kurze Anläufe davor: so viele, je mit so vielen Entscheidungen, und so stark wird ihre Reihenfolge gemischt
+const STREUUNG_MINUTEN = 30;
+const ANLAEUFE = 5;
+const KNOTEN_JE_ANLAUF = 100;
 
 export const REGEL_ARTEN = ['haende', 'ofen', 'herd', 'tisch', 'nacht', 'vorlauf'];
 
@@ -34,21 +38,29 @@ const nach = (p, q, abstand) => [p[0], q[0], q[1] - p[1] - abstand];
  * @param {object} [optionen]
  * @param {Set<string>} [optionen.folie] - Abschnitte, die statt im ausgeschalteten Ofen in Folie ruhen
  * @param {Set<string>} [optionen.locker] - Abschnitte, deren Ergebnis etwas länger warten darf
+ * @param {Map<string, number>} [optionen.puffer] - Minuten, um die eine Handarbeit länger dauern darf, je Abschnitt
  * @param {Set<string>} [optionen.ohne] - Regeln, die nicht gelten (REGEL_ARTEN), für die Begründung
  * @param {Set<string>} [optionen.stumm] - Abschnitte, die weder Hände noch Gerät brauchen, für die Begründung
  * @param {Set<string>} [optionen.geduldig] - Abschnitte, deren Ergebnis beliebig lange wartet, für die Begründung
+ * @param {number} [optionen.variante] - andere Reihenfolge der Entscheidungen; gleiche Zahl, gleiches Ergebnis
  * @param {number} [optionen.knotenMax] - so viele Entscheidungen höchstens
  * @returns {{zeiten: ?Map<string, {von: number, bis: number}>, griffe: Array, bewiesen: boolean, knoten: number}}
+ *   `zeiten` samt Puffer: `bis` ist, wann der nächste Handgriff spätestens dran ist
  *   `bewiesen` nur ohne Plan: true, wenn alle Möglichkeiten durch sind; false, wenn `knotenMax` erreicht war
  */
-export function sucheAblauf(modell, regeln, {
+export function sucheAblauf(modell, regeln, { variante, knotenMax, ...optionen } = {}) {
+  return bereiteSuche(modell, regeln, optionen)(variante, knotenMax);
+}
+
+/** Baut die Aufgabe einmal auf und gibt die Suche zurück; jeder Anlauf beginnt wieder beim selben Stand. */
+function bereiteSuche(modell, regeln, {
   folie = new Set(),
   locker = new Set(),
+  puffer = new Map(),
   ohne = new Set(),
   stumm = new Set(),
   geduldig = new Set(),
-  knotenMax = KNOTEN_MAX,
-} = {}) {
+}) {
   const { abschnitte } = modell;
   const griffMinuten = regeln.griffMinuten;
   const gilt = (regel) => !ohne.has(regel);
@@ -57,11 +69,12 @@ export function sucheAblauf(modell, regeln, {
   const imOfen = gilt('ofen') ? laut.filter((s) => s.geraet === 'ofen' && !folie.has(s.id)) : [];
   const aufHerd = gilt('herd') ? laut.filter((s) => s.geraet === 'herd') : [];
   const eineHand = regeln.personen === 1;
+  const dauer = (s) => s.minuten + (puffer.get(s.id) ?? 0);
 
   // --- Zeitpunkte: Beginn jedes Abschnitts; ein eigenes Ende nur, wo ein Griff die Arbeit verlängern kann ---
   let anzahl = 1;
   const beginn = new Map(abschnitte.map((s) => [s.id, [anzahl++, 0]]));
-  const ende = new Map(abschnitte.map((s) => [s.id, arbeiten.includes(s) && s.unterbrechbar && gilt('haende') ? [anzahl++, 0] : [beginn.get(s.id)[0], s.minuten]]));
+  const ende = new Map(abschnitte.map((s) => [s.id, arbeiten.includes(s) && s.unterbrechbar && gilt('haende') ? [anzahl++, 0] : [beginn.get(s.id)[0], dauer(s)]]));
   const N = anzahl;
   const griffe = laut.flatMap((s) => s.griffe.map(({ art, griff }) => ({
     abschnitt: s,
@@ -97,19 +110,21 @@ export function sucheAblauf(modell, regeln, {
   const nachId = new Map(abschnitte.map((s) => [s.id, s]));
   const wartet = (s) => {
     if (geduldig.has(s.id)) return UNBEGRENZT / 2;
-    return locker.has(s.id) ? s.wartenLocker : s.warten;
+    // Wer schneller fertig ist, lässt den Puffer verstreichen. Die Lebensmittelsicherheit gilt auch dann.
+    return Math.min(locker.has(s.id) ? s.wartenLocker : s.warten, s.sicherBis - (puffer.get(s.id) ?? 0));
   };
   for (const s of abschnitte) {
     const a = beginn.get(s.id);
     const e = ende.get(s.id);
-    if (e[0] !== a[0]) immer.push(nach(a, e, s.minuten), nach(e, a, -(s.minuten + griffe.length * griffMinuten)));
+    if (e[0] !== a[0]) immer.push(nach(a, e, dauer(s)), nach(e, a, -(dauer(s) + griffe.length * griffMinuten)));
     if (s.serviert !== null) immer.push(nach(e, NULLPUNKT, -s.serviert), nach(NULLPUNKT, e, s.serviert - wartet(s)));
     for (const id of s.nach) immer.push(nach(ende.get(id), a, 0), nach(a, ende.get(id), -wartet(nachId.get(id))));
     if (gilt('vorlauf')) immer.push(nach(NULLPUNKT, a, modell.fruehestens));
   }
   const heiss = imOfen.filter((s) => s.grad !== null);
   if (gilt('vorlauf')) for (const s of heiss) immer.push(nach(NULLPUNKT, beginn.get(s.id), modell.fruehestens + regeln.vorheizMinuten));
-  if (!immer.every((kante) => setze(wurzel, kante))) return { zeiten: null, griffe: [], bewiesen: true, knoten: 0 };
+  const unmoeglich = () => ({ zeiten: null, griffe: [], bewiesen: true, knoten: 0 });
+  if (!immer.every((kante) => setze(wurzel, kante))) return unmoeglich;
 
   // --- Streitfragen: Jede Antwort ist eine Liste von Bedingungen ---
   const fragen = [];
@@ -157,6 +172,19 @@ export function sucheAblauf(modell, regeln, {
         }
       }
     }
+    if (regeln.personen === 2) {
+      // Von je drei Arbeiten müssen zwei nacheinander laufen. Ab drei Personen lohnt die Vorausschau nicht mehr.
+      const paare = arbeiten.map((x, i) => arbeiten.slice(0, i).map((y) => {
+        const antworten = reihenfolge(x, y, 0);
+        return antworten.some(([kante]) => erzwungen(wurzel, kante)) ? null : antworten.filter(([kante]) => moeglich(wurzel, kante));
+      }));
+      for (let x = 0; x < arbeiten.length; x++) {
+        for (let y = 0; y < x; y++) {
+          if (!paare[x][y]) continue;
+          for (let z = 0; z < y; z++) if (paare[x][z] && paare[y][z]) fragen.push([...paare[x][y], ...paare[x][z], ...paare[y][z]]);
+        }
+      }
+    }
     for (const g of griffe) {
       for (const s of arbeiten) {
         const a = beginn.get(s.id);
@@ -171,6 +199,30 @@ export function sucheAblauf(modell, regeln, {
       }
     }
   }
+
+  // Dieselben Fragen flach abgelegt: Frage i hat die Antworten ab `ersteAntwort[i]`, Antwort a die Bedingungen ab
+  // `ersteKante[a]`. Hier vergeht die meiste Rechenzeit, deshalb ohne kleine Objekte.
+  const ersteAntwort = new Int32Array(fragen.length + 1);
+  fragen.forEach((frage, i) => { ersteAntwort[i + 1] = ersteAntwort[i] + frage.length; });
+  const alleAntworten = fragen.flat();
+  const ersteKante = new Int32Array(alleAntworten.length + 1);
+  alleAntworten.forEach((antworten, a) => { ersteKante[a + 1] = ersteKante[a] + antworten.length; });
+  const kantenListe = alleAntworten.flat();
+  const vonPunkt = Int32Array.from(kantenListe, ([u]) => u);
+  const zuPunkt = Int32Array.from(kantenListe, ([, v]) => v);
+  const spielraum = Int32Array.from(kantenListe, ([, , c]) => c);
+  /** 0 = geht nicht mehr, 1 = noch offen, 2 = gilt schon */
+  const lage = (D, a) => {
+    let schon = 2;
+    for (let e = ersteKante[a]; e < ersteKante[a + 1]; e++) {
+      const u = vonPunkt[e];
+      const v = zuPunkt[e];
+      const c = spielraum[e];
+      if (u === v ? c < 0 : D[u * N + v] + c < 0) return 0;
+      if (u !== v && D[v * N + u] > c) schon = 1;
+    }
+    return schon;
+  };
 
   const griffFrage = new Uint8Array(fragen.length);
   for (const nummern of griffFragen.values()) for (const i of nummern) griffFrage[i] = 1;
@@ -195,14 +247,22 @@ export function sucheAblauf(modell, regeln, {
         const frage = fragen[i];
         let zahl = 0;
         let letzte = -1;
+        let beantwortet = false;
         for (let k = 0; k < frage.length; k++) {
           if (!(maske & (1 << k))) continue;
-          if (frage[k].every((kante) => moeglich(D, kante))) {
+          const stelle = lage(D, ersteAntwort[i] + k);
+          if (stelle > 0) {
             zahl++;
             letzte = k;
+            beantwortet ||= stelle === 2;
           } else maske &= ~(1 << k);
         }
         if (zahl === 0) return false;
+        // Gilt eine Antwort schon, ist die Frage erledigt; nur beim Griff zählt noch, ob er eine Arbeit unterbricht.
+        if (beantwortet && !griffFrage[i]) {
+          stand[i] = 0;
+          continue;
+        }
         // Mit einer zweiten Person ist nur offen, ob der Griff die Arbeit unterbricht.
         stand[i] = griffFrage[i] && !eineHand && !(maske & INNEN_BIT) ? 0 : maske;
         if (zahl > 1) continue;
@@ -217,8 +277,8 @@ export function sucheAblauf(modell, regeln, {
         const { sicher, offen } = unterbrechungen(nummern, stand);
         const a = beginn.get(s.id);
         const e = ende.get(s.id);
-        const kuerzest = nach(a, e, s.minuten + sicher * griffMinuten);
-        const laengst = nach(e, a, -(s.minuten + (sicher + offen) * griffMinuten));
+        const kuerzest = nach(a, e, dauer(s) + sicher * griffMinuten);
+        const laengst = nach(e, a, -(dauer(s) + (sicher + offen) * griffMinuten));
         if (erzwungen(D, kuerzest) && erzwungen(D, laengst)) continue;
         if (!setze(D, kuerzest) || !setze(D, laengst)) return false;
         neu = true;
@@ -229,6 +289,11 @@ export function sucheAblauf(modell, regeln, {
 
   // --- Was der späteste Plan verletzt; jede Stelle liefert die Entscheidungen, von denen eine gelten muss ---
   const erfuellt = (D, [u, v, c]) => D[v] - D[u] + c >= 0;
+  /** Hält der späteste Plan die Antwort a schon ein? */
+  const stimmt = (D, a) => {
+    for (let e = ersteKante[a]; e < ersteKante[a + 1]; e++) if (D[zuPunkt[e]] - D[vonPunkt[e]] + spielraum[e] < 0) return false;
+    return true;
+  };
   const zeit = (D, s) => {
     const a = beginn.get(s.id);
     const e = ende.get(s.id);
@@ -236,6 +301,10 @@ export function sucheAblauf(modell, regeln, {
   };
   const antwort = (i, k) => ({ kanten: fragen[i][k], frage: i, stand: griffFrage[i] && k === ANTWORT_INNEN ? INNEN : 0 });
   const ohneInnen = (nummern) => ({ kanten: [], nichtInnen: nummern });
+
+  // Mischt, welche Frage zuerst drankommt: fest je Variante, damit dasselbe Menü immer denselben Plan ergibt.
+  let variante = 0;
+  const streuung = (i) => (variante === 0 ? 0 : (Math.imul((i + 1) * variante, 0x9e3779b1) >>> 0) / 4294967296 * STREUUNG_MINUTEN);
 
   /** Die engste Streitfrage, die der Plan noch falsch beantwortet. Zuerst die Antwort mit am meisten Luft. */
   const engsteFrage = (D, stand) => {
@@ -248,7 +317,7 @@ export function sucheAblauf(modell, regeln, {
       const frage = fragen[i];
       let passt = -1;
       for (let k = 0; k < frage.length; k++) {
-        if (maske & (1 << k) && (passt < 0 || passt === ANTWORT_INNEN) && frage[k].every((kante) => erfuellt(D, kante))) passt = k;
+        if (maske & (1 << k) && (passt < 0 || passt === ANTWORT_INNEN) && stimmt(D, ersteAntwort[i] + k)) passt = k;
       }
       if (passt >= 0) {
         if (griffFrage[i] && passt === ANTWORT_INNEN) unterbricht = i;
@@ -259,7 +328,7 @@ export function sucheAblauf(modell, regeln, {
         if (maske & (1 << k)) luft.push([Math.min(...frage[k].map(([u, v, c]) => (u === v ? 0 : D[u * N + v]) + c)), k]);
       }
       const werte = luft.map(([wert]) => wert);
-      const enge = Math.min(...werte) + Math.max(...werte) / 100 + werte.length * 5;
+      const enge = Math.min(...werte) + Math.max(...werte) / 100 + werte.length * 5 + streuung(i);
       if (enge < engste) {
         engste = enge;
         wahl = { i, luft };
@@ -328,13 +397,19 @@ export function sucheAblauf(modell, regeln, {
     return null;
   };
 
-  /** Eine Arbeit dauert genau so lange wie im Profil plus die Griffe, die sie unterbrechen. */
+  /** Zuerst die Entscheidung, die am meisten Luft lässt. */
+  const nachLuft = (D, zweige) => zweige && zweige
+    .map((zweig, i) => ({ zweig, luft: Math.min(...zweig.kanten.map(([u, v, c]) => (u === v ? 0 : D[u * N + v]) + c)) + streuung(i) }))
+    .sort((a, b) => b.luft - a.luft)
+    .map(({ zweig }) => zweig);
+
+  /** Eine Arbeit dauert genau so lange wie im Profil plus Puffer plus die Griffe, die sie unterbrechen. */
   const unklareLaenge = (D, stand) => {
     for (const s of arbeiten) {
       const nummern = griffFragen.get(s.id);
       const { sicher, offen } = unterbrechungen(nummern, stand);
       const { von, bis } = zeit(D, s);
-      if (offen === 0 || bis - von === s.minuten + sicher * griffMinuten) continue;
+      if (offen === 0 || bis - von === dauer(s) + sicher * griffMinuten) continue;
       const unklar = nummern.filter((i) => stand[i] > 0 && stand[i] & INNEN_BIT);
       return [ohneInnen(unklar), ...unklar.map((i, x) => ({ ...antwort(i, ANTWORT_INNEN), nichtInnen: unklar.slice(0, x) }))];
     }
@@ -343,6 +418,7 @@ export function sucheAblauf(modell, regeln, {
 
   // --- Die Suche selbst ---
   let knoten = 0;
+  let knotenMax = 0;
   let abgebrochen = false;
   const suche = (D, stand) => {
     knoten++;
@@ -352,7 +428,7 @@ export function sucheAblauf(modell, regeln, {
     }
     if (!folgere(D, stand)) return null;
     const { zweige: frage, unterbricht } = engsteFrage(D, stand);
-    const zweige = frage || ueberlastet(D, stand) || zuLangeWeg(D) ||
+    const zweige = frage || nachLuft(D, ueberlastet(D, stand) || zuLangeWeg(D)) ||
       (unterbricht >= 0 ? [antwort(unterbricht, ANTWORT_INNEN), ohneInnen([unterbricht])] : null) || unklareLaenge(D, stand);
     if (!zweige) return { D, stand };
     for (const { kanten, frage: i, stand: neu, nichtInnen = [] } of zweige) {
@@ -379,19 +455,42 @@ export function sucheAblauf(modell, regeln, {
   };
 
   const anfang = Int32Array.from(fragen, (frage) => (1 << frage.length) - 1);
-  if (!folgere(wurzel, anfang)) return { zeiten: null, griffe: [], bewiesen: true, knoten: 0 };
+  if (!folgere(wurzel, anfang)) return unmoeglich;
   aktiv = aktiv.filter((i) => anfang[i] > 0);
-  const ergebnis = suche(wurzel, anfang);
-  if (!ergebnis) return { zeiten: null, griffe: [], bewiesen: !abgebrochen, knoten };
-  const { D, stand } = ergebnis;
-  return {
-    zeiten: new Map(abschnitte.map((s) => [s.id, zeit(D, s)])),
-    griffe: griffe.map((g) => {
-      const { von, bis } = griffEintrag(D, g);
-      const unterbrochen = arbeiten.find((s) => griffFragen.get(s.id).some((i) => stand[i] === INNEN && griffNummern.get(g).includes(i)));
-      return { abschnitt: g.abschnitt.id, art: g.art, griff: g.griff, von, bis, unterbricht: unterbrochen?.id ?? null };
-    }),
-    bewiesen: false,
-    knoten,
+  return (welche = 0, hoechstens = KNOTEN_MAX) => {
+    variante = welche;
+    knotenMax = hoechstens;
+    knoten = 0;
+    abgebrochen = false;
+    const ergebnis = suche(wurzel.slice(), anfang.slice());
+    if (!ergebnis) return { zeiten: null, griffe: [], bewiesen: !abgebrochen, knoten };
+    const { D, stand } = ergebnis;
+    return {
+      zeiten: new Map(abschnitte.map((s) => [s.id, zeit(D, s)])),
+      griffe: griffe.map((g) => {
+        const { von, bis } = griffEintrag(D, g);
+        const unterbrochen = arbeiten.find((s) => griffFragen.get(s.id).some((i) => stand[i] === INNEN && griffNummern.get(g).includes(i)));
+        return { abschnitt: g.abschnitt.id, art: g.art, griff: g.griff, von, bis, unterbricht: unterbrochen?.id ?? null };
+      }),
+      bewiesen: false,
+      knoten,
+    };
   };
+}
+
+/**
+ * Wie sucheAblauf, aber mit mehreren kurzen Anläufen in anderer Reihenfolge: Eine Suche, die sich früh falsch
+ * entschieden hat, kommt da auch mit viel Zeit nicht heraus, ein neuer Anlauf oft sofort. Findet keiner einen
+ * Plan, geht mit `gruendlich` ein letzter Anlauf lange durch, denn nur so lässt sich beweisen, dass es keinen gibt.
+ */
+export function sucheInAnlaeufen(modell, regeln, { anlaeufe = ANLAEUFE, gruendlich = false, ...optionen } = {}) {
+  const versuche = bereiteSuche(modell, regeln, optionen);
+  let knoten = 0;
+  for (let variante = 0; variante < anlaeufe + (gruendlich ? 1 : 0); variante++) {
+    const letzter = variante === anlaeufe;
+    const ergebnis = versuche(letzter ? 0 : variante, letzter ? KNOTEN_MAX : KNOTEN_JE_ANLAUF);
+    knoten += ergebnis.knoten;
+    if (ergebnis.zeiten || ergebnis.bewiesen) return { ...ergebnis, knoten };
+  }
+  return { zeiten: null, griffe: [], bewiesen: false, knoten };
 }
