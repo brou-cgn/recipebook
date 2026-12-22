@@ -20,7 +20,7 @@ gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 gemergt; Paket 1
 PR #3929 gemergt; Paket 10, PR 2: verlinkte Rezepte und „am Vortag kochen“ im Planer:
 PR #3931 gemergt; Paket 10, PR 2b: Vorgekochtes hält 36 Stunden:
 PR #3934 gemergt; Paket 10, PR 3: Knopf „Ablauf planen“ und Ansicht:
-Branch `claude/tender-lovelace-eu6dxk` (noch kein PR)).
+PR #3937 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -644,7 +644,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Paket 10, PR 1 | Uhrzeit je Gang (`src/utils/ablauf/gangZeiten.js`, `src/components/GangZeiten.js`), Vorschlag aus dem Event, Firestore-Regel für `gangZeiten`; Uhrzeiten auch für Leser und Gäste | PR #3929 gemergt 22.12.2026 (Merge b89d439), Deploy-Lauf 2292 erfolgreich |
 | Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten (`verlinkt`), „am Vortag kochen“ (`vortag`), beides auch in Prüfer, Begründung und Auswegen; längere Anläufe in der gründlichen Suche. Noch ohne Oberfläche | PR #3931 gemergt 22.12.2026 (Merge d2c4fab), Deploy-Lauf 2293 erfolgreich |
 | Paket 10, PR 2b | Vorgekochtes darf 36 statt 24 Stunden gekühlt warten, mit Rohem weiter 24 (`vorherMinuten`, `vorherRohMinuten`, `rohIstDrin`) | PR #3934 gemergt 22.12.2026 (Merge 803e879), Deploy-Lauf 2297 erfolgreich |
-| Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | Branch `claude/tender-lovelace-eu6dxk` (noch kein PR) |
+| Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | PR #3937 (offen, noch nicht gemergt; Branch `claude/tender-lovelace-eu6dxk`) |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers am Gerät | offen |
