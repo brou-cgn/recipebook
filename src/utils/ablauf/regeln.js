@@ -34,8 +34,10 @@ export const STANDARD_REGELN = {
   // Geht es sonst nicht auf, darf ein Ergebnis so viele Minuten länger warten als im Profil, mit Hinweis.
   // Nie über die Grenze der Lebensmittelsicherheit (src/utils/ablaufprofil/sicherheit.js).
   warteToleranzMinuten: 5,
-  // Vorher zubereitet (`vorher` am Gericht) darf gekühlt so lange warten, was im Profil als `vorab` steht.
-  vorherMinuten: 24 * 60,
+  // Vorher zubereitet (`vorher` oder `vortag` am Gericht) darf gekühlt so lange warten, was im Profil als `vorab`
+  // steht. Kürzer, solange rohes Ei, Hack, Geflügel oder roher Fisch darin steckt (rohIstDrin in sicherheit.js).
+  vorherMinuten: 36 * 60,
+  vorherRohMinuten: 24 * 60,
   // Weiter schiebt der Ausweg „Gang später“ nicht.
   spaeterHoechstensMinuten: 60,
   // Nach jeder Handarbeit bleibt so viel Luft, als Anteil ihrer Dauer. Passt das nicht überall, bleibt der Puffer

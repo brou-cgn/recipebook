@@ -97,6 +97,17 @@ describe('Gegenproben mit verlinkten Rezepten und Vortag', () => {
     expect(mit('pizzateig.t5', schiebe(-90))).toContain('warten');
   });
 
+  it('merkt, wenn etwas mit rohem Ei länger als 24 Stunden im Kühlschrank liegt', () => {
+    const vorgekocht = (empfindlich) => {
+      const speise = gericht('speise', [ab('a', 'Rühren', 10, 'hand', [], 0, { vorab: true, empfindlich }), ab('b', 'Anrichten', 5, 'hand', ['a'], 5)]);
+      const zeile = (abschnitt, von, bis) => ({ art: 'abschnitt', gang: 'g', gericht: 'speise', abschnitt, von, bis, puffer: 0 });
+      const zeilen = [zeile('a', uhr('15:00') - 1440, uhr('15:10') - 1440), zeile('b', uhr('19:55'), uhr('20:00'))];
+      return pruefePlan({ gaenge: [{ id: 'g', art: 'dessert', beginn: uhr('20:00'), gerichte: [{ ...speise, vortag: true }] }], zeilen, hinweise: [{ art: 'kalt_stellen', gang: 'g', gericht: 'speise', abschnitt: 'a', minuten: 1725 }] });
+    };
+    expect(vorgekocht([])).toEqual([]);
+    expect(regelnIn(vorgekocht(['ei']))).toEqual(['warten']);
+  });
+
   it('merkt, wenn etwas nicht am Vortag fertig ist', () => {
     expect(mit(null, null, { verlinkt: verlinkt.map((x) => ({ ...x, vortag: x.id === 'pizzasauce' })) })).toEqual(['vortag']);
   });

@@ -3,7 +3,7 @@
  * Portionen, Wartegrenzen, Griffe und die Zeiten, in denen niemand in der Küche stehen soll.
  */
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
-import { sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
+import { rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
 import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, VORHEIZ_REGEL } from './regeln';
 
 const TAG = 1440;
@@ -153,6 +153,7 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
   const profil = gericht.abschnitte;
   const davor = vorgaenger(profil);
   const grenzen = sicherheitsGrenzen(profil);
+  const roh = rohIstDrin(profil);
   const gebraucht = new Set(profil.flatMap((abschnitt) => abschnitt.nach));
   const schluessel = (id) => `${praefix}.${id}`; // dasselbe Rezept darf in zwei Gängen stehen
   const abschnitte = profil.map((abschnitt) => {
@@ -160,7 +161,8 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
     const person = abschnitt.haende || abschnitt.betreuung === 'dauernd';
     const grenze = grenzen[abschnitt.id];
     // Vorher zubereitet und kalt gestellt zählt die Grenze für Ungekühltes nicht.
-    const warten = (gericht.vorher || gericht.vortag) && abschnitt.vorab ? Math.max(abschnitt.wartetHoechstens, regeln.vorherMinuten) : abschnitt.wartetHoechstens;
+    const gekuehlt = roh[abschnitt.id] ? regeln.vorherRohMinuten : regeln.vorherMinuten;
+    const warten = (gericht.vorher || gericht.vortag) && abschnitt.vorab ? Math.max(abschnitt.wartetHoechstens, gekuehlt) : abschnitt.wartetHoechstens;
     const locker = warten + regeln.warteToleranzMinuten;
     return {
       id: schluessel(abschnitt.id),
