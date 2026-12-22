@@ -6,7 +6,7 @@
  */
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { ablaufInputHash, geltenderTeil, hatFehlversuch } from './hash';
+import { ablaufInputHash, geltenderTeil } from './hash';
 
 /**
  * @param {string} recipeId
@@ -20,17 +20,15 @@ export async function ladeAblaufprofil(recipeId) {
 /**
  * Was für den heutigen Stand jedes Rezepts gilt. Löst nie eine Schätzung aus.
  * @param {Array<Object>} rezepte
- * @returns {Promise<{profile: Map<string, {teil: ('autor'|'ki'), abschnitte: Array<object>}>, fehlversuche: Set<string>}>}
- *   ohne Eintrag in `profile`: noch nicht geschätzt oder seither geändert; `fehlversuche`: Schätzung war unbrauchbar
+ * @returns {Promise<Map<string, {teil: ('autor'|'ki'), abschnitte: Array<object>}>>} ohne Eintrag: noch nicht geschätzt,
+ *   seither geändert oder eine unbrauchbare Schätzung. Ob sich ein neuer Versuch lohnt, weiß nur die Function.
  */
 export async function ladeGeltendeProfile(rezepte) {
   const profile = new Map();
-  const fehlversuche = new Set();
   await Promise.all(rezepte.map(async (rezept) => {
     const [dokument, inputHash] = await Promise.all([ladeAblaufprofil(rezept.id), ablaufInputHash(rezept)]);
     const teil = geltenderTeil(dokument, inputHash);
     if (teil) profile.set(rezept.id, { teil, abschnitte: dokument[teil].abschnitte });
-    else if (hatFehlversuch(dokument, inputHash)) fehlversuche.add(rezept.id);
   }));
-  return { profile, fehlversuche };
+  return profile;
 }

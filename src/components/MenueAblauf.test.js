@@ -94,9 +94,7 @@ describe('Ablauf des Abends am Menü', () => {
     saveMenuAblauf.mockResolvedValue();
     saveMenuGangZeiten.mockResolvedValue();
     setzeProfile('a', 'b');
-    ladeGeltendeProfile.mockImplementation(async (rezepte) => ({
-      profile: new Map([...profile].filter(([id]) => rezepte.some((r) => r.id === id))), fehlversuche: new Set(),
-    }));
+    ladeGeltendeProfile.mockImplementation(async (rezepte) => new Map([...profile].filter(([id]) => rezepte.some((r) => r.id === id))));
     breite(1200);
   });
   afterEach(() => {
@@ -207,12 +205,26 @@ describe('Ablauf des Abends am Menü', () => {
       expect(saveMenuAblauf).not.toHaveBeenCalled();
     });
 
-    it('was die KI schon einmal nicht konnte, bietet sie nicht noch einmal an', async () => {
+    it.each([
+      ['unbrauchbar', 'kiUngueltig'],
+      ['schon früher gescheitert, ohne neue Chance', 'fehlversuch'],
+    ])('Schätzung %s: danach bleibt nur „Ohne dieses Rezept planen“', async (_was, grund) => {
       setzeProfile('a');
-      ladeGeltendeProfile.mockImplementation(async () => ({ profile, fehlversuche: new Set(['b']) }));
+      schaetzeAblaufprofile.mockResolvedValue({ profile: {}, uebersprungen: [], fehlgeschlagen: ['b'], fehlerGruende: { b: grund } });
       await zeige();
       await tippe('Ablauf planen');
+      await screen.findByText('Für ein Rezept fehlt noch der Ablauf');
+      await tippe('Ablauf schätzen');
       expect(await screen.findByText('Diese Rezepte lassen sich gerade nicht einschätzen. Du kannst ohne sie planen.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /schätzen/ })).not.toBeInTheDocument();
+      expect(knopf('Ohne dieses Rezept planen')).toBeInTheDocument();
+    });
+
+    it('ein Rezept ohne Schritte bietet sie gar nicht erst zum Schätzen an', async () => {
+      setzeProfile('a');
+      await zeige(menu, { recipes: [recipes[0], { ...recipes[1], steps: [] }] });
+      await tippe('Ablauf planen');
+      await screen.findByText('Für ein Rezept fehlt noch der Ablauf');
       expect(screen.queryByRole('button', { name: /schätzen/ })).not.toBeInTheDocument();
     });
   });

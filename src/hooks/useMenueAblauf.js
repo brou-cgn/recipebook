@@ -20,8 +20,12 @@ import { inBloecken } from '../utils/weinbegleitung/menue';
 
 /** generateAblaufprofile nimmt bis zu 20 Rezepte; kleinere Blöcke zeigen früher einen Fortschritt. */
 const REZEPTE_JE_AUFRUF = 4;
-/** Diese Gründe ändert kein zweiter Versuch, nur eine Änderung am Rezept. */
-const AUSSICHTSLOS = ['keineSchritte', 'fehlversuch'];
+/**
+ * Diese Gründe ändert kein zweiter Versuch, nur eine Änderung am Rezept. Einen Fehlversuch von früher sieht die Ansicht
+ * nicht vorher: Ob er unter den heutigen Regeln eine neue Chance hat, entscheidet die Function. Lehnt sie ab, antwortet
+ * sie mit `fehlversuch`, ohne die KI zu fragen.
+ */
+const AUSSICHTSLOS = ['keineSchritte', 'fehlversuch', 'kiUngueltig'];
 
 const alsMap = (profile) => new Map(Object.entries(profile || {})
   .filter(([, profil]) => Array.isArray(profil?.abschnitte) && profil.abschnitte.length > 0));
@@ -77,7 +81,7 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
         if (passt && offenAnsicht && darfPlanen && plan.berechnetAm !== frischRef.current) {
           const ids = Object.keys(plan.rezepte);
           const nachId = new Map(recipes.map((rezept) => [rezept.id, rezept]));
-          const { profile } = await ladeGeltendeProfile(ids.map((id) => nachId.get(id)).filter(Boolean));
+          const profile = await ladeGeltendeProfile(ids.map((id) => nachId.get(id)).filter(Boolean));
           passt = plan.profilHash === await profilHash(ids, profile);
         }
         if (!abgebrochen) setVeraltet(!passt);
@@ -152,11 +156,9 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
       ...gaenge.flatMap((gang) => gang.gerichte),
       ...verlinkteRezepte(gaenge, recipes),
     ].filter(({ rezept }) => rezept).map(({ rezept }) => [rezept.id, rezept]));
-    const { profile, fehlversuche } = await ladeGeltendeProfile([...rezepte.values()]);
-    const gruende = new Map([...rezepte.values()].flatMap((rezept) => {
-      if (nummerierteSchritte(rezept).length === 0) return [[rezept.id, 'keineSchritte']];
-      return fehlversuche.has(rezept.id) ? [[rezept.id, 'fehlversuch']] : [];
-    }));
+    const profile = await ladeGeltendeProfile([...rezepte.values()]);
+    const gruende = new Map([...rezepte.values()].filter((rezept) => nummerierteSchritte(rezept).length === 0)
+      .map((rezept) => [rezept.id, 'keineSchritte']));
     return { profile, gruende };
   }, [recipes]);
 

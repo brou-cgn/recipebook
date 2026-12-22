@@ -34,12 +34,11 @@ describe('ladeGeltendeProfile', () => {
   afterEach(() => { Object.defineProperty(global, 'crypto', { configurable: true, writable: true, value: crypto }); });
 
   it('nimmt den bestätigten Ablauf vor dem geschätzten und lässt Überholtes weg', async () => {
-    const { profile, fehlversuche } = await ladeGeltendeProfile(rezepte);
+    const profile = await ladeGeltendeProfile(rezepte);
     expect([...profile]).toEqual([
       ['autor', { teil: 'autor', abschnitte: abschnitte('bestätigt') }],
       ['ki', { teil: 'ki', abschnitte: abschnitte('geschätzt') }],
     ]);
-    expect([...fehlversuche]).toEqual(['fehlversuch']);
   });
 
   it('meldet einen Lesefehler, statt Rezepte als „ohne Ablauf“ auszugeben', async () => {
