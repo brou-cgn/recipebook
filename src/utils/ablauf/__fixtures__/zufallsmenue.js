@@ -82,7 +82,7 @@ const VERLINKT = {
 };
 
 /** Wiederholbarer Zufall (mulberry32) */
-function zufall(start) {
+export function zufall(start) {
   let zahl = start >>> 0;
   return () => {
     zahl = (zahl + 0x6d2b79f5) >>> 0;

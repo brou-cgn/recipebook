@@ -1,0 +1,241 @@
+/**
+ * Ändert einen fertigen Plan so wenig wie möglich (Kalender im Abendplaner, Tracker docs/vorhaben/abendplaner.md): Was
+ * jemand selbst auf eine Uhrzeit legt (`fest`, `ereignisse`), beginnt genau dann. Alles andere bleibt, wo es war, und
+ * rückt nur, so weit es muss. Dieselbe Suche und derselbe Prüfer wie in planer.js.
+ *
+ * Der bisherige Plan darf auch der am Menü gespeicherte sein (menuePlan.js): Gelesen werden nur seine Abschnitte, das
+ * Aufwärmen, die Ereignisse und die Hinweise. Er muss aus denselben Gerichten und Profilen stammen wie die Eingabe.
+ */
+import { baueModell } from './modell';
+import { schreibePlan } from './planer';
+import { regelnMit } from './regeln';
+import { sucheInAnlaeufen } from './suche';
+
+/** So viele Minuten dürfen andere Schritte mitrücken; die kleinste Weite, mit der es aufgeht, gilt. */
+const WEITEN = [0, 10, 30, 90, 240];
+const ANLAEUFE = 2;
+// Das Budget zählt Entscheidungen statt Sekunden, damit jedes Gerät dasselbe findet; jeder Aufbau kostet so viel wie zehn.
+const KNOTEN_AENDERN = 6000;
+const KNOTEN_AUFBAU = 10;
+const TAG = 24 * 60;
+
+export const schluessel = ({ gang, gericht, abschnitt }) => `${gang}|${gericht}|${abschnitt}`;
+/** Ist dieser Abschnitt gemeint? `wen`: ein Schritt { gang, gericht, abschnitt } oder ein Ereignis { ereignis: id } */
+export const istDas = (s, wen) => !s.waermt && !s.mit && (wen.ereignis ? s.ereignis === wen.ereignis : !s.ereignis && schluessel(s) === schluessel(wen));
+
+/** Was der bisherige Plan über jeden Schritt sagt, je `schluessel`, und über jedes Ereignis, je id */
+export function liesPlan({ zeilen, hinweise = [] }) {
+  const mitHinweis = (art) => new Set(hinweise.filter((hinweis) => hinweis.art === art).map(schluessel));
+  return {
+    schritte: new Map(zeilen.filter((zeile) => zeile.art === 'abschnitt').map((zeile) => [schluessel(zeile), zeile])),
+    ereignisse: new Map(zeilen.filter((zeile) => zeile.art === 'ereignis').map((zeile) => [zeile.ereignis, zeile])),
+    aufgewaermt: zeilen.filter((zeile) => zeile.art === 'aufwaermen'),
+    folie: mitHinweis('folie'),
+    laenger: mitHinweis('warten'),
+    vorarbeitFertig: hinweise.some(({ art }) => art === 'vorarbeit_fertig'),
+  };
+}
+
+/** Alles, was mit diesen Abschnitten zusammenhängt: davor und danach, auch über verlinkte Rezepte. */
+function verwandte(abschnitte, ids) {
+  const nachbarn = new Map(abschnitte.map((s) => [s.id, new Set(s.nach)]));
+  for (const s of abschnitte) for (const id of s.nach) nachbarn.get(id).add(s.id);
+  const dabei = new Set(ids);
+  for (const id of dabei) for (const nachbar of nachbarn.get(id)) dabei.add(nachbar);
+  return dabei;
+}
+
+/** Aufgewärmt wird wie im bisherigen Plan; für die Schritte in `anders` genau umgekehrt. */
+export function modellZumPlan(eingabe, regeln, alt, anders = new Set()) {
+  const bisher = new Set(alt.aufgewaermt.map(schluessel));
+  const aufwaermen = (s) => (bisher.has(schluessel(s)) !== anders.has(schluessel(s)) ? 'immer' : 'warm');
+  return baueModell(eingabe, regeln, { aufwaermen });
+}
+
+/**
+ * Wo ändert sich durch die neue Uhrzeit, ob etwas aufgewärmt werden muss? Wer die Suppe auf den Mittag zieht, stellt sie kalt;
+ * wer sie erst kurz vor dem Essen kocht, braucht den Topf nicht noch einmal.
+ */
+function andersAufwaermen(eingabe, regeln, alt, vorschlag) {
+  const { abschnitte } = baueModell(eingabe, regeln, { aufwaermen: 'offen' });
+  const bisher = new Set(alt.aufgewaermt.map(schluessel));
+  const war = (s) => alt.schritte.get(schluessel(s));
+  const beginn = (s) => {
+    if (vorschlag && istDas(s, vorschlag.wen)) return vorschlag.von;
+    return Number.isFinite(s.fest) ? s.fest : war(s)?.von ?? NaN;
+  };
+  return new Set(abschnitte.filter((s) => {
+    if (!s.heissWeiter || !war(s)) return false;
+    const verarbeiter = abschnitte.filter((x) => x.nach.includes(s.id) && x.geraet === 'keins');
+    if (![s, ...verarbeiter].some((x) => beginn(x) !== war(x)?.von)) return false;
+    const { von, bis, puffer = 0 } = war(s);
+    const steht = Math.max(...verarbeiter.map(beginn), s.serviert ?? -Infinity) - (beginn(s) + bis - von + puffer);
+    return steht > regeln.stufenMinuten.kurz !== bisher.has(schluessel(s));
+  }).map(schluessel));
+}
+
+/**
+ * Die Aufgabe „bleib möglichst stehen“: Jeder Schritt weiß, wann er bisher dran war (`war`), und darf nur so weit davon weg,
+ * wie die Suche es ihm erlaubt.
+ * @param {object} optionen
+ * @param {number|null} optionen.jetzt - was davor begonnen hat, bleibt stehen, und nichts anderes rückt in die Vergangenheit
+ * @param {{knoten: number}} optionen.vorrat - so viele Entscheidungen bleiben noch, wird kleiner
+ * @param {Set<string>} [optionen.anders] - siehe modellZumPlan
+ * @param {?{wen: object, von: number}} [optionen.vorschlag] - diesen einen legt nicht der Mensch, sondern die Rechnung auf
+ *   `von`: Für ihn gelten Nacht und Essenszeit weiter
+ */
+function bereiteAenderung(eingabe, regeln, alt, { jetzt, vorrat, anders, vorschlag = null }) {
+  const modell = modellZumPlan(eingabe, regeln, alt, anders);
+  const probe = vorschlag && modell.abschnitte.find((s) => istDas(s, vorschlag.wen));
+  /** Beginn, wenn er nicht mehr zur Wahl steht */
+  const gesetzt = (s) => (s === probe ? vorschlag.von : s.fest);
+  const steht = (s) => Number.isFinite(gesetzt(s));
+  const danach = (s) => modell.abschnitte.filter((x) => x.nach.includes(s.id));
+  const war = new Map();
+  for (const s of modell.abschnitte) {
+    if (s.ereignis) war.set(s.id, s.mit ? undefined : alt.ereignisse.get(s.ereignis));
+    else if (!s.waermt) war.set(s.id, alt.schritte.get(schluessel(s)));
+  }
+  for (const s of modell.abschnitte.filter((x) => x.waermt)) {
+    // Dasselbe kann mehrmals aufgewärmt werden, jedes Mal kurz bevor es jemand braucht.
+    const gebraucht = Math.min(s.serviert ?? Infinity, ...danach(s).map((x) => war.get(x.id)?.von ?? Infinity));
+    const zeilen = alt.aufgewaermt.filter((zeile) => schluessel(zeile) === schluessel(s) && zeile.bis <= gebraucht);
+    war.set(s.id, zeilen[zeilen.length - 1]);
+  }
+
+  // Wer weit verschiebt, nimmt mit, was dazugehört: Dessert ab 10 Uhr heißt auch Sirup ab 9 Uhr.
+  const neu = modell.abschnitte.filter((s) => !s.mit && steht(s) && war.get(s.id)?.von !== gesetzt(s));
+  const zusatz = new Map();
+  for (const s of neu.filter((x) => war.get(x.id))) {
+    const minuten = Math.abs(war.get(s.id).von - gesetzt(s));
+    for (const id of verwandte(modell.abschnitte, [s.id])) zusatz.set(id, Math.max(zusatz.get(id) ?? 0, minuten));
+  }
+
+  const fruehestens = jetzt ?? -Infinity;
+  const beweglich = modell.abschnitte.filter((s) => war.get(s.id) && !steht(s) && war.get(s.id).von >= fruehestens);
+  const fenster = (s, weite) => {
+    if (steht(s)) return [gesetzt(s), gesetzt(s)];
+    const zeile = war.get(s.id);
+    if (!zeile) return null;
+    if (!beweglich.includes(s)) return [zeile.von, zeile.von];
+    return [Math.max(zeile.von - weite(s), fruehestens), zeile.von + weite(s)];
+  };
+  const puffer = (s) => war.get(s.id)?.puffer ?? 0;
+  /** Ohne Puffer wartet ein Ergebnis auf dem Papier länger; so viel davon braucht es, damit das erlaubt bleibt. */
+  const mindestPuffer = (s) => {
+    if (!puffer(s)) return 0;
+    const beginn = (x) => (steht(x) ? gesetzt(x) : war.get(x.id)?.von);
+    const { von, bis } = war.get(s.id);
+    const gebraucht = Math.max(...[...danach(s).map(beginn), s.serviert].filter(Number.isFinite));
+    return Math.min(puffer(s), Math.max(0, gebraucht - (beginn(s) + bis - von) - s.warten));
+  };
+  const nummern = (wahl) => modell.abschnitte.filter(wahl).map((s) => s.id);
+  const pufferNach = (minutenVon) => new Map(modell.abschnitte.map((s) => [s.id, minutenVon(s)]).filter(([, minuten]) => minuten > 0));
+  const wieBisher = {
+    vorarbeit: alt.vorarbeitFertig,
+    folie: nummern((s) => alt.folie.has(schluessel(s))),
+    locker: nummern((s) => alt.laenger.has(schluessel(s))),
+    puffer: pufferNach(puffer),
+  };
+  const wenigPuffer = { ...wieBisher, puffer: pufferNach(mindestPuffer) };
+  const locker = { ...wenigPuffer, vorarbeit: false, folie: nummern((s) => s.folieMoeglich), locker: nummern((s) => s.wartenLocker > s.warten) };
+
+  /** @returns {?object} Lösung für schreibePlan; null, wenn er keine findet */
+  const suche = (weite, art, { anlaeufe = 1, ohne = [] } = {}) => {
+    if (vorrat.knoten <= 0) return null;
+    const abschnitte = modell.abschnitte.map((s) => ({ ...s, fenster: fenster(s, weite) }));
+    const ergebnis = sucheInAnlaeufen({ ...modell, abschnitte }, regeln, {
+      folie: new Set(art.folie), locker: new Set(art.locker), vorarbeit: art.vorarbeit, puffer: art.puffer, ohne: new Set(ohne), anlaeufe,
+    });
+    vorrat.knoten -= ergebnis.knoten + KNOTEN_AUFBAU;
+    return ergebnis.zeiten && { ...ergebnis, ...art };
+  };
+  /** So weit darf ein Schritt weg, wenn alle anderen `weite` Minuten rücken dürfen */
+  const grenze = (weite) => (s) => weite + (zusatz.get(s.id) ?? 0);
+  return {
+    modell,
+    beweglich,
+    wieBisher,
+    suche,
+    grenze,
+    /** Ginge es mit allen Zugeständnissen? `ohne`: Regeln, die dafür nicht gelten (REGEL_ARTEN) */
+    geht: (weite, ohne) => suche(grenze(weite), locker, { ohne }) !== null,
+    /** Zuerst weit weg vom Verschobenen, zuletzt, was dazugehört */
+    vonFernNachNah: (liste) => {
+      const naehe = (s) => (zusatz.get(s.id) > 0 ? -TAG : 0) + Math.min(TAG, ...neu.map((x) => Math.abs(war.get(s.id).von - gesetzt(x))));
+      return [...liste].sort((a, b) => naehe(b) - naehe(a));
+    },
+    /** Womit gerechnet wird, vom bisherigen Plan zu immer mehr Zugeständnissen */
+    arten: [wieBisher, wenigPuffer, ...(alt.vorarbeitFertig ? [{ ...wenigPuffer, vorarbeit: false }] : []), locker],
+  };
+}
+
+/** Einmal so aufgewärmt, wie es zur neuen Uhrzeit passt, und einmal wie bisher; `optionen`: siehe bereiteAenderung */
+export function bereiteAenderungen(eingabe, regeln, alt, optionen) {
+  const anders = andersAufwaermen(eingabe, regeln, alt, optionen.vorschlag);
+  return [...(anders.size > 0 ? [anders] : []), new Set()].map((wer) => bereiteAenderung(eingabe, regeln, alt, { ...optionen, anders: wer }));
+}
+
+/** Probiert die ganze Liste und teilt sie, solange es nicht geht, bis klar ist, woran es liegt. */
+function teile(liste, geht) {
+  if (liste.length === 0 || geht(liste) || liste.length === 1) return;
+  const mitte = Math.ceil(liste.length / 2);
+  teile(liste.slice(0, mitte), geht);
+  teile(liste.slice(mitte), geht);
+}
+
+/** Macht eine Lösung kleiner: Was am alten Platz bleiben kann, bleibt dort, wer rücken muss, rückt wenig, und der Puffer kommt zurück. */
+function zieheZurueck({ beweglich, wieBisher, suche, grenze, vonFernNachNah }, loesung, art, weite) {
+  const weit = grenze(weite);
+  const bleibt = new Set();
+  let beste = loesung;
+  let anteil = 1;
+  let { puffer } = art;
+  const versuche = ({ dazu = [], neuerAnteil = anteil, neuerPuffer = puffer }) => {
+    const neu = suche((s) => (bleibt.has(s) || dazu.includes(s) ? 0 : Math.round(neuerAnteil * weit(s))), { ...art, puffer: neuerPuffer });
+    if (!neu) return false;
+    beste = neu;
+    dazu.forEach((s) => bleibt.add(s));
+    anteil = neuerAnteil;
+    puffer = neuerPuffer;
+    return true;
+  };
+  teile(vonFernNachNah(beweglich.filter((s) => weit(s) > 0)), (dazu) => versuche({ dazu }));
+  for (let schritt = 0.5; schritt >= 0.125 && beweglich.some((s) => weit(s) > 0 && !bleibt.has(s)); schritt /= 2) versuche({ neuerAnteil: anteil - schritt });
+  teile([...wieBisher.puffer].filter(([id, minuten]) => minuten > (puffer.get(id) ?? 0)), (liste) => versuche({ neuerPuffer: new Map([...puffer, ...liste]) }));
+  return beste;
+}
+
+/**
+ * Vom bisherigen Plan zu immer mehr Zugeständnissen, bis die Änderung aufgeht und der Prüfer nichts findet.
+ * @param {object} optionen - siehe bereiteAenderung
+ * @returns {?{zeilen: Array<object>, hinweise: Array<object>}}
+ */
+export function rechneAenderung(eingabe, regeln, alt, { vorrat = { knoten: KNOTEN_AENDERN }, ...optionen }) {
+  const aufgaben = bereiteAenderungen(eingabe, regeln, alt, { ...optionen, vorrat });
+  for (const weite of WEITEN) {
+    for (const aufgabe of aufgaben) {
+      for (const art of aufgabe.arten) {
+        const loesung = aufgabe.suche(aufgabe.grenze(weite), art, { anlaeufe: ANLAEUFE });
+        if (!loesung) continue;
+        const { verstoesse, ...plan } = schreibePlan(eingabe, regeln, aufgabe.modell, zieheZurueck(aufgabe, loesung, art, weite));
+        if (verstoesse.length === 0) return plan;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * @param {object} eingabe - wie bei planeAblauf; in `fest` und `ereignisse` steht schon, was neu gelten soll
+ * @param {{zeilen: Array<object>, hinweise: Array<object>}} bisher - der Plan, der geändert wird
+ * @param {{jetzt?: ?number}} [optionen] - `jetzt` in den Minuten des Planers: Was davor begonnen hat, bleibt stehen
+ * @returns {{ok: true, zeilen: Array<object>, hinweise: Array<object>}|{ok: false, fehler?: string}}
+ */
+export function aendereAblauf(eingabe, bisher, { jetzt = null } = {}) {
+  const regeln = regelnMit(eingabe.regeln);
+  const { fehler } = baueModell(eingabe, regeln);
+  if (fehler) return { ok: false, fehler };
+  const plan = rechneAenderung(eingabe, regeln, liesPlan(bisher), { jetzt });
+  return plan ? { ok: true, ...plan } : { ok: false };
+}

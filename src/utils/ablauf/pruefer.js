@@ -14,13 +14,16 @@ const summe = (liste, wert) => liste.reduce((zahl, eintrag) => zahl + wert(eintr
 const momente = (eintraege) => eintraege.map((x) => eintraege.filter((y) => y.von <= x.von && x.von < y.bis));
 
 /**
- * @param {{gaenge: Array, verlinkt?: Array, regeln?: object, fruehestens?: number, zeilen: Array, hinweise?: Array}} plan
- * @returns {Array<{regel: string, gang?: string, gericht?: string, abschnitt?: string}>} Verstöße, leer = gültig
+ * @param {{gaenge: Array, verlinkt?: Array, regeln?: object, fruehestens?: number, fest?: Array, ereignisse?: Array,
+ *   zeilen: Array, hinweise?: Array}} plan - `fest` und `ereignisse` wie bei planeAblauf
+ * @returns {Array<{regel: string, gang?: string, gericht?: string, abschnitt?: string, ereignis?: string}>} Verstöße, leer = gültig
  */
-export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehestens, zeilen, hinweise = [] }) {
+export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehestens, fest = [], ereignisse = [], zeilen: alleZeilen, hinweise = [] }) {
   const regeln = regelnMit(abweichend);
   const verstoesse = [];
-  const melde = (regel, x = {}) => verstoesse.push({ regel, gang: x.gang, gericht: x.gericht, abschnitt: x.abschnitt });
+  const melde = (regel, x = {}) => verstoesse.push({ regel, gang: x.gang, gericht: x.gericht, abschnitt: x.abschnitt, ...(x.ereignis ? { ereignis: x.ereignis } : {}) });
+  const zeilen = alleZeilen.filter((zeile) => zeile.art !== 'ereignis');
+  const ereignisZeilen = alleZeilen.filter((zeile) => zeile.art === 'ereignis');
   const gemeldet = (art, x) => hinweise.some((h) => h.art === art && h.gang === x.gang && h.gericht === x.gericht && h.abschnitt === x.abschnitt);
 
   // --- Jede Zeile gehört zu einem Abschnitt aus einem Profil ---
@@ -55,6 +58,20 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     const puffer = treffer[0]?.puffer ?? 0;
     if (!Number.isInteger(puffer) || puffer < 0 || (puffer > 0 && !x.profil.haende)) melde('puffer', x);
     x.frei = treffer[0]?.bis + puffer;
+  }
+  // --- Von Hand Festgelegtes und eigene Ereignisse: jedes einmal und genau dann, wann es stehen soll ---
+  const vonHand = soll.filter((x) => fest.some((f) => gleich(f, x)));
+  for (const x of vonHand) if (x.zeile && x.zeile.von !== fest.find((f) => gleich(f, x)).von) melde('fest', x);
+  const unterbricht = (griff, id) => griff.unterbricht?.ereignis === id;
+  for (const zeile of ereignisZeilen) if (!ereignisse.some(({ id }) => id === zeile.ereignis)) melde('unbekannt', zeile);
+  for (const { id, minuten, personen = 1, von = null, bis = null, unterbrechbar } of ereignisse) {
+    const da = ereignisZeilen.filter((zeile) => zeile.ereignis === id);
+    const griffe = zeilen.filter((zeile) => unterbricht(zeile, id));
+    const passt = da.length === 1 && Number.isInteger(da[0].von) && da[0].personen === personen
+      && da[0].bis - da[0].von === minuten + griffe.length * regeln.griffMinuten
+      && (von === null ? bis === null || da[0].bis <= bis : da[0].von === von)
+      && (griffe.length === 0 || (unterbrechbar && personen === 1));
+    if (!passt) melde('ereignis', { ereignis: id });
   }
   if (verstoesse.length > 0) return verstoesse;
 
@@ -187,22 +204,30 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
   }
 
   // --- Hände ---
-  const arbeiten = soll.filter(bindet).map((x) => ({ ...x.zeile, minuten: minutenFuerPortionen(x.profil, x.gerichtDaten.portionen, x.gerichtDaten.portionenBasis), unterbrechbar: x.profil.haende }));
+  // Ein Ereignis für zwei bindet zwei Leute.
+  const eigenes = ereignisse.flatMap(({ id, minuten, personen = 1, von = null, unterbrechbar }) => (
+    Array(personen).fill({ ...ereignisZeilen.find((zeile) => zeile.ereignis === id), minuten, unterbrechbar, selbstGelegt: von !== null })));
+  const arbeiten = [
+    ...soll.filter(bindet).map((x) => ({ ...x.zeile, minuten: minutenFuerPortionen(x.profil, x.gerichtDaten.portionen, x.gerichtDaten.portionenBasis), unterbrechbar: x.profil.haende })),
+    ...eigenes,
+  ];
+  const selbeArbeit = (a, b) => gleich(a, b) && a.ereignis === b.ereignis;
   for (const griff of griffZeilen) {
     if (!griff.unterbricht) continue;
-    const arbeit = arbeiten.find((x) => gleich(x, griff.unterbricht));
+    const arbeit = arbeiten.find((x) => selbeArbeit(x, griff.unterbricht));
     if (!arbeit?.unterbrechbar || griff.von <= arbeit.von || griff.bis >= arbeit.bis) melde('griff', griff);
-    if (griffZeilen.some((g) => g !== griff && g.unterbricht && gleich(g.unterbricht, griff.unterbricht) && ueberlappt(g, griff))) melde('haende', griff);
+    if (griffZeilen.some((g) => g !== griff && g.unterbricht && selbeArbeit(g.unterbricht, griff.unterbricht) && ueberlappt(g, griff))) melde('haende', griff);
   }
   for (const da of momente([...arbeiten, ...griffZeilen.filter((griff) => !griff.unterbricht)])) {
     if (da.length > regeln.personen) melde('haende', da[0]);
   }
   // Im Puffer darf ein kurzer Griff liegen, aber keine andere Arbeit beginnen.
-  const mitPuffer = soll.filter(bindet).map((x) => ({ ...x.zeile, bis: x.frei }));
+  const mitPuffer = [...soll.filter(bindet).map((x) => ({ ...x.zeile, bis: x.frei })), ...eigenes];
   for (const da of momente(mitPuffer)) if (da.length > regeln.personen) melde('puffer', da[0]);
 
-  // --- Nacht und Tisch ---
-  const handgriffe = [...arbeiten, ...griffZeilen.map((griff) => ({ ...griff, minuten: regeln.griffMinuten }))];
+  // --- Nacht und Tisch, außer jemand hat es selbst dorthin gelegt ---
+  const selbstGelegt = (zeile) => (zeile.ereignis ? zeile.selbstGelegt : !zeile.aufwaermen && vonHand.some((x) => gleich(x, zeile)));
+  const handgriffe = [...arbeiten, ...griffZeilen.map((griff) => ({ ...griff, minuten: regeln.griffMinuten }))].filter((zeile) => !selbstGelegt(zeile));
   const vorheizen = zeilen.filter((zeile) => zeile.art === 'vorheizen');
   const nachts = (minute) => {
     if (minute >= regeln.nachtBis) return false; // ab dem Morgen des Tages gilt keine Nachtruhe mehr
@@ -214,7 +239,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     for (let minute = x.von; minute < x.bis + (x.puffer ?? 0) && !stoert; minute += 1) stoert = nachts(minute);
     if (stoert) melde('nacht', x);
   }
-  for (const x of vorheizen) if (nachts(x.von)) melde('nacht', x);
+  for (const x of vorheizen) if (nachts(x.von) && !selbstGelegt(x)) melde('nacht', x);
   for (const gang of gaenge) {
     const fenster = { von: gang.beginn, bis: gang.beginn + (gang.tischMinuten ?? regeln.tischMinuten[gang.art] ?? regeln.tischMinuten.sonst) };
     const weg = handgriffe.filter((x) => ueberlappt(x, fenster)).sort((a, b) => a.von - b.von);

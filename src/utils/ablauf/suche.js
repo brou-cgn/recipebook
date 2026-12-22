@@ -60,8 +60,11 @@ export function sucheAblauf(modell, regeln, { variante, knotenMax, ...optionen }
   return bereiteSuche(modell, regeln, optionen)(variante, knotenMax);
 }
 
-/** Baut die Aufgabe einmal auf und gibt die Suche zurück; jeder Anlauf beginnt wieder beim selben Stand. */
-function bereiteSuche(modell, regeln, {
+/** Von Hand festgelegt: Ob das in der Nacht oder während des Essens liegt, entscheidet dann der Mensch. */
+const istFest = (s) => Number.isFinite(s.fest);
+
+/** Zeitpunkte und alles, was ohne Entscheidung gilt; `geht` ist false, wenn sich schon das widerspricht. */
+function stelleAuf(modell, regeln, {
   folie = new Set(),
   locker = new Set(),
   puffer = new Map(),
@@ -70,7 +73,7 @@ function bereiteSuche(modell, regeln, {
   stumm = new Set(),
   geduldig = new Set(),
   fremdeGriffe = 0,
-}) {
+} = {}) {
   const { abschnitte } = modell;
   const griffMinuten = regeln.griffMinuten;
   const gilt = (regel) => !ohne.has(regel);
@@ -79,7 +82,6 @@ function bereiteSuche(modell, regeln, {
   const belegung = Object.entries(PLATZ_REGEL)
     .map(([geraet, regel]) => ({ platz: regeln[regel], belegt: gilt(geraet) ? laut.filter((s) => s.geraet === geraet && !folie.has(s.id)) : [] }))
     .filter(({ belegt }) => belegt.length > 0);
-  const eineHand = regeln.personen === 1;
   const dauer = (s) => s.minuten + (puffer.get(s.id) ?? 0);
 
   // --- Zeitpunkte: Beginn jedes Abschnitts; ein eigenes Ende nur, wo ein Griff die Arbeit verlängern kann ---
@@ -114,7 +116,7 @@ function bereiteSuche(modell, regeln, {
     return true;
   };
 
-  // --- Was immer gilt: Reihenfolge, Wartegrenzen, Servieren, Vorlauf ---
+  // --- Was immer gilt: Reihenfolge, Wartegrenzen, Servieren, Vorlauf und was von Hand feststeht ---
   const wurzel = new Int32Array(N * N).fill(UNBEGRENZT);
   for (let i = 0; i < N; i++) wurzel[i * N + i] = 0;
   const immer = [];
@@ -129,9 +131,11 @@ function bereiteSuche(modell, regeln, {
     const e = ende.get(s.id);
     if (e[0] !== a[0]) immer.push(nach(a, e, dauer(s)), nach(e, a, -(dauer(s) + (griffe.length + fremdeGriffe) * griffMinuten)));
     if (s.serviert !== null) immer.push(nach(e, NULLPUNKT, -s.serviert), nach(NULLPUNKT, e, s.serviert - wartet(s)));
-    // Was allein läuft, muss dann nur begonnen haben.
-    if (vorarbeit && istVorarbeit(s)) immer.push(nach(s.person ? e : [a[0], a[1] + griffMinuten], NULLPUNKT, -modell.vorarbeitBis));
+    // Was allein läuft, muss dann nur begonnen haben. Was jemand selbst später legt, hält die übrige Vorarbeit nicht auf.
+    if (vorarbeit && istVorarbeit(s) && !istFest(s)) immer.push(nach(s.person ? e : [a[0], a[1] + griffMinuten], NULLPUNKT, -modell.vorarbeitBis));
     if (s.spaetestens !== null && gilt('vortag')) immer.push(nach(e, NULLPUNKT, -s.spaetestens));
+    for (const [ab, bis] of [istFest(s) && [s.fest, s.fest], s.fenster].filter(Boolean)) immer.push(nach(NULLPUNKT, a, ab), nach(a, NULLPUNKT, -bis));
+    if (s.mit) immer.push(nach(beginn.get(s.mit), a, 0), nach(a, beginn.get(s.mit), 0));
     for (const id of s.nach) immer.push(nach(ende.get(id), a, 0), nach(a, ende.get(id), -wartet(nachId.get(id))));
     if (gilt('vorlauf')) immer.push(nach(NULLPUNKT, a, modell.fruehestens));
     // In einem Teil des Menüs (Begründung) kann das Ziel fehlen, dann gilt die Frist dort nicht.
@@ -141,8 +145,18 @@ function bereiteSuche(modell, regeln, {
   }
   const heiss = belegung.flatMap(({ belegt }) => belegt.filter((s) => s.vorheizen !== null));
   if (gilt('vorlauf')) for (const s of heiss) immer.push(nach(NULLPUNKT, beginn.get(s.id), modell.fruehestens + s.vorheizen));
+  const geht = immer.every((kante) => setze(wurzel, kante));
+  return { gilt, arbeiten, belegung, heiss, griffe, fremdeGriffe, dauer, beginn, ende, N, moeglich, erzwungen, setze, wurzel, geht };
+}
+
+/** Baut die Aufgabe einmal auf und gibt die Suche zurück; jeder Anlauf beginnt wieder beim selben Stand. */
+function bereiteSuche(modell, regeln, optionen) {
+  const { gilt, arbeiten, belegung, heiss, griffe, fremdeGriffe, dauer, beginn, ende, N, moeglich, erzwungen, setze, wurzel, geht } = stelleAuf(modell, regeln, optionen);
   const unmoeglich = () => ({ zeiten: null, griffe: [], bewiesen: true, knoten: 0 });
-  if (!immer.every((kante) => setze(wurzel, kante))) return unmoeglich;
+  if (!geht) return unmoeglich;
+  const { abschnitte } = modell;
+  const griffMinuten = regeln.griffMinuten;
+  const eineHand = regeln.personen === 1;
 
   // --- Streitfragen: Jede Antwort ist eine Liste von Bedingungen ---
   const fragen = [];
@@ -163,10 +177,11 @@ function bereiteSuche(modell, regeln, {
   }
   if (gilt('nacht')) {
     for (const zeit of modell.nacht) {
-      for (const s of arbeiten) fragen.push(ausserhalb(beginn.get(s.id), ende.get(s.id), zeit));
-      for (const g of griffe) fragen.push(ausserhalb(g.punkt, bisGriff(g), zeit));
+      for (const s of arbeiten) if (!istFest(s)) fragen.push(ausserhalb(beginn.get(s.id), ende.get(s.id), zeit));
+      for (const g of griffe) if (!istFest(g.abschnitt)) fragen.push(ausserhalb(g.punkt, bisGriff(g), zeit));
       // Auch einschalten muss jemand – außer das Gerät ist schon heiß.
       for (const s of heiss) {
+        if (istFest(s)) continue;
         const a = beginn.get(s.id);
         const an = [a[0], a[1] - s.vorheizen];
         const schonHeiss = heiss
@@ -178,7 +193,7 @@ function bereiteSuche(modell, regeln, {
   }
   if (gilt('tisch')) {
     for (const zeit of modell.tisch) {
-      for (const s of arbeiten) if (s.minuten > regeln.tischHaendeMinuten) fragen.push(ausserhalb(beginn.get(s.id), ende.get(s.id), zeit));
+      for (const s of arbeiten) if (!istFest(s) && s.minuten > regeln.tischHaendeMinuten) fragen.push(ausserhalb(beginn.get(s.id), ende.get(s.id), zeit));
     }
   }
   const griffFragen = new Map(arbeiten.map((s) => [s.id, []])); // je Arbeit: Nummern der Fragen, welcher Griff sie unterbricht
@@ -451,7 +466,7 @@ function bereiteSuche(modell, regeln, {
   /** Am Tisch: zu viele Minuten Handarbeit ohne Pause dazwischen. */
   const zuLangeWeg = (D) => {
     if (!gilt('tisch')) return null;
-    const alle = [...arbeiten.map((s) => eintrag(D, s)), ...griffe.map((g) => griffEintrag(D, g))];
+    const alle = [...arbeiten.filter((s) => !istFest(s)).map((s) => eintrag(D, s)), ...griffe.filter((g) => !istFest(g.abschnitt)).map((g) => griffEintrag(D, g))];
     for (const tisch of modell.tisch) {
       const dabei = alle.filter((x) => x.von < tisch.bis && x.bis > tisch.von).sort((a, b) => a.von - b.von);
       let gruppe = [];
@@ -570,4 +585,42 @@ export function sucheInAnlaeufen(modell, regeln, { anlaeufe = ANLAEUFE, gruendli
     if (ergebnis.zeiten || ergebnis.bewiesen) return { ...ergebnis, knoten };
   }
   return { zeiten: null, griffe: [], bewiesen: false, knoten };
+}
+
+/**
+ * Frühester und spätester Beginn je Abschnitt: was Reihenfolge, Warten, Servieren, Tisch und Nacht übrig lassen. Hände
+ * und Geräte zählen nicht mit, der wahre Spielraum kann also kleiner sein.
+ * @param {object} optionen - wie bei sucheAblauf, dazu `ausgenommen`: Abschnitte, für die Tisch und Nacht nicht gelten
+ * @returns {?Map<string, {ab: number, bis: number}>} null, wenn sich schon das widerspricht
+ */
+export function spannen(modell, regeln, { ausgenommen = new Set(), ...optionen } = {}) {
+  const { gilt, arbeiten, dauer, beginn, ende, N, setze, wurzel, geht } = stelleAuf(modell, regeln, optionen);
+  if (!geht) return null;
+  const spanne = ({ id }) => {
+    const [punkt, versatz] = beginn.get(id);
+    return { ab: versatz - wurzel[punkt * N], bis: wurzel[punkt] + versatz };
+  };
+  // Liegt ein Ende der Spanne dort, wo niemand in der Küche steht, rückt es an den Rand dieser Zeit.
+  const beweglich = arbeiten.filter((s) => !istFest(s) && !ausgenommen.has(s.id));
+  const zonen = [
+    ...(gilt('tisch') ? modell.tisch.map((zeit) => ({ zeit, wer: beweglich.filter((s) => s.minuten > regeln.tischHaendeMinuten) })) : []),
+    ...(gilt('nacht') ? modell.nacht.map((zeit) => ({ zeit, wer: beweglich })) : []),
+  ];
+  for (let neu = true; neu;) {
+    neu = false;
+    for (const { zeit, wer } of zonen) {
+      for (const s of wer) {
+        const stoert = (von) => von < zeit.bis && von + dauer(s) > zeit.von;
+        if (stoert(spanne(s).bis)) {
+          if (!setze(wurzel, nach(ende.get(s.id), NULLPUNKT, -zeit.von))) return null;
+          neu = true;
+        }
+        if (stoert(spanne(s).ab)) {
+          if (!setze(wurzel, nach(NULLPUNKT, beginn.get(s.id), zeit.bis))) return null;
+          neu = true;
+        }
+      }
+    }
+  }
+  return new Map(modell.abschnitte.map((s) => [s.id, spanne(s)]));
 }
