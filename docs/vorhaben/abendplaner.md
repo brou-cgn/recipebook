@@ -19,7 +19,7 @@ gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927
 gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 gemergt; Paket 10, PR 1: Uhrzeit je Gang:
 PR #3929 gemergt; Paket 10, PR 2: verlinkte Rezepte und „am Vortag kochen“ im Planer:
 PR #3931 gemergt; Paket 10, PR 2b: Vorgekochtes hält 36 Stunden:
-PR #3934 (offen, noch nicht gemergt)).
+PR #3934 gemergt; Paket 6, Formfehler bereinigen statt verwerfen (Regelstand 2): PR #3936 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -55,6 +55,7 @@ entschieden und umgesetzt ist.
 | Verlinkte Rezepte (21.12.2026, Eigentümer: „Verlinkte Rezepte sollen nur im verlinkten Rezept berechnet werden“, dann „Go mit Verknüpfung“) | Eine Zutat `#recipe:<id>:<Titel>` ist ein eigenes Rezept mit eigenem Profil. Seine Zeit zählt im verweisenden Rezept nicht mit, auch nicht ein Schritt wie „nach Anleitung zubereiten“; der gehört in den Abschnitt, der das Ergebnis verwendet. Jeder Abschnitt nennt in `rezepte`, welche verlinkten Rezepte vor seinem Beginn fertig sein müssen; der Code verlangt jedes verlinkte Rezept bei mindestens einem Abschnitt. So zählt der Planer nichts doppelt und kann Unabhängiges parallel legen. `SCHEMA_VERSION` 2: alle älteren Profile gelten nicht mehr, auch bestätigte. Ob die KI die Zeit wirklich weglässt, kann der Code nicht prüfen; das zeigt die Abnahme. |
 | Schärfere Prüfung (21.12.2026, Eigentümer: „Baue alle drei“, Anlass Rehrücken nach Schema 2) | (a) Ein Abschnitt im Kühlschrank hat keine Hände (`kuehlschrank`). (b) Nennt ein Schritt eine Zeit, decken die Abschnitte, in deren `schritte` er steht, zusammen mindestens zwei Drittel davon (`zeit_fehlt`); „über Nacht“ zählt als 360 Minuten. Zwei Drittel ist die Wahl des Umsetzers, angelehnt an Kriterium 3 (Abweichung bis ein Drittel); die Regel soll grobe Lücken fangen, nicht Genauigkeit messen. (c) Feld und Absatz zu verlinkten Rezepten stehen nur im Prompt, wenn das Rezept welche hat. Zeiten in Worten zählen seit dem 21.12.2026 mit (Eigentümer: „Ja“, nach der Messung unten). Ein geltender Teil, der die verschärften Regeln nicht erfüllt, wird einmal neu geschätzt; eine solche Bestätigung fällt weg. |
 | Grill und Pizzaofen (22.12.2026, Eigentümer: „Ja mach das so“) | Zwei eigene Geräte: `grill` (Gas-, Kugel-, Holzkohlegrill) und `pizzaofen`, beide ohne `grad` und `heizart`. Die Grillfunktion des Backofens bleibt `geraet: ofen` mit `heizart: grill`. Ein Airfryer bekommt kein Gerät (ein Rezept im Bestand). Nennt ein Rezept Grill oder Pizzaofen, muss mindestens ein Abschnitt darauf stehen (`geraet_fehlt`), außer derselbe Schritt lässt den Backofen als Wahl. Beide gelten als erhitzt, also höchstens 120 Minuten ungekühlt. Keine neue `SCHEMA_VERSION`: Alle anderen Profile und Bestätigungen gelten weiter. |
+| Formfehler bereinigen (22.12.2026, Eigentümer: „Harmlose Formfehler bereinigen, inhaltliche Fehler weiter verwerfen“, dann „Go“) | Der Code bereinigt: (1) `grad` 0 beim Ofen ohne Hände wird `null`, jeder andere Wert unter 50 verwirft weiter; (2) ein Kurztext über 60 Zeichen wird an einer Wortgrenze gekürzt, leer oder mehrzeilig verwirft weiter; (3) `wartetHoechstens` über 2880 wird 2880, die Sicherheitsgrenzen gelten danach unverändert; (4) ein vergessener Schritt ohne eigene Arbeit (Servieren, Hinweis, Schlusssatz) kommt zum Abschnitt des Schritts davor. Echte Arbeit darf nie still verschwinden, im Zweifel wird verworfen. (5) Bei „nach (ca.) X Minuten“ zählen in der Zeitprüfung auch die Abschnitte des Schritts davor. (6) Die Regel `kuehlschrank` bleibt streng, dafür trennt der Prompt Arbeit und Warten. (7) `MINUTEN_MAX` bleibt: Sieben Tage Fermentieren passen weiter nicht. (8) Betroffene Fehlversuche bekommen genau einen neuen Versuch, `minuten` nicht. `SCHEMA_VERSION` und `HASH_KENNUNG` bleiben. |
 | Portionen | Das Profil gilt für die Portionen des Rezepts (`portionenBasis`, ohne gültige Angabe 4 wie überall in der App); sie gehen in den `inputHash` ein. Umrechnen tut die App, nicht die KI (`minutenFuerPortionen`): Abschnitte mit Händen × (Ziel/Basis)^0,7, doppelt also etwa × 1,6, halb etwa × 0,6; Ofen, Herd, Kühlschrank und Warten bleiben gleich. Grenze: Dass ein größerer Braten länger gart, erkennt die Regel nicht; die Abnahme in PR 4 misst nur bei der Portionszahl des Rezepts. |
 | `kurz` in drei Sprachen | Die KI liefert `kurz` im selben Aufruf auf Deutsch, Englisch und Französisch (der Prompt verlangt höchstens 40 Zeichen, die Prüfung lässt seit der ersten Abnahme bis 60 durch; eine Zeile);
 die Prüfung verlangt alle drei. Keine Inhaltsübersetzung per Trigger (das wäre ein zweiter KI-Aufruf mit eigenem Fingerabdruck). Englisch und Französisch zeigt die App wie andere übersetzte Inhalte nur mit der Berechtigung `sprachwahl`. |
@@ -76,7 +77,10 @@ wurde (`fehler`: Code aus `pruefeAblaufprofil` oder `json`; `detail`: was fehlte
 Schrittnummern, bei `gruppe_fehlt` die Gruppen, sonst `null`; `antwortText`: die Antwort, gekürzt auf
 20 000 Zeichen, `null` ohne Text). Solange `inputHash` und `schemaVersion` passen, schätzt
 `generateAblaufprofile` nicht erneut, außer für Admins mit `fehlversucheWiederholen: true` (Diagnose);
-`backfillAblaufprofile` nur mit `fehlversucheWiederholen: true` (etwa nach einer Verbesserung des Prompts). Eine gültige Schätzung setzt `fehlversuch` auf `null`.
+`backfillAblaufprofile` nur mit `fehlversucheWiederholen: true` (etwa nach einer Verbesserung des Prompts). Ausnahme für beide:
+Stammt der Versuch von einem älteren `regelStand` und hätte er unter den neuen Regeln eine Chance, gibt es einen neuen
+(`brauchtNeuenVersuch`; Stand 1: Grill und Pizzaofen im Rezept, Stand 2: Fehler `grad`, `kurz`, `warten`, `schritt_fehlt`,
+`zeit_fehlt` oder `kuehlschrank`). Eine gültige Schätzung setzt `fehlversuch` auf `null`.
 Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der nächste Aufruf versucht es erneut.
 
 ### Abschnitt (höchstens 15 je Profil)
@@ -84,16 +88,16 @@ Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der
 | Feld | Werte | Regel |
 |---|---|---|
 | `id` | `a` bis 8 Zeichen, Kleinbuchstaben und Ziffern | eindeutig im Profil |
-| `kurz` | `{de, en, fr}` | Prompt: je höchstens 40 Zeichen; Prüfung: je höchstens 60, eine Zeile, alle drei Pflicht |
-| `schritte` | Nummern der Rezeptschritte | ab 1, Überschriften, leere Einträge und Signatur zählen nicht mit (wie Schrittliste und Kochmodus); jeder Schritt in mindestens einem Abschnitt |
+| `kurz` | `{de, en, fr}` | Prompt: je höchstens 40 Zeichen; Prüfung: eine Zeile, alle drei Pflicht; über 60 Zeichen an einer Wortgrenze gekürzt („…“) |
+| `schritte` | Nummern der Rezeptschritte | ab 1, Überschriften, leere Einträge und Signatur zählen nicht mit (wie Schrittliste und Kochmodus); jeder Schritt in mindestens einem Abschnitt, einen vergessenen ohne eigene Arbeit ordnet der Code dem Abschnitt davor zu |
 | `minuten` | 1 bis 2880, ganze Zahl | |
 | `haende` | ja/nein | |
 | `betreuung` | `keine`, `ab_und_zu`, `dauernd` | mit Händen setzt der Code `dauernd` |
 | `geraet` | `ofen`, `herd`, `grill`, `pizzaofen`, `kuehlschrank`, `keins` | Grill und Pizzaofen seit 22.12.2026; nennt das Rezept eins davon, muss ein Abschnitt darauf stehen |
-| `grad`, `heizart` | 50 bis 300; `ober_unterhitze`, `umluft`, `grill` | beim Ofen Pflicht, außer beim ausgeschalteten Ofen (`grad: null`, nur ohne Hände, Heizart dann `null`); sonst setzt der Code `null` |
+| `grad`, `heizart` | 50 bis 300; `ober_unterhitze`, `umluft`, `grill` | beim Ofen Pflicht, außer beim ausgeschalteten Ofen (`grad: null`, nur ohne Hände, Heizart dann `null`; eine 0 der KI wird dort zu `null`); sonst setzt der Code `null` |
 | `nach` | ids | nur vorhandene, nicht sich selbst, keine Schleife |
 | `rezepte` | recipeIds verlinkter Rezepte (seit Schema 2) | müssen fertig sein, bevor der Abschnitt beginnt; ihre Zeit steckt nicht in `minuten`. Die KI antwortet mit den Kennungen `r1`, `r2` … aus dem Prompt, der Code setzt die IDs ein; jedes verlinkte Rezept bei mindestens einem Abschnitt |
-| `wartetHoechstens` | 0 bis 2880 | der Code senkt auf die Sicherheitsgrenze |
+| `wartetHoechstens` | 0 bis 2880 | der Code senkt Größeres auf 2880 und dann auf die Sicherheitsgrenze |
 | `vorab` | ja/nein | darf gekühlt bis zum Folgetag warten |
 | `griffStart`, `griffEnde` | `einschieben`, `herausnehmen`, `vom_herd`, `abseihen`, `kalt_stellen`, `bepinseln`, `umruehren` oder `null` | nur bei Abschnitten ohne Hände; mit Händen setzt der Code `null` (bis zur ersten Abnahme: verworfen) |
 | `empfindlich` | `gefluegel`, `hackfleisch`, `fisch`, `ei`, `sahne` | `ei` heißt rohes oder nur leicht gestocktes Ei |
@@ -106,7 +110,7 @@ verwirft dann das ganze Profil: `keine_schritte`, `aufbau`, `anzahl`, `id`, `kur
 `haende`, `betreuung`, `geraet`, `grad`, `heizart`, `nach`, `warten`, `vorab`, `griff`, `empfindlich`, `quelle`,
 `id_doppelt`, `schleife`, `schritt_fehlt`, `gruppe_fehlt`, seit Schema 2 `rezepte` und `rezept_fehlt`, seit der schärferen
 Prüfung `kuehlschrank` und `zeit_fehlt`, seit Grill und Pizzaofen `geraet_fehlt` (`griff_mit_haenden` gibt es seit der ersten Abnahme nicht
-mehr). `detail` nennt bei `schritt_fehlt`, `gruppe_fehlt`, `geraet_fehlt` und `rezept_fehlt` (Titel), was fehlt, bei `zeit_fehlt` Schritt,
+mehr). `detail` nennt bei `schritt_fehlt` (nur Schritte mit Arbeit), `gruppe_fehlt`, `geraet_fehlt` und `rezept_fehlt` (Titel), was fehlt, bei `zeit_fehlt` Schritt,
 mindestens nötige und abgedeckte Minuten, bei Fehlern eines Abschnitts dessen id, bei
 `kurz` dazu Sprache, Grund (`leer`, `zu_lang`, `zeilen`) und Länge, bei `rezepte` den unbekannten Eintrag. Mit
 `{gespeichert: true}` (Bestätigen prüft einen gespeicherten Teil erneut) erwartet `rezepte` recipeIds statt Kennungen. Unbekannte Felder fallen weg. Danach setzt der
@@ -134,6 +138,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, schärfere Prüfung | Kühlschrank ohne Hände, Zeitprüfung je Schritt (`genannteMinuten`, `zeitLuecke`), Feld und Absatz zu verlinkten Rezepten nur bei Links; geltende Teile werden vor dem Überspringen erneut geprüft; „Ablauf bestätigen“ meldet zu knappe Minuten mit Schritt und Mindestzeit (de/en/fr); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js`, `src/utils/ablaufprofil/anzeige.test.js`, `src/components/AblaufPruefen.test.js` | PR #3921 gemergt 21.12.2026 (Merge 391e328), Deploy-Lauf 2284 erfolgreich (Branch `claude/ablauf-pruefregeln`, Commit c0d8324) |
 | Paket 6, Zeiten in Worten | Die Zeitprüfung liest Zahlwörter vor einer Einheit („drei Stunden“, „ein bis zwei Stunden“, „Fünfzehn Minuten“), dazu „halbe Stunde“, „anderthalb“, „Viertelstunde“, „Dreiviertelstunde“ (`zeitenAlsZiffern`); gilt auch für die Quelle „rezept“; Tests in `functions/ablaufprofil.test.js` | PR #3922 gemergt 21.12.2026 (Merge a9ddfd1), Deploy-Lauf 2285 erfolgreich (Branch `claude/ablauf-zahlwoerter`, Commit c9beb86) |
 | Paket 6, Grill und Pizzaofen | Zwei neue Geräte im Schema, im Prompt und in „Ablauf prüfen“ (de/en/fr); Prüfung `geraet_fehlt`; beide zählen als erhitzt; ein alter Fehlversuch bei diesen Rezepten bekommt einmal einen neuen Versuch (`regelStand`); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js` und den Client-Tests | PR #3927 gemergt 22.12.2026 (Merge a9432c0), Deploy-Lauf 2290 erfolgreich |
+| Paket 6, Formfehler bereinigen | Regelstand 2: `grad` 0, Kurztext, `wartetHoechstens` und vergessene Schritte ohne Arbeit (`functions/shared/schrittOhneArbeit.js`) bereinigt statt verworfen; „nach X Minuten“ zählt den Schritt davor mit; Prompt trennt Arbeit und Warten; einmaliger neuer Versuch beim Nachtragen; Tests in `functions/ablaufprofil.test.js` und `functions/index.ablaufprofil.test.js` | PR #3936 (offen, noch nicht gemergt; Branch `claude/jolly-heisenberg-x8x3nm`) |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
@@ -319,6 +324,31 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
   genau einen neuen Versuch (`brauchtNeuenVersuch`). Alle anderen Fehlversuche bleiben, wie sie sind.
 - Nicht geprüft: Ob die KI die neuen Geräte bei den 13 Rezepten richtig setzt, zeigt erst das Nachtragen nach dem Deploy.
 
+### Umsetzungsnotiz Formfehler bereinigen (22.12.2026)
+
+- Stand vorab (BigQuery-Export, inzwischen auch mit `ablaufprofile`): 282 Profile, 268 mit gültiger Schätzung, 14 Fehlversuche mit
+  Regelstand 1: `grad` 4, `schritt_fehlt` 3, `kuehlschrank` 3, `kurz`, `warten`, `zeit_fehlt` und `minuten` je 1. Alle
+  Antworten waren lesbares JSON, verworfen hat unsere Prüfung.
+- Nachgerechnet mit alter und neuer Prüfung an allen geltenden Teilen (268 `ki`, 15 `autor`): 283 von 283 gültig und Zeichen für
+  Zeichen gleich. Das folgt auch aus der Bauart: Jede Änderung greift nur, wo bisher verworfen wurde. Der Prompt steht nicht
+  im `inputHash`. Vier weitere Bestätigungen galten schon vorher nicht mehr (drei mit Schema 1, eine zu einem älteren Rezeptstand).
+- Von den 14 alten Antworten bestehen 10 mit den neuen Regeln. Offen bleiben `kuehlschrank` (3, hängt am neuen Prompt)
+  und `minuten` (1, gewollt). Gespeichert wird keine alte Antwort, das Nachtragen schätzt neu.
+- Schritt ohne eigene Arbeit (`ohneEigeneArbeit`): eine Erlaubnisliste. Neben „servieren“ und „genießen“ (oder „lässt sich
+  gut vorbereiten“, „Fertig ist …“, „Guten Appetit“) dürfen nur Namenwörter und feste Füllwörter stehen. Verben und Partizipien
+  schreibt man klein, also verwirft jedes unbekannte kleine Wort, ebenso Zahlen, ein zweiter Satz und Wörter wie „Scheiben“ oder
+  „Ofen“. Im Bestand trifft das 17 von 1868 Schritten, alle durchgelesen. Rest: Ein Handgriff im Namenwort („mit Parmesan
+  servieren“ heißt auch reiben) fällt nicht auf; der Schritt steht aber sichtbar beim Abschnitt davor.
+- „Nach (ca.) X Minuten“ (`genannteZeiten`, ersetzt `genannteMinuten`): zählt den Schritt davor nur im ersten Satz mit und nur Abschnitte, die laut `nach`
+  wirklich vorher fertig sind. Andere Zeiten desselben Schritts decken weiter nur die eigenen Abschnitte. Im Bestand
+  hilft das 7 Rezepten mit demselben Satz. Nebenwirkung: Meint „nach 20 Minuten wenden“ den eigenen Schritt und vergisst die KI
+  die Zeit, kann ein langer Abschnitt davor das verdecken.
+- `grad` 0 heißt nicht immer „aus“: Eine der vier Antworten meinte einen Ofen, der bei 50 °C warm hält. Der Code kann das
+  nicht erkennen; der Prompt sagt jetzt „Hält der Ofen bei niedriger Temperatur warm, ist er an“.
+- Die Regel `kuehlschrank` greift nur, wenn die KI auch das Gerät `kuehlschrank` nennt. „Teig kneten und kühlen“ mit Händen
+  und ohne Gerät besteht. Der Prompt trennt deshalb Arbeit auch vom Ruhen, Gehen, Abkühlen, Gefrieren und Marinieren, egal auf
+  welchem Gerät. Nicht geprüft: ob die KI sich daran hält, zeigt erst das Nachtragen (Offen 9).
+
 ## Offen
 
 1. **Erledigt (21.12.2026): Probelauf mit fünf Rezepten** (Rehrücken nach Alfred Biolek, Fächerkartoffeln mit
@@ -361,10 +391,18 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    Prompt hat sich mit den Regeln nach der ersten Abnahme schon einmal geändert; der Teil `ki` des Kirsch-Rotkohls
    stammt noch vom alten Prompt und bleibt gültig.
 8. **„Wein dazu“ auf `UntenSheet` umstellen** (gleiche Gestalt, heute doppelter Code): eigener kleiner PR, wenn gewünscht.
+9. **Nach dem Deploy von Regelstand 2:** einmal „Ablaufprofile nachtragen“ (Admin). Es löst 13 KI-Aufrufe aus (alle Fehlversuche außer
+   `minuten`), ein zweiter Lauf keinen, außer nach einem Dienstfehler. Danach ansehen: Haben die drei `kuehlschrank`-Fälle zwei
+   Abschnitte und eine realistische Kühlzeit, und steht beim Warmhalten 50 statt „aus“?
+10. **Arbeit und Warten gemischt in gültigen Profilen:** 12 gültige Schätzungen haben einen Abschnitt mit Händen, dessen Kurztext
+    auch Kühlen, Ruhen, Gehen oder Abkühlen nennt (Suche im Kurztext am 22.12.2026, bis 90 Minuten mit Händen statt ohne). Der
+    Planer bindet die Person dort zu lange. Sie bleiben bewusst unangetastet (Eigentümer); einzeln über „Neu schätzen“
+    ersetzen, am besten nach dem Deploy des neuen Prompts. Das Lachsfilet aus dem Testsatz ist dabei, also vor dem Gegenlesen.
 
 ## Wichtige Stellen im Code
 
 - `functions/shared/ablaufprofil.js`: Listen, `SICHERHEIT`, `pruefeAblaufprofil`, `ablaufInputHash`, `geltenderTeil`, `hatFehlversuch`, Prompt und Antwortschema
+- `functions/shared/schrittOhneArbeit.js`: `ohneEigeneArbeit` (welcher vergessene Schritt keine Arbeit enthält)
 - `functions/handlers/ablaufprofil.js`: `generateAblaufprofile`, `backfillAblaufprofile`, `bestaetigeAblaufprofil`, `loescheAblaufprofil`
 - `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`; `anzeige.js` (Texte, Vorschläge), `einblick.js` (Diagnose, Abnahme-JSON), `callables.js`, `laden.js`
 - `src/components/AblaufPruefen.js`, `src/components/AblaufEinblick.js` (Diagnose, nur Admins), `src/components/UntenSheet.js`, Texte `src/i18n/texte/ablauf.js`
@@ -639,7 +677,7 @@ und der Plan ohne Netz lesbar bleibt.
 |---|---|---|
 | Paket 10, PR 1 | Uhrzeit je Gang (`src/utils/ablauf/gangZeiten.js`, `src/components/GangZeiten.js`), Vorschlag aus dem Event, Firestore-Regel für `gangZeiten`; Uhrzeiten auch für Leser und Gäste | PR #3929 gemergt 22.12.2026 (Merge b89d439), Deploy-Lauf 2292 erfolgreich |
 | Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten (`verlinkt`), „am Vortag kochen“ (`vortag`), beides auch in Prüfer, Begründung und Auswegen; längere Anläufe in der gründlichen Suche. Noch ohne Oberfläche | PR #3931 gemergt 22.12.2026 (Merge d2c4fab), Deploy-Lauf 2293 erfolgreich |
-| Paket 10, PR 2b | Vorgekochtes darf 36 statt 24 Stunden gekühlt warten, mit Rohem weiter 24 (`vorherMinuten`, `vorherRohMinuten`, `rohIstDrin`) | PR #3934 (offen, noch nicht gemergt; Branch `claude/tender-lovelace-eu6dxk`) |
+| Paket 10, PR 2b | Vorgekochtes darf 36 statt 24 Stunden gekühlt warten, mit Rohem weiter 24 (`vorherMinuten`, `vorherRohMinuten`, `rohIstDrin`) | PR #3934 gemergt 22.12.2026 (Merge 803e879), Deploy-Lauf 2297 erfolgreich (Branch `claude/tender-lovelace-eu6dxk`) |
 | Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | offen |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |

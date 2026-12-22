@@ -15,7 +15,7 @@ const {
   geltenderTeil,
   sicherheitsGrenzen,
   zeitenImText,
-  genannteMinuten,
+  genannteZeiten,
   UEBER_NACHT_MINUTEN,
   minutenStehenImRezept,
   pflichtGruppen,
@@ -33,6 +33,7 @@ const {
   EMPFINDLICH,
   QUELLEN,
 } = require('./shared/ablaufprofil');
+const {ohneEigeneArbeit} = require('./shared/schrittOhneArbeit');
 
 const REZEPT = {
   title: ' Ofenhähnchen mit Rahmsauce ',
@@ -288,6 +289,11 @@ test('pruefeAblaufprofil: ungültige Antworten werden verworfen, nicht geraten',
     [mit(0, {betreuung: 'manchmal'}), 'betreuung'],
     [mit(0, {geraet: 'mikrowelle'}), 'geraet'],
     [mit(1, {grad: 40}), 'grad'],
+    [mit(1, {grad: 49}), 'grad'],
+    [mit(1, {grad: 1}), 'grad'],
+    [mit(1, {grad: -1}), 'grad'],
+    [mit(1, {grad: 0, haende: true}), 'grad'], // 0 gilt nur als „aus“, wenn niemand daran arbeitet
+    [mit(1, {grad: '0'}), 'grad'],
     [mit(1, {grad: undefined}), 'grad'],
     [mit(1, {grad: null, haende: true}), 'grad'], // ausgeschalteter Ofen nur ohne Hände
     [mit(1, {heizart: 'heissluft'}), 'heizart'],
@@ -296,6 +302,8 @@ test('pruefeAblaufprofil: ungültige Antworten werden verworfen, nicht geraten',
     [mit(1, {nach: ['ofen']}), 'nach'],
     [mit(0, {wartetHoechstens: -1}), 'warten'],
     [mit(0, {wartetHoechstens: null}), 'warten'],
+    [mit(0, {wartetHoechstens: 3000.5}), 'warten'],
+    [mit(0, {wartetHoechstens: '4320'}), 'warten'],
     [mit(0, {vorab: 'ja'}), 'vorab'],
     [mit(1, {griffEnde: 'anrichten'}), 'griff'],
     [mit(0, {empfindlich: ['rind']}), 'empfindlich'],
@@ -356,6 +364,126 @@ test('pruefeAblaufprofil: ausgeschalteter Ofen ist belegt, ohne Grad und Heizart
   const ruhen = abschnitte.find((a) => a.id === 'ruhen');
   assert.deepEqual([ruhen.geraet, ruhen.grad, ruhen.heizart], ['ofen', null, null]);
   assert.equal(ruhen.wartetHoechstens, 120); // Geflügel, erhitzt: Grenze wie im Ofen
+});
+
+test('pruefeAblaufprofil: grad 0 ohne Hände heißt Ofen aus, jede andere Zahl unter 50 bleibt ein Fehler', () => {
+  const roh = antwort();
+  Object.assign(roh.abschnitte[1], {grad: 0, heizart: null});
+  const {abschnitte, fehler} = pruefeAblaufprofil(roh, REZEPT);
+  assert.equal(fehler, undefined);
+  assert.deepEqual([abschnitte[1].geraet, abschnitte[1].grad, abschnitte[1].heizart], ['ofen', null, null]);
+  assert.equal(abschnitte[1].wartetHoechstens, 120); // zählt weiter als erhitzt
+  assert.deepEqual(pruefeAblaufprofil({abschnitte}, REZEPT, {gespeichert: true}), {abschnitte});
+  roh.abschnitte[1].grad = 30;
+  assert.deepEqual(pruefeAblaufprofil(roh, REZEPT), {fehler: 'grad', detail: ['ofen']});
+});
+
+test('pruefeAblaufprofil: ein zu langer Kurztext wird an einer Wortgrenze gekürzt', () => {
+  const mitText = (fr) => {
+    const roh = antwort();
+    roh.abschnitte[0].kurz = {...kurz('Marinieren'), fr};
+    return pruefeAblaufprofil(roh, REZEPT);
+  };
+  const lang = 'Mariner les cuisses de poulet au frais, bien couvertes, pendant une demi-heure'; // 78
+  const gekuerzt = mitText(lang).abschnitte[0].kurz.fr;
+  assert.equal(gekuerzt, 'Mariner les cuisses de poulet au frais, bien couvertes…'); // kein Komma vor den Punkten
+  assert.ok(gekuerzt.length <= 60);
+  // Genau an der Grenze: 59 Zeichen und die Auslassungspunkte
+  assert.equal(mitText(`${'a'.repeat(29)} ${'b'.repeat(29)} ccc`).abschnitte[0].kurz.fr, `${'a'.repeat(29)} ${'b'.repeat(29)}…`);
+  assert.equal(mitText(`${'a'.repeat(30)} ${'b'.repeat(29)}`).abschnitte[0].kurz.fr.length, 60); // passt noch ganz
+  // Ein einziges Wort hat keine Wortgrenze; mehrere Zeilen und leer bleiben Fehler, auch wenn der Text zu lang ist.
+  assert.deepEqual(mitText('y'.repeat(61)), {fehler: 'kurz', detail: ['mari', 'fr', 'zu_lang', 61]});
+  assert.deepEqual(mitText(`Mariner le poulet\n${'et couvrir '.repeat(6)}`).detail.slice(0, 3), ['mari', 'fr', 'zeilen']);
+  assert.deepEqual(mitText('   '), {fehler: 'kurz', detail: ['mari', 'fr', 'leer', 0]});
+});
+
+test('pruefeAblaufprofil: wartetHoechstens über 2880 wird begrenzt, die Sicherheitsgrenze gilt danach weiter', () => {
+  const roh = antwort();
+  roh.abschnitte[0].wartetHoechstens = 4320; // Kühlschrank: ohne Sicherheitsgrenze
+  roh.abschnitte[1].wartetHoechstens = 4320; // Geflügel aus dem Ofen
+  const {abschnitte, fehler} = pruefeAblaufprofil(roh, REZEPT);
+  assert.equal(fehler, undefined);
+  assert.deepEqual(abschnitte.map((a) => a.wartetHoechstens), [2880, 120, 30]);
+  roh.abschnitte[2].empfindlich = ['sahne', 'ei']; // rohes Ei wartet nie
+  roh.abschnitte[2].wartetHoechstens = 9999;
+  assert.equal(pruefeAblaufprofil(roh, REZEPT).abschnitte[2].wartetHoechstens, 0);
+});
+
+test('ohneEigeneArbeit: Servieren, Hinweis und Schlusssatz ohne jede Arbeit', () => {
+  for (const schritt of [
+    'Serviere den Auflauf mit Salat.',
+    'Direkt heiß servieren.',
+    'Mit Crème Double und etwas Kresse servieren',
+    'Heiß genießen!',
+    'Teig und Füllung lassen sich prima am Vortag vorbereiten.',
+    'Der Eintopf lässt sich gut einfrieren.',
+    'Fertig ist der Auflauf – lecker und goldbraun!',
+    'Fertig sind deine Waffeln.',
+    'Guten Appetit!',
+    'Lasst es euch schmecken.',
+  ]) assert.equal(ohneEigeneArbeit(schritt), true, schritt);
+});
+
+test('ohneEigeneArbeit: jede erkennbare oder mögliche Arbeit zählt, im Zweifel auch ein harmloser Satz', () => {
+  for (const schritt of [
+    // ein zweites Verb oder ein Partizip
+    'Mit Kresse garnieren und servieren.',
+    'Serviere den Auflauf und streue Kresse darüber.',
+    'Den Rollbraten in Scheiben geschnitten servieren.',
+    'Mit gerösteten Mandeln servieren.',
+    'Den Pudding gestürzt servieren.',
+    // Kühlen und Warten
+    'Gut gekühlt servieren.',
+    'Kalt servieren.',
+    'Serviere den Pudding nach einer Stunde.',
+    'Serviere den Pudding mit 2 Löffeln Kompott.',
+    // Arbeit im Namenwort
+    'Serviere den Rollbraten mit Brotscheiben.',
+    'Serviere das Gemüse mit Pfanne.',
+    // am Satzanfang schreibt man auch Verben groß
+    'Toaste Brot und serviere.',
+    'Fertig ist der Auflauf – Toaste Brot dazu.',
+    'Fertig ist der Auflauf, jetzt nur noch überbacken.',
+    'Den Eintopf umfüllen, er lässt sich gut einfrieren.',
+    // ein zweiter Satz
+    'Kresse hacken. Sofort servieren.',
+    'Sofort servieren. Reste kalt stellen.',
+    // gar kein Servieren
+    'Die Nudeln abgießen.',
+    'Mit Salz.',
+    '',
+    // harmlos, aber mit unbekanntem Wort: lieber einmal zu viel verworfen
+    'Mit knusprigem Baguette servieren.',
+  ]) assert.equal(ohneEigeneArbeit(schritt), false, schritt);
+});
+
+test('pruefeAblaufprofil: ein vergessener Schritt ohne Arbeit kommt zum Abschnitt davor, einer mit Arbeit nicht', () => {
+  const mitSchritten = (...mehr) => ({...REZEPT, steps: [...REZEPT.steps, ...mehr]});
+  const rezept = mitSchritten('Serviere das Hähnchen mit Reis.');
+  const {abschnitte, fehler} = pruefeAblaufprofil(antwort(), rezept);
+  assert.equal(fehler, undefined);
+  assert.deepEqual(abschnitte.map((a) => a.schritte), [[1], [2], [3, 4]]);
+  assert.equal(abschnitte[2].minuten, 8); // die Dauer bleibt
+  assert.deepEqual(pruefeAblaufprofil({abschnitte}, rezept, {gespeichert: true}), {abschnitte}); // stabil beim Bestätigen
+
+  // Mehrere hintereinander und mitten im Rezept
+  assert.deepEqual(pruefeAblaufprofil(antwort(), mitSchritten('Sofort servieren.', 'Guten Appetit!')).abschnitte[2].schritte, [3, 4, 5]);
+  const mitte = {...REZEPT, steps: ['Hähnchen würzen.', 'Das Hähnchen lässt sich gut vorbereiten.', 'Im Ofen garen.', 'Sahne einkochen.']};
+  const roh = antwort();
+  roh.abschnitte[1].schritte = [3];
+  roh.abschnitte[2].schritte = [1, 4]; // steht als letzter bei Schritt 1
+  assert.deepEqual(pruefeAblaufprofil(roh, mitte).abschnitte.map((a) => a.schritte), [[1], [3], [1, 2, 4]]);
+
+  // Arbeit verwirft weiter; detail nennt nur, was wirklich fehlt.
+  assert.deepEqual(pruefeAblaufprofil(antwort(), mitSchritten('Mit Kresse garnieren und servieren.')), {fehler: 'schritt_fehlt', detail: [4]});
+  assert.deepEqual(pruefeAblaufprofil(antwort(), mitSchritten('Sofort servieren.', 'Die Reste kalt stellen.')), {fehler: 'schritt_fehlt', detail: [5]});
+  // Ohne Schritt davor gibt es keinen Abschnitt, zu dem er gehört.
+  const vorne = {...REZEPT, steps: ['Guten Appetit!', 'Hähnchen würzen.', 'Im Ofen garen.', 'Sahne einkochen.']};
+  const verschoben = antwort();
+  verschoben.abschnitte.forEach((a) => {
+    a.schritte = a.schritte.map((nr) => nr + 1);
+  });
+  assert.deepEqual(pruefeAblaufprofil(verschoben, vorne), {fehler: 'schritt_fehlt', detail: [1]});
 });
 
 test('Abnahme 21.12.2026, nachgebaut: Vorheizen, Ofen aus, lange Kurztexte und Handgriffe bestehen die Prüfung', () => {
@@ -509,10 +637,18 @@ test('pruefeAblaufprofil: ein Abschnitt im Kühlschrank hat keine Hände', () =>
   // Mit Händen ohne Kühlschrank bleibt erlaubt, ebenso der Kühlschrank ohne Hände.
   Object.assign(roh.abschnitte[0], {geraet: 'keins'});
   assert.equal(pruefeAblaufprofil(roh, REZEPT).fehler, undefined);
+  // Vorbereiten und Kühlen als zwei Abschnitte, wie der Prompt es verlangt
+  const getrennt = antwort();
+  getrennt.abschnitte.push({...getrennt.abschnitte[0], id: 'wuerzen', kurz: kurz('Hähnchen würzen'), minuten: 5, haende: true, geraet: 'keins'});
+  getrennt.abschnitte[0].nach = ['wuerzen'];
+  assert.equal(pruefeAblaufprofil(getrennt, REZEPT).fehler, undefined);
   assert.equal(pruefeAblaufprofil(antwort(), REZEPT).fehler, undefined);
 });
 
-test('genannteMinuten: größte Angabe, Spanne ab ihrem Anfang, über Nacht, ohne Rückverweis', () => {
+/** Größte genannte Zeit, gleich auf welchen Schritt sie sich bezieht. */
+const genannteMinuten = (text) => Math.max(...Object.values(genannteZeiten(text)));
+
+test('genannteZeiten: größte Angabe, Spanne ab ihrem Anfang, über Nacht, ohne Rückverweis', () => {
   assert.equal(UEBER_NACHT_MINUTEN, 360);
   const faelle = [
     ['Hähnchen 30 Minuten marinieren.', 30],
@@ -533,7 +669,7 @@ test('genannteMinuten: größte Angabe, Spanne ab ihrem Anfang, über Nacht, ohn
   for (const [text, minuten] of faelle) assert.equal(genannteMinuten(text), minuten, text);
 });
 
-test('genannteMinuten: Zeiten in Worten wie im Bestand, Zahlwörter nur vor einer Einheit', () => {
+test('genannteZeiten: Zeiten in Worten wie im Bestand, Zahlwörter nur vor einer Einheit', () => {
   const faelle = [
     ['Acht Minuten köcheln lassen.', 8],
     ['Für mindestens eine Stunde ins Gefrierfach legen.', 60],
@@ -627,6 +763,48 @@ test('pruefeAblaufprofil: nennt ein Schritt eine Zeit, decken seine Abschnitte m
   assert.deepEqual(pruefeAblaufprofil(ofen, WILD), {fehler: 'zeit_fehlt', detail: [3, 24, 23]});
 });
 
+test('genannteZeiten: „nach X Minuten“ im ersten Satz getrennt von eigenen Zeiten', () => {
+  const faelle = [
+    ['Nach ca. 12 Minuten das Brot abdecken.', 0, 12],
+    ['Den Fisch nach etwa zwei Minuten wenden.', 0, 2],
+    ['Nach rund einer halben Stunde umrühren.', 0, 30],
+    ['Nach ungefähr 10–15 Minuten herausnehmen und 5 Minuten ruhen lassen.', 5, 10],
+    ['40 Minuten backen, nach 20 Minuten drehen.', 40, 20],
+    // „danach“ ist eine neue Dauer, ein späterer Satz meint den eigenen Schritt, „nach den“ zählt gar nicht
+    ['Danach 10 Minuten köcheln.', 10, 0],
+    ['Das Brot backen. Nach 40 Minuten abdecken.', 40, 0],
+    ['Nach den 3 Stunden den Ofen ausschalten.', 0, 0],
+  ];
+  for (const [text, eigen, nach] of faelle) assert.deepEqual(genannteZeiten(text), {eigen, nach}, text);
+});
+
+test('pruefeAblaufprofil: bei „nach X Minuten“ zählt der Schritt davor mit, wenn er wirklich davor liegt', () => {
+  const rezept = {title: 'Fladenbrot', portionen: 2, ingredients: ['Mehl'], steps: [
+    'Den Teig zu Fladen formen.', 'Die Fladen auf dem heißen Stein backen.', 'Nach ca. 6 Minuten vom Stein nehmen und mit Öl bestreichen.',
+  ]};
+  const brot = (backen, bestreichen, mehr = {}) => ({abschnitte: [
+    ['a1', 1, 15, []], ['a2', 2, backen, ['a1']], ['a3', 3, bestreichen, ['a2']],
+  ].map(([id, schritt, minuten, nach]) => ({
+    id, kurz: kurz(id), schritte: [schritt], minuten, haende: id !== 'a2', betreuung: 'dauernd', geraet: 'keins', grad: null,
+    heizart: null, nach, rezepte: [], wartetHoechstens: 0, vorab: false, griffStart: null, griffEnde: null, empfindlich: [],
+    quelle: 'geschaetzt', ...mehr[id],
+  }))});
+  assert.equal(pruefeAblaufprofil(brot(6, 1), rezept).fehler, undefined);
+  // Die Zeit wird geprüft, nicht ignoriert: 2 + 1 Minuten decken 6 nicht, mindestens 4 sind nötig.
+  assert.equal(pruefeAblaufprofil(brot(3, 1), rezept).fehler, undefined);
+  assert.deepEqual(pruefeAblaufprofil(brot(2, 1), rezept), {fehler: 'zeit_fehlt', detail: [3, 4, 3]});
+  // Läuft das Backen laut Ablauf nicht vorher, zählt es nicht mit.
+  assert.deepEqual(pruefeAblaufprofil(brot(6, 1, {a3: {nach: ['a1']}}), rezept), {fehler: 'zeit_fehlt', detail: [3, 4, 1]});
+  // Mittelbar davor reicht, und nur der Schritt direkt davor zählt (die 15 Minuten Formen helfen nicht).
+  const mittelbar = brot(6, 1, {a3: {nach: ['a4']}});
+  mittelbar.abschnitte.push({...mittelbar.abschnitte[0], id: 'a4', minuten: 1, nach: ['a2']});
+  assert.equal(pruefeAblaufprofil(mittelbar, rezept).fehler, undefined);
+  // Eine eigene Dauer im selben Schritt decken weiter nur die eigenen Abschnitte.
+  const ruhen = {...rezept, steps: [...rezept.steps.slice(0, 2), 'Nach ca. 6 Minuten vom Stein nehmen und 30 Minuten ruhen lassen.']};
+  assert.deepEqual(pruefeAblaufprofil(brot(40, 5), ruhen), {fehler: 'zeit_fehlt', detail: [3, 20, 5]});
+  assert.equal(pruefeAblaufprofil(brot(6, 30), ruhen).fehler, undefined);
+});
+
 test('pruefeAblaufprofil: Zeiten in Schritten, die ein verlinktes Rezept nennen, prüft die Zeitregel nicht', () => {
   const pizza = {...PIZZA, steps: [...PIZZA.steps]};
   pizza.steps[0] = 'Den Pizzateig nach Anleitung zubereiten und 24 Stunden reifen lassen.';
@@ -706,10 +884,24 @@ test('pruefeAblaufprofil: nennt das Rezept Grill oder Pizzaofen, muss ein Abschn
   assert.equal(pruefeAblaufprofil(imOfen, {...PIZZAOFEN_REZEPT, steps: ['Teig belegen.', 'Im Backofen backen.']}).fehler, undefined);
 });
 
-test('brauchtNeuenVersuch: nur Fehlversuche von vor Grill und Pizzaofen, nur bei Rezepten damit', () => {
-  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'grad'}}, PIZZAOFEN_REZEPT), true);
-  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'grad', regelStand: REGEL_STAND}}, PIZZAOFEN_REZEPT), false);
-  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'grad'}}, REZEPT), false);
+test('brauchtNeuenVersuch: von vor Grill und Pizzaofen (Stand 1) jeder Grund, aber nur bei Rezepten damit', () => {
+  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'minuten'}}, PIZZAOFEN_REZEPT), true);
+  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'minuten', regelStand: 1}}, PIZZAOFEN_REZEPT), false);
+  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'minuten'}}, REZEPT), false);
+});
+
+test('brauchtNeuenVersuch: von vor Stand 2 nur Gründe, die jetzt eine Chance haben, und nur einmal', () => {
+  assert.equal(REGEL_STAND, 2);
+  for (const fehler of ['grad', 'kurz', 'warten', 'schritt_fehlt', 'zeit_fehlt', 'kuehlschrank']) {
+    assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler, regelStand: 1}}, REZEPT), true, fehler);
+    assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler, regelStand: REGEL_STAND}}, REZEPT), false, fehler);
+  }
+  // Sieben Tage Fermentieren passen weiter nicht in MINUTEN_MAX, und die übrigen Regeln sind gleich geblieben.
+  for (const fehler of ['minuten', 'gruppe_fehlt', 'geraet_fehlt', 'nach', 'json']) {
+    assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler, regelStand: 1}}, REZEPT), false, fehler);
+  }
+  assert.equal(brauchtNeuenVersuch({fehlversuch: null}, REZEPT), false);
+  assert.equal(brauchtNeuenVersuch(undefined, REZEPT), false);
 });
 
 test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung erwartet', () => {
@@ -736,6 +928,12 @@ test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung e
   assert.match(prompt, /die Grenze setzt das Programm/);
   assert.match(prompt, /Ein Abschnitt im Kühlschrank hat immer haende false; das Vorbereiten davor .* ist ein eigener Abschnitt mit Händen/);
   assert.match(prompt, /Nennt ein Schritt eine Zeit, dauern die Abschnitte, in deren "schritte" er steht, zusammen mindestens so lange; "über Nacht" heißt mindestens 360 Minuten/);
+  // Arbeit und Warten getrennt, Kühlzeit realistisch, Ofen aus nie 0 (22.12.2026)
+  assert.match(prompt, /Vorbereiten und Kühlen sind immer zwei Abschnitte, nie einer/);
+  assert.match(prompt, /Genauso trennst du Arbeit vom Ruhen, Gehen, Abkühlen, Gefrieren und Marinieren, egal auf welchem Gerät/);
+  assert.match(prompt, /Kühl-, Geh- oder Ruhezeit ohne Angabe .* bekommt eine realistische Dauer/);
+  assert.match(prompt, /Ofen aus heißt immer grad null, nie 0/);
+  assert.match(prompt, /bei niedriger Temperatur warm \(etwa 50 °C\), ist er an: grad wie im Rezept/);
   // Ohne verlinkte Rezepte nichts dazu: Der Absatz („weder … Kühlen oder Ruhen“) soll keine Wartezeit kosten.
   assert.match(prompt, /- "rezepte": immer leer \(\[\]\)\./);
   assert.doesNotMatch(prompt, /eigene(?:s|n)? Rezept|eigeneRezepte|Kühlen oder Ruhen/);
