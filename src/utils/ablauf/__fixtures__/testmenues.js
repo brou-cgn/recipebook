@@ -135,6 +135,29 @@ const PIZZEN = {
   ],
 };
 
+/** Die verlinkten Rezepte dazu, für `verlinkt`. Zeiten nach den Rezepten, wo sie eine nennen (kein bestätigter Ablauf). */
+export const pizzateig = [
+  ab('t1', 'Teig kneten', 15, 'hand', [], 10),
+  ab('t2', 'Bei Raumtemperatur ruhen', 60, 'ruht', ['t1'], 60),
+  ab('t3', 'Im Kühlschrank reifen', 1200, 'kalt', ['t2'], 240, { vorab: true }),
+  ab('t4', 'Kugeln formen', 10, 'hand', ['t3'], 10),
+  ab('t5', 'Kugeln gehen lassen', 90, 'ruht', ['t4'], 90),
+];
+export const pizzasauce = [
+  ab('s1', 'Zwiebel dünsten, Tomaten dazu', 12, 'hand+herd', [], 0),
+  ab('s2', 'Sauce köcheln', 90, 'herd', ['s1'], 120, { vorab: true, betreuung: 'ab_und_zu' }),
+];
+export const gluehweinsirup = [
+  ab('g1', 'Sirup einkochen', 15, 'hand+herd', [], 0),
+  ab('g2', 'Abkühlen', 60, 'kalt', ['g1'], 1440, { vorab: true }),
+];
+export const festRezepte = () => [
+  gericht('tatar', [ab('a', 'Fein schneiden und abschmecken', 20, 'hand', [], 30, { empfindlich: ['hackfleisch'] })]),
+  gericht('karamell', [ab('a', 'Karamell kochen', 20, 'hand+herd', [], 300)]),
+  gericht('sirup', gluehweinsirup),
+];
+export const pizzaRezepte = () => [gericht('pizzateig', pizzateig), gericht('pizzasauce', pizzasauce), gericht('sirup', gluehweinsirup)];
+
 /** Drei Pizzen, je zweimal. Mit `runden` kommt alle 15 Minuten eine Sorte, und niemand muss am Tisch sitzen bleiben. */
 export const pizzaabend = ({ runden = false } = {}) => {
   const sorten = Object.entries(PIZZEN).map(([id, abschnitte]) => fuer(id, abschnitte, 1, 2));

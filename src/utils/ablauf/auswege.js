@@ -2,7 +2,7 @@
  * Was hilft, wenn das Menü nicht aufgeht? Probiert kleine Änderungen durch und nennt nur die, mit denen der Planer
  * wirklich einen Plan findet. Eigener Aufruf nach `planeAblauf`: So steht die Absage sofort da, die Auswege folgen.
  */
-import { baueModell } from './modell';
+import { baueModell, brauchtRezepte } from './modell';
 import { planeAblauf } from './planer';
 import { regelnMit } from './regeln';
 import { sucheInAnlaeufen } from './suche';
@@ -25,10 +25,14 @@ function wende(eingabe, schritt) {
       ...gang,
       gerichte: (gang.gerichte || []).flatMap((gericht) => aendere(gericht, { gang: gang.id, gericht: gericht.id })),
     })),
+    ...(eingabe.verlinkt ? { verlinkt: eingabe.verlinkt.flatMap((rezept) => aendere(rezept, { gang: null, gericht: rezept.id })) } : {}),
   });
+  const setze = (neu) => jeGericht((gericht, wer) => (schritt.gerichte.some((x) => istGericht(x, wer)) ? { ...gericht, ...neu } : gericht));
   switch (schritt.art) {
     case 'vorher':
-      return jeGericht((gericht, wer) => (schritt.gerichte.some((x) => istGericht(x, wer)) ? { ...gericht, vorher: true } : gericht));
+      return setze({ vorher: true });
+    case 'am_selben_tag':
+      return setze({ vortag: false });
     case 'tauschen':
       return jeGericht((gericht, wer) => (istGericht(schritt, wer) ? [] : gericht));
     case 'gang_spaeter': {
@@ -52,7 +56,7 @@ function gehtAuf(eingabe, vorrat) {
   if (istLeer(eingabe)) return true;
   if (vorrat.knoten <= 0) return false;
   const regeln = { ...regelnMit(eingabe.regeln), pufferAnteil: 0 };
-  const modell = baueModell(eingabe.gaenge, regeln, eingabe.fruehestens);
+  const modell = baueModell(eingabe, regeln);
   if (modell.fehler) return false;
   const folie = new Set(modell.abschnitte.filter((s) => s.folieMoeglich).map((s) => s.id));
   const locker = new Set(modell.abschnitte.map((s) => s.id));
@@ -81,14 +85,14 @@ function kleinsteVerschiebung(eingabe, gang, hoechstens, vorrat) {
  * @param {object} eingabe - dieselbe wie bei planeAblauf
  * @param {{konflikte?: Array<object>}} [absage] - Antwort von planeAblauf; ohne Gründe kommt jedes Gericht infrage
  * @returns {Array<{schritte: Array<object>, eingabe: object}>} nachgerechnete Auswege, der kleinste Eingriff zuerst.
- *   Schritte: `vorher` {gerichte}, `frueher_anfangen` {ab}, `gang_spaeter` {gang, minuten, beginn}, `zu_zweit`
- *   {personen}, `tauschen` {gang, gericht}. Zwei Schritte stehen nur zusammen, wenn keiner allein reicht.
+ *   Schritte: `am_selben_tag` {gerichte} (nimmt „am Vortag kochen“ zurück), `vorher` {gerichte}, `frueher_anfangen` {ab}, `gang_spaeter` {gang, minuten, beginn}, `zu_zweit`
+ *   {personen}, `tauschen` {gang, gericht}. Ein verlinktes Rezept steht in `gerichte` mit `gang` null. Zwei Schritte stehen nur zusammen, wenn keiner allein reicht.
  *   `eingabe` geht so in planeAblauf. Bei `tauschen` heißt das: Der Rest geht ohne dieses Gericht auf; was
  *   stattdessen kommt, muss neu gerechnet werden.
  */
 export function findeAuswege(eingabe, absage = {}) {
   const regeln = regelnMit(eingabe.regeln);
-  if (baueModell(eingabe.gaenge, regeln, eingabe.fruehestens).fehler) return [];
+  if (baueModell(eingabe, regeln).fehler) return [];
   const konflikte = absage.konflikte || [];
   const vorrat = { knoten: KNOTEN_GESAMT };
   const alle = eingabe.gaenge.flatMap((gang) => (gang.gerichte || []).map((gericht) => ({ gang: gang.id, gericht: gericht.id, daten: gericht })));
@@ -114,13 +118,18 @@ export function findeAuswege(eingabe, absage = {}) {
     return moeglich.slice(0, 1).map(({ gang, minuten }) => ({ art: 'gang_spaeter', gang: gang.id, minuten, beginn: gang.beginn + minuten }));
   };
 
-  const vorbereitbar = beteiligt.filter(({ daten }) => !daten.vorher && daten.abschnitte.some((abschnitt) => abschnitt.vorab));
+  const verlinkt = (eingabe.verlinkt || [])
+    .filter(({ id }) => beteiligt.some(({ daten }) => brauchtRezepte(daten, eingabe.verlinkt).has(id)))
+    .map((daten) => ({ gang: null, gericht: daten.id, daten }));
+  /** Erst jedes für sich, dann alle zusammen */
+  const einzelnUndAlle = (art, liste) => [
+    ...liste.map((x) => ({ art, gerichte: [nurWer(x)] })),
+    ...(liste.length > 1 ? [{ art, gerichte: liste.map(nurWer) }] : []),
+  ];
+  const amVortag = [...beteiligt, ...verlinkt].filter(({ daten }) => daten.vortag);
+  const vorbereitbar = [...beteiligt, ...verlinkt].filter(({ daten }) => !daten.vorher && !daten.vortag && daten.abschnitte.some((abschnitt) => abschnitt.vorab));
   const helfer = { art: 'zu_zweit', personen: regeln.personen + 1 };
   const tausch = beteiligt.map((x) => ({ art: 'tauschen', ...nurWer(x) }));
-  const vorher = [
-    ...vorbereitbar.map((x) => ({ art: 'vorher', gerichte: [nurWer(x)] })),
-    ...(vorbereitbar.length > 1 ? [{ art: 'vorher', gerichte: vorbereitbar.map(nurWer) }] : []),
-  ];
 
   const auswege = [];
   /** Bietet an, was der Planer samt Prüfer bestätigt. */
@@ -132,7 +141,8 @@ export function findeAuswege(eingabe, absage = {}) {
   };
   const ersterVon = (liste) => liste.some((schritte) => reicht(schritte) && nimm(schritte));
 
-  ersterVon(vorher.map((schritt) => [schritt]));
+  ersterVon(einzelnUndAlle('am_selben_tag', amVortag).map((schritt) => [schritt]));
+  ersterVon(einzelnUndAlle('vorher', vorbereitbar).map((schritt) => [schritt]));
   if (Number.isFinite(eingabe.fruehestens) && reicht([{ art: 'frueher_anfangen' }])) {
     const plan = planeAblauf(wende(eingabe, { art: 'frueher_anfangen' }));
     if (plan.ok) nimm([{ art: 'frueher_anfangen', ab: plan.zeilen[0].von }]);

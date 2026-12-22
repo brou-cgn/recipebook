@@ -14,10 +14,10 @@ const summe = (liste, wert) => liste.reduce((zahl, eintrag) => zahl + wert(eintr
 const momente = (eintraege) => eintraege.map((x) => eintraege.filter((y) => y.von <= x.von && x.von < y.bis));
 
 /**
- * @param {{gaenge: Array, regeln?: object, fruehestens?: number, zeilen: Array, hinweise?: Array}} plan
+ * @param {{gaenge: Array, verlinkt?: Array, regeln?: object, fruehestens?: number, zeilen: Array, hinweise?: Array}} plan
  * @returns {Array<{regel: string, gang?: string, gericht?: string, abschnitt?: string}>} Verstöße, leer = gültig
  */
-export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hinweise = [] }) {
+export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehestens, zeilen, hinweise = [] }) {
   const regeln = regelnMit(abweichend);
   const verstoesse = [];
   const melde = (regel, x = {}) => verstoesse.push({ regel, gang: x.gang, gericht: x.gericht, abschnitt: x.abschnitt });
@@ -25,10 +25,19 @@ export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hi
 
   // --- Jede Zeile gehört zu einem Abschnitt aus einem Profil ---
   const soll = [];
-  for (const gang of gaenge) {
-    for (const gericht of gang.gerichte || []) {
-      const grenzen = sicherheitsGrenzen(gericht.abschnitte);
-      for (const profil of gericht.abschnitte) soll.push({ gang: gang.id, gericht: gericht.id, abschnitt: profil.id, profil, gerichtDaten: gericht, beginn: gang.beginn, grenze: grenzen[profil.id] });
+  const verlange = (gericht, gang, beginn) => {
+    const grenzen = sicherheitsGrenzen(gericht.abschnitte);
+    for (const profil of gericht.abschnitte) soll.push({ gang, gericht: gericht.id, abschnitt: profil.id, profil, gerichtDaten: gericht, beginn, grenze: grenzen[profil.id] });
+  };
+  for (const gang of gaenge) for (const gericht of gang.gerichte || []) verlange(gericht, gang.id, gang.beginn);
+  // Verlinkte Rezepte: jedes genau einmal, sobald ein Abschnitt es nennt. Die Liste wächst dabei weiter.
+  const imPlan = new Set();
+  for (const x of soll) {
+    for (const id of x.profil.rezepte || []) {
+      const rezept = verlinkt.find((y) => y.id === id);
+      if (!rezept || imPlan.has(id)) continue;
+      imPlan.add(id);
+      verlange(rezept, null, null);
     }
   }
   const gleich = (a, b) => a.gang === b.gang && a.gericht === b.gericht && a.abschnitt === b.abschnitt;
@@ -52,7 +61,7 @@ export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hi
   const bindet = (x) => x.profil.haende || x.profil.betreuung === 'dauernd';
   const griffZeilen = zeilen.filter((zeile) => zeile.art === 'griff');
   // Vorher zubereitet darf länger warten, aber nur kalt gestellt und nur, was das Profil als `vorab` kennt.
-  const kuehlbar = (x) => Boolean(x.gerichtDaten.vorher && x.profil.vorab);
+  const kuehlbar = (x) => Boolean((x.gerichtDaten.vorher || x.gerichtDaten.vortag) && x.profil.vorab);
   const darfWarten = (x) => (kuehlbar(x) ? Math.max(x.profil.wartetHoechstens, regeln.vorherMinuten) : x.profil.wartetHoechstens);
 
   // --- Dauer, Reihenfolge, Warten, Servieren ---
@@ -63,8 +72,11 @@ export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hi
     if (bis - von !== minuten + unterbrochen * regeln.griffMinuten) melde('dauer', x);
     if (Number.isFinite(fruehestens) && von < fruehestens) melde('vorlauf', x);
 
-    const spaeter = soll.filter((y) => y.gang === x.gang && y.gericht === x.gericht && y.profil.nach.includes(x.abschnitt));
+    let spaeter = soll.filter((y) => y.gang === x.gang && y.gericht === x.gericht && y.profil.nach.includes(x.abschnitt));
+    // Das Ergebnis eines verlinkten Rezepts braucht jeder Abschnitt, der es nennt.
+    if (spaeter.length === 0 && x.gang === null) spaeter = soll.filter((y) => y.profil.rezepte?.includes(x.gericht));
     if (spaeter.some((y) => y.zeile.von < x.frei)) melde('reihenfolge', x);
+    if (x.gerichtDaten.vortag && x.profil.vorab && x.frei > regeln.nachtBis) melde('vortag', x);
     if (spaeter.length === 0 && x.frei > x.beginn) melde('servieren', x);
     const gewartet = Math.max(...(spaeter.length > 0 ? spaeter.map((y) => y.zeile.von) : [x.beginn])) - bis;
     // Den Puffer wartet nur, wer schneller fertig ist; die Lebensmittelsicherheit rechnet ihn trotzdem mit.
