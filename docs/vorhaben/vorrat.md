@@ -51,7 +51,7 @@ schaltet beim Event nur den Vorrat ab.
 |---|---|---|
 | 1 | ID läuft auf allen vier Wegen bis zur Liste mit, Ausgabe unverändert | PR #3930, gemergt 22.12.2026 (Merge fe7e170) |
 | 2 | Vorrat speichern, 15 Grundzutaten vorschlagen, Bring! bekommt nur den Rest, 500-g-Regel | PR #3932 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn-2`, baut auf PR 1 auf) |
-| 3 | Haken merken, bis die Liste erledigt ist oder sich das Menü ändert | umgesetzt 22.12.2026, Branch `claude/dreamy-fermi-s8q2wn-3` (baut auf PR 2 auf) |
+| 3 | Haken merken, bis die Liste erledigt ist oder sich das Menü ändert | PR #3933 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn-3`, baut auf PR 2 auf) |
 
 **Vergleich vorher/nachher (PR 1):** `src/components/Einkaufsliste.wege.test.js` öffnet die Liste auf allen vier Wegen
 und vergleicht sie mit den Zeilen, die der Code vor dem Umbau (main `e6fa7c6`) ausgegeben hat. Wer die Ausgabe
