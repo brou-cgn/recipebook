@@ -1,0 +1,213 @@
+import React from 'react';
+import { screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { renderWithProviders } from '../test-utils';
+import RecipeDetail from './RecipeDetail';
+import MenuDetail from './MenuDetail';
+import GroupDetail from './GroupDetail';
+import ConsumptionForm from './ConsumptionForm';
+import { encodeRecipeLink } from '../utils/recipeLinks';
+import { addMissingConversionEntries } from '../utils/customLists';
+import { TESTMENUE, GRUNDTEIG, SONDERFAELLE, VERWEIS_INS_LEERE } from '../utils/__fixtures__/einkaufRezepte';
+
+jest.mock('../utils/customLists', () => {
+  const echt = jest.requireActual('../utils/customLists');
+  return {
+    ...echt,
+    getCustomLists: () => Promise.resolve({
+      portionUnits: [], cuisineTypes: [], mealCategories: [], units: [], packageUnits: [], drinkUnits: [],
+      conversionTable: echt.DEFAULT_CONVERSION_TABLE,
+    }),
+    getButtonIcons: () => Promise.resolve({}),
+    getCommonAdjectives: () => Promise.resolve({ temperature: [], state: [], sizing: [], protected: [] }),
+    getIgnoredTerms: () => Promise.resolve([]),
+    addMissingConversionEntries: jest.fn(),
+  };
+});
+
+// Nichts davon berührt die Liste; ohne Mock liefen die Zugriffe gegen Firestore.
+jest.mock('./RecipeRating', () => () => null);
+jest.mock('../utils/userFavorites', () => ({
+  getUserFavorites: () => Promise.resolve([]), isRecipeFavorite: () => false, toggleRecipeFavorite: () => {},
+}));
+jest.mock('../utils/menuFavorites', () => ({ getUserMenuFavorites: () => Promise.resolve([]) }));
+
+// Die echte Liste rendern und nebenbei festhalten, was bei ihr ankommt
+let mockItems;
+jest.mock('./ShoppingListModal', () => {
+  const Echt = jest.requireActual('./ShoppingListModal').default;
+  return function MitlesendesModal(props) {
+    mockItems = props.items;
+    return <Echt {...props} />;
+  };
+});
+
+const person = { id: 'user-1', vorname: 'Test', nachname: 'Person', role: 'edit' };
+const REZEPTE = [...TESTMENUE, GRUNDTEIG, SONDERFAELLE, VERWEIS_INS_LEERE].map((r) => ({
+  ...r, authorId: 'user-1', groupId: 'liste-1', steps: ['Kochen'],
+}));
+
+const zeilen = () => [...document.querySelectorAll('.shopping-list-item-text')].map((el) => el.textContent);
+const idsVon = (text) => mockItems.find((item) => item.text === text)?.ingredientIDs;
+const fehlendeUmrechnungen = () => (
+  addMissingConversionEntries.mock.calls.flatMap(([fehlend]) => fehlend.map(({ unit, ingredient }) => [unit, ingredient]))
+);
+
+async function geladen() {
+  await act(async () => { await new Promise((fertig) => setTimeout(fertig, 0)); });
+}
+
+async function oeffne() {
+  await geladen();
+  fireEvent.click(screen.getByLabelText('Einkaufsliste öffnen'));
+  const erstellen = screen.queryByText('Einkaufsliste erstellen');
+  if (erstellen) fireEvent.click(erstellen);
+  await waitFor(() => expect(document.querySelector('.shopping-list-modal')).toBeInTheDocument());
+}
+
+/**
+ * Vergleich vorher/nachher (Vorhaben Vorrat, PR 1): Die erwarteten Zeilen hat der Code vor dem Umbau
+ * ausgegeben (main e6fa7c6), nicht jemand von Hand geschrieben. Wer die Ausgabe absichtlich ändert,
+ * passt sie hier an. Auch Bekanntes, das kein Vorbild ist, steht deshalb so da: Der Weg „Liste“ zeigt
+ * Verweise auf andere Rezepte als rohen Text und fasst nichts zusammen.
+ */
+describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
+  beforeEach(() => {
+    addMissingConversionEntries.mockResolvedValue(undefined);
+  });
+
+  test('Rezept', async () => {
+    renderWithProviders(
+      <RecipeDetail
+        recipe={REZEPTE.find((r) => r.id === 'sonderfaelle')}
+        allRecipes={REZEPTE}
+        onBack={() => {}} onEdit={() => {}} onDelete={() => {}}
+        currentUser={person}
+      />
+    );
+    await oeffne();
+    expect(zeilen()).toEqual([
+      '3 Zwiebeln', '2 kleine Zwiebeln', '36 g Zucker', '19 g Salz', '1530 ml Milch', '40 ml Rum', 'Muskat',
+      '100 ml lauwarmes Wasser', '600 g Mehl', '1 Würfel Hefe', 'Gewürze (nach Wahl)', '1 Msp. Backpulver', 'Salz',
+      'Tomaten',
+    ]);
+    expect(fehlendeUmrechnungen()).toEqual([['Prise', 'Muskat'], ['Dose', 'Tomaten']]);
+    // Grundteig (verlinkt) und eigene Zutat in einer Zeile; „Salz“ ohne Menge kommt aus einem reinen Text
+    expect(idsVon('600 g Mehl')).toEqual(['weizenmehl', null]);
+    expect(idsVon('3 Zwiebeln')).toEqual(['zwiebel']);
+    expect(idsVon('Salz')).toEqual([null]);
+    expect(idsVon('Gewürze (nach Wahl)')).toEqual([null]);
+  });
+
+  test('Menü', async () => {
+    renderWithProviders(
+      <MenuDetail
+        menu={{ id: 'menu-1', name: 'Testmenü Wild', recipeIds: TESTMENUE.map((r) => r.id) }}
+        recipes={REZEPTE}
+        onBack={() => {}} onEdit={() => {}} onDelete={() => {}} onSelectRecipe={() => {}}
+        onToggleMenuFavorite={() => Promise.resolve()}
+        currentUser={person} allUsers={[]}
+      />
+    );
+    await oeffne();
+    expect(zeilen()).toEqual([
+      '600 g Maronen', '2 Schalotten', '1 Zehe Knoblauch', '135 g Butter', '80 ml Weißwein', '1000 ml Gemüsebrühe',
+      '200 g Sahne', '50 g Trüffelbutter', 'Salz', 'Pfeffer', 'Muskat', 'Cayennepfeffer', '1200 g Rehrücken',
+      'Rotwein, trocken', '15 Wacholderbeeren, zerdrückt', '20 Pfefferkörner', 'Thymian', '2 Gewürznelken',
+      '4 Lorbeerblätter', 'Preiselbeeren aus dem Glas', '1 Zimtstange',
+      '5 cm Ingwerwurzel, in Scheiben geschnitten', 'Pflanzenöl', '75 g geräucherter Speck', 'Sahne (200 g)',
+      '1000 g festkochende Kartoffeln', 'Rapsöl', '2 Knoblauchzehen', '5 Zweige Thymian', '6 g Salz',
+      'Fleur de Sel', '1 Bio-Zitrone', 'Schnittlauch', '1 kleiner Rotkohl', '1 Gemüsezwiebel', '5 Wacholderbeeren',
+      '2 Vanilleschote', '250 ml Kirschsaft', '150 ml Rotwein', '92 g Zucker', 'Gänseschmalz', 'Agavendicksaft',
+      'Gemüsebrühe', '800 ml Schlagsahne', '8 Eigelb', 'Brauner Zucker',
+    ]);
+    expect(fehlendeUmrechnungen()).toEqual([
+      ['TL', 'Thymian'], ['EL', 'Preiselbeeren aus dem Glas'], ['EL', 'Pflanzenöl'], ['Becher', 'Sahne (200 g)'],
+      ['EL', 'Rapsöl'], ['TL', 'Fleur de Sel'], ['Bund', 'Schnittlauch'],
+    ]);
+    expect(mockItems.every((item) => item.ingredientIDs.length > 0 && item.ingredientIDs.every(Boolean))).toBe(true);
+    expect(idsVon('92 g Zucker')).toEqual(['zucker']);
+    expect(idsVon('Fleur de Sel')).toEqual(['salz']);
+    expect(idsVon('135 g Butter')).toEqual(['butter']);
+  });
+
+  test('Menü mit Portionen und verlinktem Rezept', async () => {
+    renderWithProviders(
+      <MenuDetail
+        menu={{
+          id: 'menu-2', name: 'Sonderfälle', recipeIds: ['sonderfaelle', 'verweis-ins-leere', 'cremebrulee'],
+          portionCounts: { sonderfaelle: 6, 'verweis-ins-leere': 2, cremebrulee: 0 },
+        }}
+        recipes={REZEPTE}
+        onBack={() => {}} onEdit={() => {}} onDelete={() => {}} onSelectRecipe={() => {}}
+        onToggleMenuFavorite={() => Promise.resolve()}
+        currentUser={person} allUsers={[]}
+      />
+    );
+    await oeffne();
+    expect(zeilen()).toEqual([
+      '4 1/2 Zwiebeln', '3 kleine Zwiebeln', '54 g Zucker', '19 1/8 g Salz', '2295 ml Milch', '60 ml Rum',
+      'Muskat', '150 ml lauwarmes Wasser', 'Gewürze (nach Wahl)', '1 1/2 Msp. Backpulver', '431 1/4 g Mehl',
+      'Salz', 'Tomaten', '3/5 Würfel Hefe',
+    ]);
+    expect(fehlendeUmrechnungen()).toEqual([['Prise', 'Muskat'], ['Dose', 'Tomaten']]);
+  });
+
+  test('Liste', async () => {
+    renderWithProviders(
+      <GroupDetail
+        group={{ id: 'liste-1', type: 'private', name: 'Familie', ownerId: 'user-1', memberIds: ['user-1'], memberRoles: {} }}
+        allUsers={[person]} currentUser={person}
+        recipes={REZEPTE.filter((r) => ['sonderfaelle', 'cremebrulee'].includes(r.id))}
+        onBack={() => {}} onUpdateGroup={() => Promise.resolve()} onRemoveMember={() => Promise.resolve()}
+        onDeleteGroup={() => {}} onSelectRecipe={() => {}} onAddRecipe={() => {}}
+      />
+    );
+    await oeffne();
+    expect(zeilen()).toEqual([
+      '800 ml Schlagsahne', '80 g Zucker', '1 Vanilleschote', '8 Eigelb', 'Brauner Zucker', '1 Zwiebel',
+      '2 Zwiebeln', '2 kleine Zwiebeln', '2-3 EL Zucker', '1/2 TL Salz', '1 TL Salz', '1 1/2 l Milch',
+      '2 EL Milch', '4 cl Rum', '1 Prise Muskat', '100 ml lauwarmes Wasser', '3 Teile #recipe:grundteig:Grundteig',
+      'Gewürze (nach Wahl)', '1 Msp. Backpulver', '100 g Mehl', 'Salz', '1 Dose Tomaten',
+    ]);
+    expect(fehlendeUmrechnungen()).toEqual([]);
+    expect(idsVon('2-3 EL Zucker')).toEqual(['zucker']);
+    expect(idsVon('3 Teile #recipe:grundteig:Grundteig')).toEqual([null]);
+  });
+
+  test('Event', async () => {
+    const einheiten = [{ einheitsgroesse: 0.2, einheit: 'Glas', gebindeinheit: '', einheitenProGebinde: '' }];
+    const kasten = [{ einheitsgroesse: 0.33, einheit: 'Flasche', gebindeinheit: 'Kasten', einheitenProGebinde: 24 }];
+    renderWithProviders(
+      <ConsumptionForm
+        event={{
+          id: 'event1', eventName: 'Testfest',
+          berechnung: {
+            ergebnis: [
+              {
+                kategorie: 'd1:0', drinkId: 'd1', drinkLabel: encodeRecipeLink('sonderfaelle', 'Sonderfälle'),
+                isCustomDrink: true, einheitIdx: 0, literMitPuffer: 4, gebinde: null, gebindeGroesseLiter: 0.2, einheiten,
+              },
+              {
+                kategorie: 'd2:0', drinkId: 'd2', drinkLabel: 'Bier, 0,0%', isCustomDrink: true, einheitIdx: 0,
+                literMitPuffer: 12.7, gebinde: 'Kasten', gebindeGroesseLiter: 0.33, einheiten: kasten,
+              },
+            ],
+          },
+        }}
+        recipes={REZEPTE} onDone={() => {}} onCancel={() => {}}
+      />
+    );
+    await geladen();
+    fireEvent.click(screen.getByRole('button', { name: /Einkaufsliste erstellen/ }));
+    fireEvent.click(await screen.findByText('Einkaufsliste erstellen', { selector: '.portion-selector-footer button' }));
+    await waitFor(() => expect(document.querySelector('.shopping-list-modal')).toBeInTheDocument());
+    expect(zeilen()).toEqual([
+      '15 Zwiebeln', '10 kleine Zwiebeln', '180 g Zucker', '45 g Salz', '7650 ml Milch', '200 ml Rum', 'Muskat',
+      '500 ml lauwarmes Wasser', 'Gewürze (nach Wahl)', '5 Msp. Backpulver', '500 g Mehl', 'Salz',
+      'Bier. 0.0%, 1 3/4 Kasten',
+    ]);
+    expect(fehlendeUmrechnungen()).toEqual([['Prise', 'Muskat']]);
+    expect(idsVon('180 g Zucker')).toEqual(['zucker']);
+    expect(idsVon('Bier. 0.0%, 1 3/4 Kasten')).toEqual([null]);
+  });
+});

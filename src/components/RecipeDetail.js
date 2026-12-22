@@ -18,7 +18,8 @@ import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 import { isBase64Image } from '../utils/imageUtils';
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import { updateRecipe, enableRecipeSharing, disableRecipeSharing, resetRecipeThumbnail } from '../utils/recipeFirestore';
-import { scaleIngredient as scaleIngredientUtil, combineIngredients, isWaterIngredient, convertIngredientUnits, formatIngredientAsFraction } from '../utils/ingredientUtils';
+import { scaleIngredient as scaleIngredientUtil, formatIngredientAsFraction } from '../utils/ingredientUtils';
+import { sammleZutaten, rechneZeilen } from '../utils/einkaufsliste';
 import { buildIngredientMatchLearningPlan, buildPendingNutritionReferenceDraft, classifyIngredientWords } from '../utils/ingredientIdMatching';
 import { normalizeNutritionEmptyIcon } from '../utils/nutritionIconUtils';
 import {
@@ -1371,39 +1372,23 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   };
 
   const getShoppingListIngredients = () => {
-    const rawIngredients = recipe.ingredients || [];
-    const ingredients = [];
-    for (const ing of rawIngredients) {
-      const item = typeof ing === 'string' ? { type: 'ingredient' } : ing;
-      if (item.type === 'heading') continue;
-      const text = typeof ing === 'string' ? ing : ing.text;
-      const recipeLink = decodeRecipeLink(text);
-      if (recipeLink) {
-        // Expand linked recipe ingredients
-        const linkedRecipe = allRecipes.find(r => r.id === recipeLink.recipeId);
-        if (linkedRecipe) {
-          const targetPortions = linkedPortionCounts[recipeLink.recipeId] ?? (linkedRecipe.portionen || 4);
-          if (targetPortions === 0) continue;
-          const multiplier = targetPortions / (linkedRecipe.portionen || 4);
-          for (const linkedIng of (linkedRecipe.ingredients || [])) {
-            const linkedItem = typeof linkedIng === 'string' ? { type: 'ingredient', text: linkedIng } : linkedIng;
-            if (linkedItem.type === 'heading') continue;
-            const linkedText = typeof linkedIng === 'string' ? linkedIng : linkedIng.text;
-            if (decodeRecipeLink(linkedText)) continue; // skip nested links
-            if (isWaterIngredient(linkedText)) continue; // skip water
-            ingredients.push(multiplier !== 1 ? scaleIngredientUtil(linkedText, multiplier) : linkedText);
-          }
-        }
-      } else {
-        if (!isWaterIngredient(text)) ingredients.push(scaleIngredient(text));
-      }
-    }
-    const { converted, missing } = convertIngredientUnits(ingredients, conversionTable);
+    const zutaten = sammleZutaten(recipe, {
+      skaliere: scaleIngredient,
+      // Verlinkte Rezepte an der Stelle des Verweises auflösen, Verweise darin nicht mehr
+      beiVerweis: ({ recipeId }) => {
+        const linkedRecipe = allRecipes.find(r => r.id === recipeId);
+        if (!linkedRecipe) return [];
+        const targetPortions = linkedPortionCounts[recipeId] ?? (linkedRecipe.portionen || 4);
+        if (targetPortions === 0) return [];
+        return sammleZutaten(linkedRecipe, { faktor: targetPortions / (linkedRecipe.portionen || 4) });
+      },
+    });
+    const { zeilen, missing } = rechneZeilen(zutaten, conversionTable);
     if (missing.length > 0 && !missingSavedRef.current) {
       missingSavedRef.current = true;
       addMissingConversionEntries(missing, conversionTable).catch(console.error);
     }
-    return combineIngredients(converted);
+    return zeilen;
   };
 
   const getShareUrl = () => {
