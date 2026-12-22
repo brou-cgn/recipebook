@@ -5,7 +5,7 @@
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
 import { ab, gericht, uhr } from './__fixtures__/profil';
-import { wildmenue } from './__fixtures__/testmenues';
+import { pizzaabend, pizzaRezepte, wildmenue } from './__fixtures__/testmenues';
 
 const regelnIn = (verstoesse) => [...new Set(verstoesse.map(({ regel }) => regel))].sort();
 
@@ -69,6 +69,36 @@ describe('Gegenproben am Testmenü', () => {
     expect(pruefe({ herdplatten: 0 })).toEqual(['herd']);
     expect(pruefe({ ofenEbenen: 1 })).toEqual(['ofen']);
     expect(pruefe({}, uhr('9:00'))).toEqual(['vorlauf']);
+  });
+});
+
+describe('Gegenproben mit verlinkten Rezepten und Vortag', () => {
+  const gaenge = pizzaabend({ runden: true });
+  const verlinkt = pizzaRezepte();
+  const plan = planeAblauf({ gaenge, verlinkt });
+  const mit = (wen, aendern, mehr = {}) => {
+    const zeilen = plan.zeilen.map((zeile) => ({ ...zeile })).filter((zeile) => !(wen && `${zeile.gericht}.${zeile.abschnitt}` === wen && aendern(zeile) === false));
+    return regelnIn(pruefePlan({ gaenge, verlinkt, zeilen, hinweise: plan.hinweise, ...mehr }));
+  };
+  const schiebe = (minuten) => (zeile) => {
+    zeile.von += minuten;
+    zeile.bis += minuten;
+  };
+
+  it('lässt den unveränderten Plan durch', () => expect(mit()).toEqual([]));
+
+  it('vermisst einen Abschnitt eines verlinkten Rezepts und kennt keine überflüssigen', () => {
+    expect(mit('pizzateig.t4', () => false)).toEqual(['vollstaendig']);
+    expect(mit(null, null, { verlinkt: verlinkt.filter(({ id }) => id !== 'pizzasauce') })).toEqual(['unbekannt']);
+  });
+
+  it('merkt, wenn der Teig nach der ersten Pizza kommt oder zu lange liegt', () => {
+    expect(mit('pizzateig.t5', schiebe(30))).toContain('reihenfolge');
+    expect(mit('pizzateig.t5', schiebe(-90))).toContain('warten');
+  });
+
+  it('merkt, wenn etwas nicht am Vortag fertig ist', () => {
+    expect(mit(null, null, { verlinkt: verlinkt.map((x) => ({ ...x, vortag: x.id === 'pizzasauce' })) })).toEqual(['vortag']);
   });
 });
 

@@ -4,6 +4,7 @@
  * Reine Rechnung: keine Oberfläche, kein Netz, keine KI. Sichtbare Texte entstehen erst in der Anzeige; hier
  * stehen nur Kennungen und Minuten.
  */
+import { HEISSE_GERAETE } from '../ablaufprofil/schema';
 import { begruende } from './begruendung';
 import { baueModell, ofenAbstand, vertragenSich } from './modell';
 import { pruefePlan } from './pruefer';
@@ -212,7 +213,7 @@ function baueZeilen(modell, regeln, { zeiten, griffe, folie }) {
 }
 
 /** Was man dem Plan nicht ansieht, aber wissen muss. */
-function baueHinweise(modell, regeln, { zeiten, folie }, gaenge) {
+function baueHinweise(modell, regeln, { zeiten, folie }) {
   const hinweise = [];
   for (const s of modell.abschnitte) {
     const { von, bis, frei } = zeiten.get(s.id);
@@ -227,7 +228,11 @@ function baueHinweise(modell, regeln, { zeiten, folie }, gaenge) {
     }
     const gewartet = wartezeit(s, modell, zeiten) - (frei - bis);
     if (gewartet > s.warten) hinweise.push({ art: 'warten', ...wer(s), minuten: gewartet, profil: s.warten });
-    else if (gewartet > s.wartenProfil) hinweise.push({ art: 'kalt_stellen', ...wer(s), minuten: gewartet });
+    else if (gewartet > s.wartenProfil) {
+      // Kommt es direkt vom Herd oder aus dem Ofen auf den Tisch, fehlt im Profil das Aufwärmen.
+      const aufwaermen = s.serviert !== null && HEISSE_GERAETE.includes(s.geraet);
+      hinweise.push({ art: 'kalt_stellen', ...wer(s), minuten: gewartet, ...(aufwaermen ? { aufwaermen } : {}) });
+    }
     if (s.betreuung === 'ab_und_zu') {
       for (const tisch of modell.tisch) {
         if (von < tisch.bis && tisch.von < bis) {
@@ -236,18 +241,14 @@ function baueHinweise(modell, regeln, { zeiten, folie }, gaenge) {
       }
     }
   }
-  for (const gang of gaenge) {
-    for (const gericht of gang.gerichte || []) {
-      const menge = gericht.portionen / gericht.portionenBasis;
-      if (menge >= regeln.grosseMengeAb) hinweise.push({ art: 'grosse_menge', gang: gang.id, gericht: gericht.id, faktor: menge });
-      for (const abschnitt of gericht.abschnitte) {
-        // Das verlinkte Rezept (Teig, Sauce) steht nicht im Plan und muss bis dahin fertig sein.
-        for (const rezept of abschnitt.rezepte || []) {
-          const s = modell.abschnitte.find((x) => x.gang === gang.id && x.gericht === gericht.id && x.abschnitt === abschnitt.id);
-          hinweise.push({ art: 'verlinktes_rezept', ...wer(s), rezept, bis: zeiten.get(s.id).von });
-        }
-      }
-    }
+  for (const { gang, daten } of modell.gerichte) {
+    const menge = daten.portionen / daten.portionenBasis;
+    if (menge >= regeln.grosseMengeAb) hinweise.push({ art: 'grosse_menge', gang, gericht: daten.id, faktor: menge });
+  }
+  // Ohne eigenen Ablauf steht ein verlinktes Rezept (Teig, Sauce) nicht im Plan und muss bis dahin fertig sein.
+  const imPlan = new Set(modell.gerichte.filter(({ gang }) => gang === null).map(({ daten }) => daten.id));
+  for (const s of modell.abschnitte) {
+    for (const rezept of s.rezepte) if (!imPlan.has(rezept)) hinweise.push({ art: 'verlinktes_rezept', ...wer(s), rezept, bis: zeiten.get(s.id).von });
   }
   return hinweise;
 }
@@ -255,9 +256,13 @@ function baueHinweise(modell, regeln, { zeiten, folie }, gaenge) {
 /**
  * @param {object} eingabe
  * @param {Array<{id: string, art: string, beginn: number, tischMinuten?: number, gerichte: Array<{id: string,
- *   abschnitte: Array<object>, portionen?: number, portionenBasis?: number, vorher?: boolean}>}>} eingabe.gaenge
+ *   abschnitte: Array<object>, portionen?: number, portionenBasis?: number, vorher?: boolean, vortag?: boolean}>}>} eingabe.gaenge
  *   `beginn`: Servieren in Minuten seit Mitternacht am Tag des Essens; `abschnitte`: geltender Teil des
- *   Ablaufprofils (Schema 2); `vorher`: was das Profil als `vorab` kennt, darf schon am Vortag fertig sein
+ *   Ablaufprofils (Schema 2); `vorher`: was das Profil als `vorab` kennt, darf schon am Vortag fertig sein;
+ *   `vortag`: es muss am Vortag fertig sein („am Vortag kochen“)
+ * @param {Array<object>} [eingabe.verlinkt] - verlinkte Rezepte mit eigenem Ablauf, Aufbau wie ein Gericht. Jedes, das
+ *   ein Abschnitt in `rezepte` nennt, steht einmal im Plan und ist vor allen fertig, die es brauchen. In Zeilen,
+ *   Hinweisen und Konflikten ist ihr `gang` null und `gericht` ihre id. Fehlt eines, bleibt der Hinweis `verlinktes_rezept`.
  * @param {number} [eingabe.fruehestens] - vorher beginnt nichts, z. B. „jetzt“; ohne Angabe Tage vorher
  * @param {object} [eingabe.regeln] - Abweichungen von STANDARD_REGELN
  * @returns {{ok: true, zeilen: Array<object>, hinweise: Array<object>}
@@ -266,9 +271,9 @@ function baueHinweise(modell, regeln, { zeiten, folie }, gaenge) {
  *   `fehler`: an der Eingabe fehlt etwas. `bewiesen`: es gibt sicher keinen Plan, `konflikte` sagt warum; sonst
  *   ist die Suche an ihre Grenze gestoßen und weiß es nicht.
  */
-export function planeAblauf({ gaenge, fruehestens, regeln: abweichend }) {
+export function planeAblauf({ gaenge, verlinkt, fruehestens, regeln: abweichend }) {
   const regeln = regelnMit(abweichend);
-  const modell = baueModell(gaenge, regeln, fruehestens);
+  const modell = baueModell({ gaenge, verlinkt, fruehestens }, regeln);
   if (modell.fehler) return { ok: false, ...modell };
 
   const loesung = loese(modell, regeln);
@@ -281,8 +286,8 @@ export function planeAblauf({ gaenge, fruehestens, regeln: abweichend }) {
   const mitPuffer = trennePuffer(regeln, gibPuffer(modell, regeln, loesung));
   for (const kandidat of [legeFrueher(modell, regeln, mitPuffer), mitPuffer, trennePuffer(regeln, loesung)]) {
     const zeilen = baueZeilen(modell, regeln, kandidat);
-    const hinweise = baueHinweise(modell, regeln, kandidat, gaenge);
-    verstoesse = pruefePlan({ gaenge, regeln, fruehestens, zeilen, hinweise });
+    const hinweise = baueHinweise(modell, regeln, kandidat);
+    verstoesse = pruefePlan({ gaenge, verlinkt, regeln, fruehestens, zeilen, hinweise });
     if (verstoesse.length === 0) return { ok: true, zeilen, hinweise };
   }
   return { ok: false, bewiesen: false, konflikte: [], verstoesse };

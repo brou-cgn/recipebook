@@ -2,7 +2,7 @@ import { findeAuswege } from './auswege';
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
 import { ab, gericht, uhr } from './__fixtures__/profil';
-import { festmenue, wildmenue } from './__fixtures__/testmenues';
+import { festmenue, pizzaabend, pizzaRezepte, wildmenue } from './__fixtures__/testmenues';
 
 /** Plant, erwartet eine Absage und rechnet jeden Ausweg nach. */
 const suche = (eingabe) => {
@@ -92,4 +92,25 @@ it('hat bei fehlenden Angaben keinen Ausweg und verändert die Eingabe nicht', (
   const davor = JSON.stringify(eingabe);
   findeAuswege(eingabe, planeAblauf(eingabe));
   expect(JSON.stringify(eingabe)).toBe(davor);
+});
+
+it('nimmt „am Vortag kochen“ zurück, wenn der Vortag vorbei ist', () => {
+  const kohl = wildmenue()[1].gerichte.find(({ id }) => id === 'rotkohl');
+  const auswege = suche({ gaenge: [gang('hauptgang', '20:00', [{ ...kohl, vortag: true }])], fruehestens: uhr('9:00') });
+  expect(auswege[0]).toEqual([{ art: 'am_selben_tag', gerichte: [{ gang: 'hauptgang', gericht: 'rotkohl' }] }]);
+});
+
+it('bietet auch bei einem verlinkten Rezept an, es vorher zuzubereiten', () => {
+  const sauce = gericht('sauce', [ab('a', 'Sauce kochen', 20, 'hand+herd', [], 5, { vorab: true })]);
+  const gaenge = [gang('hauptgang', '20:00', [
+    gericht('a', [ab('a', 'Rühren', 20, 'hand+herd', [], 0, { rezepte: ['sauce'] })]),
+    gericht('b', [ab('a', 'Schneiden', 20, 'hand', [], 5), ab('b', 'Backen', 20, 'ofen200', ['a'], 5)]),
+  ])];
+  expect(suche({ gaenge, verlinkt: [sauce] })[0]).toEqual([{ art: 'vorher', gerichte: [{ gang: null, gericht: 'sauce' }] }]);
+});
+
+it('rät beim Pizza-Abend am selben Tag, wegen des Teigs am Vortag anzufangen', () => {
+  const auswege = suche({ gaenge: pizzaabend({ runden: true }), verlinkt: pizzaRezepte(), fruehestens: uhr('9:00') });
+  expect(auswege).toEqual([[{ art: 'frueher_anfangen', ab: expect.any(Number) }]]);
+  expect(auswege[0][0].ab).toBeLessThan(uhr('22:00') - 1440);
 });
