@@ -21,7 +21,7 @@ const TEXTE = MENUEZEILEN.map((z) => z.text);
 let melde;
 let meldeFehler;
 const zeige = (props = {}) => render(
-  <ShoppingListModal items={MENUEZEILEN} title="Testmenü" onClose={() => {}} shareId="s1" vorratVon="user-1" {...props} />
+  <ShoppingListModal items={MENUEZEILEN} title="Testmenü" onClose={() => {}} shareId="s1" person="user-1" {...props} />
 );
 const geladen = (zutaten) => act(() => melde(zutaten));
 const liste = () => [...document.querySelectorAll('.shopping-list-item-text')].map((el) => el.textContent);
@@ -86,8 +86,8 @@ describe('Einkaufsliste mit Vorrat', () => {
     error.mockRestore();
   });
 
-  test('ohne vorratVon gibt es keinen Abschnitt und keinen Zugriff', () => {
-    zeige({ vorratVon: undefined });
+  test('ohne person gibt es keinen Abschnitt und keinen Zugriff', () => {
+    zeige({ person: undefined });
     expect(liste()).toEqual(TEXTE);
     expect(screen.queryByText(/immer da/)).not.toBeInTheDocument();
     expect(subscribeVorrat).not.toHaveBeenCalled();

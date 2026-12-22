@@ -81,3 +81,40 @@ export function rechneZeilen(zutaten, conversionTable) {
   }));
   return { zeilen, missing };
 }
+
+/**
+ * Schlüssel je Zeile, um Haken wiederzufinden: der Text, bei gleichen Zeilen (Weg „Liste“) mit Nummer davor.
+ * Er hängt nicht an der Reihenfolge, damit umsortierte Rezepte die Haken nicht verschieben.
+ *
+ * @param {{ text: string }[]} zeilen
+ * @returns {string[]} in der Reihenfolge der Zeilen, alle verschieden
+ */
+export function schluesselJeZeile(zeilen) {
+  const anzahl = new Map();
+  return zeilen.map(({ text }) => {
+    const nummer = (anzahl.get(text) || 0) + 1;
+    anzahl.set(text, nummer);
+    return `${nummer}|${text}`;
+  });
+}
+
+/**
+ * Fingerabdruck einer Liste aus ihren Schlüsseln: gleich, solange dieselben Zeilen mit denselben Mengen darauf
+ * stehen, egal in welcher Reihenfolge (cyrb53, 53 Bit; kein Schutz gegen Absicht, nur gegen Verwechslung).
+ *
+ * @param {string[]} schluessel
+ * @returns {string}
+ */
+export function fingerabdruckVon(schluessel) {
+  const text = [...schluessel].sort().join('\n');
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i += 1) {
+    const zeichen = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ zeichen, 2654435761);
+    h2 = Math.imul(h2 ^ zeichen, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `${schluessel.length}-${(4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)}`;
+}

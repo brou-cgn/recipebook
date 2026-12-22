@@ -1031,7 +1031,8 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           items={getMenuShoppingListIngredients()}
           title={menuName}
           onClose={() => setShowShoppingListModal(false)}
-          vorratVon={isSharedView || currentUser?.isGuest ? null : currentUser?.id}
+          person={isSharedView || currentUser?.isGuest ? null : currentUser?.id}
+          listeId={`menue_${menu.id}`}
           shareId={menu.shareId}
           bringButtonIcon={bringButtonIcon}
           onEnableSharing={async () => {

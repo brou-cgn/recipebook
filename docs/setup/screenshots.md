@@ -77,7 +77,8 @@ Storage-Adressen, deren Bilder `page.route` liefert, das dunkle erst nach 2,5 s.
 stellt das Erscheinungsbild auf „Automatisch“, öffnet die Festtafel hell, schaltet das System mit
 `emulateMedia` auf dunkel und fotografiert 300 ms danach: Die Kachel muss dann schon dunkel sein. Die Einkaufsliste mit Vorrat zeigen
 die Bildschirme `einkaufsliste-vorrat-…` (`mitEinkaufsliste`): Die Linsensuppe bekommt dafür Zutaten mit IDs, der Vorrat des
-Testkontos wird vorher und nachher gelöscht. Fehlt ein Bild, steht der Grund in der
+Testkontos wird vorher und nachher gelöscht. `einkaufsliste-haken` hakt zwei Zeilen ab, schließt das Fenster, datiert die
+gemerkten Haken drei Tage zurück und öffnet die Liste erneut. Fehlt ein Bild, steht der Grund in der
 Ausgabe und oben in der `index.html`; die übrigen Bilder entstehen trotzdem.
 
 ## Grenzen
