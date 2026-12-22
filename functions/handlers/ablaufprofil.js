@@ -33,6 +33,8 @@ const {antwortendesModell, denkEinstellung, geminiGenerateContentRequest} = requ
 const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
 const {
   SCHEMA_VERSION,
+  REGEL_STAND,
+  brauchtNeuenVersuch,
   MAX_ABSCHNITTE,
   MINUTEN_MIN,
   MINUTEN_MAX,
@@ -158,7 +160,9 @@ function ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen = f
   if (neuSchaetzen) return null;
   const teil = geltenderTeil(dokument, inputHash);
   if (teil && erfuelltRegeln(dokument[teil], rezept)) return {uebersprungen: teil};
-  if (!fehlversucheWiederholen && hatFehlversuch(dokument, inputHash)) return {grund: GRUND.FEHLVERSUCH};
+  if (!fehlversucheWiederholen && hatFehlversuch(dokument, inputHash) && !brauchtNeuenVersuch(dokument, rezept)) {
+    return {grund: GRUND.FEHLVERSUCH};
+  }
   return null;
 }
 
@@ -264,6 +268,7 @@ async function schaetzeUndSpeichere(apiKey, eintrag, autorVerwerfen = false) {
         fehlversuch: {
           inputHash: eintrag.inputHash,
           schemaVersion: SCHEMA_VERSION,
+          regelStand: REGEL_STAND,
           fehler: ergebnis.fehler,
           detail: ergebnis.detail ?? null,
           antwortText: ergebnis.antwortText ?? null,

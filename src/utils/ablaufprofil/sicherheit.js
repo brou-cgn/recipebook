@@ -4,6 +4,7 @@
  * `wartetHoechstens` schon beim Schätzen darauf. Der Planer braucht die Grenze noch einmal: Er darf eine
  * Wartezeit um wenige Minuten überziehen, wenn es nur um Geschmack geht, nie über diese Grenze.
  */
+import { HEISSE_GERAETE } from './schema';
 
 export const SICHERHEIT = {
   ROHES_EI: 0,
@@ -21,7 +22,7 @@ export function sicherheitsGrenzen(abschnitte) {
     if (erhitzt.has(abschnitt.id)) return erhitzt.get(abschnitt.id);
     erhitzt.set(abschnitt.id, false); // Schutz vor Schleifen
     let wert = false;
-    if (abschnitt.geraet === 'ofen' || abschnitt.geraet === 'herd') {
+    if (HEISSE_GERAETE.includes(abschnitt.geraet)) {
       wert = true;
     } else if (abschnitt.geraet !== 'kuehlschrank') {
       wert = (abschnitt.nach || []).some((id) => nachId.has(id) && istErhitzt(nachId.get(id)));

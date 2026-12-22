@@ -19,6 +19,7 @@ import {
   SCHEMA_VERSION,
   BETREUUNG,
   GERAETE,
+  HEISSE_GERAETE,
   HEIZARTEN,
   GRIFFE,
   EMPFINDLICH,
@@ -69,6 +70,7 @@ describe('Konsistenz mit functions/shared/ablaufprofil.js', () => {
     expect(functionsSeite.HASH_KENNUNG).toBe(HASH_KENNUNG);
     expect(functionsSeite.BETREUUNG).toEqual(BETREUUNG);
     expect(functionsSeite.GERAETE).toEqual(GERAETE);
+    expect(functionsSeite.HEISSE_GERAETE).toEqual(HEISSE_GERAETE);
     expect(functionsSeite.HEIZARTEN).toEqual(HEIZARTEN);
     expect(functionsSeite.GRIFFE).toEqual(GRIFFE);
     expect(functionsSeite.EMPFINDLICH).toEqual(EMPFINDLICH);
@@ -89,9 +91,12 @@ describe('Konsistenz mit functions/shared/ablaufprofil.js', () => {
       { id: 'f', geraet: 'keins', nach: ['e'] },
       { id: 'g', geraet: 'keins', nach: ['f'], empfindlich: ['fisch'] },
       { id: 'h', geraet: 'herd', nach: [] },
+      { id: 'i', geraet: 'grill', nach: [] },
+      { id: 'j', geraet: 'pizzaofen', nach: [] },
+      { id: 'k', geraet: 'keins', nach: ['j'] },
     ];
     expect(sicherheitsGrenzen(abschnitte)).toEqual(functionsSeite.sicherheitsGrenzen(abschnitte));
-    expect(sicherheitsGrenzen(abschnitte)).toEqual({ a: null, b: 0, c: 120, d: 120, e: null, f: null, g: 120, h: 120 });
+    expect(sicherheitsGrenzen(abschnitte)).toEqual({ a: null, b: 0, c: 120, d: 120, e: null, f: null, g: 120, h: 120, i: 120, j: 120, k: 120 });
   });
 
   it.each(fall(REZEPTE))('nummeriert Rezept %i gleich', (_index, rezept) => {

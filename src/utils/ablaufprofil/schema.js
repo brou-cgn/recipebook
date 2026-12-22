@@ -9,7 +9,8 @@
 export const SCHEMA_VERSION = 2;
 
 export const BETREUUNG = ['keine', 'ab_und_zu', 'dauernd'];
-export const GERAETE = ['ofen', 'herd', 'kuehlschrank', 'keins'];
+export const GERAETE = ['ofen', 'herd', 'grill', 'pizzaofen', 'kuehlschrank', 'keins'];
+export const HEISSE_GERAETE = ['ofen', 'herd', 'grill', 'pizzaofen'];
 export const HEIZARTEN = ['ober_unterhitze', 'umluft', 'grill'];
 export const GRIFFE = ['einschieben', 'herausnehmen', 'vom_herd', 'abseihen', 'kalt_stellen', 'bepinseln', 'umruehren'];
 export const EMPFINDLICH = ['gefluegel', 'hackfleisch', 'fisch', 'ei', 'sahne'];
@@ -42,7 +43,7 @@ export function minutenFuerPortionen(abschnitt, zielPortionen, basisPortionen) {
 
 /**
  * Passt das Profil nicht zur kochdauer des Rezepts? Verglichen wird, was die kochdauer zählt:
- * Arbeit mit den Händen sowie Ofen und Herd, ohne Ruhe-, Kühl- und Wartezeiten (auch nicht im
+ * Arbeit mit den Händen sowie Ofen, Herd, Grill und Pizzaofen, ohne Ruhe-, Kühl- und Wartezeiten (auch nicht im
  * ausgeschalteten Ofen, grad null). Die kochdauer selbst bleibt unverändert; sie ist oft auch nur
  * geschätzt, deshalb markiert das nur, statt zu verwerfen.
  * @param {Array<{minuten: number, haende: boolean, geraet: string, grad?: (number|null)}>} abschnitte
@@ -53,8 +54,9 @@ export function istUnsicher(abschnitte, kochdauer) {
   const dauer = Number(kochdauer);
   if (!Number.isFinite(dauer) || dauer <= 0 || !Array.isArray(abschnitte)) return false;
   const vergleich = abschnitte
-    // Ofen mit grad null: ruht im ausgeschalteten Ofen, also Ruhezeit
-    .filter((abschnitt) => abschnitt.haende || (abschnitt.geraet === 'ofen' && abschnitt.grad !== null) || abschnitt.geraet === 'herd')
+    // Ofen mit grad null: ruht im ausgeschalteten Ofen, also Ruhezeit. Grill und Pizzaofen haben nie Grad.
+    .filter((abschnitt) => abschnitt.haende ||
+      (HEISSE_GERAETE.includes(abschnitt.geraet) && !(abschnitt.geraet === 'ofen' && abschnitt.grad === null)))
     .reduce((summe, abschnitt) => summe + abschnitt.minuten, 0);
   if (vergleich <= 0) return true;
   return vergleich > dauer * UNSICHER_FAKTOR || dauer > vergleich * UNSICHER_FAKTOR;

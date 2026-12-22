@@ -88,6 +88,8 @@ describe('Texte eines Abschnitts', () => {
     expect(geraetText({ geraet: 'ofen', grad: 180, heizart: 'umluft' }, t)).toBe('Ofen 180 °C, Umluft');
     expect(geraetText({ geraet: 'ofen', grad: null, heizart: null }, t)).toBe('Im ausgeschalteten Ofen');
     expect(geraetText({ geraet: 'herd' }, t)).toBe('Herd');
+    expect(geraetText({ geraet: 'grill' }, t)).toBe('Auf dem Grill');
+    expect(geraetText({ geraet: 'pizzaofen' }, t)).toBe('Pizzaofen');
     expect(geraetText({ geraet: 'kuehlschrank' }, t)).toBe('Kühlschrank');
     expect(geraetText({ geraet: 'keins' }, t)).toBeNull();
   });
