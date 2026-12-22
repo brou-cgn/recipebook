@@ -8,40 +8,43 @@ import { begruende } from './begruendung';
 import { baueModell, ofenAbstand, teilenOfen } from './modell';
 import { pruefePlan } from './pruefer';
 import { regelnMit } from './regeln';
-import { sucheAblauf } from './suche';
+import { sucheInAnlaeufen } from './suche';
 
 const wartezeit = (s, modell, zeiten) => {
   const danach = modell.abschnitte.filter((x) => x.nach.includes(s.id)).map((x) => zeiten.get(x.id).von);
   return Math.max(...(danach.length > 0 ? danach : [s.serviert])) - zeiten.get(s.id).bis;
 };
 
-// Ohne Ausnahmen wird kürzer gesucht als mit: Erst wenn auch Ausnahmen nicht helfen, zählt jede Möglichkeit. Beim
-// Weglassen von Ausnahmen gibt es schon einen Plan. So bleibt auch ein schwieriges Menü auf dem Handy unter einer Sekunde.
-const KNOTEN_STRENG = 800;
-const KNOTEN_WEGLASSEN = 300;
-// Für den Puffer insgesamt und je Versuch
+// Ohne Ausnahmen wird kürzer gesucht als mit: Erst wenn auch Ausnahmen nicht helfen, zählt jede Möglichkeit. Für das
+// Weglassen von Ausnahmen und für den Puffer gibt es schon einen Plan, da darf die Suche früh aufgeben.
+const ANLAEUFE_STRENG = 2;
+const KNOTEN_WEGLASSEN = 400;
 const KNOTEN_PUFFER = 1000;
-const KNOTEN_JE_PUFFER = 150;
+// Schon das Aufstellen der Aufgabe kostet etwa so viel wie so viele Entscheidungen.
+const KNOTEN_AUFBAU = 40;
 
 /**
  * Sucht einen Plan mit so wenig Ausnahmen wie möglich: erst streng nach Profil, dann Ruhen in Folie statt im
  * Ofen, dann einzelne Ergebnisse, die etwas länger warten. Ausnahmen, ohne die es auch geht, fallen weg.
  */
 function loese(modell, regeln) {
-  const suche = (folie, locker, knotenMax) =>
-    ({ ...sucheAblauf(modell, regeln, { folie: new Set(folie), locker: new Set(locker), knotenMax }), folie, locker });
+  const suche = (folie, locker, optionen) =>
+    ({ ...sucheInAnlaeufen(modell, regeln, { folie: new Set(folie), locker: new Set(locker), ...optionen }), folie, locker });
   const kannFolie = modell.abschnitte.filter((s) => s.folieMoeglich).map((s) => s.id);
   const kannWarten = modell.abschnitte.filter((s) => s.wartenLocker > s.warten).map((s) => s.id);
 
   const ausnahmen = kannFolie.length + kannWarten.length > 0;
-  const streng = suche([], [], ausnahmen ? KNOTEN_STRENG : undefined);
+  const streng = suche([], [], ausnahmen ? { anlaeufe: ANLAEUFE_STRENG } : { gruendlich: true });
   if (streng.zeiten || !ausnahmen) return streng;
-  const alles = suche(kannFolie, kannWarten);
+  const alles = suche(kannFolie, kannWarten, { gruendlich: true });
   if (!alles.zeiten) return alles;
 
   let beste = alles;
+  let knoten = KNOTEN_WEGLASSEN;
   const versuche = (folie, locker) => {
-    const ergebnis = suche(folie, locker, KNOTEN_WEGLASSEN);
+    if (knoten <= 0) return false;
+    const ergebnis = suche(folie, locker, { anlaeufe: 1 });
+    knoten -= ergebnis.knoten + KNOTEN_AUFBAU;
     if (ergebnis.zeiten) beste = ergebnis;
     return Boolean(ergebnis.zeiten);
   };
@@ -71,13 +74,16 @@ function gibPuffer(modell, regeln, loesung) {
     if (knoten <= 0) return false;
     const puffer = new Map(beste.puffer);
     for (const s of liste) puffer.set(s.id, Math.ceil(s.minuten * anteil));
-    const ergebnis = sucheAblauf(modell, regeln, { ...optionen, puffer, knotenMax: Math.min(KNOTEN_JE_PUFFER, knoten) });
-    knoten -= ergebnis.knoten;
+    const ergebnis = sucheInAnlaeufen(modell, regeln, { ...optionen, puffer, anlaeufe: 1 });
+    knoten -= ergebnis.knoten + KNOTEN_AUFBAU;
     if (ergebnis.zeiten) beste = { ...beste, ...ergebnis, puffer };
     return Boolean(ergebnis.zeiten);
   };
+  // Von vorn nach hinten: Früh am Tag ist meist für alle Platz. Eng wird es kurz vor dem Servieren, dort braucht es
+  // viele Versuche; in der Simulation war der Abend andersherum nicht pünktlicher, nur die Rechnung länger.
+  const arbeiten = modell.abschnitte.filter((s) => s.unterbrechbar).sort((a, b) => loesung.zeiten.get(a.id).von - loesung.zeiten.get(b.id).von);
   const verteile = (liste) => {
-    if (liste.length === 0 || versuche(liste, regeln.pufferAnteil)) return;
+    if (liste.length === 0 || (liste.length < arbeiten.length && versuche(liste, regeln.pufferAnteil))) return;
     if (liste.length === 1) {
       versuche(liste, regeln.pufferAnteil / 2);
       return;
@@ -86,8 +92,7 @@ function gibPuffer(modell, regeln, loesung) {
     verteile(liste.slice(0, mitte));
     verteile(liste.slice(mitte));
   };
-  // Kurz vor dem Servieren lässt sich nichts mehr aufholen, deshalb kommen die letzten Handgriffe zuerst dran.
-  verteile(modell.abschnitte.filter((s) => s.unterbrechbar).sort((a, b) => loesung.zeiten.get(b.id).von - loesung.zeiten.get(a.id).von));
+  if (!versuche(arbeiten, regeln.pufferAnteil)) verteile(arbeiten);
   return beste;
 }
 

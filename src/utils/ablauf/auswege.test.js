@@ -2,7 +2,7 @@ import { findeAuswege } from './auswege';
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
 import { ab, gericht, uhr } from './__fixtures__/profil';
-import { wildmenue } from './__fixtures__/testmenues';
+import { festmenue, wildmenue } from './__fixtures__/testmenues';
 
 /** Plant, erwartet eine Absage und rechnet jeden Ausweg nach. */
 const suche = (eingabe) => {
@@ -65,6 +65,12 @@ it('bietet „vorher zubereiten“ zuerst an, wenn das Profil es erlaubt', () =>
   ])];
   expect(suche({ gaenge: mitVorab(true) })[0]).toEqual([{ art: 'vorher', gerichte: [{ gang: 'hauptgang', gericht: 'b' }] }]);
   expect(arten(suche({ gaenge: mitVorab(false) }))).not.toContain('vorher');
+});
+
+it('rät beim Festmenü zu zweit, eine Beilage zu tauschen oder den Hauptgang zu verschieben', () => {
+  const auswege = suche({ gaenge: festmenue(), regeln: { personen: 2 } });
+  expect(auswege).toContainEqual([{ art: 'tauschen', gang: 'hauptgang', gericht: 'fondantkartoffeln' }]);
+  expect(auswege.find(([{ art }]) => art === 'gang_spaeter')?.[0]).toMatchObject({ gang: 'hauptgang' });
 });
 
 it('verbindet zwei Schritte nur, wenn keiner allein reicht', () => {

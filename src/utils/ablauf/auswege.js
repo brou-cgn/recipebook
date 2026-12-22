@@ -5,12 +5,14 @@
 import { baueModell } from './modell';
 import { planeAblauf } from './planer';
 import { regelnMit } from './regeln';
-import { sucheAblauf } from './suche';
+import { sucheInAnlaeufen } from './suche';
 
-// Ein Versuch soll schnell Ja sagen; was lange unentschieden bleibt, wird nicht angeboten.
-const KNOTEN_JE_VERSUCH = 200;
-// Für alle Versuche zusammen, damit auch ein schwieriges Menü auf dem Handy unter einer Sekunde bleibt
-const KNOTEN_GESAMT = 800;
+// Ein Versuch soll schnell Ja sagen; was nach so vielen kurzen Anläufen offen bleibt, wird nicht angeboten. Der
+// Planer selbst macht mehr davon, findet also jeden Plan wieder.
+const ANLAEUFE_JE_VERSUCH = 3;
+// Für alle Versuche zusammen, damit es auch bei einem schwierigen Menü nicht lange dauert; der Aufbau zählt mit.
+const KNOTEN_GESAMT = 1500;
+const KNOTEN_AUFBAU = 20;
 const SPAETER_SCHRITT = 5;
 
 const istGericht = (a, b) => a.gang === b.gang && a.gericht === b.gericht;
@@ -45,7 +47,7 @@ function wende(eingabe, schritt) {
 
 const istLeer = ({ gaenge }) => gaenge.every((gang) => !gang.gerichte?.length);
 
-/** Schneller Blick mit allen Ausnahmen; erst ein Treffer wird samt Prüfer durchgerechnet. */
+/** Schneller Blick mit allen Ausnahmen, ohne Puffer und ohne Prüfer; die kommen erst, bevor etwas angeboten wird. */
 function gehtAuf(eingabe, vorrat) {
   if (istLeer(eingabe)) return true;
   if (vorrat.knoten <= 0) return false;
@@ -54,10 +56,9 @@ function gehtAuf(eingabe, vorrat) {
   if (modell.fehler) return false;
   const folie = new Set(modell.abschnitte.filter((s) => s.folieMoeglich).map((s) => s.id));
   const locker = new Set(modell.abschnitte.map((s) => s.id));
-  const { zeiten, knoten } = sucheAblauf(modell, regeln, { folie, locker, knotenMax: KNOTEN_JE_VERSUCH });
-  vorrat.knoten -= knoten;
-  if (!zeiten) return false;
-  return planeAblauf({ ...eingabe, regeln }).ok;
+  const { zeiten, knoten } = sucheInAnlaeufen(modell, regeln, { folie, locker, anlaeufe: ANLAEUFE_JE_VERSUCH });
+  vorrat.knoten -= knoten + KNOTEN_AUFBAU;
+  return Boolean(zeiten);
 }
 
 /** Die kleinste Verschiebung eines Gangs, mit der es aufgeht; null, wenn keine reicht. */
@@ -122,16 +123,19 @@ export function findeAuswege(eingabe, absage = {}) {
   ];
 
   const auswege = [];
+  /** Bietet an, was der Planer samt Prüfer bestätigt. */
   const nimm = (schritte) => {
-    auswege.push({ schritte, eingabe: schritte.reduce(wende, eingabe) });
+    const neu = schritte.reduce(wende, eingabe);
+    if (!istLeer(neu) && !planeAblauf({ ...neu, regeln: { ...neu.regeln, pufferAnteil: 0 } }).ok) return false;
+    auswege.push({ schritte, eingabe: neu });
     return true;
   };
   const ersterVon = (liste) => liste.some((schritte) => reicht(schritte) && nimm(schritte));
 
   ersterVon(vorher.map((schritt) => [schritt]));
   if (Number.isFinite(eingabe.fruehestens) && reicht([{ art: 'frueher_anfangen' }])) {
-    const { zeilen } = planeAblauf(wende(eingabe, { art: 'frueher_anfangen' }));
-    nimm([{ art: 'frueher_anfangen', ab: zeilen[0].von }]);
+    const plan = planeAblauf(wende(eingabe, { art: 'frueher_anfangen' }));
+    if (plan.ok) nimm([{ art: 'frueher_anfangen', ab: plan.zeilen[0].von }]);
   }
   spaeter([]).forEach((schritt) => nimm([schritt]));
   if (reicht([helfer])) nimm([helfer]);

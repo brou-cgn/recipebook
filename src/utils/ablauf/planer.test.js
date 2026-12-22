@@ -1,7 +1,7 @@
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
 import { ab, gericht, uhr } from './__fixtures__/profil';
-import { wildmenue } from './__fixtures__/testmenues';
+import { festmenue, PIZZAOFEN, pizzaabend, wildmenue } from './__fixtures__/testmenues';
 
 /** Plant und lässt den Prüfer auch im Test noch einmal schauen. */
 const plane = (eingabe) => {
@@ -76,6 +76,45 @@ describe('Testmenü Wild', () => {
     const sechs = [{ ...wildmenue(6)[0] }];
     expect(hinweise(plane({ gaenge: sechs }), 'grosse_menge')).toEqual([{ art: 'grosse_menge', gang: 'vorspeise', gericht: 'maronensuppe', faktor: 1.5 }]);
     expect(hinweise(plane({ gaenge: [wildmenue(5)[0]] }), 'grosse_menge')).toEqual([]);
+  });
+});
+
+describe('Testmenü Festmenü (12 bis 16 Gäste)', () => {
+  const zuZweit = { personen: 2 };
+
+  it('ist allein nicht zu schaffen, und das ist bewiesen', () => {
+    const ergebnis = planeAblauf({ gaenge: festmenue() });
+    expect(ergebnis).toMatchObject({ ok: false, bewiesen: true });
+    expect(ergebnis.konflikte.length).toBeGreaterThan(0);
+  });
+
+  it('geht zu zweit ohne die zweite Kartoffelbeilage ohne Verstoß auf', () => {
+    const plan = plane({ gaenge: festmenue({ ohne: ['fondantkartoffeln'] }), regeln: zuZweit });
+    expect(plan.ok).toBe(true);
+    // Tatar, Karamell und Sirup sind eigene Rezepte und müssen vorher fertig sein.
+    expect(hinweise(plan, 'verlinktes_rezept').map(({ rezept }) => rezept).sort()).toEqual(['karamell', 'sirup', 'tatar']);
+    expect(hinweise(plan, 'grosse_menge')).toHaveLength(6);
+  });
+
+  it('geht zu zweit auch vollständig auf, wenn der Hauptgang eine Stunde später kommt', () => {
+    // Findet die Suche nur mit mehreren Anläufen
+    expect(plane({ gaenge: festmenue({ hauptgang: '21:30', dessert: '22:45' }), regeln: zuZweit }).ok).toBe(true);
+  });
+});
+
+describe('Testmenü Pizza-Abend', () => {
+  it('geht allein nicht auf, wenn alle Pizzen zugleich fertig sein sollen', () => {
+    expect(planeAblauf({ gaenge: pizzaabend(), regeln: PIZZAOFEN })).toMatchObject({ ok: false, bewiesen: true });
+  });
+
+  it('geht in Runden ohne Verstoß auf: immer nur eine Sorte im Ofen, einmal vorheizen', () => {
+    const plan = plane({ gaenge: pizzaabend({ runden: true }), regeln: PIZZAOFEN });
+    expect(plan.ok).toBe(true);
+    const gebacken = [['salame', 'p3'], ['burrata', 'p3'], ['formaggi', 'p4']].map(([sorte, id]) => abschnitt(plan, sorte, id));
+    expect(gebacken[1].von).toBeGreaterThanOrEqual(gebacken[0].bis);
+    expect(gebacken[2].von).toBeGreaterThanOrEqual(gebacken[1].bis);
+    expect(plan.zeilen.filter((zeile) => zeile.art === 'vorheizen')).toHaveLength(1);
+    expect(hinweise(plan, 'verlinktes_rezept').filter(({ rezept }) => rezept === 'pizzateig')).toHaveLength(3);
   });
 });
 

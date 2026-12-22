@@ -32,8 +32,8 @@ export const STANDARD_REGELN = {
   vorherMinuten: 24 * 60,
   // Weiter schiebt der Ausweg „Gang später“ nicht.
   spaeterHoechstensMinuten: 60,
-  // Nach jeder Handarbeit bleibt so viel Luft, als Anteil ihrer Dauer. Passt das nicht überall, bekommen die
-  // Handgriffe kurz vor dem Servieren zuerst Puffer. 0 schaltet ihn ab (schnellere Rechnung).
+  // Nach jeder Handarbeit bleibt so viel Luft, als Anteil ihrer Dauer. Passt das nicht überall, bleibt der Puffer
+  // dort weg, wo es eng ist. 0 schaltet ihn ab (schnellere Rechnung).
   pufferAnteil: 0.3,
   // Ab diesem Vielfachen der Portionen im Rezept warnt der Plan: Das Profil kennt weder zweite Bleche noch
   // längere Garzeiten für größere Stücke.
