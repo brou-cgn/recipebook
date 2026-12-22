@@ -112,7 +112,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(within(fenster()).getByText('Kochen bis zum ersten Gang')).toBeInTheDocument();
       expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
       expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
-      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 1, personen: 1, rechenTage: { '2026-12-22': 1 } }));
+      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 2, personen: 1, rechenTage: { '2026-12-22': 1 } }));
     });
 
     it('ohne Uhrzeiten fragt er zuerst danach und plant nach dem Speichern weiter', async () => {

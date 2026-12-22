@@ -27,7 +27,7 @@ const nurText = (teile) => teile.filter(Boolean);
  */
 export function schrittText(schritt, werkzeug) {
   const { t, tProfil, dauer, titelVon, kurz } = werkzeug;
-  const { art, abschnitt, griff, folie, von, bis } = schritt;
+  const { art, abschnitt, griff, folie, aufwaermen, von, bis } = schritt;
   const name = folie ? t('inFolie') : kurz(abschnitt);
   const gericht = titelVon(schritt.gericht);
   const geraet = folie ? null : geraetText(abschnitt, tProfil);
@@ -41,9 +41,9 @@ export function schrittText(schritt, werkzeug) {
   }
   const handgriff = art === 'start' && !folie && !SAGT_DAS_GERAET.includes(griff) && griffText(griff, abschnitt.geraet, t);
   return {
-    titel: name,
+    titel: aufwaermen ? t('aufwaermen') : name,
     dauer: t('laeuft', { dauer: dauer(bis - von) }),
-    details: nurText([zwischendurch, geraet, handgriff, nachsehen, gericht]),
+    details: nurText([zwischendurch, geraet, handgriff, nachsehen, aufwaermen && t('ausSchritt', { schritt: name }), gericht]),
     hinweise,
   };
 }

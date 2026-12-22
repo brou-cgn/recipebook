@@ -5,6 +5,8 @@
  * Uhrzeiten sind Minuten seit Mitternacht am Tag des Essens: 19:30 Uhr ist 1170, der Vorabend ist negativ
  * (21:35 Uhr am Vortag ist -145), nach Mitternacht geht es über 1440 hinaus.
  */
+import { STUFEN } from '../ablaufprofil/schema';
+
 export const STANDARD_REGELN = {
   personen: 1,
   herdplatten: 4,
@@ -38,6 +40,23 @@ export const STANDARD_REGELN = {
   // steht. Kürzer, solange rohes Ei, Hack, Geflügel oder roher Fisch darin steckt (rohIstDrin in sicherheit.js).
   vorherMinuten: 36 * 60,
   vorherRohMinuten: 24 * 60,
+  // Wartestufen: Die KI wählt je Abschnitt eine Stufe (`stufe` im Profil), die Minuten stehen nur hier. `sofort` und
+  // `kurz` dürfen `warteToleranzMinuten` überziehen, die anderen nie. Was länger als `kurz` steht, gilt als kalt.
+  stufenMinuten: {
+    sofort: 5, // Gegrilltes, Knuspriges, fertig Angerichtetes
+    kurz: 20, // zugedeckt Warmes
+    kuehl: 12 * 60, // geschnittenes Gemüse, Rohes, das noch gegart wird
+    vortag: 36 * 60, // Suppe, Fond, Creme; mit Rohem nur `vorherRohMinuten`
+    haltbar: 48 * 60, // Karamell, Sirup, Nüsse
+  },
+  // Von sich aus kocht der Planer nie am Vortag: Ohne `vorher` oder `vortag` am Gericht darf alles, was über `kurz`
+  // hinausgeht, zusammen so lange warten, vom ersten vorbereiteten Abschnitt bis zum Servieren.
+  selberTagMinuten: 12 * 60,
+  // Fleisch und Fisch, die roh gegessen werden (Tatar), vom ersten Schnitt bis zum Servieren, rohes Hack bis es gart.
+  // Eigener Wert, kein amtlicher: Das BZfE nennt für loses Hack sechs bis acht Stunden ab Einkauf (abgerufen 22.12.2026).
+  rohMinuten: 6 * 60,
+  // Was gekühlt wartet und heiß weiter muss (`heissWeiter` im Profil), steht vorher so lange auf dem Herd.
+  aufwaermMinuten: 10,
   // Weiter schiebt der Ausweg „Gang später“ nicht.
   spaeterHoechstensMinuten: 60,
   // Nach jeder Handarbeit bleibt so viel Luft, als Anteil ihrer Dauer. Passt das nicht überall, bleibt der Puffer
@@ -67,6 +86,16 @@ export const GRIFF_VORGABE = {
   keins: { start: null, ende: null },
 };
 
+/** Die Stufe eines Abschnitts; null ohne oder mit unbekannter: Dann gelten `wartetHoechstens` und `vorab`. */
+export const stufeVon = ({ stufe }) => (STUFEN.includes(stufe) ? stufe : null);
+
+/** Wartet das Ergebnis im Kühlschrank? Haltbares steht bei Raumtemperatur, außer es steckt Empfindliches darin. */
+export const wartetGekuehlt = (abschnitt) => ['kuehl', 'vortag'].includes(stufeVon(abschnitt))
+  || (stufeVon(abschnitt) === 'haltbar' && abschnitt.empfindlich?.length > 0);
+
+/** Darf das Ergebnis bis zum nächsten Tag warten, wenn das Gericht vorher gekocht wird? */
+export const istVorab = (abschnitt) => (stufeVon(abschnitt) ? ['vortag', 'haltbar'].includes(stufeVon(abschnitt)) : Boolean(abschnitt.vorab));
+
 /**
  * Folgt etwas ohne Hände höchstens so viele Minuten nach einem heißen Gerät, sind Rausnehmen und Weglegen ein
  * einziger Griff (Reh aus dem Ofen in die Folie).
@@ -82,5 +111,6 @@ export function regelnMit(abweichend = {}) {
     ...STANDARD_REGELN,
     ...abweichend,
     tischMinuten: { ...STANDARD_REGELN.tischMinuten, ...abweichend.tischMinuten },
+    stufenMinuten: { ...STANDARD_REGELN.stufenMinuten, ...abweichend.stufenMinuten },
   };
 }

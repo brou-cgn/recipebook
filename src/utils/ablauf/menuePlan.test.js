@@ -208,6 +208,11 @@ describe('Plan aus dem Menü', () => {
     pruefe(baue());
   });
 
+  it('einen Plan aus der Zeit vor dem Aufwärmen (Version 1) zeigt die App weiter', () => {
+    const alt = { ...baue(), version: 1 };
+    expect(lesbarerPlan(alt)).toBe(alt);
+  });
+
   it('einen Plan mit anderem Aufbau zeigt die App nicht', () => {
     [null, undefined, {}, { ...baue(), version: 99 }, { ...baue(), zeilen: [] }, { ...baue(), gaenge: null }].forEach((plan) => {
       expect(lesbarerPlan(plan)).toBe(null);
@@ -222,6 +227,14 @@ describe('profilHash', () => {
     expect(await profilHash(['kohl', 'suppe'], umgedreht, webcrypto)).toBe(vorher);
     const laenger = new Map([...profile, ['kohl', { teil: 'autor', abschnitte: gerichte.rotkohl.map((a) => ({ ...a, minuten: a.minuten + 1 })) }]]);
     expect(await profilHash(['suppe', 'kohl'], laenger, webcrypto)).not.toBe(vorher);
+  });
+
+  it('kennt Wartestufe und Aufwärmen; ohne Stufe bleibt der Fingerabdruck, wie er war', async () => {
+    const mit = (mehr) => profilHash(['suppe'], new Map([['suppe', { abschnitte: [ab('s1', 'Suppe kochen', 20, 'herd', [], 10, mehr)] }]]), webcrypto);
+    const werte = await Promise.all([{}, { stufe: 'kuehl' }, { stufe: 'vortag' }, { stufe: 'kuehl', heissWeiter: true }].map(mit));
+    expect(new Set(werte).size).toBe(4);
+    // Aus der Fassung vor den Stufen: Ändert sich der Wert, gelten alle gespeicherten Pläne als veraltet.
+    expect(werte[0]).toBe('a4caa7205ea449ad34d6ccb47ab2ed1a8c2c098619903517d6a1969b422eccb9');
   });
 });
 

@@ -3,9 +3,9 @@
  * Zeilen und rechnet daraus alles neu; modell.js und suche.js benutzt er mit Absicht nicht. Der Planer gibt
  * keinen Plan heraus, an dem der Prüfer etwas findet.
  */
-import { minutenFuerPortionen } from '../ablaufprofil/schema';
-import { rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
-import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, regelnMit } from './regeln';
+import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
+import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
+import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, regelnMit, stufeVon, wartetGekuehlt } from './regeln';
 
 const ueberlappt = (a, b) => a.von < b.bis && b.von < a.bis;
 const summe = (liste, wert) => liste.reduce((zahl, eintrag) => zahl + wert(eintrag), 0);
@@ -61,9 +61,68 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
   const vorige = (x) => x.profil.nach.map((id) => soll.find((y) => gleich(y, { ...x, abschnitt: id })));
   const bindet = (x) => x.profil.haende || x.profil.betreuung === 'dauernd';
   const griffZeilen = zeilen.filter((zeile) => zeile.art === 'griff');
-  // Vorher zubereitet darf länger warten, aber nur kalt gestellt und nur, was das Profil als `vorab` kennt.
-  const kuehlbar = (x) => Boolean((x.gerichtDaten.vorher || x.gerichtDaten.vortag) && x.profil.vorab);
-  const darfWarten = (x) => (kuehlbar(x) ? Math.max(x.profil.wartetHoechstens, x.roh ? regeln.vorherRohMinuten : regeln.vorherMinuten) : x.profil.wartetHoechstens);
+  // Vorher zubereitet darf länger warten, aber nur kalt gestellt und nur, was laut Profil bis zum nächsten Tag hält.
+  const vorgekocht = (x) => Boolean((x.gerichtDaten.vorher || x.gerichtDaten.vortag) && istVorab(x.profil));
+  const ungekuehlteStufe = (x) => ['sofort', 'kurz'].includes(stufeVon(x.profil));
+  const darfWarten = (x) => {
+    const stufe = stufeVon(x.profil);
+    if (!stufe) return vorgekocht(x) ? Math.max(x.profil.wartetHoechstens, x.roh ? regeln.vorherRohMinuten : regeln.vorherMinuten) : x.profil.wartetHoechstens;
+    const minuten = regeln.stufenMinuten[stufe];
+    if (ungekuehlteStufe(x)) return x.grenze === null ? minuten : Math.min(minuten, x.grenze);
+    if (stufe === 'kuehl') return minuten;
+    return Math.min(minuten, vorgekocht(x) ? (x.rohes.length > 0 ? regeln.vorherRohMinuten : Infinity) : regeln.selberTagMinuten);
+  };
+  // Wer das Ergebnis braucht; das eines verlinkten Rezepts braucht jeder Abschnitt, der es nennt.
+  for (const x of soll) {
+    x.spaeter = soll.filter((y) => y.gang === x.gang && y.gericht === x.gericht && y.profil.nach.includes(x.abschnitt));
+    if (x.spaeter.length === 0 && x.gang === null) x.spaeter = soll.filter((y) => y.profil.rezepte?.includes(x.gericht));
+  }
+  // Rohes auch über verlinkte Rezepte hinweg: Das Tatar steckt in der Suppe.
+  const roh = roheGruppen(soll.map((x, i) => ({
+    id: String(i), geraet: x.profil.geraet, empfindlich: x.profil.empfindlich, nach: soll.flatMap((y, j) => (y.spaeter.includes(x) ? [String(j)] : [])),
+  })));
+  soll.forEach((x, i) => { x.rohes = roh[i]; });
+
+  // --- Aufwärmen: nur, was laut Profil heiß weiter muss und gekühlt wartet, und genau so lange wie in den Regeln ---
+  const mussHeiss = (x) => x.profil.heissWeiter === true && wartetGekuehlt(x.profil);
+  const waermt = zeilen.filter((zeile) => zeile.art === 'aufwaermen');
+  for (const z of waermt) {
+    const x = soll.find((y) => gleich(y, z));
+    if (!mussHeiss(x) || z.von < x.frei || z.bis - z.von !== regeln.aufwaermMinuten) melde('aufwaermen', z);
+    if (Number.isFinite(fruehestens) && z.von < fruehestens) melde('vorlauf', z);
+  }
+  /** Ab wann `y` das Ergebnis von `x` braucht; ohne `y` wird es serviert */
+  const braucht = (x, y) => (y ? y.zeile.von : x.beginn);
+  /** Steht der nächste Abschnitt selbst auf einem Gerät, wird es dort heiß. */
+  const brauchtHeiss = (x, y) => mussHeiss(x) && (!y || y.profil.geraet === 'keins');
+  const gewaermtFuer = (x, y) => (brauchtHeiss(x, y)
+    ? waermt.find((z) => gleich(z, x) && z.bis <= braucht(x, y) && braucht(x, y) - z.bis <= regeln.stufenMinuten.kurz)
+    : undefined);
+
+  // --- Wartestufen: kalt stellen, aufwärmen und die Fristen über mehrere Abschnitte ---
+  /** Alles Warten von `x` bis zum Servieren oder bis etwas beginnt, das vorgekocht wird; der längste Weg zählt. */
+  const wartenBisServieren = (x) => (x.spaeter.length === 0
+    ? x.beginn - x.zeile.bis
+    : Math.max(...x.spaeter.map((y) => y.zeile.von - x.zeile.bis + (vorgekocht(y) ? 0 : wartenBisServieren(y)))));
+  /** Bis wann Rohes in `x` steht: bis zum Servieren; rohes Hack auch, bis es gart. */
+  const rohBis = (x, hack = x.rohes.includes('hackfleisch')) => (x.spaeter.length === 0 ? x.beginn : Math.max(...x.spaeter.map((y) => {
+    if (!HEISSE_GERAETE.includes(y.profil.geraet)) return rohBis(y, hack);
+    return hack ? y.zeile.von : -Infinity;
+  })));
+  function pruefeStufe(x, gewartet, ohnePuffer) {
+    if (!ungekuehlteStufe(x)) {
+      if (gewartet > darfWarten(x)) melde('warten', x);
+      if (!vorgekocht(x) && wartenBisServieren(x) > regeln.selberTagMinuten) melde('selber_tag', x);
+    }
+    if (x.rohes.some((gruppe) => gruppe !== 'ei') && rohBis(x) - x.zeile.von > regeln.rohMinuten) melde('roh', x);
+    // Aus dem Kühlschrank holt es erst, wer es braucht.
+    const kaltAb = x.rohes.length > 0 ? 0 : regeln.stufenMinuten.kurz;
+    if (wartetGekuehlt(x.profil) && x.profil.geraet !== 'kuehlschrank' && ohnePuffer > kaltAb && !gemeldet('kalt_stellen', x)) melde('kalt_stellen', x);
+    if (!(regeln.aufwaermMinuten > 0)) return;
+    for (const y of x.spaeter.length > 0 ? x.spaeter : [null]) {
+      if (brauchtHeiss(x, y) && braucht(x, y) - x.frei > regeln.stufenMinuten.kurz && !gewaermtFuer(x, y)) melde('aufwaermen', x);
+    }
+  }
 
   // --- Dauer, Reihenfolge, Warten, Servieren ---
   for (const x of soll) {
@@ -73,13 +132,12 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     if (bis - von !== minuten + unterbrochen * regeln.griffMinuten) melde('dauer', x);
     if (Number.isFinite(fruehestens) && von < fruehestens) melde('vorlauf', x);
 
-    let spaeter = soll.filter((y) => y.gang === x.gang && y.gericht === x.gericht && y.profil.nach.includes(x.abschnitt));
-    // Das Ergebnis eines verlinkten Rezepts braucht jeder Abschnitt, der es nennt.
-    if (spaeter.length === 0 && x.gang === null) spaeter = soll.filter((y) => y.profil.rezepte?.includes(x.gericht));
+    const { spaeter } = x;
     if (spaeter.some((y) => y.zeile.von < x.frei)) melde('reihenfolge', x);
-    if (x.gerichtDaten.vortag && x.profil.vorab && x.frei > regeln.nachtBis) melde('vortag', x);
+    if (x.gerichtDaten.vortag && istVorab(x.profil) && x.frei > regeln.nachtBis) melde('vortag', x);
     if (spaeter.length === 0 && x.frei > x.beginn) melde('servieren', x);
-    const gewartet = Math.max(...(spaeter.length > 0 ? spaeter.map((y) => y.zeile.von) : [x.beginn])) - bis;
+    // Wird es vorher aufgewärmt, wartet es nur bis dahin.
+    const gewartet = Math.max(...(spaeter.length > 0 ? spaeter : [null]).map((y) => gewaermtFuer(x, y)?.von ?? braucht(x, y))) - bis;
     // Den Puffer wartet nur, wer schneller fertig ist; die Lebensmittelsicherheit rechnet ihn trotzdem mit.
     const erlaubt = darfWarten(x);
     const ohnePuffer = gewartet - (x.frei - bis);
@@ -87,7 +145,8 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
       const sicher = x.grenze === null || gewartet <= x.grenze;
       const zuLange = ohnePuffer > erlaubt + regeln.warteToleranzMinuten;
       if (zuLange || !sicher || (ohnePuffer > erlaubt && !gemeldet('warten', x))) melde('warten', x);
-    } else if (ohnePuffer > x.profil.wartetHoechstens && !gemeldet('kalt_stellen', x)) melde('warten', x);
+    } else if (!stufeVon(x.profil) && ohnePuffer > x.profil.wartetHoechstens && !gemeldet('kalt_stellen', x)) melde('warten', x);
+    if (stufeVon(x.profil)) pruefeStufe(x, gewartet, ohnePuffer);
 
     const { ersatz } = x.zeile;
     if (ersatz && (ersatz !== 'folie' || x.profil.geraet !== 'ofen' || x.profil.grad !== null || !gemeldet('folie', x))) melde('ersatz', x);
@@ -102,10 +161,19 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     const noetig = [];
     if (griffName(x, 'start') && !mitVorigemGriff(x)) noetig.push({ griff: griffName(x, 'start'), von: x.zeile.von });
     if (hatEnde(x)) noetig.push({ griff: griffName(x, 'ende'), von: x.zeile.bis - regeln.griffMinuten });
-    const da = eigene('griff', x);
+    const da = eigene('griff', x).filter((griff) => !griff.aufwaermen);
     const passt = da.length === noetig.length && noetig.every((n) =>
       da.some((g) => g.griff === n.griff && g.von === n.von && g.bis === n.von + regeln.griffMinuten));
     if (!passt) melde('griff', x);
+  }
+  // Beim Aufwärmen: Topf aufsetzen und wieder vom Herd nehmen
+  const griffeDazu = griffZeilen.filter((griff) => griff.aufwaermen);
+  const noetigDazu = regeln.griffMinuten > 0
+    ? waermt.flatMap((z) => [{ z, griff: GRIFF_VORGABE.herd.start, von: z.von }, { z, griff: GRIFF_VORGABE.herd.ende, von: z.bis - regeln.griffMinuten }])
+    : [];
+  if (griffeDazu.length !== noetigDazu.length) melde('griff', griffeDazu[0] || waermt[0]);
+  for (const { z, griff, von } of noetigDazu) {
+    if (!griffeDazu.some((g) => gleich(g, z) && g.griff === griff && g.von === von && g.bis === von + regeln.griffMinuten)) melde('griff', z);
   }
 
   // --- Hände ---
@@ -155,7 +223,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     ['grill', regeln.grillPlaetze, regeln.grillVorheizMinuten],
     ['pizzaofen', regeln.pizzaofenPlaetze, regeln.pizzaofenVorheizMinuten],
   ]) {
-    const drauf = soll.filter((x) => x.profil.geraet === geraet).map((x) => x.zeile);
+    const drauf = [...soll.filter((x) => x.profil.geraet === geraet).map((x) => x.zeile), ...(geraet === 'herd' ? waermt : [])];
     for (const da of momente(drauf)) if (da.length > platz) melde(geraet, da[0]);
     for (const a of heizen > 0 ? drauf : []) {
       const nochHeiss = drauf.some((b) => b.von < a.von && a.von - b.bis <= heizen);

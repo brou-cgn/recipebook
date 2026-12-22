@@ -15,6 +15,12 @@ export const HEIZARTEN = ['ober_unterhitze', 'umluft', 'grill'];
 export const GRIFFE = ['einschieben', 'herausnehmen', 'vom_herd', 'abseihen', 'kalt_stellen', 'bepinseln', 'umruehren'];
 export const EMPFINDLICH = ['gefluegel', 'hackfleisch', 'fisch', 'ei', 'sahne'];
 export const QUELLEN = ['rezept', 'geschaetzt'];
+/**
+ * Wie lange das Ergebnis eines Abschnitts warten darf, als Stufe statt in Minuten (Feld `stufe`, kommt mit dem neuen
+ * Prompt). Die Minuten stehen in den Regeln des Planers (src/utils/ablauf/regeln.js), damit sie sich ändern lassen,
+ * ohne neu zu schätzen. Fehlt das Feld, gelten `wartetHoechstens` und `vorab` wie bisher.
+ */
+export const STUFEN = ['sofort', 'kurz', 'kuehl', 'vortag', 'haltbar'];
 
 export const MINUTEN_MIN = 1;
 export const MINUTEN_MAX = 2880;

@@ -3,8 +3,8 @@
  * Portionen, Wartegrenzen, Griffe und die Zeiten, in denen niemand in der Küche stehen soll.
  */
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
-import { rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
-import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, VORHEIZ_REGEL } from './regeln';
+import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
+import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, stufeVon, VORHEIZ_REGEL, wartetGekuehlt } from './regeln';
 
 const TAG = 1440;
 // Ohne Angabe darf der Plan so weit zurückreichen: doppelt so lange wie das längste Gericht und drei Tage dazu.
@@ -148,6 +148,18 @@ function eingabeFehler(gaenge, verlinkt) {
   return null;
 }
 
+/**
+ * So lange wartet das Ergebnis eines Abschnitts mit Stufe; `sicher` ist die Grenze, die auch mit Puffer gilt. Was
+ * ungekühlt wartet, hält die Lebensmittelsicherheit ein; über `kurz` hinaus steht es kalt und wird nie überzogen.
+ */
+function wartenNachStufe(abschnitt, vorbereitet, grenze, regeln) {
+  const stufe = stufeVon(abschnitt);
+  const minuten = regeln.stufenMinuten[stufe];
+  if (stufe === 'sofort' || stufe === 'kurz') return { warten: Math.min(minuten, grenze ?? Infinity), sicher: grenze };
+  const warten = istVorab(abschnitt) && !vorbereitet ? Math.min(minuten, regeln.selberTagMinuten) : minuten;
+  return { warten, sicher: warten };
+}
+
 /** `gang` ist bei einem verlinkten Rezept {id: null, beginn: null}: Es wird nicht serviert, sondern verarbeitet. */
 function gerichtAbschnitte(gang, gericht, praefix, regeln) {
   const profil = gericht.abschnitte;
@@ -156,13 +168,15 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
   const roh = rohIstDrin(profil);
   const gebraucht = new Set(profil.flatMap((abschnitt) => abschnitt.nach));
   const schluessel = (id) => `${praefix}.${id}`; // dasselbe Rezept darf in zwei Gängen stehen
+  const vorbereitet = Boolean(gericht.vorher || gericht.vortag);
   const abschnitte = profil.map((abschnitt) => {
     // „dauernd“ ohne Hände (Karamell) heißt: niemand darf weggehen. Das bindet eine Person genauso.
     const person = abschnitt.haende || abschnitt.betreuung === 'dauernd';
-    const grenze = grenzen[abschnitt.id];
     // Vorher zubereitet und kalt gestellt zählt die Grenze für Ungekühltes nicht.
     const gekuehlt = roh[abschnitt.id] ? regeln.vorherRohMinuten : regeln.vorherMinuten;
-    const warten = (gericht.vorher || gericht.vortag) && abschnitt.vorab ? Math.max(abschnitt.wartetHoechstens, gekuehlt) : abschnitt.wartetHoechstens;
+    const { warten, sicher: grenze } = stufeVon(abschnitt)
+      ? wartenNachStufe(abschnitt, vorbereitet, grenzen[abschnitt.id], regeln)
+      : { warten: vorbereitet && abschnitt.vorab ? Math.max(abschnitt.wartetHoechstens, gekuehlt) : abschnitt.wartetHoechstens, sicher: grenzen[abschnitt.id] };
     const locker = warten + regeln.warteToleranzMinuten;
     return {
       id: schluessel(abschnitt.id),
@@ -182,6 +196,13 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
       davor: new Set([...davor.get(abschnitt.id)].map(schluessel)),
       warten,
       wartenProfil: abschnitt.wartetHoechstens,
+      stufe: stufeVon(abschnitt),
+      gekuehlt: wartetGekuehlt(abschnitt),
+      heissWeiter: abschnitt.heissWeiter === true && wartetGekuehlt(abschnitt),
+      empfindlich: abschnitt.empfindlich || [],
+      // Ab hier gilt für das Ergebnis die Frist für Vorgekochtes, nicht mehr die für denselben Tag.
+      vorgekocht: vorbereitet && istVorab(abschnitt),
+      fristen: [],
       wartenLocker: Math.max(warten, grenze === null ? locker : Math.min(locker, grenze)),
       // So lange darf das Ergebnis ungekühlt stehen, egal warum.
       sicherBis: grenze === null ? Infinity : Math.max(warten, grenze),
@@ -191,7 +212,7 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
       rezepte: abschnitt.rezepte || [],
       // Am Vortag gekocht: Was dann schon fertig sein kann, ist es, bevor der Tag des Essens beginnt. Die Nachtruhe
       // legt die Handgriffe von selbst auf den Vortag; kühlen und gehen darf es auch über Nacht.
-      spaetestens: gericht.vortag && abschnitt.vorab ? regeln.nachtBis : null,
+      spaetestens: gericht.vortag && istVorab(abschnitt) ? regeln.nachtBis : null,
       // Ruhen im ausgeschalteten Ofen geht zur Not auch in Folie, Garen bei wenig Grad nicht.
       folieMoeglich: istOfenAus(abschnitt),
       griffe: person ? [] : griffeVon(abschnitt, regeln),
@@ -210,13 +231,156 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
   return abschnitte;
 }
 
+/** Wer das Ergebnis eines Abschnitts braucht, je id */
+function werBraucht(abschnitte) {
+  const danach = new Map(abschnitte.map((s) => [s.id, []]));
+  for (const s of abschnitte) for (const id of s.nach) danach.get(id).push(s);
+  return danach;
+}
+
+/**
+ * Fristen über mehrere Abschnitte, nur für Abschnitte mit Stufe. Eine Frist heißt: Der Abschnitt beginnt höchstens
+ * `abstand` Minuten vor dem Beginn von `bis` bzw. vor `minute` (Servieren von `letzter`).
+ *   roh        Fleisch und Fisch, die roh gegessen werden, vom ersten Schnitt bis zum Servieren, rohes Hack bis es gart
+ *   selber Tag alles Vorbereitete wartet zusammen höchstens so lange, wie „am selben Tag“ heißt; was dazwischen
+ *              gearbeitet, gegart und nach Rezept gekühlt wird, zählt nicht mit, Aufwärmen schon
+ */
+function setzeFristen(abschnitte, regeln) {
+  const danach = werBraucht(abschnitte);
+  const roh = roheGruppen(abschnitte);
+  /** Ziele hinter einem Abschnitt mit der kürzesten Dauer dazwischen; an `haelt` endet der Weg. */
+  const wege = (haelt) => {
+    const fertig = new Map();
+    const ab = (s) => {
+      if (fertig.has(s.id)) return fertig.get(s.id);
+      const ziele = new Map();
+      if (danach.get(s.id).length === 0 && s.serviert !== null) ziele.set(s.id, { letzter: s.id, bis: null, minute: s.serviert, dauer: 0 });
+      for (const x of danach.get(s.id)) {
+        const weiter = haelt(x)
+          ? [{ letzter: x.id, bis: x.id, minute: null, dauer: 0 }]
+          : ab(x).map((ziel) => ({ ...ziel, dauer: ziel.dauer + x.minuten }));
+        for (const ziel of weiter) if (!(ziele.get(ziel.letzter)?.dauer <= ziel.dauer)) ziele.set(ziel.letzter, ziel);
+      }
+      fertig.set(s.id, [...ziele.values()]);
+      return fertig.get(s.id);
+    };
+    return ab;
+  };
+  const bisGegart = wege((x) => HEISSE_GERAETE.includes(x.geraet));
+  const bisVorgekocht = wege((x) => x.vorgekocht);
+  for (const s of abschnitte.filter((x) => x.stufe)) {
+    const frist = ({ letzter, bis, minute }, abstand) => s.fristen.push({ letzter, bis, minute, abstand });
+    const gruppen = roh[s.id].filter((gruppe) => gruppe !== 'ei');
+    if (gruppen.length > 0) {
+      for (const ziel of bisGegart(s)) if (ziel.bis === null || gruppen.includes('hackfleisch')) frist(ziel, regeln.rohMinuten);
+    }
+    if (!['sofort', 'kurz'].includes(s.stufe) && !s.vorgekocht) {
+      for (const ziel of bisVorgekocht(s)) frist(ziel, s.minuten + ziel.dauer + regeln.selberTagMinuten);
+    }
+    if (s.vorgekocht && roh[s.id].length > 0) {
+      const warten = Math.min(s.warten, regeln.vorherRohMinuten);
+      Object.assign(s, { warten, wartenLocker: warten, sicherBis: warten });
+    }
+    // Rohes steht sofort kalt, alles andere, sobald es länger wartet, als Warmes stehen darf.
+    s.kaltAb = roh[s.id].length > 0 ? 0 : regeln.stufenMinuten.kurz;
+  }
+}
+
+/**
+ * Was gekühlt wartet und heiß weiter muss, braucht vorher den Herd, außer der nächste Abschnitt steht selbst auf einem
+ * Gerät. Ob es wirklich kalt wird, weiß erst der Plan; `art` sagt, womit gerechnet wird:
+ *   immer  jedes Mal aufwärmen (eigener Abschnitt mit `waermt`); was doch nicht kalt wird, lässt der Planer weg
+ *   warm   es wartet nur so kurz, dass es warm bleibt
+ *   offen  weder noch: leichter als jeder echte Plan, taugt also nur für den Beweis, dass es keinen gibt
+ * @returns {boolean} Gibt es etwas aufzuwärmen?
+ */
+function planeAufwaermen(abschnitte, regeln, art) {
+  if (!(regeln.aufwaermMinuten > 0)) return false;
+  const danach = werBraucht(abschnitte);
+  const { kurz } = regeln.stufenMinuten;
+  const faelle = abschnitte
+    .filter((s) => s.heissWeiter)
+    .map((s) => ({ s, verarbeiter: danach.get(s.id).filter((x) => x.geraet === 'keins') }))
+    .filter(({ s, verarbeiter }) => verarbeiter.length > 0 || s.serviert !== null);
+  for (const { s, verarbeiter } of faelle) {
+    if (art === 'warm') Object.assign(s, { warten: kurz, wartenLocker: kurz, sicherBis: kurz });
+    if (art !== 'immer') continue;
+    const waerme = (nr, serviert) => {
+      const profil = { minuten: regeln.aufwaermMinuten, betreuung: 'keine', geraet: 'herd', grad: null, heizart: null };
+      const neu = {
+        ...s,
+        ...profil,
+        id: `${s.id}~${nr}`,
+        waermt: s.id,
+        person: false,
+        unterbrechbar: false,
+        vorheizen: null,
+        nach: [s.id],
+        davor: new Set([...s.davor, s.id]),
+        warten: kurz,
+        wartenLocker: kurz,
+        sicherBis: Infinity,
+        stufe: 'kurz',
+        gekuehlt: false,
+        heissWeiter: false,
+        fristen: [],
+        serviert,
+        rezepte: [],
+        spaetestens: null,
+        folieMoeglich: false,
+        griffe: griffeVon(profil, regeln),
+      };
+      abschnitte.push(neu);
+      return neu.id;
+    };
+    if (s.serviert !== null) {
+      waerme(0, s.serviert);
+      s.serviert = null;
+    }
+    verarbeiter.forEach((x, nr) => {
+      const id = waerme(nr, null);
+      x.nach = x.nach.map((davor) => (davor === s.id ? id : davor));
+    });
+  }
+  return faelle.length > 0;
+}
+
+/**
+ * Lässt das Aufwärmen weg, wo nichts kalt wird: Zwischen Fertigwerden und Weiterverarbeiten liegt nicht mehr als `kurz`.
+ * @param {(id: string) => {von: number, bis: number}} zeitVon - aus einem fertigen Plan
+ * @returns {{modell: object, weg: Set<string>}} `weg`: ids der weggelassenen Abschnitte
+ */
+export function ohneUnnoetigesAufwaermen(modell, regeln, zeitVon) {
+  const danach = werBraucht(modell.abschnitte);
+  const ersatz = new Map();
+  for (const w of modell.abschnitte.filter((s) => s.waermt)) {
+    const weiter = [...danach.get(w.id).map((x) => zeitVon(x.id).von), ...(w.serviert === null ? [] : [w.serviert])];
+    if (Math.max(...weiter) - zeitVon(w.waermt).bis <= regeln.stufenMinuten.kurz) ersatz.set(w.id, w);
+  }
+  if (ersatz.size === 0) return { modell, weg: new Set() };
+  const servierte = new Map([...ersatz.values()].filter((w) => w.serviert !== null).map((w) => [w.waermt, w.serviert]));
+  return {
+    weg: new Set(ersatz.keys()),
+    modell: {
+      ...modell,
+      abschnitte: modell.abschnitte.filter((s) => !ersatz.has(s.id)).map((s) => ({
+        ...s,
+        serviert: servierte.get(s.id) ?? s.serviert,
+        nach: s.nach.map((id) => ersatz.get(id)?.waermt ?? id),
+      })),
+    },
+  };
+}
+
 /**
  * @param {{gaenge: Array<object>, verlinkt?: Array<object>, fruehestens?: number}} eingabe - siehe planeAblauf
  * @param {object} regeln - vollständige Regeln (regelnMit)
+ * @param {{aufwaermen?: ('immer'|'warm'|'offen')}} [optionen] - siehe planeAufwaermen
  * @returns {{abschnitte: Array<object>, gerichte: Array<{gang: ?string, daten: object}>, nacht: Array, tisch: Array,
- *   fruehestens: number}|{fehler: string}} `gerichte` samt verlinkten Rezepten, dort ist `gang` null
+ *   fruehestens: number, kannKaltWerden: boolean}|{fehler: string}} `gerichte` samt verlinkten Rezepten, dort ist
+ *   `gang` null; `kannKaltWerden`: Es gibt etwas, das vielleicht aufgewärmt werden muss
  */
-export function baueModell({ gaenge, verlinkt = [], fruehestens }, regeln) {
+export function baueModell({ gaenge, verlinkt = [], fruehestens }, regeln, { aufwaermen = 'immer' } = {}) {
   const fehler = eingabeFehler(gaenge, verlinkt);
   if (fehler) return fehler;
   const gerichte = gaenge.flatMap((gang, g) => (gang.gerichte || []).map((daten, r) => (
@@ -229,6 +393,8 @@ export function baueModell({ gaenge, verlinkt = [], fruehestens }, regeln) {
   const ergebnisse = new Map(eigene.map(({ daten, nr }) => [daten.id, abschnitte.filter((s) => s.gerichtNr === nr && s.ergebnis).map((s) => s.id)]));
   // Nur `nach`, nicht `davor`: Einen Wechsel der Ofentemperatur zwischen zwei Rezepten gibt keines von beiden vor.
   for (const s of abschnitte) s.nach = [...s.nach, ...s.rezepte.flatMap((id) => ergebnisse.get(id) || [])];
+  setzeFristen(abschnitte, regeln);
+  const kannKaltWerden = planeAufwaermen(abschnitte, regeln, aufwaermen);
 
   const dauer = ({ abschnitte: profil }) => profil.reduce((summe, abschnitt) => summe + abschnitt.minuten, 0);
   const laengstes = Math.max(...gerichte.map(({ daten, rezepte }) =>
@@ -241,5 +407,6 @@ export function baueModell({ gaenge, verlinkt = [], fruehestens }, regeln) {
     nacht: nachtZeiten(regeln, ab),
     tisch: tischZeiten(gaenge, regeln),
     fruehestens: ab,
+    kannKaltWerden,
   };
 }

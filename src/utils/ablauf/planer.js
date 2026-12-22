@@ -6,7 +6,7 @@
  */
 import { HEISSE_GERAETE } from '../ablaufprofil/schema';
 import { begruende } from './begruendung';
-import { baueModell, ofenAbstand, vertragenSich } from './modell';
+import { baueModell, ofenAbstand, ohneUnnoetigesAufwaermen, vertragenSich } from './modell';
 import { pruefePlan } from './pruefer';
 import { PLATZ_REGEL, regelnMit } from './regeln';
 import { sucheInAnlaeufen } from './suche';
@@ -60,6 +60,13 @@ function loese(modell, regeln) {
   return beste;
 }
 
+/** Ist bewiesen, dass es auch mit allen Ausnahmen keinen Plan gibt? */
+function unmoeglich(modell, regeln) {
+  const alle = new Set(modell.abschnitte.map((s) => s.id));
+  const ergebnis = sucheInAnlaeufen(modell, regeln, { folie: new Set(modell.abschnitte.filter((s) => s.folieMoeglich).map((s) => s.id)), locker: alle, gruendlich: true });
+  return !ergebnis.zeiten && ergebnis.bewiesen;
+}
+
 /**
  * Gibt den Handarbeiten Luft: Braucht eine länger als gedacht, verschiebt sich der Rest nicht gleich mit. Zuerst
  * bekommen alle zusammen den vollen Anteil. Geht das nicht, wird die Liste geteilt, bis klar ist, welche ihn
@@ -97,6 +104,25 @@ function gibPuffer(modell, regeln, loesung) {
   return beste;
 }
 
+/** Streicht Aufwärmen, das niemand braucht. Hat ein Griff dafür eine Arbeit unterbrochen, wird die Minute zu Puffer. */
+function streicheAufwaermen(modell, regeln, loesung) {
+  const { modell: neu, weg } = ohneUnnoetigesAufwaermen(modell, regeln, (id) => loesung.zeiten.get(id));
+  if (weg.size === 0) return { modell, loesung };
+  const puffer = new Map(loesung.puffer);
+  for (const griff of loesung.griffe) {
+    if (weg.has(griff.abschnitt) && griff.unterbricht) puffer.set(griff.unterbricht, (puffer.get(griff.unterbricht) ?? 0) + regeln.griffMinuten);
+  }
+  return {
+    modell: neu,
+    loesung: {
+      ...loesung,
+      puffer,
+      zeiten: new Map([...loesung.zeiten].filter(([id]) => !weg.has(id))),
+      griffe: loesung.griffe.filter((griff) => !weg.has(griff.abschnitt)),
+    },
+  };
+}
+
 /**
  * Trennt Arbeit und Puffer: Die Suche kennt nur beides zusammen. Ein Griff, der erst in den Puffer fällt,
  * unterbricht nichts mehr.
@@ -120,7 +146,7 @@ function trennePuffer(regeln, loesung) {
 
 /**
  * Was allein läuft, rückt so früh nach vorn, wie es sein Profil erlaubt: Dann ist abends mehr Luft. Arbeit mit
- * den Händen bleibt, wo sie ist, und ein Griff, der etwas unterbricht, auch.
+ * den Händen bleibt, wo sie ist, und ein Griff, der etwas unterbricht, auch. Nur dafür wird nichts kalt gestellt.
  */
 function legeFrueher(modell, regeln, loesung) {
   const zeiten = new Map(loesung.zeiten);
@@ -161,8 +187,9 @@ function legeFrueher(modell, regeln, loesung) {
     for (const s of [...beweglich].sort((a, b) => zeiten.get(a.id).von - zeiten.get(b.id).von)) {
       const jetzt = zeiten.get(s.id).von;
       // Was warten darf, darf es höchstens so lange wie im Profil; ist es schon länger, bleibt es stehen.
-      const spielraum = s.warten - wartezeit(s, modell, zeiten);
-      const ab = Math.max(modell.fruehestens, jetzt - spielraum, ...s.nach.map((id) => zeiten.get(id).frei));
+      const spielraum = (s.gekuehlt ? Math.min(s.warten, s.kaltAb) : s.warten) - wartezeit(s, modell, zeiten);
+      const fristen = s.fristen.map(({ bis, minute, abstand }) => (bis === null ? minute : zeiten.get(bis).von) - abstand);
+      const ab = Math.max(modell.fruehestens, jetzt - spielraum, ...fristen, ...s.nach.map((id) => zeiten.get(id).frei));
       for (let von = ab; von < jetzt; von++) {
         if (!passt(s, von)) continue;
         zeiten.set(s.id, { von, bis: von + s.minuten, frei: von + s.minuten });
@@ -202,10 +229,12 @@ function baueZeilen(modell, regeln, { zeiten, griffe, folie }) {
     }),
     ...modell.abschnitte.map((s) => {
       const { von, bis, frei } = zeiten.get(s.id);
+      if (s.waermt) return { art: 'aufwaermen', von, bis, ...wer(s) };
       return { art: 'abschnitt', von, bis, ...wer(s), ...(s.unterbrechbar ? { puffer: frei - bis } : {}), ...ersatz(s) };
     }),
     ...griffe.map(({ abschnitt, art, griff, von, bis, unterbricht }) => ({
       art: 'griff', von, bis, ...wer(nachId.get(abschnitt)), wann: art, griff,
+      ...(nachId.get(abschnitt).waermt ? { aufwaermen: true } : {}),
       ...(unterbricht ? { unterbricht: wer(nachId.get(unterbricht)) } : {}),
       ...ersatz(nachId.get(abschnitt)),
     })),
@@ -228,7 +257,10 @@ function baueHinweise(modell, regeln, { zeiten, folie }) {
     }
     const gewartet = wartezeit(s, modell, zeiten) - (frei - bis);
     if (gewartet > s.warten) hinweise.push({ art: 'warten', ...wer(s), minuten: gewartet, profil: s.warten });
-    else if (gewartet > s.wartenProfil) {
+    else if (s.stufe) {
+      // Was im Kühlschrank steht, bleibt dort, bis es jemand braucht.
+      if (s.gekuehlt && s.geraet !== 'kuehlschrank' && gewartet > s.kaltAb) hinweise.push({ art: 'kalt_stellen', ...wer(s), minuten: gewartet });
+    } else if (gewartet > s.wartenProfil) {
       // Kommt es direkt vom Herd oder aus dem Ofen auf den Tisch, fehlt im Profil das Aufwärmen.
       const aufwaermen = s.serviert !== null && HEISSE_GERAETE.includes(s.geraet);
       hinweise.push({ art: 'kalt_stellen', ...wer(s), minuten: gewartet, ...(aufwaermen ? { aufwaermen } : {}) });
@@ -258,7 +290,8 @@ function baueHinweise(modell, regeln, { zeiten, folie }) {
  * @param {Array<{id: string, art: string, beginn: number, tischMinuten?: number, gerichte: Array<{id: string,
  *   abschnitte: Array<object>, portionen?: number, portionenBasis?: number, vorher?: boolean, vortag?: boolean}>}>} eingabe.gaenge
  *   `beginn`: Servieren in Minuten seit Mitternacht am Tag des Essens; `abschnitte`: geltender Teil des
- *   Ablaufprofils (Schema 2); `vorher`: was das Profil als `vorab` kennt, darf schon am Vortag fertig sein;
+ *   Ablaufprofils (Schema 2), mit `stufe` rechnet er nach Wartestufen (regeln.js), ohne nach `wartetHoechstens` und
+ *   `vorab`; `vorher`: was laut Profil bis zum nächsten Tag hält (istVorab), darf schon am Vortag fertig sein;
  *   `vortag`: es muss am Vortag fertig sein („am Vortag kochen“)
  * @param {Array<object>} [eingabe.verlinkt] - verlinkte Rezepte mit eigenem Ablauf, Aufbau wie ein Gericht. Jedes, das
  *   ein Abschnitt in `rezepte` nennt, steht einmal im Plan und ist vor allen fertig, die es brauchen. In Zeilen,
@@ -273,20 +306,37 @@ function baueHinweise(modell, regeln, { zeiten, folie }) {
  */
 export function planeAblauf({ gaenge, verlinkt, fruehestens, regeln: abweichend }) {
   const regeln = regelnMit(abweichend);
-  const modell = baueModell({ gaenge, verlinkt, fruehestens }, regeln);
+  const baue = (aufwaermen) => baueModell({ gaenge, verlinkt, fruehestens }, regeln, { aufwaermen });
+  let modell = baue('immer');
   if (modell.fehler) return { ok: false, ...modell };
 
-  const loesung = loese(modell, regeln);
+  let loesung = loese(modell, regeln);
   if (!loesung.zeiten) {
-    const konflikte = begruende(modell, regeln, loesung.bewiesen);
-    return { ok: false, bewiesen: loesung.bewiesen || konflikte.length > 0, konflikte };
+    // Ohne Aufwärmen gerechnet ist es leichter: Geht es auch so nicht, ist es bewiesen. Sonst hilft vielleicht, dass
+    // alles so spät fertig wird, dass es warm bleibt.
+    const leichter = modell.kannKaltWerden ? baue('offen') : modell;
+    const bewiesen = modell.kannKaltWerden ? unmoeglich(leichter, regeln) : loesung.bewiesen;
+    if (modell.kannKaltWerden && !bewiesen) {
+      modell = baue('warm');
+      loesung = loese(modell, regeln);
+    }
+    if (!loesung.zeiten) {
+      const konflikte = begruende(leichter, regeln, bewiesen);
+      return { ok: false, bewiesen: bewiesen || konflikte.length > 0, konflikte };
+    }
   }
   // Der Prüfer hat das letzte Wort: Findet er etwas, gibt es diesen Plan nicht.
   let verstoesse = [];
-  const mitPuffer = trennePuffer(regeln, gibPuffer(modell, regeln, loesung));
-  for (const kandidat of [legeFrueher(modell, regeln, mitPuffer), mitPuffer, trennePuffer(regeln, loesung)]) {
-    const zeilen = baueZeilen(modell, regeln, kandidat);
-    const hinweise = baueHinweise(modell, regeln, kandidat);
+  const mitPuffer = streicheAufwaermen(modell, regeln, gibPuffer(modell, regeln, loesung));
+  const ohnePuffer = streicheAufwaermen(modell, regeln, loesung);
+  const fertig = trennePuffer(regeln, mitPuffer.loesung);
+  for (const [seins, kandidat] of [
+    [mitPuffer.modell, legeFrueher(mitPuffer.modell, regeln, fertig)],
+    [mitPuffer.modell, fertig],
+    [ohnePuffer.modell, trennePuffer(regeln, ohnePuffer.loesung)],
+  ]) {
+    const zeilen = baueZeilen(seins, regeln, kandidat);
+    const hinweise = baueHinweise(seins, regeln, kandidat);
     verstoesse = pruefePlan({ gaenge, verlinkt, regeln, fruehestens, zeilen, hinweise });
     if (verstoesse.length === 0) return { ok: true, zeilen, hinweise };
   }

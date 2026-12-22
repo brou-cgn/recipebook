@@ -1,4 +1,4 @@
-import { rohIstDrin } from './sicherheit';
+import { roheGruppen, rohIstDrin } from './sicherheit';
 
 const ab = (id, geraet, nach = [], empfindlich = []) => ({ id, geraet, nach, empfindlich });
 
@@ -13,4 +13,11 @@ describe('rohIstDrin', () => {
     ['mariniertes Huhn', [ab('a', 'keins', [], ['gefluegel']), ab('b', 'kuehlschrank', ['a']), ab('c', 'grill', ['b'])], { a: true, b: true, c: false }],
     ['Sahnecreme', [ab('a', 'keins', [], ['sahne']), ab('b', 'kuehlschrank', ['a'], ['sahne'])], { a: false, b: false }],
   ])('%s', (_name, abschnitte, erwartet) => expect(rohIstDrin(abschnitte)).toEqual(erwartet));
+});
+
+describe('roheGruppen', () => {
+  it('nennt, was roh darin steckt; Garen beendet es, und rohes Ei kommt danach nur mit eigener Angabe wieder dazu', () => {
+    const abschnitte = [ab('a', 'keins', [], ['fleisch', 'ei']), ab('b', 'keins', ['a'], ['fisch']), ab('c', 'grill', ['b']), ab('d', 'keins', ['c'], ['fleisch', 'ei'])];
+    expect(roheGruppen(abschnitte)).toEqual({ a: ['fleisch', 'ei'], b: ['fleisch', 'ei', 'fisch'], c: [], d: ['ei'] });
+  });
 });

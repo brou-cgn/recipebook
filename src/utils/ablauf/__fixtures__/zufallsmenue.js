@@ -173,3 +173,35 @@ export function eingebaut({ verlinkt, ...menue }) {
   }));
   return geht && verbaut.size > 0 && !verbaut.has('boden') ? { ...menue, gaenge } : null;
 }
+
+const AUF_HITZE = ['ofen', 'herd', 'grill', 'pizzaofen'];
+
+/**
+ * Dasselbe Menü mit Wartestufen: Kurzes Warten behält seine Länge, alles Längere wird kühl, am Vortag machbar oder
+ * haltbar. Manches Heiße muss heiß weiter, und in manchen Abschnitten steckt rohes Fleisch oder Hack.
+ */
+export function mitStufen(menue, nummer) {
+  const r = zufall(nummer * 15485863);
+  const stufe = ({ wartetHoechstens, vorab }) => {
+    if (wartetHoechstens <= 20) return wartetHoechstens <= 5 ? 'sofort' : 'kurz';
+    if (vorab) return 'vortag';
+    return r() < 0.8 ? 'kuehl' : 'haltbar';
+  };
+  const mit = (x) => {
+    const nurKalt = !x.abschnitte.some(({ geraet }) => AUF_HITZE.includes(geraet));
+    return {
+      ...x,
+      abschnitte: x.abschnitte.map((s) => ({
+        ...s,
+        stufe: stufe(s),
+        heissWeiter: AUF_HITZE.includes(s.geraet) && r() < 0.6,
+        empfindlich: s.haende && r() < (nurKalt ? 0.5 : 0.15) ? [...new Set([...s.empfindlich, r() < 0.5 ? 'hackfleisch' : 'fleisch'])] : s.empfindlich,
+      })),
+    };
+  };
+  return {
+    ...menue,
+    gaenge: menue.gaenge.map((gang) => ({ ...gang, gerichte: gang.gerichte.map(mit) })),
+    ...(menue.verlinkt ? { verlinkt: menue.verlinkt.map(mit) } : {}),
+  };
+}

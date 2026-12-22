@@ -18,30 +18,39 @@ const wer = ({ gang, gericht, abschnitt }) => `${gang}|${gericht}|${abschnitt}`;
 // Hinweise zum Ergebnis eines Abschnitts gehören an seinen letzten Schritt, alle anderen an den ersten.
 const AM_ENDE = ['warten', 'kalt_stellen'];
 
+/** Aufwärmen steht als eigener Schritt auf dem Herd, egal wo der Abschnitt selbst entstand. */
+const AUF_DEM_HERD = { haende: false, betreuung: 'keine', geraet: 'herd', grad: null, heizart: null };
+
 /**
  * Schritte des Plans in der Reihenfolge des Abends. Was allein läuft, steht einmal: beim Hineinschieben oder Aufsetzen
  * (`start`, mit seiner Dauer), sonst als `laeuft`.
  * @returns {Array<{id: string, art: ('arbeit'|'start'|'ende'|'laeuft'|'vorheizen'), von: number, bis: number, gang: ?string,
- *   gericht: string, abschnitt: object, griff?: string, folie: boolean, zwischendurch: boolean, hinweise: Array<object>}>}
+ *   gericht: string, abschnitt: object, griff?: string, folie: boolean, aufwaermen: boolean, zwischendurch: boolean, hinweise: Array<object>}>}
  */
 export function baueSchritte(plan) {
   const abschnittVon = ({ gericht, abschnitt }) => plan.rezepte[gericht]?.abschnitte?.[abschnitt];
-  const laeufe = new Map(plan.zeilen.filter((zeile) => zeile.art === 'abschnitt').map((zeile) => [wer(zeile), zeile]));
-  const mitStart = new Set(plan.zeilen.filter((zeile) => zeile.art === 'griff' && zeile.wann === 'start').map(wer));
+  // Aufgewärmt werden kann dasselbe mehrmals, deshalb gehört dort die Uhrzeit dazu.
+  const schluesselVon = (zeile) => (zeile.art === 'aufwaermen' || zeile.aufwaermen ? `${wer(zeile)}|warm` : wer(zeile));
+  const laufVon = (zeile) => (zeile.aufwaermen ? `${schluesselVon(zeile)}|${zeile.von}` : schluesselVon(zeile));
+  const laeufe = new Map(plan.zeilen.filter((zeile) => ['abschnitt', 'aufwaermen'].includes(zeile.art))
+    .map((zeile) => [laufVon({ ...zeile, aufwaermen: zeile.art === 'aufwaermen' }), zeile]));
+  const mitStart = new Set(plan.zeilen.filter((zeile) => zeile.art === 'griff' && zeile.wann === 'start').map(laufVon));
   const schritte = plan.zeilen.flatMap((zeile, i) => {
-    const abschnitt = abschnittVon(zeile);
-    if (!abschnitt) return [];
+    const aufwaermen = zeile.art === 'aufwaermen' || zeile.aufwaermen === true;
+    const eigener = abschnittVon(zeile);
+    if (!eigener) return [];
+    const abschnitt = aufwaermen ? { ...eigener, ...AUF_DEM_HERD } : eigener;
     const basis = {
-      id: `s${i}`, von: zeile.von, bis: zeile.bis, gang: zeile.gang ?? null, gericht: zeile.gericht, abschnitt, schluessel: wer(zeile),
-      folie: zeile.ersatz === 'folie', zwischendurch: zeile.zwischendurch === true, hinweise: [],
+      id: `s${i}`, von: zeile.von, bis: zeile.bis, gang: zeile.gang ?? null, gericht: zeile.gericht, abschnitt, schluessel: schluesselVon(zeile),
+      folie: zeile.ersatz === 'folie', aufwaermen, zwischendurch: zeile.zwischendurch === true, hinweise: [],
     };
     if (zeile.art === 'vorheizen') return [{ ...basis, art: 'vorheizen' }];
     if (zeile.art === 'griff') {
       const art = zeile.wann === 'start' ? 'start' : 'ende';
-      return [{ ...basis, art, griff: zeile.griff, ...(art === 'start' ? { bis: laeufe.get(wer(zeile)).bis } : {}) }];
+      return [{ ...basis, art, griff: zeile.griff, ...(art === 'start' ? { bis: laeufe.get(laufVon(zeile)).bis } : {}) }];
     }
     if (abschnitt.haende || abschnitt.betreuung === 'dauernd') return [{ ...basis, art: 'arbeit' }];
-    return mitStart.has(wer(zeile)) ? [] : [{ ...basis, art: 'laeuft' }];
+    return mitStart.has(laufVon({ ...zeile, aufwaermen })) ? [] : [{ ...basis, art: 'laeuft' }];
   });
   for (const hinweis of plan.hinweise || []) {
     const eigene = schritte.filter((schritt) => schritt.schluessel === wer(hinweis) && schritt.art !== 'vorheizen');

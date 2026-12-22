@@ -1,0 +1,223 @@
+/** Wartestufen (Abendplaner Paket 6): was `stufe` und `heissWeiter` im Profil am Plan ändern, und dass der Prüfer es merkt. */
+import { findeAuswege } from './auswege';
+import { planeAblauf } from './planer';
+import { pruefePlan } from './pruefer';
+import { ab, gericht, uhr } from './__fixtures__/profil';
+
+const VON_19_BIS_19_50 = [ab('b1', 'Braten vorbereiten', 50, 'hand', [], 5), ab('b2', 'Braten garen', 10, 'ofen200', ['b1'], 5)];
+/** Hauptgang um 20 Uhr; der Braten belegt die Hände von etwa 19:00 bis 19:50 */
+const abend = (gerichte, { regeln, ...mehr } = {}) => ({
+  gaenge: [{ id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: Object.entries(gerichte).map(([id, profil]) => (Array.isArray(profil) ? gericht(id, profil) : { ...gericht(id, profil.abschnitte), ...profil })) }],
+  regeln: { pufferAnteil: 0, ...regeln },
+  ...mehr,
+});
+const suppe = (mehr) => [ab('a1', 'Suppe kochen', 20, 'hand+herd', [], 5, mehr), ab('a2', 'Anrichten', 5, 'hand', ['a1'], 5)];
+const plane = (eingabe) => {
+  const plan = planeAblauf(eingabe);
+  if (plan.ok) expect(pruefePlan({ ...eingabe, zeilen: plan.zeilen, hinweise: plan.hinweise })).toEqual([]);
+  return plan;
+};
+const zeile = (plan, wen, art = 'abschnitt') => plan.zeilen.find((z) => z.art === art && `${z.gericht}.${z.abschnitt}` === wen);
+const kalt = (plan) => plan.hinweise.filter(({ art }) => art === 'kalt_stellen').map(({ gericht: id, abschnitt }) => `${id}.${abschnitt}`);
+/** Was der Prüfer zu einem Plan sagt, an dem etwas verstellt wurde */
+const nachgeprueft = (eingabe, plan, aendern) => {
+  const kopie = JSON.parse(JSON.stringify(plan));
+  aendern(kopie);
+  return [...new Set(pruefePlan({ ...eingabe, ...kopie }).map(({ regel }) => regel))].sort();
+};
+const schiebe = (z, minuten) => Object.assign(z, { von: z.von + minuten, bis: z.bis + minuten });
+
+describe('Stufe statt Minuten', () => {
+  it('zieht gekühlte Vorarbeit vor und sagt „kalt stellen“; ohne Hinweis ist der Plan ungültig', () => {
+    const eingabe = abend({ a: suppe({ stufe: 'kuehl' }), b: VON_19_BIS_19_50 });
+    const plan = plane(eingabe);
+    expect(zeile(plan, 'a.a1').bis).toBeLessThanOrEqual(uhr('19:00'));
+    expect(kalt(plan)).toEqual(['a.a1']);
+    expect(nachgeprueft(eingabe, plan, (p) => { p.hinweise = []; })).toEqual(['kalt_stellen']);
+  });
+
+  it.each([['sofort', 5], ['kurz', 20]])('„%s“ wartet höchstens %i Minuten, mit Hinweis fünf mehr', (stufe, minuten) => {
+    const eingabe = abend({ a: suppe({ stufe }) });
+    const plan = plane(eingabe);
+    const frueher = (um, hinweise = []) => nachgeprueft(eingabe, plan, (p) => {
+      schiebe(zeile(p, 'a.a1'), -um);
+      p.hinweise = hinweise;
+    });
+    const hinweis = [{ art: 'warten', gang: 'g', gericht: 'a', abschnitt: 'a1' }];
+    expect(frueher(minuten)).toEqual([]);
+    expect(frueher(minuten + 5)).toEqual(['warten']);
+    expect(frueher(minuten + 5, hinweis)).toEqual([]);
+    expect(frueher(minuten + 6, hinweis)).toEqual(['warten']);
+  });
+
+  it('hält ungekühlt weiter die Lebensmittelsicherheit ein: rohes Ei steht auch mit „sofort“ nicht', () => {
+    const mousse = [ab('m1', 'Eier aufschlagen', 10, 'hand', [], 0, { stufe: 'sofort', empfindlich: ['ei'] }), ab('m2', 'Anrichten', 5, 'hand', ['m1'], 5)];
+    const eingabe = abend({ m: mousse });
+    const plan = plane(eingabe);
+    expect(zeile(plan, 'm.m1').bis).toBe(zeile(plan, 'm.m2').von);
+    expect(nachgeprueft(eingabe, plan, (p) => schiebe(zeile(p, 'm.m1'), -1))).toEqual(['warten']);
+  });
+
+  it('rechnet mit einer unbekannten Stufe wie ohne', () => {
+    const [mit, ohne] = [{ stufe: 'ewig', heissWeiter: true }, {}].map((mehr) => planeAblauf(abend({ a: suppe(mehr), b: VON_19_BIS_19_50 })));
+    expect(mit).toEqual(ohne);
+  });
+
+  it('nimmt andere Minuten je Stufe, wenn der Aufruf sie nennt, und lässt die übrigen stehen', () => {
+    const mit = (kuehl) => planeAblauf(abend({ a: suppe({ stufe: 'kuehl' }), b: [ab('b1', 'Braten vorbereiten', 90, 'hand', [], 5)] }, { regeln: { stufenMinuten: { kuehl } } }));
+    expect(mit(90).ok).toBe(true);
+    expect(mit(60)).toMatchObject({ ok: false, bewiesen: true });
+  });
+
+  it('legt nichts früher in den Kühlschrank, nur weil es dürfte', () => {
+    const plan = plane(abend({ a: [ab('a1', 'Kartoffeln kochen', 25, 'herd', [], 5, { stufe: 'kuehl' }), ab('a2', 'Salat mischen', 10, 'hand', ['a1'], 5)] }));
+    expect(zeile(plan, 'a.a2').von - zeile(plan, 'a.a1').bis).toBeLessThanOrEqual(20);
+    expect(kalt(plan)).toEqual([]);
+  });
+});
+
+describe('Am selben Tag', () => {
+  const creme = (stufe) => [
+    ab('c1', 'Creme kochen', 20, 'hand+herd', [], 5, { stufe }),
+    ab('c2', 'Creme kühlen', 120, 'kalt', ['c1'], 5, { stufe }),
+    ab('c3', 'Creme abflämmen', 10, 'hand', ['c2'], 5, { stufe }),
+  ];
+
+  it.each(['kuehl', 'vortag', 'haltbar'])('wartet „%s“ über alle Abschnitte zusammen höchstens 12 Stunden, die Kühlzeit zählt nicht', (stufe) => {
+    const eingabe = abend({ c: creme(stufe) });
+    const plan = plane(eingabe);
+    // Alles vorziehen: Bis 12 Stunden stört nur die Nachtruhe, eine Minute mehr ist zu viel.
+    const frueher = (minuten) => nachgeprueft(eingabe, plan, (p) => {
+      p.zeilen.forEach((z) => schiebe(z, -minuten));
+      p.hinweise = ['c1', 'c2', 'c3'].map((abschnitt) => ({ art: 'kalt_stellen', gang: 'g', gericht: 'c', abschnitt }));
+    });
+    const wartet = uhr('20:00') - zeile(plan, 'c.c3').bis;
+    expect(frueher(12 * 60 - wartet)).toEqual(['nacht']);
+    expect(frueher(12 * 60 - wartet + 1)).toEqual(expect.arrayContaining(['selber_tag']));
+  });
+
+  it('plant nichts, was länger warten müsste', () => {
+    const mit = (selberTagMinuten) => planeAblauf(abend({ a: suppe({ stufe: 'vortag' }), b: [ab('b1', 'Braten vorbereiten', 90, 'hand', [], 5)] }, { regeln: { selberTagMinuten } }));
+    expect(mit(90).ok).toBe(true);
+    expect(mit(60)).toMatchObject({ ok: false, bewiesen: true });
+  });
+
+  it('am Vortag gekocht darf „vortag“ 36 Stunden warten, mit Rohem 24, „kuehl“ gar nicht', () => {
+    const amVortag = (mehr) => abend({ a: { abschnitte: suppe(mehr), vortag: true } });
+    const plan = plane(amVortag({ stufe: 'vortag' }));
+    expect(zeile(plan, 'a.a1').bis).toBeLessThanOrEqual(uhr('8:00'));
+    expect(kalt(plan)).toEqual(['a.a1']);
+    const frueher = (eingabe, stunden) => nachgeprueft(eingabe, plan, (p) => schiebe(zeile(p, 'a.a1'), uhr('19:55') - stunden * 60 - zeile(p, 'a.a1').bis));
+    expect(frueher(amVortag({ stufe: 'vortag' }), 36)).toEqual(['nacht']);
+    expect(frueher(amVortag({ stufe: 'vortag' }), 37)).toContain('warten');
+    expect(frueher(amVortag({ stufe: 'vortag', geraet: 'keins', empfindlich: ['fisch'] }), 25)).toContain('warten');
+    expect(zeile(plane(amVortag({ stufe: 'kuehl' })), 'a.a1').von).toBeGreaterThan(uhr('19:00'));
+  });
+
+  it('bietet „vorher zubereiten“ nur an, wo die Stufe es erlaubt', () => {
+    const lang = (stufe) => abend({ a: [ab('a1', 'Fond ansetzen', 90, 'hand', [], 5, { stufe }), ab('a2', 'Abschmecken', 5, 'hand', ['a1'], 5)], b: [ab('b1', 'Braten vorbereiten', 90, 'hand', [], 5)] },
+      { regeln: { stufenMinuten: { kuehl: 60 }, selberTagMinuten: 60 } });
+    const vorher = (stufe) => findeAuswege(lang(stufe), planeAblauf(lang(stufe))).filter(({ schritte }) => schritte.some(({ art }) => art === 'vorher'));
+    expect(planeAblauf(lang('vortag'))).toMatchObject({ ok: false, bewiesen: true });
+    expect(vorher('vortag')).toHaveLength(1);
+    expect(vorher('kuehl')).toEqual([]);
+  });
+});
+
+describe('Rohes', () => {
+  const tatar = (gruppe) => gericht('tatar', [
+    ab('t1', 'Fleisch schneiden', 15, 'hand', [], 5, { stufe: 'kuehl', empfindlich: [gruppe] }),
+    ab('t2', 'Tatar mischen', 5, 'hand', ['t1'], 5, { stufe: 'kuehl', empfindlich: [gruppe] }),
+  ]);
+  const mitTatar = (gruppe = 'fleisch') => abend({ suppe: [ab('s1', 'Suppe kochen', 20, 'hand+herd', [], 5, { stufe: 'kurz' }), ab('s2', 'Mit Tatar anrichten', 5, 'hand', ['s1'], 5, { rezepte: ['tatar'] })] }, { verlinkt: [tatar(gruppe)] });
+
+  it.each(['fleisch', 'hackfleisch', 'fisch'])('roh gegessen (%s) vergehen vom ersten Schnitt bis zum Servieren höchstens 6 Stunden, auch im verlinkten Rezept', (gruppe) => {
+    const eingabe = mitTatar(gruppe);
+    const plan = plane(eingabe);
+    const frueher = (minuten) => nachgeprueft(eingabe, plan, (p) => {
+      const t1 = zeile(p, 'tatar.t1');
+      schiebe(t1, uhr('20:00') - minuten - t1.von);
+      p.hinweise.push({ art: 'kalt_stellen', gang: null, gericht: 'tatar', abschnitt: 't1' }, { art: 'kalt_stellen', gang: null, gericht: 'tatar', abschnitt: 't2' });
+    });
+    expect(frueher(6 * 60)).toEqual([]);
+    expect(frueher(6 * 60 + 1)).toEqual(['roh']);
+  });
+
+  it('steht sofort kalt, nicht erst nach 20 Minuten', () => {
+    const eingabe = mitTatar();
+    const plan = plane(eingabe);
+    expect(nachgeprueft(eingabe, plan, (p) => {
+      p.hinweise = p.hinweise.filter(({ art }) => art !== 'kalt_stellen');
+      schiebe(zeile(p, 'tatar.t1'), -10);
+    })).toContain('kalt_stellen');
+  });
+
+  it('sagt es, wenn das Profil mehr verlangt, als Rohes darf', () => {
+    const gebeizt = [ab('l1', 'Lachs beizen', 10, 'hand', [], 5, { stufe: 'kuehl', empfindlich: ['fisch'] }), ab('l2', 'Ziehen lassen', 355, 'kalt', ['l1'], 5, { stufe: 'kuehl' })];
+    expect(planeAblauf(abend({ l: gebeizt }))).toMatchObject({ ok: false, bewiesen: true, konflikte: [{ regeln: [], abschnitte: [{ gang: 'g', gericht: 'l', abschnitt: 'l1' }] }] });
+  });
+
+  it('gilt für Hack auch, wenn es noch gart, für Fleisch und Fisch dann nicht', () => {
+    const gegart = (gruppe) => abend({ f: [ab('f1', 'Formen', 10, 'hand', [], 5, { stufe: 'kuehl', empfindlich: [gruppe] }), ab('f2', 'Braten', 10, 'herd', ['f1'], 5, { stufe: 'sofort' })] });
+    const frueher = (eingabe) => nachgeprueft(eingabe, plane(eingabe), (p) => {
+      schiebe(zeile(p, 'f.f1'), -7 * 60);
+      p.hinweise = [{ art: 'kalt_stellen', gang: 'g', gericht: 'f', abschnitt: 'f1' }];
+    });
+    expect(frueher(gegart('hackfleisch'))).toEqual(['roh']);
+    expect(frueher(gegart('fleisch'))).toEqual([]);
+  });
+});
+
+describe('Aufwärmen', () => {
+  const heiss = { stufe: 'kuehl', heissWeiter: true };
+  const eingabe = abend({ a: suppe(heiss), b: VON_19_BIS_19_50 });
+  const plan = plane(eingabe);
+  const warm = zeile(plan, 'a.a1', 'aufwaermen');
+
+  it('plant zehn Minuten Herd mit zwei Griffen, kurz bevor es weitergeht', () => {
+    expect(warm.bis - warm.von).toBe(10);
+    expect(zeile(plan, 'a.a2').von - warm.bis).toBeLessThanOrEqual(20);
+    expect(plan.zeilen.filter((z) => z.aufwaermen).map(({ art, griff, von }) => [art, griff, von])).toEqual([['griff', 'umruehren', warm.von], ['griff', 'vom_herd', warm.bis - 1]]);
+    expect(kalt(plan)).toEqual(['a.a1']);
+  });
+
+  it.each([
+    ['es fehlt', ['aufwaermen'], (p) => { p.zeilen = p.zeilen.filter((z) => z !== zeile(p, 'a.a1', 'aufwaermen') && !z.aufwaermen); }, true],
+    ['es ist zu kurz', ['aufwaermen'], (p) => { zeile(p, 'a.a1', 'aufwaermen').von += 1; }],
+    ['es ist zu früh vorbei', ['aufwaermen'], (p) => { p.zeilen.filter((z) => z.art === 'aufwaermen' || z.aufwaermen).forEach((z) => schiebe(z, -25)); }],
+    ['ein Griff fehlt', ['griff'], (p) => { p.zeilen = p.zeilen.filter((z) => !z.aufwaermen || z.wann === 'start'); }],
+    ['es gilt etwas, das nicht heiß weiter muss', ['aufwaermen'], (p) => { zeile(p, 'a.a1', 'aufwaermen').abschnitt = 'a2'; }],
+  ])('der Prüfer merkt: %s', (_name, regeln, aendern) => {
+    expect(nachgeprueft(eingabe, plan, aendern)).toEqual(expect.arrayContaining(regeln));
+  });
+
+  it('entfällt, wo nichts kalt wird', () => {
+    const allein = plane(abend({ a: suppe(heiss) }));
+    expect(allein.zeilen.some(({ art }) => art === 'aufwaermen')).toBe(false);
+    expect(allein.hinweise).toEqual([]);
+  });
+
+  it('entfällt, wo der nächste Abschnitt selbst auf dem Herd steht', () => {
+    const weiter = [ab('a1', 'Suppe kochen', 20, 'hand+herd', [], 5, heiss), ab('a2', 'Aufkochen', 5, 'hand+herd', ['a1'], 5)];
+    expect(plane(abend({ a: weiter, b: VON_19_BIS_19_50 })).zeilen.some(({ art }) => art === 'aufwaermen')).toBe(false);
+  });
+
+  it('gilt auch direkt vor dem Servieren', () => {
+    const plan2 = plane(abend({ a: [ab('a1', 'Eintopf kochen', 20, 'hand+herd', [], 5, heiss)], b: VON_19_BIS_19_50 }));
+    expect(uhr('20:00') - zeile(plan2, 'a.a1', 'aufwaermen').bis).toBeLessThanOrEqual(20);
+  });
+
+  it('fehlt die Zeit dafür, bleibt es warm', () => {
+    const knapp = plane({ ...abend({ a: suppe(heiss) }), fruehestens: uhr('19:34') });
+    expect(knapp.ok).toBe(true);
+    expect(knapp.zeilen.some(({ art }) => art === 'aufwaermen')).toBe(false);
+    expect(planeAblauf({ ...abend({ a: suppe(heiss) }), fruehestens: uhr('19:36') })).toMatchObject({ ok: false, bewiesen: true, konflikte: [{ regeln: ['vorlauf'] }] });
+  });
+
+  it('braucht einen Platz auf dem Herd', () => {
+    const voll = abend({ a: suppe(heiss), b: VON_19_BIS_19_50, c: [ab('c1', 'Reis kochen', 60, 'herd', [], 0)] }, { regeln: { herdplatten: 1 } });
+    const plan3 = planeAblauf(voll);
+    expect(plan3.ok && plan3.zeilen.some(({ art }) => art === 'aufwaermen')).toBe(false);
+    expect(nachgeprueft({ ...eingabe, regeln: { ...eingabe.regeln, herdplatten: 0 } }, plan, () => {})).toContain('herd');
+  });
+});

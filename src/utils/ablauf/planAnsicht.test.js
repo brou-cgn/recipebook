@@ -146,6 +146,23 @@ describe('Texte', () => {
     expect(text.hinweise).toContain('Der Ofen ist dann für Fächerkartoffeln belegt, deshalb Folie statt Ofen.');
   });
 
+  it('Aufwärmen steht als eigener Schritt da, „kalt stellen“ beim Kochen davor', () => {
+    const plan = planVon([{
+      id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [
+        { id: 'suppe', portionen: 4, portionenBasis: 4, abschnitte: [ab('a1', 'Suppe rösten', 20, 'hand+umluft180', [], 5, { stufe: 'kuehl', heissWeiter: true }), ab('a2', 'Anrichten', 5, 'hand', ['a1'], 5)] },
+        { id: 'braten', portionen: 4, portionenBasis: 4, abschnitte: [ab('b1', 'Braten vorbereiten', 90, 'hand', [], 5)] },
+      ],
+    }, { id: 'd', art: 'dessert', beginn: uhr('21:00'), gerichte: [] }], ['Hauptspeise', 'Dessert']);
+    const w = werkzeug('de', { suppe: 'Kürbissuppe', braten: 'Braten' });
+    const schritte = schrittMit('Suppe rösten', plan).filter(({ art }) => art !== 'vorheizen');
+    expect(schritte.map(({ art, aufwaermen }) => [art, aufwaermen])).toEqual([['arbeit', false], ['start', true], ['ende', true]]);
+    const [arbeit, start, ende] = schritte.map((schritt) => schrittText(schritt, w));
+    expect(arbeit).toMatchObject({ titel: 'Suppe rösten', hinweise: [expect.stringMatching(/^Danach .* in den Kühlschrank\.$/)] });
+    expect(start).toEqual({ titel: 'Aufwärmen', dauer: 'läuft 10 Min.', details: expect.arrayContaining(['aus „Suppe rösten“', 'Umrühren', 'Kürbissuppe']), hinweise: [] });
+    expect(start.details.join()).not.toContain('Ofen');
+    expect(ende).toMatchObject({ titel: 'Vom Herd nehmen', hinweise: [] });
+  });
+
   it('ohne lesbares Rezept steht der Schritt da, nur ohne Titel des Rezepts', () => {
     const [hacken] = schrittMit('Schalotten und Knoblauch hacken');
     expect(schrittText(hacken, werkzeug('de', {})).details).toEqual([]);
