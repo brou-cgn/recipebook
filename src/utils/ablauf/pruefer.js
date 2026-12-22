@@ -4,7 +4,7 @@
  * keinen Plan heraus, an dem der Prüfer etwas findet.
  */
 import { minutenFuerPortionen } from '../ablaufprofil/schema';
-import { sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
+import { rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
 import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, regelnMit } from './regeln';
 
 const ueberlappt = (a, b) => a.von < b.bis && b.von < a.bis;
@@ -27,7 +27,8 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
   const soll = [];
   const verlange = (gericht, gang, beginn) => {
     const grenzen = sicherheitsGrenzen(gericht.abschnitte);
-    for (const profil of gericht.abschnitte) soll.push({ gang, gericht: gericht.id, abschnitt: profil.id, profil, gerichtDaten: gericht, beginn, grenze: grenzen[profil.id] });
+    const roh = rohIstDrin(gericht.abschnitte);
+    for (const profil of gericht.abschnitte) soll.push({ gang, gericht: gericht.id, abschnitt: profil.id, profil, gerichtDaten: gericht, beginn, grenze: grenzen[profil.id], roh: roh[profil.id] });
   };
   for (const gang of gaenge) for (const gericht of gang.gerichte || []) verlange(gericht, gang.id, gang.beginn);
   // Verlinkte Rezepte: jedes genau einmal, sobald ein Abschnitt es nennt. Die Liste wächst dabei weiter.
@@ -62,7 +63,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
   const griffZeilen = zeilen.filter((zeile) => zeile.art === 'griff');
   // Vorher zubereitet darf länger warten, aber nur kalt gestellt und nur, was das Profil als `vorab` kennt.
   const kuehlbar = (x) => Boolean((x.gerichtDaten.vorher || x.gerichtDaten.vortag) && x.profil.vorab);
-  const darfWarten = (x) => (kuehlbar(x) ? Math.max(x.profil.wartetHoechstens, regeln.vorherMinuten) : x.profil.wartetHoechstens);
+  const darfWarten = (x) => (kuehlbar(x) ? Math.max(x.profil.wartetHoechstens, x.roh ? regeln.vorherRohMinuten : regeln.vorherMinuten) : x.profil.wartetHoechstens);
 
   // --- Dauer, Reihenfolge, Warten, Servieren ---
   for (const x of soll) {
