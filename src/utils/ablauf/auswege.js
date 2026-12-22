@@ -4,7 +4,7 @@
  */
 import { baueModell, brauchtRezepte } from './modell';
 import { planeAblauf } from './planer';
-import { regelnMit } from './regeln';
+import { istVorab, regelnMit } from './regeln';
 import { sucheInAnlaeufen } from './suche';
 
 // Ein Versuch soll schnell Ja sagen; was nach so vielen kurzen Anläufen offen bleibt, wird nicht angeboten. Der
@@ -127,7 +127,7 @@ export function findeAuswege(eingabe, absage = {}) {
     ...(liste.length > 1 ? [{ art, gerichte: liste.map(nurWer) }] : []),
   ];
   const amVortag = [...beteiligt, ...verlinkt].filter(({ daten }) => daten.vortag);
-  const vorbereitbar = [...beteiligt, ...verlinkt].filter(({ daten }) => !daten.vorher && !daten.vortag && daten.abschnitte.some((abschnitt) => abschnitt.vorab));
+  const vorbereitbar = [...beteiligt, ...verlinkt].filter(({ daten }) => !daten.vorher && !daten.vortag && daten.abschnitte.some(istVorab));
   const helfer = { art: 'zu_zweit', personen: regeln.personen + 1 };
   const tausch = beteiligt.map((x) => ({ art: 'tauschen', ...nurWer(x) }));
 

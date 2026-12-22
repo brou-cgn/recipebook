@@ -15,10 +15,12 @@ import { berlinTag, verschiebeTag } from '../nutzungTage';
 import { decodeRecipeLink } from '../recipeLinks';
 import { sha256Hex } from '../sha256';
 import { sektionenAlsGang, zeitFuerSektion } from './gangZeiten';
-import { STANDARD_REGELN } from './regeln';
+import { STANDARD_REGELN, stufeVon } from './regeln';
 
-/** Aufbau von `menus/{id}.ablauf`. Ein Plan mit anderer Version wird nicht angezeigt, sondern neu gerechnet. */
-export const PLAN_VERSION = 1;
+/** Aufbau von `menus/{id}.ablauf`. Version 2: Zeilen der Art `aufwaermen` und Griffe mit `aufwaermen: true`. */
+export const PLAN_VERSION = 2;
+/** Diese Aufbauten zeigt die App an; ein Plan mit anderer Version wird neu gerechnet. */
+const LESBARE_VERSIONEN = [1, PLAN_VERSION];
 /** Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung. */
 const HASH_KENNUNG = 'menueablauf-v1';
 /** Der Nachtlauf zählt sieben Tage zurück (functions/nutzungZaehler.js); älter braucht `rechenTage` nichts. */
@@ -167,7 +169,9 @@ export function bauePlanEingabe({ gaenge, verlinkt, profile, personen = 1 }) {
 const profilFelder = (abschnitt) => [
   'id', 'minuten', 'haende', 'betreuung', 'geraet', 'grad', 'heizart', 'nach', 'rezepte', 'wartetHoechstens', 'vorab',
   'griffStart', 'griffEnde', 'empfindlich',
-].map((feld) => abschnitt[feld] ?? null).concat(abschnitt.kurz?.de ?? null);
+].map((feld) => abschnitt[feld] ?? null).concat(abschnitt.kurz?.de ?? null)
+  // Nur wo es sie gibt: Pläne aus Profilen ohne Stufe gelten weiter.
+  .concat(stufeVon(abschnitt) ? [stufeVon(abschnitt), abschnitt.heissWeiter === true] : []);
 
 /**
  * Fingerabdruck der Profile, mit denen gerechnet wurde.
@@ -243,7 +247,7 @@ export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, pr
 export const rezepteImPlan = ({ zeilen }) => [...new Set(zeilen.map((zeile) => zeile.gericht))];
 
 /** Ein Plan, den diese App-Version anzeigen kann, sonst null. */
-export const lesbarerPlan = (plan) => (plan?.version === PLAN_VERSION && Array.isArray(plan.zeilen) && plan.zeilen.length > 0
+export const lesbarerPlan = (plan) => (LESBARE_VERSIONEN.includes(plan?.version) && Array.isArray(plan.zeilen) && plan.zeilen.length > 0
   && Array.isArray(plan.gaenge) && plan.rezepte ? plan : null);
 
 const tagesZahl = (datum) => {

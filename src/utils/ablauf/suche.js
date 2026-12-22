@@ -45,7 +45,7 @@ const nach = (p, q, abstand) => [p[0], q[0], q[1] - p[1] - abstand];
  * @param {Map<string, number>} [optionen.puffer] - Minuten, um die eine Handarbeit länger dauern darf, je Abschnitt
  * @param {Set<string>} [optionen.ohne] - Regeln, die nicht gelten (REGEL_ARTEN), für die Begründung
  * @param {Set<string>} [optionen.stumm] - Abschnitte, die weder Hände noch Gerät brauchen, für die Begründung
- * @param {Set<string>} [optionen.geduldig] - Abschnitte, deren Ergebnis beliebig lange wartet, für die Begründung
+ * @param {Set<string>} [optionen.geduldig] - Abschnitte, deren Ergebnis beliebig lange wartet (ohne Fristen), für die Begründung
  * @param {number} [optionen.variante] - andere Reihenfolge der Entscheidungen; gleiche Zahl, gleiches Ergebnis
  * @param {number} [optionen.knotenMax] - so viele Entscheidungen höchstens
  * @returns {{zeiten: ?Map<string, {von: number, bis: number}>, griffe: Array, bewiesen: boolean, knoten: number}}
@@ -126,6 +126,10 @@ function bereiteSuche(modell, regeln, {
     if (s.spaetestens !== null && gilt('vortag')) immer.push(nach(e, NULLPUNKT, -s.spaetestens));
     for (const id of s.nach) immer.push(nach(ende.get(id), a, 0), nach(a, ende.get(id), -wartet(nachId.get(id))));
     if (gilt('vorlauf')) immer.push(nach(NULLPUNKT, a, modell.fruehestens));
+    // In einem Teil des Menüs (Begründung) kann das Ziel fehlen, dann gilt die Frist dort nicht.
+    for (const { letzter, bis, minute, abstand } of geduldig.has(s.id) ? [] : s.fristen) {
+      if (nachId.has(letzter)) immer.push(bis === null ? nach(NULLPUNKT, a, minute - abstand) : nach(beginn.get(bis), a, -abstand));
+    }
   }
   const heiss = belegung.flatMap(({ belegt }) => belegt.filter((s) => s.vorheizen !== null));
   if (gilt('vorlauf')) for (const s of heiss) immer.push(nach(NULLPUNKT, beginn.get(s.id), modell.fruehestens + s.vorheizen));

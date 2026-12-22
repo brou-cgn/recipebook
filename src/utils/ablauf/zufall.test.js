@@ -5,7 +5,7 @@
 import { findeAuswege } from './auswege';
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
-import { eingebaut, mitVerlinkten, zufallsmenue } from './__fixtures__/zufallsmenue';
+import { eingebaut, mitStufen, mitVerlinkten, zufallsmenue } from './__fixtures__/zufallsmenue';
 
 const MENUES = 1000;
 
@@ -90,4 +90,32 @@ it('kommt zum selben Urteil, ob ein Rezept verlinkt oder fest eingebaut ist', ()
   }
   expect(zahl.plan).toBeGreaterThan(20);
   expect(zahl.absage).toBeGreaterThan(20);
+}, 60000);
+
+it(`liefert auch mit Wartestufen bei ${MENUES} zufälligen Menüs nie einen ungültigen Plan`, () => {
+  const zahl = { plan: 0, absage: 0, ohneUrteil: 0, kalt: 0, aufgewaermt: 0 };
+  for (let nummer = 1; nummer <= MENUES; nummer++) {
+    // Jedes vierte mit verlinkten Rezepten und „am Vortag kochen“
+    const menue = mitStufen(nummer % 4 === 0 ? mitVerlinkten(nummer) : zufallsmenue(nummer), nummer);
+    const plan = planeAblauf(menue);
+    if (plan.ok) {
+      zahl.plan++;
+      if (plan.hinweise.some(({ art }) => art === 'kalt_stellen')) zahl.kalt++;
+      if (plan.zeilen.some(({ art }) => art === 'aufwaermen')) zahl.aufgewaermt++;
+      const verstoesse = pruefePlan({ ...menue, zeilen: plan.zeilen, hinweise: plan.hinweise });
+      if (verstoesse.length > 0) throw new Error(`Menü ${nummer}: ${JSON.stringify(verstoesse)}`);
+      continue;
+    }
+    if (plan.fehler || plan.verstoesse) throw new Error(`Menü ${nummer}: ${JSON.stringify(plan)}`);
+    if (!plan.bewiesen) zahl.ohneUrteil++;
+    else {
+      zahl.absage++;
+      if (plan.konflikte.length === 0) throw new Error(`Menü ${nummer}: Absage ohne Begründung`);
+    }
+  }
+  expect(zahl.plan).toBeGreaterThan(400);
+  expect(zahl.absage).toBeGreaterThan(200);
+  expect(zahl.kalt).toBeGreaterThan(200);
+  expect(zahl.aufgewaermt).toBeGreaterThan(50);
+  expect(zahl.ohneUrteil).toBeLessThanOrEqual(MENUES / 100);
 }, 60000);

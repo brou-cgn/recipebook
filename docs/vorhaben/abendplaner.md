@@ -20,7 +20,8 @@ gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 gemergt; Paket 1
 PR #3929 gemergt; Paket 10, PR 2: verlinkte Rezepte und „am Vortag kochen“ im Planer:
 PR #3931 gemergt; Paket 10, PR 2b: Vorgekochtes hält 36 Stunden:
 PR #3934 gemergt; Paket 6, Formfehler bereinigen statt verwerfen (Regelstand 2): PR #3936 gemergt;
-Paket 10, PR 3: Knopf „Ablauf planen“ und Ansicht: PR #3937 (offen, noch nicht gemergt)).
+Paket 10, PR 3: Knopf „Ablauf planen“ und Ansicht: PR #3937 gemergt; Paket 6, Wartestufen, PR 1: Planer und Prüfer
+verstehen die Stufen: PR #3941 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -519,6 +520,113 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
 Erledigt: Importfehler aus den Tageszählern von Paket 4 (PR #3904, Deploy-Lauf 2267 am 21.12.2026; Tage davor
 zählen 0, auch die 7 Tage, die der Nachtlauf neu rechnet); Text „Teilbild“ in der Tabelle (Paket 5, PR 3).
 
+## Paket 6: Wartestufen im Ablaufprofil
+
+**Ziel:** Der Planer darf Vorarbeit so weit vorziehen, wie es in der Küche wirklich geht. Die KI wählt je Abschnitt eine
+Stufe, die Minuten setzt der Code. So lassen sich Werte ändern, ohne neu zu schätzen.
+
+**Anlass:** Von 919 Abschnitten mit Händen in 268 Profilen dürfen 844 höchstens 60 Minuten warten (BigQuery-Export, 22.12.2026).
+Der Prompt nennt „geschnittenes Gemüse 60“ als Beispiel und erwähnt keinen Kühlschrank. Das Festmenü (18:30, 19:30, 21:45 Uhr)
+geht damit weder allein noch zu zweit auf.
+
+**Grenzen:** Die Dauer der Abschnitte bleibt, wie sie ist. Ein Plan darf nie 12 Stunden erlauben, ohne „kalt stellen“ zu
+sagen; deshalb kommt der Planer vor dem Prompt. Nach dem Deploy von PR 3 zuerst nur die acht Rezepte des Festmenüs, alle
+anderen erst auf ausdrückliches Wort des Eigentümers.
+
+**Fertig, wenn**
+1. die KI bei den acht Rezepten mindestens neun von zehn Abschnitten so einstuft wie der Eigentümer und Rohes nie lockerer,
+2. das Festmenü zu zweit mit Hauptgang um 19:30 ohne Verstoß aufgeht (allein ist kein Ziel),
+3. zwischen dem ersten Schnitt am Tatar und dem Servieren höchstens 6 Stunden liegen,
+4. jeder Abschnitt, der gekühlt wartet, im Plan „kalt stellen“ sagt,
+5. 1.000 zufällige Menüs nie einen ungültigen Plan liefern.
+
+### Entschieden (Wartestufen, 22.12.2026, Eigentümer)
+
+| Thema | Entscheidung |
+|---|---|
+| Stufen | `sofort` 5 Minuten (Gegrilltes, Knuspriges, Angerichtetes), `kurz` 20 Minuten (zugedeckt Warmes), `kuehl` 12 Stunden (geschnittenes Gemüse, Rohes, das noch gegart wird), `vortag` 36 Stunden, mit Rohem 24 (Suppe, Fond, Creme), `haltbar` 48 Stunden (Karamell, Sirup, Nüsse). Ohne `vorher` oder `vortag` am Gericht gelten auch die letzten beiden höchstens 12 Stunden. Der Planer kocht nie von sich aus am Vortag. |
+| Was die 12 Stunden zählen | „Am selben Tag“: alle Wartezeiten einer Kette zusammen, ab dem ersten vorbereiteten Abschnitt bis zum Servieren. Kühl- und Garzeiten aus dem Rezept zählen nicht mit. |
+| Roh Gegessenes (erst 2 Stunden, dann „Tatar soll am gleichen Tag ermöglicht werden“) | Fleisch und Fisch, die roh gegessen werden, und rohes Hack: höchstens 6 Stunden vom ersten Schnitt bis zum Servieren (Hack: bis es gart), Arbeitszeit eingerechnet, immer gekühlt, nie am Vortag. |
+| Rohes Ei ungegart | Gekühlt 12 Stunden, am Vortag 24. Im Tatar gilt die Frist für Rohes. |
+| Keine Dehnung | Die 5 Minuten Toleranz gelten nur für `sofort` und `kurz`, nie für 6, 12, 24, 36 oder 48 Stunden. |
+| Speicherort | Neues Feld `stufe` je Abschnitt. `wartetHoechstens` und `vorab` schreibt der Code vorsichtig weiter, weil ältere App-Versionen im Cache sie noch lesen. `SCHEMA_VERSION` steigt nicht, sonst verlören alle bestätigten Abläufe ihre Gültigkeit. Profile ohne `stufe` rechnen wie bisher. |
+| Nachtragen statt neu schätzen | Ein kleiner KI-Aufruf ergänzt die Stufen an den vorhandenen Abschnitten; Minuten und Reihenfolge bleiben (PR 2). |
+| Aufwärmen | Die KI sagt nur ja oder nein, ob etwas heiß weiter muss (`heissWeiter`). Hat es gekühlt gewartet, plant der Planer 10 Minuten Herd ein. |
+| Kein Lebensmittel | „Grill einrichten“ ist `kurz`, „Form fetten“ `haltbar`. |
+| Gruppe `fleisch` | Rohes Rind, Schwein, Kalb, Lamm und Wild (PR 2). Räucherlachs, Räuchermakrele und Sardellen gelten nicht als roh gegessen (PR 2). |
+| „Vorarbeit fertig“ („Um das Dinner herum nur noch die finalen Schritte“) | Weiche Regel, eigener PR nach PR 1: Was `kuehl`, `vortag` oder `haltbar` ist, ist 60 Minuten vor dem ersten Gang fertig. Geht das nicht auf, plant der Planer wie bisher. |
+
+**Zuordnung für die Abnahme** (geltender Teil der Profile vom 22.12.2026):
+
+| Rezept | Stufen |
+|---|---|
+| Rote Bete-Schaumsuppe | a1 `kuehl`, a2 `kuehl`, a3 `vortag`, a4 `kurz`, a5 `haltbar`, a6 `vortag` (heiß weiter), a7 `sofort` |
+| Lachsfilet mit Champagnersauce | a1, a2 `vortag`, a3 `kuehl`, a4 bis a6 `vortag`, a7 `kurz`, a8 `kuehl`, a9 `sofort`, a10 `kurz`, a11 `sofort` |
+| Fächerkartoffeln | a1 bis a4 `kuehl`, a5 `sofort`, a6 `kuehl`, a7 `sofort` |
+| Fondant Kartoffeln | a1, a2 `kuehl`, a3 `sofort`, a4 `kuehl` (heiß weiter), a5 `sofort` |
+| Winterlicher Feldsalat | a1 `kuehl`, a2 `vortag`, a3 `kurz` |
+| Orangen-Vanillen-Crème | a1 `haltbar`, a2 `kuehl`, a3, a4 `haltbar`, a5 `vortag`, a6 `kuehl` |
+| Zwetschgen-Chili-Karamell | a1 `kurz`, a2 `haltbar` |
+| Rindertatar | a1, a2 roh gegessen, zusammen höchstens 6 Stunden |
+
+**Quellen** (abgerufen 22.12.2026): BZfE, Lebensmittel richtig lagern (loses Hack sechs bis acht Stunden ab Einkauf),
+https://www.bzfe.de/kueche-und-alltag/kochen/lebensmittel-richtig-lagern; Tier-LMHV § 20a (gilt für Betriebe, nicht für
+Haushalte), https://www.gesetze-im-internet.de/tier-lmhv/__20a.html; BfR, Vorkochen für mehrere Tage,
+https://www.bfr.bund.de/presseinformation/vorkochen-fuer-mehrere-tage. BfR und BZfE lagen nur als Auszüge aus der Suche vor,
+nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlichen.
+
+### Stand Wartestufen
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Wartestufen, PR 1 | Planer, Prüfer und Begründung verstehen `stufe` und `heissWeiter`: Fristen, „kalt stellen“, Aufwärmen als eigener Schritt; Plan am Menü Version 2 | PR #3941 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
+| Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang | offen, baut auf PR 1 auf |
+| Wartestufen, PR 2 | Schema, Prompt, strenge Prüfung, Sicherheitsgrenzen, Gruppe `fleisch`, Stufen nachtragen | offen |
+| Wartestufen, PR 3 | „Ablauf prüfen“ zeigt die Stufe und lässt sie ändern (`bestaetigeAblaufprofil`), Texte de/en/fr | offen |
+
+### Umsetzungsnotiz Wartestufen, PR 1 (22.12.2026)
+
+- **In der App ändert sich noch nichts:** Bis PR 2 trägt kein Profil eine Stufe. 1.250 Zufallsmenüs ohne Stufen ergeben mit altem
+  und neuem Code denselben Plan, Zeile für Zeile. Gespeicherte Pläne der Version 1 bleiben lesbar und werden nicht als veraltet gemeldet.
+- **Wo was steht:** Minuten und Fristen in `regeln.js`, Fristen je Abschnitt in `modell.js` (`setzeFristen`), Aufwärmen ebenda
+  (`planeAufwaermen`). Der Prüfer rechnet alles aus dem Profil selbst nach und kennt vier neue Verstöße: `selber_tag`, `roh`,
+  `kalt_stellen`, `aufwaermen`.
+- **„kalt stellen“** kommt ab 20 Minuten Warten, nicht erst ab 30: dieselbe Grenze wie `kurz` und wie beim Aufwärmen. Bei Rohem ab der
+  ersten Minute, sonst entstünde eine Lücke; dadurch gibt es auch Hinweise wie „Danach 1 Min. in den Kühlschrank“.
+- **Aufwärmen:** Der Planer rechnet erst damit, dass alles kalt wird. Bleibt es warm (höchstens 20 Minuten), fällt der Schritt wieder
+  weg. Die Aufwärmzeit zählt als Wartezeit. Steht der nächste Schritt selbst auf Herd oder Ofen, braucht es kein Aufwärmen.
+- **Absagen** beweist der Planer am leichteren Modell ohne Aufwärmen. „Es geht nicht“ stimmt also auch dann, wenn alles warm bliebe.
+- **Festmenü mit der Zuordnung oben** (echte Profile, 12 bis 16 Portionen, Vorspeise 18:30), je ohne Verstoß:
+
+| Personen | Hauptgang, Dessert | Ergebnis |
+|---|---|---|
+| zu zweit | 19:30, 21:45 | geht auf, erster Handgriff 13:55, Tatar ab 17:49 |
+| zu zweit | 20:30, 21:45 | geht auf, ab 14:31 |
+| zu zweit | 20:30, 22:45 | geht auf, ab 14:14 |
+| allein | alle drei | bewiesen unmöglich; Grund ist der Lachs (Offen, Punkt 2) |
+
+- **Massenlauf:** rund 2.400 Zufallsmenüs mit Stufen, außerhalb des Prüfers nachgerechnet: kein ungültiger Plan, keine Frist
+  überschritten, kein fehlendes „kalt stellen“ oder Aufwärmen, zwei Menüs ohne Urteil. Tests in `stufen.test.js`, 1.000 Menüs in `zufall.test.js`.
+- **Laufzeit** (Chromium): Festmenü mit Stufen zu zweit 1,3 Sekunden, 6-fach gebremst 8 bis 11. Das bisherige Festmenü braucht auf
+  derselben Maschine 0,3 bis 0,5 und gebremst 2 bis 3. Siehe Offen, Punkt 7.
+- **Text korrigiert:** Der Wartehinweis endete im Deutschen auf „20 Min..“.
+
+### Offen (Wartestufen)
+
+1. **Hochrechnung:** Handarbeit wächst bei mehr Portionen überall gleich. „Grill einrichten“ wird von 15 auf 40 Minuten gerechnet,
+   die Sauce von 5 auf 13.
+2. **Lachs:** Das Grillen steht im Profil auf `dauernd`, obwohl das Rezept die Sauce „währenddessen“ verlangt. Allein ist er so bei
+   16 Portionen unmöglich. Mit `ab_und_zu` ginge das Festmenü allein mit Hauptgang um 20:30 und Dessert um 22:45 auf, um 19:30 auch dann nicht.
+3. **Für Paket 10, PR 4:** `useMenueAblauf.js` verwirft `konflikte` und `bewiesen`, die Meldung ist immer dieselbe. Ihr Rat
+   „verschiebe den ersten nach hinten“ hilft abends nicht, weil die späteren Gänge mitrücken.
+4. **Platz im Kühlschrank** kennt der Planer nicht. Beim Festmenü sagt er 17-mal „kalt stellen“.
+5. **Grill doppelt vorgeheizt:** Der Planer plant sein Vorheizen auch dann, wenn das Rezept mit „Grill einrichten“ einen eigenen Schritt dafür hat.
+6. **Mischfall beim Aufwärmen:** Müsste bei Platznot ein Gericht aufgewärmt und ein anderes warm gehalten werden, sucht der Planer das nicht
+   einzeln. Dann sagt er, dass er kein Urteil hat, nie etwas Falsches.
+7. **Rechenzeit:** Mit Stufen ist mehr möglich, also gibt es mehr zu durchsuchen. Die Oberfläche bleibt bedienbar (Web Worker), auf einem
+   alten Handy wartet man aber mehrere Sekunden. Zusammen mit „Vorarbeit fertig“ angehen, die Regel ändert dieselbe Suche.
+   Ein echtes Handy ist nicht gemessen.
+
 ## Paket 7: Planer rechnen
 
 **Ziel:** Eine reine Funktion bekommt Gänge mit Uhrzeit und Ablaufprofilen und liefert einen Plan oder sagt genau,
@@ -541,6 +649,7 @@ woran es scheitert. **Grenzen:** keine Oberfläche, kein Netz, keine KI; in der 
 | Grill und Pizzaofen (22.12.2026, Eigentümer: „Ja mach das so“) | Eigene Plätze und eigenes Vorheizen, der Ofen bleibt daneben frei: Grill 2 Gerichte zugleich und 15 Minuten Vorheizen, Pizzaofen 1 Pizza und 20 Minuten. Die Zahlen sind angenommen, nicht gemessen, und je Aufruf einstellbar (`grillPlaetze`, `grillVorheizMinuten`, `pizzaofenPlaetze`, `pizzaofenVorheizMinuten`). Über Temperatur streitet dort niemand, das Profil nennt keine. Beginnt das nächste Gericht spätestens eine Vorheizzeit nach dem vorigen, ist das Gerät noch heiß. |
 | Griffe | 1 Minute je Griff, eigene Zeile im Plan. Unterbricht ein Griff eine Arbeit, dauert sie entsprechend länger. Folgt etwas ohne Hände höchstens 5 Minuten nach Ofen, Herd, Grill oder Pizzaofen, ist Rausnehmen und Weglegen ein Griff. |
 | Warten | „Darf höchstens warten“ ist hart, wenn es um Lebensmittelsicherheit geht, sonst bis 5 Minuten dehnbar, mit Hinweis und nur, wenn es anders nicht aufgeht. |
+| Warten nach Stufen (22.12.2026) | Trägt ein Abschnitt eine Wartestufe, gilt sie statt `wartetHoechstens` und `vorab` (siehe „Paket 6: Wartestufen im Ablaufprofil“). |
 | Am Tisch | 5 Minuten Handarbeit je Abwesenheit, Griffe mitgezählt (statt 3 Minuten je Handgriff). Eine neue Abwesenheit beginnt nach 5 Minuten Pause (Festlegung bei der Umsetzung, einstellbar). |
 | Nachtruhe | Gilt für die Nächte vor dem Essen, nicht am Abend selbst. Auch das Einschalten des Ofens zählt. |
 | Frühestens ab | Eingabe `fruehestens`; ohne Angabe darf der Plan Tage vorher beginnen. |
@@ -682,7 +791,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Paket 10, PR 1 | Uhrzeit je Gang (`src/utils/ablauf/gangZeiten.js`, `src/components/GangZeiten.js`), Vorschlag aus dem Event, Firestore-Regel für `gangZeiten`; Uhrzeiten auch für Leser und Gäste | PR #3929 gemergt 22.12.2026 (Merge b89d439), Deploy-Lauf 2292 erfolgreich |
 | Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten (`verlinkt`), „am Vortag kochen“ (`vortag`), beides auch in Prüfer, Begründung und Auswegen; längere Anläufe in der gründlichen Suche. Noch ohne Oberfläche | PR #3931 gemergt 22.12.2026 (Merge d2c4fab), Deploy-Lauf 2293 erfolgreich |
 | Paket 10, PR 2b | Vorgekochtes darf 36 statt 24 Stunden gekühlt warten, mit Rohem weiter 24 (`vorherMinuten`, `vorherRohMinuten`, `rohIstDrin`) | PR #3934 gemergt 22.12.2026 (Merge 803e879), Deploy-Lauf 2297 erfolgreich |
-| Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | PR #3937 (offen, noch nicht gemergt; Branch `claude/tender-lovelace-eu6dxk`) |
+| Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | PR #3937 gemergt 22.12.2026 (Merge bc4a894), Deploy-Lauf 2300 erfolgreich |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers am Gerät | offen |

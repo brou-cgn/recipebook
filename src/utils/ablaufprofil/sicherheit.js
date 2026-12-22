@@ -43,16 +43,17 @@ export function sicherheitsGrenzen(abschnitte) {
   return grenzen;
 }
 
-const ROH_GEFAEHRLICH = ['gefluegel', 'hackfleisch', 'fisch', 'ei'];
+// `fleisch` (Rind, Schwein, Kalb, Lamm, Wild am Stück) kommt mit dem neuen Prompt; ältere Profile kennen es nicht.
+const ROH_GEFAEHRLICH = ['gefluegel', 'hackfleisch', 'fisch', 'fleisch', 'ei'];
 
 /**
- * Steckt im Ergebnis eines Abschnitts etwas Rohes, das auch im Kühlschrank nicht lange hält? Nur für den Planer:
- * Vorgekochtes darf länger vorher fertig sein. `ei` steht im Profil nur für rohes oder kaum gestocktes Ei; Hack,
- * Geflügel und Fisch gelten als roh, bis ein Abschnitt, der sie nennt oder verarbeitet, auf ein heißes Gerät kommt.
- * @param {Array<{id: string, geraet: string, nach: string[], empfindlich?: string[]}>} abschnitte
- * @returns {Object<string, boolean>} je id
+ * Was Rohes steckt im Ergebnis eines Abschnitts? `ei` steht im Profil nur für rohes oder kaum gestocktes Ei; Fleisch,
+ * Hack, Geflügel und Fisch gelten als roh, bis ein Abschnitt, der sie nennt oder verarbeitet, auf ein heißes Gerät kommt.
+ * @param {Array<{id: string, geraet: string, nach: string[], empfindlich?: string[]}>} abschnitte - auch aus mehreren
+ *   Rezepten, wenn `nach` über Verweise reicht
+ * @returns {Object<string, string[]>} Gruppen je id
  */
-export function rohIstDrin(abschnitte) {
+export function roheGruppen(abschnitte) {
   const nachId = new Map(abschnitte.map((abschnitt) => [abschnitt.id, abschnitt]));
   const fertig = new Map();
   const stand = (abschnitt) => {
@@ -71,5 +72,14 @@ export function rohIstDrin(abschnitte) {
     fertig.set(abschnitt.id, ergebnis);
     return ergebnis;
   };
-  return Object.fromEntries(abschnitte.map((abschnitt) => [abschnitt.id, stand(abschnitt).roh.size > 0]));
+  return Object.fromEntries(abschnitte.map((abschnitt) => [abschnitt.id, [...stand(abschnitt).roh]]));
+}
+
+/**
+ * Steckt im Ergebnis eines Abschnitts etwas Rohes, das auch im Kühlschrank nicht lange hält? Nur für den Planer:
+ * Vorgekochtes darf länger vorher fertig sein.
+ * @returns {Object<string, boolean>} je id
+ */
+export function rohIstDrin(abschnitte) {
+  return Object.fromEntries(Object.entries(roheGruppen(abschnitte)).map(([id, gruppen]) => [id, gruppen.length > 0]));
 }
