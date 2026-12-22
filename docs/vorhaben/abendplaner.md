@@ -13,7 +13,8 @@ Regeln nach der ersten Abnahme: PR #3910 gemergt, alle fünf Proberezepte gesch�
 Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916 gemergt; Paket 6, verlinkte Rezepte
 (Schema 2): PR #3919 gemergt; Paket 6, „Neu schätzen“ für Admins: PR #3920 gemergt; Paket 6, schärfere Prüfung (Kühlschrank ohne Hände,
 Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Paket 6, Zeiten in Worten: PR #3922 gemergt; Paket 7, PR 1:
-Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: Puffer, Auswege, zwei Testmenüs, offen).
+Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: Puffer, Auswege, zwei Testmenüs,
+PR #3926 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -502,7 +503,7 @@ nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, mus
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket 7, PR 1 | `src/utils/ablauf/` (Regeln, Modell, Suche, Begründung, Planer, Prüfer, Testmenü Wild), `src/utils/ablaufprofil/sicherheit.js` mit Vergleich in `konsistenz.test.js`, Tests | PR #3924 gemergt (6ec8e19), Deploy-Lauf 2287 erfolgreich |
-| Paket 7, PR 2 | Puffer (`gibPuffer` in `planer.js`), „vorher zubereiten“ (`vorher` am Gericht), Auswege (`auswege.js`, Einstieg `findeAuswege`), zwei weitere Testmenüs | in Arbeit; Branch `claude/abendplaner-puffer` |
+| Paket 7, PR 2 | Puffer (`gibPuffer` in `planer.js`), „vorher zubereiten“ (`vorher` am Gericht), Auswege (`auswege.js`, Einstieg `findeAuswege`), zwei weitere Testmenüs | PR #3926 (offen, noch nicht gemergt; Branch `claude/abendplaner-puffer`) |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
 
