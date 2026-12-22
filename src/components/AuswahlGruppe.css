@@ -32,6 +32,35 @@
   font-weight: 600;
 }
 
+/* Gleitend: Statt der Fläche am gewählten Segment liegt ein Knopf unter den Beschriftungen. Hier steht seine Ruhelage
+   (Rand und Abstand der Spur sind je 2px); den Weg dorthin animiert useGleitenderKnopf.js über left und width. */
+.auswahl-gruppe--gleitend {
+  position: relative;
+}
+
+.auswahl-gruppe--gleitend .auswahl-gruppe__knopf {
+  --breite: calc((100% - 2px * (var(--segmente) + 1)) / var(--segmente));
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: calc(2px + var(--gewaehlt) * (var(--breite) + 2px));
+  width: var(--breite);
+  border-radius: 9px;
+  background: var(--color-segment-selected);
+  box-shadow: 0 1px 3px var(--color-segment-shadow);
+  pointer-events: none;
+}
+
+/* position: relative hebt die Beschriftung über den Knopf */
+.auswahl-gruppe--gleitend .auswahl-gruppe__option {
+  position: relative;
+}
+
+.auswahl-gruppe--gleitend .auswahl-gruppe__option--gewaehlt {
+  background: transparent;
+  box-shadow: none;
+}
+
 /* Liste: Zeilen untereinander, Haken vor der gewählten */
 .auswahl-gruppe--liste {
   display: flex;
