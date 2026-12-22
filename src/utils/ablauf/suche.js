@@ -10,7 +10,8 @@
  *
  * Eine Bedingung („Kante“) ist `[u, v, c]` und heißt: u höchstens c Minuten nach v.
  */
-import { ofenAbstand, teilenOfen } from './modell';
+import { ofenAbstand, vertragenSich } from './modell';
+import { PLATZ_REGEL } from './regeln';
 
 const UNBEGRENZT = 1e8;
 const NULLPUNKT = [0, 0];
@@ -27,7 +28,7 @@ const STREUUNG_MINUTEN = 30;
 const ANLAEUFE = 5;
 const KNOTEN_JE_ANLAUF = 100;
 
-export const REGEL_ARTEN = ['haende', 'ofen', 'herd', 'tisch', 'nacht', 'vorlauf'];
+export const REGEL_ARTEN = ['haende', 'ofen', 'herd', 'grill', 'pizzaofen', 'tisch', 'nacht', 'vorlauf'];
 
 /** „Punkt q frühestens `abstand` Minuten nach Punkt p“; ein Punkt ist [Nummer, Versatz in Minuten]. */
 const nach = (p, q, abstand) => [p[0], q[0], q[1] - p[1] - abstand];
@@ -66,8 +67,9 @@ function bereiteSuche(modell, regeln, {
   const gilt = (regel) => !ohne.has(regel);
   const laut = abschnitte.filter((s) => !stumm.has(s.id));
   const arbeiten = laut.filter((s) => s.person);
-  const imOfen = gilt('ofen') ? laut.filter((s) => s.geraet === 'ofen' && !folie.has(s.id)) : [];
-  const aufHerd = gilt('herd') ? laut.filter((s) => s.geraet === 'herd') : [];
+  const belegung = Object.entries(PLATZ_REGEL)
+    .map(([geraet, regel]) => ({ platz: regeln[regel], belegt: gilt(geraet) ? laut.filter((s) => s.geraet === geraet && !folie.has(s.id)) : [] }))
+    .filter(({ belegt }) => belegt.length > 0);
   const eineHand = regeln.personen === 1;
   const dauer = (s) => s.minuten + (puffer.get(s.id) ?? 0);
 
@@ -121,8 +123,8 @@ function bereiteSuche(modell, regeln, {
     for (const id of s.nach) immer.push(nach(ende.get(id), a, 0), nach(a, ende.get(id), -wartet(nachId.get(id))));
     if (gilt('vorlauf')) immer.push(nach(NULLPUNKT, a, modell.fruehestens));
   }
-  const heiss = imOfen.filter((s) => s.grad !== null);
-  if (gilt('vorlauf')) for (const s of heiss) immer.push(nach(NULLPUNKT, beginn.get(s.id), modell.fruehestens + regeln.vorheizMinuten));
+  const heiss = belegung.flatMap(({ belegt }) => belegt.filter((s) => s.vorheizen !== null));
+  if (gilt('vorlauf')) for (const s of heiss) immer.push(nach(NULLPUNKT, beginn.get(s.id), modell.fruehestens + s.vorheizen));
   const unmoeglich = () => ({ zeiten: null, griffe: [], bewiesen: true, knoten: 0 });
   if (!immer.every((kante) => setze(wurzel, kante))) return unmoeglich;
 
@@ -135,23 +137,25 @@ function bereiteSuche(modell, regeln, {
   const ausserhalb = (a, e, zeit) => [[nach(e, NULLPUNKT, -zeit.von)], [nach(NULLPUNKT, a, zeit.bis)]];
   const bisGriff = (g) => [g.punkt[0], g.punkt[1] + griffMinuten];
 
-  for (const [i, x] of imOfen.entries()) {
-    for (const y of imOfen.slice(0, i)) {
-      if (!teilenOfen(x, y, regeln)) fragen.push(reihenfolge(x, y, ofenAbstand(x, y, regeln), ofenAbstand(y, x, regeln)));
-      else if (regeln.ofenEbenen === 1) fragen.push(reihenfolge(x, y, 0));
+  for (const { platz, belegt } of belegung) {
+    for (const [i, x] of belegt.entries()) {
+      for (const y of belegt.slice(0, i)) {
+        if (!vertragenSich(x, y, regeln)) fragen.push(reihenfolge(x, y, ofenAbstand(x, y, regeln), ofenAbstand(y, x, regeln)));
+        else if (platz === 1) fragen.push(reihenfolge(x, y, 0));
+      }
     }
   }
   if (gilt('nacht')) {
     for (const zeit of modell.nacht) {
       for (const s of arbeiten) fragen.push(ausserhalb(beginn.get(s.id), ende.get(s.id), zeit));
       for (const g of griffe) fragen.push(ausserhalb(g.punkt, bisGriff(g), zeit));
-      // Auch einschalten muss jemand – außer der Ofen ist schon heiß.
+      // Auch einschalten muss jemand – außer das Gerät ist schon heiß.
       for (const s of heiss) {
         const a = beginn.get(s.id);
-        const an = [a[0], a[1] - regeln.vorheizMinuten];
+        const an = [a[0], a[1] - s.vorheizen];
         const schonHeiss = heiss
-          .filter((x) => x !== s && (s.davor.has(x.id) || teilenOfen(x, s, regeln)))
-          .map((x) => [nach(beginn.get(x.id), a, 1), nach(a, ende.get(x.id), -regeln.vorheizMinuten)]);
+          .filter((x) => x !== s && x.geraet === s.geraet && (s.davor.has(x.id) || vertragenSich(x, s, regeln)))
+          .map((x) => [nach(beginn.get(x.id), a, 1), nach(a, ende.get(x.id), -s.vorheizen)]);
         fragen.push([[nach([an[0], an[1] + 1], NULLPUNKT, -zeit.von)], [nach(NULLPUNKT, an, zeit.bis)], ...schonHeiss]);
       }
     }
@@ -355,9 +359,10 @@ function bereiteSuche(modell, regeln, {
   };
 
   const ueberlastet = (D, stand) => {
-    const zuviel = (aufHerd.length > regeln.herdplatten && spitze(aufHerd.map((s) => eintrag(D, s)), regeln.herdplatten)) ||
-      (imOfen.length > regeln.ofenEbenen && spitze(imOfen.map((s) => eintrag(D, s)), regeln.ofenEbenen));
-    if (zuviel) return nacheinander(zuviel);
+    for (const { platz, belegt } of belegung) {
+      const zuviel = belegt.length > platz && spitze(belegt.map((s) => eintrag(D, s)), platz);
+      if (zuviel) return nacheinander(zuviel);
+    }
     if (eineHand || !gilt('haende')) return null;
     // Zwei Griffe, die dieselbe Arbeit unterbrechen, macht dieselbe Person nacheinander.
     for (const nummern of griffFragen.values()) {

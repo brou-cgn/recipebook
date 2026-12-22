@@ -2,9 +2,9 @@
  * Macht aus Gängen und Ablaufprofilen die Abschnitte, mit denen die Suche rechnet: Minuten für die gewünschten
  * Portionen, Wartegrenzen, Griffe und die Zeiten, in denen niemand in der Küche stehen soll.
  */
-import { minutenFuerPortionen } from '../ablaufprofil/schema';
+import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
 import { sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
-import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE } from './regeln';
+import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, VORHEIZ_REGEL } from './regeln';
 
 const TAG = 1440;
 // Ohne Angabe darf der Plan so weit zurückreichen: doppelt so lange wie das längste Gericht und drei Tage dazu.
@@ -13,16 +13,21 @@ const VORLAUF_TAGE = 3;
 const istOfenAus = (abschnitt) => abschnitt.geraet === 'ofen' && abschnitt.grad === null;
 
 /**
- * Teilen sich zwei Abschnitte den Ofen? Gleiche Heizart, höchstens `ofenToleranzGrad` Unterschied, nie Grill.
- * Zwei Abschnitte im ausgeschalteten Ofen vertragen sich.
+ * Vertragen sich zwei Abschnitte auf demselben Gerät, solange Platz ist? Im Ofen nur bei gleicher Heizart und
+ * höchstens `ofenToleranzGrad` Unterschied, nie mit Grillfunktion; zwei Abschnitte im ausgeschalteten Ofen immer.
+ * Grill und Pizzaofen haben keine Temperatur, um die sie streiten könnten.
  */
-export function teilenOfen(a, b, regeln) {
+export function vertragenSich(a, b, regeln) {
+  if (a.geraet !== 'ofen') return true;
   if (istOfenAus(a) || istOfenAus(b)) return istOfenAus(a) && istOfenAus(b);
   return a.heizart === b.heizart && a.heizart !== 'grill' && Math.abs(a.grad - b.grad) <= regeln.ofenToleranzGrad;
 }
 
+/** Minuten, die das Gerät vor diesem Abschnitt heiß werden muss; null, wenn es kein Vorheizen gibt (Herd, Ofen aus). */
+const vorheizenVon = (abschnitt, regeln) => (istOfenAus(abschnitt) ? null : regeln[VORHEIZ_REGEL[abschnitt.geraet]] ?? null);
+
 /**
- * Minuten zwischen dem Ende von `a` und dem Beginn von `b`, wenn sie sich den Ofen nicht teilen. Folgt `b` im
+ * Minuten zwischen dem Ende von `a` und dem Beginn von `b`, wenn sie sich im Ofen nicht vertragen. Folgt `b` im
  * selben Gericht auf `a`, steckt der Wechsel schon im Rezept („bei 220 Grad anbraten, dann 160 Grad“, „im
  * ausgeschalteten Ofen ruhen lassen“): Dann gilt nur die Reihenfolge. Ein ausgeschalteter Ofen muss aber immer
  * erst heiß werden.
@@ -142,6 +147,7 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
       geraet: abschnitt.geraet,
       grad: abschnitt.grad ?? null,
       heizart: abschnitt.heizart ?? null,
+      vorheizen: vorheizenVon(abschnitt, regeln),
       nach: abschnitt.nach.map(schluessel),
       davor: new Set([...davor.get(abschnitt.id)].map(schluessel)),
       warten,
@@ -161,7 +167,7 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
   for (const abschnitt of abschnitte) {
     const vorige = abschnitt.nach.map((id) => nachId.get(id));
     const einGriff = !abschnitt.person && vorige.length > 0 && vorige.every((v) => !v.person &&
-      (v.geraet === 'ofen' || v.geraet === 'herd') && v.warten <= EIN_GRIFF_BIS_MINUTEN && v.griffe.some((x) => x.art === 'ende'));
+      HEISSE_GERAETE.includes(v.geraet) && v.warten <= EIN_GRIFF_BIS_MINUTEN && v.griffe.some((x) => x.art === 'ende'));
     if (!einGriff) continue;
     abschnitt.griffe = abschnitt.griffe.filter((x) => x.art !== 'start');
     for (const v of vorige) v.wartenLocker = v.warten; // mehr Warten wäre ein zweiter Griff

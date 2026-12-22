@@ -74,7 +74,7 @@ describe('Gegenproben am Testmenü', () => {
 
 describe('Gegenproben von Hand', () => {
   const zeile = (gerichtId, id, von, bis, mehr = {}) => ({ art: 'abschnitt', gang: 'g', gericht: gerichtId, abschnitt: id, von: uhr(von), bis: uhr(bis), ...mehr });
-  const vorheizen = (gerichtId, von, bis, grad, heizart = 'ober_unterhitze') => zeile(gerichtId, 'a', von, bis, { art: 'vorheizen', grad, heizart });
+  const vorheizen = (gerichtId, von, bis, grad, heizart = 'ober_unterhitze') => zeile(gerichtId, 'a', von, bis, { art: 'vorheizen', geraet: 'ofen', grad, heizart });
   const mitGriffen = (x) => [
     x,
     { ...x, art: 'griff', wann: 'start', griff: 'einschieben', bis: x.von + 1 },
@@ -91,6 +91,24 @@ describe('Gegenproben von Hand', () => {
     ].map((x) => (x.gericht === 'a' ? { ...x, von: x.von + ende, bis: x.bis + ende } : x));
     expect(pruefe(gaenge, plan(0))).toEqual([]);
     expect(pruefe(gaenge, plan(1))).toEqual(['ofen']);
+  });
+
+  it('zählt Plätze und Vorheizen bei Grill und Pizzaofen, getrennt vom Ofen', () => {
+    const garen = (geraet) => ab('a', 'Garen', 30, geraet, [], 5);
+    const heiz = (gerichtId, geraet, von) => zeile(gerichtId, 'a', von, '19:28', { art: 'vorheizen', geraet, grad: null, heizart: null });
+    const beide = [...mitGriffen(zeile('a', 'a', '19:28', '19:58')), ...mitGriffen(zeile('b', 'a', '19:30', '20:00'))];
+    const regeln = { personen: 2 };
+    const grill = zwei(garen('grill'), garen('grill'));
+    expect(pruefe(grill, [heiz('a', 'grill', '19:13'), ...beide], regeln)).toEqual([]);
+    expect(pruefe(grill, [heiz('a', 'grill', '19:13'), ...beide], { ...regeln, grillPlaetze: 1 })).toEqual(['grill']);
+    expect(pruefe(grill, [heiz('a', 'grill', '19:14'), ...beide], regeln)).toEqual(['vorheizen']);
+    expect(pruefe(grill, beide, regeln)).toEqual(['vorheizen']);
+    // Ein heißer Ofen macht den Grill nicht heiß
+    expect(pruefe(grill, [heiz('a', 'ofen', '19:13'), ...beide], regeln)).toEqual(['vorheizen']);
+    const pizza = zwei(garen('pizzaofen'), garen('pizzaofen'));
+    expect(pruefe(pizza, [heiz('a', 'pizzaofen', '19:08'), ...beide], regeln)).toEqual(['pizzaofen']);
+    expect(pruefe(pizza, [heiz('a', 'pizzaofen', '19:08'), ...beide], { ...regeln, pizzaofenPlaetze: 2 })).toEqual([]);
+    expect(pruefe(zwei(garen('grill'), garen('pizzaofen')), [heiz('a', 'grill', '19:13'), ...beide], regeln)).toEqual(['vorheizen']);
   });
 
   it('erkennt Grill neben einem anderen Gericht', () => {

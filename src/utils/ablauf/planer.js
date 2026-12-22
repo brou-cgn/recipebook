@@ -5,9 +5,9 @@
  * stehen nur Kennungen und Minuten.
  */
 import { begruende } from './begruendung';
-import { baueModell, ofenAbstand, teilenOfen } from './modell';
+import { baueModell, ofenAbstand, vertragenSich } from './modell';
 import { pruefePlan } from './pruefer';
-import { regelnMit } from './regeln';
+import { PLATZ_REGEL, regelnMit } from './regeln';
 import { sucheInAnlaeufen } from './suche';
 
 const wartezeit = (s, modell, zeiten) => {
@@ -126,7 +126,7 @@ function legeFrueher(modell, regeln, loesung) {
   const griffe = loesung.griffe.map((griff) => ({ ...griff }));
   const { abschnitte } = modell;
   const g = regeln.griffMinuten;
-  const ofen = (s) => s.geraet === 'ofen' && !loesung.folie.includes(s.id);
+  const belegt = (s) => Object.hasOwn(PLATZ_REGEL, s.geraet) && !loesung.folie.includes(s.id);
   const stoert = (a, b) => a.von < b.bis && b.von < a.bis;
 
   const passt = (s, von) => {
@@ -139,19 +139,18 @@ function legeFrueher(modell, regeln, loesung) {
     const frei = neueGriffe.every((griff) => handgriffe.filter((x) => stoert(x, griff)).length < regeln.personen &&
       ![...modell.nacht, ...modell.tisch].some((zeit) => stoert(zeit, griff)));
     if (!frei) return false;
-    if (s.geraet !== 'herd' && !ofen(s)) return true;
-    const platz = s.geraet === 'herd' ? regeln.herdplatten : regeln.ofenEbenen;
-    const andere = abschnitte.filter((x) => x !== s && (s.geraet === 'herd' ? x.geraet === 'herd' : ofen(x)));
+    if (!belegt(s)) return true;
+    const platz = regeln[PLATZ_REGEL[s.geraet]];
+    const andere = abschnitte.filter((x) => x !== s && x.geraet === s.geraet && belegt(x));
     const da = andere.map((x) => zeiten.get(x.id)).filter((x) => stoert(x, neu));
     if ([neu, ...da].some((x) => x.von >= von && da.filter((y) => y.von <= x.von && y.bis > x.von).length >= platz)) return false;
-    if (s.geraet === 'herd') return true;
-    if (s.grad !== null) {
-      const an = von - regeln.vorheizMinuten;
+    if (s.vorheizen !== null) {
+      const an = von - s.vorheizen;
       if (an < modell.fruehestens || modell.nacht.some((zeit) => an >= zeit.von && an < zeit.bis)) return false;
     }
     return andere.every((x) => {
       const { von: xVon, bis: xBis } = zeiten.get(x.id);
-      return teilenOfen(s, x, regeln) || neu.bis + ofenAbstand(s, x, regeln) <= xVon || xBis + ofenAbstand(x, s, regeln) <= von;
+      return vertragenSich(s, x, regeln) || neu.bis + ofenAbstand(s, x, regeln) <= xVon || xBis + ofenAbstand(x, s, regeln) <= von;
     });
   };
 
@@ -180,25 +179,25 @@ function legeFrueher(modell, regeln, loesung) {
 
 const wer = ({ gang, gericht, abschnitt }) => ({ gang, gericht, abschnitt });
 
-/** Heizt der Ofen für diesen Abschnitt neu auf, oder ist er noch an? */
+/** Heizt das Gerät für diesen Abschnitt neu auf, oder ist es noch an? */
 function mussVorheizen(s, heiss, zeiten, regeln) {
   const { von } = zeiten.get(s.id);
   return !heiss.some((x) => {
     const andere = zeiten.get(x.id);
     const frueher = andere.von < von || (andere.von === von && heiss.indexOf(x) < heiss.indexOf(s));
-    return x !== s && frueher && von - andere.bis <= regeln.vorheizMinuten && (teilenOfen(x, s, regeln) || s.davor.has(x.id));
+    return x !== s && x.geraet === s.geraet && frueher && von - andere.bis <= s.vorheizen && (vertragenSich(x, s, regeln) || s.davor.has(x.id));
   });
 }
 
 function baueZeilen(modell, regeln, { zeiten, griffe, folie }) {
   const nachId = new Map(modell.abschnitte.map((s) => [s.id, s]));
   const ersatz = (s) => (folie.includes(s.id) ? { ersatz: 'folie' } : {});
-  const heiss = modell.abschnitte.filter((s) => s.geraet === 'ofen' && s.grad !== null);
-  const vorheizen = regeln.vorheizMinuten > 0 ? heiss.filter((s) => mussVorheizen(s, heiss, zeiten, regeln)) : [];
+  const heiss = modell.abschnitte.filter((s) => s.vorheizen > 0);
+  const vorheizen = heiss.filter((s) => mussVorheizen(s, heiss, zeiten, regeln));
   return [
     ...vorheizen.map((s) => {
       const { von } = zeiten.get(s.id);
-      return { art: 'vorheizen', von: von - regeln.vorheizMinuten, bis: von, ...wer(s), grad: s.grad, heizart: s.heizart };
+      return { art: 'vorheizen', von: von - s.vorheizen, bis: von, ...wer(s), geraet: s.geraet, grad: s.grad, heizart: s.heizart };
     }),
     ...modell.abschnitte.map((s) => {
       const { von, bis, frei } = zeiten.get(s.id);

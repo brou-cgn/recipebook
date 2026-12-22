@@ -15,7 +15,8 @@ Paket 6, Chip „Ablauf prüfen“ nach der Berechnung nur für Admins: PR #3916
 Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Paket 6, Zeiten in Worten: PR #3922 gemergt; Paket 7, PR 1:
 Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: Puffer, Auswege, zwei Testmenüs,
 PR #3926 gemergt; Paket 6, PR 4: Testsatz festgelegt (15 Rezepte aus zwei Menüs und der gekürzte Rehrücken), PR #3925
-gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927 (offen, noch nicht gemergt)).
+gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927 (offen, noch nicht
+gemergt); Paket 7, PR 3: Grill und Pizzaofen im Planer: Branch `claude/planer-grill-pizzaofen` (noch kein PR)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -492,7 +493,8 @@ woran es scheitert. **Grenzen:** keine Oberfläche, kein Netz, keine KI; in der 
 | Prüfer | Rechnet jeden Plan unabhängig nach, auch in der App. Findet er etwas, gibt es keinen Plan. |
 | Regeln | `STANDARD_REGELN` in `src/utils/ablauf/regeln.js`, je Aufruf überschreibbar: 1 Person, 4 Herdplatten, 1 Ofen mit 2 Ebenen, Teilen bis 10 Grad Unterschied, 15 Minuten vorheizen, 10 Minuten Luft beim Wechsel, Nachtruhe 22 bis 8 Uhr, am Tisch 20 (Vorspeise) und 35 Minuten (Hauptgang). |
 | Ofen | Heizart zählt mit: Umluft und Ober-/Unterhitze teilen nicht, Grill nie. Gibt das Rezept den Wechsel selbst vor („erst 160, dann 220 Grad“), kostet er keine Extrazeit. |
-| Griffe | 1 Minute je Griff, eigene Zeile im Plan. Unterbricht ein Griff eine Arbeit, dauert sie entsprechend länger. Folgt etwas ohne Hände höchstens 5 Minuten nach Ofen oder Herd, ist Rausnehmen und Weglegen ein Griff. |
+| Grill und Pizzaofen (22.12.2026, Eigentümer: „Ja mach das so“) | Eigene Plätze und eigenes Vorheizen, der Ofen bleibt daneben frei: Grill 2 Gerichte zugleich und 15 Minuten Vorheizen, Pizzaofen 1 Pizza und 20 Minuten. Die Zahlen sind angenommen, nicht gemessen, und je Aufruf einstellbar (`grillPlaetze`, `grillVorheizMinuten`, `pizzaofenPlaetze`, `pizzaofenVorheizMinuten`). Über Temperatur streitet dort niemand, das Profil nennt keine. Beginnt das nächste Gericht spätestens eine Vorheizzeit nach dem vorigen, ist das Gerät noch heiß. |
+| Griffe | 1 Minute je Griff, eigene Zeile im Plan. Unterbricht ein Griff eine Arbeit, dauert sie entsprechend länger. Folgt etwas ohne Hände höchstens 5 Minuten nach Ofen, Herd, Grill oder Pizzaofen, ist Rausnehmen und Weglegen ein Griff. |
 | Warten | „Darf höchstens warten“ ist hart, wenn es um Lebensmittelsicherheit geht, sonst bis 5 Minuten dehnbar, mit Hinweis und nur, wenn es anders nicht aufgeht. |
 | Am Tisch | 5 Minuten Handarbeit je Abwesenheit, Griffe mitgezählt (statt 3 Minuten je Handgriff). Eine neue Abwesenheit beginnt nach 5 Minuten Pause (Festlegung bei der Umsetzung, einstellbar). |
 | Nachtruhe | Gilt für die Nächte vor dem Essen, nicht am Abend selbst. Auch das Einschalten des Ofens zählt. |
@@ -512,7 +514,7 @@ negativ). `gaenge`: `{ id, art, beginn, tischMinuten?, gerichte: [{ id, abschnit
 
 | Ergebnis | Bedeutung |
 |---|---|
-| `{ ok: true, zeilen, hinweise }` | Zeilen `abschnitt` (Handarbeit mit `puffer`), `griff`, `vorheizen`. Hinweise `folie` (mit `wegen`), `warten`, `kalt_stellen`, `betreuung_am_tisch`, `grosse_menge`, `verlinktes_rezept`. Nur Kennungen und Minuten; Texte de/en/fr kommen mit der Anzeige. |
+| `{ ok: true, zeilen, hinweise }` | Zeilen `abschnitt` (Handarbeit mit `puffer`), `griff`, `vorheizen` (mit `geraet`: `ofen`, `grill` oder `pizzaofen`). Hinweise `folie` (mit `wegen`), `warten`, `kalt_stellen`, `betreuung_am_tisch`, `grosse_menge`, `verlinktes_rezept`. Nur Kennungen und Minuten; Texte de/en/fr kommen mit der Anzeige. |
 | `{ ok: false, bewiesen: true, konflikte }` | Es gibt keinen Plan. Bis zu drei unabhängige Gründe, je mit den kleinsten beteiligten Regeln, Gerichten und Abschnitten. Ohne Regel widersprechen sich die Zeiten im Profil selbst. |
 | `{ ok: false, bewiesen: false }` | Die Suche ist an ihre Grenze gestoßen und weiß es nicht. |
 | `{ ok: false, fehler }` | An der Eingabe fehlt etwas (Uhrzeit, Profil). |
@@ -526,6 +528,7 @@ nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, mus
 |---|---|---|
 | Paket 7, PR 1 | `src/utils/ablauf/` (Regeln, Modell, Suche, Begründung, Planer, Prüfer, Testmenü Wild), `src/utils/ablaufprofil/sicherheit.js` mit Vergleich in `konsistenz.test.js`, Tests | PR #3924 gemergt (6ec8e19), Deploy-Lauf 2287 erfolgreich |
 | Paket 7, PR 2 | Puffer (`gibPuffer` in `planer.js`), „vorher zubereiten“ (`vorher` am Gericht), Auswege (`auswege.js`, Einstieg `findeAuswege`), zwei weitere Testmenüs | PR #3926 gemergt 22.12.2026 (Merge 0bcafde), Deploy-Lauf 2288 erfolgreich |
+| Paket 7, PR 3 | Grill und Pizzaofen als eigene Geräte in Regeln, Suche, Begründung und Prüfer; Testmenüs Lachs und Pizza darauf umgestellt; Zufallsmenüs mit Grill- und Pizzagerichten; baut auf PR #3927 auf | Branch `claude/planer-grill-pizzaofen`, noch kein PR |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
 
@@ -564,15 +567,29 @@ nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, mus
 - **Laufzeit** (Chromium, 6-fach gebremst): Testmenü Wild 0,4 Sekunden beim ersten, 0,2 beim zweiten Mal, Pizza-Abend 0,1,
   150 Zufallsmenüs höchstens 0,5.
 
+### Umsetzungsnotiz PR 3 (22.12.2026)
+
+- Der Lachs vom Grill und die Pizzen liefen in den Testmenüs behelfsweise ohne Gerät bzw. im Backofen mit einer Ebene.
+  Jetzt stehen sie auf dem richtigen Gerät, und der Planer schreibt das Vorheizen selbst in den Plan.
+- Der Prüfer zählt Plätze und Vorheizen je Gerät selbst nach; ein heißer Ofen macht den Grill nicht heiß. Eine Absage kann
+  jetzt `grill` oder `pizzaofen` als Grund nennen. Einen Grund nennt sie nur für Geräte, die das Menü benutzt.
+- **Auswege:** Mit dem Grill fand die kurze Suche beim Festmenü „Hauptgang eine Stunde später“ nicht mehr, obwohl es aufgeht.
+  Sie macht deshalb 5 statt 3 Anläufe je Versuch und hat ein größeres Gesamtbudget (2.500 statt 1.500 Entscheidungen).
+- **Gegenrechnung** mit dem exakten Löser: 140 Zufallsmenüs mit Grill oder Pizzaofen, 72 Pläne und 68 Absagen, kein Widerspruch.
+- **Massenlauf:** 3.600 frische Zufallsmenüs, 1.559 Pläne, keiner ungültig, 1 Menü ohne Urteil. Die Menüs sind andere als bei
+  PR 2 (neue Gerichte im Topf), die Zahl der Pläne lässt sich nicht vergleichen. Auswege: 193 Absagen, alle mit mindestens
+  einem Ausweg, jeder nachgerechnet.
+- **Laufzeit** vorher und nachher auf derselben Maschine (Chromium, 6-fach gebremst): volles Festmenü zu zweit mit Puffer 0,9 und
+  1,2 Sekunden, Auswege 1,5 und 2,2, 150 Zufallsmenüs höchstens 0,1. Die Maschine war schneller als bei der Messung zu PR 2.
+
 ### Offen (Paket 7)
 
 1. **Laufzeit bei sehr großen Menüs:** Das Festmenü zu zweit (39 Abschnitte) braucht im 6-fach gebremsten Browser
    1,3 Sekunden bis zum Plan und 2,0 mit Puffer, die Auswege 3,6. Für die Anzeige (Pakete 10 und 11): im Hintergrund
    (Web Worker) rechnen, erst den Plan ohne Puffer zeigen (`pufferAnteil: 0`), dann Puffer oder Auswege nachreichen. Ein echtes
    Handy ist noch nicht gemessen.
-2. **Grill und Pizzaofen kennt das Profil (Paket 6, 22.12.2026), der Planer noch nicht.** Er lehnt ein Profil mit einem der
-   beiden Geräte als ungültig ab. Freigegeben sind eigene Plätze und eigenes Vorheizen, einstellbar: Pizzaofen 1 Pizza
-   gleichzeitig und 20 Minuten Vorheizen, Grill 2 Gerichte gleichzeitig und 15 Minuten (Annahmen, nicht gemessen).
+2. **Vorheizen und Plätze von Grill und Pizzaofen sind angenommen** (15 und 20 Minuten, 2 und 1 Platz). Nach dem ersten echten
+   Abend anpassen. Holzkohle braucht länger als Gas; der Planer kennt nur einen Wert je Gerät.
 3. **Gerichte nacheinander servieren** (Pizza in Runden) ist noch kein Ausweg, nur über eigene Gänge möglich.
 4. **Testmenüs ohne bestätigten Ablauf:** Profile sind über Freigabe-Links nicht lesbar; die Zeiten beider neuen Menüs sind
    aus den Rezepten abgeleitet, die Uhrzeiten angenommen.
