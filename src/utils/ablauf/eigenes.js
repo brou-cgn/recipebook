@@ -8,8 +8,10 @@
  *               dann in keiner Zeile des Plans, sind aber nicht weg
  *   wer         { Kennung: { person: 0|1, wunsch? } }  wer was macht, wenn zwei kochen; `wunsch`: so wollte es jemand,
  *               die höhere Zahl ist der jüngere Wunsch
+ *   vortag      [Rezept-ID]  was am Vortag vorbereitet wird, soweit es sich hält (vortag.js)
  */
 import { schluessel } from './schluessel';
+import { zeilenVomVortag } from './vortag';
 
 const MINUTEN_HOECHSTENS = 1440;
 const zahlOderNull = (wert) => (Number.isFinite(wert) ? wert : null);
@@ -31,6 +33,7 @@ export function liesEigenes(ablauf) {
         unterbrechbar: unterbrechbar === true,
       })),
     wer: ablauf?.wer && typeof ablauf.wer === 'object' ? ablauf.wer : {},
+    vortag: liste(ablauf?.vortag).filter((id) => typeof id === 'string'),
   };
 }
 
@@ -74,11 +77,14 @@ const kurztext = (abschnitt) => abschnitt?.kurz?.de ?? null;
  * @param {object|null} vorher - bisheriger Plan am Menü
  * @param {Array} gaenge - gaengeDesMenues
  * @param {Map<string, {abschnitte: Array}>} profile
- * @returns {{fest: Array, ereignisse: Array, wer: object, verloren: Array}} `verloren`: feste Uhrzeiten von Schritten, die
- *   es im Menü noch gibt, die aber anders heißen
+ * @param {{vortag?: string[], weg?: string[]}} [auswahl] - `vortag`: neue Auswahl für den Vortag, sonst gilt die bisherige;
+ *   `weg`: Rezepte, die nicht mehr dorthin sollen oder dort nicht fertig geworden sind. Ihre Uhrzeiten vom Vortag gelten nicht mehr
+ * @returns {{fest: Array, ereignisse: Array, wer: object, vortag: string[], amVortag: Array, verloren: Array}} `amVortag`: Zeilen
+ *   der Schritte, die im bisherigen Plan am Vortag liegen; `verloren`: feste Uhrzeiten von Schritten, die es im Menü noch gibt,
+ *   die aber anders heißen
  */
-export function nimmMit(vorher, gaenge, profile) {
-  const { fest, ereignisse, wer } = liesEigenes(vorher);
+export function nimmMit(vorher, gaenge, profile, { vortag, weg = [] } = {}) {
+  const { fest, ereignisse, wer, vortag: bisherVortag } = liesEigenes(vorher);
   const namen = new Map(liste(vorher?.gaenge).map((gang) => [gang.id, gang.name]));
   const neuerGang = ({ gang, gericht }) => {
     const mitGericht = gaenge.filter((x) => x.gerichte.some(({ rezept }) => rezept.id === gericht));
@@ -87,14 +93,19 @@ export function nimmMit(vorher, gaenge, profile) {
   };
   const alterText = ({ gericht, abschnitt }) => kurztext(vorher.rezepte?.[gericht]?.abschnitte?.[abschnitt]);
   const neuerText = ({ gericht, abschnitt }) => kurztext(profile.get(gericht)?.abschnitte.find(({ id }) => id === abschnitt));
+  const gleicherSchritt = (x) => alterText(x) !== null && alterText(x) === neuerText(x);
   const mitgenommen = [];
   const verloren = [];
   for (const x of fest) {
     const gang = neuerGang(x);
     if (gang === undefined || !profile.has(x.gericht)) continue; // Das Gericht steht nicht mehr im Menü
-    if (alterText(x) !== null && alterText(x) === neuerText(x)) mitgenommen.push({ gang, gericht: x.gericht, abschnitt: x.abschnitt, von: x.von });
+    if (x.von < 0 && weg.includes(x.gericht)) continue;
+    if (gleicherSchritt(x)) mitgenommen.push({ gang, gericht: x.gericht, abschnitt: x.abschnitt, von: x.von });
     else verloren.push(x);
   }
+  const amVortag = zeilenVomVortag(liste(vorher?.zeilen))
+    .filter((zeile) => neuerGang(zeile) !== undefined && gleicherSchritt(zeile) && !weg.includes(zeile.gericht))
+    .map((zeile) => ({ ...zeile, gang: neuerGang(zeile) }));
   const wuensche = Object.entries(wer).flatMap(([kennung, { person, wunsch } = {}]) => {
     if (!wunsch) return [];
     if (kennung.startsWith('e|')) return [[kennung, { person, wunsch }]];
@@ -102,5 +113,7 @@ export function nimmMit(vorher, gaenge, profile) {
     const gang = neuerGang({ gang: alt === 'null' ? null : alt, gericht });
     return gang === undefined ? [] : [[schluessel({ gang, gericht, abschnitt }), { person, wunsch }]];
   });
-  return { fest: mitgenommen, ereignisse, wer: Object.fromEntries(wuensche), verloren };
+  return {
+    fest: mitgenommen, ereignisse, wer: Object.fromEntries(wuensche), vortag: (vortag ?? bisherVortag).filter((id) => profile.has(id)), amVortag, verloren,
+  };
 }

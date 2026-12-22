@@ -12,10 +12,11 @@ import UndoIcon from './icons/UndoIcon';
 import useKalenderZiehen from '../hooks/useKalenderZiehen';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 import { ohnePlatz, zeileVonEreignis } from '../utils/ablauf/eigenes';
-import { baueEintraege, istBeweglich, legeNebeneinander, verteile, zeitraum } from '../utils/ablauf/kalender';
+import { baueEintraege, baueSkala, istBeweglich, legeNebeneinander, verteile, zeitraum } from '../utils/ablauf/kalender';
 import { absageText, erfolgText, grenzeText, terminDetails, terminName } from '../utils/ablauf/kalenderTexte';
 import { baueSchritte, naechsterSchritt, tagVon } from '../utils/ablauf/planAnsicht';
 import { schluessel } from '../utils/ablauf/schluessel';
+import { vortagVorbei } from '../utils/ablauf/vortag';
 import { useTexte } from '../contexts/SpracheContext';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import kalenderTexte from '../i18n/texte/ablaufKalender';
@@ -25,7 +26,7 @@ import './AblaufKalender.css';
  * Ablauf als Kalender (Abendplaner, Tracker docs/vorhaben/abendplaner.md): eine Zeitachse, eine Spalte je Person und eine
  * für alles, was allein läuft. Schritte und eigene Ereignisse lassen sich auf eine andere Uhrzeit ziehen (useKalenderZiehen),
  * antippen öffnet ein Fenster (AblaufSheets). Der Planer rechnet jede Änderung nach (useAblaufKalender); die Ansicht
- * zeigt nur, was am Menü steht.
+ * zeigt nur, was am Menü steht. Der Vortag steht darüber, die Nacht dazwischen ist zusammengeklappt (baueSkala).
  */
 
 const TAG = 1440;
@@ -48,9 +49,9 @@ const MELDUNG_MS = 9000;
 const ABSAGE_MS = 14000;
 
 const klemme = (wert, von, bis) => Math.min(bis, Math.max(von, wert));
-/** So hoch steht ein Block da: auch wenige Minuten bleiben lesbar, nur im kleinsten Maßstab wird daraus ein Strich. */
-const hoeheVon = ({ ab, bis }, proMinute) => Math.max(proMinute === MASSSTAEBE[0] ? 6 : 17, (bis - ab) * proMinute - 2);
 const lageDaneben = (bahn) => (bahn ? { '--bahn': bahn.bahn, '--bahnen': bahn.bahnen, '--breit': bahn.breit } : {});
+/** „+15“, über den Tag hinaus „−19 h“ */
+const kurzeDauer = (minuten) => (minuten < 100 ? minuten : `${Math.round(minuten / STUNDE)} h`);
 const verschiebung = (person, oben) => `translate3d(${person > 0 ? `calc(100% + ${SPALTEN_LUECKE_PX}px)` : 0}, ${oben}px, 0)`;
 
 /** Knöpfe rechts neben der Auswahl der Ansicht. */
@@ -77,19 +78,17 @@ export function KalenderWerkzeuge({ kalender, zustand, setze, schmal, darfPlanen
   );
 }
 
-/** Ein Block im Kalender. `person`: Spalte, in der er steht; `klassen`: was gerade mit ihm geschieht */
-function Termin({ eintrag, von, person, bahn, farbe, proMinute, oben, ebene, verschoben, klassen, worte }) {
-  const { tKalender: t, t: tPlan, zeit, uhr, dauer, titelVon } = worte;
+/** Ein Block im Kalender. `person`: Spalte, in der er steht; `heizen`: so hoch steht darin das Vorheizen; `klassen`: was gerade mit ihm geschieht */
+function Termin({ eintrag, von, person, bahn, farbe, hoehe, heizen, oben, ebene, verschoben, klassen, worte }) {
+  const { tKalender: t, t: tPlan, zeit, uhrMitTag, dauer, titelVon } = worte;
   const { id, art, haende, beide, fest, gericht, vorheizen } = eintrag;
-  const hoehe = hoeheVon(eintrag, proMinute);
-  const heizen = (eintrag.von - eintrag.ab) * proMinute;
   const platz = hoehe - heizen;
   const groesse = [hoehe < STRICH_PX && 'strich', hoehe >= STRICH_PX && platz < KLEIN_PX && 'klein'].filter(Boolean);
   const zeilen = platz < KLEIN_PX ? 1 : Math.floor((platz - 7) / ZEILE_PX);
   const name = terminName(eintrag, worte);
   const ansage = [
     name,
-    t('vonBis', { von: zeit(von), bis: uhr(von + eintrag.bis - eintrag.von) }),
+    t('vonBis', { von: zeit(von), bis: uhrMitTag(von + eintrag.bis - eintrag.von) }),
     art !== 'ereignis' && titelVon(gericht),
     fest && t('vonDir'),
     verschoben !== 0 && t(verschoben > 0 ? 'spaeter' : 'frueher', { dauer: dauer(Math.abs(verschoben)) }),
@@ -117,7 +116,7 @@ function Termin({ eintrag, von, person, bahn, farbe, proMinute, oben, ebene, ver
         {zeilen > 1 && <span className="ablauf-termin-details"><span data-zeit className="ablauf-termin-zeit">{zeit(von)}</span> {terminDetails(eintrag, worte)}</span>}
       </span>
       {fest && <span className="ablauf-termin-nadel"><PinIcon /></span>}
-      {verschoben !== 0 && <span className="ablauf-termin-verschoben">{verschoben > 0 ? '+' : '−'}{Math.abs(verschoben)}</span>}
+      {verschoben !== 0 && <span className="ablauf-termin-verschoben">{verschoben > 0 ? '+' : '−'}{kurzeDauer(Math.abs(verschoben))}</span>}
     </button>
   );
 }
@@ -140,7 +139,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
   const tAllgemein = useTexte(allgemeinTexte);
   const wenigBewegung = usePrefersReducedMotion();
   const worte = useMemo(() => ({ ...werkzeug, tKalender: t }), [werkzeug, t]);
-  const { zeit, uhr } = worte;
+  const { zeit, uhr, uhrMitTag } = worte;
   const flaecheRef = useRef(null);
   const uhrRef = useRef(null);
   // Gescrollt wird der Bereich darum herum. Ein Ref von dort käme beim ersten Zeichnen zu spät, um gleich richtig zu stehen.
@@ -152,7 +151,11 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
 
   const eintraege = useMemo(() => baueEintraege(plan), [plan]);
   const schritte = useMemo(() => baueSchritte(plan), [plan]);
-  const bereich = useMemo(() => zeitraum(plan), [plan]);
+  const letzterBeginn = Math.max(...plan.gaenge.map(({ beginn }) => beginn));
+  /** Läuft der Abend, gilt die Uhr; nach dem letzten Gang ist alles wieder frei. */
+  const uhrLaeuft = jetzt !== null && jetzt < letzterBeginn;
+  const mitVortag = darfPlanen && !vortagVorbei(uhrLaeuft ? jetzt : null);
+  const bereich = useMemo(() => zeitraum(plan, mitVortag), [plan, mitVortag]);
   const zuZweit = plan.personen === 2;
   const personen = useMemo(() => (zuZweit ? verteile(eintraege, plan.wer) : new Map()), [zuZweit, eintraege, plan]);
   const bahnen = useMemo(() => legeNebeneinander(eintraege.filter(({ haende }) => !haende)), [eintraege]);
@@ -162,17 +165,19 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
   const imDom = [...eintraege].sort((a, b) => platzInDerReihe(a) - platzInDerReihe(b) || (a.id < b.id ? -1 : 1));
 
   const proMinute = MASSSTAEBE[zustand.mass];
-  const oben = (minuten) => (minuten - bereich.von) * proMinute;
-  const letzterBeginn = Math.max(...plan.gaenge.map(({ beginn }) => beginn));
-  /** Läuft der Abend, gilt die Uhr; nach dem letzten Gang ist alles wieder frei. */
-  const uhrLaeuft = jetzt !== null && jetzt < letzterBeginn;
+  const skala = useMemo(() => baueSkala(bereich, eintraege), [bereich, eintraege]);
+  const oben = (minuten) => skala.hoehe(minuten) * proMinute;
+  const minuteAn = (pixel) => skala.minute(pixel / proMinute);
+  /** So hoch steht ein Block da: auch wenige Minuten bleiben lesbar, nur im kleinsten Maßstab wird daraus ein Strich. */
+  const hoeheVon = ({ ab, bis }) => Math.max(zustand.mass === 0 ? 6 : 17, oben(bis) - oben(ab) - 2);
   const hatBegonnen = ({ von }) => uhrLaeuft && von < jetzt;
   const farbeVon = (gang) => {
     const stelle = plan.gaenge.findIndex(({ id }) => id === gang);
     return stelle < 0 ? 'var(--color-text-muted)' : `var(--color-ablauf-gang-${(stelle % GANGFARBEN) + 1})`;
   };
   const tage = Array.from({ length: tagVon(bereich.bis - 1) - tagVon(bereich.von) + 1 }, (_, i) => tagVon(bereich.von) + i);
-  // Am Vortag beginnt er oft, und nach Mitternacht kann noch etwas dazukommen
+  const zeitMitTag = (minuten) => [tagVon(minuten) !== 0 && werkzeug.tagKurz(tagVon(minuten)), zeit(minuten)].filter(Boolean).join(' ');
+  // Nach Mitternacht kann noch etwas dazukommen
   const zurWahl = tage.length > 1 && !tage.includes(1) ? [...tage, 1] : tage;
 
   /** Der Name eines Gangs weicht Blöcken aus, die in seinen Beginn hineinragen. */
@@ -180,9 +185,9 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
     let lage = 0;
     for (const x of eintraege.filter(({ haende }) => haende)) {
       const ab = oben(x.ab) - oben(beginn);
-      if (ab < lage + SCHILD_PX && ab + hoeheVon(x, proMinute) > lage) lage = ab + hoeheVon(x, proMinute);
+      if (ab < lage + SCHILD_PX && ab + hoeheVon(x) > lage) lage = ab + hoeheVon(x);
     }
-    return lage + SCHILD_PX <= (tischBis - beginn) * proMinute ? lage : 0;
+    return lage + SCHILD_PX <= oben(tischBis) - oben(beginn) ? lage : 0;
   };
 
   /** Schiebt den Kalender so, dass diese Minute `abstand` Pixel unter dem oberen Rand steht. */
@@ -197,6 +202,8 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
   // des Bildes stehen
   const mitteRef = useRef(null);
   const gerechnetRef = useRef(null);
+  const zuerst = naechsterSchritt(schritte, jetzt)?.schritt.von ?? bereich.von;
+  const aufteilung = [zustand.mass, bereich.von, ...skala.naechte.map(({ von }) => von)].join('|');
   const gerechnet = Object.values(plan.rechenTage || {}).reduce((summe, anzahl) => summe + anzahl, 0); // Verschieben zählt nicht
   useLayoutEffect(() => {
     const rolle = rolleRef.current;
@@ -204,16 +211,16 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
     gerechnetRef.current = gerechnet;
     if (neu && obenBleiben) rolle.scrollTop = 0;
     else if (mitteRef.current !== null && !(neu && uhrLaeuft)) stelle(mitteRef.current, rolle.clientHeight / 2);
-    else stelle(naechsterSchritt(schritte, jetzt)?.schritt.von ?? bereich.von, KOPF_PX + 14);
+    else stelle(zuerst, KOPF_PX + 14);
     const merkeMitte = () => {
       const bisZurMitte = rolle.getBoundingClientRect().top + rolle.clientHeight / 2 - flaecheRef.current.getBoundingClientRect().top;
-      mitteRef.current = bereich.von + bisZurMitte / proMinute;
+      mitteRef.current = minuteAn(bisZurMitte);
     };
     merkeMitte();
     rolle.addEventListener('scroll', merkeMitte, { passive: true });
     return () => rolle.removeEventListener('scroll', merkeMitte);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Öffnen und wenn sich Maßstab, Anfang oder Rechnung ändern
-  }, [proMinute, bereich.von, gerechnet]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Öffnen und wenn sich Maßstab, Anfang, Nacht oder Rechnung ändern
+  }, [aufteilung, gerechnet]);
 
   useEffect(() => {
     const eintrag = blick && eintraege.find(({ id }) => id === blick.id);
@@ -268,10 +275,11 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
   const { gezogen, druecke, warZiehen } = useKalenderZiehen({
     rolleRef,
     uhrRef,
-    proMinute,
+    oben,
+    minuteAn,
     zeitraum: bereich,
     kopfHoehe: KOPF_PX,
-    zeit,
+    zeit: zeitMitTag,
     darfZiehen: (eintrag) => {
       if (kalender.rechnet) return false;
       const grund = sperrgrund ?? (hatBegonnen(eintrag) ? t('schonBegonnen') : null);
@@ -304,7 +312,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
     if (!mitTastatur && warZiehen()) return;
     if (eintrag) oeffne(eintrag);
     else if (darfPlanen && !sperrgrund) {
-      const minuten = bereich.von + (event.clientY - flaecheRef.current.getBoundingClientRect().top) / proMinute;
+      const minuten = minuteAn(event.clientY - flaecheRef.current.getBoundingClientRect().top);
       setze({ blatt: { neu: true, von: klemme(Math.floor(minuten / NEUES_RASTER) * NEUES_RASTER, bereich.von, bereich.bis - NEUES_RASTER) } });
     }
   };
@@ -355,10 +363,11 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
   const hilfe = !sichtbar && !blatt && zustand.hilfe && darfPlanen && kalender.bereit && !eigenes;
   const mitFinger = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
   const vorarbeit = plan.hinweise.find(({ art }) => art === 'vorarbeit_fertig');
-  const gleichDanach = vorarbeit && eintraege.some((x) => x.haende && x.ab >= vorarbeit.bis && (x.ab - vorarbeit.bis) * proMinute < SCHILD_PX);
+  const gleichDanach = vorarbeit && eintraege.some((x) => x.haende && x.ab >= vorarbeit.bis && oben(x.ab) - oben(vorarbeit.bis) < SCHILD_PX);
   const gezogenes = gezogen && eintraege.find(({ id }) => id === gezogen.id);
   const spanne = gezogen?.spanne;
-  const stunden = Array.from({ length: (bereich.bis - bereich.von) / STUNDE + 1 }, (_, i) => bereich.von + i * STUNDE);
+  const stunden = Array.from({ length: (bereich.bis - bereich.von) / STUNDE + 1 }, (_, i) => bereich.von + i * STUNDE)
+    .filter((minuten) => !skala.naechte.some((nacht) => nacht.von < minuten && minuten < nacht.bis));
   /** Steht dort schon die Uhrzeit eines Gangs? */
   const verdeckt = (minuten) => plan.gaenge.some(({ beginn }) => Math.abs(oben(minuten) - oben(beginn) - 9) < 18);
   const anteile = zuZweit ? [0, 0.36, 0.72] : [0, 0.6];
@@ -378,10 +387,23 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
         {(zuZweit ? [1, 2] : [0]).map((nr) => <span key={nr} className="ablauf-kalender-kopf">{nr ? t('person', { nr }) : t('zuTun')}</span>)}
         <span className="ablauf-kalender-kopf ablauf-kalender-kopf--allein">{t('laeuftAllein')}</span>
       </div>
+      {/* Im Kopf der Ansicht steht der Tag des Essens. An jedem anderen Tag bleibt dessen Schild beim Scrollen stehen. */}
+      {tage.length > 1 && (
+        <div className="ablauf-kalender-schilder">
+          {tage.map((tag) => {
+            const top = Math.max(0, oben(tag * TAG));
+            return (
+              <div key={tag} className={`ablauf-kalender-spur${tag === 0 ? '' : ' ablauf-kalender-spur--bleibt'}`} style={{ top, height: oben(Math.min(bereich.bis, (tag + 1) * TAG)) - top }}>
+                <p className="ablauf-kalender-datum">{schmal && tag !== 0 ? werkzeug.tagMitDatum(tag) : werkzeug.tag(tag)}</p>
+              </div>
+            );
+          })}
+        </div>
+      )}
       {/* Neuer Maßstab, neue Fläche: Die Blöcke stehen gleich richtig, statt einzeln dorthin zu wandern. Für die Tastatur
           sind die Blöcke Knöpfe, ein Ereignis legt sie über den Knopf oben an. */}
       <div
-        key={`${zustand.mass}|${bereich.von}`}
+        key={aufteilung}
         ref={flaecheRef}
         className="ablauf-kalender-tag"
         style={{ '--pro-minute': proMinute, height: oben(bereich.bis) + 24 }}
@@ -389,13 +411,11 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
         onClick={beimKlicken}
         onContextMenu={(event) => { if (event.nativeEvent.pointerType !== 'mouse') event.preventDefault(); }}
       >
+        {skala.naechte.map(({ von, bis }) => <span key={von} className="ablauf-kalender-nacht" style={{ top: oben(von), height: oben(bis) - oben(von) }} />)}
         {stunden.map((minuten) => !verdeckt(minuten) && <span key={minuten} className="ablauf-kalender-stunde" style={{ top: oben(minuten) }}>{zeit(minuten)}</span>)}
         {anteile.map((links) => <span key={links} className="ablauf-kalender-linie" style={{ '--links': links }} />)}
-        {tage.length > 1 && tage.map((tag) => (
-          <p key={tag} className="ablauf-kalender-datum" style={{ top: Math.max(0, oben(tag * TAG)) }}>{werkzeug.tag(tag)}</p>
-        ))}
         {plan.gaenge.map((gang) => (
-          <div key={gang.id} className="ablauf-kalender-gang" style={{ '--farbe': farbeVon(gang.id), top: oben(gang.beginn), height: (gang.tischBis - gang.beginn) * proMinute }}>
+          <div key={gang.id} className="ablauf-kalender-gang" style={{ '--farbe': farbeVon(gang.id), top: oben(gang.beginn), height: oben(gang.tischBis) - oben(gang.beginn) }}>
             <p className="ablauf-kalender-gang-text">
               <span className="ablauf-kalender-gang-zeit">{zeit(gang.beginn)}</span>
               <span className="ablauf-kalender-gang-worte" style={{ top: schildLage(gang) }}>
@@ -414,7 +434,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
             className={`ablauf-kalender-woher${gezogenes.haende ? '' : ' ablauf-termin--daneben'}${gezogenes.beide ? ' ablauf-termin--beide' : ''}`}
             style={{
               ...lageDaneben(bahnen.get(gezogenes.id)),
-              height: hoeheVon(gezogenes, proMinute),
+              height: hoeheVon(gezogenes),
               transform: verschiebung(personen.get(gezogenes.id), oben(gezogenes.ab)),
             }}
           />
@@ -430,7 +450,8 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
               person={lage?.person ?? personen.get(eintrag.id) ?? 0}
               bahn={bahnen.get(eintrag.id)}
               farbe={eintrag.art === 'ereignis' ? 'var(--color-ablauf-ereignis)' : farbeVon(eintrag.gang)}
-              proMinute={proMinute}
+              hoehe={hoeheVon(eintrag)}
+              heizen={oben(eintrag.von) - oben(eintrag.ab)}
               oben={oben(von - (eintrag.von - eintrag.ab))}
               ebene={10 + eintraege.indexOf(eintrag)}
               verschoben={kalender.bewegt.get(eintrag.id) ?? 0}
@@ -461,7 +482,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
           key={sichtbar.text}
           mehrzeilig
           message={sichtbar.text}
-          actionLabel={sichtbar.nimm ? t('nehmen', { zeit: uhr(sichtbar.nimm.von) }) : sichtbar.knopf === 'zurueck' ? tAllgemein('rueckgaengig') : t('verstanden')}
+          actionLabel={sichtbar.nimm ? t('nehmen', { zeit: uhrMitTag(sichtbar.nimm.von) }) : sichtbar.knopf === 'zurueck' ? tAllgemein('rueckgaengig') : t('verstanden')}
           onUndo={() => {
             setMeldung(null);
             if (sichtbar.nimm) sichtbar.nimm.tun();
@@ -469,7 +490,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
           }}
         />
       )}
-      {hilfe && <UndoSnackbar mehrzeilig message={t(mitFinger ? 'hilfeFinger' : 'hilfeMaus')} actionLabel={t('verstanden')} onUndo={() => setze({ hilfe: false })} />}
+      {hilfe && <UndoSnackbar mehrzeilig message={[t(mitFinger ? 'hilfeFinger' : 'hilfeMaus'), mitVortag && zuerst >= 0 && t('hilfeVortag')].filter(Boolean).join(' ')} actionLabel={t('verstanden')} onUndo={() => setze({ hilfe: false })} />}
 
       {offen && !offen.ereignis && (
         <SchrittSheet

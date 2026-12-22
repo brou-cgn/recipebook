@@ -14,6 +14,7 @@ import { ereignisseFuerPlaner } from '../utils/ablauf/eigenes';
 import { bauePlanEingabe, erstellePlan, gaengeDesMenues, menueAblaufHash, profilHash } from '../utils/ablauf/menuePlan';
 import { planeAbend } from '../utils/ablauf/planeAbend';
 import { pruefePlan } from '../utils/ablauf/pruefer';
+import { fuerKalender, fuerPlaner } from '../utils/ablauf/vortag';
 import { ladeGeltendeProfile } from '../utils/ablaufprofil/laden';
 import { saveMenuAblauf } from '../utils/menuFirestore';
 
@@ -53,7 +54,9 @@ const abschnitte = {
   a: [ab('a1', 'Gemüse schneiden', 20, 'hand', [], 240), ab('a2', 'Suppe kochen', 30, 'herd', ['a1'], 60)],
   b: [ab('b1', 'Reh würzen', 10, 'hand', [], 60), ab('b2', 'Reh braten', 40, 'ofen200', ['b1'], 5)],
 };
-const profile = new Map(Object.entries(abschnitte).map(([id, liste]) => [id, { teil: 'ki', abschnitte: liste }]));
+const profileMit = (stufen = {}) => new Map(Object.entries(abschnitte).map(([id, liste]) => (
+  [id, { teil: 'ki', abschnitte: liste.map((x) => ({ ...x, ...(stufen[x.id] ? { stufe: stufen[x.id] } : {}) })) }])));
+let profile;
 const menu = {
   id: 'm1', name: 'Wildmenü', authorId: 'u1', menuDate: '2027-01-09',
   sections: [{ name: 'Vorspeise', recipeIds: ['a'] }, { name: 'Hauptspeise', recipeIds: ['b'] }],
@@ -100,12 +103,12 @@ const uhrVon = (minuten) => `${String(Math.floor(minuten / 60)).padStart(2, '0')
 const meldung = () => screen.queryByRole('status')?.textContent ?? null;
 const zeile = (plan, id) => plan.zeilen.find((z) => ['abschnitt', 'ereignis'].includes(z.art) && (z.abschnitt === id || z.ereignis === id));
 const starts = (plan) => Object.fromEntries(['a1', 'a2', 'b1', 'b2'].map((id) => [id, zeile(plan, id).von]));
-/** Der zuletzt gespeicherte Plan; jeder muss vor dem Prüfer bestehen */
-const gespeichert = () => {
+/** Der zuletzt gespeicherte Plan; jeder muss vor dem Prüfer bestehen. `fuer`: ergänzt die Eingabe, siehe vortag.js */
+const gespeichert = (fuer = (eingabe) => eingabe) => {
   const [id, plan] = saveMenuAblauf.mock.calls[saveMenuAblauf.mock.calls.length - 1];
   expect(id).toBe('m1');
   const dabei = plan.ereignisse.filter((x) => zeile(plan, x.id));
-  const eingabe = { ...eingabeVon(plan.personen), fest: plan.fest, ereignisse: ereignisseFuerPlaner(dabei, plan.personen) };
+  const eingabe = fuer({ ...eingabeVon(plan.personen), fest: plan.fest, ereignisse: ereignisseFuerPlaner(dabei, plan.personen) });
   const zeilen = plan.zeilen.map((z) => (z.zwischendurch ? { ...z, unterbricht: plan.zeilen.find((x) => x !== z && x.von <= z.von && z.von < x.bis && x.art !== 'griff') } : z));
   expect(pruefePlan({ ...eingabe, zeilen, hinweise: plan.hinweise }).filter(({ art }) => art !== 'unterbricht')).toEqual([]);
   return plan;
@@ -124,7 +127,7 @@ const bremse = (was = 'kalender') => {
 };
 const warte = (ms) => act(() => new Promise((fertig) => { setTimeout(fertig, ms); }));
 const X = 100;
-const Y = 2000; // weit weg vom Rand, an dem der Kalender mitblättert
+const Y = 6000; // weit weg vom Rand, an dem der Kalender mitblättert
 async function hebe(el, minuten, { x = 0, pointerType = 'mouse' } = {}) {
   zeiger(el, 'down', X, Y, pointerType);
   if (pointerType !== 'mouse') await warte(HALTEN_MS + 30);
@@ -149,6 +152,7 @@ describe('Ablauf als Kalender', () => {
     jest.setSystemTime(new Date(2026, 11, 22, 10, 0));
     global.crypto = { subtle };
     saveMenuAblauf.mockResolvedValue();
+    profile = profileMit();
     ladeGeltendeProfile.mockResolvedValue(profile);
   });
   afterEach(() => {
@@ -176,7 +180,7 @@ describe('Ablauf als Kalender', () => {
       const vorher = starts(menue.ablauf);
       await ziehe(block('Gemüse schneiden'), 1080 - vorher.a1);
       const plan = gespeichert();
-      expect(plan).toMatchObject({ version: 3, rechenTage: menue.ablauf.rechenTage, fest: [{ gang: 'g1', gericht: 'a', abschnitt: 'a1', von: 1080 }] });
+      expect(plan).toMatchObject({ version: 4, rechenTage: menue.ablauf.rechenTage, fest: [{ gang: 'g1', gericht: 'a', abschnitt: 'a1', von: 1080 }] });
       expect(starts(plan)).toEqual({ ...vorher, a1: 1080 });
       expect(meldung()).toBe('„Gemüse schneiden“ beginnt um 18:00 Uhr. Sonst bleibt alles, wie es war.Rückgängig');
       expect(block('Gemüse schneiden')).toHaveAccessibleName(/von dir festgelegt$/);
@@ -467,7 +471,7 @@ describe('Ablauf als Kalender', () => {
       await zeige(await mitPlan());
       const fenster = await neues();
       await tippe(fenster.getByRole('button', { name: 'Gäste kommen' }));
-      expect(fenster.queryByRole('combobox', { name: 'Tag' })).not.toBeInTheDocument();
+      expect(fenster.getByRole('combobox', { name: 'Tag' })).toHaveDisplayValue('Sa., 9. Jan.');
       await setze(fenster.getByLabelText('Was?'), 'Taxi');
       await setze(fenster.getByLabelText('Beginn'), '00:30');
       expect(fenster.getByRole('combobox', { name: 'Tag' })).toHaveDisplayValue('So., 10. Jan.');
@@ -658,6 +662,150 @@ describe('Ablauf als Kalender', () => {
       expect(fenster.getByText('Berechne den Ablauf zuerst neu, dann kannst du ihn wieder ändern.')).toBeInTheDocument();
       expect(fenster.queryByLabelText('Beginn')).not.toBeInTheDocument();
       expect(saveMenuAblauf).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Vortag', () => {
+    const vorabend = -180; // 21 Uhr am Tag davor
+    const a1AmVortag = { gang: 'g1', gericht: 'a', abschnitt: 'a1', von: vorabend };
+    // Geschnittenes Gemüse hält sich bis zum nächsten Tag, gewürztes Reh nur bis zum Abend
+    beforeEach(() => {
+      profile = profileMit({ a1: 'haltbar', a2: 'kurz', b1: 'kuehl', b2: 'sofort' });
+      ladeGeltendeProfile.mockResolvedValue(profile);
+    });
+    const imKalender = (jetzt = null) => gespeichert((eingabe) => fuerKalender(eingabe, saveMenuAblauf.mock.lastCall[1].zeilen, jetzt));
+    /** Plan, in dem das Gemüse schon am Vortag geschnitten wird */
+    const mitVortag = async (mehr = {}) => {
+      const eingabe = fuerKalender({ ...eingabeVon(1), fest: [a1AmVortag] }, [], null);
+      const ergebnis = planeAbend(eingabe);
+      expect(ergebnis.ok).toBe(true);
+      const plan = erstellePlan({
+        ergebnis, eingabe, profile, gaenge: gaengeDesMenues(menu, recipes), eigenes: { fest: [a1AmVortag] },
+        inputHash: await menueAblaufHash(menu, recipes), profilStand: await profilHash(['a', 'b'], profile),
+      });
+      return { ...menu, ablauf: { ...plan, ...mehr } };
+    };
+    const daten = () => [...document.querySelectorAll('.ablauf-kalender-datum')].map((el) => el.textContent);
+    /** Vom Tag des Essens hinauf bis 6 Uhr, eine Stunde hoch über die Nacht, dann von 22 Uhr zurück */
+    const bisZumVorabend = (von) => -(von - 360 + 60 + (-120 - vorabend));
+
+    it('steht über dem Tag des Essens, die Nacht dazwischen ist nur eine Stunde hoch', async () => {
+      await zeige(await mitPlan());
+      expect(daten()).toEqual(['Freitag, 8. Januar', 'Samstag, 9. Januar']);
+      expect(document.querySelector('.ablauf-kalender-nacht').style.height).toBe(`${60 * PRO_MINUTE}px`);
+      expect(meldung()).toContain('Weiter oben liegt der Vortag.');
+    });
+
+    it('sein Schild bleibt beim Scrollen bis Mitternacht stehen, auf dem Handy kurz', async () => {
+      await zeige(await mitPlan(), { schmal: true });
+      expect(daten()).toEqual(['Fr., 8. Jan.', 'Samstag, 9. Januar']);
+      const [vortag, tagDesEssens] = document.querySelectorAll('.ablauf-kalender-spur');
+      expect(vortag).toHaveClass('ablauf-kalender-spur--bleibt');
+      expect(vortag.style.height).toBe(tagDesEssens.style.top);
+      expect(tagDesEssens).not.toHaveClass('ablauf-kalender-spur--bleibt');
+    });
+
+    it('liegt dort schon der nächste Schritt, öffnet der Kalender am Vortag und braucht den Hinweis nicht', async () => {
+      await zeige(await mitVortag({ fest: [], vortag: ['a'] }));
+      expect(daten()).toHaveLength(2);
+      expect(meldung()).toContain('Zieh einen Schritt auf eine andere Uhrzeit.');
+      expect(meldung()).not.toContain('Weiter oben');
+    });
+
+    it('ein Schritt lässt sich über die Nacht hinweg dorthin ziehen und wieder zurückholen', async () => {
+      const menue = await mitPlan();
+      await zeige(menue);
+      const vorher = starts(menue.ablauf);
+      await ziehe(block('Gemüse schneiden'), bisZumVorabend(vorher.a1));
+      expect(imKalender().fest).toEqual([a1AmVortag]);
+      expect(starts(imKalender())).toEqual({ ...vorher, a1: vorabend });
+      expect(meldung()).toBe('„Gemüse schneiden“ beginnt um 21:00 Uhr am Vortag. Sonst bleibt alles, wie es war.Rückgängig');
+      expect(block('Gemüse schneiden')).toHaveAccessibleName('Gemüse schneiden, 21:00 bis 21:20 Uhr am Vortag, Suppe, von dir festgelegt');
+      await tippe(within(screen.getByRole('status')).getByRole('button', { name: 'Rückgängig' }));
+      expect(gespeichert()).toMatchObject({ fest: [], zeilen: menue.ablauf.zeilen });
+    });
+
+    it('im Fenster geht es über den Tag; beim Tippen einer anderen Uhrzeit bleibt er stehen', async () => {
+      await zeige(await mitPlan());
+      await tippe(block('Gemüse schneiden'));
+      const fenster = () => within(dialog('Gemüse schneiden'));
+      expect(fenster().getByRole('combobox', { name: 'Tag' })).toHaveDisplayValue('Sa., 9. Jan.');
+      expect(fenster().getByText(/^Möglich von 06:00 Uhr am Vortag bis \d\d:\d\d Uhr\.$/)).toBeInTheDocument();
+      await setze(fenster().getByRole('combobox', { name: 'Tag' }), '-1');
+      await setze(fenster().getByLabelText('Beginn'), '20:00');
+      expect(fenster().getByRole('combobox', { name: 'Tag' })).toHaveDisplayValue('Fr., 8. Jan.');
+      await setze(fenster().getByLabelText('Beginn'), '21:00');
+      await tippe(fenster().getByRole('button', { name: 'Übernehmen' }));
+      expect(imKalender().fest).toEqual([a1AmVortag]);
+      await tippe(block('Gemüse schneiden'));
+      expect(fenster().getByRole('combobox', { name: 'Tag' })).toHaveDisplayValue('Fr., 8. Jan.');
+      expect(fenster().getByLabelText('Beginn')).toHaveValue('21:00');
+    });
+
+    it('was sich nicht so lange hält, bleibt am Tag selbst: Das Fenster sagt, ab wann es geht und warum', async () => {
+      await zeige(await mitPlan());
+      await tippe(block('Reh würzen'));
+      const fenster = within(dialog('Reh würzen'));
+      await setze(fenster.getByRole('combobox', { name: 'Tag' }), '-1');
+      await setze(fenster.getByLabelText('Beginn'), '21:00');
+      await tippe(fenster.getByRole('button', { name: 'Übernehmen' }));
+      expect(fenster.getByRole('alert')).toHaveTextContent(/^Frühestens 0\d:\d\d Uhr am Tag selbst\. Sonst steht danach etwas zu lange\.$/);
+      expect(saveMenuAblauf).not.toHaveBeenCalled();
+    });
+
+    it('auch ein Ereignis darf auf den Vortag', async () => {
+      await zeige(await mitPlan());
+      await tippe(knopf('Ereignis'));
+      const fenster = within(dialog('Neues Ereignis'));
+      await setze(fenster.getByLabelText('Was?'), 'Einkaufen');
+      await tippe(fenster.getByRole('radio', { name: 'Feste Uhrzeit' }));
+      await setze(fenster.getByRole('combobox', { name: 'Tag' }), '-1');
+      await setze(fenster.getByLabelText('Beginn'), '17:00');
+      await tippe(fenster.getByRole('button', { name: 'Hinzufügen' }));
+      expect(imKalender().ereignisse).toEqual([expect.objectContaining({ name: 'Einkaufen', von: -420 })]);
+      expect(knopf('Einkaufen, 17:00 bis 17:20 Uhr am Vortag, von dir festgelegt')).toBeInTheDocument();
+    });
+
+    it('„Zu zweit“ behält es dort, „Meine Uhrzeiten lösen“ holt es zurück', async () => {
+      await zeige(await mitVortag());
+      await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
+      expect(imKalender()).toMatchObject({ personen: 2, fest: [a1AmVortag] });
+      expect(starts(imKalender()).a1).toBe(vorabend);
+      await tippe(knopf('Meine Uhrzeiten lösen und neu berechnen'));
+      expect(gespeichert().fest).toEqual([]);
+      expect(starts(gespeichert()).a1).toBeGreaterThanOrEqual(480);
+    });
+
+    it('was für den Vortag ausgewählt ist, bleibt auch nach „Meine Uhrzeiten lösen“ dort', async () => {
+      await zeige(await mitVortag({ vortag: ['a'] }));
+      await tippe(knopf('Meine Uhrzeiten lösen und neu berechnen'));
+      const { fest, vortag, zeilen } = gespeichert((eingabe) => fuerPlaner(eingabe, { vortag: ['a'], zeilen: [], jetzt: null }));
+      expect([fest, vortag]).toEqual([[], ['a']]);
+      expect(starts({ zeilen }).a1).toBeLessThan(-120);
+    });
+
+    it('am Tag des Essens steht fest, was am Vortag geschah, auch wenn sich danach etwas ändert', async () => {
+      const menue = await mitVortag();
+      jest.setSystemTime(new Date(2027, 0, 9, 10, 0));
+      await zeige(menue);
+      await ziehe(block('Gemüse schneiden'), 30);
+      expect(meldung()).toContain('Das hat schon begonnen und bleibt stehen.');
+      expect(saveMenuAblauf).not.toHaveBeenCalled();
+      await ziehe(block('Reh würzen'), -30);
+      const { a1, b1 } = starts(imKalender(600));
+      expect(a1).toBe(vorabend);
+      expect(b1).toBe(Math.round((starts(menue.ablauf).b1 - 30) / 5) * 5);
+      // Neue Uhrzeiten gibt es nur noch für heute
+      await tippe(block('Suppe kochen'));
+      expect(within(dialog('Suppe kochen')).getByText(/^Möglich von \d\d:\d\d bis \d\d:\d\d Uhr\.$/)).toBeInTheDocument();
+    });
+
+    it('ohne etwas am Vortag zeigt der Kalender am Tag des Essens nur noch diesen', async () => {
+      const menue = await mitPlan();
+      jest.setSystemTime(new Date(2027, 0, 9, 10, 0));
+      await zeige(menue);
+      expect(daten()).toEqual([]);
+      expect(document.querySelector('.ablauf-kalender-nacht')).toBe(null);
     });
   });
 

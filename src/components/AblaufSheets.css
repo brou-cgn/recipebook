@@ -123,6 +123,42 @@
   line-height: 1.35;
 }
 
+/* Am Vortag vorbereiten: je Rezept ein Haken, darunter die Schritte */
+.ablauf-vortag-liste {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.ablauf-vortag-liste li {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ablauf-vortag-liste .ablauf-feld-haken {
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.75rem 0;
+}
+
+.ablauf-vortag-liste .ablauf-vortag-rezept {
+  display: block;
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.ablauf-vortag-liste .ablauf-vortag-schritte {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.ablauf-sheet .ablauf-vortag-summe {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
 /* Vorschläge für neue Ereignisse */
 .ablauf-vorschlaege {
   display: flex;

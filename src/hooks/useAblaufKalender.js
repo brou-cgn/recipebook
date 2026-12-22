@@ -4,6 +4,7 @@ import { baueEintraege, merkeVerteilung, verschobene } from '../utils/ablauf/kal
 import { jetztImPlan } from '../utils/ablauf/menuePlan';
 import { oeffneRechner } from '../utils/ablauf/rechner';
 import { schluessel, schluesselVon } from '../utils/ablauf/schluessel';
+import { fuerKalender, fuerPlaner } from '../utils/ablauf/vortag';
 
 /** So viele Schritte zurück gehen, solange die Ansicht offen ist */
 const VERLAUF_HOECHSTENS = 30;
@@ -67,11 +68,14 @@ export default function useAblaufKalender({ menuDate, ablauf, darfPlanen }) {
   }, []);
 
   /** Der Plan, wie ihn der Planer kennt. `ereignisse`: Was gerade keinen Platz hat, bleibt draußen. */
-  const stand = useCallback((ereignisse = (plan.ereignisse || []).filter(({ id }) => zeileVonEreignis(plan, id))) => ({
-    eingabe: { ...eingabe, fest: plan.fest || [], ereignisse: ereignisseFuerPlaner(ereignisse, plan.personen) },
-    bisher: { zeilen: plan.zeilen, hinweise: plan.hinweise },
-    jetzt: jetztImPlan(menuDate, plan.gaenge),
-  }), [eingabe, menuDate, plan]);
+  const stand = useCallback((ereignisse = (plan.ereignisse || []).filter(({ id }) => zeileVonEreignis(plan, id))) => {
+    const jetzt = jetztImPlan(menuDate, plan.gaenge);
+    return {
+      eingabe: { ...fuerKalender(eingabe, plan.zeilen, jetzt), fest: plan.fest || [], ereignisse: ereignisseFuerPlaner(ereignisse, plan.personen) },
+      bisher: { zeilen: plan.zeilen, hinweise: plan.hinweise },
+      jetzt,
+    };
+  }, [eingabe, menuDate, plan]);
 
   /** Speichert eine Änderung und merkt sich, wie es vorher war. Null, wenn inzwischen ein neuerer Plan gilt. */
   const aendere = useCallback((teile, { ausser = null, wunsch = {} } = {}) => {
@@ -166,7 +170,7 @@ export default function useAblaufKalender({ menuDate, ablauf, darfPlanen }) {
   /** Vergisst alle festen Uhrzeiten und plant neu; die eigenen Ereignisse bleiben. */
   const loeseAlle = useCallback(async () => {
     const { eingabe: alles, jetzt } = stand(plan.ereignisse || []);
-    const ergebnis = await rechne('plane', { eingabe: { ...alles, fest: [] }, jetzt });
+    const ergebnis = await rechne('plane', { eingabe: fuerPlaner({ ...alles, fest: [] }, { vortag: plan.vortag || [], zeilen: plan.zeilen, jetzt }), jetzt });
     if (!ergebnis?.ok) return null;
     const { zeilen, hinweise, zuSpaet = false } = ergebnis;
     return aendere({ zeilen, hinweise, zuSpaet, fest: [] });

@@ -63,14 +63,15 @@ function istUnmoeglich(modell, regeln, { ohne = [], tisch = modell.tisch, stumm 
  * @param {number} griffe - so viele Griffe hat das ganze Menü höchstens
  * @returns {?{gerichte: number[], sicher: boolean}} Nummern der Gerichte, die zusammen nicht gehen. `sicher`: Auch die
  *   übrigen Gerichte können nicht helfen. Das tun sie selten: Ihre Griffe verlängern eine Arbeit, deren Ergebnis sonst
- *   zu lange wartet, oder ihr Ofen ist nachts schon heiß.
+ *   zu lange wartet, ihr Ofen ist nachts schon heiß, oder sie halten einen heiß, in dem am Vortag etwas war.
  */
 export function findeUnmoeglichenTeil(modell, regeln, griffe) {
   const verlinkt = verlinkteRezepte(modell);
+  const ohne = modell.abschnitte.some(({ nochHeiss }) => nochHeiss?.length > 0) ? ['nacht', 'vorlauf'] : ['nacht'];
   let verdacht = null;
   for (const gerichte of kleineTeile(gerichtNummern(modell))) {
     if (!istUnmoeglich(modell, regeln, { gerichte, verlinkt }, { knotenMax: KNOTEN_JE_BLICK })) continue;
-    if (istUnmoeglich(modell, regeln, { gerichte, verlinkt, ohne: ['nacht'] }, { knotenMax: KNOTEN_JE_BLICK, griffe })) return { gerichte, sicher: true };
+    if (istUnmoeglich(modell, regeln, { gerichte, verlinkt, ohne }, { knotenMax: KNOTEN_JE_BLICK, griffe })) return { gerichte, sicher: true };
     verdacht ??= { gerichte, sicher: false };
   }
   return verdacht;

@@ -12,6 +12,8 @@ const STUNDE = 60;
 const AB_UHR = 6 * STUNDE;
 const BIS_UHR = 23 * STUNDE;
 const NACHT_BIS = 4 * STUNDE;
+/** Die Nacht vor einem weiteren Tag ist zusammengeklappt: von 22 bis 6 Uhr nur so hoch wie eine Stunde. */
+const NACHT_VON_UHR = 22 * STUNDE;
 
 /**
  * @param {object} plan - `menus/{id}.ablauf`
@@ -145,9 +147,13 @@ export function legeNebeneinander(eintraege) {
   return bahnen;
 }
 
-/** Von wann bis wann der Kalender reicht, in vollen Stunden. */
-export function zeitraum(plan) {
-  const erster = Math.min(...plan.zeilen.map(({ von }) => von));
+/**
+ * Von wann bis wann der Kalender reicht, in vollen Stunden.
+ * @param {object} plan
+ * @param {boolean} [mitVortag] - auch wenn der Plan dort noch nichts hat
+ */
+export function zeitraum(plan, mitVortag = false) {
+  const erster = Math.min(...plan.zeilen.map(({ von }) => von), ...(mitVortag ? [-1] : []));
   const letzter = Math.max(...plan.zeilen.map(({ bis }) => bis), ...plan.gaenge.map(({ tischBis }) => tischBis));
   const volleStunde = (minuten, runde) => runde(minuten / STUNDE) * STUNDE;
   return {
@@ -158,13 +164,40 @@ export function zeitraum(plan) {
 
 /**
  * Zu welchem Tag eine Uhrzeit ohne Datum gehört: 0:30 Uhr meint die Nacht nach dem Essen, nicht den Morgen davor. Früher als
- * 4 Uhr geht der Tag nur los, wenn auch der Kalender so früh beginnt.
+ * 4 Uhr geht der Tag nur los, wenn auch der Kalender so früh beginnt. Der Vortag zählt nicht mit, auch wenn er im Kalender steht.
  * @param {{von: number, bis: number}} bereich - zeitraum
  * @param {number} uhrzeit - Minuten seit Mitternacht
- * @returns {number|null} null, wenn der Kalender über mehr als 24 Stunden geht: Dann kommt sie zweimal vor
+ * @returns {number|null} null, wenn der Kalender ab dem Tag des Essens über mehr als 24 Stunden geht: Dann kommt sie zweimal vor
  */
 export function tagDerUhrzeit({ von, bis }, uhrzeit) {
-  return bis - von > TAG ? null : Math.ceil((Math.min(von, NACHT_BIS) - uhrzeit) / TAG) || 0;
+  const ab = von < 0 ? NACHT_BIS : von;
+  return bis - ab > TAG ? null : Math.ceil((Math.min(ab, NACHT_BIS) - uhrzeit) / TAG) || 0;
+}
+
+/**
+ * Höhen im Kalender. Überall ist eine Stunde gleich hoch, nur die Nächte vor einem weiteren Tag sind zusammengeklappt, damit
+ * es vom Vortag zum Tag des Essens nicht weit ist. Wo nachts jemand zu tun hat, bleibt sie offen.
+ * @param {{von: number, bis: number}} bereich - zeitraum
+ * @param {Array<{von: number, bis: number, haende: boolean}>} eintraege - baueEintraege
+ * @returns {{naechte: Array<{von: number, bis: number}>, hoehe: function(number): number, minute: function(number): number}}
+ *   `hoehe`: so viele Minuten hoch steht eine Uhrzeit unter dem Beginn, `minute` rechnet das zurück
+ */
+export function baueSkala({ von, bis }, eintraege) {
+  const tage = Array.from({ length: Math.max(0, tagVon(bis - 1) - tagVon(von)) }, (_, i) => tagVon(von) + i);
+  const naechte = tage.map((tag) => ({ von: tag * TAG + NACHT_VON_UHR, bis: (tag + 1) * TAG + AB_UHR }))
+    .filter((nacht) => nacht.von >= von && nacht.bis <= bis && !eintraege.some((x) => x.haende && x.von < nacht.bis && nacht.von < x.bis));
+  const gespart = (nacht) => nacht.bis - nacht.von - STUNDE;
+  const hoehe = (minuten) => minuten - von - naechte.reduce((summe, nacht) => (
+    summe + (Math.min(Math.max(minuten, nacht.von), nacht.bis) - nacht.von) * (gespart(nacht) / (nacht.bis - nacht.von))), 0);
+  const minute = (hoch) => {
+    let minuten = von + hoch;
+    for (const nacht of naechte) {
+      if (minuten <= nacht.von) break;
+      minuten = minuten < nacht.von + STUNDE ? nacht.von + (minuten - nacht.von) * ((nacht.bis - nacht.von) / STUNDE) : minuten + gespart(nacht);
+    }
+    return minuten;
+  };
+  return { naechte, hoehe, minute };
 }
 
 /** Um wie viel sich Schritte durch eine Änderung verschoben haben, ohne den verschobenen selbst. @returns {Map<string, number>} */

@@ -127,7 +127,7 @@ function bereiteAenderung(eingabe, regeln, alt, { jetzt, vorrat, anders, vorschl
   // andere und er kostet nichts, das sieht man der Zeile nicht an: Dann gilt eins von beiden.
   const griffe = (s) => (war.get(s.id)?.griffeImPuffer ?? 0) * regeln.griffMinuten;
   const abzuege = [...(regeln.personen > 1 ? [() => 0] : []), ...(regeln.personen === 1 || modell.abschnitte.some((s) => griffe(s) > 0) ? [griffe] : [])];
-  const puffer = (s) => war.get(s.id)?.puffer ?? 0;
+  const puffer = (s) => (s.getan ? 0 : war.get(s.id)?.puffer ?? 0);
   /** Ohne Puffer wartet ein Ergebnis auf dem Papier länger; so viel davon braucht es, damit das erlaubt bleibt. */
   const mindestPuffer = (s) => {
     if (!puffer(s)) return 0;

@@ -1,4 +1,7 @@
+import { planeAblauf } from './planer';
 import { planeMitFestem } from './verschieben';
+import { hatVortag, ohneVortag } from './vortag';
+import { schluessel } from './schluessel';
 
 const hatUhrzeit = ({ von }) => Number.isFinite(von);
 /** Was jemand auf eine Uhrzeit gelegt hat, die noch kommt; ohne Uhrzeit (Lücke suchen) kommt es immer noch. */
@@ -9,28 +12,42 @@ const kommtNoch = (jetzt) => (x) => !hatUhrzeit(x) || x.von >= jetzt;
  * in der Vergangenheit, noch einmal ab jetzt. Geht das nicht auf, kommt der Plan ohne Uhr mit dem Kennzeichen `zuSpaet`:
  * Er zeigt, wann es spätestens hätte losgehen müssen, deshalb ohne den Wunsch „Vorarbeit fertig“ (regeln.js).
  *
- * Ab jetzt gerechnet, sind feste Uhrzeiten in der Vergangenheit gelöst. Eigene Ereignisse bleiben, wo sie waren, wenn sie
- * vorbei sind oder niemanden brauchen; hat eines gerade begonnen, muss es neu eingeplant werden.
- * @param {object} eingabe - wie bei planeAblauf, auch mit `fest` und `ereignisse`
+ * Ab jetzt gerechnet, sind feste Uhrzeiten in der Vergangenheit gelöst, außer der Schritt ist getan (`getan`, vortag.js).
+ * Eigene Ereignisse bleiben, wo sie waren, wenn sie vorbei sind oder niemanden brauchen; hat eines gerade begonnen, muss es
+ * neu eingeplant werden.
+ *
+ * Reicht der Vorabend nicht für alles, was dort fertig werden soll, oder passt das Vorbereitete nicht mehr zum Menü, gibt es
+ * keinen Plan, sondern `fehler: 'vortag'`: Dann hilft eine andere Auswahl.
+ * @param {object} eingabe - wie bei planeAblauf, auch mit `fest`, `getan` und `ereignisse`
  * @param {number|null} [jetzt] - in den Minuten des Planers (minutenAmEssenstag); null ohne Datum oder nach dem Essen
  * @returns {object} wie bei planeMitFestem, dazu vielleicht `zuSpaet`
  */
 export function planeAbend(eingabe, jetzt = null) {
-  const { fest = [], ereignisse = [] } = eingabe;
-  const plan = planeMitFestem(eingabe);
+  const { fest = [], ereignisse = [], getan = [] } = eingabe;
+  const erledigt = new Set(getan.map(schluessel));
+  const festGetan = fest.filter((x) => erledigt.has(schluessel(x)));
+  const offen = { ...eingabe, fest: fest.filter((x) => !erledigt.has(schluessel(x))) };
+  const mitFestem = (abweichend) => {
+    const plan = planeMitFestem({ ...offen, ...abweichend });
+    return plan.ok ? { ...plan, fest: [...festGetan, ...plan.fest] } : plan;
+  };
+  const plan = mitFestem();
+  if (!plan.ok) return !plan.fehler && hatVortag(eingabe) && planeAblauf(ohneVortag(eingabe)).ok ? { ok: false, fehler: 'vortag' } : plan;
   const mitUhrzeit = new Set(ereignisse.filter(hatUhrzeit).map(({ id }) => id));
-  const zuFrueh = plan.ok && Number.isFinite(jetzt) && plan.zeilen.some(({ von, ereignis }) => von < jetzt && !mitUhrzeit.has(ereignis));
+  const alt = new Set(getan.flatMap(({ zeilen }) => zeilen));
+  const zuFrueh = Number.isFinite(jetzt) && plan.zeilen.some((zeile) => zeile.von < jetzt && !mitUhrzeit.has(zeile.ereignis) && !alt.has(zeile));
   if (!zuFrueh) return plan;
-  const abJetzt = planeMitFestem({ ...eingabe, fest: fest.filter(kommtNoch(jetzt)), ereignisse: ereignisse.filter(kommtNoch(jetzt)), fruehestens: jetzt });
+  const abJetzt = mitFestem({ fest: offen.fest.filter(kommtNoch(jetzt)), ereignisse: ereignisse.filter(kommtNoch(jetzt)), fruehestens: jetzt });
   if (abJetzt.ok) {
     const vorbei = ereignisse.filter((x) => !kommtNoch(jetzt)(x) && (x.personen === 0 || x.von + x.minuten <= jetzt))
       .map(({ id, von, minuten, personen = 1 }) => ({ art: 'ereignis', von, bis: von + minuten, ereignis: id, personen }));
     return {
       ...abJetzt,
       zeilen: [...vorbei, ...abJetzt.zeilen].sort((a, b) => a.von - b.von || b.bis - a.bis),
-      geloest: [...abJetzt.geloest, ...fest.filter((x) => !kommtNoch(jetzt)(x)).map(({ gang, gericht, abschnitt }) => ({ gang, gericht, abschnitt }))],
+      geloest: [...abJetzt.geloest, ...offen.fest.filter((x) => !kommtNoch(jetzt)(x)).map(({ gang, gericht, abschnitt }) => ({ gang, gericht, abschnitt }))],
     };
   }
-  const spaetestens = planeMitFestem({ ...eingabe, regeln: { ...eingabe.regeln, vorarbeitFertigMinuten: 0 } });
+  if (hatVortag({ ...eingabe, getan: [] })) return { ok: false, fehler: 'vortag' };
+  const spaetestens = mitFestem({ regeln: { ...eingabe.regeln, vorarbeitFertigMinuten: 0 } });
   return { ...(spaetestens.ok ? spaetestens : plan), zuSpaet: true };
 }

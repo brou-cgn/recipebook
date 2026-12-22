@@ -1,5 +1,5 @@
 /** Aus dem Plan am Menü werden die Einträge des Kalenders: Spalten, Personen, was nebeneinander steht. */
-import { baueEintraege, istBeweglich, legeNebeneinander, merkeVerteilung, tagDerUhrzeit, verschobene, verteile, zeitraum } from './kalender';
+import { baueEintraege, baueSkala, istBeweglich, legeNebeneinander, merkeVerteilung, tagDerUhrzeit, verschobene, verteile, zeitraum } from './kalender';
 
 const kurz = (de) => ({ de, en: de, fr: de });
 const HAND = { haende: true, betreuung: 'dauernd', geraet: 'keins' };
@@ -118,13 +118,17 @@ describe('tagDerUhrzeit', () => {
     expect(tage(360, 1560, 90)).toEqual([1]);
   });
 
-  it('beginnt der Kalender früh oder am Abend davor, zählt sein Anfang', () => {
+  it('beginnt der Kalender früh, zählt sein Anfang', () => {
     expect(tage(180, 720, 120, 200)).toEqual([1, 0]);
-    expect(tage(-300, 1100, 1350, 1140, 1100, 30)).toEqual([-1, -1, 0, 0]);
   });
 
-  it('kommt die Uhrzeit im Kalender zweimal vor, entscheidet, wer sie eingibt', () => {
-    expect(tage(-180, 1380, 30, 1350)).toEqual([null, null]);
+  it('steht der Vortag dabei, meint eine Uhrzeit trotzdem den Tag des Essens; dorthin kommt nur, wer ihn wählt', () => {
+    expect(tage(-1080, 1380, 30, 239, 240, 1140, 1350)).toEqual([1, 1, 0, 0, 0]);
+  });
+
+  it('kommt die Uhrzeit nach dem Essen noch einmal vor, entscheidet, wer sie eingibt', () => {
+    expect(tage(180, 1740, 30, 1350)).toEqual([null, null]);
+    expect(tage(-1080, 1740, 30, 1350)).toEqual([null, null]);
   });
 });
 
@@ -137,8 +141,42 @@ describe('zeitraum', () => {
     expect(zeitraum(plan({ zeilen: [schritt('reh', 'a', -154, -130), schritt('reh', 'a', 1400, 1450)] }))).toEqual({ von: -1080, bis: 1560 });
   });
 
+  it('zeigt den Vortag auf Wunsch, auch wenn dort noch nichts liegt', () => {
+    expect(zeitraum(plan({ zeilen: [schritt('reh', 'a', 1080, 1090)] }), true)).toEqual({ von: -1080, bis: 1380 });
+  });
+
   it('lässt vor einem sehr frühen Schritt noch eine Stunde Platz', () => {
     expect(zeitraum(plan({ zeilen: [schritt('reh', 'a', 330, 340)] })).von).toBe(240);
+  });
+});
+
+describe('baueSkala', () => {
+  const block = (von, bis, haende = true) => ({ von, bis, haende });
+  const TAG = { von: -1080, bis: 1380 };
+
+  it('klappt nur die Nacht vor dem Tag des Essens zusammen, von 22 bis 6 Uhr auf eine Stunde', () => {
+    const { naechte, hoehe } = baueSkala(TAG, [block(-200, -180), block(700, 720)]);
+    expect(naechte).toEqual([{ von: -120, bis: 360 }]);
+    expect([-1080, -180, -120, 120, 360, 1380].map(hoehe)).toEqual([0, 900, 960, 990, 1020, 2040]);
+    expect(baueSkala({ von: 360, bis: 1560 }, []).naechte).toEqual([]);
+    expect(baueSkala({ von: 360, bis: 1560 }, []).hoehe(1500)).toBe(1140);
+  });
+
+  it('jede Höhe führt zurück zu ihrer Uhrzeit, auch über zwei Nächte', () => {
+    const { naechte, hoehe, minute } = baueSkala({ von: -2520, bis: 1380 }, []);
+    expect(naechte.map(({ von }) => von)).toEqual([-1560, -120]);
+    for (let minuten = -2520; minuten <= 1380; minuten += 5) expect(minute(hoehe(minuten))).toBeCloseTo(minuten, 6);
+    for (let hoch = 0, vorher = -Infinity; hoch <= hoehe(1380); hoch += 7, vorher = minute(hoch - 7)) expect(minute(hoch)).toBeGreaterThan(vorher);
+  });
+
+  it('bleibt offen, wo nachts jemand zu tun hat; was allein läuft, stört nicht', () => {
+    expect(baueSkala(TAG, [block(-130, -110)]).naechte).toEqual([]);
+    expect(baueSkala(TAG, [block(340, 370)]).naechte).toEqual([]);
+    expect(baueSkala(TAG, [block(-140, -120), block(360, 380), block(-130, 400, false)]).naechte).toHaveLength(1);
+  });
+
+  it('eine Nacht, die nur zum Teil im Kalender steht, bleibt, wie sie ist', () => {
+    expect(baueSkala({ von: -60, bis: 1380 }, []).naechte).toEqual([]);
   });
 });
 

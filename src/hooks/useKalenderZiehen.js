@@ -23,7 +23,8 @@ const gummi = (weit) => (weit * GUMMI_PX * 0.55) / (GUMMI_PX + 0.55 * Math.abs(w
  * @param {object} parameter
  * @param {React.RefObject} parameter.rolleRef - Bereich, der scrollt, mit der Fläche der Blöcke darin
  * @param {React.RefObject} parameter.uhrRef - Schild mit der Uhrzeit neben dem gezogenen Block
- * @param {number} parameter.proMinute - Pixel
+ * @param {function(number): number} parameter.oben - Uhrzeit in Pixel unter dem Anfang der Fläche
+ * @param {function(number): number} parameter.minuteAn - Pixel in Uhrzeit
  * @param {{von: number, bis: number}} parameter.zeitraum - Minuten, die der Kalender zeigt
  * @param {number} parameter.kopfHoehe - was oben im Bereich klebt
  * @param {function(number): string} parameter.zeit - Uhrzeit für das Schild
@@ -45,7 +46,7 @@ export default function useKalenderZiehen(parameter) {
   const male = useCallback(() => {
     const zug = zugRef.current;
     if (!zug) return;
-    const { proMinute, zeitraum, kopfHoehe, zeit } = werteRef.current;
+    const { oben: stelle, minuteAn, zeitraum, kopfHoehe, zeit } = werteRef.current;
     const { el, eintrag, spanne, spaltenbreite } = zug;
     const rolle = rolleRef.current;
     // Blättert am Rand mit, aber erst, wenn der Finger dorthin zieht und nicht schon dort angefangen hat
@@ -59,13 +60,13 @@ export default function useKalenderZiehen(parameter) {
     const vorlauf = eintrag.von - eintrag.ab; // Vorheizen steht im Block vor dem Beginn
     const ab = Math.max(zeitraum.von + vorlauf, spanne?.ab ?? -Infinity);
     const bis = Math.min(zeitraum.bis - (eintrag.bis - eintrag.von), spanne?.bis ?? Infinity);
-    const ort = (minuten) => (minuten - vorlauf - zeitraum.von) * proMinute;
+    const ort = (minuten) => stelle(minuten - vorlauf);
     let y = zug.oben + zug.y - zug.y0 + rolle.scrollTop - zug.scroll;
     if (y < ort(ab)) y = ort(ab) + gummi(y - ort(ab));
     else if (y > ort(bis)) y = ort(bis) + gummi(y - ort(bis));
-    const genau = zeitraum.von + vorlauf + y / proMinute;
+    const genau = minuteAn(y) + vorlauf;
     const raster = bis - ab < 2 * RASTER_MINUTEN ? 1 : RASTER_MINUTEN;
-    zug.von = Math.abs(genau - eintrag.von) * proMinute < FANG_PX ? eintrag.von : klemme(Math.round(genau / raster) * raster, Math.ceil(ab), Math.floor(bis));
+    zug.von = Math.abs(y - ort(eintrag.von)) < FANG_PX ? eintrag.von : klemme(Math.round(genau / raster) * raster, Math.ceil(ab), Math.floor(bis));
 
     let x = zug.links;
     if (spaltenbreite > 0) {
@@ -77,7 +78,7 @@ export default function useKalenderZiehen(parameter) {
     if (zug.zeitImBlock) zug.zeitImBlock.textContent = text;
     if (uhrRef.current) {
       uhrRef.current.textContent = text;
-      uhrRef.current.style.transform = `translateY(${y + vorlauf * proMinute - 1}px)`;
+      uhrRef.current.style.transform = `translateY(${y + stelle(eintrag.von) - stelle(eintrag.ab) - 1}px)`;
     }
     zug.bild = requestAnimationFrame(male);
   }, [rolleRef, uhrRef]);
@@ -85,7 +86,7 @@ export default function useKalenderZiehen(parameter) {
   const hebe = useCallback((druck) => {
     druckRef.current = null;
     const { eintrag, el, person, pointerId, wechselbar, luecke } = druck;
-    const { proMinute, zeitraum, darfZiehen, frageSpielraum } = werteRef.current;
+    const { oben, darfZiehen, frageSpielraum } = werteRef.current;
     warZiehenRef.current = true;
     if (!darfZiehen(eintrag)) return;
     const spaltenbreite = el.offsetWidth + luecke;
@@ -95,7 +96,7 @@ export default function useKalenderZiehen(parameter) {
       transform: el.style.transform,
       zeitImBlock,
       zeitText: zeitImBlock?.textContent,
-      oben: (eintrag.ab - zeitraum.von) * proMinute,
+      oben: oben(eintrag.ab),
       links: person * spaltenbreite,
       spaltenbreite: wechselbar ? spaltenbreite : 0,
       scroll: rolleRef.current.scrollTop,

@@ -25,7 +25,8 @@ verstehen die Stufen: PR #3941 gemergt; Paket 6, Wartestufen, PR 2: Schema, Prom
 PR #3942 gemergt; Paket 6, Wartestufen, PR 2b: Die KI nennt, was daliegt, der Code leitet die Stufe ab:
 PR #3943 gemergt; Paket 6, Wartestufen, „Vorarbeit fertig“ und Rechenzeit: PR #3944 gemergt; Paket 10, Kalender, PR 1:
 feste Zeiten und eigene Ereignisse im Planer, noch ohne Ansicht: PR #3945 gemergt; Paket 10, Kalender, PR 2:
-Ablauf als Kalender, Schritte ziehen, eigene Ereignisse: PR #3946 (offen, noch nicht gemergt)).
+Ablauf als Kalender, Schritte ziehen, eigene Ereignisse: PR #3946 gemergt; Paket 10, Vortag: Auswahl „Am Vortag
+vorbereiten“ und Vortag im Kalender: PR #3947 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -888,6 +889,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Personen (22.12.2026, Eigentümer) | Schalter allein oder zu zweit, Vorgabe allein. |
 | Bundesland (22.12.2026, Eigentümer: „an das Nutzerprofil, pflege ich nach“) | Für Feiertage bei „Einkaufen bis“. Kommt mit PR 5. |
 | Kalender (22.12.2026, Eigentümer: „Go, bau beide PRs für den Kalender“) | Zweite Ansicht, „Als Nächstes“ bleibt die erste. Entwurf zum Anfassen: https://claude.ai/artifact/NUnbC4UZY1vFSdGX2Ggtou. Was jemand verschiebt, bleibt fest, auch bei „Neu berechnen“. Essenszeit und Nachtruhe darf er dabei übergehen, Lebensmittelsicherheit, Reihenfolge, Hände und Geräte nicht. Alles andere bleibt stehen und rückt nur, wo es sein muss. Eigene Ereignisse (Tisch decken) stehen mit im Plan. Gespeichert wird am Menü, Gäste sehen davon nichts. |
+| Am Vortag vorbereiten (22.12.2026, Eigentümer: „Aktuell gibt es keine Möglichkeit Aufgaben auf den Vortag zu schieben“, dann „Ja sofort“) | Auswahl je Rezept: Dann liegt alles, was sich hält, auf dem Abend davor. Einzelne Schritte lassen sich im Kalender zwischen beiden Tagen verschieben; was sich nicht so lange hält, lehnt er mit Grund ab. Von sich aus kocht der Planer weiter nie am Vortag. Festlegung bei der Umsetzung: Was am Vortag dran war, gilt am Tag selbst als fertig, bis jemand den Haken wegnimmt. |
 | Uhrzeiten am Menü (Festlegung Phase 1) | `menus/{id}.gangZeiten: [{ sektionName, beginn }]`, `beginn` in Minuten seit Mitternacht am Tag des Essens wie im Planer (nach Mitternacht über 1440). Nicht in `sections`: Die schreibt auch der Eigentümer eines verknüpften Events, und immer als Ganzes. Zuordnung über den Namen des Gangs, der im Menü eindeutig ist; Umsortieren behält die Uhrzeit. |
 | Vorschlag aus dem Event (Auftrag) | Ankunft (`startTime`) plus 30 Minuten, dann 45 Minuten je Gang. Er erscheint nur in der Eingabe und wird erst mit „Speichern“ übernommen. Ändert sich das Event danach, bleiben die Uhrzeiten; ein Knopf übernimmt die neuen. |
 | Welche Gänge | Abschnitte mit mindestens einem Rezept, ohne „Drinks“. Alte Menüs ohne Abschnitte haben einen Gang. |
@@ -901,7 +903,8 @@ und der Plan ohne Netz lesbar bleibt.
 | Paket 10, PR 2b | Vorgekochtes darf 36 statt 24 Stunden gekühlt warten, mit Rohem weiter 24 (`vorherMinuten`, `vorherRohMinuten`, `rohIstDrin`) | PR #3934 gemergt 22.12.2026 (Merge 803e879), Deploy-Lauf 2297 erfolgreich |
 | Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | PR #3937 gemergt 22.12.2026 (Merge bc4a894), Deploy-Lauf 2300 erfolgreich |
 | Kalender, PR 1 | Planer und Prüfer kennen feste Zeiten (`fest`) und eigene Ereignisse (`ereignisse`). Einen fertigen Plan ändern, mit Grund und Ausweichzeit, wenn es nicht geht (`aendern.js`, `verschieben.js`). Noch ohne Oberfläche | PR #3945 gemergt 22.12.2026 (Merge 2ed9e8c), Deploy-Lauf 2308 erfolgreich |
-| Kalender, PR 2 | Kalenderansicht zum Ziehen, eigene Ereignisse, Rückgängig, Speichern am Menü (`fest`, `ereignisse`, `wer`; `PLAN_VERSION` 3), Texte de/en/fr; ein Satz statt eines Hinweises je Gericht mit großer Menge | PR #3946 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
+| Kalender, PR 2 | Kalenderansicht zum Ziehen, eigene Ereignisse, Rückgängig, Speichern am Menü (`fest`, `ereignisse`, `wer`; `PLAN_VERSION` 3), Texte de/en/fr; ein Satz statt eines Hinweises je Gericht mit großer Menge | PR #3946 gemergt 22.12.2026 (Merge 7c67bbb), Deploy-Lauf 2309 erfolgreich |
+| Vortag | Auswahl „Am Vortag vorbereiten“ je Rezept, Vortag im Kalender, „Vortag erledigt?“ am Tag des Essens; der Planer lässt stehen, was schon getan ist (`vortag.js`, Eingabefeld `getan`), `vortag` am Menü (`PLAN_VERSION` 4), Texte de/en/fr | PR #3947 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers am Gerät | offen |
@@ -1022,6 +1025,30 @@ und der Plan ohne Netz lesbar bleibt.
   gebremst flüssig (in der Mitte 17 ms je Bild), bis auf zwei Aussetzer unter 0,1 Sekunden beim Anheben (fertiger Build). Festmenü zu zweit im fertigen
   Build: 0,2 bis 0,6 Sekunden je Verschiebung, „Tisch decken“ mit gesuchter Lücke 1,5. Ein echtes iPad oder Handy ist nicht gemessen.
 
+### Umsetzungsnotiz Vortag (22.12.2026)
+
+- **Auswahl:** „Am Vortag vorbereiten“ zeigt je Rezept, welche Handarbeit dann am Vortag liegt und wie lange sie dauert, dazu was erst am Tag selbst geht. Der
+  Knopf steht auf dem iPad rechts oben, auf dem Handy unter „Allein | Zu zweit“. Geht der Abend ohne Vortag nicht auf, steht er auch bei der Meldung.
+- **Im Kalender** steht der Vortag über dem Tag des Essens, die Nacht dazwischen ist zusammengeklappt (`baueSkala`, `kalender.js`). Dort darf jeder Schritt auf den Vortag,
+  dessen Ergebnis bis zum Essen hält, auch ohne Auswahl. Ab 22 Uhr am Vorabend zeigt der Kalender den Vortag nur noch, wenn dort etwas lag.
+  Das Datum des Vortags bleibt beim Scrollen stehen, sonst sähe der 23. aus wie der 24.
+- **`vortag.js`** entscheidet allein, was auf den Vortag darf (`vorher`, `vortag` am Gericht) und was dort schon getan ist (`getan`). Von Hand auf den Tag des Essens Gelegtes
+  gilt vor der Auswahl.
+- **Schon getan:** Was am Vortag begonnen hat, bleibt bei jeder neuen Rechnung stehen, wo es war, und bindet weder Hände noch Geräte. Läuft es noch, bindet es beides bis zum
+  Ende, und ein Ofen, der schon heizt oder heiß ist, muss nicht noch einmal vorheizen (`heizt`). Wie lange sein Ergebnis warten darf, gilt weiter. „Ab jetzt neu berechnen“ am
+  Vorabend heißt dagegen: Es ist noch nichts getan.
+- **Reicht der Vorabend nicht,** gibt es keinen Plan, sondern den Hinweis, dass es an der Auswahl liegt (`fehler: 'vortag'`). Der bisherige Plan bleibt stehen.
+- **„Vortag erledigt?“** am Tag des Essens: Was angehakt bleibt, gilt als fertig. Wo der Haken fehlt, kommt das ganze Rezept auf den Tag selbst.
+- **Festmenü zu zweit:** Mit Suppe, Lachs, Feldsalat, Crème und Karamell am Vortag liegen dort 210 Minuten Handarbeit (19:12 bis 21:57 Uhr), am Tag selbst 338 statt 553
+  Minuten, los geht es um 14:39 statt 12:19 Uhr. Wählt man erst um 20:30 Uhr aus, reicht der Abend nicht mehr für alles. Allein geht das Menü auch so nicht auf.
+- **Massenlauf:** 1.800 Zufallsmenüs mit Auswahl, Verschieben über die Nacht und neuer Rechnung am Vorabend oder am Tag selbst (818 Pläne): kein Verstoß, längste Rechnung
+  0,7 Sekunden. Läuft am Vorabend alles nach Plan, gehen alle 3.752 geprüften neuen Rechnungen auf, auch mitten in einem Schritt, und ebenso jede Änderung im Kalender. Beim
+  ersten Versuch waren es 440 weniger: Reserve, laufender Ofen und Handgriffe in einer laufenden Arbeit fehlten in der Rechnung.
+- **Eigene Ereignisse ohne Uhrzeit** bleiben an dem Tag, an dem sie fertig sein sollen, und kommen bei jeder neuen Rechnung so spät dran, wie es geht. Vorher sprang
+  „Tisch decken“ im Festmenü bei „Neu berechnen“ von 17:50 auf 12:48 Uhr und mit Vortag sogar auf den Vorabend. 1.600 Zufallsmenüs mit ein bis drei Ereignissen (787 Pläne,
+  je einmal unterwegs neu gerechnet): kein Verstoß, keins am Vorabend.
+- **Rechenzeit im Browser** (Chromium, Festmenü zu zweit): „Übernehmen“ im Fenster oder Loslassen bis zur Meldung 0,1 bis 0,8 Sekunden. Ein echtes iPad oder Handy ist nicht gemessen.
+
 ### Offen (Paket 10)
 
 1. **`startTime` am Event ist oft nicht gemeint:** Neue Events bekommen als Vorgabe die aktuelle volle Stunde. Wer sie nicht
@@ -1035,7 +1062,7 @@ und der Plan ohne Netz lesbar bleibt.
 6. ~~Portionen verlinkter Rezepte gibt der Aufrufer vor.~~ Erledigt mit PR 3 (`verlinkteRezepte`).
 7. **Auswege beim vollen Festmenü mit verlinkten Rezepten:** Die kurze Suche findet keinen, obwohl „zu zweit und Hauptgang eine
    Stunde später“ aufgeht. Mit PR 4 das Budget in `auswege.js` erhöhen und messen.
-8. **Nicht jedes Rezept lohnt den Vortag:** Welches der Planer vorschlägt (Vergleich zweier Pläne), kommt mit PR 4.
+8. **Nicht jedes Rezept lohnt den Vortag:** Auswählen kann man jedes, das sich hält. Welches der Planer vorschlägt (Vergleich zweier Pläne), kommt mit PR 4.
 9. **Gäste sehen den Plan nur in der App nicht:** Firestore-Regeln geben ganze Dokumente frei. Wer mit Rolle ein öffentliches Menü direkt
    aus der Datenbank liest, bekommt auch `ablauf` (Uhrzeiten und Kurztexte der Schritte, keine Rezepttitel). Die App zeigt es Gästen nicht.
 10. **Art des Gangs aus dem Namen:** Wie lange alle am Tisch sitzen, richtet sich nach Wörtern wie „Vorspeise“ oder „Hauptgang“. Bei
@@ -1045,4 +1072,13 @@ und der Plan ohne Netz lesbar bleibt.
     etwas ab, das ginge (8-mal bei 2.387 Zufallsmenüs).
 12. **Altes Gerät, neuer Plan:** Läuft auf einem zweiten Gerät noch die App von vor dem Kalender, zeigt sie einen Plan in Version 3 nicht. Rechnet dort
     jemand neu, sind feste Uhrzeiten und Ereignisse weg. App neu öffnen hilft. Ebenso überschreibt ein Gerät ohne Netz, was inzwischen woanders gespeichert
-    wurde: Es gilt, was zuletzt ankommt.
+    wurde: Es gilt, was zuletzt ankommt. Dasselbe gilt für Version 4 (Vortag).
+13. **Frühstück und Brunch:** Beginnt der erste Gang vor 10 Uhr, liegt schon ohne Auswahl Arbeit am Abend davor, soweit sie die 12 Stunden im Kühlschrank einhält. Das war
+    schon vor der Auswahl so. Ob dort „nie von sich aus am Vortag“ strenger gelten soll, ist offen.
+14. **Nur ein Vortag:** Der Kalender zeigt genau einen Tag davor. Pizzateig mit 48 Stunden oder Plätzchen zwei Tage vorher gehen nicht.
+15. **Rezept für Rezept:** Am Tag des Essens lässt sich nur ein ganzes Rezept als „nicht geschafft“ melden, kein einzelner Schritt.
+16. **Heiß am Vorabend und heiß am Tag selbst:** Ist etwas Heißes am Vorabend eben fertig und wird es sowohl gleich als auch am nächsten Tag heiß gebraucht (ein verlinktes
+    Rezept in zwei Gerichten), meldet eine neue Rechnung kurz vor 22 Uhr selten zu Unrecht, der Vorabend reiche nicht (1-mal bei rund 35.000 Rechnungen). Der bisherige Plan
+    bleibt stehen. Grund: Aufwärmen gilt je Schritt, nicht je Gericht, das ihn braucht.
+17. **Zwei Geräte im selben Augenblick:** Ändern zwei Geräte denselben Plan innerhalb von rund 0,2 Sekunden, geht eine der Änderungen verloren, und jedes Gerät zeigt seinen
+    eigenen Stand, bis eins den Ablauf neu öffnet. Das ist so, seit es den Kalender gibt (#3946).
