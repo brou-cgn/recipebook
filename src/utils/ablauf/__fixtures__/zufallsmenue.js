@@ -2,6 +2,7 @@
  * Ausgedachte, aber plausible Menüs für den Massentest: gleiche Nummer, gleiches Menü. Zusammengewürfelt werden
  * Gerichte, Uhrzeiten, Portionen, Dauer (±15 %) und Regeln. Viele davon sind mit Absicht nicht lösbar.
  */
+import { minutenFuerPortionen } from '../../ablaufprofil/schema';
 import { ab, gericht, uhr } from './profil';
 import { cremeBrulee, faecherkartoffeln, maronensuppe, rehruecken, rotkohl } from './testmenues';
 
@@ -70,6 +71,16 @@ const DESSERTS = {
   ],
 };
 
+// Verlinkte Rezepte für `mitVerlinkten`. Alle außer `boden` lassen sich in ein Gericht einbauen, ohne dass sich eine
+// Regel ändert (`eingebaut`): kein Ofen, das Ergebnis kommt aus dem Kühlschrank. `fond` steckt seinerseits in `jus`.
+const VERLINKT = {
+  fond: [ab('a', 'Ansetzen', 15, 'hand+herd', [], 5), ab('b', 'Köcheln', 120, 'herd', ['a'], 30), ab('c', 'Abkühlen', 60, 'kalt', ['b'], 600, { vorab: true })],
+  jus: [ab('a', 'Einkochen', 25, 'hand+herd', [], 5, { rezepte: ['fond'] }), ab('b', 'Kalt stellen', 30, 'kalt', ['a'], 300, { vorab: true })],
+  teig: [ab('a', 'Kneten', 15, 'hand', [], 5), ab('b', 'Reifen', 720, 'kalt', ['a'], 240)],
+  boden: [ab('a', 'Rühren', 10, 'hand', [], 20), ab('b', 'Backen', 20, 'ofen180', ['a'], 120, { vorab: true })],
+  pesto: [ab('a', 'Mixen', 10, 'hand', [], 5), ab('b', 'Durchziehen', 20, 'kalt', ['a'], 480, { vorab: true })],
+};
+
 /** Wiederholbarer Zufall (mulberry32) */
 function zufall(start) {
   let zahl = start >>> 0;
@@ -104,4 +115,61 @@ export function zufallsmenue(nummer) {
     fruehestens: r() < 0.25 ? uhr('10:00') : undefined,
     regeln: { personen: eins([1, 1, 1, 2]), herdplatten: eins([4, 4, 2]), ofenEbenen: eins([2, 2, 1]), grillPlaetze: eins([2, 2, 1]), pizzaofenPlaetze: eins([1, 1, 2]) },
   };
+}
+
+/**
+ * Dasselbe Menü mit verlinkten Rezepten: Ein Drittel der Abschnitte mit Händen braucht eins, und manches wird am
+ * Vortag gekocht.
+ */
+export function mitVerlinkten(nummer, { vortag = true } = {}) {
+  const menue = zufallsmenue(nummer);
+  const r = zufall(nummer * 104729);
+  const amVortag = () => (vortag && r() < 0.3 ? { vortag: true } : {});
+  return {
+    ...menue,
+    fruehestens: menue.fruehestens === undefined ? undefined : menue.fruehestens - (r() < 0.5 ? 1440 : 0),
+    gaenge: menue.gaenge.map((gang) => ({
+      ...gang,
+      gerichte: gang.gerichte.map((x) => ({
+        ...x,
+        ...amVortag(),
+        abschnitte: x.abschnitte.map((s) => (s.haende && r() < 0.33 ? { ...s, rezepte: [Object.keys(VERLINKT)[Math.floor(r() * 5)]] } : s)),
+      })),
+    })),
+    verlinkt: Object.entries(VERLINKT).map(([id, abschnitte]) => ({ ...gericht(id, abschnitte), ...amVortag() })),
+  };
+}
+
+/**
+ * Baut jedes verlinkte Rezept in das Gericht ein, das es braucht; null, wenn mehrere dasselbe brauchen oder der Ofen
+ * ins Spiel kommt (dann ist es nicht mehr dasselbe Menü). Der Planer muss zum selben Urteil kommen.
+ */
+export function eingebaut({ verlinkt, ...menue }) {
+  const verbaut = new Set();
+  let geht = true;
+  const baue = (abschnitte, vor, rezepteHier) => abschnitte.flatMap((s) => {
+    const dazu = [];
+    const nach = s.nach.map((id) => vor + id);
+    for (const id of s.rezepte) {
+      const rezept = verlinkt.find((x) => x.id === id);
+      if (!rezepteHier.has(id)) {
+        if (verbaut.has(id)) geht = false;
+        verbaut.add(id);
+        rezepteHier.add(id);
+        dazu.push(...baue(rezept.abschnitte, `${id}-`, rezepteHier));
+      }
+      const gebraucht = new Set(rezept.abschnitte.flatMap((x) => x.nach));
+      nach.push(...rezept.abschnitte.filter((x) => !gebraucht.has(x.id)).map((x) => `${id}-${x.id}`));
+    }
+    return [...dazu, { ...s, id: vor + s.id, nach, rezepte: [] }];
+  });
+  const gaenge = menue.gaenge.map((gang) => ({
+    ...gang,
+    gerichte: gang.gerichte.map((x) => {
+      // Handarbeit wächst mit den Portionen des Gerichts, die verlinkten Rezepte bleiben bei ihrer Menge.
+      const eigene = x.abschnitte.map((s) => ({ ...s, minuten: minutenFuerPortionen(s, x.portionen, x.portionenBasis) }));
+      return gericht(x.id, baue(eigene, '', new Set()));
+    }),
+  }));
+  return geht && verbaut.size > 0 && !verbaut.has('boden') ? { ...menue, gaenge } : null;
 }
