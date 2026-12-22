@@ -426,6 +426,18 @@ describe('Am Vortag kochen', () => {
     expect(los(plan) - los(planeAblauf({ gaenge: wildmenue() }))).toBeGreaterThan(90);
   });
 
+  it('hält Vorgekochtes 36 Stunden, solange nichts Rohes darin steckt', () => {
+    // Bis 14 Uhr am Vortag fertig, Essen um 20 Uhr: 29 Stunden im Kühlschrank
+    const nachmittags = (empfindlich) => {
+      const suppe = [ab('a', 'Kochen', 30, 'hand+herd', [], 30), ab('b', 'Fertigstellen', 10, 'hand', ['a'], 30, { vorab: true, empfindlich }), ab('c', 'Anrichten', 5, 'hand', ['b'], 5)];
+      return planeAblauf({ gaenge: abend(suppe, { gerichte: [{ ...gericht('a', suppe), vortag: true }] }), regeln: { nachtVon: uhr('14:00') } });
+    };
+    expect(nachmittags([]).ok).toBe(true);
+    expect(nachmittags(['sahne']).ok).toBe(true);
+    expect(nachmittags(['ei'])).toMatchObject({ ok: false, bewiesen: true });
+    expect(nachmittags(['hackfleisch'])).toMatchObject({ ok: false, bewiesen: true });
+  });
+
   it('ändert nichts, wenn das Profil nichts Vorbereitbares kennt', () => {
     expect(planeAblauf({ gaenge: amVortag('faecherkartoffeln') })).toEqual(planeAblauf({ gaenge: wildmenue() }));
   });

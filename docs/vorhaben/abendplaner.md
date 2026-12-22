@@ -18,7 +18,7 @@ PR #3926 gemergt; Paket 6, PR 4: Testsatz festgelegt (15 Rezepte aus zwei Menüs
 gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927
 gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 gemergt; Paket 10, PR 1: Uhrzeit je Gang:
 PR #3929 gemergt; Paket 10, PR 2: verlinkte Rezepte und „am Vortag kochen“ im Planer:
-PR #3931 (offen, noch nicht gemergt)).
+PR #3931 gemergt; Paket 10, PR 2b: Vorgekochtes hält 36 Stunden: offen, siehe Stand Paket 10).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -505,7 +505,7 @@ woran es scheitert. **Grenzen:** keine Oberfläche, kein Netz, keine KI; in der 
 | Menge | Ab dem 1,5-Fachen der Portionen im Rezept ein Hinweis auf Bleche und Garzeit, keine Schätzung. |
 | Schnitt | PR 1: Planer, Prüfer, Testmenü, bewiesene Begründungen. PR 2: zuerst Puffer, dann Auswege (jeder nachgerechnet) und zwei weitere Testmenüs. |
 | Puffer (PR 2) | Nach jeder Handarbeit 30 % ihrer Dauer (`pufferAnteil`). Verträgt eine ihn nicht, bekommt sie 15 % oder nichts; ein Plan fällt dadurch nie weg. Die Grenze der Lebensmittelsicherheit rechnet den Puffer mit. |
-| Vorher zubereiten (PR 2) | Steht `vorher` am Gericht, darf bis zu 24 Stunden gekühlt warten, was im Profil als `vorab` steht, mit Hinweis `kalt_stellen`. Der Planer nutzt es nie von sich aus, nur als Ausweg. |
+| Vorher zubereiten (PR 2) | Steht `vorher` am Gericht, darf bis zu 24 Stunden (seit Paket 10, PR 2b: 36, mit Rohem 24) gekühlt warten, was im Profil als `vorab` steht, mit Hinweis `kalt_stellen`. Der Planer nutzt es nie von sich aus, nur als Ausweg. |
 | Auswege (PR 2) | Eigener Aufruf nach der Absage. Reihenfolge: vorher zubereiten, früher anfangen, Gang später (5-Minuten-Schritte, höchstens 60, spätere Gänge rücken mit), zu zweit, Gericht tauschen. Zwei zusammen nur, wenn keiner allein reicht. Angeboten wird nur, was der Planer samt Prüfer durchgerechnet hat. |
 
 ### Eingabe und Ergebnis
@@ -520,7 +520,7 @@ vortag? }] }`, `abschnitte` ist der geltende Teil des Ablaufprofils (Schema 2).
 
 | Kennzeichen am Gericht oder verlinkten Rezept | Wirkung |
 |---|---|
-| `vorher` | Erlaubnis: Was das Profil als `vorab` kennt, darf bis zu 24 Stunden gekühlt warten. |
+| `vorher` | Erlaubnis: Was das Profil als `vorab` kennt, darf bis zu 36 Stunden gekühlt warten; steckt rohes Ei, Hack, Geflügel oder roher Fisch darin, bis zu 24. |
 | `vortag` | Vorgabe („am Vortag kochen“): Dasselbe, und es muss vor 8 Uhr am Tag des Essens fertig sein. Handgriffe liegen damit vor der Nachtruhe am Vortag, kühlen oder gehen darf es auch über Nacht. |
 
 | Ergebnis | Bedeutung |
@@ -624,6 +624,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Ansicht (22.12.2026, Eigentümer: „Entwurf B“) | „Als Nächstes“, https://claude.ai/artifact/XRhfTB65sEePDiNhw3HmPD. Abhaken und „Kochmodus starten“ aus dem Entwurf gehören zu Paket 11, „hast du immer da“ zu Paket 8. |
 | Verlinkte Rezepte (22.12.2026, Eigentümer: „mit in den Plan“) | Pizzateig, Fond und Ähnliches stehen mit eigenen Schritten im Plan, einmal gerechnet, auch wenn mehrere Gerichte sie brauchen. Ihre Zeit kommt aus ihrem eigenen Profil (Entscheidung zu Schema 2 bleibt). |
 | Am Vortag kochen (22.12.2026, Eigentümer: „jetzt“) | Kein späteres Vorhaben: Der Planer lernt es in PR 2, der Vorschlag zum Antippen kommt mit den Auswegen. |
+| Vorgekochtes hält 36 Stunden (22.12.2026, Eigentümer: „Ja, 36 Stunden“) | Statt 24, sonst ginge am Vortag nur der Abend. Festlegung bei der Umsetzung: Mit rohem Ei (Mousse, Tiramisu), rohem Hack, Geflügel oder Fisch bleibt es bei 24. `ei` steht im Profil nur für rohes oder kaum gestocktes Ei; Hack, Geflügel und Fisch gelten als roh, bis sie auf ein heißes Gerät kommen. |
 | Gäste (22.12.2026, Eigentümer: „nur die Uhrzeiten“) | Gäste und Freigabelinks sehen die Uhrzeit je Gang, nicht den Plan. `getSharedMenuByShareId` gibt das ganze Menüdokument zurück, der Plan muss dort serverseitig heraus, sobald es ihn gibt (PR 3). |
 | Personen (22.12.2026, Eigentümer) | Schalter allein oder zu zweit, Vorgabe allein. |
 | Bundesland (22.12.2026, Eigentümer: „an das Nutzerprofil, pflege ich nach“) | Für Feiertage bei „Einkaufen bis“. Kommt mit PR 5. |
@@ -636,7 +637,8 @@ und der Plan ohne Netz lesbar bleibt.
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket 10, PR 1 | Uhrzeit je Gang (`src/utils/ablauf/gangZeiten.js`, `src/components/GangZeiten.js`), Vorschlag aus dem Event, Firestore-Regel für `gangZeiten`; Uhrzeiten auch für Leser und Gäste | PR #3929 gemergt 22.12.2026 (Merge b89d439), Deploy-Lauf 2292 erfolgreich |
-| Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten (`verlinkt`), „am Vortag kochen“ (`vortag`), beides auch in Prüfer, Begründung und Auswegen; längere Anläufe in der gründlichen Suche. Noch ohne Oberfläche | PR #3931 (offen, noch nicht gemergt; Branch `claude/tender-lovelace-eu6dxk`) |
+| Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten (`verlinkt`), „am Vortag kochen“ (`vortag`), beides auch in Prüfer, Begründung und Auswegen; längere Anläufe in der gründlichen Suche. Noch ohne Oberfläche | PR #3931 gemergt 22.12.2026 (Merge d2c4fab), Deploy-Lauf 2293 erfolgreich |
+| Paket 10, PR 2b | Vorgekochtes darf 36 statt 24 Stunden gekühlt warten, mit Rohem weiter 24 (`vorherMinuten`, `vorherRohMinuten`, `rohIstDrin`) | Branch `claude/tender-lovelace-eu6dxk`, noch kein PR |
 | Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | offen |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
@@ -674,6 +676,16 @@ und der Plan ohne Netz lesbar bleibt.
 - **Laufzeit** nur in Node ohne Bremse gemessen: Zufallsmenüs höchstens 0,2 Sekunden, volles Festmenü zu zweit 0,18 ohne und
   0,29 mit verlinkten Rezepten. Auf einem älteren Handy also grob das Sechsfache. Mit PR 3 im Browser nachmessen.
 
+### Umsetzungsnotiz PR 2b (22.12.2026)
+
+- Mit 36 Stunden gehen Vorkochen am Nachmittag des Vortags und ein vorbereitetes Dessert nach 22 Uhr; mit 24 ging beides nicht.
+- Der Planer legt Schritte so spät wie möglich. Am Vortag heißt deshalb weiter: abends, wenn nichts anderes drückt. Beim
+  Testmenü Wild mit Rotkohl und Crème Brûlée beginnt er um 19:32 statt 19:52 Uhr. Wer lieber nachmittags kocht, kann das dem
+  Planer noch nicht sagen.
+- Wo Rohes steckt, liest `rohIstDrin` (`src/utils/ablaufprofil/sicherheit.js`) aus `empfindlich`, `geraet` und `nach` des Profils.
+  Fehlt dort eine Angabe der KI, gilt die längere Grenze; auch deshalb Profile vor dem ersten echten Abend bestätigen.
+- **Massenlauf:** 5.400 frische Zufallsmenüs mit verlinkten Rezepten und Vortag, 1.216 Pläne, keiner ungültig, 2 ohne Urteil.
+
 ### Offen (Paket 10)
 
 1. **`startTime` am Event ist oft nicht gemeint:** Neue Events bekommen als Vorgabe die aktuelle volle Stunde. Wer sie nicht
@@ -681,9 +693,7 @@ und der Plan ohne Netz lesbar bleibt.
 2. **Auswege in der Vergangenheit** („früher anfangen ab 15:46“, obwohl es 17:00 Uhr ist) filtert `findeAuswege` nicht; das muss
    die Ansicht tun (PR 4).
 3. **Ablaufprofile der Wildmenü-Gerichte** vor PR 3 bestätigen (Rest aus Paket 6), sonst rechnet der erste Plan mit Schätzungen.
-4. **24 Stunden sind für „am Vortag kochen“ knapp** (Entscheidung des Eigentümers offen): Essen um 20 Uhr heißt, der Rotkohl
-   darf erst ab etwa 20 Uhr am Vortag fertig sein. Vorkochen am Nachmittag und ein Dessert nach 22 Uhr gehen damit nicht.
-   Mit 36 Stunden ginge beides (nachgerechnet). Es ist eine Zahl, `vorherMinuten` in `regeln.js`.
+4. ~~24 Stunden sind für „am Vortag kochen“ knapp.~~ Entschieden: 36 Stunden, mit Rohem 24 (PR 2b).
 5. **Dasselbe Rezept als Gericht und verlinkt** (die Sauce steht auch einzeln im Menü) rechnet der Planer zweimal.
 6. **Portionen verlinkter Rezepte** gibt der Aufrufer vor (PR 3), wie `linkedPortionCounts` in `MenuDetail.js`.
 7. **Auswege beim vollen Festmenü mit verlinkten Rezepten:** Die kurze Suche findet keinen, obwohl „zu zweit und Hauptgang eine

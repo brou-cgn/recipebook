@@ -42,3 +42,34 @@ export function sicherheitsGrenzen(abschnitte) {
   }
   return grenzen;
 }
+
+const ROH_GEFAEHRLICH = ['gefluegel', 'hackfleisch', 'fisch', 'ei'];
+
+/**
+ * Steckt im Ergebnis eines Abschnitts etwas Rohes, das auch im Kühlschrank nicht lange hält? Nur für den Planer:
+ * Vorgekochtes darf länger vorher fertig sein. `ei` steht im Profil nur für rohes oder kaum gestocktes Ei; Hack,
+ * Geflügel und Fisch gelten als roh, bis ein Abschnitt, der sie nennt oder verarbeitet, auf ein heißes Gerät kommt.
+ * @param {Array<{id: string, geraet: string, nach: string[], empfindlich?: string[]}>} abschnitte
+ * @returns {Object<string, boolean>} je id
+ */
+export function rohIstDrin(abschnitte) {
+  const nachId = new Map(abschnitte.map((abschnitt) => [abschnitt.id, abschnitt]));
+  const fertig = new Map();
+  const stand = (abschnitt) => {
+    if (fertig.has(abschnitt.id)) return fertig.get(abschnitt.id);
+    fertig.set(abschnitt.id, { roh: new Set(), gegart: new Set() }); // Schutz vor Schleifen
+    const vorher = (abschnitt.nach || []).filter((id) => nachId.has(id)).map((id) => stand(nachId.get(id)));
+    const roh = new Set(vorher.flatMap((x) => [...x.roh]));
+    const gegart = new Set(vorher.flatMap((x) => [...x.gegart]));
+    const eigene = (abschnitt.empfindlich || []).filter((gruppe) => ROH_GEFAEHRLICH.includes(gruppe));
+    if (HEISSE_GERAETE.includes(abschnitt.geraet)) {
+      for (const gruppe of [...roh, ...eigene]) gegart.add(gruppe);
+      roh.clear();
+    }
+    for (const gruppe of eigene) if (gruppe === 'ei' || !gegart.has(gruppe)) roh.add(gruppe);
+    const ergebnis = { roh, gegart };
+    fertig.set(abschnitt.id, ergebnis);
+    return ergebnis;
+  };
+  return Object.fromEntries(abschnitte.map((abschnitt) => [abschnitt.id, stand(abschnitt).roh.size > 0]));
+}
