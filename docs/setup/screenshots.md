@@ -75,7 +75,9 @@ das Formular kennzeichnet es, nach dem Speichern schreibt die Ausgabe, was in `i
 `festtafel-collage-umschalten` (`mitMenueCollage`, Tech-Check P38): Das Menü bekommt zwei erfundene
 Storage-Adressen, deren Bilder `page.route` liefert, das dunkle erst nach 2,5 s. Der zweite Bildschirm
 stellt das Erscheinungsbild auf „Automatisch“, öffnet die Festtafel hell, schaltet das System mit
-`emulateMedia` auf dunkel und fotografiert 300 ms danach: Die Kachel muss dann schon dunkel sein. Fehlt ein Bild, steht der Grund in der
+`emulateMedia` auf dunkel und fotografiert 300 ms danach: Die Kachel muss dann schon dunkel sein. Die Einkaufsliste mit Vorrat zeigen
+die Bildschirme `einkaufsliste-vorrat-…` (`mitEinkaufsliste`): Die Linsensuppe bekommt dafür Zutaten mit IDs, der Vorrat des
+Testkontos wird vorher und nachher gelöscht. Fehlt ein Bild, steht der Grund in der
 Ausgabe und oben in der `index.html`; die übrigen Bilder entstehen trotzdem.
 
 ## Grenzen

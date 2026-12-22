@@ -149,6 +149,47 @@
   color: #aaa;
 }
 
+/* Vier Klassen, weil darkMode.css die Zeilen mit drei färbt */
+.shopping-list-modal .shopping-list-items .shopping-list-item.shopping-list-item--geholt {
+  background: var(--color-vorrat-flaeche);
+  border-color: var(--color-vorrat-chip-linie);
+  /* Abstand zur Meldung, wenn die Zeile gerade so ins Bild rollt */
+  scroll-margin-block: 0.75rem;
+}
+
+.shopping-list-item .shopping-list-item-grund {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-vorrat-akzent);
+}
+
+/* Meldung im Fenster statt am Bildschirmrand: Dort läge sie auf der Fußzeile */
+.shopping-list-meldung {
+  flex-shrink: 0;
+  padding: 0 0.75rem 0.6rem;
+}
+
+.shopping-list-meldung .undo-snackbar {
+  position: static;
+  transform: none;
+  animation: none;
+  max-width: none;
+  box-shadow: none;
+}
+
+.shopping-list-meldung .undo-snackbar-message {
+  flex: 1;
+}
+
+.shopping-list-modal .shopping-list-fehler {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0.6rem 1.5rem;
+  font-size: 0.85rem;
+  color: var(--color-bad-text);
+}
+
 .shopping-list-edit-input {
   flex: 1;
   font-size: 0.95rem;

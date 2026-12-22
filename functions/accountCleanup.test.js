@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {deleteCookDatesOfUser, deleteNonPublicRecipesOfUser, isPublicRecipe} = require('./accountCleanup');
+const {
+  deleteCookDatesOfUser, deleteVorratOfUser, deleteNonPublicRecipesOfUser, isPublicRecipe,
+} = require('./accountCleanup');
 
 const makeDb = (seed) => {
   const store = new Map(Object.entries(seed));
@@ -18,7 +20,10 @@ const makeDb = (seed) => {
         }),
       }),
     }),
-    doc: (path) => ({get: async () => ({exists: store.has(path), data: () => store.get(path)})}),
+    doc: (path) => ({
+      get: async () => ({exists: store.has(path), data: () => store.get(path)}),
+      delete: async () => store.delete(path),
+    }),
     recursiveDelete: async (ref) => {
       [...store.keys()].filter((p) => p === ref.path || p.startsWith(`${ref.path}/`)).forEach((p) => store.delete(p));
     },
@@ -45,6 +50,15 @@ test('ungültige UID: nichts gelöscht', async () => {
   assert.equal(await deleteCookDatesOfUser(db, ''), 0);
   assert.equal(await deleteCookDatesOfUser(db, 'a/b'), 0);
   assert.equal(db.store.size, 1);
+});
+
+test('löscht nur den Vorrat des Mitglieds, ungültige UID löscht nichts', async () => {
+  const db = makeDb({'vorrat/anna': {zutaten: ['salz']}, 'vorrat/ben': {zutaten: ['zucker']}});
+  await deleteVorratOfUser(db, 'a/b');
+  await deleteVorratOfUser(db, '');
+  assert.equal(db.store.size, 2);
+  await deleteVorratOfUser(db, 'anna');
+  assert.deepEqual([...db.store.keys()], ['vorrat/ben']);
 });
 
 test('große Mengen in Batches bis 400', async () => {

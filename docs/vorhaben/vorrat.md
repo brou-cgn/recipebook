@@ -1,7 +1,7 @@
 # Vorhaben: Vorrat abziehen (Einkaufsliste)
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 22.12.2026 (Paket 8, PR 1 umgesetzt).
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 22.12.2026 (Paket 8, PR 1 und 2 umgesetzt).
 
 **Ziel:** Was jemand immer da hat, steht nicht mehr auf der Einkaufsliste, ohne dass er oder sie Mengen pflegt.
 
@@ -14,8 +14,11 @@ Zeilen kürzer, und keine Zutat verschwindet still.
 fünf klickbare Zustände). Keine Mockups im Repo.
 
 **Code:** `src/utils/einkaufsliste.js` (Zutaten sammeln, Zeilen mit IDs rechnen), `src/utils/ingredientUtils.js`
-(Umrechnen und Zusammenfassen, nur Text), `src/components/ShoppingListModal.js` (Fenster). Die vier Wege zur Liste:
-`RecipeDetail.js`, `MenuDetail.js`, `GroupDetail.js` (Liste), `ConsumptionForm.js` (Event).
+(Umrechnen und Zusammenfassen, nur Text), `src/utils/vorrat.js` (Grundzutaten, welche Zeile wohin gehört),
+`src/hooks/useVorrat.js` und `src/utils/vorratFirestore.js` (Dokument `vorrat/{uid}`),
+`src/components/ShoppingListModal.js` (Fenster) mit `VorratFach.js` (Abschnitt) und `VorratAuswahl.js` (Frage und
+„Auswahl ändern“). Die vier Wege zur Liste: `RecipeDetail.js`, `MenuDetail.js`, `GroupDetail.js` (Liste),
+`ConsumptionForm.js` (Event). Den Vorrat zieht das Fenster nur mit `vorratVon` ab.
 
 ## Entschieden (22.12.2026)
 
@@ -30,20 +33,31 @@ fünf klickbare Zustände). Keine Mockups im Repo.
 | Bring! | Bekommt nur, was auf der Liste steht und nicht abgehakt ist. |
 | Event | „Einkauf & Verbrauch“ zieht keinen Vorrat ab: Dort sind die Mengen groß, und eine fehlende Zutat fällt erst am Abend auf. |
 | Erledigt | Eine Liste ist erledigt, wenn alles abgehakt ist oder jemand „Zurücksetzen“ tippt. Haken gelten je Person auf allen Geräten. |
-| Große Mengen | Keine Sonderregel. Der Vorschlag „Mehl und Zucker ab 500 g bleiben auf der Liste“ (16 Rezeptzeilen im Bestand) ist eine Mengenregel und braucht ein ausdrückliches Ja des Eigentümers. |
+| Große Mengen | Mehl und Zucker (Weizenmehl, Zucker, brauner Zucker, Puderzucker) bleiben ab 500 g auf der Liste, mit dem Vermerk „große Menge“. Ausdrückliches Ja des Eigentümers, obwohl es eine Mengenregel ist. Gezählt wird je Zutat über die ganze Liste, nach Portionen und Umrechnung; bei einem Bereich gilt die obere Grenze. Zeilen ohne Gewicht in g oder kg zählen nicht mit. |
+| „Nicht jetzt“ | Gilt als Antwort (leere Auswahl): Die App fragt nicht bei jeder Liste erneut, „Auswahl ändern“ bleibt im Abschnitt erreichbar. Nur Schließen ohne Antwort fragt beim nächsten Mal wieder. |
+| Geteilte Ansicht, Gäste | Kein Vorrat, die Liste bleibt vollständig. |
+| Bearbeitete Zeile | Wer den Text einer Zeile ändert, behält sie auf der Liste: Danach ist nicht mehr sicher, dass die ID noch passt. |
 | Arbeitsweise | Drei PRs, nur öffnen, nicht mergen: Ein Merge geht sofort live. |
 
 ## Stand der Umsetzung
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| 1 | ID läuft auf allen vier Wegen bis zur Liste mit, Ausgabe unverändert | umgesetzt 22.12.2026, Branch `claude/dreamy-fermi-s8q2wn` |
-| 2 | Vorrat speichern, 15 Grundzutaten vorschlagen, Bring! bekommt nur den Rest | offen |
+| 1 | ID läuft auf allen vier Wegen bis zur Liste mit, Ausgabe unverändert | PR #3930 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn`) |
+| 2 | Vorrat speichern, 15 Grundzutaten vorschlagen, Bring! bekommt nur den Rest, 500-g-Regel | umgesetzt 22.12.2026, Branch `claude/dreamy-fermi-s8q2wn-2` (baut auf PR 1 auf) |
 | 3 | Haken merken, bis die Liste erledigt ist oder sich das Menü ändert | offen |
 
 **Vergleich vorher/nachher (PR 1):** `src/components/Einkaufsliste.wege.test.js` öffnet die Liste auf allen vier Wegen
 und vergleicht sie mit den Zeilen, die der Code vor dem Umbau (main `e6fa7c6`) ausgegeben hat. Wer die Ausgabe
 absichtlich ändert, passt die erwarteten Zeilen dort an.
+
+**Abnahme (PR 2):** Testmenü 46 → 34 Zeilen, die übrigen 12 stehen im Abschnitt; jede Zeile steht an genau einem Ort
+(`src/utils/vorrat.test.js`, `ShoppingListModal.vorrat.test.js`, `Einkaufsliste.wege.test.js`). Sichtprüfung im Browser
+gegen die Emulatoren mit den echten Regeln: `scripts/screenshots/run.sh --only einkaufsliste-vorrat-frage,…-zu,…-offen,…-zurueckgeholt`.
+Nicht am echten Handy geprüft.
+
+**Beim Merge von PR 2** gehen auch neue `firestore.rules` und eine geänderte Cloud Function live (`syncPublicProfile` löscht
+`vorrat/{uid}` mit dem Konto).
 
 ## Zahlen (BigQuery-Export, 22.12.2026, 282 Rezepte)
 
@@ -53,6 +67,8 @@ absichtlich ändert, passt die erwarteten Zeilen dort an.
 
 ## Offene Punkte
 
+- Der Vorrat lässt sich nur aus den 15 Grundzutaten zusammenstellen. Weitere Zutaten (Butter, Reis, Eier) brauchen eine
+  Suche; Datenmodell und Regeln lassen sie schon zu (bis 200 IDs), und „Auswahl ändern“ behält sie.
 - Weg „Liste“: Verweise auf andere Rezepte stehen als roher Text (`#recipe:…`) in der Liste, ihre Zutaten fehlen. Vorher
   schon so; PR 1 ändert die Ausgabe absichtlich nicht. Eigener Fix.
 - Verweise in verlinkten Rezepten (zweite Ebene) werden übersprungen (im Bestand ein Fall: Marillenpunsch mit Glühwein),

@@ -7,17 +7,30 @@ import './ShoppingListModal.css';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import Button from './Button';
+import UndoSnackbar from './UndoSnackbar';
+import VorratFach from './VorratFach';
+import VorratAuswahl from './VorratAuswahl';
+import useVorrat from '../hooks/useVorrat';
+import useUndoableDelete from '../hooks/useUndoableDelete';
+import { ordneNachVorrat } from '../utils/vorrat';
 import { useTexte } from '../contexts/SpracheContext';
 import einkaufslisteTexte from '../i18n/texte/einkaufsliste';
 import allgemeinTexte from '../i18n/texte/allgemein';
+import vorratTexte from '../i18n/texte/vorrat';
 
 // Produktname, in allen Sprachen gleich
 const BRING = 'Bring!';
 
-function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnableSharing, hideBringButton, bringButtonIcon, accentTheme }) {
+/**
+ * Einkaufsliste als Dialog. Mit `vorratVon` (ID der angemeldeten Person) zieht sie deren Vorrat ab (Vorhaben
+ * docs/vorhaben/vorrat.md): Was dazugehört, steht unten im Abschnitt „Habe ich immer da“ statt auf der Liste und
+ * geht nicht an Bring!. Ohne `vorratVon` (Gast, geteilte Ansicht, Event) bleibt die Liste vollständig.
+ */
+function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnableSharing, hideBringButton, bringButtonIcon, accentTheme, vorratVon = null }) {
   const [closing, onClose] = useFadeOutClose(onCloseProp);
   const t = useTexte(einkaufslisteTexte);
   const tAllgemein = useTexte(allgemeinTexte);
+  const tVorrat = useTexte(vorratTexte);
   useModalScrollLock();
   const [listItems, setListItems] = useState(() =>
     items.map((item, index) => ({
@@ -27,6 +40,14 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState('');
   const [bringLoading, setBringLoading] = useState(false);
+  const vorrat = useVorrat(vorratVon);
+  // Zeilen aus dem Vorrat, die jemand für dieses Mal auf die Liste geholt hat
+  const [geholt, setGeholt] = useState([]);
+  const [auswahlOffen, setAuswahlOffen] = useState(false);
+  const [speicherfehler, setSpeicherfehler] = useState(false);
+  const { banners: meldungen, scheduleDelete: melde, undoDelete: nimmZurueck } = useUndoableDelete();
+  const zuletztGeholt = geholt[geholt.length - 1];
+  const zuletztGeholtRef = useRef(null);
   const closeButtonRef = useRef(null);
   const bringWordRulesRef = useRef(null);
 
@@ -52,6 +73,8 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
       if (e.key === 'Escape') {
         if (editingId !== null) {
           setEditingId(null);
+        } else if (auswahlOffen) {
+          setAuswahlOffen(false);
         } else {
           onClose();
         }
@@ -59,7 +82,35 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, editingId]);
+  }, [onClose, editingId, auswahlOffen]);
+
+  useEffect(() => {
+    zuletztGeholtRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [zuletztGeholt]);
+
+  const platz = vorrat.status === 'bereit' ? ordneNachVorrat(listItems, vorrat.zutaten) : [];
+  // Eine Zeile, die gerade bearbeitet wird, bleibt stehen, auch wenn der Vorrat erst jetzt geladen ist
+  const imVorrat = listItems.filter((item, i) => platz[i] === 'da' && !geholt.includes(item.id) && item.id !== editingId);
+  const zuKaufen = listItems.filter((item) => !imVorrat.includes(item));
+  const zeigeVorrat = vorrat.status !== 'aus' && listItems.length > 0;
+  const zeigeAuswahl = zeigeVorrat && (vorrat.status === 'ungefragt' || auswahlOffen);
+  const meldung = meldungen[meldungen.length - 1];
+
+  const hole = (zeile) => {
+    setGeholt((prev) => [...prev, zeile.id]);
+    melde({
+      key: String(zeile.id),
+      message: tVorrat('stehtAufDerListe', { name: zeile.text }),
+      onConfirm: () => {},
+      onUndo: () => setGeholt((prev) => prev.filter((id) => id !== zeile.id)),
+    });
+  };
+
+  const speichereAuswahl = async (zutaten) => {
+    setAuswahlOffen(false);
+    setSpeicherfehler(false);
+    if (!await vorrat.speichere(zutaten)) setSpeicherfehler(true);
+  };
 
   const toggleChecked = (id) => {
     setListItems(prev =>
@@ -72,11 +123,14 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
     setEditText(currentText);
   };
 
+  // Nach einer Änderung weiß niemand mehr, ob der Text noch zur Zutat passt: Die Zeile bleibt auf der Liste
+  const mitBearbeitung = (zeilen) => zeilen.map((item) => (
+    item.id === editingId && item.text !== editText ? { ...item, ...zeileOhneID(editText) } : item
+  ));
+
   const saveEdit = () => {
     if (editingId === null) return;
-    setListItems(prev =>
-      prev.map(item => item.id === editingId ? { ...item, text: editText } : item)
-    );
+    setListItems(mitBearbeitung);
     setEditingId(null);
   };
 
@@ -84,18 +138,15 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
     setEditingId(null);
   };
 
-  const checkedCount = listItems.filter(i => i.checked).length;
+  const checkedCount = zuKaufen.filter(i => i.checked).length;
   const isBringIconImage = isBase64Image(bringButtonIcon);
 
   const handleBringExport = async () => {
     // Flush any open inline edit before exporting
-    let currentItems = listItems;
+    let currentItems = zuKaufen;
     if (editingId !== null) {
-      currentItems = listItems.map(item =>
-        item.id === editingId ? { ...item, text: editText } : item
-      );
-      setListItems(currentItems);
-      setEditingId(null);
+      currentItems = mitBearbeitung(zuKaufen);
+      saveEdit();
     }
 
     setBringLoading(true);
@@ -108,7 +159,8 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
         alert(t('teilenNoetig'));
         return;
       }
-      // Only export unchecked (open) items. The items in listItems are already
+      // Only export unchecked (open) items that are on the list, not what the person
+      // always has at home (imVorrat). The items are already
       // plain ingredient strings (recipe links are resolved by the frontend
       // before they are passed to this modal as the `items` prop). Each item is
       // reformatted for Bring!: mixed numbers ("3 1/2 kg Zucker") are rewritten
@@ -173,12 +225,16 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
         )}
 
         <div className="shopping-list-body">
-          {listItems.length === 0 ? (
-            <p className="shopping-list-empty">{t('keineZutaten')}</p>
+          {zuKaufen.length === 0 ? (
+            <p className="shopping-list-empty">{imVorrat.length > 0 ? tVorrat('allesDa') : t('keineZutaten')}</p>
           ) : (
             <ul className="shopping-list-items">
-              {listItems.map((item) => (
-                <li key={item.id} className={`shopping-list-item${item.checked ? ' checked' : ''}`}>
+              {zuKaufen.map((item) => (
+                <li
+                  key={item.id}
+                  ref={item.id === zuletztGeholt ? zuletztGeholtRef : undefined}
+                  className={`shopping-list-item${item.checked ? ' checked' : ''}${geholt.includes(item.id) ? ' shopping-list-item--geholt' : ''}`}
+                >
                   <input
                     type="checkbox"
                     checked={item.checked}
@@ -207,6 +263,12 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
                       {item.text}
                     </span>
                   )}
+                  {geholt.includes(item.id) && (
+                    <span className="shopping-list-item-grund">{tVorrat('diesmalKaufen')}</span>
+                  )}
+                  {platz[item.id] === 'gross' && (
+                    <span className="shopping-list-item-grund">{tVorrat('grosseMenge')}</span>
+                  )}
                   {editingId !== item.id && (
                     <button
                       className="shopping-list-edit-btn"
@@ -224,9 +286,34 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
           )}
         </div>
 
-        <div className="shopping-list-footer">
+        {meldung && (
+          <div className="shopping-list-meldung">
+            <UndoSnackbar key={meldung.id} message={meldung.message} onUndo={() => nimmZurueck(meldung.id)} />
+          </div>
+        )}
+        {speicherfehler && (
+          <p className="shopping-list-fehler" role="alert">{tVorrat('speicherfehler')}</p>
+        )}
+
+        {zeigeVorrat && (zeigeAuswahl ? (
+          <VorratAuswahl
+            vorrat={vorrat.status === 'bereit' ? vorrat.zutaten : null}
+            onUebernehmen={speichereAuswahl}
+            onAbbrechen={() => (vorrat.status === 'ungefragt' ? speichereAuswahl([]) : setAuswahlOffen(false))}
+          />
+        ) : (
+          <VorratFach
+            status={vorrat.status}
+            zeilen={imVorrat}
+            leererVorrat={vorrat.zutaten.length === 0}
+            onHole={hole}
+            onAuswahlAendern={() => setAuswahlOffen(true)}
+          />
+        ))}
+
+        {!zeigeAuswahl && <div className="shopping-list-footer">
           <span className="shopping-list-count">
-            {t('erledigt', { erledigt: checkedCount, gesamt: listItems.length })}
+            {t('erledigt', { erledigt: checkedCount, gesamt: zuKaufen.length })}
           </span>
           <Button
             variant="ghost"
@@ -238,7 +325,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
           {!hideBringButton && <button
             className={`shopping-list-bring-btn${isBringIconImage ? ' shopping-list-bring-btn--image' : ''}`}
             onClick={handleBringExport}
-            disabled={bringLoading || listItems.length === 0}
+            disabled={bringLoading || zuKaufen.length === 0}
             title={t('anBring')}
           >
             {bringLoading ? '…' : (
@@ -247,7 +334,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
                 : (bringButtonIcon || 'Bring') + ' Bring!'
             )}
           </button>}
-        </div>
+        </div>}
       </div>
     </div>
   );
