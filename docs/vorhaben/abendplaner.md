@@ -16,7 +16,7 @@ Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Pa
 Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: Puffer, Auswege, zwei Testmenüs,
 PR #3926 gemergt; Paket 6, PR 4: Testsatz festgelegt (15 Rezepte aus zwei Menüs und der gekürzte Rehrücken), PR #3925
 gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927 (offen, noch nicht
-gemergt); Paket 7, PR 3: Grill und Pizzaofen im Planer: Branch `claude/planer-grill-pizzaofen` (noch kein PR)).
+gemergt); Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -528,7 +528,7 @@ nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, mus
 |---|---|---|
 | Paket 7, PR 1 | `src/utils/ablauf/` (Regeln, Modell, Suche, Begründung, Planer, Prüfer, Testmenü Wild), `src/utils/ablaufprofil/sicherheit.js` mit Vergleich in `konsistenz.test.js`, Tests | PR #3924 gemergt (6ec8e19), Deploy-Lauf 2287 erfolgreich |
 | Paket 7, PR 2 | Puffer (`gibPuffer` in `planer.js`), „vorher zubereiten“ (`vorher` am Gericht), Auswege (`auswege.js`, Einstieg `findeAuswege`), zwei weitere Testmenüs | PR #3926 gemergt 22.12.2026 (Merge 0bcafde), Deploy-Lauf 2288 erfolgreich |
-| Paket 7, PR 3 | Grill und Pizzaofen als eigene Geräte in Regeln, Suche, Begründung und Prüfer; Testmenüs Lachs und Pizza darauf umgestellt; Zufallsmenüs mit Grill- und Pizzagerichten; baut auf PR #3927 auf | Branch `claude/planer-grill-pizzaofen`, noch kein PR |
+| Paket 7, PR 3 | Grill und Pizzaofen als eigene Geräte in Regeln, Suche, Begründung und Prüfer; Testmenüs Lachs und Pizza darauf umgestellt; Zufallsmenüs mit Grill- und Pizzagerichten; baut auf PR #3927 auf | PR #3928 (offen, noch nicht gemergt; Branch `claude/planer-grill-pizzaofen`; erst nach #3927 mergen) |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
 
