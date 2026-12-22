@@ -80,8 +80,8 @@ function aufstehen(schritte, gaenge) {
 }
 
 /**
- * Teilt die Schritte in Blöcke: Ein neuer beginnt nach jedem Servieren, an jedem neuen Tag vor dem Essen und nach
- * einer Stunde ohne Handgriff.
+ * Teilt die Schritte in Blöcke: Ein neuer beginnt nach jedem Servieren, an jedem neuen Tag vor dem Essen, nach einer
+ * Stunde ohne Handgriff und dort, wo die Vorarbeit getan ist.
  * @returns {Array<{id: string, schritte: Array<object>, tag: number, von: number, arbeit: number, aufstehen: number,
  *   pause: number|null, gaenge: Array<{name: string, beginn: number, gerichte: Array<string>, erster: boolean}>}>}
  *   `gaenge` werden direkt nach dem Block serviert; `pause`: Minuten bis zum nächsten Block am selben Tag, wenn keiner folgt
@@ -89,6 +89,7 @@ function aufstehen(schritte, gaenge) {
 export function baueBloecke(plan) {
   const schritte = baueSchritte(plan);
   const gaenge = [...plan.gaenge].sort((a, b) => a.beginn - b.beginn).map((gang, i) => ({ ...gang, erster: i === 0 }));
+  const vorarbeitBis = plan.hinweise?.find(({ art }) => art === 'vorarbeit_fertig')?.bis;
   const bloecke = [];
   let frei = -Infinity;
   for (const schritt of schritte) {
@@ -97,7 +98,8 @@ export function baueBloecke(plan) {
     const neu = !block
       || gaenge.some(({ beginn }) => vorher.von < beginn && beginn <= schritt.von)
       || (tagVon(vorher.von) < 0 && tagVon(vorher.von) !== tagVon(schritt.von))
-      || schritt.von - frei >= PAUSE_AB_MINUTEN;
+      || schritt.von - frei >= PAUSE_AB_MINUTEN
+      || (vorher.von < vorarbeitBis && vorarbeitBis <= schritt.von);
     if (neu) bloecke.push({ schritte: [schritt] });
     else block.schritte.push(schritt);
     frei = Math.max(frei, beschaeftigtBis(schritt));

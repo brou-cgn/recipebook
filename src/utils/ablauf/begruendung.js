@@ -11,13 +11,70 @@ const REIHENFOLGE = ['herd', 'tisch', 'nacht', 'haende', 'grill', 'pizzaofen', '
 const KONFLIKTE_MAX = 3;
 // Weglassen macht die Aufgabe leichter; wird sie dabei zu schwer zu entscheiden, bleibt das Teil eben stehen.
 const KNOTEN_JE_VERSUCH = 300;
+const KNOTEN_JE_BLICK = 100;
 
-/** Alle Auswahlen, in denen nach einem Teil gesucht wird, der schon allein unmöglich ist, kleine zuerst. */
-const teile = (gerichte) => [
+/** Jedes Gericht allein und jedes mit einem zweiten */
+const kleineTeile = (gerichte) => [
   ...gerichte.map((nr) => [nr]),
   ...gerichte.flatMap((x, i) => gerichte.slice(i + 1).map((y) => [x, y])),
-  ...gerichte.map((nr) => gerichte.filter((x) => x !== nr)),
 ];
+/** Alle Auswahlen, in denen nach einem Teil gesucht wird, der schon allein unmöglich ist, kleine zuerst. */
+const teile = (gerichte) => [...kleineTeile(gerichte), ...gerichte.map((nr) => gerichte.filter((x) => x !== nr))];
+
+const gerichtNummern = (modell) => [...new Set(modell.abschnitte.filter((s) => s.gang !== null).map((s) => s.gerichtNr))];
+const verlinkteRezepte = (modell) => modell.gerichte.filter(({ gang }) => gang === null).map(({ daten }) => daten.id);
+
+/** Die Gerichte und von den verlinkten Rezepten die, die sie über ein noch vorhandenes brauchen */
+function gehoertZu(modell, { gerichte, verlinkt }) {
+  const dabei = modell.abschnitte.filter((s) => gerichte.includes(s.gerichtNr));
+  for (const s of dabei) {
+    for (const id of s.rezepte) {
+      if (verlinkt.includes(id) && !dabei.some((x) => x.gang === null && x.gericht === id)) dabei.push(...modell.abschnitte.filter((x) => x.gang === null && x.gericht === id));
+    }
+  }
+  const ids = new Set(dabei.map((s) => s.id));
+  return dabei.map((s) => ({ ...s, nach: s.nach.filter((id) => ids.has(id)) }));
+}
+
+/** So viele Griffe brauchen diese Abschnitte zusammen. */
+export const zaehleGriffe = (abschnitte) => abschnitte.reduce((summe, s) => summe + s.griffe.length, 0);
+
+/** Ist bewiesen, dass dieser Teil auch mit allen Ausnahmen nicht aufgeht? `griffe`: so viele hat das ganze Menü, wenn sie zählen sollen */
+function istUnmoeglich(modell, regeln, { ohne = [], tisch = modell.tisch, stumm = [], geduldig = [], ...wer }, { knotenMax = KNOTEN_JE_VERSUCH, griffe = 0 } = {}) {
+  const abschnitte = gehoertZu(modell, wer);
+  const ergebnis = sucheAblauf({ ...modell, abschnitte, tisch }, regeln, {
+    folie: new Set(abschnitte.filter((s) => s.folieMoeglich).map((s) => s.id)),
+    locker: new Set(abschnitte.map((s) => s.id)),
+    ohne: new Set(ohne),
+    stumm: new Set(stumm),
+    geduldig: new Set(geduldig),
+    fremdeGriffe: Math.max(0, griffe - zaehleGriffe(abschnitte)),
+    knotenMax,
+  });
+  return !ergebnis.zeiten && ergebnis.bewiesen;
+}
+
+/**
+ * Schneller Blick vor der Suche: Meist scheitert ein Menü schon an einem Gericht oder an zweien. Das zeigt sich in
+ * Millisekunden, am ganzen Menü dauert es Sekunden.
+ *
+ * @param {object} modell - aus baueModell
+ * @param {object} regeln
+ * @param {number} griffe - so viele Griffe hat das ganze Menü höchstens
+ * @returns {?{gerichte: number[], sicher: boolean}} Nummern der Gerichte, die zusammen nicht gehen. `sicher`: Auch die
+ *   übrigen Gerichte können nicht helfen. Das tun sie selten: Ihre Griffe verlängern eine Arbeit, deren Ergebnis sonst
+ *   zu lange wartet, oder ihr Ofen ist nachts schon heiß.
+ */
+export function findeUnmoeglichenTeil(modell, regeln, griffe) {
+  const verlinkt = verlinkteRezepte(modell);
+  let verdacht = null;
+  for (const gerichte of kleineTeile(gerichtNummern(modell))) {
+    if (!istUnmoeglich(modell, regeln, { gerichte, verlinkt }, { knotenMax: KNOTEN_JE_BLICK })) continue;
+    if (istUnmoeglich(modell, regeln, { gerichte, verlinkt, ohne: ['nacht'] }, { knotenMax: KNOTEN_JE_BLICK, griffe })) return { gerichte, sicher: true };
+    verdacht ??= { gerichte, sicher: false };
+  }
+  return verdacht;
+}
 
 /**
  * Auch wenn die Suche für das ganze Menü zu keinem Urteil kam: Ist schon ein Teil unmöglich, ist es das Menü auch.
@@ -25,6 +82,7 @@ const teile = (gerichte) => [
  * @param {object} modell - aus baueModell
  * @param {object} regeln
  * @param {boolean} bewiesen - die Suche hat schon gezeigt, dass das ganze Menü keinen Plan hat
+ * @param {?number[]} [teil] - Gerichte aus findeUnmoeglichenTeil
  * @returns {Array<{regeln: string[], tisch: string[], gerichte: Array<{gang: string, gericht: string}>,
  *   verlinkt: string[], abschnitte: Array<{gang: ?string, gericht: string, abschnitt: string}>}>}
  *   Bis zu drei Gründe, die nichts miteinander zu tun haben. Ohne `regeln` widersprechen sich die Zeiten im Profil
@@ -32,39 +90,19 @@ const teile = (gerichte) => [
  *   `gerichte` nennt nur Gerichte des Menüs, `verlinkt` die verlinkten Rezepte, ohne die es aufginge; ihre
  *   Abschnitte haben `gang` null.
  */
-export function begruende(modell, regeln, bewiesen) {
-  const folie = new Set(modell.abschnitte.filter((s) => s.folieMoeglich).map((s) => s.id));
-  const locker = new Set(modell.abschnitte.map((s) => s.id));
-  /** Die Gerichte und von den verlinkten Rezepten die, die sie über ein noch vorhandenes brauchen */
-  const gehoertZu = ({ gerichte, verlinkt }) => {
-    const dabei = modell.abschnitte.filter((s) => gerichte.includes(s.gerichtNr));
-    for (const s of dabei) {
-      for (const id of s.rezepte) {
-        if (verlinkt.includes(id) && !dabei.some((x) => x.gang === null && x.gericht === id)) dabei.push(...modell.abschnitte.filter((x) => x.gang === null && x.gericht === id));
-      }
-    }
-    const ids = new Set(dabei.map((s) => s.id));
-    return dabei.map((s) => ({ ...s, nach: s.nach.filter((id) => ids.has(id)) }));
-  };
-  const unmoeglich = ({ ohne, tisch, stumm, geduldig, ...wer }) => {
-    const teil = { ...modell, abschnitte: gehoertZu(wer), tisch };
-    const ergebnis = sucheAblauf(teil, regeln, {
-      folie, locker, ohne: new Set(ohne), stumm: new Set(stumm), geduldig: new Set(geduldig), knotenMax: KNOTEN_JE_VERSUCH,
-    });
-    return !ergebnis.zeiten && ergebnis.bewiesen;
-  };
+export function begruende(modell, regeln, bewiesen, teil = null) {
+  const unmoeglich = (stand) => istUnmoeglich(modell, regeln, stand);
 
   // Ein Gerät, das niemand benutzt, kann nicht schuld sein, und der Vortag nur, wenn er verlangt ist.
   const ungenutzt = Object.keys(PLATZ_REGEL).filter((geraet) => !modell.abschnitte.some((s) => s.geraet === geraet));
   if (!modell.abschnitte.some((s) => s.spaetestens !== null)) ungenutzt.push('vortag');
   const konflikte = [];
-  let uebrig = [...new Set(modell.abschnitte.filter((s) => s.gang !== null).map((s) => s.gerichtNr))];
-  let verlinkt = modell.gerichte.filter(({ gang }) => gang === null).map(({ daten }) => daten.id);
+  let uebrig = gerichtNummern(modell);
+  let verlinkt = verlinkteRezepte(modell);
   while (uebrig.length > 0 && konflikte.length < KONFLIKTE_MAX) {
     const alles = { verlinkt, ohne: ungenutzt, tisch: modell.tisch, stumm: [], geduldig: [] };
-    const auswahl = (bewiesen && konflikte.length === 0) || unmoeglich({ ...alles, gerichte: uebrig })
-      ? uebrig
-      : teile(uebrig).find((gerichte) => unmoeglich({ ...alles, gerichte }));
+    const schonKlar = konflikte.length === 0 && (teil ?? (bewiesen ? uebrig : null));
+    const auswahl = schonKlar || [uebrig, ...teile(uebrig)].find((gerichte) => unmoeglich({ ...alles, gerichte }));
     if (!auswahl) break;
     let stand = { ...alles, gerichte: auswahl };
     const versuche = (kleiner) => {
@@ -74,7 +112,7 @@ export function begruende(modell, regeln, bewiesen) {
     for (const id of stand.verlinkt) versuche({ ...stand, verlinkt: stand.verlinkt.filter((x) => x !== id) });
     for (const regel of REIHENFOLGE) if (!ungenutzt.includes(regel)) versuche({ ...stand, ohne: [...stand.ohne, regel] });
     if (!stand.ohne.includes('tisch')) for (const zeit of modell.tisch) versuche({ ...stand, tisch: stand.tisch.filter((x) => x !== zeit) });
-    const beteiligt = gehoertZu(stand);
+    const beteiligt = gehoertZu(modell, stand);
     // Welche Abschnitte gehören dazu? Bei einem Widerspruch im Profil zählt, was nicht warten kann, sonst Hände und Geräte.
     const merkmal = stand.ohne.length === REIHENFOLGE.length ? 'geduldig' : 'stumm';
     for (const s of beteiligt) versuche({ ...stand, [merkmal]: [...stand[merkmal], s.id] });

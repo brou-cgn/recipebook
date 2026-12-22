@@ -5,7 +5,7 @@
  */
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
 import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
-import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, regelnMit, stufeVon, wartetGekuehlt } from './regeln';
+import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, istVorarbeit, regelnMit, stufeVon, wartetGekuehlt } from './regeln';
 
 const ueberlappt = (a, b) => a.von < b.bis && b.von < a.bis;
 const summe = (liste, wert) => liste.reduce((zahl, eintrag) => zahl + wert(eintrag), 0);
@@ -150,6 +150,16 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
 
     const { ersatz } = x.zeile;
     if (ersatz && (ersatz !== 'folie' || x.profil.geraet !== 'ofen' || x.profil.grad !== null || !gemeldet('folie', x))) melde('ersatz', x);
+  }
+
+  // --- Vorarbeit: Ein Wunsch, keine Pflicht. Sagt der Plan aber, dass sie vor dem Essen getan ist, muss das stimmen ---
+  const vorarbeitBis = Math.min(...gaenge.map((gang) => gang.beginn)) - regeln.vorarbeitFertigMinuten;
+  for (const { bis } of hinweise.filter(({ art }) => art === 'vorarbeit_fertig')) {
+    if (bis !== vorarbeitBis) melde('vorarbeit');
+    for (const x of soll) {
+      const getan = bindet(x) ? x.frei : x.zeile.von + regeln.griffMinuten;
+      if (!stufeVon(x.profil) || (istVorarbeit(x.profil) && getan > vorarbeitBis)) melde('vorarbeit', x);
+    }
   }
 
   // --- Griffe: genau die nötigen, genau am Anfang und am Ende ---

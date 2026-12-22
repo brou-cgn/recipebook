@@ -23,7 +23,7 @@ PR #3934 gemergt; Paket 6, Formfehler bereinigen statt verwerfen (Regelstand 2):
 Paket 10, PR 3: Knopf „Ablauf planen“ und Ansicht: PR #3937 gemergt; Paket 6, Wartestufen, PR 1: Planer und Prüfer
 verstehen die Stufen: PR #3941 gemergt; Paket 6, Wartestufen, PR 2: Schema, Prompt, Prüfung und „Stufen ergänzen“:
 PR #3942 gemergt; Paket 6, Wartestufen, PR 2b: Die KI nennt, was daliegt, der Code leitet die Stufe ab:
-PR #3943 (offen, noch nicht gemergt)).
+PR #3943 gemergt; Paket 6, Wartestufen, „Vorarbeit fertig“ und Rechenzeit: PR #3944 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -558,7 +558,7 @@ sagen; deshalb kommt der Planer vor dem Prompt. Nach dem Deploy von PR 2 zuerst 
 | Aufwärmen | Die KI sagt nur ja oder nein, ob etwas heiß weiter muss (`heissWeiter`). Hat es gekühlt gewartet, plant der Planer 10 Minuten Herd ein. |
 | Kein Lebensmittel | „Grill einrichten“ ist `kurz`, „Form fetten“ `haltbar`. |
 | Gruppe `fleisch` | Rohes Rind, Schwein, Kalb, Lamm und Wild (PR 2). Räucherlachs, Räuchermakrele und Sardellen gelten nicht als roh gegessen (PR 2). |
-| „Vorarbeit fertig“ („Um das Dinner herum nur noch die finalen Schritte“) | Weiche Regel, eigener PR nach PR 1: Was `kuehl`, `vortag` oder `haltbar` ist, ist 60 Minuten vor dem ersten Gang fertig. Geht das nicht auf, plant der Planer wie bisher. |
+| „Vorarbeit fertig“ („Um das Dinner herum nur noch die finalen Schritte“) | Weiche Regel, eigener PR nach PR 1: Was `kuehl`, `vortag` oder `haltbar` ist, ist 60 Minuten vor dem ersten Gang fertig. Geht das nicht auf, plant der Planer wie bisher. Auslegung des Umsetzers (22.12.2026): Handarbeit ist bis dahin samt Puffer getan; was allein läuft (schmoren, backen, kühlen), hat begonnen. Erster Gang ist die früheste Uhrzeit am Menü. Wird nur einmal serviert, gilt die Regel nicht, sonst käme ein Curry für eine Dreiviertelstunde in den Kühlschrank. Sie gilt ganz oder gar nicht, und eher fällt sie weg, als dass ihretwegen etwas in Folie ruht oder länger steht als im Profil. |
 
 **Zuordnung für die Abnahme** (geltender Teil der Profile vom 22.12.2026):
 
@@ -585,8 +585,8 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 |---|---|---|
 | Wartestufen, PR 1 | Planer, Prüfer und Begründung verstehen `stufe` und `heissWeiter`: Fristen, „kalt stellen“, Aufwärmen als eigener Schritt; Plan am Menü Version 2 | PR #3941 gemergt 22.12.2026 (Merge 4dc6648), Deploy-Lauf 2304 |
 | Wartestufen, PR 2 | Schema, Prompt, strenge Prüfung, Sicherheitsgrenzen, Gruppe `fleisch`, „Stufen ergänzen“ in der Diagnose (`ergaenzeAblaufStufen`) | PR #3942 gemergt 22.12.2026 (Merge 2b5677d), Deploy-Lauf 2305 |
-| Wartestufen, PR 2b | Die KI nennt, was daliegt, der Code leitet Stufe und Aufwärmen ab; strenger bei „ohne Kühlschrank“; gemessen | PR #3943 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
-| Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang; auf Wunsch des Eigentümers erst nach PR 2 | offen |
+| Wartestufen, PR 2b | Die KI nennt, was daliegt, der Code leitet Stufe und Aufwärmen ab; strenger bei „ohne Kühlschrank“; gemessen | PR #3943 gemergt 22.12.2026 (Merge c0ef194), Deploy-Lauf 2306 |
+| Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang; Satz über dem Plan und eigener Block; schnellere Suche; Fehler beim Aufwärmen behoben | PR #3944 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
 | Wartestufen, PR 3 | „Ablauf prüfen“ zeigt die Stufe und lässt sie ändern (`bestaetigeAblaufprofil`), Texte de/en/fr | offen |
 
 ### Umsetzungsnotiz Wartestufen, PR 1 (22.12.2026)
@@ -669,6 +669,41 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 - **Neu schätzen** (60 Rezepte, Prompt von vor den Wartestufen gegen den neuen): keine Antwort des neuen verworfen, 2.900/1.230 statt 1.800/1.030
   Tokens. Die Minuten bleiben gleich (Median des Verhältnisses 1,00).
 
+### Umsetzungsnotiz Wartestufen, „Vorarbeit fertig“ (22.12.2026)
+
+- **Was man sieht:** Über dem Plan steht „Bis 17:30 Uhr ist die Vorarbeit getan. Danach kommen nur noch die letzten Schritte.“, und dort beginnt
+  ein eigener Block. Der Satz kommt nur, wenn er stimmt und jeder Abschnitt eine Stufe hat; sonst wüsste niemand, was Vorarbeit ist. Bis alle
+  Rezepte Stufen haben, ändert sich für die meisten Menüs nichts.
+- **Wo was steht:** `vorarbeitFertigMinuten` (0 schaltet ab) und `istVorarbeit` in `regeln.js`, die Uhrzeit in `modell.js` (`vorarbeitBis`), ein
+  kurzer Versuch mit der Regel vor jeder Suche ohne sie in `planer.js` (`loese`), Hinweis `vorarbeit_fertig`. Der Prüfer rechnet die Uhrzeit selbst nach und
+  meldet `vorarbeit`, wenn der Satz nicht stimmt. `PLAN_VERSION` bleibt 2: Ältere App-Stände übergehen den Hinweis.
+- **Festmenü zu zweit** mit den Stufen der KI, 18:30, 19:30 und 21:45: Nach 17:30 Uhr bleibt keine Vorarbeit (vorher 74 Minuten), Handarbeit 106
+  statt 182 Minuten. Dafür beginnt es um 12:19 statt um 13:48. Eine Stunde davon kostet die Regel, eine halbe der Puffer, den der Plan jetzt
+  erstmals hat (156 Minuten). Wer später anfängt: bis 13:45 geht es mit der Regel auf, ab 14:00 plant er ohne sie. Allein bleibt es
+  bewiesen unmöglich (Offen, Punkt 2).
+- **Erfundene Menüs aus den echten Rezepten:** In gut 98 % geht die Regel auf. Handarbeit in der letzten Stunde vor dem ersten Gang und danach: bei zwei
+  Gängen 16 statt 51 Minuten, bei drei 21 statt 75. Der erste Handgriff rückt um 38 und 69 Minuten vor.
+- **Schnellere Absagen:** Meist scheitert ein Menü schon an einem Gericht oder an zweien. Das prüft der Planer jetzt zuerst (`findeUnmoeglichenTeil`),
+  statt am ganzen Menü zu suchen. Als Beweis zählt es nur, wenn die übrigen Gerichte nicht helfen können: Ihre Griffe verlängern
+  manchmal eine Arbeit, und dann passt eine Wartezeit, die sonst zu lang wäre. Zu zweit legt die Suche außerdem nicht mehr jede Dreiergruppe von
+  Arbeiten als eigene Frage an. Gemessen in Chromium, alter und neuer Code auf derselben Maschine:
+
+  | Menü | vorher | nachher | gebremst (6-fach) vorher | nachher |
+  |---|---|---|---|---|
+  | Festmenü zu zweit, Plan | 1,4 s | 0,3 s | 5,7 s | 3,0 s |
+  | Festmenü allein, Absage | 0,1 s | 0,1 s | 0,5 s | 0,5 s |
+  | drei Gänge, zäher Fall, Absage | 2,3 s | 0,02 s | 12,1 s | 0,1 s |
+  | sehr großes Menü, zäher Fall, Absage | 2,5 s | 0,1 s | 18,9 s | 0,8 s |
+
+- **Kein Plan ging verloren:** 2.367 Menüs mit altem und neuem Code: 18 Pläne mehr, keiner weniger. Eins davon, ein sehr großes, dauert deutlich
+  länger als vorher (1,1 auf 2,1 Sekunden in Node). Alle 267 Rezepte einzeln: 260 gehen auf, wie vorher.
+- **Fehler behoben, live seit PR 1:** Fiel ein unnötiges Aufwärmen weg, wurde die Minute dafür zu Puffer einer anderen Arbeit. Bei Teig mit rohem Ei
+  (darf nicht stehen) hielt der Prüfer den Plan dann auf, und die App sagte „geht nicht auf“, obwohl es ging: 6 von 1.107 Menüs. Jetzt bleibt
+  das Aufwärmen in diesem Fall stehen. Mit dem Endstand hält der Prüfer bei 2.422 Menüs keinen Plan mehr auf.
+- **Zu spät dran:** Reicht die Zeit nicht mehr, zeigt die Ansicht den spätesten Beginn, also den Plan ohne die Regel. Auch die Auswege rechnen ohne sie.
+- **Ansicht:** Ab drei Rezepten heißt ein Block „Vorarbeit für 8 Rezepte“ statt „…, … und 6 weitere vorbereiten“. Steht der Tag schon in der linken Spalte, heißt
+  die mittlere „Vor dem ersten Gang“. Die Testprofile der Screenshots (`scripts/screenshots/wildmenue.js`) haben jetzt Stufen.
+
 ### Offen (Wartestufen)
 
 1. **Hochrechnung:** Handarbeit wächst bei mehr Portionen überall gleich. „Grill einrichten“ wird von 15 auf 40 Minuten gerechnet,
@@ -681,12 +716,18 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 5. **Grill doppelt vorgeheizt:** Der Planer plant sein Vorheizen auch dann, wenn das Rezept mit „Grill einrichten“ einen eigenen Schritt dafür hat.
 6. **Mischfall beim Aufwärmen:** Müsste bei Platznot ein Gericht aufgewärmt und ein anderes warm gehalten werden, sucht der Planer das nicht
    einzeln. Dann sagt er, dass er kein Urteil hat, nie etwas Falsches.
-7. **Rechenzeit:** Mit Stufen ist mehr möglich, also gibt es mehr zu durchsuchen. Die Oberfläche bleibt bedienbar (Web Worker), auf einem
-   alten Handy wartet man aber mehrere Sekunden. Zusammen mit „Vorarbeit fertig“ angehen, die Regel ändert dieselbe Suche.
-   Ein echtes Handy ist nicht gemessen.
+7. **Rechenzeit:** Seit „Vorarbeit fertig“ sind Absagen schnell. Langsam bleiben sehr große Menüs, bei denen es knapp wird (in Node 2 bis 3
+   Sekunden), und das Festmenü zu zweit auf einem alten Handy (gebremst 3 Sekunden). Die Oberfläche bleibt bedienbar (Web Worker). Ein echtes
+   Handy ist nicht gemessen.
 8. **Zu lockere Stufen bei anderen Rezepten:** In der letzten Probe durften 8 bis 10 % der Abschnitte länger warten, als es dem Essen guttut, etwa
    weich gekochte Eier vor dem Abschrecken oder Käsekuchenmasse mit Eischnee. Ändern lässt sich das je Rezept erst mit PR 3. Geprüft und verworfen: das
    `wartetHoechstens` 0 aus dem alten Profil als Deckel, die acht Rezepte fallen damit auf 85 bis 91 %.
+9. **Eine Arbeit streckt sich nicht:** Im Modell dauert sie genau so lange wie im Profil. Deshalb scheitert ein Gericht manchmal an ein bis zwei
+   Minuten, die es in der Küche gäbe.
+10. **Hinweise zu großen Mengen:** Je Gericht steht über dem Plan derselbe Satz („in 4-facher Menge: Die Zeiten sind hochgerechnet …“). Beim Festmenü sind
+    das sieben, auf dem Handy füllen sie den ersten Bildschirm.
+11. **Neue Regeln, alter Plan:** Ändern sich nur die Regeln des Planers, gilt ein gespeicherter Plan weiter als aktuell, und „Neu berechnen“ fehlt.
+    Umweg: auf „Allein“ und zurück auf „Zu zweit“ tippen (oder umgekehrt).
 
 ## Paket 7: Planer rechnen
 

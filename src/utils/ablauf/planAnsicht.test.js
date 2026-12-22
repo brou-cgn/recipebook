@@ -88,6 +88,22 @@ describe('baueBloecke', () => {
     expect(baueBloecke(plan).map(({ von, pause }) => [von, pause])).toEqual([[900, 170], [1100, null]]);
   });
 
+  it('wo die Vorarbeit getan ist, beginnt ein neuer Block', () => {
+    const haende = (text) => ({ kurz: { de: text }, haende: true });
+    const plan = {
+      gaenge: [{ id: 'g1', name: 'Essen', beginn: 1200, tischBis: 1220, gerichte: ['a'] }],
+      rezepte: { a: { abschnitte: { x: haende('Schneiden'), y: haende('Braten') } } },
+      zeilen: [
+        { art: 'abschnitt', von: 1110, bis: 1130, gang: 'g1', gericht: 'a', abschnitt: 'x' },
+        { art: 'abschnitt', von: 1180, bis: 1195, gang: 'g1', gericht: 'a', abschnitt: 'y' },
+      ],
+      hinweise: [],
+    };
+    const beginnt = (hinweise) => baueBloecke({ ...plan, hinweise }).map(({ von }) => von);
+    expect(beginnt([])).toEqual([1110]);
+    expect(beginnt([{ art: 'vorarbeit_fertig', bis: 1140 }])).toEqual([1110, 1180]);
+  });
+
   it('ein Gang vor dem ersten Handgriff fehlt nicht', () => {
     const plan = planVon([
       { id: 'g1', art: 'vorspeise', beginn: uhr('12:00'), gerichte: [] },
@@ -176,6 +192,12 @@ describe('Texte', () => {
     expect(blockText(baueBloecke(wild)[0], werkzeug()).unterzeile).toBe('25 Min. Handarbeit');
   });
 
+  it('ab drei Rezepten zählt die Überschrift nur noch', () => {
+    const titel = (...rezepte) => blockText({ schritte: rezepte.map((gericht) => ({ gericht })), arbeit: 20, aufstehen: 0, gaenge: [] }, werkzeug()).titel;
+    expect(titel('rehruecken', 'rotkohl', 'rehruecken')).toBe('Rehrücken, Rotkohl vorbereiten');
+    expect(titel('rehruecken', 'rotkohl', 'maronensuppe')).toBe('Vorarbeit für 3 Rezepte');
+  });
+
   it.each(['de', 'en', 'fr'])('jeder Hinweis des Planers hat auf %s einen Satz ohne offene Platzhalter', (sprache) => {
     const w = werkzeug(sprache, { ...TITEL, fond: 'Fond' });
     const hinweise = [
@@ -187,6 +209,7 @@ describe('Texte', () => {
       { art: 'betreuung_am_tisch', von: 1170, bis: 1190 },
       { art: 'verlinktes_rezept', rezept: 'fond', bis: 1000 },
       { art: 'grosse_menge', gericht: 'rotkohl', faktor: 3 },
+      { art: 'vorarbeit_fertig', bis: 1110 },
     ];
     hinweise.forEach((hinweis) => {
       const text = hinweisText(hinweis, w);

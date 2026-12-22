@@ -8,9 +8,9 @@ const { ablaufInputHash, SCHEMA_VERSION } = require('../../functions/shared/abla
 const TAG_MS = 86400000;
 const tagJJJJMMTT = (datum) => datum.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
-/** Kurzschreibweise: [Text, Minuten, wo, nach, höchste Wartezeit, mehr]; wo: hand, hand+herd, herd, kalt, ofen200, ofenaus */
+/** Kurzschreibweise: [Text, Minuten, wo, nach, höchste Wartezeit, Wartestufe, mehr]; wo: hand, hand+herd, herd, kalt, ofen200, ofenaus */
 function profil(zeilen) {
-  return zeilen.map(([de, minuten, wo, nach, wartetHoechstens, mehr = {}], i) => {
+  return zeilen.map(([de, minuten, wo, nach, wartetHoechstens, stufe, mehr = {}], i) => {
     const haende = wo.startsWith('hand');
     const ort = wo.replace(/^hand\+?/, '');
     const grad = /^ofen(\d+)$/.exec(ort)?.[1];
@@ -18,7 +18,7 @@ function profil(zeilen) {
       id: `a${i + 1}`, kurz: { de, en: de, fr: de }, schritte: [i + 1], minuten, haende, betreuung: haende ? 'dauernd' : 'keine',
       geraet: { kalt: 'kuehlschrank', herd: 'herd' }[ort] || (ort.startsWith('ofen') ? 'ofen' : 'keins'),
       grad: grad ? Number(grad) : null, heizart: grad ? 'ober_unterhitze' : null, nach: nach.map((nr) => `a${nr}`), rezepte: [],
-      wartetHoechstens, vorab: false, griffStart: null, griffEnde: null, empfindlich: [], quelle: 'geschaetzt', ...mehr,
+      wartetHoechstens, stufe, heissWeiter: false, vorab: false, griffStart: null, griffEnde: null, empfindlich: [], quelle: 'geschaetzt', ...mehr,
     };
   });
 }
@@ -26,41 +26,41 @@ function profil(zeilen) {
 const ab_und_zu = { betreuung: 'ab_und_zu' };
 const GERICHTE = [
   { id: 'wild-suppe', hue: 32, title: 'Getrüffelte Maronensuppe', speisekategorie: ['Vorspeise'], profil: profil([
-    ['Schalotten und Knoblauch hacken', 8, 'hand', [], 120],
-    ['Andünsten, Maronen dazu, ablöschen', 7, 'hand+herd', [1], 0],
-    ['Mit Brühe aufkochen', 10, 'herd', [2], 30],
-    ['Pürieren, Sahne und Trüffelbutter', 8, 'hand', [3], 180],
-    ['Erwärmen und anrichten', 6, 'hand+herd', [4], 2],
+    ['Schalotten und Knoblauch hacken', 8, 'hand', [], 120, 'kuehl'],
+    ['Andünsten, Maronen dazu, ablöschen', 7, 'hand+herd', [1], 0, 'sofort'],
+    ['Mit Brühe aufkochen', 10, 'herd', [2], 30, 'kurz'],
+    ['Pürieren, Sahne und Trüffelbutter', 8, 'hand', [3], 180, 'vortag'],
+    ['Erwärmen und anrichten', 6, 'hand+herd', [4], 2, 'sofort'],
   ]) },
   { id: 'wild-reh', hue: 8, title: 'Rehrücken nach Alfred Biolek', speisekategorie: ['Hauptgericht'], profil: profil([
-    ['Enthäuten und in die Marinade legen', 25, 'hand', [], 1440],
-    ['Marinieren, mindestens über Nacht', 720, 'kalt', [1], 720],
-    ['Speck ausbraten, Reh würzen', 15, 'hand+herd', [2], 5],
-    ['Reh braten, ab und zu begießen', 38, 'ofen200', [3], 0, ab_und_zu],
-    ['Reh im ausgeschalteten Ofen ruhen lassen', 14, 'ofenaus', [4], 3],
-    ['Sauce einkochen', 12, 'hand+herd', [4], 10],
+    ['Enthäuten und in die Marinade legen', 25, 'hand', [], 1440, 'vortag'],
+    ['Marinieren, mindestens über Nacht', 720, 'kalt', [1], 720, 'vortag'],
+    ['Speck ausbraten, Reh würzen', 15, 'hand+herd', [2], 5, 'kurz'],
+    ['Reh braten, ab und zu begießen', 38, 'ofen200', [3], 0, 'sofort', ab_und_zu],
+    ['Reh im ausgeschalteten Ofen ruhen lassen', 14, 'ofenaus', [4], 3, 'sofort'],
+    ['Sauce einkochen', 12, 'hand+herd', [4], 10, 'kurz'],
   ]) },
   { id: 'wild-kartoffeln', hue: 48, title: 'Fächerkartoffeln mit Thymian-Knoblauch-Butter', speisekategorie: ['Beilage'], profil: profil([
-    ['Kartoffeln einschneiden', 20, 'hand', [], 30],
-    ['Würzbutter schmelzen', 10, 'hand+herd', [], 90],
-    ['Kartoffeln backen', 25, 'ofen200', [1, 2], 0],
-    ['Butter nachstreichen', 3, 'hand', [3], 0],
-    ['Kartoffeln fertig backen', 28, 'ofen200', [4], 5],
-    ['Schnittlauch und Zitrone', 5, 'hand', [], 180],
-    ['Anrichten', 2, 'hand', [5, 6], 1],
+    ['Kartoffeln einschneiden', 20, 'hand', [], 30, 'kuehl'],
+    ['Würzbutter schmelzen', 10, 'hand+herd', [], 90, 'kuehl'],
+    ['Kartoffeln backen', 25, 'ofen200', [1, 2], 0, 'sofort'],
+    ['Butter nachstreichen', 3, 'hand', [3], 0, 'sofort'],
+    ['Kartoffeln fertig backen', 28, 'ofen200', [4], 5, 'sofort'],
+    ['Schnittlauch und Zitrone', 5, 'hand', [], 180, 'kuehl'],
+    ['Anrichten', 2, 'hand', [5, 6], 1, 'sofort'],
   ]) },
   { id: 'wild-rotkohl', hue: 330, title: 'Kirsch-Rotkohl mit Vanille', speisekategorie: ['Beilage'], profil: profil([
-    ['Rotkohl hobeln, Zwiebel würfeln', 15, 'hand', [], 60],
-    ['Karamellisieren und ansetzen', 12, 'hand+herd', [1], 0],
-    ['Köcheln', 60, 'herd', [2], 1440, { ...ab_und_zu, vorab: true }],
-    ['Erhitzen und abschmecken', 5, 'hand+herd', [3], 20],
+    ['Rotkohl hobeln, Zwiebel würfeln', 15, 'hand', [], 60, 'kuehl'],
+    ['Karamellisieren und ansetzen', 12, 'hand+herd', [1], 0, 'sofort'],
+    ['Köcheln', 60, 'herd', [2], 1440, 'vortag', { ...ab_und_zu, vorab: true }],
+    ['Erhitzen und abschmecken', 5, 'hand+herd', [3], 20, 'kurz'],
   ]) },
   { id: 'wild-creme', hue: 40, title: 'Crème Brûlée', speisekategorie: ['Dessert'], profil: profil([
-    ['Vanillesahne kochen, Eigelb einrühren', 15, 'hand+herd', [], 15],
-    ['Förmchen ins Wasserbad', 8, 'hand', [1], 5],
-    ['Im Ofen stocken lassen', 45, 'ofen150', [2], 30],
-    ['Kalt stellen, mindestens 4 Stunden', 240, 'kalt', [3], 1200, { vorab: true }],
-    ['Zuckern und abflämmen', 10, 'hand', [4], 5],
+    ['Vanillesahne kochen, Eigelb einrühren', 15, 'hand+herd', [], 15, 'kurz'],
+    ['Förmchen ins Wasserbad', 8, 'hand', [1], 5, 'sofort'],
+    ['Im Ofen stocken lassen', 45, 'ofen150', [2], 30, 'kuehl'],
+    ['Kalt stellen, mindestens 4 Stunden', 240, 'kalt', [3], 1200, 'kuehl', { vorab: true }],
+    ['Zuckern und abflämmen', 10, 'hand', [4], 5, 'sofort'],
   ]) },
 ];
 
