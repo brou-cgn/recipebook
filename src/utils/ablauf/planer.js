@@ -98,7 +98,7 @@ function gibPuffer(modell, regeln, loesung) {
   };
   // Von vorn nach hinten: Früh am Tag ist meist für alle Platz. Eng wird es kurz vor dem Servieren, dort braucht es
   // viele Versuche; in der Simulation war der Abend andersherum nicht pünktlicher, nur die Rechnung länger.
-  const arbeiten = modell.abschnitte.filter((s) => s.unterbrechbar).sort((a, b) => loesung.zeiten.get(a.id).von - loesung.zeiten.get(b.id).von);
+  const arbeiten = modell.abschnitte.filter((s) => s.unterbrechbar && !s.ereignis).sort((a, b) => loesung.zeiten.get(a.id).von - loesung.zeiten.get(b.id).von);
   const verteile = (liste) => {
     if (liste.length === 0 || (liste.length < arbeiten.length && versuche(liste, regeln.pufferAnteil))) return;
     if (liste.length === 1) {
@@ -160,7 +160,8 @@ function trennePuffer(regeln, loesung) {
 
 /**
  * Was allein läuft, rückt so früh nach vorn, wie es sein Profil erlaubt: Dann ist abends mehr Luft. Arbeit mit
- * den Händen bleibt, wo sie ist, und ein Griff, der etwas unterbricht, auch. Nur dafür wird nichts kalt gestellt.
+ * den Händen bleibt, wo sie ist, ein Griff, der etwas unterbricht, auch, und alles, was von Hand feststeht. Nur dafür
+ * wird nichts kalt gestellt.
  */
 function legeFrueher(modell, regeln, loesung) {
   const zeiten = new Map(loesung.zeiten);
@@ -195,7 +196,7 @@ function legeFrueher(modell, regeln, loesung) {
     });
   };
 
-  const beweglich = abschnitte.filter((s) => !s.person && !griffe.some((griff) => griff.abschnitt === s.id && griff.unterbricht));
+  const beweglich = abschnitte.filter((s) => !s.person && !s.ereignis && !Number.isFinite(s.fest) && !griffe.some((griff) => griff.abschnitt === s.id && griff.unterbricht));
   for (let neu = true; neu;) {
     neu = false;
     for (const s of [...beweglich].sort((a, b) => zeiten.get(a.id).von - zeiten.get(b.id).von)) {
@@ -219,7 +220,7 @@ function legeFrueher(modell, regeln, loesung) {
   return { ...loesung, zeiten, griffe };
 }
 
-const wer = ({ gang, gericht, abschnitt }) => ({ gang, gericht, abschnitt });
+const wer = ({ gang, gericht, abschnitt, ereignis }) => (ereignis ? { ereignis } : { gang, gericht, abschnitt });
 
 /** Heizt das Gerät für diesen Abschnitt neu auf, oder ist es noch an? */
 function mussVorheizen(s, heiss, zeiten, regeln) {
@@ -241,8 +242,10 @@ function baueZeilen(modell, regeln, { zeiten, griffe, folie }) {
       const { von } = zeiten.get(s.id);
       return { art: 'vorheizen', von: von - s.vorheizen, bis: von, ...wer(s), geraet: s.geraet, grad: s.grad, heizart: s.heizart };
     }),
-    ...modell.abschnitte.map((s) => {
+    // Ein Ereignis für zwei steht einmal im Plan.
+    ...modell.abschnitte.filter((s) => !s.mit).map((s) => {
       const { von, bis, frei } = zeiten.get(s.id);
+      if (s.ereignis) return { art: 'ereignis', von, bis, ...wer(s), personen: s.personen };
       if (s.waermt) return { art: 'aufwaermen', von, bis, ...wer(s) };
       return { art: 'abschnitt', von, bis, ...wer(s), ...(s.unterbrechbar ? { puffer: frei - bis } : {}), ...ersatz(s) };
     }),
@@ -258,11 +261,12 @@ function baueZeilen(modell, regeln, { zeiten, griffe, folie }) {
 /** Was man dem Plan nicht ansieht, aber wissen muss. */
 function baueHinweise(modell, regeln, { zeiten, folie }) {
   const hinweise = [];
-  for (const s of modell.abschnitte) {
+  const abschnitte = modell.abschnitte.filter((s) => !s.ereignis);
+  for (const s of abschnitte) {
     const { von, bis, frei } = zeiten.get(s.id);
     if (folie.includes(s.id)) {
       // Wer braucht den Ofen in dieser Zeit?
-      const wegen = modell.abschnitte.filter((x) => {
+      const wegen = abschnitte.filter((x) => {
         if (x.geraet !== 'ofen' || x.grad === null || x === s) return false;
         const andere = zeiten.get(x.id);
         return andere.von < bis + ofenAbstand(s, x, regeln) && von < andere.bis + ofenAbstand(x, s, regeln);
@@ -293,14 +297,29 @@ function baueHinweise(modell, regeln, { zeiten, folie }) {
   }
   // Ohne eigenen Ablauf steht ein verlinktes Rezept (Teig, Sauce) nicht im Plan und muss bis dahin fertig sein.
   const imPlan = new Set(modell.gerichte.filter(({ gang }) => gang === null).map(({ daten }) => daten.id));
-  for (const s of modell.abschnitte) {
+  for (const s of abschnitte) {
     for (const rezept of s.rezepte) if (!imPlan.has(rezept)) hinweise.push({ art: 'verlinktes_rezept', ...wer(s), rezept, bis: zeiten.get(s.id).von });
   }
   // Ging der Wunsch auf? Nur wenn jeder Abschnitt eine Stufe hat, ist klar, was Vorarbeit ist.
   const { vorarbeitBis } = modell;
   const getan = (s) => (s.person ? zeiten.get(s.id).frei : zeiten.get(s.id).von + regeln.griffMinuten) <= vorarbeitBis;
-  if (vorarbeitBis !== null && modell.abschnitte.every((s) => s.stufe && (!istVorarbeit(s) || getan(s)))) hinweise.push({ art: 'vorarbeit_fertig', bis: vorarbeitBis });
+  if (vorarbeitBis !== null && abschnitte.every((s) => s.stufe && (!istVorarbeit(s) || getan(s)))) hinweise.push({ art: 'vorarbeit_fertig', bis: vorarbeitBis });
   return hinweise;
+}
+
+/**
+ * Von der Lösung der Suche zum Plan: unnötiges Aufwärmen fällt weg, Arbeit und Puffer stehen getrennt da, und der Prüfer
+ * liest alles noch einmal. Er hat das letzte Wort: Findet er etwas, gibt es diesen Plan nicht.
+ * @param {{frueher?: boolean}} [optionen] - `frueher`: Was allein läuft, rückt nach vorn (legeFrueher)
+ * @returns {{zeilen: Array<object>, hinweise: Array<object>, verstoesse: Array<object>}}
+ */
+export function schreibePlan(eingabe, regeln, modell, loesung, { frueher = false } = {}) {
+  const schlank = streicheAufwaermen(modell, regeln, loesung);
+  const getrennt = trennePuffer(regeln, schlank.loesung);
+  const fertig = frueher ? legeFrueher(schlank.modell, regeln, getrennt) : getrennt;
+  const zeilen = baueZeilen(schlank.modell, regeln, fertig);
+  const hinweise = baueHinweise(schlank.modell, regeln, fertig);
+  return { zeilen, hinweise, verstoesse: pruefePlan({ ...eingabe, regeln, zeilen, hinweise }) };
 }
 
 /**
@@ -316,15 +335,23 @@ function baueHinweise(modell, regeln, { zeiten, folie }) {
  *   Hinweisen und Konflikten ist ihr `gang` null und `gericht` ihre id. Fehlt eines, bleibt der Hinweis `verlinktes_rezept`.
  * @param {number} [eingabe.fruehestens] - vorher beginnt nichts, z. B. „jetzt“; ohne Angabe Tage vorher
  * @param {object} [eingabe.regeln] - Abweichungen von STANDARD_REGELN
+ * @param {Array<{gang: ?string, gericht: string, abschnitt: string, von: number}>} [eingabe.fest] - Schritte, die jemand
+ *   selbst auf eine Uhrzeit gelegt hat. Reihenfolge, Wartezeiten, Hände und Geräte gelten weiter; ob das in der Nacht oder
+ *   während des Essens liegt, entscheidet der Mensch.
+ * @param {Array<{id: string, minuten: number, personen?: number, von?: ?number, bis?: ?number, unterbrechbar?: boolean}>} [eingabe.ereignisse]
+ *   Eigenes im Kalender (Tisch decken), bindet `personen` (1, bei 0 niemanden): beginnt um `von`; ohne `von` sucht der Planer
+ *   eine Zeit, so spät es geht, bis `bis` (letzter Gang) ist es dann vorbei. `unterbrechbar`: Eine Person darf zwischendurch an den Ofen.
+ *   Im Plan eine Zeile `{ art: 'ereignis', ereignis: id, personen }`.
  * @returns {{ok: true, zeilen: Array<object>, hinweise: Array<object>}
  *   |{ok: false, fehler: string, gang?: string, gericht?: string}
  *   |{ok: false, bewiesen: boolean, konflikte: Array<object>}}
  *   `fehler`: an der Eingabe fehlt etwas. `bewiesen`: es gibt sicher keinen Plan, `konflikte` sagt warum; sonst
- *   ist die Suche an ihre Grenze gestoßen und weiß es nicht.
+ *   ist die Suche an ihre Grenze gestoßen und weiß es nicht. Mit `fest` oder `ereignisse` bleibt `konflikte` leer: Ob es
+ *   daran liegt, zeigt nur eine Rechnung ohne sie.
  */
-export function planeAblauf({ gaenge, verlinkt, fruehestens, regeln: abweichend }) {
-  const regeln = regelnMit(abweichend);
-  const baue = (aufwaermen) => baueModell({ gaenge, verlinkt, fruehestens }, regeln, { aufwaermen });
+export function planeAblauf(eingabe) {
+  const regeln = regelnMit(eingabe.regeln);
+  const baue = (aufwaermen) => baueModell(eingabe, regeln, { aufwaermen });
   let modell = baue('immer');
   if (modell.fehler) return { ok: false, ...modell };
 
@@ -341,24 +368,17 @@ export function planeAblauf({ gaenge, verlinkt, fruehestens, regeln: abweichend 
       loesung = loese(modell, regeln);
     }
     if (!loesung.zeiten) {
+      if (eingabe.fest?.length > 0 || eingabe.ereignisse?.length > 0) return { ok: false, bewiesen, konflikte: [] };
       const konflikte = begruende(leichter, regeln, bewiesen, teil?.gerichte);
       return { ok: false, bewiesen: bewiesen || konflikte.length > 0, konflikte };
     }
   }
-  // Der Prüfer hat das letzte Wort: Findet er etwas, gibt es diesen Plan nicht.
+  const mitPuffer = gibPuffer(modell, regeln, loesung);
   let verstoesse = [];
-  const mitPuffer = streicheAufwaermen(modell, regeln, gibPuffer(modell, regeln, loesung));
-  const ohnePuffer = streicheAufwaermen(modell, regeln, loesung);
-  const fertig = trennePuffer(regeln, mitPuffer.loesung);
-  for (const [seins, kandidat] of [
-    [mitPuffer.modell, legeFrueher(mitPuffer.modell, regeln, fertig)],
-    [mitPuffer.modell, fertig],
-    [ohnePuffer.modell, trennePuffer(regeln, ohnePuffer.loesung)],
-  ]) {
-    const zeilen = baueZeilen(seins, regeln, kandidat);
-    const hinweise = baueHinweise(seins, regeln, kandidat);
-    verstoesse = pruefePlan({ gaenge, verlinkt, regeln, fruehestens, zeilen, hinweise });
-    if (verstoesse.length === 0) return { ok: true, zeilen, hinweise };
+  for (const [kandidat, optionen] of [[mitPuffer, { frueher: true }], [mitPuffer], [loesung]]) {
+    const { verstoesse: gefunden, ...plan } = schreibePlan(eingabe, regeln, modell, kandidat, optionen);
+    if (gefunden.length === 0) return { ok: true, ...plan };
+    verstoesse = gefunden;
   }
   return { ok: false, bewiesen: false, konflikte: [], verstoesse };
 }

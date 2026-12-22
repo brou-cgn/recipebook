@@ -23,7 +23,8 @@ PR #3934 gemergt; Paket 6, Formfehler bereinigen statt verwerfen (Regelstand 2):
 Paket 10, PR 3: Knopf „Ablauf planen“ und Ansicht: PR #3937 gemergt; Paket 6, Wartestufen, PR 1: Planer und Prüfer
 verstehen die Stufen: PR #3941 gemergt; Paket 6, Wartestufen, PR 2: Schema, Prompt, Prüfung und „Stufen ergänzen“:
 PR #3942 gemergt; Paket 6, Wartestufen, PR 2b: Die KI nennt, was daliegt, der Code leitet die Stufe ab:
-PR #3943 gemergt; Paket 6, Wartestufen, „Vorarbeit fertig“ und Rechenzeit: PR #3944 (offen, noch nicht gemergt)).
+PR #3943 gemergt; Paket 6, Wartestufen, „Vorarbeit fertig“ und Rechenzeit: PR #3944 gemergt; Paket 10, Kalender, PR 1:
+feste Zeiten und eigene Ereignisse im Planer, noch ohne Ansicht: PR #3945 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -416,7 +417,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Vorbild: `functions/shared/weinprofil.js`, `functions/handlers/weinbegleitung.js` (`generateWeinprofile`, `backfillWeinprofile`)
 - `functions/shared/kochdauer.js`, `src/utils/kochdauer.js`: `kochdauer` (bleibt unverändert)
 - Paket 5: `functions/nutzungZaehler.js` (Zähler, Schema, Prüfung), `functions/handlers/nutzung.js` (Nachtlauf, Trigger)
-- Paket 7: `src/utils/ablauf/` (Einstieg `planeAblauf` in `planer.js`), `src/utils/ablaufprofil/sicherheit.js`
+- Paket 7: `src/utils/ablauf/` (Einstieg `planeAblauf` in `planer.js`, für Änderungen am fertigen Plan `verschieben.js`), `src/utils/ablaufprofil/sicherheit.js`
 
 ## Paket 4: Import reparieren (Tech-Check P41, P42)
 
@@ -586,7 +587,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 | Wartestufen, PR 1 | Planer, Prüfer und Begründung verstehen `stufe` und `heissWeiter`: Fristen, „kalt stellen“, Aufwärmen als eigener Schritt; Plan am Menü Version 2 | PR #3941 gemergt 22.12.2026 (Merge 4dc6648), Deploy-Lauf 2304 |
 | Wartestufen, PR 2 | Schema, Prompt, strenge Prüfung, Sicherheitsgrenzen, Gruppe `fleisch`, „Stufen ergänzen“ in der Diagnose (`ergaenzeAblaufStufen`) | PR #3942 gemergt 22.12.2026 (Merge 2b5677d), Deploy-Lauf 2305 |
 | Wartestufen, PR 2b | Die KI nennt, was daliegt, der Code leitet Stufe und Aufwärmen ab; strenger bei „ohne Kühlschrank“; gemessen | PR #3943 gemergt 22.12.2026 (Merge c0ef194), Deploy-Lauf 2306 |
-| Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang; Satz über dem Plan und eigener Block; schnellere Suche; Fehler beim Aufwärmen behoben | PR #3944 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
+| Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang; Satz über dem Plan und eigener Block; schnellere Suche; Fehler beim Aufwärmen behoben | PR #3944 gemergt 22.12.2026 (Merge fadc2b4), Deploy-Lauf 2307 |
 | Wartestufen, PR 3 | „Ablauf prüfen“ zeigt die Stufe und lässt sie ändern (`bestaetigeAblaufprofil`), Texte de/en/fr | offen |
 
 ### Umsetzungsnotiz Wartestufen, PR 1 (22.12.2026)
@@ -777,6 +778,10 @@ vortag? }] }`, `abschnitte` ist der geltende Teil des Ablaufprofils (Schema 2).
 | `vorher` | Erlaubnis: Was das Profil als `vorab` kennt, darf bis zu 36 Stunden gekühlt warten; steckt rohes Ei, Hack, Geflügel oder roher Fisch darin, bis zu 24. |
 | `vortag` | Vorgabe („am Vortag kochen“): Dasselbe, und es muss vor 8 Uhr am Tag des Essens fertig sein. Handgriffe liegen damit vor der Nachtruhe am Vortag, kühlen oder gehen darf es auch über Nacht. |
 
+`fest` und `ereignisse` (seit Paket 10, Kalender, PR 1): `fest` legt Schritte auf eine Uhrzeit (`[{ gang, gericht, abschnitt, von }]`),
+`ereignisse` sind eigene Einträge (`[{ id, minuten, personen?, von?, bis?, unterbrechbar? }]`), im Plan je eine Zeile `ereignis`. Geht es damit
+nicht auf, bleibt `konflikte` leer: Ob es daran liegt, zeigt nur eine Rechnung ohne sie.
+
 | Ergebnis | Bedeutung |
 |---|---|
 | `{ ok: true, zeilen, hinweise }` | Zeilen `abschnitt` (Handarbeit mit `puffer`), `griff`, `vorheizen` (mit `geraet`: `ofen`, `grill` oder `pizzaofen`). Hinweise `folie` (mit `wegen`), `warten`, `kalt_stellen`, `betreuung_am_tisch`, `grosse_menge`, `verlinktes_rezept`. Nur Kennungen und Minuten; Texte de/en/fr kommen mit der Anzeige. |
@@ -882,6 +887,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Gäste (22.12.2026, Eigentümer: „nur die Uhrzeiten“) | Gäste und Freigabelinks sehen die Uhrzeit je Gang, nicht den Plan. `getSharedMenuByShareId` gibt das ganze Menüdokument zurück, der Plan muss dort serverseitig heraus, sobald es ihn gibt (PR 3). |
 | Personen (22.12.2026, Eigentümer) | Schalter allein oder zu zweit, Vorgabe allein. |
 | Bundesland (22.12.2026, Eigentümer: „an das Nutzerprofil, pflege ich nach“) | Für Feiertage bei „Einkaufen bis“. Kommt mit PR 5. |
+| Kalender (22.12.2026, Eigentümer: „Go, bau beide PRs für den Kalender“) | Zweite Ansicht, „Als Nächstes“ bleibt die erste. Entwurf zum Anfassen: https://claude.ai/artifact/NUnbC4UZY1vFSdGX2Ggtou. Was jemand verschiebt, bleibt fest, auch bei „Neu berechnen“. Essenszeit und Nachtruhe darf er dabei übergehen, Lebensmittelsicherheit, Reihenfolge, Hände und Geräte nicht. Alles andere bleibt stehen und rückt nur, wo es sein muss. Eigene Ereignisse (Tisch decken) stehen mit im Plan. Gespeichert wird am Menü, Gäste sehen davon nichts. |
 | Uhrzeiten am Menü (Festlegung Phase 1) | `menus/{id}.gangZeiten: [{ sektionName, beginn }]`, `beginn` in Minuten seit Mitternacht am Tag des Essens wie im Planer (nach Mitternacht über 1440). Nicht in `sections`: Die schreibt auch der Eigentümer eines verknüpften Events, und immer als Ganzes. Zuordnung über den Namen des Gangs, der im Menü eindeutig ist; Umsortieren behält die Uhrzeit. |
 | Vorschlag aus dem Event (Auftrag) | Ankunft (`startTime`) plus 30 Minuten, dann 45 Minuten je Gang. Er erscheint nur in der Eingabe und wird erst mit „Speichern“ übernommen. Ändert sich das Event danach, bleiben die Uhrzeiten; ein Knopf übernimmt die neuen. |
 | Welche Gänge | Abschnitte mit mindestens einem Rezept, ohne „Drinks“. Alte Menüs ohne Abschnitte haben einen Gang. |
@@ -894,6 +900,8 @@ und der Plan ohne Netz lesbar bleibt.
 | Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten (`verlinkt`), „am Vortag kochen“ (`vortag`), beides auch in Prüfer, Begründung und Auswegen; längere Anläufe in der gründlichen Suche. Noch ohne Oberfläche | PR #3931 gemergt 22.12.2026 (Merge d2c4fab), Deploy-Lauf 2293 erfolgreich |
 | Paket 10, PR 2b | Vorgekochtes darf 36 statt 24 Stunden gekühlt warten, mit Rohem weiter 24 (`vorherMinuten`, `vorherRohMinuten`, `rohIstDrin`) | PR #3934 gemergt 22.12.2026 (Merge 803e879), Deploy-Lauf 2297 erfolgreich |
 | Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | PR #3937 gemergt 22.12.2026 (Merge bc4a894), Deploy-Lauf 2300 erfolgreich |
+| Kalender, PR 1 | Planer und Prüfer kennen feste Zeiten (`fest`) und eigene Ereignisse (`ereignisse`). Einen fertigen Plan ändern, mit Grund und Ausweichzeit, wenn es nicht geht (`aendern.js`, `verschieben.js`). Noch ohne Oberfläche | PR #3945 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
+| Kalender, PR 2 | Kalenderansicht, Ereignisse anlegen, Speichern am Menü, Texte de/en/fr; ein Satz statt eines Hinweises je Gericht mit großer Menge | offen |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers am Gerät | offen |
@@ -969,6 +977,26 @@ und der Plan ohne Netz lesbar bleibt.
   Bremse wirkt nicht auf Worker, gemessen ist derselbe Code in der Seite. Ein echtes Handy ist noch nicht gemessen.
 - **Ehrlich bei Schätzungen:** Über dem Plan steht, wie viele Rezepte nur geschätzt sind, darunter welche.
 
+### Umsetzungsnotiz Kalender, PR 1 (22.12.2026)
+
+- **Drei Wege zum Plan:** `planeAblauf` plant den Abend um `fest` und `ereignisse` herum. `verschiebe` ändert einen fertigen Plan so wenig
+  wie möglich. `planeMitFestem` plant neu und behält, was von Hand feststeht; wofür kein Platz mehr ist, nennt es in `geloest`. Alle drei
+  enden in `schreibePlan` und damit beim Prüfer.
+- **Wie wenig rückt:** Die anderen Schritte dürfen erst gar nicht rücken, dann 10, 30, 90 und höchstens 240 Minuten. Die kleinste Weite, mit der es
+  aufgeht, gilt, und danach kehrt an seinen alten Platz zurück, was kann. Nur was zum verschobenen Gericht gehört, darf so weit mit wie der Schritt selbst.
+- **Nacht und Essenszeit** übergeht nur, wer etwas selbst dorthin legt, samt seinen Griffen und dem Vorheizen. Uhrzeiten, die der Planer
+  vorschlägt, liegen nie dort, und zum Aufwärmen schickt er auch dann niemanden aus dem Bett.
+- **Geht es nicht,** nennt `verschiebe` einen Grund (`wartet`, `servieren`, `fest`, `tisch`, `nacht`, `jetzt`, `haende`, `geraet`, `sonst`) und die
+  nächste Uhrzeit davor und danach, jede mit fertigem Plan. `spielraum` sagt schon vorher, wie weit sich ein Schritt ziehen lässt. Hände und
+  Geräte zählt es nicht mit.
+- **Eigene Ereignisse** binden niemanden, eine Person oder zwei und dürfen auf Wunsch kurz unterbrochen werden. Ohne feste Uhrzeit liegen sie so spät
+  wie möglich vor `bis`, aber lieber etwas früher, als dass dafür viel anderes rückt.
+- **`jetzt`:** Was schon begonnen hat, bleibt stehen, und nichts rückt in die Vergangenheit.
+- **Gemessen am Festmenü zu zweit** (in Node): Von 335 Verschiebungen gehen 95 % auf, meist in 0,3 Sekunden, höchstens in 1,7; in der Mitte
+  rücken zwei andere Schritte mit. Eine Absage samt Grund und Ausweichzeit braucht meist 0,3 Sekunden, höchstens 1,3.
+- **Massenlauf:** 4.768 Zufallsmenüs mit 7.256 Verschiebungen und 1.490 gesuchten Lücken: kein ungültiger Plan, nichts Vergangenes bewegt. Ohne `fest` und
+  `ereignisse` rechnet der Planer genau wie vorher (180 Menüs und das Festmenü, Zeile für Zeile gleich).
+
 ### Offen (Paket 10)
 
 1. **`startTime` am Event ist oft nicht gemeint:** Neue Events bekommen als Vorgabe die aktuelle volle Stunde. Wer sie nicht
@@ -987,3 +1015,5 @@ und der Plan ohne Netz lesbar bleibt.
    aus der Datenbank liest, bekommt auch `ablauf` (Uhrzeiten und Kurztexte der Schritte, keine Rezepttitel). Die App zeigt es Gästen nicht.
 10. **Art des Gangs aus dem Namen:** Wie lange alle am Tisch sitzen, richtet sich nach Wörtern wie „Vorspeise“ oder „Hauptgang“. Bei
     eigenen Namen gilt die kürzere Zeit.
+11. **Puffer bei rohem Ei:** Der Prüfer zählt den Puffer dort strenger als der Planer. In 4 von 1.152 Zufallsplänen verwirft er deshalb die Fassung mit
+    Puffer, und der Plan kommt ohne. Er stimmt, ist aber enger als nötig. Das war schon vor dem Kalender so.

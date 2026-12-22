@@ -463,6 +463,62 @@ describe('Am Vortag kochen', () => {
   });
 });
 
+describe('Was jemand selbst festlegt', () => {
+  const salat = [ab('s1', 'Salat putzen', 15, 'hand', [], 900), ab('s2', 'Dressing rühren', 5, 'hand', [], 900), ab('s3', 'Anrichten', 5, 'hand', ['s1', 's2'], 5)];
+  const mit = (mehr) => ({ gaenge: abend(salat), ...mehr });
+  const fest = (id, zeit) => ({ fest: [{ gang: 'g', gericht: 'a', abschnitt: id, von: uhr(zeit) }] });
+  const eigenes = (mehr, regeln) => mit({ ereignisse: [{ id: 'tisch', minuten: 20, ...mehr }], regeln });
+  const ereignisse = (plan) => plan.zeilen.filter(({ art }) => art === 'ereignis');
+
+  it('beginnt genau dann, auch nachts oder während des Essens, und der Rest richtet sich danach', () => {
+    expect(abschnitt(plane(mit(fest('s1', '7:00'))), 'a', 's1').von).toBe(uhr('7:00'));
+    const plan = plane(mit(fest('s3', '19:50')));
+    expect(abschnitt(plan, 'a', 's3').von).toBe(uhr('19:50'));
+    expect(abschnitt(plan, 'a', 's1').bis).toBeLessThanOrEqual(uhr('19:50'));
+    const gaenge = [{ id: 'v', art: 'vorspeise', beginn: uhr('19:00'), gerichte: [gericht('b', [ab('t', 'Suppe erwärmen', 10, 'herd', [], 5)])] }, ...abend(salat)];
+    expect(plane({ gaenge, ...fest('s1', '19:00') }).ok).toBe(true);
+  });
+
+  it('sagt ohne Begründung ab, wenn es so nicht geht: Ob es daran liegt, zeigt nur eine Rechnung ohne', () => {
+    expect(planeAblauf(mit(fest('s1', '19:55')))).toEqual({ ok: false, bewiesen: true, konflikte: [] });
+    expect(planeAblauf(eigenes({ von: uhr('19:45') }))).toMatchObject({ ok: false, konflikte: [] });
+  });
+
+  it('übergeht, was es im Profil nicht mehr gibt', () => {
+    expect(plane(mit(fest('s9', '12:00')))).toEqual(plane(mit()));
+    expect(plane(mit({ fest: [], ereignisse: [] }))).toEqual(plane(mit()));
+  });
+
+  it('legt ein Ereignis auf seine Uhrzeit oder sucht eine, so spät es geht', () => {
+    expect(ereignisse(plane(eigenes({ von: uhr('18:00') })))).toEqual([{ art: 'ereignis', ereignis: 'tisch', von: uhr('18:00'), bis: uhr('18:20'), personen: 1 }]);
+    const [{ bis }] = ereignisse(plane(eigenes({ bis: uhr('18:30') })));
+    expect(bis).toBe(uhr('18:30'));
+    // Ohne beides ist der letzte Gang das Ende
+    expect(ereignisse(plane(eigenes({})))[0].bis).toBeLessThanOrEqual(uhr('20:00'));
+  });
+
+  it('bindet so viele Hände, wie es braucht', () => {
+    const belegt = { von: uhr('19:25'), minuten: 30 };
+    expect(plane(eigenes(belegt)).ok).toBe(true);
+    const zuZweit = plane(eigenes({ ...belegt, personen: 2 }, { personen: 2 }));
+    expect(ereignisse(zuZweit)).toEqual([expect.objectContaining({ von: uhr('19:25'), personen: 2 })]);
+    for (const { von, bis, art } of zuZweit.zeilen) if (art === 'abschnitt') expect(von >= uhr('19:55') || bis <= uhr('19:25')).toBe(true);
+    // Die Gäste kommen, dafür muss niemand etwas tun
+    const gaeste = plane(eigenes({ ...belegt, personen: 0 }));
+    expect(ereignisse(gaeste)).toEqual([expect.objectContaining({ von: uhr('19:25'), personen: 0 })]);
+    expect(gaeste.zeilen.filter(({ art }) => art === 'abschnitt')).toEqual(plane(mit()).zeilen);
+  });
+
+  it('lässt sich kurz unterbrechen, wenn es das erlaubt', () => {
+    const backen = [ab('b1', 'Backen', 30, 'ofen180', [], 60)];
+    const eingabe = (unterbrechbar) => ({ gaenge: abend(backen), ereignisse: [{ id: 'tisch', minuten: 60, von: uhr('19:00'), unterbrechbar }], ...fest('b1', '18:50') });
+    const plan = plane(eingabe(true));
+    expect(plan.zeilen.find(({ art, wann }) => art === 'griff' && wann === 'ende')).toMatchObject({ von: uhr('19:19'), unterbricht: { ereignis: 'tisch' } });
+    expect(ereignisse(plan)[0].bis).toBe(uhr('20:01'));
+    expect(planeAblauf(eingabe(false)).ok).toBe(false);
+  });
+});
+
 describe('Plan im Einzelnen', () => {
   it('legt, was allein läuft, so früh wie das Profil erlaubt', () => {
     const plan = plane({ gaenge: abend([ab('a', 'Rühren', 10, 'hand', [], 5), ab('b', 'Kühlen', 60, 'kalt', ['a'], 120), ab('c', 'Anrichten', 5, 'hand', ['b'], 0)]) });

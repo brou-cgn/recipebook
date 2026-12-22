@@ -113,6 +113,80 @@ describe('Gegenproben mit verlinkten Rezepten und Vortag', () => {
   });
 });
 
+describe('Gegenproben mit festen Zeiten und eigenen Ereignissen', () => {
+  const suppe = { id: 'v', art: 'vorspeise', beginn: uhr('19:00'), gerichte: [gericht('suppe', [ab('a1', 'Suppe kochen', 30, 'herd', [], 5)])] };
+  const salat = { id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [gericht('salat', [ab('s1', 'Salat putzen', 10, 'hand', [], 600)])] };
+  const gaenge = [suppe, salat];
+  const wen = { gang: 'g', gericht: 'salat', abschnitt: 's1' };
+  const topf = { gang: 'v', gericht: 'suppe', abschnitt: 'a1' };
+  const griff = (von, wann, name, mehr) => ({ art: 'griff', von, bis: von + 1, ...topf, wann, griff: name, ...mehr });
+  /** Suppe von 18:30 bis 19:00 Uhr auf dem Herd, `s1` um `von` */
+  const plan = (von, mehr = [], ende = {}) => [
+    { art: 'abschnitt', von, bis: von + 10, ...wen, puffer: 0 },
+    { art: 'abschnitt', von: uhr('18:30'), bis: uhr('19:00'), ...topf },
+    griff(uhr('18:30'), 'start', 'umruehren'), griff(uhr('18:59'), 'ende', 'vom_herd', ende), ...mehr,
+  ];
+  const tisch = { id: 'tisch', minuten: 20, von: uhr('18:00') };
+  const zeile = (von, mehr) => ({ art: 'ereignis', ereignis: 'tisch', von, bis: von + 20, personen: 1, ...mehr });
+  const pruefe = (zeilen, mehr) => regelnIn(pruefePlan({ gaenge, zeilen, ...mehr }));
+
+  it('verlangt die Uhrzeit, die jemand festgelegt hat', () => {
+    const fest = [{ ...wen, von: uhr('17:00') }];
+    expect(pruefe(plan(uhr('17:00')), { fest })).toEqual([]);
+    expect(pruefe(plan(uhr('17:01')), { fest })).toEqual(['fest']);
+    expect(pruefe(plan(uhr('17:01')), { fest: [{ ...wen, abschnitt: 's9', von: uhr('17:00') }] })).toEqual([]);
+  });
+
+  it('lässt in der Nacht und während des Essens nur, was jemand selbst dorthin legt', () => {
+    for (const [von, regel] of [[uhr('7:00'), 'warten'], [uhr('19:05'), 'tisch']]) {
+      expect(pruefe(plan(von), { regeln: { nachtBis: 0 } })).toContain(regel);
+    }
+    expect(pruefe(plan(uhr('19:05')), { fest: [{ ...wen, von: uhr('19:05') }] })).toEqual([]);
+    const nachts = { regeln: { nachtBis: uhr('12:00') } };
+    expect(pruefe(plan(uhr('11:00')), nachts)).toEqual(['nacht']);
+    expect(pruefe(plan(uhr('11:00')), { ...nachts, fest: [{ ...wen, von: uhr('11:00') }] })).toEqual([]);
+  });
+
+  it('kennt jedes Ereignis genau einmal, zur richtigen Zeit und so lang wie bestellt', () => {
+    const mit = (...zeilen) => pruefe(plan(uhr('17:00'), zeilen), { ereignisse: [tisch] });
+    expect(mit(zeile(uhr('18:00')))).toEqual([]);
+    expect(mit()).toEqual(['ereignis']);
+    expect(mit(zeile(uhr('18:00')), zeile(uhr('18:00')))).toEqual(['ereignis']);
+    expect(mit(zeile(uhr('18:01')))).toEqual(['ereignis']);
+    expect(mit(zeile(uhr('18:00'), { bis: uhr('18:21') }))).toEqual(['ereignis']);
+    expect(mit(zeile(uhr('18:00'), { personen: 2 }))).toEqual(['ereignis']);
+    expect(mit(zeile(uhr('18:00')), zeile(uhr('17:30'), { ereignis: 'anderes' }))).toEqual(['unbekannt']);
+    const bis = (minute) => pruefe(plan(uhr('17:00'), [zeile(uhr('18:00'))]), { ereignisse: [{ id: 'tisch', minuten: 20, bis: minute }] });
+    expect(bis(uhr('18:20'))).toEqual([]);
+    expect(bis(uhr('18:19'))).toEqual(['ereignis']);
+  });
+
+  it('zählt seine Hände mit, für zwei doppelt', () => {
+    const bei = (ereignis, personen, von = uhr('18:05')) => pruefe(plan(von, [zeile(uhr('18:00'), { personen: ereignis.personen ?? 1 })]), { ereignisse: [ereignis], regeln: { personen } });
+    expect(bei(tisch, 1)).toContain('haende');
+    expect(bei(tisch, 2)).toEqual([]);
+    expect(bei({ ...tisch, personen: 2 }, 2)).toContain('haende');
+    expect(bei({ ...tisch, personen: 2 }, 2, uhr('18:20'))).toEqual([]);
+    expect(bei({ ...tisch, personen: 0 }, 1)).toEqual([]);
+  });
+
+  it('lässt es nur unterbrechen, wenn es das erlaubt, und zählt die Minute dazu', () => {
+    const unterbrochen = (mehr, bis = 21) => pruefe(
+      plan(uhr('17:00'), [zeile(uhr('18:45'), { bis: uhr('18:45') + bis })], { unterbricht: { ereignis: 'tisch' } }),
+      { ereignisse: [{ ...tisch, von: uhr('18:45'), ...mehr }] },
+    );
+    expect(unterbrochen({ unterbrechbar: true })).toEqual([]);
+    expect(unterbrochen({ unterbrechbar: true }, 20)).toEqual(['ereignis']);
+    expect(unterbrochen({ unterbrechbar: false })).toEqual(['ereignis']);
+  });
+
+  it('verschont den Tisch, solange niemand dem Ereignis selbst eine Uhrzeit gibt', () => {
+    const waehrend = (von) => pruefe(plan(uhr('17:00'), [zeile(uhr('19:05'), { bis: uhr('19:15') })]), { ereignisse: [{ id: 'tisch', minuten: 10, von }] });
+    expect(waehrend(uhr('19:05'))).toEqual([]);
+    expect(waehrend(null)).toEqual(['tisch']);
+  });
+});
+
 describe('Gegenproben von Hand', () => {
   const zeile = (gerichtId, id, von, bis, mehr = {}) => ({ art: 'abschnitt', gang: 'g', gericht: gerichtId, abschnitt: id, von: uhr(von), bis: uhr(bis), ...mehr });
   const vorheizen = (gerichtId, von, bis, grad, heizart = 'ober_unterhitze') => zeile(gerichtId, 'a', von, bis, { art: 'vorheizen', geraet: 'ofen', grad, heizart });
