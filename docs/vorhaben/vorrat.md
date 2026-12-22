@@ -60,7 +60,7 @@ schaltet beim Event nur den Vorrat ab.
 | 2 | Vorrat speichern, 15 Grundzutaten vorschlagen, Bring! bekommt nur den Rest, 500-g-Regel | PR #3932, gemergt 22.12.2026 (Merge 595a858), Deploy-Lauf 2295 |
 | 3 | Haken merken, bis die Liste erledigt ist oder sich das Menü ändert | PR #3933, gemergt 22.12.2026 (Merge b30bada), Deploy-Lauf 2296 |
 | 4 | Portionen mit den Haken merken | PR #3935, gemergt 22.12.2026 (Merge 6de11e2), Deploy-Lauf 2298 |
-| 5 | Verlinkte Rezepte auch in Liste und Event, Hinweis bei einem Verweis ins Leere | PR #NUMMER (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn`, neu von `main`) |
+| 5 | Verlinkte Rezepte auch in Liste und Event, Hinweis bei einem Verweis ins Leere | PR #3938 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn`, neu von `main`) |
 
 **Vergleich vorher/nachher (PR 1):** `src/components/Einkaufsliste.wege.test.js` öffnet die Liste auf allen vier Wegen
 und vergleicht sie mit den Zeilen, die der Code vor dem Umbau (main `e6fa7c6`) ausgegeben hat. Wer die Ausgabe
