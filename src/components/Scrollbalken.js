@@ -16,7 +16,8 @@ import { gummibandVersatz, GUMMIBAND_EREIGNIS } from '../utils/gummiband';
  *
  * Ohne `bereichRef` gilt der Balken dem Dokument (einmal neben der App, index.js). Mit `bereichRef` einem
  * eigenen Scrollbereich, der wie eine Seite unter Kopfzeile und Bottom-Bar liegt (Atelier-Ergebnisse); die Spur
- * bleibt dann zusätzlich innerhalb dieses Bereichs.
+ * bleibt dann zusätzlich innerhalb dieses Bereichs. Liegt der Bereich in einem Overlay, hebt `className` den Balken
+ * darüber (z-index).
  *
  * Verhalten wie der native Balken: erscheint nur beim Scrollen mit dem Finger (samt Nachlauf), nicht wenn die
  * App selbst scrollt (Seitenwechsel, Wiederherstellen); blendet kurz nach dem Scrollen aus; nach kurzem Halten
@@ -74,7 +75,7 @@ export function leistenKanten(viewportHeight, root = document) {
   return { oben, unten };
 }
 
-export default function Scrollbalken({ bereichRef = null }) {
+export default function Scrollbalken({ bereichRef = null, className = '' }) {
   const [aktiv, setAktiv] = useState(kannAktivieren);
   const balkenRef = useRef(null);
   const daumenRef = useRef(null);
@@ -343,7 +344,7 @@ export default function Scrollbalken({ bereichRef = null }) {
   if (!aktiv || typeof document === 'undefined') return null;
   // Am body statt an Ort und Stelle: ein Vorfahr mit transform (Einblend-Animation) machte `fixed` sonst relativ
   return createPortal(
-    <div className={`scrollbalken${bereichRef ? '' : ' scrollbalken--seite'}`} ref={balkenRef} aria-hidden="true">
+    <div className={`scrollbalken${bereichRef ? '' : ' scrollbalken--seite'}${className ? ` ${className}` : ''}`} ref={balkenRef} aria-hidden="true">
       <div className="scrollbalken__daumen" ref={daumenRef} hidden />
     </div>,
     document.body,

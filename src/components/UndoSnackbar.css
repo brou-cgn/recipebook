@@ -33,6 +33,18 @@
   color: var(--color-undo-floating-text);
 }
 
+/* Mehrere Sätze: umbrechen statt abschneiden */
+.undo-snackbar--mehrzeilig {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(620px, calc(100vw - 1.5rem));
+}
+
+.undo-snackbar--mehrzeilig .undo-snackbar-message {
+  line-height: 1.4;
+  white-space: normal;
+}
+
 .undo-snackbar-action {
   flex-shrink: 0;
   border: none;

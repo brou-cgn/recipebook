@@ -1,5 +1,5 @@
 import AblaufWorker from './planer.worker.js?worker';
-import { rechneAblauf } from './rechner';
+import { oeffneRechner, rechneAblauf } from './rechner';
 import { ab, gericht, uhr } from './__fixtures__/profil';
 
 jest.mock('./planer.worker.js?worker', () => ({ __esModule: true, default: jest.fn() }));
@@ -10,18 +10,20 @@ const eingabe = {
   regeln: { personen: 1 },
 };
 
-/** Worker, der auf die erste Nachricht mit `antworte` reagiert. */
+/** Worker, der auf jede Nachricht mit `antworte` reagiert. */
 const worker = (antworte) => {
-  const instanz = { terminate: jest.fn(), postMessage: jest.fn(() => antworte(instanz)) };
+  const instanz = { terminate: jest.fn(), postMessage: jest.fn((nachricht) => antworte(instanz, nachricht)) };
   AblaufWorker.mockImplementation(function Worker() { return instanz; });
   return instanz;
 };
 
+beforeEach(() => AblaufWorker.mockReset());
+
 describe('rechneAblauf', () => {
   it('rechnet im Worker und beendet ihn danach', async () => {
-    const instanz = worker((w) => w.onmessage({ data: { ok: true, zeilen: ['vom Worker'] } }));
+    const instanz = worker((w, { nummer }) => w.onmessage({ data: { nummer, ergebnis: { ok: true, zeilen: ['vom Worker'] } } }));
     expect(await rechneAblauf(eingabe, 60)).toEqual({ ok: true, zeilen: ['vom Worker'] });
-    expect(instanz.postMessage).toHaveBeenCalledWith({ eingabe, jetzt: 60 });
+    expect(instanz.postMessage).toHaveBeenCalledWith({ nummer: 1, art: 'plane', daten: { eingabe, jetzt: 60 } });
     expect(instanz.terminate).toHaveBeenCalled();
   });
 
@@ -36,5 +38,41 @@ describe('rechneAblauf', () => {
   it('rechnet in der Seite, wenn es keine Worker gibt', async () => {
     AblaufWorker.mockImplementation(() => { throw new Error('kein Worker'); });
     expect((await rechneAblauf(eingabe)).ok).toBe(true);
+  });
+});
+
+describe('oeffneRechner', () => {
+  it('startet einen Worker für mehrere Fragen und ordnet die Antworten zu, egal in welcher Reihenfolge', async () => {
+    const instanz = worker(() => {});
+    const rechner = oeffneRechner();
+    expect(AblaufWorker).not.toHaveBeenCalled();
+    const antworten = Promise.all([rechner.frage('spielraum', { wen: 'a' }), rechner.frage('verschiebe', { wen: 'b' })]);
+    instanz.onmessage({ data: { nummer: 2, ergebnis: 'zweite' } });
+    instanz.onmessage({ data: { nummer: 1, ergebnis: 'erste' } });
+    expect(await antworten).toEqual(['erste', 'zweite']);
+    expect(AblaufWorker).toHaveBeenCalledTimes(1);
+    rechner.schliesse();
+    expect(instanz.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it('fällt der Worker aus, rechnet er alles Offene und jede weitere Frage in der Seite', async () => {
+    const instanz = worker(() => {});
+    const rechner = oeffneRechner();
+    const offen = Promise.all([rechner.frage('plane', { eingabe, jetzt: null }), rechner.frage('plane', { eingabe, jetzt: null })]);
+    instanz.onerror();
+    expect((await offen).map(({ ok }) => ok)).toEqual([true, true]);
+    expect((await rechner.frage('plane', { eingabe, jetzt: null })).ok).toBe(true);
+    expect(AblaufWorker).toHaveBeenCalledTimes(1);
+  });
+
+  it('kennt alle Aufträge des Kalenders', async () => {
+    AblaufWorker.mockImplementation(() => { throw new Error('kein Worker'); });
+    const rechner = oeffneRechner();
+    const { zeilen, hinweise } = await rechner.frage('plane', { eingabe, jetzt: null });
+    const wen = { gang: 'g1', gericht: 'k', abschnitt: 'a' };
+    const daten = { eingabe, bisher: { zeilen, hinweise }, jetzt: null };
+    expect(await rechner.frage('spielraum', { ...daten, wen })).toMatchObject({ bis: uhr('18:40') });
+    expect(await rechner.frage('verschiebe', { ...daten, wen, von: uhr('18:00') })).toMatchObject({ ok: true, fest: [{ ...wen, von: uhr('18:00') }] });
+    expect(await rechner.frage('aendere', daten)).toMatchObject({ ok: true, zeilen });
   });
 });

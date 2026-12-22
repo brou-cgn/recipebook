@@ -24,7 +24,8 @@ Paket 10, PR 3: Knopf „Ablauf planen“ und Ansicht: PR #3937 gemergt; Paket 6
 verstehen die Stufen: PR #3941 gemergt; Paket 6, Wartestufen, PR 2: Schema, Prompt, Prüfung und „Stufen ergänzen“:
 PR #3942 gemergt; Paket 6, Wartestufen, PR 2b: Die KI nennt, was daliegt, der Code leitet die Stufe ab:
 PR #3943 gemergt; Paket 6, Wartestufen, „Vorarbeit fertig“ und Rechenzeit: PR #3944 gemergt; Paket 10, Kalender, PR 1:
-feste Zeiten und eigene Ereignisse im Planer, noch ohne Ansicht: PR #3945 (offen, noch nicht gemergt)).
+feste Zeiten und eigene Ereignisse im Planer, noch ohne Ansicht: PR #3945 gemergt; Paket 10, Kalender, PR 2:
+Ablauf als Kalender, Schritte ziehen, eigene Ereignisse: PR #3946 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -725,8 +726,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
    `wartetHoechstens` 0 aus dem alten Profil als Deckel, die acht Rezepte fallen damit auf 85 bis 91 %.
 9. **Eine Arbeit streckt sich nicht:** Im Modell dauert sie genau so lange wie im Profil. Deshalb scheitert ein Gericht manchmal an ein bis zwei
    Minuten, die es in der Küche gäbe.
-10. **Hinweise zu großen Mengen:** Je Gericht steht über dem Plan derselbe Satz („in 4-facher Menge: Die Zeiten sind hochgerechnet …“). Beim Festmenü sind
-    das sieben, auf dem Handy füllen sie den ersten Bildschirm.
+10. ~~Hinweise zu großen Mengen: je Gericht derselbe Satz, beim Festmenü sieben.~~ Erledigt mit dem Kalender, PR 2: ein Satz für alle, ab drei Gerichten ohne ihre Namen.
 11. **Neue Regeln, alter Plan:** Ändern sich nur die Regeln des Planers, gilt ein gespeicherter Plan weiter als aktuell, und „Neu berechnen“ fehlt.
     Umweg: auf „Allein“ und zurück auf „Zu zweit“ tippen (oder umgekehrt).
 
@@ -900,8 +900,8 @@ und der Plan ohne Netz lesbar bleibt.
 | Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten (`verlinkt`), „am Vortag kochen“ (`vortag`), beides auch in Prüfer, Begründung und Auswegen; längere Anläufe in der gründlichen Suche. Noch ohne Oberfläche | PR #3931 gemergt 22.12.2026 (Merge d2c4fab), Deploy-Lauf 2293 erfolgreich |
 | Paket 10, PR 2b | Vorgekochtes darf 36 statt 24 Stunden gekühlt warten, mit Rohem weiter 24 (`vorherMinuten`, `vorherRohMinuten`, `rohIstDrin`) | PR #3934 gemergt 22.12.2026 (Merge 803e879), Deploy-Lauf 2297 erfolgreich |
 | Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | PR #3937 gemergt 22.12.2026 (Merge bc4a894), Deploy-Lauf 2300 erfolgreich |
-| Kalender, PR 1 | Planer und Prüfer kennen feste Zeiten (`fest`) und eigene Ereignisse (`ereignisse`). Einen fertigen Plan ändern, mit Grund und Ausweichzeit, wenn es nicht geht (`aendern.js`, `verschieben.js`). Noch ohne Oberfläche | PR #3945 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
-| Kalender, PR 2 | Kalenderansicht, Ereignisse anlegen, Speichern am Menü, Texte de/en/fr; ein Satz statt eines Hinweises je Gericht mit großer Menge | offen |
+| Kalender, PR 1 | Planer und Prüfer kennen feste Zeiten (`fest`) und eigene Ereignisse (`ereignisse`). Einen fertigen Plan ändern, mit Grund und Ausweichzeit, wenn es nicht geht (`aendern.js`, `verschieben.js`). Noch ohne Oberfläche | PR #3945 gemergt 22.12.2026 (Merge 2ed9e8c), Deploy-Lauf 2308 erfolgreich |
+| Kalender, PR 2 | Kalenderansicht zum Ziehen, eigene Ereignisse, Rückgängig, Speichern am Menü (`fest`, `ereignisse`, `wer`; `PLAN_VERSION` 3), Texte de/en/fr; ein Satz statt eines Hinweises je Gericht mit großer Menge | PR #3946 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers am Gerät | offen |
@@ -997,6 +997,31 @@ und der Plan ohne Netz lesbar bleibt.
 - **Massenlauf:** 4.768 Zufallsmenüs mit 7.256 Verschiebungen und 1.490 gesuchten Lücken: kein ungültiger Plan, nichts Vergangenes bewegt. Ohne `fest` und
   `ereignisse` rechnet der Planer genau wie vorher (180 Menüs und das Festmenü, Zeile für Zeile gleich).
 
+### Umsetzungsnotiz Kalender, PR 2 (22.12.2026)
+
+- **Zweite Ansicht:** Oben im Ablauf schaltet man zwischen „Als Nächstes“ und „Kalender“ um. Eine Spalte je Person und eine für alles, was allein
+  läuft. Ziehen mit der Maus sofort, mit dem Finger nach kurzem Halten, damit Wischen weiter scrollt. Beim Ziehen zeigt der Kalender, wie weit es geht und warum
+  nicht weiter. Antippen öffnet ein Fenster mit Uhrzeitfeld; damit geht alles auch ohne Ziehen und mit der Tastatur.
+- **Eigene Ereignisse:** Vorschläge (Tisch decken, Getränke kalt stellen, …) oder eigener Name; feste Uhrzeit oder „Lücke suchen“ bis zu einer Uhrzeit. Findet eines beim
+  neuen Berechnen keinen Platz, bleibt es unter „Nicht eingeplant“ stehen.
+- **Neu berechnen** behält feste Uhrzeiten, Ereignisse und wer was macht. Was nicht mehr passt, nennt die Ansicht mit der alten Uhrzeit. „Meine Uhrzeiten lösen
+  und neu berechnen“ fängt ohne sie an.
+- **Speicherort:** `menus/{id}.ablauf` mit `fest`, `ereignisse`, `wer` (Person 1 oder 2) und `geloest`; `PLAN_VERSION` ist 3. Ältere Pläne (Version 1 und 2) zeigt und
+  verschiebt der Kalender ebenso: Am Festmenü mit einem Plan aus Version 2 gingen 39 von 43 Schritten zehn Minuten früher, 4 lehnte er ab. Jede Änderung schreibt
+  `aenderePlan` (`menuePlan.js`) sofort ans Menü. Als Rechnung im Zähler `nutzungTage` zählt sie nicht.
+- **Rückgängig** läuft über einen eigenen Verlauf (30 Schritte), nicht über `useUndoableDelete`: Dort wirkte ein Löschen erst nach sechs Sekunden, und bis dahin
+  rechnete der Planer noch mit dem gelöschten Ereignis.
+- **Zwei Geräte, schnelle Finger:** Kommt während einer Rechnung ein neuerer Plan an, etwa vom Handy der anderen Person, speichert der Kalender nicht darüber,
+  sondern sagt es. Wer gleich nach dem Loslassen schließt, hat trotzdem verschoben, und „Zu zweit“ gleich danach nimmt die neue Uhrzeit mit. Eine Uhrzeit nach
+  Mitternacht (Taxi um 0:30 Uhr) liegt am Tag nach dem Essen.
+- **Fehler aus PR 1 behoben:** Fiel der Griff eines anderen Gerichts in den Puffer eines Schritts, zählte seine Minute beim Ändern doppelt, und dahinter rückte alles ein
+  wenig. Von 1.512 Plänen, an denen sich nichts ändern sollte, blieben 821 genau gleich, jetzt 1.245 von 1.334; die übrigen verlieren meist nur
+  Puffer, 29 rücken, zusammen um 4 Minuten statt um 1.685.
+- **Massenlauf:** 2.387 Zufallsmenüs mit Verschiebungen und Ereignissen: kein ungültiger Plan.
+- **Rechenzeit im Browser** (Chromium, Wildmenü): 0,1 bis 0,4 Sekunden vom Loslassen oder „Übernehmen“ bis zur Meldung, bei 6-fach gebremster CPU 1,0 bis 1,6. Beim Ziehen bleibt das Bild auch
+  gebremst flüssig (in der Mitte 17 ms je Bild), bis auf zwei Aussetzer unter 0,1 Sekunden beim Anheben (fertiger Build). Festmenü zu zweit im fertigen
+  Build: 0,2 bis 0,6 Sekunden je Verschiebung, „Tisch decken“ mit gesuchter Lücke 1,5. Ein echtes iPad oder Handy ist nicht gemessen.
+
 ### Offen (Paket 10)
 
 1. **`startTime` am Event ist oft nicht gemeint:** Neue Events bekommen als Vorgabe die aktuelle volle Stunde. Wer sie nicht
@@ -1016,4 +1041,8 @@ und der Plan ohne Netz lesbar bleibt.
 10. **Art des Gangs aus dem Namen:** Wie lange alle am Tisch sitzen, richtet sich nach Wörtern wie „Vorspeise“ oder „Hauptgang“. Bei
     eigenen Namen gilt die kürzere Zeit.
 11. **Puffer bei rohem Ei:** Der Prüfer zählt den Puffer dort strenger als der Planer. In 4 von 1.152 Zufallsplänen verwirft er deshalb die Fassung mit
-    Puffer, und der Plan kommt ohne. Er stimmt, ist aber enger als nötig. Das war schon vor dem Kalender so.
+    Puffer, und der Plan kommt ohne. Er stimmt, ist aber enger als nötig. Das war schon vor dem Kalender so. Beim Verschieben lehnt er deshalb selten
+    etwas ab, das ginge (8-mal bei 2.387 Zufallsmenüs).
+12. **Altes Gerät, neuer Plan:** Läuft auf einem zweiten Gerät noch die App von vor dem Kalender, zeigt sie einen Plan in Version 3 nicht. Rechnet dort
+    jemand neu, sind feste Uhrzeiten und Ereignisse weg. App neu öffnen hilft. Ebenso überschreibt ein Gerät ohne Netz, was inzwischen woanders gespeichert
+    wurde: Es gilt, was zuletzt ankommt.

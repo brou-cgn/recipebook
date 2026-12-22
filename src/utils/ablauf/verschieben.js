@@ -5,10 +5,11 @@
  *
  * `wen` ist ein Schritt { gang, gericht, abschnitt } oder ein Ereignis { ereignis: id }.
  */
-import { aendereAblauf, bereiteAenderungen, istDas, liesPlan, modellZumPlan, rechneAenderung, schluessel } from './aendern';
+import { aendereAblauf, bereiteAenderungen, istDas, liesPlan, modellZumPlan, rechneAenderung } from './aendern';
 import { baueModell } from './modell';
 import { planeAblauf } from './planer';
 import { PLATZ_REGEL, regelnMit } from './regeln';
+import { schluessel } from './schluessel';
 import { spannen } from './suche';
 
 /** Uhrzeiten schlägt er in diesem Raster vor. */

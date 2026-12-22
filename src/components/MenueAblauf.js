@@ -1,16 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AblaufKalender, { KALENDER_ANFANG, KalenderWerkzeuge } from './AblaufKalender';
+import AblaufSchritt from './AblaufSchritt';
 import AuswahlGruppe from './AuswahlGruppe';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
 import CloseThinIcon from './icons/CloseThinIcon';
 import ChevronRightIcon from './icons/ChevronRightIcon';
+import useAblaufKalender from '../hooks/useAblaufKalender';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import { kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
+import { ohnePlatz } from '../utils/ablauf/eigenes';
 import { gaengeMitUhrzeit, zeitFuerSektion } from '../utils/ablauf/gangZeiten';
 import { minutenAmEssenstag } from '../utils/ablauf/menuePlan';
-import { baueBloecke, baueSchritte, naechsterSchritt, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
-import { blockText, hinweisText, schrittText } from '../utils/ablauf/planTexte';
+import { baueBloecke, baueSchritte, ersterHandgriff, naechsterSchritt, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
+import { blockText, hinweisText, mengenText, schrittText } from '../utils/ablauf/planTexte';
 import { abschnittAnzeige } from '../utils/menuSections';
 import { formatiereDatum, formatiereDauer, formatiereUhrzeit, formatiereZahl } from '../i18n/format';
 import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
@@ -22,7 +26,8 @@ import './MenueAblauf.css';
 
 /**
  * Ablauf des Abends am Menü (Abendplaner Paket 10 PR 3, Entwurf B „Als Nächstes“, Tracker
- * docs/vorhaben/abendplaner.md). Gerechnet und gespeichert wird in useMenueAblauf; hier steht nur die Anzeige.
+ * docs/vorhaben/abendplaner.md), dazu als zweite Ansicht der Kalender (AblaufKalender.js). Gerechnet und gespeichert wird
+ * in useMenueAblauf; hier steht nur die Anzeige.
  */
 
 const UHR_TAKT_MS = 30000;
@@ -84,25 +89,9 @@ function useWerkzeug(menu, recipes, anzahlGaenge) {
       gangName: (gang) => abschnittAnzeige(gang.name, tFesttafel),
       tag: (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'long', day: 'numeric', month: 'long' }) : ohneDatum(nr)),
       tagKurz: (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'short' }) : nr !== 0 && ohneDatum(nr)),
+      tagMitDatum: (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'short', day: 'numeric', month: 'short' }) : ohneDatum(nr)),
     };
   }, [menu.menuDate, recipes, anzahlGaenge, t, tProfil, tUhr, tFesttafel, sprache, inhalteUebersetzen, zeigeTitel]);
-}
-
-function Schritt({ schritt, werkzeug }) {
-  const { titel, dauer, details, hinweise } = schrittText(schritt, werkzeug);
-  return (
-    <li className={`ablauf-schritt ablauf-schritt--${schritt.art}`}>
-      <span className="ablauf-schritt-zeit">{werkzeug.zeit(schritt.von)}</span>
-      <div className="ablauf-schritt-text">
-        <p className="ablauf-schritt-titel">
-          <span className="ablauf-schritt-name">{titel}</span>
-          {dauer && <span className="ablauf-schritt-dauer">{dauer}</span>}
-        </p>
-        {details.length > 0 && <p className="ablauf-schritt-details">{details.join(' · ')}</p>}
-        {hinweise.map((hinweis) => <p key={hinweis} className="ablauf-schritt-hinweis">{hinweis}</p>)}
-      </div>
-    </li>
-  );
 }
 
 function GangBalken({ gang, werkzeug }) {
@@ -128,7 +117,7 @@ function Block({ block, werkzeug, klappbar, offen, onUmschalten }) {
       </span>
       <span className="ablauf-block-text">
         <span className="ablauf-block-titel">{titel}</span>
-        <span className="ablauf-block-unterzeile">{unterzeile}</span>
+        {unterzeile && <span className="ablauf-block-unterzeile">{unterzeile}</span>}
       </span>
     </>
   );
@@ -144,7 +133,7 @@ function Block({ block, werkzeug, klappbar, offen, onUmschalten }) {
       </h4>
       {(!klappbar || offen) && (
         <ol id={inhaltId} className="ablauf-schritte">
-          {block.schritte.map((schritt) => <Schritt key={schritt.id} schritt={schritt} werkzeug={werkzeug} />)}
+          {block.schritte.map((schritt) => <AblaufSchritt key={schritt.id} schritt={schritt} werkzeug={werkzeug} />)}
         </ol>
       )}
       {block.gaenge.map((gang) => <GangBalken key={gang.id} gang={gang} werkzeug={werkzeug} />)}
@@ -163,7 +152,7 @@ function AlsNaechstes({ naechster, jetzt, werkzeug }) {
       {andererTag && <p className="ablauf-naechstes-tag">{tag(tagVon(schritt.von))}</p>}
       <p className="ablauf-naechstes-zeit">
         {uhr(schritt.von)}
-        {schritt.art === 'arbeit' && <span className="ablauf-naechstes-bis">{t('bis', { zeit: uhr(schritt.bis) })}</span>}
+        {['arbeit', 'ereignis'].includes(schritt.art) && <span className="ablauf-naechstes-bis">{t('bis', { zeit: uhr(schritt.bis) })}</span>}
       </p>
       <p className="ablauf-naechstes-name">{titel}</p>
       {details.length > 0 && <p className="ablauf-naechstes-details">{details.join(' · ')}</p>}
@@ -204,17 +193,22 @@ function arbeitsText({ art, fertig, gesamt }, t) {
 const unbestaetigte = (plan) => Object.keys(plan.rezepte).filter((id) => !plan.rezepte[id].bestaetigt);
 
 /** Was man über den ganzen Plan wissen muss, bevor man sich auf ihn verlässt. */
-function planHinweise(plan, werkzeug) {
-  const { t, titelVon, tag, uhr } = werkzeug;
+function planHinweise(plan, werkzeug, { imKalender }) {
+  const { t, titelVon, tag, uhr, kurz } = werkzeug;
   const fehlend = (plan.ohne || []).map(titelVon).filter(Boolean).join(', ');
   const geschaetzt = unbestaetigte(plan).length;
-  const beginn = plan.zeilen[0].von;
+  const beginn = ersterHandgriff(plan).von;
+  const wartend = ohnePlatz(plan).map(({ name }) => name || t('ereignis')).join(', ');
+  const geloest = plan.geloest || [];
   const ausPlan = (art) => plan.hinweise.filter((hinweis) => hinweis.art === art).map((hinweis) => hinweisText(hinweis, werkzeug));
   return [
     plan.zuSpaet && t('zuSpaet', { tag: tag(tagVon(beginn)), zeit: uhr(beginn) }),
     fehlend && t('nichtImPlan', { liste: fehlend }),
     ...ausPlan('vorarbeit_fertig'),
-    ...ausPlan('grosse_menge'),
+    // Im Kalender stehen sie darüber zum Antippen
+    wartend && !imKalender && t('nichtEingeplant', { liste: wartend }),
+    geloest.length > 0 && t('geloesteZeiten', { anzahl: geloest.length, liste: geloest.map((x) => t('geloesteZeit', { schritt: kurz(x), zeit: uhr(x.von) })).join(', ') }),
+    mengenText(plan.hinweise, werkzeug),
     geschaetzt > 0 && t('geschaetzt', { anzahl: geschaetzt }),
   ].filter(Boolean);
 }
@@ -293,22 +287,37 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
   useModalScrollLock();
   const [closing, schliessen] = useFadeOutClose(onClose);
   const dialogRef = useRef(null);
+  const inhaltRef = useRef(null);
   const { plan, veraltet, arbeit, offen, fehler, planen } = ablauf;
   const gaenge = gaengeMitUhrzeit(menu);
   const werkzeug = useWerkzeug(menu, recipes, gaenge.length);
   const { t } = werkzeug;
   const jetzt = useJetzt(menu.menuDate);
+  const [ansicht, setAnsicht] = useState('naechstes');
+  const imKalender = Boolean(plan) && ansicht === 'kalender';
+  const [kalenderZustand, setKalenderZustand] = useState(KALENDER_ANFANG);
+  const setzeKalender = useCallback((teile) => setKalenderZustand((bisher) => ({ ...bisher, ...teile })), []);
+  const kalender = useAblaufKalender({ menuDate: menu.menuDate, ablauf, darfPlanen: darfPlanen && imKalender });
+  const fensterOffen = verdeckt || kalenderZustand.blatt !== null;
 
   useEffect(() => { dialogRef.current?.focus(); }, []);
   useEffect(() => {
-    if (verdeckt) return undefined;
+    if (fensterOffen) return undefined;
     const beiTaste = (event) => { if (event.key === 'Escape') schliessen(); };
     document.addEventListener('keydown', beiTaste);
     return () => document.removeEventListener('keydown', beiTaste);
-  }, [schliessen, verdeckt]);
+  }, [schliessen, fensterOffen]);
 
   const letzterGang = plan ? Math.max(...plan.gaenge.map((gang) => gang.beginn)) : null;
-  const begonnen = plan && jetzt !== null && jetzt > plan.zeilen[0].von && jetzt < letzterGang;
+  const begonnen = plan && jetzt !== null && jetzt > ersterHandgriff(plan).von && jetzt < letzterGang;
+  const hinweise = plan ? planHinweise(plan, werkzeug, { imKalender }) : [];
+  const warnung = Boolean(arbeit || offen || fehler || (plan && veraltet));
+
+  /** Der Knopf steht ganz unten; was dabei herauskommt, steht oben. */
+  const abJetzt = () => {
+    inhaltRef.current.scrollTop = 0;
+    planen();
+  };
 
   // Auf dem Handy scrollen Uhrzeiten und Schalter mit, sonst bliebe für den Ablauf kaum Platz
   const einstellungen = (
@@ -364,7 +373,23 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
         {!schmal && einstellungen}
       </header>
 
-      <div className="menue-ablauf-inhalt">
+      {plan && (
+        <div className="menue-ablauf-ansicht">
+          <div className="menue-ablauf-ansicht-wahl">
+            <AuswahlGruppe
+              gleitend
+              aria-label={t('ansicht')}
+              optionen={[{ wert: 'naechstes', label: t('alsNaechstes') }, { wert: 'kalender', label: t('kalender') }]}
+              wert={ansicht}
+              onWaehlen={setAnsicht}
+            />
+          </div>
+          {imKalender && <KalenderWerkzeuge kalender={kalender} zustand={kalenderZustand} setze={setzeKalender} schmal={schmal} darfPlanen={darfPlanen} />}
+        </div>
+      )}
+
+      {/* Eigener Bereich je Ansicht: Jede beginnt oben, der Kalender scrollt selbst zum nächsten Schritt */}
+      <div key={imKalender ? 'kalender' : 'naechstes'} ref={inhaltRef} className={`menue-ablauf-inhalt${imKalender ? ' menue-ablauf-inhalt--kalender' : ''}`}>
         {schmal && einstellungen}
         {arbeit && <p className="ablauf-status" role="status">{arbeitsText(arbeit, t)}</p>}
         {!arbeit && fehler && (
@@ -386,14 +411,30 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
         )}
         {plan && (
           <>
-            {planHinweise(plan, werkzeug).length > 0 && (
+            {hinweise.length > 0 && (
               <ul className="ablauf-hinweise">
-                {planHinweise(plan, werkzeug).map((hinweis) => <li key={hinweis}>{hinweis}</li>)}
+                {hinweise.map((hinweis) => <li key={hinweis}>{hinweis}</li>)}
               </ul>
             )}
-            <Plan plan={plan} jetzt={jetzt} schmal={schmal} werkzeug={werkzeug} />
+            {imKalender ? (
+              <AblaufKalender
+                plan={plan}
+                kalender={kalender}
+                jetzt={jetzt}
+                schmal={schmal}
+                werkzeug={werkzeug}
+                darfPlanen={darfPlanen}
+                veraltet={veraltet === true}
+                obenBleiben={warnung || plan.zuSpaet || ohnePlatz(plan).length > 0}
+                zustand={kalenderZustand}
+                setze={setzeKalender}
+              />
+            ) : <Plan plan={plan} jetzt={jetzt} schmal={schmal} werkzeug={werkzeug} />}
             {darfPlanen && begonnen && !veraltet && !plan.zuSpaet && !arbeit && (
-              <Button variant="ghost" onClick={() => planen()}>{t('abJetzt')}</Button>
+              <Button variant="ghost" onClick={abJetzt}>{t('abJetzt')}</Button>
+            )}
+            {imKalender && kalender.bereit && !begonnen && plan.fest?.length > 0 && (
+              <Button variant="ghost" loading={kalender.rechnet} onClick={kalender.loeseAlle}>{t('alleLoesen')}</Button>
             )}
             <p className="ablauf-stand">
               {standText(plan, werkzeug)}

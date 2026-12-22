@@ -306,13 +306,18 @@ service cloud.firestore {
         return zeiten is list && zeiten.size() <= 50;
       }
       // Gerechneter Ablauf des Abends (Paket 10, erstellePlan in src/utils/ablauf/menuePlan.js), ebenfalls nicht in
-      // aendertFremdesMenue. Den Inhalt rechnet die App; hier nur Form und Größe. Ein altes Menü ohne `ablauf` ist gültig.
+      // aendertFremdesMenue. Den Inhalt rechnet die App; hier nur Form und Größe. Ein altes Menü ohne `ablauf` ist gültig,
+      // ein älterer Plan ohne das, was jemand im Kalender selbst einträgt (`fest` bis `wer`, src/utils/ablauf/eigenes.js), auch.
       function ablaufGueltig() {
         let ablauf = request.resource.data.get('ablauf', null);
         return ablauf == null
           || (ablauf is map && ablauf.get('berechnetAm', null) is number
               && ablauf.get('rechenTage', null) is map && ablauf.rechenTage.size() <= 20
-              && ablauf.get('zeilen', null) is list && ablauf.zeilen.size() <= 1000);
+              && ablauf.get('zeilen', null) is list && ablauf.zeilen.size() <= 1000
+              && ablauf.get('fest', []) is list && ablauf.get('fest', []).size() <= 500
+              && ablauf.get('ereignisse', []) is list && ablauf.get('ereignisse', []).size() <= 100
+              && ablauf.get('geloest', []) is list && ablauf.get('geloest', []).size() <= 500
+              && ablauf.get('wer', {}) is map && ablauf.get('wer', {}).size() <= 1000);
       }
       allow create: if isEditOrAdmin() && !setsTextUebersetzung() && gangZeitenGueltig() && ablaufGueltig()
                     && (isAdmin() || request.resource.data.get('authorId', null) == request.auth.uid);

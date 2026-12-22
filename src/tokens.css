@@ -108,6 +108,15 @@
      durchsichtig, damit er über Bildern und Karten gleichermaßen sichtbar bleibt; beim Ziehen kräftiger. */
   --color-scrollbalken: rgba(0, 0, 0, 0.4);
   --color-scrollbalken-aktiv: rgba(0, 0, 0, 0.55);
+  /* Kalender im Ablauf (AblaufKalender): eine Farbe je Gang, reihum. Sie steht als Schrift auf der Karte (mindestens
+     4,5 : 1) und gemischt als Fläche der Blöcke; das Gericht steht immer dabei. Eigene Ereignisse heben sich voll ab. */
+  --color-ablauf-gang-1: #7a1f2b;
+  --color-ablauf-gang-2: #a85400;
+  --color-ablauf-gang-3: #2f5d62;
+  --color-ablauf-gang-4: #5b4a86;
+  --color-ablauf-gang-5: #566018;
+  --color-ablauf-ereignis: #402c1c;
+  --color-on-ablauf-ereignis: #fff;
   /* Zwischenüberschriften (Zutaten/Schritte als Überschrift). Werte aus den Regeln für .step-heading
      in der Rezeptansicht (Hell RecipeDetail.css, Dunkel darkMode.css); dort setzen sie sich derzeit
      nicht durch, .ingredients-list li / .steps-list li färben grau (Tech-Check P31). Das Rahmen-Token gilt für das
@@ -294,6 +303,13 @@
   /* Wert aus der Aufnahme der Fotos-App (dunkel): Weiß mit rund 45 % Deckkraft */
   --color-scrollbalken: rgba(255, 255, 255, 0.45);
   --color-scrollbalken-aktiv: rgba(255, 255, 255, 0.6);
+  --color-ablauf-gang-1: #ec98a2;
+  --color-ablauf-gang-2: #ee9a3c;
+  --color-ablauf-gang-3: #8cc3c8;
+  --color-ablauf-gang-4: #b9a8e6;
+  --color-ablauf-gang-5: #c0cb74;
+  --color-ablauf-ereignis: #e8dccf;
+  --color-on-ablauf-ereignis: #1f1711;
   --color-heading: #c08060;
   --color-heading-field-border: var(--color-border);
   --color-wein-weiss: #e8d590;

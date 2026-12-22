@@ -60,6 +60,28 @@ describe('Der Rest bleibt stehen', () => {
   });
 });
 
+describe('Ein unveränderter Plan bleibt auf die Minute stehen', () => {
+  const starts = (plan) => plan.zeilen.filter(({ art }) => art === 'abschnitt').map((z) => [z.gericht, z.abschnitt, z.von]).sort();
+
+  it.each([1, 2])('auch wenn ein Handgriff in den Puffer eines anderen Schritts fällt (%i in der Küche)', (personen) => {
+    const eingabe = { gaenge: wildmenue(), regeln: { personen } };
+    const bisher = plane(eingabe);
+    const plan = aendere(eingabe, bisher);
+    expect(starts(plan)).toEqual(starts(bisher));
+  });
+
+  it('und auch ein Ereignis, für das niemand gebraucht wird, verschiebt nichts', () => {
+    for (const personen of [1, 2]) {
+      const eingabe = { gaenge: wildmenue(), regeln: { personen } };
+      const bisher = plane(eingabe);
+      const ereignisse = [{ id: 'gaeste', minuten: 15, personen: 0, von: uhr('19:00'), bis: null, unterbrechbar: false }];
+      const plan = aendere({ ...eingabe, ereignisse }, bisher);
+      expect(starts(plan)).toEqual(starts(bisher));
+      expect(plan.zeilen).toContainEqual(expect.objectContaining({ art: 'ereignis', ereignis: 'gaeste', von: uhr('19:00') }));
+    }
+  });
+});
+
 it('nimmt mit, was dazugehört: Wer morgens backt, rührt auch morgens', () => {
   const eingabe = abend({ kuchen, salat });
   const bisher = plane(eingabe);
@@ -107,6 +129,18 @@ describe('Während gekocht wird', () => {
       }
     }
     expect(gezogen).toBeGreaterThan(5);
+  });
+
+  it('eigene Ereignisse, die vorbei sind, stören dabei nicht und bleiben stehen', () => {
+    const tisch = { id: 'tisch', minuten: 20, personen: 1, von: uhr('14:00'), bis: null, unterbrechbar: true };
+    const gaeste = { id: 'gaeste', minuten: 15, personen: 0, von: uhr('17:20'), bis: null, unterbrechbar: false };
+    const mit = { ...eingabe, ereignisse: [tisch, gaeste] };
+    const vorher = aendere(mit, bisher);
+    expect(vorher.ok).toBe(true);
+    const offen = vorher.zeilen.filter((z) => z.art === 'abschnitt' && z.von >= jetzt + 10);
+    const wohin = offen.map((z) => aendere({ ...mit, fest: [{ gang: z.gang, gericht: z.gericht, abschnitt: z.abschnitt, von: z.von - 5 }] }, vorher, { jetzt })).filter(({ ok }) => ok);
+    expect(wohin.length).toBeGreaterThan(5);
+    wohin.forEach((plan) => expect(plan.zeilen.filter(({ art }) => art === 'ereignis').map(({ ereignis, von }) => [ereignis, von])).toEqual([['tisch', tisch.von], ['gaeste', gaeste.von]]));
   });
 });
 

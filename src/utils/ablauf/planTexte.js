@@ -17,6 +17,8 @@ const GRIFF = { vom_herd: 'rausHerd', abseihen: 'abseihen', kalt_stellen: 'kaltS
 // „Ofen 180 °C“ bzw. „Kühlschrank“ sagt beim Hineinstellen schon alles.
 const SAGT_DAS_GERAET = ['einschieben', 'kalt_stellen'];
 
+/** „Ofen vorheizen“ */
+export const heizText = ({ geraet }, t) => t(HEIZEN[geraet] || 'heizen');
 const griffText = (griff, geraet, t) => t(GRIFF[griff] || (griff === 'herausnehmen' && RAUS[geraet]) || 'raus');
 
 const nurText = (teile) => teile.filter(Boolean);
@@ -28,13 +30,17 @@ const nurText = (teile) => teile.filter(Boolean);
 export function schrittText(schritt, werkzeug) {
   const { t, tProfil, dauer, titelVon, kurz } = werkzeug;
   const { art, abschnitt, griff, folie, aufwaermen, von, bis } = schritt;
+  if (art === 'ereignis') {
+    const { name: was, personen } = schritt.ereignis;
+    return { titel: was || t('ereignis'), dauer: dauer(bis - von), details: nurText([personen === 2 && t('beide')]), hinweise: [] };
+  }
   const name = folie ? t('inFolie') : kurz(abschnitt);
   const gericht = titelVon(schritt.gericht);
   const geraet = folie ? null : geraetText(abschnitt, tProfil);
   const zwischendurch = schritt.zwischendurch && t('zwischendurch');
   const hinweise = nurText(schritt.hinweise.map((hinweis) => hinweisText(hinweis, werkzeug)));
   const nachsehen = abschnitt.betreuung === 'ab_und_zu' && t('abUndZu');
-  if (art === 'vorheizen') return { titel: t(HEIZEN[abschnitt.geraet] || 'heizen'), dauer: null, details: nurText([geraet, gericht || name]), hinweise };
+  if (art === 'vorheizen') return { titel: heizText(abschnitt, t), dauer: null, details: nurText([geraet, gericht || name]), hinweise };
   if (art === 'ende') return { titel: griffText(griff, abschnitt.geraet, t), dauer: null, details: nurText([zwischendurch, gericht || name]), hinweise };
   if (art === 'arbeit') {
     return { titel: name, dauer: dauer(bis - von), details: nurText([!abschnitt.haende && t('nichtVerlassen'), gericht]), hinweise };
@@ -49,7 +55,7 @@ export function schrittText(schritt, werkzeug) {
 }
 
 /** Ein Hinweis des Planers als Satz; null, wenn er ohne lesbares Rezept nichts sagt. */
-export function hinweisText(hinweis, { t, uhr, dauer, zahl, titelVon }) {
+export function hinweisText(hinweis, { t, uhr, dauer, titelVon }) {
   switch (hinweis.art) {
     case 'folie': {
       const gericht = hinweis.wegen?.map((wegen) => titelVon(wegen.gericht)).find(Boolean);
@@ -67,15 +73,19 @@ export function hinweisText(hinweis, { t, uhr, dauer, zahl, titelVon }) {
       const rezept = titelVon(hinweis.rezept);
       return rezept ? t('hinweisVerlinkt', { rezept, zeit: uhr(hinweis.bis) }) : null;
     }
-    case 'grosse_menge': {
-      const gericht = titelVon(hinweis.gericht);
-      return gericht ? t('hinweisMenge', { gericht, faktor: zahl(hinweis.faktor) }) : null;
-    }
     case 'vorarbeit_fertig':
       return t('hinweisVorarbeit', { zeit: uhr(hinweis.bis) });
     default:
       return null;
   }
+}
+
+/** Alle Gerichte, die viel mehr werden als im Rezept, in einem Satz, ab dreien nur ihre Zahl; null, wenn es keine gibt. */
+export function mengenText(hinweise, { t, zahl, titelVon }) {
+  const gerichte = hinweise.filter(({ art, gericht }) => art === 'grosse_menge' && titelVon(gericht));
+  if (gerichte.length === 0) return null;
+  if (gerichte.length > 2) return t('hinweisMengen', { anzahl: gerichte.length, faktor: zahl(Math.max(...gerichte.map(({ faktor }) => faktor))) });
+  return t('hinweisMenge', { liste: gerichte.map(({ gericht, faktor }) => t('mengeJeGericht', { gericht: titelVon(gericht), faktor: zahl(faktor) })).join(', ') });
 }
 
 /**
@@ -86,18 +96,20 @@ export function hinweisText(hinweis, { t, uhr, dauer, zahl, titelVon }) {
 export function blockText(block, werkzeug) {
   const { t, dauer, kurz, titelVon, gangName, anzahlGaenge } = werkzeug;
   const [gang] = block.gaenge;
+  const kuechenschritte = block.schritte.filter(({ art }) => art !== 'ereignis');
   let titel;
   if (gang?.erster) titel = t(anzahlGaenge === 1 ? 'bisEssen' : 'bisErsterGang');
   else if (gang) titel = t('gangFertig', { gang: gangName(gang) });
   else {
     // Mehr als zwei Namen sprengen die Überschrift, sie stehen ohnehin an jedem Schritt.
-    const rezepte = [...new Set(block.schritte.map((schritt) => schritt.gericht))];
+    const rezepte = [...new Set(kuechenschritte.map((schritt) => schritt.gericht))];
     const namen = rezepte.map(titelVon).filter(Boolean);
-    if (rezepte.length > 2) titel = t('vorarbeitFuer', { anzahl: rezepte.length });
-    else titel = namen.length > 0 ? t('vorbereiten', { gerichte: namen.join(', ') }) : kurz(block.schritte[0].abschnitt);
+    if (rezepte.length === 0) titel = block.schritte.map((schritt) => schrittText(schritt, werkzeug).titel).join(', ');
+    else if (rezepte.length > 2) titel = t('vorarbeitFuer', { anzahl: rezepte.length });
+    else titel = namen.length > 0 ? t('vorbereiten', { gerichte: namen.join(', ') }) : kurz(kuechenschritte[0].abschnitt);
   }
   const unterzeile = nurText([
-    block.arbeit > 0 ? t('handarbeit', { dauer: dauer(block.arbeit) }) : t('keineHandarbeit'),
+    kuechenschritte.length > 0 && (block.arbeit > 0 ? t('handarbeit', { dauer: dauer(block.arbeit) }) : t('keineHandarbeit')),
     block.aufstehen > 0 && t('aufstehen', { anzahl: block.aufstehen }),
     block.pause && t('danachPause', { dauer: dauer(block.pause) }),
   ]).join(', ');
