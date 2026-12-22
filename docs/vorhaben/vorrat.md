@@ -44,7 +44,7 @@ fünf klickbare Zustände). Keine Mockups im Repo.
 | PR | Inhalt | Stand |
 |---|---|---|
 | 1 | ID läuft auf allen vier Wegen bis zur Liste mit, Ausgabe unverändert | PR #3930 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn`) |
-| 2 | Vorrat speichern, 15 Grundzutaten vorschlagen, Bring! bekommt nur den Rest, 500-g-Regel | umgesetzt 22.12.2026, Branch `claude/dreamy-fermi-s8q2wn-2` (baut auf PR 1 auf) |
+| 2 | Vorrat speichern, 15 Grundzutaten vorschlagen, Bring! bekommt nur den Rest, 500-g-Regel | PR #3932 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn-2`, baut auf PR 1 auf) |
 | 3 | Haken merken, bis die Liste erledigt ist oder sich das Menü ändert | offen |
 
 **Vergleich vorher/nachher (PR 1):** `src/components/Einkaufsliste.wege.test.js` öffnet die Liste auf allen vier Wegen
