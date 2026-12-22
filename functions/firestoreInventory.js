@@ -65,6 +65,7 @@ const SUBCOLLECTION_GROUPS = Object.freeze([
   {group: 'security', label: 'users/*/security'},
   {group: 'favorites', label: 'users/*/favorites'},
   {group: 'menuFavorites', label: 'users/*/menuFavorites'},
+  {group: 'einkaufslisten', label: 'users/*/einkaufslisten'},
   {group: 'events', label: 'users/*/events'},
   {group: 'customDrinks', label: 'users/*/customDrinks'},
   {group: 'guestProfiles', label: 'users/*/guestProfiles'},

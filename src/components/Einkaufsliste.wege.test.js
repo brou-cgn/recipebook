@@ -37,6 +37,13 @@ jest.mock('../utils/vorratFirestore', () => ({
   subscribeVorrat: (uid, callback) => { if (mockVorrat) callback(mockVorrat); return () => {}; },
   saveVorrat: () => Promise.resolve(),
 }));
+// Unter welchem Namen jeder Weg seine Haken merkt
+const mockListen = [];
+jest.mock('../utils/einkaufslistenFirestore', () => ({
+  subscribeEinkaufsliste: (uid, listeId) => { mockListen.push([uid, listeId]); return () => {}; },
+  saveEinkaufsliste: () => Promise.resolve(),
+  deleteEinkaufsliste: () => Promise.resolve(),
+}));
 
 // Die echte Liste rendern und nebenbei festhalten, was bei ihr ankommt
 let mockItems;
@@ -81,6 +88,7 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
   beforeEach(() => {
     addMissingConversionEntries.mockResolvedValue(undefined);
     mockVorrat = null;
+    mockListen.length = 0;
   });
 
   test('Rezept', async () => {
@@ -104,6 +112,7 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
     expect(idsVon('3 Zwiebeln')).toEqual(['zwiebel']);
     expect(idsVon('Salz')).toEqual([null]);
     expect(idsVon('Gewürze (nach Wahl)')).toEqual([null]);
+    expect(mockListen).toEqual([['user-1', 'rezept_sonderfaelle']]);
   });
 
   test('Menü', async () => {
@@ -136,6 +145,7 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
     expect(idsVon('92 g Zucker')).toEqual(['zucker']);
     expect(idsVon('Fleur de Sel')).toEqual(['salz']);
     expect(idsVon('135 g Butter')).toEqual(['butter']);
+    expect(mockListen).toEqual([['user-1', 'menue_menu-1']]);
   });
 
   test('Menü mit Portionen und verlinktem Rezept', async () => {
@@ -180,6 +190,7 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
     expect(fehlendeUmrechnungen()).toEqual([]);
     expect(idsVon('2-3 EL Zucker')).toEqual(['zucker']);
     expect(idsVon('3 Teile #recipe:grundteig:Grundteig')).toEqual([null]);
+    expect(mockListen).toEqual([['user-1', 'liste_liste-1']]);
   });
 
   test('Event', async () => {
@@ -203,7 +214,7 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
             ],
           },
         }}
-        recipes={REZEPTE} onDone={() => {}} onCancel={() => {}}
+        recipes={REZEPTE} onDone={() => {}} onCancel={() => {}} currentUser={person}
       />
     );
     await geladen();
@@ -218,6 +229,7 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
     expect(fehlendeUmrechnungen()).toEqual([['Prise', 'Muskat']]);
     expect(idsVon('180 g Zucker')).toEqual(['zucker']);
     expect(idsVon('Bier. 0.0%, 1 3/4 Kasten')).toEqual([null]);
+    expect(mockListen).toEqual([['user-1', 'event_event1']]);
   });
 });
 
@@ -234,6 +246,7 @@ describe('Einkaufsliste mit Vorrat', () => {
   beforeEach(() => {
     addMissingConversionEntries.mockResolvedValue(undefined);
     mockVorrat = GRUNDZUTATEN;
+    mockListen.length = 0;
   });
 
   test('Menü: 34 statt 46 Zeilen, die übrigen 12 stehen im Abschnitt darunter', async () => {
@@ -253,6 +266,7 @@ describe('Einkaufsliste mit Vorrat', () => {
     await oeffne();
     expect(zeilen()).toHaveLength(46);
     expect(screen.queryByText(/immer da/)).not.toBeInTheDocument();
+    expect(mockListen).toEqual([]);
   });
 
   test('Rezept: „600 g Mehl“ mit einer Zutat ohne ID bleibt auf der Liste', async () => {

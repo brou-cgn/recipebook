@@ -1,7 +1,7 @@
 # Vorhaben: Vorrat abziehen (Einkaufsliste)
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 22.12.2026 (Paket 8, PR 1 und 2 umgesetzt).
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 22.12.2026 (Paket 8, alle drei PRs umgesetzt, PR 1 gemergt).
 
 **Ziel:** Was jemand immer da hat, steht nicht mehr auf der Einkaufsliste, ohne dass er oder sie Mengen pflegt.
 
@@ -16,9 +16,12 @@ fünf klickbare Zustände). Keine Mockups im Repo.
 **Code:** `src/utils/einkaufsliste.js` (Zutaten sammeln, Zeilen mit IDs rechnen), `src/utils/ingredientUtils.js`
 (Umrechnen und Zusammenfassen, nur Text), `src/utils/vorrat.js` (Grundzutaten, welche Zeile wohin gehört),
 `src/hooks/useVorrat.js` und `src/utils/vorratFirestore.js` (Dokument `vorrat/{uid}`),
+`src/hooks/useGemerkteListe.js` und `src/utils/einkaufslistenFirestore.js` (Haken, `users/{uid}/einkaufslisten/{listeId}`),
 `src/components/ShoppingListModal.js` (Fenster) mit `VorratFach.js` (Abschnitt) und `VorratAuswahl.js` (Frage und
 „Auswahl ändern“). Die vier Wege zur Liste: `RecipeDetail.js`, `MenuDetail.js`, `GroupDetail.js` (Liste),
-`ConsumptionForm.js` (Event). Den Vorrat zieht das Fenster nur mit `vorratVon` ab.
+`ConsumptionForm.js` (Event). Vorrat und Haken gehören zu `person`; ohne `person` (Gast, geteilte Ansicht) gibt es beides
+nicht. `listeId` (`rezept_…`, `menue_…`, `liste_…`, `event_…`) sagt, zu welcher Liste die Haken gehören, `mitVorrat={false}`
+schaltet beim Event nur den Vorrat ab.
 
 ## Entschieden (22.12.2026)
 
@@ -33,6 +36,9 @@ fünf klickbare Zustände). Keine Mockups im Repo.
 | Bring! | Bekommt nur, was auf der Liste steht und nicht abgehakt ist. |
 | Event | „Einkauf & Verbrauch“ zieht keinen Vorrat ab: Dort sind die Mengen groß, und eine fehlende Zutat fällt erst am Abend auf. |
 | Erledigt | Eine Liste ist erledigt, wenn alles abgehakt ist oder jemand „Zurücksetzen“ tippt. Haken gelten je Person auf allen Geräten. |
+| Wann Haken verfallen | Sobald die Liste andere Zeilen oder Mengen hat (Fingerabdruck über alle Zeilen, die Reihenfolge zählt nicht). Nicht nach Zeit; Haken von einem früheren Tag tragen dafür ihr Datum („Haken vom 19. Dezember“), weil Abgehaktes nicht an Bring! geht. Zeilen im Vorrat zählen nicht zum Erledigen. |
+| „diesmal kaufen“ | Wird mit den Haken gemerkt und verfällt mit ihnen. „Zurücksetzen“ nimmt nur die Haken weg. |
+| Zwei Geräte zugleich | Bis zum ersten eigenen Tipp folgt das Fenster dem anderen Gerät, danach führt das eigene; es gilt der letzte Tipp. |
 | Große Mengen | Mehl und Zucker (Weizenmehl, Zucker, brauner Zucker, Puderzucker) bleiben ab 500 g auf der Liste, mit dem Vermerk „große Menge“. Ausdrückliches Ja des Eigentümers, obwohl es eine Mengenregel ist. Gezählt wird je Zutat über die ganze Liste, nach Portionen und Umrechnung; bei einem Bereich gilt die obere Grenze. Zeilen ohne Gewicht in g oder kg zählen nicht mit. |
 | „Nicht jetzt“ | Gilt als Antwort (leere Auswahl): Die App fragt nicht bei jeder Liste erneut, „Auswahl ändern“ bleibt im Abschnitt erreichbar. Nur Schließen ohne Antwort fragt beim nächsten Mal wieder. |
 | Geteilte Ansicht, Gäste | Kein Vorrat, die Liste bleibt vollständig. |
@@ -43,9 +49,9 @@ fünf klickbare Zustände). Keine Mockups im Repo.
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| 1 | ID läuft auf allen vier Wegen bis zur Liste mit, Ausgabe unverändert | PR #3930 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn`) |
+| 1 | ID läuft auf allen vier Wegen bis zur Liste mit, Ausgabe unverändert | PR #3930, gemergt 22.12.2026 (Merge fe7e170) |
 | 2 | Vorrat speichern, 15 Grundzutaten vorschlagen, Bring! bekommt nur den Rest, 500-g-Regel | PR #3932 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn-2`, baut auf PR 1 auf) |
-| 3 | Haken merken, bis die Liste erledigt ist oder sich das Menü ändert | offen |
+| 3 | Haken merken, bis die Liste erledigt ist oder sich das Menü ändert | PR #3933 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn-3`, baut auf PR 2 auf) |
 
 **Vergleich vorher/nachher (PR 1):** `src/components/Einkaufsliste.wege.test.js` öffnet die Liste auf allen vier Wegen
 und vergleicht sie mit den Zeilen, die der Code vor dem Umbau (main `e6fa7c6`) ausgegeben hat. Wer die Ausgabe
@@ -59,6 +65,10 @@ Nicht am echten Handy geprüft.
 **Beim Merge von PR 2** gehen auch neue `firestore.rules` und eine geänderte Cloud Function live (`syncPublicProfile` löscht
 `vorrat/{uid}` mit dem Konto).
 
+**Abnahme (PR 3):** `src/components/ShoppingListModal.haken.test.js` (merken, verfallen, erledigt, zwei Geräte),
+`rules-tests/einkaufslisten.test.js`; Sichtprüfung mit dem Bildschirm `einkaufsliste-haken`. **Beim Merge** gehen neue Regeln für
+`users/{uid}/einkaufslisten` live, und `syncPublicProfile` löscht auch diese Haken mit dem Konto.
+
 ## Zahlen (BigQuery-Export, 22.12.2026, 282 Rezepte)
 
 - 2.841 Zutatenzeilen, davon 2.832 mit ID (99,7 %). Die 15 Grundzutaten machen 811 Zeilen aus (28,5 %).
@@ -67,6 +77,9 @@ Nicht am echten Handy geprüft.
 
 ## Offene Punkte
 
+- Rezept und Menü merken sich die Portionen aus dem Einkaufsfenster nicht. Wer für 6 statt 4 einkauft, die App schließt und die
+  Liste mit 4 öffnet, sieht seine Haken nicht; mit 6 sind sie wieder da, solange auf der Liste für 4 nichts angetippt wurde.
+  Abhilfe wäre, die Portionen mit den Haken zu merken.
 - Der Vorrat lässt sich nur aus den 15 Grundzutaten zusammenstellen. Weitere Zutaten (Butter, Reis, Eier) brauchen eine
   Suche; Datenmodell und Regeln lassen sie schon zu (bis 200 IDs), und „Auswahl ändern“ behält sie.
 - Weg „Liste“: Verweise auf andere Rezepte stehen als roher Text (`#recipe:…`) in der Liste, ihre Zutaten fehlen. Vorher

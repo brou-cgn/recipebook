@@ -514,6 +514,23 @@ service cloud.firestore {
       allow read, write: if isAuthenticated() && request.auth.uid == userId;
     }
 
+    // Gemerkte Haken der Einkaufsliste (Vorhaben docs/vorhaben/vorrat.md): ein Dokument je angefangener Liste mit
+    // den Texten der abgehakten und der aus dem Vorrat zurückgeholten Zeilen. Nur der Eigentümer; keine Gäste.
+    match /users/{userId}/einkaufslisten/{listeId} {
+      allow read, delete: if isMember() && request.auth.uid == userId;
+      allow create, update: if isMember()
+                    && request.auth.uid == userId
+                    && request.resource.data.keys().hasOnly(['fingerabdruck', 'haken', 'geholt', 'geaendertAm'])
+                    && request.resource.data.keys().hasAll(['fingerabdruck', 'haken', 'geholt', 'geaendertAm'])
+                    && request.resource.data.fingerabdruck is string
+                    && request.resource.data.fingerabdruck.size() <= 64
+                    && request.resource.data.haken is list
+                    && request.resource.data.haken.size() <= 1000
+                    && request.resource.data.geholt is list
+                    && request.resource.data.geholt.size() <= 1000
+                    && request.resource.data.geaendertAm == request.time;
+    }
+
     // Event drink-calculation planning (Menüpunkt "Events").
     // Admins have full read/write access to any user's events, so they can
     // see, edit and delete events across the app.

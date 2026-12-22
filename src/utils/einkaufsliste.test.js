@@ -1,4 +1,6 @@
-import { sammleZutaten, rechneZeilen, zeilenJeZutat, zeileOhneID } from './einkaufsliste';
+import {
+  sammleZutaten, rechneZeilen, zeilenJeZutat, zeileOhneID, schluesselJeZeile, fingerabdruckVon,
+} from './einkaufsliste';
 import { combineIngredients, convertIngredientUnits } from './ingredientUtils';
 import { DEFAULT_CONVERSION_TABLE } from './customLists';
 import { TESTMENUE, GRUNDTEIG, SONDERFAELLE, VERWEIS_INS_LEERE } from './__fixtures__/einkaufRezepte';
@@ -84,4 +86,25 @@ test('zeilenJeZutat und zeileOhneID', () => {
   expect(zeilenJeZutat([{ text: 'Salz', ingredientID: 'salz' }, { text: 'Poolish', ingredientID: null }]))
     .toEqual([{ text: 'Salz', ingredientIDs: ['salz'] }, { text: 'Poolish', ingredientIDs: [null] }]);
   expect(zeileOhneID('Cola, 2 Kästen')).toEqual({ text: 'Cola, 2 Kästen', ingredientIDs: [null] });
+});
+
+describe('Schlüssel und Fingerabdruck', () => {
+  const abdruck = (...texte) => fingerabdruckVon(schluesselJeZeile(texte.map((text) => ({ text }))));
+
+  test('gleiche Zeilen bekommen verschiedene Schlüssel', () => {
+    expect(schluesselJeZeile([{ text: 'Salz' }, { text: 'Butter' }, { text: 'Salz' }])).toEqual(['1|Salz', '1|Butter', '2|Salz']);
+  });
+
+  test('gleich bei anderer Reihenfolge, anders bei anderer Menge, Zeile oder Anzahl', () => {
+    const original = abdruck('Salz', '50 g Butter');
+    expect(abdruck('50 g Butter', 'Salz')).toBe(original);
+    expect(original.length).toBeLessThanOrEqual(64);
+    [['Salz', '60 g Butter'], ['Salz'], ['Salz', '50 g Butter', 'Salz'], ['Pfeffer', '50 g Butter'], []]
+      .forEach((texte) => expect(abdruck(...texte)).not.toBe(original));
+  });
+
+  test('keine zwei gleichen Fingerabdrücke bei 20.000 ähnlichen Listen', () => {
+    const alle = new Set(Array.from({ length: 20000 }, (_, i) => abdruck(`${i} g Butter`, 'Salz')));
+    expect(alle.size).toBe(20000);
+  });
 });

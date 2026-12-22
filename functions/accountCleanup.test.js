@@ -11,6 +11,7 @@ const makeDb = (seed) => {
     store,
     batches,
     collection: (name) => ({
+      path: name,
       where: (field, op, value) => ({
         get: async () => ({
           docs: [...store.entries()]
@@ -52,13 +53,16 @@ test('ungültige UID: nichts gelöscht', async () => {
   assert.equal(db.store.size, 1);
 });
 
-test('löscht nur den Vorrat des Mitglieds, ungültige UID löscht nichts', async () => {
-  const db = makeDb({'vorrat/anna': {zutaten: ['salz']}, 'vorrat/ben': {zutaten: ['zucker']}});
+test('löscht nur Vorrat und Einkaufslisten des Mitglieds, ungültige UID löscht nichts', async () => {
+  const db = makeDb({
+    'vorrat/anna': {zutaten: ['salz']}, 'vorrat/ben': {zutaten: ['zucker']},
+    'users/anna/einkaufslisten/menue_1': {haken: []}, 'users/ben/einkaufslisten/menue_1': {haken: []},
+  });
   await deleteVorratOfUser(db, 'a/b');
   await deleteVorratOfUser(db, '');
-  assert.equal(db.store.size, 2);
+  assert.equal(db.store.size, 4);
   await deleteVorratOfUser(db, 'anna');
-  assert.deepEqual([...db.store.keys()], ['vorrat/ben']);
+  assert.deepEqual([...db.store.keys()], ['vorrat/ben', 'users/ben/einkaufslisten/menue_1']);
 });
 
 test('große Mengen in Batches bis 400', async () => {

@@ -1,0 +1,87 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { fingerabdruckVon } from '../utils/einkaufsliste';
+import { deleteEinkaufsliste, saveEinkaufsliste, subscribeEinkaufsliste } from '../utils/einkaufslistenFirestore';
+
+const LEER = { haken: [], geholt: [] };
+
+const vereint = (a, b) => [...new Set([...a, ...b])];
+
+/**
+ * Haken und zurückgeholte Zeilen einer Einkaufsliste, gemerkt je Person auf allen Geräten (Vorhaben
+ * docs/vorhaben/vorrat.md, PR 3). Sie gelten nur, solange die Liste dieselben Zeilen hat.
+ *
+ * Bis zur ersten eigenen Änderung folgt der Stand dem Server (auch einem zweiten Gerät), danach führt dieses Gerät.
+ *
+ * @param {Object} optionen
+ * @param {string|null} optionen.uid - ohne uid oder listeId gilt der Stand nur, solange die Liste offen ist
+ * @param {string|null} optionen.listeId - z. B. „menue_<ID>“
+ * @param {string[]} optionen.schluessel - Schlüssel aller Zeilen (schluesselJeZeile), beim Öffnen festgehalten
+ * @param {(stand: { haken: string[], geholt: string[] }) => boolean} optionen.istErledigt
+ * @returns {{ haken: string[], geholt: string[], gemerktAm: number|null, aendere: (fn: Function) => void }}
+ *   `gemerktAm`: Zeitpunkt der letzten Änderung, solange der gemerkte Stand unverändert zu sehen ist
+ */
+export default function useGemerkteListe({ uid, listeId, schluessel, istErledigt }) {
+  const [fingerabdruck] = useState(() => fingerabdruckVon(schluessel));
+  const [stand, setStand] = useState(LEER);
+  const [gemerktAm, setGemerktAm] = useState(null);
+  const standRef = useRef(LEER);
+  const geaendertRef = useRef(false);
+  const geladenRef = useRef(false);
+  const istErledigtRef = useRef(istErledigt);
+  useEffect(() => { istErledigtRef.current = istErledigt; });
+
+  const zeige = useCallback((neu) => {
+    standRef.current = neu;
+    setStand(neu);
+  }, []);
+
+  const speichere = useCallback(() => {
+    if (!uid || !listeId) return;
+    const { haken, geholt } = standRef.current;
+    const vergessen = (haken.length === 0 && geholt.length === 0) || istErledigtRef.current(standRef.current);
+    (vergessen
+      ? deleteEinkaufsliste(uid, listeId)
+      : saveEinkaufsliste(uid, listeId, { fingerabdruck, haken, geholt })
+    ).catch((error) => console.error('Haken der Einkaufsliste merken:', error));
+  }, [uid, listeId, fingerabdruck]);
+
+  useEffect(() => {
+    if (!uid || !listeId) return undefined;
+    let abmelden = () => {};
+    let beendet = false;
+    const beende = () => { beendet = true; abmelden(); };
+    abmelden = subscribeEinkaufsliste(uid, listeId, (gemerkt) => {
+      if (beendet) return;
+      const ersterStand = !geladenRef.current;
+      geladenRef.current = true;
+      const gilt = gemerkt?.fingerabdruck === fingerabdruck;
+      const { haken, geholt } = gilt ? gemerkt : LEER;
+      if (!geaendertRef.current) {
+        zeige({ haken, geholt });
+        setGemerktAm(gilt ? gemerkt.geaendertAmMs : null);
+        return;
+      }
+      // Schon getippt, bevor der gemerkte Stand da war: beides zusammenlegen, dann führt dieses Gerät
+      if (ersterStand) {
+        zeige({ haken: vereint(haken, standRef.current.haken), geholt: vereint(geholt, standRef.current.geholt) });
+        speichere();
+      }
+      beende();
+    }, (error) => {
+      console.error('Haken der Einkaufsliste laden:', error);
+      geladenRef.current = true;
+    });
+    if (beendet) abmelden();
+    return beende;
+  }, [uid, listeId, fingerabdruck, zeige, speichere]);
+
+  const aendere = useCallback((fn) => {
+    geaendertRef.current = true;
+    setGemerktAm(null);
+    zeige(fn(standRef.current));
+    // Ohne den gemerkten Stand zu kennen nichts überschreiben; das Abo speichert, sobald er da ist
+    if (geladenRef.current) speichere();
+  }, [zeige, speichere]);
+
+  return { ...stand, gemerktAm, aendere };
+}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import PencilIcon from './icons/PencilIcon';
 import { isBase64Image } from '../utils/imageUtils';
-import { zeileOhneID } from '../utils/einkaufsliste';
+import { zeileOhneID, schluesselJeZeile } from '../utils/einkaufsliste';
 import { formatIngredientForBringExport, loadBringWordRules, getRecognizedUnits } from '../utils/ingredientUtils';
 import './ShoppingListModal.css';
 import useFadeOutClose from '../hooks/useFadeOutClose';
@@ -11,9 +11,11 @@ import UndoSnackbar from './UndoSnackbar';
 import VorratFach from './VorratFach';
 import VorratAuswahl from './VorratAuswahl';
 import useVorrat from '../hooks/useVorrat';
+import useGemerkteListe from '../hooks/useGemerkteListe';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import { ordneNachVorrat } from '../utils/vorrat';
-import { useTexte } from '../contexts/SpracheContext';
+import { formatiereDatum } from '../i18n/format';
+import { useSprache, useTexte } from '../contexts/SpracheContext';
 import einkaufslisteTexte from '../i18n/texte/einkaufsliste';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import vorratTexte from '../i18n/texte/vorrat';
@@ -21,32 +23,52 @@ import vorratTexte from '../i18n/texte/vorrat';
 // Produktname, in allen Sprachen gleich
 const BRING = 'Bring!';
 
+const istHeute = (ms) => new Date(ms).toDateString() === new Date().toDateString();
+
 /**
- * Einkaufsliste als Dialog. Mit `vorratVon` (ID der angemeldeten Person) zieht sie deren Vorrat ab (Vorhaben
- * docs/vorhaben/vorrat.md): Was dazugehört, steht unten im Abschnitt „Habe ich immer da“ statt auf der Liste und
- * geht nicht an Bring!. Ohne `vorratVon` (Gast, geteilte Ansicht, Event) bleibt die Liste vollständig.
+ * Einkaufsliste als Dialog (Vorhaben docs/vorhaben/vorrat.md).
+ *
+ * Mit `person` (ID der angemeldeten Person) zieht sie deren Vorrat ab: Was dazugehört, steht unten im Abschnitt
+ * „Habe ich immer da“ statt auf der Liste und geht nicht an Bring!. Zusammen mit `listeId` („menue_<ID>“ usw.)
+ * merkt sie sich die Haken, bis die Liste erledigt ist oder sich ändert. Ohne `person` (Gast, geteilte Ansicht)
+ * bleibt die Liste vollständig und vergisst die Haken beim Schließen. Events zeigen mit `mitVorrat={false}` immer
+ * alles.
  */
-function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnableSharing, hideBringButton, bringButtonIcon, accentTheme, vorratVon = null }) {
+function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnableSharing, hideBringButton, bringButtonIcon, accentTheme, person = null, listeId = null, mitVorrat = true }) {
   const [closing, onClose] = useFadeOutClose(onCloseProp);
   const t = useTexte(einkaufslisteTexte);
   const tAllgemein = useTexte(allgemeinTexte);
   const tVorrat = useTexte(vorratTexte);
+  const { sprache } = useSprache();
   useModalScrollLock();
-  const [listItems, setListItems] = useState(() =>
-    items.map((item, index) => ({
-      ...(typeof item === 'string' ? zeileOhneID(item) : item), id: index, checked: false,
-    }))
-  );
+  // Der Schlüssel gehört zum ursprünglichen Text und bleibt, wenn jemand die Zeile bearbeitet
+  const [listItems, setListItems] = useState(() => {
+    const zeilen = items.map((item) => (typeof item === 'string' ? zeileOhneID(item) : item));
+    const schluessel = schluesselJeZeile(zeilen);
+    return zeilen.map((zeile, index) => ({ ...zeile, id: index, schluessel: schluessel[index] }));
+  });
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState('');
   const [bringLoading, setBringLoading] = useState(false);
-  const vorrat = useVorrat(vorratVon);
-  // Zeilen aus dem Vorrat, die jemand für dieses Mal auf die Liste geholt hat
-  const [geholt, setGeholt] = useState([]);
+  const vorrat = useVorrat(mitVorrat ? person : null);
+  // Eine Zeile, die gerade bearbeitet wird, bleibt stehen, auch wenn der Vorrat erst jetzt geladen ist.
+  // `geholt`: Zeilen aus dem Vorrat, die jemand für dieses Mal auf die Liste geholt hat
+  const platz = vorrat.status === 'bereit' ? ordneNachVorrat(listItems, vorrat.zutaten) : [];
+  const stehtAufListe = (item, geholt) => (
+    platz[item.id] !== 'da' || geholt.includes(item.schluessel) || item.id === editingId
+  );
+  const { haken, geholt, gemerktAm, aendere } = useGemerkteListe({
+    uid: person,
+    listeId,
+    schluessel: listItems.map((item) => item.schluessel),
+    istErledigt: (stand) => listItems
+      .filter((item) => stehtAufListe(item, stand.geholt))
+      .every((item) => stand.haken.includes(item.schluessel)),
+  });
   const [auswahlOffen, setAuswahlOffen] = useState(false);
   const [speicherfehler, setSpeicherfehler] = useState(false);
   const { banners: meldungen, scheduleDelete: melde, undoDelete: nimmZurueck } = useUndoableDelete();
-  const zuletztGeholt = geholt[geholt.length - 1];
+  const [zuletztGeholt, setZuletztGeholt] = useState(null);
   const zuletztGeholtRef = useRef(null);
   const closeButtonRef = useRef(null);
   const bringWordRulesRef = useRef(null);
@@ -88,21 +110,26 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
     zuletztGeholtRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [zuletztGeholt]);
 
-  const platz = vorrat.status === 'bereit' ? ordneNachVorrat(listItems, vorrat.zutaten) : [];
-  // Eine Zeile, die gerade bearbeitet wird, bleibt stehen, auch wenn der Vorrat erst jetzt geladen ist
-  const imVorrat = listItems.filter((item, i) => platz[i] === 'da' && !geholt.includes(item.id) && item.id !== editingId);
-  const zuKaufen = listItems.filter((item) => !imVorrat.includes(item));
+  const imVorrat = listItems.filter((item) => !stehtAufListe(item, geholt));
+  const zuKaufen = listItems
+    .filter((item) => stehtAufListe(item, geholt))
+    .map((item) => ({ ...item, checked: haken.includes(item.schluessel), geholt: geholt.includes(item.schluessel) }));
   const zeigeVorrat = vorrat.status !== 'aus' && listItems.length > 0;
   const zeigeAuswahl = zeigeVorrat && (vorrat.status === 'ungefragt' || auswahlOffen);
   const meldung = meldungen[meldungen.length - 1];
 
   const hole = (zeile) => {
-    setGeholt((prev) => [...prev, zeile.id]);
+    aendere((stand) => ({ ...stand, geholt: [...stand.geholt, zeile.schluessel] }));
+    setZuletztGeholt(zeile.id);
     melde({
       key: String(zeile.id),
       message: tVorrat('stehtAufDerListe', { name: zeile.text }),
       onConfirm: () => {},
-      onUndo: () => setGeholt((prev) => prev.filter((id) => id !== zeile.id)),
+      // Ein Haken an der zurückgeholten Zeile geht mit
+      onUndo: () => aendere((stand) => ({
+        haken: stand.haken.filter((schluessel) => schluessel !== zeile.schluessel),
+        geholt: stand.geholt.filter((schluessel) => schluessel !== zeile.schluessel),
+      })),
     });
   };
 
@@ -112,11 +139,12 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
     if (!await vorrat.speichere(zutaten)) setSpeicherfehler(true);
   };
 
-  const toggleChecked = (id) => {
-    setListItems(prev =>
-      prev.map(item => item.id === id ? { ...item, checked: !item.checked } : item)
-    );
-  };
+  const toggleChecked = ({ schluessel }) => aendere((stand) => ({
+    ...stand,
+    haken: stand.haken.includes(schluessel)
+      ? stand.haken.filter((anderer) => anderer !== schluessel)
+      : [...stand.haken, schluessel],
+  }));
 
   const startEditing = (id, currentText) => {
     setEditingId(id);
@@ -233,12 +261,12 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
                 <li
                   key={item.id}
                   ref={item.id === zuletztGeholt ? zuletztGeholtRef : undefined}
-                  className={`shopping-list-item${item.checked ? ' checked' : ''}${geholt.includes(item.id) ? ' shopping-list-item--geholt' : ''}`}
+                  className={`shopping-list-item${item.checked ? ' checked' : ''}${item.geholt ? ' shopping-list-item--geholt' : ''}`}
                 >
                   <input
                     type="checkbox"
                     checked={item.checked}
-                    onChange={() => toggleChecked(item.id)}
+                    onChange={() => toggleChecked(item)}
                     className="shopping-list-checkbox"
                     aria-label={item.text}
                   />
@@ -263,7 +291,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
                       {item.text}
                     </span>
                   )}
-                  {geholt.includes(item.id) && (
+                  {item.geholt && (
                     <span className="shopping-list-item-grund">{tVorrat('diesmalKaufen')}</span>
                   )}
                   {platz[item.id] === 'gross' && (
@@ -312,13 +340,18 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
         ))}
 
         {!zeigeAuswahl && <div className="shopping-list-footer">
+          {checkedCount > 0 && gemerktAm !== null && !istHeute(gemerktAm) && (
+            <span className="shopping-list-gemerkt">
+              {t('hakenVom', { datum: formatiereDatum(gemerktAm, sprache, { day: 'numeric', month: 'long' }) })}
+            </span>
+          )}
           <span className="shopping-list-count">
             {t('erledigt', { erledigt: checkedCount, gesamt: zuKaufen.length })}
           </span>
           <Button
             variant="ghost"
             className="shopping-list-reset"
-            onClick={() => setListItems(prev => prev.map(i => ({ ...i, checked: false })))}
+            onClick={() => aendere((stand) => ({ ...stand, haken: [] }))}
           >
             {t('zuruecksetzen')}
           </Button>

@@ -164,17 +164,20 @@ const ZUTATEN_MIT_ID = [
 async function mitEinkaufsliste(page, fn) {
   const uid = await accountUid();
   const original = RECIPES.find((r) => r.id === 'rezept-linsensuppe').ingredients;
+  const gemerkt = `users/${uid}/einkaufslisten/rezept_rezept-linsensuppe`;
   await deleteDoc(`vorrat/${uid}`);
+  await deleteDoc(gemerkt);
   await patchDoc('recipes/rezept-linsensuppe', { ingredients: ZUTATEN_MIT_ID });
   try {
     await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
     await page.getByLabel('Einkaufsliste öffnen').first().click();
     await page.getByText('Was hast du immer da?').waitFor();
     await pause(page, 600);
-    await fn();
+    await fn(gemerkt);
   } finally {
     await patchDoc('recipes/rezept-linsensuppe', { ingredients: original });
     await deleteDoc(`vorrat/${uid}`);
+    await deleteDoc(gemerkt);
   }
 }
 
@@ -1126,6 +1129,24 @@ const SCREENS = [
       await shot();
     }),
   })),
+  {
+    // Gemerkte Haken: zwei Zeilen abgehakt, Fenster geschlossen, Haken auf vor drei Tagen gesetzt, wieder geöffnet
+    name: 'einkaufsliste-haken',
+    run: (page, shot) => mitEinkaufsliste(page, async (gemerkt) => {
+      await page.getByRole('button', { name: '15 übernehmen' }).click();
+      await page.getByRole('button', { name: /^Habe ich immer da/ }).waitFor();
+      await page.getByRole('checkbox', { name: '250 g rote Linsen' }).check();
+      await page.getByRole('checkbox', { name: '2 Karotten' }).check();
+      await pause(page, 500);
+      await page.locator('.shopping-list-close').click();
+      await page.locator('.shopping-list-body').waitFor({ state: 'detached' });
+      await patchDoc(gemerkt, { geaendertAm: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) });
+      await page.getByLabel('Einkaufsliste öffnen').first().click();
+      await page.getByText(/^Haken vom/).waitFor();
+      await pause(page, 500);
+      await shot();
+    }),
+  },
   { name: 'festtafel', run: async (page, shot) => { await openMenuItem(page, 'Festtafel'); await shot(); } },
   {
     name: 'menue',

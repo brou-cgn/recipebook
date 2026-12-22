@@ -159,7 +159,9 @@ Die Einkaufsliste erstellst du direkt aus einem **Rezept**, einem **Menü**, ein
 
 **Habe ich immer da:** Beim ersten Öffnen fragt dich die App, was du immer zu Hause hast, etwa Salz, Olivenöl oder Honig. Das steht dann nicht mehr auf der Liste, sondern eingeklappt darunter. Fehlt dir doch etwas, tippe es dort an, und es steht für dieses Mal wieder auf der Liste. Über **„Auswahl ändern"** passt du deine Auswahl dauerhaft an; sie gilt nur für dich, auf allen deinen Geräten. Zwei Ausnahmen: Mehl und Zucker bleiben ab 500 g auf der Liste, und bei Events bleibt die Liste immer vollständig.
 
-Die Liste ist ein Zwischenschritt für deinen Einkauf und wird nicht dauerhaft gespeichert. Für unterwegs übergibst du sie an Bring!.
+**Haken bleiben:** Was du abhakst, ist auch beim nächsten Öffnen noch abgehakt, auf allen deinen Geräten. Die Haken verschwinden, sobald du alles abgehakt hast, auf **„Zurücksetzen“** tippst oder sich die Liste ändert, etwa durch andere Portionen oder ein anderes Rezept im Menü. Stammen sie von einem früheren Tag, steht unten das Datum dabei.
+
+Deine Änderungen an einzelnen Einträgen gelten nur, solange die Liste offen ist. Für unterwegs übergibst du sie an Bring!.
 
 ### Bring! Integration
 <!-- id: faq-bring-integration -->
