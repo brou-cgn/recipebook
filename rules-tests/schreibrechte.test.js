@@ -216,6 +216,31 @@ test('menus: die Uhrzeiten der Gänge schreiben nur Autor und Admins, und nur al
   await assertFails(as.user(env, 'reader').doc('menus/m1').update({ gangZeiten: spaeter }));
 });
 
+test('menus: den Ablauf schreiben nur Autor und Admins, und nur in seiner Form', async () => {
+  const ablauf = { version: 1, berechnetAm: 1798300000000, rechenTage: { '2026-12-22': 1 }, zeilen: [{ art: 'abschnitt', von: 1000 }] };
+  const autor = as.user(env, 'editor');
+  await assertSucceeds(autor.doc('menus/m1').update({ ablauf }));
+  await assertSucceeds(autor.doc('menus/m1').update({ name: 'Herbstfest' }));
+  await assertSucceeds(as.user(env, 'admin').doc('menus/m1').update({ ablauf: { ...ablauf, berechnetAm: 1798300060000 } }));
+
+  await assertFails(autor.doc('menus/m1').update({ ablauf: 'x' }));
+  await assertFails(autor.doc('menus/m1').update({ ablauf: { ...ablauf, zeilen: 'x' } }));
+  await assertFails(autor.doc('menus/m1').update({ ablauf: { ...ablauf, zeilen: Array.from({ length: 1001 }, () => ablauf.zeilen[0]) } }));
+  await assertFails(autor.doc('menus/m1').update({ ablauf: { ...ablauf, berechnetAm: 'gestern' } }));
+  await assertFails(autor.doc('menus/m1').update({ ablauf: { ...ablauf, rechenTage: Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`t${i}`, 1])) } }));
+  await assertFails(autor.collection('menus').add({ name: 'Neu', authorId: 'editor', ablauf: [] }));
+
+  // Fremde Mitglieder nicht, auch nicht der Eigentümer des verknüpften Events
+  const spaeter = { ...ablauf, berechnetAm: 1798300120000 };
+  await assertFails(as.user(env, 'editor2').doc('menus/m1').update({ ablauf: spaeter }));
+  await assertFails(as.user(env, 'moderator').doc('menus/m1').update({ ablauf: spaeter }));
+  await assertFails(as.user(env, 'editor2').doc('menus/amEvent').update({ ablauf: spaeter }));
+  await assertFails(as.user(env, 'reader').doc('menus/m1').update({ ablauf: spaeter }));
+
+  // Fremde dürfen an einem Menü mit Ablauf weiter die Portionen ändern
+  await assertSucceeds(as.user(env, 'editor2').doc('menus/m1').update({ portionCounts: { r1: 6 } }));
+});
+
 test('menus (S37): ein neues Menü trägt die eigene uid als Autor, Admins ausgenommen', async () => {
   const editor = as.user(env, 'editor');
   await assertSucceeds(editor.collection('menus').add({ name: 'Neu', authorId: 'editor', privat: true }));

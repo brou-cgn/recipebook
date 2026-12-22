@@ -1,9 +1,5 @@
 /* Uhrzeit je Gang in der Menüansicht (GangZeiten.js). Farben nur über Tokens (src/tokens.css). */
 
-.gang-zeiten-festlegen {
-  margin: 0.5rem 0 1rem;
-}
-
 /* p.gang-zeit bzw. button: mindestens 0-1-1 wegen der pauschalen Textfarben im Dunkelmodus (AGENTS.md) */
 .section-title-row .gang-zeit {
   flex-shrink: 0;

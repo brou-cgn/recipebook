@@ -134,6 +134,8 @@ Unter **Festtafel** planst du ein Menü aus mehreren Gängen.
 4. Füge jedem Abschnitt über die Suche Rezepte und Getränke hinzu. Reihenfolge änderst du per Ziehen.
 5. Speichere das Menü.
 
+**Ablauf des Abends:** Mit **„Ablauf planen“** rechnet die App aus, wann du womit anfangen musst, damit jeder Gang pünktlich auf dem Tisch steht. Dafür braucht sie für jeden Gang eine Uhrzeit. Kennt sie den Ablauf eines Rezepts noch nicht, fragt sie dich, ob sie ihn schätzen soll. Oben steht immer, was als Nächstes dran ist. Kocht jemand mit, stell auf **„Zu zweit“** um. Änderst du später Rezepte, Portionen oder Uhrzeiten, sagt dir die App, dass der Ablauf nicht mehr passt, und rechnet ihn auf Wunsch neu. Planen kannst du bei deinen eigenen Menüs; andere Mitglieder sehen den fertigen Ablauf, Gäste nur die Uhrzeiten.
+
 Aus dem fertigen Menü erstellst du mit einem Tipp die **Einkaufsliste** für alle Gänge. Menüs lassen sich wie Rezepte privat halten, veröffentlichen und teilen.
 
 ### Events: Gäste und Getränke planen

@@ -58,6 +58,24 @@ function erfuellt(gespeichert, op, soll) {
   throw new Error(`Operator ${op} fehlt im Fake`);
 }
 
+/** Wert an einem Pfad wie 'ablauf.berechnetAm'. */
+const wertAn = (daten, pfad) => pfad.split('.').reduce((knoten, teil) => (knoten ? knoten[teil] : undefined), daten);
+/** Nur die gewählten Felder, verschachtelte behalten wie im Admin SDK ihren Pfad. */
+function waehle(daten, felder) {
+  const aus = {};
+  for (const feld of felder) {
+    const wert = wertAn(daten, feld);
+    if (wert === undefined) continue;
+    const teile = feld.split('.');
+    let knoten = aus;
+    teile.slice(0, -1).forEach((teil) => {
+      knoten = knoten[teil] = knoten[teil] || {};
+    });
+    knoten[teile[teile.length - 1]] = wert;
+  }
+  return aus;
+}
+
 function mische(bisher, neu) {
   const aus = {...(bisher || {})};
   for (const [feld, wert] of Object.entries(neu)) {
@@ -94,13 +112,13 @@ function fakeDb(seed = {}) {
       abfragen.push({name, filter, felder, grenze});
       let docs = [...store.entries()]
           .filter(([pfad]) => passt(pfad))
-          .filter(([, daten]) => filter.every(({feld, op, wert}) => erfuellt(daten[feld], op, wert)));
+          .filter(([, daten]) => filter.every(({feld, op, wert}) => erfuellt(wertAn(daten, feld), op, wert)));
       if (grenze !== null) docs = docs.slice(0, grenze);
       return {
         docs: docs.map(([pfad, daten]) => ({
           id: pfad.split('/').pop(),
           ref: refVon(pfad),
-          data: () => (felder ? Object.fromEntries(felder.filter((f) => f in daten).map((f) => [f, daten[f]])) : {...daten}),
+          data: () => (felder ? waehle(daten, felder) : {...daten}),
         })),
       };
     },
@@ -177,11 +195,20 @@ function seedMitPersonen() {
     [`menus/${GEHEIM.menueSpaeter}`]: {
       name: 'Heiligabend', authorId: GEHEIM.ben, menuDate: '2026-12-24', createdAt: ts('2026-12-21T10:00:00Z'),
       sections: [{name: 'Alles', recipeIds: [a, b, c]}],
+      // Ablauf am 20.12. einmal und am 21.12. zweimal gerechnet; ein Tag außerhalb des Fensters zählt nicht.
+      ablauf: {berechnetAm: Date.parse('2026-12-21T18:00:00Z'), rechenTage: {'2026-12-01': 4, '2026-12-20': 1, [TAG]: 2},
+        rezepte: {[a]: {abschnitte: {a1: {kurz: {de: GEHEIM.titel}}}}}},
     },
     // Am 21.12. angelegt, Datum = Anlegetag (Standard im Formular): nicht für später.
     'menus/m-heute': {
       name: 'Schnell', authorId: GEHEIM.ben, menuDate: TAG, createdAt: ts('2026-12-21T11:00:00Z'),
       sections: [{name: 'Hauptgang', recipeIds: [a]}],
+      ablauf: {berechnetAm: Date.parse('2026-12-21T12:00:00Z'), rechenTage: {[TAG]: 1, [GEHEIM.anna]: 7}},
+    },
+    // Ablauf zuletzt vor dem Fenster gerechnet
+    'menus/m-alt': {
+      name: 'Alt', authorId: GEHEIM.ben, menuDate: '2026-11-01', createdAt: ts('2026-10-30T11:00:00Z'), sections: [],
+      ablauf: {berechnetAm: Date.parse('2026-11-01T12:00:00Z'), rechenTage: {'2026-11-01': 3}},
     },
     // Event am 21.12. unter users/{uid}/events, mit Gästenamen.
     [`users/${GEHEIM.anna}/events/${GEHEIM.event}`]: {
@@ -249,7 +276,7 @@ test('kein Zähler-Dokument enthält einen Namen, eine uid oder eine ID; nur Zah
     for (const {pfad: feld, wert} of blaetter(daten)) {
       if (feld === 'tag') assert.match(wert, /^\d{4}-\d{2}-\d{2}$/);
       else if (feld === 'berechnetAm') assert.equal(wert, 'SERVERZEIT');
-      else if (feld === 'version') assert.equal(wert, 1);
+      else if (feld === 'version') assert.equal(wert, 2);
       else {
         assert.ok(schemaPfade.has(feld), `unbekanntes Feld ${feld}`);
         assert.ok(Number.isSafeInteger(wert) && wert >= 0, `${feld} ist keine ganze Zahl ab 0`);
@@ -263,6 +290,8 @@ test('die Zähler des Tages stimmen mit den Testdaten überein', async () => {
   await nutzungZaehlen({db, FieldValue, jetzt: JETZT});
   const tag = db.store.get(`nutzungTage/${TAG}`);
   assert.deepEqual(tag.menues, {neu: 2, fuerSpaeter: 1, mitEvent: 0, abDreiGerichten: 1});
+  assert.deepEqual(tag.ablaeufe, {gerechnet: 3});
+  assert.deepEqual(db.store.get('nutzungTage/2026-12-20').ablaeufe, {gerechnet: 1});
   assert.deepEqual(tag.abende, {geplant: 1, gekocht: 1, gerichteGeplant: 4, gerichteGekocht: 2});
   assert.deepEqual(tag.kochtagebuch, {neu: 1}); // der Nachtrag zählt am 22.12.
   assert.deepEqual(tag.events, {neu: 0, amTag: 2, mitMenue: 1});
@@ -305,7 +334,7 @@ test('ein Tag ohne Aktivität wird trotzdem geschrieben, mit lauter Nullen', asy
 test('jede Abfrage hat ein Limit; wird es erreicht, bricht der Lauf ab, statt zu wenig zu zählen', async () => {
   const db = fakeDb({});
   await nutzungZaehlen({db, FieldValue, jetzt: JETZT});
-  assert.ok(db.abfragen.length >= 11);
+  assert.ok(db.abfragen.length >= 12);
   for (const abfrage of db.abfragen) {
     assert.equal(abfrage.grenze, MAX_DOKUMENTE, `${abfrage.name} ohne Limit`);
     assert.ok(abfrage.filter.length > 0, `${abfrage.name} ohne where`);
@@ -315,6 +344,17 @@ test('jede Abfrage hat ein Limit; wird es erreicht, bricht der Lauf ab, statt zu
   const seed = {};
   for (let i = 0; i < MAX_DOKUMENTE; i += 1) seed[`appCalls/c${i}`] = {userId: `u${i}`, timestamp: ts('2026-12-20T10:00:00Z')};
   await assert.rejects(nutzungZaehlen({db: fakeDb(seed), FieldValue, jetzt: JETZT}), /appCalls\.timestamp erreicht/);
+});
+
+test('vom Ablauf liest der Nachtlauf nur die Rechentage; Unsinn zählt nicht, Ausreißer nur bis zur Grenze', async () => {
+  const db = fakeDb({});
+  await nutzungZaehlen({db, FieldValue, jetzt: JETZT});
+  const abfrage = db.abfragen.find(({filter}) => filter.some(({feld}) => feld === 'ablauf.berechnetAm'));
+  assert.deepEqual(abfrage.felder, ['ablauf.rechenTage']);
+
+  const gezaehlt = (rechenTage) => berechneTage({rechenTage}, [TAG]).get(TAG).ablaeufe.gerechnet;
+  assert.equal(gezaehlt([undefined, null, 'x', [TAG], {[TAG]: -3}, {[TAG]: '4'}, {[TAG]: 1.5}, {[TAG]: 2}]), 2);
+  assert.equal(gezaehlt([{[TAG]: 100000}, {[TAG]: 1}]), 51);
 });
 
 test('App-Aufrufe werden ohne Namen gelesen', async () => {
@@ -344,7 +384,7 @@ test('zaehleKochsitzung zählt nur den Wechsel auf mindestens zwei Rezepte, ohne
   // 23:30 UTC am 21.12. ist in Berlin schon der 22.12.
   assert.deepEqual([...db.store.keys()], ['nutzungTage/2026-12-22']);
   assert.deepEqual(db.store.get('nutzungTage/2026-12-22'),
-      {tag: '2026-12-22', version: 1, kochsitzungen: {mehrereRezepte: 1}});
+      {tag: '2026-12-22', version: 2, kochsitzungen: {mehrereRezepte: 1}});
 });
 
 test('pruefeZaehler lässt nur bekannte Felder mit ganzen Zahlen ab 0 durch', () => {
@@ -385,7 +425,7 @@ test('die Quellen sind die der Link-Erkennung; eine neue Plattform braucht eine 
   // Kommt in shared/linkQuelle.js eine Plattform dazu, ändert sich das Schema der Tagesdokumente:
   // dann VERSION erhöhen und diese Liste anpassen.
   assert.deepEqual([...QUELLEN], ['instagram', 'tiktok', 'youtube', 'pinterest', 'facebook', 'web']);
-  assert.equal(VERSION, 1);
+  assert.equal(VERSION, 2);
 });
 
 test('quelleAusUrl kennt nur feste Kategorien', () => {

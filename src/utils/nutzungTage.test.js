@@ -77,6 +77,15 @@ describe('nutzungTage – Tagesansicht', () => {
   });
 });
 
+describe('nutzungTage – Abläufe (seit Schema Version 2)', () => {
+  it('zeigt die Summe je Tag; Tage aus der Zeit davor bleiben leer statt 0', () => {
+    const tage = [tagDok('2026-12-23', { 'ablaeufe.gerechnet': 4 }), tagDok('2026-12-21')];
+    const spalten = tagesSpalten(tage, '2026-12-24');
+    expect(wertInSpalte(zeile('ablaeufe.gerechnet'), spalten[0])).toBe(4);
+    expect(wertInSpalte(zeile('ablaeufe.gerechnet'), spalten[2])).toBeNull();
+  });
+});
+
 describe('nutzungTage – Wochenansicht', () => {
   const tage = [
     tagDok('2026-12-21', { 'abende.geplant': 1, 'abende.gekocht': 1, 'personen.aktiv7Tage': 4 }),
@@ -120,6 +129,7 @@ describe('nutzungTage – Zeilen', () => {
   it('jede Zeile zeigt auf einen Zähler, den der Nachtlauf schreibt', () => {
     const dok = tagDok('2026-12-21');
     dok.kochsitzungen = { mehrereRezepte: 0 };
+    dok.ablaeufe = { gerechnet: 0 };
     ZEILEN.forEach((z) => {
       expect(wertDerZeile(z, dok)).toBe(0);
     });

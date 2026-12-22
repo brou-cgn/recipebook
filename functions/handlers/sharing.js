@@ -765,7 +765,9 @@ exports.getSharedMenuByShareId = onCall(
       }
 
       const menuDoc = snapshot.docs[0];
-      return {menu: {id: menuDoc.id, ...menuDoc.data()}};
+      // Wer den Link öffnet, sieht die Uhrzeiten der Gänge, nicht den Ablauf in der Küche (Abendplaner Paket 10).
+      const {ablauf: _ablauf, ...menu} = menuDoc.data();
+      return {menu: {id: menuDoc.id, ...menu}};
     },
 );
 

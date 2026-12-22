@@ -19,7 +19,8 @@ gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927
 gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 gemergt; Paket 10, PR 1: Uhrzeit je Gang:
 PR #3929 gemergt; Paket 10, PR 2: verlinkte Rezepte und „am Vortag kochen“ im Planer:
 PR #3931 gemergt; Paket 10, PR 2b: Vorgekochtes hält 36 Stunden:
-PR #3934 gemergt; Paket 6, Formfehler bereinigen statt verwerfen (Regelstand 2): PR #3936 (offen, noch nicht gemergt)).
+PR #3934 gemergt; Paket 6, Formfehler bereinigen statt verwerfen (Regelstand 2): PR #3936 gemergt;
+Paket 10, PR 3: Knopf „Ablauf planen“ und Ansicht: PR #3937 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -138,7 +139,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 | Paket 6, schärfere Prüfung | Kühlschrank ohne Hände, Zeitprüfung je Schritt (`genannteMinuten`, `zeitLuecke`), Feld und Absatz zu verlinkten Rezepten nur bei Links; geltende Teile werden vor dem Überspringen erneut geprüft; „Ablauf bestätigen“ meldet zu knappe Minuten mit Schritt und Mindestzeit (de/en/fr); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js`, `src/utils/ablaufprofil/anzeige.test.js`, `src/components/AblaufPruefen.test.js` | PR #3921 gemergt 21.12.2026 (Merge 391e328), Deploy-Lauf 2284 erfolgreich (Branch `claude/ablauf-pruefregeln`, Commit c0d8324) |
 | Paket 6, Zeiten in Worten | Die Zeitprüfung liest Zahlwörter vor einer Einheit („drei Stunden“, „ein bis zwei Stunden“, „Fünfzehn Minuten“), dazu „halbe Stunde“, „anderthalb“, „Viertelstunde“, „Dreiviertelstunde“ (`zeitenAlsZiffern`); gilt auch für die Quelle „rezept“; Tests in `functions/ablaufprofil.test.js` | PR #3922 gemergt 21.12.2026 (Merge a9ddfd1), Deploy-Lauf 2285 erfolgreich (Branch `claude/ablauf-zahlwoerter`, Commit c9beb86) |
 | Paket 6, Grill und Pizzaofen | Zwei neue Geräte im Schema, im Prompt und in „Ablauf prüfen“ (de/en/fr); Prüfung `geraet_fehlt`; beide zählen als erhitzt; ein alter Fehlversuch bei diesen Rezepten bekommt einmal einen neuen Versuch (`regelStand`); Tests in `functions/ablaufprofil.test.js`, `functions/index.ablaufprofil.test.js` und den Client-Tests | PR #3927 gemergt 22.12.2026 (Merge a9432c0), Deploy-Lauf 2290 erfolgreich |
-| Paket 6, Formfehler bereinigen | Regelstand 2: `grad` 0, Kurztext, `wartetHoechstens` und vergessene Schritte ohne Arbeit (`functions/shared/schrittOhneArbeit.js`) bereinigt statt verworfen; „nach X Minuten“ zählt den Schritt davor mit; Prompt trennt Arbeit und Warten; einmaliger neuer Versuch beim Nachtragen; Tests in `functions/ablaufprofil.test.js` und `functions/index.ablaufprofil.test.js` | PR #3936 (offen, noch nicht gemergt; Branch `claude/jolly-heisenberg-x8x3nm`) |
+| Paket 6, Formfehler bereinigen | Regelstand 2: `grad` 0, Kurztext, `wartetHoechstens` und vergessene Schritte ohne Arbeit (`functions/shared/schrittOhneArbeit.js`) bereinigt statt verworfen; „nach X Minuten“ zählt den Schritt davor mit; Prompt trennt Arbeit und Warten; einmaliger neuer Versuch beim Nachtragen; Tests in `functions/ablaufprofil.test.js` und `functions/index.ablaufprofil.test.js` | PR #3936 gemergt 22.12.2026 (Merge 83b0fb5), Deploy-Lauf 2299 erfolgreich |
 | Paket 6, PR 4 | 15 bis 20 vom Eigentümer gegengelesene Profile als feste Tests, Messung des Kriteriums 3, Wahl von Modell und Denkaufwand | offen |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
@@ -473,11 +474,14 @@ Die Tage zeigt der Reiter „Nutzung“ im Küchenbetrieb (live seit Deploy-Lauf
 | Moderatoren | Sehen die Nutzung mit (21.12.2026, Eigentümer: „Moderatoren sollen Nutzung ebenfalls sehen. Das sind aktuell die gleichen Personen“; Paket 5, PR 3). Regel `nutzungTage` mit `isModeratorOrAdmin()`, Reiter bei beiden Rollen. Die Freigabe hängt an der Rolle, nicht an der Person: Wer später Moderator wird, ohne Admin zu sein, sieht die Zahlen mit. Bei der nächsten Vergabe der Rolle Moderator daran denken. Voraussetzung: Die Rolle Moderator braucht in Einstellungen › Benutzerverwaltung „App-Aufrufe“ (Seite Küchenbetrieb) und für das ☰-Menü „Menüpunkt“; in der Grundeinstellung (`userManagement.js`) sind beide aus. Ob sie in Produktion an sind, ist von hier nicht prüfbar (Rollenrechte sind nicht im BigQuery-Export). |
 | Ablauf und Planer | Zähler für „Ablauf gerechnet“ und „nach Plan gekocht (±10 Minuten)“ kommen mit den Paketen 10 und 11 (Prompts im Fahrplan ergänzt), Version 2 des Schemas. |
 
-### Zähler (Version 1)
+### Zähler (Version 2)
+
+Version 2 seit Paket 10, PR 3: Gruppe `ablaeufe`. Tage aus der Zeit davor haben sie nicht, die Tabelle zeigt dort keinen Wert.
 
 | Gruppe | Felder | Bedeutung |
 |---|---|---|
 | `menues` | `neu`, `fuerSpaeter`, `mitEvent`, `abDreiGerichten` | am Tag angelegt; `fuerSpaeter`: Menüdatum nach dem Anlegetag (das Formular setzt sonst heute ein) |
+| `ablaeufe` | `gerechnet` | wie oft am Tag der Ablauf eines Menüs gerechnet wurde (höchstens 50 je Menü und Tag) |
 | `abende` | `geplant`, `gekocht`, `gerichteGeplant`, `gerichteGekocht` | Menüs mit Datum = Tag und mindestens drei Gerichten; gekocht laut Kochtagebuch für den Tag |
 | `kochtagebuch` | `neu` | am Tag erfasste Einträge (auch Nachträge) |
 | `events` | `neu`, `amTag`, `mitMenue` | angelegt (ab PR 1), stattfindend, davon mit verknüpftem Menü |
@@ -677,8 +681,8 @@ und der Plan ohne Netz lesbar bleibt.
 |---|---|---|
 | Paket 10, PR 1 | Uhrzeit je Gang (`src/utils/ablauf/gangZeiten.js`, `src/components/GangZeiten.js`), Vorschlag aus dem Event, Firestore-Regel für `gangZeiten`; Uhrzeiten auch für Leser und Gäste | PR #3929 gemergt 22.12.2026 (Merge b89d439), Deploy-Lauf 2292 erfolgreich |
 | Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten (`verlinkt`), „am Vortag kochen“ (`vortag`), beides auch in Prüfer, Begründung und Auswegen; längere Anläufe in der gründlichen Suche. Noch ohne Oberfläche | PR #3931 gemergt 22.12.2026 (Merge d2c4fab), Deploy-Lauf 2293 erfolgreich |
-| Paket 10, PR 2b | Vorgekochtes darf 36 statt 24 Stunden gekühlt warten, mit Rohem weiter 24 (`vorherMinuten`, `vorherRohMinuten`, `rohIstDrin`) | PR #3934 gemergt 22.12.2026 (Merge 803e879), Deploy-Lauf 2297 erfolgreich (Branch `claude/tender-lovelace-eu6dxk`) |
-| Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | offen |
+| Paket 10, PR 2b | Vorgekochtes darf 36 statt 24 Stunden gekühlt warten, mit Rohem weiter 24 (`vorherMinuten`, `vorherRohMinuten`, `rohIstDrin`) | PR #3934 gemergt 22.12.2026 (Merge 803e879), Deploy-Lauf 2297 erfolgreich |
+| Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | PR #3937 (offen, noch nicht gemergt; Branch `claude/tender-lovelace-eu6dxk`) |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers am Gerät | offen |
@@ -722,8 +726,37 @@ und der Plan ohne Netz lesbar bleibt.
   Testmenü Wild mit Rotkohl und Crème Brûlée beginnt er um 19:32 statt 19:52 Uhr. Wer lieber nachmittags kocht, kann das dem
   Planer noch nicht sagen.
 - Wo Rohes steckt, liest `rohIstDrin` (`src/utils/ablaufprofil/sicherheit.js`) aus `empfindlich`, `geraet` und `nach` des Profils.
-  Fehlt dort eine Angabe der KI, gilt die längere Grenze; auch deshalb Profile vor dem ersten echten Abend bestätigen.
+  Fehlt dort eine Angabe der KI, gilt die längere Grenze. Beim Bestätigen fällt das nicht auf: „Ablauf prüfen“ zeigt
+  `empfindlich` und `vorab` nicht. Nachsehen kann nur ein Admin, über „Diagnose“ und „Für Abnahme kopieren“.
 - **Massenlauf:** 5.400 frische Zufallsmenüs mit verlinkten Rezepten und Vortag, 1.216 Pläne, keiner ungültig, 2 ohne Urteil.
+
+### Umsetzungsnotiz PR 3 (22.12.2026)
+
+- **Wege:** „Ablauf planen“ → (Uhrzeiten speichern) → (Abläufe schätzen) → Plan, also höchstens drei Tipps. Fehlende Abläufe
+  halten den Plan an, bis man schätzen lässt oder „Ohne … planen“ tippt. Nur „schätzen“ ruft die KI auf. Ob ein früherer Fehlversuch
+  eine neue Chance bekommt (Regelstand 2), entscheidet die Function; lehnt sie ab, bleibt „Ohne … planen“.
+- **Speicherort:** `menus/{id}.ablauf`, Aufbau und Felder in `erstellePlan` (`src/utils/ablauf/menuePlan.js`), für das Wildmenü rund
+  16 KB. Der Plan trägt Uhrzeiten, die Kurztexte der Schritte in drei Sprachen und die Art der Geräte, aber keine Rezepttitel: Die
+  nimmt die Ansicht aus den Rezepten, die der Betrachter lesen darf. Ohne Netz ist er lesbar, weil er am Menü hängt.
+- **Veraltet:** `inputHash` über Gänge, Uhrzeiten, Portionen und den Inhalt aller Gerichte samt verlinkter Rezepte, beim Öffnen des
+  Menüs ohne weitere Abfrage geprüft. `profilHash` erkennt neu geschätzte oder bestätigte Abläufe, erst beim Öffnen der Ansicht und
+  nur für Leute, die planen dürfen (liest ein Dokument je Rezept). Kann jemand ein Rezept des Menüs nicht lesen, sagt die App nichts,
+  statt fälschlich „veraltet“ zu melden. Das Datum des Menüs gehört nicht in den Hash, der Plan rechnet nur mit Uhrzeiten.
+- **Ab jetzt:** Läge der erste Handgriff in der Vergangenheit, rechnet `planeAbend` ab jetzt. Geht das nicht auf, zeigt die Ansicht den
+  Plan mit dem Satz, wann es hätte losgehen müssen.
+- **Portionen verlinkter Rezepte:** Eine nackte Zahl, „Teil“, „Portion“ oder „Stück“ vor dem Verweis zählt Portionen (wie in der
+  Einkaufsliste). „200 ml“ sagt nichts darüber, dann gilt das ganze Rezept, im Verhältnis der Portionen am Menü.
+- **Ansicht:** Auf dem Handy ist nur der Block mit dem nächsten Schritt offen; ab 769 px stehen alle Schritte in zwei, ab 1100 px in bis
+  zu vier Spalten. Ein neuer Block beginnt nach jedem Servieren und nach einer Stunde ohne Handgriff.
+- **Wer was sieht:** planen, wer die Uhrzeiten ändern darf (Autor ab `edit`, Admins); ansehen alle Mitglieder, die das Menü lesen.
+  Gäste und Freigabelinks sehen nur die Uhrzeiten, `getSharedMenuByShareId` lässt das Feld weg.
+- **Konflikt:** Vorerst ein allgemeiner Satz. Grund und Auswege kommen mit PR 4.
+- **Zähler:** `ablaeufe.gerechnet`, Schema Version 2. Der Plan führt in `rechenTage` Buch, wie oft an welchem Tag gerechnet wurde. Gezählt
+  wird jede gelungene Rechnung, auch das Umschalten auf „Zu zweit“; ein gelöschtes Menü nimmt seine Zahl mit.
+- **Laufzeit:** Der Planer rechnet neben der Oberfläche (Web Worker, `src/utils/ablauf/rechner.js`), sonst in der Seite. Im fertigen Build in
+  Chromium: Wildmenü 0,06 Sekunden, bei 6-fach gebremster CPU höchstens 0,3 (volles Festmenü mit verlinkten Rezepten 0,4). Die
+  Bremse wirkt nicht auf Worker, gemessen ist derselbe Code in der Seite. Ein echtes Handy ist noch nicht gemessen.
+- **Ehrlich bei Schätzungen:** Über dem Plan steht, wie viele Rezepte nur geschätzt sind, darunter welche.
 
 ### Offen (Paket 10)
 
@@ -731,10 +764,15 @@ und der Plan ohne Netz lesbar bleibt.
    ändert, bekommt einen unsinnigen Vorschlag. Die Eingabe nennt deshalb die Ankunft, auf der er beruht.
 2. **Auswege in der Vergangenheit** („früher anfangen ab 15:46“, obwohl es 17:00 Uhr ist) filtert `findeAuswege` nicht; das muss
    die Ansicht tun (PR 4).
-3. **Ablaufprofile der Wildmenü-Gerichte** vor PR 3 bestätigen (Rest aus Paket 6), sonst rechnet der erste Plan mit Schätzungen.
+3. **Ablaufprofile der Wildmenü-Gerichte** vor dem ersten echten Abend bestätigen (Rest aus Paket 6), sonst rechnet der Plan mit
+   Schätzungen. Die Ansicht sagt das.
 4. ~~24 Stunden sind für „am Vortag kochen“ knapp.~~ Entschieden: 36 Stunden, mit Rohem 24 (PR 2b).
 5. **Dasselbe Rezept als Gericht und verlinkt** (die Sauce steht auch einzeln im Menü) rechnet der Planer zweimal.
-6. **Portionen verlinkter Rezepte** gibt der Aufrufer vor (PR 3), wie `linkedPortionCounts` in `MenuDetail.js`.
+6. ~~Portionen verlinkter Rezepte gibt der Aufrufer vor.~~ Erledigt mit PR 3 (`verlinkteRezepte`).
 7. **Auswege beim vollen Festmenü mit verlinkten Rezepten:** Die kurze Suche findet keinen, obwohl „zu zweit und Hauptgang eine
    Stunde später“ aufgeht. Mit PR 4 das Budget in `auswege.js` erhöhen und messen.
 8. **Nicht jedes Rezept lohnt den Vortag:** Welches der Planer vorschlägt (Vergleich zweier Pläne), kommt mit PR 4.
+9. **Gäste sehen den Plan nur in der App nicht:** Firestore-Regeln geben ganze Dokumente frei. Wer mit Rolle ein öffentliches Menü direkt
+   aus der Datenbank liest, bekommt auch `ablauf` (Uhrzeiten und Kurztexte der Schritte, keine Rezepttitel). Die App zeigt es Gästen nicht.
+10. **Art des Gangs aus dem Namen:** Wie lange alle am Tisch sitzen, richtet sich nach Wörtern wie „Vorspeise“ oder „Hauptgang“. Bei
+    eigenen Namen gilt die kürzere Zeit.
