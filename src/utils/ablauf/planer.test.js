@@ -1,7 +1,7 @@
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
 import { ab, gericht, uhr } from './__fixtures__/profil';
-import { festmenue, PIZZAOFEN, pizzaabend, wildmenue } from './__fixtures__/testmenues';
+import { festmenue, pizzaabend, wildmenue } from './__fixtures__/testmenues';
 
 /** Plant und lässt den Prüfer auch im Test noch einmal schauen. */
 const plane = (eingabe) => {
@@ -15,6 +15,7 @@ const hinweise = (plan, art) => plan.hinweise.filter((hinweis) => hinweis.art ==
 /** Was der Prüfer meldet, wenn eine Art von Hinweis fehlt */
 const regelnOhne = (eingabe, plan, art) =>
   pruefePlan({ ...eingabe, zeilen: plan.zeilen, hinweise: plan.hinweise.filter((hinweis) => hinweis.art !== art) }).map(({ regel }) => regel);
+const vorheizzeilen = (plan) => plan.zeilen.filter((zeile) => zeile.art === 'vorheizen').map(({ geraet, von, bis }) => [geraet, von, bis]);
 const abend = (abschnitte, mehr = {}) => [{ id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [gericht('a', abschnitte)], ...mehr }];
 
 describe('Testmenü Wild', () => {
@@ -104,16 +105,16 @@ describe('Testmenü Festmenü (12 bis 16 Gäste)', () => {
 
 describe('Testmenü Pizza-Abend', () => {
   it('geht allein nicht auf, wenn alle Pizzen zugleich fertig sein sollen', () => {
-    expect(planeAblauf({ gaenge: pizzaabend(), regeln: PIZZAOFEN })).toMatchObject({ ok: false, bewiesen: true });
+    expect(planeAblauf({ gaenge: pizzaabend() })).toMatchObject({ ok: false, bewiesen: true });
   });
 
-  it('geht in Runden ohne Verstoß auf: immer nur eine Sorte im Ofen, einmal vorheizen', () => {
-    const plan = plane({ gaenge: pizzaabend({ runden: true }), regeln: PIZZAOFEN });
+  it('geht in Runden ohne Verstoß auf: immer nur eine Sorte im Pizzaofen, einmal vorheizen', () => {
+    const plan = plane({ gaenge: pizzaabend({ runden: true }) });
     expect(plan.ok).toBe(true);
     const gebacken = [['salame', 'p3'], ['burrata', 'p3'], ['formaggi', 'p4']].map(([sorte, id]) => abschnitt(plan, sorte, id));
     expect(gebacken[1].von).toBeGreaterThanOrEqual(gebacken[0].bis);
     expect(gebacken[2].von).toBeGreaterThanOrEqual(gebacken[1].bis);
-    expect(plan.zeilen.filter((zeile) => zeile.art === 'vorheizen')).toHaveLength(1);
+    expect(vorheizzeilen(plan)).toEqual([['pizzaofen', gebacken[0].von - 20, gebacken[0].von]]);
     expect(hinweise(plan, 'verlinktes_rezept').filter(({ rezept }) => rezept === 'pizzateig')).toHaveLength(3);
   });
 });
@@ -132,6 +133,50 @@ describe('Regeln', () => {
   it('teilt den Ofen nicht zwischen Ober-/Unterhitze und Umluft und nie beim Grillen', () => {
     expect(plane({ gaenge: zwei(braten(180), braten(180, 'umluft')) })).toEqual(ofenkonflikt);
     expect(plane({ gaenge: zwei(braten(240, 'grill'), braten(240, 'grill')) })).toEqual(ofenkonflikt);
+  });
+
+  const auf = (geraet, minuten = 20, wartet = 5) => [ab('a', 'Garen', minuten, geraet, [], wartet)];
+
+  it('gibt Grill und Pizzaofen eigene Plätze: Der Ofen bleibt daneben frei', () => {
+    const drei = [{ id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [gericht('a', auf('grill')), gericht('b', auf('ofen200')), gericht('c', auf('pizzaofen'))] }];
+    const plan = plane({ gaenge: drei, regeln: { ofenEbenen: 1, grillPlaetze: 1 } });
+    expect(plan.ok).toBe(true);
+    expect(vorheizzeilen(plan).map(([geraet, von, bis]) => [geraet, bis - von]).sort()).toEqual([['grill', 15], ['ofen', 15], ['pizzaofen', 20]]);
+  });
+
+  it('legt höchstens zwei Gerichte auf den Grill und eins in den Pizzaofen, und beides ist einstellbar', () => {
+    const konflikt = (geraet) => ({ ok: false, bewiesen: true, konflikte: [{ regeln: [geraet] }] });
+    const drei = (geraet) => zwei(auf(geraet), auf(geraet)).map((gang) => ({ ...gang, gerichte: [...gang.gerichte, gericht('c', auf(geraet))] }));
+    const viele = { personen: 3 };
+    expect(plane({ gaenge: zwei(auf('grill'), auf('grill')), regeln: viele }).ok).toBe(true);
+    expect(plane({ gaenge: drei('grill'), regeln: viele })).toMatchObject(konflikt('grill'));
+    expect(plane({ gaenge: drei('grill'), regeln: { ...viele, grillPlaetze: 3 } }).ok).toBe(true);
+    expect(plane({ gaenge: zwei(auf('pizzaofen'), auf('pizzaofen')), regeln: viele })).toMatchObject(konflikt('pizzaofen'));
+    expect(plane({ gaenge: zwei(auf('pizzaofen'), auf('pizzaofen')), regeln: { ...viele, pizzaofenPlaetze: 2 } }).ok).toBe(true);
+  });
+
+  it('heizt den Grill nur neu vor, wenn er inzwischen kalt ist', () => {
+    const gaenge = (abstand) => [['v', 0], ['h', abstand]].map(([id, spaeter]) => (
+      { id, art: 'hauptgang', tischMinuten: 0, beginn: uhr('19:00') + spaeter, gerichte: [gericht(id, auf('grill', 10, 0))] }));
+    expect(vorheizzeilen(plane({ gaenge: gaenge(25) }))).toEqual([['grill', uhr('18:35'), uhr('18:50')]]);
+    expect(vorheizzeilen(plane({ gaenge: gaenge(26) }))).toHaveLength(2);
+    expect(vorheizzeilen(plane({ gaenge: gaenge(26), regeln: { grillVorheizMinuten: 16 } }))).toHaveLength(1);
+    expect(vorheizzeilen(plane({ gaenge: gaenge(60), regeln: { grillVorheizMinuten: 0 } }))).toEqual([]);
+  });
+
+  it('rechnet das Vorheizen von Grill und Pizzaofen in Vorlauf und Nachtruhe ein', () => {
+    const um = (geraet, beginn, mehr) => planeAblauf({ gaenge: abend(auf(geraet, 30, 0), { beginn: uhr(beginn) }), ...mehr });
+    expect(um('pizzaofen', '20:00', { fruehestens: uhr('19:10') }).ok).toBe(true);
+    expect(um('pizzaofen', '20:00', { fruehestens: uhr('19:11') })).toMatchObject({ ok: false, bewiesen: true, konflikte: [{ regeln: ['pizzaofen', 'vorlauf'] }] });
+    expect(um('grill', '8:45').ok).toBe(true);
+    expect(um('grill', '8:44')).toMatchObject({ ok: false, bewiesen: true });
+  });
+
+  it('nimmt vom Grill und legt zum Ruhen weg in einem Griff', () => {
+    const steak = [ab('a', 'Grillen', 12, 'grill', [], 2), ab('b', 'In Folie ruhen', 5, 'ruht', ['a'], 5, { griffStart: 'herausnehmen' })];
+    const plan = plane({ gaenge: abend(steak) });
+    expect(griffe(plan, 'a', 'a').map(({ griff }) => griff)).toEqual(['einschieben', 'herausnehmen']);
+    expect(griffe(plan, 'a', 'b')).toEqual([]);
   });
 
   it('hält beim Temperaturwechsel 10 Minuten Luft und 15 Minuten Vorheizen ein', () => {

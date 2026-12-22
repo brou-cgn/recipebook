@@ -56,7 +56,7 @@ export const wildmenue = (portionen = 4) => [
 ];
 
 // --- Festmenü für 12 bis 16 Gäste. Zeiten aus den Rezepten, wo sie eine nennen, sonst geschätzt (kein bestätigter
-// Ablauf). Der Lachs gart auf dem Grill im Freien; der ist kein Küchenofen, deshalb steht er hier ohne Gerät. ---
+// Ablauf). Der Lachs gart auf dem Grill im Freien, der Ofen bleibt für die Kartoffeln. ---
 const rotebeteSuppe = [
   ab('s1', 'Rote Bete und Zwiebel schneiden', 12, 'hand', [], 60),
   ab('s2', 'Andünsten und ablöschen', 7, 'hand+herd', ['s1'], 0),
@@ -71,9 +71,8 @@ const lachsVomGrill = [
   ab('l1', 'Butter würfeln, Gemüse vierteln', 6, 'hand', [], 240),
   ab('l2', 'Sud köcheln und einkochen', 20, 'herd', ['l1'], 120, { betreuung: 'ab_und_zu', empfindlich: ['fisch'] }),
   ab('l3', 'Lachs portionieren und salzen', 8, 'hand', [], 30, { empfindlich: ['fisch'] }),
-  ab('l4', 'Grill vorheizen', 15, 'ruht', [], 30),
-  ab('l5', 'Lachs direkt grillen', 4, 'hand', ['l3', 'l4'], 0, { empfindlich: ['fisch'] }),
-  ab('l6', 'Lachs indirekt garen', 10, 'ruht', ['l5'], 2, { griffEnde: 'herausnehmen', empfindlich: ['fisch'] }),
+  ab('l5', 'Lachs direkt grillen', 4, 'hand+grill', ['l3'], 0, { empfindlich: ['fisch'] }),
+  ab('l6', 'Lachs indirekt garen', 10, 'grill', ['l5'], 2, { empfindlich: ['fisch'] }),
   ab('l7', 'Sauce aufschlagen', 6, 'hand+herd', ['l2'], 5, { empfindlich: ['sahne', 'fisch'] }),
   ab('l8', 'Anrichten', 3, 'hand', ['l6', 'l7'], 2, { empfindlich: ['sahne', 'fisch'] }),
 ];
@@ -103,7 +102,7 @@ const cocktail = [
 ];
 const fuer = (id, abschnitte, portionenBasis, portionen) => ({ id, abschnitte, portionenBasis, portionen });
 
-/** Sieben Gerichte, 39 Abschnitte. Allein nicht zu schaffen, zu zweit nur mit weniger Beilagen oder später. */
+/** Sieben Gerichte, 38 Abschnitte. Allein nicht zu schaffen, zu zweit nur mit weniger Beilagen oder später. */
 export const festmenue = ({ hauptgang = '20:30', dessert = '21:45', ohne = [] } = {}) => [
   { id: 'aperitif', art: 'aperitif', beginn: uhr('18:30'), gerichte: [fuer('cocktail', cocktail, 1, 12)] },
   { id: 'vorspeise', art: 'vorspeise', beginn: uhr('19:15'), gerichte: [fuer('suppe', rotebeteSuppe, 6, 12)] },
@@ -121,8 +120,8 @@ export const festmenue = ({ hauptgang = '20:30', dessert = '21:45', ohne = [] } 
   { id: 'dessert', art: 'dessert', beginn: uhr(dessert), gerichte: [fuer('orangencreme', orangencreme, 4, 12)] },
 ];
 
-// --- Pizza-Abend. Der Pizzaofen fasst eine Pizza (`PIZZAOFEN` als Regeln mitgeben); das Schema kennt höchstens 300 Grad. ---
-const backen = (id, nach, wartet) => ab(id, 'Backen und drehen', 2, 'hand+ofen300', [nach], wartet);
+// --- Pizza-Abend. Der Pizzaofen fasst eine Pizza. ---
+const backen = (id, nach, wartet) => ab(id, 'Backen und drehen', 2, 'hand+pizzaofen', [nach], wartet);
 const formen = (id, nach) => ab(id, 'Teig formen und belegen', 5, 'hand', [nach], 3, { rezepte: ['pizzateig', 'pizzasauce'] });
 const PIZZEN = {
   salame: [ab('p1', 'Belag vorbereiten', 3, 'hand', [], 60), formen('p2', 'p1'), backen('p3', 'p2', 1)],
@@ -135,7 +134,6 @@ const PIZZEN = {
     formen('p3', 'p2'), backen('p4', 'p3', 0), ab('p5', 'Parmesan und Öl darüber', 1, 'hand', ['p4'], 1),
   ],
 };
-export const PIZZAOFEN = { ofenEbenen: 1 };
 
 /** Drei Pizzen, je zweimal. Mit `runden` kommt alle 15 Minuten eine Sorte, und niemand muss am Tisch sitzen bleiben. */
 export const pizzaabend = ({ runden = false } = {}) => {

@@ -84,7 +84,7 @@ export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hi
   const griffName = (x, wann) => (bindet(x) || !(regeln.griffMinuten > 0) ? null : x.profil[wann === 'start' ? 'griffStart' : 'griffEnde'] || GRIFF_VORGABE[x.profil.geraet][wann]);
   const hatEnde = (x) => Boolean(griffName(x, 'ende')) && (!griffName(x, 'start') || x.profil.minuten >= 2 * regeln.griffMinuten);
   const mitVorigemGriff = (x) => vorige(x).length > 0 && vorige(x).every((y) =>
-    ['ofen', 'herd'].includes(y.profil.geraet) && darfWarten(y) <= EIN_GRIFF_BIS_MINUTEN && hatEnde(y));
+    ['ofen', 'herd', 'grill', 'pizzaofen'].includes(y.profil.geraet) && darfWarten(y) <= EIN_GRIFF_BIS_MINUTEN && hatEnde(y));
   for (const x of soll) {
     const noetig = [];
     if (griffName(x, 'start') && !mitVorigemGriff(x)) noetig.push({ griff: griffName(x, 'start'), von: x.zeile.von });
@@ -136,10 +136,22 @@ export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hi
     }
   }
 
-  // --- Herd und Ofen ---
-  for (const da of momente(soll.filter((x) => x.profil.geraet === 'herd').map((x) => x.zeile))) {
-    if (da.length > regeln.herdplatten) melde('herd', da[0]);
+  // --- Herd, Grill und Pizzaofen: nur Platz und Vorheizen, eine Temperatur kennt das Profil dort nicht ---
+  for (const [geraet, platz, heizen] of [
+    ['herd', regeln.herdplatten, 0],
+    ['grill', regeln.grillPlaetze, regeln.grillVorheizMinuten],
+    ['pizzaofen', regeln.pizzaofenPlaetze, regeln.pizzaofenVorheizMinuten],
+  ]) {
+    const drauf = soll.filter((x) => x.profil.geraet === geraet).map((x) => x.zeile);
+    for (const da of momente(drauf)) if (da.length > platz) melde(geraet, da[0]);
+    for (const a of heizen > 0 ? drauf : []) {
+      const nochHeiss = drauf.some((b) => b.von < a.von && a.von - b.bis <= heizen);
+      const vorgeheizt = vorheizen.some((x) => x.geraet === geraet && x.bis === a.von && x.bis - x.von === heizen);
+      if (!nochHeiss && !vorgeheizt) melde('vorheizen', a);
+    }
   }
+
+  // --- Ofen ---
   const imOfen = soll.filter((x) => x.profil.geraet === 'ofen' && !x.zeile.ersatz)
     .map((x) => ({ ...x.zeile, grad: x.profil.grad, heizart: x.profil.heizart, soll: x }));
   for (const da of momente(imOfen)) if (da.length > regeln.ofenEbenen) melde('ofen', da[0]);
@@ -166,13 +178,14 @@ export function pruefePlan({ gaenge, regeln: abweichend, fruehestens, zeilen, hi
     // Beim Einschieben muss der Ofen heiß sein: vorgeheizt, noch an, oder das Rezept wechselt selbst die Temperatur.
     const nochAn = imOfen.some((b) => b.grad !== null && b.von < a.von && a.von - b.bis <= regeln.vorheizMinuten &&
       (vertragen(a, b) || selbesGericht(b, a)));
-    const vorgeheizt = vorheizen.some((x) => x.bis === a.von && x.bis - x.von === regeln.vorheizMinuten &&
+    const vorgeheizt = vorheizen.some((x) => x.geraet === 'ofen' && x.bis === a.von && x.bis - x.von === regeln.vorheizMinuten &&
       x.heizart === a.heizart && Math.abs(x.grad - a.grad) <= regeln.ofenToleranzGrad);
     if (regeln.vorheizMinuten > 0 && !nochAn && !vorgeheizt) melde('vorheizen', a);
   }
   for (const x of vorheizen) {
     if (Number.isFinite(fruehestens) && x.von < fruehestens) melde('vorlauf', x);
-    if (imOfen.some((b) => ueberlappt(b, x) && !vertragen(b, x))) melde('vorheizen', x);
+    if (soll.find((y) => gleich(y, x)).profil.geraet !== x.geraet) melde('vorheizen', x);
+    if (x.geraet === 'ofen' && imOfen.some((b) => ueberlappt(b, x) && !vertragen(b, x))) melde('vorheizen', x);
   }
   return verstoesse;
 }

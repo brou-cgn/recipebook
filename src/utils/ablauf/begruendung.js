@@ -3,10 +3,11 @@
  * unmöglich ist: Alles, was man weglassen kann, ohne dass es aufgeht, ist nicht schuld. Jede Aussage ist
  * nachgerechnet, nicht geschätzt.
  */
+import { PLATZ_REGEL } from './regeln';
 import { REGEL_ARTEN, sucheAblauf } from './suche';
 
 // In dieser Reihenfolge wird weggelassen; was später drankommt, bleibt eher als Grund stehen.
-const REIHENFOLGE = ['herd', 'tisch', 'nacht', 'haende', 'ofen', 'vorlauf'];
+const REIHENFOLGE = ['herd', 'tisch', 'nacht', 'haende', 'grill', 'pizzaofen', 'ofen', 'vorlauf'];
 const KONFLIKTE_MAX = 3;
 // Weglassen macht die Aufgabe leichter; wird sie dabei zu schwer zu entscheiden, bleibt das Teil eben stehen.
 const KNOTEN_JE_VERSUCH = 300;
@@ -40,10 +41,12 @@ export function begruende(modell, regeln, bewiesen) {
     return !ergebnis.zeiten && ergebnis.bewiesen;
   };
 
+  // Ein Gerät, das niemand benutzt, kann nicht schuld sein.
+  const ungenutzt = Object.keys(PLATZ_REGEL).filter((geraet) => !modell.abschnitte.some((s) => s.geraet === geraet));
   const konflikte = [];
   let uebrig = [...new Set(modell.abschnitte.map((s) => s.gerichtNr))];
   while (uebrig.length > 0 && konflikte.length < KONFLIKTE_MAX) {
-    const alles = { ohne: [], tisch: modell.tisch, stumm: [], geduldig: [] };
+    const alles = { ohne: ungenutzt, tisch: modell.tisch, stumm: [], geduldig: [] };
     const auswahl = (bewiesen && konflikte.length === 0) || unmoeglich({ ...alles, gerichte: uebrig })
       ? uebrig
       : teile(uebrig).find((gerichte) => unmoeglich({ ...alles, gerichte }));
@@ -53,7 +56,7 @@ export function begruende(modell, regeln, bewiesen) {
       if (unmoeglich(kleiner)) stand = kleiner;
     };
     for (const nr of stand.gerichte) versuche({ ...stand, gerichte: stand.gerichte.filter((x) => x !== nr) });
-    for (const regel of REIHENFOLGE) versuche({ ...stand, ohne: [...stand.ohne, regel] });
+    for (const regel of REIHENFOLGE) if (!ungenutzt.includes(regel)) versuche({ ...stand, ohne: [...stand.ohne, regel] });
     if (!stand.ohne.includes('tisch')) for (const zeit of modell.tisch) versuche({ ...stand, tisch: stand.tisch.filter((x) => x !== zeit) });
     const beteiligt = modell.abschnitte.filter((s) => stand.gerichte.includes(s.gerichtNr));
     // Welche Abschnitte gehören dazu? Bei einem Widerspruch im Profil zählt, was nicht warten kann, sonst Hände und Geräte.

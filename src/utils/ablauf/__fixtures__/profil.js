@@ -1,7 +1,7 @@
 /**
  * Kurzschreibweise für Ablaufprofile in Tests: `ab('k3', 'Kartoffeln backen', 25, 'ofen200', ['k1', 'k2'], 0)`.
- * Mit Händen heißt das Gerät `hand` oder `hand+herd`; `ofen200`, `umluft180`, `grill250`, `ofenaus`, `herd`,
- * `kalt` und `ruht` laufen allein.
+ * Mit Händen heißt das Gerät `hand` oder `hand+herd`; `ofen200`, `umluft180`, `grill250` (Grillfunktion des
+ * Ofens), `ofenaus`, `herd`, `grill` (im Freien), `pizzaofen`, `kalt` und `ruht` laufen allein.
  */
 const HEIZART = { ofen: 'ober_unterhitze', umluft: 'umluft', grill: 'grill' };
 
@@ -16,7 +16,7 @@ export function ab(id, text, minuten, wo, nach, wartetHoechstens, mehr = {}) {
     minuten,
     haende,
     betreuung: haende ? 'dauernd' : 'keine',
-    geraet: { ofenaus: 'ofen', herd: 'herd', kalt: 'kuehlschrank' }[geraet] || (art ? 'ofen' : 'keins'),
+    geraet: { ofenaus: 'ofen', herd: 'herd', grill: 'grill', pizzaofen: 'pizzaofen', kalt: 'kuehlschrank' }[geraet] || (art ? 'ofen' : 'keins'),
     grad: grad ? Number(grad) : null,
     heizart: art ? HEIZART[art] : null,
     nach,
