@@ -17,7 +17,8 @@ Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: P
 PR #3926 gemergt; Paket 6, PR 4: Testsatz festgelegt (15 Rezepte aus zwei Menüs und der gekürzte Rehrücken), PR #3925
 gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927
 gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 gemergt; Paket 10, PR 1: Uhrzeit je Gang:
-PR #3929 gemergt; Paket 10, PR 2: verlinkte Rezepte und „am Vortag kochen“ im Planer: offen, siehe Stand Paket 10).
+PR #3929 gemergt; Paket 10, PR 2: verlinkte Rezepte und „am Vortag kochen“ im Planer:
+PR #3931 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -635,7 +636,7 @@ und der Plan ohne Netz lesbar bleibt.
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket 10, PR 1 | Uhrzeit je Gang (`src/utils/ablauf/gangZeiten.js`, `src/components/GangZeiten.js`), Vorschlag aus dem Event, Firestore-Regel für `gangZeiten`; Uhrzeiten auch für Leser und Gäste | PR #3929 gemergt 22.12.2026 (Merge b89d439), Deploy-Lauf 2292 erfolgreich |
-| Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten (`verlinkt`), „am Vortag kochen“ (`vortag`), beides auch in Prüfer, Begründung und Auswegen; längere Anläufe in der gründlichen Suche. Noch ohne Oberfläche | Branch `claude/tender-lovelace-eu6dxk`, noch kein PR |
+| Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten (`verlinkt`), „am Vortag kochen“ (`vortag`), beides auch in Prüfer, Begründung und Auswegen; längere Anläufe in der gründlichen Suche. Noch ohne Oberfläche | PR #3931 (offen, noch nicht gemergt; Branch `claude/tender-lovelace-eu6dxk`) |
 | Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | offen |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
