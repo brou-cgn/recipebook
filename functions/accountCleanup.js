@@ -41,7 +41,8 @@ const deleteCookDatesOfUser = async (db, uid) => {
 };
 
 /**
- * Löscht den Vorrat von `uid` (Zutaten, die immer da sind; docs/vorhaben/vorrat.md).
+ * Löscht den Vorrat von `uid` (Zutaten, die immer da sind) und die gemerkten Haken der
+ * Einkaufslisten (docs/vorhaben/vorrat.md).
  * @param {Object} db - Firestore
  * @param {string} uid - Konto, das gelöscht wurde
  * @return {Promise<void>}
@@ -49,6 +50,7 @@ const deleteCookDatesOfUser = async (db, uid) => {
 const deleteVorratOfUser = async (db, uid) => {
   if (!isUid(uid)) return;
   await db.doc(`vorrat/${uid}`).delete();
+  await db.recursiveDelete(db.collection(`users/${uid}/einkaufslisten`));
 };
 
 /** Ob ein Rezept für alle Mitglieder sichtbar ist (Regeln wie isVisibleToUser in fuerDichEntdecktRotation.js). */

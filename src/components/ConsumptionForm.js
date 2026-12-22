@@ -908,6 +908,9 @@ function ConsumptionForm({ event, recipes, onDone, onCancel, currentUser, ownerI
           shareId={event.id}
           bringButtonIcon={bringButtonIcon}
           accentTheme="event"
+          person={currentUser?.isGuest ? null : currentUser?.id}
+          listeId={`event_${event.id}`}
+          mitVorrat={false}
         />
       )}
       {showPortionSelector && linkedRecipes.length > 0 && (

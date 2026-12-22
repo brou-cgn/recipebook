@@ -2934,7 +2934,8 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           items={getShoppingListIngredients()}
           title={titel}
           onClose={() => setShowShoppingListModal(false)}
-          vorratVon={isSharedView || currentUser?.isGuest ? null : currentUser?.id}
+          person={isSharedView || currentUser?.isGuest ? null : currentUser?.id}
+          listeId={`rezept_${recipe.id}`}
           shareId={recipe.shareId}
           bringButtonIcon={bringButtonIcon}
           onEnableSharing={async () => {

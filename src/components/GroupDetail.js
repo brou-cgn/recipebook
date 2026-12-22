@@ -1024,7 +1024,8 @@ function GroupDetail({
           items={getGroupShoppingListIngredients()}
           title={gruppenName}
           onClose={() => setShowShoppingListModal(false)}
-          vorratVon={currentUser?.isGuest ? null : currentUser?.id}
+          person={currentUser?.isGuest ? null : currentUser?.id}
+          listeId={`liste_${group.id}`}
           hideBringButton={true}
         />
       )}
