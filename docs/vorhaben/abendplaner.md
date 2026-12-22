@@ -22,7 +22,8 @@ PR #3931 gemergt; Paket 10, PR 2b: Vorgekochtes hält 36 Stunden:
 PR #3934 gemergt; Paket 6, Formfehler bereinigen statt verwerfen (Regelstand 2): PR #3936 gemergt;
 Paket 10, PR 3: Knopf „Ablauf planen“ und Ansicht: PR #3937 gemergt; Paket 6, Wartestufen, PR 1: Planer und Prüfer
 verstehen die Stufen: PR #3941 gemergt; Paket 6, Wartestufen, PR 2: Schema, Prompt, Prüfung und „Stufen ergänzen“:
-PR #3942 (offen, noch nicht gemergt)).
+PR #3942 gemergt; Paket 6, Wartestufen, PR 2b: Die KI nennt, was daliegt, der Code leitet die Stufe ab:
+Branch `claude/awesome-hopper-t2r7o3` (noch kein PR)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -100,8 +101,8 @@ Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der
 | `grad`, `heizart` | 50 bis 300; `ober_unterhitze`, `umluft`, `grill` | beim Ofen Pflicht, außer beim ausgeschalteten Ofen (`grad: null`, nur ohne Hände, Heizart dann `null`; eine 0 der KI wird dort zu `null`); sonst setzt der Code `null` |
 | `nach` | ids | nur vorhandene, nicht sich selbst, keine Schleife |
 | `rezepte` | recipeIds verlinkter Rezepte (seit Schema 2) | müssen fertig sein, bevor der Abschnitt beginnt; ihre Zeit steckt nicht in `minuten`. Die KI antwortet mit den Kennungen `r1`, `r2` … aus dem Prompt, der Code setzt die IDs ein; jedes verlinkte Rezept bei mindestens einem Abschnitt |
-| `stufe` | `sofort`, `kurz`, `kuehl`, `vortag`, `haltbar` | seit den Wartestufen, PR 2; fehlt an älteren Profilen, bis jemand sie ergänzt. Eine zu lange Stufe senkt der Code (`hoechsteStufen`). Die Minuten stehen in `src/utils/ablauf/regeln.js` |
-| `heissWeiter` | ja/nein | wie `stufe`; muss es nach dem Kühlschrank wieder heiß werden? Nur bei Erhitztem, sonst setzt der Code `false` |
+| `stufe` | `sofort`, `kurz`, `kuehl`, `vortag`, `haltbar` | seit den Wartestufen, PR 2; fehlt an älteren Profilen, bis jemand sie ergänzt. Seit PR 2b nennt die KI nur die Art des Ergebnisses (`art`, nicht gespeichert), die Stufe setzt der Code (`ERGEBNIS_ARTEN`, `setzeStufen`) und senkt sie, wenn sie zu lang ist (`hoechsteStufen`). Die Minuten stehen in `src/utils/ablauf/regeln.js` |
+| `heissWeiter` | ja/nein | wie `stufe`; muss es nach dem Kühlschrank wieder heiß werden? Der Code leitet es ab: Die KI sagt, ob es heiß gegessen wird (`heissServiert`, nicht gespeichert); aufgewärmt wird nur fertig Gegartes, das sich dafür eignet und danach nicht mehr erhitzt wird |
 | `wartetHoechstens` | 0 bis 2880 | der Code senkt Größeres auf 2880 und dann auf die Sicherheitsgrenze. Neue Profile: aus der Stufe abgeleitet, höchstens 120, nur noch für App-Versionen ohne Stufen |
 | `vorab` | ja/nein | darf gekühlt bis zum Folgetag warten. Neue Profile: aus der Stufe abgeleitet (`vortag`, `haltbar`) |
 | `griffStart`, `griffEnde` | `einschieben`, `herausnehmen`, `vom_herd`, `abseihen`, `kalt_stellen`, `bepinseln`, `umruehren` oder `null` | nur bei Abschnitten ohne Hände; mit Händen setzt der Code `null` (bis zur ersten Abnahme: verworfen) |
@@ -583,7 +584,8 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 | PR | Inhalt | Stand |
 |---|---|---|
 | Wartestufen, PR 1 | Planer, Prüfer und Begründung verstehen `stufe` und `heissWeiter`: Fristen, „kalt stellen“, Aufwärmen als eigener Schritt; Plan am Menü Version 2 | PR #3941 gemergt 22.12.2026 (Merge 4dc6648), Deploy-Lauf 2304 |
-| Wartestufen, PR 2 | Schema, Prompt, strenge Prüfung, Sicherheitsgrenzen, Gruppe `fleisch`, „Stufen ergänzen“ in der Diagnose (`ergaenzeAblaufStufen`) | PR #3942 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
+| Wartestufen, PR 2 | Schema, Prompt, strenge Prüfung, Sicherheitsgrenzen, Gruppe `fleisch`, „Stufen ergänzen“ in der Diagnose (`ergaenzeAblaufStufen`) | PR #3942 gemergt 22.12.2026 (Merge 2b5677d), Deploy-Lauf 2305 |
+| Wartestufen, PR 2b | Die KI nennt, was daliegt, der Code leitet Stufe und Aufwärmen ab; strenger bei „ohne Kühlschrank“; gemessen | Branch `claude/awesome-hopper-t2r7o3` (noch kein PR) |
 | Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang; auf Wunsch des Eigentümers erst nach PR 2 | offen |
 | Wartestufen, PR 3 | „Ablauf prüfen“ zeigt die Stufe und lässt sie ändern (`bestaetigeAblaufprofil`), Texte de/en/fr | offen |
 
@@ -626,7 +628,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
   Sahne und geräucherter Fisch höchstens `vortag`; `haltbar` nur, wenn der Kurztext oder der Schritt etwas Trockenes oder stark Gezuckertes
   nennt. `haltbar` ist die einzige lange Stufe ohne Kühlschrank: Sagte die KI das irrtümlich über Rotkohl, stünde er zwölf Stunden warm.
   Probe mit einer KI, die überall `haltbar` sagt: Es bleibt bei 102 von 1.286 Abschnitten, fast nur Gebäck, Nüsse, Sirup, Karamell
-  und Schokolade. Ein Fehlgriff legt höchstens etwas Trockenes in den Kühlschrank.
+  und Schokolade (seit PR 2b: 94). Ein Fehlgriff legt höchstens etwas Trockenes in den Kühlschrank.
 - **Fleisch:** Steht Rind, Schwein, Kalb, Lamm oder Wild am Stück in den Zutaten, muss eine neue Antwort die Gruppe tragen (Pflichtgruppe,
   zehn Rezepte im Bestand). Schinken, Speck, Wurst, Brühe, Fett und Knochen zählen nicht. Kommt das Fleisch aus einem verlinkten Rezept,
   setzt der Code die Gruppe selbst (Tatar in der Suppe).
@@ -634,8 +636,38 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
   aber nicht als roh gegessen. Steht frischer Fisch daneben, bleibt es `fisch`.
 - **Zuordnung des Eigentümers durch die neue Prüfung geschickt:** Alle 43 Abschnitte kommen so heraus, wie er sie eingestuft hat. Das
   Festmenü geht damit zu zweit wie in PR 1 auf.
-- **Noch nicht gemessen:** Wie gut die KI selbst trifft (Abnahmepunkt 1). Der Cloud-Session fehlt ein Gemini-Schlüssel; geprüft wird an den acht
-  Rezepten, bevor weitere Stufen bekommen.
+- **Wie gut die KI selbst trifft,** war beim Merge nicht gemessen, der Cloud-Session fehlte ein Gemini-Schlüssel. Ergebnis siehe PR 2b.
+
+### Umsetzungsnotiz Wartestufen, PR 2b (22.12.2026)
+
+- **Warum:** Der Prompt aus PR 2 fragte direkt nach der Stufe und traf nur 65 bis 72 % der Zuordnung des Eigentümers, verlangt sind neun
+  von zehn. Er hielt fast alles Heiße für `sofort`. Mehr Denkaufwand (74 bis 84 %) und das größere Modell (72 bis 79 %) reichten nicht.
+- **Die KI erkennt, was daliegt, der Code leitet die Stufe ab** (`ERGEBNIS_ARTEN`, `setzeStufen`). Sie wählt eine von 29 Arten („Suppe, Sud oder
+  Schmorgericht“, „kaltes Dessert, angerichtet“) und sagt, ob es heiß gegessen wird. Jede Art hat im Code eine Stufe. Gespeichert wird nur die
+  Stufe; ihre Minuten lassen sich weiter ohne neue Schätzung ändern. Den Rest liest der Code aus dem Ablauf: Angebratenes darf nur in den Kühlschrank, wenn es danach noch gart; sonst gilt für Gemüse `kurz`, für Gegrilltes, Fisch und Fleisch `sofort`.
+  Bleibt etwas für den nächsten Abschnitt im selben Ofen, gibt es dazwischen keine Pause. Aufgewärmt wird einmal, nach dem letzten Kochen.
+- **Strenger bei „ohne Kühlschrank“:** Gebäck mit feuchter Füllung (Donauwelle mit Buttercreme), mit Milch oder Sahne im Belag (Obstkuchen mit
+  Schmandguss) und alles, was im Kühlschrank steht, ist nie `haltbar`. PR 2 ließ das zu. Gefunden beim Gegenlesen des Probelaufs; mit
+  echten Antworten des alten Prompts traf es eins von fünf solchen Rezepten. Gespeichert war davon nichts: Am 22.12.2026, 13:20 UTC, trug noch
+  kein Profil eine Stufe.
+- **Gemessen am 22.12.2026** (`gemini-3.5-flash-lite`, wenig Denkaufwand, nichts gespeichert):
+
+  | Probe | PR 2 | PR 2b |
+  |---|---|---|
+  | acht Rezepte des Festmenüs, 43 Abschnitte, 6 Läufe: genau wie der Eigentümer | 65 bis 72 % | 95 % (40 bis 42 von 43) |
+  | 20 knifflige Fälle aus Phase 1, 6 Läufe: genau | 75 % | 94 bis 98 % |
+  | vier Zufallsproben, 190 Abschnitte, vorher blind eingestuft, je erster Lauf: vertretbar | 84 % (80 bis 89) | 89 % (86 bis 92) |
+
+  An den ersten beiden Proben wurde der Prompt entwickelt, die dritte ist die ehrlichere Zahl für fremde Rezepte. „Blind“ heißt: von der
+  Session eingestuft, nicht vom Eigentümer. Rohes Fleisch und roher Fisch der acht Rezepte: in jedem Lauf wie vom Eigentümer eingestuft, nie
+  lockerer. Lockerer als er ist die KI dort bei zwei Abschnitten, beide gekühlt (Karamell-Ansatz und Fondant-Kartoffeln, `vortag`).
+- **Die Fehler liegen jetzt anders:** PR 2 irrte fast nur zu streng, PR 2b öfter zu locker (letzte, unbenutzte Probe: 8 bis 10 % statt 1 %). Das kostet
+  Qualität, nicht Sicherheit: Die Grenzen für Rohes und für „ohne Kühlschrank“ setzt der Code. Siehe Offen, Punkt 8.
+- **Festmenü mit den Stufen der KI:** geht zu zweit in allen sechs Läufen auf, ohne Verstoß, ab 13:43 oder 13:48, Tatar ab 17:49.
+- **Probelauf über alle 267 Rezepte** (nur gerechnet, zweimal): keine Antwort verworfen, rund 2.100 Tokens Eingabe und 370 Ausgabe je Rezept. Jedes
+  Rezept allein um 19:30, eine Person: Mit den Stufen der KI gehen 260 auf statt 247, keins fällt weg, kein Verstoß.
+- **Neu schätzen** (60 Rezepte, Prompt von vor den Wartestufen gegen den neuen): keine Antwort des neuen verworfen, 2.900/1.230 statt 1.800/1.030
+  Tokens. Die Minuten bleiben gleich (Median des Verhältnisses 1,00).
 
 ### Offen (Wartestufen)
 
@@ -652,6 +684,9 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 7. **Rechenzeit:** Mit Stufen ist mehr möglich, also gibt es mehr zu durchsuchen. Die Oberfläche bleibt bedienbar (Web Worker), auf einem
    alten Handy wartet man aber mehrere Sekunden. Zusammen mit „Vorarbeit fertig“ angehen, die Regel ändert dieselbe Suche.
    Ein echtes Handy ist nicht gemessen.
+8. **Zu lockere Stufen bei anderen Rezepten:** In der letzten Probe durften 8 bis 10 % der Abschnitte länger warten, als es dem Essen guttut, etwa
+   weich gekochte Eier vor dem Abschrecken oder Käsekuchenmasse mit Eischnee. Ändern lässt sich das je Rezept erst mit PR 3. Geprüft und verworfen: das
+   `wartetHoechstens` 0 aus dem alten Profil als Deckel, die acht Rezepte fallen damit auf 85 bis 91 %.
 
 ## Paket 7: Planer rechnen
 

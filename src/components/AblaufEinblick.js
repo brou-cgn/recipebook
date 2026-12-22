@@ -35,6 +35,8 @@ const FEHLER_TEXT = {
   zeit_fehlt: 'Abschnitte kürzer als die Zeit, die ein Schritt nennt',
   keine_schritte: 'Rezept ohne nummerierte Schritte',
   abschnitte: 'Die KI hat nicht genau die vorhandenen Abschnitte genannt',
+  art: 'Unbekannte Art des Ergebnisses, daraus folgt keine Wartestufe',
+  heiss_serviert: 'Angabe fehlt, ob das Ergebnis heiß gegessen wird',
 };
 
 const GRUPPE_TEXT = {

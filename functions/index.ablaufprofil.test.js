@@ -146,16 +146,16 @@ const ROTKOHL = {
 };
 
 const kurz = (de) => ({de, en: `${de} (en)`, fr: `${de} (fr)`});
-const ABSCHNITT = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], heissWeiter: false, rezepte: []};
+const ABSCHNITT = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], heissServiert: true, rezepte: []};
 const ANTWORT = {
   abschnitte: [
     {...ABSCHNITT, id: 'a1', kurz: kurz('Rotkohl hobeln'), schritte: [1], minuten: 15, haende: true,
-      betreuung: 'dauernd', geraet: 'keins', nach: [], stufe: 'kuehl', quelle: 'geschaetzt'},
+      betreuung: 'dauernd', geraet: 'keins', nach: [], art: 'roh_vorbereitet', quelle: 'geschaetzt'},
     {...ABSCHNITT, id: 'a2', kurz: kurz('Rotkohl schmoren'), schritte: [2], minuten: 60, haende: false,
-      betreuung: 'ab_und_zu', geraet: 'herd', nach: ['a1'], stufe: 'vortag',
+      betreuung: 'ab_und_zu', geraet: 'herd', nach: ['a1'], art: 'suppe_sud_oder_schmorgericht',
       griffEnde: 'vom_herd', quelle: 'rezept'},
     {...ABSCHNITT, id: 'a3', kurz: kurz('Kirschen unterheben'), schritte: [3], minuten: 5, haende: true,
-      betreuung: 'dauernd', geraet: 'herd', nach: ['a2'], stufe: 'vortag', heissWeiter: true, quelle: 'geschaetzt'},
+      betreuung: 'dauernd', geraet: 'herd', nach: ['a2'], art: 'suppe_sud_oder_schmorgericht', quelle: 'geschaetzt'},
   ],
 };
 
@@ -845,9 +845,9 @@ test('bestaetigeAblaufprofil: geändertes Rezept, fehlende Schätzung, unbekannt
 // --- ergaenzeAblaufStufen: Wartestufen an vorhandenen Abläufen (Wartestufen, PR 2) ---
 
 const STUFEN_ANTWORT = {abschnitte: [
-  {id: 'a1', ergebnis: 'gehobelter Kohl, roh', stufe: 'kuehl', heissWeiter: false, fleisch: false},
-  {id: 'a2', ergebnis: 'geschmorter Kohl, heiß', stufe: 'vortag', heissWeiter: false, fleisch: false},
-  {id: 'a3', ergebnis: 'fertiger Rotkohl, heiß', stufe: 'vortag', heissWeiter: true, fleisch: false},
+  {id: 'a1', ergebnis: 'gehobelter Kohl, roh', art: 'roh_vorbereitet', heissServiert: true, fleisch: false},
+  {id: 'a2', ergebnis: 'geschmorter Kohl, heiß', art: 'suppe_sud_oder_schmorgericht', heissServiert: true, fleisch: false},
+  {id: 'a3', ergebnis: 'fertiger Rotkohl, heiß', art: 'suppe_sud_oder_schmorgericht', heissServiert: true, fleisch: false},
 ]};
 
 test('ergaenzeAblaufStufen: nur Admins, 1 bis 20 IDs; sonst weder KI noch Limit', async () => {
@@ -873,7 +873,7 @@ test('ergaenzeAblaufStufen: schreibt nur die Abschnitte des geltenden Teils, die
 
   assert.equal(fetchCalls.length, 1);
   const {generationConfig, contents} = fetchCalls[0].body;
-  assert.deepEqual(generationConfig.responseSchema.properties.abschnitte.items.required, ['id', 'ergebnis', 'stufe', 'heissWeiter', 'fleisch']);
+  assert.deepEqual(generationConfig.responseSchema.properties.abschnitte.items.required, ['id', 'ergebnis', 'art', 'heissServiert', 'fleisch']);
   assert.match(contents[0].parts[0].text, /"name":"Rotkohl hobeln","schritte":\[1\],"minuten":25/);
 
   // Ein einziges Feld, und nur, wenn das Profil seit dem Lesen unverändert ist
