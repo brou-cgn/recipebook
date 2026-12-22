@@ -21,7 +21,7 @@ PR #3929 gemergt; Paket 10, PR 2: verlinkte Rezepte und „am Vortag kochen“ i
 PR #3931 gemergt; Paket 10, PR 2b: Vorgekochtes hält 36 Stunden:
 PR #3934 gemergt; Paket 6, Formfehler bereinigen statt verwerfen (Regelstand 2): PR #3936 gemergt;
 Paket 10, PR 3: Knopf „Ablauf planen“ und Ansicht: PR #3937 gemergt; Paket 6, Wartestufen, PR 1: Planer und Prüfer
-verstehen die Stufen: PR folgt).
+verstehen die Stufen: PR #3941 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -579,7 +579,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Wartestufen, PR 1 | Planer, Prüfer und Begründung verstehen `stufe` und `heissWeiter`: Fristen, „kalt stellen“, Aufwärmen als eigener Schritt; Plan am Menü Version 2 | Branch `claude/awesome-hopper-t2r7o3`, PR folgt |
+| Wartestufen, PR 1 | Planer, Prüfer und Begründung verstehen `stufe` und `heissWeiter`: Fristen, „kalt stellen“, Aufwärmen als eigener Schritt; Plan am Menü Version 2 | PR #3941 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
 | Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang | offen, baut auf PR 1 auf |
 | Wartestufen, PR 2 | Schema, Prompt, strenge Prüfung, Sicherheitsgrenzen, Gruppe `fleisch`, Stufen nachtragen | offen |
 | Wartestufen, PR 3 | „Ablauf prüfen“ zeigt die Stufe und lässt sie ändern (`bestaetigeAblaufprofil`), Texte de/en/fr | offen |
