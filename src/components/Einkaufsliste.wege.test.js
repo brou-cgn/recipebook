@@ -7,6 +7,7 @@ import GroupDetail from './GroupDetail';
 import ConsumptionForm from './ConsumptionForm';
 import { encodeRecipeLink } from '../utils/recipeLinks';
 import { addMissingConversionEntries } from '../utils/customLists';
+import { GRUNDZUTATEN } from '../utils/vorrat';
 import { TESTMENUE, GRUNDTEIG, SONDERFAELLE, VERWEIS_INS_LEERE } from '../utils/__fixtures__/einkaufRezepte';
 
 jest.mock('../utils/customLists', () => {
@@ -30,6 +31,12 @@ jest.mock('../utils/userFavorites', () => ({
   getUserFavorites: () => Promise.resolve([]), isRecipeFavorite: () => false, toggleRecipeFavorite: () => {},
 }));
 jest.mock('../utils/menuFavorites', () => ({ getUserMenuFavorites: () => Promise.resolve([]) }));
+// Verglichen wird die Liste ohne Vorrat; was der Vorrat abzieht, prüft der letzte Test und ShoppingListModal.vorrat.test.js
+let mockVorrat;
+jest.mock('../utils/vorratFirestore', () => ({
+  subscribeVorrat: (uid, callback) => { if (mockVorrat) callback(mockVorrat); return () => {}; },
+  saveVorrat: () => Promise.resolve(),
+}));
 
 // Die echte Liste rendern und nebenbei festhalten, was bei ihr ankommt
 let mockItems;
@@ -73,6 +80,7 @@ async function oeffne() {
 describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
   beforeEach(() => {
     addMissingConversionEntries.mockResolvedValue(undefined);
+    mockVorrat = null;
   });
 
   test('Rezept', async () => {
@@ -175,6 +183,7 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
   });
 
   test('Event', async () => {
+    mockVorrat = GRUNDZUTATEN; // Bei Events zieht der Vorrat bewusst nichts ab
     const einheiten = [{ einheitsgroesse: 0.2, einheit: 'Glas', gebindeinheit: '', einheitenProGebinde: '' }];
     const kasten = [{ einheitsgroesse: 0.33, einheit: 'Flasche', gebindeinheit: 'Kasten', einheitenProGebinde: 24 }];
     renderWithProviders(
@@ -209,5 +218,67 @@ describe('Einkaufsliste: vier Wege, gleiche Ausgabe', () => {
     expect(fehlendeUmrechnungen()).toEqual([['Prise', 'Muskat']]);
     expect(idsVon('180 g Zucker')).toEqual(['zucker']);
     expect(idsVon('Bier. 0.0%, 1 3/4 Kasten')).toEqual([null]);
+  });
+});
+
+describe('Einkaufsliste mit Vorrat', () => {
+  const zeigeMenue = (props) => renderWithProviders(
+    <MenuDetail
+      menu={{ id: 'menu-1', name: 'Testmenü Wild', recipeIds: TESTMENUE.map((r) => r.id) }}
+      recipes={REZEPTE}
+      onBack={() => {}} onEdit={() => {}} onDelete={() => {}} onSelectRecipe={() => {}}
+      onToggleMenuFavorite={() => Promise.resolve()}
+      currentUser={person} allUsers={[]} {...props}
+    />
+  );
+  beforeEach(() => {
+    addMissingConversionEntries.mockResolvedValue(undefined);
+    mockVorrat = GRUNDZUTATEN;
+  });
+
+  test('Menü: 34 statt 46 Zeilen, die übrigen 12 stehen im Abschnitt darunter', async () => {
+    zeigeMenue();
+    await oeffne();
+    expect(mockItems).toHaveLength(46);
+    expect(zeilen()).toHaveLength(34);
+    expect(screen.getByRole('button', { name: /Habe ich immer da \(12\)/ })).toBeInTheDocument();
+  });
+
+  test('Menü: in der geteilten Ansicht und für Gäste bleibt die Liste vollständig', async () => {
+    const { unmount } = zeigeMenue({ isSharedView: true });
+    await oeffne();
+    expect(zeilen()).toHaveLength(46);
+    unmount();
+    zeigeMenue({ currentUser: { ...person, isGuest: true, role: 'guest' } });
+    await oeffne();
+    expect(zeilen()).toHaveLength(46);
+    expect(screen.queryByText(/immer da/)).not.toBeInTheDocument();
+  });
+
+  test('Rezept: „600 g Mehl“ mit einer Zutat ohne ID bleibt auf der Liste', async () => {
+    renderWithProviders(
+      <RecipeDetail
+        recipe={REZEPTE.find((r) => r.id === 'sonderfaelle')} allRecipes={REZEPTE}
+        onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={person}
+      />
+    );
+    await oeffne();
+    expect(zeilen()).toEqual([
+      '3 Zwiebeln', '2 kleine Zwiebeln', '1530 ml Milch', '40 ml Rum', '100 ml lauwarmes Wasser', '600 g Mehl',
+      '1 Würfel Hefe', 'Gewürze (nach Wahl)', 'Salz', 'Tomaten',
+    ]);
+  });
+
+  test('Liste: auch hier fällt weg, was immer da ist', async () => {
+    renderWithProviders(
+      <GroupDetail
+        group={{ id: 'liste-1', type: 'private', name: 'Familie', ownerId: 'user-1', memberIds: ['user-1'], memberRoles: {} }}
+        allUsers={[person]} currentUser={person} recipes={REZEPTE.filter((r) => r.id === 'cremebrulee')}
+        onBack={() => {}} onUpdateGroup={() => Promise.resolve()} onRemoveMember={() => Promise.resolve()}
+        onDeleteGroup={() => {}} onSelectRecipe={() => {}} onAddRecipe={() => {}}
+      />
+    );
+    await oeffne();
+    expect(zeilen()).toEqual(['800 ml Schlagsahne', '1 Vanilleschote', '8 Eigelb']);
   });
 });

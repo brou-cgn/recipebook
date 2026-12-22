@@ -17,7 +17,7 @@ const {cleanupFollowData} = require('../followCleanup');
 const {
   acceptInvitations, assertCanInvite, migrateLegacyInvitedEmails, recordInvitation,
 } = require('../groupInvitations');
-const {deleteCookDatesOfUser, deleteNonPublicRecipesOfUser} = require('../accountCleanup');
+const {deleteCookDatesOfUser, deleteVorratOfUser, deleteNonPublicRecipesOfUser} = require('../accountCleanup');
 const {consolidateCallLogs, formatConsolidationSummary, normalizeTrendingDays} = require('../callLogConsolidation');
 
 /**
@@ -497,6 +497,7 @@ exports.syncPublicProfile = onDocumentWritten(
         // einem eigenen Trigger, damit es keine zweite Invocation je Nutzer-Write gibt.
         await cleanupFollowData({FieldPath}, getFirestore(), event.params.userId);
         await deleteCookDatesOfUser(getFirestore(), event.params.userId);
+        await deleteVorratOfUser(getFirestore(), event.params.userId);
         await deleteNonPublicRecipesOfUser(
             {db: getFirestore(), bucket: getStorage().bucket()}, event.params.userId);
         return;

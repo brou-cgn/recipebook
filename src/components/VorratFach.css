@@ -1,0 +1,217 @@
+/* Vorrat unten in der Einkaufsliste (VorratFach.js, VorratAuswahl.js). Textfarben auf span und p mit zwei
+   Klassen, sonst gewinnt die pauschale Regel in darkMode.css (Tech-Check A7). */
+.vorrat-fach {
+  flex-shrink: 0;
+  background: var(--color-vorrat-flaeche);
+  border-top: 1px solid var(--color-vorrat-linie);
+}
+
+.vorrat-fach-kopf {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.6rem 1.25rem 0.6rem 1.5rem;
+  box-sizing: border-box;
+}
+
+.vorrat-fach-kopf--klappbar {
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.vorrat-fach-kopf--klappbar:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.vorrat-fach-titelblock {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vorrat-fach .vorrat-fach-titel {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.vorrat-fach .vorrat-fach-vorschau {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vorrat-fach .vorrat-fach-vorschau--umbruch {
+  white-space: normal;
+}
+
+.vorrat-fach .vorrat-fach-pfeil {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  transform: rotate(-90deg);
+  transition: transform 0.2s ease;
+}
+
+.vorrat-fach-kopf--klappbar[aria-expanded="true"] .vorrat-fach-pfeil {
+  transform: rotate(90deg);
+}
+
+.vorrat-fach-hinweis {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem 0.25rem 1.5rem;
+}
+
+.vorrat-fach .vorrat-fach-hinweis-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.vorrat-fach .vorrat-fach-aendern {
+  flex-shrink: 0;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  color: var(--color-vorrat-akzent);
+}
+
+.vorrat-fach-zeilen {
+  list-style: none;
+  margin: 0;
+  padding: 0 1rem 0.9rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  /* Die Liste darüber muss sichtbar bleiben: Dort erscheint, was man zurückholt */
+  max-height: min(204px, 30vh);
+  overflow-y: auto;
+}
+
+.vorrat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 0.8rem;
+  border: 1.5px solid var(--color-vorrat-chip-linie);
+  border-radius: 19px;
+  background: var(--color-vorrat-chip);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.vorrat-chip svg {
+  flex-shrink: 0;
+  color: var(--color-vorrat-akzent);
+}
+
+.vorrat-chip:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.vorrat-chip--wahl {
+  min-height: 36px;
+  background: transparent;
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.vorrat-chip--wahl[aria-pressed="true"] {
+  border-color: var(--color-vorrat-wahl);
+  background: var(--color-vorrat-wahl);
+  color: var(--color-vorrat-wahl-text);
+  text-decoration: none;
+}
+
+.vorrat-auswahl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 1.5rem;
+}
+
+.vorrat-auswahl-titel {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.vorrat-auswahl .vorrat-auswahl-erklaerung {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.vorrat-auswahl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.4rem;
+  /* Rand für den Fokusrahmen, den der Scrollbereich sonst abschneidet */
+  margin: 0.25rem -4px;
+  padding: 4px;
+  max-height: 38vh;
+  overflow-y: auto;
+}
+
+.vorrat-auswahl-aktionen {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+/* Auf kleinen Handys bliebe von der Liste sonst nur ein Streifen: Alle 15 Vorschläge passen, ohne sie zu verdecken */
+@media (max-width: 480px) {
+  .vorrat-auswahl {
+    padding: 0.8rem 1rem;
+  }
+
+  .vorrat-auswahl .vorrat-auswahl-erklaerung {
+    font-size: 0.8rem;
+  }
+
+  .vorrat-auswahl-chips {
+    gap: 5px;
+    margin-top: 0;
+  }
+
+  .vorrat-chip--wahl {
+    min-height: 34px;
+    padding: 0 0.65rem;
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .vorrat-auswahl .vorrat-auswahl-uebernehmen {
+    flex: 1;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vorrat-fach .vorrat-fach-pfeil {
+    transition: none;
+  }
+}

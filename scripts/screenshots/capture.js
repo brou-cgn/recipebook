@@ -151,6 +151,33 @@ async function openRecipe(page, title) {
   await pause(page, 1200);
 }
 
+// Einkaufsliste der Linsensuppe mit noch nicht gefragtem Vorrat (Bildschirme „einkaufsliste-vorrat-…“). Zutaten mit
+// IDs bekommt die Suppe nur dafür, danach sind Rezept und Vorrat wieder wie in seed.js.
+const ZUTATEN_MIT_ID = [
+  ['250 g rote Linsen', 'linse_rot'], ['1 Zwiebel', 'zwiebel'], ['Salz', 'salz'], ['2 Karotten', 'karotte'],
+  ['1 l Gemüsebrühe', 'gemuesebruehe'], ['1 TL Kreuzkümmel', 'kreuzkuemmel'], ['Pfeffer', 'pfeffer'],
+  ['Muskat', 'muskat'], ['1 Zitrone', 'zitrone'], ['820 g Mehl', 'weizenmehl'], ['1 EL Honig', 'honig'],
+  ['3 EL Olivenöl', 'olivenoel'], ['200 g Joghurt', 'joghurt'], ['1 Lorbeerblatt', 'lorbeerblatt'],
+  ['1 Bund Koriander', 'koriander'], ['50 g Butter', 'butter'],
+].map(([text, ingredientID]) => ({ type: 'ingredient', text, ingredientID }));
+
+async function mitEinkaufsliste(page, fn) {
+  const uid = await accountUid();
+  const original = RECIPES.find((r) => r.id === 'rezept-linsensuppe').ingredients;
+  await deleteDoc(`vorrat/${uid}`);
+  await patchDoc('recipes/rezept-linsensuppe', { ingredients: ZUTATEN_MIT_ID });
+  try {
+    await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+    await page.getByLabel('Einkaufsliste öffnen').first().click();
+    await page.getByText('Was hast du immer da?').waitFor();
+    await pause(page, 600);
+    await fn();
+  } finally {
+    await patchDoc('recipes/rezept-linsensuppe', { ingredients: original });
+    await deleteDoc(`vorrat/${uid}`);
+  }
+}
+
 // Rezepte ohne eigenes Bild (Tech-Check P34): Apfelkuchen (Dessert), Thai-Curry und Aglio e olio (Hauptgericht) verlieren
 // image und images, dazu kommen Kategoriebilder für Dessert und Hauptgericht. Die App zeigt dann das
 // Kategoriebild, ohne es im Rezept zu speichern. Nur für die Bildschirme „kategoriebild-…“; danach sind
@@ -1083,6 +1110,22 @@ const SCREENS = [
       await shot();
     },
   },
+  // Einkaufsliste mit Vorrat (docs/vorhaben/vorrat.md): Frage beim ersten Öffnen, danach der Abschnitt „Habe ich
+  // immer da“ zu, offen und nach einem Tipp auf „Muskat“
+  ...['frage', 'zu', 'offen', 'zurueckgeholt'].map((stand) => ({
+    name: `einkaufsliste-vorrat-${stand}`,
+    run: (page, shot) => mitEinkaufsliste(page, async () => {
+      if (stand !== 'frage') {
+        await page.getByRole('button', { name: '15 übernehmen' }).click();
+        const fach = page.getByRole('button', { name: /^Habe ich immer da/ });
+        await fach.waitFor();
+        if (stand !== 'zu') await fach.click();
+        if (stand === 'zurueckgeholt') await page.getByRole('button', { name: 'Muskat auf die Liste holen' }).click();
+        await pause(page, 500);
+      }
+      await shot();
+    }),
+  })),
   { name: 'festtafel', run: async (page, shot) => { await openMenuItem(page, 'Festtafel'); await shot(); } },
   {
     name: 'menue',

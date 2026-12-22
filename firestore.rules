@@ -906,6 +906,19 @@ service cloud.firestore {
                     && request.resource.data.deviceId.size() <= 64;
     }
 
+    // Vorrat je Person (Vorhaben docs/vorhaben/vorrat.md): IDs der Zutaten, die jemand immer da hat und die
+    // deshalb nicht auf der Einkaufsliste stehen. Nur der Eigentümer liest und schreibt; Mitglieder, keine Gäste.
+    match /vorrat/{userId} {
+      allow read, delete: if isMember() && request.auth.uid == userId;
+      allow create, update: if isMember()
+                    && request.auth.uid == userId
+                    && request.resource.data.keys().hasOnly(['zutaten', 'updatedAt'])
+                    && request.resource.data.keys().hasAll(['zutaten', 'updatedAt'])
+                    && request.resource.data.zutaten is list
+                    && request.resource.data.zutaten.size() <= 200
+                    && request.resource.data.updatedAt == request.time;
+    }
+
     // Follow (Vorhaben docs/vorhaben/follow.md): Anfragen und Antworten laufen
     // ausschließlich über die Callables requestFollow/respondFollow (Admin SDK).
     // Lesen dürfen nur die Beteiligten; löschen beide Seiten (Anfrage zurückziehen,

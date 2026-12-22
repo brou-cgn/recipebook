@@ -157,12 +157,14 @@ Die Einkaufsliste erstellst du direkt aus einem **Rezept**, einem **Menü**, ein
 2. Wähle die **Portionen**. Enthält das Rezept verlinkte Rezepte (z. B. eine Soße), stellst du deren Portionen separat ein – auf 0 lässt du sie weg.
 3. Die Zutaten erscheinen als Liste. Hake ab, was du schon zu Hause hast, und passe einzelne Einträge über **„Bearbeiten"** an.
 
+**Habe ich immer da:** Beim ersten Öffnen fragt dich die App, was du immer zu Hause hast, etwa Salz, Olivenöl oder Honig. Das steht dann nicht mehr auf der Liste, sondern eingeklappt darunter. Fehlt dir doch etwas, tippe es dort an, und es steht für dieses Mal wieder auf der Liste. Über **„Auswahl ändern"** passt du deine Auswahl dauerhaft an; sie gilt nur für dich, auf allen deinen Geräten. Zwei Ausnahmen: Mehl und Zucker bleiben ab 500 g auf der Liste, und bei Events bleibt die Liste immer vollständig.
+
 Die Liste ist ein Zwischenschritt für deinen Einkauf und wird nicht dauerhaft gespeichert. Für unterwegs übergibst du sie an Bring!.
 
 ### Bring! Integration
 <!-- id: faq-bring-integration -->
 
-Tippe in der Einkaufsliste auf **„Bring!"**. Alle Zutaten, die du nicht abgehakt hast, werden an deine Bring!-App übergeben. Ist Bring! auf deinem Smartphone installiert, öffnet sie sich direkt; eine Verknüpfung in den Einstellungen ist nicht nötig.
+Tippe in der Einkaufsliste auf **„Bring!"**. Alle Zutaten, die auf der Liste stehen und die du nicht abgehakt hast, werden an deine Bring!-App übergeben. Was du immer da hast, bleibt draußen. Ist Bring! auf deinem Smartphone installiert, öffnet sie sich direkt; eine Verknüpfung in den Einstellungen ist nicht nötig.
 
 Bring! holt die Zutaten über einen Link ab. Bei Rezepten und Menüs legt die App diesen Link beim ersten Mal automatisch an. In der Einkaufsliste einer privaten Liste gibt es den Bring!-Button nicht.
 

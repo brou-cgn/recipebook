@@ -1,5 +1,5 @@
 /**
- * Aufräumen beim Löschen eines Kontos: Kochtagebuch-Einträge (cookDates) und
+ * Aufräumen beim Löschen eines Kontos: Kochtagebuch-Einträge (cookDates), Vorrat und
  * nicht öffentliche Rezepte des Mitglieds. Aufgerufen vom Löschzweig von
  * syncPublicProfile (handlers/admin.js), neben followCleanup.js. Die Logik hängt
  * nur an `db` und `bucket`, damit sie ohne Emulator testbar ist.
@@ -38,6 +38,17 @@ const deleteWhere = async (db, collection, field, value) => {
 const deleteCookDatesOfUser = async (db, uid) => {
   if (!isUid(uid)) return 0;
   return deleteWhere(db, 'cookDates', 'userId', uid);
+};
+
+/**
+ * Löscht den Vorrat von `uid` (Zutaten, die immer da sind; docs/vorhaben/vorrat.md).
+ * @param {Object} db - Firestore
+ * @param {string} uid - Konto, das gelöscht wurde
+ * @return {Promise<void>}
+ */
+const deleteVorratOfUser = async (db, uid) => {
+  if (!isUid(uid)) return;
+  await db.doc(`vorrat/${uid}`).delete();
 };
 
 /** Ob ein Rezept für alle Mitglieder sichtbar ist (Regeln wie isVisibleToUser in fuerDichEntdecktRotation.js). */
@@ -100,4 +111,4 @@ const deleteNonPublicRecipesOfUser = async ({db, bucket}, uid) => {
   return {deleted: doomed.length, kept: recipes.length - doomed.length};
 };
 
-module.exports = {deleteCookDatesOfUser, deleteNonPublicRecipesOfUser, isPublicRecipe};
+module.exports = {deleteCookDatesOfUser, deleteVorratOfUser, deleteNonPublicRecipesOfUser, isPublicRecipe};

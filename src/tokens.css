@@ -192,6 +192,15 @@
   --color-vorschau-trennlinie: rgba(0, 0, 0, 0.1);
   --color-vorschau-druck: rgba(0, 0, 0, 0.06);
   --color-vorschau-schatten: rgba(0, 0, 0, 0.28);
+  /* Vorrat in der Einkaufsliste (VorratFach.css, Entwurf vom 22.12.2026): Abschnitt „Habe ich immer da“ warm
+     abgesetzt; Akzentschrift auf der Fläche 4,9 : 1 (dunkel 7,4 : 1), angewählter Chip 13 : 1 (dunkel 6,2 : 1) */
+  --color-vorrat-flaeche: #faf3ef;
+  --color-vorrat-linie: #ecdccf;
+  --color-vorrat-chip: #fff;
+  --color-vorrat-chip-linie: #dccbbd;
+  --color-vorrat-akzent: #a65800;
+  --color-vorrat-wahl: #402c1c;
+  --color-vorrat-wahl-text: #fff;
   /* Maße der Knöpfe (Tech-Check A10): Höhe auf dem Handy bis 768 px Breite */
   --radius-button: 8px;
   --height-button: 40px;
@@ -347,4 +356,11 @@
   --color-vorschau-trennlinie: rgba(255, 255, 255, 0.12);
   --color-vorschau-druck: rgba(255, 255, 255, 0.08);
   --color-vorschau-schatten: rgba(0, 0, 0, 0.6);
+  --color-vorrat-flaeche: #2c241d;
+  --color-vorrat-linie: #4a3a2c;
+  --color-vorrat-chip: #1e1e1e;
+  --color-vorrat-chip-linie: #5c4937;
+  --color-vorrat-akzent: #f0a04a;
+  --color-vorrat-wahl: var(--color-accent);
+  --color-vorrat-wahl-text: var(--color-on-accent);
 }
