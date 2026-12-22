@@ -1,0 +1,80 @@
+/**
+ * Sätze zum Kalender im Ablauf (src/components/AblaufKalender.js, AblaufSheets.js): wie ein Termin heißt, was eine Änderung
+ * bewirkt und warum etwas nicht geht. `worte` ist das `werkzeug` aus planTexte.js, dazu
+ *   tKalender       Texte aus src/i18n/texte/ablaufKalender.js
+ *   zeit(minuten)   „19:30“
+ *   gangName(gang)  Name des Gangs in der Sprache der App
+ */
+import { geraetText } from '../ablaufprofil/anzeige';
+import { heizText } from './planTexte';
+
+const GRUND = {
+  geraet: 'grundGeraet', nacht: 'grundNacht', tisch: 'grundTisch', wartet: 'grundWartet', servieren: 'grundServieren', fest: 'grundFest', jetzt: 'grundJetzt',
+};
+
+const dauerVon = ({ von, bis }) => bis - von;
+const ueberschneidetSich = (x, von, bis) => x.von < bis && von < x.bis;
+const vorarbeitBis = ({ hinweise }) => hinweise.find(({ art }) => art === 'vorarbeit_fertig')?.bis ?? null;
+
+/** @param {object} eintrag - baueEintraege (kalender.js) */
+export function terminName({ art, abschnitt, ereignis }, { t, kurz }) {
+  if (art === 'ereignis') return ereignis.name || t('ereignis');
+  if (art === 'vorheizen') return heizText(abschnitt, t);
+  return art === 'aufwaermen' ? t('aufwaermen') : kurz(abschnitt);
+}
+
+/** Zweite Zeile im Block: Gericht, bei allem, was allein läuft, davor das Gerät; bei Ereignissen die Dauer. */
+export function terminDetails(eintrag, { tProfil, dauer, titelVon }) {
+  if (eintrag.art === 'ereignis') return dauer(dauerVon(eintrag));
+  const geraet = eintrag.art === 'schritt' && !eintrag.haende && geraetText(eintrag.abschnitt, tProfil);
+  return [geraet, titelVon(eintrag.gericht)].filter(Boolean).join(', ');
+}
+
+/**
+ * Warum geht es zu dieser Uhrzeit nicht?
+ * @param {string} grund - verschiebe (verschieben.js)
+ * @param {{eintrag: object, von: number, eintraege: Array<object>}} wunsch
+ */
+export function grundText(grund, { eintrag, von, eintraege }, worte) {
+  const { tKalender } = worte;
+  if (grund !== 'haende') return tKalender(GRUND[grund] || 'grundSonst');
+  const dran = eintraege.filter((x) => x.haende && x.id !== eintrag.id && ueberschneidetSich(x, von, von + dauerVon(eintrag)))
+    .slice(0, 2).map((x) => tKalender('zitat', { name: terminName(x, worte) }));
+  if (dran.length === 0) return tKalender('grundNiemandFrei');
+  return tKalender('grundHaende', { anzahl: dran.length, liste: dran.length === 1 ? dran[0] : tKalender('und', { eins: dran[0], zwei: dran[1] }) });
+}
+
+export const absageText = (grund, wunsch, worte) => worte.tKalender('gehtNicht', {
+  name: terminName(wunsch.eintrag, worte), zeit: worte.uhr(wunsch.von), grund: grundText(grund, wunsch, worte),
+});
+
+/**
+ * Warum lässt sich der Schritt nicht weiter ziehen?
+ * @param {{ab: number, bis: number, abGrund: string, bisGrund: string}} spanne - spielraum (verschieben.js)
+ * @param {('ab'|'bis')} ende
+ */
+export function grenzeText(spanne, ende, { tKalender, uhr }) {
+  const grund = spanne[`${ende}Grund`];
+  return tKalender(ende === 'ab' ? 'fruehestens' : 'spaetestens', {
+    zeit: uhr(spanne[ende]), grund: tKalender(grund === 'jetzt' ? 'grundVorbei' : GRUND[grund] || 'grundSonst'),
+  });
+}
+
+/**
+ * Was die Änderung bewirkt hat.
+ * @param {object} eintrag - was verschoben wurde
+ * @param {number} von - neuer Beginn
+ * @param {{vorher: object, nachher: object, bewegt: Map<string, number>}} aenderung - Pläne davor und danach
+ */
+export function erfolgText(eintrag, von, { vorher, nachher, bewegt }, worte) {
+  const { tKalender, uhr, dauer, gangName } = worte;
+  const weit = Math.max(0, ...[...bewegt.values()].map(Math.abs));
+  const amTisch = eintrag.haende && nachher.gaenge.find((gang) => ueberschneidetSich({ von: gang.beginn, bis: gang.tischBis }, von, von + dauerVon(eintrag)));
+  const fertig = vorarbeitBis(vorher);
+  return [
+    tKalender('beginnt', { name: terminName(eintrag, worte), zeit: uhr(von) }),
+    bewegt.size === 0 ? tKalender('sonstBleibt') : tKalender('rueckenMit', { anzahl: bewegt.size, dauer: dauer(weit) }),
+    fertig !== null && vorarbeitBis(nachher) === null && tKalender('vorarbeitSpaeter', { zeit: uhr(fertig) }),
+    amTisch && tKalender('liegtAmTisch', { gang: gangName(amTisch) }),
+  ].filter(Boolean).join(' ');
+}

@@ -108,12 +108,12 @@ describe('Ablauf des Abends am Menü', () => {
     it('ein Tipp genügt, wenn Uhrzeiten und Abläufe da sind; ohne KI-Aufruf', async () => {
       await zeige();
       await tippe('Ablauf planen');
-      expect(await within(fenster()).findByText('Als Nächstes')).toBeInTheDocument();
+      expect(await within(fenster()).findByRole('heading', { name: 'Als Nächstes' })).toBeInTheDocument();
       expect(within(fenster()).getAllByText('Gemüse schneiden').length).toBeGreaterThan(0);
       expect(within(fenster()).getByText('Kochen bis zum ersten Gang')).toBeInTheDocument();
       expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
       expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
-      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 2, personen: 1, rechenTage: { '2026-12-22': 1 } }));
+      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 3, personen: 1, rechenTage: { '2026-12-22': 1 } }));
     });
 
     it('ist die Vorarbeit eine Stunde vor dem ersten Gang getan, steht das über dem Plan', async () => {
@@ -140,7 +140,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(screen.queryByRole('dialog', { name: 'Ablauf' })).not.toBeInTheDocument();
       fireEvent.change(screen.getByLabelText('Uhrzeit für Vorspeise'), { target: { value: '19:30' } });
       await tippe('Speichern');
-      expect(await within(fenster()).findByText('Als Nächstes')).toBeInTheDocument();
+      expect(await within(fenster()).findByRole('heading', { name: 'Als Nächstes' })).toBeInTheDocument();
       expect(gespeichert().gaenge.map(({ beginn }) => beginn)).toEqual([1170, 1215]);
     });
 
@@ -161,14 +161,14 @@ describe('Ablauf des Abends am Menü', () => {
       await zeige();
       await tippe('Ablauf planen');
       expect(await screen.findByRole('alert')).toHaveTextContent('Der Ablauf konnte nicht gespeichert werden.');
-      expect(within(fenster()).getByText('Als Nächstes')).toBeInTheDocument();
+      expect(within(fenster()).getByRole('heading', { name: 'Als Nächstes' })).toBeInTheDocument();
     });
 
     it('ohne Netz wartet die Ansicht nicht auf das Speichern', async () => {
       saveMenuAblauf.mockReturnValue(new Promise(() => {}));
       await zeige();
       await tippe('Ablauf planen');
-      expect(await within(fenster()).findByText('Als Nächstes')).toBeInTheDocument();
+      expect(await within(fenster()).findByRole('heading', { name: 'Als Nächstes' })).toBeInTheDocument();
       expect(within(fenster()).queryByRole('status')).not.toBeInTheDocument();
     });
 
@@ -178,7 +178,7 @@ describe('Ablauf des Abends am Menü', () => {
       await tippe('Ablauf planen');
       expect(await screen.findByRole('alert')).toHaveTextContent('konnten nicht geladen werden');
       await tippe('Neu berechnen');
-      expect(await within(fenster()).findByText('Als Nächstes')).toBeInTheDocument();
+      expect(await within(fenster()).findByRole('heading', { name: 'Als Nächstes' })).toBeInTheDocument();
     });
   });
 
@@ -194,7 +194,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(await screen.findByText('Für ein Rezept fehlt noch der Ablauf')).toBeInTheDocument();
       expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
       await tippe('Ablauf schätzen');
-      expect(await within(fenster()).findByText('Als Nächstes')).toBeInTheDocument();
+      expect(await within(fenster()).findByRole('heading', { name: 'Als Nächstes' })).toBeInTheDocument();
       expect(schaetzeAblaufprofile.mock.calls).toEqual([[['b']]]);
     });
 
@@ -254,7 +254,7 @@ describe('Ablauf des Abends am Menü', () => {
       await zeige({ ...menu, ablauf });
       expect(screen.queryByText('Der Ablauf passt nicht mehr zum Menü.')).not.toBeInTheDocument();
       await tippe('Ablauf ansehen');
-      expect(within(fenster()).getByText('Als Nächstes')).toBeInTheDocument();
+      expect(within(fenster()).getByRole('heading', { name: 'Als Nächstes' })).toBeInTheDocument();
       await waitFor(() => expect(ladeGeltendeProfile).toHaveBeenCalled());
       expect(screen.queryByText('Der Ablauf ist nicht mehr aktuell')).not.toBeInTheDocument();
       expect(saveMenuAblauf).not.toHaveBeenCalled();
@@ -323,7 +323,7 @@ describe('Ablauf des Abends am Menü', () => {
       await tippe('Ablauf ansehen');
       expect(await within(fenster()).findByText('Der Ablauf ist nicht mehr aktuell')).toBeInTheDocument();
       expect(within(fenster()).queryByRole('button', { name: 'Neu berechnen' })).not.toBeInTheDocument();
-      expect(within(fenster()).queryByRole('radio')).not.toBeInTheDocument();
+      expect(within(fenster()).queryByRole('radio', { name: 'Zu zweit' })).not.toBeInTheDocument();
       expect(within(fenster()).queryByRole('button', { name: /19:30/ })).not.toBeInTheDocument();
       expect(within(fenster()).getAllByText('19:30').length).toBeGreaterThan(0);
     });
@@ -397,7 +397,7 @@ describe('Ablauf des Abends am Menü', () => {
       stelleUhr(2027, 0, 10, 12, 0);
       await zeige({ ...menu, ablauf });
       await tippe('Ablauf ansehen');
-      expect(within(fenster()).queryByText('Als Nächstes')).not.toBeInTheDocument();
+      expect(within(fenster()).queryByRole('heading', { name: 'Als Nächstes' })).not.toBeInTheDocument();
       expect(within(fenster()).getByText('Gemüse schneiden')).toBeInTheDocument();
     });
   });

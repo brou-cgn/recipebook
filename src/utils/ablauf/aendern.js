@@ -9,6 +9,7 @@
 import { baueModell } from './modell';
 import { schreibePlan } from './planer';
 import { regelnMit } from './regeln';
+import { schluessel } from './schluessel';
 import { sucheInAnlaeufen } from './suche';
 
 /** So viele Minuten dürfen andere Schritte mitrücken; die kleinste Weite, mit der es aufgeht, gilt. */
@@ -19,15 +20,16 @@ const KNOTEN_AENDERN = 6000;
 const KNOTEN_AUFBAU = 10;
 const TAG = 24 * 60;
 
-export const schluessel = ({ gang, gericht, abschnitt }) => `${gang}|${gericht}|${abschnitt}`;
 /** Ist dieser Abschnitt gemeint? `wen`: ein Schritt { gang, gericht, abschnitt } oder ein Ereignis { ereignis: id } */
 export const istDas = (s, wen) => !s.waermt && !s.mit && (wen.ereignis ? s.ereignis === wen.ereignis : !s.ereignis && schluessel(s) === schluessel(wen));
 
 /** Was der bisherige Plan über jeden Schritt sagt, je `schluessel`, und über jedes Ereignis, je id */
 export function liesPlan({ zeilen, hinweise = [] }) {
   const mitHinweis = (art) => new Set(hinweise.filter((hinweis) => hinweis.art === art).map(schluessel));
+  const griffe = zeilen.filter(({ art }) => art === 'griff');
+  const griffeImPuffer = ({ bis, puffer = 0 }) => griffe.filter(({ von }) => von >= bis && von < bis + puffer).length;
   return {
-    schritte: new Map(zeilen.filter((zeile) => zeile.art === 'abschnitt').map((zeile) => [schluessel(zeile), zeile])),
+    schritte: new Map(zeilen.filter((zeile) => zeile.art === 'abschnitt').map((zeile) => [schluessel(zeile), { ...zeile, griffeImPuffer: griffeImPuffer(zeile) }])),
     ereignisse: new Map(zeilen.filter((zeile) => zeile.art === 'ereignis').map((zeile) => [zeile.ereignis, zeile])),
     aufgewaermt: zeilen.filter((zeile) => zeile.art === 'aufwaermen'),
     folie: mitHinweis('folie'),
@@ -120,6 +122,11 @@ function bereiteAenderung(eingabe, regeln, alt, { jetzt, vorrat, anders, vorschl
     if (!beweglich.includes(s)) return [zeile.von, zeile.von];
     return [Math.max(zeile.von - weite(s), fruehestens), zeile.von + weite(s)];
   };
+  // Fällt ein Griff in den Puffer, steht seine Minute in der Zeile mit darin (trennePuffer in planer.js). Die Suche zählt sie
+  // selbst dazu; ohne Abzug käme sie doppelt vor, und dahinter müsste jemand rücken. Zu zweit macht den Griff vielleicht der
+  // andere und er kostet nichts, das sieht man der Zeile nicht an: Dann gilt eins von beiden.
+  const griffe = (s) => (war.get(s.id)?.griffeImPuffer ?? 0) * regeln.griffMinuten;
+  const abzuege = [...(regeln.personen > 1 ? [() => 0] : []), ...(regeln.personen === 1 || modell.abschnitte.some((s) => griffe(s) > 0) ? [griffe] : [])];
   const puffer = (s) => war.get(s.id)?.puffer ?? 0;
   /** Ohne Puffer wartet ein Ergebnis auf dem Papier länger; so viel davon braucht es, damit das erlaubt bleibt. */
   const mindestPuffer = (s) => {
@@ -131,14 +138,23 @@ function bereiteAenderung(eingabe, regeln, alt, { jetzt, vorrat, anders, vorschl
   };
   const nummern = (wahl) => modell.abschnitte.filter(wahl).map((s) => s.id);
   const pufferNach = (minutenVon) => new Map(modell.abschnitte.map((s) => [s.id, minutenVon(s)]).filter(([, minuten]) => minuten > 0));
-  const wieBisher = {
+  const bisher = {
     vorarbeit: alt.vorarbeitFertig,
     folie: nummern((s) => alt.folie.has(schluessel(s))),
     locker: nummern((s) => alt.laenger.has(schluessel(s))),
-    puffer: pufferNach(puffer),
   };
-  const wenigPuffer = { ...wieBisher, puffer: pufferNach(mindestPuffer) };
-  const locker = { ...wenigPuffer, vorarbeit: false, folie: nummern((s) => s.folieMoeglich), locker: nummern((s) => s.wartenLocker > s.warten) };
+  /** Womit gerechnet wird. `ganzerPuffer`: so viel wie im bisherigen Plan */
+  const arten = (abzug) => {
+    const ganzerPuffer = pufferNach((s) => puffer(s) - abzug(s));
+    const wenigPuffer = { ...bisher, ganzerPuffer, puffer: pufferNach((s) => mindestPuffer(s) - abzug(s)) };
+    return {
+      wieBisher: { ...wenigPuffer, puffer: ganzerPuffer },
+      wenigPuffer,
+      ohneVorarbeit: { ...wenigPuffer, vorarbeit: false },
+      locker: { ...wenigPuffer, vorarbeit: false, folie: nummern((s) => s.folieMoeglich), locker: nummern((s) => s.wartenLocker > s.warten) },
+    };
+  };
+  const jeAbzug = abzuege.map(arten);
 
   /** @returns {?object} Lösung für schreibePlan; null, wenn er keine findet */
   const suche = (weite, art, { anlaeufe = 1, ohne = [] } = {}) => {
@@ -155,18 +171,17 @@ function bereiteAenderung(eingabe, regeln, alt, { jetzt, vorrat, anders, vorschl
   return {
     modell,
     beweglich,
-    wieBisher,
     suche,
     grenze,
     /** Ginge es mit allen Zugeständnissen? `ohne`: Regeln, die dafür nicht gelten (REGEL_ARTEN) */
-    geht: (weite, ohne) => suche(grenze(weite), locker, { ohne }) !== null,
+    geht: (weite, ohne) => jeAbzug.some(({ locker }) => suche(grenze(weite), locker, { ohne }) !== null),
     /** Zuerst weit weg vom Verschobenen, zuletzt, was dazugehört */
     vonFernNachNah: (liste) => {
       const naehe = (s) => (zusatz.get(s.id) > 0 ? -TAG : 0) + Math.min(TAG, ...neu.map((x) => Math.abs(war.get(s.id).von - gesetzt(x))));
       return [...liste].sort((a, b) => naehe(b) - naehe(a));
     },
-    /** Womit gerechnet wird, vom bisherigen Plan zu immer mehr Zugeständnissen */
-    arten: [wieBisher, wenigPuffer, ...(alt.vorarbeitFertig ? [{ ...wenigPuffer, vorarbeit: false }] : []), locker],
+    /** Vom bisherigen Plan zu immer mehr Zugeständnissen */
+    arten: ['wieBisher', 'wenigPuffer', ...(alt.vorarbeitFertig ? ['ohneVorarbeit'] : []), 'locker'].flatMap((name) => jeAbzug.map((art) => art[name])),
   };
 }
 
@@ -185,7 +200,7 @@ function teile(liste, geht) {
 }
 
 /** Macht eine Lösung kleiner: Was am alten Platz bleiben kann, bleibt dort, wer rücken muss, rückt wenig, und der Puffer kommt zurück. */
-function zieheZurueck({ beweglich, wieBisher, suche, grenze, vonFernNachNah }, loesung, art, weite) {
+function zieheZurueck({ beweglich, suche, grenze, vonFernNachNah }, loesung, art, weite) {
   const weit = grenze(weite);
   const bleibt = new Set();
   let beste = loesung;
@@ -202,7 +217,7 @@ function zieheZurueck({ beweglich, wieBisher, suche, grenze, vonFernNachNah }, l
   };
   teile(vonFernNachNah(beweglich.filter((s) => weit(s) > 0)), (dazu) => versuche({ dazu }));
   for (let schritt = 0.5; schritt >= 0.125 && beweglich.some((s) => weit(s) > 0 && !bleibt.has(s)); schritt /= 2) versuche({ neuerAnteil: anteil - schritt });
-  teile([...wieBisher.puffer].filter(([id, minuten]) => minuten > (puffer.get(id) ?? 0)), (liste) => versuche({ neuerPuffer: new Map([...puffer, ...liste]) }));
+  teile([...art.ganzerPuffer].filter(([id, minuten]) => minuten > (puffer.get(id) ?? 0)), (liste) => versuche({ neuerPuffer: new Map([...puffer, ...liste]) }));
   return beste;
 }
 

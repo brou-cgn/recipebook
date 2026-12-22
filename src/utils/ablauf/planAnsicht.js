@@ -3,6 +3,7 @@
  * (src/components/MenueAblauf.js, Entwurf B „Als Nächstes“). Reine Rechnung ohne Texte; die Wörter kommen in der
  * Komponente dazu. Zeiten sind Minuten seit Mitternacht am Tag des Essens, der Vortag ist negativ.
  */
+import { schluessel } from './schluessel';
 
 const TAG = 1440;
 /** Ab so vielen Minuten ohne Handgriff beginnt ein neuer Block. */
@@ -13,29 +14,37 @@ const AUFSTEHEN_PAUSE_MINUTEN = 5;
 /** Kalendertag relativ zum Tag des Essens: 0 am Tag selbst, -1 am Vortag, 1 nach Mitternacht. */
 export const tagVon = (minuten) => Math.floor(minuten / TAG);
 
-const wer = ({ gang, gericht, abschnitt }) => `${gang}|${gericht}|${abschnitt}`;
-
 // Hinweise zum Ergebnis eines Abschnitts gehören an seinen letzten Schritt, alle anderen an den ersten.
 const AM_ENDE = ['warten', 'kalt_stellen'];
 
 /** Aufwärmen steht als eigener Schritt auf dem Herd, egal wo der Abschnitt selbst entstand. */
 const AUF_DEM_HERD = { haende: false, betreuung: 'keine', geraet: 'herd', grad: null, heizart: null };
 
+/** Der erste Handgriff in der Küche; eigene Ereignisse wie „Getränke kalt stellen“ zählen nicht. */
+export const ersterHandgriff = ({ zeilen }) => zeilen.find(({ art }) => art !== 'ereignis');
+
 /**
  * Schritte des Plans in der Reihenfolge des Abends. Was allein läuft, steht einmal: beim Hineinschieben oder Aufsetzen
- * (`start`, mit seiner Dauer), sonst als `laeuft`.
- * @returns {Array<{id: string, art: ('arbeit'|'start'|'ende'|'laeuft'|'vorheizen'), von: number, bis: number, gang: ?string,
- *   gericht: string, abschnitt: object, griff?: string, folie: boolean, aufwaermen: boolean, zwischendurch: boolean, hinweise: Array<object>}>}
+ * (`start`, mit seiner Dauer), sonst als `laeuft`. Eigene Ereignisse (`ereignis`) haben kein Gericht und keinen Abschnitt.
+ * @returns {Array<{id: string, art: ('arbeit'|'start'|'ende'|'laeuft'|'vorheizen'|'ereignis'), von: number, bis: number, gang: ?string,
+ *   gericht: ?string, abschnitt: ?object, griff?: string, folie: boolean, aufwaermen: boolean, zwischendurch: boolean,
+ *   hinweise: Array<object>, ereignis?: object}>}
  */
 export function baueSchritte(plan) {
   const abschnittVon = ({ gericht, abschnitt }) => plan.rezepte[gericht]?.abschnitte?.[abschnitt];
   // Aufgewärmt werden kann dasselbe mehrmals, deshalb gehört dort die Uhrzeit dazu.
-  const schluesselVon = (zeile) => (zeile.art === 'aufwaermen' || zeile.aufwaermen ? `${wer(zeile)}|warm` : wer(zeile));
+  const schluesselVon = (zeile) => (zeile.art === 'aufwaermen' || zeile.aufwaermen ? `${schluessel(zeile)}|warm` : schluessel(zeile));
   const laufVon = (zeile) => (zeile.aufwaermen ? `${schluesselVon(zeile)}|${zeile.von}` : schluesselVon(zeile));
   const laeufe = new Map(plan.zeilen.filter((zeile) => ['abschnitt', 'aufwaermen'].includes(zeile.art))
     .map((zeile) => [laufVon({ ...zeile, aufwaermen: zeile.art === 'aufwaermen' }), zeile]));
   const mitStart = new Set(plan.zeilen.filter((zeile) => zeile.art === 'griff' && zeile.wann === 'start').map(laufVon));
+  const eigene = new Map((plan.ereignisse || []).map((ereignis) => [ereignis.id, ereignis]));
   const schritte = plan.zeilen.flatMap((zeile, i) => {
+    if (zeile.art === 'ereignis') {
+      const ereignis = eigene.get(zeile.ereignis);
+      const { von, bis } = zeile;
+      return ereignis ? [{ id: `s${i}`, art: 'ereignis', von, bis, gang: null, gericht: null, abschnitt: null, ereignis, folie: false, aufwaermen: false, zwischendurch: false, hinweise: [] }] : [];
+    }
     const aufwaermen = zeile.art === 'aufwaermen' || zeile.aufwaermen === true;
     const eigener = abschnittVon(zeile);
     if (!eigener) return [];
@@ -53,15 +62,18 @@ export function baueSchritte(plan) {
     return mitStart.has(laufVon({ ...zeile, aufwaermen })) ? [] : [{ ...basis, art: 'laeuft' }];
   });
   for (const hinweis of plan.hinweise || []) {
-    const eigene = schritte.filter((schritt) => schritt.schluessel === wer(hinweis) && schritt.art !== 'vorheizen');
+    const eigene = schritte.filter((schritt) => schritt.schluessel === schluessel(hinweis) && schritt.art !== 'vorheizen');
     const ziel = AM_ENDE.includes(hinweis.art) ? eigene[eigene.length - 1] : eigene[0];
     if (ziel) ziel.hinweise.push(hinweis);
   }
   return schritte;
 }
 
-/** Braucht der Schritt jemanden? Was allein läuft und das Vorheizen beenden keine Pause. */
-const beschaeftigtBis = (schritt) => (schritt.art === 'arbeit' ? schritt.bis : schritt.von + 1);
+/** Hat jemand die ganze Zeit damit zu tun? */
+const beschaeftigt = ({ art, ereignis }) => art === 'arbeit' || (art === 'ereignis' && ereignis.personen > 0);
+
+/** Bis wann der Schritt jemanden braucht; für alles, was allein läuft, nur der Handgriff am Anfang. */
+const beschaeftigtBis = (schritt) => (beschaeftigt(schritt) ? schritt.bis : schritt.von + 1);
 
 const arbeitszeit = (schritte) => schritte.filter((schritt) => schritt.art === 'arbeit').reduce((summe, { von, bis }) => summe + bis - von, 0);
 
@@ -71,7 +83,7 @@ function aufstehen(schritte, gaenge) {
     let zuletzt = -Infinity;
     let mal = 0;
     for (const schritt of schritte) {
-      if (schritt.art === 'laeuft' || schritt.von < beginn || schritt.von >= tischBis) continue;
+      if (['laeuft', 'ereignis'].includes(schritt.art) || schritt.von < beginn || schritt.von >= tischBis) continue;
       if (schritt.von - zuletzt >= AUFSTEHEN_PAUSE_MINUTEN) mal += 1;
       zuletzt = Math.max(zuletzt, beschaeftigtBis(schritt));
     }
@@ -145,7 +157,7 @@ export function verteileAufSpalten(bloecke) {
  */
 export function naechsterSchritt(schritte, jetzt) {
   if (jetzt === null) return schritte.length > 0 ? { laeuft: false, schritt: schritte[0] } : null;
-  const dran = schritte.filter((schritt) => schritt.art === 'arbeit' && schritt.von <= jetzt && jetzt < schritt.bis);
+  const dran = schritte.filter((schritt) => beschaeftigt(schritt) && schritt.von <= jetzt && jetzt < schritt.bis);
   if (dran.length > 0) return { laeuft: true, schritt: dran[dran.length - 1] };
   const schritt = schritte.find(({ von }) => von > jetzt);
   return schritt ? { laeuft: false, schritt } : null;

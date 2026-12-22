@@ -2,15 +2,18 @@ import { webcrypto } from 'crypto';
 import { TextEncoder as NodeTextEncoder } from 'util';
 import { ab, uhr } from './__fixtures__/profil';
 import * as gerichte from './__fixtures__/testmenues';
+import { nimmMit } from './eigenes';
 import { planeAblauf } from './planer';
 import { planeAbend } from './planeAbend';
 import { pruefePlan } from './pruefer';
 import {
   PLAN_VERSION,
+  aenderePlan,
   bauePlanEingabe,
   erstellePlan,
   gaengeDesMenues,
   gangArt,
+  jetztImPlan,
   lesbarerPlan,
   menueAblaufHash,
   menueAblaufHashEingabe,
@@ -185,7 +188,7 @@ describe('Plan aus dem Menü', () => {
     expect(plan).toMatchObject({ version: PLAN_VERSION, berechnetAm: jetzt.getTime(), rechenTage: { '2026-12-22': 1 }, inputHash: 'h', profilHash: 'p', personen: 1, zuSpaet: false, ohne: ['x'] });
     expect(plan.gaenge[0]).toEqual({ id: 'g1', name: 'Vorspeise', beginn: 1170, tischBis: expect.any(Number), gerichte: ['suppe'] });
     expect(plan.rezepte.kohl).toMatchObject({ portionen: 4, bestaetigt: true });
-    expect(plan.rezepte.suppe).toMatchObject({ portionen: 8, bestaetigt: false });
+    expect(plan.rezepte.suppe).toMatchObject({ portionen: 8, bestaetigt: false, gang: 'g1' });
     expect(plan.rezepte.suppe.abschnitte.s1).toEqual({
       kurz: { de: 'Schalotten und Knoblauch hacken', en: 'Schalotten und Knoblauch hacken', fr: 'Schalotten und Knoblauch hacken' },
       minuten: 8, haende: true, betreuung: 'dauernd', geraet: 'keins', grad: null, heizart: null,
@@ -208,9 +211,59 @@ describe('Plan aus dem Menü', () => {
     pruefe(baue());
   });
 
-  it('einen Plan aus der Zeit vor dem Aufwärmen (Version 1) zeigt die App weiter', () => {
-    const alt = { ...baue(), version: 1 };
-    expect(lesbarerPlan(alt)).toBe(alt);
+  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1) und vor dem Kalender (Version 2) zeigt die App weiter', () => {
+    [1, 2].forEach((version) => {
+      const alt = { ...baue(), version };
+      expect(lesbarerPlan(alt)).toBe(alt);
+    });
+  });
+
+  it('ein verlinktes Rezept gehört zum ersten Gang, der es braucht', () => {
+    const fond = [ab('f1', 'Auskochen', 60, 'herd', [], 600)];
+    const brauchtFond = (abschnitte) => abschnitte.map((abschnitt, i) => (i === 0 ? { ...abschnitt, rezepte: ['fond'] } : abschnitt));
+    const mitFond = new Map([
+      ['suppe', profile.get('suppe')], ['fond', { teil: 'ki', abschnitte: fond }],
+      ['kohl', { teil: 'autor', abschnitte: brauchtFond(gerichte.rotkohl) }], ['creme', { teil: 'ki', abschnitte: brauchtFond(gerichte.cremeBrulee) }],
+    ]);
+    const alles = bauePlanEingabe({ gaenge, verlinkt: [{ id: 'fond', rezept: { id: 'fond', portionen: 4 }, portionen: 4 }], profile: mitFond, personen: 2 });
+    const plan = baue({ ergebnis: planeAbend(alles), eingabe: alles, profile: mitFond });
+    expect(Object.fromEntries(Object.entries(plan.rezepte).map(([id, { gang }]) => [id, gang]))).toEqual({ suppe: 'g1', kohl: 'g2', creme: 'g3', fond: 'g2' });
+  });
+
+  describe('Eigenes aus dem Kalender', () => {
+    const tisch = { id: 'x1', name: 'Tisch decken', minuten: 20, personen: 1, von: null, bis: uhr('19:00'), unterbrechbar: true };
+    const suppeSchneiden = { gang: 'g1', gericht: 'suppe', abschnitt: 's1' };
+
+    it('steht samt Namen im Plan und kommt beim nächsten Rechnen wieder mit', () => {
+      const fest = [{ ...suppeSchneiden, von: baue().zeilen.find(({ abschnitt }) => abschnitt === 's1').von - 5 }];
+      const ergebnis = planeAbend({ ...eingabe, fest, ereignisse: [{ ...tisch, name: undefined }] });
+      const plan = baue({ ergebnis, eingabe: { ...eingabe, fest }, eigenes: { ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, verloren: [] } });
+      expect(plan).toMatchObject({ version: 3, fest, ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, geloest: [] });
+      expect(plan.zeilen.find(({ ereignis }) => ereignis === 'x1').bis).toBeLessThanOrEqual(uhr('19:00'));
+      expect(nimmMit(plan, gaenge, profile)).toEqual({ fest, ereignisse: [tisch], wer: {}, verloren: [] });
+    });
+
+    it('nennt Uhrzeiten, die nicht mehr passen, mit dem Text von damals', () => {
+      // Nach dem Servieren geht nicht, und der zweite Schritt heißt inzwischen anders
+      const fest = [{ ...suppeSchneiden, von: uhr('20:00') }];
+      const vorher = { ...baue(), fest };
+      const plan = baue({ ergebnis: planeAbend({ ...eingabe, fest }), eingabe: { ...eingabe, fest }, vorher, eigenes: { verloren: [{ gang: 'g2', gericht: 'kohl', abschnitt: 'b1', von: 900 }] } });
+      expect(plan.fest).toEqual([]);
+      expect(plan.geloest).toEqual([
+        { kurz: { de: 'Schalotten und Knoblauch hacken', en: 'Schalotten und Knoblauch hacken', fr: 'Schalotten und Knoblauch hacken' }, von: uhr('20:00') },
+        { kurz: vorher.rezepte.kohl.abschnitte.b1.kurz, von: 900 },
+      ]);
+    });
+
+    it('eine Änderung im Kalender macht den Plan neuer, zählt aber nicht als Rechnung', () => {
+      const alt = { ...baue(), version: 2, geloest: [{ kurz: {}, von: 1 }] };
+      const zeilen = [{ ...alt.zeilen[0], unterbricht: { gang: 'g1' }, von: 5, puffer: undefined }];
+      const neu = aenderePlan(alt, { zeilen, ereignisse: [tisch] }, new Date(jetzt.getTime() - 60000));
+      expect(neu).toEqual({ ...alt, version: 3, geloest: [], berechnetAm: alt.berechnetAm + 1, ereignisse: [tisch], zeilen: [{ ...JSON.parse(JSON.stringify(alt.zeilen[0])), von: 5, puffer: undefined, zwischendurch: true }] });
+      expect(neu.rechenTage).toEqual(alt.rechenTage);
+      expect(JSON.stringify(neu)).toBe(JSON.stringify(JSON.parse(JSON.stringify(neu))));
+      expect(Object.keys(neu.zeilen[0])).not.toContain('puffer');
+    });
   });
 
   it('einen Plan mit anderem Aufbau zeigt die App nicht', () => {
@@ -265,8 +318,8 @@ describe('planeAbend', () => {
   const kurz = { gaenge: [{ id: 'g1', art: 'hauptgang', beginn: uhr('19:00'), gerichte: [{ id: 'k', abschnitte: [ab('a', 'Schneiden', 20, 'hand', [], 240), ab('b', 'Braten', 15, 'hand+herd', ['a'], 2)], portionen: 4, portionenBasis: 4 }] }], verlinkt: [], regeln: { personen: 1 } };
 
   it('rechnet ohne Rücksicht auf die Uhr, solange der erste Schritt noch kommt', () => {
-    expect(planeAbend(kurz, uhr('12:00'))).toEqual(planeAblauf(kurz));
-    expect(planeAbend(kurz, null)).toEqual(planeAblauf(kurz));
+    expect(planeAbend(kurz, uhr('12:00'))).toMatchObject(planeAblauf(kurz));
+    expect(planeAbend(kurz, null)).toMatchObject(planeAblauf(kurz));
   });
 
   it('hat der Abend schon begonnen, rechnet er ab jetzt', () => {
@@ -294,6 +347,46 @@ describe('planeAbend', () => {
     const ohneWunsch = planeAblauf({ ...zweiGaenge, regeln: { ...zweiGaenge.regeln, vorarbeitFertigMinuten: 0 } });
     expect(planeAblauf(zweiGaenge).zeilen[0].von).toBeLessThan(ohneWunsch.zeilen[0].von);
     const plan = planeAbend(zweiGaenge, uhr('17:55'));
-    expect(plan).toEqual({ ...ohneWunsch, zuSpaet: true });
+    expect(plan).toMatchObject({ ...ohneWunsch, zuSpaet: true });
+  });
+
+  describe('mit eigenen Uhrzeiten und Ereignissen', () => {
+    const wen = { gang: 'g1', gericht: 'k', abschnitt: 'a' };
+    const zeile = (plan, id) => plan.zeilen.find(({ ereignis, abschnitt }) => ereignis === id || abschnitt === id);
+    const gaeste = { id: 'gaeste', minuten: 15, personen: 0, von: uhr('17:00'), bis: null, unterbrechbar: false };
+
+    it('gelten sie, solange noch alles kommt', () => {
+      const plan = planeAbend({ ...kurz, fest: [{ ...wen, von: uhr('17:30') }], ereignisse: [gaeste] }, uhr('12:00'));
+      expect(plan).toMatchObject({ ok: true, fest: [{ ...wen, von: uhr('17:30') }], ereignisse: [gaeste], geloest: [] });
+      expect([zeile(plan, 'a').von, zeile(plan, 'gaeste').von]).toEqual([uhr('17:30'), uhr('17:00')]);
+    });
+
+    it('ein Ereignis in der Vergangenheit macht den Plan nicht zu spät und bleibt stehen', () => {
+      const plan = planeAbend({ ...kurz, ereignisse: [gaeste] }, uhr('18:00'));
+      expect(plan.zuSpaet).toBeUndefined();
+      expect(zeile(plan, 'gaeste')).toEqual({ art: 'ereignis', von: uhr('17:00'), bis: uhr('17:15'), ereignis: 'gaeste', personen: 0 });
+    });
+
+    it('hat der Abend begonnen, gilt eine vergangene Uhrzeit nicht mehr, was vorbei ist, bleibt trotzdem zu sehen', () => {
+      const tisch = { id: 'tisch', minuten: 10, personen: 1, von: uhr('17:20'), bis: null, unterbrechbar: false };
+      const fest = [{ ...wen, von: uhr('17:30') }];
+      const plan = planeAbend({ ...kurz, fest, ereignisse: [gaeste, tisch] }, uhr('17:40'));
+      expect(plan).toMatchObject({ ok: true, fest: [], ereignisse: [], geloest: [wen] });
+      expect(plan.zuSpaet).toBeUndefined();
+      expect(zeile(plan, 'a').von).toBeGreaterThanOrEqual(uhr('17:40'));
+      expect([zeile(plan, 'gaeste').von, zeile(plan, 'tisch').von]).toEqual([uhr('17:00'), uhr('17:20')]);
+      expect(plan.zeilen.map(({ von }) => von)).toEqual(plan.zeilen.map(({ von }) => von).sort((a, b) => a - b));
+    });
+  });
+});
+
+describe('jetztImPlan', () => {
+  const gaenge = [{ beginn: uhr('19:30') }, { beginn: uhr('21:00') }];
+
+  it('zählt bis zum letzten Gang, danach ist alles wie neu', () => {
+    expect(jetztImPlan('2027-01-09', gaenge, new Date(2027, 0, 8, 12, 0))).toBe(uhr('12:00') - 1440);
+    expect(jetztImPlan('2027-01-09', gaenge, new Date(2027, 0, 9, 20, 59))).toBe(uhr('20:59'));
+    expect(jetztImPlan('2027-01-09', gaenge, new Date(2027, 0, 9, 21, 0))).toBe(null);
+    expect(jetztImPlan(undefined, gaenge, new Date())).toBe(null);
   });
 });

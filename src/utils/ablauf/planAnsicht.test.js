@@ -6,8 +6,8 @@ import { ab, uhr } from './__fixtures__/profil';
 import { wildmenue } from './__fixtures__/testmenues';
 import { erstellePlan } from './menuePlan';
 import { planeAbend } from './planeAbend';
-import { baueBloecke, baueSchritte, naechsterSchritt, verteileAufSpalten } from './planAnsicht';
-import { blockText, hinweisText, schrittText } from './planTexte';
+import { baueBloecke, baueSchritte, ersterHandgriff, naechsterSchritt, verteileAufSpalten } from './planAnsicht';
+import { blockText, hinweisText, mengenText, schrittText } from './planTexte';
 
 function planVon(gaengeDesPlaners, namen, personen = 1) {
   const eingabe = { gaenge: gaengeDesPlaners, verlinkt: [], regeln: { personen } };
@@ -143,6 +143,73 @@ describe('naechsterSchritt', () => {
   });
 });
 
+describe('Eigene Ereignisse', () => {
+  const eigenes = (id, von, minuten, mehr = {}) => ({ id, name: id, minuten, personen: 1, von, bis: null, unterbrechbar: false, ...mehr });
+  const mit = (...ereignisse) => ({
+    ...wild,
+    ereignisse,
+    zeilen: [...wild.zeilen, ...ereignisse.map(({ id, von, minuten, personen }) => ({ art: 'ereignis', ereignis: id, von, bis: von + minuten, personen }))]
+      .sort((a, b) => a.von - b.von || b.bis - a.bis),
+  });
+  const getraenke = eigenes('Getränke kalt stellen', uhr('8:00'), 10);
+  const bescherung = eigenes('Bescherung', uhr('20:50'), 15, { personen: 2 });
+  const gaeste = eigenes('Gäste kommen', uhr('19:00'), 15, { personen: 0 });
+
+  it('stehen zwischen den Schritten, mit Dauer; für zwei steht „beide“ dabei', () => {
+    const schritte = baueSchritte(mit(gaeste, bescherung));
+    expect(schritte.map(({ von }) => von)).toEqual(schritte.map(({ von }) => von).sort((a, b) => a - b));
+    const texte = schritte.filter(({ art }) => art === 'ereignis').map((schritt) => schrittText(schritt, werkzeug()));
+    expect(texte).toEqual([
+      { titel: 'Gäste kommen', dauer: '15 Min.', details: [], hinweise: [] },
+      { titel: 'Bescherung', dauer: '15 Min.', details: ['beide'], hinweise: [] },
+    ]);
+    expect(schrittText(baueSchritte(mit(eigenes('x', 500, 5, { name: '' }))).find(({ art }) => art === 'ereignis'), werkzeug()).titel).toBe('Ereignis');
+  });
+
+  it('eine Zeile ohne ihr Ereignis fällt weg, statt die Ansicht umzuwerfen', () => {
+    expect(baueSchritte({ ...mit(gaeste), ereignisse: undefined })).toHaveLength(baueSchritte(wild).length);
+  });
+
+  it('zählen nicht als Handarbeit, nicht als Aufstehen und nicht als erster Handgriff', () => {
+    const summe = (plan, feld) => baueBloecke(plan).reduce((alles, block) => alles + block[feld], 0);
+    const plan = mit(getraenke, bescherung, gaeste);
+    expect([summe(plan, 'arbeit'), summe(plan, 'aufstehen')]).toEqual([summe(wild, 'arbeit'), summe(wild, 'aufstehen')]);
+    expect(ersterHandgriff(plan)).toEqual(ersterHandgriff(wild));
+  });
+
+  it('ein Block nur aus Ereignissen heißt wie sie und behauptet keine Handarbeit', () => {
+    const block = baueBloecke(mit(getraenke, eigenes('Duschen', uhr('8:20'), 30))).find(({ von }) => von === uhr('8:00'));
+    expect(blockText(block, werkzeug())).toEqual({ titel: 'Getränke kalt stellen, Duschen', unterzeile: expect.stringMatching(/^danach .* Pause$/) });
+  });
+
+  it('wer damit beschäftigt ist, sieht es als „Jetzt dran“; was niemanden braucht, nicht', () => {
+    const schritte = baueSchritte(mit(getraenke, eigenes('Post', uhr('8:30'), 20, { personen: 0 })));
+    expect(naechsterSchritt(schritte, uhr('8:05'))).toMatchObject({ laeuft: true, schritt: { ereignis: { name: 'Getränke kalt stellen' } } });
+    expect(naechsterSchritt(schritte, uhr('8:15'))).toMatchObject({ laeuft: false, schritt: { ereignis: { name: 'Post' } } });
+    expect(naechsterSchritt(schritte, uhr('8:35'))).toMatchObject({ laeuft: false, schritt: { art: 'arbeit' } });
+  });
+});
+
+const menge = (gericht, faktor) => ({ art: 'grosse_menge', gericht, faktor });
+
+describe('mengenText', () => {
+  it('fasst alle Gerichte in einem Satz zusammen', () => {
+    expect(mengenText([menge('rotkohl', 3), { art: 'folie' }, menge('rehruecken', 4)], werkzeug()))
+      .toBe('Viel mehr als im Rezept: Rotkohl (3-fach), Rehrücken (4-fach). Diese Zeiten sind hochgerechnet, plane Reserve ein.');
+  });
+
+  it('nennt ab drei Gerichten nur ihre Zahl und die größte Menge', () => {
+    const w = werkzeug('de', { ...TITEL, fond: 'Fond' });
+    expect(mengenText([menge('rotkohl', 3), menge('rehruecken', 4), menge('fond', 2.5), menge('geheim', 9)], w))
+      .toBe('3 Rezepte kochst du in viel größerer Menge, bis zu 4-fach. Diese Zeiten sind hochgerechnet, plane Reserve ein.');
+  });
+
+  it('schweigt ohne große Mengen und bei Rezepten, die der Betrachter nicht lesen darf', () => {
+    expect(mengenText([{ art: 'folie' }], werkzeug())).toBe(null);
+    expect(mengenText([menge('geheim', 3)], werkzeug())).toBe(null);
+  });
+});
+
 describe('Texte', () => {
   it('Handarbeit, Hineinschieben, Herausnehmen und Vorheizen', () => {
     const [vorheizen] = baueSchritte(wild).filter(({ art }) => art === 'vorheizen');
@@ -208,11 +275,10 @@ describe('Texte', () => {
       { art: 'kalt_stellen', minuten: 300, aufwaermen: false },
       { art: 'betreuung_am_tisch', von: 1170, bis: 1190 },
       { art: 'verlinktes_rezept', rezept: 'fond', bis: 1000 },
-      { art: 'grosse_menge', gericht: 'rotkohl', faktor: 3 },
       { art: 'vorarbeit_fertig', bis: 1110 },
     ];
-    hinweise.forEach((hinweis) => {
-      const text = hinweisText(hinweis, w);
+    const mengen = [menge('rotkohl', 3), menge('rehruecken', 2.5), menge('fond', 2)];
+    [mengenText(mengen.slice(0, 2), w), mengenText(mengen, w), ...hinweise.map((hinweis) => hinweisText(hinweis, w))].forEach((text) => {
       expect(text).toBeTruthy();
       expect(text).not.toMatch(/[{}]|undefined|null/);
     });

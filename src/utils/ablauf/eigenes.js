@@ -1,0 +1,106 @@
+/**
+ * Was jemand im Kalender selbst in den Ablauf einträgt (Abendplaner, Tracker docs/vorhaben/abendplaner.md). Es steht im
+ * Plan am Menü (`menus/{id}.ablauf`, menuePlan.js) und überlebt jedes neue Berechnen:
+ *
+ *   fest        [{ gang, gericht, abschnitt, von }]  Schritte, die auf einer Uhrzeit liegen
+ *   ereignisse  [{ id, name, minuten, personen, von, bis, unterbrechbar }]  Tisch decken, Bescherung … `von` null: Der
+ *               Planer sucht eine Lücke, bis `bis` ist es dann vorbei. Auch die, für die gerade kein Platz ist: Sie stehen
+ *               dann in keiner Zeile des Plans, sind aber nicht weg
+ *   wer         { Kennung: { person: 0|1, wunsch? } }  wer was macht, wenn zwei kochen; `wunsch`: so wollte es jemand,
+ *               die höhere Zahl ist der jüngere Wunsch
+ */
+import { schluessel } from './schluessel';
+
+const MINUTEN_HOECHSTENS = 1440;
+const zahlOderNull = (wert) => (Number.isFinite(wert) ? wert : null);
+const liste = (wert) => (Array.isArray(wert) ? wert : []);
+
+/** Liest das Eigene aus einem gespeicherten Plan, auch aus einem alten ohne diese Felder oder dem einer neueren App. */
+export function liesEigenes(ablauf) {
+  return {
+    fest: liste(ablauf?.fest).filter((x) => x?.gericht && x.abschnitt && Number.isFinite(x.von)),
+    ereignisse: liste(ablauf?.ereignisse)
+      .filter((x) => x?.id && x.minuten > 0 && x.minuten <= MINUTEN_HOECHSTENS)
+      .map(({ id, name, minuten, personen, von, bis, unterbrechbar }) => ({
+        id: String(id),
+        name: typeof name === 'string' ? name : '',
+        minuten,
+        personen: [0, 1, 2].includes(personen) ? personen : 1,
+        von: zahlOderNull(von),
+        bis: zahlOderNull(bis),
+        unterbrechbar: unterbrechbar === true,
+      })),
+    wer: ablauf?.wer && typeof ablauf.wer === 'object' ? ablauf.wer : {},
+  };
+}
+
+/** Steht das Ereignis im Plan? */
+export const zeileVonEreignis = ({ zeilen }, id) => zeilen.find((zeile) => zeile.art === 'ereignis' && zeile.ereignis === id);
+
+/** Eigene Ereignisse, für die im Plan kein Platz ist */
+export const ohnePlatz = (plan) => liste(plan.ereignisse).filter(({ id }) => !zeileVonEreignis(plan, id));
+
+/**
+ * Ereignisse, wie sie der Planer braucht. Kocht nur eine Person, bindet auch ein Ereignis für beide nur sie.
+ * @param {Array<object>} ereignisse
+ * @param {number} personen - in der Küche
+ */
+export const ereignisseFuerPlaner = (ereignisse, personen) => ereignisse.map((ereignis) => ({
+  id: ereignis.id,
+  minuten: ereignis.minuten,
+  personen: Math.min(ereignis.personen, personen),
+  von: ereignis.von,
+  bis: ereignis.bis,
+  unterbrechbar: ereignis.unterbrechbar,
+}));
+
+/**
+ * Beim neuen Berechnen während des Abends: Was der Planer in eine Lücke gelegt hat und schon vorbei ist, bleibt dort und
+ * sucht keine neue.
+ */
+export const haltVergangenes = (ereignisse, plan, jetzt) => ereignisse.map((ereignis) => {
+  const zeile = ereignis.von === null && jetzt !== null && plan ? zeileVonEreignis(plan, ereignis.id) : null;
+  return zeile && zeile.bis <= jetzt ? { ...ereignis, von: zeile.von } : ereignis;
+});
+
+const gleicherName = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+const kurztext = (abschnitt) => abschnitt?.kurz?.de ?? null;
+
+/**
+ * Nimmt feste Uhrzeiten und Wünsche in einen neu berechneten Plan mit. Die Kennung eines Gangs ist nur seine Stelle im
+ * Menü; wer Gänge umsortiert, soll seine Uhrzeiten behalten. Zugeordnet wird deshalb über den Namen des Gangs, sonst über
+ * das Gericht. Heißt ein Abschnitt inzwischen anders, ist es nach einer neuen Schätzung vielleicht ein anderer Schritt:
+ * Dann gilt seine Uhrzeit nicht mehr.
+ * @param {object|null} vorher - bisheriger Plan am Menü
+ * @param {Array} gaenge - gaengeDesMenues
+ * @param {Map<string, {abschnitte: Array}>} profile
+ * @returns {{fest: Array, ereignisse: Array, wer: object, verloren: Array}} `verloren`: feste Uhrzeiten von Schritten, die
+ *   es im Menü noch gibt, die aber anders heißen
+ */
+export function nimmMit(vorher, gaenge, profile) {
+  const { fest, ereignisse, wer } = liesEigenes(vorher);
+  const namen = new Map(liste(vorher?.gaenge).map((gang) => [gang.id, gang.name]));
+  const neuerGang = ({ gang, gericht }) => {
+    const mitGericht = gaenge.filter((x) => x.gerichte.some(({ rezept }) => rezept.id === gericht));
+    if (gang === null || gang === undefined) return mitGericht.length === 0 && profile.has(gericht) ? null : undefined;
+    return (mitGericht.find((x) => gleicherName(x.name, namen.get(gang))) ?? mitGericht[0])?.id;
+  };
+  const alterText = ({ gericht, abschnitt }) => kurztext(vorher.rezepte?.[gericht]?.abschnitte?.[abschnitt]);
+  const neuerText = ({ gericht, abschnitt }) => kurztext(profile.get(gericht)?.abschnitte.find(({ id }) => id === abschnitt));
+  const mitgenommen = [];
+  const verloren = [];
+  for (const x of fest) {
+    const gang = neuerGang(x);
+    if (gang === undefined || !profile.has(x.gericht)) continue; // Das Gericht steht nicht mehr im Menü
+    if (alterText(x) !== null && alterText(x) === neuerText(x)) mitgenommen.push({ gang, gericht: x.gericht, abschnitt: x.abschnitt, von: x.von });
+    else verloren.push(x);
+  }
+  const wuensche = Object.entries(wer).flatMap(([kennung, { person, wunsch } = {}]) => {
+    if (!wunsch) return [];
+    if (kennung.startsWith('e|')) return [[kennung, { person, wunsch }]];
+    const [alt, gericht, abschnitt] = kennung.split('|');
+    const gang = neuerGang({ gang: alt === 'null' ? null : alt, gericht });
+    return gang === undefined ? [] : [[schluessel({ gang, gericht, abschnitt }), { person, wunsch }]];
+  });
+  return { fest: mitgenommen, ereignisse, wer: Object.fromEntries(wuensche), verloren };
+}

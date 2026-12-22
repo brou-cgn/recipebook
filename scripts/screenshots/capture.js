@@ -1448,8 +1448,9 @@ const SCREENS = [
       }
     },
   })),
-  // Ablauf des Abends (Abendplaner Paket 10, Entwurf B): fehlende Abläufe, der fertige Plan und ein veralteter
-  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-veraltet'].map((name) => ({
+  // Ablauf des Abends (Abendplaner Paket 10, Entwurf B): fehlende Abläufe, der fertige Plan, ein veralteter und der
+  // Kalender: beim Öffnen, zu zweit mit eigenem Ereignis und verschobenem Schritt, dazu das Fenster für ein neues Ereignis
+  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-veraltet', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-ereignis'].map((name) => ({
     name,
     run: async (page, shot) => {
       const uid = await accountUid();
@@ -1473,6 +1474,29 @@ const SCREENS = [
         if (name === 'menue-ablauf-veraltet') {
           await patchDoc('menus/menu-wild', { portionCounts: { 'wild-suppe': 8 } });
           await page.getByText('Der Ablauf ist nicht mehr aktuell').waitFor();
+        }
+        if (name === 'menue-ablauf-kalender-zwei') {
+          await page.getByRole('radio', { name: 'Zu zweit' }).click();
+          await page.getByRole('radio', { name: 'Zu zweit', checked: true, disabled: false }).waitFor();
+        }
+        if (/kalender|ereignis/.test(name)) {
+          await page.getByRole('radio', { name: 'Kalender' }).click();
+          await page.locator('.ablauf-termin').first().waitFor();
+          await page.getByText('Verstanden').waitFor(); // erst dann sind die Abläufe geladen
+        }
+        if (/zwei|ereignis/.test(name)) {
+          await page.getByRole('button', { name: /^Ereignis/ }).click();
+          await page.getByRole('button', { name: 'Tisch decken' }).waitFor();
+        }
+        if (name === 'menue-ablauf-kalender-zwei') {
+          await page.getByRole('button', { name: 'Tisch decken' }).click();
+          await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+          await page.locator('.ablauf-termin--ereignis').click();
+          const beginn = page.getByLabel('Beginn', { exact: true });
+          await page.getByRole('radio', { name: 'Feste Uhrzeit' }).click();
+          await beginn.fill('18:30');
+          await page.getByRole('button', { name: 'Übernehmen' }).click();
+          await page.getByText('„Tisch decken“ beginnt um 18:30 Uhr.', { exact: false }).waitFor();
         }
         await pause(page, 700);
         await shot();

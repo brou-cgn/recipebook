@@ -16,11 +16,15 @@ import { decodeRecipeLink } from '../recipeLinks';
 import { sha256Hex } from '../sha256';
 import { sektionenAlsGang, zeitFuerSektion } from './gangZeiten';
 import { STANDARD_REGELN, stufeVon } from './regeln';
+import { schluessel } from './schluessel';
 
-/** Aufbau von `menus/{id}.ablauf`. Version 2: Zeilen der Art `aufwaermen` und Griffe mit `aufwaermen: true`. */
-export const PLAN_VERSION = 2;
+/**
+ * Aufbau von `menus/{id}.ablauf`. Version 2: Zeilen der Art `aufwaermen` und Griffe mit `aufwaermen: true`. Version 3:
+ * Zeilen der Art `ereignis`, dazu `fest`, `ereignisse` und `wer` (eigenes.js), `geloest` und `gang` je Rezept.
+ */
+export const PLAN_VERSION = 3;
 /** Diese Aufbauten zeigt die App an; ein Plan mit anderer Version wird neu gerechnet. */
-const LESBARE_VERSIONEN = [1, PLAN_VERSION];
+const LESBARE_VERSIONEN = [1, 2, PLAN_VERSION];
 /** Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung. */
 const HASH_KENNUNG = 'menueablauf-v1';
 /** Der Nachtlauf zählt sieben Tage zurück (functions/nutzungZaehler.js); älter braucht `rechenTage` nichts. */
@@ -199,10 +203,28 @@ export function rechenTageMit(bisher, jetzt) {
   return { ...tage, [heute]: (tage[heute] || 0) + 1 };
 }
 
+/** Zu welchem Gang jedes Rezept gehört, ein verlinktes zum ersten, der es braucht. */
+function gangJeRezept(gaenge, profile) {
+  const gangVon = new Map();
+  const sammle = (id, gang) => {
+    if (gangVon.has(id)) return;
+    gangVon.set(id, gang);
+    (profile.get(id)?.abschnitte || []).flatMap((abschnitt) => abschnitt.rezepte || []).forEach((verlinkt) => sammle(verlinkt, gang));
+  };
+  [...gaenge].sort((a, b) => a.beginn - b.beginn).forEach(({ id, gerichte }) => gerichte.forEach(({ rezept }) => sammle(rezept.id, id)));
+  return gangVon;
+}
+
+/** Immer neuer als der bisherige, auch wenn der auf einem Gerät mit vorgehender Uhr entstand: Das Neuere gilt. */
+const neuerAls = (vorher, jetzt) => Math.max(jetzt.getTime(), (vorher?.berechnetAm || 0) + 1);
+
+/** Firestore lehnt Felder mit `undefined` ab. */
+const fuerFirestore = (plan) => JSON.parse(JSON.stringify(plan));
+
 /**
  * Momentaufnahme für `menus/{id}.ablauf`.
  * @param {object} parameter
- * @param {{ok: true, zeilen: Array, hinweise: Array, zuSpaet?: boolean}} parameter.ergebnis - von planeAbend
+ * @param {{ok: true, zeilen: Array, hinweise: Array, zuSpaet?: boolean, fest?: Array, geloest?: Array}} parameter.ergebnis - von planeAbend
  * @param {object} parameter.eingabe - bauePlanEingabe
  * @param {Array} parameter.gaenge - gaengeDesMenues
  * @param {Map<string, {teil: string, abschnitte: Array}>} parameter.profile
@@ -210,15 +232,16 @@ export function rechenTageMit(bisher, jetzt) {
  * @param {string} parameter.profilStand - profilHash
  * @param {string[]} [parameter.ohne] - Rezepte ohne Ablauf, die bewusst weggelassen wurden
  * @param {object|null} [parameter.vorher] - bisheriger Plan (für `rechenTage` und `berechnetAm`)
+ * @param {{ereignisse: Array, wer: object, verloren: Array}} [parameter.eigenes] - nimmMit (eigenes.js)
  * @param {Date} [parameter.jetzt]
  */
-export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, profilStand, ohne = [], vorher = null, jetzt = new Date() }) {
+export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, profilStand, ohne = [], vorher = null, eigenes = {}, jetzt = new Date() }) {
   const imPlan = rezepteImPlan(ergebnis);
+  const gangVon = gangJeRezept(gaenge, profile);
   const portionen = new Map([...eingabe.gaenge.flatMap((gang) => gang.gerichte), ...eingabe.verlinkt].map((gericht) => [gericht.id, gericht.portionen]));
   const plan = {
     version: PLAN_VERSION,
-    // Immer neuer als der bisherige, auch wenn der auf einem Gerät mit vorgehender Uhr entstand: Das Neuere gilt
-    berechnetAm: Math.max(jetzt.getTime(), (vorher?.berechnetAm || 0) + 1),
+    berechnetAm: neuerAls(vorher, jetzt),
     rechenTage: rechenTageMit(vorher?.rechenTage, jetzt),
     inputHash,
     profilHash: profilStand,
@@ -235,16 +258,40 @@ export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, pr
     rezepte: Object.fromEntries(imPlan.map((id) => [id, {
       portionen: portionen.get(id),
       bestaetigt: profile.get(id).teil === 'autor',
+      gang: gangVon.get(id) ?? null,
       abschnitte: Object.fromEntries(profile.get(id).abschnitte.map((abschnitt) => [abschnitt.id, abschnittFelder(abschnitt)])),
     }])),
     zeilen: ergebnis.zeilen.map(kompakteZeile),
     hinweise: ergebnis.hinweise,
+    fest: ergebnis.fest ?? [],
+    ereignisse: eigenes.ereignisse ?? [],
+    wer: eigenes.wer ?? {},
+    geloest: geloesteUhrzeiten(ergebnis, eingabe, eigenes, profile, vorher),
   };
-  return JSON.parse(JSON.stringify(plan)); // Firestore lehnt Felder mit `undefined` ab
+  return fuerFirestore(plan);
 }
 
+/** Welche festen Uhrzeiten nach dem Rechnen nicht mehr gelten, mit dem Text des Schritts von damals */
+function geloesteUhrzeiten({ geloest = [] }, { fest = [] }, { verloren = [] }, profile, vorher) {
+  const schritte = geloest.filter((wen) => !wen.ereignis);
+  const ohnePlatz = fest.filter((x) => schritte.some((wen) => schluessel(wen) === schluessel(x)));
+  const kurz = ({ gericht, abschnitt }) => vorher?.rezepte?.[gericht]?.abschnitte?.[abschnitt]?.kurz
+    ?? profile.get(gericht)?.abschnitte.find(({ id }) => id === abschnitt)?.kurz;
+  return [...ohnePlatz, ...verloren].map((x) => ({ kurz: abschnittFelder({ kurz: kurz(x) }).kurz, von: x.von }));
+}
+
+/**
+ * Derselbe Plan nach einer Änderung im Kalender. Gezählt wird sie nicht als Rechnung (`rechenTage`).
+ * @param {object} plan
+ * @param {object} teile - geänderte Felder: `zeilen` und `hinweise` vom Planer, `fest`, `ereignisse`, `wer`
+ * @param {Date} [jetzt]
+ */
+export const aenderePlan = (plan, { zeilen = plan.zeilen, ...teile }, jetzt = new Date()) => fuerFirestore({
+  ...plan, geloest: [], ...teile, zeilen: zeilen.map(kompakteZeile), version: PLAN_VERSION, berechnetAm: neuerAls(plan, jetzt),
+});
+
 /** Rezepte, von denen mindestens ein Schritt im Plan steht. */
-export const rezepteImPlan = ({ zeilen }) => [...new Set(zeilen.map((zeile) => zeile.gericht))];
+export const rezepteImPlan = ({ zeilen }) => [...new Set(zeilen.map((zeile) => zeile.gericht).filter(Boolean))];
 
 /** Ein Plan, den diese App-Version anzeigen kann, sonst null. */
 export const lesbarerPlan = (plan) => (LESBARE_VERSIONEN.includes(plan?.version) && Array.isArray(plan.zeilen) && plan.zeilen.length > 0
@@ -266,4 +313,15 @@ export function minutenAmEssenstag(menuDate, zeitpunkt) {
   if (typeof menuDate !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(menuDate)) return null;
   const heute = Date.UTC(zeitpunkt.getFullYear(), zeitpunkt.getMonth(), zeitpunkt.getDate()) / TAG_MS;
   return (heute - tagesZahl(menuDate.slice(0, 10))) * TAG + zeitpunkt.getHours() * 60 + zeitpunkt.getMinutes();
+}
+
+/**
+ * Die Uhrzeit, mit der gerechnet wird: null ohne Datum am Menü und nach dem letzten Gang. Dann ist jeder Abend wie neu.
+ * @param {string} menuDate
+ * @param {Array<{beginn: number}>} gaenge
+ * @param {Date} [zeitpunkt]
+ */
+export function jetztImPlan(menuDate, gaenge, zeitpunkt = new Date()) {
+  const jetzt = minutenAmEssenstag(menuDate, zeitpunkt);
+  return jetzt === null || jetzt >= Math.max(...gaenge.map(({ beginn }) => beginn)) ? null : jetzt;
 }
