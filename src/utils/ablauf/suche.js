@@ -27,8 +27,11 @@ const KNOTEN_MAX = 2000;
 const STREUUNG_MINUTEN = 30;
 const ANLAEUFE = 5;
 const KNOTEN_JE_ANLAUF = 100;
+// Die gründliche Suche hängt längere an. Ein volles Festmenü zu zweit mit verlinkten Rezepten fand sonst oft keinen Plan.
+const LANGE_ANLAEUFE = 5;
+const KNOTEN_JE_LANGEM_ANLAUF = 300;
 
-export const REGEL_ARTEN = ['haende', 'ofen', 'herd', 'grill', 'pizzaofen', 'tisch', 'nacht', 'vorlauf'];
+export const REGEL_ARTEN = ['haende', 'ofen', 'herd', 'grill', 'pizzaofen', 'tisch', 'nacht', 'vortag', 'vorlauf'];
 
 /** „Punkt q frühestens `abstand` Minuten nach Punkt p“; ein Punkt ist [Nummer, Versatz in Minuten]. */
 const nach = (p, q, abstand) => [p[0], q[0], q[1] - p[1] - abstand];
@@ -120,6 +123,7 @@ function bereiteSuche(modell, regeln, {
     const e = ende.get(s.id);
     if (e[0] !== a[0]) immer.push(nach(a, e, dauer(s)), nach(e, a, -(dauer(s) + griffe.length * griffMinuten)));
     if (s.serviert !== null) immer.push(nach(e, NULLPUNKT, -s.serviert), nach(NULLPUNKT, e, s.serviert - wartet(s)));
+    if (s.spaetestens !== null && gilt('vortag')) immer.push(nach(e, NULLPUNKT, -s.spaetestens));
     for (const id of s.nach) immer.push(nach(ende.get(id), a, 0), nach(a, ende.get(id), -wartet(nachId.get(id))));
     if (gilt('vorlauf')) immer.push(nach(NULLPUNKT, a, modell.fruehestens));
   }
@@ -486,14 +490,16 @@ function bereiteSuche(modell, regeln, {
 /**
  * Wie sucheAblauf, aber mit mehreren kurzen Anläufen in anderer Reihenfolge: Eine Suche, die sich früh falsch
  * entschieden hat, kommt da auch mit viel Zeit nicht heraus, ein neuer Anlauf oft sofort. Findet keiner einen
- * Plan, geht mit `gruendlich` ein letzter Anlauf lange durch, denn nur so lässt sich beweisen, dass es keinen gibt.
+ * Plan, folgen mit `gruendlich` längere Anläufe und ein letzter, der lange durchgeht, denn nur so lässt sich
+ * beweisen, dass es keinen gibt.
  */
 export function sucheInAnlaeufen(modell, regeln, { anlaeufe = ANLAEUFE, gruendlich = false, ...optionen } = {}) {
   const versuche = bereiteSuche(modell, regeln, optionen);
   let knoten = 0;
-  for (let variante = 0; variante < anlaeufe + (gruendlich ? 1 : 0); variante++) {
-    const letzter = variante === anlaeufe;
-    const ergebnis = versuche(letzter ? 0 : variante, letzter ? KNOTEN_MAX : KNOTEN_JE_ANLAUF);
+  const grenzen = Array(anlaeufe).fill(KNOTEN_JE_ANLAUF);
+  if (gruendlich) grenzen.push(...Array(LANGE_ANLAEUFE).fill(KNOTEN_JE_LANGEM_ANLAUF), KNOTEN_MAX);
+  for (const [i, grenze] of grenzen.entries()) {
+    const ergebnis = versuche(grenze === KNOTEN_MAX ? 0 : i, grenze);
     knoten += ergebnis.knoten;
     if (ergebnis.zeiten || ergebnis.bewiesen) return { ...ergebnis, knoten };
   }

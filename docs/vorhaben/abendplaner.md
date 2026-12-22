@@ -17,7 +17,8 @@ Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: P
 PR #3926 gemergt; Paket 6, PR 4: Testsatz festgelegt (15 Rezepte aus zwei Menüs und der gekürzte Rehrücken), PR #3925
 gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927
 gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 gemergt; Paket 10, PR 1: Uhrzeit je Gang:
-PR #3929 (offen, noch nicht gemergt)).
+PR #3929 gemergt; Paket 10, PR 2: verlinkte Rezepte und „am Vortag kochen“ im Planer:
+PR #3931 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -509,16 +510,25 @@ woran es scheitert. **Grenzen:** keine Oberfläche, kein Netz, keine KI; in der 
 
 ### Eingabe und Ergebnis
 
-`planeAblauf({ gaenge, fruehestens, regeln })`; Zeiten sind Minuten seit Mitternacht am Tag des Essens (Vorabend
-negativ). `gaenge`: `{ id, art, beginn, tischMinuten?, gerichte: [{ id, abschnitte, portionen, portionenBasis }] }`,
-`abschnitte` ist der geltende Teil des Ablaufprofils (Schema 2).
+`planeAblauf({ gaenge, verlinkt, fruehestens, regeln })`; Zeiten sind Minuten seit Mitternacht am Tag des Essens (Vorabend
+negativ). `gaenge`: `{ id, art, beginn, tischMinuten?, gerichte: [{ id, abschnitte, portionen, portionenBasis, vorher?,
+vortag? }] }`, `abschnitte` ist der geltende Teil des Ablaufprofils (Schema 2).
+
+`verlinkt` (seit Paket 10, PR 2): Liste verlinkter Rezepte, aufgebaut wie ein Gericht. Geplant wird, was ein Abschnitt in
+`rezepte` nennt, auch über ein anderes verlinktes Rezept, jedes einmal. In Zeilen, Hinweisen und Konflikten hat es
+`gang: null` und seine id in `gericht`.
+
+| Kennzeichen am Gericht oder verlinkten Rezept | Wirkung |
+|---|---|
+| `vorher` | Erlaubnis: Was das Profil als `vorab` kennt, darf bis zu 24 Stunden gekühlt warten. |
+| `vortag` | Vorgabe („am Vortag kochen“): Dasselbe, und es muss vor 8 Uhr am Tag des Essens fertig sein. Handgriffe liegen damit vor der Nachtruhe am Vortag, kühlen oder gehen darf es auch über Nacht. |
 
 | Ergebnis | Bedeutung |
 |---|---|
 | `{ ok: true, zeilen, hinweise }` | Zeilen `abschnitt` (Handarbeit mit `puffer`), `griff`, `vorheizen` (mit `geraet`: `ofen`, `grill` oder `pizzaofen`). Hinweise `folie` (mit `wegen`), `warten`, `kalt_stellen`, `betreuung_am_tisch`, `grosse_menge`, `verlinktes_rezept`. Nur Kennungen und Minuten; Texte de/en/fr kommen mit der Anzeige. |
-| `{ ok: false, bewiesen: true, konflikte }` | Es gibt keinen Plan. Bis zu drei unabhängige Gründe, je mit den kleinsten beteiligten Regeln, Gerichten und Abschnitten. Ohne Regel widersprechen sich die Zeiten im Profil selbst. |
+| `{ ok: false, bewiesen: true, konflikte }` | Es gibt keinen Plan. Bis zu drei unabhängige Gründe, je mit den kleinsten beteiligten Regeln, Gerichten, verlinkten Rezepten (`verlinkt`) und Abschnitten. Ohne Regel widersprechen sich die Zeiten im Profil selbst. |
 | `{ ok: false, bewiesen: false }` | Die Suche ist an ihre Grenze gestoßen und weiß es nicht. |
-| `{ ok: false, fehler }` | An der Eingabe fehlt etwas (Uhrzeit, Profil). |
+| `{ ok: false, fehler }` | An der Eingabe fehlt etwas (Uhrzeit, Profil), oder Rezepte verweisen im Kreis aufeinander (`verlinkt_im_kreis`). |
 
 `findeAuswege(eingabe, absage)` liefert `[{ schritte, eingabe }]`; `eingabe` geht so in `planeAblauf`. Bei `tauschen` ist
 nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, muss neu gerechnet werden.
@@ -594,7 +604,8 @@ nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, mus
 3. **Gerichte nacheinander servieren** (Pizza in Runden) ist noch kein Ausweg, nur über eigene Gänge möglich.
 4. **Testmenüs ohne bestätigten Ablauf:** Profile sind über Freigabe-Links nicht lesbar; die Zeiten beider neuen Menüs sind
    aus den Rezepten abgeleitet, die Uhrzeiten angenommen.
-5. **Verlinkte Rezepte** sind nur ein Hinweis („muss bis … fertig sein“), sie stehen nicht im Plan.
+5. ~~Verlinkte Rezepte sind nur ein Hinweis.~~ Erledigt mit Paket 10, PR 2. Der Hinweis („muss bis … fertig sein“) bleibt für
+   Rezepte ohne eigenen Ablauf.
 6. **Nicht im Modell:** zweites Blech bei mehr Portionen, Warmhalten bei 60 °C, mehrere Öfen.
 
 ## Paket 10: Ablauf im Menü
@@ -624,8 +635,8 @@ und der Plan ohne Netz lesbar bleibt.
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket 10, PR 1 | Uhrzeit je Gang (`src/utils/ablauf/gangZeiten.js`, `src/components/GangZeiten.js`), Vorschlag aus dem Event, Firestore-Regel für `gangZeiten`; Uhrzeiten auch für Leser und Gäste | PR #3929 (offen, noch nicht gemergt; Branch `claude/tender-lovelace-eu6dxk`) |
-| Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten, „am Vortag kochen“ | offen |
+| Paket 10, PR 1 | Uhrzeit je Gang (`src/utils/ablauf/gangZeiten.js`, `src/components/GangZeiten.js`), Vorschlag aus dem Event, Firestore-Regel für `gangZeiten`; Uhrzeiten auch für Leser und Gäste | PR #3929 gemergt 22.12.2026 (Merge b89d439), Deploy-Lauf 2292 erfolgreich |
+| Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten (`verlinkt`), „am Vortag kochen“ (`vortag`), beides auch in Prüfer, Begründung und Auswegen; längere Anläufe in der gründlichen Suche. Noch ohne Oberfläche | PR #3931 (offen, noch nicht gemergt; Branch `claude/tender-lovelace-eu6dxk`) |
 | Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | offen |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
@@ -640,6 +651,29 @@ und der Plan ohne Netz lesbar bleibt.
 - `App.js` reicht `MenuDetail` jetzt den laufenden Stand des Menüs statt der Kopie vom Öffnen. Sonst wären gespeicherte
   Uhrzeiten nach „Rezept öffnen und zurück“ verschwunden; die Weinbegleitung war davon ebenso betroffen.
 
+### Umsetzungsnotiz PR 2 (22.12.2026)
+
+- **Verlinkte Rezepte:** Die Wartezeit („hält 90 Minuten“) gilt bis zum letzten Gericht, das sie braucht. Den Wechsel der
+  Ofentemperatur und „ein Griff“ rechnet der Planer zwischen zwei Rezepten wie zwischen zwei Gerichten, weil keins von
+  beiden ihn vorgibt. Ein Konflikt nennt sie nur, wenn es ohne sie aufginge, und jedes nur einmal.
+- **Am Vortag kochen, Testmenü Wild:** Mit Rotkohl und Crème Brûlée am Vortag sinkt die Handarbeit am Tag des Essens von 164 auf
+  113 Minuten, der erste Handgriff rückt von 15:46 auf 17:31 Uhr.
+- **Pizza-Abend in Runden mit Teig, Sauce und Sirup:** geht auf, Teig am Vorabend um 19:58. Ab 9 Uhr am selben Tag nicht, als
+  Grund nennt der Planer den Teig (20 Stunden im Kühlschrank) und als Ausweg den früheren Anfang. Die Zeiten der drei
+  verlinkten Rezepte sind angenommen, kein bestätigter Ablauf.
+- **Aufwärmen:** Geht Vorgekochtes ohne eigenen Schritt vom Herd oder aus dem Ofen auf den Tisch, trägt der Hinweis
+  `kalt_stellen` das Kennzeichen `aufwaermen`. Zeit dafür plant der Planer nicht, sie steht nicht im Profil. Bei einem Kuchen,
+  der kalt serviert wird, ist das Kennzeichen falsch; der Text (PR 3) muss das offenlassen.
+- **Auswege:** neu `am_selben_tag` (nimmt „am Vortag kochen“ zurück, steht vorn), `vorher` auch für verlinkte Rezepte.
+- **Suche nachgebessert:** Das volle Festmenü zu zweit mit Tatar, Karamell und Sirup blieb ohne Urteil, obwohl es einen Plan
+  gibt. Die gründliche Suche hängt jetzt fünf längere Anläufe an. Von 40 Abwandlungen blieben vorher 20 ohne Urteil, jetzt keine.
+- **Gegenrechnung ohne exakten Löser:** Rund 1.600 Zufallsmenüs einmal mit verlinkten Rezepten, einmal mit denselben Schritten
+  fest im Gericht eingebaut, stets dasselbe Urteil. Zwölf absichtlich eingebaute Fehler finden die Tests alle.
+- **Massenlauf:** 8.000 frische Zufallsmenüs mit verlinkten Rezepten und Vortag, 1.726 Pläne, keiner ungültig, 1 Menü ohne Urteil.
+  2.404 Auswege, jeder nachgerechnet. 8.040 Menüs ohne verlinkte Rezepte: Ergebnis genau wie vor diesem PR.
+- **Laufzeit** nur in Node ohne Bremse gemessen: Zufallsmenüs höchstens 0,2 Sekunden, volles Festmenü zu zweit 0,18 ohne und
+  0,29 mit verlinkten Rezepten. Auf einem älteren Handy also grob das Sechsfache. Mit PR 3 im Browser nachmessen.
+
 ### Offen (Paket 10)
 
 1. **`startTime` am Event ist oft nicht gemeint:** Neue Events bekommen als Vorgabe die aktuelle volle Stunde. Wer sie nicht
@@ -647,3 +681,11 @@ und der Plan ohne Netz lesbar bleibt.
 2. **Auswege in der Vergangenheit** („früher anfangen ab 15:46“, obwohl es 17:00 Uhr ist) filtert `findeAuswege` nicht; das muss
    die Ansicht tun (PR 4).
 3. **Ablaufprofile der Wildmenü-Gerichte** vor PR 3 bestätigen (Rest aus Paket 6), sonst rechnet der erste Plan mit Schätzungen.
+4. **24 Stunden sind für „am Vortag kochen“ knapp** (Entscheidung des Eigentümers offen): Essen um 20 Uhr heißt, der Rotkohl
+   darf erst ab etwa 20 Uhr am Vortag fertig sein. Vorkochen am Nachmittag und ein Dessert nach 22 Uhr gehen damit nicht.
+   Mit 36 Stunden ginge beides (nachgerechnet). Es ist eine Zahl, `vorherMinuten` in `regeln.js`.
+5. **Dasselbe Rezept als Gericht und verlinkt** (die Sauce steht auch einzeln im Menü) rechnet der Planer zweimal.
+6. **Portionen verlinkter Rezepte** gibt der Aufrufer vor (PR 3), wie `linkedPortionCounts` in `MenuDetail.js`.
+7. **Auswege beim vollen Festmenü mit verlinkten Rezepten:** Die kurze Suche findet keinen, obwohl „zu zweit und Hauptgang eine
+   Stunde später“ aufgeht. Mit PR 4 das Budget in `auswege.js` erhöhen und messen.
+8. **Nicht jedes Rezept lohnt den Vortag:** Welches der Planer vorschlägt (Vergleich zweier Pläne), kommt mit PR 4.

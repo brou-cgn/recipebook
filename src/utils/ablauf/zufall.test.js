@@ -5,7 +5,7 @@
 import { findeAuswege } from './auswege';
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
-import { zufallsmenue } from './__fixtures__/zufallsmenue';
+import { eingebaut, mitVerlinkten, zufallsmenue } from './__fixtures__/zufallsmenue';
 
 const MENUES = 1000;
 
@@ -50,4 +50,44 @@ it('bietet bei zufälligen Absagen nur Auswege an, mit denen der Plan aufgeht', 
     }
   }
   expect(zahl.mitAusweg).toBeGreaterThan(120);
+}, 60000);
+
+it('plant auch mit verlinkten Rezepten und „am Vortag kochen“ nie ungültig', () => {
+  const zahl = { plan: 0, absage: 0, ohneUrteil: 0, amVortag: 0 };
+  for (let nummer = 1; nummer <= 500; nummer++) {
+    const menue = mitVerlinkten(nummer);
+    const plan = planeAblauf(menue);
+    if (!plan.ok) {
+      if (plan.fehler || plan.verstoesse) throw new Error(`Menü ${nummer}: ${JSON.stringify(plan)}`);
+      if (!plan.bewiesen) zahl.ohneUrteil++;
+      else {
+        zahl.absage++;
+        if (plan.konflikte.length === 0) throw new Error(`Menü ${nummer}: Absage ohne Begründung`);
+      }
+      continue;
+    }
+    zahl.plan++;
+    if (menue.gaenge.some(({ gerichte }) => gerichte.some(({ vortag }) => vortag))) zahl.amVortag++;
+    const verstoesse = pruefePlan({ ...menue, zeilen: plan.zeilen, hinweise: plan.hinweise });
+    if (verstoesse.length > 0) throw new Error(`Menü ${nummer}: ${JSON.stringify(verstoesse)}`);
+  }
+  expect(zahl.plan).toBeGreaterThan(50);
+  expect(zahl.absage).toBeGreaterThan(50);
+  expect(zahl.amVortag).toBeGreaterThan(20);
+  expect(zahl.ohneUrteil).toBeLessThanOrEqual(10);
+}, 60000);
+
+it('kommt zum selben Urteil, ob ein Rezept verlinkt oder fest eingebaut ist', () => {
+  const zahl = { plan: 0, absage: 0 };
+  for (let nummer = 1; nummer <= 400; nummer++) {
+    const menue = mitVerlinkten(nummer, { vortag: false });
+    const zusammen = eingebaut(menue);
+    if (!zusammen) continue;
+    const [a, b] = [menue, zusammen].map((eingabe) => planeAblauf({ ...eingabe, regeln: { ...eingabe.regeln, pufferAnteil: 0 } }));
+    if ([a, b].some((plan) => !plan.ok && !plan.bewiesen)) continue;
+    if (a.ok !== b.ok) throw new Error(`Menü ${nummer}: verlinkt ${a.ok}, eingebaut ${b.ok}`);
+    zahl[a.ok ? 'plan' : 'absage']++;
+  }
+  expect(zahl.plan).toBeGreaterThan(20);
+  expect(zahl.absage).toBeGreaterThan(20);
 }, 60000);
