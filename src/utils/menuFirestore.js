@@ -199,6 +199,17 @@ export const saveMenuGangZeiten = async (menuId, gangZeiten) => {
 };
 
 /**
+ * Ablauf des Abends als Momentaufnahme speichern (Abendplaner Paket 10, Aufbau: erstellePlan in
+ * src/utils/ablauf/menuePlan.js). Schreibt nur das Feld `ablauf`, sonst wie saveMenuGangZeiten.
+ * @param {string} menuId
+ * @param {Object} ablauf
+ * @returns {Promise<void>}
+ */
+export const saveMenuAblauf = async (menuId, ablauf) => {
+  await updateDoc(doc(db, 'menus', menuId), { ablauf });
+};
+
+/**
  * Delete a menu from Firestore
  * @param {string} menuId - ID of the menu to delete
  * @returns {Promise<void>}

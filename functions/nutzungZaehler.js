@@ -8,9 +8,11 @@
  * Mitglieder aktiv waren); gespeichert wird allein die Zahl. pruefeZaehler lässt vor jedem
  * Schreiben nur die Felder aus ZAEHLER_SCHEMA mit ganzen Zahlen ab 0 durch.
  *
- * Zähler (Version 1):
+ * Zähler (Version 2):
  *   menues        neu (am Tag angelegt), davon fuerSpaeter (Menüdatum nach dem Anlegetag; das
  *                 Formular setzt sonst das heutige Datum ein), mitEvent, abDreiGerichten
+ *   ablaeufe      gerechnet (seit Version 2: wie oft am Tag der Ablauf eines Menüs gerechnet wurde, Paket 10;
+ *                 Untergrenze: Ein gelöschtes Menü nimmt seine Zahl mit, ein Tag vor Version 2 hat keine)
  *   abende        geplant (Menüs mit Datum = Tag und mindestens drei Gerichten), gekocht (davon
  *                 mindestens ein Gericht mit Kochtagebuch-Eintrag für den Tag), gerichteGeplant,
  *                 gerichteGekocht
@@ -44,7 +46,8 @@
 const {berlinDate, startOfBerlinDay} = require('./callLogConsolidation');
 const {PLATTFORMEN, erkenneLink} = require('./shared/linkQuelle');
 
-const VERSION = 1;
+// 2 seit PR 3 von Paket 10 (22.12.2026): Gruppe ablaeufe.
+const VERSION = 2;
 const SAMMLUNG = 'nutzungTage';
 // So viele Tage vor heute rechnet ein Lauf (neu).
 const TAGE_NEU_RECHNEN = 7;
@@ -54,6 +57,9 @@ const PERSONEN_FENSTER = 7;
 const GERICHTE_FUER_ABEND = 3;
 // Höchstzahl Dokumente je Abfrage. Wird sie erreicht, bricht der Lauf ab (zu wenig gezählt).
 const MAX_DOKUMENTE = 5000;
+// `ablauf.rechenTage` schreibt die App. Mehr Rechnungen je Menü und Tag zählen nicht, damit ein Fehler dort die Summe
+// nicht sprengt.
+const RECHNUNGEN_JE_MENUE = 50;
 // Firestore erlaubt höchstens 30 Werte in einer in-Abfrage.
 const IN_GRENZE = 30;
 
@@ -67,6 +73,7 @@ const nullen = (felder) => Object.fromEntries(felder.map((feld) => [feld, 0]));
 function leererTag() {
   return {
     menues: nullen(['neu', 'fuerSpaeter', 'mitEvent', 'abDreiGerichten']),
+    ablaeufe: nullen(['gerechnet']),
     abende: nullen(['geplant', 'gekocht', 'gerichteGeplant', 'gerichteGekocht']),
     kochtagebuch: nullen(['neu']),
     events: nullen(['neu', 'amTag', 'mitMenue']),
@@ -203,7 +210,7 @@ async function sammleRohdaten(db, tage) {
   const menueFelder = ['authorId', 'menuDate', 'eventId', 'sections', 'recipeIds', 'createdAt'];
 
   const [menuesAngelegt, menuesAmTag, kochtermine, kochtagebuch, eventsAmTag, eventsAngelegt,
-    rezepteZeit, rezepteText, fehler, kiZaehler, appAufrufe] = await Promise.all([
+    rezepteZeit, rezepteText, fehler, kiZaehler, appAufrufe, ablaeufe] = await Promise.all([
     lese(zeitraum('menus', 'createdAt', personenBeginn, ende).select(...menueFelder), 'menus.createdAt'),
     lese(db.collection('menus').where('menuDate', '>=', ersterTag).where('menuDate', '<=', letzterTag)
         .select(...menueFelder), 'menus.menuDate'),
@@ -224,6 +231,9 @@ async function sammleRohdaten(db, tage) {
         .select('date', 'count'), 'aiScanLimits.date'),
     lese(zeitraum('appCalls', 'timestamp', personenBeginn, ende).select('userId', 'isGuest', 'timestamp'),
         'appCalls.timestamp'),
+    // Der letzte Lauf entscheidet nur, ob das Menü gelesen wird; gezählt wird nach rechenTage.
+    lese(db.collection('menus').where('ablauf.berechnetAm', '>=', beginn.getTime()).select('ablauf.rechenTage'),
+        'menus.ablauf.berechnetAm'),
   ]);
 
   // Events liegen unter users/{uid}/events; der Eigentümer steht nur im Pfad.
@@ -255,6 +265,7 @@ async function sammleRohdaten(db, tage) {
     importFehler: fehler.map((doc) => doc.data()),
     kiZaehler: kiZaehler.map((doc) => doc.data()),
     appAufrufe: appAufrufe.map((doc) => doc.data()),
+    rechenTage: ablaeufe.map((doc) => (doc.data().ablauf || {}).rechenTage),
   };
 }
 
@@ -287,6 +298,16 @@ function berechneTage(roh, tage) {
     if (menue.fuerSpaeter) zaehler.menues.fuerSpaeter += 1;
     if (menue.mitEvent) zaehler.menues.mitEvent += 1;
     if (menue.gerichte >= GERICHTE_FUER_ABEND) zaehler.menues.abDreiGerichten += 1;
+  });
+
+  // Abläufe: Die App führt am Menü Buch, wie oft an welchem Tag gerechnet wurde (rechenTageMit in menuePlan.js).
+  (roh.rechenTage || []).filter(istPlainObject).forEach((rechenTage) => {
+    tage.forEach((tag) => {
+      const anzahl = Object.prototype.hasOwnProperty.call(rechenTage, tag) ? rechenTage[tag] : 0;
+      if (Number.isSafeInteger(anzahl) && anzahl > 0) {
+        zaehlerVon(tag).ablaeufe.gerechnet += Math.min(anzahl, RECHNUNGEN_JE_MENUE);
+      }
+    });
   });
 
   // Abende: Menüs mit Datum = Tag und mindestens drei Gerichten; gekocht laut Kochtagebuch.
@@ -429,7 +450,7 @@ function formatiereZusammenfassung({tage, zaehler}) {
   const tag = tage[tage.length - 1];
   const z = zaehler.get(tag);
   return `${tage.length} Tage gerechnet (${tage[0]} bis ${tag}); ${tag}: ` +
-    `Menüs ${z.menues.neu} (für später ${z.menues.fuerSpaeter}), Abende ${z.abende.geplant} ` +
+    `Menüs ${z.menues.neu} (für später ${z.menues.fuerSpaeter}), Abläufe ${z.ablaeufe.gerechnet}, Abende ${z.abende.geplant} ` +
     `(gekocht ${z.abende.gekocht}), Kochtagebuch ${z.kochtagebuch.neu}, Rezepte ${z.rezepte.neu}, ` +
     `KI ${z.ki.scanAufrufe}, aktiv 7 Tage ${z.personen.aktiv7Tage}`;
 }

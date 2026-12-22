@@ -35,6 +35,9 @@ import useMenueWeinbegleitung from '../hooks/useMenueWeinbegleitung';
 import { WeinbegleitungUebersicht, WeinbegleitungGang } from './Weinbegleitung';
 import { weinIconsAus } from '../utils/weinbegleitung/anzeige';
 import { GangZeit, GangZeitenFestlegen, GangZeitenSheet } from './GangZeiten';
+import MenueAblauf, { MenueAblaufKnopf } from './MenueAblauf';
+import useMenueAblauf from '../hooks/useMenueAblauf';
+import { gaengeMitUhrzeit, hatAlleUhrzeiten } from '../utils/ablauf/gangZeiten';
 import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereDatum, formatiereZahl } from '../i18n/format';
 import { STANDARD_SPRACHE } from '../i18n/sprachen';
@@ -125,6 +128,9 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const [portionCounts, setPortionCounts] = useState(menuePortionen);
   const [zeigeGangZeiten, setZeigeGangZeiten] = useState(false);
   const [gangZeitenFehler, setGangZeitenFehler] = useState(null);
+  const [zeigeAblauf, setZeigeAblauf] = useState(false);
+  // „Ablauf planen“ ohne Uhrzeiten fragt erst nach ihnen und plant nach dem Speichern weiter
+  const planenNachZeitenRef = useRef(false);
   const [linkedPortionCounts, setLinkedPortionCounts] = useState({});
   const [conversionTable, setConversionTable] = useState([]);
   const missingSavedRef = useRef(false);
@@ -463,7 +469,12 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   // Sofort anzeigen und nicht auf den Server warten: Ohne Netz bliebe das Speichern sonst hängen
   const handleGangZeitenSpeichern = (gangZeiten) => {
     const vorher = menu.gangZeiten;
-    setZeigeGangZeiten(false);
+    const geaendert = JSON.stringify(vorher ?? null) !== JSON.stringify(gangZeiten ?? null);
+    if ((planenNachZeitenRef.current || (zeigeAblauf && geaendert)) && hatAlleUhrzeiten({ ...menu, gangZeiten })) {
+      setZeigeAblauf(true);
+      rechner.planen({ menue: { ...menueFuerAblauf, gangZeiten } });
+    }
+    schliesseGangZeiten();
     setGangZeitenFehler(null);
     setMenu((bisher) => ({ ...bisher, gangZeiten: gangZeiten ?? undefined }));
     saveMenuGangZeiten(menu.id, gangZeiten).catch((error) => {
@@ -570,6 +581,38 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
       .filter((section) => section.name?.toLowerCase() === DRINKS_SECTION_NAME.toLowerCase())
       .flatMap((section) => resolveManualDrinks(section.drinkIds)),
   ], [eventDrinks, freigabeEventWeine, displaySections, resolveManualDrinks]);
+
+  // Ablauf des Abends (Abendplaner Paket 10): Gäste und die Freigabe-Seite sehen nur die Uhrzeiten. Portionen und Plan
+  // kommen aus dem laufenden Stand, das Menü hier ist eine Kopie (siehe gangZeitenKey).
+  const canEdit = canEditMenu(currentUser, menu);
+  const darfZeitenAendern = canEdit && !isSharedView && canEditRecipes(currentUser);
+  const ablaufSichtbar = !isSharedView && Boolean(currentUser) && !currentUser.isGuest;
+  const menueFuerAblauf = useMemo(
+    () => ({ ...menu, portionCounts: initialMenu.portionCounts, ablauf: ablaufSichtbar ? initialMenu.ablauf : undefined }),
+    [menu, initialMenu.portionCounts, initialMenu.ablauf, ablaufSichtbar]
+  );
+  const darfPlanen = ablaufSichtbar && darfZeitenAendern && gaengeMitUhrzeit(menu).length > 0;
+  const rechner = useMenueAblauf({ menu: menueFuerAblauf, recipes, darfPlanen, offenAnsicht: zeigeAblauf });
+  // Ohne Uhrzeit für jeden Gang geht es nicht: erst danach fragen, nach dem Speichern wird gerechnet
+  const planeOderFrageZeiten = (optionen) => {
+    if (hatAlleUhrzeiten(menu)) {
+      rechner.planen(optionen);
+      return true;
+    }
+    planenNachZeitenRef.current = true;
+    setZeigeGangZeiten(true);
+    return false;
+  };
+  const ablauf = { ...rechner, planen: planeOderFrageZeiten };
+
+  const oeffneAblauf = () => {
+    if (ablauf.plan || planeOderFrageZeiten()) setZeigeAblauf(true);
+  };
+
+  const schliesseGangZeiten = () => {
+    planenNachZeitenRef.current = false;
+    setZeigeGangZeiten(false);
+  };
 
   // Weinbegleitung (Variante B): Zusammenfassung vor den Gängen, Weinzeile je Gang
   const wein = useMenueWeinbegleitung({ menu, recipes, currentUser, isSharedView, getraenke: menuGetraenke });
@@ -699,8 +742,6 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     return zeilen;
   };
 
-  const canEdit = canEditMenu(currentUser, menu);
-  const darfZeitenAendern = canEdit && !isSharedView && canEditRecipes(currentUser);
   const showHeaderButtons = !isMobileOrTablet && (
     (canEdit && onEdit) ||
     (menu.privat && canEdit && onPublish) ||
@@ -875,7 +916,10 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           <p className="menu-description menu-guests-text">{menuGuestsText}</p>
         )}
 
-        <GangZeitenFestlegen menu={menu} darfBearbeiten={darfZeitenAendern} onOeffnen={() => setZeigeGangZeiten(true)} />
+        <div className="menue-ablauf-leiste">
+          {ablaufSichtbar && <MenueAblaufKnopf ablauf={ablauf} darfPlanen={darfPlanen} onOeffnen={oeffneAblauf} />}
+          <GangZeitenFestlegen menu={menu} darfBearbeiten={darfZeitenAendern} onOeffnen={() => setZeigeGangZeiten(true)} />
+        </div>
         {gangZeitenFehler && <p className="gang-zeiten-fehler" role="alert">{gangZeitenFehler}</p>}
 
         <WeinbegleitungUebersicht wein={wein} icons={weinIcons} />
@@ -1043,12 +1087,24 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           onCancel={() => setShowDeleteConfirm(false)}
         />
       )}
+      {zeigeAblauf && (
+        <MenueAblauf
+          menu={menu}
+          recipes={recipes}
+          ablauf={ablauf}
+          darfPlanen={darfPlanen}
+          schmal={isMobileOrTablet}
+          verdeckt={zeigeGangZeiten}
+          onZeiten={() => setZeigeGangZeiten(true)}
+          onClose={() => setZeigeAblauf(false)}
+        />
+      )}
       {zeigeGangZeiten && (
         <GangZeitenSheet
           menu={menu}
           event={linkedEvent}
           onSpeichern={handleGangZeitenSpeichern}
-          onClose={() => setZeigeGangZeiten(false)}
+          onClose={schliesseGangZeiten}
         />
       )}
       {showShoppingListModal && (

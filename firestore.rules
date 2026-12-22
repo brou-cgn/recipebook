@@ -305,9 +305,18 @@ service cloud.firestore {
         let zeiten = request.resource.data.get('gangZeiten', []);
         return zeiten is list && zeiten.size() <= 50;
       }
-      allow create: if isEditOrAdmin() && !setsTextUebersetzung() && gangZeitenGueltig()
+      // Gerechneter Ablauf des Abends (Paket 10, erstellePlan in src/utils/ablauf/menuePlan.js), ebenfalls nicht in
+      // aendertFremdesMenue. Den Inhalt rechnet die App; hier nur Form und Größe. Ein altes Menü ohne `ablauf` ist gültig.
+      function ablaufGueltig() {
+        let ablauf = request.resource.data.get('ablauf', null);
+        return ablauf == null
+          || (ablauf is map && ablauf.get('berechnetAm', null) is number
+              && ablauf.get('rechenTage', null) is map && ablauf.rechenTage.size() <= 20
+              && ablauf.get('zeilen', null) is list && ablauf.zeilen.size() <= 1000);
+      }
+      allow create: if isEditOrAdmin() && !setsTextUebersetzung() && gangZeitenGueltig() && ablaufGueltig()
                     && (isAdmin() || request.resource.data.get('authorId', null) == request.auth.uid);
-      allow update: if isEditOrAdmin() && !changesTextUebersetzung() && gangZeitenGueltig()
+      allow update: if isEditOrAdmin() && !changesTextUebersetzung() && gangZeitenGueltig() && ablaufGueltig()
                     && (isAdmin()
                         || (menueAutor() == request.auth.uid && !geaenderteMenueFelder().hasAny(['authorId']))
                         || aendertFremdesMenue());

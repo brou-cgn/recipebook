@@ -13,6 +13,7 @@
  * - yaml wird auf seinen CommonJS-Build gelenkt: jest-environment-jsdom löst
  *   package-"exports" mit der Bedingung "browser" auf und fände sonst einen
  *   reinen ESM-Build, den Jest nicht laden kann.
+ * - Web Worker (`?worker`) werden zu einem Ersatz, der beim Start scheitert.
  * - Snapshot-Format wie unter Jest 27, damit vorhandene Snapshots gültig bleiben.
  * - Babel nur für Jest (configFile: false): der Vite-Build braucht kein Babel.
  *
@@ -51,6 +52,7 @@ module.exports = {
   moduleNameMapper: {
     '^.+\\.module\\.css$': 'identity-obj-proxy',
     '^yaml$': '<rootDir>/node_modules/yaml/dist/index.js',
+    '\\?worker$': '<rootDir>/config/jest/workerStub.js',
   },
   moduleFileExtensions: ['js', 'jsx', 'mjs', 'cjs', 'json', 'node'],
   resetMocks: true,
