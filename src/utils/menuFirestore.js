@@ -186,6 +186,19 @@ export const saveMenuWeinbegleitung = async (menuId, snapshot) => {
 };
 
 /**
+ * Uhrzeit je Gang speichern (Abendplaner Paket 10, src/utils/ablauf/gangZeiten.js). Schreibt nur das Feld
+ * `gangZeiten`; `updatedAt` bleibt wie bei der Weinbegleitung. Rules: nur Autor und Admin.
+ * Ohne Netz bleibt das Promise offen, bis die Verbindung wieder da ist; der lokale Stand gilt sofort.
+ * @param {string} menuId
+ * @param {Array<{sektionName: string, beginn: number}>|null} gangZeiten - null entfernt das Feld
+ * @returns {Promise<void>}
+ */
+export const saveMenuGangZeiten = async (menuId, gangZeiten) => {
+  const menuRef = doc(db, 'menus', menuId);
+  await updateDoc(menuRef, { gangZeiten: gangZeiten ?? deleteField() });
+};
+
+/**
  * Delete a menu from Firestore
  * @param {string} menuId - ID of the menu to delete
  * @returns {Promise<void>}

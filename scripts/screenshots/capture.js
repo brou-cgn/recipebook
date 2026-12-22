@@ -1237,6 +1237,37 @@ const SCREENS = [
       }
     },
   })),
+  // Uhrzeit je Gang (Abendplaner Paket 10): der Vorschlag aus dem verknüpften Event (Ankunft 19:00 Uhr) im Sheet,
+  // danach das Menü mit gespeicherten Uhrzeiten
+  ...['menue-uhrzeiten-festlegen', 'menue-uhrzeiten'].map((name) => ({
+    name,
+    fullPage: name === 'menue-uhrzeiten',
+    run: async (page, shot) => {
+      const event = `users/${await accountUid()}/events/event-uhrzeiten`;
+      try {
+        await setDoc(event, {
+          eventName: 'Sonntagsessen', date: '2026-07-04', startTime: '19:00', durationHours: 5, eventType: 'dinner',
+          status: 'berechnet', guests: { adults: 6, children: 0 }, berechnung: { ergebnis: [] },
+          ownerId: await accountUid(), createdAt: SEED_NOW.toISOString(),
+        });
+        await patchDoc('menus/menu-sonntag', { eventId: 'event-uhrzeiten', eventOwnerId: await accountUid() });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Sonntagsessen', { exact: true }).first().click();
+        await page.getByRole('button', { name: 'Uhrzeiten festlegen' }).click();
+        await page.getByText(/Vorschlag aus dem Event/).waitFor();
+        await pause(page, 700);
+        if (name === 'menue-uhrzeiten') {
+          await page.getByRole('button', { name: 'Speichern' }).click();
+          await page.locator('.gang-zeit').first().waitFor();
+          await pause(page, 700);
+        }
+        await shot();
+      } finally {
+        await patchDoc('menus/menu-sonntag', { gangZeiten: undefined, eventId: undefined, eventOwnerId: undefined });
+        await deleteDoc(event);
+      }
+    },
+  })),
   // Menü mit einem verknüpften Event, das dem Betrachter nicht gehört: Lesen dürfen es laut firestore.rules nur
   // der Besitzer und Admins. Das Testkonto ist dafür vorübergehend Bearbeiter (edit) statt Admin, das Event gehört
   // einem anderen Konto. Früher stand im Abschnitt „Drinks“ endlos „Getränke werden geladen …“ statt des

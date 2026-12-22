@@ -16,7 +16,8 @@ Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Pa
 Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: Puffer, Auswege, zwei Testmenüs,
 PR #3926 gemergt; Paket 6, PR 4: Testsatz festgelegt (15 Rezepte aus zwei Menüs und der gekürzte Rehrücken), PR #3925
 gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927
-gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 (offen, noch nicht gemergt)).
+gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 gemergt; Paket 10, PR 1: Uhrzeit je Gang:
+PR #3929 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -528,7 +529,7 @@ nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, mus
 |---|---|---|
 | Paket 7, PR 1 | `src/utils/ablauf/` (Regeln, Modell, Suche, Begründung, Planer, Prüfer, Testmenü Wild), `src/utils/ablaufprofil/sicherheit.js` mit Vergleich in `konsistenz.test.js`, Tests | PR #3924 gemergt (6ec8e19), Deploy-Lauf 2287 erfolgreich |
 | Paket 7, PR 2 | Puffer (`gibPuffer` in `planer.js`), „vorher zubereiten“ (`vorher` am Gericht), Auswege (`auswege.js`, Einstieg `findeAuswege`), zwei weitere Testmenüs | PR #3926 gemergt 22.12.2026 (Merge 0bcafde), Deploy-Lauf 2288 erfolgreich |
-| Paket 7, PR 3 | Grill und Pizzaofen als eigene Geräte in Regeln, Suche, Begründung und Prüfer; Testmenüs Lachs und Pizza darauf umgestellt; Zufallsmenüs mit Grill- und Pizzagerichten; baut auf PR #3927 auf | PR #3928 (offen, noch nicht gemergt; Branch `claude/planer-grill-pizzaofen`) |
+| Paket 7, PR 3 | Grill und Pizzaofen als eigene Geräte in Regeln, Suche, Begründung und Prüfer; Testmenüs Lachs und Pizza darauf umgestellt; Zufallsmenüs mit Grill- und Pizzagerichten; baut auf PR #3927 auf | PR #3928 gemergt 22.12.2026 (Merge e6fa7c6), Deploy-Lauf 2291 erfolgreich |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
 
@@ -595,3 +596,54 @@ nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, mus
    aus den Rezepten abgeleitet, die Uhrzeiten angenommen.
 5. **Verlinkte Rezepte** sind nur ein Hinweis („muss bis … fertig sein“), sie stehen nicht im Plan.
 6. **Nicht im Modell:** zweites Blech bei mehr Portionen, Warmhalten bei 60 °C, mehrere Öfen.
+
+## Paket 10: Ablauf im Menü
+
+**Ziel:** Menü öffnen, Uhrzeit eingeben, mit einem Knopf den Ablauf für den ganzen Abend bekommen, Getränke inklusive.
+
+**Grenzen:** Anzeigen löst nie einen KI-Aufruf aus. Fehlende Ablaufprofile werden erst geschätzt, wenn der Nutzer es antippt.
+
+**Fertig, wenn** der Weg vom Menü zum Ablauf höchstens drei Tipps braucht, eine Rezeptänderung den Plan als veraltet zeigt
+und der Plan ohne Netz lesbar bleibt.
+
+### Entschieden (Paket 10)
+
+| Thema | Entscheidung |
+|---|---|
+| Ansicht (22.12.2026, Eigentümer: „Entwurf B“) | „Als Nächstes“, https://claude.ai/artifact/XRhfTB65sEePDiNhw3HmPD. Abhaken und „Kochmodus starten“ aus dem Entwurf gehören zu Paket 11, „hast du immer da“ zu Paket 8. |
+| Verlinkte Rezepte (22.12.2026, Eigentümer: „mit in den Plan“) | Pizzateig, Fond und Ähnliches stehen mit eigenen Schritten im Plan, einmal gerechnet, auch wenn mehrere Gerichte sie brauchen. Ihre Zeit kommt aus ihrem eigenen Profil (Entscheidung zu Schema 2 bleibt). |
+| Am Vortag kochen (22.12.2026, Eigentümer: „jetzt“) | Kein späteres Vorhaben: Der Planer lernt es in PR 2, der Vorschlag zum Antippen kommt mit den Auswegen. |
+| Gäste (22.12.2026, Eigentümer: „nur die Uhrzeiten“) | Gäste und Freigabelinks sehen die Uhrzeit je Gang, nicht den Plan. `getSharedMenuByShareId` gibt das ganze Menüdokument zurück, der Plan muss dort serverseitig heraus, sobald es ihn gibt (PR 3). |
+| Personen (22.12.2026, Eigentümer) | Schalter allein oder zu zweit, Vorgabe allein. |
+| Bundesland (22.12.2026, Eigentümer: „an das Nutzerprofil, pflege ich nach“) | Für Feiertage bei „Einkaufen bis“. Kommt mit PR 5. |
+| Uhrzeiten am Menü (Festlegung Phase 1) | `menus/{id}.gangZeiten: [{ sektionName, beginn }]`, `beginn` in Minuten seit Mitternacht am Tag des Essens wie im Planer (nach Mitternacht über 1440). Nicht in `sections`: Die schreibt auch der Eigentümer eines verknüpften Events, und immer als Ganzes. Zuordnung über den Namen des Gangs, der im Menü eindeutig ist; Umsortieren behält die Uhrzeit. |
+| Vorschlag aus dem Event (Auftrag) | Ankunft (`startTime`) plus 30 Minuten, dann 45 Minuten je Gang. Er erscheint nur in der Eingabe und wird erst mit „Speichern“ übernommen. Ändert sich das Event danach, bleiben die Uhrzeiten; ein Knopf übernimmt die neuen. |
+| Welche Gänge | Abschnitte mit mindestens einem Rezept, ohne „Drinks“. Alte Menüs ohne Abschnitte haben einen Gang. |
+
+### Stand Paket 10
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket 10, PR 1 | Uhrzeit je Gang (`src/utils/ablauf/gangZeiten.js`, `src/components/GangZeiten.js`), Vorschlag aus dem Event, Firestore-Regel für `gangZeiten`; Uhrzeiten auch für Leser und Gäste | PR #3929 (offen, noch nicht gemergt; Branch `claude/tender-lovelace-eu6dxk`) |
+| Paket 10, PR 2 | Planer: verlinkte Rezepte mit eigenen Schritten, „am Vortag kochen“ | offen |
+| Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | offen |
+| Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
+| Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
+| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers am Gerät | offen |
+
+### Umsetzungsnotiz PR 1 (22.12.2026)
+
+- Verschiebt man einen Gang, rücken die späteren um denselben Abstand mit, die früheren nicht. Ein Gang vor dem vorigen
+  ist erlaubt und bekommt einen Hinweis; liegt er mehr als zwölf Stunden davor, gilt er als nach Mitternacht.
+- Gespeichert wird nur, wenn jeder Gang eine Uhrzeit hat oder keiner. Kommt später ein Gang dazu, steht dort „Uhrzeit fehlt“.
+- Die Uhrzeiten erscheinen sofort, auch ohne Netz; scheitert das Speichern, kommt der alte Stand mit einer Meldung zurück.
+- `App.js` reicht `MenuDetail` jetzt den laufenden Stand des Menüs statt der Kopie vom Öffnen. Sonst wären gespeicherte
+  Uhrzeiten nach „Rezept öffnen und zurück“ verschwunden; die Weinbegleitung war davon ebenso betroffen.
+
+### Offen (Paket 10)
+
+1. **`startTime` am Event ist oft nicht gemeint:** Neue Events bekommen als Vorgabe die aktuelle volle Stunde. Wer sie nicht
+   ändert, bekommt einen unsinnigen Vorschlag. Die Eingabe nennt deshalb die Ankunft, auf der er beruht.
+2. **Auswege in der Vergangenheit** („früher anfangen ab 15:46“, obwohl es 17:00 Uhr ist) filtert `findeAuswege` nicht; das muss
+   die Ansicht tun (PR 4).
+3. **Ablaufprofile der Wildmenü-Gerichte** vor PR 3 bestätigen (Rest aus Paket 6), sonst rechnet der erste Plan mit Schätzungen.

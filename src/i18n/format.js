@@ -42,3 +42,14 @@ export function formatiereAbstandInTagen(tage, sprache) {
   if (Math.abs(tage) < 60) return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(tage, 'day');
   return new Intl.RelativeTimeFormat(locale, { numeric: 'always' }).format(Math.round(tage / 30.44), 'month');
 }
+
+/**
+ * Uhrzeit ohne Zusatz („19:30“). Im Deutschen setzt der Text drumherum „Uhr“ dazu.
+ * @param {number} minuten - seit Mitternacht; über 1440 am Tag danach (1455 ist 0:15 Uhr)
+ * @param {string} sprache - 'de', 'en' oder 'fr'
+ * @returns {string} leer, wenn `minuten` keine endliche Zahl ist
+ */
+export function formatiereUhrzeit(minuten, sprache) {
+  if (typeof minuten !== 'number' || !Number.isFinite(minuten)) return '';
+  return formatiereDatum(new Date(2000, 0, 1, 0, minuten), sprache, { hour: '2-digit', minute: '2-digit' });
+}
