@@ -9,9 +9,9 @@ import './MenuDetail.css';
 import { getUserFavorites } from '../utils/userFavorites';
 import { getUserMenuFavorites } from '../utils/menuFavorites';
 import { groupRecipesBySections, applyItemOrder, DRINKS_SECTION_NAME, abschnittAnzeige } from '../utils/menuSections';
-import { canEditMenu, canDeleteMenu } from '../utils/userManagement';
+import { canEditMenu, canDeleteMenu, canEditRecipes } from '../utils/userManagement';
 import { isBase64Image } from '../utils/imageUtils';
-import { enableMenuSharing, disableMenuSharing, getSharedMenuWeine } from '../utils/menuFirestore';
+import { enableMenuSharing, disableMenuSharing, getSharedMenuWeine, saveMenuGangZeiten } from '../utils/menuFirestore';
 import { scaleIngredient, combineIngredients, convertIngredientUnits, isWaterIngredient } from '../utils/ingredientUtils';
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import { getDarkModePreference, getEffectiveIcon, getButtonIcons, getCustomLists, addMissingConversionEntries } from '../utils/customLists';
@@ -32,6 +32,7 @@ import useFadeOutClose from '../hooks/useFadeOutClose';
 import useMenueWeinbegleitung from '../hooks/useMenueWeinbegleitung';
 import { WeinbegleitungUebersicht, WeinbegleitungGang } from './Weinbegleitung';
 import { weinIconsAus } from '../utils/weinbegleitung/anzeige';
+import { GangZeit, GangZeitenFestlegen, GangZeitenSheet } from './GangZeiten';
 import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereDatum, formatiereZahl } from '../i18n/format';
 import { STANDARD_SPRACHE } from '../i18n/sprachen';
@@ -39,6 +40,7 @@ import festtafelTexte from '../i18n/texte/festtafel';
 import rezeptansichtTexte from '../i18n/texte/rezeptansicht';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import getraenkeTexte from '../i18n/texte/getraenke';
+import menueAblaufTexte from '../i18n/texte/menueAblauf';
 import { useMenueText } from '../hooks/useMenueEventText';
 
 const formatEventLiter = (value, sprache = STANDARD_SPRACHE) => {
@@ -83,6 +85,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const tAllgemein = useTexte(allgemeinTexte);
   // Namen vordefinierter Getränke in der geltenden Sprache (Mehrsprachigkeit PR 6k)
   const tGetraenke = useTexte(getraenkeTexte);
+  const tAblauf = useTexte(menueAblaufTexte);
   const { sprache } = useSprache();
   const zeigeTitel = useRezeptTitel();
   // Name und Beschreibung übersetzt (Mehrsprachigkeit PR 6u); auf Freigabe-Seiten ohne Anmeldung das Original
@@ -117,6 +120,8 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   useModalScrollLock(showPortionSelector);
   const [portionSelectorClosing, closePortionSelector] = useFadeOutClose(() => setShowPortionSelector(false));
   const [portionCounts, setPortionCounts] = useState(initialMenu.portionCounts || {});
+  const [zeigeGangZeiten, setZeigeGangZeiten] = useState(false);
+  const [gangZeitenFehler, setGangZeitenFehler] = useState(null);
   const [linkedPortionCounts, setLinkedPortionCounts] = useState({});
   const [conversionTable, setConversionTable] = useState([]);
   const missingSavedRef = useRef(false);
@@ -136,6 +141,14 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     start: handlePortionMinusPressStart,
     end: handlePortionMinusPressEnd,
   } = useLongPress();
+
+  // Uhrzeiten vom anderen Gerät: Das Menü liegt hier als Kopie, App.js reicht den laufenden Stand herein
+  const gangZeitenKey = JSON.stringify(initialMenu.gangZeiten ?? null);
+  useEffect(() => {
+    setMenu((bisher) => (JSON.stringify(bisher.gangZeiten ?? null) === gangZeitenKey
+      ? bisher
+      : { ...bisher, gangZeiten: JSON.parse(gangZeitenKey) ?? undefined }));
+  }, [gangZeitenKey]);
 
   // Load close button icon from settings
   useEffect(() => {
@@ -444,6 +457,19 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     }
   };
 
+  // Sofort anzeigen und nicht auf den Server warten: Ohne Netz bliebe das Speichern sonst hängen
+  const handleGangZeitenSpeichern = (gangZeiten) => {
+    const vorher = menu.gangZeiten;
+    setZeigeGangZeiten(false);
+    setGangZeitenFehler(null);
+    setMenu((bisher) => ({ ...bisher, gangZeiten: gangZeiten ?? undefined }));
+    saveMenuGangZeiten(menu.id, gangZeiten).catch((error) => {
+      console.error('Error saving course times:', error);
+      setMenu((bisher) => ({ ...bisher, gangZeiten: vorher }));
+      setGangZeitenFehler(tAblauf('fehlerSpeichern'));
+    });
+  };
+
   // Derive favorite status from favoriteMenuIds
   const isFavorite = favoriteMenuIds.includes(menu?.id);
 
@@ -665,6 +691,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   };
 
   const canEdit = canEditMenu(currentUser, menu);
+  const darfZeitenAendern = canEdit && !isSharedView && canEditRecipes(currentUser);
   const showHeaderButtons = !isMobileOrTablet && (
     (canEdit && onEdit) ||
     (menu.privat && canEdit && onPublish) ||
@@ -839,6 +866,9 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           <p className="menu-description menu-guests-text">{menuGuestsText}</p>
         )}
 
+        <GangZeitenFestlegen menu={menu} darfBearbeiten={darfZeitenAendern} onOeffnen={() => setZeigeGangZeiten(true)} />
+        {gangZeitenFehler && <p className="gang-zeiten-fehler" role="alert">{gangZeitenFehler}</p>}
+
         <WeinbegleitungUebersicht wein={wein} icons={weinIcons} />
 
         {displaySections.map((section, index) => {
@@ -895,6 +925,13 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
             <section key={index} className="menu-section">
               <div className="section-title-row">
                 <h2 className="section-title">{abschnittName}</h2>
+                <GangZeit
+                  menu={menu}
+                  sektionName={section.name}
+                  anzeigeName={abschnittName}
+                  darfBearbeiten={darfZeitenAendern}
+                  onOeffnen={() => setZeigeGangZeiten(true)}
+                />
                 {isDrinksSection && menu.eventId && menu.eventOwnerId === currentUser?.id && onOpenEvent && (
                   <button
                     className="open-event-button"
@@ -995,6 +1032,14 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           message={tAnsicht('loeschenFrage', { titel: menuName })}
           onConfirm={handleDeleteConfirmed}
           onCancel={() => setShowDeleteConfirm(false)}
+        />
+      )}
+      {zeigeGangZeiten && (
+        <GangZeitenSheet
+          menu={menu}
+          event={linkedEvent}
+          onSpeichern={handleGangZeitenSpeichern}
+          onClose={() => setZeigeGangZeiten(false)}
         />
       )}
       {showShoppingListModal && (

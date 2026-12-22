@@ -3082,8 +3082,10 @@ function App() {
         />
         ) : selectedMenu ? (
         // Menu detail view - shown regardless of currentView
+        // Laufender Stand statt der Kopie vom Öffnen: Sonst fehlt nach dem Weg über ein Rezept, was
+        // die Menüansicht selbst gespeichert hat (Uhrzeiten, Weinbegleitung)
         <MenuDetail
-          menu={selectedMenu}
+          menu={menus.find((menu) => menu.id === selectedMenu.id) || selectedMenu}
           recipes={recipes}
           onBack={handleBackToMenuList}
           onEdit={handleEditMenu}

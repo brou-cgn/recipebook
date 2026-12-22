@@ -1,4 +1,5 @@
-import { isValidGridImage, getMenuByShareId, getSharedMenuWeine, subscribeToMenus, getMenusByEventId, MAX_MENUES } from './menuFirestore';
+import { deleteField, updateDoc } from 'firebase/firestore';
+import { isValidGridImage, getMenuByShareId, getSharedMenuWeine, subscribeToMenus, getMenusByEventId, saveMenuGangZeiten, MAX_MENUES } from './menuFirestore';
 
 // Mock Firebase modules
 let mockAuth = { currentUser: { uid: 'user-1' } };
@@ -243,5 +244,19 @@ describe('menuFirestore - getMenusByEventId', () => {
       ['where', 'eventOwnerId', '==', 'u1'],
       ['limit', 50],
     ]);
+  });
+});
+
+describe('menuFirestore - saveMenuGangZeiten', () => {
+  it('schreibt nur die Uhrzeiten, updatedAt bleibt', async () => {
+    const gangZeiten = [{ sektionName: 'Vorspeise', beginn: 1170 }];
+    await saveMenuGangZeiten('m1', gangZeiten);
+    expect(updateDoc.mock.calls[0][1]).toEqual({ gangZeiten });
+  });
+
+  it('entfernt das Feld ohne Uhrzeiten', async () => {
+    deleteField.mockReturnValue('entfernt');
+    await saveMenuGangZeiten('m1', null);
+    expect(updateDoc.mock.calls[0][1]).toEqual({ gangZeiten: 'entfernt' });
   });
 });
