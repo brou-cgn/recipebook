@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useId } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
 import './PersonalDataPage.css';
 import Button from './Button';
 import AuswahlGruppe from './AuswahlGruppe';
 import { updateUserProfile, changePassword, saveFcmToken, setBackgroundUpdatesEnabled, setUserSprache } from '../utils/userManagement';
 import { ALARM_SOUNDS, getAlarmSoundPreference, saveAlarmSoundPreference, getDarkModeMode, saveDarkModePreference, applyDarkModePreference } from '../utils/customLists';
+import { wechsleFarbschema } from '../utils/farbwechsel';
 import { previewAlarmSound } from '../utils/alarmAudioUtils';
 import { requestNotificationPermission, getMessagingServiceWorkerVersion } from '../utils/pushNotifications';
 import { readPushLog, clearPushLog } from '../utils/pushTapHandoff';
@@ -85,6 +86,7 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
 
   const [alarmSoundKey, setAlarmSoundKey] = useState(() => getAlarmSoundPreference());
   const [darkMode, setDarkMode] = useState(getDarkModeMode);
+  const themaSchalterRef = useRef(null);
   // Welche Zeile aufgeklappt ist: 'inspiration' | 'alltag' | 'alarm' | null
   const [aufgeklappt, setAufgeklappt] = useState(null);
   const [listenFehler, setListenFehler] = useState(null);
@@ -123,9 +125,11 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
   }, [currentUser?.sprache]);
 
   const handleDarkModeSelect = (mode) => {
-    setDarkMode(mode);
-    saveDarkModePreference(mode);
-    applyDarkModePreference(mode);
+    wechsleFarbschema(mode, themaSchalterRef.current, () => {
+      setDarkMode(mode);
+      saveDarkModePreference(mode);
+      applyDarkModePreference(mode);
+    });
   };
 
   // Antippen wählt den Ton und spielt ihn an – auch den schon gewählten, zum Nachhören.
@@ -537,6 +541,8 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
           <div className="settings-row settings-row--stapel">
             <span className="settings-row-label" id={themaLabelId}>{t('erscheinungsbild')}</span>
             <AuswahlGruppe
+              ref={themaSchalterRef}
+              gleitend
               aria-labelledby={themaLabelId}
               optionen={themaOptionen}
               wert={darkMode}
@@ -547,6 +553,7 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
             <div className="settings-row settings-row--stapel">
               <span className="settings-row-label" id={spracheLabelId}>{t('sprache')}</span>
               <AuswahlGruppe
+                gleitend
                 aria-labelledby={spracheLabelId}
                 optionen={spracheOptionen}
                 wert={angezeigteSprache}

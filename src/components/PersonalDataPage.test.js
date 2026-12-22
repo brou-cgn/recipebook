@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import PersonalDataPage from './PersonalDataPage';
 import { updateUserProfile, changePassword, saveFcmToken, setUserSprache } from '../utils/userManagement';
 import { renderWithProviders } from '../test-utils';
@@ -445,6 +445,33 @@ describe('PersonalDataPage - Erscheinungsbild (Auswahl direkt in der Zeile)', ()
 
     fireEvent.keyDown(within(gruppe()).getByRole('radio', { name: 'Hell' }), { key: 'ArrowLeft' });
     expect(saveDarkModePreference).toHaveBeenLastCalledWith('auto');
+  });
+
+  test('der Farbwechsel läuft als Übergang vom Schalter aus, erst darin wechselt der Modus', () => {
+    const { applyDarkModePreference } = jest.requireMock('../utils/customLists');
+    const callbacks = [];
+    document.startViewTransition = jest.fn((callback) => {
+      callbacks.push(callback);
+      return { ready: Promise.resolve(), finished: new Promise(() => {}), skipTransition: jest.fn() };
+    });
+    try {
+      render(<PersonalDataPage currentUser={mockUser} onBack={() => {}} />);
+      fireEvent.click(within(gruppe()).getByRole('radio', { name: 'Dunkel' }));
+      expect(applyDarkModePreference).not.toHaveBeenCalled();
+      act(() => callbacks[0]());
+      expect(applyDarkModePreference).toHaveBeenCalledWith('dark');
+      expect(within(gruppe()).getByRole('radio', { name: 'Dunkel' })).toHaveAttribute('aria-checked', 'true');
+    } finally {
+      delete document.startViewTransition;
+      document.documentElement.removeAttribute('data-farbwechsel');
+    }
+  });
+
+  test('Erscheinungsbild und Sprache haben den gleitenden Knopf', () => {
+    render(<PersonalDataPage currentUser={{ ...mockUser, sprachwahl: true }} onBack={() => {}} />);
+    ['Erscheinungsbild', 'Sprache'].forEach((name) => {
+      expect(screen.getByRole('radiogroup', { name })).toHaveClass('auswahl-gruppe--gleitend');
+    });
   });
 });
 

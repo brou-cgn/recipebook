@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import useGleitenderKnopf from '../hooks/useGleitenderKnopf';
 import './AuswahlGruppe.css';
 
 const VOR = ['ArrowRight', 'ArrowDown'];
@@ -13,27 +14,32 @@ const ZURUECK = ['ArrowLeft', 'ArrowUp'];
  *
  * - darstellung="segmente": Felder nebeneinander in einer Spur (Erscheinungsbild, Sprache).
  *   Für wenige, kurze Optionen.
+ *   Mit `gleitend` wandert der Knopf beim Wechsel zum neuen Feld (useGleitenderKnopf.js) statt zu springen.
  * - darstellung="liste": Zeilen untereinander mit Haken (Alarmton). Für mehr Optionen.
  *
  * `onWaehlen` kommt auch beim Tipp auf die schon gewählte Option: Der Alarmton spielt so noch
  * einmal an. Wer dabei nichts tun soll, prüft den Wert selbst.
  *
  * optionen: [{ wert, label, lang? }]; `lang` setzt die Sprache des Labels (Sprachnamen stehen
- * in ihrer eigenen Sprache).
+ * in ihrer eigenen Sprache). `ref` zeigt auf die ganze Gruppe.
  */
 export default function AuswahlGruppe({
   optionen,
   wert,
   onWaehlen,
   darstellung = 'segmente',
+  gleitend = false,
   disabled = false,
   id,
+  ref,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledby,
 }) {
   const knoepfe = useRef([]);
   const gewaehlterIndex = optionen.findIndex((option) => option.wert === wert);
   const tabIndex = gewaehlterIndex >= 0 ? gewaehlterIndex : 0;
+  const mitKnopf = gleitend && darstellung === 'segmente';
+  const knopfRef = useGleitenderKnopf(gewaehlterIndex, knoepfe);
 
   const handleKeyDown = (event, index) => {
     let ziel = null;
@@ -49,13 +55,18 @@ export default function AuswahlGruppe({
 
   return (
     <div
+      ref={ref}
       id={id}
       role="radiogroup"
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledby}
       aria-disabled={disabled || undefined}
-      className={`auswahl-gruppe auswahl-gruppe--${darstellung}`}
+      className={`auswahl-gruppe auswahl-gruppe--${darstellung}${mitKnopf ? ' auswahl-gruppe--gleitend' : ''}`}
+      style={mitKnopf ? { '--segmente': optionen.length, '--gewaehlt': gewaehlterIndex } : undefined}
     >
+      {mitKnopf && gewaehlterIndex >= 0 && (
+        <span ref={knopfRef} className="auswahl-gruppe__knopf" aria-hidden="true" />
+      )}
       {optionen.map((option, index) => {
         const gewaehlt = option.wert === wert;
         return (
