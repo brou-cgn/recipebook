@@ -21,7 +21,8 @@ PR #3929 gemergt; Paket 10, PR 2: verlinkte Rezepte und „am Vortag kochen“ i
 PR #3931 gemergt; Paket 10, PR 2b: Vorgekochtes hält 36 Stunden:
 PR #3934 gemergt; Paket 6, Formfehler bereinigen statt verwerfen (Regelstand 2): PR #3936 gemergt;
 Paket 10, PR 3: Knopf „Ablauf planen“ und Ansicht: PR #3937 gemergt; Paket 6, Wartestufen, PR 1: Planer und Prüfer
-verstehen die Stufen: PR #3941 (offen, noch nicht gemergt)).
+verstehen die Stufen: PR #3941 gemergt; Paket 6, Wartestufen, PR 2: Schema, Prompt, Prüfung und „Stufen ergänzen“:
+PR #3942 (offen, noch nicht gemergt)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -99,10 +100,12 @@ Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der
 | `grad`, `heizart` | 50 bis 300; `ober_unterhitze`, `umluft`, `grill` | beim Ofen Pflicht, außer beim ausgeschalteten Ofen (`grad: null`, nur ohne Hände, Heizart dann `null`; eine 0 der KI wird dort zu `null`); sonst setzt der Code `null` |
 | `nach` | ids | nur vorhandene, nicht sich selbst, keine Schleife |
 | `rezepte` | recipeIds verlinkter Rezepte (seit Schema 2) | müssen fertig sein, bevor der Abschnitt beginnt; ihre Zeit steckt nicht in `minuten`. Die KI antwortet mit den Kennungen `r1`, `r2` … aus dem Prompt, der Code setzt die IDs ein; jedes verlinkte Rezept bei mindestens einem Abschnitt |
-| `wartetHoechstens` | 0 bis 2880 | der Code senkt Größeres auf 2880 und dann auf die Sicherheitsgrenze |
-| `vorab` | ja/nein | darf gekühlt bis zum Folgetag warten |
+| `stufe` | `sofort`, `kurz`, `kuehl`, `vortag`, `haltbar` | seit den Wartestufen, PR 2; fehlt an älteren Profilen, bis jemand sie ergänzt. Eine zu lange Stufe senkt der Code (`hoechsteStufen`). Die Minuten stehen in `src/utils/ablauf/regeln.js` |
+| `heissWeiter` | ja/nein | wie `stufe`; muss es nach dem Kühlschrank wieder heiß werden? Nur bei Erhitztem, sonst setzt der Code `false` |
+| `wartetHoechstens` | 0 bis 2880 | der Code senkt Größeres auf 2880 und dann auf die Sicherheitsgrenze. Neue Profile: aus der Stufe abgeleitet, höchstens 120, nur noch für App-Versionen ohne Stufen |
+| `vorab` | ja/nein | darf gekühlt bis zum Folgetag warten. Neue Profile: aus der Stufe abgeleitet (`vortag`, `haltbar`) |
 | `griffStart`, `griffEnde` | `einschieben`, `herausnehmen`, `vom_herd`, `abseihen`, `kalt_stellen`, `bepinseln`, `umruehren` oder `null` | nur bei Abschnitten ohne Hände; mit Händen setzt der Code `null` (bis zur ersten Abnahme: verworfen) |
-| `empfindlich` | `gefluegel`, `hackfleisch`, `fisch`, `ei`, `sahne` | `ei` heißt rohes oder nur leicht gestocktes Ei |
+| `empfindlich` | `gefluegel`, `hackfleisch`, `fisch`, `ei`, `sahne`, `fleisch`, `raeucherfisch` | `ei` heißt rohes oder nur leicht gestocktes Ei; `fleisch` (seit den Wartestufen, PR 2) ist Rind, Schwein, Kalb, Lamm und Wild; `raeucherfisch` (auch Sardellen) vergibt nur der Code |
 | `quelle` | `rezept`, `geschaetzt` | `rezept` nur, wenn die Minuten im Schritt stehen |
 
 ### Prüfung
@@ -112,7 +115,7 @@ verwirft dann das ganze Profil: `keine_schritte`, `aufbau`, `anzahl`, `id`, `kur
 `haende`, `betreuung`, `geraet`, `grad`, `heizart`, `nach`, `warten`, `vorab`, `griff`, `empfindlich`, `quelle`,
 `id_doppelt`, `schleife`, `schritt_fehlt`, `gruppe_fehlt`, seit Schema 2 `rezepte` und `rezept_fehlt`, seit der schärferen
 Prüfung `kuehlschrank` und `zeit_fehlt`, seit Grill und Pizzaofen `geraet_fehlt` (`griff_mit_haenden` gibt es seit der ersten Abnahme nicht
-mehr). `detail` nennt bei `schritt_fehlt` (nur Schritte mit Arbeit), `gruppe_fehlt`, `geraet_fehlt` und `rezept_fehlt` (Titel), was fehlt, bei `zeit_fehlt` Schritt,
+mehr), seit den Wartestufen `stufe` und `heiss_weiter`; `warten` und `vorab` gibt es seitdem nur noch bei gespeicherten Teilen. `detail` nennt bei `schritt_fehlt` (nur Schritte mit Arbeit), `gruppe_fehlt`, `geraet_fehlt` und `rezept_fehlt` (Titel), was fehlt, bei `zeit_fehlt` Schritt,
 mindestens nötige und abgedeckte Minuten, bei Fehlern eines Abschnitts dessen id, bei
 `kurz` dazu Sprache, Grund (`leer`, `zu_lang`, `zeilen`) und Länge, bei `rezepte` den unbekannten Eintrag. Mit
 `{gespeichert: true}` (Bestätigen prüft einen gespeicherten Teil erneut) erwartet `rezepte` recipeIds statt Kennungen. Unbekannte Felder fallen weg. Danach setzt der
@@ -405,7 +408,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 
 - `functions/shared/ablaufprofil.js`: Listen, `SICHERHEIT`, `pruefeAblaufprofil`, `ablaufInputHash`, `geltenderTeil`, `hatFehlversuch`, Prompt und Antwortschema
 - `functions/shared/schrittOhneArbeit.js`: `ohneEigeneArbeit` (welcher vergessene Schritt keine Arbeit enthält)
-- `functions/handlers/ablaufprofil.js`: `generateAblaufprofile`, `backfillAblaufprofile`, `bestaetigeAblaufprofil`, `loescheAblaufprofil`
+- `functions/handlers/ablaufprofil.js`: `generateAblaufprofile`, `backfillAblaufprofile`, `ergaenzeAblaufStufen`, `bestaetigeAblaufprofil`, `loescheAblaufprofil`
 - `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`; `anzeige.js` (Texte, Vorschläge), `einblick.js` (Diagnose, Abnahme-JSON), `callables.js`, `laden.js`
 - `src/components/AblaufPruefen.js`, `src/components/AblaufEinblick.js` (Diagnose, nur Admins), `src/components/UntenSheet.js`, Texte `src/i18n/texte/ablauf.js`
 - `functions/shared/geminiConfig.js`: `GEMINI_MODELLE`, `modellFuer`, `denkEinstellung`, `antwortendesModell`
@@ -530,8 +533,8 @@ Der Prompt nennt „geschnittenes Gemüse 60“ als Beispiel und erwähnt keinen
 geht damit weder allein noch zu zweit auf.
 
 **Grenzen:** Die Dauer der Abschnitte bleibt, wie sie ist. Ein Plan darf nie 12 Stunden erlauben, ohne „kalt stellen“ zu
-sagen; deshalb kommt der Planer vor dem Prompt. Nach dem Deploy von PR 3 zuerst nur die acht Rezepte des Festmenüs, alle
-anderen erst auf ausdrückliches Wort des Eigentümers.
+sagen; deshalb kommt der Planer vor dem Prompt. Nach dem Deploy von PR 2 zuerst nur die acht Rezepte des Festmenüs (Diagnose,
+„Stufen ergänzen“), alle anderen erst auf ausdrückliches Wort des Eigentümers.
 
 **Fertig, wenn**
 1. die KI bei den acht Rezepten mindestens neun von zehn Abschnitten so einstuft wie der Eigentümer und Rohes nie lockerer,
@@ -579,9 +582,9 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Wartestufen, PR 1 | Planer, Prüfer und Begründung verstehen `stufe` und `heissWeiter`: Fristen, „kalt stellen“, Aufwärmen als eigener Schritt; Plan am Menü Version 2 | PR #3941 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
-| Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang | offen, baut auf PR 1 auf |
-| Wartestufen, PR 2 | Schema, Prompt, strenge Prüfung, Sicherheitsgrenzen, Gruppe `fleisch`, Stufen nachtragen | offen |
+| Wartestufen, PR 1 | Planer, Prüfer und Begründung verstehen `stufe` und `heissWeiter`: Fristen, „kalt stellen“, Aufwärmen als eigener Schritt; Plan am Menü Version 2 | PR #3941 gemergt 22.12.2026 (Merge 4dc6648), Deploy-Lauf 2304 |
+| Wartestufen, PR 2 | Schema, Prompt, strenge Prüfung, Sicherheitsgrenzen, Gruppe `fleisch`, „Stufen ergänzen“ in der Diagnose (`ergaenzeAblaufStufen`) | PR #3942 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
+| Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang; auf Wunsch des Eigentümers erst nach PR 2 | offen |
 | Wartestufen, PR 3 | „Ablauf prüfen“ zeigt die Stufe und lässt sie ändern (`bestaetigeAblaufprofil`), Texte de/en/fr | offen |
 
 ### Umsetzungsnotiz Wartestufen, PR 1 (22.12.2026)
@@ -610,6 +613,29 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 - **Laufzeit** (Chromium): Festmenü mit Stufen zu zweit 1,3 Sekunden, 6-fach gebremst 8 bis 11. Das bisherige Festmenü braucht auf
   derselben Maschine 0,3 bis 0,5 und gebremst 2 bis 3. Siehe Offen, Punkt 7.
 - **Text korrigiert:** Der Wartehinweis endete im Deutschen auf „20 Min..“.
+
+### Umsetzungsnotiz Wartestufen, PR 2 (22.12.2026)
+
+- **Was sich nach dem Deploy ändert:** Neue und geänderte Rezepte bekommen beim Schätzen gleich Stufen. Vorhandene Abläufe
+  bleiben, wie sie sind, und rechnen wie bisher. Alle 267 geltenden Profile bestehen die neue Prüfung und kommen unverändert
+  heraus. „Nachtragen“ und das Schätzen aus einem Menü fassen sie nicht an.
+- **Nachtragen nur gezielt:** Admins finden in „Ablauf prüfen“ unter „Diagnose“ den Knopf „Stufen ergänzen“ und danach die Stufe je
+  Abschnitt zum Gegenlesen. `ergaenzeAblaufStufen` nimmt 1 bis 20 genannte Rezepte, einen Lauf über den Bestand gibt es nicht. Geschrieben
+  wird nur `abschnitte` im geltenden Teil, und nur, wenn das Profil seit dem Lesen gleich geblieben ist.
+- **Die KI darf nur kürzer, nie länger als der Code erlaubt** (`hoechsteStufen`): roh Gegessenes und rohes Hack höchstens `kuehl`; Rohes,
+  Sahne und geräucherter Fisch höchstens `vortag`; `haltbar` nur, wenn der Kurztext oder der Schritt etwas Trockenes oder stark Gezuckertes
+  nennt. `haltbar` ist die einzige lange Stufe ohne Kühlschrank: Sagte die KI das irrtümlich über Rotkohl, stünde er zwölf Stunden warm.
+  Probe mit einer KI, die überall `haltbar` sagt: Es bleibt bei 102 von 1.286 Abschnitten, fast nur Gebäck, Nüsse, Sirup, Karamell
+  und Schokolade. Ein Fehlgriff legt höchstens etwas Trockenes in den Kühlschrank.
+- **Fleisch:** Steht Rind, Schwein, Kalb, Lamm oder Wild am Stück in den Zutaten, muss eine neue Antwort die Gruppe tragen (Pflichtgruppe,
+  zehn Rezepte im Bestand). Schinken, Speck, Wurst, Brühe, Fett und Knochen zählen nicht. Kommt das Fleisch aus einem verlinkten Rezept,
+  setzt der Code die Gruppe selbst (Tatar in der Suppe).
+- **Geräucherter Fisch und Sardellen** haben eine eigene Gruppe `raeucherfisch`, die nur der Code vergibt. Sie bleiben kühlpflichtig, zählen
+  aber nicht als roh gegessen. Steht frischer Fisch daneben, bleibt es `fisch`.
+- **Zuordnung des Eigentümers durch die neue Prüfung geschickt:** Alle 43 Abschnitte kommen so heraus, wie er sie eingestuft hat. Das
+  Festmenü geht damit zu zweit wie in PR 1 auf.
+- **Noch nicht gemessen:** Wie gut die KI selbst trifft (Abnahmepunkt 1). Der Cloud-Session fehlt ein Gemini-Schlüssel; geprüft wird an den acht
+  Rezepten, bevor weitere Stufen bekommen.
 
 ### Offen (Wartestufen)
 

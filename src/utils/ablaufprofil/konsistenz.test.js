@@ -24,12 +24,14 @@ import {
   GRIFFE,
   EMPFINDLICH,
   QUELLEN,
+  STUFEN,
   MINUTEN_MIN,
   MINUTEN_MAX,
   STANDARD_PORTIONEN,
 } from './schema';
 import { titelVerlinkterRezepte } from './anzeige';
-import { SICHERHEIT, sicherheitsGrenzen } from './sicherheit';
+import { SICHERHEIT, roheGruppen, sicherheitsGrenzen } from './sicherheit';
+import { STANDARD_REGELN } from '../ablauf/regeln';
 
 const functionsSeite = require('../../../functions/shared/ablaufprofil');
 
@@ -75,6 +77,7 @@ describe('Konsistenz mit functions/shared/ablaufprofil.js', () => {
     expect(functionsSeite.GRIFFE).toEqual(GRIFFE);
     expect(functionsSeite.EMPFINDLICH).toEqual(EMPFINDLICH);
     expect(functionsSeite.QUELLEN).toEqual(QUELLEN);
+    expect(functionsSeite.STUFEN).toEqual(STUFEN);
     expect(functionsSeite.MINUTEN_MIN).toBe(MINUTEN_MIN);
     expect(functionsSeite.MINUTEN_MAX).toBe(MINUTEN_MAX);
     expect(functionsSeite.STANDARD_PORTIONEN).toBe(STANDARD_PORTIONEN);
@@ -97,6 +100,30 @@ describe('Konsistenz mit functions/shared/ablaufprofil.js', () => {
     ];
     expect(sicherheitsGrenzen(abschnitte)).toEqual(functionsSeite.sicherheitsGrenzen(abschnitte));
     expect(sicherheitsGrenzen(abschnitte)).toEqual({ a: null, b: 0, c: 120, d: 120, e: null, f: null, g: 120, h: 120, i: 120, j: 120, k: 120 });
+  });
+
+  it('übersetzt die Stufen für ältere App-Versionen nie länger, als der Planer erlaubt', () => {
+    expect(Object.keys(functionsSeite.WARTEN_JE_STUFE)).toEqual(STUFEN);
+    expect(Object.keys(STANDARD_REGELN.stufenMinuten)).toEqual(STUFEN);
+    for (const stufe of STUFEN) {
+      // Ältere Versionen sagen bei Wartezeiten nie „kalt stellen“
+      expect(functionsSeite.WARTEN_JE_STUFE[stufe]).toBeLessThanOrEqual(Math.min(STANDARD_REGELN.stufenMinuten[stufe], SICHERHEIT.UNGEKUEHLT));
+    }
+  });
+
+  it('erkennt dasselbe Rohe', () => {
+    const abschnitte = [
+      { id: 'a', geraet: 'keins', nach: [], empfindlich: ['fleisch', 'ei'] },
+      { id: 'b', geraet: 'kuehlschrank', nach: ['a'] },
+      { id: 'c', geraet: 'herd', nach: ['b'], empfindlich: ['fleisch'] },
+      { id: 'd', geraet: 'keins', nach: ['c'], empfindlich: ['fleisch', 'sahne'] },
+      { id: 'e', geraet: 'keins', nach: [], empfindlich: ['raeucherfisch'] },
+      { id: 'f', geraet: 'keins', nach: ['d', 'e'], empfindlich: ['fisch'] },
+      { id: 'g', geraet: 'ofen', nach: ['a'], empfindlich: ['ei'] },
+      { id: 'h', geraet: 'keins', nach: [], empfindlich: ['hackfleisch', 'gefluegel'] },
+    ];
+    expect(roheGruppen(abschnitte)).toEqual(functionsSeite.roheGruppen(abschnitte));
+    expect(roheGruppen(abschnitte)).toEqual({ a: ['fleisch', 'ei'], b: ['fleisch', 'ei'], c: [], d: [], e: [], f: ['fisch'], g: ['ei'], h: ['hackfleisch', 'gefluegel'] });
   });
 
   it.each(fall(REZEPTE))('nummeriert Rezept %i gleich', (_index, rezept) => {

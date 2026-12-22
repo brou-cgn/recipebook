@@ -17,8 +17,9 @@ import {
   titelVerlinkterRezepte,
   vorschlaegeAusAltemAutor,
 } from '../utils/ablaufprofil/anzeige';
-import { bestaetigeAblaufprofil, schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
+import { bestaetigeAblaufprofil, ergaenzeAblaufStufen, schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
 import { ladeAblaufprofil } from '../utils/ablaufprofil/laden';
+import { getCallableErrorDetails } from '../utils/callableErrors';
 import { formatiereDatum } from '../i18n/format';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import ablaufTexte from '../i18n/texte/ablauf';
@@ -35,7 +36,7 @@ import './AblaufPruefen.css';
  * Wunsch; das Öffnen allein löst nie einen KI-Aufruf aus. Wurde ein früher bestätigter Ablauf durch
  * eine Rezeptänderung ungültig, stehen die alten Minuten gleichnamiger Abschnitte als Vorschlag daneben.
  * Admins sehen darunter die Diagnose (AblaufEinblick): Grund eines Fehlversuchs, „Erneut schätzen“,
- * „Für Abnahme kopieren“.
+ * „Für Abnahme kopieren“, dazu die Wartestufen und „Stufen ergänzen“ (ergaenzeAblaufStufen).
  *
  * Ist der Ablauf berechnet (es gibt einen Teil, der zum aktuellen Rezept passt, siehe geltenderTeil),
  * sehen den Chip nur noch Admins. Dafür liest die Rezeptansicht für den Autor ohne Admin-Rolle
@@ -116,9 +117,10 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
   const [zustand, setZustand] = useState(ZUSTAND.LAEDT);
   const [daten, setDaten] = useState(null); // { dokument, inputHash }
   const [eingaben, setEingaben] = useState({ profil: null, werte: {} });
-  const [aktion, setAktion] = useState(null); // 'schaetzen' | 'speichern' | null
+  const [aktion, setAktion] = useState(null); // 'schaetzen' | 'stufen' | 'speichern' | null
   const [fehler, setFehler] = useState(null); // { text, neuLaden }
   const [gespeichert, setGespeichert] = useState(false);
+  const [stufenFehler, setStufenFehler] = useState(null); // { grund, fehler, detail }, nur für Admins
   const aktivRef = useRef(true);
   const rezeptRef = useRef(recipe);
   rezeptRef.current = recipe;
@@ -134,6 +136,7 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
   const laden = useCallback(async () => {
     setZustand(ZUSTAND.LAEDT);
     setFehler(null);
+    setStufenFehler(null);
     setGespeichert(false);
     try {
       const [dokument, inputHash] = await Promise.all([
@@ -183,6 +186,7 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
   const schaetzen = async (modus = null) => {
     setAktion('schaetzen');
     setFehler(null);
+    setStufenFehler(null);
     try {
       const antwort = await (modus
         ? schaetzeAblaufprofile([rezeptId], modus === 'neu' ? { neuSchaetzen: true } : { fehlversucheWiederholen: true })
@@ -224,6 +228,27 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
     }
   };
 
+  const stufenErgaenzen = async () => {
+    setAktion('stufen');
+    setStufenFehler(null);
+    try {
+      const antwort = await ergaenzeAblaufStufen([rezeptId]);
+      if (!aktivRef.current) return;
+      const neu = antwort?.profile?.[rezeptId];
+      if (neu) {
+        const { teil: ergaenzterTeil, ...inhalt } = neu;
+        setDaten((alt) => ({ ...alt, dokument: { ...(alt?.dokument || {}), [ergaenzterTeil]: inhalt } }));
+        return;
+      }
+      setStufenFehler({ grund: antwort?.fehlerGruende?.[rezeptId], ...antwort?.verworfen?.[rezeptId] });
+    } catch (error) {
+      console.error('Ablauf prüfen: Stufen nicht ergänzt', error);
+      if (aktivRef.current) setStufenFehler({ grund: getCallableErrorDetails(error).code });
+    } finally {
+      if (aktivRef.current) setAktion(null);
+    }
+  };
+
   const bestaetigen = async () => {
     if (!alleGueltig || !daten) return;
     setAktion('speichern');
@@ -251,7 +276,9 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
       inputHash={daten.inputHash}
       onErneutSchaetzen={() => schaetzen('wiederholen')}
       onNeuSchaetzen={() => schaetzen('neu')}
-      schaetzt={aktion === 'schaetzen'}
+      onStufenErgaenzen={stufenErgaenzen}
+      stufenFehler={stufenFehler}
+      aktion={aktion}
     />
   );
 
@@ -333,7 +360,7 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
       <div className="ablauf-pruefen-knoepfe">
         {fehlerZeile}
         {gespeichert && <p className="ablauf-pruefen-text ablauf-pruefen-erfolg" role="status">{t('gespeichert')}</p>}
-        <Button variant="primary" onClick={bestaetigen} loading={aktion === 'speichern'} disabled={!alleGueltig}>
+        <Button variant="primary" onClick={bestaetigen} loading={aktion === 'speichern'} disabled={!alleGueltig || aktion !== null}>
           {aktion === 'speichern' ? t('wirdGespeichert') : t('bestaetigen')}
         </Button>
       </div>

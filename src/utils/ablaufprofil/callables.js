@@ -42,6 +42,19 @@ export async function bestaetigeAblaufprofil({ recipeId, inputHash, minuten }) {
   return ergebnis?.data || { profil: null };
 }
 
+/**
+ * Lässt die KI nur die Wartestufen zu vorhandenen Abschnitten nennen (nur admin, Diagnose in „Ablauf prüfen“). Minuten,
+ * Reihenfolge und Bestätigung bleiben. Immer nur für ausdrücklich genannte Rezepte, nie für den ganzen Bestand.
+ * @param {string[]} recipeIds - 1 bis 20 Rezept-IDs
+ * @returns {Promise<{profile: Object, fehlerGruende: Object, verworfen: Object<string, {fehler: string, detail: (Array|null)}>}>}
+ */
+export async function ergaenzeAblaufStufen(recipeIds) {
+  // Die Function darf 330 s laufen (20 Rezepte, vier gleichzeitig).
+  const callable = httpsCallable(functions, 'ergaenzeAblaufStufen', { timeout: 340000 });
+  const ergebnis = await callable({ recipeIds });
+  return ergebnis?.data || { profile: {}, fehlerGruende: {}, verworfen: {} };
+}
+
 /** Rezepte je Seite beim Nachtragen (die Function erlaubt 1 bis 20). */
 export const NACHTRAGEN_ANZAHL = 12;
 

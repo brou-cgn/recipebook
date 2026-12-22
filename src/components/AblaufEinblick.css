@@ -79,6 +79,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Kurztexte sind bis zu 60 Zeichen lang, sie brechen um statt die Stufe hinauszuschieben */
+.ablauf-einblick-stufen dt {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .ablauf-einblick-fehlversuch {
   margin-bottom: 0.75rem;
   padding: 0.6rem 0.85rem;
