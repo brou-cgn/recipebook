@@ -710,7 +710,9 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 ### Offen (Wartestufen)
 
 1. **Hochrechnung:** Handarbeit wächst bei mehr Portionen überall gleich. „Grill einrichten“ wird von 15 auf 40 Minuten gerechnet,
-   die Sauce von 5 auf 13.
+   die Sauce von 5 auf 13. Weil der Grill als `kurz` höchstens 20 Minuten fertig dastehen darf, passt der lange Schritt bei Hauptgang ab etwa 20:00 Uhr nicht mehr vor den
+   ersten Gang um 18:30, und um 19:45 Uhr geht das Festmenü gar nicht auf (Rückfrage des Eigentümers am 22.12.2026). Umweg ohne Code: Schritt in „Ablauf prüfen“ auf 1 Minute
+   setzen und „Grill reinigen“ als eigenes Ereignis eintragen. Lösung: Reinigen als Vorarbeit, die nicht mitwächst, vorheizen direkt vor dem Grillen.
 2. **Lachs:** Das Grillen steht im Profil auf `dauernd`, obwohl das Rezept die Sauce „währenddessen“ verlangt. Allein ist er so bei
    16 Portionen unmöglich. Mit `ab_und_zu` ginge das Festmenü allein mit Hauptgang um 20:30 und Dessert um 22:45 auf, um 19:30 auch dann nicht.
 3. **Für Paket 10, PR 4:** `useMenueAblauf.js` verwirft `konflikte` und `bewiesen`, die Meldung ist immer dieselbe. Ihr Rat
@@ -730,6 +732,9 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 10. ~~Hinweise zu großen Mengen: je Gericht derselbe Satz, beim Festmenü sieben.~~ Erledigt mit dem Kalender, PR 2: ein Satz für alle, ab drei Gerichten ohne ihre Namen.
 11. **Neue Regeln, alter Plan:** Ändern sich nur die Regeln des Planers, gilt ein gespeicherter Plan weiter als aktuell, und „Neu berechnen“ fehlt.
     Umweg: auf „Allein“ und zurück auf „Zu zweit“ tippen (oder umgekehrt).
+12. **Handarbeit im Ofen:** Beginnt ein Rezept mit dem Vorheizen, schreibt die KI den Ofen manchmal an die Handarbeit danach (Kartoffeln waschen und schneiden, 200 °C). Der Plan
+    heizt dann vor dem Schneiden vor und belegt den Ofen dabei. Am 22.12.2026 betraf das 10 Abschnitte in 268 Profilen, darunter die Fächerkartoffeln nach einer Textänderung am
+    Abend. Eine feste Regel „Hände nie im Ofen“ reicht nicht, in dreien davon wird wirklich auch gebacken. Also Prompt schärfen und diese Rezepte neu schätzen.
 
 ## Paket 7: Planer rechnen
 
