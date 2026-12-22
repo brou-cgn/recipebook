@@ -10,7 +10,7 @@
  * `portionen` ist wie in einkaufPortionen.js { [Schlüssel]: Anzahl }: Rezept-ID oder verlinktSchluessel(ID).
  */
 import { decodeRecipeLink } from './recipeLinks';
-import { leadingQuantity } from './ingredientUtils';
+import { leadingQuantity, quantityInMl } from './ingredientUtils';
 import { sammleZutaten } from './einkaufsliste';
 import { verlinktSchluessel } from './einkaufPortionen';
 
@@ -36,9 +36,19 @@ export function verlinkteRezepte(rezepte, alleRezepte, optionen) {
 }
 
 /**
+ * Wie viele Portionen des verlinkten Rezepts ein Verweis meint. Ist es in ml angelegt („Glühweinsirup, 100 ml“), zählt
+ * das Volumen: „2 Teelöffel“ sind 10. Sonst zählt nur die Zahl, denn wie viele Löffel eine Portion hat, weiß die App
+ * nicht: „3 Esslöffel“ einer Pizzasauce für 15 Portionen sind 3.
+ */
+function portionenImVerweis(quantityPrefix, verlinktesRezept) {
+  const ml = verlinktesRezept?.portionUnitId === 'ml' ? quantityInMl(quantityPrefix) : null;
+  return ml || leadingQuantity(quantityPrefix) || 1;
+}
+
+/**
  * Portionen für alle Rezepte und die von ihnen verlinkten. Ohne eigene Auswahl folgt ein verlinktes Rezept der Menge
  * im Verweis, umgerechnet auf die Portionen des verweisenden Rezepts: „1 Teil Pizzateig“ für 4 Portionen sind bei 8
- * Portionen 2 Teile. Ein Verweis ohne Menge zählt 1.
+ * Portionen 2 Teile. Ein Verweis ohne Menge zählt 1, Löffel siehe portionenImVerweis.
  *
  * @param {Object[]} rezepte
  * @param {Object[]} alleRezepte
@@ -47,16 +57,17 @@ export function verlinkteRezepte(rezepte, alleRezepte, optionen) {
  * @returns {Object} portionen
  */
 export function portionenMitVerlinkten(rezepte, alleRezepte, gewaehlt = {}, optionen) {
+  const verlinkte = new Map(verlinkteRezepte(rezepte, alleRezepte, optionen).map((recipe) => [recipe.id, recipe]));
   const portionen = {};
   const bedarf = {};
   for (const recipe of rezepte) {
     portionen[recipe.id] = gewaehlt[recipe.id] ?? rezeptPortionen(recipe);
     const faktor = portionen[recipe.id] / rezeptPortionen(recipe);
     for (const { recipeId, quantityPrefix } of verweiseIn(recipe, optionen)) {
-      bedarf[recipeId] = (bedarf[recipeId] || 0) + (leadingQuantity(quantityPrefix) || 1) * faktor;
+      bedarf[recipeId] = (bedarf[recipeId] || 0) + portionenImVerweis(quantityPrefix, verlinkte.get(recipeId)) * faktor;
     }
   }
-  for (const { id } of verlinkteRezepte(rezepte, alleRezepte, optionen)) {
+  for (const id of verlinkte.keys()) {
     portionen[verlinktSchluessel(id)] = gewaehlt[verlinktSchluessel(id)] ?? bedarf[id];
   }
   return portionen;

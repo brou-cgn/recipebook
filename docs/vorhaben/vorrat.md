@@ -1,7 +1,7 @@
 # Vorhaben: Vorrat abziehen (Einkaufsliste)
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 22.12.2026 (Paket 8, PR 1 bis 4 gemergt, PR 5 umgesetzt).
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 22.12.2026 (Paket 8, PR 1 bis 5 gemergt, PR 6 umgesetzt).
 
 **Ziel:** Was jemand immer da hat, steht nicht mehr auf der Einkaufsliste, ohne dass er oder sie Mengen pflegt.
 
@@ -43,6 +43,7 @@ schaltet beim Event nur den Vorrat ab.
 | „diesmal kaufen“ | Wird mit den Haken gemerkt und verfällt mit ihnen. „Zurücksetzen“ nimmt nur die Haken weg. |
 | Portionen | Werden mit den Haken gemerkt, wenn sie von der Vorgabe (Rezept, Menü, Event) abweichen, und verfallen mit ihnen. Beim Öffnen sind sie voreingestellt, solange die Vorgabe dieselbe ist. Wer in der offenen Ansicht selbst etwas einstellt, geht vor. Ein Rezept ohne Portionsauswahl springt auf die gemerkten Portionen und sagt es oben in der Liste („Für 6 Portionen, wie zuletzt“). Ohne Haken merkt sich die App keine Portionen. |
 | Verlinkte Rezepte | Alle vier Wege lösen sie auf. Menü, Liste und Event rechnen gleich: Die Zahl im Verweis sind Portionen des verlinkten Rezepts („1 Teil“ von 8 = ein Achtel), umgerechnet auf die gewählten Portionen; jedes verlinkte Rezept steht einmal im Portionsfenster. In Liste und Event geht es mit, wenn jemand dort die Portionen ändert, bis es selbst eingestellt wird. Beim Event zählen abgewählte Zutaten auch als Verweis nicht. |
+| Löffel im Verweis | Nur wenn das verlinkte Rezept in ml angelegt ist (`portionUnitId` `ml`), zählt das Volumen: 1 Teelöffel = 5 ml, 1 Esslöffel = 15 ml (`ML_PER_VOLUME_UNIT`, auch cl, dl und l). Sonst zählt die Zahl, weil die App nicht weiß, wie viele Löffel eine Portion hat: „3 Esslöffel Pizzasauce“ bei 15 Portionen sind 3 Portionen, nicht 45. Gilt für Menü, Liste und Event. |
 | Verlinktes Rezept nicht zu finden | Steht mit Menge und Titel in der Liste, mit dem Vermerk „Rezept fehlt“ (gelöscht oder für diese Person nicht sichtbar), und geht auch an Bring!. In die Umrechnungstabelle kommt es nicht. |
 | Zweistufige Verlinkungen | Soll es nicht geben (Eigentümer, 22.12.2026). Die Einkaufsliste löst sie nicht auf, die App verhindert sie aber auch nicht („Nein nicht verhindern“). |
 | Zwei Geräte zugleich | Bis zum ersten eigenen Tipp folgt das Fenster dem anderen Gerät, danach führt das eigene; es gilt der letzte Tipp. |
@@ -60,7 +61,8 @@ schaltet beim Event nur den Vorrat ab.
 | 2 | Vorrat speichern, 15 Grundzutaten vorschlagen, Bring! bekommt nur den Rest, 500-g-Regel | PR #3932, gemergt 22.12.2026 (Merge 595a858), Deploy-Lauf 2295 |
 | 3 | Haken merken, bis die Liste erledigt ist oder sich das Menü ändert | PR #3933, gemergt 22.12.2026 (Merge b30bada), Deploy-Lauf 2296 |
 | 4 | Portionen mit den Haken merken | PR #3935, gemergt 22.12.2026 (Merge 6de11e2), Deploy-Lauf 2298 |
-| 5 | Verlinkte Rezepte auch in Liste und Event, Hinweis bei einem Verweis ins Leere | PR #3938 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn`, neu von `main`) |
+| 5 | Verlinkte Rezepte auch in Liste und Event, Hinweis bei einem Verweis ins Leere | PR #3938, gemergt 22.12.2026 (Merge 4c0e216), Deploy-Lauf 2301 |
+| 6 | Tee- und Esslöffel im Verweis zählen in ml, wenn das verlinkte Rezept in ml angelegt ist | PR #NUMMER (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn`, neu von `main`) |
 
 **Vergleich vorher/nachher (PR 1):** `src/components/Einkaufsliste.wege.test.js` öffnet die Liste auf allen vier Wegen
 und vergleicht sie mit den Zeilen, die der Code vor dem Umbau (main `e6fa7c6`) ausgegeben hat. Wer die Ausgabe
@@ -87,6 +89,10 @@ eine erweiterte Regel für `users/{uid}/einkaufslisten` live (`portionen`, `vorg
 nach dem Neustart). Sichtprüfung mit den Bildschirmen `einkaufsliste-verlinkt-liste-…` und `einkaufsliste-verlinkt-event-…`.
 Beim Menü ändert sich dadurch eins: Ein Rezept auf 0 Portionen zieht sein verlinktes Rezept nicht mehr mit einer vollen Menge nach.
 
+**Abnahme (PR 6):** `src/utils/einkaufVerweise.test.js`. Im Bestand ändern sich drei Verweise: Orange Noël (2 Teelöffel Glühweinsirup,
+2 → 10 ml), Pera Navidad (1,5 Teelöffel, 1,5 → 7,5 ml) und Orangen-Vanillen-Crème mit Lebkuchen (3 Esslöffel
+Zwetschgen-Chili-Karamell, 3 → 45 ml).
+
 ## Zahlen (BigQuery-Export, 22.12.2026, 282 Rezepte)
 
 - 40 Rezepte verlinken andere Rezepte (55 Zutaten). Stand 22.12.2026 zeigt kein Verweis ins Leere und keiner auf ein Rezept,
@@ -100,9 +106,11 @@ Beim Menü ändert sich dadurch eins: Ein Rezept auf 0 Portionen zieht sein verl
 
 - Der Vorrat lässt sich nur aus den 15 Grundzutaten zusammenstellen. Weitere Zutaten (Butter, Reis, Eier) brauchen eine
   Suche; Datenmodell und Regeln lassen sie schon zu (bis 200 IDs), und „Auswahl ändern“ behält sie.
-- Einheiten im Verweis: Gerechnet wird mit der Zahl, nicht mit der Einheit. „2 Teelöffel Glühweinsirup“ zählt bei einem Rezept
-  für 100 ml als 2 ml statt 10 ml (Orange Noël, Pera Navidad), und „200 ml Fischfond“ (Safransuppe) bei einem Rezept für
-  4 Portionen als 200 Portionen. Im Menü schon immer so, seit PR 5 auch in Liste und Event. Löffel in ml umzurechnen ist ein
-  eigener Schritt; beim Fischfond hilft nur, die Portionen im Rezept auf ml umzustellen.
+- Verlinkte Rezepte, die in Portionen angelegt sind, aber in ml oder Löffeln verlinkt werden, rechnen weiter mit der Zahl:
+  „200 ml Fischfond“ (Safransuppe) sind bei 4 Portionen 200 Portionen, „3 Esslöffel Apfel-Gewürz-Karamell“ und „2 Teelöffel
+  Shio Tare“ sind 3 bzw. 2 von 4 Portionen. Abhilfe im Rezept: Portionen auf ml umstellen. Beim Basilikum-Pesto (2 Teelöffel,
+  2 Teile, einmal ohne Menge) müssten dann auch die Verweise angepasst werden.
+- Weg „Rezept“: Das Portionsfenster schlägt vom verlinkten Rezept die volle Menge vor (Pizza Margherita: 8 Teile Pizzateig statt 1)
+  und beachtet die Menge im Verweis nicht. Schon immer so; Menü, Liste und Event schlagen die gebrauchte Menge vor.
 - Im Menü geht ein verlinktes Rezept nicht mit, wenn jemand im Portionsfenster die Portionen ändert (in Liste und Event schon).
 - Datenfehler: „1 gelbe Zucchini“ in „Parmigiana e Burrata“ trägt die ID `gelierzucker`.

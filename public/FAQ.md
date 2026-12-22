@@ -205,7 +205,7 @@ Im Rezept steht über den Zutaten **„Zutaten für …"** mit Plus und Minus. D
 
 Manche Rezepte bauen auf anderen auf – die Lasagne auf der Bolognese, der Burger auf dem Brioche. Solche Grundrezepte sind als Zutat **verlinkt**: Ein Tipp darauf öffnet das verlinkte Rezept.
 
-Beim Anlegen verlinkst du ein Rezept, indem du in der Zutatenzeile **#** tippst und dann das Rezept aus der Vorschlagsliste auswählst. In der Einkaufsliste und bei den Nährwerten werden verlinkte Rezepte mitberechnet. Gibt es das verlinkte Rezept nicht mehr, steht sein Name mit dem Hinweis **„Rezept fehlt“** auf der Einkaufsliste.
+Beim Anlegen verlinkst du ein Rezept, indem du in der Zutatenzeile **#** tippst und dann das Rezept aus der Vorschlagsliste auswählst. In der Einkaufsliste und bei den Nährwerten werden verlinkte Rezepte mitberechnet. Einen Sirup oder Fond legst du am besten in **ml** an (z. B. 100 ml statt 4 Portionen), dann rechnet die Einkaufsliste für Menüs, Listen und Events auch Tee- und Esslöffel richtig um. Gibt es das verlinkte Rezept nicht mehr, steht sein Name mit dem Hinweis **„Rezept fehlt“** auf der Einkaufsliste.
 
 ### Heute gekocht – das Kochtagebuch
 <!-- id: faq-heute-gekocht -->

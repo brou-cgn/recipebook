@@ -1,5 +1,5 @@
 import { verlinkteRezepte, portionenMitVerlinkten, alsEigeneAuswahl, sammleMitVerlinkten } from './einkaufVerweise';
-import { leadingQuantity } from './ingredientUtils';
+import { leadingQuantity, quantityInMl } from './ingredientUtils';
 
 const zutat = (text, mehr) => ({ type: 'ingredient', text, ...mehr });
 const TEIG = { id: 'teig', title: 'Pizzateig', portionen: 8, ingredients: [zutat('800 g Mehl', { ingredientID: 'weizenmehl' })] };
@@ -16,6 +16,12 @@ const texte = (rezepte, portionen, optionen, alle = ALLE) => sammleMitVerlinkten
 test('leadingQuantity liest Zahl, Komma, Bruch und gemischte Zahl', () => {
   expect(['1 Teil', '1,5 Teelöffel', '1/2', '1 1/2 Teile', 'etwas', '', null].map(leadingQuantity))
     .toEqual([1, 1.5, 0.5, 1.5, null, null, null]);
+});
+
+test('quantityInMl liest Volumen, auch Löffel, und sonst nichts', () => {
+  expect(['100 ml', '2 Teelöffel', '1,5 TL', '3 Esslöffel', '1/2 EL', '4 cl', '0,1 l'].map(quantityInMl))
+    .toEqual([100, 10, 7.5, 45, 7.5, 40, 100]);
+  expect(['4 Teile', '2', '200 g', 'Teelöffel', '', null].map(quantityInMl)).toEqual([null, null, null, null, null, null]);
 });
 
 describe('verlinkteRezepte', () => {
@@ -50,6 +56,38 @@ describe('portionenMitVerlinkten', () => {
   test('eine eigene Auswahl geht vor dem Bedarf, auch 0', () => {
     expect(portionenMitVerlinkten([MARGHERITA], ALLE, { margherita: 4, 'verlinkt:teig': 0 }))
       .toEqual({ margherita: 4, 'verlinkt:teig': 0, 'verlinkt:sauce': 12 });
+  });
+});
+
+describe('Löffel im Verweis', () => {
+  const SIRUP = {
+    id: 'sirup', title: 'Glühweinsirup', portionen: 100, portionUnitId: 'ml',
+    ingredients: [zutat('200 ml Wasser'), zutat('2 Zimtstangen'), zutat('8 Gewürznelken')],
+  };
+  const drink = (menge, portionen = 1) => ({ id: 'drink', portionen, ingredients: [zutat(`${menge}#recipe:sirup:Glühweinsirup`)] });
+  const sirupFuer = (menge, gewaehlt, ziel = SIRUP) => (
+    portionenMitVerlinkten([drink(menge)], [ziel], gewaehlt)['verlinkt:sirup']
+  );
+
+  test('zählen in ml, wenn das verlinkte Rezept in ml angelegt ist', () => {
+    expect(['2 Teelöffel ', '1,5 Teelöffel ', '2 TL ', '3 Esslöffel ', '100 ml '].map((menge) => sirupFuer(menge)))
+      .toEqual([10, 7.5, 10, 45, 100]);
+  });
+
+  test('20 Gläser mit je 2 Teelöffeln brauchen 200 ml, also zweimal das Sirup-Rezept', () => {
+    const portionen = portionenMitVerlinkten([drink('2 Teelöffel ')], [SIRUP], { drink: 20 });
+    expect(portionen['verlinkt:sirup']).toBe(200);
+    expect(texte([drink('2 Teelöffel ')], portionen, undefined, [SIRUP])).toEqual(['4 Zimtstangen', '16 Gewürznelken']);
+  });
+
+  test('keine Volumenangabe oder keine Menge: weiter die Zahl bzw. 1', () => {
+    expect([sirupFuer('4 Teile '), sirupFuer('')]).toEqual([4, 1]);
+  });
+
+  test('ist das verlinkte Rezept in Portionen oder ohne Einheit angelegt, zählt weiter die Zahl', () => {
+    for (const portionUnitId of ['portion', 'teil', undefined]) {
+      expect(sirupFuer('3 Esslöffel ', {}, { ...SIRUP, portionen: 15, portionUnitId })).toBe(3);
+    }
   });
 });
 
