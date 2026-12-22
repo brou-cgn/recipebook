@@ -16,7 +16,7 @@ Zeitprüfung, Prompt zu verlinkten Rezepten nur bei Links): PR #3921 gemergt; Pa
 Planer, Prüfer, Testmenü und Begründungen, PR #3924 gemergt; Paket 7, PR 2: Puffer, Auswege, zwei Testmenüs,
 PR #3926 gemergt; Paket 6, PR 4: Testsatz festgelegt (15 Rezepte aus zwei Menüs und der gekürzte Rehrücken), PR #3925
 gemergt; Paket 6, Grill und Pizzaofen als eigene Geräte: PR #3927
-gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 (offen, noch nicht gemergt)).
+gemergt; Paket 7, PR 3: Grill und Pizzaofen im Planer: PR #3928 gemergt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -338,9 +338,9 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    Profile neu, die die neuen Regeln verletzen; die Zahl der neu geschätzten Rezepte ist die erste echte Messung,
    wie oft das vorkam. Nach dem Deploy der Zeiten in Worten (Deploy-Lauf 2285, fertig 21.12.2026 20:24 UTC) noch einmal nachtragen: Dann fallen die Profile auf,
    denen eine Wartezeit in Worten fehlt (37 Schritte im Bestand nennen eine Zeit nur in Worten).
-   Nach dem Deploy von Grill und Pizzaofen ebenso einmal nachtragen. Erst danach die vier betroffenen Rezepte des
-   Testsatzes gegenlesen (Lachsfilet, Pizza Salame, Pizza Burrata, Pizza Quattro Formaggi); die zwölf anderen sind nicht
-   betroffen und lassen sich vorher bestätigen.
+   Nach dem Deploy von Grill und Pizzaofen hat der Eigentümer am 22.12.2026 noch einmal nachgetragen; die Zahlen des Laufs
+   stehen hier noch aus. Jetzt können alle 16 Profile des Testsatzes gegengelesen werden. Bei vier davon besonders auf das
+   Gerät achten: Lachsfilet (Grill), Pizza Salame, Pizza Burrata und Pizza Quattro Formaggi (Pizzaofen).
 4. **Für den Planer (spätere Pakete):** Vorheizen, Warmhalten bei mindestens 60 °C (laut BfR beliebig
    lange, das Schema kennt nur „ungekühlt“), zwei Bleche bei mehr Portionen, Ofen mit zwei Temperaturen. Verlinkte
    Rezepte: Das Profil sagt, welcher Abschnitt sie fertig braucht, nicht wie viel (die Menge steht in der Zutat, das
@@ -528,7 +528,7 @@ nur bewiesen, dass der Rest ohne das Gericht aufgeht. Was stattdessen kommt, mus
 |---|---|---|
 | Paket 7, PR 1 | `src/utils/ablauf/` (Regeln, Modell, Suche, Begründung, Planer, Prüfer, Testmenü Wild), `src/utils/ablaufprofil/sicherheit.js` mit Vergleich in `konsistenz.test.js`, Tests | PR #3924 gemergt (6ec8e19), Deploy-Lauf 2287 erfolgreich |
 | Paket 7, PR 2 | Puffer (`gibPuffer` in `planer.js`), „vorher zubereiten“ (`vorher` am Gericht), Auswege (`auswege.js`, Einstieg `findeAuswege`), zwei weitere Testmenüs | PR #3926 gemergt 22.12.2026 (Merge 0bcafde), Deploy-Lauf 2288 erfolgreich |
-| Paket 7, PR 3 | Grill und Pizzaofen als eigene Geräte in Regeln, Suche, Begründung und Prüfer; Testmenüs Lachs und Pizza darauf umgestellt; Zufallsmenüs mit Grill- und Pizzagerichten; baut auf PR #3927 auf | PR #3928 (offen, noch nicht gemergt; Branch `claude/planer-grill-pizzaofen`) |
+| Paket 7, PR 3 | Grill und Pizzaofen als eigene Geräte in Regeln, Suche, Begründung und Prüfer; Testmenüs Lachs und Pizza darauf umgestellt; Zufallsmenüs mit Grill- und Pizzagerichten; baut auf PR #3927 auf | PR #3928 gemergt 22.12.2026 (Merge e6fa7c6), Deploy-Lauf 2291 erfolgreich |
 
 ### Umsetzungsnotiz PR 1 (21.12.2026)
 
