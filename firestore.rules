@@ -321,9 +321,14 @@ service cloud.firestore {
               && ablauf.get('wer', {}) is map && ablauf.get('wer', {}).size() <= 1000
               && ablauf.get('vortag', []) is list && ablauf.get('vortag', []).size() <= 200);
       }
-      allow create: if isEditOrAdmin() && !setsTextUebersetzung() && gangZeitenGueltig() && ablaufGueltig()
+      // Haken in diesem Ablauf (src/utils/ablauf/haken.js): je Schritt ein Eintrag, ebenfalls nicht in aendertFremdesMenue.
+      function ablaufHakenGueltig() {
+        let haken = request.resource.data.get('ablaufHaken', {});
+        return haken is map && haken.size() <= 1000;
+      }
+      allow create: if isEditOrAdmin() && !setsTextUebersetzung() && gangZeitenGueltig() && ablaufGueltig() && ablaufHakenGueltig()
                     && (isAdmin() || request.resource.data.get('authorId', null) == request.auth.uid);
-      allow update: if isEditOrAdmin() && !changesTextUebersetzung() && gangZeitenGueltig() && ablaufGueltig()
+      allow update: if isEditOrAdmin() && !changesTextUebersetzung() && gangZeitenGueltig() && ablaufGueltig() && ablaufHakenGueltig()
                     && (isAdmin()
                         || (menueAutor() == request.auth.uid && !geaenderteMenueFelder().hasAny(['authorId']))
                         || aendertFremdesMenue());

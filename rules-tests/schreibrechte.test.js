@@ -259,6 +259,30 @@ test('menus: den Ablauf schreiben nur Autor und Admins, und nur in seiner Form',
   await assertSucceeds(as.user(env, 'editor2').doc('menus/m1').update({ portionCounts: { r1: 6 } }));
 });
 
+test('menus: Schritte im Ablauf haken nur Autor und Admins ab', async () => {
+  const autor = as.user(env, 'editor');
+  const haken = { am: 1798300000000, fuer: '2026-12-24' };
+  const schritt = new firebase.firestore.FieldPath('ablaufHaken', 'r1|a1|arbeit|Kartoffeln (2 kg) schälen');
+  await assertSucceeds(autor.doc('menus/m1').update(schritt, haken));
+  await assertSucceeds(as.user(env, 'admin').doc('menus/m1').update(new firebase.firestore.FieldPath('ablaufHaken', 'e|tisch'), haken));
+  await assertSucceeds(autor.doc('menus/m1').update({ name: 'Heiligabend' }));
+
+  await assertFails(autor.doc('menus/m1').update({ ablaufHaken: 'x' }));
+  await assertFails(autor.doc('menus/m1').update({ ablaufHaken: [haken] }));
+  await assertFails(autor.doc('menus/m1').update({ ablaufHaken: Object.fromEntries(Array.from({ length: 1001 }, (_, i) => [`k${i}`, haken])) }));
+  await assertFails(autor.collection('menus').add({ name: 'Neu', authorId: 'editor', ablaufHaken: 'x' }));
+
+  // Fremde Mitglieder nicht, auch nicht der Eigentümer des verknüpften Events
+  await assertFails(as.user(env, 'editor2').doc('menus/m1').update(schritt, { ...haken, am: 1 }));
+  await assertFails(as.user(env, 'moderator').doc('menus/m1').update(schritt, { ...haken, am: 1 }));
+  await assertFails(as.user(env, 'editor2').doc('menus/amEvent').update(schritt, haken));
+  await assertFails(as.user(env, 'reader').doc('menus/m1').update(schritt, { ...haken, am: 1 }));
+
+  // Wegnehmen geht auch, und Fremde dürfen weiter die Portionen ändern
+  await assertSucceeds(as.user(env, 'editor2').doc('menus/m1').update({ portionCounts: { r1: 6 } }));
+  await assertSucceeds(autor.doc('menus/m1').update(schritt, loeschen()));
+});
+
 test('menus (S37): ein neues Menü trägt die eigene uid als Autor, Admins ausgenommen', async () => {
   const editor = as.user(env, 'editor');
   await assertSucceeds(editor.collection('menus').add({ name: 'Neu', authorId: 'editor', privat: true }));

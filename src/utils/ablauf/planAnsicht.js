@@ -24,11 +24,21 @@ const AUF_DEM_HERD = { haende: false, betreuung: 'keine', geraet: 'herd', grad: 
 export const ersterHandgriff = ({ zeilen }, ab = -Infinity) => zeilen.find(({ art, von }) => art !== 'ereignis' && von >= ab);
 
 /**
+ * Kennung eines Schritts für seinen Haken (haken.js). Sie bleibt, wenn neu gerechnet wird, deshalb ohne Uhrzeit und ohne den
+ * Gang, der nur die Stelle im Menü ist. Der Text gehört dazu: Nach einer neuen Schätzung ist `a3` vielleicht ein anderer Schritt.
+ */
+function kennungVon({ gericht, abschnitt }, art, aufwaermen, text) {
+  // Ob das Hineinstellen ein eigener Handgriff ist, kann sich mit jeder Rechnung ändern
+  const was = art === 'start' ? 'laeuft' : art;
+  return [gericht, abschnitt, aufwaermen ? `${was}-warm` : was, text ?? ''].join('|');
+}
+
+/**
  * Schritte des Plans in der Reihenfolge des Abends. Was allein läuft, steht einmal: beim Hineinschieben oder Aufsetzen
  * (`start`, mit seiner Dauer), sonst als `laeuft`. Eigene Ereignisse (`ereignis`) haben kein Gericht und keinen Abschnitt.
- * @returns {Array<{id: string, art: ('arbeit'|'start'|'ende'|'laeuft'|'vorheizen'|'ereignis'), von: number, bis: number, gang: ?string,
- *   gericht: ?string, abschnitt: ?object, griff?: string, folie: boolean, aufwaermen: boolean, zwischendurch: boolean,
- *   hinweise: Array<object>, ereignis?: object}>}
+ * @returns {Array<{id: string, kennung: string, art: ('arbeit'|'start'|'ende'|'laeuft'|'vorheizen'|'ereignis'), von: number, bis: number,
+ *   gang: ?string, gericht: ?string, abschnitt: ?object, griff?: string, folie: boolean, aufwaermen: boolean, zwischendurch: boolean,
+ *   hinweise: Array<object>, ereignis?: object}>} `id`: nur die Zeile in diesem Plan; `kennung`: bleibt nach jeder Rechnung gleich
  */
 export function baueSchritte(plan) {
   const abschnittVon = ({ gericht, abschnitt }) => plan.rezepte[gericht]?.abschnitte?.[abschnitt];
@@ -43,7 +53,10 @@ export function baueSchritte(plan) {
     if (zeile.art === 'ereignis') {
       const ereignis = eigene.get(zeile.ereignis);
       const { von, bis } = zeile;
-      return ereignis ? [{ id: `s${i}`, art: 'ereignis', von, bis, gang: null, gericht: null, abschnitt: null, ereignis, folie: false, aufwaermen: false, zwischendurch: false, hinweise: [] }] : [];
+      return ereignis ? [{
+        id: `s${i}`, kennung: `e|${ereignis.id}`, art: 'ereignis', von, bis, gang: null, gericht: null, abschnitt: null, ereignis,
+        folie: false, aufwaermen: false, zwischendurch: false, hinweise: [],
+      }] : [];
     }
     const aufwaermen = zeile.art === 'aufwaermen' || zeile.aufwaermen === true;
     const eigener = abschnittVon(zeile);
@@ -53,14 +66,21 @@ export function baueSchritte(plan) {
       id: `s${i}`, von: zeile.von, bis: zeile.bis, gang: zeile.gang ?? null, gericht: zeile.gericht, abschnitt, schluessel: schluesselVon(zeile),
       folie: zeile.ersatz === 'folie', aufwaermen, zwischendurch: zeile.zwischendurch === true, hinweise: [],
     };
-    if (zeile.art === 'vorheizen') return [{ ...basis, art: 'vorheizen' }];
+    const alsSchritt = (art, mehr = {}) => [{ ...basis, kennung: kennungVon(zeile, art, aufwaermen, eigener.kurz?.de), art, ...mehr }];
+    if (zeile.art === 'vorheizen') return alsSchritt('vorheizen');
     if (zeile.art === 'griff') {
-      const art = zeile.wann === 'start' ? 'start' : 'ende';
-      return [{ ...basis, art, griff: zeile.griff, ...(art === 'start' ? { bis: laeufe.get(laufVon(zeile)).bis } : {}) }];
+      return zeile.wann === 'start' ? alsSchritt('start', { griff: zeile.griff, bis: laeufe.get(laufVon(zeile)).bis }) : alsSchritt('ende', { griff: zeile.griff });
     }
-    if (abschnitt.haende || abschnitt.betreuung === 'dauernd') return [{ ...basis, art: 'arbeit' }];
-    return mitStart.has(laufVon({ ...zeile, aufwaermen })) ? [] : [{ ...basis, art: 'laeuft' }];
+    if (abschnitt.haende || abschnitt.betreuung === 'dauernd') return alsSchritt('arbeit');
+    return mitStart.has(laufVon({ ...zeile, aufwaermen })) ? [] : alsSchritt('laeuft');
   });
+  // Dasselbe mehrmals, etwa in zwei Gängen oder öfter aufgewärmt: der Reihe nach gezählt
+  const malJeKennung = new Map();
+  for (const schritt of schritte) {
+    const mal = (malJeKennung.get(schritt.kennung) ?? 0) + 1;
+    malJeKennung.set(schritt.kennung, mal);
+    if (mal > 1) schritt.kennung += `|${mal}`;
+  }
   for (const hinweis of plan.hinweise || []) {
     const eigene = schritte.filter((schritt) => schritt.schluessel === schluessel(hinweis) && schritt.art !== 'vorheizen');
     const ziel = AM_ENDE.includes(hinweis.art) ? eigene[eigene.length - 1] : eigene[0];
@@ -71,6 +91,9 @@ export function baueSchritte(plan) {
 
 /** Hat jemand die ganze Zeit damit zu tun? */
 const beschaeftigt = ({ art, ereignis }) => art === 'arbeit' || (art === 'ereignis' && ereignis.personen > 0);
+
+/** Muss jemand etwas dafür tun? Was von selbst läuft, lässt sich auch abhaken, steht aber nie aus. */
+const istZuTun = (schritt) => beschaeftigt(schritt) || !['laeuft', 'ereignis'].includes(schritt.art);
 
 /** Bis wann der Schritt jemanden braucht; für alles, was allein läuft, nur der Handgriff am Anfang. */
 const beschaeftigtBis = (schritt) => (beschaeftigt(schritt) ? schritt.bis : schritt.von + 1);
@@ -150,15 +173,50 @@ export function verteileAufSpalten(bloecke) {
   ].filter((spalte) => spalte.bloecke.length > 0);
 }
 
+/** So lange gilt ein Handgriff wie „Herausnehmen“ nach seiner Uhrzeit noch als jetzt dran, wenn ihn niemand abhakt. */
+const GRIFF_DRAN_MINUTEN = 5;
+
+function dranBis(schritt) {
+  if (beschaeftigt(schritt)) return schritt.bis;
+  return istZuTun(schritt) ? schritt.von + GRIFF_DRAN_MINUTEN : schritt.von;
+}
+
 /**
- * Was jetzt dran ist oder als Nächstes kommt.
+ * Was jetzt dran ist oder als Nächstes kommt. Es zählt die Uhr, nicht der erste Schritt ohne Haken: Sonst verdeckte ein
+ * vergessener Haken, was gleich vom Grill muss.
  * @param {number|null} jetzt - minutenAmEssenstag; null ohne Datum am Menü: der erste Schritt
- * @returns {{laeuft: boolean, schritt: object}|null} null, wenn der Abend vorbei ist
+ * @param {Set<string>} [erledigt] - Kennungen der abgehakten Schritte (haken.js), sie werden übersprungen
+ * @returns {{laeuft: boolean, schritt: object}|null} null, wenn der Abend vorbei oder alles erledigt ist
  */
-export function naechsterSchritt(schritte, jetzt) {
-  if (jetzt === null) return schritte.length > 0 ? { laeuft: false, schritt: schritte[0] } : null;
-  const dran = schritte.filter((schritt) => beschaeftigt(schritt) && schritt.von <= jetzt && jetzt < schritt.bis);
+export function naechsterSchritt(schritte, jetzt, erledigt = new Set()) {
+  const offen = schritte.filter(({ kennung }) => !erledigt.has(kennung));
+  if (jetzt === null) return offen.length > 0 ? { laeuft: false, schritt: offen[0] } : null;
+  const dran = offen.filter((schritt) => schritt.von <= jetzt && jetzt < dranBis(schritt));
+  // Der jüngste: Ein Handgriff während der Arbeit geht vor, danach steht sie wieder da
   if (dran.length > 0) return { laeuft: true, schritt: dran[dran.length - 1] };
-  const schritt = schritte.find(({ von }) => von > jetzt);
+  const schritt = offen.find(({ von }) => von > jetzt);
   return schritt ? { laeuft: false, schritt } : null;
+}
+
+/**
+ * Was schon getan sein sollte, aber keinen Haken hat. Erst ab dem frühesten Schritt mit Haken: Wer nie abhakt, wird nicht
+ * gemahnt, und wer mitten im Abend damit anfängt, nicht für alles davor. Der Vortag zählt nur am Vortag, und am Tag nach dem
+ * letzten Schritt ist Schluss.
+ * @param {number|null} jetzt
+ * @param {Set<string>} erledigt
+ * @returns {Array<object>} Schritte aus baueSchritte
+ */
+export function offeneSchritte(schritte, jetzt, erledigt) {
+  const erster = schritte.find(({ kennung }) => erledigt.has(kennung));
+  if (jetzt === null || !erster || tagVon(jetzt) > tagVon(schritte[schritte.length - 1].von)) return [];
+  // Arbeit sollte nach ihrer Dauer fertig sein, ein Handgriff sofort
+  return schritte.filter((schritt) => !erledigt.has(schritt.kennung) && istZuTun(schritt) && schritt.von >= erster.von
+    && (schritt.von < 0) === (jetzt < 0) && (beschaeftigt(schritt) ? schritt.bis : schritt.von) <= jetzt);
+}
+
+/** Wie viele Schritte vom Vortag keinen Haken haben; null, wenn dort nie jemand abgehakt hat. */
+export function ohneHakenAmVortag(schritte, erledigt) {
+  const dort = schritte.filter((schritt) => schritt.von < 0 && istZuTun(schritt));
+  const offen = dort.filter(({ kennung }) => !erledigt.has(kennung)).length;
+  return offen < dort.length ? offen : null;
 }

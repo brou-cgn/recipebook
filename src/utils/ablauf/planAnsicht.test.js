@@ -6,7 +6,7 @@ import { ab, uhr } from './__fixtures__/profil';
 import { wildmenue } from './__fixtures__/testmenues';
 import { erstellePlan } from './menuePlan';
 import { planeAbend } from './planeAbend';
-import { baueBloecke, baueSchritte, ersterHandgriff, naechsterSchritt, verteileAufSpalten } from './planAnsicht';
+import { baueBloecke, baueSchritte, ersterHandgriff, naechsterSchritt, offeneSchritte, ohneHakenAmVortag, verteileAufSpalten } from './planAnsicht';
 import { blockText, hinweisText, mengenText, schrittText } from './planTexte';
 
 function planVon(gaengeDesPlaners, namen, personen = 1) {
@@ -141,6 +141,108 @@ describe('naechsterSchritt', () => {
     expect(naechsterSchritt(schritte, null)).toEqual({ laeuft: false, schritt: erster });
     expect(naechsterSchritt([], null)).toBe(null);
   });
+
+  it('ein Handgriff bleibt ein paar Minuten „jetzt dran“, danach steht die Arbeit wieder da', () => {
+    const [arbeit, griff, spaeter] = [
+      { kennung: 'arbeit', art: 'arbeit', von: 600, bis: 620 },
+      { kennung: 'griff', art: 'ende', von: 605, bis: 606 },
+      { kennung: 'spaeter', art: 'start', von: 700, bis: 760 },
+    ];
+    const um = (jetzt, erledigt) => naechsterSchritt([arbeit, griff, spaeter], jetzt, erledigt)?.schritt.kennung;
+    expect([604, 605, 609, 610, 620].map((jetzt) => um(jetzt))).toEqual(['arbeit', 'griff', 'griff', 'arbeit', 'spaeter']);
+    expect(naechsterSchritt([arbeit, griff], 605).laeuft).toBe(true);
+    expect(um(605, new Set(['griff']))).toBe('arbeit');
+  });
+});
+
+describe('Haken', () => {
+  const schritte = baueSchritte(wild);
+  const alle = new Set(schritte.map(({ kennung }) => kennung));
+  const amTag = schritte.filter(({ von }) => von >= 0);
+
+  it('jeder Schritt hat seine eigene Kennung, und sie bleibt, wenn anders gerechnet wird', () => {
+    expect(alle.size).toBe(schritte.length);
+    const spaeter = wildmenue().map((gang) => ({ ...gang, beginn: gang.beginn + 30 }));
+    const zuZweit = baueSchritte(planVon(spaeter, ['Vorspeise', 'Hauptspeise', 'Dessert'], 2));
+    expect(zuZweit.map(({ von }) => von)).not.toEqual(schritte.map(({ von }) => von));
+    const kennungen = (x) => x.filter(({ aufwaermen }) => !aufwaermen).map(({ kennung }) => kennung).sort();
+    expect(kennungen(zuZweit)).toEqual(kennungen(schritte));
+  });
+
+  it('Hineinstellen und Herausnehmen sind zwei Schritte; ob es fürs Hineinstellen eine eigene Zeile gibt, ist egal', () => {
+    const [vorheizen, start, ende] = schrittMit('Reh braten, ab und zu begießen').map(({ kennung }) => kennung);
+    expect(new Set([vorheizen, start, ende]).size).toBe(3);
+    const ohneGriff = { ...wild, zeilen: wild.zeilen.filter(({ art, wann }) => art !== 'griff' || wann !== 'start') };
+    expect(schrittMit('Reh braten, ab und zu begießen', ohneGriff).map(({ kennung }) => kennung)).toEqual([vorheizen, start, ende]);
+  });
+
+  it('ein neu geschätzter Ablauf mit anderem Text ist ein anderer Schritt', () => {
+    const [{ gericht, kennung }] = schritte;
+    const { abschnitte } = wild.rezepte[gericht];
+    const neu = Object.fromEntries(Object.entries(abschnitte).map(([id, x]) => [id, { ...x, kurz: { ...x.kurz, de: `${x.kurz.de} (neu)` } }]));
+    const danach = baueSchritte({ ...wild, rezepte: { ...wild.rezepte, [gericht]: { ...wild.rezepte[gericht], abschnitte: neu } } });
+    expect(danach.map((schritt) => schritt.kennung)).not.toContain(kennung);
+  });
+
+  it('dasselbe Gericht in zwei Gängen wird je Gang abgehakt', () => {
+    const brot = () => [{ id: 'brot', abschnitte: [ab('a', 'Brot aufschneiden', 5, 'hand', [], 30)], portionen: 4, portionenBasis: 4 }];
+    const zweimal = baueSchritte(planVon([
+      { id: 'g1', art: 'vorspeise', beginn: uhr('19:00'), gerichte: brot() }, { id: 'g2', art: 'hauptgang', beginn: uhr('20:30'), gerichte: brot() },
+    ], ['Vorspeise', 'Hauptspeise']));
+    expect(zweimal.map(({ kennung }) => kennung)).toEqual(['brot|a|arbeit|Brot aufschneiden', 'brot|a|arbeit|Brot aufschneiden|2']);
+  });
+
+  it('als Nächstes kommt, was noch keinen Haken hat', () => {
+    expect(naechsterSchritt(schritte, null, new Set([schritte[0].kennung])).schritt).toBe(schritte[1]);
+    expect(naechsterSchritt(schritte, schritte[0].von + 1, new Set([schritte[0].kennung]))).toEqual({ laeuft: false, schritt: schritte[1] });
+    expect(naechsterSchritt(schritte, schritte[0].von, alle)).toBe(null);
+  });
+
+  it('wer nie abhakt, wird nicht gemahnt', () => {
+    expect(offeneSchritte(schritte, uhr('19:00'), new Set())).toEqual([]);
+    expect(offeneSchritte(schritte, null, new Set([schritte[0].kennung]))).toEqual([]);
+  });
+
+  it('offen ist, was nach dem ersten Haken dran war; was von selbst läuft, steht nie aus', () => {
+    const jetzt = uhr('20:00');
+    const offen = offeneSchritte(amTag, jetzt, new Set([amTag[2].kennung]));
+    expect(offen.length).toBeGreaterThan(3);
+    expect(offen.every(({ von, bis, art }) => von >= amTag[2].von && (art === 'arbeit' ? bis : von) <= jetzt && art !== 'laeuft')).toBe(true);
+    expect(offen).not.toContain(amTag[2]);
+    expect(offeneSchritte(amTag, jetzt, new Set(amTag.map(({ kennung }) => kennung)))).toEqual([]);
+  });
+
+  it('Arbeit steht erst nach ihrer Dauer aus, ein Handgriff sofort', () => {
+    const liste = [
+      { kennung: 'erledigt', art: 'arbeit', von: 590, bis: 600 },
+      { kennung: 'arbeit', art: 'arbeit', von: 600, bis: 620 },
+      { kennung: 'griff', art: 'start', von: 605, bis: 660 },
+      { kennung: 'ruht', art: 'laeuft', von: 606, bis: 610 },
+      { kennung: 'gaeste', art: 'ereignis', ereignis: { personen: 0 }, von: 607, bis: 612 },
+      { kennung: 'decken', art: 'ereignis', ereignis: { personen: 1 }, von: 608, bis: 615 },
+    ];
+    const um = (jetzt) => offeneSchritte(liste, jetzt, new Set(['erledigt'])).map(({ kennung }) => kennung);
+    expect([604, 605, 614, 615, 620].map(um)).toEqual([[], ['griff'], ['griff'], ['griff', 'decken'], ['arbeit', 'griff', 'decken']]);
+  });
+
+  it('der Vortag steht nur am Vortag aus, und am Tag nach dem Essen nichts mehr', () => {
+    const vortag = schritte.filter(({ von }) => von < 0);
+    expect(vortag.length).toBeGreaterThan(1);
+    const einer = new Set([vortag[0].kennung]);
+    expect(offeneSchritte(schritte, -1, einer).map(({ kennung }) => kennung)).toEqual(expect.arrayContaining([vortag[1].kennung]));
+    expect(offeneSchritte(schritte, 0, einer)).toEqual([]);
+    expect(offeneSchritte(schritte, uhr('23:59'), einer).every(({ von }) => von >= 0)).toBe(true);
+    expect(offeneSchritte(schritte, 1440 + uhr('12:00'), einer)).toEqual([]);
+  });
+
+  it('zählt am Vortag, was keinen Haken hat; hat dort niemand abgehakt, weiß man nichts', () => {
+    const zuTun = schritte.filter(({ von, art }) => von < 0 && art !== 'laeuft');
+    expect(ohneHakenAmVortag(schritte, new Set())).toBe(null);
+    expect(ohneHakenAmVortag(schritte, new Set(amTag.map(({ kennung }) => kennung)))).toBe(null);
+    expect(ohneHakenAmVortag(schritte, new Set([zuTun[0].kennung]))).toBe(zuTun.length - 1);
+    expect(ohneHakenAmVortag(schritte, alle)).toBe(0);
+    expect(ohneHakenAmVortag(amTag, alle)).toBe(null);
+  });
 });
 
 describe('Eigene Ereignisse', () => {
@@ -164,6 +266,10 @@ describe('Eigene Ereignisse', () => {
       { titel: 'Bescherung', dauer: '15 Min.', details: ['beide'], hinweise: [] },
     ]);
     expect(schrittText(baueSchritte(mit(eigenes('x', 500, 5, { name: '' }))).find(({ art }) => art === 'ereignis'), werkzeug()).titel).toBe('Ereignis');
+  });
+
+  it('haben eine eigene Kennung für ihren Haken', () => {
+    expect(baueSchritte(mit(gaeste, bescherung)).filter(({ art }) => art === 'ereignis').map(({ kennung }) => kennung)).toEqual(['e|Gäste kommen', 'e|Bescherung']);
   });
 
   it('eine Zeile ohne ihr Ereignis fällt weg, statt die Ansicht umzuwerfen', () => {
@@ -217,7 +323,8 @@ describe('Texte', () => {
     const [start, ende] = schrittMit('Reh braten, ab und zu begießen').filter(({ art }) => art !== 'vorheizen');
     expect(schrittText(start, werkzeug())).toMatchObject({ titel: 'Reh braten, ab und zu begießen', details: expect.arrayContaining(['ab und zu nachsehen', 'Rehrücken']) });
     expect(schrittText(start, werkzeug()).dauer).toMatch(/^läuft \d+ Min\.$/);
-    expect(schrittText(ende, werkzeug())).toMatchObject({ titel: 'Aus dem Ofen nehmen', dauer: null });
+    // Bei zwei Töpfen desselben Rezepts sagt erst der Schritt, welcher gemeint ist
+    expect(schrittText(ende, werkzeug())).toMatchObject({ titel: 'Aus dem Ofen nehmen', dauer: null, details: ['Reh braten, ab und zu begießen', 'Rehrücken'] });
     const [hacken] = schrittMit('Schalotten und Knoblauch hacken');
     expect(schrittText(hacken, werkzeug())).toEqual({ titel: 'Schalotten und Knoblauch hacken', dauer: '8 Min.', details: ['Maronensuppe'], hinweise: expect.any(Array) });
   });
@@ -243,7 +350,7 @@ describe('Texte', () => {
     expect(arbeit).toMatchObject({ titel: 'Suppe rösten', hinweise: [expect.stringMatching(/^Danach .* in den Kühlschrank\.$/)] });
     expect(start).toEqual({ titel: 'Aufwärmen', dauer: 'läuft 10 Min.', details: expect.arrayContaining(['aus „Suppe rösten“', 'Umrühren', 'Kürbissuppe']), hinweise: [] });
     expect(start.details.join()).not.toContain('Ofen');
-    expect(ende).toMatchObject({ titel: 'Vom Herd nehmen', hinweise: [] });
+    expect(ende).toMatchObject({ titel: 'Vom Herd nehmen', details: ['aus „Suppe rösten“', 'Kürbissuppe'], hinweise: [] });
   });
 
   it('ohne lesbares Rezept steht der Schritt da, nur ohne Titel des Rezepts', () => {
