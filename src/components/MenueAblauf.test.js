@@ -273,6 +273,20 @@ describe('Ablauf des Abends am Menü', () => {
       expect(saveMenuAblauf).not.toHaveBeenCalled();
     });
 
+    it('gleich wieder geschlossen, liest der Vergleich die Abläufe der Rezepte nicht mehr', async () => {
+      const ablauf = await rechne();
+      ladeGeltendeProfile.mockClear();
+      let weiter;
+      const gebremst = new Promise((r) => { weiter = r; });
+      global.crypto = { subtle: { digest: async (...teile) => { await gebremst; return webcrypto.subtle.digest(...teile); } } };
+      const { unmount } = await zeige({ ...menu, ablauf });
+      await tippe('Ablauf ansehen');
+      unmount();
+      weiter();
+      await new Promise((r) => { setTimeout(r, 30); });
+      expect(ladeGeltendeProfile).not.toHaveBeenCalled();
+    });
+
     it.each([
       ['ein Rezept', () => ({ props: { recipes: [recipes[0], { ...recipes[1], steps: ['Anders kochen'] }] } })],
       ['die Portionen', () => ({ menue: { portionCounts: { a: 8 } } })],
@@ -789,10 +803,11 @@ describe('Ablauf des Abends am Menü', () => {
 
     it('ein Haken liest die Abläufe der Rezepte nicht noch einmal', async () => {
       await oeffne();
-      const vorher = ladeGeltendeProfile.mock.calls.length;
+      // Gelesen wird beim Rechnen und einmal beim Öffnen; das kommt auf einem langsamen Rechner erst nach ein paar Millisekunden
+      await waitFor(() => expect(ladeGeltendeProfile).toHaveBeenCalledTimes(2));
       await tippe(zeile(/Gemüse schneiden/));
       await act(async () => { await new Promise((r) => { setTimeout(r, 30); }); });
-      expect(ladeGeltendeProfile).toHaveBeenCalledTimes(vorher);
+      expect(ladeGeltendeProfile).toHaveBeenCalledTimes(2);
     });
 
     it('ohne Netz gilt der Haken sofort', async () => {

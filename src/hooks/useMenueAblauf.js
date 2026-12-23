@@ -101,6 +101,7 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
     (async () => {
       try {
         let passt = plan.inputHash === await menueAblaufHash(menu, recipes);
+        if (abgebrochen) return; // schon wieder geschlossen oder geändert: nichts mehr lesen
         if (passt && offenAnsicht && darfPlanen && plan.berechnetAm !== frischRef.current) {
           const ids = Object.keys(plan.rezepte);
           const nachId = new Map(recipes.map((rezept) => [rezept.id, rezept]));
