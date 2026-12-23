@@ -27,7 +27,7 @@ PR #3943 gemergt; Paket 6, Wartestufen, „Vorarbeit fertig“ und Rechenzeit: P
 feste Zeiten und eigene Ereignisse im Planer, noch ohne Ansicht: PR #3945 gemergt; Paket 10, Kalender, PR 2:
 Ablauf als Kalender, Schritte ziehen, eigene Ereignisse: PR #3946 gemergt; Paket 10, Vortag: Auswahl „Am Vortag
 vorbereiten“ und Vortag im Kalender: PR #3947 gemergt; Paket 6, Wartestufen, Geräte: „Grill einrichten“ wächst nicht mit:
-PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: gebaut, noch kein PR).
+PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: PR #3949 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -944,7 +944,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Kalender, PR 1 | Planer und Prüfer kennen feste Zeiten (`fest`) und eigene Ereignisse (`ereignisse`). Einen fertigen Plan ändern, mit Grund und Ausweichzeit, wenn es nicht geht (`aendern.js`, `verschieben.js`). Noch ohne Oberfläche | PR #3945 gemergt 22.12.2026 (Merge 2ed9e8c), Deploy-Lauf 2308 erfolgreich |
 | Kalender, PR 2 | Kalenderansicht zum Ziehen, eigene Ereignisse, Rückgängig, Speichern am Menü (`fest`, `ereignisse`, `wer`; `PLAN_VERSION` 3), Texte de/en/fr; ein Satz statt eines Hinweises je Gericht mit großer Menge | PR #3946 gemergt 22.12.2026 (Merge 7c67bbb), Deploy-Lauf 2309 erfolgreich |
 | Vortag | Auswahl „Am Vortag vorbereiten“ je Rezept, Vortag im Kalender, „Vortag erledigt?“ am Tag des Essens; der Planer lässt stehen, was schon getan ist (`vortag.js`, Eingabefeld `getan`), `vortag` am Menü (`PLAN_VERSION` 4), Texte de/en/fr | PR #3947 gemergt 22.12.2026 (Merge f5f6248), Deploy-Lauf 2310 erfolgreich |
-| Abhaken | Kästchen an jedem Schritt in „Als Nächstes“, „Erledigt“ auf der Karte, „Davor noch offen“, Fortschritt je Block; `ablaufHaken` am Menü mit Firestore-Regel, nicht im Freigabelink; Texte de/en/fr | Branch `claude/awesome-hopper-t2r7o3`, noch kein PR |
+| Abhaken | Kästchen an jedem Schritt in „Als Nächstes“, „Erledigt“ auf der Karte, „Davor noch offen“, Fortschritt je Block; `ablaufHaken` am Menü mit Firestore-Regel, nicht im Freigabelink; Texte de/en/fr | PR #3949 (offen, noch nicht gemergt) |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers am Gerät | offen |
