@@ -295,6 +295,35 @@ button.menue-ablauf-zeit:focus-visible {
   font-size: 1rem;
 }
 
+.ablauf-naechstes-knopf {
+  margin-top: 1rem;
+}
+
+.ablauf-naechstes-fertig {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 1.15rem;
+}
+
+/* Davor noch offen: dieselben Zeilen wie in den Blöcken */
+.ablauf-naechstes-knopf + .ablauf-naechstes-offen {
+  margin-top: 1.25rem;
+}
+
+.ablauf-naechstes .ablauf-schritte {
+  padding: 0.35rem 0 0;
+}
+
+.ablauf-naechstes .ablauf-schritt {
+  border-color: var(--color-progress-border);
+}
+
+.ablauf-naechstes .ablauf-naechstes-weitere {
+  margin: 0;
+  color: var(--color-text-body);
+  font-size: 0.95rem;
+}
+
 /* Blöcke */
 .ablauf-spalten {
   display: grid;
@@ -388,6 +417,16 @@ button.ablauf-block-kopf:focus-visible {
   line-height: 1.35;
 }
 
+.ablauf-block-kopf .ablauf-block-fortschritt {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--color-accent-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
 .ablauf-block-kopf .ablauf-block-pfeil {
   display: inline-flex;
   align-self: center;
@@ -408,11 +447,35 @@ button.ablauf-block-kopf:focus-visible {
 }
 
 .ablauf-schritt {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ablauf-schritt-zeile {
   display: grid;
   grid-template-columns: 3.4rem minmax(0, 1fr);
   gap: 0.5rem;
   padding: 0.6rem 0;
-  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* Zum Abhaken: Kästchen links, antippen lässt sich die ganze Zeile */
+label.ablauf-schritt-zeile {
+  grid-template-columns: 22px 2.9rem minmax(0, 1fr);
+  gap: 0.6rem;
+  box-sizing: border-box;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.ablauf-schritt-zeile input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: inherit;
+}
+
+label.ablauf-schritt-zeile:has(input:disabled) {
+  cursor: default;
 }
 
 .ablauf-schritt .ablauf-schritt-zeit {
@@ -448,12 +511,14 @@ button.ablauf-block-kopf:focus-visible {
 }
 
 .ablauf-schritt .ablauf-schritt-details {
+  display: block;
   margin: 0.1rem 0 0;
 }
 
 .ablauf-schritt .ablauf-schritt-name {
   flex: 1 1 8.5rem;
   min-width: 0;
+  color: inherit;
   hyphens: auto;
 }
 
@@ -462,7 +527,19 @@ button.ablauf-block-kopf:focus-visible {
   font-weight: 400;
 }
 
+/* Erledigt: durchgestrichen und leiser. Hinweise wie „in den Kühlschrank“ bleiben lesbar */
+.ablauf-schritt--erledigt .ablauf-schritt-titel,
+.ablauf-schritt--erledigt .ablauf-schritt-zeit {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.ablauf-schritt--erledigt .ablauf-schritt-name {
+  text-decoration: line-through;
+}
+
 .menue-ablauf .ablauf-schritt-hinweis {
+  display: block;
   margin: 0.3rem 0 0;
   color: var(--color-accent-text);
   font-size: 0.9rem;

@@ -16,7 +16,8 @@ import {
   query,
   where,
   limit,
-  deleteField
+  deleteField,
+  FieldPath
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { removeUndefinedFields } from './firestoreUtils';
@@ -207,6 +208,18 @@ export const saveMenuGangZeiten = async (menuId, gangZeiten) => {
  */
 export const saveMenuAblauf = async (menuId, ablauf) => {
   await updateDoc(doc(db, 'menus', menuId), { ablauf });
+};
+
+/**
+ * Einen Schritt im Ablauf abhaken oder den Haken wegnehmen (Aufbau: src/utils/ablauf/haken.js). Schreibt nur diesen einen
+ * Haken, damit sich zwei Geräte nicht überschreiben, sonst wie saveMenuGangZeiten.
+ * @param {string} menuId
+ * @param {string} kennung - des Schritts, darf jedes Zeichen enthalten
+ * @param {{am: number, fuer: string}|null} haken - null nimmt ihn weg
+ * @returns {Promise<void>}
+ */
+export const saveMenuAblaufHaken = async (menuId, kennung, haken) => {
+  await updateDoc(doc(db, 'menus', menuId), new FieldPath('ablaufHaken', kennung), haken ?? deleteField());
 };
 
 /**

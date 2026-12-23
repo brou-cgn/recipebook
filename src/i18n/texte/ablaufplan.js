@@ -32,6 +32,7 @@ export default {
 
     veraltetTitel: 'Der Ablauf ist nicht mehr aktuell',
     veraltetText: 'Seit der Berechnung haben sich Rezepte, Portionen, Gänge oder Uhrzeiten geändert.',
+    veraltetErledigt: 'Was du heute schon abgehakt hast, plant die neue Rechnung noch einmal ein.',
     neuBerechnen: 'Neu berechnen',
     zuSpaet: 'Ab jetzt reicht die Zeit nicht mehr. Nach Plan ging es los: {tag}, {zeit}.',
     abJetzt: 'Noch nicht angefangen? Ab jetzt neu berechnen',
@@ -59,6 +60,16 @@ export default {
     vorEssen: 'Vor dem Essen',
     nachErstemGang: 'Nach dem ersten Gang',
 
+    erledigt: 'Erledigt',
+    istErledigt: '„{schritt}“ ist erledigt.',
+    davorOffen: 'Davor noch offen',
+    nochOffen: 'Noch offen',
+    weitereOffen: { one: 'und {anzahl} weiterer Schritt', other: 'und {anzahl} weitere Schritte' },
+    fortschritt: '{fertig} von {gesamt} erledigt',
+    allesErledigt: 'Alles erledigt',
+    fehlerHaken: 'Der Haken konnte nicht gespeichert werden.',
+    nochEinmal: 'Noch einmal versuchen',
+
     vortagKnopf: 'Am Vortag vorbereiten',
     vortagAnzahl: { one: 'Am Vortag: {anzahl} Rezept', other: 'Am Vortag: {anzahl} Rezepte' },
     vortagText: 'Wähle, was du am Abend davor machen willst. Auf den Vortag kommt, was sich bis zum Essen hält, der Rest bleibt am Tag selbst.',
@@ -71,6 +82,10 @@ export default {
     vortagFertigTitel: 'Was ist fertig geworden?',
     vortagFertigText: 'Der Vortag ist vorbei. Was angehakt ist, gilt als fertig. Nimm den Haken weg, wo etwas fehlt, dann kommt es auf den Tag selbst.',
     vortagGilt: 'Was am Vortag geplant war, gilt als fertig. Fehlt etwas, tippe oben auf „Vortag erledigt?“.',
+    vortagNichtAbgehakt: {
+      one: 'Ein Schritt vom Vortag ist nicht abgehakt, gilt im Plan aber als fertig. Fehlt er wirklich, tippe oben auf „Vortag erledigt?“.',
+      other: '{anzahl} Schritte vom Vortag sind nicht abgehakt, gelten im Plan aber als fertig. Fehlt wirklich etwas, tippe oben auf „Vortag erledigt?“.',
+    },
 
     bisErsterGang: 'Kochen bis zum ersten Gang',
     bisEssen: 'Kochen bis zum Essen',
@@ -156,6 +171,7 @@ export default {
 
     veraltetTitel: 'The plan is out of date',
     veraltetText: 'Recipes, servings, courses or times have changed since it was worked out.',
+    veraltetErledigt: 'The new plan will schedule what you have already ticked off today once more.',
     neuBerechnen: 'Recalculate',
     zuSpaet: 'There is not enough time from now. The plan started: {tag}, {zeit}.',
     abJetzt: 'Not started yet? Recalculate from now',
@@ -183,6 +199,16 @@ export default {
     vorEssen: 'Before the meal',
     nachErstemGang: 'After the first course',
 
+    erledigt: 'Done',
+    istErledigt: '“{schritt}” is done.',
+    davorOffen: 'Still to do from earlier',
+    nochOffen: 'Still to do',
+    weitereOffen: { one: 'and {anzahl} more step', other: 'and {anzahl} more steps' },
+    fortschritt: '{fertig} of {gesamt} done',
+    allesErledigt: 'All done',
+    fehlerHaken: 'Your tick could not be saved.',
+    nochEinmal: 'Try again',
+
     vortagKnopf: 'Prepare the day before',
     vortagAnzahl: { one: 'Day before: {anzahl} recipe', other: 'Day before: {anzahl} recipes' },
     vortagText: 'Choose what you want to make the evening before. Everything that keeps until the meal moves there, the rest stays on the day itself.',
@@ -195,6 +221,10 @@ export default {
     vortagFertigTitel: 'What is done?',
     vortagFertigText: 'The day before is over. Everything ticked counts as done. Untick what is missing and it moves to the day itself.',
     vortagGilt: 'What was planned for the day before counts as done. If something is missing, tap “Day before done?” above.',
+    vortagNichtAbgehakt: {
+      one: 'One step from the day before is not ticked off, but counts as done in the plan. If it really is missing, tap “Day before done?” above.',
+      other: '{anzahl} steps from the day before are not ticked off, but count as done in the plan. If something really is missing, tap “Day before done?” above.',
+    },
 
     bisErsterGang: 'Cook until the first course',
     bisEssen: 'Cook until the meal',
@@ -280,6 +310,7 @@ export default {
 
     veraltetTitel: 'Le plan n’est plus à jour',
     veraltetText: 'Des recettes, des portions, des plats ou des heures ont changé depuis le calcul.',
+    veraltetErledigt: 'Le nouveau plan reprendra aussi les étapes que tu as déjà cochées aujourd’hui.',
     neuBerechnen: 'Recalculer',
     zuSpaet: `Il ne reste plus assez de temps. Le plan commençait${NBSP}: {tag}, {zeit}.`,
     abJetzt: `Pas encore commencé${NBSP}? Recalculer à partir de maintenant`,
@@ -307,6 +338,16 @@ export default {
     vorEssen: 'Avant le repas',
     nachErstemGang: 'Après le premier plat',
 
+    erledigt: 'C’est fait',
+    istErledigt: `«${NBSP}{schritt}${NBSP}»${NBSP}: c’est fait.`,
+    davorOffen: 'Étapes précédentes encore à faire',
+    nochOffen: 'Encore à faire',
+    weitereOffen: { one: 'et {anzahl} autre étape', other: 'et {anzahl} autres étapes' },
+    fortschritt: `Étapes faites${NBSP}: {fertig} sur {gesamt}`,
+    allesErledigt: 'Tout est fait',
+    fehlerHaken: 'La coche n’a pas pu être enregistrée.',
+    nochEinmal: 'Réessayer',
+
     vortagKnopf: 'Préparer la veille',
     vortagAnzahl: { one: `La veille${NBSP}: {anzahl} recette`, other: `La veille${NBSP}: {anzahl} recettes` },
     vortagText: 'Choisis ce que tu veux faire la veille au soir. Ce qui se garde jusqu’au repas y est placé, le reste se fait le jour même.',
@@ -319,6 +360,10 @@ export default {
     vortagFertigTitel: `Qu’est-ce qui est prêt${NBSP}?`,
     vortagFertigText: 'La veille est passée. Ce qui est coché compte comme prêt. Décoche ce qui manque, ce sera prévu pour le jour même.',
     vortagGilt: `Ce qui était prévu la veille compte comme prêt. S’il manque quelque chose, touche «${NBSP}Fini la veille${NBSP}?${NBSP}» plus haut.`,
+    vortagNichtAbgehakt: {
+      one: `Une étape de la veille n’est pas cochée, mais compte comme faite dans le plan. Si elle manque vraiment, touche «${NBSP}Fini la veille${NBSP}?${NBSP}» plus haut.`,
+      other: `{anzahl} étapes de la veille ne sont pas cochées, mais comptent comme faites dans le plan. S’il manque vraiment quelque chose, touche «${NBSP}Fini la veille${NBSP}?${NBSP}» plus haut.`,
+    },
 
     bisErsterGang: 'Cuisiner jusqu’au premier plat',
     bisEssen: 'Cuisiner jusqu’au repas',

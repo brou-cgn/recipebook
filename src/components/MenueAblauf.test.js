@@ -7,7 +7,7 @@ import { ab } from '../utils/ablauf/__fixtures__/profil';
 import { ladeGeltendeProfile } from '../utils/ablaufprofil/laden';
 import { schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
 import { canEditMenu, canEditRecipes } from '../utils/userManagement';
-import { saveMenuAblauf, saveMenuGangZeiten } from '../utils/menuFirestore';
+import { saveMenuAblauf, saveMenuAblaufHaken, saveMenuGangZeiten } from '../utils/menuFirestore';
 
 jest.mock('./RecipeCard', () => ({ recipe }) => <span>{recipe.title}</span>);
 jest.mock('../utils/ablaufprofil/laden', () => ({ ladeGeltendeProfile: jest.fn() }));
@@ -26,6 +26,7 @@ jest.mock('../utils/menuFirestore', () => ({
   saveMenuWeinbegleitung: jest.fn(),
   saveMenuGangZeiten: jest.fn(),
   saveMenuAblauf: jest.fn(),
+  saveMenuAblaufHaken: jest.fn(),
 }));
 jest.mock('../utils/categoryImages', () => ({ getImageForCategory: () => Promise.resolve(null) }));
 jest.mock('../utils/eventsFirestore', () => ({
@@ -270,6 +271,20 @@ describe('Ablauf des Abends am Menü', () => {
       await waitFor(() => expect(ladeGeltendeProfile).toHaveBeenCalled());
       expect(screen.queryByText('Der Ablauf ist nicht mehr aktuell')).not.toBeInTheDocument();
       expect(saveMenuAblauf).not.toHaveBeenCalled();
+    });
+
+    it('gleich wieder geschlossen, liest der Vergleich die Abläufe der Rezepte nicht mehr', async () => {
+      const ablauf = await rechne();
+      ladeGeltendeProfile.mockClear();
+      let weiter;
+      const gebremst = new Promise((r) => { weiter = r; });
+      global.crypto = { subtle: { digest: async (...teile) => { await gebremst; return webcrypto.subtle.digest(...teile); } } };
+      const { unmount } = await zeige({ ...menu, ablauf });
+      await tippe('Ablauf ansehen');
+      unmount();
+      weiter();
+      await new Promise((r) => { setTimeout(r, 30); });
+      expect(ladeGeltendeProfile).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -594,6 +609,21 @@ describe('Ablauf des Abends am Menü', () => {
       for (const id of ['a1', 'a2']) expect(beginn(gespeichert(), id)).toBe(beginn(ablauf, id));
     });
 
+    it('wer dort abgehakt hat, liest am Tag selbst nur, was fehlt', async () => {
+      const ablauf = await mitVortag();
+      stelleUhr(2027, 0, 9, 10, 0);
+      const abgehakt = (...kennungen) => ({ ...menu, ablauf, ablaufHaken: Object.fromEntries(kennungen.map((x) => [x, { am: 1, fuer: '2027-01-09' }])) });
+      const zwei = ['a|a1|arbeit|Gemüse schneiden', 'a|a2|laeuft|Suppe kochen'];
+      const { rerender } = await zeige(abgehakt(...zwei));
+      await tippe('Ablauf ansehen');
+      expect(within(fenster()).getByText('Ein Schritt vom Vortag ist nicht abgehakt, gilt im Plan aber als fertig. Fehlt er wirklich, tippe oben auf „Vortag erledigt?“.')).toBeInTheDocument();
+      // Versäumtes vom Vortag mahnt die Karte nicht mehr an
+      expect(within(fenster()).queryByText('Davor noch offen')).not.toBeInTheDocument();
+      await act(async () => { rerender(ansicht(abgehakt(...zwei, 'a|a2|ende|Suppe kochen'))); });
+      expect(within(fenster()).queryByText(/Vortag (geplant war|ist nicht|sind nicht)/)).not.toBeInTheDocument();
+      expect(knopf('Vortag erledigt?')).toBeInTheDocument();
+    });
+
     it('ist am Vortag etwas nicht fertig geworden, kommt es auf den Tag selbst', async () => {
       const ablauf = await mitVortag();
       stelleUhr(2027, 0, 9, 10, 0);
@@ -644,6 +674,209 @@ describe('Ablauf des Abends am Menü', () => {
       const dialog = await screen.findByRole('dialog', { name: 'Prepare the day before' });
       expect(await within(dialog).findByText('20 mins of work: Cut the vegetables')).toBeInTheDocument();
       expect(dialog).not.toHaveTextContent(/Arbeit|Vortag|Übernehmen/);
+    });
+  });
+
+  describe('Abhaken', () => {
+    const SCHNEIDEN = 'a|a1|arbeit|Gemüse schneiden';
+    const heute = { am: expect.any(Number), fuer: '2027-01-09' };
+    const hakenFuer = (fuer, ...kennungen) => Object.fromEntries(kennungen.map((kennung) => [kennung, { am: 1, fuer }]));
+    const karte = () => within(fenster()).getByRole('region', { name: /^(Jetzt|Als Nächstes|Noch offen)$/ });
+    const zeile = (name) => within(fenster()).getByRole('checkbox', { name });
+    /** Ein Moment später: So kurz nach einem Wechsel nimmt die Karte keinen Tipp an. */
+    const warte = (sekunden = 1) => jest.setSystemTime(Date.now() + sekunden * 1000);
+    const erledige = async () => {
+      warte();
+      await tippe('Erledigt');
+    };
+
+    /** Das Menü liegt wie in der App am Server: Was gespeichert wird, kommt als neuer Stand zurück. */
+    let menue;
+    let zeichne;
+    const oeffne = async (teile = {}, props = {}) => {
+      menue = { ...menu, ablauf: teile.ablauf ?? await rechne(), ...teile };
+      const { rerender } = await zeige(menue, props);
+      zeichne = (neu) => {
+        menue = JSON.parse(JSON.stringify({ ...menue, ...neu }));
+        rerender(ansicht(menue, props));
+      };
+      await tippe('Ablauf ansehen');
+      await act(async () => {}); // Vergleich mit den Abläufen der Rezepte
+    };
+    beforeEach(() => {
+      saveMenuAblaufHaken.mockImplementation(async (_id, kennung, haken) => {
+        const { [kennung]: _bisher, ...andere } = menue.ablaufHaken ?? {};
+        zeichne({ ablaufHaken: haken ? { ...andere, [kennung]: haken } : andere });
+      });
+    });
+
+    it('in der Liste: Die Zeile ist abgehakt und gespeichert, die Karte zeigt den nächsten Schritt', async () => {
+      await oeffne();
+      expect(karte()).toHaveTextContent('Gemüse schneiden');
+      expect(within(fenster()).queryByText(/erledigt$/)).not.toBeInTheDocument();
+      await tippe(zeile(/Gemüse schneiden/));
+      expect(saveMenuAblaufHaken).toHaveBeenCalledWith('m1', SCHNEIDEN, heute);
+      expect(zeile(/Gemüse schneiden/)).toBeChecked();
+      expect(within(fenster()).getByText('1 von 4 erledigt')).toBeInTheDocument();
+      expect(karte()).toHaveTextContent('Suppe kochen');
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(saveMenuAblauf).not.toHaveBeenCalled();
+    });
+
+    it('noch einmal tippen nimmt den Haken weg', async () => {
+      await oeffne({ ablaufHaken: hakenFuer('2027-01-09', SCHNEIDEN) });
+      expect(zeile(/Gemüse schneiden/)).toBeChecked();
+      await tippe(zeile(/Gemüse schneiden/));
+      expect(saveMenuAblaufHaken).toHaveBeenCalledWith('m1', SCHNEIDEN, null);
+      expect(zeile(/Gemüse schneiden/)).not.toBeChecked();
+      expect(karte()).toHaveTextContent('Gemüse schneiden');
+    });
+
+    it('auf der Karte: „Erledigt“ hakt ab, was dort steht, und lässt sich zurücknehmen', async () => {
+      await oeffne();
+      await tippe('Erledigt');
+      expect(saveMenuAblaufHaken).toHaveBeenCalledWith('m1', SCHNEIDEN, heute);
+      expect(karte()).toHaveTextContent('Suppe kochen');
+      expect(screen.getByRole('status')).toHaveTextContent('„Gemüse schneiden“ ist erledigt.');
+      await tippe('Rückgängig');
+      expect(saveMenuAblaufHaken).toHaveBeenLastCalledWith('m1', SCHNEIDEN, null);
+      expect(karte()).toHaveTextContent('Gemüse schneiden');
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('ein Doppeltipp hakt nicht gleich den nächsten Schritt mit ab', async () => {
+      await oeffne();
+      await tippe('Erledigt');
+      await tippe('Erledigt');
+      expect(saveMenuAblaufHaken).toHaveBeenCalledTimes(1);
+      await erledige();
+      expect(saveMenuAblaufHaken).toHaveBeenCalledTimes(2);
+    });
+
+    it('was liegen geblieben ist, steht unter dem nächsten Schritt, und nur für den, der abhakt', async () => {
+      const ablauf = await rechne();
+      const wuerzen = ablauf.zeilen.find(({ abschnitt }) => abschnitt === 'b1');
+      stelleUhr(2027, 0, 9, 0, wuerzen.von + 1);
+      await oeffne({ ablauf });
+      expect(karte()).toHaveTextContent('Reh würzen');
+      expect(within(karte()).queryByRole('checkbox')).not.toBeInTheDocument();
+      await tippe(zeile(/Gemüse schneiden/));
+      expect(within(karte()).getByRole('heading', { name: 'Davor noch offen' })).toBeInTheDocument();
+      const offen = within(karte()).getByRole('checkbox', { name: /Suppe kochen/ });
+      warte();
+      await tippe(offen);
+      expect(within(karte()).queryByText('Davor noch offen')).not.toBeInTheDocument();
+      expect(karte()).toHaveTextContent('Reh würzen');
+      expect(within(fenster()).getByText('2 von 4 erledigt')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('„Suppe kochen“ ist erledigt.');
+    });
+
+    it('ist der Abend geschafft, steht das da', async () => {
+      await oeffne();
+      const anzahl = within(fenster()).getAllByRole('checkbox').length;
+      for (let i = 0; i < anzahl; i += 1) await erledige();
+      expect(within(fenster()).getByRole('heading', { level: 3, name: 'Alles erledigt' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Erledigt' })).not.toBeInTheDocument();
+      expect(within(fenster()).getAllByRole('checkbox', { checked: true })).toHaveLength(anzahl);
+    });
+
+    it('ein Haken von einem anderen Gerät erscheint sofort', async () => {
+      await oeffne();
+      await act(async () => { zeichne({ ablaufHaken: hakenFuer('2027-01-09', SCHNEIDEN) }); });
+      expect(zeile(/Gemüse schneiden/)).toBeChecked();
+      await act(async () => { zeichne({ ablaufHaken: {} }); });
+      expect(zeile(/Gemüse schneiden/)).not.toBeChecked();
+    });
+
+    it('ein neuer Plan behält die Haken', async () => {
+      await oeffne({ ablaufHaken: hakenFuer('2027-01-09', SCHNEIDEN) });
+      await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
+      await waitFor(() => expect(gespeichert()?.personen).toBe(2));
+      expect(zeile(/Gemüse schneiden/)).toBeChecked();
+      expect(gespeichert()).not.toHaveProperty('ablaufHaken');
+    });
+
+    it('Haken aus dem letzten Jahr gelten nicht mehr', async () => {
+      await oeffne({ ablaufHaken: hakenFuer('2026-01-09', SCHNEIDEN) });
+      expect(zeile(/Gemüse schneiden/)).not.toBeChecked();
+    });
+
+    it('ein Haken liest die Abläufe der Rezepte nicht noch einmal', async () => {
+      await oeffne();
+      // Gelesen wird beim Rechnen und einmal beim Öffnen; das kommt auf einem langsamen Rechner erst nach ein paar Millisekunden
+      await waitFor(() => expect(ladeGeltendeProfile).toHaveBeenCalledTimes(2));
+      await tippe(zeile(/Gemüse schneiden/));
+      await act(async () => { await new Promise((r) => { setTimeout(r, 30); }); });
+      expect(ladeGeltendeProfile).toHaveBeenCalledTimes(2);
+    });
+
+    it('ohne Netz gilt der Haken sofort', async () => {
+      saveMenuAblaufHaken.mockReturnValue(new Promise(() => {}));
+      await oeffne();
+      await tippe(zeile(/Gemüse schneiden/));
+      expect(zeile(/Gemüse schneiden/)).toBeChecked();
+      await tippe(zeile(/Gemüse schneiden/));
+      expect(zeile(/Gemüse schneiden/)).not.toBeChecked();
+    });
+
+    it('lässt er sich nicht speichern, geht er wieder weg, mit Meldung und zweitem Versuch', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      await oeffne();
+      const speichern = saveMenuAblaufHaken.getMockImplementation();
+      saveMenuAblaufHaken.mockRejectedValue(new Error('permission-denied'));
+      await tippe('Erledigt');
+      expect(zeile(/Gemüse schneiden/)).not.toBeChecked();
+      expect(screen.getByRole('status')).toHaveTextContent('Der Haken konnte nicht gespeichert werden.');
+      saveMenuAblaufHaken.mockImplementation(speichern);
+      await tippe('Noch einmal versuchen');
+      expect(zeile(/Gemüse schneiden/)).toBeChecked();
+    });
+
+    it('wer nur ansehen darf, sieht Haken, setzt aber keine', async () => {
+      const ablauf = await rechne();
+      canEditMenu.mockReturnValue(false);
+      await oeffne({ ablauf }, { currentUser: { id: 'u2', role: 'read' } });
+      expect(within(fenster()).queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Erledigt' })).not.toBeInTheDocument();
+      await act(async () => { zeichne({ ablaufHaken: hakenFuer('2027-01-09', SCHNEIDEN) }); });
+      expect(zeile(/Gemüse schneiden/)).toBeChecked();
+      expect(zeile(/Gemüse schneiden/)).toBeDisabled();
+      expect(karte()).toHaveTextContent('Suppe kochen');
+    });
+
+    it('wer schon abgehakt hat, hat angefangen; „Neu berechnen“ sagt dazu, was es mit Erledigtem macht', async () => {
+      const ablauf = await rechne();
+      stelleUhr(2027, 0, 9, 0, ablauf.zeilen[0].von + 5);
+      await oeffne({ ablauf });
+      expect(knopf('Noch nicht angefangen? Ab jetzt neu berechnen')).toBeInTheDocument();
+      await tippe('Erledigt');
+      expect(screen.queryByRole('button', { name: /Ab jetzt neu berechnen/ })).not.toBeInTheDocument();
+      await act(async () => { zeichne({ portionCounts: { a: 8 } }); });
+      expect(await screen.findByText(/Was du heute schon abgehakt hast, plant die neue Rechnung noch einmal ein\.$/)).toBeInTheDocument();
+      // Ein Haupt-Knopf je Bildschirm
+      expect(knopf('Neu berechnen')).toHaveClass('ui-button--primary');
+      expect(knopf('Erledigt')).not.toHaveClass('ui-button--primary');
+    });
+
+    it('auf dem Handy klappt der Block beim Abhaken nicht zu', async () => {
+      breite(390);
+      const ablauf = await rechne();
+      await oeffne({ ablauf });
+      const kopf = within(fenster()).getByRole('button', { expanded: true });
+      for (const kaestchen of within(fenster()).getAllByRole('checkbox')) await tippe(kaestchen);
+      expect(kopf).toHaveAttribute('aria-expanded', 'true');
+      expect(kopf).toHaveTextContent('Alles erledigt');
+    });
+
+    it('auf Englisch ist alles englisch', async () => {
+      const ablauf = await rechne();
+      await zeige({ ...menu, ablauf }, {}, { sprache: 'en', inhalteUebersetzen: true });
+      saveMenuAblaufHaken.mockResolvedValue();
+      await tippe('View cooking plan');
+      await tippe('Done');
+      expect(screen.getByRole('status')).toHaveTextContent('“Cut the vegetables” is done.');
+      expect(screen.getByRole('dialog')).toHaveTextContent('1 of 4 done');
+      expect(screen.getByRole('dialog')).not.toHaveTextContent(/rledigt|offen/);
     });
   });
 

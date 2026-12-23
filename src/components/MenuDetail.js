@@ -583,13 +583,16 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   ], [eventDrinks, freigabeEventWeine, displaySections, resolveManualDrinks]);
 
   // Ablauf des Abends (Abendplaner Paket 10): Gäste und die Freigabe-Seite sehen nur die Uhrzeiten. Portionen und Plan
-  // kommen aus dem laufenden Stand, das Menü hier ist eine Kopie (siehe gangZeitenKey).
+  // kommen aus dem laufenden Stand, das Menü hier ist eine Kopie. Neu ist, was einen anderen Inhalt hat (wie bei
+  // gangZeitenKey): Auch jeder Haken bringt ein neues Menü, und sonst läse jeder die Abläufe aller Rezepte noch einmal.
   const canEdit = canEditMenu(currentUser, menu);
   const darfZeitenAendern = canEdit && !isSharedView && canEditRecipes(currentUser);
   const ablaufSichtbar = !isSharedView && Boolean(currentUser) && !currentUser.isGuest;
+  const portionenKey = JSON.stringify(initialMenu.portionCounts ?? null);
+  const ablaufKey = JSON.stringify((ablaufSichtbar && initialMenu.ablauf) || null);
   const menueFuerAblauf = useMemo(
-    () => ({ ...menu, portionCounts: initialMenu.portionCounts, ablauf: ablaufSichtbar ? initialMenu.ablauf : undefined }),
-    [menu, initialMenu.portionCounts, initialMenu.ablauf, ablaufSichtbar]
+    () => ({ ...menu, portionCounts: JSON.parse(portionenKey) ?? undefined, ablauf: JSON.parse(ablaufKey) ?? undefined }),
+    [menu, portionenKey, ablaufKey]
   );
   const darfPlanen = ablaufSichtbar && darfZeitenAendern && gaengeMitUhrzeit(menu).length > 0;
   const rechner = useMenueAblauf({ menu: menueFuerAblauf, recipes, darfPlanen, offenAnsicht: zeigeAblauf });
@@ -1020,6 +1023,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           menu={menu}
           recipes={recipes}
           ablauf={ablauf}
+          ablaufHaken={initialMenu.ablaufHaken}
           darfPlanen={darfPlanen}
           schmal={isMobileOrTablet}
           verdeckt={zeigeGangZeiten}

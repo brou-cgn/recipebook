@@ -1,5 +1,5 @@
 import { deleteField, updateDoc } from 'firebase/firestore';
-import { isValidGridImage, getMenuByShareId, getSharedMenuWeine, subscribeToMenus, getMenusByEventId, saveMenuAblauf, saveMenuGangZeiten, MAX_MENUES } from './menuFirestore';
+import { isValidGridImage, getMenuByShareId, getSharedMenuWeine, subscribeToMenus, getMenusByEventId, saveMenuAblauf, saveMenuAblaufHaken, saveMenuGangZeiten, MAX_MENUES } from './menuFirestore';
 
 // Mock Firebase modules
 let mockAuth = { currentUser: { uid: 'user-1' } };
@@ -32,7 +32,8 @@ jest.mock('firebase/firestore', () => ({
   query: (ref, ...bedingungen) => ({ ...ref, bedingungen }),
   where: (feld, op, wert) => ['where', feld, op, wert],
   limit: (anzahl) => ['limit', anzahl],
-  deleteField: jest.fn()
+  deleteField: jest.fn(),
+  FieldPath: function FieldPath(...teile) { this.teile = teile; }
 }));
 
 jest.mock('firebase/functions', () => ({
@@ -265,5 +266,24 @@ describe('menuFirestore - saveMenuAblauf', () => {
   it('schreibt nur den Ablauf, updatedAt bleibt', async () => {
     await saveMenuAblauf('m1', { version: 1 });
     expect(updateDoc.mock.calls[0][1]).toEqual({ ablauf: { version: 1 } });
+  });
+});
+
+describe('menuFirestore - saveMenuAblaufHaken', () => {
+  const kennung = 'r1|a1|arbeit|Kartoffeln (2 kg) schälen, ½ davon grob.';
+
+  it('schreibt nur diesen einen Haken, auch mit Punkten und Klammern in der Kennung', async () => {
+    const haken = { am: 1798300000000, fuer: '2026-12-24' };
+    await saveMenuAblaufHaken('m1', kennung, haken);
+    const [, feld, wert, ...rest] = updateDoc.mock.calls[0];
+    expect(feld.teile).toEqual(['ablaufHaken', kennung]);
+    expect(wert).toEqual(haken);
+    expect(rest).toEqual([]);
+  });
+
+  it('nimmt ihn wieder weg', async () => {
+    deleteField.mockReturnValue('entfernt');
+    await saveMenuAblaufHaken('m1', kennung, null);
+    expect(updateDoc.mock.calls[0].slice(1)).toEqual([expect.objectContaining({ teile: ['ablaufHaken', kennung] }), 'entfernt']);
   });
 });

@@ -41,7 +41,9 @@ export function schrittText(schritt, werkzeug) {
   const hinweise = nurText(schritt.hinweise.map((hinweis) => hinweisText(hinweis, werkzeug)));
   const nachsehen = abschnitt.betreuung === 'ab_und_zu' && t('abUndZu');
   if (art === 'vorheizen') return { titel: heizText(abschnitt, t), dauer: null, details: nurText([geraet, gericht || name]), hinweise };
-  if (art === 'ende') return { titel: griffText(griff, abschnitt.geraet, t), dauer: null, details: nurText([zwischendurch, gericht || name]), hinweise };
+  const ausSchritt = aufwaermen && t('ausSchritt', { schritt: name });
+  // Oft stehen mehrere Töpfe desselben Rezepts auf dem Herd: Der Schritt sagt, welcher gemeint ist
+  if (art === 'ende') return { titel: griffText(griff, abschnitt.geraet, t), dauer: null, details: nurText([zwischendurch, ausSchritt || name, gericht]), hinweise };
   if (art === 'arbeit') {
     return { titel: name, dauer: dauer(bis - von), details: nurText([!abschnitt.haende && t('nichtVerlassen'), gericht]), hinweise };
   }
@@ -49,7 +51,7 @@ export function schrittText(schritt, werkzeug) {
   return {
     titel: aufwaermen ? t('aufwaermen') : name,
     dauer: t('laeuft', { dauer: dauer(bis - von) }),
-    details: nurText([zwischendurch, geraet, handgriff, nachsehen, aufwaermen && t('ausSchritt', { schritt: name }), gericht]),
+    details: nurText([zwischendurch, geraet, handgriff, nachsehen, ausSchritt, gericht]),
     hinweise,
   };
 }

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AblaufKalender, { KALENDER_ANFANG, KalenderWerkzeuge } from './AblaufKalender';
-import AblaufSchritt from './AblaufSchritt';
+import AblaufNaechstes from './AblaufNaechstes';
 import AuswahlGruppe from './AuswahlGruppe';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
 import VortagSheet from './VortagSheet';
 import CloseThinIcon from './icons/CloseThinIcon';
-import ChevronRightIcon from './icons/ChevronRightIcon';
+import useAblaufHaken from '../hooks/useAblaufHaken';
 import useAblaufKalender from '../hooks/useAblaufKalender';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useModalScrollLock from '../hooks/useModalScrollLock';
@@ -14,8 +14,8 @@ import { kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
 import { ohnePlatz } from '../utils/ablauf/eigenes';
 import { gaengeMitUhrzeit, zeitFuerSektion } from '../utils/ablauf/gangZeiten';
 import { minutenAmEssenstag } from '../utils/ablauf/menuePlan';
-import { baueBloecke, baueSchritte, ersterHandgriff, naechsterSchritt, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
-import { blockText, hinweisText, mengenText, schrittText } from '../utils/ablauf/planTexte';
+import { baueSchritte, ersterHandgriff, ohneHakenAmVortag, tagVon } from '../utils/ablauf/planAnsicht';
+import { hinweisText, mengenText } from '../utils/ablauf/planTexte';
 import { vortagVorbei, zeilenVomVortag } from '../utils/ablauf/vortag';
 import { abschnittAnzeige } from '../utils/menuSections';
 import { formatiereDatum, formatiereDauer, formatiereUhrzeit, formatiereZahl } from '../i18n/format';
@@ -27,9 +27,9 @@ import menueAblaufTexte from '../i18n/texte/menueAblauf';
 import './MenueAblauf.css';
 
 /**
- * Ablauf des Abends am Menü (Abendplaner Paket 10 PR 3, Entwurf B „Als Nächstes“, Tracker
- * docs/vorhaben/abendplaner.md), dazu als zweite Ansicht der Kalender (AblaufKalender.js). Gerechnet und gespeichert wird
- * in useMenueAblauf; hier steht nur die Anzeige.
+ * Ablauf des Abends am Menü (Abendplaner Paket 10, Tracker docs/vorhaben/abendplaner.md) mit zwei Ansichten: „Als Nächstes“
+ * (AblaufNaechstes.js) und Kalender (AblaufKalender.js). Gerechnet und gespeichert wird in useMenueAblauf, abgehakt in
+ * useAblaufHaken; hier steht nur die Anzeige.
  */
 
 const UHR_TAKT_MS = 30000;
@@ -106,73 +106,6 @@ function useWerkzeug(menu, recipes, anzahlGaenge) {
   }, [menu.menuDate, recipes, anzahlGaenge, t, tProfil, tUhr, tFesttafel, sprache, inhalteUebersetzen, zeigeTitel]);
 }
 
-function GangBalken({ gang, werkzeug }) {
-  return (
-    <div className="ablauf-gang">
-      <span className="ablauf-gang-zeit">{werkzeug.zeit(gang.beginn)}</span>
-      <div className="ablauf-gang-text">
-        <p className="ablauf-gang-name">{werkzeug.gangName(gang)}</p>
-        <p className="ablauf-gang-gerichte">{gang.gerichte.map(werkzeug.titelVon).filter(Boolean).join(', ')}</p>
-      </div>
-    </div>
-  );
-}
-
-function Block({ block, werkzeug, klappbar, offen, onUmschalten }) {
-  const { titel, unterzeile } = blockText(block, werkzeug);
-  const inhaltId = `ablauf-${block.id}`;
-  const kopf = (
-    <>
-      <span className="ablauf-block-zeit">
-        {klappbar && werkzeug.tagKurz(block.tag) && <span className="ablauf-block-tag">{werkzeug.tagKurz(block.tag)}</span>}
-        {werkzeug.zeit(block.von)}
-      </span>
-      <span className="ablauf-block-text">
-        <span className="ablauf-block-titel">{titel}</span>
-        {unterzeile && <span className="ablauf-block-unterzeile">{unterzeile}</span>}
-      </span>
-    </>
-  );
-  return (
-    <section className="ablauf-block">
-      <h4 className="ablauf-block-ueberschrift">
-        {klappbar ? (
-          <button type="button" className="ablauf-block-kopf" aria-expanded={offen} aria-controls={inhaltId} onClick={onUmschalten}>
-            {kopf}
-            <span className={`ablauf-block-pfeil${offen ? ' ablauf-block-pfeil--offen' : ''}`} aria-hidden="true"><ChevronRightIcon /></span>
-          </button>
-        ) : <span className="ablauf-block-kopf">{kopf}</span>}
-      </h4>
-      {(!klappbar || offen) && (
-        <ol id={inhaltId} className="ablauf-schritte">
-          {block.schritte.map((schritt) => <AblaufSchritt key={schritt.id} schritt={schritt} werkzeug={werkzeug} />)}
-        </ol>
-      )}
-      {block.gaenge.map((gang) => <GangBalken key={gang.id} gang={gang} werkzeug={werkzeug} />)}
-    </section>
-  );
-}
-
-function AlsNaechstes({ naechster, jetzt, werkzeug }) {
-  const { laeuft, schritt } = naechster;
-  const { t, uhr, tag } = werkzeug;
-  const { titel, details, hinweise } = schrittText(schritt, werkzeug);
-  const andererTag = jetzt === null ? tagVon(schritt.von) !== 0 : tagVon(schritt.von) !== tagVon(jetzt);
-  return (
-    <section className="ablauf-naechstes" aria-labelledby="ablauf-naechstes-titel">
-      <h3 id="ablauf-naechstes-titel" className="ablauf-naechstes-label">{t(laeuft ? 'jetztDran' : 'alsNaechstes')}</h3>
-      {andererTag && <p className="ablauf-naechstes-tag">{tag(tagVon(schritt.von))}</p>}
-      <p className="ablauf-naechstes-zeit">
-        {uhr(schritt.von)}
-        {['arbeit', 'ereignis'].includes(schritt.art) && <span className="ablauf-naechstes-bis">{t('bis', { zeit: uhr(schritt.bis) })}</span>}
-      </p>
-      <p className="ablauf-naechstes-name">{titel}</p>
-      {details.length > 0 && <p className="ablauf-naechstes-details">{details.join(' · ')}</p>}
-      {hinweise.map((hinweis) => <p key={hinweis} className="ablauf-schritt-hinweis">{hinweis}</p>)}
-    </section>
-  );
-}
-
 /** Rezepte ohne Ablauf: schätzen lassen oder ohne sie planen. */
 function FehlendeAblaeufe({ ablauf, werkzeug }) {
   const { t, tProfil, titelVon } = werkzeug;
@@ -204,8 +137,8 @@ function arbeitsText({ art, fertig, gesamt }, t) {
 
 const unbestaetigte = (plan) => Object.keys(plan.rezepte).filter((id) => !plan.rezepte[id].bestaetigt);
 
-/** Was man über den ganzen Plan wissen muss, bevor man sich auf ihn verlässt. */
-function planHinweise(plan, werkzeug, { imKalender, vortagFertig }) {
+/** Was man über den ganzen Plan wissen muss, bevor man sich auf ihn verlässt. `ohneHaken`: siehe ohneHakenAmVortag */
+function planHinweise(plan, werkzeug, { imKalender, vortagFertig, ohneHaken }) {
   const { t, titelVon, tag, uhr, uhrMitTag, kurz } = werkzeug;
   const fehlend = (plan.ohne || []).map(titelVon).filter(Boolean).join(', ');
   const geschaetzt = unbestaetigte(plan).length;
@@ -215,7 +148,7 @@ function planHinweise(plan, werkzeug, { imKalender, vortagFertig }) {
   const ausPlan = (art) => plan.hinweise.filter((hinweis) => hinweis.art === art).map((hinweis) => hinweisText(hinweis, werkzeug));
   return [
     plan.zuSpaet && t('zuSpaet', { tag: tag(tagVon(beginn)), zeit: uhr(beginn) }),
-    vortagFertig && t('vortagGilt'),
+    vortagFertig && (ohneHaken === null ? t('vortagGilt') : ohneHaken > 0 && t('vortagNichtAbgehakt', { anzahl: ohneHaken })),
     fehlend && t('nichtImPlan', { liste: fehlend }),
     ...ausPlan('vorarbeit_fertig'),
     // Im Kalender stehen sie darüber zum Antippen
@@ -240,65 +173,20 @@ function standText(plan, { t, titelVon, zahl, sprache }) {
   return [stand, fuer, geschaetzt && t('unbestaetigt', { liste: geschaetzt })].filter(Boolean).join(' ');
 }
 
-function Plan({ plan, jetzt, schmal, werkzeug }) {
-  const bloecke = useMemo(() => baueBloecke(plan), [plan]);
-  const naechster = useMemo(() => naechsterSchritt(baueSchritte(plan), jetzt), [plan, jetzt]);
-  const [umgeschaltet, setUmgeschaltet] = useState({});
-  const dran = bloecke.find((block) => block.schritte.some((schritt) => schritt.id === naechster?.schritt.id))?.id;
-  const istOffen = (id) => umgeschaltet[id] ?? id === dran;
-  /** Was an einem früheren Tag getan wurde, steht heute nicht mehr im Weg. */
-  const istVorbei = (block) => naechster !== null && jetzt !== null && block.tag < tagVon(jetzt);
-  const spalten = schmal ? [{ art: 'alle', bloecke }] : verteileAufSpalten(bloecke);
-  /** Auf dem Tablet der Tag, wo er wechselt. Steht er schon in der Spalte davor, sagt die mittlere, wozu sie führt. */
-  const ueberschrift = (block, art) => {
-    if (schmal || art === 'danach') return null;
-    if (block.tag !== bloecke[bloecke.indexOf(block) - 1]?.tag) return werkzeug.tag(block.tag);
-    return art === 'bisErsterGang' ? werkzeug.t(werkzeug.anzahlGaenge === 1 ? 'vorEssen' : 'vorErstemGang') : null;
-  };
-  const zeigeBlock = (block) => (
-    <Block
-      key={block.id}
-      block={block}
-      werkzeug={werkzeug}
-      klappbar={schmal || istVorbei(block)}
-      offen={istOffen(block.id)}
-      onUmschalten={() => setUmgeschaltet((bisher) => ({ ...bisher, [block.id]: !istOffen(block.id) }))}
-    />
-  );
-  return (
-    <div className={`ablauf-spalten ablauf-spalten--${spalten.length + (naechster ? 1 : 0)}`}>
-      {naechster && <AlsNaechstes naechster={naechster} jetzt={jetzt} werkzeug={werkzeug} />}
-      {spalten.map((spalte) => (
-        <div key={spalte.art} className="ablauf-spalte">
-          {spalte.art === 'danach' && <h3 className="ablauf-spalte-titel">{werkzeug.t('nachErstemGang')}</h3>}
-          {spalte.bloecke.map((block) => {
-            const titel = ueberschrift(block, spalte.art);
-            return (
-              <div key={block.id} className="ablauf-karte">
-                {titel && <h3 className="ablauf-spalte-titel">{titel}</h3>}
-                {zeigeBlock(block)}
-              </div>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Ansicht „Ablauf“ über der ganzen App.
  * @param {object} props
  * @param {Object} props.menu
  * @param {Array<Object>} props.recipes
  * @param {object} props.ablauf - useMenueAblauf
+ * @param {object} [props.ablaufHaken] - `menus/{id}.ablaufHaken`, laufender Stand
  * @param {boolean} props.darfPlanen
  * @param {boolean} props.schmal - Handy: Blöcke zum Aufklappen statt Spalten
  * @param {boolean} props.verdeckt - liegt ein Sheet darüber? Dann schließt Escape nur dieses
  * @param {function(): void} props.onZeiten - öffnet die Uhrzeiten der Gänge
  * @param {function(): void} props.onClose
  */
-export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal, verdeckt = false, onZeiten, onClose }) {
+export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPlanen, schmal, verdeckt = false, onZeiten, onClose }) {
   useModalScrollLock();
   const [closing, schliessen] = useFadeOutClose(onClose);
   const dialogRef = useRef(null);
@@ -313,6 +201,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
   const [kalenderZustand, setKalenderZustand] = useState(KALENDER_ANFANG);
   const setzeKalender = useCallback((teile) => setKalenderZustand((bisher) => ({ ...bisher, ...teile })), []);
   const kalender = useAblaufKalender({ menuDate: menu.menuDate, ablauf, darfPlanen: darfPlanen && imKalender });
+  const haken = useAblaufHaken({ menuId: menu.id, menuDate: menu.menuDate, gespeichert: ablaufHaken });
   const [vortagOffen, setVortagOffen] = useState(false);
   const fensterOffen = verdeckt || kalenderZustand.blatt !== null || vortagOffen;
 
@@ -329,7 +218,9 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
   const vortagFertig = vorbei && Boolean(plan) && zeilenVomVortag(plan.zeilen).length > 0;
   // Was am Vortag dran war, ist dann getan: Es zählt, was am Tag selbst zuerst kommt
   const begonnen = plan && jetzt !== null && jetzt > (ersterHandgriff(plan, vorbei ? 0 : undefined)?.von ?? Infinity) && jetzt < letzterGang;
-  const hinweise = plan ? planHinweise(plan, werkzeug, { imKalender, vortagFertig: vortagFertig && darfPlanen }) : [];
+  const schritte = useMemo(() => (plan ? baueSchritte(plan) : []), [plan]);
+  const heuteAbgehakt = jetzt !== null && schritte.some(({ kennung, von }) => haken.erledigt.has(kennung) && tagVon(von) === tagVon(jetzt));
+  const hinweise = plan ? planHinweise(plan, werkzeug, { imKalender, vortagFertig: vortagFertig && darfPlanen, ohneHaken: ohneHakenAmVortag(schritte, haken.erledigt) }) : [];
   const warnung = Boolean(arbeit || offen || fehler || (plan && veraltet));
 
   /** Was dabei herauskommt, steht oben. */
@@ -438,7 +329,11 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
         {!arbeit && !offen && !fehler && plan && veraltet && (
           <section className="ablauf-meldung">
             <h3 className="ablauf-meldung-titel">{t('veraltetTitel')}</h3>
-            <p className="ablauf-meldung-text">{t('veraltetText')}</p>
+            <p className="ablauf-meldung-text">
+              {t('veraltetText')}
+              {/* Was am Vortag dran war, bleibt beim Rechnen stehen, was heute getan ist, noch nicht */}
+              {darfPlanen && heuteAbgehakt && jetzt >= 0 && ` ${t('veraltetErledigt')}`}
+            </p>
             {darfPlanen && <div className="ablauf-knoepfe"><Button variant="primary" onClick={() => planen()}>{t('neuBerechnen')}</Button></div>}
           </section>
         )}
@@ -462,8 +357,19 @@ export default function MenueAblauf({ menu, recipes, ablauf, darfPlanen, schmal,
                 zustand={kalenderZustand}
                 setze={setzeKalender}
               />
-            ) : <Plan plan={plan} jetzt={jetzt} schmal={schmal} werkzeug={werkzeug} />}
-            {darfPlanen && begonnen && !veraltet && !plan.zuSpaet && !arbeit && (
+            ) : (
+              <AblaufNaechstes
+                plan={plan}
+                jetzt={jetzt}
+                schmal={schmal}
+                werkzeug={werkzeug}
+                haken={haken}
+                darfHaken={darfPlanen}
+                hauptknopf={!offen && !(veraltet && darfPlanen)}
+                rolleRef={inhaltRef}
+              />
+            )}
+            {darfPlanen && begonnen && !heuteAbgehakt && !veraltet && !plan.zuSpaet && !arbeit && (
               <Button variant="ghost" onClick={() => planeVonOben({ vonVorn: true })}>{t('abJetzt')}</Button>
             )}
             {imKalender && kalender.bereit && !begonnen && plan.fest?.length > 0 && (

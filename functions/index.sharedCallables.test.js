@@ -238,11 +238,12 @@ test('getSharedMenuByShareId throws not-found when menu does not exist', async (
   );
 });
 
-test('getSharedMenuByShareId liefert die Uhrzeiten der Gänge, aber nicht den Ablauf', async () => {
+test('getSharedMenuByShareId liefert die Uhrzeiten der Gänge, aber weder den Ablauf noch seine Haken', async () => {
   const shareId = '81a9ba26-c6e0-4fde-8501-340c248ae246';
   const gangZeiten = [{sektionName: 'Vorspeise', beginn: 1170}];
+  const ablaufHaken = {'r1|a1|arbeit|Schneiden': {am: 1798300000000, fuer: '2026-12-24'}};
   const {mod} = loadFunctionsModule({
-    menusByShareId: new Map([[shareId, {id: 'm1', data: {name: 'Festessen', gangZeiten, ablauf: {version: 1, zeilen: []}}}]]),
+    menusByShareId: new Map([[shareId, {id: 'm1', data: {name: 'Festessen', gangZeiten, ablauf: {version: 1, zeilen: []}, ablaufHaken}}]]),
   });
 
   assert.deepEqual(await mod.getSharedMenuByShareId({data: {shareId}}), {menu: {id: 'm1', name: 'Festessen', gangZeiten}});

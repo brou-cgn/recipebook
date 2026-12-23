@@ -1,7 +1,7 @@
 # Vorhaben: Abendplaner
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 22.12.2026 (Paket 6,
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 23.12.2026 (Paket 6,
 PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemergt; Modell-Fix aus Paket 3
 vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
@@ -26,7 +26,8 @@ PR #3942 gemergt; Paket 6, Wartestufen, PR 2b: Die KI nennt, was daliegt, der Co
 PR #3943 gemergt; Paket 6, Wartestufen, „Vorarbeit fertig“ und Rechenzeit: PR #3944 gemergt; Paket 10, Kalender, PR 1:
 feste Zeiten und eigene Ereignisse im Planer, noch ohne Ansicht: PR #3945 gemergt; Paket 10, Kalender, PR 2:
 Ablauf als Kalender, Schritte ziehen, eigene Ereignisse: PR #3946 gemergt; Paket 10, Vortag: Auswahl „Am Vortag
-vorbereiten“ und Vortag im Kalender: PR #3947 gemergt).
+vorbereiten“ und Vortag im Kalender: PR #3947 gemergt; Paket 6, Wartestufen, Geräte: „Grill einrichten“ wächst nicht mit:
+PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: PR #3949 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -592,7 +593,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 | Wartestufen, PR 2 | Schema, Prompt, strenge Prüfung, Sicherheitsgrenzen, Gruppe `fleisch`, „Stufen ergänzen“ in der Diagnose (`ergaenzeAblaufStufen`) | PR #3942 gemergt 22.12.2026 (Merge 2b5677d), Deploy-Lauf 2305 |
 | Wartestufen, PR 2b | Die KI nennt, was daliegt, der Code leitet Stufe und Aufwärmen ab; strenger bei „ohne Kühlschrank“; gemessen | PR #3943 gemergt 22.12.2026 (Merge c0ef194), Deploy-Lauf 2306 |
 | Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang; Satz über dem Plan und eigener Block; schnellere Suche; Fehler beim Aufwärmen behoben | PR #3944 gemergt 22.12.2026 (Merge fadc2b4), Deploy-Lauf 2307 |
-| Wartestufen, Geräte | „Grill einrichten“ ist Vorarbeit und wächst nicht mit den Portionen, heiß wird der Grill erst zum Grillen; Handarbeit vor dem Backen belegt keinen Ofen | PR #3948 (offen, noch nicht gemergt) |
+| Wartestufen, Geräte | „Grill einrichten“ ist Vorarbeit und wächst nicht mit den Portionen, heiß wird der Grill erst zum Grillen; Handarbeit vor dem Backen belegt keinen Ofen | PR #3948 gemergt 23.12.2026 (Merge 309c406), Deploy-Lauf 2311 erfolgreich |
 | Wartestufen, PR 3 | „Ablauf prüfen“ zeigt die Stufe und lässt sie ändern (`bestaetigeAblaufprofil`), Texte de/en/fr | offen |
 
 ### Umsetzungsnotiz Wartestufen, PR 1 (22.12.2026)
@@ -918,7 +919,7 @@ und der Plan ohne Netz lesbar bleibt.
 
 | Thema | Entscheidung |
 |---|---|
-| Ansicht (22.12.2026, Eigentümer: „Entwurf B“) | „Als Nächstes“, https://claude.ai/artifact/XRhfTB65sEePDiNhw3HmPD. Abhaken und „Kochmodus starten“ aus dem Entwurf gehören zu Paket 11, „hast du immer da“ zu Paket 8. |
+| Ansicht (22.12.2026, Eigentümer: „Entwurf B“) | „Als Nächstes“, https://claude.ai/artifact/XRhfTB65sEePDiNhw3HmPD. „Kochmodus starten“ aus dem Entwurf gehört zu Paket 11, „hast du immer da“ zu Paket 8. Abhaken ist seit 23.12.2026 vorgezogen (unten). |
 | Verlinkte Rezepte (22.12.2026, Eigentümer: „mit in den Plan“) | Pizzateig, Fond und Ähnliches stehen mit eigenen Schritten im Plan, einmal gerechnet, auch wenn mehrere Gerichte sie brauchen. Ihre Zeit kommt aus ihrem eigenen Profil (Entscheidung zu Schema 2 bleibt). |
 | Am Vortag kochen (22.12.2026, Eigentümer: „jetzt“) | Kein späteres Vorhaben: Der Planer lernt es in PR 2, der Vorschlag zum Antippen kommt mit den Auswegen. |
 | Vorgekochtes hält 36 Stunden (22.12.2026, Eigentümer: „Ja, 36 Stunden“) | Statt 24, sonst ginge am Vortag nur der Abend. Festlegung bei der Umsetzung: Mit rohem Ei (Mousse, Tiramisu), rohem Hack, Geflügel oder Fisch bleibt es bei 24. `ei` steht im Profil nur für rohes oder kaum gestocktes Ei; Hack, Geflügel und Fisch gelten als roh, bis sie auf ein heißes Gerät kommen. |
@@ -927,6 +928,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Bundesland (22.12.2026, Eigentümer: „an das Nutzerprofil, pflege ich nach“) | Für Feiertage bei „Einkaufen bis“. Kommt mit PR 5. |
 | Kalender (22.12.2026, Eigentümer: „Go, bau beide PRs für den Kalender“) | Zweite Ansicht, „Als Nächstes“ bleibt die erste. Entwurf zum Anfassen: https://claude.ai/artifact/NUnbC4UZY1vFSdGX2Ggtou. Was jemand verschiebt, bleibt fest, auch bei „Neu berechnen“. Essenszeit und Nachtruhe darf er dabei übergehen, Lebensmittelsicherheit, Reihenfolge, Hände und Geräte nicht. Alles andere bleibt stehen und rückt nur, wo es sein muss. Eigene Ereignisse (Tisch decken) stehen mit im Plan. Gespeichert wird am Menü, Gäste sehen davon nichts. |
 | Am Vortag vorbereiten (22.12.2026, Eigentümer: „Aktuell gibt es keine Möglichkeit Aufgaben auf den Vortag zu schieben“, dann „Ja sofort“) | Auswahl je Rezept: Dann liegt alles, was sich hält, auf dem Abend davor. Einzelne Schritte lassen sich im Kalender zwischen beiden Tagen verschieben; was sich nicht so lange hält, lehnt er mit Grund ab. Von sich aus kocht der Planer weiter nie am Vortag. Festlegung bei der Umsetzung: Was am Vortag dran war, gilt am Tag selbst als fertig, bis jemand den Haken wegnimmt. |
+| Abhaken (23.12.2026, Eigentümer: „In der als nächstes Ansicht soll eine Aufgabe abhakbar sein, damit ich nachvollziehen kann, was alles schon erledigt ist.“) | Vorgezogen aus Paket 11. Jeder Schritt in „Als Nächstes“ lässt sich abhaken, gespeichert am Menü neben dem Plan. Festlegung bei der Umsetzung: Ein Haken hält fest, was erledigt ist, und ändert den Plan nicht. Abhaken darf, wer planen darf; andere Mitglieder sehen die Haken, Gäste nichts. |
 | Uhrzeiten am Menü (Festlegung Phase 1) | `menus/{id}.gangZeiten: [{ sektionName, beginn }]`, `beginn` in Minuten seit Mitternacht am Tag des Essens wie im Planer (nach Mitternacht über 1440). Nicht in `sections`: Die schreibt auch der Eigentümer eines verknüpften Events, und immer als Ganzes. Zuordnung über den Namen des Gangs, der im Menü eindeutig ist; Umsortieren behält die Uhrzeit. |
 | Vorschlag aus dem Event (Auftrag) | Ankunft (`startTime`) plus 30 Minuten, dann 45 Minuten je Gang. Er erscheint nur in der Eingabe und wird erst mit „Speichern“ übernommen. Ändert sich das Event danach, bleiben die Uhrzeiten; ein Knopf übernimmt die neuen. |
 | Welche Gänge | Abschnitte mit mindestens einem Rezept, ohne „Drinks“. Alte Menüs ohne Abschnitte haben einen Gang. |
@@ -942,6 +944,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Kalender, PR 1 | Planer und Prüfer kennen feste Zeiten (`fest`) und eigene Ereignisse (`ereignisse`). Einen fertigen Plan ändern, mit Grund und Ausweichzeit, wenn es nicht geht (`aendern.js`, `verschieben.js`). Noch ohne Oberfläche | PR #3945 gemergt 22.12.2026 (Merge 2ed9e8c), Deploy-Lauf 2308 erfolgreich |
 | Kalender, PR 2 | Kalenderansicht zum Ziehen, eigene Ereignisse, Rückgängig, Speichern am Menü (`fest`, `ereignisse`, `wer`; `PLAN_VERSION` 3), Texte de/en/fr; ein Satz statt eines Hinweises je Gericht mit großer Menge | PR #3946 gemergt 22.12.2026 (Merge 7c67bbb), Deploy-Lauf 2309 erfolgreich |
 | Vortag | Auswahl „Am Vortag vorbereiten“ je Rezept, Vortag im Kalender, „Vortag erledigt?“ am Tag des Essens; der Planer lässt stehen, was schon getan ist (`vortag.js`, Eingabefeld `getan`), `vortag` am Menü (`PLAN_VERSION` 4), Texte de/en/fr | PR #3947 gemergt 22.12.2026 (Merge f5f6248), Deploy-Lauf 2310 erfolgreich |
+| Abhaken | Kästchen an jedem Schritt in „Als Nächstes“, „Erledigt“ auf der Karte, „Davor noch offen“, Fortschritt je Block; `ablaufHaken` am Menü mit Firestore-Regel, nicht im Freigabelink; Texte de/en/fr | PR #3949 (offen, noch nicht gemergt) |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers am Gerät | offen |
@@ -1086,6 +1089,25 @@ und der Plan ohne Netz lesbar bleibt.
   je einmal unterwegs neu gerechnet): kein Verstoß, keins am Vorabend.
 - **Rechenzeit im Browser** (Chromium, Festmenü zu zweit): „Übernehmen“ im Fenster oder Loslassen bis zur Meldung 0,1 bis 0,8 Sekunden. Ein echtes iPad oder Handy ist nicht gemessen.
 
+### Umsetzungsnotiz Abhaken (23.12.2026)
+
+- **Liste:** Antippen lässt sich die ganze Zeile. Erledigtes ist durchgestrichen, jeder Block sagt „8 von 18 erledigt“. Die Zeile bleibt dabei unter dem Finger, auch wenn die Karte
+  darüber länger oder kürzer wird, und ein Block klappt beim Abhaken nicht zu.
+- **Karte:** „Erledigt“ hakt ab, was dort steht, mit „Rückgängig“ für sechs Sekunden. Darunter steht, was davor liegen geblieben ist: die jüngsten drei Schritte, der Rest als Zahl.
+  Gemahnt wird erst ab dem frühesten Haken; wer nie abhakt, sieht davon nichts. Ein zweiter Tipp innerhalb einer halben Sekunde zählt nicht, er galt noch dem Schritt davor.
+- **Die Uhr gilt weiter:** Die Karte zeigt, was nach der Uhr dran ist, nicht den ersten Schritt ohne Haken. Sonst verdeckte ein vergessener Haken, was gleich vom Grill muss. Ein
+  Handgriff wie „Aus dem Ofen nehmen“ bleibt jetzt fünf Minuten lang dran; vorher sprang die Karte in der Minute, in der er fällig war, schon zum nächsten Schritt.
+- **Welcher Topf:** „Vom Herd nehmen“ und „Aus dem Ofen nehmen“ nennen jetzt auch den Schritt („Suppe weich kochen“). Im Festmenü kommt „Vom Herd nehmen“ am Vorabend dreimal vor, zweimal davon beim Lachs.
+- **Speicherort:** `menus/{id}.ablaufHaken`, je Schritt `{ am, fuer }` unter seiner Kennung (`haken.js`, `baueSchritte`). Die Kennung besteht aus Rezept, Abschnitt, Art und Kurztext, ohne
+  Uhrzeit: So bleibt ein Haken bei „Neu berechnen“ und beim Verschieben im Kalender. Bekommt das Menü ein neues Datum (`fuer`), ist wieder alles offen. Ändert eine neue Schätzung
+  den Kurztext, fehlt der Haken. Jeder Tipp schreibt nur seinen eigenen Eintrag, deshalb überschreiben sich zwei Geräte nicht.
+- **Kein Einfluss auf den Plan:** Was der Planer für getan hält, entscheidet weiter allein `vortag.js`. Am Tag des Essens sagt der Hinweis zum Vortag jetzt, wie viele Schritte dort ohne Haken
+  sind. Ist der Plan nicht mehr aktuell, steht vor „Neu berechnen“, dass heute Abgehaktes noch einmal eingeplant wird. „Ab jetzt neu berechnen“ verschwindet mit dem ersten Haken des Tages.
+- **Weniger Lesezugriffe:** Jeder Haken bringt der Ansicht ein neues Menü. Damit sie dabei nicht jedes Mal die Abläufe aller Rezepte liest, vergleicht `MenuDetail` Portionen und Plan nach Inhalt.
+- **Geprüft** mit dem Festmenü zu zweit (58 Schritte, fünf Rezepte am Vortag) in Chromium mit den Maßen von iPad und Handy: Liste, Karte, Doppeltipp, Rückgängig, Neuladen, ohne Netz, zwei
+  Geräte zugleich (zehn Haken auf einmal, keiner verloren), neu berechnen am Vorabend und am Tag, verschieben im Kalender, eigenes Ereignis, Ansicht ohne Recht zum Planen. Ein echtes
+  iPad oder Handy ist nicht geprüft.
+
 ### Offen (Paket 10)
 
 1. **`startTime` am Event ist oft nicht gemeint:** Neue Events bekommen als Vorgabe die aktuelle volle Stunde. Wer sie nicht
@@ -1119,3 +1141,8 @@ und der Plan ohne Netz lesbar bleibt.
     bleibt stehen. Grund: Aufwärmen gilt je Schritt, nicht je Gericht, das ihn braucht.
 17. **Zwei Geräte im selben Augenblick:** Ändern zwei Geräte denselben Plan innerhalb von rund 0,2 Sekunden, geht eine der Änderungen verloren, und jedes Gerät zeigt seinen
     eigenen Stand, bis eins den Ablauf neu öffnet. Das ist so, seit es den Kalender gibt (#3946).
+18. **Rest ab jetzt planen:** Am Tag des Essens plant „Neu berechnen“ alles noch einmal ein, auch was abgehakt ist (Festmenü um 16 Uhr: alle 7 heute abgehakten Schritte). Abgehaktes müsste als
+    getan gelten wie der Vortag (`getan`). Bis dahin am Tag selbst lieber im Kalender verschieben.
+19. **Abhaken für Mitkochende:** Wer mit eigenem Konto mitkocht, sieht die Haken, kann aber nicht tippen. Auf dem Konto des Autors geht es auf beliebig vielen Geräten zugleich.
+20. **Haken im Kalender:** Der Kalender zeigt sie nicht. Alle auf einmal entfernen geht auch nicht, nur einzeln oder über ein neues Datum am Menü.
+21. **Zwei Schritte gleichzeitig:** Zu zweit zeigt die Karte nur den zuletzt begonnenen, nach dem Haken den anderen. Die Liste zeigt beide.

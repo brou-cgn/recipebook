@@ -1,0 +1,231 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import AblaufSchritt from './AblaufSchritt';
+import Button from './Button';
+import UndoSnackbar from './UndoSnackbar';
+import ChevronRightIcon from './icons/ChevronRightIcon';
+import { baueBloecke, baueSchritte, naechsterSchritt, offeneSchritte, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
+import { blockText, schrittText } from '../utils/ablauf/planTexte';
+
+/** So viele versäumte Schritte stehen auf der Karte, die jüngsten; alle stehen in der Liste */
+const OFFENE_AUF_DER_KARTE = 3;
+const MELDUNG_MS = 6000;
+/** Die Karte wechselt nach jedem Tipp und mit der Uhr. Ein Tipp so kurz danach galt noch dem, was vorher dort stand */
+const WECHSEL_MS = 500;
+
+function GangBalken({ gang, werkzeug }) {
+  return (
+    <div className="ablauf-gang">
+      <span className="ablauf-gang-zeit">{werkzeug.zeit(gang.beginn)}</span>
+      <div className="ablauf-gang-text">
+        <p className="ablauf-gang-name">{werkzeug.gangName(gang)}</p>
+        <p className="ablauf-gang-gerichte">{gang.gerichte.map(werkzeug.titelVon).filter(Boolean).join(', ')}</p>
+      </div>
+    </div>
+  );
+}
+
+function Block({ block, werkzeug, klappbar, offen, erledigt, zeileFuer, onUmschalten }) {
+  const { t, tagKurz, zeit } = werkzeug;
+  const { titel, unterzeile } = blockText(block, werkzeug);
+  const gesamt = block.schritte.length;
+  const fertig = block.schritte.filter(({ kennung }) => erledigt.has(kennung)).length;
+  const inhaltId = `ablauf-${block.id}`;
+  const kopf = (
+    <>
+      <span className="ablauf-block-zeit">
+        {klappbar && tagKurz(block.tag) && <span className="ablauf-block-tag">{tagKurz(block.tag)}</span>}
+        {zeit(block.von)}
+      </span>
+      <span className="ablauf-block-text">
+        <span className="ablauf-block-titel">{titel}</span>
+        {unterzeile && <span className="ablauf-block-unterzeile">{unterzeile}</span>}
+        {fertig > 0 && <span className="ablauf-block-fortschritt">{fertig === gesamt ? t('allesErledigt') : t('fortschritt', { fertig, gesamt })}</span>}
+      </span>
+    </>
+  );
+  return (
+    <section className="ablauf-block">
+      <h4 className="ablauf-block-ueberschrift">
+        {klappbar ? (
+          <button type="button" className="ablauf-block-kopf" aria-expanded={offen} aria-controls={inhaltId} onClick={onUmschalten}>
+            {kopf}
+            <span className={`ablauf-block-pfeil${offen ? ' ablauf-block-pfeil--offen' : ''}`} aria-hidden="true"><ChevronRightIcon /></span>
+          </button>
+        ) : <span className="ablauf-block-kopf">{kopf}</span>}
+      </h4>
+      {(!klappbar || offen) && <ol id={inhaltId} className="ablauf-schritte">{block.schritte.map((schritt) => zeileFuer(schritt, block))}</ol>}
+      {block.gaenge.map((gang) => <GangBalken key={gang.id} gang={gang} werkzeug={werkzeug} />)}
+    </section>
+  );
+}
+
+function SchrittAufDerKarte({ schritt, jetzt, werkzeug }) {
+  const { t, uhr, tag } = werkzeug;
+  const { titel, details, hinweise } = schrittText(schritt, werkzeug);
+  const andererTag = jetzt === null ? tagVon(schritt.von) !== 0 : tagVon(schritt.von) !== tagVon(jetzt);
+  return (
+    <>
+      {andererTag && <p className="ablauf-naechstes-tag">{tag(tagVon(schritt.von))}</p>}
+      <p className="ablauf-naechstes-zeit">
+        {uhr(schritt.von)}
+        {['arbeit', 'ereignis'].includes(schritt.art) && <span className="ablauf-naechstes-bis">{t('bis', { zeit: uhr(schritt.bis) })}</span>}
+      </p>
+      <p className="ablauf-naechstes-name">{titel}</p>
+      {details.length > 0 && <p className="ablauf-naechstes-details">{details.join(' · ')}</p>}
+      {hinweise.map((hinweis) => <p key={hinweis} className="ablauf-schritt-hinweis">{hinweis}</p>)}
+    </>
+  );
+}
+
+/** Was jetzt dran ist, darunter, was davor liegen geblieben ist */
+function Karte({ naechster, offene, jetzt, werkzeug, hauptknopf, onErledigt }) {
+  const { t } = werkzeug;
+  const weitere = offene.length - OFFENE_AUF_DER_KARTE;
+  if (!naechster && offene.length === 0) {
+    return <section className="ablauf-naechstes"><h3 className="ablauf-naechstes-fertig">{t('allesErledigt')}</h3></section>;
+  }
+  return (
+    <section className="ablauf-naechstes" aria-labelledby="ablauf-naechstes-titel">
+      <h3 id="ablauf-naechstes-titel" className="ablauf-naechstes-label">{t(!naechster ? 'nochOffen' : naechster.laeuft ? 'jetztDran' : 'alsNaechstes')}</h3>
+      {naechster && <SchrittAufDerKarte schritt={naechster.schritt} jetzt={jetzt} werkzeug={werkzeug} />}
+      {naechster && onErledigt && (
+        <div className="ablauf-naechstes-knopf">
+          <Button variant={hauptknopf ? 'primary' : 'secondary'} fullWidth onClick={() => onErledigt(naechster.schritt)}>{t('erledigt')}</Button>
+        </div>
+      )}
+      {offene.length > 0 && (
+        <div className="ablauf-naechstes-offen">
+          {naechster && <h4 className="ablauf-naechstes-label">{t('davorOffen')}</h4>}
+          <ol className="ablauf-schritte">
+            {offene.slice(-OFFENE_AUF_DER_KARTE).map((schritt) => (
+              <AblaufSchritt key={schritt.kennung} schritt={schritt} werkzeug={werkzeug} haken={{ an: false, onSchalte: () => onErledigt(schritt) }} />
+            ))}
+          </ol>
+          {weitere > 0 && <p className="ablauf-naechstes-weitere">{t('weitereOffen', { anzahl: weitere })}</p>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Ansicht „Als Nächstes“ im Ablauf (Abendplaner, Entwurf B, Tracker docs/vorhaben/abendplaner.md): oben die Karte mit dem, was jetzt
+ * dran ist, darunter alle Schritte in Blöcken. Jeder Schritt lässt sich abhaken; Aussehen in MenueAblauf.css.
+ *
+ * @param {object} props
+ * @param {object} props.plan - `menus/{id}.ablauf`
+ * @param {number|null} props.jetzt - minutenAmEssenstag
+ * @param {boolean} props.schmal - Handy: Blöcke zum Aufklappen statt Spalten
+ * @param {object} props.werkzeug - siehe planTexte.js
+ * @param {object} props.haken - useAblaufHaken
+ * @param {boolean} props.darfHaken - sonst sind Haken nur zu sehen
+ * @param {boolean} props.hauptknopf - darf „Erledigt“ der eine Haupt-Knopf des Bildschirms sein?
+ * @param {{current: HTMLElement}} props.rolleRef - der Bereich, in dem die Ansicht scrollt
+ */
+export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: { erledigt, setze, fehler }, darfHaken, hauptknopf, rolleRef }) {
+  const { t } = werkzeug;
+  const bloecke = useMemo(() => baueBloecke(plan), [plan]);
+  const schritte = useMemo(() => baueSchritte(plan), [plan]);
+  const naechster = useMemo(() => naechsterSchritt(schritte, jetzt, erledigt), [schritte, jetzt, erledigt]);
+  const offene = useMemo(
+    () => (darfHaken ? offeneSchritte(schritte, jetzt, erledigt).filter(({ kennung }) => kennung !== naechster?.schritt.kennung) : []),
+    [schritte, jetzt, erledigt, darfHaken, naechster],
+  );
+  const mitHaken = darfHaken || schritte.some(({ kennung }) => erledigt.has(kennung));
+  const allesErledigt = schritte.length > 0 && schritte.every(({ kennung }) => erledigt.has(kennung));
+  const mitKarte = naechster !== null || offene.length > 0 || allesErledigt;
+
+  const [umgeschaltet, setUmgeschaltet] = useState({});
+  const dran = bloecke.find((block) => block.schritte.some(({ kennung }) => kennung === naechster?.schritt.kennung))?.id;
+  const istOffen = (id) => umgeschaltet[id] ?? id === dran;
+  /** Was an einem früheren Tag getan wurde, steht heute nicht mehr im Weg. */
+  const istVorbei = (block) => jetzt !== null && block.tag < tagVon(jetzt) && naechsterSchritt(schritte, jetzt) !== null;
+
+  const [gemeldet, setGemeldet] = useState(null); // zuletzt auf der Karte abgehakter Schritt
+  useEffect(() => {
+    if (!gemeldet) return undefined;
+    const ende = setTimeout(() => setGemeldet(null), MELDUNG_MS);
+    return () => clearTimeout(ende);
+  }, [gemeldet]);
+  const aufDerKarte = [naechster?.schritt, ...offene].map((schritt) => schritt?.kennung).join();
+  const karteRef = useRef({ steht: aufDerKarte, seit: -Infinity });
+  useEffect(() => {
+    if (karteRef.current.steht !== aufDerKarte) karteRef.current = { steht: aufDerKarte, seit: Date.now() };
+  }, [aufDerKarte]);
+  const erledigeAufDerKarte = (schritt) => {
+    if (Date.now() - karteRef.current.seit < WECHSEL_MS) return;
+    setze(schritt.kennung, true);
+    setGemeldet(schritt);
+  };
+
+  // Ein Haken in der Liste macht die Karte darüber vielleicht länger oder kürzer. Die Zeile bleibt trotzdem unter dem Finger
+  const ankerRef = useRef(null);
+  useLayoutEffect(() => {
+    const anker = ankerRef.current;
+    ankerRef.current = null;
+    if (anker?.zeile.isConnected) rolleRef.current.scrollTop += anker.zeile.getBoundingClientRect().top - anker.oben;
+  });
+  const zeileFuer = (schritt, block) => (
+    <AblaufSchritt
+      key={schritt.id}
+      schritt={schritt}
+      werkzeug={werkzeug}
+      haken={mitHaken ? {
+        an: erledigt.has(schritt.kennung),
+        onSchalte: darfHaken ? (an, zeile) => {
+          ankerRef.current = { zeile, oben: zeile.getBoundingClientRect().top };
+          setUmgeschaltet((bisher) => ({ ...bisher, [block.id]: bisher[block.id] ?? true })); // klappt nicht beim Abhaken zu
+          setze(schritt.kennung, an);
+        } : null,
+      } : null}
+    />
+  );
+
+  const spalten = schmal ? [{ art: 'alle', bloecke }] : verteileAufSpalten(bloecke);
+  /** Auf dem Tablet der Tag, wo er wechselt. Steht er schon in der Spalte davor, sagt die mittlere, wozu sie führt. */
+  const ueberschrift = (block, art) => {
+    if (schmal || art === 'danach') return null;
+    if (block.tag !== bloecke[bloecke.indexOf(block) - 1]?.tag) return werkzeug.tag(block.tag);
+    return art === 'bisErsterGang' ? t(werkzeug.anzahlGaenge === 1 ? 'vorEssen' : 'vorErstemGang') : null;
+  };
+  return (
+    <>
+      <div className={`ablauf-spalten ablauf-spalten--${spalten.length + (mitKarte ? 1 : 0)}`}>
+        {mitKarte && (
+          <Karte naechster={naechster} offene={offene} jetzt={jetzt} werkzeug={werkzeug} hauptknopf={hauptknopf} onErledigt={darfHaken ? erledigeAufDerKarte : null} />
+        )}
+        {spalten.map((spalte) => (
+          <div key={spalte.art} className="ablauf-spalte">
+            {spalte.art === 'danach' && <h3 className="ablauf-spalte-titel">{t('nachErstemGang')}</h3>}
+            {spalte.bloecke.map((block) => {
+              const titel = ueberschrift(block, spalte.art);
+              return (
+                <div key={block.id} className="ablauf-karte">
+                  {titel && <h3 className="ablauf-spalte-titel">{titel}</h3>}
+                  <Block
+                    block={block}
+                    werkzeug={werkzeug}
+                    klappbar={schmal || istVorbei(block)}
+                    offen={istOffen(block.id)}
+                    erledigt={erledigt}
+                    zeileFuer={zeileFuer}
+                    onUmschalten={() => setUmgeschaltet((bisher) => ({ ...bisher, [block.id]: !istOffen(block.id) }))}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      {fehler && <UndoSnackbar mehrzeilig message={t('fehlerHaken')} actionLabel={t('nochEinmal')} onUndo={() => setze(fehler.kennung, fehler.an)} />}
+      {!fehler && gemeldet && erledigt.has(gemeldet.kennung) && (
+        <UndoSnackbar
+          key={gemeldet.kennung}
+          mehrzeilig
+          message={t('istErledigt', { schritt: schrittText(gemeldet, werkzeug).titel })}
+          onUndo={() => { setze(gemeldet.kennung, false); setGemeldet(null); }}
+        />
+      )}
+    </>
+  );
+}
