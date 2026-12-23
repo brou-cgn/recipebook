@@ -10,7 +10,7 @@
  */
 import { minutenFuerPortionen } from '../ablaufprofil/schema';
 import { brauchtRezepte } from './modell';
-import { istVorab, STANDARD_REGELN } from './regeln';
+import { kommtMitAufVortag, STANDARD_REGELN } from './regeln';
 import { schluessel } from './schluessel';
 
 const TAG = 1440;
@@ -145,7 +145,7 @@ export function auswahlFuerVortag(eingabe) {
   };
   rezepte.filter(({ gang }) => gang !== null).sort((a, b) => a.beginn - b.beginn).forEach(nimm);
   return reihe.map(({ gang, daten }) => {
-    const dabei = new Set(daten.abschnitte.filter(istVorab).map(({ id }) => schluessel({ gang, gericht: daten.id, abschnitt: id })));
+    const dabei = new Set(daten.abschnitte.filter(kommtMitAufVortag).map(({ id }) => schluessel({ gang, gericht: daten.id, abschnitt: id })));
     for (const kennung of dabei) davor.get(kennung).forEach((id) => dabei.add(id));
     const arbeit = [...schritte].filter(([kennung, { abschnitt }]) => dabei.has(kennung) && (abschnitt.haende || abschnitt.betreuung === 'dauernd'))
       .map(([kennung, { abschnitt, daten: { portionen, portionenBasis } }]) => ({ kennung, minuten: minutenFuerPortionen(abschnitt, portionen, portionenBasis), abschnitt }));

@@ -176,7 +176,7 @@ const profilFelder = (abschnitt) => [
   'griffStart', 'griffEnde', 'empfindlich',
 ].map((feld) => abschnitt[feld] ?? null).concat(abschnitt.kurz?.de ?? null)
   // Nur wo es sie gibt: Pläne aus Profilen ohne Stufe gelten weiter.
-  .concat(stufeVon(abschnitt) ? [stufeVon(abschnitt), abschnitt.heissWeiter === true] : []);
+  .concat(stufeVon(abschnitt) ? [stufeVon(abschnitt), abschnitt.heissWeiter === true] : [], abschnitt.nurGeraet ? ['nurGeraet'] : []);
 
 /**
  * Fingerabdruck der Profile, mit denen gerechnet wurde.

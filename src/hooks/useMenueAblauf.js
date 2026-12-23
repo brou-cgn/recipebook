@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { fuerPlanung } from '../utils/ablaufprofil/bereinigen';
 import { schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
 import { nummerierteSchritte } from '../utils/ablaufprofil/hash';
 import { ladeGeltendeProfile } from '../utils/ablaufprofil/laden';
@@ -34,7 +35,8 @@ const AUSSICHTSLOS = ['keineSchritte', 'fehlversuch', 'kiUngueltig'];
 export const ERNEUT_MS = 5000;
 
 const alsMap = (profile) => new Map(Object.entries(profile || {})
-  .filter(([, profil]) => Array.isArray(profil?.abschnitte) && profil.abschnitte.length > 0));
+  .filter(([, profil]) => Array.isArray(profil?.abschnitte) && profil.abschnitte.length > 0)
+  .map(([id, profil]) => [id, { ...profil, abschnitte: fuerPlanung(profil.abschnitte) }]));
 
 /**
  * Ablauf des Abends in der Menüansicht (Abendplaner Paket 10, Tracker docs/vorhaben/abendplaner.md): rechnet den Plan

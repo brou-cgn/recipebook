@@ -1114,6 +1114,66 @@ test('Art des Ergebnisses: der Code setzt die Stufe und erkennt, ob danach noch 
   assert.deepEqual(stufen(kette(rezept, {art: 'vorgegart'}, {stufe: 'kuehl'}, {stufe: 'kurz'})), ['kuehl', 'kuehl', 'kurz']);
 });
 
+const BLUMENKOHL = mitSchritten(['1 Blumenkohl'], 'In Röschen teilen und würzen.', 'Bei 200 °C Umluft 25 Minuten garen.', 'Mit Tahin servieren.');
+const IM_OFEN = {geraet: 'ofen', grad: 200, heizart: 'umluft'};
+const GAREN = {...IM_OFEN, name: 'Blumenkohl garen', minuten: 25, stufe: 'sofort'};
+const geraete = ({abschnitte}) => abschnitte.map(({geraet, grad, heizart}) => [geraet, grad, heizart].filter((wert) => wert !== null).join(' '));
+
+test('Handarbeit vor dem Backen belegt keinen Ofen, auch wenn die KI sie hineinlegt', () => {
+  // Vorher heizte der Ofen schon beim Schneiden, und das Ergebnis galt als gegart: „vorgegart“ und dann im selben Ofen hieß „sofort“.
+  const teilen = {...IM_OFEN, name: 'Blumenkohl teilen und würzen', art: 'vorgegart'};
+  const ergebnis = kette(BLUMENKOHL, teilen, GAREN, {name: 'Anrichten', stufe: 'sofort'});
+  assert.deepEqual(geraete(ergebnis), ['keins', 'ofen 200 umluft', 'keins']);
+  assert.deepEqual(stufen(ergebnis), ['kuehl', 'sofort', 'sofort']);
+  // Auch zwei solche Schritte nacheinander und auf Grill oder im Pizzaofen
+  const vierSchritte = mitSchritten(['Mehl'], 'Kneten.', 'Belegen.', 'Backen.', 'Anrichten.');
+  assert.deepEqual(geraete(kette(vierSchritte, {...IM_OFEN, name: 'Teig kneten'}, {...IM_OFEN, name: 'Teig belegen'}, {...IM_OFEN, name: 'Fladen'}, {})),
+      ['keins', 'keins', 'ofen 200 umluft', 'keins']);
+  for (const geraet of ['grill', 'pizzaofen']) {
+    assert.deepEqual(geraete(kette(BLUMENKOHL, {name: 'Blumenkohl würzen', geraet}, {name: 'Blumenkohl', geraet, minuten: 25}, {})), ['keins', geraet, 'keins']);
+  }
+  // Rohes zählt dort nicht mehr als gegart: Hack darf nie bis zum nächsten Tag warten.
+  const hackbraten = mitSchritten(['500 g Rinderhack'], 'Formen.', 'Garen.');
+  assert.deepEqual(stufen(kette(hackbraten, {...IM_OFEN, name: 'Hackbraten formen', empfindlich: ['hackfleisch'], stufe: 'vortag'},
+      {...IM_OFEN, name: 'Hackbraten garen', empfindlich: ['hackfleisch'], stufe: 'kurz'})), ['kuehl', 'kurz']);
+});
+
+test('Handarbeit vor dem Backen: Ist etwas unklar, bleibt der Ofen, wie die KI ihn setzt', () => {
+  const erster = (name, danach = GAREN) => geraete(kette(BLUMENKOHL, {...IM_OFEN, name}, danach, {}))[0];
+  for (const name of [
+    'Röschen vorbereiten', 'Zum Backen vorbereiten', 'Form fetten, Teig verteilen und einstechen', 'Zwiebeln fein hacken und in die Form geben',
+    'Rinderbraten würzen',
+  ]) assert.equal(erster(name), 'keins', name);
+  for (const name of [
+    'Brot rösten und belegen', 'Teig formen und backen', 'Backen und stürzen', 'Braten und würzen', 'Boden zubereiten', 'Paprika häuten', 'Auflauf',
+    'Teig belegen und in den Ofen geben', 'Fladen auf den heißen Stein legen', 'Alles schneiden und…',
+  ]) assert.equal(erster(name), 'ofen 200 umluft', name);
+  // Danach gart nichts mehr im Ofen: Das Garen steckt vielleicht in genau diesem Schritt.
+  const schneiden = 'Blumenkohl schneiden';
+  assert.equal(erster(schneiden, {name: 'Blumenkohl garen', geraet: 'herd', minuten: 25}), 'ofen 200 umluft');
+  assert.equal(erster(schneiden, {...IM_OFEN, name: 'Blumenkohl würzen', minuten: 25}), 'ofen 200 umluft');
+  assert.equal(erster(schneiden, {name: 'Nachziehen', geraet: 'ofen', haende: false, minuten: 25}), 'ofen 200 umluft'); // Ofen aus
+  // Zwischendurch bestreichen: Der Braten steckt schon im Ofen.
+  assert.deepEqual(geraete(kette(BLUMENKOHL, GAREN, {...IM_OFEN, name: 'Blumenkohl bestreichen', minuten: 25}, GAREN)), Array(3).fill('ofen 200 umluft'));
+  // Am Herd gibt es das nicht: Dort heizt nichts vor, und beim Rühren steht der Topf auf der Platte.
+  assert.equal(geraete(kette(BLUMENKOHL, {name: 'Sauce rühren', geraet: 'herd'}, {name: 'Sauce', geraet: 'herd', minuten: 25}, {}))[0], 'herd');
+});
+
+test('Handarbeit vor dem Backen: Ein gespeicherter Ablauf ist nach dem nächsten Bestätigen oder Ergänzen bereinigt', () => {
+  const gespeichert = kette(BLUMENKOHL, {name: 'Blumenkohl', geraet: 'keins'}, GAREN, {}).abschnitte;
+  const [erster, ...rest] = gespeichert;
+  const falsch = [{...erster, ...IM_OFEN, kurz: kurz('Blumenkohl teilen')}, ...rest];
+  const richtig = [{...erster, kurz: kurz('Blumenkohl teilen')}, ...rest];
+  assert.deepEqual(pruefeAblaufprofil({abschnitte: falsch}, BLUMENKOHL, {gespeichert: true}), {abschnitte: richtig});
+  // Wer nur die Stufen ergänzt, fragt die KI schon ohne den Ofen.
+  assert.deepEqual(JSON.parse(baueStufenPrompt(BLUMENKOHL, falsch).split('REZEPT:\n')[1]).abschnitte.map(({geraet}) => geraet), ['keins', 'ofen', 'keins']);
+  const ki = {abschnitte: ['roh_vorbereitet', 'heiss_auf_den_teller', 'heiss_angerichtet']
+      .map((art, index) => ({id: `a${index + 1}`, ergebnis: 'Blumenkohl', art, heissServiert: true, fleisch: false}))};
+  const ergaenzt = ergaenzeStufen(ki, BLUMENKOHL, falsch);
+  assert.deepEqual(geraete(ergaenzt), ['keins', 'ofen 200 umluft', 'keins']);
+  assert.deepEqual(stufen(ergaenzt), ['kuehl', 'sofort', 'sofort']);
+});
+
 test('heissWeiter: nur was heiß serviert wird, sich aufwärmen lässt und danach nicht mehr auf den Herd kommt', () => {
   const rezept = mitSchritten(['Kürbis'], 'Schneiden.', 'Kochen.', 'Pürieren.', 'Anrichten.');
   const heissWeiter = (...mehr) => kette(rezept, ...mehr.map((abschnitt) => ({heissServiert: true, ...abschnitt}))).abschnitte.map((a) => a.heissWeiter);

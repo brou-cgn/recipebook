@@ -62,6 +62,9 @@ export const STANDARD_REGELN = {
   // Geht es so nicht auf, plant er wie ohne. Wird nur einmal serviert, gilt er nicht, das kommt frisch auf den Tisch.
   // 0 schaltet ihn ab.
   vorarbeitFertigMinuten: 60,
+  // Ein Gerät einrichten (`nurGeraet`, bereinigen.js) gehört ans Ende der Vorarbeit und beginnt höchstens so lange, bevor sie
+  // fertig sein soll. Es darf so lange warten, dass es sonst als Erstes am Tag dran wäre.
+  geraetVorherMinuten: 180,
   // Weiter schiebt der Ausweg „Gang später“ nicht.
   spaeterHoechstensMinuten: 60,
   // Nach jeder Handarbeit bleibt so viel Luft, als Anteil ihrer Dauer. Passt das nicht überall, bleibt der Puffer
@@ -103,6 +106,12 @@ export const istVorarbeit = (abschnitt) => ['kuehl', 'vortag', 'haltbar'].includ
 
 /** Darf das Ergebnis bis zum nächsten Tag warten, wenn das Gericht vorher gekocht wird? */
 export const istVorab = (abschnitt) => (stufeVon(abschnitt) ? ['vortag', 'haltbar'].includes(stufeVon(abschnitt)) : Boolean(abschnitt.vorab));
+
+/**
+ * Kommt es mit, wenn jemand das Gericht für den Vortag auswählt? Den Grill richtet dafür niemand so früh ein (`nurGeraet`,
+ * bereinigen.js); wer es doch will, zieht es im Kalender dorthin.
+ */
+export const kommtMitAufVortag = (abschnitt) => istVorab(abschnitt) && !abschnitt.nurGeraet;
 
 /**
  * Folgt etwas ohne Hände höchstens so viele Minuten nach einem heißen Gerät, sind Rausnehmen und Weglegen ein

@@ -4,7 +4,7 @@
  */
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
 import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
-import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, istVorarbeit, stufeVon, VORHEIZ_REGEL, wartetGekuehlt } from './regeln';
+import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, istVorarbeit, kommtMitAufVortag, stufeVon, VORHEIZ_REGEL, wartetGekuehlt } from './regeln';
 
 const TAG = 1440;
 // Ohne Angabe darf der Plan so weit zurückreichen: doppelt so lange wie das längste Gericht und drei Tage dazu.
@@ -197,6 +197,7 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
       warten,
       wartenProfil: abschnitt.wartetHoechstens,
       stufe: stufeVon(abschnitt),
+      nurGeraet: abschnitt.nurGeraet === true,
       gekuehlt: wartetGekuehlt(abschnitt),
       heissWeiter: abschnitt.heissWeiter === true && wartetGekuehlt(abschnitt),
       empfindlich: abschnitt.empfindlich || [],
@@ -212,7 +213,7 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
       rezepte: abschnitt.rezepte || [],
       // Am Vortag gekocht: Was dann schon fertig sein kann, ist es, bevor der Tag des Essens beginnt. Die Nachtruhe
       // legt die Handgriffe von selbst auf den Vortag; kühlen und gehen darf es auch über Nacht.
-      spaetestens: gericht.vortag && istVorab(abschnitt) ? regeln.nachtBis : null,
+      spaetestens: gericht.vortag && kommtMitAufVortag(abschnitt) ? regeln.nachtBis : null,
       // Ruhen im ausgeschalteten Ofen geht zur Not auch in Folie, Garen bei wenig Grad nicht.
       folieMoeglich: istOfenAus(abschnitt),
       griffe: person ? [] : griffeVon(abschnitt, regeln),
@@ -262,6 +263,7 @@ const ereignisAbschnitte = ({ id, minuten, personen = 1, von = null, bis = null,
     wartenLocker: Infinity,
     sicherBis: Infinity,
     stufe: null,
+    nurGeraet: false,
     gekuehlt: false,
     heissWeiter: false,
     empfindlich: [],

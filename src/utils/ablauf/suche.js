@@ -46,6 +46,7 @@ const nach = (p, q, abstand) => [p[0], q[0], q[1] - p[1] - abstand];
  * @param {Set<string>} [optionen.locker] - Abschnitte, deren Ergebnis etwas länger warten darf
  * @param {Map<string, number>} [optionen.puffer] - Minuten, um die eine Handarbeit länger dauern darf, je Abschnitt
  * @param {boolean} [optionen.vorarbeit] - Vorarbeit ist bis `modell.vorarbeitBis` getan
+ * @param {boolean} [optionen.geraetSpaet] - wer nur ein Gerät einrichtet (`nurGeraet`), tut das nicht unnötig früh
  * @param {Set<string>} [optionen.ohne] - Regeln, die nicht gelten (REGEL_ARTEN), für die Begründung
  * @param {Set<string>} [optionen.stumm] - Abschnitte, die weder Hände noch Gerät brauchen, für die Begründung
  * @param {Set<string>} [optionen.geduldig] - Abschnitte, deren Ergebnis beliebig lange wartet (ohne Fristen), für die Begründung
@@ -69,6 +70,7 @@ function stelleAuf(modell, regeln, {
   locker = new Set(),
   puffer = new Map(),
   vorarbeit = false,
+  geraetSpaet = false,
   ohne = new Set(),
   stumm = new Set(),
   geduldig = new Set(),
@@ -157,6 +159,12 @@ function stelleAuf(modell, regeln, {
   const vielleichtHeiss = gilt('vorlauf') ? heiss.filter((s) => heiss.some((x) => x.geraet === s.geraet && x.nochHeiss.length > 0)) : [];
   if (gilt('vorlauf')) for (const s of heiss) if (!vielleichtHeiss.includes(s)) immer.push(vorgeheizt(s));
   const geht = immer.every((kante) => setze(wurzel, kante));
+  // Ein Gerät einrichten: ans Ende der Vorarbeit, sonst wenigstens auf den Tag des Essens. Muss es früher heiß sein (acht
+  // Stunden im Smoker), geht das vor.
+  const lieberAb = [...(vorarbeit ? [modell.vorarbeitBis - regeln.geraetVorherMinuten] : []), regeln.nachtBis];
+  for (const s of geht && geraetSpaet ? abschnitte.filter((x) => x.nurGeraet && !istFest(x)) : []) {
+    lieberAb.some((minute) => setze(wurzel, nach(NULLPUNKT, beginn.get(s.id), minute)));
+  }
   const waerme = { heiss, vielleichtHeiss, vorgeheizt, schonHeiss };
   return { gilt, arbeiten, belegung, waerme, griffe, fremdeGriffe, dauer, beginn, ende, N, moeglich, erzwungen, setze, wurzel, geht };
 }

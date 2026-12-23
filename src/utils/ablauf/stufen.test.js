@@ -1,4 +1,5 @@
 /** Wartestufen (Abendplaner Paket 6): was `stufe` und `heissWeiter` im Profil am Plan ändern, und dass der Prüfer es merkt. */
+import { fuerPlanung } from '../ablaufprofil/bereinigen';
 import { findeAuswege } from './auswege';
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
@@ -299,5 +300,78 @@ describe('Vorarbeit fertig', () => {
     expect(nachgeprueft(eingabe, plan, (p) => { spaeter(p); p.hinweise = p.hinweise.filter(({ art }) => art !== 'vorarbeit_fertig'); })).toEqual([]);
     expect(nachgeprueft(eingabe, plan, (p) => { p.hinweise.find(({ art }) => art === 'vorarbeit_fertig').bis += 30; })).toEqual(['vorarbeit']);
     expect(nachgeprueft(menue({ hauptgang: [curry[0], { ...curry[1], stufe: undefined }] }), plan, () => {})).toEqual(['vorarbeit']);
+  });
+});
+
+describe('Ein Gerät einrichten', () => {
+  const fisch = [
+    ab('f1', 'Grill einrichten', 15, 'hand+grill', [], 30, { stufe: 'kurz' }),
+    ab('f2', 'Fisch salzen', 10, 'hand', [], 5, { stufe: 'kuehl' }),
+    ab('f3', 'Fisch grillen', 10, 'grill', ['f1', 'f2'], 5, { stufe: 'sofort' }),
+    ab('f4', 'Anrichten', 5, 'hand', ['f3'], 5, { stufe: 'sofort' }),
+  ];
+  const suppe2 = [ab('s1', 'Gemüse schneiden', 60, 'hand', [], 5, { stufe: 'kuehl' }), ab('s2', 'Suppe kochen', 30, 'herd', ['s1'], 5, { stufe: 'kurz' })];
+  /** Suppe um 18:30 Uhr, Fisch für 16 statt 4: Bis 17:30 Uhr soll alles vorbereitet sein. */
+  const menue = ({ profil = fuerPlanung(fisch), beginn = '20:00', gericht: mehr, regeln, ...rest } = {}) => ({
+    gaenge: [
+      { id: 'v', art: 'vorspeise', beginn: uhr('18:30'), gerichte: [gericht('suppe', suppe2)] },
+      { id: 'h', art: 'hauptgang', beginn: uhr(beginn), gerichte: [{ ...gericht('fisch', profil, 16), ...mehr }] },
+    ],
+    regeln: { pufferAnteil: 0, ...regeln },
+    ...rest,
+  });
+  const wann = (plan, wen, art) => plan.zeilen.filter((z) => z.art === art && `${z.gericht}.${z.abschnitt}` === wen).map(({ von, bis }) => [von, bis]);
+
+  it('wächst nicht mit den Portionen, ist vor dem ersten Gang getan, und heiß wird der Grill nur einmal', () => {
+    const plan = plane(menue());
+    const [[von, bis]] = wann(plan, 'fisch.f1', 'abschnitt');
+    expect(bis - von).toBe(15);
+    expect(bis).toBeLessThanOrEqual(uhr('17:30'));
+    expect(wann(plan, 'fisch.f1', 'vorheizen')).toEqual([]);
+    expect(wann(plan, 'fisch.f3', 'vorheizen')).toEqual([[zeile(plan, 'fisch.f3').von - 15, zeile(plan, 'fisch.f3').von]]);
+    expect(kalt(plan)).not.toContain('fisch.f1');
+    // So wie es gespeichert ist, wären es 40 Minuten, und die passten nicht mehr vor die Suppe.
+    const [[vonAlt, bisAlt]] = wann(plane(menue({ profil: fisch })), 'fisch.f1', 'abschnitt');
+    expect(bisAlt - vonAlt).toBe(40);
+    expect(vonAlt).toBeGreaterThan(uhr('18:30'));
+  });
+
+  it('gehört ans Ende der Vorarbeit, nicht an den Anfang des Tages', () => {
+    expect(wann(plane(menue()), 'fisch.f1', 'abschnitt')).toEqual([[uhr('17:15'), uhr('17:30')]]);
+    const [[von]] = wann(plane(menue({ regeln: { geraetVorherMinuten: 1440 } })), 'fisch.f1', 'abschnitt');
+    expect(von).toBeLessThan(uhr('17:00'));
+    // Passt es dort nicht, weil ihr erst später anfangt, bleibt der Plan trotzdem.
+    expect(plane(menue({ fruehestens: uhr('17:00') })).ok).toBe(true);
+  });
+
+  it('muss es dafür zu früh heiß sein, geht das vor, und die übrige Vorarbeit wird trotzdem rechtzeitig fertig', () => {
+    const langsam = (minuten) => menue({ profil: fuerPlanung([
+      ab('f1', 'Smoker vorbereiten', 15, 'hand+grill', [], 30, { stufe: 'kurz' }),
+      ab('f2', 'Räuchern', minuten, 'grill', ['f1'], 5, { stufe: 'kuehl' }),
+      ab('f3', 'Zupfen', 20, 'hand', ['f2'], 5, { stufe: 'kuehl' }),
+    ]) });
+    const plan = plane(langsam(480));
+    expect(zeile(plan, 'fisch.f1').von).toBeLessThan(uhr('9:15'));
+    expect(plan.hinweise).toContainEqual({ art: 'vorarbeit_fertig', bis: uhr('17:30') });
+    // Vierzehn Stunden laufen über Nacht.
+    expect(zeile(plane(langsam(840)), 'fisch.f1').von).toBeLessThan(0);
+  });
+
+  it('kommt nicht von selbst auf den Vortag, auch wenn das Gericht dafür ausgewählt ist; von Hand geht es', () => {
+    const amVortag = { gericht: { vorher: true, vortag: true } };
+    const gestern = (p) => schiebe(zeile(p, 'fisch.f1'), -1440);
+    expect(zeile(plane(menue(amVortag)), 'fisch.f1').von).toBe(uhr('17:15'));
+    expect(nachgeprueft(menue(amVortag), plane(menue(amVortag)), gestern)).toEqual([]);
+    expect(nachgeprueft(menue(), plane(menue()), gestern)).toEqual(['selber_tag', 'warten']);
+    // Auch nicht, wenn der Wunsch nicht gilt, weil nur einmal serviert wird
+    const einmal = menue(amVortag);
+    einmal.gaenge = einmal.gaenge.slice(1);
+    expect(zeile(plane(einmal), 'fisch.f1').von).toBeGreaterThan(uhr('19:00'));
+  });
+
+  it('der Prüfer kennt die Dauer auch: vierzig Minuten sind zu viel', () => {
+    const plan = plane(menue());
+    const mittags = (minuten) => nachgeprueft(menue(), plan, (p) => Object.assign(zeile(p, 'fisch.f1'), { von: uhr('12:00'), bis: uhr('12:00') + minuten }));
+    expect([mittags(15), mittags(40)]).toEqual([[], ['dauer']]);
   });
 });

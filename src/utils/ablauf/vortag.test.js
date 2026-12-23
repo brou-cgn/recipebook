@@ -1,4 +1,5 @@
 /** Was am Vortag geschieht: die Auswahl je Rezept, was dort schon getan ist, und was der Kalender dort erlaubt. */
+import { fuerPlanung } from '../ablaufprofil/bereinigen';
 import { planeAbend } from './planeAbend';
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
@@ -419,6 +420,42 @@ describe('Kalender', () => {
     const alles = fuerKalender(eingabe, heute.zeilen, null);
     expect(alles.gaenge.flatMap(({ gerichte }) => gerichte).every((x) => x.vorher && !x.vortag)).toBe(true);
     expect(hatVortag(alles)).toBe(false);
+  });
+});
+
+describe('Ein Gerät einrichten', () => {
+  const fisch = fuerPlanung([
+    ab('g1', 'Grill einrichten', 15, 'hand+grill', [], 30, mit('kurz')),
+    ab('g2', 'Fisch salzen', 5, 'hand', [], 0, mit('vortag')),
+    ab('g3', 'Fisch grillen', 10, 'grill', ['g1', 'g2'], 0, mit('sofort')),
+  ]);
+  const eingabe = { ...abend(), gaenge: [abend().gaenge[0], { id: 'g', art: 'hauptgang', beginn: uhr('21:00'), gerichte: [gericht('fisch', fisch, 16)] }] };
+  const ziehe = (stand, von) => {
+    const alles = fuerKalender(eingabe, stand.zeilen, null);
+    const plan = verschiebe({ ...alles, fest: stand.fest, ereignisse: [] }, stand, { gang: 'g', gericht: 'fisch', abschnitt: 'g1' }, von);
+    expect(plan.ok && pruefePlan({ ...alles, ...plan })).toEqual([]);
+    return plan;
+  };
+  const fertigUm = (plan) => plan.hinweise.find(({ art }) => art === 'vorarbeit_fertig')?.bis;
+
+  it('bleibt bei der Auswahl für den Vortag am Tag selbst', () => {
+    expect(auswahlFuerVortag(eingabe).find(({ id }) => id === 'fisch').arbeit.map(({ abschnitt }) => abschnitt.id)).toEqual(['g2']);
+    const plan = rechne(eingabe, { vortag: ['fisch'] });
+    expect(amVortag(plan)).toEqual(['g2']);
+    expect(schritt(plan, 'g1').bis).toBeLessThanOrEqual(uhr('18:00'));
+    expect(fertigUm(plan)).toBe(uhr('18:00'));
+  });
+
+  it('von Hand geht es am Vortag; wieder frei, bleibt es dort, bis neu gerechnet wird', () => {
+    const heute = rechne(eingabe);
+    const gezogen = ziehe(heute, vortagUm('20:00'));
+    expect(amVortag(gezogen)).toEqual(['g1']);
+    expect(schritt(rechne({ ...eingabe, fest: gezogen.fest }), 'g1').von).toBe(vortagUm('20:00'));
+    const frei = ziehe(gezogen, null);
+    expect(frei.fest).toEqual([]);
+    expect(schritt(frei, 'g1').von).toBe(vortagUm('20:00'));
+    expect([heute, gezogen, frei].map(fertigUm)).toEqual(Array(3).fill(uhr('18:00')));
+    expect(schritt(rechne({ ...eingabe, fest: frei.fest }), 'g1').von).toBe(schritt(heute, 'g1').von);
   });
 });
 
