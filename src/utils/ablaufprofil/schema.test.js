@@ -16,6 +16,11 @@ describe('minutenFuerPortionen', () => {
     expect(minutenFuerPortionen({ ...ofen, geraet: 'kuehlschrank' }, 2, 4)).toBe(45);
   });
 
+  it('Wer nur ein Gerät einrichtet, braucht für jede Menge gleich lang', () => {
+    expect(minutenFuerPortionen({ ...haende, nurGeraet: true }, 16, 4)).toBe(20);
+    expect(minutenFuerPortionen({ ...haende, nurGeraet: true }, 2, 4)).toBe(20);
+  });
+
   it('ohne gültige Portionen bleiben die Minuten', () => {
     expect(minutenFuerPortionen(haende, 0, 4)).toBe(20);
     expect(minutenFuerPortionen(haende, 'viele', 4)).toBe(20);

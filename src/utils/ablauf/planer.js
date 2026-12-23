@@ -30,15 +30,23 @@ const KNOTEN_AUFBAU = 40;
  * Mit `gruendlich` probiert er am Ende alle Möglichkeiten, sonst bleibt es bei kurzen Anläufen.
  */
 function loese(modell, regeln, gruendlich = true) {
-  const sucheMit = (vorarbeit, folie, locker, optionen) =>
-    ({ ...sucheInAnlaeufen(modell, regeln, { folie: new Set(folie), locker: new Set(locker), vorarbeit, ...optionen }), folie, locker, vorarbeit });
-  // Dass die Vorarbeit vor dem Essen fertig ist, ist nur ein Wunsch: ein kurzer Anlauf damit, sonst ohne.
+  const sucheMit = (wunsch, folie, locker, optionen) =>
+    ({ ...sucheInAnlaeufen(modell, regeln, { folie: new Set(folie), locker: new Set(locker), ...wunsch, ...optionen }), folie, locker, wunsch });
+  // Dass die Vorarbeit vor dem Essen fertig ist und niemand den Grill unnötig früh einrichtet, sind nur Wünsche: je ein kurzer
+  // Anlauf damit, sonst ohne.
+  const wuensche = [
+    ...(modell.vorarbeitBis === null ? [] : [{ vorarbeit: true, geraetSpaet: true }]),
+    ...(modell.abschnitte.some((s) => s.nurGeraet && !Number.isFinite(s.fest)) ? [{ geraetSpaet: true }] : []),
+  ];
   const suche = (folie, locker, optionen) => {
-    if (modell.vorarbeitBis === null) return sucheMit(false, folie, locker, optionen);
-    const mit = sucheMit(true, folie, locker, { anlaeufe: 1 });
-    if (mit.zeiten) return mit;
-    const ohne = sucheMit(false, folie, locker, optionen);
-    return { ...ohne, knoten: mit.knoten + ohne.knoten };
+    let knoten = 0;
+    for (const wunsch of wuensche) {
+      const mit = sucheMit(wunsch, folie, locker, { anlaeufe: 1 });
+      if (mit.zeiten) return mit;
+      knoten += mit.knoten;
+    }
+    const ohne = sucheMit({}, folie, locker, optionen);
+    return { ...ohne, knoten: knoten + ohne.knoten };
   };
   const kannFolie = modell.abschnitte.filter((s) => s.folieMoeglich).map((s) => s.id);
   const kannWarten = modell.abschnitte.filter((s) => s.wartenLocker > s.warten).map((s) => s.id);
@@ -84,7 +92,7 @@ function unmoeglich(modell, regeln) {
  */
 function gibPuffer(modell, regeln, loesung) {
   if (!(regeln.pufferAnteil > 0)) return loesung;
-  const optionen = { folie: new Set(loesung.folie), locker: new Set(loesung.locker), vorarbeit: loesung.vorarbeit };
+  const optionen = { folie: new Set(loesung.folie), locker: new Set(loesung.locker), ...loesung.wunsch };
   let beste = { ...loesung, puffer: new Map() };
   let knoten = KNOTEN_PUFFER;
   const versuche = (liste, anteil) => {

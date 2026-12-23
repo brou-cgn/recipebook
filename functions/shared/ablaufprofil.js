@@ -923,6 +923,57 @@ function hatSchleife(abschnitte) {
   return abschnitte.some((abschnitt) => besuche(abschnitt.id));
 }
 
+// Arbeit, bei der noch nichts gart. Fehlt hier ein Verb aus dem Kurztext, bleibt der Abschnitt, wie er ist.
+const VORBEREITEN = new Set(`abreiben abspülen abtrocknen abtropfen abtupfen andrücken anmischen anrühren anstechen aufrollen aufschlagen
+  aufschneiden aufstreichen aufteilen auftragen ausbreiten ausdrücken aushöhlen auslegen auspressen ausrollen ausspülen
+  ausstechen auswellen bedecken befüllen belegen bemehlen bepinseln beschweren bestäuben bestreichen bestreuen
+  beträufeln binden buttern dehnen durchschneiden einarbeiten einbuttern einfetten einkerben einlegen einölen einpinseln
+  einreiben einritzen einschneiden einstechen einwickeln entfernen entkernen entsteinen fächern falten fetten flechten
+  formen füllen geben glasieren glattrühren hacken halbieren hobeln klopfen kneten legen marinieren mehlieren mischen
+  panieren parieren portionieren pressen putzen raspeln reiben rollen rühren salzen säubern schälen schichten schlagen
+  schleifen schneiden sieben spicken spülen stampfen stapeln streichen teilen trennen umwickeln unterheben untermengen
+  unterrühren verkneten verlesen vermengen vermischen verrühren verteilen vierteln vorbereiten vorformen wälzen walzen
+  waschen wickeln wiegen wolfen würfeln würzen zerbröseln zerdrücken zerkleinern zerschneiden zerteilen zerzupfen zupfen
+  zusammenbauen zusammenfügen zusammensetzen zuschneiden`.split(/\s+/));
+const KEINE_VERBEN = new Set(['an', 'dann', 'den', 'dünn', 'ein', 'einen', 'fein', 'in', 'klein', 'von']);
+/** Hier gart etwas oder kommt ins Gerät, auch groß geschrieben am Anfang („Backen und stürzen“). */
+const GART_ODER_IM_GERAET = /(?:backen|braten|dörren|garen|gratinieren|grillen|kochen|rösten|toasten|ofen|grill|rost|stein)(?![a-zäöüß])/i;
+/** Klingt nur danach: „zum Backen vorbereiten“ und der Braten als Fleisch („Schweinebraten würzen“, nicht „Braten und wenden“). */
+const NICHT_GEMEINT = /(?:[Zz]um|[Ff]ürs) (?:Backen|Braten|Garen|Grillen|Rösten)(?![a-zäöüß])|(?:Braten|[A-ZÄÖÜ][a-zäöüß]*braten)(?= (?!und )[a-zäöü])/g;
+
+/**
+ * @param {{kurz: {de: string}, haende: boolean}} abschnitt
+ * @return {boolean} Handarbeit, die nur vorbereitet, ohne dass dabei etwas gart
+ */
+function istNurVorbereitung({kurz, haende}) {
+  const text = kurz.de.replace(NICHT_GEMEINT, '');
+  // Gekürzt (kuerzeKurztext) fehlt vielleicht das Entscheidende.
+  if (!haende || text.endsWith('…') || GART_ODER_IM_GERAET.test(text)) return false;
+  const verben = text.split(/[^A-Za-zÄÖÜäöüß-]+/).filter((wort) => /^[a-zäöü].*n$/.test(wort) && !KEINE_VERBEN.has(wort));
+  return verben.length > 0 && verben.every((wort) => VORBEREITEN.has(wort));
+}
+
+/**
+ * Handarbeit vor dem Backen belegt keinen Ofen. Die KI legt sie trotzdem manchmal hinein („Kartoffeln waschen und fächern“ bei
+ * 200 Grad, bei vier Rezepten bis zum 22.12.2026). Dann heizt er im Plan schon beim Schneiden, nichts anderes darf hinein, und
+ * das Ergebnis gilt als gegart. Bereinigt wird nur, was eindeutig ist: Der Kurztext nennt nur Vorbereitung, davor war nichts im
+ * selben Gerät, und danach gart dort noch etwas. Sonst steckt vielleicht das Backen selbst in dem Abschnitt.
+ * Dass „Grill einrichten“ kein Essen gart, regelt der Planer (src/utils/ablaufprofil/bereinigen.js).
+ * @param {Array<object>} abschnitte - `nach` ohne Schleifen
+ * @return {Array<object>} dieselben Abschnitte, solche Handarbeit ohne Gerät
+ */
+function geraetErstZumGaren(abschnitte) {
+  const nachId = new Map(abschnitte.map((abschnitt) => [abschnitt.id, abschnitt]));
+  const wirdFrei = (abschnitt) => {
+    const {id, geraet, nach} = abschnitt;
+    const gartHier = (spaeter) => spaeter.geraet === geraet && (geraet !== 'ofen' || spaeter.grad !== null) && !istNurVorbereitung(spaeter);
+    return ['ofen', 'grill', 'pizzaofen'].includes(geraet) && istNurVorbereitung(abschnitt) &&
+      nach.map((davor) => nachId.get(davor)).every((davor) => davor.geraet !== geraet || wirdFrei(davor)) &&
+      abschnitte.some((spaeter) => gartHier(spaeter) && vorgaengerIds([spaeter], abschnitte).has(id));
+  };
+  return abschnitte.map((abschnitt) => (wirdFrei(abschnitt) ? {...abschnitt, geraet: 'keins', grad: null, heizart: null} : abschnitt));
+}
+
 /**
  * Prüft die Antwort der KI streng. Ist ein Wert ungültig, wird das ganze Profil verworfen, nicht
  * geraten. Nur harmlose Formfehler bereinigt der Code (Entscheidung des Eigentümers vom 22.12.2026): grad 0 beim
@@ -939,6 +990,7 @@ function hatSchleife(abschnitte) {
  * - `rezepte` mit den recipeIds der verlinkten Rezepte; jedes verlinkte Rezept braucht mindestens ein Abschnitt.
  * - Kein Abschnitt im Kühlschrank mit Händen; nennt ein Schritt eine Zeit, decken seine Abschnitte sie (zeitLuecke).
  * - Nennt das Rezept Grill oder Pizzaofen, steht mindestens ein Abschnitt darauf (verlangteGeraete).
+ * - Handarbeit vor dem Backen ohne Ofen, auch in gespeicherten Teilen (geraetErstZumGaren).
  * @param {*} antwort - geparstes JSON, {abschnitte: [...]}
  * @param {object} rezept - das geschätzte Rezept
  * @param {{gespeichert?: boolean}} [optionen] - gespeichert: `rezepte` enthält schon recipeIds (Bestätigen
@@ -960,19 +1012,20 @@ function pruefeAblaufprofil(antwort, rezept, {gespeichert = false} = {}) {
 
   const verlinkt = verlinkteRezepte(rezept);
   const rezeptNach = new Map(verlinkt.map(({kennung, recipeId}) => [gespeichert ? recipeId : kennung, recipeId]));
-  const abschnitte = [];
+  const gelesen = [];
   for (const eintrag of roh) {
     const {abschnitt, fehler, detail} = pruefeAbschnitt(eintrag, schritte.length, rezeptNach, gespeichert);
     if (fehler) return detail ? {fehler, detail} : {fehler};
-    abschnitte.push(gespeichert ? abschnitt : {...abschnitt, empfindlich: gruppenMitCode(abschnitt, rezept)});
+    gelesen.push(gespeichert ? abschnitt : {...abschnitt, empfindlich: gruppenMitCode(abschnitt, rezept)});
   }
 
-  const ids = new Set(abschnitte.map((abschnitt) => abschnitt.id));
-  if (ids.size !== abschnitte.length) return {fehler: 'id_doppelt'};
-  if (abschnitte.some((abschnitt) => abschnitt.nach.some((id) => id === abschnitt.id || !ids.has(id)))) {
+  const ids = new Set(gelesen.map((abschnitt) => abschnitt.id));
+  if (ids.size !== gelesen.length) return {fehler: 'id_doppelt'};
+  if (gelesen.some((abschnitt) => abschnitt.nach.some((id) => id === abschnitt.id || !ids.has(id)))) {
     return {fehler: 'nach'};
   }
-  if (hatSchleife(abschnitte)) return {fehler: 'schleife'};
+  if (hatSchleife(gelesen)) return {fehler: 'schleife'};
+  const abschnitte = geraetErstZumGaren(gelesen);
 
   const ohneAbschnitt = ordneVergesseneZu(schritte, abschnitte);
   if (ohneAbschnitt.length > 0) return {fehler: 'schritt_fehlt', detail: ohneAbschnitt};
@@ -1207,7 +1260,7 @@ Bei den Abschnitten heißt "haende" Arbeit mit den Händen, "geraet" das benutzt
 function baueStufenPrompt(rezept, abschnitte) {
   const daten = {
     ...rezeptDaten(rezept),
-    abschnitte: abschnitte.map((abschnitt) => ({
+    abschnitte: geraetErstZumGaren(abschnitte).map((abschnitt) => ({
       id: abschnitt.id,
       name: abschnitt.kurz.de,
       schritte: abschnitt.schritte,
@@ -1248,7 +1301,7 @@ function ergaenzeStufen(antwort, rezept, abschnitte) {
     if (typeof fleisch !== 'boolean') return {fehler: 'fleisch', detail: [id]};
   }
 
-  const ergaenzt = setzeStufen(abschnitte.map((abschnitt) => {
+  const ergaenzt = setzeStufen(geraetErstZumGaren(abschnitte).map((abschnitt) => {
     const {art, heissServiert, fleisch} = nachId.get(abschnitt.id);
     const empfindlich = fleisch ? [...abschnitt.empfindlich, 'fleisch'] : abschnitt.empfindlich;
     return {...abschnitt, art, heissServiert, empfindlich: gruppenMitCode({...abschnitt, empfindlich}, rezept)};

@@ -6,6 +6,7 @@
  */
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
+import { fuerPlanung } from './bereinigen';
 import { ablaufInputHash, geltenderTeil } from './hash';
 
 /**
@@ -18,7 +19,7 @@ export async function ladeAblaufprofil(recipeId) {
 }
 
 /**
- * Was für den heutigen Stand jedes Rezepts gilt. Löst nie eine Schätzung aus.
+ * Was für den heutigen Stand jedes Rezepts gilt, so wie der Planer es liest (bereinigen.js). Löst nie eine Schätzung aus.
  * @param {Array<Object>} rezepte
  * @returns {Promise<Map<string, {teil: ('autor'|'ki'), abschnitte: Array<object>}>>} ohne Eintrag: noch nicht geschätzt,
  *   seither geändert oder eine unbrauchbare Schätzung. Ob sich ein neuer Versuch lohnt, weiß nur die Function.
@@ -28,7 +29,7 @@ export async function ladeGeltendeProfile(rezepte) {
   await Promise.all(rezepte.map(async (rezept) => {
     const [dokument, inputHash] = await Promise.all([ladeAblaufprofil(rezept.id), ablaufInputHash(rezept)]);
     const teil = geltenderTeil(dokument, inputHash);
-    if (teil) profile.set(rezept.id, { teil, abschnitte: dokument[teil].abschnitte });
+    if (teil) profile.set(rezept.id, { teil, abschnitte: fuerPlanung(dokument[teil].abschnitte) });
   }));
   return profile;
 }

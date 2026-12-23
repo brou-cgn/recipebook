@@ -35,8 +35,9 @@ const SKALIERUNG_EXPONENT = 0.7;
 const UNSICHER_FAKTOR = 2;
 
 /**
- * Minuten eines Abschnitts für eine andere Portionenzahl. Nur Abschnitte mit Händen wachsen mit.
- * @param {{minuten: number, haende: boolean}} abschnitt
+ * Minuten eines Abschnitts für eine andere Portionenzahl. Nur Abschnitte mit Händen wachsen mit, und auch die nicht, wenn sie
+ * bloß ein Gerät einrichten (`nurGeraet`, siehe bereinigen.js).
+ * @param {{minuten: number, haende: boolean, nurGeraet?: boolean}} abschnitt
  * @param {number} zielPortionen
  * @param {number} basisPortionen - portionenBasis, für die das Profil geschätzt wurde
  * @returns {number}
@@ -44,7 +45,7 @@ const UNSICHER_FAKTOR = 2;
 export function minutenFuerPortionen(abschnitt, zielPortionen, basisPortionen) {
   const ziel = Number(zielPortionen);
   const basis = Number(basisPortionen);
-  if (!abschnitt.haende || !(ziel > 0) || !(basis > 0) || ziel === basis) return abschnitt.minuten;
+  if (!abschnitt.haende || abschnitt.nurGeraet || !(ziel > 0) || !(basis > 0) || ziel === basis) return abschnitt.minuten;
   return Math.max(MINUTEN_MIN, Math.round(abschnitt.minuten * (ziel / basis) ** SKALIERUNG_EXPONENT));
 }
 

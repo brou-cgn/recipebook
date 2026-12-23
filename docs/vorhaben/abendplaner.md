@@ -26,7 +26,7 @@ PR #3942 gemergt; Paket 6, Wartestufen, PR 2b: Die KI nennt, was daliegt, der Co
 PR #3943 gemergt; Paket 6, Wartestufen, „Vorarbeit fertig“ und Rechenzeit: PR #3944 gemergt; Paket 10, Kalender, PR 1:
 feste Zeiten und eigene Ereignisse im Planer, noch ohne Ansicht: PR #3945 gemergt; Paket 10, Kalender, PR 2:
 Ablauf als Kalender, Schritte ziehen, eigene Ereignisse: PR #3946 gemergt; Paket 10, Vortag: Auswahl „Am Vortag
-vorbereiten“ und Vortag im Kalender: PR #3947 (offen, noch nicht gemergt)).
+vorbereiten“ und Vortag im Kalender: PR #3947 gemergt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -123,7 +123,8 @@ mehr), seit den Wartestufen `stufe` und `heiss_weiter`; `warten` und `vorab` gib
 mindestens nötige und abgedeckte Minuten, bei Fehlern eines Abschnitts dessen id, bei
 `kurz` dazu Sprache, Grund (`leer`, `zu_lang`, `zeilen`) und Länge, bei `rezepte` den unbekannten Eintrag. Mit
 `{gespeichert: true}` (Bestätigen prüft einen gespeicherten Teil erneut) erwartet `rezepte` recipeIds statt Kennungen. Unbekannte Felder fallen weg. Danach setzt der
-Code Betreuung, Handgriffe, Grad und Heizart, die Quelle und die Wartegrenze (siehe oben).
+Code Betreuung, Handgriffe, Grad und Heizart, die Quelle und die Wartegrenze (siehe oben). Handarbeit vor dem Garen, die in Ofen, Grill oder
+Pizzaofen steht, kommt seit dem 23.12.2026 auf `keins` (`geraetErstZumGaren`, Umsetzungsnotiz „Geräte“).
 
 ### Fingerabdruck (`inputHash`)
 
@@ -413,7 +414,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - `functions/shared/ablaufprofil.js`: Listen, `SICHERHEIT`, `pruefeAblaufprofil`, `ablaufInputHash`, `geltenderTeil`, `hatFehlversuch`, Prompt und Antwortschema
 - `functions/shared/schrittOhneArbeit.js`: `ohneEigeneArbeit` (welcher vergessene Schritt keine Arbeit enthält)
 - `functions/handlers/ablaufprofil.js`: `generateAblaufprofile`, `backfillAblaufprofile`, `ergaenzeAblaufStufen`, `bestaetigeAblaufprofil`, `loescheAblaufprofil`
-- `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`; `anzeige.js` (Texte, Vorschläge), `einblick.js` (Diagnose, Abnahme-JSON), `callables.js`, `laden.js`
+- `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`; `anzeige.js` (Texte, Vorschläge), `einblick.js` (Diagnose, Abnahme-JSON), `callables.js`, `laden.js`,
+  `bereinigen.js` (was der Planer anders liest, als es gespeichert ist)
 - `src/components/AblaufPruefen.js`, `src/components/AblaufEinblick.js` (Diagnose, nur Admins), `src/components/UntenSheet.js`, Texte `src/i18n/texte/ablauf.js`
 - `functions/shared/geminiConfig.js`: `GEMINI_MODELLE`, `modellFuer`, `denkEinstellung`, `antwortendesModell`
 - Vorbild: `functions/shared/weinprofil.js`, `functions/handlers/weinbegleitung.js` (`generateWeinprofile`, `backfillWeinprofile`)
@@ -559,7 +561,7 @@ sagen; deshalb kommt der Planer vor dem Prompt. Nach dem Deploy von PR 2 zuerst 
 | Speicherort | Neues Feld `stufe` je Abschnitt. `wartetHoechstens` und `vorab` schreibt der Code vorsichtig weiter, weil ältere App-Versionen im Cache sie noch lesen. `SCHEMA_VERSION` steigt nicht, sonst verlören alle bestätigten Abläufe ihre Gültigkeit. Profile ohne `stufe` rechnen wie bisher. |
 | Nachtragen statt neu schätzen | Ein kleiner KI-Aufruf ergänzt die Stufen an den vorhandenen Abschnitten; Minuten und Reihenfolge bleiben (PR 2). |
 | Aufwärmen | Die KI sagt nur ja oder nein, ob etwas heiß weiter muss (`heissWeiter`). Hat es gekühlt gewartet, plant der Planer 10 Minuten Herd ein. |
-| Kein Lebensmittel | „Grill einrichten“ ist `kurz`, „Form fetten“ `haltbar`. |
+| Kein Lebensmittel | „Grill einrichten“ ist `kurz`, „Form fetten“ `haltbar`. Seit dem 23.12.2026 liest der Planer das Einrichten eines Geräts als Vorarbeit, im Profil bleibt es `kurz` (Umsetzungsnotiz „Geräte“). |
 | Gruppe `fleisch` | Rohes Rind, Schwein, Kalb, Lamm und Wild (PR 2). Räucherlachs, Räuchermakrele und Sardellen gelten nicht als roh gegessen (PR 2). |
 | „Vorarbeit fertig“ („Um das Dinner herum nur noch die finalen Schritte“) | Weiche Regel, eigener PR nach PR 1: Was `kuehl`, `vortag` oder `haltbar` ist, ist 60 Minuten vor dem ersten Gang fertig. Geht das nicht auf, plant der Planer wie bisher. Auslegung des Umsetzers (22.12.2026): Handarbeit ist bis dahin samt Puffer getan; was allein läuft (schmoren, backen, kühlen), hat begonnen. Erster Gang ist die früheste Uhrzeit am Menü. Wird nur einmal serviert, gilt die Regel nicht, sonst käme ein Curry für eine Dreiviertelstunde in den Kühlschrank. Sie gilt ganz oder gar nicht, und eher fällt sie weg, als dass ihretwegen etwas in Folie ruht oder länger steht als im Profil. |
 
@@ -590,6 +592,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 | Wartestufen, PR 2 | Schema, Prompt, strenge Prüfung, Sicherheitsgrenzen, Gruppe `fleisch`, „Stufen ergänzen“ in der Diagnose (`ergaenzeAblaufStufen`) | PR #3942 gemergt 22.12.2026 (Merge 2b5677d), Deploy-Lauf 2305 |
 | Wartestufen, PR 2b | Die KI nennt, was daliegt, der Code leitet Stufe und Aufwärmen ab; strenger bei „ohne Kühlschrank“; gemessen | PR #3943 gemergt 22.12.2026 (Merge c0ef194), Deploy-Lauf 2306 |
 | Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang; Satz über dem Plan und eigener Block; schnellere Suche; Fehler beim Aufwärmen behoben | PR #3944 gemergt 22.12.2026 (Merge fadc2b4), Deploy-Lauf 2307 |
+| Wartestufen, Geräte | „Grill einrichten“ ist Vorarbeit und wächst nicht mit den Portionen, heiß wird der Grill erst zum Grillen; Handarbeit vor dem Backen belegt keinen Ofen | PR #3948 (offen, noch nicht gemergt) |
 | Wartestufen, PR 3 | „Ablauf prüfen“ zeigt die Stufe und lässt sie ändern (`bestaetigeAblaufprofil`), Texte de/en/fr | offen |
 
 ### Umsetzungsnotiz Wartestufen, PR 1 (22.12.2026)
@@ -707,16 +710,40 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 - **Ansicht:** Ab drei Rezepten heißt ein Block „Vorarbeit für 8 Rezepte“ statt „…, … und 6 weitere vorbereiten“. Steht der Tag schon in der linken Spalte, heißt
   die mittlere „Vor dem ersten Gang“. Die Testprofile der Screenshots (`scripts/screenshots/wildmenue.js`) haben jetzt Stufen.
 
+### Umsetzungsnotiz Wartestufen, Geräte (23.12.2026)
+
+- **Anlass:** Im Festmenü lag „Grill einrichten“ nach dem ersten Gang und dauerte 40 statt 15 Minuten (Rückfrage des Eigentümers am 22.12.2026). Sein Auftrag: beide Funde,
+  Grill und Handarbeit im Ofen, noch vor Heiligabend beheben.
+- **Grill:** Nennt der Kurztext einer Handarbeit nur ein Gerät und was man daran tut („Grill einrichten“, „Smoker vorbereiten“, „Grillrost reinigen und ölen“), liest der
+  Planer sie als Vorarbeit ohne Gerät (`fuerPlanung` in `bereinigen.js`, Kennzeichen `nurGeraet`). Sie dauert für jede Menge gleich lang und wartet wie `haltbar`. Vorgeheizt
+  wird nur noch direkt vor dem Grillen. „Ablauf prüfen“ zeigt weiter, was gespeichert ist.
+- **Wann:** Am Ende der Vorarbeit, höchstens 3 Stunden, bevor sie fertig sein soll (`geraetVorherMinuten`). Das ist ein Wunsch wie „Vorarbeit fertig“: Geht es so nicht auf,
+  fällt er weg, und der Prüfer kennt ihn nicht. Auf den Vortag kommt das Einrichten nie von selbst, auch nicht, wenn das Rezept dafür ausgewählt ist. Von Hand geht es.
+- **Handarbeit im Ofen:** Die KI legt sie manchmal hinein, wenn das Rezept mit dem Vorheizen beginnt. `geraetErstZumGaren` (`functions/shared/ablaufprofil.js`) nimmt sie heraus,
+  wo es eindeutig ist: Der Kurztext nennt nur Vorbereitung (Liste `VORBEREITEN`), davor war nichts im selben Gerät, und danach gart dort noch etwas. Das gilt für neue Schätzungen,
+  für gespeicherte Abläufe erst, wenn jemand sie bestätigt oder ihre Stufen ergänzt. Der Prompt ist unverändert. Alle 304 gespeicherten Teile nachgerechnet: Keiner wird
+  ungültig, drei Rezepte ändern sich (Offen, Punkt 12).
+- **Gespeicherte Pläne** mit einem solchen Schritt meldet die App als „nicht mehr aktuell“ (`nurGeraet` steht im Fingerabdruck der Profile). Nach „Neu berechnen“ stimmen sie;
+  Auswahl für den Vortag, eigene Ereignisse und Festgelegtes bleiben. Alle anderen Pläne gelten weiter.
+- **Festmenü zu zweit:** Mit Hauptgang um 19:30, 19:45, 20:00, 20:15 und 20:30 Uhr geht es auf, mit und ohne Vortag, je ohne Verstoß. Der Grill wird um 17:10 Uhr eingerichtet,
+  15 Minuten lang, und heizt einmal, direkt vor dem Lachs. Vorher dauerte das 40 Minuten: Bei Hauptgang um 19:30 Uhr heizte der Grill zweimal, ab 20:00 Uhr lag das Einrichten nach dem
+  ersten Gang, und um 19:45 Uhr gab es keinen Plan. Handarbeit am Tag selbst: 300 statt 325 Minuten.
+- **Zufallsmenüs:** 3.180 mit „Grill einrichten“, samt Vortag, 2.291 Zügen im Kalender und 1.445 neuen Rechnungen: kein ungültiger Plan, längste Rechnung 0,4 Sekunden. 296 gehen
+  neu auf, 11 nicht mehr: Bei halber Personenzahl schrumpfte das Einrichten bisher mit, das war falsch. 1.600 Menüs ohne einen solchen Schritt ergeben mit altem und neuem Code
+  denselben Plan.
+- **Im Browser** (Chromium mit den Maßen von iPad und Handy): Festmenü mit der alten App geplant, mit der neuen geöffnet, neu berechnet und den Grill auf den 23. gezogen. Ein
+  echtes iPad oder Handy ist nicht geprüft.
+
 ### Offen (Wartestufen)
 
-1. **Hochrechnung:** Handarbeit wächst bei mehr Portionen überall gleich. „Grill einrichten“ wird von 15 auf 40 Minuten gerechnet,
-   die Sauce von 5 auf 13.
+1. **Hochrechnung:** Handarbeit wächst bei mehr Portionen überall gleich, die Sauce von 5 auf 13 Minuten. ~~„Grill einrichten“ von 15 auf 40.~~ Erledigt mit „Geräte“ (23.12.2026):
+   Es wächst nicht mehr mit.
 2. **Lachs:** Das Grillen steht im Profil auf `dauernd`, obwohl das Rezept die Sauce „währenddessen“ verlangt. Allein ist er so bei
    16 Portionen unmöglich. Mit `ab_und_zu` ginge das Festmenü allein mit Hauptgang um 20:30 und Dessert um 22:45 auf, um 19:30 auch dann nicht.
 3. **Für Paket 10, PR 4:** `useMenueAblauf.js` verwirft `konflikte` und `bewiesen`, die Meldung ist immer dieselbe. Ihr Rat
    „verschiebe den ersten nach hinten“ hilft abends nicht, weil die späteren Gänge mitrücken.
 4. **Platz im Kühlschrank** kennt der Planer nicht. Beim Festmenü sagt er 17-mal „kalt stellen“.
-5. **Grill doppelt vorgeheizt:** Der Planer plant sein Vorheizen auch dann, wenn das Rezept mit „Grill einrichten“ einen eigenen Schritt dafür hat.
+5. ~~Grill doppelt vorgeheizt, wenn das Rezept mit „Grill einrichten“ einen eigenen Schritt dafür hat.~~ Erledigt mit „Geräte“ (23.12.2026).
 6. **Mischfall beim Aufwärmen:** Müsste bei Platznot ein Gericht aufgewärmt und ein anderes warm gehalten werden, sucht der Planer das nicht
    einzeln. Dann sagt er, dass er kein Urteil hat, nie etwas Falsches.
 7. **Rechenzeit:** Seit „Vorarbeit fertig“ sind Absagen schnell. Langsam bleiben sehr große Menüs, bei denen es knapp wird (in Node 2 bis 3
@@ -729,7 +756,17 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
    Minuten, die es in der Küche gäbe.
 10. ~~Hinweise zu großen Mengen: je Gericht derselbe Satz, beim Festmenü sieben.~~ Erledigt mit dem Kalender, PR 2: ein Satz für alle, ab drei Gerichten ohne ihre Namen.
 11. **Neue Regeln, alter Plan:** Ändern sich nur die Regeln des Planers, gilt ein gespeicherter Plan weiter als aktuell, und „Neu berechnen“ fehlt.
-    Umweg: auf „Allein“ und zurück auf „Zu zweit“ tippen (oder umgekehrt).
+    Umweg: auf „Allein“ und zurück auf „Zu zweit“ tippen (oder umgekehrt). Festgelegtes und die Auswahl für den Vortag bleiben dabei (im Browser geprüft).
+12. **Handarbeit im Ofen, Rest nach „Geräte“ (23.12.2026):**
+    a) Prompt schärfen und an der echten KI messen. Das ging am 22.12.2026 nicht, der Testschlüssel war ungültig.
+    b) Französisches Baguette, Süßkartoffelpüree mit Limetten-Salsa und Burger Buns sind erst bereinigt, wenn sie einmal bestätigt oder ihre Stufen ergänzt sind.
+    c) Vorbereiten und Backen in einem Abschnitt („Teig vorbereiten und backen“) bleibt im Ofen, denn dort wird wirklich gebacken. Bei Reibekuchen und Frittata steht der Ofen am
+    falschen Schritt. Hier hilft nur „Neu schätzen“.
+13. **Kohlegrill:** Vorgeheizt wird 15 Minuten wie beim Gasgrill (`grillVorheizMinuten`), Kohle braucht länger. Meint ein Rezept mit „Grill vorbereiten“ das Durchglühen, liegt der
+    Schritt jetzt zu früh.
+14. **Beginn des Tages:** Die Suche nimmt die erste gute Lösung, nicht die mit dem spätesten Beginn. Kleine Änderungen verschieben ihn deshalb: im Festmenü mit „Geräte“ je nach Auswahl
+    für den Vortag zwischen 42 Minuten früher und 33 später, im Median gar nicht. Mit allen fünf Rezepten am Vortag beginnt der Tag um 14:12 statt 14:54 Uhr, obwohl er auch ab 14:55
+    mit demselben Puffer aufginge.
 
 ## Paket 7: Planer rechnen
 
@@ -904,7 +941,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Paket 10, PR 3 | Knopf „Ablauf planen“, Ansicht nach Entwurf B für Handy und iPad, alle Zustände, allein oder zu zweit, Plan als Momentaufnahme am Menü mit Hash über Rezepte, Portionen und Zeiten, Plan aus der Freigabe heraushalten, Zähler in `nutzungTage` (Schema Version 2) | PR #3937 gemergt 22.12.2026 (Merge bc4a894), Deploy-Lauf 2300 erfolgreich |
 | Kalender, PR 1 | Planer und Prüfer kennen feste Zeiten (`fest`) und eigene Ereignisse (`ereignisse`). Einen fertigen Plan ändern, mit Grund und Ausweichzeit, wenn es nicht geht (`aendern.js`, `verschieben.js`). Noch ohne Oberfläche | PR #3945 gemergt 22.12.2026 (Merge 2ed9e8c), Deploy-Lauf 2308 erfolgreich |
 | Kalender, PR 2 | Kalenderansicht zum Ziehen, eigene Ereignisse, Rückgängig, Speichern am Menü (`fest`, `ereignisse`, `wer`; `PLAN_VERSION` 3), Texte de/en/fr; ein Satz statt eines Hinweises je Gericht mit großer Menge | PR #3946 gemergt 22.12.2026 (Merge 7c67bbb), Deploy-Lauf 2309 erfolgreich |
-| Vortag | Auswahl „Am Vortag vorbereiten“ je Rezept, Vortag im Kalender, „Vortag erledigt?“ am Tag des Essens; der Planer lässt stehen, was schon getan ist (`vortag.js`, Eingabefeld `getan`), `vortag` am Menü (`PLAN_VERSION` 4), Texte de/en/fr | PR #3947 (offen, noch nicht gemergt; Branch `claude/awesome-hopper-t2r7o3`) |
+| Vortag | Auswahl „Am Vortag vorbereiten“ je Rezept, Vortag im Kalender, „Vortag erledigt?“ am Tag des Essens; der Planer lässt stehen, was schon getan ist (`vortag.js`, Eingabefeld `getan`), `vortag` am Menü (`PLAN_VERSION` 4), Texte de/en/fr | PR #3947 gemergt 22.12.2026 (Merge f5f6248), Deploy-Lauf 2310 erfolgreich |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers am Gerät | offen |

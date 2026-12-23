@@ -198,6 +198,18 @@ describe('Ablauf des Abends am Menü', () => {
       expect(schaetzeAblaufprofile.mock.calls).toEqual([[['b']]]);
     });
 
+    it('liest auch einen frisch geschätzten Ablauf wie einen geladenen: Der Grill heizt erst fürs Reh, nicht fürs Einrichten', async () => {
+      setzeProfile('a');
+      const reh = [ab('b1', 'Grill einrichten', 15, 'hand+grill', [], 30, { stufe: 'kurz' }), ab('b2', 'Reh grillen', 10, 'grill', ['b1'], 5, { stufe: 'sofort' })];
+      schaetzeAblaufprofile.mockResolvedValue({ profile: { b: { teil: 'ki', abschnitte: reh } }, uebersprungen: [], fehlgeschlagen: [], fehlerGruende: {} });
+      await zeige();
+      await tippe('Ablauf planen');
+      await screen.findByText('Für ein Rezept fehlt noch der Ablauf');
+      await tippe('Ablauf schätzen');
+      expect(await within(fenster()).findByRole('heading', { name: 'Als Nächstes' })).toBeInTheDocument();
+      expect(gespeichert().zeilen.filter(({ art }) => art === 'vorheizen').map(({ abschnitt }) => abschnitt)).toEqual(['b2']);
+    });
+
     it('ohne das Rezept planen geht auch; der Plan sagt, was fehlt, und „Zu zweit“ fragt nicht erneut', async () => {
       setzeProfile('a');
       await zeige();

@@ -5,7 +5,7 @@
  */
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
 import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
-import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, istVorarbeit, regelnMit, stufeVon, wartetGekuehlt } from './regeln';
+import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, istVorarbeit, kommtMitAufVortag, regelnMit, stufeVon, wartetGekuehlt } from './regeln';
 
 const ueberlappt = (a, b) => a.von < b.bis && b.von < a.bis;
 const summe = (liste, wert) => liste.reduce((zahl, eintrag) => zahl + wert(eintrag), 0);
@@ -168,7 +168,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
 
     const { spaeter } = x;
     if (spaeter.some((y) => y.zeile.von < x.frei)) melde('reihenfolge', x);
-    if (x.gerichtDaten.vortag && istVorab(x.profil) && x.frei > regeln.nachtBis && !erstAmTag.has(x)) melde('vortag', x);
+    if (x.gerichtDaten.vortag && kommtMitAufVortag(x.profil) && x.frei > regeln.nachtBis && !erstAmTag.has(x)) melde('vortag', x);
     if (spaeter.length === 0 && x.frei > x.beginn) melde('servieren', x);
     // Wird es vorher aufgewärmt, wartet es nur bis dahin.
     const gewartet = Math.max(...(spaeter.length > 0 ? spaeter : [null]).map((y) => gewaermtFuer(x, y)?.von ?? braucht(x, y))) - bis;

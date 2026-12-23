@@ -41,6 +41,16 @@ describe('ladeGeltendeProfile', () => {
     ]);
   });
 
+  it('gibt sie so zurück, wie der Planer sie liest', async () => {
+    const pfad = 'ablaufprofile/ki';
+    const gespeichert = dokumente[pfad];
+    const [einrichten, grillen] = [{ id: 'a1', kurz: { de: 'Grill einrichten' }, haende: true, geraet: 'grill', stufe: 'kurz' }, { id: 'a2', geraet: 'grill' }];
+    dokumente[pfad] = { ki: { ...gespeichert.ki, abschnitte: [einrichten, grillen] } };
+    const profile = await ladeGeltendeProfile([rezepte[1]]);
+    expect(profile.get('ki').abschnitte).toEqual([expect.objectContaining({ nurGeraet: true, geraet: 'keins', stufe: 'haltbar' }), grillen]);
+    dokumente[pfad] = gespeichert;
+  });
+
   it('meldet einen Lesefehler, statt Rezepte als „ohne Ablauf“ auszugeben', async () => {
     getDoc.mockRejectedValue(new Error('offline'));
     await expect(ladeGeltendeProfile(rezepte)).rejects.toThrow('offline');
