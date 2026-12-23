@@ -592,7 +592,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 | Wartestufen, PR 2 | Schema, Prompt, strenge Prüfung, Sicherheitsgrenzen, Gruppe `fleisch`, „Stufen ergänzen“ in der Diagnose (`ergaenzeAblaufStufen`) | PR #3942 gemergt 22.12.2026 (Merge 2b5677d), Deploy-Lauf 2305 |
 | Wartestufen, PR 2b | Die KI nennt, was daliegt, der Code leitet Stufe und Aufwärmen ab; strenger bei „ohne Kühlschrank“; gemessen | PR #3943 gemergt 22.12.2026 (Merge c0ef194), Deploy-Lauf 2306 |
 | Wartestufen, „Vorarbeit fertig“ | Weiche Regel, 60 Minuten vor dem ersten Gang; Satz über dem Plan und eigener Block; schnellere Suche; Fehler beim Aufwärmen behoben | PR #3944 gemergt 22.12.2026 (Merge fadc2b4), Deploy-Lauf 2307 |
-| Wartestufen, Geräte | „Grill einrichten“ ist Vorarbeit und wächst nicht mit den Portionen, heiß wird der Grill erst zum Grillen; Handarbeit vor dem Backen belegt keinen Ofen | Branch `claude/awesome-hopper-t2r7o3`, noch kein PR |
+| Wartestufen, Geräte | „Grill einrichten“ ist Vorarbeit und wächst nicht mit den Portionen, heiß wird der Grill erst zum Grillen; Handarbeit vor dem Backen belegt keinen Ofen | PR #3948 (offen, noch nicht gemergt) |
 | Wartestufen, PR 3 | „Ablauf prüfen“ zeigt die Stufe und lässt sie ändern (`bestaetigeAblaufprofil`), Texte de/en/fr | offen |
 
 ### Umsetzungsnotiz Wartestufen, PR 1 (22.12.2026)
