@@ -943,10 +943,11 @@ test('ergaenzeAblaufStufen: am Tageslimit bleibt der Rest liegen', async () => {
   assert.equal(fetchCalls.length, 1);
 });
 
-test('bestaetigeAblaufprofil: Wartestufen bleiben beim Bestätigen erhalten', async () => {
-  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL)};
+test('bestaetigeAblaufprofil: Wartestufen und Schneiden bleiben beim Bestätigen erhalten', async () => {
+  const [hobeln, ...rest] = GEPRUEFT;
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: [{...hobeln, stufe: 'bereit', schneiden: true}, ...rest]})};
   const {profil} = await bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: ablaufInputHash(ROTKOHL), minuten: {a1: 20}});
-  assert.deepEqual(profil.abschnitte.map((a) => [a.minuten, a.stufe, a.heissWeiter]), [
-    [20, 'kuehl', false], [60, 'vortag', false], [5, 'vortag', true],
+  assert.deepEqual(profil.abschnitte.map((a) => [a.minuten, a.stufe, a.heissWeiter, a.schneiden]), [
+    [20, 'bereit', false, true], [60, 'vortag', false, undefined], [5, 'vortag', true, undefined],
   ]);
 });

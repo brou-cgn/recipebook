@@ -39,6 +39,13 @@ describe('Spielraum', () => {
     expect(spielraum(eingabe, bisher, wen('salat.s1'), { jetzt: uhr('17:00') })).toMatchObject({ ab: uhr('17:00'), abGrund: 'jetzt' });
   });
 
+  it('gibt einem Salat ohne Dressing 90 Minuten, einem mit Dressing 25', () => {
+    const angerichtet = (stufe) => abend({ salat: [ab('s1', 'Salat anrichten', 10, 'hand', [], 5, { stufe })] });
+    const grenzen = (stufe) => spielraum(angerichtet(stufe), plane(angerichtet(stufe)), wen('salat.s1'));
+    expect(grenzen('bereit')).toEqual({ ab: uhr('18:20'), bis: uhr('19:50'), abGrund: 'wartet', bisGrund: 'servieren' });
+    expect(grenzen('kurz')).toMatchObject({ ab: uhr('19:25'), abGrund: 'wartet' });
+  });
+
   it('endet dort, wo sonst anderes in die Nacht oder in die Essenszeit rückt', () => {
     const vorher = gang('v', 'vorspeise', '19:00', { suppe: [ab('a1', 'Suppe erwärmen', 10, 'herd', [], 5)] });
     const braten = [ab('b1', 'Einreiben', 20, 'hand', [], 5), ab('b2', 'Garen', 120, 'ofen120', ['b1'], 600)];

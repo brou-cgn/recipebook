@@ -178,10 +178,12 @@ const AUF_HITZE = ['ofen', 'herd', 'grill', 'pizzaofen'];
 
 /**
  * Dasselbe Menü mit Wartestufen: Kurzes Warten behält seine Länge, alles Längere wird kühl, am Vortag machbar oder
- * haltbar. Manches Heiße muss heiß weiter, und in manchen Abschnitten steckt rohes Fleisch oder Hack.
+ * haltbar. Manches Heiße muss heiß weiter, und in manchen Abschnitten steckt rohes Fleisch oder Hack. Manche Handarbeit
+ * steht danach `bereit`, auch wo die Cloud Function es nicht zuließe (Warmes, Rohes).
  */
 export function mitStufen(menue, nummer) {
   const r = zufall(nummer * 15485863);
+  const bereit = zufall(nummer * 32452843);
   const stufe = ({ wartetHoechstens, vorab }) => {
     if (wartetHoechstens <= 20) return wartetHoechstens <= 5 ? 'sofort' : 'kurz';
     if (vorab) return 'vortag';
@@ -196,6 +198,7 @@ export function mitStufen(menue, nummer) {
         stufe: stufe(s),
         heissWeiter: AUF_HITZE.includes(s.geraet) && r() < 0.6,
         empfindlich: s.haende && r() < (nurKalt ? 0.5 : 0.15) ? [...new Set([...s.empfindlich, r() < 0.5 ? 'hackfleisch' : 'fleisch'])] : s.empfindlich,
+        ...(s.haende && bereit() < 0.2 ? { stufe: 'bereit' } : {}),
       })),
     };
   };

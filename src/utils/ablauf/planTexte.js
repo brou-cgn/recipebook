@@ -69,6 +69,8 @@ export function hinweisText(hinweis, { t, uhr, dauer, titelVon }) {
         : t('hinweisWartenGarNicht', { dauer: dauer(hinweis.minuten) });
     case 'kalt_stellen':
       return t(hinweis.aufwaermen ? 'hinweisAufwaermen' : 'hinweisKaltStellen', { dauer: dauer(hinweis.minuten) });
+    case 'abdecken':
+      return t('hinweisAbdecken', { dauer: dauer(hinweis.minuten) });
     case 'betreuung_am_tisch':
       return t('hinweisAmTisch', { von: uhr(hinweis.von), bis: uhr(hinweis.bis) });
     case 'verlinktes_rezept': {

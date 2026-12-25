@@ -43,7 +43,7 @@ const GRUPPE_TEXT = {
   gefluegel: 'Geflügel', hackfleisch: 'Hackfleisch', fisch: 'Fisch', sahne: 'Sahne', ei: 'rohes Ei', fleisch: 'Fleisch', raeucherfisch: 'geräucherter Fisch',
 };
 
-const STUFE_TEXT = { sofort: 'sofort', kurz: 'kurz', kuehl: 'kühl', vortag: 'Vortag', haltbar: 'haltbar' };
+const STUFE_TEXT = { sofort: 'sofort', kurz: 'kurz', bereit: 'bereit', kuehl: 'kühl', vortag: 'Vortag', haltbar: 'haltbar' };
 
 // Warum „Stufen ergänzen“ nichts geschrieben hat (GRUND in functions/handlers/ablaufprofil.js oder Code des Callables)
 const STUFEN_GRUND_TEXT = {
@@ -119,9 +119,10 @@ function Pfeil({ offen }) {
   );
 }
 
-const stufeText = ({ stufe, heissWeiter, empfindlich = [] }) => [
+const stufeText = ({ stufe, heissWeiter, schneiden, empfindlich = [] }) => [
   STUFE_TEXT[stufe] || 'ohne Stufe',
   heissWeiter && 'heiß weiter',
+  schneiden && 'Schneiden',
   ...empfindlich.map((gruppe) => GRUPPE_TEXT[gruppe] || gruppe),
 ].filter(Boolean).join(' · ');
 

@@ -169,6 +169,80 @@ describe('Rohes', () => {
   });
 });
 
+describe('Bereit: angerichteter Salat ohne Dressing', () => {
+  const salat = (mehr) => [ab('s1', 'Salat anrichten', 15, 'hand', [], 5, { stufe: 'bereit', ...mehr })];
+  /** Bindet die Hände bis höchstens zehn Minuten vor dem Servieren: Der Salat muss vorher fertig sein. */
+  const braten = (minuten = 60) => [ab('b1', 'Braten begießen', minuten, 'hand', [], 5)];
+  /** Was der Prüfer sagt, wenn der Salat so viele Minuten vor dem Servieren fertig ist */
+  const steht = (eingabe, minuten, { hinweise = ['abdecken'], puffer = 0 } = {}) => nachgeprueft(eingabe, plane(eingabe), (p) => {
+    const z = zeile(p, 's.s1');
+    Object.assign(schiebe(z, uhr('20:00') - minuten - z.bis), { puffer });
+    p.hinweise = hinweise.map((art) => ({ art, gang: 'g', gericht: 's', abschnitt: 's1' }));
+  });
+
+  it('darf warten, während jemand anderes kocht, und der Plan sagt „abdecken“ statt „kalt stellen“', () => {
+    const eingabe = abend({ s: salat(), b: braten() });
+    const plan = plane(eingabe);
+    const minuten = uhr('20:00') - zeile(plan, 's.s1').bis;
+    expect(minuten).toBeGreaterThanOrEqual(60);
+    expect(plan.hinweise).toEqual([{ art: 'abdecken', gang: 'g', gericht: 's', abschnitt: 's1', minuten }]);
+    expect(nachgeprueft(eingabe, plan, (p) => { p.hinweise = []; })).toEqual(['abdecken']);
+    // Mit Dressing (`kurz`) geht dieser Abend weiter nicht auf.
+    expect(planeAblauf(abend({ s: salat({ stufe: 'kurz' }), b: braten() }))).toMatchObject({ ok: false, bewiesen: true });
+  });
+
+  it('steht höchstens 90 Minuten, die Reserve mitgezählt und auch mit Hinweis keine Minute länger', () => {
+    const eingabe = abend({ s: salat() });
+    expect(steht(eingabe, 90)).toEqual([]);
+    expect(steht(eingabe, 91)).toEqual(['warten']);
+    expect(steht(eingabe, 91, { hinweise: ['abdecken', 'warten'] })).toEqual(['warten']);
+    expect(steht(eingabe, 90, { puffer: 5 })).toEqual([]);
+    expect(steht(eingabe, 91, { puffer: 5 })).toEqual(['warten']);
+    // Der Planer rechnet genauso.
+    const danach = (minuten) => planeAblauf(abend({ s: salat(), b: braten(minuten) }));
+    expect(danach(90).ok).toBe(true);
+    expect(danach(91)).toMatchObject({ ok: false, bewiesen: true });
+  });
+
+  it('braucht bis 20 Minuten keinen Hinweis', () => {
+    const eingabe = abend({ s: salat() });
+    expect(steht(eingabe, 20, { hinweise: [] })).toEqual([]);
+    expect(steht(eingabe, 21, { hinweise: [] })).toEqual(['abdecken']);
+  });
+
+  it('mit Rohem darin steht er nicht länger als vorher, auch wenn es aus einem verlinkten Rezept kommt', () => {
+    const tatar = gericht('tatar', [ab('t1', 'Lachs würfeln', 10, 'hand', [], 5, { stufe: 'kuehl', empfindlich: ['fisch'] })]);
+    for (const eingabe of [abend({ s: salat({ empfindlich: ['fisch'] }) }), abend({ s: salat({ rezepte: ['tatar'] }) }, { verlinkt: [tatar] })]) {
+      const kaltStellen = eingabe.verlinkt ? [{ art: 'kalt_stellen', gang: null, gericht: 'tatar', abschnitt: 't1' }] : [];
+      const mit = (minuten) => nachgeprueft(eingabe, plane(eingabe), (p) => {
+        p.zeilen.forEach((z) => schiebe(z, uhr('20:00') - minuten - zeile(plane(eingabe), 's.s1').bis));
+        p.hinweise = [{ art: 'abdecken', gang: 'g', gericht: 's', abschnitt: 's1' }, ...kaltStellen];
+      });
+      expect(mit(20)).toEqual([]);
+      expect(mit(21)).toEqual(['warten']);
+      const belegt = { ...eingabe, gaenge: [{ ...eingabe.gaenge[0], gerichte: [...eingabe.gaenge[0].gerichte, gericht('b', braten())] }] };
+      expect(planeAblauf(belegt)).toMatchObject({ ok: false, bewiesen: true });
+    }
+    expect(steht(abend({ s: salat({ empfindlich: ['ei'] }) }), 1)).toEqual(['warten']);
+  });
+
+  it('ist keine Vorarbeit und kommt nicht mit auf den Vortag', () => {
+    const vorbereitet = [ab('s0', 'Salat putzen', 10, 'hand', [], 5, { stufe: 'kuehl' }), { ...salat()[0], nach: ['s0'] }];
+    const eingabe = {
+      gaenge: [
+        { id: 'v', art: 'vorspeise', beginn: uhr('19:00'), gerichte: [gericht('s', vorbereitet)] },
+        { id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [gericht('b', [ab('b1', 'Braten', 10, 'hand+herd', [], 5, { stufe: 'sofort' })])] },
+      ],
+      regeln: { pufferAnteil: 0 },
+    };
+    const plan = plane(eingabe);
+    expect(plan.hinweise).toContainEqual({ art: 'vorarbeit_fertig', bis: uhr('18:00') });
+    expect(zeile(plan, 's.s1').bis).toBeGreaterThan(uhr('18:00'));
+    const amVortag = plane(abend({ s: { abschnitte: salat(), vortag: true } }));
+    expect(zeile(amVortag, 's.s1').von).toBeGreaterThan(uhr('18:00'));
+  });
+});
+
 describe('Aufwärmen', () => {
   const heiss = { stufe: 'kuehl', heissWeiter: true };
   const eingabe = abend({ a: suppe(heiss), b: VON_19_BIS_19_50 });

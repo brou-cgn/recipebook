@@ -4,7 +4,7 @@
  */
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
 import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
-import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, istVorarbeit, kommtMitAufVortag, stufeVon, VORHEIZ_REGEL, wartetGekuehlt } from './regeln';
+import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istSchneiden, istVorab, istVorarbeit, kommtMitAufVortag, stufeVon, VORHEIZ_REGEL, wartetGekuehlt } from './regeln';
 
 const TAG = 1440;
 // Ohne Angabe darf der Plan so weit zurückreichen: doppelt so lange wie das längste Gericht und drei Tage dazu.
@@ -150,12 +150,14 @@ function eingabeFehler(gaenge, verlinkt) {
 
 /**
  * So lange wartet das Ergebnis eines Abschnitts mit Stufe; `sicher` ist die Grenze, die auch mit Puffer gilt. Was
- * ungekühlt wartet, hält die Lebensmittelsicherheit ein; über `kurz` hinaus steht es kalt und wird nie überzogen.
+ * ungekühlt wartet, hält die Lebensmittelsicherheit ein; über `kurz` hinaus wird nichts überzogen, ob kalt oder `bereit`.
  */
 function wartenNachStufe(abschnitt, vorbereitet, grenze, regeln) {
   const stufe = stufeVon(abschnitt);
   const minuten = regeln.stufenMinuten[stufe];
-  if (stufe === 'sofort' || stufe === 'kurz') return { warten: Math.min(minuten, grenze ?? Infinity), sicher: grenze };
+  const ungekuehlt = Math.min(minuten, grenze ?? Infinity);
+  if (stufe === 'sofort' || stufe === 'kurz') return { warten: ungekuehlt, sicher: grenze };
+  if (stufe === 'bereit') return { warten: ungekuehlt, sicher: ungekuehlt };
   const warten = istVorab(abschnitt) && !vorbereitet ? Math.min(minuten, regeln.selberTagMinuten) : minuten;
   return { warten, sicher: warten };
 }
@@ -198,6 +200,7 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
       wartenProfil: abschnitt.wartetHoechstens,
       stufe: stufeVon(abschnitt),
       nurGeraet: abschnitt.nurGeraet === true,
+      schneiden: istSchneiden(abschnitt),
       gekuehlt: wartetGekuehlt(abschnitt),
       heissWeiter: abschnitt.heissWeiter === true && wartetGekuehlt(abschnitt),
       empfindlich: abschnitt.empfindlich || [],
@@ -264,6 +267,7 @@ const ereignisAbschnitte = ({ id, minuten, personen = 1, von = null, bis = null,
     sicherBis: Infinity,
     stufe: null,
     nurGeraet: false,
+    schneiden: false,
     gekuehlt: false,
     heissWeiter: false,
     empfindlich: [],
@@ -325,8 +329,9 @@ function setzeFristen(abschnitte, regeln) {
     if (!['sofort', 'kurz'].includes(s.stufe) && !s.vorgekocht) {
       for (const ziel of bisVorgekocht(s)) frist(ziel, s.minuten + ziel.dauer + regeln.selberTagMinuten);
     }
-    if (s.vorgekocht && roh[s.id].length > 0) {
-      const warten = Math.min(s.warten, regeln.vorherRohMinuten);
+    // Rohes hält vorgekocht kürzer, und ungekühlt steht es nie länger als `kurz`, auch nicht aus einem verlinkten Rezept.
+    if (roh[s.id].length > 0 && (s.vorgekocht || s.stufe === 'bereit')) {
+      const warten = Math.min(s.warten, s.vorgekocht ? regeln.vorherRohMinuten : regeln.stufenMinuten.kurz);
       Object.assign(s, { warten, wartenLocker: warten, sicherBis: warten });
     }
     // Rohes steht sofort kalt, alles andere, sobald es länger wartet, als Warmes stehen darf.
@@ -375,6 +380,7 @@ function planeAufwaermen(abschnitte, regeln, art) {
         wartenLocker: kurz,
         sicherBis: Infinity,
         stufe: 'kurz',
+        schneiden: false,
         gekuehlt: false,
         heissWeiter: false,
         fristen: [],

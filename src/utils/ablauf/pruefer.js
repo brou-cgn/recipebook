@@ -100,6 +100,8 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     if (!stufe) return vorgekocht(x) ? Math.max(x.profil.wartetHoechstens, x.roh ? regeln.vorherRohMinuten : regeln.vorherMinuten) : x.profil.wartetHoechstens;
     const minuten = regeln.stufenMinuten[stufe];
     if (ungekuehlteStufe(x)) return x.grenze === null ? minuten : Math.min(minuten, x.grenze);
+    // Abgedeckt bei Raumtemperatur: mit Rohem darin nicht länger als `kurz`
+    if (stufe === 'bereit') return Math.min(x.rohes.length > 0 ? regeln.stufenMinuten.kurz : minuten, x.grenze ?? Infinity);
     if (stufe === 'kuehl') return minuten;
     return Math.min(minuten, vorgekocht(x) ? (x.rohes.length > 0 ? regeln.vorherRohMinuten : Infinity) : regeln.selberTagMinuten);
   };
@@ -130,7 +132,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     ? waermt.find((z) => gleich(z, x) && z.bis <= braucht(x, y) && braucht(x, y) - z.bis <= regeln.stufenMinuten.kurz)
     : undefined);
 
-  // --- Wartestufen: kalt stellen, aufwärmen und die Fristen über mehrere Abschnitte ---
+  // --- Wartestufen: kalt stellen, abdecken, aufwärmen und die Fristen über mehrere Abschnitte ---
   /** Alles Warten von `x` bis zum Servieren oder bis etwas beginnt, das vorgekocht wird; der längste Weg zählt. */
   const wartenBisServieren = (x) => (x.spaeter.length === 0
     ? x.beginn - x.zeile.bis
@@ -152,6 +154,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     // Aus dem Kühlschrank holt es erst, wer es braucht.
     const kaltAb = x.rohes.length > 0 ? 0 : regeln.stufenMinuten.kurz;
     if (wartetGekuehlt(x.profil) && x.profil.geraet !== 'kuehlschrank' && ohnePuffer > kaltAb && !gemeldet('kalt_stellen', x)) melde('kalt_stellen', x);
+    if (stufeVon(x.profil) === 'bereit' && ohnePuffer > regeln.stufenMinuten.kurz && !gemeldet('abdecken', x)) melde('abdecken', x);
     if (!(regeln.aufwaermMinuten > 0)) return;
     for (const y of x.spaeter.length > 0 ? x.spaeter : [null]) {
       if (!y?.getan && brauchtHeiss(x, y) && braucht(x, y) - x.wartetAb > regeln.stufenMinuten.kurz && !gewaermtFuer(x, y)) melde('aufwaermen', x);

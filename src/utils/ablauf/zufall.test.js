@@ -97,7 +97,7 @@ it('kommt zum selben Urteil, ob ein Rezept verlinkt oder fest eingebaut ist', ()
 }, 60000);
 
 it(`liefert auch mit Wartestufen bei ${MENUES} zufälligen Menüs nie einen ungültigen Plan`, () => {
-  const zahl = { plan: 0, absage: 0, ohneUrteil: 0, kalt: 0, aufgewaermt: 0, vorarbeitFertig: 0 };
+  const zahl = { plan: 0, absage: 0, ohneUrteil: 0, kalt: 0, abgedeckt: 0, aufgewaermt: 0, vorarbeitFertig: 0 };
   for (let nummer = 1; nummer <= MENUES; nummer++) {
     // Jedes vierte mit verlinkten Rezepten und „am Vortag kochen“
     const menue = mitStufen(nummer % 4 === 0 ? mitVerlinkten(nummer) : zufallsmenue(nummer), nummer);
@@ -105,6 +105,7 @@ it(`liefert auch mit Wartestufen bei ${MENUES} zufälligen Menüs nie einen ung�
     if (plan.ok) {
       zahl.plan++;
       if (plan.hinweise.some(({ art }) => art === 'kalt_stellen')) zahl.kalt++;
+      if (plan.hinweise.some(({ art }) => art === 'abdecken')) zahl.abgedeckt++;
       if (plan.zeilen.some(({ art }) => art === 'aufwaermen')) zahl.aufgewaermt++;
       if (plan.hinweise.some(({ art }) => art === 'vorarbeit_fertig')) zahl.vorarbeitFertig++;
       const verstoesse = pruefePlan({ ...menue, zeilen: plan.zeilen, hinweise: plan.hinweise });
@@ -121,6 +122,7 @@ it(`liefert auch mit Wartestufen bei ${MENUES} zufälligen Menüs nie einen ung�
   expect(zahl.plan).toBeGreaterThan(400);
   expect(zahl.absage).toBeGreaterThan(200);
   expect(zahl.kalt).toBeGreaterThan(200);
+  expect(zahl.abgedeckt).toBeGreaterThan(50);
   expect(zahl.aufgewaermt).toBeGreaterThan(50);
   expect(zahl.vorarbeitFertig).toBeGreaterThan(zahl.plan * 0.8);
   expect(zahl.ohneUrteil).toBeLessThanOrEqual(MENUES / 100);

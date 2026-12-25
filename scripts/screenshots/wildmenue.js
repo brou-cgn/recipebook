@@ -1,7 +1,7 @@
 /**
  * Wildmenü mit fünf Gerichten für die Bildschirme zum Ablauf des Abends (Abendplaner Paket 10): Rezepte und
  * geschätzte Ablaufprofile, wie sie sonst nur Cloud Functions schreiben. Zeiten wie in den Testmenüs des Planers
- * (src/utils/ablauf/__fixtures__/testmenues.js).
+ * (src/utils/ablauf/__fixtures__/testmenues.js). Der Salat steht nur in `menue-ablauf-salat` auf dem Menü.
  */
 const { ablaufInputHash, SCHEMA_VERSION } = require('../../functions/shared/ablaufprofil');
 
@@ -62,6 +62,12 @@ const GERICHTE = [
     ['Kalt stellen, mindestens 4 Stunden', 240, 'kalt', [3], 1200, 'kuehl', { vorab: true }],
     ['Zuckern und abflämmen', 10, 'hand', [4], 5, 'sofort'],
   ]) },
+  { id: 'wild-salat', hue: 110, title: 'Feldsalat mit Orangen', speisekategorie: ['Vorspeise'], profil: profil([
+    ['Feldsalat putzen, Orangen filetieren', 20, 'hand', [], 60, 'kuehl', { schneiden: true }],
+    ['Dressing rühren', 5, 'hand', [], 120, 'vortag', { vorab: true }],
+    ['Salat anrichten', 10, 'hand', [1], 90, 'bereit'],
+    ['Dressing darübergeben', 3, 'hand', [2, 3], 5, 'sofort'],
+  ]) },
 ];
 
 const rezeptVon = ({ id, hue, title, speisekategorie, profil: abschnitte }) => ({
@@ -77,11 +83,11 @@ const PROFILE = Object.fromEntries(GERICHTE.map((gericht) => {
 }));
 
 /** Menü am übernächsten Samstag: Heute liegt so immer vor dem ersten Handgriff. */
-function menue(authorId) {
+function menue(authorId, vorspeise = 'wild-suppe') {
   const heute = new Date();
   const samstag = new Date(heute.getTime() + ((6 - heute.getDay() + 7) % 7 + 7) * TAG_MS);
   const sections = [
-    { name: 'Vorspeise', recipeIds: ['wild-suppe'] },
+    { name: 'Vorspeise', recipeIds: [vorspeise] },
     { name: 'Hauptspeise', recipeIds: ['wild-reh', 'wild-kartoffeln', 'wild-rotkohl'] },
     { name: 'Dessert', recipeIds: ['wild-creme'] },
   ];

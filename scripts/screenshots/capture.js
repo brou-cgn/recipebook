@@ -713,7 +713,7 @@ const SCREENS = [
     run: async (page, shot) => {
       const { ki } = ablaufprofilLinsensuppe();
       const stufen = ['kuehl', 'kuehl', 'sofort', 'vortag', 'vortag'];
-      const abschnitte = ki.abschnitte.map((abschnitt, i) => ({ ...abschnitt, stufe: stufen[i], heissWeiter: i > 2, empfindlich: i === 4 ? ['sahne'] : [] }));
+      const abschnitte = ki.abschnitte.map((abschnitt, i) => ({ ...abschnitt, stufe: stufen[i], heissWeiter: i > 2, schneiden: i === 0, empfindlich: i === 4 ? ['sahne'] : [] }));
       await setDoc('ablaufprofile/rezept-linsensuppe', { ki: { ...ki, abschnitte } });
       try {
         await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
@@ -1449,8 +1449,9 @@ const SCREENS = [
     },
   })),
   // Ablauf des Abends (Abendplaner Paket 10, Entwurf B): fehlende Abläufe, der fertige Plan, ein veralteter und der
-  // Kalender: beim Öffnen, zu zweit mit eigenem Ereignis und verschobenem Schritt, dazu das Fenster für ein neues Ereignis
-  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-veraltet', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-ereignis'].map((name) => ({
+  // Kalender: beim Öffnen, zu zweit mit eigenem Ereignis und verschobenem Schritt, dazu das Fenster für ein neues Ereignis.
+  // `menue-ablauf-salat` hat statt der Suppe einen Salat, der ohne Dressing abgedeckt warten darf.
+  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-veraltet', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-ereignis'].map((name) => ({
     name,
     run: async (page, shot) => {
       const uid = await accountUid();
@@ -1461,7 +1462,7 @@ const SCREENS = [
           await setDoc(`recipes/${id}`, { ...rezept, authorId: uid, privat: false, image: bild, images: [{ url: bild, isDefault: true }], createdAt: SEED_NOW.toISOString() });
         }
         for (const [id, profil] of profile) await setDoc(`ablaufprofile/${id}`, profil);
-        await setDoc('menus/menu-wild', WILDMENUE.menue(uid));
+        await setDoc('menus/menu-wild', WILDMENUE.menue(uid, name === 'menue-ablauf-salat' ? 'wild-salat' : undefined));
         await openMenuItem(page, 'Festtafel');
         await page.getByText('Wildmenü', { exact: true }).first().click();
         await page.getByRole('button', { name: 'Ablauf planen' }).click();
@@ -1470,6 +1471,10 @@ const SCREENS = [
           await page.getByRole('button', { name: /Kochen bis zum ersten Gang/ }).click();
           await page.locator('.ablauf-schritt').first().waitFor();
           await page.locator('.ablauf-gang').first().scrollIntoViewIfNeeded();
+        }
+        if (name === 'menue-ablauf-salat') {
+          if (page.viewportSize().width < 768) await page.getByRole('button', { name: /Kochen bis zum ersten Gang/ }).click();
+          await page.locator('.ablauf-schritt', { hasText: 'Salat anrichten' }).scrollIntoViewIfNeeded();
         }
         if (name === 'menue-ablauf-veraltet') {
           await patchDoc('menus/menu-wild', { portionCounts: { 'wild-suppe': 8 } });

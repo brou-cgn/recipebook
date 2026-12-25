@@ -1094,8 +1094,54 @@ test('Stufen: haltbar nur, was erkennbar trocken oder stark gezuckert ist; alles
   assert.deepEqual(stufen(kette(rezept, {name: 'Kuchen backen', stufe: 'kurz'}, {stufe: 'kuehl'})), ['kurz', 'kuehl']);
 });
 
+/** Ein gespeicherter Ablauf: `mehr` überschreibt je Abschnitt, was die Prüfung aus der Antwort gemacht hat. */
+const gespeichert = (rezept, ...mehr) => {
+  const {abschnitte} = kette(rezept, ...mehr.map(({name, geraet}) => ({...(name ? {name} : {}), ...(geraet ? {geraet} : {})})));
+  return pruefeAblaufprofil({abschnitte: abschnitte.map((abschnitt, index) => {
+    const {name: _name, ...felder} = mehr[index];
+    return {...abschnitt, ...felder};
+  })}, rezept, {gespeichert: true});
+};
+
+test('Stufe „bereit“: 90 Minuten nur für Kaltes ohne Empfindliches, alles andere wartet wie bisher höchstens „kurz“', () => {
+  const salat = mitSchritten(['Feldsalat'], 'Putzen.', 'Kühlen.', 'Anrichten.');
+  const bereit = {name: 'Salat anrichten', stufe: 'bereit', wartetHoechstens: 90, vorab: false};
+  const letzter = (...mehr) => {
+    const {abschnitte, fehler} = gespeichert(salat, ...mehr, bereit);
+    assert.equal(fehler, undefined);
+    const {stufe, heissWeiter, wartetHoechstens, vorab} = abschnitte[2];
+    return [stufe, heissWeiter, wartetHoechstens, vorab];
+  };
+  assert.deepEqual(letzter({}, {}), ['bereit', false, 90, false]);
+  // Vom Herd kommt es erst über den Kühlschrank auf den Salat.
+  assert.deepEqual(letzter({geraet: 'herd'}, {geraet: 'kuehlschrank'}), ['bereit', false, 90, false]);
+  assert.deepEqual(letzter({geraet: 'herd'}, {}), ['kurz', false, 20, false]);
+  for (const gruppe of EMPFINDLICH.filter((name) => name !== 'ei')) {
+    assert.deepEqual(letzter({empfindlich: [gruppe]}, {}), ['kurz', false, 20, false], gruppe);
+    assert.deepEqual(letzter({}, {empfindlich: [gruppe], geraet: 'kuehlschrank'}), ['kurz', false, 20, false], gruppe);
+  }
+  const mitEi = gespeichert(salat, {}, {}, {...bereit, empfindlich: ['ei']}).abschnitte[2];
+  assert.deepEqual([mitEi.stufe, mitEi.wartetHoechstens], ['kurz', 0]);
+});
+
+test('Schneiden: steht am gespeicherten Abschnitt, nur mit Händen; ältere Abschnitte sagen dazu nichts', () => {
+  const rezept = mitSchritten(['Kürbis'], 'Schneiden.', 'Kochen.', 'Anrichten.');
+  const kochen = {geraet: 'herd', haende: false, betreuung: 'keine'};
+  const {abschnitte} = gespeichert(rezept, {schneiden: true}, {...kochen, schneiden: true}, {});
+  assert.deepEqual(abschnitte.map((a) => a.schneiden), [true, false, undefined]);
+  assert.equal('schneiden' in abschnitte[2], false);
+  assert.deepEqual(pruefeAblaufprofil({abschnitte}, rezept, {gespeichert: true}), {abschnitte}); // stabil beim Bestätigen
+  for (const kaputt of ['ja', 1, null]) {
+    assert.deepEqual(gespeichert(rezept, {}, {schneiden: kaputt}, {}), {fehler: 'schneiden', detail: ['a2']});
+  }
+  // Danach gefragt wird die KI noch nicht; nennt sie es trotzdem, zählt es nicht.
+  assert.equal(kette(rezept, {schneiden: true}, {}, {}).abschnitte.some((a) => 'schneiden' in a), false);
+});
+
 test('Art des Ergebnisses: der Code setzt die Stufe und erkennt, ob danach noch etwas gart', () => {
-  assert.deepEqual([...new Set(Object.values(ERGEBNIS_ARTEN).map(({stufe}) => stufe))].sort(), [...STUFEN].sort());
+  // `bereit` (Salat ohne Dressing) kennen Planer und Prüfung schon, die KI vergibt es noch nicht.
+  const jeArt = Object.values(ERGEBNIS_ARTEN).map(({stufe}) => stufe);
+  assert.deepEqual([...new Set(jeArt)].sort(), STUFEN.filter((stufe) => stufe !== 'bereit').sort());
   const rezept = mitSchritten(['Zutat'], 'Arbeiten.', 'Weiter.', 'Fertig.');
   const vorgegart = {art: 'vorgegart', geraet: 'herd'};
   // Angebraten und danach auf dem Grill: gekühlt haltbar.
