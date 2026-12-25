@@ -29,7 +29,7 @@ Ablauf als Kalender, Schritte ziehen, eigene Ereignisse: PR #3946 gemergt; Paket
 vorbereiten“ und Vortag im Kalender: PR #3947 gemergt; Paket 6, Wartestufen, Geräte: „Grill einrichten“ wächst nicht mit:
 PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: PR #3949 gemergt; nach Heiligabend, Paket A (Rezeptprofil), PR 1:
 Stufe `bereit` und Schneiden in Planer und Prüfer: PR #3950 gemergt; Paket A, PR 2: „Ablauf ergänzen“, fehlende Handarbeit und
-Betreuung: PR offen).
+Betreuung: PR #3951 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1205,7 +1205,7 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket A, PR 1 | Planer, Prüfer und Texte kennen die Stufe `bereit` und das Kennzeichen `schneiden`; Hinweis „abgedeckt stehen lassen“ | PR #3950 gemergt 25.12.2026 (Merge 216af2f), Deploy-Lauf 2313 erfolgreich |
-| Paket A, PR 2 | Prompt, Prüfung `arbeitFehlt`, Betreuung, „Ablauf ergänzen“ in der Diagnose, zweiter Versuch der KI, stärkeres Modell; Texte de/en/fr | PR offen |
+| Paket A, PR 2 | Prompt, Prüfung `arbeitFehlt`, Betreuung, „Ablauf ergänzen“ in der Diagnose, zweiter Versuch der KI, stärkeres Modell; Texte de/en/fr | PR #3951 (offen, noch nicht gemergt) |
 | Paket A, sieben Rezepte | Nach dem Deploy von PR 2 „Ablauf ergänzen“ an den Rezepten vom 24.12., der Eigentümer liest sie gegen | offen |
 | Paket A, Bestand | Alle 267 Abläufe ergänzen, erst auf Wort des Eigentümers. Braucht einen Startknopf (siehe Offen, Punkt 5) | offen |
 
