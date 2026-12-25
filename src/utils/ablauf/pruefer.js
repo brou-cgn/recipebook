@@ -5,7 +5,7 @@
  */
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
 import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
-import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, istVorarbeit, kommtMitAufVortag, regelnMit, stufeVon, wartetGekuehlt } from './regeln';
+import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, istSchneiden, istVorarbeit, kommtMitAufVortag, regelnMit, stufeVon, tagVon, wartetGekuehlt } from './regeln';
 
 const ueberlappt = (a, b) => a.von < b.bis && b.von < a.bis;
 const summe = (liste, wert) => liste.reduce((zahl, eintrag) => zahl + wert(eintrag), 0);
@@ -197,6 +197,35 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
       const erledigt = bindet(x) ? x.frei : x.zeile.von + regeln.griffMinuten;
       if (!stufeVon(x.profil) || (istVorarbeit(x.profil) && erledigt > vorarbeitBis)) melde('vorarbeit', x);
     }
+  }
+
+  // --- Schneiden am Stück: auch nur ein Wunsch. Sagt es der Plan, ist die Liste vollständig, die Reihenfolge stimmt, und es
+  // liegt so dicht beieinander, wie es heißt ---
+  const heiss = (x) => HEISSE_GERAETE.includes(x.profil.geraet);
+  const davor = (x) => soll.filter((y) => y.spaeter.includes(x));
+  const nurHandarbeitDavor = (x) => davor(x).every((y) => y.getan || (bindet(y) && !heiss(y) && !mussHeiss(y) && nurHandarbeitDavor(y)));
+  const wirdHeiss = (x) => mussHeiss(x) || x.spaeter.some((y) => heiss(y) || wirdHeiss(y));
+  const klasseVon = (x) => {
+    if (x.rohes.some((gruppe) => gruppe !== 'ei')) return 'roh';
+    return wirdHeiss(x) ? 'garen' : 'frisch';
+  };
+  const schneidbar = soll.filter((x) => istSchneiden(x.profil) && istVorarbeit(x.profil) && !x.getan && nurHandarbeitDavor(x));
+  const RAENGE = { nach_art: ['frisch', 'garen', 'roh'], rohes_zuletzt: ['roh'] };
+  const tageAmStueck = new Set();
+  for (const { von, bis, ordnung, schritte = [] } of hinweise.filter(({ art }) => art === 'schneiden')) {
+    const dabei = schritte.map((schritt) => schneidbar.find((x) => gleich(x, schritt)));
+    if (dabei.length < 2 || new Set(dabei).size !== dabei.length || !dabei.every((x, i) => x && klasseVon(x) === schritte[i].klasse) || tageAmStueck.has(tagVon(von))) {
+      melde('schneiden');
+      continue;
+    }
+    tageAmStueck.add(tagVon(von));
+    if (von !== Math.min(...dabei.map((x) => x.zeile.von)) || bis !== Math.max(...dabei.map((x) => x.zeile.bis))) melde('schneiden');
+    for (const x of schneidbar) if (!dabei.includes(x) && !vonHand.includes(x) && tagVon(x.zeile.von) === tagVon(von)) melde('schneiden', x);
+    const dauern = dabei.map((x) => x.frei - x.zeile.von);
+    const hoechstens = Math.max(...regeln.schneideStufen.flatMap(({ faktoren }) => faktoren)) * summe(dauern, (x) => x) / regeln.personen;
+    if (Math.max(...dabei.map((x) => x.frei)) - von > Math.ceil(Math.max(hoechstens, ...dauern))) melde('schneiden');
+    const rang = (x) => RAENGE[ordnung]?.indexOf(klasseVon(x)) ?? 0;
+    if (ordnung && (!RAENGE[ordnung] || dabei.some((x) => dabei.some((y) => rang(x) < rang(y) && x.zeile.von > y.zeile.von)))) melde('schneiden');
   }
 
   // --- Griffe: genau die nötigen, genau am Anfang und am Ende ---

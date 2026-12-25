@@ -114,7 +114,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(within(fenster()).getByText('Kochen bis zum ersten Gang')).toBeInTheDocument();
       expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
       expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
-      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 4, personen: 1, vortag: [], rechenTage: { '2026-12-22': 1 } }));
+      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 5, personen: 1, vortag: [], rechenTage: { '2026-12-22': 1 } }));
     });
 
     it('ist die Vorarbeit eine Stunde vor dem ersten Gang getan, steht das über dem Plan', async () => {
@@ -304,6 +304,49 @@ describe('Ablauf des Abends am Menü', () => {
       await waitFor(() => expect(screen.queryByText('Der Ablauf ist nicht mehr aktuell')).not.toBeInTheDocument());
     });
 
+    describe('nach älteren Regeln gerechnet', () => {
+      const TITEL = 'Der Ablauf geht jetzt entspannter';
+      const alterPlan = async () => {
+        const { regelStand, ...ablauf } = await rechne();
+        expect(regelStand).toBe(2);
+        return ablauf;
+      };
+
+      it('gilt der Plan weiter, und die Ansicht bietet „Neu berechnen“ an', async () => {
+        await zeige({ ...menu, ablauf: await alterPlan() });
+        expect(screen.queryByText('Der Ablauf passt nicht mehr zum Menü.')).not.toBeInTheDocument();
+        await tippe('Ablauf ansehen');
+        expect(within(fenster()).getByRole('heading', { name: TITEL })).toBeInTheDocument();
+        expect(within(fenster()).getByText(/^Dieser Plan ist nach älteren Regeln gerechnet\./)).toBeInTheDocument();
+        await tippe('Neu berechnen');
+        await waitFor(() => expect(gespeichert().regelStand).toBe(2));
+        await waitFor(() => expect(screen.queryByText(TITEL)).not.toBeInTheDocument());
+      });
+
+      it('hat sich auch das Menü geändert, geht diese Meldung vor', async () => {
+        await zeige({ ...menu, portionCounts: { a: 8 }, ablauf: await alterPlan() });
+        await tippe('Ablauf ansehen');
+        expect(await screen.findByText('Der Ablauf ist nicht mehr aktuell')).toBeInTheDocument();
+        expect(screen.queryByText(TITEL)).not.toBeInTheDocument();
+      });
+
+      it('wer schon kocht oder nur mitliest, sieht davon nichts', async () => {
+        const ablauf = await alterPlan();
+        stelleUhr(2027, 0, 9, 19, 0);
+        const { unmount } = await zeige({ ...menu, ablauf });
+        await tippe('Ablauf ansehen');
+        expect(ueberschriften()).toContain('Jetzt');
+        expect(screen.queryByText(TITEL)).not.toBeInTheDocument();
+        unmount();
+        stelleUhr(2026, 11, 22, 10, 0);
+        canEditMenu.mockReturnValue(false);
+        await zeige({ ...menu, ablauf }, { currentUser: { id: 'u2', role: 'read' } });
+        await tippe('Ablauf ansehen');
+        expect(ueberschriften()).toContain('Als Nächstes');
+        expect(screen.queryByText(TITEL)).not.toBeInTheDocument();
+      });
+    });
+
     it('ein neu geschätzter oder bestätigter Ablauf fällt beim Öffnen auf', async () => {
       const ablauf = await rechne();
       profile = new Map([...profile, ['b', { teil: 'autor', abschnitte: abschnitte.b.map((a) => ({ ...a, minuten: a.minuten + 5 })) }]]);
@@ -473,7 +516,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(auswahl().getByText('Zusammen 20 Min. Arbeit am Vortag.')).toBeInTheDocument();
       await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
       await waitFor(() => expect(amVortag(gespeichert())).toEqual(['a1', 'a2']));
-      expect(gespeichert()).toMatchObject({ version: 4, vortag: ['a'] });
+      expect(gespeichert()).toMatchObject({ version: 5, vortag: ['a'] });
       expect(screen.queryByRole('dialog', { name: 'Am Vortag vorbereiten' })).not.toBeInTheDocument();
       expect(ueberschriften()).toContain('Freitag, 8. Januar');
       expect(knopf('Am Vortag: 1 Rezept')).toBeInTheDocument();

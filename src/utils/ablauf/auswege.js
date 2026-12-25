@@ -135,8 +135,8 @@ export function findeAuswege(eingabe, absage = {}) {
   /** Bietet an, was der Planer samt Prüfer bestätigt. */
   const nimm = (schritte) => {
     const neu = schritte.reduce(wende, eingabe);
-    // Puffer und „Vorarbeit fertig“ gibt es nur, wo Platz ist: Ob es aufgeht, hängt nicht daran.
-    if (!istLeer(neu) && !planeAblauf({ ...neu, regeln: { ...neu.regeln, pufferAnteil: 0, vorarbeitFertigMinuten: 0 } }).ok) return false;
+    // Puffer und Wünsche gibt es nur, wo Platz ist: Ob es aufgeht, hängt nicht daran.
+    if (!istLeer(neu) && !planeAblauf({ ...neu, regeln: { ...neu.regeln, pufferAnteil: 0, vorarbeitFertigMinuten: 0, entspannt: false } }).ok) return false;
     auswege.push({ schritte, eingabe: neu });
     return true;
   };

@@ -174,6 +174,18 @@ export function eingebaut({ verlinkt, ...menue }) {
   return geht && verbaut.size > 0 && !verbaut.has('boden') ? { ...menue, gaenge } : null;
 }
 
+const SCHNEIDET = /schneid|putz|würfel|schäl|hobel|halbier|tranchier|filetier/i;
+
+/** Dasselbe Menü, in dem auch steht, welche Handarbeit mit dem Messer geschieht (`schneiden`) */
+export function mitSchneiden(menue) {
+  const mit = (x) => ({ ...x, abschnitte: x.abschnitte.map((s) => ({ ...s, schneiden: s.haende && SCHNEIDET.test(s.kurz.de) })) });
+  return {
+    ...menue,
+    gaenge: menue.gaenge.map((gang) => ({ ...gang, gerichte: gang.gerichte.map(mit) })),
+    ...(menue.verlinkt ? { verlinkt: menue.verlinkt.map(mit) } : {}),
+  };
+}
+
 const AUF_HITZE = ['ofen', 'herd', 'grill', 'pizzaofen'];
 
 /**

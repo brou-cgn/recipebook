@@ -15,17 +15,18 @@ import { berlinTag, verschiebeTag } from '../nutzungTage';
 import { decodeRecipeLink } from '../recipeLinks';
 import { sha256Hex } from '../sha256';
 import { sektionenAlsGang, zeitFuerSektion } from './gangZeiten';
-import { STANDARD_REGELN, stufeVon } from './regeln';
+import { istSchneiden, REGEL_STAND, STANDARD_REGELN, stufeVon } from './regeln';
 import { schluessel } from './schluessel';
 
 /**
  * Aufbau von `menus/{id}.ablauf`. Version 2: Zeilen der Art `aufwaermen` und Griffe mit `aufwaermen: true`. Version 3:
  * Zeilen der Art `ereignis`, dazu `fest`, `ereignisse` und `wer` (eigenes.js), `geloest` und `gang` je Rezept. Version 4:
- * `vortag` (eigenes.js). Eine ältere App wüsste davon nichts und plante alles wieder auf den Tag des Essens.
+ * `vortag` (eigenes.js). Eine ältere App wüsste davon nichts und plante alles wieder auf den Tag des Essens. Version 5:
+ * `regelStand` und der Hinweis `schneiden`.
  */
-export const PLAN_VERSION = 4;
+export const PLAN_VERSION = 5;
 /** Diese Aufbauten zeigt die App an; ein Plan mit anderer Version wird neu gerechnet. */
-const LESBARE_VERSIONEN = [1, 2, 3, PLAN_VERSION];
+const LESBARE_VERSIONEN = [1, 2, 3, 4, PLAN_VERSION];
 /** Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung. */
 const HASH_KENNUNG = 'menueablauf-v1';
 /** Der Nachtlauf zählt sieben Tage zurück (functions/nutzungZaehler.js); älter braucht `rechenTage` nichts. */
@@ -175,8 +176,9 @@ const profilFelder = (abschnitt) => [
   'id', 'minuten', 'haende', 'betreuung', 'geraet', 'grad', 'heizart', 'nach', 'rezepte', 'wartetHoechstens', 'vorab',
   'griffStart', 'griffEnde', 'empfindlich',
 ].map((feld) => abschnitt[feld] ?? null).concat(abschnitt.kurz?.de ?? null)
-  // Nur wo es sie gibt: Pläne aus Profilen ohne Stufe gelten weiter.
-  .concat(stufeVon(abschnitt) ? [stufeVon(abschnitt), abschnitt.heissWeiter === true] : [], abschnitt.nurGeraet ? ['nurGeraet'] : []);
+  // Nur wo es sie gibt: Pläne aus Profilen ohne Stufe und ohne `schneiden` gelten weiter.
+  .concat(stufeVon(abschnitt) ? [stufeVon(abschnitt), abschnitt.heissWeiter === true] : [], abschnitt.nurGeraet ? ['nurGeraet'] : [])
+  .concat(istSchneiden(abschnitt) ? ['schneiden'] : []);
 
 /**
  * Fingerabdruck der Profile, mit denen gerechnet wurde.
@@ -242,6 +244,7 @@ export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, pr
   const portionen = new Map([...eingabe.gaenge.flatMap((gang) => gang.gerichte), ...eingabe.verlinkt].map((gericht) => [gericht.id, gericht.portionen]));
   const plan = {
     version: PLAN_VERSION,
+    regelStand: REGEL_STAND,
     berechnetAm: neuerAls(vorher, jetzt),
     rechenTage: rechenTageMit(vorher?.rechenTage, jetzt),
     inputHash,
@@ -283,7 +286,8 @@ function geloesteUhrzeiten({ geloest = [] }, { fest = [] }, { verloren = [] }, p
 }
 
 /**
- * Derselbe Plan nach einer Änderung im Kalender. Gezählt wird sie nicht als Rechnung (`rechenTage`).
+ * Derselbe Plan nach einer Änderung im Kalender. Gezählt wird sie nicht als Rechnung (`rechenTage`), und sein `regelStand`
+ * bleibt: Was nicht verschoben wurde, liegt noch wie nach den alten Regeln.
  * @param {object} plan
  * @param {object} teile - geänderte Felder: `zeilen` und `hinweise` vom Planer, `fest`, `ereignisse`, `wer`
  * @param {Date} [jetzt]
@@ -291,6 +295,9 @@ function geloesteUhrzeiten({ geloest = [] }, { fest = [] }, { verloren = [] }, p
 export const aenderePlan = (plan, { zeilen = plan.zeilen, ...teile }, jetzt = new Date()) => fuerFirestore({
   ...plan, geloest: [], ...teile, zeilen: zeilen.map(kompakteZeile), version: PLAN_VERSION, berechnetAm: neuerAls(plan, jetzt),
 });
+
+/** Nach älteren Regeln gerechnet als denen dieser App? Der Plan stimmt dann noch, neu gerechnet wäre er besser. */
+export const nachAelterenRegeln = (plan) => (plan?.regelStand ?? 1) < REGEL_STAND;
 
 /** Rezepte, von denen mindestens ein Schritt im Plan steht. */
 export const rezepteImPlan = ({ zeilen }) => [...new Set(zeilen.map((zeile) => zeile.gericht).filter(Boolean))];

@@ -29,7 +29,8 @@ Ablauf als Kalender, Schritte ziehen, eigene Ereignisse: PR #3946 gemergt; Paket
 vorbereiten“ und Vortag im Kalender: PR #3947 gemergt; Paket 6, Wartestufen, Geräte: „Grill einrichten“ wächst nicht mit:
 PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: PR #3949 gemergt; nach Heiligabend, Paket A (Rezeptprofil), PR 1:
 Stufe `bereit` und Schneiden in Planer und Prüfer: PR #3950 gemergt; Paket A, PR 2: „Ablauf ergänzen“, fehlende Handarbeit und
-Betreuung: PR #3951 offen).
+Betreuung: PR #3951 gemergt; nach Heiligabend, Paket B (Planer entspannt), PR 1: drei Wünsche im Planer und Regelstand am Plan:
+PR folgt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -775,8 +776,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 9. **Eine Arbeit streckt sich nicht:** Im Modell dauert sie genau so lange wie im Profil. Deshalb scheitert ein Gericht manchmal an ein bis zwei
    Minuten, die es in der Küche gäbe.
 10. ~~Hinweise zu großen Mengen: je Gericht derselbe Satz, beim Festmenü sieben.~~ Erledigt mit dem Kalender, PR 2: ein Satz für alle, ab drei Gerichten ohne ihre Namen.
-11. **Neue Regeln, alter Plan:** Ändern sich nur die Regeln des Planers, gilt ein gespeicherter Plan weiter als aktuell, und „Neu berechnen“ fehlt.
-    Umweg: auf „Allein“ und zurück auf „Zu zweit“ tippen (oder umgekehrt). Festgelegtes und die Auswahl für den Vortag bleiben dabei (im Browser geprüft).
+11. ~~Neue Regeln, alter Plan: Ändern sich nur die Regeln des Planers, fehlt „Neu berechnen“.~~ Erledigt mit Paket B, PR 1: Der Plan trägt einen Regelstand.
 12. **Handarbeit im Ofen, Rest nach „Geräte“ (23.12.2026):**
     a) Prompt schärfen und an der echten KI messen. Das ging am 22.12.2026 nicht, der Testschlüssel war ungültig.
     b) Französisches Baguette, Süßkartoffelpüree mit Limetten-Salsa und Burger Buns sind erst bereinigt, wenn sie einmal bestätigt oder ihre Stufen ergänzt sind.
@@ -784,7 +784,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
     falschen Schritt. Hier hilft nur „Neu schätzen“.
 13. **Kohlegrill:** Vorgeheizt wird 15 Minuten wie beim Gasgrill (`grillVorheizMinuten`), Kohle braucht länger. Meint ein Rezept mit „Grill vorbereiten“ das Durchglühen, liegt der
     Schritt jetzt zu früh.
-14. **Beginn des Tages:** Die Suche nimmt die erste gute Lösung, nicht die mit dem spätesten Beginn. Kleine Änderungen verschieben ihn deshalb: im Festmenü mit „Geräte“ je nach Auswahl
+14. **Beginn des Tages** (seit Paket B rückt der Planer den Beginn danach noch nach hinten, der Rest steht dort unter Offen)**:** Die Suche nimmt die erste gute Lösung, nicht die mit dem spätesten Beginn. Kleine Änderungen verschieben ihn deshalb: im Festmenü mit „Geräte“ je nach Auswahl
     für den Vortag zwischen 42 Minuten früher und 33 später, im Median gar nicht. Mit allen fünf Rezepten am Vortag beginnt der Tag um 14:12 statt 14:54 Uhr, obwohl er auch ab 14:55
     mit demselben Puffer aufginge.
 
@@ -966,7 +966,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Abhaken | Kästchen an jedem Schritt in „Als Nächstes“, „Erledigt“ auf der Karte, „Davor noch offen“, Fortschritt je Block; `ablaufHaken` am Menü mit Firestore-Regel, nicht im Freigabelink; Texte de/en/fr | PR #3949 gemergt 23.12.2026 (Merge 05ae19e), Deploy-Lauf 2312 erfolgreich |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
-| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren) | in Arbeit |
+| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten) | in Arbeit |
 
 ### Umsetzungsnotiz PR 1 (22.12.2026)
 
@@ -1150,7 +1150,7 @@ und der Plan ohne Netz lesbar bleibt.
     etwas ab, das ginge (8-mal bei 2.387 Zufallsmenüs).
 12. **Altes Gerät, neuer Plan:** Läuft auf einem zweiten Gerät noch die App von vor dem Kalender, zeigt sie einen Plan in Version 3 nicht. Rechnet dort
     jemand neu, sind feste Uhrzeiten und Ereignisse weg. App neu öffnen hilft. Ebenso überschreibt ein Gerät ohne Netz, was inzwischen woanders gespeichert
-    wurde: Es gilt, was zuletzt ankommt. Dasselbe gilt für Version 4 (Vortag).
+    wurde: Es gilt, was zuletzt ankommt. Dasselbe gilt für Version 4 (Vortag) und 5 (Regelstand).
 13. **Frühstück und Brunch:** Beginnt der erste Gang vor 10 Uhr, liegt schon ohne Auswahl Arbeit am Abend davor, soweit sie die 12 Stunden im Kühlschrank einhält. Das war
     schon vor der Auswahl so. Ob dort „nie von sich aus am Vortag“ strenger gelten soll, ist offen.
 14. **Nur ein Vortag:** Der Kalender zeigt genau einen Tag davor. Pizzateig mit 48 Stunden oder Plätzchen zwei Tage vorher gehen nicht.
@@ -1205,7 +1205,7 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket A, PR 1 | Planer, Prüfer und Texte kennen die Stufe `bereit` und das Kennzeichen `schneiden`; Hinweis „abgedeckt stehen lassen“ | PR #3950 gemergt 25.12.2026 (Merge 216af2f), Deploy-Lauf 2313 erfolgreich |
-| Paket A, PR 2 | Prompt, Prüfung `arbeitFehlt`, Betreuung, „Ablauf ergänzen“ in der Diagnose, zweiter Versuch der KI, stärkeres Modell; Texte de/en/fr | PR #3951 (offen, noch nicht gemergt) |
+| Paket A, PR 2 | Prompt, Prüfung `arbeitFehlt`, Betreuung, „Ablauf ergänzen“ in der Diagnose, zweiter Versuch der KI, stärkeres Modell; Texte de/en/fr | PR #3951 gemergt 25.12.2026 (Merge 217dd3f), Deploy-Lauf 2314 erfolgreich |
 | Paket A, sieben Rezepte | Nach dem Deploy von PR 2 „Ablauf ergänzen“ an den Rezepten vom 24.12., der Eigentümer liest sie gegen | offen |
 | Paket A, Bestand | Alle 267 Abläufe ergänzen, erst auf Wort des Eigentümers. Braucht einen Startknopf (siehe Offen, Punkt 5) | offen |
 
@@ -1253,9 +1253,8 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
 
 ### Offen (Paket A)
 
-1. **Für Paket B:** Bündelt der Planer Schneidearbeit, gehört `schneiden` in den Fingerabdruck (`profilFelder` in `menuePlan.js`), und der Prüfer braucht dafür eine eigene Regel. Heute gibt
-   es keine, weil kein Plan davon abhängt.
-2. **Schneiden und Herd in einem Abschnitt** („Bete schneiden und anbraten“) gibt es rund zehnmal. Ob das als Schneiden zählt, entscheidet Paket B.
+1. ~~`schneiden` gehört in den Fingerabdruck, und der Prüfer braucht eine Regel dafür.~~ Erledigt mit Paket B, PR 1.
+2. ~~Schneiden und Herd in einem Abschnitt („Bete schneiden und anbraten“).~~ Entschieden mit Paket B: zählt nicht zum Block, denn danach darf es nicht liegen.
 3. **Warmes auf dem Salat:** Kommt etwas frisch aus der Pfanne darauf, etwa geröstete Nüsse, bleibt der Salat auch ohne Dressing `kurz`.
 4. **15 von 282 Rezepten** haben keinen geltenden Ablauf. Ihnen hilft das Nachtragen nicht, sie brauchen eine neue Schätzung.
 5. **Lauf über den Bestand:** Es gibt dafür keinen Knopf. „Ablauf ergänzen“ gilt je Rezept, die Function nimmt 1 bis 20 genannte. Für alle 267 braucht es einen kleinen eigenen PR: ein Knopf in
@@ -1266,3 +1265,68 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
 7. **Die Prüfung kennt nur Wörter:** Im Bestand übersieht sie mindestens drei Fälle, und zehn meldet sie zu Unrecht. „Zutaten in den Topf geben“ (Karamell) erkennt sie nicht als Arbeit; die KI trägt es
    deshalb nur in manchen Läufen nach.
 8. **Kosten je Funktion** sieht niemand (Tech-Check F30, offen). Mit dem Ablaufprofil nutzt jetzt eine zweite Aufgabe das teurere Modell.
+
+## Nach Heiligabend, Paket B: Planer entspannt (gehört zu Paket 10, PR 6)
+
+**Ziel:** Der Planer bündelt das Schneiden, zieht vor, was stehen darf, und fängt so spät wie möglich an. Direkt vor einem Gang bleibt nur, was heiß oder auf den Punkt
+sein muss.
+
+**Anlass:** Am 24.12.2026 zu zweit neun Schneideaufgaben in sechs Etappen von 12:45 bis 17:16 Uhr. Danach war es bis 18:55 Uhr fast leer, und dann kamen bis 19:30 Uhr fünf Aufgaben mit 54
+Minuten Handarbeit, der Salat mitten zwischen Sauce, Lachs und Kartoffeln.
+
+**Grenzen:** Wartestufen, Regeln für Rohes, Nachtruhe und Tischzeiten gelten unverändert. Der Planer kocht nie von sich aus am Vortag. Von Hand Festgelegtes bleibt fest. Kein
+neuer Löser, keine neue Abhängigkeit.
+
+**Fertig, wenn**
+1. das Menü vom 24.12. zu zweit mindestens 30 Minuten später beginnt als bisher (womit verglichen wird, steht unter „Entschieden“),
+2. das Schneiden in höchstens drei Stunden liegt statt in viereinhalb, rohes Fleisch und roher Fisch darin zuletzt,
+3. der Salat vor der Vorspeise angerichtet ist und ab 18:50 Uhr höchstens vier Aufgaben übrig sind,
+4. kein Zufallsmenü dadurch früher beginnt, ungültig wird oder seinen Plan verliert,
+5. ein Plan mit altem Regelstand „Neu berechnen“ anbietet.
+
+### Entschieden (Paket B, 25.12.2026, Eigentümer: „Go“ zu den Empfehlungen aus Phase 1)
+
+| Thema | Entscheidung |
+|---|---|
+| Drei Wünsche | 1. Ruhe vor dem Gang: Was stehen darf (`bereit`, `kuehl`, `vortag`, `haltbar`), ist fertig, bevor der Gang davor serviert wird, sonst bevor das Heiße dieses Gangs beginnt. 2. Schneiden am Stück. 3. Spät anfangen. Keiner ist eine Grenze: Geht einer nicht auf, fällt er weg. Der Plan beginnt nie früher als ohne sie. |
+| Vorrang | „Vorarbeit fertig“ (60 Minuten vor dem ersten Gang) geht allen dreien vor, danach 1, 2, 3. |
+| 30 Minuten später | Gemessen gegen den Plan, den die App vor Paket B zeigt: alter Planer, Rezepte vor „Ablauf ergänzen“. Mit denselben ergänzten Rezepten sind es im Schnitt 20 Minuten. Mehr ginge nur mit „Vorarbeit fertig“ 45 statt 60 Minuten vor dem Gang; der Eigentümer behält die 60. |
+| Reihenfolge am Brett | Salat, Kräuter und Obst (roh gegessen), dann Gemüse zum Garen, dann rohes Fleisch und roher Fisch. Der Block wird erst eng versucht, dann weiter (1,15 bis 2,6 mal die reine Arbeit). Geht die Reihenfolge nicht, muss wenigstens Rohes zuletzt kommen; auch das fällt als Letztes weg. |
+| Was zum Block zählt | Vorarbeit mit `schneiden`, vor der nichts Heißes und keine Kühlzeit liegt. Nicht dazu: „Bete schneiden und anbraten“, Kräuter, die nicht liegen dürfen, der gebackene Biskuit. |
+| Von Hand Festgelegtes | Bleibt und zieht den Block nicht mit. Berührt es ihn, gehört es dazu. Beim Ziehen im Kalender bleibt alles andere stehen; „Neu berechnen“ bildet den Rest wieder als Block. |
+| Vortag | Hat seinen eigenen Block. Von sich aus legt der Planer nichts dorthin. |
+| Rechenzeit | Eine Grenze als Zahl der Entscheidungen, nicht der Sekunden: Jedes Gerät findet denselben Plan. Auswege rechnen ohne die Wünsche. |
+
+### Stand Paket B
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket B, PR 1 | Die drei Wünsche (`entspannen.js`, `schneiden.js`), Hinweis `schneiden` samt Regel im Prüfer, Regelstand am Plan (`REGEL_STAND`, `PLAN_VERSION` 5) mit „Neu berechnen“; Texte de/en/fr | Branch claude/intelligent-goldberg-t611sw, PR folgt |
+| Paket B, PR 2 | Ansicht: Block „Schneiden“ über alle Rezepte, Karte mit einem Schritt je Person und dem, was nebenbei läuft; Texte de/en/fr | in Arbeit |
+
+### Umsetzungsnotiz Paket B, PR 1 (25.12.2026)
+
+- **So rechnet er:** Zuerst entsteht der Plan wie bisher. Dann probiert `entspanne` die Wünsche der Reihe nach mit derselben Suche und behält, was aufgeht. Genommen wird das Ergebnis nur, wenn
+  der Prüfer nichts findet und kein Tag früher beginnt.
+- **Der Prüfer** rechnet den Hinweis `schneiden` ohne `schneiden.js` nach: alle Arbeiten genannt, richtige Klasse, Uhrzeiten, Dichte, Reihenfolge, höchstens einer je Tag. Ob ein Plan
+  ohne den Hinweis enger ginge, prüft er nicht.
+- **Menü vom 24.12. zu zweit**, 16 Portionen, drei Läufe der KI aus Paket A: Beginn 13:19 bis 13:22 Uhr, Schneiden 13:40 bis 16:11 Uhr (137 bis 150 Minuten), Rohes zuletzt, Salat 18:13 bis
+  18:26 Uhr, ab 18:50 Uhr drei Aufgaben mit 30 Minuten, „Vorarbeit fertig“ 17:30 Uhr.
+- **36 Varianten davon** (12, 14 und 16 Portionen, vier Uhrzeiten fürs Dessert, drei Läufe): gegen den Plan in der App im Schnitt 45 Minuten später, mindestens 31, höchstens 55. Mit denselben
+  Rezepten im Schnitt 20, in 6 von 36 mindestens 30. Schneiden höchstens 150 Minuten, Rohes immer zuletzt, kein Verstoß.
+- **3.000 Zufallsmenüs** (je 1.000 mit Wartestufen ohne und mit `bereit`, und mit verlinkten Rezepten samt Vortag): kein Plan verloren, keiner ungültig, keiner früher, 409 später. „Vorarbeit fertig“ geht
+  nie verloren. 1.000 davon laufen in jedem Testlauf mit (`entspannenZufall.test.js`).
+- **Rechenzeit:** Das Menü vom 24.12. braucht in Node im Schnitt 0,56 Sekunden, höchstens 0,82 (bisher 0,1 bis 0,2). In Chromium 0,44 bis 0,59, sechsfach gebremst 2,7 bis 3,7. Ein echtes Handy ist
+  nicht gemessen.
+- **Regelstand:** `regelStand` steht am Plan, ohne das Feld gilt 1. Ist er älter als die App, steht über dem Plan „Der Ablauf geht jetzt entspannter“ mit „Neu berechnen“. Der Plan
+  gilt weiter, auch im Kalender. Wer schon kocht oder nur mitliest, sieht die Meldung nicht. Wer Regeln ändert, die Pläne spürbar besser machen, erhöht `REGEL_STAND` und passt den
+  Text an.
+
+### Offen (Paket B)
+
+1. **Die sieben Rezepte vom 24.12.** brauchen zuerst „Ablauf ergänzen“. Ohne `schneiden` im Profil gibt es keinen Block, nur Ruhe vor dem Gang und den späteren Beginn.
+2. **Beginn noch später:** Ein exakter Löser kommt beim Menü vom 24.12. auf 13:50 Uhr. Woran die übrige halbe Stunde liegt, ist nicht einzeln gemessen (andere Annahmen, „Vorarbeit fertig“,
+   Grenze der Entscheidungen). Einen neuen Löser ist sie nicht wert (Eigentümer).
+3. **Zwischen PR #3951 und diesem PR gerechnete Pläne** aus schon ergänzten Rezepten gelten als „nicht mehr aktuell“, weil `schneiden` jetzt im Fingerabdruck steht. „Neu berechnen“ hilft; bis dahin
+   ist der Kalender dort gesperrt.
+4. **Ziehen im Kalender** kann den Block zerreißen. Dann verschwindet nur der Hinweis, der Plan bleibt gültig.

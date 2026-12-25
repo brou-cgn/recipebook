@@ -6,9 +6,11 @@
  */
 import { HEISSE_GERAETE } from '../ablaufprofil/schema';
 import { begruende, findeUnmoeglichenTeil, zaehleGriffe } from './begruendung';
+import { entspanne } from './entspannen';
 import { baueModell, ofenAbstand, ohneUnnoetigesAufwaermen, vertragenSich } from './modell';
 import { pruefePlan } from './pruefer';
-import { istVorarbeit, PLATZ_REGEL, regelnMit } from './regeln';
+import { istVorarbeit, PLATZ_REGEL, regelnMit, tagVon } from './regeln';
+import { schneideHinweise } from './schneiden';
 import { sucheInAnlaeufen } from './suche';
 
 const wartezeit = (s, modell, zeiten) => {
@@ -174,9 +176,9 @@ function trennePuffer(modell, regeln, loesung) {
 /**
  * Was allein läuft, rückt so früh nach vorn, wie es sein Profil erlaubt: Dann ist abends mehr Luft. Arbeit mit
  * den Händen bleibt, wo sie ist, ein Griff, der etwas unterbricht, auch, und alles, was von Hand feststeht. Nur dafür
- * wird nichts kalt gestellt.
+ * wird nichts kalt gestellt, und vor `nichtVor` beginnt deshalb nichts.
  */
-function legeFrueher(modell, regeln, loesung) {
+function legeFrueher(modell, regeln, loesung, nichtVor = -Infinity) {
   const zeiten = new Map(loesung.zeiten);
   const griffe = loesung.griffe.map((griff) => ({ ...griff }));
   const { abschnitte } = modell;
@@ -217,7 +219,7 @@ function legeFrueher(modell, regeln, loesung) {
       // Was warten darf, darf es höchstens so lange wie im Profil; ist es schon länger, bleibt es stehen.
       const spielraum = (s.gekuehlt ? Math.min(s.warten, s.kaltAb) : s.warten) - wartezeit(s, modell, zeiten);
       const fristen = s.fristen.map(({ bis, minute, abstand }) => (bis === null ? minute : zeiten.get(bis).von) - abstand);
-      const ab = Math.max(modell.fruehestens, jetzt - spielraum, ...fristen, ...s.nach.map((id) => zeiten.get(id).frei));
+      const ab = Math.max(modell.fruehestens, Math.min(nichtVor, jetzt), jetzt - spielraum, ...fristen, ...s.nach.map((id) => zeiten.get(id).frei));
       for (let von = ab; von < jetzt; von++) {
         if (!passt(s, von)) continue;
         zeiten.set(s.id, { von, bis: von + s.minuten, frei: von + s.minuten });
@@ -319,22 +321,44 @@ function baueHinweise(modell, regeln, { zeiten, folie }) {
   const { vorarbeitBis } = modell;
   const rechtzeitig = (s) => (s.person ? zeiten.get(s.id).frei : zeiten.get(s.id).von + regeln.griffMinuten) <= vorarbeitBis;
   if (vorarbeitBis !== null && abschnitte.every((s) => s.stufe && (!istVorarbeit(s) || rechtzeitig(s)))) hinweise.push({ art: 'vorarbeit_fertig', bis: vorarbeitBis });
-  return hinweise;
+  return [...hinweise, ...schneideHinweise(modell, regeln, zeiten)];
 }
 
 /**
  * Von der Lösung der Suche zum Plan: unnötiges Aufwärmen fällt weg, Arbeit und Puffer stehen getrennt da, und der Prüfer
  * liest alles noch einmal. Er hat das letzte Wort: Findet er etwas, gibt es diesen Plan nicht.
- * @param {{frueher?: boolean}} [optionen] - `frueher`: Was allein läuft, rückt nach vorn (legeFrueher)
+ * @param {{frueher?: boolean, nichtVor?: number}} [optionen] - `frueher`: Was allein läuft, rückt nach vorn (legeFrueher), aber
+ *   nicht vor `nichtVor`
  * @returns {{zeilen: Array<object>, hinweise: Array<object>, verstoesse: Array<object>}}
  */
-export function schreibePlan(eingabe, regeln, modell, loesung, { frueher = false } = {}) {
+export function schreibePlan(eingabe, regeln, modell, loesung, { frueher = false, nichtVor } = {}) {
   const schlank = streicheAufwaermen(modell, regeln, loesung);
   const getrennt = trennePuffer(schlank.modell, regeln, schlank.loesung);
-  const fertig = frueher ? legeFrueher(schlank.modell, regeln, getrennt) : getrennt;
+  const fertig = frueher ? legeFrueher(schlank.modell, regeln, getrennt, nichtVor) : getrennt;
   const zeilen = baueZeilen(schlank.modell, regeln, fertig);
   const hinweise = baueHinweise(schlank.modell, regeln, fertig);
   return { zeilen, hinweise, verstoesse: pruefePlan({ ...eingabe, regeln, zeilen, hinweise }) };
+}
+
+/** Womit jeder Tag beginnt, eigene Ereignisse ausgenommen */
+function beginnJeTag(zeilen) {
+  const beginn = new Map();
+  for (const { art, von } of zeilen) if (art !== 'ereignis' && !(beginn.get(tagVon(von)) <= von)) beginn.set(tagVon(von), von);
+  return beginn;
+}
+
+/**
+ * Derselbe Abend, nur entspannter (entspannen.js). Genommen wird er nur, wenn der Prüfer nichts findet und kein Tag früher
+ * beginnt als bisher; sonst bleibt es beim bisherigen Plan.
+ */
+function entspannterPlan(eingabe, regeln, modell, loesung, bisher) {
+  const beginn = beginnJeTag(bisher.zeilen);
+  const entspannt = entspanne(modell, regeln, loesung, { beginn, vorarbeitFertig: bisher.hinweise.some(({ art }) => art === 'vorarbeit_fertig') });
+  for (const optionen of entspannt ? [{ frueher: true, nichtVor: entspannt.nichtVor }, {}] : []) {
+    const { verstoesse, ...plan } = schreibePlan(eingabe, regeln, modell, entspannt, optionen);
+    if (verstoesse.length === 0 && [...beginnJeTag(plan.zeilen)].every(([tag, von]) => von >= beginn.get(tag))) return plan;
+  }
+  return bisher;
 }
 
 /**
@@ -401,7 +425,7 @@ export function planeAblauf(eingabe) {
   let verstoesse = [];
   for (const [kandidat, optionen] of [[mitPuffer, { frueher: true }], [mitPuffer], [loesung]]) {
     const { verstoesse: gefunden, ...plan } = schreibePlan(eingabe, regeln, modell, kandidat, optionen);
-    if (gefunden.length === 0) return { ok: true, ...plan };
+    if (gefunden.length === 0) return { ok: true, ...(regeln.entspannt ? entspannterPlan(eingabe, regeln, modell, kandidat, plan) : plan) };
     verstoesse = gefunden;
   }
   return { ok: false, bewiesen: false, konflikte: [], verstoesse };

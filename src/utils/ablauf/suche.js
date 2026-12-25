@@ -32,6 +32,8 @@ const KNOTEN_JE_ABSCHNITT = 8;
 // Die gründliche Suche hängt längere an. Ein volles Festmenü zu zweit mit verlinkten Rezepten fand sonst oft keinen Plan.
 const LANGE_ANLAEUFE = 5;
 const KNOTEN_JE_LANGEM_ANLAUF = 300;
+// Was nicht so spät beginnen kann wie gewünscht, behält so viele Minuten Spielraum nach vorn.
+const LUFT_NACH_VORN = 15;
 
 export const REGEL_ARTEN = ['haende', 'ofen', 'herd', 'grill', 'pizzaofen', 'tisch', 'nacht', 'vortag', 'vorlauf'];
 
@@ -47,6 +49,12 @@ const nach = (p, q, abstand) => [p[0], q[0], q[1] - p[1] - abstand];
  * @param {Map<string, number>} [optionen.puffer] - Minuten, um die eine Handarbeit länger dauern darf, je Abschnitt
  * @param {boolean} [optionen.vorarbeit] - Vorarbeit ist bis `modell.vorarbeitBis` getan
  * @param {boolean} [optionen.geraetSpaet] - wer nur ein Gerät einrichtet (`nurGeraet`), tut das nicht unnötig früh
+ * @param {Array<{id: string, bis: ?number, vor: string[]}>} [optionen.fertig] - fertig bis `bis`, sonst bevor die Abschnitte in `vor`
+ *   beginnen; was davon nicht geht, fällt einzeln weg
+ * @param {Array<{ids: string[], minuten: number, davor: Array<string[]>}>} [optionen.bloecke] - alle `ids` liegen in einem Fenster von
+ *   `minuten`; je Paar in `davor` beginnt der erste nicht nach dem zweiten
+ * @param {Map<string, number>} [optionen.nichtVor] - so früh beginnt der Abschnitt höchstens; was so spät nicht geht, beginnt fast so
+ *   spät, wie es kann
  * @param {Set<string>} [optionen.ohne] - Regeln, die nicht gelten (REGEL_ARTEN), für die Begründung
  * @param {Set<string>} [optionen.stumm] - Abschnitte, die weder Hände noch Gerät brauchen, für die Begründung
  * @param {Set<string>} [optionen.geduldig] - Abschnitte, deren Ergebnis beliebig lange wartet (ohne Fristen), für die Begründung
@@ -71,6 +79,9 @@ function stelleAuf(modell, regeln, {
   puffer = new Map(),
   vorarbeit = false,
   geraetSpaet = false,
+  fertig = [],
+  bloecke = [],
+  nichtVor = new Map(),
   ohne = new Set(),
   stumm = new Set(),
   geduldig = new Set(),
@@ -158,13 +169,24 @@ function stelleAuf(modell, regeln, {
   // Vor allem anderen heizt etwas erst auf, deshalb gilt es für alle. Nur was am Vortag lief, kann das Gerät schon geheizt haben.
   const vielleichtHeiss = gilt('vorlauf') ? heiss.filter((s) => heiss.some((x) => x.geraet === s.geraet && x.nochHeiss.length > 0)) : [];
   if (gilt('vorlauf')) for (const s of heiss) if (!vielleichtHeiss.includes(s)) immer.push(vorgeheizt(s));
-  const geht = immer.every((kante) => setze(wurzel, kante));
+  let geht = immer.every((kante) => setze(wurzel, kante));
   // Ein Gerät einrichten: ans Ende der Vorarbeit, sonst wenigstens auf den Tag des Essens. Muss es früher heiß sein (acht
   // Stunden im Smoker), geht das vor.
   const lieberAb = [...(vorarbeit ? [modell.vorarbeitBis - regeln.geraetVorherMinuten] : []), regeln.nachtBis];
   for (const s of geht && geraetSpaet ? abschnitte.filter((x) => x.nurGeraet && !istFest(x)) : []) {
     lieberAb.some((minute) => setze(wurzel, nach(NULLPUNKT, beginn.get(s.id), minute)));
   }
+  // Die Wünsche aus entspannen.js. Die ersten gelten, soweit sie gehen, an den übrigen darf der Anlauf scheitern.
+  for (const { id, bis, vor } of geht ? fertig : []) {
+    const e = ende.get(id);
+    if (bis === null || !setze(wurzel, nach(e, NULLPUNKT, -bis))) for (const x of vor) setze(wurzel, nach(e, beginn.get(x), 0));
+  }
+  geht &&= bloecke.every(({ ids, minuten, davor }) => (
+    ids.every((x) => ids.every((y) => x === y || setze(wurzel, nach(ende.get(y), beginn.get(x), -minuten))))
+      && davor.every(([x, y]) => setze(wurzel, nach(beginn.get(x), beginn.get(y), 0)))));
+  const spaetester = (id) => wurzel[beginn.get(id)[0]] + beginn.get(id)[1];
+  const fruehestens = geht ? [...nichtVor].map(([id, minute]) => nach(NULLPUNKT, beginn.get(id), Math.min(minute, spaetester(id) - LUFT_NACH_VORN))) : [];
+  geht &&= fruehestens.every((kante) => setze(wurzel, kante));
   const waerme = { heiss, vielleichtHeiss, vorgeheizt, schonHeiss };
   return { gilt, arbeiten, belegung, waerme, griffe, fremdeGriffe, dauer, beginn, ende, N, moeglich, erzwungen, setze, wurzel, geht };
 }
