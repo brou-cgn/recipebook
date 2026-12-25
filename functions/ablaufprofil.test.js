@@ -1,6 +1,7 @@
 // Ablaufprofil je Rezept (shared/ablaufprofil.js, Tracker docs/vorhaben/abendplaner.md): Schrittnummern,
-// inputHash, Wahl des geltenden Teils, Sicherheitsgrenzen und die strenge Prüfung der KI-Antwort. Der
-// Gleichlauf mit dem Client steht in src/utils/ablaufprofil/konsistenz.test.js.
+// inputHash, Wahl des geltenden Teils, Sicherheitsgrenzen und die strenge Prüfung der KI-Antwort. Das Nachtragen an
+// vorhandenen Abschnitten steht in ablaufErgaenzen.test.js, der Gleichlauf mit dem Client in
+// src/utils/ablaufprofil/konsistenz.test.js.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
@@ -20,15 +21,13 @@ const {
   minutenStehenImRezept,
   pflichtGruppen,
   pruefeAblaufprofil,
+  pruefeSchaetzung,
   hatFehlversuch,
   verlangteGeraete,
   brauchtNeuenVersuch,
   REGEL_STAND,
   baueAblaufprofilPrompt,
   ABLAUFPROFIL_RESPONSE_SCHEMA,
-  STUFEN_RESPONSE_SCHEMA,
-  baueStufenPrompt,
-  ergaenzeStufen,
   nurHaltbarerFisch,
   STUFEN,
   ERGEBNIS_ARTEN,
@@ -66,18 +65,18 @@ function antwort() {
       {
         id: 'mari', kurz: kurz('Hähnchen marinieren'), schritte: [1], minuten: 30, haende: false,
         betreuung: 'keine', geraet: 'kuehlschrank', grad: null, heizart: null, nach: [], rezepte: [], art: 'suppe_sud_oder_schmorgericht',
-        heissServiert: false, griffStart: null, griffEnde: null, empfindlich: ['gefluegel'], quelle: 'rezept',
+        heissServiert: false, griffStart: null, griffEnde: null, empfindlich: ['gefluegel'], quelle: 'rezept', schneiden: false,
       },
       {
         id: 'ofen', kurz: kurz('Hähnchen im Ofen'), schritte: [2], minuten: 45, haende: false,
         betreuung: 'ab_und_zu', geraet: 'ofen', grad: 200, heizart: 'ober_unterhitze', nach: ['mari'], rezepte: [],
         art: 'beilage_gegart', heissServiert: true, griffStart: 'einschieben', griffEnde: 'herausnehmen',
-        empfindlich: ['gefluegel'], quelle: 'rezept',
+        empfindlich: ['gefluegel'], quelle: 'rezept', schneiden: false,
       },
       {
         id: 'sauce', kurz: kurz('Sauce einkochen'), schritte: [3], minuten: 8, haende: true,
         betreuung: 'dauernd', geraet: 'herd', grad: null, heizart: null, nach: [], rezepte: [], art: 'warme_sauce_fertig',
-        heissServiert: false, griffStart: null, griffEnde: null, empfindlich: ['sahne'], quelle: 'rezept',
+        heissServiert: false, griffStart: null, griffEnde: null, empfindlich: ['sahne'], quelle: 'rezept', schneiden: false,
       },
     ],
   };
@@ -238,7 +237,7 @@ test('pruefeAblaufprofil: gültige Antwort, Code setzt Grenzen und Quelle', () =
   assert.deepEqual(abschnitte.map((a) => [a.wartetHoechstens, a.vorab]), [[120, true], [60, false], [20, false]]);
   assert.deepEqual(Object.keys(abschnitte[1]), [
     'id', 'kurz', 'schritte', 'minuten', 'haende', 'betreuung', 'geraet', 'grad', 'heizart', 'nach', 'rezepte',
-    'griffStart', 'griffEnde', 'empfindlich', 'quelle', 'stufe', 'heissWeiter', 'wartetHoechstens', 'vorab',
+    'griffStart', 'griffEnde', 'empfindlich', 'quelle', 'schneiden', 'stufe', 'heissWeiter', 'wartetHoechstens', 'vorab',
   ]);
 });
 
@@ -320,6 +319,8 @@ test('pruefeAblaufprofil: ungültige Antworten werden verworfen, nicht geraten',
     [mit(0, {empfindlich: ['gefluegel', 'raeucherfisch']}), 'empfindlich'], // erkennt nur der Code
     [ohne(0, 'empfindlich'), 'empfindlich'],
     [mit(0, {quelle: 'ki'}), 'quelle'],
+    [ohne(0, 'schneiden'), 'schneiden'],
+    [mit(0, {schneiden: 'nein'}), 'schneiden'],
     [mit(2, {id: 'mari'}), 'id_doppelt'],
     [mit(0, {nach: ['ofen']}), 'schleife'],
   ];
@@ -336,6 +337,11 @@ test('pruefeAblaufprofil: ungültige Antworten werden verworfen, nicht geraten',
       {fehler: 'kurz', detail: ['mari', 'en', 'leer', 0]});
   assert.deepEqual(pruefeAblaufprofil(mit(0, {kurz: {...kurz('Marinieren'), de: 'Zwei\nZeilen'}}), REZEPT),
       {fehler: 'kurz', detail: ['mari', 'de', 'zeilen', 11]});
+  // Beschädigte Umlaute, wie sie die KI am 25.12.2026 zweimal lieferte; an Gespeichertem ist es zu spät dafür.
+  for (const [de, laenge] of [['W%C3%BCrzbutter', 15], ['W\u0000fcrzbutter', 12]]) {
+    assert.deepEqual(pruefeAblaufprofil(mit(0, {kurz: {...kurz('Marinieren'), de}}), REZEPT), {fehler: 'kurz', detail: ['mari', 'de', 'zeichen', laenge]});
+  }
+  assert.equal(pruefeAblaufprofil(mit(0, {kurz: kurz('Zu 80 % garen, dann ruhen')}), REZEPT).fehler, undefined);
   assert.deepEqual(pruefeAblaufprofil({abschnitte: [null]}, REZEPT), {fehler: 'aufbau'});
   // Mit Angabe, was fehlt, damit ein Fehlversuch zeigt, woran es lag.
   assert.deepEqual(pruefeAblaufprofil(mit(2, {schritte: [2]}), REZEPT), {fehler: 'schritt_fehlt', detail: [3]});
@@ -368,7 +374,7 @@ test('pruefeAblaufprofil: ausgeschalteter Ofen ist belegt, ohne Grad und Heizart
   roh.abschnitte.push({
     id: 'ruhen', kurz: kurz('Im Ofen ruhen'), schritte: [2], minuten: 15, haende: false, betreuung: 'keine',
     geraet: 'ofen', grad: null, heizart: 'umluft', nach: ['ofen'], rezepte: [], art: 'trocken', heissServiert: false,
-    griffStart: null, griffEnde: 'herausnehmen', empfindlich: ['gefluegel'], quelle: 'geschaetzt',
+    griffStart: null, griffEnde: 'herausnehmen', empfindlich: ['gefluegel'], quelle: 'geschaetzt', schneiden: false,
   });
   const {abschnitte, fehler} = pruefeAblaufprofil(roh, REZEPT);
   assert.equal(fehler, undefined);
@@ -515,7 +521,8 @@ test('Abnahme 21.12.2026, nachgebaut: Vorheizen, Ofen aus, lange Kurztexte und H
       'Den Bratensatz mit Sahne loskochen und abschmecken.',
     ],
   };
-  const leer = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], heissServiert: false, nach: [], rezepte: []};
+  const leer = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], heissServiert: false, nach: [], rezepte: [],
+    schneiden: false};
   const roh = {abschnitte: [
     {...leer, id: 'a1', kurz: {de: 'Braten anbraten', en: 'Sear the roast', fr: 'Faire revenir le rôti et préparer le four'},
       schritte: [2], minuten: 10, haende: true, betreuung: 'dauernd', geraet: 'herd', art: 'roh_vorbereitet', empfindlich: ['fleisch'],
@@ -582,7 +589,7 @@ const PIZZA = {
 };
 
 function pizzaAntwort() {
-  const leer = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], heissServiert: false};
+  const leer = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], heissServiert: false, schneiden: false};
   return {abschnitte: [
     {...leer, id: 'a1', kurz: kurz('Pizza belegen'), schritte: [1, 3], minuten: 10, haende: true,
       betreuung: 'dauernd', geraet: 'keins', nach: [], rezepte: ['r1', 'r2', 'r1'], art: 'heiss_auf_den_teller',
@@ -736,7 +743,8 @@ const WILD = {
 };
 
 function wildAntwort() {
-  const leer = {grad: null, heizart: null, griffStart: null, griffEnde: null, rezepte: [], heissServiert: false, quelle: 'geschaetzt'};
+  const leer = {grad: null, heizart: null, griffStart: null, griffEnde: null, rezepte: [], heissServiert: false, quelle: 'geschaetzt',
+    schneiden: false};
   return {abschnitte: [
     {...leer, id: 'a1', kurz: kurz('Fleisch vorbereiten'), schritte: [1], minuten: 20, haende: true, betreuung: 'dauernd',
       geraet: 'keins', nach: [], art: 'roh_vorbereitet', empfindlich: ['fleisch']},
@@ -801,7 +809,7 @@ test('pruefeAblaufprofil: bei „nach X Minuten“ zählt der Schritt davor mit,
   ].map(([id, schritt, minuten, nach]) => ({
     id, kurz: kurz(id), schritte: [schritt], minuten, haende: id !== 'a2', betreuung: 'dauernd', geraet: 'keins', grad: null,
     heizart: null, nach, rezepte: [], art: 'heiss_auf_den_teller', heissServiert: false, griffStart: null, griffEnde: null, empfindlich: [],
-    quelle: 'geschaetzt', ...mehr[id],
+    quelle: 'geschaetzt', schneiden: false, ...mehr[id],
   }))});
   assert.equal(pruefeAblaufprofil(brot(6, 1), rezept).fehler, undefined);
   // Die Zeit wird geprüft, nicht ignoriert: 2 + 1 Minuten decken 6 nicht, mindestens 4 sind nötig.
@@ -878,7 +886,8 @@ const PIZZAOFEN_REZEPT = {title: 'Pizza', portionen: 1, ingredients: ['Tomaten']
 const grillAntwort = (backen) => ({
   abschnitte: [['belegen', 1, {}], ['backen', 2, {nach: ['belegen'], ...backen}]].map(([id, schritt, mehr]) => ({
     id, kurz: kurz(id), schritte: [schritt], minuten: 2, haende: true, betreuung: 'dauernd', geraet: 'keins', grad: null, heizart: null,
-    nach: [], rezepte: [], art: 'heiss_auf_den_teller', heissServiert: false, griffStart: null, griffEnde: null, empfindlich: [], quelle: 'geschaetzt', ...mehr,
+    nach: [], rezepte: [], art: 'heiss_auf_den_teller', heissServiert: false, griffStart: null, griffEnde: null, empfindlich: [], quelle: 'geschaetzt',
+    schneiden: false, ...mehr,
   })),
 });
 
@@ -943,8 +952,15 @@ test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung e
   assert.match(prompt, /je höchstens 40 Zeichen/); // Ziel im Prompt, die Prüfung lässt bis 60 durch
   assert.match(prompt, /Ein Abschnitt im Kühlschrank hat immer haende false; das Vorbereiten davor .* ist ein eigener Abschnitt mit Händen/);
   assert.match(prompt, /Nennt ein Schritt eine Zeit, dauern die Abschnitte, in deren "schritte" er steht, zusammen mindestens so lange; "über Nacht" heißt mindestens 360 Minuten/);
+  // Arbeit und Garen getrennt, auch was in der Zutatenliste steht; ein Handgriff ist kein Abschnitt (Paket A, 25.12.2026)
+  assert.match(prompt, /ist erst "Parmesan reiben und auslegen" \(mit Händen\), dann "Parmesanchips backen" \(ohne Hände\)/);
+  assert.match(prompt, /Kein eigener Abschnitt ist nur ein Handgriff von höchstens einer Minute an etwas Fertigem: einschieben, herausnehmen/);
+  assert.match(prompt, /Steht eine Zutat nur in der Zutatenliste geschnitten, gehackt oder gerieben \("1 Zwiebel, gewürfelt"\), schneidet sie trotzdem jemand/);
+  assert.match(prompt, /ab_und_zu \(ab und zu umrühren, wenden oder nachsehen: köcheln, einkochen, reduzieren/);
+  assert.match(prompt, /Im Ofen ist es nie dauernd, außer beim Überbacken und beim Schichtkuchen/);
+  assert.match(prompt, /- "schneiden": true, wenn die Arbeit hauptsächlich mit Messer, Schäler, Reibe oder Presse/);
   // Arbeit und Warten getrennt, Kühlzeit realistisch, Ofen aus nie 0 (22.12.2026)
-  assert.match(prompt, /Vorbereiten und Kühlen sind immer zwei Abschnitte, nie einer/);
+  assert.match(prompt, /"Creme rühren und kaltstellen" ist erst ein Abschnitt mit Händen \(Creme rühren\), danach einer ohne Hände/);
   assert.match(prompt, /Genauso trennst du Arbeit vom Ruhen, Gehen, Abkühlen, Gefrieren und Marinieren, egal auf welchem Gerät/);
   assert.match(prompt, /Kühl-, Geh- oder Ruhezeit ohne Angabe .* bekommt eine realistische Dauer/);
   assert.match(prompt, /Ofen aus heißt immer grad null, nie 0/);
@@ -991,11 +1007,6 @@ test('Prompt: fragt nach der Art des Ergebnisses statt nach Minuten, ohne das Be
   for (const [art, {text}] of Object.entries(ERGEBNIS_ARTEN)) assert.ok(prompt.includes(`\n  ${art}: ${text}\n`), art);
   assert.match(prompt, /- "heissServiert": true, wenn/);
   assert.match(prompt, /fleisch \(Rind, Schwein, Kalb, Lamm, Wild/);
-  // Der kleine Prompt sagt dazu Wort für Wort dasselbe.
-  const {abschnitte} = pruefeAblaufprofil(antwort(), REZEPT);
-  const klein = baueStufenPrompt(REZEPT, abschnitte);
-  const feld = (text, name) => text.slice(text.indexOf(`- "${name}": `)).split(/\n(?=- ")/)[0];
-  for (const name of ['ergebnis', 'art', 'heissServiert']) assert.equal(feld(klein, name), feld(prompt, name), name);
 });
 
 test('pflichtGruppen: Fleisch am Stück ja, Schinken, Speck, Brühe, Fett und Knochen nein, bei Gespeichertem nie', () => {
@@ -1037,7 +1048,7 @@ const ART_FUER = {
 const kette = (rezept, ...mehr) => pruefeAblaufprofil({abschnitte: mehr.map(({stufe = 'haltbar', ...abschnitt}, index) => ({
   id: `a${index + 1}`, kurz: kurz(abschnitt.name || 'Arbeit'), schritte: [index + 1], minuten: 5, haende: abschnitt.geraet !== 'kuehlschrank',
   betreuung: 'dauernd', geraet: 'keins', grad: null, heizart: null, nach: index ? [`a${index}`] : [], rezepte: [], art: ART_FUER[stufe],
-  heissServiert: false, griffStart: null, griffEnde: null, empfindlich: [], quelle: 'geschaetzt', ...abschnitt,
+  heissServiert: false, griffStart: null, griffEnde: null, empfindlich: [], quelle: 'geschaetzt', schneiden: false, ...abschnitt,
 }))}, rezept);
 const mitSchritten = (ingredients, ...steps) => ({title: 'Test', portionen: 4, ingredients, steps});
 const stufen = (ergebnis) => ergebnis.abschnitte.map((a) => a.stufe);
@@ -1124,24 +1135,42 @@ test('Stufe „bereit“: 90 Minuten nur für Kaltes ohne Empfindliches, alles a
   assert.deepEqual([mitEi.stufe, mitEi.wartetHoechstens], ['kurz', 0]);
 });
 
+test('Senkt der Code die Stufe eines gespeicherten Abschnitts, sinken wartetHoechstens und vorab mit; sonst bleiben sie', () => {
+  const rohGegessen = mitSchritten(['Zutat'], 'Würfeln.', 'Vermengen.');
+  const roh = {empfindlich: ['fleisch']};
+  const werte = (mehr) => {
+    const [{stufe, wartetHoechstens, vorab}] = gespeichert(rohGegessen, {...roh, ...mehr}, {...roh, stufe: 'kuehl'}).abschnitte;
+    return [stufe, wartetHoechstens, vorab];
+  };
+  assert.deepEqual(werte({stufe: 'haltbar', wartetHoechstens: 120, vorab: true}), ['kuehl', 60, false]);
+  assert.deepEqual(werte({stufe: 'haltbar', wartetHoechstens: 10, vorab: true}), ['kuehl', 10, false]); // länger wird dabei nichts
+  assert.deepEqual(werte({stufe: 'kuehl', wartetHoechstens: 90, vorab: false}), ['kuehl', 90, false]);
+  assert.deepEqual(werte({stufe: undefined, heissWeiter: undefined, wartetHoechstens: 90, vorab: true}), [undefined, 90, true]); // von vor den Stufen
+});
+
 test('Schneiden: steht am gespeicherten Abschnitt, nur mit Händen; ältere Abschnitte sagen dazu nichts', () => {
   const rezept = mitSchritten(['Kürbis'], 'Schneiden.', 'Kochen.', 'Anrichten.');
   const kochen = {geraet: 'herd', haende: false, betreuung: 'keine'};
-  const {abschnitte} = gespeichert(rezept, {schneiden: true}, {...kochen, schneiden: true}, {});
+  const {abschnitte} = gespeichert(rezept, {schneiden: true}, {...kochen, schneiden: true}, {schneiden: undefined});
   assert.deepEqual(abschnitte.map((a) => a.schneiden), [true, false, undefined]);
   assert.equal('schneiden' in abschnitte[2], false);
   assert.deepEqual(pruefeAblaufprofil({abschnitte}, rezept, {gespeichert: true}), {abschnitte}); // stabil beim Bestätigen
   for (const kaputt of ['ja', 1, null]) {
     assert.deepEqual(gespeichert(rezept, {}, {schneiden: kaputt}, {}), {fehler: 'schneiden', detail: ['a2']});
   }
-  // Danach gefragt wird die KI noch nicht; nennt sie es trotzdem, zählt es nicht.
-  assert.equal(kette(rezept, {schneiden: true}, {}, {}).abschnitte.some((a) => 'schneiden' in a), false);
+  // Bei einer neuen Antwort legt der Code Einspruch ein: ohne Hände, am Herd oder wenn der Kurztext nur andere Arbeit nennt.
+  const ja = (abschnitt) => kette(rezept, {schneiden: true, ...abschnitt}, {}, {}).abschnitte[0].schneiden;
+  assert.equal(ja({name: 'Kürbis würfeln'}), true);
+  assert.equal(ja({name: 'Gemüse vorbereiten'}), true);
+  assert.equal(ja({name: 'Kürbis schneiden und anrichten'}), true);
+  for (const abschnitt of [{name: 'Kürbis würfeln', haende: false}, {name: 'Zwiebeln schneiden', geraet: 'herd'}, {name: 'Anrichten und servieren'},
+    {name: 'Teig kneten'}]) assert.equal(ja(abschnitt), false, JSON.stringify(abschnitt));
+  assert.equal(kette(rezept, {name: 'Kürbis würfeln'}, {}, {}).abschnitte[0].schneiden, false); // sagt die KI nein, bleibt es dabei
 });
 
 test('Art des Ergebnisses: der Code setzt die Stufe und erkennt, ob danach noch etwas gart', () => {
-  // `bereit` (Salat ohne Dressing) kennen Planer und Prüfung schon, die KI vergibt es noch nicht.
   const jeArt = Object.values(ERGEBNIS_ARTEN).map(({stufe}) => stufe);
-  assert.deepEqual([...new Set(jeArt)].sort(), STUFEN.filter((stufe) => stufe !== 'bereit').sort());
+  assert.deepEqual([...new Set(jeArt)].sort(), [...STUFEN].sort());
   const rezept = mitSchritten(['Zutat'], 'Arbeiten.', 'Weiter.', 'Fertig.');
   const vorgegart = {art: 'vorgegart', geraet: 'herd'};
   // Angebraten und danach auf dem Grill: gekühlt haltbar.
@@ -1205,19 +1234,12 @@ test('Handarbeit vor dem Backen: Ist etwas unklar, bleibt der Ofen, wie die KI i
   assert.equal(geraete(kette(BLUMENKOHL, {name: 'Sauce rühren', geraet: 'herd'}, {name: 'Sauce', geraet: 'herd', minuten: 25}, {}))[0], 'herd');
 });
 
-test('Handarbeit vor dem Backen: Ein gespeicherter Ablauf ist nach dem nächsten Bestätigen oder Ergänzen bereinigt', () => {
+test('Handarbeit vor dem Backen: Ein gespeicherter Ablauf ist nach dem nächsten Bestätigen bereinigt', () => {
   const gespeichert = kette(BLUMENKOHL, {name: 'Blumenkohl', geraet: 'keins'}, GAREN, {}).abschnitte;
   const [erster, ...rest] = gespeichert;
   const falsch = [{...erster, ...IM_OFEN, kurz: kurz('Blumenkohl teilen')}, ...rest];
   const richtig = [{...erster, kurz: kurz('Blumenkohl teilen')}, ...rest];
   assert.deepEqual(pruefeAblaufprofil({abschnitte: falsch}, BLUMENKOHL, {gespeichert: true}), {abschnitte: richtig});
-  // Wer nur die Stufen ergänzt, fragt die KI schon ohne den Ofen.
-  assert.deepEqual(JSON.parse(baueStufenPrompt(BLUMENKOHL, falsch).split('REZEPT:\n')[1]).abschnitte.map(({geraet}) => geraet), ['keins', 'ofen', 'keins']);
-  const ki = {abschnitte: ['roh_vorbereitet', 'heiss_auf_den_teller', 'heiss_angerichtet']
-      .map((art, index) => ({id: `a${index + 1}`, ergebnis: 'Blumenkohl', art, heissServiert: true, fleisch: false}))};
-  const ergaenzt = ergaenzeStufen(ki, BLUMENKOHL, falsch);
-  assert.deepEqual(geraete(ergaenzt), ['keins', 'ofen 200 umluft', 'keins']);
-  assert.deepEqual(stufen(ergaenzt), ['kuehl', 'sofort', 'sofort']);
 });
 
 test('heissWeiter: nur was heiß serviert wird, sich aufwärmen lässt und danach nicht mehr auf den Herd kommt', () => {
@@ -1262,62 +1284,79 @@ test('Verlinktes Rezept mit Fleisch: Der Abschnitt, der es verwendet, trägt die
   assert.deepEqual(abschnitte.map((a) => a.empfindlich), [[], ['fleisch']]);
 });
 
-test('ergaenzeStufen: trägt nur Stufe, heissWeiter und Fleisch ein, alles andere bleibt', () => {
-  const alt = wildAntwort().abschnitte.map(({art: _art, heissServiert: _heiss, ...abschnitt}) => (
-    {...abschnitt, empfindlich: abschnitt.empfindlich.filter((gruppe) => gruppe !== 'fleisch'), wartetHoechstens: 30, vorab: false}));
-  const {abschnitte: gespeichert} = pruefeAblaufprofil({abschnitte: alt}, WILD, {gespeichert: true});
-  const ki = () => ({abschnitte: [
-    {id: 'a1', ergebnis: 'rohes Fleisch in Marinade', art: 'trocken', heissServiert: true, fleisch: true},
-    {id: 'a2', ergebnis: 'mariniertes Fleisch', art: 'dressing_oder_marinade', heissServiert: true, fleisch: true},
-    {id: 'a3', ergebnis: 'angebratenes Fleisch', art: 'vorgegart', heissServiert: true, fleisch: true},
-    {id: 'a4', ergebnis: 'fertiger Braten', art: 'fleisch_ruht', heissServiert: true, fleisch: true},
-    {id: 'a5', ergebnis: 'Saucenansatz', art: 'suppe_sud_oder_schmorgericht', heissServiert: true, fleisch: false},
-  ]});
-  const {abschnitte, fehler} = ergaenzeStufen(ki(), WILD, gespeichert);
-  assert.equal(fehler, undefined);
-  assert.deepEqual(abschnitte.map((a) => [a.stufe, a.heissWeiter, a.empfindlich]), [
-    ['vortag', false, ['fleisch']], // „trocken“ hieße haltbar, das senkt der Code
-    ['vortag', false, ['fleisch']],
-    ['kuehl', false, ['fleisch']],
-    ['kurz', false, ['fleisch']],
-    ['vortag', true, ['sahne']],
-  ]);
-  const ohneNeues = ({stufe: _stufe, heissWeiter: _heiss, empfindlich: _empfindlich, ...rest}) => rest;
-  assert.deepEqual(abschnitte.map(ohneNeues), gespeichert.map(ohneNeues));
-  // Noch einmal ergänzen geht auch, wenn schon Stufen da sind.
-  assert.deepEqual(ergaenzeStufen(ki(), WILD, abschnitte), {abschnitte});
+// --- Paket A (25.12.2026): Salat ohne Dressing, Betreuung, fehlende Handarbeit ---
 
-  // Fehlt etwas oder passt es nicht zu den Abschnitten, wird die ganze Antwort verworfen.
-  const mit = (aendere) => {
-    const antwortKi = ki();
-    aendere(antwortKi.abschnitte);
-    return ergaenzeStufen(antwortKi, WILD, gespeichert);
+test('Salat ohne Dressing darf 90 Minuten stehen; kommt laut Rezept Dressing darüber, wartet er wie bisher höchstens „kurz“', () => {
+  const salat = (...schritte) => {
+    const rezept = mitSchritten(['Feldsalat'], ...schritte);
+    const {abschnitte, fehler} = kette(rezept, ...schritte.slice(1).map(() => ({stufe: 'kuehl'})), {art: 'salat_ohne_dressing', name: 'Salat anrichten'});
+    assert.equal(fehler, undefined);
+    const {stufe, wartetHoechstens, vorab} = abschnitte.at(-1);
+    return [stufe, wartetHoechstens, vorab];
   };
-  assert.deepEqual(mit((liste) => liste.pop()), {fehler: 'abschnitte', detail: ['a5']});
-  assert.deepEqual(mit((liste) => liste.push({...liste[0]})), {fehler: 'abschnitte', detail: ['a1']});
-  assert.deepEqual(mit((liste) => liste.push({...liste[0], id: 'a9'})), {fehler: 'abschnitte', detail: ['a9']});
-  assert.deepEqual(mit((liste) => delete liste[1].art), {fehler: 'art', detail: ['a2']});
-  assert.deepEqual(mit((liste) => Object.assign(liste[1], {art: 'vortag'})), {fehler: 'art', detail: ['a2']});
-  assert.deepEqual(mit((liste) => delete liste[2].heissServiert), {fehler: 'heiss_serviert', detail: ['a3']});
-  assert.deepEqual(mit((liste) => delete liste[2].fleisch), {fehler: 'fleisch', detail: ['a3']});
-  assert.deepEqual(mit((liste) => liste.forEach((eintrag) => Object.assign(eintrag, {fleisch: false}))), {fehler: 'gruppe_fehlt', detail: ['fleisch']});
-  for (const kaputt of [null, {}, {abschnitte: 'x'}, {abschnitte: [null]}]) {
-    assert.deepEqual(ergaenzeStufen(kaputt, WILD, gespeichert), {fehler: 'aufbau'});
-  }
+  const BEREIT = ['bereit', 90, false];
+  const KURZ = ['kurz', 20, false];
+  assert.deepEqual(salat('Den Feldsalat putzen.', 'Auf Teller verteilen, Nüsse darüberstreuen und das Dressing getrennt dazu reichen.'), BEREIT);
+  assert.deepEqual(salat('Essig und Öl verrühren.', 'Den Salat auf Teller verteilen.'), BEREIT); // das Dressing selbst
+  assert.deepEqual(salat('Die Zutaten für das Dressing vermengen.', 'Den Salat auf Teller verteilen.'), BEREIT);
+  for (const letzter of [
+    'Den Salat anrichten und mit dem Dressing beträufeln.', 'Alles mit der Vinaigrette vermengen und auf Teller geben.',
+    'Das Dressing über den Salat gießen.', 'Mit Olivenöl beträufeln und servieren.', 'Rucola mit Zitronensaft marinieren und verteilen.',
+  ]) assert.deepEqual(salat('Den Salat putzen.', letzter), KURZ, letzter);
+  // Auch wenn es ein früherer Abschnitt ist
+  assert.deepEqual(salat('Den Salat mit dem Dressing vermengen.', 'Auf Teller verteilen.'), KURZ);
+  // Feindlich lange Texte bremsen die Prüfung nicht aus.
+  const start = Date.now();
+  salat('Den Salat putzen.', `${'Dressing über '.repeat(900)}`);
+  assert.ok(Date.now() - start < 500);
 });
 
-test('baueStufenPrompt: die vorhandenen Abschnitte mit dem, was danach kommt, ohne IDs verlinkter Rezepte', () => {
-  const {abschnitte} = pruefeAblaufprofil(pizzaAntwort(), PIZZA);
-  const prompt = baueStufenPrompt(PIZZA, abschnitte);
-  const daten = JSON.parse(prompt.split('REZEPT:\n')[1]);
-  assert.deepEqual(daten.abschnitte, [
-    {id: 'a1', name: 'Pizza belegen', schritte: [1, 3], minuten: 10, haende: true, geraet: 'keins', danach: ['a2']},
-    {id: 'a2', name: 'Pizza backen', schritte: [2, 4], minuten: 8, haende: false, geraet: 'ofen', danach: []},
-  ]);
-  assert.equal(daten.titel, 'Pizza mit Pilzen');
-  assert.doesNotMatch(prompt, /teig01|sauce02|#recipe/);
-  const abschnitt = STUFEN_RESPONSE_SCHEMA.properties.abschnitte.items;
-  assert.deepEqual(abschnitt.required, ['id', 'ergebnis', 'art', 'heissServiert', 'fleisch']);
-  assert.deepEqual(Object.keys(abschnitt.properties), abschnitt.propertyOrdering);
-  assert.deepEqual(abschnitt.properties.art.enum, Object.keys(ERGEBNIS_ARTEN));
+test('Betreuung: Köcheln bindet niemanden, im Ofen ist es nie „dauernd“, außer beim Überbacken und beim Schichtkuchen', () => {
+  const ohneHaende = (schritt, abschnitt = {}, danach = 'Anrichten.') => kette(mitSchritten(['Zutat'], schritt, danach),
+      {geraet: 'herd', haende: false, betreuung: 'dauernd', ...abschnitt}, {}).abschnitte[0].betreuung;
+  const ofen = {geraet: 'ofen', grad: 200, heizart: 'umluft'};
+  for (const [schritt, abschnitt, erwartet, danach] of [
+    ['Den Saft mit Zucker köcheln lassen.', {}, 'ab_und_zu'],
+    ['Auf die Hälfte einkochen.', {}, 'ab_und_zu'],
+    ['Die Sauce reduzieren.', {}, 'ab_und_zu'],
+    ['Den Fisch auf dem Grill garen.', {geraet: 'grill'}, 'ab_und_zu', 'Währenddessen die Sauce rühren.'], // man geht laut Rezept weg
+    ['Den Fisch auf dem Grill garen.', {geraet: 'grill'}, 'dauernd'],
+    ['Unter ständigem Rühren einkochen.', {}, 'dauernd'],
+    ['Den Zucker köcheln, bis er goldbraun ist.', {name: 'Zucker karamellisieren'}, 'dauernd'],
+    ['Den Kuchen backen.', ofen, 'keine'],
+    ['Mit Käse überbacken.', {...ofen, minuten: 10}, 'dauernd'],
+    ['Mit Käse überbacken.', {...ofen, minuten: 25}, 'keine'], // ein Auflauf, kein Zusehen
+    ['Schichtweise backen.', {...ofen, minuten: 30, name: 'Baumkuchen backen'}, 'dauernd'],
+    ['In der beschichteten Form backen.', {...ofen, minuten: 30}, 'keine'],
+  ]) assert.equal(ohneHaende(schritt, abschnitt, danach), erwartet, schritt);
+  // Der Code lockert nur; was die KI lockerer sieht, bleibt, und mit Händen ist es immer dauernd.
+  assert.equal(ohneHaende('Unter ständigem Rühren einkochen.', {betreuung: 'ab_und_zu'}), 'ab_und_zu');
+  assert.equal(ohneHaende('Köcheln lassen.', {haende: true}), 'dauernd');
+  // Ein gespeicherter Ablauf ändert sich beim Bestätigen nicht.
+  const rezept = mitSchritten(['Zutat'], 'Köcheln lassen.', 'Anrichten.');
+  const alt = kette(rezept, {geraet: 'herd', haende: false, betreuung: 'ab_und_zu'}, {}).abschnitte.map((a) => ({...a, betreuung: 'dauernd'}));
+  assert.deepEqual(pruefeAblaufprofil({abschnitte: alt}, rezept, {gespeichert: true}), {abschnitte: alt});
+});
+
+test('pruefeSchaetzung: meldet Handarbeit ohne Abschnitt mit Händen und bittet um einen zweiten Versuch, verwirft aber nicht', () => {
+  const rezept = mitSchritten(['100 g Parmesan', '1 Zwiebel, gewürfelt', '1 Dose gehackte Tomaten'],
+      'Parmesan reiben, auf dem Blech verteilen und 7 Minuten backen.', 'Die Tomaten kochen.');
+  const antwortKi = (...abschnitte) => ({abschnitte: abschnitte.map((abschnitt, index) => ({
+    id: `a${index + 1}`, kurz: kurz('Parmesanchips backen'), schritte: [1], minuten: 7, haende: false, betreuung: 'keine', geraet: 'ofen', grad: 200,
+    heizart: 'umluft', nach: [], rezepte: [], ergebnis: '', art: 'trocken', heissServiert: false, griffStart: null, griffEnde: null, empfindlich: [],
+    quelle: 'rezept', schneiden: false, ...abschnitt,
+  }))});
+  const kochen = {kurz: kurz('Tomaten kochen'), schritte: [2], geraet: 'herd', minuten: 10, quelle: 'geschaetzt'};
+  const ohne = pruefeSchaetzung(antwortKi({}, kochen), rezept);
+  assert.equal(ohne.abschnitte.length, 2); // gilt trotzdem
+  assert.deepEqual(ohne.arbeitFehlt, [{schritt: 1, woerter: ['reiben', 'verteilen']}, {zutat: '1 Zwiebel, gewürfelt'}]);
+  assert.equal(ohne.maengel.length, 2);
+  assert.match(ohne.maengel[0], /^Schritt 1 nennt Arbeit mit den Händen \("reiben, verteilen"\)/);
+  assert.match(ohne.maengel[1], /^Die Zutat "1 Zwiebel, gewürfelt" schneidet niemand/);
+  // Nennt ein Abschnitt mit Händen den Schritt und schneidet einer, ist alles da.
+  const reiben = {kurz: kurz('Parmesan reiben und auslegen'), haende: true, geraet: 'keins', minuten: 5, quelle: 'geschaetzt', schneiden: true};
+  const mit = pruefeSchaetzung(antwortKi(reiben, {nach: ['a1']}, kochen), rezept);
+  assert.deepEqual([mit.arbeitFehlt, mit.maengel], [[], []]);
+  // Eine ungültige Antwort bleibt verworfen, ohne zweiten Versuch.
+  assert.deepEqual(pruefeSchaetzung(antwortKi({minuten: 0}, kochen), rezept), {fehler: 'minuten', detail: ['a1']});
 });

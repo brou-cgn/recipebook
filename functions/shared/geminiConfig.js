@@ -10,7 +10,8 @@
 // und Zeiten): gemini-3.8-flash mit Denkstufe LOW kam auf 111 von 112 Punkten, gemini-3.5-flash-lite
 // auf 100. Für Textaufgaben (Übersetzung, Nährwerte, Weinprofil, Umformulieren, Abwandlung, Wein aus
 // Link) bleibt gemini-3.5-flash-lite: günstiger, und Google nennt es ausdrücklich für Übersetzung und
-// JSON-Extraktion.
+// JSON-Extraktion. Das Ablaufprofil rechnet seit dem 25.12.2026 mit dem Modell des Imports: Von 42 Rezepten,
+// in denen Handarbeit fehlte, fehlte sie nach einer neuen Schätzung noch in 10 (3.5 Flash-Lite) und in 1 (3.8 Flash).
 //
 // Je Modell:
 // - denkstufe: generationConfig.thinkingConfig.thinkingLevel. Ausdrücklich gesetzt, weil die
@@ -27,7 +28,7 @@ const GEMINI_MODELLE = Object.freeze({
     denkstufe: 'LOW',
     abschaltung: null,
     geprueftAm: '2026-12-21',
-    zweck: 'Rezeptimport (Foto, Webseite, Text, Video)',
+    zweck: 'Rezeptimport (Foto, Webseite, Text, Video), Ablaufprofil',
   }),
   text: Object.freeze({
     name: 'gemini-3.5-flash-lite',

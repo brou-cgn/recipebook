@@ -28,7 +28,8 @@ feste Zeiten und eigene Ereignisse im Planer, noch ohne Ansicht: PR #3945 gemerg
 Ablauf als Kalender, Schritte ziehen, eigene Ereignisse: PR #3946 gemergt; Paket 10, Vortag: Auswahl „Am Vortag
 vorbereiten“ und Vortag im Kalender: PR #3947 gemergt; Paket 6, Wartestufen, Geräte: „Grill einrichten“ wächst nicht mit:
 PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: PR #3949 gemergt; nach Heiligabend, Paket A (Rezeptprofil), PR 1:
-Stufe `bereit` und Schneiden in Planer und Prüfer: PR #3950 offen).
+Stufe `bereit` und Schneiden in Planer und Prüfer: PR #3950 gemergt; Paket A, PR 2: „Ablauf ergänzen“, fehlende Handarbeit und
+Betreuung: PR #3951 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -76,9 +77,9 @@ die Prüfung verlangt alle drei. Keine Inhaltsübersetzung per Trigger (das wär
 ### Dokument `ablaufprofile/{recipeId}`
 
 ```
-ki:          { abschnitte, inputHash, portionenBasis, schemaVersion, modell, modellAntwort, erstelltAm } // nur die Schätzung (PR 2)
+ki:          { abschnitte, inputHash, portionenBasis, schemaVersion, modell, modellAntwort, erstelltAm, arbeitFehlt, handgriffe } // nur die Schätzung (PR 2)
 fehlversuch: { inputHash, schemaVersion, regelStand, fehler, detail, antwortText, modell, modellAntwort, am } | null // letzte verworfene Antwort (PR 2, detail und antwortText seit der Diagnose)
-autor:       { abschnitte, inputHash, portionenBasis, schemaVersion, bestaetigtVon, bestaetigtAm }      // nur „Ablauf prüfen“ (PR 3)
+autor:       { abschnitte, inputHash, portionenBasis, schemaVersion, bestaetigtVon, bestaetigtAm, arbeitFehlt, handgriffe } // nur „Ablauf prüfen“ (PR 3)
 ```
 
 `fehlversuch` hält fest, dass genau dieser Rezeptinhalt schon einmal geschätzt und die Antwort verworfen
@@ -92,6 +93,11 @@ Stammt der Versuch von einem älteren `regelStand` und hätte er unter den neuen
 `zeit_fehlt` oder `kuehlschrank`). Eine gültige Schätzung setzt `fehlversuch` auf `null`.
 Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der nächste Aufruf versucht es erneut.
 
+`arbeitFehlt` und `handgriffe` (seit Paket A, PR 2) stehen nur in der Diagnose, der Planer liest sie nicht. `arbeitFehlt`: welche
+Handarbeit die Prüfung noch vermisst, je Eintrag `{schritt, woerter}` oder `{zutat}`; leer heißt vollständig, fehlt das Feld, hat noch
+niemand geprüft. `handgriffe`: was die KI beim Ergänzen als bloßen Handgriff begründet hat. „Ablauf ergänzen“ ändert im geltenden Teil nur
+`abschnitte` und diese beiden Felder; `modell` bleibt das der Schätzung.
+
 ### Abschnitt (höchstens 15 je Profil)
 
 | Feld | Werte | Regel |
@@ -101,15 +107,16 @@ Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der
 | `schritte` | Nummern der Rezeptschritte | ab 1, Überschriften, leere Einträge und Signatur zählen nicht mit (wie Schrittliste und Kochmodus); jeder Schritt in mindestens einem Abschnitt, einen vergessenen ohne eigene Arbeit ordnet der Code dem Abschnitt davor zu |
 | `minuten` | 1 bis 2880, ganze Zahl | |
 | `haende` | ja/nein | |
-| `betreuung` | `keine`, `ab_und_zu`, `dauernd` | mit Händen setzt der Code `dauernd` |
+| `betreuung` | `keine`, `ab_und_zu`, `dauernd` | mit Händen setzt der Code `dauernd`. Ohne Hände bindet `dauernd` trotzdem eine Person; seit Paket A lockert der Code es, wo der Text eindeutig ist (`betreuungMitCode`): Köcheln, Einkochen, Reduzieren, Schmoren sind `ab_und_zu`, im Backofen gilt `keine`, außer beim Überbacken (höchstens 15 Minuten) und beim Schichtkuchen; Pizzaofen und Frittieren bleiben beaufsichtigt. Verschärfen tut er nie |
 | `geraet` | `ofen`, `herd`, `grill`, `pizzaofen`, `kuehlschrank`, `keins` | Grill und Pizzaofen seit 22.12.2026; nennt das Rezept eins davon, muss ein Abschnitt darauf stehen |
 | `grad`, `heizart` | 50 bis 300; `ober_unterhitze`, `umluft`, `grill` | beim Ofen Pflicht, außer beim ausgeschalteten Ofen (`grad: null`, nur ohne Hände, Heizart dann `null`; eine 0 der KI wird dort zu `null`); sonst setzt der Code `null` |
 | `nach` | ids | nur vorhandene, nicht sich selbst, keine Schleife |
 | `rezepte` | recipeIds verlinkter Rezepte (seit Schema 2) | müssen fertig sein, bevor der Abschnitt beginnt; ihre Zeit steckt nicht in `minuten`. Die KI antwortet mit den Kennungen `r1`, `r2` … aus dem Prompt, der Code setzt die IDs ein; jedes verlinkte Rezept bei mindestens einem Abschnitt |
 | `stufe` | `sofort`, `kurz`, `bereit`, `kuehl`, `vortag`, `haltbar` | seit den Wartestufen, PR 2; fehlt an älteren Profilen, bis jemand sie ergänzt. Seit PR 2b nennt die KI nur die Art des Ergebnisses (`art`, nicht gespeichert), die Stufe setzt der Code (`ERGEBNIS_ARTEN`, `setzeStufen`) und senkt sie, wenn sie zu lang ist (`hoechsteStufen`). Die Minuten stehen in `src/utils/ablauf/regeln.js`. `bereit` (seit Paket A) gilt nur für Kaltes, in dem nichts Empfindliches steckt, sonst wird es `kurz` (`darfBereitStehen`) |
 | `heissWeiter` | ja/nein | wie `stufe`; muss es nach dem Kühlschrank wieder heiß werden? Der Code leitet es ab: Die KI sagt, ob es heiß gegessen wird (`heissServiert`, nicht gespeichert); aufgewärmt wird nur fertig Gegartes, das sich dafür eignet und danach nicht mehr erhitzt wird |
-| `schneiden` | ja/nein | seit Paket A: Arbeit mit Messer, Schäler, Reibe oder Presse. Fehlt an älteren Abschnitten; ohne Hände setzt der Code nein. Noch vergibt es niemand, das kommt mit Paket A, PR 2 |
-| `wartetHoechstens` | 0 bis 2880 | der Code senkt Größeres auf 2880 und dann auf die Sicherheitsgrenze. Neue Profile: aus der Stufe abgeleitet, höchstens 120, nur noch für App-Versionen, die die Stufe nicht kennen |
+| `schneiden` | ja/nein | seit Paket A: Arbeit mit Messer, Schäler, Reibe oder Presse. Fehlt an älteren Abschnitten; ohne Hände setzt der Code nein. Seit PR 2 nennt es die KI, der Code widerspricht, wenn etwas auf dem Herd steht oder der Kurztext nur andere Arbeit nennt (`schneidenMitCode`) |
+| `neu`, `geteiltAus` | ja; id | seit Paket A, PR 2, nur an nachgetragenen Abschnitten (ids `n1`, `n2` …) und nur, bis jemand den Ablauf bestätigt. `geteiltAus`: Aus diesem Abschnitt stammen ihre Minuten |
+| `wartetHoechstens` | 0 bis 2880 | der Code senkt Größeres auf 2880 und dann auf die Sicherheitsgrenze. Neue Profile und nachgetragene Abschnitte: aus der Stufe abgeleitet, höchstens 120, nur noch für App-Versionen, die die Stufe nicht kennen; an vorhandenen Abschnitten bleibt der alte Wert |
 | `vorab` | ja/nein | darf gekühlt bis zum Folgetag warten. Neue Profile: aus der Stufe abgeleitet (`vortag`, `haltbar`) |
 | `griffStart`, `griffEnde` | `einschieben`, `herausnehmen`, `vom_herd`, `abseihen`, `kalt_stellen`, `bepinseln`, `umruehren` oder `null` | nur bei Abschnitten ohne Hände; mit Händen setzt der Code `null` (bis zur ersten Abnahme: verworfen) |
 | `empfindlich` | `gefluegel`, `hackfleisch`, `fisch`, `ei`, `sahne`, `fleisch`, `raeucherfisch` | `ei` heißt rohes oder nur leicht gestocktes Ei; `fleisch` (seit den Wartestufen, PR 2) ist Rind, Schwein, Kalb, Lamm und Wild; `raeucherfisch` (auch Sardellen) vergibt nur der Code |
@@ -122,12 +129,19 @@ verwirft dann das ganze Profil: `keine_schritte`, `aufbau`, `anzahl`, `id`, `kur
 `haende`, `betreuung`, `geraet`, `grad`, `heizart`, `nach`, `warten`, `vorab`, `griff`, `empfindlich`, `quelle`,
 `id_doppelt`, `schleife`, `schritt_fehlt`, `gruppe_fehlt`, seit Schema 2 `rezepte` und `rezept_fehlt`, seit der schärferen
 Prüfung `kuehlschrank` und `zeit_fehlt`, seit Grill und Pizzaofen `geraet_fehlt` (`griff_mit_haenden` gibt es seit der ersten Abnahme nicht
-mehr), seit den Wartestufen `stufe` und `heiss_weiter`, seit Paket A `schneiden` (nur bei gespeicherten Teilen); `warten` und `vorab` gibt es seitdem nur noch bei gespeicherten Teilen. `detail` nennt bei `schritt_fehlt` (nur Schritte mit Arbeit), `gruppe_fehlt`, `geraet_fehlt` und `rezept_fehlt` (Titel), was fehlt, bei `zeit_fehlt` Schritt,
+mehr), seit den Wartestufen `stufe` und `heiss_weiter`, seit Paket A `schneiden`; `warten` und `vorab` gibt es seitdem nur noch bei gespeicherten Teilen. `detail` nennt bei `schritt_fehlt` (nur Schritte mit Arbeit), `gruppe_fehlt`, `geraet_fehlt` und `rezept_fehlt` (Titel), was fehlt, bei `zeit_fehlt` Schritt,
 mindestens nötige und abgedeckte Minuten, bei Fehlern eines Abschnitts dessen id, bei
-`kurz` dazu Sprache, Grund (`leer`, `zu_lang`, `zeilen`) und Länge, bei `rezepte` den unbekannten Eintrag. Mit
+`kurz` dazu Sprache, Grund (`leer`, `zu_lang`, `zeilen`, seit Paket A `zeichen` für Steuerzeichen oder `%C3`, dann ist die Antwort beschädigt) und Länge, bei `rezepte` den unbekannten Eintrag. Mit
 `{gespeichert: true}` (Bestätigen prüft einen gespeicherten Teil erneut) erwartet `rezepte` recipeIds statt Kennungen. Unbekannte Felder fallen weg. Danach setzt der
 Code Betreuung, Handgriffe, Grad und Heizart, die Quelle und die Wartegrenze (siehe oben). Handarbeit vor dem Garen, die in Ofen, Grill oder
 Pizzaofen steht, kommt seit dem 23.12.2026 auf `keins` (`geraetErstZumGaren`, Umsetzungsnotiz „Geräte“).
+
+Seit Paket A, PR 2 gibt es dazu zwei Prüfungen, die nach fehlender Handarbeit suchen:
+- `arbeitFehlt(rezept, abschnitte)` nennt jeden Schritt, der Handarbeit nennt, ohne dass ein Abschnitt mit Händen dazugehört, und Zutaten wie „1 Zwiebel,
+  gewürfelt“, wenn kein Abschnitt Schneiden nennt. Grundlage sind Wortlisten (`functions/shared/handarbeit.js`). Sie verwirft nie, sondern löst höchstens einen
+  zweiten Versuch aus.
+- `pruefeErgaenzung` (`functions/shared/ablaufErgaenzen.js`) prüft die Antwort auf „Ablauf ergänzen“: erst die Form (`aufbau`; `abschnitte` mit vergessenen,
+  unbekannten oder doppelten ids; `feld` und `kurz` mit der Stelle, bei neuer Arbeit „arbeit 2“), dann das eingesetzte Ergebnis durch `pruefeAblaufprofil`.
 
 ### Fingerabdruck (`inputHash`)
 
@@ -411,11 +425,14 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
     auch Kühlen, Ruhen, Gehen oder Abkühlen nennt (Suche im Kurztext am 22.12.2026, bis 90 Minuten mit Händen statt ohne). Der
     Planer bindet die Person dort zu lange. Sie bleiben bewusst unangetastet (Eigentümer); einzeln über „Neu schätzen“
     ersetzen, am besten nach dem Deploy des neuen Prompts. Das Lachsfilet aus dem Testsatz ist dabei, also vor dem Gegenlesen.
+    Seit Paket A, PR 2 trennt auch „Ablauf ergänzen“ beides, ohne neu zu schätzen: Im Probelauf ging das bei allen sechs, die in der Stichprobe waren (Hefezopf:
+    90 Minuten mit Händen werden 10 kneten, 80 gehen lassen, 5 flechten).
 
 ## Wichtige Stellen im Code
 
 - `functions/shared/ablaufprofil.js`: Listen, `SICHERHEIT`, `pruefeAblaufprofil`, `ablaufInputHash`, `geltenderTeil`, `hatFehlversuch`, Prompt und Antwortschema
 - `functions/shared/schrittOhneArbeit.js`: `ohneEigeneArbeit` (welcher vergessene Schritt keine Arbeit enthält)
+- `functions/shared/handarbeit.js`: Wortlisten für Handarbeit und Schneiden; `functions/shared/ablaufErgaenzen.js`: Prompt, Antwortschema und Einsetzen für „Ablauf ergänzen“
 - `functions/handlers/ablaufprofil.js`: `generateAblaufprofile`, `backfillAblaufprofile`, `ergaenzeAblaufStufen`, `bestaetigeAblaufprofil`, `loescheAblaufprofil`
 - `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`; `anzeige.js` (Texte, Vorschläge), `einblick.js` (Diagnose, Abnahme-JSON), `callables.js`, `laden.js`,
   `bereinigen.js` (was der Planer anders liest, als es gespeichert ist)
@@ -630,7 +647,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 - **Was sich nach dem Deploy ändert:** Neue und geänderte Rezepte bekommen beim Schätzen gleich Stufen. Vorhandene Abläufe
   bleiben, wie sie sind, und rechnen wie bisher. Alle 267 geltenden Profile bestehen die neue Prüfung und kommen unverändert
   heraus. „Nachtragen“ und das Schätzen aus einem Menü fassen sie nicht an.
-- **Nachtragen nur gezielt:** Admins finden in „Ablauf prüfen“ unter „Diagnose“ den Knopf „Stufen ergänzen“ und danach die Stufe je
+- **Nachtragen nur gezielt:** Admins finden in „Ablauf prüfen“ unter „Diagnose“ den Knopf „Stufen ergänzen“ (seit Paket A, PR 2 „Ablauf ergänzen“) und danach die Stufe je
   Abschnitt zum Gegenlesen. `ergaenzeAblaufStufen` nimmt 1 bis 20 genannte Rezepte, einen Lauf über den Bestand gibt es nicht. Geschrieben
   wird nur `abschnitte` im geltenden Teil, und nur, wenn das Profil seit dem Lesen gleich geblieben ist.
 - **Die KI darf nur kürzer, nie länger als der Code erlaubt** (`hoechsteStufen`): roh Gegessenes und rohes Hack höchstens `kuehl`; Rohes,
@@ -741,7 +758,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
 
 1. **Hochrechnung:** Handarbeit wächst bei mehr Portionen überall gleich, die Sauce von 5 auf 13 Minuten. ~~„Grill einrichten“ von 15 auf 40.~~ Erledigt mit „Geräte“ (23.12.2026):
    Es wächst nicht mehr mit.
-2. **Lachs** (kommt mit Paket A, PR 2)**:** Das Grillen steht im Profil auf `dauernd`, obwohl das Rezept die Sauce „währenddessen“ verlangt. Allein ist er so bei
+2. **Lachs** (wird `ab_und_zu`, sobald sein Ablauf ergänzt ist, Paket A, PR 2)**:** Das Grillen steht im Profil auf `dauernd`, obwohl das Rezept die Sauce „währenddessen“ verlangt. Allein ist er so bei
    16 Portionen unmöglich. Mit `ab_und_zu` ginge das Festmenü allein mit Hauptgang um 20:30 und Dessert um 22:45 auf, um 19:30 auch dann nicht.
 3. **Für Paket 10, PR 4:** `useMenueAblauf.js` verwirft `konflikte` und `bewiesen`, die Meldung ist immer dieselbe. Ihr Rat
    „verschiebe den ersten nach hinten“ hilft abends nicht, weil die späteren Gänge mitrücken.
@@ -1172,11 +1189,11 @@ des Planers ändert sich nichts, das ist Paket B. Nach dem Deploy von PR 2 zuers
 | Thema | Entscheidung |
 |---|---|
 | Handgriff | Höchstens eine Minute an etwas, das schon fertig ist (Blech einschieben, Deckel auflegen), bekommt keinen eigenen Abschnitt. Schneiden, Reiben, Kneten, Formen und Füllen sind nie ein Handgriff. |
-| Prüfung `arbeit_fehlt` (PR 2) | Meldet nur und löst höchstens einen zweiten Versuch aus, verwirft nie ein Profil. Grund: Von 50 Rezepten, die sie im Bestand wegen eines Schritts meldet, sind 40 zu Recht gemeldet und 10 zu Unrecht. |
+| Prüfung `arbeit_fehlt` (PR 2, im Code `arbeitFehlt`) | Meldet nur und löst höchstens einen zweiten Versuch aus, verwirft nie ein Profil. Grund: Von 50 Rezepten, die sie im Bestand wegen eines Schritts meldet, sind 40 zu Recht gemeldet und 10 zu Unrecht. |
 | Stufe `bereit` | 90 Minuten, abgedeckt bei Raumtemperatur, die Reserve mitgezählt, nie überzogen. Keine Vorarbeit, nicht am Vortag. Ein Küchenwert, keine amtliche Grenze. `SCHEMA_VERSION` steigt nicht, bestätigte Abläufe gelten weiter. Ältere App-Versionen kennen die Stufe nicht und rechnen mit `wartetHoechstens`, das dafür auf 90 steht. |
 | Schneiden | Ein Feld der KI, dem der Code widerspricht, wenn der Kurztext nur andere Arbeit nennt. An 353 Abschnitten mit Händen gemessen, davon 66 Schneiden: 64 erkannt, 1 zu Unrecht. Eine Wortliste allein: 47 erkannt, 12 zu Unrecht. |
 | Betreuung (PR 2) | Köcheln, Einkochen und Reduzieren sind `ab_und_zu`. `dauernd` ist nur, was man nicht aus den Augen lassen darf; im Ofen nie, außer beim Überbacken und beim Schichtkuchen. |
-| Nachtragen (PR 2) | „Stufen ergänzen“ trägt auch fehlende Arbeit, Betreuung und Schneiden nach. Neue Abschnitte kommen direkt in bestätigte Abläufe und stehen dort als „neu, geschätzt“, bis wieder jemand bestätigt. Ergänzung und neue Schätzungen laufen über `gemini-3.8-flash` (bisher `gemini-3.5-flash-lite`). |
+| Nachtragen (PR 2) | „Stufen ergänzen“ trägt auch fehlende Arbeit, Betreuung und Schneiden nach und heißt deshalb „Ablauf ergänzen“. Neue Abschnitte kommen direkt in bestätigte Abläufe und stehen dort als „neu, geschätzt“, bis wieder jemand bestätigt. Ergänzung und neue Schätzungen laufen über `gemini-3.8-flash` (bisher `gemini-3.5-flash-lite`). |
 | Kosten | Rund 1,50 $ für alle 267 Rezepte bis 31.12.2026, ab Januar rund 3 $. |
 
 **Nachgerechnet in Phase 1** (BigQuery-Export vom 22.12.2026, Probeläufe ohne Speichern): In rund 50 der 267 Rezepte fehlt Handarbeit. An 105 Proberezepten blieb nach dem
@@ -1187,8 +1204,10 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket A, PR 1 | Planer, Prüfer und Texte kennen die Stufe `bereit` und das Kennzeichen `schneiden`; Hinweis „abgedeckt stehen lassen“ | PR #3950 (offen, noch nicht gemergt) |
-| Paket A, PR 2 | Prompt, Prüfung `arbeit_fehlt`, Betreuung, erweiterter Knopf in der Diagnose | offen |
+| Paket A, PR 1 | Planer, Prüfer und Texte kennen die Stufe `bereit` und das Kennzeichen `schneiden`; Hinweis „abgedeckt stehen lassen“ | PR #3950 gemergt 25.12.2026 (Merge 216af2f), Deploy-Lauf 2313 erfolgreich |
+| Paket A, PR 2 | Prompt, Prüfung `arbeitFehlt`, Betreuung, „Ablauf ergänzen“ in der Diagnose, zweiter Versuch der KI, stärkeres Modell; Texte de/en/fr | PR #3951 (offen, noch nicht gemergt) |
+| Paket A, sieben Rezepte | Nach dem Deploy von PR 2 „Ablauf ergänzen“ an den Rezepten vom 24.12., der Eigentümer liest sie gegen | offen |
+| Paket A, Bestand | Alle 267 Abläufe ergänzen, erst auf Wort des Eigentümers. Braucht einen Startknopf (siehe Offen, Punkt 5) | offen |
 
 ### Umsetzungsnotiz Paket A, PR 1 (25.12.2026)
 
@@ -1202,6 +1221,36 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
   nicht: Solange der Planer es nicht benutzt, soll seinetwegen kein gespeicherter Plan als veraltet gelten.
 - **Zufallsmenüs:** 1.000 mit `bereit` an jeder fünften Handarbeit, dazu Verschieben im Kalender: kein ungültiger Plan. In 183 Plänen steht „abdecken“.
 
+### Umsetzungsnotiz Paket A, PR 2 (25.12.2026)
+
+- **Was sich nach dem Deploy ändert:** Neue und geänderte Rezepte werden nach den neuen Regeln geschätzt. Vorhandene Abläufe bleiben, wie sie sind, bis ein Admin in der Diagnose
+  „Ablauf ergänzen“ tippt. Die Function heißt weiter `ergaenzeAblaufStufen`, weil ältere App-Versionen im Cache sie so aufrufen.
+- **Wie das Ergänzen arbeitet:** Zuerst sucht der Code (`offeneFragen`): Welcher Schritt, welche Zutat nennt Handarbeit ohne Abschnitt? Welcher Abschnitt mit Händen hat einen Schritt, der
+  eine Zeit ab 5 Minuten nennt? Die KI beantwortet jede Frage einzeln und nennt neue Arbeit. Ohne diese Fragen übersah sie mehr. Einsetzen und prüfen tut der Code.
+- **Was bleibt:** jeder vorhandene Abschnitt, seine Minuten, seine Wartestufe und die Bestätigung. Ausnahmen: Wird ein Abschnitt geteilt, verteilen sich seine Minuten auf beide Teile
+  (`geteiltAus`), und er bekommt einen passenden Namen; Salat ohne Dressing geht von `kurz` auf `bereit`. Back- und Kochzeiten und Zeiten aus dem Rezept werden nie kürzer, und
+  mindestens 2 Minuten bleiben immer übrig (`mindestMinuten`). Wer eine Stufe selbst ersetzen will, braucht „Neu schätzen“.
+- **Noch einmal tippen** nimmt nichts zurück, auch kein `schneiden`, findet aber manchmal noch etwas: im Probelauf bei 6 von 19 Rezepten, etwa „Chili hacken“ (Tomatenmarmelade) oder aus
+  „Bete schneiden und anbraten“, 5 Minuten, „schneiden“ 3 und „andünsten“ 2 (Rote Bete-Schaumsuppe). Beim ersten Mal sieht die KI vor allem nach dem, was die Prüfung meldet.
+- **Zweiter Versuch:** Bleibt etwas offen oder wird die Antwort verworfen, fragt die Function genau einmal nach, im selben Gespräch. Beide Versuche teilen sich 60 Sekunden, der zweite
+  beginnt nur, wenn noch 20 übrig sind. Eine neue Schätzung fragt nur nach, wenn Handarbeit fehlt; eine ungültige wird wie bisher als Fehlversuch vermerkt. Gegen das Tageslimit zählt
+  das Rezept einmal.
+- **Wo der Code entscheidet, nicht die KI:** `dauernd` ohne Hände (siehe `betreuung`). „Köcheln“ und „bei kleiner Hitze“ laufen allein; bei der Würzbutter schwankte die KI vorher von Lauf
+  zu Lauf. Kommt Dressing, Öl oder Saft an den Salat, ist er nie `bereit` (`kommtDressingDazu`). Schneiden, Reiben, Kneten, Formen und Füllen darf die KI nicht als Handgriff abtun.
+- **Gemessen** (echte KI, nachgebaute Datenbank mit dem Export vom 22.12.2026, nichts gespeichert): 98 Rezepte ergänzt, darunter alle 57, die `arbeitFehlt` im Bestand meldet. Alle 98 gültig, keine
+  Meldung offen, fünf begründete Handgriffe, 90 neue Abschnitte (17 davon herausgelöst), höchstens 14 je Rezept, keine Summe der Minuten kleiner. Ohne Hände dauernd gebunden: vorher 25
+  Abschnitte mit 390 Minuten, danach 13 mit 71, fast nur Pizza, Frittieren und Überbacken. Je Anfrage 3 bis 13 Sekunden (später einmal 24), dreimal ein zweiter Versuch. 15 neue Schätzungen: alle gültig, keine
+  Meldung offen, je 3 bis 15 Sekunden.
+- **Zufallsmenüs** aus diesen 98 Rezepten: 2.000 ohne und 2.000 mit Vorbereitung am Vortag, kein ungültiger Plan. Von denselben 1.000 Menüs ohne Vortag gehen jetzt 870 auf, mit den alten
+  Abläufen waren es 516.
+- **Kaputte Antworten:** 40.000 zufällig verfälschte KI-Antworten durch beide Prüfungen geschickt. Kein Absturz, und an vorhandenen Abschnitten geht nichts verloren.
+- **Menü vom 24.12. zu zweit** (16 Portionen): gebundene Zeit 490 → 421 Minuten, zwischen Vorspeise und Hauptgang 56 → 34, „Salat anrichten“ rückt vor die Vorspeise. Der Beginn schwankt
+  zwischen den Läufen (12:36 und 13:00 statt 12:31), weil die Suche die erste gute Lösung nimmt (Offen Wartestufen, Punkt 14). Das ist Paket B.
+- **Rohes:** Die Fristen in Prüfung und Planer sind unverändert. Bei den sieben Rezepten vom 24.12. ändert sich für Rohes nichts, sie haben ihre Stufen schon. Was der Bestand bekommt, steht
+  unter Offen, Punkt 6.
+- **Modell:** Ablaufprofile laufen jetzt über das Modell des Imports (`gemini-3.8-flash`). Gut 0,5 US-Cent je Ergänzung und 0,8 je neuer Schätzung, ab Januar das Doppelte.
+- **Ein Fund nebenbei:** Senkt der Code bei einem gespeicherten Abschnitt die Stufe, blieben die beiden Felder für ältere App-Versionen (`wartetHoechstens`, `vorab`) zu hoch. Sie sinken jetzt mit.
+
 ### Offen (Paket A)
 
 1. **Für Paket B:** Bündelt der Planer Schneidearbeit, gehört `schneiden` in den Fingerabdruck (`profilFelder` in `menuePlan.js`), und der Prüfer braucht dafür eine eigene Regel. Heute gibt
@@ -1209,3 +1258,11 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
 2. **Schneiden und Herd in einem Abschnitt** („Bete schneiden und anbraten“) gibt es rund zehnmal. Ob das als Schneiden zählt, entscheidet Paket B.
 3. **Warmes auf dem Salat:** Kommt etwas frisch aus der Pfanne darauf, etwa geröstete Nüsse, bleibt der Salat auch ohne Dressing `kurz`.
 4. **15 von 282 Rezepten** haben keinen geltenden Ablauf. Ihnen hilft das Nachtragen nicht, sie brauchen eine neue Schätzung.
+5. **Lauf über den Bestand:** Es gibt dafür keinen Knopf. „Ablauf ergänzen“ gilt je Rezept, die Function nimmt 1 bis 20 genannte. Für alle 267 braucht es einen kleinen eigenen PR: ein Knopf in
+   Einstellungen › KI, seitenweise wie „Ablaufprofile nachtragen“. Erst auf Wort des Eigentümers.
+6. **Rohes im Bestand:** 257 Abläufe haben noch keine Stufen. Mit dem Nachtragen darf Vorbereitetes dort gekühlt so lange warten, wie seine Stufe erlaubt, auch Rohes, das noch gegart wird (bis 12
+   Stunden, am Vortag 24; roh Gegessenes 6). Bisher sind es dort bei 49 von 50 Abschnitten mit rohem Fleisch oder Fisch höchstens 60 Minuten, bei der Hälfte höchstens 15. Das ist die Regel vom
+   22.12. (Wartestufen), keine neue, aber sie dehnt „Rohes wartet nie länger als vorher“. Vor dem Lauf über den Bestand entscheidet das der Eigentümer.
+7. **Die Prüfung kennt nur Wörter:** Im Bestand übersieht sie mindestens drei Fälle, und zehn meldet sie zu Unrecht. „Zutaten in den Topf geben“ (Karamell) erkennt sie nicht als Arbeit; die KI trägt es
+   deshalb nur in manchen Läufen nach.
+8. **Kosten je Funktion** sieht niemand (Tech-Check F30, offen). Mit dem Ablaufprofil nutzt jetzt eine zweite Aufgabe das teurere Modell.

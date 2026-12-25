@@ -43,8 +43,9 @@ export async function bestaetigeAblaufprofil({ recipeId, inputHash, minuten }) {
 }
 
 /**
- * Lässt die KI nur die Wartestufen zu vorhandenen Abschnitten nennen (nur admin, Diagnose in „Ablauf prüfen“). Minuten,
- * Reihenfolge und Bestätigung bleiben. Immer nur für ausdrücklich genannte Rezepte, nie für den ganzen Bestand.
+ * Ergänzt vorhandene Abläufe um fehlende Handarbeit, Betreuung, Schneiden und Wartestufen (nur admin, Diagnose in „Ablauf prüfen“).
+ * Minuten und Bestätigung bleiben. Immer nur für ausdrücklich genannte Rezepte, nie für den ganzen Bestand. Der Name der Function
+ * stammt aus der Zeit, als es nur die Stufen waren.
  * @param {string[]} recipeIds - 1 bis 20 Rezept-IDs
  * @returns {Promise<{profile: Object, fehlerGruende: Object, verworfen: Object<string, {fehler: string, detail: (Array|null)}>}>}
  */
