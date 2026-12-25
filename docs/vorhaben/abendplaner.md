@@ -28,7 +28,7 @@ feste Zeiten und eigene Ereignisse im Planer, noch ohne Ansicht: PR #3945 gemerg
 Ablauf als Kalender, Schritte ziehen, eigene Ereignisse: PR #3946 gemergt; Paket 10, Vortag: Auswahl „Am Vortag
 vorbereiten“ und Vortag im Kalender: PR #3947 gemergt; Paket 6, Wartestufen, Geräte: „Grill einrichten“ wächst nicht mit:
 PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: PR #3949 gemergt; nach Heiligabend, Paket A (Rezeptprofil), PR 1:
-Stufe `bereit` und Schneiden in Planer und Prüfer: PR offen).
+Stufe `bereit` und Schneiden in Planer und Prüfer: PR #3950 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1187,7 +1187,7 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket A, PR 1 | Planer, Prüfer und Texte kennen die Stufe `bereit` und das Kennzeichen `schneiden`; Hinweis „abgedeckt stehen lassen“ | PR offen, noch nicht gemergt |
+| Paket A, PR 1 | Planer, Prüfer und Texte kennen die Stufe `bereit` und das Kennzeichen `schneiden`; Hinweis „abgedeckt stehen lassen“ | PR #3950 (offen, noch nicht gemergt) |
 | Paket A, PR 2 | Prompt, Prüfung `arbeit_fehlt`, Betreuung, erweiterter Knopf in der Diagnose | offen |
 
 ### Umsetzungsnotiz Paket A, PR 1 (25.12.2026)
