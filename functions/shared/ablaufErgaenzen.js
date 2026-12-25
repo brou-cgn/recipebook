@@ -198,13 +198,14 @@ function baueErgaenzenPrompt(rezept, abschnitte, {vermisst, laufzeiten}) {
 
 const wahrOderFalsch = (wert) => typeof wert === 'boolean';
 const einsAus = (werte) => (wert) => werte.includes(wert);
+const istKurztext = (wert) => SPRACHEN.every((sprache) => typeof wert?.[sprache] === 'string' && wert[sprache].trim() !== '');
 const FELDER_ABSCHNITT = {
   laeuft: einsAus(LAEUFT), schneiden: wahrOderFalsch, art: einsAus(ARTEN), heissServiert: wahrOderFalsch, fleisch: wahrOderFalsch,
 };
-// Kurztext, Schrittnummern und den Bereich der Minuten prüft danach pruefeAblaufprofil.
+// Länge des Kurztexts, Schrittnummern und den Bereich der Minuten prüft danach pruefeAblaufprofil.
 const FELDER_ARBEIT = {
-  wann: einsAus(WANN), enthalten: wahrOderFalsch, nurZutaten: wahrOderFalsch, schritte: Array.isArray, minuten: Number.isInteger,
-  geraet: einsAus(GERAETE_ARBEIT), schneiden: wahrOderFalsch, art: einsAus(ARTEN), heissServiert: wahrOderFalsch,
+  wann: einsAus(WANN), enthalten: wahrOderFalsch, nurZutaten: wahrOderFalsch, kurz: istKurztext, schritte: Array.isArray,
+  minuten: Number.isInteger, geraet: einsAus(GERAETE_ARBEIT), schneiden: wahrOderFalsch, art: einsAus(ARTEN), heissServiert: wahrOderFalsch,
   empfindlich: (wert) => Array.isArray(wert) && wert.every(einsAus(KI_GRUPPEN)),
 };
 const falschesFeld = (felder, eintrag) => Object.keys(felder).find((feld) => !felder[feld](eintrag[feld]));
@@ -252,6 +253,9 @@ const nenntArbeit = ({id, kurz, schritte}, abschnitte, textNachNr) => arbeitsWoe
   schritte.some((nr) => arbeitsWoerter(textNachNr.get(nr)).length > 0 &&
     !abschnitte.some((anderer) => anderer.id !== id && anderer.haende && anderer.schritte.includes(nr)));
 
+/** So viele Minuten bleiben beim Teilen immer übrig, auch wenn die KI fast alles herausnimmt: „1 Minute andünsten“ gibt es nicht. */
+const REST_MIN = 2;
+
 /**
  * So lange dauert ein Abschnitt mindestens, weil seine Schritte es sagen: Beim Teilen bleibt diese Zeit ganz.
  * @param {object} abschnitt
@@ -265,7 +269,7 @@ function mindestMinuten({id, schritte, minuten}, abschnitte, textNachNr) {
         .reduce((bisher, anderer) => bisher + anderer.minuten, 0);
     return summe + Math.max(0, genannteZeiten(textNachNr.get(nr)).eigen - woanders);
   }, 0);
-  return Math.max(MINUTEN_MIN, Math.min(minuten, genannt));
+  return Math.max(REST_MIN, Math.min(minuten, genannt));
 }
 
 /** Großgeschriebene Wörter eines Kurztexts; „Zwiebel“ und „Zwiebeln“ gelten als dasselbe. */
@@ -340,15 +344,21 @@ function setzeEin(antwort, rezept, abschnitte, gefragt) {
     // Vorhandene Stufen bleiben, auch wenn die KI es diesmal anders sieht. Nur Salat ohne Dressing darf neu länger stehen.
     const {stufe, heissWeiter, ...ohneStufe} = vorher;
     const behaeltStufe = stufe && !(stufe === 'kurz' && art === 'salat_ohne_dressing');
+    // Genauso `schneiden`, solange der Abschnitt nicht geteilt wird: Das Ergänzen trägt nach, es nimmt nichts zurück.
+    const galtAlsSchneiden = vorher.schneiden === true && !herausgeloest.has(vorher.id);
     const abschnitt = {
       ...ohneStufe,
       ...(behaeltStufe ? {stufe, heissWeiter} : {art, heissServiert}),
-      kurz: neuerName && herausgeloest.has(vorher.id) ? neuerName : vorher.kurz,
+      kurz: herausgeloest.has(vorher.id) && istKurztext(neuerName) ? neuerName : vorher.kurz,
       haende,
       betreuung: haende || laeuft === 'haende' ? vorher.betreuung : laeuft,
       empfindlich: fleisch ? [...vorher.empfindlich, 'fleisch'] : vorher.empfindlich,
     };
-    return {...abschnitt, betreuung: betreuungMitCode(abschnitt, textNachNr), schneiden: schneidenMitCode(abschnitt, schneiden)};
+    return {
+      ...abschnitt,
+      betreuung: betreuungMitCode(abschnitt, textNachNr),
+      schneiden: schneidenMitCode(abschnitt, schneiden || galtAlsSchneiden),
+    };
   });
 
   const zuletztDanach = new Map(); // zwei Einträge nach demselben Abschnitt: in der genannten Reihenfolge
@@ -356,10 +366,13 @@ function setzeEin(antwort, rezept, abschnitte, gefragt) {
     const ziel = liste.find(({id}) => id === arbeit.bei);
     const vorher = abschnitte.find(({id}) => id === arbeit.bei);
     // Geteilt wird nur, was als Handarbeit galt. Back- und Kochzeiten werden nie kürzer, dann kommt die Arbeit dazu.
-    const geteilt = arbeit.enthalten && vorher.haende && ziel.minuten - arbeit.minuten >= mindestMinuten(vorher, abschnitte, textNachNr);
-    if (geteilt) ziel.minuten -= arbeit.minuten;
+    const passtHinein = arbeit.enthalten && vorher.haende && arbeit.minuten < ziel.minuten;
+    const herausgenommen = Math.min(arbeit.minuten, ziel.minuten - REST_MIN);
+    const geteilt = passtHinein && herausgenommen >= MINUTEN_MIN &&
+      ziel.minuten - herausgenommen >= mindestMinuten(vorher, abschnitte, textNachNr);
+    if (geteilt) ziel.minuten -= herausgenommen;
     const anker = arbeit.wann === 'danach' ? zuletztDanach.get(arbeit.bei) ?? arbeit.bei : arbeit.bei;
-    const id = fuegeEin(liste, arbeit, anker, {geteilt});
+    const id = fuegeEin(liste, geteilt ? {...arbeit, minuten: herausgenommen} : arbeit, anker, {geteilt});
     if (arbeit.wann === 'danach') zuletztDanach.set(arbeit.bei, id);
   }
 

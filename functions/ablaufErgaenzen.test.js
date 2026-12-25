@@ -128,6 +128,15 @@ test('Teilen: Aus 10 Minuten werden 4 mit und 6 ohne Hände, nie weniger, als da
   // Mehr passt nicht hinein, oder sie war laut KI nicht mitgezählt: Dann kommt die Arbeit dazu, der Abschnitt behält seine Minuten.
   assert.deepEqual(teile({minuten: 6}), [6, undefined, 10, false, 'ab_und_zu', 'haltbar']);
   assert.deepEqual(teile({enthalten: false}), [4, undefined, 10, false, 'ab_und_zu', 'haltbar']);
+  // Nennt das Rezept keine Zeit, bleiben mindestens 2 Minuten übrig, die Summe bleibt.
+  const rest = (gesamt, minuten) => {
+    const rezept = {...SIRUP, steps: ['Zwiebel schneiden und anbraten.', 'Anrichten.']};
+    const ablauf = [abschnitt('a1', 'Zwiebel schneiden und anbraten', 1, gesamt), abschnitt('a2', 'Anrichten', 2, 3, {nach: ['a1']})];
+    const {n1, a1} = jeId(ergaenze(rezept, ablauf, {arbeit: [{bei: 'a1', name: 'Zwiebel schneiden', schritte: [1], enthalten: true, minuten}]}));
+    return [n1.minuten, a1.minuten, n1.geteiltAus];
+  };
+  assert.deepEqual([rest(5, 3), rest(5, 4), rest(3, 2)], [[3, 2, 'a1'], [3, 2, 'a1'], [1, 2, 'a1']]);
+  assert.deepEqual([rest(5, 5), rest(2, 1)], [[5, 5, undefined], [1, 2, undefined]]); // zum Teilen ist nichts übrig
   // Back- und Kochzeiten werden nie kürzer, auch wenn die KI „enthalten“ sagt und das Rezept keine Zeit nennt.
   const ohneZeit = {...SUPPE, steps: SUPPE.steps.with(2, 'Den Parmesan reiben, auf dem Blech verteilen und goldbraun backen.')};
   for (const rezept of [SUPPE, ohneZeit]) {
@@ -161,6 +170,10 @@ test('Neuer Name nur für einen Abschnitt, aus dem Arbeit herausgelöst wurde', 
     ['Zwiebeln schneiden', 5, true, true], ['Zwiebeln anbraten', 3, true, false], ['Anrichten', 2, true, false],
   ]);
   assert.equal(jeId(ergaenze(zwiebeln, ablauf, {anders})).a1.kurz.de, 'Zwiebeln schneiden und anbraten');
+  // Fehlt ihm eine Sprache, bleibt der alte.
+  for (const neuerName of [{en: 'Fry onions'}, kurz(''), 'Zwiebeln anbraten']) {
+    assert.equal(jeId(ergaenze(zwiebeln, ablauf, {anders: {a1: {neuerName}}, arbeit})).a1.kurz.de, 'Zwiebeln schneiden und anbraten');
+  }
 });
 
 // Fragen zu längeren Zeiten in Abschnitten mit Händen
@@ -280,6 +293,15 @@ test('Vorhandene Stufen bleiben; nur angerichteter Salat ohne Dressing darf jetz
   assert.deepEqual(stufen({a2: {art: 'salat_ohne_dressing'}}, ohneStufe), [['kuehl', 60], ['bereit', 90]]);
 });
 
+test('Ein zweiter Lauf nimmt `schneiden` nicht zurück, außer der Abschnitt wird geteilt', () => {
+  const ablauf = SUPPE_ABLAUF.with(0, {...SUPPE_ABLAUF[0], schneiden: true});
+  const schneiden = (angaben) => jeId(ergaenze(SUPPE, ablauf, angaben)).a1.schneiden;
+  assert.equal(schneiden(), true);
+  assert.equal(schneiden({arbeit: [{bei: 'a1', name: 'Zwiebel schälen', schritte: [1], enthalten: true}]}), false);
+  // Wo noch keins stand, gilt die KI.
+  assert.equal(jeId(ergaenze(SUPPE, SUPPE_ABLAUF)).a1.schneiden, false);
+});
+
 test('Betreuung: Köcheln wird ab_und_zu, der Kuchen im Ofen bindet niemanden; Handarbeit nimmt die KI nicht zurück', () => {
   const rezept = {title: 'X', portionen: 4, ingredients: ['Zucker'], steps: ['Den Karamell 60 Minuten köcheln.', '55 Minuten backen.', 'Anrichten.']};
   const ablauf = [
@@ -334,6 +356,9 @@ test('Eine ungültige Antwort wird ganz verworfen, mit Grund und einem Satz für
     [(ki) => Object.assign(ki.arbeit[0], {bei: 'a9'}), ['feld', ['arbeit 1', 'bei']]],
     [(ki) => Object.assign(ki.arbeit[0], {geraet: 'ofen'}), ['feld', ['arbeit 1', 'geraet']]],
     [(ki) => Object.assign(ki.arbeit[0], {empfindlich: ['nuss']}), ['feld', ['arbeit 1', 'empfindlich']]],
+    [(ki) => delete ki.arbeit[0].kurz, ['feld', ['arbeit 1', 'kurz']]],
+    [(ki) => delete ki.arbeit[0].kurz.de, ['feld', ['arbeit 1', 'kurz']]],
+    [(ki) => Object.assign(ki.arbeit[0].kurz, {fr: ' '}), ['feld', ['arbeit 1', 'kurz']]],
     [(ki) => Object.assign(ki.arbeit[0], {kurz: kurz('K%C3%A4se reiben')}), ['kurz', ['arbeit 1', 'de', 'zeichen', 16]]],
     // Ab hier dieselbe Prüfung wie bei einer Schätzung
     [(ki) => Object.assign(ki.arbeit[0], {minuten: 0}), ['minuten', ['n1']]],
