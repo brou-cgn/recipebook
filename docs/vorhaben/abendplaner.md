@@ -30,7 +30,7 @@ vorbereiten“ und Vortag im Kalender: PR #3947 gemergt; Paket 6, Wartestufen, G
 PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: PR #3949 gemergt; nach Heiligabend, Paket A (Rezeptprofil), PR 1:
 Stufe `bereit` und Schneiden in Planer und Prüfer: PR #3950 gemergt; Paket A, PR 2: „Ablauf ergänzen“, fehlende Handarbeit und
 Betreuung: PR #3951 gemergt; nach Heiligabend, Paket B (Planer entspannt), PR 1: drei Wünsche im Planer und Regelstand am Plan:
-PR folgt).
+PR #3952 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1301,7 +1301,7 @@ neuer Löser, keine neue Abhängigkeit.
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket B, PR 1 | Die drei Wünsche (`entspannen.js`, `schneiden.js`), Hinweis `schneiden` samt Regel im Prüfer, Regelstand am Plan (`REGEL_STAND`, `PLAN_VERSION` 5) mit „Neu berechnen“; Texte de/en/fr | Branch claude/intelligent-goldberg-t611sw, PR folgt |
+| Paket B, PR 1 | Die drei Wünsche (`entspannen.js`, `schneiden.js`), Hinweis `schneiden` samt Regel im Prüfer, Regelstand am Plan (`REGEL_STAND`, `PLAN_VERSION` 5) mit „Neu berechnen“; Texte de/en/fr | PR #3952 (offen, noch nicht gemergt) |
 | Paket B, PR 2 | Ansicht: Block „Schneiden“ über alle Rezepte, Karte mit einem Schritt je Person und dem, was nebenbei läuft; Texte de/en/fr | in Arbeit |
 
 ### Umsetzungsnotiz Paket B, PR 1 (25.12.2026)
