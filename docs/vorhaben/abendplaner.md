@@ -30,7 +30,7 @@ vorbereiten“ und Vortag im Kalender: PR #3947 gemergt; Paket 6, Wartestufen, G
 PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: PR #3949 gemergt; nach Heiligabend, Paket A (Rezeptprofil), PR 1:
 Stufe `bereit` und Schneiden in Planer und Prüfer: PR #3950 gemergt; Paket A, PR 2: „Ablauf ergänzen“, fehlende Handarbeit und
 Betreuung: PR #3951 gemergt; nach Heiligabend, Paket B (Planer entspannt), PR 1: drei Wünsche im Planer und Regelstand am Plan:
-PR #3952 offen).
+PR #3952 offen; Paket B, PR 2: Block „Schneiden“ und Karte je Person: PR folgt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1164,7 +1164,7 @@ und der Plan ohne Netz lesbar bleibt.
     getan gelten wie der Vortag (`getan`). Bis dahin am Tag selbst lieber im Kalender verschieben.
 19. **Abhaken für Mitkochende:** Wer mit eigenem Konto mitkocht, sieht die Haken, kann aber nicht tippen. Auf dem Konto des Autors geht es auf beliebig vielen Geräten zugleich.
 20. **Haken im Kalender:** Der Kalender zeigt sie nicht. Alle auf einmal entfernen geht auch nicht, nur einzeln oder über ein neues Datum am Menü.
-21. **Zwei Schritte gleichzeitig:** Zu zweit zeigt die Karte nur den zuletzt begonnenen, nach dem Haken den anderen. Die Liste zeigt beide.
+21. ~~Zwei Schritte gleichzeitig: Zu zweit zeigt die Karte nur den zuletzt begonnenen.~~ Erledigt mit Paket B, PR 2: ein Schritt je Person.
 
 ## Nach Heiligabend, Paket A: Rezeptprofil (gehört zu Paket 10, PR 6)
 
@@ -1302,7 +1302,7 @@ neuer Löser, keine neue Abhängigkeit.
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket B, PR 1 | Die drei Wünsche (`entspannen.js`, `schneiden.js`), Hinweis `schneiden` samt Regel im Prüfer, Regelstand am Plan (`REGEL_STAND`, `PLAN_VERSION` 5) mit „Neu berechnen“; Texte de/en/fr | PR #3952 (offen, noch nicht gemergt) |
-| Paket B, PR 2 | Ansicht: Block „Schneiden“ über alle Rezepte, Karte mit einem Schritt je Person und dem, was nebenbei läuft; Texte de/en/fr | in Arbeit |
+| Paket B, PR 2 | Ansicht: Block „Schneiden“ über alle Rezepte, Karte mit einem Schritt je Person und dem, was nebenbei läuft; Texte de/en/fr | Branch `claude/intelligent-goldberg-t611sw-ansicht` (noch kein PR) |
 
 ### Umsetzungsnotiz Paket B, PR 1 (25.12.2026)
 
@@ -1322,6 +1322,24 @@ neuer Löser, keine neue Abhängigkeit.
   gilt weiter, auch im Kalender. Wer schon kocht oder nur mitliest, sieht die Meldung nicht. Wer Regeln ändert, die Pläne spürbar besser machen, erhöht `REGEL_STAND` und passt den
   Text an.
 
+### Umsetzungsnotiz Paket B, PR 2 (25.12.2026)
+
+- **Block „Schneiden“:** Ihn gibt es, sobald der Plan den Hinweis `schneiden` trägt, sonst sieht die Liste aus wie bisher. Er enthält alles, was in diesem Zeitfenster beginnt: oben die
+  Schneideaufgaben, getönt darunter „Nebenbei in dieser Zeit“. Wird mittendrin ein Gang serviert, entfällt der Block.
+- **Reihenfolge nur, wenn sie stimmt:** „Zuerst Salat, Kräuter und Obst“, „Dann, was noch gegart wird“ und „Zuletzt rohes Fleisch und roher Fisch“ stehen da, wenn der Plan sie einhält (`ordnung` im
+  Hinweis, vom Prüfer nachgerechnet). Sonst stehen die Aufgaben nach der Uhr, und „Eigenes Brett und Messer“ steht an jeder rohen Aufgabe. „Abgedeckt in den Kühlschrank“ steht einmal am Ende statt an
+  jeder Zeile.
+- **Fortschritt** zählt im Block nur Schneideaufgaben. „Alles erledigt“ steht erst da, wenn auch das Nebenbei abgehakt ist. Fertige Blöcke lassen sich auch auf dem iPad zuklappen.
+- **Karte zu zweit:** je Person ein fester Platz, oben dieselbe wie links im Kalender (`verteile` in `kalender.js`, samt allem, was dort getauscht wurde). Wer frei hat, sieht „Ab 14:05 Uhr“ und den
+  nächsten Schritt. Jeder Platz hat sein eigenes „Erledigt“; der andere bleibt stehen.
+- **Nebenbei** (`baueKarte` in `planAnsicht.js`): Handgriffe, die gerade anliegen, mit Kästchen; was auf dem Herd, im Ofen oder Grill läuft, mit „Noch 31 Min., dann: Aus dem Ofen nehmen.“; der nächste
+  Handgriff, wenn er in 30 Minuten oder vor der nächsten Arbeit kommt. Kühlschrank und Ruhen erst in der letzten halben Stunde.
+- **Allein** bleibt die Karte wie sie war, nur „Nebenbei“ kommt dazu.
+- **Salat:** An „abgedeckt stehen lassen“ steht jetzt „Dressing erst beim Servieren.“ Die Stufe `bereit` gibt es nur für Salat ohne Dressing.
+- **iPad:** Die erste Spalte endet mit dem Schneiden, die restliche Vorarbeit steht schon unter „Vor dem ersten Gang“.
+- **Geprüft:** 458 Zufallspläne und rund 69.000 Kartenstände (alle 7 Minuten, mit und ohne Haken): kein Schritt fehlt oder steht doppelt, zu zweit ist jede laufende Arbeit zu sehen, jeder fällige Handgriff
+  steht da. Bilder auf Handy, 360 Pixel, iPad quer und hoch, hell und dunkel. Kein echtes Gerät.
+
 ### Offen (Paket B)
 
 1. **Die sieben Rezepte vom 24.12.** brauchen zuerst „Ablauf ergänzen“. Ohne `schneiden` im Profil gibt es keinen Block, nur Ruhe vor dem Gang und den späteren Beginn.
@@ -1329,4 +1347,5 @@ neuer Löser, keine neue Abhängigkeit.
    Grenze der Entscheidungen). Einen neuen Löser ist sie nicht wert (Eigentümer).
 3. **Zwischen PR #3951 und diesem PR gerechnete Pläne** aus schon ergänzten Rezepten gelten als „nicht mehr aktuell“, weil `schneiden` jetzt im Fingerabdruck steht. „Neu berechnen“ hilft; bis dahin
    ist der Kalender dort gesperrt.
-4. **Ziehen im Kalender** kann den Block zerreißen. Dann verschwindet nur der Hinweis, der Plan bleibt gültig.
+4. **Ziehen im Kalender** kann den Block zerreißen. Dann verschwindet nur der Hinweis, der Plan bleibt gültig. In „Als Nächstes“ steht dann statt des Blocks die gewohnte Liste.
+5. **Wer ist wer?** Die Karte nennt keine Namen und zeigt nicht „Person 1“. Oben ist, wer im Kalender links steht. Ob das am Herd reicht, zeigt der nächste Abend zu zweit.

@@ -1473,8 +1473,9 @@ const SCREENS = [
   })),
   // Ablauf des Abends (Abendplaner Paket 10, Entwurf B): fehlende Abläufe, der fertige Plan, ein veralteter, einer nach älteren Regeln und der
   // Kalender: beim Öffnen, zu zweit mit eigenem Ereignis und verschobenem Schritt, dazu das Fenster für ein neues Ereignis.
-  // `menue-ablauf-salat` hat statt der Suppe einen Salat, der ohne Dressing abgedeckt warten darf.
-  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-ereignis'].map((name) => ({
+  // `menue-ablauf-salat` hat statt der Suppe einen Salat, der ohne Dressing abgedeckt warten darf. `menue-ablauf-schneiden` steht
+  // zu zweit mitten im Schneiden: Dafür ist das Essen heute, und die Uhr der App steht zehn Minuten nach Beginn des Blocks.
+  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-ereignis'].map((name) => ({
     name,
     run: async (page, shot) => {
       const uid = await accountUid();
@@ -1485,7 +1486,17 @@ const SCREENS = [
           await setDoc(`recipes/${id}`, { ...rezept, authorId: uid, privat: false, image: bild, images: [{ url: bild, isDefault: true }], createdAt: SEED_NOW.toISOString() });
         }
         for (const [id, profil] of profile) await setDoc(`ablaufprofile/${id}`, profil);
-        await setDoc('menus/menu-wild', WILDMENUE.menue(uid, name === 'menue-ablauf-salat' ? 'wild-salat' : undefined));
+        const uhrAuf = async (stunde, minute) => {
+          const zeitpunkt = new Date();
+          zeitpunkt.setHours(stunde, minute, 0, 0);
+          await page.clock.setFixedTime(zeitpunkt);
+        };
+        const amBrett = /schneiden/.test(name);
+        if (amBrett) await uhrAuf(8, 0);
+        await setDoc('menus/menu-wild', {
+          ...WILDMENUE.menue(uid, { ...(/salat|schneiden/.test(name) ? { vorspeise: 'wild-salat' } : {}), ...(amBrett ? { fleisch: 'wild-medaillons' } : {}) }),
+          ...(amBrett ? { menuDate: new Date().toLocaleDateString('sv-SE') } : {}),
+        });
         await openMenuItem(page, 'Festtafel');
         await page.getByText('Wildmenü', { exact: true }).first().click();
         await page.getByRole('button', { name: 'Ablauf planen' }).click();
@@ -1508,6 +1519,19 @@ const SCREENS = [
           for (let i = 0; i < 40 && !(await getDoc('menus/menu-wild')).fields.ablauf; i++) await pause(page, 250);
           await patchDoc('menus/menu-wild', { 'ablauf.regelStand': undefined });
           await page.getByText('Der Ablauf geht jetzt entspannter').waitFor();
+        }
+        if (amBrett) {
+          await page.getByRole('radio', { name: 'Zu zweit' }).click();
+          await page.getByRole('radio', { name: 'Zu zweit', checked: true, disabled: false }).waitFor();
+          const block = page.locator('.ablauf-block', { has: page.locator('.ablauf-block-titel', { hasText: /^Schneiden$/ }) });
+          const [stunde, minute] = (await block.locator('.ablauf-block-zeit').innerText()).match(/\d\d:\d\d/)[0].split(':').map(Number);
+          await uhrAuf(stunde, minute + 10);
+          // Die Ansicht liest die Uhr beim Öffnen und danach nur alle 30 Sekunden
+          await page.getByRole('button', { name: 'Ablauf schließen' }).click();
+          await pause(page, 500); // Schließen geht über „Zurück“ im Browser, das nähme das neue Fenster sonst gleich mit
+          await page.getByRole('button', { name: 'Ablauf ansehen' }).click();
+          await page.getByRole('heading', { name: 'Jetzt', exact: true }).waitFor();
+          await (name.endsWith('liste') ? block : page.locator('.ablauf-naechstes')).evaluate((el) => el.scrollIntoView({ block: 'start' }));
         }
         if (name === 'menue-ablauf-kalender-zwei') {
           await page.getByRole('radio', { name: 'Zu zweit' }).click();

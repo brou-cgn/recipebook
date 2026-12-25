@@ -7,17 +7,20 @@ import { schrittText } from '../utils/ablauf/planTexte';
  * @param {object} props.werkzeug - siehe planTexte.js
  * @param {{an: boolean, onSchalte: ?function(boolean, HTMLElement): void}|null} [props.haken] - zum Abhaken, antippen lässt sich
  *   die ganze Zeile; ohne `onSchalte` nur zum Ansehen
+ * @param {number} [props.um] - statt des Beginns, etwa das Ende von etwas, das schon läuft
+ * @param {object} [props.text] - statt schrittText, etwa nebenbeiText
+ * @param {boolean} [props.faellig] - genau jetzt zu tun
  */
-export default function AblaufSchritt({ schritt, werkzeug, haken = null }) {
-  const { titel, dauer, details, hinweise } = schrittText(schritt, werkzeug);
+export default function AblaufSchritt({ schritt, werkzeug, haken = null, um = schritt.von, text = schrittText(schritt, werkzeug), faellig = false }) {
+  const { titel, dauer, details, hinweise } = text;
   const Zeile = haken ? 'label' : 'div';
   return (
-    <li className={`ablauf-schritt ablauf-schritt--${schritt.art}${haken?.an ? ' ablauf-schritt--erledigt' : ''}`}>
+    <li className={`ablauf-schritt ablauf-schritt--${schritt.art}${haken?.an ? ' ablauf-schritt--erledigt' : ''}${faellig ? ' ablauf-schritt--faellig' : ''}`}>
       <Zeile className="ablauf-schritt-zeile">
         {haken && (
           <input type="checkbox" checked={haken.an} disabled={!haken.onSchalte} onChange={({ target }) => haken.onSchalte(target.checked, target)} />
         )}
-        <span className="ablauf-schritt-zeit">{werkzeug.zeit(schritt.von)}</span>
+        <span className="ablauf-schritt-zeit">{werkzeug.zeit(um)}</span>
         <span className="ablauf-schritt-text">
           <span className="ablauf-schritt-titel">
             <span className="ablauf-schritt-name">{titel}</span>

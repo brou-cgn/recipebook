@@ -787,6 +787,54 @@ describe('Ablauf des Abends am Menü', () => {
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 
+    describe('zu zweit', () => {
+      const SCHNITT = { stufe: 'kuehl', schneiden: true };
+      const zuZweit = async () => {
+        profile = new Map([
+          ['a', { teil: 'ki', abschnitte: [{ ...abschnitte.a[0], ...SCHNITT }, { ...abschnitte.a[1], stufe: 'kurz' }] }],
+          ['b', { teil: 'ki', abschnitte: [ab('b1', 'Reh in Würfel schneiden', 10, 'hand', [], 60, { ...SCHNITT, empfindlich: ['fleisch'] }), { ...abschnitte.b[1], stufe: 'kurz' }] }],
+        ]);
+        const { unmount } = await zeige();
+        await tippe('Ablauf planen');
+        await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
+        await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
+        await waitFor(() => expect(gespeichert().personen).toBe(2));
+        const ablauf = gespeichert();
+        unmount();
+        return ablauf;
+      };
+      const platz = (nr) => within(karte()).queryByRole('group', { name: `Person ${nr}` });
+
+      it('steht auf der Karte je Person ein Schritt mit eigenem „Erledigt“, darunter, was nebenbei läuft', async () => {
+        const ablauf = await zuZweit();
+        const [erster] = ablauf.zeilen.filter(({ art }) => art === 'abschnitt');
+        stelleUhr(2027, 0, 9, 0, erster.von + 1);
+        await oeffne({ ablauf });
+        expect([1, 2].map((nr) => platz(nr)?.textContent).join(' ')).toMatch(/Gemüse schneiden.*Reh in Würfel schneiden|Reh in Würfel schneiden.*Gemüse schneiden/);
+        const [mitReh] = [1, 2].filter((nr) => within(platz(nr)).queryByText('Reh in Würfel schneiden'));
+        expect(platz(mitReh)).toHaveTextContent('Eigenes Brett und Messer, danach heiß abwaschen.');
+        const andere = platz(3 - mitReh).textContent;
+        await tippe('Erledigt: Reh in Würfel schneiden');
+        expect(saveMenuAblaufHaken).toHaveBeenCalledWith('m1', 'b|b1|arbeit|Reh in Würfel schneiden', heute);
+        // Der andere Platz bleibt, wie er war
+        expect(platz(3 - mitReh)?.textContent).toBe(andere);
+        expect(within(karte()).queryByText('Reh in Würfel schneiden')).not.toBeInTheDocument();
+        expect(within(karte()).queryByRole('button', { name: 'Erledigt' })).not.toBeInTheDocument();
+      });
+
+      it('steht in der Liste ein Block „Schneiden“ über alle Rezepte, Rohes zuletzt, der nur Schneideaufgaben zählt', async () => {
+        await oeffne({ ablauf: await zuZweit() });
+        const kopf = within(fenster()).getByRole('heading', { level: 4, name: /Schneiden 2 Aufgaben für 2 Rezepte, bis \d\d:\d\d Uhr/ });
+        const block = within(kopf.closest('section'));
+        expect(block.getAllByRole('heading', { level: 5 }).map((h) => h.textContent).slice(0, 2)).toEqual(['Zuerst, was noch gegart wird', 'Zuletzt rohes Fleisch und roher Fisch']);
+        expect(block.getByText('Was nicht gleich in den Topf kommt, abgedeckt in den Kühlschrank. Rohes ganz nach unten.')).toBeInTheDocument();
+        expect(block.queryByText(/^Danach .* in den Kühlschrank\.$/)).not.toBeInTheDocument();
+        await tippe(block.getByRole('checkbox', { name: /Gemüse schneiden/ }));
+        expect(kopf).toHaveTextContent('1 von 2 erledigt');
+        expect(saveMenuAblaufHaken).toHaveBeenCalledWith('m1', SCHNEIDEN, heute);
+      });
+    });
+
     it('ein Doppeltipp hakt nicht gleich den nächsten Schritt mit ab', async () => {
       await oeffne();
       await tippe('Erledigt');
@@ -802,7 +850,7 @@ describe('Ablauf des Abends am Menü', () => {
       stelleUhr(2027, 0, 9, 0, wuerzen.von + 1);
       await oeffne({ ablauf });
       expect(karte()).toHaveTextContent('Reh würzen');
-      expect(within(karte()).queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(within(karte()).queryByText('Davor noch offen')).not.toBeInTheDocument();
       await tippe(zeile(/Gemüse schneiden/));
       expect(within(karte()).getByRole('heading', { name: 'Davor noch offen' })).toBeInTheDocument();
       const offen = within(karte()).getByRole('checkbox', { name: /Suppe kochen/ });
@@ -814,12 +862,15 @@ describe('Ablauf des Abends am Menü', () => {
       expect(screen.getByRole('status')).toHaveTextContent('„Suppe kochen“ ist erledigt.');
     });
 
-    it('ist der Abend geschafft, steht das da', async () => {
+    it('ist der Abend geschafft, steht das da, und die Blöcke klappen zu', async () => {
       await oeffne();
       const anzahl = within(fenster()).getAllByRole('checkbox').length;
       for (let i = 0; i < anzahl; i += 1) await erledige();
       expect(within(fenster()).getByRole('heading', { level: 3, name: 'Alles erledigt' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Erledigt' })).not.toBeInTheDocument();
+      expect(within(fenster()).queryByRole('checkbox')).not.toBeInTheDocument();
+      const bloecke = within(fenster()).getAllByRole('button', { name: /Alles erledigt/, expanded: false });
+      for (const block of bloecke) await tippe(block);
       expect(within(fenster()).getAllByRole('checkbox', { checked: true })).toHaveLength(anzahl);
     });
 

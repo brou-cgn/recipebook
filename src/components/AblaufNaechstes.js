@@ -3,8 +3,9 @@ import AblaufSchritt from './AblaufSchritt';
 import Button from './Button';
 import UndoSnackbar from './UndoSnackbar';
 import ChevronRightIcon from './icons/ChevronRightIcon';
-import { baueBloecke, baueSchritte, naechsterSchritt, offeneSchritte, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
-import { blockText, schrittText } from '../utils/ablauf/planTexte';
+import { baueEintraege, verteile } from '../utils/ablauf/kalender';
+import { baueBloecke, baueKarte, baueSchritte, naechsterSchritt, offeneSchritte, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
+import { blockText, gruppenText, nebenbeiText, schrittText } from '../utils/ablauf/planTexte';
 
 /** So viele versäumte Schritte stehen auf der Karte, die jüngsten; alle stehen in der Liste */
 const OFFENE_AUF_DER_KARTE = 3;
@@ -24,11 +25,45 @@ function GangBalken({ gang, werkzeug }) {
   );
 }
 
+/** Was am Ende des Blocks für alle steht, wiederholt nicht jede Zeile. */
+const ohneSammelhinweise = (schritt) => ({ ...schritt, klasse: undefined, hinweise: schritt.hinweise.filter(({ art, aufwaermen }) => art !== 'kalt_stellen' || aufwaermen) });
+
+/** Alles, was geschnitten wird, über alle Rezepte: erst Salat, Kräuter und Obst, dann Gemüse, Rohes zuletzt; darunter, was in der Zeit nebenbei anliegt */
+function Schneiden({ schneiden, werkzeug: { t }, zeileFuer }) {
+  const { gruppen, neben, kuehlen, rohes } = schneiden;
+  // Ohne eigene Gruppe steht „eigenes Brett und Messer“ an jedem rohen Schritt
+  const rohesFuerSich = gruppen.some(({ art }) => art === 'roh');
+  return (
+    <>
+      {gruppen.map((gruppe, i) => {
+        const { titel, text } = gruppenText(schneiden, i, t);
+        return (
+          <div key={gruppe.art} className="ablauf-gruppe">
+            {titel && <h5 className="ablauf-gruppe-titel">{titel}</h5>}
+            {text && <p className="ablauf-gruppe-text">{text}</p>}
+            <ol className="ablauf-schritte">
+              {gruppe.schritte.map((schritt) => zeileFuer({ ...ohneSammelhinweise(schritt), klasse: rohesFuerSich ? undefined : schritt.klasse }))}
+            </ol>
+          </div>
+        );
+      })}
+      {kuehlen && <p className="ablauf-gruppe ablauf-gruppe-text">{t(rohes ? 'kuehlenRoh' : 'kuehlen')}</p>}
+      {neben.length > 0 && (
+        <div className="ablauf-gruppe ablauf-gruppe--neben">
+          <h5 className="ablauf-gruppe-titel">{t('nebenbeiDabei')}</h5>
+          <ol className="ablauf-schritte">{neben.map(zeileFuer)}</ol>
+        </div>
+      )}
+    </>
+  );
+}
+
 function Block({ block, werkzeug, klappbar, offen, erledigt, zeileFuer, onUmschalten }) {
   const { t, tagKurz, zeit } = werkzeug;
   const { titel, unterzeile } = blockText(block, werkzeug);
-  const gesamt = block.schritte.length;
-  const fertig = block.schritte.filter(({ kennung }) => erledigt.has(kennung)).length;
+  const istErledigt = ({ kennung }) => erledigt.has(kennung);
+  const gezaehlt = block.schneiden?.aufgaben ?? block.schritte;
+  const fertig = gezaehlt.filter(istErledigt).length;
   const inhaltId = `ablauf-${block.id}`;
   const kopf = (
     <>
@@ -39,7 +74,11 @@ function Block({ block, werkzeug, klappbar, offen, erledigt, zeileFuer, onUmscha
       <span className="ablauf-block-text">
         <span className="ablauf-block-titel">{titel}</span>
         {unterzeile && <span className="ablauf-block-unterzeile">{unterzeile}</span>}
-        {fertig > 0 && <span className="ablauf-block-fortschritt">{fertig === gesamt ? t('allesErledigt') : t('fortschritt', { fertig, gesamt })}</span>}
+        {fertig > 0 && (
+          <span className="ablauf-block-fortschritt">
+            {block.schritte.every(istErledigt) ? t('allesErledigt') : t('fortschritt', { fertig, gesamt: gezaehlt.length })}
+          </span>
+        )}
       </span>
     </>
   );
@@ -53,7 +92,9 @@ function Block({ block, werkzeug, klappbar, offen, erledigt, zeileFuer, onUmscha
           </button>
         ) : <span className="ablauf-block-kopf">{kopf}</span>}
       </h4>
-      {(!klappbar || offen) && <ol id={inhaltId} className="ablauf-schritte">{block.schritte.map((schritt) => zeileFuer(schritt, block))}</ol>}
+      {(!klappbar || offen) && (block.schneiden
+        ? <div id={inhaltId}><Schneiden schneiden={block.schneiden} werkzeug={werkzeug} zeileFuer={(schritt) => zeileFuer(schritt, block)} /></div>
+        : <ol id={inhaltId} className="ablauf-schritte">{block.schritte.map((schritt) => zeileFuer(schritt, block))}</ol>)}
       {block.gaenge.map((gang) => <GangBalken key={gang.id} gang={gang} werkzeug={werkzeug} />)}
     </section>
   );
@@ -77,24 +118,69 @@ function SchrittAufDerKarte({ schritt, jetzt, werkzeug }) {
   );
 }
 
-/** Was jetzt dran ist, darunter, was davor liegen geblieben ist */
-function Karte({ naechster, offene, jetzt, werkzeug, hauptknopf, onErledigt }) {
-  const { t } = werkzeug;
+/** Wenn zwei kochen: der Schritt einer Person, oben dieselbe wie links im Kalender. Wer gerade frei hat, sieht, ab wann es weitergeht. */
+function Platz({ person, laeuft, schritt, tag, werkzeug, onErledigt }) {
+  const { t, uhr } = werkzeug;
+  const { titel, details, hinweise } = schrittText(schritt, werkzeug);
+  return (
+    <div className={`ablauf-platz${laeuft ? '' : ' ablauf-platz--gleich'}`} role="group" aria-label={person === null ? titel : t('platz', { nr: person + 1 })}>
+      {tag && <p className="ablauf-naechstes-tag">{tag}</p>}
+      <div className="ablauf-platz-kopf">
+        <p className="ablauf-naechstes-zeit">
+          {laeuft ? uhr(schritt.von) : t('abZeit', { zeit: uhr(schritt.von) })}
+          {laeuft && <span className="ablauf-naechstes-bis">{t('bis', { zeit: uhr(schritt.bis) })}</span>}
+        </p>
+        {onErledigt && <Button aria-label={t('erledigtWas', { schritt: titel })} onClick={() => onErledigt(schritt)}>{t('erledigt')}</Button>}
+      </div>
+      <p className="ablauf-naechstes-name">{titel}</p>
+      {details.length > 0 && <p className="ablauf-naechstes-details">{details.join(' · ')}</p>}
+      {hinweise.map((hinweis) => <p key={hinweis} className="ablauf-schritt-hinweis">{hinweis}</p>)}
+    </div>
+  );
+}
+
+/** Was jetzt dran ist, je Person ein Schritt, darunter, was nebenbei läuft und was davor liegen geblieben ist */
+function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf, onErledigt }) {
+  const { t, tag } = werkzeug;
   const weitere = offene.length - OFFENE_AUF_DER_KARTE;
+  const [naechster] = plaetze;
+  const jemandDran = plaetze.some(({ laeuft }) => laeuft) || nebenbei.some(({ art }) => art === 'jetzt');
+  const andererTag = naechster && tagVon(naechster.schritt.von) !== (jetzt === null ? 0 : tagVon(jetzt));
   if (!naechster && offene.length === 0) {
     return <section className="ablauf-naechstes"><h3 className="ablauf-naechstes-fertig">{t('allesErledigt')}</h3></section>;
   }
   return (
     <section className="ablauf-naechstes" aria-labelledby="ablauf-naechstes-titel">
-      <h3 id="ablauf-naechstes-titel" className="ablauf-naechstes-label">{t(!naechster ? 'nochOffen' : naechster.laeuft ? 'jetztDran' : 'alsNaechstes')}</h3>
-      {naechster && <SchrittAufDerKarte schritt={naechster.schritt} jetzt={jetzt} werkzeug={werkzeug} />}
-      {naechster && onErledigt && (
+      <h3 id="ablauf-naechstes-titel" className="ablauf-naechstes-label">{t(!naechster ? 'nochOffen' : jemandDran ? 'jetztDran' : 'alsNaechstes')}</h3>
+      {zuZweit && plaetze.map((platz, i) => (
+        <Platz key={platz.person ?? 'alle'} {...platz} tag={i === 0 && andererTag ? tag(tagVon(platz.schritt.von)) : null} werkzeug={werkzeug} onErledigt={onErledigt} />
+      ))}
+      {!zuZweit && naechster && <SchrittAufDerKarte schritt={naechster.schritt} jetzt={jetzt} werkzeug={werkzeug} />}
+      {!zuZweit && naechster && onErledigt && (
         <div className="ablauf-naechstes-knopf">
           <Button variant={hauptknopf ? 'primary' : 'secondary'} fullWidth onClick={() => onErledigt(naechster.schritt)}>{t('erledigt')}</Button>
         </div>
       )}
+      {nebenbei.length > 0 && (
+        <div className="ablauf-naechstes-liste ablauf-nebenbei">
+          <h4 className="ablauf-naechstes-label">{t('nebenbei')}</h4>
+          <ol className="ablauf-schritte">
+            {nebenbei.map((zeile) => (
+              <AblaufSchritt
+                key={zeile.schritt.kennung}
+                schritt={zeile.schritt}
+                um={zeile.um}
+                text={nebenbeiText(zeile, jetzt, werkzeug)}
+                faellig={zeile.art === 'jetzt'}
+                werkzeug={werkzeug}
+                haken={onErledigt && zeile.art !== 'laeuft' ? { an: false, onSchalte: () => onErledigt(zeile.schritt) } : null}
+              />
+            ))}
+          </ol>
+        </div>
+      )}
       {offene.length > 0 && (
-        <div className="ablauf-naechstes-offen">
+        <div className="ablauf-naechstes-liste">
           {naechster && <h4 className="ablauf-naechstes-label">{t('davorOffen')}</h4>}
           <ol className="ablauf-schritte">
             {offene.slice(-OFFENE_AUF_DER_KARTE).map((schritt) => (
@@ -127,10 +213,15 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
   const bloecke = useMemo(() => baueBloecke(plan), [plan]);
   const schritte = useMemo(() => baueSchritte(plan), [plan]);
   const naechster = useMemo(() => naechsterSchritt(schritte, jetzt, erledigt), [schritte, jetzt, erledigt]);
-  const offene = useMemo(
-    () => (darfHaken ? offeneSchritte(schritte, jetzt, erledigt).filter(({ kennung }) => kennung !== naechster?.schritt.kennung) : []),
-    [schritte, jetzt, erledigt, darfHaken, naechster],
-  );
+  const zuZweit = plan.personen === 2;
+  // Dieselbe Verteilung wie im Kalender, samt allem, was dort jemand getauscht hat
+  const personen = useMemo(() => (zuZweit ? verteile(baueEintraege(plan), plan.wer) : null), [zuZweit, plan]);
+  const { plaetze, nebenbei, offene } = useMemo(() => {
+    const versaeumt = darfHaken ? offeneSchritte(schritte, jetzt, erledigt) : [];
+    const karte = baueKarte(schritte, jetzt, erledigt, { personen, offene: versaeumt });
+    const steht = [...karte.plaetze, ...karte.nebenbei].map(({ schritt }) => schritt);
+    return { ...karte, offene: versaeumt.filter((schritt) => !steht.includes(schritt)) };
+  }, [schritte, jetzt, erledigt, darfHaken, personen]);
   const mitHaken = darfHaken || schritte.some(({ kennung }) => erledigt.has(kennung));
   const allesErledigt = schritte.length > 0 && schritte.every(({ kennung }) => erledigt.has(kennung));
   const mitKarte = naechster !== null || offene.length > 0 || allesErledigt;
@@ -147,7 +238,8 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
     const ende = setTimeout(() => setGemeldet(null), MELDUNG_MS);
     return () => clearTimeout(ende);
   }, [gemeldet]);
-  const aufDerKarte = [naechster?.schritt, ...offene].map((schritt) => schritt?.kennung).join();
+  const aufDerKarte = [...plaetze.map(({ schritt }) => schritt), ...nebenbei.filter(({ art }) => art !== 'laeuft').map(({ schritt }) => schritt), ...offene]
+    .map(({ kennung }) => kennung).join();
   const karteRef = useRef({ steht: aufDerKarte, seit: -Infinity });
   useEffect(() => {
     if (karteRef.current.steht !== aufDerKarte) karteRef.current = { steht: aufDerKarte, seit: Date.now() };
@@ -183,29 +275,38 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
 
   const spalten = schmal ? [{ art: 'alle', bloecke }] : verteileAufSpalten(bloecke);
   /** Auf dem Tablet der Tag, wo er wechselt. Steht er schon in der Spalte davor, sagt die mittlere, wozu sie führt. */
-  const ueberschrift = (block, art) => {
+  const ueberschrift = (block, { art, bloecke: [erster] }) => {
     if (schmal || art === 'danach') return null;
     if (block.tag !== bloecke[bloecke.indexOf(block) - 1]?.tag) return werkzeug.tag(block.tag);
-    return art === 'bisErsterGang' ? t(werkzeug.anzahlGaenge === 1 ? 'vorEssen' : 'vorErstemGang') : null;
+    return art === 'bisErsterGang' && block === erster ? t(werkzeug.anzahlGaenge === 1 ? 'vorEssen' : 'vorErstemGang') : null;
   };
   return (
     <>
       <div className={`ablauf-spalten ablauf-spalten--${spalten.length + (mitKarte ? 1 : 0)}`}>
         {mitKarte && (
-          <Karte naechster={naechster} offene={offene} jetzt={jetzt} werkzeug={werkzeug} hauptknopf={hauptknopf} onErledigt={darfHaken ? erledigeAufDerKarte : null} />
+          <Karte
+            plaetze={plaetze}
+            nebenbei={nebenbei}
+            offene={offene}
+            jetzt={jetzt}
+            zuZweit={zuZweit}
+            werkzeug={werkzeug}
+            hauptknopf={hauptknopf}
+            onErledigt={darfHaken ? erledigeAufDerKarte : null}
+          />
         )}
         {spalten.map((spalte) => (
           <div key={spalte.art} className="ablauf-spalte">
             {spalte.art === 'danach' && <h3 className="ablauf-spalte-titel">{t('nachErstemGang')}</h3>}
             {spalte.bloecke.map((block) => {
-              const titel = ueberschrift(block, spalte.art);
+              const titel = ueberschrift(block, spalte);
               return (
                 <div key={block.id} className="ablauf-karte">
                   {titel && <h3 className="ablauf-spalte-titel">{titel}</h3>}
                   <Block
                     block={block}
                     werkzeug={werkzeug}
-                    klappbar={schmal || istVorbei(block)}
+                    klappbar={schmal || istVorbei(block) || block.schritte.every(({ kennung }) => erledigt.has(kennung))}
                     offen={istOffen(block.id)}
                     erledigt={erledigt}
                     zeileFuer={zeileFuer}
