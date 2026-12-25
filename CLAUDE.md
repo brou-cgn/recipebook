@@ -119,6 +119,7 @@ Was den Plan nur angenehmer macht (Ruhe vor dem Gang, Schneiden am Stück, spät
 Den Plan am Menü (`menus/{id}.ablauf`) baut nur `erstellePlan` (`menuePlan.js`), ohne Rezepttitel, und was jemand im Kalender ändert, schreibt nur `aenderePlan`; ändert sich sein Aufbau, steigt `PLAN_VERSION`.
 Was erledigt ist, steht neben dem Plan (`menus/{id}.ablaufHaken`, `haken.js`): Das schreibt nur `saveMenuAblaufHaken`, und ein Haken ändert den Plan nie.
 Was am Vortag liegen darf und was davon schon getan ist, entscheidet nur `vortag.js`; von sich aus kocht der Planer nie am Vortag.
+Welches Rezept sich aus dem Plan im Kochmodus öffnet, an welchem Schritt und mit wie vielen Portionen, sagt nur `kochmodusZiel.js`; der Weg hin und zurück (`useAblaufWeg.js`) ändert weder Plan noch Haken.
 
 ### Vorrat abziehen (Einkaufsliste, „Habe ich immer da“)
 Entscheidungen, PR-Plan und offene Punkte stehen in `docs/vorhaben/vorrat.md`.

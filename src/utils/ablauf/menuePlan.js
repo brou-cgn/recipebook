@@ -22,11 +22,12 @@ import { schluessel } from './schluessel';
  * Aufbau von `menus/{id}.ablauf`. Version 2: Zeilen der Art `aufwaermen` und Griffe mit `aufwaermen: true`. Version 3:
  * Zeilen der Art `ereignis`, dazu `fest`, `ereignisse` und `wer` (eigenes.js), `geloest` und `gang` je Rezept. Version 4:
  * `vortag` (eigenes.js). Eine ältere App wüsste davon nichts und plante alles wieder auf den Tag des Essens. Version 5:
- * `regelStand` und der Hinweis `schneiden`.
+ * `regelStand` und der Hinweis `schneiden`. Version 6: `schritte` je Abschnitt, die Nummern der Rezeptschritte für den Weg in den
+ * Kochmodus (kochmodusZiel.js). In einem älteren Plan, auch in einem, den aenderePlan übernommen hat, fehlen sie.
  */
-export const PLAN_VERSION = 5;
+export const PLAN_VERSION = 6;
 /** Diese Aufbauten zeigt die App an; ein Plan mit anderer Version wird neu gerechnet. */
-const LESBARE_VERSIONEN = [1, 2, 3, 4, PLAN_VERSION];
+const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, PLAN_VERSION];
 /** Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung. */
 const HASH_KENNUNG = 'menueablauf-v1';
 /** Der Nachtlauf zählt sieben Tage zurück (functions/nutzungZaehler.js); älter braucht `rechenTage` nichts. */
@@ -192,9 +193,9 @@ export const profilHash = (ids, profile, optionen) => sha256Hex(
 
 const kompakteZeile = ({ unterbricht, ...zeile }) => (unterbricht ? { ...zeile, zwischendurch: true } : zeile);
 
-const abschnittFelder = ({ kurz = {}, minuten, haende, betreuung, geraet, grad = null, heizart = null }) => ({
+const abschnittFelder = ({ kurz = {}, minuten, haende, betreuung, geraet, grad = null, heizart = null, schritte = [] }) => ({
   kurz: Object.fromEntries(['de', 'en', 'fr'].map((sprache) => [sprache, typeof kurz[sprache] === 'string' ? kurz[sprache] : ''])),
-  minuten, haende, betreuung, geraet, grad, heizart,
+  minuten, haende, betreuung, geraet, grad, heizart, schritte,
 });
 
 /** Wie oft an welchem Berliner Tag gerechnet wurde, samt dieser Rechnung; daraus zählt der Nachtlauf. */

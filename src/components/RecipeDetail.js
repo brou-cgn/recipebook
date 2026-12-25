@@ -52,7 +52,7 @@ import CookingAddRecipeSheet from './CookingAddRecipeSheet';
 import CookingSessionDock from './CookingSessionDock';
 import CookingSessionRail from './CookingSessionRail';
 import CookingSessionCarousel from './CookingSessionCarousel';
-import useTabletOrientation from '../hooks/useTabletOrientation';
+import useTabletOrientation, { useHasCookingMode } from '../hooks/useTabletOrientation';
 import useStepCardFit from '../hooks/useStepCardFit';
 import StepCardScroll from './StepCardScroll';
 import useLandscapeCameraSide from '../hooks/useLandscapeCameraSide';
@@ -126,8 +126,26 @@ function timerDauer(value, unit, t) {
 // Oberes Padding des Sticky-Titels (0.4rem), muss zu .recipe-sticky-title passen
 const STICKY_TITLE_TOP_PADDING_PX = 6.4;
 
-function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPublish, onToggleFavorite, onCreateVersion, currentUser, allRecipes = [], allUsers = [], onHeaderVisibilityChange, onAddToMyRecipes, isAddToMyRecipesLoading, isAddToMyRecipesSuccess, isSharedView, publicGroupId, menuPortionCount, onPortionCountChange, menu = null, onVersionDescribeContinue, versionDescribeHasText = false }) {
-  const [servingMultiplier, setServingMultiplier] = useState(1);
+/** Beim Öffnen die Portionen aus dem Menü, sonst die des Rezepts */
+const multiplierFromMenu = (recipe, menuPortionCount) => (menuPortionCount != null && recipe.portionen ? menuPortionCount / recipe.portionen : 1);
+
+function ZurueckZumAblauf({ onClick }) {
+  const t = useTexte(kochmodusTexte);
+  return (
+    <button type="button" className="cooking-mode-zum-ablauf" onClick={onClick}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      {t('zurueckZumAblauf')}
+    </button>
+  );
+}
+
+/**
+ * Rezeptansicht und Kochmodus. Aus dem Ablauf eines Menüs geöffnet (useAblaufWeg.js, App.js), zeigt sie gleich den Kochmodus:
+ * `startSchritt` ist die Stelle darin (ab 0), `onGestartet` meldet, dass sie offen ist und `startSchritt` nicht mehr gilt; mit
+ * `ausAblauf` steht im Kochmodus „Zurück zum Ablauf“.
+ */
+function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPublish, onToggleFavorite, onCreateVersion, currentUser, allRecipes = [], allUsers = [], onHeaderVisibilityChange, onAddToMyRecipes, isAddToMyRecipesLoading, isAddToMyRecipesSuccess, isSharedView, publicGroupId, menuPortionCount, onPortionCountChange, menu = null, ausAblauf = false, startSchritt = null, onGestartet, onVersionDescribeContinue, versionDescribeHasText = false }) {
+  const [servingMultiplier, setServingMultiplier] = useState(() => multiplierFromMenu(initialRecipe, menuPortionCount));
   const [selectedRecipe, setSelectedRecipe] = useState(initialRecipe);
   // Kategoriebilder für ein Rezept ohne eigenes Bild (rezeptBilder.js)
   const kategorieBilder = useKategorieBilder(selectedRecipe);
@@ -148,7 +166,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [lastOwnCookDateMs, setLastOwnCookDateMs] = useState(undefined);
   const [seasonMatrixEntries, setSeasonMatrixEntries] = useState([]);
-  const [cookingMode, setCookingMode] = useState(false);
+  const [cookingMode, setCookingMode] = useState(startSchritt !== null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= MOBILE_BREAKPOINT);
   const [isTablet, setIsTablet] = useState(
@@ -158,7 +176,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     window.innerHeight <= MOBILE_BREAKPOINT && window.innerWidth > MOBILE_BREAKPOINT
   );
   const [recipeNavigationStack, setRecipeNavigationStack] = useState([]);
-  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [currentStepIndex, setCurrentStepIndex] = useState(startSchritt ?? 0);
   const reducedMotion = usePrefersReducedMotion();
   const [shareUrlCopied, setShareUrlCopied] = useState(false);
   const [shareLoading, setShareLoading] = useState(false);
@@ -292,6 +310,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   // Eine leere Spalte kostete quer 31 bis 43 % der Breite, und mit dem Flag ist ein Rezept allein der Normalfall.
   // Bis zum zweiten läuft der Kochmodus über die volle Breite; das Layout wechselt nur, wenn man selbst ein Rezept
   // dazunimmt oder das letzte herausnimmt (dann nach den 6 s für „Rückgängig“).
+  const hasCookingMode = useHasCookingMode();
   const tabletOrientation = useTabletOrientation();
   const tabletCookingLayout = tabletOrientation !== null && !isMobileLandscape;
   const showCookingCarousel = parallelCookingEnabled && tabletCookingLayout && hasParkedRecipes;
@@ -459,10 +478,11 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     };
   }, []);
 
-  // Auto-activate cooking mode when rotating to mobile landscape, deactivate on rotation back
+  // Auto-activate cooking mode when rotating to mobile landscape, deactivate on rotation back.
+  // Aus dem Ablauf geöffnet, bleibt der Kochmodus beim Zurückdrehen, es sei denn, erst das Drehen hat ihn geöffnet
   useEffect(() => {
     if (isMobileLandscape) {
-      landscapeAutoActivatedRef.current = true;
+      if (!ausAblauf || !cookingMode) landscapeAutoActivatedRef.current = true;
       if (!cookingMode) {
         setCookingMode(true);
         setCurrentStepIndex(0);
@@ -475,7 +495,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
         }
       }
     }
-  }, [isMobileLandscape, cookingMode]); // cookingMode needed to prevent stale closure when user manually activates before rotating
+  }, [isMobileLandscape, cookingMode, ausAblauf]); // cookingMode needed to prevent stale closure when user manually activates before rotating
 
   useEffect(() => {
     const loadFavorites = async () => {
@@ -545,12 +565,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     setSelectedRecipe(initialRecipe);
     setRecipeNavigationStack([]);
     setCarouselIndex(0);
-    // Initialize serving multiplier from menu portion count if provided
-    if (menuPortionCount != null && initialRecipe.portionen) {
-      setServingMultiplier(menuPortionCount / initialRecipe.portionen);
-    } else {
-      setServingMultiplier(1);
-    }
+    setServingMultiplier(multiplierFromMenu(initialRecipe, menuPortionCount));
     // Scroll carousel track back to the first image
     if (carouselTrackRef.current) {
       carouselTrackRef.current.scrollLeft = 0;
@@ -562,9 +577,10 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     }
   }, [initialRecipe]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Kochsitzung: Ein Rezept aus der Sitzung öffnet im Kochmodus, mit seinem Schritt und seinen Portionen
+  // Kochsitzung: Ein Rezept aus der Sitzung öffnet im Kochmodus, mit seinem Schritt und seinen Portionen.
+  // Aus dem Ablauf geöffnet, gelten dessen Schritt und Portionen, auch in der Sitzung
   useEffect(() => {
-    if (!parallelCookingEnabled) return;
+    if (!parallelCookingEnabled || startSchritt !== null) return;
     const state = cookingSession.getCookingState(initialRecipe.id);
     if (!state) return;
     setCookingMode(true);
@@ -751,7 +767,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   // Läuft nur, wenn sich der Schritt in der Sitzung ändert; eigene Änderungen sind dort schon gleich.
   const sessionStepIndex = parallelCookingEnabled ? cookingSession.getCookingState(recipe.id)?.stepIndex : undefined;
   useEffect(() => {
-    if (!cookingMode || sessionStepIndex === undefined || sessionStepIndex === currentStepIndex) return;
+    if (startSchritt !== null || !cookingMode || sessionStepIndex === undefined || sessionStepIndex === currentStepIndex) return;
     setCurrentStepIndex(sessionStepIndex);
   }, [sessionStepIndex]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1653,7 +1669,13 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
 
   // Scroll to current step card. Auch wenn sich auf dem Tablet die Breite der Schrittkarten ändert
   // (gedreht, Karussell kommt dazu oder geht): Die Karte steht danach wieder mittig.
+  // Weich fährt der Kochmodus nur beim Blättern. Beim Öffnen, Drehen und Rezeptwechsel springt er: Stockt die Fahrt durch die
+  // Schritte davor, hält der Scroll-Handler unten einen Zwischenstand für gewischt und bleibt beim falschen Schritt stehen
+  const stepsLayoutRef = useRef(null);
   useEffect(() => {
+    const layout = cookingMode ? [selectedRecipe.id, isMobileLandscape, tabletOrientation, showCookingCarousel].join() : null;
+    const jump = stepsLayoutRef.current !== layout;
+    stepsLayoutRef.current = layout;
     if (!cookingMode || !stepsContainerRef.current) return;
 
     const container = stepsContainerRef.current;
@@ -1661,14 +1683,22 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     const currentCard = cards[currentStepIndex];
 
     if (currentCard && currentCard.scrollIntoView) {
+      const behavior = reducedMotion || jump ? 'auto' : 'smooth';
+      if (jump) container.style.scrollBehavior = 'auto'; // sonst gälte bei 'auto' das weiche Scrollen aus dem CSS
       if (isMobileLandscape) {
         // Vertical carousel in landscape: scroll to the card vertically
-        currentCard.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start', inline: 'nearest' });
+        currentCard.scrollIntoView({ behavior, block: 'start', inline: 'nearest' });
       } else {
-        currentCard.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+        currentCard.scrollIntoView({ behavior, block: 'nearest', inline: 'center' });
       }
+      container.style.scrollBehavior = '';
     }
-  }, [currentStepIndex, cookingMode, isMobileLandscape, reducedMotion, tabletOrientation, showCookingCarousel]);
+  }, [currentStepIndex, cookingMode, isMobileLandscape, reducedMotion, tabletOrientation, showCookingCarousel, selectedRecipe.id]);
+
+  // Die Effekte oben haben `startSchritt` im selben Durchgang gesehen, danach gilt er nicht mehr
+  useEffect(() => {
+    if (startSchritt !== null) onGestartet?.();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Lange Schritte auf dem Tablet: Schrift eine bzw. zwei Stufen kleiner, wenn der Text sonst nicht in die Karte
   // passt (Feinschliff Tablet, Punkt 6). Neu gemessen, wenn sich der Inhalt ändert: Rezept, Zähler, Timer-Knöpfe
@@ -2000,6 +2030,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
         {cookingMode ? (
           // Cooking mode layout
           <>
+            {ausAblauf && !isMobileLandscape && <ZurueckZumAblauf onClick={onBack} />}
             {/* Kochsitzung: Rezeptname, Timer anderer Schritte und Icon-Knopf „Rezept dazunehmen“ (Rollen-Flag
                 parallelKochen, nicht im Handy-Querformat); auf dem Tablet mit Bild und Schritt (Feinschliff Tablet) */}
             {parallelCookingEnabled && !isMobileLandscape && (
@@ -2045,7 +2076,8 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
               {/* Eigener Balken: Hochkant klebt die Kopfzeile „Zutaten für … / Portionen“ oben im Sheet, und unten
                   liegt der Home-Indikator im Innenabstand; der native liefe über beides (Scrollbalken.js) */}
               <Scrollbalken bereichRef={cookingIngredientsRef} />
-              {showCookingRail && <h2 className="cooking-mode-landscape-title">{titel}</h2>}
+              {ausAblauf && isMobileLandscape && <ZurueckZumAblauf onClick={onBack} />}
+              {(showCookingRail || (ausAblauf && isMobileLandscape)) && <h2 className="cooking-mode-landscape-title">{titel}</h2>}
               <div className="section-header" data-scrollbalken-leiste="oben">
                 <h2>{tAnsicht('zutatenFuer')}</h2>
                 {recipe.portionen && (
@@ -2279,7 +2311,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
                   )}
                   {/* Auf dem iPad gibt es sonst keinen Einstieg in den Kochmodus (Desktop-Ansicht ab 769 px Breite, quer wie
                       hochkant); dort nur der Kochmodus-Knopf, Schließen steht in der Kopfzeile */}
-                  {(isMobile || isTablet || isMobileLandscape || tabletCookingLayout) && (
+                  {hasCookingMode && (
                     <div className={`image-overlay-actions${categoryImageSetLoaded ? '' : ' image-overlay-actions--hidden'}`}>
                       <div 
                         className="overlay-cooking-mode-static" 

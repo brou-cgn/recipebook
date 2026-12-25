@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
-import useTabletOrientation, { getTabletOrientation, isTabletLandscape, isTabletPortrait } from './useTabletOrientation';
+import useTabletOrientation, { getTabletOrientation, isTabletLandscape, isTabletPortrait, useHasCookingMode } from './useTabletOrientation';
 
 function setViewport(width, height) {
   Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: width });
@@ -107,5 +107,31 @@ describe('useTabletOrientation', () => {
       jest.advanceTimersByTime(150);
     });
     expect(result.current).toBe('portrait');
+  });
+
+  test.each([
+    ['iPhone hochkant', true, 402, 874, true],
+    ['iPhone quer', true, 874, 402, true],
+    ['iPad hochkant', true, 834, 1194, true],
+    ['iPad quer', true, 1194, 834, true],
+    ['schmales Fenster am Rechner', false, 600, 900, true],
+    ['Rechner mit Maus', false, 1440, 900, false],
+  ])('Kochmodus: %s', (_name, touch, breite, hoehe, erwartet) => {
+    mockPointer(touch);
+    setViewport(breite, hoehe);
+    expect(renderHook(() => useHasCookingMode()).result.current).toBe(erwartet);
+  });
+
+  test('der Einstieg in den Kochmodus folgt dem Fenster am Rechner', () => {
+    jest.useFakeTimers();
+    mockPointer(false);
+    setViewport(1440, 900);
+    const { result } = renderHook(() => useHasCookingMode());
+    setViewport(700, 900);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+      jest.advanceTimersByTime(150);
+    });
+    expect(result.current).toBe(true);
   });
 });

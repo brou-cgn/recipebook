@@ -37,7 +37,9 @@ import { weinIconsAus } from '../utils/weinbegleitung/anzeige';
 import { GangZeit, GangZeitenFestlegen, GangZeitenSheet } from './GangZeiten';
 import MenueAblauf, { MenueAblaufKnopf } from './MenueAblauf';
 import useMenueAblauf from '../hooks/useMenueAblauf';
+import { useHasCookingMode } from '../hooks/useTabletOrientation';
 import { gaengeMitUhrzeit, hatAlleUhrzeiten } from '../utils/ablauf/gangZeiten';
+import { kochmodusZiel } from '../utils/ablauf/kochmodusZiel';
 import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereDatum, formatiereZahl } from '../i18n/format';
 import { STANDARD_SPRACHE } from '../i18n/sprachen';
@@ -82,7 +84,11 @@ const getraenkAusFreigabe = (wein) => ({
 
 const MOBILE_TABLET_BREAKPOINT = 768;
 
-function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPublish, onSelectRecipe, onToggleMenuFavorite, onOpenEvent, currentUser, allUsers, isSharedView }) {
+/**
+ * Menüansicht, auch auf der Freigabe-Seite. Vom Ablauf in den Kochmodus und zurück (useAblaufWeg.js): `onKochmodus` öffnet das Rezept
+ * eines Schritts, `ablaufStand` bringt danach den Ablauf an dieselbe Stelle zurück, mit `onAblaufGeschlossen` endet der Weg.
+ */
+function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPublish, onSelectRecipe, onToggleMenuFavorite, onOpenEvent, onKochmodus = null, ablaufStand = null, onAblaufGeschlossen, currentUser, allUsers, isSharedView }) {
   const [menu, setMenu] = useState(initialMenu);
   // Texte der Festtafel; Gemeinsames mit der Rezeptansicht aus rezeptansicht.js (Mehrsprachigkeit PR 6f)
   const t = useTexte(festtafelTexte);
@@ -128,7 +134,8 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const [portionCounts, setPortionCounts] = useState(menuePortionen);
   const [zeigeGangZeiten, setZeigeGangZeiten] = useState(false);
   const [gangZeitenFehler, setGangZeitenFehler] = useState(null);
-  const [zeigeAblauf, setZeigeAblauf] = useState(false);
+  const [zeigeAblauf, setZeigeAblauf] = useState(Boolean(ablaufStand));
+  const hasCookingMode = useHasCookingMode();
   // „Ablauf planen“ ohne Uhrzeiten fragt erst nach ihnen und plant nach dem Speichern weiter
   const planenNachZeitenRef = useRef(false);
   const [linkedPortionCounts, setLinkedPortionCounts] = useState({});
@@ -612,6 +619,11 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     if (ablauf.plan || planeOderFrageZeiten()) setZeigeAblauf(true);
   };
 
+  const schliesseAblauf = () => {
+    setZeigeAblauf(false);
+    onAblaufGeschlossen?.();
+  };
+
   const schliesseGangZeiten = () => {
     planenNachZeitenRef.current = false;
     setZeigeGangZeiten(false);
@@ -1027,8 +1039,13 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           darfPlanen={darfPlanen}
           schmal={isMobileOrTablet}
           verdeckt={zeigeGangZeiten}
+          stand={ablaufStand}
           onZeiten={() => setZeigeGangZeiten(true)}
-          onClose={() => setZeigeAblauf(false)}
+          onKochmodus={onKochmodus && hasCookingMode ? (schritt, stand) => onKochmodus({
+            ...kochmodusZiel(schritt, { gerichte: menueRezepte, recipes, portionCounts: menueFuerAblauf.portionCounts }),
+            stand,
+          }) : null}
+          onClose={schliesseAblauf}
         />
       )}
       {zeigeGangZeiten && (

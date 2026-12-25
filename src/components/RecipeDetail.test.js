@@ -1001,6 +1001,30 @@ describe('RecipeDetail - Recipe Links', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Pizzateig');
   });
 
+  test('„Zurück zum Ablauf“ verlässt auch ein im Kochmodus geöffnetes verlinktes Rezept gleich in den Ablauf (Abendplaner Paket 10)', () => {
+    const recipe = { id: 'recipe-main', title: 'Hauptrezept', authorId: 'user-1', portionen: 4, ingredients: ['#recipe:recipe-linked:Pizzateig'], steps: ['Step 1', 'Step 2'] };
+    const onBack = jest.fn();
+    render(
+      <RecipeDetail
+        recipe={recipe}
+        allRecipes={[mockLinkedRecipe]}
+        ausAblauf
+        startSchritt={1}
+        onGestartet={() => {}}
+        onBack={onBack}
+        onEdit={() => {}}
+        onDelete={() => {}}
+        currentUser={currentUser}
+      />
+    );
+
+    expect(screen.getByText('Step 2').closest('.step-card')).toHaveClass('active');
+    fireEvent.click(screen.getByRole('button', { name: /Pizzateig/i }));
+    expect(screen.getByText('Mischen').closest('.step-card')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Ablauf' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
   test('opens linked recipe when it is the second ingredient', () => {
     const recipeWithLinkSecond = {
       id: 'recipe-main',

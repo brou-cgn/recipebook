@@ -1756,6 +1756,29 @@ p.recipe-translation-note {
   padding: 0.75rem 1rem 0;
 }
 
+/* „Zurück zum Ablauf“ (Rezept aus dem Ablauf eines Menüs geöffnet): eigene Zeile ganz oben, quer über den Zutaten */
+.cooking-mode-zum-ablauf {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 1rem 0 0.6rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cooking-mode-zum-ablauf:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
 /* Aufbau der Titelzeile (Name, Timer-Chips, auf dem Tablet Bild und Schritt) in CookingModeTitleBar.css,
    der Knopf „Rezept dazunehmen“ hat seine Formatierung in CookingAddRecipeButton.css */
 
@@ -1844,6 +1867,21 @@ p.recipe-translation-note {
   grid-column: 2;
   grid-row: 1;
   padding: calc(var(--cooking-stage-top) + 0.875rem) 1rem 0 1.25rem;
+}
+
+/* „Zurück zum Ablauf“ steht links über „Am Herd“; ohne eigenen Platz im Raster landete der Knopf in einer Zeile darunter */
+.cooking-mode-split .cooking-mode-zum-ablauf {
+  grid-column: 1;
+  grid-row: 1;
+  margin: var(--cooking-stage-top) 0 0 0.75rem;
+}
+
+.cooking-mode-split .cooking-mode-zum-ablauf ~ .cooking-carousel {
+  padding-top: calc(var(--cooking-stage-top) + 44px);
+}
+
+.cooking-mode-split .cooking-mode-zum-ablauf ~ .cooking-carousel .cooking-carousel-heading {
+  min-height: 40px;
 }
 
 .cooking-mode-split .step-dots {
@@ -2145,6 +2183,10 @@ p.recipe-translation-note {
   width: calc(34% + env(safe-area-inset-left, 0px));
   max-width: calc(300px + env(safe-area-inset-left, 0px));
   padding-left: calc(1.25rem + env(safe-area-inset-left, 0px));
+}
+
+.cooking-mode-landscape .cooking-mode-zum-ablauf {
+  margin: -0.5rem 0 0 -0.6rem;
 }
 
 /* Rezeptname über den Zutaten: Ohne Titelzeile wäre im Querformat unklar, welches Rezept vorn ist */

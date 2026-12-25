@@ -36,6 +36,11 @@
   outline: none;
 }
 
+/* Zurück aus dem Kochmodus steht alles gleich wieder da, wo es stand */
+.menue-ablauf--zurueck {
+  animation: none;
+}
+
 .menue-ablauf--closing {
   pointer-events: none;
   animation: menue-ablauf-aus 0.25s ease-in both;
@@ -295,8 +300,15 @@ button.menue-ablauf-zeit:focus-visible {
   font-size: 1rem;
 }
 
-.ablauf-naechstes-knopf {
+.ablauf-naechstes-knoepfe {
+  display: grid;
+  gap: 0.6rem;
   margin-top: 1rem;
+}
+
+.ablauf-naechstes-knoepfe:empty,
+.ablauf-platz-knoepfe:empty {
+  display: none;
 }
 
 .ablauf-naechstes-fertig {
@@ -305,7 +317,7 @@ button.menue-ablauf-zeit:focus-visible {
   font-size: 1.15rem;
 }
 
-/* Zu zweit: ein Platz je Person, der Knopf rechts neben der Uhrzeit. Wer gerade frei hat, steht leiser da */
+/* Zu zweit: ein Platz je Person, die Knöpfe rechts neben der Uhrzeit. Wer gerade frei hat, steht leiser da */
 .ablauf-platz {
   margin-top: 0.6rem;
 }
@@ -316,17 +328,39 @@ button.menue-ablauf-zeit:focus-visible {
   border-top: 1px solid var(--color-progress-border);
 }
 
+/* Passt beides nicht nebeneinander (Französisch auf dem iPad quer), rücken die Knöpfe in die nächste Zeile */
 .ablauf-platz-kopf {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0.5rem;
+}
+
+.ablauf-platz-kopf .ablauf-naechstes-zeit {
+  flex: 1 1 auto;
+  width: min-content;
+}
+
+.ablauf-platz-knoepfe {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
 }
 
 .ablauf-platz-kopf .ui-button {
   flex: none;
   min-height: 44px;
   padding: 0 1rem;
+}
+
+.ablauf-platz-kopf .ablauf-platz-topf {
+  width: 44px;
+  padding: 0;
+}
+
+.ablauf-platz-kopf .ablauf-platz-topf svg {
+  width: 21px;
+  height: 21px;
 }
 
 .ablauf-platz .ablauf-naechstes-zeit {
@@ -523,9 +557,11 @@ button.ablauf-block-kopf:focus-visible {
   margin: 0;
   padding: 0 1rem 0.35rem;
   list-style: none;
+  container-type: inline-size;
 }
 
 .ablauf-schritt {
+  position: relative;
   border-top: 1px solid var(--color-border-subtle);
 }
 
@@ -604,6 +640,65 @@ label.ablauf-schritt-zeile:has(input:disabled) {
 .ablauf-schritt .ablauf-schritt-dauer {
   flex: none;
   font-weight: 400;
+}
+
+/* Mit Topf (öffnet das Rezept im Kochmodus) steht die Dauer rechts darüber. Der Text fließt um beide herum und nutzt darunter die
+   ganze Breite; der Topf selbst liegt neben dem Label (AblaufSchritt.js), im Text ist nur sein Platz */
+.ablauf-schritt .ablauf-schritt-dauer--rechts,
+.ablauf-schritt-topf-platz {
+  float: right;
+  clear: right;
+}
+
+.ablauf-schritt .ablauf-schritt-dauer--rechts {
+  margin-left: 0.75rem;
+  line-height: 1.5;
+}
+
+.ablauf-schritt-topf-platz {
+  width: 28px;
+  height: 20px;
+  margin-left: 0.6rem;
+}
+
+.ablauf-schritt .ablauf-schritt-dauer--rechts ~ .ablauf-schritt-titel,
+.ablauf-schritt .ablauf-schritt-topf-platz ~ .ablauf-schritt-titel {
+  display: block;
+}
+
+.ablauf-schritt .ablauf-schritt-topf {
+  position: absolute;
+  top: 6px;
+  right: -4px;
+}
+
+.ablauf-schritt:has(.ablauf-schritt-dauer--rechts) .ablauf-schritt-topf {
+  top: 29px;
+}
+
+.ablauf-schritt .ablauf-schritt-topf svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ablauf-schritt .ablauf-schritt-dauer--unten {
+  display: none;
+  color: inherit;
+}
+
+/* Schmale Spalten (iPad quer): Neben dem Titel ist nur für den Topf Platz, die Dauer steht vor den Details */
+@container (max-width: 300px) {
+  .ablauf-schritt .ablauf-schritt-dauer--rechts {
+    display: none;
+  }
+
+  .ablauf-schritt .ablauf-schritt-dauer--unten {
+    display: inline;
+  }
+
+  .ablauf-schritt:has(.ablauf-schritt-dauer--rechts) .ablauf-schritt-topf {
+    top: 6px;
+  }
 }
 
 /* Erledigt: durchgestrichen und leiser. Hinweise wie „in den Kühlschrank“ bleiben lesbar */

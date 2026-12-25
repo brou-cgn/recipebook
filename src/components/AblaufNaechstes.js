@@ -3,6 +3,7 @@ import AblaufSchritt from './AblaufSchritt';
 import Button from './Button';
 import UndoSnackbar from './UndoSnackbar';
 import ChevronRightIcon from './icons/ChevronRightIcon';
+import TopfIcon from './icons/TopfIcon';
 import { baueEintraege, verteile } from '../utils/ablauf/kalender';
 import { baueBloecke, baueKarte, baueSchritte, naechsterSchritt, offeneSchritte, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
 import { blockText, gruppenText, nebenbeiText, schrittText } from '../utils/ablauf/planTexte';
@@ -118,8 +119,26 @@ function SchrittAufDerKarte({ schritt, jetzt, werkzeug }) {
   );
 }
 
+/** Öffnet das Rezept des Schritts im Kochmodus; zu zweit nur als Topf, sonst stünden vier Knöpfe auf der Karte. */
+function KochmodusKnopf({ schritt, werkzeug, nurSymbol = false, onKochmodus }) {
+  const { t, titelVon } = werkzeug;
+  if (!onKochmodus || !titelVon(schritt.gericht)) return null;
+  return (
+    <Button
+      icon={<TopfIcon />}
+      fullWidth={!nurSymbol}
+      className={nurSymbol ? 'ablauf-platz-topf' : ''}
+      title={nurSymbol ? t('kochmodus') : undefined}
+      aria-label={t('kochmodusWas', { schritt: schrittText(schritt, werkzeug).titel })}
+      onClick={() => onKochmodus(schritt)}
+    >
+      {!nurSymbol && t('kochmodus')}
+    </Button>
+  );
+}
+
 /** Wenn zwei kochen: der Schritt einer Person, oben dieselbe wie links im Kalender. Wer gerade frei hat, sieht, ab wann es weitergeht. */
-function Platz({ person, laeuft, schritt, tag, werkzeug, onErledigt }) {
+function Platz({ person, laeuft, schritt, tag, werkzeug, onErledigt, onKochmodus }) {
   const { t, uhr } = werkzeug;
   const { titel, details, hinweise } = schrittText(schritt, werkzeug);
   return (
@@ -130,7 +149,10 @@ function Platz({ person, laeuft, schritt, tag, werkzeug, onErledigt }) {
           {laeuft ? uhr(schritt.von) : t('abZeit', { zeit: uhr(schritt.von) })}
           {laeuft && <span className="ablauf-naechstes-bis">{t('bis', { zeit: uhr(schritt.bis) })}</span>}
         </p>
-        {onErledigt && <Button aria-label={t('erledigtWas', { schritt: titel })} onClick={() => onErledigt(schritt)}>{t('erledigt')}</Button>}
+        <div className="ablauf-platz-knoepfe">
+          <KochmodusKnopf nurSymbol schritt={schritt} werkzeug={werkzeug} onKochmodus={onKochmodus} />
+          {onErledigt && <Button aria-label={t('erledigtWas', { schritt: titel })} onClick={() => onErledigt(schritt)}>{t('erledigt')}</Button>}
+        </div>
       </div>
       <p className="ablauf-naechstes-name">{titel}</p>
       {details.length > 0 && <p className="ablauf-naechstes-details">{details.join(' · ')}</p>}
@@ -140,7 +162,7 @@ function Platz({ person, laeuft, schritt, tag, werkzeug, onErledigt }) {
 }
 
 /** Was jetzt dran ist, je Person ein Schritt, darunter, was nebenbei läuft und was davor liegen geblieben ist */
-function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf, onErledigt }) {
+function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf, onErledigt, onKochmodus }) {
   const { t, tag } = werkzeug;
   const weitere = offene.length - OFFENE_AUF_DER_KARTE;
   const [naechster] = plaetze;
@@ -153,12 +175,22 @@ function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf
     <section className="ablauf-naechstes" aria-labelledby="ablauf-naechstes-titel">
       <h3 id="ablauf-naechstes-titel" className="ablauf-naechstes-label">{t(!naechster ? 'nochOffen' : jemandDran ? 'jetztDran' : 'alsNaechstes')}</h3>
       {zuZweit && plaetze.map((platz, i) => (
-        <Platz key={platz.person ?? 'alle'} {...platz} tag={i === 0 && andererTag ? tag(tagVon(platz.schritt.von)) : null} werkzeug={werkzeug} onErledigt={onErledigt} />
+        <Platz
+          key={platz.person ?? 'alle'}
+          {...platz}
+          tag={i === 0 && andererTag ? tag(tagVon(platz.schritt.von)) : null}
+          werkzeug={werkzeug}
+          onErledigt={onErledigt}
+          onKochmodus={onKochmodus}
+        />
       ))}
       {!zuZweit && naechster && <SchrittAufDerKarte schritt={naechster.schritt} jetzt={jetzt} werkzeug={werkzeug} />}
-      {!zuZweit && naechster && onErledigt && (
-        <div className="ablauf-naechstes-knopf">
-          <Button variant={hauptknopf ? 'primary' : 'secondary'} fullWidth onClick={() => onErledigt(naechster.schritt)}>{t('erledigt')}</Button>
+      {!zuZweit && naechster && (
+        <div className="ablauf-naechstes-knoepfe">
+          <KochmodusKnopf schritt={naechster.schritt} werkzeug={werkzeug} onKochmodus={onKochmodus} />
+          {onErledigt && (
+            <Button variant={hauptknopf ? 'primary' : 'secondary'} fullWidth onClick={() => onErledigt(naechster.schritt)}>{t('erledigt')}</Button>
+          )}
         </div>
       )}
       {nebenbei.length > 0 && (
@@ -174,6 +206,7 @@ function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf
                 faellig={zeile.art === 'jetzt'}
                 werkzeug={werkzeug}
                 haken={onErledigt && zeile.art !== 'laeuft' ? { an: false, onSchalte: () => onErledigt(zeile.schritt) } : null}
+                onKochmodus={onKochmodus}
               />
             ))}
           </ol>
@@ -184,7 +217,13 @@ function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf
           {naechster && <h4 className="ablauf-naechstes-label">{t('davorOffen')}</h4>}
           <ol className="ablauf-schritte">
             {offene.slice(-OFFENE_AUF_DER_KARTE).map((schritt) => (
-              <AblaufSchritt key={schritt.kennung} schritt={schritt} werkzeug={werkzeug} haken={{ an: false, onSchalte: () => onErledigt(schritt) }} />
+              <AblaufSchritt
+                key={schritt.kennung}
+                schritt={schritt}
+                werkzeug={werkzeug}
+                haken={{ an: false, onSchalte: () => onErledigt(schritt) }}
+                onKochmodus={onKochmodus}
+              />
             ))}
           </ol>
           {weitere > 0 && <p className="ablauf-naechstes-weitere">{t('weitereOffen', { anzahl: weitere })}</p>}
@@ -196,7 +235,8 @@ function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf
 
 /**
  * Ansicht „Als Nächstes“ im Ablauf (Abendplaner, Entwurf B, Tracker docs/vorhaben/abendplaner.md): oben die Karte mit dem, was jetzt
- * dran ist, darunter alle Schritte in Blöcken. Jeder Schritt lässt sich abhaken; Aussehen in MenueAblauf.css.
+ * dran ist, darunter alle Schritte in Blöcken. Jeder Schritt lässt sich abhaken und sein Rezept im Kochmodus öffnen; Aussehen in
+ * MenueAblauf.css.
  *
  * @param {object} props
  * @param {object} props.plan - `menus/{id}.ablauf`
@@ -207,8 +247,11 @@ function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf
  * @param {boolean} props.darfHaken - sonst sind Haken nur zu sehen
  * @param {boolean} props.hauptknopf - darf „Erledigt“ der eine Haupt-Knopf des Bildschirms sein?
  * @param {{current: HTMLElement}} props.rolleRef - der Bereich, in dem die Ansicht scrollt
+ * @param {object|null} [props.stand] - wie die Ansicht vor dem Weg in den Kochmodus stand, aus `onKochmodus`
+ * @param {function(object, object): void} [props.onKochmodus] - öffnet das Rezept des Schritts, mit dem Stand für den Rückweg:
+ *   `umgeschaltet` und `scrollTop`, bei einer Zeile der Liste auch `kennung` und `oben`, wo sie auf dem Bildschirm stand
  */
-export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: { erledigt, setze, fehler }, darfHaken, hauptknopf, rolleRef }) {
+export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: { erledigt, setze, fehler }, darfHaken, hauptknopf, rolleRef, stand = null, onKochmodus = null }) {
   const { t } = werkzeug;
   const bloecke = useMemo(() => baueBloecke(plan), [plan]);
   const schritte = useMemo(() => baueSchritte(plan), [plan]);
@@ -226,7 +269,7 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
   const allesErledigt = schritte.length > 0 && schritte.every(({ kennung }) => erledigt.has(kennung));
   const mitKarte = naechster !== null || offene.length > 0 || allesErledigt;
 
-  const [umgeschaltet, setUmgeschaltet] = useState({});
+  const [umgeschaltet, setUmgeschaltet] = useState(stand?.umgeschaltet ?? {});
   const dran = bloecke.find((block) => block.schritte.some(({ kennung }) => kennung === naechster?.schritt.kennung))?.id;
   const istOffen = (id) => umgeschaltet[id] ?? id === dran;
   /** Was an einem früheren Tag getan wurde, steht heute nicht mehr im Weg. */
@@ -257,11 +300,17 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
     ankerRef.current = null;
     if (anker?.zeile.isConnected) rolleRef.current.scrollTop += anker.zeile.getBoundingClientRect().top - anker.oben;
   });
+  const oeffneKochmodus = onKochmodus && ((schritt, stelle) => onKochmodus(schritt, { umgeschaltet, scrollTop: rolleRef.current.scrollTop, ...stelle }));
   const zeileFuer = (schritt, block) => (
     <AblaufSchritt
       key={schritt.id}
       schritt={schritt}
       werkzeug={werkzeug}
+      onKochmodus={oeffneKochmodus && ((_, topf) => oeffneKochmodus(schritt, {
+        umgeschaltet: { ...umgeschaltet, [block.id]: true }, // beim Zurückkommen ist vielleicht schon ein anderer Block dran
+        kennung: schritt.kennung,
+        oben: topf.closest('li').getBoundingClientRect().top,
+      }))}
       haken={mitHaken ? {
         an: erledigt.has(schritt.kennung),
         onSchalte: darfHaken ? (an, zeile) => {
@@ -293,6 +342,7 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
             werkzeug={werkzeug}
             hauptknopf={hauptknopf}
             onErledigt={darfHaken ? erledigeAufDerKarte : null}
+            onKochmodus={oeffneKochmodus && ((schritt) => oeffneKochmodus(schritt))}
           />
         )}
         {spalten.map((spalte) => (
