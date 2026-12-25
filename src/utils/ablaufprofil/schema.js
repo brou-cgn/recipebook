@@ -19,9 +19,10 @@ export const QUELLEN = ['rezept', 'geschaetzt'];
 /**
  * Wie lange das Ergebnis eines Abschnitts warten darf, als Stufe statt in Minuten (Feld `stufe`, seit dem 22.12.2026; an
  * älteren Abläufen trägt es ergaenzeAblaufStufen nach). Die Minuten stehen in den Regeln des Planers (src/utils/ablauf/regeln.js), damit sie sich ändern lassen,
- * ohne neu zu schätzen. Fehlt das Feld, gelten `wartetHoechstens` und `vorab` wie bisher.
+ * ohne neu zu schätzen. Fehlt das Feld, gelten `wartetHoechstens` und `vorab` wie bisher. `bereit` (Salat ohne Dressing) gibt es
+ * seit dem 25.12.2026; ältere App-Versionen kennen die Stufe nicht und nehmen ebenfalls `wartetHoechstens`.
  */
-export const STUFEN = ['sofort', 'kurz', 'kuehl', 'vortag', 'haltbar'];
+export const STUFEN = ['sofort', 'kurz', 'bereit', 'kuehl', 'vortag', 'haltbar'];
 
 export const MINUTEN_MIN = 1;
 export const MINUTEN_MAX = 2880;

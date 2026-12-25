@@ -15,7 +15,7 @@ const AUFSTEHEN_PAUSE_MINUTEN = 5;
 export const tagVon = (minuten) => Math.floor(minuten / TAG);
 
 // Hinweise zum Ergebnis eines Abschnitts gehören an seinen letzten Schritt, alle anderen an den ersten.
-const AM_ENDE = ['warten', 'kalt_stellen'];
+const AM_ENDE = ['warten', 'kalt_stellen', 'abdecken'];
 
 /** Aufwärmen steht als eigener Schritt auf dem Herd, egal wo der Abschnitt selbst entstand. */
 const AUF_DEM_HERD = { haende: false, betreuung: 'keine', geraet: 'herd', grad: null, heizart: null };

@@ -42,11 +42,12 @@ const EMPFINDLICH = ['gefluegel', 'hackfleisch', 'fisch', 'ei', 'sahne', 'fleisc
 const KI_GRUPPEN = EMPFINDLICH.filter((gruppe) => gruppe !== 'raeucherfisch');
 const QUELLEN = ['rezept', 'geschaetzt'];
 // Wie lange das Ergebnis eines Abschnitts warten darf, vom Kürzesten zum Längsten. Die Minuten stehen beim Planer
-// (stufenMinuten in src/utils/ablauf/regeln.js) und lassen sich ändern, ohne neu zu schätzen.
-const STUFEN = ['sofort', 'kurz', 'kuehl', 'vortag', 'haltbar'];
+// (stufenMinuten in src/utils/ablauf/regeln.js) und lassen sich ändern, ohne neu zu schätzen. `bereit` (seit 25.12.2026):
+// kalt angerichtet und trocken, etwa Salat ohne Dressing; steht abgedeckt bei Raumtemperatur.
+const STUFEN = ['sofort', 'kurz', 'bereit', 'kuehl', 'vortag', 'haltbar'];
 // App-Versionen von vor den Stufen lesen `wartetHoechstens` und `vorab`. Vorsichtig übersetzt, denn sie sagen bei
 // Wartezeiten nie „kalt stellen“: höchstens 120 Minuten wie UNGEKUEHLT, nur was sich vorkochen lässt, ist `vorab`.
-const WARTEN_JE_STUFE = {sofort: 5, kurz: 20, kuehl: 60, vortag: 120, haltbar: 120};
+const WARTEN_JE_STUFE = {sofort: 5, kurz: 20, bereit: 90, kuehl: 60, vortag: 120, haltbar: 120};
 const VORAB_STUFEN = ['vortag', 'haltbar'];
 
 // Was nach einem Abschnitt daliegt. Die KI wählt nur diese Art, die Stufe dazu setzt der Code (setzeStufen). Gemessen am
@@ -531,6 +532,20 @@ function hoechsteStufen(abschnitte, textNachNr) {
 }
 
 /**
+ * `bereit` steht ohne Kühlschrank auf dem Tisch. Das gilt nur für Kaltes, in dem nichts Empfindliches steckt, auch nicht aus einem
+ * früheren Abschnitt. Alles andere darf nicht länger warten als vor dieser Stufe (`kurz`).
+ * @param {{id: string, nach: string[]}} abschnitt
+ * @param {Array<object>} abschnitte
+ * @param {Object<string, boolean>} erhitzt - erhitzteAbschnitte
+ * @return {boolean}
+ */
+function darfBereitStehen(abschnitt, abschnitte, erhitzt) {
+  const davor = vorgaengerIds([abschnitt], abschnitte);
+  return !erhitzt[abschnitt.id] &&
+    !abschnitte.some(({id, empfindlich}) => empfindlich.length > 0 && (id === abschnitt.id || davor.has(id)));
+}
+
+/**
  * Kommt das Ergebnis eines Abschnitts später noch auf Herd, Ofen, Grill oder in den Pizzaofen?
  * @param {string} id
  * @param {Array<object>} abschnitte
@@ -839,6 +854,7 @@ function pruefeAbschnitt(roh, anzahlSchritte, rezeptNach, gespeichert) {
   const mitStufe = gespeichert && roh.stufe !== undefined;
   if (mitStufe && !STUFEN.includes(roh.stufe)) return verworfen('stufe');
   if (mitStufe && typeof roh.heissWeiter !== 'boolean') return verworfen('heiss_weiter');
+  if (gespeichert && ![undefined, true, false].includes(roh.schneiden)) return verworfen('schneiden');
   if (gespeichert && (!Number.isInteger(roh.wartetHoechstens) || roh.wartetHoechstens < 0)) return verworfen('warten');
   if (gespeichert && typeof roh.vorab !== 'boolean') return verworfen('vorab');
 
@@ -872,6 +888,8 @@ function pruefeAbschnitt(roh, anzahlSchritte, rezeptNach, gespeichert) {
       rezepte: [...new Set(roh.rezepte.map((eintrag) => rezeptNach.get(eintrag)))],
       ...(gespeichert ? {} : {art: roh.art, heissServiert: roh.heissServiert}), // macht setzeStufen zur Stufe
       ...(mitStufe ? {stufe: roh.stufe, heissWeiter: roh.heissWeiter} : {}),
+      // Schneidearbeit; ältere Abschnitte sagen dazu nichts, und ohne Hände schneidet niemand.
+      ...(gespeichert && roh.schneiden !== undefined ? {schneiden: roh.haende && roh.schneiden} : {}),
       // Länger als WARTEN_MAX rechnet der Planer nicht. Bei einer neuen Antwort folgt beides aus der Stufe, sobald
       // feststeht, ob der Code sie senkt (pruefeAblaufprofil).
       ...(gespeichert ? {wartetHoechstens: Math.min(roh.wartetHoechstens, WARTEN_MAX), vorab: roh.vorab} : {}),
@@ -983,7 +1001,7 @@ function geraetErstZumGaren(abschnitte) {
  *   Ofen, beim ausgeschalteten Ofen (grad null, ohne Hände) keine.
  * - „quelle: rezept“ nur, wenn die Minuten in einem der Schritte stehen, sonst „geschaetzt“.
  * - `stufe` und `heissWeiter` bei einer neuen Antwort aus der Art des Ergebnisses (setzeStufen); die Stufe höchstens so
- *   lang, wie hoechsteStufen erlaubt, `heissWeiter` nur bei Erhitztem.
+ *   lang, wie hoechsteStufen und darfBereitStehen erlauben, `heissWeiter` nur bei Erhitztem.
  * - wartetHoechstens und vorab: bei einer neuen Antwort aus der Stufe (WARTEN_JE_STUFE), immer höchstens bis zur
  *   Sicherheitsgrenze (sicherheitsGrenzen).
  * - `empfindlich`: geräucherter Fisch statt Fisch, Fleisch bei verlinkten Rezepten damit (gruppenMitCode).
@@ -1053,8 +1071,9 @@ function pruefeAblaufprofil(antwort, rezept, {gespeichert = false} = {}) {
   return {
     abschnitte: (gespeichert ? abschnitte : setzeStufen(abschnitte)).map((abschnitt) => {
       const grenze = grenzen[abschnitt.id];
-      const stufe = abschnitt.stufe && kuerzereStufe(abschnitt.stufe, hoechste[abschnitt.id]);
-      const warten = gespeichert ? abschnitt.wartetHoechstens : WARTEN_JE_STUFE[stufe];
+      const nurKurz = abschnitt.stufe === 'bereit' && !darfBereitStehen(abschnitt, abschnitte, erhitzt);
+      const stufe = abschnitt.stufe && kuerzereStufe(abschnitt.stufe, nurKurz ? 'kurz' : hoechste[abschnitt.id]);
+      const warten = gespeichert && !nurKurz ? abschnitt.wartetHoechstens : WARTEN_JE_STUFE[stufe];
       const imRezept = abschnitt.quelle === 'rezept' &&
         minutenStehenImRezept(abschnitt.minuten, abschnitt.schritte.map((nr) => textNachNr.get(nr)));
       return {

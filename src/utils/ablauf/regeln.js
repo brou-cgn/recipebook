@@ -41,10 +41,12 @@ export const STANDARD_REGELN = {
   vorherMinuten: 36 * 60,
   vorherRohMinuten: 24 * 60,
   // Wartestufen: Die KI wählt je Abschnitt eine Stufe (`stufe` im Profil), die Minuten stehen nur hier. `sofort` und
-  // `kurz` dürfen `warteToleranzMinuten` überziehen, die anderen nie. Was länger als `kurz` steht, gilt als kalt.
+  // `kurz` dürfen `warteToleranzMinuten` überziehen, die anderen nie. Was länger als `kurz` steht, gehört in den Kühlschrank,
+  // außer `bereit` und `haltbar`.
   stufenMinuten: {
     sofort: 5, // Gegrilltes, Knuspriges, fertig Angerichtetes
     kurz: 20, // zugedeckt Warmes
+    bereit: 90, // Salat ohne Dressing, abgedeckt bei Raumtemperatur; Küchenwert, keine amtliche Grenze
     kuehl: 12 * 60, // geschnittenes Gemüse, Rohes, das noch gegart wird
     vortag: 36 * 60, // Suppe, Fond, Creme; mit Rohem nur `vorherRohMinuten`
     haltbar: 48 * 60, // Karamell, Sirup, Nüsse
@@ -100,6 +102,9 @@ export const stufeVon = ({ stufe }) => (STUFEN.includes(stufe) ? stufe : null);
 /** Wartet das Ergebnis im Kühlschrank? Haltbares steht bei Raumtemperatur, außer es steckt Empfindliches darin. */
 export const wartetGekuehlt = (abschnitt) => ['kuehl', 'vortag'].includes(stufeVon(abschnitt))
   || (stufeVon(abschnitt) === 'haltbar' && abschnitt.empfindlich?.length > 0);
+
+/** Arbeit mit Messer, Schäler, Reibe oder Presse, laut Profil (`schneiden`); ältere Profile sagen dazu nichts. */
+export const istSchneiden = ({ haende, schneiden }) => haende === true && schneiden === true;
 
 /** Lässt sich das vorbereiten, ohne dass es dem Essen schadet? */
 export const istVorarbeit = (abschnitt) => ['kuehl', 'vortag', 'haltbar'].includes(stufeVon(abschnitt));

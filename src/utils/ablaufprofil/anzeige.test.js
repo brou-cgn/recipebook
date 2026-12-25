@@ -79,6 +79,8 @@ describe('minutenAusEingabe', () => {
 describe('Texte eines Abschnitts', () => {
   it('beschreibt Hände und Betreuung', () => {
     expect(artText({ haende: true, betreuung: 'dauernd' }, t)).toBe('Mit den Händen');
+    expect(artText({ haende: true, betreuung: 'dauernd', schneiden: false }, t)).toBe('Mit den Händen');
+    expect(artText({ haende: true, betreuung: 'dauernd', schneiden: true }, t)).toBe('Schneidearbeit');
     expect(artText({ haende: false, betreuung: 'dauernd' }, t)).toBe('Nicht verlassen');
     expect(artText({ haende: false, betreuung: 'ab_und_zu' }, t)).toBe('Ab und zu nachsehen');
     expect(artText({ haende: false, betreuung: 'keine' }, t)).toBe('Läuft allein');

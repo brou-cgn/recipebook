@@ -500,6 +500,20 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
 
   const mitStufen = (abschnitte) => abschnitte.map((a, i) => ({ ...a, stufe: ['kuehl', 'vortag', 'vortag'][i], heissWeiter: i === 2, empfindlich: i === 0 ? ['fleisch'] : [] }));
 
+  it('zeigt Schneidearbeit im Ablauf und in der Diagnose, dort auch die Stufe „bereit“', async () => {
+    const abschnitte = mitStufen(ABSCHNITTE).map((a) => ({ ...a, schneiden: a.id === 'a1', ...(a.id === 'a3' ? { stufe: 'bereit', heissWeiter: false } : {}) }));
+    ladeAblaufprofil.mockResolvedValue({ ki: ki({ abschnitte }) });
+    zeigeAdmin();
+    await oeffne();
+    const liste = await screen.findByRole('list', { name: 'Abschnitte' });
+    expect(within(liste).getAllByText(/Schneidearbeit|Mit den Händen|Ab und zu/).map((zeile) => zeile.textContent)).toEqual([
+      'Schritt 1 · Schneidearbeit', 'Schritt 2 · Ab und zu nachsehen · Herd', 'Schritt 3 · Mit den Händen · Herd',
+    ]);
+    fireEvent.click(within(diagnose()).getByRole('button', { name: 'Diagnose (nur Admins)' }));
+    expect(diagnose()).toHaveTextContent('a1 Rotkohl hobelnkühl · Schneiden · Fleisch');
+    expect(diagnose()).toHaveTextContent('a3 Kirschen unterhebenbereit');
+  });
+
   it('„Stufen ergänzen“ zeigt die Wartestufen und lässt Minuten und Bestätigung stehen', async () => {
     const eigene = ABSCHNITTE.map((a) => (a.id === 'a1' ? { ...a, minuten: 25 } : a));
     const autor = { abschnitte: eigene, inputHash: hash, portionenBasis: 6, schemaVersion: SCHEMA_VERSION, bestaetigtVon: 'u1', bestaetigtAm: 1 };

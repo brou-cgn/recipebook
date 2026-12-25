@@ -292,6 +292,7 @@ function baueHinweise(modell, regeln, { zeiten, folie }) {
     else if (s.stufe) {
       // Was im Kühlschrank steht, bleibt dort, bis es jemand braucht.
       if (s.gekuehlt && s.geraet !== 'kuehlschrank' && gewartet > s.kaltAb) hinweise.push({ art: 'kalt_stellen', ...wer(s), minuten: gewartet });
+      if (s.stufe === 'bereit' && gewartet > regeln.stufenMinuten.kurz) hinweise.push({ art: 'abdecken', ...wer(s), minuten: gewartet });
     } else if (gewartet > s.wartenProfil) {
       // Kommt es direkt vom Herd oder aus dem Ofen auf den Tisch, fehlt im Profil das Aufwärmen.
       const aufwaermen = s.serviert !== null && HEISSE_GERAETE.includes(s.geraet);

@@ -353,6 +353,19 @@ describe('Texte', () => {
     expect(ende).toMatchObject({ titel: 'Vom Herd nehmen', details: ['aus „Suppe rösten“', 'Kürbissuppe'], hinweise: [] });
   });
 
+  it('„abdecken“ steht beim Anrichten, nicht beim Servieren', () => {
+    const plan = planVon([{
+      id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [
+        { id: 'salat', portionen: 4, portionenBasis: 4, abschnitte: [ab('a1', 'Salat anrichten', 10, 'hand', [], 5, { stufe: 'bereit' })] },
+        { id: 'braten', portionen: 4, portionenBasis: 4, abschnitte: [ab('b1', 'Braten vorbereiten', 60, 'hand', [], 5)] },
+      ],
+    }, { id: 'd', art: 'dessert', beginn: uhr('21:00'), gerichte: [] }], ['Hauptspeise', 'Dessert']);
+    const [anrichten] = schrittMit('Salat anrichten', plan);
+    expect(schrittText(anrichten, werkzeug('de', { salat: 'Feldsalat' }))).toMatchObject({
+      titel: 'Salat anrichten', details: ['Feldsalat'], hinweise: [expect.stringMatching(/^Danach .* abgedeckt stehen lassen\.$/)],
+    });
+  });
+
   it('ohne lesbares Rezept steht der Schritt da, nur ohne Titel des Rezepts', () => {
     const [hacken] = schrittMit('Schalotten und Knoblauch hacken');
     expect(schrittText(hacken, werkzeug('de', {})).details).toEqual([]);
@@ -380,6 +393,7 @@ describe('Texte', () => {
       { art: 'warten', minuten: 30, profil: 0 },
       { art: 'kalt_stellen', minuten: 300, aufwaermen: true },
       { art: 'kalt_stellen', minuten: 300, aufwaermen: false },
+      { art: 'abdecken', minuten: 60 },
       { art: 'betreuung_am_tisch', von: 1170, bis: 1190 },
       { art: 'verlinktes_rezept', rezept: 'fond', bis: 1000 },
       { art: 'vorarbeit_fertig', bis: 1110 },

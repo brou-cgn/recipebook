@@ -63,13 +63,13 @@ export function minutenAusEingabe(eingabe) {
 }
 
 /**
- * Was der Abschnitt von einem braucht: Hände oder wie oft man nachsehen muss.
- * @param {{haende: boolean, betreuung: string}} abschnitt
+ * Was der Abschnitt von einem braucht: Schneiden, andere Arbeit mit den Händen oder wie oft man nachsehen muss.
+ * @param {{haende: boolean, betreuung: string, schneiden?: boolean}} abschnitt
  * @param {Function} t
  * @returns {string}
  */
 export function artText(abschnitt, t) {
-  if (abschnitt.haende) return t('mitHaenden');
+  if (abschnitt.haende) return t(abschnitt.schneiden === true ? 'schneiden' : 'mitHaenden');
   if (abschnitt.betreuung === 'dauernd') return t('nichtVerlassen');
   if (abschnitt.betreuung === 'ab_und_zu') return t('abUndZu');
   return t('laeuftAllein');
