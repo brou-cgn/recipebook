@@ -3,16 +3,15 @@
  * (src/components/MenueAblauf.js, Entwurf B „Als Nächstes“). Reine Rechnung ohne Texte; die Wörter kommen in der
  * Komponente dazu. Zeiten sind Minuten seit Mitternacht am Tag des Essens, der Vortag ist negativ.
  */
+import { tagVon } from './regeln';
 import { schluessel } from './schluessel';
 
-const TAG = 1440;
 /** Ab so vielen Minuten ohne Handgriff beginnt ein neuer Block. */
 export const PAUSE_AB_MINUTEN = 60;
 /** Handgriffe am Tisch, die so dicht folgen, sind ein einziges Aufstehen (wie `tischPauseMinuten` im Planer). */
 const AUFSTEHEN_PAUSE_MINUTEN = 5;
 
-/** Kalendertag relativ zum Tag des Essens: 0 am Tag selbst, -1 am Vortag, 1 nach Mitternacht. */
-export const tagVon = (minuten) => Math.floor(minuten / TAG);
+export { tagVon };
 
 // Hinweise zum Ergebnis eines Abschnitts gehören an seinen letzten Schritt, alle anderen an den ersten.
 const AM_ENDE = ['warten', 'kalt_stellen', 'abdecken'];

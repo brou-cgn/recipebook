@@ -13,7 +13,7 @@ import useModalScrollLock from '../hooks/useModalScrollLock';
 import { kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
 import { ohnePlatz } from '../utils/ablauf/eigenes';
 import { gaengeMitUhrzeit, zeitFuerSektion } from '../utils/ablauf/gangZeiten';
-import { minutenAmEssenstag } from '../utils/ablauf/menuePlan';
+import { minutenAmEssenstag, nachAelterenRegeln } from '../utils/ablauf/menuePlan';
 import { baueSchritte, ersterHandgriff, ohneHakenAmVortag, tagVon } from '../utils/ablauf/planAnsicht';
 import { hinweisText, mengenText } from '../utils/ablauf/planTexte';
 import { vortagVorbei, zeilenVomVortag } from '../utils/ablauf/vortag';
@@ -221,7 +221,9 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   const schritte = useMemo(() => (plan ? baueSchritte(plan) : []), [plan]);
   const heuteAbgehakt = jetzt !== null && schritte.some(({ kennung, von }) => haken.erledigt.has(kennung) && tagVon(von) === tagVon(jetzt));
   const hinweise = plan ? planHinweise(plan, werkzeug, { imKalender, vortagFertig: vortagFertig && darfPlanen, ohneHaken: ohneHakenAmVortag(schritte, haken.erledigt) }) : [];
-  const warnung = Boolean(arbeit || offen || fehler || (plan && veraltet));
+  // Ein Angebot, kein Fehler: Wer schon kocht, soll dafür nicht alles umwerfen
+  const aeltereRegeln = darfPlanen && Boolean(plan) && !veraltet && !plan.zuSpaet && !begonnen && nachAelterenRegeln(plan);
+  const warnung = Boolean(arbeit || offen || fehler || (plan && veraltet) || aeltereRegeln);
 
   /** Was dabei herauskommt, steht oben. */
   const planeVonOben = (optionen) => {
@@ -326,11 +328,11 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
         {!arbeit && !offen && fehler && ![...GEHT_NICHT_AUF, 'speichern'].includes(fehler) && (
           <div className="ablauf-knoepfe"><Button onClick={() => planen()}>{t('neuBerechnen')}</Button></div>
         )}
-        {!arbeit && !offen && !fehler && plan && veraltet && (
+        {!arbeit && !offen && !fehler && plan && (veraltet || aeltereRegeln) && (
           <section className="ablauf-meldung">
-            <h3 className="ablauf-meldung-titel">{t('veraltetTitel')}</h3>
+            <h3 className="ablauf-meldung-titel">{t(veraltet ? 'veraltetTitel' : 'aeltereRegelnTitel')}</h3>
             <p className="ablauf-meldung-text">
-              {t('veraltetText')}
+              {t(veraltet ? 'veraltetText' : 'aeltereRegelnText')}
               {/* Was am Vortag dran war, bleibt beim Rechnen stehen, was heute getan ist, noch nicht */}
               {darfPlanen && heuteAbgehakt && jetzt >= 0 && ` ${t('veraltetErledigt')}`}
             </p>
@@ -365,7 +367,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
                 werkzeug={werkzeug}
                 haken={haken}
                 darfHaken={darfPlanen}
-                hauptknopf={!offen && !(veraltet && darfPlanen)}
+                hauptknopf={!offen && !(veraltet && darfPlanen) && !aeltereRegeln}
                 rolleRef={inhaltRef}
               />
             )}

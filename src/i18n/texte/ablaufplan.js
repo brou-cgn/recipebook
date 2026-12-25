@@ -32,6 +32,8 @@ export default {
 
     veraltetTitel: 'Der Ablauf ist nicht mehr aktuell',
     veraltetText: 'Seit der Berechnung haben sich Rezepte, Portionen, Gänge oder Uhrzeiten geändert.',
+    aeltereRegelnTitel: 'Der Ablauf geht jetzt entspannter',
+    aeltereRegelnText: 'Dieser Plan ist nach älteren Regeln gerechnet. Rechne neu, dann liegt das Schneiden möglichst am Stück, und vor den Gängen ist mehr Luft.',
     veraltetErledigt: 'Was du heute schon abgehakt hast, plant die neue Rechnung noch einmal ein.',
     neuBerechnen: 'Neu berechnen',
     zuSpaet: 'Ab jetzt reicht die Zeit nicht mehr. Nach Plan ging es los: {tag}, {zeit}.',
@@ -172,6 +174,8 @@ export default {
 
     veraltetTitel: 'The plan is out of date',
     veraltetText: 'Recipes, servings, courses or times have changed since it was worked out.',
+    aeltereRegelnTitel: 'Your plan can be more relaxed now',
+    aeltereRegelnText: 'This plan was worked out with older rules. Recalculate it to keep the chopping together where possible and leave more breathing space before each course.',
     veraltetErledigt: 'The new plan will schedule what you have already ticked off today once more.',
     neuBerechnen: 'Recalculate',
     zuSpaet: 'There is not enough time from now. The plan started: {tag}, {zeit}.',
@@ -312,6 +316,8 @@ export default {
 
     veraltetTitel: 'Le plan n’est plus à jour',
     veraltetText: 'Des recettes, des portions, des plats ou des heures ont changé depuis le calcul.',
+    aeltereRegelnTitel: 'Ton plan peut être plus détendu',
+    aeltereRegelnText: 'Ce plan a été calculé avec d’anciennes règles. Recalcule-le pour regrouper autant que possible les découpes et avoir plus de marge avant chaque plat.',
     veraltetErledigt: 'Le nouveau plan reprendra aussi les étapes que tu as déjà cochées aujourd’hui.',
     neuBerechnen: 'Recalculer',
     zuSpaet: `Il ne reste plus assez de temps. Le plan commençait${NBSP}: {tag}, {zeit}.`,

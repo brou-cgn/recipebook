@@ -1471,10 +1471,10 @@ const SCREENS = [
       }
     },
   })),
-  // Ablauf des Abends (Abendplaner Paket 10, Entwurf B): fehlende Abläufe, der fertige Plan, ein veralteter und der
+  // Ablauf des Abends (Abendplaner Paket 10, Entwurf B): fehlende Abläufe, der fertige Plan, ein veralteter, einer nach älteren Regeln und der
   // Kalender: beim Öffnen, zu zweit mit eigenem Ereignis und verschobenem Schritt, dazu das Fenster für ein neues Ereignis.
   // `menue-ablauf-salat` hat statt der Suppe einen Salat, der ohne Dressing abgedeckt warten darf.
-  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-veraltet', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-ereignis'].map((name) => ({
+  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-ereignis'].map((name) => ({
     name,
     run: async (page, shot) => {
       const uid = await accountUid();
@@ -1502,6 +1502,12 @@ const SCREENS = [
         if (name === 'menue-ablauf-veraltet') {
           await patchDoc('menus/menu-wild', { portionCounts: { 'wild-suppe': 8 } });
           await page.getByText('Der Ablauf ist nicht mehr aktuell').waitFor();
+        }
+        if (name === 'menue-ablauf-aeltere-regeln') {
+          // Erst wenn der Plan gespeichert ist, sonst überschreibt ihn die App gleich wieder
+          for (let i = 0; i < 40 && !(await getDoc('menus/menu-wild')).fields.ablauf; i++) await pause(page, 250);
+          await patchDoc('menus/menu-wild', { 'ablauf.regelStand': undefined });
+          await page.getByText('Der Ablauf geht jetzt entspannter').waitFor();
         }
         if (name === 'menue-ablauf-kalender-zwei') {
           await page.getByRole('radio', { name: 'Zu zweit' }).click();

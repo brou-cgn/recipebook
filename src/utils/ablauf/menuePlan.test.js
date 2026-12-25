@@ -18,12 +18,14 @@ import {
   menueAblaufHash,
   menueAblaufHashEingabe,
   minutenAmEssenstag,
+  nachAelterenRegeln,
   ohneProfil,
   profilHash,
   rechenTageMit,
   rezepteUnvollstaendig,
   verlinkteRezepte,
 } from './menuePlan';
+import { REGEL_STAND } from './regeln';
 
 const suppe = { id: 'suppe', title: 'Maronensuppe', portionen: 4, ingredients: ['400 g Maronen'], steps: ['Kochen', 'Pürieren'] };
 const kohl = { id: 'kohl', title: 'Kirsch-Rotkohl mit Vanille', portionen: 4, ingredients: ['1 Rotkohl'], steps: ['Hobeln', 'Köcheln'] };
@@ -211,8 +213,20 @@ describe('Plan aus dem Menü', () => {
     pruefe(baue());
   });
 
-  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2) und vor dem Vortag (3) zeigt die App weiter', () => {
-    [1, 2, 3].forEach((version) => {
+  it('merkt sich, nach welchen Regeln gerechnet wurde; eine Änderung im Kalender ändert daran nichts', () => {
+    const plan = baue();
+    expect(plan.regelStand).toBe(REGEL_STAND);
+    expect(nachAelterenRegeln(plan)).toBe(false);
+    // Vor Regelstand 2 stand das Feld nicht am Plan
+    const { regelStand: _weg, ...alt } = plan;
+    expect(nachAelterenRegeln(alt)).toBe(true);
+    expect(nachAelterenRegeln(aenderePlan(alt, { fest: [] }))).toBe(true);
+    // Hat ein anderes Gerät schon eine neuere App, rät diese hier nicht zum Rückschritt
+    expect(nachAelterenRegeln({ ...plan, regelStand: REGEL_STAND + 1 })).toBe(false);
+  });
+
+  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2), vor dem Vortag (3) und vor dem Regelstand (4) zeigt die App weiter', () => {
+    [1, 2, 3, 4].forEach((version) => {
       const alt = { ...baue(), version };
       expect(lesbarerPlan(alt)).toBe(alt);
     });
@@ -238,7 +252,7 @@ describe('Plan aus dem Menü', () => {
       const fest = [{ ...suppeSchneiden, von: baue().zeilen.find(({ abschnitt }) => abschnitt === 's1').von - 5 }];
       const ergebnis = planeAbend({ ...eingabe, fest, ereignisse: [{ ...tisch, name: undefined }] });
       const plan = baue({ ergebnis, eingabe: { ...eingabe, fest }, eigenes: { ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], verloren: [] } });
-      expect(plan).toMatchObject({ version: 4, fest, ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], geloest: [] });
+      expect(plan).toMatchObject({ version: 5, fest, ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], geloest: [] });
       expect(plan.zeilen.find(({ ereignis }) => ereignis === 'x1').bis).toBeLessThanOrEqual(uhr('19:00'));
       expect(nimmMit(plan, gaenge, profile)).toEqual({ fest, ereignisse: [tisch], wer: {}, vortag: ['kohl'], amVortag: [], verloren: [] });
     });
@@ -259,7 +273,7 @@ describe('Plan aus dem Menü', () => {
       const alt = { ...baue(), version: 2, vortag: ['kohl'], geloest: [{ kurz: {}, von: 1 }] };
       const zeilen = [{ ...alt.zeilen[0], unterbricht: { gang: 'g1' }, von: 5, puffer: undefined }];
       const neu = aenderePlan(alt, { zeilen, ereignisse: [tisch] }, new Date(jetzt.getTime() - 60000));
-      expect(neu).toEqual({ ...alt, version: 4, geloest: [], berechnetAm: alt.berechnetAm + 1, ereignisse: [tisch], zeilen: [{ ...JSON.parse(JSON.stringify(alt.zeilen[0])), von: 5, puffer: undefined, zwischendurch: true }] });
+      expect(neu).toEqual({ ...alt, version: 5, geloest: [], berechnetAm: alt.berechnetAm + 1, ereignisse: [tisch], zeilen: [{ ...JSON.parse(JSON.stringify(alt.zeilen[0])), von: 5, puffer: undefined, zwischendurch: true }] });
       expect(neu.rechenTage).toEqual(alt.rechenTage);
       expect(JSON.stringify(neu)).toBe(JSON.stringify(JSON.parse(JSON.stringify(neu))));
       expect(Object.keys(neu.zeilen[0])).not.toContain('puffer');
@@ -280,6 +294,13 @@ describe('profilHash', () => {
     expect(await profilHash(['kohl', 'suppe'], umgedreht, webcrypto)).toBe(vorher);
     const laenger = new Map([...profile, ['kohl', { teil: 'autor', abschnitte: gerichte.rotkohl.map((a) => ({ ...a, minuten: a.minuten + 1 })) }]]);
     expect(await profilHash(['suppe', 'kohl'], laenger, webcrypto)).not.toBe(vorher);
+  });
+
+  it('kennt Schneidearbeit, seit der Planer sie bündelt', async () => {
+    const mit = (mehr) => profilHash(['suppe'], new Map([['suppe', { abschnitte: [ab('s1', 'Lauch schneiden', 20, 'hand', [], 10, mehr)] }]]), webcrypto);
+    const [ohne, ja, nein] = await Promise.all([{}, { schneiden: true }, { schneiden: false }].map(mit));
+    expect(ja).not.toBe(ohne);
+    expect(nein).toBe(ohne);
   });
 
   it('kennt Wartestufe, Aufwärmen und das Einrichten von Geräten; ohne sie bleibt der Fingerabdruck, wie er war', async () => {

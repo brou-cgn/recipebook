@@ -7,6 +7,14 @@
  */
 import { STUFEN } from '../ablaufprofil/schema';
 
+/**
+ * Steht am Plan (menuePlan.js). Er steigt, wenn dieselben Rezepte nach neuen Regeln einen spürbar besseren Plan ergeben: Dann bietet
+ * die App für ältere „Neu berechnen“ an. Den Text dazu passt an, wer ihn erhöht (`aeltereRegelnText`).
+ *   1 ohne die Wünsche aus entspannen.js, an diesen Plänen fehlt das Feld
+ *   2 mit ihnen
+ */
+export const REGEL_STAND = 2;
+
 export const STANDARD_REGELN = {
   personen: 1,
   herdplatten: 4,
@@ -64,6 +72,17 @@ export const STANDARD_REGELN = {
   // Geht es so nicht auf, plant er wie ohne. Wird nur einmal serviert, gilt er nicht, das kommt frisch auf den Tisch.
   // 0 schaltet ihn ab.
   vorarbeitFertigMinuten: 60,
+  // Steht der Plan, macht ihn der Planer entspannter (entspannen.js): Was stehen darf, ist vor dem Gang davor fertig, geschnitten
+  // wird am Stück, und der Tag beginnt so spät, wie es dann noch geht. Alles Wünsche, `false` schaltet sie ab.
+  entspannt: true,
+  // Wie dicht das Schneiden beieinander liegt: höchstens so viel Mal die reine Arbeit, von eng nach weit probiert. Die Reihenfolge
+  // `nach_art` heißt Rohkost, dann Gemüse zum Garen, dann rohes Fleisch und roher Fisch; sie lockert sich erst zu `rohes_zuletzt`,
+  // am Ende gilt keine.
+  schneideStufen: [
+    { ordnung: 'nach_art', faktoren: [1.15, 1.35, 1.6, 2, 2.6] },
+    { ordnung: 'rohes_zuletzt', faktoren: [1.35, 2] },
+    { ordnung: null, faktoren: [1.35, 2.6] },
+  ],
   // Ein Gerät einrichten (`nurGeraet`, bereinigen.js) gehört ans Ende der Vorarbeit und beginnt höchstens so lange, bevor sie
   // fertig sein soll. Es darf so lange warten, dass es sonst als Erstes am Tag dran wäre.
   geraetVorherMinuten: 180,
@@ -76,6 +95,9 @@ export const STANDARD_REGELN = {
   // längere Garzeiten für größere Stücke.
   grosseMengeAb: 1.5,
 };
+
+/** Kalendertag relativ zum Tag des Essens: 0 am Tag selbst, -1 am Vortag, 1 nach Mitternacht. */
+export const tagVon = (minuten) => Math.floor(minuten / 1440);
 
 /** Geräte mit begrenztem Platz und welche Regel sagt, wie viele Abschnitte zugleich darauf passen */
 export const PLATZ_REGEL = { herd: 'herdplatten', ofen: 'ofenEbenen', grill: 'grillPlaetze', pizzaofen: 'pizzaofenPlaetze' };
