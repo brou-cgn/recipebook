@@ -514,31 +514,60 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
     expect(diagnose()).toHaveTextContent('a3 Kirschen unterhebenbereit');
   });
 
-  it('„Stufen ergänzen“ zeigt die Wartestufen und lässt Minuten und Bestätigung stehen', async () => {
+  it('„Ablauf ergänzen“ trägt Stufen und fehlende Arbeit nach und lässt Minuten und Bestätigung stehen', async () => {
     const eigene = ABSCHNITTE.map((a) => (a.id === 'a1' ? { ...a, minuten: 25 } : a));
     const autor = { abschnitte: eigene, inputHash: hash, portionenBasis: 6, schemaVersion: SCHEMA_VERSION, bestaetigtVon: 'u1', bestaetigtAm: 1 };
+    const abfuellen = { ...ABSCHNITTE[2], id: 'n1', kurz: { de: 'Rotkohl abfüllen', en: 'Bottle the cabbage', fr: 'Mettre en bocal' }, minuten: 3,
+      stufe: 'haltbar', neu: true, geteiltAus: 'a2' };
     ladeAblaufprofil.mockResolvedValue({ ki: ki(), autor });
     ergaenzeAblaufStufen.mockResolvedValue({
-      profile: { r1: { teil: 'autor', ...autor, abschnitte: mitStufen(eigene) } }, fehlgeschlagen: [], fehlerGruende: {}, verworfen: {},
+      profile: { r1: { teil: 'autor', ...autor, abschnitte: [...mitStufen(eigene), abfuellen], arbeitFehlt: [], handgriffe: [{ schritt: 2, woerter: ['verteile'] }] } },
+      fehlgeschlagen: [], fehlerGruende: {}, verworfen: {},
     });
     zeigeAdmin();
     await oeffne();
     await screen.findByRole('list', { name: 'Abschnitte' });
     fireEvent.click(within(diagnose()).getByRole('button', { name: 'Diagnose (nur Admins)' }));
-    expect(diagnose()).not.toHaveTextContent('Wartestufen');
-    fireEvent.click(within(diagnose()).getByRole('button', { name: 'Stufen ergänzen' }));
+    expect(within(diagnose()).queryByText('Wartestufen')).not.toBeInTheDocument();
+    expect(diagnose()).toHaveTextContent('Handarbeitnoch nicht geprüft');
+    expect(sheet()).not.toHaveTextContent('Neue Abschnitte sind nur geschätzt');
+    fireEvent.click(within(diagnose()).getByRole('button', { name: 'Ablauf ergänzen' }));
     expect(ergaenzeAblaufStufen).toHaveBeenCalledWith(['r1']);
     // Solange die KI rechnet, lässt sich nichts bestätigen
     expect(within(sheet()).getByRole('button', { name: 'Ablauf bestätigen' })).toBeDisabled();
-    expect(await within(diagnose()).findByRole('button', { name: 'Stufen neu ergänzen' })).toBeEnabled();
+    expect(await screen.findByRole('textbox', { name: 'Minuten für „Rotkohl abfüllen“' })).toHaveValue('3');
     expect(diagnose()).toHaveTextContent('a1 Rotkohl hobelnkühl · Fleisch');
     expect(diagnose()).toHaveTextContent('a3 Kirschen unterhebenVortag · heiß weiter');
+    expect(diagnose()).toHaveTextContent('n1 Rotkohl abfüllenhaltbar · neu, aus a2 herausgelöst');
+    expect(diagnose()).toHaveTextContent('Handarbeitvollständig');
+    expect(diagnose()).toHaveTextContent('Nur HandgriffSchritt 2 (verteile)');
+    expect(within(screen.getByRole('list', { name: 'Abschnitte' })).getAllByText('Neu, geschätzt')).toHaveLength(1);
+    expect(sheet()).toHaveTextContent('Neue Abschnitte sind nur geschätzt');
     expect(feld('Rotkohl hobeln')).toHaveValue('25');
     expect(screen.getByText(/^Bestätigt am/)).toBeInTheDocument();
     expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
+
+    // Bestätigt jemand, ist das Neue nicht mehr neu (die Function nimmt das Kennzeichen weg)
+    const { neu: _neu, geteiltAus: _geteiltAus, ...bestaetigt } = abfuellen;
+    bestaetigeAblaufprofil.mockResolvedValue({ profil: { teil: 'autor', ...autor, abschnitte: [...mitStufen(eigene), bestaetigt], arbeitFehlt: [], handgriffe: [] } });
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Ablauf bestätigen' }));
+    await screen.findByText('Ablauf bestätigt.');
+    expect(bestaetigeAblaufprofil).toHaveBeenCalledWith(expect.objectContaining({ minuten: { a1: 25, a2: 60, a3: 5, n1: 3 } }));
+    expect(screen.queryByText('Neu, geschätzt')).not.toBeInTheDocument();
+    expect(sheet()).not.toHaveTextContent('Neue Abschnitte sind nur geschätzt');
   });
 
-  it('„Stufen ergänzen“ nennt bei einer verworfenen Antwort den Grund, der Ablauf bleibt', async () => {
+  it('nennt in der Diagnose Handarbeit ohne Abschnitt', async () => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki({ arbeitFehlt: [{ schritt: 3, woerter: ['reiben', 'verteilen'] }, { zutat: '1 Zwiebel, gewürfelt' }] }) });
+    zeigeAdmin();
+    await oeffne();
+    await screen.findByRole('list', { name: 'Abschnitte' });
+    fireEvent.click(within(diagnose()).getByRole('button', { name: 'Diagnose (nur Admins)' }));
+    expect(diagnose()).toHaveTextContent('Handarbeitohne Abschnitt: Schritt 3 (reiben, verteilen), Zutat „1 Zwiebel, gewürfelt“');
+    expect(diagnose()).not.toHaveTextContent('Nur Handgriff');
+  });
+
+  it('„Ablauf ergänzen“ nennt bei einer verworfenen Antwort den Grund, der Ablauf bleibt', async () => {
     ladeAblaufprofil.mockResolvedValue({ ki: ki() });
     ergaenzeAblaufStufen.mockResolvedValue({
       profile: {}, fehlgeschlagen: ['r1'], fehlerGruende: { r1: 'kiUngueltig' }, verworfen: { r1: { fehler: 'gruppe_fehlt', detail: ['fleisch'] } },
@@ -547,14 +576,23 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
     await oeffne();
     await screen.findByRole('list', { name: 'Abschnitte' });
     fireEvent.click(within(diagnose()).getByRole('button', { name: 'Diagnose (nur Admins)' }));
-    fireEvent.click(within(diagnose()).getByRole('button', { name: 'Stufen ergänzen' }));
+    const nochmal = () => fireEvent.click(within(diagnose()).getByRole('button', { name: 'Ablauf ergänzen' }));
+    nochmal();
     expect(await screen.findByRole('alert')).toHaveTextContent('Die Antwort der KI wurde verworfen, der Ablauf ist unverändert.');
     expect(screen.getByRole('alert')).toHaveTextContent('Fehlt: Fleisch');
     expect(feld('Rotkohl hobeln')).toHaveValue('15');
 
+    const verwirft = (verworfen) => ergaenzeAblaufStufen.mockResolvedValue({ profile: {}, fehlerGruende: { r1: 'kiUngueltig' }, verworfen: { r1: verworfen } });
+    verwirft({ fehler: 'feld', detail: ['arbeit 2', 'bei'] });
+    nochmal();
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Eine Angabe fehlt oder hat einen unbekannten Wert. Neuer Abschnitt 2: bei'));
+    verwirft({ fehler: 'kurz', detail: ['a2', 'fr', 'zeichen', 41] });
+    nochmal();
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Abschnitt a2, Französisch: unlesbare Zeichen'));
+
     jest.spyOn(console, 'error').mockImplementation(() => {});
     ergaenzeAblaufStufen.mockRejectedValue(new Error('offline'));
-    fireEvent.click(within(diagnose()).getByRole('button', { name: 'Stufen ergänzen' }));
+    nochmal();
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Das hat nicht geklappt'));
     console.error.mockRestore();
   });

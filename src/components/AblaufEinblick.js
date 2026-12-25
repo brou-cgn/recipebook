@@ -10,9 +10,9 @@ import './AblaufEinblick.css';
  * schätzen“ trotz Fehlversuch (generateAblaufprofile mit fehlversucheWiederholen, die Function prüft
  * die Rolle), „Neu schätzen“ für eine gültige, aber falsche Schätzung (neuSchaetzen; verwirft auch die
  * Bestätigung, sobald die neue Antwort die Prüfung besteht) und „Für Abnahme kopieren“: Rezept, Schätzung,
- * Bestätigung und Fehlversuch als eine Zeile JSON für die gegengelesenen Profile (PR 4). Dazu die Wartestufe je
- * Abschnitt zum Gegenlesen und „Stufen ergänzen“, das Minuten, Reihenfolge und Bestätigung nicht anfasst
- * (ergaenzeAblaufStufen). Deutsch wie der übrige Admin-Bereich.
+ * Bestätigung und Fehlversuch als eine Zeile JSON für die gegengelesenen Profile (PR 4). Dazu zum Gegenlesen die Wartestufe je
+ * Abschnitt und was die Prüfung auf fehlende Handarbeit meldet (Paket A), und „Ablauf ergänzen“: Es trägt fehlende Arbeit, Betreuung,
+ * Schneiden und Wartestufen nach, Minuten und Bestätigung bleiben (ergaenzeAblaufStufen). Deutsch wie der übrige Admin-Bereich.
  */
 
 const FEHLER_TEXT = {
@@ -37,6 +37,7 @@ const FEHLER_TEXT = {
   abschnitte: 'Die KI hat nicht genau die vorhandenen Abschnitte genannt',
   art: 'Unbekannte Art des Ergebnisses, daraus folgt keine Wartestufe',
   heiss_serviert: 'Angabe fehlt, ob das Ergebnis heiß gegessen wird',
+  feld: 'Eine Angabe fehlt oder hat einen unbekannten Wert',
 };
 
 const GRUPPE_TEXT = {
@@ -45,8 +46,8 @@ const GRUPPE_TEXT = {
 
 const STUFE_TEXT = { sofort: 'sofort', kurz: 'kurz', bereit: 'bereit', kuehl: 'kühl', vortag: 'Vortag', haltbar: 'haltbar' };
 
-// Warum „Stufen ergänzen“ nichts geschrieben hat (GRUND in functions/handlers/ablaufprofil.js oder Code des Callables)
-const STUFEN_GRUND_TEXT = {
+// Warum „Ablauf ergänzen“ nichts geschrieben hat (GRUND in functions/handlers/ablaufprofil.js oder Code des Callables)
+const ERGAENZEN_GRUND_TEXT = {
   kiUngueltig: 'Die Antwort der KI wurde verworfen, der Ablauf ist unverändert.',
   kiFehler: 'Der KI-Dienst ist gerade nicht erreichbar.',
   geaendert: 'Der Ablauf wurde inzwischen geändert. Schließe „Ablauf prüfen“ und öffne es neu.',
@@ -63,6 +64,7 @@ const KURZ_GRUND_TEXT = {
   leer: () => 'fehlt',
   zu_lang: (laenge) => `zu lang (${laenge} Zeichen)`,
   zeilen: () => 'mehrere Zeilen',
+  zeichen: () => 'unlesbare Zeichen',
 };
 
 const KOPIER_TEXT = { kopiert: 'Kopiert', fehler: 'Kopieren nicht möglich' };
@@ -72,6 +74,9 @@ const ZEITPUNKT = { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-
 function fehlerText(code) {
   return FEHLER_TEXT[code] || `Ungültiger Wert im Feld „${code}“`;
 }
+
+// Beim Ergänzen meldet die Prüfung statt einer id auch „arbeit 2“: der zweite neue Abschnitt in der Antwort
+const woText = (wo) => (String(wo).startsWith('arbeit ') ? `Neuer Abschnitt ${String(wo).slice('arbeit '.length)}` : `Abschnitt ${wo}`);
 
 function detailText(fehlversuch) {
   const detail = Array.isArray(fehlversuch?.detail) ? fehlversuch.detail : [];
@@ -84,9 +89,10 @@ function detailText(fehlversuch) {
     const [schritt, mindestens, abgedeckt] = detail;
     return `Schritt ${schritt}: mindestens ${mindestens} Min. nötig, die Abschnitte haben ${abgedeckt} Min.`;
   }
-  const [id, sprache, grund, laenge] = detail;
+  const [wo, sprache, grund, laenge] = detail;
+  if (fehlversuch.fehler === 'feld') return `${woText(wo)}: ${detail[1]}`;
   if (fehlversuch.fehler === 'kurz' && KURZ_GRUND_TEXT[grund]) {
-    return `Abschnitt ${id}, ${SPRACHE_TEXT[sprache] || sprache}: ${KURZ_GRUND_TEXT[grund](laenge)}`;
+    return `${woText(wo)}, ${SPRACHE_TEXT[sprache] || sprache}: ${KURZ_GRUND_TEXT[grund](laenge)}`;
   }
   // Fehler eines einzelnen Abschnitts: dessen id
   return `Abschnitt ${detail.join(', ')}`;
@@ -119,22 +125,32 @@ function Pfeil({ offen }) {
   );
 }
 
-const stufeText = ({ stufe, heissWeiter, schneiden, empfindlich = [] }) => [
+const stufeText = ({ stufe, heissWeiter, schneiden, empfindlich = [], neu, geteiltAus }) => [
   STUFE_TEXT[stufe] || 'ohne Stufe',
   heissWeiter && 'heiß weiter',
   schneiden && 'Schneiden',
   ...empfindlich.map((gruppe) => GRUPPE_TEXT[gruppe] || gruppe),
+  neu && (geteiltAus ? `neu, aus ${geteiltAus} herausgelöst` : 'neu'),
 ].filter(Boolean).join(' · ');
 
-function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuSchaetzen, onStufenErgaenzen, stufenFehler = null, aktion = null }) {
+const meldungText = ({ schritt, woerter = [], zutat }) => (schritt ? `Schritt ${schritt} (${woerter.join(', ')})` : `Zutat „${zutat}“`);
+
+/** Was die Prüfung auf fehlende Handarbeit zum geltenden Teil sagt; ohne `arbeitFehlt` hat ihn noch niemand geprüft. */
+function handarbeitText({ arbeitFehlt }) {
+  if (!Array.isArray(arbeitFehlt)) return 'noch nicht geprüft';
+  return arbeitFehlt.length > 0 ? `ohne Abschnitt: ${arbeitFehlt.map(meldungText).join(', ')}` : 'vollständig';
+}
+
+function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuSchaetzen, onErgaenzen, ergaenzenFehler = null, aktion = null }) {
   const stand = useMemo(() => einblickStand(dokument, inputHash), [dokument, inputHash]);
   // Offen, wenn der aktuelle Stand verworfen wurde: Dann ist der Grund das Erste, was zählt.
   const [offen, setOffen] = useState(stand.fehlversuchAktuell);
   const [kopierStatus, setKopierStatus] = useState(null);
   const panelId = `ablauf-einblick-${useId().replace(/:/g, '')}`;
   const { ki, autor, fehlversuch } = dokument || {};
-  const abschnitte = stand.teil ? dokument[stand.teil].abschnitte : [];
-  const hatStufen = abschnitte.some(({ stufe }) => stufe);
+  const gilt = stand.teil ? dokument[stand.teil] : null;
+  const abschnitte = gilt?.abschnitte ?? [];
+  const handgriffe = gilt?.handgriffe ?? [];
 
   const kopieren = async () => {
     try {
@@ -180,6 +196,18 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
                 <dd>{herkunft(autor)} · {passt(stand.autorAktuell)}</dd>
               </div>
             )}
+            {gilt && (
+              <div className="ablauf-einblick-wert">
+                <dt>Handarbeit</dt>
+                <dd>{handarbeitText(gilt)}</dd>
+              </div>
+            )}
+            {handgriffe.length > 0 && (
+              <div className="ablauf-einblick-wert">
+                <dt>Nur Handgriff</dt>
+                <dd>{handgriffe.map(meldungText).join(', ')}</dd>
+              </div>
+            )}
           </dl>
 
           {fehlversuch && (
@@ -195,7 +223,7 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
             </div>
           )}
 
-          {hatStufen && (
+          {abschnitte.some(({ stufe }) => stufe) && (
             <>
               <p className="ablauf-einblick-titel">Wartestufen</p>
               <dl className="ablauf-einblick-werte ablauf-einblick-stufen" aria-label="Wartestufen">
@@ -209,22 +237,22 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
             </>
           )}
 
-          {stufenFehler && (
+          {ergaenzenFehler && (
             <div className="ablauf-einblick-fehlversuch" role="alert">
-              <p className="ablauf-einblick-titel">Stufen nicht ergänzt</p>
-              <p className="ablauf-einblick-zeile">{STUFEN_GRUND_TEXT[stufenFehler.grund] || 'Das hat nicht geklappt. Versuche es später noch einmal.'}</p>
-              {stufenFehler.fehler && (
+              <p className="ablauf-einblick-titel">Ablauf nicht ergänzt</p>
+              <p className="ablauf-einblick-zeile">{ERGAENZEN_GRUND_TEXT[ergaenzenFehler.grund] || 'Das hat nicht geklappt. Versuche es später noch einmal.'}</p>
+              {ergaenzenFehler.fehler && (
                 <p className="ablauf-einblick-zeile">
-                  {[fehlerText(stufenFehler.fehler), detailText(stufenFehler)].filter(Boolean).join('. ')}
+                  {[fehlerText(ergaenzenFehler.fehler), detailText(ergaenzenFehler)].filter(Boolean).join('. ')}
                 </p>
               )}
             </div>
           )}
 
           <div className="ablauf-einblick-aktionen">
-            {stand.teil && onStufenErgaenzen && (
-              <Button variant="secondary" onClick={onStufenErgaenzen} loading={aktion === 'stufen'} disabled={aktion !== null}>
-                {hatStufen ? 'Stufen neu ergänzen' : 'Stufen ergänzen'}
+            {stand.teil && onErgaenzen && (
+              <Button variant="secondary" onClick={onErgaenzen} loading={aktion === 'ergaenzen'} disabled={aktion !== null}>
+                Ablauf ergänzen
               </Button>
             )}
             {stand.fehlversuchAktuell && !stand.teil && (
@@ -245,9 +273,11 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
             )}
           </div>
           <p className="ablauf-einblick-nebensache">
-            {stand.teil && '„Stufen ergänzen“ zählt zum Tageslimit; Minuten, Reihenfolge und Bestätigung bleiben. '}
             {stand.teil
-              ? `„Neu schätzen“ zählt zum Tageslimit und ersetzt die Schätzung${stand.teil === 'autor' ? ' und verwirft die Bestätigung' : ''}, sobald die neue Antwort die Prüfung besteht. `
+              ? '„Ablauf ergänzen“ trägt nach, was an Handarbeit, Betreuung, Schneiden und Wartestufen fehlt. Minuten, vorhandene Stufen und Bestätigung ' +
+                'bleiben; wird ein Abschnitt geteilt, verteilen sich seine Minuten. ' +
+                `„Neu schätzen“ ersetzt die Schätzung${stand.teil === 'autor' ? ' und verwirft die Bestätigung' : ''}, sobald die neue Antwort die Prüfung besteht. ` +
+                'Beides zählt zum Tageslimit. '
               : '„Erneut schätzen“ zählt zum Tageslimit. '}
             Die Kopie enthält Rezept, Schätzung, Bestätigung und den letzten Fehlversuch als eine Zeile JSON.
           </p>

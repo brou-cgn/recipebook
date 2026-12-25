@@ -719,7 +719,7 @@ const SCREENS = [
         await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
         await page.getByRole('button', { name: 'Ablauf prüfen' }).click();
         await page.getByRole('button', { name: 'Diagnose (nur Admins)' }).click();
-        await page.getByRole('button', { name: 'Stufen neu ergänzen' }).scrollIntoViewIfNeeded();
+        await page.getByRole('button', { name: 'Ablauf ergänzen' }).scrollIntoViewIfNeeded();
         await pause(page, 600);
         await shot();
       } finally {
