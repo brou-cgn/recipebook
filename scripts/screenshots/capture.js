@@ -728,6 +728,29 @@ const SCREENS = [
     },
   },
   {
+    // Bestätigter Ablauf nach „Ablauf ergänzen“ (Abendplaner, Paket A): Das Würfeln ist nachgetragen und nur geschätzt
+    name: 'rezept-ablauf-ergaenzt',
+    run: async (page, shot) => {
+      const { ki } = ablaufprofilLinsensuppe();
+      const abschnitte = ki.abschnitte.map((abschnitt, i) => (
+        { ...abschnitt, stufe: i < 2 ? 'kuehl' : 'vortag', heissWeiter: i > 2, schneiden: i === 0, ...(i === 0 ? { neu: true, geteiltAus: 'a2' } : {}) }));
+      const autor = {
+        abschnitte, inputHash: ki.inputHash, portionenBasis: ki.portionenBasis, schemaVersion: ki.schemaVersion,
+        arbeitFehlt: [], handgriffe: [{ schritt: 2, woerter: ['verteilen'] }], bestaetigtVon: 'testdaten', bestaetigtAm: Date.UTC(2026, 11, 21, 14, 30),
+      };
+      await setDoc('ablaufprofile/rezept-linsensuppe', { ki, autor });
+      try {
+        await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+        await page.getByRole('button', { name: 'Ablauf prüfen' }).click();
+        await page.getByText('Neu, geschätzt').waitFor();
+        await pause(page, 600);
+        await shot();
+      } finally {
+        await deleteDoc('ablaufprofile/rezept-linsensuppe');
+      }
+    },
+  },
+  {
     // Auf dem Handy öffnet der schwebende Knopf das Formular in der Testumgebung nicht zuverlässig
     name: 'rezept-bearbeiten',
     variants: ['desktop-hell', 'desktop-dunkel'],
