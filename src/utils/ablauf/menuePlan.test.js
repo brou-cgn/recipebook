@@ -193,7 +193,7 @@ describe('Plan aus dem Menü', () => {
     expect(plan.rezepte.suppe).toMatchObject({ portionen: 8, bestaetigt: false, gang: 'g1' });
     expect(plan.rezepte.suppe.abschnitte.s1).toEqual({
       kurz: { de: 'Schalotten und Knoblauch hacken', en: 'Schalotten und Knoblauch hacken', fr: 'Schalotten und Knoblauch hacken' },
-      minuten: 8, haende: true, betreuung: 'dauernd', geraet: 'keins', grad: null, heizart: null,
+      minuten: 8, haende: true, betreuung: 'dauernd', geraet: 'keins', grad: null, heizart: null, schritte: [1],
     });
     const text = JSON.stringify(plan);
     recipes.forEach(({ title }) => expect(text).not.toContain(title));
@@ -225,8 +225,8 @@ describe('Plan aus dem Menü', () => {
     expect(nachAelterenRegeln({ ...plan, regelStand: REGEL_STAND + 1 })).toBe(false);
   });
 
-  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2), vor dem Vortag (3) und vor dem Regelstand (4) zeigt die App weiter', () => {
-    [1, 2, 3, 4].forEach((version) => {
+  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2), vor dem Vortag (3), vor dem Regelstand (4) und vor den Rezeptschritten (5) zeigt die App weiter', () => {
+    [1, 2, 3, 4, 5].forEach((version) => {
       const alt = { ...baue(), version };
       expect(lesbarerPlan(alt)).toBe(alt);
     });
@@ -252,7 +252,7 @@ describe('Plan aus dem Menü', () => {
       const fest = [{ ...suppeSchneiden, von: baue().zeilen.find(({ abschnitt }) => abschnitt === 's1').von - 5 }];
       const ergebnis = planeAbend({ ...eingabe, fest, ereignisse: [{ ...tisch, name: undefined }] });
       const plan = baue({ ergebnis, eingabe: { ...eingabe, fest }, eigenes: { ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], verloren: [] } });
-      expect(plan).toMatchObject({ version: 5, fest, ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], geloest: [] });
+      expect(plan).toMatchObject({ version: 6, fest, ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], geloest: [] });
       expect(plan.zeilen.find(({ ereignis }) => ereignis === 'x1').bis).toBeLessThanOrEqual(uhr('19:00'));
       expect(nimmMit(plan, gaenge, profile)).toEqual({ fest, ereignisse: [tisch], wer: {}, vortag: ['kohl'], amVortag: [], verloren: [] });
     });
@@ -273,7 +273,7 @@ describe('Plan aus dem Menü', () => {
       const alt = { ...baue(), version: 2, vortag: ['kohl'], geloest: [{ kurz: {}, von: 1 }] };
       const zeilen = [{ ...alt.zeilen[0], unterbricht: { gang: 'g1' }, von: 5, puffer: undefined }];
       const neu = aenderePlan(alt, { zeilen, ereignisse: [tisch] }, new Date(jetzt.getTime() - 60000));
-      expect(neu).toEqual({ ...alt, version: 5, geloest: [], berechnetAm: alt.berechnetAm + 1, ereignisse: [tisch], zeilen: [{ ...JSON.parse(JSON.stringify(alt.zeilen[0])), von: 5, puffer: undefined, zwischendurch: true }] });
+      expect(neu).toEqual({ ...alt, version: 6, geloest: [], berechnetAm: alt.berechnetAm + 1, ereignisse: [tisch], zeilen: [{ ...JSON.parse(JSON.stringify(alt.zeilen[0])), von: 5, puffer: undefined, zwischendurch: true }] });
       expect(neu.rechenTage).toEqual(alt.rechenTage);
       expect(JSON.stringify(neu)).toBe(JSON.stringify(JSON.parse(JSON.stringify(neu))));
       expect(Object.keys(neu.zeilen[0])).not.toContain('puffer');

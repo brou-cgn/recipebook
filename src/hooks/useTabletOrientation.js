@@ -49,15 +49,25 @@ export function getTabletOrientation() {
   return null;
 }
 
-/** Lage des Tablets ('landscape', 'portrait', null); folgt Drehen und Fenstergröße (entprellt wie RecipeDetail). */
-export default function useTabletOrientation() {
-  const [value, setValue] = useState(getTabletOrientation);
+// Bis zu dieser Breite Handy-Ansicht (RecipeDetail: TABLET_BREAKPOINT)
+const PHONE_LAYOUT_MAX_WIDTH = 768;
+
+/** Handy (auch quer), schmales Fenster oder Tablet; am Rechner mit Maus gibt es keinen Kochmodus */
+function hasCookingMode() {
+  return window.innerWidth <= PHONE_LAYOUT_MAX_WIDTH
+    || window.innerHeight < TABLET_LANDSCAPE_MIN_HEIGHT
+    || getTabletOrientation() !== null;
+}
+
+/** Ergebnis von `read`; folgt Drehen und Fenstergröße (entprellt wie RecipeDetail) */
+function useScreen(read) {
+  const [value, setValue] = useState(read);
 
   useEffect(() => {
     let timeoutId = null;
     const update = () => {
       if (timeoutId) clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => setValue(getTabletOrientation()), DEBOUNCE_MS);
+      timeoutId = setTimeout(() => setValue(read()), DEBOUNCE_MS);
     };
     window.addEventListener('resize', update);
     window.addEventListener('orientationchange', update);
@@ -66,7 +76,17 @@ export default function useTabletOrientation() {
       window.removeEventListener('resize', update);
       window.removeEventListener('orientationchange', update);
     };
-  }, []);
+  }, [read]);
 
   return value;
+}
+
+/** Lage des Tablets: 'landscape', 'portrait' oder null */
+export default function useTabletOrientation() {
+  return useScreen(getTabletOrientation);
+}
+
+/** Gibt es auf diesem Bildschirm einen Kochmodus? Dann steht der Einstieg auf dem Rezeptbild und im Ablauf eines Menüs */
+export function useHasCookingMode() {
+  return useScreen(hasCookingMode);
 }

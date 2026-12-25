@@ -6,6 +6,8 @@ let mockAuthStateCallback;
 const mockRecipeListRender = jest.fn();
 const mockRecipeFormProps = jest.fn();
 const mockTagesmenuProps = jest.fn();
+const mockRecipeDetailProps = jest.fn();
+const mockMenuDetailProps = jest.fn();
 
 jest.mock('./components/RecipeList', () => function MockRecipeList(props) {
   mockRecipeListRender(props);
@@ -38,6 +40,7 @@ jest.mock('./components/Startseite', () => function MockStartseite(props) {
 });
 
 jest.mock('./components/RecipeDetail', () => function MockRecipeDetail(props) {
+  mockRecipeDetailProps(props);
   return (
     <div data-testid="recipe-detail-view">
       Recipe Detail
@@ -93,6 +96,7 @@ jest.mock('./components/MenuList', () => function MockMenuList(props) {
 });
 
 jest.mock('./components/MenuDetail', () => function MockMenuDetail(props) {
+  mockMenuDetailProps(props);
   return (
     <div data-testid="menu-detail-view">
       Menu Detail
@@ -267,6 +271,8 @@ jest.mock('./utils/userManagement', () => ({
 const { getRolePermissions: mockGetRolePermissions } = jest.requireMock('./utils/userManagement');
 const { subscribeToRecipes: mockSubscribeToRecipes } = jest.requireMock('./utils/recipeFirestore');
 const { subscribeToGroups: mockSubscribeToGroups } = jest.requireMock('./utils/groupFirestore');
+const { subscribeToMenus: mockSubscribeToMenus, updateMenuPortionCount: mockUpdateMenuPortionCount } = jest.requireMock('./utils/menuFirestore');
+const { logRecipeCall: mockLogRecipeCall } = jest.requireMock('./utils/recipeCallsFirestore');
 
 jest.mock('./utils/pushNotifications', () => ({
   requestNotificationPermission: () => Promise.resolve('default'),
@@ -335,7 +341,7 @@ jest.mock('./utils/recipeFirestore', () => ({
 }));
 
 jest.mock('./utils/menuFirestore', () => ({
-  subscribeToMenus: () => () => {},
+  subscribeToMenus: jest.fn(() => () => {}),
   addMenu: jest.fn(),
   updateMenu: jest.fn(),
   deleteMenu: jest.fn(),
@@ -389,6 +395,7 @@ describe('App authentication view handling', () => {
     mockTagesmenuProps.mockClear();
     mockSubscribeToRecipes.mockImplementation(() => () => {});
     mockSubscribeToGroups.mockImplementation(() => () => {});
+    mockSubscribeToMenus.mockImplementation(() => () => {});
     localStorage.clear();
     sessionStorage.clear();
     window.history.pushState({}, '', '/');
@@ -1318,5 +1325,86 @@ describe('App authentication view handling', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'close-settings-tab' }));
     expect(screen.getByRole('navigation', { name: 'Hauptnavigation' })).toBeInTheDocument();
+  });
+
+  describe('Vom Ablauf eines Menüs in den Kochmodus und zurück (Abendplaner Paket 10)', () => {
+    const suppe = { id: 'suppe', title: 'Suppe', portionen: 6 };
+    const tatar = { id: 'tatar', title: 'Tatar', portionen: 4 };
+    const menue = { id: 'menu-1', title: 'Menu 1', portionCounts: { suppe: 15 } };
+    let meldeMenues;
+    const rezept = () => mockRecipeDetailProps.mock.lastCall[0];
+    const menueansicht = () => mockMenuDetailProps.mock.lastCall[0];
+    const rufe = (aktion) => act(async () => aktion());
+    const oeffneMenue = async () => {
+      mockSubscribeToMenus.mockImplementation((_uid, _admin, melde) => {
+        meldeMenues = (menu) => act(async () => melde([menu]));
+        melde([menue]);
+        return () => {};
+      });
+      mockSubscribeToRecipes.mockImplementation((...args) => {
+        args.find((arg) => typeof arg === 'function')([suppe, tatar]);
+        return () => {};
+      });
+      render(<App />);
+      expect(await screen.findByTestId('login-view')).toBeInTheDocument();
+      mockGetRolePermissions.mockResolvedValue({ user: { startseite: true } });
+      await act(async () => {
+        mockAuthStateCallback({ id: 'user-ablauf', vorname: 'Ab', nachname: 'Lauf', email: 'ablauf@example.com', role: 'user', startseite: true });
+      });
+      const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
+      fireEvent.click(within(nav).getByRole('button', { name: 'Festtafel' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'open-menu' }));
+      expect(await screen.findByTestId('menu-detail-view')).toBeInTheDocument();
+    };
+
+    test('der Schritt gilt nur beim Öffnen, Portionen und Rückweg bis zum Schließen', async () => {
+      const stand = { umgeschaltet: { b2: true }, scrollTop: 300 };
+      await oeffneMenue();
+      expect(menueansicht()).toMatchObject({ menu: menue });
+      expect(menueansicht().ablaufStand).toBeUndefined();
+
+      // Tatar steht nicht im Menü, die Suppe verlinkt es: Die Portionen kommen aus dem Weg
+      await rufe(() => menueansicht().onKochmodus({ rezept: tatar, stepIndex: 1, portionen: 5, stand }));
+      expect(screen.getByTestId('recipe-detail-view')).toBeInTheDocument();
+      expect(rezept()).toMatchObject({ recipe: tatar, startSchritt: 1, menuPortionCount: 5, ausAblauf: true, menu: menue });
+      await rufe(() => rezept().onGestartet());
+      expect(rezept()).toMatchObject({ startSchritt: null, menuPortionCount: 5, ausAblauf: true });
+
+      await rufe(() => rezept().onBack());
+      expect(menueansicht()).toMatchObject({ menu: menue, ablaufStand: stand });
+
+      // Gerichte des Menüs haben ihre Portionen dort; ändert sie jemand, auch auf einem anderen Gerät, gilt der neue Stand
+      await rufe(() => menueansicht().onKochmodus({ rezept: suppe, stepIndex: 4, portionen: 15, stand }));
+      expect(rezept()).toMatchObject({ recipe: suppe, startSchritt: 4, menuPortionCount: 15 });
+      await rufe(() => rezept().onPortionCountChange('suppe', 12));
+      expect(mockUpdateMenuPortionCount).toHaveBeenCalledWith('menu-1', 'suppe', 12);
+      await meldeMenues({ ...menue, portionCounts: { suppe: 12 } });
+      expect(rezept().menuPortionCount).toBe(12);
+
+      // Als Aufruf zählt jedes Rezept einmal, so oft man auch hin und her geht
+      await rufe(() => rezept().onBack());
+      await rufe(() => menueansicht().onKochmodus({ rezept: suppe, stepIndex: 5, portionen: 12, stand }));
+      expect(mockLogRecipeCall.mock.calls.map(([, { id }]) => id)).toEqual(['tatar', 'suppe']);
+
+      // Ablauf geschlossen: Ein Rezept aus der Menüansicht öffnet wie immer
+      await rufe(() => rezept().onBack());
+      await rufe(() => menueansicht().onAblaufGeschlossen());
+      expect(menueansicht().ablaufStand).toBeUndefined();
+      await rufe(() => menueansicht().onSelectRecipe(suppe));
+      expect(rezept()).toMatchObject({ recipe: suppe, startSchritt: null, menuPortionCount: 12, ausAblauf: false });
+    });
+
+    test('Portionen ohne Netz geändert: Kommt es erst zurück, wenn das Menü schon zu ist, bleibt die Ansicht stehen (vorher war der Bildschirm leer)', async () => {
+      let netzWiederDa;
+      mockUpdateMenuPortionCount.mockImplementation(() => new Promise((fertig) => { netzWiederDa = fertig; }));
+      await oeffneMenue();
+      await rufe(() => menueansicht().onSelectRecipe(suppe));
+      await rufe(() => { rezept().onPortionCountChange('suppe', 12); });
+      await rufe(() => rezept().onBack());
+      await rufe(() => menueansicht().onBack());
+      expect(screen.getByRole('button', { name: 'open-menu' })).toBeInTheDocument();
+      await rufe(() => netzWiederDa());
+      expect(screen.getByRole('button', { name: 'open-menu' })).toBeInTheDocument();
+    });
   });
 });

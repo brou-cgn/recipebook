@@ -1475,8 +1475,10 @@ const SCREENS = [
   // Kalender: beim Öffnen, zu zweit mit eigenem Ereignis und verschobenem Schritt, dazu das Fenster für ein neues Ereignis.
   // `menue-ablauf-salat` hat statt der Suppe einen Salat, der ohne Dressing abgedeckt warten darf. `menue-ablauf-schneiden` steht
   // zu zweit mitten im Schneiden: Dafür ist das Essen heute, und die Uhr der App steht zehn Minuten nach Beginn des Blocks.
-  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-ereignis'].map((name) => ({
+  // `menue-ablauf-karte` zeigt dieselbe Uhrzeit allein, `menue-ablauf-kochmodus` das Rezept, das ein Tipp auf den Knopf der Karte öffnet.
+  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-ereignis'].map((name) => ({
     name,
+    ...(name === 'menue-ablauf-kochmodus' ? { variants: ['handy-hell', 'handy-dunkel'] } : {}), // am Rechner gibt es keinen Kochmodus
     run: async (page, shot) => {
       const uid = await accountUid();
       const profile = Object.entries(WILDMENUE.PROFILE).filter(([id]) => name !== 'menue-ablauf-fehlt' || !['wild-reh', 'wild-creme'].includes(id));
@@ -1491,10 +1493,10 @@ const SCREENS = [
           zeitpunkt.setHours(stunde, minute, 0, 0);
           await page.clock.setFixedTime(zeitpunkt);
         };
-        const amBrett = /schneiden/.test(name);
+        const amBrett = /schneiden|karte|kochmodus/.test(name);
         if (amBrett) await uhrAuf(8, 0);
         await setDoc('menus/menu-wild', {
-          ...WILDMENUE.menue(uid, { ...(/salat|schneiden/.test(name) ? { vorspeise: 'wild-salat' } : {}), ...(amBrett ? { fleisch: 'wild-medaillons' } : {}) }),
+          ...WILDMENUE.menue(uid, { ...(amBrett || name === 'menue-ablauf-salat' ? { vorspeise: 'wild-salat' } : {}), ...(amBrett ? { fleisch: 'wild-medaillons' } : {}) }),
           ...(amBrett ? { menuDate: new Date().toLocaleDateString('sv-SE') } : {}),
         });
         await openMenuItem(page, 'Festtafel');
@@ -1521,8 +1523,10 @@ const SCREENS = [
           await page.getByText('Der Ablauf geht jetzt entspannter').waitFor();
         }
         if (amBrett) {
-          await page.getByRole('radio', { name: 'Zu zweit' }).click();
-          await page.getByRole('radio', { name: 'Zu zweit', checked: true, disabled: false }).waitFor();
+          if (name.includes('schneiden')) {
+            await page.getByRole('radio', { name: 'Zu zweit' }).click();
+            await page.getByRole('radio', { name: 'Zu zweit', checked: true, disabled: false }).waitFor();
+          }
           const block = page.locator('.ablauf-block', { has: page.locator('.ablauf-block-titel', { hasText: /^Schneiden$/ }) });
           const [stunde, minute] = (await block.locator('.ablauf-block-zeit').innerText()).match(/\d\d:\d\d/)[0].split(':').map(Number);
           await uhrAuf(stunde, minute + 10);
@@ -1532,6 +1536,10 @@ const SCREENS = [
           await page.getByRole('button', { name: 'Ablauf ansehen' }).click();
           await page.getByRole('heading', { name: 'Jetzt', exact: true }).waitFor();
           await (name.endsWith('liste') ? block : page.locator('.ablauf-naechstes')).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+        }
+        if (name === 'menue-ablauf-kochmodus') {
+          await page.getByRole('button', { name: /^Im Kochmodus öffnen/ }).first().click();
+          await page.getByRole('button', { name: 'Zurück zum Ablauf' }).waitFor();
         }
         if (name === 'menue-ablauf-kalender-zwei') {
           await page.getByRole('radio', { name: 'Zu zweit' }).click();

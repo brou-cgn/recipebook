@@ -72,8 +72,8 @@ const breite = (px) => {
 const stelleUhr = (...datum) => jest.setSystemTime(new Date(...datum));
 
 /** Rechnet einmal und gibt den gespeicherten Plan zurück. */
-const rechne = async (menue = menu) => {
-  const { unmount } = await zeige(menue);
+const rechne = async (menue = menu, props) => {
+  const { unmount } = await zeige(menue, props);
   await tippe('Ablauf planen');
   await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
   const plan = gespeichert();
@@ -114,7 +114,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(within(fenster()).getByText('Kochen bis zum ersten Gang')).toBeInTheDocument();
       expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
       expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
-      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 5, personen: 1, vortag: [], rechenTage: { '2026-12-22': 1 } }));
+      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 6, personen: 1, vortag: [], rechenTage: { '2026-12-22': 1 } }));
     });
 
     it('ist die Vorarbeit eine Stunde vor dem ersten Gang getan, steht das über dem Plan', async () => {
@@ -516,7 +516,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(auswahl().getByText('Zusammen 20 Min. Arbeit am Vortag.')).toBeInTheDocument();
       await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
       await waitFor(() => expect(amVortag(gespeichert())).toEqual(['a1', 'a2']));
-      expect(gespeichert()).toMatchObject({ version: 5, vortag: ['a'] });
+      expect(gespeichert()).toMatchObject({ version: 6, vortag: ['a'] });
       expect(screen.queryByRole('dialog', { name: 'Am Vortag vorbereiten' })).not.toBeInTheDocument();
       expect(ueberschriften()).toContain('Freitag, 8. Januar');
       expect(knopf('Am Vortag: 1 Rezept')).toBeInTheDocument();
@@ -971,6 +971,215 @@ describe('Ablauf des Abends am Menü', () => {
       expect(screen.getByRole('status')).toHaveTextContent('“Cut the vegetables” is done.');
       expect(screen.getByRole('dialog')).toHaveTextContent('1 of 4 done');
       expect(screen.getByRole('dialog')).not.toHaveTextContent(/rledigt|offen/);
+    });
+  });
+
+  describe('Vom Plan in den Kochmodus', () => {
+    const lange = [
+      { ...recipes[0], steps: ['Schneiden', { type: 'heading', text: 'Suppe' }, 'Kochen', 'Pürieren'] },
+      { ...recipes[1], steps: ['Würzen', 'Braten', 'Ruhen lassen'] },
+    ];
+    const fuer15 = { ...menu, portionCounts: { a: 15 } };
+    const karte = () => within(within(fenster()).getByRole('region', { name: /^(Jetzt|Als Nächstes)$/ }));
+    const zeile = (kennung) => fenster().querySelector(`.ablauf-spalte [data-kennung="${kennung}"]`);
+    const topf = (kennung) => within(zeile(kennung)).queryByRole('button', { name: /^Im Kochmodus öffnen: / });
+    const HERAUS = 'b|b2|ende|Reh braten';
+    let onKochmodus;
+    const oeffne = async (menue, props) => {
+      const ergebnis = await zeige(menue, { recipes: lange, onKochmodus, ...props });
+      if (!props?.ablaufStand) await tippe('Ablauf ansehen');
+      await act(async () => {}); // Vergleich mit den Abläufen der Rezepte
+      return ergebnis;
+    };
+    /** Klappt den Block mit diesem Schritt auf */
+    const klappeAuf = async (kennung) => {
+      for (const kopf of within(fenster()).queryAllByRole('button', { expanded: false })) {
+        await tippe(kopf);
+        if (zeile(kennung)) return;
+        await tippe(kopf);
+      }
+    };
+    beforeEach(() => {
+      onKochmodus = jest.fn();
+      breite(390);
+      profile = new Map([
+        ['a', { teil: 'ki', abschnitte: [abschnitte.a[0], { ...abschnitte.a[1], schritte: [2, 3] }] }],
+        ['b', { teil: 'ki', abschnitte: [abschnitte.b[0], { ...abschnitte.b[1], schritte: [2, 3] }] }],
+      ]);
+    });
+
+    it('der Knopf auf der Karte öffnet das Rezept am ersten Schritt, mit den Portionen des Menüs; Haken und Plan bleiben', async () => {
+      const ablauf = await rechne(fuer15, { recipes: lange });
+      await oeffne({ ...fuer15, ablauf });
+      const kochmodus = karte().getByRole('button', { name: 'Im Kochmodus öffnen: Gemüse schneiden' });
+      expect(kochmodus).toHaveTextContent('Im Kochmodus öffnen');
+      expect(kochmodus).not.toHaveClass('ui-button--primary');
+      await tippe(kochmodus);
+      expect(onKochmodus).toHaveBeenCalledTimes(1);
+      expect(onKochmodus).toHaveBeenCalledWith({ rezept: lange[0], stepIndex: 0, portionen: 15, stand: { umgeschaltet: {}, scrollTop: 0 } });
+      expect(saveMenuAblaufHaken).not.toHaveBeenCalled();
+      expect(saveMenuAblauf).not.toHaveBeenCalled();
+    });
+
+    it('der Topf an der Zeile hakt nicht ab, die Zeile selbst weiterhin schon; Herausnehmen öffnet den letzten Schritt', async () => {
+      await oeffne({ ...menu, ablauf: await rechne(menu, { recipes: lange }) });
+      await klappeAuf(HERAUS);
+      await tippe(topf(HERAUS));
+      expect(onKochmodus).toHaveBeenCalledWith(expect.objectContaining({ rezept: lange[1], stepIndex: 2, portionen: 4, stand: expect.objectContaining({ kennung: HERAUS }) }));
+      const kaestchen = within(zeile(HERAUS)).getByRole('checkbox');
+      expect(kaestchen).not.toBeChecked();
+      expect(saveMenuAblaufHaken).not.toHaveBeenCalled();
+      saveMenuAblaufHaken.mockResolvedValue();
+      await tippe(kaestchen);
+      expect(saveMenuAblaufHaken).toHaveBeenCalledWith('m1', HERAUS, expect.anything());
+      expect(onKochmodus).toHaveBeenCalledTimes(1);
+    });
+
+    it('ein Plan von früher kennt die Rezeptschritte nicht: Das Rezept öffnet am Anfang', async () => {
+      const ablauf = JSON.parse(JSON.stringify(await rechne(menu, { recipes: lange }), (key, wert) => (key === 'schritte' ? undefined : wert)));
+      await oeffne({ ...menu, ablauf: { ...ablauf, version: 5 } });
+      await klappeAuf(HERAUS);
+      await tippe(topf(HERAUS));
+      expect(onKochmodus).toHaveBeenCalledWith(expect.objectContaining({ stepIndex: 0 }));
+    });
+
+    it('eigene Aufgaben und Rezepte, die man nicht lesen darf, haben keinen Topf', async () => {
+      const ablauf = await rechne(menu, { recipes: lange });
+      const erster = ablauf.zeilen[0];
+      const mitTisch = {
+        ...ablauf,
+        ereignisse: [{ id: 'x1', name: 'Tisch decken', von: erster.von - 30, minuten: 15 }],
+        zeilen: [{ art: 'ereignis', ereignis: 'x1', von: erster.von - 30, bis: erster.von - 15 }, ...ablauf.zeilen],
+      };
+      canEditMenu.mockReturnValue(false);
+      await oeffne({ ...menu, ablauf: mitTisch }, { currentUser: { id: 'u2', role: 'read' }, recipes: [lange[0]] });
+      expect(karte().getByText('Tisch decken')).toBeInTheDocument();
+      expect(karte().queryByRole('button', { name: /Kochmodus/ })).not.toBeInTheDocument();
+      expect(topf('e|x1')).toBeNull();
+      expect(topf('a|a1|arbeit|Gemüse schneiden')).not.toBeNull();
+      await klappeAuf(HERAUS);
+      expect(topf(HERAUS)).toBeNull();
+    });
+
+    it.each([
+      ['am Rechner mit Maus', 1200, {}],
+      ['ohne Weg dorthin', 390, { onKochmodus: null }],
+    ])('%s gibt es keinen Kochmodus und keinen Topf', async (_name, px, props) => {
+      const ablauf = await rechne(menu, { recipes: lange });
+      breite(px);
+      await oeffne({ ...menu, ablauf }, props);
+      expect(within(fenster()).getAllByText('Gemüse schneiden').length).toBeGreaterThan(1);
+      expect(within(fenster()).queryByRole('button', { name: /Kochmodus/ })).not.toBeInTheDocument();
+    });
+
+    it('zu zweit steht auf der Karte je Person nur der Topf, ohne Text', async () => {
+      const { unmount } = await zeige(menu, { recipes: lange });
+      await tippe('Ablauf planen');
+      await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
+      await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
+      await waitFor(() => expect(gespeichert().personen).toBe(2));
+      const ablauf = gespeichert();
+      unmount();
+      await oeffne({ ...menu, ablauf });
+      const toepfe = karte().getAllByRole('group').map((platz) => within(platz).getByRole('button', { name: /^Im Kochmodus öffnen: / }));
+      expect(toepfe.length).toBeGreaterThan(0);
+      toepfe.forEach((knopfMitTopf) => expect(knopfMitTopf).toHaveTextContent(/^$/));
+      await tippe(toepfe[0]);
+      expect(onKochmodus).toHaveBeenCalledTimes(1);
+    });
+
+    it('auf Englisch und Französisch', async () => {
+      const ablauf = await rechne(menu, { recipes: lange });
+      const { unmount } = await zeige({ ...menu, ablauf }, { onKochmodus }, { sprache: 'en', inhalteUebersetzen: true });
+      await tippe('View cooking plan');
+      expect(screen.getAllByRole('button', { name: 'Open in cooking mode: Cut the vegetables' })).toHaveLength(2);
+      unmount();
+      await zeige({ ...menu, ablauf }, { onKochmodus }, { sprache: 'fr', inhalteUebersetzen: true });
+      await tippe('Voir le plan');
+      expect(screen.getAllByRole('button', { name: /^Ouvrir en mode cuisine\s: Couper les légumes$/ })).toHaveLength(2);
+    });
+
+    describe('zurück', () => {
+      let oberhalb; // so viel steht in der Ansicht über jeder Zeile
+      let rahmen; // der Teil des Bildschirms, in dem sie scrollt
+      let rechteck;
+      const rolle = () => document.querySelector('.menue-ablauf-inhalt');
+      beforeEach(() => {
+        oberhalb = 900;
+        rahmen = { top: 160, bottom: 800 };
+        rechteck = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function rechteckVon() {
+          return this === rolle() ? rahmen : { top: oberhalb - (rolle()?.scrollTop ?? 0), height: 100 };
+        });
+      });
+      afterEach(() => rechteck.mockRestore());
+
+      const geheHinein = async (menue, scrollTop) => {
+        const { unmount } = await oeffne(menue);
+        await klappeAuf(HERAUS);
+        rolle().scrollTop = scrollTop;
+        await tippe(topf(HERAUS));
+        unmount();
+        return onKochmodus.mock.calls[0][0].stand;
+      };
+
+      it('ist der Ablauf gleich offen, samt Block, und die Zeile steht, wo sie stand, auch wenn darüber etwas dazukam', async () => {
+        const menue = { ...menu, ablauf: await rechne(menu, { recipes: lange }) };
+        const stand = await geheHinein(menue, 400);
+        expect(stand).toMatchObject({ kennung: HERAUS, oben: 500 });
+        oberhalb = 1020;
+        await oeffne(menue, { ablaufStand: stand });
+        expect(zeile(HERAUS)).toBeInTheDocument();
+        expect(rolle().scrollTop).toBe(520);
+        expect(fenster()).toHaveClass('menue-ablauf--zurueck');
+      });
+
+      it.each([
+        ['hochkant geöffnet und quer zurück', { top: 160, bottom: 800 }, 400, { top: 60, bottom: 390 }, 290],
+        ['quer geöffnet und hochkant zurück', { top: 60, bottom: 390 }, 820, { top: 160, bottom: 800 }, 160],
+      ])('%s: Die Zeile ist trotzdem ganz im Bild', async (_name, vorher, scrollTop, nachher, oben) => {
+        const menue = { ...menu, ablauf: await rechne(menu, { recipes: lange }) };
+        rahmen = vorher;
+        const stand = await geheHinein(menue, scrollTop);
+        rahmen = nachher;
+        await oeffne(menue, { ablaufStand: stand });
+        expect(zeile(HERAUS).getBoundingClientRect().top).toBe(oben);
+      });
+
+      it.each([
+        ['wandert die Zeile nicht mit', undefined, 460],
+        ['bleibt es dabei, wohin jemand selbst gescrollt hat', 50, 50],
+      ])('schiebt die Meldung zum veralteten Plan später alles nach unten, %s', async (_name, selbstGescrollt, erwartet) => {
+        const menue = { ...menu, ablauf: await rechne(menu, { recipes: lange }) };
+        const stand = await geheHinein(menue, 400);
+        const neuerAblauf = { teil: 'autor', abschnitte: abschnitte.b.map((a) => ({ ...a, minuten: a.minuten + 5 })) };
+        let gelesen;
+        ladeGeltendeProfile.mockImplementation(() => new Promise((fertig) => { gelesen = () => fertig(new Map([...profile, ['b', neuerAblauf]])); }));
+        await oeffne(menue, { ablaufStand: stand });
+        expect(rolle().scrollTop).toBe(400);
+        await waitFor(() => expect(gelesen).toBeDefined());
+        if (selbstGescrollt !== undefined) rolle().scrollTop = selbstGescrollt;
+        oberhalb = 960;
+        await act(async () => { gelesen(); });
+        expect(await within(fenster()).findByText('Der Ablauf ist nicht mehr aktuell')).toBeInTheDocument();
+        expect(rolle().scrollTop).toBe(erwartet);
+      });
+
+      it('steht die Zeile nicht mehr im Plan, bleibt die Ansicht, wo sie war', async () => {
+        const menue = { ...menu, ablauf: await rechne(menu, { recipes: lange }) };
+        const stand = await geheHinein(menue, 400);
+        await oeffne(menue, { ablaufStand: { ...stand, kennung: 'b|weg|arbeit|Weg' } });
+        expect(rolle().scrollTop).toBe(400);
+      });
+
+      it('schließt ihn jemand, endet der Weg', async () => {
+        const menue = { ...menu, ablauf: await rechne(menu, { recipes: lange }) };
+        const onAblaufGeschlossen = jest.fn();
+        await oeffne(menue, { ablaufStand: { umgeschaltet: {}, scrollTop: 0 }, onAblaufGeschlossen });
+        expect(onAblaufGeschlossen).not.toHaveBeenCalled();
+        await tippe('Ablauf schließen');
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(onAblaufGeschlossen).toHaveBeenCalledTimes(1);
+      });
     });
   });
 

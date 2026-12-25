@@ -4,6 +4,7 @@ import { renderWithProviders } from '../test-utils';
 import RecipeDetail from './RecipeDetail';
 import CookingSessionDock from './CookingSessionDock';
 import { CookingSessionProvider } from '../contexts/CookingSessionContext';
+import useAblaufWeg from '../hooks/useAblaufWeg';
 import { resetViewportCoverForTests } from '../hooks/useViewportFitCover';
 import { isBase64Image } from '../utils/imageUtils';
 import { defaultIcon } from '../utils/defaultButtonIcons';
@@ -1000,5 +1001,163 @@ describe('RecipeDetail – Zähler in der Schrittkarte auf dem Tablet (Feinschli
 
     expect(document.querySelector('.recipe-detail-content')).not.toHaveClass('cooking-mode-step-in-titlebar');
     expect(document.querySelectorAll('.step-card')[0].querySelector('.step-counter')).toHaveTextContent('Schritt 1 von 3');
+  });
+});
+
+describe('RecipeDetail – aus dem Ablauf eines Menüs geöffnet (Abendplaner Paket 10)', () => {
+  const originalMatchMedia = window.matchMedia;
+  const ohneFlag = { ...flaggedUser, parallelKochen: false };
+  const rouladenFuer15 = { rezept: rouladen, stepIndex: 2, portionen: 15 };
+  let tippeAufTopf;
+
+  // Spielt App.js nach: Der Topf im Ablauf öffnet ein Rezept am Schritt, die Kochsitzung wechselt es, Zurück führt in den Ablauf
+  function AblaufHarness({ user = flaggedUser, recipes = allRecipes }) {
+    const { weg, gehe, angekommen } = useAblaufWeg('menu-1');
+    const [offen, setOffen] = React.useState(null);
+    const vomAblauf = weg?.rezeptId === offen;
+    tippeAufTopf = ({ rezept, ...ziel }) => act(async () => {
+      gehe({ ...ziel, rezeptId: rezept.id });
+      setOffen(rezept.id);
+    });
+    return (
+      <CookingSessionProvider onOpenRecipe={({ id }) => setOffen(id)}>
+        {offen ? (
+          <RecipeDetail
+            recipe={recipes.find(({ id }) => id === offen)}
+            allRecipes={recipes}
+            currentUser={user}
+            menu={sundayMenu}
+            menuPortionCount={vomAblauf ? weg.portionen : null}
+            ausAblauf={Boolean(weg)}
+            startSchritt={vomAblauf ? weg.stepIndex : null}
+            onGestartet={angekommen}
+            onBack={() => setOffen(null)}
+            onEdit={() => {}}
+            onDelete={() => {}}
+          />
+        ) : <p>Als Nächstes</p>}
+      </CookingSessionProvider>
+    );
+  }
+  const imKochmodus = () => document.querySelector('.cooking-mode-active') !== null;
+  const portionen = () => document.querySelector('.cooking-mode-ingredients .serving-display').textContent;
+  const zurueck = () => screen.getByRole('button', { name: 'Zurück zum Ablauf' });
+  const setzeFenster = (width, height) => {
+    Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: width });
+    Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: height });
+  };
+  const drehe = (width, height) => {
+    setzeFenster(width, height);
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    act(() => { jest.advanceTimersByTime(200); });
+  };
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+    delete Element.prototype.scrollIntoView;
+  });
+
+  test.each([
+    ['Handy hochkant', () => setzeFenster(400, 850)],
+    ['Handy quer', () => setLandscapeViewport()],
+    ['iPad quer', () => setTabletViewport()],
+    ['iPad hochkant', () => setTabletViewport(834, 1194)],
+  ])('%s: gleich im Kochmodus, am Schritt des Plans und mit seinen Portionen; „Zurück zum Ablauf“ führt zurück', async (_name, viewport) => {
+    viewport();
+    for (const user of [flaggedUser, ohneFlag]) {
+      const { unmount } = renderWithProviders(<AblaufHarness user={user} />);
+      await tippeAufTopf(rouladenFuer15);
+      expect(imKochmodus()).toBe(true);
+      expect(activeStepIndex()).toBe(2);
+      expect(portionen()).toBe('15 Portionen');
+      fireEvent.click(zurueck());
+      expect(screen.getByText('Als Nächstes')).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  test('beim Öffnen und Drehen springt er sofort an den Schritt, statt durch die davor zu fahren; nur beim Blättern fährt er weich', async () => {
+    const spruenge = [];
+    Element.prototype.scrollIntoView = function scrollIntoView({ behavior }) {
+      if (!this.matches('.step-card')) return; // quer scrollt auch die Rezeptschiene
+      spruenge.push([Array.from(document.querySelectorAll('.step-card')).indexOf(this), behavior, this.closest('.step-carousel').style.scrollBehavior]);
+    };
+    setzeFenster(393, 852);
+    renderWithProviders(<AblaufHarness />);
+    await tippeAufTopf(rouladenFuer15);
+    expect(spruenge).toEqual([[2, 'auto', 'auto']]);
+    fireEvent.click(document.querySelectorAll('.step-dot')[1]);
+    expect(spruenge.slice(1)).toEqual([[1, 'smooth', '']]);
+    drehe(852, 393);
+    expect(spruenge.slice(2)).toEqual([[1, 'auto', 'auto']]);
+  });
+
+  test('steht es schon in der Kochsitzung, gelten Schritt und Portionen des Plans; wer dort wechselt, findet es wieder, wo es war', async () => {
+    renderWithProviders(<AblaufHarness />);
+    await tippeAufTopf({ rezept: rouladen, stepIndex: 1, portionen: 4 });
+    addRecipeViaSearch('rotkohl', 'Apfelrotkohl');
+    expect(activeStepIndex()).toBe(0);
+    fireEvent.click(zurueck());
+
+    await tippeAufTopf(rouladenFuer15);
+    expect(activeStepIndex()).toBe(2);
+    expect(portionen()).toBe('15 Portionen');
+
+    fireEvent.click(document.querySelectorAll('.step-dot')[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Apfelrotkohl öffnen, Schritt 1 von 2' }));
+    expect(titleBarTitle()).toBe('Apfelrotkohl');
+    fireEvent.click(screen.getByRole('button', { name: 'Rinderrouladen öffnen, Schritt 1 von 3' }));
+    expect(activeStepIndex()).toBe(0);
+    expect(portionen()).toBe('15 Portionen');
+    expect(zurueck()).toBeInTheDocument();
+  });
+
+  test('ein neuer Stand vom Server lässt Schritt und Portionen stehen', async () => {
+    const { rerender } = renderWithProviders(<AblaufHarness />);
+    await tippeAufTopf({ rezept: kloesse, stepIndex: 1, portionen: 20 });
+    rerender(<AblaufHarness recipes={allRecipes.map((recipe) => ({ ...recipe }))} />);
+    expect(activeStepIndex()).toBe(1);
+    expect(portionen()).toBe('20 Portionen');
+  });
+
+  test('beim Drehen bleibt der Kochmodus am Schritt; quer stehen Rückweg und Name über den Zutaten, auch ohne Rolle', async () => {
+    setzeFenster(393, 852);
+    renderWithProviders(<AblaufHarness user={ohneFlag} />);
+    await tippeAufTopf(rouladenFuer15);
+    drehe(852, 393);
+    expect(document.querySelector('.cooking-mode-landscape')).not.toBeNull();
+    expect(zurueck().closest('.cooking-mode-ingredients')).not.toBeNull();
+    expect(landscapeTitle()).toBe('Rinderrouladen');
+    expect(activeStepIndex()).toBe(2);
+    drehe(393, 852);
+    expect(imKochmodus()).toBe(true);
+    expect(activeStepIndex()).toBe(2);
+  });
+
+  test('quer geöffnet und dann aufgerichtet, bleibt er auch', async () => {
+    setLandscapeViewport();
+    renderWithProviders(<AblaufHarness />);
+    await tippeAufTopf(rouladenFuer15);
+    drehe(393, 852);
+    expect(imKochmodus()).toBe(true);
+    expect(activeStepIndex()).toBe(2);
+  });
+
+  test('wer ihn beendet hat, sieht nach dem Drehen hin und her wieder die Rezeptansicht, wie sonst auch', async () => {
+    setzeFenster(393, 852);
+    renderWithProviders(<AblaufHarness user={ohneFlag} />);
+    await tippeAufTopf(rouladenFuer15);
+    fireEvent.click(screen.getByRole('button', { name: 'Kochmodus beenden' }));
+    expect(imKochmodus()).toBe(false);
+    drehe(852, 393);
+    expect(imKochmodus()).toBe(true);
+    drehe(393, 852);
+    expect(imKochmodus()).toBe(false);
+  });
+
+  test('ohne Ablauf gibt es keinen Rückweg dorthin', async () => {
+    renderWithProviders(<Harness menu={sundayMenu} />);
+    await enterCookingMode();
+    expect(screen.queryByRole('button', { name: 'Zurück zum Ablauf' })).toBeNull();
   });
 });

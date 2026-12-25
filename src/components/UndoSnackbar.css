@@ -21,6 +21,11 @@
   animation: undo-snackbar-in 0.16s ease;
 }
 
+/* Über dem Ablauf eines Menüs (1250), unter seinen Fenstern (1300) */
+.undo-snackbar--ueber-ablauf {
+  z-index: 1260;
+}
+
 .undo-snackbar-message,
 .undo-snackbar > span {
   min-width: 0;

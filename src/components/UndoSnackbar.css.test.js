@@ -16,6 +16,14 @@ describe('UndoSnackbar CSS', () => {
     expect(bottom).toContain('var(--cooking-dock-offset, 0px)');
   });
 
+  test('„… läuft im Hintergrund“ steht über dem Ablauf eines Menüs, aus dem jemand gekocht hat, und unter dessen Fenstern', () => {
+    const ebene = (text, klasse) => Number(text.match(new RegExp(`\\.${klasse}\\s*\\{[^}]*?z-index:\\s*(\\d+)`))[1]);
+    const hinweis = ebene(css, 'undo-snackbar--ueber-ablauf');
+    expect(hinweis).toBeGreaterThan(ebene(read('MenueAblauf.css'), 'menue-ablauf'));
+    expect(hinweis).toBeLessThan(ebene(read('UntenSheet.css'), 'unten-sheet-root'));
+    expect(read('..', 'contexts', 'CookingSessionContext.js')).toMatch(/<UndoSnackbar[^>]*\n\s*ueberAblauf\n/);
+  });
+
   test('die beiden Versätze gibt es unter diesen Namen: App.js und CookingSessionDock.js setzen sie', () => {
     expect(read('..', 'App.js')).toContain("'--bottom-nav-offset'");
     expect(read('CookingSessionDock.js')).toContain("'--cooking-dock-offset'");

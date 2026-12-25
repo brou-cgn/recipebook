@@ -30,7 +30,8 @@ vorbereiten“ und Vortag im Kalender: PR #3947 gemergt; Paket 6, Wartestufen, G
 PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: PR #3949 gemergt; nach Heiligabend, Paket A (Rezeptprofil), PR 1:
 Stufe `bereit` und Schneiden in Planer und Prüfer: PR #3950 gemergt; Paket A, PR 2: „Ablauf ergänzen“, fehlende Handarbeit und
 Betreuung: PR #3951 gemergt; nach Heiligabend, Paket B (Planer entspannt), PR 1: drei Wünsche im Planer und Regelstand am Plan:
-PR #3952 offen; Paket B, PR 2: Block „Schneiden“ und Karte je Person: PR #3953 offen).
+PR #3952 gemergt; Paket B, PR 2: Block „Schneiden“ und Karte je Person: PR #3953 gemergt; nach Heiligabend, Paket C:
+Vom Plan in den Kochmodus und zurück: PR #3954 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -443,6 +444,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - `functions/shared/kochdauer.js`, `src/utils/kochdauer.js`: `kochdauer` (bleibt unverändert)
 - Paket 5: `functions/nutzungZaehler.js` (Zähler, Schema, Prüfung), `functions/handlers/nutzung.js` (Nachtlauf, Trigger)
 - Paket 7: `src/utils/ablauf/` (Einstieg `planeAblauf` in `planer.js`, für Änderungen am fertigen Plan `verschieben.js`), `src/utils/ablaufprofil/sicherheit.js`
+- Paket C: `src/utils/ablauf/kochmodusZiel.js` (welches Rezept, welcher Schritt, wie viele Portionen), `src/hooks/useAblaufWeg.js` (hin und zurück, Zustand in `App.js`)
 
 ## Paket 4: Import reparieren (Tech-Check P41, P42)
 
@@ -938,7 +940,7 @@ und der Plan ohne Netz lesbar bleibt.
 
 | Thema | Entscheidung |
 |---|---|
-| Ansicht (22.12.2026, Eigentümer: „Entwurf B“) | „Als Nächstes“, https://claude.ai/artifact/XRhfTB65sEePDiNhw3HmPD. „Kochmodus starten“ aus dem Entwurf gehört zu Paket 11, „hast du immer da“ zu Paket 8. Abhaken ist seit 23.12.2026 vorgezogen (unten). |
+| Ansicht (22.12.2026, Eigentümer: „Entwurf B“) | „Als Nächstes“, https://claude.ai/artifact/XRhfTB65sEePDiNhw3HmPD. „Kochmodus starten“ aus dem Entwurf gehört zu Paket 11 (von einem Schritt in den Kochmodus seines Rezepts geht es seit Paket C, unten), „hast du immer da“ zu Paket 8. Abhaken ist seit 23.12.2026 vorgezogen (unten). |
 | Verlinkte Rezepte (22.12.2026, Eigentümer: „mit in den Plan“) | Pizzateig, Fond und Ähnliches stehen mit eigenen Schritten im Plan, einmal gerechnet, auch wenn mehrere Gerichte sie brauchen. Ihre Zeit kommt aus ihrem eigenen Profil (Entscheidung zu Schema 2 bleibt). |
 | Am Vortag kochen (22.12.2026, Eigentümer: „jetzt“) | Kein späteres Vorhaben: Der Planer lernt es in PR 2, der Vorschlag zum Antippen kommt mit den Auswegen. |
 | Vorgekochtes hält 36 Stunden (22.12.2026, Eigentümer: „Ja, 36 Stunden“) | Statt 24, sonst ginge am Vortag nur der Abend. Festlegung bei der Umsetzung: Mit rohem Ei (Mousse, Tiramisu), rohem Hack, Geflügel oder Fisch bleibt es bei 24. `ei` steht im Profil nur für rohes oder kaum gestocktes Ei; Hack, Geflügel und Fisch gelten als roh, bis sie auf ein heißes Gerät kommen. |
@@ -966,7 +968,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Abhaken | Kästchen an jedem Schritt in „Als Nächstes“, „Erledigt“ auf der Karte, „Davor noch offen“, Fortschritt je Block; `ablaufHaken` am Menü mit Firestore-Regel, nicht im Freigabelink; Texte de/en/fr | PR #3949 gemergt 23.12.2026 (Merge 05ae19e), Deploy-Lauf 2312 erfolgreich |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
-| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten) | in Arbeit |
+| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten) | in Arbeit |
 
 ### Umsetzungsnotiz PR 1 (22.12.2026)
 
@@ -1150,7 +1152,7 @@ und der Plan ohne Netz lesbar bleibt.
     etwas ab, das ginge (8-mal bei 2.387 Zufallsmenüs).
 12. **Altes Gerät, neuer Plan:** Läuft auf einem zweiten Gerät noch die App von vor dem Kalender, zeigt sie einen Plan in Version 3 nicht. Rechnet dort
     jemand neu, sind feste Uhrzeiten und Ereignisse weg. App neu öffnen hilft. Ebenso überschreibt ein Gerät ohne Netz, was inzwischen woanders gespeichert
-    wurde: Es gilt, was zuletzt ankommt. Dasselbe gilt für Version 4 (Vortag) und 5 (Regelstand).
+    wurde: Es gilt, was zuletzt ankommt. Dasselbe gilt für Version 4 (Vortag), 5 (Regelstand) und 6 (Rezeptschritte).
 13. **Frühstück und Brunch:** Beginnt der erste Gang vor 10 Uhr, liegt schon ohne Auswahl Arbeit am Abend davor, soweit sie die 12 Stunden im Kühlschrank einhält. Das war
     schon vor der Auswahl so. Ob dort „nie von sich aus am Vortag“ strenger gelten soll, ist offen.
 14. **Nur ein Vortag:** Der Kalender zeigt genau einen Tag davor. Pizzateig mit 48 Stunden oder Plätzchen zwei Tage vorher gehen nicht.
@@ -1301,8 +1303,8 @@ neuer Löser, keine neue Abhängigkeit.
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket B, PR 1 | Die drei Wünsche (`entspannen.js`, `schneiden.js`), Hinweis `schneiden` samt Regel im Prüfer, Regelstand am Plan (`REGEL_STAND`, `PLAN_VERSION` 5) mit „Neu berechnen“; Texte de/en/fr | PR #3952 (offen, noch nicht gemergt) |
-| Paket B, PR 2 | Ansicht: Block „Schneiden“ über alle Rezepte, Karte mit einem Schritt je Person und dem, was nebenbei läuft; Texte de/en/fr | PR #3953 (offen, baut auf #3952 auf, erst #3952 mergen) |
+| Paket B, PR 1 | Die drei Wünsche (`entspannen.js`, `schneiden.js`), Hinweis `schneiden` samt Regel im Prüfer, Regelstand am Plan (`REGEL_STAND`, `PLAN_VERSION` 5) mit „Neu berechnen“; Texte de/en/fr | PR #3952 gemergt 25.12.2026 (Merge 70d03f9), Deploy-Lauf 2315 erfolgreich |
+| Paket B, PR 2 | Ansicht: Block „Schneiden“ über alle Rezepte, Karte mit einem Schritt je Person und dem, was nebenbei läuft; Texte de/en/fr | PR #3953 gemergt 25.12.2026 (Merge d8e8c33), Deploy-Lauf 2316 erfolgreich |
 
 ### Umsetzungsnotiz Paket B, PR 1 (25.12.2026)
 
@@ -1349,3 +1351,66 @@ neuer Löser, keine neue Abhängigkeit.
    ist der Kalender dort gesperrt.
 4. **Ziehen im Kalender** kann den Block zerreißen. Dann verschwindet nur der Hinweis, der Plan bleibt gültig. In „Als Nächstes“ steht dann statt des Blocks die gewohnte Liste.
 5. **Wer ist wer?** Die Karte nennt keine Namen und zeigt nicht „Person 1“. Oben ist, wer im Kalender links steht. Ob das am Herd reicht, zeigt der nächste Abend zu zweit.
+
+## Nach Heiligabend, Paket C: Vom Plan in den Kochmodus (gehört zu Paket 10, PR 6)
+
+**Ziel:** Aus „Als Nächstes“ mit einem Tipp in den Kochmodus des Rezepts, am richtigen Schritt und mit den Portionen des Menüs, und genauso zurück in den Ablauf.
+
+**Anlass:** Weder Karte noch Zeile führten zum Rezept. Wer eins öffnete und zurückging, stand im Menü, und der Ablauf war zu.
+
+**Grenzen:** Kein geführter Kochmodus über alle Rezepte, das bleibt Paket 11. Haken und Plan ändern sich durch das Öffnen nicht. Eigene Aufgaben bekommen keinen Knopf. Gäste
+sehen davon nichts.
+
+**Fertig, wenn**
+1. ein Tipp die Rote Bete-Schaumsuppe mit 15 Portionen am richtigen Schritt öffnet,
+2. ein Tipp zurück wieder an derselben Stelle im Ablauf landet,
+3. das mit sieben Rezepten, ohne Netz und im Querformat geht.
+
+### Entschieden (Paket C, 25.12.2026, Eigentümer: „Go“ zu den Empfehlungen aus Phase 1)
+
+| Thema | Entscheidung |
+|---|---|
+| Knopf und Symbol | Entwurf: https://claude.ai/artifact/LPL5Xqr594NbcTMY87QKin. Allein steht auf der Karte „Im Kochmodus öffnen“, an jeder Zeile ein kleiner Topf. Zu zweit trägt auch die Karte nur den Topf, sonst stünden dort vier Knöpfe. Antippen der Zeile hakt weiter ab. |
+| Welcher Schritt | Herausnehmen und Aufwärmen öffnen den letzten Rezeptschritt des Abschnitts, alles andere den ersten. Im Auftrag stand immer der erste. |
+| Portionen | Dieselbe Rechnung wie die Einkaufsliste (`portionenMitVerlinkten`), auch bei verlinkten Rezepten. |
+| Kochsitzung | Ein Rezept aus dem Ablauf kommt wie sonst nur hinein, wenn darin ein Timer läuft. Ist sie voll, öffnet es trotzdem, und sein Timer läuft weiter. |
+| Wer es sieht | Alle Mitglieder, auch ohne die Rolle `parallelKochen`. Ihnen fehlen wie sonst die Leiste mit weiteren Rezepten, der Abgleich zwischen Geräten und die Timer nach einem Neustart. Am Rechner mit Maus gibt es keinen Kochmodus und deshalb weder Knopf noch Topf. |
+| Rückweg | „Zurück zum Ablauf“ und das × des Rezepts führen an dieselbe Stelle. Der Weg endet, wenn jemand den Ablauf schließt oder ein anderes Menü öffnet. |
+| „Fertig“ im Kochmodus hakt ab | Gehört zu Paket 11. |
+| Pläne von früher | `PLAN_VERSION` steigt auf 6, `REGEL_STAND` bleibt. Ältere Pläne gelten weiter; ihre Rezepte öffnen am Anfang, bis jemand neu berechnet. |
+
+### Stand Paket C
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket C | Der Plan merkt sich je Abschnitt die Nummern der Rezeptschritte (`schritte`, `PLAN_VERSION` 6), dazu Knopf, Topf und „Zurück zum Ablauf“; Texte de/en/fr | PR #3954 (offen, noch nicht gemergt) |
+
+### Umsetzungsnotiz Paket C (25.12.2026)
+
+- **Schritt finden:** Das Ablaufprofil zählt leere Schritte und den Signature-Satz nicht mit, der Kochmodus blättert durch beide. `stelleImKochmodus` übersetzt. Im
+  Bestand (282 Rezepte) öffnet bisher keins deshalb an anderer Stelle.
+- **Rückweg:** Gemerkt werden die aufgeklappten Blöcke, die angetippte Zeile und ihre Höhe auf dem Bildschirm. Dort steht sie danach wieder, auch wenn inzwischen „Der Ablauf ist
+  nicht mehr aktuell“ darüber steht. Hat jemand gedreht, ist sie wenigstens ganz im Bild.
+- **Springen statt fahren** (Tech-Check M22): Der Kochmodus fuhr weich durch alle Schritte bis zum gesuchten. Stockte das Gerät, hielt er einen davon für gewischt und blieb dort stehen. Das war
+  schon vorher so: beim Drehen mit sechsfach gebremstem Prozessor in 5 von 10 Fällen der falsche Schritt, jetzt in keinem von 22 (sechs- und zehnfach gebremst). Weich fährt er
+  nur noch beim Blättern.
+- **Drehen:** Auf dem Handy schließt das Zurückdrehen den Kochmodus. Wer aus dem Ablauf kommt, bleibt darin.
+- **Portionen am Menü** (Tech-Check M23): Rezept und Menüansicht lesen jetzt beide das laufende Menü. Vorher setzte eine Änderung der Portionen das offene Menü selbst. War es schon zu, wenn das Netz
+  zurückkam, wurde der ganze Bildschirm leer, bis man neu lud (in der App vom 25.12. nachgestellt).
+- **Hinweis zur Kochsitzung:** „„…“ läuft im Hintergrund · Zurück“ lag hinter dem Ablauf. Er steht jetzt darüber und bricht um, statt nach dem halben Rezeptnamen abzubrechen.
+- **App-Aufrufe:** Ein Rezept aus dem Ablauf zählt bis zum Neuladen der App nur einmal, nicht bei jedem Schritt.
+- **Geprüft** mit dem Menü vom 24.12. als Testdaten (sieben Rezepte, 15 Portionen) in Chromium mit den Maßen von Handy und iPad, je hochkant und quer: alle 47 Zeilen des Plans
+  (Rezept, Schritt, Portionen, Rückweg auf den Pixel genau, Haken unverändert), alle sieben Rezepte ohne Netz mit der fertig gebauten App, volle Kochsitzung samt Timer und Alarm, mit
+  und ohne Rolle, allein und zu zweit, veralteter Plan, drei Sprachen, hell und dunkel. Neu in `scripts/screenshots/capture.js`: `menue-ablauf-karte` und `menue-ablauf-kochmodus`.
+  Ein echtes iPhone oder iPad ist nicht geprüft.
+
+### Offen (Paket C)
+
+1. **Verlinkte Zutat antippen** (Tech-Check P46): Wer in der Suppe auf „Rindertatar“ tippt, bekommt es für 4 statt 5 Portionen, im Kochmodus nicht am ersten Schritt. Zurück steht die Suppe bei 4
+   statt 15 Portionen. Das war schon vorher so, in jedem Menü. Der Topf an der Zeile des Tatars öffnet richtig. Eigener kleiner PR.
+2. **Karamell mit zu großer Menge im Plan** (Tech-Check P48): Der Planer versteht einen Verweis in Esslöffeln auf ein Rezept in ml als ganzes Rezept (1875 statt 169 ml), Einkaufsliste und Kochmodus
+   rechnen richtig. An den Minuten ändert das nur etwas, wenn das verlinkte Rezept Handarbeit hat; im Testmenü hat es keine. Es zählt aber zu Unrecht als „viel größere Menge“.
+3. **Vorheizen steht davor:** 39 von 1.304 Abschnitten im Bestand beginnen mit einem Schritt, der nur vorheizt. Die Arbeit öffnet dann dort, einen Wisch zu früh.
+4. **Zwei Abschnitte im Bestand springen im Rezept** (Schritte 2 und 8, 1 und 6). Der Topf öffnet nur den ersten oder den letzten davon.
+5. **Portionen von Tatar und Karamell:** Wer sie im Kochmodus ändert, ändert nur die Ansicht. Beim nächsten Öffnen gilt wieder die Menge aus dem Menü.
+6. **Tipp auf einen entfernten Schritt-Punkt** (Rest von Tech-Check M22) fährt weiter weich und kann auf einem stockenden Gerät davor stehen bleiben (1 von 22 Versuchen, gebremst).

@@ -95,6 +95,7 @@ import { filterFuerDichEntdecktGroups, isFuerDichEntdecktList, planFuerDichEntde
 import useListenName from './hooks/useListenName';
 import useEigeneKochdaten from './hooks/useEigeneKochdaten';
 import useSaisonmatrix from './hooks/useSaisonmatrix';
+import useAblaufWeg from './hooks/useAblaufWeg';
 import {
   subscribeToEvents,
   subscribeToAllEvents,
@@ -448,6 +449,12 @@ function App() {
   const [groupsOpenedFromStartseite, setGroupsOpenedFromStartseite] = useState(false);
   const [menus, setMenus] = useState([]);
   const [selectedMenu, setSelectedMenu] = useState(null);
+  // Laufender Stand statt der Kopie vom Öffnen: Sonst fehlt nach dem Weg über ein Rezept, was die Menüansicht selbst gespeichert hat
+  // (Uhrzeiten, Weinbegleitung), und im Rezept, was ein anderes Gerät an den Portionen ändert
+  const offenesMenue = menus.find((menu) => menu.id === selectedMenu?.id) || selectedMenu;
+  // Vom Ablauf eines Menüs in den Kochmodus und zurück
+  const ablaufWeg = useAblaufWeg(selectedMenu?.id);
+  const ausAblaufGezaehltRef = useRef(new Set());
   const [pendingEventDetailRequest, setPendingEventDetailRequest] = useState(null);
   const [menuBeforeEventDetail, setMenuBeforeEventDetail] = useState(null);
   const [isMenuFormOpen, setIsMenuFormOpen] = useState(false);
@@ -1491,6 +1498,18 @@ function App() {
     }
   };
 
+  // Ein Tipp auf den Topf im Ablauf eines Menüs (MenueAblauf)
+  const handleKochmodusAusAblauf = ({ rezept, ...ziel }) => {
+    ablaufWeg.gehe({ ...ziel, rezeptId: rezept.id });
+    setAtelierRestoreState(null);
+    setSelectedRecipe(rezept);
+    // Beim Kochen nach dem Ablauf öffnet man dasselbe Rezept viele Male, als Aufruf zählt das nur einmal
+    if (currentUser && !ausAblaufGezaehltRef.current.has(rezept.id)) {
+      ausAblaufGezaehltRef.current.add(rezept.id);
+      logRecipeCall(currentUser, rezept);
+    }
+  };
+
   const handleBackFromRecipeDetail = () => {
     // Clear selected recipe to go back to either MenuDetail or RecipeList
     setSelectedRecipe(null);
@@ -2202,14 +2221,7 @@ function App() {
   const handleMenuPortionCountChange = async (recipeId, portionCount) => {
     if (!selectedMenu) return;
     try {
-      await updateMenuPortionCount(selectedMenu.id, recipeId, portionCount);
-      setSelectedMenu(prev => ({
-        ...prev,
-        portionCounts: {
-          ...(prev.portionCounts || {}),
-          [recipeId]: portionCount
-        }
-      }));
+      await updateMenuPortionCount(selectedMenu.id, recipeId, portionCount); // kommt mit `menus` zurück, auch ohne Netz (offenesMenue)
     } catch (error) {
       console.error('Error updating menu portion count:', error);
     }
@@ -3031,9 +3043,13 @@ function App() {
           allUsers={allUsers}
           onHeaderVisibilityChange={handleHeaderVisibilityChange}
           publicGroupId={publicGroupId}
-          menuPortionCount={selectedMenu ? (selectedMenu.portionCounts?.[selectedRecipe?.id] ?? null) : null}
+          menuPortionCount={offenesMenue?.portionCounts?.[selectedRecipe.id]
+            ?? (ablaufWeg.weg?.rezeptId === selectedRecipe.id ? ablaufWeg.weg.portionen : null)}
           onPortionCountChange={selectedMenu ? handleMenuPortionCountChange : undefined}
-          menu={selectedMenu}
+          menu={offenesMenue}
+          ausAblauf={Boolean(ablaufWeg.weg)}
+          startSchritt={ablaufWeg.weg?.rezeptId === selectedRecipe.id ? ablaufWeg.weg.stepIndex : null}
+          onGestartet={ablaufWeg.angekommen}
           versionDescribeHasText={versionDescribeHasText}
           onVersionDescribeContinue={isFormOpen && isCreatingVersion && isDescribingVersion ? () => versionContinueRef.current?.() : undefined}
         />
@@ -3082,10 +3098,8 @@ function App() {
         />
         ) : selectedMenu ? (
         // Menu detail view - shown regardless of currentView
-        // Laufender Stand statt der Kopie vom Öffnen: Sonst fehlt nach dem Weg über ein Rezept, was
-        // die Menüansicht selbst gespeichert hat (Uhrzeiten, Weinbegleitung)
         <MenuDetail
-          menu={menus.find((menu) => menu.id === selectedMenu.id) || selectedMenu}
+          menu={offenesMenue}
           recipes={recipes}
           onBack={handleBackToMenuList}
           onEdit={handleEditMenu}
@@ -3094,6 +3108,9 @@ function App() {
           onSelectRecipe={handleSelectRecipe}
           onToggleMenuFavorite={handleToggleMenuFavorite}
           onOpenEvent={handleOpenMenuEvent}
+          onKochmodus={handleKochmodusAusAblauf}
+          ablaufStand={ablaufWeg.weg?.stand}
+          onAblaufGeschlossen={ablaufWeg.beende}
           currentUser={currentUser}
           allUsers={allUsers}
         />

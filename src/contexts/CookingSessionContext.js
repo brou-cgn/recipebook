@@ -847,6 +847,8 @@ export function CookingSessionProvider({
           key={notice.recipe.id}
           message={t('laeuftImHintergrund', { titel: zeigeTitel(notice.recipe) })}
           actionLabel={tAllgemein('zurueck')}
+          mehrzeilig
+          ueberAblauf
           onUndo={() => switchTo(notice.recipe.id)}
         />
       )}

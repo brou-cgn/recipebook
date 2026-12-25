@@ -71,6 +71,8 @@ export default {
 
     erledigt: 'Erledigt',
     erledigtWas: 'Erledigt: {schritt}',
+    kochmodus: 'Im Kochmodus öffnen',
+    kochmodusWas: 'Im Kochmodus öffnen: {schritt}',
     istErledigt: '„{schritt}“ ist erledigt.',
     davorOffen: 'Davor noch offen',
     nochOffen: 'Noch offen',
@@ -235,6 +237,8 @@ export default {
 
     erledigt: 'Done',
     erledigtWas: 'Done: {schritt}',
+    kochmodus: 'Open in cooking mode',
+    kochmodusWas: 'Open in cooking mode: {schritt}',
     istErledigt: '“{schritt}” is done.',
     davorOffen: 'Still to do from earlier',
     nochOffen: 'Still to do',
@@ -399,6 +403,8 @@ export default {
 
     erledigt: 'C’est fait',
     erledigtWas: `C’est fait${NBSP}: {schritt}`,
+    kochmodus: 'Ouvrir en mode cuisine',
+    kochmodusWas: `Ouvrir en mode cuisine${NBSP}: {schritt}`,
     istErledigt: `«${NBSP}{schritt}${NBSP}»${NBSP}: c’est fait.`,
     davorOffen: 'Étapes précédentes encore à faire',
     nochOffen: 'Encore à faire',

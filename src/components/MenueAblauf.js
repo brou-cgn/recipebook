@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import AblaufKalender, { KALENDER_ANFANG, KalenderWerkzeuge } from './AblaufKalender';
 import AblaufNaechstes from './AblaufNaechstes';
 import AuswahlGruppe from './AuswahlGruppe';
@@ -183,10 +183,12 @@ function standText(plan, { t, titelVon, zahl, sprache }) {
  * @param {boolean} props.darfPlanen
  * @param {boolean} props.schmal - Handy: Blöcke zum Aufklappen statt Spalten
  * @param {boolean} props.verdeckt - liegt ein Sheet darüber? Dann schließt Escape nur dieses
+ * @param {object|null} [props.stand] - zurück aus dem Kochmodus: wie „Als Nächstes“ davor stand (AblaufNaechstes)
  * @param {function(): void} props.onZeiten - öffnet die Uhrzeiten der Gänge
+ * @param {function(object, object): void} [props.onKochmodus] - siehe AblaufNaechstes; fehlt, wo es keinen Kochmodus gibt
  * @param {function(): void} props.onClose
  */
-export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPlanen, schmal, verdeckt = false, onZeiten, onClose }) {
+export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPlanen, schmal, verdeckt = false, stand = null, onZeiten, onKochmodus = null, onClose }) {
   useModalScrollLock();
   const [closing, schliessen] = useFadeOutClose(onClose);
   const dialogRef = useRef(null);
@@ -205,7 +207,23 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   const [vortagOffen, setVortagOffen] = useState(false);
   const fensterOffen = verdeckt || kalenderZustand.blatt !== null || vortagOffen;
 
-  useEffect(() => { dialogRef.current?.focus(); }, []);
+  useEffect(() => { dialogRef.current?.focus({ preventScroll: true }); }, []);
+  // Zurück aus dem Kochmodus: Die Zeile mit dem angetippten Topf steht wieder da, wo sie stand, und ganz im Bild, auch wenn jemand das
+  // Gerät gedreht hat. Ob der Plan noch passt, klärt sich erst danach, und die Meldung dazu schiebt alles nach unten: dann noch einmal,
+  // außer jemand hat inzwischen selbst gescrollt
+  const rueckwegRef = useRef(stand);
+  useLayoutEffect(() => {
+    const ziel = rueckwegRef.current;
+    const rolle = inhaltRef.current;
+    if (!ziel || (ziel.gesetzt ?? rolle.scrollTop) !== rolle.scrollTop) return;
+    const zeile = [...rolle.querySelectorAll('.ablauf-spalte [data-kennung]')].find(({ dataset }) => dataset.kennung === ziel.kennung);
+    if (zeile) {
+      const { top, height } = zeile.getBoundingClientRect();
+      const rahmen = rolle.getBoundingClientRect();
+      rolle.scrollTop += top - Math.max(rahmen.top, Math.min(ziel.oben, rahmen.bottom - height));
+    } else rolle.scrollTop = ziel.scrollTop;
+    rueckwegRef.current = veraltet === null ? { ...ziel, gesetzt: rolle.scrollTop } : null;
+  }, [veraltet]);
   useEffect(() => {
     if (fensterOffen) return undefined;
     const beiTaste = (event) => { if (event.key === 'Escape') schliessen(); };
@@ -277,7 +295,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   return (
     <div
       ref={dialogRef}
-      className={`menue-ablauf${closing ? ' menue-ablauf--closing' : ''}`}
+      className={`menue-ablauf${stand ? ' menue-ablauf--zurueck' : ''}${closing ? ' menue-ablauf--closing' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="menue-ablauf-titel"
@@ -369,6 +387,8 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
                 darfHaken={darfPlanen}
                 hauptknopf={!offen && !(veraltet && darfPlanen) && !aeltereRegeln}
                 rolleRef={inhaltRef}
+                stand={stand}
+                onKochmodus={onKochmodus}
               />
             )}
             {darfPlanen && begonnen && !heuteAbgehakt && !veraltet && !plan.zuSpaet && !arbeit && (
