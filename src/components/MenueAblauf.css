@@ -305,9 +305,88 @@ button.menue-ablauf-zeit:focus-visible {
   font-size: 1.15rem;
 }
 
-/* Davor noch offen: dieselben Zeilen wie in den Blöcken */
-.ablauf-naechstes-knopf + .ablauf-naechstes-offen {
-  margin-top: 1.25rem;
+/* Zu zweit: ein Platz je Person, der Knopf rechts neben der Uhrzeit. Wer gerade frei hat, steht leiser da */
+.ablauf-platz {
+  margin-top: 0.6rem;
+}
+
+.ablauf-platz + .ablauf-platz {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-progress-border);
+}
+
+.ablauf-platz-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ablauf-platz-kopf .ui-button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 1rem;
+}
+
+.ablauf-platz .ablauf-naechstes-zeit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.ablauf-platz .ablauf-naechstes-bis {
+  margin-left: 0;
+  white-space: nowrap;
+}
+
+.ablauf-platz .ablauf-naechstes-name {
+  font-size: 1.4rem;
+}
+
+.ablauf-platz--gleich .ablauf-naechstes-zeit {
+  color: var(--color-text-body);
+  font-weight: 400;
+}
+
+.ablauf-platz--gleich .ablauf-naechstes-name {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+/* Nebenbei und davor noch offen: dieselben Zeilen wie in den Blöcken */
+.ablauf-naechstes-liste {
+  margin-top: 1.1rem;
+}
+
+.ablauf-platz + .ablauf-naechstes-liste,
+.ablauf-naechstes-liste + .ablauf-naechstes-liste {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-progress-border);
+}
+
+.ablauf-naechstes-liste .ablauf-schritt:first-child {
+  border-top: 0;
+}
+
+.ablauf-naechstes-label + .ablauf-schritte {
+  padding-top: 0;
+}
+
+.ablauf-schritt--faellig .ablauf-schritt-titel,
+.ablauf-schritt--faellig .ablauf-schritt-zeit {
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+
+/* Was nur läuft, hat kein Kästchen, die Uhrzeiten stehen trotzdem untereinander */
+.ablauf-nebenbei .ablauf-schritte:has(input) div.ablauf-schritt-zeile {
+  grid-template-columns: 2.9rem minmax(0, 1fr);
+  gap: 0.6rem;
+  padding-left: calc(22px + 0.6rem);
 }
 
 .ablauf-naechstes .ablauf-schritte {
@@ -546,6 +625,43 @@ label.ablauf-schritt-zeile:has(input:disabled) {
   line-height: 1.4;
 }
 
+/* Block „Schneiden“: Gruppen in der Reihenfolge am Brett, darunter getönt, was nebenbei anliegt */
+.ablauf-gruppe {
+  margin: 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ablauf-gruppe-titel {
+  margin: 0;
+  padding: 0 1rem;
+  color: var(--color-text-strong);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ablauf-block .ablauf-gruppe-text {
+  margin: 0.1rem 0 0;
+  padding: 0 1rem;
+  color: var(--color-accent-text);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.ablauf-block .ablauf-gruppe.ablauf-gruppe-text {
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+
+.ablauf-gruppe .ablauf-schritt:first-child {
+  border-top: 0;
+}
+
+.ablauf-gruppe--neben {
+  background: var(--color-surface-subtle);
+}
+
 /* Servieren */
 .ablauf-gang {
   display: grid;
@@ -624,6 +740,6 @@ label.ablauf-schritt-zeile:has(input:disabled) {
   }
 
   .ablauf-spalten--4 {
-    grid-template-columns: 17rem minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: 18.5rem minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr);
   }
 }

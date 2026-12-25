@@ -38,7 +38,7 @@ export function schrittText(schritt, werkzeug) {
   const gericht = titelVon(schritt.gericht);
   const geraet = folie ? null : geraetText(abschnitt, tProfil);
   const zwischendurch = schritt.zwischendurch && t('zwischendurch');
-  const hinweise = nurText(schritt.hinweise.map((hinweis) => hinweisText(hinweis, werkzeug)));
+  const hinweise = nurText([schritt.klasse === 'roh' && t('eigenesBrett'), ...schritt.hinweise.map((hinweis) => hinweisText(hinweis, werkzeug))]);
   const nachsehen = abschnitt.betreuung === 'ab_und_zu' && t('abUndZu');
   if (art === 'vorheizen') return { titel: heizText(abschnitt, t), dauer: null, details: nurText([geraet, gericht || name]), hinweise };
   const ausSchritt = aufwaermen && t('ausSchritt', { schritt: name });
@@ -54,6 +54,42 @@ export function schrittText(schritt, werkzeug) {
     details: nurText([zwischendurch, geraet, handgriff, nachsehen, ausSchritt, gericht]),
     hinweise,
   };
+}
+
+/**
+ * Was nebenbei läuft oder ansteht, als Zeile auf der Karte.
+ * @param {object} zeile - `nebenbei` aus baueKarte
+ * @param {number|null} jetzt
+ * @returns {{titel: string, dauer: null, details: string[], hinweise: string[]}}
+ */
+export function nebenbeiText({ art, um, schritt, danach }, jetzt, werkzeug) {
+  const { t, dauer, titelVon } = werkzeug;
+  if (art !== 'laeuft') {
+    const { titel, details } = schrittText(schritt, werkzeug);
+    return { titel, dauer: null, details: nurText([art === 'jetzt' && t('jetztKurz'), ...details.filter((x) => x !== t('zwischendurch'))]), hinweise: [] };
+  }
+  const { titel } = schrittText(schritt, werkzeug);
+  const noch = { dauer: dauer(um - jetzt) };
+  return {
+    titel,
+    dauer: null,
+    details: nurText([titelVon(schritt.gericht)]),
+    hinweise: nurText([
+      danach ? t('nochDann', { ...noch, griff: schrittText(danach, werkzeug).titel }) : t('noch', noch),
+      schritt.abschnitt.betreuung === 'ab_und_zu' && t('abUndZuSatz'),
+    ]),
+  };
+}
+
+const ERSTE_GRUPPE = { frisch: 'zuerstFrisch', garen: 'zuerstGaren' };
+const WEITERE_GRUPPE = { garen: 'dannGaren', roh: 'zuletztRoh' };
+
+/** Überschrift und Regel zu einer Gruppe im Block „Schneiden“; ohne Reihenfolge, also bei nur einer Gruppe, nur bei Rohem. */
+export function gruppenText({ gruppen }, i, t) {
+  const { art } = gruppen[i];
+  const text = art === 'roh' && t('rohText');
+  if (gruppen.length === 1) return { titel: art === 'roh' ? t('nurRoh') : null, text };
+  return { titel: art === 'alles' ? t('zuerstAnderes') : t((i === 0 ? ERSTE_GRUPPE : WEITERE_GRUPPE)[art]), text };
 }
 
 /** Ein Hinweis des Planers als Satz; null, wenn er ohne lesbares Rezept nichts sagt. */
@@ -98,9 +134,14 @@ export function mengenText(hinweise, { t, zahl, titelVon }) {
  * @returns {{titel: string, unterzeile: string}}
  */
 export function blockText(block, werkzeug) {
-  const { t, dauer, kurz, titelVon, gangName, anzahlGaenge } = werkzeug;
+  const { t, uhr, dauer, kurz, titelVon, gangName, anzahlGaenge } = werkzeug;
   const [gang] = block.gaenge;
   const kuechenschritte = block.schritte.filter(({ art }) => art !== 'ereignis');
+  if (block.schneiden) {
+    const { aufgaben, bis } = block.schneiden;
+    const anzahl = new Set(aufgaben.map(({ gericht }) => gericht)).size;
+    return { titel: t('schneiden'), unterzeile: t('schneidenFuer', { aufgaben: aufgaben.length, anzahl, zeit: uhr(bis) }) };
+  }
   let titel;
   if (gang?.erster) titel = t(anzahlGaenge === 1 ? 'bisEssen' : 'bisErsterGang');
   else if (gang) titel = t('gangFertig', { gang: gangName(gang) });

@@ -1,7 +1,8 @@
 /**
  * Wildmenü mit fünf Gerichten für die Bildschirme zum Ablauf des Abends (Abendplaner Paket 10): Rezepte und
  * geschätzte Ablaufprofile, wie sie sonst nur Cloud Functions schreiben. Zeiten wie in den Testmenüs des Planers
- * (src/utils/ablauf/__fixtures__/testmenues.js). Der Salat steht nur in `menue-ablauf-salat` auf dem Menü.
+ * (src/utils/ablauf/__fixtures__/testmenues.js). Der Salat steht nur in `menue-ablauf-salat` und `menue-ablauf-schneiden` auf dem
+ * Menü, die Rehmedaillons nur im zweiten.
  */
 const { ablaufInputHash, SCHEMA_VERSION } = require('../../functions/shared/ablaufprofil');
 
@@ -24,9 +25,10 @@ function profil(zeilen) {
 }
 
 const ab_und_zu = { betreuung: 'ab_und_zu' };
+const schneiden = { schneiden: true };
 const GERICHTE = [
   { id: 'wild-suppe', hue: 32, title: 'Getrüffelte Maronensuppe', speisekategorie: ['Vorspeise'], profil: profil([
-    ['Schalotten und Knoblauch hacken', 8, 'hand', [], 120, 'kuehl'],
+    ['Schalotten und Knoblauch hacken', 8, 'hand', [], 120, 'kuehl', schneiden],
     ['Andünsten, Maronen dazu, ablöschen', 7, 'hand+herd', [1], 0, 'sofort'],
     ['Mit Brühe aufkochen', 10, 'herd', [2], 30, 'kurz'],
     ['Pürieren, Sahne und Trüffelbutter', 8, 'hand', [3], 180, 'vortag'],
@@ -41,16 +43,16 @@ const GERICHTE = [
     ['Sauce einkochen', 12, 'hand+herd', [4], 10, 'kurz'],
   ]) },
   { id: 'wild-kartoffeln', hue: 48, title: 'Fächerkartoffeln mit Thymian-Knoblauch-Butter', speisekategorie: ['Beilage'], profil: profil([
-    ['Kartoffeln einschneiden', 20, 'hand', [], 30, 'kuehl'],
+    ['Kartoffeln einschneiden', 20, 'hand', [], 30, 'kuehl', schneiden],
     ['Würzbutter schmelzen', 10, 'hand+herd', [], 90, 'kuehl'],
     ['Kartoffeln backen', 25, 'ofen200', [1, 2], 0, 'sofort'],
     ['Butter nachstreichen', 3, 'hand', [3], 0, 'sofort'],
     ['Kartoffeln fertig backen', 28, 'ofen200', [4], 5, 'sofort'],
-    ['Schnittlauch und Zitrone', 5, 'hand', [], 180, 'kuehl'],
+    ['Schnittlauch und Zitrone', 5, 'hand', [], 180, 'kuehl', schneiden],
     ['Anrichten', 2, 'hand', [5, 6], 1, 'sofort'],
   ]) },
   { id: 'wild-rotkohl', hue: 330, title: 'Kirsch-Rotkohl mit Vanille', speisekategorie: ['Beilage'], profil: profil([
-    ['Rotkohl hobeln, Zwiebel würfeln', 15, 'hand', [], 60, 'kuehl'],
+    ['Rotkohl hobeln, Zwiebel würfeln', 15, 'hand', [], 60, 'kuehl', schneiden],
     ['Karamellisieren und ansetzen', 12, 'hand+herd', [1], 0, 'sofort'],
     ['Köcheln', 60, 'herd', [2], 1440, 'vortag', { ...ab_und_zu, vorab: true }],
     ['Erhitzen und abschmecken', 5, 'hand+herd', [3], 20, 'kurz'],
@@ -63,10 +65,14 @@ const GERICHTE = [
     ['Zuckern und abflämmen', 10, 'hand', [4], 5, 'sofort'],
   ]) },
   { id: 'wild-salat', hue: 110, title: 'Feldsalat mit Orangen', speisekategorie: ['Vorspeise'], profil: profil([
-    ['Feldsalat putzen, Orangen filetieren', 20, 'hand', [], 60, 'kuehl', { schneiden: true }],
+    ['Feldsalat putzen, Orangen filetieren', 20, 'hand', [], 60, 'kuehl', schneiden],
     ['Dressing rühren', 5, 'hand', [], 120, 'vortag', { vorab: true }],
     ['Salat anrichten', 10, 'hand', [1], 90, 'bereit'],
     ['Dressing darübergeben', 3, 'hand', [2, 3], 5, 'sofort'],
+  ]) },
+  { id: 'wild-medaillons', hue: 12, title: 'Rehmedaillons in Wacholderbutter', speisekategorie: ['Hauptgericht'], profil: profil([
+    ['Rehrücken in Medaillons schneiden', 15, 'hand', [], 30, 'kuehl', { ...schneiden, empfindlich: ['fleisch'] }],
+    ['Medaillons braten', 12, 'hand+herd', [1], 5, 'sofort'],
   ]) },
 ];
 
@@ -83,12 +89,12 @@ const PROFILE = Object.fromEntries(GERICHTE.map((gericht) => {
 }));
 
 /** Menü am übernächsten Samstag: Heute liegt so immer vor dem ersten Handgriff. */
-function menue(authorId, vorspeise = 'wild-suppe') {
+function menue(authorId, { vorspeise = 'wild-suppe', fleisch = 'wild-reh' } = {}) {
   const heute = new Date();
   const samstag = new Date(heute.getTime() + ((6 - heute.getDay() + 7) % 7 + 7) * TAG_MS);
   const sections = [
     { name: 'Vorspeise', recipeIds: [vorspeise] },
-    { name: 'Hauptspeise', recipeIds: ['wild-reh', 'wild-kartoffeln', 'wild-rotkohl'] },
+    { name: 'Hauptspeise', recipeIds: [fleisch, 'wild-kartoffeln', 'wild-rotkohl'] },
     { name: 'Dessert', recipeIds: ['wild-creme'] },
   ];
   return {

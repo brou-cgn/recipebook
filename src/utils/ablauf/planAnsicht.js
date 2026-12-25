@@ -4,6 +4,7 @@
  * Komponente dazu. Zeiten sind Minuten seit Mitternacht am Tag des Essens, der Vortag ist negativ.
  */
 import { tagVon } from './regeln';
+import { HEISSE_GERAETE } from '../ablaufprofil/schema';
 import { schluessel } from './schluessel';
 
 /** Ab so vielen Minuten ohne Handgriff beginnt ein neuer Block. */
@@ -37,7 +38,8 @@ function kennungVon({ gericht, abschnitt }, art, aufwaermen, text) {
  * (`start`, mit seiner Dauer), sonst als `laeuft`. Eigene Ereignisse (`ereignis`) haben kein Gericht und keinen Abschnitt.
  * @returns {Array<{id: string, kennung: string, art: ('arbeit'|'start'|'ende'|'laeuft'|'vorheizen'|'ereignis'), von: number, bis: number,
  *   gang: ?string, gericht: ?string, abschnitt: ?object, griff?: string, folie: boolean, aufwaermen: boolean, zwischendurch: boolean,
- *   hinweise: Array<object>, ereignis?: object}>} `id`: nur die Zeile in diesem Plan; `kennung`: bleibt nach jeder Rechnung gleich
+ *   hinweise: Array<object>, ereignis?: object, klasse?: ('frisch'|'garen'|'roh')}>} `id`: nur die Zeile in diesem Plan; `kennung`:
+ *   bleibt nach jeder Rechnung gleich; `klasse`: gehört zum Schneiden am Stück (Hinweis `schneiden`)
  */
 export function baueSchritte(plan) {
   const abschnittVon = ({ gericht, abschnitt }) => plan.rezepte[gericht]?.abschnitte?.[abschnitt];
@@ -80,6 +82,9 @@ export function baueSchritte(plan) {
     malJeKennung.set(schritt.kennung, mal);
     if (mal > 1) schritt.kennung += `|${mal}`;
   }
+  const klassen = new Map((plan.hinweise || []).filter(({ art }) => art === 'schneiden').flatMap((hinweis) => hinweis.schritte)
+    .map((x) => [schluessel(x), x.klasse]));
+  for (const schritt of schritte) if (schritt.art === 'arbeit' && klassen.has(schritt.schluessel)) schritt.klasse = klassen.get(schritt.schluessel);
   for (const hinweis of plan.hinweise || []) {
     const eigene = schritte.filter((schritt) => schritt.schluessel === schluessel(hinweis) && schritt.art !== 'vorheizen');
     const ziel = AM_ENDE.includes(hinweis.art) ? eigene[eigene.length - 1] : eigene[0];
@@ -113,28 +118,53 @@ function aufstehen(schritte, gaenge) {
   }, 0);
 }
 
+const mussDanachKuehlen = ({ hinweise }) => hinweise.some(({ art, aufwaermen }) => art === 'kalt_stellen' && !aufwaermen);
+
+/**
+ * Das Schneiden am Stück in der Reihenfolge am Brett. Gruppen gibt es nur, soweit der Plan die Reihenfolge einhält; ohne sie steht
+ * alles in einer Gruppe `alles` nach der Uhr.
+ */
+function baueSchneiden({ bis, ordnung }, schritte) {
+  const aufgaben = schritte.filter(({ klasse }) => klasse);
+  const gruppeVon = ({ klasse }) => (ordnung === 'nach_art' || (ordnung === 'rohes_zuletzt' && klasse === 'roh') ? klasse : 'alles');
+  return {
+    bis,
+    aufgaben,
+    gruppen: ['alles', 'frisch', 'garen', 'roh'].map((art) => ({ art, schritte: aufgaben.filter((schritt) => gruppeVon(schritt) === art) })).filter((gruppe) => gruppe.schritte.length > 0),
+    neben: schritte.filter(({ klasse }) => !klasse),
+    kuehlen: aufgaben.some(mussDanachKuehlen),
+    rohes: aufgaben.some(({ klasse }) => klasse === 'roh'),
+  };
+}
+
 /**
  * Teilt die Schritte in Blöcke: Ein neuer beginnt nach jedem Servieren, an jedem neuen Tag vor dem Essen, nach einer
- * Stunde ohne Handgriff und dort, wo die Vorarbeit getan ist.
+ * Stunde ohne Handgriff und dort, wo die Vorarbeit getan ist. Das Schneiden am Stück ist ein eigener Block, samt allem, was in
+ * dieser Zeit nebenbei zu tun ist; wird mittendrin serviert, gibt es ihn nicht.
  * @returns {Array<{id: string, schritte: Array<object>, tag: number, von: number, arbeit: number, aufstehen: number,
- *   pause: number|null, gaenge: Array<{name: string, beginn: number, gerichte: Array<string>, erster: boolean}>}>}
+ *   pause: number|null, gaenge: Array<{name: string, beginn: number, gerichte: Array<string>, erster: boolean}>,
+ *   schneiden: ?{bis: number, aufgaben: Array<object>, gruppen: Array<{art: string, schritte: Array<object>}>, neben: Array<object>,
+ *   kuehlen: boolean, rohes: boolean}}>}
  *   `gaenge` werden direkt nach dem Block serviert; `pause`: Minuten bis zum nächsten Block am selben Tag, wenn keiner folgt
  */
 export function baueBloecke(plan) {
   const schritte = baueSchritte(plan);
   const gaenge = [...plan.gaenge].sort((a, b) => a.beginn - b.beginn).map((gang, i) => ({ ...gang, erster: i === 0 }));
   const vorarbeitBis = plan.hinweise?.find(({ art }) => art === 'vorarbeit_fertig')?.bis;
+  const amStueck = (plan.hinweise || []).filter(({ art, von, bis }) => art === 'schneiden' && !gaenge.some(({ beginn }) => von < beginn && beginn < bis));
+  const schneidenUm = (minute) => amStueck.find(({ von, bis }) => von <= minute && minute < bis);
   const bloecke = [];
   let frei = -Infinity;
   for (const schritt of schritte) {
     const block = bloecke[bloecke.length - 1];
     const vorher = block?.schritte[block.schritte.length - 1];
-    const neu = !block
-      || gaenge.some(({ beginn }) => vorher.von < beginn && beginn <= schritt.von)
+    const schneiden = schneidenUm(schritt.von);
+    const neu = !block || schneiden !== block.schneiden || (!schneiden && (
+      gaenge.some(({ beginn }) => vorher.von < beginn && beginn <= schritt.von)
       || (tagVon(vorher.von) < 0 && tagVon(vorher.von) !== tagVon(schritt.von))
       || schritt.von - frei >= PAUSE_AB_MINUTEN
-      || (vorher.von < vorarbeitBis && vorarbeitBis <= schritt.von);
-    if (neu) bloecke.push({ schritte: [schritt] });
+      || (vorher.von < vorarbeitBis && vorarbeitBis <= schritt.von)));
+    if (neu) bloecke.push({ schritte: [schritt], schneiden });
     else block.schritte.push(schritt);
     frei = Math.max(frei, beschaeftigtBis(schritt));
   }
@@ -154,20 +184,24 @@ export function baueBloecke(plan) {
       aufstehen: aufstehen(block.schritte, gaenge),
       pause: pause >= PAUSE_AB_MINUTEN ? pause : null,
       gaenge: serviert,
+      schneiden: block.schneiden ? baueSchneiden(block.schneiden, block.schritte) : null,
     };
   });
 }
 
 /**
- * Spalten auf dem Tablet: Vorarbeit, Kochen bis zum ersten Gang, alles danach.
+ * Spalten auf dem Tablet: Vorarbeit, Kochen bis zum ersten Gang, alles danach. Die Vorarbeit nach dem Schneiden steht schon in der
+ * zweiten, sonst würde die erste viel länger als die anderen.
  * @param {Array<object>} bloecke - baueBloecke
  */
 export function verteileAufSpalten(bloecke) {
   const erster = bloecke.findIndex((block) => block.gaenge.length > 0);
   const bis = erster < 0 ? bloecke.length - 1 : erster;
+  const nachDemSchneiden = bloecke.slice(0, bis).map(({ schneiden }) => Boolean(schneiden)).lastIndexOf(true) + 1;
+  const ab = nachDemSchneiden > 0 ? nachDemSchneiden : bis;
   return [
-    { art: 'vorher', bloecke: bloecke.slice(0, bis) },
-    { art: 'bisErsterGang', bloecke: bloecke.slice(bis, bis + 1) },
+    { art: 'vorher', bloecke: bloecke.slice(0, ab) },
+    { art: 'bisErsterGang', bloecke: bloecke.slice(ab, bis + 1) },
     { art: 'danach', bloecke: bloecke.slice(bis + 1) },
   ].filter((spalte) => spalte.bloecke.length > 0);
 }
@@ -195,6 +229,68 @@ export function naechsterSchritt(schritte, jetzt, erledigt = new Set()) {
   if (dran.length > 0) return { laeuft: true, schritt: dran[dran.length - 1] };
   const schritt = offen.find(({ von }) => von > jetzt);
   return schritt ? { laeuft: false, schritt } : null;
+}
+
+/** So lange vorher steht auf der Karte, dass gleich etwas anliegt. */
+const GLEICH_MINUTEN = 30;
+
+/** Je Person der Schritt, an dem sie gerade ist, sonst ihr nächster. Wer erst an einem späteren Tag wieder dran ist, fehlt. */
+function plaetzeZuZweit(schritte, jetzt, erledigt, personen) {
+  const macht = (schritt, person) => beschaeftigt(schritt) && (schritt.ereignis?.personen === 2 || (personen.get(schritt.schluessel ?? schritt.kennung) ?? 0) === person);
+  const plaetze = [0, 1].flatMap((person) => {
+    const eigene = schritte.filter((schritt) => macht(schritt, person) && !erledigt.has(schritt.kennung));
+    const dran = eigene.find(({ von, bis }) => jetzt !== null && von <= jetzt && jetzt < bis);
+    const schritt = dran ?? eigene.find(({ von }) => jetzt === null || von > jetzt);
+    return schritt ? [{ person, laeuft: Boolean(dran), schritt }] : [];
+  });
+  const ersterTag = Math.min(...plaetze.map(({ schritt }) => tagVon(schritt.von)));
+  return plaetze.filter(({ schritt }, i) => tagVon(schritt.von) === ersterTag && !plaetze.slice(0, i).some((platz) => platz.schritt === schritt));
+}
+
+/** Der Handgriff, mit dem endet, was allein läuft */
+const endeVon = (schritt, schritte) => (['start', 'laeuft'].includes(schritt.art)
+  ? schritte.find(({ art, von, schluessel: gleicher }) => art === 'ende' && gleicher === schritt.schluessel && von >= schritt.von) : undefined);
+
+/**
+ * Was auf der Karte steht: ein Schritt je Person, darunter, was nebenbei läuft. Allein ist ein fälliger Handgriff selbst der Schritt
+ * (naechsterSchritt); zu zweit steht er darunter, weil ihn übernimmt, wer gerade Hände frei hat.
+ * @param {Array<object>} schritte - baueSchritte
+ * @param {number|null} jetzt
+ * @param {Set<string>} erledigt
+ * @param {{personen?: ?Map<string, number>, offene?: Array<object>}} [optionen] - `personen`: wer was macht (verteile in kalender.js),
+ *   null, wenn eine Person kocht; `offene`: steht schon unter „Davor noch offen“
+ * @returns {{plaetze: Array<{person: ?number, laeuft: boolean, schritt: object}>, nebenbei: Array<{art: ('jetzt'|'gleich'|'laeuft'),
+ *   um: number, schritt: object, danach?: object}>}} `um`: Beginn, bei `laeuft` das Ende; `danach`: der Handgriff am Ende
+ */
+export function baueKarte(schritte, jetzt, erledigt, { personen = null, offene = [] } = {}) {
+  const naechster = naechsterSchritt(schritte, jetzt, erledigt);
+  if (!naechster) return { plaetze: [], nebenbei: [] };
+  const zuZweit = personen ? plaetzeZuZweit(schritte, jetzt, erledigt, personen) : [];
+  const plaetze = zuZweit.length > 0 ? zuZweit : [{ person: null, ...naechster }];
+  const uhr = jetzt ?? -Infinity;
+  const griffe = schritte.filter((schritt) => istZuTun(schritt) && !beschaeftigt(schritt) && !erledigt.has(schritt.kennung) && !plaetze.some((platz) => platz.schritt === schritt));
+
+  const faellig = griffe.filter((schritt) => schritt.von <= uhr && uhr < dranBis(schritt));
+  const laeuft = schritte.filter(({ art, von }) => ['start', 'laeuft', 'vorheizen'].includes(art) && von <= uhr).flatMap((schritt) => {
+    const danach = endeVon(schritt, schritte);
+    const um = danach?.von ?? schritt.bis;
+    const vorbei = um <= uhr || erledigt.has(danach?.kennung) || (schritt.art === 'laeuft' && erledigt.has(schritt.kennung));
+    // Was lange im Kühlschrank steht oder ruht, geht niemanden an, bis es bald so weit ist
+    const imBlick = HEISSE_GERAETE.includes(schritt.abschnitt.geraet) || schritt.abschnitt.betreuung === 'ab_und_zu' || um - uhr <= GLEICH_MINUTEN;
+    const schonDa = faellig.includes(schritt) || offene.includes(schritt) || plaetze.some((platz) => platz.schritt === schritt);
+    return vorbei || !imBlick || schonDa ? [] : [{ art: 'laeuft', um, schritt, ...(danach ? { danach } : {}) }];
+  });
+  // Das Ende von etwas, das hier erst noch anzufangen ist, wäre eine Zeile zu viel
+  const schonGenannt = [...laeuft.map(({ danach }) => danach), ...[...faellig, ...offene].map((schritt) => endeVon(schritt, schritte))];
+  const gleich = griffe.find((schritt) => schritt.von > uhr && !schonGenannt.includes(schritt));
+  const gehoertDazu = gleich && (gleich.von - uhr <= GLEICH_MINUTEN || plaetze.some((platz) => !platz.laeuft && gleich.von <= platz.schritt.von));
+  return {
+    plaetze,
+    nebenbei: [
+      ...faellig.map((schritt) => ({ art: 'jetzt', um: schritt.von, schritt })),
+      ...[...laeuft, ...(gehoertDazu ? [{ art: 'gleich', um: gleich.von, schritt: gleich }] : [])].sort((a, b) => a.um - b.um),
+    ],
+  };
 }
 
 /**

@@ -6,8 +6,8 @@ import { ab, uhr } from './__fixtures__/profil';
 import { wildmenue } from './__fixtures__/testmenues';
 import { erstellePlan } from './menuePlan';
 import { planeAbend } from './planeAbend';
-import { baueBloecke, baueSchritte, ersterHandgriff, naechsterSchritt, offeneSchritte, ohneHakenAmVortag, verteileAufSpalten } from './planAnsicht';
-import { blockText, hinweisText, mengenText, schrittText } from './planTexte';
+import { baueBloecke, baueKarte, baueSchritte, ersterHandgriff, naechsterSchritt, offeneSchritte, ohneHakenAmVortag, verteileAufSpalten } from './planAnsicht';
+import { blockText, gruppenText, hinweisText, mengenText, nebenbeiText, schrittText } from './planTexte';
 
 function planVon(gaengeDesPlaners, namen, personen = 1) {
   const eingabe = { gaenge: gaengeDesPlaners, verlinkt: [], regeln: { personen } };
@@ -362,7 +362,7 @@ describe('Texte', () => {
     }, { id: 'd', art: 'dessert', beginn: uhr('21:00'), gerichte: [] }], ['Hauptspeise', 'Dessert']);
     const [anrichten] = schrittMit('Salat anrichten', plan);
     expect(schrittText(anrichten, werkzeug('de', { salat: 'Feldsalat' }))).toMatchObject({
-      titel: 'Salat anrichten', details: ['Feldsalat'], hinweise: [expect.stringMatching(/^Danach .* abgedeckt stehen lassen\.$/)],
+      titel: 'Salat anrichten', details: ['Feldsalat'], hinweise: [expect.stringMatching(/^Danach .* abgedeckt stehen lassen\. Dressing erst beim Servieren\.$/)],
     });
   });
 
@@ -404,5 +404,188 @@ describe('Texte', () => {
       expect(text).not.toMatch(/[{}]|undefined|null/);
     });
     expect(hinweisText({ art: 'etwas_neues' }, w)).toBe(null);
+  });
+});
+
+/** Von Hand gebauter Plan: `[Gericht, Schritt, von, bis, mehr am Abschnitt, mehr an der Zeile]` */
+function planAus(zeilen, { hinweise = [], gaenge = [['Vorspeise', '18:30'], ['Hauptgang', '19:30']], ...mehr } = {}) {
+  const rezepte = {};
+  for (const [gericht, text, , , abschnitt] of zeilen) {
+    rezepte[gericht] ??= { abschnitte: {} };
+    rezepte[gericht].abschnitte[text] = { kurz: { de: text, en: text, fr: text }, haende: true, betreuung: 'dauernd', geraet: 'keins', grad: null, heizart: null, ...abschnitt };
+  }
+  return {
+    personen: 1,
+    gaenge: gaenge.map(([name, beginn], i) => ({ id: `g${i}`, name, beginn: uhr(beginn), tischBis: uhr(beginn) + 30, gerichte: [] })),
+    rezepte,
+    zeilen: zeilen.map(([gericht, abschnitt, von, bis, , zeile]) => ({ art: 'abschnitt', von: uhr(von), bis: uhr(bis), gang: 'g1', gericht, abschnitt, ...zeile })),
+    hinweise,
+    ...mehr,
+  };
+}
+const HERD = { haende: false, betreuung: 'ab_und_zu', geraet: 'herd' };
+const KUEHL = { haende: false, betreuung: 'keine', geraet: 'kuehlschrank' };
+const griff = (wann, art) => ({ art: 'griff', wann, griff: art });
+const texte = (schritte) => schritte.map((schritt) => schrittText(schritt, werkzeug()).titel);
+
+describe('Schneiden am Stück', () => {
+  const kalt = (gericht, abschnitt) => ({ art: 'kalt_stellen', gang: 'g1', gericht, abschnitt, minuten: 120 });
+  const schritt = (gericht, abschnitt, klasse) => ({ gang: 'g1', gericht, abschnitt, klasse });
+  const ZEILEN = [
+    ['suppe', 'Brühe ansetzen', '13:00', '13:10'],
+    ['salat', 'Radieschen schneiden', '14:00', '14:20'],
+    ['kohl', 'Kohl hobeln', '14:20', '14:40'],
+    ['creme', 'Vom Herd nehmen', '14:30', '14:30', HERD, griff('ende', 'vom_herd')],
+    ['lachs', 'Lachs schneiden', '14:40', '15:00'],
+    ['kohl', 'Kohl anbraten', '15:10', '15:25'],
+    ['kohl', 'Kohl anrichten', '18:15', '18:25'],
+    ['lachs', 'Lachs braten', '19:10', '19:25'],
+  ];
+  const amStueck = (mehr) => ({
+    art: 'schneiden', von: uhr('14:00'), bis: uhr('15:00'), ordnung: 'nach_art',
+    schritte: [schritt('salat', 'Radieschen schneiden', 'frisch'), schritt('kohl', 'Kohl hobeln', 'garen'), schritt('lachs', 'Lachs schneiden', 'roh')], ...mehr,
+  });
+  const plan = (mehr, weitere = [kalt('lachs', 'Lachs schneiden')]) => planAus(ZEILEN, { hinweise: [amStueck(mehr), ...weitere] });
+  const block = (x) => baueBloecke(x).find(({ schneiden }) => schneiden);
+
+  it('ist ein eigener Block zwischen der übrigen Vorarbeit, samt dem, was nebenbei anliegt', () => {
+    const bloecke = baueBloecke(plan());
+    expect(bloecke.map(({ von, schneiden }) => [von, Boolean(schneiden)])).toEqual([
+      [uhr('13:00'), false], [uhr('14:00'), true], [uhr('15:10'), false], [uhr('18:15'), false], [uhr('19:10'), false],
+    ]);
+    const { schneiden } = bloecke[1];
+    expect(schneiden.gruppen.map(({ art, schritte }) => [art, texte(schritte)])).toEqual([
+      ['frisch', ['Radieschen schneiden']], ['garen', ['Kohl hobeln']], ['roh', ['Lachs schneiden']],
+    ]);
+    expect(texte(schneiden.neben)).toEqual(['Vom Herd nehmen']);
+    expect(schneiden).toMatchObject({ kuehlen: true, rohes: true });
+    expect(blockText(bloecke[1], werkzeug())).toEqual({ titel: 'Schneiden', unterzeile: '3 Aufgaben für 3 Rezepte, bis 15:00 Uhr' });
+    // Kein Schritt geht verloren
+    expect(bloecke.flatMap(({ schritte }) => schritte)).toHaveLength(ZEILEN.length);
+  });
+
+  it('nennt die Reihenfolge nur, soweit der Plan sie einhält', () => {
+    const titel = (x) => block(x).schneiden.gruppen.map((_gruppe, i) => gruppenText(block(x).schneiden, i, werkzeug().t).titel);
+    expect(titel(plan())).toEqual(['Zuerst Salat, Kräuter und Obst', 'Dann, was noch gegart wird', 'Zuletzt rohes Fleisch und roher Fisch']);
+    expect(titel(plan({ ordnung: 'rohes_zuletzt' }))).toEqual(['Zuerst alles andere', 'Zuletzt rohes Fleisch und roher Fisch']);
+    expect(titel(plan({ ordnung: undefined }))).toEqual([null]);
+    expect(titel(plan({ schritte: amStueck().schritte.slice(1) }))).toEqual(['Zuerst, was noch gegart wird', 'Zuletzt rohes Fleisch und roher Fisch']);
+    expect(gruppenText(block(plan()).schneiden, 2, werkzeug().t).text).toBe('Für Fleisch und Fisch je ein eigenes Brett und Messer, danach heiß abwaschen.');
+  });
+
+  it('auf der Karte steht an Rohem das eigene Brett', () => {
+    const [lachs] = baueSchritte(plan()).filter(({ klasse }) => klasse === 'roh');
+    expect(schrittText(lachs, werkzeug()).hinweise).toEqual(['Eigenes Brett und Messer, danach heiß abwaschen.', 'Danach 2 Std. in den Kühlschrank.']);
+  });
+
+  it('ohne den Hinweis oder wenn mittendrin serviert wird, gibt es keinen Block', () => {
+    expect(block(planAus(ZEILEN))).toBeUndefined();
+    const mittendrin = planAus(ZEILEN, { hinweise: [amStueck()], gaenge: [['Mittagessen', '14:30'], ['Hauptgang', '19:30']] });
+    expect(block(mittendrin)).toBeUndefined();
+    expect(baueBloecke(mittendrin).flatMap(({ gaenge }) => gaenge.map(({ name }) => name))).toEqual(['Mittagessen', 'Hauptgang']);
+  });
+
+  it('auf dem Tablet steht die Vorarbeit danach in der zweiten Spalte', () => {
+    expect(verteileAufSpalten(baueBloecke(plan())).map(({ art, bloecke }) => [art, bloecke.map(({ von }) => von)])).toEqual([
+      ['vorher', [uhr('13:00'), uhr('14:00')]], ['bisErsterGang', [uhr('15:10'), uhr('18:15')]], ['danach', [uhr('19:10')]],
+    ]);
+  });
+
+  it('auf Englisch und Französisch steht kein deutsches Wort', () => {
+    for (const sprache of ['en', 'fr']) {
+      const w = werkzeug(sprache);
+      const { schneiden } = block(plan());
+      const alles = [blockText(block(plan()), w).titel, ...schneiden.gruppen.flatMap((_gruppe, i) => Object.values(gruppenText(schneiden, i, w.t))), w.t('kuehlenRoh'), w.t('eigenesBrett')].join(' ');
+      expect(alles).not.toMatch(/schneid|Zuerst|Dann,|roh(es|er)|Brett|Kühl/i);
+    }
+  });
+});
+
+describe('baueKarte', () => {
+  // Zwei Personen: A schneidet und brät, B rührt und hat danach frei; der Fond köchelt, die Creme kühlt
+  const ZEILEN = [
+    ['fond', 'Ofen', '13:50', '14:00', { haende: false, betreuung: 'keine', geraet: 'ofen', grad: 180, heizart: 'umluft' }, { art: 'vorheizen' }],
+    ['creme', 'Kühlen', '13:50', '18:00', KUEHL],
+    ['kohl', 'Kohl hobeln', '14:00', '14:30'],
+    ['creme', 'Creme rühren', '14:00', '14:20'],
+    ['fond', 'Fond köcheln', '14:05', '15:05', HERD, griff('start', 'aufsetzen')],
+    ['fond', 'Fond köcheln', '14:05', '15:05', HERD],
+    ['kohl', 'Kohl anbraten', '14:30', '14:45'],
+    ['fond', 'Fond köcheln', '15:05', '15:05', HERD, griff('ende', 'abseihen')],
+    ['salat', 'Salat anrichten', '16:00', '16:10'],
+  ];
+  const plan = planAus(ZEILEN, { personen: 2 });
+  const schritte = baueSchritte(plan);
+  const personen = new Map([['kohl|Kohl hobeln', 0], ['kohl|Kohl anbraten', 0], ['creme|Creme rühren', 1], ['salat|Salat anrichten', 1]].map(([x, person]) => [`g1|${x}`, person]));
+  const kennung = (text) => schritte.find((x) => schrittText(x, werkzeug()).titel === text).kennung;
+  const karte = (jetzt, { fertig = [], ...mehr } = {}) => {
+    const { plaetze, nebenbei } = baueKarte(schritte, jetzt === null ? null : uhr(jetzt), new Set(fertig.map(kennung)), { personen, ...mehr });
+    return {
+      plaetze: plaetze.map(({ person, laeuft, schritt }) => [person, laeuft, texte([schritt])[0]]),
+      nebenbei: nebenbei.map((zeile) => [zeile.art, zeile.um, texte([zeile.schritt])[0]]),
+    };
+  };
+
+  it('zeigt je Person ihren Schritt; wer frei hat, sieht den nächsten', () => {
+    expect(karte('14:10').plaetze).toEqual([[0, true, 'Kohl hobeln'], [1, true, 'Creme rühren']]);
+    expect(karte('14:25').plaetze).toEqual([[0, true, 'Kohl hobeln'], [1, false, 'Salat anrichten']]);
+    expect(karte('15:30').plaetze).toEqual([[1, false, 'Salat anrichten']]);
+  });
+
+  it('wer fertig ist, rückt auf seinem Platz weiter, der andere bleibt stehen', () => {
+    expect(karte('14:10', { fertig: ['Kohl hobeln'] }).plaetze).toEqual([[0, false, 'Kohl anbraten'], [1, true, 'Creme rühren']]);
+  });
+
+  it('darunter: was jetzt anliegt, dann was läuft, mit Ende; was lange kühlt, erst kurz vorher', () => {
+    expect(karte('14:06').nebenbei).toEqual([['jetzt', uhr('14:05'), 'Fond köcheln']]);
+    expect(karte('14:12').nebenbei).toEqual([['laeuft', uhr('15:05'), 'Fond köcheln']]);
+    expect(karte('14:06', { fertig: ['Fond köcheln'] }).nebenbei).toEqual([['laeuft', uhr('15:05'), 'Fond köcheln']]);
+    expect(karte('15:06').nebenbei).toEqual([['jetzt', uhr('15:05'), 'Abseihen']]);
+    expect(karte('17:40').plaetze).toEqual([]);
+    expect(karte('15:58', { fertig: ['Abseihen'] }).nebenbei).toEqual([]);
+  });
+
+  it('kündigt den nächsten Handgriff an, wenn er bald kommt oder vor allem anderen', () => {
+    expect(karte('13:55').nebenbei).toEqual([['laeuft', uhr('14:00'), 'Ofen vorheizen'], ['gleich', uhr('14:05'), 'Fond köcheln']]);
+    expect(karte('10:00').nebenbei).toEqual([['gleich', uhr('13:50'), 'Ofen vorheizen']]);
+    expect(karte(null)).toEqual({ plaetze: [[0, false, 'Kohl hobeln'], [1, false, 'Creme rühren']], nebenbei: [['gleich', uhr('13:50'), 'Ofen vorheizen']] });
+  });
+
+  it('nennt nicht schon das Ende von etwas, das gerade erst anzufangen ist', () => {
+    const kurz = baueSchritte(planAus([['brot', 'Rösten', '14:00', '14:10', HERD, griff('start', 'aufsetzen')], ['brot', 'Rösten', '14:00', '14:10', HERD],
+      ['brot', 'Rösten', '14:10', '14:10', HERD, griff('ende', 'vom_herd')], ['salat', 'Salat anrichten', '14:20', '14:25']], { personen: 2 }));
+    const zeilen = (fertig) => baueKarte(kurz, uhr('14:01'), fertig, { personen }).nebenbei.map(({ art, schritt }) => [art, schritt.art]);
+    expect(zeilen(new Set())).toEqual([['jetzt', 'start']]);
+    expect(zeilen(new Set([kurz[0].kennung]))).toEqual([['laeuft', 'start']]);
+  });
+
+  it('was schon unter „Davor noch offen“ steht, läuft nicht noch einmal darunter', () => {
+    const offene = schritte.filter(({ art }) => art === 'start');
+    expect(karte('14:12', { offene }).nebenbei).toEqual([]);
+  });
+
+  it('allein ist ein fälliger Handgriff selbst der Schritt', () => {
+    expect(karte('14:06', { personen: null })).toEqual({ plaetze: [[null, true, 'Fond köcheln']], nebenbei: [] });
+    expect(karte('14:12', { personen: null, fertig: ['Kohl hobeln'] })).toEqual({ plaetze: [[null, true, 'Creme rühren']], nebenbei: [['laeuft', uhr('15:05'), 'Fond köcheln']] });
+  });
+
+  it('nur noch ein Handgriff übrig: Er steht auch zu zweit oben', () => {
+    const fertig = ['Kohl hobeln', 'Creme rühren', 'Kohl anbraten', 'Salat anrichten'];
+    expect(karte('14:30', { fertig }).plaetze).toEqual([[null, false, 'Abseihen']]);
+  });
+
+  it('was beide brauchen, steht einmal da; der Vortag nennt nicht schon den nächsten Tag', () => {
+    const bescherung = { id: 'x', name: 'Bescherung', minuten: 30, personen: 2, von: uhr('17:00'), bis: null, unterbrechbar: false };
+    const mit = baueSchritte({ ...plan, ereignisse: [bescherung], zeilen: [...plan.zeilen, { art: 'ereignis', ereignis: 'x', von: uhr('17:00'), bis: uhr('17:30'), personen: 2 }] });
+    expect(baueKarte(mit, uhr('17:10'), new Set(), { personen }).plaetze).toEqual([expect.objectContaining({ person: 0, laeuft: true })]);
+    const vorabend = baueSchritte(planAus([['kohl', 'Kohl hobeln', '14:00', '14:30'], ['creme', 'Creme rühren', '14:00', '14:20']], { personen: 2 }))
+      .map((x) => (x.gericht === 'creme' ? { ...x, von: x.von - 1440, bis: x.bis - 1440 } : x)).sort((a, b) => a.von - b.von);
+    expect(texte(baueKarte(vorabend, uhr('14:10') - 1440, new Set(), { personen }).plaetze.map((x) => x.schritt))).toEqual(['Creme rühren']);
+  });
+
+  it('sagt, wie lange es noch läuft und was dann zu tun ist', () => {
+    const zeilen = (jetzt) => baueKarte(schritte, uhr(jetzt), new Set(), { personen }).nebenbei.map((zeile) => nebenbeiText(zeile, uhr(jetzt), werkzeug('de', { fond: 'Fond' })));
+    expect(zeilen('14:20')).toEqual([{ titel: 'Fond köcheln', dauer: null, details: ['Fond'], hinweise: ['Noch 45 Min., dann: Abseihen.', 'Ab und zu nachsehen.'] }]);
+    expect(zeilen('15:06')).toEqual([{ titel: 'Abseihen', dauer: null, details: ['jetzt', 'Fond köcheln', 'Fond'], hinweise: [] }]);
   });
 });
