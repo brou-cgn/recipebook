@@ -1084,8 +1084,8 @@ function arbeitFehlt(rezept, abschnitte) {
  * - „quelle: rezept“ nur, wenn die Minuten in einem der Schritte stehen, sonst „geschaetzt“.
  * - `stufe` und `heissWeiter` bei einer neuen Antwort aus der Art des Ergebnisses (setzeStufen); die Stufe höchstens so
  *   lang, wie hoechsteStufen und darfBereitStehen erlauben, `heissWeiter` nur bei Erhitztem.
- * - wartetHoechstens und vorab: bei einer neuen Antwort aus der Stufe (WARTEN_JE_STUFE), immer höchstens bis zur
- *   Sicherheitsgrenze (sicherheitsGrenzen).
+ * - wartetHoechstens und vorab: bei einer neuen Antwort aus der Stufe (WARTEN_JE_STUFE), bei Gespeichertem wie dort, außer der
+ *   Code senkt die Stufe; immer höchstens bis zur Sicherheitsgrenze (sicherheitsGrenzen).
  * - `empfindlich`: geräucherter Fisch statt Fisch, Fleisch bei verlinkten Rezepten damit (gruppenMitCode).
  * - `rezepte` mit den recipeIds der verlinkten Rezepte; jedes verlinkte Rezept braucht mindestens ein Abschnitt.
  * - Kein Abschnitt im Kühlschrank mit Händen; nennt ein Schritt eine Zeit, decken seine Abschnitte sie (zeitLuecke).
@@ -1156,17 +1156,19 @@ function pruefeAblaufprofil(antwort, rezept, {gespeichert = false} = {}) {
   const hoechste = hoechsteStufen(abschnitte, textNachNr);
   return {
     abschnitte: (gespeichert ? abschnitte : setzeStufen(abschnitte)).map((abschnitt) => {
-      const grenze = grenzen[abschnitt.id];
       const nurKurz = abschnitt.stufe === 'bereit' && !darfBereitStehen(abschnitt, abschnitte, erhitzt, textNachNr);
       const stufe = abschnitt.stufe && kuerzereStufe(abschnitt.stufe, nurKurz ? 'kurz' : hoechste[abschnitt.id]);
-      const warten = gespeichert && !nurKurz ? abschnitt.wartetHoechstens : WARTEN_JE_STUFE[stufe];
+      // Bei einer neuen Antwort folgen `wartetHoechstens` und `vorab` aus der Stufe. Gespeichertes bleibt, und senkt der Code die Stufe,
+      // sinkt es mit.
+      const ausStufe = !gespeichert || stufe !== abschnitt.stufe;
+      const grenzwerte = [abschnitt.wartetHoechstens, ausStufe ? WARTEN_JE_STUFE[stufe] : null, grenzen[abschnitt.id]];
       const imRezept = abschnitt.quelle === 'rezept' &&
         minutenStehenImRezept(abschnitt.minuten, abschnitt.schritte.map((nr) => textNachNr.get(nr)));
       return {
         ...abschnitt,
         ...(stufe ? {stufe, heissWeiter: abschnitt.heissWeiter && erhitzt[abschnitt.id]} : {}),
-        wartetHoechstens: grenze === null ? warten : Math.min(warten, grenze),
-        vorab: gespeichert ? abschnitt.vorab : VORAB_STUFEN.includes(stufe),
+        wartetHoechstens: Math.min(...grenzwerte.filter(Number.isInteger)),
+        vorab: (abschnitt.vorab ?? true) && (!ausStufe || VORAB_STUFEN.includes(stufe)),
         quelle: imRezept ? 'rezept' : 'geschaetzt',
       };
     }),

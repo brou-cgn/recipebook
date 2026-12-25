@@ -1135,6 +1135,19 @@ test('Stufe „bereit“: 90 Minuten nur für Kaltes ohne Empfindliches, alles a
   assert.deepEqual([mitEi.stufe, mitEi.wartetHoechstens], ['kurz', 0]);
 });
 
+test('Senkt der Code die Stufe eines gespeicherten Abschnitts, sinken wartetHoechstens und vorab mit; sonst bleiben sie', () => {
+  const rohGegessen = mitSchritten(['Zutat'], 'Würfeln.', 'Vermengen.');
+  const roh = {empfindlich: ['fleisch']};
+  const werte = (mehr) => {
+    const [{stufe, wartetHoechstens, vorab}] = gespeichert(rohGegessen, {...roh, ...mehr}, {...roh, stufe: 'kuehl'}).abschnitte;
+    return [stufe, wartetHoechstens, vorab];
+  };
+  assert.deepEqual(werte({stufe: 'haltbar', wartetHoechstens: 120, vorab: true}), ['kuehl', 60, false]);
+  assert.deepEqual(werte({stufe: 'haltbar', wartetHoechstens: 10, vorab: true}), ['kuehl', 10, false]); // länger wird dabei nichts
+  assert.deepEqual(werte({stufe: 'kuehl', wartetHoechstens: 90, vorab: false}), ['kuehl', 90, false]);
+  assert.deepEqual(werte({stufe: undefined, heissWeiter: undefined, wartetHoechstens: 90, vorab: true}), [undefined, 90, true]); // von vor den Stufen
+});
+
 test('Schneiden: steht am gespeicherten Abschnitt, nur mit Händen; ältere Abschnitte sagen dazu nichts', () => {
   const rezept = mitSchritten(['Kürbis'], 'Schneiden.', 'Kochen.', 'Anrichten.');
   const kochen = {geraet: 'herd', haende: false, betreuung: 'keine'};

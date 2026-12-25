@@ -63,7 +63,7 @@ const SO_GEKAUFT = new RegExp([
   'gehobelte?[nr]? mandeln',
   'geriebene?[nrs]? (?:gereifte?[nr]? )?(?:schafs|berg|hart)?(?:käse|mozzarella|parmesan|bergkäse|gouda|emmentaler|cheddar|muskatnuss|zitronenschale)',
   '(?:mozzarella|cheddar|parmesan|käse|gouda|muskatnuss)[ ,(]*gerieben',
-  'dose[^,]*tomaten[^,]*(?:gestückelt|püriert)', 'speck[a-z]* in [a-z]* ?scheiben', 'in stücke gerissen', 'gerissen', 'frisch gepresst',
+  'dose[^,]*tomaten[^,]*(?:gestückelt|püriert)', 'speck[a-z]* in [a-zäöüß]* ?scheiben', 'in stücke gerissen', 'gerissen', 'frisch gepresst',
 ].join('|'), 'iu');
 
 /**

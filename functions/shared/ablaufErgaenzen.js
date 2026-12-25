@@ -371,8 +371,10 @@ function setzeEin(antwort, rezept, abschnitte, gefragt) {
   const mitGruppen = liste.map((abschnitt) => ({...abschnitt, empfindlich: gruppenMitCode(abschnitt, rezept)}));
   return {
     behaltenHaende,
-    liste: setzeStufen(mitGruppen).map((abschnitt) => (
-      {...abschnitt, wartetHoechstens: WARTEN_JE_STUFE[abschnitt.stufe], vorab: VORAB_STUFEN.includes(abschnitt.stufe)})),
+    // `wartetHoechstens` und `vorab` lesen nur ältere App-Versionen. Vorhandene Werte bleiben; Neues und der Salat, der jetzt länger
+    // stehen darf, bekommen sie aus der Stufe.
+    liste: setzeStufen(mitGruppen).map((abschnitt) => (abschnitt.wartetHoechstens === undefined || abschnitt.stufe === 'bereit' ?
+      {...abschnitt, wartetHoechstens: WARTEN_JE_STUFE[abschnitt.stufe], vorab: VORAB_STUFEN.includes(abschnitt.stufe)} : abschnitt)),
   };
 }
 

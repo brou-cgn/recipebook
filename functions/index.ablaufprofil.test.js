@@ -1,7 +1,8 @@
 // Ablaufprofil (docs/vorhaben/abendplaner.md, Paket 6 PR 2 und 3): generateAblaufprofile, backfillAblaufprofile,
 // loescheAblaufprofil und bestaetigeAblaufprofil. Geprüft wird serverseitig: Rolle ab edit, Sichtbarkeit,
 // Tageslimit je geschätztem Rezept, kein KI-Aufruf bei unverändertem Rezept, Verwerfen ungültiger Antworten samt
-// Fehlversuch, dass die Schätzung den Teil `autor` nie anfasst und die Bestätigung nur Minuten ändert.
+// Fehlversuch, dass die Schätzung den Teil `autor` nie anfasst und die Bestätigung nur Minuten ändert. Paket A: der zweite
+// Versuch bei Mängeln und ergaenzeAblaufStufen („Ablauf ergänzen“); was dort eingesetzt wird, prüft ablaufErgaenzen.test.js.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -146,11 +147,13 @@ const ROTKOHL = {
 };
 
 const kurz = (de) => ({de, en: `${de} (en)`, fr: `${de} (fr)`});
-const ABSCHNITT = {grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], heissServiert: true, rezepte: []};
+const ABSCHNITT = {
+  grad: null, heizart: null, griffStart: null, griffEnde: null, empfindlich: [], heissServiert: true, rezepte: [], schneiden: false,
+};
 const ANTWORT = {
   abschnitte: [
     {...ABSCHNITT, id: 'a1', kurz: kurz('Rotkohl hobeln'), schritte: [1], minuten: 15, haende: true,
-      betreuung: 'dauernd', geraet: 'keins', nach: [], art: 'roh_vorbereitet', quelle: 'geschaetzt'},
+      betreuung: 'dauernd', geraet: 'keins', nach: [], art: 'roh_vorbereitet', quelle: 'geschaetzt', schneiden: true},
     {...ABSCHNITT, id: 'a2', kurz: kurz('Rotkohl schmoren'), schritte: [2], minuten: 60, haende: false,
       betreuung: 'ab_und_zu', geraet: 'herd', nach: ['a1'], art: 'suppe_sud_oder_schmorgericht',
       griffEnde: 'vom_herd', quelle: 'rezept'},
@@ -163,15 +166,16 @@ let fetchCalls;
 let geminiAntwort;
 const realFetch = global.fetch;
 
+/** geminiAntwort(prompt, nachfrage): nachfrage nur beim zweiten Versuch; `teile` statt `text`, wenn die Antwort in Stücken kommt. */
 function mockGemini() {
   global.fetch = async (url, init) => {
     const body = JSON.parse(init.body);
     fetchCalls.push({url, headers: init.headers, body});
-    const {status = 200, text, modelVersion} = geminiAntwort(body.contents[0].parts[0].text);
+    const {status = 200, text, teile = [text], modelVersion} = geminiAntwort(body.contents[0].parts[0].text, body.contents[2]?.parts[0].text);
     return {
       ok: status === 200,
       status,
-      json: async () => ({candidates: [{content: {parts: [{text}]}}], ...(modelVersion ? {modelVersion} : {})}),
+      json: async () => ({candidates: [{content: {parts: teile.map((teil) => ({text: teil}))}}], ...(modelVersion ? {modelVersion} : {})}),
     };
   };
 }
@@ -249,10 +253,12 @@ test('schätzt ein Rezept, schreibt nur den Teil ki in ablaufprofile, nicht das 
   const {ki} = writes[0].data;
   assert.deepEqual({...ki, abschnitte: [], erstelltAm: 0}, {
     abschnitte: [],
+    arbeitFehlt: [],
+    handgriffe: [],
     inputHash: ablaufInputHash(ROTKOHL),
     portionenBasis: 6,
     schemaVersion: SCHEMA_VERSION,
-    modell: modellFuer('text').name,
+    modell: modellFuer('import').name,
     modellAntwort: null,
     erstelltAm: 0,
   });
@@ -267,11 +273,11 @@ test('schätzt ein Rezept, schreibt nur den Teil ki in ablaufprofile, nicht das 
   assert.equal(ergebnis.remainingRequests, 499);
 });
 
-test('fragt das Modell für Textaufgaben, ohne Sampling-Parameter, mit Antwortschema und nummerierten Schritten', async () => {
+test('fragt das stärkere Modell wie beim Import, ohne Sampling-Parameter, mit Antwortschema und nummerierten Schritten', async () => {
   geminiAntwort = () => ({text: JSON.stringify(ANTWORT), modelVersion: 'gemini-umgeleitet-001'});
   await call('edit-1', {recipeIds: ['rotkohl']});
   const {body, headers, url} = fetchCalls[0];
-  const modell = modellFuer('text');
+  const modell = modellFuer('import');
   assert.ok(url.endsWith(`/models/${modell.name}:generateContent`));
   assert.equal(headers['x-goog-api-key'], 'test-secret');
   for (const veraltet of ['temperature', 'topK', 'topP']) assert.equal(veraltet in body.generationConfig, false, veraltet);
@@ -339,7 +345,7 @@ test('ungültige Antwort: verworfen, als Fehlversuch vermerkt, derselbe Inhalt w
   assert.deepEqual(Object.keys(writes[0].data), ['fehlversuch']);
   assert.deepEqual({...writes[0].data.fehlversuch, am: 0}, {
     inputHash: ablaufInputHash(ROTKOHL), schemaVersion: SCHEMA_VERSION, regelStand: REGEL_STAND, fehler: 'nach', detail: null,
-    antwortText: JSON.stringify(kaputt), modell: modellFuer('text').name, modellAntwort: null, am: 0,
+    antwortText: JSON.stringify(kaputt), modell: modellFuer('import').name, modellAntwort: null, am: 0,
   });
   assert.equal(quota[quotaPfad('edit-1')], 1);
 
@@ -542,6 +548,91 @@ test('keine JSON-Antwort zählt als Fehlversuch, ein Dienstfehler nicht', async 
   const ergebnis = await call('edit-1', {recipeIds: ['rotkohl']});
   assert.deepEqual(ergebnis.fehlerGruende, {rotkohl: 'kiFehler'});
   assert.deepEqual(writes, []);
+});
+
+// --- Zweiter Versuch (Paket A): nennt die Prüfung Mängel, fragt die Function einmal nach ---
+
+// Schritt 1 „Rotkohl fein hobeln“ steht nur im Schmoren: Die Arbeit fehlt, das Profil ist trotzdem gültig.
+const OHNE_HOBELN = {abschnitte: ANTWORT.abschnitte.slice(1).map((a) => (a.id === 'a2' ? {...a, schritte: [1, 2], nach: []} : a))};
+const ohneKonsole = async (arbeit) => {
+  const {log, error} = console;
+  const zeilen = [];
+  console.log = (zeile) => zeilen.push(zeile);
+  console.error = (zeile) => zeilen.push(zeile);
+  try {
+    return {ergebnis: await arbeit(), zeilen};
+  } finally {
+    Object.assign(console, {log, error});
+  }
+};
+
+test('Schätzung, der Handarbeit fehlt: ein zweiter Versuch im selben Gespräch, ohne zweites Mal das Limit zu zählen', async () => {
+  geminiAntwort = (_prompt, nachfrage) => ({text: JSON.stringify(nachfrage ? ANTWORT : OHNE_HOBELN)});
+  const {ergebnis, zeilen} = await ohneKonsole(() => call('edit-1', {recipeIds: ['rotkohl']}));
+  assert.equal(fetchCalls.length, 2);
+  const [erste, zweite] = fetchCalls.map(({body}) => body);
+  assert.deepEqual(zweite.contents.map(({role}) => role), ['user', 'model', 'user']);
+  assert.deepEqual(zweite.contents[0], erste.contents[0]);
+  assert.equal(zweite.contents[1].parts[0].text, JSON.stringify(OHNE_HOBELN));
+  assert.match(zweite.contents[2].parts[0].text, /^Das geht so nicht auf:\n- Schritt 1 nennt Arbeit mit den Händen \("hobeln"\)/);
+  assert.deepEqual(zweite.generationConfig, erste.generationConfig);
+  assert.equal(ergebnis.profile.rotkohl.abschnitte.length, 3);
+  assert.deepEqual(ergebnis.profile.rotkohl.arbeitFehlt, []);
+  assert.equal(quota[quotaPfad('edit-1')], 1);
+  // Ins Log kommen ID und Anzahl, nichts aus dem Rezept.
+  assert.deepEqual(zeilen, ['ablaufprofil: zweiter Versuch für Rezept rotkohl, offene Punkte 1 → 0']);
+});
+
+test('Zweiter Versuch hilft nicht: Das Profil gilt trotzdem, die fehlende Arbeit steht darin, einen dritten gibt es nicht', async () => {
+  geminiAntwort = () => ({text: JSON.stringify(OHNE_HOBELN)});
+  const {ergebnis} = await ohneKonsole(() => call('edit-1', {recipeIds: ['rotkohl']}));
+  assert.equal(fetchCalls.length, 2);
+  assert.deepEqual(ergebnis.fehlgeschlagen, []);
+  assert.deepEqual(store.ablaufprofile.rotkohl.ki.arbeitFehlt, [{schritt: 1, woerter: ['hobeln']}]);
+  assert.equal(store.ablaufprofile.rotkohl.fehlversuch, null);
+});
+
+test('Zweiter Versuch verworfen, kein JSON oder Dienstfehler: Es bleibt bei der ersten Antwort', async () => {
+  const verworfen = {abschnitte: ANTWORT.abschnitte.map((a) => ({...a, minuten: 0}))};
+  for (const [zweite, imLog] of [
+    [{text: JSON.stringify(verworfen)}, /1 → minuten$/], [{text: 'kein JSON'}, /1 → json$/], [{status: 503}, /1 → kiFehler$/],
+  ]) {
+    store.ablaufprofile = {};
+    fetchCalls = [];
+    geminiAntwort = (_prompt, nachfrage) => (nachfrage ? zweite : {text: JSON.stringify(OHNE_HOBELN)});
+    const {ergebnis, zeilen} = await ohneKonsole(() => call('edit-1', {recipeIds: ['rotkohl']}));
+    assert.equal(fetchCalls.length, 2);
+    assert.deepEqual(ergebnis.profile.rotkohl.abschnitte.map((a) => a.id), ['a2', 'a3']);
+    assert.equal(store.ablaufprofile.rotkohl.fehlversuch, null);
+    assert.match(zeilen.at(-1), imLog);
+  }
+});
+
+test('Kein zweiter Versuch, wenn die Zeit nicht mehr reicht oder die erste Schätzung ganz verworfen wurde', async (t) => {
+  // Beide Versuche teilen sich 60 Sekunden; unter 20 beginnt keiner mehr.
+  let jetzt = Date.now();
+  t.mock.method(Date, 'now', () => jetzt);
+  geminiAntwort = () => {
+    jetzt += 41000;
+    return {text: JSON.stringify(OHNE_HOBELN)};
+  };
+  await ohneKonsole(() => call('edit-1', {recipeIds: ['rotkohl']}));
+  assert.equal(fetchCalls.length, 1);
+  assert.equal(store.ablaufprofile.rotkohl.ki.arbeitFehlt.length, 1);
+
+  store.ablaufprofile = {};
+  geminiAntwort = () => ({text: JSON.stringify({abschnitte: [{...ANTWORT.abschnitte[0], schneiden: undefined}]})});
+  const {ergebnis} = await ohneKonsole(() => call('edit-1', {recipeIds: ['rotkohl']}));
+  assert.deepEqual(ergebnis.fehlerGruende, {rotkohl: 'kiUngueltig'});
+  assert.equal(store.ablaufprofile.rotkohl.fehlversuch.fehler, 'schneiden');
+  assert.equal(fetchCalls.length, 2);
+});
+
+test('Kommt die Antwort in mehreren Stücken, gehören sie zusammen', async () => {
+  const text = JSON.stringify(ANTWORT);
+  geminiAntwort = () => ({teile: [text.slice(0, 100), undefined, text.slice(100)]});
+  const ergebnis = await call('edit-1', {recipeIds: ['rotkohl']});
+  assert.deepEqual(ergebnis.profile.rotkohl.abschnitte, GEPRUEFT);
 });
 
 test('ohne Schritte, im Import, nicht vorhanden oder nicht sichtbar: kein KI-Aufruf, kein Limit', async () => {
@@ -750,6 +841,8 @@ test('bestaetigeAblaufprofil: der Autor ändert nur Minuten, schreibt nur den Te
     inputHash: ablaufInputHash(ROTKOHL),
     portionenBasis: 6,
     schemaVersion: SCHEMA_VERSION,
+    arbeitFehlt: [],
+    handgriffe: [],
     bestaetigtVon: 'edit-1',
     bestaetigtAm: 0,
   });
@@ -842,16 +935,24 @@ test('bestaetigeAblaufprofil: geändertes Rezept, fehlende Schätzung, unbekannt
   assert.equal(store.ablaufprofile.rotkohl.autor, undefined);
 });
 
-// --- ergaenzeAblaufStufen: Wartestufen an vorhandenen Abläufen (Wartestufen, PR 2) ---
+// --- ergaenzeAblaufStufen: „Ablauf ergänzen“ in der Diagnose (Paket A, vorher nur Wartestufen) ---
 
-const STUFEN_ANTWORT = {abschnitte: [
-  {id: 'a1', ergebnis: 'gehobelter Kohl, roh', art: 'roh_vorbereitet', heissServiert: true, fleisch: false},
-  {id: 'a2', ergebnis: 'geschmorter Kohl, heiß', art: 'suppe_sud_oder_schmorgericht', heissServiert: true, fleisch: false},
-  {id: 'a3', ergebnis: 'fertiger Rotkohl, heiß', art: 'suppe_sud_oder_schmorgericht', heissServiert: true, fleisch: false},
-]};
+// Ein älterer Ablauf, in dem das Hobeln fehlt: Schritt 1 steht nur beim Schmoren.
+const LUECKE = OHNE_STUFEN.slice(1).map(({schneiden: _schneiden, ...a}) => (a.id === 'a2' ? {...a, schritte: [1, 2], nach: []} : a));
+const HOBELN = {
+  bei: 'a2', wann: 'davor', enthalten: false, nurZutaten: true, kurz: kurz('Rotkohl hobeln'), schritte: [1], minuten: 12, geraet: 'keins',
+  schneiden: true, ergebnis: 'gehobelter Kohl, roh', art: 'roh_vorbereitet', heissServiert: false, empfindlich: [],
+};
+const jeAbschnitt = (id, laeuft) => ({
+  id, laeuft, schneiden: false, ergebnis: 'Rotkohl, heiß', art: 'suppe_sud_oder_schmorgericht', heissServiert: true, fleisch: false, neuerName: null,
+});
+const ERGAENZUNG = {
+  vermisst: [{schritt: 1, antwort: 'neue_arbeit', abschnitt: null}], laufzeiten: [], arbeit: [HOBELN],
+  abschnitte: [jeAbschnitt('a2', 'ab_und_zu'), jeAbschnitt('a3', 'haende')],
+};
 
 test('ergaenzeAblaufStufen: nur Admins, 1 bis 20 IDs; sonst weder KI noch Limit', async () => {
-  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN})};
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: LUECKE})};
   await assert.rejects(() => ergaenze(null, {recipeIds: ['rotkohl']}), (e) => e.code === 'unauthenticated');
   for (const uid of ['read-1', 'edit-1', 'mod-1']) {
     await assert.rejects(() => ergaenze(uid, {recipeIds: ['rotkohl']}), (e) => e.code === 'permission-denied', uid);
@@ -864,37 +965,62 @@ test('ergaenzeAblaufStufen: nur Admins, 1 bis 20 IDs; sonst weder KI noch Limit'
   assert.deepEqual(writes, []);
 });
 
-test('ergaenzeAblaufStufen: schreibt nur die Abschnitte des geltenden Teils, die Bestätigung bleibt', async () => {
-  geminiAntwort = () => ({text: JSON.stringify(STUFEN_ANTWORT)});
-  const eigene = OHNE_STUFEN.map((abschnitt) => (abschnitt.id === 'a1' ? {...abschnitt, minuten: 25} : abschnitt));
+test('ergaenzeAblaufStufen: trägt die fehlende Arbeit in den geltenden Teil nach, Minuten und Bestätigung bleiben', async () => {
+  geminiAntwort = () => ({text: JSON.stringify(ERGAENZUNG)});
+  const eigene = LUECKE.map((abschnitt) => (abschnitt.id === 'a3' ? {...abschnitt, minuten: 8} : abschnitt));
   const autor = kiTeil(ROTKOHL, {abschnitte: eigene, bestaetigtVon: 'edit-1', bestaetigtAm: 7});
-  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN}), autor};
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: LUECKE}), autor};
   const ergebnis = await ergaenze('admin-1', {recipeIds: ['rotkohl']});
 
   assert.equal(fetchCalls.length, 1);
-  const {generationConfig, contents} = fetchCalls[0].body;
-  assert.deepEqual(generationConfig.responseSchema.properties.abschnitte.items.required, ['id', 'ergebnis', 'art', 'heissServiert', 'fleisch']);
-  assert.match(contents[0].parts[0].text, /"name":"Rotkohl hobeln","schritte":\[1\],"minuten":25/);
+  const {url, body: {generationConfig, contents}} = fetchCalls[0];
+  assert.ok(url.endsWith(`/models/${modellFuer('import').name}:generateContent`));
+  assert.deepEqual(generationConfig.responseSchema.required, ['vermisst', 'laufzeiten', 'arbeit', 'abschnitte']);
+  assert.match(contents[0].parts[0].text, /"name":"Kirschen unterheben","schritte":\[3\],"minuten":8/);
+  assert.match(contents[0].parts[0].text, /"vermisst":\[\{"schritt":1,"wort":"hobeln"\}\]/);
 
-  // Ein einziges Feld, und nur, wenn das Profil seit dem Lesen unverändert ist
+  // Nur diese drei Felder, und nur, wenn das Profil seit dem Lesen unverändert ist
   assert.equal(writes.length, 1);
   assert.equal(writes[0].path, 'ablaufprofile/rotkohl');
-  assert.deepEqual(Object.keys(writes[0].data), ['autor.abschnitte']);
+  assert.deepEqual(Object.keys(writes[0].data), ['autor.abschnitte', 'autor.arbeitFehlt', 'autor.handgriffe']);
   assert.deepEqual(writes[0].vorbedingung, {lastUpdateTime: 'stand-rotkohl'});
   const neu = writes[0].data['autor.abschnitte'];
-  assert.deepEqual(neu.map((a) => [a.id, a.minuten, a.stufe, a.heissWeiter]), [
-    ['a1', 25, 'kuehl', false], ['a2', 60, 'vortag', false], ['a3', 5, 'vortag', true],
+  assert.deepEqual(neu.map((a) => [a.id, a.minuten, a.haende, a.stufe, a.schneiden, a.neu]), [
+    ['n1', 12, true, 'kuehl', true, true], ['a2', 60, false, 'vortag', false, undefined], ['a3', 8, true, 'vortag', false, undefined],
   ]);
-  assert.deepEqual(neu.map(({stufe: _stufe, heissWeiter: _heissWeiter, ...rest}) => rest), eigene);
-  assert.deepEqual(ergebnis.profile.rotkohl, {teil: 'autor', ...autor, abschnitte: neu});
+  assert.deepEqual([writes[0].data['autor.arbeitFehlt'], writes[0].data['autor.handgriffe']], [[], []]);
+  assert.deepEqual(ergebnis.profile.rotkohl, {teil: 'autor', ...autor, abschnitte: neu, arbeitFehlt: [], handgriffe: []});
   assert.deepEqual([ergebnis.fehlgeschlagen, ergebnis.verworfen], [[], {}]);
   assert.equal(quota[quotaPfad('admin-1')], 1);
   assert.equal(ergebnis.remainingRequests, 4999);
 
   // Ohne Bestätigung in der Schätzung
-  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN})};
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: LUECKE})};
   await ergaenze('admin-1', {recipeIds: ['rotkohl']});
-  assert.deepEqual(Object.keys(writes[1].data), ['ki.abschnitte']);
+  assert.deepEqual(Object.keys(writes[1].data), ['ki.abschnitte', 'ki.arbeitFehlt', 'ki.handgriffe']);
+});
+
+test('ergaenzeAblaufStufen: fragt bei offenen Punkten einmal nach; auch eine verworfene Antwort bekommt die zweite Chance', async () => {
+  const ohneArbeit = {...ERGAENZUNG, arbeit: []};
+  const vergessen = {...ERGAENZUNG, abschnitte: ERGAENZUNG.abschnitte.slice(0, 1)};
+  for (const [erste, erwartet] of [
+    [ohneArbeit, /^Das geht so nicht auf:\n- Schritt 1 \("hobeln"\): Dazu gehört noch immer kein Abschnitt mit Händen\. Ein Handgriff ist das nicht\./],
+    [vergessen, /^Das geht so nicht auf:\n- Unter "abschnitte" steht jeder vorhandene Abschnitt genau einmal\..*: a3\./],
+  ]) {
+    store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: LUECKE})};
+    fetchCalls = [];
+    let gefragt = '';
+    geminiAntwort = (_prompt, nachfrage) => {
+      gefragt = nachfrage || gefragt;
+      return {text: JSON.stringify(nachfrage ? ERGAENZUNG : erste)};
+    };
+    const {ergebnis} = await ohneKonsole(() => ergaenze('admin-1', {recipeIds: ['rotkohl']}));
+    assert.equal(fetchCalls.length, 2);
+    assert.match(gefragt, erwartet);
+    assert.deepEqual(ergebnis.profile.rotkohl.abschnitte.map((a) => a.id), ['n1', 'a2', 'a3']);
+    assert.deepEqual(ergebnis.profile.rotkohl.arbeitFehlt, []);
+  }
+  assert.equal(quota[quotaPfad('admin-1')], 2);
 });
 
 test('ergaenzeAblaufStufen: ohne geltenden Ablauf wird nichts geschätzt', async () => {
@@ -908,22 +1034,24 @@ test('ergaenzeAblaufStufen: ohne geltenden Ablauf wird nichts geschätzt', async
 });
 
 test('ergaenzeAblaufStufen: verworfene Antwort nennt den Grund und ändert nichts, auch keinen Fehlversuch', async () => {
-  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN})};
-  geminiAntwort = () => ({text: JSON.stringify({abschnitte: STUFEN_ANTWORT.abschnitte.slice(0, 2)})});
-  const ergebnis = await ergaenze('admin-1', {recipeIds: ['rotkohl']});
-  assert.deepEqual(ergebnis.fehlerGruende, {rotkohl: 'kiUngueltig'});
-  assert.deepEqual(ergebnis.verworfen, {rotkohl: {fehler: 'abschnitte', detail: ['a3']}});
-  geminiAntwort = () => ({text: 'kein JSON'});
-  assert.deepEqual((await ergaenze('admin-1', {recipeIds: ['rotkohl']})).verworfen, {rotkohl: {fehler: 'json', detail: null}});
-  geminiAntwort = () => ({status: 503});
-  const dienst = await ergaenze('admin-1', {recipeIds: ['rotkohl']});
-  assert.deepEqual([dienst.fehlerGruende, dienst.verworfen], [{rotkohl: 'kiFehler'}, {}]);
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: LUECKE})};
+  const mit = async (antwortKi) => {
+    geminiAntwort = () => antwortKi;
+    const {ergebnis} = await ohneKonsole(() => ergaenze('admin-1', {recipeIds: ['rotkohl']}));
+    return [ergebnis.fehlerGruende, ergebnis.verworfen];
+  };
+  const vergessen = {...ERGAENZUNG, abschnitte: ERGAENZUNG.abschnitte.slice(0, 1)};
+  assert.deepEqual(await mit({text: JSON.stringify(vergessen)}), [{rotkohl: 'kiUngueltig'}, {rotkohl: {fehler: 'abschnitte', detail: ['a3']}}]);
+  const ohneArt = {...ERGAENZUNG, arbeit: [{...HOBELN, art: undefined}]};
+  assert.deepEqual(await mit({text: JSON.stringify(ohneArt)}), [{rotkohl: 'kiUngueltig'}, {rotkohl: {fehler: 'feld', detail: ['arbeit 1', 'art']}}]);
+  assert.deepEqual(await mit({text: 'kein JSON'}), [{rotkohl: 'kiUngueltig'}, {rotkohl: {fehler: 'json', detail: null}}]);
+  assert.deepEqual(await mit({status: 503}), [{rotkohl: 'kiFehler'}, {}]);
   assert.deepEqual(writes, []);
 });
 
 test('ergaenzeAblaufStufen: hat sich das Profil inzwischen geändert, bleibt die neuere Fassung', async () => {
-  geminiAntwort = () => ({text: JSON.stringify(STUFEN_ANTWORT)});
-  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN})};
+  geminiAntwort = () => ({text: JSON.stringify(ERGAENZUNG)});
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: LUECKE})};
   for (const [code, grund] of [[9, 'geaendert'], [5, 'geaendert'], [14, 'speichern']]) {
     updateFehler = code;
     const ergebnis = await ergaenze('admin-1', {recipeIds: ['rotkohl']});
@@ -933,9 +1061,9 @@ test('ergaenzeAblaufStufen: hat sich das Profil inzwischen geändert, bleibt die
 });
 
 test('ergaenzeAblaufStufen: am Tageslimit bleibt der Rest liegen', async () => {
-  geminiAntwort = () => ({text: JSON.stringify(STUFEN_ANTWORT)});
-  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: OHNE_STUFEN})};
-  store.ablaufprofile.privat = {ki: kiTeil(store.recipes.privat, {abschnitte: OHNE_STUFEN})};
+  geminiAntwort = () => ({text: JSON.stringify(ERGAENZUNG)});
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: LUECKE})};
+  store.ablaufprofile.privat = {ki: kiTeil(store.recipes.privat, {abschnitte: LUECKE})};
   quota[quotaPfad('admin-1')] = 4999;
   const ergebnis = await ergaenze('admin-1', {recipeIds: ['rotkohl', 'privat']});
   assert.deepEqual(Object.keys(ergebnis.profile), ['rotkohl']);
@@ -944,10 +1072,28 @@ test('ergaenzeAblaufStufen: am Tageslimit bleibt der Rest liegen', async () => {
 });
 
 test('bestaetigeAblaufprofil: Wartestufen und Schneiden bleiben beim Bestätigen erhalten', async () => {
-  const [hobeln, ...rest] = GEPRUEFT;
-  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: [{...hobeln, stufe: 'bereit', schneiden: true}, ...rest]})};
+  const [hobeln, {schneiden: _schneiden, ...schmoren}, unterheben] = GEPRUEFT;
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte: [{...hobeln, stufe: 'bereit'}, schmoren, unterheben]})};
   const {profil} = await bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: ablaufInputHash(ROTKOHL), minuten: {a1: 20}});
   assert.deepEqual(profil.abschnitte.map((a) => [a.minuten, a.stufe, a.heissWeiter, a.schneiden]), [
-    [20, 'bereit', false, true], [60, 'vortag', false, undefined], [5, 'vortag', true, undefined],
+    [20, 'bereit', false, true], [60, 'vortag', false, undefined], [5, 'vortag', true, false],
   ]);
+});
+
+test('bestaetigeAblaufprofil: Nach dem Bestätigen gilt Nachgetragenes nicht mehr als neu; was gemeldet war, bleibt gemeldet', async () => {
+  const [hobeln, ...rest] = GEPRUEFT;
+  const arbeitFehlt = [{schritt: 3, woerter: ['verteilen']}];
+  const handgriffe = [{schritt: 2, woerter: ['verteilen']}];
+  const abschnitte = [{...hobeln, id: 'n1', neu: true, geteiltAus: 'a2'}, {...rest[0], nach: ['n1']}, rest[1]];
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte, arbeitFehlt, handgriffe})};
+  const bestaetigen = () => bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: ablaufInputHash(ROTKOHL), minuten: {n1: 10}});
+  const {profil} = await bestaetigen();
+  assert.deepEqual(profil.abschnitte.map((a) => [a.id, a.minuten, 'neu' in a, 'geteiltAus' in a]), [['n1', 10, false, false], ['a2', 60, false, false], ['a3', 5, false, false]]);
+  assert.deepEqual([profil.arbeitFehlt, profil.handgriffe], [arbeitFehlt, handgriffe]);
+  // An der Schätzung daneben ändert sich nichts.
+  assert.deepEqual(store.ablaufprofile.rotkohl.ki.abschnitte, abschnitte);
+  // Ein Ablauf von vor der Prüfung: ausdrücklich null, sonst blieben Meldungen einer früheren Bestätigung stehen.
+  store.ablaufprofile.rotkohl = {ki: kiTeil(ROTKOHL, {abschnitte})};
+  const {profil: ungeprueft} = await bestaetigen();
+  assert.deepEqual([ungeprueft.arbeitFehlt, ungeprueft.handgriffe], [null, null]);
 });
