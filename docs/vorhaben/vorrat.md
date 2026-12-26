@@ -1,7 +1,7 @@
 # Vorhaben: Vorrat abziehen (Einkaufsliste)
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 22.12.2026 (Paket 8, PR 1 bis 5 gemergt, PR 6 umgesetzt).
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 26.12.2026 (Paket 8, PR 1 bis 6 gemergt).
 
 **Ziel:** Was jemand immer da hat, steht nicht mehr auf der Einkaufsliste, ohne dass er oder sie Mengen pflegt.
 
@@ -44,6 +44,7 @@ schaltet beim Event nur den Vorrat ab.
 | Portionen | Werden mit den Haken gemerkt, wenn sie von der Vorgabe (Rezept, Menü, Event) abweichen, und verfallen mit ihnen. Beim Öffnen sind sie voreingestellt, solange die Vorgabe dieselbe ist. Wer in der offenen Ansicht selbst etwas einstellt, geht vor. Ein Rezept ohne Portionsauswahl springt auf die gemerkten Portionen und sagt es oben in der Liste („Für 6 Portionen, wie zuletzt“). Ohne Haken merkt sich die App keine Portionen. |
 | Verlinkte Rezepte | Alle vier Wege lösen sie auf. Menü, Liste und Event rechnen gleich: Die Zahl im Verweis sind Portionen des verlinkten Rezepts („1 Teil“ von 8 = ein Achtel), umgerechnet auf die gewählten Portionen; jedes verlinkte Rezept steht einmal im Portionsfenster. In Liste und Event geht es mit, wenn jemand dort die Portionen ändert, bis es selbst eingestellt wird. Beim Event zählen abgewählte Zutaten auch als Verweis nicht. |
 | Löffel im Verweis | Nur wenn das verlinkte Rezept in ml angelegt ist (`portionUnitId` `ml`), zählt das Volumen: 1 Teelöffel = 5 ml, 1 Esslöffel = 15 ml (`ML_PER_VOLUME_UNIT`, auch cl, dl und l). Sonst zählt die Zahl, weil die App nicht weiß, wie viele Löffel eine Portion hat: „3 Esslöffel Pizzasauce“ bei 15 Portionen sind 3 Portionen, nicht 45. Gilt für Menü, Liste und Event. |
+| Verlinkte Zutat im Rezept antippen | Das andere Rezept öffnet mit der Menge, die das erste gerade braucht, gerechnet wie die Einkaufsliste (Tech-Check P46, PR #3955, `faktorAusVerweis`), auch mit Bruchteilen („1 1/3 Portionen“). Eine Ausnahme: Nennt der Verweis keine Portionen (keine Menge, oder „200 ml“ von einem Rezept für 4 Portionen), bleiben die Portionen des Rezepts. Die Einkaufsliste rechnet dort weiter mit der Zahl, siehe Offene Punkte. |
 | Verlinktes Rezept nicht zu finden | Steht mit Menge und Titel in der Liste, mit dem Vermerk „Rezept fehlt“ (gelöscht oder für diese Person nicht sichtbar), und geht auch an Bring!. In die Umrechnungstabelle kommt es nicht. |
 | Zweistufige Verlinkungen | Soll es nicht geben (Eigentümer, 22.12.2026). Die Einkaufsliste löst sie nicht auf, die App verhindert sie aber auch nicht („Nein nicht verhindern“). |
 | Zwei Geräte zugleich | Bis zum ersten eigenen Tipp folgt das Fenster dem anderen Gerät, danach führt das eigene; es gilt der letzte Tipp. |
@@ -62,7 +63,7 @@ schaltet beim Event nur den Vorrat ab.
 | 3 | Haken merken, bis die Liste erledigt ist oder sich das Menü ändert | PR #3933, gemergt 22.12.2026 (Merge b30bada), Deploy-Lauf 2296 |
 | 4 | Portionen mit den Haken merken | PR #3935, gemergt 22.12.2026 (Merge 6de11e2), Deploy-Lauf 2298 |
 | 5 | Verlinkte Rezepte auch in Liste und Event, Hinweis bei einem Verweis ins Leere | PR #3938, gemergt 22.12.2026 (Merge 4c0e216), Deploy-Lauf 2301 |
-| 6 | Tee- und Esslöffel im Verweis zählen in ml, wenn das verlinkte Rezept in ml angelegt ist | PR #3939 (offen, noch nicht gemergt; Branch `claude/dreamy-fermi-s8q2wn`, neu von `main`) |
+| 6 | Tee- und Esslöffel im Verweis zählen in ml, wenn das verlinkte Rezept in ml angelegt ist | PR #3939, gemergt 22.12.2026 (Merge ae54537), Deploy-Lauf 2302 |
 
 **Vergleich vorher/nachher (PR 1):** `src/components/Einkaufsliste.wege.test.js` öffnet die Liste auf allen vier Wegen
 und vergleicht sie mit den Zeilen, die der Code vor dem Umbau (main `e6fa7c6`) ausgegeben hat. Wer die Ausgabe

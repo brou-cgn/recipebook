@@ -31,7 +31,7 @@ PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: PR #3949 gemergt; na
 Stufe `bereit` und Schneiden in Planer und Prüfer: PR #3950 gemergt; Paket A, PR 2: „Ablauf ergänzen“, fehlende Handarbeit und
 Betreuung: PR #3951 gemergt; nach Heiligabend, Paket B (Planer entspannt), PR 1: drei Wünsche im Planer und Regelstand am Plan:
 PR #3952 gemergt; Paket B, PR 2: Block „Schneiden“ und Karte je Person: PR #3953 gemergt; nach Heiligabend, Paket C:
-Vom Plan in den Kochmodus und zurück: PR #3954 offen).
+Vom Plan in den Kochmodus und zurück: PR #3954 gemergt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1383,7 +1383,7 @@ sehen davon nichts.
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket C | Der Plan merkt sich je Abschnitt die Nummern der Rezeptschritte (`schritte`, `PLAN_VERSION` 6), dazu Knopf, Topf und „Zurück zum Ablauf“; Texte de/en/fr | PR #3954 (offen, noch nicht gemergt) |
+| Paket C | Der Plan merkt sich je Abschnitt die Nummern der Rezeptschritte (`schritte`, `PLAN_VERSION` 6), dazu Knopf, Topf und „Zurück zum Ablauf“; Texte de/en/fr | PR #3954 gemergt 25.12.2026 (Merge cc592bc), Deploy-Lauf 2317 erfolgreich |
 
 ### Umsetzungsnotiz Paket C (25.12.2026)
 
@@ -1406,8 +1406,8 @@ sehen davon nichts.
 
 ### Offen (Paket C)
 
-1. **Verlinkte Zutat antippen** (Tech-Check P46): Wer in der Suppe auf „Rindertatar“ tippt, bekommt es für 4 statt 5 Portionen, im Kochmodus nicht am ersten Schritt. Zurück steht die Suppe bei 4
-   statt 15 Portionen. Das war schon vorher so, in jedem Menü. Der Topf an der Zeile des Tatars öffnet richtig. Eigener kleiner PR.
+1. ~~Verlinkte Zutat antippen (Tech-Check P46): Rindertatar für 4 statt 5 Portionen, danach auch die Suppe nicht mehr für 15.~~ Erledigt mit PR #3955 (26.12.2026): Das Tatar öffnet mit der Menge
+   aus der Zutat am ersten Schritt, und zurück steht die Suppe wieder an ihrem Schritt mit 15 Portionen, auch wer aus dem Ablauf kam. „Zurück zum Ablauf“ bleibt dabei stehen.
 2. **Karamell mit zu großer Menge im Plan** (Tech-Check P48): Der Planer versteht einen Verweis in Esslöffeln auf ein Rezept in ml als ganzes Rezept (1875 statt 169 ml), Einkaufsliste und Kochmodus
    rechnen richtig. An den Minuten ändert das nur etwas, wenn das verlinkte Rezept Handarbeit hat; im Testmenü hat es keine. Es zählt aber zu Unrecht als „viel größere Menge“.
 3. **Vorheizen steht davor:** 39 von 1.304 Abschnitten im Bestand beginnen mit einem Schritt, der nur vorheizt. Die Arbeit öffnet dann dort, einen Wisch zu früh.
