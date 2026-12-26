@@ -30,6 +30,7 @@ export default {
     jePortionen: { one: '{minuten} für {anzahl} Portion', other: '{minuten} für {anzahl} Portionen' },
 
     dauertJetzt: '„{name}“ dauert {minuten}.',
+    beginntJetzt: 'Es beginnt jetzt um {zeit}.',
     gangJetztUm: '{gang} jetzt um {zeit}.',
     gemerkt: 'Fürs Rezept gemerkt: „{name}“, {dauer}.',
     nichtGemerkt: 'Im Ablauf gilt die neue Dauer. Fürs Rezept ließ sie sich nicht merken: {grund}',
@@ -74,6 +75,7 @@ export default {
     jePortionen: { one: '{minuten} for {anzahl} serving', other: '{minuten} for {anzahl} servings' },
 
     dauertJetzt: '“{name}” takes {minuten}.',
+    beginntJetzt: 'It now starts at {zeit}.',
     gangJetztUm: '{gang} now at {zeit}.',
     gemerkt: 'Remembered for the recipe: “{name}”, {dauer}.',
     nichtGemerkt: 'The plan uses the new duration. It could not be remembered for the recipe: {grund}',
@@ -118,6 +120,7 @@ export default {
     jePortionen: { one: '{minuten} pour {anzahl} portion', other: '{minuten} pour {anzahl} portions' },
 
     dauertJetzt: `«${NBSP}{name}${NBSP}» dure {minuten}.`,
+    beginntJetzt: 'Début maintenant à {zeit}.',
     gangJetztUm: '{gang} maintenant à {zeit}.',
     gemerkt: `Retenu pour la recette${NBSP}: «${NBSP}{name}${NBSP}», {dauer}.`,
     nichtGemerkt: `La nouvelle durée vaut pour le plan. Impossible de la retenir pour la recette${NBSP}: {grund}`,

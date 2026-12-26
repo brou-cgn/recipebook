@@ -109,7 +109,7 @@ const gespeichert = (fuer = (eingabe) => eingabe) => {
   const [id, plan] = saveMenuAblauf.mock.calls[saveMenuAblauf.mock.calls.length - 1];
   expect(id).toBe('m1');
   const dabei = plan.ereignisse.filter((x) => zeile(plan, x.id));
-  const eingabe = fuer({ ...eingabeVon(plan.personen), fest: plan.fest, ereignisse: ereignisseFuerPlaner(dabei, plan.personen) });
+  const eingabe = fuer({ ...eingabeVon(plan.personen), fest: plan.fest, dauern: plan.dauern, ereignisse: ereignisseFuerPlaner(dabei, plan.personen) });
   const zeilen = plan.zeilen.map((z) => (z.zwischendurch ? { ...z, unterbricht: plan.zeilen.find((x) => vonHand(x) && x.von <= z.von && z.von < x.bis) } : z));
   expect(pruefePlan({ ...eingabe, zeilen, hinweise: plan.hinweise }).filter(({ art }) => art !== 'unterbricht')).toEqual([]);
   return plan;
@@ -170,7 +170,7 @@ describe('Ablauf als Kalender', () => {
     expect(block('Reh braten')).toHaveTextContent(`${uhrVon(b2)} Ofen`);
     ['Zu tun', 'Läuft allein', 'Vorspeise'].forEach((text) => expect(screen.getAllByText(text).length).toBeGreaterThan(0));
     expect(screen.queryByText('Person 1')).not.toBeInTheDocument();
-    expect(meldung()).toContain('Zieh einen Schritt auf eine andere Uhrzeit.');
+    expect(meldung()).toContain('Zieh einen Schritt auf eine andere Uhrzeit, am unteren Rand länger oder kürzer.');
     expect(saveMenuAblauf).not.toHaveBeenCalled();
   });
 
@@ -330,6 +330,127 @@ describe('Ablauf als Kalender', () => {
       } finally {
         delete HTMLElement.prototype.offsetWidth;
       }
+    });
+  });
+
+  describe('Am unteren Rand ziehen', () => {
+    const griff = (name) => block(name).querySelector('[data-griff]');
+    const schild = () => document.querySelector('.ablauf-kalender-uhr');
+    const A1 = { gang: 'g1', gericht: 'a', abschnitt: 'a1' };
+    const laenge = (plan, id) => zeile(plan, id).bis - zeile(plan, id).von;
+
+    it('ändert die Dauer in Fünferschritten; der Beginn bleibt, und die Uhrzeit ist danach nicht fest', async () => {
+      const menue = await mitPlan();
+      await zeige(menue);
+      const { a1 } = starts(menue.ablauf);
+      const el = block('Gemüse schneiden');
+      const { transform, height } = el.style;
+      await hebe(griff('Gemüse schneiden'), -11);
+      expect(schild().textContent).toBe(`${uhrVon(a1 + 10)}\n10 Min.`);
+      expect(el.style.transform).toBe(transform);
+      expect(Math.abs(parseFloat(el.style.height) - parseFloat(height) + 11 * PRO_MINUTE)).toBeLessThan(1); // jsdom kennt nur ganze Pixel
+      await act(async () => {
+        zeiger(el, 'up', X, Y - 11 * PRO_MINUTE, 'mouse');
+        fireEvent.click(el, { detail: 1 });
+      });
+      const plan = gespeichert();
+      expect(plan).toMatchObject({ dauern: [{ ...A1, minuten: 10 }], fest: [] });
+      expect(zeile(plan, 'a1')).toMatchObject({ von: a1, bis: a1 + 10 });
+      expect(meldung()).toMatch(/^„Gemüse schneiden“ dauert 10 Minuten\. (Ein anderer|\d+ andere|Sonst bleibt)/);
+      expect(screen.queryByRole('dialog', { name: 'Gemüse schneiden' })).not.toBeInTheDocument();
+      await tippe(within(screen.getByRole('status')).getByRole('button', { name: 'Rückgängig' }));
+      expect(gespeichert()).toMatchObject({ zeilen: menue.ablauf.zeilen, dauern: [] });
+    });
+
+    it('mit dem Finger nach kurzem Halten, auch was allein läuft; kürzer gegart mit Hinweis', async () => {
+      const menue = await mitPlan();
+      await zeige(menue);
+      await ziehe(griff('Reh braten'), -10, { pointerType: 'touch' });
+      expect(laenge(gespeichert(), 'b2')).toBe(30);
+      expect(meldung()).toContain('Kürzer gegart ist es vielleicht noch nicht durch.');
+    });
+
+    it('zurück an seinem Ende, abgebrochen oder nur gehalten bleibt alles, wie es war', async () => {
+      await zeige(await mitPlan());
+      const el = block('Gemüse schneiden');
+      const { height } = el.style;
+      await hebe(griff('Gemüse schneiden'), 10);
+      await act(async () => { fireEvent.keyDown(el, { key: 'Escape' }); });
+      expect(el.style.height).toBe(height);
+      await act(async () => { zeiger(el, 'up', X, Y, 'mouse'); });
+      await hebe(griff('Gemüse schneiden'), 10);
+      zeiger(el, 'move', X, Y + 3, 'mouse');
+      await warte(60);
+      await act(async () => { zeiger(el, 'up', X, Y + 3, 'mouse'); });
+      expect(el.style.height).toBe(height);
+      expect(saveMenuAblauf).not.toHaveBeenCalled();
+      await ziehe(griff('Gemüse schneiden'), 0, { pointerType: 'touch' });
+      expect(dialog('Gemüse schneiden')).toBeInTheDocument();
+    });
+
+    it('muss er dafür früher beginnen, sagt es die Meldung', async () => {
+      const menue = await mitPlan({ ereignisse: [{ ...telefon, von: 1100 }] });
+      await zeige(menue);
+      const vorher = starts(menue.ablauf).a1;
+      await ziehe(griff('Gemüse schneiden'), 40);
+      const plan = gespeichert();
+      expect(laenge(plan, 'a1')).toBe(60);
+      expect(starts(plan).a1).not.toBe(vorher);
+      expect(meldung()).toContain(`„Gemüse schneiden“ dauert 60 Minuten. Es beginnt jetzt um ${uhrVon(starts(plan).a1)} Uhr.`);
+    });
+
+    it('eine eigene Aufgabe behält dabei Uhrzeit und Namen', async () => {
+      await zeige(await mitPlan({ ereignisse: [telefon] }));
+      await ziehe(griff('Telefonat'), 15);
+      const plan = gespeichert();
+      expect(plan.ereignisse).toEqual([{ ...telefon, minuten: 45 }]);
+      expect(zeile(plan, 'x2')).toMatchObject({ von: 960, bis: 1005 });
+    });
+
+    it('wird es zu knapp, bietet er den Gang später an', async () => {
+      const menue = await mitPlan();
+      jest.setSystemTime(new Date(2027, 0, 9, 0, starts(menue.ablauf).b2 + 5));
+      await zeige(menue);
+      await ziehe(griff('Reh braten'), 40);
+      expect(saveMenuAblauf).not.toHaveBeenCalled();
+      expect(dialog('Zu knapp für 20:30 Uhr')).toBeInTheDocument();
+    });
+
+    it('läuft er schon, endet er frühestens jetzt', async () => {
+      const menue = await mitPlan();
+      const { a1 } = starts(menue.ablauf);
+      jest.setSystemTime(new Date(2027, 0, 9, 0, a1 + 5));
+      await zeige(menue);
+      await ziehe(griff('Gemüse schneiden'), -60);
+      expect(zeile(gespeichert(), 'a1')).toMatchObject({ von: a1, bis: a1 + 6 });
+    });
+
+    it('sollte er längst fertig sein, springt sein Ende beim Anfassen nicht', async () => {
+      const menue = await mitPlan();
+      const { von, bis } = zeile(menue.ablauf, 'a2');
+      jest.setSystemTime(new Date(2027, 0, 9, 0, bis + 8));
+      await zeige(menue);
+      const el = block('Suppe kochen');
+      const hoehe = parseFloat(el.style.height);
+      await hebe(griff('Suppe kochen'), 2);
+      expect(Math.abs(parseFloat(el.style.height) - hoehe - 2 * PRO_MINUTE)).toBeLessThan(1);
+      zeiger(el, 'move', X, Y + 15 * PRO_MINUTE, 'mouse');
+      await warte(60);
+      expect(schild().textContent).toBe(`${uhrVon(von + 45)}\n45 Min.`);
+      await act(async () => { zeiger(el, 'up', X, Y, 'mouse'); });
+    });
+
+    it('einen Griff hat nur, was sich noch ändern lässt', async () => {
+      const menue = await mitPlan();
+      jest.setSystemTime(new Date(2027, 0, 9, 0, starts(menue.ablauf).b2 + 5));
+      await zeige(menue);
+      expect(griff('Gemüse schneiden')).toBeNull();
+      expect(griff('Reh braten')).not.toBeNull();
+    });
+
+    it('wer nicht planen darf, sieht keinen Griff', async () => {
+      await zeige(await mitPlan(), { darfPlanen: false });
+      expect(griff('Reh braten')).toBeNull();
     });
   });
 
@@ -889,7 +1010,7 @@ describe('Ablauf als Kalender', () => {
     it('liegt dort schon der nächste Schritt, öffnet der Kalender am Vortag und braucht den Hinweis nicht', async () => {
       await zeige(await mitVortag({ fest: [], vortag: ['a'] }));
       expect(daten()).toHaveLength(2);
-      expect(meldung()).toContain('Zieh einen Schritt auf eine andere Uhrzeit.');
+      expect(meldung()).toContain('Zieh einen Schritt auf eine andere Uhrzeit, am unteren Rand länger oder kürzer.');
       expect(meldung()).not.toContain('Weiter oben');
     });
 

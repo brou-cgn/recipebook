@@ -1472,13 +1472,13 @@ const SCREENS = [
     },
   })),
   // Ablauf des Abends (Abendplaner Paket 10, Entwurf B): fehlende Abläufe, der fertige Plan, ein veralteter, einer nach älteren Regeln und der
-  // Kalender: beim Öffnen und zu zweit mit einer eigenen Aufgabe. `menue-ablauf-aufgabe` ist das Fenster für eine neue in „Als Nächstes“,
+  // Kalender: beim Öffnen, zu zweit mit einer eigenen Aufgabe und mitten im Ziehen am unteren Rand eines Schritts. `menue-ablauf-aufgabe` ist das Fenster für eine neue in „Als Nächstes“,
   // `-aufgabe-freie-zeiten` weiter unten mit den freien Zeiten, `-aufgabe-dabei` der Ablauf danach.
   // `menue-ablauf-salat` hat statt der Suppe einen Salat, der ohne Dressing abgedeckt warten darf. `menue-ablauf-schneiden` steht
   // zu zweit mitten im Schneiden: Dafür ist das Essen heute, und die Uhr der App steht zehn Minuten nach Beginn des Blocks.
   // `menue-ablauf-karte` zeigt dieselbe Uhrzeit allein, `menue-ablauf-kochmodus` das Rezept, das ein Tipp auf den Knopf der Karte öffnet.
   // `menue-ablauf-karte-dauer` und `-dauer-fenster` ändern dort, wie lange der Schritt dauert, `-dauer-knapp` beim letzten vor dem ersten Gang.
-  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-aufgabe', 'menue-ablauf-aufgabe-freie-zeiten', 'menue-ablauf-aufgabe-dabei'].map((name) => ({
+  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-kalender-dauer', 'menue-ablauf-aufgabe', 'menue-ablauf-aufgabe-freie-zeiten', 'menue-ablauf-aufgabe-dabei'].map((name) => ({
     name,
     ...(name === 'menue-ablauf-kochmodus' ? { variants: ['handy-hell', 'handy-dunkel'] } : {}), // am Rechner gibt es keinen Kochmodus
     run: async (page, shot) => {
@@ -1567,6 +1567,14 @@ const SCREENS = [
           await page.getByRole('radio', { name: 'Kalender' }).click();
           await page.locator('.ablauf-termin').first().waitFor();
           await page.getByText('Verstanden').waitFor(); // erst dann sind die Abläufe geladen
+        }
+        if (name === 'menue-ablauf-kalender-dauer') {
+          const griff = page.getByRole('button', { name: /^Speck ausbraten, Reh würzen, / }).locator('[data-griff]');
+          await griff.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+          const { x, y, width, height } = await griff.boundingBox();
+          await page.mouse.move(x + width / 2, y + height - 4);
+          await page.mouse.down();
+          await page.mouse.move(x + width / 2, y + height + 60, { steps: 6 });
         }
         if (/zwei|aufgabe/.test(name)) {
           await page.getByRole('button', { name: 'Aufgabe hinzufügen' }).click();

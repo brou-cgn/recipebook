@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AufgabeKnopf, AufgabeSheet } from './AblaufAufgabe';
-import { dauerStand, useDauer } from './AblaufDauer';
+import { DAUER_HOECHSTENS, dauerStand, useDauer } from './AblaufDauer';
 import { SchrittSheet } from './AblaufSheets';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
@@ -28,8 +28,8 @@ import './AblaufKalender.css';
 
 /**
  * Ablauf als Kalender (Abendplaner, Tracker docs/vorhaben/abendplaner.md): eine Zeitachse, eine Spalte je Person und eine
- * für alles, was allein läuft. Schritte und eigene Aufgaben lassen sich auf eine andere Uhrzeit ziehen (useKalenderZiehen),
- * antippen öffnet ein Fenster (AblaufSheets, AblaufAufgabe). Der Planer rechnet jede Änderung nach (useAblaufKalender); die Ansicht
+ * für alles, was allein läuft. Schritte und eigene Aufgaben lassen sich auf eine andere Uhrzeit ziehen, am unteren Rand länger
+ * oder kürzer (useKalenderZiehen), antippen öffnet ein Fenster (AblaufSheets, AblaufAufgabe). Der Planer rechnet jede Änderung nach (useAblaufKalender); die Ansicht
  * zeigt nur, was am Menü steht. Der Vortag steht darüber, die Nacht dazwischen ist zusammengeklappt (baueSkala).
  */
 
@@ -81,8 +81,11 @@ export function KalenderWerkzeuge({ kalender, zustand, setze, schmal, darfPlanen
   );
 }
 
-/** Ein Block im Kalender. `person`: Spalte, in der er steht; `heizen`: so hoch steht darin das Vorheizen; `klassen`: was gerade mit ihm geschieht */
-function Termin({ eintrag, von, person, bahn, farbe, hoehe, heizen, oben, ebene, verschoben, klassen, worte }) {
+/**
+ * Ein Block im Kalender. `person`: Spalte, in der er steht; `heizen`: so hoch steht darin das Vorheizen; `dehnbar`: Sein Ende
+ * lässt sich ziehen; `klassen`: was gerade mit ihm geschieht
+ */
+function Termin({ eintrag, von, person, bahn, farbe, hoehe, heizen, oben, ebene, verschoben, dehnbar, klassen, worte }) {
   const { tKalender: t, t: tPlan, zeit, uhrMitTag, dauer, titelVon } = worte;
   const { id, art, haende, beide, fest, gericht, vorheizen } = eintrag;
   const platz = hoehe - heizen;
@@ -120,6 +123,7 @@ function Termin({ eintrag, von, person, bahn, farbe, hoehe, heizen, oben, ebene,
       </span>
       {fest && <span className="ablauf-termin-nadel"><PinIcon /></span>}
       {verschoben !== 0 && <span className="ablauf-termin-verschoben">{verschoben > 0 ? '+' : '−'}{kurzeDauer(Math.abs(verschoben))}</span>}
+      {dehnbar && <span data-griff className="ablauf-termin-griff" />}
     </button>
   );
 }
@@ -150,7 +154,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
   // Gescrollt wird der Bereich darum herum. Ein Ref von dort käme beim ersten Zeichnen zu spät, um gleich richtig zu stehen.
   const rolleRef = useRef(null);
   const findeRolle = useCallback((el) => { rolleRef.current = el?.parentElement ?? null; }, []);
-  const [abgelegt, setAbgelegt] = useState(null); // { id, von, person }: losgelassen, der Planer rechnet noch
+  const [abgelegt, setAbgelegt] = useState(null); // { id, von, bis, person }: losgelassen, der Planer rechnet noch
   const [meldung, setMeldung] = useState(null); // { text, fuer, knopf, nimm? }; `fuer` null: gilt für jeden Plan
   const [blick, setBlick] = useState(null); // { id }: soll nach der Änderung zu sehen sein
 
@@ -177,6 +181,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
   const hoeheVon = ({ ab, bis }) => Math.max(zustand.mass === 0 ? 6 : 17, oben(bis) - oben(ab) - 2);
   const hatBegonnen = ({ von }) => uhrLaeuft && von < jetzt;
   const istVorbei = ({ id, bis }) => uhrLaeuft && bis + (kalender.fertig.has(id) ? 0 : DAUERT_NOCH_MINUTEN) <= jetzt;
+  const standVon = (eintrag) => dauerStand(eintrag, kalender.minutenVon(eintrag.wen), uhrLaeuft ? jetzt : null);
   const farbeVon = (gang) => {
     const stelle = plan.gaenge.findIndex(({ id }) => id === gang);
     return stelle < 0 ? 'var(--color-text-muted)' : `var(--color-ablauf-gang-${(stelle % GANGFARBEN) + 1})`;
@@ -265,7 +270,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
       meldeGetan(kalender.gibAn(eintrag.id, person), t('getauscht', { name: terminName(eintrag, worte), nr: person + 1 }));
       return;
     }
-    setAbgelegt({ id: eintrag.id, von, person: person ?? 0 });
+    setAbgelegt({ id: eintrag.id, von, bis: von + eintrag.bis - eintrag.von, person: person ?? 0 });
     const antwort = await kalender.verschiebe(eintrag.wen, von, { wunsch });
     setAbgelegt(null);
     if (!antwort || antwort.ok) melderErfolg(eintrag, von, antwort);
@@ -277,6 +282,16 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
     }
   };
 
+  /** Das Ende lässt sich ziehen, auch wenn der Schritt schon läuft. */
+  const istDehnbar = (eintrag) => darfPlanen && !sperrgrund && istBeweglich(eintrag) && !istVorbei(eintrag);
+  const dehne = async (eintrag, minuten) => {
+    const { id, wen, von, bis } = eintrag;
+    setze({ hilfe: false });
+    setAbgelegt({ id, von, bis: bis + minuten - kalender.minutenVon(wen), person: personen.get(id) ?? 0 });
+    await dauer.aendere(eintrag, { minuten });
+    setAbgelegt(null);
+  };
+
   const oeffne = ({ id }) => setze({ blatt: { id } });
   const { gezogen, druecke, warZiehen } = useKalenderZiehen({
     rolleRef,
@@ -286,9 +301,10 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
     zeitraum: bereich,
     kopfHoehe: KOPF_PX,
     zeit: zeitMitTag,
-    darfZiehen: (eintrag) => {
+    dauer: worte.dauer,
+    darfZiehen: (eintrag, amRand) => {
       if (kalender.rechnet) return false;
-      const grund = sperrgrund ?? (hatBegonnen(eintrag) ? t('schonBegonnen') : null);
+      const grund = sperrgrund ?? (!amRand && hatBegonnen(eintrag) ? t('schonBegonnen') : null);
       if (grund) {
         melde(grund);
         return false;
@@ -299,6 +315,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
     },
     frageSpielraum: ({ wen }) => kalender.spielraum(wen),
     onAblegen: verschiebe,
+    onDehnen: dehne,
     onTippen: oeffne,
   });
 
@@ -308,8 +325,10 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
   };
   const beimDruecken = (event) => {
     const { el, eintrag } = eintragAn(event.target);
+    const amRand = Boolean(event.target.closest('[data-griff]'));
     druecke(event, eintrag && darfPlanen && istBeweglich(eintrag) ? {
-      eintrag, el, person: personen.get(eintrag.id) ?? 0, wechselbar: zuZweit && eintrag.haende && !eintrag.beide, luecke: SPALTEN_LUECKE_PX,
+      eintrag, el, person: personen.get(eintrag.id) ?? 0, wechselbar: zuZweit && eintrag.haende && !eintrag.beide, luecke: SPALTEN_LUECKE_PX, amRand,
+      ...(amRand ? { dauern: { geplant: kalender.minutenVon(eintrag.wen), mindestens: standVon(eintrag).laeuftSeit + 1, hoechstens: DAUER_HOECHSTENS } } : {}),
     } : null);
   };
   const beimKlicken = (event) => {
@@ -445,12 +464,13 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
               person={lage?.person ?? personen.get(eintrag.id) ?? 0}
               bahn={bahnen.get(eintrag.id)}
               farbe={eintrag.art === 'ereignis' ? 'var(--color-ablauf-ereignis)' : farbeVon(eintrag.gang)}
-              hoehe={hoeheVon(eintrag)}
+              hoehe={hoeheVon({ ab: eintrag.ab, bis: eintrag.von + (lage ? lage.bis - lage.von : eintrag.bis - eintrag.von) })}
               heizen={oben(eintrag.von) - oben(eintrag.ab)}
               oben={oben(von - (eintrag.von - eintrag.ab))}
               ebene={10 + eintraege.indexOf(eintrag)}
               verschoben={kalender.bewegt.get(eintrag.id) ?? 0}
-              klassen={[lage && 'wartet', gezogen?.id === eintrag.id && 'zieht', uhrLaeuft && eintrag.bis <= jetzt && 'vorbei']}
+              dehnbar={istDehnbar(eintrag)}
+              klassen={[lage && 'wartet', gezogen?.id === eintrag.id && (gezogen.amRand ? 'dehnt' : 'zieht'), uhrLaeuft && eintrag.bis <= jetzt && 'vorbei']}
               worte={worte}
             />
           );
@@ -497,7 +517,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
           bereich={bereich}
           aenderbar={darfPlanen && istBeweglich(offen) && !sperrgrund && !istVorbei(offen)}
           hinweis={darfPlanen && istBeweglich(offen) ? sperrgrund ?? (istVorbei(offen) ? tDauer('schonVorbei') : null) : null}
-          stand={istBeweglich(offen) && kalender.bereit ? dauerStand(offen, kalender.minutenVon(offen.wen), uhrLaeuft ? jetzt : null) : null}
+          stand={istBeweglich(offen) && kalender.bereit ? standVon(offen) : null}
           berechnet={kalender.berechnet(offen.wen)}
           darfMerken={darfMerken(offen.gericht)}
           spielraum={kalender.spielraum}

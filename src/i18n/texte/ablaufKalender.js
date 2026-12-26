@@ -23,8 +23,8 @@ export default {
     frueher: '{dauer} früher',
     nichtEingeplant: 'Nicht eingeplant',
 
-    hilfeFinger: 'Halte einen Schritt kurz gedrückt und zieh ihn auf eine andere Uhrzeit. Antippen zeigt mehr.',
-    hilfeMaus: 'Zieh einen Schritt auf eine andere Uhrzeit. Ein Klick zeigt mehr, ein Klick ins Freie legt eine Aufgabe an.',
+    hilfeFinger: 'Halte einen Schritt kurz gedrückt und zieh ihn auf eine andere Uhrzeit, am unteren Rand länger oder kürzer. Antippen zeigt mehr.',
+    hilfeMaus: 'Zieh einen Schritt auf eine andere Uhrzeit, am unteren Rand länger oder kürzer. Ein Klick zeigt mehr, ein Klick ins Freie legt eine Aufgabe an.',
     hilfeVortag: 'Weiter oben liegt der Vortag.',
     verstanden: 'Verstanden',
     erstNeu: 'Berechne den Ablauf zuerst neu, dann kannst du ihn wieder ändern.',
@@ -85,8 +85,8 @@ export default {
     frueher: '{dauer} earlier',
     nichtEingeplant: 'Not scheduled',
 
-    hilfeFinger: 'Press and hold a step, then drag it to another time. Tap it to see more.',
-    hilfeMaus: 'Drag a step to another time. Click it to see more, or click an empty spot to add a task.',
+    hilfeFinger: 'Press and hold a step, then drag it to another time, or drag its lower edge to change how long it takes. Tap it to see more.',
+    hilfeMaus: 'Drag a step to another time, or drag its lower edge to change how long it takes. Click it to see more, or click an empty spot to add a task.',
     hilfeVortag: 'Scroll up for the day before.',
     verstanden: 'Got it',
     erstNeu: 'Recalculate the plan first, then you can change it again.',
@@ -147,8 +147,8 @@ export default {
     frueher: '{dauer} plus tôt',
     nichtEingeplant: 'Pas prévu',
 
-    hilfeFinger: 'Maintiens une étape appuyée, puis fais-la glisser vers une autre heure. Touche-la pour en savoir plus.',
-    hilfeMaus: 'Fais glisser une étape vers une autre heure. Un clic en montre plus, un clic dans un espace libre ajoute une tâche.',
+    hilfeFinger: 'Maintiens une étape appuyée, puis fais-la glisser vers une autre heure, ou tire son bord inférieur pour changer sa durée. Touche-la pour en savoir plus.',
+    hilfeMaus: 'Fais glisser une étape vers une autre heure, ou tire son bord inférieur pour changer sa durée. Un clic en montre plus, un clic dans un espace libre ajoute une tâche.',
     hilfeVortag: 'La veille se trouve plus haut.',
     verstanden: 'Compris',
     erstNeu: 'Recalcule d’abord le plan, tu pourras ensuite le modifier à nouveau.',

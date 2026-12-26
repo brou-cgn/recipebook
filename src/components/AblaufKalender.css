@@ -311,7 +311,7 @@
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, opacity 0.2s ease;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), height 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
 .ablauf-termin--beide {
@@ -362,12 +362,17 @@
   box-shadow: inset 0 0 0 1.5px var(--farbe);
 }
 
-.ablauf-termin--zieht {
+.ablauf-termin--zieht,
+.ablauf-termin--dehnt {
   z-index: 1090 !important;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), inset 0 0 0 1.5px var(--farbe);
   cursor: grabbing;
   opacity: 1;
   transition: box-shadow 0.2s ease;
+}
+
+.ablauf-termin--dehnt {
+  cursor: ns-resize;
 }
 
 /* Losgelassen, der Planer rechnet; meist ist er fertig, bevor es zu pulsieren beginnt */
@@ -472,6 +477,52 @@
   pointer-events: none;
 }
 
+/* Am unteren Rand ziehen ändert die Dauer. Mit der Maus zeigt sich der Griff, wenn sie über dem Block steht */
+.ablauf-termin .ablauf-termin-griff {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: min(10px, 35%);
+  color: inherit;
+  cursor: ns-resize;
+}
+
+.ablauf-termin-griff::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: min(22px, 40%);
+  height: 3px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.2s ease;
+}
+
+.ablauf-termin:hover .ablauf-termin-griff::after,
+.ablauf-termin--dehnt .ablauf-termin-griff::after {
+  opacity: 0.5;
+}
+
+/* Finger: immer zu sehen und höher. In einem Block für wenige Minuten wäre kein Platz mehr zum Verschieben; dafür gibt es den
+   größeren Maßstab und das Fenster */
+@media (pointer: coarse) {
+  .ablauf-termin .ablauf-termin-griff {
+    height: min(24px, 40%);
+  }
+
+  .ablauf-termin-griff::after {
+    opacity: 0.35;
+  }
+
+  .ablauf-termin--klein .ablauf-termin-griff {
+    display: none;
+  }
+}
+
 /* Wenige Minuten: eine Zeile, ganz kurze nur als Strich */
 .ablauf-termin--klein {
   justify-content: center;
@@ -503,6 +554,7 @@
 
 .ablauf-termin--strich .ablauf-termin-text,
 .ablauf-termin--strich .ablauf-termin-nadel,
+.ablauf-termin--strich .ablauf-termin-griff,
 .ablauf-termin--strich .ablauf-termin-verschoben {
   display: none;
 }
@@ -621,6 +673,7 @@
   font-weight: 700;
   line-height: 22px;
   font-variant-numeric: tabular-nums;
+  white-space: pre;
   pointer-events: none;
 }
 
@@ -650,6 +703,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ablauf-termin,
+  .ablauf-termin-griff::after,
   .ablauf-termin--wartet {
     animation: none;
     transition: none;

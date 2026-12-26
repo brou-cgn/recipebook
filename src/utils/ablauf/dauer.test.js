@@ -37,7 +37,27 @@ describe('Vor dem Abend', () => {
   const eingabe = abend();
   const bisher = plane(eingabe);
 
-  it('dauert ein Schritt länger, beginnt er früher, und die Uhrzeiten der Gänge bleiben', () => {
+  it('ist danach noch Luft, bleibt der Beginn, und nur das Ende rückt', () => {
+    const lose = plane(eingabe);
+    const frueher = lose.zeilen.map((x) => (x.abschnitt === S1.abschnitt && x.gericht === S1.gericht ? { ...x, von: x.von - 30, bis: x.bis - 30 } : x));
+    const neu = aendere(eingabe, { ...lose, zeilen: frueher }, { wen: S1, minuten: 30 });
+    expect(zeile(neu, S1).von).toBe(zeile(lose, S1).von - 30);
+    expect(zeile(neu, S2).von).toBe(zeile(lose, S2).von);
+  });
+
+  it('kann, was danach kommt, ein wenig rücken, beginnt er nicht früher', () => {
+    const zwei = { ...eingabe, gaenge: [gang('g1', '19:00', { sauce: [ab('d1', 'Sauce rühren', 10, 'hand', [], 240)], salat })] };
+    const plan = plane(zwei);
+    // Der Salat ist zuerst dran, dann die Sauce, und bis zum Anrichten bleiben zehn Minuten
+    const lose = { ...plan, zeilen: plan.zeilen.map((x) => (x.abschnitt === 's2' ? x : { ...x, von: x.von - 10, bis: x.bis - 10 })) };
+    const D1 = { gang: 'g1', gericht: 'sauce', abschnitt: 'd1' };
+    expect(zeile(lose, D1).von).toBe(zeile(lose, S1).bis);
+    const neu = aendere(zwei, lose, { wen: S1, minuten: 20 });
+    expect(zeile(neu, S1).von).toBe(zeile(lose, S1).von);
+    expect(zeile(neu, D1).von).toBe(zeile(lose, D1).von + 5);
+  });
+
+  it('geht es nicht anders, beginnt er früher, und die Uhrzeiten der Gänge bleiben', () => {
     const neu = aendere(eingabe, bisher, { wen: S1, minuten: 30 });
     expect(neu).toMatchObject({ ok: true, dauern: [{ ...S1, minuten: 30 }], lockerVor: null, gaenge: [{ id: 'g1', beginn: uhr('19:00') }, { id: 'g2', beginn: uhr('20:00') }, { id: 'g3', beginn: uhr('21:00') }] });
     const { von, bis } = zeile(neu, S1);

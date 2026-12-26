@@ -325,6 +325,16 @@ describe('Dauer im Ablauf ändern', () => {
       expect(zeile(plan, 'a1')).toMatchObject({ von: 1020, bis: 1055 });
     });
 
+    it('auch nach mehr als acht Stunden macht +5 fünf Minuten mehr daraus', async () => {
+      await zeige(await mitPlan());
+      await oeffneSchritt('Gemüse schneiden');
+      await trageEin('720');
+      await tippe(knopf('5 Minuten länger'));
+      expect(feld()).toHaveValue('725');
+      await trageEin('99999');
+      expect(feld()).toHaveValue('1440');
+    });
+
     it('kürzer im Ofen als im Rezept geht nur mit Hinweis, länger ohne', async () => {
       await zeige(await mitPlan());
       await oeffneSchritt('Reh braten');
