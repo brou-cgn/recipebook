@@ -8,6 +8,7 @@ import useAblaufWeg from '../hooks/useAblaufWeg';
 import { resetViewportCoverForTests } from '../hooks/useViewportFitCover';
 import { isBase64Image } from '../utils/imageUtils';
 import { defaultIcon } from '../utils/defaultButtonIcons';
+import { printRecipe } from './print/printRunner';
 
 // Eingerichtete Button-Icons (Admin); je Test überschreibbar
 let mockButtonIcons = {};
@@ -62,9 +63,7 @@ jest.mock('../utils/customLists', () => ({
   saveAlarmSoundPreference: () => {},
 }));
 
-jest.mock('../utils/recipeLinks', () => ({
-  decodeRecipeLink: () => null,
-}));
+jest.mock('./print/printRunner', () => ({ printRecipe: jest.fn() }));
 
 jest.mock('../utils/recipeCookDates', () => ({
   getAllCookDates: () => Promise.resolve([]),
@@ -143,20 +142,18 @@ const sundayMenu = {
 };
 
 // Spielt App.js nach: Die Kochsitzung öffnet Rezepte, indem sie das angezeigte Rezept wechselt
-function Harness({ user = flaggedUser, menu = null, onPortionCountChange, onHeaderVisibilityChange, initial = rouladen }) {
+function Harness({ user = flaggedUser, recipes = allRecipes, initial = rouladen, ...props }) {
   const [current, setCurrent] = React.useState(initial);
   return (
-    <CookingSessionProvider onOpenRecipe={(recipe) => setCurrent(allRecipes.find((r) => r.id === recipe.id) || recipe)}>
+    <CookingSessionProvider onOpenRecipe={(recipe) => setCurrent(recipes.find((r) => r.id === recipe.id) || recipe)}>
       <RecipeDetail
         recipe={current}
-        allRecipes={allRecipes}
+        allRecipes={recipes}
         currentUser={user}
-        menu={menu}
-        onPortionCountChange={onPortionCountChange}
-        onHeaderVisibilityChange={onHeaderVisibilityChange}
         onBack={() => {}}
         onEdit={() => {}}
         onDelete={() => {}}
+        {...props}
       />
     </CookingSessionProvider>
   );
@@ -1159,5 +1156,175 @@ describe('RecipeDetail – aus dem Ablauf eines Menüs geöffnet (Abendplaner Pa
     renderWithProviders(<Harness menu={sundayMenu} />);
     await enterCookingMode();
     expect(screen.queryByRole('button', { name: 'Zurück zum Ablauf' })).toBeNull();
+  });
+});
+
+describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)', () => {
+  const ohneFlag = { ...flaggedUser, parallelKochen: false };
+  const tatar = {
+    id: 'tatar', title: 'Rindertatar', authorId: 'user-1', image: 'test-image.jpg', portionen: 4,
+    ingredients: ['250 g Rinderfilet'], steps: ['Filet fein würfeln.', 'Abschmecken und kalt stellen.', 'Tatar anrichten.'],
+  };
+  const suppe = {
+    id: 'suppe', title: 'Rote-Bete-Suppe', authorId: 'user-1', image: 'test-image.jpg', portionen: 6,
+    ingredients: ['400 g Rote Bete', '2 Portionen #recipe:tatar:Rindertatar'], steps: ['Rote Bete schälen.', 'Zugedeckt 20 Minuten kochen.', 'Suppe pürieren.'],
+  };
+  const oeffneSuppe = (props) => renderWithProviders(<Harness initial={suppe} recipes={[...allRecipes, suppe, tatar]} menuPortionCount={15} {...props} />);
+  const tippeAufTatar = () => fireEvent.click(document.querySelector('.recipe-link-button'));
+  const schliesse = () => fireEvent.click(document.querySelector('.overlay-back-button'));
+  const zuSchritt = (nummer) => fireEvent.click(document.querySelectorAll('.step-dot')[nummer - 1]);
+  const portionen = (zeichen, anzahl = 1) => {
+    for (let i = 0; i < anzahl; i += 1) fireEvent.click(screen.getAllByRole('button', { name: zeichen })[0]);
+  };
+  // Was gerade dasteht: im Kochmodus der Text des Schritts, sonst der Titel, dazu die Portionen
+  const stand = () => [
+    document.querySelector('.cooking-mode-active .step-card.active .step-content') || screen.getByRole('heading', { level: 1 }),
+    document.querySelector('.serving-display'),
+  ].map((element) => element.textContent.trim());
+  const imKochmodus = () => document.querySelector('.cooking-mode-active') !== null;
+
+  test('es öffnet oben und mit der Menge aus der Zutat; „Zurück“ führt zu den Portionen, die davor eingestellt waren', async () => {
+    oeffneSuppe({ user: ohneFlag });
+    await act(async () => {});
+    expect(stand()).toEqual(['Rote-Bete-Suppe', '15 Portionen']);
+    const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    tippeAufTatar();
+    expect(stand()).toEqual(['Rindertatar', '5 Portionen']);
+    expect(screen.getByText('312 1/2 g Rinderfilet')).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
+    schliesse();
+    expect(stand()).toEqual(['Rote-Bete-Suppe', '15 Portionen']);
+
+    portionen('-', 6);
+    tippeAufTatar();
+    expect(stand()).toEqual(['Rindertatar', '3 Portionen']);
+    schliesse();
+    expect(stand()).toEqual(['Rote-Bete-Suppe', '9 Portionen']);
+  });
+
+  test('Bruchteile stehen da wie in der Zutat; Plus und Minus führen auf ganze Portionen, gedruckt wird für ganze', async () => {
+    oeffneSuppe({ user: ohneFlag, menuPortionCount: 4 });
+    await act(async () => {});
+    tippeAufTatar();
+    expect(stand()).toEqual(['Rindertatar', '1 1/3 Portionen']);
+    fireEvent.click(screen.getByRole('button', { name: 'Rezept drucken' }));
+    expect(printRecipe).toHaveBeenCalledWith(expect.objectContaining({ servings: 1, portionLabel: 'Portion' }));
+    portionen('+');
+    expect(stand()).toEqual(['Rindertatar', '2 Portionen']);
+    schliesse();
+
+    portionen('-', 3);
+    tippeAufTatar();
+    expect(stand()).toEqual(['Rindertatar', '1/3 Portion']);
+    expect(screen.getAllByRole('button', { name: '-' })[0]).toBeDisabled();
+    portionen('+');
+    expect(stand()).toEqual(['Rindertatar', '1 Portion']);
+  });
+
+  test('im Kochmodus beginnt es beim ersten Schritt und der ersten Zutat; zurück ist der Kochmodus am gemerkten Schritt offen', async () => {
+    oeffneSuppe({ user: ohneFlag });
+    await enterCookingMode();
+    zuSchritt(3);
+    const zutaten = document.querySelector('.cooking-mode-ingredients');
+    zutaten.scrollTop = 120;
+    tippeAufTatar();
+    expect(stand()).toEqual(['Filet fein würfeln.', '5 Portionen']);
+    expect(zutaten.isConnected).toBe(true);
+    expect(zutaten.scrollTop).toBe(0);
+    zuSchritt(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Kochmodus beenden' }));
+    expect(stand()).toEqual(['Rindertatar', '5 Portionen']);
+    schliesse();
+    expect(imKochmodus()).toBe(true);
+    expect(stand()).toEqual(['Suppe pürieren.', '15 Portionen']);
+  });
+
+  test('hat nur das Querformat den Kochmodus geöffnet, steht nach dem Zurückdrehen auch das erste Rezept in der Rezeptansicht', async () => {
+    setLandscapeViewport();
+    oeffneSuppe({ user: ohneFlag });
+    await act(async () => {});
+    zuSchritt(3);
+    tippeAufTatar();
+    expect(stand()).toEqual(['Filet fein würfeln.', '5 Portionen']);
+    Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 393 });
+    Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 852 });
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    act(() => { jest.advanceTimersByTime(200); });
+    expect(stand()).toEqual(['Rindertatar', '5 Portionen']);
+    schliesse();
+    expect(imKochmodus()).toBe(false);
+    expect(stand()).toEqual(['Rote-Bete-Suppe', '15 Portionen']);
+  });
+
+  test('läuft im ersten Rezept ein Timer, führen „Zurück“ im Hinweis und die Leiste an seinen Schritt', async () => {
+    oeffneSuppe();
+    await enterCookingMode();
+    zuSchritt(2);
+    fireEvent.click(document.querySelector('.step-timer-start-btn'));
+    tippeAufTatar();
+    expect(stand()).toEqual(['Filet fein würfeln.', '5 Portionen']);
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    expect(titleBarTitle()).toBe('Rote-Bete-Suppe');
+    expect([activeStepIndex(), stand()[1]]).toEqual([1, '15 Portionen']);
+
+    tippeAufTatar();
+    zuSchritt(3);
+    fireEvent.click(screen.getByRole('button', { name: /^Rote-Bete-Suppe öffnen/ }));
+    expect(titleBarTitle()).toBe('Rote-Bete-Suppe');
+    expect([activeStepIndex(), stand()[1]]).toEqual([1, '15 Portionen']);
+    // Beim Wechsel über die Leiste parkt das Tatar dort mit Schritt und Menge
+    fireEvent.click(screen.getByRole('button', { name: 'Rindertatar öffnen, Schritt 3 von 3' }));
+    expect(stand()).toEqual(['Tatar anrichten.', '5 Portionen']);
+  });
+
+  test('steht das Rezept mit dem Timer nach dem Schließen wieder vorn, verschwindet der Hinweis, es laufe im Hintergrund', async () => {
+    const hinweis = '„Rote-Bete-Suppe“ läuft im Hintergrund';
+    oeffneSuppe();
+    await enterCookingMode();
+    zuSchritt(2);
+    fireEvent.click(document.querySelector('.step-timer-start-btn'));
+    tippeAufTatar();
+    fireEvent.click(screen.getByRole('button', { name: 'Kochmodus beenden' }));
+    expect(stand()).toEqual(['Rindertatar', '5 Portionen']);
+    expect(screen.getByText(hinweis)).toBeInTheDocument();
+    schliesse();
+    expect(imKochmodus()).toBe(true);
+    expect([activeStepIndex(), stand()[1]]).toEqual([1, '15 Portionen']);
+    expect(screen.queryByText(hinweis)).not.toBeInTheDocument();
+  });
+
+  test('dazugenommen kommt es mit der Menge aus der Zutat; kocht es schon mit, gelten beim Antippen sein Schritt und seine Portionen', async () => {
+    oeffneSuppe();
+    await enterCookingMode();
+    zuSchritt(3);
+    const verknuepft = within(openSheet()).getByRole('region', { name: 'Verknüpfte Rezepte' });
+    fireEvent.click(within(verknuepft).getByRole('button', { name: 'Rindertatar dazunehmen' }));
+    expect(stand()).toEqual(['Filet fein würfeln.', '5 Portionen']);
+    zuSchritt(2);
+    portionen('+');
+    fireEvent.click(screen.getByRole('button', { name: 'Rote-Bete-Suppe öffnen, Schritt 3 von 3' }));
+
+    tippeAufTatar();
+    expect(stand()).toEqual(['Abschmecken und kalt stellen.', '6 Portionen']);
+    fireEvent.click(screen.getByRole('button', { name: 'Rote-Bete-Suppe öffnen, Schritt 3 von 3' }));
+    expect(stand()).toEqual(['Suppe pürieren.', '15 Portionen']);
+  });
+
+  test('steht es selbst im Menü, kommt es mit dessen Portionen dazu', async () => {
+    oeffneSuppe({ menu: { id: 'menu-1', name: 'Heiligabend', sections: [{ name: 'Vorspeise', recipeIds: ['suppe', 'tatar'] }] } });
+    await enterCookingMode();
+    fireEvent.click(within(openSheet()).getByRole('button', { name: 'Rindertatar dazunehmen' }));
+    expect(stand()).toEqual(['Filet fein würfeln.', '15 Portionen']);
+  });
+
+  test('wer aus dem verlinkten Rezept heraus ein drittes dazunimmt, bekommt es mit seinen eigenen Portionen', async () => {
+    oeffneSuppe({ menuPortionCount: null });
+    await enterCookingMode();
+    portionen('+', 3);
+    tippeAufTatar();
+    addRecipeViaSearch('klö', 'Kartoffelklöße');
+    expect(titleBarTitle()).toBe('Kartoffelklöße');
+    expect([activeStepIndex(), stand()[1]]).toEqual([0, '8 Portionen']);
   });
 });

@@ -1091,7 +1091,7 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
         <button
           type="button"
           className="nutrition-composition-recipe-link"
-          onClick={() => onOpenLinkedRecipe?.(recipeLink.recipeId, displayName)}
+          onClick={() => onOpenLinkedRecipe?.(recipeLink.recipeId, displayName, recipeLink.quantityPrefix)}
           title={t('oeffneRezept', { titel: displayName })}
         >
           {displayName}

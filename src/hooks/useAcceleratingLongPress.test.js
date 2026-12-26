@@ -43,6 +43,11 @@ describe('stepToNextMultiple', () => {
     expect(stepToNextMultiple(7, 1, 1)).toBe(8);
     expect(stepToNextMultiple(7, -1, 1)).toBe(6);
   });
+
+  test('a fraction lands on the whole number next to it', () => {
+    expect(stepToNextMultiple(2.67, 1, 1)).toBe(3);
+    expect(stepToNextMultiple(2.67, -1, 1)).toBe(2);
+  });
 });
 
 describe('useAcceleratingLongPress', () => {

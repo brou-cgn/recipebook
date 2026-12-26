@@ -65,7 +65,7 @@ describe('NutritionModal composition table recipe links', () => {
     expect(linkedRecipeButton).toBeInTheDocument();
 
     fireEvent.click(linkedRecipeButton);
-    expect(onOpenLinkedRecipe).toHaveBeenCalledWith('abc', 'Linsen Dal');
+    expect(onOpenLinkedRecipe).toHaveBeenCalledWith('abc', 'Linsen Dal', '1 Teil');
   });
 
   describe('NutritionModal header add icon', () => {

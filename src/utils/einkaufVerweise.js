@@ -45,6 +45,38 @@ function portionenImVerweis(quantityPrefix, verlinktesRezept) {
   return ml || leadingQuantity(quantityPrefix) || 1;
 }
 
+/** Mengen der Zutaten, mit denen `recipe` ein bestimmtes Rezept verlinkt, z. B. ["2 Portionen"]; null, wo keine steht */
+export const verweisMengen = (recipe, recipeId) => (
+  verweiseIn(recipe).filter((link) => link.recipeId === recipeId).map((link) => link.quantityPrefix)
+);
+
+// Löffel stehen hier nicht, bei ihnen zählt die Zahl (portionenImVerweis)
+const MASSE = ['ml', 'cl', 'dl', 'l', 'liter', 'mg', 'g', 'gramm', 'kg', 'kilo', 'pfund'];
+
+function nenntPortionen(quantityPrefix, verlinktesRezept) {
+  if (leadingQuantity(quantityPrefix) === null) return false;
+  const [einheit] = quantityPrefix.replace(/^[\d\s.,/–-]+/, '').toLowerCase().split(/\s/);
+  return verlinktesRezept.portionUnitId === 'ml'
+    ? einheit === '' || quantityInMl(quantityPrefix) !== null
+    : !MASSE.includes(einheit);
+}
+
+/**
+ * Faktor für die Mengen eines verlinkten Rezepts, das sich aus einem anderen heraus öffnet: Es steht dann mit so viel da, wie das
+ * andere gerade braucht, gerechnet wie die Einkaufsliste. Sagt der Verweis nichts über Portionen, bleibt es bei der Menge, für die
+ * das Rezept geschrieben ist: ohne Menge, oder „200 ml“ von einem Rezept für 4 Portionen (nach der Zahl wären das 200 Portionen).
+ *
+ * @param {Object} verlinktesRezept
+ * @param {Array<string|null>} mengen - aus einem oder mehreren Verweisen auf dieses Rezept
+ * @param {number} faktor - Faktor, mit dem das verweisende Rezept gerade zu sehen ist
+ * @returns {number}
+ */
+export function faktorAusVerweis(verlinktesRezept, mengen, faktor) {
+  if (!mengen.every((menge) => nenntPortionen(menge, verlinktesRezept))) return 1;
+  const portionen = mengen.reduce((summe, menge) => summe + portionenImVerweis(menge, verlinktesRezept), 0);
+  return (portionen * faktor) / rezeptPortionen(verlinktesRezept);
+}
+
 /**
  * Portionen für alle Rezepte und die von ihnen verlinkten. Ohne eigene Auswahl folgt ein verlinktes Rezept der Menge
  * im Verweis, umgerechnet auf die Portionen des verweisenden Rezepts: „1 Teil Pizzateig“ für 4 Portionen sind bei 8

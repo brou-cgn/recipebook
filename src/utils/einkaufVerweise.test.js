@@ -1,4 +1,4 @@
-import { verlinkteRezepte, portionenMitVerlinkten, alsEigeneAuswahl, sammleMitVerlinkten } from './einkaufVerweise';
+import { verlinkteRezepte, verweisMengen, faktorAusVerweis, portionenMitVerlinkten, alsEigeneAuswahl, sammleMitVerlinkten } from './einkaufVerweise';
 import { leadingQuantity, quantityInMl } from './ingredientUtils';
 
 const zutat = (text, mehr) => ({ type: 'ingredient', text, ...mehr });
@@ -38,6 +38,47 @@ describe('verlinkteRezepte', () => {
     const drink = { id: 'd', ingredients: [zutat('1 #recipe:teig:Pizzateig', { includedInCalculation: false })] };
     expect(verlinkteRezepte([drink], ALLE)).toEqual([TEIG]);
     expect(verlinkteRezepte([drink], ALLE, { nurEingerechnete: true })).toEqual([]);
+  });
+});
+
+describe('faktorAusVerweis (Tech-Check P46): so viel öffnet, wie das andere Rezept gerade braucht', () => {
+  const TATAR = { portionen: 4, portionUnitId: 'portion' };
+  const SIRUP = { portionen: 100, portionUnitId: 'ml' };
+  // Portionen, mit denen das verlinkte Rezept dann dasteht
+  const portionen = (rezept, menge, faktor = 1) => faktorAusVerweis(rezept, [menge], faktor) * rezept.portionen;
+
+  test('rechnet die Menge der Zutat auf die Portionen um, die gerade zu sehen sind', () => {
+    expect(portionen(TATAR, '2 Portionen')).toBe(2);
+    expect(portionen(TATAR, '2 Portionen', 15 / 6)).toBe(5); // Suppe für 6, gekocht für 15
+    expect(portionen(TATAR, '2 Portionen', 1 / 6)).toBeCloseTo(1 / 3);
+    expect(faktorAusVerweis(TATAR, ['4 Stücke'], 1)).toBe(1);
+  });
+
+  test('zählt wie die Einkaufsliste: Volumen bei Rezepten in ml, sonst die Zahl, auch vor Löffeln', () => {
+    const wieDieListe = (rezept, menge) => portionenMitVerlinkten([{ id: 'a', ingredients: [`${menge} #recipe:x:X`] }], [{ ...rezept, id: 'x' }])['verlinkt:x'];
+    const faelle = [[SIRUP, '150 ml', 150], [SIRUP, '2 Teelöffel', 10], [SIRUP, '1/2 l', 500], [SIRUP, '30', 30], [TATAR, '3 Esslöffel', 3], [TATAR, '1,5 Tassen', 1.5], [TATAR, '1 1/2', 1.5], [TATAR, '3-4 Teile', 3]];
+    expect(faelle.map(([rezept, menge]) => portionen(rezept, menge))).toEqual(faelle.map(([, , erwartet]) => expect.closeTo(erwartet)));
+    expect(faelle.map(([rezept, menge]) => wieDieListe(rezept, menge))).toEqual(faelle.map(([, , erwartet]) => erwartet));
+  });
+
+  test.each([
+    ['ohne Menge', TATAR, null],
+    ['ohne Zahl', TATAR, 'etwas'],
+    ['200 ml von einem Rezept in Portionen', TATAR, '200 ml'],
+    ['Gewicht', TATAR, '50g'],
+    ['1 Pfund, auch mit Wort dahinter', TATAR, '1 Pfund reifer'],
+    ['Teile von einem Rezept in ml', SIRUP, '4 Teile'],
+  ])('sagt der Verweis nichts über Portionen, bleiben die des Rezepts: %s', (_name, rezept, menge) => {
+    expect(faktorAusVerweis(rezept, [menge], 2.5)).toBe(1);
+  });
+
+  test('mehrere Verweise zählen zusammen; steht bei einem keine Menge, bleiben die Portionen des Rezepts', () => {
+    const trio = { ingredients: ['4 Stück #recipe:kaese:Bruschetta', '2 Tomaten', zutat('4 Stück #recipe:kaese:Bruschetta'), '#recipe:teig:Pizzateig'] };
+    expect(verweisMengen(trio, 'kaese')).toEqual(['4 Stück', '4 Stück']);
+    expect(faktorAusVerweis({ portionen: 4 }, verweisMengen(trio, 'kaese'), 0.5)).toBe(1);
+    expect(verweisMengen(trio, 'teig')).toEqual([null]);
+    expect(verweisMengen(trio, 'sauce')).toEqual([]);
+    expect(faktorAusVerweis(TATAR, ['2 Portionen', null], 1)).toBe(1);
   });
 });
 
