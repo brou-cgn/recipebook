@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import AblaufSchritt from './AblaufSchritt';
+import { DauerFeld, dauerGueltig } from './AblaufDauer';
 import AuswahlGruppe from './AuswahlGruppe';
 import Button from './Button';
 import DeleteRowButton from './DeleteRowButton';
@@ -76,29 +77,37 @@ function Wahl({ name, optionen, wert, onWaehlen }) {
  * @param {{von: number, bis: number}} props.bereich
  * @param {boolean} props.aenderbar
  * @param {string|null} props.hinweis - warum es sich gerade nicht ändern lässt
+ * @param {{minuten: number, laeuftSeit: number}|null} props.stand - dauerStand (AblaufDauer.js). Läuft der Schritt schon, bleibt sein
+ *   Beginn stehen, und nur die Dauer ist noch zu ändern; null: auch die nicht
+ * @param {object|null} props.berechnet - useAblaufKalender
+ * @param {boolean} props.darfMerken - siehe DauerFeld
  * @param {function(object): Promise<object|null>} props.spielraum - useAblaufKalender
- * @param {function({von: number, person: number|null}): void} props.onUebernehmen
+ * @param {function({von: number, person: number|null, minuten: number|null, merken: boolean}): void} props.onUebernehmen
  * @param {function(): void} props.onLoesen
  * @param {function(): void} props.onClose
  */
-export function SchrittSheet({ eintrag, schritte, person, tage, bereich, aenderbar, hinweis, spielraum, worte, onUebernehmen, onLoesen, onClose }) {
+export function SchrittSheet({ eintrag, schritte, person, tage, bereich, aenderbar, hinweis, stand, berechnet, darfMerken, spielraum, worte, onUebernehmen, onLoesen, onClose }) {
   const { tKalender: t, zeit, uhrMitTag, dauer, titelVon, kurz } = worte;
   const { wen, zeile, gericht } = eintrag;
   const [beginn, setBeginn] = useState(() => zeitfeld(eintrag.von));
   const [wer, setWer] = useState(person);
+  const [dauerWert, setDauerWert] = useState({ minuten: stand?.minuten ?? null, merken: false });
   const [spanne, setSpanne] = useState(null);
   const [fehler, setFehler] = useState(null);
   const von = ausZeitfeld(beginn);
+  const laeuft = stand?.laeuftSeit > 0;
 
   useEffect(() => {
     let abgebrochen = false;
-    if (aenderbar) spielraum(wen).then((neu) => { if (!abgebrochen) setSpanne(neu); });
+    if (aenderbar && !laeuft) spielraum(wen).then((neu) => { if (!abgebrochen) setSpanne(neu); });
     return () => { abgebrochen = true; };
-  }, [aenderbar, spielraum, wen]);
+  }, [aenderbar, laeuft, spielraum, wen]);
 
   const uebernehme = () => {
-    if (spanne && von !== eintrag.von && (von < spanne.ab || von > spanne.bis)) setFehler(grenzeText(spanne, von < spanne.ab ? 'ab' : 'bis', worte, beginn.tag));
-    else onUebernehmen({ von, person: wer });
+    // Wie weit er rücken kann, gilt nur für die bisherige Dauer
+    const andereDauer = dauerWert.minuten !== (stand?.minuten ?? null);
+    if (spanne && !andereDauer && von !== eintrag.von && (von < spanne.ab || von > spanne.bis)) setFehler(grenzeText(spanne, von < spanne.ab ? 'ab' : 'bis', worte, beginn.tag));
+    else onUebernehmen({ von, person: wer, ...dauerWert });
   };
   // Name und Gericht stehen schon oben im Fenster
   const werkzeug = { ...worte, titelVon: (id) => (id === gericht ? null : titelVon(id)) };
@@ -117,8 +126,8 @@ export function SchrittSheet({ eintrag, schritte, person, tage, bereich, aenderb
       className="ablauf-sheet"
       fuss={aenderbar && (
         <div className="ablauf-sheet-knoepfe">
-          {eintrag.fest && <Button onClick={onLoesen}>{t('loesen')}</Button>}
-          <Button variant="primary" disabled={von === null} onClick={uebernehme}>{t('uebernehmen')}</Button>
+          {eintrag.fest && !laeuft && <Button onClick={onLoesen}>{t('loesen')}</Button>}
+          <Button variant="primary" disabled={von === null || (stand !== null && !dauerGueltig(dauerWert, stand.laeuftSeit))} onClick={uebernehme}>{t('uebernehmen')}</Button>
         </div>
       )}
     >
@@ -127,7 +136,16 @@ export function SchrittSheet({ eintrag, schritte, person, tage, bereich, aenderb
       {text && <p className="ablauf-sheet-text">{[text.dauer ?? t('vonBis', { von: zeit(eintrag.von), bis: uhrMitTag(eintrag.bis) }), ...text.details].join(' · ')}</p>}
       {zeile.puffer > 0 && <p className="ablauf-sheet-text">{t('reserve', { dauer: dauer(zeile.puffer) })}</p>}
       {text?.hinweise.map((satz) => <p key={satz} className="ablauf-sheet-text ablauf-sheet-wichtig">{satz}</p>)}
-      {aenderbar && (
+      {aenderbar && stand && (
+        <DauerFeld
+          wert={dauerWert}
+          onAendern={(teile) => { setDauerWert((bisher) => ({ ...bisher, ...teile })); setFehler(null); }}
+          berechnet={berechnet}
+          laeuftSeit={stand.laeuftSeit}
+          darfMerken={darfMerken}
+        />
+      )}
+      {aenderbar && !laeuft && (
         <>
           <ZeitFeld name={t('beginn')} wert={beginn} tage={tage} bereich={bereich} worte={worte} onAendern={(neu) => { setBeginn(neu); setFehler(null); }} />
           {fehler

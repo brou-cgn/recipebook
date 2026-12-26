@@ -137,6 +137,7 @@ export function auswahlFuerVortag(eingabe) {
   const rezepte = alleRezepte(eingabe);
   const davor = davorJeSchritt(rezepte);
   const schritte = new Map(rezepte.flatMap(({ gang, daten }) => daten.abschnitte.map((abschnitt) => [schluessel({ gang, gericht: daten.id, abschnitt: abschnitt.id }), { abschnitt, daten }])));
+  const eigeneDauer = new Map((eingabe.dauern || []).map((x) => [schluessel(x), x.minuten]));
   const reihe = [];
   const nimm = (rezept) => {
     if (reihe.some(({ daten }) => daten.id === rezept.daten.id)) return;
@@ -148,7 +149,9 @@ export function auswahlFuerVortag(eingabe) {
     const dabei = new Set(daten.abschnitte.filter(kommtMitAufVortag).map(({ id }) => schluessel({ gang, gericht: daten.id, abschnitt: id })));
     for (const kennung of dabei) davor.get(kennung).forEach((id) => dabei.add(id));
     const arbeit = [...schritte].filter(([kennung, { abschnitt }]) => dabei.has(kennung) && (abschnitt.haende || abschnitt.betreuung === 'dauernd'))
-      .map(([kennung, { abschnitt, daten: { portionen, portionenBasis } }]) => ({ kennung, minuten: minutenFuerPortionen(abschnitt, portionen, portionenBasis), abschnitt }));
+      .map(([kennung, { abschnitt, daten: { portionen, portionenBasis } }]) => ({
+        kennung, minuten: eigeneDauer.get(kennung) ?? minutenFuerPortionen(abschnitt, portionen, portionenBasis), abschnitt,
+      }));
     return { id: daten.id, arbeit };
   });
 }

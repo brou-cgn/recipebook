@@ -1476,7 +1476,8 @@ const SCREENS = [
   // `menue-ablauf-salat` hat statt der Suppe einen Salat, der ohne Dressing abgedeckt warten darf. `menue-ablauf-schneiden` steht
   // zu zweit mitten im Schneiden: Dafür ist das Essen heute, und die Uhr der App steht zehn Minuten nach Beginn des Blocks.
   // `menue-ablauf-karte` zeigt dieselbe Uhrzeit allein, `menue-ablauf-kochmodus` das Rezept, das ein Tipp auf den Knopf der Karte öffnet.
-  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-ereignis'].map((name) => ({
+  // `menue-ablauf-karte-dauer` und `-dauer-fenster` ändern dort, wie lange der Schritt dauert, `-dauer-knapp` beim letzten vor dem ersten Gang.
+  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-ereignis'].map((name) => ({
     name,
     ...(name === 'menue-ablauf-kochmodus' ? { variants: ['handy-hell', 'handy-dunkel'] } : {}), // am Rechner gibt es keinen Kochmodus
     run: async (page, shot) => {
@@ -1529,13 +1530,29 @@ const SCREENS = [
           }
           const block = page.locator('.ablauf-block', { has: page.locator('.ablauf-block-titel', { hasText: /^Schneiden$/ }) });
           const [stunde, minute] = (await block.locator('.ablauf-block-zeit').innerText()).match(/\d\d:\d\d/)[0].split(':').map(Number);
-          await uhrAuf(stunde, minute + 10);
+          if (name.endsWith('knapp')) {
+            for (let i = 0; i < 40 && !(await getDoc('menus/menu-wild')).fields.ablauf; i++) await pause(page, 250);
+            const zeilen = (await getDoc('menus/menu-wild')).fields.ablauf.mapValue.fields.zeilen.arrayValue.values.map((x) => x.mapValue.fields);
+            const imErstenGang = zeilen.filter((x) => x.art.stringValue === 'abschnitt' && x.gang.stringValue === 'g1');
+            await uhrAuf(0, Math.max(...imErstenGang.map((x) => Number(x.von.integerValue))) + 1);
+          } else await uhrAuf(stunde, minute + 10);
           // Die Ansicht liest die Uhr beim Öffnen und danach nur alle 30 Sekunden
           await page.getByRole('button', { name: 'Ablauf schließen' }).click();
           await pause(page, 500); // Schließen geht über „Zurück“ im Browser, das nähme das neue Fenster sonst gleich mit
           await page.getByRole('button', { name: 'Ablauf ansehen' }).click();
           await page.getByRole('heading', { name: 'Jetzt', exact: true }).waitFor();
           await (name.endsWith('liste') ? block : page.locator('.ablauf-naechstes')).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+        }
+        if (name.includes('dauer')) {
+          await page.locator('.ablauf-dauer-pille').first().click();
+          if (name.endsWith('knapp')) {
+            await page.getByRole('button', { name: '10 Minuten länger' }).click();
+            await page.getByRole('dialog', { name: /^Zu knapp/ }).waitFor();
+          }
+          if (name.endsWith('fenster')) {
+            await page.getByRole('button', { name: 'Andere' }).click();
+            await page.getByRole('textbox', { name: 'Dauer' }).fill('45');
+          }
         }
         if (name === 'menue-ablauf-kochmodus') {
           await page.getByRole('button', { name: /^Im Kochmodus öffnen/ }).first().click();

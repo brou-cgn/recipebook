@@ -9,7 +9,7 @@ import './MenuDetail.css';
 import { getUserFavorites } from '../utils/userFavorites';
 import { getUserMenuFavorites } from '../utils/menuFavorites';
 import { groupRecipesBySections, applyItemOrder, DRINKS_SECTION_NAME, abschnittAnzeige } from '../utils/menuSections';
-import { canEditMenu, canDeleteMenu, canEditRecipes } from '../utils/userManagement';
+import { canDirectlyEditRecipe, canEditMenu, canDeleteMenu, canEditRecipes } from '../utils/userManagement';
 import { isBase64Image } from '../utils/imageUtils';
 import { enableMenuSharing, disableMenuSharing, getSharedMenuWeine, saveMenuGangZeiten } from '../utils/menuFirestore';
 import { rechneZeilen } from '../utils/einkaufsliste';
@@ -602,7 +602,10 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     [menu, portionenKey, ablaufKey]
   );
   const darfPlanen = ablaufSichtbar && darfZeitenAendern && gaengeMitUhrzeit(menu).length > 0;
-  const rechner = useMenueAblauf({ menu: menueFuerAblauf, recipes, darfPlanen, offenAnsicht: zeigeAblauf });
+  // Rückt im Ablauf ein Gang nach hinten, gilt seine Uhrzeit hier sofort, wie nach dem Speichern der Uhrzeiten
+  const uebernimmGangZeiten = useCallback((gangZeiten) => setMenu((bisher) => ({ ...bisher, gangZeiten })), []);
+  const rechner = useMenueAblauf({ menu: menueFuerAblauf, recipes, darfPlanen, offenAnsicht: zeigeAblauf, onGangZeiten: uebernimmGangZeiten });
+  const darfDauerMerken = (recipeId) => canEditRecipes(currentUser) && canDirectlyEditRecipe(currentUser, recipes.find(({ id }) => id === recipeId));
   // Ohne Uhrzeit für jeden Gang geht es nicht: erst danach fragen, nach dem Speichern wird gerechnet
   const planeOderFrageZeiten = (optionen) => {
     if (hatAlleUhrzeiten(menu)) {
@@ -1037,6 +1040,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           ablauf={ablauf}
           ablaufHaken={initialMenu.ablaufHaken}
           darfPlanen={darfPlanen}
+          darfMerken={darfDauerMerken}
           schmal={isMobileOrTablet}
           verdeckt={zeigeGangZeiten}
           stand={ablaufStand}

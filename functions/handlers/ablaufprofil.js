@@ -850,7 +850,11 @@ function pruefeMinuten(wert) {
  * Geschrieben wird nur der Teil `autor` (merge), `ki` und `fehlversuch` bleiben. Kein KI-Aufruf,
  * kein Tageslimit.
  *
- * Antwort: {profil: {teil: 'autor', ...autor}}.
+ * Mit `nurMerken: true` („Fürs Rezept merken“ im Ablauf des Abends) gelten dieselben Prüfungen, aber wer eine Dauer ändert, hat
+ * den Rest nicht geprüft: Geschrieben werden nur die genannten Minuten, in den geltenden Teil. Eine Schätzung bleibt eine
+ * Schätzung, eine Bestätigung behält ihr Datum, und nachgetragene Abschnitte bleiben `neu`.
+ *
+ * Antwort: {profil: {teil: 'autor', ...autor}}, mit `nurMerken` der geltende Teil.
  */
 exports.bestaetigeAblaufprofil = onCall(
     {
@@ -919,6 +923,20 @@ exports.bestaetigeAblaufprofil = onCall(
             {fehler: 'zeit_fehlt', schritt, mindestens, abgedeckt});
       }
       if (geprueft.fehler) throw regelwidrig(geprueft.fehler);
+
+      if (request.data?.nurMerken === true) {
+        const quellen = new Map(geprueft.abschnitte.map(({id, quelle}) => [id, quelle]));
+        const abschnitte = basis.map((abschnitt) => (Object.hasOwn(minuten, abschnitt.id) ?
+          {...abschnitt, minuten: minuten[abschnitt.id], quelle: quellen.get(abschnitt.id)} : abschnitt));
+        try {
+          await ref.update({[`${teil}.abschnitte`]: abschnitte}, {lastUpdateTime: profilSnap.updateTime});
+        } catch (error) {
+          // Wie in ergaenzeUndSpeichere: Wurde das Profil inzwischen geändert (9) oder gelöscht (5), gewinnt das
+          if (![5, 9].includes(error?.code)) throw error;
+          throw new HttpsError('failed-precondition', 'Der Ablauf wurde inzwischen geändert.');
+        }
+        return {profil: {teil, ...dokument[teil], abschnitte}};
+      }
 
       const autor = {
         abschnitte: geprueft.abschnitte.map(({neu: _neu, geteiltAus: _geteiltAus, ...abschnitt}) => abschnitt),

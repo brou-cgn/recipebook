@@ -290,7 +290,8 @@ function baueHinweise(modell, regeln, { zeiten, folie }) {
       hinweise.push({ art: 'folie', ...wer(s), wegen: wegen.map((x) => ({ ...wer(x), grad: x.grad })) });
     }
     const gewartet = wartezeit(s, modell, zeiten) - (frei - bis);
-    if (gewartet > s.warten) hinweise.push({ art: 'warten', ...wer(s), minuten: gewartet, profil: s.warten });
+    const { wartenSonst = s.warten } = s;
+    if (gewartet > wartenSonst) hinweise.push({ art: 'warten', ...wer(s), minuten: gewartet, profil: wartenSonst });
     else if (s.stufe) {
       // Was im Kühlschrank steht, bleibt dort, bis es jemand braucht.
       if (s.gekuehlt && s.geraet !== 'kuehlschrank' && gewartet > s.kaltAb) hinweise.push({ art: 'kalt_stellen', ...wer(s), minuten: gewartet });
@@ -377,6 +378,8 @@ function entspannterPlan(eingabe, regeln, modell, loesung, bisher) {
  * @param {Array<{gang: ?string, gericht: string, abschnitt: string, von: number}>} [eingabe.fest] - Schritte, die jemand
  *   selbst auf eine Uhrzeit gelegt hat. Reihenfolge, Wartezeiten, Hände und Geräte gelten weiter; ob das in der Nacht oder
  *   während des Essens liegt, entscheidet der Mensch.
+ * @param {Array<{gang: ?string, gericht: string, abschnitt: string, minuten: number}>} [eingabe.dauern] - Schritte, die diesmal so
+ *   lange dauern statt wie im Profil; alle anderen Regeln gelten weiter
  * @param {Array<{gang: ?string, gericht: string, abschnitt: string, zeilen: Array<object>, laeuft?: boolean}>} [eingabe.getan] - Schritte,
  *   die schon erledigt sind (vortag.js), mit ihren Zeilen aus dem bisherigen Plan. Sie stehen genau so wieder im neuen, auch vor
  *   `fruehestens`, und brauchen weder Hände noch Gerät, außer mit `laeuft`. Ihr Ergebnis wartet weiter nur, so lange es darf.

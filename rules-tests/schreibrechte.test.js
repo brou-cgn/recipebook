@@ -233,6 +233,7 @@ test('menus: den Ablauf schreiben nur Autor und Admins, und nur in seiner Form',
   // Was jemand im Kalender oder für den Vortag selbst einträgt
   const eigenes = {
     fest: [{ gang: 'g1', gericht: 'r1', abschnitt: 'a1', von: 1000 }],
+    dauern: [{ gang: 'g1', gericht: 'r1', abschnitt: 'a1', minuten: 25 }],
     ereignisse: [{ id: 'x1', name: 'Tisch decken', minuten: 20, personen: 1, von: null, bis: 1080, unterbrechbar: true }],
     geloest: [{ kurz: { de: 'Schneiden' }, von: 900 }],
     wer: { 'g1|r1|a1': { person: 1, wunsch: 1 } },
@@ -244,6 +245,7 @@ test('menus: den Ablauf schreiben nur Autor und Admins, und nur in seiner Form',
   for (const falsch of [
     { fest: 'x' }, { ereignisse: { x1: 1 } }, { geloest: 3 }, { wer: [] }, { fest: null },
     { ereignisse: zuViele(101, eigenes.ereignisse[0]) }, { fest: zuViele(501, eigenes.fest[0]) }, { vortag: 'r1' }, { vortag: zuViele(201, 'r1') },
+    { dauern: 'x' }, { dauern: { a1: 5 } }, { dauern: null }, { dauern: zuViele(501, eigenes.dauern[0]) },
   ]) {
     await assertFails(autor.doc('menus/m1').update({ ablauf: { ...ablauf, ...eigenes, ...falsch } }));
   }

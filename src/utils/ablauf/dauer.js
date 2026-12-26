@@ -1,0 +1,115 @@
+/**
+ * Eine andere Dauer für einen Schritt oder ein eigenes Ereignis, vor dem Abend oder mittendrin (Tracker
+ * docs/vorhaben/abendplaner.md): Der Rest rückt nur, so weit er muss. Geht es nicht auf, sagt er, was hilft: den nächsten Gang
+ * später servieren, oder was schon fertig ist, etwas länger warten lassen. Beides bestimmt ein Mensch, nie der Planer.
+ *
+ * `wen` ist ein Schritt { gang, gericht, abschnitt } oder ein Ereignis { ereignis: id }, wie in verschieben.js.
+ */
+import { aendereAblauf } from './aendern';
+import { pruefePlan } from './pruefer';
+import { regelnMit } from './regeln';
+import { schluessel, schluesselVon } from './schluessel';
+import { lege } from './verschieben';
+
+/** In diesen Schritten rückt ein Gang nach hinten. */
+const RASTER = 5;
+
+const zeileVon = ({ zeilen }, wen) => zeilen.find((zeile) => ['abschnitt', 'ereignis'].includes(zeile.art) && schluesselVon(zeile) === schluesselVon(wen));
+
+/** Die Eingabe mit der neuen Dauer. Was noch wartet, hält an keiner Uhrzeit fest, die schon vorbei ist. */
+function mitDauer({ eingabe, bisher, wen, minuten, von, jetzt, wartetNoch }) {
+  const { fest, ereignisse, dauern = [], getan = [], ...rest } = von === null ? eingabe : { ...eingabe, ...lege(eingabe, wen, von) };
+  const kennung = schluesselVon(wen);
+  const wartet = (id, uhrzeit) => wartetNoch.includes(id) && uhrzeit < jetzt;
+  const war = zeileVon(bisher, wen);
+  return {
+    ...rest,
+    wartetNoch,
+    fest: fest.filter((x) => !wartet(schluessel(x), x.von)),
+    dauern: wen.ereignis ? dauern : [...dauern.filter((x) => schluessel(x) !== kennung), ...(minuten === null ? [] : [{ ...wen, minuten }])],
+    // Am Vortag gilt als getan, was laut Uhr begonnen hat (vortag.js); was noch dauert oder wartet, ist es nicht
+    getan: getan.filter((x) => ![kennung, ...wartetNoch].includes(schluessel(x))),
+    ereignisse: ereignisse.map((x) => {
+      // Was schon läuft, bleibt an seinem Beginn, auch wenn es bis zu einer Uhrzeit fertig sein sollte
+      if (x.id === wen.ereignis) return { ...x, minuten, ...(jetzt !== null && war.von < jetzt ? { von: war.von, bis: null } : {}) };
+      return wartet(`e|${x.id}`, zeileVon(bisher, { ereignis: x.id })?.von) ? { ...x, von: null, bis: null } : x;
+    }),
+  };
+}
+
+/** Was wartet jetzt länger als erlaubt, und länger als im bisherigen Plan? */
+const laengerWartend = ({ hinweise }, bisher) => hinweise.filter((neu) => neu.art === 'warten'
+  && !bisher.hinweise.some((alt) => alt.art === 'warten' && schluessel(alt) === schluessel(neu) && alt.minuten >= neu.minuten));
+
+/**
+ * @param {object} auftrag
+ * @param {object} auftrag.eingabe - wie bei aendereAblauf, noch mit der bisherigen Dauer
+ * @param {{zeilen: Array<object>, hinweise: Array<object>}} auftrag.bisher - der Plan, der geändert wird
+ * @param {object} auftrag.wen
+ * @param {?number} auftrag.minuten - null: wieder so lange wie im Profil, nur für Schritte
+ * @param {?number} [auftrag.von] - beginnt dabei auch zu einer anderen Uhrzeit
+ * @param {?number} [auftrag.jetzt] - siehe aendereAblauf
+ * @param {string[]} [auftrag.wartetNoch] - Kennungen (schluesselVon), die laut Uhr schon dran waren, aber auf diesen Schritt warten
+ * @returns {{ok: true, zeilen: Array, hinweise: Array, fest: Array, dauern: Array, ereignisse: Array, lockerVor: ?number,
+ *   gaenge: Array<{id: string, beginn: number}>}|{ok: false, statt: Array<object>}} `statt`: höchstens zwei Auswege mit demselben
+ *   Inhalt wie ein fertiger Plan, dazu `gang` und `um`: Dieser Gang und alle danach kommen so viele Minuten später, sein neuer
+ *   `beginn`, und `laenger`: Hinweise zu allem, was dafür länger wartet als vorgesehen
+ */
+export function aendereDauer({ eingabe, bisher, wen, minuten, von = null, jetzt = null, wartetNoch = [] }) {
+  const neu = mitDauer({ eingabe, bisher, wen, minuten, von, jetzt, wartetNoch });
+  const rechne = (seine, vorlage = bisher) => {
+    const plan = aendereAblauf(seine, vorlage, { jetzt });
+    if (!plan.ok) return null;
+    const { zeilen, hinweise } = plan;
+    // Hält er auch die gewohnten Wartezeiten ein, braucht er die Ausnahme nicht
+    const ohneAusnahme = pruefePlan({ ...seine, lockerVor: eingabe.lockerVor, zeilen, hinweise }).length === 0;
+    return {
+      zeilen,
+      hinweise,
+      fest: seine.fest,
+      dauern: seine.dauern,
+      lockerVor: (ohneAusnahme ? eingabe.lockerVor : seine.lockerVor) ?? null,
+      gaenge: seine.gaenge.map(({ id, beginn }) => ({ id, beginn })),
+      ereignisse: eingabe.ereignisse.map((x) => {
+        const zeile = zeileVon(plan, { ereignis: x.id });
+        const passt = (x.von ?? zeile.von) === zeile.von && (x.bis === null || zeile.bis <= x.bis);
+        const seins = x.id === wen.ereignis ? { ...x, minuten } : x;
+        return passt ? seins : { ...seins, von: zeile.von, bis: null };
+      }),
+    };
+  };
+  const gleich = rechne(neu);
+  if (gleich) return { ok: true, ...gleich };
+
+  const ab = Math.max(zeileVon(bisher, wen).von, jetzt ?? -Infinity);
+  // Ein Gang, dem noch etwas fehlt, ist nicht serviert, auch wenn es laut Uhr so weit war
+  const fehltNoch = [schluesselVon(wen), ...wartetNoch];
+  const unfertig = new Set(jetzt === null ? [] : bisher.zeilen.filter((zeile) => zeile.gang && fehltNoch.includes(schluesselVon(zeile))).map((zeile) => zeile.gang));
+  const [gang] = eingabe.gaenge.filter(({ id, beginn }) => beginn > ab || unfertig.has(id)).sort((a, b) => a.beginn - b.beginn);
+  if (!gang) return { ok: false, statt: [] };
+  const vorbei = Math.ceil(Math.max(0, ab - gang.beginn) / RASTER) * RASTER;
+  const davor = new Set(eingabe.gaenge.filter(({ beginn }) => beginn < gang.beginn).map(({ id }) => id));
+  /** Der bisherige Plan, in dem alles danach mit den Gängen mitgeht: Bliebe es am alten Platz, stünde Fertiges unnötig herum. */
+  const mitGang = (um) => ({
+    ...bisher,
+    zeilen: bisher.zeilen.map((zeile) => (zeile.von >= ab && !davor.has(zeile.gang) && zeile !== zeileVon(bisher, wen)
+      ? { ...zeile, von: zeile.von + um, bis: zeile.bis + um } : zeile)),
+  });
+  /** Jede Stufe einzeln: Mehr Zeit hilft nicht immer, was schon fertig ist, stünde sonst zu lange. */
+  const kleinste = (mindestens, hoechstens, ausnahme) => {
+    for (let um = Math.max(mindestens, vorbei); um <= hoechstens; um += RASTER) {
+      const gaenge = eingabe.gaenge.map((x) => (x.beginn >= gang.beginn ? { ...x, beginn: x.beginn + um } : x));
+      const plan = rechne({ ...neu, ...ausnahme, gaenge }, mitGang(um));
+      if (plan) return { um, gang: gang.id, beginn: gang.beginn + um, laenger: laengerWartend(plan, bisher), ...plan };
+    }
+    return null;
+  };
+  const { spaeterHoechstensMinuten: weiteste } = regelnMit(eingabe.regeln);
+  // Läuft der Abend, lohnt ein viel späterer Gang ohne Ausnahme kaum: Dann steht fast immer schon etwas bereit
+  const streng = kleinste(RASTER, jetzt === null ? weiteste : weiteste / 2);
+  const locker = jetzt === null ? null : kleinste(0, streng ? streng.um - RASTER : weiteste, { lockerVor: jetzt });
+  const [erster, zweiter] = [locker, streng].filter(Boolean);
+  // Noch später servieren lohnt nur, wenn dafür nichts länger wartet
+  const beide = zweiter && erster.laenger.length > 0 && zweiter.laenger.length === 0;
+  return { ok: false, statt: beide ? [erster, zweiter] : [erster].filter(Boolean) };
+}

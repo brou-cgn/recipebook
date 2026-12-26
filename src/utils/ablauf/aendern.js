@@ -6,10 +6,11 @@
  * Der bisherige Plan darf auch der am Menü gespeicherte sein (menuePlan.js): Gelesen werden nur seine Abschnitte, das
  * Aufwärmen, die Ereignisse und die Hinweise. Er muss aus denselben Gerichten und Profilen stammen wie die Eingabe.
  */
+import { SICHERHEIT } from '../ablaufprofil/sicherheit';
 import { baueModell } from './modell';
 import { schreibePlan } from './planer';
 import { regelnMit } from './regeln';
-import { schluessel } from './schluessel';
+import { schluessel, schluesselVon } from './schluessel';
 import { sucheInAnlaeufen } from './suche';
 
 /** So viele Minuten dürfen andere Schritte mitrücken; die kleinste Weite, mit der es aufgeht, gilt. */
@@ -47,11 +48,19 @@ function verwandte(abschnitte, ids) {
   return dabei;
 }
 
-/** Aufgewärmt wird wie im bisherigen Plan; für die Schritte in `anders` genau umgekehrt. */
+/**
+ * Aufgewärmt wird wie im bisherigen Plan; für die Schritte in `anders` genau umgekehrt. Was vor `lockerVor` begonnen hat, darf
+ * länger warten als im Profil (`wartenSonst`), höchstens so lange, wie Ungekühltes stehen darf (dauer.js).
+ */
 export function modellZumPlan(eingabe, regeln, alt, anders = new Set()) {
   const bisher = new Set(alt.aufgewaermt.map(schluessel));
   const aufwaermen = (s) => (bisher.has(schluessel(s)) !== anders.has(schluessel(s)) ? 'immer' : 'warm');
-  return baueModell(eingabe, regeln, { aufwaermen });
+  const modell = baueModell(eingabe, regeln, { aufwaermen });
+  for (const s of modell.abschnitte.filter((x) => !x.ereignis && !x.waermt && alt.schritte.get(schluessel(x))?.von < (eingabe.lockerVor ?? -Infinity))) {
+    const warten = Math.min(s.sicherBis, SICHERHEIT.UNGEKUEHLT);
+    if (warten > s.warten) Object.assign(s, { wartenSonst: s.warten, warten, wartenLocker: Math.max(warten, s.wartenLocker) });
+  }
+  return modell;
 }
 
 /**
@@ -114,13 +123,15 @@ function bereiteAenderung(eingabe, regeln, alt, { jetzt, vorrat, anders, vorschl
   }
 
   const fruehestens = jetzt ?? -Infinity;
-  const beweglich = modell.abschnitte.filter((s) => war.get(s.id) && !steht(s) && war.get(s.id).von >= fruehestens);
+  // Laut Uhr schon dran, aber noch nicht angefangen: darf nach hinten, frühestens auf jetzt
+  const wartetNoch = (s) => war.get(s.id)?.von < fruehestens && eingabe.wartetNoch?.includes(schluesselVon(s));
+  const beweglich = modell.abschnitte.filter((s) => war.get(s.id) && !steht(s) && (war.get(s.id).von >= fruehestens || wartetNoch(s)));
   const fenster = (s, weite) => {
     if (steht(s)) return [gesetzt(s), gesetzt(s)];
     const zeile = war.get(s.id);
     if (!zeile) return null;
     if (!beweglich.includes(s)) return [zeile.von, zeile.von];
-    return [Math.max(zeile.von - weite(s), fruehestens), zeile.von + weite(s)];
+    return [Math.max(zeile.von - weite(s), fruehestens), (wartetNoch(s) ? fruehestens : zeile.von) + weite(s)];
   };
   // Fällt ein Griff in den Puffer, steht seine Minute in der Zeile mit darin (trennePuffer in planer.js). Die Suche zählt sie
   // selbst dazu; ohne Abzug käme sie doppelt vor, und dahinter müsste jemand rücken. Zu zweit macht den Griff vielleicht der
@@ -242,7 +253,9 @@ export function rechneAenderung(eingabe, regeln, alt, { vorrat = { knoten: KNOTE
 }
 
 /**
- * @param {object} eingabe - wie bei planeAblauf; in `fest` und `ereignisse` steht schon, was neu gelten soll
+ * @param {object} eingabe - wie bei planeAblauf; in `fest`, `dauern` und `ereignisse` steht schon, was neu gelten soll. Dazu nur hier
+ *   `lockerVor` (modellZumPlan) und `wartetNoch`: Kennungen (schluesselVon), die laut Uhr schon dran waren, aber noch nicht
+ *   angefangen haben
  * @param {{zeilen: Array<object>, hinweise: Array<object>}} bisher - der Plan, der geändert wird
  * @param {{jetzt?: ?number}} [optionen] - `jetzt` in den Minuten des Planers: Was davor begonnen hat, bleibt stehen
  * @returns {{ok: true, zeilen: Array<object>, hinweise: Array<object>}|{ok: false, fehler?: string}}

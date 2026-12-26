@@ -14,8 +14,9 @@ import { schrittText } from '../utils/ablauf/planTexte';
  * @param {boolean} [props.faellig] - genau jetzt zu tun
  * @param {function(object, HTMLElement): void} [props.onKochmodus] - rechts steht dann ein Topf, der das Rezept im Kochmodus öffnet; nicht
  *   an eigenen Ereignissen und an Rezepten, die man nicht lesen darf
+ * @param {React.ReactNode} [props.zusatz] - unter der Zeile, etwa um die Dauer zu ändern
  */
-export default function AblaufSchritt({ schritt, werkzeug, haken = null, um = schritt.von, text = schrittText(schritt, werkzeug), faellig = false, onKochmodus = null }) {
+export default function AblaufSchritt({ schritt, werkzeug, haken = null, um = schritt.von, text = schrittText(schritt, werkzeug), faellig = false, onKochmodus = null, zusatz = null }) {
   const { titel, dauer, details, hinweise } = text;
   const mitTopf = Boolean(onKochmodus && werkzeug.titelVon(schritt.gericht));
   // Wo es Töpfe gibt, steht die Dauer rechts darüber, in schmalen Spalten vor den Details. Welche der beiden man sieht, sagt das CSS
@@ -53,6 +54,7 @@ export default function AblaufSchritt({ schritt, werkzeug, haken = null, um = sc
           <TopfIcon />
         </RowIconButton>
       )}
+      {zusatz && <div className="ablauf-schritt-zusatz">{zusatz}</div>}
     </li>
   );
 }

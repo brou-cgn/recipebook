@@ -316,6 +316,7 @@ service cloud.firestore {
               && ablauf.get('rechenTage', null) is map && ablauf.rechenTage.size() <= 20
               && ablauf.get('zeilen', null) is list && ablauf.zeilen.size() <= 1000
               && ablauf.get('fest', []) is list && ablauf.get('fest', []).size() <= 500
+              && ablauf.get('dauern', []) is list && ablauf.get('dauern', []).size() <= 500
               && ablauf.get('ereignisse', []) is list && ablauf.get('ereignisse', []).size() <= 100
               && ablauf.get('geloest', []) is list && ablauf.get('geloest', []).size() <= 500
               && ablauf.get('wer', {}) is map && ablauf.get('wer', {}).size() <= 1000
