@@ -33,7 +33,8 @@ Betreuung: PR #3951 gemergt; nach Heiligabend, Paket B (Planer entspannt), PR 1:
 PR #3952 gemergt; Paket B, PR 2: Block „Schneiden“ und Karte je Person: PR #3953 gemergt; nach Heiligabend, Paket C:
 Vom Plan in den Kochmodus und zurück: PR #3954 gemergt; dazu die verlinkte Zutat im Kochmodus (Tech-Check P46):
 PR #3955 gemergt; nach Heiligabend, Paket D (Plan selbst steuern), PR 1: Dauer ändern, samt späterem Gang: PR #3956 gemergt;
-Paket D, PR 2: eigene Aufgaben „vor“ und „nach“, freie Zeiten zum Antippen: PR #3957 offen).
+Paket D, PR 2: eigene Aufgaben „vor“ und „nach“, freie Zeiten zum Antippen: PR #3957 gemergt;
+Paket D, PR 3: Dauer im Kalender am unteren Rand ziehen: PR #3958 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1455,8 +1456,8 @@ sehen davon nichts, außer der neuen Uhrzeit eines Gangs.
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket D, PR 1 | Dauer ändern auf der Karte, in der Zeile darunter und im Kalender, späterer Gang als Ausweg, „Fürs Rezept merken“ (`dauer.js`, `dauern` und `lockerVor` am Plan, `PLAN_VERSION` 7, Firestore-Regel, `nurMerken` in `bestaetigeAblaufprofil`); Texte de/en/fr | PR #3956 gemergt 26.12.2026 (Merge 6277886), Deploy-Lauf 2319 erfolgreich |
-| Paket D, PR 2 | Eigene Aufgaben „vor“ und „nach“ einem Gang, Schritt oder einer Aufgabe, Dauer als Auswahl, freie Zeiten zum Antippen, „+ Aufgabe“ in „Als Nächstes“ (`bezug.js`, `mitziehen.js`, `aufgabe.js`, `bezug` an der Aufgabe, `PLAN_VERSION` 8); Texte de/en/fr | PR #3957 offen |
-| Paket D, PR 3 | Im Kalender die Dauer am unteren Rand ziehen | offen |
+| Paket D, PR 2 | Eigene Aufgaben „vor“ und „nach“ einem Gang, Schritt oder einer Aufgabe, Dauer als Auswahl, freie Zeiten zum Antippen, „+ Aufgabe“ in „Als Nächstes“ (`bezug.js`, `mitziehen.js`, `aufgabe.js`, `bezug` an der Aufgabe, `PLAN_VERSION` 8); Texte de/en/fr | PR #3957 gemergt 26.12.2026 (Merge 8293a3e), Deploy-Lauf 2320 erfolgreich |
+| Paket D, PR 3 | Im Kalender die Dauer am unteren Rand ziehen (`useKalenderZiehen.js`); beim Ändern einer Dauer bleibt der Beginn, solange dafür niemand weiter rücken muss (`lieber` in `aendern.js`); Texte de/en/fr | PR #3958 offen |
 
 ### Umsetzungsnotiz Paket D, PR 1 (26.12.2026)
 
@@ -1490,6 +1491,20 @@ sehen davon nichts, außer der neuen Uhrzeit eines Gangs.
   Bilder in Chromium mit den Maßen von Handy, iPad und Rechner, hell und dunkel, auf dem Handy auch französisch; neu in `scripts/screenshots/capture.js`: `menue-ablauf-aufgabe`,
   `-aufgabe-freie-zeiten` und `-aufgabe-dabei`. Ein echtes iPhone oder iPad ist nicht geprüft.
 
+### Umsetzungsnotiz Paket D, PR 3 (26.12.2026)
+
+- **Ziehen am unteren Rand:** Mit der Maus sofort, mit dem Finger nach kurzem Halten wie beim Verschieben. Am Handy und iPad zeigt ein kurzer Strich unten im Block, wo man anfasst; mit der
+  Maus erscheint er, wenn sie über dem Block steht. Daneben stehen beim Ziehen das neue Ende und die Dauer, in Fünferschritten. Gerechnet und gespeichert wird wie im Fenster, mit
+  „Rückgängig“, mit Hinweis beim kürzeren Garen und mit späterem Gang, wenn es zu knapp wird.
+- **Läuft schon:** Das Ende lässt sich noch ziehen, aber nicht vor „jetzt“. Was laut Plan vorbei ist, hat keinen Griff.
+- **Der Beginn bleibt stehen:** Bisher rückte der Planer bei einer längeren Dauer oft den Beginn nach vorn und viele andere Schritte mit. Wer am Ende zieht, erwartet das nicht. Jetzt probiert
+  er zuerst den alten Beginn, und nur wenn dafür jemand weiter rücken müsste, einen anderen. Das gilt für jede geänderte Dauer, auch auf der Karte. Mit dem Menü vom 24.12. zu zweit, jeder
+  Schritt zehn Minuten länger: Der Beginn bleibt bei 33 statt 10 von 38 Schritten, und zusammen rücken andere 177-mal statt 379-mal. Beginnt er doch früher, nennt die Meldung die Uhrzeit.
+- **Rechenzeit** dabei in Node: höchstens 1,0 Sekunden wie vorher, mitten am Abend 1,2 statt 0,7.
+- **Fehler aus PR 1 behoben** (Tech-Check P50): Im Fenster machte „+5“ aus einer Dauer über acht Stunden, etwa zwölf Stunden Kühlen, genau 480 Minuten. Jetzt geht es bis zu einem Tag.
+- **Geprüft:** die 1.000 zufälligen Dauern und 1.000 zufälligen Aufgaben auch mit dem neuen Vorrang, ohne ungültigen Plan. In Chromium mit echten Berührungen (Maße von Handy und iPad) und mit
+  der Maus: halten, ziehen, loslassen, über den Griff wischen; neu in `scripts/screenshots/capture.js`: `menue-ablauf-kalender-dauer`. Ein echtes iPhone oder iPad ist nicht geprüft.
+
 ### Offen (Paket D)
 
 1. **Ohne Haken kein „Dauert noch“ nach dem Ende:** „Davor noch offen“ gibt es nur, wenn an dem Abend schon etwas abgehakt ist. Wer nie abhakt, findet einen Schritt, dessen Zeit um ist, nicht mehr
@@ -1498,3 +1513,5 @@ sehen davon nichts, außer der neuen Uhrzeit eines Gangs.
 3. **Merken und Bestätigen:** „Fürs Rezept merken“ bestätigt das Profil nicht. War es geschätzt, bleibt es geschätzt, mit der einen geänderten Zeit.
 4. **Kurze Unterbrechung:** Muss während einer Aufgabe jemand kurz an den Ofen, steht sie im Plan ein bis zwei Minuten länger, als jemand gewählt hat (17 statt 15 Minuten). Die freien Zeiten
    nennen gleich das spätere Ende.
+5. **Sehr kurze Schritte mit dem Finger:** Blöcke unter acht Minuten (im Maßstab beim Öffnen) haben auf Handy und iPad keinen Griff, sonst ließen sie sich nicht mehr verschieben. Im
+   größten Maßstab geht es ab fünf Minuten, sonst über Antippen.

@@ -3,6 +3,7 @@ import Button from './Button';
 import UntenSheet from './UntenSheet';
 import ChevronRightIcon from './icons/ChevronRightIcon';
 import { terminName } from '../utils/ablauf/kalenderTexte';
+import { schluesselVon } from '../utils/ablauf/schluessel';
 import { bestaetigenFehler } from '../utils/ablaufprofil/anzeige';
 import { minutenFuersRezept } from '../utils/ablaufprofil/schema';
 import { useTexte } from '../contexts/SpracheContext';
@@ -16,11 +17,12 @@ import './AblaufDauer.css';
  * Gerechnet wird in dauer.js, gespeichert in useAblaufKalender. `worte`: siehe kalenderTexte.js, `eintrag`: baueEintraege.
  */
 
-const MINUTEN_HOECHSTENS = 480;
+/** Ein ganzer Tag, mehr hält der Plan nicht fest (eigenes.js) */
+export const DAUER_HOECHSTENS = 1440;
 const RASTER = 5;
 const KALT = ['kuehlschrank', 'gefrierschrank'];
 
-const nurZiffern = (text) => text.replace(/\D/g, '').replace(/^0+/, '').slice(0, 3);
+const nurZiffern = (text) => text.replace(/\D/g, '').replace(/^0+/, '').slice(0, 4);
 
 /**
  * Wie lange dauert der Schritt laut Plan, und was geht noch? Ist seine Zeit schon um und er nicht fertig, zählt, was seither vergangen ist.
@@ -89,7 +91,7 @@ export function DauerFeld({ wert: { minuten, merken }, onAendern, berechnet, lae
   const t = useTexte(dauerTexte);
   const id = useId();
   const inMinuten = (anzahl) => t('minuten', { anzahl });
-  const aendere = (um) => onAendern({ minuten: Math.min(MINUTEN_HOECHSTENS, Math.max(laeuftSeit + 1, (minuten ?? 0) + um)) });
+  const aendere = (um) => onAendern({ minuten: Math.min(DAUER_HOECHSTENS, Math.max(laeuftSeit + 1, (minuten ?? 0) + um)) });
   const geaendert = Boolean(berechnet) && minuten !== null && minuten !== berechnet.minuten;
   const zuKurz = minuten !== null && zuKurzText(berechnet, minuten, t);
   return (
@@ -107,7 +109,7 @@ export function DauerFeld({ wert: { minuten, merken }, onAendern, berechnet, lae
             onFocus={(event) => event.target.select()}
             onChange={(event) => {
               const text = nurZiffern(event.target.value);
-              onAendern({ minuten: text === '' ? null : Math.min(MINUTEN_HOECHSTENS, Number(text)) });
+              onAendern({ minuten: text === '' ? null : Math.min(DAUER_HOECHSTENS, Number(text)) });
             }}
           />
           <span className="ablauf-dauer-einheit" aria-hidden="true">{t('min')}</span>
@@ -223,12 +225,14 @@ export function useDauer({ plan, kalender, worte, melde }) {
   const t = useTexte(dauerTexte);
   const [frage, setFrage] = useState(null);
   const [rechnetFuer, setRechnetFuer] = useState(null);
-  const { tKalender, tProfil, dauer, gangName, uhr } = worte;
+  const { tKalender, tProfil, dauer, gangName, uhr, uhrMitTag } = worte;
 
-  const satz = ({ name, minuten, berechnet }, { bewegt }, gang = null) => {
+  const satz = ({ name, minuten, berechnet, wen, war }, { plan: neu, bewegt }, gang = null) => {
+    const { von } = neu.zeilen.find((zeile) => ['abschnitt', 'ereignis'].includes(zeile.art) && schluesselVon(zeile) === schluesselVon(wen));
     const weit = Math.max(0, ...[...bewegt.values()].map(Math.abs));
     return [
       t('dauertJetzt', { name, minuten: t('minuten', { anzahl: minuten }) }),
+      war !== null && von !== war && t('beginntJetzt', { zeit: uhrMitTag(von) }),
       gang,
       bewegt.size > 0 ? tKalender('rueckenMit', { anzahl: bewegt.size, dauer: dauer(weit) }) : !gang && tKalender('sonstBleibt'),
       zuKurzText(berechnet, minuten, t),
@@ -250,7 +254,7 @@ export function useDauer({ plan, kalender, worte, melde }) {
     const { wen, id } = eintrag;
     const berechnet = kalender.berechnet(wen);
     const merken = gewuenscht && Boolean(berechnet) && minuten !== berechnet.minuten; // sonst steht es schon so im Rezept
-    const aenderung = { name: terminName(eintrag, worte), wen, minuten, merken, berechnet };
+    const aenderung = { name: terminName(eintrag, worte), wen, minuten, merken, berechnet, war: von === null ? eintrag.von : null };
     if (minuten === kalender.minutenVon(wen) && von === null) {
       if (merken) await merke(aenderung);
       return;

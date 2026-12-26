@@ -60,8 +60,10 @@ const laengerWartend = ({ hinweise }, bisher) => hinweise.filter((neu) => neu.ar
  */
 export function aendereDauer({ eingabe, bisher, wen, minuten, von = null, jetzt = null, wartetNoch = [] }) {
   const neu = mitDauer({ eingabe, bisher, wen, minuten, von, jetzt, wartetNoch });
+  // Wer eine Dauer ändert, meint das Ende: Der Beginn bleibt, solange dafür niemand weiter rücken muss
+  const lieber = von === null ? { wen, von: zeileVon(bisher, wen).von } : null;
   const rechne = (seine, vorlage = bisher) => {
-    const geaendert = aendereAblauf(seine, vorlage, { jetzt });
+    const geaendert = aendereAblauf(seine, vorlage, { jetzt, lieber });
     if (!geaendert.ok) return null;
     // Was an einem Schritt oder Gang hängt, der jetzt später kommt, rückt nach
     const plan = zieheNach(seine, { gaenge: eingabe.gaenge, zeilen: bisher.zeilen }, geaendert, { jetzt });

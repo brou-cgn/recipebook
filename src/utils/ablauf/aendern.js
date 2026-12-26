@@ -243,11 +243,15 @@ function zieheZurueck({ beweglich, suche, grenze, vonFernNachNah }, loesung, art
 
 /**
  * Vom bisherigen Plan zu immer mehr Zugeständnissen, bis die Änderung aufgeht und der Prüfer nichts findet.
- * @param {object} optionen - siehe bereiteAenderung
+ * @param {object} optionen - siehe bereiteAenderung, dazu `lieber`: wie `vorschlag`, aber nur ein Wunsch. Er gilt, solange dafür
+ *   niemand weiter rücken muss als ohne ihn
  * @returns {?{zeilen: Array<object>, hinweise: Array<object>}}
  */
-export function rechneAenderung(eingabe, regeln, alt, { vorrat = { knoten: KNOTEN_AENDERN }, ...optionen }) {
-  const aufgaben = bereiteAenderungen(eingabe, regeln, alt, { ...optionen, vorrat });
+export function rechneAenderung(eingabe, regeln, alt, { vorrat = { knoten: KNOTEN_AENDERN }, lieber = null, ...optionen }) {
+  const aufgaben = [
+    ...(lieber ? bereiteAenderungen(eingabe, regeln, alt, { ...optionen, vorschlag: lieber, vorrat: { knoten: KNOTEN_AENDERN } }) : []),
+    ...bereiteAenderungen(eingabe, regeln, alt, { ...optionen, vorrat }),
+  ];
   for (const weite of WEITEN) {
     for (const aufgabe of aufgaben) {
       for (const art of aufgabe.arten) {
@@ -266,13 +270,14 @@ export function rechneAenderung(eingabe, regeln, alt, { vorrat = { knoten: KNOTE
  *   `lockerVor` (modellZumPlan) und `wartetNoch`: Kennungen (schluesselVon), die laut Uhr schon dran waren, aber noch nicht
  *   angefangen haben
  * @param {{zeilen: Array<object>, hinweise: Array<object>}} bisher - der Plan, der geändert wird
- * @param {{jetzt?: ?number}} [optionen] - `jetzt` in den Minuten des Planers: Was davor begonnen hat, bleibt stehen
+ * @param {{jetzt?: ?number, lieber?: ?object}} [optionen] - `jetzt` in den Minuten des Planers: Was davor begonnen hat, bleibt
+ *   stehen; `lieber`: siehe rechneAenderung
  * @returns {{ok: true, zeilen: Array<object>, hinweise: Array<object>}|{ok: false, fehler?: string}}
  */
-export function aendereAblauf(eingabe, bisher, { jetzt = null } = {}) {
+export function aendereAblauf(eingabe, bisher, { jetzt = null, lieber = null } = {}) {
   const regeln = regelnMit(eingabe.regeln);
   const { fehler } = baueModell(eingabe, regeln);
   if (fehler) return { ok: false, fehler };
-  const plan = rechneAenderung(eingabe, regeln, liesPlan(bisher), { jetzt });
+  const plan = rechneAenderung(eingabe, regeln, liesPlan(bisher), { jetzt, lieber });
   return plan ? { ok: true, ...plan } : { ok: false };
 }
