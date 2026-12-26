@@ -33,7 +33,7 @@ Betreuung: PR #3951 gemergt; nach Heiligabend, Paket B (Planer entspannt), PR 1:
 PR #3952 gemergt; Paket B, PR 2: Block „Schneiden“ und Karte je Person: PR #3953 gemergt; nach Heiligabend, Paket C:
 Vom Plan in den Kochmodus und zurück: PR #3954 gemergt; dazu die verlinkte Zutat im Kochmodus (Tech-Check P46):
 PR #3955 gemergt; nach Heiligabend, Paket D (Plan selbst steuern), PR 1: Dauer ändern, samt späterem Gang: PR #3956 gemergt;
-Paket D, PR 2: eigene Aufgaben „vor“ und „nach“, freie Zeiten zum Antippen: Branch claude/modest-sagan-33ehdg, noch kein PR).
+Paket D, PR 2: eigene Aufgaben „vor“ und „nach“, freie Zeiten zum Antippen: PR #3957 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1455,7 +1455,7 @@ sehen davon nichts, außer der neuen Uhrzeit eines Gangs.
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket D, PR 1 | Dauer ändern auf der Karte, in der Zeile darunter und im Kalender, späterer Gang als Ausweg, „Fürs Rezept merken“ (`dauer.js`, `dauern` und `lockerVor` am Plan, `PLAN_VERSION` 7, Firestore-Regel, `nurMerken` in `bestaetigeAblaufprofil`); Texte de/en/fr | PR #3956 gemergt 26.12.2026 (Merge 6277886), Deploy-Lauf 2319 erfolgreich |
-| Paket D, PR 2 | Eigene Aufgaben „vor“ und „nach“ einem Gang, Schritt oder einer Aufgabe, Dauer als Auswahl, freie Zeiten zum Antippen, „+ Aufgabe“ in „Als Nächstes“ (`bezug.js`, `mitziehen.js`, `aufgabe.js`, `bezug` an der Aufgabe, `PLAN_VERSION` 8); Texte de/en/fr | Branch claude/modest-sagan-33ehdg, noch kein PR |
+| Paket D, PR 2 | Eigene Aufgaben „vor“ und „nach“ einem Gang, Schritt oder einer Aufgabe, Dauer als Auswahl, freie Zeiten zum Antippen, „+ Aufgabe“ in „Als Nächstes“ (`bezug.js`, `mitziehen.js`, `aufgabe.js`, `bezug` an der Aufgabe, `PLAN_VERSION` 8); Texte de/en/fr | PR #3957 offen |
 | Paket D, PR 3 | Im Kalender die Dauer am unteren Rand ziehen | offen |
 
 ### Umsetzungsnotiz Paket D, PR 1 (26.12.2026)
