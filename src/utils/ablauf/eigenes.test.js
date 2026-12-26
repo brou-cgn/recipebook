@@ -12,6 +12,15 @@ describe('liesEigenes', () => {
     });
   });
 
+  it('liest, woran eine Aufgabe hängt, und dann gilt keine Uhrzeit', () => {
+    const lies = (bezug) => liesEigenes({ ereignisse: [{ ...tisch, von: 900, bezug }] }).ereignisse[0];
+    const frei = { ...tisch, von: null, bis: null };
+    expect(lies({ lage: 'vor', gang: 'g1', abstand: 10, neu: 1 })).toEqual({ ...frei, bezug: { lage: 'vor', gang: 'g1', abstand: 10 } });
+    expect(lies({ lage: 'nach', ereignis: 'x2', abstand: -5 })).toEqual({ ...frei, bezug: { lage: 'nach', ereignis: 'x2', abstand: 0 } });
+    expect(lies({ lage: 'nach', gericht: 'fond', abschnitt: 'f1' })).toEqual({ ...frei, bezug: { lage: 'nach', gang: null, gericht: 'fond', abschnitt: 'f1', abstand: 0 } });
+    [null, 'g1', {}, { lage: 'waehrend', gang: 'g1' }, { lage: 'vor' }, { lage: 'vor', gericht: 'fond' }].forEach((bezug) => expect(lies(bezug)).toEqual({ ...tisch, von: 900 }));
+  });
+
   it('lässt weg, womit der Planer nichts anfangen kann, und ergänzt, was fehlt', () => {
     const fest = [{ gang: 'g1', gericht: 'suppe', abschnitt: 's1', von: 1000 }, { gang: 'g1', gericht: 'suppe', abschnitt: 's2' }, null];
     const ereignisse = [tisch, { id: 'x3', minuten: 10, personen: 7, von: 900 }, { id: 'x4', minuten: 0 }, { id: 'x5', minuten: 5000 }, { minuten: 10 }];
@@ -47,6 +56,8 @@ describe('Ereignisse für den Planer', () => {
     expect(haltVergangenes([tisch], plan, 1099)).toEqual([tisch]);
     expect(haltVergangenes([tisch], plan, null)).toEqual([tisch]);
     expect(haltVergangenes([tisch], null, 1100)).toEqual([tisch]);
+    // Vorbei ist sie, auch wenn der Gang danach noch einmal später kommt
+    expect(haltVergangenes([{ ...tisch, bis: null, bezug: { lage: 'vor', gang: 'g1', abstand: 0 } }], plan, 1100)).toEqual([{ ...tisch, bis: null, von: 1080 }]);
   });
 });
 
@@ -70,7 +81,7 @@ describe('nimmMit', () => {
   it('behält alles, wenn sich am Menü nichts ändert; wer was macht, nur auf Wunsch', () => {
     const gaenge = [gang('g1', 'Vorspeise', 'suppe'), gang('g2', 'Hauptspeise', 'reh')];
     expect(nimmMit(vorher, gaenge, profile)).toEqual({
-      fest: vorher.fest, dauern: [], ereignisse: [tisch], verloren: [], vortag: [], amVortag: [], wer: { 'g1|suppe|s1': { person: 1, wunsch: 2 }, 'e|x1': { person: 1, wunsch: 1 } },
+      fest: vorher.fest, dauern: [], ereignisse: [tisch], verloren: [], bezugWeg: [], vortag: [], amVortag: [], wer: { 'g1|suppe|s1': { person: 1, wunsch: 2 }, 'e|x1': { person: 1, wunsch: 1 } },
     });
   });
 
@@ -95,7 +106,46 @@ describe('nimmMit', () => {
   });
 
   it('ohne bisherigen Plan ist nichts mitzunehmen', () => {
-    expect(nimmMit(null, [gang('g1', 'Vorspeise', 'suppe')], profile)).toEqual({ fest: [], dauern: [], ereignisse: [], wer: {}, vortag: [], amVortag: [], verloren: [] });
+    expect(nimmMit(null, [gang('g1', 'Vorspeise', 'suppe')], profile)).toEqual({ fest: [], dauern: [], ereignisse: [], wer: {}, vortag: [], amVortag: [], verloren: [], bezugWeg: [] });
+  });
+
+  describe('Aufgaben, die an etwas hängen', () => {
+    const an = (bezug, id = 'x1') => ({ ...tisch, id, bis: null, bezug: { lage: 'vor', abstand: 10, ...bezug } });
+    const mit = (...ereignisse) => ({ ...vorher, ereignisse, zeilen: [{ art: 'ereignis', ereignis: 'x1', von: 1090, bis: 1110 }] });
+    const vorspeise = gang('g1', 'Vorspeise', 'suppe');
+    const hauptspeise = gang('g2', 'Hauptspeise', 'reh');
+    const nimm = (aufgabe, gaenge, optionen) => nimmMit(mit(aufgabe, ...(aufgabe.bezug.ereignis === 'x2' ? [gaeste] : [])), gaenge, optionen?.profile ?? profile);
+
+    it('gehen mit dem Gang, wenn die Gänge anders sortiert sind', () => {
+      expect(nimm(an({ gang: 'g1' }), [hauptspeise, vorspeise].map((x, i) => ({ ...x, id: `g${i + 1}` }))).ereignisse).toEqual([an({ gang: 'g2' })]);
+    });
+
+    it('bleiben am Gang, wenn er anders heißt, aber noch ein Gericht von damals hat', () => {
+      const gaenge = [{ ...vorspeise, name: 'Suppe' }, hauptspeise];
+      const alt = { ...mit(an({ gang: 'g1' })), gaenge: [{ id: 'g1', name: 'Vorspeise', gerichte: ['suppe'] }] };
+      expect(nimmMit(alt, gaenge, profile)).toMatchObject({ ereignisse: [an({ gang: 'g1' })], bezugWeg: [] });
+      expect(nimmMit({ ...alt, gaenge: [{ id: 'g1', name: 'Vorspeise', gerichte: ['salat'] }] }, gaenge, profile).bezugWeg).toEqual(['x1']);
+    });
+
+    it('gehen mit dem Schritt in einen anderen Gang', () => {
+      const bezug = { gang: 'g1', gericht: 'suppe', abschnitt: 's1' };
+      expect(nimm(an(bezug), [gang('g1', 'Hauptspeise', 'reh', 'suppe')]).ereignisse).toEqual([an(bezug)]);
+      expect(nimm(an({ gang: null, gericht: 'fond', abschnitt: 'f1' }), [vorspeise]).ereignisse).toEqual([an({ gang: null, gericht: 'fond', abschnitt: 'f1' })]);
+    });
+
+    it('bleiben auf ihrer letzten Uhrzeit, wenn es das nicht mehr gibt', () => {
+      const allein = { bezugWeg: ['x1'], ereignisse: [{ ...tisch, bis: null, von: 1090 }] };
+      expect(nimm(an({ gang: 'g1' }), [hauptspeise])).toMatchObject(allein);
+      expect(nimm(an({ gang: 'g1', gericht: 'suppe', abschnitt: 's1' }), [hauptspeise])).toMatchObject(allein);
+      const anders = new Map([...profile, ['suppe', profil(ab('s1', 'Anbraten', 10, 'hand', [], 60))]]);
+      expect(nimm(an({ gang: 'g1', gericht: 'suppe', abschnitt: 's1' }), [vorspeise], { profile: anders })).toMatchObject(allein);
+      expect(nimm(an({ ereignis: 'weg' }), [vorspeise])).toMatchObject(allein);
+      expect(nimm(an({ ereignis: 'weg' }), [vorspeise]).ereignisse[0].bezug).toBeUndefined();
+    });
+
+    it('bleiben an der anderen Aufgabe', () => {
+      expect(nimm(an({ ereignis: 'x2' }), [vorspeise])).toMatchObject({ ereignisse: [an({ ereignis: 'x2' }), gaeste], bezugWeg: [] });
+    });
   });
 
   describe('Eigene Dauern', () => {

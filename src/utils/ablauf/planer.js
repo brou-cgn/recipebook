@@ -219,7 +219,8 @@ function legeFrueher(modell, regeln, loesung, nichtVor = -Infinity) {
       // Was warten darf, darf es höchstens so lange wie im Profil; ist es schon länger, bleibt es stehen.
       const spielraum = (s.gekuehlt ? Math.min(s.warten, s.kaltAb) : s.warten) - wartezeit(s, modell, zeiten);
       const fristen = s.fristen.map(({ bis, minute, abstand }) => (bis === null ? minute : zeiten.get(bis).von) - abstand);
-      const ab = Math.max(modell.fruehestens, Math.min(nichtVor, jetzt), jetzt - spielraum, ...fristen, ...s.nach.map((id) => zeiten.get(id).frei));
+      const davor = [...s.nach, ...modell.folgen.filter(({ danach }) => danach === s.id).map((folge) => folge.davor)];
+      const ab = Math.max(modell.fruehestens, Math.min(nichtVor, jetzt), jetzt - spielraum, ...fristen, ...davor.map((id) => zeiten.get(id).frei));
       for (let von = ab; von < jetzt; von++) {
         if (!passt(s, von)) continue;
         zeiten.set(s.id, { von, bis: von + s.minuten, frei: von + s.minuten });
@@ -385,15 +386,16 @@ function entspannterPlan(eingabe, regeln, modell, loesung, bisher) {
  *   `fruehestens`, und brauchen weder Hände noch Gerät, außer mit `laeuft`. Ihr Ergebnis wartet weiter nur, so lange es darf.
  * @param {Array<{geraet: string, grad: ?number, heizart: ?string, von: number}>} [eingabe.heizt] - Geräte, die seit `von` für etwas
  *   vorheizen, das noch nicht begonnen hat, auch wenn das vor `fruehestens` liegt
- * @param {Array<{id: string, minuten: number, personen?: number, von?: ?number, bis?: ?number, unterbrechbar?: boolean}>} [eingabe.ereignisse]
+ * @param {Array<{id: string, minuten: number, personen?: number, von?: ?number, bis?: ?number, unterbrechbar?: boolean, bezug?: object}>} [eingabe.ereignisse]
  *   Eigenes im Kalender (Tisch decken), bindet `personen` (1, bei 0 niemanden): beginnt um `von`; ohne `von` sucht der Planer
  *   eine Zeit, so spät es geht, bis `bis` (letzter Gang) ist es dann vorbei. `unterbrechbar`: Eine Person darf zwischendurch an den Ofen.
+ *   `bezug`: liegt vor oder nach etwas anderem (bezug.js); wie nah daran, entscheidet verschieben.js.
  *   Im Plan eine Zeile `{ art: 'ereignis', ereignis: id, personen }`.
  * @returns {{ok: true, zeilen: Array<object>, hinweise: Array<object>}
  *   |{ok: false, fehler: string, gang?: string, gericht?: string}
  *   |{ok: false, bewiesen: boolean, konflikte: Array<object>}}
- *   `fehler`: an der Eingabe fehlt etwas. `bewiesen`: es gibt sicher keinen Plan, `konflikte` sagt warum; sonst
- *   ist die Suche an ihre Grenze gestoßen und weiß es nicht. Mit `fest`, `getan` oder `ereignisse` bleibt `konflikte`
+ *   `fehler`: an der Eingabe fehlt etwas; `bezug`: Eine Aufgabe hängt an etwas, das es nicht gibt, oder im Kreis. `bewiesen`: es
+ *   gibt sicher keinen Plan, `konflikte` sagt warum; sonst ist die Suche an ihre Grenze gestoßen und weiß es nicht. Mit `fest`, `getan` oder `ereignisse` bleibt `konflikte`
  *   leer: Ob es daran liegt, zeigt nur eine Rechnung ohne sie.
  */
 export function planeAblauf(eingabe) {

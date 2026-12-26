@@ -1,5 +1,5 @@
 /**
- * Kalender im Ablauf: ziehen, Fenster zu einem Schritt und einem eigenen Ereignis, rückgängig. Ohne Layout (jsdom) zählt
+ * Kalender im Ablauf: ziehen, Fenster zu einem Schritt und einer eigenen Aufgabe, rückgängig. Ohne Layout (jsdom) zählt
  * hier, was gerechnet und gespeichert wird; wie es aussieht und sich anfühlt, prüft scripts/screenshots im Browser.
  */
 import { createHash } from 'crypto';
@@ -34,7 +34,7 @@ jest.mock('../utils/ablauf/rechner', () => {
     let zu = false;
     const frage = async (art, daten) => {
       const antwort = await rechner.frage(art, daten);
-      if (art !== 'spielraum') await mockBremse.kalender;
+      if (!['spielraum', 'zeiten'].includes(art)) await mockBremse.kalender;
       return zu ? new Promise(() => {}) : antwort;
     };
     return { frage, schliesse: () => { zu = true; rechner.schliesse(); } };
@@ -103,13 +103,14 @@ const uhrVon = (minuten) => `${String(Math.floor(minuten / 60)).padStart(2, '0')
 const meldung = () => screen.queryByRole('status')?.textContent ?? null;
 const zeile = (plan, id) => plan.zeilen.find((z) => ['abschnitt', 'ereignis'].includes(z.art) && (z.abschnitt === id || z.ereignis === id));
 const starts = (plan) => Object.fromEntries(['a1', 'a2', 'b1', 'b2'].map((id) => [id, zeile(plan, id).von]));
+const vonHand = ({ art, abschnitt }) => art === 'ereignis' || (art === 'abschnitt' && ['a1', 'b1'].includes(abschnitt));
 /** Der zuletzt gespeicherte Plan; jeder muss vor dem Prüfer bestehen. `fuer`: ergänzt die Eingabe, siehe vortag.js */
 const gespeichert = (fuer = (eingabe) => eingabe) => {
   const [id, plan] = saveMenuAblauf.mock.calls[saveMenuAblauf.mock.calls.length - 1];
   expect(id).toBe('m1');
   const dabei = plan.ereignisse.filter((x) => zeile(plan, x.id));
   const eingabe = fuer({ ...eingabeVon(plan.personen), fest: plan.fest, ereignisse: ereignisseFuerPlaner(dabei, plan.personen) });
-  const zeilen = plan.zeilen.map((z) => (z.zwischendurch ? { ...z, unterbricht: plan.zeilen.find((x) => x !== z && x.von <= z.von && z.von < x.bis && x.art !== 'griff') } : z));
+  const zeilen = plan.zeilen.map((z) => (z.zwischendurch ? { ...z, unterbricht: plan.zeilen.find((x) => vonHand(x) && x.von <= z.von && z.von < x.bis) } : z));
   expect(pruefePlan({ ...eingabe, zeilen, hinweise: plan.hinweise }).filter(({ art }) => art !== 'unterbricht')).toEqual([]);
   return plan;
 };
@@ -180,7 +181,7 @@ describe('Ablauf als Kalender', () => {
       const vorher = starts(menue.ablauf);
       await ziehe(block('Gemüse schneiden'), 1080 - vorher.a1);
       const plan = gespeichert();
-      expect(plan).toMatchObject({ version: 7, rechenTage: menue.ablauf.rechenTage, fest: [{ gang: 'g1', gericht: 'a', abschnitt: 'a1', von: 1080 }] });
+      expect(plan).toMatchObject({ version: 8, rechenTage: menue.ablauf.rechenTage, fest: [{ gang: 'g1', gericht: 'a', abschnitt: 'a1', von: 1080 }] });
       expect(starts(plan)).toEqual({ ...vorher, a1: 1080 });
       expect(meldung()).toBe('„Gemüse schneiden“ beginnt um 18:00 Uhr. Sonst bleibt alles, wie es war.Rückgängig');
       expect(block('Gemüse schneiden')).toHaveAccessibleName(/von dir festgelegt$/);
@@ -401,114 +402,292 @@ describe('Ablauf als Kalender', () => {
     });
   });
 
-  describe('Eigene Ereignisse', () => {
-    const neues = async () => {
-      await tippe(knopf('Ereignis'));
-      return within(dialog('Neues Ereignis'));
+  describe('Eigene Aufgaben', () => {
+    const neue = async () => {
+      await tippe(knopf('Aufgabe hinzufügen'));
+      return within(dialog('Neue Aufgabe'));
     };
+    /** Die Auswahl der freien Zeiten, sobald der Planer sie gefunden hat */
+    const freie = async (fenster) => {
+      await waitFor(() => expect(fenster.getByRole('radiogroup', { name: 'Freie Zeiten' })).toHaveAttribute('aria-busy', 'false'));
+      return within(fenster.getByRole('radiogroup', { name: 'Freie Zeiten' })).getAllByRole('radio');
+    };
+    const text = (radio) => radio.closest('label').textContent;
+    const vorspeise = JSON.stringify({ gang: 'g1' });
 
-    it('ein Vorschlag genügt: Der Planer sucht die Lücke', async () => {
-      const menue = await mitPlan();
-      await zeige(menue);
-      const fenster = await neues();
+    it('„Tisch decken“ hängt sich mit zwei Tipps vor die Vorspeise, ohne Uhrzeit', async () => {
+      await zeige(await mitPlan());
+      const fenster = await neue();
+      expect(fenster.getByRole('radio', { name: 'Vor' })).toBeChecked();
       await tippe(fenster.getByRole('button', { name: 'Tisch decken' }));
       expect(fenster.getByLabelText('Was?')).toHaveValue('Tisch decken');
       expect(fenster.queryByRole('button', { name: 'Gäste kommen' })).not.toBeInTheDocument();
-      expect(fenster.getByLabelText('Fertig bis')).toHaveValue('19:00');
-      expect(fenster.getByRole('button', { name: 'Hinzufügen' })).toHaveFocus();
-      await tippe(fenster.getByRole('button', { name: 'Hinzufügen' }));
+      expect(fenster.getByRole('radio', { name: '15 Minuten' })).toBeChecked();
+      expect(fenster.getByRole('radio', { name: '15 Minuten' })).toHaveFocus();
+      expect(fenster.getByRole('combobox', { name: 'Wovor?' })).toHaveDisplayValue('Vorspeise, 19:30');
+      expect(fenster.getByText('Verschiebt sich „Vorspeise“, wandert die Aufgabe mit.')).toBeInTheDocument();
+      expect(knopf('Hinzufügen')).toBeDisabled();
+      const [erste] = await freie(fenster);
+      expect(erste).toBeChecked();
+      await tippe(knopf('Hinzufügen'));
       const plan = gespeichert();
-      expect(plan.ereignisse).toEqual([{ ...tisch, id: expect.any(String) }]);
-      const { von, bis } = zeile(plan, plan.ereignisse[0].id);
-      expect(bis - von).toBe(20);
-      expect(bis).toBeLessThanOrEqual(1140);
+      const [aufgabe] = plan.ereignisse;
+      expect(aufgabe).toEqual({
+        id: expect.any(String), name: 'Tisch decken', minuten: 15, personen: 1, unterbrechbar: true, von: null, bis: null,
+        bezug: { lage: 'vor', gang: 'g1', abstand: expect.any(Number) },
+      });
+      const { von, bis } = zeile(plan, aufgabe.id);
+      expect(1170 - bis).toBe(aufgabe.bezug.abstand);
+      expect(text(erste)).toContain(`${uhrVon(von)} bis ${uhrVon(bis)} Uhr`);
       expect(meldung()).toContain(`„Tisch decken“ beginnt um ${uhrVon(von)} Uhr.`);
-      expect(knopf(`Tisch decken, ${uhrVon(von)} bis ${uhrVon(bis)} Uhr`)).toBeInTheDocument();
+      expect(knopf(new RegExp(`^Tisch decken, ${uhrVon(von)} bis ${uhrVon(bis)} Uhr, vor „Vorspeise“`))).toBeInTheDocument();
       // Schon vergebene Vorschläge kommen nicht noch einmal
-      expect((await neues()).queryByRole('button', { name: 'Tisch decken' })).not.toBeInTheDocument();
+      expect((await neue()).queryByRole('button', { name: 'Tisch decken' })).not.toBeInTheDocument();
     });
 
-    it('zu einer festen Uhrzeit, wenn dort jemand dran ist: Grund und die nächsten freien Zeiten', async () => {
-      const menue = await mitPlan({ ereignisse: [telefon] });
+    it('nach einem Schritt, in der freien Zeit, die jemand antippt', async () => {
+      await zeige(await mitPlan({ ereignisse: [telefon] }));
+      const fenster = await neue();
+      await setze(fenster.getByLabelText('Was?'), 'Lüften');
+      await tippe(fenster.getByRole('radio', { name: '5 Minuten' }));
+      await tippe(fenster.getByRole('radio', { name: 'Nach' }));
+      const wonach = fenster.getByRole('combobox', { name: 'Wonach?' });
+      expect([...wonach.querySelectorAll('optgroup')].map(({ label }) => label)).toEqual(['Gänge', 'Eigene Aufgaben', 'Schritte']);
+      expect(within(wonach).getByRole('option', { name: 'Vorspeise, am Tisch bis 19:50' })).toBeInTheDocument();
+      expect(within(wonach).getByRole('option', { name: 'Telefonat, 16:00' })).toBeInTheDocument();
+      await setze(wonach, JSON.stringify({ gang: 'g1', gericht: 'a', abschnitt: 'a1' }));
+      expect(fenster.getByText('Verschiebt sich „Gemüse schneiden“, wandert die Aufgabe mit.')).toBeInTheDocument();
+      const zeiten = await freie(fenster);
+      expect(zeiten.length).toBeGreaterThan(1);
+      expect(text(zeiten[1])).toMatch(/Min\. danach, nichts anderes rückt$/);
+      await tippe(zeiten[1]);
+      await tippe(knopf('Hinzufügen'));
+      const plan = gespeichert();
+      const { bezug, id } = plan.ereignisse[1];
+      expect(bezug).toEqual({ lage: 'nach', gang: 'g1', gericht: 'a', abschnitt: 'a1', abstand: zeile(plan, id).von - zeile(plan, 'a1').bis - zeile(plan, 'a1').puffer });
+      expect(text(zeiten[1])).toContain(`Uhr${zeile(plan, id).von - zeile(plan, 'a1').bis}`);
+      expect(text(zeiten[1])).toContain(`${uhrVon(zeile(plan, id).von)} bis`);
+    });
+
+    it('verschiebt jemand den Schritt, wandert die Aufgabe mit; selbst gezogen, ändert sich nur ihr Abstand', async () => {
+      const lueften = { ...telefon, id: 'x3', name: 'Lüften', minuten: 5, von: null, bezug: { lage: 'vor', gang: 'g1', gericht: 'a', abschnitt: 'a1', abstand: 0 } };
+      const menue = await mitPlan({ ereignisse: [lueften] });
       await zeige(menue);
-      const fenster = await neues();
+      const war = starts(menue.ablauf).a1;
+      expect(zeile(menue.ablauf, 'x3').bis).toBe(war);
+      await ziehe(block('Gemüse schneiden'), -60);
+      const dann = zeile(gespeichert(), 'a1').von;
+      expect(Math.abs(dann - (war - 60))).toBeLessThan(5); // aufs Raster
+      expect(zeile(gespeichert(), 'x3').bis).toBe(dann);
+      expect(gespeichert().ereignisse).toEqual([lueften]);
+      await ziehe(block('Lüften'), -30);
+      expect(gespeichert().ereignisse).toEqual([{ ...lueften, bezug: { ...lueften.bezug, abstand: 30 } }]);
+      // Dahinter gezogen hängt sie an nichts mehr
+      await ziehe(block('Lüften'), 60);
+      const [{ von, bezug }] = gespeichert().ereignisse;
+      expect(bezug).toBe(undefined);
+      expect(von).toBe(dann - 35 + 60);
+    });
+
+    it('andere Dauer: frei eingeben; ohne Zahl geht es nicht weiter', async () => {
+      await zeige(await mitPlan());
+      const fenster = await neue();
+      await tippe(fenster.getByRole('radio', { name: 'Andere' }));
+      const eingabe = fenster.getByLabelText('Andere Dauer in Minuten');
+      expect(eingabe).toHaveFocus();
+      await setze(eingabe, '');
+      expect(knopf('Hinzufügen')).toBeDisabled();
+      await setze(eingabe, '025');
+      expect(eingabe).toHaveValue('25');
+      await freie(fenster);
+      await tippe(knopf('Hinzufügen'));
+      expect(gespeichert().ereignisse).toMatchObject([{ minuten: 25, bezug: { gang: 'g1' } }]);
+    });
+
+    it('„bis“ und „um“ gibt es weiter; eine freie Zeit trägt die Uhrzeit ein', async () => {
+      await zeige(await mitPlan({ ereignisse: [telefon] }));
+      let fenster = await neue();
+      await tippe(fenster.getByRole('radio', { name: 'Bis' }));
+      await setze(fenster.getByLabelText('Fertig bis'), '16:00');
+      await freie(fenster);
+      await tippe(knopf('Hinzufügen'));
+      expect(gespeichert().ereignisse[1]).toMatchObject({ von: null, bis: 960 });
+      expect(gespeichert().ereignisse[1].bezug).toBe(undefined);
+      expect(zeile(gespeichert(), gespeichert().ereignisse[1].id).bis).toBe(960);
+
+      fenster = await neue();
       await setze(fenster.getByLabelText('Was?'), 'Geschenke packen');
-      await tippe(fenster.getByRole('radio', { name: 'Feste Uhrzeit' }));
+      await tippe(fenster.getByRole('radio', { name: 'Um' }));
       await setze(fenster.getByLabelText('Beginn'), '16:10');
-      await tippe(fenster.getByRole('button', { name: '5 Minuten kürzer' }));
-      await tippe(fenster.getByRole('button', { name: 'Hinzufügen' }));
-      expect(fenster.getByRole('alert')).toHaveTextContent('Um 16:10 Uhr geht es nicht. Da ist schon „Telefonat“ dran.');
-      expect(saveMenuAblauf).not.toHaveBeenCalled();
-      const [statt] = within(fenster.getByRole('alert')).getAllByRole('button');
-      await tippe(statt);
-      const { ereignisse, fest } = gespeichert();
-      expect(ereignisse).toEqual([telefon, { id: expect.any(String), name: 'Geschenke packen', minuten: 15, personen: 1, von: expect.any(Number), bis: null, unterbrechbar: false }]);
-      expect(statt).toHaveTextContent(`${uhrVon(ereignisse[1].von)} Uhr nehmen`);
-      expect(fest).toEqual([]);
-      expect(screen.queryByRole('dialog', { name: 'Neues Ereignis' })).not.toBeInTheDocument();
+      const [erste] = await freie(fenster);
+      expect(erste).not.toBeChecked();
+      await tippe(knopf('Hinzufügen'));
+      expect(fenster.getByRole('alert')).toHaveTextContent('Um 16:10 Uhr geht es nicht. Da ist schon „Telefonat“ dran. Nimm eine der freien Zeiten.');
+      expect(saveMenuAblauf).toHaveBeenCalledTimes(1);
+      await tippe(erste);
+      expect(fenster.queryByRole('alert')).not.toBeInTheDocument();
+      const gewaehlt = fenster.getByLabelText('Beginn').value;
+      expect(text(erste)).toContain(`${gewaehlt} bis`);
+      await tippe(knopf('Hinzufügen'));
+      const neueste = gespeichert().ereignisse[2];
+      expect(neueste).toMatchObject({ name: 'Geschenke packen', bis: null });
+      expect(uhrVon(neueste.von)).toBe(gewaehlt);
+      expect(screen.queryByRole('dialog', { name: 'Neue Aufgabe' })).not.toBeInTheDocument();
     });
 
-    it('gibt es bis dahin keine Lücke, sagt es das Fenster', async () => {
+    it('ist nirgends Platz, sagt es das Fenster, und hinzufügen geht nicht', async () => {
       await zeige(await mitPlan({ ereignisse: [{ ...telefon, von: 480, minuten: 560 }] }));
-      const fenster = await neues();
+      const fenster = await neue();
+      await tippe(fenster.getByRole('radio', { name: 'Bis' }));
       await setze(fenster.getByLabelText('Fertig bis'), '17:20');
-      await tippe(fenster.getByRole('button', { name: 'Hinzufügen' }));
-      expect(fenster.getByRole('alert')).toHaveTextContent(/^Bis 17:20 Uhr sind keine 20.Min\. frei\.$/);
+      expect(await fenster.findByText('Dafür ist kein Platz. Nimm weniger Minuten oder einen anderen Zeitpunkt.')).toBeInTheDocument();
+      expect(knopf('Hinzufügen')).toBeDisabled();
     });
 
-    it('was niemanden braucht, hat immer eine feste Uhrzeit und verschiebt nichts', async () => {
+    it('was niemanden braucht, geht zu jeder festen Uhrzeit und verschiebt nichts', async () => {
       const menue = await mitPlan();
       await zeige(menue);
-      const fenster = await neues();
+      const fenster = await neue();
       await tippe(fenster.getByRole('button', { name: 'Gäste kommen' }));
-      expect(fenster.queryByRole('radio', { name: 'Lücke suchen' })).not.toBeInTheDocument();
-      await tippe(fenster.getByRole('button', { name: 'Hinzufügen' }));
+      expect(fenster.queryByRole('radiogroup', { name: 'Freie Zeiten' })).not.toBeInTheDocument();
+      await tippe(knopf('Hinzufügen'));
       expect(gespeichert().ereignisse).toEqual([{ id: expect.any(String), name: 'Gäste kommen', minuten: 15, personen: 0, von: 1140, bis: null, unterbrechbar: false }]);
       expect(starts(gespeichert())).toEqual(starts(menue.ablauf));
     });
 
     it('eine Uhrzeit nach Mitternacht liegt nach dem Essen, nicht am Morgen davor', async () => {
       await zeige(await mitPlan());
-      const fenster = await neues();
+      const fenster = await neue();
       await tippe(fenster.getByRole('button', { name: 'Gäste kommen' }));
       expect(fenster.getByRole('combobox', { name: 'Tag' })).toHaveDisplayValue('Sa., 9. Jan.');
       await setze(fenster.getByLabelText('Was?'), 'Taxi');
       await setze(fenster.getByLabelText('Beginn'), '00:30');
       expect(fenster.getByRole('combobox', { name: 'Tag' })).toHaveDisplayValue('So., 10. Jan.');
-      await tippe(fenster.getByRole('button', { name: 'Hinzufügen' }));
+      await tippe(knopf('Hinzufügen'));
       expect(gespeichert().ereignisse).toEqual([expect.objectContaining({ name: 'Taxi', von: 1470 })]);
       expect(knopf(/^Taxi, .*00:30 bis 00:45 Uhr/)).toBeInTheDocument();
       // Früher am Abend ist wieder derselbe Tag
       await tippe(knopf(/^Taxi, /));
       const nochmal = within(dialog('Taxi'));
       await setze(nochmal.getByLabelText('Beginn'), '22:30');
-      await tippe(nochmal.getByRole('button', { name: 'Übernehmen' }));
+      await tippe(knopf('Übernehmen'));
       expect(gespeichert().ereignisse[0].von).toBe(1350);
     });
 
-    it('ein Klick ins Freie legt es dort an, auf die Viertelstunde', async () => {
+    it('ein Klick ins Freie legt sie dort an, auf die Viertelstunde, auch einen Vorschlag', async () => {
       await zeige(await mitPlan());
       const flaeche = block('Gemüse schneiden').parentElement;
       await act(async () => { fireEvent.click(flaeche, { detail: 1, clientY: 68 * PRO_MINUTE }); });
-      const fenster = within(dialog('Neues Ereignis'));
+      const fenster = within(dialog('Neue Aufgabe'));
+      await tippe(fenster.getByRole('button', { name: 'Tisch decken' }));
       expect(fenster.getByLabelText('Beginn')).toHaveValue('07:00');
-      expect(fenster.getByRole('radio', { name: 'Feste Uhrzeit' })).toBeChecked();
+      expect(fenster.getByRole('radio', { name: 'Um' })).toBeChecked();
     });
 
-    it('ein neuer Name braucht keine neue Rechnung, eine andere Dauer schon', async () => {
-      const menue = await mitPlan({ ereignisse: [tisch] });
+    it('geöffnet steht zuerst da, wo sie jetzt liegt; ein neuer Name braucht keine neue Rechnung, eine andere Dauer schon', async () => {
+      const seine = { ...tisch, bis: null, bezug: { lage: 'vor', gang: 'g1', abstand: 60 } };
+      const menue = await mitPlan({ ereignisse: [seine] });
+      const { von, bis } = zeile(menue.ablauf, 'x1');
       await zeige(menue);
       await tippe(block('Tisch decken'));
       let fenster = within(dialog('Tisch decken'));
+      const [jetzige] = fenster.getAllByRole('radio', { name: /Uhr/ });
+      expect(jetzige).toBeChecked();
+      expect(text(jetzige)).toBe(`${uhrVon(von)} bis ${uhrVon(bis)} Uhrwie bisher`);
       await setze(fenster.getByLabelText('Was?'), ' Tafel eindecken ');
-      await tippe(fenster.getByRole('button', { name: 'Übernehmen' }));
-      expect(gespeichert()).toMatchObject({ ereignisse: [{ ...tisch, name: 'Tafel eindecken' }], zeilen: menue.ablauf.zeilen });
+      await tippe(knopf('Übernehmen'));
+      expect(gespeichert()).toMatchObject({ ereignisse: [{ ...seine, name: 'Tafel eindecken' }], zeilen: menue.ablauf.zeilen });
       await tippe(block('Tafel eindecken'));
       fenster = within(dialog('Tafel eindecken'));
-      await tippe(fenster.getByRole('button', { name: '5 Minuten länger' }));
-      await tippe(fenster.getByRole('button', { name: 'Übernehmen' }));
-      const { von, bis } = zeile(gespeichert(), 'x1');
-      expect(bis - von).toBe(25);
+      await setze(fenster.getByLabelText('Was?'), 'Tafel decken');
+      await tippe(fenster.getByRole('radio', { name: '30 Minuten' }));
+      await tippe(knopf('Übernehmen'));
+      expect(gespeichert().ereignisse).toEqual([{ ...seine, name: 'Tafel decken', minuten: 30 }]);
+      expect(zeile(gespeichert(), 'x1')).toMatchObject({ von: bis - 30, bis });
+      expect(meldung()).toContain('„Tafel decken“ dauert 30 Minuten.');
+    });
+
+    it('sich selbst und was an ihr hängt, bietet sie nicht als Bezug an; ein anderer Gang rückt sie dorthin', async () => {
+      const kerzen = { ...tisch, id: 'x3', name: 'Kerzen anzünden', minuten: 5, bis: null, bezug: { lage: 'nach', ereignis: 'x1', abstand: 0 } };
+      await zeige(await mitPlan({ ereignisse: [{ ...tisch, bis: null, bezug: { lage: 'vor', gang: 'g1', abstand: 0 } }, kerzen, telefon] }));
+      await tippe(block('Tisch decken'));
+      const fenster = within(dialog('Tisch decken'));
+      const wovor = fenster.getByRole('combobox', { name: 'Wovor?' });
+      expect(wovor).toHaveValue(vorspeise);
+      expect(within(within(wovor).getByRole('group', { name: 'Eigene Aufgaben' })).getAllByRole('option').map((x) => x.textContent)).toEqual(['Telefonat, 16:00']);
+      await setze(wovor, JSON.stringify({ ereignis: 'x2' }));
+      await freie(fenster);
+      await tippe(knopf('Übernehmen'));
+      const plan = gespeichert();
+      expect(plan.ereignisse.find(({ id }) => id === 'x1').bezug).toEqual({ lage: 'vor', ereignis: 'x2', abstand: 0 });
+      expect(zeile(plan, 'x1').bis).toBe(960);
+      expect(zeile(plan, 'x3').von).toBeGreaterThanOrEqual(960);
+    });
+
+    it('„+ Aufgabe“ gibt es auch in „Als Nächstes“, samt Rückgängig', async () => {
+      const menue = await mitPlan();
+      await zeige(menue);
+      await tippe(screen.getByRole('radio', { name: 'Als Nächstes' }));
+      await neue();
+      await act(async () => { fireEvent.keyDown(document, { key: 'Escape' }); });
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Neue Aufgabe' })).not.toBeInTheDocument());
+      expect(onClose).not.toHaveBeenCalled();
+      const fenster = await neue();
+      await tippe(fenster.getByRole('button', { name: 'Tisch decken' }));
+      await freie(fenster);
+      await tippe(knopf('Hinzufügen'));
+      const [{ id }] = gespeichert().ereignisse;
+      expect(meldung()).toContain(`„Tisch decken“ beginnt um ${uhrVon(zeile(gespeichert(), id).von)} Uhr.`);
+      expect(screen.queryByRole('dialog', { name: 'Neue Aufgabe' })).not.toBeInTheDocument();
+      expect(screen.getAllByText('Tisch decken').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('vor „Vorspeise“').length).toBeGreaterThan(0);
+      await tippe(within(screen.getByRole('status')).getByRole('button', { name: 'Rückgängig' }));
+      expect(gespeichert()).toMatchObject({ ereignisse: [], zeilen: menue.ablauf.zeilen });
+    });
+
+    it('während des Abends: nur Vorschläge, die noch gehen; was läuft, bleibt stehen, was vorbei ist, heißt höchstens anders', async () => {
+      const menue = await mitPlan({ ereignisse: [telefon, { ...telefon, id: 'x3', name: 'Gäste begrüßen', von: 1020, personen: 0 }] });
+      jest.setSystemTime(new Date(2027, 0, 9, 17, 10));
+      await zeige(menue);
+      let fenster = await neue();
+      expect(within(fenster.getByRole('list', { name: 'Vorschläge' })).getAllByRole('button').map((x) => x.textContent))
+        .toEqual(['Tisch decken', 'Duschen und umziehen', 'Gäste kommen', 'Geschenke auspacken']);
+      expect(fenster.queryByRole('option', { name: 'Telefonat, 16:00' })).not.toBeInTheDocument();
+      (await freie(fenster)).forEach((radio) => expect(text(radio) >= '17:10').toBe(true));
+      await tippe(knopf('Schließen', within(fenster.getByRole('radio', { name: 'Vor' }).closest('[role="dialog"]'))));
+
+      await tippe(block('Gäste begrüßen'));
+      fenster = within(dialog('Gäste begrüßen'));
+      expect(fenster.queryByRole('radio', { name: 'Vor' })).not.toBeInTheDocument();
+      expect(fenster.getByText(/^Läuft seit 10 Minuten\./)).toBeInTheDocument();
+      expect(fenster.getByRole('radio', { name: '10 Minuten' })).toBeDisabled();
+      await tippe(fenster.getByRole('radio', { name: '45 Minuten' }));
+      await tippe(knopf('Übernehmen'));
+      expect(zeile(gespeichert(), 'x3')).toMatchObject({ von: 1020, bis: 1065 });
+
+      await tippe(block('Telefonat'));
+      fenster = within(dialog('Telefonat'));
+      expect(fenster.queryByRole('radio')).not.toBeInTheDocument();
+      expect(fenster.getByText('Das ist laut Plan schon vorbei und bleibt stehen.')).toBeInTheDocument();
+      await setze(fenster.getByLabelText('Was?'), 'Anruf');
+      await tippe(knopf('Übernehmen'));
+      expect(gespeichert().ereignisse.map(({ name }) => name)).toEqual(['Anruf', 'Gäste begrüßen']);
+    });
+
+    it('gibt es nach dem Neuberechnen nicht mehr, woran sie hing, steht das über dem Plan', async () => {
+      const menue = await mitPlan({ ereignisse: [telefon] });
+      await zeige({ ...menue, ablauf: { ...menue.ablauf, geloest: [{ ereignis: 'x2' }] } });
+      expect(screen.getByText('Woran diese Aufgabe hing, steht nicht mehr im Plan, ihre letzte Uhrzeit bleibt: „Telefonat“ um 16:00 Uhr.')).toBeInTheDocument();
+    });
+
+    it('was an einer gelöschten hing, bleibt liegen, und die Meldung sagt es', async () => {
+      const kerzen = { ...telefon, id: 'x3', name: 'Kerzen anzünden', minuten: 5, von: null, bezug: { lage: 'nach', ereignis: 'x2', abstand: 0 } };
+      const menue = await mitPlan({ ereignisse: [telefon, kerzen] });
+      await zeige(menue);
+      await tippe(block('Telefonat'));
+      await tippe(knopf('Telefonat entfernen'));
+      expect(gespeichert().ereignisse).toEqual([{ ...telefon, id: 'x3', name: 'Kerzen anzünden', minuten: 5, von: zeile(menue.ablauf, 'x3').von }]);
+      expect(meldung()).toContain('„Telefonat“ entfernt. Daran hing „Kerzen anzünden“, die Uhrzeit bleibt.');
     });
 
     it('Löschen wirkt sofort und lässt sich zurückholen', async () => {
@@ -532,6 +711,7 @@ describe('Ablauf als Kalender', () => {
       const fenster = within(dialog('Tisch decken'));
       expect(fenster.getByLabelText('Fertig bis')).toHaveValue('08:00');
       await setze(fenster.getByLabelText('Fertig bis'), '18:00');
+      await freie(fenster);
       await tippe(fenster.getByRole('button', { name: 'Übernehmen' }));
       expect(zeile(gespeichert(), 'x1').bis).toBeLessThanOrEqual(1080);
       expect(screen.queryByText('Nicht eingeplant')).not.toBeInTheDocument();
@@ -574,34 +754,35 @@ describe('Ablauf als Kalender', () => {
       expect(gespeichert()).toMatchObject({ fest: [expect.objectContaining({ abschnitt: 'a1' })], ereignisse: [telefon] });
     });
 
-    it('ebenso im Fenster zu einem Ereignis, das dabei offen bleibt', async () => {
+    it('ebenso im Fenster zu einer Aufgabe, das dabei offen bleibt', async () => {
       const naechster = await zeige(await mitPlan());
-      await tippe(knopf('Ereignis'));
-      const fenster = within(dialog('Neues Ereignis'));
+      await tippe(knopf('Aufgabe hinzufügen'));
+      const fenster = within(dialog('Neue Aufgabe'));
       await tippe(fenster.getByRole('button', { name: 'Tisch decken' }));
+      await waitFor(() => expect(knopf('Hinzufügen')).toBeEnabled());
       const weiter = bremse();
-      await tippe(fenster.getByRole('button', { name: 'Hinzufügen' }));
+      await tippe(knopf('Hinzufügen'));
       await naechster(await vomAnderen({ ereignisse: [telefon] }));
       await weiter();
       expect(fenster.getByRole('alert')).toHaveTextContent('Der Ablauf hat sich inzwischen geändert');
       expect(saveMenuAblauf).not.toHaveBeenCalled();
       mockBremse.kalender = null;
-      await tippe(fenster.getByRole('button', { name: 'Hinzufügen' }));
+      await waitFor(() => expect(knopf('Hinzufügen')).toBeEnabled());
+      await tippe(knopf('Hinzufügen'));
       expect(gespeichert().ereignisse).toEqual([telefon, expect.objectContaining({ name: 'Tisch decken' })]);
     });
 
-    it('eine angebotene Uhrzeit gehört zu dem Plan, zu dem sie angeboten wurde', async () => {
-      const naechster = await zeige(await mitPlan({ ereignisse: [telefon] }));
-      await tippe(knopf('Ereignis'));
-      const fenster = within(dialog('Neues Ereignis'));
-      await tippe(fenster.getByRole('radio', { name: 'Feste Uhrzeit' }));
-      await setze(fenster.getByLabelText('Beginn'), '16:10');
-      await tippe(fenster.getByRole('button', { name: 'Hinzufügen' }));
-      const [statt] = fenster.getAllByRole('button', { name: /nehmen$/ });
-      await naechster(await vomAnderen({ ereignisse: [telefon, tisch] }));
-      await tippe(statt);
-      expect(saveMenuAblauf).not.toHaveBeenCalled();
-      expect(fenster.getByRole('alert')).toHaveTextContent('Der Ablauf hat sich inzwischen geändert');
+    it('kommt ein neuer Plan, sucht das Fenster die freien Zeiten neu', async () => {
+      const naechster = await zeige(await mitPlan());
+      await tippe(knopf('Aufgabe hinzufügen'));
+      const fenster = within(dialog('Neue Aufgabe'));
+      await tippe(fenster.getByRole('radio', { name: 'Bis' }));
+      await setze(fenster.getByLabelText('Fertig bis'), '16:20');
+      expect(await fenster.findByRole('radio', { name: /^16:05 bis 16:20 Uhr/ })).toBeChecked();
+      await naechster(await vomAnderen({ ereignisse: [telefon] }));
+      expect(knopf('Hinzufügen')).toBeDisabled();
+      await waitFor(() => expect(fenster.getByRole('radio', { name: /^15:45 bis 16:00 Uhr/ })).toBeChecked());
+      expect(fenster.queryByRole('radio', { name: /^16:05/ })).not.toBeInTheDocument();
     });
 
     it('ein offenes Fenster zeigt die neue Uhrzeit vom anderen Gerät', async () => {
@@ -639,7 +820,7 @@ describe('Ablauf als Kalender', () => {
   });
 
   describe('Neu berechnen', () => {
-    it('behält Uhrzeiten und Ereignisse; „lösen“ gibt nur die Uhrzeiten frei', async () => {
+    it('behält Uhrzeiten und Aufgaben; „lösen“ gibt nur die Uhrzeiten frei', async () => {
       const fest = [{ gang: 'g1', gericht: 'a', abschnitt: 'a1', von: 1050 }];
       await zeige(await mitPlan({ fest, ereignisse: [telefon] }));
       await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
@@ -753,12 +934,13 @@ describe('Ablauf als Kalender', () => {
       expect(saveMenuAblauf).not.toHaveBeenCalled();
     });
 
-    it('auch ein Ereignis darf auf den Vortag', async () => {
+    it('auch eine Aufgabe darf auf den Vortag', async () => {
       await zeige(await mitPlan());
-      await tippe(knopf('Ereignis'));
-      const fenster = within(dialog('Neues Ereignis'));
+      await tippe(knopf('Aufgabe hinzufügen'));
+      const fenster = within(dialog('Neue Aufgabe'));
       await setze(fenster.getByLabelText('Was?'), 'Einkaufen');
-      await tippe(fenster.getByRole('radio', { name: 'Feste Uhrzeit' }));
+      await tippe(fenster.getByRole('radio', { name: '20 Minuten' }));
+      await tippe(fenster.getByRole('radio', { name: 'Um' }));
       await setze(fenster.getByRole('combobox', { name: 'Tag' }), '-1');
       await setze(fenster.getByLabelText('Beginn'), '17:00');
       await tippe(fenster.getByRole('button', { name: 'Hinzufügen' }));
@@ -827,7 +1009,7 @@ describe('Ablauf als Kalender', () => {
 
   it('ohne Schreibrecht: ansehen ja, ziehen, ändern und hinzufügen nein', async () => {
     await zeige(await mitPlan({ ereignisse: [tisch] }), { darfPlanen: false });
-    ['Ereignis', 'Rückgängig'].forEach((name) => expect(screen.queryByRole('button', { name })).not.toBeInTheDocument());
+    ['Aufgabe hinzufügen', 'Rückgängig'].forEach((name) => expect(screen.queryByRole('button', { name })).not.toBeInTheDocument());
     expect(meldung()).toBe(null);
     await ziehe(block('Gemüse schneiden'), -30);
     await tippe(block('Gemüse schneiden'));
@@ -851,11 +1033,11 @@ describe('Ablauf als Kalender', () => {
     expect(saveMenuAblauf).toHaveBeenCalledTimes(1);
   });
 
-  it('auf dem Handy: ein Knopf für den Maßstab, das Ereignis als Symbol, Rückgängig erst, wenn es etwas gibt', async () => {
+  it('auf dem Handy: ein Knopf für den Maßstab, die Aufgabe als Symbol, Rückgängig erst, wenn es etwas gibt', async () => {
     const menue = await mitPlan();
     await zeige(menue, { schmal: true });
     expect(screen.queryByRole('button', { name: 'Rückgängig' })).not.toBeInTheDocument();
-    expect(knopf('Ereignis hinzufügen')).toBeInTheDocument();
+    expect(knopf('Aufgabe hinzufügen')).toBeInTheDocument();
     const hoehe = () => block('Reh braten').style.height;
     const vorher = hoehe();
     await tippe(knopf('Maßstab ändern'));
@@ -867,7 +1049,7 @@ describe('Ablauf als Kalender', () => {
   it('auf Englisch ist alles englisch', async () => {
     await zeige(await mitPlan({ ereignisse: [{ ...tisch, name: '' }] }), {}, { sprache: 'en' });
     ['To do', 'Runs by itself'].forEach((text) => expect(screen.getByText(text)).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: /^Event, / })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Task, / })).toBeInTheDocument();
     expect(screen.queryByText(/Läuft|Zu tun|Uhr/)).not.toBeInTheDocument();
   });
 });

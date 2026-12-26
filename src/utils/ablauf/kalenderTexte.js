@@ -8,10 +8,11 @@
  *   gangName(gang)  Name des Gangs in der Sprache der App
  */
 import { geraetText } from '../ablaufprofil/anzeige';
-import { heizText } from './planTexte';
+import { heizText, woranText } from './planTexte';
 
 const GRUND = {
-  geraet: 'grundGeraet', nacht: 'grundNacht', tisch: 'grundTisch', wartet: 'grundWartet', servieren: 'grundServieren', fest: 'grundFest', jetzt: 'grundJetzt',
+  geraet: 'grundGeraet', nacht: 'grundNacht', tisch: 'grundTisch', wartet: 'grundWartet', servieren: 'grundServieren', fest: 'grundFest', bezug: 'grundBezug',
+  jetzt: 'grundJetzt',
 };
 
 const dauerVon = ({ von, bis }) => bis - von;
@@ -25,9 +26,10 @@ export function terminName({ art, abschnitt, ereignis }, { t, kurz }) {
   return art === 'aufwaermen' ? t('aufwaermen') : kurz(abschnitt);
 }
 
-/** Zweite Zeile im Block: Gericht, bei allem, was allein läuft, davor das Gerät; bei Ereignissen die Dauer. */
-export function terminDetails(eintrag, { tProfil, dauer, titelVon }) {
-  if (eintrag.art === 'ereignis') return dauer(dauerVon(eintrag));
+/** Zweite Zeile im Block: Gericht, bei allem, was allein läuft, davor das Gerät; bei Aufgaben die Dauer und woran sie hängen. */
+export function terminDetails(eintrag, worte) {
+  const { tProfil, dauer, titelVon } = worte;
+  if (eintrag.art === 'ereignis') return [dauer(dauerVon(eintrag)), woranText(eintrag.woran, worte)].filter(Boolean).join(', ');
   const geraet = eintrag.art === 'schritt' && !eintrag.haende && geraetText(eintrag.abschnitt, tProfil);
   return [geraet, titelVon(eintrag.gericht)].filter(Boolean).join(', ');
 }

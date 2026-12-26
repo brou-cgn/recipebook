@@ -5,9 +5,13 @@
  *
  * `wen` ist ein Schritt { gang, gericht, abschnitt } oder ein Ereignis { ereignis: id }.
  */
-import { aendereAblauf, bereiteAenderungen, istDas, liesPlan, modellZumPlan, rechneAenderung } from './aendern';
+import { aendereAblauf, gehtMitWeite, istDas, liesPlan, modellZumPlan, rechneAenderung } from './aendern';
+import { abstandFuer, abstandZu, ankerVon, geltendeBezuege, ohneBezug, ordneNachBezug, uhrzeitenUm } from './bezug';
+import { zeileVonEreignis } from './eigenes';
+import { zieheNach } from './mitziehen';
 import { baueModell } from './modell';
 import { planeAblauf } from './planer';
+import { pruefePlan } from './pruefer';
 import { PLATZ_REGEL, regelnMit } from './regeln';
 import { schluessel } from './schluessel';
 import { spannen } from './suche';
@@ -24,12 +28,30 @@ const KNOTEN_PROBE = 4000;
 /** Woran liegt es, wenn die Uhrzeit an sich ginge? Der erste Grund, ohne den es aufgeht, gilt. */
 const GRUENDE = [['nacht', ['nacht']], ['haende', ['haende']], ['tisch', ['tisch']], ['geraet', Object.keys(PLATZ_REGEL)]];
 
-/** `fest` und `ereignisse`, wenn `wen` um `von` beginnt; mit null ist es wieder frei. */
+/** `fest` und `ereignisse`, wenn `wen` um `von` beginnt; mit null ist es wieder frei. Wer auf einer Uhrzeit liegt, hängt an nichts. */
 export function lege({ fest = [], ereignisse = [] }, wen, von) {
-  if (wen.ereignis) return { fest, ereignisse: ereignisse.map((x) => (x.id === wen.ereignis ? { ...x, von } : x)) };
+  if (wen.ereignis) return { fest, ereignisse: ereignisse.map((x) => (x.id === wen.ereignis ? { ...(von === null ? x : ohneBezug(x)), von } : x)) };
   const { gang, gericht, abschnitt } = wen;
   const andere = fest.filter((x) => schluessel(x) !== schluessel(wen));
   return { fest: von === null ? andere : [...andere, { gang, gericht, abschnitt, von }], ereignisse };
+}
+
+/**
+ * Jemand hat eine Aufgabe auf eine andere Uhrzeit gelegt: Hängt sie dort noch an dem, woran sie hing? Dann nur in einem anderen Abstand.
+ * @param {object} eingabe - noch mit dem Bezug, sonst wie für `plan`
+ * @param {{zeilen: Array<object>, hinweise: Array<object>}} plan
+ * @param {string} id
+ * @param {function(object): object} [gelten] - macht aus der Eingabe die, mit der gerechnet wird
+ * @returns {?object} die Aufgabe; null, wenn sie auf der anderen Seite liegt oder dort nur mit fester Uhrzeit bleiben darf (Nacht, Essen)
+ */
+export function haengtWeiter(eingabe, plan, id, gelten = (seins) => seins) {
+  const aufgabe = eingabe.ereignisse.find((x) => x.id === id);
+  const anker = aufgabe?.bezug && ankerVon({ ...eingabe, zeilen: plan.zeilen }, aufgabe.bezug);
+  const zeile = zeileVonEreignis(plan, id);
+  if (!anker || abstandZu(aufgabe.bezug, anker, zeile) < 0) return null;
+  const neu = { ...aufgabe, von: null, bis: null, bezug: { ...aufgabe.bezug, abstand: abstandFuer(aufgabe, anker, zeile.von) } };
+  const ereignisse = eingabe.ereignisse.map((x) => (x === aufgabe ? neu : x));
+  return pruefePlan({ ...gelten({ ...eingabe, ereignisse }), ...plan }).length === 0 ? neu : null;
 }
 
 /**
@@ -44,7 +66,8 @@ export function spielraum(eingabe, bisher, wen, { jetzt = null } = {}) {
   if (wen.ereignis) return null;
   const regeln = regelnMit(eingabe.regeln);
   const alt = liesPlan(bisher);
-  const frei = { ...eingabe, ...lege(eingabe, wen, null) };
+  const gelegt = { ...eingabe, ...lege(eingabe, wen, null) };
+  const frei = { ...gelegt, ereignisse: geltendeBezuege(gelegt, bisher, jetzt) };
   // Zieht jemand die Suppe weit nach vorn, wird sie eben aufgewärmt: Es zählt beides, warm stehen und kalt stellen.
   const { abschnitte } = baueModell(frei, regeln, { aufwaermen: 'offen' });
   const das = abschnitte.find((s) => istDas(s, wen));
@@ -77,32 +100,44 @@ export function spielraum(eingabe, bisher, wen, { jetzt = null } = {}) {
  * @param {{zeilen: Array<object>, hinweise: Array<object>}} bisher - der Plan, der geändert wird
  * @param {object} wen
  * @param {?number} von - null: Ein Schritt ist wieder frei und bleibt, wo er ist. Für ein Ereignis sucht er eine Zeit, so spät
- *   es geht, bis `bis` ist es dann vorbei.
+ *   es geht, bis `bis` ist es dann vorbei. Hängt es an etwas (`bezug`), so nah an seinem Abstand, wie es geht. Zieht jemand es selbst auf
+ *   eine andere Uhrzeit, ändert sich nur der Abstand, solange es auf derselben Seite bleibt; sonst hängt es an nichts mehr.
  * @param {{jetzt?: ?number}} [optionen] - siehe aendereAblauf
  * @returns {{ok: true, fest: Array, ereignisse: Array, zeilen: Array, hinweise: Array}|{ok: false, fehler: string}
  *   |{ok: false, grund: string, stattdessen: Array<{von: number, fest: Array, ereignisse: Array, zeilen: Array, hinweise: Array}>}}
- *   `grund`: siehe spielraum, dazu `haende`, `geraet` und `sonst`. `stattdessen`: die nächste Zeit davor und danach, zu der es
+ *   Aufgaben, die daran hängen, gehen mit (mitziehen.js). `grund`: siehe spielraum, dazu `haende`, `geraet`, `bezug`
+ *   (für eine Aufgabe, die daran hängt, ist dann kein Platz) und `sonst`. `stattdessen`: die nächste Zeit davor und danach, zu der es
  *   geht, samt fertigem Plan, die nähere zuerst; nie von sich aus in der Nacht oder während des Essens.
  */
 export function verschiebe(eingabe, bisher, wen, von, { jetzt = null } = {}) {
   const regeln = regelnMit(eingabe.regeln);
-  const mit = (minute) => ({ ...eingabe, ...lege(eingabe, wen, minute) });
+  const gelten = (seins) => ({ ...seins, ereignisse: geltendeBezuege(seins, bisher, jetzt) });
+  const mit = (minute) => gelten({ ...eingabe, ...lege(eingabe, wen, minute) });
   const modell = baueModell(mit(von), regeln);
   if (modell.fehler) return { ok: false, fehler: modell.fehler };
   const alt = liesPlan(bisher);
+  const aufgabe = wen.ereignis && eingabe.ereignisse.find(({ id }) => id === wen.ereignis);
   const fertig = (minute, vorschlag) => {
-    const plan = rechneAenderung(mit(minute), regeln, alt, { jetzt, vorschlag });
-    return plan && { ...lege(eingabe, wen, minute), ...plan };
+    const seins = mit(minute);
+    const gerechnet = rechneAenderung(seins, regeln, alt, { jetzt, vorschlag });
+    if (!gerechnet) return null;
+    const plan = zieheNach(seins, { gaenge: eingabe.gaenge, zeilen: bisher.zeilen }, gerechnet, { jetzt });
+    const gelegt = lege(eingabe, wen, minute);
+    const haengt = minute !== null && wen.ereignis && haengtWeiter(eingabe, plan, wen.ereignis, gelten);
+    return { ...gelegt, ...(haengt ? { ereignisse: gelegt.ereignisse.map((x) => (x.id === haengt.id ? haengt : x)) } : {}), ...plan };
   };
-  /** Geht es, wenn alle anderen höchstens `weite` Minuten rücken? Eine einzelne Uhrzeit zu prüfen geht schnell. */
-  const probiere = (seins, weite, { ohne, ...optionen }) => bereiteAenderungen(seins, regeln, alt, { jetzt, ...optionen }).some(({ geht }) => geht(weite, ohne));
+  const probiere = (seins, weite, optionen) => gehtMitWeite(seins, regeln, alt, weite, { jetzt, ...optionen });
 
   if (wen.ereignis && von === null) {
     const { minuten, fruehestens, spaetestens } = modell.abschnitte.find((s) => istDas(s, wen));
+    const anker = aufgabe.bezug && ankerVon({ ...eingabe, zeilen: bisher.zeilen }, aufgabe.bezug);
+    if (aufgabe.bezug && !anker) return { ok: false, fehler: 'bezug' };
     const letzte = Math.floor((spaetestens - minuten) / RASTER) * RASTER;
+    const uhrzeiten = (zurueck) => (anker ? uhrzeitenUm(aufgabe, anker, zurueck, RASTER) : Array.from({ length: zurueck / RASTER + 1 }, (_, i) => letzte - i * RASTER))
+      .filter((minute) => minute >= Math.max(fruehestens ?? -Infinity, modell.fruehestens, jetzt ?? -Infinity) && minute + minuten <= spaetestens);
     for (const { zurueck, weite } of LUECKEN) {
       const vorrat = { knoten: KNOTEN_PROBE };
-      for (let minute = letzte; minute >= Math.max(letzte - zurueck, fruehestens, modell.fruehestens, jetzt ?? -Infinity); minute -= RASTER) {
+      for (const minute of uhrzeiten(zurueck)) {
         const vorschlag = { wen, von: minute };
         const plan = probiere(mit(null), weite, { vorrat, vorschlag }) && fertig(null, vorschlag);
         if (plan) return { ok: true, ...plan };
@@ -118,16 +153,21 @@ export function verschiebe(eingabe, bisher, wen, von, { jetzt = null } = {}) {
     if (von < grenzen.ab) return grenzen.abGrund;
     if (von > grenzen.bis) return grenzen.bisGrund;
     const vorrat = { knoten: KNOTEN_PROBE };
-    return GRUENDE.find(([, ohne]) => probiere(mit(von), NAECHSTE_WEITE, { vorrat, ohne }))?.[0] ?? 'sonst';
+    const seins = mit(von);
+    const regel = GRUENDE.find(([, ohne]) => probiere(seins, NAECHSTE_WEITE, { vorrat, ohne }))?.[0];
+    if (regel) return regel;
+    const haengt = seins.ereignisse.some(({ bezug }) => bezug);
+    return haengt && probiere({ ...seins, ereignisse: seins.ereignisse.map(ohneBezug) }, NAECHSTE_WEITE, { vorrat }) ? 'bezug' : 'sonst';
   };
   const war = (wen.ereignis ? alt.ereignisse.get(wen.ereignis) : alt.schritte.get(schluessel(wen)))?.von ?? null;
+  const frei = gelten({ ...eingabe, ...lege({ ...eingabe, ereignisse: eingabe.ereignisse?.map((x) => (x === aufgabe ? ohneBezug(x) : x)) }, wen, null) });
   const naechste = (seite) => {
     const vorrat = { knoten: KNOTEN_PROBE };
     for (let minute = von + seite * RASTER; Math.abs(minute - von) <= NAECHSTE_BIS; minute += seite * RASTER) {
       // Auf der Seite, von der er kommt, bringt der alte Platz und alles dahinter nichts.
       if (war !== null && (war - von) * seite > 0 && (war - minute) * seite < RASTER) return null;
       if (minute < grenzen.ab || minute > grenzen.bis) continue;
-      const gefunden = probiere(mit(null), NAECHSTE_WEITE, { vorrat, vorschlag: { wen, von: minute } }) && fertig(minute);
+      const gefunden = probiere(frei, NAECHSTE_WEITE, { vorrat, vorschlag: { wen, von: minute } }) && fertig(minute);
       if (gefunden) return { von: minute, ...gefunden };
     }
     return null;
@@ -139,7 +179,7 @@ export function verschiebe(eingabe, bisher, wen, von, { jetzt = null } = {}) {
 /**
  * Plant neu und behält, was jemand selbst festgelegt hat. Geht es damit nicht auf, plant er erst ohne und trägt dann eins nach
  * dem anderen wieder ein: zuerst eine andere Dauer, dann Ereignisse mit Uhrzeit, dann Schritte. Ereignisse, die nur Platz
- * brauchen, kommen immer zuletzt und so spät dran wie beim Eintragen im Kalender.
+ * brauchen, kommen immer zuletzt: erst die, die an etwas hängen, in ihrem Abstand, dann die übrigen, so spät es geht.
  * @param {object} eingabe - wie bei planeAblauf
  * @param {{dauernBleiben?: boolean}} [optionen] - `dauernBleiben`: lieber kein Plan als einer, der eine andere Dauer vergisst
  * @returns {object} wie bei planeAblauf; mit Plan dazu `fest`, `dauern` und `ereignisse`, die darin stehen, und `geloest`: für
@@ -148,6 +188,7 @@ export function verschiebe(eingabe, bisher, wen, von, { jetzt = null } = {}) {
 export function planeMitFestem(eingabe, { dauernBleiben = false } = {}) {
   const { fest = [], ereignisse = [], dauern = [] } = eingabe;
   const mitUhrzeit = ereignisse.filter(({ von }) => Number.isFinite(von));
+  const { reihe, ohne: ohneZiel } = ordneNachBezug([...ereignisse].sort((a, b) => Boolean(b.bezug) - Boolean(a.bezug)));
   const plan = planeAblauf({ ...eingabe, ereignisse: mitUhrzeit });
   let stand = { ...plan, fest, ereignisse: mitUhrzeit, dauern, geloest: [], geloesteDauern: [] };
   const trageEin = (wen, neu, geaendert) => {
@@ -176,13 +217,15 @@ export function planeMitFestem(eingabe, { dauernBleiben = false } = {}) {
       trageEin(wen, neu, aendereAblauf({ ...mitDauern, ...neu }, stand));
     }
   }
-  for (const ereignis of ereignisse.filter((x) => !mitUhrzeit.includes(x))) {
+  // Woran eine hängt, kommt vor ihr. Findet das keinen Platz, bleibt auch sie draußen
+  for (const ereignis of [...reihe, ...ohneZiel].filter((x) => !mitUhrzeit.includes(x))) {
     const wen = { ereignis: ereignis.id };
     const neu = { fest: stand.fest, ereignisse: [...stand.ereignisse, ereignis] };
     trageEin(wen, neu, verschiebe({ ...eingabe, dauern: stand.dauern, ...neu }, stand, wen, null));
   }
-  if (!plan.ok || stand.geloest.length === 0) return stand;
+  if (!plan.ok || stand.geloest.length <= ohneZiel.length) return stand;
   // Eins nach dem anderen fand nicht jedes Platz, vielleicht geht es, wenn alles zusammen gerechnet wird.
-  const zusammen = planeAblauf(eingabe);
-  return zusammen.ok ? { ...stand, ...zusammen, fest, ereignisse, geloest: [] } : stand;
+  const alle = { ...eingabe, ereignisse: reihe };
+  const zusammen = planeAblauf(alle);
+  return zusammen.ok ? { ...stand, ...zieheNach(alle, null, zusammen), fest, ereignisse: reihe, geloest: ohneZiel.map(({ id }) => ({ ereignis: id })) } : stand;
 }

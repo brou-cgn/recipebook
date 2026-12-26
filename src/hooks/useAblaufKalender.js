@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ereignisseFuerPlaner, zeileVonEreignis } from '../utils/ablauf/eigenes';
+import { ohneBezug, wartetWegenBezug } from '../utils/ablauf/bezug';
+import { ereignisseFuerPlaner, haltVergangenes, loeseBezug, zeileVonEreignis } from '../utils/ablauf/eigenes';
 import { baueEintraege, istBeweglich, merkeVerteilung, verschobene, verteile } from '../utils/ablauf/kalender';
 import { jetztImPlan } from '../utils/ablauf/menuePlan';
 import { baueSchritte } from '../utils/ablauf/planAnsicht';
@@ -15,12 +16,19 @@ const teileVon = ({ zeilen, hinweise, zuSpaet = false, fest = [], dauern = [], l
   zeilen, hinweise, zuSpaet, fest, dauern, lockerVor, ereignisse, wer, geloest, gaenge, inputHash,
 });
 const NICHTS_ERLEDIGT = new Set();
+/** Dauer, Uhrzeit und Bezug kommen vom Planer, alles andere an einer Aufgabe kennt er nicht. */
+const wieGerechnet = (ereignisse, gerechnet) => ereignisse.map((x) => {
+  const neu = gerechnet.find(({ id }) => id === x.id);
+  if (!neu) return x;
+  const { minuten, von, bis, bezug } = neu;
+  return { ...ohneBezug(x), minuten, von, bis: von === null ? bis : null, ...(bezug ? { bezug } : {}) };
+});
 
 /**
  * Ändern des Plans von Hand (Abendplaner, Tracker docs/vorhaben/abendplaner.md): Schritte und eigene Ereignisse auf eine
  * andere Uhrzeit legen, ihre Dauer ändern, Ereignisse anlegen und löschen, Personen tauschen, rückgängig machen. Der Planer
- * rechnet nach und lässt alles andere stehen, so gut es geht (verschieben.js, dauer.js); jede Änderung wird sofort am Menü
- * gespeichert.
+ * rechnet nach und lässt alles andere stehen, so gut es geht (verschieben.js, dauer.js, aufgabe.js); jede Änderung wird sofort am
+ * Menü gespeichert.
  *
  * Rückgängig geht über den Verlauf hier und nicht über useUndoableDelete: Dort wirkte ein Löschen erst nach sechs
  * Sekunden, und wer inzwischen etwas verschiebt, rechnete noch mit dem gelöschten Ereignis.
@@ -146,21 +154,39 @@ export default function useAblaufKalender({ menuDate, ablauf, darfPlanen, erledi
     const dabei = alle.filter(({ id }) => id === wen.ereignis || zeileVonEreignis(plan, id));
     const ergebnis = await rechne('verschiebe', { ...stand(dabei), wen, von });
     if (!ergebnis) return null;
-    const teile = ({ zeilen, hinweise, fest }, uhrzeit) => ({
-      zeilen, hinweise, fest,
-      ereignisse: alle.map((x) => (x.id === wen.ereignis ? { ...x, von: uhrzeit, ...(uhrzeit === null ? {} : { bis: null }) } : x)),
-    });
+    const teile = ({ zeilen, hinweise, fest, ereignisse }) => ({ zeilen, hinweise, fest, ereignisse: wieGerechnet(alle, ereignisse) });
     const optionen = { ausser: schluesselVon(wen), wunsch };
     if (ergebnis.ok) {
-      const getan = aendere(teile(ergebnis, von), optionen);
+      const getan = aendere(teile(ergebnis), optionen);
       return getan && { ok: true, ...getan };
     }
     return {
       ok: false,
       grund: ergebnis.grund ?? 'sonst',
-      nimm: (ergebnis.stattdessen || []).map((statt) => ({ von: statt.von, uebernimm: () => aendere(teile(statt, statt.von), optionen) })),
+      nimm: (ergebnis.stattdessen || []).map((statt) => ({ von: statt.von, uebernimm: () => aendere(teile(statt), optionen) })),
     };
   }, [aendere, plan, rechne, stand]);
+
+  /** Was der Planer für eine neue oder geänderte Aufgabe braucht. Woran sie hängt, steht im Plan; was keinen Platz hat, bleibt draußen. */
+  const mitAufgabe = useCallback((aufgabe) => ({
+    ...stand((plan.ereignisse || []).filter(({ id }) => id !== aufgabe.id && zeileVonEreignis(plan, id))),
+    aufgabe: ereignisseFuerPlaner([aufgabe], plan.personen)[0],
+  }), [plan, stand]);
+
+  /** Freie Zeiten für eine Aufgabe, siehe findeZeiten (aufgabe.js). Zählt nicht als Änderung und stört keine. */
+  const zeiten = useCallback((aufgabe, um) => frage('zeiten', { ...mitAufgabe(aufgabe), um }).catch(() => []), [frage, mitAufgabe]);
+
+  /**
+   * Trägt eine Aufgabe um diese Zeit ein, die an etwas hängt oder bis zu einer Uhrzeit fertig sein soll.
+   * @returns {Promise<object|null>} { ok: true, plan, bewegt } oder { ok: false }, wenn dort inzwischen kein Platz mehr ist
+   */
+  const trageEin = useCallback(async (aufgabe, von) => {
+    const ergebnis = await rechne('aufgabe', { ...mitAufgabe(aufgabe), von });
+    if (!ergebnis?.ok) return ergebnis && { ok: false };
+    const andere = (plan.ereignisse || []).filter(({ id }) => id !== aufgabe.id);
+    const getan = aendere({ zeilen: ergebnis.zeilen, hinweise: ergebnis.hinweise, ereignisse: [...andere, aufgabe] }, { ausser: schluesselVon({ ereignis: aufgabe.id }) });
+    return getan && { ok: true, ...getan };
+  }, [aendere, mitAufgabe, plan, rechne]);
 
   /**
    * Wie lange ein Schritt laut Profil dauert, hochgerechnet auf die Portionen des Menüs
@@ -185,8 +211,8 @@ export default function useAblaufKalender({ menuDate, ablauf, darfPlanen, erledi
     .map((x) => (x.ereignis ? schluesselVon({ ereignis: x.ereignis.id }) : x.schluessel))), [erledigt, plan]);
 
   /**
-   * Was laut Uhr schon dran war, aber nicht abgehakt ist und auf diesen Schritt wartet: Es ist dasselbe Gericht, oder dieselbe
-   * Person soll es machen. Ebenso, was darauf wieder wartet. Nur, wenn er längst fertig sein sollte.
+   * Was laut Uhr schon dran war, aber nicht abgehakt ist und auf diesen Schritt wartet: Es ist dasselbe Gericht, dieselbe Person
+   * soll es machen, oder eine Aufgabe hängt daran. Ebenso, was darauf wieder wartet. Nur, wenn er längst fertig sein sollte.
    */
   const wartendAuf = useCallback((wen, jetzt) => {
     const eintraege = baueEintraege(plan);
@@ -194,7 +220,7 @@ export default function useAblaufKalender({ menuDate, ablauf, darfPlanen, erledi
     if (jetzt === null || das.bis > jetzt) return [];
     const personen = plan.personen === 2 ? verteile(eintraege, plan.wer) : new Map();
     const wartetAuf = (x) => (y) => x.von >= y.bis
-      && ((x.haende && y.haende && personen.get(x.id) === personen.get(y.id)) || (x.gericht && x.gericht === y.gericht));
+      && ((x.haende && y.haende && personen.get(x.id) === personen.get(y.id)) || (x.gericht && x.gericht === y.gericht) || wartetWegenBezug(x, y));
     const offen = [das];
     for (const x of [...eintraege].sort((a, b) => a.von - b.von)) {
       if (istBeweglich(x) && x.von < jetzt && !fertig.has(x.id) && offen.some(wartetAuf(x))) offen.push(x);
@@ -207,23 +233,18 @@ export default function useAblaufKalender({ menuDate, ablauf, darfPlanen, erledi
    * @param {object} wen
    * @param {number} minuten
    * @param {?number} [von] - beginnt dabei auch zu einer anderen Uhrzeit
-   * @param {{wunsch?: object}} [optionen]
+   * @param {{wunsch?: object, ereignis?: object}} [optionen] - `ereignis`: heißt dabei auch anders
    * @returns {Promise<object|null>} { ok: true, plan, bewegt } oder { ok: false, statt: [{ um, gang, beginn, laenger, uebernimm }] },
    *   siehe aendereDauer (dauer.js)
    */
-  const aendereDauer = useCallback(async (wen, minuten, von = null, { wunsch } = {}) => {
+  const aendereDauer = useCallback(async (wen, minuten, von = null, { wunsch, ereignis = null } = {}) => {
     const { eingabe: seine, bisher, jetzt } = stand();
     const wieBerechnet = berechnet(wen)?.minuten === minuten;
     const ergebnis = await rechne('dauer', { eingabe: seine, bisher, wen, minuten: wieBerechnet ? null : minuten, von, jetzt, wartetNoch: wartendAuf(wen, jetzt) });
     if (!ergebnis) return null;
     const optionen = { ausser: schluesselVon(wen), wunsch };
-    const teile = ({ zeilen, hinweise, fest, dauern, lockerVor, ereignisse }) => ({
-      zeilen, hinweise, fest, dauern, lockerVor,
-      ereignisse: (plan.ereignisse || []).map((x) => {
-        const neu = ereignisse.find(({ id }) => id === x.id);
-        return neu ? { ...x, minuten: neu.minuten, von: neu.von, bis: neu.bis } : x;
-      }),
-    });
+    const alle = (plan.ereignisse || []).map((x) => (x.id === ereignis?.id ? ereignis : x));
+    const teile = ({ zeilen, hinweise, fest, dauern, lockerVor, ereignisse }) => ({ zeilen, hinweise, fest, dauern, lockerVor, ereignisse: wieGerechnet(alle, ereignisse) });
     if (ergebnis.ok) {
       const getan = aendere(teile(ergebnis), optionen);
       return getan && { ok: true, ...getan };
@@ -251,8 +272,9 @@ export default function useAblaufKalender({ menuDate, ablauf, darfPlanen, erledi
   /** Der Schritt darf beim nächsten Mal wieder mitrücken. Jetzt bleibt er stehen. */
   const loese = useCallback((wen) => aendere({ fest: (plan.fest || []).filter((x) => schluessel(x) !== schluessel(wen)) }), [aendere, plan]);
 
+  /** Was an der gelöschten Aufgabe hängt, bleibt, wo es liegt. */
   const loesche = useCallback(async (id) => {
-    const ereignisse = (plan.ereignisse || []).filter((x) => x.id !== id);
+    const ereignisse = (plan.ereignisse || []).filter((x) => x.id !== id).map((x) => (x.bezug?.ereignis === id ? loeseBezug(x, plan) : x));
     if (!zeileVonEreignis(plan, id)) return aendere({ ereignisse });
     const dabei = ereignisse.filter((x) => zeileVonEreignis(plan, x.id));
     const ergebnis = await rechne('aendere', stand(dabei));
@@ -264,13 +286,13 @@ export default function useAblaufKalender({ menuDate, ablauf, darfPlanen, erledi
 
   /** Vergisst alle festen Uhrzeiten und plant neu; die eigenen Ereignisse bleiben. */
   const loeseAlle = useCallback(async () => {
-    const { eingabe: alles, jetzt } = stand(plan.ereignisse || []);
+    const { eingabe: alles, jetzt } = stand(haltVergangenes(plan.ereignisse || [], plan, jetztImPlan(menuDate, plan.gaenge)));
     const ergebnis = await rechne('plane', { eingabe: fuerPlaner({ ...alles, fest: [] }, { vortag: plan.vortag || [], zeilen: plan.zeilen, jetzt }), jetzt });
     if (!ergebnis?.ok) return null;
     const { zeilen, hinweise, zuSpaet = false, dauern, geloesteDauern } = ergebnis;
     const geloest = geloesteDauern.map(({ gericht, abschnitt, minuten }) => ({ kurz: plan.rezepte[gericht].abschnitte[abschnitt].kurz, minuten }));
     return aendere({ zeilen, hinweise, zuSpaet, fest: [], dauern, geloest, lockerVor: null });
-  }, [aendere, plan, rechne, stand]);
+  }, [aendere, menuDate, plan, rechne, stand]);
 
   /** Der Wunsch, dass diese Person den Schritt macht. @param {string} id - Eintrag @param {number} person - 0 oder 1 */
   const wunschFuer = useCallback((id, person) => {
@@ -285,6 +307,8 @@ export default function useAblaufKalender({ menuDate, ablauf, darfPlanen, erledi
   const vergissBewegt = useCallback(() => setBewegt((bisher) => (bisher.size > 0 ? new Map() : bisher)), []);
 
   return useMemo(() => ({
-    fertig, bereit, rechnet, bewegt, kannZurueck, berechnet, minutenVon, aendereDauer, merke, verschiebe, spielraum, loese, loeseAlle, loesche, gibAn, wunschFuer, benenne, zurueck, vergissBewegt,
-  }), [fertig, bereit, rechnet, bewegt, kannZurueck, berechnet, minutenVon, aendereDauer, merke, verschiebe, spielraum, loese, loeseAlle, loesche, gibAn, wunschFuer, benenne, zurueck, vergissBewegt]);
+    fertig, bereit, rechnet, bewegt, kannZurueck, berechnet, minutenVon, aendereDauer, merke, verschiebe, zeiten, trageEin, spielraum,
+    loese, loeseAlle, loesche, gibAn, wunschFuer, benenne, zurueck, vergissBewegt,
+  }), [fertig, bereit, rechnet, bewegt, kannZurueck, berechnet, minutenVon, aendereDauer, merke, verschiebe, zeiten, trageEin, spielraum,
+    loese, loeseAlle, loesche, gibAn, wunschFuer, benenne, zurueck, vergissBewegt]);
 }

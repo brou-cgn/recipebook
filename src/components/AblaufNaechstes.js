@@ -1,15 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AufgabeSheet } from './AblaufAufgabe';
 import { DauerPille, DauerSheet, dauerStand, DauerWahl, useDauer } from './AblaufDauer';
 import AblaufSchritt from './AblaufSchritt';
 import Button from './Button';
 import UndoSnackbar from './UndoSnackbar';
 import ChevronRightIcon from './icons/ChevronRightIcon';
 import TopfIcon from './icons/TopfIcon';
-import { baueEintraege, istBeweglich, verteile } from '../utils/ablauf/kalender';
-import { terminName } from '../utils/ablauf/kalenderTexte';
+import { baueEintraege, istBeweglich, verteile, zeitraum } from '../utils/ablauf/kalender';
+import { erfolgText, terminName } from '../utils/ablauf/kalenderTexte';
 import { baueBloecke, baueKarte, baueSchritte, naechsterSchritt, offeneSchritte, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
 import { blockText, gruppenText, nebenbeiText, schrittText } from '../utils/ablauf/planTexte';
 import { schluesselVon } from '../utils/ablauf/schluessel';
+import { vortagVorbei } from '../utils/ablauf/vortag';
 import { useTexte } from '../contexts/SpracheContext';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import dauerTexte from '../i18n/texte/ablaufDauer';
@@ -18,8 +20,8 @@ import kalenderTexte from '../i18n/texte/ablaufKalender';
 /** So viele versäumte Schritte stehen auf der Karte, die jüngsten; alle stehen in der Liste */
 const OFFENE_AUF_DER_KARTE = 3;
 const MELDUNG_MS = 6000;
-/** Nach dem Ändern einer Dauer steht mehr zu lesen da */
-const DAUER_MELDUNG_MS = 9000;
+/** Nach dem Ändern einer Dauer und nach einer neuen Aufgabe steht mehr zu lesen da */
+const AENDERUNG_MELDUNG_MS = 9000;
 /** Die Karte wechselt nach jedem Tipp und mit der Uhr. Ein Tipp so kurz danach galt noch dem, was vorher dort stand */
 const WECHSEL_MS = 500;
 
@@ -256,7 +258,8 @@ function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf
 /**
  * Ansicht „Als Nächstes“ im Ablauf (Abendplaner, Entwurf B, Tracker docs/vorhaben/abendplaner.md): oben die Karte mit dem, was jetzt
  * dran ist, darunter alle Schritte in Blöcken. Jeder Schritt lässt sich abhaken und sein Rezept im Kochmodus öffnen, und auf der
- * Karte dauert er mit zwei Tipps länger oder kürzer (AblaufDauer.js). Aussehen in MenueAblauf.css.
+ * Karte dauert er mit zwei Tipps länger oder kürzer (AblaufDauer.js). „+ Aufgabe“ steht darüber (MenueAblauf.js), das Fenster dazu
+ * öffnet sich hier. Aussehen in MenueAblauf.css.
  *
  * @param {object} props
  * @param {object} props.plan - `menus/{id}.ablauf`
@@ -267,13 +270,16 @@ function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf
  * @param {object} props.kalender - useAblaufKalender
  * @param {boolean} props.darfHaken - sonst sind Haken nur zu sehen
  * @param {function(string): boolean} props.darfMerken - siehe AblaufKalender
+ * @param {boolean} props.veraltet - passt der Plan nicht mehr zum Menü?
+ * @param {boolean} props.neueAufgabe - ist das Fenster für eine neue Aufgabe offen?
+ * @param {function(): void} props.onAufgabeZu
  * @param {boolean} props.hauptknopf - darf „Erledigt“ der eine Haupt-Knopf des Bildschirms sein?
  * @param {{current: HTMLElement}} props.rolleRef - der Bereich, in dem die Ansicht scrollt
  * @param {object|null} [props.stand] - wie die Ansicht vor dem Weg in den Kochmodus stand, aus `onKochmodus`
  * @param {function(object, object): void} [props.onKochmodus] - öffnet das Rezept des Schritts, mit dem Stand für den Rückweg:
  *   `umgeschaltet` und `scrollTop`, bei einer Zeile der Liste auch `kennung` und `oben`, wo sie auf dem Bildschirm stand
  */
-export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: { erledigt, setze, fehler }, kalender, darfHaken, darfMerken, hauptknopf, rolleRef, stand = null, onKochmodus = null }) {
+export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: { erledigt, setze, fehler }, kalender, darfHaken, darfMerken, veraltet, neueAufgabe, onAufgabeZu, hauptknopf, rolleRef, stand = null, onKochmodus = null }) {
   const { t } = werkzeug;
   const bloecke = useMemo(() => baueBloecke(plan), [plan]);
   const schritte = useMemo(() => baueSchritte(plan), [plan]);
@@ -321,10 +327,10 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
   const tKalender = useTexte(kalenderTexte);
   const tAllgemein = useTexte(allgemeinTexte);
   const worte = useMemo(() => ({ ...werkzeug, tKalender }), [werkzeug, tKalender]);
-  const [meldung, setMeldung] = useState(null); // zur Dauer: { text, fuer }; `fuer`: Plan, der sich rückgängig machen lässt
+  const [meldung, setMeldung] = useState(null); // zu einer Änderung am Plan: { text, fuer }; `fuer`: Plan, der sich rückgängig machen lässt
   useEffect(() => {
     if (!meldung) return undefined;
-    const ende = setTimeout(() => setMeldung(null), DAUER_MELDUNG_MS);
+    const ende = setTimeout(() => setMeldung(null), AENDERUNG_MELDUNG_MS);
     return () => clearTimeout(ende);
   }, [meldung]);
   const melde = (getan, text) => {
@@ -371,6 +377,7 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
     const knopf = pille(schritt, tDauer('dauertNoch'));
     return knopf && <>{knopf}{wahl(schritt)}</>;
   };
+  const sperrgrund = veraltet ? tKalender('erstNeu') : kalender.bereit ? null : tKalender('ohneAblaeufe');
   const imFenster = dauerFenster && kalender.bereit ? eintraege.find(({ id }) => id === dauerFenster) : null;
 
   // Ein Haken in der Liste macht die Karte darüber vielleicht länger oder kürzer. Die Zeile bleibt trotzdem unter dem Finger
@@ -459,6 +466,23 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
           worte={worte}
           onUebernehmen={(wert) => { setDauerFenster(null); rechner.aendere(imFenster, wert); }}
           onClose={() => setDauerFenster(null)}
+        />
+      )}
+      {neueAufgabe && (
+        <AufgabeSheet
+          ereignis={null}
+          plan={plan}
+          eintraege={eintraege}
+          bereich={zeitraum(plan, !vortagVorbei(uhrLaeuft ? jetzt : null))}
+          jetzt={uhrLaeuft ? jetzt : null}
+          kalender={kalender}
+          dauer={rechner}
+          aenderbar={!sperrgrund}
+          hinweis={sperrgrund}
+          worte={worte}
+          onErfolg={(eintrag, von, getan) => melde(getan, erfolgText(eintrag, von, { vorher: plan, nachher: getan.plan, bewegt: getan.bewegt }, worte))}
+          onGeloescht={melde}
+          onClose={onAufgabeZu}
         />
       )}
       {rechner.fenster}

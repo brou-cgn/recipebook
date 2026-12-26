@@ -157,6 +157,8 @@ function stelleAuf(modell, regeln, {
       if (nachId.has(letzter)) immer.push(bis === null ? nach(NULLPUNKT, a, minute - abstand) : nach(beginn.get(bis), a, -abstand));
     }
   }
+  // Eine eigene Aufgabe hängt an etwas anderem. In einem Teil des Menüs (Begründung) kann es fehlen
+  for (const { davor, danach } of modell.folgen) if (nachId.has(davor) && nachId.has(danach)) immer.push(nach(ende.get(davor), beginn.get(danach), 0));
   const heiss = belegung.flatMap(({ belegt }) => belegt.filter((s) => s.vorheizen !== null && !s.getan));
   /** Eigenes Vorheizen beginnt frühestens jetzt, außer das Gerät heizt schon. */
   const vorgeheizt = (s) => nach(NULLPUNKT, beginn.get(s.id), Math.min(modell.fruehestens, s.heiztSeit) + s.vorheizen);

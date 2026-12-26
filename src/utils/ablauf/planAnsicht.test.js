@@ -245,7 +245,7 @@ describe('Haken', () => {
   });
 });
 
-describe('Eigene Ereignisse', () => {
+describe('Eigene Aufgaben', () => {
   const eigenes = (id, von, minuten, mehr = {}) => ({ id, name: id, minuten, personen: 1, von, bis: null, unterbrechbar: false, ...mehr });
   const mit = (...ereignisse) => ({
     ...wild,
@@ -265,7 +265,18 @@ describe('Eigene Ereignisse', () => {
       { titel: 'Gäste kommen', dauer: '15 Min.', details: [], hinweise: [] },
       { titel: 'Bescherung', dauer: '15 Min.', details: ['beide'], hinweise: [] },
     ]);
-    expect(schrittText(baueSchritte(mit(eigenes('x', 500, 5, { name: '' }))).find(({ art }) => art === 'ereignis'), werkzeug()).titel).toBe('Ereignis');
+    expect(schrittText(baueSchritte(mit(eigenes('x', 500, 5, { name: '' }))).find(({ art }) => art === 'ereignis'), werkzeug()).titel).toBe('Aufgabe');
+  });
+
+  it('sagen dazu, woran sie hängen, solange es das im Plan gibt', () => {
+    const an = (bezug) => schrittText(baueSchritte(mit(getraenke, { ...bescherung, bezug })).find(({ kennung }) => kennung === 'e|Bescherung'), werkzeug()).details;
+    const { gang, gericht, abschnitt } = wild.zeilen.find(({ art }) => art === 'abschnitt');
+    const { kurz } = wild.rezepte[gericht].abschnitte[abschnitt];
+    const [vorspeise] = wild.gaenge;
+    expect(an({ lage: 'nach', abstand: 0, gang: vorspeise.id })).toEqual(['beide', `nach „${vorspeise.name}“`]);
+    expect(an({ lage: 'nach', abstand: 5, gang, gericht, abschnitt })).toEqual(['beide', `nach „${kurz.de}“`]);
+    expect(an({ lage: 'vor', abstand: 0, ereignis: 'Getränke kalt stellen' })).toEqual(['beide', 'vor „Getränke kalt stellen“']);
+    expect(an({ lage: 'vor', abstand: 0, ereignis: 'weg' })).toEqual(['beide']);
   });
 
   it('haben eine eigene Kennung für ihren Haken', () => {

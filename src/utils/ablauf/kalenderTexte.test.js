@@ -31,17 +31,25 @@ const schritt = (name, von, bis, mehr = {}) => ({ id: name, art: 'schritt', haen
 const tisch = { id: 'e|x', art: 'ereignis', haende: true, von: uhr('18:00'), bis: uhr('18:20'), ereignis: { name: 'Tisch decken', personen: 1 } };
 
 describe('Wie ein Termin heißt', () => {
-  it('nach dem Schritt, dem Ereignis oder dem, was von selbst dazugehört', () => {
+  it('nach dem Schritt, der Aufgabe oder dem, was von selbst dazugehört', () => {
     const braten = schritt('Reh braten', 0, 40, { haende: false, abschnitt: { ...OFEN, kurz: kurz('Reh braten') } });
     expect(terminName(braten, worte())).toBe('Reh braten');
     expect(terminName({ ...braten, art: 'vorheizen' }, worte())).toBe('Ofen vorheizen');
     expect(terminName({ ...braten, art: 'aufwaermen' }, worte())).toBe('Aufwärmen');
     expect(terminName(tisch, worte())).toBe('Tisch decken');
-    expect(terminName({ ...tisch, ereignis: { name: '' } }, worte())).toBe('Ereignis');
+    expect(terminName({ ...tisch, ereignis: { name: '' } }, worte())).toBe('Aufgabe');
     expect(ohneSchmal(terminDetails(braten, worte()))).toBe('Ofen 180 °C, Umluft, Rehrücken');
     expect(terminDetails(schritt('Würzen', 0, 10), worte())).toBe('Rehrücken');
     expect(terminDetails(schritt('Würzen', 0, 10, { gericht: 'geheim' }), worte())).toBe('');
     expect(terminDetails(tisch, worte())).toBe('20 Min.');
+  });
+
+  it('bei einer Aufgabe steht dabei, woran sie hängt', () => {
+    const an = (woran, sprache) => terminDetails({ ...tisch, woran }, worte(sprache));
+    expect(an({ lage: 'vor', gang: { name: 'Vorspeise' } })).toBe('20 Min., vor „Vorspeise“');
+    expect(an({ lage: 'nach', abschnitt: { kurz: kurz('Reh braten') } })).toBe('20 Min., nach „Reh braten“');
+    expect(an({ lage: 'nach', ereignis: { name: '' } })).toBe('20 Min., nach „Aufgabe“');
+    expect(an({ lage: 'vor', gang: { name: 'Vorspeise' } }, 'en')).toContain('before “Vorspeise”');
   });
 });
 
@@ -57,9 +65,9 @@ describe('Warum es nicht geht', () => {
   });
 
   it('kennt zu jedem Grund des Planers einen Satz, auch zu einem neuen', () => {
-    const saetze = ['geraet', 'nacht', 'tisch', 'wartet', 'servieren', 'fest', 'jetzt', 'sonst', 'etwas Neues'].map((grund) => grundText(grund, wunsch(1000), worte()));
-    expect(new Set(saetze).size).toBe(8);
-    expect(saetze[8]).toBe('Sonst geht der Rest nicht mehr auf.');
+    const saetze = ['geraet', 'nacht', 'tisch', 'wartet', 'servieren', 'fest', 'bezug', 'jetzt', 'sonst', 'etwas Neues'].map((grund) => grundText(grund, wunsch(1000), worte()));
+    expect(new Set(saetze).size).toBe(9);
+    expect(saetze[9]).toBe('Sonst geht der Rest nicht mehr auf.');
   });
 
   it('sagt beim Ziehen, wo Schluss ist', () => {

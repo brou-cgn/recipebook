@@ -6,10 +6,12 @@
  * `wen` ist ein Schritt { gang, gericht, abschnitt } oder ein Ereignis { ereignis: id }, wie in verschieben.js.
  */
 import { aendereAblauf } from './aendern';
+import { abstandZu, ankerVon, geltendeBezuege, ohneBezug } from './bezug';
+import { zieheNach } from './mitziehen';
 import { pruefePlan } from './pruefer';
 import { regelnMit } from './regeln';
 import { schluessel, schluesselVon } from './schluessel';
-import { lege } from './verschieben';
+import { haengtWeiter, lege } from './verschieben';
 
 /** In diesen Schritten rückt ein Gang nach hinten. */
 const RASTER = 5;
@@ -22,7 +24,7 @@ function mitDauer({ eingabe, bisher, wen, minuten, von, jetzt, wartetNoch }) {
   const kennung = schluesselVon(wen);
   const wartet = (id, uhrzeit) => wartetNoch.includes(id) && uhrzeit < jetzt;
   const war = zeileVon(bisher, wen);
-  return {
+  const neu = {
     ...rest,
     wartetNoch,
     fest: fest.filter((x) => !wartet(schluessel(x), x.von)),
@@ -35,6 +37,7 @@ function mitDauer({ eingabe, bisher, wen, minuten, von, jetzt, wartetNoch }) {
       return wartet(`e|${x.id}`, zeileVon(bisher, { ereignis: x.id })?.von) ? { ...x, von: null, bis: null } : x;
     }),
   };
+  return { ...neu, ereignisse: geltendeBezuege(neu, bisher, jetzt, wartetNoch) };
 }
 
 /** Was wartet jetzt länger als erlaubt, und länger als im bisherigen Plan? */
@@ -58,8 +61,10 @@ const laengerWartend = ({ hinweise }, bisher) => hinweise.filter((neu) => neu.ar
 export function aendereDauer({ eingabe, bisher, wen, minuten, von = null, jetzt = null, wartetNoch = [] }) {
   const neu = mitDauer({ eingabe, bisher, wen, minuten, von, jetzt, wartetNoch });
   const rechne = (seine, vorlage = bisher) => {
-    const plan = aendereAblauf(seine, vorlage, { jetzt });
-    if (!plan.ok) return null;
+    const geaendert = aendereAblauf(seine, vorlage, { jetzt });
+    if (!geaendert.ok) return null;
+    // Was an einem Schritt oder Gang hängt, der jetzt später kommt, rückt nach
+    const plan = zieheNach(seine, { gaenge: eingabe.gaenge, zeilen: bisher.zeilen }, geaendert, { jetzt });
     const { zeilen, hinweise } = plan;
     // Hält er auch die gewohnten Wartezeiten ein, braucht er die Ausnahme nicht
     const ohneAusnahme = pruefePlan({ ...seine, lockerVor: eingabe.lockerVor, zeilen, hinweise }).length === 0;
@@ -72,8 +77,15 @@ export function aendereDauer({ eingabe, bisher, wen, minuten, von = null, jetzt 
       gaenge: seine.gaenge.map(({ id, beginn }) => ({ id, beginn })),
       ereignisse: eingabe.ereignisse.map((x) => {
         const zeile = zeileVon(plan, { ereignis: x.id });
-        const passt = (x.von ?? zeile.von) === zeile.von && (x.bis === null || zeile.bis <= x.bis);
         const seins = x.id === wen.ereignis ? { ...x, minuten } : x;
+        if (x.bezug) {
+          const anker = ankerVon({ ...seine, zeilen }, x.bezug);
+          const haengt = x === seins || von === null
+            ? anker && abstandZu(x.bezug, anker, zeile) >= 0 && seins
+            : haengtWeiter({ ...seine, ereignisse: seine.ereignisse.map((y) => (y.id === x.id ? seins : y)) }, plan, x.id);
+          return haengt || { ...ohneBezug(seins), von: zeile.von };
+        }
+        const passt = (x.von ?? zeile.von) === zeile.von && (x.bis === null || zeile.bis <= x.bis);
         return passt ? seins : { ...seins, von: zeile.von, bis: null };
       }),
     };
