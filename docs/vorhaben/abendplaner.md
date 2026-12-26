@@ -1,7 +1,7 @@
 # Vorhaben: Abendplaner
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 25.12.2026 (Paket 6,
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 26.12.2026 (Paket 6,
 PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemergt; Modell-Fix aus Paket 3
 vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
@@ -31,7 +31,8 @@ PR #3948 gemergt; Paket 10, Abhaken in „Als Nächstes“: PR #3949 gemergt; na
 Stufe `bereit` und Schneiden in Planer und Prüfer: PR #3950 gemergt; Paket A, PR 2: „Ablauf ergänzen“, fehlende Handarbeit und
 Betreuung: PR #3951 gemergt; nach Heiligabend, Paket B (Planer entspannt), PR 1: drei Wünsche im Planer und Regelstand am Plan:
 PR #3952 gemergt; Paket B, PR 2: Block „Schneiden“ und Karte je Person: PR #3953 gemergt; nach Heiligabend, Paket C:
-Vom Plan in den Kochmodus und zurück: PR #3954 gemergt).
+Vom Plan in den Kochmodus und zurück: PR #3954 gemergt; dazu die verlinkte Zutat im Kochmodus (Tech-Check P46):
+PR #3955 gemergt; nach Heiligabend, Paket D (Plan selbst steuern), PR 1: Dauer ändern, samt späterem Gang: PR #3956 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -968,7 +969,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Abhaken | Kästchen an jedem Schritt in „Als Nächstes“, „Erledigt“ auf der Karte, „Davor noch offen“, Fortschritt je Block; `ablaufHaken` am Menü mit Firestore-Regel, nicht im Freigabelink; Texte de/en/fr | PR #3949 gemergt 23.12.2026 (Merge 05ae19e), Deploy-Lauf 2312 erfolgreich |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
-| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten) | in Arbeit |
+| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten), Paket D (Plan selbst steuern, drei PRs, siehe unten) | in Arbeit |
 
 ### Umsetzungsnotiz PR 1 (22.12.2026)
 
@@ -1152,7 +1153,7 @@ und der Plan ohne Netz lesbar bleibt.
     etwas ab, das ginge (8-mal bei 2.387 Zufallsmenüs).
 12. **Altes Gerät, neuer Plan:** Läuft auf einem zweiten Gerät noch die App von vor dem Kalender, zeigt sie einen Plan in Version 3 nicht. Rechnet dort
     jemand neu, sind feste Uhrzeiten und Ereignisse weg. App neu öffnen hilft. Ebenso überschreibt ein Gerät ohne Netz, was inzwischen woanders gespeichert
-    wurde: Es gilt, was zuletzt ankommt. Dasselbe gilt für Version 4 (Vortag), 5 (Regelstand) und 6 (Rezeptschritte).
+    wurde: Es gilt, was zuletzt ankommt. Dasselbe gilt für Version 4 (Vortag), 5 (Regelstand), 6 (Rezeptschritte) und 7 (eigene Dauern).
 13. **Frühstück und Brunch:** Beginnt der erste Gang vor 10 Uhr, liegt schon ohne Auswahl Arbeit am Abend davor, soweit sie die 12 Stunden im Kühlschrank einhält. Das war
     schon vor der Auswahl so. Ob dort „nie von sich aus am Vortag“ strenger gelten soll, ist offen.
 14. **Nur ein Vortag:** Der Kalender zeigt genau einen Tag davor. Pizzateig mit 48 Stunden oder Plätzchen zwei Tage vorher gehen nicht.
@@ -1406,7 +1407,7 @@ sehen davon nichts.
 
 ### Offen (Paket C)
 
-1. ~~Verlinkte Zutat antippen (Tech-Check P46): Rindertatar für 4 statt 5 Portionen, danach auch die Suppe nicht mehr für 15.~~ Erledigt mit PR #3955 (26.12.2026): Das Tatar öffnet mit der Menge
+1. ~~Verlinkte Zutat antippen (Tech-Check P46): Rindertatar für 4 statt 5 Portionen, danach auch die Suppe nicht mehr für 15.~~ Erledigt mit PR #3955 (gemergt 26.12.2026, Merge 098c662, Deploy-Lauf 2318 erfolgreich): Das Tatar öffnet mit der Menge
    aus der Zutat am ersten Schritt, und zurück steht die Suppe wieder an ihrem Schritt mit 15 Portionen, auch wer aus dem Ablauf kam. „Zurück zum Ablauf“ bleibt dabei stehen.
 2. **Karamell mit zu großer Menge im Plan** (Tech-Check P48): Der Planer versteht einen Verweis in Esslöffeln auf ein Rezept in ml als ganzes Rezept (1875 statt 169 ml), Einkaufsliste und Kochmodus
    rechnen richtig. An den Minuten ändert das nur etwas, wenn das verlinkte Rezept Handarbeit hat; im Testmenü hat es keine. Es zählt aber zu Unrecht als „viel größere Menge“.
@@ -1414,3 +1415,66 @@ sehen davon nichts.
 4. **Zwei Abschnitte im Bestand springen im Rezept** (Schritte 2 und 8, 1 und 6). Der Topf öffnet nur den ersten oder den letzten davon.
 5. **Portionen von Tatar und Karamell:** Wer sie im Kochmodus ändert, ändert nur die Ansicht. Beim nächsten Öffnen gilt wieder die Menge aus dem Menü.
 6. **Tipp auf einen entfernten Schritt-Punkt** (Rest von Tech-Check M22) fährt weiter weich und kann auf einem stockenden Gerät davor stehen bleiben (1 von 22 Versuchen, gebremst).
+
+## Nach Heiligabend, Paket D: Plan selbst steuern (gehört zu Paket 10, PR 6)
+
+**Ziel:** Die Dauer jedes Schritts direkt im Plan ändern und eigene Aufgaben an einen Gang oder Schritt hängen, statt Uhrzeiten auszurechnen.
+
+**Anlass:** Das Fenster zum Schritt änderte nur Beginn und Person. Wie lange etwas dauert, stand allein im Rezept, und wer am Herd zehn Minuten länger brauchte, konnte das dem Plan
+nicht sagen.
+
+**Grenzen:** Lebensmittelsicherheit, Reihenfolge, Hände und Geräte gelten auch für geänderte Schritte, und jeder geänderte Plan geht durch den Prüfer. Haken bleiben. Gäste
+sehen davon nichts, außer der neuen Uhrzeit eines Gangs.
+
+**Fertig, wenn**
+1. eine Dauer mit höchstens drei Tipps geändert ist und „Neu berechnen“ sie behält,
+2. „Tisch decken“ ohne Uhrzeit „vor der Vorspeise“ liegt und mitwandert,
+3. ein längerer letzter Schritt einen späteren Gang anbietet, statt nur abgelehnt zu werden,
+4. 1.000 zufällige Änderungen keinen ungültigen Plan liefern.
+
+### Entschieden (Paket D, 26.12.2026, Eigentümer: „Go, mit deinen Empfehlungen“ aus Phase 1)
+
+| Thema | Entscheidung |
+|---|---|
+| Entwurf | https://claude.ai/artifact/3FX93KQyHo59YPu8nyxNZk |
+| Wo die Dauer steht | Eigenes Feld `dauern` am Plan neben `fest` und `wer`, nicht in `minutenFuerPortionen` und nicht im Profil. Der Prüfer liest es selbst nach. |
+| Andere Portionen, neues Profil | Handarbeit wächst im selben Verhältnis mit, Garzeiten bleiben. Ändert sich das Rezept, bleibt die Dauer, solange der Schritt gleich heißt, sonst fällt sie weg, und die App sagt es. |
+| Läuft schon | Der Beginn bleibt, nur das Ende ist änderbar, und nicht vor „jetzt“. „Rest ab jetzt planen“ (Offen (Paket 10), Punkt 18) bleibt getrennt. |
+| Dauert länger als geplant | Was darauf wartet und nicht abgehakt ist, darf nach hinten, auch wenn es laut Uhr schon begonnen hätte. Der Haken ändert den Plan nie selbst, er wird nur gelesen. |
+| Fertiges wartet länger | Was schon begonnen hat, darf mit Hinweis länger warten als im Profil, nie über die Sicherheitsgrenze. |
+| Späterer Gang | In Fünferschritten bis 60 Minuten, jede Stufe einzeln gerechnet, folgende Gänge rücken gleich viel mit. Immer ein Vorschlag, nie von selbst. |
+| Freigabelink | Gäste sehen die neue Uhrzeit des Gangs. Dauern und Aufgaben bleiben für sie unsichtbar. |
+| „Fürs Rezept merken“ | Nur Autor und Admin. Es speichert diese eine Zeit, zurückgerechnet auf die Grundportionen, und bestätigt nicht das ganze Profil. |
+| Freie Lücken | Gehören zu PR 2 statt zu PR 3, weil sie das leere Uhrzeitfeld ersetzen. PR 3 ist nur noch das Ziehen am unteren Rand. |
+| Aufgaben (PR 2) | Verschwindet der Bezug, behält die Aufgabe ihre letzte Uhrzeit, mit Hinweis. Kreise bietet die Auswahl nicht an, Planer und Prüfer lehnen sie ab. |
+| Pläne von früher | `PLAN_VERSION` steigt mit PR 1 auf 7 und mit PR 2 auf 8, `REGEL_STAND` bleibt. Ältere Pläne gelten weiter. |
+
+### Stand Paket D
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket D, PR 1 | Dauer ändern auf der Karte, in der Zeile darunter und im Kalender, späterer Gang als Ausweg, „Fürs Rezept merken“ (`dauer.js`, `dauern` und `lockerVor` am Plan, `PLAN_VERSION` 7, Firestore-Regel, `nurMerken` in `bestaetigeAblaufprofil`); Texte de/en/fr | PR #3956 offen |
+| Paket D, PR 2 | Eigene Aufgaben „vor“ und „nach“ einem Gang, Schritt oder einer Aufgabe, Dauer als Auswahl, freie Lücken zum Antippen, „+ Aufgabe“ in „Als Nächstes“ | offen |
+| Paket D, PR 3 | Im Kalender die Dauer am unteren Rand ziehen | offen |
+
+### Umsetzungsnotiz Paket D, PR 1 (26.12.2026)
+
+- **Drei Tipps:** Auf der Karte ist „bis 16:58 Uhr“ ein Knopf. Darunter stehen −5, +5, +10 und „Andere“. Einmal öffnen, einmal tippen, fertig, mit „Rückgängig“ darunter.
+- **Dauert noch:** Was nebenbei läuft oder unter „Davor noch offen“ steht, trägt denselben Knopf. Ist die Zeit eines Schritts schon um, zählt ab jetzt: +5 heißt noch fünf Minuten.
+- **Zu knapp:** Geht es bis zum Servieren nicht mehr auf, nennt die App die kleinste Verschiebung, mit der es aufgeht, welche Gänge mitrücken und was dafür länger wartet. Übernommen
+  schreibt sie die Zeiten der Gänge am Menü, den Plan und seinen Hash in einem Schreibvorgang (`saveMenuAblauf`), damit der Plan nicht gleich als veraltet gilt.
+- **Der Rest geht mit:** Rückt ein Gang, rechnet die App vom bisherigen Plan aus, in dem alles Folgende gleich weit rückt. In der ersten Fassung blieben Schritte lieber am alten Platz, und
+  Gerichte, die noch gar nicht begonnen hatten, standen unnötig herum. In drei Messungen sank das von 23 auf 2, von 5 auf 0 und von 7 auf 1 Fall, und die Gänge kommen eher etwas früher.
+- **Kürzer garen, kühlen, ruhen** geht mit einem Hinweis, wie im Auftrag.
+- **Rechenzeit** mit dem Menü vom 24.12. in Node: höchstens 0,7 Sekunden, auch wenn es einen Ausweg sucht. Zu zweit, jeder Schritt eine Minute vor dem Ende, zehn oder zwanzig Minuten
+  länger: 60 von 76 gehen direkt auf, 16 mit einem späteren Gang, keiner wird abgelehnt.
+- **Geprüft:** 1.000 zufällige Änderungen, vor dem Abend und mittendrin, danach jeweils noch ein Schritt verschoben und neu berechnet, ohne ungültigen Plan (`dauerZufall.test.js`,
+  `dauerZufallZwei.test.js`). Bilder in Chromium mit den Maßen von Handy und Rechner, neu in `scripts/screenshots/capture.js`: `menue-ablauf-karte-dauer`, `-dauer-fenster` und `-dauer-knapp`.
+  Ein echtes iPhone oder iPad ist nicht geprüft.
+
+### Offen (Paket D)
+
+1. **Ohne Haken kein „Dauert noch“ nach dem Ende:** „Davor noch offen“ gibt es nur, wenn an dem Abend schon etwas abgehakt ist. Wer nie abhakt, findet einen Schritt, dessen Zeit um ist, nicht mehr
+   auf der Karte. Im Kalender lässt er sich bis 30 Minuten nach seinem Ende noch ändern.
+2. **Laut Plan schon am Tisch:** Ist der Gang davor serviert, kann ein noch laufender Handgriff eines späteren Gangs selten mit „So geht es nicht auf“ enden, weil dann alle essen.
+3. **Merken und Bestätigen:** „Fürs Rezept merken“ bestätigt das Profil nicht. War es geschätzt, bleibt es geschätzt, mit der einen geänderten Zeit.

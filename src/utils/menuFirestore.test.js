@@ -267,6 +267,13 @@ describe('menuFirestore - saveMenuAblauf', () => {
     await saveMenuAblauf('m1', { version: 1 });
     expect(updateDoc.mock.calls[0][1]).toEqual({ ablauf: { version: 1 } });
   });
+
+  it('kommt ein Gang später, geht seine Uhrzeit im selben Schreibvorgang mit', async () => {
+    const gangZeiten = [{ sektionName: 'Vorspeise', beginn: 1175 }];
+    await saveMenuAblauf('m1', { version: 7 }, gangZeiten);
+    expect(updateDoc).toHaveBeenCalledTimes(1);
+    expect(updateDoc.mock.calls[0][1]).toEqual({ ablauf: { version: 7 }, gangZeiten });
+  });
 });
 
 describe('menuFirestore - saveMenuAblaufHaken', () => {

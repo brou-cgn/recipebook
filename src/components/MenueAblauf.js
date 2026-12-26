@@ -139,12 +139,18 @@ const unbestaetigte = (plan) => Object.keys(plan.rezepte).filter((id) => !plan.r
 
 /** Was man über den ganzen Plan wissen muss, bevor man sich auf ihn verlässt. `ohneHaken`: siehe ohneHakenAmVortag */
 function planHinweise(plan, werkzeug, { imKalender, vortagFertig, ohneHaken }) {
-  const { t, titelVon, tag, uhr, uhrMitTag, kurz } = werkzeug;
+  const { t, titelVon, tag, uhr, uhrMitTag, dauer, kurz } = werkzeug;
   const fehlend = (plan.ohne || []).map(titelVon).filter(Boolean).join(', ');
   const geschaetzt = unbestaetigte(plan).length;
   const beginn = (ersterHandgriff(plan, vortagFertig ? 0 : undefined) ?? ersterHandgriff(plan)).von;
   const wartend = ohnePlatz(plan).map(({ name }) => name || t('ereignis')).join(', ');
-  const geloest = plan.geloest || [];
+  const geloest = (plan.geloest || []).filter(({ von }) => von !== undefined);
+  const geloesteDauern = (plan.geloest || []).filter(({ minuten }) => minuten !== undefined);
+  const mitDauer = (liste) => ({ anzahl: liste.length, liste: liste.map((x) => t('eigeneDauer', { schritt: kurz(x), dauer: dauer(x.minuten) })).join(', ') });
+  const eigene = (plan.dauern || []).flatMap(({ gericht, abschnitt, minuten }) => {
+    const schritt = plan.rezepte[gericht]?.abschnitte?.[abschnitt];
+    return schritt ? [{ ...schritt, minuten }] : [];
+  });
   const ausPlan = (art) => plan.hinweise.filter((hinweis) => hinweis.art === art).map((hinweis) => hinweisText(hinweis, werkzeug));
   return [
     plan.zuSpaet && t('zuSpaet', { tag: tag(tagVon(beginn)), zeit: uhr(beginn) }),
@@ -154,6 +160,8 @@ function planHinweise(plan, werkzeug, { imKalender, vortagFertig, ohneHaken }) {
     // Im Kalender stehen sie darüber zum Antippen
     wartend && !imKalender && t('nichtEingeplant', { liste: wartend }),
     geloest.length > 0 && t('geloesteZeiten', { anzahl: geloest.length, liste: geloest.map((x) => t('geloesteZeit', { schritt: kurz(x), zeit: uhrMitTag(x.von) })).join(', ') }),
+    geloesteDauern.length > 0 && t('geloesteDauern', mitDauer(geloesteDauern)),
+    eigene.length > 0 && t('eigeneDauern', mitDauer(eigene)),
     mengenText(plan.hinweise, werkzeug),
     geschaetzt > 0 && t('geschaetzt', { anzahl: geschaetzt }),
   ].filter(Boolean);
@@ -181,6 +189,7 @@ function standText(plan, { t, titelVon, zahl, sprache }) {
  * @param {object} props.ablauf - useMenueAblauf
  * @param {object} [props.ablaufHaken] - `menus/{id}.ablaufHaken`, laufender Stand
  * @param {boolean} props.darfPlanen
+ * @param {function(string): boolean} [props.darfMerken] - darf dieser Mensch Dauern in diesem Rezept festhalten? Nur Autor und Admin
  * @param {boolean} props.schmal - Handy: Blöcke zum Aufklappen statt Spalten
  * @param {boolean} props.verdeckt - liegt ein Sheet darüber? Dann schließt Escape nur dieses
  * @param {object|null} [props.stand] - zurück aus dem Kochmodus: wie „Als Nächstes“ davor stand (AblaufNaechstes)
@@ -188,7 +197,7 @@ function standText(plan, { t, titelVon, zahl, sprache }) {
  * @param {function(object, object): void} [props.onKochmodus] - siehe AblaufNaechstes; fehlt, wo es keinen Kochmodus gibt
  * @param {function(): void} props.onClose
  */
-export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPlanen, schmal, verdeckt = false, stand = null, onZeiten, onKochmodus = null, onClose }) {
+export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPlanen, darfMerken = () => false, schmal, verdeckt = false, stand = null, onZeiten, onKochmodus = null, onClose }) {
   useModalScrollLock();
   const [closing, schliessen] = useFadeOutClose(onClose);
   const dialogRef = useRef(null);
@@ -202,8 +211,8 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   const imKalender = Boolean(plan) && ansicht === 'kalender';
   const [kalenderZustand, setKalenderZustand] = useState(KALENDER_ANFANG);
   const setzeKalender = useCallback((teile) => setKalenderZustand((bisher) => ({ ...bisher, ...teile })), []);
-  const kalender = useAblaufKalender({ menuDate: menu.menuDate, ablauf, darfPlanen: darfPlanen && imKalender });
   const haken = useAblaufHaken({ menuId: menu.id, menuDate: menu.menuDate, gespeichert: ablaufHaken });
+  const kalender = useAblaufKalender({ menuDate: menu.menuDate, ablauf, darfPlanen, erledigt: haken.erledigt });
   const [vortagOffen, setVortagOffen] = useState(false);
   const fensterOffen = verdeckt || kalenderZustand.blatt !== null || vortagOffen;
 
@@ -226,7 +235,8 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   }, [veraltet]);
   useEffect(() => {
     if (fensterOffen) return undefined;
-    const beiTaste = (event) => { if (event.key === 'Escape') schliessen(); };
+    // Auch ein Fenster zur Dauer (AblaufDauer.js) schließt sich mit Escape zuerst selbst
+    const beiTaste = (event) => { if (event.key === 'Escape' && !dialogRef.current.querySelector('[role="dialog"]')) schliessen(); };
     document.addEventListener('keydown', beiTaste);
     return () => document.removeEventListener('keydown', beiTaste);
   }, [schliessen, fensterOffen]);
@@ -372,6 +382,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
                 schmal={schmal}
                 werkzeug={werkzeug}
                 darfPlanen={darfPlanen}
+                darfMerken={darfMerken}
                 veraltet={veraltet === true}
                 obenBleiben={warnung || plan.zuSpaet || ohnePlatz(plan).length > 0}
                 zustand={kalenderZustand}
@@ -384,7 +395,9 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
                 schmal={schmal}
                 werkzeug={werkzeug}
                 haken={haken}
+                kalender={kalender}
                 darfHaken={darfPlanen}
+                darfMerken={darfMerken}
                 hauptknopf={!offen && !(veraltet && darfPlanen) && !aeltereRegeln}
                 rolleRef={inhaltRef}
                 stand={stand}

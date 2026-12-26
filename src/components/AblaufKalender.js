@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { dauerStand, useDauer } from './AblaufDauer';
 import { EreignisSheet, SchrittSheet } from './AblaufSheets';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
@@ -19,6 +20,7 @@ import { schluessel } from '../utils/ablauf/schluessel';
 import { vortagVorbei } from '../utils/ablauf/vortag';
 import { useTexte } from '../contexts/SpracheContext';
 import allgemeinTexte from '../i18n/texte/allgemein';
+import dauerTexte from '../i18n/texte/ablaufDauer';
 import kalenderTexte from '../i18n/texte/ablaufKalender';
 import './AblaufKalender.css';
 
@@ -45,6 +47,8 @@ const STRICH_PX = 14; // darunter passt keine
 const GANGFARBEN = 5;
 const SCHILD_PX = 18; // Name eines Gangs, „Vorarbeit getan“
 const NEUES_RASTER = 15;
+/** So lange nach seinem Ende kann ein Schritt noch dauern, wenn ihn niemand abgehakt hat */
+const DAUERT_NOCH_MINUTEN = 30;
 const MELDUNG_MS = 9000;
 const ABSAGE_MS = 14000;
 
@@ -129,14 +133,16 @@ function Termin({ eintrag, von, person, bahn, farbe, hoehe, heizen, oben, ebene,
  * @param {boolean} props.schmal - Handy
  * @param {object} props.werkzeug - siehe planTexte.js und kalenderTexte.js
  * @param {boolean} props.darfPlanen
+ * @param {function(string): boolean} props.darfMerken - darf dieser Mensch Dauern in diesem Rezept festhalten?
  * @param {boolean} props.veraltet - passt der Plan nicht mehr zum Menü?
  * @param {boolean} props.obenBleiben - steht über dem Kalender etwas Wichtiges? Dann springt er nicht zum nächsten Schritt
  * @param {object} props.zustand - KALENDER_ANFANG
  * @param {function(object): void} props.setze - ändert Teile von `zustand`
  */
-export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug, darfPlanen, veraltet, obenBleiben, zustand, setze }) {
+export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug, darfPlanen, darfMerken, veraltet, obenBleiben, zustand, setze }) {
   const t = useTexte(kalenderTexte);
   const tAllgemein = useTexte(allgemeinTexte);
+  const tDauer = useTexte(dauerTexte);
   const wenigBewegung = usePrefersReducedMotion();
   const worte = useMemo(() => ({ ...werkzeug, tKalender: t }), [werkzeug, t]);
   const { zeit, uhr, uhrMitTag } = worte;
@@ -171,6 +177,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
   /** So hoch steht ein Block da: auch wenige Minuten bleiben lesbar, nur im kleinsten Maßstab wird daraus ein Strich. */
   const hoeheVon = ({ ab, bis }) => Math.max(zustand.mass === 0 ? 6 : 17, oben(bis) - oben(ab) - 2);
   const hatBegonnen = ({ von }) => uhrLaeuft && von < jetzt;
+  const istVorbei = ({ id, bis }) => uhrLaeuft && bis + (kalender.fertig.has(id) ? 0 : DAUERT_NOCH_MINUTEN) <= jetzt;
   const farbeVon = (gang) => {
     const stelle = plan.gaenge.findIndex(({ id }) => id === gang);
     return stelle < 0 ? 'var(--color-text-muted)' : `var(--color-ablauf-gang-${(stelle % GANGFARBEN) + 1})`;
@@ -241,18 +248,20 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
   const melde = (text, { fuer = plan.berechnetAm, knopf = 'verstanden', nimm = null } = {}) => setMeldung({ text, fuer, knopf, nimm });
   const sperrgrund = veraltet ? t('erstNeu') : !kalender.bereit ? t('ohneAblaeufe') : null;
 
-  /** @param {object|null} getan - Antwort aus useAblaufKalender; null: Es gilt schon ein neuerer Plan */
+  /** @param {object|null} getan - Antwort aus useAblaufKalender; null: Es gilt schon ein neuerer Plan; ohne `plan` ist nichts rückgängig zu machen */
   const meldeGetan = (getan, text) => {
-    if (getan) melde(text, { fuer: getan.plan.berechnetAm, knopf: 'zurueck' });
-    else melde(t('inzwischen'), { fuer: null });
+    if (getan?.plan) melde(text, { fuer: getan.plan.berechnetAm, knopf: 'zurueck' });
+    else melde(getan ? text : t('inzwischen'), { fuer: null });
   };
+  const dauer = useDauer({ plan, kalender, worte, melde: meldeGetan });
   const melderErfolg = (eintrag, von, getan) => {
     setBlick({ id: eintrag.id });
     meldeGetan(getan, getan && erfolgText(eintrag, von, { vorher: plan, nachher: getan.plan, bewegt: getan.bewegt }, worte));
   };
 
+  const wunschVon = (eintrag, person) => (zuZweit && person !== null && person !== (personen.get(eintrag.id) ?? person) ? kalender.wunschFuer(eintrag.id, person) : undefined);
   const verschiebe = async (eintrag, { von, person }) => {
-    const wunsch = zuZweit && person !== null && person !== (personen.get(eintrag.id) ?? person) ? kalender.wunschFuer(eintrag.id, person) : undefined;
+    const wunsch = wunschVon(eintrag, person);
     setze({ hilfe: false });
     if (von === eintrag.von) {
       if (!wunsch) return;
@@ -333,9 +342,25 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
     setze({ hilfe: false });
     melderErfolg({ id: `e|${neu.id}`, art: 'ereignis', ereignis: neu, haende: neu.personen > 0, von, bis }, von, antwort);
   };
+  const uebernimmSchritt = async ({ von, person, minuten, merken }) => {
+    schliesseBlatt();
+    if (minuten === kalender.minutenVon(offen.wen)) {
+      await verschiebe(offen, { von, person });
+      if (merken) await dauer.aendere(offen, { minuten, merken });
+      return;
+    }
+    setze({ hilfe: false });
+    await dauer.aendere(offen, { minuten, merken }, { von: von === offen.von ? null : von, wunsch: wunschVon(offen, person) });
+  };
   const uebernimmEreignis = async (neu) => {
     const alt = (plan.ereignisse || []).find(({ id }) => id === neu.id);
-    if (alt && ['minuten', 'personen', 'von', 'bis', 'unterbrechbar'].every((feld) => alt[feld] === neu[feld]) && zeileVonEreignis(plan, neu.id)) {
+    const gleich = (felder) => alt && zeileVonEreignis(plan, neu.id) && felder.every((feld) => alt[feld] === neu[feld]);
+    if (gleich(['name', 'personen', 'von', 'bis', 'unterbrechbar']) && alt.minuten !== neu.minuten) {
+      schliesseBlatt();
+      await dauer.aendere(offen, { minuten: neu.minuten });
+      return { ok: true };
+    }
+    if (gleich(['minuten', 'personen', 'von', 'bis', 'unterbrechbar'])) {
       if (alt.name !== neu.name && !kalender.benenne(neu)) return null;
       schliesseBlatt();
       return { ok: true };
@@ -494,17 +519,20 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
 
       {offen && !offen.ereignis && (
         <SchrittSheet
-          key={`${offen.id}|${offen.von}`}
+          key={[offen.id, offen.von, kalender.minutenVon(offen.wen)].join('|')}
           eintrag={offen}
           schritte={schritte.filter(gehoertDazu)}
           person={zuZweit && offen.haende ? personen.get(offen.id) : null}
           tage={zurWahl}
           bereich={bereich}
-          aenderbar={darfPlanen && istBeweglich(offen) && !sperrgrund && !hatBegonnen(offen)}
-          hinweis={darfPlanen && istBeweglich(offen) ? sperrgrund ?? (hatBegonnen(offen) ? t('schonBegonnen') : null) : null}
+          aenderbar={darfPlanen && istBeweglich(offen) && !sperrgrund && !istVorbei(offen)}
+          hinweis={darfPlanen && istBeweglich(offen) ? sperrgrund ?? (istVorbei(offen) ? tDauer('schonVorbei') : null) : null}
+          stand={istBeweglich(offen) && kalender.bereit ? dauerStand(offen, kalender.minutenVon(offen.wen), uhrLaeuft ? jetzt : null) : null}
+          berechnet={kalender.berechnet(offen.wen)}
+          darfMerken={darfMerken(offen.gericht)}
           spielraum={kalender.spielraum}
           worte={worte}
-          onUebernehmen={(neu) => { schliesseBlatt(); verschiebe(offen, neu); }}
+          onUebernehmen={uebernimmSchritt}
           onLoesen={() => loese(offen)}
           onClose={schliesseBlatt}
         />
@@ -528,6 +556,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
           onClose={schliesseBlatt}
         />
       )}
+      {dauer.fenster}
     </div>
   );
 }

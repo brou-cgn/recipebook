@@ -62,6 +62,16 @@ export function zeitFuerSektion(menu, sektionName) {
   return istZeit(beginn) ? beginn : null;
 }
 
+/**
+ * `gangZeiten`, nachdem im Ablauf ein Gang nach hinten gerückt ist (dauer.js). Einträge zu Gängen, die es gerade nicht gibt, bleiben.
+ * @param {Array<{sektionName: string, beginn: number}>} gangZeiten
+ * @param {Array<{name: string, beginn: number}>} gaenge - aus dem Plan
+ */
+export const mitZeitenAusPlan = (gangZeiten, gaenge) => gangZeiten.map((eintrag) => {
+  const gang = gaenge.find(({ name }) => schluessel(name) === schluessel(eintrag.sektionName));
+  return gang ? { ...eintrag, beginn: gang.beginn } : eintrag;
+});
+
 /** Hat jeder Gang eine Uhrzeit? Erst dann lässt sich ein Ablauf planen. */
 export const hatAlleUhrzeiten = (menu) => gaengeMitUhrzeit(menu).every((gang) => zeitFuerSektion(menu, gang.sektionName) !== null);
 

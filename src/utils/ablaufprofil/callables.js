@@ -43,6 +43,17 @@ export async function bestaetigeAblaufprofil({ recipeId, inputHash, minuten }) {
 }
 
 /**
+ * Merkt sich die Dauer einzelner Abschnitte, ohne den Ablauf zu bestätigen: Der Rest ist danach so sicher oder unsicher wie zuvor.
+ * @param {{recipeId: string, inputHash: string, minuten: Object<string, number>}} eingabe - wie bei bestaetigeAblaufprofil
+ * @returns {Promise<{profil: Object|null}>} profil mit dem Teil, der schon galt
+ */
+export async function merkeAblaufMinuten({ recipeId, inputHash, minuten }) {
+  const callable = httpsCallable(functions, 'bestaetigeAblaufprofil');
+  const ergebnis = await callable({ recipeId, inputHash, minuten, nurMerken: true });
+  return ergebnis?.data || { profil: null };
+}
+
+/**
  * Ergänzt vorhandene Abläufe um fehlende Handarbeit, Betreuung, Schneiden und Wartestufen (nur admin, Diagnose in „Ablauf prüfen“).
  * Minuten und Bestätigung bleiben. Immer nur für ausdrücklich genannte Rezepte, nie für den ganzen Bestand. Der Name der Function
  * stammt aus der Zeit, als es nur die Stufen waren.

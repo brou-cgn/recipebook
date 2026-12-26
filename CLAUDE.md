@@ -115,6 +115,7 @@ Die Nutzungszähler (`nutzungTage/{Tag}`) auch: nur Summen über alle, nie Namen
 nur über `ZAEHLER_SCHEMA` in `functions/nutzungZaehler.js` (mit Versionssprung).
 Den Plan rechnet nur `planeAblauf` (`src/utils/ablauf/`), einen fertigen ändert nur `verschieben.js`; beide gehen durch den Prüfer
 (`pruefer.js`), der weder Modell noch Suche benutzt, und jede neue Regel steht auch dort. Auswege nennt nur `findeAuswege`, und nur solche, mit denen der Plan nachgerechnet aufgeht.
+Wie lange ein Schritt an diesem Abend dauert, steht am Plan (`dauern`), nie im Profil. Das ändert nur `aendereDauer` (`dauer.js`). Geht es nicht auf, schlägt es einen späteren Gang vor; übernommen stehen Menüzeit, Plan und Hash in einem Schreibvorgang (`saveMenuAblauf`).
 Was den Plan nur angenehmer macht (Ruhe vor dem Gang, Schneiden am Stück, spät anfangen), steht in `entspannen.js`: Wünsche, nie Grenzen, und nie ein früherer Beginn. Ergeben neue Regeln spürbar bessere Pläne, steigt `REGEL_STAND` (`regeln.js`).
 Den Plan am Menü (`menus/{id}.ablauf`) baut nur `erstellePlan` (`menuePlan.js`), ohne Rezepttitel, und was jemand im Kalender ändert, schreibt nur `aenderePlan`; ändert sich sein Aufbau, steigt `PLAN_VERSION`.
 Was erledigt ist, steht neben dem Plan (`menus/{id}.ablaufHaken`, `haken.js`): Das schreibt nur `saveMenuAblaufHaken`, und ein Haken ändert den Plan nie.

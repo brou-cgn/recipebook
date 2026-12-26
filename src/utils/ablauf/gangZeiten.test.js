@@ -4,6 +4,7 @@ import {
   gaengeMitUhrzeit,
   gangVorVorgaenger,
   minutenAusUhrzeit,
+  mitZeitenAusPlan,
   setzeZeit,
   startZeiten,
   uhrzeitAusMinuten,
@@ -133,4 +134,9 @@ describe('zuSpeichern', () => {
   it('ist ohne Uhrzeiten null, dann entfällt das Feld', () => {
     expect(zuSpeichern(gaenge, [null, null, null])).toBeNull();
   });
+});
+
+it('mitZeitenAusPlan übernimmt spätere Gänge aus dem Ablauf und lässt den Rest, wie er ist', () => {
+  const zeiten = [{ sektionName: 'Vorspeise', beginn: 1170 }, { sektionName: 'Dessert', beginn: 1290 }, { sektionName: 'Käse', beginn: 1260 }];
+  expect(mitZeitenAusPlan(zeiten, [{ name: 'Vorspeise', beginn: 1170 }, { name: ' Dessert', beginn: 1300 }])).toEqual([zeiten[0], { sektionName: 'Dessert', beginn: 1300 }, zeiten[2]]);
 });

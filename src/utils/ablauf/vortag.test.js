@@ -475,6 +475,11 @@ describe('auswahlFuerVortag', () => {
     expect(zweites.id).toBe('fond');
   });
 
+  it('zählt eine eigene Dauer', () => {
+    const dauern = [{ gang: 'g1', gericht: 'suppe', abschnitt: 's1', minuten: 35 }];
+    expect(kurz(auswahlFuerVortag({ ...abend(), dauern }))[0]).toEqual(['suppe', ['s1 35', 's3 10']]);
+  });
+
   it('lässt weg, was niemand braucht', () => {
     expect(kurz(auswahlFuerVortag({ ...abend(), verlinkt: [gericht('fond', fond), gericht('dressing', [ab('d1', 'Rühren', 5, 'hand', [], 0, mit('vortag'))])] })).map(([id]) => id)).toEqual(['suppe', 'braten', 'fond']);
   });

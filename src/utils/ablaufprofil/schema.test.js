@@ -1,4 +1,4 @@
-import { minutenFuerPortionen, istUnsicher } from './schema';
+import { minutenFuerPortionen, minutenFuersRezept, istUnsicher } from './schema';
 
 describe('minutenFuerPortionen', () => {
   const haende = { minuten: 20, haende: true, geraet: 'keins' };
@@ -25,6 +25,27 @@ describe('minutenFuerPortionen', () => {
     expect(minutenFuerPortionen(haende, 0, 4)).toBe(20);
     expect(minutenFuerPortionen(haende, 'viele', 4)).toBe(20);
     expect(minutenFuerPortionen(haende, 8, undefined)).toBe(20);
+  });
+});
+
+describe('minutenFuersRezept', () => {
+  const haende = { minuten: 20, haende: true, geraet: 'keins' };
+
+  it('rechnet auf die Grundportionen zurück, was mit der Menge wächst', () => {
+    expect(minutenFuersRezept(haende, 32, 8, 4)).toBe(20);
+    expect(minutenFuersRezept({ ...haende, haende: false, geraet: 'ofen' }, 50, 8, 4)).toBe(50);
+    expect(minutenFuersRezept({ ...haende, nurGeraet: true }, 15, 8, 4)).toBe(15);
+  });
+
+  it('trifft die gewünschte Dauer so genau wie möglich und nie unter einer Minute', () => {
+    for (const portionen of [1, 2, 6, 7, 12]) {
+      for (let minuten = 1; minuten <= 60; minuten++) {
+        const abstand = (wert) => Math.abs(minutenFuerPortionen({ ...haende, minuten: wert }, portionen, 4) - minuten);
+        const wert = minutenFuersRezept(haende, minuten, portionen, 4);
+        expect(wert).toBeGreaterThanOrEqual(1);
+        for (let andere = 1; andere <= 120; andere++) expect(abstand(wert)).toBeLessThanOrEqual(abstand(andere));
+      }
+    }
   });
 });
 

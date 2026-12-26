@@ -4,7 +4,7 @@
  * keinen Plan heraus, an dem der Prüfer etwas findet.
  */
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
-import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
+import { roheGruppen, rohIstDrin, SICHERHEIT, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
 import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, istSchneiden, istVorarbeit, kommtMitAufVortag, regelnMit, stufeVon, tagVon, wartetGekuehlt } from './regeln';
 
 const ueberlappt = (a, b) => a.von < b.bis && b.von < a.bis;
@@ -14,12 +14,14 @@ const summe = (liste, wert) => liste.reduce((zahl, eintrag) => zahl + wert(eintr
 const momente = (eintraege) => eintraege.map((x) => eintraege.filter((y) => y.von <= x.von && x.von < y.bis));
 
 /**
- * @param {{gaenge: Array, verlinkt?: Array, regeln?: object, fruehestens?: number, fest?: Array, getan?: Array, heizt?: Array,
- *   ereignisse?: Array, zeilen: Array, hinweise?: Array}} plan - `fest`, `getan`, `heizt` und `ereignisse` wie bei planeAblauf
+ * @param {{gaenge: Array, verlinkt?: Array, regeln?: object, fruehestens?: number, fest?: Array, dauern?: Array, getan?: Array,
+ *   heizt?: Array, ereignisse?: Array, lockerVor?: number, zeilen: Array, hinweise?: Array}} plan - `fest`, `dauern`, `getan`,
+ *   `heizt` und `ereignisse` wie bei planeAblauf, `lockerVor` wie bei aendereAblauf
  * @returns {Array<{regel: string, gang?: string, gericht?: string, abschnitt?: string, ereignis?: string}>} Verstöße, leer = gültig
  */
-export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehestens, fest = [], getan = [], heizt = [], ereignisse = [], zeilen: alleZeilen, hinweise = [] }) {
+export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehestens, fest = [], dauern = [], getan = [], heizt = [], ereignisse = [], lockerVor: ausnahmeVor, zeilen: alleZeilen, hinweise = [] }) {
   const regeln = regelnMit(abweichend);
+  const lockerVor = ausnahmeVor ?? -Infinity;
   const verstoesse = [];
   const melde = (regel, x = {}) => verstoesse.push({ regel, gang: x.gang, gericht: x.gericht, abschnitt: x.abschnitt, ...(x.ereignis ? { ereignis: x.ereignis } : {}) });
   const ereignisZeilen = alleZeilen.filter((zeile) => zeile.art === 'ereignis');
@@ -44,6 +46,8 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     }
   }
   const gleich = (a, b) => a.gang === b.gang && a.gericht === b.gericht && a.abschnitt === b.abschnitt;
+  /** So lange dauert der Schritt: wie es jemand für diesen Abend gesetzt hat, sonst laut Profil */
+  const minutenVon = (x) => dauern.find((d) => gleich(d, x))?.minuten ?? minutenFuerPortionen(x.profil, x.gerichtDaten.portionen, x.gerichtDaten.portionenBasis);
   // --- Schon Getanes steht Zeile für Zeile da wie vorher. Alle anderen Zeilen sind neu, für sie gelten alle Regeln ---
   const wortlaut = (zeile) => JSON.stringify(zeile);
   const alteZeilen = new Set();
@@ -164,7 +168,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
   // --- Dauer, Reihenfolge, Warten, Servieren ---
   for (const x of soll) {
     const { von, bis } = x.zeile;
-    const minuten = minutenFuerPortionen(x.profil, x.gerichtDaten.portionen, x.gerichtDaten.portionenBasis);
+    const minuten = minutenVon(x);
     const unterbrochen = griffZeilen.filter((griff) => griff.unterbricht && gleich(griff.unterbricht, x)).length;
     if (!x.getan && bis - von !== minuten + unterbrochen * regeln.griffMinuten) melde('dauer', x);
     if (!x.getan && Number.isFinite(fruehestens) && von < fruehestens) melde('vorlauf', x);
@@ -180,7 +184,9 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     const ohnePuffer = gewartet - (x.wartetAb - bis);
     if (gewartet > erlaubt) {
       const sicher = x.grenze === null || gewartet <= x.grenze;
-      const zuLange = ohnePuffer > erlaubt + regeln.warteToleranzMinuten;
+      // Dauert davor etwas länger als geplant, wartet schon Begonnenes notfalls bis an die Grenze für Ungekühltes, mit Hinweis.
+      const hoechstens = x.zeile.von < lockerVor ? Math.max(erlaubt, Math.min(x.grenze ?? SICHERHEIT.UNGEKUEHLT, SICHERHEIT.UNGEKUEHLT)) : erlaubt;
+      const zuLange = ohnePuffer > hoechstens + regeln.warteToleranzMinuten;
       if (zuLange || !sicher || (ohnePuffer > erlaubt && !gemeldet('warten', x))) melde('warten', x);
     } else if (!stufeVon(x.profil) && ohnePuffer > x.profil.wartetHoechstens && !gemeldet('kalt_stellen', x)) melde('warten', x);
     if (stufeVon(x.profil)) pruefeStufe(x, gewartet, ohnePuffer);
@@ -230,7 +236,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
 
   // --- Griffe: genau die nötigen, genau am Anfang und am Ende ---
   const griffName = (x, wann) => (bindet(x) || !(regeln.griffMinuten > 0) ? null : x.profil[wann === 'start' ? 'griffStart' : 'griffEnde'] || GRIFF_VORGABE[x.profil.geraet][wann]);
-  const hatEnde = (x) => Boolean(griffName(x, 'ende')) && (!griffName(x, 'start') || x.profil.minuten >= 2 * regeln.griffMinuten);
+  const hatEnde = (x) => Boolean(griffName(x, 'ende')) && (!griffName(x, 'start') || minutenVon(x) >= 2 * regeln.griffMinuten);
   const mitVorigemGriff = (x) => vorige(x).length > 0 && vorige(x).every((y) =>
     ['ofen', 'herd', 'grill', 'pizzaofen'].includes(y.profil.geraet) && darfWarten(y) <= EIN_GRIFF_BIS_MINUTEN && hatEnde(y));
   for (const x of soll) {
@@ -259,7 +265,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
   const eigenes = ereignisse.flatMap(({ id, minuten, personen = 1, von = null, unterbrechbar }) => (
     Array(personen).fill({ ...ereignisZeilen.find((zeile) => zeile.ereignis === id), minuten, unterbrechbar, selbstGelegt: von !== null })));
   const arbeiten = [
-    ...beschaeftigt.filter(bindet).map((x) => ({ ...x.zeile, minuten: minutenFuerPortionen(x.profil, x.gerichtDaten.portionen, x.gerichtDaten.portionenBasis), unterbrechbar: x.profil.haende })),
+    ...beschaeftigt.filter(bindet).map((x) => ({ ...x.zeile, minuten: minutenVon(x), unterbrechbar: x.profil.haende })),
     ...eigenes,
   ];
   const selbeArbeit = (a, b) => gleich(a, b) && a.ereignis === b.ereignis;

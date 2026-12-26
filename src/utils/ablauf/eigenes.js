@@ -3,6 +3,7 @@
  * Plan am Menü (`menus/{id}.ablauf`, menuePlan.js) und überlebt jedes neue Berechnen:
  *
  *   fest        [{ gang, gericht, abschnitt, von }]  Schritte, die auf einer Uhrzeit liegen
+ *   dauern      [{ gang, gericht, abschnitt, minuten }]  Schritte, die diesmal so lange dauern statt wie im Profil
  *   ereignisse  [{ id, name, minuten, personen, von, bis, unterbrechbar }]  Tisch decken, Bescherung … `von` null: Der
  *               Planer sucht eine Lücke, bis `bis` ist es dann vorbei. Auch die, für die gerade kein Platz ist: Sie stehen
  *               dann in keiner Zeile des Plans, sind aber nicht weg
@@ -10,6 +11,7 @@
  *               die höhere Zahl ist der jüngere Wunsch
  *   vortag      [Rezept-ID]  was am Vortag vorbereitet wird, soweit es sich hält (vortag.js)
  */
+import { minutenFuerPortionen } from '../ablaufprofil/schema';
 import { schluessel } from './schluessel';
 import { zeilenVomVortag } from './vortag';
 
@@ -21,6 +23,7 @@ const liste = (wert) => (Array.isArray(wert) ? wert : []);
 export function liesEigenes(ablauf) {
   return {
     fest: liste(ablauf?.fest).filter((x) => x?.gericht && x.abschnitt && Number.isFinite(x.von)),
+    dauern: liste(ablauf?.dauern).filter((x) => x?.gericht && x.abschnitt && Number.isInteger(x.minuten) && x.minuten >= 1 && x.minuten <= MINUTEN_HOECHSTENS),
     ereignisse: liste(ablauf?.ereignisse)
       .filter((x) => x?.id && x.minuten > 0 && x.minuten <= MINUTEN_HOECHSTENS)
       .map(({ id, name, minuten, personen, von, bis, unterbrechbar }) => ({
@@ -70,21 +73,22 @@ const gleicherName = (a, b) => String(a ?? '').trim().toLowerCase() === String(b
 const kurztext = (abschnitt) => abschnitt?.kurz?.de ?? null;
 
 /**
- * Nimmt feste Uhrzeiten und Wünsche in einen neu berechneten Plan mit. Die Kennung eines Gangs ist nur seine Stelle im
+ * Nimmt feste Uhrzeiten, eigene Dauern und Wünsche in einen neu berechneten Plan mit. Die Kennung eines Gangs ist nur seine Stelle im
  * Menü; wer Gänge umsortiert, soll seine Uhrzeiten behalten. Zugeordnet wird deshalb über den Namen des Gangs, sonst über
  * das Gericht. Heißt ein Abschnitt inzwischen anders, ist es nach einer neuen Schätzung vielleicht ein anderer Schritt:
- * Dann gilt seine Uhrzeit nicht mehr.
+ * Dann gelten seine Uhrzeit und seine Dauer nicht mehr. Kommen mehr Gäste, wächst eine eigene Dauer mit wie jede andere.
  * @param {object|null} vorher - bisheriger Plan am Menü
  * @param {Array} gaenge - gaengeDesMenues
  * @param {Map<string, {abschnitte: Array}>} profile
- * @param {{vortag?: string[], weg?: string[]}} [auswahl] - `vortag`: neue Auswahl für den Vortag, sonst gilt die bisherige;
- *   `weg`: Rezepte, die nicht mehr dorthin sollen oder dort nicht fertig geworden sind. Ihre Uhrzeiten vom Vortag gelten nicht mehr
- * @returns {{fest: Array, ereignisse: Array, wer: object, vortag: string[], amVortag: Array, verloren: Array}} `amVortag`: Zeilen
- *   der Schritte, die im bisherigen Plan am Vortag liegen; `verloren`: feste Uhrzeiten von Schritten, die es im Menü noch gibt,
- *   die aber anders heißen
+ * @param {{verlinkt?: Array, vortag?: string[], weg?: string[]}} [auswahl] - `verlinkt`: verlinkteRezepte; `vortag`: neue Auswahl
+ *   für den Vortag, sonst gilt die bisherige; `weg`: Rezepte, die nicht mehr dorthin sollen oder dort nicht fertig geworden sind.
+ *   Ihre Uhrzeiten vom Vortag gelten nicht mehr
+ * @returns {{fest: Array, dauern: Array, ereignisse: Array, wer: object, vortag: string[], amVortag: Array, verloren: Array}}
+ *   `amVortag`: Zeilen der Schritte, die im bisherigen Plan am Vortag liegen; `verloren`: feste Uhrzeiten (`von`) und Dauern
+ *   (`minuten`) von Schritten, die es im Menü noch gibt, die aber anders heißen
  */
-export function nimmMit(vorher, gaenge, profile, { vortag, weg = [] } = {}) {
-  const { fest, ereignisse, wer, vortag: bisherVortag } = liesEigenes(vorher);
+export function nimmMit(vorher, gaenge, profile, { verlinkt = [], vortag, weg = [] } = {}) {
+  const { fest, dauern, ereignisse, wer, vortag: bisherVortag } = liesEigenes(vorher);
   const namen = new Map(liste(vorher?.gaenge).map((gang) => [gang.id, gang.name]));
   const neuerGang = ({ gang, gericht }) => {
     const mitGericht = gaenge.filter((x) => x.gerichte.some(({ rezept }) => rezept.id === gericht));
@@ -92,17 +96,23 @@ export function nimmMit(vorher, gaenge, profile, { vortag, weg = [] } = {}) {
     return (mitGericht.find((x) => gleicherName(x.name, namen.get(gang))) ?? mitGericht[0])?.id;
   };
   const alterText = ({ gericht, abschnitt }) => kurztext(vorher.rezepte?.[gericht]?.abschnitte?.[abschnitt]);
-  const neuerText = ({ gericht, abschnitt }) => kurztext(profile.get(gericht)?.abschnitte.find(({ id }) => id === abschnitt));
+  const imProfil = ({ gericht, abschnitt }) => profile.get(gericht)?.abschnitte.find(({ id }) => id === abschnitt);
+  const neuerText = (x) => kurztext(imProfil(x));
   const gleicherSchritt = (x) => alterText(x) !== null && alterText(x) === neuerText(x);
-  const mitgenommen = [];
+  const portionen = new Map([...gaenge.flatMap(({ gerichte }) => gerichte), ...verlinkt].filter(({ rezept }) => rezept).map((x) => [x.rezept.id, x.portionen]));
   const verloren = [];
-  for (const x of fest) {
+  /** Nimmt mit, was zu einem Schritt gehört. Steht das Gericht nicht mehr im Menü, fällt es still weg. */
+  const mitSchritt = (eintraege, neu) => eintraege.flatMap((x) => {
     const gang = neuerGang(x);
-    if (gang === undefined || !profile.has(x.gericht)) continue; // Das Gericht steht nicht mehr im Menü
-    if (x.von < 0 && weg.includes(x.gericht)) continue;
-    if (gleicherSchritt(x)) mitgenommen.push({ gang, gericht: x.gericht, abschnitt: x.abschnitt, von: x.von });
-    else verloren.push(x);
-  }
+    if (gang === undefined || !profile.has(x.gericht)) return [];
+    if (gleicherSchritt(x)) return [{ gang, gericht: x.gericht, abschnitt: x.abschnitt, ...neu(x) }];
+    verloren.push(x);
+    return [];
+  });
+  const mitgenommen = mitSchritt(fest.filter((x) => x.von >= 0 || !weg.includes(x.gericht)), ({ von }) => ({ von }));
+  const eigeneDauern = mitSchritt(dauern, (x) => ({
+    minuten: minutenFuerPortionen({ ...imProfil(x), minuten: x.minuten }, portionen.get(x.gericht), vorher.rezepte[x.gericht].portionen),
+  }));
   const amVortag = zeilenVomVortag(liste(vorher?.zeilen))
     .filter((zeile) => neuerGang(zeile) !== undefined && gleicherSchritt(zeile) && !weg.includes(zeile.gericht))
     .map((zeile) => ({ ...zeile, gang: neuerGang(zeile) }));
@@ -114,6 +124,6 @@ export function nimmMit(vorher, gaenge, profile, { vortag, weg = [] } = {}) {
     return gang === undefined ? [] : [[schluessel({ gang, gericht, abschnitt }), { person, wunsch }]];
   });
   return {
-    fest: mitgenommen, ereignisse, wer: Object.fromEntries(wuensche), vortag: (vortag ?? bisherVortag).filter((id) => profile.has(id)), amVortag, verloren,
+    fest: mitgenommen, dauern: eigeneDauern, ereignisse, wer: Object.fromEntries(wuensche), vortag: (vortag ?? bisherVortag).filter((id) => profile.has(id)), amVortag, verloren,
   };
 }

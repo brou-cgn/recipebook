@@ -876,6 +876,51 @@ test('bestaetigeAblaufprofil: ohne Änderung bleibt „rezept“, eine zweite Be
   assert.deepEqual(store.ablaufprofile.rotkohl.autor.abschnitte.map((a) => a.minuten), [25, 60, 8]);
 });
 
+test('bestaetigeAblaufprofil mit nurMerken: ändert nur diese Minuten und bestätigt nichts', async () => {
+  const ki = structuredClone(await mitSchaetzung());
+  const hash = ablaufInputHash(ROTKOHL);
+  const merke = (minuten, uid = 'edit-1') => bestaetige(uid, {recipeId: 'rotkohl', inputHash: hash, minuten, nurMerken: true});
+
+  // Eine Schätzung bleibt eine Schätzung
+  const erstes = await merke({a1: 20});
+  const erwartet = ki.abschnitte.map((a) => (a.id === 'a1' ? {...a, minuten: 20, quelle: 'geschaetzt'} : a));
+  assert.deepEqual(writes.map(({path, data, update}) => [path, data, update]), [['ablaufprofile/rotkohl', {'ki.abschnitte': erwartet}, true]]);
+  assert.deepEqual(erstes, {profil: {teil: 'ki', ...ki, abschnitte: erwartet}});
+  assert.equal(fetchCalls.length, 0);
+  assert.deepEqual(quota, {});
+
+  // Eine Bestätigung behält, wer sie wann gegeben hat
+  await bestaetige('edit-1', {recipeId: 'rotkohl', inputHash: hash, minuten: {a3: 8}});
+  const autor = structuredClone(store.ablaufprofile.rotkohl.autor);
+  writes = [];
+  const zweites = await merke({a1: 25}, 'admin-1');
+  assert.deepEqual(writes.map(({data}) => Object.keys(data)), [['autor.abschnitte']]);
+  assert.deepEqual(zweites.profil, {teil: 'autor', ...autor, abschnitte: autor.abschnitte.map((a) => (a.id === 'a1' ? {...a, minuten: 25} : a))});
+
+  // Hat inzwischen jemand den Ablauf geändert oder gelöscht, gewinnt das
+  for (const [code, erwarteter] of [[9, 'failed-precondition'], [5, 'failed-precondition'], [14, 14]]) {
+    updateFehler = code;
+    await assert.rejects(() => merke({a1: 30}), (e) => e.code === erwarteter, String(code));
+  }
+});
+
+test('bestaetigeAblaufprofil mit nurMerken: dieselben Prüfungen, und Nachgetragenes bleibt als neu markiert', async () => {
+  await mitSchaetzung();
+  const hash = ablaufInputHash(ROTKOHL);
+  const merke = (uid, minuten, inputHash = hash) => bestaetige(uid, {recipeId: 'rotkohl', inputHash, minuten, nurMerken: true});
+  for (const uid of ['read-1', 'edit-2', 'mod-1']) {
+    await assert.rejects(() => merke(uid, {a1: 20}), (e) => e.code === 'permission-denied', uid);
+  }
+  await assert.rejects(() => merke('edit-1', {a2: 39}), (e) => e.code === 'invalid-argument' && e.details?.fehler === 'zeit_fehlt');
+  await assert.rejects(() => merke('edit-1', {a9: 5}), (e) => e.code === 'invalid-argument');
+  await assert.rejects(() => merke('edit-1', {a1: 5}, 'alt'), (e) => e.code === 'failed-precondition');
+  assert.deepEqual(writes, []);
+
+  store.ablaufprofile.rotkohl.ki.abschnitte[0].neu = true;
+  const {profil} = await merke('edit-1', {a1: 18});
+  assert.deepEqual([profil.abschnitte[0].minuten, profil.abschnitte[0].neu], [18, true]);
+});
+
 test('bestaetigeAblaufprofil: Admins bestätigen auch fremde Rezepte', async () => {
   await mitSchaetzung('privat', 'admin-1');
   const hash = ablaufInputHash(store.recipes.privat);

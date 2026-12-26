@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fuerPlanung } from '../utils/ablaufprofil/bereinigen';
-import { schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
-import { nummerierteSchritte } from '../utils/ablaufprofil/hash';
+import { merkeAblaufMinuten, schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
+import { ablaufInputHash, nummerierteSchritte, portionenBasis } from '../utils/ablaufprofil/hash';
 import { ladeGeltendeProfile } from '../utils/ablaufprofil/laden';
+import { minutenFuerPortionen } from '../utils/ablaufprofil/schema';
 import { ereignisseFuerPlaner, haltVergangenes, nimmMit } from '../utils/ablauf/eigenes';
+import { mitZeitenAusPlan } from '../utils/ablauf/gangZeiten';
 import {
   aenderePlan,
   bauePlanEingabe,
@@ -51,8 +53,9 @@ const alsMap = (profile) => new Map(Object.entries(profile || {})
  * @param {Array<Object>} parameter.recipes
  * @param {boolean} parameter.darfPlanen - wer die Uhrzeiten ändern darf
  * @param {boolean} parameter.offenAnsicht - ist die Ansicht „Ablauf“ offen? Erst dann werden die Profile verglichen
+ * @param {function(Array): void} [parameter.onGangZeiten] - im Ablauf ist ein Gang nach hinten gerückt; gespeichert ist es schon
  */
-export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht }) {
+export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht, onGangZeiten }) {
   const [lokal, setLokal] = useState(null);
   const [arbeit, setArbeit] = useState(null); // { art: 'laden'|'schaetzen'|'rechnen', fertig?, gesamt? }
   const [offen, setOffen] = useState(null); // [{ rezept, grund }]
@@ -64,6 +67,7 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
   // Seit dem Öffnen der Ansicht hier gerechnet: Dessen Profile sind gerade gelesen und passen
   const frischRef = useRef(null);
   const profileRef = useRef(null); // { stand: profilHash, profile }, zuletzt gelesen
+  const lesenRef = useRef(null); // { plan, recipes, ergebnis }: Beim Öffnen fragen Prüfung und Kalender gleichzeitig, gelesen wird einmal
   const beschaeftigtRef = useRef(false);
   const aktivRef = useRef(true);
   useEffect(() => {
@@ -89,6 +93,25 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
   // Bis die Rezepte geladen sind, lässt sich nichts sagen. Wer nicht planen darf, liest vielleicht nicht jedes Rezept
   // des Menüs; dann bleibt es bei „unbekannt“, statt fälschlich „veraltet“ zu melden.
   useEffect(() => { if (!offenAnsicht) frischRef.current = null; }, [offenAnsicht]);
+  /** Liest die Profile der Rezepte im Plan. @returns {Promise<string>} ihr profilHash */
+  const leseProfile = useCallback(async () => {
+    const lese = async () => {
+      const ids = Object.keys(plan.rezepte);
+      const nachId = new Map(recipes.map((rezept) => [rezept.id, rezept]));
+      const profile = await ladeGeltendeProfile(ids.map((id) => nachId.get(id)).filter(Boolean));
+      return { stand: await profilHash(ids, profile), profile };
+    };
+    const laeuft = lesenRef.current;
+    const meins = laeuft?.plan === plan && laeuft.recipes === recipes ? laeuft : { plan, recipes, ergebnis: lese() };
+    lesenRef.current = meins;
+    try {
+      profileRef.current = await meins.ergebnis;
+    } finally {
+      if (lesenRef.current === meins) lesenRef.current = null;
+    }
+    return profileRef.current.stand;
+  }, [plan, recipes]);
+
   const vergleichbar = Boolean(plan) && recipes?.length > 0 && (darfPlanen || !rezepteUnvollstaendig(menu, recipes));
   const [versuch, setVersuch] = useState(0);
   useEffect(() => {
@@ -102,14 +125,7 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
       try {
         let passt = plan.inputHash === await menueAblaufHash(menu, recipes);
         if (abgebrochen) return; // schon wieder geschlossen oder geändert: nichts mehr lesen
-        if (passt && offenAnsicht && darfPlanen && plan.berechnetAm !== frischRef.current) {
-          const ids = Object.keys(plan.rezepte);
-          const nachId = new Map(recipes.map((rezept) => [rezept.id, rezept]));
-          const profile = await ladeGeltendeProfile(ids.map((id) => nachId.get(id)).filter(Boolean));
-          const stand = await profilHash(ids, profile);
-          profileRef.current = { stand, profile };
-          passt = plan.profilHash === stand;
-        }
+        if (passt && offenAnsicht && darfPlanen && plan.berechnetAm !== frischRef.current) passt = plan.profilHash === await leseProfile();
         if (!abgebrochen) setVeraltet(!passt);
       } catch {
         if (abgebrochen) return;
@@ -121,7 +137,7 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
       abgebrochen = true;
       clearTimeout(erneut);
     };
-  }, [vergleichbar, plan, menu, recipes, offenAnsicht, darfPlanen, versuch]);
+  }, [vergleichbar, plan, menu, recipes, offenAnsicht, darfPlanen, versuch, leseProfile]);
 
   const ausfuehren = useCallback(async (aufgabe) => {
     if (!darfPlanen || beschaeftigtRef.current) return;
@@ -136,13 +152,13 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
   }, [darfPlanen]);
 
   /** Zeigt und speichert einen neuen Stand. Wartet nicht auf den Server: Ohne Netz bliebe das hängen, bis es wieder da ist. */
-  const setzePlan = useCallback((menuId, neu) => {
+  const setzePlan = useCallback((menuId, neu, gangZeiten) => {
     planRef.current = neu;
     if (aktivRef.current) {
       frischRef.current = neu.berechnetAm;
       setLokal(neu);
     }
-    saveMenuAblauf(menuId, neu).catch((error) => {
+    saveMenuAblauf(menuId, neu, gangZeiten).catch((error) => {
       console.error('Error saving cooking plan:', error);
       if (aktivRef.current) setFehler('speichern');
     });
@@ -166,10 +182,11 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
     const rechneAb = async (bisher) => {
       // Auch aus einem Plan, den diese App-Version nicht anzeigen kann: Eigene Ereignisse sollen nie verloren gehen
       const vorher = bisher ?? menue.ablauf ?? null;
-      const eigenes = nimmMit(vorher, gaenge, profile, auswahl);
+      const eigenes = nimmMit(vorher, gaenge, profile, { verlinkt, ...auswahl });
       const alles = {
         ...bauePlanEingabe({ gaenge, verlinkt, profile, personen: anzahl }),
         fest: eigenes.fest,
+        dauern: eigenes.dauern,
         ereignisse: ereignisseFuerPlaner(haltVergangenes(eigenes.ereignisse, bisher, jetzt), anzahl),
       };
       // Wer am Vortag neu anfängt, hat dort noch nichts getan. Am Tag selbst bleibt fertig, was am Vortag dran war
@@ -276,38 +293,83 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
    */
   const ladeEingabe = useCallback(async () => {
     if (!plan) return null;
-    if (profileRef.current?.stand !== plan.profilHash) {
-      const { profile } = await laden(menu);
-      profileRef.current = { stand: await profilHash(Object.keys(plan.rezepte), profile), profile };
-      if (profileRef.current.stand !== plan.profilHash) return null;
-    }
+    if (profileRef.current?.stand !== plan.profilHash && await leseProfile() !== plan.profilHash) return null;
     const gaenge = gaengeDesMenues(menu, recipes);
     // Was beim Planen keinen Ablauf hatte, fehlt im Plan, auch wenn es ihn inzwischen gibt
     const profile = new Map([...profileRef.current.profile].filter(([id]) => plan.rezepte[id]));
     return bauePlanEingabe({ gaenge, verlinkt: verlinkteRezepte(gaenge, recipes), profile, personen: plan.personen });
-  }, [laden, menu, recipes, plan]);
+  }, [leseProfile, menu, recipes, plan]);
 
   /** Was sich je Rezept am Vortag vorbereiten lässt. @returns {Promise<Array<object>>} siehe auswahlFuerVortag (vortag.js) */
   const ladeVortagAuswahl = useCallback(async () => {
     const { profile } = (veraltet === false && profileRef.current) || await laden(menu);
     const gaenge = gaengeDesMenues(menu, recipes);
-    return auswahlFuerVortag(bauePlanEingabe({ gaenge, verlinkt: verlinkteRezepte(gaenge, recipes), profile }));
-  }, [laden, menu, recipes, veraltet]);
+    return auswahlFuerVortag({ ...bauePlanEingabe({ gaenge, verlinkt: verlinkteRezepte(gaenge, recipes), profile }), dauern: plan?.dauern });
+  }, [laden, menu, plan, recipes, veraltet]);
+
+  /** `inputHash` für den Plan, wenn seine Gänge zu diesen Uhrzeiten kommen. @param {Array<object>} gaenge - des Plans */
+  const hashMitGaengen = useCallback(
+    (gaenge) => menueAblaufHash({ ...menu, gangZeiten: mitZeitenAusPlan(menu.gangZeiten, gaenge) }, recipes),
+    [menu, recipes],
+  );
 
   /**
-   * Übernimmt eine Änderung aus dem Kalender.
+   * Übernimmt eine Änderung von Hand. Kommt ein Gang später, gilt das auch für seine Uhrzeit am Menü.
    * @param {object} teile - siehe aenderePlan
    * @returns {object|null} der neue Plan; null, wenn es inzwischen einen neueren gibt als den, zu dem die Änderung gehört
    */
   const uebernimm = useCallback((teile) => {
     if (planRef.current?.berechnetAm !== plan.berechnetAm) return null;
     const neu = aenderePlan(plan, teile);
+    const verlegt = neu.gaenge.some(({ beginn }, i) => beginn !== plan.gaenge[i].beginn);
+    const gangZeiten = verlegt ? mitZeitenAusPlan(menu.gangZeiten, neu.gaenge) : undefined;
     setFehler(null);
-    setzePlan(menu.id, neu);
+    setzePlan(menu.id, neu, gangZeiten);
+    if (gangZeiten) onGangZeiten?.(gangZeiten);
     return neu;
-  }, [menu.id, plan, setzePlan]);
+  }, [menu.gangZeiten, menu.id, onGangZeiten, plan, setzePlan]);
+
+  /**
+   * Schreibt die Dauer eines Schritts ins Ablaufprofil des Rezepts, für seine Grundportionen. Der Plan gilt weiter, soweit sich
+   * am Profil sonst nichts geändert hat; hat das inzwischen jemand anders, bleibt er ehrlich „veraltet“.
+   * @param {{gericht: string, abschnitt: string}} wen
+   * @param {number} minuten - für die Grundportionen
+   * @returns {Promise<void>} schlägt fehl mit dem Fehler der Cloud Function
+   */
+  const merkeFuersRezept = useCallback(async ({ gericht, abschnitt }, minuten) => {
+    const rezept = recipes.find(({ id }) => id === gericht);
+    const antwort = await merkeAblaufMinuten({ recipeId: gericht, inputHash: await ablaufInputHash(rezept), minuten: { [abschnitt]: minuten } });
+    const jetziger = planRef.current;
+    const { stand, profile } = profileRef.current ?? {};
+    const neues = alsMap({ [gericht]: antwort.profil }).get(gericht);
+    const giltWeiter = async () => {
+      // Steht das Gericht in zwei Gängen, dauert es auch im anderen anders: Das muss erst gerechnet werden
+      if (!neues || stand !== jetziger.profilHash || jetziger.gaenge.filter(({ gerichte }) => gerichte.includes(gericht)).length > 1) return false;
+      const alt = profile.get(gericht);
+      const nurDieseZeit = new Map(profile).set(gericht, { ...alt, abschnitte: alt.abschnitte.map((x) => (x.id === abschnitt ? { ...x, minuten } : x)) });
+      const nachher = new Map(profile).set(gericht, neues);
+      const ids = Object.keys(jetziger.rezepte);
+      const [erwartet, neuerStand] = await Promise.all([profilHash(ids, nurDieseZeit), profilHash(ids, nachher)]);
+      if (erwartet !== neuerStand || planRef.current !== jetziger) return false;
+      profileRef.current = { stand: neuerStand, profile: nachher };
+      const { portionen, abschnitte } = jetziger.rezepte[gericht];
+      const imProfil = neues.abschnitte.find(({ id }) => id === abschnitt);
+      // Kommt aus dem Rezept jetzt dieselbe Dauer heraus, ist es keine eigene mehr
+      const eigene = (x) => x.gericht !== gericht || x.abschnitt !== abschnitt || x.minuten !== minutenFuerPortionen(imProfil, portionen, portionenBasis(rezept));
+      setzePlan(menu.id, aenderePlan(jetziger, {
+        geloest: jetziger.geloest ?? [],
+        profilHash: neuerStand,
+        dauern: (jetziger.dauern ?? []).filter(eigene),
+        rezepte: { ...jetziger.rezepte, [gericht]: { ...jetziger.rezepte[gericht], abschnitte: { ...abschnitte, [abschnitt]: { ...abschnitte[abschnitt], minuten } } } },
+      }));
+      return true;
+    };
+    if (await giltWeiter() || !aktivRef.current) return;
+    frischRef.current = null;
+    setVersuch((bisher) => bisher + 1); // vergleicht neu und meldet „veraltet“
+  }, [menu.id, recipes, setzePlan]);
 
   const schaetzbar = useMemo(() => (offen || []).filter(({ grund }) => !AUSSICHTSLOS.includes(grund)).length, [offen]);
 
-  return { plan, personen, vortag, veraltet, arbeit, offen, schaetzbar, fehler, planen, schaetzen, ladeEingabe, ladeVortagAuswahl, uebernimm };
+  return { plan, personen, vortag, veraltet, arbeit, offen, schaetzbar, fehler, planen, schaetzen, ladeEingabe, ladeVortagAuswahl, uebernimm, hashMitGaengen, merkeFuersRezept };
 }

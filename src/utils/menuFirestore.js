@@ -201,13 +201,15 @@ export const saveMenuGangZeiten = async (menuId, gangZeiten) => {
 
 /**
  * Ablauf des Abends als Momentaufnahme speichern (Abendplaner Paket 10, Aufbau: erstellePlan in
- * src/utils/ablauf/menuePlan.js). Schreibt nur das Feld `ablauf`, sonst wie saveMenuGangZeiten.
+ * src/utils/ablauf/menuePlan.js). Schreibt nur das Feld `ablauf`, sonst wie saveMenuGangZeiten. Rückt dabei ein Gang nach
+ * hinten, steht seine Uhrzeit im selben Schreibvorgang: Einzeln gälte der Plan dazwischen als veraltet.
  * @param {string} menuId
  * @param {Object} ablauf
+ * @param {Array<{sektionName: string, beginn: number}>} [gangZeiten]
  * @returns {Promise<void>}
  */
-export const saveMenuAblauf = async (menuId, ablauf) => {
-  await updateDoc(doc(db, 'menus', menuId), { ablauf });
+export const saveMenuAblauf = async (menuId, ablauf, gangZeiten) => {
+  await updateDoc(doc(db, 'menus', menuId), { ablauf, ...(gangZeiten ? { gangZeiten } : {}) });
 };
 
 /**

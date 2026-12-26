@@ -20,7 +20,7 @@ jest.mock('../utils/customLists', () => ({
   getEffectiveIcon: () => '',
   getDarkModePreference: () => false,
 }));
-jest.mock('../utils/userManagement', () => ({ canEditMenu: jest.fn(), canDeleteMenu: () => false, canEditRecipes: jest.fn() }));
+jest.mock('../utils/userManagement', () => ({ canEditMenu: jest.fn(), canDeleteMenu: () => false, canEditRecipes: jest.fn(), canDirectlyEditRecipe: jest.fn() }));
 jest.mock('../utils/menuFirestore', () => ({
   getSharedMenuWeine: () => Promise.resolve({ event: [], menue: [] }),
   saveMenuWeinbegleitung: jest.fn(),
@@ -114,7 +114,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(within(fenster()).getByText('Kochen bis zum ersten Gang')).toBeInTheDocument();
       expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
       expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
-      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 6, personen: 1, vortag: [], rechenTage: { '2026-12-22': 1 } }));
+      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 7, personen: 1, vortag: [], rechenTage: { '2026-12-22': 1 } }), undefined);
     });
 
     it('ist die Vorarbeit eine Stunde vor dem ersten Gang getan, steht das über dem Plan', async () => {
@@ -516,7 +516,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(auswahl().getByText('Zusammen 20 Min. Arbeit am Vortag.')).toBeInTheDocument();
       await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
       await waitFor(() => expect(amVortag(gespeichert())).toEqual(['a1', 'a2']));
-      expect(gespeichert()).toMatchObject({ version: 6, vortag: ['a'] });
+      expect(gespeichert()).toMatchObject({ version: 7, vortag: ['a'] });
       expect(screen.queryByRole('dialog', { name: 'Am Vortag vorbereiten' })).not.toBeInTheDocument();
       expect(ueberschriften()).toContain('Freitag, 8. Januar');
       expect(knopf('Am Vortag: 1 Rezept')).toBeInTheDocument();
@@ -644,7 +644,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(within(fenster()).getByText('Was am Vortag geplant war, gilt als fertig. Fehlt etwas, tippe oben auf „Vortag erledigt?“.')).toBeInTheDocument();
       expect(within(fenster()).getByRole('region', { name: 'Als Nächstes' })).toHaveTextContent('Reh würzen');
       // Der Vortag steht zugeklappt da, sonst müsste man daran vorbei
-      expect(within(fenster()).getAllByRole('button', { expanded: false })).toHaveLength(1);
+      expect(within(fenster()).getAllByRole('button', { expanded: false }).filter((x) => !/Dauer ändern$/.test(x.getAttribute('aria-label')))).toHaveLength(1);
       expect(screen.queryByRole('button', { name: /Ab jetzt neu berechnen/ })).not.toBeInTheDocument();
       await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
       await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());

@@ -23,11 +23,12 @@ import { schluessel } from './schluessel';
  * Zeilen der Art `ereignis`, dazu `fest`, `ereignisse` und `wer` (eigenes.js), `geloest` und `gang` je Rezept. Version 4:
  * `vortag` (eigenes.js). Eine ältere App wüsste davon nichts und plante alles wieder auf den Tag des Essens. Version 5:
  * `regelStand` und der Hinweis `schneiden`. Version 6: `schritte` je Abschnitt, die Nummern der Rezeptschritte für den Weg in den
- * Kochmodus (kochmodusZiel.js). In einem älteren Plan, auch in einem, den aenderePlan übernommen hat, fehlen sie.
+ * Kochmodus (kochmodusZiel.js). In einem älteren Plan, auch in einem, den aenderePlan übernommen hat, fehlen sie. Version 7:
+ * `dauern` (eigenes.js) und `lockerVor` (aendern.js); eine ältere App rechnete den Schritt wieder so lang wie im Profil.
  */
-export const PLAN_VERSION = 6;
+export const PLAN_VERSION = 7;
 /** Diese Aufbauten zeigt die App an; ein Plan mit anderer Version wird neu gerechnet. */
-const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, PLAN_VERSION];
+const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, 6, PLAN_VERSION];
 /** Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung. */
 const HASH_KENNUNG = 'menueablauf-v1';
 /** Der Nachtlauf zählt sieben Tage zurück (functions/nutzungZaehler.js); älter braucht `rechenTage` nichts. */
@@ -228,7 +229,8 @@ const fuerFirestore = (plan) => JSON.parse(JSON.stringify(plan));
 /**
  * Momentaufnahme für `menus/{id}.ablauf`.
  * @param {object} parameter
- * @param {{ok: true, zeilen: Array, hinweise: Array, zuSpaet?: boolean, fest?: Array, geloest?: Array}} parameter.ergebnis - von planeAbend
+ * @param {{ok: true, zeilen: Array, hinweise: Array, zuSpaet?: boolean, fest?: Array, dauern?: Array, geloest?: Array,
+ *   geloesteDauern?: Array}} parameter.ergebnis - von planeAbend
  * @param {object} parameter.eingabe - bauePlanEingabe
  * @param {Array} parameter.gaenge - gaengeDesMenues
  * @param {Map<string, {teil: string, abschnitte: Array}>} parameter.profile
@@ -269,28 +271,31 @@ export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, pr
     zeilen: ergebnis.zeilen.map(kompakteZeile),
     hinweise: ergebnis.hinweise,
     fest: ergebnis.fest ?? [],
+    dauern: ergebnis.dauern ?? [],
     ereignisse: eigenes.ereignisse ?? [],
     wer: eigenes.wer ?? {},
     vortag: eigenes.vortag ?? [],
-    geloest: geloesteUhrzeiten(ergebnis, eingabe, eigenes, profile, vorher),
+    geloest: geloesteAngaben(ergebnis, eingabe, eigenes, profile, vorher),
   };
   return fuerFirestore(plan);
 }
 
-/** Welche festen Uhrzeiten nach dem Rechnen nicht mehr gelten, mit dem Text des Schritts von damals */
-function geloesteUhrzeiten({ geloest = [] }, { fest = [] }, { verloren = [] }, profile, vorher) {
+/** Welche festen Uhrzeiten (`von`) und Dauern (`minuten`) nach dem Rechnen nicht mehr gelten, mit dem Text des Schritts von damals */
+function geloesteAngaben({ geloest = [], geloesteDauern = [] }, { fest = [] }, { verloren = [] }, profile, vorher) {
   const schritte = geloest.filter((wen) => !wen.ereignis);
   const ohnePlatz = fest.filter((x) => schritte.some((wen) => schluessel(wen) === schluessel(x)));
   const kurz = ({ gericht, abschnitt }) => vorher?.rezepte?.[gericht]?.abschnitte?.[abschnitt]?.kurz
     ?? profile.get(gericht)?.abschnitte.find(({ id }) => id === abschnitt)?.kurz;
-  return [...ohnePlatz, ...verloren].map((x) => ({ kurz: abschnittFelder({ kurz: kurz(x) }).kurz, von: x.von }));
+  return [...ohnePlatz, ...geloesteDauern, ...verloren]
+    .map(({ von, minuten, ...x }) => ({ kurz: abschnittFelder({ kurz: kurz(x) }).kurz, ...(minuten === undefined ? { von } : { minuten }) }));
 }
 
 /**
- * Derselbe Plan nach einer Änderung im Kalender. Gezählt wird sie nicht als Rechnung (`rechenTage`), und sein `regelStand`
+ * Derselbe Plan nach einer Änderung von Hand. Gezählt wird sie nicht als Rechnung (`rechenTage`), und sein `regelStand`
  * bleibt: Was nicht verschoben wurde, liegt noch wie nach den alten Regeln.
  * @param {object} plan
- * @param {object} teile - geänderte Felder: `zeilen` und `hinweise` vom Planer, `fest`, `ereignisse`, `wer`
+ * @param {object} teile - geänderte Felder: `zeilen` und `hinweise` vom Planer, `fest`, `dauern`, `lockerVor`, `ereignisse`, `wer`. Kommt
+ *   ein Gang später (dauer.js), auch `gaenge` und `inputHash`; am Menü ändert sich dann zugleich `gangZeiten`
  * @param {Date} [jetzt]
  */
 export const aenderePlan = (plan, { zeilen = plan.zeilen, ...teile }, jetzt = new Date()) => fuerFirestore({

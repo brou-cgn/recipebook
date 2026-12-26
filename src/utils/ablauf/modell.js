@@ -5,6 +5,7 @@
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
 import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
 import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istSchneiden, istVorab, istVorarbeit, kommtMitAufVortag, stufeVon, VORHEIZ_REGEL, wartetGekuehlt } from './regeln';
+import { schluessel } from './schluessel';
 
 const TAG = 1440;
 // Ohne Angabe darf der Plan so weit zurückreichen: doppelt so lange wie das längste Gericht und drei Tage dazu.
@@ -162,14 +163,17 @@ function wartenNachStufe(abschnitt, vorbereitet, grenze, regeln) {
   return { warten, sicher: warten };
 }
 
-/** `gang` ist bei einem verlinkten Rezept {id: null, beginn: null}: Es wird nicht serviert, sondern verarbeitet. */
-function gerichtAbschnitte(gang, gericht, praefix, regeln) {
+/**
+ * `gang` ist bei einem verlinkten Rezept {id: null, beginn: null}: Es wird nicht serviert, sondern verarbeitet. `eigene`: Dauer,
+ * die jemand selbst für diesen Abend gesetzt hat, je `schluessel`
+ */
+function gerichtAbschnitte(gang, gericht, praefix, regeln, eigene) {
   const profil = gericht.abschnitte;
   const davor = vorgaenger(profil);
   const grenzen = sicherheitsGrenzen(profil);
   const roh = rohIstDrin(profil);
   const gebraucht = new Set(profil.flatMap((abschnitt) => abschnitt.nach));
-  const schluessel = (id) => `${praefix}.${id}`; // dasselbe Rezept darf in zwei Gängen stehen
+  const nummer = (id) => `${praefix}.${id}`; // dasselbe Rezept darf in zwei Gängen stehen
   const vorbereitet = Boolean(gericht.vorher || gericht.vortag);
   const abschnitte = profil.map((abschnitt) => {
     // „dauernd“ ohne Hände (Karamell) heißt: niemand darf weggehen. Das bindet eine Person genauso.
@@ -180,13 +184,15 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
       ? wartenNachStufe(abschnitt, vorbereitet, grenzen[abschnitt.id], regeln)
       : { warten: vorbereitet && abschnitt.vorab ? Math.max(abschnitt.wartetHoechstens, gekuehlt) : abschnitt.wartetHoechstens, sicher: grenzen[abschnitt.id] };
     const locker = warten + regeln.warteToleranzMinuten;
+    const minuten = eigene.get(schluessel({ gang: gang.id, gericht: gericht.id, abschnitt: abschnitt.id }))
+      ?? minutenFuerPortionen(abschnitt, gericht.portionen, gericht.portionenBasis);
     return {
-      id: schluessel(abschnitt.id),
+      id: nummer(abschnitt.id),
       gerichtNr: praefix,
       gang: gang.id,
       gericht: gericht.id,
       abschnitt: abschnitt.id,
-      minuten: minutenFuerPortionen(abschnitt, gericht.portionen, gericht.portionenBasis),
+      minuten,
       person,
       unterbrechbar: abschnitt.haende,
       betreuung: abschnitt.betreuung,
@@ -194,8 +200,8 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
       grad: abschnitt.grad ?? null,
       heizart: abschnitt.heizart ?? null,
       vorheizen: vorheizenVon(abschnitt, regeln),
-      nach: abschnitt.nach.map(schluessel),
-      davor: new Set([...davor.get(abschnitt.id)].map(schluessel)),
+      nach: abschnitt.nach.map(nummer),
+      davor: new Set([...davor.get(abschnitt.id)].map(nummer)),
       warten,
       wartenProfil: abschnitt.wartetHoechstens,
       stufe: stufeVon(abschnitt),
@@ -219,7 +225,7 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln) {
       spaetestens: gericht.vortag && kommtMitAufVortag(abschnitt) ? regeln.nachtBis : null,
       // Ruhen im ausgeschalteten Ofen geht zur Not auch in Folie, Garen bei wenig Grad nicht.
       folieMoeglich: istOfenAus(abschnitt),
-      griffe: person ? [] : griffeVon(abschnitt, regeln),
+      griffe: person ? [] : griffeVon({ ...abschnitt, minuten }, regeln),
     };
   });
   // Herausnehmen und Weglegen in einem Griff
@@ -479,8 +485,8 @@ function loeseVomVortag(abschnitte, regeln) {
 }
 
 /**
- * @param {{gaenge: Array<object>, verlinkt?: Array<object>, fruehestens?: number, fest?: Array<object>, getan?: Array<object>,
- *   heizt?: Array<object>, ereignisse?: Array<object>}} eingabe - siehe planeAblauf
+ * @param {{gaenge: Array<object>, verlinkt?: Array<object>, fruehestens?: number, fest?: Array<object>, dauern?: Array<object>,
+ *   getan?: Array<object>, heizt?: Array<object>, ereignisse?: Array<object>}} eingabe - siehe planeAblauf
  * @param {object} regeln - vollständige Regeln (regelnMit)
  * @param {{aufwaermen?: ('immer'|'warm'|'offen'|function(object): string)}} [optionen] - siehe planeAufwaermen
  * @returns {{abschnitte: Array<object>, gerichte: Array<{gang: ?string, daten: object}>, nacht: Array, tisch: Array,
@@ -488,7 +494,7 @@ function loeseVomVortag(abschnitte, regeln) {
  *   Rezepten, dort ist `gang` null; `kannKaltWerden`: Es gibt etwas, das vielleicht aufgewärmt werden muss;
  *   `vorarbeitBis`: Bis dahin soll alles vorbereitet sein (`vorarbeitFertigMinuten`), null ohne diesen Wunsch
  */
-export function baueModell({ gaenge, verlinkt = [], fruehestens, fest = [], getan = [], heizt = [], ereignisse = [] }, regeln, { aufwaermen = 'immer' } = {}) {
+export function baueModell({ gaenge, verlinkt = [], fruehestens, fest = [], dauern = [], getan = [], heizt = [], ereignisse = [] }, regeln, { aufwaermen = 'immer' } = {}) {
   const fehler = eingabeFehler(gaenge, verlinkt);
   if (fehler) return fehler;
   const gerichte = gaenge.flatMap((gang, g) => (gang.gerichte || []).map((daten, r) => (
@@ -497,7 +503,8 @@ export function baueModell({ gaenge, verlinkt = [], fruehestens, fest = [], geta
   const eigene = verlinkt
     .map((daten, i) => ({ gang: { id: null, beginn: null }, daten, nr: `v.${i}` }))
     .filter(({ daten }) => gerichte.some(({ rezepte }) => rezepte.has(daten.id)));
-  const abschnitte = [...gerichte, ...eigene].flatMap(({ gang, daten, nr }) => gerichtAbschnitte(gang, daten, nr, regeln));
+  const eigeneDauer = new Map(dauern.map((x) => [schluessel(x), x.minuten]));
+  const abschnitte = [...gerichte, ...eigene].flatMap(({ gang, daten, nr }) => gerichtAbschnitte(gang, daten, nr, regeln, eigeneDauer));
   const ergebnisse = new Map(eigene.map(({ daten, nr }) => [daten.id, abschnitte.filter((s) => s.gerichtNr === nr && s.ergebnis).map((s) => s.id)]));
   // Nur `nach`, nicht `davor`: Einen Wechsel der Ofentemperatur zwischen zwei Rezepten gibt keines von beiden vor.
   for (const s of abschnitte) s.nach = [...s.nach, ...s.rezepte.flatMap((id) => ergebnisse.get(id) || [])];

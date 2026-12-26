@@ -195,6 +195,35 @@ describe('Gegenproben mit festen Zeiten und eigenen Ereignissen', () => {
   });
 });
 
+describe('Gegenproben mit eigenen Dauern', () => {
+  const gaenge = [{ id: 'g', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [gericht('a', [ab('a1', 'Braten', 30, 'herd', [], 10), ab('a2', 'Anrichten', 5, 'hand', ['a1'], 5)], 8)] }];
+  const dauern = [{ gang: 'g', gericht: 'a', abschnitt: 'a1', minuten: 45 }];
+  const plan = planeAblauf({ gaenge, dauern });
+  const mit = (aendern, mehr) => {
+    const zeilen = plan.zeilen.map((zeile) => ({ ...zeile }));
+    aendern(zeilen.find(({ art, abschnitt }) => art === 'abschnitt' && abschnitt === 'a1'));
+    return regelnIn(pruefePlan({ gaenge, dauern, zeilen, hinweise: plan.hinweise, ...mehr }));
+  };
+
+  it('verlangt die Minuten, die jemand bestimmt hat, nicht die aus dem Profil', () => {
+    expect(mit(() => {})).toEqual([]);
+    expect(mit(() => {}, { dauern: [] })).toContain('dauer');
+    expect(mit((zeile) => { zeile.von += 15; })).toContain('dauer');
+  });
+
+  it('lässt nur warten, was vor der Ausnahme begonnen hat, nur mit Hinweis und nie über zwei Stunden', () => {
+    const frueher = (minuten) => {
+      const zeilen = plan.zeilen.map((zeile) => (zeile.abschnitt === 'a1' ? { ...zeile, von: zeile.von - minuten, bis: zeile.bis - minuten } : zeile));
+      const [a1, a2] = ['a1', 'a2'].map((id) => zeilen.find(({ art, abschnitt }) => art === 'abschnitt' && abschnitt === id));
+      const hinweise = [{ art: 'warten', gang: 'g', gericht: 'a', abschnitt: 'a1', minuten: a2.von - a1.bis, profil: 10 }];
+      const pruefe = (mehr) => regelnIn(pruefePlan({ gaenge, dauern, zeilen, hinweise, ...mehr }));
+      return { ohne: pruefe(), ausnahme: pruefe({ lockerVor: a1.von + 1 }), zuFrueh: pruefe({ lockerVor: a1.von }), ohneHinweis: pruefe({ lockerVor: a1.von + 1, hinweise: [] }) };
+    };
+    expect(frueher(50)).toEqual({ ohne: ['warten'], ausnahme: [], zuFrueh: ['warten'], ohneHinweis: [expect.stringMatching(/hinweis|warten/)] });
+    expect(frueher(150).ausnahme).toEqual(['warten']);
+  });
+});
+
 describe('Gegenproben mit dem, was am Vortag getan ist', () => {
   // Suppe am Vortag gekocht und püriert, am Tag selbst nur noch angerichtet; dazu ein Salat
   const suppe = (stufe = 'vortag') => gericht('suppe', [

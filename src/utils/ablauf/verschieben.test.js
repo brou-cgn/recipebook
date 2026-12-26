@@ -198,6 +198,28 @@ describe('Neu berechnen', () => {
     expect(ereignis(brunch(uhr('20:00') - 1440), 'tisch').bis).toBe(uhr('20:00') - 1440);
   });
 
+  describe('Eigene Dauern', () => {
+    const laenger = (minuten) => ({ ...wen('salat.s1'), minuten });
+
+    it('stehen im Plan, auch neben einer Uhrzeit, die nicht mehr passt', () => {
+      const dauern = [laenger(40)];
+      const eingabe = abend({ salat }, { dauern, fest: [{ ...wen('salat.s2'), von: uhr('19:58') }] });
+      const plan = planeMitFestem(eingabe);
+      expect(plan).toMatchObject({ ok: true, dauern, geloesteDauern: [], geloest: [wen('salat.s2')] });
+      expect(zeile(plan, 'salat.s1').bis - zeile(plan, 'salat.s1').von).toBe(40);
+      expect(pruefePlan({ ...eingabe, ...plan })).toEqual([]);
+    });
+
+    it('fällt nur die weg, mit der es nicht aufgeht, außer sie sollen alle bleiben', () => {
+      const kurz = { ...wen('salat.s2'), minuten: 9 };
+      const eingabe = abend({ salat }, { dauern: [laenger(1440), kurz] });
+      const plan = planeMitFestem(eingabe);
+      expect(plan).toMatchObject({ ok: true, dauern: [kurz], geloesteDauern: [laenger(1440)] });
+      expect(pruefePlan({ ...eingabe, ...plan })).toEqual([]);
+      expect(planeMitFestem(eingabe, { dauernBleiben: true }).ok).toBe(false);
+    });
+  });
+
   it('rechnet alles zusammen, wenn eins nach dem anderen keinen Platz findet', () => {
     // Frei ist nur von 14:00 bis 14:20 und von 18:00 bis 18:30 Uhr. „kurz“ kommt zuerst dran und nähme „lang“ den einzigen Platz
     const eingabe = { gaenge: [gang('g', 'hauptgang', '19:00', { steak: [ab('s1', 'Braten', 30, 'hand', [], 0)] })], regeln: { pufferAnteil: 0 } };

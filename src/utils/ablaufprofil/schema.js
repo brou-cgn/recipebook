@@ -51,6 +51,21 @@ export function minutenFuerPortionen(abschnitt, zielPortionen, basisPortionen) {
 }
 
 /**
+ * Umgekehrt: So viele Minuten stehen im Rezept, damit der Abschnitt für `portionen` so lange dauert wie `minuten`. Wegen des
+ * Rundens kommt nicht jede Dauer genau wieder heraus, dann die nächste.
+ * @param {{haende: boolean, nurGeraet?: boolean}} abschnitt
+ * @param {number} minuten
+ * @param {number} portionen
+ * @param {number} basisPortionen
+ * @returns {number}
+ */
+export function minutenFuersRezept(abschnitt, minuten, portionen, basisPortionen) {
+  const ungefaehr = minutenFuerPortionen({ ...abschnitt, minuten }, basisPortionen, portionen);
+  const abstand = (kandidat) => Math.abs(minutenFuerPortionen({ ...abschnitt, minuten: kandidat }, portionen, basisPortionen) - minuten);
+  return [ungefaehr, ungefaehr - 1, ungefaehr + 1].filter((kandidat) => kandidat >= MINUTEN_MIN).reduce((a, b) => (abstand(b) < abstand(a) ? b : a));
+}
+
+/**
  * Passt das Profil nicht zur kochdauer des Rezepts? Verglichen wird, was die kochdauer zählt:
  * Arbeit mit den Händen sowie Ofen, Herd, Grill und Pizzaofen, ohne Ruhe-, Kühl- und Wartezeiten (auch nicht im
  * ausgeschalteten Ofen, grad null). Die kochdauer selbst bleibt unverändert; sie ist oft auch nur

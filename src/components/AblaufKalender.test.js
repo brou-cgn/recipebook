@@ -180,7 +180,7 @@ describe('Ablauf als Kalender', () => {
       const vorher = starts(menue.ablauf);
       await ziehe(block('Gemüse schneiden'), 1080 - vorher.a1);
       const plan = gespeichert();
-      expect(plan).toMatchObject({ version: 6, rechenTage: menue.ablauf.rechenTage, fest: [{ gang: 'g1', gericht: 'a', abschnitt: 'a1', von: 1080 }] });
+      expect(plan).toMatchObject({ version: 7, rechenTage: menue.ablauf.rechenTage, fest: [{ gang: 'g1', gericht: 'a', abschnitt: 'a1', von: 1080 }] });
       expect(starts(plan)).toEqual({ ...vorher, a1: 1080 });
       expect(meldung()).toBe('„Gemüse schneiden“ beginnt um 18:00 Uhr. Sonst bleibt alles, wie es war.Rückgängig');
       expect(block('Gemüse schneiden')).toHaveAccessibleName(/von dir festgelegt$/);

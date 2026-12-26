@@ -130,6 +130,9 @@ export default {
     nichtEingeplant: 'Nicht eingeplant, weil kein Platz ist: {liste}.',
     geloesteZeiten: { one: 'Diese Uhrzeit von dir gilt nicht mehr: {liste}.', other: 'Diese Uhrzeiten von dir gelten nicht mehr: {liste}.' },
     geloesteZeit: '„{schritt}“ um {zeit}',
+    geloesteDauern: { one: 'Diese Dauer von dir gilt nicht mehr: {liste}.', other: 'Diese Dauern von dir gelten nicht mehr: {liste}.' },
+    eigeneDauer: '{dauer} für „{schritt}“',
+    eigeneDauern: { one: 'Eigene Dauer: {liste}.', other: 'Eigene Dauern: {liste}.' },
     alleLoesen: 'Meine Uhrzeiten lösen und neu berechnen',
 
     laeuft: 'läuft {dauer}',
@@ -296,6 +299,9 @@ export default {
     nichtEingeplant: 'Not scheduled because there is no room: {liste}.',
     geloesteZeiten: { one: 'This time you set no longer applies: {liste}.', other: 'These times you set no longer apply: {liste}.' },
     geloesteZeit: '“{schritt}” at {zeit}',
+    geloesteDauern: { one: 'This duration you set no longer applies: {liste}.', other: 'These durations you set no longer apply: {liste}.' },
+    eigeneDauer: '{dauer} for “{schritt}”',
+    eigeneDauern: { one: 'Your own duration: {liste}.', other: 'Your own durations: {liste}.' },
     alleLoesen: 'Release my times and recalculate',
 
     laeuft: 'runs {dauer}',
@@ -462,6 +468,9 @@ export default {
     nichtEingeplant: `Pas prévu, faute de place${NBSP}: {liste}.`,
     geloesteZeiten: { one: `Cette heure que tu avais fixée ne vaut plus${NBSP}: {liste}.`, other: `Ces heures que tu avais fixées ne valent plus${NBSP}: {liste}.` },
     geloesteZeit: `«${NBSP}{schritt}${NBSP}» à {zeit}`,
+    geloesteDauern: { one: `Cette durée que tu avais fixée ne vaut plus${NBSP}: {liste}.`, other: `Ces durées que tu avais fixées ne valent plus${NBSP}: {liste}.` },
+    eigeneDauer: `{dauer} pour «${NBSP}{schritt}${NBSP}»`,
+    eigeneDauern: { one: `Ta propre durée${NBSP}: {liste}.`, other: `Tes propres durées${NBSP}: {liste}.` },
     alleLoesen: 'Libérer mes heures et recalculer',
 
     laeuft: 'dure {dauer}',
