@@ -2,7 +2,7 @@ import { webcrypto } from 'crypto';
 import { TextEncoder as NodeTextEncoder } from 'util';
 import { ab, uhr } from './__fixtures__/profil';
 import * as gerichte from './__fixtures__/testmenues';
-import { nimmMit } from './eigenes';
+import { ereignisseFuerPlaner, nimmMit } from './eigenes';
 import { planeAblauf } from './planer';
 import { planeAbend } from './planeAbend';
 import { pruefePlan } from './pruefer';
@@ -226,7 +226,7 @@ describe('Plan aus dem Menü', () => {
   });
 
   it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2), vor dem Vortag (3), vor dem Regelstand (4), vor den Rezeptschritten (5) und vor eigenen Dauern (6) zeigt die App weiter', () => {
-    [1, 2, 3, 4, 5, 6].forEach((version) => {
+    [1, 2, 3, 4, 5, 6, 7].forEach((version) => {
       const alt = { ...baue(), version };
       expect(lesbarerPlan(alt)).toBe(alt);
     });
@@ -254,7 +254,7 @@ describe('Plan aus dem Menü', () => {
       const plan = baue({ ergebnis, eingabe: { ...eingabe, fest }, eigenes: { ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], verloren: [] } });
       expect(plan).toMatchObject({ version: PLAN_VERSION, fest, ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], dauern: [], geloest: [] });
       expect(plan.zeilen.find(({ ereignis }) => ereignis === 'x1').bis).toBeLessThanOrEqual(uhr('19:00'));
-      expect(nimmMit(plan, gaenge, profile)).toEqual({ fest, dauern: [], ereignisse: [tisch], wer: {}, vortag: ['kohl'], amVortag: [], verloren: [] });
+      expect(nimmMit(plan, gaenge, profile)).toEqual({ fest, dauern: [], ereignisse: [tisch], wer: {}, vortag: ['kohl'], amVortag: [], verloren: [], bezugWeg: [] });
     });
 
     it('behält eine eigene Dauer beim nächsten Rechnen und nennt sie, wenn sie nicht mehr passt', () => {
@@ -268,6 +268,22 @@ describe('Plan aus dem Menü', () => {
       const zuLang = [{ ...suppeSchneiden, minuten: 1440 }];
       const ohne = baue({ ergebnis: planeAbend({ ...eingabe, dauern: zuLang }), eingabe: { ...eingabe, dauern: zuLang }, vorher: plan });
       expect(ohne).toMatchObject({ dauern: [], geloest: [{ kurz: plan.rezepte.suppe.abschnitte.s1.kurz, minuten: 1440 }] });
+    });
+
+    it('behält den Bezug einer Aufgabe und sagt, wenn sie an nichts mehr hängt', () => {
+      const vorSuppe = { ...tisch, bis: null, bezug: { lage: 'vor', abstand: 0, gang: 'g1' } };
+      const ergebnis = planeAbend({ ...eingabe, ereignisse: ereignisseFuerPlaner([vorSuppe], 1) });
+      const plan = baue({ ergebnis, eigenes: { ereignisse: [vorSuppe] } });
+      expect(plan).toMatchObject({ ereignisse: [vorSuppe], geloest: [] });
+      const { von, bis } = plan.zeilen.find(({ ereignis }) => ereignis === 'x1');
+      expect(bis).toBeLessThanOrEqual(gaenge[0].beginn);
+      expect(nimmMit(plan, gaenge, profile)).toMatchObject({ ereignisse: [vorSuppe], bezugWeg: [] });
+
+      // Die Suppe steht nicht mehr im Menü: Der Tisch wird zur selben Zeit gedeckt wie bisher
+      const ohneSuppe = nimmMit(plan, gaenge.slice(1), profile);
+      expect(ohneSuppe).toMatchObject({ ereignisse: [{ id: 'x1', von }], bezugWeg: ['x1'] });
+      expect(ohneSuppe.ereignisse[0].bezug).toBeUndefined();
+      expect(baue({ eigenes: ohneSuppe, vorher: plan }).geloest).toEqual([{ ereignis: 'x1' }]);
     });
 
     it('nennt Uhrzeiten, die nicht mehr passen, mit dem Text von damals', () => {

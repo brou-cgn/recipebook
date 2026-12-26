@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AufgabeKnopf } from './AblaufAufgabe';
 import AblaufKalender, { KALENDER_ANFANG, KalenderWerkzeuge } from './AblaufKalender';
 import AblaufNaechstes from './AblaufNaechstes';
 import AuswahlGruppe from './AuswahlGruppe';
@@ -11,7 +12,7 @@ import useAblaufKalender from '../hooks/useAblaufKalender';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import { kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
-import { ohnePlatz } from '../utils/ablauf/eigenes';
+import { ohnePlatz, zeileVonEreignis } from '../utils/ablauf/eigenes';
 import { gaengeMitUhrzeit, zeitFuerSektion } from '../utils/ablauf/gangZeiten';
 import { minutenAmEssenstag, nachAelterenRegeln } from '../utils/ablauf/menuePlan';
 import { baueSchritte, ersterHandgriff, ohneHakenAmVortag, tagVon } from '../utils/ablauf/planAnsicht';
@@ -146,6 +147,8 @@ function planHinweise(plan, werkzeug, { imKalender, vortagFertig, ohneHaken }) {
   const wartend = ohnePlatz(plan).map(({ name }) => name || t('ereignis')).join(', ');
   const geloest = (plan.geloest || []).filter(({ von }) => von !== undefined);
   const geloesteDauern = (plan.geloest || []).filter(({ minuten }) => minuten !== undefined);
+  // Was dabei keinen Platz mehr hat, steht schon in `wartend`
+  const ohneBezug = (plan.ereignisse || []).filter(({ id, von }) => von !== null && zeileVonEreignis(plan, id) && (plan.geloest || []).some(({ ereignis }) => ereignis === id));
   const mitDauer = (liste) => ({ anzahl: liste.length, liste: liste.map((x) => t('eigeneDauer', { schritt: kurz(x), dauer: dauer(x.minuten) })).join(', ') });
   const eigene = (plan.dauern || []).flatMap(({ gericht, abschnitt, minuten }) => {
     const schritt = plan.rezepte[gericht]?.abschnitte?.[abschnitt];
@@ -160,6 +163,9 @@ function planHinweise(plan, werkzeug, { imKalender, vortagFertig, ohneHaken }) {
     // Im Kalender stehen sie darüber zum Antippen
     wartend && !imKalender && t('nichtEingeplant', { liste: wartend }),
     geloest.length > 0 && t('geloesteZeiten', { anzahl: geloest.length, liste: geloest.map((x) => t('geloesteZeit', { schritt: kurz(x), zeit: uhrMitTag(x.von) })).join(', ') }),
+    ohneBezug.length > 0 && t('geloesteBezuege', {
+      anzahl: ohneBezug.length, liste: ohneBezug.map(({ name, von }) => t('geloesteZeit', { schritt: name || t('ereignis'), zeit: uhrMitTag(von) })).join(', '),
+    }),
     geloesteDauern.length > 0 && t('geloesteDauern', mitDauer(geloesteDauern)),
     eigene.length > 0 && t('eigeneDauern', mitDauer(eigene)),
     mengenText(plan.hinweise, werkzeug),
@@ -331,10 +337,12 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
               onWaehlen={setAnsicht}
             />
           </div>
-          {((!schmal && vortagKnopf) || imKalender) && (
+          {(darfPlanen || imKalender) && (
             <div className="menue-ablauf-ansicht-rechts">
               {!schmal && vortagKnopf}
-              {imKalender && <KalenderWerkzeuge kalender={kalender} zustand={kalenderZustand} setze={setzeKalender} schmal={schmal} darfPlanen={darfPlanen} />}
+              {imKalender
+                ? <KalenderWerkzeuge kalender={kalender} zustand={kalenderZustand} setze={setzeKalender} schmal={schmal} darfPlanen={darfPlanen} />
+                : <AufgabeKnopf onClick={() => setzeKalender({ blatt: { neu: true } })} />}
             </div>
           )}
         </div>
@@ -398,6 +406,9 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
                 kalender={kalender}
                 darfHaken={darfPlanen}
                 darfMerken={darfMerken}
+                veraltet={veraltet === true}
+                neueAufgabe={kalenderZustand.blatt !== null}
+                onAufgabeZu={() => setzeKalender({ blatt: null })}
                 hauptknopf={!offen && !(veraltet && darfPlanen) && !aeltereRegeln}
                 rolleRef={inhaltRef}
                 stand={stand}

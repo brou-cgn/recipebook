@@ -84,22 +84,6 @@
   line-height: 1.4;
 }
 
-.ablauf-feld-dauer {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-height: 44px;
-}
-
-.ablauf-feld-minuten {
-  min-width: 6.5rem;
-  color: var(--color-text-strong);
-  font-size: 1.1rem;
-  font-weight: 600;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
 .ablauf-sheet .ablauf-feld-haken {
   display: flex;
   align-items: center;
@@ -159,7 +143,7 @@
   font-weight: 600;
 }
 
-/* Vorschläge für neue Ereignisse */
+/* Vorschläge für neue Aufgaben */
 .ablauf-vorschlaege {
   display: flex;
   flex-wrap: wrap;
@@ -197,22 +181,10 @@
   outline-offset: 2px;
 }
 
-/* Geht nicht: warum, und was stattdessen */
+/* Geht nicht: warum */
 .ablauf-sheet .ablauf-sheet-fehler {
   margin: 0.75rem 0 0;
   color: var(--color-bad-text);
   font-size: 0.95rem;
   line-height: 1.4;
-}
-
-.ablauf-sheet div.ablauf-sheet-fehler {
-  margin-top: 1rem;
-  padding: 0.85rem 1rem 1rem;
-  border-radius: 12px;
-  background: var(--color-bad-tint);
-}
-
-.ablauf-sheet-fehler .ablauf-sheet-absage {
-  margin: 0;
-  color: var(--color-bad-text);
 }

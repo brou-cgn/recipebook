@@ -4,6 +4,7 @@
  */
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
 import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
+import { ankerVon, ordneNachBezug } from './bezug';
 import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istSchneiden, istVorab, istVorarbeit, kommtMitAufVortag, stufeVon, VORHEIZ_REGEL, wartetGekuehlt } from './regeln';
 import { schluessel } from './schluessel';
 
@@ -283,11 +284,45 @@ const ereignisAbschnitte = ({ id, minuten, personen = 1, von = null, bis = null,
     ergebnis: false,
     rezepte: [],
     fruehestens: von === null ? Math.min(0, Math.ceil((bis ?? letzterGang) / TAG) - 1) * TAG : null,
-    spaetestens: von === null ? bis ?? letzterGang : null,
+    spaetestens: von === null ? bis ?? letzterGang : bis,
     folieMoeglich: false,
     griffe: [],
   }))
 );
+
+/** Nach dem letzten Gang bleibt so viel Zeit für alles, was erst danach kommt (Geschenke auspacken) */
+const NACH_DEM_ESSEN = 4 * 60;
+
+/**
+ * Aufgaben, die an einem Gang, einem Schritt oder einer anderen Aufgabe hängen (bezug.js), nachdem alle Abschnitte stehen. Ein Gang gibt
+ * der Aufgabe ihre Zeit vor; für alles andere gilt nur die Reihenfolge.
+ * @returns {{folgen: Array<{davor: string, danach: string, aufgabe: string}>}|{fehler: 'bezug', ereignis: string}} ids der Abschnitte;
+ *   `aufgabe`: welcher von beiden am anderen hängt. Ein Fehler, wenn es das Ziel nicht gibt oder zwei aufeinander warten
+ */
+function setzeBezuege(abschnitte, gaenge, ereignisse, regeln) {
+  const mitBezug = ereignisse.filter(({ bezug }) => bezug);
+  if (mitBezug.length === 0) return { folgen: [] };
+  const [imKreis] = ordneNachBezug(ereignisse).ohne;
+  if (imKreis) return { fehler: 'bezug', ereignis: imKreis.id };
+  const spaetestens = Math.max(...gaenge.map((gang) => ankerVon({ gaenge, regeln, zeilen: [] }, { gang: gang.id }).bis)) + NACH_DEM_ESSEN;
+  const folgen = [];
+  for (const { id, von = null, bezug } of mitBezug) {
+    const eigene = abschnitte.filter((s) => s.ereignis === id);
+    const davor = bezug.lage === 'vor';
+    if (von === null) eigene.forEach((s) => Object.assign(s, { fruehestens: null, spaetestens: spaetestens + s.minuten }));
+    if (bezug.ereignis || bezug.gericht) {
+      const ziel = abschnitte.find((s) => !s.waermt && !s.mit && (bezug.ereignis ? s.ereignis === bezug.ereignis : !s.ereignis && schluessel(s) === schluessel(bezug)));
+      if (!ziel) return { fehler: 'bezug', ereignis: id };
+      const [aufgabe] = eigene;
+      folgen.push(davor ? { davor: aufgabe.id, danach: ziel.id, aufgabe: aufgabe.id } : { davor: ziel.id, danach: aufgabe.id, aufgabe: aufgabe.id });
+    } else {
+      const anker = ankerVon({ gaenge, regeln, zeilen: [] }, bezug);
+      if (!anker) return { fehler: 'bezug', ereignis: id };
+      eigene.forEach((s) => Object.assign(s, davor ? { fruehestens: von === null ? 0 : null, spaetestens: anker.von } : { fruehestens: anker.bis }));
+    }
+  }
+  return { folgen };
+}
 
 /** Wer das Ergebnis eines Abschnitts braucht, je id */
 function werBraucht(abschnitte) {
@@ -489,9 +524,9 @@ function loeseVomVortag(abschnitte, regeln) {
  *   getan?: Array<object>, heizt?: Array<object>, ereignisse?: Array<object>}} eingabe - siehe planeAblauf
  * @param {object} regeln - vollständige Regeln (regelnMit)
  * @param {{aufwaermen?: ('immer'|'warm'|'offen'|function(object): string)}} [optionen] - siehe planeAufwaermen
- * @returns {{abschnitte: Array<object>, gerichte: Array<{gang: ?string, daten: object}>, nacht: Array, tisch: Array,
- *   fruehestens: number, kannKaltWerden: boolean, vorarbeitBis: ?number}|{fehler: string}} `gerichte` samt verlinkten
- *   Rezepten, dort ist `gang` null; `kannKaltWerden`: Es gibt etwas, das vielleicht aufgewärmt werden muss;
+ * @returns {{abschnitte: Array<object>, folgen: Array<object>, gerichte: Array<{gang: ?string, daten: object}>, nacht: Array, tisch: Array,
+ *   fruehestens: number, kannKaltWerden: boolean, vorarbeitBis: ?number}|{fehler: string}} `folgen`: siehe setzeBezuege; `gerichte` samt
+ *   verlinkten Rezepten, dort ist `gang` null; `kannKaltWerden`: Es gibt etwas, das vielleicht aufgewärmt werden muss;
  *   `vorarbeitBis`: Bis dahin soll alles vorbereitet sein (`vorarbeitFertigMinuten`), null ohne diesen Wunsch
  */
 export function baueModell({ gaenge, verlinkt = [], fruehestens, fest = [], dauern = [], getan = [], heizt = [], ereignisse = [] }, regeln, { aufwaermen = 'immer' } = {}) {
@@ -520,6 +555,8 @@ export function baueModell({ gaenge, verlinkt = [], fruehestens, fest = [], daue
   const kannKaltWerden = planeAufwaermen(abschnitte, regeln, aufwaermen);
   const letzterGang = Math.max(...gaenge.map(({ beginn }) => beginn));
   abschnitte.push(...ereignisse.flatMap((ereignis) => ereignisAbschnitte(ereignis, letzterGang)));
+  const { fehler: ohneZiel, ereignis: ohneZielWer, folgen } = setzeBezuege(abschnitte, gaenge, ereignisse, regeln);
+  if (ohneZiel) return { fehler: ohneZiel, ereignis: ohneZielWer };
 
   const dauer = ({ abschnitte: profil }) => profil.reduce((summe, abschnitt) => summe + abschnitt.minuten, 0);
   const laengstes = Math.max(...gerichte.map(({ daten, rezepte }) =>
@@ -531,6 +568,7 @@ export function baueModell({ gaenge, verlinkt = [], fruehestens, fest = [], daue
   setzeWaerme(abschnitte, heizt, ab, regeln);
   return {
     abschnitte,
+    folgen,
     gerichte: [...gerichte, ...eigene].map(({ gang, daten }) => ({ gang: gang.id, daten })),
     nacht: nachtZeiten(regeln, ab),
     tisch: tischZeiten(gaenge, regeln),

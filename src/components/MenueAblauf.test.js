@@ -114,7 +114,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(within(fenster()).getByText('Kochen bis zum ersten Gang')).toBeInTheDocument();
       expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
       expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
-      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 7, personen: 1, vortag: [], rechenTage: { '2026-12-22': 1 } }), undefined);
+      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 8, personen: 1, vortag: [], rechenTage: { '2026-12-22': 1 } }), undefined);
     });
 
     it('ist die Vorarbeit eine Stunde vor dem ersten Gang getan, steht das über dem Plan', async () => {
@@ -516,7 +516,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(auswahl().getByText('Zusammen 20 Min. Arbeit am Vortag.')).toBeInTheDocument();
       await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
       await waitFor(() => expect(amVortag(gespeichert())).toEqual(['a1', 'a2']));
-      expect(gespeichert()).toMatchObject({ version: 7, vortag: ['a'] });
+      expect(gespeichert()).toMatchObject({ version: 8, vortag: ['a'] });
       expect(screen.queryByRole('dialog', { name: 'Am Vortag vorbereiten' })).not.toBeInTheDocument();
       expect(ueberschriften()).toContain('Freitag, 8. Januar');
       expect(knopf('Am Vortag: 1 Rezept')).toBeInTheDocument();

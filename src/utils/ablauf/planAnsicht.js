@@ -5,6 +5,7 @@
  */
 import { tagVon } from './regeln';
 import { HEISSE_GERAETE } from '../ablaufprofil/schema';
+import { woran } from './eigenes';
 import { schluessel } from './schluessel';
 
 /** Ab so vielen Minuten ohne Handgriff beginnt ein neuer Block. */
@@ -56,7 +57,7 @@ export function baueSchritte(plan) {
       const { von, bis } = zeile;
       return ereignis ? [{
         id: `s${i}`, kennung: `e|${ereignis.id}`, art: 'ereignis', von, bis, gang: null, gericht: null, abschnitt: null, ereignis,
-        folie: false, aufwaermen: false, zwischendurch: false, hinweise: [],
+        folie: false, aufwaermen: false, zwischendurch: false, hinweise: [], ...(ereignis.bezug ? { woran: woran(plan, ereignis.bezug) } : {}),
       }] : [];
     }
     const aufwaermen = zeile.art === 'aufwaermen' || zeile.aufwaermen === true;

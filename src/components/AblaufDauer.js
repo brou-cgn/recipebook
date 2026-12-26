@@ -217,7 +217,7 @@ function ZuKnappSheet({ frage: { statt, name, minuten }, plan, worte, onNimm, on
  * @param {function(object|null, string=): void} parameter.melde - Antwort aus useAblaufKalender (null: Es gilt schon ein neuerer Plan)
  *   und der Satz dazu; mit `plan` darin lässt sie sich rückgängig machen
  * @returns {{aendere: function(object, object, object=): Promise<void>, rechnetFuer: string|null, fenster: React.ReactNode}} `aendere`
- *   nimmt den Eintrag, `{ minuten, merken }` aus DauerFeld und optional `{ von, wunsch }`; `rechnetFuer`: für diesen Eintrag
+ *   nimmt den Eintrag, `{ minuten, merken }` aus DauerFeld und optional `{ von, wunsch, ereignis }`; `rechnetFuer`: für diesen Eintrag
  */
 export function useDauer({ plan, kalender, worte, melde }) {
   const t = useTexte(dauerTexte);
@@ -246,7 +246,7 @@ export function useDauer({ plan, kalender, worte, melde }) {
     }
   };
 
-  const aendere = async (eintrag, { minuten, merken: gewuenscht = false }, { von = null, wunsch } = {}) => {
+  const aendere = async (eintrag, { minuten, merken: gewuenscht = false }, { von = null, wunsch, ereignis } = {}) => {
     const { wen, id } = eintrag;
     const berechnet = kalender.berechnet(wen);
     const merken = gewuenscht && Boolean(berechnet) && minuten !== berechnet.minuten; // sonst steht es schon so im Rezept
@@ -256,7 +256,7 @@ export function useDauer({ plan, kalender, worte, melde }) {
       return;
     }
     setRechnetFuer(id);
-    const antwort = await kalender.aendereDauer(wen, minuten, von, { wunsch });
+    const antwort = await kalender.aendereDauer(wen, minuten, von, { wunsch, ereignis });
     setRechnetFuer(null);
     if (antwort && !antwort.ok) {
       setFrage({ ...aenderung, statt: antwort.statt });

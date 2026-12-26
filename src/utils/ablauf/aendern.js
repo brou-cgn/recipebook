@@ -39,12 +39,14 @@ export function liesPlan({ zeilen, hinweise = [] }) {
   };
 }
 
-/** Alles, was mit diesen Abschnitten zusammenhängt: davor und danach, auch über verlinkte Rezepte. */
-function verwandte(abschnitte, ids) {
+/** Alles, was mit diesen Abschnitten zusammenhängt: davor und danach, auch über verlinkte Rezepte, und die Aufgaben, die daran hängen. */
+function verwandte({ abschnitte, folgen }, ids) {
   const nachbarn = new Map(abschnitte.map((s) => [s.id, new Set(s.nach)]));
   for (const s of abschnitte) for (const id of s.nach) nachbarn.get(id).add(s.id);
   const dabei = new Set(ids);
   for (const id of dabei) for (const nachbar of nachbarn.get(id)) dabei.add(nachbar);
+  // Eine eigene Aufgabe geht mit dem, woran sie hängt, aber nichts mit ihr
+  for (const id of dabei) for (const { davor, danach, aufgabe } of folgen) if (id === davor || id === danach) dabei.add(aufgabe);
   return dabei;
 }
 
@@ -119,7 +121,7 @@ function bereiteAenderung(eingabe, regeln, alt, { jetzt, vorrat, anders, vorschl
   const zusatz = new Map();
   for (const s of neu.filter((x) => war.get(x.id))) {
     const minuten = Math.abs(war.get(s.id).von - gesetzt(s));
-    for (const id of verwandte(modell.abschnitte, [s.id])) zusatz.set(id, Math.max(zusatz.get(id) ?? 0, minuten));
+    for (const id of verwandte(modell, [s.id])) zusatz.set(id, Math.max(zusatz.get(id) ?? 0, minuten));
   }
 
   const fruehestens = jetzt ?? -Infinity;
@@ -201,6 +203,13 @@ export function bereiteAenderungen(eingabe, regeln, alt, optionen) {
   const anders = andersAufwaermen(eingabe, regeln, alt, optionen.vorschlag);
   return [...(anders.size > 0 ? [anders] : []), new Set()].map((wer) => bereiteAenderung(eingabe, regeln, alt, { ...optionen, anders: wer }));
 }
+
+/**
+ * Geht es, wenn alle anderen höchstens `weite` Minuten rücken? Eine einzelne Uhrzeit zu prüfen geht schnell.
+ * @param {object} optionen - siehe bereiteAenderung, dazu `ohne`: Regeln, die dafür nicht gelten
+ */
+export const gehtMitWeite = (eingabe, regeln, alt, weite, { ohne, ...optionen }) => (
+  bereiteAenderungen(eingabe, regeln, alt, optionen).some(({ geht }) => geht(weite, ohne)));
 
 /** Probiert die ganze Liste und teilt sie, solange es nicht geht, bis klar ist, woran es liegt. */
 function teile(liste, geht) {

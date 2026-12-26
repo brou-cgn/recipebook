@@ -24,11 +24,12 @@ import { schluessel } from './schluessel';
  * `vortag` (eigenes.js). Eine ältere App wüsste davon nichts und plante alles wieder auf den Tag des Essens. Version 5:
  * `regelStand` und der Hinweis `schneiden`. Version 6: `schritte` je Abschnitt, die Nummern der Rezeptschritte für den Weg in den
  * Kochmodus (kochmodusZiel.js). In einem älteren Plan, auch in einem, den aenderePlan übernommen hat, fehlen sie. Version 7:
- * `dauern` (eigenes.js) und `lockerVor` (aendern.js); eine ältere App rechnete den Schritt wieder so lang wie im Profil.
+ * `dauern` (eigenes.js) und `lockerVor` (aendern.js); eine ältere App rechnete den Schritt wieder so lang wie im Profil. Version 8:
+ * `bezug` an einer Aufgabe (bezug.js); eine ältere App legte sie irgendwohin vor den letzten Gang.
  */
-export const PLAN_VERSION = 7;
+export const PLAN_VERSION = 8;
 /** Diese Aufbauten zeigt die App an; ein Plan mit anderer Version wird neu gerechnet. */
-const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, 6, PLAN_VERSION];
+const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, 6, 7, PLAN_VERSION];
 /** Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung. */
 const HASH_KENNUNG = 'menueablauf-v1';
 /** Der Nachtlauf zählt sieben Tage zurück (functions/nutzungZaehler.js); älter braucht `rechenTage` nichts. */
@@ -238,7 +239,7 @@ const fuerFirestore = (plan) => JSON.parse(JSON.stringify(plan));
  * @param {string} parameter.profilStand - profilHash
  * @param {string[]} [parameter.ohne] - Rezepte ohne Ablauf, die bewusst weggelassen wurden
  * @param {object|null} [parameter.vorher] - bisheriger Plan (für `rechenTage` und `berechnetAm`)
- * @param {{ereignisse: Array, wer: object, vortag: string[], verloren: Array}} [parameter.eigenes] - nimmMit (eigenes.js)
+ * @param {{ereignisse: Array, wer: object, vortag: string[], verloren: Array, bezugWeg: string[]}} [parameter.eigenes] - nimmMit (eigenes.js)
  * @param {Date} [parameter.jetzt]
  */
 export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, profilStand, ohne = [], vorher = null, eigenes = {}, jetzt = new Date() }) {
@@ -280,14 +281,20 @@ export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, pr
   return fuerFirestore(plan);
 }
 
-/** Welche festen Uhrzeiten (`von`) und Dauern (`minuten`) nach dem Rechnen nicht mehr gelten, mit dem Text des Schritts von damals */
-function geloesteAngaben({ geloest = [], geloesteDauern = [] }, { fest = [] }, { verloren = [] }, profile, vorher) {
+/**
+ * Welche festen Uhrzeiten (`von`) und Dauern (`minuten`) nach dem Rechnen nicht mehr gelten, mit dem Text des Schritts von damals, und
+ * welche Aufgaben (`ereignis`) an nichts mehr hängen
+ */
+function geloesteAngaben({ geloest = [], geloesteDauern = [] }, { fest = [] }, { verloren = [], bezugWeg = [] }, profile, vorher) {
   const schritte = geloest.filter((wen) => !wen.ereignis);
   const ohnePlatz = fest.filter((x) => schritte.some((wen) => schluessel(wen) === schluessel(x)));
   const kurz = ({ gericht, abschnitt }) => vorher?.rezepte?.[gericht]?.abschnitte?.[abschnitt]?.kurz
     ?? profile.get(gericht)?.abschnitte.find(({ id }) => id === abschnitt)?.kurz;
-  return [...ohnePlatz, ...geloesteDauern, ...verloren]
-    .map(({ von, minuten, ...x }) => ({ kurz: abschnittFelder({ kurz: kurz(x) }).kurz, ...(minuten === undefined ? { von } : { minuten }) }));
+  return [
+    ...[...ohnePlatz, ...geloesteDauern, ...verloren]
+      .map(({ von, minuten, ...x }) => ({ kurz: abschnittFelder({ kurz: kurz(x) }).kurz, ...(minuten === undefined ? { von } : { minuten }) })),
+    ...bezugWeg.map((ereignis) => ({ ereignis })),
+  ];
 }
 
 /**

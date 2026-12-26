@@ -32,7 +32,8 @@ Stufe `bereit` und Schneiden in Planer und Prüfer: PR #3950 gemergt; Paket A, P
 Betreuung: PR #3951 gemergt; nach Heiligabend, Paket B (Planer entspannt), PR 1: drei Wünsche im Planer und Regelstand am Plan:
 PR #3952 gemergt; Paket B, PR 2: Block „Schneiden“ und Karte je Person: PR #3953 gemergt; nach Heiligabend, Paket C:
 Vom Plan in den Kochmodus und zurück: PR #3954 gemergt; dazu die verlinkte Zutat im Kochmodus (Tech-Check P46):
-PR #3955 gemergt; nach Heiligabend, Paket D (Plan selbst steuern), PR 1: Dauer ändern, samt späterem Gang: PR #3956 offen).
+PR #3955 gemergt; nach Heiligabend, Paket D (Plan selbst steuern), PR 1: Dauer ändern, samt späterem Gang: PR #3956 gemergt;
+Paket D, PR 2: eigene Aufgaben „vor“ und „nach“, freie Zeiten zum Antippen: PR #3957 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1453,8 +1454,8 @@ sehen davon nichts, außer der neuen Uhrzeit eines Gangs.
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket D, PR 1 | Dauer ändern auf der Karte, in der Zeile darunter und im Kalender, späterer Gang als Ausweg, „Fürs Rezept merken“ (`dauer.js`, `dauern` und `lockerVor` am Plan, `PLAN_VERSION` 7, Firestore-Regel, `nurMerken` in `bestaetigeAblaufprofil`); Texte de/en/fr | PR #3956 offen |
-| Paket D, PR 2 | Eigene Aufgaben „vor“ und „nach“ einem Gang, Schritt oder einer Aufgabe, Dauer als Auswahl, freie Lücken zum Antippen, „+ Aufgabe“ in „Als Nächstes“ | offen |
+| Paket D, PR 1 | Dauer ändern auf der Karte, in der Zeile darunter und im Kalender, späterer Gang als Ausweg, „Fürs Rezept merken“ (`dauer.js`, `dauern` und `lockerVor` am Plan, `PLAN_VERSION` 7, Firestore-Regel, `nurMerken` in `bestaetigeAblaufprofil`); Texte de/en/fr | PR #3956 gemergt 26.12.2026 (Merge 6277886), Deploy-Lauf 2319 erfolgreich |
+| Paket D, PR 2 | Eigene Aufgaben „vor“ und „nach“ einem Gang, Schritt oder einer Aufgabe, Dauer als Auswahl, freie Zeiten zum Antippen, „+ Aufgabe“ in „Als Nächstes“ (`bezug.js`, `mitziehen.js`, `aufgabe.js`, `bezug` an der Aufgabe, `PLAN_VERSION` 8); Texte de/en/fr | PR #3957 offen |
 | Paket D, PR 3 | Im Kalender die Dauer am unteren Rand ziehen | offen |
 
 ### Umsetzungsnotiz Paket D, PR 1 (26.12.2026)
@@ -1472,9 +1473,28 @@ sehen davon nichts, außer der neuen Uhrzeit eines Gangs.
   `dauerZufallZwei.test.js`). Bilder in Chromium mit den Maßen von Handy und Rechner, neu in `scripts/screenshots/capture.js`: `menue-ablauf-karte-dauer`, `-dauer-fenster` und `-dauer-knapp`.
   Ein echtes iPhone oder iPad ist nicht geprüft.
 
+### Umsetzungsnotiz Paket D, PR 2 (26.12.2026)
+
+- **„Aufgabe“ statt „Ereignis“:** So heißt es jetzt überall in der App. „+ Aufgabe“ steht in „Als Nächstes“ neben dem Umschalter und im Kalender an der alten Stelle.
+- **Drei Tipps:** „+ Aufgabe“, „Tisch decken“, „Hinzufügen“. Der Vorschlag bringt Dauer und Bezug mit (15 Minuten, vor dem nächsten Gang), die erste freie Zeit ist vorgewählt.
+- **Wann:** Vor, Nach, Bis oder Um. Bei Vor und Nach steht zur Wahl, was noch kommt: Gänge, eigene Aufgaben, Schritte. „Nach“ einem Gang heißt nach der Zeit am Tisch, „nach“ einem Schritt
+  auch nach dessen Reserve.
+- **Freie Zeiten:** Bis zu drei, jede davon fertig durchgerechnet. Die App sagt dazu, wie weit sie vom Bezug weg liegt und wie viele andere Schritte dafür wie weit rücken. Zuerst sucht sie Zeiten,
+  für die niemand rückt. Nur wenn davon weniger als zwei da sind oder keine nah am Wunsch liegt, dürfen andere bis zu 10, dann bis zu 30 Minuten rücken.
+- **Mitwandern:** Fest ist nur die Reihenfolge. Der gewählte Abstand ist ein Wunsch und gilt, wenn dort Platz ist, sonst nimmt der Planer die nächste freie Stelle. Zieht jemand die Aufgabe selbst,
+  ändert sich der Abstand; auf die andere Seite gezogen, hängt sie an nichts mehr und behält die neue Uhrzeit.
+- **Bezug verschwunden** (Rezept vom Menü genommen, Aufgabe gelöscht): Die Aufgabe bleibt auf ihrer letzten Uhrzeit, und die App nennt sie über dem Plan. Kreise bietet die Auswahl nicht an.
+- **Am Abend** zählt ein Bezug nur, solange der Spätere von beiden nicht begonnen hat. Eine laufende Aufgabe lässt sich noch verlängern, eine vergangene nur umbenennen oder löschen.
+- **Rechenzeit** der freien Zeiten mit dem Menü vom 24.12. in Node: 0,04 bis 0,7 Sekunden, für eine Aufgabe zu zweit vor der Hauptspeise bis 1,8 Sekunden.
+- **Geprüft:** 1.000 zufällige Änderungen (Aufgaben anlegen, verschieben, verlängern, umhängen, löschen, Gänge verlegen) ohne ungültigen Plan (`aufgabenZufall.test.js`, `aufgabenZufallZwei.test.js`).
+  Bilder in Chromium mit den Maßen von Handy, iPad und Rechner, hell und dunkel, auf dem Handy auch französisch; neu in `scripts/screenshots/capture.js`: `menue-ablauf-aufgabe`,
+  `-aufgabe-freie-zeiten` und `-aufgabe-dabei`. Ein echtes iPhone oder iPad ist nicht geprüft.
+
 ### Offen (Paket D)
 
 1. **Ohne Haken kein „Dauert noch“ nach dem Ende:** „Davor noch offen“ gibt es nur, wenn an dem Abend schon etwas abgehakt ist. Wer nie abhakt, findet einen Schritt, dessen Zeit um ist, nicht mehr
    auf der Karte. Im Kalender lässt er sich bis 30 Minuten nach seinem Ende noch ändern.
 2. **Laut Plan schon am Tisch:** Ist der Gang davor serviert, kann ein noch laufender Handgriff eines späteren Gangs selten mit „So geht es nicht auf“ enden, weil dann alle essen.
 3. **Merken und Bestätigen:** „Fürs Rezept merken“ bestätigt das Profil nicht. War es geschätzt, bleibt es geschätzt, mit der einen geänderten Zeit.
+4. **Kurze Unterbrechung:** Muss während einer Aufgabe jemand kurz an den Ofen, steht sie im Plan ein bis zwei Minuten länger, als jemand gewählt hat (17 statt 15 Minuten). Die freien Zeiten
+   nennen gleich das spätere Ende.

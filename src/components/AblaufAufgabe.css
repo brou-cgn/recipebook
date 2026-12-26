@@ -1,0 +1,162 @@
+/* Eigene Aufgaben im Ablauf (AblaufAufgabe.js): Dauer zur Auswahl, wann und die freien Zeiten. Farben nur über Tokens
+   (src/tokens.css), Texte mit mindestens zwei Klassen, siehe AGENTS.md (Dunkelmodus). */
+/* „+ Aufgabe“ neben dem Umschalter und im Kalender */
+.menue-ablauf .ablauf-plus-aufgabe {
+  flex: none;
+  padding: 0 0.9rem;
+  white-space: nowrap;
+}
+
+.ablauf-feld-name .ablauf-feld-klein {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+/* Dauer: sieben zur Auswahl, das achte Feld ist „Andere“ oder die Eingabe */
+.ablauf-minuten {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.ablauf-minute {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+/* Der Knopf der Auswahl liegt unsichtbar über dem ganzen Feld */
+.ablauf-minute input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.ablauf-minute .ablauf-minute-text {
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ablauf-minute:has(input:checked),
+.ablauf-freie-zeit:has(input:checked) {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.ablauf-minute:has(input:checked) .ablauf-minute-text {
+  font-weight: 700;
+}
+
+.ablauf-minute:has(input:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ablauf-minute:has(input:focus-visible),
+.ablauf-freie-zeit:has(input:focus-visible),
+.ablauf-minuten .ablauf-minuten-andere:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* 16 px Schrift: darunter vergrößert iOS die Seite beim Antippen */
+.ablauf-minuten .ablauf-minuten-andere {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 0.25rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.ablauf-wann {
+  margin-top: 0.6rem;
+}
+
+/* Freie Zeiten zum Antippen */
+.ablauf-freie-zeiten {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.ablauf-freie-zeit {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 0.1rem 0.75rem;
+  align-items: center;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.ablauf-freie-zeit input {
+  grid-row: 1 / 3;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  outline: none;
+  accent-color: var(--color-accent);
+}
+
+.ablauf-freie-zeit .ablauf-freie-zeit-uhr {
+  color: var(--color-text-strong);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ablauf-freie-zeit .ablauf-freie-zeit-text {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.ablauf-freie-zeiten--sucht .ablauf-freie-zeit:has(input:disabled) {
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .ablauf-minute:hover,
+  .ablauf-freie-zeit:hover {
+    background: var(--color-hover-overlay);
+  }
+}
+
+/* So hoch wie der Umschalter daneben */
+@media (max-width: 768px) {
+  .menue-ablauf .ablauf-plus-aufgabe {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 769px) {
+  .ablauf-minuten {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) 5rem;
+    gap: 0.4rem;
+  }
+}

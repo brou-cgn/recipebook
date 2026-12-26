@@ -4,6 +4,7 @@
  * Zeiten sind Minuten seit Mitternacht am Tag des Essens.
  */
 import { tagVon } from './planAnsicht';
+import { woran } from './eigenes';
 import { schluessel, schluesselVon } from './schluessel';
 
 const TAG = 1440;
@@ -35,7 +36,7 @@ export function baueEintraege(plan) {
       const wen = { ereignis: zeile.ereignis };
       return ereignis ? [{
         id: schluesselVon(wen), wen, art, von, bis, ab: von, gang: null, haende: zeile.personen > 0, beide: zeile.personen === 2,
-        fest: ereignis.von !== null, zeile, ereignis,
+        fest: ereignis.von !== null, zeile, ereignis, ...(ereignis.bezug ? { woran: woran(plan, ereignis.bezug) } : {}),
       }] : [];
     }
     const abschnitt = plan.rezepte[zeile.gericht]?.abschnitte?.[zeile.abschnitt];
@@ -160,6 +161,18 @@ export function zeitraum(plan, mitVortag = false) {
     von: Math.min(tagVon(erster) * TAG + AB_UHR, volleStunde(erster - STUNDE, Math.floor)),
     bis: Math.max(BIS_UHR, volleStunde(letzter + STUNDE, Math.ceil)),
   };
+}
+
+/**
+ * Die Tage, die der Kalender zeigt, als Zahl wie in tagVon.
+ * @param {{von: number, bis: number}} bereich - zeitraum
+ */
+export const tageIn = ({ von, bis }) => Array.from({ length: tagVon(bis - 1) - tagVon(von) + 1 }, (_, i) => tagVon(von) + i);
+
+/** Tage zur Wahl neben einer Uhrzeit. Geht der Kalender über mehrere, kann auch nach Mitternacht noch etwas dazukommen. */
+export function tageZurWahl(bereich) {
+  const tage = tageIn(bereich);
+  return tage.length > 1 && !tage.includes(1) ? [...tage, 1] : tage;
 }
 
 /**

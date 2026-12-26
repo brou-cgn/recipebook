@@ -80,14 +80,37 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
   for (const x of vonHand) if (x.zeile && x.zeile.von !== fest.find((f) => gleich(f, x)).von) melde('fest', x);
   const unterbricht = (griff, id) => griff.unterbricht?.ereignis === id;
   for (const zeile of ereignisZeilen) if (!ereignisse.some(({ id }) => id === zeile.ereignis)) melde('unbekannt', zeile);
-  for (const { id, minuten, personen = 1, von = null, bis = null, unterbrechbar } of ereignisse) {
+  // Ohne Uhrzeit liegt es am Tag des Essens, außer es hängt an etwas, das selbst am Vortag liegen kann
+  const wieSeinBezug = (bezug) => Boolean(bezug?.ereignis || bezug?.gericht) || Number.isFinite(bezug?.minute);
+  for (const { id, minuten, personen = 1, von = null, bis = null, unterbrechbar, bezug } of ereignisse) {
     const da = ereignisZeilen.filter((zeile) => zeile.ereignis === id);
     const griffe = zeilen.filter((zeile) => unterbricht(zeile, id));
     const passt = da.length === 1 && Number.isInteger(da[0].von) && da[0].personen === personen
       && da[0].bis - da[0].von === minuten + griffe.length * regeln.griffMinuten
-      && (von === null ? da[0].bis <= (bis ?? Infinity) && (da[0].von >= 0 || (bis !== null && bis <= 0)) : da[0].von === von)
+      && (von === null ? da[0].bis <= (bis ?? Infinity) && (da[0].von >= 0 || (bis !== null && bis <= 0) || wieSeinBezug(bezug)) : da[0].von === von)
       && (griffe.length === 0 || (unterbrechbar && personen === 1));
     if (!passt) melde('ereignis', { ereignis: id });
+  }
+  // --- Hängt eine Aufgabe an etwas, ist sie davor fertig oder beginnt erst danach. Warten zwei aufeinander, stimmt der Plan nie ---
+  const amTischBis = (gang) => gang.beginn + (gang.tischMinuten ?? regeln.tischMinuten[gang.art] ?? regeln.tischMinuten.sonst);
+  const woran = ({ minute, ereignis, gericht, abschnitt, gang: gangId }) => {
+    if (minute !== undefined) return [minute, minute];
+    if (ereignis) return ereignisZeilen.filter((zeile) => zeile.ereignis === ereignis).flatMap(({ von, bis }) => [von, bis]);
+    if (gericht) return soll.filter((x) => x.zeile && gleich(x, { gang: gangId, gericht, abschnitt })).flatMap((x) => [x.zeile.von, x.frei]);
+    return gaenge.filter(({ id }) => id === gangId).flatMap((gang) => [gang.beginn, amTischBis(gang)]);
+  };
+  for (const x of ereignisse.filter(({ bezug }) => bezug)) {
+    const { lage } = x.bezug;
+    const [beginnt, endet] = woran(x.bezug);
+    const zeile = ereignisZeilen.find(({ ereignis }) => ereignis === x.id);
+    const richtig = zeile && ((lage === 'vor' && zeile.bis <= beginnt) || (lage === 'nach' && zeile.von >= endet));
+    const weg = [x.id];
+    for (let y = x; y?.bezug?.ereignis && weg.length <= ereignisse.length;) {
+      const naechste = y.bezug.ereignis;
+      y = ereignisse.find(({ id }) => id === naechste);
+      weg.push(naechste);
+    }
+    if (!richtig || new Set(weg).size !== weg.length) melde('bezug', { ereignis: x.id });
   }
   if (verstoesse.length > 0) return verstoesse;
 
@@ -299,7 +322,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
   }
   for (const x of vorheizen) if (nachts(x.von) && !selbstGelegt(x)) melde('nacht', x);
   for (const gang of gaenge) {
-    const fenster = { von: gang.beginn, bis: gang.beginn + (gang.tischMinuten ?? regeln.tischMinuten[gang.art] ?? regeln.tischMinuten.sonst) };
+    const fenster = { von: gang.beginn, bis: amTischBis(gang) };
     const weg = handgriffe.filter((x) => ueberlappt(x, fenster)).sort((a, b) => a.von - b.von);
     let abwesenheit = [];
     for (const x of weg) {
