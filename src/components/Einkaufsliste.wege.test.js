@@ -487,6 +487,43 @@ describe('Einkaufsliste merkt sich die Portionen mit den Haken (PR 4)', () => {
     expect(screen.queryByText(/wie zuletzt/)).not.toBeInTheDocument();
   });
 
+  test('Rezept, aus einer Zutat heraus geöffnet: 1 1/3 Portionen bleiben genau, auch direkt geöffnet, und die Haken bleiben (Tech-Check P46)', async () => {
+    const suppe = {
+      id: 'suppe', title: 'Suppe', portionen: 6, authorId: 'user-1', groupId: 'liste-1', steps: ['Kochen'],
+      ingredients: [{ type: 'ingredient', text: '2 Portionen #recipe:cremebrulee:Crème brûlée' }],
+    };
+    const ausDerSuppe = async () => {
+      const ansicht = renderWithProviders(
+        <RecipeDetail
+          recipe={suppe} allRecipes={[...REZEPTE, suppe]}
+          onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={person}
+        />
+      );
+      await geladen();
+      for (let i = 0; i < 2; i += 1) fireEvent.click(document.querySelector('.serving-control .serving-btn'));
+      fireEvent.click(document.querySelector('button.recipe-link-button'));
+      expect(portionenImRezept()).toContain('1 1/3 Portionen');
+      await auswahl();
+      return ansicht;
+    };
+    let ansicht = await ausDerSuppe();
+    const vorher = zeilen();
+    expect(vorher).toContain('2 2/3 Eigelb');
+    hakeAb('2 2/3 Eigelb');
+    ansicht.unmount();
+
+    ansicht = await ausDerSuppe();
+    expect(zeilen()).toEqual(vorher);
+    expect(abgehakt()).toEqual(['2 2/3 Eigelb']);
+    ansicht.unmount();
+
+    rezept('cremebrulee');
+    await auswahl();
+    expect(zeilen()).toEqual(vorher);
+    expect(abgehakt()).toEqual(['2 2/3 Eigelb']);
+    expect(screen.getByText('Für 1 1/3 Portionen, wie zuletzt')).toBeInTheDocument();
+  });
+
   test('Rezept mit verlinktem Rezept: beide Portionen sind wieder da', async () => {
     const { unmount } = rezept('sonderfaelle');
     await geladen();

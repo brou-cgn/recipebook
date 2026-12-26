@@ -187,6 +187,9 @@ function useCookingSessionStore({
   const [alarm, setAlarm] = useState(null);
   const [entries, setEntries] = useState(NO_ENTRIES);
   const [notice, setNotice] = useState(null);
+  // Zuletzt geöffnetes Rezept, bei jedem Öffnen ein neues Objekt: Ist es in App.js schon das offene und nur von einem verlinkten
+  // verdeckt, ändert sich dort nichts, und RecipeDetail holt es selbst wieder nach vorn
+  const [lastOpened, setLastOpened] = useState(null);
   const timersRef = useRef(timers);
   const entriesRef = useRef(entries);
   const onOpenRecipeRef = useRef(onOpenRecipe);
@@ -389,6 +392,7 @@ function useCookingSessionStore({
   }, [commit, stopTicking]);
 
   const openRecipe = useCallback((recipe, isNew) => {
+    setLastOpened({ recipeId: recipe.id });
     if (onOpenRecipeRef.current) onOpenRecipeRef.current(recipe, { isNew });
   }, []);
 
@@ -409,6 +413,8 @@ function useCookingSessionStore({
     frontIdRef.current = recipeId;
     activeIdRef.current = recipeId;
     setActiveId(recipeId);
+    // Steht es wieder vorn, läuft es nicht mehr im Hintergrund
+    setNotice((current) => (current?.recipe.id === recipeId ? null : current));
   }, []);
 
   // Das Rezept verlässt den Kochmodus auf diesem Gerät; nur löschen, wenn nicht schon ein anderes vorn steht
@@ -420,15 +426,16 @@ function useCookingSessionStore({
     }
   }, []);
 
-  // Nächstes Rezept dazunehmen: das bisherige parkt mit seinem Zustand, das neue öffnet im Kochmodus
-  const addRecipe = useCallback((current, nextRecipe) => {
+  // Nächstes Rezept dazunehmen: das bisherige parkt mit seinem Zustand, das neue öffnet im Kochmodus. nextMultiplier sind seine
+  // Portionen, wenn sie schon feststehen (verlinktes Rezept), sonst gelten die beim Öffnen üblichen
+  const addRecipe = useCallback((current, nextRecipe, nextMultiplier = null) => {
     const parked = { recipe: current.recipe, stepIndex: current.stepIndex, servingMultiplier: current.servingMultiplier };
     let list = entriesRef.current;
     const currentIndex = list.findIndex((e) => e.recipe.id === parked.recipe.id);
     list = currentIndex >= 0 ? list.map((e, i) => (i === currentIndex ? parked : e)) : [...list, parked];
     if (!list.some((e) => e.recipe.id === nextRecipe.id)) {
       if (list.length >= MAX_SESSION_RECIPES) return false;
-      list = [...list, { recipe: nextRecipe, stepIndex: 0, servingMultiplier: null }];
+      list = [...list, { recipe: nextRecipe, stepIndex: 0, servingMultiplier: nextMultiplier }];
     }
     commitEntries(list);
     leftIdsRef.current.delete(parked.recipe.id);
@@ -814,9 +821,10 @@ function useCookingSessionStore({
     leaveSession,
     parkIfTimerRunning,
     notice,
+    lastOpened,
   }), [shared, canOpenRecipes, timers, startTimer, stopTimer, alarm, stopAlarm, entries,
     saveCookingState, setActiveRecipe, clearActiveRecipe, activeId, addRecipe, switchTo, swapWith,
-    removeFromSession, leaveSession, parkIfTimerRunning, notice]);
+    removeFromSession, leaveSession, parkIfTimerRunning, notice, lastOpened]);
 }
 
 /**

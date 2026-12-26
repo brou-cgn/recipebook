@@ -21,6 +21,7 @@ import { updateRecipe, enableRecipeSharing, disableRecipeSharing, resetRecipeThu
 import { scaleIngredient as scaleIngredientUtil, formatIngredientAsFraction } from '../utils/ingredientUtils';
 import { sammleZutaten, rechneZeilen } from '../utils/einkaufsliste';
 import { verlinktSchluessel } from '../utils/einkaufPortionen';
+import { faktorAusVerweis, verweisMengen } from '../utils/einkaufVerweise';
 import { buildIngredientMatchLearningPlan, buildPendingNutritionReferenceDraft, classifyIngredientWords } from '../utils/ingredientIdMatching';
 import { normalizeNutritionEmptyIcon } from '../utils/nutritionIconUtils';
 import {
@@ -175,6 +176,8 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const [isMobileLandscape, setIsMobileLandscape] = useState(
     window.innerHeight <= MOBILE_BREAKPOINT && window.innerWidth > MOBILE_BREAKPOINT
   );
+  // Rezepte, von denen eine verlinkte Zutat weitergeführt hat, je mit dem Stand, zu dem „Schließen“ zurückkehrt:
+  // { recipe, servingMultiplier, stepIndex, cookingMode }
   const [recipeNavigationStack, setRecipeNavigationStack] = useState([]);
   const [currentStepIndex, setCurrentStepIndex] = useState(startSchritt ?? 0);
   const reducedMotion = usePrefersReducedMotion();
@@ -554,6 +557,17 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   // ingredient line, since that's the one users reach first - gets silently
   // reverted the moment that snapshot settles.
   const initialRecipeIdRef = useRef(initialRecipe.id);
+
+  // Holt die Kochsitzung (Leiste, Schiene, Karussell, „läuft im Hintergrund“) das Rezept zurück, das nur ein verlinktes verdeckt,
+  // bleibt `initialRecipe` dasselbe, und der Effekt darunter tut nichts
+  const { lastOpened } = cookingSession;
+  useEffect(() => {
+    const isCovered = recipeNavigationStack.length > 0 && initialRecipe.id === initialRecipeIdRef.current;
+    if (!isCovered || lastOpened?.recipeId !== initialRecipe.id) return;
+    setRecipeNavigationStack([]);
+    showRecipe(initialRecipe, recipeNavigationStack[0]);
+  }, [lastOpened]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     const isGenuinelyDifferentRecipe = initialRecipe.id !== initialRecipeIdRef.current;
     initialRecipeIdRef.current = initialRecipe.id;
@@ -770,6 +784,11 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     if (startSchritt !== null || !cookingMode || sessionStepIndex === undefined || sessionStepIndex === currentStepIndex) return;
     setCurrentStepIndex(sessionStepIndex);
   }, [sessionStepIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ein anderes Rezept zeigt seine Zutaten im Kochmodus von oben, nicht ab der Stelle, bis zu der im vorigen gescrollt war
+  useEffect(() => {
+    if (cookingIngredientsRef.current) cookingIngredientsRef.current.scrollTop = 0;
+  }, [recipe.id]);
 
   // Das Rezept vorn im Kochmodus gilt als aktiv und wird mit den anderen Geräten abgeglichen
   useEffect(() => {
@@ -1468,12 +1487,13 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
 
   const handlePrint = () => {
     const format = selectPrintFormat(printFormats, getRecipeImages(recipe, kategorieBilder).length);
+    const servings = Math.max(1, Math.round(currentServings)); // gedruckt wird für ganze Portionen
     printRecipe({
       recipe,
       format,
-      servings: currentServings,
+      servings,
       authorName,
-      portionLabel,
+      portionLabel: portionLabelFor(servings),
       popupHinweis: tAnsicht('popupsErlauben'),
     });
   };
@@ -1486,12 +1506,16 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   // Rounded because servingMultiplier is a fraction (newServings / basePortions);
   // for a basePortions that doesn't divide evenly, the round trip through
   // that fraction can leave floating-point noise like 9.999999999999998.
-  const currentServings = Math.round((recipe.portionen || 4) * servingMultiplier);
+  // Verlinkte Rezepte öffnen auch mit Bruchteilen. Sie bleiben genau, sonst fände die Einkaufsliste ihre Haken nicht wieder.
+  const currentServings = Math.round((recipe.portionen || 4) * servingMultiplier * 1e6) / 1e6;
+  // Angezeigt werden sie wie in der Zutat („3 1/3 Portionen“), ab 10 als ganze („169 ml“); von dort zählen Plus und Minus weiter
+  const shownServings = currentServings < 10 ? currentServings : Math.round(currentServings);
+  const servingsText = currentServings < 10 ? scaleIngredient(String(recipe.portionen || 4)) : String(shownServings);
 
-  const currentServingsRef = useRef(currentServings);
+  const shownServingsRef = useRef(shownServings);
   useEffect(() => {
-    currentServingsRef.current = currentServings;
-  }, [currentServings]);
+    shownServingsRef.current = shownServings;
+  }, [shownServings]);
 
   // Hat jemand hier selbst Portionen eingestellt? Dann gehen sie der angefangenen Einkaufsliste vor
   const portionenGewaehltRef = useRef(false);
@@ -1499,7 +1523,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
 
   const applyServingStep = useCallback((direction, stepSize) => {
     const basePortions = recipe.portionen || 4;
-    const newServings = Math.max(1, stepToNextMultiple(currentServingsRef.current, direction, stepSize));
+    const newServings = Math.max(1, stepToNextMultiple(shownServingsRef.current, direction, stepSize));
     portionenGewaehltRef.current = true;
     setServingMultiplier(newServings / basePortions);
     // Nur Rezepte der offenen Festtafel schreiben ihre Portionen dorthin, dazugenommene nicht
@@ -1543,7 +1567,8 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   // Get the portion unit for the recipe
   const portionUnitId = recipe.portionUnitId || 'portion';
   const portionUnit = portionUnits.find(u => u.id === portionUnitId) || { id: 'portion', singular: 'Portion', plural: 'Portionen' };
-  const portionLabel = listen.einheit('portionUnits', portionUnit, currentServings);
+  const portionLabelFor = (servings) => listen.einheit('portionUnits', portionUnit, Math.max(1, servings)); // „2/3 Portion“
+  const portionLabel = portionLabelFor(currentServings);
 
   // Handle both array and string formats for kulinarik
   const cuisineList = (Array.isArray(recipe.kulinarik) ? recipe.kulinarik : [recipe.kulinarik]).filter(Boolean);
@@ -1594,7 +1619,13 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
 
   const handleAddRecipeToSession = (nextRecipe) => {
     setShowAddRecipeSheet(false);
-    cookingSession.addRecipe({ recipe, stepIndex: currentStepIndex, servingMultiplier }, nextRecipe);
+    // Ein verlinktes Rezept kommt in der Menge dazu, die dieses braucht. Steht es selbst im Menü, gelten dessen Portionen
+    const mengen = getMenuRecipeIds(menu).includes(nextRecipe.id) ? [] : verweisMengen(recipe, nextRecipe.id);
+    cookingSession.addRecipe(
+      { recipe, stepIndex: currentStepIndex, servingMultiplier },
+      nextRecipe,
+      mengen.length > 0 ? faktorAusVerweis(nextRecipe, mengen, servingMultiplier) : null
+    );
   };
 
   // ── Timer helpers ──────────────────────────────────────────────────────────
@@ -1815,21 +1846,40 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     setSelectedRecipe({ ...recipe });
   };
 
-  const handleRecipeLinkClick = (recipeId, displayName) => {
+  // Wechselt das Rezept innerhalb der Ansicht, in ein verlinktes hinein oder zurück. Kocht es in der Kochsitzung schon mit, gelten
+  // deren Schritt und Portionen, wie bei jedem Öffnen; mit anderen schrieben sich Ansicht und Sitzung endlos gegenseitig um
+  const showRecipe = (nextRecipe, state) => {
+    const sessionState = parallelCookingEnabled ? cookingSession.getCookingState(nextRecipe.id) : null;
+    setSelectedRecipe(nextRecipe);
+    setServingMultiplier(sessionState?.servingMultiplier ?? state.servingMultiplier);
+    setCurrentStepIndex(sessionState?.stepIndex ?? state.stepIndex);
+    setCookingMode(Boolean(sessionState) || state.cookingMode || isMobileLandscape);
+    // Reset brightness flags for the new recipe image
+    setUseCookingModeAlt(false);
+    setUseCloseButtonAlt(false);
+    // Scroll to top (on phones the window scrolls, not the content)
+    window.scrollTo(0, 0);
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0;
+    }
+  };
+
+  // quantityPrefix: Menge in der angetippten Zutat, sie bestimmt die Portionen des verlinkten Rezepts
+  const handleRecipeLinkClick = (recipeId, displayName, quantityPrefix) => {
     const linkedRecipe = allRecipes.find(r => r.id === recipeId);
     if (linkedRecipe) {
-      // Push current recipe to navigation stack
-      setRecipeNavigationStack([...recipeNavigationStack, selectedRecipe]);
-      // Navigate to linked recipe
-      setSelectedRecipe(linkedRecipe);
-      // Reset brightness flags for the new recipe image
-      setUseCookingModeAlt(false);
-      setUseCloseButtonAlt(false);
-      setServingMultiplier(1);
-      // Scroll to top
-      if (contentRef.current) {
-        contentRef.current.scrollTop = 0;
-      }
+      setRecipeNavigationStack([...recipeNavigationStack, {
+        recipe: selectedRecipe,
+        servingMultiplier,
+        stepIndex: currentStepIndex,
+        // Hat ihn nur das Querformat geöffnet, ist er nach dem Zurückdrehen auch hier vorbei
+        cookingMode: cookingMode && !landscapeAutoActivatedRef.current,
+      }]);
+      showRecipe(linkedRecipe, {
+        servingMultiplier: faktorAusVerweis(linkedRecipe, [quantityPrefix], servingMultiplier),
+        stepIndex: 0,
+        cookingMode,
+      });
     } else {
       // The button still shows the name stored at link-creation time (see
       // renderIngredient's displayName fallback), so a stale reference - e.g.
@@ -1843,17 +1893,9 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const handleBackFromLinkedRecipe = () => {
     if (recipeNavigationStack.length > 0) {
       // Pop from navigation stack and go back
-      const previousRecipe = recipeNavigationStack[recipeNavigationStack.length - 1];
+      const previous = recipeNavigationStack[recipeNavigationStack.length - 1];
       setRecipeNavigationStack(recipeNavigationStack.slice(0, -1));
-      setSelectedRecipe(previousRecipe);
-      // Reset brightness flags for the returning recipe image
-      setUseCookingModeAlt(false);
-      setUseCloseButtonAlt(false);
-      setServingMultiplier(1);
-      // Scroll to top
-      if (contentRef.current) {
-        contentRef.current.scrollTop = 0;
-      }
+      showRecipe(previous.recipe, previous);
     } else {
       // No navigation stack, use normal back handler
       onBack();
@@ -1900,7 +1942,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           {scaledQuantity && <span>{scaledQuantity} </span>}
           <button
             className="recipe-link-button"
-            onClick={() => handleRecipeLinkClick(recipeLink.recipeId, displayName)}
+            onClick={() => handleRecipeLinkClick(recipeLink.recipeId, displayName, recipeLink.quantityPrefix)}
             title={tAnsicht('oeffneRezept', { titel: displayName })}
           >
             {displayName}
@@ -2102,7 +2144,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
                       -
                     </button>
                     <span className="serving-display">
-                      {currentServings} {portionLabel}
+                      {servingsText} {portionLabel}
                     </span>
                     <button
                       className="serving-btn"
@@ -2773,7 +2815,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
                       -
                     </button>
                     <span className="serving-display">
-                      {currentServings} {portionLabel}
+                      {servingsText} {portionLabel}
                     </span>
                     <button
                       className="serving-btn"
@@ -2998,7 +3040,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           person={einkaufPerson}
           listeId={einkaufListeId}
           portionen={{ vorgabe: allePortionen(recipe.portionen || 4, {}), gewaehlt: allePortionen(currentServings, linkedPortionCounts) }}
-          wieZuletzt={portionenWieZuletzt ? `${currentServings} ${portionLabel}` : null}
+          wieZuletzt={portionenWieZuletzt ? `${servingsText} ${portionLabel}` : null}
           shareId={recipe.shareId}
           bringButtonIcon={bringButtonIcon}
           onEnableSharing={async () => {

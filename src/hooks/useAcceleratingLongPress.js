@@ -22,7 +22,7 @@ function stepForElapsed(elapsedMs) {
  * `stepSize` in that direction rather than just adding/subtracting it - so
  * repeated ticks always land on numbers evenly divisible by the current
  * step size (e.g. holding at step 10 goes ...20, 30, 40, never 23, 33).
- * `value` is expected to already be an integer.
+ * A fraction (portions of a linked recipe, 2.67) lands on the whole number next to it.
  */
 export function stepToNextMultiple(value, direction, stepSize) {
   const onGrid = value % stepSize === 0;
