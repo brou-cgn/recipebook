@@ -1,3 +1,12 @@
+// Ohne Netz: In der Datenbank steht nichts, es gelten also die Standardwerte aus customLists.js (Tech-Check T10).
+// Einfache Funktionen statt jest.fn, denn `resetMocks` nähme denen vor jedem Test ihre Antwort.
+jest.mock('../firebase', () => ({ db: {} }));
+jest.mock('firebase/firestore', () => ({
+  doc: (db, ...segments) => ({ path: segments.join('/') }),
+  getDoc: async () => ({ exists: () => false, data: () => undefined }),
+  setDoc: async () => {},
+}));
+
 import { formatIngredientSpacing, formatIngredients, scaleIngredient, combineIngredients, isWaterIngredient, convertIngredientUnits, parseIngredientParts, parseIngredientPartsSync, formatIngredientForBringExport, loadBringWordRules, decimalToFraction, formatIngredientAsFraction, isSaltAndPepperCombination, expandSaltAndPepperIngredients, computeRecipeDrinkEinheitsgroesse } from './ingredientUtils';
 
 async function hasRangeAmountMaxSupport() {
