@@ -310,6 +310,18 @@ export function offeneSchritte(schritte, jetzt, erledigt) {
     && (schritt.von < 0) === (jetzt < 0) && (beschaeftigt(schritt) ? schritt.bis : schritt.von) <= jetzt);
 }
 
+/**
+ * baueKarte samt dem, was davor liegen geblieben ist (offeneSchritte), ohne dass etwas doppelt dasteht.
+ * @param {{personen: ?Map<string, number>, mitOffenen: boolean}} optionen - `mitOffenen`: Wer nicht abhaken darf, wird nicht gemahnt
+ * @returns {{plaetze: Array<object>, nebenbei: Array<object>, offene: Array<object>}}
+ */
+export function karteMitOffenen(schritte, jetzt, erledigt, { personen, mitOffenen }) {
+  const versaeumt = mitOffenen ? offeneSchritte(schritte, jetzt, erledigt) : [];
+  const karte = baueKarte(schritte, jetzt, erledigt, { personen, offene: versaeumt });
+  const steht = [...karte.plaetze, ...karte.nebenbei].map(({ schritt }) => schritt);
+  return { ...karte, offene: versaeumt.filter((schritt) => !steht.includes(schritt)) };
+}
+
 /** Wie viele Schritte vom Vortag keinen Haken haben; null, wenn dort nie jemand abgehakt hat. */
 export function ohneHakenAmVortag(schritte, erledigt) {
   const dort = schritte.filter((schritt) => schritt.von < 0 && istZuTun(schritt));

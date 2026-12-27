@@ -1,0 +1,115 @@
+/**
+ * Texte zur Tagesansicht des Ablaufs auf dem Tablet (Abendplaner, Tracker docs/vorhaben/abendplaner.md): Kopf und Kalenderkarte
+ * (src/components/AblaufTag.js) und der Bereich „Jetzt“ daneben (src/components/AblaufJetzt.js). Was beide Kalender sagen, steht in
+ * ablaufKalender.js, die Wörter zu den Schritten in ablaufplan.js. Aufbau und Regeln: src/i18n/texte.js.
+ */
+// Geschütztes Leerzeichen: im Französischen vor : ? ! ; und innerhalb von « ».
+const NBSP = '\u00a0';
+
+export default {
+  de: {
+    tagWaehlen: 'Tag wählen',
+    vortag: 'Vortag',
+    essen: 'Essen',
+    woche: 'KW {nr}',
+    ueberNacht: 'Über Nacht',
+    imKuehlschrank: 'im Kühlschrank',
+    ab: 'ab {zeit}',
+    bis: 'bis {zeit}',
+    leer: 'Für diesen Tag ist noch nichts geplant.',
+    naechsterTag: 'ab {zeit}, {dauer} Handarbeit',
+
+    gangIn: '{gang} in {dauer}',
+    getan: 'Noch {dauer}, dann ist für heute alles getan.',
+    beginnt: 'Los geht es um {zeit}.',
+    beginntAmTag: 'Los geht es: {tag}, {zeit}.',
+    weiter: 'Für heute ist alles getan. Weiter geht es: {tag}, {zeit}.',
+    serviert: 'Alle Gänge sind serviert.',
+
+    jetztDran: 'Jetzt dran',
+    noch: 'noch {dauer}',
+    geradeNichts: 'Gerade nichts',
+    danach: 'Danach',
+    alleSchritte: 'Alle Schritte',
+    hinweise: { one: '{anzahl} Hinweis', other: '{anzahl} Hinweise' },
+    zumPlan: 'Zu diesem Plan',
+    heuteAmTisch: 'Heute am Tisch',
+    morgenAmTisch: 'Morgen am Tisch',
+    amTisch: 'Am Tisch',
+
+    zurueck: 'Zurück zu „Jetzt“',
+    jetztUm: 'Jetzt, {zeit}',
+    wer: 'Wer',
+    aendern: '{name} ändern, jetzt {wert}',
+  },
+  en: {
+    tagWaehlen: 'Choose a day',
+    vortag: 'Day before',
+    essen: 'Dinner',
+    woche: 'Week {nr}',
+    ueberNacht: 'Overnight',
+    imKuehlschrank: 'in the fridge',
+    ab: 'from {zeit}',
+    bis: 'until {zeit}',
+    leer: 'Nothing is planned for this day yet.',
+    naechsterTag: 'from {zeit}, {dauer} of hands-on work',
+
+    gangIn: '{gang} in {dauer}',
+    getan: '{dauer} to go, then everything is done for today.',
+    beginnt: 'You start at {zeit}.',
+    beginntAmTag: 'You start: {tag}, {zeit}.',
+    weiter: 'Everything is done for today. Next up: {tag}, {zeit}.',
+    serviert: 'All courses are served.',
+
+    jetztDran: 'Up now',
+    noch: '{dauer} left',
+    geradeNichts: 'Nothing right now',
+    danach: 'Up next',
+    alleSchritte: 'All steps',
+    hinweise: { one: '{anzahl} note', other: '{anzahl} notes' },
+    zumPlan: 'About this plan',
+    heuteAmTisch: 'On the table today',
+    morgenAmTisch: 'On the table tomorrow',
+    amTisch: 'On the table',
+
+    zurueck: 'Back to “Now”',
+    jetztUm: 'Now, {zeit}',
+    wer: 'Who',
+    aendern: 'Change {name}, currently {wert}',
+  },
+  fr: {
+    tagWaehlen: 'Choisir un jour',
+    vortag: 'Veille',
+    essen: 'Repas',
+    woche: 'Semaine {nr}',
+    ueberNacht: 'La nuit',
+    imKuehlschrank: 'au réfrigérateur',
+    ab: 'dès {zeit}',
+    bis: 'jusqu’à {zeit}',
+    leer: 'Rien n’est encore prévu ce jour-là.',
+    naechsterTag: 'dès {zeit}, {dauer} de travail',
+
+    gangIn: '{gang} dans {dauer}',
+    getan: 'Encore {dauer}, et tout est fait pour aujourd’hui.',
+    beginnt: 'Tu commences à {zeit}.',
+    beginntAmTag: `Tu commences${NBSP}: {tag}, {zeit}.`,
+    weiter: `Tout est fait pour aujourd’hui. La suite${NBSP}: {tag}, {zeit}.`,
+    serviert: 'Tous les plats sont servis.',
+
+    jetztDran: 'À faire maintenant',
+    noch: 'encore {dauer}',
+    geradeNichts: 'Rien pour l’instant',
+    danach: 'Ensuite',
+    alleSchritte: 'Toutes les étapes',
+    hinweise: { one: '{anzahl} remarque', other: '{anzahl} remarques' },
+    zumPlan: 'À propos de ce plan',
+    heuteAmTisch: 'À table aujourd’hui',
+    morgenAmTisch: 'À table demain',
+    amTisch: 'À table',
+
+    zurueck: `Retour à «${NBSP}Maintenant${NBSP}»`,
+    jetztUm: 'Maintenant, {zeit}',
+    wer: 'Qui',
+    aendern: 'Modifier {name}, actuellement {wert}',
+  },
+};

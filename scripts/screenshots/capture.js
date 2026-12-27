@@ -36,7 +36,11 @@ const VARIANTS = [
   { name: 'desktop-dunkel', context: { ...BROWSER, viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 }, dark: true },
   { name: 'handy-hell', context: { ...devices['iPhone 13'], ...BROWSER }, dark: false },
   { name: 'handy-dunkel', context: { ...devices['iPhone 13'], ...BROWSER }, dark: true },
+  // iPad quer: nur für Bildschirme, die es in `variants` nennen, sonst dauerte ein voller Lauf um die Hälfte länger
+  { name: 'tablet-hell', context: { ...devices['iPad Pro 11 landscape'], ...BROWSER }, dark: false, nurGenannt: true },
+  { name: 'tablet-dunkel', context: { ...devices['iPad Pro 11 landscape'], ...BROWSER }, dark: true, nurGenannt: true },
 ];
+const passtZu = (screen, variant) => (screen.variants ? screen.variants.includes(variant.name) : !variant.nurGenannt);
 
 const pause = (page, ms = 700) => page.waitForTimeout(ms);
 
@@ -117,6 +121,23 @@ async function openMenuItem(page, label) {
   await page.locator('.hamburger-btn').click();
   await page.locator('.hamburger-dropdown').getByText(label, { exact: true }).click();
   await pause(page, 1200);
+}
+
+// Rezepte und Ablaufprofile des Wildmenüs (wildmenue.js); das Menü selbst legt jeder Bildschirm mit seinem Datum an
+async function legeWildmenueAn(uid, { ohneProfil = [] } = {}) {
+  for (const { id, hue, ...rezept } of WILDMENUE.REZEPTE) {
+    const bild = placeholderImage(hue, rezept.title);
+    await setDoc(`recipes/${id}`, { ...rezept, authorId: uid, privat: false, image: bild, images: [{ url: bild, isDefault: true }], createdAt: SEED_NOW.toISOString() });
+  }
+  for (const [id, profil] of Object.entries(WILDMENUE.PROFILE)) if (!ohneProfil.includes(id)) await setDoc(`ablaufprofile/${id}`, profil);
+}
+
+async function raeumeWildmenueAuf() {
+  await deleteDoc('menus/menu-wild');
+  for (const { id } of WILDMENUE.REZEPTE) {
+    await deleteDoc(`recipes/${id}`);
+    await deleteDoc(`ablaufprofile/${id}`);
+  }
 }
 
 // Neues Rezept: Nur dort gibt es die Import-Knöpfe (Webimport, Foto-Scan, Rezept importieren)
@@ -1538,13 +1559,8 @@ const SCREENS = [
     ...(name === 'menue-ablauf-kochmodus' ? { variants: ['handy-hell', 'handy-dunkel'] } : {}), // am Rechner gibt es keinen Kochmodus
     run: async (page, shot) => {
       const uid = await accountUid();
-      const profile = Object.entries(WILDMENUE.PROFILE).filter(([id]) => name !== 'menue-ablauf-fehlt' || !['wild-reh', 'wild-creme'].includes(id));
       try {
-        for (const { id, hue, ...rezept } of WILDMENUE.REZEPTE) {
-          const bild = placeholderImage(hue, rezept.title);
-          await setDoc(`recipes/${id}`, { ...rezept, authorId: uid, privat: false, image: bild, images: [{ url: bild, isDefault: true }], createdAt: SEED_NOW.toISOString() });
-        }
-        for (const [id, profil] of profile) await setDoc(`ablaufprofile/${id}`, profil);
+        await legeWildmenueAn(uid, { ohneProfil: name === 'menue-ablauf-fehlt' ? ['wild-reh', 'wild-creme'] : [] });
         const uhrAuf = async (stunde, minute) => {
           const zeitpunkt = new Date();
           zeitpunkt.setHours(stunde, minute, 0, 0);
@@ -1653,11 +1669,66 @@ const SCREENS = [
         await pause(page, 700);
         await shot();
       } finally {
-        await deleteDoc('menus/menu-wild');
-        for (const { id } of WILDMENUE.REZEPTE) {
-          await deleteDoc(`recipes/${id}`);
-          await deleteDoc(`ablaufprofile/${id}`);
+        await raeumeWildmenueAuf();
+      }
+    },
+  })),
+  // Derselbe Kalender auf dem Tablet quer (AblaufTag.js), zu zweit: am Tag des Essens mitten in der Arbeit, mit einem angetippten Schritt,
+  // und am Abend davor mit dem, was über Nacht steht.
+  ...['menue-ablauf-tag', 'menue-ablauf-tag-schritt', 'menue-ablauf-tag-vortag'].map((name) => ({
+    name,
+    variants: ['tablet-hell', 'tablet-dunkel'],
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const amVortag = name.endsWith('vortag');
+      const uhrAuf = async (minuten) => {
+        const zeitpunkt = new Date();
+        zeitpunkt.setHours(0, minuten, 0, 0);
+        await page.clock.setFixedTime(zeitpunkt);
+      };
+      try {
+        await legeWildmenueAn(uid);
+        const am = new Date();
+        am.setDate(am.getDate() + (amVortag ? 1 : 0));
+        await uhrAuf(8 * 60);
+        await setDoc('menus/menu-wild', {
+          ...WILDMENUE.menue(uid, { fleisch: amVortag ? 'wild-reh' : 'wild-medaillons' }), menuDate: am.toLocaleDateString('sv-SE'),
+        });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Wildmenü', { exact: true }).first().click();
+        await page.getByRole('button', { name: 'Ablauf planen' }).click();
+        await page.locator('.ablauf-block').first().waitFor({ timeout: 60000 });
+        await page.getByRole('radio', { name: 'Zu zweit' }).click();
+        await page.getByRole('radio', { name: 'Zu zweit', checked: true, disabled: false }).waitFor({ timeout: 60000 });
+        if (amVortag) {
+          await page.getByRole('button', { name: /Vortag/ }).click();
+          const wahl = page.getByRole('dialog', { name: 'Am Vortag vorbereiten' });
+          await wahl.getByRole('checkbox', { name: /Maronensuppe/ }).check();
+          await wahl.getByRole('button', { name: 'Übernehmen' }).click();
+          // Erst wenn der neue Plan gespeichert ist, darf die Uhr weiter, sonst rechnet er schon mit der späteren
+          for (let i = 0; i < 120 && !(await getDoc('menus/menu-wild')).fields.ablauf?.mapValue.fields.vortag?.arrayValue.values?.length; i++) await pause(page, 250);
         }
+        await page.getByRole('radio', { name: 'Kalender' }).click();
+        await page.locator('.ablauf-block-termin').first().waitFor();
+        // Vier Minuten in einem Schritt mitten in der Arbeit dieses Tages
+        const beginne = (await page.locator('.ablauf-block-termin').evaluateAll((bloecke) => bloecke.map((el) => el.getAttribute('aria-label').match(/(\d\d):(\d\d)/))))
+          .map(([, stunde, minute]) => stunde * 60 + Number(minute)).sort((a, b) => a - b);
+        await uhrAuf(beginne[Math.floor(beginne.length / 2)] + 4);
+        await pause(page, 1500); // bis der Plan gespeichert ist
+        // Die Ansicht liest die Uhr beim Öffnen
+        await page.getByRole('button', { name: 'Ablauf schließen' }).click();
+        await pause(page, 500);
+        await page.getByRole('button', { name: 'Ablauf ansehen' }).click();
+        await page.getByRole('radio', { name: 'Kalender' }).click();
+        await page.locator('.ablauf-tag-jetzt').waitFor();
+        if (name.endsWith('schritt')) {
+          await page.locator('.ablauf-balken:not(.ablauf-balken--vorbei)').first().locator('.ablauf-balken-was').first().click();
+          await page.locator('.ablauf-einzeln-name').waitFor();
+        }
+        await pause(page, 700);
+        await shot();
+      } finally {
+        await raeumeWildmenueAuf();
       }
     },
   })),
@@ -2180,7 +2251,7 @@ function writeIndex(outDir, results) {
     const file = `${v.name}/${s.name}.png`;
     return fs.existsSync(path.join(outDir, file))
       ? `<td><a href="${file}"><img src="${file}" loading="lazy" alt="${s.name}, ${v.name}"></a></td>`
-      : `<td class="fehlt">fehlt</td>`;
+      : passtZu(s, v) ? '<td class="fehlt">fehlt</td>' : '<td></td>';
   }).join('')}</tr>`).join('\n');
   const failures = results.filter((r) => r.error).map((r) => `<li>${r.variant} / ${r.screen}: ${r.error.replace(/</g, '&lt;')}</li>`)
     .concat(results.filter((r) => r.overflow).map((r) => `<li>${r.variant} / ${r.screen}: seitlich scrollbar, ${r.overflow} px zu breit</li>`)).join('');
@@ -2208,7 +2279,7 @@ async function main() {
     const browser = await chromium.launch();
     for (const variant of VARIANTS.filter((v) => !variants || variants.has(v.name))) {
       fs.mkdirSync(path.join(outDir, variant.name), { recursive: true });
-      for (const screen of SCREENS.filter((s) => (!only || only.has(s.name)) && (!s.variants || s.variants.includes(variant.name)))) {
+      for (const screen of SCREENS.filter((s) => (!only || only.has(s.name)) && passtZu(s, variant))) {
         const context = await browser.newContext(variant.context);
         // Dunkelmodus wie in der App gewählt (customLists.js, darkModePreference)
         await context.addInitScript((dark) => localStorage.setItem('darkModePreference', dark ? 'true' : 'false'), variant.dark);
@@ -2259,4 +2330,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { SCREENS, VARIANTS };
+module.exports = { SCREENS, VARIANTS, main };

@@ -34,6 +34,25 @@ export function terminDetails(eintrag, worte) {
   return [geraet, titelVon(eintrag.gericht)].filter(Boolean).join(', ');
 }
 
+/** „15“ für „+15“ neben einem Schritt, der mitgerückt ist, über den Tag hinaus „19 h“ */
+export const kurzeDauer = (minuten) => (minuten < 100 ? String(minuten) : `${Math.round(minuten / 60)} h`);
+
+/**
+ * Was ein Vorleseprogramm zu einem Block sagt.
+ * @param {object} eintrag
+ * @param {{von: number, verschoben?: number}} lage - `verschoben`: um so viele Minuten ist er gerade mitgerückt
+ */
+export function terminAnsage(eintrag, { von, verschoben = 0 }, worte) {
+  const { tKalender: t, zeit, uhrMitTag, dauer, titelVon } = worte;
+  return [
+    terminName(eintrag, worte),
+    t('vonBis', { von: zeit(von), bis: uhrMitTag(von + dauerVon(eintrag)) }),
+    eintrag.art === 'ereignis' ? woranText(eintrag.woran, worte) : titelVon(eintrag.gericht),
+    eintrag.fest && t('vonDir'),
+    verschoben !== 0 && t(verschoben > 0 ? 'spaeter' : 'frueher', { dauer: dauer(Math.abs(verschoben)) }),
+  ].filter(Boolean).join(', ');
+}
+
 /**
  * Warum geht es zu dieser Uhrzeit nicht?
  * @param {string} grund - verschiebe (verschieben.js)

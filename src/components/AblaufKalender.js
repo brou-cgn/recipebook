@@ -1,28 +1,21 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AufgabeKnopf, AufgabeSheet } from './AblaufAufgabe';
-import { DAUER_HOECHSTENS, dauerStand, useDauer } from './AblaufDauer';
-import { SchrittSheet } from './AblaufSheets';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { AufgabeKnopf } from './AblaufAufgabe';
+import { MASSSTAEBE, SCHILD_PX, schildLage, useAblaufAendern, useAblaufStand, verschiebung } from './AblaufSteuerung';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
 import Scrollbalken from './Scrollbalken';
-import UndoSnackbar from './UndoSnackbar';
 import MinusIcon from './icons/MinusIcon';
 import PinIcon from './icons/PinIcon';
 import PlusIcon from './icons/PlusIcon';
 import SearchIcon from './icons/SearchIcon';
 import UndoIcon from './icons/UndoIcon';
-import useKalenderZiehen from '../hooks/useKalenderZiehen';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 import { ohnePlatz } from '../utils/ablauf/eigenes';
-import { baueEintraege, baueSkala, istBeweglich, legeNebeneinander, tageIn, tageZurWahl, verteile, zeitraum } from '../utils/ablauf/kalender';
-import { absageText, erfolgText, grenzeText, terminDetails, terminName } from '../utils/ablauf/kalenderTexte';
-import { baueSchritte, naechsterSchritt, tagVon } from '../utils/ablauf/planAnsicht';
-import { woranText } from '../utils/ablauf/planTexte';
-import { schluessel } from '../utils/ablauf/schluessel';
-import { vortagVorbei } from '../utils/ablauf/vortag';
+import { baueSkala, istBeweglich, legeNebeneinander, tageIn } from '../utils/ablauf/kalender';
+import { grenzeText, kurzeDauer, terminAnsage, terminDetails, terminName } from '../utils/ablauf/kalenderTexte';
+import { naechsterSchritt, tagVon } from '../utils/ablauf/planAnsicht';
 import { useTexte } from '../contexts/SpracheContext';
 import allgemeinTexte from '../i18n/texte/allgemein';
-import dauerTexte from '../i18n/texte/ablaufDauer';
 import kalenderTexte from '../i18n/texte/ablaufKalender';
 import './AblaufKalender.css';
 
@@ -30,35 +23,19 @@ import './AblaufKalender.css';
  * Ablauf als Kalender (Abendplaner, Tracker docs/vorhaben/abendplaner.md): eine Zeitachse, eine Spalte je Person und eine
  * für alles, was allein läuft. Schritte und eigene Aufgaben lassen sich auf eine andere Uhrzeit ziehen, am unteren Rand länger
  * oder kürzer (useKalenderZiehen), antippen öffnet ein Fenster (AblaufSheets, AblaufAufgabe). Der Planer rechnet jede Änderung nach (useAblaufKalender); die Ansicht
- * zeigt nur, was am Menü steht. Der Vortag steht darüber, die Nacht dazwischen ist zusammengeklappt (baueSkala).
+ * zeigt nur, was am Menü steht. Der Vortag steht darüber, die Nacht dazwischen ist zusammengeklappt (baueSkala). Was sich ändern lässt
+ * und welche Fenster dazugehören, steht in AblaufSteuerung.js; auf dem Tablet quer steht statt dieser Ansicht AblaufTag.js.
  */
 
 const TAG = 1440;
 const STUNDE = 60;
-/** Pixel je Minute, vom ganzen Tag auf einen Blick bis groß genug für jeden Handgriff */
-const MASSSTAEBE = [1.5, 2.6, 4.2, 6.4];
-/** Was sich der Kalender merkt, auch wenn jemand zwischendurch „Als Nächstes“ ansieht. `blatt`: welches Fenster offen ist */
-export const KALENDER_ANFANG = { mass: 2, hilfe: true, blatt: null };
-
 // Maße wie in AblaufKalender.css
 const KOPF_PX = 40;
-const SPALTEN_LUECKE_PX = 5;
 const ZEILE_PX = 16;
 const KLEIN_PX = 28; // darunter passt nur eine Zeile
 const STRICH_PX = 14; // darunter passt keine
-const GANGFARBEN = 5;
-const SCHILD_PX = 18; // Name eines Gangs, „Vorarbeit getan“
-const NEUES_RASTER = 15;
-/** So lange nach seinem Ende kann ein Schritt noch dauern, wenn ihn niemand abgehakt hat */
-const DAUERT_NOCH_MINUTEN = 30;
-const MELDUNG_MS = 9000;
-const ABSAGE_MS = 14000;
 
-const klemme = (wert, von, bis) => Math.min(bis, Math.max(von, wert));
 const lageDaneben = (bahn) => (bahn ? { '--bahn': bahn.bahn, '--bahnen': bahn.bahnen, '--breit': bahn.breit } : {});
-/** „+15“, über den Tag hinaus „−19 h“ */
-const kurzeDauer = (minuten) => (minuten < 100 ? minuten : `${Math.round(minuten / STUNDE)} h`);
-const verschiebung = (person, oben) => `translate3d(${person > 0 ? `calc(100% + ${SPALTEN_LUECKE_PX}px)` : 0}, ${oben}px, 0)`;
 
 /** Knöpfe rechts neben der Auswahl der Ansicht. */
 export function KalenderWerkzeuge({ kalender, zustand, setze, schmal, darfPlanen }) {
@@ -86,24 +63,17 @@ export function KalenderWerkzeuge({ kalender, zustand, setze, schmal, darfPlanen
  * lässt sich ziehen; `klassen`: was gerade mit ihm geschieht
  */
 function Termin({ eintrag, von, person, bahn, farbe, hoehe, heizen, oben, ebene, verschoben, dehnbar, klassen, worte }) {
-  const { tKalender: t, t: tPlan, zeit, uhrMitTag, dauer, titelVon } = worte;
-  const { id, art, haende, beide, fest, gericht, vorheizen } = eintrag;
+  const { t: tPlan, zeit } = worte;
+  const { id, art, haende, beide, fest, vorheizen } = eintrag;
   const platz = hoehe - heizen;
   const groesse = [hoehe < STRICH_PX && 'strich', hoehe >= STRICH_PX && platz < KLEIN_PX && 'klein'].filter(Boolean);
   const zeilen = platz < KLEIN_PX ? 1 : Math.floor((platz - 7) / ZEILE_PX);
   const name = terminName(eintrag, worte);
-  const ansage = [
-    name,
-    t('vonBis', { von: zeit(von), bis: uhrMitTag(von + eintrag.bis - eintrag.von) }),
-    art === 'ereignis' ? woranText(eintrag.woran, worte) : titelVon(gericht),
-    fest && t('vonDir'),
-    verschoben !== 0 && t(verschoben > 0 ? 'spaeter' : 'frueher', { dauer: dauer(Math.abs(verschoben)) }),
-  ].filter(Boolean).join(', ');
   return (
     <button
       type="button"
       data-id={id}
-      aria-label={ansage}
+      aria-label={terminAnsage(eintrag, { von, verschoben }, worte)}
       className={['ablauf-termin', ...[
         art === 'ereignis' ? 'ereignis' : !haende && 'allein', !haende && 'daneben', beide && 'beide', fest && 'fest',
         !istBeweglich(eintrag) && 'haengt', verschoben !== 0 && 'rueckt', ...groesse, ...klassen,
@@ -144,34 +114,17 @@ function Termin({ eintrag, von, person, bahn, farbe, hoehe, heizen, oben, ebene,
  */
 export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug, darfPlanen, darfMerken, veraltet, obenBleiben, zustand, setze }) {
   const t = useTexte(kalenderTexte);
-  const tAllgemein = useTexte(allgemeinTexte);
-  const tDauer = useTexte(dauerTexte);
   const wenigBewegung = usePrefersReducedMotion();
-  const worte = useMemo(() => ({ ...werkzeug, tKalender: t }), [werkzeug, t]);
-  const { zeit, uhr, uhrMitTag } = worte;
+  const stand = useAblaufStand({ plan, jetzt, werkzeug, darfPlanen });
+  const { worte, eintraege, schritte, uhrLaeuft, mitVortag, bereich, zuZweit, personen, farbeVon } = stand;
+  const { zeit, uhr } = worte;
   const flaecheRef = useRef(null);
   const uhrRef = useRef(null);
   // Gescrollt wird der Bereich darum herum. Ein Ref von dort käme beim ersten Zeichnen zu spät, um gleich richtig zu stehen.
   const rolleRef = useRef(null);
   const findeRolle = useCallback((el) => { rolleRef.current = el?.parentElement ?? null; }, []);
-  const [abgelegt, setAbgelegt] = useState(null); // { id, von, bis, person }: losgelassen, der Planer rechnet noch
-  const [meldung, setMeldung] = useState(null); // { text, fuer, knopf, nimm? }; `fuer` null: gilt für jeden Plan
-  const [blick, setBlick] = useState(null); // { id }: soll nach der Änderung zu sehen sein
 
-  const eintraege = useMemo(() => baueEintraege(plan), [plan]);
-  const schritte = useMemo(() => baueSchritte(plan), [plan]);
-  const letzterBeginn = Math.max(...plan.gaenge.map(({ beginn }) => beginn));
-  /** Läuft der Abend, gilt die Uhr; nach dem letzten Gang ist alles wieder frei. */
-  const uhrLaeuft = jetzt !== null && jetzt < letzterBeginn;
-  const mitVortag = darfPlanen && !vortagVorbei(uhrLaeuft ? jetzt : null);
-  const bereich = useMemo(() => zeitraum(plan, mitVortag), [plan, mitVortag]);
-  const zuZweit = plan.personen === 2;
-  const personen = useMemo(() => (zuZweit ? verteile(eintraege, plan.wer) : new Map()), [zuZweit, eintraege, plan]);
   const bahnen = useMemo(() => legeNebeneinander(eintraege.filter(({ haende }) => !haende)), [eintraege]);
-  // Im DOM bleibt die Reihenfolge vom Öffnen: Rückte ein Block darin um, verlöre er Übergang und Fokus. Neues steht hinten.
-  const [reihe] = useState(() => new Map(eintraege.map(({ id }, i) => [id, i])));
-  const platzInDerReihe = ({ id }) => reihe.get(id) ?? reihe.size;
-  const imDom = [...eintraege].sort((a, b) => platzInDerReihe(a) - platzInDerReihe(b) || (a.id < b.id ? -1 : 1));
 
   const proMinute = MASSSTAEBE[zustand.mass];
   const skala = useMemo(() => baueSkala(bereich, eintraege), [bereich, eintraege]);
@@ -179,25 +132,8 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
   const minuteAn = (pixel) => skala.minute(pixel / proMinute);
   /** So hoch steht ein Block da: auch wenige Minuten bleiben lesbar, nur im kleinsten Maßstab wird daraus ein Strich. */
   const hoeheVon = ({ ab, bis }) => Math.max(zustand.mass === 0 ? 6 : 17, oben(bis) - oben(ab) - 2);
-  const hatBegonnen = ({ von }) => uhrLaeuft && von < jetzt;
-  const istVorbei = ({ id, bis }) => uhrLaeuft && bis + (kalender.fertig.has(id) ? 0 : DAUERT_NOCH_MINUTEN) <= jetzt;
-  const standVon = (eintrag) => dauerStand(eintrag, kalender.minutenVon(eintrag.wen), uhrLaeuft ? jetzt : null);
-  const farbeVon = (gang) => {
-    const stelle = plan.gaenge.findIndex(({ id }) => id === gang);
-    return stelle < 0 ? 'var(--color-text-muted)' : `var(--color-ablauf-gang-${(stelle % GANGFARBEN) + 1})`;
-  };
   const tage = tageIn(bereich);
   const zeitMitTag = (minuten) => [tagVon(minuten) !== 0 && werkzeug.tagKurz(tagVon(minuten)), zeit(minuten)].filter(Boolean).join(' ');
-
-  /** Der Name eines Gangs weicht Blöcken aus, die in seinen Beginn hineinragen. */
-  const schildLage = ({ beginn, tischBis }) => {
-    let lage = 0;
-    for (const x of eintraege.filter(({ haende }) => haende)) {
-      const ab = oben(x.ab) - oben(beginn);
-      if (ab < lage + SCHILD_PX && ab + hoeheVon(x) > lage) lage = ab + hoeheVon(x);
-    }
-    return lage + SCHILD_PX <= oben(tischBis) - oben(beginn) ? lage : 0;
-  };
 
   /** Schiebt den Kalender so, dass diese Minute `abstand` Pixel unter dem oberen Rand steht. */
   const stelle = (minuten, abstand, sanft = false) => {
@@ -231,6 +167,19 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Öffnen und wenn sich Maßstab, Anfang, Nacht oder Rechnung ändern
   }, [aufteilung, gerechnet]);
 
+  const { abgelegt, blick, gezogen, beimDruecken, beimKlicken, istDehnbar, fenster } = useAblaufAendern({
+    plan,
+    stand,
+    kalender,
+    jetzt,
+    darfPlanen,
+    darfMerken,
+    veraltet,
+    zustand,
+    setze,
+    lage: { rolleRef, flaecheRef, uhrRef, oben, minuteAn, zeitraum: bereich, kopfHoehe: KOPF_PX, zeit: zeitMitTag },
+    hilfeMehr: mitVortag && zuerst >= 0 && t('hilfeVortag'),
+  });
   useEffect(() => {
     const eintrag = blick && eintraege.find(({ id }) => id === blick.id);
     if (!eintrag) return;
@@ -240,142 +189,6 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
     // eslint-disable-next-line react-hooks/exhaustive-deps -- einmal je Änderung, der neue Plan ist dann schon gezeichnet
   }, [blick]);
 
-  useEffect(() => {
-    if (!meldung) return undefined;
-    const ende = setTimeout(() => setMeldung(null), meldung.nimm ? ABSAGE_MS : MELDUNG_MS);
-    return () => clearTimeout(ende);
-  }, [meldung]);
-
-  /** Eine Meldung gehört zu dem Plan, zu dem sie entstand; ändert er sich, ist sie weg. */
-  const melde = (text, { fuer = plan.berechnetAm, knopf = 'verstanden', nimm = null } = {}) => setMeldung({ text, fuer, knopf, nimm });
-  const sperrgrund = veraltet ? t('erstNeu') : !kalender.bereit ? t('ohneAblaeufe') : null;
-
-  /** @param {object|null} getan - Antwort aus useAblaufKalender; null: Es gilt schon ein neuerer Plan; ohne `plan` ist nichts rückgängig zu machen */
-  const meldeGetan = (getan, text) => {
-    if (getan?.plan) melde(text, { fuer: getan.plan.berechnetAm, knopf: 'zurueck' });
-    else melde(getan ? text : t('inzwischen'), { fuer: null });
-  };
-  const dauer = useDauer({ plan, kalender, worte, melde: meldeGetan });
-  const melderErfolg = (eintrag, von, getan) => {
-    setBlick({ id: eintrag.id });
-    meldeGetan(getan, getan && erfolgText(eintrag, von, { vorher: plan, nachher: getan.plan, bewegt: getan.bewegt }, worte));
-  };
-
-  const wunschVon = (eintrag, person) => (zuZweit && person !== null && person !== (personen.get(eintrag.id) ?? person) ? kalender.wunschFuer(eintrag.id, person) : undefined);
-  const verschiebe = async (eintrag, { von, person }) => {
-    const wunsch = wunschVon(eintrag, person);
-    setze({ hilfe: false });
-    if (von === eintrag.von) {
-      if (!wunsch) return;
-      meldeGetan(kalender.gibAn(eintrag.id, person), t('getauscht', { name: terminName(eintrag, worte), nr: person + 1 }));
-      return;
-    }
-    setAbgelegt({ id: eintrag.id, von, bis: von + eintrag.bis - eintrag.von, person: person ?? 0 });
-    const antwort = await kalender.verschiebe(eintrag.wen, von, { wunsch });
-    setAbgelegt(null);
-    if (!antwort || antwort.ok) melderErfolg(eintrag, von, antwort);
-    else {
-      const [statt] = antwort.nimm;
-      melde(absageText(antwort.grund, { eintrag, von, eintraege }, worte), {
-        nimm: statt && { von: statt.von, tun: () => melderErfolg(eintrag, statt.von, statt.uebernimm()) },
-      });
-    }
-  };
-
-  /** Das Ende lässt sich ziehen, auch wenn der Schritt schon läuft. */
-  const istDehnbar = (eintrag) => darfPlanen && !sperrgrund && istBeweglich(eintrag) && !istVorbei(eintrag);
-  const dehne = async (eintrag, minuten) => {
-    const { id, wen, von, bis } = eintrag;
-    setze({ hilfe: false });
-    setAbgelegt({ id, von, bis: bis + minuten - kalender.minutenVon(wen), person: personen.get(id) ?? 0 });
-    await dauer.aendere(eintrag, { minuten });
-    setAbgelegt(null);
-  };
-
-  const oeffne = ({ id }) => setze({ blatt: { id } });
-  const { gezogen, druecke, warZiehen } = useKalenderZiehen({
-    rolleRef,
-    uhrRef,
-    oben,
-    minuteAn,
-    zeitraum: bereich,
-    kopfHoehe: KOPF_PX,
-    zeit: zeitMitTag,
-    dauer: worte.dauer,
-    darfZiehen: (eintrag, amRand) => {
-      if (kalender.rechnet) return false;
-      const grund = sperrgrund ?? (!amRand && hatBegonnen(eintrag) ? t('schonBegonnen') : null);
-      if (grund) {
-        melde(grund);
-        return false;
-      }
-      setMeldung(null);
-      kalender.vergissBewegt();
-      return true;
-    },
-    frageSpielraum: ({ wen }) => kalender.spielraum(wen),
-    onAblegen: verschiebe,
-    onDehnen: dehne,
-    onTippen: oeffne,
-  });
-
-  const eintragAn = (ziel) => {
-    const el = ziel.closest('[data-id]');
-    return { el, eintrag: el && eintraege.find(({ id }) => id === el.dataset.id) };
-  };
-  const beimDruecken = (event) => {
-    const { el, eintrag } = eintragAn(event.target);
-    const amRand = Boolean(event.target.closest('[data-griff]'));
-    druecke(event, eintrag && darfPlanen && istBeweglich(eintrag) ? {
-      eintrag, el, person: personen.get(eintrag.id) ?? 0, wechselbar: zuZweit && eintrag.haende && !eintrag.beide, luecke: SPALTEN_LUECKE_PX, amRand,
-      ...(amRand ? { dauern: { geplant: kalender.minutenVon(eintrag.wen), mindestens: standVon(eintrag).laeuftSeit + 1, hoechstens: DAUER_HOECHSTENS } } : {}),
-    } : null);
-  };
-  const beimKlicken = (event) => {
-    const { eintrag } = eintragAn(event.target);
-    const mitTastatur = event.detail === 0;
-    if (!mitTastatur && warZiehen()) return;
-    if (eintrag) oeffne(eintrag);
-    else if (darfPlanen && !sperrgrund) {
-      const minuten = minuteAn(event.clientY - flaecheRef.current.getBoundingClientRect().top);
-      setze({ blatt: { neu: true, von: klemme(Math.floor(minuten / NEUES_RASTER) * NEUES_RASTER, bereich.von, bereich.bis - NEUES_RASTER) } });
-    }
-  };
-
-  // Fenster zu einem Schritt oder einer Aufgabe
-  const { blatt } = zustand;
-  const offen = blatt?.id ? eintraege.find(({ id }) => id === blatt.id) : null;
-  const ereignis = offen?.ereignis ?? (blatt?.ereignis && ohnePlatz(plan).find(({ id }) => id === blatt.ereignis)) ?? null;
-  const verschwunden = Boolean(blatt) && !blatt.neu && !offen && !ereignis;
-  useEffect(() => { if (verschwunden) setze({ blatt: null }); }, [verschwunden, setze]);
-  const schliesseBlatt = () => {
-    setze({ blatt: null });
-    if (offen) [...flaecheRef.current.querySelectorAll('[data-id]')].find((el) => el.dataset.id === offen.id)?.focus({ preventScroll: true });
-  };
-  const uebernimmSchritt = async ({ von, person, minuten, merken }) => {
-    schliesseBlatt();
-    if (minuten === kalender.minutenVon(offen.wen)) {
-      await verschiebe(offen, { von, person });
-      if (merken) await dauer.aendere(offen, { minuten, merken });
-      return;
-    }
-    setze({ hilfe: false });
-    await dauer.aendere(offen, { minuten, merken }, { von: von === offen.von ? null : von, wunsch: wunschVon(offen, person) });
-  };
-  const loese = (eintrag) => {
-    schliesseBlatt();
-    meldeGetan(kalender.loese(eintrag.wen), t('wiederFrei', { name: terminName(eintrag, worte) }));
-  };
-  const gehoertDazu = (schritt) => {
-    if (offen.art === 'vorheizen') return schritt.art === 'vorheizen' && schritt.schluessel === schluessel(offen.wen);
-    if (offen.art === 'aufwaermen') return schritt.aufwaermen && schritt.schluessel === `${schluessel(offen.wen)}|warm` && schritt.von >= offen.von && schritt.von <= offen.bis;
-    return schritt.schluessel === offen.id;
-  };
-
-  const eigenes = (plan.fest?.length ?? 0) + (plan.ereignisse?.length ?? 0) > 0;
-  const sichtbar = meldung && [null, plan.berechnetAm].includes(meldung.fuer) ? meldung : null;
-  const hilfe = !sichtbar && !blatt && zustand.hilfe && darfPlanen && kalender.bereit && !eigenes;
-  const mitFinger = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
   const vorarbeit = plan.hinweise.find(({ art }) => art === 'vorarbeit_fertig');
   const gleichDanach = vorarbeit && eintraege.some((x) => x.haende && x.ab >= vorarbeit.bis && oben(x.ab) - oben(vorarbeit.bis) < SCHILD_PX);
   const gezogenes = gezogen && eintraege.find(({ id }) => id === gezogen.id);
@@ -429,10 +242,10 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
         {stunden.map((minuten) => !verdeckt(minuten) && <span key={minuten} className="ablauf-kalender-stunde" style={{ top: oben(minuten) }}>{zeit(minuten)}</span>)}
         {anteile.map((links) => <span key={links} className="ablauf-kalender-linie" style={{ '--links': links }} />)}
         {plan.gaenge.map((gang) => (
-          <div key={gang.id} className="ablauf-kalender-gang" style={{ '--farbe': farbeVon(gang.id), top: oben(gang.beginn), height: oben(gang.tischBis) - oben(gang.beginn) }}>
+          <div key={gang.id} className="ablauf-kalender-gang" style={{ '--farbe': farbeVon({ gang: gang.id }), top: oben(gang.beginn), height: oben(gang.tischBis) - oben(gang.beginn) }}>
             <p className="ablauf-kalender-gang-text">
               <span className="ablauf-kalender-gang-zeit">{zeit(gang.beginn)}</span>
-              <span className="ablauf-kalender-gang-worte" style={{ top: schildLage(gang) }}>
+              <span className="ablauf-kalender-gang-worte" style={{ top: schildLage(gang, eintraege, { oben, hoeheVon }) }}>
                 <strong className="ablauf-kalender-gang-name">{werkzeug.gangName(gang)}</strong> {t('amTischBis', { zeit: zeit(gang.tischBis) })}
               </span>
             </p>
@@ -453,7 +266,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
             }}
           />
         )}
-        {imDom.map((eintrag) => {
+        {stand.imDom.map((eintrag) => {
           const lage = abgelegt?.id === eintrag.id ? abgelegt : null;
           const von = lage?.von ?? eintrag.von;
           return (
@@ -463,7 +276,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
               von={von}
               person={lage?.person ?? personen.get(eintrag.id) ?? 0}
               bahn={bahnen.get(eintrag.id)}
-              farbe={eintrag.art === 'ereignis' ? 'var(--color-ablauf-ereignis)' : farbeVon(eintrag.gang)}
+              farbe={farbeVon(eintrag)}
               hoehe={hoeheVon({ ab: eintrag.ab, bis: eintrag.von + (lage ? lage.bis - lage.von : eintrag.bis - eintrag.von) })}
               heizen={oben(eintrag.von) - oben(eintrag.ab)}
               oben={oben(von - (eintrag.von - eintrag.ab))}
@@ -492,61 +305,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
       </div>
 
       <Scrollbalken bereichRef={rolleRef} className="scrollbalken--ablauf" />
-      {sichtbar && (
-        <UndoSnackbar
-          key={sichtbar.text}
-          mehrzeilig
-          message={sichtbar.text}
-          actionLabel={sichtbar.nimm ? t('nehmen', { zeit: uhrMitTag(sichtbar.nimm.von) }) : sichtbar.knopf === 'zurueck' ? tAllgemein('rueckgaengig') : t('verstanden')}
-          onUndo={() => {
-            setMeldung(null);
-            if (sichtbar.nimm) sichtbar.nimm.tun();
-            else if (sichtbar.knopf === 'zurueck') kalender.zurueck();
-          }}
-        />
-      )}
-      {hilfe && <UndoSnackbar mehrzeilig message={[t(mitFinger ? 'hilfeFinger' : 'hilfeMaus'), mitVortag && zuerst >= 0 && t('hilfeVortag')].filter(Boolean).join(' ')} actionLabel={t('verstanden')} onUndo={() => setze({ hilfe: false })} />}
-
-      {offen && !offen.ereignis && (
-        <SchrittSheet
-          key={[offen.id, offen.von, kalender.minutenVon(offen.wen)].join('|')}
-          eintrag={offen}
-          schritte={schritte.filter(gehoertDazu)}
-          person={zuZweit && offen.haende ? personen.get(offen.id) : null}
-          tage={tageZurWahl(bereich)}
-          bereich={bereich}
-          aenderbar={darfPlanen && istBeweglich(offen) && !sperrgrund && !istVorbei(offen)}
-          hinweis={darfPlanen && istBeweglich(offen) ? sperrgrund ?? (istVorbei(offen) ? tDauer('schonVorbei') : null) : null}
-          stand={istBeweglich(offen) && kalender.bereit ? standVon(offen) : null}
-          berechnet={kalender.berechnet(offen.wen)}
-          darfMerken={darfMerken(offen.gericht)}
-          spielraum={kalender.spielraum}
-          worte={worte}
-          onUebernehmen={uebernimmSchritt}
-          onLoesen={() => loese(offen)}
-          onClose={schliesseBlatt}
-        />
-      )}
-      {(ereignis || blatt?.neu) && (
-        <AufgabeSheet
-          key={ereignis ? JSON.stringify([ereignis.id, ereignis.von, ereignis.bis, ereignis.minuten, ereignis.bezug]) : 'neu'}
-          ereignis={ereignis}
-          von={blatt.von}
-          plan={plan}
-          eintraege={eintraege}
-          bereich={bereich}
-          jetzt={uhrLaeuft ? jetzt : null}
-          kalender={kalender}
-          dauer={dauer}
-          aenderbar={darfPlanen && !sperrgrund}
-          hinweis={darfPlanen ? sperrgrund : null}
-          worte={worte}
-          onErfolg={(...erfolg) => { setze({ hilfe: false }); melderErfolg(...erfolg); }}
-          onGeloescht={meldeGetan}
-          onClose={schliesseBlatt}
-        />
-      )}
-      {dauer.fenster}
+      {fenster}
     </div>
   );
 }

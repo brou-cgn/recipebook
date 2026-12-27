@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import useAbhaken from './AblaufAbhaken';
 import { AufgabeSheet } from './AblaufAufgabe';
 import { DauerPille, DauerSheet, dauerStand, DauerWahl, useDauer } from './AblaufDauer';
 import AblaufSchritt from './AblaufSchritt';
@@ -8,7 +9,7 @@ import ChevronRightIcon from './icons/ChevronRightIcon';
 import TopfIcon from './icons/TopfIcon';
 import { baueEintraege, istBeweglich, verteile, zeitraum } from '../utils/ablauf/kalender';
 import { erfolgText, terminName } from '../utils/ablauf/kalenderTexte';
-import { baueBloecke, baueKarte, baueSchritte, naechsterSchritt, offeneSchritte, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
+import { baueBloecke, baueSchritte, karteMitOffenen, naechsterSchritt, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
 import { blockText, gruppenText, nebenbeiText, schrittText } from '../utils/ablauf/planTexte';
 import { schluesselVon } from '../utils/ablauf/schluessel';
 import { vortagVorbei } from '../utils/ablauf/vortag';
@@ -19,11 +20,8 @@ import kalenderTexte from '../i18n/texte/ablaufKalender';
 
 /** So viele versäumte Schritte stehen auf der Karte, die jüngsten; alle stehen in der Liste */
 const OFFENE_AUF_DER_KARTE = 3;
-const MELDUNG_MS = 6000;
 /** Nach dem Ändern einer Dauer und nach einer neuen Aufgabe steht mehr zu lesen da */
 const AENDERUNG_MELDUNG_MS = 9000;
-/** Die Karte wechselt nach jedem Tipp und mit der Uhr. Ein Tipp so kurz danach galt noch dem, was vorher dort stand */
-const WECHSEL_MS = 500;
 
 function GangBalken({ gang, werkzeug }) {
   return (
@@ -138,7 +136,7 @@ function SchrittAufDerKarte({ schritt, jetzt, werkzeug, dauer }) {
 }
 
 /** Öffnet das Rezept des Schritts im Kochmodus; zu zweit nur als Topf, sonst stünden vier Knöpfe auf der Karte. */
-function KochmodusKnopf({ schritt, werkzeug, nurSymbol = false, onKochmodus }) {
+export function KochmodusKnopf({ schritt, werkzeug, nurSymbol = false, onKochmodus }) {
   const { t, titelVon } = werkzeug;
   if (!onKochmodus || !titelVon(schritt.gericht)) return null;
   return (
@@ -279,8 +277,9 @@ function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf
  * @param {function(object, object): void} [props.onKochmodus] - öffnet das Rezept des Schritts, mit dem Stand für den Rückweg:
  *   `umgeschaltet` und `scrollTop`, bei einer Zeile der Liste auch `kennung` und `oben`, wo sie auf dem Bildschirm stand
  */
-export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: { erledigt, setze, fehler }, kalender, darfHaken, darfMerken, veraltet, neueAufgabe, onAufgabeZu, hauptknopf, rolleRef, stand = null, onKochmodus = null }) {
+export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken, kalender, darfHaken, darfMerken, veraltet, neueAufgabe, onAufgabeZu, hauptknopf, rolleRef, stand = null, onKochmodus = null }) {
   const { t } = werkzeug;
+  const { erledigt, setze, fehler } = haken;
   const bloecke = useMemo(() => baueBloecke(plan), [plan]);
   const schritte = useMemo(() => baueSchritte(plan), [plan]);
   const naechster = useMemo(() => naechsterSchritt(schritte, jetzt, erledigt), [schritte, jetzt, erledigt]);
@@ -288,12 +287,8 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
   // Dieselbe Verteilung wie im Kalender, samt allem, was dort jemand getauscht hat
   const eintraege = useMemo(() => baueEintraege(plan), [plan]);
   const personen = useMemo(() => (zuZweit ? verteile(eintraege, plan.wer) : null), [zuZweit, eintraege, plan]);
-  const { plaetze, nebenbei, offene } = useMemo(() => {
-    const versaeumt = darfHaken ? offeneSchritte(schritte, jetzt, erledigt) : [];
-    const karte = baueKarte(schritte, jetzt, erledigt, { personen, offene: versaeumt });
-    const steht = [...karte.plaetze, ...karte.nebenbei].map(({ schritt }) => schritt);
-    return { ...karte, offene: versaeumt.filter((schritt) => !steht.includes(schritt)) };
-  }, [schritte, jetzt, erledigt, darfHaken, personen]);
+  const { plaetze, nebenbei, offene } = useMemo(() => karteMitOffenen(schritte, jetzt, erledigt, { personen, mitOffenen: darfHaken }),
+    [schritte, jetzt, erledigt, darfHaken, personen]);
   const mitHaken = darfHaken || schritte.some(({ kennung }) => erledigt.has(kennung));
   const allesErledigt = schritte.length > 0 && schritte.every(({ kennung }) => erledigt.has(kennung));
   const mitKarte = naechster !== null || offene.length > 0 || allesErledigt;
@@ -304,24 +299,12 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
   /** Was an einem früheren Tag getan wurde, steht heute nicht mehr im Weg. */
   const istVorbei = (block) => jetzt !== null && block.tag < tagVon(jetzt) && naechsterSchritt(schritte, jetzt) !== null;
 
-  const [gemeldet, setGemeldet] = useState(null); // zuletzt auf der Karte abgehakter Schritt
-  useEffect(() => {
-    if (!gemeldet) return undefined;
-    const ende = setTimeout(() => setGemeldet(null), MELDUNG_MS);
-    return () => clearTimeout(ende);
-  }, [gemeldet]);
-  const aufDerKarte = [...plaetze.map(({ schritt }) => schritt), ...nebenbei.filter(({ art }) => art !== 'laeuft').map(({ schritt }) => schritt), ...offene]
-    .map(({ kennung }) => kennung).join();
-  const karteRef = useRef({ steht: aufDerKarte, seit: -Infinity });
-  useEffect(() => {
-    if (karteRef.current.steht !== aufDerKarte) karteRef.current = { steht: aufDerKarte, seit: Date.now() };
-  }, [aufDerKarte]);
-  const erledigeAufDerKarte = (schritt) => {
-    if (Date.now() - karteRef.current.seit < WECHSEL_MS) return;
-    setze(schritt.kennung, true);
-    setMeldung(null);
-    setGemeldet(schritt);
-  };
+  const { erledige, gemeldet, vergiss, meldung: hakenMeldung } = useAbhaken({
+    haken,
+    schritte: [...plaetze, ...nebenbei.filter(({ art }) => art !== 'laeuft')].map(({ schritt }) => schritt).concat(offene),
+    werkzeug,
+  });
+  const erledigeAufDerKarte = (schritt) => { if (erledige(schritt)) setMeldung(null); };
 
   const tDauer = useTexte(dauerTexte);
   const tKalender = useTexte(kalenderTexte);
@@ -334,7 +317,7 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
     return () => clearTimeout(ende);
   }, [meldung]);
   const melde = (getan, text) => {
-    setGemeldet(null);
+    vergiss();
     setMeldung(getan ? { text, fuer: getan.plan?.berechnetAm ?? null } : { text: tKalender('inzwischen'), fuer: null });
   };
   const rechner = useDauer({ plan, kalender, worte, melde });
@@ -495,15 +478,7 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken: 
           onUndo={() => { setMeldung(null); if (meldung.fuer !== null) kalender.zurueck(); }}
         />
       )}
-      {fehler && <UndoSnackbar mehrzeilig message={t('fehlerHaken')} actionLabel={t('nochEinmal')} onUndo={() => setze(fehler.kennung, fehler.an)} />}
-      {!fehler && gemeldet && erledigt.has(gemeldet.kennung) && (
-        <UndoSnackbar
-          key={gemeldet.kennung}
-          mehrzeilig
-          message={t('istErledigt', { schritt: schrittText(gemeldet, werkzeug).titel })}
-          onUndo={() => { setze(gemeldet.kennung, false); setGemeldet(null); }}
-        />
-      )}
+      {hakenMeldung}
     </>
   );
 }

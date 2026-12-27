@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AufgabeKnopf } from './AblaufAufgabe';
-import AblaufKalender, { KALENDER_ANFANG, KalenderWerkzeuge } from './AblaufKalender';
+import AblaufKalender, { KalenderWerkzeuge } from './AblaufKalender';
 import AblaufNaechstes from './AblaufNaechstes';
+import { gangFarbe, KALENDER_ANFANG } from './AblaufSteuerung';
+import AblaufTag from './AblaufTag';
 import AuswahlGruppe from './AuswahlGruppe';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
@@ -11,6 +13,7 @@ import useAblaufHaken from '../hooks/useAblaufHaken';
 import useAblaufKalender from '../hooks/useAblaufKalender';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useModalScrollLock from '../hooks/useModalScrollLock';
+import useTabletOrientation from '../hooks/useTabletOrientation';
 import { kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
 import { ohnePlatz, zeileVonEreignis } from '../utils/ablauf/eigenes';
 import { gaengeMitUhrzeit, zeitFuerSektion } from '../utils/ablauf/gangZeiten';
@@ -29,10 +32,11 @@ import './MenueAblauf.css';
 
 /**
  * Ablauf des Abends am Menü (Abendplaner Paket 10, Tracker docs/vorhaben/abendplaner.md) mit zwei Ansichten: „Als Nächstes“
- * (AblaufNaechstes.js) und Kalender (AblaufKalender.js). Gerechnet und gespeichert wird in useMenueAblauf, abgehakt in
- * useAblaufHaken; hier steht nur die Anzeige.
+ * (AblaufNaechstes.js) und Kalender (AblaufKalender.js, auf dem Tablet quer AblaufTag.js mit eigenem Kopf). Gerechnet und gespeichert
+ * wird in useMenueAblauf, abgehakt in useAblaufHaken; hier steht nur die Anzeige.
  */
 
+const MINUTE_MS = 60000;
 const UHR_TAKT_MS = 30000;
 const FEHLER = {
   laden: 'fehlerLaden', speichern: 'fehlerSpeichern', konflikt: 'fehlerKonflikt', vortag: 'fehlerVortag', verlinkt_im_kreis: 'fehlerKreis', kein_gericht: 'fehlerKeinGericht',
@@ -55,10 +59,14 @@ export function MenueAblaufKnopf({ ablauf, darfPlanen, onOeffnen }) {
 function useJetzt(menuDate) {
   const [jetzt, setJetzt] = useState(() => minutenAmEssenstag(menuDate, new Date()));
   useEffect(() => {
-    const stelle = () => setJetzt(minutenAmEssenstag(menuDate, new Date()));
+    let takt;
+    const stelle = () => {
+      setJetzt(minutenAmEssenstag(menuDate, new Date()));
+      // Zur vollen Minute, sonst ginge die große Uhr auf dem Tablet bis zu einer halben nach
+      takt = setTimeout(stelle, Math.min(UHR_TAKT_MS, Math.max(MINUTE_MS - (Date.now() % MINUTE_MS), 250)));
+    };
     stelle();
-    const takt = setInterval(stelle, UHR_TAKT_MS);
-    return () => clearInterval(takt);
+    return () => clearTimeout(takt);
   }, [menuDate]);
   return jetzt;
 }
@@ -101,6 +109,7 @@ function useWerkzeug(menu, recipes, anzahlGaenge) {
       kurz: (abschnitt) => kurzText(abschnitt, sprache, inhalteUebersetzen),
       gangName: (gang) => abschnittAnzeige(gang.name, tFesttafel),
       tag: (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'long', day: 'numeric', month: 'long' }) : ohneDatum(nr)),
+      tagMitJahr: (nr) => (jahr ? [{ weekday: 'long' }, { day: 'numeric', month: 'short', year: 'numeric' }].map((teile) => formatiereDatum(datum(nr), sprache, teile)).join(' – ') : ohneDatum(nr)),
       tagKurz: (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'short' }) : nr !== 0 && ohneDatum(nr)),
       tagMitDatum,
     };
@@ -198,7 +207,8 @@ function standText(plan, { t, titelVon, zahl, sprache }) {
  * @param {function(string): boolean} [props.darfMerken] - darf dieser Mensch Dauern in diesem Rezept festhalten? Nur Autor und Admin
  * @param {boolean} props.schmal - Handy: Blöcke zum Aufklappen statt Spalten
  * @param {boolean} props.verdeckt - liegt ein Sheet darüber? Dann schließt Escape nur dieses
- * @param {object|null} [props.stand] - zurück aus dem Kochmodus: wie „Als Nächstes“ davor stand (AblaufNaechstes)
+ * @param {object|null} [props.stand] - zurück aus dem Kochmodus: wie „Als Nächstes“ davor stand (AblaufNaechstes), oder als `kalender`,
+ *   wie der Kalender auf dem Tablet stand (AblaufTag)
  * @param {function(): void} props.onZeiten - öffnet die Uhrzeiten der Gänge
  * @param {function(object, object): void} [props.onKochmodus] - siehe AblaufNaechstes; fehlt, wo es keinen Kochmodus gibt
  * @param {function(): void} props.onClose
@@ -213,20 +223,22 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   const werkzeug = useWerkzeug(menu, recipes, gaenge.length);
   const { t } = werkzeug;
   const jetzt = useJetzt(menu.menuDate);
-  const [ansicht, setAnsicht] = useState('naechstes');
+  const [ansicht, setAnsicht] = useState(stand?.kalender ? 'kalender' : 'naechstes');
   const imKalender = Boolean(plan) && ansicht === 'kalender';
-  const [kalenderZustand, setKalenderZustand] = useState(KALENDER_ANFANG);
+  const amTablet = useTabletOrientation() === 'landscape' && imKalender;
+  const [kalenderZustand, setKalenderZustand] = useState(() => ({ ...KALENDER_ANFANG, ...stand?.kalender }));
   const setzeKalender = useCallback((teile) => setKalenderZustand((bisher) => ({ ...bisher, ...teile })), []);
   const haken = useAblaufHaken({ menuId: menu.id, menuDate: menu.menuDate, gespeichert: ablaufHaken });
   const kalender = useAblaufKalender({ menuDate: menu.menuDate, ablauf, darfPlanen, erledigt: haken.erledigt });
   const [vortagOffen, setVortagOffen] = useState(false);
   const fensterOffen = verdeckt || kalenderZustand.blatt !== null || vortagOffen;
+  const etwasGewaehlt = amTablet && kalenderZustand.auswahl !== null;
 
   useEffect(() => { dialogRef.current?.focus({ preventScroll: true }); }, []);
   // Zurück aus dem Kochmodus: Die Zeile mit dem angetippten Topf steht wieder da, wo sie stand, und ganz im Bild, auch wenn jemand das
   // Gerät gedreht hat. Ob der Plan noch passt, klärt sich erst danach, und die Meldung dazu schiebt alles nach unten: dann noch einmal,
   // außer jemand hat inzwischen selbst gescrollt
-  const rueckwegRef = useRef(stand);
+  const rueckwegRef = useRef(stand?.kalender ? null : stand);
   useLayoutEffect(() => {
     const ziel = rueckwegRef.current;
     const rolle = inhaltRef.current;
@@ -242,10 +254,14 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   useEffect(() => {
     if (fensterOffen) return undefined;
     // Auch ein Fenster zur Dauer (AblaufDauer.js) schließt sich mit Escape zuerst selbst
-    const beiTaste = (event) => { if (event.key === 'Escape' && !dialogRef.current.querySelector('[role="dialog"]')) schliessen(); };
+    const beiTaste = (event) => {
+      if (event.key !== 'Escape' || dialogRef.current.querySelector('[role="dialog"]')) return;
+      if (etwasGewaehlt) setzeKalender({ auswahl: null });
+      else schliessen();
+    };
     document.addEventListener('keydown', beiTaste);
     return () => document.removeEventListener('keydown', beiTaste);
-  }, [schliessen, fensterOffen]);
+  }, [schliessen, fensterOffen, etwasGewaehlt, setzeKalender]);
 
   const letzterGang = plan ? Math.max(...plan.gaenge.map((gang) => gang.beginn)) : Infinity;
   const vorbei = vortagVorbei(jetzt !== null && jetzt < letzterGang ? jetzt : null);
@@ -261,50 +277,97 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
 
   /** Was dabei herauskommt, steht oben. */
   const planeVonOben = (optionen) => {
-    inhaltRef.current.scrollTop = 0;
+    if (inhaltRef.current) inhaltRef.current.scrollTop = 0; // die Ansicht auf dem Tablet zeigt es von selbst
     planen(optionen);
   };
 
   const anzahlVortag = ablauf.vortag?.length ?? 0;
   const vortagKnopf = darfPlanen && (vorbei ? vortagFertig : Boolean(plan) || GEHT_NICHT_AUF.includes(fehler)) && (
-    <Button fullWidth={schmal} disabled={Boolean(arbeit)} onClick={() => setVortagOffen(true)}>
+    <Button variant={amTablet ? 'ghost' : 'secondary'} fullWidth={schmal} disabled={Boolean(arbeit)} onClick={() => setVortagOffen(true)}>
       {vorbei ? t('vortagErledigt') : anzahlVortag > 0 ? t('vortagAnzahl', { anzahl: anzahlVortag }) : t('vortagKnopf')}
     </Button>
   );
 
+  const zeiten = (
+    <ul className="menue-ablauf-zeiten" aria-label={t('zeitenJeGang')}>
+      {gaenge.map(({ sektionName }, i) => {
+        const name = werkzeug.gangName({ name: sektionName });
+        const beginn = zeitFuerSektion(menu, sektionName);
+        const kachel = (
+          <>
+            <span className="menue-ablauf-zeit-uhr">{beginn === null ? '–' : werkzeug.zeit(beginn)}</span>
+            <span className="menue-ablauf-zeit-name">{name}</span>
+          </>
+        );
+        return (
+          <li key={sektionName} style={{ '--farbe': gangFarbe(i) }}>
+            {darfPlanen
+              ? <button type="button" className="menue-ablauf-zeit" onClick={onZeiten}>{kachel}</button>
+              : <span className="menue-ablauf-zeit">{kachel}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const personenWahl = darfPlanen && (plan || GEHT_NICHT_AUF.includes(fehler)) && (
+    <div className="menue-ablauf-personen">
+      <AuswahlGruppe
+        aria-label={t('personen')}
+        optionen={[{ wert: 1, label: t('allein') }, { wert: 2, label: t('zuZweit') }]}
+        wert={ablauf.personen}
+        disabled={Boolean(arbeit)}
+        onWaehlen={(personen) => { if (personen !== ablauf.personen) planen({ personen, wieBisher: true }); }}
+      />
+    </div>
+  );
   // Auf dem Handy scrollen Uhrzeiten und Schalter mit, sonst bliebe für den Ablauf kaum Platz
-  const einstellungen = (
+  const einstellungen = <>{zeiten}{personenWahl}</>;
+  const schliessenKnopf = <RowIconButton label={t('schliessen')} className="menue-ablauf-schliessen" onClick={schliessen}><CloseThinIcon /></RowIconButton>;
+
+  const passtNicht = !arbeit && !offen && !fehler && Boolean(plan) && (veraltet || aeltereRegeln);
+  const mitMeldung = Boolean(arbeit || fehler || offen || passtNicht);
+  /** Was vor dem Plan zu sagen ist, bevor sich jemand auf ihn verlässt */
+  const meldungen = (
     <>
-      <ul className="menue-ablauf-zeiten" aria-label={t('zeitenJeGang')}>
-        {gaenge.map(({ sektionName }) => {
-          const name = werkzeug.gangName({ name: sektionName });
-          const beginn = zeitFuerSektion(menu, sektionName);
-          const kachel = (
-            <>
-              <span className="menue-ablauf-zeit-uhr">{beginn === null ? '–' : werkzeug.zeit(beginn)}</span>
-              <span className="menue-ablauf-zeit-name">{name}</span>
-            </>
-          );
-          return (
-            <li key={sektionName}>
-              {darfPlanen
-                ? <button type="button" className="menue-ablauf-zeit" onClick={onZeiten}>{kachel}</button>
-                : <span className="menue-ablauf-zeit">{kachel}</span>}
-            </li>
-          );
-        })}
-      </ul>
-      {darfPlanen && (plan || GEHT_NICHT_AUF.includes(fehler)) && (
-        <div className="menue-ablauf-personen">
-          <AuswahlGruppe
-            aria-label={t('personen')}
-            optionen={[{ wert: 1, label: t('allein') }, { wert: 2, label: t('zuZweit') }]}
-            wert={ablauf.personen}
-            disabled={Boolean(arbeit)}
-            onWaehlen={(personen) => { if (personen !== ablauf.personen) planen({ personen, wieBisher: true }); }}
-          />
-        </div>
+      {arbeit && <p className="ablauf-status" role="status">{arbeitsText(arbeit, t)}</p>}
+      {!arbeit && fehler && (
+        <p className="ablauf-fehler" role="alert">
+          {t(FEHLER[fehler] || 'fehlerAllgemein')}
+          {plan && fehler !== 'speichern' && ` ${t('bisherigerPlan')}`}
+        </p>
       )}
+      {!schmal && !plan && vortagKnopf && !arbeit && <div className="ablauf-knoepfe">{vortagKnopf}</div>}
+      {!arbeit && offen && <FehlendeAblaeufe ablauf={ablauf} werkzeug={werkzeug} />}
+      {!arbeit && !offen && fehler && ![...GEHT_NICHT_AUF, 'speichern'].includes(fehler) && (
+        <div className="ablauf-knoepfe"><Button onClick={() => planen()}>{t('neuBerechnen')}</Button></div>
+      )}
+      {passtNicht && (
+        <section className="ablauf-meldung">
+          <h3 className="ablauf-meldung-titel">{t(veraltet ? 'veraltetTitel' : 'aeltereRegelnTitel')}</h3>
+          <p className="ablauf-meldung-text">
+            {t(veraltet ? 'veraltetText' : 'aeltereRegelnText')}
+            {/* Was am Vortag dran war, bleibt beim Rechnen stehen, was heute getan ist, noch nicht */}
+            {darfPlanen && heuteAbgehakt && jetzt >= 0 && ` ${t('veraltetErledigt')}`}
+          </p>
+          {darfPlanen && <div className="ablauf-knoepfe"><Button variant="primary" onClick={() => planen()}>{t('neuBerechnen')}</Button></div>}
+        </section>
+      )}
+    </>
+  );
+  const hinweisListe = hinweise.length > 0 && <ul className="ablauf-hinweise">{hinweise.map((hinweis) => <li key={hinweis}>{hinweis}</li>)}</ul>;
+  /** Unter dem Plan: noch einmal anders rechnen, Stand und Portionen */
+  const fuss = plan && (
+    <>
+      {darfPlanen && begonnen && !heuteAbgehakt && !veraltet && !plan.zuSpaet && !arbeit && (
+        <Button variant="ghost" onClick={() => planeVonOben({ vonVorn: true })}>{t('abJetzt')}</Button>
+      )}
+      {imKalender && kalender.bereit && !begonnen && plan.fest?.length > 0 && (
+        <Button variant="ghost" loading={kalender.rechnet} onClick={kalender.loeseAlle}>{t('alleLoesen')}</Button>
+      )}
+      <p className="ablauf-stand">
+        {standText(plan, werkzeug)}
+        {!darfPlanen && plan.personen === 2 && ` ${t('fuerZwei')}.`}
+      </p>
     </>
   );
 
@@ -317,117 +380,109 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
       aria-labelledby="menue-ablauf-titel"
       tabIndex={-1}
     >
-      <header className="menue-ablauf-kopf">
-        <div className="menue-ablauf-kopf-text">
-          <h2 id="menue-ablauf-titel" className="menue-ablauf-titel">{t('titel')}</h2>
-          {menu.menuDate && <p className="menue-ablauf-datum">{werkzeug.tag(0)}</p>}
-        </div>
-        <RowIconButton label={t('schliessen')} className="menue-ablauf-schliessen" onClick={schliessen}><CloseThinIcon /></RowIconButton>
-        {!schmal && einstellungen}
-      </header>
+      {amTablet ? (
+        <AblaufTag
+          menu={menu}
+          plan={plan}
+          kalender={kalender}
+          haken={haken}
+          jetzt={jetzt}
+          werkzeug={werkzeug}
+          darfPlanen={darfPlanen}
+          darfMerken={darfMerken}
+          veraltet={veraltet === true}
+          zustand={kalenderZustand}
+          setze={setzeKalender}
+          titelId="menue-ablauf-titel"
+          personenWahl={personenWahl}
+          schliessen={schliessenKnopf}
+          vortagKnopf={vortagKnopf}
+          meldungen={(mitMeldung || plan.zuSpaet) && <>{meldungen}{plan.zuSpaet && <p className="ablauf-status">{hinweise[0]}</p>}</>}
+          zeiten={zeiten}
+          hinweise={{ anzahl: hinweise.length, inhalt: <>{hinweisListe}{fuss}</> }}
+          onAlleSchritte={() => setAnsicht('naechstes')}
+          onKochmodus={onKochmodus}
+        />
+      ) : (
+        <>
+          <header className="menue-ablauf-kopf">
+            <div className="menue-ablauf-kopf-text">
+              <h2 id="menue-ablauf-titel" className="menue-ablauf-titel">{t('titel')}</h2>
+              {menu.menuDate && <p className="menue-ablauf-datum">{werkzeug.tag(0)}</p>}
+            </div>
+            {schliessenKnopf}
+            {!schmal && einstellungen}
+          </header>
 
-      {plan && (
-        <div className="menue-ablauf-ansicht">
-          <div className="menue-ablauf-ansicht-wahl">
-            <AuswahlGruppe
-              gleitend
-              aria-label={t('ansicht')}
-              optionen={[{ wert: 'naechstes', label: t('alsNaechstes') }, { wert: 'kalender', label: t('kalender') }]}
-              wert={ansicht}
-              onWaehlen={setAnsicht}
-            />
-          </div>
-          {(darfPlanen || imKalender) && (
-            <div className="menue-ablauf-ansicht-rechts">
-              {!schmal && vortagKnopf}
-              {imKalender
-                ? <KalenderWerkzeuge kalender={kalender} zustand={kalenderZustand} setze={setzeKalender} schmal={schmal} darfPlanen={darfPlanen} />
-                : <AufgabeKnopf onClick={() => setzeKalender({ blatt: { neu: true } })} />}
+          {plan && (
+            <div className="menue-ablauf-ansicht">
+              <div className="menue-ablauf-ansicht-wahl">
+                <AuswahlGruppe
+                  gleitend
+                  aria-label={t('ansicht')}
+                  optionen={[{ wert: 'naechstes', label: t('alsNaechstes') }, { wert: 'kalender', label: t('kalender') }]}
+                  wert={ansicht}
+                  onWaehlen={setAnsicht}
+                />
+              </div>
+              {(darfPlanen || imKalender) && (
+                <div className="menue-ablauf-ansicht-rechts">
+                  {!schmal && vortagKnopf}
+                  {imKalender
+                    ? <KalenderWerkzeuge kalender={kalender} zustand={kalenderZustand} setze={setzeKalender} schmal={schmal} darfPlanen={darfPlanen} />
+                    : <AufgabeKnopf onClick={() => setzeKalender({ blatt: { neu: true } })} />}
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
 
-      {/* Eigener Bereich je Ansicht: Jede beginnt oben, der Kalender scrollt selbst zum nächsten Schritt */}
-      <div key={imKalender ? 'kalender' : 'naechstes'} ref={inhaltRef} className={`menue-ablauf-inhalt${imKalender ? ' menue-ablauf-inhalt--kalender' : ''}`}>
-        {schmal && einstellungen}
-        {schmal && vortagKnopf && <div className="menue-ablauf-vortag">{vortagKnopf}</div>}
-        {arbeit && <p className="ablauf-status" role="status">{arbeitsText(arbeit, t)}</p>}
-        {!arbeit && fehler && (
-          <p className="ablauf-fehler" role="alert">
-            {t(FEHLER[fehler] || 'fehlerAllgemein')}
-            {plan && fehler !== 'speichern' && ` ${t('bisherigerPlan')}`}
-          </p>
-        )}
-        {!schmal && !plan && vortagKnopf && !arbeit && <div className="ablauf-knoepfe">{vortagKnopf}</div>}
-        {!arbeit && offen && <FehlendeAblaeufe ablauf={ablauf} werkzeug={werkzeug} />}
-        {!arbeit && !offen && fehler && ![...GEHT_NICHT_AUF, 'speichern'].includes(fehler) && (
-          <div className="ablauf-knoepfe"><Button onClick={() => planen()}>{t('neuBerechnen')}</Button></div>
-        )}
-        {!arbeit && !offen && !fehler && plan && (veraltet || aeltereRegeln) && (
-          <section className="ablauf-meldung">
-            <h3 className="ablauf-meldung-titel">{t(veraltet ? 'veraltetTitel' : 'aeltereRegelnTitel')}</h3>
-            <p className="ablauf-meldung-text">
-              {t(veraltet ? 'veraltetText' : 'aeltereRegelnText')}
-              {/* Was am Vortag dran war, bleibt beim Rechnen stehen, was heute getan ist, noch nicht */}
-              {darfPlanen && heuteAbgehakt && jetzt >= 0 && ` ${t('veraltetErledigt')}`}
-            </p>
-            {darfPlanen && <div className="ablauf-knoepfe"><Button variant="primary" onClick={() => planen()}>{t('neuBerechnen')}</Button></div>}
-          </section>
-        )}
-        {plan && (
-          <>
-            {hinweise.length > 0 && (
-              <ul className="ablauf-hinweise">
-                {hinweise.map((hinweis) => <li key={hinweis}>{hinweis}</li>)}
-              </ul>
+          {/* Eigener Bereich je Ansicht: Jede beginnt oben, der Kalender scrollt selbst zum nächsten Schritt */}
+          <div key={imKalender ? 'kalender' : 'naechstes'} ref={inhaltRef} className={`menue-ablauf-inhalt${imKalender ? ' menue-ablauf-inhalt--kalender' : ''}`}>
+            {schmal && einstellungen}
+            {schmal && vortagKnopf && <div className="menue-ablauf-vortag">{vortagKnopf}</div>}
+            {meldungen}
+            {plan && (
+              <>
+                {hinweisListe}
+                {imKalender ? (
+                  <AblaufKalender
+                    plan={plan}
+                    kalender={kalender}
+                    jetzt={jetzt}
+                    schmal={schmal}
+                    werkzeug={werkzeug}
+                    darfPlanen={darfPlanen}
+                    darfMerken={darfMerken}
+                    veraltet={veraltet === true}
+                    obenBleiben={warnung || plan.zuSpaet || ohnePlatz(plan).length > 0}
+                    zustand={kalenderZustand}
+                    setze={setzeKalender}
+                  />
+                ) : (
+                  <AblaufNaechstes
+                    plan={plan}
+                    jetzt={jetzt}
+                    schmal={schmal}
+                    werkzeug={werkzeug}
+                    haken={haken}
+                    kalender={kalender}
+                    darfHaken={darfPlanen}
+                    darfMerken={darfMerken}
+                    veraltet={veraltet === true}
+                    neueAufgabe={kalenderZustand.blatt !== null}
+                    onAufgabeZu={() => setzeKalender({ blatt: null })}
+                    hauptknopf={!offen && !(veraltet && darfPlanen) && !aeltereRegeln}
+                    rolleRef={inhaltRef}
+                    stand={stand}
+                    onKochmodus={onKochmodus}
+                  />
+                )}
+                {fuss}
+              </>
             )}
-            {imKalender ? (
-              <AblaufKalender
-                plan={plan}
-                kalender={kalender}
-                jetzt={jetzt}
-                schmal={schmal}
-                werkzeug={werkzeug}
-                darfPlanen={darfPlanen}
-                darfMerken={darfMerken}
-                veraltet={veraltet === true}
-                obenBleiben={warnung || plan.zuSpaet || ohnePlatz(plan).length > 0}
-                zustand={kalenderZustand}
-                setze={setzeKalender}
-              />
-            ) : (
-              <AblaufNaechstes
-                plan={plan}
-                jetzt={jetzt}
-                schmal={schmal}
-                werkzeug={werkzeug}
-                haken={haken}
-                kalender={kalender}
-                darfHaken={darfPlanen}
-                darfMerken={darfMerken}
-                veraltet={veraltet === true}
-                neueAufgabe={kalenderZustand.blatt !== null}
-                onAufgabeZu={() => setzeKalender({ blatt: null })}
-                hauptknopf={!offen && !(veraltet && darfPlanen) && !aeltereRegeln}
-                rolleRef={inhaltRef}
-                stand={stand}
-                onKochmodus={onKochmodus}
-              />
-            )}
-            {darfPlanen && begonnen && !heuteAbgehakt && !veraltet && !plan.zuSpaet && !arbeit && (
-              <Button variant="ghost" onClick={() => planeVonOben({ vonVorn: true })}>{t('abJetzt')}</Button>
-            )}
-            {imKalender && kalender.bereit && !begonnen && plan.fest?.length > 0 && (
-              <Button variant="ghost" loading={kalender.rechnet} onClick={kalender.loeseAlle}>{t('alleLoesen')}</Button>
-            )}
-            <p className="ablauf-stand">
-              {standText(plan, werkzeug)}
-              {!darfPlanen && plan.personen === 2 && ` ${t('fuerZwei')}.`}
-            </p>
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      )}
       {vortagOffen && (
         <VortagSheet
           plan={plan}

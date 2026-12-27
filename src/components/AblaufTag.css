@@ -1,0 +1,911 @@
+/* Ablauf als Kalender auf dem Tablet quer (AblaufTag.js), Entwurf B „Tagesleiste“. Farben nur über Tokens (src/tokens.css), Texte auf p
+   und span mit mindestens zwei Klassen, siehe AGENTS.md (Dunkelmodus). Fläche, Gänge, Sperren und das Schild beim Ziehen kommen aus
+   AblaufKalender.css. Die Breite der Zeitspalte, die Anteile der Personen, Balken (9 px) und Bahnen (14 px) stehen auch in AblaufTag.js. */
+
+/* Kopf: Titel, Woche, Werkzeuge in einer Zeile */
+.ablauf-tag-kopf {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: calc(clamp(0.5rem, 1.6vh, 1.25rem) + env(safe-area-inset-top, 0px)) calc(1.5rem + env(safe-area-inset-right, 0px)) 0.5rem calc(1.5rem + env(safe-area-inset-left, 0px));
+}
+
+.ablauf-tag-titel {
+  flex: 0 1 150px;
+  min-width: 72px;
+  align-self: flex-start;
+  padding-top: 0.375rem;
+}
+
+.ablauf-tag-ueberschrift {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 1.5625rem;
+  line-height: 28px;
+}
+
+.ablauf-tag-titel .ablauf-tag-menue {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ablauf-woche {
+  flex: 0 1 532px;
+  display: flex;
+  min-width: 0;
+}
+
+.ablauf-woche-tab {
+  flex: 1 1 0;
+  min-width: 42px;
+  height: 78px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-text-strong);
+  font: inherit;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.ablauf-woche-tab {
+  cursor: pointer;
+}
+
+.ablauf-woche-tab:focus-visible,
+.ablauf-tag-nacht-pille:focus-visible,
+.ablauf-tag-weiter-tab:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.ablauf-woche-tab .ablauf-woche-name {
+  display: block;
+  color: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 15px;
+}
+
+.ablauf-woche-tab .ablauf-woche-zahl {
+  display: block;
+  width: 42px;
+  height: 42px;
+  margin: 2px auto 1px;
+  border-radius: 50%;
+  color: var(--color-text-soft);
+  font-size: 1.4375rem;
+  line-height: 42px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ablauf-woche-tab--wochenende .ablauf-woche-name {
+  color: var(--color-text-soft);
+}
+
+.ablauf-woche-tab--plan .ablauf-woche-zahl {
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+
+.ablauf-woche-tab--heute .ablauf-woche-zahl {
+  color: var(--color-ablauf-uhr);
+}
+
+.ablauf-woche-tab--gewaehlt .ablauf-woche-zahl {
+  background: var(--color-text-strong);
+  color: var(--color-surface-card);
+}
+
+.ablauf-woche-tab--gewaehlt.ablauf-woche-tab--heute .ablauf-woche-zahl {
+  background: var(--color-ablauf-uhr);
+  color: var(--color-on-ablauf-uhr);
+}
+
+.ablauf-woche-tab .ablauf-woche-was {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.ablauf-woche-tab--gewaehlt .ablauf-woche-was {
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+
+/* Werkzeuge rechts, groß genug für den Finger */
+.ablauf-tag-knoepfe {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.ablauf-tag-knoepfe .menue-ablauf-personen {
+  min-width: 10.5rem;
+}
+
+.ablauf-tag-knoepfe .auswahl-gruppe__option {
+  font-size: 0.9375rem;
+}
+
+.ablauf-tag-knoepfe .ablauf-kalender-werkzeuge {
+  gap: 0.375rem;
+}
+
+.ablauf-tag-knoepfe .row-icon-button {
+  width: 44px;
+  height: 44px;
+}
+
+.ablauf-tag-knoepfe .row-icon-button::before {
+  inset: 0;
+}
+
+.ablauf-tag-knoepfe .row-icon-button svg {
+  width: 21px;
+  height: 21px;
+}
+
+.ablauf-tag-knoepfe .menue-ablauf-schliessen {
+  align-self: center;
+  margin: 0 -0.625rem 0 0;
+}
+
+/* Darunter die Karte mit dem Tag, daneben der Bereich „Jetzt“ */
+.ablauf-tag {
+  --zeitspalte: 80px;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 29vw, 396px);
+  gap: 1rem;
+  min-height: 0;
+  padding: 0 calc(1.5rem + env(safe-area-inset-right, 0px)) calc(0.75rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
+}
+
+.ablauf-tag--eine {
+  --person: 0.58;
+  --personen: 1;
+}
+
+.ablauf-tag--zwei {
+  --person: 0.32;
+  --personen: 2;
+}
+
+.ablauf-tag-karte {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--color-surface-card);
+}
+
+.ablauf-tag-zeile {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 42px;
+  padding: 0 1rem;
+}
+
+.ablauf-tag-zeile .ablauf-tag-woche {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.ablauf-tag-datum {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 1.15rem;
+  line-height: 26px;
+  white-space: nowrap;
+}
+
+.ablauf-tag-vortag {
+  justify-self: end;
+}
+
+.ablauf-tag-vortag .ui-button {
+  min-height: 40px;
+  padding: 0;
+  color: var(--color-accent-text);
+}
+
+/* Rechnet noch, passt nicht mehr, Abläufe fehlen: über dem Plan, ohne ihn ganz zu verdrängen */
+.ablauf-tag-meldungen {
+  flex-shrink: 0;
+  max-height: 45%;
+  padding: 0.25rem 1rem 0.75rem;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ablauf-tag-meldungen .ablauf-meldung {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  background: transparent;
+}
+
+.ablauf-tag-meldungen .ablauf-status,
+.ablauf-tag-meldungen .ablauf-fehler {
+  margin: 0.5rem 0 0;
+  color: var(--color-text-body);
+  font-size: 1rem;
+}
+
+.ablauf-tag-meldungen .ablauf-fehler {
+  color: var(--color-bad-text);
+}
+
+.ablauf-tag-karte .ablauf-kalender-ohne {
+  flex-shrink: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 0;
+}
+
+/* Was über Nacht steht */
+.ablauf-tag-nacht {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ablauf-tag-nacht .ablauf-tag-nacht-titel {
+  flex: 0 0 74px;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
+.ablauf-tag-nacht-liste {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 8px 0 12px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.ablauf-tag-nacht-liste li {
+  flex: 1 1 0;
+  min-width: 150px;
+}
+
+.ablauf-tag-nacht-pille {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 32px;
+  padding: 0 0.8rem 0 5px;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--farbe) 9%, var(--color-surface-card));
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ablauf-tag-nacht-pille[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-text-strong);
+}
+
+.ablauf-tag-nacht-pille .ablauf-tag-nacht-symbol {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--farbe);
+  color: var(--color-on-ablauf-gang);
+}
+
+.ablauf-tag-nacht-pille .ablauf-tag-nacht-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ablauf-tag-nacht-pille .ablauf-tag-nacht-name:first-child {
+  padding-left: 0.5rem;
+}
+
+.ablauf-tag-nacht-pille .ablauf-tag-nacht-zeit {
+  flex: none;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Köpfe der Spalten, an denselben Stellen wie die Blöcke darunter */
+.ablauf-tag-koepfe {
+  flex-shrink: 0;
+  display: flex;
+  height: 27px;
+  padding-left: var(--zeitspalte);
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-strong);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.ablauf-tag-koepfe .ablauf-tag-spalte {
+  box-sizing: border-box;
+  flex: 0 0 calc(100% * var(--person));
+  min-width: 0;
+  padding-left: 12px;
+  overflow: hidden;
+  color: var(--color-text-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 26px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ablauf-tag-koepfe .ablauf-tag-spalte--allein {
+  flex: 1 1 0;
+  padding-left: 4px;
+}
+
+/* Nur der Tag scrollt */
+.ablauf-tag-rolle {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ablauf-tag-flaeche {
+  isolation: isolate;
+  background-position: var(--zeitspalte) 0, var(--zeitspalte) 0;
+  background-repeat: repeat-y;
+}
+
+.ablauf-tag-vergangen {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  left: var(--zeitspalte);
+  background: var(--color-surface-subtle);
+  pointer-events: none;
+}
+
+.ablauf-tag-flaeche .ablauf-kalender-stunde {
+  width: calc(var(--zeitspalte) - 12px);
+  background: transparent;
+  font-size: 0.9rem;
+}
+
+.ablauf-tag-flaeche .ablauf-kalender-gang .ablauf-kalender-gang-text {
+  gap: 12px;
+  padding-top: 0;
+  font-size: 0.97rem;
+  line-height: 21px;
+}
+
+.ablauf-tag-flaeche .ablauf-kalender-gang-text .ablauf-kalender-gang-zeit {
+  flex-basis: calc(var(--zeitspalte) - 12px);
+}
+
+.ablauf-tag-flaeche .ablauf-tag-leer {
+  position: absolute;
+  right: 1rem;
+  left: calc(var(--zeitspalte) + 12px);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  pointer-events: none;
+}
+
+/* Handarbeit: ein Block in der Spalte dessen, der sie macht. Vorbei grau, jetzt in voller Farbe, was kommt heller */
+.ablauf-block-termin,
+.ablauf-tag-woher {
+  position: absolute;
+  top: 0;
+  left: calc(var(--zeitspalte) + 2px);
+  box-sizing: border-box;
+  width: calc((100% - var(--zeitspalte)) * var(--person) - 5px);
+  border-radius: 7px;
+}
+
+.ablauf-block-termin {
+  display: flex;
+  flex-flow: column wrap; /* Hat die Zeile mit Uhrzeit und Gericht keinen Platz, rutscht sie aus dem Bild statt halb darin zu stehen */
+  place-content: flex-start;
+  column-gap: 12px;
+  margin: 0;
+  padding: 5px 10px 0;
+  overflow: hidden;
+  border: 0;
+  background: color-mix(in srgb, var(--farbe) 17%, var(--color-surface-card));
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 18px;
+  text-align: left;
+  cursor: grab;
+}
+
+.ablauf-block-termin,
+.ablauf-balken {
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), height 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.ablauf-block-termin--beide {
+  width: calc((100% - var(--zeitspalte)) * var(--person) * 2 - 5px);
+}
+
+.ablauf-block-termin--niedrig {
+  justify-content: center;
+  padding-top: 0;
+}
+
+.ablauf-block-termin--vorbei {
+  background: color-mix(in srgb, var(--farbe) 8%, var(--color-surface-raised));
+  color: var(--color-ablauf-vorbei);
+}
+
+/* Was davon schon um ist, steht dunkler darin */
+.ablauf-block-termin--laeuft {
+  background: linear-gradient(color-mix(in srgb, var(--farbe) 74%, var(--color-text-strong)) var(--bisher), var(--farbe) var(--bisher));
+  color: var(--color-on-ablauf-gang);
+}
+
+.ablauf-block-termin--ereignis:not(.ablauf-block-termin--vorbei) {
+  color: var(--color-on-ablauf-ereignis);
+}
+
+.ablauf-block-termin--ereignis:not(.ablauf-block-termin--vorbei, .ablauf-block-termin--laeuft) {
+  background: var(--color-ablauf-ereignis);
+}
+
+.ablauf-block-termin .ablauf-block-termin-name {
+  display: -webkit-box;
+  flex: none;
+  width: 100%;
+  overflow: hidden;
+  color: inherit;
+  font-weight: 600;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+}
+
+.ablauf-block-termin .ablauf-block-termin-details {
+  display: block;
+  flex: none;
+  width: 100%;
+  overflow: hidden;
+  color: inherit;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ablauf-block-termin .ablauf-block-termin-details [data-zeit] {
+  color: inherit;
+}
+
+.ablauf-block-termin .ablauf-block-termin-nadel {
+  position: absolute;
+  right: 5px;
+  bottom: 4px;
+  color: inherit;
+  line-height: 0;
+}
+
+.ablauf-block-termin--strich .ablauf-block-termin-name,
+.ablauf-block-termin--strich .ablauf-block-termin-nadel,
+.ablauf-block-termin--strich .ablauf-termin-verschoben,
+.ablauf-block-termin--strich .ablauf-termin-griff {
+  display: none;
+}
+
+.ablauf-block-termin--rueckt .ablauf-block-termin-name {
+  padding-right: 34px;
+}
+
+.ablauf-block-termin .ablauf-termin-verschoben,
+.ablauf-balken .ablauf-termin-verschoben {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-text-strong);
+  color: var(--color-surface-card);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Am unteren Rand ziehen ändert die Dauer */
+.ablauf-block-termin .ablauf-termin-griff,
+.ablauf-balken .ablauf-termin-griff {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: min(22px, 40%);
+  color: inherit;
+  cursor: ns-resize;
+}
+
+/* In einem Block für wenige Minuten wäre kein Platz mehr zum Verschieben; dafür gibt es den größeren Maßstab und das Fenster */
+@media (pointer: coarse) {
+  .ablauf-block-termin--niedrig .ablauf-termin-griff {
+    display: none;
+  }
+}
+
+.ablauf-block-termin--gewaehlt,
+.ablauf-block-termin:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2.5px var(--color-text-strong);
+}
+
+.ablauf-block-termin--zieht,
+.ablauf-block-termin--dehnt,
+.ablauf-balken--zieht,
+.ablauf-balken--dehnt {
+  z-index: 1090 !important;
+  cursor: grabbing;
+  transition: box-shadow 0.2s ease;
+}
+
+.ablauf-block-termin--zieht,
+.ablauf-block-termin--dehnt {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), 0 0 0 1.5px var(--farbe);
+}
+
+.ablauf-block-termin--dehnt,
+.ablauf-balken--dehnt {
+  cursor: ns-resize;
+}
+
+.ablauf-block-termin--wartet,
+.ablauf-balken--wartet {
+  z-index: 1089 !important;
+  animation: ablauf-termin-wartet 1s ease-in-out 0.16s infinite alternate;
+}
+
+/* Was allein läuft: ein schmaler Balken, mehrere nebeneinander, ihre Namen rechts davon */
+.ablauf-balken {
+  position: absolute;
+  top: 0;
+  left: calc(var(--zeitspalte) + (100% - var(--zeitspalte)) * var(--person) * var(--personen) + 4px + var(--bahn) * 14px);
+  box-sizing: border-box;
+  width: 9px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+  outline: none;
+}
+
+.ablauf-balken--haengt {
+  cursor: pointer;
+}
+
+.ablauf-balken::before {
+  content: '';
+  position: absolute;
+  inset: 0 -3px 0 -2px;
+}
+
+.ablauf-tag-woher--balken {
+  left: calc(var(--zeitspalte) + (100% - var(--zeitspalte)) * var(--person) * var(--personen) + 4px + var(--bahn) * 14px);
+  width: 9px;
+}
+
+.ablauf-balken-lauf,
+.ablauf-balken-heizen {
+  position: absolute;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  border-radius: 5px;
+}
+
+.ablauf-balken-lauf {
+  bottom: 0;
+  background: color-mix(in srgb, var(--farbe) 54%, var(--color-surface-card));
+}
+
+.ablauf-balken-heizen {
+  top: 0;
+}
+
+/* Vorheizen ist hohl: Da ist noch nichts drin */
+.ablauf-balken-heizen,
+.ablauf-balken--heizt .ablauf-balken-lauf {
+  border: 1.5px solid color-mix(in srgb, var(--farbe) 54%, var(--color-surface-card));
+  background: var(--color-surface-card);
+}
+
+.ablauf-balken--laeuft .ablauf-balken-lauf {
+  background: var(--farbe);
+}
+
+.ablauf-balken--laeuft.ablauf-balken--heizt .ablauf-balken-lauf {
+  border-color: var(--farbe);
+  background: var(--color-surface-card);
+}
+
+.ablauf-balken--vorbei .ablauf-balken-lauf {
+  background: var(--color-border-strong);
+}
+
+.ablauf-balken--vorbei .ablauf-balken-heizen,
+.ablauf-balken--vorbei.ablauf-balken--heizt .ablauf-balken-lauf {
+  border-color: var(--color-border-strong);
+  background: transparent;
+}
+
+.ablauf-balken .ablauf-balken-name {
+  position: absolute;
+  color: var(--color-text-strong);
+}
+
+.ablauf-balken-faden {
+  position: absolute;
+  top: 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-text-faint);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.ablauf-balken .ablauf-balken-schild {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  line-height: 17px;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  font-variant-numeric: tabular-nums;
+}
+
+.ablauf-balken .ablauf-balken-was {
+  color: var(--color-text-strong);
+  font-weight: 500;
+}
+
+.ablauf-balken--laeuft .ablauf-balken-was {
+  font-weight: 700;
+}
+
+.ablauf-balken--vorbei .ablauf-balken-was {
+  color: var(--color-ablauf-vorbei);
+  font-weight: 400;
+}
+
+.ablauf-balken .ablauf-balken-nadel {
+  margin-right: 3px;
+  color: var(--farbe);
+}
+
+.ablauf-balken--gewaehlt .ablauf-balken-lauf,
+.ablauf-balken:focus-visible .ablauf-balken-lauf {
+  box-shadow: 0 0 0 2.5px var(--color-text-strong);
+}
+
+.ablauf-balken--gewaehlt .ablauf-balken-was {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ablauf-balken--zieht .ablauf-balken-schild,
+.ablauf-balken--dehnt .ablauf-balken-schild {
+  border-radius: 4px;
+  background: var(--color-surface-card);
+}
+
+.ablauf-balken .ablauf-termin-verschoben {
+  top: -3px;
+  right: auto;
+  left: -4px;
+  transform: translateX(-100%);
+}
+
+/* Unter dem Balken, breit genug für den Finger; nur am angetippten, sonst läge er über seinen Nachbarn */
+.ablauf-balken .ablauf-termin-griff {
+  right: -14px;
+  bottom: -20px;
+  left: -14px;
+  height: 28px;
+}
+
+.ablauf-balken .ablauf-termin-griff::after {
+  bottom: 8px;
+  width: 22px;
+  opacity: 0.6;
+}
+
+/* Wo er vor dem Ziehen stand */
+.ablauf-tag-woher {
+  z-index: 1;
+  border: 1.5px dashed var(--color-text-muted);
+  pointer-events: none;
+}
+
+.ablauf-tag-woher--beide {
+  width: calc((100% - var(--zeitspalte)) * var(--person) * 2 - 5px);
+}
+
+/* Uhrzeit: eine Linie unter den Blöcken durch, links als Schild */
+.ablauf-tag-jetzt {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  left: 0;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(var(--color-ablauf-uhr), var(--color-ablauf-uhr)) no-repeat right / calc(100% - var(--zeitspalte)) 100%;
+  pointer-events: none;
+}
+
+.ablauf-tag-jetzt .ablauf-tag-jetzt-zeit {
+  position: absolute;
+  top: 1px;
+  left: 8px;
+  width: 72px;
+  border-radius: 16px;
+  background: var(--color-ablauf-uhr);
+  color: var(--color-on-ablauf-uhr);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 32px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-50%);
+}
+
+/* Meldungen stehen unter dem Kalender, nicht über den Uhrzeiten der Gänge daneben */
+.ablauf-tag ~ .undo-snackbar,
+.ablauf-jetzt .undo-snackbar {
+  left: calc((100% - clamp(300px, 29vw, 396px)) / 2);
+}
+
+/* Unter dem letzten Schritt am Vortag: weiter zum Tag des Essens */
+.ablauf-tag-weiter-tab {
+  position: absolute;
+  z-index: 1050; /* Was über Nacht läuft, geht dahinter weiter */
+  right: 10px;
+  left: calc(var(--zeitspalte) + 4px);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 0.875rem 0 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 0.97rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ablauf-tag-weiter-tab .ablauf-tag-weiter-tag {
+  flex: none;
+}
+
+.ablauf-tag-weiter-tab .ablauf-tag-weiter-text {
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ablauf-tag-weiter-tab svg {
+  flex: none;
+}
+
+/* Kleinere iPads: alles rückt zusammen, die Wahl der Personen wird schmaler */
+@media (max-width: 1150px) {
+  .ablauf-tag-kopf,
+  .ablauf-tag {
+    padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+    padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+  }
+
+  .ablauf-tag-kopf {
+    gap: 0.25rem;
+  }
+
+  .ablauf-tag-knoepfe {
+    gap: 0.25rem;
+  }
+
+  .ablauf-tag-knoepfe .ablauf-kalender-werkzeuge {
+    gap: 0;
+  }
+
+  .ablauf-tag {
+    gap: 0.75rem;
+  }
+
+  .ablauf-tag-nacht-pille {
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 1040px) {
+  .ablauf-tag-knoepfe .menue-ablauf-personen {
+    min-width: 9rem;
+  }
+
+  .ablauf-tag-knoepfe .ablauf-plus-aufgabe {
+    padding: 0 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ablauf-block-termin,
+  .ablauf-balken {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Safari vor 16.2 mischt keine Farben: dort weiß mit farbigem Rand, was läuft in voller Farbe */
+@supports not (color: color-mix(in srgb, currentColor, currentColor)) {
+  .ablauf-block-termin:not(.ablauf-block-termin--ereignis, .ablauf-block-termin--laeuft),
+  .ablauf-tag-nacht-pille {
+    border: 1px solid var(--farbe);
+    background: var(--color-surface-card);
+  }
+
+  .ablauf-block-termin--laeuft,
+  .ablauf-balken-lauf {
+    background: var(--farbe);
+  }
+}
