@@ -1,6 +1,6 @@
 /**
- * Texte zur Tagesansicht des Ablaufs auf dem Tablet (Abendplaner, Tracker docs/vorhaben/abendplaner.md): Kopf und Kalenderkarte
- * (src/components/AblaufTag.js) und der Bereich „Jetzt“ daneben (src/components/AblaufJetzt.js). Was beide Kalender sagen, steht in
+ * Texte zur Tagesansicht des Ablaufs auf Tablet und Handy (Abendplaner, Tracker docs/vorhaben/abendplaner.md): Kopf und Kalenderkarte
+ * (src/components/AblaufTag.js) und der Bereich „Jetzt“ dazu (src/components/AblaufJetzt.js, auf dem Handy in AblaufBlatt.js). Was beide Kalender sagen, steht in
  * ablaufKalender.js, die Wörter zu den Schritten in ablaufplan.js. Aufbau und Regeln: src/i18n/texte.js.
  */
 // Geschütztes Leerzeichen: im Französischen vor : ? ! ; und innerhalb von « ».
@@ -38,6 +38,8 @@ export default {
     amTisch: 'Am Tisch',
 
     zurueck: 'Zurück zu „Jetzt“',
+    mehr: 'Mehr zeigen',
+    weniger: 'Weniger zeigen',
     jetztUm: 'Jetzt, {zeit}',
     wer: 'Wer',
     aendern: '{name} ändern, jetzt {wert}',
@@ -73,6 +75,8 @@ export default {
     amTisch: 'On the table',
 
     zurueck: 'Back to “Now”',
+    mehr: 'Show more',
+    weniger: 'Show less',
     jetztUm: 'Now, {zeit}',
     wer: 'Who',
     aendern: 'Change {name}, currently {wert}',
@@ -108,6 +112,8 @@ export default {
     amTisch: 'À table',
 
     zurueck: `Retour à «${NBSP}Maintenant${NBSP}»`,
+    mehr: 'Afficher plus',
+    weniger: 'Afficher moins',
     jetztUm: 'Maintenant, {zeit}',
     wer: 'Qui',
     aendern: 'Modifier {name}, actuellement {wert}',

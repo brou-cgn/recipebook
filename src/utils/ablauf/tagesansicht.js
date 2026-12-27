@@ -103,7 +103,7 @@ const DAVOR_PX = 20;
 
 /**
  * Legt die Namen neben die Balken, jeden möglichst auf die Höhe seines Beginns. Sie weichen einander und der Linie der Uhrzeit aus;
- * zwei Zeilen gibt es nur, wo bis zum nächsten Platz ist.
+ * mehr als eine Zeile gibt es nur, wo bis zum nächsten Platz ist.
  * @param {Array<{y: number, zeilen: number, vorbei: boolean}>} schilder - `y`: Beginn des Balkens in Pixel
  * @param {{zeile: number, linie: number|null}} optionen - Höhe einer Zeile, und wo die Uhrzeit steht
  * @returns {Array<object>} dieselben mit `oben` und den `zeilen`, die Platz haben, von oben nach unten
@@ -121,7 +121,7 @@ export function legeSchilder(schilder, { zeile, linie = null }) {
     return { ...schild, oben };
   });
   return gelegt.map((schild, i) => (
-    { ...schild, zeilen: (gelegt[i + 1]?.oben ?? Infinity) - schild.oben >= schild.zeilen * zeile ? schild.zeilen : 1 }));
+    { ...schild, zeilen: Math.max(1, Math.min(schild.zeilen, Math.floor(((gelegt[i + 1]?.oben ?? Infinity) - schild.oben) / zeile))) }));
 }
 
 /**

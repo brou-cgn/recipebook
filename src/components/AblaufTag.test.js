@@ -1,7 +1,8 @@
 /**
- * Der Kalender auf dem Tablet quer: Tagesleiste, Einzelheiten neben dem Kalender, der Bereich „Jetzt“ und der Weg in den Kochmodus. Ziehen,
- * dehnen und die Fenster prüft AblaufKalender.test.js, hier nur, dass sie auch in dieser Ansicht ankommen. Ohne Layout (jsdom); wie es
- * aussieht, zeigt scripts/screenshots (menue-ablauf-tag…).
+ * Der Kalender auf Tablet und Handy: Tagesleiste, Einzelheiten beim Kalender, der Bereich „Jetzt“ und der Weg in den Kochmodus. Was für
+ * alle gilt, läuft auf dem Tablet quer. Ziehen, dehnen und die Fenster prüft AblaufKalender.test.js, hier nur, dass sie auch in dieser
+ * Ansicht ankommen, und das Blatt am Finger AblaufBlatt.test.js. Ohne Layout (jsdom); wie es aussieht, zeigt scripts/screenshots
+ * (menue-ablauf-tag…).
  */
 import { createHash } from 'crypto';
 import { TextEncoder as NodeTextEncoder } from 'util';
@@ -87,7 +88,7 @@ const zeiger = (el, art, y) => {
   fireEvent(el, event);
 };
 
-describe('Ablauf als Kalender auf dem Tablet quer', () => {
+describe('Ablauf als Kalender auf Tablet und Handy', () => {
   const cryptoVorher = global.crypto;
   beforeAll(() => { global.TextEncoder = global.TextEncoder || NodeTextEncoder; });
   beforeEach(() => {
@@ -106,8 +107,8 @@ describe('Ablauf als Kalender auf dem Tablet quer', () => {
     geraet(fensterMasse.innerWidth, fensterMasse.innerHeight, 0);
   });
 
-  it.each([['am Rechner', 1366, 1024, 0], ['auf dem Tablet hochkant', 1024, 1366, 5]])('%s bleibt der bisherige Kalender', async (_wo, ...masse) => {
-    geraet(...masse);
+  it('am Rechner bleibt der bisherige Kalender', async () => {
+    geraet(1366, 1024, 0);
     await zeige(await mitPlan());
     expect(block('Gemüse schneiden')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Tag wählen' })).not.toBeInTheDocument();
@@ -329,6 +330,132 @@ describe('Ablauf als Kalender auf dem Tablet quer', () => {
     await zeige(menue, { onKochmodus, stand });
     expect(tagTitel()).toBe('Samstag – 9. Jan. 2027');
     expect(jetztBereich().getByRole('heading', { name: 'Reh würzen' })).toBeInTheDocument();
+  });
+
+  it('wer abhakt, räumt die Meldung zum Ziehen weg, sonst läge eine über der anderen', async () => {
+    const menue = await mitPlan();
+    stelleUhr(beginn(menue, 'a1') + 5);
+    await zeige(menue);
+    expect(await screen.findByText(/^Zieh einen Schritt auf eine andere Uhrzeit/)).toBeInTheDocument();
+    await tippe('Erledigt: Gemüse schneiden');
+    expect(screen.getByText('„Gemüse schneiden“ ist erledigt.')).toBeInTheDocument();
+    expect(screen.queryByText(/^Zieh einen Schritt auf eine andere Uhrzeit/)).not.toBeInTheDocument();
+  });
+
+  it('auf dem Tablet hochkant steht „Jetzt“ unter dem Tag, mit denselben Knöpfen', async () => {
+    geraet(820, 1180, 5);
+    const menue = await mitPlan();
+    stelleUhr(beginn(menue, 'a1') + 5);
+    await zeige(menue);
+    expect(tagTitel()).toBe('Samstag – 9. Jan. 2027');
+    expect(screen.getByRole('complementary')).toHaveClass('ablauf-jetzt--unten');
+    expect(jetztBereich().getByRole('group', { name: 'Gemüse schneiden' })).toBeInTheDocument();
+    ['Verkleinern', 'Vergrößern', 'Aufgabe hinzufügen', 'Alle Schritte', 'Erledigt: Gemüse schneiden'].forEach((name) => expect(knopf(name)).toBeInTheDocument());
+    expect(screen.getByRole('radio', { name: 'Allein' })).toBeChecked();
+    await tippe(block('Reh braten'));
+    expect(jetztBereich().getByRole('heading', { name: 'Reh braten' })).toBeInTheDocument();
+    await tippe('Zurück zu „Jetzt“');
+    expect(jetztBereich().queryByRole('heading', { name: 'Reh braten' })).not.toBeInTheDocument();
+  });
+
+  describe('Handy', () => {
+    const mehr = () => document.querySelector('.ablauf-blatt-mehr');
+    beforeEach(() => geraet(390, 664, 5));
+
+    it.each([['hochkant', 390, 664, 5], ['schmales Fenster am Rechner', 390, 664, 0]])('%s: der Tag groß, darunter ein Blatt mit dem, was jetzt dran ist', async (_wo, ...masse) => {
+      geraet(...masse);
+      const menue = await mitPlan();
+      stelleUhr(beginn(menue, 'a1') + 5);
+      await zeige(menue);
+      expect(screen.getByText('Samstag – 9. Jan. 2027')).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Tag wählen' })).toBeInTheDocument();
+      const kurz = within(document.querySelector('.ablauf-blatt-kurz'));
+      expect(kurz.getByText(uhr(beginn(menue, 'a1') + 5))).toBeInTheDocument();
+      expect(kurz.getByRole('group', { name: 'Gemüse schneiden' })).toBeInTheDocument();
+      await tippe('Erledigt: Gemüse schneiden');
+      expect(saveMenuAblaufHaken).toHaveBeenCalledWith('m1', expect.stringContaining('a|a1|'), expect.anything());
+    });
+
+    it('zugeklappt ist der Rest nicht zu erreichen; der Griff klappt auf und zu, Escape klappt nur zu', async () => {
+      const menue = await mitPlan({ hinweise: [{ art: 'vorarbeit_fertig', bis: 1100 }] });
+      stelleUhr(beginn(menue, 'a1') + 5);
+      await zeige(menue);
+      expect(mehr()).toHaveAttribute('inert');
+      expect(within(mehr()).getByRole('heading', { name: 'Danach' })).toBeInTheDocument();
+      expect(knopf('Mehr zeigen')).toHaveAttribute('aria-expanded', 'false');
+      await tippe('Mehr zeigen');
+      expect(mehr()).not.toHaveAttribute('inert');
+      expect(knopf('Weniger zeigen')).toHaveAttribute('aria-expanded', 'true');
+      await tippe('Weniger zeigen');
+      expect(mehr()).toHaveAttribute('inert');
+      await tippe('Mehr zeigen');
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(mehr()).toHaveAttribute('inert');
+      expect(onClose).not.toHaveBeenCalled();
+
+      await tippe('2 Hinweise');
+      expect(screen.getByRole('heading', { name: 'Zu diesem Plan' })).toBeInTheDocument();
+      await tippe(screen.getAllByRole('button', { name: 'Zurück zu „Jetzt“' })[0]);
+      expect(screen.queryByRole('heading', { name: 'Zu diesem Plan' })).not.toBeInTheDocument();
+    });
+
+    it('ein angetippter Schritt steht im Blatt, das aufgeklappte macht ihm Platz', async () => {
+      const menue = await mitPlan();
+      await zeige(menue);
+      await tippe('Mehr zeigen');
+      await tippe(block('Reh braten'));
+      const bereich = jetztBereich();
+      expect(bereich.getByRole('heading', { name: 'Reh braten' })).toBeInTheDocument();
+      expect(bereich.getByRole('button', { name: `Beginn ändern, jetzt ${uhr(beginn(menue, 'b2'))}` })).toBeInTheDocument();
+      expect(mehr()).toBeNull();
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(jetztBereich().queryByRole('heading', { name: 'Reh braten' })).not.toBeInTheDocument();
+      expect(mehr()).toHaveAttribute('inert');
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('zu zweit steht zugeklappt nur, wer schon dran ist, der andere darunter; allein oder zu zweit wählt man im Blatt', async () => {
+      const menue = await mitPlan({ personen: 2 });
+      const [erster, zweiter] = ['a1', 'b1'].map((id) => beginn(menue, id)).sort((a, b) => a - b);
+      expect(zweiter).toBeGreaterThan(erster + 1);
+      stelleUhr(erster + 1);
+      await zeige(menue);
+      expect(document.querySelectorAll('.ablauf-blatt-kurz .ablauf-dran')).toHaveLength(1);
+      expect(document.querySelectorAll('.ablauf-blatt-mehr .ablauf-dran')).toHaveLength(1);
+      expect(within(mehr()).getByRole('radio', { name: 'Zu zweit' })).toBeChecked();
+    });
+
+    it('ein Knopf für den Maßstab, die Aufgabe als Symbol, Rückgängig erst, wenn es etwas gibt', async () => {
+      await zeige(await mitPlan());
+      expect(screen.queryByRole('button', { name: 'Rückgängig' })).not.toBeInTheDocument();
+      expect(knopf('Aufgabe hinzufügen')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Vergrößern' })).not.toBeInTheDocument();
+      const hoehe = () => block('Reh braten').style.height;
+      const vorher = hoehe();
+      await tippe('Maßstab ändern');
+      expect(hoehe()).not.toBe(vorher);
+      const el = block('Gemüse schneiden');
+      zeiger(el, 'down', 6000);
+      zeiger(el, 'move', 5800);
+      await act(() => new Promise((fertig) => { setTimeout(fertig, 60); }));
+      await act(async () => { zeiger(el, 'up', 5800); });
+      await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
+      expect(document.querySelector('.ablauf-tag-kopf')).toContainElement(screen.getAllByRole('button', { name: 'Rückgängig' })[0]);
+    });
+
+    it('der Pfeil im Kopf führt zu „Als Nächstes“', async () => {
+      await zeige(await mitPlan());
+      await tippe('Alle Schritte');
+      expect(screen.getByRole('radio', { name: 'Als Nächstes' })).toBeChecked();
+    });
+
+    it('quer steht „Jetzt“ neben dem Tag', async () => {
+      geraet(844, 390, 5);
+      await zeige(await mitPlan());
+      expect(screen.getByRole('complementary')).not.toHaveClass('ablauf-blatt');
+      expect(knopf('Maßstab ändern')).toBeInTheDocument();
+      expect(knopf('Alle Schritte')).toBeInTheDocument();
+    });
   });
 
   it.each([

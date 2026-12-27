@@ -1,6 +1,6 @@
-/* Ablauf als Kalender auf dem Tablet quer (AblaufTag.js), Entwurf B „Tagesleiste“. Farben nur über Tokens (src/tokens.css), Texte auf p
+/* Ablauf als Kalender auf Tablet und Handy (AblaufTag.js), Entwurf B „Tagesleiste“. Farben nur über Tokens (src/tokens.css), Texte auf p
    und span mit mindestens zwei Klassen, siehe AGENTS.md (Dunkelmodus). Fläche, Gänge, Sperren und das Schild beim Ziehen kommen aus
-   AblaufKalender.css. Die Breite der Zeitspalte, die Anteile der Personen, Balken (9 px) und Bahnen (14 px) stehen auch in AblaufTag.js. */
+   AblaufKalender.css. Die Breite der Zeitspalte, die Anteile der Personen, Balken und Bahnen kommen aus AblaufTag.js. */
 
 /* Kopf: Titel, Woche, Werkzeuge in einer Zeile */
 .ablauf-tag-kopf {
@@ -164,23 +164,12 @@ button.ablauf-woche-tab {
 
 /* Darunter die Karte mit dem Tag, daneben der Bereich „Jetzt“ */
 .ablauf-tag {
-  --zeitspalte: 80px;
   flex: 1 1 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(300px, 29vw, 396px);
   gap: 1rem;
   min-height: 0;
   padding: 0 calc(1.5rem + env(safe-area-inset-right, 0px)) calc(0.75rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
-}
-
-.ablauf-tag--eine {
-  --person: 0.58;
-  --personen: 1;
-}
-
-.ablauf-tag--zwei {
-  --person: 0.32;
-  --personen: 2;
 }
 
 .ablauf-tag-karte {
@@ -610,9 +599,9 @@ button.ablauf-woche-tab {
 .ablauf-balken {
   position: absolute;
   top: 0;
-  left: calc(var(--zeitspalte) + (100% - var(--zeitspalte)) * var(--person) * var(--personen) + 4px + var(--bahn) * 14px);
+  left: calc(var(--zeitspalte) + (100% - var(--zeitspalte)) * var(--person) * var(--personen) + 4px + var(--bahn) * var(--bahnbreite));
   box-sizing: border-box;
-  width: 9px;
+  width: var(--balken);
   margin: 0;
   padding: 0;
   border: 0;
@@ -635,8 +624,8 @@ button.ablauf-woche-tab {
 }
 
 .ablauf-tag-woher--balken {
-  left: calc(var(--zeitspalte) + (100% - var(--zeitspalte)) * var(--person) * var(--personen) + 4px + var(--bahn) * 14px);
-  width: 9px;
+  left: calc(var(--zeitspalte) + (100% - var(--zeitspalte)) * var(--person) * var(--personen) + 4px + var(--bahn) * var(--bahnbreite));
+  width: var(--balken);
 }
 
 .ablauf-balken-lauf,
@@ -806,9 +795,15 @@ button.ablauf-woche-tab {
 }
 
 /* Meldungen stehen unter dem Kalender, nicht über den Uhrzeiten der Gänge daneben */
-.ablauf-tag ~ .undo-snackbar,
-.ablauf-jetzt .undo-snackbar {
+.ablauf-tag--quer > .undo-snackbar,
+.ablauf-tag--quer .ablauf-jetzt .undo-snackbar {
   left: calc((100% - clamp(300px, 29vw, 396px)) / 2);
+}
+
+/* Beide stehen am selben Platz, die neuere gilt: Wer abhakt, räumt die des Kalenders weg (raeumeMeldung), also ist sie sonst die neuere */
+.ablauf-tag:has(> .undo-snackbar) .ablauf-jetzt .undo-snackbar,
+.ablauf-tag:has(> .undo-snackbar) .ablauf-blatt-platz > .undo-snackbar {
+  display: none;
 }
 
 /* Unter dem letzten Schritt am Vortag: weiter zum Tag des Essens */
@@ -886,6 +881,268 @@ button.ablauf-woche-tab {
   .ablauf-tag-knoepfe .ablauf-plus-aufgabe {
     padding: 0 0.75rem;
   }
+}
+
+/* Tablet hochkant: „Jetzt“ steht unter dem Kalender, die Woche in einer eigenen Zeile, solange nicht alles nebeneinander passt */
+.ablauf-tag--hoch {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+}
+
+.ablauf-tag--hoch > .undo-snackbar,
+.ablauf-tag--hoch .ablauf-jetzt .undo-snackbar {
+  bottom: calc(var(--unten) + 1.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 999px) {
+  .ablauf-tag-kopf--hoch {
+    flex-wrap: wrap;
+    row-gap: 0.375rem;
+  }
+
+  .ablauf-tag-kopf--hoch .ablauf-tag-titel {
+    flex: 1 1 0;
+    padding-top: 0;
+  }
+
+  .ablauf-tag-kopf--hoch .menue-ablauf-personen {
+    min-width: 10.5rem;
+  }
+
+  .ablauf-tag-kopf--hoch .ablauf-woche,
+  .ablauf-tag-kopf--hoch > .auswahl-gruppe {
+    flex: 1 0 100%;
+    order: 1;
+  }
+}
+
+/* Handy: Der Tag geht von Rand zu Rand, sein Datum steht im Kopf */
+.ablauf-tag-kopf--klein {
+  gap: 0 0.25rem;
+  padding: calc(0.375rem + env(safe-area-inset-top, 0px)) calc(0.375rem + env(safe-area-inset-right, 0px)) 0 calc(0.375rem + env(safe-area-inset-left, 0px));
+}
+
+.ablauf-tag-kopf--klein .ablauf-tag-titel {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: center;
+  padding: 0;
+}
+
+.ablauf-tag-kopf--klein .ablauf-tag-ueberschrift {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.25rem;
+  line-height: 24px;
+}
+
+.ablauf-tag-kopf--klein .ablauf-tag-datum {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 18px;
+  text-overflow: ellipsis;
+}
+
+.ablauf-tag-kopf--klein .row-icon-button {
+  width: 44px;
+  height: 44px;
+}
+
+.ablauf-tag-kopf--klein .row-icon-button svg {
+  width: 21px;
+  height: 21px;
+}
+
+.ablauf-tag-kopf--klein .ablauf-tag-zurueck {
+  margin-right: -0.25rem;
+}
+
+.ablauf-tag-kopf--klein .ablauf-tag-zurueck svg {
+  width: 26px;
+  height: 26px;
+  transform: rotate(180deg);
+}
+
+.ablauf-tag-kopf--klein .ablauf-tag-knoepfe,
+.ablauf-tag-kopf--klein .ablauf-kalender-werkzeuge {
+  gap: 0;
+}
+
+.ablauf-tag-kopf--klein .menue-ablauf-schliessen {
+  margin: 0;
+}
+
+.ablauf-tag-kopf--klein .ablauf-woche-tab {
+  height: 64px;
+}
+
+.ablauf-tag-kopf--klein .ablauf-woche-tab .ablauf-woche-zahl {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto;
+  font-size: 1.1875rem;
+  line-height: 34px;
+}
+
+.ablauf-tag-kopf--klein .ablauf-woche-tab .ablauf-woche-was {
+  font-size: 0.75rem;
+  line-height: 14px;
+}
+
+.ablauf-tag-kopf--handy {
+  flex-wrap: wrap;
+  row-gap: 0.125rem;
+}
+
+.ablauf-tag-kopf--handy .ablauf-woche,
+.ablauf-tag-kopf--handy > .auswahl-gruppe {
+  flex: 1 0 100%;
+  order: 1;
+}
+
+.ablauf-tag-kopf--handy > .auswahl-gruppe {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.ablauf-tag--handy {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0;
+  padding: 0;
+}
+
+.ablauf-tag--handy .ablauf-tag-karte {
+  border-radius: 0;
+}
+
+/* „Neu berechnen“ muss auch auf dem kleinsten iPhone zu sehen sein, vom Tag bleibt dann nur ein Streifen */
+.ablauf-tag--klein .ablauf-tag-meldungen {
+  max-height: calc(100% - 56px);
+  padding: 0 1rem 0.625rem;
+  font-size: 0.9375rem;
+}
+
+.ablauf-tag--klein .ablauf-tag-nacht {
+  height: 38px;
+}
+
+.ablauf-tag--klein .ablauf-tag-nacht .ablauf-tag-nacht-titel {
+  flex-basis: 76px;
+  text-align: center;
+}
+
+.ablauf-tag--klein .ablauf-tag-nacht-liste {
+  padding: 0 8px 0 0;
+}
+
+/* Nebeneinander blieben von den Namen zwei Buchstaben: lieber seitlich wischen */
+.ablauf-tag--klein .ablauf-tag-nacht-liste li {
+  flex: 1 0 214px;
+}
+
+.ablauf-tag--klein .ablauf-tag-koepfe,
+.ablauf-tag--klein .ablauf-tag-koepfe .ablauf-tag-spalte {
+  height: 24px;
+  font-size: 0.8125rem;
+  line-height: 23px;
+}
+
+.ablauf-tag--klein .ablauf-tag-koepfe .ablauf-tag-spalte {
+  padding-left: 8px;
+}
+
+.ablauf-tag--klein .ablauf-tag-koepfe .ablauf-tag-spalte--allein {
+  padding-left: 4px;
+}
+
+.ablauf-tag--klein .ablauf-kalender-stunde {
+  width: calc(var(--zeitspalte) - 7px);
+  font-size: 0.8125rem;
+}
+
+.ablauf-tag--klein .ablauf-kalender-gang .ablauf-kalender-gang-text {
+  gap: 9px;
+  font-size: 0.875rem;
+}
+
+.ablauf-tag--klein .ablauf-kalender-gang-text .ablauf-kalender-gang-zeit {
+  flex-basis: calc(var(--zeitspalte) - 7px);
+}
+
+.ablauf-tag--klein .ablauf-block-termin {
+  padding-right: 6px;
+  padding-left: 8px;
+  font-size: 0.84rem;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+.ablauf-tag--klein .ablauf-block-termin .ablauf-block-termin-details,
+.ablauf-tag--klein .ablauf-balken .ablauf-balken-schild {
+  font-size: 0.8125rem;
+}
+
+.ablauf-tag--klein .ablauf-tag-jetzt .ablauf-tag-jetzt-zeit {
+  left: 1px;
+  width: 47px;
+  font-size: 0.875rem;
+  line-height: 24px;
+}
+
+.ablauf-tag--klein .ablauf-tag-weiter-tab {
+  right: 8px;
+  gap: 0 0.5rem;
+  flex-wrap: wrap;
+  align-content: center;
+  padding: 0 2rem 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.ablauf-tag--klein .ablauf-tag-weiter-tab .ablauf-tag-weiter-tag,
+.ablauf-tag--klein .ablauf-tag-weiter-tab .ablauf-tag-weiter-text {
+  flex: 1 0 100%;
+}
+
+.ablauf-tag--klein .ablauf-tag-weiter-tab svg {
+  position: absolute;
+  top: calc(50% - 10px);
+  right: 0.5rem;
+}
+
+/* Handy quer: wie auf dem Tablet, nur mit weniger Höhe; die Wörter unter den Tagen haben keinen Platz */
+.ablauf-tag-kopf--handy-quer {
+  padding-bottom: 0.25rem;
+}
+
+.ablauf-tag-kopf--handy-quer .ablauf-woche {
+  flex: 0 1 320px;
+}
+
+.ablauf-tag-kopf--handy-quer .ablauf-woche-tab {
+  min-width: 34px;
+  height: 50px;
+}
+
+.ablauf-tag-kopf--handy-quer .ablauf-woche-tab .ablauf-woche-was {
+  display: none;
+}
+
+.ablauf-tag--handy-quer {
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 36vw, 330px);
+  gap: 0.5rem;
+  padding: 0 calc(0.5rem + env(safe-area-inset-right, 0px)) calc(0.375rem + env(safe-area-inset-bottom, 0px)) calc(0.5rem + env(safe-area-inset-left, 0px));
+}
+
+.ablauf-tag--handy-quer > .undo-snackbar,
+.ablauf-tag--handy-quer .ablauf-jetzt .undo-snackbar {
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  left: calc((100% - clamp(240px, 36vw, 330px)) / 2);
+  max-width: calc(100% - clamp(240px, 36vw, 330px) - 2rem);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,131 @@
+/* Das Blatt unter dem Kalender auf dem Handy (AblaufBlatt.js). Farben nur über Tokens (src/tokens.css). `--kurz` setzt das Skript: so
+   hoch ist, was immer zu sehen ist. */
+
+/* Hält dem Blatt im Bild den Platz frei; aufgeklappt liegt es über dem Kalender, statt ihn kleiner zu machen */
+.ablauf-blatt-platz {
+  height: var(--kurz, auto);
+}
+
+.ablauf-jetzt.ablauf-blatt {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: calc(100% - 12px);
+  padding: 0;
+  overflow: visible;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -1px 0 var(--color-border), 0 -8px 24px rgba(0, 0, 0, 0.1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Beim Hochziehen über das Ende hinaus soll darunter nicht der Kalender durchscheinen */
+.ablauf-blatt::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 60px;
+  background: var(--color-surface-card);
+}
+
+.ablauf-blatt--zu {
+  transform: translateY(calc(100% - var(--kurz, 100%)));
+}
+
+.ablauf-blatt .ablauf-blatt-kurz {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 12px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Hier fasst man es an, auch neben dem Griff */
+.ablauf-blatt-kopf {
+  flex: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.ablauf-blatt-griff {
+  position: relative;
+  display: block;
+  width: 88px;
+  height: 20px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+}
+
+/* Trefferfläche für den Finger, nach oben über den Rand hinaus */
+.ablauf-blatt-griff::before {
+  content: '';
+  position: absolute;
+  inset: -16px 0 -8px;
+}
+
+.ablauf-blatt-griff::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-border-strong);
+  transform: translateX(-50%);
+}
+
+.ablauf-blatt-griff:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Einzelheiten und Hinweise lassen immer noch die Hälfte des Tages frei */
+.ablauf-blatt:not(.ablauf-blatt--offen, .ablauf-blatt--zu) {
+  max-height: 62%;
+}
+
+.ablauf-blatt:not(.ablauf-blatt--offen, .ablauf-blatt--zu) .ablauf-blatt-kurz {
+  flex: 0 1 auto;
+}
+
+.ablauf-blatt-text {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Was erst aufgeklappt dasteht. Den Platz für den Balken am unteren Rand des iPhones braucht das Kurze darüber dann nicht mehr */
+.ablauf-blatt .ablauf-blatt-mehr {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-top: calc(-1 * env(safe-area-inset-bottom, 0px));
+  padding: 0 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  opacity: 0;
+  overscroll-behavior: contain;
+  transition: opacity 0.2s ease;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ablauf-blatt--offen .ablauf-blatt-mehr,
+.ablauf-blatt--zieht .ablauf-blatt-mehr {
+  opacity: 1;
+}
+
+/* Meldungen stehen über dem Blatt */
+.ablauf-tag--handy > .undo-snackbar,
+.ablauf-blatt-platz > .undo-snackbar {
+  bottom: calc(var(--unten, 0px) + 10px);
+}

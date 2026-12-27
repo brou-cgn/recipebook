@@ -34,8 +34,8 @@ für Vorher-nachher-Vergleiche einzelner Bildschirme reichen `--only` und `--var
 je Variante ein Ordner mit PNG-Dateien und eine `index.html` mit allen Bildern als Raster.
 `screenshots-out/` steht in `.gitignore`.
 
-Dazu kommen `tablet-hell` und `tablet-dunkel` (iPad Pro 11 quer). Sie laufen nur bei Bildschirmen, die sie in `variants`
-nennen, damit ein voller Lauf nicht um die Hälfte länger dauert.
+Dazu kommen `tablet-hell` und `tablet-dunkel` (iPad Pro 11 quer) sowie `tablet-hoch-hell` und `tablet-hoch-dunkel` (hochkant).
+Sie laufen nur bei Bildschirmen, die sie in `variants` nennen, damit ein voller Lauf nicht doppelt so lange dauert.
 
 Jeder Lauf prüft außerdem, ob ein Bildschirm seitlich scrollbar ist, also breiter als das Fenster
 (etwa eine Knopfreihe auf dem Handy). Betroffene Bilder stehen in der Ausgabe und oben in der

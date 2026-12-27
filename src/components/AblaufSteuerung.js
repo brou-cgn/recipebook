@@ -17,7 +17,7 @@ import kalenderTexte from '../i18n/texte/ablaufKalender';
 
 /**
  * Was beide Kalender des Ablaufs gemeinsam haben, der mit einer Zeitachse über alle Tage (AblaufKalender.js) und die Tagesansicht auf
- * dem Tablet (AblaufTag.js): was im Plan steht (useAblaufStand), und alles, was sich daran ändern lässt, samt Meldungen und Fenstern
+ * Tablet und Handy (AblaufTag.js): was im Plan steht (useAblaufStand), und alles, was sich daran ändern lässt, samt Meldungen und Fenstern
  * (useAblaufAendern). Der Planer rechnet jede Änderung nach (useAblaufKalender). Wo etwas steht, weiß nur die Ansicht.
  */
 
@@ -25,9 +25,10 @@ import kalenderTexte from '../i18n/texte/ablaufKalender';
 export const MASSSTAEBE = [1.5, 2.6, 4.2, 6.4];
 /**
  * Was sich die Kalender merken, auch wenn jemand zwischendurch „Als Nächstes“ ansieht. `blatt`: welches Fenster offen ist. Nur in der
- * Tagesansicht: `tag`, den jemand gewählt hat, null: der von heute; `auswahl`: angetippter Eintrag
+ * Tagesansicht: `tag`, den jemand gewählt hat, null: der von heute; `auswahl`: angetippter Eintrag; `jetztOffen`: Ist „Jetzt“ auf dem
+ * Handy aufgeklappt?
  */
-export const KALENDER_ANFANG = { mass: 2, hilfe: true, blatt: null, tag: null, auswahl: null };
+export const KALENDER_ANFANG = { mass: 2, hilfe: true, blatt: null, tag: null, auswahl: null, jetztOffen: false };
 export const SPALTEN_LUECKE_PX = 5;
 /** So hoch steht der Name eines Gangs da */
 export const SCHILD_PX = 18;
@@ -257,7 +258,7 @@ export function useAblaufAendern({ plan, stand, kalender, jetzt, darfPlanen, dar
 
   const eigenes = Boolean(plan.fest?.length) || (plan.ereignisse ?? []).some(({ automatisch }) => !automatisch);
   const sichtbareMeldung = meldung && [null, plan.berechnetAm].includes(meldung.fuer) ? meldung : null;
-  const hilfe = !sichtbareMeldung && !blatt && zustand.hilfe && darfPlanen && kalender.bereit && !eigenes;
+  const hilfe = !sichtbareMeldung && !blatt && zustand.auswahl === null && !zustand.jetztOffen && zustand.hilfe && darfPlanen && kalender.bereit && !eigenes;
   const mitFinger = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
   const fenster = (
@@ -320,5 +321,11 @@ export function useAblaufAendern({ plan, stand, kalender, jetzt, darfPlanen, dar
     </>
   );
 
-  return { abgelegt, blick, gezogen, beimDruecken, beimKlicken, hatBegonnen, istDehnbar, istAenderbar, schritteZu, fenster };
+  // Kommt eine Meldung von woanders, macht die alte Platz. Zurück geht es weiter mit dem Knopf im Kopf.
+  const raeumeMeldung = () => {
+    setMeldung(null);
+    if (zustand.hilfe) setze({ hilfe: false });
+  };
+
+  return { abgelegt, blick, gezogen, beimDruecken, beimKlicken, hatBegonnen, istDehnbar, istAenderbar, schritteZu, raeumeMeldung, fenster };
 }

@@ -82,9 +82,9 @@ async function mitPlan({ personen = 1, fest = [], ereignisse = [], ...mehr } = {
 const subtle = { digest: async (_art, daten) => Uint8Array.from(createHash('sha256').update(Buffer.from(daten)).digest()).buffer };
 
 const onClose = jest.fn();
-function Ansicht({ menue, darfPlanen = true, schmal = false, offen = true }) {
+function Ansicht({ menue, darfPlanen = true, offen = true }) {
   const ablauf = useMenueAblauf({ menu: menue, recipes, darfPlanen, offenAnsicht: offen });
-  return offen && <MenueAblauf menu={menue} recipes={recipes} ablauf={ablauf} darfPlanen={darfPlanen} schmal={schmal} onZeiten={() => {}} onClose={onClose} />;
+  return offen && <MenueAblauf menu={menue} recipes={recipes} ablauf={ablauf} darfPlanen={darfPlanen} schmal={false} onZeiten={() => {}} onClose={onClose} />;
 }
 const zeige = async (menue, props, optionen) => {
   let ergebnis;
@@ -1030,9 +1030,8 @@ describe('Ablauf als Kalender', () => {
       expect(meldung()).toContain('Weiter oben liegt der Vortag.');
     });
 
-    it('sein Schild bleibt beim Scrollen bis Mitternacht stehen, auf dem Handy kurz', async () => {
-      await zeige(await mitPlan(), { schmal: true });
-      expect(daten()).toEqual(['Fr., 8. Jan.', 'Samstag, 9. Januar']);
+    it('sein Schild bleibt beim Scrollen bis Mitternacht stehen', async () => {
+      await zeige(await mitPlan());
       const [vortag, tagDesEssens] = document.querySelectorAll('.ablauf-kalender-spur');
       expect(vortag).toHaveClass('ablauf-kalender-spur--bleibt');
       expect(vortag.style.height).toBe(tagDesEssens.style.top);
@@ -1184,19 +1183,6 @@ describe('Ablauf als Kalender', () => {
     await act(async () => { versuche[0](); });
     await ziehe(block('Gemüse schneiden'), -30);
     expect(saveMenuAblauf).toHaveBeenCalledTimes(1);
-  });
-
-  it('auf dem Handy: ein Knopf für den Maßstab, die Aufgabe als Symbol, Rückgängig erst, wenn es etwas gibt', async () => {
-    const menue = await mitPlan();
-    await zeige(menue, { schmal: true });
-    expect(screen.queryByRole('button', { name: 'Rückgängig' })).not.toBeInTheDocument();
-    expect(knopf('Aufgabe hinzufügen')).toBeInTheDocument();
-    const hoehe = () => block('Reh braten').style.height;
-    const vorher = hoehe();
-    await tippe(knopf('Maßstab ändern'));
-    expect(hoehe()).not.toBe(vorher);
-    await ziehe(block('Gemüse schneiden'), -30);
-    expect(document.querySelector('.ablauf-kalender-werkzeuge')).toContainElement(screen.getAllByRole('button', { name: 'Rückgängig' })[0]);
   });
 
   it('auf Englisch ist alles englisch', async () => {

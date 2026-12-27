@@ -54,9 +54,9 @@
 }
 
 .ablauf-kalender {
-  --zeitspalte: 46px;
+  --zeitspalte: 56px;
   --anteil-allein: calc(1 - var(--person) * var(--personen));
-  margin: 0 -1rem;
+  border-radius: 0 0 16px 16px;
   background: var(--color-surface-card);
 }
 
@@ -115,7 +115,7 @@
   overflow: hidden;
   border-left: 1px solid var(--color-border-subtle);
   color: var(--color-text-strong);
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   font-weight: 600;
   line-height: 39px;
   text-overflow: ellipsis;
@@ -124,6 +124,10 @@
 
 .ablauf-kalender-koepfe .ablauf-kalender-kopf--allein {
   flex: 1 1 0;
+}
+
+.ablauf-kalender .ablauf-kalender-tag {
+  border-radius: 0 0 16px 16px;
 }
 
 /* Fläche des Tages mit Linien für ganze und halbe Stunden */
@@ -727,19 +731,5 @@
 
   .menue-ablauf-ansicht-wahl {
     max-width: 20rem;
-  }
-
-  .ablauf-kalender {
-    --zeitspalte: 56px;
-    margin: 0;
-    border-radius: 0 0 16px 16px;
-  }
-
-  .ablauf-kalender-tag {
-    border-radius: 0 0 16px 16px;
-  }
-
-  .ablauf-kalender-koepfe .ablauf-kalender-kopf {
-    font-size: 0.95rem;
   }
 }
