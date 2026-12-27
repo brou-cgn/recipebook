@@ -1,7 +1,7 @@
 # Vorhaben: Abendplaner
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 26.12.2026 (Paket 6,
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 27.12.2026 (Paket 6,
 PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemergt; Modell-Fix aus Paket 3
 vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
@@ -34,7 +34,8 @@ PR #3952 gemergt; Paket B, PR 2: Block „Schneiden“ und Karte je Person: PR #
 Vom Plan in den Kochmodus und zurück: PR #3954 gemergt; dazu die verlinkte Zutat im Kochmodus (Tech-Check P46):
 PR #3955 gemergt; nach Heiligabend, Paket D (Plan selbst steuern), PR 1: Dauer ändern, samt späterem Gang: PR #3956 gemergt;
 Paket D, PR 2: eigene Aufgaben „vor“ und „nach“, freie Zeiten zum Antippen: PR #3957 gemergt;
-Paket D, PR 3: Dauer im Kalender am unteren Rand ziehen: PR #3958 offen).
+Paket D, PR 3: Dauer im Kalender am unteren Rand ziehen: PR #3958 gemergt;
+Paket E, Kalender auf dem Tablet quer: Branch claude/awesome-archimedes-a1x3j7, noch kein PR).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1457,7 +1458,7 @@ sehen davon nichts, außer der neuen Uhrzeit eines Gangs.
 |---|---|---|
 | Paket D, PR 1 | Dauer ändern auf der Karte, in der Zeile darunter und im Kalender, späterer Gang als Ausweg, „Fürs Rezept merken“ (`dauer.js`, `dauern` und `lockerVor` am Plan, `PLAN_VERSION` 7, Firestore-Regel, `nurMerken` in `bestaetigeAblaufprofil`); Texte de/en/fr | PR #3956 gemergt 26.12.2026 (Merge 6277886), Deploy-Lauf 2319 erfolgreich |
 | Paket D, PR 2 | Eigene Aufgaben „vor“ und „nach“ einem Gang, Schritt oder einer Aufgabe, Dauer als Auswahl, freie Zeiten zum Antippen, „+ Aufgabe“ in „Als Nächstes“ (`bezug.js`, `mitziehen.js`, `aufgabe.js`, `bezug` an der Aufgabe, `PLAN_VERSION` 8); Texte de/en/fr | PR #3957 gemergt 26.12.2026 (Merge 8293a3e), Deploy-Lauf 2320 erfolgreich |
-| Paket D, PR 3 | Im Kalender die Dauer am unteren Rand ziehen (`useKalenderZiehen.js`); beim Ändern einer Dauer bleibt der Beginn, solange dafür niemand weiter rücken muss (`lieber` in `aendern.js`); Texte de/en/fr | PR #3958 offen |
+| Paket D, PR 3 | Im Kalender die Dauer am unteren Rand ziehen (`useKalenderZiehen.js`); beim Ändern einer Dauer bleibt der Beginn, solange dafür niemand weiter rücken muss (`lieber` in `aendern.js`); Texte de/en/fr | PR #3958 gemergt 26.12.2026 (Merge c452087), Deploy-Lauf 2321 erfolgreich |
 
 ### Umsetzungsnotiz Paket D, PR 1 (26.12.2026)
 
@@ -1515,3 +1516,53 @@ sehen davon nichts, außer der neuen Uhrzeit eines Gangs.
    nennen gleich das spätere Ende.
 5. **Sehr kurze Schritte mit dem Finger:** Blöcke unter acht Minuten (im Maßstab beim Öffnen) haben auf Handy und iPad keinen Griff, sonst ließen sie sich nicht mehr verschieben. Im
    größten Maßstab geht es ab fünf Minuten, sonst über Antippen.
+
+## Nach Heiligabend, Paket E: Kalender auf dem Tablet quer (gehört zu Paket 10, PR 6)
+
+**Ziel:** Auf dem iPad quer in der Küche mit einem Blick sehen, wie spät es ist, wer gerade was macht und wie der Tag weitergeht.
+
+**Anlass:** Der Kalender war auf dem Tablet derselbe wie am Rechner: beide Tage untereinander, alle Schritte als gleich breite Blöcke, keine große Uhrzeit. Der Eigentümer hat am 27.12.2026 aus
+drei Entwürfen Variante B gewählt („Setze Variante B um“).
+
+**Grenzen:** Handy, Rechner und Tablet hochkant behalten den bisherigen Kalender. Plan, Haken und Rechnung ändern sich nicht, `PLAN_VERSION` und `REGEL_STAND` bleiben.
+
+### Entschieden (Paket E)
+
+| Thema | Entscheidung |
+|---|---|
+| Entwurf | https://claude.ai/artifact/UFXvvyq4dFVKoDjcR9ACBc, Variante B „Tagesleiste wie im Screenshot, ein Tag groß“ (Eigentümer, 27.12.2026) |
+
+Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch nicht bestätigt:
+
+| Thema | Umsetzung |
+|---|---|
+| Wann | Nur auf einem Tablet quer (`useTabletOrientation`), und nur im Kalender. Der Ablauf öffnet weiter mit „Als Nächstes“. |
+| Zurück zu „Als Nächstes“ | Der Entwurf hat keinen Umschalter. Im Bereich „Jetzt“ steht unten „Alle Schritte“. |
+| Hinweise zum Plan | Stehen hinter „2 Hinweise“ daneben. Nur was vor dem Kochen zählt (rechnet noch, passt nicht mehr, zu spät), steht über dem Tag. |
+| Welche Tage | Die Woche des Essens, wählen lassen sich nur Tage, an denen geplant werden kann. Ist das Essen am Montag, beginnt die Leiste mit dem Sonntag davor. |
+| Anderer Tag | Ziehen geht innerhalb des gezeigten Tages. Auf den anderen kommt ein Schritt über „Tag“ in den Einzelheiten. |
+
+### Stand Paket E
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket E | Tagesleiste, ein Tag groß mit Blöcken für Handarbeit und schmalen Balken für alles, was allein läuft, Zeile „Über Nacht“, Bereich „Jetzt“ mit Uhr, Karte je Person und Einzelheiten zum angetippten Schritt (`AblaufTag.js`, `AblaufJetzt.js`, `tagesansicht.js`); Texte de/en/fr | Branch claude/awesome-archimedes-a1x3j7, noch kein PR |
+
+### Umsetzungsnotiz Paket E (27.12.2026)
+
+- **Eine Logik, zwei Kalender:** Ziehen, Dehnen, Fenster und Meldungen stehen jetzt in `AblaufSteuerung.js`, das Abhaken in `AblaufAbhaken.js`. Der bisherige Kalender und „Als Nächstes“ benutzen
+  dieselben Teile, ihre Tests blieben unverändert.
+- **Tippen:** Ein Tipp auf einen Schritt zeigt daneben Beginn, Dauer, Tag und Person, ein Tipp auf einen Wert öffnet das bekannte Fenster. Escape schließt zuerst die Einzelheiten, dann den Ablauf.
+- **Balken:** Der Name gehört zum Balken, antippen und ziehen geht auch an ihm. Die Namen weichen einander und der Uhrzeit aus.
+- **„Läuft allein“** nennt neben dem, worum sich bald jemand kümmern muss, auch, was lange kühlt oder ruht, mit Uhrzeit. Der Kalender daneben zeigt es ja auch.
+- **Uhr:** Sie springt zur vollen Minute um. Bisher ging der Ablauf bis zu einer halben Minute nach, bei der großen Uhr fiele das auf. Gilt für alle Ansichten.
+- **Kochmodus:** Zurück steht derselbe Tag im selben Maßstab mit demselben Schritt da.
+- **Geprüft:** `tagesansicht.test.js` und `AblaufTag.test.js`; in Chromium mit echten Berührungen (Maße des iPad Pro 11): antippen, halten, ziehen, wischen, Fenster. Bilder bei 1366 × 1024,
+  1194 × 834, 1080 × 700 und 1024 × 768, hell und dunkel, dazu französisch. Neu in `scripts/screenshots/capture.js`: Varianten `tablet-hell` und `tablet-dunkel`, Bildschirme `menue-ablauf-tag`,
+  `-tag-schritt` und `-tag-vortag`. Ein echtes iPad ist nicht geprüft.
+
+### Offen (Paket E)
+
+1. **Abnahme auf dem echten iPad:** Safari zeichnet und scrollt anders als Chromium, vor allem Ziehen und Wischen auf den schmalen Balken gehören dort geprüft.
+2. **Kleine iPads:** Bei 834 Punkten Höhe und zwei Personen passt „Danach“ oft erst nach dem Scrollen in den Bereich daneben. Uhrzeiten der Gänge und „Alle Schritte“ bleiben immer sichtbar.
+3. **Lange Balken:** Hat etwas vor dem sichtbaren Ausschnitt begonnen, steht sein Name weiter oben. Neben dem Kalender steht es unter „Läuft allein“.

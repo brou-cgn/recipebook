@@ -117,6 +117,10 @@
   --color-ablauf-gang-5: #566018;
   --color-ablauf-ereignis: #402c1c;
   --color-on-ablauf-ereignis: #fff;
+  --color-on-ablauf-gang: #fff; /* Schrift auf der vollen Farbe eines Gangs */
+  --color-ablauf-uhr: #d93025; /* „heute“ und die Linie der Uhrzeit in der Tagesansicht */
+  --color-on-ablauf-uhr: #fff;
+  --color-ablauf-vorbei: #5c5c5c; /* Schrift in Blöcken, die vorbei sind */
   /* Zwischenüberschriften (Zutaten/Schritte als Überschrift). Werte aus den Regeln für .step-heading
      in der Rezeptansicht (Hell RecipeDetail.css, Dunkel darkMode.css); dort setzen sie sich derzeit
      nicht durch, .ingredients-list li / .steps-list li färben grau (Tech-Check P31). Das Rahmen-Token gilt für das
@@ -310,6 +314,10 @@
   --color-ablauf-gang-5: #c0cb74;
   --color-ablauf-ereignis: #e8dccf;
   --color-on-ablauf-ereignis: #1f1711;
+  --color-on-ablauf-gang: #1a1a1a;
+  --color-ablauf-uhr: #ff7a6e;
+  --color-on-ablauf-uhr: #1a1a1a;
+  --color-ablauf-vorbei: #b8b8b8;
   --color-heading: #c08060;
   --color-heading-field-border: var(--color-border);
   --color-wein-weiss: #e8d590;
