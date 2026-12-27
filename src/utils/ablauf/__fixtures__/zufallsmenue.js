@@ -141,6 +141,15 @@ export function mitVerlinkten(nummer, { vortag = true } = {}) {
 }
 
 /**
+ * Damit prüft der Prüfer einen Plan mit `wenigerVorher`: Was am Vortag dran sein sollte, war nur ein Wunsch. So lange halten wie bis dahin
+ * darf es weiter.
+ */
+export function ohneWunschNachVortag(menue) {
+  const mit = (x) => ({ ...x, vorher: true, vortag: false });
+  return { ...menue, gaenge: menue.gaenge.map((gang) => ({ ...gang, gerichte: gang.gerichte.map(mit) })), verlinkt: (menue.verlinkt || []).map(mit) };
+}
+
+/**
  * Baut jedes verlinkte Rezept in das Gericht ein, das es braucht; null, wenn mehrere dasselbe brauchen oder der Ofen
  * ins Spiel kommt (dann ist es nicht mehr dasselbe Menü). Der Planer muss zum selben Urteil kommen.
  */

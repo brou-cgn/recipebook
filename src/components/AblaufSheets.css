@@ -107,40 +107,81 @@
   line-height: 1.35;
 }
 
-/* Am Vortag vorbereiten: je Rezept ein Haken, darunter die Schritte */
-.ablauf-vortag-liste {
-  margin: 0 0 1rem;
+/* Vorbereitung: Handarbeit je Tag, der Balken darunter im Verhältnis zum vollsten */
+.ablauf-vorbereitung-tage {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.ablauf-vortag-liste li {
+.ablauf-vorbereitung-tage li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  margin-top: 0.6rem;
+  color: var(--color-text);
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.ablauf-vorbereitung-tage li::after {
+  content: '';
+  flex: 1 0 100%;
+  height: 6px;
+  margin-top: 0.3rem;
+  border-radius: 999px;
+  background: linear-gradient(var(--color-progress-fill), var(--color-progress-fill)) no-repeat var(--color-progress-track);
+  background-size: calc(var(--anteil) * 100%) 100%;
+  transition: background-size 0.3s ease-out;
+}
+
+.ablauf-vorbereitung-tage .ablauf-vorbereitung-dauer {
+  color: var(--color-text-strong);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ablauf-vorbereitung-tage li::after {
+    transition: none;
+  }
+}
+
+/* Je Rezept ein Haken, darunter die Schritte. Was sich nicht wählen lässt, steht auf derselben Höhe wie die anderen */
+.ablauf-vorbereitung-liste {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ablauf-vorbereitung-liste li {
   border-top: 1px solid var(--color-border-subtle);
 }
 
-.ablauf-vortag-liste .ablauf-feld-haken {
+.ablauf-vorbereitung-liste .ablauf-feld-haken {
   align-items: flex-start;
   margin: 0;
   padding: 0.75rem 0;
 }
 
-.ablauf-vortag-liste .ablauf-vortag-rezept {
+.ablauf-vorbereitung-liste p.ablauf-feld-haken {
+  padding-left: calc(20px + 0.75rem);
+  cursor: default;
+}
+
+.ablauf-vorbereitung-liste .ablauf-vorbereitung-rezept {
   display: block;
   color: var(--color-text-strong);
   font-weight: 600;
 }
 
-.ablauf-vortag-liste .ablauf-vortag-schritte {
+.ablauf-vorbereitung-liste .ablauf-vorbereitung-schritte {
   display: block;
   margin-top: 0.15rem;
   color: var(--color-text-muted);
   font-size: 0.9rem;
   line-height: 1.4;
-}
-
-.ablauf-sheet .ablauf-vortag-summe {
-  color: var(--color-text-strong);
-  font-weight: 600;
 }
 
 /* Vorschläge für neue Aufgaben */

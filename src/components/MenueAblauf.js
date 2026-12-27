@@ -7,7 +7,7 @@ import AblaufTag from './AblaufTag';
 import AuswahlGruppe from './AuswahlGruppe';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
-import VortagSheet from './VortagSheet';
+import VorbereitungSheet from './VorbereitungSheet';
 import CloseThinIcon from './icons/CloseThinIcon';
 import useAblaufHaken from '../hooks/useAblaufHaken';
 import useAblaufKalender from '../hooks/useAblaufKalender';
@@ -18,9 +18,9 @@ import { kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
 import { ohnePlatz, zeileVonEreignis } from '../utils/ablauf/eigenes';
 import { gaengeMitUhrzeit, zeitFuerSektion } from '../utils/ablauf/gangZeiten';
 import { minutenAmEssenstag, nachAelterenRegeln } from '../utils/ablauf/menuePlan';
-import { baueSchritte, ersterHandgriff, ohneHakenAmVortag, tagVon } from '../utils/ablauf/planAnsicht';
+import { baueSchritte, ersterHandgriff, ohneHakenDavor, tagVon } from '../utils/ablauf/planAnsicht';
 import { hinweisText, mengenText } from '../utils/ablauf/planTexte';
-import { vortagVorbei, zeilenVomVortag } from '../utils/ablauf/vortag';
+import { planbarAb, tageUebrig, zeilenVergangenerTage } from '../utils/ablauf/vortag';
 import { abschnittAnzeige } from '../utils/menuSections';
 import { formatiereDatum, formatiereDauer, formatiereUhrzeit, formatiereZahl } from '../i18n/format';
 import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
@@ -147,12 +147,15 @@ function arbeitsText({ art, fertig, gesamt }, t) {
 
 const unbestaetigte = (plan) => Object.keys(plan.rezepte).filter((id) => !plan.rezepte[id].bestaetigt);
 
-/** Was man über den ganzen Plan wissen muss, bevor man sich auf ihn verlässt. `ohneHaken`: siehe ohneHakenAmVortag */
-function planHinweise(plan, werkzeug, { imKalender, vortagFertig, ohneHaken }) {
+/**
+ * Was man über den ganzen Plan wissen muss, bevor man sich auf ihn verlässt. `ab`: planbarAb; `davor`: War an Tagen, die schon vorbei sind,
+ * etwas dran, dann { ohneHaken, knopf }: ohneHakenDavor, und wie der Knopf heißt, unter dem sich etwas nachtragen lässt
+ */
+function planHinweise(plan, werkzeug, { imKalender, ab, davor }) {
   const { t, titelVon, tag, uhr, uhrMitTag, dauer, kurz } = werkzeug;
   const fehlend = (plan.ohne || []).map(titelVon).filter(Boolean).join(', ');
   const geschaetzt = unbestaetigte(plan).length;
-  const beginn = (ersterHandgriff(plan, vortagFertig ? 0 : undefined) ?? ersterHandgriff(plan)).von;
+  const beginn = (ersterHandgriff(plan, ab) ?? ersterHandgriff(plan)).von;
   const wartend = ohnePlatz(plan).map(({ name }) => name || t('ereignis')).join(', ');
   const geloest = (plan.geloest || []).filter(({ von }) => von !== undefined);
   const geloesteDauern = (plan.geloest || []).filter(({ minuten }) => minuten !== undefined);
@@ -166,7 +169,8 @@ function planHinweise(plan, werkzeug, { imKalender, vortagFertig, ohneHaken }) {
   const ausPlan = (art) => plan.hinweise.filter((hinweis) => hinweis.art === art).map((hinweis) => hinweisText(hinweis, werkzeug));
   return [
     plan.zuSpaet && t('zuSpaet', { tag: tag(tagVon(beginn)), zeit: uhr(beginn) }),
-    vortagFertig && (ohneHaken === null ? t('vortagGilt') : ohneHaken > 0 && t('vortagNichtAbgehakt', { anzahl: ohneHaken })),
+    davor && (davor.ohneHaken === null ? t('vorbereitungGilt', davor) : davor.ohneHaken > 0 && t('vorbereitungNichtAbgehakt', { anzahl: davor.ohneHaken, knopf: davor.knopf })),
+    plan.wenigerVorher && t('vorbereitungWeniger'),
     fehlend && t('nichtImPlan', { liste: fehlend }),
     ...ausPlan('vorarbeit_fertig'),
     // Im Kalender stehen sie darüber zum Antippen
@@ -232,8 +236,8 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   const setzeKalender = useCallback((teile) => setKalenderZustand((bisher) => ({ ...bisher, ...teile })), []);
   const haken = useAblaufHaken({ menuId: menu.id, menuDate: menu.menuDate, gespeichert: ablaufHaken });
   const kalender = useAblaufKalender({ menuDate: menu.menuDate, ablauf, darfPlanen, erledigt: haken.erledigt });
-  const [vortagOffen, setVortagOffen] = useState(false);
-  const fensterOffen = verdeckt || kalenderZustand.blatt !== null || vortagOffen;
+  const [vorbereitungOffen, setVorbereitungOffen] = useState(false);
+  const fensterOffen = verdeckt || kalenderZustand.blatt !== null || vorbereitungOffen;
   const etwasOffen = inTagesansicht && (kalenderZustand.auswahl !== null || kalenderZustand.jetztOffen);
 
   useEffect(() => { dialogRef.current?.focus({ preventScroll: true }); }, []);
@@ -266,13 +270,18 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   }, [schliessen, fensterOffen, etwasOffen, setzeKalender]);
 
   const letzterGang = plan ? Math.max(...plan.gaenge.map((gang) => gang.beginn)) : Infinity;
-  const vorbei = vortagVorbei(jetzt !== null && jetzt < letzterGang ? jetzt : null);
-  const vortagFertig = vorbei && Boolean(plan) && zeilenVomVortag(plan.zeilen).length > 0;
-  // Was am Vortag dran war, ist dann getan: Es zählt, was am Tag selbst zuerst kommt
-  const begonnen = plan && jetzt !== null && jetzt > (ersterHandgriff(plan, vorbei ? 0 : undefined)?.von ?? Infinity) && jetzt < letzterGang;
+  /** Die Uhr, solange der Abend nicht vorbei ist */
+  const uhrzeit = jetzt !== null && jetzt < letzterGang ? jetzt : null;
+  // Was an den Tagen davor dran war, ist getan: Es zählt, was danach zuerst kommt
+  const ab = planbarAb(uhrzeit);
+  const davorFertig = Boolean(plan) && zeilenVergangenerTage(plan.zeilen, uhrzeit).length > 0;
+  const begonnen = plan && uhrzeit !== null && uhrzeit > (ersterHandgriff(plan, ab)?.von ?? Infinity);
   const schritte = useMemo(() => (plan ? baueSchritte(plan) : []), [plan]);
   const heuteAbgehakt = jetzt !== null && schritte.some(({ kennung, von }) => haken.erledigt.has(kennung) && tagVon(von) === tagVon(jetzt));
-  const hinweise = plan ? planHinweise(plan, werkzeug, { imKalender, vortagFertig: vortagFertig && darfPlanen, ohneHaken: ohneHakenAmVortag(schritte, haken.erledigt) }) : [];
+  const tageNoch = Math.min(ablauf.vorbereitung.tage, tageUebrig(Infinity, uhrzeit));
+  const vorbereitungName = ab >= 0 ? t('vorbereitungErledigt') : tageNoch > 0 ? t('vorbereitungTage', { anzahl: tageNoch }) : t('vorbereitungKnopf');
+  const davor = davorFertig && darfPlanen ? { ohneHaken: ohneHakenDavor(schritte, haken.erledigt, ab), knopf: vorbereitungName } : null;
+  const hinweise = plan ? planHinweise(plan, werkzeug, { imKalender, ab, davor }) : [];
   // Ein Angebot, kein Fehler: Wer schon kocht, soll dafür nicht alles umwerfen
   const aeltereRegeln = darfPlanen && Boolean(plan) && !veraltet && !plan.zuSpaet && !begonnen && nachAelterenRegeln(plan);
   const warnung = Boolean(arbeit || offen || fehler || (plan && veraltet) || aeltereRegeln);
@@ -283,10 +292,9 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
     planen(optionen);
   };
 
-  const anzahlVortag = ablauf.vortag?.length ?? 0;
-  const vortagKnopf = darfPlanen && (vorbei ? vortagFertig : Boolean(plan) || GEHT_NICHT_AUF.includes(fehler)) && (
-    <Button variant={amTablet ? 'ghost' : 'secondary'} fullWidth={inTagesansicht ? !amTablet : schmal} disabled={Boolean(arbeit)} onClick={() => setVortagOffen(true)}>
-      {vorbei ? t('vortagErledigt') : anzahlVortag > 0 ? t('vortagAnzahl', { anzahl: anzahlVortag }) : t('vortagKnopf')}
+  const vorbereitungKnopf = darfPlanen && (ab >= 0 ? davorFertig : Boolean(plan) || GEHT_NICHT_AUF.includes(fehler)) && (
+    <Button variant={amTablet ? 'ghost' : 'secondary'} fullWidth={inTagesansicht ? !amTablet : schmal} disabled={Boolean(arbeit)} onClick={() => setVorbereitungOffen(true)}>
+      {vorbereitungName}
     </Button>
   );
 
@@ -335,10 +343,11 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
       {!arbeit && fehler && (
         <p className="ablauf-fehler" role="alert">
           {t(FEHLER[fehler] || 'fehlerAllgemein')}
+          {fehler === 'vortag' && davor && ` ${t('vorbereitungNeu', davor)}`}
           {plan && fehler !== 'speichern' && ` ${t('bisherigerPlan')}`}
         </p>
       )}
-      {!schmal && !plan && vortagKnopf && !arbeit && <div className="ablauf-knoepfe">{vortagKnopf}</div>}
+      {!schmal && !plan && vorbereitungKnopf && !arbeit && <div className="ablauf-knoepfe">{vorbereitungKnopf}</div>}
       {!arbeit && offen && <FehlendeAblaeufe ablauf={ablauf} werkzeug={werkzeug} />}
       {!arbeit && !offen && fehler && ![...GEHT_NICHT_AUF, 'speichern'].includes(fehler) && (
         <div className="ablauf-knoepfe"><Button onClick={() => planen()}>{t('neuBerechnen')}</Button></div>
@@ -348,7 +357,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
           <h3 className="ablauf-meldung-titel">{t(veraltet ? 'veraltetTitel' : 'aeltereRegelnTitel')}</h3>
           <p className="ablauf-meldung-text">
             {t(veraltet ? 'veraltetText' : 'aeltereRegelnText')}
-            {/* Was am Vortag dran war, bleibt beim Rechnen stehen, was heute getan ist, noch nicht */}
+            {/* Was an den Tagen davor dran war, bleibt beim Rechnen stehen, was am Tag des Essens getan ist, noch nicht */}
             {darfPlanen && heuteAbgehakt && jetzt >= 0 && ` ${t('veraltetErledigt')}`}
           </p>
           {darfPlanen && <div className="ablauf-knoepfe"><Button variant="primary" onClick={() => planen()}>{t('neuBerechnen')}</Button></div>}
@@ -399,7 +408,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
           titelId="menue-ablauf-titel"
           personenWahl={personenWahl}
           schliessen={schliessenKnopf}
-          vortagKnopf={vortagKnopf}
+          vorbereitungKnopf={vorbereitungKnopf}
           meldungen={(mitMeldung || plan.zuSpaet) && <>{meldungen}{plan.zuSpaet && <p className="ablauf-status">{hinweise[0]}</p>}</>}
           zeiten={zeiten}
           hinweise={{ anzahl: hinweise.length, inhalt: <>{hinweisListe}{fuss}</> }}
@@ -430,7 +439,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
               </div>
               {(darfPlanen || imKalender) && (
                 <div className="menue-ablauf-ansicht-rechts">
-                  {!schmal && vortagKnopf}
+                  {!schmal && vorbereitungKnopf}
                   {imKalender
                     ? <KalenderWerkzeuge kalender={kalender} zustand={kalenderZustand} setze={setzeKalender} darfPlanen={darfPlanen} />
                     : <AufgabeKnopf onClick={() => setzeKalender({ blatt: { neu: true } })} />}
@@ -442,7 +451,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
           {/* Eigener Bereich je Ansicht: Jede beginnt oben, der Kalender scrollt selbst zum nächsten Schritt */}
           <div key={imKalender ? 'kalender' : 'naechstes'} ref={inhaltRef} className={`menue-ablauf-inhalt${imKalender ? ' menue-ablauf-inhalt--kalender' : ''}`}>
             {schmal && einstellungen}
-            {schmal && vortagKnopf && <div className="menue-ablauf-vortag">{vortagKnopf}</div>}
+            {schmal && vorbereitungKnopf && <div className="menue-ablauf-vorbereitung">{vorbereitungKnopf}</div>}
             {meldungen}
             {plan && (
               <>
@@ -485,15 +494,15 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
           </div>
         </>
       )}
-      {vortagOffen && (
-        <VortagSheet
+      {vorbereitungOffen && (
+        <VorbereitungSheet
           plan={plan}
-          vortag={ablauf.vortag ?? []}
-          vorbei={vorbei}
-          laden={ablauf.ladeVortagAuswahl}
+          vorbereitung={ablauf.vorbereitung}
+          jetzt={uhrzeit}
+          laden={ablauf.ladeVorschau}
           werkzeug={werkzeug}
           onUebernehmen={(auswahl) => planeVonOben({ ...auswahl, wieBisher: true })}
-          onClose={() => setVortagOffen(false)}
+          onClose={() => setVorbereitungOffen(false)}
         />
       )}
     </div>

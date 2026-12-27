@@ -105,7 +105,7 @@ describe('Gegenproben mit verlinkten Rezepten und Vortag', () => {
       return pruefePlan({ gaenge: [{ id: 'g', art: 'dessert', beginn: uhr('20:00'), gerichte: [{ ...speise, vortag: true }] }], zeilen, hinweise: [{ art: 'kalt_stellen', gang: 'g', gericht: 'speise', abschnitt: 'a', minuten: 1725 }] });
     };
     expect(vorgekocht([])).toEqual([]);
-    expect(regelnIn(vorgekocht(['ei']))).toEqual(['warten']);
+    expect(regelnIn(vorgekocht(['ei']))).toEqual(['vorgekocht', 'warten']);
   });
 
   it('merkt, wenn etwas nicht am Vortag fertig ist', () => {

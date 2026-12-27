@@ -23,8 +23,8 @@ import './AblaufKalender.css';
  * Ablauf als Kalender am Rechner (Abendplaner, Tracker docs/vorhaben/abendplaner.md): eine Zeitachse, eine Spalte je Person und eine
  * für alles, was allein läuft. Schritte und eigene Aufgaben lassen sich auf eine andere Uhrzeit ziehen, am unteren Rand länger
  * oder kürzer (useKalenderZiehen), antippen öffnet ein Fenster (AblaufSheets, AblaufAufgabe). Der Planer rechnet jede Änderung nach (useAblaufKalender); die Ansicht
- * zeigt nur, was am Menü steht. Der Vortag steht darüber, die Nacht dazwischen ist zusammengeklappt (baueSkala). Was sich ändern lässt
- * und welche Fenster dazugehören, steht in AblaufSteuerung.js; auf Tablet und Handy steht statt dieser Ansicht AblaufTag.js.
+ * zeigt nur, was am Menü steht. Die Tage davor stehen darüber, die Nächte dazwischen sind zusammengeklappt (baueSkala). Was sich ändern
+ * lässt und welche Fenster dazugehören, steht in AblaufSteuerung.js; auf Tablet und Handy steht statt dieser Ansicht AblaufTag.js.
  */
 
 const TAG = 1440;
@@ -116,7 +116,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, werkzeug, darfPl
   const t = useTexte(kalenderTexte);
   const wenigBewegung = usePrefersReducedMotion();
   const stand = useAblaufStand({ plan, jetzt, werkzeug, darfPlanen });
-  const { worte, eintraege, schritte, uhrLaeuft, mitVortag, bereich, zuZweit, personen, farbeVon } = stand;
+  const { worte, eintraege, schritte, uhrLaeuft, tageDavor, bereich, zuZweit, personen, farbeVon } = stand;
   const { zeit, uhr } = worte;
   const flaecheRef = useRef(null);
   const uhrRef = useRef(null);
@@ -178,7 +178,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, werkzeug, darfPl
     zustand,
     setze,
     lage: { rolleRef, flaecheRef, uhrRef, oben, minuteAn, zeitraum: bereich, kopfHoehe: KOPF_PX, zeit: zeitMitTag },
-    hilfeMehr: mitVortag && zuerst >= 0 && t('hilfeVortag'),
+    hilfeMehr: tageDavor > 0 && zuerst >= 0 && t('hilfeVortag', { anzahl: tageDavor }),
   });
   useEffect(() => {
     const eintrag = blick && eintraege.find(({ id }) => id === blick.id);

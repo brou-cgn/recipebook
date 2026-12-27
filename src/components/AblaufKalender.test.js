@@ -181,7 +181,7 @@ describe('Ablauf als Kalender', () => {
       const vorher = starts(menue.ablauf);
       await ziehe(block('Gemüse schneiden'), 1080 - vorher.a1);
       const plan = gespeichert();
-      expect(plan).toMatchObject({ version: 9, rechenTage: menue.ablauf.rechenTage, fest: [{ gang: 'g1', gericht: 'a', abschnitt: 'a1', von: 1080 }] });
+      expect(plan).toMatchObject({ version: 10, rechenTage: menue.ablauf.rechenTage, fest: [{ gang: 'g1', gericht: 'a', abschnitt: 'a1', von: 1080 }] });
       expect(starts(plan)).toEqual({ ...vorher, a1: 1080 });
       expect(meldung()).toBe('„Gemüse schneiden“ beginnt um 18:00 Uhr. Sonst bleibt alles, wie es war.Rückgängig');
       expect(block('Gemüse schneiden')).toHaveAccessibleName(/von dir festgelegt$/);
@@ -1039,7 +1039,7 @@ describe('Ablauf als Kalender', () => {
     });
 
     it('liegt dort schon der nächste Schritt, öffnet der Kalender am Vortag und braucht den Hinweis nicht', async () => {
-      await zeige(await mitVortag({ fest: [], vortag: ['a'] }));
+      await zeige(await mitVortag({ fest: [], vorbereitung: { tage: 1, amTag: ['b'] } }));
       expect(daten()).toHaveLength(2);
       expect(meldung()).toContain('Zieh einen Schritt auf eine andere Uhrzeit, am unteren Rand länger oder kürzer.');
       expect(meldung()).not.toContain('Weiter oben');
@@ -1110,12 +1110,13 @@ describe('Ablauf als Kalender', () => {
       expect(starts(gespeichert()).a1).toBeGreaterThanOrEqual(480);
     });
 
-    it('was für den Vortag ausgewählt ist, bleibt auch nach „Meine Uhrzeiten lösen“ dort', async () => {
-      await zeige(await mitVortag({ vortag: ['a'] }));
+    it('ist ein Tag für die Vorbereitung eingestellt, bleibt sie auch nach „Meine Uhrzeiten lösen“ dort', async () => {
+      const vorbereitung = { tage: 1, amTag: ['b'] };
+      await zeige(await mitVortag({ vorbereitung }));
       await tippe(knopf('Meine Uhrzeiten lösen und neu berechnen'));
-      const { fest, vortag, zeilen } = gespeichert((eingabe) => fuerPlaner(eingabe, { vortag: ['a'], zeilen: [], jetzt: null }));
-      expect([fest, vortag]).toEqual([[], ['a']]);
-      expect(starts({ zeilen }).a1).toBeLessThan(-120);
+      const plan = gespeichert((eingabe) => fuerPlaner(eingabe, { ...vorbereitung, zeilen: [], jetzt: null }));
+      expect(plan).toMatchObject({ fest: [], vorbereitung });
+      expect(starts(plan).a1).toBeLessThan(-120);
     });
 
     it('am Tag des Essens steht fest, was am Vortag geschah, auch wenn sich danach etwas ändert', async () => {
@@ -1140,6 +1141,50 @@ describe('Ablauf als Kalender', () => {
       await zeige(menue);
       expect(daten()).toEqual([]);
       expect(document.querySelector('.ablauf-kalender-nacht')).toBe(null);
+    });
+
+    describe('sind zwei Tage für die Vorbereitung eingestellt', () => {
+      const zweiTage = { vorbereitung: { tage: 2, amTag: [] } };
+      const vorvorabend = vorabend - 1440;
+
+      it('stehen beide über dem Tag des Essens, dazwischen je eine Nacht', async () => {
+        await zeige(await mitPlan(zweiTage));
+        expect(daten()).toEqual(['Donnerstag, 7. Januar', 'Freitag, 8. Januar', 'Samstag, 9. Januar']);
+        expect(document.querySelectorAll('.ablauf-kalender-nacht')).toHaveLength(2);
+        expect(meldung()).toContain('Weiter oben liegen die Tage davor.');
+      });
+
+      it('lässt sich ein Schritt über beide Nächte ziehen, und beide Tage bleiben eingestellt', async () => {
+        const menue = await mitPlan(zweiTage);
+        await zeige(menue);
+        const vorher = starts(menue.ablauf);
+        await ziehe(block('Gemüse schneiden'), bisZumVorabend(vorher.a1));
+        // Dazwischen liegen ein ganzer Tag von 6 bis 22 Uhr und noch eine Nacht
+        await ziehe(block('Gemüse schneiden'), -(960 + 60));
+        expect(imKalender()).toMatchObject({ ...zweiTage, fest: [{ ...a1AmVortag, von: vorvorabend }] });
+        expect(starts(imKalender())).toEqual({ ...vorher, a1: vorvorabend });
+        expect(meldung()).toContain('„Gemüse schneiden“ beginnt um 21:00 Uhr (Do., 7. Jan.). Sonst bleibt alles, wie es war.');
+      });
+
+      it('stehen im Fenster alle drei Tage zur Wahl, und der nach Mitternacht', async () => {
+        await zeige(await mitPlan(zweiTage));
+        await tippe(block('Gemüse schneiden'));
+        const fenster = within(dialog('Gemüse schneiden'));
+        const tag = fenster.getByRole('combobox', { name: 'Tag' });
+        expect([...tag.options].map((x) => x.textContent)).toEqual(['Do., 7. Jan.', 'Fr., 8. Jan.', 'Sa., 9. Jan.', 'So., 10. Jan.']);
+        await setze(tag, '-2');
+        await setze(fenster.getByLabelText('Beginn'), '21:00');
+        await tippe(fenster.getByRole('button', { name: 'Übernehmen' }));
+        expect(imKalender().fest).toEqual([{ ...a1AmVortag, von: vorvorabend }]);
+      });
+
+      it('bleibt am Vorabend nur noch der eine übrig', async () => {
+        const menue = await mitPlan(zweiTage);
+        jest.setSystemTime(new Date(2027, 0, 8, 10, 0));
+        await zeige(menue);
+        expect(daten()).toEqual(['Freitag, 8. Januar', 'Samstag, 9. Januar']);
+        expect(meldung()).toContain('Weiter oben liegt der Vortag.');
+      });
     });
   });
 

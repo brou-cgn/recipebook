@@ -134,6 +134,16 @@ async function legeWildmenueAn(uid, { ohneProfil = [] } = {}) {
   for (const [id, profil] of Object.entries(WILDMENUE.PROFILE)) if (!ohneProfil.includes(id)) await setDoc(`ablaufprofile/${id}`, profil);
 }
 
+/** Stellt im offenen Ablauf ein, über wie viele Tage die Vorbereitung geht. Erst wenn der neue Plan gespeichert ist, darf die Uhr weiter, sonst rechnet er schon mit der späteren. */
+async function stelleVortageEin(page, tage) {
+  await page.getByRole('button', { name: /Vortag/ }).click();
+  const wahl = page.getByRole('dialog', { name: 'Vorbereitung' });
+  await wahl.getByRole('radio', { name: String(tage) }).click();
+  await wahl.getByRole('button', { name: 'Übernehmen' }).click();
+  const gespeichert = async () => (await getDoc('menus/menu-wild')).fields.ablauf?.mapValue.fields.vorbereitung?.mapValue.fields.tage.integerValue;
+  for (let i = 0; i < 120 && (await gespeichert()) !== String(tage); i++) await pause(page, 250);
+}
+
 async function raeumeWildmenueAuf() {
   await deleteDoc('menus/menu-wild');
   for (const { id } of WILDMENUE.REZEPTE) {
@@ -1677,8 +1687,52 @@ const SCREENS = [
       }
     },
   })),
+  // Fenster „Vorbereitung“ mit zwei Vortagen; `-danach` am Morgen des zweiten: Der erste ist vorbei und will bestätigt sein. `-plan` ist
+  // der Ablauf dazu, `-kalender` derselbe im Kalender am Rechner.
+  ...['menue-ablauf-vorbereitung', 'menue-ablauf-vorbereitung-danach', 'menue-ablauf-vorbereitung-plan', 'menue-ablauf-vorbereitung-kalender'].map((name) => ({
+    name,
+    variants: ['desktop-hell', 'desktop-dunkel', ...(name.endsWith('kalender') ? [] : ['handy-hell', 'handy-dunkel', 'tablet-hell', 'tablet-hoch-hell'])],
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const uhrAuf = async (tag, stunde) => {
+        const zeitpunkt = new Date();
+        zeitpunkt.setDate(zeitpunkt.getDate() + tag);
+        zeitpunkt.setHours(stunde, 0, 0, 0);
+        await page.clock.setFixedTime(zeitpunkt);
+        return zeitpunkt;
+      };
+      try {
+        await legeWildmenueAn(uid);
+        await setDoc('menus/menu-wild', { ...WILDMENUE.menue(uid, { mandeln: true }), menuDate: (await uhrAuf(2, 8)).toLocaleDateString('sv-SE') });
+        await uhrAuf(0, 8);
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Wildmenü', { exact: true }).first().click();
+        await page.getByRole('button', { name: 'Ablauf planen' }).click();
+        await page.locator('.ablauf-block').first().waitFor({ timeout: 60000 });
+        await stelleVortageEin(page, 2);
+        if (name.endsWith('danach')) {
+          await uhrAuf(1, 9);
+          await page.getByRole('button', { name: 'Ablauf schließen' }).click();
+          await pause(page, 500);
+          await page.getByRole('button', { name: 'Ablauf ansehen' }).click();
+        }
+        if (name.endsWith('kalender')) {
+          await page.getByRole('radio', { name: 'Kalender' }).click();
+          await page.getByText('Verstanden').waitFor();
+        }
+        if (/vorbereitung$|danach$/.test(name)) {
+          await page.getByRole('button', { name: /^Vorbereitung: / }).click();
+          await page.getByRole('dialog', { name: 'Vorbereitung' }).getByRole('radiogroup').waitFor();
+        }
+        await pause(page, 700);
+        await shot();
+      } finally {
+        await raeumeWildmenueAuf();
+      }
+    },
+  })),
   // Derselbe Kalender auf Tablet und Handy (AblaufTag.js), zu zweit: am Tag des Essens mitten in der Arbeit, mit einem angetippten Schritt,
-  // in der Mise en Place und am Abend davor mit dem, was über Nacht steht; auf dem Handy auch mit hochgezogenem Blatt.
+  // in der Mise en Place und am zweiten von zwei Vortagen mit dem, was über Nacht steht; auf dem Handy auch mit hochgezogenem Blatt.
   ...['menue-ablauf-tag', 'menue-ablauf-tag-blatt', 'menue-ablauf-tag-schritt', 'menue-ablauf-tag-mise', 'menue-ablauf-tag-vortag'].map((name) => ({
     name,
     variants: ['handy-hell', 'handy-dunkel', ...(name.endsWith('blatt') ? [] : ['tablet-hell', 'tablet-dunkel', 'tablet-hoch-hell', 'tablet-hoch-dunkel'])],
@@ -1693,10 +1747,10 @@ const SCREENS = [
       try {
         await legeWildmenueAn(uid);
         const am = new Date();
-        am.setDate(am.getDate() + (amVortag ? 1 : 0));
+        am.setDate(am.getDate() + (amVortag ? 2 : 0));
         await uhrAuf(8 * 60);
         await setDoc('menus/menu-wild', {
-          ...WILDMENUE.menue(uid, { fleisch: amVortag ? 'wild-reh' : 'wild-medaillons' }), menuDate: am.toLocaleDateString('sv-SE'),
+          ...WILDMENUE.menue(uid, amVortag ? { mandeln: true } : { fleisch: 'wild-medaillons' }), menuDate: am.toLocaleDateString('sv-SE'),
         });
         await openMenuItem(page, 'Festtafel');
         await page.getByText('Wildmenü', { exact: true }).first().click();
@@ -1704,20 +1758,14 @@ const SCREENS = [
         await page.locator('.ablauf-block').first().waitFor({ timeout: 60000 });
         await page.getByRole('radio', { name: 'Zu zweit' }).click();
         await page.getByRole('radio', { name: 'Zu zweit', checked: true, disabled: false }).waitFor({ timeout: 60000 });
-        if (amVortag) {
-          await page.getByRole('button', { name: /Vortag/ }).click();
-          const wahl = page.getByRole('dialog', { name: 'Am Vortag vorbereiten' });
-          await wahl.getByRole('checkbox', { name: /Maronensuppe/ }).check();
-          await wahl.getByRole('button', { name: 'Übernehmen' }).click();
-          // Erst wenn der neue Plan gespeichert ist, darf die Uhr weiter, sonst rechnet er schon mit der späteren
-          for (let i = 0; i < 120 && !(await getDoc('menus/menu-wild')).fields.ablauf?.mapValue.fields.vortag?.arrayValue.values?.length; i++) await pause(page, 250);
-        }
+        if (amVortag) await stelleVortageEin(page, 2);
         await page.getByRole('radio', { name: 'Kalender' }).click();
         await page.locator('.ablauf-block-termin').first().waitFor();
+        if (amVortag) await page.locator('.ablauf-woche-tab', { hasText: 'Vortag' }).click();
         // Vier Minuten in einem Schritt mitten in der Arbeit dieses Tages oder eine im ersten, der Mise en Place
         const beginne = (await page.locator('.ablauf-block-termin').evaluateAll((bloecke) => bloecke.map((el) => el.getAttribute('aria-label').match(/(\d\d):(\d\d)/))))
           .map(([, stunde, minute]) => stunde * 60 + Number(minute)).sort((a, b) => a - b);
-        await uhrAuf(name.endsWith('mise') ? beginne[0] + 1 : beginne[Math.floor(beginne.length / 2)] + 4);
+        await uhrAuf((amVortag ? 1440 : 0) + (name.endsWith('mise') ? beginne[0] + 1 : beginne[Math.floor(beginne.length / 2)] + 4));
         await pause(page, 1500); // bis der Plan gespeichert ist
         // Die Ansicht liest die Uhr beim Öffnen
         await page.getByRole('button', { name: 'Ablauf schließen' }).click();

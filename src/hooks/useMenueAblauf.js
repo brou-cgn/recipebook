@@ -4,7 +4,7 @@ import { merkeAblaufMinuten, schaetzeAblaufprofile } from '../utils/ablaufprofil
 import { ablaufInputHash, nummerierteSchritte, portionenBasis } from '../utils/ablaufprofil/hash';
 import { ladeGeltendeProfile } from '../utils/ablaufprofil/laden';
 import { minutenFuerPortionen } from '../utils/ablaufprofil/schema';
-import { ereignisseFuerPlaner, haltVergangenes, nimmMit } from '../utils/ablauf/eigenes';
+import { ereignisseFuerPlaner, haltVergangenes, liesEigenes, nimmMit } from '../utils/ablauf/eigenes';
 import { mitZeitenAusPlan } from '../utils/ablauf/gangZeiten';
 import {
   aenderePlan,
@@ -22,7 +22,7 @@ import {
 } from '../utils/ablauf/menuePlan';
 import { mitMise } from '../utils/ablauf/mise';
 import { rechneAblauf } from '../utils/ablauf/rechner';
-import { auswahlFuerVortag, fuerPlaner } from '../utils/ablauf/vortag';
+import { fuerPlaner, vorschauAufTage, zeilenVergangenerTage } from '../utils/ablauf/vortag';
 import { saveMenuAblauf } from '../utils/menuFirestore';
 import { inBloecken } from '../utils/weinbegleitung/menue';
 
@@ -40,6 +40,37 @@ export const ERNEUT_MS = 5000;
 const alsMap = (profile) => new Map(Object.entries(profile || {})
   .filter(([, profil]) => Array.isArray(profil?.abschnitte) && profil.abschnitte.length > 0)
   .map(([id, profil]) => [id, { ...profil, abschnitte: fuerPlanung(profil.abschnitte) }]));
+
+/**
+ * Was zu rechnen ist: alles aus dem Menü, was jemand selbst festgelegt hat und was an den Tagen davor schon getan ist.
+ * @param {object} parameter
+ * @param {Array} parameter.gaenge - gaengeDesMenues
+ * @param {Array} parameter.verlinkt - verlinkteRezepte
+ * @param {Map} parameter.profile
+ * @param {number} parameter.personen
+ * @param {object|null} parameter.bisher - der Plan, den es schon gibt
+ * @param {object|null} parameter.vorher - derselbe, oder einer, den diese App-Version nicht anzeigen kann
+ * @param {number|null} parameter.jetzt - jetztImPlan
+ * @param {{vorbereitung?: object, fehlt?: string[], vonVorn?: boolean}} parameter.wahl - siehe `planen`
+ * @returns {{eigenes: object, alles: object, davor: object}} `eigenes`: nimmMit; `alles` und `davor`: die beiden Angaben für fuerPlaner und
+ *   vorschauAufTage (vortag.js)
+ */
+function baueAuftrag({ gaenge, verlinkt, profile, personen, bisher, vorher, jetzt, wahl: { vonVorn = false, ...auswahl } }) {
+  const mitgenommen = nimmMit(vorher, gaenge, profile, { verlinkt, jetzt, ...auswahl });
+  const eigenes = { ...mitgenommen, ereignisse: mitMise(mitgenommen.ereignisse, { vorher, gaenge, verlinkt, personen }) };
+  // Wer heute neu anfängt, hat heute noch nichts getan. Fertig bleibt, was an den Tagen davor dran war
+  const zeilen = vonVorn ? zeilenVergangenerTage(eigenes.amVortag, jetzt) : eigenes.amVortag;
+  return {
+    eigenes,
+    alles: {
+      ...bauePlanEingabe({ gaenge, verlinkt, profile, personen }),
+      fest: eigenes.fest,
+      dauern: eigenes.dauern,
+      ereignisse: ereignisseFuerPlaner(haltVergangenes(eigenes.ereignisse, bisher, jetzt, { vonVorn, davor: zeilen }), personen),
+    },
+    davor: { ...eigenes.vorbereitung, zeilen, jetzt },
+  };
+}
 
 /**
  * Ablauf des Abends in der Menüansicht (Abendplaner Paket 10, Tracker docs/vorhaben/abendplaner.md): rechnet den Plan
@@ -63,8 +94,8 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
   const [fehler, setFehler] = useState(null); // 'laden', 'speichern', 'konflikt' oder `fehler` aus planeAblauf
   const [veraltet, setVeraltet] = useState(null);
   const [gewaehltePersonen, setGewaehltePersonen] = useState(null); // zuletzt versucht, auch wenn es nicht aufging
-  // Ebenso, was am Vortag liegen soll: { fuer, vortag?, weg?, vonVorn? }. Gilt, bis es einen neuen Plan gibt
-  const [versuchterVortag, setVersuchterVortag] = useState(null);
+  // Ebenso, was auf den Tagen davor liegen soll: { fuer, vorbereitung?, fehlt?, vonVorn? }. Gilt, bis es einen neuen Plan gibt
+  const [versuchteWahl, setVersuchteWahl] = useState(null);
   // Seit dem Öffnen der Ansicht hier gerechnet: Dessen Profile sind gerade gelesen und passen
   const frischRef = useRef(null);
   const profileRef = useRef(null); // { stand: profilHash, profile }, zuletzt gelesen
@@ -85,11 +116,11 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
 
   const personen = gewaehltePersonen ?? plan?.personen ?? 1;
   const planStand = plan?.berechnetAm ?? null;
-  const vortagWahl = useMemo(() => {
-    const { fuer, ...wahl } = versuchterVortag ?? {};
+  const bisherigeWahl = useMemo(() => {
+    const { fuer, ...wahl } = versuchteWahl ?? {};
     return fuer === planStand ? wahl : {};
-  }, [versuchterVortag, planStand]);
-  const vortag = vortagWahl.vortag ?? plan?.vortag;
+  }, [versuchteWahl, planStand]);
+  const vorbereitung = useMemo(() => bisherigeWahl.vorbereitung ?? liesEigenes(plan).vorbereitung, [bisherigeWahl, plan]);
 
   // Bis die Rezepte geladen sind, lässt sich nichts sagen. Wer nicht planen darf, liest vielleicht nicht jedes Rezept
   // des Menüs; dann bleibt es bei „unbekannt“, statt fälschlich „veraltet“ zu melden.
@@ -166,7 +197,7 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
   }, []);
 
   /** Rechnen und speichern, wenn für alle Rezepte klar ist, ob sie mitkommen. */
-  const rechnen = useCallback(async ({ menue, personen: anzahl, vortagWahl: { vonVorn = false, ...auswahl }, profile, gruende, ohneErlaubt }) => {
+  const rechnen = useCallback(async ({ menue, personen: anzahl, wahl, profile, gruende, ohneErlaubt }) => {
     const gaenge = gaengeDesMenues(menue, recipes);
     const verlinkt = verlinkteRezepte(gaenge, recipes);
     const fehlend = ohneProfil(gaenge, verlinkt, profile);
@@ -183,17 +214,8 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
     const rechneAb = async (bisher) => {
       // Auch aus einem Plan, den diese App-Version nicht anzeigen kann: Eigene Ereignisse sollen nie verloren gehen
       const vorher = bisher ?? menue.ablauf ?? null;
-      const mitgenommen = nimmMit(vorher, gaenge, profile, { verlinkt, ...auswahl });
-      const eigenes = { ...mitgenommen, ereignisse: mitMise(mitgenommen.ereignisse, { vorher, gaenge, verlinkt, personen: anzahl }) };
-      // Wer am Vortag neu anfängt, hat dort noch nichts getan. Am Tag selbst bleibt fertig, was am Vortag dran war
-      const amVortag = vonVorn && jetzt < 0 ? [] : eigenes.amVortag;
-      const alles = {
-        ...bauePlanEingabe({ gaenge, verlinkt, profile, personen: anzahl }),
-        fest: eigenes.fest,
-        dauern: eigenes.dauern,
-        ereignisse: ereignisseFuerPlaner(haltVergangenes(eigenes.ereignisse, bisher, jetzt, { vonVorn, vortagGetan: amVortag.length > 0 }), anzahl),
-      };
-      const eingabe = fuerPlaner(alles, { vortag: eigenes.vortag, zeilen: amVortag, jetzt });
+      const { eigenes, alles, davor } = baueAuftrag({ gaenge, verlinkt, profile, personen: anzahl, bisher, vorher, jetzt, wahl });
+      const eingabe = fuerPlaner(alles, davor);
       const ergebnis = await rechneAblauf(eingabe, jetzt).catch((error) => {
         console.error('Error computing cooking plan:', error);
         return { ok: false, fehler: 'allgemein' };
@@ -236,17 +258,17 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
 
   /**
    * Plan rechnen, ohne KI-Aufruf.
-   * @param {{menue?: Object, personen?: number, vortag?: string[], weg?: string[], vonVorn?: boolean, ohneFehlende?: boolean,
-   *   wieBisher?: boolean}} [optionen]
-   *   `menue`: gerade geändertes Menü, das noch nicht angekommen ist; `vortag` und `weg`: siehe nimmMit (eigenes.js);
-   *   `vonVorn`: Von dem, was jetzt schon dran wäre, ist nichts getan; `ohneFehlende`: Rezepte ohne Ablauf weglassen;
+   * @param {{menue?: Object, personen?: number, vorbereitung?: {tage: number, amTag: string[]}, fehlt?: string[], vonVorn?: boolean,
+   *   ohneFehlende?: boolean, wieBisher?: boolean}} [optionen]
+   *   `menue`: gerade geändertes Menü, das noch nicht angekommen ist; `vorbereitung` und `fehlt`: siehe nimmMit (eigenes.js);
+   *   `vonVorn`: Von dem, was heute schon dran wäre, ist nichts getan; `ohneFehlende`: Rezepte ohne Ablauf weglassen;
    *   `wieBisher`: nur die weglassen, die auch im bisherigen Plan fehlen
    */
-  const planen = useCallback(({ menue = menu, personen: anzahl = personen, ohneFehlende = false, wieBisher = false, ...wahl } = {}) => (
+  const planen = useCallback(({ menue = menu, personen: anzahl = personen, ohneFehlende = false, wieBisher = false, ...neue } = {}) => (
     ausfuehren(async () => {
-      const neueWahl = { ...vortagWahl, ...wahl };
+      const wahl = { ...bisherigeWahl, ...neue };
       setGewaehltePersonen(anzahl);
-      setVersuchterVortag({ fuer: planStand, ...neueWahl });
+      setVersuchteWahl({ fuer: planStand, ...wahl });
       setArbeit({ art: 'laden' });
       let stand;
       try {
@@ -255,9 +277,9 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
         if (aktivRef.current) setFehler('laden');
         return;
       }
-      await rechnen({ menue, personen: anzahl, vortagWahl: neueWahl, ...stand, ohneErlaubt: (id) => ohneFehlende || (wieBisher && Boolean(plan?.ohne?.includes(id))) });
+      await rechnen({ menue, personen: anzahl, wahl, ...stand, ohneErlaubt: (id) => ohneFehlende || (wieBisher && Boolean(plan?.ohne?.includes(id))) });
     })
-  ), [ausfuehren, laden, rechnen, menu, plan, planStand, personen, vortagWahl]);
+  ), [ausfuehren, laden, rechnen, menu, plan, planStand, personen, bisherigeWahl]);
 
   /** Fehlende Abläufe per KI schätzen lassen und gleich danach rechnen. Nur auf Tippen. */
   const schaetzen = useCallback(() => ausfuehren(async () => {
@@ -287,8 +309,8 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
     }
     neueProfile.forEach((profil, id) => stand.profile.set(id, profil));
     neueGruende.forEach((grund, id) => stand.gruende.set(id, grund));
-    await rechnen({ menue: menu, personen, vortagWahl, ...stand, ohneErlaubt: () => false });
-  }), [ausfuehren, laden, rechnen, menu, personen, vortagWahl, offen]);
+    await rechnen({ menue: menu, personen, wahl: bisherigeWahl, ...stand, ohneErlaubt: () => false });
+  }), [ausfuehren, laden, rechnen, menu, personen, bisherigeWahl, offen]);
 
   /**
    * Was der Planer zum Ändern des Plans braucht: dieselben Gerichte und Profile, mit denen er entstanden ist.
@@ -303,12 +325,19 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
     return bauePlanEingabe({ gaenge, verlinkt: verlinkteRezepte(gaenge, recipes), profile, personen: plan.personen });
   }, [leseProfile, menu, recipes, plan]);
 
-  /** Was sich je Rezept am Vortag vorbereiten lässt. @returns {Promise<Array<object>>} siehe auswahlFuerVortag (vortag.js) */
-  const ladeVortagAuswahl = useCallback(async () => {
+  /**
+   * Lädt, was es braucht, um vor dem Rechnen zu zeigen, wie sich die Arbeit auf die Tage vor dem Essen verteilt.
+   * @returns {Promise<function({vorbereitung: object, fehlt: string[]}): Array<object>>} für eine Auswahl wie in `planen`: vorschauAufTage (vortag.js)
+   */
+  const ladeVorschau = useCallback(async () => {
     const { profile } = (veraltet === false && profileRef.current) || await laden(menu);
     const gaenge = gaengeDesMenues(menu, recipes);
-    return auswahlFuerVortag({ ...bauePlanEingabe({ gaenge, verlinkt: verlinkteRezepte(gaenge, recipes), profile }), dauern: plan?.dauern });
-  }, [laden, menu, plan, recipes, veraltet]);
+    const feste = { gaenge, verlinkt: verlinkteRezepte(gaenge, recipes), profile, personen, bisher: plan, vorher: plan ?? menu.ablauf ?? null, jetzt: jetztImPlan(menu.menuDate, gaenge) };
+    return (wahl) => {
+      const { alles, davor } = baueAuftrag({ ...feste, wahl: { ...bisherigeWahl, ...wahl } });
+      return vorschauAufTage(alles, davor);
+    };
+  }, [bisherigeWahl, laden, menu, personen, plan, recipes, veraltet]);
 
   /** `inputHash` für den Plan, wenn seine Gänge zu diesen Uhrzeiten kommen. @param {Array<object>} gaenge - des Plans */
   const hashMitGaengen = useCallback(
@@ -374,5 +403,5 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
 
   const schaetzbar = useMemo(() => (offen || []).filter(({ grund }) => !AUSSICHTSLOS.includes(grund)).length, [offen]);
 
-  return { plan, personen, vortag, veraltet, arbeit, offen, schaetzbar, fehler, planen, schaetzen, ladeEingabe, ladeVortagAuswahl, uebernimm, hashMitGaengen, merkeFuersRezept };
+  return { plan, personen, vorbereitung, veraltet, arbeit, offen, schaetzbar, fehler, planen, schaetzen, ladeEingabe, ladeVorschau, uebernimm, hashMitGaengen, merkeFuersRezept };
 }

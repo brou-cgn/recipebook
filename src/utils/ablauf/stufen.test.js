@@ -125,6 +125,85 @@ describe('Am selben Tag', () => {
   });
 });
 
+describe('Tage vorher', () => {
+  const am = (tag, zeit) => uhr(zeit) - tag * 1440;
+
+  it('gilt je Schritt: Handarbeit ist dort fertig, bevor die Nacht beginnt, was allein läuft, hat dann begonnen', () => {
+    const abschnitte = [
+      ab('a1', 'Krokant kochen', 20, 'hand+herd', [], 0, { stufe: 'haltbar' }),
+      ab('a2', 'Teig gehen lassen', 720, 'kalt', [], 0, { stufe: 'haltbar' }),
+      ab('a3', 'Anrichten', 5, 'hand', ['a1', 'a2'], 0, { stufe: 'sofort' }),
+    ];
+    const eingabe = abend({ a: { abschnitte, vorher: true, vortag: { a1: 2, a2: 1 } } });
+    const plan = plane(eingabe);
+    const [krokant, teig] = [zeile(plan, 'a.a1'), zeile(plan, 'a.a2')];
+    expect(krokant.bis).toBe(am(2, '22:00'));
+    expect(teig).toMatchObject({ von: am(1, '21:59'), bis: uhr('9:59') });
+    const spaeter = (id, minuten) => nachgeprueft(eingabe, plan, (p) => p.zeilen.filter(({ abschnitt }) => abschnitt === id).forEach((z) => schiebe(z, minuten)));
+    expect(spaeter('a1', am(1, '12:00') - krokant.bis)).toEqual(['vortag']);
+    // Um 22 Uhr stünde dafür nachts jemand auf, eine Minute danach ist es auch zu spät begonnen
+    expect([1, 2].map((minuten) => spaeter('a2', minuten).includes('vortag'))).toEqual([false, true]);
+  });
+
+  it('was allein läuft, rückt nicht auf einen früheren Tag, außer dort geht es gleich nach dem Schritt davor weiter', () => {
+    const eingelegt = (nach, vortag, mehr) => plane(abend({ a: {
+      abschnitte: [
+        ab('a1', 'Zwiebeln schneiden', 20, 'hand', [], 0, { stufe: 'haltbar' }),
+        ab('a2', 'Ziehen lassen', 120, 'kalt', nach, 0, { stufe: 'haltbar' }),
+        ab('a3', 'Anrichten', 5, 'hand', ['a1', 'a2'], 0, { stufe: 'sofort' }),
+      ],
+      vorher: true,
+      vortag,
+    } }, mehr));
+    expect(zeile(eingelegt([]), 'a.a2').von).toBeGreaterThan(0);
+    expect(zeile(eingelegt([], { a1: 2, a2: 1 }), 'a.a2').von).toBeGreaterThan(-1440);
+    const plan = eingelegt(['a1'], {}, { fest: [{ gang: 'g', gericht: 'a', abschnitt: 'a1', von: am(2, '20:00') }] });
+    expect(zeile(plan, 'a.a2').von).toBe(am(2, '20:20'));
+  });
+
+  it('Gekühltes wird auch über mehrere Schritte nicht älter als vom Morgen des Vortags, außer es gart noch einmal', () => {
+    const suppe = (wo, stufe = 'vortag') => abend({ a: {
+      abschnitte: [
+        ab('a1', 'Gemüse kochen', 20, 'hand+herd', [], 0, { stufe }),
+        ab('a2', 'Suppe mixen', 10, wo, ['a1'], 0, { stufe }),
+        ab('a3', 'Anrichten', 5, 'hand', ['a2'], 0, { stufe: 'sofort' }),
+      ],
+      vorher: true,
+      vortag: { a1: 2, a2: 1 },
+    } });
+    const plan = plane(suppe('hand+herd'));
+    expect([zeile(plan, 'a.a1').bis <= am(2, '22:00'), zeile(plan, 'a.a2').bis <= am(1, '22:00')]).toEqual([true, true]);
+    // Kalt gemixt hielte jeder Schritt für sich noch lange genug, beide zusammen nicht mehr
+    expect(planeAblauf(suppe('hand'))).toMatchObject({ ok: false, bewiesen: true });
+    expect(nachgeprueft(suppe('hand'), plan, () => {})).toEqual(['vorgekocht']);
+    // Trocken Haltbares altert nicht
+    expect(plane(suppe('hand', 'haltbar')).ok).toBe(true);
+  });
+
+  it('Rohes wartet auch über mehrere Schritte zusammen höchstens 24 Stunden, bis es gart; das Marinieren selbst zählt nicht', () => {
+    const reh = (tage, stufe, empfindlich = ['fleisch']) => abend({ a: {
+      abschnitte: [
+        ab('a1', 'Reh parieren', 20, 'hand', [], 0, { stufe, empfindlich }),
+        ab('a2', 'Marinieren', 720, 'kalt', ['a1'], 0, { stufe: 'vortag' }),
+        ab('a3', 'Braten', 60, 'ofen180', ['a2'], 0, { stufe: 'sofort' }),
+      ],
+      vorher: true,
+      vortag: { a1: tage },
+    } });
+    for (const stufe of ['kuehl', 'vortag']) {
+      expect(plane(reh(1, stufe)).ok).toBe(true);
+      // Zwei Tage vorher pariert, wartete es vor und nach dem Marinieren zusammen über 30 Stunden
+      expect(planeAblauf(reh(2, stufe))).toMatchObject({ ok: false, bewiesen: true });
+    }
+    // Der Prüfer rechnet es selbst nach, auch wenn jeder Schritt für sich noch warten dürfte
+    const gemuese = plane(reh(2, 'vortag', []));
+    expect(nachgeprueft(reh(2, 'vortag'), gemuese, (p) => {
+      p.hinweise.push({ art: 'kalt_stellen', gang: 'g', gericht: 'a', abschnitt: 'a1' });
+      p.zeilen.filter(({ abschnitt }) => abschnitt === 'a2').forEach((z) => schiebe(z, uhr('7:00') - 1440 - z.von));
+    })).toContain('vorgekocht');
+  });
+});
+
 describe('Rohes', () => {
   const tatar = (gruppe) => gericht('tatar', [
     ab('t1', 'Fleisch schneiden', 15, 'hand', [], 5, { stufe: 'kuehl', empfindlich: [gruppe] }),

@@ -25,7 +25,7 @@ export default {
 
     hilfeFinger: 'Halte einen Schritt kurz gedrückt und zieh ihn auf eine andere Uhrzeit, am unteren Rand länger oder kürzer. Antippen zeigt mehr.',
     hilfeMaus: 'Zieh einen Schritt auf eine andere Uhrzeit, am unteren Rand länger oder kürzer. Ein Klick zeigt mehr, ein Klick ins Freie legt eine Aufgabe an.',
-    hilfeVortag: 'Weiter oben liegt der Vortag.',
+    hilfeVortag: { one: 'Weiter oben liegt der Vortag.', other: 'Weiter oben liegen die Tage davor.' },
     verstanden: 'Verstanden',
     erstNeu: 'Berechne den Ablauf zuerst neu, dann kannst du ihn wieder ändern.',
     ohneAblaeufe: 'Die Abläufe der Rezepte sind noch nicht geladen. Ohne sie lässt sich nichts verschieben. Dauert es länger, prüfe deine Verbindung.',
@@ -87,7 +87,7 @@ export default {
 
     hilfeFinger: 'Press and hold a step, then drag it to another time, or drag its lower edge to change how long it takes. Tap it to see more.',
     hilfeMaus: 'Drag a step to another time, or drag its lower edge to change how long it takes. Click it to see more, or click an empty spot to add a task.',
-    hilfeVortag: 'Scroll up for the day before.',
+    hilfeVortag: { one: 'Scroll up for the day before.', other: 'Scroll up for the days before.' },
     verstanden: 'Got it',
     erstNeu: 'Recalculate the plan first, then you can change it again.',
     ohneAblaeufe: 'The recipe timings are not loaded yet. Nothing can be moved without them. If it takes longer, check your connection.',
@@ -149,7 +149,7 @@ export default {
 
     hilfeFinger: 'Maintiens une étape appuyée, puis fais-la glisser vers une autre heure, ou tire son bord inférieur pour changer sa durée. Touche-la pour en savoir plus.',
     hilfeMaus: 'Fais glisser une étape vers une autre heure, ou tire son bord inférieur pour changer sa durée. Un clic en montre plus, un clic dans un espace libre ajoute une tâche.',
-    hilfeVortag: 'La veille se trouve plus haut.',
+    hilfeVortag: { one: 'La veille se trouve plus haut.', other: 'Les jours d’avant se trouvent plus haut.' },
     verstanden: 'Compris',
     erstNeu: 'Recalcule d’abord le plan, tu pourras ensuite le modifier à nouveau.',
     ohneAblaeufe: 'Les déroulés ne sont pas encore chargés. Sans eux, rien ne peut être déplacé. Si cela dure, vérifie ta connexion.',

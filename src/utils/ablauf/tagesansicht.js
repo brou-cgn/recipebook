@@ -47,7 +47,7 @@ export function tagVonSelbst(eintraege, jetzt) {
 }
 
 /**
- * Die Woche des Essens von Montag bis Sonntag. Liegt der Vortag davor, weil am Montag gegessen wird, beginnt sie mit ihm.
+ * Die Woche des Essens von Montag bis Sonntag. Liegt ein Tag des Plans davor, etwa weil am Montag gegessen wird, beginnt sie mit ihm.
  * @param {string} menuDate - „2026-12-24“
  * @param {number[]} tage - plantage
  * @returns {Array<{datum: string, tag: number, imPlan: boolean}>}
@@ -130,7 +130,7 @@ export function legeSchilder(schilder, { zeile, linie = null }) {
  * @param {Array<object>} eintraege - baueEintraege
  * @param {number|null} jetzt
  * @returns {{art: 'gang', gang: object, minuten: number}|{art: 'getan', minuten: number}|{art: ('beginnt'|'weiter'), um: number}
- *   |{art: 'serviert'}|null} `getan`: so lange ist am Vortag noch zu tun; `weiter`: für heute ist alles getan; null ohne Uhr
+ *   |{art: 'serviert'}|null} `getan`: so lange ist heute, vor dem Tag des Essens, noch zu tun; `weiter`: für heute ist alles getan; null ohne Uhr
  */
 export function ausblick(plan, eintraege, jetzt) {
   if (jetzt === null) return null;

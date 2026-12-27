@@ -77,7 +77,7 @@ function Tagesleiste({ woche, tage, tag, heute, werkzeug, onWaehle }) {
           <>
             <span className="ablauf-woche-name">{formatiereDatum(am, sprache, { weekday: 'narrow' })}</span>
             <span className="ablauf-woche-zahl">{tagImMonat}</span>
-            {imPlan && nr >= -1 && <span className="ablauf-woche-was">{t(nr === 0 ? 'essen' : 'vortag')}</span>}
+            {imPlan && <span className="ablauf-woche-was">{t(nr === 0 ? 'essen' : nr === -1 ? 'vortag' : 'davor')}</span>}
           </>
         );
         const klasse = klassen('ablauf-woche-tab', [imPlan && 'plan', nr === tag && 'gewaehlt', nr === heute && 'heute', [0, 6].includes(am.getDay()) && 'wochenende']);
@@ -159,7 +159,7 @@ function Balken({ eintrag, von, bahn, dicke, farbe, hoehe, heizen, oben, ebene, 
  * @param {string} props.titelId - für den Namen des Fensters
  * @param {React.ReactNode} props.personenWahl
  * @param {React.ReactNode} props.schliessen
- * @param {React.ReactNode} props.vortagKnopf
+ * @param {React.ReactNode} props.vorbereitungKnopf
  * @param {React.ReactNode} props.meldungen - was vor dem Plan zu sagen ist: rechnet noch, passt nicht mehr
  * @param {React.ReactNode} props.zeiten - Uhrzeiten der Gänge
  * @param {{anzahl: number, inhalt: React.ReactNode}} props.hinweise - zum ganzen Plan
@@ -168,7 +168,7 @@ function Balken({ eintrag, von, bahn, dicke, farbe, hoehe, heizen, oben, ebene, 
  */
 export default function AblaufTag({
   format, menu, plan, kalender, haken, jetzt, werkzeug, darfPlanen, darfMerken, veraltet, zustand, setze,
-  titelId, personenWahl, schliessen, vortagKnopf, meldungen, zeiten, hinweise, onAlleSchritte, onKochmodus = null,
+  titelId, personenWahl, schliessen, vorbereitungKnopf, meldungen, zeiten, hinweise, onAlleSchritte, onKochmodus = null,
 }) {
   const t = useTexte(tagTexte);
   const tKalender = useTexte(kalenderTexte);
@@ -362,7 +362,7 @@ export default function AblaufTag({
             <div className="ablauf-tag-zeile">
               <span className="ablauf-tag-woche">{woche.length > 0 && t('woche', { nr: kalenderwoche(woche.find((x) => x.tag === tag).datum) })}</span>
               {datum}
-              <span className="ablauf-tag-vortag">{vortagKnopf}</span>
+              <span className="ablauf-tag-vorbereitung">{vorbereitungKnopf}</span>
             </div>
           )}
           {meldungen && <div className="ablauf-tag-meldungen">{meldungen}</div>}
@@ -506,7 +506,7 @@ export default function AblaufTag({
           onAendern={() => setze({ blatt: { id: gewaehlt.id } })}
           onZurueck={() => setze({ auswahl: null })}
           zeiten={zeiten}
-          einstellungen={klein && (personenWahl || vortagKnopf) ? <div className="ablauf-jetzt-einstellungen">{personenWahl}{vortagKnopf}</div> : null}
+          einstellungen={klein && (personenWahl || vorbereitungKnopf) ? <div className="ablauf-jetzt-einstellungen">{personenWahl}{vorbereitungKnopf}</div> : null}
           offen={zustand.jetztOffen}
           onOffen={(jetztOffen) => setze({ jetztOffen })}
           onHoehe={lageJetzt === 'neben' ? undefined : setUnten}

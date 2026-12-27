@@ -10,6 +10,7 @@ export default {
   de: {
     tagWaehlen: 'Tag wählen',
     vortag: 'Vortag',
+    davor: 'Vorher',
     essen: 'Essen',
     woche: 'KW {nr}',
     ueberNacht: 'Über Nacht',
@@ -30,6 +31,7 @@ export default {
     noch: 'noch {dauer}',
     geradeNichts: 'Gerade nichts',
     danach: 'Danach',
+    titelMitTag: '{titel}: {tag}',
     alleSchritte: 'Alle Schritte',
     hinweise: { one: '{anzahl} Hinweis', other: '{anzahl} Hinweise' },
     zumPlan: 'Zu diesem Plan',
@@ -47,6 +49,7 @@ export default {
   en: {
     tagWaehlen: 'Choose a day',
     vortag: 'Day before',
+    davor: 'Prep',
     essen: 'Dinner',
     woche: 'Week {nr}',
     ueberNacht: 'Overnight',
@@ -67,6 +70,7 @@ export default {
     noch: '{dauer} left',
     geradeNichts: 'Nothing right now',
     danach: 'Up next',
+    titelMitTag: '{titel}: {tag}',
     alleSchritte: 'All steps',
     hinweise: { one: '{anzahl} note', other: '{anzahl} notes' },
     zumPlan: 'About this plan',
@@ -84,6 +88,7 @@ export default {
   fr: {
     tagWaehlen: 'Choisir un jour',
     vortag: 'Veille',
+    davor: 'Avant',
     essen: 'Repas',
     woche: 'Semaine {nr}',
     ueberNacht: 'La nuit',
@@ -104,6 +109,7 @@ export default {
     noch: 'encore {dauer}',
     geradeNichts: 'Rien pour l’instant',
     danach: 'Ensuite',
+    titelMitTag: `{titel}${NBSP}: {tag}`,
     alleSchritte: 'Toutes les étapes',
     hinweise: { one: '{anzahl} remarque', other: '{anzahl} remarques' },
     zumPlan: 'À propos de ce plan',

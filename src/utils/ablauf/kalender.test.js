@@ -141,8 +141,12 @@ describe('zeitraum', () => {
     expect(zeitraum(plan({ zeilen: [schritt('reh', 'a', -154, -130), schritt('reh', 'a', 1400, 1450)] }))).toEqual({ von: -1080, bis: 1560 });
   });
 
-  it('zeigt den Vortag auf Wunsch, auch wenn dort noch nichts liegt', () => {
-    expect(zeitraum(plan({ zeilen: [schritt('reh', 'a', 1080, 1090)] }), true)).toEqual({ von: -1080, bis: 1380 });
+  it('zeigt auf Wunsch so viele Tage davor, auch wenn dort noch nichts liegt', () => {
+    const ab = (tageDavor, von = 1080) => zeitraum(plan({ zeilen: [schritt('reh', 'a', von, von + 10)] }), tageDavor);
+    expect([0, 1, 2, 3].map((tageDavor) => ab(tageDavor).von)).toEqual([360, -1080, -2520, -3960]);
+    expect(ab(2)).toEqual({ von: -2520, bis: 1380 });
+    // Liegt schon etwas weiter vorn, beginnt es dort
+    expect(ab(1, -2000).von).toBe(-2520);
   });
 
   it('lässt vor einem sehr frühen Schritt noch eine Stunde Platz', () => {

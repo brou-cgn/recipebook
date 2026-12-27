@@ -230,13 +230,14 @@ test('menus: den Ablauf schreiben nur Autor und Admins, und nur in seiner Form',
   await assertFails(autor.doc('menus/m1').update({ ablauf: { ...ablauf, rechenTage: Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`t${i}`, 1])) } }));
   await assertFails(autor.collection('menus').add({ name: 'Neu', authorId: 'editor', ablauf: [] }));
 
-  // Was jemand im Kalender oder für den Vortag selbst einträgt
+  // Was jemand im Kalender oder für die Tage davor selbst einträgt; `vortag` schreibt nur noch eine ältere App
   const eigenes = {
     fest: [{ gang: 'g1', gericht: 'r1', abschnitt: 'a1', von: 1000 }],
     dauern: [{ gang: 'g1', gericht: 'r1', abschnitt: 'a1', minuten: 25 }],
     ereignisse: [{ id: 'x1', name: 'Tisch decken', minuten: 20, personen: 1, von: null, bis: 1080, unterbrechbar: true }],
     geloest: [{ kurz: { de: 'Schneiden' }, von: 900 }],
     wer: { 'g1|r1|a1': { person: 1, wunsch: 1 } },
+    vorbereitung: { tage: 2, amTag: ['r1'] },
     vortag: ['r1'],
   };
   await assertSucceeds(autor.doc('menus/m1').update({ ablauf: { ...ablauf, ...eigenes } }));
@@ -246,6 +247,8 @@ test('menus: den Ablauf schreiben nur Autor und Admins, und nur in seiner Form',
     { fest: 'x' }, { ereignisse: { x1: 1 } }, { geloest: 3 }, { wer: [] }, { fest: null },
     { ereignisse: zuViele(101, eigenes.ereignisse[0]) }, { fest: zuViele(501, eigenes.fest[0]) }, { vortag: 'r1' }, { vortag: zuViele(201, 'r1') },
     { dauern: 'x' }, { dauern: { a1: 5 } }, { dauern: null }, { dauern: zuViele(501, eigenes.dauern[0]) },
+    { vorbereitung: 'x' }, { vorbereitung: null }, { vorbereitung: ['r1'] }, { vorbereitung: { tage: '2', amTag: [] } },
+    { vorbereitung: { tage: 1, amTag: 'r1' } }, { vorbereitung: { tage: 1, amTag: zuViele(201, 'r1') } },
   ]) {
     await assertFails(autor.doc('menus/m1').update({ ablauf: { ...ablauf, ...eigenes, ...falsch } }));
   }

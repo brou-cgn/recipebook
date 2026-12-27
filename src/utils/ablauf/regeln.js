@@ -60,8 +60,8 @@ export const STANDARD_REGELN = {
     vortag: 36 * 60, // Suppe, Fond, Creme; mit Rohem nur `vorherRohMinuten`
     haltbar: 48 * 60, // Karamell, Sirup, Nüsse
   },
-  // Von sich aus kocht der Planer nie am Vortag: Ohne `vorher` oder `vortag` am Gericht darf alles, was über `kurz`
-  // hinausgeht, zusammen so lange warten, vom ersten vorbereiteten Abschnitt bis zum Servieren.
+  // Ohne Tage für die Vorbereitung kocht der Planer von sich aus nie am Vortag: Ohne `vorher` oder `vortag` am Gericht darf alles,
+  // was über `kurz` hinausgeht, zusammen so lange warten, vom ersten vorbereiteten Abschnitt bis zum Servieren.
   selberTagMinuten: 12 * 60,
   // Fleisch und Fisch, die roh gegessen werden (Tatar), vom ersten Schnitt bis zum Servieren, rohes Hack bis es gart.
   // Eigener Wert, kein amtlicher: Das BZfE nennt für loses Hack sechs bis acht Stunden ab Einkauf (abgerufen 22.12.2026).
@@ -131,6 +131,9 @@ export const stufeVon = ({ stufe }) => (STUFEN.includes(stufe) ? stufe : null);
 export const wartetGekuehlt = (abschnitt) => ['kuehl', 'vortag'].includes(stufeVon(abschnitt))
   || (stufeVon(abschnitt) === 'haltbar' && abschnitt.empfindlich?.length > 0);
 
+/** Haltbar und ohne Kühlschrank: Karamell, geröstete Nüsse, Brot */
+export const haeltTrocken = (abschnitt) => stufeVon(abschnitt) === 'haltbar' && !wartetGekuehlt(abschnitt);
+
 /** Arbeit mit Messer, Schäler, Reibe oder Presse, laut Profil (`schneiden`); ältere Profile sagen dazu nichts. */
 export const istSchneiden = ({ haende, schneiden }) => haende === true && schneiden === true;
 
@@ -141,10 +144,23 @@ export const istVorarbeit = (abschnitt) => ['kuehl', 'vortag', 'haltbar'].includ
 export const istVorab = (abschnitt) => (stufeVon(abschnitt) ? ['vortag', 'haltbar'].includes(stufeVon(abschnitt)) : Boolean(abschnitt.vorab));
 
 /**
- * Kommt es mit, wenn jemand das Gericht für den Vortag auswählt? Den Grill richtet dafür niemand so früh ein (`nurGeraet`,
- * bereinigen.js); wer es doch will, zieht es im Kalender dorthin.
+ * Kommt es mit, wenn das Gericht am Vortag gekocht wird? Den Grill richtet dafür niemand so früh ein (`nurGeraet`, bereinigen.js);
+ * wer es doch will, zieht es im Kalender dorthin.
  */
 export const kommtMitAufVortag = (abschnitt) => istVorab(abschnitt) && !abschnitt.nurGeraet;
+
+/**
+ * Wie viele Tage vor dem Essen soll der Abschnitt dran gewesen sein? `vortag` am Gericht nennt es je Abschnitt (`{ a1: 2 }`), oder es ist
+ * `true`: Dann ist es für alles, was mitkommt, der Vortag.
+ * @returns {?number} null, wenn das Gericht dazu nichts sagt
+ */
+export const tageVorher = ({ vortag }, abschnitt) => {
+  if (vortag === true) return kommtMitAufVortag(abschnitt) ? 1 : null;
+  return (vortag && vortag[abschnitt.id]) || null;
+};
+
+/** So viele Tage vor dem Essen beginnt um diese Zeit die Nachtruhe */
+export const abendVorher = ({ nachtVon, nachtBis }, tage) => nachtVon - (nachtVon > nachtBis ? tage : tage - 1) * 1440;
 
 /**
  * Folgt etwas ohne Hände höchstens so viele Minuten nach einem heißen Gerät, sind Rausnehmen und Weglegen ein

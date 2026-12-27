@@ -29,7 +29,7 @@ function mitDauer({ eingabe, bisher, wen, minuten, von, jetzt, wartetNoch }) {
     wartetNoch,
     fest: fest.filter((x) => !wartet(schluessel(x), x.von)),
     dauern: wen.ereignis ? dauern : [...dauern.filter((x) => schluessel(x) !== kennung), ...(minuten === null ? [] : [{ ...wen, minuten }])],
-    // Am Vortag gilt als getan, was laut Uhr begonnen hat (vortag.js); was noch dauert oder wartet, ist es nicht
+    // An den Tagen davor gilt als getan, was laut Uhr begonnen hat (vortag.js); was noch dauert oder wartet, ist es nicht
     getan: getan.filter((x) => ![kennung, ...wartetNoch].includes(schluessel(x))),
     ereignisse: ereignisse.map((x) => {
       // Was schon läuft, bleibt an seinem Beginn, auch wenn es bis zu einer Uhrzeit fertig sein sollte

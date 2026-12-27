@@ -1,5 +1,5 @@
 /** Eigene Uhrzeiten und Ereignisse im Plan (Kalender im Abendplaner): lesen, an den Planer geben, in einen neuen Plan mitnehmen. */
-import { ereignisseFuerPlaner, haltVergangenes, liesEigenes, nimmMit, ohnePlatz } from './eigenes';
+import { ereignisseFuerPlaner, haltVergangenes, liesEigenes, nimmMit, ohnePlatz, tageZumPlanen } from './eigenes';
 import { ab, uhr } from './__fixtures__/profil';
 
 const tisch = { id: 'x1', name: 'Tisch decken', minuten: 20, personen: 1, von: null, bis: uhr('18:30'), unterbrechbar: true };
@@ -7,9 +7,24 @@ const gaeste = { id: 'x2', name: 'Gäste kommen', minuten: 15, personen: 0, von:
 
 describe('liesEigenes', () => {
   it('liest einen Plan ohne diese Felder als leer', () => {
-    [undefined, null, {}, { fest: 'x', dauern: 'x', ereignisse: null, wer: 'x', vortag: 'x' }].forEach((ablauf) => {
-      expect(liesEigenes(ablauf)).toEqual({ fest: [], dauern: [], ereignisse: [], wer: {}, vortag: [] });
+    [undefined, null, {}, { fest: 'x', dauern: 'x', ereignisse: null, wer: 'x', vortag: 'x' }, { vorbereitung: 'x' }].forEach((ablauf) => {
+      expect(liesEigenes(ablauf)).toEqual({ fest: [], dauern: [], ereignisse: [], wer: {}, vorbereitung: { tage: 0, amTag: [] } });
     });
+  });
+
+  it('liest, wie viele Tage die Vorbereitung hat und was trotzdem erst am Tag selbst dran ist', () => {
+    const lies = (vorbereitung) => liesEigenes({ vorbereitung }).vorbereitung;
+    expect(lies({ tage: 2, amTag: ['suppe', 3, null] })).toEqual({ tage: 2, amTag: ['suppe'] });
+    expect([-1, 0, 1, 3, 4, 99, '2', 1.4, null, undefined, NaN].map((tage) => lies({ tage }).tage)).toEqual([0, 0, 1, 3, 3, 3, 2, 1, 0, 0, 0]);
+  });
+
+  it('liest einen Plan aus der Zeit, als es nur einen Vortag gab: Was dort nicht dran war, bleibt am Tag selbst', () => {
+    const alt = (vortag) => liesEigenes({ vortag, gaenge: [{ gerichte: ['suppe'] }, { gerichte: ['reh', 'kohl'] }, { gerichte: ['reh'] }, {}] }).vorbereitung;
+    expect(alt(['kohl'])).toEqual({ tage: 1, amTag: ['suppe', 'reh'] });
+    // Der Fond ist verlinkt und kommt mit, wenn ihn etwas braucht
+    expect(alt(['suppe', 'reh', 'kohl'])).toEqual({ tage: 1, amTag: [] });
+    expect(alt([])).toEqual({ tage: 0, amTag: [] });
+    expect(liesEigenes({ vortag: ['suppe'] }).vorbereitung).toEqual({ tage: 1, amTag: [] });
   });
 
   it('liest, woran eine Aufgabe hängt, und dann gilt keine Uhrzeit', () => {
@@ -34,13 +49,27 @@ describe('liesEigenes', () => {
     const fest = [{ gang: 'g1', gericht: 'suppe', abschnitt: 's1', von: 1000 }, { gang: 'g1', gericht: 'suppe', abschnitt: 's2' }, null];
     const ereignisse = [tisch, { id: 'x3', minuten: 10, personen: 7, von: 900 }, { id: 'x4', minuten: 0 }, { id: 'x5', minuten: 5000 }, { minuten: 10 }];
     const dauer = (minuten) => ({ gang: 'g1', gericht: 'suppe', abschnitt: 's1', minuten });
-    expect(liesEigenes({ fest, dauern: [dauer(25), dauer(0), dauer(1441), dauer('30'), dauer(7.5), { minuten: 5 }, null], ereignisse, vortag: ['suppe', 3, null] })).toEqual({
+    expect(liesEigenes({ fest, dauern: [dauer(25), dauer(0), dauer(1441), dauer('30'), dauer(7.5), { minuten: 5 }, null], ereignisse })).toEqual({
       fest: [fest[0]],
       dauern: [dauer(25)],
       ereignisse: [tisch, { id: 'x3', name: '', minuten: 10, personen: 1, von: 900, bis: null, unterbrechbar: false }],
       wer: {},
-      vortag: ['suppe'],
+      vorbereitung: { tage: 0, amTag: [] },
     });
+  });
+});
+
+describe('tageZumPlanen', () => {
+  const mit = (tage, jetzt = null) => tageZumPlanen({ vorbereitung: { tage, amTag: [] } }, jetzt);
+
+  it('im Kalender stehen die eingestellten Tage offen, mindestens aber der Vortag', () => {
+    expect([0, 1, 2, 3].map((tage) => mit(tage))).toEqual([1, 1, 2, 3]);
+    expect(tageZumPlanen({}, null)).toBe(1);
+  });
+
+  it('was schon vorbei ist, steht nicht mehr offen', () => {
+    expect([-2000, -1000, 600].map((jetzt) => mit(2, jetzt))).toEqual([2, 1, 0]);
+    expect([-2000, 600].map((jetzt) => mit(0, jetzt))).toEqual([1, 0]);
   });
 });
 
@@ -81,12 +110,14 @@ describe('Ereignisse für den Planer', () => {
     expect(halte(plan(1000, 1020), 1030)).toEqual(vorbei(1000));
     expect(halte(plan(1000, 1020), 1030, { vonVorn: true })).toEqual(mise);
     expect(halte(plan(1000, 1020), 1010, { vonVorn: false })).toEqual(mise); // sie läuft noch
-    // Am Vortag: Es zählt nur, ob dort etwas fertig wurde
+    // An einem Tag davor: Es zählt nur, ob an diesem Tag etwas fertig wurde
     const gestern = plan(1000 - 1440, 1020 - 1440);
     expect(halte(gestern, 600, { vonVorn: true })).toEqual(vorbei(-440));
-    expect(halte(gestern, 600, { vortagGetan: false })).toEqual(mise);
+    expect(halte(gestern, 600, { davor: [] })).toEqual(mise);
+    expect(halte(gestern, 600, { davor: [{ von: 1020 - 2880 }] })).toEqual(mise);
+    expect(halte(gestern, 600, { davor: [{ von: 1020 - 2880 }, { von: -30 }] })).toEqual(vorbei(-440));
     // Für heute schon gestern bereitgestellt: Das bleibt getan
-    expect(halte(plan(1000 - 1440, 1020), 1030, { vonVorn: true, vortagGetan: false })).toEqual(vorbei(-440));
+    expect(halte(plan(1000 - 1440, 1020), 1030, { vonVorn: true, davor: [] })).toEqual(vorbei(-440));
   });
 });
 
@@ -110,7 +141,7 @@ describe('nimmMit', () => {
   it('behält alles, wenn sich am Menü nichts ändert; wer was macht, nur auf Wunsch', () => {
     const gaenge = [gang('g1', 'Vorspeise', 'suppe'), gang('g2', 'Hauptspeise', 'reh')];
     expect(nimmMit(vorher, gaenge, profile)).toEqual({
-      fest: vorher.fest, dauern: [], ereignisse: [tisch], verloren: [], bezugWeg: [], vortag: [], amVortag: [], wer: { 'g1|suppe|s1': { person: 1, wunsch: 2 }, 'e|x1': { person: 1, wunsch: 1 } },
+      fest: vorher.fest, dauern: [], ereignisse: [tisch], verloren: [], bezugWeg: [], vorbereitung: { tage: 0, amTag: [] }, amVortag: [], wer: { 'g1|suppe|s1': { person: 1, wunsch: 2 }, 'e|x1': { person: 1, wunsch: 1 } },
     });
   });
 
@@ -135,7 +166,7 @@ describe('nimmMit', () => {
   });
 
   it('ohne bisherigen Plan ist nichts mitzunehmen', () => {
-    expect(nimmMit(null, [gang('g1', 'Vorspeise', 'suppe')], profile)).toEqual({ fest: [], dauern: [], ereignisse: [], wer: {}, vortag: [], amVortag: [], verloren: [], bezugWeg: [] });
+    expect(nimmMit(null, [gang('g1', 'Vorspeise', 'suppe')], profile)).toEqual({ fest: [], dauern: [], ereignisse: [], wer: {}, vorbereitung: { tage: 0, amTag: [] }, amVortag: [], verloren: [], bezugWeg: [] });
   });
 
   describe('Aufgaben, die an etwas hängen', () => {
@@ -211,41 +242,84 @@ describe('nimmMit', () => {
     });
   });
 
-  describe('Vortag', () => {
+  describe('Tage vor dem Essen', () => {
     const gaenge = [gang('g1', 'Gruß aus der Küche'), gang('g2', 'Vorspeise', 'suppe'), gang('g3', 'Hauptspeise', 'reh')];
+    const verlinkt = [{ id: 'fond', rezept: { id: 'fond' } }];
     const zeile = (g, gericht, abschnitt, von, art = 'abschnitt') => ({ art, gang: g, gericht, abschnitt, von, bis: von + 10 });
-    const mitVortag = {
+    const an = (tag, uhrzeit) => tag * 1440 + uhr(uhrzeit);
+    /** Fond zwei Tage vorher, Suppe und das von Hand gelegte Reh am Vortag */
+    const plan = {
       ...vorher,
-      vortag: ['suppe', 'fond'],
-      fest: [{ gang: 'g1', gericht: 'suppe', abschnitt: 's1', von: -200 }, { gang: 'g2', gericht: 'reh', abschnitt: 'r1', von: -150 }],
-      zeilen: [zeile(null, 'fond', 'f1', -300), zeile(null, 'fond', 'f1', -300, 'griff'), zeile('g1', 'suppe', 's1', -200), zeile('g2', 'reh', 'r1', -150), { art: 'ereignis', ereignis: 'x1', von: -100, bis: -80 }],
+      vorbereitung: { tage: 2, amTag: ['reh'] },
+      fest: [{ gang: 'g1', gericht: 'suppe', abschnitt: 's1', von: an(-1, '17:00') }, { gang: 'g2', gericht: 'reh', abschnitt: 'r1', von: an(-1, '18:00') }],
+      zeilen: [
+        zeile(null, 'fond', 'f1', an(-2, '16:00')), zeile(null, 'fond', 'f1', an(-2, '16:00'), 'griff'), zeile('g1', 'suppe', 's1', an(-1, '17:00')),
+        zeile('g2', 'reh', 'r1', an(-1, '18:00')), { art: 'ereignis', ereignis: 'x1', von: an(-1, '19:00'), bis: an(-1, '19:20') },
+      ],
     };
-    const kurzform = (liste) => liste.map((x) => [x.gang, x.gericht, x.von]);
+    const nimm = (auswahl = {}, mitProfilen = profile) => nimmMit(plan, gaenge, mitProfilen, { verlinkt, ...auswahl });
+    const was = (liste) => liste.map(({ gericht }) => gericht);
+    const alleZeilen = ['fond', 'fond', 'suppe', 'reh'];
 
     it('nimmt die Auswahl mit und, was dort liegt, auch wenn der Gang weiter hinten steht', () => {
-      const { vortag, amVortag, fest } = nimmMit(mitVortag, gaenge, profile);
-      expect(vortag).toEqual(['suppe', 'fond']);
-      expect(kurzform(amVortag)).toEqual([[null, 'fond', -300], [null, 'fond', -300], ['g2', 'suppe', -200], ['g3', 'reh', -150]]);
-      expect(kurzform(fest)).toEqual([['g2', 'suppe', -200], ['g3', 'reh', -150]]);
+      const { vorbereitung, amVortag, fest } = nimm();
+      expect(vorbereitung).toEqual({ tage: 2, amTag: ['reh'] });
+      expect(amVortag.map((x) => [x.gang, x.gericht, x.von])).toEqual([
+        [null, 'fond', an(-2, '16:00')], [null, 'fond', an(-2, '16:00')], ['g2', 'suppe', an(-1, '17:00')], ['g3', 'reh', an(-1, '18:00')],
+      ]);
+      expect(fest.map((x) => [x.gang, x.gericht, x.von])).toEqual([['g2', 'suppe', an(-1, '17:00')], ['g3', 'reh', an(-1, '18:00')]]);
     });
 
-    it('eine neue Auswahl lässt stehen, was jemand von Hand dorthin gelegt hat', () => {
-      const { vortag, amVortag, fest } = nimmMit(mitVortag, gaenge, profile, { vortag: ['fond'], weg: ['suppe'] });
-      expect(vortag).toEqual(['fond']);
-      expect(kurzform(amVortag)).toEqual([[null, 'fond', -300], [null, 'fond', -300], ['g3', 'reh', -150]]);
-      expect(kurzform(fest)).toEqual([['g3', 'reh', -150]]);
+    it('was ab jetzt erst am Tag selbst dran ist, verliert dort seine Uhrzeit, nicht aber, was jemand trotzdem dorthin gelegt hat', () => {
+      const { vorbereitung, amVortag, fest } = nimm({ vorbereitung: { tage: 2, amTag: ['reh', 'suppe'] } });
+      expect(vorbereitung).toEqual({ tage: 2, amTag: ['reh', 'suppe'] });
+      expect(was(amVortag)).toEqual(['fond', 'fond', 'reh']);
+      expect(was(fest)).toEqual(['reh']);
     });
 
-    it('wer ein Rezept vom Vortag nimmt, behält dessen Uhrzeiten am Tag selbst', () => {
-      const amTag = { ...mitVortag, fest: [...mitVortag.fest, { gang: 'g2', gericht: 'reh', abschnitt: 'r1', von: 1000 }] };
-      expect(kurzform(nimmMit(amTag, gaenge, profile, { weg: ['reh'] }).fest)).toEqual([['g2', 'suppe', -200], ['g3', 'reh', 1000]]);
+    it('weniger Tage: Was davor lag, wird neu verteilt; mehr Tage ändern an nichts etwas', () => {
+      const mit = (tage) => nimm({ vorbereitung: { tage, amTag: ['reh'] } });
+      expect(was(mit(1).amVortag)).toEqual(['suppe', 'reh']);
+      expect(was(mit(1).fest)).toEqual(['suppe', 'reh']);
+      expect([mit(0).amVortag, mit(0).fest]).toEqual([[], []]);
+      expect(was(mit(3).amVortag)).toEqual(alleZeilen);
+      // Weiter vorn als eingestellt hat es jemand selbst hingelegt
+      const weitVorn = { ...plan, vorbereitung: { tage: 1, amTag: [] }, fest: [{ gang: 'g1', gericht: 'suppe', abschnitt: 's1', von: an(-2, '17:00') }] };
+      expect(was(nimmMit(weitVorn, gaenge, profile, { vorbereitung: { tage: 0, amTag: [] } }).fest)).toEqual(['suppe']);
+    });
+
+    it('was heute schon begonnen hat, bleibt auch dann', () => {
+      const mit = (uhrzeit, auswahl) => was(nimm({ jetzt: an(-1, uhrzeit), vorbereitung: { tage: 0, amTag: [] }, ...auswahl }).amVortag);
+      expect(mit('16:30')).toEqual(['fond', 'fond']);
+      expect(mit('17:30')).toEqual(['fond', 'fond', 'suppe']);
+      expect(mit('17:30', { vorbereitung: { tage: 2, amTag: ['reh', 'suppe'] } })).toEqual(alleZeilen);
+    });
+
+    it('was an einem vergangenen Tag nicht fertig geworden ist, gilt nicht mehr, heute Geplantes schon', () => {
+      const mit = (jetzt, ...fehlt) => nimm({ jetzt, fehlt });
+      expect(was(mit(an(-1, '10:00'), 'fond', 'suppe').amVortag)).toEqual(['suppe', 'reh']);
+      // Am Tag des Essens und schon ab der Nachtruhe davor ist auch der Vortag vorbei
+      for (const jetzt of [an(-1, '22:00'), an(0, '09:00')]) {
+        expect(was(mit(jetzt, 'suppe').amVortag)).toEqual(['fond', 'fond', 'reh']);
+        expect(was(mit(jetzt, 'suppe').fest)).toEqual(['reh']);
+        expect(was(mit(jetzt).amVortag)).toEqual(alleZeilen);
+      }
+    });
+
+    it('Uhrzeiten am Tag selbst bleiben immer', () => {
+      const amTag = { ...plan, fest: [...plan.fest, { gang: 'g2', gericht: 'reh', abschnitt: 'r1', von: 1000 }] };
+      const { fest } = nimmMit(amTag, gaenge, profile, { verlinkt, jetzt: an(0, '09:00'), fehlt: ['reh', 'suppe'], vorbereitung: { tage: 0, amTag: ['reh', 'suppe'] } });
+      expect(fest).toEqual([{ gang: 'g3', gericht: 'reh', abschnitt: 'r1', von: 1000 }]);
     });
 
     it('vergisst, was nicht mehr im Menü steht oder nach einer neuen Schätzung anders heißt', () => {
       const neu = new Map([['suppe', profil(ab('s1', 'Waschen', 10, 'hand', [], 60))], ['reh', profile.get('reh')]]);
-      const { vortag, amVortag } = nimmMit(mitVortag, gaenge, neu);
-      expect(vortag).toEqual(['suppe']);
-      expect(kurzform(amVortag)).toEqual([['g3', 'reh', -150]]);
+      const vorbereitung = { tage: 2, amTag: ['suppe', 'fond', 'eis'] };
+      const { amVortag, ...rest } = nimmMit({ ...plan, vorbereitung }, gaenge, neu);
+      expect(rest.vorbereitung).toEqual({ tage: 2, amTag: ['suppe'] });
+      expect(was(amVortag)).toEqual(['reh']);
+      // Ohne Ablauf fehlt das Rezept nur im Plan, im Menü steht es noch
+      expect(nimmMit({ ...plan, vorbereitung }, gaenge, new Map(), { verlinkt }).vorbereitung).toEqual({ tage: 2, amTag: ['suppe', 'fond'] });
     });
   });
 });

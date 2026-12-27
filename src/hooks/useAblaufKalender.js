@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ohneBezug, wartetWegenBezug } from '../utils/ablauf/bezug';
-import { ereignisseFuerPlaner, haltVergangenes, loeseBezug, zeileVonEreignis } from '../utils/ablauf/eigenes';
+import { ereignisseFuerPlaner, haltVergangenes, liesEigenes, loeseBezug, zeileVonEreignis } from '../utils/ablauf/eigenes';
 import { baueEintraege, istBeweglich, merkeVerteilung, verschobene, verteile } from '../utils/ablauf/kalender';
 import { jetztImPlan } from '../utils/ablauf/menuePlan';
 import { baueSchritte } from '../utils/ablauf/planAnsicht';
@@ -12,8 +12,8 @@ import { minutenFuerPortionen, minutenFuersRezept } from '../utils/ablaufprofil/
 /** So viele Schritte zurück gehen, solange die Ansicht offen ist */
 const VERLAUF_HOECHSTENS = 30;
 /** Was eine Änderung am Plan ausmacht; „Rückgängig“ setzt genau das zurück */
-const teileVon = ({ zeilen, hinweise, zuSpaet = false, fest = [], dauern = [], lockerVor, ereignisse = [], wer = {}, geloest = [], gaenge, inputHash }) => ({
-  zeilen, hinweise, zuSpaet, fest, dauern, lockerVor, ereignisse, wer, geloest, gaenge, inputHash,
+const teileVon = ({ zeilen, hinweise, zuSpaet = false, wenigerVorher = false, fest = [], dauern = [], lockerVor, ereignisse = [], wer = {}, geloest = [], gaenge, inputHash }) => ({
+  zeilen, hinweise, zuSpaet, wenigerVorher, fest, dauern, lockerVor, ereignisse, wer, geloest, gaenge, inputHash,
 });
 const NICHTS_ERLEDIGT = new Set();
 /**
@@ -292,11 +292,11 @@ export default function useAblaufKalender({ menuDate, ablauf, darfPlanen, erledi
   /** Vergisst alle festen Uhrzeiten und plant neu; die eigenen Ereignisse bleiben. */
   const loeseAlle = useCallback(async () => {
     const { eingabe: alles, jetzt } = stand(haltVergangenes(plan.ereignisse || [], plan, jetztImPlan(menuDate, plan.gaenge)));
-    const ergebnis = await rechne('plane', { eingabe: fuerPlaner({ ...alles, fest: [] }, { vortag: plan.vortag || [], zeilen: plan.zeilen, jetzt }), jetzt });
+    const ergebnis = await rechne('plane', { eingabe: fuerPlaner({ ...alles, fest: [] }, { ...liesEigenes(plan).vorbereitung, zeilen: plan.zeilen, jetzt }), jetzt });
     if (!ergebnis?.ok) return null;
-    const { zeilen, hinweise, zuSpaet = false, dauern, geloesteDauern } = ergebnis;
+    const { zeilen, hinweise, zuSpaet = false, wenigerVorher = false, dauern, geloesteDauern } = ergebnis;
     const geloest = geloesteDauern.map(({ gericht, abschnitt, minuten }) => ({ kurz: plan.rezepte[gericht].abschnitte[abschnitt].kurz, minuten }));
-    return aendere({ zeilen, hinweise, zuSpaet, fest: [], dauern, geloest, lockerVor: null });
+    return aendere({ zeilen, hinweise, zuSpaet, wenigerVorher, fest: [], dauern, geloest, lockerVor: null });
   }, [aendere, menuDate, plan, rechne, stand]);
 
   /** Der Wunsch, dass diese Person den Schritt macht. @param {string} id - Eintrag @param {number} person - 0 oder 1 */

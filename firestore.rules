@@ -305,10 +305,15 @@ service cloud.firestore {
         let zeiten = request.resource.data.get('gangZeiten', []);
         return zeiten is list && zeiten.size() <= 50;
       }
+      // Tage für die Vorbereitung darin: wie viele, und welche Rezepte trotzdem erst am Tag des Essens dran sind
+      function vorbereitungGueltig(vorbereitung) {
+        return vorbereitung is map && vorbereitung.get('tage', 0) is number
+          && vorbereitung.get('amTag', []) is list && vorbereitung.get('amTag', []).size() <= 200;
+      }
       // Gerechneter Ablauf des Abends (Paket 10, erstellePlan in src/utils/ablauf/menuePlan.js), ebenfalls nicht in
       // aendertFremdesMenue. Den Inhalt rechnet die App; hier nur Form und Größe. Ein altes Menü ohne `ablauf` ist gültig,
-      // ein älterer Plan ohne das, was jemand im Kalender oder für den Vortag selbst einträgt (`fest` bis `vortag`,
-      // src/utils/ablauf/eigenes.js), auch.
+      // ein älterer Plan ohne das, was jemand im Kalender oder für die Tage davor selbst einträgt (`fest` bis `vorbereitung`,
+      // src/utils/ablauf/eigenes.js), auch. `vortag` schreibt nur noch eine ältere App.
       function ablaufGueltig() {
         let ablauf = request.resource.data.get('ablauf', null);
         return ablauf == null
@@ -320,6 +325,7 @@ service cloud.firestore {
               && ablauf.get('ereignisse', []) is list && ablauf.get('ereignisse', []).size() <= 100
               && ablauf.get('geloest', []) is list && ablauf.get('geloest', []).size() <= 500
               && ablauf.get('wer', {}) is map && ablauf.get('wer', {}).size() <= 1000
+              && vorbereitungGueltig(ablauf.get('vorbereitung', {}))
               && ablauf.get('vortag', []) is list && ablauf.get('vortag', []).size() <= 200);
       }
       // Haken in diesem Ablauf (src/utils/ablauf/haken.js): je Schritt ein Eintrag, ebenfalls nicht in aendertFremdesMenue.

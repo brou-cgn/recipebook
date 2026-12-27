@@ -4,7 +4,7 @@ import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
 import { schluessel } from './schluessel';
 import { planeMitFestem, spielraum, verschiebe } from './verschieben';
-import { fuerKalender, fuerPlaner, vortagVorbei, zeilenVomVortag } from './vortag';
+import { fuerKalender, fuerPlaner, nurAmVortag, tageUebrig, zeilenVomVortag } from './vortag';
 import { mitStufen, mitVerlinkten, zufall, zufallsmenue } from './__fixtures__/zufallsmenue';
 
 it('bleibt gültig, wenn jemand Schritte verschiebt und eigene Ereignisse einträgt', () => {
@@ -68,8 +68,8 @@ it('bleibt gültig, wenn jemand Schritte verschiebt und eigene Ereignisse eintr�
   expect(zahl.geloest).toBeGreaterThan(5);
 }, 60000);
 
-it('bleibt gültig mit einer Auswahl für den Vortag, mit Schritten, die jemand dorthin zieht, und mit dem, was dann getan ist', () => {
-  const zahl = { geplant: 0, amVortag: 0, gezogen: 0, absagen: 0, weiter: 0, stehen: 0, zuWenigZeit: 0, spaeter: 0 };
+it('bleibt gültig mit Tagen für die Vorbereitung, mit Schritten, die jemand dorthin zieht, und mit dem, was dann getan ist', () => {
+  const zahl = { geplant: 0, amVortag: 0, davor: 0, gezogen: 0, absagen: 0, weiter: 0, stehen: 0, zuWenigZeit: 0, spaeter: 0 };
   for (let nummer = 1; nummer <= 300; nummer++) {
     const r = zufall(nummer * 27644437);
     const eins = (liste) => liste[Math.floor(r() * liste.length)];
@@ -79,13 +79,22 @@ it('bleibt gültig mit einer Auswahl für den Vortag, mit Schritten, die jemand 
       const verstoesse = pruefePlan({ ...eingabe, ...plan });
       if (verstoesse.length > 0) throw new Error(`Menü ${nummer}, ${wo}: ${JSON.stringify(verstoesse)}`);
     };
-    const vortag = rezepte.filter(() => r() < 0.5);
-    const eingabe = fuerPlaner({ ...menue, fest: [], ereignisse: [] }, { vortag, zeilen: [], jetzt: null });
+    const tage = eins([0, 1, 1, 2, 3]);
+    const amTag = rezepte.filter(() => r() < 0.25);
+    const leer = { ...menue, fest: [], ereignisse: [] };
+    const eingabe = fuerPlaner(leer, { tage, amTag, zeilen: [], jetzt: null });
     let stand = planeAbend(eingabe);
+    const ohne = tage > 0 ? planeAbend(fuerPlaner(leer, { tage: 0, amTag: [], zeilen: [], jetzt: null })) : stand;
+    if (ohne.ok && !stand.ok) throw new Error(`Menü ${nummer}: Mit ${tage} Tagen geht es nicht mehr auf`);
     if (!stand.ok) continue;
-    pruefe(eingabe, stand, 'Auswahl');
+    pruefe(stand.wenigerVorher ? nurAmVortag(eingabe, []) : eingabe, stand, `${tage} Tage`);
+    // Am Tag selbst bleibt, was dort bleiben soll, außer es ging auch ohne Tage davor nicht anders
+    const vorher = (plan) => zeilenVomVortag(plan.zeilen).filter(({ art }) => art === 'abschnitt');
+    const schonVorher = new Set(ohne.ok ? vorher(ohne).map(schluessel) : []);
+    if (ohne.ok && vorher(stand).some((zeile) => amTag.includes(zeile.gericht) && !schonVorher.has(schluessel(zeile)))) throw new Error(`Menü ${nummer}: am Vortag statt am Tag selbst`);
     zahl.geplant++;
-    zahl.amVortag += zeilenVomVortag(stand.zeilen).length;
+    zahl.amVortag += vorher(stand).length;
+    zahl.davor += zeilenVomVortag(stand.zeilen, -1440).length;
 
     // Im Kalender auf den Vorabend ziehen oder zurück
     for (let zug = 0; zug < 2; zug++) {
@@ -99,12 +108,11 @@ it('bleibt gültig mit einer Auswahl für den Vortag, mit Schritten, die jemand 
     }
 
     // Später noch einmal gerechnet, manchmal, weil etwas nicht fertig geworden ist
-    const jetzt = eins([-300, -200, -160, -60, 540, 660]);
+    const jetzt = eins([-1700, -1000, -300, -200, -160, -60, 540, 660]);
     const weg = r() < 0.3 ? [eins(rezepte)] : [];
     const fest = stand.fest.filter((x) => x.von >= 0 || !weg.includes(x.gericht));
-    const wahl = vortag.filter((id) => !weg.includes(id));
     const zeilen = stand.zeilen.filter((zeile) => !weg.includes(zeile.gericht));
-    const spaeter = fuerPlaner({ ...menue, fest, ereignisse: [] }, { vortag: wahl, zeilen, jetzt });
+    const spaeter = fuerPlaner({ ...menue, fest, ereignisse: [] }, { tage, amTag, zeilen, jetzt });
     const neu = planeAbend(spaeter, jetzt);
     if (!neu.ok) {
       if (neu.fehler === 'vortag') zahl.zuWenigZeit++;
@@ -115,15 +123,17 @@ it('bleibt gültig mit einer Auswahl für den Vortag, mit Schritten, die jemand 
       continue;
     }
     zahl.weiter++;
-    pruefe({ ...spaeter, fruehestens: jetzt }, neu, `ab ${jetzt}`);
+    pruefe({ ...(neu.wenigerVorher ? nurAmVortag(spaeter, []) : spaeter), fruehestens: jetzt }, neu, `ab ${jetzt}`);
     const alt = new Set(spaeter.getan.map(schluessel));
     zahl.stehen += alt.size;
     const heiztSchon = (zeile) => zeile.art === 'vorheizen' && spaeter.heizt.some(({ geraet, von }) => geraet === zeile.geraet && von <= zeile.von);
     if (neu.zeilen.some((zeile) => zeile.von < jetzt && !alt.has(schluessel(zeile)) && !heiztSchon(zeile))) throw new Error(`Menü ${nummer}: Neues in der Vergangenheit`);
-    if (vortagVorbei(jetzt) && neu.zeilen.some((zeile) => zeile.von < 0 && !alt.has(schluessel(zeile)))) throw new Error(`Menü ${nummer}: Neues am Vortag, obwohl er vorbei ist`);
+    const vorbei = -tageUebrig(Infinity, jetzt) * 1440;
+    if (neu.zeilen.some((zeile) => zeile.von < vorbei && !alt.has(schluessel(zeile)))) throw new Error(`Menü ${nummer}: Neues an einem Tag, der vorbei ist`);
   }
   expect(zahl.geplant).toBeGreaterThan(100);
   expect(zahl.amVortag).toBeGreaterThan(100);
+  expect(zahl.davor).toBeGreaterThan(30);
   expect(zahl.gezogen).toBeGreaterThan(50);
   expect(zahl.absagen).toBeGreaterThan(50);
   expect(zahl.weiter).toBeGreaterThan(80);
