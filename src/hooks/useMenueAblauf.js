@@ -57,7 +57,7 @@ const alsMap = (profile) => new Map(Object.entries(profile || {})
  */
 function baueAuftrag({ gaenge, verlinkt, profile, personen, bisher, vorher, jetzt, wahl: { vonVorn = false, ...auswahl } }) {
   const mitgenommen = nimmMit(vorher, gaenge, profile, { verlinkt, jetzt, ...auswahl });
-  const eigenes = { ...mitgenommen, ereignisse: mitMise(mitgenommen.ereignisse, { vorher, gaenge, verlinkt, personen }) };
+  const eigenes = { ...mitgenommen, ereignisse: mitMise(mitgenommen.ereignisse, { vorher, gaenge, verlinkt, profile, personen }) };
   // Wer heute neu anfängt, hat heute noch nichts getan. Fertig bleibt, was an den Tagen davor dran war
   const zeilen = vonVorn ? zeilenVergangenerTage(eigenes.amVortag, jetzt) : eigenes.amVortag;
   return {
@@ -66,7 +66,7 @@ function baueAuftrag({ gaenge, verlinkt, profile, personen, bisher, vorher, jetz
       ...bauePlanEingabe({ gaenge, verlinkt, profile, personen }),
       fest: eigenes.fest,
       dauern: eigenes.dauern,
-      ereignisse: ereignisseFuerPlaner(haltVergangenes(eigenes.ereignisse, bisher, jetzt, { vonVorn, davor: zeilen }), personen),
+      ereignisse: ereignisseFuerPlaner(haltVergangenes(eigenes.ereignisse, bisher, jetzt, { vonVorn }), personen),
     },
     davor: { ...eigenes.vorbereitung, zeilen, jetzt },
   };

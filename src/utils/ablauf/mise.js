@@ -1,32 +1,36 @@
 /**
- * Mise en Place im Ablauf des Menüs (Abendplaner, Tracker docs/vorhaben/abendplaner.md): Jeder neue Plan bekommt vor dem Kochen Zeit, um
- * Zutaten und Geräte bereitzustellen. Sie ist eine Aufgabe wie die eigenen (eigenes.js) und lässt sich genauso ziehen, ändern und
- * löschen. Weil sie nur ein Wunsch ist (`kochbeginn` in bezug.js), scheitert daran kein Plan: Ist kein Platz, fehlt sie, und die
- * Ansicht sagt es.
+ * Mise en Place im Ablauf des Menüs (Abendplaner, Tracker docs/vorhaben/abendplaner.md): Jeder neue Plan bekommt nach allen Vorbereitungen
+ * und vor den letzten Schritten Zeit, um Zutaten, Vorbereitetes und Geräte bereitzustellen; was genau, sagt miseListe.js. Sie ist eine
+ * Aufgabe wie die eigenen (eigenes.js) und lässt sich genauso ziehen, ändern und löschen. Weil sie nur ein Wunsch ist (`kochbeginn` in
+ * bezug.js), scheitert daran kein Plan: Ist kein Platz, fehlt sie, und die Ansicht sagt es.
  *
  * `automatisch` heißt: Dauer und Personen hat niemand geändert, jede neue Rechnung passt sie an.
  */
+import { portionenBasis } from '../ablaufprofil/hash';
+import { anzahlBereit, bereitstellen, istMise, MISE_NAME } from './miseListe';
+import { schrittImRezept, vorbereitungVon } from './vorbereitung';
 
-const MISE_NAME = 'Mise en Place';
 const MISE_ID = 'mise';
 /** Ab diesem `regelStand` (regeln.js) gehört sie zu jedem Plan. Fehlt sie dort, hat sie jemand gelöscht, und dabei bleibt es */
 const SEIT_REGEL_STAND = 3;
-/** Faustregel, nicht gemessen: So lange dauert es, eine Zutat herauszustellen und abzuwiegen */
+/** Faustregel, nicht gemessen: So lange dauert es, eine Zutat oder etwas Vorbereitetes herauszustellen und abzuwiegen */
 const MINUTEN_JE_ZUTAT = 0.5;
 const RASTER = 5;
 const MINDESTENS = 5;
 const HOECHSTENS = 30;
 
-/** Ist die Aufgabe eine Mise en Place, von selbst angelegt oder von Hand? Sie heißt in allen drei Sprachen gleich. */
-export const istMise = ({ name }) => String(name ?? '').trim().toLowerCase() === MISE_NAME.toLowerCase();
+/** @param {number} anzahl - was bereitstehen muss @param {number} personen - zu zweit dauert es halb so lange */
+export const miseMinuten = (anzahl, personen) => Math.min(HOECHSTENS, Math.max(MINDESTENS, Math.ceil((anzahl * MINUTEN_JE_ZUTAT) / personen / RASTER) * RASTER));
 
-const istZutat = (zutat) => zutat?.type !== 'heading' && Boolean(String((typeof zutat === 'string' ? zutat : zutat?.text) ?? '').trim());
-const anzahlZutaten = ({ ingredients }) => (Array.isArray(ingredients) ? ingredients.filter(istZutat).length : 0);
-
-/** Minuten für alles, was an diesem Abend gekocht wird, zu zweit die Hälfte. @param {Array<object>} rezepte @param {number} personen */
-export function miseMinuten(rezepte, personen) {
-  const zutaten = rezepte.reduce((summe, rezept) => summe + anzahlZutaten(rezept), 0);
-  return Math.min(HOECHSTENS, Math.max(MINDESTENS, Math.ceil((zutaten * MINUTEN_JE_ZUTAT) / personen / RASTER) * RASTER));
+/** So viel steht bereit, wenn vorher alles getan ist, was Vorbereitung ist; wo sie im Plan liegt, zeigt erst die Rechnung. */
+function anzahlFuer(gaenge, verlinkt, profile) {
+  const imMenue = new Set(gaenge.flatMap(({ gerichte }) => gerichte).map(({ rezept }) => rezept?.id));
+  const alle = [...gaenge.flatMap(({ gerichte }) => gerichte), ...verlinkt].filter(({ rezept }) => profile.has(rezept?.id));
+  const gerichte = [...new Map(alle.map(({ rezept, portionen }) => [rezept.id, {
+    id: rezept.id, rezept, faktor: portionen / portionenBasis(rezept), serviert: imMenue.has(rezept.id), abschnitte: profile.get(rezept.id).abschnitte,
+  }])).values()];
+  const vorbereitung = vorbereitungVon(gerichte);
+  return anzahlBereit(bereitstellen(gerichte, (schritt) => (vorbereitung.has(schrittImRezept(schritt)) ? 'davor' : 'danach')));
 }
 
 /**
@@ -36,12 +40,12 @@ export function miseMinuten(rezepte, personen) {
  * @param {object|null} menue.vorher - bisheriger Plan am Menü
  * @param {Array<object>} menue.gaenge - gaengeDesMenues (menuePlan.js)
  * @param {Array<object>} [menue.verlinkt] - verlinkteRezepte (menuePlan.js)
+ * @param {Map<string, {abschnitte: Array<object>}>} menue.profile - Rezepte ohne Ablauf fehlen im Plan und zählen nicht
  * @param {number} menue.personen
  * @returns {Array<object>}
  */
-export function mitMise(ereignisse, { vorher, gaenge, verlinkt = [], personen }) {
-  const rezepte = [...gaenge.flatMap(({ gerichte }) => gerichte), ...verlinkt].filter(({ rezept }) => rezept).map(({ rezept }) => [rezept.id, rezept]);
-  const seins = { minuten: miseMinuten([...new Map(rezepte).values()], personen), personen };
+export function mitMise(ereignisse, { vorher, gaenge, verlinkt = [], profile, personen }) {
+  const seins = { minuten: miseMinuten(anzahlFuer(gaenge, verlinkt, profile), personen), personen };
   const neu = (vorher?.regelStand ?? 0) < SEIT_REGEL_STAND && !ereignisse.some((x) => x.id === MISE_ID || istMise(x));
   return [
     ...(neu ? [{ id: MISE_ID, name: MISE_NAME, unterbrechbar: true, von: null, bis: null, bezug: { lage: 'vor', abstand: 0, kochbeginn: true }, automatisch: true }] : []),

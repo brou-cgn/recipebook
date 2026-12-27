@@ -1566,8 +1566,9 @@ const SCREENS = [
   // zu zweit mitten im Schneiden: Dafür ist das Essen heute, und die Uhr der App steht zehn Minuten nach Beginn des Blocks.
   // `menue-ablauf-karte` zeigt dieselbe Uhrzeit allein, `menue-ablauf-kochmodus` das Rezept, das ein Tipp auf den Knopf der Karte öffnet.
   // `menue-ablauf-karte-dauer` und `-dauer-fenster` ändern dort, wie lange der Schritt dauert, `-dauer-knapp` beim letzten vor dem ersten Gang.
-  // `menue-ablauf-mise` und `-mise-kalender` stehen eine Minute in der Mise en Place, allein.
-  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-mise', 'menue-ablauf-mise-kalender', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-kalender-dauer', 'menue-ablauf-aufgabe', 'menue-ablauf-aufgabe-freie-zeiten', 'menue-ablauf-aufgabe-dabei'].map((name) => ({
+  // `menue-ablauf-mise` und `-mise-kalender` stehen eine Minute in der Mise en Place, allein; `-mise-liste` klappt in der Liste der Schritte auf, was
+  // dafür bereitstehen muss.
+  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-mise', 'menue-ablauf-mise-liste', 'menue-ablauf-mise-kalender', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-kalender-dauer', 'menue-ablauf-aufgabe', 'menue-ablauf-aufgabe-freie-zeiten', 'menue-ablauf-aufgabe-dabei'].map((name) => ({
     name,
     ...(name === 'menue-ablauf-kochmodus' ? { variants: ['handy-hell', 'handy-dunkel'] } : {}), // am Rechner gibt es keinen Kochmodus
     ...(name.includes('kalender') ? { variants: ['desktop-hell', 'desktop-dunkel'] } : {}), // Handy und Tablet: menue-ablauf-tag
@@ -1607,7 +1608,7 @@ const SCREENS = [
           // Erst wenn der Plan gespeichert ist, sonst überschreibt ihn die App gleich wieder
           for (let i = 0; i < 40 && !(await getDoc('menus/menu-wild')).fields.ablauf; i++) await pause(page, 250);
           await patchDoc('menus/menu-wild', { 'ablauf.regelStand': undefined });
-          await page.getByText('Neu: Zeit für die Mise en Place').waitFor();
+          await page.getByText('Neu: Mise en Place nach allen Vorbereitungen').waitFor();
         }
         if (amBrett) {
           if (name.includes('schneiden')) {
@@ -1627,7 +1628,12 @@ const SCREENS = [
           await pause(page, 500); // Schließen geht über „Zurück“ im Browser, das nähme das neue Fenster sonst gleich mit
           await page.getByRole('button', { name: 'Ablauf ansehen' }).click();
           await page.getByRole('heading', { name: 'Jetzt', exact: true }).waitFor();
-          await (name.endsWith('liste') ? block : page.locator('.ablauf-naechstes')).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+          if (name.endsWith('mise-liste')) {
+            const mise = page.locator('.ablauf-schritt', { hasText: 'Mise en Place' });
+            if (!(await mise.isVisible())) await page.getByRole('button', { name: /Kochen bis zum ersten Gang/ }).click();
+            await mise.locator('summary').click();
+            await mise.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+          } else await (name.endsWith('liste') ? block : page.locator('.ablauf-naechstes')).evaluate((el) => el.scrollIntoView({ block: 'start' }));
         }
         if (name.includes('dauer')) {
           await page.locator('.ablauf-dauer-pille').first().click();
@@ -1732,8 +1738,9 @@ const SCREENS = [
     },
   })),
   // Derselbe Kalender auf Tablet und Handy (AblaufTag.js), zu zweit: am Tag des Essens mitten in der Arbeit, mit einem angetippten Schritt,
-  // in der Mise en Place und am zweiten von zwei Vortagen mit dem, was über Nacht steht; auf dem Handy auch mit hochgezogenem Blatt.
-  ...['menue-ablauf-tag', 'menue-ablauf-tag-blatt', 'menue-ablauf-tag-schritt', 'menue-ablauf-tag-mise', 'menue-ablauf-tag-vortag'].map((name) => ({
+  // in der Mise en Place und am zweiten von zwei Vortagen mit dem, was über Nacht steht; auf dem Handy auch mit hochgezogenem Blatt
+  // (`-mise-blatt`: was für die Mise en Place bereitstehen muss).
+  ...['menue-ablauf-tag', 'menue-ablauf-tag-blatt', 'menue-ablauf-tag-schritt', 'menue-ablauf-tag-mise', 'menue-ablauf-tag-mise-blatt', 'menue-ablauf-tag-vortag'].map((name) => ({
     name,
     variants: ['handy-hell', 'handy-dunkel', ...(name.endsWith('blatt') ? [] : ['tablet-hell', 'tablet-dunkel', 'tablet-hoch-hell', 'tablet-hoch-dunkel'])],
     run: async (page, shot) => {
@@ -1762,10 +1769,11 @@ const SCREENS = [
         await page.getByRole('radio', { name: 'Kalender' }).click();
         await page.locator('.ablauf-block-termin').first().waitFor();
         if (amVortag) await page.locator('.ablauf-woche-tab', { hasText: 'Vortag' }).click();
-        // Vier Minuten in einem Schritt mitten in der Arbeit dieses Tages oder eine im ersten, der Mise en Place
-        const beginne = (await page.locator('.ablauf-block-termin').evaluateAll((bloecke) => bloecke.map((el) => el.getAttribute('aria-label').match(/(\d\d):(\d\d)/))))
-          .map(([, stunde, minute]) => stunde * 60 + Number(minute)).sort((a, b) => a - b);
-        await uhrAuf((amVortag ? 1440 : 0) + (name.endsWith('mise') ? beginne[0] + 1 : beginne[Math.floor(beginne.length / 2)] + 4));
+        // Vier Minuten in einem Schritt mitten in der Arbeit dieses Tages oder eine in der Mise en Place
+        const bloecke = (await page.locator('.ablauf-block-termin').evaluateAll((alle) => alle.map((el) => el.getAttribute('aria-label'))))
+          .map((text) => ({ text, um: /(\d\d):(\d\d)/.exec(text).slice(1).reduce((stunden, minuten) => stunden * 60 + Number(minuten), 0) })).sort((a, b) => a.um - b.um);
+        const { um } = name.includes('mise') ? bloecke.find(({ text }) => text.startsWith('Mise en Place')) : bloecke[Math.floor(bloecke.length / 2)];
+        await uhrAuf((amVortag ? 1440 : 0) + um + (name.includes('mise') ? 1 : 4));
         await pause(page, 1500); // bis der Plan gespeichert ist
         // Die Ansicht liest die Uhr beim Öffnen
         await page.getByRole('button', { name: 'Ablauf schließen' }).click();

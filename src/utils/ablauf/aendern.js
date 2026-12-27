@@ -12,6 +12,7 @@ import { schreibePlan } from './planer';
 import { regelnMit } from './regeln';
 import { schluessel, schluesselVon } from './schluessel';
 import { sucheInAnlaeufen } from './suche';
+import { schrittImRezept, vorbereitungIm } from './vorbereitung';
 
 /** So viele Minuten dürfen andere Schritte mitrücken; die kleinste Weite, mit der es aufgeht, gilt. */
 const WEITEN = [0, 10, 30, 90, 240];
@@ -96,8 +97,10 @@ function andersAufwaermen(eingabe, regeln, alt, vorschlag) {
  * @param {Set<string>} [optionen.anders] - siehe modellZumPlan
  * @param {?{wen: object, von: number}} [optionen.vorschlag] - diesen einen legt nicht der Mensch, sondern die Rechnung auf
  *   `von`: Für ihn gelten Nacht und Essenszeit weiter
+ * @param {boolean} [optionen.nachVorbereitung] - `vorschlag` beginnt erst, wenn alle Vorbereitungen getan sind (vorbereitung.js), die bisher vor
+ *   dem ersten Gang liegen und nicht von Hand feststehen
  */
-function bereiteAenderung(eingabe, regeln, alt, { jetzt, vorrat, anders, vorschlag = null }) {
+function bereiteAenderung(eingabe, regeln, alt, { jetzt, vorrat, anders, vorschlag = null, nachVorbereitung = false }) {
   const modell = modellZumPlan(eingabe, regeln, alt, anders);
   const probe = vorschlag && modell.abschnitte.find((s) => istDas(s, vorschlag.wen));
   /** Beginn, wenn er nicht mehr zur Wahl steht */
@@ -115,6 +118,12 @@ function bereiteAenderung(eingabe, regeln, alt, { jetzt, vorrat, anders, vorschl
     const zeilen = alt.aufgewaermt.filter((zeile) => schluessel(zeile) === schluessel(s) && zeile.bis <= gebraucht);
     war.set(s.id, zeilen[zeilen.length - 1]);
   }
+
+  const zuerst = () => {
+    const vorbereitung = vorbereitungIm(eingabe);
+    const ersterGang = Math.min(...eingabe.gaenge.map(({ beginn }) => beginn));
+    return { vor: probe.id, ids: modell.abschnitte.filter((s) => !s.ereignis && !s.waermt && !steht(s) && vorbereitung.has(schrittImRezept(s)) && war.get(s.id)?.von < ersterGang).map(({ id }) => id) };
+  };
 
   // Wer weit verschiebt, nimmt mit, was dazugehört: Dessert ab 10 Uhr heißt auch Sirup ab 9 Uhr.
   const neu = modell.abschnitte.filter((s) => !s.mit && steht(s) && war.get(s.id)?.von !== gesetzt(s));
@@ -168,13 +177,14 @@ function bereiteAenderung(eingabe, regeln, alt, { jetzt, vorrat, anders, vorschl
     };
   };
   const jeAbzug = abzuege.map(arten);
+  const reihenfolge = nachVorbereitung ? { zuerst: zuerst() } : {};
 
   /** @returns {?object} Lösung für schreibePlan; null, wenn er keine findet */
   const suche = (weite, art, { anlaeufe = 1, ohne = [] } = {}) => {
     if (vorrat.knoten <= 0) return null;
     const abschnitte = modell.abschnitte.map((s) => ({ ...s, fenster: fenster(s, weite) }));
     const ergebnis = sucheInAnlaeufen({ ...modell, abschnitte }, regeln, {
-      folie: new Set(art.folie), locker: new Set(art.locker), vorarbeit: art.vorarbeit, puffer: art.puffer, ohne: new Set(ohne), anlaeufe,
+      folie: new Set(art.folie), locker: new Set(art.locker), vorarbeit: art.vorarbeit, puffer: art.puffer, ohne: new Set(ohne), anlaeufe, ...reihenfolge,
     });
     vorrat.knoten -= ergebnis.knoten + KNOTEN_AUFBAU;
     return ergebnis.zeiten && { ...ergebnis, ...art };

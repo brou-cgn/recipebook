@@ -14,7 +14,7 @@
  *               selbst dran sind (vortag.js)
  */
 import { minutenFuerPortionen } from '../ablaufprofil/schema';
-import { ankerVon, ohneBezug } from './bezug';
+import { ohneBezug } from './bezug';
 import { tagVon } from './regeln';
 import { schluessel } from './schluessel';
 import { planbarAb, TAGE_HOECHSTENS, tageUebrig, zeilenVomVortag } from './vortag';
@@ -114,25 +114,18 @@ export const ereignisseFuerPlaner = (ereignisse, personen) => ereignisse.map((er
  */
 export const loeseBezug = (aufgabe, plan) => ({ ...ohneBezug(aufgabe), von: zeileVonEreignis(plan, aufgabe.id)?.von ?? null });
 
-/** Fiel das Kochen aus, vor dem diese Aufgabe lag? Dann war auch sie umsonst, außer jemand hat sie für den nächsten Tag vorgezogen. */
-function fielAus({ bezug }, { von }, plan, { vonVorn, davor }) {
-  const tag = tagVon(von);
-  if (!bezug.kochbeginn || tag !== tagVon(ankerVon(plan, bezug).von)) return false;
-  return tag < 0 ? !davor.some((zeile) => tagVon(zeile.von) === tag) : vonVorn;
-}
-
 /**
  * Beim neuen Berechnen während des Abends: Was der Planer in eine Lücke gelegt hat und schon vorbei ist, bleibt dort und
  * sucht keine neue.
  * @param {Array<object>} ereignisse
  * @param {object|null} plan
  * @param {number|null} jetzt
- * @param {{vonVorn?: boolean, davor?: Array<object>}} [stand] - `vonVorn`: am Tag des Essens ist noch nichts gekocht; `davor`: Zeilen von
- *   den Tagen davor, die weiter gelten (nimmMit), sonst alle aus dem Plan
+ * @param {{vonVorn?: boolean}} [stand] - `vonVorn`: Am Tag des Essens ist noch nichts getan, dann war auch die Mise en Place umsonst, außer
+ *   jemand hat sie auf einen Tag davor gezogen
  */
-export const haltVergangenes = (ereignisse, plan, jetzt, { vonVorn = false, davor = plan?.zeilen } = {}) => ereignisse.map((ereignis) => {
+export const haltVergangenes = (ereignisse, plan, jetzt, { vonVorn = false } = {}) => ereignisse.map((ereignis) => {
   const zeile = ereignis.von === null && jetzt !== null && plan ? zeileVonEreignis(plan, ereignis.id) : null;
-  if (!zeile || zeile.bis > jetzt || (ereignis.bezug && fielAus(ereignis, zeile, plan, { vonVorn, davor }))) return ereignis;
+  if (!zeile || zeile.bis > jetzt || (ereignis.bezug?.kochbeginn && vonVorn && zeile.von >= 0)) return ereignis;
   return { ...ohneBezug(ereignis), von: zeile.von };
 });
 
