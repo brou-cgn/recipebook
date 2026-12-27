@@ -59,6 +59,14 @@ function hasCookingMode() {
     || getTabletOrientation() !== null;
 }
 
+function getAblaufFormat() {
+  const tablet = getTabletOrientation();
+  if (tablet) return tablet === 'landscape' ? 'quer' : 'hoch';
+  const { innerWidth: width, innerHeight: height } = window;
+  if (width > height && height < TABLET_LANDSCAPE_MIN_HEIGHT && hasTouchScreen()) return 'handy-quer';
+  return width <= PHONE_LAYOUT_MAX_WIDTH ? 'handy' : null;
+}
+
 /** Ergebnis von `read`; folgt Drehen und Fenstergröße (entprellt wie RecipeDetail) */
 function useScreen(read) {
   const [value, setValue] = useState(read);
@@ -89,4 +97,12 @@ export default function useTabletOrientation() {
 /** Gibt es auf diesem Bildschirm einen Kochmodus? Dann steht der Einstieg auf dem Rezeptbild und im Ablauf eines Menüs */
 export function useHasCookingMode() {
   return useScreen(hasCookingMode);
+}
+
+/**
+ * In welchem Format der Kalender im Ablauf eines Menüs einen Tag groß zeigt (AblaufTag.js): Tablet 'quer' oder 'hoch', 'handy'
+ * (auch ein schmales Fenster) oder 'handy-quer'. Am Rechner null, dort steht der Kalender mit einer Achse über alle Tage.
+ */
+export function useAblaufFormat() {
+  return useScreen(getAblaufFormat);
 }

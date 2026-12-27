@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
-import useTabletOrientation, { getTabletOrientation, isTabletLandscape, isTabletPortrait, useHasCookingMode } from './useTabletOrientation';
+import useTabletOrientation, { getTabletOrientation, isTabletLandscape, isTabletPortrait, useAblaufFormat, useHasCookingMode } from './useTabletOrientation';
 
 function setViewport(width, height) {
   Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: width });
@@ -75,6 +75,23 @@ describe('useTabletOrientation', () => {
     expect(getTabletOrientation()).toBeNull();
     setViewport(900, 1200);
     expect(getTabletOrientation()).toBeNull();
+  });
+
+  test.each([
+    ['iPad quer', 1194, 834, true, 'quer'],
+    ['iPad mini hochkant', 744, 1133, true, 'hoch'],
+    ['iPad Pro hochkant', 1024, 1366, true, 'hoch'],
+    ['iPhone', 390, 664, true, 'handy'],
+    ['iPad-Fenster in Split View', 597, 834, true, 'handy'],
+    ['iPhone quer', 844, 390, true, 'handy-quer'],
+    ['kleines iPhone quer', 667, 375, true, 'handy-quer'],
+    ['schmales Fenster am Rechner', 500, 900, false, 'handy'],
+    ['flaches Fenster am Rechner', 1200, 450, false, null],
+    ['Rechner', 1440, 900, false, null],
+  ])('Kalender im Ablauf: %s', (_geraet, breite, hoehe, finger, format) => {
+    mockPointer(finger);
+    setViewport(breite, hoehe);
+    expect(renderHook(() => useAblaufFormat()).result.current).toBe(format);
   });
 
   test('ohne matchMedia entscheiden die Touch-Punkte', () => {

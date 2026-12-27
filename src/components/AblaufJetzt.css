@@ -1,4 +1,4 @@
-/* Bereich „Jetzt“ neben dem Kalender auf dem Tablet (AblaufJetzt.js). Farben nur über Tokens (src/tokens.css), Texte auf p, span und li
+/* Bereich „Jetzt“ zum Kalender auf Tablet und Handy (AblaufJetzt.js). Farben nur über Tokens (src/tokens.css), Texte auf p, span und li
    mit mindestens zwei Klassen, siehe AGENTS.md (Dunkelmodus). */
 .ablauf-jetzt {
   display: flex;
@@ -315,9 +315,16 @@
   color: var(--color-text-strong);
 }
 
+.ablauf-jetzt-hinweise .ablauf-stand {
+  margin: 0.75rem 0 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
 /* „Zu diesem Plan“: Knöpfe stehen wie der Text darüber links */
-.ablauf-jetzt > .ui-button--ghost {
-  align-self: flex-start;
+.ablauf-jetzt-hinweise > .ui-button--ghost {
+  display: flex;
   min-height: 44px;
   padding: 0;
   color: var(--color-accent-text);
@@ -404,6 +411,349 @@
     padding: 0.3rem 0;
     font-size: 0.95rem;
     line-height: 20px;
+  }
+}
+
+/* Tablet hochkant, unter dem Kalender: links, was dran ist, rechts, was läuft und folgt, darunter die Gänge */
+.ablauf-jetzt--unten {
+  max-height: 42vh;
+  padding: 0.875rem 1.25rem 0.5rem;
+}
+
+.ablauf-jetzt-spalten,
+.ablauf-jetzt--unten .ablauf-einzeln {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 0 1.5rem;
+}
+
+.ablauf-jetzt--unten .ablauf-jetzt-kopf {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ablauf-jetzt--unten .ablauf-jetzt-uhr {
+  font-size: 3.5rem;
+}
+
+.ablauf-jetzt--unten .ablauf-jetzt-kopf {
+  margin-bottom: 0.625rem;
+}
+
+.ablauf-jetzt--unten .ablauf-jetzt-ausblick {
+  margin: 0;
+}
+
+/* Ob es jetzt dran ist oder erst kommt, sagen Farbe und Uhrzeit */
+.ablauf-jetzt--unten .ablauf-jetzt-titel--dran,
+.ablauf-blatt .ablauf-jetzt-titel--dran {
+  display: none;
+}
+
+.ablauf-jetzt--unten .ablauf-jetzt-titel {
+  margin: 0.75rem 0 0.375rem;
+}
+
+.ablauf-jetzt--unten .ablauf-jetzt-spalten > * > :first-child > .ablauf-jetzt-titel {
+  margin-top: 0.125rem;
+}
+
+.ablauf-jetzt--unten .ablauf-jetzt-unten {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 1rem;
+  bottom: -0.5rem;
+  margin: 0 -1.25rem -0.5rem;
+  padding: 0.75rem 1.25rem 0.625rem;
+}
+
+.ablauf-jetzt--unten .ablauf-jetzt-unten .ablauf-jetzt-titel {
+  margin: 0;
+}
+
+.ablauf-jetzt--unten .ablauf-jetzt-mehr {
+  margin: 0;
+  gap: 0 1.25rem;
+}
+
+.ablauf-jetzt--unten .ablauf-dran--flach {
+  min-height: 64px;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+}
+
+.ablauf-jetzt--unten .ablauf-dran--flach .ablauf-dran-worte .ablauf-dran-name {
+  font-size: 1.1875rem;
+  line-height: 24px;
+}
+
+.ablauf-jetzt--unten .ablauf-dran--flach .ablauf-dran-worte .ablauf-dran-details {
+  display: -webkit-box;
+  font-size: 0.9375rem;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 800px) {
+  .ablauf-jetzt--unten .ablauf-dran--flach .ablauf-dran-worte .ablauf-dran-name {
+    font-size: 1.0625rem;
+    line-height: 22px;
+  }
+}
+
+.ablauf-jetzt--unten .ablauf-einzeln-werte {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  margin: 0;
+}
+
+.ablauf-jetzt--unten .ablauf-einzeln-worte + .ablauf-einzeln-werte + .ui-button {
+  align-self: end;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.ablauf-jetzt--unten .ablauf-einzeln-wert:first-child {
+  border-top: 0;
+}
+
+/* Handy: eine Zeile für die Uhr, je Person eine flache Karte */
+.ablauf-blatt .ablauf-jetzt-kopf {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 40px;
+  padding: 0 4px 6px;
+}
+
+.ablauf-blatt .ablauf-jetzt-uhr {
+  font-size: 2.25rem;
+}
+
+.ablauf-blatt .ablauf-jetzt-ausblick {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 19px;
+}
+
+.ablauf-dran.ablauf-dran--flach {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 0.375rem 0.375rem 0.375rem 0.75rem;
+}
+
+.ablauf-dran--flach + .ablauf-dran--flach {
+  margin-top: 0.375rem;
+}
+
+.ablauf-dran-worte {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ablauf-dran--flach .ablauf-dran-worte .ablauf-dran-name {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  line-height: 21px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ablauf-dran--flach .ablauf-dran-worte .ablauf-dran-details {
+  margin: 0;
+  overflow: hidden;
+  color: inherit;
+  font-size: 0.875rem;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ablauf-dran--flach .ablauf-dran-worte .ablauf-dran-hinweis {
+  margin: 0;
+}
+
+/* „Eigenes Brett und Messer, danach heiß abwaschen“ muss ganz dastehen */
+.ablauf-blatt .ablauf-dran-worte .ablauf-dran-hinweis {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ablauf-blatt-kopf .ablauf-jetzt-schritte .ablauf-schritt-details,
+.ablauf-jetzt--unten .ablauf-dran--flach ~ .ablauf-jetzt-schritte .ablauf-schritt-details {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ablauf-blatt-kopf .ablauf-jetzt-schritte .ablauf-schritt-text {
+  min-width: 0;
+}
+
+.ablauf-blatt-kopf .ablauf-jetzt-schritte {
+  padding: 0 0.5rem;
+}
+
+.ablauf-dran--flach .ablauf-dran-knoepfe {
+  gap: 0.375rem;
+}
+
+.ablauf-dran--flach .ui-button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border-radius: 10px;
+}
+
+.ablauf-dran--flach .ablauf-dran-topf {
+  width: 44px;
+  padding: 0;
+}
+
+.ablauf-dran--flach .ablauf-dran-topf svg {
+  width: 21px;
+  height: 21px;
+}
+
+.ablauf-blatt-mehr > :first-child .ablauf-jetzt-titel {
+  margin-top: 0.5rem;
+}
+
+.ablauf-blatt .ablauf-jetzt-unten {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+
+.ablauf-jetzt-einstellungen {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.ablauf-blatt-titel {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-left: 4px;
+}
+
+.ablauf-blatt-titel .row-icon-button {
+  width: 44px;
+  height: 44px;
+  margin: -0.375rem -0.375rem 0 0;
+}
+
+.ablauf-blatt-titel .row-icon-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ablauf-blatt-worte {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ablauf-blatt .ablauf-einzeln-name {
+  font-size: 1.25rem;
+  line-height: 25px;
+}
+
+.ablauf-blatt .ablauf-einzeln-gericht {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.ablauf-blatt .ablauf-blatt-text {
+  padding: 0 4px;
+}
+
+.ablauf-blatt .ablauf-einzeln-text {
+  margin: 0.25rem 0 0;
+}
+
+/* Die Werte nebeneinander */
+.ablauf-einzeln-werte.ablauf-einzeln-werte--klein {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  margin: 0.625rem 0;
+}
+
+.ablauf-einzeln-werte--klein .ablauf-einzeln-wert,
+.ablauf-einzeln-werte--klein .ablauf-einzeln-wert:last-child {
+  display: block;
+  min-height: 0;
+  border: 0;
+}
+
+.ablauf-einzeln-werte--klein .ablauf-einzeln-wert dt {
+  font-size: 0.8125rem;
+  line-height: 18px;
+}
+
+.ablauf-einzeln-werte--klein .ablauf-einzeln-wert dd {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  text-align: left;
+}
+
+.ablauf-einzeln-werte--klein .ui-button {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.25rem;
+}
+
+/* Handy quer: neben dem Kalender, aber kaum hoch */
+@media (max-height: 480px) {
+  .ablauf-jetzt:not(.ablauf-blatt) {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .ablauf-jetzt:not(.ablauf-blatt) .ablauf-jetzt-kopf {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    margin-bottom: 0.375rem;
+  }
+
+  .ablauf-jetzt:not(.ablauf-blatt) .ablauf-jetzt-uhr {
+    font-size: 2.25rem;
+  }
+
+  .ablauf-jetzt:not(.ablauf-blatt) .ablauf-jetzt-ausblick {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 18px;
+  }
+
+  .ablauf-jetzt:not(.ablauf-blatt) .ablauf-jetzt-titel--dran {
+    display: none;
+  }
+
+  .ablauf-jetzt:not(.ablauf-blatt) .ablauf-jetzt-titel {
+    margin: 0.5rem 0 0.25rem;
+  }
+
+  .ablauf-jetzt:not(.ablauf-blatt) .ablauf-jetzt-unten {
+    position: static;
+    margin: 0;
+    padding: 0;
   }
 }
 

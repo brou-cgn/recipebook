@@ -20,11 +20,11 @@ import kalenderTexte from '../i18n/texte/ablaufKalender';
 import './AblaufKalender.css';
 
 /**
- * Ablauf als Kalender (Abendplaner, Tracker docs/vorhaben/abendplaner.md): eine Zeitachse, eine Spalte je Person und eine
+ * Ablauf als Kalender am Rechner (Abendplaner, Tracker docs/vorhaben/abendplaner.md): eine Zeitachse, eine Spalte je Person und eine
  * für alles, was allein läuft. Schritte und eigene Aufgaben lassen sich auf eine andere Uhrzeit ziehen, am unteren Rand länger
  * oder kürzer (useKalenderZiehen), antippen öffnet ein Fenster (AblaufSheets, AblaufAufgabe). Der Planer rechnet jede Änderung nach (useAblaufKalender); die Ansicht
  * zeigt nur, was am Menü steht. Der Vortag steht darüber, die Nacht dazwischen ist zusammengeklappt (baueSkala). Was sich ändern lässt
- * und welche Fenster dazugehören, steht in AblaufSteuerung.js; auf dem Tablet quer steht statt dieser Ansicht AblaufTag.js.
+ * und welche Fenster dazugehören, steht in AblaufSteuerung.js; auf Tablet und Handy steht statt dieser Ansicht AblaufTag.js.
  */
 
 const TAG = 1440;
@@ -37,8 +37,8 @@ const STRICH_PX = 14; // darunter passt keine
 
 const lageDaneben = (bahn) => (bahn ? { '--bahn': bahn.bahn, '--bahnen': bahn.bahnen, '--breit': bahn.breit } : {});
 
-/** Knöpfe rechts neben der Auswahl der Ansicht. */
-export function KalenderWerkzeuge({ kalender, zustand, setze, schmal, darfPlanen }) {
+/** Knöpfe rechts neben der Auswahl der Ansicht. `schmal`: auf dem Handy, dort wechselt ein Knopf reihum den Maßstab */
+export function KalenderWerkzeuge({ kalender, zustand, setze, schmal = false, darfPlanen }) {
   const t = useTexte(kalenderTexte);
   const tAllgemein = useTexte(allgemeinTexte);
   const { mass } = zustand;
@@ -47,7 +47,9 @@ export function KalenderWerkzeuge({ kalender, zustand, setze, schmal, darfPlanen
       {darfPlanen && (!schmal || kalender.kannZurueck) && (
         <RowIconButton label={tAllgemein('rueckgaengig')} disabled={!kalender.kannZurueck} onClick={kalender.zurueck}><UndoIcon /></RowIconButton>
       )}
-      {!schmal && (
+      {schmal ? (
+        <RowIconButton label={t('massstab')} onClick={() => setze({ mass: (mass + 1) % MASSSTAEBE.length })}><SearchIcon /></RowIconButton>
+      ) : (
         <>
           <RowIconButton label={t('kleiner')} disabled={mass === 0} onClick={() => setze({ mass: mass - 1 })}><MinusIcon /></RowIconButton>
           <RowIconButton label={t('groesser')} disabled={mass === MASSSTAEBE.length - 1} onClick={() => setze({ mass: mass + 1 })}><PlusIcon /></RowIconButton>
@@ -57,7 +59,6 @@ export function KalenderWerkzeuge({ kalender, zustand, setze, schmal, darfPlanen
     </div>
   );
 }
-
 /**
  * Ein Block im Kalender. `person`: Spalte, in der er steht; `heizen`: so hoch steht darin das Vorheizen; `dehnbar`: Sein Ende
  * lässt sich ziehen; `klassen`: was gerade mit ihm geschieht
@@ -103,7 +104,6 @@ function Termin({ eintrag, von, person, bahn, farbe, hoehe, heizen, oben, ebene,
  * @param {object} props.plan
  * @param {object} props.kalender - useAblaufKalender
  * @param {number|null} props.jetzt - in den Minuten des Plans
- * @param {boolean} props.schmal - Handy
  * @param {object} props.werkzeug - siehe planTexte.js und kalenderTexte.js
  * @param {boolean} props.darfPlanen
  * @param {function(string): boolean} props.darfMerken - darf dieser Mensch Dauern in diesem Rezept festhalten?
@@ -112,7 +112,7 @@ function Termin({ eintrag, von, person, bahn, farbe, hoehe, heizen, oben, ebene,
  * @param {object} props.zustand - KALENDER_ANFANG
  * @param {function(object): void} props.setze - ändert Teile von `zustand`
  */
-export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug, darfPlanen, darfMerken, veraltet, obenBleiben, zustand, setze }) {
+export default function AblaufKalender({ plan, kalender, jetzt, werkzeug, darfPlanen, darfMerken, veraltet, obenBleiben, zustand, setze }) {
   const t = useTexte(kalenderTexte);
   const wenigBewegung = usePrefersReducedMotion();
   const stand = useAblaufStand({ plan, jetzt, werkzeug, darfPlanen });
@@ -208,9 +208,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
         </div>
       )}
       <div className="ablauf-kalender-koepfe">
-        <span className="ablauf-kalender-ecke">
-          {schmal && <RowIconButton label={t('massstab')} onClick={() => setze({ mass: (zustand.mass + 1) % MASSSTAEBE.length })}><SearchIcon /></RowIconButton>}
-        </span>
+        <span className="ablauf-kalender-ecke" />
         {(zuZweit ? [1, 2] : [0]).map((nr) => <span key={nr} className="ablauf-kalender-kopf">{nr ? t('person', { nr }) : t('zuTun')}</span>)}
         <span className="ablauf-kalender-kopf ablauf-kalender-kopf--allein">{t('laeuftAllein')}</span>
       </div>
@@ -221,7 +219,7 @@ export default function AblaufKalender({ plan, kalender, jetzt, schmal, werkzeug
             const top = Math.max(0, oben(tag * TAG));
             return (
               <div key={tag} className={`ablauf-kalender-spur${tag === 0 ? '' : ' ablauf-kalender-spur--bleibt'}`} style={{ top, height: oben(Math.min(bereich.bis, (tag + 1) * TAG)) - top }}>
-                <p className="ablauf-kalender-datum">{schmal && tag !== 0 ? werkzeug.tagMitDatum(tag) : werkzeug.tag(tag)}</p>
+                <p className="ablauf-kalender-datum">{werkzeug.tag(tag)}</p>
               </div>
             );
           })}

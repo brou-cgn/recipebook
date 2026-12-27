@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import useAbhaken from './AblaufAbhaken';
+import AblaufBlatt, { useHoehe } from './AblaufBlatt';
 import { KochmodusKnopf } from './AblaufNaechstes';
 import AblaufSchritt from './AblaufSchritt';
 import Button from './Button';
+import RowIconButton from './RowIconButton';
 import ChevronRightIcon from './icons/ChevronRightIcon';
+import CloseThinIcon from './icons/CloseThinIcon';
 import TopfIcon from './icons/TopfIcon';
 import { terminName } from '../utils/ablauf/kalenderTexte';
 import { karteMitOffenen, tagVon } from '../utils/ablauf/planAnsicht';
@@ -16,9 +19,10 @@ import tagTexte from '../i18n/texte/ablaufTag';
 import './AblaufJetzt.css';
 
 /**
- * Der Bereich neben dem Kalender auf dem Tablet (AblaufTag.js): wie spät es ist, was jetzt dran ist, was allein läuft und was danach
- * kommt. Ist im Kalender ein Schritt angetippt, steht hier alles zu ihm, auf Wunsch auch, was zum ganzen Plan zu sagen ist.
- * Aussehen in AblaufJetzt.css.
+ * Der Bereich „Jetzt“ zum Kalender (AblaufTag.js): wie spät es ist, was jetzt dran ist, was allein läuft und was danach kommt. Ist im
+ * Kalender ein Schritt angetippt, steht hier alles zu ihm, auf Wunsch auch, was zum ganzen Plan zu sagen ist. Quer steht er neben dem
+ * Kalender, auf dem Tablet hochkant darunter. Auf dem Handy ist er ein Blatt am unteren Rand (AblaufBlatt.js): Uhr und was dran ist
+ * stehen immer da, der Rest kommt mit dem Hochziehen. Aussehen in AblaufJetzt.css.
  */
 
 const DANACH_HOECHSTENS = 4;
@@ -37,36 +41,67 @@ function ausblickText(blick, jetzt, { t, worte }) {
   }
 }
 
-/** Der Schritt, an dem jemand gerade ist, in der vollen Farbe seines Gangs; was erst noch kommt, heller */
-function Dran({ platz: { person, laeuft, schritt }, jetzt, farbe, worte, onErledigt, onKochmodus }) {
+/** Der Schritt, an dem jemand gerade ist, in der vollen Farbe seines Gangs; was erst noch kommt, heller. `flach`: in zwei Zeilen, wo in der Höhe wenig Platz ist */
+function Dran({ platz: { person, laeuft, schritt }, jetzt, farbe, flach, worte, onErledigt, onKochmodus }) {
   const t = useTexte(tagTexte);
   const { t: tPlan, uhr, dauer, titelVon } = worte;
   const { titel, details, hinweise } = schrittText(schritt, worte);
   const mitEnde = ['arbeit', 'ereignis'].includes(schritt.art);
   const mitTopf = Boolean(onKochmodus && titelVon(schritt.gericht));
+  const wer = person === null ? null : tPlan('platz', { nr: person + 1 });
+  const wann = !laeuft ? tPlan('abZeit', { zeit: uhr(schritt.von) }) : mitEnde ? t('noch', { dauer: dauer(schritt.bis - jetzt) }) : tPlan('jetztKurz');
+  const huelle = { className: `ablauf-dran${laeuft ? ' ablauf-dran--laeuft' : ''}${flach ? ' ablauf-dran--flach' : ''}`, style: { '--farbe': farbe }, role: 'group', 'aria-label': wer ?? titel };
+  const hinweisZeilen = hinweise.map((hinweis) => <p key={hinweis} className="ablauf-dran-hinweis">{hinweis}</p>);
+  const knoepfe = (
+    <span className="ablauf-dran-knoepfe">
+      {mitTopf && (
+        <Button className="ablauf-dran-topf" icon={<TopfIcon />} title={tPlan('kochmodus')} aria-label={tPlan('kochmodusWas', { schritt: titel })} onClick={() => onKochmodus(schritt)} />
+      )}
+      {onErledigt && <Button className="ablauf-dran-erledigt" aria-label={tPlan('erledigtWas', { schritt: titel })} onClick={() => onErledigt(schritt)}>{tPlan('erledigt')}</Button>}
+    </span>
+  );
+  if (flach) {
+    return (
+      <div {...huelle}>
+        <div className="ablauf-dran-worte">
+          <p className="ablauf-dran-name">{titel}</p>
+          <p className="ablauf-dran-details">{[wer, <strong key="wann" className="ablauf-dran-noch">{wann}</strong>, ...details].filter(Boolean).flatMap((teil, i) => (i === 0 ? [teil] : [' · ', teil]))}</p>
+          {hinweisZeilen}
+        </div>
+        {knoepfe}
+      </div>
+    );
+  }
   return (
-    <div className={`ablauf-dran${laeuft ? ' ablauf-dran--laeuft' : ''}`} style={{ '--farbe': farbe }} role="group" aria-label={person === null ? titel : tPlan('platz', { nr: person + 1 })}>
+    <div {...huelle}>
       <p className="ablauf-dran-kopf">
-        <span className="ablauf-dran-wer">{person === null ? laeuft && mitEnde && t('bis', { zeit: uhr(schritt.bis) }) : tPlan('platz', { nr: person + 1 })}</span>
-        <strong className="ablauf-dran-noch">{!laeuft ? tPlan('abZeit', { zeit: uhr(schritt.von) }) : mitEnde ? t('noch', { dauer: dauer(schritt.bis - jetzt) }) : tPlan('jetztKurz')}</strong>
+        <span className="ablauf-dran-wer">{wer ?? (laeuft && mitEnde && t('bis', { zeit: uhr(schritt.bis) }))}</span>
+        <strong className="ablauf-dran-noch">{wann}</strong>
       </p>
       <p className="ablauf-dran-name">{titel}</p>
-      {hinweise.map((hinweis) => <p key={hinweis} className="ablauf-dran-hinweis">{hinweis}</p>)}
+      {hinweisZeilen}
       <div className="ablauf-dran-fuss">
         <span className="ablauf-dran-details">{details.join(' · ')}</span>
-        <span className="ablauf-dran-knoepfe">
-          {mitTopf && (
-            <Button className="ablauf-dran-topf" icon={<TopfIcon />} title={tPlan('kochmodus')} aria-label={tPlan('kochmodusWas', { schritt: titel })} onClick={() => onKochmodus(schritt)} />
-          )}
-          {onErledigt && <Button className="ablauf-dran-erledigt" aria-label={tPlan('erledigtWas', { schritt: titel })} onClick={() => onErledigt(schritt)}>{tPlan('erledigt')}</Button>}
-        </span>
+        {knoepfe}
       </div>
     </div>
   );
 }
 
-/** Alles zu einem Eintrag des Kalenders. Ein Tipp auf einen Wert öffnet das Fenster, in dem er sich ändern lässt. */
-function Einzelheiten({ eintrag, schritte, person, minuten, aenderbar, laeuft, worte, onAendern, onKochmodus }) {
+function EinzelName({ eintrag, worte }) {
+  return (
+    <>
+      <h3 className="ablauf-einzeln-name">{terminName(eintrag, worte)}</h3>
+      {worte.titelVon(eintrag.gericht) && <p className="ablauf-einzeln-gericht">{worte.titelVon(eintrag.gericht)}</p>}
+    </>
+  );
+}
+
+/**
+ * Alles zu einem Eintrag des Kalenders. Ein Tipp auf einen Wert öffnet das Fenster, in dem er sich ändern lässt. `kopf`: sein Name,
+ * wenn er nicht schon darüber steht. Auf dem Handy stehen die Werte nebeneinander, der Tag nur im Fenster und oben in der Woche.
+ */
+function Einzelheiten({ kopf = null, eintrag, schritte, person, minuten, aenderbar, laeuft, klein, worte, onAendern, onKochmodus }) {
   const t = useTexte(tagTexte);
   const tKalender = useTexte(kalenderTexte);
   const tDauer = useTexte(dauerTexte);
@@ -78,18 +113,19 @@ function Einzelheiten({ eintrag, schritte, person, minuten, aenderbar, laeuft, w
   const werte = [
     { name: tKalender('beginn'), wert: zeit(von), fest: laeuft },
     { name: tDauer('dauer'), wert: dauer(minuten ?? bis - von) },
-    { name: tKalender('tag'), wert: tag(tagVon(von)), fest: laeuft },
+    !klein && { name: tKalender('tag'), wert: tag(tagVon(von)), fest: laeuft },
     person !== null && { name: t('wer'), wert: tKalender('person', { nr: person + 1 }), fest: laeuft },
   ].filter(Boolean);
   return (
-    <>
-      <h3 className="ablauf-einzeln-name">{terminName(eintrag, worte)}</h3>
-      {titelVon(gericht) && <p className="ablauf-einzeln-gericht">{titelVon(gericht)}</p>}
-      {!['schritt', 'ereignis'].includes(art) && <p className="ablauf-einzeln-text">{tKalender('gehoertZu', { schritt: kurz(abschnitt) })}</p>}
-      {eigener?.[1].details.length > 0 && <p className="ablauf-einzeln-text">{eigener[1].details.join(' · ')}</p>}
-      {texte.flatMap(([, { hinweise }]) => hinweise).map((hinweis) => <p key={hinweis} className="ablauf-einzeln-text ablauf-einzeln-text--wichtig">{hinweis}</p>)}
-      {zeile.puffer > 0 && <p className="ablauf-einzeln-text">{tKalender('reserve', { dauer: dauer(zeile.puffer) })}</p>}
-      <dl className="ablauf-einzeln-werte">
+    <div className="ablauf-einzeln">
+      <div className="ablauf-einzeln-worte">
+        {kopf}
+        {!['schritt', 'ereignis'].includes(art) && <p className="ablauf-einzeln-text">{tKalender('gehoertZu', { schritt: kurz(abschnitt) })}</p>}
+        {eigener?.[1].details.length > 0 && <p className="ablauf-einzeln-text">{eigener[1].details.join(' · ')}</p>}
+        {texte.flatMap(([, { hinweise }]) => hinweise).map((hinweis) => <p key={hinweis} className="ablauf-einzeln-text ablauf-einzeln-text--wichtig">{hinweis}</p>)}
+        {zeile.puffer > 0 && <p className="ablauf-einzeln-text">{tKalender('reserve', { dauer: dauer(zeile.puffer) })}</p>}
+      </div>
+      <dl className={`ablauf-einzeln-werte${klein ? ' ablauf-einzeln-werte--klein' : ''}`}>
         {werte.map(({ name, wert, fest }) => (
           <div key={name} className="ablauf-einzeln-wert">
             <dt>{name}</dt>
@@ -98,12 +134,53 @@ function Einzelheiten({ eintrag, schritte, person, minuten, aenderbar, laeuft, w
         ))}
       </dl>
       {eigener && <KochmodusKnopf schritt={eigener[0]} werkzeug={worte} onKochmodus={onKochmodus} />}
-    </>
+    </div>
+  );
+}
+
+/**
+ * Worin der Bereich steht: auf dem Handy im Blatt mit `kopf` und `mehr`, sonst mit `text` in einer Fläche neben oder unter dem Kalender.
+ * `zurueck`, `onZu`: gibt es bei Einzelheiten und Hinweisen, dort steht `text` auch im Blatt.
+ */
+function Rahmen({ lage, name, zurueck = null, onZu = null, kopf, text, mehr = null, offen, onOffen, onHoehe, meldung }) {
+  const t = useTexte(tagTexte);
+  const flaecheRef = useRef(null);
+  useHoehe(flaecheRef, onHoehe);
+  if (lage === 'blatt') {
+    return (
+      <AblaufBlatt
+        name={name}
+        kopf={onZu ? (
+          <div className="ablauf-blatt-titel">
+            <div className="ablauf-blatt-worte">{kopf}</div>
+            <RowIconButton label={t('zurueck')} onClick={onZu}><CloseThinIcon /></RowIconButton>
+          </div>
+        ) : kopf}
+        text={onZu ? text : null}
+        mehr={mehr}
+        offen={offen}
+        onOffen={onOffen}
+        onZu={onZu}
+        zuName={t('zurueck')}
+        onHoehe={onHoehe}
+      >
+        {meldung}
+      </AblaufBlatt>
+    );
+  }
+  return (
+    <aside ref={flaecheRef} className={`ablauf-jetzt${lage === 'unten' ? ' ablauf-jetzt--unten' : ''}`} aria-label={name}>
+      {zurueck}
+      {text}
+      {meldung}
+    </aside>
   );
 }
 
 /**
  * @param {object} props
+ * @param {('neben'|'unten'|'blatt')} props.lage - zum Kalender
+ * @param {boolean} props.klein - Handy: alles knapper, ohne „Alle Schritte“, das steht dort im Kopf
  * @param {object} props.plan
  * @param {object} props.stand - useAblaufStand
  * @param {number|null} props.jetzt - in den Minuten des Plans
@@ -111,6 +188,7 @@ function Einzelheiten({ eintrag, schritte, person, minuten, aenderbar, laeuft, w
  * @param {number|null} props.heute - Tag wie in tagVon
  * @param {object} props.haken - useAblaufHaken
  * @param {boolean} props.darfHaken
+ * @param {function(): void} props.onHaken - gerade abgehakt
  * @param {object|null} props.auswahl - angetippter Eintrag
  * @param {Array<object>} props.schritte - was zu ihm gehört
  * @param {number|null} props.minuten - seine Dauer, wo sie sich ändern lässt
@@ -118,14 +196,18 @@ function Einzelheiten({ eintrag, schritte, person, minuten, aenderbar, laeuft, w
  * @param {function(): void} props.onAendern
  * @param {function(): void} props.onZurueck
  * @param {React.ReactNode} props.zeiten - Uhrzeiten der Gänge
+ * @param {React.ReactNode} props.einstellungen - wer kocht und was am Vortag liegt, wo dafür im Kopf kein Platz ist
+ * @param {boolean} props.offen - aufgeklappt? Nur im Blatt
+ * @param {function(boolean): void} props.onOffen
+ * @param {function(number): void} props.onHoehe - so hoch steht der Bereich unter dem Kalender
  * @param {{anzahl: number, inhalt: React.ReactNode}} props.hinweise - zum ganzen Plan
  * @param {function(?string): string} props.gangFarbe
  * @param {function(): void} props.onAlleSchritte
  * @param {function(object): void} [props.onKochmodus]
  */
 export default function AblaufJetzt({
-  plan, stand, jetzt, uhrzeit, heute, haken, darfHaken, auswahl, schritte, minuten, aenderbar, onAendern, onZurueck,
-  zeiten, hinweise, gangFarbe, onAlleSchritte, onKochmodus = null,
+  lage, klein, plan, stand, jetzt, uhrzeit, heute, haken, darfHaken, onHaken, auswahl, schritte, minuten, aenderbar, onAendern, onZurueck,
+  zeiten, einstellungen = null, offen, onOffen, onHoehe, hinweise, gangFarbe, onAlleSchritte, onKochmodus = null,
 }) {
   const t = useTexte(tagTexte);
   const tKalender = useTexte(kalenderTexte);
@@ -138,9 +220,10 @@ export default function AblaufJetzt({
   const griffe = nebenbei.filter(({ art }) => art === 'jetzt');
   const laufend = nebenbei.filter(({ art }) => art === 'laeuft');
   const { erledige, meldung } = useAbhaken({ haken, schritte: [...plaetze, ...griffe].map(({ schritt }) => schritt).concat(offene), werkzeug: worte });
-  const onErledigt = darfHaken ? erledige : null;
+  const onErledigt = darfHaken ? (schritt) => { if (erledige(schritt)) onHaken?.(); } : null;
 
-  const jemandDran = plaetze.some(({ laeuft }) => laeuft) || griffe.length > 0;
+  const jemandArbeitet = plaetze.some(({ laeuft }) => laeuft);
+  const jemandDran = jemandArbeitet || griffe.length > 0;
   const andererTag = plaetze.length > 0 && !jemandDran && tagVon(plaetze[0].schritt.von) !== heute;
   // Danach kommt, was noch nicht dasteht: die nächsten Schritte und ein Griff, der bald fällig ist
   const kennungen = (liste) => liste.map(({ schluessel, kennung }) => schluessel ?? kennung);
@@ -168,54 +251,78 @@ export default function AblaufJetzt({
       {uhrzeit === null ? tKalender('jetzt') : t('jetztUm', { zeit: uhrzeit })}
     </button>
   );
+  const rahmen = { lage, offen, onOffen, onHoehe, meldung };
   if (auswahl) {
+    const name = <EinzelName eintrag={auswahl} worte={worte} />;
+    const imBlatt = lage === 'blatt';
     return (
-      <aside className="ablauf-jetzt" aria-label={terminName(auswahl, worte)}>
-        {zurueck(onZurueck)}
-        <Einzelheiten
-          key={auswahl.id}
-          eintrag={auswahl}
-          schritte={schritte}
-          person={zuZweit && auswahl.haende && !auswahl.beide ? personen.get(auswahl.id) : null}
-          minuten={minuten}
-          aenderbar={aenderbar}
-          laeuft={uhrLaeuft && auswahl.von < jetzt}
-          worte={worte}
-          onAendern={onAendern}
-          onKochmodus={onKochmodus}
-        />
-        {meldung}
-      </aside>
+      <Rahmen
+        {...rahmen}
+        name={terminName(auswahl, worte)}
+        zurueck={zurueck(onZurueck)}
+        onZu={onZurueck}
+        kopf={name}
+        text={(
+          <Einzelheiten
+            key={auswahl.id}
+            kopf={imBlatt ? null : name}
+            eintrag={auswahl}
+            schritte={schritte}
+            person={zuZweit && auswahl.haende && !auswahl.beide ? personen.get(auswahl.id) : null}
+            minuten={minuten}
+            aenderbar={aenderbar}
+            laeuft={uhrLaeuft && auswahl.von < jetzt}
+            klein={klein}
+            worte={worte}
+            onAendern={onAendern}
+            onKochmodus={onKochmodus}
+          />
+        )}
+      />
     );
   }
   if (mitHinweisen) {
+    const name = <h3 className="ablauf-einzeln-name">{t('zumPlan')}</h3>;
+    const zu = () => setMitHinweisen(false);
     return (
-      <aside className="ablauf-jetzt" aria-label={t('zumPlan')}>
-        {zurueck(() => setMitHinweisen(false))}
-        <h3 className="ablauf-einzeln-name">{t('zumPlan')}</h3>
-        {hinweise.inhalt}
-      </aside>
+      <Rahmen
+        {...rahmen}
+        name={t('zumPlan')}
+        zurueck={zurueck(zu)}
+        onZu={zu}
+        kopf={name}
+        text={<div className="ablauf-jetzt-hinweise">{lage !== 'blatt' && name}{hinweise.inhalt}</div>}
+      />
     );
   }
-  return (
-    <aside className="ablauf-jetzt" aria-label={tKalender('jetzt')}>
-      {uhrzeit !== null && <p className="ablauf-jetzt-uhr">{uhrzeit}</p>}
-      {jetzt !== null && <p className="ablauf-jetzt-ausblick">{ausblickText(ausblick(plan, eintraege, jetzt), jetzt, { t, worte })}</p>}
 
+  // Im Blatt steht zugeklappt nur, was jetzt dran ist, oder was als Erstes kommt: Je flacher es ist, desto mehr sieht man vom Tag
+  const beginne = plaetze.map(({ schritt }) => schritt.von);
+  const spaeter = lage === 'blatt' ? plaetze.filter(({ laeuft, schritt }) => (jemandArbeitet ? !laeuft : schritt.von > Math.min(...beginne))) : [];
+  const karte = (platz) => (
+    <Dran
+      key={platz.person ?? 'alle'}
+      platz={platz}
+      jetzt={jetzt}
+      farbe={platz.schritt.art === 'ereignis' ? 'var(--color-ablauf-ereignis)' : gangFarbe(platz.schritt.gang ?? plan.rezepte[platz.schritt.gericht]?.gang)}
+      flach={lage !== 'neben'}
+      worte={worte}
+      onErledigt={onErledigt}
+      onKochmodus={onKochmodus}
+    />
+  );
+  const zeitUndDran = (
+    <>
+      {jetzt !== null && (
+        <div className="ablauf-jetzt-kopf">
+          {uhrzeit !== null && <p className="ablauf-jetzt-uhr">{uhrzeit}</p>}
+          <p className="ablauf-jetzt-ausblick">{ausblickText(ausblick(plan, eintraege, jetzt), jetzt, { t, worte })}</p>
+        </div>
+      )}
       {plaetze.length > 0 && (
         <>
-          <h3 className="ablauf-jetzt-titel">{jemandDran ? t('jetztDran') : [tPlan('alsNaechstes'), andererTag && worte.tag(tagVon(plaetze[0].schritt.von))].filter(Boolean).join(': ')}</h3>
-          {plaetze.map((platz) => (
-            <Dran
-              key={platz.person ?? 'alle'}
-              platz={platz}
-              jetzt={jetzt}
-              farbe={platz.schritt.art === 'ereignis' ? 'var(--color-ablauf-ereignis)' : gangFarbe(platz.schritt.gang ?? plan.rezepte[platz.schritt.gericht]?.gang)}
-              worte={worte}
-              onErledigt={onErledigt}
-              onKochmodus={onKochmodus}
-            />
-          ))}
+          <h3 className="ablauf-jetzt-titel ablauf-jetzt-titel--dran">{jemandDran ? t('jetztDran') : [tPlan('alsNaechstes'), andererTag && worte.tag(tagVon(plaetze[0].schritt.von))].filter(Boolean).join(': ')}</h3>
+          {plaetze.filter((platz) => !spaeter.includes(platz)).map(karte)}
         </>
       )}
       {griffe.length > 0 && (
@@ -233,18 +340,22 @@ export default function AblaufJetzt({
           ))}
         </ol>
       )}
-      {offene.length > 0 && (
-        <>
-          <h3 className="ablauf-jetzt-titel">{tPlan('davorOffen')}</h3>
-          <ol className="ablauf-schritte ablauf-jetzt-schritte">
-            {offene.slice(-OFFENE_HOECHSTENS).map((schritt) => (
-              <AblaufSchritt key={schritt.kennung} schritt={schritt} werkzeug={worte} haken={{ an: false, onSchalte: () => onErledigt(schritt) }} onKochmodus={onKochmodus} />
-            ))}
-          </ol>
-        </>
-      )}
+    </>
+  );
+  const davorOffen = offene.length > 0 && (
+    <div>
+      <h3 className="ablauf-jetzt-titel">{tPlan('davorOffen')}</h3>
+      <ol className="ablauf-schritte ablauf-jetzt-schritte">
+        {offene.slice(-OFFENE_HOECHSTENS).map((schritt) => (
+          <AblaufSchritt key={schritt.kennung} schritt={schritt} werkzeug={worte} haken={{ an: false, onSchalte: () => onErledigt(schritt) }} onKochmodus={onKochmodus} />
+        ))}
+      </ol>
+    </div>
+  );
+  const laeuftUndFolgt = (
+    <>
       {(laeuftAllein.length > 0 || jemandDran) && (
-        <>
+        <div>
           <h3 className="ablauf-jetzt-titel">{tKalender('laeuftAllein')}</h3>
           {laeuftAllein.length === 0 && <p className="ablauf-jetzt-nichts">{t('geradeNichts')}</p>}
           <ul className="ablauf-jetzt-liste ablauf-jetzt-liste--laeuft">
@@ -255,10 +366,10 @@ export default function AblaufJetzt({
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
       {folgt.length > 0 && (
-        <>
+        <div>
           <h3 className="ablauf-jetzt-titel">{[t('danach'), folgtTag].filter(Boolean).join(': ')}</h3>
           <ol className="ablauf-jetzt-liste">
             {folgt.map(({ id, um, name, person }) => (
@@ -269,17 +380,43 @@ export default function AblaufJetzt({
               </li>
             ))}
           </ol>
+        </div>
+      )}
+    </>
+  );
+  const unten = (
+    <div className="ablauf-jetzt-unten">
+      <h3 className="ablauf-jetzt-titel">{t(heute === 0 ? 'heuteAmTisch' : heute === -1 ? 'morgenAmTisch' : 'amTisch')}</h3>
+      {zeiten}
+      {einstellungen}
+      <div className="ablauf-jetzt-mehr">
+        {!klein && <Button variant="ghost" onClick={onAlleSchritte}>{t('alleSchritte')}</Button>}
+        {hinweise.anzahl > 0 && <Button variant="ghost" onClick={() => setMitHinweisen(true)}>{t('hinweise', { anzahl: hinweise.anzahl })}</Button>}
+      </div>
+    </div>
+  );
+  return (
+    <Rahmen
+      {...rahmen}
+      name={tKalender('jetzt')}
+      kopf={zeitUndDran}
+      mehr={(
+        <>
+          {spaeter.length > 0 && <div><h3 className="ablauf-jetzt-titel">{tPlan('alsNaechstes')}</h3>{spaeter.map(karte)}</div>}
+          {davorOffen}
+          {laeuftUndFolgt}
+          {unten}
         </>
       )}
-      <div className="ablauf-jetzt-unten">
-        <h3 className="ablauf-jetzt-titel">{t(heute === 0 ? 'heuteAmTisch' : heute === -1 ? 'morgenAmTisch' : 'amTisch')}</h3>
-        {zeiten}
-        <div className="ablauf-jetzt-mehr">
-          <Button variant="ghost" onClick={onAlleSchritte}>{t('alleSchritte')}</Button>
-          {hinweise.anzahl > 0 && <Button variant="ghost" onClick={() => setMitHinweisen(true)}>{t('hinweise', { anzahl: hinweise.anzahl })}</Button>}
-        </div>
-      </div>
-      {meldung}
-    </aside>
+      text={lage === 'unten' ? (
+        <>
+          <div className="ablauf-jetzt-spalten">
+            <div>{zeitUndDran}{davorOffen}</div>
+            <div>{laeuftUndFolgt}</div>
+          </div>
+          {unten}
+        </>
+      ) : <>{zeitUndDran}{davorOffen}{laeuftUndFolgt}{unten}</>}
+    />
   );
 }

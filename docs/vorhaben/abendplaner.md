@@ -36,7 +36,8 @@ PR #3955 gemergt; nach Heiligabend, Paket D (Plan selbst steuern), PR 1: Dauer �
 Paket D, PR 2: eigene Aufgaben „vor“ und „nach“, freie Zeiten zum Antippen: PR #3957 gemergt;
 Paket D, PR 3: Dauer im Kalender am unteren Rand ziehen: PR #3958 gemergt;
 Paket E, Kalender auf dem Tablet quer: PR #3959 gemergt;
-Paket F, Mise en Place in jedem Ablauf: Branch claude/laughing-albattani-y3xvrm, noch kein PR).
+Paket F, Mise en Place in jedem Ablauf: PR #3961 gemergt;
+Paket E, PR 2: derselbe Kalender auf dem iPhone und dem Tablet hochkant: PR #3962 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1529,14 +1530,16 @@ sehen davon nichts, außer der neuen Uhrzeit eines Gangs.
 5. **Sehr kurze Schritte mit dem Finger:** Blöcke unter acht Minuten (im Maßstab beim Öffnen) haben auf Handy und iPad keinen Griff, sonst ließen sie sich nicht mehr verschieben. Im
    größten Maßstab geht es ab fünf Minuten, sonst über Antippen.
 
-## Nach Heiligabend, Paket E: Kalender auf dem Tablet quer (gehört zu Paket 10, PR 6)
+## Nach Heiligabend, Paket E: Kalender auf Tablet und Handy (gehört zu Paket 10, PR 6)
 
 **Ziel:** Auf dem iPad quer in der Küche mit einem Blick sehen, wie spät es ist, wer gerade was macht und wie der Tag weitergeht.
 
 **Anlass:** Der Kalender war auf dem Tablet derselbe wie am Rechner: beide Tage untereinander, alle Schritte als gleich breite Blöcke, keine große Uhrzeit. Der Eigentümer hat am 27.12.2026 aus
 drei Entwürfen Variante B gewählt („Setze Variante B um“).
 
-**Grenzen:** Handy, Rechner und Tablet hochkant behalten den bisherigen Kalender. Plan, Haken und Rechnung ändern sich nicht, `PLAN_VERSION` und `REGEL_STAND` bleiben.
+**Zweiter Auftrag** (Eigentümer, 27.12.2026): „Baue eine vergleichbare Version für das IPhone“, „Und Tablet Hochformat“.
+
+**Grenzen:** Der Rechner behält den bisherigen Kalender. Plan, Haken und Rechnung ändern sich nicht, `PLAN_VERSION` und `REGEL_STAND` bleiben.
 
 ### Entschieden (Paket E)
 
@@ -1548,7 +1551,12 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
 
 | Thema | Umsetzung |
 |---|---|
-| Wann | Nur auf einem Tablet quer (`useTabletOrientation`), und nur im Kalender. Der Ablauf öffnet weiter mit „Als Nächstes“. |
+| Wann | Auf Tablet und Handy (`useAblaufFormat`), und nur im Kalender. Der Ablauf öffnet weiter mit „Als Nächstes“. |
+| Tablet hochkant | „Jetzt“ steht fest unter dem Tag, links wer dran ist, rechts was allein läuft und danach kommt. Unter 1000 Punkten Breite hat die Woche eine eigene Zeile. |
+| iPhone | „Jetzt“ ist ein Blatt am unteren Rand. Zugeklappt zeigt es Uhr, wer gerade dran ist und fällige Griffe, hochgezogen (oder Tipp auf den Griff) den Rest samt „Allein“/„Zu zweit“ und Vortag. Einzelheiten zu einem Schritt stehen auch im Blatt, nach unten gezogen sind sie weg. |
+| Kopf auf dem iPhone | Pfeil zurück zu „Als Nächstes“, ein Knopf für den Maßstab reihum, „+“ für eine Aufgabe, Rückgängig nur, wenn es etwas gibt. |
+| iPhone quer | Wie Tablet quer, kleiner. |
+| Schmales Fenster am Rechner | Bis 768 Punkte Breite dieselbe Ansicht wie auf dem iPhone. |
 | Zurück zu „Als Nächstes“ | Der Entwurf hat keinen Umschalter. Im Bereich „Jetzt“ steht unten „Alle Schritte“. |
 | Hinweise zum Plan | Stehen hinter „2 Hinweise“ daneben. Nur was vor dem Kochen zählt (rechnet noch, passt nicht mehr, zu spät), steht über dem Tag. |
 | Welche Tage | Die Woche des Essens, wählen lassen sich nur Tage, an denen geplant werden kann. Ist das Essen am Montag, beginnt die Leiste mit dem Sonntag davor. |
@@ -1559,6 +1567,7 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket E | Tagesleiste, ein Tag groß mit Blöcken für Handarbeit und schmalen Balken für alles, was allein läuft, Zeile „Über Nacht“, Bereich „Jetzt“ mit Uhr, Karte je Person und Einzelheiten zum angetippten Schritt (`AblaufTag.js`, `AblaufJetzt.js`, `tagesansicht.js`); Texte de/en/fr | PR #3959 gemergt 27.12.2026 (Merge ce3ccad), Deploy-Lauf 2322 erfolgreich |
+| Paket E, PR 2 | Dieselbe Ansicht auf iPhone (hochkant und quer) und Tablet hochkant: Blatt (`AblaufBlatt.js`), `lage` in `AblaufJetzt.js`, `format` in `AblaufTag.js` | PR #3962 (offen, Branch claude/awesome-archimedes-a1x3j7, Commit ddae01c) |
 
 ### Umsetzungsnotiz Paket E (27.12.2026)
 
@@ -1573,11 +1582,24 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
   1194 × 834, 1080 × 700 und 1024 × 768, hell und dunkel, dazu französisch. Neu in `scripts/screenshots/capture.js`: Varianten `tablet-hell` und `tablet-dunkel`, Bildschirme `menue-ablauf-tag`,
   `-tag-schritt` und `-tag-vortag`. Ein echtes iPad ist nicht geprüft.
 
+**PR 2 (27.12.2026), iPhone und Tablet hochkant:**
+
+- **Ein Aufbau, vier Formate:** `useAblaufFormat` sagt `quer`, `hoch`, `handy` oder `handy-quer`, am Rechner null. Maße, die Skript und CSS brauchen, stehen nur in `AblaufTag.js` und kommen als Variablen ins CSS.
+- **Das Blatt** (`AblaufBlatt.js`) hängt am Finger, lässt sich mitten im Gleiten fassen, und beim Loslassen entscheidet, wohin der Schwung es getragen hätte. Zugeklappt ist der verdeckte Teil für Tastatur und
+  Screenreader nicht erreichbar (`inert`). Der Tag behält seine Größe, wenn man es hochzieht.
+- **Der alte Kalender** hat keine Handy-Ansicht mehr (`schmal`). Damit geht am Handy auch das Ziehen über die Nacht hinweg nicht mehr, der Weg dorthin ist „Tag“ im Fenster des Schritts.
+- **Zwei Meldungen übereinander:** Wer kurz nach dem Ziehen etwas abhakte, sah „… ist erledigt“ nicht, weil die ältere Meldung darüberlag, auch auf dem Tablet quer. Jetzt steht nur die neuere da.
+- **Geprüft:** `AblaufBlatt.test.js`, `AblaufTag.test.js`, `useTabletOrientation.test.js`; in Chromium mit echten Berührungen (390 × 763): Blatt ziehen, wischen, antippen, Einzelheiten wegziehen, Schritt halten und
+  ziehen, Rückgängig, scrollen, „Erledigt“. Bilder von 320 × 568 bis 430 × 800, 844 × 390, 667 × 375 und 744 × 1133 bis 1024 × 1366, hell und dunkel, dazu französisch. Neu in `scripts/screenshots/capture.js`:
+  Varianten `tablet-hoch-hell` und `-dunkel`, Bildschirm `menue-ablauf-tag-blatt`; `menue-ablauf-tag…` läuft jetzt auch auf dem Handy, `…-kalender…` nur noch am Rechner. Echte Geräte sind nicht geprüft.
+
 ### Offen (Paket E)
 
-1. **Abnahme auf dem echten iPad:** Safari zeichnet und scrollt anders als Chromium, vor allem Ziehen und Wischen auf den schmalen Balken gehören dort geprüft.
+1. **Abnahme auf echtem iPad und iPhone:** Safari zeichnet und scrollt anders als Chromium, vor allem Ziehen und Wischen auf den schmalen Balken und das Blatt gehören dort geprüft.
 2. **Kleine iPads:** Bei 834 Punkten Höhe und zwei Personen passt „Danach“ oft erst nach dem Scrollen in den Bereich daneben. Uhrzeiten der Gänge und „Alle Schritte“ bleiben immer sichtbar.
 3. **Lange Balken:** Hat etwas vor dem sichtbaren Ausschnitt begonnen, steht sein Name weiter oben. Neben dem Kalender steht es unter „Läuft allein“.
+4. **iPhone zu zweit:** Eine Person hat rund 100 Punkte Breite, lange Namen enden mit „…“. Ganz stehen sie im Blatt, nach einem Tipp.
+5. **Kleine iPhones:** Bei 375 × 553 (iPhone SE im Safari) bleiben mit Karte und fälligem Griff gut 120 Punkte vom Tag. Ohne die Leiste von Safari (App auf dem Home-Bildschirm) ist es mehr.
 
 ## Nach Heiligabend, Paket F: Mise en Place (gehört zu Paket 10, PR 6)
 
@@ -1606,7 +1628,7 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket F | `mise.js`, Bezug `kochbeginn`, Vorlage und Ziel „Kochbeginn“ im Aufgabenfenster; Texte de/en/fr | Branch claude/laughing-albattani-y3xvrm, noch kein PR |
+| Paket F | `mise.js`, Bezug `kochbeginn`, Vorlage und Ziel „Kochbeginn“ im Aufgabenfenster; Texte de/en/fr | PR #3961 gemergt 27.12.2026 (Merge 82f7c05), Deploy-Lauf 2324 erfolgreich |
 
 ### Umsetzungsnotiz Paket F (27.12.2026)
 

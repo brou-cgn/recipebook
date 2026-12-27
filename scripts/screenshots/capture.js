@@ -36,9 +36,11 @@ const VARIANTS = [
   { name: 'desktop-dunkel', context: { ...BROWSER, viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 }, dark: true },
   { name: 'handy-hell', context: { ...devices['iPhone 13'], ...BROWSER }, dark: false },
   { name: 'handy-dunkel', context: { ...devices['iPhone 13'], ...BROWSER }, dark: true },
-  // iPad quer: nur für Bildschirme, die es in `variants` nennen, sonst dauerte ein voller Lauf um die Hälfte länger
+  // iPad quer und hochkant: nur für Bildschirme, die es in `variants` nennen, sonst dauerte ein voller Lauf doppelt so lange
   { name: 'tablet-hell', context: { ...devices['iPad Pro 11 landscape'], ...BROWSER }, dark: false, nurGenannt: true },
   { name: 'tablet-dunkel', context: { ...devices['iPad Pro 11 landscape'], ...BROWSER }, dark: true, nurGenannt: true },
+  { name: 'tablet-hoch-hell', context: { ...devices['iPad Pro 11'], ...BROWSER }, dark: false, nurGenannt: true },
+  { name: 'tablet-hoch-dunkel', context: { ...devices['iPad Pro 11'], ...BROWSER }, dark: true, nurGenannt: true },
 ];
 const passtZu = (screen, variant) => (screen.variants ? screen.variants.includes(variant.name) : !variant.nurGenannt);
 
@@ -1558,6 +1560,7 @@ const SCREENS = [
   ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-mise', 'menue-ablauf-mise-kalender', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-kalender-dauer', 'menue-ablauf-aufgabe', 'menue-ablauf-aufgabe-freie-zeiten', 'menue-ablauf-aufgabe-dabei'].map((name) => ({
     name,
     ...(name === 'menue-ablauf-kochmodus' ? { variants: ['handy-hell', 'handy-dunkel'] } : {}), // am Rechner gibt es keinen Kochmodus
+    ...(name.includes('kalender') ? { variants: ['desktop-hell', 'desktop-dunkel'] } : {}), // Handy und Tablet: menue-ablauf-tag
     run: async (page, shot) => {
       const uid = await accountUid();
       try {
@@ -1674,11 +1677,11 @@ const SCREENS = [
       }
     },
   })),
-  // Derselbe Kalender auf dem Tablet quer (AblaufTag.js), zu zweit: am Tag des Essens mitten in der Arbeit, mit einem angetippten Schritt,
-  // in der Mise en Place und am Abend davor mit dem, was über Nacht steht.
-  ...['menue-ablauf-tag', 'menue-ablauf-tag-schritt', 'menue-ablauf-tag-mise', 'menue-ablauf-tag-vortag'].map((name) => ({
+  // Derselbe Kalender auf Tablet und Handy (AblaufTag.js), zu zweit: am Tag des Essens mitten in der Arbeit, mit einem angetippten Schritt,
+  // in der Mise en Place und am Abend davor mit dem, was über Nacht steht; auf dem Handy auch mit hochgezogenem Blatt.
+  ...['menue-ablauf-tag', 'menue-ablauf-tag-blatt', 'menue-ablauf-tag-schritt', 'menue-ablauf-tag-mise', 'menue-ablauf-tag-vortag'].map((name) => ({
     name,
-    variants: ['tablet-hell', 'tablet-dunkel'],
+    variants: ['handy-hell', 'handy-dunkel', ...(name.endsWith('blatt') ? [] : ['tablet-hell', 'tablet-dunkel', 'tablet-hoch-hell', 'tablet-hoch-dunkel'])],
     run: async (page, shot) => {
       const uid = await accountUid();
       const amVortag = name.endsWith('vortag');
@@ -1722,6 +1725,8 @@ const SCREENS = [
         await page.getByRole('button', { name: 'Ablauf ansehen' }).click();
         await page.getByRole('radio', { name: 'Kalender' }).click();
         await page.locator('.ablauf-tag-jetzt').waitFor();
+        await page.getByRole('button', { name: 'Verstanden' }).click(); // der Hinweis zum Ziehen läge auf dem Handy über dem halben Tag
+        if (name.endsWith('blatt')) await page.getByRole('button', { name: 'Mehr zeigen' }).click();
         if (name.endsWith('schritt')) {
           await page.locator('.ablauf-balken:not(.ablauf-balken--vorbei)').first().locator('.ablauf-balken-was').first().click();
           await page.locator('.ablauf-einzeln-name').waitFor();

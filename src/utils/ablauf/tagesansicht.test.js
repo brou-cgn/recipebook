@@ -97,6 +97,11 @@ describe('legeSchilder', () => {
     expect(lagen([schild('a', 0, { zeilen: 2 }), schild('b', 30, { zeilen: 2 })])).toEqual([['a', 0, 1], ['b', 23, 2]]);
   });
 
+  it('drei Zeilen, so weit bis zum nächsten Namen Platz ist', () => {
+    const drei = (id, y) => schild(id, y, { zeilen: 3 });
+    expect(lagen([drei('a', 100), drei('b', 151), drei('c', 185), drei('d', 187)])).toEqual([['a', 93, 3], ['b', 144, 2], ['c', 178, 1], ['d', 195, 3]]);
+  });
+
   it('kein Name steht auf der Linie der Uhrzeit', () => {
     const linie = 100;
     const lage = lagen([schild('vorbei', 95, { vorbei: true }), schild('laeuft', 98), schild('gleich', 103)], { linie });

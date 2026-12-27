@@ -13,7 +13,7 @@ import useAblaufHaken from '../hooks/useAblaufHaken';
 import useAblaufKalender from '../hooks/useAblaufKalender';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useModalScrollLock from '../hooks/useModalScrollLock';
-import useTabletOrientation from '../hooks/useTabletOrientation';
+import { useAblaufFormat } from '../hooks/useTabletOrientation';
 import { kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
 import { ohnePlatz, zeileVonEreignis } from '../utils/ablauf/eigenes';
 import { gaengeMitUhrzeit, zeitFuerSektion } from '../utils/ablauf/gangZeiten';
@@ -32,7 +32,7 @@ import './MenueAblauf.css';
 
 /**
  * Ablauf des Abends am Menü (Abendplaner Paket 10, Tracker docs/vorhaben/abendplaner.md) mit zwei Ansichten: „Als Nächstes“
- * (AblaufNaechstes.js) und Kalender (AblaufKalender.js, auf dem Tablet quer AblaufTag.js mit eigenem Kopf). Gerechnet und gespeichert
+ * (AblaufNaechstes.js) und Kalender (AblaufKalender.js, auf Tablet und Handy AblaufTag.js mit eigenem Kopf). Gerechnet und gespeichert
  * wird in useMenueAblauf, abgehakt in useAblaufHaken; hier steht nur die Anzeige.
  */
 
@@ -208,7 +208,7 @@ function standText(plan, { t, titelVon, zahl, sprache }) {
  * @param {boolean} props.schmal - Handy: Blöcke zum Aufklappen statt Spalten
  * @param {boolean} props.verdeckt - liegt ein Sheet darüber? Dann schließt Escape nur dieses
  * @param {object|null} [props.stand] - zurück aus dem Kochmodus: wie „Als Nächstes“ davor stand (AblaufNaechstes), oder als `kalender`,
- *   wie der Kalender auf dem Tablet stand (AblaufTag)
+ *   wie die Tagesansicht stand (AblaufTag)
  * @param {function(): void} props.onZeiten - öffnet die Uhrzeiten der Gänge
  * @param {function(object, object): void} [props.onKochmodus] - siehe AblaufNaechstes; fehlt, wo es keinen Kochmodus gibt
  * @param {function(): void} props.onClose
@@ -225,14 +225,16 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   const jetzt = useJetzt(menu.menuDate);
   const [ansicht, setAnsicht] = useState(stand?.kalender ? 'kalender' : 'naechstes');
   const imKalender = Boolean(plan) && ansicht === 'kalender';
-  const amTablet = useTabletOrientation() === 'landscape' && imKalender;
+  const format = useAblaufFormat();
+  const inTagesansicht = format !== null && imKalender;
+  const amTablet = inTagesansicht && ['quer', 'hoch'].includes(format);
   const [kalenderZustand, setKalenderZustand] = useState(() => ({ ...KALENDER_ANFANG, ...stand?.kalender }));
   const setzeKalender = useCallback((teile) => setKalenderZustand((bisher) => ({ ...bisher, ...teile })), []);
   const haken = useAblaufHaken({ menuId: menu.id, menuDate: menu.menuDate, gespeichert: ablaufHaken });
   const kalender = useAblaufKalender({ menuDate: menu.menuDate, ablauf, darfPlanen, erledigt: haken.erledigt });
   const [vortagOffen, setVortagOffen] = useState(false);
   const fensterOffen = verdeckt || kalenderZustand.blatt !== null || vortagOffen;
-  const etwasGewaehlt = amTablet && kalenderZustand.auswahl !== null;
+  const etwasOffen = inTagesansicht && (kalenderZustand.auswahl !== null || kalenderZustand.jetztOffen);
 
   useEffect(() => { dialogRef.current?.focus({ preventScroll: true }); }, []);
   // Zurück aus dem Kochmodus: Die Zeile mit dem angetippten Topf steht wieder da, wo sie stand, und ganz im Bild, auch wenn jemand das
@@ -256,12 +258,12 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
     // Auch ein Fenster zur Dauer (AblaufDauer.js) schließt sich mit Escape zuerst selbst
     const beiTaste = (event) => {
       if (event.key !== 'Escape' || dialogRef.current.querySelector('[role="dialog"]')) return;
-      if (etwasGewaehlt) setzeKalender({ auswahl: null });
+      if (etwasOffen) setzeKalender({ auswahl: null, jetztOffen: false });
       else schliessen();
     };
     document.addEventListener('keydown', beiTaste);
     return () => document.removeEventListener('keydown', beiTaste);
-  }, [schliessen, fensterOffen, etwasGewaehlt, setzeKalender]);
+  }, [schliessen, fensterOffen, etwasOffen, setzeKalender]);
 
   const letzterGang = plan ? Math.max(...plan.gaenge.map((gang) => gang.beginn)) : Infinity;
   const vorbei = vortagVorbei(jetzt !== null && jetzt < letzterGang ? jetzt : null);
@@ -277,13 +279,13 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
 
   /** Was dabei herauskommt, steht oben. */
   const planeVonOben = (optionen) => {
-    if (inhaltRef.current) inhaltRef.current.scrollTop = 0; // die Ansicht auf dem Tablet zeigt es von selbst
+    if (inhaltRef.current) inhaltRef.current.scrollTop = 0; // die Tagesansicht zeigt es von selbst
     planen(optionen);
   };
 
   const anzahlVortag = ablauf.vortag?.length ?? 0;
   const vortagKnopf = darfPlanen && (vorbei ? vortagFertig : Boolean(plan) || GEHT_NICHT_AUF.includes(fehler)) && (
-    <Button variant={amTablet ? 'ghost' : 'secondary'} fullWidth={schmal} disabled={Boolean(arbeit)} onClick={() => setVortagOffen(true)}>
+    <Button variant={amTablet ? 'ghost' : 'secondary'} fullWidth={inTagesansicht ? !amTablet : schmal} disabled={Boolean(arbeit)} onClick={() => setVortagOffen(true)}>
       {vorbei ? t('vortagErledigt') : anzahlVortag > 0 ? t('vortagAnzahl', { anzahl: anzahlVortag }) : t('vortagKnopf')}
     </Button>
   );
@@ -380,8 +382,9 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
       aria-labelledby="menue-ablauf-titel"
       tabIndex={-1}
     >
-      {amTablet ? (
+      {inTagesansicht ? (
         <AblaufTag
+          format={format}
           menu={menu}
           plan={plan}
           kalender={kalender}
@@ -429,7 +432,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
                 <div className="menue-ablauf-ansicht-rechts">
                   {!schmal && vortagKnopf}
                   {imKalender
-                    ? <KalenderWerkzeuge kalender={kalender} zustand={kalenderZustand} setze={setzeKalender} schmal={schmal} darfPlanen={darfPlanen} />
+                    ? <KalenderWerkzeuge kalender={kalender} zustand={kalenderZustand} setze={setzeKalender} darfPlanen={darfPlanen} />
                     : <AufgabeKnopf onClick={() => setzeKalender({ blatt: { neu: true } })} />}
                 </div>
               )}
@@ -449,7 +452,6 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
                     plan={plan}
                     kalender={kalender}
                     jetzt={jetzt}
-                    schmal={schmal}
                     werkzeug={werkzeug}
                     darfPlanen={darfPlanen}
                     darfMerken={darfMerken}

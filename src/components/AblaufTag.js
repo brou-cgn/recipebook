@@ -4,6 +4,7 @@ import { KalenderWerkzeuge } from './AblaufKalender';
 import { gangFarbe, MASSSTAEBE, SCHILD_PX, schildLage, useAblaufAendern, useAblaufStand, verschiebung } from './AblaufSteuerung';
 import AuswahlGruppe from './AuswahlGruppe';
 import Button from './Button';
+import RowIconButton from './RowIconButton';
 import Scrollbalken from './Scrollbalken';
 import ChevronRightIcon from './icons/ChevronRightIcon';
 import KuehlschrankIcon from './icons/KuehlschrankIcon';
@@ -23,28 +24,34 @@ import kalenderTexte from '../i18n/texte/ablaufKalender';
 import './AblaufTag.css';
 
 /**
- * Ablauf als Kalender auf dem Tablet quer (Abendplaner, Entwurf B „Tagesleiste“, Tracker docs/vorhaben/abendplaner.md): oben die
- * Woche des Essens, darunter ein Tag groß, daneben der Bereich „Jetzt“ (AblaufJetzt.js). Handarbeit steht als Block in der Spalte
- * dessen, der sie macht, alles andere als schmaler Balken mit seinem Namen daneben. Ein Tipp zeigt Einzelheiten im Bereich daneben;
- * ziehen, dehnen, Fenster und Meldungen sind dieselben wie in AblaufKalender.js (AblaufSteuerung.js). Was wo steht, rechnet
+ * Ablauf als Kalender auf Tablet und Handy (Abendplaner, Entwurf B „Tagesleiste“, Tracker docs/vorhaben/abendplaner.md): oben die
+ * Woche des Essens, darunter ein Tag groß, dazu der Bereich „Jetzt“ (AblaufJetzt.js), quer daneben, hochkant darunter. Handarbeit
+ * steht als Block in der Spalte dessen, der sie macht, alles andere als schmaler Balken mit seinem Namen daneben. Ein Tipp zeigt
+ * Einzelheiten im Bereich „Jetzt“; ziehen, dehnen, Fenster und Meldungen sind dieselben wie in AblaufKalender.js (AblaufSteuerung.js). Was wo steht, rechnet
  * tagesansicht.js.
  */
 
 const TAG = 1440;
 const STUNDE = 60;
-// Maße wie in AblaufTag.css
-const ZEITSPALTE_PX = 80;
-const PERSON_ANTEIL = { eine: 0.58, zwei: 0.32 };
-const BAHN_PX = 14;
-const BALKEN_PX = 9;
+/** Wo „Jetzt“ steht und wie groß alles ist, je nach Gerät (useAblaufFormat) */
+const FORMATE = {
+  quer: { lage: 'neben', klein: false },
+  hoch: { lage: 'unten', klein: false },
+  handy: { lage: 'blatt', klein: true },
+  'handy-quer': { lage: 'neben', klein: true },
+};
+/**
+ * Maße in Pixel, die auch AblaufTag.css braucht und von hier bekommt (`stil`): Zeitspalte, Abstand und Breite der Balken; `person` ist
+ * der Anteil einer Person an der Fläche daneben, je nachdem, wie viele kochen. `faden`: so viel Platz ist zwischen den Balken und
+ * ihren Namen, für die Linie dazwischen; `zeichen`: etwas mehr, als ein Zeichen im Schnitt breit ist, reicht der Platz knapp nicht,
+ * bekommt der Name noch eine Zeile
+ */
+const GROSS = { zeitspalte: 80, person: { eine: 0.58, zwei: 0.32 }, bahn: 14, balken: 9, faden: 10, zeichen: 7.2, zeilen: 2 };
+const KLEIN = { zeitspalte: 50, person: { eine: 0.5, zwei: 0.3 }, bahn: 11, balken: 8, faden: 8, zeichen: 6.9, zeilen: 3 };
 const ZEILE_PX = 18;
 const SCHILD_ZEILE_PX = 17;
-/** So viel Platz ist zwischen den Balken und ihren Namen, für die Linie dazwischen */
-const FADEN_PX = 10;
 /** Blöcke, in denen keine Zeile mehr Platz hat */
 const STRICH_PX = 14;
-/** Etwas mehr, als ein Zeichen im Schnitt breit ist: Reicht der Platz knapp nicht, sind es zwei Zeilen */
-const ZEICHEN_PX = 7.2;
 const HALBE_UHR_PX = 27;
 /** So viel vom Vergangenen bleibt beim Öffnen über der Uhrzeit stehen */
 const DAVOR_PX = 62;
@@ -106,7 +113,7 @@ function Block({ eintrag, von, person, farbe, hoehe, bisher, oben, ebene, gewaeh
 }
 
 /** Was allein läuft: ein Balken, das Vorheizen davor hohl. Die Namen gehören dazu, damit auch sie sich antippen und ziehen lassen. */
-function Balken({ eintrag, von, bahn, farbe, hoehe, heizen, oben, ebene, gewaehlt, verschoben, dehnbar, zustaende, schilder, worte }) {
+function Balken({ eintrag, von, bahn, dicke, farbe, hoehe, heizen, oben, ebene, gewaehlt, verschoben, dehnbar, zustaende, schilder, worte }) {
   return (
     <button
       type="button"
@@ -120,8 +127,8 @@ function Balken({ eintrag, von, bahn, farbe, hoehe, heizen, oben, ebene, gewaehl
       <span className="ablauf-balken-lauf" style={{ top: heizen > 0 ? heizen + 1 : 0 }} />
       {schilder.map(({ teil, name, bis, ab, unten, links, breite, zeilen }) => (
         <span key={teil} className="ablauf-balken-name" style={{ top: unten, left: links, width: breite }}>
-          <svg className="ablauf-balken-faden" width={links - BALKEN_PX} height={SCHILD_ZEILE_PX} style={{ left: BALKEN_PX - links }} aria-hidden="true">
-            <path d={`M1 ${ab - unten + 1.5}H${links - BALKEN_PX - 9}V8.5H${links - BALKEN_PX - 3}`} />
+          <svg className="ablauf-balken-faden" width={links - dicke} height={SCHILD_ZEILE_PX} style={{ left: dicke - links }} aria-hidden="true">
+            <path d={`M1 ${ab - unten + 1.5}H${Math.max(1, links - dicke - 9)}V8.5H${links - dicke - 3}`} />
           </svg>
           <span className="ablauf-balken-schild" style={{ WebkitLineClamp: zeilen }}>
             {teil === 'lauf' && eintrag.fest && <span className="ablauf-balken-nadel"><PinIcon size={11} /></span>}
@@ -137,6 +144,7 @@ function Balken({ eintrag, von, bahn, farbe, hoehe, heizen, oben, ebene, gewaehl
 
 /**
  * @param {object} props
+ * @param {('quer'|'hoch'|'handy'|'handy-quer')} props.format - useAblaufFormat
  * @param {object} props.menu
  * @param {object} props.plan
  * @param {object} props.kalender - useAblaufKalender
@@ -159,7 +167,7 @@ function Balken({ eintrag, von, bahn, farbe, hoehe, heizen, oben, ebene, gewaehl
  * @param {function(object, object): void} [props.onKochmodus] - siehe AblaufNaechstes; der Stand für den Rückweg ist hier `kalender`
  */
 export default function AblaufTag({
-  menu, plan, kalender, haken, jetzt, werkzeug, darfPlanen, darfMerken, veraltet, zustand, setze,
+  format, menu, plan, kalender, haken, jetzt, werkzeug, darfPlanen, darfMerken, veraltet, zustand, setze,
   titelId, personenWahl, schliessen, vortagKnopf, meldungen, zeiten, hinweise, onAlleSchritte, onKochmodus = null,
 }) {
   const t = useTexte(tagTexte);
@@ -168,6 +176,8 @@ export default function AblaufTag({
   const stand = useAblaufStand({ plan, jetzt, werkzeug, darfPlanen });
   const { worte, eintraege, uhrLaeuft, bereich, zuZweit, personen, farbeVon } = stand;
   const { zeit, uhr } = worte;
+  const { lage: lageJetzt, klein } = FORMATE[format];
+  const mass = klein ? KLEIN : GROSS;
   const rolleRef = useRef(null);
   const flaecheRef = useRef(null);
   const uhrRef = useRef(null);
@@ -197,8 +207,10 @@ export default function AblaufTag({
     waechter.observe(rolleRef.current);
     return () => waechter.disconnect();
   }, []);
-  const anteil = PERSON_ANTEIL[zuZweit ? 'zwei' : 'eine'];
-  const spalteAllein = (breite - ZEITSPALTE_PX) * (1 - anteil * (zuZweit ? 2 : 1));
+  const anteil = mass.person[zuZweit ? 'zwei' : 'eine'];
+  const spalteAllein = (breite - mass.zeitspalte) * (1 - anteil * (zuZweit ? 2 : 1));
+  // So hoch steht der Bereich „Jetzt“ unter dem Kalender: Meldungen bleiben darüber
+  const [unten, setUnten] = useState(0);
 
   // Beim Öffnen und auf jedem anderen Tag zum Anfang der Arbeit, läuft sie schon, zur Uhrzeit; beim Vergrößern bleibt die Mitte stehen
   const blickRef = useRef({ tag: null, gerechnet: null, mitte: null });
@@ -222,7 +234,8 @@ export default function AblaufTag({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Öffnen und wenn sich Tag, Maßstab, Anfang oder Rechnung ändern
   }, [tag, zustand.mass, ausschnitt.von, gerechnet]);
 
-  const { abgelegt, blick, gezogen, beimDruecken, beimKlicken, istDehnbar, istAenderbar, schritteZu, fenster } = useAblaufAendern({
+  const tippe = ({ id }) => setze({ auswahl: zustand.auswahl === id ? null : id, jetztOffen: false });
+  const { abgelegt, blick, gezogen, beimDruecken, beimKlicken, istDehnbar, istAenderbar, schritteZu, raeumeMeldung, fenster } = useAblaufAendern({
     plan,
     stand,
     kalender,
@@ -233,8 +246,16 @@ export default function AblaufTag({
     zustand,
     setze,
     lage: { rolleRef, flaecheRef, uhrRef, oben, minuteAn, zeitraum: ausschnitt, kopfHoehe: 0, zeit },
-    onTippen: ({ id }) => setze({ auswahl: zustand.auswahl === id ? null : id }),
+    onTippen: tippe,
   });
+  // Mit den Einzelheiten darunter wird der Kalender kürzer: Was angetippt ist, bleibt im Bild
+  useEffect(() => {
+    if (!gewaehlt || lageJetzt === 'neben' || plantag(gewaehlt.von) !== tag) return;
+    const rolle = rolleRef.current;
+    const [ab, bis] = [oben(gewaehlt.ab), oben(gewaehlt.ab) + hoeheVon(gewaehlt)].map((y) => y - rolle.scrollTop);
+    if (ab < 0 || bis > rolle.clientHeight - RAND_PX) rolle.scrollTo?.({ top: rolle.scrollTop + Math.min(ab - RAND_PX, bis - rolle.clientHeight + RAND_PX), behavior: wenigBewegung ? 'auto' : 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- einmal je Tipp
+  }, [zustand.auswahl, lageJetzt]);
   // Nach einer Änderung ist zu sehen, was sich geändert hat, auch wenn es jetzt an einem anderen Tag liegt
   const gesehenRef = useRef(null);
   useEffect(() => {
@@ -260,14 +281,26 @@ export default function AblaufTag({
   const istVergangen = ({ bis }) => bis <= vergangen;
   const laeuft = ({ von, bis }) => von <= vergangen && vergangen < bis;
 
+  /** So viele Zeilen braucht ein Text neben einem Balken; Wörter bleiben ganz */
+  const zeilenVon = (text, platz) => {
+    let [zeilen, frei] = [0, 0];
+    for (const wort of text.split(' ')) {
+      const breit = (wort.length + 1) * mass.zeichen;
+      if (breit - mass.zeichen > frei) [zeilen, frei] = [zeilen + 1, platz];
+      frei -= breit;
+    }
+    return zeilen;
+  };
+  const mitEnde = (name, bis) => `${name} ${bis.replace(/ /g, '\u00a0')}`;
+
   // Die Namen neben den Balken: möglichst auf Höhe des Beginns, ohne einander und die Linie der Uhrzeit zu verdecken
   const namen = legeSchilder(allein.flatMap((eintrag) => {
     const { id, art, ab, von, bis, vorheizen, abschnitt, gericht } = eintrag;
-    const links = bahnen.get(id).bahnen * BAHN_PX + FADEN_PX;
-    const platz = spalteAllein - links - 4;
+    const links = bahnen.get(id).bahnen * mass.bahn + mass.faden;
+    const platz = spalteAllein - links - 10;
     const schild = (teil, y, name, ende) => ({
       id, teil, y, links, platz, name, bis: t('bis', { zeit: zeit(ende) }), vorbei: ende <= vergangen,
-      zeilen: (name.length + t('bis', { zeit: zeit(ende) }).length + 1) * ZEICHEN_PX > platz ? 2 : 1,
+      zeilen: Math.min(mass.zeilen, zeilenVon(mitEnde(name, t('bis', { zeit: zeit(ende) })), platz)),
     });
     const name = [terminName(eintrag, worte), art === 'aufwaermen' && worte.titelVon(gericht)].filter(Boolean).join(', ');
     return [vorheizen && schild('heizen', oben(ab), heizText(abschnitt, worte.t), von), schild('lauf', oben(von), name, bis)].filter(Boolean);
@@ -277,12 +310,12 @@ export default function AblaufTag({
     return namen.filter((schild) => schild.id === id).map(({ teil, y, oben: top, links, platz, name, bis, zeilen }) => ({
       teil,
       name,
-      // Steht der Name in einer Zeile und füllt sie schon, ist er wichtiger als das Ende
-      bis: zeilen === 1 && (name.length + bis.length + 1) * ZEICHEN_PX > platz ? null : bis,
+      // Füllt der Name schon alle seine Zeilen, ist er wichtiger als das Ende
+      bis: zeilenVon(mitEnde(name, bis), platz) > zeilen ? null : bis,
       zeilen,
       ab: y - oben(ab),
       unten: top - oben(ab),
-      links: links - bahn * BAHN_PX,
+      links: links - bahn * mass.bahn,
       breite: platz,
     }));
   };
@@ -291,6 +324,7 @@ export default function AblaufTag({
   const naechsterTag = tage.find((nr) => nr > tag && handarbeitAm(eintraege, nr));
   const morgen = naechsterTag !== undefined && handarbeitAm(eintraege, naechsterTag);
   const letzter = Math.max(...amTag.map(({ haende, ab, bis }) => (haende ? bis : ab)), amTag.length > 0 ? -Infinity : tag * TAG + LEER_AB);
+  const untenFrei = Math.max(oben(letzter) + 34, ...namen.map((schild) => schild.oben + schild.zeilen * SCHILD_ZEILE_PX + 8));
   const gezogenes = gezogen && amTag.find(({ id }) => id === gezogen.id);
   const spanne = gezogen?.spanne;
   const gaenge = plan.gaenge.filter(({ beginn }) => plantag(beginn) === tag);
@@ -300,28 +334,37 @@ export default function AblaufTag({
 
   const oeffneKochmodus = onKochmodus && ((schritt) => onKochmodus(schritt, { kalender: { ...zustand, blatt: null } }));
 
+  const datum = <h3 id="ablauf-tag-datum" className="ablauf-tag-datum">{worte.tagMitJahr(tag)}</h3>;
+  const stil = {
+    '--zeitspalte': `${mass.zeitspalte}px`, '--person': anteil, '--personen': zuZweit ? 2 : 1, '--bahnbreite': `${mass.bahn}px`, '--balken': `${mass.balken}px`,
+    '--unten': lageJetzt === 'neben' ? undefined : `${unten}px`,
+  };
+
   return (
     <>
-      <header className="ablauf-tag-kopf">
+      <header className={klassen('ablauf-tag-kopf', [format, klein && 'klein'])}>
+        {klein && <RowIconButton label={t('alleSchritte')} className="ablauf-tag-zurueck" onClick={onAlleSchritte}><ChevronRightIcon /></RowIconButton>}
         <div className="ablauf-tag-titel">
           <h2 id={titelId} className="ablauf-tag-ueberschrift">{worte.t('titel')}</h2>
-          <p className="ablauf-tag-menue">{menu.name}</p>
+          {klein ? datum : <p className="ablauf-tag-menue">{menu.name}</p>}
         </div>
         <Tagesleiste woche={woche} tage={tage} tag={tag} heute={heute} werkzeug={werkzeug} onWaehle={(nr) => setze({ tag: nr })} />
         <div className="ablauf-tag-knoepfe">
-          {personenWahl}
-          <KalenderWerkzeuge kalender={kalender} zustand={zustand} setze={setze} schmal={false} darfPlanen={darfPlanen} />
+          {!klein && personenWahl}
+          <KalenderWerkzeuge kalender={kalender} zustand={zustand} setze={setze} schmal={klein} darfPlanen={darfPlanen} />
           {schliessen}
         </div>
       </header>
 
-      <div className={`ablauf-tag ablauf-tag--${zuZweit ? 'zwei' : 'eine'}`}>
+      <div className={klassen('ablauf-tag', [format, klein && 'klein'])} style={stil}>
         <section className="ablauf-tag-karte" aria-labelledby="ablauf-tag-datum">
-          <div className="ablauf-tag-zeile">
-            <span className="ablauf-tag-woche">{woche.length > 0 && t('woche', { nr: kalenderwoche(woche.find((x) => x.tag === tag).datum) })}</span>
-            <h3 id="ablauf-tag-datum" className="ablauf-tag-datum">{worte.tagMitJahr(tag)}</h3>
-            <span className="ablauf-tag-vortag">{vortagKnopf}</span>
-          </div>
+          {!klein && (
+            <div className="ablauf-tag-zeile">
+              <span className="ablauf-tag-woche">{woche.length > 0 && t('woche', { nr: kalenderwoche(woche.find((x) => x.tag === tag).datum) })}</span>
+              {datum}
+              <span className="ablauf-tag-vortag">{vortagKnopf}</span>
+            </div>
+          )}
           {meldungen && <div className="ablauf-tag-meldungen">{meldungen}</div>}
           {darfPlanen && ohnePlatz(plan).length > 0 && (
             <div className="ablauf-kalender-ohne">
@@ -340,7 +383,7 @@ export default function AblaufTag({
                       className="ablauf-tag-nacht-pille"
                       style={{ '--farbe': farbeVon(eintrag) }}
                       aria-pressed={zustand.auswahl === eintrag.id}
-                      onClick={() => setze({ auswahl: zustand.auswahl === eintrag.id ? null : eintrag.id })}
+                      onClick={() => tippe(eintrag)}
                     >
                       {kuehl && <span className="ablauf-tag-nacht-symbol" role="img" aria-label={t('imKuehlschrank')}><KuehlschrankIcon /></span>}
                       <span className="ablauf-tag-nacht-name">{(kuehl && worte.titelVon(eintrag.gericht)) || terminName(eintrag, worte)}</span>
@@ -402,6 +445,7 @@ export default function AblaufTag({
                     von={lage.von}
                     person={(lage === eintrag ? personen.get(eintrag.id) : lage.person) ?? 0}
                     bahn={bahnen.get(eintrag.id)}
+                    dicke={mass.balken}
                     farbe={farbeVon(eintrag)}
                     hoehe={hoeheVon({ ab: eintrag.ab, bis })}
                     heizen={vorheizen ? oben(eintrag.von) - oben(eintrag.ab) : 0}
@@ -421,7 +465,7 @@ export default function AblaufTag({
                 );
               })}
               {morgen && (
-                <button type="button" className="ablauf-tag-weiter-tab" style={{ top: oben(letzter) + 34 }} onClick={(event) => { event.stopPropagation(); setze({ tag: naechsterTag }); }}>
+                <button type="button" className="ablauf-tag-weiter-tab" style={{ top: untenFrei }} onClick={(event) => { event.stopPropagation(); setze({ tag: naechsterTag }); }}>
                   <strong className="ablauf-tag-weiter-tag">{worte.tag(naechsterTag)}</strong>
                   <span className="ablauf-tag-weiter-text">{t('naechsterTag', { zeit: zeit(morgen.ab), dauer: worte.dauer(morgen.minuten) })}</span>
                   <ChevronRightIcon size={20} />
@@ -444,6 +488,9 @@ export default function AblaufTag({
         </section>
 
         <AblaufJetzt
+          key={lageJetzt}
+          lage={lageJetzt}
+          klein={klein}
           plan={plan}
           stand={stand}
           jetzt={jetzt}
@@ -451,6 +498,7 @@ export default function AblaufTag({
           heute={heute}
           haken={haken}
           darfHaken={darfPlanen}
+          onHaken={raeumeMeldung}
           auswahl={gewaehlt}
           schritte={gewaehlt ? schritteZu(gewaehlt) : []}
           minuten={gewaehlt && istBeweglich(gewaehlt) && kalender.bereit ? kalender.minutenVon(gewaehlt.wen) : null}
@@ -458,13 +506,17 @@ export default function AblaufTag({
           onAendern={() => setze({ blatt: { id: gewaehlt.id } })}
           onZurueck={() => setze({ auswahl: null })}
           zeiten={zeiten}
+          einstellungen={klein && (personenWahl || vortagKnopf) ? <div className="ablauf-jetzt-einstellungen">{personenWahl}{vortagKnopf}</div> : null}
+          offen={zustand.jetztOffen}
+          onOffen={(jetztOffen) => setze({ jetztOffen })}
+          onHoehe={lageJetzt === 'neben' ? undefined : setUnten}
           hinweise={hinweise}
           gangFarbe={(gang) => gangFarbe(plan.gaenge.findIndex(({ id }) => id === gang))}
           onAlleSchritte={onAlleSchritte}
           onKochmodus={oeffneKochmodus}
         />
+        {fenster}
       </div>
-      {fenster}
     </>
   );
 }
