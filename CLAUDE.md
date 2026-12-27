@@ -123,7 +123,8 @@ Die Mise en Place legt nur `mise.js` an, als Aufgabe vor dem Kochbeginn (`kochbe
 Den Plan am Menü (`menus/{id}.ablauf`) baut nur `erstellePlan` (`menuePlan.js`), ohne Rezepttitel, und was jemand im Kalender ändert, schreibt nur `aenderePlan`; ändert sich sein Aufbau, steigt `PLAN_VERSION`.
 Es gibt zwei Kalender, am Rechner `AblaufKalender.js`, auf Tablet und Handy `AblaufTag.js` (Format aus `useAblaufFormat`, „Jetzt“ daneben, darunter oder im Blatt `AblaufBlatt.js`): Ziehen, Dehnen, Fenster und Meldungen stehen für beide nur in `AblaufSteuerung.js`, was in der Tagesansicht wo steht, rechnet nur `tagesansicht.js`.
 Was erledigt ist, steht neben dem Plan (`menus/{id}.ablaufHaken`, `haken.js`): Das schreibt nur `saveMenuAblaufHaken`, und ein Haken ändert den Plan nie.
-Was am Vortag liegen darf und was davon schon getan ist, entscheidet nur `vortag.js`; von sich aus kocht der Planer nie am Vortag.
+Was an den Tagen vor dem Essen liegen darf, wie sich die Arbeit dort verteilt und was davon schon getan ist, entscheidet nur `vortag.js`. Von sich aus legt der Planer nur dann etwas dorthin, wenn am Plan
+Vorbereitungstage eingestellt sind (`vorbereitung.tage`, Vorgabe 0): ein Wunsch, nie eine Grenze, und kein Lebensmittel wartet deshalb länger, als seine Wartestufe erlaubt.
 Welches Rezept sich aus dem Plan im Kochmodus öffnet, an welchem Schritt und mit wie vielen Portionen, sagt nur `kochmodusZiel.js`; der Weg hin und zurück (`useAblaufWeg.js`) ändert weder Plan noch Haken.
 
 ### Vorrat abziehen (Einkaufsliste, „Habe ich immer da“)

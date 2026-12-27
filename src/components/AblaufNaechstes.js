@@ -7,12 +7,12 @@ import Button from './Button';
 import UndoSnackbar from './UndoSnackbar';
 import ChevronRightIcon from './icons/ChevronRightIcon';
 import TopfIcon from './icons/TopfIcon';
+import { tageZumPlanen } from '../utils/ablauf/eigenes';
 import { baueEintraege, istBeweglich, verteile, zeitraum } from '../utils/ablauf/kalender';
 import { erfolgText, terminName } from '../utils/ablauf/kalenderTexte';
 import { baueBloecke, baueSchritte, karteMitOffenen, naechsterSchritt, tagVon, verteileAufSpalten } from '../utils/ablauf/planAnsicht';
 import { blockText, gruppenText, nebenbeiText, schrittText } from '../utils/ablauf/planTexte';
 import { schluesselVon } from '../utils/ablauf/schluessel';
-import { vortagVorbei } from '../utils/ablauf/vortag';
 import { useTexte } from '../contexts/SpracheContext';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import dauerTexte from '../i18n/texte/ablaufDauer';
@@ -456,7 +456,7 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken, 
           ereignis={null}
           plan={plan}
           eintraege={eintraege}
-          bereich={zeitraum(plan, !vortagVorbei(uhrLaeuft ? jetzt : null))}
+          bereich={zeitraum(plan, tageZumPlanen(plan, uhrLaeuft ? jetzt : null))}
           jetzt={uhrLaeuft ? jetzt : null}
           kalender={kalender}
           dauer={rechner}

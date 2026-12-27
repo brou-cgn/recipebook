@@ -5,7 +5,7 @@
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
 import { roheGruppen, rohIstDrin, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
 import { ankerVon, ordneNachBezug } from './bezug';
-import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istSchneiden, istVorab, istVorarbeit, kommtMitAufVortag, stufeVon, VORHEIZ_REGEL, wartetGekuehlt } from './regeln';
+import { abendVorher, EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, haeltTrocken, istSchneiden, istVorab, istVorarbeit, stufeVon, tageVorher, VORHEIZ_REGEL, wartetGekuehlt } from './regeln';
 import { schluessel } from './schluessel';
 
 const TAG = 1440;
@@ -187,6 +187,7 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln, eigene) {
     const locker = warten + regeln.warteToleranzMinuten;
     const minuten = eigene.get(schluessel({ gang: gang.id, gericht: gericht.id, abschnitt: abschnitt.id }))
       ?? minutenFuerPortionen(abschnitt, gericht.portionen, gericht.portionenBasis);
+    const tage = tageVorher(gericht, abschnitt);
     return {
       id: nummer(abschnitt.id),
       gerichtNr: praefix,
@@ -221,9 +222,10 @@ function gerichtAbschnitte(gang, gericht, praefix, regeln, eigene) {
       serviert: gebraucht.has(abschnitt.id) ? null : gang.beginn,
       ergebnis: !gebraucht.has(abschnitt.id),
       rezepte: abschnitt.rezepte || [],
-      // Am Vortag gekocht: Was dann schon fertig sein kann, ist es, bevor der Tag des Essens beginnt. Die Nachtruhe
-      // legt die Handgriffe von selbst auf den Vortag; kühlen und gehen darf es auch über Nacht.
-      spaetestens: gericht.vortag && kommtMitAufVortag(abschnitt) ? regeln.nachtBis : null,
+      fruehestens: Number.isFinite(gericht.vorher) ? gericht.vorher : null,
+      // Tage vorher dran: Handarbeit ist fertig, bevor dort die Nacht beginnt, was allein läuft, hat dann begonnen. Kühlen und
+      // gehen darf es auch über Nacht.
+      spaetestens: tage === null ? null : abendVorher(regeln, tage) + (person ? 0 : minuten),
       // Ruhen im ausgeschalteten Ofen geht zur Not auch in Folie, Garen bei wenig Grad nicht.
       folieMoeglich: istOfenAus(abschnitt),
       griffe: person ? [] : griffeVon({ ...abschnitt, minuten }, regeln),
@@ -334,13 +336,16 @@ function werBraucht(abschnitte) {
 }
 
 /**
- * Fristen über mehrere Abschnitte, nur für Abschnitte mit Stufe. Eine Frist heißt: Der Abschnitt beginnt höchstens
- * `abstand` Minuten vor dem Beginn von `bis` bzw. vor `minute` (Servieren von `letzter`).
- *   roh        Fleisch und Fisch, die roh gegessen werden, vom ersten Schnitt bis zum Servieren, rohes Hack bis es gart
- *   selber Tag alles Vorbereitete wartet zusammen höchstens so lange, wie „am selben Tag“ heißt; was dazwischen
- *              gearbeitet, gegart und nach Rezept gekühlt wird, zählt nicht mit, Aufwärmen schon
+ * Fristen über mehrere Abschnitte. Eine Frist heißt: Der Abschnitt beginnt höchstens `abstand` Minuten vor dem Beginn von `bis`
+ * bzw. vor `minute` (Servieren von `letzter`). Die ersten beiden gibt es nur für Abschnitte mit Stufe.
+ *   roh         Fleisch und Fisch, die roh gegessen werden, vom ersten Schnitt bis zum Servieren, rohes Hack bis es gart
+ *   selber Tag  alles Vorbereitete wartet zusammen höchstens so lange, wie „am selben Tag“ heißt; was dazwischen
+ *               gearbeitet, gegart und nach Rezept gekühlt wird, zählt nicht mit, Aufwärmen schon
+ *   vorgekocht  was gekühlt wartet, tut das auch über mehrere Schritte zusammen nicht länger, bis es (noch einmal) gart: Rohes wie
+ *               vorher Zubereitetes, alles andere höchstens so, als hätte jemand am Morgen des Vortags damit begonnen. Sonst käme mit
+ *               jedem Schritt und jedem weiteren Tag eine Frist dazu
  */
-function setzeFristen(abschnitte, regeln) {
+function setzeFristen(abschnitte, regeln, letzterGang) {
   const danach = werBraucht(abschnitte);
   const roh = roheGruppen(abschnitte);
   /** Ziele hinter einem Abschnitt mit der kürzesten Dauer dazwischen; an `haelt` endet der Weg. */
@@ -363,14 +368,14 @@ function setzeFristen(abschnitte, regeln) {
   };
   const bisGegart = wege((x) => HEISSE_GERAETE.includes(x.geraet));
   const bisVorgekocht = wege((x) => x.vorgekocht);
+  const frist = (s, { letzter, bis, minute }, abstand) => s.fristen.push({ letzter, bis, minute, abstand });
   for (const s of abschnitte.filter((x) => x.stufe)) {
-    const frist = ({ letzter, bis, minute }, abstand) => s.fristen.push({ letzter, bis, minute, abstand });
     const gruppen = roh[s.id].filter((gruppe) => gruppe !== 'ei');
     if (gruppen.length > 0) {
-      for (const ziel of bisGegart(s)) if (ziel.bis === null || gruppen.includes('hackfleisch')) frist(ziel, regeln.rohMinuten);
+      for (const ziel of bisGegart(s)) if (ziel.bis === null || gruppen.includes('hackfleisch')) frist(s, ziel, regeln.rohMinuten);
     }
     if (!['sofort', 'kurz'].includes(s.stufe) && !s.vorgekocht) {
-      for (const ziel of bisVorgekocht(s)) frist(ziel, s.minuten + ziel.dauer + regeln.selberTagMinuten);
+      for (const ziel of bisVorgekocht(s)) frist(s, ziel, s.minuten + ziel.dauer + regeln.selberTagMinuten);
     }
     // Rohes hält vorgekocht kürzer, und ungekühlt steht es nie länger als `kurz`, auch nicht aus einem verlinkten Rezept.
     if (roh[s.id].length > 0 && (s.vorgekocht || s.stufe === 'bereit')) {
@@ -379,6 +384,15 @@ function setzeFristen(abschnitte, regeln) {
     }
     // Rohes steht sofort kalt, alles andere, sobald es länger wartet, als Warmes stehen darf.
     s.kaltAb = roh[s.id].length > 0 ? 0 : regeln.stufenMinuten.kurz;
+  }
+  const vomVortagMorgen = letzterGang - (regeln.nachtBis - TAG);
+  /** So lange wartet alles zusammen, vom Ergebnis dieses Abschnitts an; null ohne Grenze */
+  const zusammen = (s) => {
+    if (roh[s.id].length > 0) return Math.max(s.warten, regeln.vorherRohMinuten);
+    return s.vorgekocht && !haeltTrocken(s) ? Math.max(s.warten, regeln.vorherMinuten, vomVortagMorgen) : null;
+  };
+  for (const s of abschnitte.filter((x) => zusammen(x) !== null)) {
+    for (const ziel of bisGegart(s)) frist(s, ziel, s.minuten + ziel.dauer + zusammen(s));
   }
 }
 
@@ -511,13 +525,15 @@ function setzeWaerme(abschnitte, heizt, fruehestens, regeln) {
   }
 }
 
-/** Was von Hand auf dem Tag des Essens liegt oder bis dahin läuft, gilt vor „am Vortag“, auch für alles, was darauf aufbaut. */
-function loeseVomVortag(abschnitte, regeln) {
+/** Was von Hand auf einem späteren Tag liegt oder bis dahin läuft, gilt vor „Tage vorher“, auch für alles, was darauf aufbaut. */
+function loeseVomVortag(abschnitte) {
   const danach = werBraucht(abschnitte);
-  const spaeter = new Set(abschnitte.filter((s) => Number.isFinite(s.fest) && s.fest + s.minuten > regeln.nachtBis));
-  for (const s of spaeter) {
-    s.spaetestens = null;
-    danach.get(s.id).forEach((x) => spaeter.add(x));
+  for (const { id, fest, minuten } of abschnitte.filter((s) => Number.isFinite(s.fest))) {
+    const dabei = new Set([abschnitte.find((s) => s.id === id)]);
+    for (const s of dabei) {
+      if (s.spaetestens !== null && fest + minuten > s.spaetestens) s.spaetestens = null;
+      danach.get(s.id).forEach((x) => dabei.add(x));
+    }
   }
 }
 
@@ -552,10 +568,10 @@ export function baueModell({ gaenge, verlinkt = [], fruehestens, fest = [], daue
   };
   for (const x of fest) setze(x, (s) => { s.fest = x.von; });
   for (const x of getan) setze(x, (s) => setzeGetan(s, x));
-  loeseVomVortag(abschnitte, regeln);
-  setzeFristen(abschnitte, regeln);
-  const kannKaltWerden = planeAufwaermen(abschnitte, regeln, aufwaermen);
   const letzterGang = Math.max(...gaenge.map(({ beginn }) => beginn));
+  loeseVomVortag(abschnitte);
+  setzeFristen(abschnitte, regeln, letzterGang);
+  const kannKaltWerden = planeAufwaermen(abschnitte, regeln, aufwaermen);
   abschnitte.push(...ereignisse.flatMap((ereignis) => ereignisAbschnitte(ereignis, letzterGang)));
   const { fehler: ohneZiel, ereignis: ohneZielWer, folgen } = setzeBezuege(abschnitte, gaenge, ereignisse, regeln);
   if (ohneZiel) return { fehler: ohneZiel, ereignis: ohneZielWer };

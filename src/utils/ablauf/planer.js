@@ -176,7 +176,8 @@ function trennePuffer(modell, regeln, loesung) {
 /**
  * Was allein läuft, rückt so früh nach vorn, wie es sein Profil erlaubt: Dann ist abends mehr Luft. Arbeit mit
  * den Händen bleibt, wo sie ist, ein Griff, der etwas unterbricht, auch, und alles, was von Hand feststeht. Nur dafür
- * wird nichts kalt gestellt, und vor `nichtVor` beginnt deshalb nichts.
+ * wird nichts kalt gestellt, und vor `nichtVor` beginnt deshalb nichts. Auf einen früheren Tag rückt nur, was dort gleich
+ * nach dem Schritt davor weitergeht, sonst müsste dafür noch einmal jemand in die Küche.
  */
 function legeFrueher(modell, regeln, loesung, nichtVor = -Infinity) {
   const zeiten = new Map(loesung.zeiten);
@@ -220,7 +221,10 @@ function legeFrueher(modell, regeln, loesung, nichtVor = -Infinity) {
       const spielraum = (s.gekuehlt ? Math.min(s.warten, s.kaltAb) : s.warten) - wartezeit(s, modell, zeiten);
       const fristen = s.fristen.map(({ bis, minute, abstand }) => (bis === null ? minute : zeiten.get(bis).von) - abstand);
       const davor = [...s.nach, ...modell.folgen.filter(({ danach }) => danach === s.id).map((folge) => folge.davor)];
-      const ab = Math.max(modell.fruehestens, Math.min(nichtVor, jetzt), jetzt - spielraum, ...fristen, ...davor.map((id) => zeiten.get(id).frei));
+      const ab = Math.max(
+        modell.fruehestens, s.fruehestens ?? -Infinity, Math.min(nichtVor, jetzt), jetzt - spielraum, ...fristen,
+        ...(davor.length > 0 ? davor.map((id) => zeiten.get(id).frei) : [tagVon(jetzt) * 1440]),
+      );
       for (let von = ab; von < jetzt; von++) {
         if (!passt(s, von)) continue;
         zeiten.set(s.id, { von, bis: von + s.minuten, frei: von + s.minuten });
@@ -366,11 +370,12 @@ function entspannterPlan(eingabe, regeln, modell, loesung, bisher) {
 /**
  * @param {object} eingabe
  * @param {Array<{id: string, art: string, beginn: number, tischMinuten?: number, gerichte: Array<{id: string,
- *   abschnitte: Array<object>, portionen?: number, portionenBasis?: number, vorher?: boolean, vortag?: boolean}>}>} eingabe.gaenge
+ *   abschnitte: Array<object>, portionen?: number, portionenBasis?: number, vorher?: boolean|number, vortag?: boolean|Object<string, number>}>}>} eingabe.gaenge
  *   `beginn`: Servieren in Minuten seit Mitternacht am Tag des Essens; `abschnitte`: geltender Teil des
  *   Ablaufprofils (Schema 2), mit `stufe` rechnet er nach Wartestufen (regeln.js), ohne nach `wartetHoechstens` und
- *   `vorab`; `vorher`: was laut Profil bis zum nächsten Tag hält (istVorab), darf schon am Vortag fertig sein;
- *   `vortag`: es muss am Vortag fertig sein („am Vortag kochen“)
+ *   `vorab`; `vorher`: was laut Profil bis zum nächsten Tag hält (istVorab), darf schon Tage vorher fertig sein, bei einer Zahl
+ *   beginnt nichts vom Gericht vor dieser Minute; `vortag`: es muss am Vortag fertig sein („am Vortag kochen“), oder je Abschnitt so
+ *   viele Tage vor dem Essen (`{ a1: 2 }`). Was allein läuft, muss dann nur begonnen haben
  * @param {Array<object>} [eingabe.verlinkt] - verlinkte Rezepte mit eigenem Ablauf, Aufbau wie ein Gericht. Jedes, das
  *   ein Abschnitt in `rezepte` nennt, steht einmal im Plan und ist vor allen fertig, die es brauchen. In Zeilen,
  *   Hinweisen und Konflikten ist ihr `gang` null und `gericht` ihre id. Fehlt eines, bleibt der Hinweis `verlinktes_rezept`.

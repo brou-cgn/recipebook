@@ -29,7 +29,9 @@ const abschnitte = {
   a: [{ ...ab('a1', 'Gemüse schneiden', 20, 'hand', [], 240), stufe: 'vortag' }, { ...ab('a2', 'Suppe kochen', 30, 'herd', ['a1'], 60), stufe: 'kurz' }],
   b: [{ ...ab('b1', 'Reh würzen', 10, 'hand', [], 60), stufe: 'kuehl' }, { ...ab('b2', 'Reh braten', 40, 'ofen200', ['b1'], 5), stufe: 'sofort' }],
 };
-const profile = new Map(Object.entries(abschnitte).map(([id, liste]) => [id, { teil: 'ki', abschnitte: liste }]));
+const profileMit = (stufen = {}) => new Map(Object.entries(abschnitte).map(([id, liste]) => (
+  [id, { teil: 'ki', abschnitte: liste.map((x) => ({ ...x, stufe: stufen[x.id] ?? x.stufe })) }])));
+let profile;
 // Ein Samstag
 const menu = {
   id: 'm1', name: 'Wildmenü', authorId: 'u1', menuDate: '2027-01-09',
@@ -98,6 +100,7 @@ describe('Ablauf als Kalender auf Tablet und Handy', () => {
     global.crypto = { subtle };
     saveMenuAblauf.mockResolvedValue();
     saveMenuAblaufHaken.mockResolvedValue();
+    profile = profileMit();
     ladeGeltendeProfile.mockResolvedValue(profile);
     geraet(1366, 1024, 5);
   });
@@ -142,6 +145,22 @@ describe('Ablauf als Kalender auf Tablet und Handy', () => {
       await tippe('Samstag, 9. Januar');
       expect(tagTitel()).toBe('Samstag – 9. Jan. 2027');
       expect(block('Reh würzen')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Gemüse schneiden, / })).not.toBeInTheDocument();
+    });
+
+    it('sind zwei Tage für die Vorbereitung eingestellt, lässt sich auch der frühere wählen', async () => {
+      profile = profileMit({ a1: 'haltbar' });
+      ladeGeltendeProfile.mockResolvedValue(profile);
+      await zeige(await mitPlan({ fest: [{ ...a1AmVortag, von: -1620 }], vorbereitung: { tage: 2, amTag: [] } })); // Donnerstag, 21:00
+      const leiste = within(screen.getByRole('group', { name: 'Tag wählen' }));
+      expect(leiste.getAllByRole('button').map((x) => [x.getAttribute('aria-label'), x.getAttribute('aria-pressed')])).toEqual([
+        ['Donnerstag, 7. Januar', 'true'], ['Freitag, 8. Januar', 'false'], ['Samstag, 9. Januar', 'false'],
+      ]);
+      expect(['Vorher', 'Vortag', 'Essen'].map((wort) => leiste.getAllByText(wort).length)).toEqual([1, 1, 1]);
+      expect(tagTitel()).toBe('Donnerstag – 7. Jan. 2027');
+      expect(block('Gemüse schneiden')).toBeInTheDocument();
+      await tippe('Freitag, 8. Januar');
+      expect(tagTitel()).toBe('Freitag – 8. Jan. 2027');
       expect(screen.queryByRole('button', { name: /^Gemüse schneiden, / })).not.toBeInTheDocument();
     });
 
@@ -295,6 +314,20 @@ describe('Ablauf als Kalender auf Tablet und Handy', () => {
       expect(jetztBereich().getByText('Noch 15 Min., dann ist für heute alles getan.')).toBeInTheDocument();
       expect(jetztBereich().getByRole('heading', { name: 'Morgen am Tisch' })).toBeInTheDocument();
       expect(jetztBereich().getByRole('heading', { name: 'Danach: Samstag, 9. Januar' })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['de', 'Als Nächstes: Freitag, 8. Januar', 'Danach: Samstag, 9. Januar'],
+      ['fr', 'Ensuite : vendredi 8 janvier', 'Ensuite : samedi 9 janvier'],
+    ])('beginnt es erst an einem anderen Tag und geht am Tag darauf weiter, stehen beide Tage da (%s)', async (sprache, dran, danach) => {
+      await zeige(await mitVortag(), {}, { sprache });
+      expect(jetztBereich().getAllByRole('heading').map((x) => x.textContent.replace(/\u00a0/g, ' '))).toEqual(expect.arrayContaining([dran, danach]));
+    });
+
+    it('geht es am selben Tag weiter, steht der Tag nur einmal da', async () => {
+      await zeige(await mitPlan());
+      expect(jetztBereich().getByRole('heading', { name: 'Als Nächstes: Samstag, 9. Januar' })).toBeInTheDocument();
+      expect(jetztBereich().getByRole('heading', { name: 'Danach' })).toBeInTheDocument();
     });
 
     it('Uhrzeiten der Gänge öffnen ihr Fenster, Hinweise zum Plan stehen hinter ihrem Knopf', async () => {

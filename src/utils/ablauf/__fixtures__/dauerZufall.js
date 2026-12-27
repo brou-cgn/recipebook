@@ -8,7 +8,7 @@ import { planeAblauf } from '../planer';
 import { pruefePlan } from '../pruefer';
 import { schluessel, schluesselVon } from '../schluessel';
 import { verschiebe } from '../verschieben';
-import { mitStufen, mitVerlinkten, zufall, zufallsmenue } from './zufallsmenue';
+import { mitStufen, mitVerlinkten, ohneWunschNachVortag, zufall, zufallsmenue } from './zufallsmenue';
 
 const UNGEKUEHLT = 120;
 
@@ -80,7 +80,7 @@ export function aendereZufaelligeDauern(erstes, anzahl) {
     const { gaenge, dauern } = stand;
     const neu = planeAbend({ ...menue, gaenge, dauern });
     if (!neu.ok) continue;
-    const verstoesse = pruefePlan({ ...menue, gaenge, ...neu });
+    const verstoesse = pruefePlan({ ...(neu.wenigerVorher ? ohneWunschNachVortag({ ...menue, gaenge }) : { ...menue, gaenge }), ...neu });
     if (verstoesse.length > 0) throw new Error(`Menü ${nummer}, neu berechnet: ${JSON.stringify(verstoesse)}`);
     if (neu.dauern.length + neu.geloesteDauern.length !== dauern.length) throw new Error(`Menü ${nummer}, neu berechnet: Dauer verschwunden`);
     zahl.behalten += neu.dauern.length;

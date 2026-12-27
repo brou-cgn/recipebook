@@ -187,7 +187,8 @@ describe('Plan aus dem Menü', () => {
 
   it('die Momentaufnahme trägt alles für die Anzeige, aber keine Rezepttitel', () => {
     const plan = baue({ ohne: ['x'] });
-    expect(plan).toMatchObject({ version: PLAN_VERSION, berechnetAm: jetzt.getTime(), rechenTage: { '2026-12-22': 1 }, inputHash: 'h', profilHash: 'p', personen: 1, zuSpaet: false, ohne: ['x'] });
+    expect(plan).toMatchObject({ version: PLAN_VERSION, berechnetAm: jetzt.getTime(), rechenTage: { '2026-12-22': 1 }, inputHash: 'h', profilHash: 'p', personen: 1, zuSpaet: false, wenigerVorher: false, vorbereitung: { tage: 0, amTag: [] }, ohne: ['x'] });
+    expect(baue({ ergebnis: { ...planeAbend(eingabe), wenigerVorher: true } }).wenigerVorher).toBe(true);
     expect(plan.gaenge[0]).toEqual({ id: 'g1', name: 'Vorspeise', beginn: 1170, tischBis: expect.any(Number), gerichte: ['suppe'] });
     expect(plan.rezepte.kohl).toMatchObject({ portionen: 4, bestaetigt: true });
     expect(plan.rezepte.suppe).toMatchObject({ portionen: 8, bestaetigt: false, gang: 'g1' });
@@ -225,8 +226,8 @@ describe('Plan aus dem Menü', () => {
     expect(nachAelterenRegeln({ ...plan, regelStand: REGEL_STAND + 1 })).toBe(false);
   });
 
-  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2), vor dem Vortag (3), vor dem Regelstand (4), vor den Rezeptschritten (5) und vor eigenen Dauern (6) zeigt die App weiter', () => {
-    [1, 2, 3, 4, 5, 6, 7].forEach((version) => {
+  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2), vor dem Vortag (3), vor dem Regelstand (4), vor den Rezeptschritten (5), vor eigenen Dauern (6) und vor mehreren Vortagen (9) zeigt die App weiter', () => {
+    [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach((version) => {
       const alt = { ...baue(), version };
       expect(lesbarerPlan(alt)).toBe(alt);
     });
@@ -251,10 +252,11 @@ describe('Plan aus dem Menü', () => {
     it('steht samt Namen im Plan und kommt beim nächsten Rechnen wieder mit', () => {
       const fest = [{ ...suppeSchneiden, von: baue().zeilen.find(({ abschnitt }) => abschnitt === 's1').von - 5 }];
       const ergebnis = planeAbend({ ...eingabe, fest, ereignisse: [{ ...tisch, name: undefined }] });
-      const plan = baue({ ergebnis, eingabe: { ...eingabe, fest }, eigenes: { ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], verloren: [] } });
-      expect(plan).toMatchObject({ version: PLAN_VERSION, fest, ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vortag: ['kohl'], dauern: [], geloest: [] });
+      const plan = baue({ ergebnis, eingabe: { ...eingabe, fest }, eigenes: { ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vorbereitung: { tage: 2, amTag: ['kohl'] }, verloren: [] } });
+      expect(plan).toMatchObject({ version: PLAN_VERSION, fest, ereignisse: [tisch], wer: { 'e|x1': { person: 0 } }, vorbereitung: { tage: 2, amTag: ['kohl'] }, dauern: [], geloest: [] });
+      expect(plan.vortag).toBeUndefined();
       expect(plan.zeilen.find(({ ereignis }) => ereignis === 'x1').bis).toBeLessThanOrEqual(uhr('19:00'));
-      expect(nimmMit(plan, gaenge, profile)).toEqual({ fest, dauern: [], ereignisse: [tisch], wer: {}, vortag: ['kohl'], amVortag: [], verloren: [], bezugWeg: [] });
+      expect(nimmMit(plan, gaenge, profile)).toEqual({ fest, dauern: [], ereignisse: [tisch], wer: {}, vorbereitung: { tage: 2, amTag: ['kohl'] }, amVortag: [], verloren: [], bezugWeg: [] });
     });
 
     it('behält eine eigene Dauer beim nächsten Rechnen und nennt sie, wenn sie nicht mehr passt', () => {

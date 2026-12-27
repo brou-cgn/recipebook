@@ -12,7 +12,7 @@ import { planeAblauf } from '../planer';
 import { pruefePlan } from '../pruefer';
 import { schluessel } from '../schluessel';
 import { verschiebe } from '../verschieben';
-import { mitStufen, mitVerlinkten, zufall, zufallsmenue } from './zufallsmenue';
+import { mitStufen, mitVerlinkten, ohneWunschNachVortag, zufall, zufallsmenue } from './zufallsmenue';
 
 const RASTER = 5;
 
@@ -133,7 +133,7 @@ export function aendereMitAufgaben(erstes, anzahl) {
     if (!neu.ok || neu.zuSpaet) continue;
     const abJetzt = neu.zeilen.some(({ von }) => jetzt !== null && von >= jetzt) && jetzt !== null;
     const vorbei = neu.zeilen.filter(({ ereignis }) => ereignis && !neu.ereignisse.some(({ id }) => id === ereignis));
-    const verstoesse = pruefePlan({ ...eingabe, ...neu, zeilen: neu.zeilen.filter((zeile) => !vorbei.includes(zeile)) });
+    const verstoesse = pruefePlan({ ...(neu.wenigerVorher ? ohneWunschNachVortag(eingabe) : eingabe), ...neu, zeilen: neu.zeilen.filter((zeile) => !vorbei.includes(zeile)) });
     if (verstoesse.length > 0) throw new Error(`Menü ${nummer}, neu berechnet${abJetzt ? ` ab ${jetzt}` : ''}: ${JSON.stringify(verstoesse)}`);
     const weg = neu.geloest.filter(({ ereignis }) => ereignis);
     if (jetzt === null && neu.ereignisse.length + weg.length !== stand.ereignisse.length) throw new Error(`Menü ${nummer}, neu berechnet: Aufgabe verschwunden`);

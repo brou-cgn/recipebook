@@ -140,9 +140,14 @@ describe('Im Plan', () => {
     expect(gerichte(plan)).toEqual(gerichte(planeAblauf(ohneSie(eingabe))));
   });
 
-  it('ist alles am Vortag dran, liegt auch sie dort', () => {
+  /** Die Suppe wird am Vortag gekocht, am Tag des Essens ist kaum etwas zu tun */
+  const amVortag = (jetzt, mehr) => {
     const vorbereitet = suppe.map((x) => ({ ...x, stufe: x.id === 's3' ? 'sofort' : 'vortag' }));
-    const eingabe = fuerPlaner(abend({ gaenge: [gang('g1', 'vorspeise', '19:00', { suppe: vorbereitet })] }), { vortag: ['suppe'], zeilen: [], jetzt: null });
+    return fuerPlaner(abend({ gaenge: [gang('g1', 'vorspeise', '19:00', { suppe: vorbereitet })], ...mehr }), { tage: 1, amTag: [], zeilen: [], jetzt });
+  };
+
+  it('ist alles am Vortag dran, liegt auch sie dort', () => {
+    const eingabe = amVortag(null);
     const plan = plane(eingabe);
     expect(ihre(plan).bis).toBe(schritt(plan, 's1').von);
     expect(ihre(plan).von).toBeLessThan(0);
@@ -150,6 +155,19 @@ describe('Im Plan', () => {
     const um = (von) => pruefePlan({ ...eingabe, ...plan, ereignisse: [{ ...MISE, personen: 0 }], zeilen: [...gerichte(plan), { ...ihre(plan), personen: 0, von, bis: von + 20 }] });
     expect(um(uhr('18:40'))).toEqual([]);
     expect(um(uhr('18:41'))).toEqual([{ regel: 'bezug', ereignis: 'mise' }]);
+  });
+
+  it('reicht der Vorabend nur noch für die Vorarbeit, fällt sie weg, statt dass alles auf den Tag selbst rückt', () => {
+    const beginn = schritt(plane(amVortag(null)), 's1').von;
+    const plan = plane(amVortag(beginn - 5), beginn - 5);
+    expect(plan).toMatchObject({ ereignisse: [], geloest: [{ ereignis: 'mise' }] });
+    expect(plan).not.toHaveProperty('wenigerVorher');
+    expect(schritt(plan, 's1').von).toBe(beginn);
+    // Eine eigene Aufgabe geht dagegen vor: Was für sie keinen Platz ließe, bleibt am Tag selbst
+    const eigene = { ...MISE, id: 'x1', minuten: 60, bezug: undefined, bis: -120 };
+    const mitEigener = planeAbend(amVortag(beginn - 5, { ereignisse: [eigene] }), beginn - 5);
+    expect(mitEigener).toMatchObject({ ereignisse: [{ id: 'x1' }], geloest: [], wenigerVorher: true });
+    expect(schritt(mitEigener, 's1').von).toBeGreaterThan(0);
   });
 });
 

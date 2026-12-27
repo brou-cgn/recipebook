@@ -205,11 +205,11 @@ button.ablauf-woche-tab {
   white-space: nowrap;
 }
 
-.ablauf-tag-vortag {
+.ablauf-tag-vorbereitung {
   justify-self: end;
 }
 
-.ablauf-tag-vortag .ui-button {
+.ablauf-tag-vorbereitung .ui-button {
   min-height: 40px;
   padding: 0;
   color: var(--color-accent-text);
@@ -806,7 +806,7 @@ button.ablauf-woche-tab {
   display: none;
 }
 
-/* Unter dem letzten Schritt am Vortag: weiter zum Tag des Essens */
+/* Unter dem letzten Schritt an einem Tag vor dem Essen: weiter zum nächsten Tag */
 .ablauf-tag-weiter-tab {
   position: absolute;
   z-index: 1050; /* Was über Nacht läuft, geht dahinter weiter */

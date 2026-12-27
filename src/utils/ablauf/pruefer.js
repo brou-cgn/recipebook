@@ -5,7 +5,7 @@
  */
 import { HEISSE_GERAETE, minutenFuerPortionen } from '../ablaufprofil/schema';
 import { roheGruppen, rohIstDrin, SICHERHEIT, sicherheitsGrenzen } from '../ablaufprofil/sicherheit';
-import { EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, istVorab, istSchneiden, istVorarbeit, kommtMitAufVortag, regelnMit, stufeVon, tagVon, wartetGekuehlt } from './regeln';
+import { abendVorher, EIN_GRIFF_BIS_MINUTEN, GRIFF_VORGABE, haeltTrocken, istVorab, istSchneiden, istVorarbeit, regelnMit, stufeVon, tageVorher, tagVon, wartetGekuehlt } from './regeln';
 
 const ueberlappt = (a, b) => a.von < b.bis && b.von < a.bis;
 const summe = (liste, wert) => liste.reduce((zahl, eintrag) => zahl + wert(eintrag), 0);
@@ -171,9 +171,29 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     if (!HEISSE_GERAETE.includes(y.profil.geraet)) return rohBis(y, hack);
     return hack ? y.zeile.von : -Infinity;
   })));
-  // Was von Hand auf dem Tag des Essens liegt oder so lange läuft, gilt vor „am Vortag“, auch für alles, was darauf aufbaut.
-  const erstAmTag = new Set(soll.filter((x) => (x.getan || vonHand.includes(x)) && x.zeile.bis > regeln.nachtBis));
-  for (const x of erstAmTag) x.spaeter.forEach((y) => erstAmTag.add(y));
+  // --- Tage vorher dran: Handarbeit ist dort fertig, was allein läuft, hat begonnen. Was von Hand später liegt oder so lange läuft,
+  // geht vor, auch für alles, was darauf aufbaut ---
+  const steht = soll.filter((x) => x.getan || vonHand.includes(x));
+  const bautAuf = (x, y) => x === y || y.spaeter.some((z) => bautAuf(x, z));
+  const zuSpaetVorbereitet = (x) => {
+    const tage = tageVorher(x.gerichtDaten, x.profil);
+    if (tage === null) return false;
+    const spaetestens = abendVorher(regeln, tage);
+    // Von einem Schritt, der allein läuft, zählt der Beginn, verglichen mit dem Ende also um seine Dauer später
+    const bis = bindet(x) ? spaetestens : spaetestens + minutenVon(x);
+    return (bindet(x) ? x.frei : x.zeile.von) > spaetestens && !steht.some((y) => y.zeile.bis > bis && bautAuf(x, y));
+  };
+  // --- Was gekühlt wartet, tut das auch über mehrere Schritte zusammen nicht zu lange, bis es (noch einmal) gart: Rohes nicht länger als
+  // vorher Zubereitetes mit Rohem, Vorgekochtes höchstens so, als hätte jemand am Morgen des Vortags damit begonnen ---
+  const wartenBisGegart = (x) => (x.spaeter.length === 0
+    ? x.beginn - x.zeile.bis
+    : Math.max(...x.spaeter.map((y) => y.zeile.von - x.zeile.bis + (HEISSE_GERAETE.includes(y.profil.geraet) ? 0 : wartenBisGegart(y)))));
+  const vomVortagMorgen = Math.max(...gaenge.map(({ beginn }) => beginn)) - (regeln.nachtBis - 1440);
+  const wartetZuLange = (x) => {
+    const istRoh = x.rohes.length > 0;
+    if (!istRoh && (!vorgekocht(x) || haeltTrocken(x.profil))) return false;
+    return wartenBisGegart(x) > Math.max(darfWarten(x), ...(istRoh ? [regeln.vorherRohMinuten] : [regeln.vorherMinuten, vomVortagMorgen]));
+  };
   function pruefeStufe(x, gewartet, ohnePuffer) {
     if (!ungekuehlteStufe(x)) {
       if (gewartet > darfWarten(x)) melde('warten', x);
@@ -196,11 +216,12 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
     const minuten = minutenVon(x);
     const unterbrochen = griffZeilen.filter((griff) => griff.unterbricht && gleich(griff.unterbricht, x)).length;
     if (!x.getan && bis - von !== minuten + unterbrochen * regeln.griffMinuten) melde('dauer', x);
-    if (!x.getan && Number.isFinite(fruehestens) && von < fruehestens) melde('vorlauf', x);
+    if (!x.getan && [fruehestens, x.gerichtDaten.vorher].some((ab) => Number.isFinite(ab) && von < ab)) melde('vorlauf', x);
 
     const { spaeter } = x;
     if (spaeter.some((y) => y.zeile.von < x.frei)) melde('reihenfolge', x);
-    if (x.gerichtDaten.vortag && kommtMitAufVortag(x.profil) && x.frei > regeln.nachtBis && !erstAmTag.has(x)) melde('vortag', x);
+    if (zuSpaetVorbereitet(x)) melde('vortag', x);
+    if (wartetZuLange(x)) melde('vorgekocht', x);
     if (spaeter.length === 0 && x.frei > x.beginn) melde('servieren', x);
     // Wird es vorher aufgewärmt, wartet es nur bis dahin.
     const gewartet = Math.max(...(spaeter.length > 0 ? spaeter : [null]).map((y) => gewaermtFuer(x, y)?.von ?? braucht(x, y))) - bis;

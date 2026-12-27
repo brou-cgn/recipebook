@@ -4,12 +4,11 @@ import { DAUER_HOECHSTENS, dauerStand, useDauer } from './AblaufDauer';
 import { SchrittSheet } from './AblaufSheets';
 import UndoSnackbar from './UndoSnackbar';
 import useKalenderZiehen from '../hooks/useKalenderZiehen';
-import { ohnePlatz } from '../utils/ablauf/eigenes';
+import { ohnePlatz, tageZumPlanen } from '../utils/ablauf/eigenes';
 import { baueEintraege, istBeweglich, tageZurWahl, verteile, zeitraum } from '../utils/ablauf/kalender';
 import { absageText, erfolgText, terminName } from '../utils/ablauf/kalenderTexte';
 import { baueSchritte } from '../utils/ablauf/planAnsicht';
 import { schluessel } from '../utils/ablauf/schluessel';
-import { vortagVorbei } from '../utils/ablauf/vortag';
 import { useTexte } from '../contexts/SpracheContext';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import dauerTexte from '../i18n/texte/ablaufDauer';
@@ -71,8 +70,8 @@ export function useAblaufStand({ plan, jetzt, werkzeug, darfPlanen }) {
   const schritte = useMemo(() => baueSchritte(plan), [plan]);
   /** Läuft der Abend, gilt die Uhr; nach dem letzten Gang ist alles wieder frei. */
   const uhrLaeuft = jetzt !== null && jetzt < Math.max(...plan.gaenge.map(({ beginn }) => beginn));
-  const mitVortag = darfPlanen && !vortagVorbei(uhrLaeuft ? jetzt : null);
-  const bereich = useMemo(() => zeitraum(plan, mitVortag), [plan, mitVortag]);
+  const tageDavor = darfPlanen ? tageZumPlanen(plan, uhrLaeuft ? jetzt : null) : 0;
+  const bereich = useMemo(() => zeitraum(plan, tageDavor), [plan, tageDavor]);
   const zuZweit = plan.personen === 2;
   const personen = useMemo(() => (zuZweit ? verteile(eintraege, plan.wer) : new Map()), [zuZweit, eintraege, plan]);
   // Im DOM bleibt die Reihenfolge vom Öffnen: Rückte ein Block darin um, verlöre er Übergang und Fokus. Neues steht hinten.
@@ -83,7 +82,7 @@ export function useAblaufStand({ plan, jetzt, werkzeug, darfPlanen }) {
     eintraege,
     schritte,
     uhrLaeuft,
-    mitVortag,
+    tageDavor,
     bereich,
     zuZweit,
     personen,

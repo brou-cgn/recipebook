@@ -147,7 +147,7 @@ function stelleAuf(modell, regeln, {
     // Was allein läuft, muss dann nur begonnen haben. Was jemand selbst später legt, hält die übrige Vorarbeit nicht auf.
     if (vorarbeit && istVorarbeit(s) && !istFest(s)) immer.push(nach(s.person ? e : [a[0], a[1] + griffMinuten], NULLPUNKT, -modell.vorarbeitBis));
     if (s.spaetestens !== null && gilt('vortag')) immer.push(nach(e, NULLPUNKT, -s.spaetestens));
-    if (Number.isFinite(s.fruehestens)) immer.push(nach(NULLPUNKT, a, s.fruehestens));
+    if (Number.isFinite(s.fruehestens) && !s.getan && (s.ereignis || gilt('vortag'))) immer.push(nach(NULLPUNKT, a, s.fruehestens));
     for (const [ab, bis] of [istFest(s) && [s.fest, s.fest], s.fenster].filter(Boolean)) immer.push(nach(NULLPUNKT, a, ab), nach(a, NULLPUNKT, -bis));
     if (s.mit) immer.push(nach(beginn.get(s.mit), a, 0), nach(a, beginn.get(s.mit), 0));
     for (const id of s.nach) immer.push(nach(ende.get(id), a, 0), nach(a, ende.get(id), -wartet(nachId.get(id))));
@@ -630,39 +630,62 @@ export function sucheInAnlaeufen(modell, regeln, { anlaeufe = ANLAEUFE, gruendli
 }
 
 /**
- * Frühester und spätester Beginn je Abschnitt: was Reihenfolge, Warten, Servieren, Tisch und Nacht übrig lassen. Hände
- * und Geräte zählen nicht mit, der wahre Spielraum kann also kleiner sein.
- * @param {object} optionen - wie bei sucheAblauf, dazu `ausgenommen`: Abschnitte, für die Tisch und Nacht nicht gelten
- * @returns {?Map<string, {ab: number, bis: number}>} null, wenn sich schon das widerspricht
+ * Wie weit lässt sich jeder Abschnitt schieben, und was ändert eine Frist daran? Es zählt, was Reihenfolge, Warten, Servieren, Tisch und
+ * Nacht übrig lassen. Hände und Geräte zählen nicht mit, der wahre Spielraum kann also kleiner sein.
+ * @param {object} optionen - wie bei sucheAblauf, dazu `ausgenommen`: Abschnitte, für die Tisch und Nacht nicht gelten, und `mitGriffen`:
+ *   Auch für die Griffe an etwas, das allein läuft, steht nachts niemand auf
+ * @returns {?{spanne: function(string): {ab: number, bis: number}, mitFrist: function(string, number): ?object}} null, wenn sich schon
+ *   das widerspricht. `spanne`: frühester und spätester Beginn. `mitFrist`: dasselbe, wenn der Abschnitt bis zu dieser Minute fertig ist;
+ *   null, wenn das nicht geht
  */
-export function spannen(modell, regeln, { ausgenommen = new Set(), ...optionen } = {}) {
-  const { gilt, arbeiten, dauer, beginn, ende, N, setze, wurzel, geht } = stelleAuf(modell, regeln, optionen);
+export function tasteAb(modell, regeln, { ausgenommen = new Set(), mitGriffen = false, ...optionen } = {}) {
+  const { gilt, arbeiten, griffe, dauer, beginn, ende, N, setze, wurzel, geht } = stelleAuf(modell, regeln, optionen);
   if (!geht) return null;
-  const spanne = ({ id }) => {
-    const [punkt, versatz] = beginn.get(id);
-    return { ab: versatz - wurzel[punkt * N], bis: wurzel[punkt] + versatz };
-  };
-  // Liegt ein Ende der Spanne dort, wo niemand in der Küche steht, rückt es an den Rand dieser Zeit.
-  const beweglich = arbeiten.filter((s) => !istFest(s) && !ausgenommen.has(s.id));
+  const frei = (s) => !istFest(s) && !ausgenommen.has(s.id);
+  const haende = arbeiten.filter(frei).map((s) => ({ a: beginn.get(s.id), e: ende.get(s.id), minuten: dauer(s), lang: s.minuten > regeln.tischHaendeMinuten }));
+  const kurz = mitGriffen
+    ? griffe.filter(({ abschnitt }) => frei(abschnitt)).map(({ punkt }) => ({ a: punkt, e: [punkt[0], punkt[1] + regeln.griffMinuten], minuten: regeln.griffMinuten }))
+    : [];
   const zonen = [
-    ...(gilt('tisch') ? modell.tisch.map((zeit) => ({ zeit, wer: beweglich.filter((s) => s.minuten > regeln.tischHaendeMinuten) })) : []),
-    ...(gilt('nacht') ? modell.nacht.map((zeit) => ({ zeit, wer: beweglich })) : []),
+    ...(gilt('tisch') ? modell.tisch.map((zeit) => ({ zeit, wer: haende.filter(({ lang }) => lang) })) : []),
+    ...(gilt('nacht') ? modell.nacht.map((zeit) => ({ zeit, wer: [...haende, ...kurz] })) : []),
   ];
-  for (let neu = true; neu;) {
-    neu = false;
-    for (const { zeit, wer } of zonen) {
-      for (const s of wer) {
-        const stoert = (von) => von < zeit.bis && von + dauer(s) > zeit.von;
-        if (stoert(spanne(s).bis)) {
-          if (!setze(wurzel, nach(ende.get(s.id), NULLPUNKT, -zeit.von))) return null;
-          neu = true;
-        }
-        if (stoert(spanne(s).ab)) {
-          if (!setze(wurzel, nach(NULLPUNKT, beginn.get(s.id), zeit.bis))) return null;
-          neu = true;
+  const spanneVon = (D, [punkt, versatz]) => ({ ab: versatz - D[punkt * N], bis: D[punkt] + versatz });
+  /** Liegt ein Ende der Spanne dort, wo niemand in der Küche steht, rückt es an den Rand dieser Zeit. */
+  const raeume = (D) => {
+    for (let neu = true; neu;) {
+      neu = false;
+      for (const { zeit, wer } of zonen) {
+        for (const { a, e, minuten } of wer) {
+          const stoert = (von) => von < zeit.bis && von + minuten > zeit.von;
+          if (stoert(spanneVon(D, a).bis)) {
+            if (!setze(D, nach(e, NULLPUNKT, -zeit.von))) return false;
+            neu = true;
+          }
+          if (stoert(spanneVon(D, a).ab)) {
+            if (!setze(D, nach(NULLPUNKT, a, zeit.bis))) return false;
+            neu = true;
+          }
         }
       }
     }
-  }
-  return new Map(modell.abschnitte.map((s) => [s.id, spanne(s)]));
+    return true;
+  };
+  const sicht = (D) => (raeume(D) ? {
+    spanne: (id) => spanneVon(D, beginn.get(id)),
+    mitFrist: (id, minute) => {
+      const neu = D.slice();
+      return setze(neu, nach(ende.get(id), NULLPUNKT, -minute)) ? sicht(neu) : null;
+    },
+  } : null);
+  return sicht(wurzel);
+}
+
+/**
+ * Frühester und spätester Beginn je Abschnitt, siehe tasteAb.
+ * @returns {?Map<string, {ab: number, bis: number}>} null, wenn sich schon das widerspricht
+ */
+export function spannen(modell, regeln, optionen) {
+  const stand = tasteAb(modell, regeln, optionen);
+  return stand && new Map(modell.abschnitte.map(({ id }) => [id, stand.spanne(id)]));
 }

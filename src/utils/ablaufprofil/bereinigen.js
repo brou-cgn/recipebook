@@ -16,7 +16,7 @@ const NUR_GERAET = new RegExp(`^${GERAET}(?:${UND} ${GERAET})? ${EINRICHTEN}(?:$
 
 /**
  * `nurGeraet` heißt für den Planer: Der Abschnitt wächst nicht mit den Portionen (minutenFuerPortionen), gehört ans Ende der
- * Vorarbeit (`geraetVorherMinuten`) und kommt nicht mit, wenn jemand das Gericht für den Vortag auswählt (kommtMitAufVortag).
+ * Vorarbeit (`geraetVorherMinuten`) und kommt von selbst auf keinen Tag vor dem Essen (kommtMitAufVortag, vortag.js).
  * @param {Array<object>} abschnitte - eines Ablaufprofils
  * @returns {Array<object>} dieselben Abschnitte; wer nur ein Gerät einrichtet, belegt es nicht und gilt als Vorarbeit
  */

@@ -196,7 +196,7 @@ function Rahmen({ lage, name, zurueck = null, onZu = null, kopf, text, mehr = nu
  * @param {function(): void} props.onAendern
  * @param {function(): void} props.onZurueck
  * @param {React.ReactNode} props.zeiten - Uhrzeiten der Gänge
- * @param {React.ReactNode} props.einstellungen - wer kocht und was am Vortag liegt, wo dafür im Kopf kein Platz ist
+ * @param {React.ReactNode} props.einstellungen - wer kocht und wie viele Tage die Vorbereitung hat, wo dafür im Kopf kein Platz ist
  * @param {boolean} props.offen - aufgeklappt? Nur im Blatt
  * @param {function(boolean): void} props.onOffen
  * @param {function(number): void} props.onHoehe - so hoch steht der Bereich unter dem Kalender
@@ -234,9 +234,11 @@ export default function AblaufJetzt({
       .map((eintrag) => ({ id: eintrag.id, um: eintrag.von, name: terminName(eintrag, worte), person: zuZweit && !eintrag.beide ? personen.get(eintrag.id) : null })),
     ...nebenbei.filter(({ art }) => art === 'gleich').map(({ um, schritt }) => ({ id: schritt.kennung, um, name: schrittText(schritt, worte).titel, person: null })),
   ].sort((a, b) => a.um - b.um);
-  // Alles von einem Tag: Uhrzeiten von heute und morgen untereinander läsen sich falsch
+  // Alles von einem Tag: Uhrzeiten von heute und morgen untereinander läsen sich falsch. Ist es ein anderer als darüber, steht er dabei
   const folgt = kommt.filter(({ um }) => tagVon(um) === tagVon(kommt[0].um)).slice(0, DANACH_HOECHSTENS);
-  const folgtTag = folgt.length > 0 && heute !== null && !andererTag && tagVon(folgt[0].um) !== heute ? worte.tag(tagVon(folgt[0].um)) : null;
+  const tagDarueber = andererTag ? tagVon(plaetze[0].schritt.von) : heute;
+  const folgtTag = folgt.length > 0 && tagDarueber !== null && tagVon(folgt[0].um) !== tagDarueber ? worte.tag(tagVon(folgt[0].um)) : null;
+  const titelMitTag = (titel, tag) => (tag ? t('titelMitTag', { titel, tag }) : titel);
   // Was lange kühlt oder ruht, meldet die Karte erst kurz vor dem Ende. Der Kalender daneben zeigt es, also steht es auch hier.
   const genannt = new Set([...steht, ...abgehakt, ...kennungen([...laufend, ...griffe].map(({ schritt }) => schritt)), ...kennungen(offene)]);
   const laeuftAllein = [
@@ -321,7 +323,7 @@ export default function AblaufJetzt({
       )}
       {plaetze.length > 0 && (
         <>
-          <h3 className="ablauf-jetzt-titel ablauf-jetzt-titel--dran">{jemandDran ? t('jetztDran') : [tPlan('alsNaechstes'), andererTag && worte.tag(tagVon(plaetze[0].schritt.von))].filter(Boolean).join(': ')}</h3>
+          <h3 className="ablauf-jetzt-titel ablauf-jetzt-titel--dran">{jemandDran ? t('jetztDran') : titelMitTag(tPlan('alsNaechstes'), andererTag && worte.tag(tagVon(plaetze[0].schritt.von)))}</h3>
           {plaetze.filter((platz) => !spaeter.includes(platz)).map(karte)}
         </>
       )}
@@ -370,7 +372,7 @@ export default function AblaufJetzt({
       )}
       {folgt.length > 0 && (
         <div>
-          <h3 className="ablauf-jetzt-titel">{[t('danach'), folgtTag].filter(Boolean).join(': ')}</h3>
+          <h3 className="ablauf-jetzt-titel">{titelMitTag(t('danach'), folgtTag)}</h3>
           <ol className="ablauf-jetzt-liste">
             {folgt.map(({ id, um, name, person }) => (
               <li key={id}>

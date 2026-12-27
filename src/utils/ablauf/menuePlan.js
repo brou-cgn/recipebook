@@ -26,11 +26,12 @@ import { schluessel } from './schluessel';
  * Kochmodus (kochmodusZiel.js). In einem älteren Plan, auch in einem, den aenderePlan übernommen hat, fehlen sie. Version 7:
  * `dauern` (eigenes.js) und `lockerVor` (aendern.js); eine ältere App rechnete den Schritt wieder so lang wie im Profil. Version 8:
  * `bezug` an einer Aufgabe (bezug.js); eine ältere App legte sie irgendwohin vor den letzten Gang. Version 9: Er kann auch der
- * `kochbeginn` sein, dort steht die Mise en Place (mise.js).
+ * `kochbeginn` sein, dort steht die Mise en Place (mise.js). Version 10: `vorbereitung` statt `vortag` (eigenes.js) und `wenigerVorher`;
+ * eine ältere App läse daraus, dass nichts auf einen Tag vor dem Essen soll.
  */
-export const PLAN_VERSION = 9;
+export const PLAN_VERSION = 10;
 /** Diese Aufbauten zeigt die App an; ein Plan mit anderer Version wird neu gerechnet. */
-const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, 6, 7, 8, PLAN_VERSION];
+const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, PLAN_VERSION];
 /** Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung. */
 const HASH_KENNUNG = 'menueablauf-v1';
 /** Der Nachtlauf zählt sieben Tage zurück (functions/nutzungZaehler.js); älter braucht `rechenTage` nichts. */
@@ -231,7 +232,7 @@ const fuerFirestore = (plan) => JSON.parse(JSON.stringify(plan));
 /**
  * Momentaufnahme für `menus/{id}.ablauf`.
  * @param {object} parameter
- * @param {{ok: true, zeilen: Array, hinweise: Array, zuSpaet?: boolean, fest?: Array, dauern?: Array, geloest?: Array,
+ * @param {{ok: true, zeilen: Array, hinweise: Array, zuSpaet?: boolean, wenigerVorher?: boolean, fest?: Array, dauern?: Array, geloest?: Array,
  *   geloesteDauern?: Array}} parameter.ergebnis - von planeAbend
  * @param {object} parameter.eingabe - bauePlanEingabe
  * @param {Array} parameter.gaenge - gaengeDesMenues
@@ -240,7 +241,7 @@ const fuerFirestore = (plan) => JSON.parse(JSON.stringify(plan));
  * @param {string} parameter.profilStand - profilHash
  * @param {string[]} [parameter.ohne] - Rezepte ohne Ablauf, die bewusst weggelassen wurden
  * @param {object|null} [parameter.vorher] - bisheriger Plan (für `rechenTage` und `berechnetAm`)
- * @param {{ereignisse: Array, wer: object, vortag: string[], verloren: Array, bezugWeg: string[]}} [parameter.eigenes] - nimmMit (eigenes.js)
+ * @param {{ereignisse: Array, wer: object, vorbereitung: object, verloren: Array, bezugWeg: string[]}} [parameter.eigenes] - nimmMit (eigenes.js)
  * @param {Date} [parameter.jetzt]
  */
 export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, profilStand, ohne = [], vorher = null, eigenes = {}, jetzt = new Date() }) {
@@ -256,6 +257,7 @@ export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, pr
     profilHash: profilStand,
     personen: eingabe.regeln.personen,
     zuSpaet: ergebnis.zuSpaet === true,
+    wenigerVorher: ergebnis.wenigerVorher === true,
     ohne,
     gaenge: gaenge.map((gang, i) => ({
       id: gang.id,
@@ -276,7 +278,7 @@ export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, pr
     dauern: ergebnis.dauern ?? [],
     ereignisse: eigenes.ereignisse ?? [],
     wer: eigenes.wer ?? {},
-    vortag: eigenes.vortag ?? [],
+    vorbereitung: eigenes.vorbereitung ?? { tage: 0, amTag: [] },
     geloest: geloesteAngaben(ergebnis, eingabe, eigenes, profile, vorher),
   };
   return fuerFirestore(plan);

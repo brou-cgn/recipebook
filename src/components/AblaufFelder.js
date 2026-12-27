@@ -31,7 +31,7 @@ export function ZeitFeld({ name, nurFeld = false, wert, tage, bereich, worte, on
   const zurWahl = tage.includes(wert.tag) ? tage : [...tage, wert.tag].sort((a, b) => a - b);
   const beimTippen = (text) => {
     const minuten = minutenAusUhrzeit(text);
-    // Wer den Vortag gewählt hat, bleibt dort
+    // Wer einen Tag davor gewählt hat, bleibt dort
     onAendern({ text, tag: (minuten === null || wert.tag < 0 ? null : tagDerUhrzeit(bereich, minuten)) ?? wert.tag });
   };
   const feld = (

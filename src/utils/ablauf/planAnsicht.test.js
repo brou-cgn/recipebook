@@ -6,7 +6,7 @@ import { ab, uhr } from './__fixtures__/profil';
 import { wildmenue } from './__fixtures__/testmenues';
 import { erstellePlan } from './menuePlan';
 import { planeAbend } from './planeAbend';
-import { baueBloecke, baueKarte, baueSchritte, ersterHandgriff, naechsterSchritt, offeneSchritte, ohneHakenAmVortag, verteileAufSpalten } from './planAnsicht';
+import { baueBloecke, baueKarte, baueSchritte, ersterHandgriff, naechsterSchritt, offeneSchritte, ohneHakenDavor, verteileAufSpalten } from './planAnsicht';
 import { blockText, gruppenText, hinweisText, mengenText, nebenbeiText, schrittText } from './planTexte';
 
 function planVon(gaengeDesPlaners, namen, personen = 1) {
@@ -235,13 +235,32 @@ describe('Haken', () => {
     expect(offeneSchritte(schritte, 1440 + uhr('12:00'), einer)).toEqual([]);
   });
 
-  it('zählt am Vortag, was keinen Haken hat; hat dort niemand abgehakt, weiß man nichts', () => {
+  /** Vier Schritte an zwei Tagen vor dem Essen, einer am Tag selbst */
+  const mitZweiTagen = [[-2000, 'fond'], [-1980, 'marinade'], [-600, 'suppe'], [-500, 'kohl'], [900, 'sauce']]
+    .map(([von, kennung]) => ({ kennung, art: 'arbeit', von, bis: von + 10 }));
+
+  it('jeder Tag davor zählt für sich: Am zweiten mahnt niemand mehr, was am ersten dran war', () => {
+    const um = (jetzt, ...erledigt) => offeneSchritte(mitZweiTagen, jetzt, new Set(erledigt)).map(({ kennung }) => kennung);
+    expect(um(-1900, 'fond')).toEqual(['marinade']);
+    expect(um(-1400, 'fond')).toEqual([]);
+    expect(um(-400, 'fond')).toEqual(['suppe', 'kohl']);
+    expect(um(-400, 'suppe')).toEqual(['kohl']);
+    expect(um(1000, 'suppe')).toEqual(['sauce']);
+  });
+
+  it('zählt an den Tagen davor, was keinen Haken hat; hat dort niemand abgehakt, weiß man nichts', () => {
     const zuTun = schritte.filter(({ von, art }) => von < 0 && art !== 'laeuft');
-    expect(ohneHakenAmVortag(schritte, new Set())).toBe(null);
-    expect(ohneHakenAmVortag(schritte, new Set(amTag.map(({ kennung }) => kennung)))).toBe(null);
-    expect(ohneHakenAmVortag(schritte, new Set([zuTun[0].kennung]))).toBe(zuTun.length - 1);
-    expect(ohneHakenAmVortag(schritte, alle)).toBe(0);
-    expect(ohneHakenAmVortag(amTag, alle)).toBe(null);
+    expect(ohneHakenDavor(schritte, new Set(), 0)).toBe(null);
+    expect(ohneHakenDavor(schritte, new Set(amTag.map(({ kennung }) => kennung)), 0)).toBe(null);
+    expect(ohneHakenDavor(schritte, new Set([zuTun[0].kennung]), 0)).toBe(zuTun.length - 1);
+    expect(ohneHakenDavor(schritte, alle, 0)).toBe(0);
+    expect(ohneHakenDavor(amTag, alle, 0)).toBe(null);
+  });
+
+  it('am zweiten von zwei Tagen zählt dabei nur der erste, ohne Uhr keiner', () => {
+    const fehlen = (ab, ...erledigt) => ohneHakenDavor(mitZweiTagen, new Set(erledigt), ab);
+    expect([-Infinity, -1440, 0].map((ab) => fehlen(ab, 'fond'))).toEqual([null, 1, 3]);
+    expect([-1440, 0].map((ab) => fehlen(ab, 'suppe'))).toEqual([null, 3]);
   });
 });
 
@@ -307,12 +326,12 @@ describe('Eigene Aufgaben', () => {
     expect(ersterHandgriff(plan, beginn)).toEqual(ersterHandgriff(wild));
   });
 
-  it('ohne Haken am Vortag fehlt nichts, was sich mit „Vortag erledigt?“ nachholen ließe', () => {
+  it('ohne Haken am Vortag fehlt nichts, was sich mit „Vorbereitung erledigt?“ nachholen ließe', () => {
     const amVortag = eigenes('Mise en Place', ersterHandgriff(wild).von - 20, 20);
     expect(amVortag.von).toBeLessThan(0);
     const abgehakt = new Set(baueSchritte(wild).map(({ kennung }) => kennung));
-    expect(ohneHakenAmVortag(baueSchritte(mit(amVortag)), abgehakt)).toBe(0);
-    expect(ohneHakenAmVortag(baueSchritte(mit(amVortag)), new Set(['e|Mise en Place']))).toBe(null);
+    expect(ohneHakenDavor(baueSchritte(mit(amVortag)), abgehakt, 0)).toBe(0);
+    expect(ohneHakenDavor(baueSchritte(mit(amVortag)), new Set(['e|Mise en Place']), 0)).toBe(null);
   });
 
   it('ein Block nur aus Ereignissen heißt wie sie und behauptet keine Handarbeit', () => {

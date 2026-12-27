@@ -37,7 +37,8 @@ Paket D, PR 2: eigene Aufgaben „vor“ und „nach“, freie Zeiten zum Antipp
 Paket D, PR 3: Dauer im Kalender am unteren Rand ziehen: PR #3958 gemergt;
 Paket E, Kalender auf dem Tablet quer: PR #3959 gemergt;
 Paket F, Mise en Place in jedem Ablauf: PR #3961 gemergt;
-Paket E, PR 2: derselbe Kalender auf dem iPhone und dem Tablet hochkant: PR #3962 offen).
+Paket E, PR 2: derselbe Kalender auf dem iPhone und dem Tablet hochkant: PR #3962 gemergt;
+Paket G, Vorbereitung über mehrere Tage: Branch `claude/beautiful-goodall-p2p321`, noch kein PR).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -452,6 +453,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - `functions/shared/kochdauer.js`, `src/utils/kochdauer.js`: `kochdauer` (bleibt unverändert)
 - Paket 5: `functions/nutzungZaehler.js` (Zähler, Schema, Prüfung), `functions/handlers/nutzung.js` (Nachtlauf, Trigger)
 - Paket 7: `src/utils/ablauf/` (Einstieg `planeAblauf` in `planer.js`, für Änderungen am fertigen Plan `verschieben.js`), `src/utils/ablaufprofil/sicherheit.js`
+- Paket G: `src/utils/ablauf/vortag.js` (was auf die Tage davor kommt und was dort getan ist), `planeAbend.js` (so viel davon, wie aufgeht), `src/components/VorbereitungSheet.js`
 - Paket C: `src/utils/ablauf/kochmodusZiel.js` (welches Rezept, welcher Schritt, wie viele Portionen), `src/hooks/useAblaufWeg.js` (hin und zurück, Zustand in `App.js`)
 
 ## Paket 4: Import reparieren (Tech-Check P41, P42)
@@ -584,7 +586,7 @@ sagen; deshalb kommt der Planer vor dem Prompt. Nach dem Deploy von PR 2 zuerst 
 
 | Thema | Entscheidung |
 |---|---|
-| Stufen | `sofort` 5 Minuten (Gegrilltes, Knuspriges, Angerichtetes), `kurz` 20 Minuten (zugedeckt Warmes), seit 25.12.2026 `bereit` 90 Minuten (Salat ohne Dressing, abgedeckt; siehe Paket A), `kuehl` 12 Stunden (geschnittenes Gemüse, Rohes, das noch gegart wird), `vortag` 36 Stunden, mit Rohem 24 (Suppe, Fond, Creme), `haltbar` 48 Stunden (Karamell, Sirup, Nüsse). Ohne `vorher` oder `vortag` am Gericht gelten auch die letzten beiden höchstens 12 Stunden. Der Planer kocht nie von sich aus am Vortag. |
+| Stufen | `sofort` 5 Minuten (Gegrilltes, Knuspriges, Angerichtetes), `kurz` 20 Minuten (zugedeckt Warmes), seit 25.12.2026 `bereit` 90 Minuten (Salat ohne Dressing, abgedeckt; siehe Paket A), `kuehl` 12 Stunden (geschnittenes Gemüse, Rohes, das noch gegart wird), `vortag` 36 Stunden, mit Rohem 24 (Suppe, Fond, Creme), `haltbar` 48 Stunden (Karamell, Sirup, Nüsse). Ohne `vorher` oder `vortag` am Gericht gelten auch die letzten beiden höchstens 12 Stunden. Der Planer kocht nie von sich aus am Vortag (seit Paket G: nur, wenn am Plan Tage für die Vorbereitung eingestellt sind). |
 | Was die 12 Stunden zählen | „Am selben Tag“: alle Wartezeiten einer Kette zusammen, ab dem ersten vorbereiteten Abschnitt bis zum Servieren. Kühl- und Garzeiten aus dem Rezept zählen nicht mit. |
 | Roh Gegessenes (erst 2 Stunden, dann „Tatar soll am gleichen Tag ermöglicht werden“) | Fleisch und Fisch, die roh gegessen werden, und rohes Hack: höchstens 6 Stunden vom ersten Schnitt bis zum Servieren (Hack: bis es gart), Arbeitszeit eingerechnet, immer gekühlt, nie am Vortag. |
 | Rohes Ei ungegart | Gekühlt 12 Stunden, am Vortag 24. Im Tatar gilt die Frist für Rohes. |
@@ -843,8 +845,8 @@ vortag? }] }`, `abschnitte` ist der geltende Teil des Ablaufprofils (Schema 2).
 
 | Kennzeichen am Gericht oder verlinkten Rezept | Wirkung |
 |---|---|
-| `vorher` | Erlaubnis: Was das Profil als `vorab` kennt, darf bis zu 36 Stunden gekühlt warten; steckt rohes Ei, Hack, Geflügel oder roher Fisch darin, bis zu 24. |
-| `vortag` | Vorgabe („am Vortag kochen“): Dasselbe, und es muss vor 8 Uhr am Tag des Essens fertig sein. Handgriffe liegen damit vor der Nachtruhe am Vortag, kühlen oder gehen darf es auch über Nacht. |
+| `vorher` | Erlaubnis: Was das Profil als `vorab` kennt, darf bis zu 36 Stunden gekühlt warten; steckt rohes Ei, Hack, Geflügel oder roher Fisch darin, bis zu 24. Als Zahl (seit Paket G): Außerdem beginnt nichts vom Gericht vor dieser Minute. |
+| `vortag` | Vorgabe („am Vortag kochen“): Dasselbe, und es muss vor 8 Uhr am Tag des Essens fertig sein. Handgriffe liegen damit vor der Nachtruhe am Vortag, kühlen oder gehen darf es auch über Nacht. Je Abschnitt (seit Paket G, `{ a1: 2 }`): so viele Tage vor dem Essen. Handarbeit ist dort fertig, bevor die Nacht beginnt, was allein läuft, hat dann begonnen. |
 
 `fest` und `ereignisse` (seit Paket 10, Kalender, PR 1): `fest` legt Schritte auf eine Uhrzeit (`[{ gang, gericht, abschnitt, von }]`),
 `ereignisse` sind eigene Einträge (`[{ id, minuten, personen?, von?, bis?, unterbrechbar? }]`), im Plan je eine Zeile `ereignis`. Geht es damit
@@ -956,7 +958,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Personen (22.12.2026, Eigentümer) | Schalter allein oder zu zweit, Vorgabe allein. |
 | Bundesland (22.12.2026, Eigentümer: „an das Nutzerprofil, pflege ich nach“) | Für Feiertage bei „Einkaufen bis“. Kommt mit PR 5. |
 | Kalender (22.12.2026, Eigentümer: „Go, bau beide PRs für den Kalender“) | Zweite Ansicht, „Als Nächstes“ bleibt die erste. Entwurf zum Anfassen: https://claude.ai/artifact/NUnbC4UZY1vFSdGX2Ggtou. Was jemand verschiebt, bleibt fest, auch bei „Neu berechnen“. Essenszeit und Nachtruhe darf er dabei übergehen, Lebensmittelsicherheit, Reihenfolge, Hände und Geräte nicht. Alles andere bleibt stehen und rückt nur, wo es sein muss. Eigene Ereignisse (Tisch decken) stehen mit im Plan. Gespeichert wird am Menü, Gäste sehen davon nichts. |
-| Am Vortag vorbereiten (22.12.2026, Eigentümer: „Aktuell gibt es keine Möglichkeit Aufgaben auf den Vortag zu schieben“, dann „Ja sofort“) | Auswahl je Rezept: Dann liegt alles, was sich hält, auf dem Abend davor. Einzelne Schritte lassen sich im Kalender zwischen beiden Tagen verschieben; was sich nicht so lange hält, lehnt er mit Grund ab. Von sich aus kocht der Planer weiter nie am Vortag. Festlegung bei der Umsetzung: Was am Vortag dran war, gilt am Tag selbst als fertig, bis jemand den Haken wegnimmt. |
+| Am Vortag vorbereiten (22.12.2026, Eigentümer: „Aktuell gibt es keine Möglichkeit Aufgaben auf den Vortag zu schieben“, dann „Ja sofort“) | Auswahl je Rezept: Dann liegt alles, was sich hält, auf dem Abend davor. Einzelne Schritte lassen sich im Kalender zwischen beiden Tagen verschieben; was sich nicht so lange hält, lehnt er mit Grund ab. Von sich aus kocht der Planer weiter nie am Vortag. Die Auswahl je Rezept ersetzt seit Paket G die Zahl der Tage. Festlegung bei der Umsetzung: Was am Vortag dran war, gilt am Tag selbst als fertig, bis jemand den Haken wegnimmt. |
 | Abhaken (23.12.2026, Eigentümer: „In der als nächstes Ansicht soll eine Aufgabe abhakbar sein, damit ich nachvollziehen kann, was alles schon erledigt ist.“) | Vorgezogen aus Paket 11. Jeder Schritt in „Als Nächstes“ lässt sich abhaken, gespeichert am Menü neben dem Plan. Festlegung bei der Umsetzung: Ein Haken hält fest, was erledigt ist, und ändert den Plan nicht. Abhaken darf, wer planen darf; andere Mitglieder sehen die Haken, Gäste nichts. |
 | Uhrzeiten am Menü (Festlegung Phase 1) | `menus/{id}.gangZeiten: [{ sektionName, beginn }]`, `beginn` in Minuten seit Mitternacht am Tag des Essens wie im Planer (nach Mitternacht über 1440). Nicht in `sections`: Die schreibt auch der Eigentümer eines verknüpften Events, und immer als Ganzes. Zuordnung über den Namen des Gangs, der im Menü eindeutig ist; Umsortieren behält die Uhrzeit. |
 | Vorschlag aus dem Event (Auftrag) | Ankunft (`startTime`) plus 30 Minuten, dann 45 Minuten je Gang. Er erscheint nur in der Eingabe und wird erst mit „Speichern“ übernommen. Ändert sich das Event danach, bleiben die Uhrzeiten; ein Knopf übernimmt die neuen. |
@@ -976,7 +978,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Abhaken | Kästchen an jedem Schritt in „Als Nächstes“, „Erledigt“ auf der Karte, „Davor noch offen“, Fortschritt je Block; `ablaufHaken` am Menü mit Firestore-Regel, nicht im Freigabelink; Texte de/en/fr | PR #3949 gemergt 23.12.2026 (Merge 05ae19e), Deploy-Lauf 2312 erfolgreich |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
-| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten), Paket D (Plan selbst steuern, drei PRs, siehe unten) | in Arbeit |
+| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten), Paket D (Plan selbst steuern, drei PRs, siehe unten), Paket E (Kalender auf Tablet und Handy, zwei PRs, siehe unten), Paket F (Mise en Place, ein PR, siehe unten), Paket G (Vorbereitung über mehrere Tage, siehe unten) | in Arbeit |
 
 ### Umsetzungsnotiz PR 1 (22.12.2026)
 
@@ -1096,6 +1098,8 @@ und der Plan ohne Netz lesbar bleibt.
 
 ### Umsetzungsnotiz Vortag (22.12.2026)
 
+Auswahl, Texte und das Feld `vortag` am Plan hat Paket G ersetzt. Was über „schon getan“ und den Kalender hier steht, gilt weiter, seitdem für jeden Tag davor.
+
 - **Auswahl:** „Am Vortag vorbereiten“ zeigt je Rezept, welche Handarbeit dann am Vortag liegt und wie lange sie dauert, dazu was erst am Tag selbst geht. Der
   Knopf steht auf dem iPad rechts oben, auf dem Handy unter „Allein | Zu zweit“. Geht der Abend ohne Vortag nicht auf, steht er auch bei der Meldung.
 - **Im Kalender** steht der Vortag über dem Tag des Essens, die Nacht dazwischen ist zusammengeklappt (`baueSkala`, `kalender.js`). Dort darf jeder Schritt auf den Vortag,
@@ -1150,7 +1154,7 @@ und der Plan ohne Netz lesbar bleibt.
 6. ~~Portionen verlinkter Rezepte gibt der Aufrufer vor.~~ Erledigt mit PR 3 (`verlinkteRezepte`).
 7. **Auswege beim vollen Festmenü mit verlinkten Rezepten:** Die kurze Suche findet keinen, obwohl „zu zweit und Hauptgang eine
    Stunde später“ aufgeht. Mit PR 4 das Budget in `auswege.js` erhöhen und messen.
-8. **Nicht jedes Rezept lohnt den Vortag:** Auswählen kann man jedes, das sich hält. Welches der Planer vorschlägt (Vergleich zweier Pläne), kommt mit PR 4.
+8. ~~Nicht jedes Rezept lohnt den Vortag.~~ Erledigt mit Paket G: Der Planer nimmt nur, was dem Tag des Essens Handarbeit abnimmt.
 9. **Gäste sehen den Plan nur in der App nicht:** Firestore-Regeln geben ganze Dokumente frei. Wer mit Rolle ein öffentliches Menü direkt
    aus der Datenbank liest, bekommt auch `ablauf` (Uhrzeiten und Kurztexte der Schritte, keine Rezepttitel). Die App zeigt es Gästen nicht.
 10. **Art des Gangs aus dem Namen:** Wie lange alle am Tisch sitzen, richtet sich nach Wörtern wie „Vorspeise“ oder „Hauptgang“. Bei
@@ -1160,10 +1164,11 @@ und der Plan ohne Netz lesbar bleibt.
     etwas ab, das ginge (8-mal bei 2.387 Zufallsmenüs).
 12. **Altes Gerät, neuer Plan:** Läuft auf einem zweiten Gerät noch die App von vor dem Kalender, zeigt sie einen Plan in Version 3 nicht. Rechnet dort
     jemand neu, sind feste Uhrzeiten und Ereignisse weg. App neu öffnen hilft. Ebenso überschreibt ein Gerät ohne Netz, was inzwischen woanders gespeichert
-    wurde: Es gilt, was zuletzt ankommt. Dasselbe gilt für Version 4 (Vortag), 5 (Regelstand), 6 (Rezeptschritte) und 7 (eigene Dauern).
+    wurde: Es gilt, was zuletzt ankommt. Dasselbe gilt für Version 4 (Vortag), 5 (Regelstand), 6 (Rezeptschritte), 7 (eigene Dauern), 8 (Aufgaben „vor“ und „nach“),
+    9 (Mise en Place) und 10 (Tage für die Vorbereitung).
 13. **Frühstück und Brunch:** Beginnt der erste Gang vor 10 Uhr, liegt schon ohne Auswahl Arbeit am Abend davor, soweit sie die 12 Stunden im Kühlschrank einhält. Das war
     schon vor der Auswahl so. Ob dort „nie von sich aus am Vortag“ strenger gelten soll, ist offen.
-14. **Nur ein Vortag:** Der Kalender zeigt genau einen Tag davor. Pizzateig mit 48 Stunden oder Plätzchen zwei Tage vorher gehen nicht.
+14. ~~Nur ein Vortag.~~ Erledigt mit Paket G: bis zu drei Tage davor. Länger als 48 Stunden wartet weiter nichts (Offen, Paket G, Punkt 2).
 15. **Rezept für Rezept:** Am Tag des Essens lässt sich nur ein ganzes Rezept als „nicht geschafft“ melden, kein einzelner Schritt.
 16. **Heiß am Vorabend und heiß am Tag selbst:** Ist etwas Heißes am Vorabend eben fertig und wird es sowohl gleich als auch am nächsten Tag heiß gebraucht (ein verlinktes
     Rezept in zwei Gerichten), meldet eine neue Rechnung kurz vor 22 Uhr selten zu Unrecht, der Vorabend reiche nicht (1-mal bei rund 35.000 Rechnungen). Der bisherige Plan
@@ -1281,7 +1286,7 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
    „zerrupft“ und „gehackte“ nicht und lässt die Zutaten aus, sobald irgendein Abschnitt schneidet. „Neu schätzen“ und „Ablauf ergänzen“ (0 von 8) helfen deshalb nicht. Im Bestand nennen 64 von 283
    Rezepten Vorbereitung nur als Eigenschaft, 7 Pizzen „zerrupften Fior di Latte“; bei wie vielen wirklich etwas fehlt, ist nicht gezählt. Vorschlag: Anweisung und Wortlisten erweitern, `arbeitFehlt`
    je Zutat, weiter nur als Anlass für den zweiten Versuch und die Frage beim Ergänzen, vorher und nachher gemessen. Erst auf Wort des Eigentümers.
-10. **Einfrieren** (Frage des Eigentümers, 27.12.2026) kennt der Planer nicht: kein Gerät Gefrierschrank, keine Stufe über `haltbar` (48 Stunden), nur ein Vortag. Gefriert das Rezept selbst etwas, steht es
+10. **Einfrieren** (Frage des Eigentümers, 27.12.2026) kennt der Planer nicht: kein Gerät Gefrierschrank, keine Stufe über `haltbar` (48 Stunden). Gefriert das Rezept selbst etwas, steht es
     als Zeit ohne Hände im Ablauf, mal als `kuehlschrank`, mal als `keins`, und danach gelten die Fristen des Kühlschranks. Vorschlag: eigene Stufe mit vorsichtiger Obergrenze je Abschnitt, Auftauen als
     eigener Schritt am Vortag, nie von selbst gewählt, als Liste „schon Tage vorher möglich“. Betrifft Schema, Anweisung, Planer, Prüfer und Ansicht. Erst auf Wort des Eigentümers.
 
@@ -1313,7 +1318,7 @@ neuer Löser, keine neue Abhängigkeit.
 | Reihenfolge am Brett | Salat, Kräuter und Obst (roh gegessen), dann Gemüse zum Garen, dann rohes Fleisch und roher Fisch. Der Block wird erst eng versucht, dann weiter (1,15 bis 2,6 mal die reine Arbeit). Geht die Reihenfolge nicht, muss wenigstens Rohes zuletzt kommen; auch das fällt als Letztes weg. |
 | Was zum Block zählt | Vorarbeit mit `schneiden`, vor der nichts Heißes und keine Kühlzeit liegt. Nicht dazu: „Bete schneiden und anbraten“, Kräuter, die nicht liegen dürfen, der gebackene Biskuit. |
 | Von Hand Festgelegtes | Bleibt und zieht den Block nicht mit. Berührt es ihn, gehört es dazu. Beim Ziehen im Kalender bleibt alles andere stehen; „Neu berechnen“ bildet den Rest wieder als Block. |
-| Vortag | Hat seinen eigenen Block. Von sich aus legt der Planer nichts dorthin. |
+| Vortag | Hat seinen eigenen Block. Von sich aus legt der Planer nichts dorthin (seit Paket G: nur mit eingestellten Tagen). |
 | Rechenzeit | Eine Grenze als Zahl der Entscheidungen, nicht der Sekunden: Jedes Gerät findet denselben Plan. Auswege rechnen ohne die Wünsche. |
 
 ### Stand Paket B
@@ -1567,7 +1572,7 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket E | Tagesleiste, ein Tag groß mit Blöcken für Handarbeit und schmalen Balken für alles, was allein läuft, Zeile „Über Nacht“, Bereich „Jetzt“ mit Uhr, Karte je Person und Einzelheiten zum angetippten Schritt (`AblaufTag.js`, `AblaufJetzt.js`, `tagesansicht.js`); Texte de/en/fr | PR #3959 gemergt 27.12.2026 (Merge ce3ccad), Deploy-Lauf 2322 erfolgreich |
-| Paket E, PR 2 | Dieselbe Ansicht auf iPhone (hochkant und quer) und Tablet hochkant: Blatt (`AblaufBlatt.js`), `lage` in `AblaufJetzt.js`, `format` in `AblaufTag.js` | PR #3962 (offen, Branch claude/awesome-archimedes-a1x3j7, Commit ddae01c) |
+| Paket E, PR 2 | Dieselbe Ansicht auf iPhone (hochkant und quer) und Tablet hochkant: Blatt (`AblaufBlatt.js`), `lage` in `AblaufJetzt.js`, `format` in `AblaufTag.js` | PR #3962 gemergt 27.12.2026 (Merge 0114e94), Deploy-Lauf 2325 erfolgreich |
 
 ### Umsetzungsnotiz Paket E (27.12.2026)
 
@@ -1650,5 +1655,76 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 
 1. **Abnahme:** Stimmen Ort und Dauer am echten Menü? Gezählt werden alle Zutaten, auch wenn vieles schon am Vortag verarbeitet wird.
 2. **Was genau bereitsteht:** Im Schritt könnte die Zutatenliste je Gericht stehen, in den Mengen des Abends (`einkaufsliste.js`). Dort fiele auch der Fior di Latte auf (Offen, Paket A, Punkt 9).
-3. **Zwei Kochtage:** Es gibt einen Schritt je Plan. Wer am Vortag viel kocht, legt sich dort selbst eine an.
-4. **Ältere App-Stände** können neue Pläne nicht lesen, bis die Seite neu geladen ist (`PLAN_VERSION` 9).
+3. **Mehrere Kochtage:** Es gibt einen Schritt je Plan, auch wenn die Vorbereitung über mehrere Tage geht (Paket G). Wer am Vortag viel kocht, legt sich dort selbst eine an.
+4. **Ältere App-Stände** können neue Pläne nicht lesen, bis die Seite neu geladen ist (`PLAN_VERSION` 9, seit Paket G 10).
+
+## Nach Heiligabend, Paket G: Vorbereitung über mehrere Tage (gehört zu Paket 10, PR 6)
+
+**Ziel:** Am Plan einstellen, über wie viele Tage vor dem Essen die Vorbereitung geht. Der Planer verteilt die Arbeit dann von selbst darauf, soweit das Essen es erlaubt.
+
+**Anlass:** Auftrag des Eigentümers vom 27.12.2026: „Ich möchte bei der Ablaufplanung eines Menüs definieren können über wie viele Tage die Vorbereitung läuft. Die Ablaufplanung soll dann automatisch
+auf die Vortage Aufgaben verteilen, wenn dies möglich ist“. Bisher wählte man Rezept für Rezept aus, was am Vortag dran ist, und es gab nur diesen einen Tag davor.
+
+**Grenzen:** Wartestufen, Regeln für Rohes und Nachtruhe gelten unverändert, mehr Tage heben keine Frist auf. Ohne eingestellte Tage bleibt jeder Plan, wie er war. Kein neuer Löser, keine Änderung an
+Functions. `PLAN_VERSION` steigt auf 10, `REGEL_STAND` bleibt 3.
+
+### Entschieden (Paket G)
+
+| Thema | Entscheidung |
+|---|---|
+| Der Planer verteilt selbst (27.12.2026, Eigentümer, Auftrag oben) | Löst „Von sich aus kocht der Planer nie am Vortag“ ab. Das gilt nur noch, solange keine Tage eingestellt sind, und das ist die Vorgabe. |
+
+Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
+
+| Thema | Umsetzung |
+|---|---|
+| Wie viele Tage | Keiner bis drei. Am dritten bleibt fast nie etwas übrig, was sich so lange hält (Umsetzungsnotiz). |
+| Wunsch, keine Grenze | Daran scheitert kein Plan. Passt nicht alles auf die Tage davor, bleibt der Rest am Tag des Essens, und der Plan sagt es. Eigene Aufgaben gehen der Vorbereitung vor, die Vorbereitung der Mise en Place. |
+| Nie früher als eingestellt | Außer etwas braucht so lange (eine Marinade), oder jemand zieht es selbst dorthin. Im Kalender steht immer mindestens der Vortag zur Wahl. |
+| Wie verteilt wird | Zuerst kommt auf den Vortag, was dem Tag des Essens am meisten Handarbeit abnimmt, bis der Vortag voll ist. Dann rückt einzelnes weiter vor, trocken Haltbares zuerst, aber nur, wenn der vollere der beiden Tage dadurch mindestens 5 Minuten leerer wird. |
+| Was am Tag davor fertig ist | Handarbeit, bevor um 22 Uhr die Nacht beginnt. Was allein läuft (köcheln, kühlen), muss dann nur begonnen haben. |
+| Wie lange etwas wartet | Die Fristen bleiben: mit Rohem 24 Stunden, Gekochtes 36, Haltbares 48. Neu gelten sie auch über mehrere Schritte zusammen, sonst käme mit jedem Schritt und jedem Tag eine dazu: Rohes wartet zusammen höchstens 24 Stunden, bis es gart. Vorgekochtes ist, bis es noch einmal gart oder auf den Tisch kommt, zusammen höchstens so alt, als hätte jemand am Morgen des Vortags damit begonnen. Trocken Haltbares (Karamell, Nüsse) hat über mehrere Schritte keine Grenze. |
+| Ausnahmen je Rezept | Ein Haken je Rezept, auch je verlinktem. Ohne Haken bleibt es am Tag des Essens. |
+| Wenn die Tage vorbei sind | Wie bisher beim Vortag, jetzt für jeden Tag einzeln: Was dort dran war, gilt als fertig, bis jemand den Haken wegnimmt. Der Knopf nennt nur, wie viele Tage noch kommen. |
+| Pläne von früher | Eine Auswahl „Am Vortag vorbereiten“ wird zu einem Tag, alle anderen Rezepte bleiben am Tag des Essens. |
+
+### Stand Paket G
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket G | Fenster „Vorbereitung“ mit Zahl der Tage, Handarbeit je Tag vor dem Rechnen und Haken je Rezept (`VorbereitungSheet.js` statt `VortagSheet.js`), Verteilung in `vortag.js`, so viel davon, wie aufgeht, in `planeAbend.js`, zwei neue Fristen in Modell und Prüfer, beide Kalender mit bis zu drei Tagen davor, `vorbereitung` und `wenigerVorher` am Plan (`PLAN_VERSION` 10, Firestore-Regel); Texte de/en/fr | Branch `claude/beautiful-goodall-p2p321`, noch kein PR |
+
+### Umsetzungsnotiz Paket G (27.12.2026)
+
+- **`vortag.js`** entscheidet weiter allein. `fuerPlaner` sagt dem Planer je Abschnitt, wie viele Tage vorher er dran ist (`vortag: { a1: 2 }`), und ab wann ein Gericht überhaupt beginnen darf (`vorher` als
+  Minute). Es tastet dafür nur ab, was Reihenfolge, Fristen und Nachtruhe übrig lassen; ob Hände und Geräte reichen, weiß erst der Planer. Die Vorschau im Fenster kommt aus derselben Rechnung.
+- **`planeAbend.js`:** Fehlt dem Plan mit den Tagen davor etwas, das er ohne sie hätte, sucht er in höchstens sechs Versuchen, wie viel davon aufgeht: erst alles auf dem Vortag statt weiter vorn, dann nur
+  noch ein Teil der Gerichte.
+- **Älterer Fehler, dabei behoben:** Was allein läuft, rückt der Planer nach vorn, damit abends mehr Luft ist (`legeFrueher` in `planer.js`). War ein Rezept „am Vortag“ ausgewählt, konnte ein haltbarer Schritt,
+  vor dem nichts anderes kommt, seit #3947 um bis zu 48 Stunden rücken, auch auf einen Tag, an dem sonst niemand in der Küche steht (nachgestellt; in 416 Zufallsplänen kam es nicht vor). Auf einen früheren Tag
+  geht es jetzt nur, wenn es dort gleich nach dem Schritt davor weitergeht.
+- **Auch behoben, im Bereich „Jetzt“ auf Tablet und Handy:** Kam der nächste Schritt an einem anderen Tag und ging es erst am Tag darauf weiter, standen unter „Danach“ nur Uhrzeiten (15:28 Uhr nach 21:26 Uhr).
+  Jetzt steht der Tag dabei.
+- **Gleich geblieben:** Ohne Tage sind 1.000 von 1.000 Zufallsmenüs bis aufs Zeichen gleich mit `main` (0114e94).
+- **Gegen die bisherige Auswahl** (alle Rezepte am Vortag): Wo beide aufgehen (311 Menüs), bleibt gleich viel Handarbeit am Tag des Essens (einmal 31 Minuten mehr). In 156 weiteren gab es bisher keinen
+  Plan, weil der Vorabend nicht reichte, jetzt schon; umgekehrt nie. Die neuen Fristen über mehrere Schritte hielten die bisherigen Pläne schon ein (416 Pläne).
+- **Was die Tage bringen** (483 Zufallsmenüs, die ohne sie aufgehen): Alle gehen auch mit ein, zwei und drei Tagen auf, der Prüfer beanstandet keins. Mit einem Tag sinkt die Handarbeit am Tag des Essens um
+  29 %. Der zweite nimmt nur noch dem Vortag etwas ab (18 %), in 143 Menüs liegt dort überhaupt etwas, am dritten in 20. Hielte Gekochtes 60 statt 36 Stunden, wäre der zweite Tag in 41 statt 31 % der
+  Menüs gefüllt, am Tag des Essens änderte sich nichts (Hälfte der Menüs).
+- **Vorschau und Plan** weichen in 2 von 183 Menüs voneinander ab, um 35 und 37 Minuten Handarbeit.
+- **Rechenzeit** (Node, ein Container): verteilen höchstens 28 ms, planen höchstens 0,2 Sekunden. Der Code der Menüseite wächst um 8 kB (gzip), weil die Vorschau dieselbe Rechnung wie der Planer braucht;
+  beim Start der App lädt nichts mehr als bisher.
+- **Geprüft:** `vortag.test.js`, `stufen.test.js`, `VorbereitungSheet.test.js`, `MenueAblauf.test.js`, `AblaufKalender.test.js`, `AblaufTag.test.js`, dazu die Zufallstests mit Tagen, Verschieben und neuer Rechnung
+  unterwegs. Bilder: `menue-ablauf-vorbereitung` (auch `-danach`, `-plan`, `-kalender`) und `menue-ablauf-tag-vortag`, hell und dunkel, am Rechner, auf Tablet und Handy; die neuen Beschriftungen auch auf
+  Französisch. Alles in Chromium gegen die Emulatoren.
+
+### Offen (Paket G)
+
+1. **Abnahme am echten Menü:** Gerechnet ist mit Zufallsmenüs und dem Wildmenü der Bildschirme, echte Ablaufprofile standen beim Bauen nicht zur Verfügung. Ein echtes iPad oder iPhone ist nicht geprüft.
+2. **Der zweite und dritte Tag bleiben oft leer:** Gekochtes hält 36 Stunden, Haltbares 48. Pizzateig oder Plätzchen drei Tage vorher gehen deshalb weiter nicht. Dafür bräuchte es längere Fristen oder eine
+   weitere Stufe im Ablaufprofil. Erst auf Wort des Eigentümers.
+3. **Tageszeit:** Auch an den Tagen davor liegt alles so spät wie möglich vor 22 Uhr, die Marinade zum Beispiel um 21:26 Uhr. Eine Wunschzeit („abends bis 20 Uhr“, „samstags ab 10 Uhr“) gibt es nicht; ziehen
+   im Kalender geht.
+4. **Mise en Place** steht nur am Tag des Essens (Offen, Paket F, Punkt 3).
+5. **Einkaufen bis** (Paket 10, PR 5) muss sich nach dem ersten Vorbereitungstag richten.
+6. **Vorschlag, wie viele Tage sich lohnen,** gibt es nicht. Das Fenster zeigt die Handarbeit je Tag, bevor gerechnet wird.

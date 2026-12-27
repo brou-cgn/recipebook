@@ -1,10 +1,10 @@
-/** Was am Vortag geschieht: die Auswahl je Rezept, was dort schon getan ist, und was der Kalender dort erlaubt. */
+/** Was vor dem Tag des Essens geschieht: wie sich die Arbeit verteilt, was dort schon getan ist, und was der Kalender dort erlaubt. */
 import { fuerPlanung } from '../ablaufprofil/bereinigen';
 import { planeAbend } from './planeAbend';
 import { planeAblauf } from './planer';
 import { pruefePlan } from './pruefer';
 import { verschiebe } from './verschieben';
-import { auswahlFuerVortag, fuerKalender, fuerPlaner, hatVortag, ohneVortag, vortagVorbei, zeilenVomVortag } from './vortag';
+import { fuerKalender, fuerPlaner, mitVortag, nurAmVortag, ohneVortag, planbarAb, tageUebrig, vorschauAufTage, zeilenVergangenerTage, zeilenVomVortag } from './vortag';
 import { ab, gericht, uhr } from './__fixtures__/profil';
 
 const mit = (stufe, mehr) => ({ stufe, ...mehr });
@@ -33,24 +33,36 @@ const abend = ({ ersterGang = '19:00', personen = 1 } = {}) => ({
   fest: [],
   ereignisse: [],
 });
-/** Rechnet wie die App und hält jeden Plan dem Prüfer hin */
-const rechne = (eingabe, { vortag = [], zeilen = [], jetzt = null } = {}) => {
-  const alles = fuerPlaner(eingabe, { vortag, zeilen, jetzt });
+/** Nur diese Rezepte dürfen auf die Tage davor, alle anderen bleiben am Tag selbst */
+const nur = (eingabe, vortag, tage = 1) => ({
+  tage: vortag.length > 0 ? tage : 0,
+  amTag: [...eingabe.gaenge.flatMap(({ gerichte }) => gerichte), ...(eingabe.verlinkt ?? [])].map(({ id }) => id).filter((id) => !vortag.includes(id)),
+});
+/** Rechnet wie die App und hält jeden Plan dem Prüfer hin. `vortag`: siehe `nur` */
+const rechne = (eingabe, { vortag = [], zeilen = [], jetzt = null, ...wahl } = {}) => {
+  const alles = fuerPlaner(eingabe, { ...nur(eingabe, vortag), ...wahl, zeilen, jetzt });
   const plan = planeAbend(alles, jetzt);
-  if (plan.ok) expect(pruefePlan({ ...alles, ...plan, ereignisse: plan.ereignisse })).toEqual([]);
+  // Passte nicht alles auf die Tage davor, gilt der Wunsch danach nur noch zum Teil
+  if (plan.ok) expect(pruefePlan({ ...(plan.wenigerVorher ? nurAmVortag(alles, []) : alles), ...plan, ereignisse: plan.ereignisse })).toEqual([]);
   return plan;
 };
 const schritt = (plan, id) => plan.zeilen.find((zeile) => zeile.art === 'abschnitt' && zeile.abschnitt === id);
 const amVortag = (plan) => plan.zeilen.filter(({ art, von }) => art === 'abschnitt' && von < 0).map(({ abschnitt }) => abschnitt).sort();
 
-describe('vortagVorbei', () => {
-  it('ab 22 Uhr am Vorabend, ohne Uhr nie', () => {
-    expect([null, vortagUm('21:59'), vortagUm('22:00'), 600].map(vortagVorbei)).toEqual([false, false, true, true]);
+describe('tageUebrig', () => {
+  it('ab 22 Uhr zählt der heutige Tag nicht mehr, ohne Uhr stehen alle bevor', () => {
+    expect([null, vortagUm('21:59'), vortagUm('22:00'), 600].map((jetzt) => tageUebrig(1, jetzt))).toEqual([1, 1, 0, 0]);
+    expect([null, -9999, vortagUm('21:59') - 1440, vortagUm('22:00') - 1440, vortagUm('0:00'), 1439].map((jetzt) => tageUebrig(3, jetzt))).toEqual([3, 3, 2, 1, 1, 0]);
+  });
+
+  it('planen lässt sich noch ab heute früh, ab 22 Uhr erst ab morgen, ohne Uhr alles', () => {
+    const tageVorher = [null, vortagUm('9:00') - 1440, vortagUm('21:59') - 1440, vortagUm('22:00') - 1440, vortagUm('9:00'), vortagUm('22:00'), 600].map((jetzt) => planbarAb(jetzt) / -1440);
+    expect(tageVorher).toEqual([Infinity, 2, 2, 1, 1, 0, 0]);
   });
 });
 
-describe('Auswahl für den Vortag', () => {
-  it('ohne sie bleibt alles am Tag selbst, auch wenn es dann nicht aufgeht', () => {
+describe('Ein Tag davor', () => {
+  it('ohne ihn bleibt alles am Tag selbst, auch wenn es dann nicht aufgeht', () => {
     expect(amVortag(rechne(abend()))).toEqual([]);
     const mitPlaetzchen = abend();
     mitPlaetzchen.gaenge[1].gerichte.push(gericht('plaetzchen', [ab('p1', 'Plätzchen backen', 700, 'hand', [], 0, mit('haltbar'))]));
@@ -74,9 +86,11 @@ describe('Auswahl für den Vortag', () => {
   it('was das Rezept dafür aus einem verlinkten braucht, hält auch für ein anderes Gericht über Nacht', () => {
     const eingabe = abend();
     eingabe.gaenge[0].gerichte = [gericht('suppe', suppe.map((x) => (x.id === 's2' ? { ...x, rezepte: ['fond'] } : x)))];
-    const plan = rechne(eingabe, { vortag: ['suppe'] });
+    const plan = rechne(eingabe, { vortag: ['suppe', 'fond'] });
     expect(amVortag(plan)).toEqual(['f1', 'f2', 's1', 's2', 's3']);
     expect(schritt(plan, 'b3').von).toBeGreaterThan(uhr('19:00'));
+    // Soll das verlinkte erst am Tag selbst dran sein, bleibt auch die Suppe dort
+    expect(amVortag(rechne(eingabe, { vortag: ['suppe'] }))).toEqual([]);
   });
 
   it('von Hand auf den Tag selbst gelegt gilt vor „am Vortag“, auch für alles, was darauf aufbaut', () => {
@@ -94,19 +108,190 @@ describe('Auswahl für den Vortag', () => {
     expect(amVortag(plan)).toEqual(['s1', 's2', 's3']);
   });
 
-  it('reicht der Vorabend nicht mehr, hilft nur eine andere Auswahl', () => {
-    const spaet = { jetzt: vortagUm('21:30') };
-    expect(rechne(abend(), { vortag: ['suppe'], ...spaet })).toEqual({ ok: false, fehler: 'vortag' });
-    expect(rechne(abend(), { vortag: [], ...spaet }).ok).toBe(true);
-    // Ab 22 Uhr zählt die Auswahl nicht mehr, dann kommt alles auf den Tag selbst
-    expect(amVortag(rechne(abend(), { vortag: ['suppe'], jetzt: vortagUm('22:00') }))).toEqual([]);
+  it('reicht der Vorabend nicht mehr für ein Rezept, bleibt es am Tag selbst', () => {
+    const eingabe = abend();
+    eingabe.gaenge[1].gerichte.push(gericht('nuesse', [ab('n1', 'Nüsse rösten', 10, 'hand+herd', [], 0, mit('haltbar'))]));
+    const rechneAb = (zeit) => rechne(eingabe, { tage: 1, amTag: [], jetzt: vortagUm(zeit) });
+    // Die Suppe braucht eine gute Stunde, den Fond müsste jemand mitten in der Nacht vom Herd nehmen
+    expect(amVortag(rechneAb('20:30'))).toEqual(['n1', 's1', 's2', 's3']);
+    expect(amVortag(rechneAb('21:30'))).toEqual(['n1']);
+    expect(rechneAb('21:30').zuSpaet).toBeUndefined();
+    // Ab 22 Uhr kommt alles auf den Tag selbst
+    expect(amVortag(rechneAb('22:00'))).toEqual([]);
   });
 
-  it('geht es auch ohne Vortag nicht auf, liegt es nicht an ihm', () => {
+  it('geht es auch ohne ihn nicht auf, liegt es nicht an ihm', () => {
     // Um 7 Uhr müsste nachts jemand anrichten
     const plan = rechne(abend({ ersterGang: '7:00' }), { vortag: ['suppe'] });
     expect(plan).toMatchObject({ ok: false, bewiesen: true });
     expect(plan.fehler).toBeUndefined();
+  });
+});
+
+describe('Mehrere Tage davor', () => {
+  const festessen = () => ({
+    gaenge: [
+      { id: 'v', art: 'vorspeise', beginn: uhr('19:00'), gerichte: [gericht('suppe', [
+        ab('s1', 'Gemüse schneiden', 15, 'hand', [], 0, mit('kuehl')),
+        ab('s2', 'Suppe kochen', 25, 'hand+herd', ['s1'], 0, mit('vortag', { rezepte: ['fond'] })),
+        ab('s3', 'Anrichten', 5, 'hand', ['s2'], 0, mit('sofort')),
+      ])] },
+      { id: 'h', art: 'hauptgang', beginn: uhr('20:00'), gerichte: [
+        gericht('gulasch', [
+          ab('g1', 'Fleisch schneiden', 25, 'hand', [], 0, mit('kuehl', { empfindlich: ['fleisch'] })),
+          ab('g2', 'Anbraten', 25, 'hand+herd', ['g1'], 0, mit('sofort')),
+          ab('g3', 'Schmoren', 150, 'herd', ['g2'], 0, mit('vortag')),
+          ab('g4', 'Abschmecken', 5, 'hand+herd', ['g3'], 0, mit('sofort')),
+        ]),
+        gericht('knoedel', [ab('n1', 'Teig kneten', 20, 'hand', [], 0, mit('kuehl')), ab('n2', 'Kochen', 20, 'herd', ['n1'], 0, mit('sofort'))]),
+      ] },
+      { id: 'd', art: 'dessert', beginn: uhr('21:00'), gerichte: [gericht('creme', [
+        ab('c1', 'Krokant kochen', 20, 'hand+herd', [], 0, mit('haltbar')),
+        ab('c2', 'Creme kochen', 25, 'hand+herd', [], 0, mit('vortag')),
+        ab('c3', 'Anrichten', 8, 'hand', ['c1', 'c2'], 0, mit('sofort')),
+      ])] },
+    ],
+    verlinkt: [gericht('fond', [ab('f1', 'Fond ansetzen', 20, 'hand+herd', [], 0, mit('sofort')), ab('f2', 'Köcheln', 180, 'herd', ['f1'], 0, mit('vortag'))])],
+    regeln: { personen: 1 },
+    fest: [],
+    ereignisse: [],
+  });
+  const jeTag = (plan) => {
+    const tage = {};
+    for (const { art, von, abschnitt } of plan.zeilen) if (art === 'abschnitt') (tage[Math.floor(von / 1440)] ??= []).push(abschnitt);
+    return Object.fromEntries(Object.entries(tage).map(([tag, ids]) => [tag, ids.sort().join(' ')]));
+  };
+  const plane = (mehr) => rechne(festessen(), { amTag: [], ...mehr });
+
+  it('legt so viel wie möglich auf den Vortag, und nur, was ihn füllt, noch weiter nach vorn', () => {
+    expect(jeTag(plane({ tage: 0 }))).toEqual({ 0: 'c1 c2 c3 f1 f2 g1 g2 g3 g4 n1 n2 s1 s2 s3' });
+    expect(jeTag(plane({ tage: 1 }))).toEqual({ '-1': 'c1 c2 f1 f2 g1 g2 g3 s1 s2', 0: 'c3 g4 n1 n2 s3' });
+    expect(jeTag(plane({ tage: 2 }))).toEqual({ '-2': 'c1 f1 f2', '-1': 'c2 g1 g2 g3 s1 s2', 0: 'c3 g4 n1 n2 s3' });
+  });
+
+  it('ein weiterer Tag kommt nur dazu, wenn der andere davon spürbar leerer wird', () => {
+    const dessert = (...trocken) => ({
+      ...festessen(),
+      verlinkt: [],
+      gaenge: [{ id: 'd', art: 'dessert', beginn: uhr('20:00'), gerichte: [gericht('creme', [
+        ...trocken.map((minuten, i) => ab(`c${i + 1}`, 'Krokant kochen', minuten, 'hand+herd', [], 0, mit('haltbar'))),
+        ab('k1', 'Teig kühlen', 480, 'kalt', [], 0, mit('haltbar')),
+        ab('z', 'Anrichten', 8, 'hand', ['k1', ...trocken.map((_, i) => `c${i + 1}`)], 0, mit('sofort')),
+      ])] }],
+    });
+    // Es blieben nur zwei Griffe übrig
+    expect(jeTag(rechne(dessert(20), { tage: 2, amTag: [] }))).toEqual({ '-1': 'c1 k1', 0: 'z' });
+    expect(jeTag(rechne(dessert(20, 3), { tage: 2, amTag: [] }))).toEqual({ '-1': 'c1 c2 k1', 0: 'z' });
+    expect(jeTag(rechne(dessert(20, 10), { tage: 2, amTag: [] }))).toEqual({ '-2': 'c1', '-1': 'c2 k1', 0: 'z' });
+  });
+
+  it('ein dritter Tag ändert nichts, wenn sich nichts so lange hält', () => {
+    expect(plane({ tage: 3 }).zeilen).toEqual(plane({ tage: 2 }).zeilen);
+  });
+
+  it('Rezepte, die am Tag selbst bleiben sollen, bleiben dort, samt dem, was ohne sie nicht ginge', () => {
+    expect(jeTag(plane({ tage: 2, amTag: ['gulasch'] }))[0]).toContain('g1 g2 g3 g4');
+    // Ohne Fond keine Suppe
+    expect(jeTag(plane({ tage: 2, amTag: ['fond'] }))[0]).toBe('c3 f1 f2 g4 n1 n2 s1 s2 s3');
+  });
+
+  it('nutzt nur die Tage, die noch kommen', () => {
+    expect(jeTag(plane({ tage: 2, jetzt: vortagUm('10:00') }))).toEqual(jeTag(plane({ tage: 1 })));
+    expect(jeTag(plane({ tage: 2, jetzt: vortagUm('22:00') }))).toEqual(jeTag(plane({ tage: 0 })));
+  });
+
+  it('was der erste Tag geschafft hat, steht am zweiten genau so da', () => {
+    const vorher = plane({ tage: 2 });
+    const jetzt = vortagUm('10:00');
+    const plan = plane({ tage: 2, zeilen: vorher.zeilen, jetzt });
+    const ersterTag = (zeilen) => zeilenVergangenerTage(zeilen, jetzt);
+    expect(ersterTag(vorher.zeilen).map(({ abschnitt }) => abschnitt)).toEqual(expect.arrayContaining(['c1', 'f1', 'f2']));
+    expect(ersterTag(plan.zeilen)).toEqual(ersterTag(vorher.zeilen));
+    expect(jeTag(plan)).toEqual(jeTag(vorher));
+    // Ist der Krokant nichts geworden, kommt nur er auf den zweiten
+    const ohneKrokant = plane({ tage: 2, zeilen: vorher.zeilen.filter(({ abschnitt }) => abschnitt !== 'c1'), jetzt });
+    expect(jeTag(ohneKrokant)).toEqual({ '-2': 'f1 f2', '-1': 'c1 c2 g1 g2 g3 s1 s2', 0: 'c3 g4 n1 n2 s3' });
+  });
+
+  it('ist am Vortag wenig Zeit, kommt nur dorthin, was noch hineinpasst', () => {
+    const termin = { id: 'x', minuten: 720, personen: 1, von: vortagUm('8:00'), bis: null, unterbrechbar: false };
+    const plan = rechne({ ...festessen(), ereignisse: [termin] }, { tage: 2, amTag: [] });
+    expect(plan).toMatchObject({ ok: true, geloest: [] });
+    // Das Gulasch müsste sonst jemand mitten in der Nacht vom Herd nehmen, und noch einen Tag früher hielte es nicht bis zum Essen
+    expect(jeTag(plan)).toEqual({ '-2': 'c1 f1 f2', '-1': 'c2 s1 s2', 0: 'c3 g1 g2 g3 g4 n1 n2 s3' });
+  });
+
+  const trocknen = (...grade) => ({
+    ...festessen(),
+    verlinkt: [],
+    gaenge: [{
+      id: 'h',
+      art: 'hauptgang',
+      beginn: uhr('20:00'),
+      gerichte: grade.map((grad, i) => ['a', 'b', 'c'][i]).map((id, i) => (
+        gericht(id, [ab(`${id}1`, 'Vorbereiten', 20, 'hand', [], 0, mit('kuehl')), ab(`${id}2`, 'Trocknen', 420, `ofen${grade[i]}`, [`${id}1`], 0, mit('haltbar'))]))),
+    }],
+  });
+
+  it('reicht der Platz im Ofen nicht für alles, bleibt ein Teil am Tag selbst, statt weiter vorn zu liegen als eingestellt', () => {
+    const plan = rechne(trocknen(120, 160), { tage: 1, amTag: [] });
+    expect(plan).toMatchObject({ ok: true, wenigerVorher: true });
+    expect(jeTag(plan)).toEqual({ '-1': 'a1 a2', 0: 'b1 b2' });
+    // Mit einem zweiten Tag hat beides Platz
+    const zwei = rechne(trocknen(120, 160), { tage: 2, amTag: [] });
+    expect(zwei.wenigerVorher).toBeUndefined();
+    expect(jeTag(zwei)).toEqual({ '-2': 'a1 a2', '-1': 'b1 b2' });
+  });
+
+  it('kommt alles auf denselben Tag nicht unter, rückt es auf einen anderen der eingestellten, und mehr werden es nie', () => {
+    // `verteile` kennt den Ofen nicht: Zwei der drei Backbleche sollen auf den Vortag
+    const drei = trocknen(120, 160, 200);
+    expect(jeTag(rechne(drei, { tage: 2, amTag: [] }))).toEqual({ '-2': 'b1 b2', '-1': 'a1 a2', 0: 'c1 c2' });
+    const plan = rechne(drei, { tage: 1, amTag: [] });
+    expect(plan).toMatchObject({ ok: false, bewiesen: true });
+    // Die Begründung ist dieselbe wie ohne Vortag
+    expect(plan.konflikte).toEqual(rechne(drei).konflikte);
+  });
+
+  it('was länger braucht oder jemand selbst dorthin gelegt hat, liegt weiter vorn als eingestellt', () => {
+    const eingabe = festessen();
+    eingabe.gaenge[1].gerichte.push(gericht('sauerbraten', [
+      ab('m1', 'Einlegen', 15, 'hand', [], 0, mit('kuehl')),
+      ab('m2', 'Marinieren', 2160, 'kalt', ['m1'], 0, mit('vortag')),
+      ab('m3', 'Schmoren', 120, 'herd', ['m2'], 0, mit('sofort')),
+    ]));
+    const plan = rechne(eingabe, { tage: 1, amTag: [] });
+    expect(jeTag(plan)).toEqual({ '-2': 'm1 m2', '-1': 'c1 c2 f1 f2 g1 g2 g3 s1 s2', 0: 'c3 g4 m3 n1 n2 s3' });
+    const fest = [{ gang: 'd', gericht: 'creme', abschnitt: 'c1', von: vortagUm('21:00') - 1440 }];
+    expect(jeTag(rechne({ ...festessen(), fest }, { tage: 1, amTag: [] }))).toEqual({ '-2': 'c1', '-1': 'c2 f1 f2 g1 g2 g3 s1 s2', 0: 'c3 g4 n1 n2 s3' });
+  });
+
+  it('passt etwas von Hand Festgelegtes nicht mehr, verteilt sich der Rest trotzdem', () => {
+    // So früh gekocht hält der Krokant nicht bis zum Essen
+    const fest = [{ gang: 'd', gericht: 'creme', abschnitt: 'c1', von: vortagUm('12:00') - 1440 }, { gang: 'd', gericht: 'creme', abschnitt: 'c2', von: vortagUm('9:00') }];
+    const plan = rechne({ ...festessen(), fest }, { tage: 1, amTag: [] });
+    expect(plan).toMatchObject({ ok: true, fest: [fest[1]], geloest: [{ gang: 'd', gericht: 'creme', abschnitt: 'c1' }] });
+    expect(plan.wenigerVorher).toBeUndefined();
+    expect(jeTag(plan)).toEqual({ '-1': 'c1 c2 f1 f2 g1 g2 g3 s1 s2', 0: 'c3 g4 n1 n2 s3' });
+    // Zwölf Stunden anrichten müsste schon in der Nacht beginnen
+    const dauern = [{ gang: 'v', gericht: 'suppe', abschnitt: 's3', minuten: 720 }];
+    const ohneDauer = rechne({ ...festessen(), dauern }, { tage: 1, amTag: [] });
+    expect(ohneDauer).toMatchObject({ ok: true, dauern: [], geloesteDauern: dauern });
+    expect(jeTag(ohneDauer)).toEqual(jeTag(plan));
+  });
+
+  it('der Prüfer merkt, wenn etwas weiter vorn liegt', () => {
+    const alles = fuerPlaner(festessen(), { tage: 1, amTag: [], zeilen: [], jetzt: null });
+    const plan = plane({ tage: 2 });
+    expect(alles.gaenge.flatMap(({ gerichte }) => gerichte).map(({ vorher }) => vorher)).toEqual([-1440, -1440, -1440, -1440]);
+    expect(pruefePlan({ ...alles, ...plan }).filter(({ regel }) => regel === 'vorlauf').map(({ abschnitt }) => abschnitt).sort()).toEqual(['c1', 'f1', 'f2']);
+  });
+
+  it('was jemand auf eine Uhrzeit gelegt hat, geht vor', () => {
+    const fest = [{ gang: 'h', gericht: 'gulasch', abschnitt: 'g3', von: uhr('12:00') }, { gang: 'd', gericht: 'creme', abschnitt: 'c1', von: vortagUm('9:00') }];
+    const plan = rechne({ ...festessen(), fest }, { tage: 2, amTag: [] });
+    expect(plan).toMatchObject({ fest: expect.arrayContaining(fest), geloest: [] });
+    expect(jeTag(plan)).toEqual({ '-2': 'f1 f2', '-1': 'c1 c2 s1 s2', 0: 'c3 g1 g2 g3 g4 n1 n2 s3' });
   });
 });
 
@@ -136,11 +321,11 @@ describe('Am Vortag getan', () => {
     expect(amVortag(ohneSchneiden)).toEqual(['f1', 'f2']);
   });
 
-  it('wartet weiter nur, so lange es darf: Verschiebt sich das Essen zu weit, hilft nur eine andere Auswahl', () => {
+  it('wartet weiter nur, so lange es darf: Verschiebt sich das Essen zu weit, muss jemand sagen, dass es neu gemacht wird', () => {
     const spaeter = abend();
     spaeter.gaenge.forEach((gang) => { gang.beginn += 1440; });
     const jetzt = uhr('10:00');
-    const alles = fuerPlaner(spaeter, { vortag: ['suppe'], zeilen: vorher.zeilen, jetzt });
+    const alles = fuerPlaner(spaeter, { ...nur(spaeter, ['suppe']), zeilen: vorher.zeilen, jetzt });
     expect(planeAbend(alles, jetzt)).toEqual({ ok: false, fehler: 'vortag' });
     // Die Begründung kennt nur Regeln für das, was noch kommt
     expect(planeAblauf(alles)).toMatchObject({ ok: false, konflikte: [] });
@@ -198,7 +383,7 @@ describe('Am Vortag getan', () => {
     eingabe.gaenge[1].gerichte.push(rotkohl);
     const { zeilen } = rechne(eingabe, { vortag: ['rotkohl'] });
     const [warm] = zeilen.filter(({ art }) => art === 'aufwaermen');
-    const { getan } = fuerPlaner(eingabe, { vortag: ['rotkohl'], zeilen, jetzt: warm.bis });
+    const { getan } = fuerPlaner(eingabe, { ...nur(eingabe, ['rotkohl']), zeilen, jetzt: warm.bis });
     expect(getan).toMatchObject([{ gericht: 'rotkohl', laeuft: false }]);
     expect(getan[0].zeilen).toEqual(zeilen.filter(({ gericht: id, von }) => id === 'rotkohl' && von < 0));
   });
@@ -221,7 +406,7 @@ describe('Am Vortag getan', () => {
     const eingabe = { ...abend(), gaenge: [{ id: 'g', art: 'vorspeise', beginn: uhr('19:00'), gerichte: suppen }], verlinkt: [] };
     const gekocht = { art: 'abschnitt', gang: 'g', gericht: 'suppe', abschnitt: 'x1', von: vortagUm('21:05'), bis: vortagUm('21:35') };
     const jetzt = vortagUm('21:45');
-    const plan = planeAblauf({ ...fuerPlaner(eingabe, { vortag: ['suppe'], zeilen: [gekocht], jetzt }), fruehestens: jetzt });
+    const plan = planeAblauf({ ...fuerPlaner(eingabe, { ...nur(eingabe, ['suppe']), zeilen: [gekocht], jetzt }), fruehestens: jetzt });
     expect(aufgewaermt(plan)).toEqual([]);
     expect(schritt(plan, 'x2').von).toBeLessThanOrEqual(vortagUm('21:50'));
   });
@@ -229,7 +414,7 @@ describe('Am Vortag getan', () => {
   it('ein Ofen, der gerade für etwas anderes heizt, hilft nur bei derselben Temperatur', () => {
     const brot = { ...abend(), gaenge: [{ id: 'g', art: 'dessert', beginn: uhr('19:00'), gerichte: [gericht('brot', [ab('b', 'Backen', 30, 'ofen220', [], 0, mit('haltbar'))])] }], verlinkt: [] };
     const um = (grad) => planeAblauf({
-      ...fuerPlaner(brot, { vortag: ['brot'], zeilen: [], jetzt: null }),
+      ...fuerPlaner(brot, { ...nur(brot, ['brot']), zeilen: [], jetzt: null }),
       heizt: [{ art: 'vorheizen', geraet: 'ofen', grad, heizart: 'ober_unterhitze', von: vortagUm('21:05'), bis: vortagUm('21:20') }],
       fruehestens: vortagUm('21:19'),
     });
@@ -318,7 +503,7 @@ describe('Läuft am Vorabend alles nach Plan', () => {
     expect(heizen(heiss)).toEqual([an]);
     expect(schritt(heiss, 'p2').von).toBe(schritt(gestern, 'p2').von);
     // Vorher und danach heizt er nicht
-    const heizend = (jetzt) => fuerPlaner(backabend, { vortag, zeilen: gestern.zeilen, jetzt }).heizt;
+    const heizend = (jetzt) => fuerPlaner(backabend, { ...nur(backabend, vortag), zeilen: gestern.zeilen, jetzt }).heizt;
     expect([an.von, an.von + 1, an.bis, an.bis + 1].map(heizend)).toEqual([[], [an], [an], []]);
   });
 
@@ -336,7 +521,7 @@ describe('Läuft am Vorabend alles nach Plan', () => {
     const teig = (id, minuten) => ab(`${id}1`, 'Kneten', minuten, 'hand', [], 0, mit('sofort'));
     const zeile = (id, nr, von, bis, mehr) => ({ art: 'abschnitt', gang: 'g', gericht: id, abschnitt: id + nr, von: vortagUm(von), bis: vortagUm(bis), ...mehr });
     const plane = (gerichte, zeilen, um) => planeAblauf({
-      ...fuerPlaner({ ...backabend, gaenge: [{ ...backabend.gaenge[0], gerichte }], regeln: { personen: 2 } }, { vortag: gerichte.map(({ id }) => id), zeilen, jetzt: vortagUm(um) }),
+      ...fuerPlaner({ ...backabend, gaenge: [{ ...backabend.gaenge[0], gerichte }], regeln: { personen: 2 } }, { tage: 1, amTag: [], zeilen, jetzt: vortagUm(um) }),
       fruehestens: vortagUm(um),
     });
     const kekse = zeile('kekse', 2, '21:00', '21:20');
@@ -374,7 +559,7 @@ describe('Läuft am Vorabend alles nach Plan', () => {
     const { von, bis, puffer } = schritt(gestern, 'k1');
     const backeNach = (minuten) => {
       const fest = [{ gang: 'g', gericht: 'kuchen', abschnitt: 'k2', von: bis + puffer + minuten }];
-      const plan = planeAblauf(fuerPlaner({ ...backabend, fest }, { vortag, zeilen: gestern.zeilen, jetzt: von + 5 }));
+      const plan = planeAblauf(fuerPlaner({ ...backabend, fest }, { ...nur(backabend, vortag), zeilen: gestern.zeilen, jetzt: von + 5 }));
       return plan.ok && plan.hinweise.filter(({ art }) => art === 'warten').map(({ abschnitt, minuten: gewartet }) => [abschnitt, gewartet]);
     };
     // Ein Teig, der sofort weiter muss: 5 Minuten, mit Hinweis 10
@@ -419,7 +604,7 @@ describe('Kalender', () => {
   it('niemand muss dafür etwas auswählen, und von selbst kommt nichts dorthin', () => {
     const alles = fuerKalender(eingabe, heute.zeilen, null);
     expect(alles.gaenge.flatMap(({ gerichte }) => gerichte).every((x) => x.vorher && !x.vortag)).toBe(true);
-    expect(hatVortag(alles)).toBe(false);
+    expect(mitVortag(alles)).toEqual([]);
   });
 });
 
@@ -438,8 +623,7 @@ describe('Ein Gerät einrichten', () => {
   };
   const fertigUm = (plan) => plan.hinweise.find(({ art }) => art === 'vorarbeit_fertig')?.bis;
 
-  it('bleibt bei der Auswahl für den Vortag am Tag selbst', () => {
-    expect(auswahlFuerVortag(eingabe).find(({ id }) => id === 'fisch').arbeit.map(({ abschnitt }) => abschnitt.id)).toEqual(['g2']);
+  it('kommt nie von selbst auf einen Tag davor', () => {
     const plan = rechne(eingabe, { vortag: ['fisch'] });
     expect(amVortag(plan)).toEqual(['g2']);
     expect(schritt(plan, 'g1').bis).toBeLessThanOrEqual(uhr('18:00'));
@@ -459,37 +643,64 @@ describe('Ein Gerät einrichten', () => {
   });
 });
 
-describe('auswahlFuerVortag', () => {
-  const kurz = (liste) => liste.map(({ id, arbeit }) => [id, arbeit.map(({ abschnitt, minuten }) => `${abschnitt.id} ${minuten}`)]);
+describe('vorschauAufTage', () => {
+  const optionen = { tage: 1, amTag: [], zeilen: [], jetzt: null };
+  const kurz = (liste) => liste.map(({ id, zurWahl, arbeit }) => [id, zurWahl, arbeit.map(({ abschnitt, minuten, tag }) => `${abschnitt.id} ${minuten} am ${tag}`)]);
 
-  it('nennt je Rezept die Handarbeit, in der Reihenfolge des Menüs, verlinkte nach ihrem Gericht', () => {
-    expect(kurz(auswahlFuerVortag(abend()))).toEqual([['suppe', ['s1 20', 's3 10']], ['braten', []], ['fond', ['f1 15']]]);
+  it('nennt je Rezept, wann seine Handarbeit dran ist, in der Reihenfolge des Menüs, verlinkte nach ihrem Gericht', () => {
+    expect(kurz(vorschauAufTage(abend(), optionen))).toEqual([
+      ['suppe', true, ['s1 20 am -1', 's3 10 am -1', 's4 5 am 0']],
+      ['braten', false, ['b1 10 am 0', 'b3 10 am 0']],
+      ['fond', true, ['f1 15 am -1']],
+    ]);
   });
 
-  it('rechnet mit den Portionen und zählt mit, was aus einem verlinkten Rezept dafür nötig ist', () => {
+  it('auch wer ein Rezept am Tag selbst lässt, sieht, dass es früher ginge', () => {
+    const [suppen] = vorschauAufTage(abend(), { ...optionen, amTag: ['suppe'] });
+    expect(kurz([suppen])).toEqual([['suppe', true, ['s1 20 am 0', 's3 10 am 0', 's4 5 am 0']]]);
+    // Am Tag selbst gibt es nichts mehr zu wählen
+    expect(vorschauAufTage(abend(), { ...optionen, jetzt: 600 }).some(({ zurWahl }) => zurWahl)).toBe(false);
+  });
+
+  it('was gar nicht anders geht, steht nicht zur Wahl', () => {
     const eingabe = abend();
-    eingabe.gaenge[0].gerichte = [gericht('suppe', suppe.map((x) => (x.id === 's2' ? { ...x, rezepte: ['fond'] } : x)), 8)];
-    const [erstes, zweites] = auswahlFuerVortag(eingabe);
-    expect(erstes.arbeit.map(({ kennung }) => kennung)).toEqual(['g1|suppe|s1', 'g1|suppe|s3', 'null|fond|f1']);
-    expect(erstes.arbeit[0].minuten).toBeGreaterThan(20);
-    expect(zweites.id).toBe('fond');
+    eingabe.gaenge[1].gerichte = [gericht('braten', [ab('m1', 'Einlegen', 15, 'hand', [], 0, mit('vortag')), ab('m2', 'Marinieren', 1200, 'kalt', ['m1'], 0, mit('vortag'))])];
+    expect(kurz(vorschauAufTage({ ...eingabe, verlinkt: [] }, { ...optionen, tage: 0 }))[1]).toEqual(['braten', false, ['m1 15 am -1']]);
   });
 
-  it('zählt eine eigene Dauer', () => {
-    const dauern = [{ gang: 'g1', gericht: 'suppe', abschnitt: 's1', minuten: 35 }];
-    expect(kurz(auswahlFuerVortag({ ...abend(), dauern }))[0]).toEqual(['suppe', ['s1 35', 's3 10']]);
+  it('rechnet mit den Portionen und mit einer eigenen Dauer', () => {
+    const eingabe = { ...abend(), dauern: [{ gang: 'g1', gericht: 'suppe', abschnitt: 's3', minuten: 35 }] };
+    eingabe.gaenge[0].gerichte = [gericht('suppe', suppe, 8)];
+    const [{ arbeit }] = vorschauAufTage(eingabe, optionen);
+    expect(arbeit[0].minuten).toBeGreaterThan(20);
+    expect(arbeit[1].minuten).toBe(35);
   });
 
-  it('lässt weg, was niemand braucht', () => {
-    expect(kurz(auswahlFuerVortag({ ...abend(), verlinkt: [gericht('fond', fond), gericht('dressing', [ab('d1', 'Rühren', 5, 'hand', [], 0, mit('vortag'))])] })).map(([id]) => id)).toEqual(['suppe', 'braten', 'fond']);
+  it('lässt weg, was schon getan ist und was niemand braucht', () => {
+    const { zeilen } = rechne(abend(), { vortag: ['suppe', 'fond'] });
+    const mehr = { ...abend(), verlinkt: [gericht('fond', fond), gericht('dressing', [ab('d1', 'Rühren', 5, 'hand', [], 0, mit('vortag'))])] };
+    expect(kurz(vorschauAufTage(mehr, { ...optionen, zeilen, jetzt: 600 }))).toEqual([['suppe', false, ['s4 5 am 0']], ['braten', false, ['b1 10 am 0', 'b3 10 am 0']], ['fond', false, []]]);
+  });
+
+  it('steht ein Rezept in zwei Gängen, gibt es dafür nur eine Zeile', () => {
+    const eingabe = abend();
+    eingabe.gaenge[1].gerichte.push(gericht('suppe', suppe));
+    expect(vorschauAufTage(eingabe, optionen).map(({ id, arbeit }) => [id, arbeit.length])).toEqual([['suppe', 6], ['braten', 2], ['fond', 1]]);
+  });
+
+  it('ohne ein lesbares Profil bleibt sie leer, statt abzubrechen', () => {
+    expect(vorschauAufTage({ gaenge: [{ id: 'g', beginn: 1000, gerichte: [] }], verlinkt: [], regeln: { personen: 1 } }, optionen)).toEqual([]);
   });
 });
 
 it('ohneVortag nimmt alles davon heraus', () => {
-  const zeilen = rechne(abend(), { vortag: ['suppe'] }).zeilen;
-  const alles = fuerPlaner({ ...abend(), fest: [{ gang: 'g1', gericht: 'suppe', abschnitt: 's1', von: -200 }, { gang: 'g2', gericht: 'braten', abschnitt: 'b1', von: 900 }] }, { vortag: ['suppe'], zeilen, jetzt: 600 });
-  expect(hatVortag(alles)).toBe(true);
+  const { zeilen } = rechne(abend(), { vortag: ['suppe'] });
+  const fest = [{ gang: 'g1', gericht: 'suppe', abschnitt: 's1', von: -200 }, { gang: 'g2', gericht: 'braten', abschnitt: 'b1', von: 900 }];
+  const alles = fuerPlaner({ ...abend(), fest }, { tage: 1, amTag: [], zeilen, jetzt: vortagUm('18:00') });
+  expect(mitVortag(alles)).toEqual([{ gang: 'g1', gericht: 'suppe', tage: 1 }, { gang: null, gericht: 'fond', tage: 1 }]);
+  expect(fuerPlaner({ ...abend(), fest }, { tage: 1, amTag: [], zeilen, jetzt: 600 }).getan).toHaveLength(3);
   const ohne = ohneVortag(alles);
-  expect(hatVortag(ohne)).toBe(false);
-  expect(ohne.fest).toEqual([{ gang: 'g2', gericht: 'braten', abschnitt: 'b1', von: 900 }]);
+  expect([mitVortag(ohne), ohne.getan, ohne.heizt]).toEqual([[], [], []]);
+  expect(ohne.gaenge.flatMap(({ gerichte }) => gerichte).some(({ vorher }) => vorher)).toBe(false);
+  expect(ohne.fest).toEqual([fest[1]]);
 });

@@ -1,7 +1,7 @@
 /**
  * Macht aus dem gespeicherten Plan (`menus/{id}.ablauf`, menuePlan.js) die Schritte und Blöcke der Ansicht „Ablauf“
  * (src/components/MenueAblauf.js, Entwurf B „Als Nächstes“). Reine Rechnung ohne Texte; die Wörter kommen in der
- * Komponente dazu. Zeiten sind Minuten seit Mitternacht am Tag des Essens, der Vortag ist negativ.
+ * Komponente dazu. Zeiten sind Minuten seit Mitternacht am Tag des Essens, die Tage davor sind negativ.
  */
 import { tagVon } from './regeln';
 import { HEISSE_GERAETE } from '../ablaufprofil/schema';
@@ -301,18 +301,19 @@ export function baueKarte(schritte, jetzt, erledigt, { personen = null, offene =
 
 /**
  * Was schon getan sein sollte, aber keinen Haken hat. Erst ab dem frühesten Schritt mit Haken: Wer nie abhakt, wird nicht
- * gemahnt, und wer mitten im Abend damit anfängt, nicht für alles davor. Der Vortag zählt nur am Vortag, und am Tag nach dem
- * letzten Schritt ist Schluss.
+ * gemahnt, und wer mitten im Abend damit anfängt, nicht für alles davor. Was an einem Tag vor dem Essen dran war, zählt nur an
+ * diesem Tag, und am Tag nach dem letzten Schritt ist Schluss.
  * @param {number|null} jetzt
  * @param {Set<string>} erledigt
  * @returns {Array<object>} Schritte aus baueSchritte
  */
 export function offeneSchritte(schritte, jetzt, erledigt) {
   const erster = schritte.find(({ kennung }) => erledigt.has(kennung));
+  const plantag = (minuten) => Math.min(0, tagVon(minuten));
   if (jetzt === null || !erster || tagVon(jetzt) > tagVon(schritte[schritte.length - 1].von)) return [];
   // Arbeit sollte nach ihrer Dauer fertig sein, ein Handgriff sofort
   return schritte.filter((schritt) => !erledigt.has(schritt.kennung) && istZuTun(schritt) && schritt.von >= erster.von
-    && (schritt.von < 0) === (jetzt < 0) && (beschaeftigt(schritt) ? schritt.bis : schritt.von) <= jetzt);
+    && plantag(schritt.von) === plantag(jetzt) && (beschaeftigt(schritt) ? schritt.bis : schritt.von) <= jetzt);
 }
 
 /**
@@ -327,9 +328,9 @@ export function karteMitOffenen(schritte, jetzt, erledigt, { personen, mitOffene
   return { ...karte, offene: versaeumt.filter((schritt) => !steht.includes(schritt)) };
 }
 
-/** Wie viele Schritte vom Vortag keinen Haken haben, ohne eigene Aufgaben: „Vortag erledigt?“ fragt nur nach Rezepten. Null, wenn dort nie jemand abgehakt hat. */
-export function ohneHakenAmVortag(schritte, erledigt) {
-  const dort = schritte.filter((schritt) => schritt.von < 0 && schritt.art !== 'ereignis' && istZuTun(schritt));
+/** Wie viele Schritte vor dieser Minute keinen Haken haben, ohne eigene Aufgaben: „Was ist fertig geworden?“ fragt nur nach Rezepten. Null, wenn dort nie jemand abgehakt hat. */
+export function ohneHakenDavor(schritte, erledigt, vor) {
+  const dort = schritte.filter((schritt) => schritt.von < vor && schritt.art !== 'ereignis' && istZuTun(schritt));
   const offen = dort.filter(({ kennung }) => !erledigt.has(kennung)).length;
   return offen < dort.length ? offen : null;
 }

@@ -151,10 +151,10 @@ export function legeNebeneinander(eintraege) {
 /**
  * Von wann bis wann der Kalender reicht, in vollen Stunden.
  * @param {object} plan
- * @param {boolean} [mitVortag] - auch wenn der Plan dort noch nichts hat
+ * @param {number} [tageDavor] - so viele Tage vor dem Essen gehören dazu, auch wenn der Plan dort noch nichts hat (tageZumPlanen)
  */
-export function zeitraum(plan, mitVortag = false) {
-  const erster = Math.min(...plan.zeilen.map(({ von }) => von), ...(mitVortag ? [-1] : []));
+export function zeitraum(plan, tageDavor = 0) {
+  const erster = Math.min(...plan.zeilen.map(({ von }) => von), ...(tageDavor > 0 ? [(1 - tageDavor) * TAG - 1] : []));
   const letzter = Math.max(...plan.zeilen.map(({ bis }) => bis), ...plan.gaenge.map(({ tischBis }) => tischBis));
   const volleStunde = (minuten, runde) => runde(minuten / STUNDE) * STUNDE;
   return {
@@ -177,7 +177,7 @@ export function tageZurWahl(bereich) {
 
 /**
  * Zu welchem Tag eine Uhrzeit ohne Datum gehört: 0:30 Uhr meint die Nacht nach dem Essen, nicht den Morgen davor. Früher als
- * 4 Uhr geht der Tag nur los, wenn auch der Kalender so früh beginnt. Der Vortag zählt nicht mit, auch wenn er im Kalender steht.
+ * 4 Uhr geht der Tag nur los, wenn auch der Kalender so früh beginnt. Die Tage davor zählen nicht mit, auch wenn sie im Kalender stehen.
  * @param {{von: number, bis: number}} bereich - zeitraum
  * @param {number} uhrzeit - Minuten seit Mitternacht
  * @returns {number|null} null, wenn der Kalender ab dem Tag des Essens über mehr als 24 Stunden geht: Dann kommt sie zweimal vor
@@ -189,7 +189,7 @@ export function tagDerUhrzeit({ von, bis }, uhrzeit) {
 
 /**
  * Höhen im Kalender. Überall ist eine Stunde gleich hoch, nur die Nächte vor einem weiteren Tag sind zusammengeklappt, damit
- * es vom Vortag zum Tag des Essens nicht weit ist. Wo nachts jemand zu tun hat, bleibt sie offen.
+ * es von einem Tag zum nächsten nicht weit ist. Wo nachts jemand zu tun hat, bleibt sie offen.
  * @param {{von: number, bis: number}} bereich - zeitraum
  * @param {Array<{von: number, bis: number, haende: boolean}>} eintraege - baueEintraege
  * @returns {{naechte: Array<{von: number, bis: number}>, hoehe: function(number): number, minute: function(number): number}}
