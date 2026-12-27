@@ -98,6 +98,15 @@
   list-style-type: decimal;
 }
 
+/* Nummern wie 1.1. und 2.10. (ab zwei Zwischenüberschriften, src/utils/schrittNummern.js) brauchen mehr Platz als 1. */
+.ppv-el-steps-list--gegliedert {
+  padding-left: 2.5em;
+}
+
+.ppv-el-steps-list--gegliedert .ppv-el-list-heading {
+  margin-left: -2.5em;
+}
+
 .ppv-el-placeholder {
   color: #aaa;
   font-style: italic;

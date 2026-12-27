@@ -317,6 +317,11 @@ funktioniert trotzdem.
 | V-13 | Vorschau-Rezept oben im Reiter, je Format „Aktives Format für dieses Rezept“ oder „Nicht aktiv“ | „Prüfen mit Rezept“ in der Übersicht (nennt das Format, hebt die Karte hervor), „Vorschau mit“ im Editor | 3 |
 | V-14 | Hinweis „… entfernt · Rückgängig“ liegt am Handy hinter der unteren Navigation (app-weit) | Er steht darüber und lässt sich antippen | 3 |
 
+Außerhalb der Stufen (Auftrag des Eigentümers vom 27.12.2026): Hat ein Rezept mehr als eine Zwischenüberschrift in der
+Zubereitung, druckt das Blatt die Schritte wie die Rezeptansicht als 1.1, 1.2, 2.1 statt durchlaufend
+(`src/utils/schrittNummern.js`, `buildStepLines`); die Liste rückt dafür um 1 em weiter ein. In der Session in der
+Druckvorschau in Chromium geprüft, nicht auf Papier und nicht auf iPhone oder iPad.
+
 Alles Übrige bleibt gleich: Vorlagen-Formate sehen in Vorschau und Druck aus wie vorher, und die App wählt das
 Format wie vorher.
 

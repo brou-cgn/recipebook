@@ -226,6 +226,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
   Schritte, Hände bzw. Betreuung, Gerät, „Steht im Rezept“ und das Minutenfeld; dazu Stand (geschätzt oder bestätigt
   am), Portionen des Profils und der Hinweis aus `istUnsicher`, der beim Tippen mitrechnet. Nach einem verworfenen
   Versuch erscheint statt des Knopfs ein Hinweis (`hatFehlversuch`, jetzt auch im Client und in `konsistenz.test.js`).
+  Seit 27.12.2026 stehen die Schritte hier und in der Diagnose mit der Nummer aus der Rezeptansicht, bei mehr als einer
+  Zwischenüberschrift also 2.1 statt 4 (`nummerImRezept`). Gespeichert bleibt die durchlaufende Zählung.
 - Vorschlag nach einer Rezeptänderung: Die Abschnitte einer neuen Schätzung heißen wieder a1, a2 …; die id sagt nichts
   darüber, ob es derselbe Abschnitt ist. Zugeordnet wird deshalb über den gleichen deutschen Kurztext
   (`vorschlaegeAusAltemAutor`); heißt ein Abschnitt anders, gibt es keinen Vorschlag.

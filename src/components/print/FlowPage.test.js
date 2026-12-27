@@ -52,6 +52,17 @@ describe('content and order', () => {
     expect(el(container, 'steps').querySelectorAll('li')).toHaveLength(25);
   });
 
+  test('steps are numbered as in the recipe view: 1.1, 2.1 with more than one heading, else 1, 2', () => {
+    const marks = (steps) => {
+      const { container } = render(<PrintPage recipe={{ ...recipe, steps }} format={flow()} mode="print" />);
+      const list = el(container, 'steps').querySelector('ol');
+      return [list.classList.contains('ppv-el-steps-list--gegliedert'), ...Array.from(list.children, (li) => li.getAttribute('value') || li.style.listStyleType)];
+    };
+    expect(marks(recipe.steps)).toEqual([false, '1', '', '2']);
+    expect(marks([{ type: 'heading', text: 'Sauce' }, 'Kochen', 'Würzen', { type: 'heading', text: 'Anrichten' }, 'Servieren']))
+      .toEqual([true, '', '"1.1. "', '"1.2. "', '', '"2.1. "']);
+  });
+
   test('elements can be hidden individually; hiding both columns removes the body', () => {
     const { container } = render(<PrintPage recipe={recipe} format={flow({ show: { title: false, metadata: false, photos: false, steps: false, ingredients: true, authorDate: true } })} mode="print" />);
     expect(ids(container)).toEqual(['authorDate', 'ingredients']);

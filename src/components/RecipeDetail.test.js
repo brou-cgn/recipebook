@@ -2877,6 +2877,47 @@ describe('RecipeDetail - Step Numbering with Headings', () => {
     expect(regularItems.length).toBe(2);
     expect(regularItems[0].getAttribute('value')).toBe('1');
     expect(regularItems[1].getAttribute('value')).toBe('2');
+    expect(stepsList).not.toHaveClass('steps-list--gegliedert');
+  });
+
+  test('ab zwei Überschriften zählt jeder Abschnitt für sich, der Signature-Satz bleibt ohne Nummer', () => {
+    const recipe = {
+      id: 'recipe-1',
+      title: 'Test Recipe',
+      authorId: 'user-1',
+      portionen: 4,
+      ingredients: [],
+      steps: [
+        { type: 'heading', text: 'Teig' },
+        { type: 'step', text: 'Kneten' },
+        { type: 'step', text: 'Ruhen lassen' },
+        { type: 'heading', text: 'Backen' },
+        { type: 'step', text: 'In den Ofen' },
+        { type: 'step', text: 'Guten Appetit!', isAuthorSignature: true },
+      ],
+    };
+
+    const { container } = render(
+      <RecipeDetail
+        recipe={recipe}
+        onBack={() => {}}
+        onEdit={() => {}}
+        onDelete={() => {}}
+        currentUser={currentUser}
+      />
+    );
+
+    const stepsList = container.querySelector('.steps-list');
+    expect(stepsList).toHaveClass('steps-list--gegliedert');
+    const zeichen = Array.from(stepsList.querySelectorAll('li')).map((li) => [li.textContent, li.style.listStyleType, li.getAttribute('value')]);
+    expect(zeichen).toEqual([
+      ['Teig', '', null],
+      ['Kneten', '"1.1. "', null],
+      ['Ruhen lassen', '"1.2. "', null],
+      ['Backen', '', null],
+      ['In den Ofen', '"2.1. "', null],
+      ['Guten Appetit!', '', null],
+    ]);
   });
 });
 

@@ -1240,6 +1240,15 @@ p.recipe-translation-note {
   margin-top: 0;
 }
 
+/* Nummern wie 1.1. und 2.10. (ab zwei Zwischenüberschriften, src/utils/schrittNummern.js) brauchen mehr Platz als 1. */
+.steps-list--gegliedert {
+  padding-left: 2.75rem;
+}
+
+.steps-list--gegliedert .step-heading {
+  margin-left: -2.75rem;
+}
+
 /* Signature-Satz: ohne Nummer, die Einrückung der Liste (padding-left) bleibt */
 .steps-list .step-signature {
   list-style: none;

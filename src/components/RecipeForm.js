@@ -30,6 +30,7 @@ import SavingOverlay from './SavingOverlay';
 import RecipeVersionDescribe from './RecipeVersionDescribe';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import { withSignatureStep } from '../utils/signatureStep';
+import { schrittNummern } from '../utils/schrittNummern';
 import {
   DndContext,
   closestCenter,
@@ -1539,6 +1540,8 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
   const addStepIcon = addIngredientIcon;
   const swipeDeleteIcon = getEffectiveIcon(buttonIcons, 'swipeDelete', isDarkMode);
 
+  const nummernDerSchritte = schrittNummern(steps);
+
   return (
     <div className="recipe-form-container">
       <div className="recipe-form-header">
@@ -2087,24 +2090,20 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               items={steps.map((_, index) => `step-${index}`)}
               strategy={verticalListSortingStrategy}
             >
-              {steps.map((item, index) => {
-                // Calculate step number (only count non-heading items up to this point)
-                const stepNumber = steps.slice(0, index + 1).filter(s => s.type !== 'heading').length;
-                return (
-                  <SortableStep
-                    key={`step-${index}`}
-                    id={`step-${index}`}
-                    item={item}
-                    index={index}
-                    stepNumber={stepNumber}
-                    onChange={handleStepChange}
-                    onRemove={handleRemoveStep}
-                    onToggleType={handleToggleStepType}
-                    canRemove
-                    swipeDeleteIcon={swipeDeleteIcon}
-                  />
-                );
-              })}
+              {steps.map((item, index) => (
+                <SortableStep
+                  key={`step-${index}`}
+                  id={`step-${index}`}
+                  item={item}
+                  index={index}
+                  stepNumber={nummernDerSchritte[index]}
+                  onChange={handleStepChange}
+                  onRemove={handleRemoveStep}
+                  onToggleType={handleToggleStepType}
+                  canRemove
+                  swipeDeleteIcon={swipeDeleteIcon}
+                />
+              ))}
             </SortableContext>
           </DndContext>
           {stepUndo.banners.map((banner) => (

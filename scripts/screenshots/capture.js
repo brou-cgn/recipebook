@@ -203,6 +203,30 @@ async function mitEinkaufsliste(page, fn) {
   }
 }
 
+// Der Apfelkuchen mit mehreren Zwischenüberschriften: Schritte 1.1, 1.2, 2.1 (src/utils/schrittNummern.js), im zweiten
+// Abschnitt zweistellig, am Ende der Signature-Satz ohne Nummer
+const KUCHEN_GEGLIEDERT = [
+  { type: 'heading', text: 'Teig' },
+  { type: 'step', text: 'Butter, Zucker und Eier cremig rühren, bis die Masse hell ist und sich der Zucker ganz gelöst hat, dann Mehl unterheben.' },
+  { type: 'step', text: 'Teig aufs Blech streichen.' },
+  { type: 'heading', text: 'Belag' },
+  ...['Äpfel schälen.', 'Vierteln.', 'Entkernen.', 'In Spalten schneiden.', 'Mit Zitrone beträufeln.', 'Zucker und Zimt mischen.', 'Mandeln hacken.',
+    'Apfelspalten auf den Teig legen.', 'Zimtzucker darüberstreuen.', 'Mandeln darauf verteilen und leicht andrücken, damit sie beim Backen nicht verrutschen.',
+  ].map((text) => ({ type: 'step', text })),
+  { type: 'heading', text: 'Backen' },
+  { type: 'step', text: 'Bei 180 °C 35 Minuten backen.' },
+  { type: 'step', text: 'Lasst es euch schmecken!', isAuthorSignature: true },
+];
+
+async function mitGegliedertenSchritten(run) {
+  await patchDoc('recipes/rezept-apfelkuchen', { steps: KUCHEN_GEGLIEDERT });
+  try {
+    await run();
+  } finally {
+    await patchDoc('recipes/rezept-apfelkuchen', { steps: RECIPES.find((r) => r.id === 'rezept-apfelkuchen').steps });
+  }
+}
+
 // Verlinkte Rezepte auf der Einkaufsliste (Bildschirme „einkaufsliste-verlinkt-…“): Apfelkuchen der Familienliste und
 // ein Glühwein im Sommerfest verlinken ein Rezept, das selbst nicht in Liste oder Event steht, und eins, das es nicht
 // gibt. Danach sind Apfelkuchen und Event wieder wie in seed.js.
@@ -661,6 +685,37 @@ const SCREENS = [
       await pause(page, 300);
       await shot();
     },
+  },
+  {
+    // Mehr als eine Zwischenüberschrift: Schritte 1.1, 1.2, 2.1
+    name: 'rezept-schritte-gegliedert',
+    run: (page, shot) => mitGegliedertenSchritten(async () => {
+      await openRecipe(page, 'Apfelkuchen vom Blech');
+      await page.locator('.steps-list li').last().scrollIntoViewIfNeeded();
+      await pause(page, 300);
+      await shot();
+    }),
+  },
+  {
+    // Dieselben Nummern auf dem Blatt: Druckvorschau im Editor eines Druckformats
+    name: 'druck-schritte-gegliedert',
+    variants: ['desktop-hell', 'desktop-dunkel'],
+    run: (page, shot) => mitGegliedertenSchritten(async () => {
+      await patchDoc('settings/app', { printFormats: DRUCKFORMATE });
+      try {
+        await openMenuItem(page, 'Einstellungen');
+        await page.locator('.tab-button', { hasText: 'Drucklayout' }).first().click();
+        await page.getByRole('button', { name: 'Klassisch quer bearbeiten' }).waitFor();
+        await page.locator('#pf-check-recipe').selectOption('rezept-apfelkuchen');
+        await page.getByRole('button', { name: 'Klassisch quer bearbeiten' }).click();
+        await page.locator('[data-testid="print-format-screen"]').waitFor();
+        await page.locator('.ppv-el-steps-list li').last().scrollIntoViewIfNeeded();
+        await pause(page, 1500);
+        await shot();
+      } finally {
+        await patchDoc('settings/app', { printFormats: undefined });
+      }
+    }),
   },
   {
     // „Wein dazu“ mit dem eingerichteten Süßwein-Icon (seed.js) im Chip und im Sheet

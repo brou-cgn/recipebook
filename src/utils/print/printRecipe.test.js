@@ -97,10 +97,14 @@ describe('ingredient and step lines', () => {
   });
   test('steps are numbered without counting headings', () => {
     expect(buildStepLines({ steps: ['Eins', { type: 'heading', text: 'Soße' }, { type: 'step', text: 'Zwei' }] })).toEqual([
-      { type: 'step', text: 'Eins', number: 1 },
-      { type: 'heading', text: 'Soße' },
-      { type: 'step', text: 'Zwei', number: 2 },
+      { type: 'step', text: 'Eins', number: '1' },
+      { type: 'heading', text: 'Soße', number: null },
+      { type: 'step', text: 'Zwei', number: '2' },
     ]);
+  });
+  test('with more than one heading every section counts on its own', () => {
+    const steps = [{ type: 'heading', text: 'Teig' }, 'Eins', 'Zwei', { type: 'heading', text: 'Soße' }, 'Drei'];
+    expect(buildStepLines({ steps }).map(({ number }) => number)).toEqual([null, '1.1', '1.2', null, '2.1']);
   });
 });
 
