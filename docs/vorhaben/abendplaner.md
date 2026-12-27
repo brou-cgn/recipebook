@@ -37,7 +37,7 @@ Paket D, PR 2: eigene Aufgaben „vor“ und „nach“, freie Zeiten zum Antipp
 Paket D, PR 3: Dauer im Kalender am unteren Rand ziehen: PR #3958 gemergt;
 Paket E, Kalender auf dem Tablet quer: PR #3959 gemergt;
 Paket F, Mise en Place in jedem Ablauf: PR #3961 gemergt;
-Paket E, PR 2: derselbe Kalender auf dem iPhone und dem Tablet hochkant: Branch claude/awesome-archimedes-a1x3j7, noch kein PR).
+Paket E, PR 2: derselbe Kalender auf dem iPhone und dem Tablet hochkant: PR #3962 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1567,7 +1567,7 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket E | Tagesleiste, ein Tag groß mit Blöcken für Handarbeit und schmalen Balken für alles, was allein läuft, Zeile „Über Nacht“, Bereich „Jetzt“ mit Uhr, Karte je Person und Einzelheiten zum angetippten Schritt (`AblaufTag.js`, `AblaufJetzt.js`, `tagesansicht.js`); Texte de/en/fr | PR #3959 gemergt 27.12.2026 (Merge ce3ccad), Deploy-Lauf 2322 erfolgreich |
-| Paket E, PR 2 | Dieselbe Ansicht auf iPhone (hochkant und quer) und Tablet hochkant: Blatt (`AblaufBlatt.js`), `lage` in `AblaufJetzt.js`, `format` in `AblaufTag.js` | Branch claude/awesome-archimedes-a1x3j7 (Commit ddae01c, noch kein PR) |
+| Paket E, PR 2 | Dieselbe Ansicht auf iPhone (hochkant und quer) und Tablet hochkant: Blatt (`AblaufBlatt.js`), `lage` in `AblaufJetzt.js`, `format` in `AblaufTag.js` | PR #3962 (offen, Branch claude/awesome-archimedes-a1x3j7, Commit ddae01c) |
 
 ### Umsetzungsnotiz Paket E (27.12.2026)
 
