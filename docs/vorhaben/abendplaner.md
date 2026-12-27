@@ -1567,7 +1567,7 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket E | Tagesleiste, ein Tag groß mit Blöcken für Handarbeit und schmalen Balken für alles, was allein läuft, Zeile „Über Nacht“, Bereich „Jetzt“ mit Uhr, Karte je Person und Einzelheiten zum angetippten Schritt (`AblaufTag.js`, `AblaufJetzt.js`, `tagesansicht.js`); Texte de/en/fr | PR #3959 gemergt 27.12.2026 (Merge ce3ccad), Deploy-Lauf 2322 erfolgreich |
-| Paket E, PR 2 | Dieselbe Ansicht auf iPhone (hochkant und quer) und Tablet hochkant: Blatt (`AblaufBlatt.js`), `lage` in `AblaufJetzt.js`, `format` in `AblaufTag.js` | Branch claude/awesome-archimedes-a1x3j7 (Commit folgt, noch kein PR) |
+| Paket E, PR 2 | Dieselbe Ansicht auf iPhone (hochkant und quer) und Tablet hochkant: Blatt (`AblaufBlatt.js`), `lage` in `AblaufJetzt.js`, `format` in `AblaufTag.js` | Branch claude/awesome-archimedes-a1x3j7 (Commit ddae01c, noch kein PR) |
 
 ### Umsetzungsnotiz Paket E (27.12.2026)
 
