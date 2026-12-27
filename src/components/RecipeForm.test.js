@@ -2868,6 +2868,25 @@ describe('RecipeForm - Heading Functionality', () => {
     });
   });
 
+  test('numbers the steps per section once there are two headings', () => {
+    const steps = [
+      { type: 'heading', text: 'Teig' }, { type: 'step', text: 'Kneten' },
+      { type: 'heading', text: 'Backen' }, { type: 'step', text: 'Formen' }, { type: 'step', text: 'Backen' },
+    ];
+    render(
+      <RecipeForm
+        recipe={{ id: 'r1', title: 'Brot', ingredients: ['500 g Mehl'], steps, speisekategorie: [] }}
+        onSave={mockOnSave}
+        onCancel={mockOnCancel}
+        currentUser={mockUser}
+      />
+    );
+
+    expect(screen.getByPlaceholderText('Schritt 1.1')).toHaveValue('Kneten');
+    expect(screen.getByPlaceholderText('Schritt 2.1')).toHaveValue('Formen');
+    expect(screen.getByPlaceholderText('Schritt 2.2')).toHaveValue('Backen');
+  });
+
   test('saves recipe with heading items correctly', async () => {
     render(
       <RecipeForm

@@ -13,6 +13,7 @@ import {
   minutenAusEingabe,
   rezepteText,
   schaetzenFehlertext,
+  nummerImRezept,
   schritteText,
   titelVerlinkterRezepte,
   vorschlaegeAusAltemAutor,
@@ -60,13 +61,13 @@ function AblaufSymbol() {
   );
 }
 
-function Abschnitt({ abschnitt, eingabe, vorschlag, onEingabe, darfAendern, verlinkt }) {
+function Abschnitt({ abschnitt, eingabe, vorschlag, onEingabe, darfAendern, verlinkt, schrittNummer }) {
   const t = useTexte(ablaufTexte);
   const { sprache, inhalteUebersetzen } = useSprache();
   const name = kurzText(abschnitt, sprache, inhalteUebersetzen);
   const ungueltig = minutenAusEingabe(eingabe) === null;
   const fehlerId = `ablauf-pruefen-fehler-${abschnitt.id}`;
-  const details = [schritteText(abschnitt, t), artText(abschnitt, t), geraetText(abschnitt, t), rezepteText(abschnitt, verlinkt, t)]
+  const details = [schritteText(abschnitt, t, schrittNummer), artText(abschnitt, t), geraetText(abschnitt, t), rezepteText(abschnitt, verlinkt, t)]
     .filter(Boolean)
     .join(' · ');
 
@@ -129,6 +130,7 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
   const rezeptId = recipe.id;
   // Neu laden, wenn sich ändert, was in den inputHash eingeht (nicht bei jeder neuen Objektkopie des Rezepts)
   const hashEingabe = useMemo(() => JSON.stringify(ablaufHashEingabe(recipe)), [recipe]);
+  const schrittNummer = useMemo(() => nummerImRezept(recipe), [recipe]);
 
   useEffect(() => {
     aktivRef.current = true;
@@ -350,6 +352,7 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
               vorschlag={vorschlaege[abschnitt.id]}
               darfAendern={aktion === null}
               verlinkt={verlinkt}
+              schrittNummer={schrittNummer}
               onEingabe={(wert) => {
                 setGespeichert(false);
                 setzeEingabe(abschnitt.id, wert);

@@ -34,7 +34,7 @@ PR #3952 gemergt; Paket B, PR 2: Block „Schneiden“ und Karte je Person: PR #
 Vom Plan in den Kochmodus und zurück: PR #3954 gemergt; dazu die verlinkte Zutat im Kochmodus (Tech-Check P46):
 PR #3955 gemergt; nach Heiligabend, Paket D (Plan selbst steuern), PR 1: Dauer ändern, samt späterem Gang: PR #3956 gemergt;
 Paket D, PR 2: eigene Aufgaben „vor“ und „nach“, freie Zeiten zum Antippen: PR #3957 gemergt;
-Paket D, PR 3: Dauer im Kalender am unteren Rand ziehen: PR #3958 offen).
+Paket D, PR 3: Dauer im Kalender am unteren Rand ziehen: PR #3958 gemergt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -225,6 +225,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
   Schritte, Hände bzw. Betreuung, Gerät, „Steht im Rezept“ und das Minutenfeld; dazu Stand (geschätzt oder bestätigt
   am), Portionen des Profils und der Hinweis aus `istUnsicher`, der beim Tippen mitrechnet. Nach einem verworfenen
   Versuch erscheint statt des Knopfs ein Hinweis (`hatFehlversuch`, jetzt auch im Client und in `konsistenz.test.js`).
+  Seit 27.12.2026 stehen die Schritte hier und in der Diagnose mit der Nummer aus der Rezeptansicht, bei mehr als einer
+  Zwischenüberschrift also 2.1 statt 4 (`nummerImRezept`). Gespeichert bleibt die durchlaufende Zählung.
 - Vorschlag nach einer Rezeptänderung: Die Abschnitte einer neuen Schätzung heißen wieder a1, a2 …; die id sagt nichts
   darüber, ob es derselbe Abschnitt ist. Zugeordnet wird deshalb über den gleichen deutschen Kurztext
   (`vorschlaegeAusAltemAutor`); heißt ein Abschnitt anders, gibt es keinen Vorschlag.
@@ -1457,7 +1459,7 @@ sehen davon nichts, außer der neuen Uhrzeit eines Gangs.
 |---|---|---|
 | Paket D, PR 1 | Dauer ändern auf der Karte, in der Zeile darunter und im Kalender, späterer Gang als Ausweg, „Fürs Rezept merken“ (`dauer.js`, `dauern` und `lockerVor` am Plan, `PLAN_VERSION` 7, Firestore-Regel, `nurMerken` in `bestaetigeAblaufprofil`); Texte de/en/fr | PR #3956 gemergt 26.12.2026 (Merge 6277886), Deploy-Lauf 2319 erfolgreich |
 | Paket D, PR 2 | Eigene Aufgaben „vor“ und „nach“ einem Gang, Schritt oder einer Aufgabe, Dauer als Auswahl, freie Zeiten zum Antippen, „+ Aufgabe“ in „Als Nächstes“ (`bezug.js`, `mitziehen.js`, `aufgabe.js`, `bezug` an der Aufgabe, `PLAN_VERSION` 8); Texte de/en/fr | PR #3957 gemergt 26.12.2026 (Merge 8293a3e), Deploy-Lauf 2320 erfolgreich |
-| Paket D, PR 3 | Im Kalender die Dauer am unteren Rand ziehen (`useKalenderZiehen.js`); beim Ändern einer Dauer bleibt der Beginn, solange dafür niemand weiter rücken muss (`lieber` in `aendern.js`); Texte de/en/fr | PR #3958 offen |
+| Paket D, PR 3 | Im Kalender die Dauer am unteren Rand ziehen (`useKalenderZiehen.js`); beim Ändern einer Dauer bleibt der Beginn, solange dafür niemand weiter rücken muss (`lieber` in `aendern.js`); Texte de/en/fr | PR #3958 gemergt 26.12.2026 (Merge c452087), Deploy-Lauf 2321 erfolgreich |
 
 ### Umsetzungsnotiz Paket D, PR 1 (26.12.2026)
 

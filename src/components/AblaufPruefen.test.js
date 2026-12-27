@@ -198,6 +198,24 @@ describe('AblaufPruefen: Abschnitte prüfen und bestätigen (Admins)', () => {
     expect(screen.queryByText(/passen schlecht/)).not.toBeInTheDocument();
   });
 
+  it('nennt die Schritte mit der Nummer aus der Rezeptansicht, auch in der Diagnose', async () => {
+    const steps = [{ type: 'heading', text: 'Rotkohl' }, REZEPT.steps[0], REZEPT.steps[1], { type: 'heading', text: 'Kirschen' }, REZEPT.steps[2]];
+    const gegliedert = { ...REZEPT, steps };
+    const inputHash = await ablaufInputHash(gegliedert, { subtle: webcrypto.subtle });
+    const fehlversuch = { schemaVersion: SCHEMA_VERSION, fehler: 'schritt_fehlt', detail: [2, 3], modell: 'm', modellAntwort: 'm', am: 1 };
+    ladeAblaufprofil.mockResolvedValue({
+      ki: ki({ inputHash, arbeitFehlt: [{ schritt: 3, woerter: ['reiben'] }] }), fehlversuch: { ...fehlversuch, inputHash },
+    });
+    zeigeAdmin({ recipe: gegliedert });
+    await oeffne();
+    const zeilen = within(await screen.findByRole('list', { name: 'Abschnitte' })).getAllByRole('listitem');
+    expect(within(zeilen[1]).getByText('Schritt 1.2 · Ab und zu nachsehen · Herd')).toBeInTheDocument();
+    expect(within(zeilen[2]).getByText('Schritt 2.1 · Mit den Händen · Herd')).toBeInTheDocument();
+    const diagnose = screen.getByRole('region', { name: 'Diagnose' });
+    expect(diagnose).toHaveTextContent('ohne Abschnitt: Schritt 2.1 (reiben)');
+    expect(diagnose).toHaveTextContent('Schritte ohne Abschnitt: 1.2, 2.1');
+  });
+
   it('nennt beim Abschnitt das verlinkte Rezept, das er fertig braucht, und dass dessen Zeit nicht mitzählt', async () => {
     const mitLink = { ...REZEPT, ingredients: [...REZEPT.ingredients, '100 ml #recipe:sirup01:Kirschsirup'] };
     const mitLinkHash = await ablaufInputHash(mitLink, { subtle: webcrypto.subtle });

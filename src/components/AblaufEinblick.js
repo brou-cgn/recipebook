@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import Button from './Button';
+import { nummerImRezept } from '../utils/ablaufprofil/anzeige';
 import { abnahmeText, einblickStand } from '../utils/ablaufprofil/einblick';
 import { formatiereDatum } from '../i18n/format';
 import './AblaufEinblick.css';
@@ -78,16 +79,16 @@ function fehlerText(code) {
 // Beim Ergänzen meldet die Prüfung statt einer id auch „arbeit 2“: der zweite neue Abschnitt in der Antwort
 const woText = (wo) => (String(wo).startsWith('arbeit ') ? `Neuer Abschnitt ${String(wo).slice('arbeit '.length)}` : `Abschnitt ${wo}`);
 
-function detailText(fehlversuch) {
+function detailText(fehlversuch, schrittNummer) {
   const detail = Array.isArray(fehlversuch?.detail) ? fehlversuch.detail : [];
   if (detail.length === 0) return '';
   if (fehlversuch.fehler === 'gruppe_fehlt') return `Fehlt: ${detail.map((gruppe) => GRUPPE_TEXT[gruppe] || gruppe).join(', ')}`;
   if (fehlversuch.fehler === 'geraet_fehlt') return `Fehlt: ${detail.map((geraet) => GERAET_TEXT[geraet] || geraet).join(', ')}`;
-  if (fehlversuch.fehler === 'schritt_fehlt') return `Schritte ohne Abschnitt: ${detail.join(', ')}`;
+  if (fehlversuch.fehler === 'schritt_fehlt') return `Schritte ohne Abschnitt: ${detail.map((nr) => schrittNummer(nr)).join(', ')}`;
   if (fehlversuch.fehler === 'rezept_fehlt') return `Ohne Abschnitt: ${detail.join(', ')}`;
   if (fehlversuch.fehler === 'zeit_fehlt') {
     const [schritt, mindestens, abgedeckt] = detail;
-    return `Schritt ${schritt}: mindestens ${mindestens} Min. nötig, die Abschnitte haben ${abgedeckt} Min.`;
+    return `Schritt ${schrittNummer(schritt)}: mindestens ${mindestens} Min. nötig, die Abschnitte haben ${abgedeckt} Min.`;
   }
   const [wo, sprache, grund, laenge] = detail;
   if (fehlversuch.fehler === 'feld') return `${woText(wo)}: ${detail[1]}`;
@@ -133,12 +134,12 @@ const stufeText = ({ stufe, heissWeiter, schneiden, empfindlich = [], neu, getei
   neu && (geteiltAus ? `neu, aus ${geteiltAus} herausgelöst` : 'neu'),
 ].filter(Boolean).join(' · ');
 
-const meldungText = ({ schritt, woerter = [], zutat }) => (schritt ? `Schritt ${schritt} (${woerter.join(', ')})` : `Zutat „${zutat}“`);
+const meldungText = ({ schritt, woerter = [], zutat }, schrittNummer) => (schritt ? `Schritt ${schrittNummer(schritt)} (${woerter.join(', ')})` : `Zutat „${zutat}“`);
 
 /** Was die Prüfung auf fehlende Handarbeit zum geltenden Teil sagt; ohne `arbeitFehlt` hat ihn noch niemand geprüft. */
-function handarbeitText({ arbeitFehlt }) {
+function handarbeitText({ arbeitFehlt }, schrittNummer) {
   if (!Array.isArray(arbeitFehlt)) return 'noch nicht geprüft';
-  return arbeitFehlt.length > 0 ? `ohne Abschnitt: ${arbeitFehlt.map(meldungText).join(', ')}` : 'vollständig';
+  return arbeitFehlt.length > 0 ? `ohne Abschnitt: ${arbeitFehlt.map((meldung) => meldungText(meldung, schrittNummer)).join(', ')}` : 'vollständig';
 }
 
 function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuSchaetzen, onErgaenzen, ergaenzenFehler = null, aktion = null }) {
@@ -151,6 +152,10 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
   const gilt = stand.teil ? dokument[stand.teil] : null;
   const abschnitte = gilt?.abschnitte ?? [];
   const handgriffe = gilt?.handgriffe ?? [];
+  // Nummern wie in der Rezeptansicht. Ein Fehlversuch zu einem älteren Stand des Rezepts behält die durchlaufende Zählung:
+  // Seine Schritte sind nicht mehr die, die dort stehen.
+  const schrittNummer = useMemo(() => nummerImRezept(rezept), [rezept]);
+  const fehlversuchDetail = detailText(fehlversuch, stand.fehlversuchAktuell ? schrittNummer : String);
 
   const kopieren = async () => {
     try {
@@ -199,13 +204,13 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
             {gilt && (
               <div className="ablauf-einblick-wert">
                 <dt>Handarbeit</dt>
-                <dd>{handarbeitText(gilt)}</dd>
+                <dd>{handarbeitText(gilt, schrittNummer)}</dd>
               </div>
             )}
             {handgriffe.length > 0 && (
               <div className="ablauf-einblick-wert">
                 <dt>Nur Handgriff</dt>
-                <dd>{handgriffe.map(meldungText).join(', ')}</dd>
+                <dd>{handgriffe.map((meldung) => meldungText(meldung, schrittNummer)).join(', ')}</dd>
               </div>
             )}
           </dl>
@@ -218,7 +223,7 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
               <p className="ablauf-einblick-zeile">
                 {fehlerText(fehlversuch.fehler)} <code>{fehlversuch.fehler}</code>
               </p>
-              {detailText(fehlversuch) && <p className="ablauf-einblick-zeile">{detailText(fehlversuch)}</p>}
+              {fehlversuchDetail && <p className="ablauf-einblick-zeile">{fehlversuchDetail}</p>}
               <p className="ablauf-einblick-nebensache">{herkunft(fehlversuch)}</p>
             </div>
           )}
@@ -243,7 +248,7 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
               <p className="ablauf-einblick-zeile">{ERGAENZEN_GRUND_TEXT[ergaenzenFehler.grund] || 'Das hat nicht geklappt. Versuche es später noch einmal.'}</p>
               {ergaenzenFehler.fehler && (
                 <p className="ablauf-einblick-zeile">
-                  {[fehlerText(ergaenzenFehler.fehler), detailText(ergaenzenFehler)].filter(Boolean).join('. ')}
+                  {[fehlerText(ergaenzenFehler.fehler), detailText(ergaenzenFehler, schrittNummer)].filter(Boolean).join('. ')}
                 </p>
               )}
             </div>

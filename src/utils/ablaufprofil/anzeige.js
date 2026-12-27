@@ -5,6 +5,8 @@
  */
 import { getCallableErrorDetails } from '../callableErrors';
 import { decodeRecipeLink } from '../recipeLinks';
+import { schrittNummern } from '../schrittNummern';
+import { zubereitung } from './hash';
 import { MINUTEN_MIN, MINUTEN_MAX } from './schema';
 
 /**
@@ -96,15 +98,28 @@ export function geraetText(abschnitt, t) {
 }
 
 /**
+ * Das Ablaufprofil zählt die Rezeptschritte durch (nummerierteSchritte). Gezeigt wird die Nummer, die in der Rezeptansicht am
+ * Schritt steht: bei mehr als einer Zwischenüberschrift 2.1 statt 4.
+ * @param {Object} rezept
+ * @returns {(nr: number) => string}
+ */
+export function nummerImRezept(rezept) {
+  const eintraege = zubereitung(rezept).map(({ art, text }) => ({ type: art === 'ueberschrift' ? 'heading' : 'step', text }));
+  const nummern = schrittNummern(eintraege).filter((nummer) => nummer !== null);
+  return (nr) => nummern[nr - 1] ?? String(nr);
+}
+
+/**
  * Nummern der Rezeptschritte („Schritte 1, 2“).
  * @param {{schritte: number[]}} abschnitt
  * @param {Function} t
+ * @param {(nr: number) => string} [nummer] - aus nummerImRezept
  * @returns {string|null}
  */
-export function schritteText(abschnitt, t) {
+export function schritteText(abschnitt, t, nummer = String) {
   const schritte = Array.isArray(abschnitt.schritte) ? abschnitt.schritte : [];
   if (schritte.length === 0) return null;
-  return t('schritte', { anzahl: schritte.length, liste: schritte.join(', ') });
+  return t('schritte', { anzahl: schritte.length, liste: schritte.map((nr) => nummer(nr)).join(', ') });
 }
 
 /**

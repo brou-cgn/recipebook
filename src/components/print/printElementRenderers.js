@@ -9,6 +9,7 @@ import {
   getServingMultiplier,
   druckTexte,
 } from '../../utils/print/printRecipe';
+import { istGegliedert, schrittZeichen } from '../../utils/schrittNummern';
 
 /**
  * Renderers for the parts of a printed recipe; FlowPage places them on the page.
@@ -74,14 +75,15 @@ function Ingredients({ recipe, ctx }) {
 
 function Steps({ recipe, ctx }) {
   const lines = buildStepLines(recipe);
+  const outlined = istGegliedert(lines.map((line) => line.number));
   return (
     <div className="ppv-el-steps">
       <Heading text={textsOf(ctx)('zubereitung')} />
-      <ol className="ppv-el-list ppv-el-steps-list">
+      <ol className={`ppv-el-list ppv-el-steps-list${outlined ? ' ppv-el-steps-list--gegliedert' : ''}`}>
         {lines.map((line, i) => (
           line.type === 'heading'
             ? <li key={i} className="ppv-el-list-heading">{line.text}</li>
-            : <li key={i} value={line.number}>{line.text}</li>
+            : <li key={i} {...schrittZeichen(line.number)}>{line.text}</li>
         ))}
       </ol>
     </div>

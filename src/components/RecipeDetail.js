@@ -70,6 +70,7 @@ import { getAllCookDates } from '../utils/recipeCookDates';
 import { subscribeToSeasonMatrix } from '../utils/seasonMatrix';
 import { calculateRecipeSortIndexBreakdown } from '../utils/recipeSortIndex';
 import { evaluateLowCarbTag } from '../utils/lowCarb';
+import { istGegliedert, schrittNummern, schrittZeichen } from '../utils/schrittNummern';
 import { useNutritionReference } from '../contexts/NutritionReferenceContext';
 import { useListenwerte, useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
 import rezeptansichtTexte from '../i18n/texte/rezeptansicht';
@@ -766,6 +767,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const signaturSchrittIndizes = new Set(
     (recipe.steps || []).flatMap((step, index) => (isSignatureStep(step, eigenerSignaturSatz) ? [index] : []))
   );
+  const nummernDerSchritte = schrittNummern(anzeigeSchritte, (_, index) => signaturSchrittIndizes.has(index));
   useEffect(() => {
     setZeigeOriginal(false);
   }, [recipe?.id]);
@@ -2847,31 +2849,27 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
 
             <section className="recipe-section recipe-section--steps">
               <h2>{tAnsicht('zubereitungsschritte')}</h2>
-              <ol className="steps-list">
-                {(() => {
-                  let stepCount = 0;
-                  return anzeigeSchritte?.map((step, index) => {
-                    // Handle both old string format and new object format
-                    const item = typeof step === 'string' 
-                      ? { type: 'step', text: step }
-                      : step;
-                    
-                    // Render heading as non-numbered item (not counted in step sequence)
-                    if (item.type === 'heading') {
-                      return <li key={index} className="step-heading">{item.text}</li>;
-                    }
+              <ol className={`steps-list${istGegliedert(nummernDerSchritte) ? ' steps-list--gegliedert' : ''}`}>
+                {anzeigeSchritte?.map((step, index) => {
+                  // Handle both old string format and new object format
+                  const item = typeof step === 'string'
+                    ? { type: 'step', text: step }
+                    : step;
 
-                    // Signature-Satz: ohne Nummer, aber eingerückt wie die Schritte
-                    // (zählt nicht mit)
-                    if (signaturSchrittIndizes.has(index)) {
-                      return <li key={index} className="step-signature">{item.text}</li>;
-                    }
+                  // Render heading as non-numbered item (not counted in step sequence)
+                  if (item.type === 'heading') {
+                    return <li key={index} className="step-heading">{item.text}</li>;
+                  }
 
-                    // Regular step with explicit value to skip headings in numbering
-                    stepCount += 1;
-                    return <li key={index} value={stepCount}>{item.text}</li>;
-                  }) || <li>{tAnsicht('keineSchritte')}</li>;
-                })()}
+                  // Signature-Satz: ohne Nummer, aber eingerückt wie die Schritte
+                  // (zählt nicht mit)
+                  if (signaturSchrittIndizes.has(index)) {
+                    return <li key={index} className="step-signature">{item.text}</li>;
+                  }
+
+                  // Nummer steht am Schritt, damit Überschriften nicht mitzählen; ab zwei Überschriften 1.1, 1.2, 2.1
+                  return <li key={index} {...schrittZeichen(nummernDerSchritte[index])}>{item.text}</li>;
+                }) || <li>{tAnsicht('keineSchritte')}</li>}
               </ol>
             </section>
 

@@ -14,6 +14,7 @@ import { formatiereDatum } from '../../i18n/format';
 import { STANDARD_SPRACHE } from '../../i18n/sprachen';
 import druckWoerterbuch from '../../i18n/texte/druck';
 import { rezeptBilder } from '../rezeptBilder';
+import { schrittNummern } from '../schrittNummern';
 
 const uebersetzer = new Map();
 
@@ -128,15 +129,16 @@ export function buildIngredientLines(recipe, multiplier = 1) {
 }
 
 /**
- * Printable steps. Headings are not numbered; `number` counts real steps only.
- * @returns {Array<{type:'heading'|'step', text:string, number?:number}>}
+ * Printable steps, numbered as in the recipe view: '1', '2' or, with more than one heading, '1.1', '2.1'
+ * (schrittNummern). Headings have no number (null).
+ * @returns {Array<{type:'heading'|'step', text:string, number:string|null}>}
  */
 export function buildStepLines(recipe) {
-  let count = 0;
-  return (recipe?.steps || []).map((step) => {
-    const item = typeof step === 'string' ? { type: 'step', text: step } : step;
-    if (item?.type === 'heading') return { type: 'heading', text: item.text || '' };
-    count += 1;
-    return { type: 'step', text: item?.text || '', number: count };
-  });
+  const steps = recipe?.steps || [];
+  const numbers = schrittNummern(steps);
+  return steps.map((step, index) => ({
+    type: step?.type === 'heading' ? 'heading' : 'step',
+    text: (typeof step === 'string' ? step : step?.text) || '',
+    number: numbers[index],
+  }));
 }

@@ -8,6 +8,7 @@ import {
   minutenAusEingabe,
   rezepteText,
   schaetzenFehlertext,
+  nummerImRezept,
   schritteText,
   titelVerlinkterRezepte,
   vorschlaegeAusAltemAutor,
@@ -100,6 +101,16 @@ describe('Texte eines Abschnitts', () => {
     expect(schritteText({ schritte: [2] }, t)).toBe('Schritt 2');
     expect(schritteText({ schritte: [1, 3] }, t)).toBe('Schritte 1, 3');
     expect(schritteText({ schritte: [] }, t)).toBeNull();
+  });
+
+  it('nennt die Nummern, die in der Rezeptansicht an den Schritten stehen', () => {
+    const teig = { type: 'heading', text: 'Teig' };
+    const backen = { type: 'heading', text: 'Backen' };
+    const gegliedert = nummerImRezept({ steps: [teig, 'Kneten', '', 'Ruhen lassen', backen, 'Formen', 'Backen'] });
+    expect(schritteText({ schritte: [2, 3] }, t, gegliedert)).toBe('Schritte 1.2, 2.1');
+    expect(schritteText({ schritte: [2, 3] }, t, nummerImRezept({ steps: [teig, 'Kneten', 'Ruhen lassen', 'Backen'] }))).toBe('Schritte 2, 3');
+    // Einen Schritt, den es nicht mehr gibt, nennt die durchlaufende Zählung
+    expect(gegliedert(9)).toBe('9');
   });
 });
 
