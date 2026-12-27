@@ -25,11 +25,12 @@ import { schluessel } from './schluessel';
  * `regelStand` und der Hinweis `schneiden`. Version 6: `schritte` je Abschnitt, die Nummern der Rezeptschritte für den Weg in den
  * Kochmodus (kochmodusZiel.js). In einem älteren Plan, auch in einem, den aenderePlan übernommen hat, fehlen sie. Version 7:
  * `dauern` (eigenes.js) und `lockerVor` (aendern.js); eine ältere App rechnete den Schritt wieder so lang wie im Profil. Version 8:
- * `bezug` an einer Aufgabe (bezug.js); eine ältere App legte sie irgendwohin vor den letzten Gang.
+ * `bezug` an einer Aufgabe (bezug.js); eine ältere App legte sie irgendwohin vor den letzten Gang. Version 9: Er kann auch der
+ * `kochbeginn` sein, dort steht die Mise en Place (mise.js).
  */
-export const PLAN_VERSION = 8;
+export const PLAN_VERSION = 9;
 /** Diese Aufbauten zeigt die App an; ein Plan mit anderer Version wird neu gerechnet. */
-const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, 6, 7, PLAN_VERSION];
+const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, 6, 7, 8, PLAN_VERSION];
 /** Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung. */
 const HASH_KENNUNG = 'menueablauf-v1';
 /** Der Nachtlauf zählt sieben Tage zurück (functions/nutzungZaehler.js); älter braucht `rechenTage` nichts. */

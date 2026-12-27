@@ -1,6 +1,6 @@
 /**
- * Wie dauerZufall.js, nur hängen hier eigene Aufgaben an Gängen, Schritten und aneinander, und dann ändert sich alles Mögliche: Nie kommt
- * ein ungültiger Plan heraus, und keine Aufgabe liegt auf der falschen Seite. Verteilt auf zwei Testdateien.
+ * Wie dauerZufall.js, nur hängen hier eigene Aufgaben an Gängen, Schritten, am Kochbeginn und aneinander, und dann ändert sich alles
+ * Mögliche: Nie kommt ein ungültiger Plan heraus, und keine Aufgabe liegt auf der falschen Seite. Verteilt auf zwei Testdateien.
  */
 import { aendereAblauf } from '../aendern';
 import { findeZeiten, legeAufgabe } from '../aufgabe';
@@ -22,7 +22,7 @@ const RASTER = 5;
  * @returns {object} wie oft was herauskam
  */
 export function aendereMitAufgaben(erstes, anzahl) {
-  const zahl = { aenderungen: 0, zeiten: 0, ohneZeit: 0, gelegt: 0, gewandert: 0, geblieben: 0, geloest: 0, weg: 0, dauer: 0, spaeter: 0, abgelehnt: 0, neuBerechnet: 0, wiederDa: 0 };
+  const zahl = { aenderungen: 0, zeiten: 0, ohneZeit: 0, gelegt: 0, amKochbeginn: 0, gewandert: 0, geblieben: 0, geloest: 0, weg: 0, dauer: 0, spaeter: 0, abgelehnt: 0, neuBerechnet: 0, wiederDa: 0 };
   for (let nummer = erstes; zahl.aenderungen < anzahl; nummer += 2) {
     const r = zufall(nummer * 104729);
     const eins = (liste) => liste[Math.floor(r() * liste.length)];
@@ -48,7 +48,9 @@ export function aendereMitAufgaben(erstes, anzahl) {
         for (const { id, minuten, bezug } of naechster.ereignisse) {
           const zeile = zeileVonEreignis(naechster, id);
           if (zeile.bis - zeile.von < minuten) melde(`${id} ist zu kurz`);
-          const anker = bezug && ankerVon({ ...menue, gaenge: naechster.gaenge, zeilen: naechster.zeilen }, bezug);
+          // Vor dem Kochbeginn zu liegen ist nur ein Wunsch, vor dem ersten Gang fertig zu sein nicht
+          const anker = bezug?.kochbeginn ? { von: Math.min(...naechster.gaenge.map(({ beginn }) => beginn)) }
+            : bezug && ankerVon({ ...menue, gaenge: naechster.gaenge, zeilen: naechster.zeilen }, bezug);
           if (bezug && !(bezug.lage === 'vor' ? zeile.bis <= anker.von : zeile.von >= anker.bis)) melde(`${id} liegt falsch`);
           const war = zeileVonEreignis(stand, id);
           if (jetzt !== null && war?.von < jetzt && war.von !== zeile.von) melde(`${id} war schon dran`);
@@ -66,7 +68,8 @@ export function aendereMitAufgaben(erstes, anzahl) {
           ...ereignisse.filter((x) => lage === 'nach' || kommt(zeileVonEreignis(stand, x.id))).map((x) => ({ ereignis: x.id })),
           ...schritte.map(wenVon),
         ];
-        const worauf = r() < 0.15 || ziele.length === 0 ? null : eins(ziele);
+        const vorKochbeginn = lage === 'vor' && r() < 0.3 && kommt(ankerVon({ ...menue, gaenge, zeilen: stand.zeilen }, { kochbeginn: true }));
+        const worauf = vorKochbeginn ? { kochbeginn: true } : r() < 0.15 || ziele.length === 0 ? null : eins(ziele);
         const um = eins([600, 900, 1080]);
         const aufgabe = {
           id, minuten: eins([5, 10, 15, 20, 30, 45, 60]), personen: eins([0, 1, 1, menue.regeln.personen]), von: null, bis: worauf || r() < 0.5 ? null : um + 120, unterbrechbar: r() < 0.5,
@@ -87,6 +90,7 @@ export function aendereMitAufgaben(erstes, anzahl) {
         stand = uebernimm({ zeilen: gelegt.zeilen, hinweise: gelegt.hinweise, ereignisse: gelegt.ereignisse ?? [...ereignisse, seine] });
         if (zeileVonEreignis(stand, id).von !== von) melde(`liegt um ${zeileVonEreignis(stand, id).von} statt ${von}`);
         zahl.gelegt++;
+        if (vorKochbeginn) zahl.amKochbeginn++;
       } else if (was === 'weg' && ereignisse.length > 0) {
         const { id } = eins(ereignisse);
         const uebrig = ereignisse.filter((x) => x.id !== id).map((x) => (x.bezug?.ereignis === id ? loeseBezug(x, stand) : x));

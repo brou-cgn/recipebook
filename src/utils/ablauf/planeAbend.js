@@ -18,7 +18,8 @@ const nochOffene = (ereignisse, jetzt) => ereignisse.filter(kommtNoch(jetzt)).ma
 /**
  * Plan für einen Abend, der vielleicht schon begonnen hat. Zuerst ohne Rücksicht auf die Uhr; läge der erste Handgriff
  * in der Vergangenheit, noch einmal ab jetzt. Geht das nicht auf, kommt der Plan ohne Uhr mit dem Kennzeichen `zuSpaet`:
- * Er zeigt, wann es spätestens hätte losgehen müssen, deshalb ohne den Wunsch „Vorarbeit fertig“ (regeln.js).
+ * Er zeigt, wann es spätestens hätte losgehen müssen, deshalb ohne den Wunsch „Vorarbeit fertig“ (regeln.js). Wegen einer Mise en Place
+ * ist es nie zu spät: Reicht es nur für sie nicht mehr, beginnt das Kochen etwas später, oder sie fällt weg.
  *
  * Ab jetzt gerechnet, sind feste Uhrzeiten in der Vergangenheit gelöst, außer der Schritt ist getan (`getan`, vortag.js).
  * Eigene Ereignisse bleiben, wo sie waren, wenn sie vorbei sind oder niemanden brauchen; hat eines gerade begonnen, muss es
@@ -39,7 +40,7 @@ export function planeAbend(eingabe, jetzt = null) {
     const plan = planeMitFestem({ ...offen, ...abweichend }, optionen);
     return plan.ok ? { ...plan, fest: [...festGetan, ...plan.fest] } : plan;
   };
-  const plan = mitFestem();
+  const plan = mitFestem({}, { jetzt });
   if (!plan.ok) return !plan.fehler && hatVortag(eingabe) && planeAblauf(ohneVortag(eingabe)).ok ? { ok: false, fehler: 'vortag' } : plan;
   const { dauern, geloesteDauern } = plan;
   const mitUhrzeit = new Set(ereignisse.filter(hatUhrzeit).map(({ id }) => id));

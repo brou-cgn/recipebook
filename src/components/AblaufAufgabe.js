@@ -7,7 +7,7 @@ import DeleteRowButton from './DeleteRowButton';
 import RowIconButton from './RowIconButton';
 import UntenSheet from './UntenSheet';
 import PlusIcon from './icons/PlusIcon';
-import { haengenAn } from '../utils/ablauf/bezug';
+import { ankerVon, haengenAn } from '../utils/ablauf/bezug';
 import { woran, zeileVonEreignis } from '../utils/ablauf/eigenes';
 import { tageZurWahl } from '../utils/ablauf/kalender';
 import { grundText, terminName } from '../utils/ablauf/kalenderTexte';
@@ -43,7 +43,11 @@ const nurZiffern = (text) => text.replace(/\D/g, '').replace(/^0+/, '').slice(0,
 const aufRaster = (minuten) => Math.ceil(minuten / RASTER) * RASTER;
 
 /** Woran eine Aufgabe hängt, als Wert im Auswahlfeld */
-const zielWert = ({ gang = null, gericht, abschnitt, ereignis }) => JSON.stringify(ereignis ? { ereignis } : gericht ? { gang, gericht, abschnitt } : { gang });
+function zielWert({ gang = null, gericht, abschnitt, ereignis, kochbeginn }) {
+  if (kochbeginn) return JSON.stringify({ kochbeginn });
+  return JSON.stringify(ereignis ? { ereignis } : gericht ? { gang, gericht, abschnitt } : { gang });
+}
+const beginnDesKochens = (plan) => ankerVon(plan, { kochbeginn: true }).von;
 
 /** @param {boolean} props.nurSymbol - auf dem Handy, wo daneben wenig Platz ist */
 export function AufgabeKnopf({ nurSymbol = false, onClick }) {
@@ -59,10 +63,15 @@ function gangVorDerPause(gaenge, minuten) {
   return laengste.dauer >= minuten ? laengste.gang : gaenge[gaenge.length - 1];
 }
 
-/** Vorschläge, passend zu den Uhrzeiten des Menüs. @param {object} naechster - vor diesen Gang gehört, was jetzt noch dazukommt */
-function vorlagen(gaenge, naechster) {
+/**
+ * Vorschläge, passend zu den Uhrzeiten des Menüs.
+ * @param {object} naechster - vor diesen Gang gehört, was jetzt noch dazukommt
+ * @param {boolean} vorDemKochen - geht es erst noch los?
+ */
+function vorlagen(gaenge, naechster, vorDemKochen) {
   const erster = gaenge[0].beginn;
   return [
+    ...(vorDemKochen ? [{ name: 'miseEnPlace', minuten: 15, personen: 2, unterbrechbar: true, wann: 'vor', ziel: zielWert({ kochbeginn: true }) }] : []),
     { name: 'tischDecken', minuten: 15, personen: 1, unterbrechbar: true, wann: 'vor', ziel: zielWert({ gang: naechster.id }) },
     { name: 'getraenke', minuten: 10, personen: 1, unterbrechbar: true, wann: 'bis', zeit: erster - 150 },
     { name: 'duschen', minuten: 30, personen: 1, unterbrechbar: false, wann: 'bis', zeit: erster - 30 },
@@ -78,6 +87,7 @@ function ziele({ plan, eintraege, id, lage, gewaehlt, jetzt }, worte, t) {
   const mitTag = (minuten) => [tagVon(minuten) !== 0 && tagKurz(tagVon(minuten)), zeit(minuten)].filter(Boolean).join(' ');
   const gesperrt = haengenAn(plan.ereignisse || [], id);
   const gruppe = (name, liste) => ({ name, liste: liste.filter(({ wert, von, bis }) => jetzt === null || (davor ? von : bis) > jetzt || wert === gewaehlt) });
+  const kochbeginn = beginnDesKochens(plan);
   return [
     gruppe(t('gaenge'), [...plan.gaenge].sort((a, b) => a.beginn - b.beginn).map((gang) => ({
       wert: zielWert({ gang: gang.id }), von: gang.beginn, bis: gang.tischBis,
@@ -86,9 +96,12 @@ function ziele({ plan, eintraege, id, lage, gewaehlt, jetzt }, worte, t) {
     gruppe(t('eigene'), eintraege.filter(({ ereignis }) => ereignis && !gesperrt.has(ereignis.id)).map((eintrag) => ({
       wert: zielWert(eintrag.wen), von: eintrag.von, bis: eintrag.bis, text: t('zielMitZeit', { name: terminName(eintrag, worte), zeit: mitTag(eintrag.von) }),
     }))),
-    gruppe(t('schritte'), eintraege.filter(({ art }) => art === 'schritt').map((eintrag) => ({
-      wert: zielWert(eintrag.wen), von: eintrag.von, bis: eintrag.bis, reserve: eintrag.zeile.puffer ?? 0, text: `${mitTag(eintrag.von)} ${kurz(eintrag.abschnitt)}`,
-    }))),
+    gruppe(t('schritte'), [
+      ...(davor ? [{ wert: zielWert({ kochbeginn: true }), von: kochbeginn, bis: kochbeginn, text: t('zielMitZeit', { name: worte.t('kochbeginn'), zeit: mitTag(kochbeginn) }) }] : []),
+      ...eintraege.filter(({ art }) => art === 'schritt').map((eintrag) => ({
+        wert: zielWert(eintrag.wen), von: eintrag.von, bis: eintrag.bis, reserve: eintrag.zeile.puffer ?? 0, text: `${mitTag(eintrag.von)} ${kurz(eintrag.abschnitt)}`,
+      })),
+    ]),
   ].filter(({ liste }) => liste.length > 0);
 }
 
@@ -207,7 +220,7 @@ export function AufgabeSheet({ ereignis, von: getippt, plan, eintraege, bereich,
 
   const titel = ereignis ? ereignis.name || tPlan('ereignis') : t('neueAufgabe');
   const vergeben = new Set((plan.ereignisse || []).map(({ name }) => name));
-  const passende = ereignis || werte.name !== '' ? [] : vorlagen(gaenge, naechster)
+  const passende = ereignis || werte.name !== '' ? [] : vorlagen(gaenge, naechster, jetzt === null || beginnDesKochens(plan) > jetzt)
     .filter((vorlage) => !vergeben.has(t(vorlage.name)) && (jetzt === null || vorlage.zeit === undefined || vorlage.zeit - vorlage.minuten >= jetzt));
   const nimmVorlage = ({ name, wann: wannDann, ziel: woranDann = werte.ziel, zeit: uhrzeit, ...rest }) => {
     // Wer in den Kalender getippt hat, will sie dort

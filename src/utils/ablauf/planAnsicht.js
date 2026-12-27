@@ -21,8 +21,11 @@ const AM_ENDE = ['warten', 'kalt_stellen', 'abdecken'];
 /** Aufwärmen steht als eigener Schritt auf dem Herd, egal wo der Abschnitt selbst entstand. */
 const AUF_DEM_HERD = { haende: false, betreuung: 'keine', geraet: 'herd', grad: null, heizart: null };
 
-/** Der erste Handgriff in der Küche, frühestens um `ab`; eigene Ereignisse wie „Getränke kalt stellen“ zählen nicht. */
-export const ersterHandgriff = ({ zeilen }, ab = -Infinity) => zeilen.find(({ art, von }) => art !== 'ereignis' && von >= ab);
+/** Der erste Handgriff in der Küche, frühestens um `ab`, samt dem, was vor dem Kochbeginn liegt; Aufgaben wie „Getränke kalt stellen“ zählen nicht. */
+export function ersterHandgriff({ zeilen, ereignisse = [] }, ab = -Infinity) {
+  const davor = new Set(ereignisse.filter(({ bezug }) => bezug?.kochbeginn).map(({ id }) => id));
+  return zeilen.find(({ art, von, ereignis }) => (art !== 'ereignis' || davor.has(ereignis)) && von >= ab);
+}
 
 /**
  * Kennung eines Schritts für seinen Haken (haken.js). Sie bleibt, wenn neu gerechnet wird, deshalb ohne Uhrzeit und ohne den
@@ -235,14 +238,15 @@ export function naechsterSchritt(schritte, jetzt, erledigt = new Set()) {
 /** So lange vorher steht auf der Karte, dass gleich etwas anliegt. */
 const GLEICH_MINUTEN = 30;
 
-/** Je Person der Schritt, an dem sie gerade ist, sonst ihr nächster. Wer erst an einem späteren Tag wieder dran ist, fehlt. */
+/** Je Person der Schritt, an dem sie gerade ist, sonst ihr nächster; was beide tun, einmal und ohne Person. Wer erst an einem späteren Tag wieder dran ist, fehlt. */
 function plaetzeZuZweit(schritte, jetzt, erledigt, personen) {
-  const macht = (schritt, person) => beschaeftigt(schritt) && (schritt.ereignis?.personen === 2 || (personen.get(schritt.schluessel ?? schritt.kennung) ?? 0) === person);
+  const beide = ({ ereignis }) => ereignis?.personen === 2;
+  const macht = (schritt, person) => beschaeftigt(schritt) && (beide(schritt) || (personen.get(schritt.schluessel ?? schritt.kennung) ?? 0) === person);
   const plaetze = [0, 1].flatMap((person) => {
     const eigene = schritte.filter((schritt) => macht(schritt, person) && !erledigt.has(schritt.kennung));
     const dran = eigene.find(({ von, bis }) => jetzt !== null && von <= jetzt && jetzt < bis);
     const schritt = dran ?? eigene.find(({ von }) => jetzt === null || von > jetzt);
-    return schritt ? [{ person, laeuft: Boolean(dran), schritt }] : [];
+    return schritt ? [{ person: beide(schritt) ? null : person, laeuft: Boolean(dran), schritt }] : [];
   });
   const ersterTag = Math.min(...plaetze.map(({ schritt }) => tagVon(schritt.von)));
   return plaetze.filter(({ schritt }, i) => tagVon(schritt.von) === ersterTag && !plaetze.slice(0, i).some((platz) => platz.schritt === schritt));
@@ -261,7 +265,8 @@ const endeVon = (schritt, schritte) => (['start', 'laeuft'].includes(schritt.art
  * @param {{personen?: ?Map<string, number>, offene?: Array<object>}} [optionen] - `personen`: wer was macht (verteile in kalender.js),
  *   null, wenn eine Person kocht; `offene`: steht schon unter „Davor noch offen“
  * @returns {{plaetze: Array<{person: ?number, laeuft: boolean, schritt: object}>, nebenbei: Array<{art: ('jetzt'|'gleich'|'laeuft'),
- *   um: number, schritt: object, danach?: object}>}} `um`: Beginn, bei `laeuft` das Ende; `danach`: der Handgriff am Ende
+ *   um: number, schritt: object, danach?: object}>}} `person` null: eine Person kocht allein, oder beide tun es zusammen; `um`: Beginn,
+ *   bei `laeuft` das Ende; `danach`: der Handgriff am Ende
  */
 export function baueKarte(schritte, jetzt, erledigt, { personen = null, offene = [] } = {}) {
   const naechster = naechsterSchritt(schritte, jetzt, erledigt);
@@ -322,9 +327,9 @@ export function karteMitOffenen(schritte, jetzt, erledigt, { personen, mitOffene
   return { ...karte, offene: versaeumt.filter((schritt) => !steht.includes(schritt)) };
 }
 
-/** Wie viele Schritte vom Vortag keinen Haken haben; null, wenn dort nie jemand abgehakt hat. */
+/** Wie viele Schritte vom Vortag keinen Haken haben, ohne eigene Aufgaben: „Vortag erledigt?“ fragt nur nach Rezepten. Null, wenn dort nie jemand abgehakt hat. */
 export function ohneHakenAmVortag(schritte, erledigt) {
-  const dort = schritte.filter((schritt) => schritt.von < 0 && istZuTun(schritt));
+  const dort = schritte.filter((schritt) => schritt.von < 0 && schritt.art !== 'ereignis' && istZuTun(schritt));
   const offen = dort.filter(({ kennung }) => !erledigt.has(kennung)).length;
   return offen < dort.length ? offen : null;
 }

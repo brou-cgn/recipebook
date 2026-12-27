@@ -11,6 +11,7 @@
  *   gangName(gang)  Name des Gangs in der Sprache der App
  */
 import { geraetText } from '../ablaufprofil/anzeige';
+import { istMise } from './mise';
 
 const HEIZEN = { grill: 'heizenGrill', pizzaofen: 'heizenPizzaofen' };
 const RAUS = { ofen: 'rausOfen', pizzaofen: 'rausPizzaofen', grill: 'rausGrill', herd: 'rausHerd', kuehlschrank: 'rausKuehlschrank' };
@@ -24,14 +25,18 @@ const griffText = (griff, geraet, t) => t(GRIFF[griff] || (griff === 'herausnehm
 
 const nurText = (teile) => teile.filter(Boolean);
 
-/** Wie heißt, woran eine Aufgabe hängt? @param {{gang?: object, abschnitt?: object, ereignis?: object}} ziel - woran (eigenes.js) */
-export function zielName({ gang, abschnitt, ereignis }, { t, kurz, gangName }) {
+/** Wie heißt, woran eine Aufgabe hängt? @param {{gang?: object, abschnitt?: object, ereignis?: object, kochbeginn?: true}} ziel - woran (eigenes.js) */
+export function zielName({ gang, abschnitt, ereignis, kochbeginn }, { t, kurz, gangName }) {
+  if (kochbeginn) return t('kochbeginn');
   if (gang) return gangName(gang);
   return abschnitt ? kurz(abschnitt) : ereignis.name || t('ereignis');
 }
 
-/** „vor „Vorspeise““; null, wenn die Aufgabe an nichts hängt */
-export const woranText = (ziel, werkzeug) => (ziel ? werkzeug.t(ziel.lage === 'vor' ? 'vorWas' : 'nachWas', { name: zielName(ziel, werkzeug) }) : null);
+/** „vor „Vorspeise““, „vor dem Kochen“; null, wenn die Aufgabe an nichts hängt */
+export function woranText(ziel, werkzeug) {
+  if (!ziel) return null;
+  return ziel.kochbeginn ? werkzeug.t('vorDemKochen') : werkzeug.t(ziel.lage === 'vor' ? 'vorWas' : 'nachWas', { name: zielName(ziel, werkzeug) });
+}
 
 /**
  * @param {object} schritt - baueSchritte
@@ -42,7 +47,12 @@ export function schrittText(schritt, werkzeug) {
   const { art, abschnitt, griff, folie, aufwaermen, von, bis } = schritt;
   if (art === 'ereignis') {
     const { name: was, personen } = schritt.ereignis;
-    return { titel: was || t('ereignis'), dauer: dauer(bis - von), details: nurText([personen === 2 && t('beide'), woranText(schritt.woran, werkzeug)]), hinweise: [] };
+    return {
+      titel: was || t('ereignis'),
+      dauer: dauer(bis - von),
+      details: nurText([personen === 2 && t('beide'), woranText(schritt.woran, werkzeug)]),
+      hinweise: nurText([istMise(schritt.ereignis) && t('miseHinweis')]),
+    };
   }
   const name = folie ? t('inFolie') : kurz(abschnitt);
   const gericht = titelVon(schritt.gericht);

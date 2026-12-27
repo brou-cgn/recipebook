@@ -16,12 +16,16 @@ const teileVon = ({ zeilen, hinweise, zuSpaet = false, fest = [], dauern = [], l
   zeilen, hinweise, zuSpaet, fest, dauern, lockerVor, ereignisse, wer, geloest, gaenge, inputHash,
 });
 const NICHTS_ERLEDIGT = new Set();
-/** Dauer, Uhrzeit und Bezug kommen vom Planer, alles andere an einer Aufgabe kennt er nicht. */
+/**
+ * Dauer, Uhrzeit und Bezug kommen vom Planer, alles andere an einer Aufgabe kennt er nicht. Hat jemand die Dauer der Mise en Place
+ * geändert, ist sie nicht mehr `automatisch` (mise.js): Sonst gälte beim nächsten Berechnen wieder die alte.
+ */
 const wieGerechnet = (ereignisse, gerechnet) => ereignisse.map((x) => {
   const neu = gerechnet.find(({ id }) => id === x.id);
   if (!neu) return x;
   const { minuten, von, bis, bezug } = neu;
-  return { ...ohneBezug(x), minuten, von, bis: von === null ? bis : null, ...(bezug ? { bezug } : {}) };
+  const { automatisch, ...seins } = ohneBezug(x);
+  return { ...seins, minuten, von, bis: von === null ? bis : null, ...(bezug ? { bezug } : {}), ...(automatisch && minuten === x.minuten ? { automatisch } : {}) };
 });
 
 /**
@@ -220,7 +224,8 @@ export default function useAblaufKalender({ menuDate, ablauf, darfPlanen, erledi
     if (jetzt === null || das.bis > jetzt) return [];
     const personen = plan.personen === 2 ? verteile(eintraege, plan.wer) : new Map();
     const wartetAuf = (x) => (y) => x.von >= y.bis
-      && ((x.haende && y.haende && personen.get(x.id) === personen.get(y.id)) || (x.gericht && x.gericht === y.gericht) || wartetWegenBezug(x, y));
+      && ((x.haende && y.haende && (x.beide || y.beide || personen.get(x.id) === personen.get(y.id)))
+        || (x.gericht && x.gericht === y.gericht) || wartetWegenBezug(x, y));
     const offen = [das];
     for (const x of [...eintraege].sort((a, b) => a.von - b.von)) {
       if (istBeweglich(x) && x.von < jetzt && !fertig.has(x.id) && offen.some(wartetAuf(x))) offen.push(x);

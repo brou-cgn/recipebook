@@ -6,7 +6,7 @@
  * `wen` ist ein Schritt { gang, gericht, abschnitt } oder ein Ereignis { ereignis: id }, wie in verschieben.js.
  */
 import { aendereAblauf } from './aendern';
-import { abstandZu, ankerVon, geltendeBezuege, ohneBezug } from './bezug';
+import { abstandZu, ankerVon, geltendeBezuege, ohneBezug, uhrzeitenUm } from './bezug';
 import { zieheNach } from './mitziehen';
 import { pruefePlan } from './pruefer';
 import { regelnMit } from './regeln';
@@ -40,6 +40,18 @@ function mitDauer({ eingabe, bisher, wen, minuten, von, jetzt, wartetNoch }) {
   return { ...neu, ereignisse: geltendeBezuege(neu, bisher, jetzt, wartetNoch) };
 }
 
+/**
+ * Wo soll er am liebsten beginnen? Wer eine Dauer ändert, meint das Ende: Der Beginn bleibt. Vor dem Kochbeginn ist es umgekehrt, eine
+ * längere Mise en Place fängt früher an. Sonst käme der erste Handgriff vor sie, denn dort zu liegen ist nur ein Wunsch (bezug.js).
+ */
+function lieberUm(eingabe, bisher, wen, jetzt) {
+  const { von } = zeileVon(bisher, wen);
+  const aufgabe = eingabe.ereignisse.find(({ id }) => id === wen.ereignis);
+  if (!aufgabe?.bezug?.kochbeginn || aufgabe.von !== null) return von;
+  const [ziel] = uhrzeitenUm(aufgabe, ankerVon({ ...eingabe, zeilen: bisher.zeilen }, aufgabe.bezug), 0, RASTER);
+  return Math.max(ziel, jetzt ?? -Infinity);
+}
+
 /** Was wartet jetzt länger als erlaubt, und länger als im bisherigen Plan? */
 const laengerWartend = ({ hinweise }, bisher) => hinweise.filter((neu) => neu.art === 'warten'
   && !bisher.hinweise.some((alt) => alt.art === 'warten' && schluessel(alt) === schluessel(neu) && alt.minuten >= neu.minuten));
@@ -60,8 +72,8 @@ const laengerWartend = ({ hinweise }, bisher) => hinweise.filter((neu) => neu.ar
  */
 export function aendereDauer({ eingabe, bisher, wen, minuten, von = null, jetzt = null, wartetNoch = [] }) {
   const neu = mitDauer({ eingabe, bisher, wen, minuten, von, jetzt, wartetNoch });
-  // Wer eine Dauer ändert, meint das Ende: Der Beginn bleibt, solange dafür niemand weiter rücken muss
-  const lieber = von === null ? { wen, von: zeileVon(bisher, wen).von } : null;
+  // Nur, solange dafür niemand weiter rücken muss
+  const lieber = von === null ? { wen, von: lieberUm(neu, bisher, wen, jetzt) } : null;
   const rechne = (seine, vorlage = bisher) => {
     const geaendert = aendereAblauf(seine, vorlage, { jetzt, lieber });
     if (!geaendert.ok) return null;
@@ -82,8 +94,9 @@ export function aendereDauer({ eingabe, bisher, wen, minuten, von = null, jetzt 
         const seins = x.id === wen.ereignis ? { ...x, minuten } : x;
         if (x.bezug) {
           const anker = ankerVon({ ...seine, zeilen }, x.bezug);
+          // Vor dem Kochbeginn zu liegen ist nur ein Wunsch: Die Aufgabe hängt auch dann noch daran, wenn das Kochen schon läuft
           const haengt = x === seins || von === null
-            ? anker && abstandZu(x.bezug, anker, zeile) >= 0 && seins
+            ? anker && (x.bezug.kochbeginn || abstandZu(x.bezug, anker, zeile) >= 0) && seins
             : haengtWeiter({ ...seine, ereignisse: seine.ereignisse.map((y) => (y.id === x.id ? seins : y)) }, plan, x.id);
           return haengt || { ...ohneBezug(seins), von: zeile.von };
         }

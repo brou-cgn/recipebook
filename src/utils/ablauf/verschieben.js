@@ -6,7 +6,7 @@
  * `wen` ist ein Schritt { gang, gericht, abschnitt } oder ein Ereignis { ereignis: id }.
  */
 import { aendereAblauf, gehtMitWeite, istDas, liesPlan, modellZumPlan, rechneAenderung } from './aendern';
-import { abstandFuer, abstandZu, ankerVon, geltendeBezuege, ohneBezug, ordneNachBezug, uhrzeitenUm } from './bezug';
+import { abstandFuer, abstandZu, ankerVon, geltendeBezuege, haengenAn, ohneBezug, ordneNachBezug, uhrzeitenUm } from './bezug';
 import { zeileVonEreignis } from './eigenes';
 import { zieheNach } from './mitziehen';
 import { baueModell } from './modell';
@@ -23,6 +23,8 @@ const NAECHSTE_BIS = 240;
 const NAECHSTE_WEITE = 30;
 /** Wohin ein Ereignis ohne Uhrzeit kommt: so spät wie möglich, aber lieber etwas früher, als dass dafür viel anderes rückt. */
 const LUECKEN = [{ zurueck: 90, weite: 10 }, { zurueck: 180, weite: 30 }, { zurueck: 240, weite: 90 }, { zurueck: 720, weite: 10 }];
+/** Vor den Kochbeginn: dicht davor, oder das Kochen geht ein wenig später los. Stunden vorher nützt die Mise en Place niemandem */
+const LUECKEN_KOCHBEGINN = [{ zurueck: 90, weite: 0 }, { zurueck: 90, weite: 30 }];
 /** So viele Entscheidungen je Suche nach einer Zeit oder einem Grund */
 const KNOTEN_PROBE = 4000;
 /** Woran liegt es, wenn die Uhrzeit an sich ginge? Der erste Grund, ohne den es aufgeht, gilt. */
@@ -133,9 +135,12 @@ export function verschiebe(eingabe, bisher, wen, von, { jetzt = null } = {}) {
     const anker = aufgabe.bezug && ankerVon({ ...eingabe, zeilen: bisher.zeilen }, aufgabe.bezug);
     if (aufgabe.bezug && !anker) return { ok: false, fehler: 'bezug' };
     const letzte = Math.floor((spaetestens - minuten) / RASTER) * RASTER;
-    const uhrzeiten = (zurueck) => (anker ? uhrzeitenUm(aufgabe, anker, zurueck, RASTER) : Array.from({ length: zurueck / RASTER + 1 }, (_, i) => letzte - i * RASTER))
+    const vorKochbeginn = aufgabe.bezug?.kochbeginn === true;
+    // Beginnt das Kochen um acht oder jetzt gleich, ist davor nichts mehr frei: Dann fängt die Aufgabe dort an, und das Kochen danach
+    const nachhinten = vorKochbeginn ? Array.from({ length: Math.ceil(minuten / RASTER) }, (_, i) => Math.min(anker.von, anker.von - minuten + (i + 1) * RASTER)) : [];
+    const uhrzeiten = (zurueck) => (anker ? [...uhrzeitenUm(aufgabe, anker, zurueck, RASTER), ...nachhinten] : Array.from({ length: zurueck / RASTER + 1 }, (_, i) => letzte - i * RASTER))
       .filter((minute) => minute >= Math.max(fruehestens ?? -Infinity, modell.fruehestens, jetzt ?? -Infinity) && minute + minuten <= spaetestens);
-    for (const { zurueck, weite } of LUECKEN) {
+    for (const { zurueck, weite } of vorKochbeginn ? LUECKEN_KOCHBEGINN : LUECKEN) {
       const vorrat = { knoten: KNOTEN_PROBE };
       for (const minute of uhrzeiten(zurueck)) {
         const vorschlag = { wen, von: minute };
@@ -176,24 +181,25 @@ export function verschiebe(eingabe, bisher, wen, von, { jetzt = null } = {}) {
   return { ok: false, grund: findeGrund(), stattdessen };
 }
 
-/**
- * Plant neu und behält, was jemand selbst festgelegt hat. Geht es damit nicht auf, plant er erst ohne und trägt dann eins nach
- * dem anderen wieder ein: zuerst eine andere Dauer, dann Ereignisse mit Uhrzeit, dann Schritte. Ereignisse, die nur Platz
- * brauchen, kommen immer zuletzt: erst die, die an etwas hängen, in ihrem Abstand, dann die übrigen, so spät es geht.
- * @param {object} eingabe - wie bei planeAblauf
- * @param {{dauernBleiben?: boolean}} [optionen] - `dauernBleiben`: lieber kein Plan als einer, der eine andere Dauer vergisst
- * @returns {object} wie bei planeAblauf; mit Plan dazu `fest`, `dauern` und `ereignisse`, die darin stehen, und `geloest`: für
- *   welche Schritte und Ereignisse (`wen`) kein Platz mehr ist, und `geloesteDauern`, mit denen es nicht aufgeht
- */
-export function planeMitFestem(eingabe, { dauernBleiben = false } = {}) {
-  const { fest = [], ereignisse = [], dauern = [] } = eingabe;
+/** Der Stand mit dieser Änderung; ging sie nicht, steht unter `geloest`, für wen kein Platz war */
+const uebernimm = (stand, wen, neu, geaendert) => (geaendert.ok
+  ? { ...stand, ...neu, zeilen: geaendert.zeilen, hinweise: geaendert.hinweise }
+  : { ...stand, geloest: [...stand.geloest, wen] });
+
+/** Der Stand mit dieser Aufgabe, für die nur ein Platz gesucht wird */
+function mitLuecke(eingabe, stand, ereignis, jetzt = null) {
+  const wen = { ereignis: ereignis.id };
+  const neu = { fest: stand.fest, ereignisse: [...stand.ereignisse, ereignis] };
+  return uebernimm(stand, wen, neu, verschiebe({ ...eingabe, dauern: stand.dauern, ...neu }, stand, wen, null, { jetzt }));
+}
+
+/** planeMitFestem ohne alles, was am Kochbeginn hängt */
+function planeOhneKochbeginn(eingabe, { dauernBleiben }) {
+  const { fest = [], ereignisse, dauern = [] } = eingabe;
   const mitUhrzeit = ereignisse.filter(({ von }) => Number.isFinite(von));
   const { reihe, ohne: ohneZiel } = ordneNachBezug([...ereignisse].sort((a, b) => Boolean(b.bezug) - Boolean(a.bezug)));
   const plan = planeAblauf({ ...eingabe, ereignisse: mitUhrzeit });
   let stand = { ...plan, fest, ereignisse: mitUhrzeit, dauern, geloest: [], geloesteDauern: [] };
-  const trageEin = (wen, neu, geaendert) => {
-    stand = geaendert.ok ? { ...stand, ...neu, zeilen: geaendert.zeilen, hinweise: geaendert.hinweise } : { ...stand, geloest: [...stand.geloest, wen] };
-  };
   if (!plan.ok) {
     const frei = { ...eingabe, fest: [], ereignisse: [] };
     let ohne = fest.length + mitUhrzeit.length > 0 ? planeAblauf(frei) : plan;
@@ -209,23 +215,39 @@ export function planeMitFestem(eingabe, { dauernBleiben = false } = {}) {
     const mitDauern = { ...eingabe, dauern: stand.dauern };
     for (const ereignis of mitUhrzeit) {
       const neu = { fest: stand.fest, ereignisse: [...stand.ereignisse, ereignis] };
-      trageEin({ ereignis: ereignis.id }, neu, aendereAblauf({ ...mitDauern, ...neu }, stand));
+      stand = uebernimm(stand, { ereignis: ereignis.id }, neu, aendereAblauf({ ...mitDauern, ...neu }, stand));
     }
     for (const { gang, gericht, abschnitt, von } of fest) {
       const wen = { gang, gericht, abschnitt };
       const neu = lege(stand, wen, von);
-      trageEin(wen, neu, aendereAblauf({ ...mitDauern, ...neu }, stand));
+      stand = uebernimm(stand, wen, neu, aendereAblauf({ ...mitDauern, ...neu }, stand));
     }
   }
   // Woran eine hängt, kommt vor ihr. Findet das keinen Platz, bleibt auch sie draußen
-  for (const ereignis of [...reihe, ...ohneZiel].filter((x) => !mitUhrzeit.includes(x))) {
-    const wen = { ereignis: ereignis.id };
-    const neu = { fest: stand.fest, ereignisse: [...stand.ereignisse, ereignis] };
-    trageEin(wen, neu, verschiebe({ ...eingabe, dauern: stand.dauern, ...neu }, stand, wen, null));
-  }
+  for (const ereignis of [...reihe, ...ohneZiel].filter((x) => !mitUhrzeit.includes(x))) stand = mitLuecke(eingabe, stand, ereignis);
   if (!plan.ok || stand.geloest.length <= ohneZiel.length) return stand;
   // Eins nach dem anderen fand nicht jedes Platz, vielleicht geht es, wenn alles zusammen gerechnet wird.
   const alle = { ...eingabe, ereignisse: reihe };
   const zusammen = planeAblauf(alle);
   return zusammen.ok ? { ...stand, ...zieheNach(alle, null, zusammen), fest, ereignisse: reihe, geloest: ohneZiel.map(({ id }) => ({ ereignis: id })) } : stand;
+}
+
+/**
+ * Plant neu und behält, was jemand selbst festgelegt hat. Geht es damit nicht auf, plant er erst ohne und trägt dann eins nach
+ * dem anderen wieder ein: zuerst eine andere Dauer, dann Ereignisse mit Uhrzeit, dann Schritte. Ereignisse, die nur Platz
+ * brauchen, kommen immer zuletzt: erst die, die an etwas hängen, in ihrem Abstand, dann die übrigen, so spät es geht. Ganz am Ende
+ * kommt, was vor dem Kochbeginn liegen soll, denn erst der fertige Plan sagt, wo der ist. Findet das keinen Platz, bleibt der Plan, wie er ist.
+ * @param {object} eingabe - wie bei planeAblauf
+ * @param {{dauernBleiben?: boolean, jetzt?: ?number}} [optionen] - `dauernBleiben`: lieber kein Plan als einer, der eine andere Dauer
+ *   vergisst; `jetzt`: gilt nur für das vor dem Kochbeginn, es liegt nicht in der Vergangenheit. Alles andere sieht planeAbend selbst
+ * @returns {object} wie bei planeAblauf; mit Plan dazu `fest`, `dauern` und `ereignisse`, die darin stehen, und `geloest`: für
+ *   welche Schritte und Ereignisse (`wen`) kein Platz mehr ist, und `geloesteDauern`, mit denen es nicht aufgeht
+ */
+export function planeMitFestem(eingabe, { dauernBleiben = false, jetzt = null } = {}) {
+  const { ereignisse = [] } = eingabe;
+  const amKochbeginn = new Set(ereignisse.filter(({ bezug }) => bezug?.kochbeginn).flatMap(({ id }) => [...haengenAn(ereignisse, id)]));
+  const stand = planeOhneKochbeginn({ ...eingabe, ereignisse: ereignisse.filter(({ id }) => !amKochbeginn.has(id)) }, { dauernBleiben });
+  if (!stand.ok) return stand;
+  const { reihe } = ordneNachBezug(ereignisse.filter(({ id }) => amKochbeginn.has(id)));
+  return reihe.reduce((bisher, ereignis) => mitLuecke(eingabe, bisher, ereignis, jetzt), stand);
 }

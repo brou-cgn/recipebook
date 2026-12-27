@@ -255,7 +255,7 @@ export function useAblaufAendern({ plan, stand, kalender, jetzt, darfPlanen, dar
   });
   const istAenderbar = (eintrag) => darfPlanen && istBeweglich(eintrag) && !sperrgrund && !istVorbei(eintrag);
 
-  const eigenes = (plan.fest?.length ?? 0) + (plan.ereignisse?.length ?? 0) > 0;
+  const eigenes = Boolean(plan.fest?.length) || (plan.ereignisse ?? []).some(({ automatisch }) => !automatisch);
   const sichtbareMeldung = meldung && [null, plan.berechnetAm].includes(meldung.fuer) ? meldung : null;
   const hilfe = !sichtbareMeldung && !blatt && zustand.hilfe && darfPlanen && kalender.bereit && !eigenes;
   const mitFinger = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;

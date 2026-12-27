@@ -11,6 +11,7 @@ import MenueAblauf from './MenueAblauf';
 import useMenueAblauf from '../hooks/useMenueAblauf';
 import { ab } from '../utils/ablauf/__fixtures__/profil';
 import { bauePlanEingabe, erstellePlan, gaengeDesMenues, menueAblaufHash, profilHash } from '../utils/ablauf/menuePlan';
+import { mitMise } from '../utils/ablauf/mise';
 import { planeAbend } from '../utils/ablauf/planeAbend';
 import { fuerKalender } from '../utils/ablauf/vortag';
 import { ladeGeltendeProfile } from '../utils/ablaufprofil/laden';
@@ -37,13 +38,13 @@ const menu = {
 const a1AmVortag = { gericht: 'a', abschnitt: 'a1', gang: 'g1', von: -240 }; // Freitag, 20:00
 
 /** Menü mit einem fertigen Plan, wie ihn die App speichert */
-async function mitPlan({ personen = 1, fest = [], ...mehr } = {}, daran = {}) {
-  const roh = { ...bauePlanEingabe({ gaenge: gaengeDesMenues(menu, recipes), verlinkt: [], profile, personen }), fest };
+async function mitPlan({ personen = 1, fest = [], ereignisse = [], ...mehr } = {}, daran = {}) {
+  const roh = { ...bauePlanEingabe({ gaenge: gaengeDesMenues(menu, recipes), verlinkt: [], profile, personen }), fest, ereignisse };
   const eingabe = fest.length > 0 ? fuerKalender(roh, [], null) : roh;
   const ergebnis = planeAbend(eingabe);
   expect(ergebnis.ok).toBe(true);
   const plan = erstellePlan({
-    ergebnis, eingabe, profile, gaenge: gaengeDesMenues(menu, recipes), eigenes: { fest },
+    ergebnis, eingabe, profile, gaenge: gaengeDesMenues(menu, recipes), eigenes: { fest, ereignisse },
     inputHash: await menueAblaufHash(menu, recipes), profilStand: await profilHash(['a', 'b'], profile),
   });
   return { ...menu, ...daran, ablauf: { ...plan, ...mehr } };
@@ -264,6 +265,17 @@ describe('Ablauf als Kalender auf dem Tablet quer', () => {
       await tippe('Erledigt: Gemüse schneiden');
       expect(saveMenuAblaufHaken).toHaveBeenCalledWith('m1', expect.stringContaining('a|a1|'), expect.anything());
       expect(saveMenuAblauf).not.toHaveBeenCalled();
+    });
+
+    it('was beide zusammen tun, nennt keine einzelne Person', async () => {
+      const [mise] = mitMise([], { vorher: null, gaenge: gaengeDesMenues(menu, recipes), personen: 2 });
+      const menue = await mitPlan({ personen: 2, ereignisse: [mise] });
+      stelleUhr(menue.ablauf.zeilen.find(({ art }) => art === 'ereignis').von + 1);
+      await zeige(menue);
+      const karte = within(jetztBereich().getByRole('group', { name: 'Mise en Place' }));
+      expect(karte.getByText('beide · vor dem Kochen')).toBeInTheDocument();
+      expect(karte.getByText(/^Zutaten und Geräte bereitstellen/)).toBeInTheDocument();
+      expect(karte.queryByText(/Person/)).not.toBeInTheDocument();
     });
 
     it('was gerade allein läuft, steht mit dem Rest seiner Zeit da', async () => {
