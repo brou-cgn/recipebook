@@ -181,7 +181,7 @@ describe('Ablauf als Kalender', () => {
       const vorher = starts(menue.ablauf);
       await ziehe(block('Gemüse schneiden'), 1080 - vorher.a1);
       const plan = gespeichert();
-      expect(plan).toMatchObject({ version: 8, rechenTage: menue.ablauf.rechenTage, fest: [{ gang: 'g1', gericht: 'a', abschnitt: 'a1', von: 1080 }] });
+      expect(plan).toMatchObject({ version: 9, rechenTage: menue.ablauf.rechenTage, fest: [{ gang: 'g1', gericht: 'a', abschnitt: 'a1', von: 1080 }] });
       expect(starts(plan)).toEqual({ ...vorher, a1: 1080 });
       expect(meldung()).toBe('„Gemüse schneiden“ beginnt um 18:00 Uhr. Sonst bleibt alles, wie es war.Rückgängig');
       expect(block('Gemüse schneiden')).toHaveAccessibleName(/von dir festgelegt$/);
@@ -566,6 +566,38 @@ describe('Ablauf als Kalender', () => {
       expect((await neue()).queryByRole('button', { name: 'Tisch decken' })).not.toBeInTheDocument();
     });
 
+    it('die Mise en Place hängt am Kochbeginn, und davor geht nur „Vor“', async () => {
+      const menue = await mitPlan();
+      await zeige(menue);
+      const kochbeginn = Math.min(...Object.values(starts(menue.ablauf)));
+      let fenster = await neue();
+      await tippe(fenster.getByRole('button', { name: 'Mise en Place' }));
+      expect(fenster.getByRole('combobox', { name: 'Wovor?' })).toHaveDisplayValue(`Kochbeginn, ${uhrVon(kochbeginn)}`);
+      expect(fenster.getByText('Verschiebt sich „Kochbeginn“, wandert die Aufgabe mit.')).toBeInTheDocument();
+      expect(text((await freie(fenster))[0])).toMatch(/direkt davor, nichts anderes rückt$/);
+      await tippe(knopf('Hinzufügen'));
+      const plan = gespeichert();
+      const [{ id, ...aufgabe }] = plan.ereignisse;
+      expect(aufgabe).toEqual({ name: 'Mise en Place', minuten: 15, personen: 1, unterbrechbar: true, von: null, bis: null, bezug: { lage: 'vor', abstand: 0, kochbeginn: true } });
+      expect(zeile(plan, id)).toMatchObject({ von: kochbeginn - 15, bis: kochbeginn });
+      expect(knopf(/^Mise en Place, \d\d:\d\d bis \d\d:\d\d Uhr, vor dem Kochen/)).toBeInTheDocument();
+
+      fenster = await neue();
+      expect(fenster.queryByRole('button', { name: 'Mise en Place' })).not.toBeInTheDocument();
+      expect(fenster.getByRole('option', { name: `Kochbeginn, ${uhrVon(kochbeginn)}` })).toBeInTheDocument();
+      await tippe(fenster.getByRole('radio', { name: 'Nach' }));
+      expect(fenster.queryByRole('option', { name: /^Kochbeginn/ })).not.toBeInTheDocument();
+    });
+
+    it('steht im Plan nur die von selbst angelegte, erklärt der Kalender noch, wie man zieht', async () => {
+      const mise = { id: 'mise', name: 'Mise en Place', minuten: 10, personen: 1, von: null, bis: null, unterbrechbar: true, bezug: { lage: 'vor', abstand: 0, kochbeginn: true }, automatisch: true };
+      const zeigeAblauf = await zeige(await mitPlan({ ereignisse: [mise] }));
+      expect(meldung()).toMatch(/^Zieh einen Schritt auf eine andere Uhrzeit/);
+      const { automatisch: _weg, ...eigene } = mise;
+      await zeigeAblauf(await mitPlan({ ereignisse: [eigene] }));
+      expect(meldung()).toBeNull();
+    });
+
     it('nach einem Schritt, in der freien Zeit, die jemand antippt', async () => {
       await zeige(await mitPlan({ ereignisse: [telefon] }));
       const fenster = await neue();
@@ -772,7 +804,7 @@ describe('Ablauf als Kalender', () => {
       await zeige(menue);
       let fenster = await neue();
       expect(within(fenster.getByRole('list', { name: 'Vorschläge' })).getAllByRole('button').map((x) => x.textContent))
-        .toEqual(['Tisch decken', 'Duschen und umziehen', 'Gäste kommen', 'Geschenke auspacken']);
+        .toEqual(['Mise en Place', 'Tisch decken', 'Duschen und umziehen', 'Gäste kommen', 'Geschenke auspacken']);
       expect(fenster.queryByRole('option', { name: 'Telefonat, 16:00' })).not.toBeInTheDocument();
       (await freie(fenster)).forEach((radio) => expect(text(radio) >= '17:10').toBe(true));
       await tippe(knopf('Schließen', within(fenster.getByRole('radio', { name: 'Vor' }).closest('[role="dialog"]'))));

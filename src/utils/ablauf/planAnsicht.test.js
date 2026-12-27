@@ -294,6 +294,27 @@ describe('Eigene Aufgaben', () => {
     expect(ersterHandgriff(plan)).toEqual(ersterHandgriff(wild));
   });
 
+  it('die Mise en Place sagt in jeder Sprache, was zu tun ist, und mit ihr geht es in der Küche los', () => {
+    const beginn = ersterHandgriff(wild).von;
+    const plan = mit(eigenes('Duschen', beginn - 60, 15), eigenes('Mise en Place', beginn - 20, 20, { bezug: { lage: 'vor', abstand: 0, kochbeginn: true } }));
+    const mise = baueSchritte(plan).find(({ kennung }) => kennung === 'e|Mise en Place');
+    expect(schrittText(mise, werkzeug())).toEqual({
+      titel: 'Mise en Place', dauer: '20 Min.', details: ['vor dem Kochen'], hinweise: ['Zutaten und Geräte bereitstellen, abwiegen. Gekühltes bleibt im Kühlschrank.'],
+    });
+    expect(schrittText(mise, werkzeug('en'))).toMatchObject({ details: ['before cooking'], hinweise: [expect.stringContaining('Get out your ingredients')] });
+    expect(schrittText(mise, werkzeug('fr'))).toMatchObject({ details: ['avant de cuisiner'], hinweise: [expect.stringContaining('Sors les ingrédients')] });
+    expect(ersterHandgriff(plan)).toMatchObject({ ereignis: 'Mise en Place' });
+    expect(ersterHandgriff(plan, beginn)).toEqual(ersterHandgriff(wild));
+  });
+
+  it('ohne Haken am Vortag fehlt nichts, was sich mit „Vortag erledigt?“ nachholen ließe', () => {
+    const amVortag = eigenes('Mise en Place', ersterHandgriff(wild).von - 20, 20);
+    expect(amVortag.von).toBeLessThan(0);
+    const abgehakt = new Set(baueSchritte(wild).map(({ kennung }) => kennung));
+    expect(ohneHakenAmVortag(baueSchritte(mit(amVortag)), abgehakt)).toBe(0);
+    expect(ohneHakenAmVortag(baueSchritte(mit(amVortag)), new Set(['e|Mise en Place']))).toBe(null);
+  });
+
   it('ein Block nur aus Ereignissen heißt wie sie und behauptet keine Handarbeit', () => {
     const block = baueBloecke(mit(getraenke, eigenes('Duschen', uhr('8:20'), 30))).find(({ von }) => von === uhr('8:00'));
     expect(blockText(block, werkzeug())).toEqual({ titel: 'Getränke kalt stellen, Duschen', unterzeile: expect.stringMatching(/^danach .* Pause$/) });
@@ -588,7 +609,9 @@ describe('baueKarte', () => {
   it('was beide brauchen, steht einmal da; der Vortag nennt nicht schon den nächsten Tag', () => {
     const bescherung = { id: 'x', name: 'Bescherung', minuten: 30, personen: 2, von: uhr('17:00'), bis: null, unterbrechbar: false };
     const mit = baueSchritte({ ...plan, ereignisse: [bescherung], zeilen: [...plan.zeilen, { art: 'ereignis', ereignis: 'x', von: uhr('17:00'), bis: uhr('17:30'), personen: 2 }] });
-    expect(baueKarte(mit, uhr('17:10'), new Set(), { personen }).plaetze).toEqual([expect.objectContaining({ person: 0, laeuft: true })]);
+    expect(baueKarte(mit, uhr('17:10'), new Set(), { personen }).plaetze).toEqual([expect.objectContaining({ person: null, laeuft: true })]);
+    // Ist nur eine Person noch an etwas, steht daneben schon, was danach beide tun
+    expect(baueKarte(mit, uhr('15:30'), new Set(), { personen }).plaetze.map(({ person, schritt }) => [person, texte([schritt])[0]])).toContainEqual([null, 'Bescherung']);
     const vorabend = baueSchritte(planAus([['kohl', 'Kohl hobeln', '14:00', '14:30'], ['creme', 'Creme rühren', '14:00', '14:20']], { personen: 2 }))
       .map((x) => (x.gericht === 'creme' ? { ...x, von: x.von - 1440, bis: x.bis - 1440 } : x)).sort((a, b) => a.von - b.von);
     expect(texte(baueKarte(vorabend, uhr('14:10') - 1440, new Set(), { personen }).plaetze.map((x) => x.schritt))).toEqual(['Creme rühren']);

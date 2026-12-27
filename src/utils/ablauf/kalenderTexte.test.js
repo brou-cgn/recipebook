@@ -50,6 +50,7 @@ describe('Wie ein Termin heißt', () => {
     expect(an({ lage: 'nach', abschnitt: { kurz: kurz('Reh braten') } })).toBe('20 Min., nach „Reh braten“');
     expect(an({ lage: 'nach', ereignis: { name: '' } })).toBe('20 Min., nach „Aufgabe“');
     expect(an({ lage: 'vor', gang: { name: 'Vorspeise' } }, 'en')).toContain('before “Vorspeise”');
+    expect(an({ lage: 'vor', kochbeginn: true })).toBe('20 Min., vor dem Kochen');
   });
 });
 

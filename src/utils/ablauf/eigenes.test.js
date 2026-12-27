@@ -19,6 +19,15 @@ describe('liesEigenes', () => {
     expect(lies({ lage: 'nach', ereignis: 'x2', abstand: -5 })).toEqual({ ...frei, bezug: { lage: 'nach', ereignis: 'x2', abstand: 0 } });
     expect(lies({ lage: 'nach', gericht: 'fond', abschnitt: 'f1' })).toEqual({ ...frei, bezug: { lage: 'nach', gang: null, gericht: 'fond', abschnitt: 'f1', abstand: 0 } });
     [null, 'g1', {}, { lage: 'waehrend', gang: 'g1' }, { lage: 'vor' }, { lage: 'vor', gericht: 'fond' }].forEach((bezug) => expect(lies(bezug)).toEqual({ ...tisch, von: 900 }));
+    // Nach dem Kochbeginn kann nichts liegen
+    expect(lies({ lage: 'vor', kochbeginn: true, abstand: 5, gang: 'g1' })).toEqual({ ...frei, bezug: { lage: 'vor', kochbeginn: true, abstand: 5 } });
+    [{ lage: 'nach', kochbeginn: true }, { lage: 'vor', kochbeginn: 'ja' }].forEach((bezug) => expect(lies(bezug)).toEqual({ ...tisch, von: 900 }));
+  });
+
+  it('merkt sich, welche Aufgabe die App selbst angelegt hat', () => {
+    const lies = (automatisch) => liesEigenes({ ereignisse: [{ ...tisch, automatisch }] }).ereignisse[0];
+    expect(lies(true)).toEqual({ ...tisch, automatisch: true });
+    [undefined, false, 'ja'].forEach((wert) => expect(lies(wert)).toEqual(tisch));
   });
 
   it('lässt weg, womit der Planer nichts anfangen kann, und ergänzt, was fehlt', () => {
@@ -58,6 +67,26 @@ describe('Ereignisse für den Planer', () => {
     expect(haltVergangenes([tisch], null, 1100)).toEqual([tisch]);
     // Vorbei ist sie, auch wenn der Gang danach noch einmal später kommt
     expect(haltVergangenes([{ ...tisch, bis: null, bezug: { lage: 'vor', gang: 'g1', abstand: 0 } }], plan, 1100)).toEqual([{ ...tisch, bis: null, von: 1080 }]);
+  });
+
+  it('fiel das Kochen aus, kommt auch die Mise en Place noch einmal', () => {
+    const mise = { ...tisch, id: 'mise', bis: null, bezug: { lage: 'vor', abstand: 0, kochbeginn: true } };
+    const vorbei = (von) => ({ ...tisch, id: 'mise', bis: null, von });
+    const plan = (miseUm, kochenUm) => ({
+      gaenge: [{ id: 'g1', beginn: 1140 }],
+      zeilen: [{ art: 'ereignis', ereignis: 'mise', von: miseUm, bis: miseUm + 20 }, { art: 'abschnitt', gang: 'g1', gericht: 'suppe', abschnitt: 's1', von: kochenUm, bis: kochenUm + 30, puffer: 0 }],
+    });
+    const halte = (seiner, jetzt, stand) => haltVergangenes([mise], seiner, jetzt, stand)[0];
+    // Heute: Wer schon kocht, hat sie hinter sich; wer erst jetzt anfängt, noch nicht
+    expect(halte(plan(1000, 1020), 1030)).toEqual(vorbei(1000));
+    expect(halte(plan(1000, 1020), 1030, { vonVorn: true })).toEqual(mise);
+    expect(halte(plan(1000, 1020), 1010, { vonVorn: false })).toEqual(mise); // sie läuft noch
+    // Am Vortag: Es zählt nur, ob dort etwas fertig wurde
+    const gestern = plan(1000 - 1440, 1020 - 1440);
+    expect(halte(gestern, 600, { vonVorn: true })).toEqual(vorbei(-440));
+    expect(halte(gestern, 600, { vortagGetan: false })).toEqual(mise);
+    // Für heute schon gestern bereitgestellt: Das bleibt getan
+    expect(halte(plan(1000 - 1440, 1020), 1030, { vonVorn: true, vortagGetan: false })).toEqual(vorbei(-440));
   });
 });
 
@@ -141,6 +170,11 @@ describe('nimmMit', () => {
       expect(nimm(an({ gang: 'g1', gericht: 'suppe', abschnitt: 's1' }), [vorspeise], { profile: anders })).toMatchObject(allein);
       expect(nimm(an({ ereignis: 'weg' }), [vorspeise])).toMatchObject(allein);
       expect(nimm(an({ ereignis: 'weg' }), [vorspeise]).ereignisse[0].bezug).toBeUndefined();
+    });
+
+    it('bleiben am Kochbeginn, egal was am Menü anders ist', () => {
+      const mise = an({ kochbeginn: true });
+      expect(nimm(mise, [gang('g1', 'Dessert', 'eis')], { profile: new Map() })).toMatchObject({ ereignisse: [mise], bezugWeg: [] });
     });
 
     it('bleiben an der anderen Aufgabe', () => {

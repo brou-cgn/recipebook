@@ -1554,7 +1554,8 @@ const SCREENS = [
   // zu zweit mitten im Schneiden: Dafür ist das Essen heute, und die Uhr der App steht zehn Minuten nach Beginn des Blocks.
   // `menue-ablauf-karte` zeigt dieselbe Uhrzeit allein, `menue-ablauf-kochmodus` das Rezept, das ein Tipp auf den Knopf der Karte öffnet.
   // `menue-ablauf-karte-dauer` und `-dauer-fenster` ändern dort, wie lange der Schritt dauert, `-dauer-knapp` beim letzten vor dem ersten Gang.
-  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-kalender-dauer', 'menue-ablauf-aufgabe', 'menue-ablauf-aufgabe-freie-zeiten', 'menue-ablauf-aufgabe-dabei'].map((name) => ({
+  // `menue-ablauf-mise` und `-mise-kalender` stehen eine Minute in der Mise en Place, allein.
+  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-mise', 'menue-ablauf-mise-kalender', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-kalender-dauer', 'menue-ablauf-aufgabe', 'menue-ablauf-aufgabe-freie-zeiten', 'menue-ablauf-aufgabe-dabei'].map((name) => ({
     name,
     ...(name === 'menue-ablauf-kochmodus' ? { variants: ['handy-hell', 'handy-dunkel'] } : {}), // am Rechner gibt es keinen Kochmodus
     run: async (page, shot) => {
@@ -1566,7 +1567,7 @@ const SCREENS = [
           zeitpunkt.setHours(stunde, minute, 0, 0);
           await page.clock.setFixedTime(zeitpunkt);
         };
-        const amBrett = /schneiden|karte|kochmodus/.test(name);
+        const amBrett = /schneiden|karte|kochmodus|mise/.test(name);
         if (amBrett) await uhrAuf(8, 0);
         await setDoc('menus/menu-wild', {
           ...WILDMENUE.menue(uid, { ...(amBrett || name === 'menue-ablauf-salat' ? { vorspeise: 'wild-salat' } : {}), ...(amBrett ? { fleisch: 'wild-medaillons' } : {}) }),
@@ -1593,7 +1594,7 @@ const SCREENS = [
           // Erst wenn der Plan gespeichert ist, sonst überschreibt ihn die App gleich wieder
           for (let i = 0; i < 40 && !(await getDoc('menus/menu-wild')).fields.ablauf; i++) await pause(page, 250);
           await patchDoc('menus/menu-wild', { 'ablauf.regelStand': undefined });
-          await page.getByText('Der Ablauf geht jetzt entspannter').waitFor();
+          await page.getByText('Neu: Zeit für die Mise en Place').waitFor();
         }
         if (amBrett) {
           if (name.includes('schneiden')) {
@@ -1602,11 +1603,11 @@ const SCREENS = [
           }
           const block = page.locator('.ablauf-block', { has: page.locator('.ablauf-block-titel', { hasText: /^Schneiden$/ }) });
           const [stunde, minute] = (await block.locator('.ablauf-block-zeit').innerText()).match(/\d\d:\d\d/)[0].split(':').map(Number);
-          if (name.endsWith('knapp')) {
+          if (/knapp|mise/.test(name)) {
             for (let i = 0; i < 40 && !(await getDoc('menus/menu-wild')).fields.ablauf; i++) await pause(page, 250);
             const zeilen = (await getDoc('menus/menu-wild')).fields.ablauf.mapValue.fields.zeilen.arrayValue.values.map((x) => x.mapValue.fields);
-            const imErstenGang = zeilen.filter((x) => x.art.stringValue === 'abschnitt' && x.gang.stringValue === 'g1');
-            await uhrAuf(0, Math.max(...imErstenGang.map((x) => Number(x.von.integerValue))) + 1);
+            const gesucht = zeilen.filter((x) => (name.endsWith('knapp') ? x.art.stringValue === 'abschnitt' && x.gang.stringValue === 'g1' : x.ereignis?.stringValue === 'mise'));
+            await uhrAuf(0, Math.max(...gesucht.map((x) => Number(x.von.integerValue))) + 1);
           } else await uhrAuf(stunde, minute + 10);
           // Die Ansicht liest die Uhr beim Öffnen und danach nur alle 30 Sekunden
           await page.getByRole('button', { name: 'Ablauf schließen' }).click();
@@ -1674,8 +1675,8 @@ const SCREENS = [
     },
   })),
   // Derselbe Kalender auf dem Tablet quer (AblaufTag.js), zu zweit: am Tag des Essens mitten in der Arbeit, mit einem angetippten Schritt,
-  // und am Abend davor mit dem, was über Nacht steht.
-  ...['menue-ablauf-tag', 'menue-ablauf-tag-schritt', 'menue-ablauf-tag-vortag'].map((name) => ({
+  // in der Mise en Place und am Abend davor mit dem, was über Nacht steht.
+  ...['menue-ablauf-tag', 'menue-ablauf-tag-schritt', 'menue-ablauf-tag-mise', 'menue-ablauf-tag-vortag'].map((name) => ({
     name,
     variants: ['tablet-hell', 'tablet-dunkel'],
     run: async (page, shot) => {
@@ -1710,10 +1711,10 @@ const SCREENS = [
         }
         await page.getByRole('radio', { name: 'Kalender' }).click();
         await page.locator('.ablauf-block-termin').first().waitFor();
-        // Vier Minuten in einem Schritt mitten in der Arbeit dieses Tages
+        // Vier Minuten in einem Schritt mitten in der Arbeit dieses Tages oder eine im ersten, der Mise en Place
         const beginne = (await page.locator('.ablauf-block-termin').evaluateAll((bloecke) => bloecke.map((el) => el.getAttribute('aria-label').match(/(\d\d):(\d\d)/))))
           .map(([, stunde, minute]) => stunde * 60 + Number(minute)).sort((a, b) => a - b);
-        await uhrAuf(beginne[Math.floor(beginne.length / 2)] + 4);
+        await uhrAuf(name.endsWith('mise') ? beginne[0] + 1 : beginne[Math.floor(beginne.length / 2)] + 4);
         await pause(page, 1500); // bis der Plan gespeichert ist
         // Die Ansicht liest die Uhr beim Öffnen
         await page.getByRole('button', { name: 'Ablauf schließen' }).click();

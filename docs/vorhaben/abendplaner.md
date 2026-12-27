@@ -35,7 +35,8 @@ Vom Plan in den Kochmodus und zurück: PR #3954 gemergt; dazu die verlinkte Zuta
 PR #3955 gemergt; nach Heiligabend, Paket D (Plan selbst steuern), PR 1: Dauer ändern, samt späterem Gang: PR #3956 gemergt;
 Paket D, PR 2: eigene Aufgaben „vor“ und „nach“, freie Zeiten zum Antippen: PR #3957 gemergt;
 Paket D, PR 3: Dauer im Kalender am unteren Rand ziehen: PR #3958 gemergt;
-Paket E, Kalender auf dem Tablet quer: Branch claude/awesome-archimedes-a1x3j7, noch kein PR).
+Paket E, Kalender auf dem Tablet quer: PR #3959 gemergt;
+Paket F, Mise en Place in jedem Ablauf: Branch claude/laughing-albattani-y3xvrm, noch kein PR).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1273,6 +1274,15 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
 7. **Die Prüfung kennt nur Wörter:** Im Bestand übersieht sie mindestens drei Fälle, und zehn meldet sie zu Unrecht. „Zutaten in den Topf geben“ (Karamell) erkennt sie nicht als Arbeit; die KI trägt es
    deshalb nur in manchen Läufen nach.
 8. **Kosten je Funktion** sieht niemand (Tech-Check F30, offen). Mit dem Ablaufprofil nutzt jetzt eine zweite Aufgabe das teurere Modell.
+9. **Vorbereitung, die nur als Eigenschaft im Schritt steht** (Frage des Eigentümers, 27.12.2026): „Verteile … zerrupften Fior di Latte und gehackte Pistazien“ (Pizza Burrata e Avocado). Pistazien und
+   Avocado bekommen einen Abschnitt, der Käse in 0 von 11 Probeläufen, mit „gewürfelten“ statt „zerrupften“ in 5 von 5: Zupfen von Hand zählt die KI zum Belegen, und die Anweisung legt es nahe
+   (`VERSTECKT` meint nur die Zutatenliste und nur geschnitten, gehackt, gerieben; `FELD_SCHNEIDEN` kennt „zerrupfen“ nicht). `arbeitFehlt` merkt es nicht: Es prüft je Schrittnummer, nicht je Zutat, kennt
+   „zerrupft“ und „gehackte“ nicht und lässt die Zutaten aus, sobald irgendein Abschnitt schneidet. „Neu schätzen“ und „Ablauf ergänzen“ (0 von 8) helfen deshalb nicht. Im Bestand nennen 64 von 283
+   Rezepten Vorbereitung nur als Eigenschaft, 7 Pizzen „zerrupften Fior di Latte“; bei wie vielen wirklich etwas fehlt, ist nicht gezählt. Vorschlag: Anweisung und Wortlisten erweitern, `arbeitFehlt`
+   je Zutat, weiter nur als Anlass für den zweiten Versuch und die Frage beim Ergänzen, vorher und nachher gemessen. Erst auf Wort des Eigentümers.
+10. **Einfrieren** (Frage des Eigentümers, 27.12.2026) kennt der Planer nicht: kein Gerät Gefrierschrank, keine Stufe über `haltbar` (48 Stunden), nur ein Vortag. Gefriert das Rezept selbst etwas, steht es
+    als Zeit ohne Hände im Ablauf, mal als `kuehlschrank`, mal als `keins`, und danach gelten die Fristen des Kühlschranks. Vorschlag: eigene Stufe mit vorsichtiger Obergrenze je Abschnitt, Auftauen als
+    eigener Schritt am Vortag, nie von selbst gewählt, als Liste „schon Tage vorher möglich“. Betrifft Schema, Anweisung, Planer, Prüfer und Ansicht. Erst auf Wort des Eigentümers.
 
 ## Nach Heiligabend, Paket B: Planer entspannt (gehört zu Paket 10, PR 6)
 
@@ -1326,7 +1336,7 @@ neuer Löser, keine neue Abhängigkeit.
   nie verloren. 1.000 davon laufen in jedem Testlauf mit (`entspannenZufall.test.js`).
 - **Rechenzeit:** Das Menü vom 24.12. braucht in Node im Schnitt 0,56 Sekunden, höchstens 0,82 (bisher 0,1 bis 0,2). In Chromium 0,44 bis 0,59, sechsfach gebremst 2,7 bis 3,7. Ein echtes Handy ist
   nicht gemessen.
-- **Regelstand:** `regelStand` steht am Plan, ohne das Feld gilt 1. Ist er älter als die App, steht über dem Plan „Der Ablauf geht jetzt entspannter“ mit „Neu berechnen“. Der Plan
+- **Regelstand:** `regelStand` steht am Plan, ohne das Feld gilt 1. Ist er älter als die App, steht über dem Plan „Der Ablauf geht jetzt entspannter“ (seit Paket F „Neu: Zeit für die Mise en Place“) mit „Neu berechnen“. Der Plan
   gilt weiter, auch im Kalender. Wer schon kocht oder nur mitliest, sieht die Meldung nicht. Wer Regeln ändert, die Pläne spürbar besser machen, erhöht `REGEL_STAND` und passt den
   Text an.
 
@@ -1548,7 +1558,7 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket E | Tagesleiste, ein Tag groß mit Blöcken für Handarbeit und schmalen Balken für alles, was allein läuft, Zeile „Über Nacht“, Bereich „Jetzt“ mit Uhr, Karte je Person und Einzelheiten zum angetippten Schritt (`AblaufTag.js`, `AblaufJetzt.js`, `tagesansicht.js`); Texte de/en/fr | Branch claude/awesome-archimedes-a1x3j7, noch kein PR |
+| Paket E | Tagesleiste, ein Tag groß mit Blöcken für Handarbeit und schmalen Balken für alles, was allein läuft, Zeile „Über Nacht“, Bereich „Jetzt“ mit Uhr, Karte je Person und Einzelheiten zum angetippten Schritt (`AblaufTag.js`, `AblaufJetzt.js`, `tagesansicht.js`); Texte de/en/fr | PR #3959 gemergt 27.12.2026 (Merge ce3ccad), Deploy-Lauf 2322 erfolgreich |
 
 ### Umsetzungsnotiz Paket E (27.12.2026)
 
@@ -1568,3 +1578,55 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
 1. **Abnahme auf dem echten iPad:** Safari zeichnet und scrollt anders als Chromium, vor allem Ziehen und Wischen auf den schmalen Balken gehören dort geprüft.
 2. **Kleine iPads:** Bei 834 Punkten Höhe und zwei Personen passt „Danach“ oft erst nach dem Scrollen in den Bereich daneben. Uhrzeiten der Gänge und „Alle Schritte“ bleiben immer sichtbar.
 3. **Lange Balken:** Hat etwas vor dem sichtbaren Ausschnitt begonnen, steht sein Name weiter oben. Neben dem Kalender steht es unter „Läuft allein“.
+
+## Nach Heiligabend, Paket F: Mise en Place (gehört zu Paket 10, PR 6)
+
+**Ziel:** Vor dem Kochen steht im Ablauf Zeit, um Zutaten und Geräte bereitzustellen.
+
+**Anlass:** Wunsch des Eigentümers vom 27.12.2026: „Ich hätte gerne in jedem Ablaufplan auch einen Schritt Mise en Place“. Bisher begann jeder Plan mit dem ersten Schnitt.
+
+**Grenzen:** Ein Schritt je Ablauf am Menü, keiner im Ablaufprofil eines Rezepts. Schneiden bleibt ein eigener Block. Functions und Firestore-Regeln ändern sich nicht. `PLAN_VERSION` steigt auf 9,
+`REGEL_STAND` auf 3. „Meine Mise en Place“ (private Listen) hat damit nichts zu tun.
+
+### Entschieden (Paket F)
+
+Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
+
+| Thema | Umsetzung |
+|---|---|
+| Was sie ist | Eine Aufgabe wie die eigenen, die die App selbst anlegt (`automatisch`): ziehen, ändern, abhaken, löschen. Gelöscht bleibt sie weg, auch nach „Neu berechnen“; „+ Aufgabe“ schlägt sie wieder vor. |
+| Wo sie liegt | Direkt vor dem Kochbeginn. Zwei Stunden ohne Handarbeit trennen den Tag in Teile, und es zählt der mit der meisten: Sie gehört vor den Abend, nicht vor die Creme am Mittag. |
+| Vortag | Dort liegt sie nur, wenn am Tag des Essens in keinem Teil 15 Minuten Handarbeit bleiben. |
+| Wunsch, keine Grenze | Ihretwegen scheitert kein Plan, und es ist nie zu spät. Ist kein Platz, fehlt sie, und der Plan sagt „Nicht eingeplant, weil kein Platz ist“. Der erste Handgriff lässt sich trotzdem frei ziehen. |
+| Dauer | Faustregel, nicht gemessen: eine halbe Minute je Zutat, auf 5 Minuten aufgerundet, 5 bis 30 Minuten, zu zweit die Hälfte. Wer sie ändert, behält seine. |
+| Text | „Zutaten und Geräte bereitstellen, abwiegen. Gekühltes bleibt im Kühlschrank.“ |
+| Bestehende Pläne | bekommen sie mit „Neu berechnen“. Die App bietet es an, solange das Kochen nicht begonnen hat. |
+
+### Stand Paket F
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket F | `mise.js`, Bezug `kochbeginn`, Vorlage und Ziel „Kochbeginn“ im Aufgabenfenster; Texte de/en/fr | Branch claude/laughing-albattani-y3xvrm, noch kein PR |
+
+### Umsetzungsnotiz Paket F (27.12.2026)
+
+- **`mise.js`** legt sie an und passt Minuten und Personen bei jeder Rechnung an, solange sie `automatisch` ist. Ob ein Plan sie bekommt, sagt sein `regelStand`: Ist er 3 und sie fehlt, hat sie jemand gelöscht.
+- **`kochbeginn` in `bezug.js`:** Wo das Kochen losgeht, zeigt erst der fertige Plan. Deshalb kommt sie als Letzte hinein (`planeMitFestem`), dicht davor oder so, dass das Kochen höchstens 30 Minuten rückt. Der
+  Prüfer verlangt nur, dass sie vor dem ersten Gang fertig ist.
+- **Länger:** Anders als bei jedem anderen Schritt bleibt ihr Ende stehen, sie fängt früher an (`lieberUm` in `dauer.js`). Hat sie schon begonnen, wartet das Kochen, zu zweit auch das der zweiten Person.
+- **Fiel das Kochen aus** („Ab jetzt neu berechnen“, am Vortag nichts geschafft), kommt auch sie noch einmal (`fielAus` in `eigenes.js`).
+- **Vortag:** „Schritte vom Vortag sind nicht abgehakt“ zählt eigene Aufgaben nicht mehr mit, „Vortag erledigt?“ fragt ja nur nach Rezepten.
+- **Zu zweit:** Die Karte nennt bei dem, was beide tun, keine einzelne Person mehr. Auf dem Tablet stand „Person 1“ über „beide“; bisher kam das nur bei eigenen Aufgaben für zwei vor.
+- **Gemessen** an zufälligen Menüs aus den 269 Rezepten mit Ablauf: Von 1.800 gehen 1.074 auf, in 1.073 liegt sie im Plan, in 1.071 direkt vor dem Kochen, einmal fehlt der Platz (Beginn um 8 Uhr). Das Kochen
+  beginnt in 4 später (1 bis 15 Minuten), in 33 rückt überhaupt ein Schritt, höchstens um 15 Minuten. Mit Vortag 373 Pläne, alle mit ihr, 31-mal am Vortag. Der Prüfer beanstandet keinen. Rechenzeit im
+  Median 25 statt 20 ms.
+- **Kurz vor dem Kochen geplant** (210 Pläne, je viermal): „Zu spät“ steht genau so oft da wie ohne sie. Fünf Minuten vor Beginn bleibt sie in 149 von 201 Plänen, das Kochen beginnt meist 5 Minuten später.
+- **Geprüft:** `mise.test.js`, dazu die Zufallstests mit Aufgaben am Kochbeginn und die Ansichten; zu 16 Regeln je eine Gegenprobe, ob ein Test rot wird, wenn sie fehlt. Bilder auf Handy, Rechner und Tablet quer.
+  Neu in `scripts/screenshots/capture.js`: `menue-ablauf-mise`, `-mise-kalender` und `-tag-mise`.
+
+### Offen (Paket F)
+
+1. **Abnahme:** Stimmen Ort und Dauer am echten Menü? Gezählt werden alle Zutaten, auch wenn vieles schon am Vortag verarbeitet wird.
+2. **Was genau bereitsteht:** Im Schritt könnte die Zutatenliste je Gericht stehen, in den Mengen des Abends (`einkaufsliste.js`). Dort fiele auch der Fior di Latte auf (Offen, Paket A, Punkt 9).
+3. **Zwei Kochtage:** Es gibt einen Schritt je Plan. Wer am Vortag viel kocht, legt sich dort selbst eine an.
+4. **Ältere App-Stände** können neue Pläne nicht lesen, bis die Seite neu geladen ist (`PLAN_VERSION` 9).

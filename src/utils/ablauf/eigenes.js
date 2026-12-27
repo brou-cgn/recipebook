@@ -4,16 +4,17 @@
  *
  *   fest        [{ gang, gericht, abschnitt, von }]  Schritte, die auf einer Uhrzeit liegen
  *   dauern      [{ gang, gericht, abschnitt, minuten }]  Schritte, die diesmal so lange dauern statt wie im Profil
- *   ereignisse  [{ id, name, minuten, personen, von, bis, unterbrechbar, bezug? }]  Aufgaben: Tisch decken, Bescherung …
+ *   ereignisse  [{ id, name, minuten, personen, von, bis, unterbrechbar, bezug?, automatisch? }]  Aufgaben: Tisch decken, Bescherung …
  *               `von` null: Der Planer sucht eine Lücke, bis `bis` ist es dann vorbei. Mit `bezug` (bezug.js) liegt sie vor oder
  *               nach etwas anderem und wandert damit mit, `von` und `bis` sind dann null. Auch die, für die gerade kein Platz ist:
- *               Sie stehen dann in keiner Zeile des Plans, sind aber nicht weg
+ *               Sie stehen dann in keiner Zeile des Plans, sind aber nicht weg. `automatisch`: hat die App selbst angelegt (mise.js)
  *   wer         { Kennung: { person: 0|1, wunsch? } }  wer was macht, wenn zwei kochen; `wunsch`: so wollte es jemand,
  *               die höhere Zahl ist der jüngere Wunsch
  *   vortag      [Rezept-ID]  was am Vortag vorbereitet wird, soweit es sich hält (vortag.js)
  */
 import { minutenFuerPortionen } from '../ablaufprofil/schema';
-import { ohneBezug } from './bezug';
+import { ankerVon, ohneBezug } from './bezug';
+import { tagVon } from './regeln';
 import { schluessel } from './schluessel';
 import { zeilenVomVortag } from './vortag';
 
@@ -24,8 +25,9 @@ const liste = (wert) => (Array.isArray(wert) ? wert : []);
 /** Woran die Aufgabe hängt; null, wenn an nichts oder an etwas, das nur eine neuere App kennt */
 function liesBezug(bezug) {
   if (!['vor', 'nach'].includes(bezug?.lage)) return null;
-  const { lage, gang, gericht, abschnitt, ereignis } = bezug;
+  const { lage, gang, gericht, abschnitt, ereignis, kochbeginn } = bezug;
   const seins = { lage, abstand: bezug.abstand > 0 && bezug.abstand <= MINUTEN_HOECHSTENS ? Math.round(bezug.abstand) : 0 };
+  if (kochbeginn === true) return lage === 'vor' ? { ...seins, kochbeginn } : null;
   if (ereignis) return { ...seins, ereignis: String(ereignis) };
   if (gericht && abschnitt) return { ...seins, gang: gang ?? null, gericht, abschnitt };
   return gang ? { ...seins, gang } : null;
@@ -38,13 +40,14 @@ export function liesEigenes(ablauf) {
     dauern: liste(ablauf?.dauern).filter((x) => x?.gericht && x.abschnitt && Number.isInteger(x.minuten) && x.minuten >= 1 && x.minuten <= MINUTEN_HOECHSTENS),
     ereignisse: liste(ablauf?.ereignisse)
       .filter((x) => x?.id && x.minuten > 0 && x.minuten <= MINUTEN_HOECHSTENS)
-      .map(({ id, name, minuten, personen, von, bis, unterbrechbar, bezug }) => ({
+      .map(({ id, name, minuten, personen, von, bis, unterbrechbar, bezug, automatisch }) => ({
         id: String(id),
         name: typeof name === 'string' ? name : '',
         minuten,
         personen: [0, 1, 2].includes(personen) ? personen : 1,
         unterbrechbar: unterbrechbar === true,
         ...(liesBezug(bezug) ? { von: null, bis: null, bezug: liesBezug(bezug) } : { von: zahlOderNull(von), bis: zahlOderNull(bis) }),
+        ...(automatisch === true ? { automatisch } : {}),
       })),
     wer: ablauf?.wer && typeof ablauf.wer === 'object' ? ablauf.wer : {},
     vortag: liste(ablauf?.vortag).filter((id) => typeof id === 'string'),
@@ -56,11 +59,12 @@ export const zeileVonEreignis = ({ zeilen }, id) => zeilen.find((zeile) => zeile
 
 /**
  * Wovor oder wonach liegt die Aufgabe laut Plan?
- * @returns {?{lage: ('vor'|'nach'), gang?: object, abschnitt?: object, ereignis?: object}} null, wenn sie an nichts hängt
+ * @returns {?{lage: ('vor'|'nach'), gang?: object, abschnitt?: object, ereignis?: object, kochbeginn?: true}} null, wenn sie an nichts hängt
  */
 export function woran({ gaenge, rezepte, ereignisse }, bezug) {
   if (!bezug) return null;
   const { lage } = bezug;
+  if (bezug.kochbeginn) return { lage, kochbeginn: true };
   if (bezug.ereignis) {
     const ereignis = liste(ereignisse).find(({ id }) => id === bezug.ereignis);
     return ereignis ? { lage, ereignis } : null;
@@ -97,13 +101,24 @@ export const ereignisseFuerPlaner = (ereignisse, personen) => ereignisse.map((er
  */
 export const loeseBezug = (aufgabe, plan) => ({ ...ohneBezug(aufgabe), von: zeileVonEreignis(plan, aufgabe.id)?.von ?? null });
 
+/** Fiel das Kochen aus, vor dem diese Aufgabe lag? Dann war auch sie umsonst, außer jemand hat sie für den nächsten Tag vorgezogen. */
+function fielAus({ bezug }, { von }, plan, { vonVorn, vortagGetan }) {
+  if (!bezug.kochbeginn || tagVon(von) !== tagVon(ankerVon(plan, bezug).von)) return false;
+  return von < 0 ? !vortagGetan : vonVorn;
+}
+
 /**
  * Beim neuen Berechnen während des Abends: Was der Planer in eine Lücke gelegt hat und schon vorbei ist, bleibt dort und
  * sucht keine neue.
+ * @param {Array<object>} ereignisse
+ * @param {object|null} plan
+ * @param {number|null} jetzt
+ * @param {{vonVorn?: boolean, vortagGetan?: boolean}} [stand] - `vonVorn`: heute ist noch nichts gekocht; `vortagGetan`: am Vortag schon
  */
-export const haltVergangenes = (ereignisse, plan, jetzt) => ereignisse.map((ereignis) => {
+export const haltVergangenes = (ereignisse, plan, jetzt, { vonVorn = false, vortagGetan = true } = {}) => ereignisse.map((ereignis) => {
   const zeile = ereignis.von === null && jetzt !== null && plan ? zeileVonEreignis(plan, ereignis.id) : null;
-  return zeile && zeile.bis <= jetzt ? { ...ohneBezug(ereignis), von: zeile.von } : ereignis;
+  if (!zeile || zeile.bis > jetzt || (ereignis.bezug && fielAus(ereignis, zeile, plan, { vonVorn, vortagGetan }))) return ereignis;
+  return { ...ohneBezug(ereignis), von: zeile.von };
 });
 
 const gleicherName = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
@@ -162,6 +177,7 @@ export function nimmMit(vorher, gaenge, profile, { verlinkt = [], vortag, weg = 
     return gaenge.find(({ gerichte }) => gerichte.some(({ rezept }) => liste(alt?.gerichte).includes(rezept.id)))?.id;
   };
   const neuerBezug = (bezug) => {
+    if (bezug.kochbeginn) return bezug;
     if (bezug.ereignis) return ereignisse.some(({ id }) => id === bezug.ereignis) ? bezug : null;
     const gang = bezug.gericht ? neuerGang(bezug) : selberGang(bezug.gang);
     return gang === undefined || (bezug.gericht && !(profile.has(bezug.gericht) && gleicherSchritt(bezug))) ? null : { ...bezug, gang };

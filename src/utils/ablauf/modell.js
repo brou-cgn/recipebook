@@ -318,7 +318,9 @@ function setzeBezuege(abschnitte, gaenge, ereignisse, regeln) {
     } else {
       const anker = ankerVon({ gaenge, regeln, zeilen: [] }, bezug);
       if (!anker) return { fehler: 'bezug', ereignis: id };
-      eigene.forEach((s) => Object.assign(s, davor ? { fruehestens: von === null ? 0 : null, spaetestens: anker.von } : { fruehestens: anker.bis }));
+      // Gekocht wird vielleicht schon am Vortag, serviert nie
+      const abHeute = von === null && !bezug.kochbeginn;
+      eigene.forEach((s) => Object.assign(s, davor ? { fruehestens: abHeute ? 0 : null, spaetestens: anker.von } : { fruehestens: anker.bis }));
     }
   }
   return { folgen };

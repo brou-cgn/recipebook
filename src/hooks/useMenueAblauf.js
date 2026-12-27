@@ -20,6 +20,7 @@ import {
   rezepteUnvollstaendig,
   verlinkteRezepte,
 } from '../utils/ablauf/menuePlan';
+import { mitMise } from '../utils/ablauf/mise';
 import { rechneAblauf } from '../utils/ablauf/rechner';
 import { auswahlFuerVortag, fuerPlaner } from '../utils/ablauf/vortag';
 import { saveMenuAblauf } from '../utils/menuFirestore';
@@ -182,15 +183,17 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
     const rechneAb = async (bisher) => {
       // Auch aus einem Plan, den diese App-Version nicht anzeigen kann: Eigene Ereignisse sollen nie verloren gehen
       const vorher = bisher ?? menue.ablauf ?? null;
-      const eigenes = nimmMit(vorher, gaenge, profile, { verlinkt, ...auswahl });
+      const mitgenommen = nimmMit(vorher, gaenge, profile, { verlinkt, ...auswahl });
+      const eigenes = { ...mitgenommen, ereignisse: mitMise(mitgenommen.ereignisse, { vorher, gaenge, verlinkt, personen: anzahl }) };
+      // Wer am Vortag neu anfängt, hat dort noch nichts getan. Am Tag selbst bleibt fertig, was am Vortag dran war
+      const amVortag = vonVorn && jetzt < 0 ? [] : eigenes.amVortag;
       const alles = {
         ...bauePlanEingabe({ gaenge, verlinkt, profile, personen: anzahl }),
         fest: eigenes.fest,
         dauern: eigenes.dauern,
-        ereignisse: ereignisseFuerPlaner(haltVergangenes(eigenes.ereignisse, bisher, jetzt), anzahl),
+        ereignisse: ereignisseFuerPlaner(haltVergangenes(eigenes.ereignisse, bisher, jetzt, { vonVorn, vortagGetan: amVortag.length > 0 }), anzahl),
       };
-      // Wer am Vortag neu anfängt, hat dort noch nichts getan. Am Tag selbst bleibt fertig, was am Vortag dran war
-      const eingabe = fuerPlaner(alles, { vortag: eigenes.vortag, zeilen: vonVorn && jetzt < 0 ? [] : eigenes.amVortag, jetzt });
+      const eingabe = fuerPlaner(alles, { vortag: eigenes.vortag, zeilen: amVortag, jetzt });
       const ergebnis = await rechneAblauf(eingabe, jetzt).catch((error) => {
         console.error('Error computing cooking plan:', error);
         return { ok: false, fehler: 'allgemein' };
