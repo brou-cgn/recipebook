@@ -422,32 +422,35 @@ describe('GroupDetail – leave group feature', () => {
     expect(screen.queryByRole('button', { name: /Liste verlassen/i })).not.toBeInTheDocument();
   });
 
-  it('calls onUpdateGroup and onBack after confirming leave', async () => {
+  // Verlassen trägt nur sich selbst aus (removeGroupMember), statt die ganze Mitgliederliste zu
+  // schreiben: Mehr lassen die Regeln einem Mitglied nicht zu (Tech-Check S31).
+  it('trägt beim Verlassen nur das eigene Mitglied aus und kehrt zurück', async () => {
     window.confirm = jest.fn().mockReturnValue(true);
     const onUpdateGroup = jest.fn().mockResolvedValue(undefined);
+    const onRemoveMember = jest.fn().mockResolvedValue(undefined);
     const onBack = jest.fn();
-    render(<GroupDetail {...defaultProps} currentUser={mockMember} onUpdateGroup={onUpdateGroup} onBack={onBack} />);
+    render(<GroupDetail {...defaultProps} currentUser={mockMember} onUpdateGroup={onUpdateGroup} onRemoveMember={onRemoveMember} onBack={onBack} />);
     goToEinstellungen();
 
     fireEvent.click(screen.getByRole('button', { name: /Liste verlassen/i }));
 
-    await waitFor(() => {
-      expect(onUpdateGroup).toHaveBeenCalledWith('grp1', expect.objectContaining({
-        memberIds: expect.not.arrayContaining(['member1']),
-      }));
-      expect(onBack).toHaveBeenCalled();
-    });
+    await waitFor(() => expect(onBack).toHaveBeenCalled());
+    expect(onRemoveMember).toHaveBeenCalledTimes(1);
+    expect(onRemoveMember).toHaveBeenCalledWith('grp1', 'member1');
+    expect(onUpdateGroup).not.toHaveBeenCalled();
   });
 
-  it('does NOT call onUpdateGroup when leave is cancelled via confirm', async () => {
+  it('schreibt nichts, wenn die Rückfrage zum Verlassen abgebrochen wird', async () => {
     window.confirm = jest.fn().mockReturnValue(false);
     const onUpdateGroup = jest.fn();
-    render(<GroupDetail {...defaultProps} currentUser={mockMember} onUpdateGroup={onUpdateGroup} />);
+    const onRemoveMember = jest.fn();
+    render(<GroupDetail {...defaultProps} currentUser={mockMember} onUpdateGroup={onUpdateGroup} onRemoveMember={onRemoveMember} />);
     goToEinstellungen();
 
     fireEvent.click(screen.getByRole('button', { name: /Liste verlassen/i }));
 
     expect(onUpdateGroup).not.toHaveBeenCalled();
+    expect(onRemoveMember).not.toHaveBeenCalled();
   });
 });
 

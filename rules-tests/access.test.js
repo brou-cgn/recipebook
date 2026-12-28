@@ -207,7 +207,7 @@ test('groups (Tech-Check S16): die drei Abfragen des Clients funktionieren, die 
   await assertFails(reader.collection('groups').where('memberIds', 'array-contains', 'editor').get());
 });
 
-test('groups: Schreiben bleibt wie bisher (Editoren dürfen, Leser nicht)', async () => {
+test('groups: Eigentümer mit Rolle edit ändert seine Liste, ein Mitglied mit Leserecht nicht (mehr in listen.test.js)', async () => {
   await assertSucceeds(as.user(env, 'editor').doc('groups/g1').update({ name: 'Neu' }));
   await assertFails(as.user(env, 'reader').doc('groups/g1').update({ name: 'Neu' }));
 });
@@ -269,16 +269,6 @@ test('groups (Mehrsprachigkeit PR 6u): textUebersetzung schreiben nur Cloud Func
   const editor = as.user(env, 'editor');
   await assertSucceeds(editor.doc('groups/g1').update({ name: 'Grillabend', description: 'Sommer' }));
   await assertSucceeds(editor.doc('groups/g1').set({ recipeIds: ['r1'] }, { merge: true }));
-});
-
-test('groups (BEKANNTE LÜCKE, Tech-Check S31): ein Editor ändert und löscht auch fremde private Listen, deren ID er kennt', async () => {
-  // Die ID steht an jedem Rezept der Liste (groupId), und Rezepte liest jedes Mitglied (S2).
-  await seed(env, (db) => db.doc('users/editor2').set({ role: 'edit', vorname: 'editor2' }));
-  const fremd = as.user(env, 'editor2');
-  await assertFails(fremd.doc('groups/g1').get());
-  await assertSucceeds(fremd.doc('groups/g1').update({ memberIds: ['editor', 'reader', 'editor2'] }));
-  await assertSucceeds(fremd.doc('groups/g1').get());
-  await assertSucceeds(fremd.doc('groups/g1').delete());
 });
 
 test('groupInvitations (Tech-Check S16): niemand liest oder schreibt, auch Eigentümer und Admins nicht', async () => {

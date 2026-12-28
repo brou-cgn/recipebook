@@ -204,13 +204,18 @@ export const deleteGroup = async (groupId) => {
  * Add a recipe to a group's recipeIds list (persistent assignment)
  * @param {string} groupId - ID of the group
  * @param {string} recipeId - ID of the recipe to add
+ * @param {Object} [options]
+ * @param {string} [options.ausListe] - ID der interaktiven Liste, aus der das Rezept in ihre
+ *   Zielliste `groupId` wandert (Tagesmenü). Wer dort kein Mitglied ist, darf nur so ergänzen:
+ *   firestore.rules prüft über uebernommenAus, dass `groupId` die Zielliste dieser Liste ist (S31).
  * @returns {Promise<void>}
  */
-export const addRecipeToGroup = async (groupId, recipeId) => {
+export const addRecipeToGroup = async (groupId, recipeId, { ausListe } = {}) => {
   try {
     const groupRef = doc(db, 'groups', groupId);
     await updateDoc(groupRef, {
       recipeIds: arrayUnion(recipeId),
+      ...(ausListe ? { uebernommenAus: ausListe } : {}),
       updatedAt: serverTimestamp()
     });
   } catch (error) {
@@ -239,7 +244,8 @@ export const removeRecipeFromGroup = async (groupId, recipeId) => {
 };
 
 /**
- * Entfernt ein Mitglied aus einer Liste: aus memberIds und seine Rolle aus memberRoles.
+ * Entfernt ein Mitglied aus einer Liste: aus memberIds und seine Rolle aus memberRoles. Das macht
+ * der Eigentümer bei anderen und jedes Mitglied bei sich selbst („Liste verlassen“).
  * Atomar (arrayRemove, deleteField) statt einer neu berechneten Mitgliederliste: Wer kurz
  * hintereinander zwei Mitglieder entfernt, schreibt sonst mit dem zweiten Aufruf einen
  * veralteten Stand und holt das erste zurück (beide laufen erst nach dem Undo-Fenster).
