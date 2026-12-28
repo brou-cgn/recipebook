@@ -1184,7 +1184,7 @@ function Tagesmenu({
         // - Bei "Koche ich regelmäßig" zusätzlich als Favorit markieren
         await Promise.all([
           removeRecipeFromGroup(targetListId, targetRecipeId),
-          addRecipeToGroup(interactiveTargetListId, targetRecipeId),
+          addRecipeToGroup(interactiveTargetListId, targetRecipeId, { ausListe: targetListId }),
           deleteSwipeFlagsByListAndRecipe(targetListId, targetRecipeId),
           ...(targetRecipe?.groupId === targetListId
             ? [updateRecipe(targetRecipeId, { groupId: interactiveTargetListId })]

@@ -124,6 +124,27 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasAny(['textUebersetzung']);
     }
 
+    // Listen (groups/{id}) nachschlagen: beim Umhängen eines Rezepts (recipes) und bei den
+    // Schreibregeln der Listen selbst (Tech-Check S37, S31).
+    function listenPfad(id) {
+      return /databases/$(database)/documents/groups/$(id);
+    }
+    // Eigentümer oder Mitglied der Liste `id`
+    function istListenMitglied(id) {
+      return id is string && exists(listenPfad(id)) && (
+        get(listenPfad(id)).data.get('ownerId', null) == request.auth.uid
+        || request.auth.uid in get(listenPfad(id)).data.get('memberIds', []));
+    }
+    function istOeffentlicheListe(id) {
+      return id is string && exists(listenPfad(id))
+        && get(listenPfad(id)).data.get('type', null) == 'public';
+    }
+    // `ziel` ist die Zielliste (targetListId) der interaktiven Liste `quelle`
+    function istZiellisteVon(quelle, ziel) {
+      return quelle is string && ziel is string && exists(listenPfad(quelle))
+        && get(listenPfad(quelle)).data.get('targetListId', null) == ziel;
+    }
+
     // Recipes collection
     match /recipes/{recipeId} {
       // Direct reads are for signed-in users with a profile only. Anonymous
@@ -195,23 +216,12 @@ service cloud.firestore {
       // Eigentümer oder Mitglied der bisherigen Liste ist, darf das Rezept in die öffentliche Liste
       // oder in eine eigene Liste hängen. „Aus Liste entfernen“ (handleMoveRecipeToPublic in
       // App.js) veröffentlicht dabei (publishedToPublic, publishedAt), das Tagesmenü hängt in die
-      // Zielliste der interaktiven Liste.
-      function listenPfad(id) {
-        return /databases/$(database)/documents/groups/$(id);
-      }
-      function istListenMitglied(id) {
-        return id is string && exists(listenPfad(id)) && (
-          get(listenPfad(id)).data.get('ownerId', null) == request.auth.uid
-          || request.auth.uid in get(listenPfad(id)).data.get('memberIds', []));
-      }
-      function istOeffentlicheListe(id) {
-        return id is string && exists(listenPfad(id))
-          && get(listenPfad(id)).data.get('type', null) == 'public';
-      }
+      // Zielliste der interaktiven Liste, auch wenn man dort selbst kein Mitglied ist (S31).
       function darfListeWechseln() {
+        let vorher = resource.data.get('groupId', null);
         let nachher = request.resource.data.get('groupId', null);
-        return istListenMitglied(resource.data.get('groupId', null))
-          && (istOeffentlicheListe(nachher) || istListenMitglied(nachher));
+        return istListenMitglied(vorher)
+          && (istOeffentlicheListe(nachher) || istListenMitglied(nachher) || istZiellisteVon(vorher, nachher));
       }
       function veroeffentlichtBeimWechsel() {
         return istOeffentlicheListe(request.resource.data.get('groupId', null))
@@ -411,7 +421,7 @@ service cloud.firestore {
     match /groups/{groupId} {
       // Persönliche Systemliste "Für dich entdeckt" (src/utils/fuerDichEntdeckt.js):
       // feste ID fuerDichEntdeckt_<uid>; jeder Nutzer darf seine eigene anlegen und
-      // pflegen – auch Rollen ohne Bearbeitungsrecht. Löschen bleibt Editoren vorbehalten.
+      // pflegen – auch Rollen ohne Bearbeitungsrecht. Löschen darf sie nur, wer Rezepte bearbeiten darf.
       function isOwnFuerDichEntdecktList() {
         return isMember()
           && groupId == 'fuerDichEntdeckt_' + request.auth.uid
@@ -441,12 +451,61 @@ service cloud.firestore {
           || (resource != null && 'invitedEmails' in resource.data
               && request.resource.data.invitedEmails == resource.data.invitedEmails);
       }
+      // Schreiben (Tech-Check S31): Bis Dezember 2026 zählte nur die Rolle ab edit. Wer die ID einer
+      // fremden Liste kannte (sie steht als groupId an jedem Rezept darin), konnte sich eintragen,
+      // die Liste lesen, umbenennen oder löschen. Jetzt je Weg der App eine Regel:
+      function legtEigeneListeAn() {
+        return isEditOrAdmin()
+          && request.resource.data.get('type', null) == 'private'
+          && request.resource.data.get('ownerId', null) == request.auth.uid
+          && !groupId.matches('^fuerDichEntdeckt_.*');
+      }
+      function istEigentuemer() {
+        return resource.data.get('ownerId', null) == request.auth.uid;
+      }
+      function geaenderteListenFelder() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      // Eigentümer: Name, Beschreibung, Art, Zielliste, Mitglieder und Rezepte. Den Eigentümer und die
+      // Sichtbarkeit (type) wechselt nur ein Admin.
+      function verwaltetEigeneListe() {
+        return isEditOrAdmin() && istEigentuemer()
+          && !geaenderteListenFelder().hasAny(['ownerId', 'type', 'systemKey']);
+      }
+      // Mitglieder ab Rolle edit: Rezepte ergänzen und herausnehmen (addRecipeToGroup, removeRecipeFromGroup)
+      function pflegtRezepteDerListe() {
+        return isEditOrAdmin() && request.auth.uid in resource.data.get('memberIds', [])
+          && geaenderteListenFelder().hasOnly(['recipeIds', 'updatedAt']);
+      }
+      // Tagesmenü: Wer in einer interaktiven Liste mitmacht, übernimmt ein Rezept in deren Zielliste,
+      // auch ohne dort Mitglied zu sein. Von welcher Liste es kommt, steht in uebernommenAus
+      // (addRecipeToGroup mit ausListe); sonst wüsste die Regel nicht, wo sie nachsehen soll.
+      function uebernimmtInZielliste() {
+        let quelle = request.resource.data.get('uebernommenAus', null);
+        let vorher = resource.data.get('recipeIds', []);
+        let nachher = request.resource.data.get('recipeIds', []);
+        return isEditOrAdmin()
+          && geaenderteListenFelder().hasOnly(['recipeIds', 'uebernommenAus', 'updatedAt'])
+          && nachher.hasAll(vorher) && nachher.size() <= vorher.size() + 1
+          && istZiellisteVon(quelle, groupId) && istListenMitglied(quelle);
+      }
+      // „Liste verlassen“: jedes Mitglied, gleich welcher Rolle, trägt genau sich selbst aus (removeGroupMember)
+      function traegtSichAus() {
+        let uebrige = resource.data.get('memberIds', []).removeAll([request.auth.uid]);
+        let nachher = request.resource.data.get('memberIds', []);
+        return isMember() && !istEigentuemer() && request.auth.uid in resource.data.get('memberIds', [])
+          && geaenderteListenFelder().hasOnly(['memberIds', 'memberRoles', 'updatedAt'])
+          && nachher.size() == uebrige.size() && nachher.hasAll(uebrige)
+          && request.resource.data.get('memberRoles', {}).diff(resource.data.get('memberRoles', {}))
+               .affectedKeys().hasOnly([request.auth.uid]);
+      }
       // textUebersetzung schreiben nur Cloud Functions (setsTextUebersetzung, changesTextUebersetzung).
-      allow create: if (isEditOrAdmin() || isOwnFuerDichEntdecktList()) && keepsInvitedEmailsOut()
-                    && !setsTextUebersetzung();
-      allow update: if (isEditOrAdmin() || isOwnFuerDichEntdecktList()) && keepsInvitedEmailsOut()
-                    && !changesTextUebersetzung();
-      allow delete: if isEditOrAdmin();
+      allow create: if (isAdmin() || legtEigeneListeAn() || isOwnFuerDichEntdecktList())
+                    && keepsInvitedEmailsOut() && !setsTextUebersetzung();
+      allow update: if (isAdmin() || verwaltetEigeneListe() || pflegtRezepteDerListe() || uebernimmtInZielliste()
+                        || traegtSichAus() || isOwnFuerDichEntdecktList())
+                    && keepsInvitedEmailsOut() && !changesTextUebersetzung();
+      allow delete: if isAdmin() || (isEditOrAdmin() && istEigentuemer());
     }
 
     // Einladungen in private Listen per E-Mail (Tech-Check S16): Adressen noch nicht registrierter

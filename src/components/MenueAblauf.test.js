@@ -520,6 +520,8 @@ describe('Ablauf des Abends am Menü', () => {
       afterEach(() => { profile.get('a').abschnitte = abschnitte.a; });
       const mitPlan = async (props = { recipes: kochbar }) => {
         const { unmount } = await zeige({ ...menu, portionCounts: { a: 8 } }, { recipes: kochbar });
+        // Mehrere Pläne in einem Test: auf diesen warten, nicht auf den vorigen (fiel unter Last auf)
+        saveMenuAblauf.mockClear();
         await tippe('Ablauf planen');
         await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
         const ablauf = gespeichert();

@@ -2739,7 +2739,7 @@ describe('Tagesmenu – Kachel-Kontextmenü', () => {
     await act(async () => { fireEvent.change(select, { target: { value: 'Koche ich mal wieder' } }); });
 
     expect(removeRecipeFromGroup).toHaveBeenCalledWith('list1', 'r-target');
-    expect(addRecipeToGroup).toHaveBeenCalledWith('target-list-1', 'r-target');
+    expect(addRecipeToGroup).toHaveBeenCalledWith('target-list-1', 'r-target', { ausListe: 'list1' });
     expect(deleteSwipeFlagsByListAndRecipe).toHaveBeenCalledWith('list1', 'r-target');
     expect(updateRecipe).toHaveBeenCalledWith('r-target', { groupId: 'target-list-1' });
     expect(addFavorite).not.toHaveBeenCalled();
@@ -2773,7 +2773,7 @@ describe('Tagesmenu – Kachel-Kontextmenü', () => {
     await act(async () => { fireEvent.change(select, { target: { value: 'Koche ich regelmäßig' } }); });
 
     expect(removeRecipeFromGroup).toHaveBeenCalledWith('list1', 'r-fav');
-    expect(addRecipeToGroup).toHaveBeenCalledWith('target-list-2', 'r-fav');
+    expect(addRecipeToGroup).toHaveBeenCalledWith('target-list-2', 'r-fav', { ausListe: 'list1' });
     expect(deleteSwipeFlagsByListAndRecipe).toHaveBeenCalledWith('list1', 'r-fav');
     expect(updateRecipe).toHaveBeenCalledWith('r-fav', { groupId: 'target-list-2' });
     expect(addFavorite).toHaveBeenCalledWith('user1', 'r-fav');

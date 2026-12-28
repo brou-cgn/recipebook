@@ -432,12 +432,11 @@ function GroupDetail({
 
   const handleLeaveGroup = async () => {
     if (!window.confirm(t('wirklichVerlassen', { name: gruppenName }))) return;
-    const updatedIds = (group.memberIds || []).filter((id) => id !== currentUser?.id);
-    const updatedRoles = { ...(group.memberRoles || {}) };
-    delete updatedRoles[currentUser?.id];
     setSaving(true);
     try {
-      await onUpdateGroup(group.id, { memberIds: updatedIds, memberRoles: updatedRoles });
+      // Atomar wie beim Entfernen anderer Mitglieder: Ein Mitglied darf nur sich selbst austragen
+      // (firestore.rules, Tech-Check S31), eine veraltete Mitgliederliste mitzuschicken scheitert.
+      await onRemoveMember(group.id, currentUser.id);
       onBack();
     } finally {
       setSaving(false);

@@ -394,6 +394,15 @@ describe('groupFirestore - addRecipeToGroup', () => {
     expect(mockArrayUnion).toHaveBeenCalledWith('recipe-1');
   });
 
+  it('nennt die interaktive Liste, aus der ein Rezept in die Zielliste wandert (Tech-Check S31)', async () => {
+    await addRecipeToGroup('ziel', 'recipe-1', { ausListe: 'interaktiv' });
+    expect(mockUpdateDoc).toHaveBeenCalledWith('groups/ziel', expect.objectContaining({ uebernommenAus: 'interaktiv' }));
+
+    mockUpdateDoc.mockClear();
+    await addRecipeToGroup('g1', 'recipe-1');
+    expect(mockUpdateDoc.mock.calls[0][1]).not.toHaveProperty('uebernommenAus');
+  });
+
   it('should throw on Firestore error', async () => {
     mockUpdateDoc.mockRejectedValue(new Error('Firestore error'));
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
