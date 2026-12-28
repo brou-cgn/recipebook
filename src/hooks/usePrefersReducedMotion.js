@@ -20,12 +20,8 @@ export default function usePrefersReducedMotion() {
     const mql = window.matchMedia(QUERY);
     const onChange = (e) => setReduced(e.matches);
     setReduced(mql.matches);
-    if (mql.addEventListener) {
-      mql.addEventListener('change', onChange);
-      return () => mql.removeEventListener('change', onChange);
-    }
-    mql.addListener(onChange);
-    return () => mql.removeListener(onChange);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
   }, []);
 
   return reduced;

@@ -872,7 +872,7 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
       <button
         type="button"
         className={`events-save-fab-button${fabPressed ? ' pressed' : ''}`}
-        onClick={() => { if (formRef.current) formRef.current.requestSubmit(); }}
+        onClick={() => formRef.current?.requestSubmit()}
         onMouseDown={() => setFabPressed(true)}
         onMouseUp={() => setFabPressed(false)}
         onMouseLeave={() => setFabPressed(false)}

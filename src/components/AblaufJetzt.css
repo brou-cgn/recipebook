@@ -756,11 +756,3 @@
     padding: 0;
   }
 }
-
-@supports not (color: color-mix(in srgb, currentColor, currentColor)) {
-  .ablauf-dran:not(.ablauf-dran--laeuft),
-  .ablauf-jetzt-unten .menue-ablauf-zeiten .menue-ablauf-zeit {
-    border: 1px solid var(--farbe);
-    background: var(--color-surface-card);
-  }
-}

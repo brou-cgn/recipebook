@@ -1,7 +1,7 @@
 /* Teilnehmerseite eines Wichtel-Links (/wichteln/{rundeId}/{token}).
    Festlich, aber in den Farben der App: ausschließlich Tokens aus tokens.css
    (Rot, Gold und Papier sind eigene --color-wichtel-*-Tokens mit Hell/Dunkel).
-   Gäste öffnen den Link auch auf älteren Handys (Build-Ziel Safari 14): darum
+   Gäste öffnen den Link auch auf Handys, die älter sind als iOS 16.4: darum
    keine Farbmischung per CSS-Funktion, kein inset und aspect-ratio nur mit
    fester Höhe als Rückfall. */
 

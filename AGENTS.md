@@ -9,6 +9,9 @@ erzwungen — wo das gilt, steht die Datei dabei.
   (`src/service-worker.js`, eingebunden über `vite-plugin-pwa`). Tests mit Jest (`jest.config.js`).
 - Umgebungsvariablen heißen `REACT_APP_*` und werden als `process.env.REACT_APP_*` gelesen;
   `vite.config.mjs` setzt sie beim Build ein. Kein `import.meta.env` im App-Code (Jest kennt es nicht).
+- Unterstützte Browser: iOS/Safari 16.4, Chrome und Edge 111, Firefox 121 und neuer (`build.target` in `vite.config.mjs`).
+  Was erst neuere können, nur mit Rückfall; für ältere keinen mehr bauen. Erzwungen durch
+  `src/browserBasisPolicy.test.js` (Tech-Check B6).
 - Backend: Firebase (Firestore, Auth, Storage, Cloud Functions in `functions/`).
 - Zugriffsregeln: `firestore.rules`, `storage.rules`; Dokumentation in `docs/architecture/security.md`.
 - Rollen: `admin`, `edit`, `comment`, `read`, `guest`. Jedes Rezept hat eine `groupId`.

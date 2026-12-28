@@ -338,12 +338,12 @@ laufenden Umbaus: [Vorhaben Drucklayout](docs/vorhaben/drucklayout.md).
 
 ## Browser Support
 
-RecipeBook works on all modern browsers:
+RecipeBook supports browsers from 2023 onwards. The build target in `vite.config.mjs` and
+`src/browserBasisPolicy.test.js` use the same versions:
 
-- Chrome/Edge (recommended for PWA features)
-- Firefox
-- Safari
-- Mobile browsers (iOS Safari, Chrome Mobile)
+- Safari and all browsers on iPhone and iPad: iOS/iPadOS 16.4 or newer
+- Chrome and Edge 111 or newer (recommended for PWA features)
+- Firefox 121 or newer
 
 ## Sample Recipes
 

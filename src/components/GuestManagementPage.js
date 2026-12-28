@@ -338,13 +338,7 @@ function GuestManagementPage({
   const handleFabClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (formRef.current) {
-      if (typeof formRef.current.requestSubmit === 'function') {
-        formRef.current.requestSubmit();
-      } else {
-        formRef.current.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-      }
-    }
+    formRef.current?.requestSubmit();
   };
 
   if (!canManageGuests) {
