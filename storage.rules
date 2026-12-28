@@ -32,11 +32,30 @@ service firebase.storage {
              getUserRole() in ['read', 'comment', 'edit', 'moderator', 'admin'];
     }
 
-    // Recipe images - require edit permission
+    // The app accepts images up to 5 MB. 20 MB leaves room for the few it has to
+    // re-encode to remove the location.
+    function isImage() {
+      return request.resource.contentType.matches('image/.*') &&
+             request.resource.size < 20 * 1024 * 1024;
+    }
+
+    // The app only deletes photos that were uploaded in an open form and never
+    // saved. Saved ones are cleaned up by the server (raeumeRezeptFotosAuf).
+    function isJustUploaded() {
+      return request.time < resource.timeCreated + duration.value(1, 'd');
+    }
+
+    // Recipe photos - require edit permission. No one can replace a photo
+    // (resource == null: the file is new) or delete saved photos of others
+    // (Tech-Check S47).
     match /recipes/{recipeImage} {
       allow read: if true;  // Public read access
-      allow write: if hasEditPermission();
-      allow delete: if hasEditPermission();
+      allow create: if hasEditPermission() && isImage() && resource == null;
+      allow delete: if isAdmin() || (hasEditPermission() && isJustUploaded());
+
+      // Menu pictures: generated anew each time a menu is saved
+      allow create: if hasEditPermission() && isImage() && recipeImage.matches('menu-grid-.*');
+      allow delete: if hasEditPermission() && recipeImage.matches('menu-grid-.*');
     }
 
     // Settings images (favicon, app logo) - require admin permission
@@ -46,11 +65,11 @@ service firebase.storage {
       allow delete: if isAdmin();
     }
 
-    // Thumbnails for shared recipes and recipe list overviews - public read, edit+ write
+    // Thumbnails for shared recipes and recipe list overviews - like recipe photos
     match /thumbnails/{thumbnail} {
       allow read: if true;  // Public read access
-      allow write: if hasEditPermission();
-      allow delete: if hasEditPermission();
+      allow create: if hasEditPermission() && isImage() && resource == null;
+      allow delete: if isAdmin() || (hasEditPermission() && isJustUploaded());
     }
 
     // Drink photos (Getränke im Eventmodul) - every member maintains their own

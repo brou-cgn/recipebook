@@ -1,10 +1,13 @@
 const test = require('node:test');
+const assert = require('node:assert/strict');
 const {
   setupStorageEnv, seedUsers, storageAs, assertFails, assertSucceeds,
 } = require('./helpers');
 
 // Getränkefotos in Storage (Tech-Check S25): Ablage unter drinks/{uid}/,
 // hochladen nur Mitglieder in den eigenen Ordner, löschen Eigentümer oder Admin.
+// Rezeptfotos und Vorschaubilder (Tech-Check S47): hochladen ab der Rolle edit, nie über ein vorhandenes,
+// löschen nur, was gerade erst hochgeladen wurde. Gespeichertes löscht der Server.
 
 let env;
 test.before(async () => { env = await setupStorageEnv(); });
@@ -62,4 +65,60 @@ test('drinks: Altbestand direkt unter drinks/ löscht nur ein Admin', async () =
   await assertFails(storageAs.user(env, 'reader').ref('drinks/alt.png').delete());
   await assertFails(storageAs.anonymous(env).ref('drinks/alt.png').delete());
   await assertSucceeds(storageAs.user(env, 'admin').ref('drinks/alt.png').delete());
+});
+
+const FOTOS = ['recipes/foto.png', 'thumbnails/karte-r1.png', 'recipes/menu-grid-m1.jpg'];
+const legeFotosAn = () => env.withSecurityRulesDisabled(async (ctx) => {
+  for (const pfad of FOTOS) await ctx.storage().ref(pfad).put(PNG, IMAGE);
+});
+
+test('Rezeptfotos: hochladen ab der Rolle edit, nur Bilder unter 20 MB', async () => {
+  const editor = storageAs.user(env, 'editor');
+  for (const ordner of ['recipes', 'thumbnails']) {
+    await assertSucceeds(upload(editor, `${ordner}/neu.png`));
+    await assertFails(upload(storageAs.user(env, 'reader'), `${ordner}/leser.png`));
+    await assertFails(upload(storageAs.anonymous(env), `${ordner}/gast.png`));
+    await assertFails(upload(storageAs.unauth(env), `${ordner}/ohne.png`));
+    await assertFails(upload(editor, `${ordner}/seite.html`, PNG, { contentType: 'text/html' }));
+    await assertFails(upload(editor, `${ordner}/gross.png`, new Uint8Array(20 * 1024 * 1024)));
+  }
+});
+
+test('Rezeptfotos: ein vorhandenes ersetzt niemand, nur Menübilder entstehen neu', async () => {
+  await legeFotosAn();
+  for (const wer of ['editor', 'admin']) {
+    await assertFails(upload(storageAs.user(env, wer), 'recipes/foto.png'));
+    await assertFails(upload(storageAs.user(env, wer), 'thumbnails/karte-r1.png'));
+  }
+  await assertSucceeds(upload(storageAs.user(env, 'editor'), 'recipes/menu-grid-m1.jpg'));
+  await assertFails(upload(storageAs.user(env, 'reader'), 'recipes/menu-grid-m1.jpg'));
+});
+
+test('Rezeptfotos: gerade Hochgeladenes löscht, wer bearbeiten darf', async () => {
+  await legeFotosAn();
+  for (const pfad of FOTOS) {
+    await assertFails(storageAs.user(env, 'reader').ref(pfad).delete());
+    await assertFails(storageAs.anonymous(env).ref(pfad).delete());
+    await assertFails(storageAs.unauth(env).ref(pfad).delete());
+    await assertSucceeds(storageAs.user(env, 'editor').ref(pfad).delete());
+  }
+});
+
+test('Rezeptfotos: nach einem Tag löschen nur noch Admins, Menübilder weiter ab edit', async () => {
+  const frist = "duration.value(1, 'd')";
+  env = await setupStorageEnv((regeln) => {
+    assert.equal(regeln.split(frist).length, 2);
+    return regeln.replace(frist, "duration.value(0, 's')");
+  });
+  try {
+    await legeFotosAn();
+    const editor = storageAs.user(env, 'editor');
+    await assertFails(editor.ref('recipes/foto.png').delete());
+    await assertFails(editor.ref('thumbnails/karte-r1.png').delete());
+    await assertSucceeds(editor.ref('recipes/menu-grid-m1.jpg').delete());
+    await assertSucceeds(storageAs.user(env, 'admin').ref('recipes/foto.png').delete());
+    await assertSucceeds(storageAs.user(env, 'admin').ref('thumbnails/karte-r1.png').delete());
+  } finally {
+    env = await setupStorageEnv();
+  }
 });

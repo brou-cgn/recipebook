@@ -21,10 +21,11 @@ const setupEnv = () => initializeTestEnvironment({
 });
 
 // storage.rules liest die Rolle per firestore.get, deshalb beide Emulatoren.
-const setupStorageEnv = () => initializeTestEnvironment({
+// `anpassen` ändert den Text der Storage-Regeln, etwa eine Frist, die ein Test nicht abwarten kann.
+const setupStorageEnv = (anpassen = (regeln) => regeln) => initializeTestEnvironment({
   projectId: PROJECT_ID,
   firestore: { rules: readRules('firestore.rules') },
-  storage: { rules: readRules('storage.rules') },
+  storage: { rules: anpassen(readRules('storage.rules')) },
 });
 
 // users/{uid}.role je Testnutzer; 'ohneProfil' hat bewusst kein Dokument.
