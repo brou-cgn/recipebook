@@ -16,7 +16,7 @@ const KATEGORIE_HTTP = 'https://firebasestorage.googleapis.com/v0/b/x/o/category
 
 let refresh;
 let db; // collection -> { id: data }
-let reads; // [{collection, filters, select, limit}]
+let reads; // [{collection, filters, select, limit, orderBy}]
 let updates; // topic id -> patch
 
 const marker = (name) => ({__fieldValue: name});
@@ -31,9 +31,10 @@ function snapshot(collection, id) {
   };
 }
 
-function query(name, state = {filters: [], select: null, limit: null}) {
+function query(name, state = {filters: [], select: null, limit: null, orderBy: null}) {
   return {
     where: (field, op, value) => query(name, {...state, filters: [...state.filters, [field, op, value]]}),
+    orderBy: (...order) => query(name, {...state, orderBy: order}),
     select: (...fields) => query(name, {...state, select: fields}),
     limit: (n) => query(name, {...state, limit: n}),
     get: async () => {
@@ -140,7 +141,12 @@ test('"nie gekocht" reads the cook dates; scope own stores the never cooked reci
   db.discoverTopics.alle = {recipeRule: {lastCooked: {includeNever: true}, mealCategories: {exclude: ['Drinks']}}};
   db.discoverTopics.eigene = {recipeRule: {lastCooked: {includeNever: true}, scopes: ['own']}};
   await refresh();
-  assert.equal(readsOf('cookDates').length, 1, 'read once for all topics');
+  const [read, ...more] = readsOf('cookDates');
+  assert.deepEqual(more, [], 'read once for all topics');
+  // Tech-Check K6: only the fields needed, newest first, so the limit only cuts off the oldest
+  assert.deepEqual(read.select, ['recipeId', 'userId', 'date']);
+  assert.deepEqual(read.orderBy, ['date', 'desc']);
+  assert.ok(read.limit > 0);
   // scope all: "eigen" was cooked by somebody
   assert.deepEqual([...updates.alle.recipeIds].sort(), ['kategorieLink', 'lang']);
   assert.deepEqual(updates.alle.autoRecipeUncooked, marker('delete'));

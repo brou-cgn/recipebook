@@ -15,6 +15,10 @@ const {usesCategoryImages, usesSeasonData, seasonIngredientIdsOf, monthOf} = req
 // More category images than ever expected (13 on 16.12.2026); a hit is logged.
 const CATEGORY_IMAGES_LIMIT = 500;
 
+// Cook dates read for "Zuletzt gekocht" (98 on 28.12.2026), newest first: at the
+// limit only the oldest are missing. A hit is logged (Tech-Check K6).
+const COOK_DATES_LIMIT = 20000;
+
 // Season matrix entries and season-relevant nutrition references for "In
 // Saison": far more than expected; a hit is logged.
 const SEASON_ENTRIES_LIMIT = 500;
@@ -115,7 +119,15 @@ const applyTopicRules = async (db, topicDocs, recipes) => {
     return lastCooked.minDays !== null || lastCooked.maxDays !== null || lastCooked.includeNever;
   });
   if (needsCookDates) {
-    const cookSnap = await db.collection('cookDates').get();
+    const cookSnap = await db.collection('cookDates')
+        .orderBy('date', 'desc')
+        .select('recipeId', 'userId', 'date')
+        .limit(COOK_DATES_LIMIT)
+        .get();
+    if (cookSnap.size >= COOK_DATES_LIMIT) {
+      console.warn(`applyTopicRules: ${COOK_DATES_LIMIT} cook dates read, ` +
+        'recipes cooked only before that count as never cooked');
+    }
     cookSnap.docs.forEach((d) => {
       const {recipeId, userId, date} = d.data();
       const ms = date && typeof date.toMillis === 'function' ? date.toMillis() : null;
