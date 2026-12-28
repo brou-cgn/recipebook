@@ -50,7 +50,7 @@ function Dran({ platz: { person, laeuft, schritt }, jetzt, farbe, flach, worte, 
   const mitEnde = ['arbeit', 'ereignis'].includes(schritt.art);
   const mitTopf = Boolean(onKochmodus && titelVon(schritt.gericht));
   const wer = person === null ? null : tPlan('platz', { nr: person + 1 });
-  const wann = !laeuft ? tPlan('abZeit', { zeit: uhr(schritt.von) }) : mitEnde ? t('noch', { dauer: dauer(schritt.bis - jetzt) }) : tPlan('jetztKurz');
+  const wann = !laeuft ? tPlan('abZeit', { zeit: uhr(schritt.um) }) : mitEnde ? t('noch', { dauer: dauer(schritt.bis - jetzt) }) : tPlan('jetztKurz');
   const huelle = { className: `ablauf-dran${laeuft ? ' ablauf-dran--laeuft' : ''}${flach ? ' ablauf-dran--flach' : ''}`, style: { '--farbe': farbe }, role: 'group', 'aria-label': wer ?? titel };
   const hinweisZeilen = hinweise.map((hinweis) => <p key={hinweis} className="ablauf-dran-hinweis">{hinweis}</p>);
   const knoepfe = (

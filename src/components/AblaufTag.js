@@ -47,7 +47,7 @@ const FORMATE = {
  * bekommt der Name noch eine Zeile
  */
 const GROSS = { zeitspalte: 80, person: { eine: 0.58, zwei: 0.32 }, bahn: 14, balken: 9, faden: 10, zeichen: 7.2, zeilen: 2 };
-const KLEIN = { zeitspalte: 50, person: { eine: 0.5, zwei: 0.3 }, bahn: 11, balken: 8, faden: 8, zeichen: 6.9, zeilen: 3 };
+const KLEIN = { zeitspalte: 50, person: { eine: 0.5, zwei: 0.3 }, bahn: 11, balken: 8, faden: 8, zeichen: 6.9, zeilen: 4 };
 const ZEILE_PX = 18;
 const SCHILD_ZEILE_PX = 17;
 /** Blöcke, in denen keine Zeile mehr Platz hat */
@@ -125,14 +125,14 @@ function Balken({ eintrag, von, bahn, dicke, farbe, hoehe, heizen, oben, ebene, 
     >
       {heizen > 0 && <span className="ablauf-balken-heizen" style={{ height: heizen }} />}
       <span className="ablauf-balken-lauf" style={{ top: heizen > 0 ? heizen + 1 : 0 }} />
-      {schilder.map(({ teil, name, bis, ab, unten, links, breite, zeilen }) => (
+      {schilder.map(({ teil, name, wann, ab, unten, links, breite, zeilen }) => (
         <span key={teil} className="ablauf-balken-name" style={{ top: unten, left: links, width: breite }}>
           <svg className="ablauf-balken-faden" width={links - dicke} height={SCHILD_ZEILE_PX} style={{ left: dicke - links }} aria-hidden="true">
             <path d={`M1 ${ab - unten + 1.5}H${Math.max(1, links - dicke - 9)}V8.5H${links - dicke - 3}`} />
           </svg>
           <span className="ablauf-balken-schild" style={{ WebkitLineClamp: zeilen }}>
             {teil === 'lauf' && eintrag.fest && <span className="ablauf-balken-nadel"><PinIcon size={11} /></span>}
-            <span className="ablauf-balken-was">{name}</span>{bis && ` ${bis.replace(/ /g, '\u00a0')}`}
+            <span className="ablauf-balken-was">{name}</span>{wann && <> <span className="ablauf-balken-zeit">{wann}</span></>}
           </span>
         </span>
       ))}
@@ -291,27 +291,26 @@ export default function AblaufTag({
     }
     return zeilen;
   };
-  const mitEnde = (name, bis) => `${name} ${bis.replace(/ /g, '\u00a0')}`;
 
   // Die Namen neben den Balken: möglichst auf Höhe des Beginns, ohne einander und die Linie der Uhrzeit zu verdecken
   const namen = legeSchilder(allein.flatMap((eintrag) => {
     const { id, art, ab, von, bis, vorheizen, abschnitt, gericht } = eintrag;
     const links = bahnen.get(id).bahnen * mass.bahn + mass.faden;
     const platz = spalteAllein - links - 10;
-    const schild = (teil, y, name, ende) => ({
-      id, teil, y, links, platz, name, bis: t('bis', { zeit: zeit(ende) }), vorbei: ende <= vergangen,
-      zeilen: Math.min(mass.zeilen, zeilenVon(mitEnde(name, t('bis', { zeit: zeit(ende) })), platz)),
-    });
+    const schild = (teil, beginn, ende, name) => {
+      const uhrzeiten = [t('vonBis', { von: zeit(beginn), bis: zeit(ende) }), zeit(beginn)];
+      return { id, teil, y: oben(beginn), links, platz, name, uhrzeiten, vorbei: ende <= vergangen, zeilen: Math.min(mass.zeilen, zeilenVon(`${name} ${uhrzeiten[0]}`, platz)) };
+    };
     const name = [terminName(eintrag, worte), art === 'aufwaermen' && worte.titelVon(gericht)].filter(Boolean).join(', ');
-    return [vorheizen && schild('heizen', oben(ab), heizText(abschnitt, worte.t), von), schild('lauf', oben(von), name, bis)].filter(Boolean);
+    return [vorheizen && schild('heizen', ab, von, heizText(abschnitt, worte.t)), schild('lauf', von, bis, name)].filter(Boolean);
   }), { zeile: SCHILD_ZEILE_PX, linie: mitLinie ? oben(jetzt) : null });
   const schilderVon = ({ id, ab }) => {
     const { bahn } = bahnen.get(id);
-    return namen.filter((schild) => schild.id === id).map(({ teil, y, oben: top, links, platz, name, bis, zeilen }) => ({
+    return namen.filter((schild) => schild.id === id).map(({ teil, y, oben: top, links, platz, name, uhrzeiten, zeilen }) => ({
       teil,
       name,
-      // Füllt der Name schon alle seine Zeilen, ist er wichtiger als das Ende
-      bis: zeilenVon(mitEnde(name, bis), platz) > zeilen ? null : bis,
+      // Ist es für beide Uhrzeiten zu eng, bleibt der Beginn; füllt der Name schon alle seine Zeilen, ist er wichtiger
+      wann: uhrzeiten.find((wann) => zeilenVon(`${name} ${wann}`, platz) <= zeilen) ?? null,
       zeilen,
       ab: y - oben(ab),
       unten: top - oben(ab),

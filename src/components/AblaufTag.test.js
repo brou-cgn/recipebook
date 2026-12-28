@@ -6,10 +6,11 @@
  */
 import { createHash } from 'crypto';
 import { TextEncoder as NodeTextEncoder } from 'util';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '../test-utils';
 import MenueAblauf from './MenueAblauf';
 import useMenueAblauf from '../hooks/useMenueAblauf';
+import { formatiereUhrzeit } from '../i18n/format';
 import { ab } from '../utils/ablauf/__fixtures__/profil';
 import { bauePlanEingabe, erstellePlan, gaengeDesMenues, menueAblaufHash, profilHash } from '../utils/ablauf/menuePlan';
 import { mitMise } from '../utils/ablauf/mise';
@@ -205,6 +206,39 @@ describe('Ablauf als Kalender auf Tablet und Handy', () => {
       const tage = screen.getByRole('radiogroup', { name: 'Tag wählen' });
       expect(within(tage).getAllByRole('radio')).toHaveLength(2);
       expect(jetztBereich().queryByText(/^\d\d:\d\d$/, { selector: '.ablauf-jetzt-uhr' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('was allein läuft', () => {
+    const vorher = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth');
+    let breite;
+    beforeEach(() => {
+      breite = 800;
+      Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => breite });
+    });
+    afterEach(() => { Object.defineProperty(Element.prototype, 'clientWidth', vorher); });
+    const uhrzeiten = (name) => [...screen.getByText(name, { selector: '.ablauf-balken-was' }).closest('button').querySelectorAll('.ablauf-balken-zeit')].map((x) => x.textContent);
+
+    it.each(['de', 'en', 'fr'])('nennt Beginn und Ende, das Vorheizen auch (%s)', async (sprache) => {
+      const menue = await mitPlan();
+      await zeige(menue, {}, { sprache });
+      const { von, bis } = menue.ablauf.zeilen.find((z) => z.art === 'abschnitt' && z.abschnitt === 'b2');
+      const heizen = menue.ablauf.zeilen.find((z) => z.art === 'vorheizen' && z.abschnitt === 'b2');
+      const uhrzeit = (minuten) => formatiereUhrzeit(minuten, sprache);
+      expect(uhrzeiten('Reh braten')).toEqual([`${uhrzeit(heizen.von)}–${uhrzeit(von)}`, `${uhrzeit(von)}–${uhrzeit(bis)}`]);
+    });
+
+    it('ist es dafür zu eng, bleibt der Beginn wie in „Als Nächstes“, und zuletzt nur der Name', async () => {
+      const name = 'Rehrücken im Ofen braten';
+      profile.get('b').abschnitte[1].kurz = { de: name, en: name, fr: name };
+      const menue = await mitPlan();
+      breite = 459; // „Rehrücken im Ofen“ füllt eine von zwei Zeilen, „braten 19:49–20:29“ passt nicht mehr in die andere
+      await zeige(menue);
+      expect(uhrzeiten(name).pop()).toBe(uhr(beginn(menue, 'b2')));
+      cleanup();
+      breite = 300;
+      await zeige(menue);
+      expect(uhrzeiten(name).filter((wann) => wann.startsWith(uhr(beginn(menue, 'b2'))))).toEqual([]);
     });
   });
 

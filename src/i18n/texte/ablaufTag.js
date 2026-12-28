@@ -17,6 +17,7 @@ export default {
     imKuehlschrank: 'im Kühlschrank',
     ab: 'ab {zeit}',
     bis: 'bis {zeit}',
+    vonBis: '{von}–{bis}',
     leer: 'Für diesen Tag ist noch nichts geplant.',
     naechsterTag: 'ab {zeit}, {dauer} Handarbeit',
 
@@ -56,6 +57,7 @@ export default {
     imKuehlschrank: 'in the fridge',
     ab: 'from {zeit}',
     bis: 'until {zeit}',
+    vonBis: '{von}–{bis}',
     leer: 'Nothing is planned for this day yet.',
     naechsterTag: 'from {zeit}, {dauer} of hands-on work',
 
@@ -95,6 +97,7 @@ export default {
     imKuehlschrank: 'au réfrigérateur',
     ab: 'dès {zeit}',
     bis: 'jusqu’à {zeit}',
+    vonBis: '{von}–{bis}',
     leer: 'Rien n’est encore prévu ce jour-là.',
     naechsterTag: 'dès {zeit}, {dauer} de travail',
 

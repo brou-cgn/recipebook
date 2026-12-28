@@ -40,10 +40,12 @@ function kennungVon({ gericht, abschnitt }, art, aufwaermen, text) {
 /**
  * Schritte des Plans in der Reihenfolge des Abends. Was allein läuft, steht einmal: beim Hineinschieben oder Aufsetzen
  * (`start`, mit seiner Dauer), sonst als `laeuft`. Eigene Ereignisse (`ereignis`) haben kein Gericht und keinen Abschnitt.
- * @returns {Array<{id: string, kennung: string, art: ('arbeit'|'start'|'ende'|'laeuft'|'vorheizen'|'ereignis'), von: number, bis: number,
+ * @returns {Array<{id: string, kennung: string, art: ('arbeit'|'start'|'ende'|'laeuft'|'vorheizen'|'ereignis'), von: number, bis: number, um: number,
  *   gang: ?string, gericht: ?string, abschnitt: ?object, griff?: string, folie: boolean, aufwaermen: boolean, zwischendurch: boolean,
  *   hinweise: Array<object>, ereignis?: object, klasse?: ('frisch'|'garen'|'roh')}>} `id`: nur die Zeile in diesem Plan; `kennung`:
- *   bleibt nach jeder Rechnung gleich; `klasse`: gehört zum Schneiden am Stück (Hinweis `schneiden`)
+ *   bleibt nach jeder Rechnung gleich; `klasse`: gehört zum Schneiden am Stück (Hinweis `schneiden`). `um`: die Uhrzeit, die dabeisteht,
+ *   fast immer der Beginn. Fürs Herausnehmen hält der Plan die letzte Minute frei (`von`), heraus kommt es aber, wenn die Zeit um ist, und
+ *   bis dahin geht auch sein Balken im Kalender
  */
 export function baueSchritte(plan) {
   const abschnittVon = ({ gericht, abschnitt }) => plan.rezepte[gericht]?.abschnitte?.[abschnitt];
@@ -59,7 +61,7 @@ export function baueSchritte(plan) {
       const ereignis = eigene.get(zeile.ereignis);
       const { von, bis } = zeile;
       return ereignis ? [{
-        id: `s${i}`, kennung: `e|${ereignis.id}`, art: 'ereignis', von, bis, gang: null, gericht: null, abschnitt: null, ereignis,
+        id: `s${i}`, kennung: `e|${ereignis.id}`, art: 'ereignis', von, bis, um: von, gang: null, gericht: null, abschnitt: null, ereignis,
         folie: false, aufwaermen: false, zwischendurch: false, hinweise: [], ...(ereignis.bezug ? { woran: woran(plan, ereignis.bezug) } : {}),
       }] : [];
     }
@@ -68,17 +70,17 @@ export function baueSchritte(plan) {
     if (!eigener) return [];
     const abschnitt = aufwaermen ? { ...eigener, ...AUF_DEM_HERD } : eigener;
     const basis = {
-      id: `s${i}`, von: zeile.von, bis: zeile.bis, gang: zeile.gang ?? null, gericht: zeile.gericht, abschnitt, schluessel: schluesselVon(zeile),
+      id: `s${i}`, von: zeile.von, bis: zeile.bis, um: zeile.von, gang: zeile.gang ?? null, gericht: zeile.gericht, abschnitt, schluessel: schluesselVon(zeile),
       folie: zeile.ersatz === 'folie', aufwaermen, zwischendurch: zeile.zwischendurch === true, hinweise: [],
     };
     const alsSchritt = (art, mehr = {}) => [{ ...basis, kennung: kennungVon(zeile, art, aufwaermen, eigener.kurz?.de), art, ...mehr }];
     if (zeile.art === 'vorheizen') return alsSchritt('vorheizen');
     if (zeile.art === 'griff') {
-      return zeile.wann === 'start' ? alsSchritt('start', { griff: zeile.griff, bis: laeufe.get(laufVon(zeile)).bis }) : alsSchritt('ende', { griff: zeile.griff });
+      return zeile.wann === 'start' ? alsSchritt('start', { griff: zeile.griff, bis: laeufe.get(laufVon(zeile)).bis }) : alsSchritt('ende', { griff: zeile.griff, um: zeile.bis });
     }
     if (abschnitt.haende || abschnitt.betreuung === 'dauernd') return alsSchritt('arbeit');
     return mitStart.has(laufVon({ ...zeile, aufwaermen })) ? [] : alsSchritt('laeuft');
-  });
+  }).sort((a, b) => a.um - b.um);
   // Dasselbe mehrmals, etwa in zwei Gängen oder öfter aufgewärmt: der Reihe nach gezählt
   const malJeKennung = new Map();
   for (const schritt of schritte) {
@@ -149,7 +151,8 @@ function baueSchneiden({ bis, ordnung }, schritte) {
  *   pause: number|null, gaenge: Array<{name: string, beginn: number, gerichte: Array<string>, erster: boolean}>,
  *   schneiden: ?{bis: number, aufgaben: Array<object>, gruppen: Array<{art: string, schritte: Array<object>}>, neben: Array<object>,
  *   kuehlen: boolean, rohes: boolean}}>}
- *   `gaenge` werden direkt nach dem Block serviert; `pause`: Minuten bis zum nächsten Block am selben Tag, wenn keiner folgt
+ *   `von`: Uhrzeit, die an seinem ersten Schritt steht; `gaenge` werden direkt nach dem Block serviert; `pause`: Minuten bis zum nächsten Block am
+ *   selben Tag, wenn keiner folgt
  */
 export function baueBloecke(plan) {
   const schritte = baueSchritte(plan);
@@ -182,7 +185,7 @@ export function baueBloecke(plan) {
     return {
       id: `b${i}`,
       schritte: block.schritte,
-      von: beginnt[i],
+      von: block.schritte[0].um,
       tag: tagVon(beginnt[i]),
       arbeit: arbeitszeit(block.schritte),
       aufstehen: aufstehen(block.schritte, gaenge),
@@ -265,8 +268,8 @@ const endeVon = (schritt, schritte) => (['start', 'laeuft'].includes(schritt.art
  * @param {{personen?: ?Map<string, number>, offene?: Array<object>}} [optionen] - `personen`: wer was macht (verteile in kalender.js),
  *   null, wenn eine Person kocht; `offene`: steht schon unter „Davor noch offen“
  * @returns {{plaetze: Array<{person: ?number, laeuft: boolean, schritt: object}>, nebenbei: Array<{art: ('jetzt'|'gleich'|'laeuft'),
- *   um: number, schritt: object, danach?: object}>}} `person` null: eine Person kocht allein, oder beide tun es zusammen; `um`: Beginn,
- *   bei `laeuft` das Ende; `danach`: der Handgriff am Ende
+ *   um: number, schritt: object, danach?: object}>}} `person` null: eine Person kocht allein, oder beide tun es zusammen; `um`: die Uhrzeit
+ *   des Schritts, bei `laeuft` das Ende; `danach`: der Handgriff am Ende
  */
 export function baueKarte(schritte, jetzt, erledigt, { personen = null, offene = [] } = {}) {
   const naechster = naechsterSchritt(schritte, jetzt, erledigt);
@@ -279,12 +282,11 @@ export function baueKarte(schritte, jetzt, erledigt, { personen = null, offene =
   const faellig = griffe.filter((schritt) => schritt.von <= uhr && uhr < dranBis(schritt));
   const laeuft = schritte.filter(({ art, von }) => ['start', 'laeuft', 'vorheizen'].includes(art) && von <= uhr).flatMap((schritt) => {
     const danach = endeVon(schritt, schritte);
-    const um = danach?.von ?? schritt.bis;
-    const vorbei = um <= uhr || erledigt.has(danach?.kennung) || (schritt.art === 'laeuft' && erledigt.has(schritt.kennung));
+    const vorbei = (danach?.von ?? schritt.bis) <= uhr || erledigt.has(danach?.kennung) || (schritt.art === 'laeuft' && erledigt.has(schritt.kennung));
     // Was lange im Kühlschrank steht oder ruht, geht niemanden an, bis es bald so weit ist
-    const imBlick = HEISSE_GERAETE.includes(schritt.abschnitt.geraet) || schritt.abschnitt.betreuung === 'ab_und_zu' || um - uhr <= GLEICH_MINUTEN;
+    const imBlick = HEISSE_GERAETE.includes(schritt.abschnitt.geraet) || schritt.abschnitt.betreuung === 'ab_und_zu' || schritt.bis - uhr <= GLEICH_MINUTEN;
     const schonDa = faellig.includes(schritt) || offene.includes(schritt) || plaetze.some((platz) => platz.schritt === schritt);
-    return vorbei || !imBlick || schonDa ? [] : [{ art: 'laeuft', um, schritt, ...(danach ? { danach } : {}) }];
+    return vorbei || !imBlick || schonDa ? [] : [{ art: 'laeuft', um: schritt.bis, schritt, ...(danach ? { danach } : {}) }];
   });
   // Das Ende von etwas, das hier erst noch anzufangen ist, wäre eine Zeile zu viel
   const schonGenannt = [...laeuft.map(({ danach }) => danach), ...[...faellig, ...offene].map((schritt) => endeVon(schritt, schritte))];
@@ -293,8 +295,8 @@ export function baueKarte(schritte, jetzt, erledigt, { personen = null, offene =
   return {
     plaetze,
     nebenbei: [
-      ...faellig.map((schritt) => ({ art: 'jetzt', um: schritt.von, schritt })),
-      ...[...laeuft, ...(gehoertDazu ? [{ art: 'gleich', um: gleich.von, schritt: gleich }] : [])].sort((a, b) => a.um - b.um),
+      ...faellig.map((schritt) => ({ art: 'jetzt', um: schritt.um, schritt })),
+      ...[...laeuft, ...(gehoertDazu ? [{ art: 'gleich', um: gleich.um, schritt: gleich }] : [])].sort((a, b) => a.um - b.um),
     ],
   };
 }

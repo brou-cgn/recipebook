@@ -19,10 +19,10 @@ const NACHT_VON_UHR = 22 * STUNDE;
 /**
  * @param {object} plan - `menus/{id}.ablauf`
  * @returns {Array<{id: string, wen: object, art: ('schritt'|'aufwaermen'|'vorheizen'|'ereignis'), von: number, bis: number,
- *   ab: number, gang: ?string, haende: boolean, beide: boolean, fest: boolean, gericht?: string, abschnitt?: object,
+ *   ab: number, gang: ?string, haende: boolean, beide: boolean, fest: boolean, folie?: boolean, gericht?: string, abschnitt?: object,
  *   vorheizen?: object, zeile: object, ereignis?: object}>} nach Beginn sortiert. `ab`: Beginn samt Vorheizen, wo es zum
- *   selben Block gehört; `fest`: liegt auf einer Uhrzeit, die jemand selbst gewählt hat. Nur `schritt` und `ereignis`
- *   lassen sich verschieben, der Rest geht mit
+ *   selben Block gehört; `fest`: liegt auf einer Uhrzeit, die jemand selbst gewählt hat; `folie`: ruht in Folie, weil der
+ *   Ofen belegt ist. Nur `schritt` und `ereignis` lassen sich verschieben, der Rest geht mit
  */
 export function baueEintraege(plan) {
   const eigene = new Map((plan.ereignisse || []).map((ereignis) => [ereignis.id, ereignis]));
@@ -46,7 +46,7 @@ export function baueEintraege(plan) {
     const braucht = abschnitt.haende || abschnitt.betreuung === 'dauernd';
     const eintrag = {
       id: kennung, wen, art, von, bis, ab: von, gang: wen.gang ?? plan.rezepte[zeile.gericht].gang ?? null, haende: false, beide: false,
-      fest: false, gericht: zeile.gericht, abschnitt, zeile,
+      fest: false, folie: zeile.ersatz === 'folie', gericht: zeile.gericht, abschnitt, zeile,
     };
     if (art === 'abschnitt') {
       const vorheizen = braucht ? undefined : heizt.get(kennung);
