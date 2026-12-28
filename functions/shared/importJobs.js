@@ -9,6 +9,7 @@ const {getMessaging} = require('firebase-admin/messaging');
 const {finalizeImportJob, failImportJob} = require('./importCore');
 const {BATCH_IMAGE_CONCURRENCY, validateImageData, runImportFromInstagram, runImportFromUrl, mergePhotoAiResultsServer, MAX_REEL_VIDEO_SIZE, MAX_VIDEO_MB_TEXT} = require('./importSources');
 const {fehlerMitUrsache, istLeeresRezept, mitImportProtokoll} = require('./importProtokoll');
+const {mitFotos} = require('./importFotos');
 const {isInstagramUrl, zerlegeEingabe} = require('./linkQuelle');
 const {callGeminiAPI, callGeminiTextAPI, getRecipeExtractionPrompt, RECIPE_EXTRACTION_RESPONSE_SCHEMA, scanSpracheRegel, rezeptAusAntwort, transcribeVideoWithGemini} = require('./gemini');
 const {resolveImportLists} = require('./importLists');
@@ -607,7 +608,7 @@ function protokollArt(source) {
 }
 
 /** runImportFromSource ohne Protokoll. */
-async function fuehreImportAus(source, authorId, jobId) {
+async function fuehreImportAus(gespeichert, authorId, jobId) {
   const apiKey = geminiApiKey.value();
   if (!apiKey) {
     const error = new Error('AI service not configured. Please contact administrator.');
@@ -615,7 +616,8 @@ async function fuehreImportAus(source, authorId, jobId) {
     throw error;
   }
 
-  console.log(`recoverStuckImportJobs: running job=${jobId} author=${authorId} type=${source && source.type}`);
+  console.log(`recoverStuckImportJobs: running job=${jobId} author=${authorId} type=${gespeichert && gespeichert.type}`);
+  const source = await mitFotos(gespeichert, {jobId, userId: authorId});
 
   switch (source && source.type) {
     case 'web':

@@ -29,6 +29,7 @@ const mockWhere = jest.fn((...args) => args);
 const mockDeleteField = jest.fn(() => ({ __deleteField: true }));
 const mockHttpsCallable = jest.fn();
 const mockRunTransaction = jest.fn();
+const mockWriteBatch = jest.fn();
 
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
@@ -44,7 +45,9 @@ jest.mock('firebase/firestore', () => ({
   query: (...args) => mockQuery(...args),
   where: (...args) => mockWhere(...args),
   deleteField: () => mockDeleteField(),
-  runTransaction: (...args) => mockRunTransaction(...args)
+  runTransaction: (...args) => mockRunTransaction(...args),
+  writeBatch: (...args) => mockWriteBatch(...args),
+  Timestamp: { fromMillis: (ms) => ({ ms }) }
 }));
 
 jest.mock('firebase/functions', () => ({
@@ -295,6 +298,32 @@ describe('Recipe Firestore - Recipe Count', () => {
       );
     });
 
+    it('legt einen Foto-Import samt Fotos in einem Schreibvorgang an (Tech-Check S44)', async () => {
+      jest.requireMock('./firestoreUtils').removeUndefinedFields.mockImplementation((obj) => obj);
+      const vorgaenge = [];
+      let abgeschickt = 0;
+      mockWriteBatch.mockReturnValue({
+        set: (ref, daten) => vorgaenge.push([ref, daten]),
+        commit: async () => { abgeschickt += 1; },
+      });
+      const { doc } = jest.requireMock('firebase/firestore');
+      const bisher = doc.getMockImplementation();
+      doc.mockImplementation((...args) => (args.length === 1 ? { id: 'job1' } : bisher(...args)));
+
+      const angelegt = await addRecipe(
+        { title: 'Foto-Scan', isTemp: true, importSource: { type: 'photo', fotos: 2 } }, 'user1', { importFotos: ['a', 'b'] },
+      );
+      doc.mockImplementation(bisher);
+
+      expect(angelegt.id).toBe('job1');
+      expect(abgeschickt).toBe(1);
+      expect(mockAddDoc).not.toHaveBeenCalled();
+      expect(vorgaenge.map(([ref, { bild, title }]) => [ref, bild || title])).toEqual([
+        ['importFotos/job1_0', 'a'], ['importFotos/job1_1', 'b'], [{ id: 'job1' }, 'Foto-Scan'],
+      ]);
+      expect(JSON.stringify(vorgaenge[2][1])).not.toContain('bild');
+    });
+
     it('entfernt ratingAvg, ratingCount und weinprofil (nur Cloud Functions, Tech-Check S29)', async () => {
       const { removeUndefinedFields } = jest.requireMock('./firestoreUtils');
       removeUndefinedFields.mockImplementation((obj) => obj);
@@ -363,6 +392,33 @@ describe('Recipe Firestore - Recipe Count', () => {
         { recipe_count: { __increment: -1 } }
       );
       expect(mockDeleteDoc).toHaveBeenCalledWith('recipes/recipe1');
+    });
+
+    it('nimmt beim Verwerfen eines Foto-Imports seine Fotos mit (Tech-Check S44)', async () => {
+      const geloescht = [];
+      mockWriteBatch.mockReturnValue({ delete: (ref) => geloescht.push(ref), commit: async () => {} });
+      mockGetDoc.mockResolvedValue({
+        exists: () => true,
+        data: () => ({ title: 'Foto-Scan', authorId: 'user1', isTemp: true, importSource: { type: 'photo', fotos: 2 } })
+      });
+
+      await deleteRecipe('job1');
+
+      expect(geloescht).toEqual(['importFotos/job1_0', 'importFotos/job1_1']);
+    });
+
+    it('ein Fehler beim Löschen der Fotos hält das Verwerfen nicht auf', async () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      mockWriteBatch.mockReturnValue({ delete: () => {}, commit: async () => { throw new Error('unavailable'); } });
+      mockGetDoc.mockResolvedValue({
+        exists: () => true,
+        data: () => ({ authorId: 'user1', isTemp: true, importSource: { type: 'photo', fotos: 1 } })
+      });
+
+      await deleteRecipe('job1');
+
+      expect(mockUpdateDoc).toHaveBeenCalledWith('users/user1', { recipe_count: { __increment: -1 } });
+      consoleSpy.mockRestore();
     });
 
     it('should not update recipe_count when recipe has no authorId', async () => {
@@ -855,17 +911,29 @@ describe('aktualisiereOffenenImport (Tech-Check F26)', () => {
   const { aktualisiereOffenenImport } = require('./recipeFirestore');
   let gespeichert;
   let geschrieben;
+  let geloescht;
 
   // Eine Transaktion, die das Dokument `gespeichert` liest (null = gibt es nicht)
   beforeEach(() => {
     geschrieben = [];
+    geloescht = [];
     jest.requireMock('./firestoreUtils').removeUndefinedFields.mockImplementation((obj) => obj);
     jest.requireMock('firebase/firestore').serverTimestamp.mockReturnValue('mock-timestamp');
     mockDoc.mockImplementation((db, collection, id) => ({ collection, id }));
     mockRunTransaction.mockImplementation(async (db, fn) => fn({
       get: async () => ({ exists: () => gespeichert !== null, data: () => gespeichert }),
       update: (ref, daten) => geschrieben.push({ ref, daten }),
+      delete: (ref) => geloescht.push(ref),
     }));
+  });
+
+  test('mit dem Ergebnis gehen die Fotos des Imports, bei Fortschritt und Fehler bleiben sie (Tech-Check S44)', async () => {
+    gespeichert = { isTemp: true, importStatus: 'processing', importSource: { type: 'photo', fotos: 2 } };
+    await aktualisiereOffenenImport('job1', { importProgress: 40 });
+    await aktualisiereOffenenImport('job1', { importStatus: 'error', importError: 'Zeitüberschreitung' });
+    expect(geloescht).toEqual([]);
+    await aktualisiereOffenenImport('job1', { title: 'Warmer Brie', isTemp: true }, { nurLaufend: false });
+    expect(geloescht).toEqual([{ collection: 'importFotos', id: 'job1_0' }, { collection: 'importFotos', id: 'job1_1' }]);
   });
 
   test('schreibt in einen laufenden Job, mit updatedAt wie updateRecipe', async () => {

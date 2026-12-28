@@ -51,7 +51,7 @@ const BASELINE = {
   'components/RecipeTimeline.js': 1,
   // Importquelle (Fotos des Imports)
   'components/UniversalImportModal.js': 1,
-  'contexts/RecipeImportQueueContext.js': 5,
+  'contexts/RecipeImportQueueContext.js': 2,
   // Kategoriebild-Dokumente
   'utils/categoryImages.js': 10,
   // Kategoriebild-Dokumente (ci.image) im Menü-Raster

@@ -1,12 +1,13 @@
 /**
- * Aufräumen beim Löschen eines Kontos: Kochtagebuch-Einträge (cookDates), Vorrat und
- * nicht öffentliche Rezepte des Mitglieds. Aufgerufen vom Löschzweig von
+ * Aufräumen beim Löschen eines Kontos: Kochtagebuch-Einträge (cookDates), Vorrat, Fotos
+ * unfertiger Importe und nicht öffentliche Rezepte des Mitglieds. Aufgerufen vom Löschzweig von
  * syncPublicProfile (handlers/admin.js), neben followCleanup.js. Die Logik hängt
  * nur an `db` und `bucket`, damit sie ohne Emulator testbar ist.
  *
  * Rezepte (Entscheidung 25.10.2026, Tech-Check S23): Gelöscht werden nur Rezepte,
- * die nicht öffentlich sind, also Entwürfe (`isPrivate`) und Rezepte, die nur in
- * einer privaten Liste liegen. Öffentliche Rezepte bleiben unverändert bestehen.
+ * die nicht öffentlich sind, also Entwürfe (`isPrivate`), unbestätigte Importe (`isTemp`)
+ * und Rezepte, die nur in einer privaten Liste liegen. Öffentliche Rezepte bleiben
+ * unverändert bestehen.
  * Mit einem Rezept gehen seine Bewertungen, seine Bilder im Storage und alle
  * cookDates darauf (auch von anderen). Nicht aufgeräumt werden Verweise anderer
  * Nutzer auf das Rezept (Menüs, Favoriten, Events, abgeleitete Versionen).
@@ -17,9 +18,9 @@ const BATCH_SIZE = 400;
 const isUid = (value) => typeof value === 'string' && value.length > 0 && value.length <= 128 &&
   !value.includes('/');
 
-/** Löscht alle Dokumente einer Sammlung mit `field == value`, in Batches. */
+/** Löscht alle Dokumente einer Sammlung mit `field == value`, in Batches. Lädt nur die Verweise, nicht den Inhalt. */
 const deleteWhere = async (db, collection, field, value) => {
-  const snap = await db.collection(collection).where(field, '==', value).get();
+  const snap = await db.collection(collection).where(field, '==', value).select().get();
   const refs = snap.docs.map((doc) => doc.ref);
   for (let i = 0; i < refs.length; i += BATCH_SIZE) {
     const batch = db.batch();
@@ -53,9 +54,23 @@ const deleteVorratOfUser = async (db, uid) => {
   await db.recursiveDelete(db.collection(`users/${uid}/einkaufslisten`));
 };
 
-/** Ob ein Rezept für alle Mitglieder sichtbar ist (Regeln wie isVisibleToUser in fuerDichEntdecktRotation.js). */
+/**
+ * Löscht die Fotos, die `uid` für noch unfertige Importe hochgeladen hat (shared/importFotos.js).
+ * @param {Object} db - Firestore
+ * @param {string} uid - Konto, das gelöscht wurde
+ * @return {Promise<number>} Anzahl gelöschter Fotos
+ */
+const deleteImportFotosOfUser = async (db, uid) => {
+  if (!isUid(uid)) return 0;
+  return deleteWhere(db, 'importFotos', 'userId', uid);
+};
+
+/**
+ * Ob ein Rezept für alle Mitglieder sichtbar ist (Regeln wie isVisibleToUser in fuerDichEntdecktRotation.js).
+ * Ein unbestätigter Import (isTemp) ist es nie, ihn sieht in der App nur, wer ihn gestartet hat.
+ */
 const isPublicRecipe = (recipe, groupsById) => {
-  if (recipe.isPrivate) return false;
+  if (recipe.isPrivate || recipe.isTemp) return false;
   if (!recipe.groupId || recipe.publishedToPublic || recipe.groupType === 'public') return true;
   return groupsById.get(recipe.groupId)?.type === 'public';
 };
@@ -113,4 +128,6 @@ const deleteNonPublicRecipesOfUser = async ({db, bucket}, uid) => {
   return {deleted: doomed.length, kept: recipes.length - doomed.length};
 };
 
-module.exports = {deleteCookDatesOfUser, deleteVorratOfUser, deleteNonPublicRecipesOfUser, isPublicRecipe};
+module.exports = {
+  deleteCookDatesOfUser, deleteVorratOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser, isPublicRecipe,
+};

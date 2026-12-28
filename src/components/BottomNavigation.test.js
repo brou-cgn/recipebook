@@ -373,13 +373,13 @@ describe('BottomNavigation – Übergang Leiste <-> Pille', () => {
     // Zur Küche: die Pille wird zur Leiste
     rerender(<BottomNavigation tabs={allTabs} activeKey="home" isVisible onSelect={() => {}} />);
     let fertig = false;
-    nachUebergang().then(() => { fertig = true; });
+    // Lange Frist: Hier zählt nur das gemeldete Ende, nicht der Notausgang nach einer Sekunde
+    nachUebergang(60000).then(() => { fertig = true; });
     await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 60); }); });
     expect(fertig).toBe(false);
 
     await beenden();
-    await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 60); }); });
-    expect(fertig).toBe(true);
+    await waitFor(() => expect(fertig).toBe(true));
   });
 
   test('am Ende bricht er die Animationen erst ab, wenn die Ebene schon unsichtbar ist (sonst blitzt sie)', async () => {

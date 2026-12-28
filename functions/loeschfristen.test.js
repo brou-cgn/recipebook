@@ -30,17 +30,21 @@ function fakeDb(vorhanden, {kaputt = []} = {}) {
     abfragen,
     collection: (name) => ({
       where: (feld, op, grenze) => ({
-        limit: (n) => ({
-          get: async () => {
-            abfragen.push({name, feld, op, grenze, n});
-            if (kaputt.includes(name)) throw new Error('Quota exceeded');
-            assert.equal(op, '<');
-            const docs = [...store.entries()]
-                .filter(([pfad, daten]) => pfad.startsWith(`${name}/`) && kleiner(daten[feld], grenze))
-                .slice(0, n)
-                .map(([pfad]) => ({ref: {path: pfad}}));
-            return {empty: docs.length === 0, size: docs.length, docs};
-          },
+        // Nur Verweise: Inhalte mitzuladen, wären bei importFotos bis zu 1 MB je Dokument
+        select: (...felder) => ({
+          limit: (n) => ({
+            get: async () => {
+              assert.deepEqual(felder, []);
+              abfragen.push({name, feld, op, grenze, n});
+              if (kaputt.includes(name)) throw new Error('Quota exceeded');
+              assert.equal(op, '<');
+              const docs = [...store.entries()]
+                  .filter(([pfad, daten]) => pfad.startsWith(`${name}/`) && kleiner(daten[feld], grenze))
+                  .slice(0, n)
+                  .map(([pfad]) => ({ref: {path: pfad}}));
+              return {empty: docs.length === 0, size: docs.length, docs};
+            },
+          }),
         }),
       }),
     }),
@@ -90,9 +94,11 @@ test('Dokumente mit eigener Frist gehen, sobald sie abgelaufen ist', async () =>
     'bringExports/alt': {expiresAt: JETZT.getTime() - 1},
     'importFehlschlaege/alt': {loeschenAb: Timestamp.fromMillis(JETZT.getTime() - 1)},
     'importFehlschlaege/frisch': {loeschenAb: Timestamp.fromMillis(JETZT.getTime() + 1000)},
+    'importFotos/alt_0': {loeschenAb: Timestamp.fromMillis(JETZT.getTime() - 1)},
+    'importFotos/frisch_0': {loeschenAb: Timestamp.fromMillis(JETZT.getTime() + 1000)},
   });
   await loescheAbgelaufenes({db, jetzt: JETZT});
-  assert.deepEqual([...db.store.keys()], ['imports/frisch', 'importFehlschlaege/frisch']);
+  assert.deepEqual([...db.store.keys()], ['imports/frisch', 'importFehlschlaege/frisch', 'importFotos/frisch_0']);
 });
 
 test('Löscht in Stapeln, bis nichts Abgelaufenes mehr da ist', async () => {

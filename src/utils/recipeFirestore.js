@@ -18,12 +18,14 @@ import {
   query,
   where,
   deleteField,
-  runTransaction
+  runTransaction,
+  writeBatch
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { removeUndefinedFields } from './firestoreUtils';
 import { deleteRecipeImage } from './storageUtils';
 import { istOffenerImport } from './importJobSchreiber';
+import { legeImportFotosAb, loescheImportFotos, verwerfeImportFotos } from './importFotosFirestore';
 import { merkeKategorieBilder } from './rezeptBilder';
 
 /**
@@ -185,13 +187,26 @@ export const subscribeToTempRecipes = (userId, callback) => {
   });
 };
 
+/** Import-Job und seine Fotos in einem Schreibvorgang: entweder beides oder nichts. */
+const legeImportMitFotosAn = async (rezept, authorId, fotos) => {
+  const rezeptRef = doc(collection(db, 'recipes'));
+  const stapel = writeBatch(db);
+  legeImportFotosAb(stapel, rezeptRef.id, authorId, fotos);
+  stapel.set(rezeptRef, rezept);
+  await stapel.commit();
+  return rezeptRef;
+};
+
 /**
  * Add a new recipe to Firestore
  * @param {Object} recipe - Recipe object
  * @param {string} authorId - ID of the user creating the recipe
+ * @param {Object} [optionen]
+ * @param {string[]} [optionen.importFotos] - Fotos eines Import-Jobs; sie werden im selben
+ *   Schreibvorgang neben dem Rezept abgelegt (importFotosFirestore.js)
  * @returns {Promise<Object>} Promise resolving to the created recipe with ID
  */
-export const addRecipe = async (recipe, authorId) => {
+export const addRecipe = async (recipe, authorId, { importFotos = [] } = {}) => {
   try {
     // ratingAvg/ratingCount, weinprofil und titelUebersetzung schreiben nur Cloud Functions
     // (Tech-Check S29, Mehrsprachigkeit); firestore.rules lehnt sie beim Anlegen ab. Exportierte
@@ -210,7 +225,9 @@ export const addRecipe = async (recipe, authorId) => {
     // Remove undefined fields before sending to Firestore
     const cleanedData = removeUndefinedFields(recipeData);
     
-    const docRef = await addDoc(collection(db, 'recipes'), cleanedData);
+    const docRef = importFotos.length > 0
+      ? await legeImportMitFotosAn(cleanedData, authorId, importFotos)
+      : await addDoc(collection(db, 'recipes'), cleanedData);
 
     // Increment recipe_count for the author
     if (authorId) {
@@ -282,6 +299,9 @@ export const geleerteFelderZumLoeschen = (vorher, updates) => Object.fromEntries
  * das inzwischen bestätigt wurde (Tech-Check F26): Ohne Prüfung setzte ein
  * später Erfolg isTemp zurück und überschrieb die geprüften Inhalte, ein später
  * Fehler hinterließ importStatus 'error' im fertigen Rezept.
+ *
+ * Mit dem Ergebnis (nurLaufend: false) gehen die abgelegten Fotos des Imports
+ * (importFotosFirestore.js), falls der Server sie nicht schon gelöscht hat.
  * @param {string} recipeId - ID des Import-Jobs (recipes/{id})
  * @param {Object} updates - Zu schreibende Felder, wie bei updateRecipe
  * @param {{nurLaufend?: boolean}} [optionen] - siehe istOffenerImport
@@ -293,8 +313,10 @@ export const aktualisiereOffenenImport = async (recipeId, updates, optionen) => 
   const daten = removeUndefinedFields({ ...updates, updatedAt: serverTimestamp() });
   return runTransaction(db, async (transaction) => {
     const snap = await transaction.get(recipeRef);
-    if (!istOffenerImport(snap.exists() ? snap.data() : null, optionen)) return false;
+    const job = snap.exists() ? snap.data() : null;
+    if (!istOffenerImport(job, optionen)) return false;
     transaction.update(recipeRef, daten);
+    if (optionen?.nurLaufend === false) loescheImportFotos(transaction, recipeId, job.importSource);
     return true;
   });
 };
@@ -364,6 +386,11 @@ export const deleteRecipe = async (recipeId) => {
         // Fallback for older recipes without images array
         await deleteRecipeImage(recipeData.image);
       }
+
+      // Verworfener Import: seine Fotos gehen mit. Bleiben sie liegen, löscht sie der Server nach 30 Tagen.
+      await verwerfeImportFotos(recipeId, recipeData.importSource).catch((fotoFehler) => {
+        console.error('Fehler beim Löschen der Import-Fotos:', fotoFehler);
+      });
 
       // Decrement recipe_count for the author
       if (recipeData.authorId) {

@@ -33,6 +33,13 @@ function loadFunctions({userData, tokenDoc = TOKEN_DOC, pinDoc = null, scanCount
         update: () => {},
       });
     },
+    batch: () => {
+      const vorgaenge = [];
+      return {
+        set: (ref, data) => vorgaenge.push({name: ref.name, id: ref.id, data}),
+        commit: async () => saved.push(...vorgaenge),
+      };
+    },
     collection: (name) => ({
       where: (_field, _op, value) => ({
         limit: () => ({
@@ -48,7 +55,9 @@ function loadFunctions({userData, tokenDoc = TOKEN_DOC, pinDoc = null, scanCount
         saved.push({name, data});
         return {id: 'r1'};
       },
-      doc: (id) => ({
+      doc: (id = 'neu1') => ({
+        name,
+        id,
         get: async () => ({exists: name === 'users', data: () => userData}),
         set: async (data) => saved.push({name, id, data}),
         collection: () => ({
@@ -83,6 +92,7 @@ function loadFunctions({userData, tokenDoc = TOKEN_DOC, pinDoc = null, scanCount
     if (isFirebaseAdminRequest(request, parent)) {
       const firestore = () => db;
       firestore.FieldValue = {serverTimestamp: () => ({}), increment: (n) => n};
+      firestore.Timestamp = {fromMillis: (ms) => ({ms})};
       return firebaseAdminModule(request, {
         initializeApp: () => {},
         firestore,
@@ -305,7 +315,26 @@ test('KI-Limit: scanRecipePhotoShortcut legt Job an, solange das Tageslimit nich
   const res = makeRes();
   await mod.scanRecipePhotoShortcut(makeReq({body: PHOTO_BODY}), res);
   assert.equal(res.statusCode, 200);
-  assert.equal(saved.length, 1);
+  assert.equal(saved.filter(({name}) => name === 'recipes').length, 1);
+});
+
+test('scanRecipePhotoShortcut: Fotos liegen einzeln neben dem Rezept, im Rezept steht nur ihre Zahl (S44)', async () => {
+  const {mod, saved} = loadFunctions({userData: {role: 'edit'}});
+  const res = makeRes();
+  const images = ['A', 'B'].map((zeichen) => 'data:image/jpeg;base64,' + zeichen.repeat(200));
+  await mod.scanRecipePhotoShortcut(makeReq({body: {images, language: 'en'}}), res);
+
+  assert.equal(res.statusCode, 200);
+  const rezept = saved.find(({name}) => name === 'recipes');
+  assert.equal(rezept.id, res.body.jobId);
+  assert.deepEqual(rezept.data.importSource, {type: 'photo', fotos: 2, language: 'en'});
+  assert.doesNotMatch(JSON.stringify(rezept.data), /base64/);
+  const fotos = saved.filter(({name}) => name === 'importFotos');
+  assert.deepEqual(fotos.map(({id}) => id), [`${rezept.id}_0`, `${rezept.id}_1`]);
+  fotos.forEach(({data}) => {
+    assert.equal(data.userId, 'u1');
+    assert.match(data.bild, /^data:image\/jpeg;base64,/);
+  });
 });
 
 test('KI-Limit: scanRecipePhotoShortcut -> 429 bei erreichtem Tageslimit, kein Job', async () => {

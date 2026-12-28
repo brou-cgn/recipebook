@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  deleteCookDatesOfUser, deleteVorratOfUser, deleteNonPublicRecipesOfUser, isPublicRecipe,
+  deleteCookDatesOfUser, deleteVorratOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser, isPublicRecipe,
 } = require('./accountCleanup');
 
 const makeDb = (seed) => {
@@ -12,14 +12,16 @@ const makeDb = (seed) => {
     batches,
     collection: (name) => ({
       path: name,
-      where: (field, op, value) => ({
-        get: async () => ({
-          docs: [...store.entries()]
-              .filter(([path, data]) => path.startsWith(`${name}/`) && !path.slice(name.length + 1).includes('/') &&
-                op === '==' && data[field] === value)
-              .map(([path, data]) => ({id: path.split('/').pop(), ref: {path}, data: () => data})),
-        }),
-      }),
+      where: (field, op, value) => {
+        const treffer = () => [...store.entries()]
+            .filter(([path, data]) => path.startsWith(`${name}/`) && !path.slice(name.length + 1).includes('/') &&
+              op === '==' && data[field] === value)
+            .map(([path, data]) => ({id: path.split('/').pop(), ref: {path}, data: () => data}));
+        return {
+          get: async () => ({docs: treffer()}),
+          select: () => ({get: async () => ({docs: treffer().map(({id, ref}) => ({id, ref, data: () => ({})}))})}),
+        };
+      },
     }),
     doc: (path) => ({
       get: async () => ({exists: store.has(path), data: () => store.get(path)}),
@@ -65,6 +67,17 @@ test('löscht nur Vorrat und Einkaufslisten des Mitglieds, ungültige UID lösch
   assert.deepEqual([...db.store.keys()], ['vorrat/ben', 'users/ben/einkaufslisten/menue_1']);
 });
 
+test('löscht nur die Importfotos des Mitglieds, ungültige UID löscht nichts', async () => {
+  const db = makeDb({
+    'importFotos/j1_0': {userId: 'anna', bild: 'data:'}, 'importFotos/j1_1': {userId: 'anna', bild: 'data:'},
+    'importFotos/j2_0': {userId: 'ben', bild: 'data:'},
+  });
+  assert.equal(await deleteImportFotosOfUser(db, ''), 0);
+  assert.equal(await deleteImportFotosOfUser(db, 'a/b'), 0);
+  assert.equal(await deleteImportFotosOfUser(db, 'anna'), 2);
+  assert.deepEqual([...db.store.keys()], ['importFotos/j2_0']);
+});
+
 test('große Mengen in Batches bis 400', async () => {
   const seed = {};
   for (let i = 0; i < 950; i++) seed[`cookDates/${i}`] = {userId: 'anna'};
@@ -105,10 +118,12 @@ const recipeSeed = () => ({
   'cookDates/c2': {userId: 'ben', recipeId: 'plain'},
 });
 
-test('isPublicRecipe: Entwurf und private Liste sind nicht öffentlich', () => {
+test('isPublicRecipe: Entwurf, unbestätigter Import und private Liste sind nicht öffentlich', () => {
   const groups = new Map([['g-public', {type: 'public'}], ['g-private', {type: 'private'}]]);
   assert.equal(isPublicRecipe({isPrivate: true}, groups), false);
   assert.equal(isPublicRecipe({isPrivate: true, groupId: 'g-public'}, groups), false);
+  assert.equal(isPublicRecipe({isTemp: true, importStatus: 'error'}, groups), false);
+  assert.equal(isPublicRecipe({isTemp: true, groupId: 'g-public'}, groups), false);
   assert.equal(isPublicRecipe({groupId: 'g-private'}, groups), false);
   assert.equal(isPublicRecipe({groupId: 'g-gone'}, groups), false);
   assert.equal(isPublicRecipe({groupId: 'g-private', publishedToPublic: true}, groups), true);
