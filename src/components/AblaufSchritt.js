@@ -1,9 +1,11 @@
+import AblaufMiseListe from './AblaufMiseListe';
 import RowIconButton from './RowIconButton';
 import TopfIcon from './icons/TopfIcon';
 import { schrittText } from '../utils/ablauf/planTexte';
 
 /**
- * Ein Schritt mit Uhrzeit, Dauer und Hinweisen; Aussehen in MenueAblauf.css.
+ * Ein Schritt mit Uhrzeit, Dauer und Hinweisen; unter der Mise en Place lässt sich aufklappen, was bereitstehen muss. Aussehen in
+ * MenueAblauf.css.
  * @param {object} props
  * @param {object} props.schritt - baueSchritte
  * @param {object} props.werkzeug - siehe planTexte.js
@@ -55,6 +57,7 @@ export default function AblaufSchritt({ schritt, werkzeug, haken = null, um = sc
         </RowIconButton>
       )}
       {zusatz && <div className="ablauf-schritt-zusatz">{zusatz}</div>}
+      {schritt.ereignis && <AblaufMiseListe klappbar ereignis={schritt.ereignis} werkzeug={werkzeug} />}
     </li>
   );
 }

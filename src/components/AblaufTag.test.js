@@ -288,13 +288,13 @@ describe('Ablauf als Kalender auf Tablet und Handy', () => {
     });
 
     it('was beide zusammen tun, nennt keine einzelne Person', async () => {
-      const [mise] = mitMise([], { vorher: null, gaenge: gaengeDesMenues(menu, recipes), personen: 2 });
+      const [mise] = mitMise([], { vorher: null, gaenge: gaengeDesMenues(menu, recipes), profile, personen: 2 });
       const menue = await mitPlan({ personen: 2, ereignisse: [mise] });
       stelleUhr(menue.ablauf.zeilen.find(({ art }) => art === 'ereignis').von + 1);
       await zeige(menue);
       const karte = within(jetztBereich().getByRole('group', { name: 'Mise en Place' }));
-      expect(karte.getByText('beide · vor dem Kochen')).toBeInTheDocument();
-      expect(karte.getByText(/^Zutaten und Geräte bereitstellen/)).toBeInTheDocument();
+      expect(karte.getByText('beide · nach allen Vorbereitungen')).toBeInTheDocument();
+      expect(karte.getByText(/^Zutaten, Vorbereitetes und Geräte bereitstellen/)).toBeInTheDocument();
       expect(karte.queryByText(/Person/)).not.toBeInTheDocument();
     });
 

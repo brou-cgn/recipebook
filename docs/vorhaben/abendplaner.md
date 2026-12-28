@@ -38,7 +38,8 @@ Paket D, PR 3: Dauer im Kalender am unteren Rand ziehen: PR #3958 gemergt;
 Paket E, Kalender auf dem Tablet quer: PR #3959 gemergt;
 Paket F, Mise en Place in jedem Ablauf: PR #3961 gemergt;
 Paket E, PR 2: derselbe Kalender auf dem iPhone und dem Tablet hochkant: PR #3962 gemergt;
-Paket G, Vorbereitung über mehrere Tage: Branch `claude/beautiful-goodall-p2p321`, noch kein PR).
+Paket G, Vorbereitung über mehrere Tage: PR #3963 gemergt;
+Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: Branch `claude/dreamy-fermat-bb4rbo`, noch kein PR).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -454,6 +455,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Paket 5: `functions/nutzungZaehler.js` (Zähler, Schema, Prüfung), `functions/handlers/nutzung.js` (Nachtlauf, Trigger)
 - Paket 7: `src/utils/ablauf/` (Einstieg `planeAblauf` in `planer.js`, für Änderungen am fertigen Plan `verschieben.js`), `src/utils/ablaufprofil/sicherheit.js`
 - Paket G: `src/utils/ablauf/vortag.js` (was auf die Tage davor kommt und was dort getan ist), `planeAbend.js` (so viel davon, wie aufgeht), `src/components/VorbereitungSheet.js`
+- Paket H: `src/utils/ablauf/vorbereitung.js` (was Vorbereitung ist und was zum Abend gehört), `miseListe.js` (was bereitstehen muss), `zutatImText.js` (welche Zutaten ein Rezepttext nennt), `src/components/AblaufMiseListe.js`
 - Paket C: `src/utils/ablauf/kochmodusZiel.js` (welches Rezept, welcher Schritt, wie viele Portionen), `src/hooks/useAblaufWeg.js` (hin und zurück, Zustand in `App.js`)
 
 ## Paket 4: Import reparieren (Tech-Check P41, P42)
@@ -978,7 +980,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Abhaken | Kästchen an jedem Schritt in „Als Nächstes“, „Erledigt“ auf der Karte, „Davor noch offen“, Fortschritt je Block; `ablaufHaken` am Menü mit Firestore-Regel, nicht im Freigabelink; Texte de/en/fr | PR #3949 gemergt 23.12.2026 (Merge 05ae19e), Deploy-Lauf 2312 erfolgreich |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
-| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten), Paket D (Plan selbst steuern, drei PRs, siehe unten), Paket E (Kalender auf Tablet und Handy, zwei PRs, siehe unten), Paket F (Mise en Place, ein PR, siehe unten), Paket G (Vorbereitung über mehrere Tage, siehe unten) | in Arbeit |
+| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten), Paket D (Plan selbst steuern, drei PRs, siehe unten), Paket E (Kalender auf Tablet und Handy, zwei PRs, siehe unten), Paket F (Mise en Place, ein PR, siehe unten), Paket G (Vorbereitung über mehrere Tage, ein PR, siehe unten), Paket H (Mise en Place nach allen Vorbereitungen, mit Liste, siehe unten) | in Arbeit |
 
 ### Umsetzungsnotiz PR 1 (22.12.2026)
 
@@ -1342,7 +1344,7 @@ neuer Löser, keine neue Abhängigkeit.
   nie verloren. 1.000 davon laufen in jedem Testlauf mit (`entspannenZufall.test.js`).
 - **Rechenzeit:** Das Menü vom 24.12. braucht in Node im Schnitt 0,56 Sekunden, höchstens 0,82 (bisher 0,1 bis 0,2). In Chromium 0,44 bis 0,59, sechsfach gebremst 2,7 bis 3,7. Ein echtes Handy ist
   nicht gemessen.
-- **Regelstand:** `regelStand` steht am Plan, ohne das Feld gilt 1. Ist er älter als die App, steht über dem Plan „Der Ablauf geht jetzt entspannter“ (seit Paket F „Neu: Zeit für die Mise en Place“) mit „Neu berechnen“. Der Plan
+- **Regelstand:** `regelStand` steht am Plan, ohne das Feld gilt 1. Ist er älter als die App, steht über dem Plan „Der Ablauf geht jetzt entspannter“ (seit Paket F „Neu: Zeit für die Mise en Place“, seit Paket H „Neu: Mise en Place nach allen Vorbereitungen“) mit „Neu berechnen“. Der Plan
   gilt weiter, auch im Kalender. Wer schon kocht oder nur mitliest, sieht die Meldung nicht. Wer Regeln ändert, die Pläne spürbar besser machen, erhöht `REGEL_STAND` und passt den
   Text an.
 
@@ -1622,11 +1624,11 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 | Thema | Umsetzung |
 |---|---|
 | Was sie ist | Eine Aufgabe wie die eigenen, die die App selbst anlegt (`automatisch`): ziehen, ändern, abhaken, löschen. Gelöscht bleibt sie weg, auch nach „Neu berechnen“; „+ Aufgabe“ schlägt sie wieder vor. |
-| Wo sie liegt | Direkt vor dem Kochbeginn. Zwei Stunden ohne Handarbeit trennen den Tag in Teile, und es zählt der mit der meisten: Sie gehört vor den Abend, nicht vor die Creme am Mittag. |
-| Vortag | Dort liegt sie nur, wenn am Tag des Essens in keinem Teil 15 Minuten Handarbeit bleiben. |
+| Wo sie liegt | **Abgelöst durch Paket H.** Direkt vor dem Kochbeginn. Zwei Stunden ohne Handarbeit trennen den Tag in Teile, und es zählt der mit der meisten: Sie gehört vor den Abend, nicht vor die Creme am Mittag. |
+| Vortag | **Abgelöst durch Paket H.** Dort liegt sie nur, wenn am Tag des Essens in keinem Teil 15 Minuten Handarbeit bleiben. |
 | Wunsch, keine Grenze | Ihretwegen scheitert kein Plan, und es ist nie zu spät. Ist kein Platz, fehlt sie, und der Plan sagt „Nicht eingeplant, weil kein Platz ist“. Der erste Handgriff lässt sich trotzdem frei ziehen. |
-| Dauer | Faustregel, nicht gemessen: eine halbe Minute je Zutat, auf 5 Minuten aufgerundet, 5 bis 30 Minuten, zu zweit die Hälfte. Wer sie ändert, behält seine. |
-| Text | „Zutaten und Geräte bereitstellen, abwiegen. Gekühltes bleibt im Kühlschrank.“ |
+| Dauer | Faustregel, nicht gemessen: eine halbe Minute je Zutat (seit Paket H nur, was bereitstehen muss), auf 5 Minuten aufgerundet, 5 bis 30 Minuten, zu zweit die Hälfte. Wer sie ändert, behält seine. |
+| Text | „Zutaten und Geräte bereitstellen, abwiegen. Gekühltes bleibt im Kühlschrank.“ (seit Paket H „Zutaten, Vorbereitetes und Geräte …“) |
 | Bestehende Pläne | bekommen sie mit „Neu berechnen“. Die App bietet es an, solange das Kochen nicht begonnen hat. |
 
 ### Stand Paket F
@@ -1653,10 +1655,10 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 
 ### Offen (Paket F)
 
-1. **Abnahme:** Stimmen Ort und Dauer am echten Menü? Gezählt werden alle Zutaten, auch wenn vieles schon am Vortag verarbeitet wird.
-2. **Was genau bereitsteht:** Im Schritt könnte die Zutatenliste je Gericht stehen, in den Mengen des Abends (`einkaufsliste.js`). Dort fiele auch der Fior di Latte auf (Offen, Paket A, Punkt 9).
+1. ~~Abnahme: Stimmen Ort und Dauer am echten Menü?~~ Der Ort stimmte nicht, siehe Paket H. Gezählt wird seitdem nur, was bereitstehen muss.
+2. ~~Was genau bereitsteht.~~ Erledigt mit Paket H.
 3. **Mehrere Kochtage:** Es gibt einen Schritt je Plan, auch wenn die Vorbereitung über mehrere Tage geht (Paket G). Wer am Vortag viel kocht, legt sich dort selbst eine an.
-4. **Ältere App-Stände** können neue Pläne nicht lesen, bis die Seite neu geladen ist (`PLAN_VERSION` 9, seit Paket G 10).
+4. **Ältere App-Stände** können neue Pläne nicht lesen, bis die Seite neu geladen ist (`PLAN_VERSION` 9, seit Paket G 10, seit Paket H 11).
 
 ## Nach Heiligabend, Paket G: Vorbereitung über mehrere Tage (gehört zu Paket 10, PR 6)
 
@@ -1692,7 +1694,7 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket G | Fenster „Vorbereitung“ mit Zahl der Tage, Handarbeit je Tag vor dem Rechnen und Haken je Rezept (`VorbereitungSheet.js` statt `VortagSheet.js`), Verteilung in `vortag.js`, so viel davon, wie aufgeht, in `planeAbend.js`, zwei neue Fristen in Modell und Prüfer, beide Kalender mit bis zu drei Tagen davor, `vorbereitung` und `wenigerVorher` am Plan (`PLAN_VERSION` 10, Firestore-Regel); Texte de/en/fr | Branch `claude/beautiful-goodall-p2p321`, noch kein PR |
+| Paket G | Fenster „Vorbereitung“ mit Zahl der Tage, Handarbeit je Tag vor dem Rechnen und Haken je Rezept (`VorbereitungSheet.js` statt `VortagSheet.js`), Verteilung in `vortag.js`, so viel davon, wie aufgeht, in `planeAbend.js`, zwei neue Fristen in Modell und Prüfer, beide Kalender mit bis zu drei Tagen davor, `vorbereitung` und `wenigerVorher` am Plan (`PLAN_VERSION` 10, Firestore-Regel); Texte de/en/fr | PR #3963 gemergt 27.12.2026 (Merge 63ae3b8), Deploy-Lauf 2326 erfolgreich |
 
 ### Umsetzungsnotiz Paket G (27.12.2026)
 
@@ -1728,3 +1730,63 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 4. **Mise en Place** steht nur am Tag des Essens (Offen, Paket F, Punkt 3).
 5. **Einkaufen bis** (Paket 10, PR 5) muss sich nach dem ersten Vorbereitungstag richten.
 6. **Vorschlag, wie viele Tage sich lohnen,** gibt es nicht. Das Fenster zeigt die Handarbeit je Tag, bevor gerechnet wird.
+
+## Nach Heiligabend, Paket H: Mise en Place nach allen Vorbereitungen, mit Liste (gehört zu Paket 10, PR 6)
+
+**Ziel:** Die Mise en Place ist der letzte Punkt vor dem Abend und sagt, was dafür bereitstehen muss.
+
+**Anlass:** Auftrag des Eigentümers vom 27.12.2026: „Es gibt jetzt einen Punkt Mise en Place in der Ablaufplanung. Diese soll aber der letzte Punkt vor dem Abend sein, also nach ALLEN Vorbereitungen. Sie soll
+auch auflisten, welche Zutaten und Teilerzeugnisse bereitgestellt werden müssen.“ Seit Paket F lag sie vor dem ersten Handgriff.
+
+**Grenzen:** Keine Änderung an Functions, Firestore-Regeln oder Ablaufprofilen. `PLAN_VERSION` steigt auf 11, `REGEL_STAND` auf 4. Einkaufsliste und „Meine Mise en Place“ (private Listen) haben damit
+nichts zu tun.
+
+### Entschieden (Paket H)
+
+| Thema | Entscheidung |
+|---|---|
+| Lage (27.12.2026, Eigentümer, Auftrag oben) | Nach allen Vorbereitungen, als Letztes vor dem Abend. |
+| Liste (27.12.2026, Eigentümer, Auftrag oben) | Zutaten und Teilerzeugnisse, die bereitstehen müssen. |
+
+Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
+
+| Thema | Umsetzung |
+|---|---|
+| Was Vorbereitung ist | Jeder Schritt, dessen Ergebnis laut Wartestufe bis zum Abend stehen darf (`kuehl`, `vortag`, `haltbar`), und alles, was davor nötig ist, auch über verlinkte Rezepte. Das Andünsten für die fertige Suppe gehört also dazu, das Erwärmen nicht. |
+| Der Abend | beginnt mit dem ersten Schritt danach. Folgt auf ihn zwei Stunden lang nichts, zählt erst der nächste: Der Braten am Nachmittag im Ofen ist noch nicht der Abend. |
+| Was allein läuft | darf während ihr noch laufen (Rotkohl köchelt, Creme steht kalt). Begonnen hat es dann schon. |
+| Vortag | Sie liegt immer am Tag des Essens, auch wenn fast alles vorher getan ist. Ziehen lässt sie sich weiter dorthin. |
+| Zu wenig Zeit | Die Vorbereitung rückt dafür bis zu einer Stunde nach vorn. Reicht das nicht, darf der Abend während ihr beginnen, dann etwas von der Vorbereitung danach kommen. Ganz ohne Platz fehlt sie, wie bisher. Kein Plan scheitert daran. |
+| Teilerzeugnisse | heißen nach dem Schritt, der sie fertig gemacht hat („Feldsalat putzen, Orangen filetieren“, bei mehreren Schritten „Fertig bis ‚Pürieren‘“), mit „vorbereitet“ oder „vorbereitet, im Kühlschrank“. Was noch auf dem Herd oder im Ofen ist, steht nicht da. |
+| Zutaten | nur die für Schritte, die noch kommen, in den Mengen des Abends. Ist ein Teil schon verarbeitet, steht „(Rest)“ ohne Menge. Was sich keinem Schritt zuordnen lässt, steht eigens da, damit nichts still fehlt. |
+| Dauer | wie bisher eine halbe Minute je Eintrag, aber nur noch für das, was in der Liste steht. |
+| Wo sie steht | Ist die Mise en Place dran, offen auf der Karte und im Bereich „Jetzt“; in der Liste der Schritte und im Fenster des Kalenders zum Aufklappen. |
+| Rezept nicht geteilt | Wer eines nicht lesen darf, sieht das Vorbereitete und einen Satz, warum die Zutaten fehlen. |
+| Bestehende Pläne | bekommen Lage und Liste mit „Neu berechnen“. Die App bietet es nur an, wenn die Mise en Place nicht gelöscht ist. |
+
+### Stand Paket H
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket H | `vorbereitung.js`, neue Lage in `bezug.js` und `verschieben.js`, Liste (`miseListe.js`, `zutatImText.js`, `AblaufMiseListe.js`), je Abschnitt `nach`, `rezepte`, `vorarbeit`, `schneiden` am Plan; Texte de/en/fr | Branch `claude/dreamy-fermat-bb4rbo`, noch kein PR |
+
+### Umsetzungsnotiz Paket H (27.12.2026)
+
+- **Lage:** `kochbeginn` in `bezug.js` fragt `vorbereitung.js` statt der Uhr. Die Aufgabe bleibt ein Wunsch und kommt als Letzte in den Plan; damit sie nach der Vorbereitung liegt, sagt `aendern.js` der Suche, was vor
+  ihr fertig sein soll (`nachVorbereitung`, `zuerst` in `suche.js`). Dasselbe gilt, wenn sie jemand selbst anlegt (`aufgabe.js`) oder sie mitwandert (`mitziehen.js`).
+- **Liste:** `bereitZurMise` rechnet bei jeder Anzeige aus dem Plan und den Rezepten. Zieht jemand einen Schritt oder die Mise en Place, stimmt sie weiter; am Plan steht sie nicht, auch keine Zutat.
+- **Zutat zu Schritt:** Das Ablaufprofil kennt keine Zutaten. `zutatImText.js` vergleicht deshalb Wörter: Mehl meint „200 g Weizenmehl“, „salzen“ meint Salz, „die restliche Butter“ den Rest. Kein Modell, kein
+  Wörterbuch, also nicht immer richtig. Im Zweifel steht etwas zu viel da, und unter der Liste steht, woher sie kommt.
+- **Gemessen** an 260 Zufallsmenüs, 141 davon gehen auf, in allen liegt sie im Plan: in 138 nach allen Vorbereitungen, in 3 ist es dafür zu eng. In keinem beginnt der Abend während ihr. Der Tag fängt in 113 gleich
+  früh an, in 26 bis zu 30 Minuten früher, in 2 noch früher. Der Prüfer beanstandet keinen. Rechenzeit für alle zusammen 3,8 statt 2,7 Sekunden ohne sie.
+- **Vereinfacht:** `fielAus` in `eigenes.js` ist weg. Beim Neuberechnen von vorn kommt die Mise en Place noch einmal, außer jemand hatte sie auf einen Tag davor gezogen.
+- **Geprüft:** `vorbereitung.test.js`, `miseListe.test.js`, `zutatImText.test.js`, `miseZufall.test.js`, dazu `mise.test.js` und die Ansichten. Bilder auf Rechner, Handy (auch
+  dunkel) und Tablet, neu `menue-ablauf-mise-liste` und `menue-ablauf-tag-mise-blatt`; das Wildmenü der Bildschirme hat dafür Zutaten und Rezepttexte bekommen.
+
+### Offen (Paket H)
+
+1. **Abnahme am echten Menü:** Die Zuordnung der Zutaten ist mit erfundenen Rezepttexten geprüft, nicht mit den echten.
+2. **Genauer ginge es** mit Angaben im Ablaufprofil: je Abschnitt die Zutaten und der Name dessen, was dabei entsteht („Würzbutter“ statt „Würzbutter schmelzen“). Das hieße neues Schema, neuer Prompt und eine neue
+   Schätzung aller Profile. Erst auf Wort des Eigentümers.
+3. **Sprache:** Die Zutaten stehen in der Sprache des Rezepts, auch wenn die App englisch oder französisch ist.
+4. **Geräte** (Pfanne, Bräter, Bretter) nennt die Liste nicht.
