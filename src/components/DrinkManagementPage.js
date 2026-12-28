@@ -1216,13 +1216,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
               setShowWeinAnalyse(true);
               return;
             }
-            if (formRef.current) {
-              if (typeof formRef.current.requestSubmit === 'function') {
-                formRef.current.requestSubmit();
-              } else {
-                handleSave(e);
-              }
-            }
+            formRef.current?.requestSubmit();
           }}
           onMouseDown={() => setFabPressed(true)}
           onMouseUp={() => setFabPressed(false)}

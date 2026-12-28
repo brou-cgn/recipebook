@@ -1111,22 +1111,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
   const handleFabClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const createSyntheticEvent = () => ({
-      preventDefault: () => {},
-      target: formRef.current,
-    });
-    if (formRef.current) {
-      try {
-        if (typeof formRef.current.requestSubmit === 'function') {
-          formRef.current.requestSubmit();
-        } else {
-          handleSubmit(createSyntheticEvent());
-        }
-      } catch (error) {
-        console.error('Error submitting form:', error);
-        handleSubmit(createSyntheticEvent());
-      }
-    }
+    formRef.current?.requestSubmit();
   };
 
   const handleFabMouseDown = () => setFabPressed(true);

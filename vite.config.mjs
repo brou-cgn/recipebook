@@ -99,9 +99,9 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'build',
-      // Ältere iPhones mitnehmen: Vites Standard setzt Safari 16 voraus,
-      // CRA übersetzte für ">0.2%, not dead".
-      target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'],
+      // Unterstützte Browser (Tech-Check B6, Entscheidung vom 28.12.2026). Neuere Funktionen und CSS-Angaben
+      // meldet src/browserBasisPolicy.test.js, für Menschen steht die Liste im README („Browser Support“).
+      target: ['ios16.4', 'safari16.4', 'chrome111', 'edge111', 'firefox121'],
       // Keine Sourcemaps im Deploy: sonst ist der Quellcode öffentlich abrufbar (Tech-Check M5).
       sourcemap: false,
     },

@@ -714,15 +714,6 @@
   }
 }
 
-/* Safari vor 16.2 mischt keine Farben, die Blöcke wären durchsichtig: dort weiß mit farbigem Rand */
-@supports not (color: color-mix(in srgb, currentColor, currentColor)) {
-  .ablauf-termin:not(.ablauf-termin--ereignis),
-  .ablauf-termin--ereignis.ablauf-termin--daneben {
-    border: 1px solid var(--farbe, var(--color-ablauf-ereignis));
-    background: var(--color-surface-card);
-  }
-}
-
 /* Tablet und Desktop */
 @media (min-width: 769px) {
   .menue-ablauf-ansicht {

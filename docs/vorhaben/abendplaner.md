@@ -42,7 +42,7 @@ Paket G, Vorbereitung über mehrere Tage: PR #3963 gemergt;
 Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: PR #3967 gemergt;
 Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 gemergt;
 Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: PR #3969 gemergt;
-Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: Branch claude/wonderful-lamport-ucq5fg, noch kein PR).
+Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: PR #3983 gemergt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -985,7 +985,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Kalender, PR 2 | Kalenderansicht zum Ziehen, eigene Ereignisse, Rückgängig, Speichern am Menü (`fest`, `ereignisse`, `wer`; `PLAN_VERSION` 3), Texte de/en/fr; ein Satz statt eines Hinweises je Gericht mit großer Menge | PR #3946 gemergt 22.12.2026 (Merge 7c67bbb), Deploy-Lauf 2309 erfolgreich |
 | Vortag | Auswahl „Am Vortag vorbereiten“ je Rezept, Vortag im Kalender, „Vortag erledigt?“ am Tag des Essens; der Planer lässt stehen, was schon getan ist (`vortag.js`, Eingabefeld `getan`), `vortag` am Menü (`PLAN_VERSION` 4), Texte de/en/fr | PR #3947 gemergt 22.12.2026 (Merge f5f6248), Deploy-Lauf 2310 erfolgreich |
 | Abhaken | Kästchen an jedem Schritt in „Als Nächstes“, „Erledigt“ auf der Karte, „Davor noch offen“, Fortschritt je Block; `ablaufHaken` am Menü mit Firestore-Regel, nicht im Freigabelink; Texte de/en/fr | PR #3949 gemergt 23.12.2026 (Merge 05ae19e), Deploy-Lauf 2312 erfolgreich |
-| Kopfleiste | „Ablauf planen“/„Ablauf ansehen“ und „Uhrzeiten festlegen“ stehen als Symbol-Knöpfe in der Kopfleiste des Menüs, mit den einrichtbaren Icons `menueAblauf` und `menueUhrzeiten` (`MenueKopfKnopf.js`) | Branch claude/wonderful-lamport-ucq5fg, noch kein PR (Stand 28.12.2026) |
+| Kopfleiste | „Ablauf planen“/„Ablauf ansehen“ und „Uhrzeiten festlegen“ stehen als Symbol-Knöpfe in der Kopfleiste des Menüs, mit den einrichtbaren Icons `menueAblauf` und `menueUhrzeiten` (`MenueKopfKnopf.js`) | PR #3983 gemergt 28.12.2026 (Merge ba877d6), Deploy-Lauf 2347 erfolgreich |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten), Paket D (Plan selbst steuern, drei PRs, siehe unten), Paket E (Kalender auf Tablet und Handy, zwei PRs, siehe unten), Paket F (Mise en Place, ein PR, siehe unten), Paket G (Vorbereitung über mehrere Tage, ein PR, siehe unten), Paket H (Mise en Place nach allen Vorbereitungen, mit Liste, siehe unten) | in Arbeit |
@@ -1633,6 +1633,8 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
 - **Regel:** Welche Uhrzeit an einem Schritt steht, sagt `um` aus `baueSchritte`; `von` ist, ab wann jemand die Hände braucht. Ein Test in `planAnsicht.test.js` vergleicht beide Ansichten am Wildmenü, allein und zu zweit.
 - **Geprüft:** `planAnsicht.test.js`, `kalenderTexte.test.js`, `AblaufTag.test.js`; dazu alt gegen neu an 1.158 Zufallsplänen (25.383 Schritte): dieselben Blöcke und Kennungen für die Haken,
   jede Uhrzeit und jeder Name wie im Kalender. Bilder vorher und nachher auf Rechner, iPhone (auch dunkel) und Tablet quer und hochkant. Echte Geräte und ein echtes Menü sind nicht geprüft.
+
+**Nachtrag 28.12.2026 (Tech-Check B6):** Den Rückfall für Safari vor 16.2, das keine Farben mischt (weiße Blöcke mit farbigem Rand), gibt es nicht mehr. Die App setzt iOS 16.4 voraus.
 
 ### Offen (Paket E)
 
