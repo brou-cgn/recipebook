@@ -348,6 +348,8 @@ function setzeEin(antwort, rezept, abschnitte, gefragt) {
     const galtAlsSchneiden = vorher.schneiden === true && !herausgeloest.has(vorher.id);
     const abschnitt = {
       ...ohneStufe,
+      // Geteilt liegt danach womöglich etwas anderes da
+      ...(herausgeloest.has(vorher.id) ? {ergebnis: undefined} : {}),
       ...(behaeltStufe ? {stufe, heissWeiter} : {art, heissServiert}),
       kurz: herausgeloest.has(vorher.id) && istKurztext(neuerName) ? neuerName : vorher.kurz,
       haende,

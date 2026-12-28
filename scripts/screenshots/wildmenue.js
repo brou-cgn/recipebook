@@ -9,6 +9,8 @@ const { ablaufInputHash, SCHEMA_VERSION } = require('../../functions/shared/abla
 const TAG_MS = 86400000;
 const tagJJJJMMTT = (datum) => datum.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
+/** Namen zu den Schritten, wie sie die KI nennt (functions/shared/ablaufNamen.js); wo keiner steht, zeigt die Mise en Place, was der Kurztext hergibt */
+const heisst = (de) => ({ ergebnis: { de, en: de, fr: de } });
 /** Kurzschreibweise: [Text, Minuten, wo, nach, höchste Wartezeit, Wartestufe, mehr]; wo: hand, hand+herd, herd, kalt, ofen200, ofenaus */
 function profil(zeilen) {
   return zeilen.map(([de, minuten, wo, nach, wartetHoechstens, stufe, mehr = {}], i) => {
@@ -32,12 +34,12 @@ const GERICHTE = [
     ['Schalotten und Knoblauch hacken', 8, 'hand', [], 120, 'kuehl', schneiden],
     ['Andünsten, Maronen dazu, ablöschen', 7, 'hand+herd', [1], 0, 'sofort'],
     ['Mit Brühe aufkochen', 10, 'herd', [2], 30, 'kurz'],
-    ['Pürieren, Sahne und Trüffelbutter', 8, 'hand', [3], 180, 'vortag'],
+    ['Pürieren, Sahne und Trüffelbutter', 8, 'hand', [3], 180, 'vortag', heisst('Maronencremesuppe')],
     ['Erwärmen und anrichten', 6, 'hand+herd', [4], 2, 'sofort'],
   ]) },
   { id: 'wild-reh', hue: 8, title: 'Rehrücken nach Alfred Biolek', speisekategorie: ['Hauptgericht'], profil: profil([
     ['Enthäuten und in die Marinade legen', 25, 'hand', [], 1440, 'vortag', rohesFleisch],
-    ['Marinieren, mindestens über Nacht', 720, 'kalt', [1], 720, 'vortag', rohesFleisch],
+    ['Marinieren, mindestens über Nacht', 720, 'kalt', [1], 720, 'vortag', { ...rohesFleisch, ...heisst('Marinierter Rehrücken') }],
     ['Speck ausbraten, Reh würzen', 15, 'hand+herd', [2], 5, 'kurz'],
     ['Reh braten, ab und zu begießen', 38, 'ofen200', [3], 0, 'sofort', ab_und_zu],
     ['Reh im ausgeschalteten Ofen ruhen lassen', 14, 'ofenaus', [4], 3, 'sofort'],
@@ -49,20 +51,20 @@ const GERICHTE = [
     ['Kartoffeln backen', 25, 'ofen200', [1, 2], 0, 'sofort'],
     ['Butter nachstreichen', 3, 'hand', [3], 0, 'sofort'],
     ['Kartoffeln fertig backen', 28, 'ofen200', [4], 5, 'sofort'],
-    ['Schnittlauch und Zitrone', 5, 'hand', [], 180, 'kuehl', schneiden],
+    ['Schnittlauch und Zitrone', 5, 'hand', [], 180, 'kuehl', { ...schneiden, ...heisst('Schnittlauchröllchen und Zitronenabrieb') }],
     ['Anrichten', 2, 'hand', [5, 6], 1, 'sofort'],
   ]) },
   { id: 'wild-rotkohl', hue: 330, title: 'Kirsch-Rotkohl mit Vanille', speisekategorie: ['Beilage'], profil: profil([
-    ['Rotkohl hobeln, Zwiebel würfeln', 15, 'hand', [], 60, 'kuehl', schneiden],
+    ['Rotkohl hobeln, Zwiebel würfeln', 15, 'hand', [], 60, 'kuehl', { ...schneiden, ...heisst('Rotkohl und Zwiebelwürfel') }],
     ['Karamellisieren und ansetzen', 12, 'hand+herd', [1], 0, 'sofort'],
-    ['Köcheln', 60, 'herd', [2], 1440, 'vortag', { ...ab_und_zu, vorab: true }],
+    ['Köcheln', 60, 'herd', [2], 1440, 'vortag', { ...ab_und_zu, vorab: true, ...heisst('Kirsch-Rotkohl') }],
     ['Erhitzen und abschmecken', 5, 'hand+herd', [3], 20, 'kurz'],
   ]) },
   { id: 'wild-creme', hue: 40, title: 'Crème Brûlée', speisekategorie: ['Dessert'], profil: profil([
     ['Vanillesahne kochen, Eigelb einrühren', 15, 'hand+herd', [], 15, 'kurz'],
     ['Förmchen ins Wasserbad', 8, 'hand', [1], 5, 'sofort'],
     ['Im Ofen stocken lassen', 45, 'ofen150', [2], 30, 'kuehl'],
-    ['Kalt stellen, mindestens 4 Stunden', 240, 'kalt', [3], 1200, 'kuehl', { vorab: true }],
+    ['Kalt stellen, mindestens 4 Stunden', 240, 'kalt', [3], 1200, 'kuehl', { vorab: true, ...heisst('Crème Brûlée') }],
     ['Zuckern und abflämmen', 10, 'hand', [4], 5, 'sofort'],
   ]) },
   { id: 'wild-salat', hue: 110, title: 'Feldsalat mit Orangen', speisekategorie: ['Vorspeise'], profil: profil([

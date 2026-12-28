@@ -20,6 +20,7 @@ import {
   minutenAmEssenstag,
   nachAelterenRegeln,
   ohneProfil,
+  ohneTitel,
   profilHash,
   rechenTageMit,
   rezepteUnvollstaendig,
@@ -203,6 +204,34 @@ describe('Plan aus dem Menü', () => {
     expect(lesbarerPlan(plan)).toBe(plan);
   });
 
+  it('trägt, wie heißt, was nach einem Schritt daliegt; wo darin der Titel steht, nur einen Platzhalter', () => {
+    const namen = (de) => ({ de, en: `${de} (en)`, fr: `${de} (fr)` });
+    const benannt = new Map([...profile, ['suppe', {
+      ...profile.get('suppe'), abschnitte: profile.get('suppe').abschnitte.map((x) => ({ ...x, ...({ s1: { ergebnis: namen('Schalottenwürfel') }, s5: { ergebnis: namen(suppe.title) } })[x.id] })),
+    }]]);
+    const { abschnitte } = baue({ profile: benannt }).rezepte.suppe;
+    expect(abschnitte.s1.ergebnis).toEqual(namen('Schalottenwürfel'));
+    expect(abschnitte.s5.ergebnis).toEqual({ de: '{gericht}', en: '{gericht}', fr: '{gericht}' });
+    expect(abschnitte.s2).not.toHaveProperty('ergebnis');
+    expect(JSON.stringify(baue({ profile: benannt }))).not.toContain(suppe.title);
+    // Auch der eines verlinkten Rezepts, das selbst nicht auf dem Menü steht
+    const fond = { id: 'fond', title: 'Wildfond', portionen: 4 };
+    const mitFond = new Map([...profile, ['fond', { teil: 'ki', abschnitte: [{ ...ab('f1', 'Auskochen', 60, 'herd', [], 600), ergebnis: namen('Wildfond') }] }],
+      ['suppe', { ...profile.get('suppe'), abschnitte: profile.get('suppe').abschnitte.map((x, i) => (i === 0 ? { ...x, rezepte: ['fond'] } : x)) }]]);
+    const verlinkt = [{ id: 'fond', rezept: fond, portionen: 4 }];
+    const mitVerlinktem = bauePlanEingabe({ gaenge, verlinkt, profile: mitFond, personen: 1 });
+    expect(baue({ ergebnis: planeAbend(mitVerlinktem), eingabe: mitVerlinktem, verlinkt, profile: mitFond }).rezepte.fond.abschnitte.f1.ergebnis.de).toBe('{gericht}');
+
+    const ohne = (de, titel) => ohneTitel(namen(de), titel).de;
+    expect(ohne('Geschmortes Gulasch', 'Gulasch')).toBe('Geschmortes {gericht}');
+    expect(ohne('Rumkuchenteig', ' Rumkuchen ')).toBe('{gericht}teig');
+    expect(ohne('Hot-Honey-Ranch-Dressing', 'Hot Honey Ranch')).toBe('{gericht}-Dressing');
+    expect(ohne('Weihnachtsbutter', 'Butter')).toBe('Weihnachtsbutter');
+    expect(ohne('Suppensud', 'Rote Bete-Schaumsuppe (mit Tatar)')).toBe('Suppensud');
+    expect(ohne('Suppensud', undefined)).toBe('Suppensud');
+    expect(ohneTitel(namen('Geschmortes Gulasch'), 'Gulasch').en).toBe('Geschmortes Gulasch (en)');
+  });
+
   it('gilt immer als neuer als der bisherige, auch wenn dessen Gerät eine vorgehende Uhr hatte', () => {
     expect(baue({ vorher: { berechnetAm: jetzt.getTime() + 60000, rechenTage: { '2026-12-22': 2 } } }))
       .toMatchObject({ berechnetAm: jetzt.getTime() + 60001, rechenTage: { '2026-12-22': 3 } });
@@ -231,8 +260,8 @@ describe('Plan aus dem Menü', () => {
     expect([[], [{ id: 'x1' }], [mise]].map((ereignisse) => nachAelterenRegeln({ ...plan, regelStand: 3, ereignisse }))).toEqual([false, false, true]);
   });
 
-  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2), vor dem Vortag (3), vor dem Regelstand (4), vor den Rezeptschritten (5), vor eigenen Dauern (6), vor mehreren Vortagen (9) und vor der Liste zur Mise en Place (10) zeigt die App weiter', () => {
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((version) => {
+  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2), vor dem Vortag (3), vor dem Regelstand (4), vor den Rezeptschritten (5), vor eigenen Dauern (6), vor mehreren Vortagen (9), vor der Liste zur Mise en Place (10) und vor den Namen darin (11) zeigt die App weiter', () => {
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach((version) => {
       const alt = { ...baue(), version };
       expect(lesbarerPlan(alt)).toBe(alt);
     });

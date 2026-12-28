@@ -798,6 +798,16 @@ function gruppenMitCode({empfindlich, rezepte}, rezept) {
 }
 
 /**
+ * Name dessen, was nach dem Abschnitt daliegt (ablaufNamen.js): in jeder Sprache ein kurzer, lesbarer Text.
+ * @param {*} wert
+ * @return {boolean}
+ */
+const istErgebnis = (wert) => SPRACHEN.every((sprache) => {
+  const text = wert?.[sprache];
+  return typeof text === 'string' && text.trim() !== '' && text.length <= KURZ_MAX && !UNLESBAR.test(text);
+});
+
+/**
  * Kurztext auf höchstens KURZ_MAX Zeichen, gekürzt an einer Wortgrenze und mit „…“ am Ende.
  * @param {string} text
  * @return {string} leer, wenn es keine Wortgrenze gibt
@@ -916,6 +926,8 @@ function pruefeAbschnitt(roh, anzahlSchritte, rezeptNach, gespeichert) {
       ...(mitSchneiden ? {schneiden: roh.haende && roh.schneiden} : {}),
       // Nachgetragen (ablaufErgaenzen.js) und noch von niemandem bestätigt; `geteiltAus`: aus welchem Abschnitt herausgelöst.
       ...(gespeichert && roh.neu === true ? {neu: true} : {}),
+      // Kommt nach der Schätzung dazu. Ältere Abschnitte haben keinen, und ein beschädigter soll nicht den ganzen Ablauf kosten.
+      ...(gespeichert && istErgebnis(roh.ergebnis) ? {ergebnis: roh.ergebnis} : {}),
       ...(gespeichert && roh.neu === true && typeof roh.geteiltAus === 'string' ? {geteiltAus: roh.geteiltAus} : {}),
     },
   };
@@ -1406,6 +1418,7 @@ module.exports = {
   VORAB_STUFEN,
   betreuungMitCode,
   enumSchema,
+  istErgebnis,
   geraetErstZumGaren,
   gruppenMitCode,
   rezeptDaten,

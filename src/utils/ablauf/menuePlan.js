@@ -9,6 +9,7 @@
  *
  * Hier wird nur gerechnet; gespeichert wird mit saveMenuAblauf (src/utils/menuFirestore.js).
  */
+import { TITEL_PLATZHALTER } from '../ablaufprofil/anzeige';
 import { ablaufHashEingabe, portionenBasis } from '../ablaufprofil/hash';
 import { extractQuantityFromPrefix } from '../nutritionUtils';
 import { berlinTag, verschiebeTag } from '../nutzungTage';
@@ -30,11 +31,12 @@ import { schrittImRezept, vorbereitungVon } from './vorbereitung';
  * `kochbeginn` sein, dort steht die Mise en Place (mise.js). Version 10: `vorbereitung` statt `vortag` (eigenes.js) und `wenigerVorher`;
  * eine ältere App läse daraus, dass nichts auf einen Tag vor dem Essen soll. Version 11: je Abschnitt `nach`, `rezepte`, `vorarbeit` und
  * `schneiden`. Daraus ergibt sich, wo die Mise en Place liegt (vorbereitung.js) und was dafür bereitstehen muss (miseListe.js); in einem
- * älteren Plan, auch in einem, den aenderePlan übernommen hat, fehlen sie.
+ * älteren Plan, auch in einem, den aenderePlan übernommen hat, fehlen sie. Version 12: je Abschnitt `ergebnis`, wie heißt, was danach
+ * bereitsteht (functions/shared/ablaufNamen.js). Es fehlt auch, solange der Ablauf des Rezepts noch keine Namen hat.
  */
-export const PLAN_VERSION = 11;
+export const PLAN_VERSION = 12;
 /** Diese Aufbauten zeigt die App an; ein Plan mit anderer Version wird neu gerechnet. */
-const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, PLAN_VERSION];
+const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, PLAN_VERSION];
 /** Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung. */
 const HASH_KENNUNG = 'menueablauf-v1';
 /** Der Nachtlauf zählt sieben Tage zurück (functions/nutzungZaehler.js); älter braucht `rechenTage` nichts. */
@@ -179,7 +181,7 @@ export function bauePlanEingabe({ gaenge, verlinkt, profile, personen = 1 }) {
   };
 }
 
-// Feste Reihenfolge der Felder: Firestore gibt sie nicht immer in derselben zurück.
+// Feste Reihenfolge der Felder: Firestore gibt sie nicht immer in derselben zurück. Ohne `ergebnis`: Kommt nur ein Name dazu, gilt der Plan weiter.
 const profilFelder = (abschnitt) => [
   'id', 'minuten', 'haende', 'betreuung', 'geraet', 'grad', 'heizart', 'nach', 'rezepte', 'wartetHoechstens', 'vorab',
   'griffStart', 'griffEnde', 'empfindlich',
@@ -200,14 +202,29 @@ export const profilHash = (ids, profile, optionen) => sha256Hex(
 
 const kompakteZeile = ({ unterbricht, ...zeile }) => (unterbricht ? { ...zeile, zwischendurch: true } : zeile);
 
+const inAllenSprachen = (texte) => Object.fromEntries(['de', 'en', 'fr'].map((sprache) => [sprache, typeof texte[sprache] === 'string' ? texte[sprache] : '']));
+
+/**
+ * Name dessen, was nach einem Schritt daliegt, ohne den Titel des Rezepts: „Geschmortes {gericht}“, beim fertigen Gericht oft nur
+ * „{gericht}“. Den Titel setzt die Ansicht ein, wenn der Betrachter das Rezept lesen darf (ergebnisText, ablaufprofil/anzeige.js).
+ */
+export function ohneTitel(ergebnis, titel) {
+  const namen = inAllenSprachen(ergebnis);
+  const woerter = String(titel ?? '').match(/[\p{L}\d]+/gu);
+  if (!woerter) return namen;
+  const de = namen.de.replace(new RegExp(`(^|[^\\p{L}\\d])${woerter.join('[^\\p{L}\\d]+')}`, 'iu'), `$1${TITEL_PLATZHALTER}`);
+  return de === TITEL_PLATZHALTER ? { de, en: de, fr: de } : { ...namen, de };
+}
+
 const abschnittFelder = ({ kurz = {}, minuten, haende, betreuung, geraet, grad = null, heizart = null, schritte = [] }) => ({
-  kurz: Object.fromEntries(['de', 'en', 'fr'].map((sprache) => [sprache, typeof kurz[sprache] === 'string' ? kurz[sprache] : ''])),
+  kurz: inAllenSprachen(kurz),
   minuten, haende, betreuung, geraet, grad, heizart, schritte,
 });
 
-/** Dazu, was der Schritt für die Mise en Place bedeutet. @param {boolean} vorarbeit - vorbereitungVon (vorbereitung.js) */
-const mitZusammenhang = (abschnitt, vorarbeit) => ({
+/** Dazu, was der Schritt für die Mise en Place bedeutet. @param {{vorarbeit: boolean, titel: ?string}} mehr - `vorarbeit`: vorbereitungVon (vorbereitung.js) */
+const mitZusammenhang = (abschnitt, { vorarbeit, titel }) => ({
   ...abschnittFelder(abschnitt),
+  ...(abschnitt.ergebnis ? { ergebnis: ohneTitel(abschnitt.ergebnis, titel) } : {}),
   nach: abschnitt.nach ?? [],
   rezepte: abschnitt.rezepte ?? [],
   ...(vorarbeit ? { vorarbeit } : {}),
@@ -248,6 +265,7 @@ const fuerFirestore = (plan) => JSON.parse(JSON.stringify(plan));
  *   geloesteDauern?: Array}} parameter.ergebnis - von planeAbend
  * @param {object} parameter.eingabe - bauePlanEingabe
  * @param {Array} parameter.gaenge - gaengeDesMenues
+ * @param {Array} [parameter.verlinkt] - verlinkteRezepte
  * @param {Map<string, {teil: string, abschnitte: Array}>} parameter.profile
  * @param {string} parameter.inputHash
  * @param {string} parameter.profilStand - profilHash
@@ -256,9 +274,10 @@ const fuerFirestore = (plan) => JSON.parse(JSON.stringify(plan));
  * @param {{ereignisse: Array, wer: object, vorbereitung: object, verloren: Array, bezugWeg: string[]}} [parameter.eigenes] - nimmMit (eigenes.js)
  * @param {Date} [parameter.jetzt]
  */
-export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, profilStand, ohne = [], vorher = null, eigenes = {}, jetzt = new Date() }) {
+export function erstellePlan({ ergebnis, eingabe, gaenge, verlinkt = [], profile, inputHash, profilStand, ohne = [], vorher = null, eigenes = {}, jetzt = new Date() }) {
   const imPlan = rezepteImPlan(ergebnis);
   const gangVon = gangJeRezept(gaenge, profile);
+  const titel = new Map([...verlinkt, ...gaenge.flatMap(({ gerichte }) => gerichte)].filter(({ rezept }) => rezept).map(({ rezept }) => [rezept.id, rezept.title]));
   const vorbereitung = vorbereitungVon(imPlan.map((id) => ({ id, abschnitte: profile.get(id).abschnitte })));
   const portionen = new Map([...eingabe.gaenge.flatMap((gang) => gang.gerichte), ...eingabe.verlinkt].map((gericht) => [gericht.id, gericht.portionen]));
   const plan = {
@@ -283,7 +302,9 @@ export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, pr
       portionen: portionen.get(id),
       bestaetigt: profile.get(id).teil === 'autor',
       gang: gangVon.get(id) ?? null,
-      abschnitte: Object.fromEntries(profile.get(id).abschnitte.map((abschnitt) => [abschnitt.id, mitZusammenhang(abschnitt, vorbereitung.has(schrittImRezept({ gericht: id, abschnitt: abschnitt.id })))])),
+      abschnitte: Object.fromEntries(profile.get(id).abschnitte.map((abschnitt) => [abschnitt.id, mitZusammenhang(abschnitt, {
+        vorarbeit: vorbereitung.has(schrittImRezept({ gericht: id, abschnitt: abschnitt.id })), titel: titel.get(id),
+      })])),
     }])),
     zeilen: ergebnis.zeilen.map(kompakteZeile),
     hinweise: ergebnis.hinweise,

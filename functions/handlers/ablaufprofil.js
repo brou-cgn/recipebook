@@ -14,7 +14,10 @@
  * (`autor: null`), sonst bleibt alles, wie es war, und der Fehlversuch ist vermerkt.
  *
  * backfillAblaufprofile (nur admin) trägt Profile für den Bestand nach, seitenweise nach Dokument-ID
- * mit Cursor wie backfillWeinprofile.
+ * mit Cursor wie backfillWeinprofile. Gilt schon ein Teil und fehlen ihm nur die Namen der Teilerzeugnisse, benennt es nur die.
+ *
+ * Wie heißt, was nach einem Abschnitt daliegt (`ergebnis`, für die Mise en Place), fragt ../shared/ablaufNamen.js eigens: nach jeder
+ * Schätzung und jedem Ergänzen in der Zeit, die dafür bleibt. Klappt das nicht, gilt der Ablauf ohne Namen.
  *
  * bestaetigeAblaufprofil („Ablauf prüfen“ am Rezept, PR 3) schreibt den Teil `autor`: eine Kopie des
  * geltenden Teils, in der nur die Minuten geändert sein dürfen. Kein KI-Aufruf.
@@ -58,6 +61,7 @@ const {
   offeneFragen,
   pruefeErgaenzung,
 } = require('../shared/ablaufErgaenzen');
+const {NAMEN_RESPONSE_SCHEMA, baueNamenPrompt, brauchtNamen, pruefeNamen} = require('../shared/ablaufNamen');
 
 const PROFILE = 'ablaufprofile';
 /** Modell der Aufgabe in GEMINI_MODELLE: das stärkere, wie beim Import (Messung in ../shared/geminiConfig.js). */
@@ -67,10 +71,12 @@ const AUFGABE = 'import';
 const MAX_REZEPTE_JE_AUFRUF = 20;
 /** Gleichzeitige Gemini-Aufrufe je Function-Aufruf. */
 const MAX_PARALLEL = 4;
-/** Je Rezept, beide Versuche zusammen. Länger als beim Weinprofil: Die Antwort hat bis zu 15 Abschnitte. */
+/** Je Rezept, alle Fragen zusammen. Länger als beim Weinprofil: Die Antwort hat bis zu 15 Abschnitte. */
 const GEMINI_TIMEOUT_MS = 60000;
 /** Ein zweiter Versuch beginnt nur, wenn dafür noch so viel Zeit bleibt. */
 const ZWEITER_VERSUCH_MINDESTENS_MS = 20000;
+/** Ebenso die Frage nach den Namen: Im Probelauf vom 28.12.2026 dauerte sie höchstens 6 s. */
+const NAMEN_MINDESTENS_MS = 10000;
 const MAX_ID_LAENGE = 200;
 /** So viel der verworfenen Antwort bleibt im Fehlversuch, damit sich der Grund nachvollziehen lässt. */
 const ANTWORT_TEXT_MAX = 20000;
@@ -262,12 +268,12 @@ function bessereAntwort(erste, zweite) {
  * @param {string} id - Rezept-ID, nur für das Log
  * @param {{prompt: string, responseSchema: object, pruefe: function(*): object}} auftrag - pruefe gibt {abschnitte, …, maengel?: string[]}
  *   oder {fehler, detail, maengel?: string[]} zurück
+ * @param {number} [ende] - bis dahin, in Millisekunden wie Date.now()
  * @return {Promise<{abschnitte?: Array<object>, arbeitFehlt?: Array<object>, handgriffe?: Array<object>, grund?: string, fehler?: string,
  *   detail?: Array<(number|string)>, antwortText?: string, modell: string, modellAntwort: (string|null)}>} fehler: Code der Prüfung oder
  *   'json'; detail und antwortText (gekürzt) nur bei einer verworfenen Antwort
  */
-async function frageGemini(apiKey, id, {prompt, responseSchema, pruefe}) {
-  const ende = Date.now() + GEMINI_TIMEOUT_MS;
+async function frageGemini(apiKey, id, {prompt, responseSchema, pruefe}, ende = Date.now() + GEMINI_TIMEOUT_MS) {
   const frage = async (contents) => {
     const antwort = await rufeGemini(apiKey, id, {contents, responseSchema, hoechstensMs: ende - Date.now()});
     return antwort.grund ? antwort : {...antwort, ...liesAntwort(antwort.text, pruefe)};
@@ -292,15 +298,33 @@ async function frageGemini(apiKey, id, {prompt, responseSchema, pruefe}) {
 }
 
 /**
+ * Fragt nach den Namen der Teilerzeugnisse.
  * @param {string} apiKey
  * @param {object} rezept - Rezept mit id
- * @return {Promise<object>} wie frageGemini
+ * @param {Array<object>} abschnitte
+ * @param {number} [ende] - wie in frageGemini
+ * @return {Promise<object>} wie frageGemini, `abschnitte` nur mit Namen
  */
-const schaetzeAblaufprofil = (apiKey, rezept) => frageGemini(apiKey, rezept.id, {
-  prompt: baueAblaufprofilPrompt(rezept),
-  responseSchema: ABLAUFPROFIL_RESPONSE_SCHEMA,
-  pruefe: (antwort) => pruefeSchaetzung(antwort, rezept),
-});
+const benenne = (apiKey, rezept, abschnitte, ende) => frageGemini(apiKey, rezept.id, {
+  prompt: baueNamenPrompt(rezept, abschnitte),
+  responseSchema: NAMEN_RESPONSE_SCHEMA,
+  pruefe: (antwort) => pruefeNamen(antwort, abschnitte),
+}, ende);
+
+/**
+ * Stellt eine Frage, deren Antwort Abschnitte sind, und benennt danach in der übrigen Zeit, was nach jedem daliegt.
+ * @param {string} apiKey
+ * @param {object} rezept - Rezept mit id
+ * @param {object} auftrag - wie in frageGemini
+ * @return {Promise<object>} wie frageGemini; ohne Namen, wenn die Zeit nicht reicht oder die Antwort unbrauchbar ist
+ */
+async function frageMitNamen(apiKey, rezept, auftrag) {
+  const ende = Date.now() + GEMINI_TIMEOUT_MS;
+  const ergebnis = await frageGemini(apiKey, rezept.id, auftrag, ende);
+  if (!ergebnis.abschnitte || ende - Date.now() < NAMEN_MINDESTENS_MS) return ergebnis;
+  const {abschnitte = ergebnis.abschnitte} = await benenne(apiKey, rezept, ergebnis.abschnitte, ende);
+  return {...ergebnis, abschnitte};
+}
 
 /**
  * Schätzt ein Rezept und schreibt den Teil `ki` (merge: `autor` bleibt, außer bei „Neu schätzen“). Eine
@@ -313,7 +337,12 @@ const schaetzeAblaufprofil = (apiKey, rezept) => frageGemini(apiKey, rezept.id, 
  * @return {Promise<{ki?: object, autorVerworfen?: boolean, grund?: string}>}
  */
 async function schaetzeUndSpeichere(apiKey, eintrag, autorVerwerfen = false) {
-  const ergebnis = await schaetzeAblaufprofil(apiKey, eintrag.rezept);
+  const {rezept} = eintrag;
+  const ergebnis = await frageMitNamen(apiKey, rezept, {
+    prompt: baueAblaufprofilPrompt(rezept),
+    responseSchema: ABLAUFPROFIL_RESPONSE_SCHEMA,
+    pruefe: (antwort) => pruefeSchaetzung(antwort, rezept),
+  });
   const jetzt = Date.now();
   try {
     if (ergebnis.abschnitte) {
@@ -323,7 +352,7 @@ async function schaetzeUndSpeichere(apiKey, eintrag, autorVerwerfen = false) {
         arbeitFehlt: ergebnis.arbeitFehlt,
         handgriffe: [],
         inputHash: eintrag.inputHash,
-        portionenBasis: portionenBasis(eintrag.rezept),
+        portionenBasis: portionenBasis(rezept),
         schemaVersion: SCHEMA_VERSION,
         modell: ergebnis.modell,
         modellAntwort: ergebnis.modellAntwort ?? null,
@@ -554,18 +583,51 @@ async function zaehleRezepte(rezepte) {
 }
 
 /**
+ * Ändert Felder des geltenden Teils, und nur, wenn das Profil seit dem Lesen unverändert ist (lastUpdateTime): Bestätigt der Autor
+ * während des KI-Aufrufs andere Minuten, gewinnt er.
+ * @param {object} profilSnap
+ * @param {('autor'|'ki')} teil
+ * @param {object} felder
+ * @return {Promise<{grund?: string}>} grund: nicht gespeichert
+ */
+async function aendereTeil(profilSnap, teil, felder) {
+  try {
+    await profilSnap.ref.update(
+        Object.fromEntries(Object.entries(felder).map(([feld, wert]) => [`${teil}.${feld}`, wert])),
+        {lastUpdateTime: profilSnap.updateTime});
+    return {};
+  } catch (error) {
+    console.error(`ablaufprofil: Änderung für Rezept ${profilSnap.id} nicht gespeichert: ${error?.code || error?.message}`);
+    // gRPC FAILED_PRECONDITION (9): Das Profil wurde inzwischen geändert; NOT_FOUND (5): gelöscht.
+    return {grund: [5, 9].includes(error?.code) ? GRUND.GEAENDERT : GRUND.SPEICHERN};
+  }
+}
+
+/**
+ * Trägt im geltenden Teil die Namen der Teilerzeugnisse nach. Alles andere bleibt, auch die Bestätigung.
+ * @param {string} apiKey
+ * @param {{rezept: object, dokument: object, teil: ('autor'|'ki'), profilSnap: object}} eintrag
+ * @return {Promise<{grund?: string}>}
+ */
+async function benenneUndSpeichere(apiKey, {rezept, dokument, teil, profilSnap}) {
+  const {abschnitte, grund} = await benenne(apiKey, rezept, dokument[teil].abschnitte);
+  return abschnitte ? aendereTeil(profilSnap, teil, {abschnitte}) : {grund};
+}
+
+/**
  * Cloud Function: Ablaufprofile für den Bestand nachtragen (nur admin).
  *
  * Eingabe: {cursor: string|null, anzahl: 1 bis 20 (Standard 12), fehlversucheWiederholen: boolean
  * (Standard false; true schätzt auch Rezepte, deren Antwort für diesen Inhalt schon verworfen wurde,
  * etwa nach einer Verbesserung des Prompts)}. Liest die nächste Seite der Rezepte nach Dokument-ID
- * ab `cursor`, überspringt Rezepte ohne Schätzbedarf (kein KI-Aufruf, kein Limit) und schätzt die
+ * ab `cursor`, überspringt Rezepte ohne Bedarf (kein KI-Aufruf, kein Limit) und schätzt die
  * übrigen wie generateAblaufprofile, auch solche, deren geltender Teil die aktuellen Regeln nicht mehr
- * erfüllt; jedes geschätzte Rezept zählt gegen das Tageslimit (aiAblaufprofilLimits). Ist das Limit
- * erreicht, endet die Seite vor dem ersten Rezept, das nicht mehr geschätzt werden darf; der Cursor zeigt
+ * erfüllt. Fehlen einem geltenden Teil nur die Namen der Teilerzeugnisse, kommen nur die dazu
+ * (benenneUndSpeichere). Jedes Rezept mit KI-Aufruf zählt gegen das Tageslimit (aiAblaufprofilLimits). Ist das
+ * Limit erreicht, endet die Seite vor dem ersten Rezept, das nicht mehr gefragt werden darf; der Cursor zeigt
  * auf das letzte bearbeitete Rezept.
  *
- * Antwort: {geprueft, neu, uebersprungen, fehlgeschlagen: string[], fehlerGruende, naechsterCursor
+ * Antwort: {geprueft, neu (geschätzt oder benannt), uebersprungen, fehlgeschlagen: string[], fehlerGruende, naechsterCursor
  * (null wenn fertig), fertig, tageslimitErreicht, gesamt (nur beim ersten Aufruf ohne Cursor),
  * remainingRequests, dailyLimit}.
  */
@@ -609,12 +671,15 @@ exports.backfillAblaufprofile = onCall(
       let letzteId = cursor;
       let geprueft = 0;
       let uebersprungen = 0;
-      const zuSchaetzen = [];
+      const zuFragen = [];
       for (const [index, snap] of seite.docs.entries()) {
         const rezept = {id: snap.id, ...snap.data()};
         const dokument = profilSnaps[index].exists ? profilSnaps[index].data() : undefined;
         const inputHash = ablaufInputHash(rezept);
-        if (ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen)) {
+        const ohne = ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen);
+        const teil = ohne?.uebersprungen;
+        const nurNamen = Boolean(teil) && brauchtNamen(dokument[teil].abschnitte);
+        if (ohne && !nurNamen) {
           uebersprungen += 1;
         } else {
           // Tageslimit vor dem Gemini-Aufruf (fail closed wie generateAblaufprofile).
@@ -624,7 +689,7 @@ exports.backfillAblaufprofile = onCall(
             break;
           }
           remainingRequests = quota.remaining;
-          zuSchaetzen.push({
+          zuFragen.push(nurNamen ? {id: snap.id, rezept, dokument, teil, profilSnap: profilSnaps[index]} : {
             id: snap.id, rezept, inputHash, ref: profilSnaps[index].ref,
             autorVerwerfen: verwirftAutor(dokument, inputHash, false),
           });
@@ -641,20 +706,23 @@ exports.backfillAblaufprofile = onCall(
       }
 
       let neu = 0;
+      let benannt = 0;
       const fehlgeschlagen = [];
       const fehlerGruende = {};
-      await mitBegrenzterParallelitaet(zuSchaetzen, MAX_PARALLEL, async (eintrag) => {
-        const {ki, grund} = await schaetzeUndSpeichere(apiKey, eintrag, eintrag.autorVerwerfen);
-        if (ki) {
-          neu += 1;
-        } else {
+      await mitBegrenzterParallelitaet(zuFragen, MAX_PARALLEL, async (eintrag) => {
+        const {grund} = eintrag.teil ? await benenneUndSpeichere(apiKey, eintrag) :
+          await schaetzeUndSpeichere(apiKey, eintrag, eintrag.autorVerwerfen);
+        if (grund) {
           fehlgeschlagen.push(eintrag.id);
           fehlerGruende[eintrag.id] = grund;
+          return;
         }
+        neu += 1;
+        if (eintrag.teil) benannt += 1;
       });
 
       const fertig = !tageslimitErreicht && seite.docs.length < anzahl;
-      console.log(`backfillAblaufprofile: ${geprueft} geprüft, ${neu} neu, ${uebersprungen} übersprungen, ` +
+      console.log(`backfillAblaufprofile: ${geprueft} geprüft, ${neu} neu (${benannt} nur benannt), ${uebersprungen} übersprungen, ` +
         `${fehlgeschlagen.length} fehlgeschlagen${fertig ? ', fertig' : ''}`);
       return {
         geprueft,
@@ -673,33 +741,24 @@ exports.backfillAblaufprofile = onCall(
 );
 
 /**
- * Ergänzt den geltenden Teil eines Profils. Geschrieben werden nur `abschnitte`, `arbeitFehlt` und `handgriffe` dieses Teils, und nur,
- * wenn das Profil seit dem Lesen unverändert ist (lastUpdateTime): Bestätigt der Autor während des KI-Aufrufs andere Minuten,
- * gewinnt er. Eine verworfene Antwort hinterlässt nichts, auch keinen Fehlversuch: Der Ablauf gilt ja weiter.
+ * Ergänzt den geltenden Teil eines Profils. Geschrieben werden nur `abschnitte`, `arbeitFehlt` und `handgriffe` dieses Teils
+ * (aendereTeil). Eine verworfene Antwort hinterlässt nichts, auch keinen Fehlversuch: Der Ablauf gilt ja weiter.
  * @param {string} apiKey
- * @param {{id: string, rezept: object, dokument: object, teil: ('autor'|'ki'), profilSnap: object}} eintrag
+ * @param {{rezept: object, dokument: object, teil: ('autor'|'ki'), profilSnap: object}} eintrag
  * @return {Promise<{profil?: object, grund?: string, fehler?: string, detail?: Array<(number|string)>}>}
  */
-async function ergaenzeUndSpeichere(apiKey, {id, rezept, dokument, teil, profilSnap}) {
+async function ergaenzeUndSpeichere(apiKey, {rezept, dokument, teil, profilSnap}) {
   const vorhanden = dokument[teil].abschnitte;
   const fragen = offeneFragen(rezept, vorhanden);
-  const ergebnis = await frageGemini(apiKey, id, {
+  const ergebnis = await frageMitNamen(apiKey, rezept, {
     prompt: baueErgaenzenPrompt(rezept, vorhanden, fragen),
     responseSchema: ERGAENZEN_RESPONSE_SCHEMA,
     pruefe: (antwort) => pruefeErgaenzung(antwort, rezept, vorhanden, fragen),
   });
   if (!ergebnis.abschnitte) return {grund: ergebnis.grund, fehler: ergebnis.fehler, detail: ergebnis.detail};
   const {abschnitte, arbeitFehlt, handgriffe} = ergebnis;
-  try {
-    await profilSnap.ref.update(
-        {[`${teil}.abschnitte`]: abschnitte, [`${teil}.arbeitFehlt`]: arbeitFehlt, [`${teil}.handgriffe`]: handgriffe},
-        {lastUpdateTime: profilSnap.updateTime});
-  } catch (error) {
-    console.error(`ablaufprofil: Ergänzung für Rezept ${id} nicht gespeichert: ${error?.code || error?.message}`);
-    // gRPC FAILED_PRECONDITION (9): Das Profil wurde inzwischen geändert; NOT_FOUND (5): gelöscht.
-    return {grund: [5, 9].includes(error?.code) ? GRUND.GEAENDERT : GRUND.SPEICHERN};
-  }
-  return {profil: {teil, ...dokument[teil], abschnitte, arbeitFehlt, handgriffe}};
+  const {grund} = await aendereTeil(profilSnap, teil, {abschnitte, arbeitFehlt, handgriffe});
+  return grund ? {grund} : {profil: {teil, ...dokument[teil], abschnitte, arbeitFehlt, handgriffe}};
 }
 
 /**

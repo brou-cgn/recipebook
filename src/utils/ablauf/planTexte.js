@@ -8,6 +8,7 @@
  *   zahl(wert)      Zahl in der Sprache der App
  *   titelVon(id)    Titel des Rezepts, null wenn der Betrachter es nicht lesen darf
  *   kurz(abschnitt) Kurztext in der Sprache der App
+ *   ergebnis(abschnitt, id) was danach daliegt, in der Sprache der App, `id` das Rezept; null, wenn es keinen Namen dafür gibt
  *   gangName(gang)  Name des Gangs in der Sprache der App
  *   bereitZurMise(id)  was für diese Mise en Place bereitstehen muss (miseListe.js)
  */

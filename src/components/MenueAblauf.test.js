@@ -1,6 +1,6 @@
 import { webcrypto } from 'crypto';
 import { TextEncoder as NodeTextEncoder } from 'util';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '../test-utils';
 import MenuDetail from './MenuDetail';
 import { ab } from '../utils/ablauf/__fixtures__/profil';
@@ -116,7 +116,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(within(fenster()).getByText('Kochen bis zum ersten Gang')).toBeInTheDocument();
       expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
       expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
-      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 11, personen: 1, vorbereitung: { tage: 0, amTag: [] }, rechenTage: { '2026-12-22': 1 } }), undefined);
+      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 12, personen: 1, vorbereitung: { tage: 0, amTag: [] }, rechenTage: { '2026-12-22': 1 } }), undefined);
     });
 
     it('ist die Vorarbeit eine Stunde vor dem ersten Gang getan, steht das über dem Plan', async () => {
@@ -533,8 +533,29 @@ describe('Ablauf des Abends am Menü', () => {
         const klappe = within(fenster()).getByText('Das muss bereitstehen (5)').closest('details');
         expect(klappe).not.toHaveAttribute('open');
         expect([...klappe.querySelectorAll('.ablauf-mise-titel')].map((x) => x.textContent)).toEqual(['Suppe', 'Reh']);
-        expect([...klappe.querySelectorAll('li')].map((x) => x.textContent)).toEqual(['Gemüse schneiden vorbereitet', '2 l Brühe', 'Salz', '1 kg Rehrücken', '4 Zweige Thymian']);
+        expect([...klappe.querySelectorAll('li')].map((x) => x.textContent)).toEqual(['Gemüse vorbereitet', '2 l Brühe', 'Salz', '1 kg Rehrücken', '4 Zweige Thymian']);
         expect(within(klappe).getByText('Aus den Rezepttexten abgeleitet. Schau im Zweifel ins Rezept.')).toBeInTheDocument();
+      });
+
+      it('Vorbereitetes heißt nach dem, was daliegt, nicht nach dem Schritt', async () => {
+        const mitNamen = (kurz, ergebnis) => ({ ...abschnitte.a[0], kurz: { de: kurz, en: kurz, fr: kurz }, ...(ergebnis ? { ergebnis: { de: ergebnis, en: `${ergebnis} (en)`, fr: `${ergebnis} (fr)` } } : {}) });
+        const zuerst = async (props) => {
+          const { oeffne } = await mitPlan(props);
+          await oeffne();
+          const text = within(fenster()).getByText(/^Das muss bereitstehen/).closest('details').querySelector('li').textContent;
+          cleanup();
+          return text;
+        };
+        const [, kochen] = profile.get('a').abschnitte;
+        profile.get('a').abschnitte = [mitNamen('Sud einkochen lassen', 'Suppensud'), kochen];
+        expect(await zuerst()).toBe('Suppensud vorbereitet');
+        // Kein Name am Ablauf und keiner, der sicher im Kurztext steckt
+        profile.get('a').abschnitte = [mitNamen('Mit Wein ablöschen'), kochen];
+        expect(await zuerst()).toBe('Ergebnis von „Mit Wein ablöschen“ vorbereitet');
+        // Heißt es wie das Rezept, steht der Titel nur bei denen, die es lesen dürfen
+        profile.get('a').abschnitte = [mitNamen('Mit Wein ablöschen', 'Suppe'), kochen];
+        expect(await zuerst()).toBe('Suppe vorbereitet');
+        expect(await zuerst({ recipes: [kochbar[1]] })).toBe('Ergebnis von „Mit Wein ablöschen“ vorbereitet');
       });
 
       it('ist sie dran, offen unter der Karte', async () => {
@@ -678,7 +699,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(amTag).toHaveTextContent(/^Am Tag des Essens10 Min\.$/);
       await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
       await waitFor(() => expect(anTagen(gespeichert())).toEqual(['a1', 'a2']));
-      expect(gespeichert()).toMatchObject({ version: 11, vorbereitung: vorbereitung(1), wenigerVorher: false });
+      expect(gespeichert()).toMatchObject({ version: 12, vorbereitung: vorbereitung(1), wenigerVorher: false });
       expect(screen.queryByRole('dialog', { name: 'Vorbereitung' })).not.toBeInTheDocument();
       expect(ueberschriften()).toContain('Freitag, 8. Januar');
       expect(knopf('Vorbereitung: 1 Vortag')).toBeInTheDocument();
@@ -970,7 +991,7 @@ describe('Ablauf des Abends am Menü', () => {
       await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
       await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
       // Das Reh war dort nicht ausgewählt und bleibt am Tag selbst
-      expect(gespeichert()).toMatchObject({ version: 11, vorbereitung: vorbereitung(1, 'b') });
+      expect(gespeichert()).toMatchObject({ version: 12, vorbereitung: vorbereitung(1, 'b') });
       expect(gespeichert()).not.toHaveProperty('vortag');
       expect(anTagen(gespeichert())).toEqual(['a1', 'a2']);
     });

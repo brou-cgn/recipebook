@@ -2296,13 +2296,14 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                 die Profile für die bestehenden Rezepte nach, zwölf Rezepte je Schritt. Übersprungen werden Rezepte
                 mit passendem Profil, ohne Zubereitungsschritte und solche, deren Schätzung für denselben Inhalt
                 schon einmal verworfen wurde; hätte sie unter neuen Regeln eine Chance, gibt es genau einen neuen
-                Versuch. Eine Schätzung bleibt gültig, bis sich das Rezept ändert; ein besserer Prompt ersetzt
+                Versuch. Fehlen einem passenden Profil nur die Namen dessen, was nach jedem Schritt bereitsteht
+                („Suppensud“ in der Mise en Place), kommen nur die dazu; Minuten und Bestätigung bleiben. Eine Schätzung bleibt gültig, bis sich das Rezept ändert; ein besserer Prompt ersetzt
                 vorhandene Profile nicht. Zählt zum Tageslimit der Ablauf-Schätzungen.
               </p>
               <UebersetzungBackfill
                 aufruf={trageAblaufprofileNach}
                 textNurAdmins="Ablaufprofile nachtragen dürfen nur Admins."
-                neuText="geschätzt"
+                neuText="geschätzt oder benannt"
                 startText="Ablaufprofile nachtragen"
               />
             </div>

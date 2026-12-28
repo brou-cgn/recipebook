@@ -24,6 +24,30 @@ export function kurzText(abschnitt, sprache, inhalteUebersetzen) {
   return typeof kurz.de === 'string' ? kurz.de : '';
 }
 
+/** Steht am Plan im Namen, wo der Titel des Rezepts stünde (ohneTitel, ../ablauf/menuePlan.js). */
+export const TITEL_PLATZHALTER = '{gericht}';
+// Nur was sicher ein Ding ist, danach nur Kleingeschriebenes: „Butter kalt stellen“, „Möhre und Zwiebel schneiden“, „Suppe pürieren und
+// verfeinern“. Nicht „Mit Wein ablöschen“, „Abkühlen lassen“, „Anbraten und würzen“, „Teig kneten und Ofen vorheizen“.
+const DING = /^(\p{Lu}[\p{L}-]+(?:(?:, | und | & )\p{Lu}[\p{L}-]+)*) (?!lassen$|und )\p{Ll}+(?: \p{Ll}+)*$/u;
+const KEIN_DING = /^(?:Mit|Im|In|Am|An|Auf|Aus|Bei|Zum|Zur|Über|Unter|Kalt|Schichtweise|Zubereitung|Zutaten|Gericht|Ofen|Backofen|Grill)\b/;
+
+/**
+ * Was nach einem Abschnitt daliegt, in der Sprache der App (`ergebnis`, functions/shared/ablaufNamen.js): „Parmesanchips“, nicht „Parmesanchips
+ * entfetten“. Fehlt der Name, etwa in einem älteren Ablauf, steckt er oft im deutschen Kurztext.
+ * @param {{ergebnis?: Object<string, string>, kurz?: Object<string, string>}} abschnitt
+ * @param {string} sprache
+ * @param {boolean} inhalteUebersetzen - wie in kurzText
+ * @param {string|null} titel - des Rezepts, null wenn der Betrachter es nicht lesen darf
+ * @returns {string|null} null: Es gibt keinen, und raten wäre falsch
+ */
+export function ergebnisText(abschnitt, sprache, inhalteUebersetzen, titel) {
+  const name = kurzText({ kurz: abschnitt?.ergebnis }, sprache, inhalteUebersetzen);
+  if (name.includes(TITEL_PLATZHALTER)) return titel ? name.replace(TITEL_PLATZHALTER, () => titel) : null;
+  if (name) return name;
+  const kurz = kurzText(abschnitt, sprache, inhalteUebersetzen);
+  return kurz === abschnitt?.kurz?.de && !KEIN_DING.test(kurz) ? DING.exec(kurz)?.[1] ?? null : null;
+}
+
 const normiert = (text) => (typeof text === 'string' ? text.trim().toLocaleLowerCase('de') : '');
 
 /**
