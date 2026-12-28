@@ -33,6 +33,11 @@ jest.mock('../utils/pushNotifications', () => ({
   getMessagingServiceWorkerVersion: () => mockGetMessagingServiceWorkerVersion(),
 }));
 
+// Ohne Mock fragte jeder Kreis das echte Firestore
+jest.mock('../utils/profilfotoFirestore', () => ({
+  beobachteProfilfoto: () => () => {},
+}));
+
 const mockGetMessagingServiceWorkerVersion = jest.fn();
 jest.mock('../utils/pushTapHandoff', () => ({
   readPushLog: () => Promise.resolve([]),

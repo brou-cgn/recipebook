@@ -196,7 +196,11 @@
   }
 
   /* Drei Knöpfe passen nicht nebeneinander: Blockieren bleibt beim Namen, Ablehnen und Annehmen
-     teilen sich die Zeile darunter */
+     teilen sich die Zeile darunter. Neben dem Profilfoto darf der Name dafür umbrechen. */
+  .network-row--anfrage .network-row-name {
+    min-width: 5rem;
+  }
+
   .network-row--anfrage .network-row-actions {
     flex: 1 0 100%;
   }
