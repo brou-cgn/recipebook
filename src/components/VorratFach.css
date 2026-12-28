@@ -86,7 +86,7 @@
 .vorrat-fach .vorrat-fach-aendern {
   flex-shrink: 0;
   padding: 0 0.75rem;
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   color: var(--color-vorrat-akzent);
 }
 
@@ -113,7 +113,7 @@
   background: var(--color-vorrat-chip);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -159,7 +159,7 @@
 
 .vorrat-auswahl .vorrat-auswahl-erklaerung {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   line-height: 1.4;
   color: var(--color-text-muted);
 }
@@ -199,7 +199,7 @@
   .vorrat-chip--wahl {
     min-height: 34px;
     padding: 0 0.65rem;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-s);
   }
 }
 

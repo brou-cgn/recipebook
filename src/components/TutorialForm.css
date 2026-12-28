@@ -55,7 +55,7 @@
   max-width: 280px;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: #F5F2EF;
   touch-action: none;
   cursor: grab;

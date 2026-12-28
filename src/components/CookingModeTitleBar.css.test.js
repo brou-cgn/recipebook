@@ -40,13 +40,13 @@ describe('CookingModeTitleBar CSS', () => {
     const thumb = getRuleBody(css, '.cooking-mode-titlebar-thumb');
     expect(thumb).toContain('width: 52px;');
     expect(getRuleBody(css, '.cooking-mode-titlebar--tablet .cooking-mode-add-recipe')).toContain('height: 56px;');
-    expect(getRuleBody(css, '.cooking-mode-titlebar--tablet .cooking-mode-titlebar-title')).toContain('font-size: 24px;');
+    expect(getRuleBody(css, '.cooking-mode-titlebar--tablet .cooking-mode-titlebar-title')).toContain('font-size: var(--font-size-4xl);');
   });
 
   test('Chips sind Knöpfe mit mindestens 44 px, bald fällige orange wie Leiste und Karussell', () => {
     expect(getRuleBody(css, '.cooking-mode-timer-chip')).toContain('min-height: 44px;');
     // Auf dem Handy kompakt, damit zwei nebeneinander passen; auf dem Tablet so groß wie die Restzeit im Karussell
-    expect(getRuleBody(css, '.cooking-mode-timer-chip .cooking-mode-timer-chip-time')).toContain('font-size: 18px;');
+    expect(getRuleBody(css, '.cooking-mode-timer-chip .cooking-mode-timer-chip-time')).toContain('font-size: var(--font-size-2xl);');
     expect(getRuleBody(css, '.cooking-mode-titlebar--tablet .cooking-mode-timer-chip .cooking-mode-timer-chip-time')).toContain('font-size: 22px;');
     expect(getRuleBody(css, '.cooking-mode-timer-chip--urgent')).toContain('background: var(--color-accent);');
   });

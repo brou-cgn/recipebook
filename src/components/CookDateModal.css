@@ -5,7 +5,7 @@
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   animation: cook-date-overlay-fade-in 0.25s ease-out both;
-  z-index: 2000;
+  z-index: var(--z-dialog);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -35,8 +35,8 @@
 
 .cook-date-modal {
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-dialog);
   width: 100%;
   max-width: min(95vw, 380px);
   display: flex;
@@ -55,7 +55,7 @@
 
 .cook-date-modal-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--font-size-3xl);
   font-weight: 700;
   color: var(--color-text-strong);
 }
@@ -80,7 +80,7 @@
   box-sizing: border-box;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   font-size: 0.95rem;
   font-family: inherit;
   color: var(--color-text);
@@ -201,8 +201,8 @@
 
 .cook-date-timeline-card {
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
   display: flex;
   gap: 0.75rem;
@@ -285,7 +285,7 @@
   justify-content: flex-end;
   align-items: center;
   padding-right: 0.85rem;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   background: var(--color-button-danger-bg);
   color: var(--color-button-danger-text);
   opacity: 0;

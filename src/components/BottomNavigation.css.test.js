@@ -104,7 +104,7 @@ describe('BottomNavigation CSS sizing', () => {
     const ebene = getRuleBody(css, '.bottom-navigation-morph');
 
     expect(ebene).toContain('position: fixed;');
-    expect(ebene).toContain('z-index: 1200;');
+    expect(ebene).toContain('z-index: var(--z-bar);');
     expect(ebene).toContain('display: none;');
     expect(ebene).toContain('visibility: hidden;');
     expect(ebene).toContain('pointer-events: none;');

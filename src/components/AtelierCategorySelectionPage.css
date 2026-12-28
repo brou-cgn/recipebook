@@ -24,7 +24,7 @@
 
 .atelier-category-selection__title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   white-space: nowrap;
 }
 
@@ -43,7 +43,7 @@
 
 .atelier-category-selection__pill {
   border: 1px solid #d8d2cb;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #fff;
   color: #2f2b27;
   padding: 10px 16px;
@@ -58,7 +58,7 @@
 
 .atelier-category-selection__continue {
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #2f2b27;
   color: #fff;
   padding: 14px 20px;

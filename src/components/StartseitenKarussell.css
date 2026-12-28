@@ -28,7 +28,7 @@
 }
 
 .startseite-section-title {
-  font-size: 1.25rem;
+  font-size: var(--font-size-3xl);
   font-weight: 600;
   color: var(--color-text);
   margin: 0;
@@ -132,7 +132,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface-card);
   color: var(--color-text);
   box-shadow: 0 2px 8px var(--color-segment-shadow);

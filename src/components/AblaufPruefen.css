@@ -15,7 +15,7 @@
   max-width: 100%;
   padding: 0 0.9rem 0 0.65rem;
   border: 1px dashed var(--color-border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-brand);
   font: inherit;
@@ -49,7 +49,7 @@
 .ablauf-pruefen-sheet .ablauf-pruefen-hinweis {
   padding: 0.6rem 0.85rem;
   border: 1px solid var(--color-accent);
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   font-size: 0.9rem;
 }
 
@@ -82,7 +82,7 @@
 
 .ablauf-pruefen-sheet .ablauf-pruefen-kurz {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   color: var(--color-text-strong);
   overflow-wrap: anywhere;
@@ -98,9 +98,9 @@
   display: inline-block;
   margin-top: 0.35rem;
   padding: 0.1rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent-tint);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--color-brand);
 }
@@ -133,11 +133,11 @@
   min-height: 44px;
   padding: 0 0.5rem;
   border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }

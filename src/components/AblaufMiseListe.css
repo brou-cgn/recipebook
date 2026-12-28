@@ -8,7 +8,7 @@
 .ablauf-mise .ablauf-mise-titel {
   margin: 0;
   color: var(--color-text-strong);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: break-word;
@@ -25,7 +25,7 @@
   position: relative;
   isolation: isolate; /* sonst läge der Inhalt über dem klebenden Fuß des Bereichs „Jetzt“ */
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
 }
 
 .ablauf-mise-inhalt {
@@ -34,7 +34,7 @@
   display: flex;
   align-items: flex-start;
   gap: 2px;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   transition: transform 0.15s ease;
 }
 
@@ -80,7 +80,7 @@ label.ablauf-mise-worte:has(input:disabled) {
 .ablauf-mise .ablauf-mise-liste .ablauf-mise-was {
   min-width: 0;
   color: var(--color-text-strong);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   line-height: 1.4;
   overflow-wrap: break-word;
 }
@@ -96,11 +96,11 @@ label.ablauf-mise-worte:has(input:disabled) {
   min-height: var(--zeile);
   padding: 0 0.6rem;
   border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-size: 1rem; /* ab 16 px zoomt iOS beim Antippen nicht hinein */
+  font-size: var(--font-size-xl); /* ab 16 px zoomt iOS beim Antippen nicht hinein */
   line-height: 1.4;
 }
 
@@ -120,7 +120,7 @@ label.ablauf-mise-worte:has(input:disabled) {
   width: 72px;
   justify-content: center;
   padding-right: 0;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 var(--radius-m) var(--radius-m) 0;
 }
 
 .ablauf-mise-zeile--wischt .swipe-delete-background {
@@ -147,7 +147,7 @@ label.ablauf-mise-worte:has(input:disabled) {
 
 /* Die Zeile steht auch in Fenstern (UntenSheet, 1300) */
 .ablauf-mise-meldung .undo-snackbar {
-  z-index: 1310;
+  z-index: calc(var(--z-sheet) + 10);
 }
 
 .ablauf-mise .ablauf-mise-liste .ablauf-mise-stand,
@@ -199,7 +199,7 @@ label.ablauf-mise-worte:has(input:disabled) {
 .ablauf-mise-klapp summary:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 
 .ablauf-mise-klapp .ablauf-mise {

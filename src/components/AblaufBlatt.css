@@ -84,7 +84,7 @@
 }
 
 .ablauf-blatt-griff:focus-visible {
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   outline: 2px solid var(--color-focus-ring);
   outline-offset: -2px;
 }

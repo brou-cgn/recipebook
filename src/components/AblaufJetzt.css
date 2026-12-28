@@ -30,7 +30,7 @@
 .ablauf-jetzt .ablauf-jetzt-ausblick {
   margin: 0.25rem 0 0;
   color: var(--color-text-muted);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   line-height: 22px;
   text-wrap: balance;
 }
@@ -46,7 +46,7 @@
 /* Je Person eine Karte; wer gerade dran ist, in der vollen Farbe des Gangs */
 .ablauf-dran {
   padding: 0.75rem 0.75rem 0.75rem 1rem;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   background: color-mix(in srgb, var(--farbe) 14%, var(--color-surface-card));
   color: var(--color-text-strong);
 }
@@ -78,7 +78,7 @@
 .ablauf-dran .ablauf-dran-name {
   margin: 0.125rem 0 0;
   color: inherit;
-  font-size: 1.25rem;
+  font-size: var(--font-size-3xl);
   font-weight: 700;
   line-height: 25px;
   overflow-wrap: break-word;
@@ -87,7 +87,7 @@
 .ablauf-dran .ablauf-dran-hinweis {
   margin: 0.25rem 0 0;
   color: inherit;
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   line-height: 19px;
 }
 
@@ -175,7 +175,7 @@
   gap: 0.75rem;
   padding: 0.44rem 0;
   border-top: 1px solid var(--color-border-subtle);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   line-height: 21px;
 }
 
@@ -205,18 +205,18 @@
 .ablauf-jetzt-liste .ablauf-jetzt-rechts {
   flex: none;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   font-variant-numeric: tabular-nums;
 }
 
 .ablauf-jetzt-liste--laeuft .ablauf-jetzt-rechts {
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
 }
 
 .ablauf-jetzt .ablauf-jetzt-nichts {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   line-height: 21px;
 }
 
@@ -271,7 +271,7 @@
   margin: -0.5rem 0 0.25rem -0.375rem;
   padding: 0 0.5rem 0 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: transparent;
   color: var(--color-accent-text);
   font: inherit;
@@ -301,7 +301,7 @@
 .ablauf-jetzt .ablauf-einzeln-gericht {
   margin: 0.25rem 0 0;
   color: var(--color-text-body);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
 }
 
 .ablauf-jetzt .ablauf-einzeln-text {
@@ -318,7 +318,7 @@
 .ablauf-jetzt-hinweise .ablauf-stand {
   margin: 0.75rem 0 0.25rem;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   line-height: 1.4;
 }
 
@@ -386,7 +386,7 @@
   }
 
   .ablauf-dran .ablauf-dran-name {
-    font-size: 1.125rem;
+    font-size: var(--font-size-2xl);
     line-height: 23px;
   }
 
@@ -490,7 +490,7 @@
 
 .ablauf-jetzt--unten .ablauf-dran--flach .ablauf-dran-worte .ablauf-dran-details {
   display: -webkit-box;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-l);
   white-space: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -533,7 +533,7 @@
 
 .ablauf-blatt .ablauf-jetzt-ausblick {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-l);
   line-height: 19px;
 }
 
@@ -569,7 +569,7 @@
   margin: 0;
   overflow: hidden;
   color: inherit;
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   line-height: 19px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -665,14 +665,14 @@
 }
 
 .ablauf-blatt .ablauf-einzeln-name {
-  font-size: 1.25rem;
+  font-size: var(--font-size-3xl);
   line-height: 25px;
 }
 
 .ablauf-blatt .ablauf-einzeln-gericht {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.9375rem;
+  font-size: var(--font-size-l);
 }
 
 .ablauf-blatt .ablauf-blatt-text {
@@ -700,7 +700,7 @@
 }
 
 .ablauf-einzeln-werte--klein .ablauf-einzeln-wert dt {
-  font-size: 0.8125rem;
+  font-size: var(--font-size-s);
   line-height: 18px;
 }
 
@@ -738,7 +738,7 @@
 
   .ablauf-jetzt:not(.ablauf-blatt) .ablauf-jetzt-ausblick {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: var(--font-size-m);
     line-height: 18px;
   }
 

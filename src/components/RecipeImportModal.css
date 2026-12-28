@@ -2,7 +2,7 @@
 
 .import-modal {
   background: white;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   width: 100%;
   max-width: 700px;
   max-height: 90vh;
@@ -21,7 +21,7 @@
 
 .import-modal-header h2 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   color: var(--color-text);
 }
 
@@ -41,7 +41,7 @@
   width: 100%;
   padding: 12px;
   border: 2px solid #ddd;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   font-family: 'Courier New', monospace;
   font-size: 0.9rem;
   resize: vertical;
@@ -58,7 +58,7 @@
   padding: 12px;
   background-color: #ffebee;
   border: 1px solid #ef5350;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   color: #c62828;
   white-space: pre-wrap;
   font-size: 0.9rem;
@@ -70,7 +70,7 @@
   margin-bottom: 20px;
   padding: 16px;
   background-color: var(--color-surface-input);
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   border: 2px dashed var(--color-border);
 }
 
@@ -79,7 +79,7 @@
   font-weight: 500;
   color: var(--color-text);
   margin-bottom: 8px;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
 }
 
 /* Das Datei-Feld des Browsers bleibt unsichtbar; ausgelöst wird es über „CSV-Datei wählen …“ */
@@ -99,7 +99,7 @@
   padding: 12px;
   background-color: var(--color-ok-tint);
   border: 1px solid var(--color-ok);
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 
 .csv-preview .csv-preview-success {
@@ -179,7 +179,7 @@
   }
 
   .import-modal-header h2 {
-    font-size: 1.25rem;
+    font-size: var(--font-size-3xl);
   }
 
   .import-modal-content {

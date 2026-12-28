@@ -79,7 +79,7 @@
   background: transparent;
   color: var(--color-text-strong);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   text-align: left;
   cursor: pointer;
 }

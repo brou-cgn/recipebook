@@ -6,7 +6,7 @@
 .pfs-screen {
   position: fixed;
   inset: 0;
-  z-index: 1300;
+  z-index: var(--z-sheet);
   display: flex;
   flex-direction: column;
   background: var(--color-bg);
@@ -84,7 +84,7 @@
 }
 
 .pfs-screen label.pfs-label {
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   font-weight: 600;
   color: var(--color-print-text);
   white-space: nowrap;
@@ -100,7 +100,7 @@
   background: var(--color-surface);
   color: var(--color-text-strong);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 600;
 }
 
@@ -126,7 +126,7 @@
 }
 
 .pfs-rule-row span.pfs-limit-unit {
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   color: var(--color-text);
 }
 
@@ -189,7 +189,7 @@
   max-width: 1180px;
   margin: 0 auto;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   background: var(--color-surface-card);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }

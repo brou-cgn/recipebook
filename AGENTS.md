@@ -97,6 +97,11 @@ erzwungen — wo das gilt, steht die Datei dabei.
   der PR nur eine Farbe auf Wunsch ändert: im Tech-Check-Dashboard bei A5 alte und neue Werte
   nachtragen und den PR unter den Umsetzungen eintragen (siehe `CLAUDE.md`); in der PR-Vorlage den
   Tech-Check-Punkt dann nicht als „nicht betroffen“ abhaken.
+- **Maße nur über Tokens** (Tech-Check A10). Schriftgröße, Radius, Schatten und Ebene kommen aus `src/tokens.css`:
+  `--font-size-…`, `--radius-…`, `--shadow-…` (nach Rolle: Karte, Dialog, schwebender Knopf) und `--z-…`. Passt keine
+  Stufe genau, die nächste nehmen, nicht eine neue anlegen. Frei bleiben `em`, `%`, `clamp()`, Ringe aus `box-shadow`
+  und kleine Ebenen innerhalb einer Komponente (`z-index` unter 90). Erzwungen durch `src/massTokenPolicy.test.js`
+  (Baseline je Datei, darf nur sinken). Wer eine Datei ohnehin umbaut, rückt ihre eigenen Werte dabei auf die nächste Stufe.
 - **Textfarben auf `p`, `span`, `label`, `li` im Dunkelmodus** (Tech-Check A7): `darkMode.css` setzt
   sie pauschal auf `#e8e8e8` (`[data-theme="dark"] span` usw., Spezifität 0-1-1). Eine Token-Farbe
   mit nur einer Klasse (`.hinweis { color: var(--color-danger) }`) verliert dagegen und wird im

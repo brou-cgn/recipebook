@@ -7,7 +7,7 @@
      und „Rückgängig“ war nicht zu erreichen. */
   bottom: calc(24px + var(--cooking-dock-offset, 0px) + var(--bottom-nav-offset, 0px));
   transform: translateX(-50%);
-  z-index: 1200;
+  z-index: var(--z-bar);
   display: flex;
   align-items: center;
   gap: 0.9rem;
@@ -23,14 +23,14 @@
 
 /* Über dem Ablauf eines Menüs (1250), unter seinen Fenstern (1300) */
 .undo-snackbar--ueber-ablauf {
-  z-index: 1260;
+  z-index: calc(var(--z-ablauf) + 10);
 }
 
 /* Hinweis der App (HinweisAnzeige, src/index.js): über Fenstern und Dialogen, nur der Wecker des
    Kochmodus und der Startbildschirm (9999) liegen höher. Er steht außerhalb von .App und kennt den
    Versatz der unteren Navigation nicht, deshalb hier: solange sie zu sehen ist, darüber. */
 .undo-snackbar--ueber-allem {
-  z-index: 2450;
+  z-index: var(--z-message);
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -80,7 +80,7 @@ body:has(.undo-snackbar:not(.undo-snackbar--ueber-allem)) .undo-snackbar--ueber-
   font-size: 0.9rem;
   cursor: pointer;
   padding: 0.2rem 0.3rem;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   transition: color 0.16s ease;
 }
 

@@ -2,7 +2,7 @@
 .listen-uebersetzungen-liste {
   margin: 0.5rem 0;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   padding: 0.5rem 0.75rem;
 }
 
@@ -55,6 +55,6 @@
 .listen-uebersetzungen .listen-uebersetzungen-ki-hinweis {
   display: inline-block;
   margin-top: 0.15rem;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }

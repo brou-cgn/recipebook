@@ -58,8 +58,8 @@
   width: 100%;
   padding: 14px 14px 14px 44px;
   border: 1px solid #f7f4ef;
-  border-radius: 12px;
-  font-size: 16px;
+  border-radius: var(--radius-l);
+  font-size: var(--font-size-xl);
   background: #f7f4ef;
   color: #1a1a1a;
   box-sizing: border-box;
@@ -98,7 +98,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   margin-bottom: 15px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .login-success {
@@ -107,7 +107,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   margin-bottom: 15px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 /* Haupt-Knopf ist die Button-Komponente (Tech-Check A8), hier nur der Abstand zum Formular */
@@ -189,7 +189,7 @@
 
 .login-reset-info {
   color: #6b6b6b;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   line-height: 1.5;
   margin: 0 0 20px 0;
 }

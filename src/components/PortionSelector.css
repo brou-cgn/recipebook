@@ -16,7 +16,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2000;
+  z-index: var(--z-dialog);
   padding: 1rem;
 }
 
@@ -43,8 +43,8 @@
 
 .portion-selector-modal {
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-dialog);
   width: 100%;
   max-width: 480px;
   max-height: 90vh;
@@ -133,7 +133,7 @@
 .portion-selector-count {
   min-width: 2.5rem;
   text-align: center;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   color: #333;
 }

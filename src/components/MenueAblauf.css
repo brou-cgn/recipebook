@@ -12,7 +12,7 @@
 .menue-ablauf {
   position: fixed;
   inset: 0;
-  z-index: 1250;
+  z-index: var(--z-ablauf);
   display: flex;
   flex-direction: column;
   background: var(--color-bg);
@@ -66,7 +66,7 @@
 .menue-ablauf-kopf .menue-ablauf-datum {
   margin: 0.1rem 0 0;
   color: var(--color-text-muted);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
 }
 
 .menue-ablauf-schliessen {
@@ -101,7 +101,7 @@
   min-height: 56px;
   padding: 0.35rem 0.5rem;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   background: var(--color-surface-card);
   color: var(--color-text-strong);
   font: inherit;
@@ -153,7 +153,7 @@ button.menue-ablauf-zeit:focus-visible {
 .menue-ablauf-inhalt .ablauf-status,
 .menue-ablauf-inhalt .ablauf-fehler {
   margin: 0.5rem 0 1rem;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
 }
 
 .menue-ablauf-inhalt .ablauf-status {
@@ -180,7 +180,7 @@ button.menue-ablauf-zeit:focus-visible {
 .ablauf-meldung .ablauf-meldung-text {
   margin: 0.35rem 0 0;
   color: var(--color-text-body);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   line-height: 1.45;
 }
 
@@ -236,7 +236,7 @@ button.menue-ablauf-zeit:focus-visible {
   align-self: start;
   padding: 1rem 1.1rem 1.1rem;
   border: 1px solid var(--color-progress-border);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--color-accent-tint);
 }
 
@@ -250,7 +250,7 @@ button.menue-ablauf-zeit:focus-visible {
 .ablauf-naechstes .ablauf-naechstes-tag {
   margin: 0.35rem 0 0;
   color: var(--color-text-body);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
 }
 
 .ablauf-naechstes .ablauf-naechstes-zeit {
@@ -264,7 +264,7 @@ button.menue-ablauf-zeit:focus-visible {
 .ablauf-naechstes .ablauf-naechstes-bis {
   margin-left: 0.5rem;
   color: var(--color-text-body);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 400;
 }
 
@@ -281,7 +281,7 @@ button.menue-ablauf-zeit:focus-visible {
 .ablauf-naechstes .ablauf-naechstes-details {
   margin: 0.4rem 0 0;
   color: var(--color-text-body);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
 }
 
 .ablauf-naechstes-knoepfe {
@@ -448,7 +448,7 @@ button.menue-ablauf-zeit:focus-visible {
 
 .ablauf-block {
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--color-surface-card);
 }
 
@@ -484,7 +484,7 @@ button.ablauf-block-kopf:focus-visible {
 
 .ablauf-block-kopf .ablauf-block-zeit {
   color: var(--color-text-strong);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
@@ -591,7 +591,7 @@ label.ablauf-schritt-zeile:has(input:disabled) {
   gap: 0 0.75rem;
   margin: 0;
   color: var(--color-text);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   line-height: 1.35;
   overflow-wrap: break-word;
 }
@@ -754,7 +754,7 @@ label.ablauf-schritt-zeile:has(input:disabled) {
 .ablauf-gang .ablauf-gang-name {
   margin: 0;
   color: var(--color-cooking-stage-band-text);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 700;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;

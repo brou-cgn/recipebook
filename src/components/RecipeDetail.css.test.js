@@ -296,7 +296,7 @@ describe('RecipeDetail CSS – lange Schritte auf dem Tablet (Feinschliff Tablet
       /\.cooking-mode-split \.step-card\[data-fit="1"\],\s*\.recipe-detail-content\.cooking-mode-active\.cooking-mode-tablet-full \.step-card\[data-fit="1"\]\s*\{\s*font-size: clamp\(1\.5rem, 3\.25dvh, 1\.7rem\);/
     );
     expect(css).toMatch(
-      /\.cooking-mode-split \.step-card\[data-fit="2"\],\s*\.recipe-detail-content\.cooking-mode-active\.cooking-mode-tablet-full \.step-card\[data-fit="2"\]\s*\{\s*font-size: 1\.5rem;/
+      /\.cooking-mode-split \.step-card\[data-fit="2"\],\s*\.recipe-detail-content\.cooking-mode-active\.cooking-mode-tablet-full \.step-card\[data-fit="2"\]\s*\{\s*font-size: var\(--font-size-4xl\);/
     );
     // Auf dem Handy keine Stufen
     expect(css).not.toMatch(/cooking-mode-active:not\(\.cooking-mode-landscape\) \.step-card\[data-fit/);
