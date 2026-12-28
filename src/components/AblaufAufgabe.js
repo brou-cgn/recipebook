@@ -83,7 +83,7 @@ function vorlagen(gaenge, naechster, mitMise) {
 
 /** Woran die Aufgabe hängen kann, nach Gängen, Aufgaben und Schritten. Was schon vorbei ist, fehlt, außer sie hängt gerade daran. */
 function ziele({ plan, eintraege, id, lage, gewaehlt, jetzt }, worte, t) {
-  const { zeit, tagKurz, kurz } = worte;
+  const { zeit, tagKurz } = worte;
   const davor = lage === 'vor';
   const mitTag = (minuten) => [tagVon(minuten) !== 0 && tagKurz(tagVon(minuten)), zeit(minuten)].filter(Boolean).join(' ');
   const gesperrt = haengenAn(plan.ereignisse || [], id);
@@ -100,7 +100,7 @@ function ziele({ plan, eintraege, id, lage, gewaehlt, jetzt }, worte, t) {
     gruppe(t('schritte'), [
       ...(davor ? [{ wert: zielWert({ kochbeginn: true }), von: kochbeginn, bis: kochbeginn, text: t('zielMitZeit', { name: worte.t('kochbeginn'), zeit: mitTag(kochbeginn) }) }] : []),
       ...eintraege.filter(({ art }) => art === 'schritt').map((eintrag) => ({
-        wert: zielWert(eintrag.wen), von: eintrag.von, bis: eintrag.bis, reserve: eintrag.zeile.puffer ?? 0, text: `${mitTag(eintrag.von)} ${kurz(eintrag.abschnitt)}`,
+        wert: zielWert(eintrag.wen), von: eintrag.von, bis: eintrag.bis, reserve: eintrag.zeile.puffer ?? 0, text: `${mitTag(eintrag.von)} ${terminName(eintrag, worte)}`,
       })),
     ]),
   ].filter(({ liste }) => liste.length > 0);

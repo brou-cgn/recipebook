@@ -125,7 +125,7 @@ function SchrittAufDerKarte({ schritt, jetzt, werkzeug, dauer }) {
     <>
       {andererTag && <p className="ablauf-naechstes-tag">{tag(tagVon(schritt.von))}</p>}
       <p className="ablauf-naechstes-zeit">
-        {uhr(schritt.von)}
+        {uhr(schritt.um)}
         {['arbeit', 'ereignis'].includes(schritt.art) && <Bis schritt={schritt} werkzeug={werkzeug} dauer={dauer} />}
       </p>
       {dauer?.wahl(schritt)}
@@ -163,7 +163,7 @@ function Platz({ person, laeuft, schritt, tag, werkzeug, dauer, onErledigt, onKo
       {tag && <p className="ablauf-naechstes-tag">{tag}</p>}
       <div className="ablauf-platz-kopf">
         <p className="ablauf-naechstes-zeit">
-          {laeuft ? uhr(schritt.von) : t('abZeit', { zeit: uhr(schritt.von) })}
+          {laeuft ? uhr(schritt.um) : t('abZeit', { zeit: uhr(schritt.um) })}
           {laeuft && <Bis schritt={schritt} werkzeug={werkzeug} dauer={dauer} />}
         </p>
         <div className="ablauf-platz-knoepfe">

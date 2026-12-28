@@ -72,9 +72,10 @@ export const zeileVonEreignis = ({ zeilen }, id) => zeilen.find((zeile) => zeile
 
 /**
  * Wovor oder wonach liegt die Aufgabe laut Plan?
- * @returns {?{lage: ('vor'|'nach'), gang?: object, abschnitt?: object, ereignis?: object, kochbeginn?: true}} null, wenn sie an nichts hängt
+ * @returns {?{lage: ('vor'|'nach'), gang?: object, abschnitt?: object, folie?: true, ereignis?: object, kochbeginn?: true}} null, wenn sie
+ *   an nichts hängt; `folie`: der Schritt ruht in Folie, weil der Ofen belegt ist
  */
-export function woran({ gaenge, rezepte, ereignisse }, bezug) {
+export function woran({ gaenge, rezepte, ereignisse, zeilen }, bezug) {
   if (!bezug) return null;
   const { lage } = bezug;
   if (bezug.kochbeginn) return { lage, kochbeginn: true };
@@ -84,7 +85,9 @@ export function woran({ gaenge, rezepte, ereignisse }, bezug) {
   }
   if (bezug.gericht) {
     const abschnitt = rezepte[bezug.gericht]?.abschnitte?.[bezug.abschnitt];
-    return abschnitt ? { lage, abschnitt } : null;
+    if (!abschnitt) return null;
+    const folie = liste(zeilen).some((zeile) => zeile.ersatz === 'folie' && schluessel(zeile) === schluessel(bezug));
+    return { lage, abschnitt, ...(folie ? { folie } : {}) };
   }
   const gang = gaenge.find(({ id }) => id === bezug.gang);
   return gang ? { lage, gang } : null;

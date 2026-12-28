@@ -40,7 +40,8 @@ Paket F, Mise en Place in jedem Ablauf: PR #3961 gemergt;
 Paket E, PR 2: derselbe Kalender auf dem iPhone und dem Tablet hochkant: PR #3962 gemergt;
 Paket G, Vorbereitung über mehrere Tage: PR #3963 gemergt;
 Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: PR #3967 gemergt;
-Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 (offen, Stand 28.12.2026)).
+Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 gemergt;
+Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: Branch `claude/beautiful-shannon-sywjm0`, noch kein PR).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1576,6 +1577,7 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
 |---|---|---|
 | Paket E | Tagesleiste, ein Tag groß mit Blöcken für Handarbeit und schmalen Balken für alles, was allein läuft, Zeile „Über Nacht“, Bereich „Jetzt“ mit Uhr, Karte je Person und Einzelheiten zum angetippten Schritt (`AblaufTag.js`, `AblaufJetzt.js`, `tagesansicht.js`); Texte de/en/fr | PR #3959 gemergt 27.12.2026 (Merge ce3ccad), Deploy-Lauf 2322 erfolgreich |
 | Paket E, PR 2 | Dieselbe Ansicht auf iPhone (hochkant und quer) und Tablet hochkant: Blatt (`AblaufBlatt.js`), `lage` in `AblaufJetzt.js`, `format` in `AblaufTag.js` | PR #3962 gemergt 27.12.2026 (Merge 0114e94), Deploy-Lauf 2325 erfolgreich |
+| Paket E, PR 3 | Gleiche Uhrzeiten und Namen in „Als Nächstes“ und im Kalender: Beginn und Ende neben den Balken, `um` am Schritt (`planAnsicht.js`), `folie` am Eintrag (`kalender.js`); Texte de/en/fr | Branch `claude/beautiful-shannon-sywjm0`, noch kein PR |
 
 ### Umsetzungsnotiz Paket E (27.12.2026)
 
@@ -1601,13 +1603,28 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
   ziehen, Rückgängig, scrollen, „Erledigt“. Bilder von 320 × 568 bis 430 × 800, 844 × 390, 667 × 375 und 744 × 1133 bis 1024 × 1366, hell und dunkel, dazu französisch. Neu in `scripts/screenshots/capture.js`:
   Varianten `tablet-hoch-hell` und `-dunkel`, Bildschirm `menue-ablauf-tag-blatt`; `menue-ablauf-tag…` läuft jetzt auch auf dem Handy, `…-kalender…` nur noch am Rechner. Echte Geräte sind nicht geprüft.
 
+**PR 3 (28.12.2026), gleiche Uhrzeiten in beiden Ansichten:**
+
+- **Anlass:** Frage des Eigentümers vom 28.12.2026: „Warum sind die als Nächstes Ansicht und die Kalenderansicht nicht synchron? Sie zeigen die Schritte zu unterschiedlichen Zeiten“. Beide lesen denselben Plan, in 2.438
+  Testplänen war der Beginn überall gleich. Verschieden war nur, welche Uhrzeit daneben stand. Der Vorschlag dazu ist vom Eigentümer am selben Tag bestätigt („Ja“).
+- **Neben den Balken** auf Tablet und Handy stehen Beginn und Ende („19:13–19:38“), bisher nur „bis 19:38“, in der Liste dagegen 19:13. Ist es dafür zu eng, bleibt der Beginn, und erst wenn der Name alle Zeilen
+  braucht, fällt auch er weg. Auf dem Handy darf ein Name dafür vier Zeilen haben, wo Platz ist. Solange sich ein Balken bewegt, steht die Uhrzeit nur auf dem Schild daneben.
+- **Herausnehmen** steht mit der Uhrzeit da, zu der die Zeit um ist (`um`), bisher eine Minute davor. Diese Minute hält der Plan weiter für den Handgriff frei, und ab dann heißt er „jetzt dran“. Kommt etwas genau zum
+  Servieren heraus, steht es weiter davor. Auch „noch 8 Min.“ zählt bis zum Ende des Balkens.
+- **In Folie statt im Ofen** (`ersatz: 'folie'`) heißt auch im Kalender so. Beim Ende stand „Aus dem Ofen nehmen“, jetzt „Aus der Folie nehmen“.
+- **Regel:** Welche Uhrzeit an einem Schritt steht, sagt `um` aus `baueSchritte`; `von` ist, ab wann jemand die Hände braucht. Ein Test in `planAnsicht.test.js` vergleicht beide Ansichten am Wildmenü, allein und zu zweit.
+- **Geprüft:** `planAnsicht.test.js`, `kalenderTexte.test.js`, `AblaufTag.test.js`; dazu alt gegen neu an 1.158 Zufallsplänen (25.383 Schritte): dieselben Blöcke und Kennungen für die Haken,
+  jede Uhrzeit und jeder Name wie im Kalender. Bilder vorher und nachher auf Rechner, iPhone (auch dunkel) und Tablet quer und hochkant. Echte Geräte und ein echtes Menü sind nicht geprüft.
+
 ### Offen (Paket E)
 
 1. **Abnahme auf echtem iPad und iPhone:** Safari zeichnet und scrollt anders als Chromium, vor allem Ziehen und Wischen auf den schmalen Balken und das Blatt gehören dort geprüft.
 2. **Kleine iPads:** Bei 834 Punkten Höhe und zwei Personen passt „Danach“ oft erst nach dem Scrollen in den Bereich daneben. Uhrzeiten der Gänge und „Alle Schritte“ bleiben immer sichtbar.
 3. **Lange Balken:** Hat etwas vor dem sichtbaren Ausschnitt begonnen, steht sein Name weiter oben. Neben dem Kalender steht es unter „Läuft allein“.
-4. **iPhone zu zweit:** Eine Person hat rund 100 Punkte Breite, lange Namen enden mit „…“. Ganz stehen sie im Blatt, nach einem Tipp.
+4. **iPhone zu zweit:** Eine Person hat rund 100 Punkte Breite, lange Namen enden mit „…“. Ganz stehen sie im Blatt, nach einem Tipp. Neben den Balken fehlt die Uhrzeit, wo mehreres fast zugleich beginnt (am
+   Testmenü bei 6 von 11, allein bei einem). Auch sie steht nach dem Tipp da.
 5. **Kleine iPhones:** Bei 375 × 553 (iPhone SE im Safari) bleiben mit Karte und fälligem Griff gut 120 Punkte vom Tag. Ohne die Leiste von Safari (App auf dem Home-Bildschirm) ist es mehr.
+6. **Kurze Handarbeit ohne Uhrzeit:** Blöcke bis etwa zehn Minuten zeigen im Kalender nur ihren Namen, der Beginn ist an der Stundenlinie abzulesen und steht nach einem Tipp da.
 
 ## Nach Heiligabend, Paket F: Mise en Place (gehört zu Paket 10, PR 6)
 
@@ -1770,8 +1787,8 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket H | `vorbereitung.js`, neue Lage in `bezug.js` und `verschieben.js`, Liste (`miseListe.js`, `zutatImText.js`, `AblaufMiseListe.js`), je Abschnitt `nach`, `rezepte`, `vorarbeit`, `schneiden` am Plan; Texte de/en/fr | PR #3967 gemergt 28.12.2026 (Merge 2004cdc) |
-| Paket H, PR 2 | Namen der Teilerzeugnisse: eigene Frage an die KI nach dem Schätzen und beim Nachtragen (`ablaufNamen.js`), `ergebnis` am Abschnitt und am Plan (`PLAN_VERSION` 12), bis dahin der Name aus dem Kurztext | PR #3968 (offen, Stand 28.12.2026) |
+| Paket H | `vorbereitung.js`, neue Lage in `bezug.js` und `verschieben.js`, Liste (`miseListe.js`, `zutatImText.js`, `AblaufMiseListe.js`), je Abschnitt `nach`, `rezepte`, `vorarbeit`, `schneiden` am Plan; Texte de/en/fr | PR #3967 gemergt 28.12.2026 (Merge 2004cdc), Deploy-Lauf 2327 erfolgreich |
+| Paket H, PR 2 | Namen der Teilerzeugnisse: eigene Frage an die KI nach dem Schätzen und beim Nachtragen (`ablaufNamen.js`), `ergebnis` am Abschnitt und am Plan (`PLAN_VERSION` 12), bis dahin der Name aus dem Kurztext | PR #3968 gemergt 28.12.2026 (Merge aec5e1c), Deploy-Lauf 2331 erfolgreich |
 
 ### Umsetzungsnotiz Paket H (27.12.2026)
 

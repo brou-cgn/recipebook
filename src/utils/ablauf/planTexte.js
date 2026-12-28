@@ -27,10 +27,11 @@ const griffText = (griff, geraet, t) => t(GRIFF[griff] || (griff === 'herausnehm
 
 const nurText = (teile) => teile.filter(Boolean);
 
-/** Wie heißt, woran eine Aufgabe hängt? @param {{gang?: object, abschnitt?: object, ereignis?: object, kochbeginn?: true}} ziel - woran (eigenes.js) */
-export function zielName({ gang, abschnitt, ereignis, kochbeginn }, { t, kurz, gangName }) {
+/** Wie heißt, woran eine Aufgabe hängt? @param {{gang?: object, abschnitt?: object, folie?: true, ereignis?: object, kochbeginn?: true}} ziel - woran (eigenes.js) */
+export function zielName({ gang, abschnitt, folie, ereignis, kochbeginn }, { t, kurz, gangName }) {
   if (kochbeginn) return t('kochbeginn');
   if (gang) return gangName(gang);
+  if (folie) return t('inFolie');
   return abschnitt ? kurz(abschnitt) : ereignis.name || t('ereignis');
 }
 
@@ -65,7 +66,7 @@ export function schrittText(schritt, werkzeug) {
   if (art === 'vorheizen') return { titel: heizText(abschnitt, t), dauer: null, details: nurText([geraet, gericht || name]), hinweise };
   const ausSchritt = aufwaermen && t('ausSchritt', { schritt: name });
   // Oft stehen mehrere Töpfe desselben Rezepts auf dem Herd: Der Schritt sagt, welcher gemeint ist
-  if (art === 'ende') return { titel: griffText(griff, abschnitt.geraet, t), dauer: null, details: nurText([zwischendurch, ausSchritt || name, gericht]), hinweise };
+  if (art === 'ende') return { titel: folie ? t('ausFolie') : griffText(griff, abschnitt.geraet, t), dauer: null, details: nurText([zwischendurch, ausSchritt || name, gericht]), hinweise };
   if (art === 'arbeit') {
     return { titel: name, dauer: dauer(bis - von), details: nurText([!abschnitt.haende && t('nichtVerlassen'), gericht]), hinweise };
   }
