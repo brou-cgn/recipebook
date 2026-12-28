@@ -52,6 +52,14 @@ describe('useDialog', () => {
       expect(knopf).toHaveFocus();
     });
 
+    it('lässt es auch im StrictMode gewinnen, der jeden Effekt zweimal ausführt', () => {
+      render(<Seite mitAutofokus />, { wrapper: React.StrictMode });
+      const knopf = oeffne();
+      expect(screen.getByLabelText('Name')).toHaveFocus();
+      fireEvent.click(screen.getByRole('button', { name: 'Fertig' }));
+      expect(knopf).toHaveFocus();
+    });
+
     it('holt den Fokus nicht zurück, wenn das Schließen ihn woandershin gesetzt hat', () => {
       render(<Seite beimSchliessen={() => screen.getByLabelText('Suche').focus()} />);
       oeffne();

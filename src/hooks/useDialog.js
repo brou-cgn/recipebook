@@ -93,10 +93,15 @@ export default function useDialog({ beiEscape, aktiv = true } = {}) {
     beiEscapeRef.current = beiEscape;
   }, [beiEscape]);
 
+  // In der Entwicklung (StrictMode) läuft jeder Effekt zweimal: Ein Feld mit autoFocus bekommt den Fokus beim zweiten Mal zurück
+  const feldRef = useRef(null);
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!aktiv || !dialog) return undefined;
-    if (!dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+    if (!aktiv || !dialog) {
+      feldRef.current = null;
+      return undefined;
+    }
+    if (!dialog.contains(document.activeElement)) (feldRef.current || dialog).focus({ preventScroll: true });
 
     const eintrag = { dialog, beiEscape: beiEscapeRef };
     offen.push(eintrag);
@@ -107,6 +112,7 @@ export default function useDialog({ beiEscape, aktiv = true } = {}) {
       if (offen.length === 0) document.removeEventListener('keydown', beiTaste);
       // Nur, wenn der Fokus sonst verloren wäre: Hat das Schließen ihn schon woandershin gesetzt, bleibt er dort
       const jetzt = document.activeElement;
+      feldRef.current = dialog.contains(jetzt) ? jetzt : null;
       if (jetzt && jetzt !== document.body && !dialog.contains(jetzt)) return;
       const zurueck = ausloeser?.isConnected && ausloeser !== document.body && nimmtFokusZurueck(ausloeser)
         ? ausloeser : offen[offen.length - 1]?.dialog;
