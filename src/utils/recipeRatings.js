@@ -90,22 +90,31 @@ export const rateRecipe = async (recipeId, rating, currentUser, comment = null, 
   await setDoc(ratingRef, data, { merge: true });
 };
 
+// Eigene Bewertungen, die diese Sitzung schon gelesen hat. Durchschnitt und Anzahl gehören zum Schlüssel: Jede neue,
+// geänderte oder gelöschte Bewertung ändert sie am Rezept (functions/recipeRatingAggregation.js), dann wird neu gelesen.
+const eigeneBewertungen = new Map();
+
 /**
- * Get the current rater's existing rating for a recipe.
- * @param {string} recipeId - Recipe ID
+ * Eigene Bewertung eines Rezepts (1–5) oder null. Jede Karte im Kochbuch fragt danach: Ohne Bewertungen am Rezept liest das
+ * nichts, sonst einmal je Sitzung und Stand der Bewertungen. Vorher las jedes Öffnen des Kochbuchs ein Dokument je Rezept.
+ * @param {string} recipeId
  * @param {Object|null} currentUser - Current user or null for guest
- * @returns {Promise<number|null>} Rating (1–5) or null if not yet rated
+ * @param {{avg: number, count: number}} stand - ratingAvg und ratingCount vom Rezept
+ * @returns {Promise<number|null>}
  */
-export const getUserRating = async (recipeId, currentUser) => {
-  if (!recipeId) return null;
+export const getUserRating = async (recipeId, currentUser, { avg, count }) => {
+  if (!recipeId || !count) return null;
 
   const raterKey = getRaterKey(currentUser);
-  const ratingRef = doc(db, 'recipes', recipeId, 'ratings', raterKey);
-
+  const schluessel = JSON.stringify([raterKey, recipeId, avg, count]);
+  if (!eigeneBewertungen.has(schluessel)) {
+    eigeneBewertungen.set(schluessel, getDoc(doc(db, 'recipes', recipeId, 'ratings', raterKey))
+      .then((snap) => (snap.exists() ? snap.data().rating : null)));
+  }
   try {
-    const snap = await getDoc(ratingRef);
-    return snap.exists() ? snap.data().rating : null;
+    return await eigeneBewertungen.get(schluessel);
   } catch (error) {
+    eigeneBewertungen.delete(schluessel);
     console.error('Error getting user rating:', error);
     return null;
   }
