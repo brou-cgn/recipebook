@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import useAbhaken from './AblaufAbhaken';
 import { AufgabeSheet } from './AblaufAufgabe';
 import { DauerPille, DauerSheet, dauerStand, DauerWahl, useDauer } from './AblaufDauer';
+import AblaufMiseListe from './AblaufMiseListe';
 import AblaufSchritt from './AblaufSchritt';
 import Button from './Button';
 import UndoSnackbar from './UndoSnackbar';
@@ -211,6 +212,14 @@ function Karte({ plaetze, nebenbei, offene, jetzt, zuZweit, werkzeug, hauptknopf
           )}
         </div>
       )}
+      {plaetze.filter(({ schritt }) => schritt.ereignis).map(({ schritt }) => (
+        <AblaufMiseListe
+          key={schritt.kennung}
+          ereignis={schritt.ereignis}
+          werkzeug={werkzeug}
+          rahmen={(titel, liste) => <div className="ablauf-naechstes-liste ablauf-naechstes-mise"><h4 className="ablauf-naechstes-label">{titel}</h4>{liste}</div>}
+        />
+      ))}
       {nebenbei.length > 0 && (
         <div className="ablauf-naechstes-liste ablauf-nebenbei">
           <h4 className="ablauf-naechstes-label">{t('nebenbei')}</h4>

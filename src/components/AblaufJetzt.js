@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import useAbhaken from './AblaufAbhaken';
 import AblaufBlatt, { useHoehe } from './AblaufBlatt';
 import { KochmodusKnopf } from './AblaufNaechstes';
+import AblaufMiseListe from './AblaufMiseListe';
 import AblaufSchritt from './AblaufSchritt';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
@@ -88,6 +89,11 @@ function Dran({ platz: { person, laeuft, schritt }, jetzt, farbe, flach, worte, 
   );
 }
 
+/** Zur Mise en Place: was dafür bereitstehen muss */
+function Bereitstellen({ ereignis, worte }) {
+  return <AblaufMiseListe ereignis={ereignis ?? null} werkzeug={worte} rahmen={(titel, liste) => <div className="ablauf-jetzt-mise"><h3 className="ablauf-jetzt-titel">{titel}</h3>{liste}</div>} />;
+}
+
 function EinzelName({ eintrag, worte }) {
   return (
     <>
@@ -134,6 +140,7 @@ function Einzelheiten({ kopf = null, eintrag, schritte, person, minuten, aenderb
         ))}
       </dl>
       {eigener && <KochmodusKnopf schritt={eigener[0]} werkzeug={worte} onKochmodus={onKochmodus} />}
+      <Bereitstellen ereignis={eintrag.ereignis} worte={worte} />
     </div>
   );
 }
@@ -344,6 +351,7 @@ export default function AblaufJetzt({
       )}
     </>
   );
+  const bereitstellen = plaetze.filter(({ schritt }) => schritt.ereignis).map(({ schritt }) => <Bereitstellen key={schritt.kennung} ereignis={schritt.ereignis} worte={worte} />);
   const davorOffen = offene.length > 0 && (
     <div>
       <h3 className="ablauf-jetzt-titel">{tPlan('davorOffen')}</h3>
@@ -405,6 +413,7 @@ export default function AblaufJetzt({
       mehr={(
         <>
           {spaeter.length > 0 && <div><h3 className="ablauf-jetzt-titel">{tPlan('alsNaechstes')}</h3>{spaeter.map(karte)}</div>}
+          {bereitstellen}
           {davorOffen}
           {laeuftUndFolgt}
           {unten}
@@ -413,12 +422,12 @@ export default function AblaufJetzt({
       text={lage === 'unten' ? (
         <>
           <div className="ablauf-jetzt-spalten">
-            <div>{zeitUndDran}{davorOffen}</div>
+            <div>{zeitUndDran}{bereitstellen}{davorOffen}</div>
             <div>{laeuftUndFolgt}</div>
           </div>
           {unten}
         </>
-      ) : <>{zeitUndDran}{davorOffen}{laeuftUndFolgt}{unten}</>}
+      ) : <>{zeitUndDran}{bereitstellen}{davorOffen}{laeuftUndFolgt}{unten}</>}
     />
   );
 }

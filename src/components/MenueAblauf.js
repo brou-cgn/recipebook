@@ -18,6 +18,7 @@ import { kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
 import { ohnePlatz, zeileVonEreignis } from '../utils/ablauf/eigenes';
 import { gaengeMitUhrzeit, zeitFuerSektion } from '../utils/ablauf/gangZeiten';
 import { minutenAmEssenstag, nachAelterenRegeln } from '../utils/ablauf/menuePlan';
+import { bereitZurMise } from '../utils/ablauf/miseListe';
 import { baueSchritte, ersterHandgriff, ohneHakenDavor, tagVon } from '../utils/ablauf/planAnsicht';
 import { hinweisText, mengenText } from '../utils/ablauf/planTexte';
 import { planbarAb, tageUebrig, zeilenVergangenerTage } from '../utils/ablauf/vortag';
@@ -72,7 +73,7 @@ function useJetzt(menuDate) {
 }
 
 /** Alles, was aus Zahlen und Kennungen des Plans Wörter macht (planTexte.js). */
-function useWerkzeug(menu, recipes, anzahlGaenge) {
+function useWerkzeug(menu, recipes, plan, anzahlGaenge) {
   const t = useTexte(ablaufplanTexte);
   const tProfil = useTexte(ablaufTexte);
   const tUhr = useTexte(menueAblaufTexte);
@@ -112,8 +113,9 @@ function useWerkzeug(menu, recipes, anzahlGaenge) {
       tagMitJahr: (nr) => (jahr ? [{ weekday: 'long' }, { day: 'numeric', month: 'short', year: 'numeric' }].map((teile) => formatiereDatum(datum(nr), sprache, teile)).join(' – ') : ohneDatum(nr)),
       tagKurz: (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'short' }) : nr !== 0 && ohneDatum(nr)),
       tagMitDatum,
+      bereitZurMise: (ereignis) => bereitZurMise(plan, recipes, ereignis),
     };
-  }, [menu.menuDate, recipes, anzahlGaenge, t, tProfil, tUhr, tFesttafel, sprache, inhalteUebersetzen, zeigeTitel]);
+  }, [menu.menuDate, recipes, plan, anzahlGaenge, t, tProfil, tUhr, tFesttafel, sprache, inhalteUebersetzen, zeigeTitel]);
 }
 
 /** Rezepte ohne Ablauf: schätzen lassen oder ohne sie planen. */
@@ -224,7 +226,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   const inhaltRef = useRef(null);
   const { plan, veraltet, arbeit, offen, fehler, planen } = ablauf;
   const gaenge = gaengeMitUhrzeit(menu);
-  const werkzeug = useWerkzeug(menu, recipes, gaenge.length);
+  const werkzeug = useWerkzeug(menu, recipes, plan, gaenge.length);
   const { t } = werkzeug;
   const jetzt = useJetzt(menu.menuDate);
   const [ansicht, setAnsicht] = useState(stand?.kalender ? 'kalender' : 'naechstes');

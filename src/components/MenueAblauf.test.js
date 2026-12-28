@@ -116,7 +116,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(within(fenster()).getByText('Kochen bis zum ersten Gang')).toBeInTheDocument();
       expect(schaetzeAblaufprofile).not.toHaveBeenCalled();
       expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
-      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 10, personen: 1, vorbereitung: { tage: 0, amTag: [] }, rechenTage: { '2026-12-22': 1 } }), undefined);
+      expect(saveMenuAblauf).toHaveBeenCalledWith('m1', expect.objectContaining({ version: 11, personen: 1, vorbereitung: { tage: 0, amTag: [] }, rechenTage: { '2026-12-22': 1 } }), undefined);
     });
 
     it('ist die Vorarbeit eine Stunde vor dem ersten Gang getan, steht das über dem Plan', async () => {
@@ -307,10 +307,10 @@ describe('Ablauf des Abends am Menü', () => {
     });
 
     describe('nach älteren Regeln gerechnet', () => {
-      const TITEL = 'Neu: Zeit für die Mise en Place';
+      const TITEL = 'Neu: Mise en Place nach allen Vorbereitungen';
       const alterPlan = async () => {
         const { regelStand, ...ablauf } = await rechne();
-        expect(regelStand).toBe(3);
+        expect(regelStand).toBe(4);
         return ablauf;
       };
 
@@ -321,9 +321,16 @@ describe('Ablauf des Abends am Menü', () => {
         expect(within(fenster()).getByRole('heading', { name: TITEL })).toBeInTheDocument();
         expect(within(fenster()).getByText(/^Dieser Plan ist nach älteren Regeln gerechnet\./)).toBeInTheDocument();
         await tippe('Neu berechnen');
-        await waitFor(() => expect(gespeichert().regelStand).toBe(3));
+        await waitFor(() => expect(gespeichert().regelStand).toBe(4));
         expect(gespeichert().ereignisse).toMatchObject([{ id: 'mise', name: 'Mise en Place' }]);
         await waitFor(() => expect(screen.queryByText(TITEL)).not.toBeInTheDocument());
+      });
+
+      it('gelöscht kommt die Mise en Place nicht wieder, also bringt neu rechnen nichts', async () => {
+        const ablauf = { ...ohneMise(await alterPlan()), regelStand: 3 };
+        await zeige({ ...menu, ablauf });
+        await tippe('Ablauf ansehen');
+        expect(screen.queryByText(TITEL)).not.toBeInTheDocument();
       });
 
       it('hat sich auch das Menü geändert, geht diese Meldung vor', async () => {
@@ -476,9 +483,11 @@ describe('Ablauf des Abends am Menü', () => {
   });
 
   describe('Mise en Place', () => {
-    const vieleZutaten = { recipes: recipes.map((x) => ({ ...x, ingredients: Array(20).fill('Salz') })) };
+    const vieleZutaten = { recipes: recipes.map((x) => ({ ...x, ingredients: Array(18).fill('Salz') })) };
     const ihre = ({ zeilen }) => zeilen.find(({ ereignis }) => ereignis === 'mise');
-    const beginnt = ({ zeilen }) => Math.min(...zeilen.filter(({ art }) => art === 'abschnitt').map(({ von }) => von));
+    const zeile = ({ zeilen }, id) => zeilen.find(({ art, abschnitt }) => art === 'abschnitt' && abschnitt === id);
+    /** Gemüse schneiden (a1) ist Vorbereitung, der Abend beginnt mit dem Kochen der Suppe */
+    const beginnt = (plan) => zeile(plan, 'a2').von;
     const kochen = async (wer, personen) => {
       await tippe(screen.getByRole('radio', { name: wer }));
       await waitFor(() => expect(gespeichert().personen).toBe(personen));
@@ -486,7 +495,7 @@ describe('Ablauf des Abends am Menü', () => {
     const zuZweit = () => kochen('Zu zweit', 2);
     const allein = () => kochen('Allein', 1);
 
-    it('steht in jedem neuen Plan direkt vor dem Kochen und sagt, was zu tun ist', async () => {
+    it('steht in jedem neuen Plan nach allen Vorbereitungen und sagt, was zu tun ist', async () => {
       await zeige();
       await tippe('Ablauf planen');
       await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
@@ -495,10 +504,64 @@ describe('Ablauf des Abends am Menü', () => {
         id: 'mise', name: 'Mise en Place', minuten: 5, personen: 1, von: null, bis: null, unterbrechbar: true, bezug: { lage: 'vor', abstand: 0, kochbeginn: true }, automatisch: true,
       }]);
       expect(ihre(plan).bis).toBe(beginnt(plan));
-      const karte = within(fenster()).getByRole('region', { name: 'Als Nächstes' });
-      expect(within(karte).getByText('Mise en Place')).toBeInTheDocument();
-      expect(karte).toHaveTextContent('vor dem Kochen');
-      expect(within(karte).getByText('Zutaten und Geräte bereitstellen, abwiegen. Gekühltes bleibt im Kühlschrank.')).toBeInTheDocument();
+      expect(zeile(plan, 'a1').bis).toBeLessThanOrEqual(ihre(plan).von);
+      const eintrag = within(fenster()).getByText('Mise en Place').closest('li');
+      expect(eintrag).toHaveTextContent('nach allen Vorbereitungen');
+      expect(within(eintrag).getByText('Zutaten, Vorbereitetes und Geräte bereitstellen, abwiegen. Gekühltes bleibt im Kühlschrank.')).toBeInTheDocument();
+    });
+
+    describe('was bereitstehen muss', () => {
+      const kochbar = [
+        { ...recipes[0], ingredients: ['2 Möhren', '1 l Brühe', 'Salz'], steps: ['Das Gemüse schneiden: Möhren würfeln.', 'In der Brühe kochen und salzen.'] },
+        { ...recipes[1], ingredients: ['1 kg Rehrücken', '4 Zweige Thymian'], steps: ['Das Reh würzen und mit dem Thymian braten.'] },
+      ];
+      const punkte = (bereich) => within(bereich).getAllByRole('listitem').map((punkt) => punkt.textContent);
+      beforeEach(() => { profile.get('a').abschnitte = [abschnitte.a[0], { ...abschnitte.a[1], schritte: [2] }]; });
+      afterEach(() => { profile.get('a').abschnitte = abschnitte.a; });
+      const mitPlan = async (props = { recipes: kochbar }) => {
+        const { unmount } = await zeige({ ...menu, portionCounts: { a: 8 } }, { recipes: kochbar });
+        await tippe('Ablauf planen');
+        await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
+        const ablauf = gespeichert();
+        unmount();
+        return { ablauf, oeffne: async () => { await zeige({ ...menu, portionCounts: { a: 8 }, ablauf }, props); await tippe('Ablauf ansehen'); } };
+      };
+
+      it('in der Liste der Schritte zum Aufklappen: Vorbereitetes und Zutaten in den Mengen des Abends', async () => {
+        const { oeffne } = await mitPlan();
+        await oeffne();
+        const klappe = within(fenster()).getByText('Das muss bereitstehen (5)').closest('details');
+        expect(klappe).not.toHaveAttribute('open');
+        expect([...klappe.querySelectorAll('.ablauf-mise-titel')].map((x) => x.textContent)).toEqual(['Suppe', 'Reh']);
+        expect([...klappe.querySelectorAll('li')].map((x) => x.textContent)).toEqual(['Gemüse schneiden vorbereitet', '2 l Brühe', 'Salz', '1 kg Rehrücken', '4 Zweige Thymian']);
+        expect(within(klappe).getByText('Aus den Rezepttexten abgeleitet. Schau im Zweifel ins Rezept.')).toBeInTheDocument();
+      });
+
+      it('ist sie dran, offen unter der Karte', async () => {
+        const { ablauf, oeffne } = await mitPlan();
+        stelleUhr(2027, 0, 9, 0, ihre(ablauf).von + 1);
+        await oeffne();
+        const liste = within(fenster()).getByRole('heading', { name: 'Das muss bereitstehen' }).parentElement;
+        expect(punkte(liste)).toContain('2 l Brühe');
+        expect(punkte(liste)).toHaveLength(5);
+      });
+
+      it('von einem nicht geteilten Rezept nur das Vorbereitete', async () => {
+        const { oeffne } = await mitPlan({ recipes: [kochbar[1]] });
+        await oeffne();
+        const klappe = within(fenster()).getByText('Das muss bereitstehen (3)').closest('details');
+        expect(within(klappe).getByText('Weiteres Gericht')).toBeInTheDocument();
+        expect(within(klappe).getByText('Die Zutaten siehst du nicht, weil dieses Rezept nicht mit dir geteilt ist.')).toBeInTheDocument();
+      });
+
+      it('in einem Plan aus der Zeit davor steht nur die Aufgabe', async () => {
+        const { ablauf } = await mitPlan();
+        const rezepte = Object.fromEntries(Object.entries(ablauf.rezepte).map(([id, x]) => [id, { ...x, abschnitte: Object.fromEntries(Object.entries(x.abschnitte).map(([nr, { nach, ...felder }]) => [nr, felder])) }]));
+        await zeige({ ...menu, portionCounts: { a: 8 }, ablauf: { ...ablauf, version: 10, rezepte } }, { recipes: kochbar });
+        await tippe('Ablauf ansehen');
+        expect(within(fenster()).getByText('Mise en Place')).toBeInTheDocument();
+        expect(within(fenster()).queryByText(/^Das muss bereitstehen/)).not.toBeInTheDocument();
+      });
     });
 
     it('gelöscht kommt sie mit keiner neuen Rechnung wieder', async () => {
@@ -510,7 +573,8 @@ describe('Ablauf des Abends am Menü', () => {
     });
 
     it('zu zweit geht sie schneller; wer ihre Dauer ändert, behält seine', async () => {
-      await zeige(menu, vieleZutaten);
+      // Das Schneiden ist erledigt, dann ist sie dran
+      await zeige({ ...menu, ablaufHaken: { 'a|a1|arbeit|Gemüse schneiden': { am: 1, fuer: '2027-01-09' } } }, vieleZutaten);
       await tippe('Ablauf planen');
       await waitFor(() => expect(gespeichert().ereignisse).toMatchObject([{ minuten: 20, personen: 1 }]));
       await zuZweit();
@@ -522,7 +586,7 @@ describe('Ablauf des Abends am Menü', () => {
       await tippe('5 Minuten länger');
       await waitFor(() => expect(gespeichert().ereignisse).toMatchObject([{ minuten: 25, bezug: { kochbeginn: true } }]));
       expect(gespeichert().ereignisse[0]).not.toHaveProperty('automatisch');
-      // Sie fängt früher an, das Kochen nicht später
+      // Sie fängt früher an, der Abend nicht später
       expect(ihre(gespeichert())).toMatchObject({ von: vorher - 25, bis: vorher });
       expect(beginnt(gespeichert())).toBe(vorher);
       await zuZweit();
@@ -530,6 +594,8 @@ describe('Ablauf des Abends am Menü', () => {
     });
 
     it('dauert sie am Abend zu zweit länger, wartet auch, was die zweite Person macht', async () => {
+      // Nichts davon ist Vorbereitung, der Abend beginnt für beide zugleich
+      profile.set('a', { teil: 'ki', abschnitte: [ab('a1', 'Gemüse schneiden', 20, 'hand', [], 60), abschnitte.a[1]] });
       profile.set('b', { teil: 'ki', abschnitte: [ab('b1', 'Reh würzen', 40, 'hand', [], 60), abschnitte.b[1]] });
       const { unmount } = await zeige();
       await tippe('Ablauf planen');
@@ -537,7 +603,7 @@ describe('Ablauf des Abends am Menü', () => {
       await zuZweit();
       const ablauf = gespeichert();
       const { bis } = ihre(ablauf);
-      const danach = (plan) => ['a1', 'b1'].map((id) => plan.zeilen.find(({ abschnitt }) => abschnitt === id).von);
+      const danach = (plan) => ['a1', 'b1'].map((id) => zeile(plan, id).von);
       const jetzt = bis + 5;
       expect(danach(ablauf).every((von) => bis <= von && von < jetzt)).toBe(true);
       unmount();
@@ -612,7 +678,7 @@ describe('Ablauf des Abends am Menü', () => {
       expect(amTag).toHaveTextContent(/^Am Tag des Essens10 Min\.$/);
       await tippe(auswahl().getByRole('button', { name: 'Übernehmen' }));
       await waitFor(() => expect(anTagen(gespeichert())).toEqual(['a1', 'a2']));
-      expect(gespeichert()).toMatchObject({ version: 10, vorbereitung: vorbereitung(1), wenigerVorher: false });
+      expect(gespeichert()).toMatchObject({ version: 11, vorbereitung: vorbereitung(1), wenigerVorher: false });
       expect(screen.queryByRole('dialog', { name: 'Vorbereitung' })).not.toBeInTheDocument();
       expect(ueberschriften()).toContain('Freitag, 8. Januar');
       expect(knopf('Vorbereitung: 1 Vortag')).toBeInTheDocument();
@@ -904,7 +970,7 @@ describe('Ablauf des Abends am Menü', () => {
       await tippe(screen.getByRole('radio', { name: 'Zu zweit' }));
       await waitFor(() => expect(saveMenuAblauf).toHaveBeenCalled());
       // Das Reh war dort nicht ausgewählt und bleibt am Tag selbst
-      expect(gespeichert()).toMatchObject({ version: 10, vorbereitung: vorbereitung(1, 'b') });
+      expect(gespeichert()).toMatchObject({ version: 11, vorbereitung: vorbereitung(1, 'b') });
       expect(gespeichert()).not.toHaveProperty('vortag');
       expect(anTagen(gespeichert())).toEqual(['a1', 'a2']);
     });

@@ -59,7 +59,7 @@ function rechneAbend(eingabe, jetzt) {
   return { ...(spaetestens.ok ? { ...spaetestens, geloesteDauern } : plan), zuSpaet: true };
 }
 
-/** Was an einem Ergebnis fehlt: gar kein Plan, zu spät, oder wie viel von Hand Festgelegtes keinen Platz fand. Eine Mise en Place zählt nicht: Für sie bleibt nichts am Tag selbst */
+/** Was an einem Ergebnis fehlt: gar kein Plan, zu spät, oder wie viel von Hand Festgelegtes keinen Platz fand. Eine Mise en Place zählt nicht, die Vorbereitung geht ihr vor */
 const maengel = ({ ereignisse = [] }, plan) => {
   if (!plan.ok) return Infinity;
   const nurWunsch = new Set(ereignisse.filter(({ bezug }) => bezug?.kochbeginn).map(({ id }) => id));

@@ -23,8 +23,16 @@ const NAECHSTE_BIS = 240;
 const NAECHSTE_WEITE = 30;
 /** Wohin ein Ereignis ohne Uhrzeit kommt: so spät wie möglich, aber lieber etwas früher, als dass dafür viel anderes rückt. */
 const LUECKEN = [{ zurueck: 90, weite: 10 }, { zurueck: 180, weite: 30 }, { zurueck: 240, weite: 90 }, { zurueck: 720, weite: 10 }];
-/** Vor den Kochbeginn: dicht davor, oder das Kochen geht ein wenig später los. Stunden vorher nützt die Mise en Place niemandem */
-const LUECKEN_KOCHBEGINN = [{ zurueck: 90, weite: 0 }, { zurueck: 90, weite: 30 }];
+/**
+ * Vor den Kochbeginn (bezug.js): Zuerst rückt die Vorbereitung so weit nach vorn, dass die Aufgabe erst nach ihr kommt und getan ist, wenn der
+ * Abend losgeht (`ganz`). Sonst darf der Abend während ihr beginnen. Geht auch das nicht, liegt sie so spät davor, wie noch Platz ist, oder
+ * der Abend beginnt etwas später. Stunden vorher nützt die Mise en Place niemandem.
+ */
+const LUECKEN_KOCHBEGINN = [
+  ...[0, 10, 30, 60].map((weite) => ({ zurueck: 30, weite, nachVorbereitung: true, ganz: true })),
+  ...[0, 10, 30, 60].map((weite) => ({ zurueck: 30, weite, nachVorbereitung: true })),
+  { zurueck: 90, weite: 0 }, { zurueck: 90, weite: 30 },
+];
 /** So viele Entscheidungen je Suche nach einer Zeit oder einem Grund */
 const KNOTEN_PROBE = 4000;
 /** Woran liegt es, wenn die Uhrzeit an sich ginge? Der erste Grund, ohne den es aufgeht, gilt. */
@@ -119,11 +127,14 @@ export function verschiebe(eingabe, bisher, wen, von, { jetzt = null } = {}) {
   if (modell.fehler) return { ok: false, fehler: modell.fehler };
   const alt = liesPlan(bisher);
   const aufgabe = wen.ereignis && eingabe.ereignisse.find(({ id }) => id === wen.ereignis);
-  const fertig = (minute, vorschlag) => {
+  const fertig = (minute, optionen = {}) => {
     const seins = mit(minute);
-    const gerechnet = rechneAenderung(seins, regeln, alt, { jetzt, vorschlag });
+    const gerechnet = rechneAenderung(seins, regeln, alt, { jetzt, ...optionen });
     if (!gerechnet) return null;
-    const plan = zieheNach(seins, { gaenge: eingabe.gaenge, zeilen: bisher.zeilen }, gerechnet, { jetzt });
+    // Wofür er gerade einen Platz gesucht hat, das bleibt dort, wenn andere Aufgaben nachrücken
+    const { vorschlag } = optionen;
+    const liegt = vorschlag ? { ...seins, ereignisse: seins.ereignisse.map((x) => (x.id === wen.ereignis ? { ...x, von: vorschlag.von } : x)) } : seins;
+    const plan = zieheNach(liegt, { gaenge: eingabe.gaenge, zeilen: bisher.zeilen }, gerechnet, { jetzt });
     const gelegt = lege(eingabe, wen, minute);
     const haengt = minute !== null && wen.ereignis && haengtWeiter(eingabe, plan, wen.ereignis, gelten);
     return { ...gelegt, ...(haengt ? { ereignisse: gelegt.ereignisse.map((x) => (x.id === haengt.id ? haengt : x)) } : {}), ...plan };
@@ -140,12 +151,13 @@ export function verschiebe(eingabe, bisher, wen, von, { jetzt = null } = {}) {
     const nachhinten = vorKochbeginn ? Array.from({ length: Math.ceil(minuten / RASTER) }, (_, i) => Math.min(anker.von, anker.von - minuten + (i + 1) * RASTER)) : [];
     const uhrzeiten = (zurueck) => (anker ? [...uhrzeitenUm(aufgabe, anker, zurueck, RASTER), ...nachhinten] : Array.from({ length: zurueck / RASTER + 1 }, (_, i) => letzte - i * RASTER))
       .filter((minute) => minute >= Math.max(fruehestens ?? -Infinity, modell.fruehestens, jetzt ?? -Infinity) && minute + minuten <= spaetestens);
-    for (const { zurueck, weite } of vorKochbeginn ? LUECKEN_KOCHBEGINN : LUECKEN) {
+    const vorDemAbend = ({ zeilen }, ganz) => ankerVon({ ...eingabe, zeilen }, aufgabe.bezug).von >= zeileVonEreignis({ zeilen }, aufgabe.id)[ganz ? 'bis' : 'von'];
+    for (const { zurueck, weite, nachVorbereitung = false, ganz = false } of vorKochbeginn ? LUECKEN_KOCHBEGINN : LUECKEN) {
       const vorrat = { knoten: KNOTEN_PROBE };
       for (const minute of uhrzeiten(zurueck)) {
-        const vorschlag = { wen, von: minute };
-        const plan = probiere(mit(null), weite, { vorrat, vorschlag }) && fertig(null, vorschlag);
-        if (plan) return { ok: true, ...plan };
+        const optionen = { vorschlag: { wen, von: minute }, nachVorbereitung };
+        const plan = probiere(mit(null), weite, { vorrat, ...optionen }) && fertig(null, optionen);
+        if (plan && (!nachVorbereitung || vorDemAbend(plan, ganz))) return { ok: true, ...plan };
       }
     }
     return { ok: false, grund: 'haende', stattdessen: [] };

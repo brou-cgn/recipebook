@@ -318,10 +318,10 @@ describe('Eigene Aufgaben', () => {
     const plan = mit(eigenes('Duschen', beginn - 60, 15), eigenes('Mise en Place', beginn - 20, 20, { bezug: { lage: 'vor', abstand: 0, kochbeginn: true } }));
     const mise = baueSchritte(plan).find(({ kennung }) => kennung === 'e|Mise en Place');
     expect(schrittText(mise, werkzeug())).toEqual({
-      titel: 'Mise en Place', dauer: '20 Min.', details: ['vor dem Kochen'], hinweise: ['Zutaten und Geräte bereitstellen, abwiegen. Gekühltes bleibt im Kühlschrank.'],
+      titel: 'Mise en Place', dauer: '20 Min.', details: ['nach allen Vorbereitungen'], hinweise: ['Zutaten, Vorbereitetes und Geräte bereitstellen, abwiegen. Gekühltes bleibt im Kühlschrank.'],
     });
-    expect(schrittText(mise, werkzeug('en'))).toMatchObject({ details: ['before cooking'], hinweise: [expect.stringContaining('Get out your ingredients')] });
-    expect(schrittText(mise, werkzeug('fr'))).toMatchObject({ details: ['avant de cuisiner'], hinweise: [expect.stringContaining('Sors les ingrédients')] });
+    expect(schrittText(mise, werkzeug('en'))).toMatchObject({ details: ['after all the prep'], hinweise: [expect.stringContaining('Get out your ingredients')] });
+    expect(schrittText(mise, werkzeug('fr'))).toMatchObject({ details: ['après tous les préparatifs'], hinweise: [expect.stringContaining('Sors les ingrédients')] });
     expect(ersterHandgriff(plan)).toMatchObject({ ereignis: 'Mise en Place' });
     expect(ersterHandgriff(plan, beginn)).toEqual(ersterHandgriff(wild));
   });

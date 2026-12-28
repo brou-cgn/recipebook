@@ -194,8 +194,10 @@ describe('Plan aus dem Menü', () => {
     expect(plan.rezepte.suppe).toMatchObject({ portionen: 8, bestaetigt: false, gang: 'g1' });
     expect(plan.rezepte.suppe.abschnitte.s1).toEqual({
       kurz: { de: 'Schalotten und Knoblauch hacken', en: 'Schalotten und Knoblauch hacken', fr: 'Schalotten und Knoblauch hacken' },
-      minuten: 8, haende: true, betreuung: 'dauernd', geraet: 'keins', grad: null, heizart: null, schritte: [1],
+      minuten: 8, haende: true, betreuung: 'dauernd', geraet: 'keins', grad: null, heizart: null, schritte: [1], nach: [], rezepte: [], vorarbeit: true,
     });
+    // Was sich nicht hält, ist keine Vorbereitung
+    expect(plan.rezepte.suppe.abschnitte.s5).not.toHaveProperty('vorarbeit');
     const text = JSON.stringify(plan);
     recipes.forEach(({ title }) => expect(text).not.toContain(title));
     expect(lesbarerPlan(plan)).toBe(plan);
@@ -224,10 +226,13 @@ describe('Plan aus dem Menü', () => {
     expect(nachAelterenRegeln(aenderePlan(alt, { fest: [] }))).toBe(true);
     // Hat ein anderes Gerät schon eine neuere App, rät diese hier nicht zum Rückschritt
     expect(nachAelterenRegeln({ ...plan, regelStand: REGEL_STAND + 1 })).toBe(false);
+    // Von Stand 3 an ging es um die Mise en Place; ohne sie bringt neu rechnen nichts
+    const mise = { id: 'mise', bezug: { lage: 'vor', abstand: 0, kochbeginn: true } };
+    expect([[], [{ id: 'x1' }], [mise]].map((ereignisse) => nachAelterenRegeln({ ...plan, regelStand: 3, ereignisse }))).toEqual([false, false, true]);
   });
 
-  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2), vor dem Vortag (3), vor dem Regelstand (4), vor den Rezeptschritten (5), vor eigenen Dauern (6) und vor mehreren Vortagen (9) zeigt die App weiter', () => {
-    [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach((version) => {
+  it('Pläne aus der Zeit vor dem Aufwärmen (Version 1), vor dem Kalender (2), vor dem Vortag (3), vor dem Regelstand (4), vor den Rezeptschritten (5), vor eigenen Dauern (6), vor mehreren Vortagen (9) und vor der Liste zur Mise en Place (10) zeigt die App weiter', () => {
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((version) => {
       const alt = { ...baue(), version };
       expect(lesbarerPlan(alt)).toBe(alt);
     });

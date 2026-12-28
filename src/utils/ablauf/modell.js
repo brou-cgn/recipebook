@@ -320,7 +320,7 @@ function setzeBezuege(abschnitte, gaenge, ereignisse, regeln) {
     } else {
       const anker = ankerVon({ gaenge, regeln, zeilen: [] }, bezug);
       if (!anker) return { fehler: 'bezug', ereignis: id };
-      // Gekocht wird vielleicht schon am Vortag, serviert nie
+      // Die Mise en Place darf jemand auf einen Tag davor ziehen, serviert wird nie dort
       const abHeute = von === null && !bezug.kochbeginn;
       eigene.forEach((s) => Object.assign(s, davor ? { fruehestens: abHeute ? 0 : null, spaetestens: anker.von } : { fruehestens: anker.bis }));
     }

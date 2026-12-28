@@ -38,6 +38,17 @@ function gerueckt(vorher, nachher, ausser) {
 const mitAufgabe = (eingabe, aufgabe) => ({ ...eingabe, ereignisse: [...(eingabe.ereignisse ?? []).filter(({ id }) => id !== aufgabe.id), aufgabe] });
 
 /**
+ * Der Plan mit der Aufgabe um `vorschlag.von`. Vor den Kochbeginn gehört sie nach allen Vorbereitungen (bezug.js); nur wenn die dafür nicht
+ * weit genug nach vorn rücken können, liegt sie dazwischen.
+ */
+function planMit(eingabe, regeln, alt, { bezug }, optionen, geht = () => true) {
+  const rechne = (nachVorbereitung) => rechneAenderung(eingabe, regeln, alt, { ...optionen, nachVorbereitung });
+  if (!bezug?.kochbeginn) return geht(false) ? rechne(false) : null;
+  if (geht(true)) return rechne(true) ?? rechne(false);
+  return geht(false) && !rechne(true) ? rechne(false) : null;
+}
+
+/**
  * Freie Zeiten für eine Aufgabe, die nächste am Wunsch zuerst.
  * @param {object} auftrag
  * @param {object} auftrag.eingabe - wie bei aendereAblauf
@@ -79,8 +90,8 @@ export function findeZeiten({ eingabe, bisher, aufgabe, um = null, jetzt = null 
       const reicht = weite === 0 ? gefunden.length >= HOECHSTENS : gefunden.length >= GENUG && (weg(von) >= naechste || gefunden.some((x) => weg(x.von) < naechste));
       if (reicht) break;
       if (zuNah(von)) continue;
-      const vorschlag = { wen: { ereignis: aufgabe.id }, von };
-      const plan = gehtMitWeite(seine(von), regeln, alt, weite, { jetzt, vorrat, vorschlag }) && rechneAenderung(seine(von), regeln, alt, { jetzt, vorschlag });
+      const optionen = { jetzt, vorschlag: { wen: { ereignis: aufgabe.id }, von } };
+      const plan = planMit(seine(von), regeln, alt, aufgabe, optionen, (nachVorbereitung) => gehtMitWeite(seine(von), regeln, alt, weite, { ...optionen, vorrat, nachVorbereitung }));
       if (!plan) continue;
       // Muss zwischendurch jemand an den Ofen, ist sie erst danach fertig
       const { bis: fertig } = plan.zeilen.find((x) => x.art === 'ereignis' && x.ereignis === aufgabe.id);
@@ -104,7 +115,7 @@ export function legeAufgabe({ eingabe, bisher, aufgabe, von, jetzt = null }) {
   const alle = mitAufgabe(eingabe, { ...aufgabe, von: null });
   const seine = { ...alle, ereignisse: geltendeBezuege(alle, bisher, jetzt, [schluesselVon({ ereignis: aufgabe.id })]) };
   if (baueModell(seine, regeln).fehler) return { ok: false };
-  const plan = rechneAenderung(seine, regeln, liesPlan(bisher), { jetzt, vorschlag: { wen: { ereignis: aufgabe.id }, von } });
+  const plan = planMit(seine, regeln, liesPlan(bisher), aufgabe, { jetzt, vorschlag: { wen: { ereignis: aufgabe.id }, von } });
   if (!plan) return { ok: false };
   // Was mitwandert, macht der neuen Aufgabe ihren Platz nicht streitig
   const liegt = { ...seine, ereignisse: seine.ereignisse.map((x) => (x.id === aufgabe.id ? { ...x, von } : x)) };

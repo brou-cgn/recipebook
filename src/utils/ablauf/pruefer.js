@@ -95,7 +95,7 @@ export function pruefePlan({ gaenge, verlinkt = [], regeln: abweichend, fruehest
   const amTischBis = (gang) => gang.beginn + (gang.tischMinuten ?? regeln.tischMinuten[gang.art] ?? regeln.tischMinuten.sonst);
   const woran = ({ minute, kochbeginn, ereignis, gericht, abschnitt, gang: gangId }) => {
     if (minute !== undefined) return [minute, minute];
-    // Vor dem Kochen zu liegen ist nur ein Wunsch; fertig sein muss sie, bevor zum ersten Mal serviert wird
+    // Nach den Vorbereitungen und vor den letzten Schritten zu liegen ist nur ein Wunsch; fertig sein muss sie, bevor zum ersten Mal serviert wird
     if (kochbeginn) return [Math.min(...gaenge.map(({ beginn }) => beginn)), Infinity];
     if (ereignis) return ereignisZeilen.filter((zeile) => zeile.ereignis === ereignis).flatMap(({ von, bis }) => [von, bis]);
     if (gericht) return soll.filter((x) => x.zeile && gleich(x, { gang: gangId, gericht, abschnitt })).flatMap((x) => [x.zeile.von, x.frei]);

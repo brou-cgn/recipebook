@@ -17,6 +17,7 @@ import { sha256Hex } from '../sha256';
 import { sektionenAlsGang, zeitFuerSektion } from './gangZeiten';
 import { istSchneiden, REGEL_STAND, STANDARD_REGELN, stufeVon } from './regeln';
 import { schluessel } from './schluessel';
+import { schrittImRezept, vorbereitungVon } from './vorbereitung';
 
 /**
  * Aufbau von `menus/{id}.ablauf`. Version 2: Zeilen der Art `aufwaermen` und Griffe mit `aufwaermen: true`. Version 3:
@@ -27,11 +28,13 @@ import { schluessel } from './schluessel';
  * `dauern` (eigenes.js) und `lockerVor` (aendern.js); eine ältere App rechnete den Schritt wieder so lang wie im Profil. Version 8:
  * `bezug` an einer Aufgabe (bezug.js); eine ältere App legte sie irgendwohin vor den letzten Gang. Version 9: Er kann auch der
  * `kochbeginn` sein, dort steht die Mise en Place (mise.js). Version 10: `vorbereitung` statt `vortag` (eigenes.js) und `wenigerVorher`;
- * eine ältere App läse daraus, dass nichts auf einen Tag vor dem Essen soll.
+ * eine ältere App läse daraus, dass nichts auf einen Tag vor dem Essen soll. Version 11: je Abschnitt `nach`, `rezepte`, `vorarbeit` und
+ * `schneiden`. Daraus ergibt sich, wo die Mise en Place liegt (vorbereitung.js) und was dafür bereitstehen muss (miseListe.js); in einem
+ * älteren Plan, auch in einem, den aenderePlan übernommen hat, fehlen sie.
  */
-export const PLAN_VERSION = 10;
+export const PLAN_VERSION = 11;
 /** Diese Aufbauten zeigt die App an; ein Plan mit anderer Version wird neu gerechnet. */
-const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, PLAN_VERSION];
+const LESBARE_VERSIONEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, PLAN_VERSION];
 /** Teil der Hash-Eingabe: Ändert sich, was in den Hash eingeht, steigt die Kennung. */
 const HASH_KENNUNG = 'menueablauf-v1';
 /** Der Nachtlauf zählt sieben Tage zurück (functions/nutzungZaehler.js); älter braucht `rechenTage` nichts. */
@@ -202,6 +205,15 @@ const abschnittFelder = ({ kurz = {}, minuten, haende, betreuung, geraet, grad =
   minuten, haende, betreuung, geraet, grad, heizart, schritte,
 });
 
+/** Dazu, was der Schritt für die Mise en Place bedeutet. @param {boolean} vorarbeit - vorbereitungVon (vorbereitung.js) */
+const mitZusammenhang = (abschnitt, vorarbeit) => ({
+  ...abschnittFelder(abschnitt),
+  nach: abschnitt.nach ?? [],
+  rezepte: abschnitt.rezepte ?? [],
+  ...(vorarbeit ? { vorarbeit } : {}),
+  ...(istSchneiden(abschnitt) ? { schneiden: true } : {}),
+});
+
 /** Wie oft an welchem Berliner Tag gerechnet wurde, samt dieser Rechnung; daraus zählt der Nachtlauf. */
 export function rechenTageMit(bisher, jetzt) {
   const heute = berlinTag(jetzt);
@@ -247,6 +259,7 @@ const fuerFirestore = (plan) => JSON.parse(JSON.stringify(plan));
 export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, profilStand, ohne = [], vorher = null, eigenes = {}, jetzt = new Date() }) {
   const imPlan = rezepteImPlan(ergebnis);
   const gangVon = gangJeRezept(gaenge, profile);
+  const vorbereitung = vorbereitungVon(imPlan.map((id) => ({ id, abschnitte: profile.get(id).abschnitte })));
   const portionen = new Map([...eingabe.gaenge.flatMap((gang) => gang.gerichte), ...eingabe.verlinkt].map((gericht) => [gericht.id, gericht.portionen]));
   const plan = {
     version: PLAN_VERSION,
@@ -270,7 +283,7 @@ export function erstellePlan({ ergebnis, eingabe, gaenge, profile, inputHash, pr
       portionen: portionen.get(id),
       bestaetigt: profile.get(id).teil === 'autor',
       gang: gangVon.get(id) ?? null,
-      abschnitte: Object.fromEntries(profile.get(id).abschnitte.map((abschnitt) => [abschnitt.id, abschnittFelder(abschnitt)])),
+      abschnitte: Object.fromEntries(profile.get(id).abschnitte.map((abschnitt) => [abschnitt.id, mitZusammenhang(abschnitt, vorbereitung.has(schrittImRezept({ gericht: id, abschnitt: abschnitt.id })))])),
     }])),
     zeilen: ergebnis.zeilen.map(kompakteZeile),
     hinweise: ergebnis.hinweise,
@@ -312,8 +325,14 @@ export const aenderePlan = (plan, { zeilen = plan.zeilen, ...teile }, jetzt = ne
   ...plan, geloest: [], ...teile, zeilen: zeilen.map(kompakteZeile), version: PLAN_VERSION, berechnetAm: neuerAls(plan, jetzt),
 });
 
-/** Nach älteren Regeln gerechnet als denen dieser App? Der Plan stimmt dann noch, neu gerechnet wäre er besser. */
-export const nachAelterenRegeln = (plan) => (plan?.regelStand ?? 1) < REGEL_STAND;
+/**
+ * Nach älteren Regeln gerechnet als denen dieser App? Der Plan stimmt dann noch, neu gerechnet wäre er besser. Von Stand 3 auf 4 gilt das nur
+ * mit Mise en Place: Gelöscht kommt sie nicht wieder.
+ */
+export const nachAelterenRegeln = (plan) => {
+  const stand = plan?.regelStand ?? 1;
+  return stand < 3 || (stand < REGEL_STAND && (plan.ereignisse ?? []).some(({ bezug }) => bezug?.kochbeginn));
+};
 
 /** Rezepte, von denen mindestens ein Schritt im Plan steht. */
 export const rezepteImPlan = ({ zeilen }) => [...new Set(zeilen.map((zeile) => zeile.gericht).filter(Boolean))];
