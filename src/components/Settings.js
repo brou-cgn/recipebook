@@ -26,6 +26,7 @@ import ButtonIconsAdminTab from './ButtonIconsAdminTab';
 import DiscoverTopicsTab from './DiscoverTopicsTab';
 import { downloadRecipesKeywordCsv } from '../utils/recipeKeywordsCsv';
 import DeleteRowButton from './DeleteRowButton';
+import LoeschZeile, { LOESCH_KNOPF } from './LoeschZeile';
 import Button from './Button';
 import UebersetzungBackfill from './UebersetzungBackfill';
 import ListenUebersetzungen from './ListenUebersetzungen';
@@ -86,7 +87,7 @@ function SortableListItem({
   const style = getSortableItemStyle(transform, transition, isDragging);
 
   return (
-    <div ref={setNodeRef} style={style} className={`list-item delete-row-hover-target ${isDragging ? 'dragging' : ''}`}>
+    <LoeschZeile ref={setNodeRef} style={style} name={label} onRemove={onRemove} gesperrt={isEditing || isDragging} className={isDragging ? 'dragging' : ''}>
       <button
         type="button"
         className="drag-handle"
@@ -117,8 +118,7 @@ function SortableListItem({
       {onRename && !isEditing && (
         <RowIconButton label={`${label} umbenennen`} onClick={start}><PencilIcon /></RowIconButton>
       )}
-      <DeleteRowButton itemName={label} onClick={onRemove} />
-    </div>
+    </LoeschZeile>
   );
 }
 
@@ -1976,10 +1976,9 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
           <div className="list-items">
             {(lists.cuisineGroups || []).map(group => (
               <div key={group.name} className="cuisine-group-item">
-                <div className="cuisine-group-header">
+                <LoeschZeile name={group.name} onRemove={() => removeCuisineGroupByName(group.name)} inhaltClassName="cuisine-group-header">
                   <strong>{group.name}</strong>
-                  <DeleteRowButton itemName={group.name} onClick={() => removeCuisineGroupByName(group.name)} />
-                </div>
+                </LoeschZeile>
                 <div className="cuisine-group-children">
                   {group.children.map(child => (
                     <span key={child} className="cuisine-group-child-tag">
@@ -2525,9 +2524,13 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                     {visibleFaqs.map((faq, faqIndex) => {
                       const isSelected = faqSelectedIds.includes(faq.id);
                       return (
-                        <div
+                        <LoeschZeile
                           key={faq.id}
-                          className={`faq-list-item delete-row-hover-target${faq.level === 0 ? ' faq-list-item--heading' : ''}${faq.level > 1 ? ' faq-list-item--indented' : ''}${isSelected ? ' faq-list-item--selected' : ''}`}
+                          name={faqDisplayName(faq)}
+                          onRemove={() => handleDeleteFaq(faq)}
+                          knopf={false}
+                          className={faq.level > 1 ? 'faq-list-item--indented' : ''}
+                          inhaltClassName={`faq-list-item${faq.level === 0 ? ' faq-list-item--heading' : ''}${isSelected ? ' faq-list-item--selected' : ''}`}
                         >
                           <div className="faq-list-item-header">
                             <input
@@ -2572,7 +2575,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                               <RowIconButton label={`${faqDisplayName(faq)} bearbeiten`} onClick={() => handleEditFaq(faq)}>
                                 <PencilIcon />
                               </RowIconButton>
-                              <DeleteRowButton itemName={faqDisplayName(faq)} onClick={() => handleDeleteFaq(faq)} />
+                              <DeleteRowButton className={LOESCH_KNOPF} itemName={faqDisplayName(faq)} onClick={() => handleDeleteFaq(faq)} />
                             </div>
                           </div>
                           {faq.description && (
@@ -2581,7 +2584,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                           {faq.screenshot && (
                             <img src={faq.screenshot} alt="Screenshot" className="faq-list-screenshot" />
                           )}
-                        </div>
+                        </LoeschZeile>
                       );
                     })}
                   </div>

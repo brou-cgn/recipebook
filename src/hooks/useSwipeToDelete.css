@@ -1,0 +1,5 @@
+/* Fläche mit Linksswipe zum Löschen (useSwipeToDelete.js setzt das Attribut): Der Browser rollt hier nur senkrecht und zoomt.
+   Wer waagerecht ansetzt, wischt die Zeile, ohne dass die Seite mitläuft (Tech-Check M20) */
+[data-wischbar] {
+  touch-action: pan-y pinch-zoom;
+}

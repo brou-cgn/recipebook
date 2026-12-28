@@ -124,7 +124,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Speichern des Formulars wirkt (Favicon, App-Logo, Screenshot eines Kochschule-Eintrags): normaler
   Knopf „Entfernen“ (`src/components/Button.js`) neben „Ändern“, kein `DeleteRowButton` und kein
   Rückgängig (Tech-Check D8).
-- Die Desktop-Spezifikation gilt nur für Desktop. Mobil gilt die Linksswipe-Geste.
+- Die Desktop-Spezifikation gilt nur für Desktop. Mobil gilt die Linksswipe-Geste. Beides bringt
+  `src/components/LoeschZeile.js` für einfache Listenzeilen fertig mit.
 - Ausnahme: Die Zeilen der Mise en Place im Ablauf (`AblaufMiseZeile.js`) löschen überall nur per Linksswipe, ohne
   `DeleteRowButton` (Entscheidung vom 28.12.2026). Am Rechner geht das mit gedrückter Maustaste (`useSwipeToDelete`
   mit `mouse: true`) und auf der Tastatur mit Entf.
@@ -161,7 +162,7 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Inhalt. Angeheftete klebende Leisten mit `data-scrollbalken-leiste="oben"` hält es gegen. Wo eine Geste
   einem Element gehört (Ziehgriff), `touch-action` ohne `pan-y` setzen oder `preventDefault()` rufen.
 - Hooks wiederverwenden, keine eigene Logik: `src/hooks/useSwipeToDelete.js`
-  (Direction-Lock 6 px, Schwelle 56 px, max. 96 px Offset) und `src/hooks/useUndoableDelete.js`
+  (Direction-Lock 6 px, Schwelle 56 px, max. 72 px Offset) und `src/hooks/useUndoableDelete.js`
   (Mutation erst nach Ablauf des Undo-Fensters oder bei Unmount/`pagehide`;
   `onConfirm` muss nach dem Unmount sicher sein).
 

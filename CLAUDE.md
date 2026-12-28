@@ -20,7 +20,8 @@ Event-Löschen verwendeten Interaktion.
 Die Touch-Gesten-Logik ist zentralisiert, nicht mehr pro Liste dupliziert:
 - `src/hooks/useSwipeToDelete.js` — Linksswipe-Erkennung für mobile Listenzeilen
   (Events, Getränke, Gäste, Rezept-Zutaten/-Schritte). Direction-Lock (6 px),
-  Swipe-Schwelle 56 px, Klemmung bei max. 96 px Offset.
+  Swipe-Schwelle 56 px, Klemmung bei max. 72 px Offset. `handlers` komplett auf die
+  wischbare Fläche setzen: Darin steckt auch das Attribut, das die Seite beim Wischen festhält.
 - `src/hooks/useUndoableDelete.js` — verwaltet Snackbar-Banner + 6-s-Timer:
   die Zeile verschwindet sofort aus der Ansicht, die eigentliche Mutation
   (Firestore-Delete bzw. Entfernen aus dem lokalen Array) läuft erst nach
@@ -29,7 +30,8 @@ Die Touch-Gesten-Logik ist zentralisiert, nicht mehr pro Liste dupliziert:
   Mutation sofort; `onConfirm` muss also auch nach dem Unmount sicher sein.
 
 Neue Lösch-UIs (Desktop wie Mobile) sollen diese beiden Hooks wiederverwenden
-statt eigene Swipe-/Undo-Logik zu implementieren.
+statt eigene Swipe-/Undo-Logik zu implementieren. Für einfache Listenzeilen gibt es die
+fertige Zeile `src/components/LoeschZeile.js` (Knopf am Rechner, Linksswipe auf dem Handy).
 
 ## Tests
 `npm run test:ci` ist der Lauf, den die CI macht (`.github/workflows/ci.yml`,

@@ -478,28 +478,11 @@
   gap: 8px;
 }
 
-.cuisine-proposal-row {
-  position: relative;
-  overflow: hidden;
+.cuisine-proposal-list .cuisine-proposal-row {
   border-radius: 10px;
-}
-
-/* The red reveal is only shown while a swipe is in progress or the delete
-   action is open - never at rest. Relying on the opaque content row to cover
-   it is not enough: iOS Safari painted it over the row content. */
-.cuisine-proposal-row .swipe-delete-background {
-  border-radius: 10px;
-}
-
-.cuisine-proposal-row.is-swiping .swipe-delete-background,
-.cuisine-proposal-row.swipe-delete-active .swipe-delete-background {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 .cuisine-proposal-row-content {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -535,10 +518,6 @@
 .cuisine-proposal-group {
   font-size: 13px;
   color: #666;
-}
-
-.cuisine-proposal-delete-btn {
-  margin-left: auto;
 }
 
 .cuisine-proposal-error {
@@ -580,18 +559,8 @@
 }
 
 @media (max-width: 768px) {
-  .delete-row-button.cuisine-proposal-delete-btn {
-    display: none;
-  }
-
   .cuisine-proposal-actions {
     width: 100%;
-  }
-}
-
-@media (min-width: 769px) {
-  .cuisine-proposal-row .swipe-delete-background {
-    display: none;
   }
 }
 
@@ -715,45 +684,6 @@
 .empty-group-hint {
   color: #999;
   font-size: 0.9rem;
-}
-
-/* Standard-Begriffe: Zeile mit Linksswipe (mobil) bzw. DeleteRowButton (Desktop) */
-.standard-term-row {
-  position: relative;
-  overflow: hidden;
-  border-radius: 6px;
-}
-
-.standard-term-row .swipe-delete-background {
-  border-radius: 6px;
-}
-
-.standard-term-row.is-swiping .swipe-delete-background,
-.standard-term-row.swipe-delete-active .swipe-delete-background {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.standard-term-row-content {
-  position: relative;
-  z-index: 1;
-  justify-content: space-between;
-}
-
-.standard-term-delete-btn {
-  margin-left: auto;
-}
-
-@media (max-width: 768px) {
-  .delete-row-button.standard-term-delete-btn {
-    display: none;
-  }
-}
-
-@media (min-width: 769px) {
-  .standard-term-row .swipe-delete-background {
-    display: none;
-  }
 }
 
 /* Zusammengefasste Aufrufe je Anwender und Monat bzw. Jahr (Tech-Check K2, CallLogPanel.js) */

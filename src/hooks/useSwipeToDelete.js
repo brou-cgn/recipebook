@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import './useSwipeToDelete.css';
 
 // Shared left-swipe-to-reveal-delete gesture for mobile list rows (events,
 // drinks, guests, recipe ingredients/steps). See CLAUDE.md: mobile uses this
@@ -23,6 +24,9 @@ const TOUCH_REPLAY_MS = 1000;
  * @param {boolean} [options.mouse] - For rows that have no other way to delete, desktop included: also follows a drag
  *   with the left mouse button. Adds onMouseDown and onClickCapture to the handlers; the latter swallows the click that
  *   ends a drag or only closes the revealed button, so it does not toggle or open anything in the row.
+ * @returns {{offset: number, isDeleteVisible: boolean, reset: Function, handlers: Object}} `handlers` gehört komplett auf die
+ *   wischbare Fläche: Neben den Touch-Handlern steckt `data-wischbar` darin, damit die Seite beim Wischen nicht mitläuft
+ *   (useSwipeToDelete.css). Ein preventDefault() im Handler täte das nicht, React hört touchmove nur passiv (Tech-Check M20).
  */
 export default function useSwipeToDelete({
   disabled = false,
@@ -95,7 +99,6 @@ export default function useSwipeToDelete({
       const clamped = Math.max(deltaX, -maxOffset);
       swipeOffsetRef.current = clamped;
       setSwipeOffset(clamped);
-      if (e.cancelable) e.preventDefault();
     }
     onMove?.({ deltaX, deltaY, absX, absY, direction });
   }, [disabled, maxOffset, onMove]);
@@ -144,6 +147,13 @@ export default function useSwipeToDelete({
     offset,
     isDeleteVisible,
     reset,
-    handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel, ...(mouse ? { onMouseDown, onClickCapture } : {}) },
+    handlers: {
+      'data-wischbar': disabled ? undefined : '',
+      onTouchStart,
+      onTouchMove,
+      onTouchEnd,
+      onTouchCancel,
+      ...(mouse ? { onMouseDown, onClickCapture } : {}),
+    },
   };
 }

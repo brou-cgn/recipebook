@@ -113,4 +113,15 @@ describe('Settings – Kochschule: Löschen mit Rückgängig statt Rückfrage (T
     act(() => { jest.advanceTimersByTime(6000); });
     expect(deleteFaq).not.toHaveBeenCalled();
   });
+
+  test('auf dem Handy löscht der Linksswipe (Tech-Check D4)', async () => {
+    await openKochschuleTab();
+    const zeile = screen.getByRole('button', { name: 'Messer schärfen entfernen' }).closest('.loesch-zeile');
+    const flaeche = zeile.querySelector('.loesch-zeile-inhalt');
+    fireEvent.touchStart(flaeche, { touches: [{ clientX: 300, clientY: 10 }] });
+    fireEvent.touchMove(flaeche, { touches: [{ clientX: 200, clientY: 12 }] });
+    fireEvent.touchEnd(flaeche);
+    fireEvent.click(zeile.querySelector('.swipe-delete-action'));
+    expect(titles()).toEqual(['Grundlagen', 'Brühe ansetzen']);
+  });
 });

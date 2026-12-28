@@ -235,10 +235,10 @@ function SortableIngredient({ id, item, index, onChange, onRemove, canRemove, on
           className={`${isHeading ? 'heading-input' : ''} ${recipeLink ? 'recipe-link-input' : ''}`}
           title={recipeLink ? t('verlinktesRezept', { name: recipeLink.recipeName }) : undefined}
           onContextMenu={handleContextMenu}
+          {...handlers}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           onTouchCancel={handleTouchCancel}
-          onTouchMove={handlers.onTouchMove}
         />
         <button
           type="button"
@@ -413,10 +413,10 @@ function SortableStep({ id, item, index, stepNumber, onChange, onRemove, canRemo
           rows={isHeading ? '1' : '2'}
           className={isHeading ? 'heading-input' : ''}
           onContextMenu={handleContextMenu}
+          {...handlers}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           onTouchCancel={handleTouchCancel}
-          onTouchMove={handlers.onTouchMove}
         />
         <button
           type="button"
