@@ -27,6 +27,7 @@ jest.mock('./utils/userManagement', () => ({
   loginAsGuest: jest.fn(),
   sendPasswordResetEmail: jest.fn(),
   getUsers: jest.fn(() => Promise.resolve([])),
+  canEditRecipes: () => false,
   canEditMenu: jest.fn(() => false),
   canDeleteMenu: jest.fn(() => false),
   getRolePermissions: jest.fn(() => ({})),

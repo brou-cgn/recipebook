@@ -65,7 +65,8 @@ die Grenze erreicht, steht eine Warnung im Log.
   (Fehler B).
 - Filter 7 (Geschmacksprofil): Nur 40 von 277 Rezepten haben ein Profil; die übrigen erfüllen die drei Kriterien
   nie. Mehr Treffer gibt es erst, wenn Profile nachgetragen werden (Seite Weinbegleitung, „Profile nachtragen“).
-- Nur gemeldet, nicht Teil des Vorhabens: `Tagesmenu.js` liest `createdAt` als ISO-Text nicht.
+- ~~Nur gemeldet, nicht Teil des Vorhabens: `Tagesmenu.js` liest `createdAt` als ISO-Text nicht.~~ Erledigt 28.12.2026 (Tech-Check A18): Die App liest
+  das Anlegedatum überall mit `alsDatum`/`alsMs` (`src/utils/zeitstempel.js`). Die Rezepte-Regel behält ihr strenges `createdAtMillis`.
 
 ## Abnahme mit echten Daten
 

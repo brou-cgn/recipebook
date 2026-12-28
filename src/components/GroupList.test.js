@@ -65,6 +65,13 @@ describe('GroupList', () => {
     expect(screen.getByText('Noch keine privaten Listen!')).toBeInTheDocument();
   });
 
+  it('bietet kein Anlegen an, wenn die Rolle keine Listen anlegen darf (Tech-Check P55)', () => {
+    render(<GroupList groups={[]} allUsers={mockAllUsers} currentUser={mockCurrentUser} onSelectGroup={jest.fn()} />);
+    expect(screen.getByText('Noch keine privaten Listen!')).toBeInTheDocument();
+    expect(screen.queryByText('Tippe auf „Liste erstellen“, um Listen anzulegen.')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /Liste erstellen/ })).toHaveLength(0);
+  });
+
   it('renders private group cards', () => {
     render(
       <GroupList

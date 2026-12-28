@@ -18,6 +18,7 @@ jest.mock('../utils/recipeCallsFirestore', () => ({
 
 jest.mock('../utils/recipeCookDates', () => ({
   getAllCookDates: jest.fn(() => Promise.resolve([])),
+  getAllCookDatesForUser: jest.fn(() => Promise.resolve(new Map())),
 }));
 
 jest.mock('../utils/userFavorites', () => ({

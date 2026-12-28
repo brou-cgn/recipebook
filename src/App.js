@@ -21,6 +21,7 @@ import {
   getUsers,
   onAuthStateChange,
   canEditMenu,
+  canEditRecipes,
   canDeleteMenu,
   getRolePermissions,
   ROLE_PERMISSIONS_DEFAULT,
@@ -716,11 +717,15 @@ function App() {
     g => g.type === 'private' && (g.ownerId === currentUser?.id || (Array.isArray(g.memberIds) && g.memberIds.includes(currentUser?.id)))
   ), [groups, currentUser?.id]);
 
+  // Rezepte, Menüs und Listen schreibt erst die Rolle „Bearbeiten“ (isEditOrAdmin in firestore.rules). Wer nur lesen
+  // darf, bekommt die Knöpfe dafür gar nicht erst, das Speichern scheiterte sonst (Tech-Check P55).
+  const darfAnlegen = canEditRecipes(currentUser);
+
   // Listen, in die der Anwender manuell Rezepte legen darf (Rechtsswipe, Rezeptformular).
   // "Für dich entdeckt" wird ausschließlich systemseitig befüllt.
   const manuallyAssignableLists = useMemo(
-    () => privateListsForUser.filter((g) => !isFuerDichEntdecktList(g)),
-    [privateListsForUser]
+    () => (darfAnlegen ? privateListsForUser.filter((g) => !isFuerDichEntdecktList(g)) : []),
+    [privateListsForUser, darfAnlegen]
   );
 
   // Name of the currently selected private list filter (if any).
@@ -3199,6 +3204,8 @@ function App() {
           onSelectedCategoriesChange={setAtelierSelectedCategories}
           restoreState={atelierRestoreState}
           onRestoreStateConsumed={() => setAtelierRestoreState(null)}
+          cookDatesMap={cookDatesMap}
+          seasonMatrixEntries={seasonMatrixEntries}
         />
         ) : currentView === 'atelierCategorySelection' ? (
         <AtelierCategorySelectionPage
@@ -3235,11 +3242,12 @@ function App() {
             onUpdateGroup={handleUpdateGroup}
             onRemoveMember={handleRemoveGroupMember}
             onDeleteGroup={handleDeleteGroup}
-            onAddRecipe={handleAddRecipe}
+            onAddRecipe={darfAnlegen ? handleAddRecipe : undefined}
             recipes={selectedGroupRecipes}
             allRecipes={recipes}
             onSelectRecipe={handleSelectRecipe}
             privateLists={privateListsForUser}
+            assignableLists={manuallyAssignableLists}
             onEditGroupProperties={handleEditGroupProperties}
             searchTerm={searchTerm}
             onOpenSearch={handleOpenSearch}
@@ -3252,6 +3260,8 @@ function App() {
             onRemoveFromPrivateList={handleRemoveRecipeFromPrivateList}
             publicGroupId={publicGroupId}
             onMoveRecipeToPublic={handleMoveRecipeToPublic}
+            cookDatesMap={cookDatesMap}
+            seasonMatrixEntries={seasonMatrixEntries}
           />
         ) : (
           <GroupList
@@ -3259,7 +3269,7 @@ function App() {
             allUsers={allUsers}
             currentUser={currentUser}
             onSelectGroup={handleSelectGroup}
-            onCreateGroup={handleCreateGroup}
+            onCreateGroup={darfAnlegen ? handleCreateGroup : undefined}
             onBack={() => handleViewChange(groupsOpenedFromStartseite ? 'startseite' : 'kueche')}
             ausStartseite={groupsOpenedFromStartseite}
           />
@@ -3270,13 +3280,13 @@ function App() {
           menus={menus}
           recipes={recipes}
           onSelectMenu={handleSelectMenu}
-          onAddMenu={handleAddMenu}
+          onAddMenu={darfAnlegen ? handleAddMenu : undefined}
           onToggleMenuFavorite={handleToggleMenuFavorite}
           currentUser={currentUser}
           allUsers={allUsers}
         />
         ) : currentView === 'startseite' ? (
-        <Startseite currentUser={currentUser} onViewChange={handleViewChange} onSelectRecipe={handleSelectRecipe} recipes={recipes} groups={groups} groupsLoading={groupsLoading} onCreateInspirationList={handleCreateInspirationList} onSelectExistingInspirationList={handleSelectExistingInspirationList} onAssignEverydayClassicsList={handleAssignEverydayClassicsList} onOpenPrivateListRecipes={handleOpenPrivateListRecipes} onOpenSeasonalRecipes={handleOpenSeasonalRecipes} onOpenInteractiveList={handleOpenInteractiveList} onAddRecipe={handleAddRecipe} onCarouselsLoadedChange={handleStartseiteCarouselsLoadedChange} cookDatesMap={cookDatesMap} cookDatesLoaded={cookDatesLoaded} seasonMatrixEntries={seasonMatrixEntries} seasonMatrixLoaded={seasonMatrixLoaded} />
+        <Startseite currentUser={currentUser} onViewChange={handleViewChange} onSelectRecipe={handleSelectRecipe} recipes={recipes} groups={groups} groupsLoading={groupsLoading} onCreateInspirationList={darfAnlegen ? handleCreateInspirationList : undefined} onSelectExistingInspirationList={handleSelectExistingInspirationList} onAssignEverydayClassicsList={handleAssignEverydayClassicsList} onOpenPrivateListRecipes={handleOpenPrivateListRecipes} onOpenSeasonalRecipes={handleOpenSeasonalRecipes} onOpenInteractiveList={handleOpenInteractiveList} onAddRecipe={darfAnlegen ? handleAddRecipe : undefined} onCarouselsLoadedChange={handleStartseiteCarouselsLoadedChange} cookDatesMap={cookDatesMap} cookDatesLoaded={cookDatesLoaded} seasonMatrixEntries={seasonMatrixEntries} seasonMatrixLoaded={seasonMatrixLoaded} />
         ) : null}
         </Suspense>
         {requiresPasswordChange && currentUser && (

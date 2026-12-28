@@ -406,31 +406,10 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     return author ? author.vorname : null;
   };
 
-  const formattedMenuDate = useMemo(() => {
-    if (menu.menuDate) {
-      try {
-        return formatiereDatum(new Date(menu.menuDate), sprache, DATUM_ZAHLEN) || null;
-      } catch (e) {
-        return null;
-      }
-    }
-    if (menu.createdAt) {
-      try {
-        let date;
-        if (menu.createdAt?.toDate) {
-          date = menu.createdAt.toDate();
-        } else if (typeof menu.createdAt === 'string') {
-          date = new Date(menu.createdAt);
-        } else if (menu.createdAt instanceof Date) {
-          date = menu.createdAt;
-        }
-        return date ? (formatiereDatum(date, sprache, DATUM_ZAHLEN) || null) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  }, [menu.menuDate, menu.createdAt, sprache]);
+  const formattedMenuDate = useMemo(
+    () => formatiereDatum(menu.menuDate || menu.createdAt, sprache, DATUM_ZAHLEN) || null,
+    [menu.menuDate, menu.createdAt, sprache]
+  );
 
   const handleDelete = () => setShowDeleteConfirm(true);
 

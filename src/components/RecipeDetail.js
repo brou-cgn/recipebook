@@ -1030,30 +1030,10 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     return author.vorname;
   }, [recipe.authorId, allUsers]);
 
-  // Format creation date
-  const formattedCreatedAt = useMemo(() => {
-    if (!recipe.createdAt) return null;
-    try {
-      // Handle Firestore Timestamp objects or ISO strings
-      let date;
-      if (recipe.createdAt?.toDate) {
-        // Firestore Timestamp object
-        date = recipe.createdAt.toDate();
-      } else if (typeof recipe.createdAt === 'string') {
-        // ISO string
-        date = new Date(recipe.createdAt);
-      } else if (recipe.createdAt instanceof Date) {
-        // Already a Date object
-        date = recipe.createdAt;
-      } else {
-        return null;
-      }
-      return formatiereDatum(date, sprache, { day: 'numeric', month: 'numeric', year: 'numeric' }) || null;
-    } catch (error) {
-      console.error('Error formatting creation date:', error);
-      return null;
-    }
-  }, [recipe.createdAt, sprache]);
+  const formattedCreatedAt = useMemo(
+    () => formatiereDatum(recipe.createdAt, sprache, { day: 'numeric', month: 'numeric', year: 'numeric' }) || null,
+    [recipe.createdAt, sprache]
+  );
 
   const versionNumber = useMemo(() => 
     hasMultipleVersions ? getVersionNumber(allRecipes, recipe) : 0, 

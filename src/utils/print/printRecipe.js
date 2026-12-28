@@ -54,14 +54,7 @@ export function getRecipeImages(recipe, kategorieBilder) {
  * the given language; null if invalid.
  */
 export function formatRecipeDate(createdAt, sprache = STANDARD_SPRACHE) {
-  if (!createdAt) return null;
-  let date;
-  if (createdAt.toDate) date = createdAt.toDate();
-  else if (createdAt instanceof Date) date = createdAt;
-  else if (typeof createdAt === 'string' || typeof createdAt === 'number') date = new Date(createdAt);
-  else return null;
-  if (!date || isNaN(date.getTime())) return null;
-  return formatiereDatum(date, sprache, NUMERIC_DATE) || null;
+  return formatiereDatum(createdAt, sprache, NUMERIC_DATE) || null;
 }
 
 /** "Von Anna erstellt am 1.2.2025" – same wording as the recipe detail view. */

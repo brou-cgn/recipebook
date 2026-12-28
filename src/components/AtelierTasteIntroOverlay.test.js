@@ -22,22 +22,15 @@ describe('AtelierTasteIntroOverlay', () => {
     expect(screen.queryByText("Let's Taste")).not.toBeInTheDocument();
   });
 
-  test('shows a spotlight around the search button once the second card is active', () => {
-    const mockBtn = document.createElement('button');
-    mockBtn.setAttribute('data-spotlight', 'suche');
-    mockBtn.getBoundingClientRect = () => ({
-      left: 300, top: 20, width: 32, height: 32, right: 332, bottom: 52,
-    });
-    document.body.appendChild(mockBtn);
-
-    const { container } = render(<AtelierTasteIntroOverlay onContinue={() => {}} />);
-    expect(container.querySelector('[data-testid="atelier-taste-intro-spotlight"]')).toBeNull();
+  // Früher markierte die zweite Karte den Such-Knopf, den es im Atelier nicht gibt: Sie stand ohne Abdunklung da (Tech-Check P20)
+  test('dims the atelier behind both cards', () => {
+    render(<AtelierTasteIntroOverlay onContinue={() => {}} />);
+    expect(screen.getByTestId('atelier-taste-intro-scrim')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText(/Atelier-Grid/));
 
-    expect(container.querySelector('[data-testid="atelier-taste-intro-spotlight"]')).toBeTruthy();
-
-    document.body.removeChild(mockBtn);
+    expect(screen.getByTestId('atelier-taste-intro-card-bite')).toBeInTheDocument();
+    expect(screen.getByTestId('atelier-taste-intro-scrim')).toBeInTheDocument();
   });
 
   test('calls onContinue when the button is clicked', () => {

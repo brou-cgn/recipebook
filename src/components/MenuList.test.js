@@ -54,6 +54,19 @@ describe('MenuList - date sorting', () => {
     expect(names[2]).toBe('Altes Menü');
   });
 
+  test('ohne onAddMenu fehlen Knöpfe und Hinweis zum Anlegen, etwa bei der Rolle Lesen (Tech-Check P55)', async () => {
+    const ansicht = (props) => (
+      <MenuList menus={[]} recipes={[]} onSelectMenu={() => {}} onToggleMenuFavorite={() => {}} currentUser={currentUser} allUsers={[]} {...props} />
+    );
+    const { rerender, container } = render(ansicht({ onAddMenu: () => {} }));
+    expect(await screen.findAllByRole('button', { name: /Menü (erstellen|hinzufügen)/ })).toHaveLength(2);
+    expect(container.querySelectorAll('.empty-hint')).toHaveLength(2);
+    rerender(ansicht({}));
+    expect(screen.getByText('Noch keine Menüs!')).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /Menü (erstellen|hinzufügen)/ })).toHaveLength(0);
+    expect(container.querySelectorAll('.empty-hint')).toHaveLength(0);
+  });
+
   test('renders menus with createdAt fallback sorted descending', async () => {
     const menus = [
       { id: '1', name: 'Frühes Menü', recipeIds: [], isPrivate: false, authorId: 'user1', createdAt: new Date('2022-03-01') },

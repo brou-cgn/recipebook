@@ -16,7 +16,6 @@ let mockStatusValiditySettings = {
   statusValidityDaysGeparkt: null,
   statusValidityDaysArchiv: null,
 };
-let mockSeasonMatrixEntries = [];
 
 let mockAttribution = {};
 jest.mock('../utils/fuerDichAttribution', () => ({
@@ -101,10 +100,6 @@ jest.mock('../utils/userFavorites', () => ({
   getUserFavorites: jest.fn(() => Promise.resolve([])),
 }));
 
-jest.mock('../utils/recipeCookDates', () => ({
-  getAllCookDates: jest.fn(() => Promise.resolve([])),
-}));
-
 // Saison-Matching läuft über ingredientID + Referenztabelle (seasonalFamily == Matrix-Name).
 jest.mock('../contexts/NutritionReferenceContext', () => ({
   useOptionalNutritionReference: () => ({
@@ -112,13 +107,6 @@ jest.mock('../contexts/NutritionReferenceContext', () => ({
       { ingredientID: 'spargel', seasonRelevant: true, seasonalFamily: 'Spargel' },
     ],
   }),
-}));
-
-jest.mock('../utils/seasonMatrix', () => ({
-  subscribeToSeasonMatrix: (callback) => {
-    callback(mockSeasonMatrixEntries);
-    return () => {};
-  },
 }));
 
 beforeAll(() => {
@@ -142,7 +130,6 @@ beforeEach(() => {
     statusValidityDaysGeparkt: null,
     statusValidityDaysArchiv: null,
   };
-  mockSeasonMatrixEntries = [];
 });
 
 const makeRecipe = (id, title) => ({ id, title, groupId: 'list1' });
@@ -168,7 +155,7 @@ function renderMenu(recipeList = recipes) {
   );
 }
 
-function renderMenuWithListOverrides(recipeList = recipes, listOverride = {}) {
+function renderMenuWithListOverrides(recipeList = recipes, listOverride = {}, props = {}) {
   return render(
     <Tagesmenu
       interactiveLists={[{ ...list, ...listOverride }]}
@@ -176,6 +163,7 @@ function renderMenuWithListOverrides(recipeList = recipes, listOverride = {}) {
       allUsers={[]}
       onSelectRecipe={() => {}}
       currentUser={currentUser}
+      {...props}
     />
   );
 }
@@ -488,7 +476,7 @@ describe('Tagesmenu – swipe stack prioritization', () => {
       user1: {},
       user2: {},
     };
-    mockSeasonMatrixEntries = [
+    const seasonMatrixEntries = [
       {
         name: 'Spargel',
         mainSeasonMonths: [currentMonth],
@@ -509,7 +497,22 @@ describe('Tagesmenu – swipe stack prioritization', () => {
     ];
 
     await act(async () => {
-      renderMenuWithListOverrides(p2Recipes, { ownerId: 'user1', memberIds: ['user2'] });
+      renderMenuWithListOverrides(p2Recipes, { ownerId: 'user1', memberIds: ['user2'] }, { seasonMatrixEntries });
+    });
+
+    expect(document.querySelector('.tagesmenu-card-top')).toHaveTextContent('Rezept 2');
+  });
+
+  test('zählt die eigenen Kochdaten mit, die die App durchreicht: gestern gekocht rutscht nach hinten (Tech-Check P32)', async () => {
+    mockAllMembersFlagsValue = { user1: {}, user2: {} };
+    mockAllMembersFlagDocsValue = { user1: {}, user2: {} };
+
+    await act(async () => {
+      renderMenuWithListOverrides(
+        [makeRecipe('r1', 'Rezept 1'), makeRecipe('r2', 'Rezept 2')],
+        { ownerId: 'user1', memberIds: ['user2'] },
+        { cookDatesMap: new Map([['r1', Date.now() - 24 * 60 * 60 * 1000]]) }
+      );
     });
 
     expect(document.querySelector('.tagesmenu-card-top')).toHaveTextContent('Rezept 2');
@@ -582,10 +585,11 @@ describe('Tagesmenu – swipe stack prioritization', () => {
     const r1CreatedAt = now - 3 * 24 * 60 * 60 * 1000; // 3 days ago
     const r2CreatedAt = now - 7 * 24 * 60 * 60 * 1000; // 7 days ago (oldest)
     const r3CreatedAt = now - 1 * 24 * 60 * 60 * 1000; // 1 day ago (newest)
+    // Beide Formate, die in Firestore stehen: Timestamp und ISO-Text (Tech-Check A18)
     const recipesWithCreatedAt = [
-      { ...makeRecipe('r1', 'Rezept 1'), createdAt: { toMillis: () => r1CreatedAt } },
-      { ...makeRecipe('r2', 'Rezept 2'), createdAt: { toMillis: () => r2CreatedAt } },
-      { ...makeRecipe('r3', 'Rezept 3'), createdAt: { toMillis: () => r3CreatedAt } },
+      { ...makeRecipe('r1', 'Rezept 1'), createdAt: { toDate: () => new Date(r1CreatedAt) } },
+      { ...makeRecipe('r2', 'Rezept 2'), createdAt: { toDate: () => new Date(r2CreatedAt) } },
+      { ...makeRecipe('r3', 'Rezept 3'), createdAt: new Date(r3CreatedAt).toISOString() },
     ];
 
     await act(async () => {
@@ -803,9 +807,9 @@ describe('Tagesmenu – swipe stack prioritization', () => {
     };
 
     const recipesWithTs = [
-      { ...makeRecipe('r1', 'Rezept 1'), createdAt: { toMillis: () => now - 3 * 86400000 } },
-      { ...makeRecipe('r2', 'Rezept 2'), createdAt: { toMillis: () => now - 7 * 86400000 } },
-      { ...makeRecipe('r3', 'Rezept 3'), createdAt: { toMillis: () => now - 1 * 86400000 } },
+      { ...makeRecipe('r1', 'Rezept 1'), createdAt: { toDate: () => new Date(now - 3 * 86400000) } },
+      { ...makeRecipe('r2', 'Rezept 2'), createdAt: { toDate: () => new Date(now - 7 * 86400000) } },
+      { ...makeRecipe('r3', 'Rezept 3'), createdAt: { toDate: () => new Date(now - 1 * 86400000) } },
     ];
 
     await act(async () => {

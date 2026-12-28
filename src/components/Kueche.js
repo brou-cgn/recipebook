@@ -16,7 +16,8 @@ import {
   getEffectiveIcon,
   getDarkModePreference,
 } from '../utils/customLists';
-import { getAllCookDates } from '../utils/recipeCookDates';
+import { getCookDatesForRecipes } from '../utils/recipeCookDates';
+import { alsDatum } from '../utils/zeitstempel';
 import { getCategoryImages } from '../utils/categoryImages';
 import { getRecentAppCalls } from '../utils/appCallsFirestore';
 import { aufrufeJeRezept, aufrufTag, getRezeptAufrufTage } from '../utils/recipeCallsFirestore';
@@ -42,15 +43,8 @@ function getLastSixMonthsRecipeCounts(recipes) {
     months.push({ year: d.getFullYear(), month: d.getMonth(), count: 0 });
   }
   recipes.forEach(recipe => {
-    let date;
-    if (recipe.createdAt && typeof recipe.createdAt.toDate === 'function') {
-      date = recipe.createdAt.toDate();
-    } else if (recipe.createdAt instanceof Date) {
-      date = recipe.createdAt;
-    } else if (recipe.createdAt) {
-      date = new Date(recipe.createdAt);
-    }
-    if (!date || isNaN(date.getTime())) return;
+    const date = alsDatum(recipe.createdAt);
+    if (!date) return;
     const entry = months.find(m => m.year === date.getFullYear() && m.month === date.getMonth());
     if (entry) entry.count++;
   });
@@ -58,17 +52,6 @@ function getLastSixMonthsRecipeCounts(recipes) {
 }
 
 const MIN_BAR_HEIGHT_PERCENT = 16;
-
-function parseCallTimestamp(call) {
-  if (call.timestamp && typeof call.timestamp.toDate === 'function') {
-    return call.timestamp.toDate();
-  } else if (call.timestamp instanceof Date) {
-    return call.timestamp;
-  } else if (call.timestamp) {
-    return new Date(call.timestamp);
-  }
-  return null;
-}
 
 function getLastSevenDaysAppCallCounts(appCalls) {
   const now = new Date();
@@ -78,8 +61,8 @@ function getLastSevenDaysAppCallCounts(appCalls) {
     days.push({ year: d.getFullYear(), month: d.getMonth(), day: d.getDate(), count: 0 });
   }
   appCalls.forEach(call => {
-    const date = parseCallTimestamp(call);
-    if (!date || isNaN(date.getTime())) return;
+    const date = alsDatum(call.timestamp);
+    if (!date) return;
     const entry = days.find(d => d.year === date.getFullYear() && d.month === date.getMonth() && d.day === date.getDate());
     if (entry) entry.count++;
   });
@@ -366,19 +349,20 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
     [currentUser, recipes]
   );
 
+  // Kochereignisse der eigenen Rezepte, auch von anderen Mitgliedern. Als Text, damit nur eine neue Auswahl von
+  // Rezepten neu fragt und nicht jede Änderung an einem davon (Tech-Check P32)
+  const eigeneRezeptIds = filteredRecipes.map(({ id }) => id).sort().join(',');
   useEffect(() => {
-    if (!currentUser) {
+    if (!currentUser?.id) {
       setCookDates([]);
-      return;
+      return undefined;
     }
-    if (!filteredRecipes.length) {
-      // Recipes not yet loaded or user has none – don't clear immediately
-      return;
-    }
-    Promise.all(filteredRecipes.map(r => getAllCookDates(r.id)))
-      .then(results => setCookDates(results.flat()))
-      .catch(() => setCookDates([]));
-  }, [currentUser, filteredRecipes]);
+    // Recipes not yet loaded or user has none – don't clear immediately
+    if (!eigeneRezeptIds) return undefined;
+    let aktiv = true;
+    getCookDatesForRecipes(eigeneRezeptIds.split(',')).then((daten) => { if (aktiv) setCookDates(daten); });
+    return () => { aktiv = false; };
+  }, [currentUser?.id, eigeneRezeptIds]);
 
   const filteredMenus = currentUser
     ? menus.filter(m => (m.authorId || m.createdBy) === currentUser.id)
@@ -391,8 +375,8 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
   const todayCallsCount = (() => {
     const now = new Date();
     return appCalls.filter(call => {
-      const date = parseCallTimestamp(call);
-      if (!date || isNaN(date.getTime())) return false;
+      const date = alsDatum(call.timestamp);
+      if (!date) return false;
       return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
     }).length;
   })();
