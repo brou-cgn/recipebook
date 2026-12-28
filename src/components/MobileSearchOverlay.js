@@ -4,8 +4,7 @@ import './DialogGrund.css';
 import './MobileSearchOverlay.css';
 import { fuzzyFilter } from '../utils/fuzzySearch';
 import { getUserFavorites } from '../utils/userFavorites';
-import { expandCuisineSelection } from '../utils/customLists';
-import { hasHauptsaisonIngredient } from '../utils/recipeSortIndex';
+import { filtereRezepte } from '../utils/rezeptFilter';
 import { useNutritionReference } from '../contexts/NutritionReferenceContext';
 import { useListenwerte, useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
 import kochbuchTexte from '../i18n/texte/kochbuch';
@@ -188,41 +187,18 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
     // Die Rezepte-Pille blendet die Rezept-Kacheln komplett aus - das
     // Overlay listet ohnehin nur Rezepte, keine Tutorials.
     if (!showRecipes) return [];
-    let list = recipes || [];
-    if (showFavoritesOnly) {
-      list = list.filter((r) => favoriteIds.includes(r.id));
-    }
-    if (showSeasonalOnly) {
-      list = list.filter((r) => hasHauptsaisonIngredient(r, seasonMatrixEntries, undefined, nutritionReferenceRows));
-    }
-    if (selectedCuisines.length > 0) {
-      const expanded = expandCuisineSelection(selectedCuisines, cuisineGroups || []);
-      list = list.filter((r) => {
-        const kulinarik = Array.isArray(r.kulinarik) ? r.kulinarik : [];
-        return expanded.some((c) => kulinarik.includes(c));
-      });
-    }
-    if (selectedCategories.length > 0) {
-      list = list.filter((r) => {
-        const speisekategorie = Array.isArray(r.speisekategorie)
-          ? r.speisekategorie
-          : (r.speisekategorie ? [r.speisekategorie] : []);
-        return selectedCategories.some((c) => speisekategorie.includes(c));
-      });
-    }
-    if (selectedAuthors.length > 0) {
-      list = list.filter((r) => selectedAuthors.includes(r.authorId));
-    }
-    if (showPrivateListFilters && selectedPrivateLists.length > 0) {
-      list = list.filter((r) =>
-        selectedPrivateLists.some((listId) => {
-          if (r.groupId === listId) return true;
-          const pl = (privateLists || []).find((g) => g.id === listId);
-          return Array.isArray(pl?.recipeIds) && pl.recipeIds.includes(r.id);
-        })
-      );
-    }
-    return list;
+    const passende = filtereRezepte(recipes || [], {
+      kulinarik: selectedCuisines,
+      kulinarikGruppen: cuisineGroups,
+      kategorien: selectedCategories,
+      autoren: selectedAuthors,
+      listen: showPrivateListFilters ? selectedPrivateLists : [],
+      gruppen: privateLists,
+      nurSaison: showSeasonalOnly,
+      saisonmatrix: seasonMatrixEntries,
+      naehrwertZeilen: nutritionReferenceRows,
+    });
+    return showFavoritesOnly ? passende.filter((r) => favoriteIds.includes(r.id)) : passende;
   }, [recipes, showRecipes, showFavoritesOnly, showSeasonalOnly, favoriteIds, selectedCuisines, cuisineGroups, selectedCategories, selectedAuthors, selectedPrivateLists, privateLists, showPrivateListFilters, seasonMatrixEntries, nutritionReferenceRows]);
 
   const filteredRecipes = fuzzyFilter(

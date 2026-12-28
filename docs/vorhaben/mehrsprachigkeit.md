@@ -250,7 +250,8 @@ aktualisieren.
   `uebersetzeListenwerteAutomatisch` (beide `functions/handlers/uebersetzung.js`, Logik in
   `functions/shared/listenUebersetzung.js`)
 - Tagesmenü, Tutorials und Atelier (PR 6n): Wörterbücher `src/i18n/texte/tagesmenu.js`, `tutorialFormular.js` und
-  `atelier.js`; Technik-Kategorien über `tutorialKategorieAnzeige` (`src/utils/tutorialKategorien.js`); Ziele der
+  `atelier.js`; Punkte des Kachelmenüs in `src/components/kochatelier/kachelMenue.js` (Kennung deutsch, `text` ist der
+  Schlüssel im Wörterbuch; seit 28.12.2026, Tech-Check A1); Technik-Kategorien über `tutorialKategorieAnzeige` (`src/utils/tutorialKategorien.js`); Ziele der
   Atelier-Spotlights über `data-nav-key` (`BottomNavigation.js`) und `data-spotlight` (`Header.js`)
 - Meldungen (PR 6m): Import-Dienste als `DIENST_MELDUNGEN` in `src/i18n/texte/rezeptimport.js`, angezeigt über
   `importTextAnzeige` (`src/utils/importAnzeige.js`); Hinweise der App in `src/i18n/texte/appMeldungen.js`

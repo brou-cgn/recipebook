@@ -140,7 +140,7 @@ export function isRecipeAvailableForStack(swipeFlagDoc) {
  * This is used for Priority-1 detection in the swipe stack: a recipe is P1 if the negative
  * projection results in 'archiv' (i.e. even in the pessimistic case it would be archived).
  *
- * Note: `allMembersFlags` must be the explicit-flags map from getAllMembersSwipeFlags, which only
+ * Note: `allMembersFlags` must be the explicit-flags map from getListSwipeState, which only
  * stores non-null flags. An `undefined` value therefore means "no explicit vote submitted yet".
  *
  * @param {string[]} memberIds
@@ -333,6 +333,22 @@ export const setRecipeSwipeFlag = async (userId, listId, recipeId, flag, metadat
   }
 };
 
+const withExpiry = (entry, expiresAt) => {
+  const expiresAtMillis = expiresAt?.toMillis?.() ?? null;
+  return {
+    ...entry,
+    expiresAt: expiresAt ?? null,
+    expiresAtMillis,
+    isExpired: expiresAtMillis !== null && expiresAtMillis <= Date.now(),
+  };
+};
+
+/** The vote itself and until when it counts */
+const ownEntry = (data) => withExpiry({ flag: data.flag, calculatedFlag: data.calculatedFlag }, data.expiresAt);
+
+/** What the votes of the list add up to and until when that counts; `explicitFlag` is the vote itself */
+const memberEntry = (data) => withExpiry({ flag: data.calculatedFlag, explicitFlag: data.flag ?? null }, data.calculatedExpiresAt);
+
 /**
  * Load all swipe-flag documents (including expired ones) for a given user and list.
  * Used for swipe-stack prioritization where we need to know whether a document exists
@@ -352,22 +368,11 @@ export const getSwipeFlagDocsByRecipeForUser = async (userId, listId) => {
       limit(MAX_JE_LISTE)
     );
     const snapshot = await getDocs(q);
-    const now = Date.now();
     const docsByRecipe = {};
-
     snapshot.forEach((docSnap) => {
       const data = docSnap.data() || {};
-      if (!data.recipeID) return;
-      const expiresAtMillis = data.expiresAt?.toMillis?.() ?? null;
-      docsByRecipe[data.recipeID] = {
-        flag: data.flag,
-        calculatedFlag: data.calculatedFlag,
-        expiresAt: data.expiresAt ?? null,
-        expiresAtMillis,
-        isExpired: expiresAtMillis !== null && expiresAtMillis <= now,
-      };
+      if (data.recipeID) docsByRecipe[data.recipeID] = ownEntry(data);
     });
-
     return docsByRecipe;
   } catch (error) {
     console.error('Error loading swipe flag documents by recipe for user:', error);
@@ -376,44 +381,38 @@ export const getSwipeFlagDocsByRecipeForUser = async (userId, listId) => {
 };
 
 /**
- * Load all explicit swipe flags for all specified members of a list.
- * Used for group status determination across all list members.
+ * Everything the Kochatelier needs to know about one list, from a single query: before, it read the same docs three times.
+ * Requires the Firestore rule that lets owner and members of a list read each other's flags.
  *
- * Uses a single query filtered by listID so that all members' flags are fetched
- * in one round-trip. Requires the Firestore security rule for recipeSwipeFlags to
- * allow list members to read each other's flags (i.e. any authenticated user who
- * is the owner or a member of the list may read all flags for that list).
- *
- * @param {string} listId      - ID of the interactive list
- * @param {string[]} memberIds - Array of user IDs (all list members including owner)
- * Only docs with a non-null/non-undefined `flag` are included. A `flag` of
- * null/undefined is treated as not yet swiped.
- *
- * @returns {Promise<Object>} Map of userId → { recipeId → flag } for explicit flags
+ * @param {string} listId
+ * @param {string[]} memberIds - all list members including the owner
+ * @param {string} userId      - the current user
+ * @param {string} [recipeId]  - only the entries of this recipe
+ * @returns {Promise<{ own: Object, flags: Object, docs: Object }|null>} null if it could not be read.
+ *   `own`: recipeId → entry, like getSwipeFlagDocsByRecipeForUser.
+ *   `flags`: userId → { recipeId → flag }, votes only; a reset flag (null) counts as not yet swiped.
+ *   `docs`: userId → { recipeId → entry }, like getAllMembersSwipeFlagDocsForList.
  */
-export const getAllMembersSwipeFlags = async (listId, memberIds) => {
-  if (!listId || !Array.isArray(memberIds) || memberIds.length === 0) return {};
+export const getListSwipeState = async (listId, memberIds, userId, recipeId = null) => {
   try {
-    const snapshot = await getDocs(eintraegeDerListe(listId));
-
-    // Initialise every known member with an empty flags map
-    const result = Object.fromEntries(memberIds.map((id) => [id, {}]));
-
+    const snapshot = await getDocs(recipeId ? eintraegeDesRezepts(listId, recipeId) : eintraegeDerListe(listId));
+    const state = {
+      own: {},
+      flags: Object.fromEntries(memberIds.map((id) => [id, {}])),
+      docs: Object.fromEntries(memberIds.map((id) => [id, {}])),
+    };
     snapshot.forEach((docSnap) => {
       const data = docSnap.data();
-      // Skip documents for users outside the expected member list
+      if (!data.recipeID) return;
+      if (data.userID === userId) state.own[data.recipeID] = ownEntry(data);
       if (!memberIds.includes(data.userID)) return;
-      // Only store an explicit, non-null flag. flag=null means the flag was
-      // reset and the recipe should be treated as not yet swiped.
-      if (data.flag !== null && data.flag !== undefined) {
-        result[data.userID][data.recipeID] = data.flag;
-      }
+      state.docs[data.userID][data.recipeID] = memberEntry(data);
+      if (data.flag !== null && data.flag !== undefined) state.flags[data.userID][data.recipeID] = data.flag;
     });
-
-    return result;
+    return state;
   } catch (error) {
-    console.error('Error loading all members swipe flags:', error);
-    return {};
+    console.error('Error loading the swipe state of a list:', error);
+    return null;
   }
 };
 
@@ -432,24 +431,11 @@ export const getAllMembersSwipeFlagDocsForList = async (listId, memberIds, recip
   if (!listId || !Array.isArray(memberIds) || memberIds.length === 0) return {};
   try {
     const snapshot = await getDocs(recipeId ? eintraegeDesRezepts(listId, recipeId) : eintraegeDerListe(listId));
-    const now = Date.now();
-
     const result = Object.fromEntries(memberIds.map((id) => [id, {}]));
-
     snapshot.forEach((docSnap) => {
       const data = docSnap.data();
-      if (!memberIds.includes(data.userID)) return;
-      if (!data.recipeID) return;
-      const expiresAtMillis = data.calculatedExpiresAt?.toMillis?.() ?? null;
-      result[data.userID][data.recipeID] = {
-        flag: data.calculatedFlag,
-        explicitFlag: data.flag ?? null,
-        expiresAt: data.calculatedExpiresAt ?? null,
-        expiresAtMillis,
-        isExpired: expiresAtMillis !== null && expiresAtMillis <= now,
-      };
+      if (data.recipeID && memberIds.includes(data.userID)) result[data.userID][data.recipeID] = memberEntry(data);
     });
-
     return result;
   } catch (error) {
     console.error('Error loading all members swipe flag docs for list:', error);

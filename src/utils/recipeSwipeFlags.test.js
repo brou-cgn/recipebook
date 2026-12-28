@@ -43,7 +43,7 @@ import {
   bulkUpdateSwipeFlagsByListAndRecipe,
   deleteSwipeFlagsByListAndRecipe,
   getSwipeFlagDocsByRecipeForUser,
-  getAllMembersSwipeFlags,
+  getListSwipeState,
   getAllMembersSwipeFlagDocsForList,
   computeGroupRecipeStatus,
   computeCalculatedRecipeSwipeFlag,
@@ -458,49 +458,49 @@ describe('getSwipeFlagDocsByRecipeForUser', () => {
   });
 });
 
-describe('getAllMembersSwipeFlags', () => {
-  it('returns active flags only for provided member ids', async () => {
-    mockGetDocs.mockResolvedValueOnce({
-      forEach: (cb) => {
-        cb({ data: () => ({ userID: 'u1', recipeID: 'r1', flag: 'kandidat' }) });
-        cb({ data: () => ({ userID: 'u2', recipeID: 'r1', flag: 'archiv' }) });
-        cb({ data: () => ({ userID: 'u3', recipeID: 'r1', flag: 'geparkt' }) });
-      },
-    });
+describe('getListSwipeState', () => {
+  const docsOf = (...entries) => ({ forEach: (cb) => entries.forEach((data) => cb({ data: () => data })) });
 
-    const result = await getAllMembersSwipeFlags('list-1', ['u1', 'u2']);
+  it('answers three questions with one read: own entries, votes of the members, what they add up to', async () => {
+    const expiresAt = { toMillis: () => Date.now() + 60_000 };
+    mockGetDocs.mockResolvedValueOnce(docsOf(
+      { userID: 'u1', recipeID: 'r1', flag: 'kandidat', calculatedFlag: 'geparkt', expiresAt, calculatedExpiresAt: expiresAt },
+      { userID: 'u2', recipeID: 'r1', flag: 'archiv', calculatedFlag: 'geparkt' },
+      { userID: 'former-member', recipeID: 'r1', flag: 'geparkt' },
+    ));
 
-    expect(result).toEqual({
-      u1: { r1: 'kandidat' },
-      u2: { r1: 'archiv' },
+    const state = await getListSwipeState('list-1', ['u1', 'u2'], 'u1');
+
+    expect(mockGetDocs).toHaveBeenCalledTimes(1);
+    expect(state.own).toEqual({ r1: expect.objectContaining({ flag: 'kandidat', calculatedFlag: 'geparkt', isExpired: false }) });
+    expect(state.flags).toEqual({ u1: { r1: 'kandidat' }, u2: { r1: 'archiv' } });
+    expect(state.docs).toEqual({
+      u1: { r1: expect.objectContaining({ flag: 'geparkt', explicitFlag: 'kandidat', isExpired: false }) },
+      u2: { r1: expect.objectContaining({ flag: 'geparkt', explicitFlag: 'archiv', expiresAtMillis: null }) },
     });
   });
 
-  it('excludes docs where flag=null (reset flag)', async () => {
-    const futureMillis = Date.now() + 60_000;
-    mockGetDocs.mockResolvedValueOnce({
-      forEach: (cb) => {
-        // flag=null means the flag was reset – treat as not yet swiped,
-        // even if calculated fields still contain a projected kandidat value.
-        cb({
-          data: () => ({
-            userID: 'u1',
-            recipeID: 'r1',
-            flag: null,
-            calculatedFlag: 'kandidat',
-            calculatedExpiresAt: { toMillis: () => futureMillis },
-          }),
-        });
-        cb({ data: () => ({ userID: 'u2', recipeID: 'r1', flag: 'kandidat' }) });
-      },
-    });
+  it('treats a reset flag as not yet swiped, even with a result still in place', async () => {
+    mockGetDocs.mockResolvedValueOnce(docsOf(
+      { userID: 'u1', recipeID: 'r1', flag: null, calculatedFlag: 'kandidat', calculatedExpiresAt: { toMillis: () => Date.now() + 60_000 } },
+      { userID: 'u2', recipeID: 'r1', flag: 'kandidat' },
+    ));
 
-    const result = await getAllMembersSwipeFlags('list-1', ['u1', 'u2']);
+    const { flags, docs } = await getListSwipeState('list-1', ['u1', 'u2'], 'u1');
 
-    expect(result).toEqual({
-      u1: {},
-      u2: { r1: 'kandidat' },
-    });
+    expect(flags).toEqual({ u1: {}, u2: { r1: 'kandidat' } });
+    expect(docs.u1.r1.explicitFlag).toBeNull();
+  });
+
+  it('reads only one recipe when asked for it', async () => {
+    await getListSwipeState('list-1', ['u1'], 'u1', 'r1');
+    expect(mockWhere.mock.calls).toEqual([['listID', '==', 'list-1'], ['recipeID', '==', 'r1']]);
+  });
+
+  it('returns null when it could not read, not an empty list', async () => {
+    erwarteMeldung('Error loading the swipe state of a list');
+    mockGetDocs.mockRejectedValueOnce(new Error('offline'));
+    expect(await getListSwipeState('list-1', ['u1'], 'u1')).toBeNull();
   });
 });
 

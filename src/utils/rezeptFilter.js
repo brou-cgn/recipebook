@@ -1,4 +1,5 @@
 import { expandCuisineSelection } from './customLists';
+import { liegtInListe } from './listenRezepte';
 import { hasHauptsaisonIngredient } from './recipeSortIndex';
 
 const alsListe = (wert) => (Array.isArray(wert) ? wert : [wert]);
@@ -11,10 +12,9 @@ function passtZuEntwuerfen(rezept, zeige) {
   return true;
 }
 
-/** Ein Rezept steht in einer Liste, wenn es fest zu ihr gehört (groupId) oder zusätzlich hineingelegt ist (recipeIds). */
 function rezepteInListen(listenIds, gruppen) {
-  const zusaetzlich = new Set((gruppen || []).filter((g) => listenIds.includes(g.id)).flatMap((g) => (Array.isArray(g.recipeIds) ? g.recipeIds : [])));
-  return (rezept) => listenIds.includes(rezept.groupId) || zusaetzlich.has(rezept.id);
+  const listen = listenIds.map((id) => gruppen?.find((gruppe) => gruppe.id === id) ?? { id });
+  return (rezept) => listen.some((liste) => liegtInListe(rezept, liste));
 }
 
 /**

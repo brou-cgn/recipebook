@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getCustomLists } from '../utils/customLists';
+import { rezepteDerListe } from '../utils/listenRezepte';
 import { filtereRezepte } from '../utils/rezeptFilter';
 import { hasHauptsaisonIngredient } from '../utils/recipeSortIndex';
 import { resolveSelectedGroup } from '../utils/selectedGroup';
@@ -17,12 +18,12 @@ const KEINE_REZEPTE = [];
 
 const alsListe = (wert) => (Array.isArray(wert) ? wert : [wert].filter(Boolean));
 
-/** Rezepte einer Liste: Die öffentliche zeigt auch Rezepte ohne Liste und alle, die für sie veröffentlicht sind */
-function rezepteDerListe(liste, recipes) {
-  if (liste.type === 'public') return recipes.filter((r) => r.groupId === liste.id || !r.groupId || r.publishedToPublic);
-  const eigene = new Set(Array.isArray(liste.recipeIds) ? liste.recipeIds : []);
-  return recipes.filter((r) => r.groupId === liste.id || eigene.has(r.id));
-}
+/** Die öffentliche Liste zeigt auch Rezepte ohne Liste und alle, die für sie veröffentlicht sind */
+const rezepteDerAnsicht = (liste, recipes) => (
+  liste.type === 'public'
+    ? recipes.filter((r) => r.groupId === liste.id || !r.groupId || r.publishedToPublic)
+    : rezepteDerListe(liste, recipes)
+);
 
 /** Kulinarik und Speisekategorien, die in diesen Rezepten vorkommen: In einer Liste bieten die Filter nichts an, was sie leer ließe */
 function nurVorhandene({ cuisineGroups, cuisineTypes, mealCategories }, recipes) {
@@ -79,7 +80,7 @@ export default function useKochbuchFilter(daten, { currentView, selectedGroup: g
   // Vor allen Filtern: die Rezepte der geöffneten Liste und die des Kochbuchs, in der saisonalen Ansicht nur mit einer Zutat in Hauptsaison
   const listenRezepte = useMemo(() => {
     if (!selectedGroup) return KEINE_REZEPTE;
-    const alle = rezepteDerListe(selectedGroup, recipes);
+    const alle = rezepteDerAnsicht(selectedGroup, recipes);
     return selectedGroup.type === 'public' ? alle : filtereRezepte(alle, { entwuerfe: recipeFilters.showDrafts });
   }, [selectedGroup, recipes, recipeFilters.showDrafts]);
   const kochbuchVorrat = useMemo(() => (saisonAnsicht

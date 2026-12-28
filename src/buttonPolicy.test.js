@@ -36,9 +36,8 @@ const EDITOR_TOOLS = /^(tfe-seg-btn|tfe-tb-btn)/;
 // Rezeptformular: Zutat/Schritt hinzufügen, Webimport, Foto-Scan, Import; Rezept- und Menüliste: Filter, Favoriten,
 // Rezept hinzufügen, am Handy schwebend; Startseite: Rezept zur Sammlung hinzufügen; Nährwert-Dialog: automatisch
 // berechnen; Rezept-, Menü- und Gruppenansicht: Einkaufsliste; Gruppenansicht: Einstellungen der Liste; Rezeptansicht und
-// Kochtagebuch: Folgen; Tagesmenü, schwebend: Filter, Meine Auswahl, zum Tagesmenü und zurück zum Stapel), dazu Suche und
-// Menü in der Kopfzeile und das Leeren eines Suchfelds
-const ICON_BUTTONS = /^(favorite-button|shopping-list-trigger-button|list-settings-trigger-button|follow-button|tagesmenu-(filter|meine-auswahl|zum-tagesMenu|zurueck-zum-stapel)-btn|private-badge-button|cook-date-button|add-item-button|import-button-header|ocr-scan-button-header|webimport-button-header|filter-button|menu-favorites-filter-button|add-icon-button|startseite-add-recipe-btn|nutrition-autocalc-header-btn|search-btn|search-clear-btn|mobile-search-clear-btn|hamburger-btn)/;
+// Kochtagebuch: Folgen), dazu Suche und Menü in der Kopfzeile und das Leeren eines Suchfelds
+const ICON_BUTTONS = /^(favorite-button|shopping-list-trigger-button|list-settings-trigger-button|follow-button|private-badge-button|cook-date-button|add-item-button|import-button-header|ocr-scan-button-header|webimport-button-header|filter-button|menu-favorites-filter-button|add-icon-button|startseite-add-recipe-btn|nutrition-autocalc-header-btn|search-btn|search-clear-btn|mobile-search-clear-btn|hamburger-btn)/;
 // Bedienelemente der Rezeptansicht und des Kochmodus mit eigener Gestalt: Plus/Minus der Portionen, Timer im
 // Schritt, Kacheln der Kochsitzung, Bring! (Marke) und der Alarm-Knopf des Timers (eigene Alarmfarbe --color-alarm)
 const RECIPE_CONTROLS = /^(serving-btn|portion-selector-btn|step-timer-start-btn|cooking-rail-button|shopping-list-bring-btn|alarm-modal-stop-btn)/;

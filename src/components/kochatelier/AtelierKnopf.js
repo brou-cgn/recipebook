@@ -1,0 +1,18 @@
+import React from 'react';
+import KnopfSymbol from '../icons/KnopfSymbol';
+
+/**
+ * Runder Knopf unten im Kochatelier.
+ *
+ * @param {string} props.className - sagt, wo er liegt (Tagesmenu.css)
+ * @param {string} props.icon - aus „Bilder & Icons“
+ * @param {string} props.text - Beschriftung für Hilfsmittel und Maus
+ * @param {function(): void} props.onClick
+ */
+export default function AtelierKnopf({ className, icon, text, onClick }) {
+  return (
+    <button type="button" className={`tagesmenu-fab ${className}`} onClick={onClick} aria-label={text} title={text}>
+      <KnopfSymbol icon={icon} alt={text} className="button-icon-image" draggable="false" />
+    </button>
+  );
+}

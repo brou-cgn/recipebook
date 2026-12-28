@@ -1,16 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { kategorienAus } from '../utils/atelierKategorien';
+import { liegtInListe } from '../utils/listenRezepte';
 import { getOnboardingTestmodeActive, shouldShowOnboardingOverlay } from '../utils/onboardingSettings';
 
 /** Speisekategorien der Rezepte in den interaktiven Listen */
-function vorhandeneKategorien(interactiveLists, recipes) {
-  const listen = new Set(interactiveLists.map(({ id }) => id));
-  const inListen = new Set(interactiveLists.flatMap(({ recipeIds }) => (Array.isArray(recipeIds) ? recipeIds : [])));
-  const kategorien = recipes
-    .filter(({ id, groupId }) => listen.has(groupId) || inListen.has(id))
-    .flatMap(({ speisekategorie }) => speisekategorie)
-    .map((kategorie) => (typeof kategorie === 'string' ? kategorie.trim() : ''));
-  return [...new Set(kategorien)].filter(Boolean).sort((a, b) => a.localeCompare(b, 'de'));
-}
+const vorhandeneKategorien = (interactiveLists, recipes) => kategorienAus(
+  recipes.filter((recipe) => interactiveLists.some((liste) => liegtInListe(recipe, liste)))
+);
 
 /**
  * Das Atelier: gewählte Speisekategorien, der Weg hinein und die Einführung davor (AtelierEinfuehrung). Die Einführung sieht nur, wer die

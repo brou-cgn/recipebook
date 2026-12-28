@@ -1,14 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { render, act, fireEvent, screen } from '@testing-library/react';
-import Tagesmenu from './Tagesmenu';
+import Kochatelier from './Tagesmenu';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import { updateRecipe } from '../utils/recipeFirestore';
 import { addRecipeToGroup, removeRecipeFromGroup } from '../utils/groupFirestore';
 import { addFavorite } from '../utils/userFavorites';
+import { aktuellerHinweis } from '../utils/hinweis';
 
 let mockActiveFlagsValue = {};
 let mockAllMembersFlagsValue = {};
 let mockAllMembersFlagDocsValue = {};
+let mockLiesListe = null; // (listId) => Promise: hält die Antwort für eine Liste zurück
 let mockMaxKandidatenSchwelle = Infinity;
 let mockComputeGroupRecipeStatus = () => 'kandidat';
 let mockStatusValiditySettings = {
@@ -25,34 +27,41 @@ jest.mock('../utils/fuerDichAttribution', () => ({
 
 jest.mock('../utils/recipeSwipeFlags', () => {
   const actual = jest.requireActual('../utils/recipeSwipeFlags');
-  return {
+  const mock = {
+    ...actual,
     setRecipeSwipeFlag: jest.fn(),
-    bulkUpdateSwipeFlagsByListAndRecipe: jest.fn(() => Promise.resolve(true)),
-    deleteSwipeFlagsByListAndRecipe: jest.fn(() => Promise.resolve(true)),
-    // getSwipeFlagDocsByRecipeForUser replaces getActiveSwipeFlags.
-    // mockActiveFlagsValue is a { recipeId: flag } map (legacy format).
-    // We convert it to the full doc format: flag=null means "open" (in stack),
-    // non-null flag means "decided" (removed from stack).
-    getSwipeFlagDocsByRecipeForUser: () => {
-      const docs = {};
-      for (const [recipeId, flag] of Object.entries(mockActiveFlagsValue)) {
-        docs[recipeId] = {
-          flag,
-          calculatedFlag: null,
-          expiresAt: null,
-          expiresAtMillis: null,
-          isExpired: false,
-        };
-      }
-      return Promise.resolve(docs);
-    },
-    isRecipeAvailableForStack: actual.isRecipeAvailableForStack,
-    computeNegativeProjection: actual.computeNegativeProjection,
-    getAllMembersSwipeFlags: () => Promise.resolve(mockAllMembersFlagsValue),
+    bulkUpdateSwipeFlagsByListAndRecipe: jest.fn(),
+    deleteSwipeFlagsByListAndRecipe: jest.fn(),
     getAllMembersSwipeFlagDocsForList: () => Promise.resolve(mockAllMembersFlagDocsValue),
     computeGroupRecipeStatus: (...args) => mockComputeGroupRecipeStatus(...args),
-    computeCalculatedRecipeSwipeFlag: actual.computeCalculatedRecipeSwipeFlag,
+    // Was der Test als Stand auf dem Server vorgibt, samt allem, was die App seither gespeichert hat.
+    // mockActiveFlagsValue: { recipeId: Stimme }; eine Stimme null heißt „offen“, das Rezept bleibt im Stapel.
+    getListSwipeState: async (listId, memberIds, userId, recipeId = null) => {
+      await mockLiesListe?.(listId);
+      const own = { ...mockActiveFlagsValue };
+      const flags = JSON.parse(JSON.stringify(mockAllMembersFlagsValue));
+      const docs = JSON.parse(JSON.stringify(mockAllMembersFlagDocsValue));
+      mock.setRecipeSwipeFlag.mock.calls.filter((call) => call[1] === listId).forEach(([uid, , id, flag]) => {
+        if (uid === userId) own[id] = flag;
+        flags[uid] = { ...flags[uid], [id]: flag };
+      });
+      mock.bulkUpdateSwipeFlagsByListAndRecipe.mock.calls.filter((call) => call[0] === listId).forEach(([, id, flag]) => {
+        if (id in own) own[id] = flag;
+        Object.values(flags).filter((werte) => id in werte).forEach((werte) => { werte[id] = flag; });
+        Object.values(docs).filter((werte) => id in werte).forEach((werte) => { Object.assign(werte[id], { flag, explicitFlag: flag }); });
+      });
+      const nur = (werte) => (recipeId ? Object.fromEntries(Object.entries(werte).filter(([id]) => id === recipeId)) : werte);
+      const jeMitglied = (werte) => Object.fromEntries(Object.entries(werte).map(([uid, eintraege]) => [uid, nur(eintraege)]));
+      return {
+        own: Object.fromEntries(Object.entries(nur(own)).map(([id, flag]) => (
+          [id, { flag, calculatedFlag: null, expiresAt: null, expiresAtMillis: null, isExpired: false }]
+        ))),
+        flags: jeMitglied(flags),
+        docs: jeMitglied(docs),
+      };
+    },
   };
+  return mock;
 });
 
 jest.mock('../utils/customLists', () => ({
@@ -96,8 +105,9 @@ jest.mock('../utils/groupFirestore', () => ({
 }));
 
 jest.mock('../utils/userFavorites', () => ({
-  addFavorite: jest.fn(() => Promise.resolve(true)),
-  getUserFavorites: jest.fn(() => Promise.resolve([])),
+  addFavorite: jest.fn(),
+  getUserFavorites: async () => [],
+  getCachedUserFavorites: () => null,
 }));
 
 // Saison-Matching läuft über ingredientID + Referenztabelle (seasonalFamily == Matrix-Name).
@@ -123,6 +133,7 @@ beforeEach(() => {
   mockActiveFlagsValue = {};
   mockAllMembersFlagsValue = {};
   mockAllMembersFlagDocsValue = {};
+  mockLiesListe = null;
   mockMaxKandidatenSchwelle = Infinity;
   mockComputeGroupRecipeStatus = () => 'kandidat';
   mockStatusValiditySettings = {
@@ -132,10 +143,16 @@ beforeEach(() => {
   };
 });
 
+/** Wie in der App: Die gewählten Speisekategorien liegen eine Ebene höher (src/app/useAtelier.js) */
+function Tagesmenu({ selectedCategories = [], ...props }) {
+  const [gewaehlt, setGewaehlt] = useState(selectedCategories);
+  return <Kochatelier {...props} selectedCategories={gewaehlt} onSelectedCategoriesChange={setGewaehlt} />;
+}
+
 const makeRecipe = (id, title) => ({ id, title, groupId: 'list1' });
 
 const list = { id: 'list1', name: 'Test Liste', listKind: 'interactive', recipeIds: [] };
-const currentUser = { id: 'user1' };
+const currentUser = { id: 'user1', role: 'edit' };
 
 const recipes = [
   makeRecipe('r1', 'Rezept 1'),
@@ -2541,8 +2558,8 @@ describe('Tagesmenu – Kachel-Kontextmenü', () => {
     expect(r1Tile.querySelector('.tagesmenu-kachel-context-select')).toBeNull();
   });
 
-  test('zeigt das Select-Overlay nur in den Kandidaten-Kacheln mit allen Aktionen', async () => {
-    await act(async () => { renderMenu(); });
+  test('zeigt das Select-Overlay nur in den Kacheln mit allen Aktionen', async () => {
+    await act(async () => { renderMenuWithListOverrides(recipes, { targetListId: 'ziel' }); });
 
     expect(document.querySelector('.tagesmenu-stack .tagesmenu-kachel-context-select')).toBeNull();
     swipeAllCardsToResults();
@@ -2631,86 +2648,26 @@ describe('Tagesmenu – Kachel-Kontextmenü', () => {
     expect(icon.textContent).not.toContain('⚪');
   });
 
-  test('Option "Zweite Chance, bitte" setzt lokal calculatedFlag auf geparkt inklusive calculatedExpiresAt', async () => {
-    const recipeSwipeFlags = require('../utils/recipeSwipeFlags');
-    const { bulkUpdateSwipeFlagsByListAndRecipe } = recipeSwipeFlags;
-    const originalIsRecipeAvailableForStack = recipeSwipeFlags.isRecipeAvailableForStack;
-    const isRecipeAvailableForStackSpy = jest
-      .spyOn(recipeSwipeFlags, 'isRecipeAvailableForStack')
-      .mockImplementation((...args) => originalIsRecipeAvailableForStack(...args));
-    const now = new Date('2026-01-01T12:00:00.000Z').getTime();
-    const dateNowSpy = jest.spyOn(Date, 'now').mockReturnValue(now);
+  test.each([
+    ['Zweite Chance, bitte', swipeLeft, 'geparkt', 'Archiviert', 'Für später'],
+    ['Ich bin enttäuscht', swipeRight, 'archiv', 'Für später', 'Archiviert'],
+  ])('„%s“ legt die Kachel gleich in die passende Gruppe', async (punkt, wische, stimme, vorher, nachher) => {
+    const { bulkUpdateSwipeFlagsByListAndRecipe } = require('../utils/recipeSwipeFlags');
+    await act(async () => { renderMenu([makeRecipe('r-special', 'Spezialrezept')]); });
+    const topCard = document.querySelector('.tagesmenu-card-top');
+    wische(topCard);
+    finishSwipeAnimation(topCard);
+    expect(document.querySelector('.tagesmenu-results-group')).toHaveTextContent(vorher);
 
-    mockStatusValiditySettings = {
-      statusValidityDaysKandidat: null,
-      statusValidityDaysGeparkt: 14,
-      statusValidityDaysArchiv: null,
-    };
+    const select = document.querySelector('.tagesmenu-results-tile .tagesmenu-kachel-context-select');
+    let gespeichert;
+    bulkUpdateSwipeFlagsByListAndRecipe.mockReturnValue(new Promise((resolve) => { gespeichert = resolve; }));
+    fireEvent.change(select, { target: { value: punkt } });
+    expect(bulkUpdateSwipeFlagsByListAndRecipe).toHaveBeenCalledWith('list1', 'r-special', stimme);
+    expect(document.querySelector('.tagesmenu-results-group')).toHaveTextContent(nachher);
 
-    try {
-      await act(async () => { renderMenu([makeRecipe('r-special', 'Spezialrezept')]); });
-      const topCard = document.querySelector('.tagesmenu-card-top');
-      swipeLeft(topCard);
-      finishSwipeAnimation(topCard);
-
-      const select = document.querySelector('.tagesmenu-results-tile .tagesmenu-kachel-context-select');
-      await act(async () => {
-        fireEvent.change(select, { target: { value: 'Zweite Chance, bitte' } });
-      });
-
-      expect(bulkUpdateSwipeFlagsByListAndRecipe).toHaveBeenCalledWith('list1', 'r-special', 'geparkt');
-
-      const expectedExpiresAtMillis = now + 14 * 24 * 60 * 60 * 1000;
-      const calculatedGeparktDoc = isRecipeAvailableForStackSpy.mock.calls
-        .map(([doc]) => doc)
-        .find((doc) => doc?.calculatedFlag === 'geparkt');
-      expect(calculatedGeparktDoc).toEqual(expect.objectContaining({
-        flag: 'archiv',
-        calculatedFlag: 'geparkt',
-        calculatedExpiresAtMillis: expectedExpiresAtMillis,
-      }));
-      expect(calculatedGeparktDoc.calculatedExpiresAt?.getTime()).toBe(expectedExpiresAtMillis);
-
-      expect(document.querySelector('.tagesmenu-results-group')).toHaveTextContent('Für später');
-    } finally {
-      isRecipeAvailableForStackSpy.mockRestore();
-      dateNowSpy.mockRestore();
-    }
-  });
-
-  test('setzt bei "Ich bin enttäuscht" das aktuelle Rezept lokal auf archiv', async () => {
-    const recipeSwipeFlags = require('../utils/recipeSwipeFlags');
-    const { bulkUpdateSwipeFlagsByListAndRecipe } = recipeSwipeFlags;
-    const originalIsRecipeAvailableForStack = recipeSwipeFlags.isRecipeAvailableForStack;
-    const isRecipeAvailableForStackSpy = jest
-      .spyOn(recipeSwipeFlags, 'isRecipeAvailableForStack')
-      .mockImplementation((...args) => originalIsRecipeAvailableForStack(...args));
-
-    try {
-      await act(async () => { renderMenu([makeRecipe('r-special', 'Spezialrezept')]); });
-      const topCard = document.querySelector('.tagesmenu-card-top');
-      swipeRight(topCard);
-      finishSwipeAnimation(topCard);
-
-      const select = document.querySelector('.tagesmenu-results-tile .tagesmenu-kachel-context-select');
-      await act(async () => { fireEvent.change(select, { target: { value: 'Ich bin enttäuscht' } }); });
-
-      expect(bulkUpdateSwipeFlagsByListAndRecipe).toHaveBeenCalledWith('list1', 'r-special', 'archiv');
-
-      const calculatedArchivDoc = isRecipeAvailableForStackSpy.mock.calls
-        .map(([doc]) => doc)
-        .find((doc) => doc?.calculatedFlag === 'archiv');
-      expect(calculatedArchivDoc).toEqual(expect.objectContaining({
-        flag: 'geparkt',
-        calculatedFlag: 'archiv',
-        calculatedExpiresAt: null,
-        calculatedExpiresAtMillis: null,
-      }));
-
-      expect(document.querySelector('.tagesmenu-results-group')).toHaveTextContent('Archiviert');
-    } finally {
-      isRecipeAvailableForStackSpy.mockRestore();
-    }
+    await act(async () => { gespeichert(true); });
+    expect(document.querySelector('.tagesmenu-results-group')).toHaveTextContent(nachher);
   });
 
   test('Option "Koche ich mal wieder" weist Rezept der Zielliste zu', async () => {
@@ -3046,5 +3003,204 @@ describe('Tagesmenu – Rezepte ohne eigenes Bild', () => {
     const topCard = document.querySelector('.tagesmenu-card-top');
     expect(topCard.querySelector('img[src="/test/eigen.jpg"]')).not.toBeNull();
     expect(topCard.querySelector(`img[src="${KUCHEN_BILD}"]`)).toBeNull();
+  });
+});
+
+describe('Tagesmenu – Zusammenspiel von Stapel, Kacheln und Listen (Tech-Check P68)', () => {
+  const zuZweit = { ...list, targetListId: 'ziel', ownerId: 'user1', memberIds: ['user2'] };
+  const fuenf = ['1', '2', '3', '4', '5'].map((n) => makeRecipe(`r${n}`, `Rezept ${n}`));
+  const alle = (wert) => Object.fromEntries(fuenf.map(({ id }) => [id, wert]));
+  const eintrag = { flag: 'kandidat', explicitFlag: 'kandidat', expiresAtMillis: Date.now() + 24 * 60 * 60 * 1000, isExpired: false };
+
+  const karten = () => document.querySelectorAll('.tagesmenu-card');
+  const kacheln = () => document.querySelectorAll('.tagesmenu-results-tile');
+  const knopf = (name) => screen.getByRole('button', { name });
+  const wische = async (richtung) => {
+    const karte = document.querySelector('.tagesmenu-card-top');
+    richtung(karte);
+    await act(async () => { getReactProps(karte).onTransitionEnd(TRANSITION_EVENT); });
+  };
+  const waehle = (punkt, kachel = 0) => act(async () => {
+    fireEvent.change(document.querySelectorAll('.tagesmenu-kachel-context-select')[kachel], { target: { value: punkt } });
+  });
+  const zeige = (props = {}) => act(async () => {
+    render(<Tagesmenu interactiveLists={[zuZweit]} recipes={fuenf} onSelectRecipe={() => {}} currentUser={currentUser} {...props} />);
+  });
+
+  /** Beide haben überall „Kandidat“ gestimmt */
+  const beideWollenAlles = () => {
+    mockActiveFlagsValue = alle('kandidat');
+    mockAllMembersFlagsValue = { user1: alle('kandidat'), user2: alle('kandidat') };
+    mockAllMembersFlagDocsValue = { user1: alle(eintrag), user2: alle(eintrag) };
+    mockComputeGroupRecipeStatus = (_ids, stimmen, id) => (stimmen.user1?.[id] === 'kandidat' ? 'kandidat' : 'archiv');
+  };
+
+  test('ein Tipp auf das Bild der Karte öffnet das Rezept einmal', async () => {
+    const onSelectRecipe = jest.fn();
+    await zeige({ onSelectRecipe, recipes: [{ ...fuenf[0], images: [{ url: 'bild.jpg', isDefault: true }] }] });
+    fireEvent.click(document.querySelector('.tagesmenu-card-image img'));
+    expect(onSelectRecipe).toHaveBeenCalledTimes(1);
+    expect(onSelectRecipe.mock.calls[0][1]).toEqual({ listId: 'list1', view: 'stack' });
+  });
+
+  test('ist der Grenzwert erreicht, kommt noch genau eine Karte, dann das Tagesmenü', async () => {
+    mockAllMembersFlagsValue = { user2: alle('kandidat') };
+    mockMaxKandidatenSchwelle = 2;
+    mockComputeGroupRecipeStatus = (_ids, stimmen, id) => (stimmen.user1?.[id] && stimmen.user2?.[id] ? 'kandidat' : 'archiv');
+    await zeige();
+    await wische(swipeUp);
+    expect(karten()).toHaveLength(3);
+    await wische(swipeUp);
+    expect(karten()).toHaveLength(1);
+    await wische(swipeUp);
+    expect(karten()).toHaveLength(0);
+    expect(document.querySelector('.tagesmenu-results')).not.toBeNull();
+  });
+
+  test('„Ich bin enttäuscht“ nimmt die Kachel sofort aus den gemeinsamen Kandidaten', async () => {
+    const { bulkUpdateSwipeFlagsByListAndRecipe } = require('../utils/recipeSwipeFlags');
+    beideWollenAlles();
+    await zeige();
+    expect(kacheln()).toHaveLength(5);
+    bulkUpdateSwipeFlagsByListAndRecipe.mockReturnValue(new Promise(() => {}));
+    await waehle('Ich bin enttäuscht');
+    expect(kacheln()).toHaveLength(4);
+  });
+
+  test('ging das Speichern schief, ist die Kachel mit einem Hinweis wieder da', async () => {
+    const { bulkUpdateSwipeFlagsByListAndRecipe } = require('../utils/recipeSwipeFlags');
+    beideWollenAlles();
+    await zeige();
+    bulkUpdateSwipeFlagsByListAndRecipe.mockImplementation(async () => { bulkUpdateSwipeFlagsByListAndRecipe.mock.calls.length = 0; return false; });
+    await waehle('Ich bin enttäuscht');
+    expect(kacheln()).toHaveLength(5);
+    expect(aktuellerHinweis().text).toMatch(/nicht geklappt/);
+  });
+
+  test('macht „Ich bin enttäuscht“ den Grenzwert wieder frei, bleiben die Kacheln trotzdem da', async () => {
+    beideWollenAlles();
+    delete mockActiveFlagsValue.r5;
+    mockMaxKandidatenSchwelle = 5;
+    await zeige();
+    expect(kacheln()).toHaveLength(5);
+    await waehle('Ich bin enttäuscht');
+    expect(kacheln()).toHaveLength(4);
+    fireEvent.click(knopf('Zurück zum Swipestapel'));
+    expect(karten()).toHaveLength(1);
+  });
+
+  test('Tasten im Kachelmenü öffnen das Menü, auf der Kachel das Rezept', async () => {
+    beideWollenAlles();
+    const onSelectRecipe = jest.fn();
+    await zeige({ onSelectRecipe });
+    fireEvent.keyDown(document.querySelector('.tagesmenu-kachel-context-select'), { key: ' ' });
+    fireEvent.keyDown(document.querySelector('.tagesmenu-kachel-context-select'), { key: 'Enter' });
+    expect(onSelectRecipe).not.toHaveBeenCalled();
+    fireEvent.keyDown(kacheln()[0], { key: 'Enter' });
+    expect(onSelectRecipe).toHaveBeenCalledTimes(1);
+    expect(onSelectRecipe.mock.calls[0][1]).toEqual({ listId: 'list1', view: 'results' });
+  });
+
+  test.each([
+    ['ohne Zielliste', { interactiveLists: [{ ...zuZweit, targetListId: undefined }] }],
+    ['wer Listen nicht ändern darf', { currentUser: { ...currentUser, role: 'read' } }],
+  ])('%s: nur die Punkte, die keinen Umzug brauchen', async (_fall, props) => {
+    beideWollenAlles();
+    await zeige(props);
+    const punkte = [...document.querySelector('.tagesmenu-kachel-context-select').options].map(({ value }) => value);
+    expect(punkte).toEqual(['', 'Ich bin enttäuscht', 'Zweite Chance, bitte']);
+  });
+
+  test('ein Umzug, der schiefgeht, nimmt das Rezept nicht aus der alten Liste', async () => {
+    erwarteMeldung('Rezept nicht in die Zielliste übernommen');
+    beideWollenAlles();
+    addRecipeToGroup.mockRejectedValueOnce(new Error('keine Verbindung'));
+    await zeige();
+    await waehle('Koche ich mal wieder');
+    expect(removeRecipeFromGroup).not.toHaveBeenCalled();
+    expect(updateRecipe).not.toHaveBeenCalled();
+    expect(kacheln()).toHaveLength(5);
+    expect(aktuellerHinweis().text).toMatch(/nicht geklappt/);
+  });
+
+  test('„Zum Tagesmenü“ führt auch aus „Meine Auswahl“ dorthin', async () => {
+    beideWollenAlles();
+    mockActiveFlagsValue = { r1: 'kandidat', r2: 'kandidat' };
+    await zeige();
+    fireEvent.click(knopf('Meine Auswahl'));
+    expect(document.querySelector('.tagesmenu-meine-auswahl')).not.toBeNull();
+    fireEvent.click(knopf('Zum Tagesmenü'));
+    expect(document.querySelector('.tagesmenu-meine-auswahl')).toBeNull();
+    expect(kacheln()).toHaveLength(5);
+  });
+
+  test('ein eigener Swipe, der nicht gespeichert wurde, legt die Karte zurück', async () => {
+    const { setRecipeSwipeFlag } = require('../utils/recipeSwipeFlags');
+    await zeige();
+    setRecipeSwipeFlag.mockImplementation(async () => { setRecipeSwipeFlag.mock.calls.length = 0; return false; });
+    await wische(swipeUp);
+    expect(document.querySelector('.tagesmenu-card-top')).toHaveTextContent('Rezept 1');
+    expect(aktuellerHinweis().text).toMatch(/nicht geklappt/);
+  });
+
+  describe('zwei Listen', () => {
+    const zweite = { ...zuZweit, id: 'list2', name: 'Zweite Liste', recipeIds: ['r1', 'r2'] };
+    const wechsleZu = async (name) => {
+      fireEvent.click(knopf('Filter öffnen'));
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
+    };
+
+    test('schneller Wechsel: Die späte Antwort der ersten Liste zählt nicht mehr', async () => {
+      const antworte = {};
+      mockLiesListe = (listId) => new Promise((resolve) => { antworte[listId] = resolve; });
+      await zeige({ interactiveLists: [zuZweit, zweite] });
+      await wechsleZu('Zweite Liste');
+      await act(async () => { antworte.list2(); });
+      mockActiveFlagsValue = { r1: 'archiv', r2: 'archiv' };
+      await act(async () => { antworte.list1(); });
+      expect(karten()).toHaveLength(2);
+    });
+
+    test('ohne gemeinsame Kandidaten in der neuen Liste liegt dort der Stapel, auch wenn beim Wischen einer dazukommt', async () => {
+      beideWollenAlles();
+      mockActiveFlagsValue = {};
+      await zeige({ interactiveLists: [zuZweit, zweite] });
+      fireEvent.click(knopf('Zum Tagesmenü'));
+      expect(kacheln()).toHaveLength(5);
+
+      mockAllMembersFlagsValue = { user2: alle('kandidat') };
+      mockAllMembersFlagDocsValue = { user2: alle(eintrag) };
+      await wechsleZu('Zweite Liste');
+      expect(karten()).toHaveLength(2);
+      mockAllMembersFlagDocsValue = { user1: { r1: eintrag }, user2: alle(eintrag) };
+      await wische(swipeUp);
+      expect(knopf('Zum Tagesmenü')).toBeInTheDocument();
+      expect(karten()).toHaveLength(1);
+    });
+
+    test('alle Listen: jedes Rezept einmal, geöffnet mit der Liste, aus der es kommt', async () => {
+      beideWollenAlles();
+      mockAllMembersFlagDocsValue = { user1: { r1: eintrag, r3: eintrag }, user2: {} };
+      const onSelectRecipe = jest.fn();
+      await zeige({ onSelectRecipe, interactiveLists: [zweite, zuZweit] });
+      await wechsleZu('Zweite Liste'); // noch einmal auf die gewählte tippen: alle Listen
+      expect([...document.querySelectorAll('.tagesmenu-results-tile-name')].map((name) => name.textContent)).toEqual(['Rezept 1', 'Rezept 3']);
+      expect(screen.queryByRole('button', { name: 'Meine Auswahl' })).toBeNull();
+
+      kacheln().forEach((kachel) => fireEvent.click(kachel));
+      expect(onSelectRecipe.mock.calls.map(([{ id }, herkunft]) => [id, herkunft])).toEqual([
+        ['r1', { listId: 'list2', view: 'results' }],
+        ['r3', { listId: 'list1', view: 'results' }],
+      ]);
+    });
+
+    test('alle Listen ohne gemeinsame Kandidaten sagen das', async () => {
+      beideWollenAlles();
+      await zeige({ interactiveLists: [zuZweit, zweite] });
+      mockAllMembersFlagDocsValue = {};
+      await wechsleZu('Test Liste');
+      expect(kacheln()).toHaveLength(0);
+      expect(screen.getByText(/gemeinsamen Kandidaten/)).toBeInTheDocument();
+    });
   });
 });

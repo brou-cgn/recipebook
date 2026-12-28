@@ -65,13 +65,6 @@
   z-index: 1;
   font-size: 1.575rem;
   color: var(--color-text);
-  background: transparent;
-  border-radius: 50%;
-  box-shadow: none;
-}
-
-.tagesmenu-kachel-context-icon span,
-.tagesmenu-kachel-context-icon img {
   filter: drop-shadow(0 1px 2px var(--color-shadow-strong));
 }
 
@@ -465,89 +458,6 @@
   white-space: nowrap;
 }
 
-/* ---- filter button (bottom-left, only shown when > 1 interactive list) -- */
-
-.tagesmenu-filter-btn {
-  position: fixed;
-  bottom: 20px;
-  left: 20px;
-  z-index: var(--z-fab);
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-fab);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  opacity: 0.85;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-appearance: none;
-  appearance: none;
-  touch-action: manipulation;
-  will-change: transform;
-  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
-              background 0.15s ease,
-              box-shadow 0.15s ease;
-}
-
-.tagesmenu-filter-btn:active {
-  transform: scale(1.1);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
-  outline: none;
-}
-
-.tagesmenu-filter-btn .button-icon-image {
-  width: 1.4rem;
-  height: 1.4rem;
-  object-fit: contain;
-}
-
-/* ---- "Meine Auswahl" FAB button (bottom-center, test mode only) -- */
-
-.tagesmenu-meine-auswahl-btn {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: var(--z-fab);
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-fab);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  opacity: 0.85;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-appearance: none;
-  appearance: none;
-  touch-action: manipulation;
-  will-change: transform;
-  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
-              background 0.15s ease,
-              box-shadow 0.15s ease;
-}
-
-.tagesmenu-meine-auswahl-btn:active {
-  transform: translateX(-50%) scale(1.15);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
-  outline: none;
-}
-
-.tagesmenu-meine-auswahl-btn .button-icon-image {
-  width: 1.4rem;
-  height: 1.4rem;
-  object-fit: contain;
-}
-
 /* ---- "Meine Auswahl" dedicated view (own candidate groups) ---------- */
 
 .tagesmenu-meine-auswahl {
@@ -560,11 +470,11 @@
   animation: tagesmenu-results-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.tagesmenu-zum-tagesMenu-btn,
-.tagesmenu-zurueck-zum-stapel-btn {
+/* ---- round buttons above the bottom bar (AtelierKnopf.js) ------------ */
+
+.tagesmenu-fab {
   position: fixed;
   bottom: 20px;
-  right: 20px;
   z-index: var(--z-fab);
   width: 56px;
   height: 56px;
@@ -576,6 +486,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: var(--font-size-4xl);
+  line-height: 1;
   cursor: pointer;
   opacity: 0.85;
   -webkit-tap-highlight-color: transparent;
@@ -588,16 +500,39 @@
               box-shadow 0.15s ease;
 }
 
-.tagesmenu-zum-tagesMenu-btn:active,
-.tagesmenu-zurueck-zum-stapel-btn:active {
+.tagesmenu-fab:active {
   transform: scale(1.15);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab-active);
   outline: none;
 }
 
-.tagesmenu-zum-tagesMenu-btn .button-icon-image,
-.tagesmenu-zurueck-zum-stapel-btn .button-icon-image {
+.tagesmenu-fab .button-icon-image {
   width: 1.4rem;
   height: 1.4rem;
   object-fit: contain;
+}
+
+.tagesmenu-filter-btn {
+  left: 20px;
+}
+
+.tagesmenu-meine-auswahl-btn {
+  left: calc(50% - 28px);
+}
+
+/* Auf dem Handy liegt in der Mitte die untere Leiste: in die rechte Ecke, über den Knopf, der dort vielleicht schon liegt */
+@media (max-width: 768px) {
+  .App .tagesmenu-meine-auswahl-btn {
+    left: auto;
+    right: 20px;
+  }
+
+  .App .tagesmenu-meine-auswahl-btn:has(+ .tagesmenu-fab) {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.tagesmenu-zum-tagesMenu-btn,
+.tagesmenu-zurueck-zum-stapel-btn {
+  right: 20px;
 }

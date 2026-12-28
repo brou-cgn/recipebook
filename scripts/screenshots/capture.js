@@ -403,6 +403,36 @@ async function mitRezeptenOhneBild(run) {
   }
 }
 
+// Kochatelier zu zweit (Tech-Check A1, P68): „Meine Inspirationen“ mit allen Rezepten und einem zweiten Mitglied. Bei
+// Linsensuppe und Thai-Curry sind sich beide einig, den Apfelkuchen hat das Testkonto archiviert, die übrigen liegen noch
+// im Stapel. Danach ist die Liste wieder wie in seed.js.
+const ATELIER_STIMMEN = {
+  'rezept-linsensuppe': ['kandidat', 'kandidat'],
+  'rezept-thai-curry': ['kandidat', 'kandidat'],
+  'rezept-apfelkuchen': ['archiv', null],
+};
+async function mitAtelier(page, run) {
+  const uid = await accountUid();
+  const zweites = 'mitglied-paula';
+  const bis = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+  const stimmen = Object.entries(ATELIER_STIMMEN).flatMap(([recipeID, flags]) => (
+    [uid, zweites].flatMap((userID, i) => (flags[i] ? [{ userID, recipeID, flag: flags[i] }] : []))
+  ));
+  const pfad = ({ userID, recipeID }) => `recipeSwipeFlags/${userID}_inspiration_${recipeID}`;
+  try {
+    await patchDoc('groups/inspiration', { memberIds: [uid, zweites], recipeIds: RECIPES.map(({ id }) => id) });
+    for (const stimme of stimmen) {
+      await setDoc(pfad(stimme), { ...stimme, listID: 'inspiration', expiresAt: bis, calculatedFlag: stimme.flag, calculatedExpiresAt: bis });
+    }
+    await openMenuItem(page, 'Kochatelier');
+    await page.getByRole('button', { name: 'Zum Tagesmenü' }).waitFor();
+    await run();
+  } finally {
+    for (const stimme of stimmen) await deleteDoc(pfad(stimme));
+    await patchDoc('groups/inspiration', { memberIds: [uid], recipeIds: ['rezept-aglio-olio', 'rezept-thai-curry'] });
+  }
+}
+
 // Buchstabenleiste der alphabetischen Rezeptübersicht (Rückmeldung 18.12.2026): erscheint erst ab 10 Rezepten
 // (RecipeList.js, BUCHSTABENLEISTE_AB), die Testdaten haben sechs. Fünf weitere nur für „kochbuch-buchstabenleiste“;
 // danach sind die Rezepte wieder wie in seed.js.
@@ -663,6 +693,27 @@ const SCREENS = [
       await shot();
     }),
   },
+  // Kochatelier einer gemeinsamen Liste (mitAtelier): Stapel, gemeinsame Kandidaten, eigene Auswahl und alle Listen
+  {
+    name: 'kochatelier-stapel',
+    run: (page, shot) => mitAtelier(page, async () => { await pause(page, 1500); await shot(); }),
+  },
+  ...[
+    ['kochatelier-ergebnisse', ['Zum Tagesmenü']],
+    ['kochatelier-auswahl', ['Meine Auswahl']],
+    ['kochatelier-alle-listen', ['Zum Tagesmenü', 'Filter öffnen', 'Meine Inspirationen']],
+  ].map(([name, wege]) => ({
+    name,
+    run: (page, shot) => mitAtelier(page, async () => {
+      for (const weg of wege) {
+        await page.getByRole('button', { name: weg }).first().click();
+        await pause(page, 800);
+      }
+      await page.locator('.tagesmenu-results-tile').first().waitFor();
+      await pause(page, 1000);
+      await shot();
+    }),
+  })),
   {
     // Druckvorschau im Editor eines Druckformats mit dem Apfelkuchen als Vorschau-Rezept
     name: 'kategoriebild-druck',
