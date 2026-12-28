@@ -1,70 +1,67 @@
 import { useState } from 'react';
-import { deleteCuisineTypeIcon, renameCuisineTypeIcon } from '../utils/buttonIconsFirestore';
-import { removeMealCategoryFromImages, renameMealCategoryInImages } from '../utils/categoryImages';
+import { uebernimmListenAenderungen } from '../utils/listenAenderungen';
 
-const alsListe = (wert) => (Array.isArray(wert) ? wert : [wert].filter(Boolean));
+/** Setzt einen Eintrag ans Ende. Heißt er wieder wie in den gespeicherten Einstellungen, ist nichts mehr zu tun. */
+function mitEintrag(eintraege, eintrag) {
+  const uebrige = eintraege.filter(({ von }) => von !== eintrag.von);
+  return eintrag.geloescht || eintrag.name !== eintrag.von ? [...uebrige, eintrag] : uebrige;
+}
 
-/** Umbenannte und gelöschte Einträge einer Liste, bis die Einstellungen gespeichert werden */
-function useVorgemerkt() {
-  const [umbenannt, setUmbenannt] = useState([]);
-  const [geloescht, setGeloescht] = useState([]);
+/** Unter welchem Namen gespeichert ist, was jetzt `name` heißt; undefined, wenn es erst seitdem dazukam. */
+function gespeicherterName(eintraege, name) {
+  const umbenannt = eintraege.find((eintrag) => !eintrag.geloescht && eintrag.name === name);
+  if (umbenannt) return umbenannt.von;
+  return eintraege.some(({ von }) => von === name) ? undefined : name;
+}
+
+/**
+ * Was aus den gespeicherten Einträgen einer Liste geworden ist, bis die Einstellungen gespeichert werden. In Rezepten,
+ * Symbolen und Bildern steht bis dahin noch der gespeicherte Name (`von`), auch nach mehreren Umbenennungen.
+ * @param {'cuisineTypes'|'mealCategories'} liste
+ */
+function useVorgemerkt(liste) {
+  const [eintraege, setEintraege] = useState([]);
+  const aendere = (name, neu) => setEintraege((bisher) => {
+    const von = gespeicherterName(bisher, name);
+    return von === undefined ? bisher : mitEintrag(bisher, { von, ...neu });
+  });
+  const vergiss = () => setEintraege([]);
   return {
-    umbenannt,
-    geloescht,
-    /** Zweimal umbenannt zählt als einmal: In den Rezepten steht noch der erste Name */
-    benenneUm: (alt, neu) => setUmbenannt((bisher) => {
-      const von = bisher.find((eintrag) => eintrag.nach === alt)?.von ?? alt;
-      const rest = bisher.filter((eintrag) => eintrag.nach !== alt);
-      return von === neu ? rest : [...rest, { von, nach: neu }];
+    benenneUm: (alt, neu) => aendere(alt, { name: neu, geloescht: false }),
+    loesche: (name) => aendere(name, { name, geloescht: true }),
+    /** Der Name ist wieder in der Liste, über „Rückgängig“ oder neu eingetippt */
+    behalte: (name) => setEintraege((bisher) => {
+      const geloescht = bisher.findLast((eintrag) => eintrag.geloescht && eintrag.name === name);
+      return geloescht ? mitEintrag(bisher, { ...geloescht, geloescht: false }) : bisher;
     }),
-    loesche: (name) => setGeloescht((bisher) => (bisher.includes(name) ? bisher : [...bisher, name])),
-    behalte: (name) => setGeloescht((bisher) => bisher.filter((eintrag) => eintrag !== name)),
-    vergiss: () => {
-      setUmbenannt([]);
-      setGeloescht([]);
+    uebertrage: async () => {
+      await uebernimmListenAenderungen(liste, eintraege.map(({ von, name, geloescht }) => ({ von, nach: geloescht ? null : name })));
+      vergiss();
     },
+    vergiss,
   };
 }
 
 /**
- * Werte eines Rezeptfelds nach dem Umbenennen und Löschen von Listeneinträgen.
- * @returns {string[]|null} null, wenn sich nichts ändert
- */
-export function mitListenAenderungen(wert, { umbenannt, geloescht }) {
-  const werte = alsListe(wert);
-  const neu = werte
-    .map((name) => umbenannt.find((eintrag) => eintrag.von === name)?.nach ?? name)
-    .filter((name) => !geloescht.includes(name));
-  return neu.length === werte.length && neu.every((name, i) => name === werte[i]) ? null : neu;
-}
-
-/**
- * Umbenannte und gelöschte Küchentypen und Speisekategorien (Einstellungen › Listen & Kategorien). Sie werden erst mit
- * „Einstellungen speichern“ in Symbole, Kategoriebilder und Rezepte übernommen, wie jede andere Änderung an den Listen.
+ * Umbenannte und gelöschte Küchentypen und Speisekategorien (Einstellungen › Listen & Kategorien). Sie gelten erst mit
+ * „Einstellungen speichern“ überall, wie jede andere Änderung an den Listen.
  *
- * @param {Object[]} allRecipes
- * @param {(id: string, updates: Object) => Promise<void>} onUpdateRecipe
+ * @returns {{
+ *   kuechentypen: Object,
+ *   kategorien: Object,
+ *   uebertrageAlle: () => Promise<void>,
+ *   vergissAlle: () => void,
+ * }} `uebertrageAlle` vor dem Speichern der Listen aufrufen (utils/listenAenderungen.js)
  */
-export default function useListenAenderungen(allRecipes, onUpdateRecipe) {
-  const kuechentypen = useVorgemerkt();
-  const kategorien = useVorgemerkt();
-
-  const uebertrage = async (vorgemerkt, feld, { benenneBildUm, loescheBild }) => {
-    await Promise.all(vorgemerkt.umbenannt.map(({ von, nach }) => benenneBildUm(von, nach)));
-    await Promise.all(vorgemerkt.geloescht.map((name) => loescheBild(name)));
-    for (const rezept of allRecipes) {
-      const neu = mitListenAenderungen(rezept[feld], vorgemerkt);
-      if (neu) await onUpdateRecipe(rezept.id, { [feld]: neu });
-    }
-    vorgemerkt.vergiss();
-  };
-
+export default function useListenAenderungen() {
+  const kuechentypen = useVorgemerkt('cuisineTypes');
+  const kategorien = useVorgemerkt('mealCategories');
   return {
     kuechentypen,
     kategorien,
     uebertrageAlle: async () => {
-      await uebertrage(kuechentypen, 'kulinarik', { benenneBildUm: renameCuisineTypeIcon, loescheBild: deleteCuisineTypeIcon });
-      await uebertrage(kategorien, 'speisekategorie', { benenneBildUm: renameMealCategoryInImages, loescheBild: removeMealCategoryFromImages });
+      await kuechentypen.uebertrage();
+      await kategorien.uebertrage();
     },
     vergissAlle: () => {
       kuechentypen.vergiss();

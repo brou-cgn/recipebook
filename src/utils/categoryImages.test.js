@@ -5,9 +5,7 @@ import {
   removeCategoryImage,
   getImageForCategory,
   isCategoryAssigned,
-  getAlreadyAssignedCategories,
-  renameMealCategoryInImages,
-  removeMealCategoryFromImages
+  getAlreadyAssignedCategories
 } from './categoryImages';
 
 // Mock Firebase
@@ -365,78 +363,6 @@ describe('categoryImages', () => {
       const assigned = await getAlreadyAssignedCategories(['Appetizer', 'Salad'], 'test-id');
 
       expect(assigned).toEqual([]);
-    });
-  });
-
-  describe('renameMealCategoryInImages', () => {
-    test('renames the category within an assigned image, preserving other categories', async () => {
-      const image = { id: 'img-1', image: 'data:image/png;base64,abc', categories: ['Hauptgericht', 'Vorspeise'] };
-      const mockDocs = [{ id: image.id, data: () => ({ image: image.image, categories: image.categories }) }];
-
-      getDocs.mockResolvedValue({ empty: false, forEach: (callback) => mockDocs.forEach(callback) });
-      getDoc.mockResolvedValue({ exists: () => true, data: () => ({ image: image.image, categories: image.categories }) });
-
-      await renameMealCategoryInImages('Hauptgericht', 'Hauptgang');
-
-      // Nur die Kategorien, order und Bild bleiben unangetastet (Tech-Check P35)
-      expect(setDoc).not.toHaveBeenCalled();
-      const calls = updateDoc.mock.calls;
-      expect(calls[calls.length - 1][1]).toEqual({ categories: ['Hauptgang', 'Vorspeise'] });
-    });
-
-    test('does nothing when no image has the old category', async () => {
-      getDocs.mockResolvedValue({ empty: true, forEach: jest.fn() });
-
-      await renameMealCategoryInImages('Nichtvorhanden', 'Neu');
-
-      expect(setDoc).not.toHaveBeenCalled();
-      expect(updateDoc).not.toHaveBeenCalled();
-    });
-
-    test('merges into the existing category instead of duplicating when the new name is already assigned', async () => {
-      const image = { id: 'img-1', image: 'data:image/png;base64,abc', categories: ['Hauptgericht', 'Hauptgang'] };
-      const mockDocs = [{ id: image.id, data: () => ({ image: image.image, categories: image.categories }) }];
-
-      getDocs.mockResolvedValue({ empty: false, forEach: (callback) => mockDocs.forEach(callback) });
-      getDoc.mockResolvedValue({ exists: () => true, data: () => ({ image: image.image, categories: image.categories }) });
-
-      await renameMealCategoryInImages('Hauptgericht', 'Hauptgang');
-
-      expect(setDoc).not.toHaveBeenCalled();
-      const calls = updateDoc.mock.calls;
-      expect(calls[calls.length - 1][1]).toEqual({ categories: ['Hauptgang'] });
-    });
-
-    test('does nothing when old and new name are the same', async () => {
-      await renameMealCategoryInImages('Hauptgericht', 'Hauptgericht');
-
-      expect(getDocs).not.toHaveBeenCalled();
-      expect(setDoc).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('removeMealCategoryFromImages', () => {
-    test('removes the category from an assigned image', async () => {
-      const image = { id: 'img-1', image: 'data:image/png;base64,abc', categories: ['Hauptgericht', 'Vorspeise'] };
-      const mockDocs = [{ id: image.id, data: () => ({ image: image.image, categories: image.categories }) }];
-
-      getDocs.mockResolvedValue({ empty: false, forEach: (callback) => mockDocs.forEach(callback) });
-      getDoc.mockResolvedValue({ exists: () => true, data: () => ({ image: image.image, categories: image.categories }) });
-
-      await removeMealCategoryFromImages('Hauptgericht');
-
-      expect(setDoc).not.toHaveBeenCalled();
-      const calls = updateDoc.mock.calls;
-      expect(calls[calls.length - 1][1]).toEqual({ categories: ['Vorspeise'] });
-    });
-
-    test('does nothing when no image has the category', async () => {
-      getDocs.mockResolvedValue({ empty: true, forEach: jest.fn() });
-
-      await removeMealCategoryFromImages('Nichtvorhanden');
-
-      expect(setDoc).not.toHaveBeenCalled();
-      expect(updateDoc).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,11 +1,13 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import Settings from './Settings';
 import { getSettings, getSettingsImages, saveSettings } from '../utils/settingsFirestore';
 import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs, deleteFaq } from '../utils/faqFirestore';
 import { getOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { aktuellerHinweis } from '../utils/hinweis';
+import { uebernimmListenAenderungen } from '../utils/listenAenderungen';
 import { trageTitelUebersetzungenNach } from '../utils/uebersetzungCallables';
 
 jest.mock('../firebase', () => ({ db: {}, auth: {}, functions: {} }));
@@ -15,6 +17,7 @@ jest.mock('../utils/buttonIconsFirestore');
 jest.mock('../utils/aiRecipePromptFirestore');
 jest.mock('../utils/onboardingSettings');
 jest.mock('../utils/categoryImages');
+jest.mock('../utils/listenAenderungen');
 jest.mock('../utils/uebersetzungCallables');
 jest.mock('../utils/ablaufprofil/callables');
 jest.mock('../utils/userManagement', () => ({
@@ -48,7 +51,6 @@ const LISTEN = {
   packageUnits: [], drinkUnits: [], conversionTable: [],
 };
 const FAQS = [{ id: 'f1', title: 'Grundlagen', level: 0, order: 0 }, { id: 'f2', title: 'Brühe ansetzen', level: 1, order: 1 }];
-const REZEPTE = [{ id: 'r1', kulinarik: ['Thai'], speisekategorie: ['Dessert'] }, { id: 'r2', kulinarik: ['Italienisch'] }];
 
 beforeEach(() => {
   getRolePermissions.mockResolvedValue({});
@@ -61,9 +63,8 @@ beforeEach(() => {
   getAIRecipePromptHistory.mockResolvedValue([]);
 });
 
-const onUpdateRecipe = jest.fn();
 const zeige = async () => {
-  render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'admin' }} allUsers={[]} allRecipes={REZEPTE} onUpdateRecipe={onUpdateRecipe} />);
+  render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'admin' }} />);
   await screen.findByRole('heading', { name: 'Allgemein' });
 };
 const oeffne = (name) => act(async () => fireEvent.click(screen.getByRole('button', { name })));
@@ -122,20 +123,60 @@ test('ein Nachtrag hält beim Verlassen des Reiters nach der laufenden Seite an 
   expect(trageTitelUebersetzungenNach).toHaveBeenLastCalledWith({ cursor: 'c1' });
 });
 
-test('umbenannte und gelöschte Listeneinträge gehen erst mit dem Speichern in die Rezepte, auch aus einem anderen Reiter', async () => {
-  getRolePermissions.mockResolvedValue({ admin: { editLists: true } });
-  await zeige();
-  await oeffne('Listen & Kategorien');
-  fireEvent.click(await screen.findByRole('button', { name: 'Thai umbenennen' }));
-  const feld = screen.getByRole('textbox', { name: 'Thai umbenennen' });
-  fireEvent.change(feld, { target: { value: 'Thailändisch' } });
-  fireEvent.keyDown(feld, { key: 'Enter' });
-  fireEvent.click(screen.getByRole('button', { name: 'Dessert entfernen' }));
-  expect(onUpdateRecipe).not.toHaveBeenCalled();
+describe('umbenannte und gelöschte Listeneinträge', () => {
+  const DESSERT_WEG = ['mealCategories', [{ von: 'Dessert', nach: null }]];
+  const beginne = async () => {
+    getRolePermissions.mockResolvedValue({ admin: { editLists: true } });
+    await zeige();
+    await oeffne('Listen & Kategorien');
+    fireEvent.click(await screen.findByRole('button', { name: 'Thai umbenennen' }));
+    const feld = screen.getByRole('textbox', { name: 'Thai umbenennen' });
+    fireEvent.change(feld, { target: { value: 'Thailändisch' } });
+    fireEvent.keyDown(feld, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Dessert entfernen' }));
+  };
 
-  await oeffne('Allgemein');
-  await oeffne('Einstellungen speichern');
-  await waitFor(() => expect(onUpdateRecipe).toHaveBeenCalledTimes(2));
-  expect(saveSettings).toHaveBeenCalledWith({ cuisineTypes: ['Italienisch', 'Thailändisch'], mealCategories: [] });
-  expect(onUpdateRecipe.mock.calls).toEqual([['r1', { kulinarik: ['Thailändisch'] }], ['r1', { speisekategorie: [] }]]);
+  test('gehen erst mit dem Speichern überallhin, auch aus einem anderen Reiter, und vor den Listen', async () => {
+    await beginne();
+    expect(uebernimmListenAenderungen).not.toHaveBeenCalled();
+
+    await oeffne('Allgemein');
+    await oeffne('Einstellungen speichern');
+    expect(uebernimmListenAenderungen.mock.calls).toEqual([['cuisineTypes', [{ von: 'Thai', nach: 'Thailändisch' }]], DESSERT_WEG]);
+    expect(saveSettings).toHaveBeenCalledWith({ cuisineTypes: ['Italienisch', 'Thailändisch'], mealCategories: [] });
+    expect(uebernimmListenAenderungen.mock.invocationCallOrder[1]).toBeLessThan(saveSettings.mock.invocationCallOrder[0]);
+  });
+
+  test('scheitert der Server, bleibt die Liste ungespeichert; noch einmal speichern holt alles nach', async () => {
+    erwarteMeldung('Fehler beim Speichern der Einstellungen: Error: offline');
+    await beginne();
+    uebernimmListenAenderungen.mockRejectedValueOnce(new Error('offline'));
+    await oeffne('Einstellungen speichern');
+    expect(aktuellerHinweis().text).toMatch(/^Fehler beim Speichern/);
+    expect(saveSettings).not.toHaveBeenCalled();
+
+    uebernimmListenAenderungen.mockClear();
+    await oeffne('Einstellungen speichern');
+    expect(uebernimmListenAenderungen.mock.calls).toEqual([['cuisineTypes', [{ von: 'Thai', nach: 'Thailändisch' }]], DESSERT_WEG]);
+    expect(saveSettings).toHaveBeenCalledWith({ cuisineTypes: ['Italienisch', 'Thailändisch'], mealCategories: [] });
+    expect(aktuellerHinweis().text).toBe('Einstellungen gespeichert.');
+  });
+
+  test('während des Speicherns ist der Reiter gesperrt, danach gibt es kein „Rückgängig“ mehr', async () => {
+    let fertig;
+    await beginne();
+    expect(screen.getByRole('button', { name: 'Rückgängig' })).toBeInTheDocument();
+    uebernimmListenAenderungen.mockReturnValueOnce(new Promise((resolve) => { fertig = resolve; }));
+    const inhalt = document.querySelector('.settings-main');
+    const knopf = screen.getByRole('button', { name: 'Einstellungen speichern' });
+    await act(async () => fireEvent.click(knopf));
+
+    expect(inhalt).toHaveAttribute('inert');
+    expect(knopf).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Rückgängig' })).not.toBeInTheDocument();
+
+    await act(async () => fertig());
+    expect(inhalt).not.toHaveAttribute('inert');
+    expect(knopf).toBeEnabled();
+  });
 });

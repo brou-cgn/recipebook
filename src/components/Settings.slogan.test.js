@@ -62,7 +62,7 @@ beforeEach(() => {
 });
 
 const zeige = async () => {
-  render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'admin' }} allUsers={[]} allRecipes={[]} onUpdateRecipe={jest.fn()} />);
+  render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'admin' }} allUsers={[]} allRecipes={[]} />);
   await waitFor(() => expect(screen.getByLabelText('Englisch')).toHaveValue('Cooking with friends'));
 };
 const speichern = () => fireEvent.click(screen.getAllByRole('button', { name: 'Einstellungen speichern' })[0]);

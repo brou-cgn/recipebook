@@ -65,11 +65,12 @@ function Seitenleiste({ reiter, aktiv, onWaehle }) {
  * Kategorien“ ändern `werte`; „Einstellungen speichern“ schreibt immer alles, was in einem von ihnen offen ist. Alle
  * anderen Reiter laden und speichern für sich.
  */
-function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdateRecipe }) {
+function Settings({ onBack, currentUser, allUsers = [], allRecipes = [] }) {
   const isAdmin = isCurrentUserAdmin();
   const [aktiv, setAktiv] = useState(currentUser?.role === ROLES.MODERATOR ? 'lists' : 'general');
   const { werte, setWerte, setze, speichere, setzeListenZurueck } = useEinstellungen(isAdmin);
-  const aenderungen = useListenAenderungen(allRecipes, onUpdateRecipe);
+  const aenderungen = useListenAenderungen();
+  const [speichert, setSpeichert] = useState(false);
   const [onboardingTestmodeActive, setOnboardingTestmodeActive] = useState(false);
   const [onboardingTestmodeGespeichert, setOnboardingTestmodeGespeichert] = useState(false);
   const mitSeitenleiste = isAdmin || currentUser?.role === ROLES.MODERATOR;
@@ -83,20 +84,22 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   }, []);
 
   const handleSave = async () => {
+    setSpeichert(true);
     try {
+      await aenderungen.uebertrageAlle();
       const geaendert = await speichere();
       if (geaendert.conversionTable) invalidateUnitsCache();
       if (onboardingTestmodeActive !== onboardingTestmodeGespeichert) {
         await saveOnboardingTestmodeActive(onboardingTestmodeActive);
         setOnboardingTestmodeGespeichert(onboardingTestmodeActive);
       }
-      await aenderungen.uebertrageAlle();
       await applyFaviconSettings();
       zeigeHinweis('Einstellungen gespeichert.');
     } catch (error) {
       console.error('Fehler beim Speichern der Einstellungen:', error);
       zeigeHinweis('Fehler beim Speichern der Einstellungen. Bitte versuche es erneut.');
     }
+    setSpeichert(false);
   };
 
   const handleReset = async () => {
@@ -124,7 +127,8 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
         {mitSeitenleiste && (
           <Seitenleiste reiter={REITER.filter(({ darf }) => darf(currentUser, isAdmin))} aktiv={aktiv} onWaehle={setAktiv} />
         )}
-        <div className={`settings-main${breit ? ' settings-main--full' : ''}`}>
+        {/* Was während des Speicherns noch geändert würde, ginge nicht mehr mit */}
+        <div className={`settings-main${breit ? ' settings-main--full' : ''}`} inert={speichert}>
           <div className={`settings-content${breit ? ' settings-content--full' : ''}`}>
             {/* Vor den übrigen Reitern: Settings.css gestaltet deren letzten Abschnitt anders (:last-of-type) */}
             <BleibenderReiter aktiv={aktiv === 'lists'}>
@@ -136,6 +140,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                 isAdmin={isAdmin}
                 onZuruecksetzen={handleReset}
                 onSave={handleSave}
+                speichert={speichert}
               />
             </BleibenderReiter>
             <BleibenderReiter aktiv={aktiv === 'ai'}>
@@ -152,6 +157,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                 onboardingTestmodeActive={onboardingTestmodeActive}
                 onOnboardingTestmodeChange={setOnboardingTestmodeActive}
                 onSave={handleSave}
+                speichert={speichert}
               />
             )}
             {aktiv === 'druck' && (
@@ -162,7 +168,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                 <PrintFormatsSettings allRecipes={allRecipes} allUsers={allUsers} />
               </>
             )}
-            {aktiv === 'tagesmenu' && <KochatelierTab werte={werte} setze={setze} onSave={handleSave} />}
+            {aktiv === 'tagesmenu' && <KochatelierTab werte={werte} setze={setze} onSave={handleSave} speichert={speichert} />}
             {aktiv === 'entdeckt' && <DiscoverTopicsTab currentUser={currentUser} allRecipes={allRecipes} />}
             {aktiv === 'users' && <UserManagement onBack={() => setAktiv('general')} currentUser={currentUser} allUsers={allUsers} />}
             {aktiv === 'buttonIconsV2' && <ButtonIconsAdminTab />}

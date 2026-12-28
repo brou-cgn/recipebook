@@ -63,7 +63,7 @@ afterEach(() => schliesseHinweis());
 // Bis 28.12.2026 schrieb „Einstellungen speichern“ immer alles, auch Slogan, Bilder und Onboarding-Schalter. Das
 // verweigern die Regeln einem Moderator, er bekam bei jedem Speichern „Fehler beim Speichern“.
 test('ein Moderator speichert Listen, ohne Felder anzufassen, die nur Admins ändern dürfen', async () => {
-  render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'moderator' }} allUsers={[]} allRecipes={[]} onUpdateRecipe={jest.fn()} />);
+  render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'moderator' }} allUsers={[]} allRecipes={[]} />);
   await screen.findAllByText('Thai');
 
   fireEvent.change(screen.getByPlaceholderText('Neuen Kulinarik-Typ hinzufügen...'), { target: { value: 'Vegan' } });
@@ -80,7 +80,7 @@ test('ein Moderator speichert Listen, ohne Felder anzufassen, die nur Admins än
 });
 
 test('setzt die Listen erst nach der Rückfrage zurück (Tech-Check M15)', async () => {
-  render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'moderator' }} allUsers={[]} allRecipes={[]} onUpdateRecipe={jest.fn()} />);
+  render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'moderator' }} allUsers={[]} allRecipes={[]} />);
   await screen.findAllByText('Thai');
   const zuruecksetzen = screen.getByRole('button', { name: 'Auf Standard zurücksetzen' });
   const frage = () => screen.queryByRole('alertdialog', { name: 'Listen zurücksetzen' });

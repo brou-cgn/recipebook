@@ -1,6 +1,8 @@
 import React from 'react';
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import AppCallsPage from './AppCallsPage';
+import { aktuellerHinweis } from '../utils/hinweis';
+import { uebernimmListenAenderungen } from '../utils/listenAenderungen';
 import { INGREDIENT_MATCH_CREATE_NEW_OPTION } from '../hooks/useIngredientIDMatching';
 
 let mockNutritionReferenceState = { rows: [], loading: false, reload: jest.fn(), lastUpdatedAt: null };
@@ -133,6 +135,8 @@ jest.mock('../utils/customLists', () => ({
   ),
   saveCommonUnits: jest.fn(() => Promise.resolve()),
 }));
+
+jest.mock('../utils/listenAenderungen');
 
 jest.mock('../utils/cuisineProposalsFirestore', () => ({
   getCuisineProposals: jest.fn(() => Promise.resolve([])),
@@ -282,45 +286,25 @@ describe('AppCallsPage – Kulinariktypen release with rename', () => {
     expect(savedArg.cuisineTypes).not.toContain('Spanisch');
   });
 
-  test('releasing a renamed proposal updates kulinarik field on affected recipes', async () => {
-    const { getCuisineProposals } = require('../utils/cuisineProposalsFirestore');
+  test('releasing a renamed proposal renames the type everywhere before it leaves the proposals', async () => {
+    const { getCuisineProposals, releaseCuisineProposal } = require('../utils/cuisineProposalsFirestore');
+    const { saveCustomLists } = require('../utils/customLists');
+    const proposal = { groupName: null, released: false, source: 'recipe_form' };
     getCuisineProposals.mockResolvedValueOnce([
-      {
-        id: 'p1',
-        name: 'Spanische Küche',
-        originalName: 'Spanisch',
-        groupName: null,
-        released: false,
-        source: 'recipe_form',
-      },
+      { ...proposal, id: 'p1', name: 'Spanische Küche', originalName: 'Spanisch' },
+      { ...proposal, id: 'p2', name: 'Spanische Küche', originalName: 'spanisch (neu)' },
     ]);
 
-    const onUpdateRecipe = jest.fn(() => Promise.resolve());
-
-    render(
-      <AppCallsPage
-        onBack={jest.fn()}
-        currentUser={adminUser}
-        recipes={[
-          { id: 'r1', kulinarik: ['Spanisch'] },
-          { id: 'r2', kulinarik: ['Spanisch', 'Tapas'] },
-          { id: 'r3', kulinarik: ['Italienisch'] },
-        ]}
-        onUpdateRecipe={onUpdateRecipe}
-      />
-    );
-
+    render(<AppCallsPage onBack={jest.fn()} currentUser={adminUser} />);
     await oeffneTab('Kulinariktypen');
+    fireEvent.click(screen.getAllByTitle('Kulinariktyp freigeben')[0]);
 
-    await waitFor(() => screen.getByTitle('Kulinariktyp freigeben'));
-    fireEvent.click(screen.getByTitle('Kulinariktyp freigeben'));
-
-    await waitFor(() => expect(onUpdateRecipe).toHaveBeenCalledTimes(2));
-
-    expect(onUpdateRecipe).toHaveBeenCalledWith('r1', { kulinarik: ['Spanische Küche'] });
-    expect(onUpdateRecipe).toHaveBeenCalledWith('r2', { kulinarik: ['Spanische Küche', 'Tapas'] });
-    // r3 has only 'Italienisch' and must not be updated
-    expect(onUpdateRecipe).not.toHaveBeenCalledWith('r3', expect.anything());
+    await waitFor(() => expect(releaseCuisineProposal).toHaveBeenCalledTimes(2));
+    expect(uebernimmListenAenderungen.mock.calls).toEqual([[
+      'cuisineTypes', [{ von: 'Spanisch', nach: 'Spanische Küche' }, { von: 'spanisch (neu)', nach: 'Spanische Küche' }],
+    ]]);
+    const reihenfolge = [uebernimmListenAenderungen, saveCustomLists, releaseCuisineProposal].map(({ mock }) => mock.invocationCallOrder[0]);
+    expect(reihenfolge).toEqual([...reihenfolge].sort((x, y) => x - y));
   });
 
   test('releasing a renamed proposal updates group children correctly', async () => {
@@ -443,10 +427,9 @@ describe('AppCallsPage – Offene Vorschläge: Fehler, Duplikate, Verwerfen', ()
     jest.useRealTimers();
   });
 
-  test('a failed release shows an error and keeps the proposal', async () => {
+  test('a failed release shows an error and keeps the proposal, so it can be released again', async () => {
     erwarteMeldung('Error releasing cuisine proposal: Error: denied');
     const { releaseCuisineProposal } = require('../utils/cuisineProposalsFirestore');
-    const { saveCustomLists } = require('../utils/customLists');
     releaseCuisineProposal.mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'permission-denied' }));
 
     await renderKulinarikTab();
@@ -454,7 +437,27 @@ describe('AppCallsPage – Offene Vorschläge: Fehler, Duplikate, Verwerfen', ()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('„Deutsch“ konnte nicht freigegeben werden: Keine Berechtigung');
     expect(screen.getByText('Deutsch', { selector: '.cuisine-proposal-name' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle('Kulinariktyp freigeben'));
+    expect(await screen.findByText('Keine offenen Kulinariktypen vorhanden.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  test('if the recipes cannot be renamed, neither the lists nor the proposal change', async () => {
+    erwarteMeldung('Error releasing cuisine proposal: Error: offline');
+    const { getCuisineProposals, releaseCuisineProposal } = require('../utils/cuisineProposalsFirestore');
+    const { saveCustomLists } = require('../utils/customLists');
+    getCuisineProposals.mockResolvedValue([{ id: 'p1', name: 'Deutsche Küche', originalName: 'Deutsch', groupName: null }]);
+    uebernimmListenAenderungen.mockRejectedValueOnce(new Error('offline'));
+
+    await renderKulinarikTab();
+    fireEvent.click(await screen.findByTitle('Kulinariktyp freigeben'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('„Deutsche Küche“ konnte nicht freigegeben werden: offline');
+    expect(screen.getByText('Deutsche Küche', { selector: '.cuisine-proposal-name' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Deutsch umbenennen' })).toBeInTheDocument();
     expect(saveCustomLists).not.toHaveBeenCalled();
+    expect(releaseCuisineProposal).not.toHaveBeenCalled();
   });
 
   test('releasing a proposal also releases same-name duplicates and removes them from the list', async () => {
@@ -492,10 +495,27 @@ describe('AppCallsPage – Offene Vorschläge: Fehler, Duplikate, Verwerfen', ()
     jest.useRealTimers();
 
     await waitFor(() => expect(discardCuisineProposal).toHaveBeenCalledWith('p1'));
-    await waitFor(() => expect(saveCustomLists).toHaveBeenCalledWith({
+    expect(uebernimmListenAenderungen.mock.calls).toEqual([['cuisineTypes', [{ von: 'Deutsch', nach: null }]]]);
+    expect(saveCustomLists).toHaveBeenCalledWith({
       cuisineTypes: ['Spanisch'],
       cuisineGroups: [{ name: 'Europäisch', children: ['Spanisch'] }],
-    }));
+    });
+  });
+
+  test('discarding a renamed proposal removes the name from the recipe, not the existing type it was renamed to', async () => {
+    const { getCuisineProposals, discardCuisineProposal } = require('../utils/cuisineProposalsFirestore');
+    const { saveCustomLists } = require('../utils/customLists');
+    getCuisineProposals.mockResolvedValue([{ id: 'p1', name: 'Spanisch', originalName: 'Deutsch', groupName: null }]);
+
+    await renderKulinarikTab();
+    jest.useFakeTimers();
+    fireEvent.click(within(document.querySelector('.cuisine-proposal-list')).getByRole('button', { name: 'Spanisch entfernen' }));
+    act(() => jest.advanceTimersByTime(6000));
+    jest.useRealTimers();
+
+    await waitFor(() => expect(discardCuisineProposal).toHaveBeenCalledWith('p1'));
+    expect(uebernimmListenAenderungen.mock.calls).toEqual([['cuisineTypes', [{ von: 'Deutsch', nach: null }]]]);
+    expect(saveCustomLists.mock.calls[0][0].cuisineTypes).toEqual(['Spanisch']);
   });
 
   test('mobile: left-swipe reveals the delete action and discards after the undo window', async () => {
@@ -624,54 +644,99 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
     ));
   });
 
-  test('removing a cuisineType saves the updated list', async () => {
-    const { saveCustomLists } = require('../utils/customLists');
-
-    render(
-      <AppCallsPage
-        onBack={jest.fn()}
-        currentUser={adminUser}
-        recipes={[]}
-        onUpdateRecipe={jest.fn()}
-      />
-    );
-
+  const zeigeTypen = async () => {
+    render(<AppCallsPage onBack={jest.fn()} currentUser={adminUser} />);
     await oeffneTab('Kulinariktypen');
+  };
+  const typen = () => Array.from(document.querySelectorAll('.list-item > span')).map((el) => el.textContent);
+  const OHNE_SPANISCH = { cuisineTypes: ['Italienisch'], cuisineGroups: [{ name: 'Europäisch', children: [] }] };
 
-    await screen.findAllByText('Spanisch');
+  test('a removed cuisineType disappears at once; recipes and lists follow after the undo window', async () => {
+    const { saveCustomLists } = require('../utils/customLists');
+    await zeigeTypen();
+    jest.useFakeTimers();
     fireEvent.click(screen.getByRole('button', { name: 'Spanisch entfernen' }));
 
-    await waitFor(() => expect(saveCustomLists).toHaveBeenCalled());
-    const savedArg = saveCustomLists.mock.calls[0][0];
-    expect(savedArg.cuisineTypes).not.toContain('Spanisch');
-    expect(savedArg.cuisineTypes).toContain('Italienisch');
+    expect(typen()).toEqual(['Italienisch']);
+    expect(screen.queryByText('Spanisch')).not.toBeInTheDocument();
+    expect(uebernimmListenAenderungen).not.toHaveBeenCalled();
+
+    await act(() => jest.advanceTimersByTimeAsync(6000));
+    jest.useRealTimers();
+    expect(uebernimmListenAenderungen.mock.calls).toEqual([['cuisineTypes', [{ von: 'Spanisch', nach: null }]]]);
+    expect(saveCustomLists.mock.calls).toEqual([[OHNE_SPANISCH]]);
+    expect(typen()).toEqual(['Italienisch']);
   });
 
-  test('Rückgängig puts a removed cuisineType back at its old position and saves again', async () => {
+  test('Rückgängig keeps the cuisineType at its position and saves nothing', async () => {
     const { saveCustomLists } = require('../utils/customLists');
-
-    render(
-      <AppCallsPage
-        onBack={jest.fn()}
-        currentUser={adminUser}
-        recipes={[]}
-        onUpdateRecipe={jest.fn()}
-      />
-    );
-
-    await oeffneTab('Kulinariktypen');
-    await screen.findAllByText('Spanisch');
-    const typesBefore = Array.from(document.querySelectorAll('.list-item > span')).map((el) => el.textContent);
-    const index = typesBefore.indexOf('Spanisch');
-    expect(index).toBeGreaterThanOrEqual(0);
-
+    await zeigeTypen();
+    jest.useFakeTimers();
     fireEvent.click(screen.getByRole('button', { name: 'Spanisch entfernen' }));
-    await waitFor(() => expect(saveCustomLists).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }));
+    await act(() => jest.advanceTimersByTimeAsync(6000));
+    jest.useRealTimers();
 
-    await waitFor(() => expect(saveCustomLists).toHaveBeenCalledTimes(2));
-    const restored = saveCustomLists.mock.calls[1][0].cuisineTypes;
-    expect(restored.indexOf('Spanisch')).toBe(index);
+    expect(typen()).toEqual(['Spanisch', 'Italienisch']);
+    expect(uebernimmListenAenderungen).not.toHaveBeenCalled();
+    expect(saveCustomLists).not.toHaveBeenCalled();
+  });
+
+  test('adding a type that was just removed takes the removal back', async () => {
+    await zeigeTypen();
+    jest.useFakeTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Spanisch entfernen' }));
+    fireEvent.change(screen.getByLabelText('Neuen Kulinarik-Typ eingeben'), { target: { value: ' spanisch ' } });
+    fireEvent.click(screen.getAllByRole('button', { name: /Hinzufügen/i })[0]);
+    await act(() => jest.advanceTimersByTimeAsync(6000));
+    jest.useRealTimers();
+
+    expect(typen()).toEqual(['Spanisch', 'Italienisch']);
+    expect(screen.getByLabelText('Neuen Kulinarik-Typ eingeben')).toHaveValue('');
+    expect(uebernimmListenAenderungen).not.toHaveBeenCalled();
+  });
+
+  test('renaming a cuisineType renames it everywhere, then in the lists', async () => {
+    const { saveCustomLists } = require('../utils/customLists');
+    await zeigeTypen();
+    fireEvent.click(screen.getByRole('button', { name: 'Spanisch umbenennen' }));
+    const feld = screen.getByRole('textbox', { name: 'Kulinariktyp umbenennen' });
+    fireEvent.change(feld, { target: { value: 'Spanische Küche ' } });
+    fireEvent.keyDown(feld, { key: 'Enter' });
+
+    expect(typen()).toEqual(['Spanische Küche', 'Italienisch']);
+    await waitFor(() => expect(saveCustomLists).toHaveBeenCalledWith({
+      cuisineTypes: ['Spanische Küche', 'Italienisch'], cuisineGroups: [{ name: 'Europäisch', children: ['Spanische Küche'] }],
+    }));
+    expect(uebernimmListenAenderungen.mock.calls).toEqual([['cuisineTypes', [{ von: 'Spanisch', nach: 'Spanische Küche' }]]]);
+  });
+
+  test('if renaming fails, the old name is back and a hint says so', async () => {
+    erwarteMeldung('Error saving cuisine lists: Error: offline');
+    const { saveCustomLists } = require('../utils/customLists');
+    uebernimmListenAenderungen.mockRejectedValueOnce(new Error('offline'));
+    await zeigeTypen();
+    fireEvent.click(screen.getByRole('button', { name: 'Spanisch umbenennen' }));
+    const feld = screen.getByRole('textbox', { name: 'Kulinariktyp umbenennen' });
+    fireEvent.change(feld, { target: { value: 'Iberisch' } });
+    await act(async () => fireEvent.keyDown(feld, { key: 'Enter' }));
+
+    expect(typen()).toEqual(['Spanisch', 'Italienisch']);
+    expect(saveCustomLists).not.toHaveBeenCalled();
+    expect(aktuellerHinweis().text).toMatch(/^Fehler beim Speichern der Kulinarik-Listen/);
+  });
+
+  test('Rückgängig puts a removed group back and saves again', async () => {
+    const { saveCustomLists } = require('../utils/customLists');
+    await zeigeTypen();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Europäisch entfernen' })));
+    expect(saveCustomLists.mock.calls).toEqual([[{ cuisineTypes: ['Spanisch', 'Italienisch'], cuisineGroups: [] }]]);
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' })));
+    expect(saveCustomLists).toHaveBeenLastCalledWith({
+      cuisineTypes: ['Spanisch', 'Italienisch'], cuisineGroups: [{ name: 'Europäisch', children: ['Spanisch'] }],
+    });
+    expect(uebernimmListenAenderungen.mock.calls.every(([, aenderungen]) => aenderungen.length === 0)).toBe(true);
   });
 
   test('adding a new cuisineGroup saves it', async () => {

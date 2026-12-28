@@ -14,10 +14,11 @@ const UNDO_TIMEOUT_MS = 6000;
  *   pendingKeys: Set<string>,
  *   scheduleDelete: (opts: { key: string, message: string, onConfirm: () => void, onUndo: () => void }) => void,
  *   undoDelete: (id: number) => void,
+ *   commitAll: () => void,
  *   notifyDeleted: (opts: { id: string|number, name: string, undo: () => void }) => void,
  *   undo: () => void,
  *   pendingName: string|null,
- * }}
+ * }} `commitAll` ends every undo window at once, for a view that saves its deletes itself.
  */
 export default function useUndoableDelete(timeoutMs = UNDO_TIMEOUT_MS) {
   const [banners, setBanners] = useState([]);
@@ -30,25 +31,23 @@ export default function useUndoableDelete(timeoutMs = UNDO_TIMEOUT_MS) {
   // background on iOS) before the undo window ends commits the pending deletes
   // instead of dropping them - otherwise the item silently comes back later
   // although the user saw it disappear and never pressed "Rückgängig".
-  useEffect(() => {
+  const commitAll = useCallback(() => {
     const entries = entriesRef.current;
-    const flushPending = () => {
-      const pending = Array.from(entries.values());
-      entries.forEach(({ timeoutId }) => clearTimeout(timeoutId));
-      entries.clear();
-      pending.forEach(({ onConfirm }) => onConfirm());
-      return pending.length > 0;
-    };
+    const pending = Array.from(entries.values());
+    entries.forEach(({ timeoutId }) => clearTimeout(timeoutId));
+    entries.clear();
+    pending.forEach(({ onConfirm }) => onConfirm());
     // The view can outlive its unmount, e.g. a settings tab kept in <Activity>
-    const commitAll = () => {
-      if (flushPending()) setBanners([]);
-    };
+    if (pending.length > 0) setBanners([]);
+  }, []);
+
+  useEffect(() => {
     window.addEventListener('pagehide', commitAll);
     return () => {
       window.removeEventListener('pagehide', commitAll);
       commitAll();
     };
-  }, []);
+  }, [commitAll]);
 
   const scheduleDelete = useCallback(({ key, message, onConfirm, onUndo }) => {
     const id = counterRef.current;
@@ -102,5 +101,5 @@ export default function useUndoableDelete(timeoutMs = UNDO_TIMEOUT_MS) {
 
   const pendingName = banners.some((b) => b.id === lastCompatIdRef.current) ? lastCompatNameRef.current : null;
 
-  return { banners, pendingKeys, scheduleDelete, undoDelete, notifyDeleted, undo, pendingName };
+  return { banners, pendingKeys, scheduleDelete, undoDelete, commitAll, notifyDeleted, undo, pendingName };
 }

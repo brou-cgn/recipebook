@@ -68,7 +68,7 @@ function SloganEinstellung({ werte, setze }) {
 }
 
 /** Einstellungen › Allgemein (nur Admins). */
-export default function AllgemeinTab({ werte, setze, allRecipes, onboardingTestmodeActive, onOnboardingTestmodeChange, onSave }) {
+export default function AllgemeinTab({ werte, setze, allRecipes, onboardingTestmodeActive, onOnboardingTestmodeChange, onSave, speichert }) {
   const felder = { werte, setze };
   return (
     <>
@@ -216,7 +216,7 @@ export default function AllgemeinTab({ werte, setze, allRecipes, onboardingTestm
       </div>
 
       <div className="settings-actions">
-        <Button variant="primary" onClick={onSave}>
+        <Button variant="primary" onClick={onSave} loading={speichert}>
           Einstellungen speichern
         </Button>
       </div>

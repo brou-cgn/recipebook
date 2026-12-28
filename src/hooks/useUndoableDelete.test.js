@@ -74,6 +74,23 @@ describe('useUndoableDelete', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  test('commitAll ends the undo window of every pending delete', () => {
+    const { result } = renderHook(() => useUndoableDelete());
+    const first = schedule(result);
+    const second = schedule(result, { key: 'item-2' });
+
+    act(() => {
+      result.current.commitAll();
+    });
+
+    expect(result.current.banners).toHaveLength(0);
+    act(() => {
+      jest.advanceTimersByTime(6000);
+    });
+    expect(first.onConfirm).toHaveBeenCalledTimes(1);
+    expect(second.onConfirm).toHaveBeenCalledTimes(1);
+  });
+
   test('an undone delete is not committed on unmount', () => {
     const { result, unmount } = renderHook(() => useUndoableDelete());
     const { onConfirm } = schedule(result);

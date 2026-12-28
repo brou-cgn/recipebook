@@ -1,7 +1,6 @@
 jest.mock('../firebase', () => ({ db: {} }));
 jest.mock('firebase/firestore', () => ({
   collection: (db, ...segmente) => ({ path: segmente.join('/') }),
-  deleteDoc: jest.fn(),
   doc: (basis, ...segmente) => ({ path: segmente.length ? segmente.join('/') : `${basis.path}/neu` }),
   getDoc: jest.fn(),
   getDocs: jest.fn(),
@@ -14,9 +13,9 @@ jest.mock('firebase/firestore', () => ({
   updateDoc: jest.fn(),
 }));
 
-import { deleteDoc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { getDoc, getDocs, setDoc } from 'firebase/firestore';
 import {
-  clearButtonIconsCache, deleteCuisineTypeIcon, getButtonIcons, getIconOriginale, renameCuisineTypeIcon, saveButtonIcon,
+  clearButtonIconsCache, getButtonIcons, getIconOriginale, saveButtonIcon, verlegeKuechentypIcons,
 } from './buttonIconsFirestore';
 import { clearSettingsCache } from './settingsFirestore';
 import { DEFAULT_BUTTON_ICONS } from './buttonIconDefaults';
@@ -52,7 +51,6 @@ beforeEach(() => {
       .forEach(([pfad, daten]) => fn({ id: pfad.slice(path.length + 1), data: () => daten })),
   }));
   setDoc.mockImplementation(async ({ path }, daten) => { dokumente[path] = daten; });
-  deleteDoc.mockImplementation(async ({ path }) => { delete dokumente[path]; });
 });
 
 describe('getButtonIcons', () => {
@@ -152,38 +150,34 @@ describe('saveButtonIcon', () => {
   });
 });
 
-describe('Icons der Küchentypen folgen den Listen', () => {
+// In der Sammlung verlegt sie der Server (utils/listenAenderungen.js)
+describe('Icons der Küchentypen folgen den Listen, noch bevor das neue Paket da ist', () => {
   beforeEach(() => {
-    original('cuisineType__Vegan', 'data:vegan-gross');
-    original('cuisineType__VeganDark', 'data:vegan-dunkel-gross');
-    original('cuisineType__Thai', 'data:thai-gross');
-    paket({ 'cuisineType__Vegan': 'data:vegan', 'cuisineType__VeganDark': 'data:vegan-dunkel', 'cuisineType__Thai': 'data:thai' }, 1000);
+    paket({ 'cuisineType__Vegan': 'data:vegan', 'cuisineType__VeganDark': 'data:vegan-dunkel', 'cuisineType__Thai': 'data:thai', cookingMode: 'data:kochmodus' }, 1000);
   });
 
-  test('beim Umbenennen wandern helles und dunkles Icon in Originalgröße unter den neuen Namen', async () => {
-    await renameCuisineTypeIcon('Vegan', 'Rein/pflanzlich');
-    expect(setDoc.mock.calls.map(([ref, { value }]) => [ref.path, value])).toEqual([
-      ['buttonIcons/cuisineType__Rein_pflanzlich', 'data:vegan-gross'],
-      ['buttonIcons/cuisineType__Rein_pflanzlichDark', 'data:vegan-dunkel-gross'],
-    ]);
-    expect(deleteDoc.mock.calls.map(([ref]) => ref.path)).toEqual(['buttonIcons/cuisineType__Vegan', 'buttonIcons/cuisineType__VeganDark']);
-    const icons = await getButtonIcons();
-    expect(icons.cuisineType__Rein_pflanzlichDark).toBe('data:vegan-dunkel-gross');
-    expect(icons).not.toHaveProperty('cuisineType__Vegan');
-    expect(imLocalStorage().icons).not.toHaveProperty('cuisineType__Vegan');
-  });
-
-  test('beim Löschen geht nur das Icon dieses Typs, ohne Icon passiert nichts', async () => {
+  test('umbenannt und gelöscht, auch über ein Neuladen hinweg', async () => {
     await getButtonIcons();
-    await deleteCuisineTypeIcon('Thai');
-    expect(deleteDoc.mock.calls.map(([ref]) => ref.path)).toEqual(['buttonIcons/cuisineType__Thai']);
+    verlegeKuechentypIcons([{ von: 'Vegan', nach: 'Rein/pflanzlich' }, { von: 'Thai', nach: null }]);
+    const verlegt = {
+      cuisineType__Rein_pflanzlich: 'data:vegan', cuisineType__Rein_pflanzlichDark: 'data:vegan-dunkel', cookingMode: 'data:kochmodus',
+    };
+    expect(imLocalStorage()).toEqual({ icons: verlegt, stand: 1000 });
     const icons = await getButtonIcons();
-    expect(icons).toMatchObject({ 'cuisineType__Vegan': 'data:vegan' });
-    expect(icons).not.toHaveProperty('cuisineType__Thai');
-    deleteDoc.mockClear();
-    await deleteCuisineTypeIcon('Spanisch');
-    await renameCuisineTypeIcon('Spanisch', 'Iberisch');
-    expect(deleteDoc).not.toHaveBeenCalled();
-    expect(setDoc).not.toHaveBeenCalled();
+    expect(icons).toMatchObject(verlegt);
+    expect(icons).not.toHaveProperty('cuisineType__Vegan');
+  });
+
+  test('zwei Typen tauschen ihre Namen', async () => {
+    await getButtonIcons();
+    verlegeKuechentypIcons([{ von: 'Vegan', nach: 'Thai' }, { von: 'Thai', nach: 'Vegan' }]);
+    expect(imLocalStorage().icons).toEqual({
+      cuisineType__Vegan: 'data:thai', cuisineType__Thai: 'data:vegan', cuisineType__ThaiDark: 'data:vegan-dunkel', cookingMode: 'data:kochmodus',
+    });
+  });
+
+  test('ohne geladene Icons passiert nichts', () => {
+    verlegeKuechentypIcons([{ von: 'Vegan', nach: null }]);
+    expect(imLocalStorage()).toBeNull();
   });
 });

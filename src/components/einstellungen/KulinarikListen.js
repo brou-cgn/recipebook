@@ -38,11 +38,8 @@ export default function KulinarikListen({ werte, setWerte, vorgemerkt, meldeGelo
     return angenommen;
   };
   const loescheTyp = (typ) => {
-    const warVorgemerkt = vorgemerkt.geloescht.includes(typ);
     vorgemerkt.loesche(typ);
-    entferne(removeCuisineType(stand, typ), `cuisine:${typ}`, typ, () => {
-      if (!warVorgemerkt) vorgemerkt.behalte(typ);
-    });
+    entferne(removeCuisineType(stand, typ), `cuisine:${typ}`, typ, () => vorgemerkt.behalte(typ));
   };
   const benenneTypUm = (alt, neu) => {
     if (uebernimm(renameCuisineType(stand, alt, neu))) vorgemerkt.benenneUm(alt, neu);

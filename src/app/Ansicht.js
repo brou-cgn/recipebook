@@ -55,7 +55,6 @@ export default function Ansicht(props) {
         currentUser={currentUser}
         allUsers={allUsers}
         allRecipes={recipes}
-        onUpdateRecipe={updateRecipe}
       />
     );
   }

@@ -73,6 +73,7 @@ function Typen({ typen, onNeu, onUmbenennen, onLoeschen }) {
   return (
     <div className="settings-section">
       <h3>Kulinarik-Typen</h3>
+      <p className="section-description">Umbenennen und Löschen gilt auch für alle Rezepte mit diesem Typ.</p>
       <div className="list-input">
         <input
           type="text"
@@ -92,26 +93,48 @@ function Typen({ typen, onNeu, onUmbenennen, onLoeschen }) {
   );
 }
 
+const typSchluessel = (typ) => `type:${typ}`;
+
 /** Küchenbetrieb › Kulinariktypen: Low Carb prüfen, Vorschläge freigeben, Typen und Gruppen pflegen. */
-export default function KulinariktypenTab({ recipes, onUpdateRecipe }) {
+export default function KulinariktypenTab() {
   const listen = useKulinarikListen();
   const geloescht = useUndoableDelete();
   const { stand } = listen;
   const banner = geloescht.banners.at(-1);
 
-  // Neuer Stand oder null, wenn die Regeln ihn ablehnen (Name leer oder schon vergeben)
-  const uebernimm = (neu) => {
-    if (neu) {
-      listen.speichere(neu).catch((error) => {
-        console.error('Error saving cuisine lists:', error);
-        zeigeHinweis('Fehler beim Speichern der Kulinarik-Listen. Bitte versuche es erneut.');
-      });
-    }
-    return Boolean(neu);
+  // Umbenennen und Löschen geht auch an alle Rezepte, deshalb gilt ein gelöschter Typ erst nach „Rückgängig“ als weg
+  const istDa = (typ) => !geloescht.pendingKeys.has(typSchluessel(typ));
+  const typen = stand?.types.filter(istDa);
+  const gruppen = stand?.groups.map((gruppe) => ({ ...gruppe, children: gruppe.children.filter(istDa) }));
+
+  // false, wenn die Regeln der Listen die Änderung ablehnen (Name leer oder schon vergeben)
+  const aendere = (aenderung, ueberall) => {
+    if (!aenderung(stand)) return false;
+    speichere(aenderung, ueberall);
+    return true;
   };
-  const entferne = (entfernt, id, name) => {
-    uebernimm(entfernt.state);
-    geloescht.notifyDeleted({ id, name, undo: async () => uebernimm(entfernt.restore(await listen.holeStand())) });
+  const speichere = (aenderung, ueberall) => listen.aendere(aenderung, ueberall).catch((error) => {
+    console.error('Error saving cuisine lists:', error);
+    zeigeHinweis('Fehler beim Speichern der Kulinarik-Listen. Bitte versuche es erneut.');
+  });
+
+  const neuerTyp = (name) => {
+    const schluessel = typSchluessel(name.trim()).toLowerCase();
+    const gerade = geloescht.banners.find(({ key }) => key.toLowerCase() === schluessel);
+    if (gerade) geloescht.undoDelete(gerade.id);
+    return Boolean(gerade) || aendere((bisher) => addCuisineType(bisher, name));
+  };
+  const loescheTyp = (typ) => geloescht.scheduleDelete({
+    key: typSchluessel(typ),
+    message: `„${typ}“ entfernt`,
+    onUndo: () => {},
+    onConfirm: () => speichere((bisher) => removeCuisineType(bisher, typ)?.state, [{ von: typ, nach: null }]),
+  });
+  // Die Gruppen stehen nur in den Listen: Sie sind sofort gelöscht, „Rückgängig“ setzt sie wieder ein
+  const entferne = (loesche, id, name) => {
+    const { restore } = loesche(stand);
+    speichere((bisher) => loesche(bisher)?.state);
+    geloescht.notifyDeleted({ id, name, undo: () => speichere(restore) });
   };
 
   return (
@@ -119,22 +142,24 @@ export default function KulinariktypenTab({ recipes, onUpdateRecipe }) {
       {/* Vor den Abschnitten: Settings.css gestaltet den letzten anders (:last-of-type) */}
       <UndoSnackbar message={banner?.message} onUndo={() => geloescht.undoDelete(banner.id)} />
       <LowCarb />
-      <KulinarikVorschlaege recipes={recipes} onUpdateRecipe={onUpdateRecipe} listen={listen} geloescht={geloescht} />
+      <KulinarikVorschlaege listen={listen} geloescht={geloescht} />
       {stand && (
         <>
           <Typen
-            typen={stand.types}
-            onNeu={(name) => uebernimm(addCuisineType(stand, name))}
-            onUmbenennen={(alt, neu) => uebernimm(renameCuisineType(stand, alt, neu))}
-            onLoeschen={(typ) => entferne(removeCuisineType(stand, typ), `type:${typ}`, typ)}
+            typen={typen}
+            onNeu={neuerTyp}
+            onUmbenennen={(alt, neu) => aendere((bisher) => renameCuisineType(bisher, alt, neu), [{ von: alt, nach: neu }])}
+            onLoeschen={loescheTyp}
           />
           <KulinarikGruppen
-            gruppen={stand.groups}
-            typen={stand.types}
-            onNeu={(name) => uebernimm(addCuisineGroup(stand, name))}
-            onLoeschen={(gruppe) => entferne(removeCuisineGroup(stand, gruppe), `group:${gruppe}`, gruppe)}
-            onUntertypNeu={(gruppe, typ) => uebernimm(addChildToGroup(stand, gruppe, typ))}
-            onUntertypLoeschen={(gruppe, typ) => entferne(removeChildFromGroup(stand, gruppe, typ), `group-child:${gruppe}:${typ}`, typ)}
+            gruppen={gruppen}
+            typen={typen}
+            onNeu={(name) => aendere((bisher) => addCuisineGroup(bisher, name))}
+            onLoeschen={(gruppe) => entferne((bisher) => removeCuisineGroup(bisher, gruppe), `group:${gruppe}`, gruppe)}
+            onUntertypNeu={(gruppe, typ) => aendere((bisher) => addChildToGroup(bisher, gruppe, typ))}
+            onUntertypLoeschen={(gruppe, typ) => entferne(
+              (bisher) => removeChildFromGroup(bisher, gruppe, typ), `group-child:${gruppe}:${typ}`, typ,
+            )}
           />
         </>
       )}

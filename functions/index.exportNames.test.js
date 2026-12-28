@@ -90,6 +90,7 @@ const EXPECTED_EXPORTS = [
   'wichtelTeilnahme',
   'wichtelVerwalten',
   'backfillTitelUebersetzungen',
+  'uebernimmListenAenderungen',
   'uebersetzeRezeptTitel',
   'backfillInhaltUebersetzungen',
   'uebersetzeRezeptInhalt',

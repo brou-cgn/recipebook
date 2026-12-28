@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import useButtonIcons from '../../hooks/useButtonIcons';
-import { discardProposals, releaseProposal, replaceName } from '../../utils/cuisineListOps';
+import { discardProposals, releaseProposal } from '../../utils/cuisineListOps';
 import {
   discardCuisineProposal, getCuisineProposals, releaseCuisineProposal, updateCuisineProposal,
 } from '../../utils/cuisineProposalsFirestore';
 import Button from '../Button';
 import LoeschZeile from '../LoeschZeile';
 
-const alsListe = (wert) => (Array.isArray(wert) ? wert : [wert].filter(Boolean));
 const schluessel = ({ name }) => `cuisine-proposal:${(name || '').trim().toLowerCase()}`;
+/** Unter diesen Namen stehen die Vorschläge in Listen und Rezepten; ein später geänderter Name gilt erst mit der Freigabe. */
+const eingetrageneNamen = (vorschlaege) => [...new Set(vorschlaege.map(({ originalName, name }) => originalName || name))];
 const grund = (fehler) => (fehler?.code === 'permission-denied'
   ? 'Keine Berechtigung (Firestore-Regeln).'
   : (fehler?.message || 'Unbekannter Fehler.'));
@@ -74,12 +75,12 @@ function Anzeige({ vorschlag, wirdFreigegeben, onBearbeiten, onFreigeben }) {
 
 /**
  * Abschnitt „Offene Vorschläge“: Kulinariktypen, die jemand beim Anlegen eines Rezepts neu eingetragen hat. In den
- * Listen stehen sie schon (RecipeForm); freigeben bestätigt sie, verwerfen nimmt sie wieder heraus.
+ * Listen und im Rezept stehen sie schon (RecipeForm); freigeben bestätigt sie, verwerfen nimmt sie wieder heraus.
  *
  * @param {Object} props.listen - aus useKulinarikListen
  * @param {Object} props.geloescht - aus useUndoableDelete; die Snackbar zeigt der Reiter
  */
-export default function KulinarikVorschlaege({ recipes, onUpdateRecipe, listen, geloescht }) {
+export default function KulinarikVorschlaege({ listen, geloescht }) {
   const { icon } = useButtonIcons();
   const [vorschlaege, setVorschlaege] = useState([]);
   const [bearbeitet, setBearbeitet] = useState(null);
@@ -110,43 +111,30 @@ export default function KulinarikVorschlaege({ recipes, onUpdateRecipe, listen, 
     }
   };
 
-  const uebertrageInRezepte = async ({ name, originalName }) => {
-    if (!onUpdateRecipe || !originalName || originalName === name) return;
-    for (const rezept of recipes) {
-      const typen = alsListe(rezept.kulinarik);
-      if (typen.some((typ) => typ.toLowerCase() === originalName.toLowerCase())) {
-        await onUpdateRecipe(rezept.id, { kulinarik: replaceName(typen, originalName, name) });
-      }
-    }
-  };
-
+  // Der Vorschlag kommt zuletzt dran: Scheitert vorher etwas, steht er noch da und lässt sich noch einmal freigeben
   const gibFrei = async (vorschlag) => {
     setWirdFreigegeben(vorschlag.id);
     setFehler('');
-    const freigegeben = [];
+    const { name } = vorschlag;
+    const gemeinsam = mitGleichemNamen(vorschlag);
+    const alteNamen = eingetrageneNamen(gemeinsam).filter((alt) => alt !== name);
     try {
-      for (const { id } of mitGleichemNamen(vorschlag)) {
+      await listen.aendere(
+        (stand) => gemeinsam.reduce((bisher, { originalName }) => releaseProposal(bisher, { ...vorschlag, originalName }), stand),
+        alteNamen.map((von) => ({ von, nach: name })),
+      );
+      for (const { id } of gemeinsam) {
         await releaseCuisineProposal(id);
-        freigegeben.push(id);
+        nimmHeraus([id]);
       }
     } catch (error) {
       console.error('Error releasing cuisine proposal:', error);
-      setFehler(`„${vorschlag.name}“ konnte nicht freigegeben werden: ${grund(error)}`);
-    }
-    nimmHeraus(freigegeben);
-    if (freigegeben.includes(vorschlag.id)) {
-      try {
-        await listen.speichere(releaseProposal(await listen.holeStand(), vorschlag));
-        await uebertrageInRezepte(vorschlag);
-      } catch (error) {
-        console.error('Error updating cuisine lists after release:', error);
-        setFehler(`„${vorschlag.name}“ wurde freigegeben, aber die Kulinarik-Liste konnte nicht aktualisiert werden: ${grund(error)}`);
-      }
+      setFehler(`„${name}“ konnte nicht freigegeben werden: ${grund(error)}`);
     }
     setWirdFreigegeben(null);
   };
 
-  // Die Zeile verschwindet sofort; das Dokument und der Typ in den Listen gehen erst, wenn „Rückgängig“ abgelaufen ist
+  // Die Zeile verschwindet sofort; der Typ in Listen und Rezepten und das Dokument gehen erst, wenn „Rückgängig“ abgelaufen ist
   const verwirf = (vorschlag) => {
     setFehler('');
     if (bearbeitet === vorschlag.id) setBearbeitet(null);
@@ -155,22 +143,16 @@ export default function KulinarikVorschlaege({ recipes, onUpdateRecipe, listen, 
       message: `„${vorschlag.name}“ verworfen`,
       onUndo: () => {},
       onConfirm: async () => {
-        const verworfen = mitGleichemNamen(vorschlag);
-        nimmHeraus(verworfen.map(({ id }) => id));
+        const gemeinsam = mitGleichemNamen(vorschlag);
+        const namen = eingetrageneNamen(gemeinsam);
+        nimmHeraus(gemeinsam.map(({ id }) => id));
         try {
-          for (const { id } of verworfen) await discardCuisineProposal(id);
+          await listen.aendere((stand) => discardProposals(stand, namen), namen.map((von) => ({ von, nach: null })));
+          for (const { id } of gemeinsam) await discardCuisineProposal(id);
         } catch (error) {
           console.error('Error discarding cuisine proposal:', error);
           setFehler(`„${vorschlag.name}“ konnte nicht verworfen werden: ${grund(error)}`);
           lade();
-          return;
-        }
-        try {
-          const namen = verworfen.flatMap(({ name, originalName }) => [name, originalName]).filter(Boolean);
-          await listen.speichere(discardProposals(await listen.holeStand(), namen));
-        } catch (error) {
-          console.error('Error updating cuisine lists after discard:', error);
-          setFehler(`„${vorschlag.name}“ wurde verworfen, aber die Kulinarik-Liste konnte nicht aktualisiert werden: ${grund(error)}`);
         }
       },
     });
@@ -182,7 +164,7 @@ export default function KulinarikVorschlaege({ recipes, onUpdateRecipe, listen, 
       <p className="app-calls-info-text">
         Hier können neue Kulinariktypen bestehenden Kulinarikgruppen zugeordnet, bearbeitet, freigegeben oder verworfen werden.
         Freigegebene Kulinariktypen werden in der Hauptliste ergänzt und erscheinen nicht mehr hier;
-        verworfene werden auch aus der Hauptliste entfernt.
+        verworfene werden auch aus der Hauptliste und den Rezepten entfernt.
       </p>
       {fehler && <div className="cuisine-proposal-error" role="alert">{fehler}</div>}
       {sichtbar.length === 0 ? (
