@@ -9,7 +9,7 @@
 
 .network-page {
   background: var(--color-surface-card);
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   padding: 0.5rem 1.1rem 1rem;
 }
 
@@ -118,7 +118,7 @@
 
 .network-blocked h3 {
   margin: 0 0 0.25rem;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   color: var(--color-text-muted);
 }
 
@@ -196,7 +196,11 @@
   }
 
   /* Drei Knöpfe passen nicht nebeneinander: Blockieren bleibt beim Namen, Ablehnen und Annehmen
-     teilen sich die Zeile darunter */
+     teilen sich die Zeile darunter. Neben dem Profilfoto darf der Name dafür umbrechen. */
+  .network-row--anfrage .network-row-name {
+    min-width: 5rem;
+  }
+
   .network-row--anfrage .network-row-actions {
     flex: 1 0 100%;
   }

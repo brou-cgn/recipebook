@@ -1,6 +1,6 @@
 p.feld-fehler {
   margin: 6px 0 0;
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   color: var(--color-bad-text);
 }
 

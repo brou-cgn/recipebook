@@ -6,7 +6,7 @@
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   animation: version-describe-overlay-fade-in 0.25s ease-out both;
-  z-index: 2300;
+  z-index: var(--z-ki-eingabe);
   display: flex;
   align-items: flex-end;
 }
@@ -31,7 +31,7 @@
   margin: 0 0 10px;
   padding: 6px 12px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface);
   color: var(--color-text-muted);
   font-style: italic;
@@ -52,10 +52,10 @@
   box-sizing: border-box;
   padding: 6px 6px 6px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface);
   /* Rand und Schatten wie der Versionsbutton (.new-version-fab-button), Hell und Dunkel */
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
 }
 
 .version-describe-pill:focus-within {
@@ -76,7 +76,7 @@
   color: var(--color-text);
   /* 16px verhindert den iOS-Autozoom beim Fokus */
   font: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-xl);
   line-height: 1.4;
   resize: none;
   overflow-y: auto;
@@ -103,7 +103,7 @@
   height: 36px;
   padding: 0 14px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-accent);
   color: var(--color-surface-card);
   font: inherit;
@@ -128,7 +128,7 @@
 .edit-fab-button.version-describing,
 .save-fab-button.version-describing,
 .drink-save-fab-button.version-describing {
-  z-index: 2400;
+  z-index: calc(var(--z-ki-eingabe) + 100);
 }
 
 /* Getränkeformular: Stift und Haken so groß wie im Rezeptformular (.save-fab-icon.is-ki in RecipeForm.css),

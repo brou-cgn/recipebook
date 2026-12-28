@@ -6,7 +6,7 @@
 .buchstabenleiste {
   position: fixed;
   right: env(safe-area-inset-right, 0px);
-  z-index: 1150;
+  z-index: var(--z-scrollbar);
   width: 28px;
   /* Die Geste gehört der Leiste: kein Scrollen der Seite, kein Gummiband (Gummiband.js) */
   touch-action: none;
@@ -64,7 +64,7 @@
 .buchstabenleiste__punkt {
   width: 4px;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent-text);
 }
 
@@ -72,13 +72,13 @@
 .buchstabenleiste__blase {
   position: fixed;
   right: calc(40px + env(safe-area-inset-right, 0px));
-  z-index: 1150;
+  z-index: var(--z-scrollbar);
   display: flex;
   align-items: center;
   justify-content: center;
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
   color: var(--color-accent-text);
   font-size: 28px;

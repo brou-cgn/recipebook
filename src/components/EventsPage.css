@@ -57,7 +57,7 @@
 .drink-category-group-header {
   margin: 4px 0 -2px;
   color: #2F5D50;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -141,7 +141,7 @@
 .events-card-main h3 {
   margin: 0 0 4px;
   color: #2F5D50;
-  font-size: 18px;
+  font-size: var(--font-size-2xl);
 }
 
 /* Statuspille sitzt unter Titel und Datumszeile (linksbuendig), damit lange
@@ -156,13 +156,13 @@
 .events-card-meta {
   margin: 0;
   color: #777;
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .events-card-drink-summary {
   margin: 4px 0 0;
   color: #555;
-  font-size: 13px;
+  font-size: var(--font-size-s);
 }
 
 .events-card-main .events-info-text {
@@ -177,8 +177,8 @@
   gap: 9px;
   flex-shrink: 0;
   padding: 5px 11px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
   font-weight: 600;
   white-space: nowrap;
   background: #f7f8f7;
@@ -215,7 +215,7 @@
 
 .events-add-fab-button.pressed {
   transform: scale(1.15);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab-active);
 }
 
 .events-add-fab-button:focus,
@@ -234,7 +234,7 @@
   position: fixed;
   bottom: 20px;
   left: 20px;
-  z-index: 1101;
+  z-index: var(--z-fab);
   width: 44px;
   height: 44px;
   min-width: 44px;
@@ -246,7 +246,7 @@
   border: 1px solid var(--color-border);
   font-size: 1.1rem;
   cursor: pointer;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
   align-items: center;
   justify-content: center;
   opacity: 0.85;
@@ -267,7 +267,7 @@
 
 .events-cancel-fab-button.pressed {
   transform: scale(1.15);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab-active);
 }
 
 .events-cancel-fab-button .button-icon-image {
@@ -281,7 +281,7 @@
   position: fixed;
   bottom: 20px;
   right: 20px;
-  z-index: 1101;
+  z-index: var(--z-fab);
   width: 44px;
   height: 44px;
   min-width: 44px;
@@ -293,7 +293,7 @@
   border: 1px solid #ddd;
   font-size: 1.1rem;
   cursor: pointer;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
   align-items: center;
   justify-content: center;
   -webkit-tap-highlight-color: transparent;
@@ -319,7 +319,7 @@
 
 .events-edit-fab-button.pressed {
   transform: scale(1.15);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab-active);
 }
 
 /* Getränke/Gästeübersicht FABs (mobile Events-Übersicht, unten links) -
@@ -330,7 +330,7 @@
   display: none;
   position: fixed;
   bottom: 20px;
-  z-index: 1101;
+  z-index: var(--z-fab);
   width: 44px;
   height: 44px;
   min-width: 44px;
@@ -342,7 +342,7 @@
   border: 1px solid #ddd;
   font-size: 1.1rem;
   cursor: pointer;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
   align-items: center;
   justify-content: center;
   -webkit-tap-highlight-color: transparent;
@@ -395,7 +395,7 @@
 .events-guests-fab-button.pressed,
 .events-wichtel-fab-button.pressed {
   transform: scale(1.15);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab-active);
 }
 
 /* Wichteln-FAB (mobile Events-Übersicht, unten links neben Getränke und Gäste).
@@ -417,7 +417,7 @@
 
 .events-save-fab-button.pressed {
   transform: scale(1.15);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab-active);
 }
 
 .events-save-fab-button:focus,
@@ -475,9 +475,9 @@
   height: 44px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--font-size-l);
   font-weight: 600;
   cursor: pointer;
 }
@@ -489,7 +489,7 @@
 }
 
 .events-guests-manage-btn-icon {
-  font-size: 14px;
+  font-size: var(--font-size-m);
   line-height: 1;
 }
 
@@ -552,11 +552,11 @@
 .drink-geschmack-chip {
   padding: 7px 14px;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface-card);
   color: var(--color-text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
@@ -639,7 +639,7 @@
   min-width: 0;
   padding: 10px 12px;
   border: 1px solid #d8d8d3;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
@@ -687,7 +687,7 @@
 }
 
 .events-consumption-toggle-value {
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -724,7 +724,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   color: #444;
 }
 
@@ -738,8 +738,8 @@
   height: 44px;
   padding: 8px 16px;
   border: 1px solid #e2e2e2;
-  border-radius: 8px;
-  font-size: 16px;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-xl);
   font-family: inherit;
   line-height: 1.4;
 }
@@ -779,7 +779,7 @@
   width: 38px;
   height: 38px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface);
   color: var(--color-text-muted);
   cursor: pointer;
@@ -814,7 +814,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 400;
   color: #444;
 }
@@ -834,7 +834,7 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: #ccc;
   cursor: pointer;
   flex-shrink: 0;
@@ -885,9 +885,9 @@
   gap: 2px;
   background: #e8f0ee;
   color: #2F5D50;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   padding: 2px 2px 2px 12px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 500;
 }
 
@@ -906,8 +906,8 @@
   gap: 12px;
   padding: 8px 12px;
   border: 1px solid #e2e2e2;
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-m);
 }
 
 .drink-recipe-ingredient-name {
@@ -975,7 +975,7 @@
 
 .events-form-field .drink-recipe-ingredient-hinweis {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   color: var(--color-text-muted);
 }
 
@@ -989,7 +989,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   color: #333;
   cursor: pointer;
 }
@@ -1091,13 +1091,13 @@
 
 .events-error-text {
   color: #c0392b;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   margin: 0;
 }
 
 .events-info-text {
   color: #666;
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .events-selected-count-badge {
@@ -1106,10 +1106,10 @@
   align-items: center;
   margin-top: 8px;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #eef3f1;
   color: #4a6b60;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 600;
 }
 
@@ -1123,7 +1123,7 @@
 
 .events-result-card h3 {
   color: #2F5D50;
-  font-size: 18px;
+  font-size: var(--font-size-2xl);
   margin: 20px 0 10px;
 }
 
@@ -1137,14 +1137,14 @@
   gap: 12px;
   align-items: center;
   color: #555;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   margin-bottom: 16px;
 }
 
 .events-warnings {
   background: #fff8e1;
   border: 1px solid #ffe082;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   padding: 12px 16px;
   margin-bottom: 16px;
 }
@@ -1152,7 +1152,7 @@
 .events-warning-text {
   margin: 4px 0;
   color: #8a6d1a;
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .events-guest-typeahead {
@@ -1163,8 +1163,8 @@
   width: 100%;
   padding: 8px 16px;
   border: 1px solid #e2e2e2;
-  border-radius: 8px;
-  font-size: 16px;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-xl);
   font-family: inherit;
   box-sizing: border-box;
 }
@@ -1182,9 +1182,9 @@
   align-items: center;
   background: #f2f4f3;
   color: #6b6b6b;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 4px 12px;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -1196,12 +1196,12 @@
   right: 0;
   background: white;
   border: 1px solid #e2e2e2;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
   list-style: none;
   margin: 0;
   padding: 4px 0;
-  z-index: 100;
+  z-index: var(--z-dropdown);
   max-height: 240px;
   overflow-y: auto;
 }
@@ -1209,7 +1209,7 @@
 .events-guest-typeahead-option {
   padding: 10px 14px;
   cursor: pointer;
-  font-size: 15px;
+  font-size: var(--font-size-l);
   color: #333;
 }
 
@@ -1220,7 +1220,7 @@
 
 .events-guest-typeahead-empty {
   padding: 10px 14px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   color: #888;
 }
 
@@ -1240,7 +1240,7 @@
     position: fixed;
     bottom: 20px;
     right: 20px;
-    z-index: 1101;
+    z-index: var(--z-fab);
     width: 56px;
     height: 56px;
     min-width: 56px;
@@ -1251,7 +1251,7 @@
     color: white;
     border: 1px solid var(--color-border);
     opacity: 0.85;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-fab);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1271,7 +1271,7 @@
     position: fixed;
     bottom: 20px;
     right: 20px;
-    z-index: 1101;
+    z-index: var(--z-fab);
     width: 56px;
     height: 56px;
     min-width: 56px;
@@ -1282,7 +1282,7 @@
     color: #666;
     border: 1px solid var(--color-border);
     opacity: 0.85;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-fab);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1344,7 +1344,7 @@
     position: fixed;
     bottom: 20px;
     right: 20px;
-    z-index: 1101;
+    z-index: var(--z-fab);
     width: 56px;
     height: 56px;
     min-width: 56px;
@@ -1355,7 +1355,7 @@
     color: #666;
     border: 1px solid var(--color-border);
     opacity: 0.85;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-fab);
     align-items: center;
     justify-content: center;
     cursor: pointer;
@@ -1372,7 +1372,7 @@
 
   .event-save-fab-button.pressed {
     transform: scale(1.15);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-fab-active);
   }
 
   .event-save-fab-button .button-icon-image {
@@ -1384,48 +1384,48 @@
 
 @media (max-width: 600px) {
   .events-form-field {
-    font-size: 16px;
+    font-size: var(--font-size-xl);
   }
 
   .events-form-field > span:first-child {
-    font-size: 16px;
+    font-size: var(--font-size-xl);
   }
 
   .events-category-checkbox {
-    font-size: 16px;
+    font-size: var(--font-size-xl);
   }
 
   .events-card-meta {
-    font-size: 16px;
+    font-size: var(--font-size-xl);
   }
 
   .events-status-badge {
-    font-size: 13px;
+    font-size: var(--font-size-s);
     padding: 6px 12px;
   }
 
   .events-card-drink-summary {
-    font-size: 15px;
+    font-size: var(--font-size-l);
   }
 
   .events-info-text {
-    font-size: 16px;
+    font-size: var(--font-size-xl);
   }
 
   .events-error-text {
-    font-size: 16px;
+    font-size: var(--font-size-xl);
   }
 
   .events-warning-text {
-    font-size: 16px;
+    font-size: var(--font-size-xl);
   }
 
   .events-drink-chip {
-    font-size: 16px;
+    font-size: var(--font-size-xl);
   }
 
   .events-detail-meta {
-    font-size: 16px;
+    font-size: var(--font-size-xl);
   }
 }
 
@@ -1442,7 +1442,7 @@
   position: fixed;
   bottom: 20px;
   right: 20px;
-  z-index: 1101;
+  z-index: var(--z-fab);
   background: white;
   color: #666;
   border: 1px solid var(--color-border);
@@ -1457,7 +1457,7 @@
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
   opacity: 0.85;
   -webkit-tap-highlight-color: transparent;
   -webkit-appearance: none;
@@ -1502,7 +1502,7 @@
 
   .drink-save-fab-button.pressed {
     transform: scale(1.15);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-fab-active);
   }
 }
 
@@ -1650,7 +1650,7 @@
 .events-unit-chip {
   display: inline-flex;
   align-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 3px 10px;
   font-size: 0.78rem;
   font-weight: 400;
@@ -1669,7 +1669,7 @@
 }
 
 .events-unit-chip-check {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 /* Unit typeahead ("Einheit hinzufügen …") - constrained so it wraps inside
@@ -1687,7 +1687,7 @@
   box-sizing: border-box;
   padding: 3px 10px;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.78rem;
   font-family: inherit;
   color: #666;
@@ -1711,7 +1711,7 @@
   overflow-y: auto;
   background: white;
   border: 1px solid #ddd;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
@@ -1741,8 +1741,8 @@
   box-sizing: border-box;
   padding: 8px 10px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
-  font-size: 16px;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-xl);
   font-family: inherit;
   color: var(--color-text);
   text-align: right;
@@ -1874,7 +1874,7 @@
 
 .drink-add-units-name {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-2xl);
   font-weight: 600;
   color: #2F5D50;
 }
@@ -1883,7 +1883,7 @@
   margin: 4px 0 0;
   padding: 0 0 0 20px;
   color: #555;
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 /* These row headers opt out of the shared row tint from DeleteRowButton.css —
@@ -1969,7 +1969,7 @@
   margin: 0.35rem 0 0.5rem;
   padding: 0.5rem 0.7rem;
   border: 1px solid var(--color-undo-inline-border);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-undo-inline-bg);
   color: var(--color-undo-inline-text);
   font-size: 0.9rem;
@@ -2064,7 +2064,7 @@
   border: none;
   cursor: pointer;
   color: var(--color-text-muted);
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   width: 2.25rem;
   height: 1.5rem;
   padding: 0;
@@ -2122,6 +2122,6 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   object-fit: contain;
 }

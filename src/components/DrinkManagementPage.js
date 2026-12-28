@@ -6,6 +6,7 @@ import { saveCustomDrink, deleteCustomDrink } from '../utils/eventsFirestore';
 import OverviewAddFab from './OverviewAddFab';
 import WeinAnalyseEingabe from './WeinAnalyseEingabe';
 import BildKachel from './BildKachel';
+import DateiKnopf from './DateiKnopf';
 import DeleteRowButton from './DeleteRowButton';
 import useButtonIcons from '../hooks/useButtonIcons';
 import useUndoableDelete from '../hooks/useUndoableDelete';
@@ -825,25 +826,20 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                     <DeleteRowButton label={t('verknuepfungEntfernen')} onClick={handleClearNameLink} />
                   )}
                 </div>
-                <label
-                  htmlFor="drinkImageFile"
+                <DateiKnopf
                   className="drink-add-image-btn"
-                  title={uploadingImage ? t('hochladen') : t('bildHinzufuegen')}
+                  label={uploadingImage ? t('hochladen') : t('bildHinzufuegen')}
+                  id="drinkImageFile"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  disabled={uploadingImage}
                 >
                   {isBase64Image(getEffectiveIcon(buttonIcons, 'addImage', isDarkMode)) ? (
                     <img src={getEffectiveIcon(buttonIcons, 'addImage', isDarkMode)} alt={t('bildHinzufuegen')} className="drink-add-image-icon-img" />
                   ) : (
                     getEffectiveIcon(buttonIcons, 'addImage', isDarkMode)
                   )}
-                </label>
-                <input
-                  type="file"
-                  id="drinkImageFile"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  style={{ display: 'none' }}
-                  disabled={uploadingImage}
-                />
+                </DateiKnopf>
                 </div>
               </div>
 
@@ -1184,6 +1180,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
         <button
           type="button"
           className={`drink-save-fab-button events-save-mobile-only${fabPressed ? ' pressed' : ''}${showWeinAnalyse ? ' version-describing' : ''}${fabZustand !== 'speichern' ? ' ist-ki' : ''}`}
+          data-zum-dialog={showWeinAnalyse || undefined}
           onClick={(e) => {
             e.preventDefault();
             if (showWeinAnalyse) {

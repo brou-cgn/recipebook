@@ -22,10 +22,10 @@
   width: 220px;
   max-width: 100%;
   border: 1px solid #dcd8d1;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: #fff;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   color: #23211e;
   font-family: inherit;
 }
@@ -120,7 +120,7 @@
 .bia-drag-handle {
   cursor: grab;
   color: #a8a29a;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   line-height: 1;
   letter-spacing: 1px;
   user-select: none;
@@ -146,7 +146,7 @@
 .bia-group-name {
   border: 1px solid transparent;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 600;
   color: #23211e;
   padding: 3px 6px;
@@ -215,7 +215,7 @@
 }
 
 .bia-slot-col { display: flex; justify-content: center; }
-.bia-col-sep { display: flex; justify-content: center; color: #dcd8d1; font-size: 13px; }
+.bia-col-sep { display: flex; justify-content: center; color: #dcd8d1; font-size: var(--font-size-s); }
 
 /* Kulinarik-Typen and Speisekategorien rows only (see CLAUDE.md: DeleteRowButton,
    desktop only - mobile uses the left-swipe gesture above via useSwipeToDelete
@@ -252,10 +252,10 @@
    of where the add-row sits in the list. Only cosmetic rules live here -
    position/left/width/top/bottom come from that inline style. */
 .bia-typeahead-list {
-  z-index: 1000;
+  z-index: var(--z-dropdown);
   background: #fff;
   border: 1px solid #dcd8d1;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   box-shadow: 0 6px 18px rgba(30, 26, 20, 0.12);
   max-height: 220px;
   overflow-y: auto;
@@ -270,7 +270,7 @@
   background: transparent;
   padding: 7px 10px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   color: #23211e;
   cursor: pointer;
   font-family: inherit;
@@ -319,10 +319,10 @@
 
 .bia-slot-disabled { cursor: default; opacity: 0.55; }
 
-.bia-slot-image { max-width: 40px; max-height: 28px; object-fit: contain; border-radius: 4px; }
+.bia-slot-image { max-width: 40px; max-height: 28px; object-fit: contain; border-radius: var(--radius-s); }
 .bia-slot-glyph { line-height: 1; }
-.bia-slot-plus { font-size: 15px; color: #c2bdb4; }
-.bia-slot-dash { font-size: 14px; color: #7d838c; }
+.bia-slot-plus { font-size: var(--font-size-l); color: #c2bdb4; }
+.bia-slot-dash { font-size: var(--font-size-m); color: #7d838c; }
 .bia-slot-inherit { font-size: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #7d838c; }
 
 .bia-empty-group {
@@ -355,7 +355,7 @@
   display: flex;
   gap: 22px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: #8d887e;
 }
 
@@ -381,14 +381,14 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  z-index: 1000;
+  z-index: var(--z-dialog);
 }
 
 .bia-modal {
   width: 100%;
   max-width: 460px;
   background: #fff;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: 0 24px 60px rgba(24, 20, 14, 0.28);
   overflow: hidden;
   max-height: calc(100vh - 48px);
@@ -412,7 +412,7 @@
   color: #8d887e;
 }
 
-.bia-modal-title { font-size: 16px; font-weight: 600; color: #23211e; }
+.bia-modal-title { font-size: var(--font-size-xl); font-weight: 600; color: #23211e; }
 
 .bia-modal-body {
   padding: 20px 22px;
@@ -446,7 +446,7 @@
   border-radius: 9px;
   background: #fff;
   padding: 0 12px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-family: inherit;
   color: #23211e;
 }
@@ -478,7 +478,7 @@
   gap: 8px;
   border: 1px solid #dcd8d1;
   background: #fff;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   height: 34px;
   padding: 0 10px;
   font-size: 12.5px;
@@ -494,7 +494,7 @@
 .bia-modal-apply-check {
   width: 15px;
   height: 15px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   border: 1px solid #c8c3ba;
   display: flex;
   align-items: center;
@@ -522,7 +522,7 @@
     grid-template-columns: 26px minmax(140px, 1fr) repeat(4, 52px);
     gap: 6px;
   }
-  .bia-slot { width: 48px; height: 36px; font-size: 16px; }
+  .bia-slot { width: 48px; height: 36px; font-size: var(--font-size-xl); }
   .bia-col-sep { display: none; }
 }
 
@@ -633,7 +633,7 @@
 .bia-catimg-preview {
   width: 84px;
   height: 64px;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   overflow: hidden;
   flex-shrink: 0;
   background: #faf9f6;
@@ -653,8 +653,8 @@
 .bia-catimg-preview-btn:hover { border-color: #8a857c; }
 
 .bia-catimg-preview-placeholder { display: flex; align-items: center; justify-content: center; }
-.bia-catimg-preview-plus { font-size: 20px; color: #c2bdb4; }
-.bia-catimg-uploading { font-size: 12px; color: #8d887e; }
+.bia-catimg-preview-plus { font-size: var(--font-size-3xl); color: #c2bdb4; }
+.bia-catimg-uploading { font-size: var(--font-size-xs); color: #8d887e; }
 
 .bia-catimg-typeahead { position: relative; flex: 1; min-width: 0; }
 .bia-catimg-typeahead .bia-row-name-input { width: 100%; }

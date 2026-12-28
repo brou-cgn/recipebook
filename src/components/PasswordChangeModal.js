@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import './PasswordChangeModal.css';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import { changePassword, validatePassword } from '../utils/userManagement';
 import { useTexte } from '../contexts/SpracheContext';
 import { ergebnisText } from '../i18n/texte';
@@ -51,45 +52,44 @@ function PasswordChangeModal({ user, onPasswordChanged }) {
   };
 
   return (
-    <div className="password-change-overlay">
-      <div className="password-change-modal">
-        <h2>{t('passwortAendernNoetig')}</h2>
-        <p className="password-change-info">
-          {t('temporaerHinweis')}
-        </p>
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="newPassword">{t('neuesPasswort')}</label>
-            <input
-              type="password"
-              id="newPassword"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder={t('mindestensZeichen')}
-              required
-              autoFocus
-              disabled={isLoading}
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="confirmPassword">{t('passwortBestaetigen')}</label>
-            <input
-              type="password"
-              id="confirmPassword"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder={t('passwortWiederholen')}
-              required
-              disabled={isLoading}
-            />
-          </div>
-          {error && <div className="error-message">{error}</div>}
-          <Button variant="primary" type="submit" fullWidth loading={isLoading}>
-            {isLoading ? t('passwortWirdGeaendert') : t('passwortAendern')}
-          </Button>
-        </form>
-      </div>
-    </div>
+    // Ohne onSchliessen: Das temporäre Passwort muss ersetzt werden, erst danach geht es weiter
+    <DialogHuelle grundKlasse="password-change-overlay" className="password-change-modal" titel={t('passwortAendernNoetig')}>
+      <h2>{t('passwortAendernNoetig')}</h2>
+      <p className="password-change-info">
+        {t('temporaerHinweis')}
+      </p>
+      <form onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label htmlFor="newPassword">{t('neuesPasswort')}</label>
+          <input
+            type="password"
+            id="newPassword"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder={t('mindestensZeichen')}
+            required
+            autoFocus
+            disabled={isLoading}
+          />
+        </div>
+        <div className="form-group">
+          <label htmlFor="confirmPassword">{t('passwortBestaetigen')}</label>
+          <input
+            type="password"
+            id="confirmPassword"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder={t('passwortWiederholen')}
+            required
+            disabled={isLoading}
+          />
+        </div>
+        {error && <div className="error-message">{error}</div>}
+        <Button variant="primary" type="submit" fullWidth loading={isLoading}>
+          {isLoading ? t('passwortWirdGeaendert') : t('passwortAendern')}
+        </Button>
+      </form>
+    </DialogHuelle>
   );
 }
 

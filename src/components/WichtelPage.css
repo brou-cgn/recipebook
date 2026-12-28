@@ -8,29 +8,29 @@
 .wichtel-page .wichtel-erklaerung {
   margin: 0 0 16px;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--font-size-m);
   line-height: 1.5;
 }
 
 .wichtel-page .wichtel-fehler {
   margin: 0 0 12px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-bad-tint);
   color: var(--color-bad-text);
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 500;
 }
 
 .wichtel-page .wichtel-leise {
   color: var(--color-text-soft);
-  font-size: 13px;
+  font-size: var(--font-size-s);
 }
 
 .wichtel-page .wichtel-leer {
   margin: 4px 0 12px;
   color: var(--color-text-soft);
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 /* Liste und Zeilen (Runden wie Teilnehmer) */
@@ -62,7 +62,7 @@
 .wichtel-runde-oeffnen:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 
 .wichtel-page .wichtel-runde-titel {
@@ -78,7 +78,7 @@
   align-items: center;
   gap: 6px 12px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-s);
 }
 
 .wichtel-page .wichtel-runde-anzahl {
@@ -91,10 +91,10 @@
   display: inline-flex;
   align-items: center;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   color: var(--color-text-body);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -137,7 +137,7 @@
   margin: 0 0 12px;
   white-space: pre-line;
   color: var(--color-text-body);
-  font-size: 15px;
+  font-size: var(--font-size-l);
 }
 
 .wichtel-abschnitt {
@@ -146,7 +146,7 @@
 
 .wichtel-abschnitt-titel {
   margin: 0 0 10px;
-  font-size: 16px;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   color: var(--color-text-strong);
 }
@@ -159,7 +159,7 @@
 }
 
 .wichtel-page .wichtel-teilnehmer-name {
-  font-size: 16px;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   color: var(--color-text-strong);
   overflow-wrap: anywhere;
@@ -171,11 +171,11 @@
   height: 36px;
   padding: 4px 10px;
   border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface-input);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-xl);
 }
 
 .wichtel-teilnehmer-fuss {
@@ -218,10 +218,10 @@
   box-sizing: border-box;
   padding: 8px 10px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface-input);
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--font-size-s);
 }
 
 /* Ausschlüsse: wen ein Teilnehmer nicht ziehen soll */
@@ -229,7 +229,7 @@
 .wichtel-page .wichtel-ausschluss-info {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-s);
   overflow-wrap: anywhere;
 }
 
@@ -243,7 +243,7 @@
 
 .wichtel-page .wichtel-ausschluss-titel {
   color: var(--color-text-body);
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 600;
 }
 
@@ -259,11 +259,11 @@
   min-height: 32px;
   padding: 5px 12px;
   border: 1px dashed var(--color-border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-body);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   cursor: pointer;
 }
 
@@ -311,7 +311,7 @@
 
 .wichtel-page .wichtel-feld > span {
   color: var(--color-text-body);
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 600;
 }
 
@@ -321,11 +321,11 @@
   height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface-input);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-xl);
 }
 
 .wichtel-hinzufuegen input:focus-visible {
@@ -344,7 +344,7 @@
 .wichtel-page .wichtel-feld-fehler {
   margin: 0;
   color: var(--color-bad-text);
-  font-size: 13px;
+  font-size: var(--font-size-s);
 }
 
 .wichtel-vorschlaege {
@@ -362,10 +362,10 @@
 .wichtel-vorschlag {
   padding: 6px 12px;
   border: 1px dashed var(--color-border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-body);
-  font-size: 13px;
+  font-size: var(--font-size-s);
   cursor: pointer;
 }
 
@@ -386,7 +386,7 @@
 /* Formular */
 .wichtel-formular-titel {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-2xl);
   color: var(--color-text-strong);
 }
 
@@ -406,7 +406,7 @@
 .wichtel-feld-kopf {
   display: inline-flex;
   gap: 4px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 500;
   color: var(--color-text);
 }
@@ -416,7 +416,7 @@
 }
 
 .wichtel-pflicht-legende {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
@@ -424,7 +424,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 500;
   color: var(--color-bad-text);
 }
@@ -448,7 +448,7 @@
   min-height: 56px;
   padding: 13px;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   background: var(--color-surface-card);
 }
 
@@ -474,7 +474,7 @@
   flex: none;
   width: 52px;
   height: 56px;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -516,13 +516,13 @@
 }
 
 .wichtel-datum-haupt {
-  font-size: 16px;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   color: var(--color-text-strong);
 }
 
 .wichtel-datum-unter {
-  font-size: 13px;
+  font-size: var(--font-size-s);
   color: var(--color-text-muted);
 }
 
@@ -559,8 +559,8 @@
   min-height: 104px;
   padding: 12px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
-  font-size: 16px;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-xl);
   font-family: inherit;
   line-height: 1.4;
   resize: vertical;
@@ -576,7 +576,7 @@
 
 .wichtel-zeichen-zaehler {
   align-self: flex-end;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
@@ -586,13 +586,13 @@
   left: 50%;
   bottom: max(24px, env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
-  z-index: 1200;
+  z-index: var(--z-bar);
   max-width: calc(100% - 32px);
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-text-strong);
   color: var(--color-surface-card);
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 600;
   text-align: center;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);

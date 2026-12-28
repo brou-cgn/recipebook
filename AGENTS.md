@@ -97,6 +97,11 @@ erzwungen — wo das gilt, steht die Datei dabei.
   der PR nur eine Farbe auf Wunsch ändert: im Tech-Check-Dashboard bei A5 alte und neue Werte
   nachtragen und den PR unter den Umsetzungen eintragen (siehe `CLAUDE.md`); in der PR-Vorlage den
   Tech-Check-Punkt dann nicht als „nicht betroffen“ abhaken.
+- **Maße nur über Tokens** (Tech-Check A10). Schriftgröße, Radius, Schatten und Ebene kommen aus `src/tokens.css`:
+  `--font-size-…`, `--radius-…`, `--shadow-…` (nach Rolle: Karte, Dialog, schwebender Knopf) und `--z-…`. Passt keine
+  Stufe genau, die nächste nehmen, nicht eine neue anlegen. Frei bleiben `em`, `%`, `clamp()`, Ringe aus `box-shadow`
+  und kleine Ebenen innerhalb einer Komponente (`z-index` unter 90). Erzwungen durch `src/massTokenPolicy.test.js`
+  (Baseline je Datei, darf nur sinken). Wer eine Datei ohnehin umbaut, rückt ihre eigenen Werte dabei auf die nächste Stufe.
 - **Textfarben auf `p`, `span`, `label`, `li` im Dunkelmodus** (Tech-Check A7): `darkMode.css` setzt
   sie pauschal auf `#e8e8e8` (`[data-theme="dark"] span` usw., Spezifität 0-1-1). Eine Token-Farbe
   mit nur einer Klasse (`.hinweis { color: var(--color-danger) }`) verliert dagegen und wird im
@@ -138,6 +143,11 @@ erzwungen — wo das gilt, steht die Datei dabei.
   lehnt sie ab. Ergebnis oder Fehler einer Aktion: `zeigeHinweis(text)` (`src/utils/hinweis.js`), mit
   `{ bleibt: true }`, wenn man den Text in Ruhe lesen muss. Fehlt etwas in einem Formular: `usePflichtfelder`, dann
   steht die Meldung am Feld. Ja oder Nein: `useRueckfrage` (`ConfirmDialog`), beim Löschen nur in den Fällen oben.
+- **Dialoge** (Tech-Check A9): Mit Hintergrund und Karte `src/components/DialogHuelle.js`, Sheets und Vollbild-Fenster den
+  Hook `src/hooks/useDialog.js` direkt. Beide regeln Fokus, Tab, Escape (nur der oberste Dialog schließt) und die
+  Scroll-Sperre; dafür also kein eigener `keydown`-Listener und kein eigener Aufruf von `useModalScrollLock`. Verbraucht ein
+  Feld Escape selbst (Bearbeiten abbrechen), ruft es `event.stopPropagation()` auf. Erzwungen durch
+  `src/dialogPolicy.test.js`.
 - **Knöpfe**: `src/components/Button.js` mit den Rollen `primary` (die eine abschließende Aktion,
   höchstens eine je Bildschirm oder Dialog), `secondary` (Abbrechen, Zurück, weitere Aktionen),
   `danger` (nur die Bestätigung im Lösch-Dialog), `danger-quiet` (Löschen in Werkzeugleisten) und
@@ -147,7 +157,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Symbol-Knöpfe ohne Text (Icons unter „Bilder & Icons“, Suche und Menü in der Kopfzeile). Symbole
   in einer Listenzeile neben dem `DeleteRowButton` (Umbenennen, Bearbeiten, Verschieben) und das
   Schließen-Kreuz im Kopf eines Dialogs (mit `CloseThinIcon`) nutzen
-  `src/components/RowIconButton.js`, sein neutrales Gegenstück: gleiche Form, grau statt rot. Im
+  `src/components/RowIconButton.js`, sein neutrales Gegenstück: gleiche Form, grau statt rot. Öffnet ein
+  Symbol die Dateiauswahl: `src/components/DateiKnopf.js`, nie ein `<label>` (mit Tab nicht erreichbar). Im
   Event-Bereich ist der Haupt-Knopf grün (Token in `Button.css`), die Wichtel-Teilnehmerseite behält
   ihre Gestaltung. Auf dem Handy (bis 768 px) ist der Haupt-Knopf so breit wie sein Platz; eine Reihe,
   in der das nicht passt (Eingabezeile), stellt ihn lokal zurück. Neben-Knöpfe direkt auf dem grauen

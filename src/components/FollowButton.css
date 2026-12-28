@@ -17,7 +17,7 @@
 /* Aktiv-Zustand wie .shopping-list-trigger-button (App.css): leicht größer, abgedunkelt */
 .follow-button:active {
   transform: scale(1.1);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-button-active);
   opacity: 0.2;
 }
 
@@ -32,7 +32,7 @@
   width: 48px;
   height: 48px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   font-size: 1.4rem;
 }
 
@@ -44,7 +44,7 @@
   align-self: center;
   margin: 0 0.6rem 0 0.25rem;
   border: 1.5px solid var(--color-border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 1.1rem;
 }
 

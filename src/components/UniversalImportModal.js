@@ -1,8 +1,10 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import './ModalOverlay.css';
 import './UniversalImportModal.css';
 import BildKachel from './BildKachel';
+import DateiKnopf from './DateiKnopf';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
 import { fileToBase64 } from '../utils/imageUtils';
@@ -40,7 +42,6 @@ function UniversalImportModal({ onCancel, initialImages = [], initialText = '', 
   const t = useTexte(rezeptimportTexte);
   const tAllgemein = useTexte(allgemeinTexte);
 
-  const fileInputRef = useRef(null);
 
   // Was der Import aus Link und Text macht, dieselbe Regel wie in runUniversalImport
   const eingabe = zerlegeEingabe({ url: normalizeImportedUrl(url), text });
@@ -96,98 +97,100 @@ function UniversalImportModal({ onCancel, initialImages = [], initialText = '', 
   const totalItems = images.length + (eingabe.text ? 1 : 0) + (eingabe.abrufen ? 1 : 0);
 
   return (
-    <div className="modal-overlay">
-      <div className="universal-import-modal">
-        <div className="universal-import-header">
-          <h2>{t('universalTitel')}</h2>
-          <RowIconButton label={t('importSchliessen')} onClick={onCancel}>
-            <CloseThinIcon />
-          </RowIconButton>
-        </div>
-
-        <div className="universal-import-content">
-          {!hasContent ? (
-            <p className="universal-import-instructions">
-              {t('universalLeer')}
-            </p>
-          ) : (
-            <p className="universal-import-instructions">
-              {t('universalBereit', { anzahl: totalItems })}{' '}
-              {t('universalWeitere')}
-            </p>
-          )}
-
-          {/* URL field */}
-          <div className="universal-import-field">
-            <label className="universal-import-label">{t('url')}</label>
-            <input
-              type="url"
-              className="universal-import-url-input"
-              placeholder={t('urlBeispiel')}
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-            />
-          </div>
-
-          {/* Text field */}
-          <div className="universal-import-field">
-            <label className="universal-import-label">{t('text')}</label>
-            <textarea
-              className="universal-import-textarea"
-              placeholder={t('textPlatzhalter')}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              rows={4}
-            />
-          </div>
-
-          {/* Image grid */}
-          <div className="universal-import-field">
-            <label className="universal-import-label">{t('bilderAnzahl', { anzahl: images.length })}</label>
-            <div className="universal-image-grid">
-              {images.map((src, index) => (
-                <BildKachel
-                  key={index}
-                  src={src}
-                  alt={t('bildNummer', { nummer: index + 1 })}
-                  entfernen={t('bildNummerEntfernen', { nummer: index + 1 })}
-                  onEntfernen={() => handleRemoveImage(index)}
-                />
-              ))}
-
-              <label className="universal-add-image" title={t('weitereBilder')}>
-                <span>+</span>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/jpg,image/png,image/webp"
-                  multiple
-                  onChange={handleAddImages}
-                  style={{ display: 'none' }}
-                />
-              </label>
-            </div>
-          </div>
-
-          {hinweis && <p className="universal-import-hinweis">{hinweis}</p>}
-
-          {error && <div className="universal-error">{error}</div>}
-        </div>
-
-        <div className="universal-import-actions">
-          <Button onClick={onCancel}>
-            {tAllgemein('abbrechen')}
-          </Button>
-          <Button
-            variant="primary"
-            onClick={handleQueueImport}
-            disabled={!hasContent}
-          >
-            {t('importStarten')}
-          </Button>
-        </div>
+    <DialogHuelle
+      grundKlasse="modal-overlay"
+      className="universal-import-modal"
+      titel={t('universalTitel')}
+      onSchliessen={onCancel}
+      klickDaneben={false}
+    >
+      <div className="universal-import-header">
+        <h2>{t('universalTitel')}</h2>
+        <RowIconButton label={t('importSchliessen')} onClick={onCancel}>
+          <CloseThinIcon />
+        </RowIconButton>
       </div>
-    </div>
+
+      <div className="universal-import-content">
+        {!hasContent ? (
+          <p className="universal-import-instructions">
+            {t('universalLeer')}
+          </p>
+        ) : (
+          <p className="universal-import-instructions">
+            {t('universalBereit', { anzahl: totalItems })}{' '}
+            {t('universalWeitere')}
+          </p>
+        )}
+
+        {/* URL field */}
+        <div className="universal-import-field">
+          <label className="universal-import-label">{t('url')}</label>
+          <input
+            type="url"
+            className="universal-import-url-input"
+            placeholder={t('urlBeispiel')}
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+          />
+        </div>
+
+        {/* Text field */}
+        <div className="universal-import-field">
+          <label className="universal-import-label">{t('text')}</label>
+          <textarea
+            className="universal-import-textarea"
+            placeholder={t('textPlatzhalter')}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={4}
+          />
+        </div>
+
+        {/* Image grid */}
+        <div className="universal-import-field">
+          <label className="universal-import-label">{t('bilderAnzahl', { anzahl: images.length })}</label>
+          <div className="universal-image-grid">
+            {images.map((src, index) => (
+              <BildKachel
+                key={index}
+                src={src}
+                alt={t('bildNummer', { nummer: index + 1 })}
+                entfernen={t('bildNummerEntfernen', { nummer: index + 1 })}
+                onEntfernen={() => handleRemoveImage(index)}
+              />
+            ))}
+
+            <DateiKnopf
+              className="universal-add-image"
+              label={t('weitereBilder')}
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              multiple
+              onChange={handleAddImages}
+            >
+              <span>+</span>
+            </DateiKnopf>
+          </div>
+        </div>
+
+        {hinweis && <p className="universal-import-hinweis">{hinweis}</p>}
+
+        {error && <div className="universal-error">{error}</div>}
+      </div>
+
+      <div className="universal-import-actions">
+        <Button onClick={onCancel}>
+          {tAllgemein('abbrechen')}
+        </Button>
+        <Button
+          variant="primary"
+          onClick={handleQueueImport}
+          disabled={!hasContent}
+        >
+          {t('importStarten')}
+        </Button>
+      </div>
+    </DialogHuelle>
   );
 }
 

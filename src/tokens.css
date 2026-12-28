@@ -1,5 +1,5 @@
 /* =============================================================
-   Farb-Tokens (semantisch). Light = Standard, Dark = html[data-theme="dark"].
+   Farb-Tokens (semantisch), Maße am Ende. Light = Standard, Dark = html[data-theme="dark"].
    Neue und geänderte Komponenten-CSS nutzen ausschließlich diese Tokens,
    keine Hex-Farben (erzwungen durch src/colorTokenPolicy.test.js).
    Ein Token mit beiden Werten ersetzt den Eintrag in darkMode.css.
@@ -215,8 +215,44 @@
   --color-vorrat-akzent: #a65800;
   --color-vorrat-wahl: #402c1c;
   --color-vorrat-wahl-text: #fff;
-  /* Maße der Knöpfe (Tech-Check A10): Höhe auf dem Handy bis 768 px Breite */
-  --radius-button: 8px;
+  /* Maße (Tech-Check A10): Komponenten-CSS nimmt diese Stufen statt eigener Zahlen (src/massTokenPolicy.test.js).
+     Zwischenwerte im Bestand (0.9rem, 0.85rem, 10px …) rücken beim Anfassen auf die nächste Stufe. */
+  --font-size-xs: 0.75rem;    /* 12 px */
+  --font-size-s: 0.8125rem;   /* 13 px */
+  --font-size-m: 0.875rem;    /* 14 px */
+  --font-size-l: 0.9375rem;   /* 15 px */
+  --font-size-xl: 1rem;       /* 16 px: Fließtext, Eingabefelder (kleiner zoomt iOS beim Antippen heran) */
+  --font-size-2xl: 1.125rem;  /* 18 px */
+  --font-size-3xl: 1.25rem;   /* 20 px */
+  --font-size-4xl: 1.5rem;    /* 24 px */
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-pill: 999px;
+  --radius-button: var(--radius-m);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-dialog: 0 8px 32px rgba(0, 0, 0, 0.3);
+  --shadow-fab: 0 4px 8px rgba(0, 0, 0, 0.3);
+  --shadow-fab-active: 0 8px 18px rgba(0, 0, 0, 0.3);
+  --shadow-button-active: 0 4px 10px rgba(0, 0, 0, 0.15);
+  /* Ebenen der ganzen Seite, von unten nach oben. Innerhalb einer Komponente reichen kleine Zahlen (1, 2, 5 …). */
+  --z-header: 100;
+  --z-dropdown: 1000;    /* Vorschlagslisten, kleine Menüs, gezogene Zeilen */
+  --z-fab: 1101;         /* schwebende runde Knöpfe */
+  --z-scrollbar: 1150;   /* Scrollbalken, Buchstabenleiste */
+  --z-bar: 1200;         /* Bottom-Bar, Meldung mit „Rückgängig“ */
+  --z-ablauf: 1250;      /* Ablauf im Menü */
+  --z-sheet: 1300;       /* Sheets von unten */
+  --z-fullscreen: 1400;  /* Einführungen im Kochatelier */
+  --z-dialog: 2000;
+  --z-confirm: 2100;     /* Rückfragen und Dialoge, die sich über einem Dialog öffnen */
+  --z-ki-eingabe: 2300;  /* Beschreiben für die KI */
+  --z-message: 2450;     /* Hinweise über allem */
+  --z-alarm: 9999;       /* Timer-Alarm, Startbild */
+  /* Höhe der Knöpfe, zweiter Wert: auf dem Handy bis 768 px Breite */
   --height-button: 40px;
   --height-button-touch: 48px;
 }

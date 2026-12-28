@@ -5,7 +5,7 @@
 .mobile-search-overlay {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: var(--z-dialog);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   animation: mso-overlay-fade-in 0.25s ease-out both;
@@ -44,7 +44,7 @@
   /* Cap height so the panel never covers the full screen */
   max-height: 80vh;
   background: #f2f2f7;
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
   overflow: hidden;
   box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.18);
   /* Slide up animation */
@@ -80,7 +80,7 @@
 .mobile-search-no-results {
   text-align: center;
   color: #8e8e93;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   margin-top: 1.5rem;
   padding: 0 1rem;
 }
@@ -118,7 +118,7 @@
   gap: 5px;
   background: var(--color-surface);
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   cursor: pointer;
   padding: 6px;
   text-align: center;
@@ -137,7 +137,7 @@
 .mobile-search-tile-image {
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   overflow: hidden;
   background: #e5e5ea;
   display: flex;
@@ -159,7 +159,7 @@
 }
 
 .mobile-search-tile-title {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: #1c1c1e;
   line-height: 1.3;
@@ -190,7 +190,7 @@
   display: flex;
   align-items: center;
   background: var(--color-surface);
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   padding: 0 8px;
   min-height: 48px;
   gap: 6px;
@@ -211,7 +211,7 @@
   outline: none;
   background: transparent;
   /* 16px prevents iOS auto-zoom on focus */
-  font-size: 16px;
+  font-size: var(--font-size-xl);
   line-height: 1.4;
   color: #1c1c1e;
   caret-color: #007aff;
@@ -358,7 +358,7 @@
   align-items: center;
   gap: 5px;
   padding: 6px 14px;
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   border: 1px solid #E5DED8;
   background: #F5F2EF;
   color: #3E2B1C;

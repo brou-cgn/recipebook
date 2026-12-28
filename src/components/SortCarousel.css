@@ -47,7 +47,7 @@
   background: white;
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
 
   padding: 0.45rem 0.9rem;
   font-size: 0.85rem;

@@ -51,7 +51,7 @@
 
 .ppf-block {
   position: relative;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 
 /* Header blocks follow the title alignment (a per-element override wins as inline style). */

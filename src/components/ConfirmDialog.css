@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 2100;
+  z-index: var(--z-confirm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -11,8 +11,8 @@
 
 .confirm-dialog {
   background: var(--color-surface-card);
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-dialog);
   width: 100%;
   max-width: min(95vw, 400px);
   padding: 1.25rem 1.5rem;

@@ -12,6 +12,7 @@ import SearchIcon from './icons/SearchIcon';
 import ConfirmDialog from './ConfirmDialog';
 import ImportProgressIndicator from './ImportProgressIndicator';
 import RowIconButton from './RowIconButton';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import { createShortcutToken } from '../utils/shortcutToken';
 import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
@@ -529,55 +530,58 @@ const Header = forwardRef(function Header({
     </header>
 
       {faqModalOpen && (
-        <div className="faq-modal-overlay" onClick={() => setFaqModalOpen(false)}>
-          <div className="faq-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="faq-modal-header">
-              <h2 className="faq-modal-title">{tB('kochschule')}</h2>
-              <RowIconButton label={t('schliessen', { name: tB('kochschule') })} onClick={() => setFaqModalOpen(false)}>
-                <CloseThinIcon />
-              </RowIconButton>
-            </div>
-            <div className="faq-modal-body">
-              {visibleFaqs.map((faq) => (
-                faq.level === 0 ? (
-                  <div key={faq.id} className="faq-section-heading">
-                    {renderBoldText(faq.title)}
-                    {faq.description && (
-                      <p className="faq-section-description">{renderBoldText(faq.description)}</p>
-                    )}
-                  </div>
-                ) : (
-                <div key={faq.id} className={`faq-item${faq.level > 1 ? ' faq-item-indented' : ''}`}>
-                  <button
-                    className="faq-question-btn"
-                    onClick={() => setExpandedFaqId(expandedFaqId === faq.id ? null : faq.id)}
-                    aria-expanded={expandedFaqId === faq.id}
-                  >
-                    <span className="faq-question-text">{renderBoldText(faq.title)}</span>
-                    <span className="faq-question-arrow">
-                      {expandedFaqId === faq.id ? '▲' : '▼'}
-                    </span>
-                  </button>
-                  {expandedFaqId === faq.id && (
-                    <div className="faq-answer">
-                      {faq.description && (
-                        <p className="faq-answer-text">{renderBoldText(faq.description)}</p>
-                      )}
-                      {faq.screenshot && (
-                        <img
-                          src={faq.screenshot}
-                          alt={t('screenshot')}
-                          className="faq-answer-screenshot"
-                        />
-                      )}
-                    </div>
+        <DialogHuelle
+          grundKlasse="faq-modal-overlay"
+          className="faq-modal"
+          titel={tB('kochschule')}
+          onSchliessen={() => setFaqModalOpen(false)}
+        >
+          <div className="faq-modal-header">
+            <h2 className="faq-modal-title">{tB('kochschule')}</h2>
+            <RowIconButton label={t('schliessen', { name: tB('kochschule') })} onClick={() => setFaqModalOpen(false)}>
+              <CloseThinIcon />
+            </RowIconButton>
+          </div>
+          <div className="faq-modal-body">
+            {visibleFaqs.map((faq) => (
+              faq.level === 0 ? (
+                <div key={faq.id} className="faq-section-heading">
+                  {renderBoldText(faq.title)}
+                  {faq.description && (
+                    <p className="faq-section-description">{renderBoldText(faq.description)}</p>
                   )}
                 </div>
-                )
-              ))}
-            </div>
+              ) : (
+              <div key={faq.id} className={`faq-item${faq.level > 1 ? ' faq-item-indented' : ''}`}>
+                <button
+                  className="faq-question-btn"
+                  onClick={() => setExpandedFaqId(expandedFaqId === faq.id ? null : faq.id)}
+                  aria-expanded={expandedFaqId === faq.id}
+                >
+                  <span className="faq-question-text">{renderBoldText(faq.title)}</span>
+                  <span className="faq-question-arrow">
+                    {expandedFaqId === faq.id ? '▲' : '▼'}
+                  </span>
+                </button>
+                {expandedFaqId === faq.id && (
+                  <div className="faq-answer">
+                    {faq.description && (
+                      <p className="faq-answer-text">{renderBoldText(faq.description)}</p>
+                    )}
+                    {faq.screenshot && (
+                      <img
+                        src={faq.screenshot}
+                        alt={t('screenshot')}
+                        className="faq-answer-screenshot"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+              )
+            ))}
           </div>
-        </div>
+        </DialogHuelle>
       )}
 
       {schluesselRueckfrage && (

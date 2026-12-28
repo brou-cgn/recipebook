@@ -5,7 +5,7 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: var(--z-header);
   transition: transform 0.3s ease-in-out;
 }
 
@@ -14,7 +14,7 @@
    Bottom-Navigation und Snackbar (1200) würden es sonst überdecken. Solange das
    Menü offen ist, liegt der ganze Header darüber – unter Sheets/Overlays (ab 1300). */
 .header.header--menu-open {
-  z-index: 1250;
+  z-index: calc(var(--z-bar) + 50);
 }
 
 .header-hidden {
@@ -97,7 +97,7 @@
   width: 50px;
   height: 50px;
   object-fit: contain;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 
 .header-title-text {
@@ -122,7 +122,7 @@
   margin: 0;
   padding-right: 0.15em;
   font-family: 'Reenie Beanie', cursive;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   font-weight: 400;
   line-height: 1.15;
   color: var(--color-accent-text);
@@ -137,8 +137,8 @@
   background: rgba(255, 215, 0, 0.9);
   color: #1a1a1a;
   padding: 0.2rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.75rem;
+  border-radius: var(--radius-s);
+  font-size: var(--font-size-xs);
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -207,8 +207,8 @@
 .search-input {
   border: none;
   padding: 0.75rem 1.25rem;
-  font-size: 16px;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
+  font-size: var(--font-size-xl);
   outline: none;
   width: 250px;
   background: transparent;
@@ -245,7 +245,7 @@
 .hamburger-btn {
   background: transparent;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   padding: 0.6rem;
   cursor: pointer;
   display: flex;
@@ -278,10 +278,10 @@
   right: 0;
   background: white;
   border: 1px solid #ddd;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   min-width: 250px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  z-index: 1000;
+  z-index: var(--z-dropdown);
   /* Fallback, falls die gemessene Höhe (Header.js) fehlt: nie höher als der Viewport
      abzüglich Header und Bottom-Navigation. Längere Menüs scrollen im Dropdown. */
   max-height: calc(100vh - 160px - var(--bottom-nav-offset, 0px));
@@ -298,7 +298,7 @@
 
 .menu-section-title {
   padding: 0.5rem 1rem;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   color: #666;
   text-transform: uppercase;
@@ -372,7 +372,7 @@
 .menu-version {
   padding: 0.5rem 1rem;
   text-align: right;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: #999;
   font-weight: 500;
   border-top: 1px solid #e0e0e0;
@@ -426,7 +426,7 @@
   }
 
   .header h1 {
-    font-size: 1.5rem;
+    font-size: var(--font-size-4xl);
   }
 
   /* 19 px, bis etwa 22 Zeichen eine Zeile; längere Slogans werden bis 15 px kleiner
@@ -453,15 +453,15 @@
   .search-input {
     width: 180px;
     padding: 0.6rem 1rem;
-    font-size: 16px;
-    font-size: 1rem;
+    font-size: var(--font-size-xl);
+    font-size: var(--font-size-xl);
   }
 }
 
 /* Sehr schmale Handys (iPhone SE): Slogan fest 15 px, längere brechen in die zweite Zeile um. */
 @media (max-width: 359px) {
   .header .tagline {
-    font-size: 15px;
+    font-size: var(--font-size-l);
   }
 }
 
@@ -470,7 +470,7 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 2000;
+  z-index: var(--z-dialog);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -479,8 +479,8 @@
 
 .faq-modal {
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-dialog);
   max-width: 640px;
   width: 100%;
   max-height: 85vh;
@@ -500,7 +500,7 @@
 
 .faq-modal-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--font-size-3xl);
   font-weight: 700;
   color: var(--color-text-strong);
 }
@@ -538,7 +538,7 @@
 }
 
 .faq-question-text {
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   color: #1a1a1a;
   flex: 1;
@@ -565,7 +565,7 @@
 
 .faq-answer-screenshot {
   max-width: 100%;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   border: 1px solid var(--color-border);
   object-fit: contain;
   display: block;
@@ -600,14 +600,14 @@
   left: 16px;
   right: 16px;
   bottom: 24px;
-  z-index: 2000;
+  z-index: var(--z-dialog);
   display: flex;
   align-items: center;
   gap: 12px;
   max-width: 480px;
   margin: 0 auto;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   background: var(--color-undo-floating-bg);
   color: var(--color-undo-floating-text);
   font-size: 0.9rem;

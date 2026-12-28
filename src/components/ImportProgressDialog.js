@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import './ModalOverlay.css';
 import './ImportProgressDialog.css';
 import './UndoSnackbar.css';
 import DeleteRowButton from './DeleteRowButton';
+import DialogHuelle from './DialogHuelle';
 import RestartIcon from './icons/RestartIcon';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
@@ -79,91 +80,18 @@ function ImportProgressDialog({ jobs, deleteBanners = [], onClose, onDismissJob,
   // Texte des Rezept-Imports; gespeicherte Bezeichnungen und Fehler übersetzt (Mehrsprachigkeit PR 6i)
   const t = useTexte(rezeptimportTexte);
   const tAllgemein = useTexte(allgemeinTexte);
-  // Lock body scroll while this dialog is open (iOS Safari safe)
-  useEffect(() => {
-    const scrollY = window.scrollY;
-    const prevOverflow = document.body.style.overflow;
-    const prevPosition = document.body.style.position;
-    const prevTop = document.body.style.top;
-    const prevWidth = document.body.style.width;
-    document.body.style.overflow = 'hidden';
-    document.body.style.position = 'fixed';
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = '100%';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      document.body.style.position = prevPosition;
-      document.body.style.top = prevTop;
-      document.body.style.width = prevWidth;
-      window.scrollTo(0, scrollY);
-    };
-  }, []);
-
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="import-progress-dialog" onClick={(e) => e.stopPropagation()}>
-        <div className="import-progress-dialog-header">
-          <div className="import-progress-dialog-title">
-            <h2>{t('rezeptImport')}</h2>
-            {jobs.length > 0 && (
-              <span className="import-progress-dialog-count">{t('aktiv', { anzahl: jobs.length })}</span>
-            )}
-          </div>
-          <RowIconButton label={tAllgemein('schliessen')} onClick={onClose}>
-            <CloseThinIcon />
-          </RowIconButton>
-        </div>
-
-        <div className="import-progress-dialog-content">
-          {jobs.length === 0 ? (
-            <p className="import-progress-empty">{t('keinImport')}</p>
-          ) : (
-            <ul className="import-progress-list">
-              {jobs.map((job) => {
-                const label = importTextAnzeige(job.label, t) || t('rezeptImport');
-                return (
-                  <li key={job.id} className={`import-progress-item status-${job.status} delete-row-hover-target`}>
-                    <RowStatusIcon status={job.status} progress={job.progress} />
-                    <div className="import-progress-item-body">
-                      <span className="import-progress-item-label">{label}</span>
-                      {job.status === 'error' && (
-                        <span className="import-progress-item-error-text">{importTextAnzeige(job.error, t)}</span>
-                      )}
-                    </div>
-                    {job.status !== 'error' && (
-                      <span className="import-progress-item-status">{statusLabel(job.status, job.progress, t)}</span>
-                    )}
-                    <div className="import-progress-item-actions">
-                      {job.canRestart && (
-                        <RowIconButton label={t('nameNeuStarten', { name: label })} onClick={() => onRestartJob(job.id)}>
-                          <RestartIcon />
-                        </RowIconButton>
-                      )}
-                      <DeleteRowButton
-                        itemName={label}
-                        onClick={() => (
-                          job.status === 'error' ? onDismissJob(job.id, label) : onCancelJob(job.id, label)
-                        )}
-                      />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <p className="import-progress-hint">
-            {t('fertigeImporte')}
-          </p>
-        </div>
-      </div>
-
-      {deleteBanners.map((banner, index) => (
+    <DialogHuelle
+      grundKlasse="modal-overlay"
+      className="import-progress-dialog"
+      titel={t('rezeptImport')}
+      onSchliessen={onClose}
+      daneben={deleteBanners.map((banner, index) => (
         <div
           key={banner.id}
           className="undo-snackbar"
           role="status"
           style={{ bottom: `${24 + index * 56}px` }}
-          onClick={(e) => e.stopPropagation()}
         >
           <span className="undo-snackbar-message">{banner.message}</span>
           <button type="button" className="undo-snackbar-action" onClick={() => onUndoDelete(banner.id)}>
@@ -171,7 +99,61 @@ function ImportProgressDialog({ jobs, deleteBanners = [], onClose, onDismissJob,
           </button>
         </div>
       ))}
-    </div>
+    >
+      <div className="import-progress-dialog-header">
+        <div className="import-progress-dialog-title">
+          <h2>{t('rezeptImport')}</h2>
+          {jobs.length > 0 && (
+            <span className="import-progress-dialog-count">{t('aktiv', { anzahl: jobs.length })}</span>
+          )}
+        </div>
+        <RowIconButton label={tAllgemein('schliessen')} onClick={onClose}>
+          <CloseThinIcon />
+        </RowIconButton>
+      </div>
+
+      <div className="import-progress-dialog-content">
+        {jobs.length === 0 ? (
+          <p className="import-progress-empty">{t('keinImport')}</p>
+        ) : (
+          <ul className="import-progress-list">
+            {jobs.map((job) => {
+              const label = importTextAnzeige(job.label, t) || t('rezeptImport');
+              return (
+                <li key={job.id} className={`import-progress-item status-${job.status} delete-row-hover-target`}>
+                  <RowStatusIcon status={job.status} progress={job.progress} />
+                  <div className="import-progress-item-body">
+                    <span className="import-progress-item-label">{label}</span>
+                    {job.status === 'error' && (
+                      <span className="import-progress-item-error-text">{importTextAnzeige(job.error, t)}</span>
+                    )}
+                  </div>
+                  {job.status !== 'error' && (
+                    <span className="import-progress-item-status">{statusLabel(job.status, job.progress, t)}</span>
+                  )}
+                  <div className="import-progress-item-actions">
+                    {job.canRestart && (
+                      <RowIconButton label={t('nameNeuStarten', { name: label })} onClick={() => onRestartJob(job.id)}>
+                        <RestartIcon />
+                      </RowIconButton>
+                    )}
+                    <DeleteRowButton
+                      itemName={label}
+                      onClick={() => (
+                        job.status === 'error' ? onDismissJob(job.id, label) : onCancelJob(job.id, label)
+                      )}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="import-progress-hint">
+          {t('fertigeImporte')}
+        </p>
+      </div>
+    </DialogHuelle>
   );
 }
 

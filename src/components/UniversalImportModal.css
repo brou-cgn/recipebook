@@ -2,7 +2,7 @@
 
 .universal-import-modal {
   background: white;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   width: 100%;
   max-width: 700px;
   max-height: 90vh;
@@ -21,7 +21,7 @@
 
 .universal-import-header h2 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   /* Token statt #333: im Dunkelmodus war der Titel sonst kaum sichtbar (wie P15) */
   color: var(--color-text-strong);
 }
@@ -56,7 +56,7 @@
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--color-border-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   font-size: 0.95rem;
   box-sizing: border-box;
   transition: border-color 0.2s;
@@ -71,7 +71,7 @@
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--color-border-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   font-size: 0.95rem;
   box-sizing: border-box;
   resize: vertical;
@@ -93,8 +93,11 @@
 
 .universal-add-image {
   aspect-ratio: 1;
+  width: 100%;
+  padding: 0;
+  font-family: inherit;
   border: 2px dashed var(--color-ok);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -129,7 +132,7 @@
   padding: 12px;
   background-color: #ffebee;
   border: 1px solid #ef5350;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   color: #c62828;
   font-size: 0.9rem;
 }

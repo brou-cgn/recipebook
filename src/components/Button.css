@@ -15,7 +15,7 @@
   border: 1.5px solid transparent;
   border-radius: var(--radius-button);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--font-size-l);
   font-weight: 600;
   line-height: 1.2;
   /* Text bleibt einzeilig, solange Platz ist; in zu schmalen Reihen bricht er um, statt die Seite

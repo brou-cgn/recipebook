@@ -5,7 +5,7 @@ import TemplateFormatEditor from './TemplateFormatEditor';
 import Button from '../Button';
 import ConfirmDialog from '../ConfirmDialog';
 import ChevronRightIcon from '../icons/ChevronRightIcon';
-import useModalScrollLock from '../../hooks/useModalScrollLock';
+import useDialog from '../../hooks/useDialog';
 import { isConvertedFreeFormat, selectPrintFormat, validatePrintFormats } from '../../utils/print/printFormats';
 import { describeFormatRules, formatRuleScope, nextFreeLimit } from '../../utils/print/printFormatRules';
 import { getRecipeImages } from '../../utils/print/printRecipe';
@@ -47,7 +47,6 @@ export default function PrintFormatScreen({
   const [askDiscard, setAskDiscard] = useState(false);
   const draftRef = useRef(draft);
   draftRef.current = draft;
-  const screenRef = useRef(null);
   const scrollRef = useRef(null);
   const nameRef = useRef(null);
   const titleId = useId();
@@ -55,27 +54,25 @@ export default function PrintFormatScreen({
   const ruleId = useId();
   const recipeId = useId();
 
-  useModalScrollLock();
-
-  // Beim Öffnen in den Editor springen, beim Schließen zurück zu dem Knopf, der ihn geöffnet hat
-  // (ein neues Format beginnt im Namensfeld; sonst bekommt das Fenster den Fokus, damit am Handy
-  // nicht gleich die Tastatur aufgeht). Solange das Fenster offen ist, ist die App dahinter für
-  // Tastatur und Screenreader abgeschaltet (inert): Der Editor liegt als Portal neben #root.
+  // Solange das Fenster offen ist, ist die App dahinter für Tastatur und Screenreader abgeschaltet
+  // (inert): Der Editor liegt als Portal neben #root. Steht vor useDialog, damit die App beim
+  // Schließen schon wieder da ist, wenn der Fokus zurück zu dem Knopf geht, der ihn geöffnet hat.
   useEffect(() => {
-    const opener = document.activeElement;
     const app = document.getElementById('root');
-    const wasInert = app ? app.hasAttribute('inert') : true;
-    if (!wasInert) app.setAttribute('inert', '');
-    if (isNew) {
-      nameRef.current?.focus();
-      nameRef.current?.select();
-    } else {
-      screenRef.current?.focus();
-    }
-    return () => {
-      if (!wasInert) app.removeAttribute('inert');
-      if (opener && typeof opener.focus === 'function') opener.focus();
-    };
+    if (!app || app.hasAttribute('inert')) return undefined;
+    app.setAttribute('inert', '');
+    return () => app.removeAttribute('inert');
+  }, []);
+
+  // Kein Schließen mit Escape: Hier liegen ungespeicherte Änderungen
+  const screenRef = useDialog();
+
+  // Ein neues Format beginnt im Namensfeld; sonst bekommt das Fenster den Fokus, damit am Handy
+  // nicht gleich die Tastatur aufgeht
+  useEffect(() => {
+    if (!isNew) return;
+    nameRef.current?.focus();
+    nameRef.current?.select();
   }, [isNew]);
 
   const others = useMemo(() => formats.filter((f) => f.id !== format.id), [formats, format.id]);

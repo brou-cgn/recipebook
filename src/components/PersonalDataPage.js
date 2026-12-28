@@ -9,9 +9,15 @@ import { previewAlarmSound } from '../utils/alarmAudioUtils';
 import { requestNotificationPermission, getMessagingServiceWorkerVersion } from '../utils/pushNotifications';
 import { readPushLog, clearPushLog } from '../utils/pushTapHandoff';
 import { createShortcutToken, revokeShortcutToken } from '../utils/shortcutToken';
+import { speichereProfilfoto, loescheProfilfoto } from '../utils/profilfotoFirestore';
+import { erstelleProfilfoto } from '../utils/profilfotoBild';
+import { BILD_TYPEN } from '../utils/imageUtils';
+import { zeigeHinweis } from '../utils/hinweis';
+import Profilfoto from './Profilfoto';
 import DeleteRowButton from './DeleteRowButton';
 import UndoSnackbar from './UndoSnackbar';
 import useUndoableDelete from '../hooks/useUndoableDelete';
+import useProfilfoto from '../hooks/useProfilfoto';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { SPRACHEN, STANDARD_SPRACHE, istSprache } from '../i18n/sprachen';
 import { formatiereDatum } from '../i18n/format';
@@ -34,6 +40,9 @@ const THEME_MODES = [
 // Zweites Argument für onProfileUpdated: Eine Einstellung wurde gespeichert, die Seite bleibt
 // offen. Ohne dieses Argument (Speichern des Formulars) schließt „Chefkoch & mehr“ die Seite.
 const SEITE_BLEIBT_OFFEN = { schliessen: false };
+
+// Kennung des Profilfotos beim Entfernen mit Rückgängig
+const FOTO_SCHLUESSEL = 'profilfoto';
 
 /**
  * Profilseite „Chefkoch“: persönliche Daten und Einstellungen. Aufbau nach Variante B des
@@ -107,8 +116,18 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
   const [tokenCopied, setTokenCopied] = useState(false);
   const [creatingToken, setCreatingToken] = useState(false);
   const [tokenFehler, setTokenFehler] = useState(null);
-  const { banners: tokenBanners, scheduleDelete: scheduleTokenRevoke, undoDelete: undoTokenRevoke } = useUndoableDelete();
+  // Entfernen mit Rückgängig: Kurzbefehl-Schlüssel und Profilfoto
+  const { banners, scheduleDelete, undoDelete } = useUndoableDelete();
+  const letztesBanner = banners[banners.length - 1];
   const tokenActive = tokenEnabled && !tokenRevokedLocally;
+
+  // Profilfoto: wirkt sofort, unabhängig vom Formular darunter. Gäste haben kein Profil, also auch kein Foto.
+  const fotoId = `${idBasis}-foto`;
+  const darfFoto = Boolean(currentUser?.id) && !currentUser.isGuest;
+  const gespeichertesFoto = useProfilfoto(darfFoto ? currentUser.id : undefined);
+  const [fotoEntfernt, setFotoEntfernt] = useState(false);
+  const [fotoLaedt, setFotoLaedt] = useState(false);
+  const foto = fotoEntfernt ? null : gespeichertesFoto;
 
   useEffect(() => {
     if (typeof Notification === 'undefined') {
@@ -353,7 +372,7 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
   const handleRevokeToken = () => {
     setTokenRevokedLocally(true);
     setNewToken('');
-    scheduleTokenRevoke({
+    scheduleDelete({
       key: 'shortcutToken',
       message: tKey('name'),
       onConfirm: async () => {
@@ -373,14 +392,58 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
     });
   };
 
+  const handleFotoWaehlen = async (e) => {
+    const datei = e.target.files?.[0];
+    e.target.value = ''; // sonst meldet dieselbe Datei nach dem Entfernen keine Änderung
+    if (!datei) return;
+    setFotoLaedt(true);
+    let bild;
+    try {
+      bild = await erstelleProfilfoto(datei);
+    } catch (err) {
+      zeigeHinweis(ergebnisText(err, tA));
+      return;
+    } finally {
+      setFotoLaedt(false);
+    }
+    // Läuft noch das Entfernen des alten, würde es gleich auch das neue Foto löschen
+    const offen = banners.find((banner) => banner.key === FOTO_SCHLUESSEL);
+    if (offen) undoDelete(offen.id);
+    setFotoEntfernt(false);
+    try {
+      await speichereProfilfoto(currentUser.id, bild);
+    } catch (err) {
+      console.warn('Fehler beim Speichern des Profilfotos:', err);
+      zeigeHinweis(tA('bildHochladenFehlgeschlagen'));
+    }
+  };
+
+  const handleFotoEntfernen = () => {
+    setFotoEntfernt(true);
+    scheduleDelete({
+      key: FOTO_SCHLUESSEL,
+      message: t('profilfoto'),
+      onConfirm: async () => {
+        try {
+          await loescheProfilfoto(currentUser.id);
+        } catch (err) {
+          console.warn('Fehler beim Entfernen des Profilfotos:', err);
+          zeigeHinweis(t('aenderungNichtGespeichert'));
+        } finally {
+          setFotoEntfernt(false);
+        }
+      },
+      onUndo: () => setFotoEntfernt(false),
+    });
+  };
+
   const anzeigeName = [currentUser?.vorname, currentUser?.nachname]
     .map((teil) => (teil || '').trim())
     .filter(Boolean)
     .join(' ');
-  const initialen = [currentUser?.vorname, currentUser?.nachname]
-    .map((teil) => (teil || '').trim().charAt(0))
-    .join('')
-    .toUpperCase();
+  const avatar = (
+    <Profilfoto bild={foto} name={[currentUser?.vorname, currentUser?.nachname]} className="personal-data-avatar" />
+  );
   const themaOptionen = THEME_MODES.map((mode) => ({ wert: mode.key, label: t(mode.textKey) }));
   const spracheOptionen = SPRACHEN.map((eintrag) => ({ wert: eintrag.id, label: eintrag.name, lang: eintrag.id }));
   const alarmOptionen = ALARM_SOUNDS.map((sound) => ({ wert: sound.key, label: alarmName(sound.key) }));
@@ -438,7 +501,27 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
           </button>
         )}
         <div className="personal-data-kopf-person">
-          {initialen && <span className="personal-data-avatar" aria-hidden="true">{initialen}</span>}
+          {darfFoto ? (
+            <div className="personal-data-foto">
+              <input
+                id={fotoId}
+                type="file"
+                className="personal-data-foto-datei"
+                accept={BILD_TYPEN.join(',')}
+                onChange={handleFotoWaehlen}
+                disabled={fotoLaedt}
+                aria-describedby={foto ? undefined : `${fotoId}-hinweis`}
+              />
+              <label htmlFor={fotoId}>{avatar}</label>
+              <div className="personal-data-foto-zeile">
+                <label htmlFor={fotoId} className="personal-data-foto-text">
+                  {fotoLaedt ? tA('laden') : foto ? t('fotoAendern') : t('fotoHinzufuegen')}
+                </label>
+                {foto && !fotoLaedt && <DeleteRowButton itemName={t('profilfoto')} onClick={handleFotoEntfernen} />}
+              </div>
+              {!foto && <p id={`${fotoId}-hinweis`} className="personal-data-foto-hinweis">{t('fotoHinweis')}</p>}
+            </div>
+          ) : avatar}
           <h2>{tB('chefkoch')}</h2>
           {anzeigeName && <p className="personal-data-kopf-name">{anzeigeName}</p>}
         </div>
@@ -780,9 +863,7 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
         </div>
       </section>
       </div>
-      {tokenBanners.length > 0 && (
-        <UndoSnackbar itemName={tKey('name')} onUndo={() => undoTokenRevoke(tokenBanners[0].id)} />
-      )}
+      <UndoSnackbar itemName={letztesBanner?.message} onUndo={() => undoDelete(letztesBanner.id)} />
     </div>
   );
 }

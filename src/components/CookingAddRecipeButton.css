@@ -19,7 +19,7 @@
   border: 1px solid var(--color-border);
   font-size: 1.1rem;
   cursor: pointer;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
   -webkit-tap-highlight-color: transparent;
   -webkit-appearance: none;
   appearance: none;
@@ -49,7 +49,7 @@
 
 .cooking-mode-add-recipe.pressed {
   transform: scale(1.15);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab-active);
 }
 
 .cooking-mode-add-recipe:focus-visible {

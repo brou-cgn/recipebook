@@ -49,7 +49,7 @@
   margin: 0;
   padding: 0 2px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   font: inherit;
   cursor: pointer;
@@ -69,7 +69,7 @@
   box-sizing: border-box;
   padding: 0 6px 0 9px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   transition: background-color 0.2s ease;
 }
@@ -92,7 +92,7 @@
 }
 
 .sprachwahl-chip .sprachwahl-chip__kuerzel {
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1;
@@ -122,7 +122,7 @@
   margin: 0;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: transparent;
   color: var(--color-text-strong);
   font: inherit;
@@ -169,7 +169,7 @@
 }
 
 .sprachwahl-zeile .sprachwahl-zeile__name {
-  font-size: 15px;
+  font-size: var(--font-size-l);
   font-weight: 500;
   color: inherit;
 }
@@ -179,7 +179,7 @@
 }
 
 .sprachwahl-zeile .sprachwahl-zeile__zweit {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
@@ -194,7 +194,7 @@
 .sprachwahl-sheet .sprachwahl-hinweis {
   margin: 0;
   padding: 8px 10px 6px;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   line-height: 1.4;
   color: var(--color-text-muted);
 }
@@ -204,7 +204,7 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 1000;
+  z-index: var(--z-dropdown);
   width: 300px;
   box-sizing: border-box;
   padding: 8px;
@@ -216,7 +216,7 @@
 
 .sprachwahl-popover .sprachwahl-popover__titel {
   padding: 8px 10px 6px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -229,7 +229,7 @@
 .sprachwahl-sheet-root {
   position: fixed;
   inset: 0;
-  z-index: 1300;
+  z-index: var(--z-sheet);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -255,7 +255,7 @@
   max-width: 560px;
   margin: 0 auto;
   padding: 8px 16px calc(24px + env(safe-area-inset-bottom, 0px));
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--color-surface-card);
   color: var(--color-text);
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.3);
@@ -319,7 +319,7 @@
 
 .sprachwahl-sheet .sprachwahl-sheet__titel {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-2xl);
   font-weight: 700;
   color: var(--color-text-strong);
 }
@@ -354,7 +354,7 @@
   gap: 14px;
   min-height: 60px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
 }
 
 .sprachwahl-sheet .sprachwahl-zeile__flagge {
@@ -363,11 +363,11 @@
 }
 
 .sprachwahl-sheet .sprachwahl-zeile .sprachwahl-zeile__name {
-  font-size: 16px;
+  font-size: var(--font-size-xl);
 }
 
 .sprachwahl-sheet .sprachwahl-zeile .sprachwahl-zeile__zweit {
-  font-size: 13px;
+  font-size: var(--font-size-s);
 }
 
 .sprachwahl-sheet .sprachwahl-zeile__haken {
@@ -393,7 +393,7 @@
   }
 
   .sprachwahl-chip .sprachwahl-chip__kuerzel {
-    font-size: 14px;
+    font-size: var(--font-size-m);
   }
 
   .sprachwahl-chip__pfeil {

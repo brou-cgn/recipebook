@@ -74,7 +74,7 @@
 /* Weiße Karte für Inhalte */
 .unterseite-karte {
   padding: 1rem 1.1rem;
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   background: var(--color-surface-card);
 }
 

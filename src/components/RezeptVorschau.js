@@ -3,7 +3,7 @@ import './RezeptVorschau.css';
 import { useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import rezeptvorschauTexte from '../i18n/texte/rezeptvorschau';
 import useRezeptInhalt from '../hooks/useRezeptInhalt';
-import useModalScrollLock from '../hooks/useModalScrollLock';
+import useDialog from '../hooks/useDialog';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import { rezeptHauptbildUrl } from '../utils/rezeptBilder';
@@ -81,14 +81,13 @@ function RezeptVorschau({ rezept, hinweis = null, ursprung = null, aktionen = []
   const t = useTexte(rezeptvorschauTexte);
   const zeigeTitel = useRezeptTitel();
   const inhalt = useRezeptInhalt(rezept);
-  const dialogRef = useRef(null);
   const ersteAktionRef = useRef(null);
   const [transformOrigin, setTransformOrigin] = useState(undefined);
   // Fokusring der Aktionen erst nach einer Taste: Geöffnet wird per langem Druck oder Rechtsklick,
   // da zeigt das Kontextmenü des Systems keinen Ring (siehe RezeptVorschau.css)
   const [tastatur, setTastatur] = useState(false);
   const [schliesst, schliessen] = useFadeOutClose(onSchliessen);
-  useModalScrollLock(true);
+  const dialogRef = useDialog({ beiEscape: schliessen });
 
   const titel = zeigeTitel(rezept);
   const kategorieBilder = useKategorieBilder(rezept);
@@ -109,26 +108,10 @@ function RezeptVorschau({ rezept, hinweis = null, ursprung = null, aktionen = []
     if (Number.isFinite(x) && Number.isFinite(y)) setTransformOrigin(`${Math.round(x)}px ${Math.round(y)}px`);
   }, [ursprung]);
 
+  // Der Fokus liegt schon im Dialog (useDialog), damit ist auch die Tastatur des Handys eingeklappt, die ihn sonst verdeckt
   useEffect(() => {
-    // Tastatur des Handys einklappen (sie verdeckt sonst die Vorschau) und den Fokus in den Dialog holen
-    const aktiv = document.activeElement;
-    if (aktiv && aktiv !== document.body && typeof aktiv.blur === 'function') aktiv.blur();
     if (ersteAktionRef.current) ersteAktionRef.current.focus({ preventScroll: true });
-    else if (dialogRef.current) dialogRef.current.focus({ preventScroll: true });
   }, []);
-
-  useEffect(() => {
-    const beiTaste = (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        schliessen();
-        return;
-      }
-      setTastatur(true);
-    };
-    document.addEventListener('keydown', beiTaste);
-    return () => document.removeEventListener('keydown', beiTaste);
-  }, [schliessen]);
 
   if (!rezept) return null;
 
@@ -147,6 +130,7 @@ function RezeptVorschau({ rezept, hinweis = null, ursprung = null, aktionen = []
         tabIndex={-1}
         style={transformOrigin ? { transformOrigin } : undefined}
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => { if (e.key !== 'Escape') setTastatur(true); }}
       >
         <div className="rezept-vorschau-karte">
           {bild && (

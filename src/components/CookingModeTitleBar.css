@@ -70,13 +70,13 @@
 }
 
 .cooking-mode-titlebar--tablet .cooking-mode-titlebar-title {
-  font-size: 24px;
+  font-size: var(--font-size-4xl);
   font-weight: 800;
   line-height: 1.2;
 }
 
 .cooking-mode-titlebar .cooking-mode-titlebar-step {
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 600;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
@@ -128,7 +128,7 @@
   box-sizing: border-box;
   padding: 0 9px 0 7px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent-tint);
   color: var(--color-brand);
   font: inherit;
@@ -166,20 +166,20 @@
 
 .cooking-mode-timer-chip .cooking-mode-timer-chip-step {
   color: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 700;
 }
 
 .cooking-mode-timer-chip .cooking-mode-timer-chip-time {
   color: inherit;
-  font-size: 18px;
+  font-size: var(--font-size-2xl);
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .cooking-mode-titlebar--tablet .cooking-mode-timer-chip .cooking-mode-timer-chip-step {
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .cooking-mode-titlebar--tablet .cooking-mode-timer-chip .cooking-mode-timer-chip-time {
@@ -187,7 +187,7 @@
 }
 
 .cooking-mode-timer-chips .cooking-mode-timer-chips-more {
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 700;
   color: var(--color-text-muted);
 }

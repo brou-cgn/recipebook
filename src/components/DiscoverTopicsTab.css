@@ -12,16 +12,16 @@
   align-items: center;
   padding: 0.7rem 0.9rem;
 }
-.dtt-head { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary, #6b665c); background: rgba(0, 0, 0, 0.03); }
+.dtt-head { font-size: var(--font-size-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary, #6b665c); background: rgba(0, 0, 0, 0.03); }
 .dtt-row { position: relative; overflow: hidden; border-top: 1px solid var(--border-color, #e4dfd3); }
 .dtt-row-content { position: relative; z-index: 1; background: var(--color-surface-card); cursor: pointer; transition: transform 0.15s ease; }
 .dtt-row.dtt-swipe-active .swipe-delete-background { opacity: 1; pointer-events: auto; }
 .dtt-inactive .dtt-cell { opacity: 0.55; }
-.dtt-badge { margin-left: 0.5rem; font-size: 0.7rem; font-style: normal; padding: 1px 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.08); }
+.dtt-badge { margin-left: 0.5rem; font-size: 0.7rem; font-style: normal; padding: 1px 6px; border-radius: var(--radius-pill); background: rgba(0, 0, 0, 0.08); }
 .dtt-empty { padding: 1rem; margin: 0; color: var(--text-secondary, #6b665c); }
 .dtt-cell { overflow-wrap: anywhere; }
 /* Vorschau des Kachelbilds (Spalte „Foto“); 3:2 wie das hochgeladene Bild (1200 × 800) */
-.dtt-thumb { display: inline-block; vertical-align: middle; width: 48px; height: 32px; object-fit: cover; border-radius: 4px; border: 1px solid var(--color-border); }
+.dtt-thumb { display: inline-block; vertical-align: middle; width: 48px; height: 32px; object-fit: cover; border-radius: var(--radius-s); border: 1px solid var(--color-border); }
 
 /* ---- editor ---- */
 .dtt-editor { margin: 1rem 0; padding: 1rem; border: 1px solid var(--border-color, #e4dfd3); border-radius: 10px; display: grid; gap: 0.9rem; }
@@ -31,15 +31,15 @@
 .dtt-editor input[type="text"],
 .dtt-editor input[type="search"],
 .dtt-editor input[type="number"],
-.dtt-editor select { padding: 0.5rem 0.6rem; border: 1px solid var(--border-color, #d8d3c8); border-radius: 8px; font: inherit; background: transparent; color: inherit; }
+.dtt-editor select { padding: 0.5rem 0.6rem; border: 1px solid var(--border-color, #d8d3c8); border-radius: var(--radius-m); font: inherit; background: transparent; color: inherit; }
 .dtt-check { display: flex; align-items: center; gap: 0.5rem; }
 .dtt-period { display: flex; flex-wrap: wrap; gap: 1rem; }
 .dtt-monthday { display: flex; align-items: center; gap: 0.4rem; }
 .dtt-monthday input { width: 4rem; }
 .dtt-chips,
 .dtt-matches { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.dtt-chip { display: flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.3rem 0.2rem 0.7rem; border-radius: 999px; background: rgba(0, 0, 0, 0.06); font-size: 0.85rem; }
-.dtt-matches { flex-direction: column; gap: 0; border: 1px solid var(--border-color, #e4dfd3); border-radius: 8px; }
+.dtt-chip { display: flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.3rem 0.2rem 0.7rem; border-radius: var(--radius-pill); background: rgba(0, 0, 0, 0.06); font-size: 0.85rem; }
+.dtt-matches { flex-direction: column; gap: 0; border: 1px solid var(--border-color, #e4dfd3); border-radius: var(--radius-m); }
 .dtt-matches button { width: 100%; text-align: left; padding: 0.5rem 0.7rem; border: none; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .dtt-matches button:hover,
 .dtt-matches button:focus-visible { background: rgba(0, 0, 0, 0.05); }
@@ -49,18 +49,18 @@
 @media (max-width: 720px) {
   .dtt-head { display: none; }
   .dtt-row-content { grid-template-columns: 1fr; gap: 0.2rem; }
-  .dtt-cell::before { content: attr(data-label) ': '; font-size: 0.75rem; color: var(--text-secondary, #6b665c); }
+  .dtt-cell::before { content: attr(data-label) ': '; font-size: var(--font-size-xs); color: var(--text-secondary, #6b665c); }
   .dtt-cell-rubrik { font-weight: 600; }
   .dtt-row-content .dtt-delete { display: none; }
 }
 
 /* ---- Rezepte-Regel ---- */
-.dtt-rule { border: 1px solid var(--border-color, #e4dfd3); border-radius: 8px; padding: 0.75rem; margin: 0; }
+.dtt-rule { border: 1px solid var(--border-color, #e4dfd3); border-radius: var(--radius-m); padding: 0.75rem; margin: 0; }
 .dtt-rule legend { padding: 0 0.3rem; }
 .dtt-rule-filter,
 .dtt-rule-range { display: grid; gap: 0.3rem; }
 .dtt-rule-pair { display: grid; grid-template-columns: 7rem 1fr; gap: 0.3rem 0.75rem; align-items: start; }
-.dtt-rule-tag { font-size: 0.75rem; color: var(--text-secondary, #6b665c); padding-top: 0.5rem; }
+.dtt-rule-tag { font-size: var(--font-size-xs); color: var(--text-secondary, #6b665c); padding-top: 0.5rem; }
 .dtt-rule-values { display: grid; gap: 0.35rem; }
 .dtt-rule-range label { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .dtt-rule-range input { width: 5rem; }
@@ -72,8 +72,8 @@
 .dtt-rule-group > summary::before { content: ''; flex: none; width: 0.4rem; height: 0.4rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-0.1rem) rotate(-45deg); transition: transform 0.15s ease; }
 .dtt-rule-group[open] > summary::before { transform: translateY(-0.2rem) rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { .dtt-rule-group > summary::before { transition: none; } }
-.dtt-rule-group > summary:focus-visible { outline: 2px solid var(--color-border-strong); outline-offset: 2px; border-radius: 4px; }
-.dtt-rule-group .dtt-rule-group-count { font-weight: 400; font-size: 0.75rem; color: var(--color-text-muted); }
+.dtt-rule-group > summary:focus-visible { outline: 2px solid var(--color-border-strong); outline-offset: 2px; border-radius: var(--radius-s); }
+.dtt-rule-group .dtt-rule-group-count { font-weight: 400; font-size: var(--font-size-xs); color: var(--color-text-muted); }
 .dtt-rule-group-body { display: grid; gap: 0.8rem; padding-top: 0.6rem; }
 @media (max-width: 720px) {
   .dtt-rule-pair { grid-template-columns: 1fr; }
@@ -84,4 +84,4 @@
 .dtt-match-sub { font-style: normal; font-size: 0.8rem; color: var(--text-secondary, #6b665c); }
 
 .dtt-image-preview { display: flex; align-items: center; gap: 0.5rem; }
-.dtt-image-preview img { width: 160px; height: 100px; object-fit: cover; border-radius: 8px; }
+.dtt-image-preview img { width: 160px; height: 100px; object-fit: cover; border-radius: var(--radius-m); }

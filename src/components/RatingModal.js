@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import './RatingModal.css';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
 import DeleteRowButton from './DeleteRowButton';
@@ -11,7 +12,6 @@ import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import { rateRecipe, getUserRatingData, subscribeToRatingSummary, getAllRatings, deleteRating } from '../utils/recipeRatings';
 import { isBase64Image } from '../utils/imageUtils';
-import useModalScrollLock from '../hooks/useModalScrollLock';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereDatum, formatiereZahl } from '../i18n/format';
 import bewertungTexte from '../i18n/texte/bewertung';
@@ -82,8 +82,6 @@ function RatingModal({ recipeId, currentUser, canDeleteRatings = false, onClose 
   const t = useTexte(bewertungTexte);
   const tAllgemein = useTexte(allgemeinTexte);
   const { sprache } = useSprache();
-  // Wie die Einkaufsliste: Seite dahinter gesperrt
-  useModalScrollLock();
   // Löschen wirkt sofort in der Ansicht, die Mutation erst nach dem Rückgängig-Fenster (CLAUDE.md)
   const { banners: deleteBanners, pendingKeys: pendingDeleteKeys, scheduleDelete, undoDelete } = useUndoableDelete();
   const [avg, setAvg] = useState(0);
@@ -183,110 +181,112 @@ function RatingModal({ recipeId, currentUser, canDeleteRatings = false, onClose 
   };
 
   return (
-    <div className="rating-modal-overlay" onClick={handleClose}>
-      <div className="rating-modal" role="dialog" aria-modal="true" aria-label={t('rezeptBewerten')} onClick={(e) => e.stopPropagation()}>
-        <div className="rating-modal-header">
-          <h2 className="rating-modal-title">{t('rezeptBewerten')}</h2>
-          <RowIconButton label={tAllgemein('schliessen')} onClick={handleClose}>
-            <CloseThinIcon />
-          </RowIconButton>
-        </div>
-        <div className="rating-modal-body">
-          {count > 0 && (
-            <p className="rating-modal-avg">
-              {t('durchschnitt', {
-                schnitt: formatiereZahl(avg, sprache, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
-                anzahl: count,
-              })}
-            </p>
-          )}
-          <div className="rating-modal-hearts" role="group" aria-label={t('bewertungAuswaehlen')}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                className={`rating-heart-btn ${activeRating >= n ? 'filled' : 'empty'}`}
-                onClick={() => setSelectedRating(n)}
-                onMouseEnter={() => setHoveredRating(n)}
-                onMouseLeave={() => setHoveredRating(null)}
-                aria-label={t('vonFuenf', { anzahl: n })}
-                aria-pressed={selectedRating === n}
-              >
-                {renderHeartIcon(activeRating >= n)}
-              </button>
-            ))}
-          </div>
-          {isGuest && (
-            <input
-              className="rating-name-input"
-              type="text"
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              placeholder={t('deinName')}
-              maxLength={50}
-              required
-            />
-          )}
-          <textarea
-            className="rating-comment-input"
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder={t('kommentar')}
-            rows={3}
-          />
-          {allRatings.length > 0 && (
-            <div className="rating-reviews-list">
-              <h3 className="rating-reviews-title">{t('alleBewertungen')}</h3>
-              {allRatings.filter((r) => !pendingDeleteKeys.has(`rating-${r.id}`)).map((r) => {
-                const bewertungName = t('bewertungVon', { name: r.raterName || t('anonym') });
-                return (
-                  <RatingReview
-                    key={r.id}
-                    canDelete={canDeleteRatings}
-                    itemName={bewertungName}
-                    swipeLabel={t('bewertungLoeschen')}
-                    onDelete={() => handleDeleteRating(r, bewertungName)}
-                    header={(
-                      <>
-                        <span className="rating-review-name">{r.raterName || t('anonym')}</span>
-                        <span className="rating-review-date">{formatDate(r.updatedAt || r.createdAt)}</span>
-                      </>
-                    )}
-                  >
-                    <div className="rating-review-hearts" aria-label={t('vonFuenf', { anzahl: r.rating })}>
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <span key={n} className={`rating-review-heart ${r.rating >= n ? 'filled' : 'empty'}`}>
-                          {renderHeartIcon(r.rating >= n)}
-                        </span>
-                      ))}
-                    </div>
-                    {r.comment && <p className="rating-review-comment">{r.comment}</p>}
-                  </RatingReview>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        <div className="rating-modal-footer">
-          <Button variant="secondary" onClick={handleClose}>{tAllgemein('abbrechen')}</Button>
-          <Button
-            variant="primary"
-            onClick={handleSave}
-            disabled={!selectedRating || isSubmitting || saved || (isGuest && !guestName.trim())}
-          >
-            {saved ? tAllgemein('gespeichert') : isSubmitting ? tAllgemein('speichernKurz') : tAllgemein('speichern')}
-          </Button>
-        </div>
-      </div>
-      {/* Im Overlay, damit sie über dem Dialog liegt; ein Klick darauf schließt den Dialog nicht */}
-      {deleteBanners.length > 0 && (
-        <div className="rating-undo" onClick={(e) => e.stopPropagation()}>
+    <DialogHuelle
+      grundKlasse="rating-modal-overlay"
+      className="rating-modal"
+      titel={t('rezeptBewerten')}
+      onSchliessen={handleClose}
+      daneben={deleteBanners.length > 0 && (
+        <div className="rating-undo">
           <UndoSnackbar
             itemName={deleteBanners[deleteBanners.length - 1].message}
             onUndo={() => undoDelete(deleteBanners[deleteBanners.length - 1].id)}
           />
         </div>
       )}
-    </div>
+    >
+      <div className="rating-modal-header">
+        <h2 className="rating-modal-title">{t('rezeptBewerten')}</h2>
+        <RowIconButton label={tAllgemein('schliessen')} onClick={handleClose}>
+          <CloseThinIcon />
+        </RowIconButton>
+      </div>
+      <div className="rating-modal-body">
+        {count > 0 && (
+          <p className="rating-modal-avg">
+            {t('durchschnitt', {
+              schnitt: formatiereZahl(avg, sprache, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+              anzahl: count,
+            })}
+          </p>
+        )}
+        <div className="rating-modal-hearts" role="group" aria-label={t('bewertungAuswaehlen')}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              className={`rating-heart-btn ${activeRating >= n ? 'filled' : 'empty'}`}
+              onClick={() => setSelectedRating(n)}
+              onMouseEnter={() => setHoveredRating(n)}
+              onMouseLeave={() => setHoveredRating(null)}
+              aria-label={t('vonFuenf', { anzahl: n })}
+              aria-pressed={selectedRating === n}
+            >
+              {renderHeartIcon(activeRating >= n)}
+            </button>
+          ))}
+        </div>
+        {isGuest && (
+          <input
+            className="rating-name-input"
+            type="text"
+            value={guestName}
+            onChange={(e) => setGuestName(e.target.value)}
+            placeholder={t('deinName')}
+            maxLength={50}
+            required
+          />
+        )}
+        <textarea
+          className="rating-comment-input"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          placeholder={t('kommentar')}
+          rows={3}
+        />
+        {allRatings.length > 0 && (
+          <div className="rating-reviews-list">
+            <h3 className="rating-reviews-title">{t('alleBewertungen')}</h3>
+            {allRatings.filter((r) => !pendingDeleteKeys.has(`rating-${r.id}`)).map((r) => {
+              const bewertungName = t('bewertungVon', { name: r.raterName || t('anonym') });
+              return (
+                <RatingReview
+                  key={r.id}
+                  canDelete={canDeleteRatings}
+                  itemName={bewertungName}
+                  swipeLabel={t('bewertungLoeschen')}
+                  onDelete={() => handleDeleteRating(r, bewertungName)}
+                  header={(
+                    <>
+                      <span className="rating-review-name">{r.raterName || t('anonym')}</span>
+                      <span className="rating-review-date">{formatDate(r.updatedAt || r.createdAt)}</span>
+                    </>
+                  )}
+                >
+                  <div className="rating-review-hearts" aria-label={t('vonFuenf', { anzahl: r.rating })}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <span key={n} className={`rating-review-heart ${r.rating >= n ? 'filled' : 'empty'}`}>
+                        {renderHeartIcon(r.rating >= n)}
+                      </span>
+                    ))}
+                  </div>
+                  {r.comment && <p className="rating-review-comment">{r.comment}</p>}
+                </RatingReview>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      <div className="rating-modal-footer">
+        <Button variant="secondary" onClick={handleClose}>{tAllgemein('abbrechen')}</Button>
+        <Button
+          variant="primary"
+          onClick={handleSave}
+          disabled={!selectedRating || isSubmitting || saved || (isGuest && !guestName.trim())}
+        >
+          {saved ? tAllgemein('gespeichert') : isSubmitting ? tAllgemein('speichernKurz') : tAllgemein('speichern')}
+        </Button>
+      </div>
+    </DialogHuelle>
   );
 }
 

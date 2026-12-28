@@ -11,7 +11,7 @@
   margin: 0;
   padding: 0 0.35rem 0 0.65rem;
   border: 1px solid var(--color-border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface-card);
   color: var(--color-text-strong);
   font: inherit;
@@ -120,7 +120,7 @@
   margin: 0;
   padding: 0 3rem 0 0.5rem;
   border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface);
   color: var(--color-text-strong);
   font: inherit;
@@ -140,7 +140,7 @@
   top: 0;
   right: 0.75rem;
   color: var(--color-text-muted);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   line-height: 44px;
   pointer-events: none;
 }
@@ -156,7 +156,7 @@
 .ablauf-sheet .ablauf-dauer-hinweis {
   margin: 0.75rem 0 0;
   padding: 0.7rem 0.85rem;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   background: var(--color-warning-tint);
   color: var(--color-warning-text);
   font-size: 0.95rem;
@@ -187,7 +187,7 @@
 .ablauf-auswege .ablauf-ausweg-text {
   margin: 0;
   color: var(--color-text-body);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   line-height: 1.45;
 }
 

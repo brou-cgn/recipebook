@@ -29,7 +29,7 @@
   min-height: 40px;
   padding: 0 1rem;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface-card);
   background: color-mix(in srgb, var(--kachel-farbe) 10%, var(--color-surface-card));
   color: var(--kachel-farbe);
@@ -53,7 +53,7 @@
 
 .app-calls-content {
   padding: 1.25rem;
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   background: var(--color-surface-card);
 }
 
@@ -72,7 +72,7 @@
 .app-calls-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .app-calls-table th,
@@ -87,7 +87,7 @@
   color: #555;
   font-weight: 600;
   text-transform: uppercase;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   letter-spacing: 0.5px;
 }
 
@@ -110,7 +110,7 @@
 .app-calls-calc-duration {
   white-space: nowrap;
   color: #666;
-  font-size: 13px;
+  font-size: var(--font-size-s);
 }
 
 .app-calls-filter-row {
@@ -129,7 +129,7 @@
 }
 
 .app-calls-feedback {
-  font-size: 14px;
+  font-size: var(--font-size-m);
   color: #2e7d32;
 }
 
@@ -141,7 +141,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   color: #555;
   cursor: pointer;
   user-select: none;
@@ -157,7 +157,7 @@
 .app-calls-stats {
   padding-top: 20px;
   border-top: 1px solid var(--color-border-subtle);
-  font-size: 14px;
+  font-size: var(--font-size-m);
   color: var(--color-text-muted);
 }
 
@@ -169,7 +169,7 @@
   display: block;
   margin-top: 4px;
   color: #d32f2f;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .app-calls-recipe-link-btn {
@@ -194,8 +194,8 @@
   width: 18px;
   height: 18px;
   margin-right: 8px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
   font-weight: 700;
   color: #fff;
   background: #d32f2f;
@@ -251,11 +251,11 @@
 
   .app-calls-tab {
     padding: 8px 14px;
-    font-size: 13px;
+    font-size: var(--font-size-s);
   }
 
   .app-calls-table {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 
   .app-calls-table th,
@@ -292,7 +292,7 @@
   padding: 8px 12px;
   border: 1px solid var(--color-border-strong);
   border-radius: 6px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   background: white;
   cursor: pointer;
 }
@@ -306,8 +306,8 @@
   width: 100%;
   padding: 6px 10px;
   border: 1px solid #d32f2f;
-  border-radius: 4px;
-  font-size: 14px;
+  border-radius: var(--radius-s);
+  font-size: var(--font-size-m);
 }
 
 .cuisine-proposal-edit-input:focus {
@@ -367,7 +367,7 @@
 }
 
 .cuisine-proposal-group {
-  font-size: 13px;
+  font-size: var(--font-size-s);
   color: #666;
 }
 
@@ -375,10 +375,10 @@
   margin: 0 0 12px;
   padding: 8px 12px;
   border: 1px solid #f0c5bf;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: #fff5f4;
   color: #8b2d21;
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .cuisine-proposal-undo {
@@ -388,10 +388,10 @@
   gap: 12px;
   margin-top: 8px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: #2b2018;
   color: #fff;
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .cuisine-proposal-undo-btn {
@@ -400,7 +400,7 @@
   background: transparent;
   color: #ffb4a3;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   cursor: pointer;
 }
 
@@ -422,8 +422,8 @@
 .cuisine-proposal-source-badge {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 12px;
+  border-radius: var(--radius-l);
+  font-size: var(--font-size-xs);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -455,7 +455,7 @@
 
 .kochatelier-settings-group h3 {
   margin: 0 0 12px;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   color: #7A2E2E;
 }
 
@@ -480,8 +480,8 @@
 .kochatelier-settings-field textarea {
   width: 100%;
   border: 1px solid #ced4da;
-  border-radius: 8px;
-  font-size: 16px;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-xl);
   line-height: 1.4;
   padding: 10px 12px;
   box-sizing: border-box;
@@ -515,7 +515,7 @@
 .standard-terms-group-section h4 {
   margin: 0 0 1rem 0;
   color: var(--color-text-strong);
-  font-size: 1.25rem;
+  font-size: var(--font-size-3xl);
   font-weight: 700;
 }
 

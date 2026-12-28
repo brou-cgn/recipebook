@@ -39,6 +39,7 @@ Quelle ist immer `firestore.rules` bzw. `storage.rules`; diese Tabelle gibt den 
 | `nutritionReferences`, `commonTerms`, `buttonIcons`, `customLists`, `appConfig/nutritionReferences` | öffentlich (Freigabelink-Betrachter brauchen sie) | `moderator`/`admin` (Icons, Listen: Admin; `appConfig`: nur Cloud Function) |
 | `users/{uid}` | Eigentümer, Admin | Eigentümer ändert alles außer `role`, `sprache` nur auf `de`, `en` oder `fr` (Mehrsprachigkeit); Anlegen nur mit `role == 'read'`, nicht anonym; Löschen Admin |
 | `publicProfiles/{uid}` | angemeldet (**schließt Gäste ein**) | Admin und `syncPublicProfile` (Cloud Function) |
+| `profilfotos/{uid}` | Mitglieder, nur einzeln (`get`); keine Gäste, kein Auflisten | Anlegen und ersetzen: nur das Mitglied selbst, nur `bild` (JPEG als Data-URL, ≤ 200.000 Zeichen); Löschen: Eigentümer oder Admin. Das Profilfoto, von der App auf 320 × 320 px verkleinert (`src/utils/profilfotoFirestore.js`). Nicht in `publicProfiles`, das lesen auch anonyme Gäste (Punkt 3 unter „Bekannte Lücken“). Beim Löschen des Kontos entfernt es `syncPublicProfile` (`functions/accountCleanup.js`) |
 | `users/{uid}/favorites`, `menuFavorites`, `erfahrungswerte`, `guestProfiles` | Eigentümer | Eigentümer (`erfahrungswerte`, `guestProfiles`: nur Cloud Function) |
 | `users/{uid}/events` | Eigentümer, Admin | Eigentümer, Admin. Das Feld `textUebersetzung` (übersetzter Name, Mehrsprachigkeit PR 6u) schreiben nur `uebersetzeEventTexte` und `backfillTextUebersetzungen`; ein Client bringt es nicht mit und ändert oder löscht es nicht, und `calculateEventDrinks` übernimmt es nicht aus dem Event, das der Client schickt. `createdAt` setzt `calculateEventDrinks` beim ersten Speichern (Nutzungszähler); was der Client der Function mitschickt, fällt weg. Die App legt Events nur über diese Function an; die Regeln sperren das Feld nicht, ein veränderter Client verfälscht damit höchstens den Zähler `events.neu` |
 | `users/{uid}/einkaufslisten` | Eigentümer (Mitglieder, keine Gäste) | Eigentümer, nur `fingerabdruck` (≤ 64 Zeichen), `haken` und `geholt` (Listen, je ≤ 1.000), `geaendertAm` (Serverzeit) und optional `portionen` (Map, ≤ 200) mit `vorgabe` (≤ 64 Zeichen); Löschen: Eigentümer. Gemerkte Haken und Portionen der Einkaufsliste, ein Dokument je angefangener Liste (`docs/vorhaben/vorrat.md`). Beim Löschen des Kontos entfernt sie `syncPublicProfile` (`functions/accountCleanup.js`) |
@@ -198,7 +199,8 @@ am 28.12.2026 standen in 102 von 113 Rezeptfotos die Koordinaten (Tech-Check S46
 - **Jede Nacht um 1:15** bereinigt `fotosOhneAufnahmeort` (`functions/shared/bildMetadatenLauf.js`), was noch keinen
   Vermerk `ohneMetadaten` an der Datei trägt: den Bestand (Entscheidung des Eigentümers vom 28.12.2026) und was Geräte
   mit alter App-Version noch hochladen. Der Lauf überschreibt nur, wenn die Bildpunkte gleich bleiben.
-- **Vorschaubilder** entstehen neu und tragen keine Angaben, ebenso die verkleinerten Kopien beim Foto-Import.
+- **Vorschaubilder** entstehen neu und tragen keine Angaben, ebenso die verkleinerten Kopien beim Foto-Import und
+  die Profilfotos.
 
 Wer einen neuen Weg baut, auf dem Fotos nach Storage gelangen, nutzt `uploadImageToFolder` oder nimmt den Ordner in die
 Liste `ORDNER` des Laufs auf. Der Code zum Entfernen steht zweimal, in `src/utils/bildMetadaten.js` und
@@ -251,7 +253,7 @@ Die Tests in `rules-tests/access.test.js` halten diese Zustände fest (sie erset
 ```bash
 cd rules-tests
 npm ci
-npm test   # startet den Emulator, braucht Java 21
+npm test   # startet den Emulator, braucht Java 25 (CI: Node 24)
 ```
 
 Neue oder geänderte Regeln brauchen einen Test pro Rolle (nicht angemeldet, anonym, Mitglied, Editor, Admin), jeweils mit Erlaubt- und Verboten-Fall.

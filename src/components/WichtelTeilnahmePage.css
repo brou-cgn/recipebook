@@ -36,7 +36,7 @@
 .wt-seite .wt-ueberzeile {
   margin: 0;
   color: var(--color-wichtel);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -54,7 +54,7 @@
 .wt-seite .wt-gruss {
   margin: 6px 0 0;
   color: var(--color-text-body);
-  font-size: 18px;
+  font-size: var(--font-size-2xl);
 }
 
 .wt-eckdaten {
@@ -69,9 +69,9 @@
   display: inline-flex;
   padding: 4px 12px;
   border: 1px solid var(--color-wichtel-gold);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--color-text-body);
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 600;
 }
 
@@ -79,7 +79,7 @@
 .wt-seite .wt-text {
   margin: 0;
   color: var(--color-text-body);
-  font-size: 15px;
+  font-size: var(--font-size-l);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -94,7 +94,7 @@
   gap: 12px;
   padding: 18px 16px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--color-surface-card);
 }
 
@@ -108,14 +108,14 @@
 .wt-unter-titel {
   margin: 4px 0 0;
   color: var(--color-text-strong);
-  font-size: 15px;
+  font-size: var(--font-size-l);
   overflow-wrap: anywhere;
 }
 
 .wt-seite .wt-leer {
   margin: 0;
   color: var(--color-text-soft);
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .wt-seite .wt-privat {
@@ -124,7 +124,7 @@
   gap: 6px;
   margin: 0;
   color: var(--color-text-soft);
-  font-size: 13px;
+  font-size: var(--font-size-s);
 }
 
 .wt-seite .wt-privat-icon {
@@ -139,7 +139,7 @@
   border-radius: 10px;
   background: var(--color-bad-tint);
   color: var(--color-bad-text);
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 500;
 }
 
@@ -171,7 +171,7 @@
 
 .wt-seite .wt-eintrag-kommentar {
   color: var(--color-text-soft);
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-style: italic;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -179,7 +179,7 @@
 
 .wt-seite .wt-von {
   color: var(--color-text-soft);
-  font-size: 13px;
+  font-size: var(--font-size-s);
 }
 
 /* Link-Vorschau (WichtelLinkKarte) in den Einträgen des Gezogenen: etwas Luft
@@ -200,11 +200,11 @@
   min-height: 44px;
   padding: 10px 18px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-wichtel);
   color: var(--color-on-wichtel);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--font-size-l);
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.15s ease, opacity 0.15s ease;
@@ -258,7 +258,7 @@
   background: var(--color-surface-input);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-xl);
 }
 
 .wt-formular textarea {
@@ -271,7 +271,7 @@
   background: var(--color-surface-input);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-xl);
   line-height: 1.35;
   resize: vertical;
 }
@@ -281,7 +281,7 @@
   flex-direction: column;
   gap: 4px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 600;
 }
 
@@ -292,7 +292,7 @@
   background: none;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -352,7 +352,7 @@
   box-sizing: border-box;
   overflow: hidden;
   border: 1px solid var(--color-wichtel-linie);
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   background: var(--color-wichtel-papier);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
   backface-visibility: hidden;
@@ -398,7 +398,7 @@
 
 .wt-seite .wt-los-ueberzeile {
   color: var(--color-wichtel);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -501,7 +501,7 @@
   margin-top: 4px;
   padding: 12px;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   cursor: pointer;
 }
 
@@ -526,7 +526,7 @@
 .wt-seite .wt-gekauft-hinweis {
   display: block;
   color: var(--color-text-soft);
-  font-size: 13px;
+  font-size: var(--font-size-s);
 }
 
 /* Rückfrage nach dem Button „Geschenk gekauft“ der Neuigkeiten-Mail */

@@ -46,7 +46,7 @@
 
 .drink-weights-table th {
   background: #f8f9fa;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.4px;
   color: #555;

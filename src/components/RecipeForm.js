@@ -28,6 +28,7 @@ import WebImportModal from './WebImportModal';
 import { quellenLinkAusImport } from '../utils/webImportService';
 import RecipeTypeahead from './RecipeTypeahead';
 import BildKachel from './BildKachel';
+import DateiKnopf from './DateiKnopf';
 import DeleteRowButton from './DeleteRowButton';
 import RowIconButton from './RowIconButton';
 import SavingOverlay from './SavingOverlay';
@@ -1633,38 +1634,22 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               </button>
             )}
             {!recipe && currentUser?.fotoscan && (
-              <>
-                <label
-                  htmlFor={aiOcrLimitReached ? undefined : 'ocrImageUpload'}
-                  className={`ocr-scan-button-header${aiOcrLimitReached ? ' disabled' : ''}`}
-                  title={aiOcrLimitReached ? t('limitScan', { limit: aiOcrDailyLimit }) : t('scanTitel')}
-                  aria-label={t('scanTitel')}
-                  aria-disabled={aiOcrLimitReached}
-                  style={{ cursor: aiOcrLimitReached ? 'not-allowed' : 'pointer' }}
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (!aiOcrLimitReached && (e.key === 'Enter' || e.key === ' ')) {
-                      e.preventDefault();
-                      document.getElementById('ocrImageUpload').click();
-                    }
-                  }}
-                >
-                  {isBase64Image(getEffectiveIcon(buttonIcons, 'scanImage', isDarkMode)) ? (
-                    <img src={getEffectiveIcon(buttonIcons, 'scanImage', isDarkMode)} alt={t('scan')} className="button-icon-img" />
-                  ) : (
-                    getEffectiveIcon(buttonIcons, 'scanImage', isDarkMode)
-                  )}
-                </label>
-                <input
-                  type="file"
-                  id="ocrImageUpload"
-                  accept="image/jpeg,image/jpg,image/png"
-                  multiple
-                  onChange={handleOcrImageUpload}
-                  disabled={aiOcrLimitReached}
-                  style={{ display: 'none' }}
-                />
-              </>
+              <DateiKnopf
+                className="ocr-scan-button-header"
+                label={t('scanTitel')}
+                title={aiOcrLimitReached ? t('limitScan', { limit: aiOcrDailyLimit }) : t('scanTitel')}
+                id="ocrImageUpload"
+                accept="image/jpeg,image/jpg,image/png"
+                multiple
+                onChange={handleOcrImageUpload}
+                disabled={aiOcrLimitReached}
+              >
+                {isBase64Image(getEffectiveIcon(buttonIcons, 'scanImage', isDarkMode)) ? (
+                  <img src={getEffectiveIcon(buttonIcons, 'scanImage', isDarkMode)} alt={t('scan')} className="button-icon-img" />
+                ) : (
+                  getEffectiveIcon(buttonIcons, 'scanImage', isDarkMode)
+                )}
+              </DateiKnopf>
             )}
             {!recipe && currentUser?.recipeImport && (
               <button
@@ -1706,32 +1691,27 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               required
               {...feldProps('title')}
             />
-            <label
-              htmlFor="imageFile"
+            <DateiKnopf
               className="add-image-btn"
+              label={uploadingImage ? t('bilderWerdenHochgeladen') : t('bilderHinzufuegen')}
               title={uploadingImage
                 ? (imageUploadProgress && imageUploadProgress.total > 1
                   ? t('hochladenFortschritt', { fertig: imageUploadProgress.done, gesamt: imageUploadProgress.total })
                   : t('hochladen'))
                 : t('bilderHinzufuegen')}
-              aria-label={uploadingImage ? t('bilderWerdenHochgeladen') : t('bilderHinzufuegen')}
               aria-busy={uploadingImage}
+              id="imageFile"
+              accept="image/*"
+              multiple
+              onChange={handleImageUpload}
+              disabled={uploadingImage}
             >
               {isBase64Image(getEffectiveIcon(buttonIcons, 'addImage', isDarkMode)) ? (
                 <img src={getEffectiveIcon(buttonIcons, 'addImage', isDarkMode)} alt={t('bildHinzufuegen')} className="button-icon-img add-image-icon-img" />
               ) : (
                 getEffectiveIcon(buttonIcons, 'addImage', isDarkMode)
               )}
-            </label>
-            <input
-              type="file"
-              id="imageFile"
-              accept="image/*"
-              multiple
-              onChange={handleImageUpload}
-              style={{ display: 'none' }}
-              disabled={uploadingImage}
-            />
+            </DateiKnopf>
           </div>
           {feldFehler('title', t('titelFehlt'))}
         </div>
@@ -2218,6 +2198,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       <button
         type="button"
         className={`save-fab-button ${fabPressed ? 'pressed' : ''}${isDescribingEdit ? ' version-describing' : ''}`}
+        data-zum-dialog={isDescribingEdit || undefined}
         onClick={handleSaveFabClick}
         onMouseDown={handleFabMouseDown}
         onMouseUp={handleFabMouseUp}

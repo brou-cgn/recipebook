@@ -30,7 +30,7 @@
 .tagesmenu-card {
   position: absolute;
   inset: 0.75rem 0.75rem 2.5rem;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--color-surface-card);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
   display: flex;
@@ -90,7 +90,7 @@
   opacity: 0;
   cursor: pointer;
   z-index: 2;
-  font-size: 16px; /* Verhindert Auto-Zoom auf iOS */
+  font-size: var(--font-size-xl); /* Verhindert Auto-Zoom auf iOS */
 }
 
 /* Anpassung für Dark Mode */
@@ -123,7 +123,7 @@
   z-index: 20;
   padding: 0.4rem 0.9rem;
   border-radius: 10px;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   font-weight: 700;
   pointer-events: none;
   border-width: 3px;
@@ -204,13 +204,13 @@
 
 .tagesmenu-card-author {
   margin: 0 0 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   color: #666666;
 }
 
 .tagesmenu-card-followed {
   margin: -0.25rem 0 0.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-s);
   color: #2f5d62;
 }
 
@@ -252,7 +252,7 @@
   background: #F5F2EF;
   color: #3E2B1C;
   border: 1px solid #E5DED8;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   padding: 0.2rem 0.6rem;
   font-size: 0.8rem;
   font-weight: 500;
@@ -278,7 +278,7 @@
 .tagesmenu-steps-list {
   margin: 0;
   padding-left: 1.1rem;
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   color: #333333;
   line-height: 1.5;
 }
@@ -322,7 +322,7 @@
 
 .tagesmenu-empty p {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
 }
 
 /* ---- results view after all cards are swiped ---------------------- */
@@ -367,12 +367,12 @@
 .tagesmenu-results-page-title {
   margin: 0;
   color: var(--color-text);
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
 }
 
 .tagesmenu-results-group-title {
   margin: 0 0 0.65rem;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 700;
   color: #1a1a1a;
 }
@@ -404,7 +404,7 @@
 .tagesmenu-results-tile {
   background: var(--color-surface-card);
   border: 1px solid #e0e0e0;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   overflow: hidden;
   cursor: pointer;
   padding: 0;
@@ -426,7 +426,7 @@
   color: #ffffff;
   border-radius: 6px;
   padding: 0.15rem 0.3rem;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   line-height: 1;
   z-index: 1;
   pointer-events: none;
@@ -484,14 +484,14 @@
   position: fixed;
   bottom: 20px;
   left: 20px;
-  z-index: 1101;
+  z-index: var(--z-fab);
   width: 56px;
   height: 56px;
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -526,14 +526,14 @@
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1101;
+  z-index: var(--z-fab);
   width: 56px;
   height: 56px;
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -580,14 +580,14 @@
   position: fixed;
   bottom: 20px;
   right: 20px;
-  z-index: 1101;
+  z-index: var(--z-fab);
   width: 56px;
   height: 56px;
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
   display: flex;
   align-items: center;
   justify-content: center;

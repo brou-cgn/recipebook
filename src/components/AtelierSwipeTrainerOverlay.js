@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import './AtelierSwipeTrainerOverlay.css';
+import useDialog from '../hooks/useDialog';
 import cocktailPlaceholder from '../assets/atelier-swipe-trainer-cocktail.png';
 import { useTexte } from '../contexts/SpracheContext';
 import atelierTexte from '../i18n/texte/atelier';
@@ -124,6 +125,7 @@ function CardContent({ slot }) {
 }
 
 function AtelierSwipeTrainerOverlay({ onComplete }) {
+  const dialogRef = useDialog();
   const [trainerStep, setTrainerStep] = useState(0);
   const [cardPhase, setCardPhase] = useState('idle'); // idle | dragging | snap | flying
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
@@ -262,7 +264,7 @@ function AtelierSwipeTrainerOverlay({ onComplete }) {
   };
 
   return (
-    <div className="atelier-swipe-trainer-overlay" role="dialog" aria-modal="true" aria-label={t('swipeTraining')}>
+    <div ref={dialogRef} className="atelier-swipe-trainer-overlay" role="dialog" aria-modal="true" aria-label={t('swipeTraining')} tabIndex={-1}>
       <div className="atelier-swipe-trainer-stack">
         <div
           className={`atelier-swipe-trainer-label atelier-swipe-trainer-label--r${activeLabel === 'r' ? ' atelier-swipe-trainer-label--visible' : ''}`}

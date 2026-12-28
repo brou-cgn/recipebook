@@ -30,7 +30,7 @@
   position: absolute;
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-bad);
 }
 
@@ -41,7 +41,7 @@
   min-width: 14px;
   height: 14px;
   padding: 0 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #1a1a1a;
   color: #fff;
   font-size: 0.6rem;

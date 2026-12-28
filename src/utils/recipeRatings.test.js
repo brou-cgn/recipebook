@@ -77,33 +77,43 @@ describe('getRaterKey', () => {
 });
 
 describe('getUserRating', () => {
-  it('returns null when recipeId is missing', async () => {
-    const result = await getUserRating(null, null);
-    expect(result).toBeNull();
+  const user = { id: 'user1' };
+  const stand = { avg: 4, count: 1 };
+  const bewertet = (rating) => ({ exists: () => true, data: () => ({ rating }) });
+
+  it('liest ohne Rezept oder ohne Bewertungen am Rezept nichts', async () => {
+    expect(await getUserRating(null, null, stand)).toBeNull();
+    expect(await getUserRating('ohne', user, { avg: 0, count: 0 })).toBeNull();
+    expect(mockGetDoc).not.toHaveBeenCalled();
   });
 
-  it('returns the rating when the document exists', async () => {
-    mockDoc.mockReturnValue('rating-ref');
-    mockGetDoc.mockResolvedValue({ exists: () => true, data: () => ({ rating: 4 }) });
+  it('liefert die eigene Bewertung oder null und liest sie je Stand nur einmal', async () => {
+    mockGetDoc.mockResolvedValue(bewertet(4));
+    expect(await Promise.all([getUserRating('r1', user, stand), getUserRating('r1', user, stand)])).toEqual([4, 4]);
+    expect(await getUserRating('r1', user, stand)).toBe(4);
+    expect(mockGetDoc).toHaveBeenCalledTimes(1);
+    expect(mockDoc).toHaveBeenCalledWith({}, 'recipes', 'r1', 'ratings', 'user1');
 
-    const result = await getUserRating('recipe1', { id: 'user1' });
-    expect(result).toBe(4);
-  });
-
-  it('returns null when no rating document exists', async () => {
-    mockDoc.mockReturnValue('rating-ref');
     mockGetDoc.mockResolvedValue({ exists: () => false });
-
-    const result = await getUserRating('recipe1', { id: 'user1' });
-    expect(result).toBeNull();
+    expect(await getUserRating('r2', user, stand)).toBeNull();
+    expect(await getUserRating('r2', user, stand)).toBeNull();
+    expect(mockGetDoc).toHaveBeenCalledTimes(2);
   });
 
-  it('returns null on Firestore error', async () => {
-    mockDoc.mockReturnValue('rating-ref');
-    mockGetDoc.mockRejectedValue(new Error('Firestore error'));
+  it('liest neu, wenn sich die Bewertungen am Rezept ändern oder jemand anderes angemeldet ist', async () => {
+    mockGetDoc.mockResolvedValue(bewertet(3));
+    await getUserRating('r3', user, stand);
+    mockGetDoc.mockResolvedValue(bewertet(5));
+    expect(await getUserRating('r3', user, { avg: 5, count: 1 })).toBe(5);
+    expect(await getUserRating('r3', { id: 'user2' }, stand)).toBe(5);
+    expect(mockGetDoc).toHaveBeenCalledTimes(3);
+  });
 
-    const result = await getUserRating('recipe1', { id: 'user1' });
-    expect(result).toBeNull();
+  it('merkt sich einen Fehler nicht', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockGetDoc.mockRejectedValueOnce(new Error('Firestore error')).mockResolvedValue(bewertet(2));
+    expect(await getUserRating('r4', user, stand)).toBeNull();
+    expect(await getUserRating('r4', user, stand)).toBe(2);
   });
 });
 
