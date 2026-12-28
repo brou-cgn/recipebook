@@ -171,7 +171,9 @@
   border: none;
 }*/
 
-.shopping-list-icon-img,
+/* Nur in der Kopfleiste der Liste: Ohne den Vorsatz gälte die Größe nach dem ersten Öffnen einer Liste auch
+   in Menü und Rezept und überschriebe dort App.css (Korb größer als der Stern daneben) */
+.group-header-actions .shopping-list-icon-img,
 .list-settings-icon-img {
   width: 1.5rem;
   height: 1.5rem;

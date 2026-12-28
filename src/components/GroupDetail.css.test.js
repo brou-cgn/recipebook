@@ -25,6 +25,17 @@ describe('GroupDetail FAB position CSS', () => {
   });
 });
 
+describe('GroupDetail: Größe des Einkaufslisten-Icons', () => {
+  // Lazy geladen und danach für den Rest der Sitzung da: Eine Regel ohne Vorsatz überschreibt die aus App.css
+  // und macht das Icon in Menü und Rezept größer als seine Nachbarn.
+  it('gilt nur in der Kopfleiste der Liste', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'GroupDetail.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const selektoren = [...css.matchAll(/([^{}]+)\{/g)].flatMap(([, kopf]) => kopf.split(',')).map((teil) => teil.trim())
+      .filter((teil) => teil.includes('.shopping-list-icon-img'));
+    expect(selektoren).toEqual(['.group-header-actions .shopping-list-icon-img']);
+  });
+});
+
 describe('GroupDetail delete FAB base styles', () => {
   // RecipeDetail/MenuDetail are lazy-loaded; GroupDetail must not depend on
   // their CSS for the delete FAB, or it renders unstyled until one is opened.
