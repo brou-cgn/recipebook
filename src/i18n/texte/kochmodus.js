@@ -1,5 +1,5 @@
 /**
- * Texte des Kochmodus (Rezeptansicht im Kochmodus, src/components/RecipeDetail.js) und der
+ * Texte des Kochmodus (Rezeptansicht im Kochmodus, src/components/rezeptansicht/Kochmodus.js) und der
  * Kochsitzung mit mehreren Rezepten (CookingModeTitleBar, CookingSession*, CookingAddRecipe*,
  * CookingAlarmModal, src/utils/cookingSessionStatus.js). Vorhaben Mehrsprachigkeit, PR 6a.
  * Aufbau und Regeln: src/i18n/texte.js.

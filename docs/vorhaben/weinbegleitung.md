@@ -543,6 +543,7 @@ ausdrücklich (MINIMAL). Der Weinprofil-Einblick zeigt weiter `modell`. PR #3896
 - Wissensbasis: `src/data/weinbegleitung/` (`stile.json`, `regeln.json`, `quellen.json`); Englisch und Französisch in `uebersetzungen.js`,
   angezeigt über `src/utils/weinbegleitung/sprache.js`, Texte der Rezeptansicht in `src/i18n/texte/wein.js`
 - Rezeptansicht: `src/components/WeinDazu.js` und `.css`, eingebunden in `RecipeDetail.js` nach der Metadatenzeile
+  (`rezeptansicht/Angaben.js`)
 - Weinprofil-Einblick (W1): `src/components/WeinprofilEinblick.js` und `.css`, Helfer
   `src/utils/weinbegleitung/einblick.js`; Berechtigung `weinprofilEinblick` in `src/utils/userManagement.js`
   (`ROLE_PERMISSIONS_DEFAULT`), `src/app/useAnmeldung.js` (`RECHTE`) und `src/components/UserManagement.js`
@@ -553,7 +554,7 @@ ausdrücklich (MINIMAL). Der Weinprofil-Einblick zeigt weiter `modell`. PR #3896
   `gang.js`, `engine.js`), Tests daneben, Profil-Fixtures in `__fixtures__/profile.js`
 - Konkrete Weine im Menü: `src/utils/weinbegleitung/getraenkStil.js` (Getränk → Stil) und `konkreteWeine.js` (Bewertung je Gang und
   „Ein Wein“), Kacheln in `Weinbegleitung.js` (`WeinKachel`), Getränke aus `MenuDetail.js` (`menuGetraenke`)
-- Andockpunkte: Rezept `src/components/RecipeDetail.js` (Metadatenzeile `recipe-metadata`); Menü
+- Andockpunkte: Rezept `src/components/RecipeDetail.js` (nach der Metadatenzeile, `rezeptansicht/Angaben.js`); Menü
   `src/components/MenuDetail.js` (`displaySections.map`, Sektionstitel `section-title-row`; die Drinks-Sektion
   wird ausgeblendet, wenn sie leer ist und kein Event verknüpft ist)
 - Menü-Daten: `src/utils/menuFirestore.js` (`updateMenu`), `src/utils/menuSections.js`

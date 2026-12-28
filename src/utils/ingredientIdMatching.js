@@ -694,7 +694,7 @@ export function getAutoAssignedIngredients(rawIngredients = [], nutritionReferen
 
 /**
  * Computes the Firestore write plan for the "Synonym lernen" checkbox in the ambiguous-
- * ingredient dialog (IngredientIDSelect / RecipeDetail / AppCallsPage).
+ * ingredient dialog (ZutatenZuordnungDialog).
  *
  * - For a fuzzy match (<100%), the user's chosen ingredientID gains the parsed ingredient
  *   name as a new synonym (and its unit as a new possibleUnit), so the same wording matches

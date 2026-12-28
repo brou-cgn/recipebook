@@ -466,21 +466,6 @@ export const enableRecipeSharing = async (recipeId) => {
 };
 
 /**
- * Disable sharing for a recipe by removing the shareId
- * @param {string} recipeId - ID of the recipe
- * @returns {Promise<void>}
- */
-export const disableRecipeSharing = async (recipeId) => {
-  try {
-    const recipeRef = doc(db, 'recipes', recipeId);
-    await updateDoc(recipeRef, { shareId: deleteField(), updatedAt: serverTimestamp() });
-  } catch (error) {
-    console.error('Error disabling recipe sharing:', error);
-    throw error;
-  }
-};
-
-/**
  * Reset the WhatsApp thumbnail for a recipe by deleting the imageThumbnail field.
  * The next time the recipe is shared via WhatsApp, a new thumbnail will be generated.
  * @param {string} recipeId - ID of the recipe

@@ -162,4 +162,17 @@ describe('useAcceleratingLongPress', () => {
 
     expect(onTick.mock.calls.length).toBe(callsAtRelease);
   });
+
+  test('stops firing when the button goes away while it is held', () => {
+    const onTick = jest.fn();
+    const { unmount } = render(<Harness onTick={onTick} />);
+
+    fireEvent.mouseDown(screen.getByLabelText('stepper'));
+    act(() => { jest.advanceTimersByTime(650); });
+    expect(onTick).toHaveBeenCalledTimes(1);
+    unmount();
+    act(() => { jest.advanceTimersByTime(1000); });
+
+    expect(onTick).toHaveBeenCalledTimes(1);
+  });
 });

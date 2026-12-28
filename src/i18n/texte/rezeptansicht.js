@@ -1,5 +1,5 @@
 /**
- * Texte der Rezeptansicht (src/components/RecipeDetail.js) außerhalb des Kochmodus (der hat
+ * Texte der Rezeptansicht (src/components/RecipeDetail.js und rezeptansicht/) außerhalb des Kochmodus (der hat
  * src/i18n/texte/kochmodus.js). Vorhaben Mehrsprachigkeit: Hinweis auf die Übersetzung seit PR 4,
  * die übrige Ansicht seit PR 6a. Noch deutsch: der Abgleich der ingredientIDs vor dem Berechnen der
  * Nährwerte (kommt mit den Nährwerten, PR 6b). Aufbau und Regeln: src/i18n/texte.js.
@@ -46,10 +46,6 @@ export default {
     thumbnailZuruecksetzen: 'Thumbnail zurücksetzen',
     thumbnailLaeuft: 'Wird zurückgesetzt …',
     thumbnailLoeschen: 'Thumbnail löschen',
-    hinzugefuegt: '✓ Zu deinen Rezepten hinzugefügt!',
-    hinzufuegenLaeuft: 'Wird hinzugefügt…',
-    zuMeinenRezepten: '+ Zu meinen Rezepten',
-    anmeldenHinzufuegen: 'Anmelden & hinzufügen',
     zutatenFuer: 'Zutaten für',
     keineZutaten: 'Keine Zutaten aufgelistet',
     zubereitungsschritte: 'Zubereitungsschritte',
@@ -171,10 +167,6 @@ export default {
     thumbnailZuruecksetzen: 'Reset thumbnail',
     thumbnailLaeuft: 'Resetting…',
     thumbnailLoeschen: 'Delete thumbnail',
-    hinzugefuegt: '✓ Added to your recipes!',
-    hinzufuegenLaeuft: 'Adding…',
-    zuMeinenRezepten: '+ Add to my recipes',
-    anmeldenHinzufuegen: 'Sign in & add',
     zutatenFuer: 'Ingredients for',
     keineZutaten: 'No ingredients listed',
     zubereitungsschritte: 'Method',
@@ -296,10 +288,6 @@ export default {
     thumbnailZuruecksetzen: 'Réinitialiser la miniature',
     thumbnailLaeuft: 'Réinitialisation…',
     thumbnailLoeschen: 'Supprimer la miniature',
-    hinzugefuegt: `✓ Ajoutée à tes recettes${NBSP}!`,
-    hinzufuegenLaeuft: 'Ajout…',
-    zuMeinenRezepten: '+ Ajouter à mes recettes',
-    anmeldenHinzufuegen: 'Se connecter et ajouter',
     zutatenFuer: 'Ingrédients pour',
     keineZutaten: 'Aucun ingrédient indiqué',
     zubereitungsschritte: 'Préparation',

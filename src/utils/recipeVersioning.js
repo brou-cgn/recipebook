@@ -57,7 +57,7 @@ export const getVersionNumber = (allRecipes, recipe) => {
  * Version numbers of all recipes that the recipe view shows with a version caption, in one pass
  * (for lists such as the recipe picker of the menu form, where getVersionNumber per row would scan
  * all recipes again and again).
- * Same rule as RecipeDetail: a group counts only if its original is among allRecipes and it has
+ * Same rule as there (rezeptansicht/Rezeptkopf.js): a group counts only if its original is among allRecipes and it has
  * at least one version. The original gets 0 ("Original"), versions 1, 2, … exactly like
  * getVersionNumber. Recipes without such a group are missing from the map.
  * @param {Array} allRecipes - All recipes

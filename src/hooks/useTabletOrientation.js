@@ -5,13 +5,13 @@ import { useEffect, useState } from 'react';
  * Touch-Bildschirm, quer ab TABLET_LANDSCAPE_MIN_WIDTH breit und höher als ein Handy quer,
  * hochkant ab TABLET_PORTRAIT_MIN_WIDTH breit.
  *
- * Handys zählen nicht: Quer sind sie höchstens 480 px hoch (isMobileLandscape in RecipeDetail),
+ * Handys zählen nicht: Quer sind sie höchstens 480 px hoch (getRezeptFormat),
  * hochkant schmaler als ein iPad mini. Desktop-Browser auch nicht, selbst in einem breiten oder
  * hohen Fenster: Sie haben eine Maus oder ein Trackpad als Zeiger, kein grobes (Finger). Das iPad
  * meldet sich im Safari als Mac, deshalb zählt der Zeiger und nicht die Kennung des Browsers.
  */
 export const TABLET_LANDSCAPE_MIN_WIDTH = 900;
-// Höher als ein Handy im Querformat (RecipeDetail: MOBILE_BREAKPOINT = 480)
+// Höher als ein Handy im Querformat
 export const TABLET_LANDSCAPE_MIN_HEIGHT = 481;
 // iPad mini hochkant ist 744 px breit. Darunter bleiben Handys (das größte iPhone ist 440 px breit)
 // und iPad-Fenster in Split View oder Slide Over; sie behalten das Handy-Layout.
@@ -49,7 +49,7 @@ export function getTabletOrientation() {
   return null;
 }
 
-// Bis zu dieser Breite Handy-Ansicht (RecipeDetail: TABLET_BREAKPOINT)
+// Bis zu dieser Breite Handy-Ansicht
 const PHONE_LAYOUT_MAX_WIDTH = 768;
 
 /** Handy (auch quer), schmales Fenster oder Tablet; am Rechner mit Maus gibt es keinen Kochmodus */
@@ -57,6 +57,15 @@ function hasCookingMode() {
   return window.innerWidth <= PHONE_LAYOUT_MAX_WIDTH
     || window.innerHeight < TABLET_LANDSCAPE_MIN_HEIGHT
     || getTabletOrientation() !== null;
+}
+
+// Hochkant ist ein Handy höchstens so breit; flach und breiter heißt: gedreht
+const PHONE_MAX_WIDTH = 480;
+
+function getRezeptFormat() {
+  const { innerWidth: width, innerHeight: height } = window;
+  if (height < TABLET_LANDSCAPE_MIN_HEIGHT && width > PHONE_MAX_WIDTH) return 'quer';
+  return width <= PHONE_LAYOUT_MAX_WIDTH ? 'schmal' : 'breit';
 }
 
 function getAblaufFormat() {
@@ -67,7 +76,7 @@ function getAblaufFormat() {
   return width <= PHONE_LAYOUT_MAX_WIDTH ? 'handy' : null;
 }
 
-/** Ergebnis von `read`; folgt Drehen und Fenstergröße (entprellt wie RecipeDetail) */
+/** Ergebnis von `read`; folgt Drehen und Fenstergröße, entprellt */
 function useScreen(read) {
   const [value, setValue] = useState(read);
 
@@ -97,6 +106,14 @@ export default function useTabletOrientation() {
 /** Gibt es auf diesem Bildschirm einen Kochmodus? Dann steht der Einstieg auf dem Rezeptbild und im Ablauf eines Menüs */
 export function useHasCookingMode() {
   return useScreen(hasCookingMode);
+}
+
+/**
+ * Format der Rezeptansicht: 'schmal' (Handy, schmales Fenster), 'quer' (Handy im Querformat, dort öffnet der Kochmodus von selbst)
+ * oder 'breit'. Ein Tablet ist je nach Fensterbreite 'schmal' oder 'breit', seine Lage nennt useTabletOrientation.
+ */
+export function useRezeptFormat() {
+  return useScreen(getRezeptFormat);
 }
 
 /**

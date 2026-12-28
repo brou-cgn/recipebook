@@ -19,7 +19,7 @@ function versionFehlerText(meldung, t) {
   return treffer ? t(treffer.schluessel, treffer.werte) : meldung;
 }
 
-// Gleiche Schwellen wie RecipeDetail: bis dahin zeigt das Rezept den runden
+// Gleiche Schwellen wie useRezeptFormat (hooks/useTabletOrientation.js): bis dahin zeigt das Rezept den runden
 // "Eigene Version erstellen"-Button (FAB), der hier zugleich "Weiter" ist.
 const TABLET_BREAKPOINT = 768;
 const MOBILE_BREAKPOINT = 480;

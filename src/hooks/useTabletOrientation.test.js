@@ -1,5 +1,7 @@
 import { renderHook, act } from '@testing-library/react';
-import useTabletOrientation, { getTabletOrientation, isTabletLandscape, isTabletPortrait, useAblaufFormat, useHasCookingMode } from './useTabletOrientation';
+import useTabletOrientation, {
+  getTabletOrientation, isTabletLandscape, isTabletPortrait, useAblaufFormat, useHasCookingMode, useRezeptFormat,
+} from './useTabletOrientation';
 
 function setViewport(width, height) {
   Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: width });
@@ -137,6 +139,19 @@ describe('useTabletOrientation', () => {
     mockPointer(touch);
     setViewport(breite, hoehe);
     expect(renderHook(() => useHasCookingMode()).result.current).toBe(erwartet);
+  });
+
+  test.each([
+    ['iPhone hochkant', 402, 874, 'schmal'],
+    ['iPhone quer', 874, 402, 'quer'],
+    ['kleines Fenster, flach, aber nicht breiter als ein Handy', 480, 400, 'schmal'],
+    ['iPad mini hochkant', 744, 1133, 'schmal'],
+    ['iPad hochkant', 834, 1194, 'breit'],
+    ['Rechner', 1440, 900, 'breit'],
+    ['Rechner, Fenster so flach wie ein Handy quer', 1440, 480, 'quer'],
+  ])('Rezeptansicht: %s', (_name, breite, hoehe, erwartet) => {
+    setViewport(breite, hoehe);
+    expect(renderHook(() => useRezeptFormat()).result.current).toBe(erwartet);
   });
 
   test('der Einstieg in den Kochmodus folgt dem Fenster am Rechner', () => {

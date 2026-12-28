@@ -141,7 +141,7 @@ export function resetViewportCoverForTests() {
 
 /**
  * @param {boolean} wanted true, solange diese Ansicht im Querformat bis an den Rand reichen soll
- *   (RecipeDetail: Rollen-Flag parallelKochen auf einem Handy)
+ *   (rezeptansicht/useKochlayout.js: Rollen-Flag parallelKochen auf einem Handy)
  */
 export default function useViewportFitCover(wanted) {
   useEffect(() => {

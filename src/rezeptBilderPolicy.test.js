@@ -41,8 +41,6 @@ const BASELINE = {
   // Menübild (menu.image)
   'components/MenuForm.js': 1,
   'components/MenuList.js': 1,
-  // Kategoriebild-Dokumente (ci.image), um gespeicherte Kategoriebilder zu erkennen
-  'components/RecipeDetail.js': 1,
   // Bearbeiten: Formular lädt die gespeicherten Felder in den Formularstand (Laden, Vergleich
   // auf ungespeicherte Änderungen, Import ins Formular). Gespeichert wird über
   // ohneGespeicherteKategoriebilder, das Laden der Bilder über eigeneRezeptBilder.

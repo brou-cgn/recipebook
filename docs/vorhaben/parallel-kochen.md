@@ -80,8 +80,12 @@ Sheet arbeitet auf dem schon geladenen `recipes`-Array, „zuletzt gekocht“ nu
 
 ## Technische Grundlage (Code gelesen am 31.10.2026, nicht am Gerät geprüft)
 
-Stand nach PR 1: Timer, Alarm und der Wake-Lock für laufende Timer liegen in der Sitzung. Kochmodus, Schritt,
-Portionen und der Wake-Lock des Kochmodus liegen noch in `RecipeDetail`.
+Stand seit der Zerlegung der Rezeptansicht (Tech-Check A1): Timer, Alarm und der Wake-Lock für laufende Timer liegen in
+der Sitzung. Kochmodus, Schritt, Portionen und der Austausch mit der Sitzung stehen in
+`src/components/rezeptansicht/useRezeptStand.js`, die Lage auf dem Bildschirm in `useKochlayout.js`, die Schrittkarten in
+`Schrittkarussell.js` und `Schrittkarte.js`. Den Bildschirm hält an beiden Stellen `src/hooks/useBildschirmWach.js` wach.
+Die folgenden Punkte und die Notizen je PR beschreiben den Stand von damals; was sie `RecipeDetail` zuschreiben, liegt
+heute dort.
 
 - Kochmodus, aktueller Schritt, Portionen und Timer sind lokaler State in `RecipeDetail` (`cookingMode`,
   `currentStepIndex`, `activeTimers`, `timerIntervalsRef`). `App.js` rendert `RecipeDetail` nur, solange
@@ -137,6 +141,7 @@ Portionen und der Wake-Lock des Kochmodus liegen noch in `RecipeDetail`.
 | – | Aus dem Abendplaner, Paket C (`docs/vorhaben/abendplaner.md`): Beim Öffnen, Drehen und Wechseln des Rezepts springt der Kochmodus an den Schritt, weich fährt er nur beim Blättern; vorher blieb er auf einem stockenden Gerät unterwegs stehen (`RecipeDetail.js`). „„…“ läuft im Hintergrund“ steht auch über dem Ablauf eines Menüs und bricht um. Aus dem Ablauf geöffnet, gelten Schritt und Portionen des Plans, bei einem Rezept der Sitzung auch dort und auf anderen Geräten; „Zurück zum Ablauf“ bleibt beim Wechsel in der Sitzung stehen | PR #3954 gemergt (25.12.2026, Merge cc592bc, v2.199.0), Deploy-Lauf 2317 erfolgreich; im Browser geprüft, am Gerät nicht |
 | – | Verlinkte Zutat antippen (Tech-Check P46): Das andere Rezept öffnet im Kochmodus am ersten Schritt und mit der Menge aus der Zutat; kocht es schon mit, gelten sein Schritt und seine Portionen aus der Sitzung. Vorher schrieben sich Ansicht und Sitzung dann endlos gegenseitig um, und die Schritte sprangen hin und her. Läuft im ersten Rezept ein Timer, führen Leiste, Schiene, Karussell und „Zurück“ im Hinweis wieder dorthin; vorher taten sie nichts, weil das Rezept in `App.js` schon als das offene galt (`lastOpened` im Kontext). „Weiteres Rezept dazunehmen“ übernimmt bei einem verlinkten Rezept dieselbe Menge, außer es steht selbst im Menü. „läuft im Hintergrund“ verschwindet, sobald das Rezept wieder vorn ist | PR #3955 gemergt 26.12.2026 (Merge 098c662), Deploy-Lauf 2318 erfolgreich; im Browser geprüft (Handy, iPad, je quer und hochkant), am Gerät nicht |
 | – | Kleine Punkte im Kochmodus (Tech-Check P49, M22, M24): In einem Rezept, das eine verlinkte Zutat geöffnet hat, steht oben links „Zurück zu …“, mit und ohne Rolle, auf dem Handy quer über den Zutaten; aus dem Ablauf geöffnet geht es erst ins vorige Rezept, dann in den Ablauf. Weich fährt der Kochmodus nur zum Schritt daneben, zu einem entfernten springt er. „Schritt x von y“ steht links unten in der Karte statt rechts unter der Lasche „Kochmodus“ | PR #4000, gemergt 28.12.2026 (Merge 5322b32), Deploy-Lauf 2363 erfolgreich |
+| – | Zerlegung der Rezeptansicht (Tech-Check A1): `RecipeDetail.js` 2.871 → 302 Zeilen, die Teile in `src/components/rezeptansicht/`. Dabei behoben: Wer den Kochmodus beendet oder das Rezept schließt, bevor der Browser die Bildschirmsperre gewährt hat, behält sie nicht mehr (vorher blieb der Bildschirm an, bis die App zu war); nach dem Kochmodus zeigen die Bilderpunkte das Bild, das da steht; Nährwerte und ein Favorit, die erst nach dem Wechsel in ein verlinktes Rezept fertig sind, landen nicht mehr in dem; wer beim Halten von „+“ an den Portionen das Handy dreht, zählt nicht endlos weiter. Tests: `RecipeDetail.zustand.test.js` und je Hook | PR #4036 (28.12.2026); im Browser geprüft (Chromium: Handy, Tablet, Rechner, je hell und dunkel), am Gerät nicht |
 
 Nach jedem PR: Tabelle hier nachziehen. Berührt ein PR einen Tech-Check-Befund (mindestens PR 1: A1),
 das Dashboard nach `CLAUDE.md` aktualisieren.

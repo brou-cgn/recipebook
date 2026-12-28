@@ -30,6 +30,8 @@ export default function RezeptAnsicht({ currentUser, daten, nav, rezepte, rezept
         currentUser={currentUser}
         allRecipes={daten.recipes}
         allUsers={daten.allUsers}
+        seasonMatrixEntries={daten.seasonMatrixEntries}
+        cookDatesMap={daten.cookDatesMap}
         onHeaderVisibilityChange={onHeaderVisibilityChange}
         publicGroupId={daten.publicGroupId}
         // Gerichte des Menüs haben ihre Portionen dort; ein Rezept, das nur verlinkt ist, bekommt sie aus dem Ablauf

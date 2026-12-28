@@ -9,10 +9,3 @@
   color: var(--color-brand);
   margin-bottom: 0.5rem;
 }
-
-.share-add-success {
-  color: var(--color-ok-text);
-  font-weight: 600;
-  padding: 0.6rem 0;
-  font-size: 0.9rem;
-}

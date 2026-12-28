@@ -1,6 +1,6 @@
 /**
  * Texte der Nährwerte (src/components/NutritionModal.js, der ingredientID-Abgleich in
- * src/components/RecipeDetail.js, IngredientIDSelect, IngredientCatalogSearchModal, Meldungen aus
+ * src/components/ZutatenZuordnungDialog.js, IngredientIDSelect, IngredientCatalogSearchModal, Meldungen aus
  * src/utils/nutritionUtils.js). Vorhaben Mehrsprachigkeit, PR 6b. Aufbau und Regeln: src/i18n/texte.js.
  *
  * Gespeicherte Meldungen (MELDUNGEN unten): Fehler der Berechnung stehen mit dem Ergebnis im

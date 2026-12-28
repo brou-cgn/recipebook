@@ -21,8 +21,8 @@ export function formatRemaining(seconds) {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-// Schritte ohne Zwischenüberschriften, wie der Kochmodus sie zählt (stepItems in RecipeDetail)
-function cookingSteps(recipe) {
+/** Schritte ohne Zwischenüberschriften: So zählt der Kochmodus, jeder ist eine Karte (Schrittkarussell.js) */
+export function cookingSteps(recipe) {
   return (recipe.steps || []).filter((step) => typeof step === 'string' || step?.type !== 'heading');
 }
 

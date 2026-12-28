@@ -1,0 +1,49 @@
+import { useEffect } from 'react';
+
+function gibFrei(sperre) {
+  try {
+    const ergebnis = sperre.release();
+    if (ergebnis && typeof ergebnis.catch === 'function') ergebnis.catch(() => {});
+  } catch {
+    // schon freigegeben
+  }
+}
+
+/**
+ * Hält den Bildschirm wach, solange `aktiv` gilt: im Kochmodus und solange ein Timer läuft (CookingSessionContext.js).
+ *
+ * @param {boolean} aktiv
+ */
+export default function useBildschirmWach(aktiv) {
+  useEffect(() => {
+    if (!aktiv || !('wakeLock' in navigator)) return undefined;
+    let gilt = true;
+    let sperre = null;
+    const hole = async () => {
+      try {
+        const neue = await navigator.wakeLock.request('screen');
+        if (!neue) return;
+        // Die Antwort kam erst nach dem Verlassen: Sonst bliebe der Bildschirm an, bis die Seite in den Hintergrund geht
+        if (!gilt) {
+          gibFrei(neue);
+          return;
+        }
+        if (sperre) gibFrei(sperre);
+        sperre = neue;
+      } catch {
+        // Nicht erlaubt (z. B. Energiesparmodus): Der Bildschirm geht dann aus wie sonst auch
+      }
+    };
+    hole();
+    // Der Browser gibt die Sperre frei, wenn die Seite verdeckt wird
+    const beiSichtbarkeit = () => {
+      if (document.visibilityState === 'visible') hole();
+    };
+    document.addEventListener('visibilitychange', beiSichtbarkeit);
+    return () => {
+      gilt = false;
+      document.removeEventListener('visibilitychange', beiSichtbarkeit);
+      if (sperre) gibFrei(sperre);
+    };
+  }, [aktiv]);
+}

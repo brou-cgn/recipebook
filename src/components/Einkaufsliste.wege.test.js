@@ -30,7 +30,7 @@ jest.mock('../utils/customLists', () => {
 jest.mock('./RecipeRating', () => () => null);
 jest.mock('./AblaufPruefen', () => () => null);
 jest.mock('../utils/userFavorites', () => ({
-  getUserFavorites: () => Promise.resolve([]), isRecipeFavorite: () => false,
+  getUserFavorites: () => Promise.resolve([]), getCachedUserFavorites: () => null,
 }));
 jest.mock('../utils/menuFavorites', () => ({ getUserMenuFavorites: () => Promise.resolve([]) }));
 // Verglichen wird die Liste ohne Vorrat; was der Vorrat abzieht, prüft der letzte Test und ShoppingListModal.vorrat.test.js
@@ -352,7 +352,7 @@ describe('Einkaufsliste merkt sich die Portionen mit den Haken (PR 4)', () => {
   const plus = (rezept, mal = 1) => {
     for (let i = 0; i < mal; i += 1) fireEvent.click(within(zeile(rezept)).getByLabelText('Portionen erhöhen'));
   };
-  const auswahl = async () => { await geladen(); fireEvent.click(screen.getByLabelText('Einkaufsliste öffnen')); };
+  const auswahl = async () => { await geladen(); fireEvent.click(screen.getByLabelText('Einkaufsliste öffnen')); await act(async () => {}); };
   const erstelle = async () => {
     fireEvent.click(screen.getByText('Einkaufsliste erstellen', { selector: '.portion-selector-footer button' }));
     await waitFor(() => expect(document.querySelector('.shopping-list-modal')).toBeInTheDocument());

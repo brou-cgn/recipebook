@@ -21,7 +21,7 @@ fünf klickbare Zustände). Keine Mockups im Repo.
 `src/utils/einkaufVerweise.js` (verlinkte Rezepte in Menü, Liste und Event), `src/components/PortionenZeile.js` (Zeile im
 Portionsfenster von Liste und Event),
 `src/components/ShoppingListModal.js` (Fenster) mit `VorratFach.js` (Abschnitt) und `VorratAuswahl.js` (Frage und
-„Auswahl ändern“). Die vier Wege zur Liste: `RecipeDetail.js`, `MenuDetail.js`, `GroupDetail.js` (Liste),
+„Auswahl ändern“). Die vier Wege zur Liste: `rezeptansicht/useEinkauf.js`, `MenuDetail.js`, `GroupDetail.js` (Liste),
 `ConsumptionForm.js` (Event). Vorrat und Haken gehören zu `person`; ohne `person` (Gast, geteilte Ansicht) gibt es beides
 nicht. `listeId` (`rezept_…`, `menue_…`, `liste_…`, `event_…`) sagt, zu welcher Liste die Haken gehören, `mitVorrat={false}`
 schaltet beim Event nur den Vorrat ab.
