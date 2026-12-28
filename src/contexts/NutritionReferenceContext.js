@@ -62,6 +62,9 @@ export function clearNutritionReferenceCache() {
   }
 }
 
+// So legte der Küchenbetrieb neue Zutaten bis zum 28.12.2026 an (Tech-Check A17): noch ohne Werte, also ohne Quelle.
+const ALTE_QUELLE_OHNE_WERTE = 'auto-created';
+
 function mapNutritionReferenceRows(snapshot) {
   return snapshot.docs
     .map((entry) => {
@@ -114,7 +117,7 @@ function mapNutritionReferenceRows(snapshot) {
         category: data.category || '',
         status: parseNutritionReferenceStatus(data),
         approvedAt: data.approvedAt ?? null,
-        source: data.source || '',
+        source: data.source === ALTE_QUELLE_OHNE_WERTE ? '' : data.source || '',
         searchTerm: data.searchTerm || '',
         AI_Gemini_Error: data.AI_Gemini_Error || '',
         nutritionSetActual: Array.isArray(data.nutritionSetActual) ? data.nutritionSetActual : [],

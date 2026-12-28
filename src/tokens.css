@@ -199,6 +199,8 @@
   /* Rezept-Vorschau nach langem Druck (RezeptVorschau.css, wie das Kontextmenü in iOS): leicht
      abgedunkelter, unscharfer Hintergrund, Menü aus durchscheinendem Material, tiefer Schatten */
   --color-vorschau-scrim: rgba(0, 0, 0, 0.22);
+  /* Hinter Dialogen: hell nur weichgezeichnet, dunkel zusätzlich abgedunkelt */
+  --color-dialog-scrim: transparent;
   --color-vorschau-material: rgba(255, 255, 255, 0.82);
   --color-vorschau-material-solide: #fff;
   --color-vorschau-trennlinie: rgba(0, 0, 0, 0.1);
@@ -374,6 +376,7 @@
   --color-print-selected-tint: #1d3352;
   --color-print-selected-glow: rgba(127, 176, 255, 0.3);
   --color-vorschau-scrim: rgba(0, 0, 0, 0.5);
+  --color-dialog-scrim: rgba(0, 0, 0, 0.7);
   --color-vorschau-material: rgba(44, 44, 46, 0.82);
   --color-vorschau-material-solide: #2c2c2e;
   --color-vorschau-trennlinie: rgba(255, 255, 255, 0.12);

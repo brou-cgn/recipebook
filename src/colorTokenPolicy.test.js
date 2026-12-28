@@ -18,7 +18,7 @@ const EXEMPT = ['tokens.css', 'darkMode.css'];
 
 const BASELINE = {
   'App.css': 1,
-  'components/AppCallsPage.css': 56,
+  'components/AppCallsPage.css': 44,
   'components/AtelierCategorySelectionPage.css': 8,
   'components/AtelierOnboardingOverlay.css': 11,
   'components/AtelierSwipeTrainerOverlay.css': 58,
@@ -50,7 +50,7 @@ const BASELINE = {
   'components/PasswordChangeModal.css': 9,
   'components/PortionSelector.css': 6,
   'components/RatingModal.css': 13,
-  'components/RecipeDetail.css': 61,
+  'components/RecipeDetail.css': 49,
   'components/RecipeFilterSidebar.css': 14,
   'components/RecipeForm.css': 71,
   'components/RecipeImageCarousel.css': 4,
@@ -162,8 +162,9 @@ describe('Akzentfarbe', () => {
 // mit Tokens (markierte Zeile im Dunkelmodus unlesbar, Rückmeldung 18.12.2026); drei Regeln überflüssig, fünf
 // tot (.recipe-typeahead-result*, .recipe-typeahead-no-results). 838 → 834: Fortschritt der Nährwert-Berechnung
 // als Tokens --color-progress-* (Balken im Dunkelmodus kaum sichtbar, Rückmeldung 21.12.2026). 804 → 730: letzte
-// eigene Knöpfe und Kreuze sowie tote Regeln von zwölf Dateien (Tech-Check A8, 28.12.2026).
-const DARK_MODE_SELECTORS = 730;
+// eigene Knöpfe und Kreuze sowie tote Regeln von zwölf Dateien (Tech-Check A8, 28.12.2026). 730 → 724:
+// Zutaten-Zuordnung als ein Dialog mit Tokens (A17).
+const DARK_MODE_SELECTORS = 724;
 
 describe('darkMode.css (Altbestand)', () => {
   const css = fs.readFileSync(path.join(SRC, 'darkMode.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
