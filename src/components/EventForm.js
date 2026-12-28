@@ -71,7 +71,7 @@ function EventForm({ onSaved, onCancel, onDelete, currentUser, ownerId, onManage
   const [showGuestSelection, setShowGuestSelection] = useState(false);
   const [showDrinkSelection, setShowDrinkSelection] = useState(false);
 
-  // Guests are already loaded once at App level for the current user (see App.js).
+  // Guests are already loaded once at App level for the current user (see useAppDaten.js).
   // Only an admin editing another user's event needs a dedicated subscription here.
   const isOwnGuests = effectiveOwnerId === currentUser?.id;
   useEffect(() => {

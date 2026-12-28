@@ -246,7 +246,7 @@ function EventsPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingEventReminderId, currentUser?.id]);
 
-  // Direktlink /wichteln (App.js): Die Ansicht startet schon auf der Wichtel-Seite (useState
+  // Direktlink /wichteln (useStartlinks.js): Die Ansicht startet schon auf der Wichtel-Seite (useState
   // oben), hier wird die Anfrage nur verbraucht. Kommt sie bei bereits offener Seite, wechselt sie.
   useEffect(() => {
     if (!pendingWichtelSeite) return;

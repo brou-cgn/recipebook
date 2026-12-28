@@ -1,6 +1,6 @@
 /**
  * Texte von Anmeldung, Registrierung und Passwortwechsel (src/components/Login.js, Register.js,
- * PasswordChangeModal.js, Hinweis zum Import in App.js) sowie die Meldungen, die src/utils/userManagement.js dazu
+ * PasswordChangeModal.js, Hinweis zum Import in AnmeldeSeite.js) sowie die Meldungen, die src/utils/userManagement.js dazu
  * liefert (loginUser, registerUser, sendPasswordResetEmail, loginAsGuest, validatePassword, changePassword; seit
  * PR 6m auch updateUserProfile für die persönlichen Daten).
  * Vorhaben Mehrsprachigkeit, PR 6l. Aufbau und Regeln: src/i18n/texte.js.
@@ -57,7 +57,7 @@ export default {
     passwortWiederholen: 'Passwort wiederholen',
     passwortWirdGeaendert: 'Passwort wird geändert …',
     passwortAendern: 'Passwort ändern',
-    // Hinweis über der Anmeldung, wenn ein geteiltes Rezept importiert werden soll (App.js)
+    // Hinweis über der Anmeldung, wenn ein geteiltes Rezept importiert werden soll (AnmeldeSeite.js)
     anmeldenZumImport: 'Bitte melde dich an, um das Rezept zu importieren.',
     // Meldungen aus src/utils/userManagement.js
     fehlerFelderLeer: 'Alle Felder müssen ausgefüllt werden.',
@@ -136,7 +136,7 @@ export default {
     passwortWiederholen: 'Repeat password',
     passwortWirdGeaendert: 'Changing password…',
     passwortAendern: 'Change password',
-    // Hinweis über der Anmeldung, wenn ein geteiltes Rezept importiert werden soll (App.js)
+    // Hinweis über der Anmeldung, wenn ein geteiltes Rezept importiert werden soll (AnmeldeSeite.js)
     anmeldenZumImport: 'Please sign in to import the recipe.',
     // Meldungen aus src/utils/userManagement.js
     fehlerFelderLeer: 'Please fill in all fields.',
@@ -215,7 +215,7 @@ export default {
     passwortWiederholen: 'Répète le mot de passe',
     passwortWirdGeaendert: 'Modification du mot de passe…',
     passwortAendern: 'Changer le mot de passe',
-    // Hinweis über der Anmeldung, wenn ein geteiltes Rezept importiert werden soll (App.js)
+    // Hinweis über der Anmeldung, wenn ein geteiltes Rezept importiert werden soll (AnmeldeSeite.js)
     anmeldenZumImport: 'Connecte-toi pour importer la recette.',
     // Meldungen aus src/utils/userManagement.js
     fehlerFelderLeer: 'Remplis tous les champs.',

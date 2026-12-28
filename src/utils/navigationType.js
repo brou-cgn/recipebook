@@ -12,7 +12,7 @@
  * relaunch, so it shouldn't look or behave like a first open. See
  * SplashScreen.js (skip entrance animation), utils/sessionRestore.js
  * (return to the view, recipe and scroll position the user left) and
- * App.js's getInitialViewForUser().
+ * bestimmeStart() in app/Hauptapp.js.
  */
 export function isRecoveryNavigation() {
   try {

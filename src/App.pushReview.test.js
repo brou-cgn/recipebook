@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, act, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, act, cleanup, fireEvent, within } from '@testing-library/react';
 import App from './App';
 import { deleteField } from 'firebase/firestore';
 import { addRecipe, deleteRecipe, updateRecipe } from './utils/recipeFirestore';
@@ -111,8 +111,13 @@ jest.mock('./components/MenuDetail', () => function MockMenuDetail(props) {
   );
 });
 
-jest.mock('./components/MenuForm', () => function MockMenuForm() {
-  return <div data-testid="menu-form-view">Menu Form</div>;
+jest.mock('./components/MenuForm', () => function MockMenuForm(props) {
+  return (
+    <div data-testid="menu-form-view">
+      Menu Form
+      <button type="button" onClick={() => props.onCancel?.()}>cancel-menu</button>
+    </div>
+  );
 });
 
 jest.mock('./components/Login', () => function MockLogin({ onSwitchToRegister }) {
@@ -245,7 +250,7 @@ jest.mock('./utils/userManagement', () => ({
     callback(null);
     return () => {};
   },
-  canEditRecipes: () => false,
+  canEditRecipes: (user) => user?.role === 'edit',
   canEditMenu: jest.fn(() => false),
   canDeleteMenu: jest.fn(() => false),
   getRolePermissions: jest.fn(() => Promise.resolve({})),
@@ -489,6 +494,25 @@ describe('Push-Tipp öffnet das Prüf-Rezept', () => {
     expect(screen.queryByText('Rezept wird geöffnet …')).not.toBeInTheDocument();
   });
 
+  test('ein offenes Menüformular geht vor: Der Tipp wartet, bis es zu ist', async () => {
+    mockGetRolePermissions.mockResolvedValue({ edit: { startseite: true } });
+    render(<App />);
+    await screen.findByTestId('login-view');
+    await act(async () => { mockAuthStateCallback({ id: 'user-1', vorname: 'Test', role: 'edit' }); });
+    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Festtafel' }));
+    fireEvent.click(await screen.findByText('add-menu'));
+    await screen.findByTestId('menu-form-view');
+    await act(async () => { mockEmitTempRecipes([tempRecipe('b', 'Neues Rezept')]); });
+
+    await tapNotification('b');
+    expect(screen.getByTestId('menu-form-view')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Prüf-Rezept öffnet sich nach dem Schließen des Formulars');
+
+    fireEvent.click(screen.getByText('cancel-menu'));
+    expect(await screen.findByTestId('recipe-form-view')).toHaveAttribute('data-recipe-id', 'b');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   test('Rezept liegt schon vor: kein Neuaufbau der Verbindung', async () => {
     await loginWithQueue([tempRecipe('b', 'Neues Rezept')]);
 
@@ -515,7 +539,7 @@ describe('Push-Tipp öffnet das Prüf-Rezept', () => {
       expect(screen.getByRole('alertdialog')).toHaveTextContent('Möchtest du den Import „Neues Rezept“ wirklich verwerfen?');
       expect(deleteRecipe).not.toHaveBeenCalled();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' })); });
       expect(deleteRecipe).toHaveBeenCalledWith('b');
       expect(screen.queryByTestId('recipe-form-view')).not.toBeInTheDocument();
       confirmSpy.mockRestore();
@@ -526,7 +550,7 @@ describe('Push-Tipp öffnet das Prüf-Rezept', () => {
       await tapNotification('b');
 
       await cancelForm();
-      fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' })); });
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       expect(screen.getByTestId('recipe-form-view')).toHaveAttribute('data-recipe-id', 'b');
       expect(deleteRecipe).not.toHaveBeenCalled();

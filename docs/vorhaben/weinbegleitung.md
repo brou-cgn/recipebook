@@ -380,7 +380,7 @@ Umsetzungsnotizen Analyse 15.11.2026 (Grundlage für W1 bis W10, nichts davon um
   eine Alternativenliste im Einzelrezept-Test, Fingerabdruck der `RULES_VERSION`.
 
 Umsetzungsnotizen PR 9 (W1 Weinprofil-Einblick):
-- Sichtbar nur mit `currentUser.weinprofilEinblick` (App.js setzt das Flag aus `rolePermissions/{rolle}`,
+- Sichtbar nur mit `currentUser.weinprofilEinblick` (`src/app/useAnmeldung.js` setzt das Flag aus `rolePermissions/{rolle}`,
   Standard nur Admin) und nie mit `isSharedView`. Der Einblick hängt am Sheet: Ohne Profil (Knopf „Passenden
   Wein finden“) und bei Rollen ohne Wein (Getränk, Sauce, Beilage, Gebäck: kein Chip) gibt es keinen. Ein als
   Beilage eingestuftes Hauptgericht bleibt damit weiter unsichtbar (Folgeschritt, falls nötig).
@@ -545,7 +545,7 @@ ausdrücklich (MINIMAL). Der Weinprofil-Einblick zeigt weiter `modell`. PR #3896
 - Rezeptansicht: `src/components/WeinDazu.js` und `.css`, eingebunden in `RecipeDetail.js` nach der Metadatenzeile
 - Weinprofil-Einblick (W1): `src/components/WeinprofilEinblick.js` und `.css`, Helfer
   `src/utils/weinbegleitung/einblick.js`; Berechtigung `weinprofilEinblick` in `src/utils/userManagement.js`
-  (`ROLE_PERMISSIONS_DEFAULT`), `src/App.js` (`applyRolePermissionsToUser`) und `src/components/UserManagement.js`
+  (`ROLE_PERMISSIONS_DEFAULT`), `src/app/useAnmeldung.js` (`RECHTE`) und `src/components/UserManagement.js`
   (`ROLE_PERMISSION_COLUMNS`)
 - Menü: `src/components/Weinbegleitung.js` und `.css`, Hook `src/hooks/useMenueWeinbegleitung.js`, eingebunden in `MenuDetail.js` (Zusammenfassung vor `displaySections.map`, Weinzeile nach `section-title-row`); Modus „Ein Wein“ im Kopf: `EinWeinKopf` in `Weinbegleitung.js`, Umschaltung über `zeigtEinWeinImKopf` (`menue.js`); gemeinsame Bausteine `src/components/WeinbegleitungTeile.js`
 - Seite „Weinbegleitung“: `src/components/WeinbegleitungSeite.js` und `.css`, Hook `src/hooks/useWeinprofilBackfill.js`, Kachel und Unterseite in `src/components/Kueche.js`; Backfill-Function in `functions/handlers/weinbegleitung.js`. Seit Mehrsprachigkeit PR 6o ist die Seite übersetzt (Texte in `src/i18n/texte/wein.js`, Weinstile über `src/utils/weinbegleitung/sprache.js`); der Admin-Teil „Profile nachtragen“ steht in `src/components/WeinprofilNachtragen.js` und bleibt deutsch

@@ -120,7 +120,7 @@ function ZurueckKnopf({ text, onClick }) {
 }
 
 /**
- * Rezeptansicht und Kochmodus. Aus dem Ablauf eines Menüs geöffnet (useAblaufWeg.js, App.js), zeigt sie gleich den Kochmodus:
+ * Rezeptansicht und Kochmodus. Aus dem Ablauf eines Menüs geöffnet (useAblaufWeg.js, useRezeptAktionen.js), zeigt sie gleich den Kochmodus:
  * `startSchritt` ist die Stelle darin (ab 0), `onGestartet` meldet, dass sie offen ist und `startSchritt` nicht mehr gilt; mit
  * `ausAblauf` steht im Kochmodus „Zurück zum Ablauf“, in einem Rezept, das eine verlinkte Zutat geöffnet hat, „Zurück zu …“.
  */

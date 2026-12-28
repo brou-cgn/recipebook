@@ -63,7 +63,6 @@ describe('RecipeList - Add Button Visibility', () => {
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={() => {}}
-        categoryFilter=""
         currentUser={{ id: 'user-1' }}
       />
     );
@@ -79,7 +78,6 @@ describe('RecipeList - Add Button Visibility', () => {
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={() => {}}
-        categoryFilter=""
         currentUser={{ id: 'user-1' }}
         activePrivateListName="Familie"
         activePrivateListId="group-1"
@@ -98,7 +96,6 @@ describe('RecipeList - Add Button Visibility', () => {
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={onAddRecipe}
-        categoryFilter=""
         currentUser={{ id: 'user-1' }}
         activePrivateListName="Familie"
         activePrivateListId="group-1"
@@ -117,7 +114,6 @@ describe('RecipeList - Add Button Visibility', () => {
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={onAddRecipe}
-        categoryFilter=""
         currentUser={{ id: 'user-1' }}
       />
     );

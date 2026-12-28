@@ -1143,7 +1143,7 @@ describe('RecipeDetail - Recipe Links', () => {
     fireEvent.click(linkButton);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Pizzateig');
 
-    // Simulate what App.js does on every Firestore onSnapshot: it re-derives
+    // Simulate what useRezeptAktionen.js does on every Firestore onSnapshot: it re-derives
     // its own selectedRecipe from a brand-new `recipes` array via
     // `recipes.find(r => r.id === selectedRecipe.id)`, which is a NEW object
     // reference (Firestore always maps fresh objects) even though nothing

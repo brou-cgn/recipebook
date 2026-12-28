@@ -773,7 +773,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
   }, [image]);
 
   // Group/publish context applied to background-imported recipes (Web-Import,
-  // Foto-Scan), mirroring the same rules App.js uses when saving a new recipe.
+  // Foto-Scan), mirroring the same rules useRezeptformular.js uses when saving a new recipe.
   const importContext = useMemo(
     () => resolveImportGroupContext({ selectedGroupId: selectedPrivateListId, activeGroupId, groups, publicGroupId }),
     [selectedPrivateListId, activeGroupId, groups, publicGroupId]

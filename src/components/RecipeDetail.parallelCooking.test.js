@@ -137,7 +137,7 @@ const sundayMenu = {
   ],
 };
 
-// Spielt App.js nach: Die Kochsitzung öffnet Rezepte, indem sie das angezeigte Rezept wechselt
+// Spielt die App nach: Die Kochsitzung öffnet Rezepte, indem sie das angezeigte Rezept wechselt
 function Harness({ user = flaggedUser, recipes = allRecipes, initial = rouladen, ...props }) {
   const [current, setCurrent] = React.useState(initial);
   return (
@@ -1003,7 +1003,7 @@ describe('RecipeDetail – aus dem Ablauf eines Menüs geöffnet (Abendplaner Pa
   const rouladenFuer15 = { rezept: rouladen, stepIndex: 2, portionen: 15 };
   let tippeAufTopf;
 
-  // Spielt App.js nach: Der Topf im Ablauf öffnet ein Rezept am Schritt, die Kochsitzung wechselt es, Zurück führt in den Ablauf
+  // Spielt die App nach: Der Topf im Ablauf öffnet ein Rezept am Schritt, die Kochsitzung wechselt es, Zurück führt in den Ablauf
   function AblaufHarness({ user = flaggedUser, recipes = allRecipes }) {
     const { weg, gehe, angekommen } = useAblaufWeg('menu-1');
     const [offen, setOffen] = React.useState(null);

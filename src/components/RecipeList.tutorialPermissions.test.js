@@ -75,7 +75,6 @@ describe('RecipeList - Tutorial-Longpress nach Berechtigung', () => {
       onAddRecipe={handlers.onAddRecipe || (() => {})}
       onAddTutorial={handlers.onAddTutorial}
       onEditTutorial={handlers.onEditTutorial}
-      categoryFilter=""
       currentUser={currentUser}
     />
   );

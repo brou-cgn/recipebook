@@ -203,7 +203,7 @@ describe('EventsPage', () => {
     expect(screen.queryByText('Anderes Event')).toBeNull();
   });
 
-  test('pendingEventDetailRequest still resolves when the parent clears the request immediately (like App.js does), instead of getting stuck on "Laden..."', async () => {
+  test('pendingEventDetailRequest still resolves when the parent clears the request immediately (like the app does), instead of getting stuck on "Laden..."', async () => {
     const linkedEvent = {
       id: 'e1',
       eventName: 'Sommerfest',
@@ -217,7 +217,7 @@ describe('EventsPage', () => {
     let resolveGetEvent;
     mockGetEvent.mockImplementation(() => new Promise((resolve) => { resolveGetEvent = resolve; }));
 
-    // Mirrors App.js: onPendingEventDetailRequestHandled synchronously clears
+    // Mirrors useMenueAktionen.js: onPendingEventDetailRequestHandled synchronously clears
     // pendingEventDetailRequest, which changes the prop EventsPage receives.
     function Wrapper() {
       const [pendingEventDetailRequest, setPendingEventDetailRequest] = React.useState({ ownerId: 'owner-1', eventId: 'e1' });
@@ -280,7 +280,7 @@ describe('EventsPage', () => {
     const onPendingWichtelSeiteHandled = jest.fn();
     let ersterStand = null;
 
-    // Wie App.js: Die Anfrage wird beim Melden sofort gelöscht.
+    // Wie useMenueAktionen.js: Die Anfrage wird beim Melden sofort gelöscht.
     function Wrapper() {
       const [pending, setPending] = React.useState(true);
       return (

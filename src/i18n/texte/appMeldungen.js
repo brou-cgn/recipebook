@@ -1,9 +1,9 @@
 /**
- * Meldungen und Hinweise aus src/App.js: Fehler beim Speichern, Löschen und Veröffentlichen von Rezepten, Menüs,
+ * Meldungen und Hinweise aus src/app/: Fehler beim Speichern, Löschen und Veröffentlichen von Rezepten, Menüs,
  * Gruppen und Listen, das Ergebnis des CSV-Imports, der Hinweis auf ein Rezept zur Prüfung und die Rückfrage beim
  * Verwerfen eines wartenden Imports. Vorhaben Mehrsprachigkeit, PR 6m. Aufbau und Regeln: src/i18n/texte.js.
  *
- * Bewusst klein: App.js liegt im Start-Chunk. Einträge im Push-Protokoll (appendPushLog) sind Diagnose und bleiben
+ * Bewusst klein: src/app/ liegt im Start-Chunk. Einträge im Push-Protokoll (appendPushLog) sind Diagnose und bleiben
  * deutsch.
  */
 // Geschütztes Leerzeichen: im Französischen vor : ? ! ; und innerhalb von « ».
@@ -13,7 +13,6 @@ export default {
   de: {
     // Fehler beim Speichern, Löschen und Veröffentlichen
     fehlerRezeptSpeichern: 'Fehler beim Speichern des Rezepts. Bitte versuche es erneut.',
-    fehlerRezepteImportieren: 'Fehler beim Importieren der Rezepte. Bitte versuche es erneut.',
     fehlerRezeptLoeschen: 'Fehler beim Löschen des Rezepts. Bitte versuche es erneut.',
     fehlerRezeptVeroeffentlichen: 'Fehler beim Veröffentlichen des Rezepts. Bitte versuche es erneut.',
     keineBerechtigungMenueBearbeiten: 'Du hast keine Berechtigung, dieses Menü zu bearbeiten.',
@@ -44,7 +43,6 @@ export default {
   en: {
     // Fehler beim Speichern, Löschen und Veröffentlichen
     fehlerRezeptSpeichern: 'The recipe couldn’t be saved. Please try again.',
-    fehlerRezepteImportieren: 'The recipes couldn’t be imported. Please try again.',
     fehlerRezeptLoeschen: 'The recipe couldn’t be deleted. Please try again.',
     fehlerRezeptVeroeffentlichen: 'The recipe couldn’t be published. Please try again.',
     keineBerechtigungMenueBearbeiten: 'You don’t have permission to edit this menu.',
@@ -75,7 +73,6 @@ export default {
   fr: {
     // Fehler beim Speichern, Löschen und Veröffentlichen
     fehlerRezeptSpeichern: 'La recette n’a pas pu être enregistrée. Réessaie.',
-    fehlerRezepteImportieren: 'Les recettes n’ont pas pu être importées. Réessaie.',
     fehlerRezeptLoeschen: 'La recette n’a pas pu être supprimée. Réessaie.',
     fehlerRezeptVeroeffentlichen: 'La recette n’a pas pu être publiée. Réessaie.',
     keineBerechtigungMenueBearbeiten: 'Tu n’as pas l’autorisation de modifier ce menu.',

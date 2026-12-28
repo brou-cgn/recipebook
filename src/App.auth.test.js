@@ -1,8 +1,9 @@
 import React from 'react';
-import { render, screen, fireEvent, act, within, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup, within, waitFor } from '@testing-library/react';
 import App from './App';
 
 let mockAuthStateCallback;
+let mockAngemeldet = null; // wer beim Laden der Seite noch angemeldet ist
 const mockRecipeListRender = jest.fn();
 const mockRecipeFormProps = jest.fn();
 const mockTagesmenuProps = jest.fn();
@@ -195,6 +196,7 @@ jest.mock('./components/GroupDetail', () => function MockGroupDetail(props) {
       </button>
       <button type="button" onClick={() => props.onActiveTabChange?.('einstellungen')}>open-settings-tab</button>
       <button type="button" onClick={() => props.onActiveTabChange?.('rezepte')}>close-settings-tab</button>
+      <button type="button" onClick={() => props.onDeleteGroup?.('private-1')}>delete-group</button>
     </div>
   );
 });
@@ -258,7 +260,7 @@ jest.mock('./utils/userManagement', () => ({
   getUsers: () => Promise.resolve([]),
   onAuthStateChange: (callback) => {
     mockAuthStateCallback = callback;
-    callback(null);
+    callback(mockAngemeldet);
     return () => {};
   },
   canEditRecipes: (user) => user?.role === 'edit',
@@ -383,6 +385,7 @@ describe('App authentication view handling', () => {
 
   beforeEach(() => {
     mockAuthStateCallback = null;
+    mockAngemeldet = null;
     mockGetRolePermissions.mockResolvedValue({});
     mockGetOnboardingTestmodeActive.mockResolvedValue(false);
     mockGetOnboardingTestmodeActive.mockClear();
@@ -549,7 +552,6 @@ describe('App authentication view handling', () => {
     fireEvent.click(navQueries.getByRole('button', { name: 'Festtafel' }));
     expect(await screen.findByTestId('menu-list-view')).toBeInTheDocument();
 
-    localStorage.setItem('atelierOnboardingSeen', 'true');
     fireEvent.click(navQueries.getByRole('button', { name: 'Atelier' }));
     expect(await screen.findByTestId('tagesmenu-view')).toBeInTheDocument();
 
@@ -613,7 +615,6 @@ describe('App authentication view handling', () => {
     });
     expect(nav).toHaveAttribute('data-visible', 'true');
 
-    localStorage.setItem('atelierOnboardingSeen', 'true');
     fireEvent.click(navQueries.getByRole('button', { name: 'Atelier' }));
     expect(await screen.findByTestId('tagesmenu-view')).toBeInTheDocument();
     // Kochatelier keeps the compact pill visible instead of hiding the bottom nav.
@@ -692,62 +693,6 @@ describe('App authentication view handling', () => {
 
     expect(await screen.findByRole('dialog', { name: 'Atelier Onboarding' })).toBeInTheDocument();
     expect(screen.queryByTestId('tagesmenu-view')).not.toBeInTheDocument();
-  });
-
-  test('atelier shows onboarding overlay again when testmode is active even if localStorage key is already set', async () => {
-    mockGetRolePermissions.mockResolvedValue({ user: { startseite: true, onboardingTestmode: true } });
-    mockGetOnboardingTestmodeActive.mockResolvedValue(true);
-
-    localStorage.setItem('atelierOnboardingSeen', 'true');
-
-    render(<App />);
-    expect(await screen.findByTestId('login-view')).toBeInTheDocument();
-
-    await act(async () => {
-      mockAuthStateCallback({
-        id: 'user-nav-onboarding-repeat',
-        vorname: 'Atelier',
-        nachname: 'Repeat',
-        email: 'atelier-repeat@example.com',
-        role: 'user',
-        startseite: true,
-      });
-      await Promise.resolve();
-    });
-
-    const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
-    fireEvent.click(within(nav).getByRole('button', { name: 'Atelier' }));
-
-    expect(await screen.findByRole('dialog', { name: 'Atelier Onboarding' })).toBeInTheDocument();
-    expect(screen.queryByTestId('tagesmenu-view')).not.toBeInTheDocument();
-  });
-
-  test('atelier does not show onboarding overlay when testmode is disabled and localStorage key is set', async () => {
-    mockGetRolePermissions.mockResolvedValue({ user: { startseite: true, onboardingTestmode: true } });
-    mockGetOnboardingTestmodeActive.mockResolvedValue(false);
-
-    localStorage.setItem('atelierOnboardingSeen', 'true');
-
-    render(<App />);
-    expect(await screen.findByTestId('login-view')).toBeInTheDocument();
-
-    await act(async () => {
-      mockAuthStateCallback({
-        id: 'user-nav-onboarding-suppressed',
-        vorname: 'Atelier',
-        nachname: 'Suppressed',
-        email: 'atelier-suppressed@example.com',
-        role: 'user',
-        startseite: true,
-      });
-      await Promise.resolve();
-    });
-
-    const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
-    fireEvent.click(within(nav).getByRole('button', { name: 'Atelier' }));
-
-    expect(await screen.findByTestId('tagesmenu-view')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Atelier Onboarding' })).not.toBeInTheDocument();
   });
 
   test('kategorien-auswahl erscheint nach dem onboarding-overlay vor dem swipe-training und übernimmt die auswahl', async () => {
@@ -845,7 +790,6 @@ describe('App authentication view handling', () => {
     expect(app.style.getPropertyValue('--bottom-nav-offset')).toBe('var(--bottom-nav-height)');
     expect(app.style.getPropertyValue('--bottom-spacing')).toBe('calc(var(--bottom-nav-height) + 16px)');
 
-    localStorage.setItem('atelierOnboardingSeen', 'true');
     fireEvent.click(within(nav).getByRole('button', { name: 'Atelier' }));
 
     expect(await screen.findByTestId('tagesmenu-view')).toBeInTheDocument();
@@ -969,6 +913,11 @@ describe('App authentication view handling', () => {
   });
 
   test('updates selected private list data immediately after editing group properties', async () => {
+    // Das Abo bringt die Änderung erst später: Bis dahin zeigt die App, was gerade gespeichert wurde
+    mockSubscribeToGroups.mockImplementation((_userId, callback) => {
+      callback([{ id: 'private-1', type: 'private', name: 'Private Liste alt', description: 'Alte Beschreibung', listKind: 'classic' }]);
+      return () => {};
+    });
     render(<App />);
     expect(await screen.findByTestId('login-view')).toBeInTheDocument();
 
@@ -1338,6 +1287,45 @@ describe('App authentication view handling', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'close-settings-tab' }));
     expect(screen.getByRole('navigation', { name: 'Hauptnavigation' })).toBeInTheDocument();
+
+    // Gelöscht wird im selben Reiter: Danach steht die Übersicht der Listen wieder mit der Leiste da
+    fireEvent.click(screen.getByRole('button', { name: 'open-settings-tab' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'delete-group' })); });
+    expect(await screen.findByTestId('group-list-view')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Hauptnavigation' })).toBeInTheDocument();
+  });
+
+  describe('Womit die App beginnt, wenn jemand die Startseite hat', () => {
+    const ben = { id: 'user-start', vorname: 'Ben', role: 'user' };
+    const lade = async ({ art, angemeldet, zuletzt }) => {
+      performance.getEntriesByType = () => [{ type: art }];
+      mockAngemeldet = angemeldet ? ben : null;
+      localStorage.clear();
+      if (zuletzt) localStorage.setItem('lastSessionSnapshot', JSON.stringify({ view: zuletzt, recipeId: null, scrollY: 0, ts: Date.now() }));
+      mockGetRolePermissions.mockResolvedValue({ user: { startseite: true } });
+      render(<App />);
+      if (!angemeldet) {
+        expect(await screen.findByTestId('login-view')).toBeInTheDocument();
+        await act(async () => mockAuthStateCallback(ben));
+      }
+      await act(async () => {});
+      return screen.getByTestId('header').dataset.currentView;
+    };
+    afterEach(() => { delete performance.getEntriesByType; });
+
+    test('auf der Startseite, wenn jemand die App öffnet', async () => {
+      expect(await lade({ art: 'navigate', angemeldet: true })).toBe('startseite');
+    });
+
+    test('nach einem Neustart, den niemand wollte, dort, wo man war, sonst im Kochbuch', async () => {
+      expect(await lade({ art: 'reload', angemeldet: true, zuletzt: 'menus' })).toBe('menus');
+      cleanup();
+      expect(await lade({ art: 'back_forward', angemeldet: true })).toBe('recipes');
+    });
+
+    test('nach dem Abmelden (es lädt die Seite neu) beginnt die nächste Anmeldung auf der Startseite', async () => {
+      expect(await lade({ art: 'reload', angemeldet: false })).toBe('startseite');
+    });
   });
 
   describe('Vom Ablauf eines Menüs in den Kochmodus und zurück (Abendplaner Paket 10)', () => {

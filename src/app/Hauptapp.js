@@ -1,0 +1,227 @@
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import CookingSessionDock from '../components/CookingSessionDock';
+import Header from '../components/Header';
+import MobileSearchOverlay from '../components/MobileSearchOverlay';
+import { CookingSessionProvider } from '../contexts/CookingSessionContext';
+import { FollowProvider } from '../contexts/FollowContext';
+import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
+import { useTexte } from '../contexts/SpracheContext';
+import useFollowRequestCount from '../hooks/useFollowRequestCount';
+import appMeldungenTexte from '../i18n/texte/appMeldungen';
+import { isRecoveryNavigation } from '../utils/navigationType';
+import { resolveImportGroupContext } from '../utils/recipeGroupContext';
+import { readRecoverySnapshot } from '../utils/sessionRestore';
+import Ansicht from './Ansicht';
+import AtelierEinfuehrung from './AtelierEinfuehrung';
+import KochbuchAnsicht from './KochbuchAnsicht';
+import LadeHinweis from './LadeHinweis';
+import UntereLeiste from './UntereLeiste';
+import useAppDaten from './useAppDaten';
+import useAtelier from './useAtelier';
+import useGeteilteInhalte from './useGeteilteInhalte';
+import useImportPruefung from './useImportPruefung';
+import useKochbuchFilter from './useKochbuchFilter';
+import useListenAktionen from './useListenAktionen';
+import useMenueAktionen from './useMenueAktionen';
+import useNavigation from './useNavigation';
+import usePushAnmeldung from './usePushAnmeldung';
+import useRezeptAktionen from './useRezeptAktionen';
+import useRezeptformular from './useRezeptformular';
+import useTutorialFormular from './useTutorialFormular';
+import useWiederherstellung from './useWiederherstellung';
+
+const PasswordChangeModal = lazy(() => import('../components/PasswordChangeModal'));
+const UniversalImportModal = lazy(() => import('../components/UniversalImportModal'));
+
+/** Womit die App beginnt: der Bereich und nach einem ungewollten Neustart, wo jemand davor war (useWiederherstellung) */
+function bestimmeStart({ currentUser, selbstAngemeldet }, links, weiterImKochbuch) {
+  if (links.eventErinnerung || links.wichtelSeite) return { view: 'events', vorher: null };
+  // Wer sich gerade erst angemeldet hat, war noch nirgends: Beim Abmelden lädt die Seite neu, das zählt sonst auch als Neustart
+  if (!selbstAngemeldet && weiterImKochbuch) return { view: 'recipes', vorher: null };
+  if (!selbstAngemeldet && isRecoveryNavigation()) {
+    // Die Startseite ist zum Ankommen gedacht. Nach einem Neustart, den niemand wollte, geht es weiter, wo man war, sonst im Kochbuch.
+    const vorher = readRecoverySnapshot();
+    return { view: vorher?.view || 'recipes', vorher };
+  }
+  return { view: currentUser.startseite ? 'startseite' : 'recipes', vorher: null };
+}
+
+/**
+ * Die App, sobald jemand angemeldet ist: Sie lädt die Daten, weiß, wo man gerade ist, und zeigt Kopfzeile, Ansicht und untere Leiste. Was
+ * man tun kann, steht je Bereich in einem eigenen Hook. Meldet sich jemand anders an, beginnt alles von vorn (`key` in App.js).
+ *
+ * @param {object} props
+ * @param {object} props.anmeldung - aus useAnmeldung, mit `currentUser`
+ * @param {object} props.startlinks - aus useStartlinks
+ * @param {boolean} props.weiterImKochbuch - aus useGeteilteSeite
+ * @param {function(): void} props.onStartBereit - das Startbild kann weg
+ */
+export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onStartBereit }) {
+  const { currentUser, aendereNutzer } = anmeldung;
+  const { links } = startlinks;
+  const t = useTexte(appMeldungenTexte);
+  const [start] = useState(() => bestimmeStart(anmeldung, links, weiterImKochbuch));
+
+  const daten = useAppDaten(currentUser);
+  const nav = useNavigation(start.view);
+  const { currentView, oeffne, wechsle } = nav;
+  const filter = useKochbuchFilter(daten, nav);
+  const { reviewRecipes } = useRecipeImportQueue();
+  const { zurUebersicht, merkeGeprueft } = useImportPruefung(reviewRecipes, nav, startlinks);
+  const rezepte = useRezeptAktionen(currentUser, daten, nav);
+  const rezeptformular = useRezeptformular(currentUser, daten, nav, startlinks, merkeGeprueft);
+  const tutorialformular = useTutorialFormular(currentUser, nav);
+  const menues = useMenueAktionen(currentUser, daten, nav);
+  const listen = useListenAktionen(currentUser, aendereNutzer, daten, nav);
+  const atelier = useAtelier(currentUser, daten, nav);
+  const { geteilt, verwirf: verwirfGeteiltes } = useGeteilteInhalte(links.geteilteInhalte);
+  useWiederherstellung(start.vorher, daten, nav);
+  usePushAnmeldung(currentUser);
+
+  // Berechtigungen, die für Gäste nie gelten
+  const folgt = Boolean(currentUser.follow) && !currentUser.isGuest;
+  const kochtParallel = Boolean(currentUser.parallelKochen) && !currentUser.isGuest;
+  const followRequestCount = useFollowRequestCount(currentUser.id, folgt);
+
+  // „Mein Netzwerk“ gehört zum Chefkoch: Kueche.js öffnet die Seite und meldet den Link als erledigt
+  const { netzwerk } = links;
+  useEffect(() => {
+    if (netzwerk) wechsle('kueche');
+  }, [netzwerk, wechsle]);
+
+  // Das Startbild wartet auf die Daten der Startseite. Beginnt die App woanders, gibt es nichts, worauf es warten müsste.
+  const [karussellsGeladen, setKarussellsGeladen] = useState(false);
+  const aufStartseite = currentUser.startseite && currentView === 'startseite' && nav.bereichSichtbar;
+  const startBereit = !aufStartseite || (!daten.groupsLoading && daten.recipesLoaded && karussellsGeladen);
+  useEffect(() => {
+    if (startBereit) onStartBereit();
+  }, [startBereit, onStartBereit]);
+
+  const headerRef = useRef(null);
+  const [headerVisible, setHeaderVisible] = useState(true);
+  const [sucheOffen, setSucheOffen] = useState(false);
+  const oeffneSuche = () => {
+    // Auf dem Handy über den ganzen Bildschirm, am Rechner in der Kopfzeile
+    if (window.innerWidth <= 768) setSucheOffen(true);
+    else headerRef.current?.openSearch();
+  };
+
+  const oeffneBereich = (view) => (view === 'recipes' ? zurUebersicht() : wechsle(view));
+  const oeffneProfil = useCallback(
+    (userId, { fromNetwork = false } = {}) => oeffne({ profil: { userId, ausNetzwerk: fromNetwork } }),
+    [oeffne]
+  );
+
+  const hatLeiste = Boolean(currentUser.startseite) && nav.hatLeiste;
+  const leisteSichtbar = hatLeiste && nav.leisteSichtbar;
+  const ansichtProps = { currentUser, daten, filter, rezepte, rezeptformular, tutorialformular, onOpenSearch: oeffneSuche };
+
+  return (
+    <FollowProvider userId={currentUser.id} enabled={folgt} onOpenProfile={oeffneProfil}>
+      <CookingSessionProvider
+        persistForUserId={kochtParallel ? currentUser.id : null}
+        syncForUserId={kochtParallel ? currentUser.id : null}
+        pushForUserId={currentUser.isGuest ? null : currentUser.id}
+        recipes={daten.recipes}
+        onOpenRecipe={rezepte.zeigeAusKochsitzung}
+      >
+        {links.importPruefung && (
+          // Ein angetippter Import ist noch unterwegs, oder ein Formular mit eigenen Eingaben geht vor (useImportPruefung)
+          <div className="undo-snackbar" role="status">
+            <span className="undo-snackbar-message">
+              {t(nav.eigeneEingaben ? 'pruefRezeptNachFormular' : 'rezeptWirdGeoeffnet')}
+            </span>
+          </div>
+        )}
+        <div
+          className="App"
+          style={{
+            '--bottom-nav-offset': leisteSichtbar ? 'var(--bottom-nav-height)' : '0px',
+            '--bottom-spacing': leisteSichtbar ? 'calc(var(--bottom-nav-height) + 16px)' : '0px',
+          }}
+        >
+          <Header
+            ref={headerRef}
+            onSettingsClick={() => oeffne({ isSettingsOpen: true, selectedRecipe: null, rezeptFormular: null })}
+            currentView={currentView}
+            onViewChange={oeffneBereich}
+            currentUser={currentUser}
+            onLogout={anmeldung.abmelden}
+            visible={headerVisible}
+            onSearchChange={filter.setSearchTerm}
+            interactiveLists={daten.interactiveLists}
+            startseiteEnabled={Boolean(currentUser.startseite)}
+            onChefkochClick={() => {
+              wechsle('kueche');
+              nav.setOeffnePersonalData(true);
+            }}
+            onProfileUpdated={aendereNutzer}
+          />
+          {/* Rezepte der Kochsitzung, die im Hintergrund weiterlaufen: nur auf der Startseite, nicht in den anderen Bereichen */}
+          {leisteSichtbar && currentView === 'startseite' && kochtParallel && <CookingSessionDock placement="top" />}
+          <Suspense fallback={<LadeHinweis />}>
+            {nav.kochbuchSteht && (
+              <div style={{ display: nav.kochbuchSichtbar ? 'contents' : 'none' }}>
+                <KochbuchAnsicht {...ansichtProps} />
+              </div>
+            )}
+            <Ansicht
+              {...ansichtProps}
+              aendereNutzer={aendereNutzer}
+              startlinks={startlinks}
+              nav={nav}
+              menues={menues}
+              listen={listen}
+              atelier={atelier}
+              onHeaderVisibilityChange={setHeaderVisible}
+              onCarouselsLoadedChange={setKarussellsGeladen}
+              followRequestCount={followRequestCount}
+            />
+          </Suspense>
+          <Suspense fallback={null}>
+            {anmeldung.mussPasswortAendern && <PasswordChangeModal user={currentUser} onPasswordChanged={anmeldung.passwortGeaendert} />}
+            {geteilt && (
+              <UniversalImportModal
+                initialImages={geteilt.images}
+                initialTitle={geteilt.title}
+                initialText={geteilt.text}
+                initialUrl={geteilt.url}
+                onCancel={verwirfGeteiltes}
+                userId={currentUser.id}
+                importContext={resolveImportGroupContext({ groups: daten.groups, publicGroupId: daten.publicGroupId })}
+              />
+            )}
+          </Suspense>
+          <MobileSearchOverlay
+            {...filter.filterProps}
+            isOpen={sucheOffen}
+            onClose={() => setSucheOffen(false)}
+            currentUser={currentUser}
+            onSelectRecipe={(recipe) => {
+              setSucheOffen(false);
+              rezepte.zeige(recipe);
+            }}
+            onSearch={(suche) => {
+              filter.setSearchTerm(suche);
+              setSucheOffen(false);
+            }}
+            onClearSearch={() => filter.setSearchTerm('')}
+            seasonMatrixEntries={daten.seasonMatrixEntries}
+          />
+          {hatLeiste && (
+            <UntereLeiste
+              currentView={currentView}
+              sichtbar={leisteSichtbar}
+              onWechsel={oeffneBereich}
+              onAtelier={atelier.beginneEinfuehrung}
+              wartendeImporte={reviewRecipes.length}
+              anfragen={followRequestCount}
+            />
+          )}
+          <AtelierEinfuehrung atelier={atelier} />
+          {rezeptformular.rueckfrage}
+        </div>
+      </CookingSessionProvider>
+    </FollowProvider>
+  );
+}

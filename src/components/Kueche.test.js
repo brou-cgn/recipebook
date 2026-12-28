@@ -28,10 +28,6 @@ jest.mock('../utils/recipeCookDates', () => ({
   getCookDatesForRecipes: jest.fn(() => Promise.resolve([])),
 }));
 
-jest.mock('../utils/categoryImages', () => ({
-  getCategoryImages: () => Promise.resolve([]),
-}));
-
 jest.mock('../utils/imageUtils', () => ({
   ...jest.requireActual('../utils/imageUtils'),
   isBase64Image: jest.fn(() => false),

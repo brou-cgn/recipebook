@@ -478,7 +478,7 @@ Pizza Margherita;"Italienisch, Vegetarisch";300g Mehl;Teig zubereiten
 - **Parser**: `src/utils/csvBulkImport.js`
 - **Tests**: `src/utils/csvBulkImport.test.js`
 - **UI Component**: `src/components/RecipeImportModal.js`
-- **Handler**: `src/App.js` - `handleBulkImportRecipes()`
+- **Handler**: `src/app/useRezeptformular.js` - `speichereViele()`
 
 ## Multi-Image Import für Instagram-Rezepte
 

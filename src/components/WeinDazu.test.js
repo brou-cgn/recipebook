@@ -335,7 +335,7 @@ describe('WeinDazu veraltet', () => {
 });
 
 // Weinprofil-Einblick (Tracker W1): Berechtigung „weinprofilEinblick“ aus „Funktionen nach
-// Berechtigung“, App.js legt sie als Flag an den currentUser.
+// Berechtigung“, useAnmeldung.js legt sie als Flag an den currentUser.
 describe('WeinDazu Einschätzung im Detail', () => {
   const MIT_EINBLICK = { id: 'u3', role: 'admin', weinprofilEinblick: true };
   const OHNE_EINBLICK = { id: 'u4', role: 'admin', weinprofilEinblick: false };

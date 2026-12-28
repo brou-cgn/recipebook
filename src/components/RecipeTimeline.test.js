@@ -403,36 +403,27 @@ describe('RecipeTimeline', () => {
     expect(zeichen).toHaveAttribute('aria-hidden', 'true');
   });
 
-  test('uses recipe own image instead of categoryImages for recipe', () => {
-    const categoryImgs = [
-      { id: 'c1', image: 'data:image/png;base64,categoryimage', categories: ['Dessert'] }
-    ];
+  test('uses recipe own image for recipe', () => {
     const recipeWithCategory = { ...mockRecipes[0], speisekategorie: ['Dessert'] };
     render(
       <RecipeTimeline
         recipes={[recipeWithCategory]}
         onSelectRecipe={() => {}}
         allUsers={[]}
-        categoryImages={categoryImgs}
       />
     );
 
     const img = screen.getByAltText('Recipe 1');
-    // Should show the recipe's own image, not the category image
     expect(img).toHaveAttribute('src', mockRecipes[0].image);
   });
 
   test('shows no image for recipe when recipe has no image', () => {
-    const categoryImgs = [
-      { id: 'c1', image: 'data:image/png;base64,categoryimage', categories: ['Dessert'] }
-    ];
     const recipeWithoutImage = { ...mockRecipes[1], speisekategorie: ['Dessert'] };
     render(
       <RecipeTimeline
         recipes={[recipeWithoutImage]}
         onSelectRecipe={() => {}}
         allUsers={[]}
-        categoryImages={categoryImgs}
       />
     );
 

@@ -1,0 +1,87 @@
+import { useCallback, useState } from 'react';
+
+// Bereiche mit eigener Ansicht. Alle anderen Namen zeigen das Kochbuch, auch `seasonalRecipes`
+const EIGENE_ANSICHT = new Set([
+  'startseite', 'menus', 'groups', 'tagesmenu', 'atelierCategorySelection', 'kueche', 'appCalls', 'meineKuechenstars', 'eventplanung', 'events',
+]);
+const OHNE_LEISTE = new Set(['atelierCategorySelection', 'events']);
+
+// Was über einem Bereich offen sein kann. Ein Wechsel des Bereichs schließt alles davon, auch was hier später dazukommt: Früher zählte er
+// einzeln auf, was zu schließen ist, und Profil und Tutorialformular fehlten darin.
+const NICHTS_OFFEN = {
+  isSettingsOpen: false,
+  profil: null, // { userId, ausNetzwerk }: aus der Netzwerk-Seite geöffnet, führt „Zurück“ dorthin
+  selectedRecipe: null,
+  selectedMenu: null,
+  selectedGroup: null,
+  // Formulare mit dem, was sie bearbeiten; null, wenn sie zu sind
+  rezeptFormular: null, // siehe useRezeptformular
+  menueFormular: null, // { menu }, ohne Menü zum Anlegen
+  tutorialFormular: null, // { tutorial }, ohne Tutorial zum Anlegen
+  // Unterseiten, auf denen die untere Leiste Platz macht
+  isPrivateListSettingsTabOpen: false,
+  isKuechePersonalDataOpen: false,
+};
+
+const ERSTER_REITER = { activeTab: 'app', visibleTabs: null };
+
+/**
+ * Wo in der App jemand gerade ist: der Bereich (`currentView`) und was darüber offen ist (Rezept, Menü, Liste, Profil, Formulare,
+ * Einstellungen). Was davon zu sehen ist, wenn mehreres offen ist, entscheidet Ansicht.js.
+ *
+ * @param {string} startAnsicht - Bereich, mit dem die App beginnt; zählt nur beim ersten Mal
+ */
+export default function useNavigation(startAnsicht) {
+  const [bereich, setBereich] = useState({ currentView: startAnsicht, groupsOpenedFromStartseite: false });
+  const [offen, setOffen] = useState(NICHTS_OFFEN);
+  // Küchenbetrieb: offener Reiter und die Reiter, auf die der Knopf der Startseite oder der Küche ihn beschränkt (null: alle)
+  const [kuechenbetrieb, setKuechenbetrieb] = useState(ERSTER_REITER);
+  // „Chefkoch“ öffnet gleich die persönlichen Daten
+  const [oeffnePersonalData, setOeffnePersonalData] = useState(false);
+  // Liste des Ateliers, aus der ein Rezept geöffnet wurde: Dorthin führt „Zurück“
+  const [atelierStand, setAtelierStand] = useState(null);
+
+  /** Öffnet oder schließt, was in NICHTS_OFFEN steht: die Felder, die sich ändern, oder eine Funktion, die sie aus dem Stand baut */
+  const oeffne = useCallback((teil) => setOffen((bisher) => {
+    const aenderung = typeof teil === 'function' ? teil(bisher) : teil;
+    return Object.keys(aenderung).every((feld) => Object.is(bisher[feld], aenderung[feld])) ? bisher : { ...bisher, ...aenderung };
+  }), []);
+
+  /** Wechselt den Bereich und schließt alles, was über dem alten offen war */
+  const wechsle = useCallback((view, { activeTab = ERSTER_REITER.activeTab, visibleTabs = null } = {}) => {
+    // Die Übersicht der Listen führt dorthin zurück, wo sie geöffnet wurde
+    setBereich((bisher) => ({ currentView: view, groupsOpenedFromStartseite: view === 'groups' && bisher.currentView === 'startseite' }));
+    setKuechenbetrieb({ activeTab, visibleTabs });
+    setOffen(NICHTS_OFFEN);
+  }, []);
+
+  const { currentView } = bereich;
+  const { isSettingsOpen, selectedRecipe, selectedMenu, profil, rezeptFormular, menueFormular, tutorialFormular } = offen;
+  const formularOffen = Boolean(rezeptFormular || menueFormular || tutorialFormular);
+  // Das Kochbuch bleibt stehen, solange ein Rezept oder Profil darüber offen ist, nur ausgeblendet: Baute es sich beim Zurück neu auf,
+  // begänne die Liste kurz oben, spränge zur alten Stelle und lüde alle Bilder neu.
+  const kochbuchSteht = !isSettingsOpen && !formularOffen && !selectedMenu && !EIGENE_ANSICHT.has(currentView);
+
+  return {
+    ...bereich,
+    ...offen,
+    kuechenbetrieb,
+    setKuechenbetriebTab: (activeTab) => setKuechenbetrieb((bisher) => ({ ...bisher, activeTab })),
+    oeffnePersonalData,
+    setOeffnePersonalData,
+    atelierStand,
+    setAtelierStand,
+    formularOffen,
+    // Ein Formular, in dem jemand selbst etwas eingibt, und nicht nur einen fertigen Import prüft
+    eigeneEingaben: formularOffen && !rezeptFormular?.recipe?.isTemp,
+    // Nichts über dem Bereich offen, was ihn verdeckt
+    bereichSichtbar: !isSettingsOpen && !formularOffen && !selectedRecipe && !selectedMenu && !profil,
+    kochbuchSteht,
+    kochbuchSichtbar: kochbuchSteht && !selectedRecipe && !profil,
+    // Die untere Leiste: `hatLeiste`, wo sie hingehört, `leisteSichtbar`, wo sie auch zu sehen ist
+    hatLeiste: !formularOffen && !selectedRecipe && !selectedMenu && !offen.isPrivateListSettingsTabOpen && !offen.isKuechePersonalDataOpen,
+    leisteSichtbar: !OHNE_LEISTE.has(currentView),
+    oeffne,
+    wechsle,
+  };
+}

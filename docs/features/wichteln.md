@@ -83,7 +83,7 @@ den Weg über Events. Groß-/Kleinschreibung und ein Schrägstrich am Ende sind 
 - Abgrenzung zu den persönlichen Links: Die haben immer Runde und Token dahinter. `/wichteln/` ohne
   beides gilt nicht als kaputter Teilnehmer-Link.
 
-Code: `istWichtelSeitenPfad` in `src/utils/wichtelLinks.js`, Ablauf in `App.js` (`wichtelSeiteAngefragt`)
+Code: `istWichtelSeitenPfad` in `src/utils/wichtelLinks.js`, Ablauf in `src/app/useStartlinks.js` (`wichtelSeite`)
 und `EventsPage` (`pendingWichtelSeite`); Tests in `App.auth.test.js`, `App.share.test.js`,
 `EventsPage.test.js` und `wichtelLinks.test.js`.
 

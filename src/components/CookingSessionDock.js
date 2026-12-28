@@ -18,7 +18,7 @@ import './CookingSessionDock.css';
  * Linksswipe nimmt es aus der Sitzung (mit „Rückgängig“, CLAUDE.md Löschaktionen).
  *
  * placement: 'inline' unten im Kochmodus (RecipeDetail), 'top' direkt unter dem Header
- * der Hauptansicht (App.js); die Seite darunter rückt entsprechend nach unten.
+ * der Hauptansicht (Hauptapp.js); die Seite darunter rückt entsprechend nach unten.
  */
 
 function DockChip({ entry, status, compact, onSelect, onRemove }) {

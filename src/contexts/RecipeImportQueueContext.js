@@ -388,7 +388,10 @@ export function RecipeImportQueueProvider({ userId, children }) {
     });
   }, [tempRecipes, queueRestart]);
 
-  const value = { jobs, reviewRecipes, deleteBanners, enqueueImportJob, dismissJob, restartJob, cancelJob, undoDelete };
+  const value = useMemo(
+    () => ({ jobs, reviewRecipes, deleteBanners, enqueueImportJob, dismissJob, restartJob, cancelJob, undoDelete }),
+    [jobs, reviewRecipes, deleteBanners, enqueueImportJob, dismissJob, restartJob, cancelJob, undoDelete]
+  );
 
   return (
     <RecipeImportQueueContext.Provider value={value}>

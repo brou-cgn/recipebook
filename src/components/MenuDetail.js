@@ -162,7 +162,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     end: handlePortionMinusPressEnd,
   } = useLongPress();
 
-  // Uhrzeiten vom anderen Gerät: Das Menü liegt hier als Kopie, App.js reicht den laufenden Stand herein
+  // Uhrzeiten vom anderen Gerät: Das Menü liegt hier als Kopie, useMenueAktionen.js reicht den laufenden Stand herein
   const gangZeitenKey = JSON.stringify(initialMenu.gangZeiten ?? null);
   useEffect(() => {
     setMenu((bisher) => (JSON.stringify(bisher.gangZeiten ?? null) === gangZeitenKey

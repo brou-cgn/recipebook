@@ -64,7 +64,6 @@ function liste(recipes = rezepte(TITEL)) {
       recipes={recipes}
       onSelectRecipe={() => {}}
       onAddRecipe={() => {}}
-      categoryFilter=""
       currentUser={{ id: 'user-1' }}
       searchTerm=""
     />,
