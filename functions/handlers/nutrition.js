@@ -271,7 +271,6 @@ exports.generateNutritionFromReference = onCall(
         generateSearchTermWithGemini,
         estimateNutritionWithGemini,
       } = createNutritionNormalizationUtils({
-        GoogleGenAI: require('@google/genai').GoogleGenAI,
         env: {GEMINI_API_KEY: geminiApiKey.value()},
       });
 

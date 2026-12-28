@@ -89,11 +89,6 @@ function loadWrappedFunction() {
       };
     }
 
-    if (request === '@google/genai') {
-      return {
-        GoogleGenAI: class {},
-      };
-    }
 
     if (request === 'nodemailer') {
       return {

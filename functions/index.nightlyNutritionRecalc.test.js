@@ -84,9 +84,6 @@ function loadHandlers() {
       };
     }
 
-    if (request === '@google/genai') {
-      return { GoogleGenAI: class {} };
-    }
 
     if (/^\.\.?\/nutritionNormalization$/.test(request)) {
       return {
@@ -338,8 +335,9 @@ test('recalc report mail carries the Firestore usage section, even when Monitori
   assert.match(text, /Firestore-Nutzung \(letzte 7 Tage, UTC\)\nNicht verfügbar:/);
   assert.doesNotMatch(text, /Monitoring-Betrachter/);
   assert.match(html, /<h3>Firestore-Nutzung \(letzte 7 Tage, UTC\)<\/h3>/);
-  // Auch der Bestand fällt ohne Daten auf einen Hinweis zurück.
+  // Auch Bestand und Verbrauch der KI fallen ohne Daten auf einen Hinweis zurück.
   assert.match(text, /Firestore-Bestand je Collection\nNicht verfügbar: listCollections nicht verfügbar\./);
+  assert.match(text, /KI-Verbrauch in Tokens \(letzte 30 Tage\)\nNicht verfügbar:/);
 });
 
 test('recalc report mail lists the Firestore inventory after the usage section', async () => {

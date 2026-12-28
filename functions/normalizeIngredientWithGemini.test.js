@@ -2,23 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {createNutritionNormalizationUtils} = require('./nutritionNormalization');
-const {GEMINI_MODEL} = require('./shared/geminiConfig');
+const {GeminiFehler} = require('./shared/geminiAufruf');
 
-function createFakeGoogleGenAI(handler) {
-  return class FakeGoogleGenAI {
-    constructor({apiKey}) {
-      this.apiKey = apiKey;
-    }
-
-    get models() {
-      return {
-        generateContent: async ({contents}) => ({
-          text: await handler({prompt: contents, apiKey: this.apiKey}),
-        }),
-      };
-    }
-  };
-}
+/** Steht für frageGemini: Der Handler bekommt den Prompt und liefert den Text der Antwort. */
+const falscheKi = (handler) => async (apiKey, {contents}) =>
+  ({text: await handler({prompt: contents[0].parts[0].text, apiKey})});
 
 async function normalizeWithFallback(utils, ingredientStr) {
   try {
@@ -34,7 +22,7 @@ async function normalizeWithFallback(utils, ingredientStr) {
 }
 
 test('normalizeIngredientWithGemini returns structured canonical data on success', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => JSON.stringify({
+  const frage = falscheKi(async () => JSON.stringify({
     amount: 2,
     unit: 'EL',
     amountInGrams: 30,
@@ -43,7 +31,7 @@ test('normalizeIngredientWithGemini returns structured canonical data on success
   }));
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -57,12 +45,12 @@ test('normalizeIngredientWithGemini returns structured canonical data on success
 });
 
 test('normalizeIngredientWithGemini falls back to regex parsing when Gemini throws', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => {
+  const frage = falscheKi(async () => {
     throw new Error('rate limit');
   });
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -75,10 +63,10 @@ test('normalizeIngredientWithGemini falls back to regex parsing when Gemini thro
 });
 
 test('normalizeIngredientWithGemini falls back to regex parsing on invalid JSON', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => 'not valid json');
+  const frage = falscheKi(async () => 'not valid json');
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -115,7 +103,7 @@ test('isSimpleIngredient returns false for ingredients with modifiers', () => {
 });
 
 test('normalizeIngredientWithGemini returns null without an API key', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => JSON.stringify({
+  const frage = falscheKi(async () => JSON.stringify({
     amount: 1,
     unit: 'Prise',
     amountInGrams: 1,
@@ -124,7 +112,7 @@ test('normalizeIngredientWithGemini returns null without an API key', async () =
   }));
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {},
   });
 
@@ -133,33 +121,22 @@ test('normalizeIngredientWithGemini returns null without an API key', async () =
   assert.equal(result, null);
 });
 
-test('normalizeIngredientWithGemini uses the configured model without sampling parameters', async () => {
-  let modelName;
-  let generationConfig;
+test('normalizeIngredientWithGemini fragt mit eigenem Zweck und Zeitlimit', async () => {
+  let anfrage;
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: class FakeGoogleGenAI {
-      get models() {
-        return {
-          generateContent: async (request) => {
-            modelName = request.model;
-            generationConfig = request.config;
-            return {text: JSON.stringify({
-                amountInGrams: 1,
-                canonicalNameDE: 'Salz',
-                canonicalNameEN: 'salt',
-              })};
-          },
-        };
-      }
+    frage: async (apiKey, gefragt) => {
+      anfrage = gefragt;
+      return {text: JSON.stringify({amountInGrams: 1, canonicalNameDE: 'Salz', canonicalNameEN: 'salt'})};
     },
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
   await utils.normalizeIngredientWithGemini('1 Prise Salz');
 
-  assert.equal(modelName, GEMINI_MODEL);
-  // Tech-Check F29: Denkstufe ausdrücklich, keine Sampling-Parameter
-  assert.deepEqual(generationConfig, {responseMimeType: 'application/json', thinkingConfig: {thinkingLevel: 'MINIMAL'}});
+  assert.equal(anfrage.zweck, 'naehrwertMenge');
+  assert.equal(anfrage.hoechstensMs, 15000);
+  // Tech-Check F29: Denkstufe und Modell setzt frageGemini, Sampling-Parameter niemand
+  assert.deepEqual(anfrage.antwort, {responseMimeType: 'application/json'});
 });
 
 test('normalizeIngredientWithGemini handles typical German ingredient strings', async () => {
@@ -208,7 +185,7 @@ test('normalizeIngredientWithGemini handles typical German ingredient strings', 
     }],
   ]);
 
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async ({prompt}) => {
+  const frage = falscheKi(async ({prompt}) => {
     const ingredient = [...responses.keys()]
         .find((entry) => prompt.includes(JSON.stringify(entry)));
     if (!ingredient) {
@@ -218,7 +195,7 @@ test('normalizeIngredientWithGemini handles typical German ingredient strings', 
   });
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -233,7 +210,7 @@ test('normalizeIngredientWithGemini handles typical German ingredient strings', 
 });
 
 test('estimateNutritionWithGemini returns full nutrition object on valid Gemini JSON', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => JSON.stringify({
+  const frage = falscheKi(async () => JSON.stringify({
     kalorien: 884,
     protein: 0,
     fett: 100,
@@ -244,7 +221,7 @@ test('estimateNutritionWithGemini returns full nutrition object on valid Gemini 
   }));
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -271,10 +248,10 @@ test('estimateNutritionWithGemini returns full nutrition object on valid Gemini 
 });
 
 test('estimateNutritionWithGemini returns null on invalid Gemini JSON', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => 'not valid json');
+  const frage = falscheKi(async () => 'not valid json');
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -288,7 +265,7 @@ test('estimateNutritionWithGemini returns null on invalid Gemini JSON', async ()
 });
 
 test('estimateNutritionWithGemini returns null without an API key', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => JSON.stringify({
+  const frage = falscheKi(async () => JSON.stringify({
     kalorien: 364,
     protein: 10,
     fett: 1,
@@ -299,7 +276,7 @@ test('estimateNutritionWithGemini returns null without an API key', async () => 
   }));
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {},
   });
 
@@ -313,10 +290,10 @@ test('estimateNutritionWithGemini returns null without an API key', async () => 
 });
 
 test('estimateNutritionWithGemini returns null when Gemini returns null', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => 'null');
+  const frage = falscheKi(async () => 'null');
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -329,45 +306,28 @@ test('estimateNutritionWithGemini returns null when Gemini returns null', async 
   assert.equal(result, null);
 });
 
-test('estimateNutritionWithGemini uses the configured model without sampling parameters', async () => {
-  let modelName;
-  let generationConfig;
+test('estimateNutritionWithGemini fragt mit eigenem Zweck und Zeitlimit', async () => {
+  let anfrage;
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: class FakeGoogleGenAI {
-      get models() {
-        return {
-          generateContent: async (request) => {
-            modelName = request.model;
-            generationConfig = request.config;
-            return {text: JSON.stringify({
-                kalorien: 0,
-                protein: 0,
-                fett: 0,
-                kohlenhydrate: 0,
-                zucker: 0,
-                ballaststoffe: 0,
-                salz: 0,
-              })};
-          },
-        };
-      }
+    frage: async (apiKey, gefragt) => {
+      anfrage = gefragt;
+      return {text: JSON.stringify({
+        kalorien: 0, protein: 0, fett: 0, kohlenhydrate: 0, zucker: 0, ballaststoffe: 0, salz: 0,
+      })};
     },
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
-  await utils.estimateNutritionWithGemini('1 Prise Salz', {
-    amountG: 1,
-    name: 'Salz',
-    searchName: 'salt',
-  });
+  await utils.estimateNutritionWithGemini('1 Prise Salz', {amountG: 1, name: 'Salz', searchName: 'salt'});
 
-  assert.equal(modelName, GEMINI_MODEL);
-  // Tech-Check F29: Denkstufe ausdrücklich, keine Sampling-Parameter
-  assert.deepEqual(generationConfig, {responseMimeType: 'application/json', thinkingConfig: {thinkingLevel: 'MINIMAL'}});
+  assert.equal(anfrage.zweck, 'naehrwertSchaetzung');
+  assert.equal(anfrage.hoechstensMs, 20000);
+  // Tech-Check F29: Denkstufe und Modell setzt frageGemini, Sampling-Parameter niemand
+  assert.deepEqual(anfrage.antwort, {responseMimeType: 'application/json'});
 });
 
 test('estimateNutritionWithGemini maps null nutrient fields to zero', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => JSON.stringify({
+  const frage = falscheKi(async () => JSON.stringify({
     kalorien: 21,
     protein: null,
     fett: 0,
@@ -378,7 +338,7 @@ test('estimateNutritionWithGemini maps null nutrient fields to zero', async () =
   }));
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -404,11 +364,18 @@ test('estimateNutritionWithGemini maps null nutrient fields to zero', async () =
   });
 });
 
-test('estimateNutritionWithGemini retries once after timeout and reuses the same model', async () => {
-  let createModelCalls = 0;
-  let generateContentCalls = 0;
+test('estimateNutritionWithGemini versucht es nach einer Zeitüberschreitung noch einmal', async () => {
+  let aufrufe = 0;
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: class {},
+    frage: async () => {
+      aufrufe++;
+      if (aufrufe === 1) throw new GeminiFehler('zeit', 'Zeitüberschreitung');
+      return {
+        text: JSON.stringify({
+          kalorien: 341, protein: 10, fett: 1, kohlenhydrate: 79, zucker: 38, ballaststoffe: 15, salz: 0.2,
+        }),
+      };
+    },
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -416,36 +383,9 @@ test('estimateNutritionWithGemini retries once after timeout and reuses the same
     amountG: 5,
     name: 'Zwiebelpulver',
     searchName: 'onion powder',
-  }, {
-    createModel: () => {
-      createModelCalls++;
-      return {
-        generateContent: async () => {
-          generateContentCalls++;
-          if (generateContentCalls === 1) {
-            throw new Error('Gemini normalization timeout');
-          }
-          return {
-            response: {
-              text: async () => JSON.stringify({
-                kalorien: 341,
-                protein: 10,
-                fett: 1,
-                kohlenhydrate: 79,
-                zucker: 38,
-                ballaststoffe: 15,
-                salz: 0.2,
-              }),
-            },
-          };
-        },
-      };
-    },
-    retryDelayMs: 0,
-  });
+  }, {retryDelayMs: 0});
 
-  assert.equal(createModelCalls, 1);
-  assert.equal(generateContentCalls, 2);
+  assert.equal(aufrufe, 2);
   assert.deepEqual(result, {
     per100g: {
       kalorien: 341,
@@ -463,12 +403,12 @@ test('estimateNutritionWithGemini retries once after timeout and reuses the same
 });
 
 test('generateSearchTermWithGemini returns search term on success', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => JSON.stringify({
+  const frage = falscheKi(async () => JSON.stringify({
     searchTerm: 'olive oil',
   }));
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -478,10 +418,10 @@ test('generateSearchTermWithGemini returns search term on success', async () => 
 });
 
 test('generateSearchTermWithGemini returns null on invalid JSON', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => 'not valid json');
+  const frage = falscheKi(async () => 'not valid json');
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -491,12 +431,12 @@ test('generateSearchTermWithGemini returns null on invalid JSON', async () => {
 });
 
 test('generateSearchTermWithGemini returns null without an API key', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => JSON.stringify({
+  const frage = falscheKi(async () => JSON.stringify({
     searchTerm: 'wheat flour',
   }));
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {},
   });
 
@@ -506,7 +446,7 @@ test('generateSearchTermWithGemini returns null without an API key', async () =>
 });
 
 test('estimateNutritionWithGemini parses valid confidence field from Gemini response', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => JSON.stringify({
+  const frage = falscheKi(async () => JSON.stringify({
     kalorien: 364,
     protein: 10,
     fett: 1,
@@ -518,7 +458,7 @@ test('estimateNutritionWithGemini parses valid confidence field from Gemini resp
   }));
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -532,7 +472,7 @@ test('estimateNutritionWithGemini parses valid confidence field from Gemini resp
 });
 
 test('estimateNutritionWithGemini normalizes confidence to lowercase', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => JSON.stringify({
+  const frage = falscheKi(async () => JSON.stringify({
     kalorien: 364,
     protein: 10,
     fett: 1,
@@ -544,7 +484,7 @@ test('estimateNutritionWithGemini normalizes confidence to lowercase', async () 
   }));
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -558,7 +498,7 @@ test('estimateNutritionWithGemini normalizes confidence to lowercase', async () 
 });
 
 test('estimateNutritionWithGemini returns null confidence for invalid confidence value', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => JSON.stringify({
+  const frage = falscheKi(async () => JSON.stringify({
     kalorien: 364,
     protein: 10,
     fett: 1,
@@ -570,7 +510,7 @@ test('estimateNutritionWithGemini returns null confidence for invalid confidence
   }));
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -584,7 +524,7 @@ test('estimateNutritionWithGemini returns null confidence for invalid confidence
 });
 
 test('estimateNutritionWithGemini handles partial null nutrient fields with confidence without crashing', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => JSON.stringify({
+  const frage = falscheKi(async () => JSON.stringify({
     kalorien: 52,
     protein: null,
     fett: 0.2,
@@ -596,7 +536,7 @@ test('estimateNutritionWithGemini handles partial null nutrient fields with conf
   }));
 
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
 
@@ -614,11 +554,11 @@ test('estimateNutritionWithGemini handles partial null nutrient fields with conf
 });
 
 test('generateSearchTermWithGemini meldet den Fehlergrund über onError', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => {
+  const frage = falscheKi(async () => {
     throw new Error('429 RESOURCE_EXHAUSTED: quota exceeded');
   });
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
   const reasons = [];
@@ -636,18 +576,18 @@ test('generateSearchTermWithGemini meldet den Fehlergrund über onError', async 
 });
 
 test('generateSearchTermWithGemini meldet einen fehlenden API-Key über onError', async () => {
-  const utils = createNutritionNormalizationUtils({GoogleGenAI: createFakeGoogleGenAI(async () => '{}'), env: {}});
+  const utils = createNutritionNormalizationUtils({frage: falscheKi(async () => '{}'), env: {}});
   const reasons = [];
   await utils.generateSearchTermWithGemini('dummy-mehl', '', '', {onError: (r) => reasons.push(r)});
   assert.deepEqual(reasons, ['kein Gemini-API-Key konfiguriert']);
 });
 
 test('estimateNutritionWithGemini meldet API-Fehler über onError', async () => {
-  const FakeGoogleGenAI = createFakeGoogleGenAI(async () => {
+  const frage = falscheKi(async () => {
     throw new Error('API key not valid');
   });
   const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: FakeGoogleGenAI,
+    frage,
     env: {GEMINI_API_KEY: 'test-key'},
   });
   const reasons = [];
@@ -662,44 +602,4 @@ test('estimateNutritionWithGemini meldet API-Fehler über onError', async () => 
     console.error = originalError;
   }
   assert.deepEqual(reasons, ['API key not valid']);
-});
-
-test('der SDK-Client fragt v1beta an, sonst lehnt Gemini den JSON-Modus ab (Tech-Check F22)', async () => {
-  let constructorOptions;
-  const utils = createNutritionNormalizationUtils({
-    GoogleGenAI: class FakeGoogleGenAI {
-      constructor(options) {
-        constructorOptions = options;
-      }
-      get models() {
-        return {generateContent: async () => ({text: JSON.stringify({searchTerm: 'gingerbread spice'})})};
-      }
-    },
-    env: {GEMINI_API_KEY: 'test-key'},
-  });
-
-  await utils.generateSearchTermWithGemini('lebkuchengewuerz', '', '');
-
-  assert.equal(constructorOptions.apiVersion, 'v1beta');
-});
-
-test('mit dem echten @google/genai geht der JSON-Aufruf an /v1beta/', async () => {
-  const {GoogleGenAI} = require('@google/genai');
-  const originalFetch = global.fetch;
-  const urls = [];
-  global.fetch = async (input) => {
-    urls.push(String(input?.url || input));
-    return new Response(JSON.stringify({
-      candidates: [{content: {role: 'model', parts: [{text: '{"searchTerm":"gingerbread spice"}'}]}}],
-    }), {status: 200, headers: {'Content-Type': 'application/json'}});
-  };
-  try {
-    const utils = createNutritionNormalizationUtils({GoogleGenAI, env: {GEMINI_API_KEY: 'test-key'}});
-    const result = await utils.generateSearchTermWithGemini('lebkuchengewuerz', '', '');
-    assert.equal(result, 'gingerbread spice');
-  } finally {
-    global.fetch = originalFetch;
-  }
-  assert.equal(urls.length, 1);
-  assert.ok(urls[0].includes(`/v1beta/models/${GEMINI_MODEL}:generateContent`), urls[0]);
 });

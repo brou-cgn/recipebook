@@ -54,8 +54,9 @@ describe('importTextAnzeige: Meldungen der Import-Dienste (Mehrsprachigkeit PR 6
   });
 
   it('übersetzt die deutschen Meldungen der Cloud Functions mit ihrer Zahl', () => {
-    expect(importTextAnzeige('Tageslimit erreicht (20/20 Scans). Versuche es morgen erneut oder nutze Standard-OCR.', tEn))
-      .toBe('Daily limit reached (20/20 scans). Try again tomorrow or use standard OCR.');
+    expect(importTextAnzeige('Tageslimit erreicht (20/20 Scans). Versuche es morgen erneut.', tEn))
+      .toBe('Daily limit reached (20/20 scans). Try again tomorrow.');
+    expect(importTextAnzeige('Die KI hat nicht geantwortet. Bitte versuche es erneut.', tFr)).toBe('L’IA n’a pas répondu. Réessaie.');
   });
 
   it('übersetzt das Tageslimit der Anfragen und die Meldungen der KI-Berechtigung (PR 6p)', () => {
@@ -88,7 +89,7 @@ describe('importTextAnzeige: Meldungen der Import-Dienste (Mehrsprachigkeit PR 6
       'utils/csvBulkImport.js',
       'utils/ocrParser.js',
       '../functions/handlers/importApp.js',
-      '../functions/shared/gemini.js',
+      '../functions/shared/geminiAufruf.js',
       '../functions/shared/auth.js',
     ].map((datei) => fs.readFileSync(path.join(__dirname, '..', datei), 'utf8'))
       // Die Meldungen je Ursache stehen als zusammengesetzte Texte in importMeldungen.js

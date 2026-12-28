@@ -3825,6 +3825,28 @@ describe('RecipeForm - Rephrase Steps Button', () => {
     });
   });
 
+  test('übersetzt die Meldung, wenn die KI nicht geantwortet hat', async () => {
+    rephraseRecipeSteps.mockRejectedValue(Object.assign(new Error('Die KI hat nicht geantwortet. Bitte versuche es erneut.'), {
+      code: 'functions/unavailable',
+    }));
+    const alertMock = jest.spyOn(window, 'alert').mockImplementation(() => {});
+    render(
+      <SpracheProvider profilSprache="en" speicher={null}>
+        <RecipeForm
+          recipe={{ id: 'recipe-1', title: 'Zwiebelsuppe', ingredients: ['1 Zwiebel'], steps: ['Zwiebel schneiden'], authorId: 'user-1' }}
+          onSave={mockOnSave}
+          onCancel={mockOnCancel}
+          currentUser={mockUser}
+        />
+      </SpracheProvider>
+    );
+
+    fireEvent.click(screen.getByTitle(/rephrase/i));
+
+    await waitFor(() => expect(alertMock).toHaveBeenCalledWith(expect.stringMatching(/: The AI didn’t respond\. Please try again\.$/)));
+    alertMock.mockRestore();
+  });
+
   test('shows a quota message on resource-exhausted and leaves steps unchanged', async () => {
     const quotaError = Object.assign(new Error('Tageslimit für das Umformulieren erreicht (40/40).'), {
       code: 'functions/resource-exhausted',

@@ -16,7 +16,7 @@ const {requireAiCaller} = require('../shared/auth');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {checkRateLimit, getRateLimit} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {GeminiFehler, fehlerGrund, frageGemini, leseJson} = require('../shared/geminiAufruf');
 const {assertPublicUrl} = require('../shared/importSources');
 const {abrufOeffentlich} = require('../shared/oeffentlicherAbruf');
 const {rendereSeite} = require('../shared/browserSeite');
@@ -123,54 +123,34 @@ async function leseSeite(url) {
 }
 
 /**
- * Ein Gemini-Aufruf (JSON mit festem Schema).
+ * Lässt Gemini den Wein bestimmen. Eigene Fehlercodes statt alsHttpsError: Die App liest `resource-exhausted` hier als
+ * Tageslimit und `invalid-argument` als falsche Adresse.
  * @param {string} apiKey
  * @param {string} prompt
  * @return {Promise<object>} geprüfte Analyse
  */
-async function frageGemini(apiKey, prompt) {
-  const {url, headers} = geminiGenerateContentRequest(apiKey);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+async function analysiereMitKi(apiKey, prompt) {
+  let analyse;
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers,
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [{parts: [{text: prompt}]}],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: WEIN_ANALYSE_RESPONSE_SCHEMA,
-          thinkingConfig: denkEinstellung(),
-        },
-      }),
+    const {text} = await frageGemini(apiKey, {
+      zweck: 'weinLink',
+      contents: [{parts: [{text: prompt}]}],
+      antwort: {responseMimeType: 'application/json', responseSchema: WEIN_ANALYSE_RESPONSE_SCHEMA},
+      hoechstensMs: GEMINI_TIMEOUT_MS,
     });
-    if (!response.ok) {
-      console.error(`analysiereWeinUrl: Gemini antwortet ${response.status}`);
-      throw new HttpsError('internal', 'Die KI hat nicht geantwortet. Bitte versuche es erneut.');
-    }
-    const data = await response.json();
-    let geparst;
-    try {
-      geparst = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text);
-    } catch {
-      geparst = null;
-    }
-    const analyse = pruefeWeinAnalyse(geparst);
-    if (!analyse) {
-      console.error('analysiereWeinUrl: Antwort von Gemini unbrauchbar');
-      throw new HttpsError('internal', 'Die KI-Antwort war unbrauchbar. Bitte versuche es erneut.');
-    }
-    return analyse;
+    analyse = pruefeWeinAnalyse(leseJson(text));
   } catch (error) {
-    if (error instanceof HttpsError) throw error;
-    const zeit = error?.name === 'AbortError';
-    console.error(`analysiereWeinUrl: Gemini nicht erreichbar: ${zeit ? 'Zeitüberschreitung' : error?.message}`);
-    throw new HttpsError(zeit ? 'deadline-exceeded' : 'internal', 'Die KI hat nicht geantwortet. Bitte versuche es erneut.');
-  } finally {
-    clearTimeout(timer);
+    console.error(`analysiereWeinUrl: Gemini: ${fehlerGrund(error)}`);
+    if (error instanceof GeminiFehler && error.art !== 'leer') {
+      throw new HttpsError(error.art === 'zeit' ? 'deadline-exceeded' : 'internal',
+          'Die KI hat nicht geantwortet. Bitte versuche es erneut.');
+    }
   }
+  if (!analyse) {
+    console.error('analysiereWeinUrl: Antwort von Gemini unbrauchbar');
+    throw new HttpsError('internal', 'Die KI-Antwort war unbrauchbar. Bitte versuche es erneut.');
+  }
+  return analyse;
 }
 
 /**
@@ -224,7 +204,7 @@ exports.analysiereWeinUrl = onCall(
       }
 
       const {seitenText, endUrl, browser} = await leseSeite(url);
-      const analyse = await frageGemini(apiKey, baueWeinAnalysePrompt({url: endUrl, seitenText}));
+      const analyse = await analysiereMitKi(apiKey, baueWeinAnalysePrompt({url: endUrl, seitenText}));
       console.log(
           `analysiereWeinUrl: Nutzer ${userId}, erkannt=${analyse.erkannt}, seiteGelesen=${Boolean(seitenText)}, ` +
           `browser=${browser}`,

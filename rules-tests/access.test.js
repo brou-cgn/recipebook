@@ -340,7 +340,7 @@ test('Sammlungen nur für Cloud Functions bleiben für Clients gesperrt', async 
 });
 
 test('Kurzlebige Dokumente der Cloud Functions (Zähler, Übergaben) bleiben für Clients gesperrt', async () => {
-  for (const path of ['invitationLimits/editor_2026-12-28', 'registrationLimits/2026-12-28T09_abc', 'imports/t1', 'bringExports/e1']) {
+  for (const path of ['invitationLimits/editor_2026-12-28', 'registrationLimits/2026-12-28T09_abc', 'imports/t1', 'bringExports/e1', 'kiVerbrauchTage/2026-12-28']) {
     await assertFails(as.user(env, 'admin').doc(path).get());
     await assertFails(as.user(env, 'admin').doc(path).set({ count: 0 }));
     await assertFails(as.user(env, 'editor').doc(path).get());

@@ -73,9 +73,6 @@ function loadFunction() {
       };
     }
 
-    if (request === '@google/genai') {
-      return {GoogleGenAI: class {}};
-    }
 
     if (/^\.\.?\/nutritionNormalization$/.test(request)) {
       return {
@@ -250,8 +247,10 @@ test('an empty ingredient string fails validation with a specific message', asyn
 });
 
 test('a callable HTTP error surfaces the upstream error message', async () => {
-  callableResponses.scanRecipeWithAI = () => callableResponse(500, {error: {message: 'Gemini API error: overloaded'}});
+  callableResponses.scanRecipeWithAI = () => callableResponse(503, {
+    error: {message: 'Die KI hat nicht geantwortet. Bitte versuche es erneut.', details: {grund: 'antwortet 503: overloaded'}},
+  });
   await dailyAiImporterTest({});
   const mail = sentMails[0];
-  assert.match(mail.text, /scanRecipeWithAI: Gemini API error: overloaded/);
+  assert.match(mail.text, /scanRecipeWithAI: Die KI hat nicht geantwortet\. Bitte versuche es erneut\. \(antwortet 503: overloaded\)/);
 });

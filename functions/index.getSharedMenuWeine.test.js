@@ -95,7 +95,6 @@ function loadFunctionsModule(state = {}) {
         }),
       };
     }
-    if (request === '@google/genai') return {GoogleGenAI: class {}};
     if (request === 'nodemailer') return {createTransport: () => ({sendMail: async () => ({})})};
     if (request === 'sharp') return () => ({});
     return originalLoad.call(this, request, parent, isMain, ...args);

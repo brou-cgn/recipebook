@@ -51,7 +51,8 @@ function loadHandlers() {
         get: async () => (pfad in dokumente ?
           {exists: true, data: () => structuredClone(dokumente[pfad])} :
           {exists: false, data: () => undefined}),
-        set: async () => geschrieben.push(pfad),
+        // Der Verbrauch der KI zählt nicht als Schreibvorgang der Function (kiVerbrauch.js)
+        set: async () => pfad.startsWith('kiVerbrauchTage/') || geschrieben.push(pfad),
         update: async () => geschrieben.push(pfad),
       });
       const firestoreFactory = () => ({
@@ -90,7 +91,6 @@ function loadHandlers() {
     if (/^\.\.?\/nutritionNormalization$/.test(request)) {
       return {createNutritionNormalizationUtils: () => ({})};
     }
-    if (request === '@google/genai') return {GoogleGenAI: class {}};
     if (request === 'nodemailer') return {createTransport: () => ({sendMail: async () => ({})})};
     if (request === 'sharp') {
       const chain = {rotate: () => chain, resize: () => chain, png: () => chain, toBuffer: async () => Buffer.from('')};
