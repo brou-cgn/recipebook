@@ -1,4 +1,5 @@
 import React from 'react';
+import DialogHuelle from './DialogHuelle';
 import { useTexte } from '../contexts/SpracheContext';
 import kochmodusTexte from '../i18n/texte/kochmodus';
 import allgemeinTexte from '../i18n/texte/allgemein';
@@ -15,20 +16,18 @@ function CookingAlarmModal({ alarm, onStop }) {
   if (!alarm || alarm.items.length === 0) return null;
 
   return (
-    <div className="alarm-modal-overlay">
-      <div className="alarm-modal" role="dialog" aria-modal="true" aria-labelledby="alarm-modal-title">
-        <h2 className="alarm-modal-title" id="alarm-modal-title">{t('timerAbgelaufenTitel')}</h2>
-        {alarm.items.map((item, index) => (
-          <div className="alarm-modal-item" key={index}>
-            {item.recipeTitle && <p className="alarm-modal-recipe">{item.recipeTitle}</p>}
-            <p className="alarm-modal-label">{item.label}</p>
-          </div>
-        ))}
-        <button className="alarm-modal-stop-btn" onClick={onStop}>
-          {tAllgemein('ok')}
-        </button>
-      </div>
-    </div>
+    <DialogHuelle grundKlasse="alarm-modal-overlay" className="alarm-modal" titelId="alarm-modal-title" onSchliessen={onStop} klickDaneben={false}>
+      <h2 className="alarm-modal-title" id="alarm-modal-title">{t('timerAbgelaufenTitel')}</h2>
+      {alarm.items.map((item, index) => (
+        <div className="alarm-modal-item" key={index}>
+          {item.recipeTitle && <p className="alarm-modal-recipe">{item.recipeTitle}</p>}
+          <p className="alarm-modal-label">{item.label}</p>
+        </div>
+      ))}
+      <button className="alarm-modal-stop-btn" onClick={onStop}>
+        {tAllgemein('ok')}
+      </button>
+    </DialogHuelle>
   );
 }
 

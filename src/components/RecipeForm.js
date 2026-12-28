@@ -2198,6 +2198,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       <button
         type="button"
         className={`save-fab-button ${fabPressed ? 'pressed' : ''}${isDescribingEdit ? ' version-describing' : ''}`}
+        data-zum-dialog={isDescribingEdit || undefined}
         onClick={handleSaveFabClick}
         onMouseDown={handleFabMouseDown}
         onMouseUp={handleFabMouseUp}

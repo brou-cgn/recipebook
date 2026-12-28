@@ -31,9 +31,9 @@ import ConfirmDialog from './ConfirmDialog';
 import useRueckfrage from '../hooks/useRueckfrage';
 import { zeigeHinweis } from '../utils/hinweis';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
-import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useGemerktePortionen from '../hooks/useGemerktePortionen';
 import useMenueWeinbegleitung from '../hooks/useMenueWeinbegleitung';
@@ -132,8 +132,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const [shareUrlCopied, setShareUrlCopied] = useState(false);
   const [showShoppingListModal, setShowShoppingListModal] = useState(false);
   const [showPortionSelector, setShowPortionSelector] = useState(false);
-  // Wie die Einkaufsliste: Seite dahinter gesperrt, Overlay blendet ein und aus
-  useModalScrollLock(showPortionSelector);
+  // Blendet ein und aus wie die Einkaufsliste
   const [portionSelectorClosing, closePortionSelector] = useFadeOutClose(() => setShowPortionSelector(false));
   const [menuePortionen] = useState(initialMenu.portionCounts || {});
   const [portionCounts, setPortionCounts] = useState(menuePortionen);
@@ -1006,7 +1005,6 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           darfMerken={darfDauerMerken}
           swipeIcon={icon('swipeDelete')}
           schmal={isMobileOrTablet}
-          verdeckt={zeigeGangZeiten}
           stand={ablaufStand}
           onZeiten={() => setZeigeGangZeiten(true)}
           onKochmodus={onKochmodus && hasCookingMode ? (schritt, stand) => onKochmodus({
@@ -1042,131 +1040,128 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
         />
       )}
       {showPortionSelector && (
-        <div className={`portion-selector-overlay${portionSelectorClosing ? ' portion-selector-overlay--closing' : ''}`} onClick={closePortionSelector}>
-          <div
-            className="portion-selector-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={tAnsicht('portionenAuswaehlen')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="portion-selector-header">
-              <h2 className="portion-selector-title">{tAnsicht('portionenFuerEinkaufsliste')}</h2>
-              <RowIconButton label={tAnsicht('portionsauswahlSchliessen')} onClick={closePortionSelector}>
-                <CloseThinIcon />
-              </RowIconButton>
-            </div>
-            <div className="portion-selector-body">
-              {menueRezepte.map(recipe => {
-                const current = portionCounts[recipe.id] ?? (recipe.portionen || 4);
-                const portionMinusId = `main-${recipe.id}`;
-                return (
-                  <div key={recipe.id} className="portion-selector-item">
-                    <span className="portion-selector-recipe-name">{zeigeTitel(recipe)}</span>
-                    <div className="portion-selector-controls">
-                      <button
-                        className={`portion-selector-btn${portionMinusLongPressActiveId === portionMinusId ? ' longpress-active' : ''}`}
-                        onClick={() => {
-                          if (portionMinusLongPressTriggeredRef.current) {
-                            portionMinusLongPressTriggeredRef.current = false;
-                            return;
-                          }
-                          setPortionCounts(prev => ({
-                            ...prev,
-                            [recipe.id]: Math.max(0, current - 1)
-                          }));
-                        }}
-                        onMouseDown={() => handlePortionMinusPressStart(portionMinusId, () => setPortionCounts(prev => ({ ...prev, [recipe.id]: 0 })))}
-                        onMouseUp={handlePortionMinusPressEnd}
-                        onMouseLeave={handlePortionMinusPressEnd}
-                        onTouchStart={() => handlePortionMinusPressStart(portionMinusId, () => setPortionCounts(prev => ({ ...prev, [recipe.id]: 0 })))}
-                        onTouchEnd={handlePortionMinusPressEnd}
-                        onTouchCancel={handlePortionMinusPressEnd}
-                        aria-label={tAnsicht('portionenVerringern')}
-                        disabled={current === 0}
-                      >
-                        −
-                      </button>
-                      <span className="portion-selector-count">{current}</span>
-                      <button
-                        className="portion-selector-btn"
-                        onClick={() => setPortionCounts(prev => ({
-                          ...prev,
-                          [recipe.id]: current + 1
-                        }))}
-                        aria-label={tAnsicht('portionenErhoehen')}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-              {allLinkedRecipes.length > 0 && (
-                <>
-                  <div className="portion-selector-section-label">{tAnsicht('verlinkteRezepte')}</div>
-                  {allLinkedRecipes.map(linkedRecipe => {
-                    const current = linkedPortionCounts[linkedRecipe.id] ?? (linkedRecipe.portionen || 4);
-                    const linkedPortionMinusId = `linked-${linkedRecipe.id}`;
-                    return (
-                      <div key={linkedRecipe.id} className="portion-selector-item">
-                        <span className="portion-selector-recipe-name">{zeigeTitel(linkedRecipe)}</span>
-                        <div className="portion-selector-controls">
-                          <button
-                            className={`portion-selector-btn${portionMinusLongPressActiveId === linkedPortionMinusId ? ' longpress-active' : ''}`}
-                            onClick={() => {
-                              if (portionMinusLongPressTriggeredRef.current) {
-                                portionMinusLongPressTriggeredRef.current = false;
-                                return;
-                              }
-                              setLinkedPortionCounts(prev => ({
-                                ...prev,
-                                [linkedRecipe.id]: Math.max(0, current - 1)
-                              }));
-                            }}
-                            onMouseDown={() => handlePortionMinusPressStart(linkedPortionMinusId, () => setLinkedPortionCounts(prev => ({ ...prev, [linkedRecipe.id]: 0 })))}
-                            onMouseUp={handlePortionMinusPressEnd}
-                            onMouseLeave={handlePortionMinusPressEnd}
-                            onTouchStart={() => handlePortionMinusPressStart(linkedPortionMinusId, () => setLinkedPortionCounts(prev => ({ ...prev, [linkedRecipe.id]: 0 })))}
-                            onTouchEnd={handlePortionMinusPressEnd}
-                            onTouchCancel={handlePortionMinusPressEnd}
-                            aria-label={tAnsicht('portionenVerringern')}
-                            disabled={current === 0}
-                          >
-                            −
-                          </button>
-                          <span className="portion-selector-count">{current}</span>
-                          <button
-                            className="portion-selector-btn"
-                            onClick={() => setLinkedPortionCounts(prev => ({
-                              ...prev,
-                              [linkedRecipe.id]: current + 1
-                            }))}
-                            aria-label={tAnsicht('portionenErhoehen')}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </>
-              )}
-            </div>
-            <div className="portion-selector-footer">
-              <Button
-                variant="primary"
-                onClick={() => {
-                  setShowPortionSelector(false);
-                  missingSavedRef.current = false;
-                  setShowShoppingListModal(true);
-                }}
-              >
-                {tAnsicht('einkaufslisteErstellen')}
-              </Button>
-            </div>
+        <DialogHuelle
+          grundKlasse={`portion-selector-overlay${portionSelectorClosing ? ' portion-selector-overlay--closing' : ''}`}
+          className="portion-selector-modal"
+          titel={tAnsicht('portionenAuswaehlen')}
+          onSchliessen={closePortionSelector}
+        >
+          <div className="portion-selector-header">
+            <h2 className="portion-selector-title">{tAnsicht('portionenFuerEinkaufsliste')}</h2>
+            <RowIconButton label={tAnsicht('portionsauswahlSchliessen')} onClick={closePortionSelector}>
+              <CloseThinIcon />
+            </RowIconButton>
           </div>
-        </div>
+          <div className="portion-selector-body">
+            {menueRezepte.map(recipe => {
+              const current = portionCounts[recipe.id] ?? (recipe.portionen || 4);
+              const portionMinusId = `main-${recipe.id}`;
+              return (
+                <div key={recipe.id} className="portion-selector-item">
+                  <span className="portion-selector-recipe-name">{zeigeTitel(recipe)}</span>
+                  <div className="portion-selector-controls">
+                    <button
+                      className={`portion-selector-btn${portionMinusLongPressActiveId === portionMinusId ? ' longpress-active' : ''}`}
+                      onClick={() => {
+                        if (portionMinusLongPressTriggeredRef.current) {
+                          portionMinusLongPressTriggeredRef.current = false;
+                          return;
+                        }
+                        setPortionCounts(prev => ({
+                          ...prev,
+                          [recipe.id]: Math.max(0, current - 1)
+                        }));
+                      }}
+                      onMouseDown={() => handlePortionMinusPressStart(portionMinusId, () => setPortionCounts(prev => ({ ...prev, [recipe.id]: 0 })))}
+                      onMouseUp={handlePortionMinusPressEnd}
+                      onMouseLeave={handlePortionMinusPressEnd}
+                      onTouchStart={() => handlePortionMinusPressStart(portionMinusId, () => setPortionCounts(prev => ({ ...prev, [recipe.id]: 0 })))}
+                      onTouchEnd={handlePortionMinusPressEnd}
+                      onTouchCancel={handlePortionMinusPressEnd}
+                      aria-label={tAnsicht('portionenVerringern')}
+                      disabled={current === 0}
+                    >
+                      −
+                    </button>
+                    <span className="portion-selector-count">{current}</span>
+                    <button
+                      className="portion-selector-btn"
+                      onClick={() => setPortionCounts(prev => ({
+                        ...prev,
+                        [recipe.id]: current + 1
+                      }))}
+                      aria-label={tAnsicht('portionenErhoehen')}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+            {allLinkedRecipes.length > 0 && (
+              <>
+                <div className="portion-selector-section-label">{tAnsicht('verlinkteRezepte')}</div>
+                {allLinkedRecipes.map(linkedRecipe => {
+                  const current = linkedPortionCounts[linkedRecipe.id] ?? (linkedRecipe.portionen || 4);
+                  const linkedPortionMinusId = `linked-${linkedRecipe.id}`;
+                  return (
+                    <div key={linkedRecipe.id} className="portion-selector-item">
+                      <span className="portion-selector-recipe-name">{zeigeTitel(linkedRecipe)}</span>
+                      <div className="portion-selector-controls">
+                        <button
+                          className={`portion-selector-btn${portionMinusLongPressActiveId === linkedPortionMinusId ? ' longpress-active' : ''}`}
+                          onClick={() => {
+                            if (portionMinusLongPressTriggeredRef.current) {
+                              portionMinusLongPressTriggeredRef.current = false;
+                              return;
+                            }
+                            setLinkedPortionCounts(prev => ({
+                              ...prev,
+                              [linkedRecipe.id]: Math.max(0, current - 1)
+                            }));
+                          }}
+                          onMouseDown={() => handlePortionMinusPressStart(linkedPortionMinusId, () => setLinkedPortionCounts(prev => ({ ...prev, [linkedRecipe.id]: 0 })))}
+                          onMouseUp={handlePortionMinusPressEnd}
+                          onMouseLeave={handlePortionMinusPressEnd}
+                          onTouchStart={() => handlePortionMinusPressStart(linkedPortionMinusId, () => setLinkedPortionCounts(prev => ({ ...prev, [linkedRecipe.id]: 0 })))}
+                          onTouchEnd={handlePortionMinusPressEnd}
+                          onTouchCancel={handlePortionMinusPressEnd}
+                          aria-label={tAnsicht('portionenVerringern')}
+                          disabled={current === 0}
+                        >
+                          −
+                        </button>
+                        <span className="portion-selector-count">{current}</span>
+                        <button
+                          className="portion-selector-btn"
+                          onClick={() => setLinkedPortionCounts(prev => ({
+                            ...prev,
+                            [linkedRecipe.id]: current + 1
+                          }))}
+                          aria-label={tAnsicht('portionenErhoehen')}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </div>
+          <div className="portion-selector-footer">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setShowPortionSelector(false);
+                missingSavedRef.current = false;
+                setShowShoppingListModal(true);
+              }}
+            >
+              {tAnsicht('einkaufslisteErstellen')}
+            </Button>
+          </div>
+        </DialogHuelle>
       )}
       {isMobileOrTablet && canEditMenu(currentUser, menu) && onEdit && !showShoppingListModal && !showPortionSelector && (
         <button

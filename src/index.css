@@ -54,3 +54,9 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+/* Dialoge bekommen den Fokus beim Öffnen per Skript (hooks/useDialog.js); einen Rahmen zeigen nur Bedienelemente */
+[role='dialog']:focus,
+[role='alertdialog']:focus {
+  outline: none;
+}

@@ -52,6 +52,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 
 const VARIANT_LABELS = ['Hellmodus · normal', 'Hellmodus · aktiv', 'Dunkelmodus · normal', 'Dunkelmodus · aktiv'];
 const VARIANT_SHORT_LABELS = ['Hell · normal', 'Hell · aktiv', 'Dunkel · normal', 'Dunkel · aktiv'];
@@ -1228,13 +1229,6 @@ function ButtonIconsAdminTab() {
     }
   };
 
-  useEffect(() => {
-    if (!editing) return undefined;
-    const onKeyDown = (e) => { if (e.key === 'Escape') closeEditor(); };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editing]);
-
   // ---- search / filtering
   const normalizedQuery = query.trim().toLowerCase();
   const isSearching = normalizedQuery.length > 0;
@@ -1433,77 +1427,75 @@ function ButtonIconsAdminTab() {
       <UndoSnackbar itemName={undo.pendingName} onUndo={undo.undo} />
 
       {editing && editingDef && (
-        <div className="bia-modal-overlay" onClick={closeEditor}>
-          <div className="bia-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <div className="bia-modal-header">
-              <div className="bia-modal-eyebrow">{VARIANT_LABELS[editing.variantIndex]}</div>
-              <div className="bia-modal-title">{editingLabel}</div>
-            </div>
+        <DialogHuelle grundKlasse="bia-modal-overlay" className="bia-modal" titel={`Icon für „${editingLabel}“`} onSchliessen={closeEditor}>
+          <div className="bia-modal-header">
+            <div className="bia-modal-eyebrow">{VARIANT_LABELS[editing.variantIndex]}</div>
+            <div className="bia-modal-title">{editingLabel}</div>
+          </div>
 
-            <div className="bia-modal-body">
-              <div className="bia-modal-row">
-                <div className="bia-modal-preview">
-                  {isBase64Image(editing.value) ? (
-                    <img src={editing.value} alt="" className="bia-slot-image" />
-                  ) : (
-                    <span>{editing.value || '—'}</span>
-                  )}
-                </div>
-                <div className="bia-modal-input-col">
+          <div className="bia-modal-body">
+            <div className="bia-modal-row">
+              <div className="bia-modal-preview">
+                {isBase64Image(editing.value) ? (
+                  <img src={editing.value} alt="" className="bia-slot-image" />
+                ) : (
+                  <span>{editing.value || '—'}</span>
+                )}
+              </div>
+              <div className="bia-modal-input-col">
+                <input
+                  type="text"
+                  value={isBase64Image(editing.value) ? '' : editing.value}
+                  onChange={(e) => patchEditing({ value: e.target.value.slice(0, 10) })}
+                  placeholder="Emoji oder Kurztext (max. 10)"
+                  maxLength={10}
+                  className="bia-modal-text-input"
+                />
+                <div className="bia-modal-input-actions">
+                  <Button className="bia-modal-image-btn" onClick={() => document.getElementById('bia-modal-file')?.click()}>
+                    Bild wählen …
+                  </Button>
                   <input
-                    type="text"
-                    value={isBase64Image(editing.value) ? '' : editing.value}
-                    onChange={(e) => patchEditing({ value: e.target.value.slice(0, 10) })}
-                    placeholder="Emoji oder Kurztext (max. 10)"
-                    maxLength={10}
-                    className="bia-modal-text-input"
+                    type="file"
+                    id="bia-modal-file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={handleModalImage}
+                    style={{ display: 'none' }}
                   />
-                  <div className="bia-modal-input-actions">
-                    <Button className="bia-modal-image-btn" onClick={() => document.getElementById('bia-modal-file')?.click()}>
-                      Bild wählen …
-                    </Button>
-                    <input
-                      type="file"
-                      id="bia-modal-file"
-                      accept="image/png,image/jpeg,image/webp,image/gif"
-                      onChange={handleModalImage}
-                      style={{ display: 'none' }}
-                    />
-                    <Button variant="ghost" onClick={() => patchEditing({ value: '' })}>Leeren</Button>
-                  </div>
+                  <Button variant="ghost" onClick={() => patchEditing({ value: '' })}>Leeren</Button>
                 </div>
-              </div>
-
-              <div className="bia-modal-apply">
-                <div className="bia-modal-apply-title">Für diese Varianten übernehmen</div>
-                <div className="bia-modal-apply-grid">
-                  {VARIANT_SHORT_LABELS.map((variantLabel, i) => {
-                    const disabled = !editingKeys[i];
-                    return (
-                      <button
-                        key={variantLabel}
-                        type="button"
-                        className={`bia-modal-apply-toggle${editing.apply[i] ? ' bia-modal-apply-toggle--checked' : ''}`}
-                        onClick={() => toggleApply(i)}
-                        disabled={disabled}
-                        aria-pressed={Boolean(editing.apply[i])}
-                      >
-                        <span className="bia-modal-apply-check" aria-hidden="true">{editing.apply[i] ? '✓' : ''}</span>
-                        {variantLabel}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="bia-modal-apply-hint">Nicht gesetzte Dunkelmodus-Varianten erben automatisch das Hellmodus-Icon.</div>
               </div>
             </div>
 
-            <div className="bia-modal-footer">
-              <Button onClick={closeEditor}>Abbrechen</Button>
-              <Button variant="primary" onClick={saveEditor}>Übernehmen</Button>
+            <div className="bia-modal-apply">
+              <div className="bia-modal-apply-title">Für diese Varianten übernehmen</div>
+              <div className="bia-modal-apply-grid">
+                {VARIANT_SHORT_LABELS.map((variantLabel, i) => {
+                  const disabled = !editingKeys[i];
+                  return (
+                    <button
+                      key={variantLabel}
+                      type="button"
+                      className={`bia-modal-apply-toggle${editing.apply[i] ? ' bia-modal-apply-toggle--checked' : ''}`}
+                      onClick={() => toggleApply(i)}
+                      disabled={disabled}
+                      aria-pressed={Boolean(editing.apply[i])}
+                    >
+                      <span className="bia-modal-apply-check" aria-hidden="true">{editing.apply[i] ? '✓' : ''}</span>
+                      {variantLabel}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="bia-modal-apply-hint">Nicht gesetzte Dunkelmodus-Varianten erben automatisch das Hellmodus-Icon.</div>
             </div>
           </div>
-        </div>
+
+          <div className="bia-modal-footer">
+            <Button onClick={closeEditor}>Abbrechen</Button>
+            <Button variant="primary" onClick={saveEditor}>Übernehmen</Button>
+          </div>
+        </DialogHuelle>
       )}
     </>
   );

@@ -19,6 +19,7 @@ import {
 } from '../utils/userManagement';
 import { initializeRecipeCounts } from '../utils/recipeFirestore';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 
 const ROLE_PERMISSION_COLUMNS = [
   { key: 'settingsAccess', label: 'Einstellungen', name: 'Einstellungen' },
@@ -429,166 +430,158 @@ function UserManagement({ onBack, currentUser, allUsers = [] }) {
 
       {/* Edit User Modal */}
       {editingUser && (
-        <div className="modal-overlay">
-          <div className="modal">
-            <h3>Benutzer bearbeiten</h3>
-            <p className="modal-subtitle">
-              E-Mail: {editingUser.email}
-            </p>
-            <div className="form-group">
-              <label>Vorname</label>
-              <input
-                type="text"
-                value={editForm.vorname}
-                onChange={(e) => setEditForm({ ...editForm, vorname: e.target.value })}
-                placeholder="Vorname"
-              />
-            </div>
-            <div className="form-group">
-              <label>Nachname</label>
-              <input
-                type="text"
-                value={editForm.nachname}
-                onChange={(e) => setEditForm({ ...editForm, nachname: e.target.value })}
-                placeholder="Nachname"
-              />
-            </div>
-            <div className="modal-actions">
-              <Button onClick={handleCancelEdit}>
-                Abbrechen
-              </Button>
-              <Button variant="primary" onClick={handleSaveEdit}>
-                Speichern
-              </Button>
-            </div>
+        <DialogHuelle grundKlasse="modal-overlay" className="modal" titel="Benutzer bearbeiten" onSchliessen={handleCancelEdit} klickDaneben={false}>
+          <h3>Benutzer bearbeiten</h3>
+          <p className="modal-subtitle">
+            E-Mail: {editingUser.email}
+          </p>
+          <div className="form-group">
+            <label>Vorname</label>
+            <input
+              type="text"
+              value={editForm.vorname}
+              onChange={(e) => setEditForm({ ...editForm, vorname: e.target.value })}
+              placeholder="Vorname"
+            />
           </div>
-        </div>
+          <div className="form-group">
+            <label>Nachname</label>
+            <input
+              type="text"
+              value={editForm.nachname}
+              onChange={(e) => setEditForm({ ...editForm, nachname: e.target.value })}
+              placeholder="Nachname"
+            />
+          </div>
+          <div className="modal-actions">
+            <Button onClick={handleCancelEdit}>
+              Abbrechen
+            </Button>
+            <Button variant="primary" onClick={handleSaveEdit}>
+              Speichern
+            </Button>
+          </div>
+        </DialogHuelle>
       )}
 
       {/* Role Edit Modal */}
       {roleEditUser && (
-        <div className="modal-overlay">
-          <div className="modal">
-            <h3>Berechtigung ändern</h3>
-            <p className="modal-subtitle">
-              Benutzer: {roleEditUser.vorname} {roleEditUser.nachname} ({roleEditUser.email})
-            </p>
-            <p className="modal-info">
-              Aktuelle Berechtigung: <strong>{getRoleDisplayName(roleEditUser.role)}</strong>
-            </p>
-            <div className="form-group">
-              <label>Neue Berechtigung</label>
-              <select 
-                value={selectedRole} 
-                onChange={(e) => setSelectedRole(e.target.value)}
-                className="role-select"
-              >
-                {/* GUEST role is not included as it's a temporary role for unauthenticated access */}
-                <option value={ROLES.ADMIN}>Administrator</option>
-                <option value={ROLES.MODERATOR}>Moderator</option>
-                <option value={ROLES.EDIT}>Bearbeiten</option>
-                <option value={ROLES.COMMENT}>Kommentieren</option>
-                <option value={ROLES.READ}>Lesen</option>
-              </select>
-            </div>
-            <div className="role-description">
-              {selectedRole === ROLES.ADMIN && (
-                <p>Vollzugriff - kann alle Rezepte bearbeiten und löschen, Benutzer verwalten.</p>
-              )}
-              {selectedRole === ROLES.MODERATOR && (
-                <p>Alle Berechtigungen von "Bearbeiten". Kann zusätzlich Listen &amp; Kategorien in den Einstellungen pflegen.</p>
-              )}
-              {selectedRole === ROLES.EDIT && (
-                <p>Kann eigene Rezepte bearbeiten. Beinhaltet Kommentieren und Lesen.</p>
-              )}
-              {selectedRole === ROLES.COMMENT && (
-                <p>Kann Rezepte kommentieren (zukünftige Funktion). Beinhaltet Lesen.</p>
-              )}
-              {selectedRole === ROLES.READ && (
-                <p>Kann Rezepte nur ansehen.</p>
-              )}
-            </div>
-            <div className="modal-actions">
-              <Button onClick={handleCancelRoleEdit}>
-                Abbrechen
-              </Button>
-              <Button
-                variant="primary"
-                onClick={() => handleRoleChange(roleEditUser.id, selectedRole)}
-                disabled={selectedRole === roleEditUser.role}
-              >
-                Berechtigung ändern
-              </Button>
-            </div>
+        <DialogHuelle grundKlasse="modal-overlay" className="modal" titel="Berechtigung ändern" onSchliessen={handleCancelRoleEdit} klickDaneben={false}>
+          <h3>Berechtigung ändern</h3>
+          <p className="modal-subtitle">
+            Benutzer: {roleEditUser.vorname} {roleEditUser.nachname} ({roleEditUser.email})
+          </p>
+          <p className="modal-info">
+            Aktuelle Berechtigung: <strong>{getRoleDisplayName(roleEditUser.role)}</strong>
+          </p>
+          <div className="form-group">
+            <label>Neue Berechtigung</label>
+            <select 
+              value={selectedRole} 
+              onChange={(e) => setSelectedRole(e.target.value)}
+              className="role-select"
+            >
+              {/* GUEST role is not included as it's a temporary role for unauthenticated access */}
+              <option value={ROLES.ADMIN}>Administrator</option>
+              <option value={ROLES.MODERATOR}>Moderator</option>
+              <option value={ROLES.EDIT}>Bearbeiten</option>
+              <option value={ROLES.COMMENT}>Kommentieren</option>
+              <option value={ROLES.READ}>Lesen</option>
+            </select>
           </div>
-        </div>
+          <div className="role-description">
+            {selectedRole === ROLES.ADMIN && (
+              <p>Vollzugriff - kann alle Rezepte bearbeiten und löschen, Benutzer verwalten.</p>
+            )}
+            {selectedRole === ROLES.MODERATOR && (
+              <p>Alle Berechtigungen von "Bearbeiten". Kann zusätzlich Listen &amp; Kategorien in den Einstellungen pflegen.</p>
+            )}
+            {selectedRole === ROLES.EDIT && (
+              <p>Kann eigene Rezepte bearbeiten. Beinhaltet Kommentieren und Lesen.</p>
+            )}
+            {selectedRole === ROLES.COMMENT && (
+              <p>Kann Rezepte kommentieren (zukünftige Funktion). Beinhaltet Lesen.</p>
+            )}
+            {selectedRole === ROLES.READ && (
+              <p>Kann Rezepte nur ansehen.</p>
+            )}
+          </div>
+          <div className="modal-actions">
+            <Button onClick={handleCancelRoleEdit}>
+              Abbrechen
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => handleRoleChange(roleEditUser.id, selectedRole)}
+              disabled={selectedRole === roleEditUser.role}
+            >
+              Berechtigung ändern
+            </Button>
+          </div>
+        </DialogHuelle>
       )}
 
       {/* Password Reset Modal */}
       {passwordResetUser && (
-        <div className="modal-overlay">
-          <div className="modal">
-            <h3>Temporäres Passwort setzen</h3>
-            <p className="modal-subtitle">
-              Benutzer: {passwordResetUser.vorname} {passwordResetUser.nachname} ({passwordResetUser.email})
-            </p>
-            <p className="modal-info">
-              Der Benutzer wird beim nächsten Login aufgefordert, ein neues Passwort zu vergeben.
-            </p>
-            <div className="form-group">
-              <label>Temporäres Passwort</label>
-              <input
-                type="password"
-                value={tempPassword}
-                onChange={(e) => setTempPassword(e.target.value)}
-                placeholder="Mindestens 12 Zeichen, Zahl oder Sonderzeichen"
-                autoComplete="new-password"
-              />
-              {passwordError && (
-                <div className="field-error">{passwordError}</div>
-              )}
-            </div>
-            <div className="modal-actions">
-              <Button onClick={handleCancelPasswordReset}>
-                Abbrechen
-              </Button>
-              <Button variant="primary" onClick={handleSetTemporaryPassword}>
-                Passwort setzen
-              </Button>
-            </div>
+        <DialogHuelle grundKlasse="modal-overlay" className="modal" titel="Temporäres Passwort setzen" onSchliessen={handleCancelPasswordReset} klickDaneben={false}>
+          <h3>Temporäres Passwort setzen</h3>
+          <p className="modal-subtitle">
+            Benutzer: {passwordResetUser.vorname} {passwordResetUser.nachname} ({passwordResetUser.email})
+          </p>
+          <p className="modal-info">
+            Der Benutzer wird beim nächsten Login aufgefordert, ein neues Passwort zu vergeben.
+          </p>
+          <div className="form-group">
+            <label>Temporäres Passwort</label>
+            <input
+              type="password"
+              value={tempPassword}
+              onChange={(e) => setTempPassword(e.target.value)}
+              placeholder="Mindestens 12 Zeichen, Zahl oder Sonderzeichen"
+              autoComplete="new-password"
+            />
+            {passwordError && (
+              <div className="field-error">{passwordError}</div>
+            )}
           </div>
-        </div>
+          <div className="modal-actions">
+            <Button onClick={handleCancelPasswordReset}>
+              Abbrechen
+            </Button>
+            <Button variant="primary" onClick={handleSetTemporaryPassword}>
+              Passwort setzen
+            </Button>
+          </div>
+        </DialogHuelle>
       )}
 
       {/* Delete User Confirmation Modal */}
       {deleteConfirmUser && (
-        <div className="modal-overlay">
-          <div className="modal modal-danger">
-            <h3>Benutzer löschen</h3>
-            <p className="modal-subtitle">
-              Benutzer: {deleteConfirmUser.vorname} {deleteConfirmUser.nachname} ({deleteConfirmUser.email})
-            </p>
-            <p className="modal-warning">
-              Sind Sie sicher, dass Sie diesen Benutzer löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.
-            </p>
-            <p className="modal-subtitle">
-              Mit dem Benutzer werden auch seine Kochtagebuch-Einträge, seine Follow-Verbindungen und seine nicht
-              öffentlichen Rezepte (Entwürfe und Rezepte nur in privaten Listen) samt Bildern gelöscht. Öffentliche
-              Rezepte bleiben bestehen.
-            </p>
-            <div className="modal-actions">
-              <Button onClick={handleCancelDelete}>
-                Abbrechen
-              </Button>
-              <Button
-                variant="danger"
-                onClick={() => handleDeleteUser(deleteConfirmUser.id)}
-              >
-                Benutzer löschen
-              </Button>
-            </div>
+        <DialogHuelle grundKlasse="modal-overlay" className="modal modal-danger" rolle="alertdialog" titel="Benutzer löschen" onSchliessen={handleCancelDelete} klickDaneben={false}>
+          <h3>Benutzer löschen</h3>
+          <p className="modal-subtitle">
+            Benutzer: {deleteConfirmUser.vorname} {deleteConfirmUser.nachname} ({deleteConfirmUser.email})
+          </p>
+          <p className="modal-warning">
+            Sind Sie sicher, dass Sie diesen Benutzer löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.
+          </p>
+          <p className="modal-subtitle">
+            Mit dem Benutzer werden auch seine Kochtagebuch-Einträge, seine Follow-Verbindungen und seine nicht
+            öffentlichen Rezepte (Entwürfe und Rezepte nur in privaten Listen) samt Bildern gelöscht. Öffentliche
+            Rezepte bleiben bestehen.
+          </p>
+          <div className="modal-actions">
+            <Button onClick={handleCancelDelete}>
+              Abbrechen
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => handleDeleteUser(deleteConfirmUser.id)}
+            >
+              Benutzer löschen
+            </Button>
           </div>
-        </div>
+        </DialogHuelle>
       )}
     </div>
   );

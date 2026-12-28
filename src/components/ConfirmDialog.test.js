@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import ConfirmDialog from './ConfirmDialog';
+import DialogHuelle from './DialogHuelle';
 
 describe('ConfirmDialog', () => {
   it('zeigt Titel und Text und ruft onConfirm bzw. onCancel auf', () => {
@@ -17,15 +18,18 @@ describe('ConfirmDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('bricht mit Escape ab, ohne dass die Ansicht darunter die Taste auch noch bekommt', () => {
+  it('bricht mit Escape ab, ohne den Dialog darunter mitzuschließen', () => {
     const onCancel = jest.fn();
     const darunter = jest.fn();
-    document.addEventListener('keydown', darunter);
-    render(<ConfirmDialog title="Liste löschen" message="Wirklich löschen?" onConfirm={jest.fn()} onCancel={onCancel} />);
+    render(
+      <>
+        <DialogHuelle grundKlasse="grund" className="karte" titel="Einkaufsliste" onSchliessen={darunter} />
+        <ConfirmDialog title="Liste löschen" message="Wirklich löschen?" onConfirm={jest.fn()} onCancel={onCancel} />
+      </>,
+    );
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'Löschen' }), { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(darunter).not.toHaveBeenCalled();
-    document.removeEventListener('keydown', darunter);
   });
 });

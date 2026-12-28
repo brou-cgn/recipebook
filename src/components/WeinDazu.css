@@ -178,10 +178,6 @@
   }
 }
 
-.wein-dazu-sheet:focus {
-  outline: none;
-}
-
 /* Oberer Bereich (Griff und Titel): hier zieht man das Sheet nach unten zu */
 .wein-dazu-sheet-ziehzone {
   touch-action: none;

@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTexte } from '../contexts/SpracheContext';
 import allgemeinTexte from '../i18n/texte/allgemein';
-import useModalScrollLock from '../hooks/useModalScrollLock';
+import useDialog from '../hooks/useDialog';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import './UntenSheet.css';
 
@@ -25,27 +25,14 @@ const WISCH_TEMPO = 0.5; // px/ms
  * @param {string} [props.className] - zusätzliche Klasse am Dialog
  */
 function UntenSheet({ titel, onClose, children, fuss = null, className = '' }) {
-  useModalScrollLock();
   const tAllgemein = useTexte(allgemeinTexte);
   const [closing, schliessen] = useFadeOutClose(onClose);
   const [zug, setZug] = useState(0);
   const [ziehend, setZiehend] = useState(false);
   const [gewischt, setGewischt] = useState(false);
-  const dialogRef = useRef(null);
+  const dialogRef = useDialog({ beiEscape: schliessen });
   const startRef = useRef(null);
   const titelId = `unten-sheet-titel-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-
-  useEffect(() => {
-    if (dialogRef.current) dialogRef.current.focus();
-  }, []);
-
-  useEffect(() => {
-    const beiTaste = (event) => {
-      if (event.key === 'Escape') schliessen();
-    };
-    document.addEventListener('keydown', beiTaste);
-    return () => document.removeEventListener('keydown', beiTaste);
-  }, [schliessen]);
 
   const zugStart = (event) => {
     startRef.current = { y: event.touches[0].clientY, zeit: Date.now() };

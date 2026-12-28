@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import './ModalOverlay.css';
 import './RecipeImportModal.css';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import RowIconButton from './RowIconButton';
 import CloseThinIcon from './icons/CloseThinIcon';
 import { parseBulkCSV } from '../utils/csvBulkImport';
@@ -110,73 +111,71 @@ function RecipeImportModal({ onImport, onBulkImport, onCancel }) {
 
 
   return (
-    <div className="modal-overlay">
-      <div className="import-modal">
-        <div className="import-modal-header">
-          <h2>{t('csvTitel')}</h2>
-          <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
-            <CloseThinIcon />
-          </RowIconButton>
-        </div>
+    <DialogHuelle grundKlasse="modal-overlay" className="import-modal" titel={t('csvTitel')} onSchliessen={onCancel} klickDaneben={false}>
+      <div className="import-modal-header">
+        <h2>{t('csvTitel')}</h2>
+        <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
+          <CloseThinIcon />
+        </RowIconButton>
+      </div>
 
-        <div className="import-modal-content">
-          <p className="import-instructions">
-            {t('csvAnleitung')}
-          </p>
+      <div className="import-modal-content">
+        <p className="import-instructions">
+          {t('csvAnleitung')}
+        </p>
 
-          <div className="csv-upload-section">
-            <label htmlFor="csv-upload" className="csv-upload-label">
-              {t('csvHochladen')}
-            </label>
-            {/* Eigener Knopf statt des Datei-Felds des Browsers („Choose File“, englisch); das Feld
-                bleibt über das Label erreichbar */}
-            <input
-              id="csv-upload"
-              type="file"
-              accept=".csv"
-              onChange={handleCSVFileUpload}
-              className="csv-file-input"
-              tabIndex={-1}
-            />
-            <Button onClick={() => document.getElementById('csv-upload')?.click()}>
-              {t('csvWaehlen')}
-            </Button>
-            {csvRecipes && csvRecipes.length > 0 ? (
-              <div className="csv-preview">
-                <p className="csv-preview-success">
-                  {t('csvGeladen', { datei: csvFileName })}
-                </p>
-                <p className="csv-preview-count">
-                  {t('csvBereit', { anzahl: csvRecipes.length })}
-                </p>
-                <p className="csv-preview-hint">
-                  {t('csvWeiter')}
-                </p>
-              </div>
-            ) : (
-              <p className="csv-help-text">
-                {t('csvHilfe')}
+        <div className="csv-upload-section">
+          <label htmlFor="csv-upload" className="csv-upload-label">
+            {t('csvHochladen')}
+          </label>
+          {/* Eigener Knopf statt des Datei-Felds des Browsers („Choose File“, englisch); das Feld
+              bleibt über das Label erreichbar */}
+          <input
+            id="csv-upload"
+            type="file"
+            accept=".csv"
+            onChange={handleCSVFileUpload}
+            className="csv-file-input"
+            tabIndex={-1}
+          />
+          <Button onClick={() => document.getElementById('csv-upload')?.click()}>
+            {t('csvWaehlen')}
+          </Button>
+          {csvRecipes && csvRecipes.length > 0 ? (
+            <div className="csv-preview">
+              <p className="csv-preview-success">
+                {t('csvGeladen', { datei: csvFileName })}
               </p>
-            )}
-          </div>
-
-          {error && (
-            <div className="import-error">
-              {error}
+              <p className="csv-preview-count">
+                {t('csvBereit', { anzahl: csvRecipes.length })}
+              </p>
+              <p className="csv-preview-hint">
+                {t('csvWeiter')}
+              </p>
             </div>
+          ) : (
+            <p className="csv-help-text">
+              {t('csvHilfe')}
+            </p>
           )}
         </div>
 
-        <div className="import-modal-actions">
-          <Button onClick={onCancel}>
-            {tAllgemein('abbrechen')}
-          </Button>
-          <Button variant="primary" onClick={handleImport}>
-            {t('importieren')}
-          </Button>
-        </div>
+        {error && (
+          <div className="import-error">
+            {error}
+          </div>
+        )}
       </div>
-    </div>
+
+      <div className="import-modal-actions">
+        <Button onClick={onCancel}>
+          {tAllgemein('abbrechen')}
+        </Button>
+        <Button variant="primary" onClick={handleImport}>
+          {t('importieren')}
+        </Button>
+      </div>
+    </DialogHuelle>
   );
 }
 
