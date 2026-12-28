@@ -585,6 +585,7 @@ Für **Administratoren**, die das System zum ersten Mal einrichten:
 
 #### Offline-Nutzung:
 - ✅ App funktioniert ohne Internet (nach erstem Laden)
+- ✅ Zuletzt angesehene Rezeptbilder sind auch ohne Internet da (bis zu 30 Tage, beim Abmelden werden sie gelöscht)
 - ✅ Änderungen werden gespeichert
 - ✅ Synchronisiert automatisch bei Verbindung
 

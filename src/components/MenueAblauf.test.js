@@ -1194,12 +1194,14 @@ describe('Ablauf des Abends am Menü', () => {
     });
 
     it('ein Haken liest die Abläufe der Rezepte nicht noch einmal', async () => {
-      await oeffne();
-      // Gelesen wird beim Rechnen und einmal beim Öffnen; das kommt auf einem langsamen Rechner erst nach ein paar Millisekunden
-      await waitFor(() => expect(ladeGeltendeProfile).toHaveBeenCalledTimes(2));
+      // Nur zählen, was nach dem Rechnen kommt: Dabei liest die Ansicht je nach Tempo des Rechners ein- oder zweimal
+      const ablauf = await rechne();
+      ladeGeltendeProfile.mockClear();
+      await oeffne({ ablauf });
+      await waitFor(() => expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1));
       await tippe(zeile(/Gemüse schneiden/));
       await act(async () => { await new Promise((r) => { setTimeout(r, 30); }); });
-      expect(ladeGeltendeProfile).toHaveBeenCalledTimes(2);
+      expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
     });
 
     it('ohne Netz gilt der Haken sofort', async () => {

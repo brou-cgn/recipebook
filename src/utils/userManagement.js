@@ -28,6 +28,7 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { logAppCall } from './appCallsFirestore';
+import { loescheOfflineBilder } from './offlineBilder';
 import { istSprache } from '../i18n/sprachen';
 import { erstelleT } from '../i18n/texte';
 import anmeldungTexte from '../i18n/texte/anmeldung';
@@ -319,6 +320,7 @@ export const logoutUser = async () => {
   try {
     await signOut(auth);
     currentUserCache = null;
+    await loescheOfflineBilder();
   } catch (error) {
     console.error('Logout error:', error);
   }

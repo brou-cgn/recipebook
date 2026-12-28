@@ -11,7 +11,8 @@ import { clientsClaim } from 'workbox-core';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { precacheAndRoute, createHandlerBoundToURL } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
-import { StaleWhileRevalidate } from 'workbox-strategies';
+import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
+import { OFFLINE_BILDER, offlineVorratFuer } from './utils/offlineBilder';
 
 clientsClaim();
 
@@ -215,6 +216,33 @@ registerRoute(
     ],
   })
 );
+
+// Zuletzt gesehene Rezeptbilder offline vorhalten, begrenzt (src/utils/offlineBilder.js, Tech-Check M7).
+// Jedes hochgeladene Bild hat eine eigene Adresse, deshalb reicht der Vorrat, ohne im Netz nachzusehen.
+OFFLINE_BILDER.forEach((vorrat) => {
+  registerRoute(
+    ({ url, request }) => offlineVorratFuer(url, request) === vorrat,
+    new CacheFirst({
+      cacheName: vorrat.cache,
+      // Storage antwortet mit „Vary: Origin“; der Vorrat gehört ohnehin nur dieser Seite
+      matchOptions: { ignoreVary: true },
+      plugins: [
+        {
+          // <img> fragt ohne CORS. Eine solche Antwort ist „opaque“: Der Browser sieht nicht, ob sie gelungen ist, und
+          // Chrome rechnet sie mit mehreren MB auf den Speicher an. Deshalb mit CORS fragen (storage-cors.json).
+          requestWillFetch: async ({ request }) => new Request(request.url, { mode: 'cors', credentials: 'omit' }),
+          // Klappt das nicht (fremde Herkunft, etwa eine Vorschau-Adresse), das Bild wie bisher laden, ohne Vorrat
+          handlerDidError: async ({ request }) => fetch(request),
+        },
+        new ExpirationPlugin({
+          maxEntries: vorrat.hoechstens,
+          maxAgeSeconds: vorrat.sekunden,
+          purgeOnQuotaError: true,
+        }),
+      ],
+    })
+  );
+});
 
 // Any other custom service worker logic can go here.
 
