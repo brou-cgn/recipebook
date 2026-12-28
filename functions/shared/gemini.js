@@ -5,7 +5,7 @@
 const {HttpsError} = require('firebase-functions/v2/https');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {RECIPE_EXTRACTION_PROMPT_CACHE_TTL_MS, resolveImportLists, cuisineFields, normalizeIngredientUnits} = require('./importLists');
-const {antwortendesModell, denkEinstellung, geminiGenerateContentRequest} = require('./geminiConfig');
+const {alsHttpsError, fehlerGrund, frageGemini, leseJson} = require('./geminiAufruf');
 const {UEBERSCHRIFTEN_REGEL} = require('./rezeptUeberschriften');
 const {ZEITEN_REGEL} = require('./kochdauer');
 
@@ -271,284 +271,107 @@ async function getRecipeExtractionPrompt() {
   }
 }
 
+// Wenn die gepflegten Listen fehlen
+const STANDARD_KULINARIK = ['Deutsche Küche', 'Französische Küche', 'Italienische Küche', 'Österreichische Küche', 'Schweizer Küche',
+  'Türkische Küche', 'Chinesische Küche', 'Indische Küche', 'Japanische Küche', 'Orientalische Küche', 'Thailändische Küche',
+  'Mexikanische Küche', 'US-Amerikanische Küche', 'Vegetarisch', 'Vegan', 'Weihnachtliche Küche'];
+const STANDARD_KATEGORIEN = ['Hauptgericht', 'Dessert', 'Vorspeise', 'Beilage', 'Snack', 'Suppe', 'Salat', 'Getränk'];
+
 /**
- * Call Gemini API to analyze recipe image
- * @param {string} base64Data - Pure base64 image data (no prefix)
- * @param {string} mimeType - Image MIME type
+ * Fragt das Import-Modell nach einem Rezept, für Fotos und Text derselbe Weg: der Prompt aus den Einstellungen mit den
+ * gepflegten Listen, dazu die Regeln, die im Code stehen (rezeptUeberschriften.js, kochdauer.js).
+ * @param {string} apiKey - Gemini API key
+ * @param {object} auftrag
+ * @param {'importFoto'|'importText'} auftrag.zweck
+ * @param {string} [auftrag.davor] - Text vor dem Prompt
+ * @param {string} [auftrag.danach] - Text nach den Regeln
+ * @param {Array<{mimeType: string, base64Data: string}>} [auftrag.bilder]
+ * @param {string[]|undefined} auftrag.cuisineTypes - Configured cuisine types
+ * @param {string[]|undefined} auftrag.mealCategories - Configured meal categories
+ * @returns {Promise<Object>} Rezept in der Form von rezeptAusAntwort
+ */
+async function frageRezept(apiKey, {zweck, davor = '', danach = '', bilder = [], cuisineTypes, mealCategories}) {
+  const vorlage = await getRecipeExtractionPrompt();
+  ({cuisineTypes, mealCategories} = await resolveImportLists(cuisineTypes, mealCategories));
+  const liste = (werte, standard) => (Array.isArray(werte) && werte.length > 0 ? werte : standard)
+      .map((wert) => `- ${wert}`).join('\n');
+  const prompt = vorlage
+      .replaceAll('{{CUISINE_TYPES}}', liste(cuisineTypes, STANDARD_KULINARIK))
+      .replaceAll('{{MEAL_CATEGORIES}}', liste(mealCategories, STANDARD_KATEGORIEN));
+
+  try {
+    const {text, modell, modellAntwort} = await frageGemini(apiKey, {
+      zweck,
+      aufgabe: 'import',
+      contents: [{
+        parts: [
+          {text: davor + prompt + UEBERSCHRIFTEN_REGEL + ZEITEN_REGEL + danach},
+          ...bilder.map(({mimeType, base64Data}) => ({inline_data: {mime_type: mimeType, data: base64Data}})),
+        ],
+      }],
+      antwort: {
+        maxOutputTokens: 8192,
+        responseMimeType: 'application/json',
+        responseSchema: RECIPE_EXTRACTION_RESPONSE_SCHEMA,
+      },
+    });
+    return rezeptAusAntwort(leseJson(text), text, cuisineTypes, {modell, modellAntwort});
+  } catch (error) {
+    throw alsHttpsError(error, zweck);
+  }
+}
+
+// Der Prompt aus den Einstellungen spricht von einem Bild. Der Hinweis auf mehrere steht als letzte Anweisung vor den
+// Fotos: Davor gestellt ging er unter, und das Modell las nur eines.
+const MEHRERE_FOTOS_REGEL =
+  '\n\nWICHTIGER HINWEIS ZU DEN BILDERN: Die obigen Anweisungen sprechen von "dem Bild" (Singular) – ' +
+    'tatsächlich erhältst du mehrere Fotos, die zusammen SEITEN DESSELBEN Rezepts zeigen, in der Reihenfolge, ' +
+    'in der sie angehängt sind (z. B. Zutatenliste auf einem Foto, Zubereitungsschritte auf einem anderen). ' +
+    'Betrachte JEDES einzelne angehängte Foto genau und kombiniere die Informationen aus ALLEN Fotos zu ' +
+    'EINEM vollständigen Rezept-JSON. Ignoriere KEIN Foto, auch wenn es für sich allein unvollständig wirkt ' +
+    '(z. B. nur Zubereitungsschritte ohne eigenen Titel) – solche Fotos ergänzen die Informationen der anderen.';
+
+/**
+ * Rezept aus einem oder mehreren Fotos. Mehrere sind Seiten desselben Rezepts und gehen in einer Anfrage: Einzeln
+ * gelesen scheitert eine Fortsetzungsseite ohne Titel, und ihr Inhalt ginge verloren.
+ * @param {Array<{mimeType: string, base64Data: string}>} imageInputs - base64 ohne Präfix
  * @param {string} lang - Sprache des Rezepts im Bild laut Auswahl; nur ein Hinweis, das Rezept kommt immer deutsch
  *   (scanSpracheRegel, Tech-Check F23)
  * @param {string} apiKey - Gemini API key
- * @param {string[]|undefined} cuisineTypes - Configured cuisine types
- * @param {string[]|undefined} mealCategories - Configured meal categories
+ * @param {string[]|undefined} [cuisineTypes] - Configured cuisine types
+ * @param {string[]|undefined} [mealCategories] - Configured meal categories
  * @returns {Promise<Object>} Structured recipe data
  */
-async function callGeminiAPI(base64Data, mimeType, lang, apiKey, cuisineTypes, mealCategories) {
-  let prompt = await getRecipeExtractionPrompt();
-  ({cuisineTypes, mealCategories} = await resolveImportLists(cuisineTypes, mealCategories));
+const callGeminiMultiImageAPI = (imageInputs, lang, apiKey, cuisineTypes, mealCategories) => frageRezept(apiKey, {
+  zweck: 'importFoto',
+  danach: scanSpracheRegel(lang) + (imageInputs.length > 1 ? MEHRERE_FOTOS_REGEL : ''),
+  bilder: imageInputs,
+  cuisineTypes,
+  mealCategories,
+});
 
-  // Warn if expected placeholders are missing from the prompt
-  if (!prompt.includes('{{CUISINE_TYPES}}')) {
-    console.warn('WARNING: {{CUISINE_TYPES}} placeholder was not found in prompt!');
-  }
-  if (!prompt.includes('{{MEAL_CATEGORIES}}')) {
-    console.warn('WARNING: {{MEAL_CATEGORIES}} placeholder was not found in prompt!');
-  }
-
-  // Replace placeholders with actual configured lists
-  if (Array.isArray(cuisineTypes) && cuisineTypes.length > 0) {
-    const cuisineList = cuisineTypes.map((c) => `- ${c}`).join('\n');
-    prompt = prompt.replaceAll('{{CUISINE_TYPES}}', cuisineList);
-  } else {
-    // Fallback to default lists if not provided
-    prompt = prompt.replaceAll('{{CUISINE_TYPES}}', '- Italian\n- Thai\n- Chinese\n- Japanese\n- Indian\n- Mexican\n- French\n- German\n- American\n- Mediterranean');
-  }
-
-  if (Array.isArray(mealCategories) && mealCategories.length > 0) {
-    const categoryList = mealCategories.map((c) => `- ${c}`).join('\n');
-    prompt = prompt.replaceAll('{{MEAL_CATEGORIES}}', categoryList);
-  } else {
-    // Fallback to default lists if not provided
-    prompt = prompt.replaceAll('{{MEAL_CATEGORIES}}', '- Appetizer\n- Main Course\n- Dessert\n- Soup\n- Salad\n- Snack\n- Beverage\n- Side Dish');
-  }
-
-  console.log(`Using AI prompt with replaced placeholders`);
-  console.log(`Cuisine types: ${cuisineTypes?.length || 0} items`);
-  console.log(`Meal categories: ${mealCategories?.length || 0} items`);
-
-  const requestBody = {
-    contents: [
-      {
-        parts: [
-          {text: prompt + UEBERSCHRIFTEN_REGEL + ZEITEN_REGEL + scanSpracheRegel(lang)},
-          {
-            inline_data: {
-              mime_type: mimeType,
-              data: base64Data,
-            },
-          },
-        ],
-      },
-    ],
-    generationConfig: {
-      maxOutputTokens: 8192, // Erhöht von 2048 für vollständige Rezepte mit Zubereitungsschritten
-      responseMimeType: 'application/json',
-      responseSchema: RECIPE_EXTRACTION_RESPONSE_SCHEMA,
-      thinkingConfig: denkEinstellung('import'),
-    },
-  };
-
-  const {url, headers: geminiHeaders, modell} = geminiGenerateContentRequest(apiKey, 'import');
-
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: geminiHeaders,
-      body: JSON.stringify(requestBody),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.error('Gemini API error:', errorData);
-      const errorMessage = errorData.error?.message || response.statusText;
-      if (response.status === 429) {
-        throw new HttpsError(
-          'resource-exhausted',
-          'Die KI-API ist momentan ausgelastet. Bitte versuche es in einigen Minuten erneut oder nutze Standard-OCR.'
-        );
-      } else if (response.status === 503 || response.status === 502) {
-        throw new HttpsError('unavailable', `Gemini API error: ${errorMessage}`);
-      }
-      throw new HttpsError('internal', `Gemini API error: ${errorMessage}`);
-    }
-
-    const data = await response.json();
-
-    // Extract the text response
-    const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
-
-    if (!textResponse) {
-      throw new HttpsError('internal', 'No response from Gemini API');
-    }
-
-    // Parse JSON response (handle markdown code blocks and extra text)
-    let jsonText = textResponse.trim();
-
-    // Strip markdown code fences (```json ... ``` or ``` ... ```), handling \n and \r\n
-    const codeBlockMatch = jsonText.match(/```(?:json)?\r?\n([\s\S]*?)\r?\n```/);
-    if (codeBlockMatch) {
-      jsonText = codeBlockMatch[1].trim();
-    } else if (!jsonText.startsWith('{')) {
-      // If the response begins with preamble text, extract the first JSON object
-      const jsonObjectMatch = jsonText.match(/\{[\s\S]*\}/);
-      if (jsonObjectMatch) {
-        jsonText = jsonObjectMatch[0];
-      }
-    }
-
-    const recipeData = JSON.parse(jsonText);
-    return rezeptAusAntwort(recipeData, textResponse, cuisineTypes, {modell, modellAntwort: antwortendesModell(data)});
-  } catch (error) {
-    if (error instanceof HttpsError) {
-      throw error;
-    }
-
-    console.error('Gemini API call error:', error);
-
-    // Enhance error messages based on error type
-    if (error.message.includes('quota')) {
-      throw new HttpsError('resource-exhausted', 'API quota exceeded. Please try again later.');
-    } else if (error.name === 'AbortError' || error.message.includes('timeout')) {
-      throw new HttpsError('deadline-exceeded', 'Request timed out. Please try again.');
-    } else if (error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED' ||
-               error.message.includes('fetch') || error.message.includes('network')) {
-      throw new HttpsError('unavailable', 'Network error. Please check your connection.');
-    } else if (error.message.includes('JSON')) {
-      throw new HttpsError(
-          'invalid-argument',
-          'Failed to parse recipe data. The image might not contain a valid recipe.'
-      );
-    }
-
-    throw new HttpsError('internal', 'Failed to process image with AI: ' + error.message);
-  }
-}
+/** Rezept aus einem Foto, sonst wie callGeminiMultiImageAPI. */
+const callGeminiAPI = (base64Data, mimeType, lang, apiKey, cuisineTypes, mealCategories) =>
+  callGeminiMultiImageAPI([{mimeType, base64Data}], lang, apiKey, cuisineTypes, mealCategories);
 
 /**
- * Call Gemini API with plain text input (no image) to process raw HTML content.
- * Returns the same structured recipe shape as callGeminiAPI.
- *
- * @param {string} rawHtml - Raw HTML string to process
- * @param {string} lang - Language code ('de' or 'en')
+ * Rezept aus unverarbeitetem HTML oder Text, in derselben Form wie aus einem Foto.
+ * @param {string} rawHtml
+ * @param {string} _lang - Sprache laut Auswahl; ohne Wirkung, das Rezept kommt immer deutsch
  * @param {string} apiKey - Gemini API key
- * @param {string[]|undefined} cuisineTypes - Configured cuisine types
- * @param {string[]|undefined} mealCategories - Configured meal categories
+ * @param {string[]|undefined} [cuisineTypes] - Configured cuisine types
+ * @param {string[]|undefined} [mealCategories] - Configured meal categories
  * @returns {Promise<Object>} Structured recipe data
  */
-async function callGeminiTextAPI(rawHtml, lang, apiKey, cuisineTypes, mealCategories) {
-  // Load the configured prompt from Firestore (like callGeminiAPI does)
-  let prompt = await getRecipeExtractionPrompt();
-  ({cuisineTypes, mealCategories} = await resolveImportLists(cuisineTypes, mealCategories));
-
-  // Warn if expected placeholders are missing from the prompt
-  if (!prompt.includes('{{CUISINE_TYPES}}')) {
-    console.warn('WARNING: {{CUISINE_TYPES}} placeholder was not found in prompt!');
-  }
-
-  if (!prompt.includes('{{MEAL_CATEGORIES}}')) {
-    console.warn('WARNING: {{MEAL_CATEGORIES}} placeholder was not found in prompt!');
-  }
-
-  // Replace placeholders with actual configured lists
-  if (Array.isArray(cuisineTypes) && cuisineTypes.length > 0) {
-    const cuisineList = cuisineTypes.map((c) => `- ${c}`).join('\n');
-    prompt = prompt.replaceAll('{{CUISINE_TYPES}}', cuisineList);
-  } else {
-    // Fallback to default lists if not provided
-    prompt = prompt.replaceAll('{{CUISINE_TYPES}}', '- Deutsche Küche\n- Französische Küche\n- Italienische Küche\n- Österreichische Küche\n- Schweizer Küche\n- Türkische Küche\n- Chinesische Küche\n- Indische Küche\n- Japanische Küche\n- Orientalische Küche\n- Thailändische Küche\n- Mexikanische Küche\n- US-Amerikanische Küche\n- Vegetarisch\n- Vegan\n- Weihnachtliche Küche');
-  }
-
-  if (Array.isArray(mealCategories) && mealCategories.length > 0) {
-    const categoryList = mealCategories.map((c) => `- ${c}`).join('\n');
-    prompt = prompt.replaceAll('{{MEAL_CATEGORIES}}', categoryList);
-  } else {
-    // Fallback to default lists if not provided
-    prompt = prompt.replaceAll('{{MEAL_CATEGORIES}}', '- Hauptgericht\n- Dessert\n- Vorspeise\n- Beilage\n- Snack\n- Suppe\n- Salat\n- Getränk');
-  }
-
-  console.log(`Using AI prompt for HTML processing with replaced placeholders`);
-  console.log(`Cuisine types: ${cuisineTypes?.length || 0} items`);
-  console.log(`Meal categories: ${mealCategories?.length || 0} items`);
-
-  // HTML-specific instructions as prefix
-  const htmlSpecificInstructions = `Der folgende Inhalt ist unverarbeitetes HTML aus einem Social-Media-Reel oder einer Webseite. Bereinige allen Code und sämtliche HTML-Artefakte und extrahiere das Rezept und die Zutaten. Wenn es nicht auf Deutsch ist, übersetze es auf Deutsch.
-
-`;
-
-  // Combine HTML-specific instructions with the configured prompt and the HTML content
-  // Regeln zu Zwischenüberschriften und Zeiten im Code, nicht im Prompt aus den Einstellungen
-  // (rezeptUeberschriften.js, kochdauer.js)
-  const fullPrompt = htmlSpecificInstructions + prompt + UEBERSCHRIFTEN_REGEL + ZEITEN_REGEL +
-    `\n\nHTML-Inhalt:\n${rawHtml}`;
-
-  const requestBody = {
-    contents: [
-      {
-        parts: [
-          {text: fullPrompt},
-        ],
-      },
-    ],
-    generationConfig: {
-      maxOutputTokens: 8192,
-      responseMimeType: 'application/json',
-      responseSchema: RECIPE_EXTRACTION_RESPONSE_SCHEMA,
-      thinkingConfig: denkEinstellung('import'),
-    },
-  };
-
-  const {url, headers: geminiHeaders, modell} = geminiGenerateContentRequest(apiKey, 'import');
-
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: geminiHeaders,
-      body: JSON.stringify(requestBody),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.error('Gemini text API error:', errorData);
-      const errorMessage = errorData.error?.message || response.statusText;
-      if (response.status === 429) {
-        throw new HttpsError(
-          'resource-exhausted',
-          'Die KI-API ist momentan ausgelastet. Bitte versuche es in einigen Minuten erneut oder nutze Standard-OCR.'
-        );
-      } else if (response.status === 503 || response.status === 502) {
-        throw new HttpsError('unavailable', `Gemini API error: ${errorMessage}`);
-      }
-      throw new HttpsError('internal', `Gemini API error: ${errorMessage}`);
-    }
-
-    const data = await response.json();
-    const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
-
-    if (!textResponse) {
-      throw new HttpsError('internal', 'No response from Gemini API');
-    }
-
-    // Parse JSON response (handle markdown code blocks)
-    let jsonText = textResponse.trim();
-    const codeBlockMatch = jsonText.match(/```(?:json)?\r?\n([\s\S]*?)\r?\n```/);
-    if (codeBlockMatch) {
-      jsonText = codeBlockMatch[1].trim();
-    } else if (!jsonText.startsWith('{')) {
-      const jsonObjectMatch = jsonText.match(/\{[\s\S]*\}/);
-      if (jsonObjectMatch) {
-        jsonText = jsonObjectMatch[0];
-      }
-    }
-
-    const recipeData = JSON.parse(jsonText);
-    return rezeptAusAntwort(recipeData, textResponse, cuisineTypes, {modell, modellAntwort: antwortendesModell(data)});
-  } catch (error) {
-    if (error instanceof HttpsError) {
-      throw error;
-    }
-    console.error('Gemini text API call error:', error);
-    if (error.message.includes('quota')) {
-      throw new HttpsError('resource-exhausted', 'API quota exceeded. Please try again later.');
-    } else if (error.name === 'AbortError' || error.message.includes('timeout')) {
-      throw new HttpsError('deadline-exceeded', 'Request timed out. Please try again.');
-    } else if (error.message.includes('JSON')) {
-      throw new HttpsError(
-          'invalid-argument',
-          'Failed to parse recipe data. The HTML might not contain a valid recipe.',
-      );
-    }
-    throw new HttpsError('internal', 'Failed to process HTML with AI: ' + error.message);
-  }
-}
+const callGeminiTextAPI = (rawHtml, _lang, apiKey, cuisineTypes, mealCategories) => frageRezept(apiKey, {
+  zweck: 'importText',
+  davor: 'Der folgende Inhalt ist unverarbeitetes HTML aus einem Social-Media-Reel oder einer Webseite. Bereinige allen ' +
+    'Code und sämtliche HTML-Artefakte und extrahiere das Rezept und die Zutaten. Wenn es nicht auf Deutsch ist, ' +
+    'übersetze es auf Deutsch.\n\n',
+  danach: `\n\nHTML-Inhalt:\n${rawHtml}`,
+  cuisineTypes,
+  mealCategories,
+});
 
 // Anweisung und Antwortform für die Transkription eines Videos (Tech-Check F32). Viele Kochvideos zeigen Zutaten und
 // Mengen nur als Einblendung; gefragt war bis Dezember 2026 nur das Gesprochene.
@@ -638,54 +461,27 @@ async function transcribeVideoWithGemini(videoBuffer, language, apiKey, mimeType
       return null;
     }
 
-    const base64Video = videoBuffer.toString('base64');
     const art = /^audio\//i.test(mimeType) ? 'ton' : 'video';
-
-    const requestBody = {
-      contents: [
-        {
-          parts: [
-            {text: TRANSKRIPT_ANWEISUNG[language === 'de' ? 'de' : 'en'][art]},
-            {
-              inline_data: {
-                mime_type: mimeType,
-                data: base64Video,
-              },
-            },
-          ],
-        },
-      ],
-      generationConfig: {
+    const {text} = await frageGemini(apiKey, {
+      zweck: 'importVideo',
+      aufgabe: 'import',
+      contents: [{
+        parts: [
+          {text: TRANSKRIPT_ANWEISUNG[language === 'de' ? 'de' : 'en'][art]},
+          {inline_data: {mime_type: mimeType, data: videoBuffer.toString('base64')}},
+        ],
+      }],
+      antwort: {
         maxOutputTokens: 8192,
         responseMimeType: 'application/json',
         responseSchema: TRANSKRIPT_SCHEMA[art],
-        thinkingConfig: denkEinstellung('import'),
       },
-    };
-
-    const {url, headers: geminiHeaders} = geminiGenerateContentRequest(apiKey, 'import');
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: geminiHeaders,
-      body: JSON.stringify(requestBody),
     });
-
-    if (!response.ok) {
-      const errorBody = await response.text().catch(() => '');
-      console.warn(
-          `Gemini video transcription failed with status ${response.status}: ${response.statusText}` +
-          (errorBody ? ` - ${errorBody.slice(0, 1000)}` : ''),
-      );
-      return null;
-    }
-
-    const data = await response.json();
-    const antwort = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    return antwort ? transkriptText(JSON.parse(antwort), language) : null;
+    return text ? transkriptText(leseJson(text), language) : null;
   } catch (error) {
-    console.warn('Gemini video transcription warning:', error.message || error);
+    console.warn(`importVideo: Gemini: ${fehlerGrund(error)}`);
     return null;
   }
 }
 
-module.exports = {RECIPE_STEP_STYLE_RULE, RECIPE_STEP_BOUNDARY_RULE, DEFAULT_AI_RECIPE_PROMPT, RECIPE_EXTRACTION_RESPONSE_SCHEMA, recipeExtractionPromptCache, recipeExtractionPromptCacheExpiry, getRecipeExtractionPrompt, scanSpracheRegel, rezeptAusAntwort, callGeminiAPI, callGeminiTextAPI, transcribeVideoWithGemini};
+module.exports = {RECIPE_STEP_STYLE_RULE, RECIPE_STEP_BOUNDARY_RULE, DEFAULT_AI_RECIPE_PROMPT, RECIPE_EXTRACTION_RESPONSE_SCHEMA, recipeExtractionPromptCache, recipeExtractionPromptCacheExpiry, getRecipeExtractionPrompt, scanSpracheRegel, rezeptAusAntwort, callGeminiAPI, callGeminiMultiImageAPI, callGeminiTextAPI, transcribeVideoWithGemini};

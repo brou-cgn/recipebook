@@ -66,7 +66,6 @@ export const DIENST_MELDUNGEN = Object.freeze([
   'htmlAnmelden',
   'scanAnmelden',
   'tageslimit',
-  'tageslimitOcr',
   'htmlUngueltig',
   'bildUngueltig',
   'bilderUngueltig',
@@ -76,10 +75,10 @@ export const DIENST_MELDUNGEN = Object.freeze([
   'htmlFehlgeschlagen',
   'bildverarbeitungFehlgeschlagen',
   'ocrTextUngueltig',
-  'tageslimitScansOcr',
   'tageslimitScans',
   'kiAusgelastet',
-  'kiAusgelastetOcr',
+  'kiOhneAntwort',
+  'kiUnbrauchbar',
   'csvZeileOhneName',
   'csvZeileOhneZutat',
   'csvZeileOhneSchritt',
@@ -224,7 +223,6 @@ export default {
     htmlAnmelden: 'Bitte melde dich an, um den HTML-Import zu nutzen.',
     scanAnmelden: 'Bitte melde dich an, um AI-Scan zu nutzen.',
     tageslimit: 'Tageslimit erreicht. Versuche es morgen erneut.',
-    tageslimitOcr: 'Tageslimit erreicht. Versuche es morgen erneut oder nutze Standard-OCR.',
     htmlUngueltig: 'Ungültiger HTML-Inhalt.',
     bildUngueltig: 'Ungültiges Bild. Bitte verwende JPEG, PNG oder WebP unter 5MB.',
     bilderUngueltig: 'Ungültige Bilder.',
@@ -234,11 +232,11 @@ export default {
     htmlFehlgeschlagen: 'HTML-Verarbeitung fehlgeschlagen. Bitte versuche es erneut.',
     bildverarbeitungFehlgeschlagen: 'KI-Bildverarbeitung fehlgeschlagen. Bitte versuche es erneut.',
     ocrTextUngueltig: 'Ungültiger OCR-Text',
-    // Meldungen der Cloud Functions, die der Client weiterreicht (functions/handlers/importApp.js, functions/shared/gemini.js)
-    tageslimitScansOcr: 'Tageslimit erreicht ({limit}/{limit} Scans). Versuche es morgen erneut oder nutze Standard-OCR.',
+    // Meldungen der Cloud Functions, die der Client weiterreicht (functions/handlers/importApp.js, functions/shared/geminiAufruf.js)
     tageslimitScans: 'Tageslimit erreicht ({limit}/{limit} Scans). Versuche es morgen erneut.',
     kiAusgelastet: 'Die KI-API ist momentan ausgelastet. Bitte versuche es in einigen Minuten erneut.',
-    kiAusgelastetOcr: 'Die KI-API ist momentan ausgelastet. Bitte versuche es in einigen Minuten erneut oder nutze Standard-OCR.',
+    kiOhneAntwort: 'Die KI hat nicht geantwortet. Bitte versuche es erneut.',
+    kiUnbrauchbar: 'Die KI-Antwort war unbrauchbar. Bitte versuche es erneut.',
     // Tageslimit der KI-Anfragen und Website-Aufnahmen (functions/handlers/importApp.js) und KI-Berechtigung
     // (functions/shared/auth.js), PR 6p
     tageslimitAnfragen: 'Tageslimit erreicht ({limit}/{limit} Anfragen). Versuche es morgen erneut.',
@@ -383,7 +381,6 @@ export default {
     htmlAnmelden: 'Please sign in to use the HTML import.',
     scanAnmelden: 'Please sign in to use the AI scan.',
     tageslimit: 'Daily limit reached. Try again tomorrow.',
-    tageslimitOcr: 'Daily limit reached. Try again tomorrow or use standard OCR.',
     htmlUngueltig: 'Invalid HTML content.',
     bildUngueltig: 'Invalid image. Please use JPEG, PNG or WebP under 5 MB.',
     bilderUngueltig: 'Invalid images.',
@@ -393,11 +390,11 @@ export default {
     htmlFehlgeschlagen: 'HTML processing failed. Please try again.',
     bildverarbeitungFehlgeschlagen: 'AI image processing failed. Please try again.',
     ocrTextUngueltig: 'Invalid OCR text',
-    // Meldungen der Cloud Functions, die der Client weiterreicht (functions/handlers/importApp.js, functions/shared/gemini.js)
-    tageslimitScansOcr: 'Daily limit reached ({limit}/{limit} scans). Try again tomorrow or use standard OCR.',
+    // Meldungen der Cloud Functions, die der Client weiterreicht (functions/handlers/importApp.js, functions/shared/geminiAufruf.js)
     tageslimitScans: 'Daily limit reached ({limit}/{limit} scans). Try again tomorrow.',
     kiAusgelastet: 'The AI service is busy right now. Please try again in a few minutes.',
-    kiAusgelastetOcr: 'The AI service is busy right now. Please try again in a few minutes or use standard OCR.',
+    kiOhneAntwort: 'The AI didn’t respond. Please try again.',
+    kiUnbrauchbar: 'The AI’s answer was unusable. Please try again.',
     // Tageslimit der KI-Anfragen und Website-Aufnahmen (functions/handlers/importApp.js) und KI-Berechtigung
     // (functions/shared/auth.js), PR 6p
     tageslimitAnfragen: 'Daily limit reached ({limit}/{limit} requests). Try again tomorrow.',
@@ -542,7 +539,6 @@ export default {
     htmlAnmelden: 'Connecte-toi pour utiliser l’import HTML.',
     scanAnmelden: 'Connecte-toi pour utiliser le scan par IA.',
     tageslimit: 'Limite quotidienne atteinte. Réessaie demain.',
-    tageslimitOcr: 'Limite quotidienne atteinte. Réessaie demain ou utilise l’OCR standard.',
     htmlUngueltig: 'Contenu HTML non valide.',
     bildUngueltig: `Image non valide. Utilise du JPEG, PNG ou WebP de moins de 5${NBSP}Mo.`,
     bilderUngueltig: 'Images non valides.',
@@ -552,11 +548,11 @@ export default {
     htmlFehlgeschlagen: 'Le traitement HTML a échoué. Réessaie.',
     bildverarbeitungFehlgeschlagen: 'Le traitement de l’image par IA a échoué. Réessaie.',
     ocrTextUngueltig: 'Texte OCR non valide',
-    // Meldungen der Cloud Functions, die der Client weiterreicht (functions/handlers/importApp.js, functions/shared/gemini.js)
-    tageslimitScansOcr: 'Limite quotidienne atteinte ({limit}/{limit} scans). Réessaie demain ou utilise l’OCR standard.',
+    // Meldungen der Cloud Functions, die der Client weiterreicht (functions/handlers/importApp.js, functions/shared/geminiAufruf.js)
     tageslimitScans: 'Limite quotidienne atteinte ({limit}/{limit} scans). Réessaie demain.',
     kiAusgelastet: 'Le service d’IA est surchargé pour le moment. Réessaie dans quelques minutes.',
-    kiAusgelastetOcr: 'Le service d’IA est surchargé pour le moment. Réessaie dans quelques minutes ou utilise l’OCR standard.',
+    kiOhneAntwort: 'L’IA n’a pas répondu. Réessaie.',
+    kiUnbrauchbar: 'La réponse de l’IA était inutilisable. Réessaie.',
     // Tageslimit der KI-Anfragen und Website-Aufnahmen (functions/handlers/importApp.js) und KI-Berechtigung
     // (functions/shared/auth.js), PR 6p
     tageslimitAnfragen: 'Limite quotidienne atteinte ({limit}/{limit} requêtes). Réessaie demain.',

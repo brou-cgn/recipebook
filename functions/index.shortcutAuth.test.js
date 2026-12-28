@@ -104,7 +104,6 @@ function loadFunctions({userData, tokenDoc = TOKEN_DOC, pinDoc = null, scanCount
     if (/^\.\.?\/nutritionNormalization$/.test(request)) {
       return {createNutritionNormalizationUtils: () => ({})};
     }
-    if (request === '@google/genai') return {GoogleGenAI: class {}};
     if (request === 'nodemailer') return {createTransport: () => ({})};
     if (request === 'sharp') {
       const chain = {resize: () => chain, jpeg: () => chain, toBuffer: async () => Buffer.from('jpeg')};

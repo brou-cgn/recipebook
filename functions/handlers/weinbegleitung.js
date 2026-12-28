@@ -18,7 +18,7 @@ const {requireAiCaller} = require('../shared/auth');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {antwortendesModell, denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {fehlerGrund, frageGemini, leseJson} = require('../shared/geminiAufruf');
 const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
 const {
   SCHEMA_VERSION,
@@ -118,49 +118,21 @@ async function mitBegrenzterParallelitaet(eintraege, maxParallel, arbeit) {
  *   modell: das angefragte Modell; modellAntwort: das, das geantwortet hat (Tech-Check F29)
  */
 async function schaetzeWeinprofil(apiKey, rezept) {
-  const {url, headers, modell} = geminiGenerateContentRequest(apiKey);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  let antwort;
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers,
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [{parts: [{text: baueWeinprofilPrompt(rezept)}]}],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: WEINPROFIL_RESPONSE_SCHEMA,
-          thinkingConfig: denkEinstellung(),
-        },
-      }),
+    antwort = await frageGemini(apiKey, {
+      zweck: 'weinprofil',
+      contents: [{parts: [{text: baueWeinprofilPrompt(rezept)}]}],
+      antwort: {responseMimeType: 'application/json', responseSchema: WEINPROFIL_RESPONSE_SCHEMA},
+      hoechstensMs: GEMINI_TIMEOUT_MS,
     });
-    if (!response.ok) {
-      console.error(`weinprofil: Gemini antwortet ${response.status} für Rezept ${rezept.id}`);
-      return {grund: GRUND.KI_FEHLER};
-    }
-    const data = await response.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    let geparst;
-    try {
-      geparst = JSON.parse(text);
-    } catch {
-      console.error(`weinprofil: keine JSON-Antwort für Rezept ${rezept.id}`);
-      return {grund: GRUND.KI_UNGUELTIG};
-    }
-    const profil = pruefeWeinprofilWerte(geparst);
-    if (!profil) {
-      console.error(`weinprofil: Antwort außerhalb der Listen für Rezept ${rezept.id}`);
-      return {grund: GRUND.KI_UNGUELTIG};
-    }
-    return {profil, modell, modellAntwort: antwortendesModell(data)};
+    const profil = pruefeWeinprofilWerte(leseJson(antwort.text));
+    if (profil) return {profil, modell: antwort.modell, modellAntwort: antwort.modellAntwort};
+    console.error(`weinprofil: Antwort außerhalb der Listen für Rezept ${rezept.id}`);
   } catch (error) {
-    const art = error?.name === 'AbortError' ? 'Zeitüberschreitung' : error?.message;
-    console.error(`weinprofil: Gemini nicht erreichbar für Rezept ${rezept.id}: ${art}`);
-    return {grund: GRUND.KI_FEHLER};
-  } finally {
-    clearTimeout(timer);
+    console.error(`weinprofil: Gemini für Rezept ${rezept.id}: ${fehlerGrund(error)}`);
   }
+  return {grund: antwort ? GRUND.KI_UNGUELTIG : GRUND.KI_FEHLER};
 }
 
 /**

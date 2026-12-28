@@ -197,8 +197,11 @@ erzwungen — wo das gilt, steht die Datei dabei.
   - `shared/*.js` importieren sich nicht zyklisch und nichts aus `handlers/` oder `index.js`
     (`shared.noCycles.test.js`); jeder destrukturierte Import muss im Zielmodul exportiert sein
     (`shared.imports.test.js`).
-  - `sharp`, `cheerio`, `nodemailer`, `@google/genai` und `puppeteer-core` erst beim Aufruf per `require`
-    laden, nicht am Dateianfang (Kaltstart).
+  - `sharp`, `cheerio`, `nodemailer` und `puppeteer-core` erst beim Aufruf per `require` laden, nicht am
+    Dateianfang (Kaltstart).
+  - Gemini fragt nur `frageGemini` (`shared/geminiAufruf.js`), mit einem `zweck` aus `KI_ZWECKE`
+    (`shared/kiVerbrauch.js`), ohne Google-SDK: Dort stehen Denkstufe, Zeitlimit und Fehler, und dort zählt der
+    Verbrauch für die Recalc-Mail (Tech-Check F16, F30, `geminiConfig.test.js` prüft es).
   - Function-Tests laden `index.js` mit Stubs über `testSupport.purgeFunctionsCache()`.
   - firebase-admin nur modular und destrukturiert laden, z. B.
     `const {getFirestore, FieldValue} = require('firebase-admin/firestore')` (ebenso `/app`, `/auth`,

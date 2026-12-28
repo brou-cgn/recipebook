@@ -16,6 +16,7 @@ let userRoles;
 let store;
 let quota;
 let writes;
+let verbrauch;
 let setFails;
 let updateFehler;
 let abfragen;
@@ -52,6 +53,7 @@ function loadHandlers() {
             return {exists: data !== undefined, id, ref, updateTime: `stand-${id}`, data: () => data};
           },
           set: async (data, optionen) => {
+            if (name === 'kiVerbrauchTage') return verbrauch.push(...Object.keys(data.zwecke));
             if (setFails) throw Object.assign(new Error('unavailable'), {code: 'unavailable'});
             writes.push({path: `${name}/${id}`, data, optionen});
             store[name] = store[name] || {};
@@ -108,7 +110,6 @@ function loadHandlers() {
       return firebaseAdminModule(request, {initializeApp: () => {}, firestore: firestoreFactory});
     }
     if (/^\.\.?\/nutritionNormalization$/.test(request)) return {createNutritionNormalizationUtils: () => ({})};
-    if (request === '@google/genai') return {GoogleGenAI: class {}};
     if (request === 'nodemailer') return {createTransport: () => ({sendMail: async () => ({})})};
     if (request === 'sharp') {
       const chain = {rotate: () => chain, resize: () => chain, png: () => chain, toBuffer: async () => Buffer.from('')};
@@ -213,6 +214,7 @@ test.beforeEach(() => {
   setFails = false;
   updateFehler = null;
   writes = [];
+  verbrauch = [];
   quota = {};
   fetchCalls = [];
   namenCalls = [];
@@ -260,6 +262,7 @@ test('schätzt ein Rezept, schreibt nur den Teil ki in ablaufprofile, nicht das 
   const ergebnis = await call('edit-1', {recipeIds: ['rotkohl']});
 
   assert.equal(fetchCalls.length, 1);
+  assert.deepEqual(verbrauch, ['ablaufprofil', 'ablaufNamen']);
   assert.equal(writes.length, 1);
   assert.equal(writes[0].path, 'ablaufprofile/rotkohl');
   assert.deepEqual(writes[0].optionen, {merge: true});

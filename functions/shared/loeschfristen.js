@@ -44,6 +44,8 @@ const LOESCHFRISTEN = Object.freeze([
   ...Object.entries(TAGESZAEHLER).map(([sammlung, feld]) => ({sammlung, feld, art: 'tag', tage: ZAEHLER_TAGE})),
   // Zähler der Registrierungen je Stunde samt Salz des Tages (shared/registrierungsLimit.js)
   {sammlung: 'registrationLimits', feld: 'createdAt', art: 'zeitpunkt', tage: 1},
+  // Verbrauch der KI (kiVerbrauch.js): Die Recalc-Mail zeigt 30 Tage
+  {sammlung: 'kiVerbrauchTage', feld: 'tag', art: 'tag', tage: 60},
   // Mit eigener Frist am Dokument
   {sammlung: 'importFehlschlaege', feld: 'loeschenAb', art: 'zeitpunkt', tage: 0},
   {sammlung: 'importFotos', feld: 'loeschenAb', art: 'zeitpunkt', tage: 0},

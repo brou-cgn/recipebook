@@ -113,7 +113,7 @@ test('Gemini-Aufrufe (Bild, Text, mehrere Bilder) hängen die Regel zu Zeiten an
   try {
     const bild = await gemini.callGeminiAPI('AAAA', 'image/jpeg', 'de', 'key');
     await gemini.callGeminiTextAPI('<p>Rezept</p>', 'de', 'key');
-    await importJobs.callGeminiMultiImageAPI([{mimeType: 'image/jpeg', base64Data: 'AAAA'}, {mimeType: 'image/jpeg', base64Data: 'BBBB'}], 'de', 'key');
+    await gemini.callGeminiMultiImageAPI([{mimeType: 'image/jpeg', base64Data: 'AAAA'}, {mimeType: 'image/jpeg', base64Data: 'BBBB'}], 'de', 'key');
     assert.equal(anfragen.length, 3);
     for (const anfrage of anfragen) {
       const text = anfrage.contents[0].parts[0].text;

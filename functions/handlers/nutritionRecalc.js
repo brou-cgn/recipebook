@@ -15,6 +15,7 @@ const {NUTRITION_REFERENCE_COLLECTION, leseZutatenmenge} = require('../shared/nu
 const {smtpHost, smtpPort, smtpUser, smtpPassword, smtpFrom, geminiApiKey} = require('../shared/secrets');
 const {mailVersandFehler} = require('../shared/mailFehler');
 const {buildModellHinweisSection} = require('../shared/modellHinweis');
+const {buildKiVerbrauchSection, ladeKiVerbrauch} = require('../shared/kiVerbrauch');
 
 /** Was der Nachtlauf von einem Rezept braucht, auch für den Tag „Low Carb“ (lowCarb.js). */
 const REZEPT_FELDER = ['title', 'portionen', 'zutaten', 'ingredients', 'naehrwerte', 'kulinarik', 'speisekategorie'];
@@ -79,7 +80,7 @@ function nutritionRecalcLabel(entry) {
 }
 
 function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inventorySection = null,
-    modellSection = null) {
+    modellSection = null, kiVerbrauchSection = null) {
   const updatedCount = report.updatedRecipes.length;
   const failedCount = report.failedRecipes.length;
   const skippedCount = report.skippedRecipes.length;
@@ -124,6 +125,9 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
   if (modellSection) {
     text += modellSection.text;
   }
+  if (kiVerbrauchSection) {
+    text += kiVerbrauchSection.text;
+  }
   if (usageSection) {
     text += usageSection.text;
   }
@@ -159,6 +163,7 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
       <h3>Fehlgeschlagene Rezepte</h3>
       ${htmlList(report.failedRecipes, (entry) => `${escapeNutritionRecalcHtml(entry.title)} (${escapeNutritionRecalcHtml(entry.recipeId)}): ${escapeNutritionRecalcHtml(entry.error)}`)}
       ${modellSection ? modellSection.html : ''}
+      ${kiVerbrauchSection ? kiVerbrauchSection.html : ''}
       ${usageSection ? usageSection.html : ''}
       ${inventorySection ? inventorySection.html : ''}
     </div>
@@ -264,6 +269,20 @@ async function loadFirestoreInventorySection() {
 }
 
 /**
+ * Verbrauch der KI je Funktion (Tech-Check F30). Schlägt nie fehl: Bei einem Fehler steht ein Hinweis im Bericht.
+ * @return {Promise<{text: string, html: string}>}
+ */
+async function loadKiVerbrauchSection() {
+  try {
+    return buildKiVerbrauchSection(await ladeKiVerbrauch(getFirestore()));
+  } catch (error) {
+    const grund = (error && error.message) || String(error);
+    console.warn('loadKiVerbrauchSection: Verbrauch nicht verfügbar:', grund);
+    return buildKiVerbrauchSection({error: grund});
+  }
+}
+
+/**
  * Abschnitt „KI-Modelle“ (Tech-Check F29). Ein Fehler darin darf die Mail nicht verhindern.
  * @return {{text: string, html: string, warnung: boolean}|null}
  */
@@ -278,12 +297,13 @@ function loadModellHinweisSection() {
 
 async function sendNutritionRecalcSummary(report) {
   const runAt = new Date(report.finishedAt || Date.now()).toLocaleString('de-DE', {timeZone: 'Europe/Berlin'});
-  const [usageSection, inventorySection] = await Promise.all([
+  const [usageSection, inventorySection, kiVerbrauchSection] = await Promise.all([
     loadFirestoreUsageSection(),
     loadFirestoreInventorySection(),
+    loadKiVerbrauchSection(),
   ]);
   const mailContent = buildNutritionRecalcSummaryMail(report, runAt, usageSection, inventorySection,
-      loadModellHinweisSection());
+      loadModellHinweisSection(), kiVerbrauchSection);
   await sendAdminReportMail({
     subject: mailContent.subject,
     text: mailContent.text,

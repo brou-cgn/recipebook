@@ -188,7 +188,6 @@ async function fetchWithRetry(url, options, maxAttempts = 3) {
  */
 async function leseZutatenmenge(ingredientText) {
   const {normalizeIngredientWithGemini, parseIngredientForNutrition} = createNutritionNormalizationUtils({
-    GoogleGenAI: require('@google/genai').GoogleGenAI,
     env: {GEMINI_API_KEY: geminiApiKey.value()},
   });
 
@@ -224,7 +223,6 @@ async function calculateNutritionFromOpenFoodFactsCore({
     normalizeIngredientWithGemini,
     estimateNutritionWithGemini,
   } = createNutritionNormalizationUtils({
-    GoogleGenAI: require('@google/genai').GoogleGenAI,
     env: {GEMINI_API_KEY: geminiApiKey.value()},
   });
 

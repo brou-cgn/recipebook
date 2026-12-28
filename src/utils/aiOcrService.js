@@ -306,7 +306,7 @@ export async function recognizeRecipeWithGemini(imageBase64, lang = 'de', onProg
   } else if (errorCode === 'permission-denied' || isInvokerAuthFailure(errorDetails)) {
     throw new Error(INVOKER_ERROR_MESSAGE_OCR);
   } else if (errorCode === 'resource-exhausted') {
-    throw new Error(error.message || 'Tageslimit erreicht. Versuche es morgen erneut oder nutze Standard-OCR.');
+    throw new Error(error.message || 'Tageslimit erreicht. Versuche es morgen erneut.');
   } else if (errorCode === 'invalid-argument') {
     throw new Error(error.message || 'Ungültiges Bild. Bitte verwende JPEG, PNG oder WebP unter 5MB.');
   } else if (errorCode === 'failed-precondition') {
@@ -397,7 +397,7 @@ export async function scanRecipesWithAI(images, lang = 'de', onProgress = null, 
     } else if (errorCode === 'permission-denied' || isInvokerAuthFailure(errorDetails)) {
       throw new Error(INVOKER_ERROR_MESSAGE_OCR, { cause: error });
     } else if (errorCode === 'resource-exhausted') {
-      throw new Error(error.message || 'Tageslimit erreicht. Versuche es morgen erneut oder nutze Standard-OCR.', { cause: error });
+      throw new Error(error.message || 'Tageslimit erreicht. Versuche es morgen erneut.', { cause: error });
     } else if (errorCode === 'invalid-argument') {
       throw new Error(error.message || 'Ungültige Bilder.', { cause: error });
     } else if (errorCode === 'failed-precondition') {

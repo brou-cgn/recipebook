@@ -12,6 +12,16 @@ const {
   geminiGenerateContentRequest,
   modellFuer,
 } = require('./shared/geminiConfig');
+const {KI_ZWECKE} = require('./shared/kiVerbrauch');
+
+/** Der Code der Functions ohne Tests: [Pfad ab functions/, Inhalt] */
+const codeDateien = (dir = __dirname) => fs.readdirSync(dir, {withFileTypes: true}).flatMap((entry) => {
+  const full = path.join(dir, entry.name);
+  if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : codeDateien(full);
+  const code = entry.name.endsWith('.js') && !entry.name.endsWith('.test.js');
+  return code ? [[path.relative(__dirname, full), fs.readFileSync(full, 'utf8')]] : [];
+});
+const ohneKommentare = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 test('geminiGenerateContentRequest: Key im Header, nicht in der URL', () => {
   const {url, headers, modell} = geminiGenerateContentRequest('geheimer-key');
@@ -24,15 +34,9 @@ test('geminiGenerateContentRequest: Key im Header, nicht in der URL', () => {
 
 // Tech-Check F16: das Modell steht nur in shared/geminiConfig.js.
 test('kein Gemini-Modellname außerhalb von shared/geminiConfig.js', () => {
-  const files = (dir) => fs.readdirSync(dir, {withFileTypes: true}).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : files(full);
-    return entry.name.endsWith('.js') && !entry.name.endsWith('.test.js') ? [full] : [];
-  });
-  const offenders = files(__dirname)
-      .filter((file) => !file.endsWith(path.join('shared', 'geminiConfig.js')))
-      .filter((file) => /['"`]gemini-\d/.test(fs.readFileSync(file, 'utf8')))
-      .map((file) => path.relative(__dirname, file));
+  const offenders = codeDateien()
+      .filter(([datei, src]) => datei !== path.join('shared', 'geminiConfig.js') && /['"`]gemini-\d/.test(src))
+      .map(([datei]) => datei);
   assert.deepEqual(offenders, []);
 });
 
@@ -40,15 +44,9 @@ test('kein Gemini-Modellname außerhalb von shared/geminiConfig.js', () => {
 // beantwortet die API mit 400, künftige Modelle womöglich jeden Wert. Gesucht wird der Schlüssel
 // (`temperature:`), Kommentare zählen nicht.
 test('keine Sampling-Parameter (temperature, topK, topP) in Gemini-Anfragen', () => {
-  const files = (dir) => fs.readdirSync(dir, {withFileTypes: true}).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : files(full);
-    return entry.name.endsWith('.js') && !entry.name.endsWith('.test.js') ? [full] : [];
-  });
-  const ohneKommentare = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const offenders = files(__dirname)
-      .filter((file) => /\b(temperature|topK|topP|top_k|top_p)['"]?\s*:/.test(ohneKommentare(fs.readFileSync(file, 'utf8'))))
-      .map((file) => path.relative(__dirname, file));
+  const offenders = codeDateien()
+      .filter(([, src]) => /\b(temperature|topK|topP|top_k|top_p)['"]?\s*:/.test(ohneKommentare(src)))
+      .map(([datei]) => datei);
   assert.deepEqual(offenders, []);
 });
 
@@ -92,33 +90,22 @@ test('GEMINI_MODELLE: Abschaltdatum, Prüfdatum, Denkstufe und Zweck je Modell',
   }
 });
 
-// Jede Anfrage setzt die Denkstufe ausdrücklich: Die Voreinstellung ist je Modell anders, und Denk-Tokens
-// zählen zu maxOutputTokens. Gezählt werden generationConfig-Blöcke ohne thinkingConfig.
-test('jede generationConfig setzt thinkingConfig', () => {
-  const files = (dir) => fs.readdirSync(dir, {withFileTypes: true}).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : files(full);
-    return entry.name.endsWith('.js') && !entry.name.endsWith('.test.js') ? [full] : [];
-  });
-  // Der Block bis zur passenden schließenden Klammer (responseSchema enthält eigene Klammern)
-  const block = (src, start) => {
-    let tiefe = 0;
-    for (let i = start; i < src.length; i += 1) {
-      if (src[i] === '{') tiefe += 1;
-      if (src[i] === '}' && --tiefe === 0) return src.slice(start, i + 1);
-    }
-    return src.slice(start);
-  };
-  const offenders = [];
-  let bloecke = 0;
-  for (const file of files(__dirname)) {
-    const src = fs.readFileSync(file, 'utf8');
-    for (const treffer of src.matchAll(/generationConfig:\s*\{/g)) {
-      bloecke += 1;
-      const inhalt = block(src, treffer.index + treffer[0].length - 1);
-      if (!/thinkingConfig:/.test(inhalt)) offenders.push(path.relative(__dirname, file));
-    }
-  }
-  assert.ok(bloecke >= 10, `nur ${bloecke} generationConfig-Blöcke gefunden`);
+// Tech-Check F16, F30: Ein Aufruf an frageGemini vorbei setzt keine Denkstufe (die Voreinstellung ist je Modell
+// anders), kennt weder Zeitlimit noch die deutschen Meldungen, und sein Verbrauch fehlt in der Recalc-Mail.
+test('nur shared/geminiAufruf.js fragt Gemini', () => {
+  const erlaubt = ['geminiAufruf.js', 'geminiConfig.js'].map((datei) => path.join('shared', datei));
+  const offenders = codeDateien()
+      .filter(([datei, src]) => !erlaubt.includes(datei) &&
+        /generativelanguage\.googleapis|geminiGenerateContentRequest|generationConfig|@google\/genai/.test(ohneKommentare(src)))
+      .map(([datei]) => datei);
   assert.deepEqual(offenders, []);
+});
+
+test('jeder Zweck in KI_ZWECKE wird benutzt, und jeder benutzte steht dort', () => {
+  const quelle = path.join('shared', 'kiVerbrauch.js');
+  const code = codeDateien().filter(([datei]) => datei !== quelle && datei !== path.join('shared', 'geminiConfig.js'))
+      .map(([, src]) => src).join('\n');
+  const benutzt = [...code.matchAll(/\bzweck: '(\w+)'/g)].map((treffer) => treffer[1]);
+  assert.deepEqual(benutzt.filter((zweck) => !KI_ZWECKE[zweck]), []);
+  assert.deepEqual(Object.keys(KI_ZWECKE).filter((zweck) => !code.includes(`'${zweck}'`)), []);
 });

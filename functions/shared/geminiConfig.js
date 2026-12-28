@@ -1,8 +1,6 @@
 /**
- * Gemini-Modelle und Aufrufdaten an einer Stelle (Tech-Check F16). Vorher stand der
- * Modellname an sieben Stellen und der API-Key als URL-Parameter in sechs selbst
- * gebauten fetch-Aufrufen. Ein Modellwechsel geschieht hier.
- * Ohne Abhängigkeiten, damit jede Datei es laden kann (auch nutritionNormalization.js).
+ * Gemini-Modelle und Aufrufdaten an einer Stelle (Tech-Check F16). Ein Modellwechsel geschieht hier; den Aufruf
+ * selbst macht geminiAufruf.js. Ohne Abhängigkeiten, damit jede Datei es laden kann.
  */
 
 // Modelle je Aufgabe (Tech-Check F29). Gewählt am 21.12.2026 nach einem Vergleich an echten Importen
@@ -49,9 +47,8 @@ const GEMINI_IMPORT_MODEL = GEMINI_MODELLE.import.name;
 // außerhalb des Bereichs beantwortet die API mit 400, künftige Modelle womöglich jeden Wert.
 // Geprüft in geminiConfig.test.js.
 
-// JSON-Modus (responseMimeType: 'application/json') gibt es nur in v1beta. @google/genai
-// ab 3.x schickt ohne Angabe an v1 und bekommt dann „JSON mode is not enabled for api
-// version v1“ (400) – das legte alle Nährwert-Aufrufe über das SDK lahm (Tech-Check F22).
+// JSON-Modus (responseMimeType: 'application/json') gibt es nur in v1beta. An v1 kommt „JSON mode is not
+// enabled for api version v1“ (400) zurück – das legte im Oktober 2026 alle Nährwert-Aufrufe lahm (Tech-Check F22).
 const GEMINI_API_VERSION = 'v1beta';
 
 /**
@@ -66,7 +63,7 @@ function modellFuer(aufgabe = 'text') {
 }
 
 /**
- * thinkingConfig für generationConfig (REST und @google/genai): die Denkstufe des Modells der Aufgabe.
+ * thinkingConfig für generationConfig: die Denkstufe des Modells der Aufgabe.
  * @param {'import'|'text'} [aufgabe='text']
  * @return {{thinkingLevel: string}}
  */
@@ -106,7 +103,6 @@ module.exports = {
   GEMINI_MODELLE,
   GEMINI_MODEL,
   GEMINI_IMPORT_MODEL,
-  GEMINI_API_VERSION,
   modellFuer,
   denkEinstellung,
   geminiGenerateContentRequest,
