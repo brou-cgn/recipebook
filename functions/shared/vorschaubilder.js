@@ -49,16 +49,19 @@ async function speichereVorschaubild(dateiname, inhalt, bucket = getStorage().bu
 }
 
 /**
- * Verkleinert ein Foto auf Kartenbreite. rotate() übernimmt die Drehung aus den Metadaten des Handys, flatten()
- * legt Durchsichtiges auf Weiß.
+ * Verkleinert ein Foto, ohne Angabe auf Kartenbreite. rotate() übernimmt die Drehung aus den Metadaten des Handys,
+ * flatten() legt Durchsichtiges auf Weiß.
+ * @param {Buffer} original
+ * @param {{width?: number, height?: number, quality?: number}} [mass] - Rahmen, in den das Bild passen soll
+ * @return {Promise<Buffer>} JPEG
  */
-async function verkleinere(original) {
+async function verkleinere(original, {width = KARTEN_BREITE, height, quality = KARTEN_QUALITAET} = {}) {
   const sharp = require('sharp');
   return sharp(original)
       .rotate()
-      .resize({width: KARTEN_BREITE, withoutEnlargement: true})
+      .resize({width, height, fit: 'inside', withoutEnlargement: true})
       .flatten({background: '#ffffff'})
-      .jpeg({quality: KARTEN_QUALITAET, mozjpeg: true})
+      .jpeg({quality, mozjpeg: true})
       .toBuffer();
 }
 

@@ -5,7 +5,8 @@
 
 import { storage } from '../firebase';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { fileToBase64, compressImage, bildDateiFehler, bildFehler } from './imageUtils';
+import { fileToBase64, compressImage, bildDateiFehler, bildFehler, generateThumbnailBlob } from './imageUtils';
+import { ohneMetadaten } from './bildMetadaten';
 
 /**
  * Generate a unique filename for recipe images
@@ -30,7 +31,22 @@ function generateUniqueFilename(file) {
 }
 
 /**
+ * Die Datei ohne Aufnahmeort, Zeit und Kamera (Tech-Check S46), sonst unverändert. Lässt sich ihr Aufbau nicht lesen,
+ * wird das Bild neu kodiert, dabei fallen die Angaben ebenfalls weg. Ein GIF trägt keine.
+ * @param {File} file
+ * @returns {Promise<Blob>}
+ */
+async function ohneAufnahmeort(file) {
+  if (file.type === 'image/gif') return file;
+  const inhalt = ohneMetadaten(new Uint8Array(await file.arrayBuffer()));
+  if (inhalt) return new Blob([inhalt], { type: file.type });
+  return generateThumbnailBlob(file, Infinity, Infinity, 0.92, true);
+}
+
+/**
  * Validate and upload an image file below the given Storage folder.
+ * Die Fotos sind öffentlich abrufbar: Vorher gehen Aufnahmeort und andere Angaben aus der Datei, und die Datei bekommt
+ * den Vermerk `ohneMetadaten`, damit der Wochenlauf (functions/shared/bildMetadatenLauf.js) sie überspringt.
  * @param {File} file - The image file to upload
  * @param {string} folder - Storage folder (e.g. `recipes`, `drinks`)
  * @returns {Promise<string>} - Download URL of the uploaded image
@@ -43,14 +59,16 @@ async function uploadImageToFolder(file, folder) {
   }
 
   try {
+    const foto = await ohneAufnahmeort(file);
+
     // Generate unique filename
-    const filename = generateUniqueFilename(file);
+    const filename = generateUniqueFilename(foto);
 
     // Create a reference to the storage location
     const storageRef = ref(storage, `${folder}/${filename}`);
 
     // Upload the file
-    const snapshot = await uploadBytes(storageRef, file);
+    const snapshot = await uploadBytes(storageRef, foto, { customMetadata: { ohneMetadaten: '1' } });
 
     // Get the download URL
     const downloadURL = await getDownloadURL(snapshot.ref);

@@ -15,3 +15,16 @@ Object.defineProperty(globalThis, 'crypto', {
   writable: true,
   configurable: true,
 });
+
+// Browser können Blob.arrayBuffer() seit 2020 (Safari 14), jsdom bis heute nicht. Gebraucht beim Hochladen von
+// Fotos (src/utils/storageUtils.js).
+if (globalThis.Blob && !globalThis.Blob.prototype.arrayBuffer) {
+  globalThis.Blob.prototype.arrayBuffer = function arrayBuffer() {
+    return new Promise((resolve, reject) => {
+      const leser = new FileReader();
+      leser.onload = () => resolve(leser.result);
+      leser.onerror = () => reject(leser.error);
+      leser.readAsArrayBuffer(this);
+    });
+  };
+}

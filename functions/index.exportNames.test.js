@@ -28,6 +28,7 @@ const EXPECTED_EXPORTS = [
   'dailyAiImporterTest',
   'fetchRecipeHtml',
   'fillNewFuerDichEntdecktList',
+  'fotosOhneAufnahmeort',
   'generateNutritionFromReference',
   'generateWeinprofile',
   'getGuestRecipes',

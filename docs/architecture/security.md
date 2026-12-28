@@ -183,6 +183,24 @@ privaten Listen. Das galt schon vorher für geteilte Menüs, jetzt gilt es für 
   aus den Antworten der geprüften Seite). Die Wein-Analyse (`analysiereWeinUrl`) nutzt dieselben Helfer, siehe
   „KI-Functions“.
 
+## Aufnahmeort in Fotos
+
+Rezept- und Getränkefotos darf jeder lesen, der ihren Link kennt (`allow read: if true` in `storage.rules`); beim Teilen
+geht der Link mit. Auflisten lassen sich die Ordner nicht. Handys schreiben Koordinaten, Zeit und Kamera in jedes Foto,
+am 28.12.2026 standen in 102 von 113 Rezeptfotos die Koordinaten (Tech-Check S46). Deshalb:
+
+- **Beim Hochladen** nimmt die App diese Angaben aus der Datei (`uploadImageToFolder` in `src/utils/storageUtils.js`,
+  Rezepte und Getränke). Das Bild wird dabei nicht neu kodiert, Drehung, Farbprofil und HDR bleiben. Lässt sich der
+  Aufbau einer Datei nicht lesen, wird das Bild neu kodiert statt mit Ort hochgeladen.
+- **Jede Nacht um 1:15** bereinigt `fotosOhneAufnahmeort` (`functions/shared/bildMetadatenLauf.js`), was noch keinen
+  Vermerk `ohneMetadaten` an der Datei trägt: den Bestand (Entscheidung des Eigentümers vom 28.12.2026) und was Geräte
+  mit alter App-Version noch hochladen. Der Lauf überschreibt nur, wenn die Bildpunkte gleich bleiben.
+- **Vorschaubilder** entstehen neu und tragen keine Angaben, ebenso die verkleinerten Kopien beim Foto-Import.
+
+Wer einen neuen Weg baut, auf dem Fotos nach Storage gelangen, nutzt `uploadImageToFolder` oder nimmt den Ordner in die
+Liste `ORDNER` des Laufs auf. Der Code zum Entfernen steht zweimal, in `src/utils/bildMetadaten.js` und
+`functions/shared/bildMetadaten.js`; ein Test hält beide gleich.
+
 ## BigQuery-Export der Rezepte
 
 Jede Änderung an `recipes` landet als neue Zeile in `broubook.firestore_export.recipes_raw_changelog`, mit der neuen

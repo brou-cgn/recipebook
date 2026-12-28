@@ -12,7 +12,7 @@ const {authorizeListPush} = require('../listPushGuard');
 const {ALLOWED_ORIGINS, escapeHtml} = require('../shared/common');
 const {istClaudeLeseabruf, rezeptLesefassungHtml} = require('../rezeptLesefassung');
 const {rezeptFuerAusgabe} = require('../shared/rezeptAusgabe');
-const {speichereVorschaubild} = require('../shared/vorschaubilder');
+const {speichereVorschaubild, verkleinere} = require('../shared/vorschaubilder');
 const {
   eigenesHauptbild,
   kategorieBildDesRezepts,
@@ -474,12 +474,7 @@ async function vorschaubildAusBild(bild) {
     }
     imageBuffer = Buffer.from(await response.arrayBuffer());
   }
-  if (!imageBuffer) return null;
-  const sharp = require('sharp');
-  return sharp(imageBuffer)
-      .resize(1200, 630, {fit: 'inside', withoutEnlargement: true})
-      .jpeg({quality: 80})
-      .toBuffer();
+  return imageBuffer && verkleinere(imageBuffer, {width: 1200, height: 630, quality: 80});
 }
 
 /**
