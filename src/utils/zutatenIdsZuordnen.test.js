@@ -1,4 +1,4 @@
-import { zuordnungenAusListen, speichereZutatenIdsFremd } from './zutatenIdsZuordnen';
+import { zuordnungenAusListen, speichereZutatenIds, speichereZutatenIdsFremd } from './zutatenIdsZuordnen';
 
 const mockAufruf = jest.fn(() => Promise.resolve({ data: { geaendert: 1 } }));
 const mockHttpsCallable = jest.fn(() => mockAufruf);
@@ -66,5 +66,33 @@ describe('speichereZutatenIdsFremd', () => {
     await expect(speichereZutatenIdsFremd(recipe, 'ingredients', ['Salz'])).resolves.toBe(0);
     await expect(speichereZutatenIdsFremd(recipe, 'ingredients', ['Pfeffer'])).rejects.toThrow();
     expect(mockAufruf).not.toHaveBeenCalled();
+  });
+});
+
+describe('speichereZutatenIds', () => {
+  const neueListe = [{ type: 'ingredient', text: 'Salz', ingredientID: 'salz' }];
+  const optionen = (currentUser, updateRecipe) => ({
+    currentUser, recipe: { id: 'r1', authorId: 'autor', ingredients: ['Salz'] }, feld: 'ingredients', neueListe, updateRecipe,
+  });
+
+  beforeEach(() => {
+    mockAufruf.mockResolvedValue({ data: { geaendert: 1 } });
+    mockHttpsCallable.mockImplementation(() => mockAufruf);
+  });
+
+  test('wer das Rezept bearbeiten darf, schreibt die Liste direkt', async () => {
+    const updateRecipe = jest.fn(() => Promise.resolve());
+    await speichereZutatenIds(optionen({ id: 'autor', role: 'edit' }, updateRecipe));
+    expect(updateRecipe).toHaveBeenCalledWith('r1', { ingredients: neueListe });
+    expect(mockAufruf).not.toHaveBeenCalled();
+  });
+
+  test('Moderatoren gehen bei fremden Rezepten über die Cloud Function', async () => {
+    const updateRecipe = jest.fn();
+    await speichereZutatenIds(optionen({ id: 'mod', role: 'moderator' }, updateRecipe));
+    expect(updateRecipe).not.toHaveBeenCalled();
+    expect(mockAufruf).toHaveBeenCalledWith({
+      recipeId: 'r1', feld: 'ingredients', zuordnungen: [{ index: 0, text: 'Salz', ingredientID: 'salz' }],
+    });
   });
 });

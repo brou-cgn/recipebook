@@ -377,34 +377,6 @@
   font-size: var(--font-size-m);
 }
 
-.cuisine-proposal-undo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
-  padding: 8px 12px;
-  border-radius: var(--radius-m);
-  background: var(--color-undo-floating-bg);
-  color: var(--color-undo-floating-text);
-  font-size: var(--font-size-m);
-}
-
-.cuisine-proposal-undo-btn {
-  flex-shrink: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-undo-floating-action);
-  font-weight: 600;
-  font-size: var(--font-size-m);
-  cursor: pointer;
-}
-
-.cuisine-proposal-undo-btn:hover,
-.cuisine-proposal-undo-btn:focus-visible {
-  color: var(--color-undo-floating-action-hover);
-}
-
 @media (max-width: 768px) {
   .cuisine-proposal-actions {
     width: 100%;

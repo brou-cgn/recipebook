@@ -13,6 +13,9 @@ export const KUECHENBETRIEB_TABS = {
   KOCHATELIER: 'kochatelier',
 };
 
+/** Admins und Moderatoren, auch unabhängig vom Recht auf den Küchenbetrieb (appCalls), das jede Rolle haben kann. */
+export const istModeration = (user) => user?.role === 'admin' || user?.role === 'moderator';
+
 export function hasNotIncludedNutritionIngredients(recipe) {
   return Array.isArray(recipe?.naehrwerte?.calcNotIncluded) && recipe.naehrwerte.calcNotIncluded.length > 0;
 }

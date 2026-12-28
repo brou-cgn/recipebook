@@ -35,18 +35,9 @@ const NUR_DEUTSCH = new Set([
   'components/NutritionReferenceTab.js',
   'components/SeasonMatrixTab.js',
   'components/Settings.js',
-  'components/einstellungen/AllgemeinTab.js',
-  'components/einstellungen/EinheitenTabelle.js',
-  'components/einstellungen/EinstellungsFelder.js',
-  'components/einstellungen/KiTab.js',
-  'components/einstellungen/KochatelierTab.js',
-  'components/einstellungen/KochschuleTab.js',
-  'components/einstellungen/KulinarikGruppen.js',
-  'components/einstellungen/KulinarikListen.js',
-  'components/einstellungen/ListenTab.js',
-  'components/einstellungen/NamenListe.js',
-  'components/einstellungen/SpeisekategorienListe.js',
-  'components/einstellungen/UmrechnungsTabelle.js',
+  // Die Reiter der Einstellungen und des Küchenbetriebs (ein Ordner endet mit „/“)
+  'components/einstellungen/',
+  'components/kuechenbetrieb/',
   // Einstellungen › KI: Backfill der Titel- und Inhaltsübersetzungen (Mehrsprachigkeit PR 3 und 4)
   'components/UebersetzungBackfill.js',
   'components/UserManagement.js',
@@ -144,7 +135,7 @@ describe('Mehrsprachigkeit: keine fest eingetippten UI-Texte', () => {
   const gefunden = {};
   files(SRC).forEach((file) => {
     const relativ = path.relative(SRC, file).split(path.sep).join('/');
-    if (NUR_DEUTSCH.has(relativ)) return;
+    if (NUR_DEUTSCH.has(relativ) || NUR_DEUTSCH.has(`${path.posix.dirname(relativ)}/`)) return;
     const source = fs.readFileSync(file, 'utf8');
     if (!source.includes('<')) return;
     const anzahl = zaehleTexte(source);
@@ -165,7 +156,7 @@ describe('Mehrsprachigkeit: keine fest eingetippten UI-Texte', () => {
     expect(veraltet).toEqual([]);
   });
 
-  it('NUR_DEUTSCH nennt nur vorhandene Dateien, die nicht auch in der Baseline stehen', () => {
+  it('NUR_DEUTSCH nennt nur vorhandene Dateien und Ordner, die nicht auch in der Baseline stehen', () => {
     const falsch = [...NUR_DEUTSCH].filter((file) => !fs.existsSync(path.join(SRC, file)) || file in BASELINE);
     expect(falsch).toEqual([]);
   });

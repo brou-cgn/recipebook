@@ -7,7 +7,7 @@ import { useAcceleratingLongPress, stepToNextMultiple } from '../hooks/useAccele
 import './DeleteFabButton.css';
 import './PortionSelector.css';
 import './RecipeDetail.css';
-import { speichereZutatenIdsFremd } from '../utils/zutatenIdsZuordnen';
+import { speichereZutatenIds } from '../utils/zutatenIdsZuordnen';
 import { canAssignIngredientIDs, canDirectlyEditRecipe, canCreateNewVersion, canDeleteRecipe, canDeleteRecipes, canViewRecipeIndex, isCurrentUserAdmin } from '../utils/userManagement';
 import { recipeHasContent } from '../utils/recipeContent';
 import { isSignatureStep } from '../utils/signatureStep';
@@ -733,11 +733,8 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
         return;
       }
       try {
-        if (canDirectlyEditRecipe(currentUser, zielRezept)) {
-          await updateRecipe(recipeId, { [fieldName]: updatedIngredients });
-        } else {
-          await speichereZutatenIdsFremd({ ...zielRezept, id: recipeId }, fieldName, updatedIngredients);
-        }
+        const gespeichert = { ...zielRezept, id: recipeId };
+        await speichereZutatenIds({ currentUser, recipe: gespeichert, feld: fieldName, neueListe: updatedIngredients, updateRecipe });
         setSelectedRecipe(prev => ({ ...prev, [fieldName]: updatedIngredients }));
       } catch (err) {
         console.error('Could not persist ingredientIDs:', err);

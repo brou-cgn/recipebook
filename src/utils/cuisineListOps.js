@@ -1,7 +1,7 @@
 /**
  * Pure operations on the cuisine type list and cuisine groups. Settings and the
- * App-Aufrufe page both edit the same lists; they share these rules and only
- * differ in how the result is stored (Settings on "Speichern", App-Aufrufe at once).
+ * Küchenbetrieb both edit the same lists; they share these rules and only
+ * differ in how the result is stored (Settings on "Speichern", Küchenbetrieb at once).
  *
  * State shape: { types: string[], groups: [{ name, children: string[] }] }.
  * Every op returns a new state, or null when there is nothing to change.
@@ -109,4 +109,34 @@ export function removeChildFromGroup(state, groupName, childName) {
       ),
     }),
   };
+}
+
+const withName = (list, name) => (list.some(n => sameName(n, name)) ? list : [...list, name]);
+
+/** Replaces a name (case-insensitive) and drops the duplicate if the new one is already in the list. */
+export function replaceName(list, oldName, newName) {
+  const next = list.map(n => (sameName(n, oldName) ? newName : n));
+  return next.filter((n, i) => next.findIndex(other => sameName(other, n)) === i);
+}
+
+/**
+ * Puts a released proposal into the lists. RecipeForm already added it under its
+ * original name; if it was renamed since, the new name replaces that one everywhere.
+ * `groupName` is the group it belongs to, if any.
+ */
+export function releaseProposal(state, { name, originalName, groupName }) {
+  const rename = (list) => (originalName && originalName !== name ? replaceName(list, originalName, name) : list);
+  return {
+    types: withName(rename(state.types), name),
+    groups: state.groups.map(g => ({
+      ...g,
+      children: g.name === groupName ? withName(rename(g.children || []), name) : rename(g.children || []),
+    })),
+  };
+}
+
+/** Removes discarded proposals (case-insensitive) from the types and from every group. */
+export function discardProposals(state, names) {
+  const keep = (list) => list.filter(n => !names.some(name => sameName(name, n)));
+  return { types: keep(state.types), groups: state.groups.map(g => ({ ...g, children: keep(g.children || []) })) };
 }
