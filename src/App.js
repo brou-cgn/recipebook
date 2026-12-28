@@ -122,9 +122,8 @@ import { istWichtelSeitenPfad, parseWichtelLink } from './utils/wichtelLinks';
 
 // Lazily loaded: everything below is a secondary view/overlay that isn't
 // needed for the initial "recipes" screen. Splitting these out of the main
-// bundle (which included tesseract.js via RecipeForm -> OcrScanModal) cuts
-// the initial JS payload substantially, which matters most on slower mobile
-// CPUs/networks (e.g. iPhone on cellular).
+// bundle cuts the initial JS payload substantially, which matters most on
+// slower mobile CPUs/networks (e.g. iPhone on cellular).
 const RecipeDetail = lazy(() => import('./components/RecipeDetail'));
 const RecipeForm = lazy(() => import('./components/RecipeForm'));
 const TutorialForm = lazy(() => import('./components/TutorialForm'));

@@ -6,7 +6,7 @@
  * aufgerundet (kochdauerAufrunden), einzelne Angaben (minutenAus) nicht.
  *
  * Beide Seiten liefern dieselben Ergebnisse; das prüft kochdauer.test.js. Nur hier: zeitAusAngabe, zeitAusZeile und
- * kochdauerAusAngaben für die Text-Parser im Client (parseOcrText, notionParser). Die Regel für Gemini
+ * kochdauerAusAngaben für den Text-Parser im Client (parseOcrText). Die Regel für Gemini
  * (ZEITEN_REGEL) gibt es nur in functions/, dort entstehen die Prompts.
  */
 

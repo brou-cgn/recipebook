@@ -58,14 +58,10 @@ const BASELINE = {
   'utils/imageUtils.js': 1,
   // Importquelle (Fotos des Imports)
   'utils/importRunners.js': 1,
-  // Notion-Import schreibt das Feld
-  'utils/notionParser.js': 2,
   // Prüft gespeicherten Inhalt, keine Anzeige
   'utils/recipeContent.js': 2,
   // Löschen: entfernt die gespeicherten Bilder aus Storage
   'utils/recipeFirestore.js': 5,
-  // Import liest das Feld der Importdaten
-  'utils/recipeImport.js': 1,
 };
 
 function walk(node, visit, parent) {

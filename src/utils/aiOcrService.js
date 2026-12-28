@@ -492,64 +492,6 @@ export async function recognizeRecipeWithAI(imageBase64, options = {}) {
 }
 
 /**
- * Compare standard OCR (Tesseract) with AI OCR
- * Useful for A/B testing and quality metrics
- * 
- * @param {string} imageBase64 - Base64 encoded image
- * @param {string} language - Language code
- * @returns {Promise<Object>} Comparison results
- */
-export async function compareOcrMethods(imageBase64, language = 'de') {
-  const results = {
-    timestamp: new Date().toISOString(),
-    image: imageBase64.substring(0, 100) + '...', // Truncated for logging
-  };
-
-  try {
-    // Import standard OCR service
-    const { recognizeTextAuto } = await import('./ocrService');
-    
-    // Run standard OCR
-    const startTesseract = performance.now();
-    const tesseractResult = await recognizeTextAuto(imageBase64);
-    const tesseractTime = performance.now() - startTesseract;
-    
-    results.tesseract = {
-      text: tesseractResult.text,
-      confidence: tesseractResult.confidence,
-      language: tesseractResult.detectedLanguage,
-      processingTime: Math.round(tesseractTime),
-      structured: false
-    };
-  } catch (error) {
-    results.tesseract = {
-      error: error.message
-    };
-  }
-
-  try {
-    // Run AI OCR
-    const startAI = performance.now();
-    const aiResult = await recognizeRecipeWithAI(imageBase64, { language });
-    const aiTime = performance.now() - startAI;
-    
-    results.ai = {
-      provider: aiResult.provider,
-      structured: true,
-      recipeData: aiResult,
-      processingTime: Math.round(aiTime),
-      confidence: aiResult.confidence
-    };
-  } catch (error) {
-    results.ai = {
-      error: error.message
-    };
-  }
-
-  return results;
-}
-
-/**
  * Rewrite an array of already-extracted recipe step texts (beschreibend,
  * Du-Form, energiegeladener aber sachlicher Ton) via the rephraseRecipeSteps
  * Cloud Function. Unlike scanRecipesWithAI/

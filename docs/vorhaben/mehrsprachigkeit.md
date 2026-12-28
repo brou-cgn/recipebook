@@ -116,7 +116,7 @@ aktualisieren.
   PR 6p hat alle Dateien außerhalb von `NUR_DEUTSCH` und Baseline einmal durchsucht; was dort übrig ist, ist bewusst
   deutsch (siehe Zeile 6p). Gruppen und Netzwerk mit PR 6s ebenso durchsucht; bei den Wichteln dasselbe tun, wenn sie
   umgestellt werden.
-  `src/utils/recipeImport.js` und `notionParser.js` nutzt keine Komponente; ihre (gesiezten) Meldungen erscheinen nicht.
+  `src/utils/recipeImport.js` und `notionParser.js` (von keiner Komponente genutzt) sind seit 28.12.2026 entfernt.
 - **Seiten ohne Anmeldung und Gäste:** entschieden, siehe „Welche Sprache gilt“ (Browsersprache); Anmeldung und
   Registrierung seit PR 6l übersetzt, Gäste seit G. Bis PR 6 abgeschlossen ist, sehen Gäste mit englischem oder
   französischem Browser einzelne Bereiche noch deutsch (Wichteln).
