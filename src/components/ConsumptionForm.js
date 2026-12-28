@@ -40,6 +40,7 @@ import getraenkeTexte from '../i18n/texte/getraenke';
 import rezeptansichtTexte from '../i18n/texte/rezeptansicht';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import { useEventName } from '../hooks/useMenueEventText';
+import { ortsTag } from '../utils/ortsTag';
 
 // Groesse einer Einheit, unter 1 l in ml, sonst in l mit einer Nachkommastelle nach der Sprache.
 function getEinheitSizeLabel(einheitsgroesse, sprache = STANDARD_SPRACHE) {
@@ -247,9 +248,7 @@ function getGroupRowStatus(group, values, einkaufLocked) {
 
 // Liegt das Eventdatum in der Vergangenheit (fuer den "Verbrauch fehlt"-Hinweis)?
 function isEventPast(dateStr) {
-  if (!dateStr) return false;
-  const todayStr = new Date().toISOString().slice(0, 10);
-  return dateStr < todayStr;
+  return Boolean(dateStr) && dateStr < ortsTag();
 }
 
 function formatLiterShort(value, sprache = STANDARD_SPRACHE) {

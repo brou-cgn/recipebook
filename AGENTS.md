@@ -179,6 +179,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
 - Quarantäne: `scripts/quarantined-tests.js`. Wer eine Suite repariert, streicht ihre Zeile.
   Neue Einträge nur mit Datum und Grund.
 - Tests nicht überspringen oder abschalten, um grün zu werden.
+- Die App-Tests laufen in deutscher Zeit (`jest.config.js`). „Heute“ und Tage für Datumsfelder kommen aus
+  `ortsTag` (`src/utils/ortsTag.js`), nie aus `toISOString()`: Das ist der Tag in UTC, nachts also der falsche.
 - Komponententests mit dem Helper `renderWithProviders` (`src/test-utils.js`). Standard ist
   Deutsch; `renderWithProviders(ui, { sprache: 'en' })` bzw. `'fr'` rendert in einer anderen Sprache.
 - Sichtprüfung: Wer UI ändert und Java plus Playwright hat, fotografiert die Bildschirme vorher und

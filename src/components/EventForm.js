@@ -25,6 +25,7 @@ import { useTexte } from '../contexts/SpracheContext';
 import eventsTexte from '../i18n/texte/events';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import { eventTypAnzeige } from '../utils/eventAnzeige';
+import { ortsTag } from '../utils/ortsTag';
 
 const DEFAULT_PUFFER_PROZENT = 25;
 const DEFAULT_DISTRIBUTION_FACTOR = 1;
@@ -36,7 +37,6 @@ const normalizeDistributionFactor = (value) => {
   return parsed;
 };
 
-const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 
 const currentHourStartTime = () => `${String(new Date().getHours()).padStart(2, '0')}:00`;
 
@@ -48,7 +48,7 @@ function EventForm({ onSaved, onCancel, onDelete, currentUser, ownerId, onManage
   const tAllgemein = useTexte(allgemeinTexte);
 
   const [eventName, setEventName] = useState(initialEvent?.eventName ?? '');
-  const [date, setDate] = useState(initialEvent?.date ?? todayIsoDate());
+  const [date, setDate] = useState(initialEvent?.date ?? ortsTag());
   const [startTime, setStartTime] = useState(initialEvent?.startTime ?? currentHourStartTime());
   const [durationHours, setDurationHours] = useState(initialEvent?.durationHours ?? 4);
   const [adults, setAdults] = useState(initialEvent?.guests?.adults ?? '');
