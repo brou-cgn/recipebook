@@ -139,6 +139,8 @@ describe('bottomNavMorph – nachUebergang', () => {
     const finished = new Promise((resolve, reject) => { fertig = resolve; abbrechen = reject; });
     return { finished, fertig, abbrechen };
   };
+  // Länger, als ein Test dauern darf: `resolves` belegt dann das gemeldete Ende und nicht die abgelaufene Frist
+  const LANGE_FRIST = 60000;
   const erledigt = async (versprechen, ms = 50) => {
     let fertig = false;
     versprechen.then(() => { fertig = true; });
@@ -159,19 +161,19 @@ describe('bottomNavMorph – nachUebergang', () => {
     const a = offen();
     const b = offen();
     uebergangMelden([a, b]);
-    const warten = nachUebergang();
+    const warten = nachUebergang(LANGE_FRIST);
     a.fertig();
     expect(await erledigt(warten)).toBe(false);
     b.fertig();
-    expect(await erledigt(warten)).toBe(true);
+    await expect(warten).resolves.toBeUndefined();
   });
 
   test('ein abgebrochener Übergang zählt als beendet', async () => {
     const a = offen();
     uebergangMelden([a]);
-    const warten = nachUebergang();
+    const warten = nachUebergang(LANGE_FRIST);
     a.abbrechen(new Error('AbortError'));
-    expect(await erledigt(warten)).toBe(true);
+    await expect(warten).resolves.toBeUndefined();
   });
 
   test('ein neuer Übergang ersetzt den alten; gewartet wird auf den neuen', async () => {
@@ -179,11 +181,11 @@ describe('bottomNavMorph – nachUebergang', () => {
     const neu = offen();
     uebergangMelden([alt]);
     uebergangMelden([neu]);
-    const warten = nachUebergang();
+    const warten = nachUebergang(LANGE_FRIST);
     alt.abbrechen(new Error('AbortError'));
     expect(await erledigt(warten)).toBe(false);
     neu.fertig();
-    expect(await erledigt(warten)).toBe(true);
+    await expect(warten).resolves.toBeUndefined();
   });
 
   test('wartet höchstens die Frist, falls kein Ende kommt', async () => {

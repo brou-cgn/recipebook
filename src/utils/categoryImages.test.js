@@ -197,6 +197,7 @@ describe('categoryImages', () => {
     });
 
     test('returns false when deleteDoc throws error', async () => {
+      erwarteMeldung('Error removing category image');
       deleteDoc.mockRejectedValue(new Error('Delete failed'));
       const result = await removeCategoryImage('non-existent');
       expect(result).toBe(false);

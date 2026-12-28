@@ -37,6 +37,13 @@ jest.mock('../utils/customLists', () => ({
   DEFAULT_RATING_MIN_VOTES: 5,
 }));
 
+// Ohne Favoriten, solange ein Test keine nennt (jest.spyOn)
+jest.mock('../utils/userFavorites', () => ({
+  __esModule: true,
+  ...jest.requireActual('../utils/userFavorites'),
+  getUserFavorites: () => Promise.resolve([]),
+}));
+
 // Mock recipeCallsFirestore
 jest.mock('../utils/recipeCallsFirestore', () => ({
   getRecentRecipeViewCounts: () => Promise.resolve(new Map()),

@@ -3,6 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import EventForm from './EventForm';
 import { renderWithProviders } from '../test-utils';
 
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
+
 const mockCalculateEventDrinks = jest.fn();
 // EventForm only calls this itself when editing another user's event (ownerId
 // differs from currentUser.id); none of these tests exercise that path since

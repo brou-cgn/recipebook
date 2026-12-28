@@ -207,6 +207,15 @@ erzwungen — wo das gilt, steht die Datei dabei.
 - Tests nicht überspringen oder abschalten, um grün zu werden.
 - Die App-Tests laufen in deutscher Zeit (`jest.config.js`). „Heute“ und Tage für Datumsfelder kommen aus
   `ortsTag` (`src/utils/ortsTag.js`), nie aus `toISOString()`: Das ist der Tag in UTC, nachts also der falsche.
+- Eine Meldung in der Konsole (`console.error`, `console.warn`), die niemand erwartet, lässt den Test scheitern
+  (`config/jest/meldungen.js`, Tech-Check T7). Spielt er einen Fehler durch, steht sie an seinem Anfang:
+  `erwarteMeldung('Error deleting guestProfile')`; bleibt sie aus, scheitert er auch. „not wrapped in act“ heißt, dass
+  der Test nicht wartet: `await screen.findByText(…)`, am Ende `await act(async () => {})`.
+- Kein Test erreicht das echte Firebase: `src/firebase.js` ist in allen gesperrt (`config/jest/firebaseSperre.js`). Das
+  Modul ersetzen, das es benutzt, oder ein Firestore ohne Dokumente einsetzen (`config/jest/leereDatenbank.js`). In
+  `jest.mock` einfache Funktionen statt `jest.fn(() => …)`: `resetMocks` nimmt denen vor jedem Test die Antwort.
+- Auf das Ereignis warten (`waitFor`) oder die Uhr stellen (`jest.useFakeTimers`), nicht eine feste Zeit. Nur was
+  ausbleiben soll, braucht eine kurze Frist.
 - Komponententests mit dem Helper `renderWithProviders` (`src/test-utils.js`). Standard ist
   Deutsch; `renderWithProviders(ui, { sprache: 'en' })` bzw. `'fr'` rendert in einer anderen Sprache.
 - Sichtprüfung: Wer UI ändert und Java plus Playwright hat, fotografiert die Bildschirme vorher und

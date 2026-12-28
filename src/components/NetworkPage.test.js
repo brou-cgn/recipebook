@@ -214,6 +214,7 @@ describe('NetworkPage in anderer Sprache (Mehrsprachigkeit PR 6s)', () => {
   );
 
   test('Französisch: Reiter, Hinweis, Ersatzname und Meldung der Function', async () => {
+    erwarteMeldung('Antwort auf Follow-Anfrage fehlgeschlagen');
     loadNetwork.mockResolvedValue({ ...network(), requests: [{ id: 'anon', name: 'Ein Mitglied' }] });
     respondToFollow.mockRejectedValueOnce(new Error('Diese Anfrage gibt es nicht mehr.'));
     zeige('fr');

@@ -1972,7 +1972,7 @@ describe('NutritionModal manual save foundCount', () => {
     });
   });
 
-  it('does not double-count foundCount when the same ingredient is saved twice', async () => {
+  it('does not double-count foundCount when the same ingredient is saved twice', () => {
     const onSave = jest.fn().mockResolvedValue(undefined);
     const recipe = {
       ...baseRecipeWithNoAmountG,

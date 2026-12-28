@@ -2,6 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import EventForm from './EventForm';
 
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
+
 // Integration test using the REAL EventGuestSelectionPage (unlike
 // EventForm.test.js, which mocks it out) - to catch bugs at the seam between
 // its own undoable-delete staging and EventForm's guest-sync push, which a

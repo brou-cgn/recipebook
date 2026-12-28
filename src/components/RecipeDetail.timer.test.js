@@ -4,6 +4,7 @@ import { renderWithProviders } from '../test-utils';
 import RecipeDetail from './RecipeDetail';
 import { CookingSessionProvider } from '../contexts/CookingSessionContext';
 
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
 jest.mock('../utils/imageUtils', () => ({
   isBase64Image: jest.fn(() => false),
 }));

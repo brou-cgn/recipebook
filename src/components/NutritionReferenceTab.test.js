@@ -23,6 +23,7 @@ jest.mock('firebase/firestore', () => ({
   query: (ref) => ref,
   limit: () => null,
   getDocs: (...args) => mockGetDocs(...args),
+  onSnapshot: () => () => {},
   doc: (...args) => mockDoc(...args),
   setDoc: (...args) => mockSetDoc(...args),
   deleteDoc: (...args) => mockDeleteDoc(...args),
@@ -94,7 +95,7 @@ describe('NutritionReferenceTab', () => {
       expect(screen.getByText(/„Tomate“ entfernt/)).toBeInTheDocument();
       expect(mockDeleteDoc).not.toHaveBeenCalled();
 
-      jest.advanceTimersByTime(6000);
+      act(() => jest.advanceTimersByTime(6000));
     } finally {
       jest.useRealTimers();
     }
@@ -1156,6 +1157,7 @@ describe('NutritionReferenceTab', () => {
   });
 
   test('clear cache and reload button shows error message on failure', async () => {
+    erwarteMeldung('Fehler beim Laden der Nährwert-Referenzen: Error: Netzwerkfehler');
     renderTab({ id: 'u1', role: 'moderator' });
     expect(await screen.findByDisplayValue('dummy-tomate')).toBeInTheDocument();
 

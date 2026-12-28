@@ -64,7 +64,7 @@ describe('WeinDazu ohne Profil', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('zeigt im Knopf das leere Glas nach Vorlage, beim Einschätzen dasselbe Glas als Animation', async () => {
+  it('zeigt im Knopf das leere Glas nach Vorlage, beim Einschätzen dasselbe Glas als Animation', () => {
     generiereWeinprofile.mockReturnValue(new Promise(() => {}));
     zeige({ recipe: REZEPT });
 
@@ -296,7 +296,8 @@ describe('WeinDazu veraltet', () => {
     generiereWeinprofile.mockResolvedValue({ profile: {}, uebersprungen: [], fehlgeschlagen: [], fehlerGruende: {} });
     zeige({ recipe: mitProfil(veraltetesProfil()) });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Neu einschätzen' }));
+    const knopf = await screen.findByRole('button', { name: 'Neu einschätzen' });
+    await act(async () => { fireEvent.click(knopf); });
 
     expect(generiereWeinprofile).toHaveBeenCalledWith(['r1']);
   });

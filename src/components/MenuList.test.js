@@ -6,6 +6,8 @@ import MenuList, { menuKachelBilder } from './MenuList';
 import { renderWithProviders } from '../test-utils';
 import * as menuFavorites from '../utils/menuFavorites';
 
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
+
 // Mock getUserMenuFavorites to avoid async Firestore calls
 jest.mock('../utils/menuFavorites', () => ({
   getUserMenuFavorites: jest.fn()

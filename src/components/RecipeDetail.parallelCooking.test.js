@@ -10,6 +10,8 @@ import { isBase64Image } from '../utils/imageUtils';
 import { defaultIcon } from '../utils/defaultButtonIcons';
 import { printRecipe } from './print/printRunner';
 
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
+
 // Eingerichtete Button-Icons (Admin); je Test überschreibbar
 let mockButtonIcons = {};
 
@@ -245,6 +247,7 @@ describe('RecipeDetail – parallel kochen (Rollen-Flag parallelKochen)', () => 
 
     fireEvent.change(within(sheet).getByLabelText('Rezept suchen'), { target: { value: 'roulad' } });
     expect(within(sheet).getByText('Kein Rezept gefunden.')).toBeInTheDocument();
+    await act(async () => {});
   });
 
   test('adding a recipe parks the current one; „Zurück“ brings it back at its step', async () => {
@@ -264,6 +267,7 @@ describe('RecipeDetail – parallel kochen (Rollen-Flag parallelKochen)', () => 
 
     expect(titleBarTitle()).toBe('Rinderrouladen');
     expect(activeStepIndex()).toBe(1);
+    await act(async () => {});
   });
 
   test('ending the cooking mode lets the next recipe move up; the last one ends normally', async () => {
@@ -278,6 +282,7 @@ describe('RecipeDetail – parallel kochen (Rollen-Flag parallelKochen)', () => 
 
     fireEvent.click(screen.getByRole('button', { name: 'Kochmodus beenden' }));
     expect(document.querySelector('.cooking-mode-active')).toBeNull();
+    await act(async () => {});
   });
 
   test('the add button has no text, only its own icon (default: pot with plus)', async () => {
@@ -315,6 +320,7 @@ describe('RecipeDetail – parallel kochen (Rollen-Flag parallelKochen)', () => 
     const sheet = openSheet();
     expect(within(sheet).getByText(/Es kochen schon sechs Rezepte gleichzeitig/)).toBeInTheDocument();
     expect(within(sheet).queryByLabelText('Rezept suchen')).toBeNull();
+    await act(async () => {});
   });
 
   test('the dock at the bottom shows the parked recipe; tapping it swaps both recipes', async () => {
@@ -331,6 +337,7 @@ describe('RecipeDetail – parallel kochen (Rollen-Flag parallelKochen)', () => 
     expect(activeStepIndex()).toBe(1);
     expect(screen.getByRole('button', { name: 'Apfelrotkohl öffnen, Schritt 1 von 2' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Rinderrouladen öffnen/ })).toBeNull();
+    await act(async () => {});
   });
 
   test('closing a recipe with a running timer parks it; the dock outside the cooking mode shows it', async () => {
@@ -434,6 +441,7 @@ describe('RecipeDetail – parallel kochen im Querformat (Entwurf Q2, Rezept-Sch
     items = railItemsOf();
     expect(items[0]).toHaveClass('cooking-rail-item--current');
     expect(within(items[1]).getByRole('button', { name: 'Apfelrotkohl öffnen, Schritt 1 von 2' })).toBeInTheDocument();
+    await act(async () => {});
   });
 
   test('without the flag the landscape cooking mode stays as before', async () => {
@@ -504,6 +512,7 @@ describe('RecipeDetail – parallel kochen im Querformat (Entwurf Q2, Rezept-Sch
       act(() => { jest.advanceTimersByTime(200); });
 
       expect(screen.queryByRole('navigation', { name: 'Rezepte am Herd' })).toBeNull();
+      await act(async () => {});
     });
 
     test('without the flag the rail stays away, whatever the direction', async () => {
@@ -562,6 +571,7 @@ describe('RecipeDetail – Schiene ohne Abstand zum Displayrand (viewport-fit=co
     rotateTo(0, 393, 852);
     expect(viewportContent()).toBe(INITIAL_VIEWPORT);
     expect(screen.queryByRole('navigation', { name: 'Rezepte am Herd' })).toBeNull();
+    await act(async () => {});
   });
 
   test('opened in landscape without rotating, nothing switches in between; the rail stays within the safe area', async () => {
@@ -670,6 +680,7 @@ describe('RecipeDetail – parallel kochen auf dem iPad quer (Entwurf I4, Karuss
       'Kartoffelklöße nach vorn holen, Schritt 1 von 2',
       'Apfelrotkohl nach vorn holen, Schritt 1 von 2',
     ]);
+    await act(async () => {});
   });
 
   test('turned upright, the iPad keeps the carousel with the same cards (Entwurf T1), not the dock', async () => {
@@ -1107,6 +1118,7 @@ describe('RecipeDetail – aus dem Ablauf eines Menüs geöffnet (Abendplaner Pa
     expect(activeStepIndex()).toBe(0);
     expect(portionen()).toBe('15 Portionen');
     expect(zurueck()).toBeInTheDocument();
+    await act(async () => {});
   });
 
   test('ein neuer Stand vom Server lässt Schritt und Portionen stehen', async () => {
@@ -1150,6 +1162,7 @@ describe('RecipeDetail – aus dem Ablauf eines Menüs geöffnet (Abendplaner Pa
     expect(imKochmodus()).toBe(true);
     drehe(393, 852);
     expect(imKochmodus()).toBe(false);
+    await act(async () => {});
   });
 
   test('ohne Ablauf gibt es keinen Rückweg dorthin', async () => {
@@ -1281,6 +1294,7 @@ describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)
     schliesse();
     expect(imKochmodus()).toBe(false);
     expect(stand()).toEqual(['Rote-Bete-Suppe', '15 Portionen']);
+    await act(async () => {});
   });
 
   test('läuft im ersten Rezept ein Timer, führen „Zurück“ im Hinweis und die Leiste an seinen Schritt', async () => {
@@ -1302,6 +1316,7 @@ describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)
     // Beim Wechsel über die Leiste parkt das Tatar dort mit Schritt und Menge
     fireEvent.click(screen.getByRole('button', { name: 'Rindertatar öffnen, Schritt 3 von 3' }));
     expect(stand()).toEqual(['Tatar anrichten.', '5 Portionen']);
+    await act(async () => {});
   });
 
   test('steht das Rezept mit dem Timer nach dem Schließen wieder vorn, verschwindet der Hinweis, es laufe im Hintergrund', async () => {
@@ -1318,6 +1333,7 @@ describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)
     expect(imKochmodus()).toBe(true);
     expect([activeStepIndex(), stand()[1]]).toEqual([1, '15 Portionen']);
     expect(screen.queryByText(hinweis)).not.toBeInTheDocument();
+    await act(async () => {});
   });
 
   test('dazugenommen kommt es mit der Menge aus der Zutat; kocht es schon mit, gelten beim Antippen sein Schritt und seine Portionen', async () => {
@@ -1335,6 +1351,7 @@ describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)
     expect(stand()).toEqual(['Abschmecken und kalt stellen.', '6 Portionen']);
     fireEvent.click(screen.getByRole('button', { name: 'Rote-Bete-Suppe öffnen, Schritt 3 von 3' }));
     expect(stand()).toEqual(['Suppe pürieren.', '15 Portionen']);
+    await act(async () => {});
   });
 
   test('steht es selbst im Menü, kommt es mit dessen Portionen dazu', async () => {
@@ -1342,6 +1359,7 @@ describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)
     await enterCookingMode();
     fireEvent.click(within(openSheet()).getByRole('button', { name: 'Rindertatar dazunehmen' }));
     expect(stand()).toEqual(['Filet fein würfeln.', '15 Portionen']);
+    await act(async () => {});
   });
 
   test('wer aus dem verlinkten Rezept heraus ein drittes dazunimmt, bekommt es mit seinen eigenen Portionen', async () => {
@@ -1352,5 +1370,6 @@ describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)
     addRecipeViaSearch('klö', 'Kartoffelklöße');
     expect(titleBarTitle()).toBe('Kartoffelklöße');
     expect([activeStepIndex(), stand()[1]]).toEqual([0, '8 Portionen']);
+    await act(async () => {});
   });
 });

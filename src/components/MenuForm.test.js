@@ -26,7 +26,7 @@ jest.mock('../utils/menuSections', () => {
 jest.mock('../utils/imageUtils', () => ({
   fileToBase64: jest.fn(),
   compressImage: jest.fn(),
-  selectMenuGridImages: jest.fn(() => []),
+  selectMenuGridImages: () => [],
   buildMenuGridImage: jest.fn(() => Promise.resolve(null)),
   isBase64Image: jest.fn(() => false),
 }));
@@ -1148,6 +1148,7 @@ describe('MenuForm in anderer Sprache (Mehrsprachigkeit PR 6g)', () => {
   );
 
   test('Englisch: Standardabschnitt als „Main course“, gespeichert bleibt „Hauptspeise“', async () => {
+    erwarteMeldung('No URLs selected');
     const onSave = jest.fn(() => Promise.resolve());
     zeigeIn('en', { onSave });
 

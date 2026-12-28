@@ -248,6 +248,7 @@ describe('Storage Utilities', () => {
       });
 
       it('geht auch das nicht, wird nichts hochgeladen', async () => {
+        erwarteMeldung('Error uploading image to Firebase Storage: Error: Failed to load image');
         mockGenerateThumbnailBlob.mockRejectedValue(new Error('Failed to load image'));
         await expect(uploadRecipeImage(bildDatei('image/jpeg', mitOrt.slice(0, -2))))
           .rejects.toMatchObject({ schluessel: 'bildHochladenFehlgeschlagen' });
@@ -256,6 +257,7 @@ describe('Storage Utilities', () => {
     });
 
     it('should handle upload errors gracefully', async () => {
+      erwarteMeldung('Error uploading image to Firebase Storage: Error: Network error');
       const validFile = bildDatei();
 
       ref.mockReturnValue({ path: 'recipes/test.jpg' });
@@ -316,6 +318,7 @@ describe('Storage Utilities', () => {
     });
 
     it('should handle deletion errors gracefully without throwing', async () => {
+      erwarteMeldung('Error deleting image from Firebase Storage: Error: Permission denied');
       ref.mockReturnValue({ path: 'recipes/test.jpg' });
       deleteObject.mockRejectedValue(new Error('Permission denied'));
 
@@ -324,6 +327,7 @@ describe('Storage Utilities', () => {
     });
 
     it('should handle malformed Storage URLs gracefully', async () => {
+      erwarteMeldung('Could not extract path from Storage URL');
       const malformedUrl = 'https://firebasestorage.googleapis.com/invalid';
       
       // Should not throw

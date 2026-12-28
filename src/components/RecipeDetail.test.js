@@ -148,14 +148,12 @@ jest.mock('../contexts/NutritionReferenceContext', () => ({
   useNutritionReference: () => mockNutritionReferenceState,
 }));
 
-jest.mock('firebase/firestore', () => {
-  const actual = jest.requireActual('firebase/firestore');
-  return {
-    ...actual,
-    setDoc: (...args) => mockSetDoc(...args),
-    getDoc: jest.fn(() => Promise.resolve({ exists: () => false })),
-  };
-});
+jest.mock('firebase/firestore', () => ({
+  doc: (db, ...pfad) => ({ path: pfad.join('/') }),
+  setDoc: (...args) => mockSetDoc(...args),
+  getDoc: () => Promise.resolve({ exists: () => false }),
+  serverTimestamp: () => 'jetzt',
+}));
 
 jest.mock('firebase/functions', () => ({
   getFunctions: jest.fn(() => ({})),
@@ -1580,6 +1578,7 @@ describe('RecipeDetail - Nutrition recalc icon', () => {
         currentUser={currentUser}
       />
     );
+    await act(async () => {}); // Icons und Bewertung sind da
   };
 
   test('shows "Nährwerte nachkalkulieren" icon when recalcDate is newer than calcCompletedAt', async () => {

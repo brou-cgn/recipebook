@@ -5,7 +5,7 @@ import { APP_VORGABEN, LISTEN_FELDER, mitVorgaben } from '../utils/settingsDefau
 import { deleteAppLogoFromStorage, uploadAppLogoToStorage } from '../utils/storageUtils';
 
 jest.mock('../utils/settingsFirestore');
-jest.mock('../utils/storageUtils');
+jest.mock('../utils/storageUtils', () => ({ deleteAppLogoFromStorage: jest.fn(), uploadAppLogoToStorage: jest.fn() }));
 
 const OHNE_BILDER = { faviconImage: null, appLogoImage: null, appLogoImageUrl: null };
 const MIT_LOGO = { ...OHNE_BILDER, appLogoImage: 'data:logo', appLogoImageUrl: 'https://bild' };

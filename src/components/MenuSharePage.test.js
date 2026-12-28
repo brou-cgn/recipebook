@@ -59,6 +59,9 @@ jest.mock('firebase/firestore', () => ({
   getDocs: (...args) => mockGetDocs(...args),
   doc: jest.fn(() => 'appConfig/nutritionReferences'),
   getDoc: (...args) => mockGetDoc(...args),
+  onSnapshot: () => () => {},
+  query: (ref) => ref,
+  limit: () => null,
 }));
 
 function renderWithProvider(ui) {

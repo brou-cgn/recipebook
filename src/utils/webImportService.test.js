@@ -5,6 +5,7 @@
 
 // Mock firebase and firebase/functions so the module can be imported in Jest
 jest.mock('../firebase', () => ({ functions: {} }));
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
 jest.mock('firebase/functions', () => ({ httpsCallable: jest.fn() }));
 
 // Mock the AI OCR service so we can control its output in unit tests

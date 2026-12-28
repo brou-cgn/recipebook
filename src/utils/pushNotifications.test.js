@@ -33,6 +33,7 @@ jest.mock('firebase/functions', () => ({
   httpsCallable: (...args) => mockHttpsCallable(...args),
 }));
 
+import { waitFor } from '@testing-library/react';
 import {
   requestNotificationPermission,
   setupForegroundMessageListener,
@@ -141,6 +142,7 @@ describe('pushNotifications', () => {
     });
 
     it('returns null when VAPID key is missing', async () => {
+      erwarteMeldung('REACT_APP_FIREBASE_VAPID_KEY is not set');
       delete process.env.REACT_APP_FIREBASE_VAPID_KEY;
       const token = await requestNotificationPermission();
       expect(token).toBeNull();
@@ -180,6 +182,7 @@ describe('pushNotifications', () => {
     });
 
     it('returns null and does not throw on getToken error', async () => {
+      erwarteMeldung('could not get FCM token Error: token error');
       global.Notification.requestPermission = jest.fn().mockResolvedValue('granted');
       mockGetToken.mockRejectedValue(new Error('token error'));
 
@@ -233,6 +236,7 @@ describe('pushNotifications', () => {
     });
 
     it('does not throw when cloud function call fails', async () => {
+      erwarteMeldung('notifyPrivateListMembers call failed');
       const mockFn = jest.fn().mockRejectedValue(new Error('network error'));
       mockHttpsCallable.mockReturnValue(mockFn);
 
@@ -253,13 +257,13 @@ describe('pushNotifications', () => {
       });
 
       setupForegroundMessageListener();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await waitFor(() => expect(mockOnMessage).toHaveBeenCalledTimes(1));
 
       const onMessageHandler = mockOnMessage.mock.calls[0][1];
       onMessageHandler({
         data: { type: 'import_ready', title: 'Rezept bereit zur Prüfung', recipeId: 'r1', notificationId: 'import-r1' },
       });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await waitFor(() => expect(messagingShowNotification).toHaveBeenCalled());
 
       expect(global.navigator.serviceWorker.getRegistration).toHaveBeenCalledWith('/firebase-cloud-messaging-push-scope');
       expect(messagingShowNotification).toHaveBeenCalledWith('Rezept bereit zur Prüfung', expect.objectContaining({
@@ -279,15 +283,14 @@ describe('pushNotifications', () => {
       });
 
       setupForegroundMessageListener();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await waitFor(() => expect(mockOnMessage).toHaveBeenCalledTimes(1));
 
-      expect(mockOnMessage).toHaveBeenCalledTimes(1);
       const onMessageHandler = mockOnMessage.mock.calls[0][1];
       onMessageHandler({
         data: { title: 'Data Title', body: 'Data Body', notificationId: 'test-id-1' },
         notification: { title: 'Notification Title', body: 'Notification Body' },
       });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await waitFor(() => expect(mockShowNotification).toHaveBeenCalled());
 
       expect(NotificationMock).not.toHaveBeenCalled();
       expect(mockShowNotification).toHaveBeenCalledWith('Data Title', {
@@ -310,13 +313,13 @@ describe('pushNotifications', () => {
       });
 
       setupForegroundMessageListener();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await waitFor(() => expect(mockOnMessage).toHaveBeenCalledTimes(1));
 
       const onMessageHandler = mockOnMessage.mock.calls[0][1];
       onMessageHandler({
         data: { title: 'Hidden Title', body: 'Hidden Body', notificationId: 'hidden-id' },
       });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await waitFor(() => expect(mockShowNotification).toHaveBeenCalled());
 
       expect(NotificationMock).not.toHaveBeenCalled();
       expect(mockShowNotification).toHaveBeenCalledWith('Hidden Title', {

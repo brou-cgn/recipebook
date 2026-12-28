@@ -163,7 +163,7 @@ describe('MeineKuechenstarsPage', () => {
     });
   });
 
-  test('shows info text mentioning 14 days', async () => {
+  test('shows info text mentioning 14 days', () => {
     render(
       <MeineKuechenstarsPage
         onBack={() => {}}

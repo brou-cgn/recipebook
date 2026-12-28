@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import AppCallsPage from './AppCallsPage';
 import { INGREDIENT_MATCH_CREATE_NEW_OPTION } from '../hooks/useIngredientIDMatching';
 
@@ -21,6 +21,7 @@ jest.mock('firebase/functions', () => ({
 
 jest.mock('firebase/firestore', () => ({
   doc: jest.fn((db, coll, id) => `${coll}/${id}`),
+  getDoc: () => Promise.resolve({ exists: () => false }),
   serverTimestamp: jest.fn(() => 'server-ts'),
   setDoc: (...args) => mockSetDoc(...args),
 }));
@@ -159,6 +160,12 @@ const moderatorUser = {
   appCalls: true,
 };
 
+/** Öffnet einen Reiter und wartet, bis er seine Listen, Einheiten und Icons hat. */
+const oeffneTab = async (name) => {
+  fireEvent.click(await screen.findByText(name));
+  await act(async () => {});
+};
+
 describe('AppCallsPage – Kulinariktypen release with rename', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -220,7 +227,7 @@ describe('AppCallsPage – Kulinariktypen release with rename', () => {
     );
 
     // Switch to Kulinariktypen tab
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
 
     // Wait for proposals to load and click Freigeben
     await waitFor(() => screen.getByTitle('Kulinariktyp freigeben'));
@@ -257,7 +264,7 @@ describe('AppCallsPage – Kulinariktypen release with rename', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
 
     await waitFor(() => screen.getByTitle('Kulinariktyp freigeben'));
     fireEvent.click(screen.getByTitle('Kulinariktyp freigeben'));
@@ -303,7 +310,7 @@ describe('AppCallsPage – Kulinariktypen release with rename', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
 
     await waitFor(() => screen.getByTitle('Kulinariktyp freigeben'));
     fireEvent.click(screen.getByTitle('Kulinariktyp freigeben'));
@@ -345,7 +352,7 @@ describe('AppCallsPage – Kulinariktypen release with rename', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
 
     await waitFor(() => screen.getByTitle('Kulinariktyp freigeben'));
     fireEvent.click(screen.getByTitle('Kulinariktyp freigeben'));
@@ -380,7 +387,7 @@ describe('AppCallsPage – Kulinariktypen release with rename', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
 
     await waitFor(() => screen.getByTitle('Kulinariktyp freigeben'));
     fireEvent.click(screen.getByTitle('Kulinariktyp freigeben'));
@@ -400,7 +407,7 @@ describe('AppCallsPage – Offene Vorschläge: Fehler, Duplikate, Verwerfen', ()
     render(
       <AppCallsPage onBack={jest.fn()} currentUser={adminUser} recipes={[]} onUpdateRecipe={jest.fn()} />
     );
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
   };
 
   beforeEach(() => {
@@ -437,6 +444,7 @@ describe('AppCallsPage – Offene Vorschläge: Fehler, Duplikate, Verwerfen', ()
   });
 
   test('a failed release shows an error and keeps the proposal', async () => {
+    erwarteMeldung('Error releasing cuisine proposal: Error: denied');
     const { releaseCuisineProposal } = require('../utils/cuisineProposalsFirestore');
     const { saveCustomLists } = require('../utils/customLists');
     releaseCuisineProposal.mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'permission-denied' }));
@@ -480,7 +488,7 @@ describe('AppCallsPage – Offene Vorschläge: Fehler, Duplikate, Verwerfen', ()
     expect(screen.getByText('„Deutsch“ verworfen')).toBeInTheDocument();
     expect(discardCuisineProposal).not.toHaveBeenCalled();
 
-    jest.advanceTimersByTime(6000);
+    act(() => jest.advanceTimersByTime(6000));
     jest.useRealTimers();
 
     await waitFor(() => expect(discardCuisineProposal).toHaveBeenCalledWith('p1'));
@@ -505,7 +513,7 @@ describe('AppCallsPage – Offene Vorschläge: Fehler, Duplikate, Verwerfen', ()
     jest.useFakeTimers();
     fireEvent.click(swipeAction);
     expect(screen.queryByText('Deutsch', { selector: '.cuisine-proposal-name' })).not.toBeInTheDocument();
-    jest.advanceTimersByTime(6000);
+    act(() => jest.advanceTimersByTime(6000));
     jest.useRealTimers();
 
     await waitFor(() => expect(discardCuisineProposal).toHaveBeenCalledWith('p1'));
@@ -521,7 +529,7 @@ describe('AppCallsPage – Offene Vorschläge: Fehler, Duplikate, Verwerfen', ()
     jest.useFakeTimers();
     fireEvent.click(deleteButton);
     fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }));
-    jest.advanceTimersByTime(6000);
+    act(() => jest.advanceTimersByTime(6000));
     jest.useRealTimers();
 
     expect(screen.getByText('Deutsch', { selector: '.cuisine-proposal-name' })).toBeInTheDocument();
@@ -567,7 +575,7 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
 
     // 'Spanisch' appears in both the types list item and in the Europäisch group children
     const spanischItems = await screen.findAllByText('Spanisch');
@@ -586,7 +594,7 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
 
     expect(await screen.findByText('Europäisch')).toBeInTheDocument();
   });
@@ -603,7 +611,7 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
 
     const input = await screen.findByPlaceholderText('Neuen Kulinarik-Typ hinzufügen...');
     fireEvent.change(input, { target: { value: 'Mexikanisch' } });
@@ -628,7 +636,7 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
 
     await screen.findAllByText('Spanisch');
     fireEvent.click(screen.getByRole('button', { name: 'Spanisch entfernen' }));
@@ -651,7 +659,7 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
     await screen.findAllByText('Spanisch');
     const typesBefore = Array.from(document.querySelectorAll('.list-item > span')).map((el) => el.textContent);
     const index = typesBefore.indexOf('Spanisch');
@@ -678,7 +686,7 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
 
     const input = await screen.findByPlaceholderText('Neue Gruppe hinzufügen (z.B. Asiatische Küche)...');
     fireEvent.change(input, { target: { value: 'Asiatisch' } });
@@ -741,7 +749,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
 
     expect(await screen.findByText('Spaghetti Carbonara')).toBeInTheDocument();
   });
@@ -758,7 +766,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
 
     await screen.findByText('Gemüsesuppe');
     expect(screen.getByText('—')).toBeInTheDocument();
@@ -776,7 +784,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
 
     expect(await screen.findByText('recipe-42')).toBeInTheDocument();
   });
@@ -791,7 +799,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
 
     expect(await screen.findByText('Keine aktiven Berechnungen vorhanden.')).toBeInTheDocument();
   });
@@ -809,7 +817,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
 
     const openButtons = screen.getAllByRole('button', { name: 'Öffnen' });
     const firstRow = openButtons[0].closest('tr');
@@ -835,7 +843,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     fireEvent.click(screen.getByRole('button', { name: 'Öffnen' }));
 
     expect(await screen.findByTestId('nutrition-modal-mock')).toBeInTheDocument();
@@ -871,7 +879,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     fireEvent.click(screen.getByRole('button', { name: 'Öffnen' }));
 
     await waitFor(() => expect(getButtonIcons).toHaveBeenCalled());
@@ -915,7 +923,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     fireEvent.click(screen.getByRole('button', { name: 'Öffnen' }));
     fireEvent.click(await screen.findByRole('button', { name: 'IDs prüfen' }));
 
@@ -973,7 +981,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     fireEvent.click(screen.getByRole('button', { name: 'Öffnen' }));
     fireEvent.click(await screen.findByRole('button', { name: 'IDs prüfen' }));
     expect(await screen.findByRole('dialog', { name: 'ingredientID-Zuordnung' })).toBeInTheDocument();
@@ -1032,7 +1040,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     fireEvent.click(screen.getByRole('button', { name: 'Öffnen' }));
     fireEvent.click(await screen.findByRole('button', { name: 'IDs prüfen' }));
 
@@ -1086,7 +1094,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     fireEvent.click(screen.getByRole('button', { name: 'Öffnen' }));
     fireEvent.click(await screen.findByRole('button', { name: 'IDs prüfen' }));
     mockSetDoc.mockClear();
@@ -1143,7 +1151,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     fireEvent.click(screen.getByRole('button', { name: 'Öffnen' }));
     fireEvent.click(await screen.findByRole('button', { name: 'IDs prüfen' }));
     fireEvent.change(screen.getByLabelText('ingredientID für 1 Tomate'), { target: { value: INGREDIENT_MATCH_CREATE_NEW_OPTION } });
@@ -1189,7 +1197,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     fireEvent.click(screen.getByRole('button', { name: 'Öffnen' }));
     fireEvent.click(await screen.findByRole('button', { name: 'IDs prüfen' }));
 
@@ -1252,7 +1260,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
 
     const withWarningRow = screen.getByText('Mit Hinweis').closest('tr');
     const withoutWarningRow = screen.getByText('Ohne Hinweis').closest('tr');
@@ -1292,7 +1300,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     fireEvent.click(screen.getByRole('button', { name: 'Öffnen' }));
     fireEvent.click(await screen.findByRole('button', { name: 'IDs prüfen' }));
     expect(await screen.findByRole('dialog', { name: 'ingredientID-Zuordnung' })).toBeInTheDocument();
@@ -1314,7 +1322,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     fireEvent.click(screen.getByRole('button', { name: 'Kichererbsensalat' }));
 
     expect(onSelectRecipe).toHaveBeenCalledWith(recipe);
@@ -1344,7 +1352,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     expect(screen.getByText('Tomatensuppe')).toBeInTheDocument();
   });
 
@@ -1365,7 +1373,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
 
     const checkbox = screen.getByLabelText('Fehlerfreie Nährwertberechnungen verbergen');
     expect(checkbox).toBeChecked();
@@ -1401,7 +1409,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     expect(screen.getByText('Brotsalat')).toBeInTheDocument();
   });
 
@@ -1422,7 +1430,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
 
     fireEvent.click(screen.getByLabelText('Fehlerfreie Nährwertberechnungen verbergen'));
     expect(await screen.findByText('Tomatensuppe')).toBeInTheDocument();
@@ -1452,7 +1460,7 @@ describe('AppCallsPage – Nährwertberechnungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Nährwertberechnungen'));
+    await oeffneTab('Nährwertberechnungen');
     expect(screen.queryByText('Tomatensuppe')).not.toBeInTheDocument();
     expect(await screen.findByText('Keine abgeschlossenen Berechnungen vorhanden.')).toBeInTheDocument();
   });
@@ -1515,7 +1523,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Standardeinheiten/-adjektive'));
+    await oeffneTab('Standardeinheiten/-adjektive');
 
     expect(screen.queryByText('Standard-Einheiten')).not.toBeInTheDocument();
     expect(screen.getByText('Temperatur')).toBeInTheDocument();
@@ -1544,7 +1552,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Standardeinheiten/-adjektive'));
+    await oeffneTab('Standardeinheiten/-adjektive');
 
     const temperaturSection = screen.getByText('Temperatur').closest('.settings-section');
     const geschuetztSection = screen.getByText('Geschützt').closest('.settings-section');
@@ -1594,7 +1602,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Standardeinheiten/-adjektive'));
+    await oeffneTab('Standardeinheiten/-adjektive');
 
     expect(screen.queryByText('Standard-Einheiten')).not.toBeInTheDocument();
     expect(screen.getByText('Temperatur')).toBeInTheDocument();
@@ -1628,7 +1636,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Standardeinheiten/-adjektive'));
+    await oeffneTab('Standardeinheiten/-adjektive');
 
     const volumenSection = screen.getByText('Volumen').closest('.standard-terms-group-section');
     expect(volumenSection).toBeTruthy();
@@ -1666,7 +1674,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Standardeinheiten/-adjektive'));
+    await oeffneTab('Standardeinheiten/-adjektive');
     const volumenSection = screen.getByText('Volumen').closest('.standard-terms-group-section');
     const input = within(volumenSection).getByPlaceholderText('Volumen hinzufügen...');
 
@@ -1696,7 +1704,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
           onUpdateRecipe={jest.fn()}
         />
       );
-      fireEvent.click(await screen.findByText('Standardeinheiten/-adjektive'));
+      await oeffneTab('Standardeinheiten/-adjektive');
     };
 
     beforeEach(() => {
@@ -1793,7 +1801,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kochateliereinstellungen'));
+    await oeffneTab('Kochateliereinstellungen');
 
     const nameFields = await screen.findAllByLabelText('Name:');
     expect(nameFields).toHaveLength(2);
@@ -1818,7 +1826,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kochateliereinstellungen'));
+    await oeffneTab('Kochateliereinstellungen');
 
     fireEvent.change(await screen.findByDisplayValue('Inspirationen'), { target: { value: 'Neue Inspirationen' } });
     fireEvent.change(screen.getByDisplayValue('Interaktive Beschreibung'), { target: { value: 'Mehrzeilige Interaktivbeschreibung' } });
@@ -1847,7 +1855,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kochateliereinstellungen'));
+    await oeffneTab('Kochateliereinstellungen');
 
     const updates = [
       {
@@ -1913,7 +1921,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kochateliereinstellungen'));
+    await oeffneTab('Kochateliereinstellungen');
 
     fireEvent.change(await screen.findByDisplayValue('Inspirationen'), { target: { value: 'Moderierte Inspirationen' } });
     fireEvent.change(screen.getByDisplayValue('Interaktive Beschreibung'), { target: { value: 'Beschreibung durch Moderator' } });
@@ -1947,7 +1955,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
       />
     );
 
-    fireEvent.click(await screen.findByText('Kochateliereinstellungen'));
+    await oeffneTab('Kochateliereinstellungen');
 
     const saveButton = await screen.findByRole('button', { name: 'Kochateliereinstellungen speichern' });
     expect(saveButton).toBeDisabled();
@@ -2346,7 +2354,7 @@ describe('AppCallsPage – Fehlende Zutaten-IDs tab', () => {
 
     render(<AppCallsPage currentUser={adminUser} recipes={[]} onUpdateRecipe={jest.fn()} />);
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
     fireEvent.click(screen.getByRole('button', { name: 'Low Carb für alle Rezepte prüfen' }));
 
     await waitFor(() => {
@@ -2369,7 +2377,7 @@ describe('AppCallsPage – Fehlende Zutaten-IDs tab', () => {
 
     render(<AppCallsPage currentUser={moderatorUser} recipes={[]} onUpdateRecipe={jest.fn()} />);
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
     fireEvent.click(screen.getByRole('button', { name: 'Low Carb für alle Rezepte prüfen' }));
 
     await waitFor(() => {
@@ -2389,7 +2397,7 @@ describe('AppCallsPage – Fehlende Zutaten-IDs tab', () => {
 
     render(<AppCallsPage currentUser={adminUser} recipes={[]} onUpdateRecipe={jest.fn()} />);
 
-    fireEvent.click(await screen.findByText('Kulinariktypen'));
+    await oeffneTab('Kulinariktypen');
     fireEvent.click(screen.getByRole('button', { name: 'Low Carb für alle Rezepte prüfen' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(

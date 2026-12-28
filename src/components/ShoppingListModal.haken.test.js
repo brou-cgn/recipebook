@@ -6,6 +6,7 @@ import { fingerabdruckVon, schluesselJeZeile } from '../utils/einkaufsliste';
 import { deleteEinkaufsliste, saveEinkaufsliste, subscribeEinkaufsliste } from '../utils/einkaufslistenFirestore';
 import { subscribeVorrat } from '../utils/vorratFirestore';
 
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
 jest.mock('../utils/customLists', () => ({
   ...jest.requireActual('../utils/customLists'),
   getCommonAdjectives: () => Promise.resolve({ temperature: [], state: [], sizing: [], protected: [] }),

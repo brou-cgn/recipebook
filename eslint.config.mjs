@@ -42,7 +42,7 @@ export default [
   },
   {
     files: ['src/**/*.test.{js,jsx}', 'src/setupTests.js', 'src/test-utils/**', 'src/**/__mocks__/**'],
-    languageOptions: { globals: { ...globals.jest, ...globals.node } },
+    languageOptions: { globals: { ...globals.jest, ...globals.node, erwarteMeldung: 'readonly' } }, // config/jest/meldungen.js
     rules: { 'no-console': 'off' },
   },
 ];

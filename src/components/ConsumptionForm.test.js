@@ -4,6 +4,8 @@ import ConsumptionForm from './ConsumptionForm';
 import { encodeRecipeLink } from '../utils/recipeLinks';
 import { renderWithProviders } from '../test-utils';
 
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
+
 const mockSubmitConsumption = jest.fn();
 const mockLockEinkaufMengen = jest.fn(() => Promise.resolve());
 const mockUnlockEinkaufMengen = jest.fn(() => Promise.resolve());
@@ -285,7 +287,7 @@ describe('ConsumptionForm', () => {
     expect(screen.getByRole('dialog', { name: 'Einkaufsliste' })).toHaveClass('shopping-list-modal--event');
   });
 
-  it('sperrt beim Klick alle Einheiten des Getraenks gemeinsam und zeigt danach den Entsperren-Button', async () => {
+  it('sperrt beim Klick alle Einheiten des Getraenks gemeinsam und zeigt danach den Entsperren-Button', () => {
     const einheiten = [
       { einheitsgroesse: 50, einheit: 'Fass', gebindeinheit: '', einheitenProGebinde: '' },
       { einheitsgroesse: 0.33, einheit: 'Flasche', gebindeinheit: 'Kasten', einheitenProGebinde: 24 },
@@ -341,7 +343,7 @@ describe('ConsumptionForm', () => {
     expect(screen.getByRole('button', { name: 'Eingekaufte Menge entsperren' })).toBeInTheDocument();
   });
 
-  it('entsperrt beim Klick auf den Entsperren-Button wieder alle Einheiten des Getraenks', async () => {
+  it('entsperrt beim Klick auf den Entsperren-Button wieder alle Einheiten des Getraenks', () => {
     const einheiten = [
       { einheitsgroesse: 50, einheit: 'Fass', gebindeinheit: '', einheitenProGebinde: '' },
       { einheitsgroesse: 0.33, einheit: 'Flasche', gebindeinheit: 'Kasten', einheitenProGebinde: 24 },
@@ -570,7 +572,7 @@ describe('ConsumptionForm', () => {
     expect(screen.queryByText(/Unterdeckung:/)).not.toBeInTheDocument();
   });
 
-  it('blendet die Unterdeckungs-Warnung aus, sobald der Verbrauch eingetragen (gesperrt) wurde', async () => {
+  it('blendet die Unterdeckungs-Warnung aus, sobald der Verbrauch eingetragen (gesperrt) wurde', () => {
     const einheiten = [
       { einheitsgroesse: 0.33, einheit: 'Flasche', gebindeinheit: 'Kasten', einheitenProGebinde: 24 },
     ];
