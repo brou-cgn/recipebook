@@ -54,6 +54,8 @@ describe('Start-Bundle', () => {
   test.each([
     // Import, KI und Parser
     'utils/webImportService.js', 'utils/importRunners.js', 'utils/aiOcrService.js', 'utils/ocrParser.js', 'utils/importAnzeige.js',
+    // Nur für die Verwaltung: die lange Anweisung für die KI und die Gruppen unter „Bilder & Icons“
+    'utils/aiRecipePromptFirestore.js', 'utils/buttonIconGroupsFirestore.js',
     // Fotos und Mitteilungen
     'firebaseStorage.js', 'firebaseMessaging.js', 'firebase/storage', 'firebase/messaging',
     // Wörterbücher ganzer Bereiche

@@ -32,7 +32,7 @@ export default {
     spracheNurSitzung: 'Gilt nur für diese Sitzung. Deine Standardsprache: {sprache}',
     spracheWaehlen: 'Sprache wählen (aktuell: {sprache})',
     standardsprache: 'Deine Standardsprache',
-    // Übersetzung des Standard-Slogans (DEFAULT_SLOGAN in utils/customLists.js), src/i18n/slogan.js
+    // Übersetzung des Standard-Slogans (DEFAULT_SLOGAN in utils/settingsDefaults.js), src/i18n/slogan.js
     standardSlogan: 'Unsere besten Momente',
     // Startbildschirm (SplashScreen.js), PR 6o
     splashLogo: 'brouBook Logo',

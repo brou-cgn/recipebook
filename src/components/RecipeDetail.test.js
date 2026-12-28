@@ -108,7 +108,6 @@ jest.mock('../utils/customLists', () => ({
   }),
   getTimelineBubbleIcon: () => Promise.resolve(null),
   getTimelineCookEventBubbleIcon: () => Promise.resolve(null),
-  getTimelineCookEventDefaultImage: () => Promise.resolve(null),
   DEFAULT_BUTTON_ICONS: { cookingMode: '👨‍🍳', closeButton: '✕' },
   getEffectiveIcon: (icons, key) => icons[key] ?? '',
   getEffectiveCuisineIcon: (cuisineIcons, cuisineName, isDarkMode) => {
@@ -211,7 +210,6 @@ describe('RecipeDetail - Portion Controller', () => {
 
     const getTimelineBubbleIconSpy = jest.spyOn(customLists, 'getTimelineBubbleIcon').mockReturnValue(bubbleIconPromise);
     const getTimelineCookEventBubbleIconSpy = jest.spyOn(customLists, 'getTimelineCookEventBubbleIcon').mockResolvedValue(null);
-    const getTimelineCookEventDefaultImageSpy = jest.spyOn(customLists, 'getTimelineCookEventDefaultImage').mockResolvedValue(null);
     const getPrintFormatsSpy = jest.spyOn(require('../utils/printFormatsFirestore'), 'getPrintFormats').mockResolvedValue([]);
 
     try {
@@ -228,7 +226,6 @@ describe('RecipeDetail - Portion Controller', () => {
       await waitFor(() => {
         expect(getTimelineBubbleIconSpy).toHaveBeenCalledTimes(1);
         expect(getTimelineCookEventBubbleIconSpy).toHaveBeenCalledTimes(1);
-        expect(getTimelineCookEventDefaultImageSpy).toHaveBeenCalledTimes(1);
         expect(getPrintFormatsSpy).toHaveBeenCalledTimes(1);
       });
       resolveBubbleIcon(null);
@@ -239,7 +236,6 @@ describe('RecipeDetail - Portion Controller', () => {
       }
       getTimelineBubbleIconSpy.mockRestore();
       getTimelineCookEventBubbleIconSpy.mockRestore();
-      getTimelineCookEventDefaultImageSpy.mockRestore();
       getPrintFormatsSpy.mockRestore();
     }
   });

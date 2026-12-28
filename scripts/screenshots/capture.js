@@ -2559,7 +2559,7 @@ async function main() {
       fs.mkdirSync(path.join(outDir, variant.name), { recursive: true });
       for (const screen of SCREENS.filter((s) => (!only || only.has(s.name)) && passtZu(s, variant))) {
         const context = await browser.newContext(variant.context);
-        // Dunkelmodus wie in der App gewählt (customLists.js, darkModePreference)
+        // Dunkelmodus wie in der App gewählt (devicePreferences.js, darkModePreference)
         await context.addInitScript((dark) => localStorage.setItem('darkModePreference', dark ? 'true' : 'false'), variant.dark);
         if (css) {
           await context.addInitScript((text) => {

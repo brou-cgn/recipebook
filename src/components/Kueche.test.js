@@ -12,7 +12,6 @@ jest.mock('../utils/customLists', () => ({
   getTimelineBubbleIcon: () => Promise.resolve(null),
   getTimelineMenuBubbleIcon: () => Promise.resolve(null),
   getTimelineCookEventBubbleIcon: () => Promise.resolve(null),
-  getTimelineCookEventDefaultImage: () => Promise.resolve(null),
   getButtonIcons: () => Promise.resolve({ timelineMenuDefaultImg: DEFAULT_MENU_IMAGE }),
   DEFAULT_BUTTON_ICONS: { kuecheFab: '+' },
   getEffectiveIcon: jest.fn((icons, key, isDarkMode) => {

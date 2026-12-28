@@ -3,9 +3,11 @@
 // and to bucket them into default groups for the grouped view.
 //
 // Icon values themselves always live in the `buttonIcons` Firestore
-// collection (see src/utils/customLists.js) as flat `key` -> value docs.
+// collection (see src/utils/buttonIconsFirestore.js) as flat `key` -> value docs.
 // Nothing here mutates that data - this module only describes structure
 // (labels, which keys pair up, default grouping).
+
+import { CUISINE_TYPE_ICON_PREFIX, cuisineTypeIconKey } from './buttonIconDefaults';
 
 export const DARK_MODE_ICON_ROWS = [
   { key: 'cookingMode', label: 'Kochmodus-Button' },
@@ -171,27 +173,13 @@ export function getDefaultButtonIconGroups() {
   return { groups, hiddenRowKeys: [] };
 }
 
-// Prefix identifying rows that represent a cuisine type (Kulinarik-Typ) rather
-// than a static app button. These rows are not declared in DARK_MODE_ICON_ROWS -
+// Rows whose key starts with CUISINE_TYPE_ICON_PREFIX represent a cuisine type (Kulinarik-Typ)
+// rather than a static app button. They are not declared in DARK_MODE_ICON_ROWS -
 // admins add them one at a time (via the "+ Bild/Icon" control in the Kulinarik-
 // Typen group, see ButtonIconsAdminTab.js), picking the name from the live list
 // of cuisine types (see buildCuisineTypeRowDefs / reconcileCuisineTypeGroup below).
-const CUISINE_TYPE_ROW_PREFIX = 'cuisineType__';
 export const CUISINE_TYPES_GROUP_ID = 'g-kulinarik-typen';
 export const CUISINE_TYPES_GROUP_NAME = 'Kulinarik-Typen';
-
-/**
- * The buttonIcons collection key holding the light-mode icon for a given cuisine
- * type. The dark-mode variant is the same key with a "Dark" suffix, matching the
- * convention used by every other row in this file.
- * @param {string} cuisineName
- * @returns {string}
- */
-export function cuisineTypeIconKey(cuisineName) {
-  // Firestore document IDs may not contain "/" - defensively strip it, since
-  // cuisine type names are free text entered by admins.
-  return `${CUISINE_TYPE_ROW_PREFIX}${String(cuisineName).replace(/\//g, '_')}`;
-}
 
 /**
  * Builds one merged row def per cuisine type (Kulinarik-Typ), in the same shape
@@ -234,7 +222,7 @@ export function reconcileCuisineTypeGroup(groups, cuisineTypes) {
   let changed = false;
 
   let nextGroups = groups.map((g) => {
-    const filtered = g.rowKeys.filter((r) => !r.key.startsWith(CUISINE_TYPE_ROW_PREFIX) || validKeys.has(r.key));
+    const filtered = g.rowKeys.filter((r) => !r.key.startsWith(CUISINE_TYPE_ICON_PREFIX) || validKeys.has(r.key));
     if (filtered.length !== g.rowKeys.length) {
       changed = true;
       return { ...g, rowKeys: filtered };

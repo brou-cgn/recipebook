@@ -35,6 +35,9 @@ const NUR_DEUTSCH = new Set([
   'components/NutritionReferenceTab.js',
   'components/SeasonMatrixTab.js',
   'components/Settings.js',
+  'components/einstellungen/AllgemeinTab.js',
+  'components/einstellungen/EinstellungsFelder.js',
+  'components/einstellungen/KochatelierTab.js',
   // Einstellungen › KI: Backfill der Titel- und Inhaltsübersetzungen (Mehrsprachigkeit PR 3 und 4)
   'components/UebersetzungBackfill.js',
   'components/UserManagement.js',

@@ -408,11 +408,10 @@ Seit Stufe 2 liegt das Modul in zwei eigenen Ordnern, dazu ein Firestore-Modul u
 | `src/components/print/PrintFormatScreen.js` + `.css` | Editor im Vollfenster: Leiste mit Name, Regel und Speichern, Rückfrage beim Verwerfen, Rezept der Vorschau |
 
 Von außen greifen nur drei Stellen zu: `Settings.js` bindet `PrintFormatsSettings` ein, `RecipeDetail.js`
-wählt das Format (`selectPrintFormat`, `getPrintFormats`) und druckt (`printRecipe`), `customLists.js` nimmt
-`DEFAULT_PRINT_FORMATS` als Standardwert der Settings. `customLists.js` re-exportiert nichts mehr aus dem
-Druckmodul. Der Settings-Cache gehört weiter `customLists.js`; das Firestore-Modul trägt dort über
-`updateSettingsCache` ein, was es gelesen oder gespeichert hat (Speicher und localStorage, sonst gälte nach
-einem Neuladen bis zu einer Stunde der alte Stand).
+wählt das Format (`selectPrintFormat`, `getPrintFormats`) und druckt (`printRecipe`), `printFormatsFirestore.js`
+liest und schreibt über `getSetting` und `saveSettings` (`src/utils/settingsFirestore.js`). Der Cache der
+Einstellungen gehört diesem Modul: Jedes Speichern führt Speicher und localStorage nach, sonst gälte nach
+einem Neuladen bis zu einer Stunde der alte Stand.
 
 ### Sprache
 

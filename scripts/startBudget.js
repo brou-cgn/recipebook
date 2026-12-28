@@ -12,8 +12,8 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-// Gezippte Bytes. Stand 28.12.2026: Skripte 353.800, Stylesheets 23.900.
-const GRENZEN = { js: 360000, css: 25000 };
+// Gezippte Bytes. Stand 28.12.2026: Skripte 343.600, Stylesheets 23.800.
+const GRENZEN = { js: 352000, css: 25000 };
 
 /** Dateien, die build/index.html selbst lädt. */
 function startDateien(html) {

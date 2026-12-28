@@ -61,7 +61,7 @@ const BASELINE = {
   'components/RecipeRating.css': 7,
   'components/SavingOverlay.css': 1,
   'components/SeasonMatrixTab.css': 58,
-  'components/Settings.css': 148,
+  'components/Settings.css': 116,
   'components/SharePage.css': 2,
   'components/ShoppingListModal.css': 23,
   'components/SortCarousel.css': 1,
@@ -146,7 +146,7 @@ describe('Farb-Token-Richtlinie', () => {
 // mit Tokens (markierte Zeile im Dunkelmodus unlesbar, Rückmeldung 18.12.2026); drei Regeln überflüssig, fünf
 // tot (.recipe-typeahead-result*, .recipe-typeahead-no-results). 838 → 834: Fortschritt der Nährwert-Berechnung
 // als Tokens --color-progress-* (Balken im Dunkelmodus kaum sichtbar, Rückmeldung 21.12.2026).
-const DARK_MODE_SELECTORS = 816;
+const DARK_MODE_SELECTORS = 804;
 
 describe('darkMode.css (Altbestand)', () => {
   const css = fs.readFileSync(path.join(SRC, 'darkMode.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');

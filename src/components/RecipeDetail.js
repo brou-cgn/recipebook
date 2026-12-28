@@ -43,7 +43,7 @@ import { getRecipeImages } from '../utils/print/printRecipe';
 import { DEFAULT_PRINT_FORMATS, selectPrintFormat } from '../utils/print/printFormats';
 import { getPrintFormats } from '../utils/printFormatsFirestore';
 import { printRecipe } from './print/printRunner';
-import { DEFAULT_BUTTON_ICONS, getEffectiveIcon, getEffectiveCuisineIcon, getDarkModePreference, getAlarmSoundPreference, getCustomLists, getButtonIcons, getTimelineBubbleIcon, getTimelineCookEventBubbleIcon, getTimelineCookEventDefaultImage, addMissingConversionEntries } from '../utils/customLists';
+import { DEFAULT_BUTTON_ICONS, getEffectiveIcon, getEffectiveCuisineIcon, getDarkModePreference, getAlarmSoundPreference, getCustomLists, getButtonIcons, getTimelineBubbleIcon, getTimelineCookEventBubbleIcon, addMissingConversionEntries } from '../utils/customLists';
 import { ladeKategorieBilder, rezeptBilderGeordnet, rezeptHauptbildUrl } from '../utils/rezeptBilder';
 import useKategorieBilder from '../hooks/useKategorieBilder';
 import { useCookingSession } from '../contexts/CookingSessionContext';
@@ -291,7 +291,6 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const [cookDateModalPrefillToday, setCookDateModalPrefillToday] = useState(false);
   const [timelineBubbleIcon, setTimelineBubbleIcon] = useState(null);
   const [timelineCookEventBubbleIcon, setTimelineCookEventBubbleIcon] = useState(null);
-  const [timelineCookEventDefaultImage, setTimelineCookEventDefaultImage] = useState(null);
   const [printFormats, setPrintFormats] = useState(DEFAULT_PRINT_FORMATS);
   const missingSavedRef = useRef(false);
   const editLongPressTimerRef = useRef(null);
@@ -397,15 +396,13 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       setButtonIconsLoaded(true);
       setConversionTable(lists.conversionTable || []);
       setCategoryImageSetLoaded(true);
-      const [bubbleIcon, cookEventBubbleIcon, cookEventDefaultImg, formats] = await Promise.all([
+      const [bubbleIcon, cookEventBubbleIcon, formats] = await Promise.all([
         getTimelineBubbleIcon(),
         getTimelineCookEventBubbleIcon(),
-        getTimelineCookEventDefaultImage(),
         getPrintFormats(),
       ]);
       setTimelineBubbleIcon(bubbleIcon);
       setTimelineCookEventBubbleIcon(cookEventBubbleIcon);
-      setTimelineCookEventDefaultImage(cookEventDefaultImg);
       setPrintFormats(formats && formats.length > 0 ? formats : DEFAULT_PRINT_FORMATS);
     };
     loadSettings().catch(() => setButtonIconsLoaded(true));
@@ -3079,7 +3076,6 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           recipeImage={rezeptHauptbildUrl(recipe, kategorieBilder)}
           timelineBubbleIcon={timelineBubbleIcon}
           timelineCookEventBubbleIcon={timelineCookEventBubbleIcon}
-          timelineCookEventDefaultImage={timelineCookEventDefaultImage}
           followButtonIcon={followButtonIcon}
           canDeleteCookDates={currentUser?.deleteRating === true}
           prefillToday={cookDateModalPrefillToday}

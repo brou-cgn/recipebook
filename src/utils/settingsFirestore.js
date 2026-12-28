@@ -1,0 +1,152 @@
+/**
+ * Einstellungen der App in Firestore: settings/app (Listen, Texte, Zahlen) und settings/images
+ * (Favicon und App-Logo).
+ *
+ * Eine neue Einstellung braucht keine eigenen Funktionen (Tech-Check A2): Vorgabe in APP_VORGABEN
+ * (settingsDefaults.js) eintragen, lesen mit getSetting('feld') oder getSettings(), schreiben mit
+ * saveSettings({ feld: wert }).
+ *
+ * settings/app liegt nach dem ersten Lesen im Speicher und eine Stunde lang im localStorage. Andere
+ * Geräte sehen eine Änderung deshalb erst, wenn ihr Cache abgelaufen ist (gewollt, Tech-Check K4); auf
+ * diesem Gerät führt jedes Schreiben beide Caches nach (Tech-Check A15). settings/images liegt nur im
+ * Speicher: Die Bilder sind zu groß für den localStorage.
+ */
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { db } from '../firebase';
+import { APP_VORGABEN, BILD_FELDER, mitVorgaben } from './settingsDefaults';
+
+const CACHE_KEY = 'appSettingsCache';
+const CACHE_ZEITSTEMPEL_KEY = 'appSettingsCacheTimestamp';
+const CACHE_DAUER_MS = 60 * 60 * 1000;
+
+let appCache = null;
+let bilderCache = null;
+
+const appDokument = () => doc(db, 'settings', 'app');
+const bilderDokument = () => doc(db, 'settings', 'images');
+const istBild = (feld) => BILD_FELDER.includes(feld);
+
+function leseLocalStorage() {
+  try {
+    const gespeichert = localStorage.getItem(CACHE_KEY);
+    const zeitstempel = localStorage.getItem(CACHE_ZEITSTEMPEL_KEY);
+    if (!gespeichert || !zeitstempel) return null;
+    const alter = Date.now() - Number(zeitstempel);
+    if (!Number.isFinite(alter) || alter > CACHE_DAUER_MS) return null;
+    const einstellungen = JSON.parse(gespeichert);
+    return einstellungen && typeof einstellungen === 'object' ? einstellungen : null;
+  } catch {
+    return null;
+  }
+}
+
+function merkeEinstellungen(einstellungen) {
+  appCache = einstellungen;
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(einstellungen));
+    localStorage.setItem(CACHE_ZEITSTEMPEL_KEY, String(Date.now()));
+  } catch {
+    // Ohne localStorage (privater Modus, voller Speicher) bleibt der Cache im Speicher
+  }
+}
+
+const nurBilder = (daten) => Object.fromEntries(BILD_FELDER.map((feld) => [feld, daten?.[feld] || null]));
+
+/**
+ * Alle Felder von settings/app, fehlende mit ihrer Vorgabe. Lässt sich Firestore nicht lesen, kommen
+ * die Vorgaben zurück, ohne dass sie im Cache landen. Bilder liefert getSettingsImages.
+ * @returns {Promise<Object>}
+ */
+export async function getSettings() {
+  if (appCache) return appCache;
+  const ausLocalStorage = leseLocalStorage();
+  if (ausLocalStorage) {
+    appCache = mitVorgaben(ausLocalStorage);
+    return appCache;
+  }
+  try {
+    const snapshot = await getDoc(appDokument());
+    if (!snapshot.exists()) {
+      // Neue Installation: Das Dokument muss es geben, damit saveSettings (updateDoc) darauf schreiben kann
+      await setDoc(appDokument(), Object.fromEntries(Object.entries(APP_VORGABEN).filter(([, vorgabe]) => vorgabe !== null)));
+    }
+    merkeEinstellungen(mitVorgaben(snapshot.exists() ? snapshot.data() : {}));
+    return appCache;
+  } catch (error) {
+    console.error('Error getting settings:', error);
+    return mitVorgaben({});
+  }
+}
+
+/**
+ * Die Bilder der Einstellungen (settings/images), nicht gepflegte als null.
+ * @returns {Promise<{faviconImage: string|null, appLogoImage: string|null, appLogoImageUrl: string|null}>}
+ */
+export async function getSettingsImages() {
+  if (bilderCache) return bilderCache;
+  try {
+    const snapshot = await getDoc(bilderDokument());
+    bilderCache = nurBilder(snapshot.exists() ? snapshot.data() : {});
+    return bilderCache;
+  } catch (error) {
+    console.error('Error getting settings images:', error);
+    return nurBilder({});
+  }
+}
+
+/**
+ * Eine einzelne Einstellung, bei einem Bild aus settings/images.
+ * @param {string} feld - Feld aus APP_VORGABEN oder BILD_FELDER
+ * @returns {Promise<*>}
+ */
+export async function getSetting(feld) {
+  return (istBild(feld) ? await getSettingsImages() : await getSettings())[feld];
+}
+
+/**
+ * Speichert Einstellungen, Bilder in settings/images, alles andere in settings/app, und führt den
+ * Cache nach. Felder mit undefined bleiben unberührt. Wer was ändern darf, steht in firestore.rules;
+ * deshalb nur übergeben, was sich geändert hat.
+ * @param {Object} felder - Feldname → Wert
+ * @returns {Promise<void>}
+ */
+export async function saveSettings(felder) {
+  const app = {};
+  const bilder = {};
+  for (const [feld, wert] of Object.entries(felder)) {
+    if (wert === undefined) continue;
+    if (istBild(feld)) bilder[feld] = wert || null;
+    else if (feld in APP_VORGABEN) app[feld] = wert;
+    else throw new Error(`Unbekannte Einstellung „${feld}“: erst in APP_VORGABEN (settingsDefaults.js) eintragen`);
+  }
+  if (Object.keys(app).length > 0) {
+    await updateDoc(appDokument(), app);
+    updateSettingsCache(app);
+  }
+  if (Object.keys(bilder).length > 0) {
+    await setDoc(bilderDokument(), bilder, { merge: true });
+    if (bilderCache) bilderCache = { ...bilderCache, ...bilder };
+  }
+}
+
+/**
+ * Trägt Felder von settings/app, die gerade gelesen oder geschrieben wurden, in den Cache ein
+ * (Speicher und localStorage), damit der Rest der App sie ohne neuen Lesezugriff sieht, auch nach
+ * einem Neuladen. Ohne geladene Einstellungen geschieht nichts.
+ * @param {Object} felder
+ */
+export function updateSettingsCache(felder) {
+  if (appCache) merkeEinstellungen({ ...appCache, ...felder });
+}
+
+/** Verwirft den Cache; der nächste Lesezugriff geht an Firestore. */
+export function clearSettingsCache() {
+  appCache = null;
+  bilderCache = null;
+  try {
+    localStorage.removeItem(CACHE_KEY);
+    localStorage.removeItem(CACHE_ZEITSTEMPEL_KEY);
+  } catch {
+    // Ohne localStorage gibt es dort nichts zu verwerfen
+  }
+}

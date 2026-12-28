@@ -116,6 +116,43 @@ test('settings/app (Mehrsprachigkeit): listenUebersetzungen pflegen wie die List
   await assertFails(as.user(env, 'editor').doc('settings/app').update({ listenUebersetzungen: uebersetzungen, headerSlogan: 'x' }));
 });
 
+test('settings/app: edit und moderator pflegen alle Listen, moderator dazu die Texte der Inspirationslisten', async () => {
+  const listen = { cuisineTypes: ['Thai'], cuisineGroups: [], mealCategories: ['Dessert'], units: ['g'], portionUnits: [],
+    packageUnits: [{ id: 'dose', singular: 'Dose', plural: 'Dosen' }], drinkUnits: [{ id: 'glas', singular: 'Glas', plural: 'Gläser' }],
+    conversionTable: [] };
+  const inspiration = { inspirationListName: 'Ideen', inspirationListDescription: '', inspirationTargetListName: 'Woche', inspirationTargetListDescription: 'x' };
+  await seed(env, (db) => db.doc('users/moderator').set({ role: 'moderator' }));
+  for (const uid of ['editor', 'moderator']) {
+    await seed(env, (db) => db.doc('settings/app').set({ headerSlogan: 'Alt' }));
+    await assertSucceeds(as.user(env, uid).doc('settings/app').update(listen));
+    for (const fremd of [{ headerSlogan: 'Neu' }, { aiRecipePrompt: 'x' }, { printFormats: [] }, { buttonIconGroups: [] }, { trendingDays: 7 }, { customUnits: [] }]) {
+      await assertFails(as.user(env, uid).doc('settings/app').update(fremd));
+      await assertFails(as.user(env, uid).doc('settings/app').update({ ...fremd, cuisineTypes: ['Italienisch'] }));
+    }
+  }
+  await assertSucceeds(as.user(env, 'moderator').doc('settings/app').update({ ...inspiration, units: ['kg'] }));
+  await assertFails(as.user(env, 'editor').doc('settings/app').update({ inspirationListName: 'Anders' }));
+  await assertFails(as.user(env, 'reader').doc('settings/app').update({ units: ['l'] }));
+  await assertSucceeds(as.user(env, 'admin').doc('settings/app').update({ headerSlogan: 'Neu', units: ['l'] }));
+});
+
+test('settings: andere Dokumente schreibt nur der Admin, anlegen und löschen auch', async () => {
+  await seed(env, async (db) => {
+    await db.doc('users/moderator').set({ role: 'moderator' });
+    await db.doc('settings/app').set({ units: [] });
+    await db.doc('settings/images').set({ appLogoImage: 'alt' });
+    await db.doc('settings/standardIngredientTerms').set({ standardUnits: [] });
+  });
+  for (const uid of ['editor', 'moderator']) {
+    await assertFails(as.user(env, uid).doc('settings/images').set({ appLogoImage: 'neu' }, { merge: true }));
+    await assertFails(as.user(env, uid).doc('settings/standardIngredientTerms').update({ standardUnits: ['EL'] }));
+    await assertFails(as.user(env, uid).doc('settings/neu').set({ units: [] }));
+    await assertFails(as.user(env, uid).doc('settings/app').delete());
+  }
+  await assertSucceeds(as.user(env, 'admin').doc('settings/images').set({ appLogoImage: 'neu' }, { merge: true }));
+  await assertSucceeds(as.user(env, 'admin').doc('settings/neu').set({ units: [] }));
+});
+
 test('aiListenUebersetzungLimits: Zähler nur für Cloud Functions', async () => {
   await assertFails(as.user(env, 'admin').doc('aiListenUebersetzungLimits/admin_2026-11-22').get());
   await assertFails(as.user(env, 'admin').doc('aiListenUebersetzungLimits/admin_2026-11-22').set({ count: 0 }));

@@ -95,7 +95,7 @@ function normalizeIngredientUnits(ingredients) {
 }
 
 // Fallback lists if settings/app has no cuisineTypes/mealCategories yet (kept in
-// sync with DEFAULT_CUISINE_TYPES / DEFAULT_MEAL_CATEGORIES in src/utils/customLists.js).
+// sync with DEFAULT_CUISINE_TYPES / DEFAULT_MEAL_CATEGORIES, checked by src/utils/settingsDefaults.test.js).
 const FALLBACK_CUISINE_TYPES = [
   'Deutsche Küche', 'Französische Küche', 'Italienische Küche', 'Österreichische Küche',
   'Schweizer Küche', 'Türkische Küche', 'Chinesische Küche', 'Indische Küche',

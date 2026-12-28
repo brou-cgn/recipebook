@@ -301,7 +301,7 @@ aktualisieren.
   `einkaufsliste.js`, `kochtagebuch.js` in `src/i18n/texte/`; Status-Texte der Kochsitzung über `t` in
   `src/utils/cookingSessionStatus.js`; Timer-Dauern über `timerDauer` in `src/components/RecipeDetail.js`
 - Slogan in der geltenden Sprache (SL): `src/i18n/slogan.js`, Feld `sloganUebersetzungen` in `settings/app`
-  (`getSloganUebersetzungen` und `saveSloganUebersetzungen` in `customLists.js`), Pflege in `Settings.js` (Allgemein)
+  (`useEinstellungen` lädt und speichert es wie jede Einstellung), Pflege in `einstellungen/AllgemeinTab.js`
 - Header-Gestaltung (H): Slogan über `src/components/HandschriftText.js` mit `src/utils/handschrift.js`, Stil in
   `.header .tagline` (`Header.css`), Schrift aus `@fontsource/reenie-beanie` (Import in `Header.js`)
 - Vorlage: Wichtel-Teilnehmerseite (`src/utils/wichtelTeilnahmeTexte.js`)

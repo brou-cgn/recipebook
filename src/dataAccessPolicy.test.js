@@ -27,7 +27,6 @@ const BASELINE = {
   'contexts/NutritionReferenceContext.js': 1,
   'utils/categoryImages.js': 1,
   'utils/cuisineProposalsFirestore.js': 1,
-  'utils/customLists.js': 2,
   'utils/discoverTopics.js': 1,
   'utils/drinkWeightsFirestore.js': 2,
   'utils/eventsFirestore.js': 8,

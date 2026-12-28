@@ -705,45 +705,31 @@ service cloud.firestore {
       // logo, etc.) needed to render a recipe preview.
       // All other settings documents require authentication.
       allow read: if isAnyUser() || settingId == 'app' || settingId == 'images';
-      allow create: if isAdmin()
-                    || (
-                         isEditOrAdmin()
-                         && settingId == 'standardIngredientTerms'
-                         && request.resource.data.keys()
-                              .hasOnly(['standardUnits', 'standardAdjectives', 'updatedAt', 'updatedBy'])
-                       );
-      allow delete: if isAdmin();
-      // Admins may update any settings document.
-      // edit/moderator users may update only the list fields in settings/app
-      // (cuisineTypes, cuisineGroups, cuisineIcons, mealCategories, units,
-      //  portionUnits, conversionTable, plus the legacy customUnits field, and the list
-      //  translations listenUebersetzungen, Mehrsprachigkeit PR 5, which must be a map) or
-      //  the standard ingredient term fields in settings/standardIngredientTerms
-      //  – all other fields remain admin-only.
-      // Moderators may additionally update Kochatelier name/description fields.
+      allow create, delete: if isAdmin();
+
+      // Listen unter Einstellungen › Listen & Kategorien samt ihren Übersetzungen (LISTEN_FELDER in
+      // src/utils/settingsDefaults.js): edit und moderator. Alle anderen Felder schreibt nur der Admin.
+      function listenFelder() {
+        return ['cuisineTypes', 'cuisineGroups', 'mealCategories', 'units', 'portionUnits', 'packageUnits',
+                'drinkUnits', 'conversionTable', 'listenUebersetzungen'];
+      }
+      // Namen und Beschreibungen der Listen aus „Inspirationssammlung anlegen“: zusätzlich moderator.
+      function inspirationFelder() {
+        return ['inspirationListName', 'inspirationListDescription',
+                'inspirationTargetListName', 'inspirationTargetListDescription'];
+      }
+      function geaenderteFelder() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
       allow update: if isAdmin()
                  || (
-                      isEditOrAdmin()
-                      && settingId == 'app'
-                      && request.resource.data.diff(resource.data).affectedKeys()
-                           .hasOnly(['cuisineTypes', 'cuisineGroups', 'cuisineIcons', 'mealCategories',
-                                     'units', 'portionUnits', 'conversionTable', 'customUnits',
-                                     'listenUebersetzungen'])
-                      && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['listenUebersetzungen'])
+                      settingId == 'app'
+                      && isEditOrAdmin()
+                      && geaenderteFelder().hasOnly(
+                           isModeratorOrAdmin() ? listenFelder().concat(inspirationFelder()) : listenFelder())
+                      && (!geaenderteFelder().hasAny(['listenUebersetzungen'])
                           || request.resource.data.listenUebersetzungen is map)
-                    )
-                 || (
-                     isEditOrAdmin()
-                     && settingId == 'standardIngredientTerms'
-                     && request.resource.data.diff(resource.data).affectedKeys()
-                          .hasOnly(['standardUnits', 'standardAdjectives', 'updatedAt', 'updatedBy'])
-                    )
-                 || (
-                     isModeratorOrAdmin()
-                     && settingId == 'app'
-                     && request.resource.data.diff(resource.data).affectedKeys()
-                          .hasOnly(['inspirationListName', 'inspirationListDescription',
-                                    'inspirationTargetListName', 'inspirationTargetListDescription'])
                     );
     }
 

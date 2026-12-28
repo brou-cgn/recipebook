@@ -79,6 +79,10 @@ jest.mock('../utils/recipeFirestore', () => ({
   enableRecipeSharing: jest.fn(() => Promise.resolve()),
 }));
 
+jest.mock('../utils/settingsFirestore', () => ({
+  saveSettings: jest.fn(() => Promise.resolve()),
+}));
+
 jest.mock('../utils/customLists', () => ({
   getButtonIcons: jest.fn(() => Promise.resolve({})),
   DEFAULT_BUTTON_ICONS: { closeButtonDefaultImg: '✕', saveRecipe: '💾' },
@@ -95,7 +99,6 @@ jest.mock('../utils/customLists', () => ({
       inspirationTargetListDescription: 'Klassische Liste',
     })
   ),
-  saveInspirationListSettings: jest.fn(() => Promise.resolve()),
   DEFAULT_INSPIRATION_LIST_NAME: 'Inspirationen',
   DEFAULT_INSPIRATION_LIST_DESCRIPTION: '',
   DEFAULT_INSPIRATION_TARGET_LIST_NAME: 'Für jeden Tag',
@@ -114,11 +117,9 @@ jest.mock('../utils/customLists', () => ({
     Promise.resolve({ cuisineTypes: ['Spanisch', 'Italienisch'], cuisineGroups: [] })
   ),
   saveCustomLists: jest.fn(() => Promise.resolve()),
-  clearSettingsCache: jest.fn(),
   getStandardIngredientTerms: jest.fn(() =>
     Promise.resolve({ standardUnits: ['Tasse'], standardAdjectives: ['frisch'] })
   ),
-  saveStandardIngredientTerms: jest.fn(() => Promise.resolve()),
   getCommonAdjectives: jest.fn(() =>
     Promise.resolve({ temperature: [], state: [], sizing: [], protected: [] })
   ),
@@ -203,7 +204,7 @@ describe('AppCallsPage – Kulinariktypen release with rename', () => {
 
   test('releasing an unedited proposal adds it to cuisineTypes without modifying other types', async () => {
     const { getCuisineProposals, releaseCuisineProposal } = require('../utils/cuisineProposalsFirestore');
-    const { saveCustomLists, clearSettingsCache } = require('../utils/customLists');
+    const { saveCustomLists } = require('../utils/customLists');
     getCuisineProposals.mockResolvedValueOnce([
       { id: 'p1', name: 'Spanisch', originalName: 'Spanisch', groupName: null, released: false, source: 'recipe_form' },
     ]);
@@ -230,7 +231,6 @@ describe('AppCallsPage – Kulinariktypen release with rename', () => {
     await waitFor(() => expect(saveCustomLists).toHaveBeenCalledWith(
       expect.objectContaining({ cuisineTypes: expect.arrayContaining(['Spanisch', 'Italienisch']) })
     ));
-    expect(clearSettingsCache).toHaveBeenCalledTimes(1);
   });
 
   test('releasing a renamed proposal replaces the original name in cuisineTypes', async () => {
@@ -591,7 +591,7 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
   });
 
   test('adding a new cuisineType saves it', async () => {
-    const { saveCustomLists, clearSettingsCache } = require('../utils/customLists');
+    const { saveCustomLists } = require('../utils/customLists');
 
     render(
       <AppCallsPage
@@ -613,11 +613,10 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
         cuisineTypes: expect.arrayContaining(['Spanisch', 'Italienisch', 'Mexikanisch']),
       })
     ));
-    expect(clearSettingsCache).toHaveBeenCalledTimes(1);
   });
 
   test('removing a cuisineType saves the updated list', async () => {
-    const { saveCustomLists, clearSettingsCache } = require('../utils/customLists');
+    const { saveCustomLists } = require('../utils/customLists');
 
     render(
       <AppCallsPage
@@ -637,7 +636,6 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
     const savedArg = saveCustomLists.mock.calls[0][0];
     expect(savedArg.cuisineTypes).not.toContain('Spanisch');
     expect(savedArg.cuisineTypes).toContain('Italienisch');
-    expect(clearSettingsCache).toHaveBeenCalledTimes(1);
   });
 
   test('Rückgängig puts a removed cuisineType back at its old position and saves again', async () => {
@@ -668,7 +666,7 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
   });
 
   test('adding a new cuisineGroup saves it', async () => {
-    const { saveCustomLists, clearSettingsCache } = require('../utils/customLists');
+    const { saveCustomLists } = require('../utils/customLists');
 
     render(
       <AppCallsPage
@@ -694,7 +692,6 @@ describe('AppCallsPage – Kulinariktypen & Gruppen management', () => {
         ]),
       })
     ));
-    expect(clearSettingsCache).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -1472,7 +1469,6 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
     const {
       getCustomLists,
       getStandardIngredientTerms,
-      saveStandardIngredientTerms,
       getCommonAdjectives,
       saveCommonAdjectives,
       getButtonIcons,
@@ -1487,7 +1483,6 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
       standardUnits: ['Tasse'],
       standardAdjectives: ['frisch'],
     });
-    saveStandardIngredientTerms.mockResolvedValue();
     getCommonAdjectives.mockResolvedValue({
       temperature: ['warm'],
       state: ['frisch'],
@@ -1809,7 +1804,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
   });
 
   test('saves kochateliereinstellungen values', async () => {
-    const { saveInspirationListSettings } = require('../utils/customLists');
+    const { saveSettings } = require('../utils/settingsFirestore');
 
     render(
       <AppCallsPage
@@ -1829,7 +1824,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Kochateliereinstellungen speichern' }));
 
-    await waitFor(() => expect(saveInspirationListSettings).toHaveBeenCalledWith({
+    await waitFor(() => expect(saveSettings).toHaveBeenCalledWith({
       inspirationListName: 'Neue Inspirationen',
       inspirationListDescription: 'Mehrzeilige Interaktivbeschreibung',
       inspirationTargetListName: 'Wochenplanung',
@@ -1838,7 +1833,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
   });
 
   test('persists kochateliereinstellungen on blur for all fields', async () => {
-    const { saveInspirationListSettings } = require('../utils/customLists');
+    const { saveSettings } = require('../utils/settingsFirestore');
 
     render(
       <AppCallsPage
@@ -1899,12 +1894,12 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
       fireEvent.change(field, { target: { value: nextValue } });
       fireEvent.blur(field);
 
-      await waitFor(() => expect(saveInspirationListSettings).toHaveBeenLastCalledWith(expectedPayload));
+      await waitFor(() => expect(saveSettings).toHaveBeenLastCalledWith(expectedPayload));
     }
   });
 
   test('moderator can save kochateliereinstellungen values', async () => {
-    const { saveInspirationListSettings } = require('../utils/customLists');
+    const { saveSettings } = require('../utils/settingsFirestore');
 
     render(
       <AppCallsPage
@@ -1921,7 +1916,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
     fireEvent.change(screen.getByDisplayValue('Interaktive Beschreibung'), { target: { value: 'Beschreibung durch Moderator' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kochateliereinstellungen speichern' }));
 
-    await waitFor(() => expect(saveInspirationListSettings).toHaveBeenCalledWith({
+    await waitFor(() => expect(saveSettings).toHaveBeenCalledWith({
       inspirationListName: 'Moderierte Inspirationen',
       inspirationListDescription: 'Beschreibung durch Moderator',
       inspirationTargetListName: 'Für jeden Tag',
@@ -1930,7 +1925,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
   });
 
   test('non admin/moderator cannot edit kochateliereinstellungen', async () => {
-    const { saveInspirationListSettings } = require('../utils/customLists');
+    const { saveSettings } = require('../utils/settingsFirestore');
     const editUser = {
       id: 'edit-1',
       vorname: 'Edit',
@@ -1957,7 +1952,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
     expect(screen.getByDisplayValue('Interaktive Beschreibung')).toBeDisabled();
 
     fireEvent.click(saveButton);
-    await waitFor(() => expect(saveInspirationListSettings).not.toHaveBeenCalled());
+    await waitFor(() => expect(saveSettings).not.toHaveBeenCalled());
   });
 });
 
@@ -2573,7 +2568,7 @@ describe('AppCallsPage – Fehlende Zutaten-IDs tab', () => {
   });
 
   test('click on ingredient word allows assigning ignored term segment on missing ingredientID page', async () => {
-    const { saveIgnoredTerms, saveStandardIngredientTerms } = require('../utils/customLists');
+    const { saveIgnoredTerms } = require('../utils/customLists');
     mockNutritionReferenceState = {
       rows: [
         { ingredientID: 'tomate', displayName: 'Tomate', synonyms: ['Tomate'] },
@@ -2607,7 +2602,6 @@ describe('AppCallsPage – Fehlende Zutaten-IDs tab', () => {
     const [savedTerms, savedUserId] = saveIgnoredTerms.mock.calls.at(-1);
     expect(savedTerms).toContain('frische');
     expect(savedUserId).toBe(adminUser.id);
-    expect(saveStandardIngredientTerms).not.toHaveBeenCalled();
   });
 
   test('context dialog shows ignored terms option and hides standard terms options', async () => {

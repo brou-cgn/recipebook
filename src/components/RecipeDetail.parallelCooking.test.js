@@ -49,7 +49,6 @@ jest.mock('../utils/customLists', () => ({
   getButtonIcons: () => Promise.resolve(mockButtonIcons),
   getTimelineBubbleIcon: () => Promise.resolve(null),
   getTimelineCookEventBubbleIcon: () => Promise.resolve(null),
-  getTimelineCookEventDefaultImage: () => Promise.resolve(null),
   DEFAULT_BUTTON_ICONS: {
     ratingHeartEmpty: '♡',
     ratingHeartEmptyModal: '♡',

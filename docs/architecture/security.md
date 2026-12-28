@@ -34,7 +34,7 @@ Quelle ist immer `firestore.rules` bzw. `storage.rules`; diese Tabelle gibt den 
 | `seasonMatrix`, `drinkWeights`, `drinkWeightsChildren` | `isAnyUser()` | `moderator`, `admin` |
 | `discoverTopics` | Admin (Tech-Check S35: Der Nachtlauf merkt sich darin, wer welches Rezept wann gekocht oder angelegt hat; Titel und Bild für die Kachel stehen an der Liste) | Admin |
 | `faqs`, `categoryImages`, `rolePermissions`, `appSettings` | `isAnyUser()` | Admin |
-| `settings` | `isAnyUser()`; `settings/app` und `settings/images` auch öffentlich | Admin; `edit`+ nur bestimmte Listenfelder einschließlich der Übersetzungen `listenUebersetzungen` (Map), `moderator` zusätzlich Kochatelier-Texte |
+| `settings` | `isAnyUser()`; `settings/app` und `settings/images` auch öffentlich | Admin; `edit`+ in `settings/app` nur die Listen aus „Listen & Kategorien“ einschließlich der Übersetzungen `listenUebersetzungen` (Map), `moderator` zusätzlich die Texte der Inspirationslisten |
 | `settings/app/aiPromptHistory` | Admin | Anlegen und Löschen: Admin; Ändern: niemand (Einträge unveränderlich). Die Migration in `functions/shared/gemini.js` schreibt per Admin SDK |
 | `nutritionReferences`, `commonTerms`, `buttonIcons`, `customLists`, `appConfig/nutritionReferences` | öffentlich (Freigabelink-Betrachter brauchen sie) | `moderator`/`admin` (Icons, Listen: Admin; `appConfig`: nur Cloud Function) |
 | `users/{uid}` | Eigentümer, Admin | Eigentümer ändert alles außer `role`, `sprache` nur auf `de`, `en` oder `fr` (Mehrsprachigkeit); Anlegen nur mit `role == 'read'`, nicht anonym; Löschen Admin |

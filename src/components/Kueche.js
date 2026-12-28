@@ -10,7 +10,6 @@ import {
   getTimelineBubbleIcon,
   getTimelineMenuBubbleIcon,
   getTimelineCookEventBubbleIcon,
-  getTimelineCookEventDefaultImage,
   getButtonIcons,
   DEFAULT_BUTTON_ICONS,
   getEffectiveIcon,
@@ -215,7 +214,6 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
   const [timelineMenuBubbleIcon, setTimelineMenuBubbleIcon] = useState(null);
   const [timelineCookEventBubbleIcon, setTimelineCookEventBubbleIcon] = useState(null);
   const [categoryImages, setCategoryImages] = useState([]);
-  const [timelineCookEventDefaultImage, setTimelineCookEventDefaultImage] = useState(null);
   const [showPersonalData, setShowPersonalData] = useState(false);
   const [showNetwork, setShowNetwork] = useState(false);
   const [showWeinbegleitung, setShowWeinbegleitung] = useState(false);
@@ -287,13 +285,11 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
       getTimelineMenuBubbleIcon(),
       getCategoryImages(),
       getTimelineCookEventBubbleIcon(),
-      getTimelineCookEventDefaultImage(),
-    ]).then(([icon, menuIcon, catImages, cookEventIcon, cookEventImg]) => {
+    ]).then(([icon, menuIcon, catImages, cookEventIcon]) => {
       setTimelineBubbleIcon(icon);
       setTimelineMenuBubbleIcon(menuIcon);
       setCategoryImages(catImages);
       setTimelineCookEventBubbleIcon(cookEventIcon);
-      setTimelineCookEventDefaultImage(cookEventImg);
     }).catch(() => {});
   }, []);
 
@@ -533,7 +529,6 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
                   timelineCookEventBubbleIcon={timelineCookEventBubbleIcon}
                   categoryImages={categoryImages}
                   defaultImage={getEffectiveIcon(buttonIcons, 'timelineMenuDefaultImg', isDarkMode) || null}
-                  timelineCookEventDefaultImage={timelineCookEventDefaultImage}
                 />
               </div>
             )}

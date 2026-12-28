@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import StarIcon from './icons/StarIcon';
+import React, { useState, useEffect } from 'react';
 import { defaultIcon } from '../utils/defaultButtonIcons';
 import PencilIcon from './icons/PencilIcon';
 import ArrowVerticalIcon from './icons/ArrowVerticalIcon';
@@ -7,8 +6,10 @@ import RowIconButton from './RowIconButton';
 import TrashIcon from './icons/TrashIcon';
 import './Settings.css';
 import useInlineRename from '../hooks/useInlineRename';
+import useEinstellungen from '../hooks/useEinstellungen';
 import { addCuisineType, removeCuisineType, renameCuisineType, addCuisineGroup, removeCuisineGroup, addChildToGroup, removeChildFromGroup } from '../utils/cuisineListOps';
-import { getCustomLists, saveCustomLists, clearSettingsCache, resetCustomLists, renameCuisineTypeIcon, deleteCuisineTypeIcon, getHeaderSlogan, saveHeaderSlogan, getSloganUebersetzungen, saveSloganUebersetzungen, DEFAULT_SLOGAN, getFaviconImage, saveFaviconImage, getFaviconText, saveFaviconText, getAppLogoImage, saveAppLogoImage, getAppLogoImageUrl, saveAppLogoImageUrl, getButtonIcons, saveButtonIcon, DEFAULT_BUTTON_ICONS, getTimelineCookEventDefaultImage, saveTimelineCookEventDefaultImage, getAIRecipePrompt, saveAIRecipePrompt, resetAIRecipePrompt, getAIRecipePromptHistory, DEFAULT_AI_RECIPE_PROMPT, getTileSizePreference, saveTileSizePreference, applyTileSizePreference, TILE_SIZE_SMALL, TILE_SIZE_MEDIUM, TILE_SIZE_LARGE, getDarkModeMode, saveDarkModePreference, applyDarkModePreference, getSortSettings, saveSortSettings, DEFAULT_TRENDING_DAYS, DEFAULT_TRENDING_MIN_VIEWS, DEFAULT_NEW_RECIPE_DAYS, DEFAULT_RATING_MIN_VOTES, getStatusValiditySettings, saveStatusValiditySettings, getGroupStatusThresholds, saveGroupStatusThresholds, DEFAULT_GROUP_THRESHOLD_KANDIDAT_MIN_KANDIDAT, DEFAULT_GROUP_THRESHOLD_KANDIDAT_MAX_ARCHIV, DEFAULT_GROUP_THRESHOLD_ARCHIV_MIN_ARCHIV, DEFAULT_GROUP_THRESHOLD_ARCHIV_MAX_KANDIDAT, getMaxKandidatenSchwelle, saveMaxKandidatenSchwelle, getStartseitenKandidatenLeertext, saveStartseitenKandidatenLeertext, DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT, getAlltagsklassikerLeertext, saveAlltagsklassikerLeertext, DEFAULT_ALLTAGSKLASSIKER_LEERTEXT, getInspirationListSettings, saveInspirationListSettings, DEFAULT_INSPIRATION_LIST_NAME, DEFAULT_INSPIRATION_LIST_DESCRIPTION, DEFAULT_INSPIRATION_TARGET_LIST_NAME, DEFAULT_INSPIRATION_TARGET_LIST_DESCRIPTION } from '../utils/customLists';
+import { renameCuisineTypeIcon, deleteCuisineTypeIcon } from '../utils/buttonIconsFirestore';
+import { DEFAULT_AI_RECIPE_PROMPT, getAIRecipePrompt, getAIRecipePromptHistory, resetAIRecipePrompt, saveAIRecipePrompt } from '../utils/aiRecipePromptFirestore';
 import { getOnboardingTestmodeActive, saveOnboardingTestmodeActive } from '../utils/onboardingSettings';
 import { renameMealCategoryInImages, removeMealCategoryFromImages } from '../utils/categoryImages';
 import PrintFormatsSettings from './print/PrintFormatsSettings';
@@ -17,21 +18,19 @@ import { isCurrentUserAdmin, ROLES, getRolePermissions, canManageSeasonMatrix, c
 import UserManagement from './UserManagement';
 import { fileToBase64, compressImage } from '../utils/imageUtils';
 import { applyFaviconSettings } from '../utils/faviconUtils';
-import { uploadAppLogoToStorage, deleteAppLogoFromStorage } from '../utils/storageUtils';
 import { addFaq, updateFaq, deleteFaq, subscribeToFaqs, importFaqsFromMarkdown } from '../utils/faqFirestore';
 import SeasonMatrixTab from './SeasonMatrixTab';
 import NutritionReferenceTab from './NutritionReferenceTab';
 import DrinkWeightsTab from './DrinkWeightsTab';
 import ButtonIconsAdminTab from './ButtonIconsAdminTab';
 import DiscoverTopicsTab from './DiscoverTopicsTab';
-import { downloadRecipesKeywordCsv } from '../utils/recipeKeywordsCsv';
+import AllgemeinTab from './einstellungen/AllgemeinTab';
+import KochatelierTab from './einstellungen/KochatelierTab';
 import DeleteRowButton from './DeleteRowButton';
 import LoeschZeile, { LOESCH_KNOPF } from './LoeschZeile';
 import Button from './Button';
 import UebersetzungBackfill from './UebersetzungBackfill';
 import ListenUebersetzungen from './ListenUebersetzungen';
-import { sloganUebersetzungenZumSpeichern } from '../i18n/slogan';
-import kopfzeileTexte from '../i18n/texte/kopfzeile';
 import { trageInhaltUebersetzungenNach, trageTextUebersetzungenNach, trageTitelUebersetzungenNach } from '../utils/uebersetzungCallables';
 import { trageAblaufprofileNach } from '../utils/ablaufprofil/callables';
 import UndoSnackbar from './UndoSnackbar';
@@ -247,8 +246,6 @@ function NewUnitRow({ type, singular, plural, onTypeChange, onSingularChange, on
   );
 }
 
-const STATUS_VALIDITY_HINT = 'Nach X Tagen erscheint das Rezept wieder im Stack. Leer = kein Ablaufdatum.';
-
 /**
  * Renders text with **bold** markdown syntax as <strong> elements.
  */
@@ -267,21 +264,11 @@ function renderBoldText(text) {
 const faqDisplayName = (faq) => (faq.title || 'Kochschule-Eintrag').replace(/\*\*/g, '');
 
 function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdateRecipe }) {
-  const [lists, setLists] = useState({
-    cuisineTypes: [],
-    cuisineGroups: [],
-    cuisineIcons: {},
-    mealCategories: [],
-    units: [],
-    portionUnits: [],
-    packageUnits: [],
-    drinkUnits: [],
-    conversionTable: [],
-    customUnits: []
-  });
+  const isAdmin = isCurrentUserAdmin();
+  const isModerator = currentUser?.role === ROLES.MODERATOR;
+  const { werte, setWerte, setze, speichere, setzeListenZurueck } = useEinstellungen(isAdmin);
   const [newCuisine, setNewCuisine] = useState('');
   const [newCategory, setNewCategory] = useState('');
-  const [newCustomUnit, setNewCustomUnit] = useState('');
   const [newUnitRowType, setNewUnitRowType] = useState('unit');
   const [newUnitRowSingular, setNewUnitRowSingular] = useState('');
   const [newUnitRowPlural, setNewUnitRowPlural] = useState('');
@@ -293,16 +280,8 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   const [newConversionUnit, setNewConversionUnit] = useState('');
   const [newConversionGrams, setNewConversionGrams] = useState('');
   const [newConversionMl, setNewConversionMl] = useState('');
-  const [headerSlogan, setHeaderSlogan] = useState('');
-  // Übersetzungen des Slogans (Mehrsprachigkeit, src/i18n/slogan.js). sloganQuelle ist der deutsche
-  // Slogan, zu dem sie gehören; wer eine Übersetzung bearbeitet, übersetzt den aktuellen Slogan.
-  const [sloganEn, setSloganEn] = useState('');
-  const [sloganFr, setSloganFr] = useState('');
-  const [sloganQuelle, setSloganQuelle] = useState('');
   const [activeTab, setActiveTab] = useState(currentUser?.role === ROLES.MODERATOR ? 'lists' : 'general'); // 'general', 'lists', 'druck', or 'users'
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const isAdmin = isCurrentUserAdmin();
-  const isModerator = currentUser?.role === ROLES.MODERATOR;
 
   // New cuisine group state (for adding a new parent group)
   const [newGroupName, setNewGroupName] = useState('');
@@ -314,20 +293,6 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   const [pendingCuisineDeletes, setPendingCuisineDeletes] = useState([]);
   const [pendingCategoryDeletes, setPendingCategoryDeletes] = useState([]);
   
-  // Favicon state
-  const [faviconImage, setFaviconImage] = useState(null);
-  const [faviconText, setFaviconText] = useState('');
-  const [uploadingFavicon, setUploadingFavicon] = useState(false);
-
-  // App logo state
-  const [appLogoImage, setAppLogoImage] = useState(null);
-  const [appLogoImageUrl, setAppLogoImageUrl] = useState(null);
-  const [uploadingAppLogo, setUploadingAppLogo] = useState(false);
-
-  // Timeline cook event default image state
-  const [timelineCookEventDefaultImage, setTimelineCookEventDefaultImage] = useState(null);
-  const [uploadingTimelineCookEventDefaultImage, setUploadingTimelineCookEventDefaultImage] = useState(false);
-
   // AI recipe prompt state
   const [aiPrompt, setAiPrompt] = useState(DEFAULT_AI_RECIPE_PROMPT);
   const [aiPromptHistory, setAiPromptHistory] = useState([]);
@@ -341,127 +306,30 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   const [importingFaq, setImportingFaq] = useState(false);
   const [faqSelectedIds, setFaqSelectedIds] = useState([]);
 
-  // Tile size state
-  const [tileSize, setTileSize] = useState(getTileSizePreference);
-
-  // Dark mode state ('light' | 'dark' | 'auto')
-  const [darkMode, setDarkMode] = useState(getDarkModeMode);
-
-  // Sort/filter settings state
-  const [trendingDays, setTrendingDays] = useState(DEFAULT_TRENDING_DAYS);
-  const [trendingMinViews, setTrendingMinViews] = useState(DEFAULT_TRENDING_MIN_VIEWS);
-  const [newRecipeDays, setNewRecipeDays] = useState(DEFAULT_NEW_RECIPE_DAYS);
-  const [ratingMinVotes, setRatingMinVotes] = useState(DEFAULT_RATING_MIN_VOTES);
-
-  // Status validity settings for Tagesmenü swipe flags ('' = permanent, positive integer string = days)
-  const [statusValidityDaysKandidat, setStatusValidityDaysKandidat] = useState('');
-  const [statusValidityDaysGeparkt, setStatusValidityDaysGeparkt] = useState('');
-  const [statusValidityDaysArchiv, setStatusValidityDaysArchiv] = useState('');
-
-  // Group status thresholds for shared status determination in interactive lists (0–100)
-  const [groupThresholdKandidatMinKandidat, setGroupThresholdKandidatMinKandidat] = useState(DEFAULT_GROUP_THRESHOLD_KANDIDAT_MIN_KANDIDAT);
-  const [groupThresholdKandidatMaxArchiv, setGroupThresholdKandidatMaxArchiv] = useState(DEFAULT_GROUP_THRESHOLD_KANDIDAT_MAX_ARCHIV);
-  const [groupThresholdArchivMinArchiv, setGroupThresholdArchivMinArchiv] = useState(DEFAULT_GROUP_THRESHOLD_ARCHIV_MIN_ARCHIV);
-  const [groupThresholdArchivMaxKandidat, setGroupThresholdArchivMaxKandidat] = useState(DEFAULT_GROUP_THRESHOLD_ARCHIV_MAX_KANDIDAT);
-
-  // Maximum candidate score threshold for ending the swipe stack early ('' = disabled)
-  const [maxKandidatenSchwelle, setMaxKandidatenSchwelle] = useState('');
-
-  // Configurable empty-state text for the Gemeinsame Kandidaten carousel on the Startseite
-  const [startseitenKandidatenLeertext, setStartseitenKandidatenLeertext] = useState(DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT);
-
-  // Configurable empty-state text for the Alltagsklassiker carousel on the Startseite
-  const [alltagsklassikerLeertext, setAlltagsklassikerLeertext] = useState(DEFAULT_ALLTAGSKLASSIKER_LEERTEXT);
-
-  // Configurable names and descriptions for the lists created by "Inspirationssammlung anlegen"
-  const [inspirationListName, setInspirationListName] = useState(DEFAULT_INSPIRATION_LIST_NAME);
-  const [inspirationListDescription, setInspirationListDescription] = useState(DEFAULT_INSPIRATION_LIST_DESCRIPTION);
-  const [inspirationTargetListName, setInspirationTargetListName] = useState(DEFAULT_INSPIRATION_TARGET_LIST_NAME);
-  const [inspirationTargetListDescription, setInspirationTargetListDescription] = useState(DEFAULT_INSPIRATION_TARGET_LIST_DESCRIPTION);
-  const inspirationListDescriptionRef = useRef(null);
-  const inspirationTargetListDescriptionRef = useRef(null);
-
   // Role permissions state (for abortCalc and editLists permission checks)
   const [rolePermissions, setRolePermissions] = useState(null);
   const [onboardingTestmodeActive, setOnboardingTestmodeActive] = useState(false);
+  const [onboardingTestmodeGespeichert, setOnboardingTestmodeGespeichert] = useState(false);
 
   // Whether the current user can rename cuisine types and meal categories
   const canEditLists = isAdmin || rolePermissions?.[currentUser?.role]?.editLists === true;
   const canAccessSeasonMatrix = canManageSeasonMatrix(currentUser);
   const canAccessDrinkWeights = canManageDrinkWeights(currentUser);
 
-  const resizeInspirationTextarea = useCallback((textarea) => {
-    if (!textarea) return;
-    textarea.style.height = 'auto';
-    textarea.style.height = `${textarea.scrollHeight}px`;
-  }, []);
-
-  // Cleanup timeout on unmount
   useEffect(() => {
-    const loadSettings = async () => {
-      const lists = await getCustomLists();
-      const slogan = await getHeaderSlogan();
-      const sloganUebersetzungen = await getSloganUebersetzungen();
-      const faviconImg = await getFaviconImage();
-      const faviconTxt = await getFaviconText();
-      const appLogoImg = await getAppLogoImage();
-      const appLogoUrl = await getAppLogoImageUrl();
-      const timelineCookEventImg = await getTimelineCookEventDefaultImage();
-      const aiRecipePrompt = await getAIRecipePrompt();
-      const aiRecipePromptHistory = await getAIRecipePromptHistory();
-      const sortSettings = await getSortSettings();
-      const statusValidity = await getStatusValiditySettings();
-      const groupThresholds = await getGroupStatusThresholds();
-      const maxSchwelle = await getMaxKandidatenSchwelle();
-      const kandidatenLeertext = await getStartseitenKandidatenLeertext();
-      const alltagsklassikerLeertextValue = await getAlltagsklassikerLeertext();
-      const inspirationSettings = await getInspirationListSettings();
-      const onboardingTestmode = await getOnboardingTestmodeActive();
-      
-      setLists(lists);
-      setHeaderSlogan(slogan);
-      setSloganEn(sloganUebersetzungen?.en || '');
-      setSloganFr(sloganUebersetzungen?.fr || '');
-      setSloganQuelle(sloganUebersetzungen?.quelle || '');
-      setFaviconImage(faviconImg);
-      setFaviconText(faviconTxt);
-      setAppLogoImage(appLogoImg);
-      setAppLogoImageUrl(appLogoUrl);
-      setTimelineCookEventDefaultImage(timelineCookEventImg);
-      setAiPrompt(aiRecipePrompt);
-      setAiPromptHistory(aiRecipePromptHistory);
-      setTrendingDays(sortSettings.trendingDays);
-      setTrendingMinViews(sortSettings.trendingMinViews);
-      setNewRecipeDays(sortSettings.newRecipeDays);
-      setRatingMinVotes(sortSettings.ratingMinVotes);
-      setStatusValidityDaysKandidat(statusValidity.statusValidityDaysKandidat != null ? String(statusValidity.statusValidityDaysKandidat) : '');
-      setStatusValidityDaysGeparkt(statusValidity.statusValidityDaysGeparkt != null ? String(statusValidity.statusValidityDaysGeparkt) : '');
-      setStatusValidityDaysArchiv(statusValidity.statusValidityDaysArchiv != null ? String(statusValidity.statusValidityDaysArchiv) : '');
-      setGroupThresholdKandidatMinKandidat(groupThresholds.groupThresholdKandidatMinKandidat);
-      setGroupThresholdKandidatMaxArchiv(groupThresholds.groupThresholdKandidatMaxArchiv);
-      setGroupThresholdArchivMinArchiv(groupThresholds.groupThresholdArchivMinArchiv);
-      setGroupThresholdArchivMaxKandidat(groupThresholds.groupThresholdArchivMaxKandidat);
-      setMaxKandidatenSchwelle(maxSchwelle != null ? String(maxSchwelle) : '');
-      setStartseitenKandidatenLeertext(kandidatenLeertext);
-      setAlltagsklassikerLeertext(alltagsklassikerLeertextValue);
-      setInspirationListName(inspirationSettings.inspirationListName);
-      setInspirationListDescription(inspirationSettings.inspirationListDescription);
-      setInspirationTargetListName(inspirationSettings.inspirationTargetListName);
-      setInspirationTargetListDescription(inspirationSettings.inspirationTargetListDescription);
-      setOnboardingTestmodeActive(onboardingTestmode);
-    };
-    loadSettings();
-  }, []);
+    getOnboardingTestmodeActive().then((aktiv) => {
+      setOnboardingTestmodeActive(aktiv);
+      setOnboardingTestmodeGespeichert(aktiv);
+    });
+    if (!isAdmin) return; // Anweisung und Verlauf liest nur der Reiter „KI-Einstellungen“
+    getAIRecipePrompt().then(setAiPrompt);
+    getAIRecipePromptHistory().then(setAiPromptHistory);
+  }, [isAdmin]);
 
   // Load role permissions for abortCalc check
   useEffect(() => {
     getRolePermissions().then(setRolePermissions);
   }, []);
-
-  useEffect(() => {
-    resizeInspirationTextarea(inspirationListDescriptionRef.current);
-    resizeInspirationTextarea(inspirationTargetListDescriptionRef.current);
-  }, [inspirationListDescription, inspirationTargetListDescription, resizeInspirationTextarea]);
 
   // Subscribe to FAQs for real-time updates
   useEffect(() => {
@@ -660,76 +528,14 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
     clearDeletes([]);
   };
 
-  const sloganJetzt = (headerSlogan || '').trim();
-  const sloganUebersetzungVeraltet = Boolean(
-    (sloganEn.trim() || sloganFr.trim()) && sloganQuelle.trim() && sloganQuelle.trim() !== sloganJetzt
-  );
-  const istStandardSlogan = sloganJetzt === DEFAULT_SLOGAN;
-  const aendereSloganUebersetzung = (setzen) => (event) => {
-    setzen(event.target.value);
-    setSloganQuelle(headerSlogan);
-  };
-
   const handleSave = async () => {
     try {
-      await saveCustomLists(lists);
-      saveHeaderSlogan(headerSlogan);
-      // Veraltete Übersetzungen behalten ihre alte Quelle und erscheinen erst nach Anpassen oder Bestätigen
-      await saveSloganUebersetzungen(sloganUebersetzungenZumSpeichern({
-        quelle: sloganUebersetzungVeraltet ? sloganQuelle : headerSlogan,
-        en: sloganEn,
-        fr: sloganFr,
-      }));
-      saveFaviconImage(faviconImage);
-      saveFaviconText(faviconText);
-      await saveAppLogoImage(appLogoImage);
-
-      // Upload app logo to Firebase Storage so social-media crawlers can access it
-      // via a public HTTPS URL, then persist that URL in Firestore.
-      if (appLogoImage && appLogoImage.startsWith('data:')) {
-        try {
-          const url = await uploadAppLogoToStorage(appLogoImage);
-          setAppLogoImageUrl(url);
-          await saveAppLogoImageUrl(url);
-        } catch (storageErr) {
-          console.warn('Could not upload app logo to Storage:', storageErr);
-          // Don't abort the overall save – the base64 is still saved to Firestore.
-          // Clear the URL to avoid stale references from a previous successful upload.
-          setAppLogoImageUrl(null);
-          await saveAppLogoImageUrl(null).catch(e => console.warn('Could not clear app logo URL from Firestore. Manual cleanup may be required:', e));
-        }
-      } else if (!appLogoImage && appLogoImageUrl) {
-        // Logo was removed – clean up Storage and clear the URL.
-        try {
-          await deleteAppLogoFromStorage();
-          setAppLogoImageUrl(null);
-          await saveAppLogoImageUrl(null);
-        } catch (storageErr) {
-          console.warn('Could not delete app logo from Storage:', storageErr);
-        }
+      const geaendert = await speichere();
+      if (geaendert.conversionTable) invalidateUnitsCache();
+      if (onboardingTestmodeActive !== onboardingTestmodeGespeichert) {
+        await saveOnboardingTestmodeActive(onboardingTestmodeActive);
+        setOnboardingTestmodeGespeichert(onboardingTestmodeActive);
       }
-
-      // Button icons are now saved incrementally (auto-save after each change)
-      saveTimelineCookEventDefaultImage(timelineCookEventDefaultImage);
-      saveTileSizePreference(tileSize);
-      saveDarkModePreference(darkMode);
-      await saveSortSettings({ trendingDays, trendingMinViews, newRecipeDays, ratingMinVotes });
-      await saveStatusValiditySettings({
-        statusValidityDaysKandidat: statusValidityDaysKandidat !== '' ? parseInt(statusValidityDaysKandidat, 10) : null,
-        statusValidityDaysGeparkt: statusValidityDaysGeparkt !== '' ? parseInt(statusValidityDaysGeparkt, 10) : null,
-        statusValidityDaysArchiv: statusValidityDaysArchiv !== '' ? parseInt(statusValidityDaysArchiv, 10) : null,
-      });
-      await saveGroupStatusThresholds({
-        groupThresholdKandidatMinKandidat,
-        groupThresholdKandidatMaxArchiv,
-        groupThresholdArchivMinArchiv,
-        groupThresholdArchivMaxKandidat,
-      });
-      await saveMaxKandidatenSchwelle(maxKandidatenSchwelle !== '' ? parseFloat(maxKandidatenSchwelle) : null);
-      await saveStartseitenKandidatenLeertext(startseitenKandidatenLeertext);
-      await saveAlltagsklassikerLeertext(alltagsklassikerLeertext);
-      await saveInspirationListSettings({ inspirationListName, inspirationListDescription, inspirationTargetListName, inspirationTargetListDescription });
-      await saveOnboardingTestmodeActive(onboardingTestmodeActive);
 
       // Carry cuisine type icons (managed in "Bilder & Icons") over renames, and
       // remove them for deleted cuisine types - mirrors the recipe propagation
@@ -758,17 +564,6 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
       // Apply favicon settings immediately (includes DOM updates, service worker notification, and manifest update)
       await applyFaviconSettings();
 
-      // Apply tile size immediately
-      applyTileSizePreference(tileSize);
-
-      // Apply dark mode immediately
-      applyDarkModePreference(darkMode);
-
-      // Force a fresh Firestore fetch on the next getSettings() call (in-memory
-      // and localStorage caches would otherwise keep serving stale lists, e.g.
-      // newly added Getränke-/Gebindeeinheiten missing from the Getränke-bearbeiten-Karte).
-      clearSettingsCache();
-
       alert('Einstellungen erfolgreich gespeichert!');
     } catch (error) {
       console.error('Fehler beim Speichern der Einstellungen:', error);
@@ -779,9 +574,8 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   const handleReset = async () => {
     if (window.confirm('Möchten Sie wirklich alle Listen auf die Standardwerte zurücksetzen?')) {
       try {
-        const defaultLists = await resetCustomLists();
-        clearSettingsCache();
-        setLists(defaultLists);
+        await setzeListenZurueck();
+        invalidateUnitsCache();
         setPendingCuisineRenames([]);
         setPendingCategoryRenames([]);
         setPendingCuisineDeletes([]);
@@ -797,11 +591,11 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   // Cuisine list rules live in utils/cuisineListOps (shared with the App-Aufrufe page).
   const cuisineState = (l) => ({ types: l.cuisineTypes, groups: l.cuisineGroups || [] });
   const withCuisineState = (l, st) => ({ ...l, cuisineTypes: st.types, cuisineGroups: st.groups });
-  const applyCuisineState = (st) => setLists(prev => withCuisineState(prev, st));
-  const restoreCuisineState = (restore) => setLists(prev => withCuisineState(prev, restore(cuisineState(prev))));
+  const applyCuisineState = (st) => setWerte(prev => withCuisineState(prev, st));
+  const restoreCuisineState = (restore) => setWerte(prev => withCuisineState(prev, restore(cuisineState(prev))));
 
   const addCuisine = () => {
-    const next = addCuisineType(cuisineState(lists), newCuisine);
+    const next = addCuisineType(cuisineState(werte), newCuisine);
     if (!next) return;
     const trimmed = newCuisine.trim();
     applyCuisineState(next);
@@ -811,7 +605,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   };
 
   const removeCuisine = (cuisine) => {
-    const removal = removeCuisineType(cuisineState(lists), cuisine);
+    const removal = removeCuisineType(cuisineState(werte), cuisine);
     if (!removal) return;
     const wasPendingDelete = pendingCuisineDeletes.includes(cuisine);
     applyCuisineState(removal.state);
@@ -827,7 +621,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   };
 
   const renameCuisine = (oldName, newName) => {
-    const next = renameCuisineType(cuisineState(lists), oldName, newName);
+    const next = renameCuisineType(cuisineState(werte), oldName, newName);
     if (!next) return;
     const trimmed = newName.trim();
     applyCuisineState(next);
@@ -844,10 +638,10 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
 
   const addCategory = () => {
     const trimmed = newCategory.trim();
-    if (trimmed && !lists.mealCategories.includes(trimmed)) {
-      setLists({
-        ...lists,
-        mealCategories: [...lists.mealCategories, trimmed]
+    if (trimmed && !werte.mealCategories.includes(trimmed)) {
+      setWerte({
+        ...werte,
+        mealCategories: [...werte.mealCategories, trimmed]
       });
       setNewCategory('');
       // Cancel a pending delete if this category was just re-added with the same name
@@ -857,14 +651,14 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
 
   // Cuisine groups management
   const addCuisineGroupFromInput = () => {
-    const next = addCuisineGroup(cuisineState(lists), newGroupName);
+    const next = addCuisineGroup(cuisineState(werte), newGroupName);
     if (!next) return;
     applyCuisineState(next);
     setNewGroupName('');
   };
 
   const removeCuisineGroupByName = (groupName) => {
-    const removal = removeCuisineGroup(cuisineState(lists), groupName);
+    const removal = removeCuisineGroup(cuisineState(werte), groupName);
     if (!removal) return;
     applyCuisineState(removal.state);
     listUndo.notifyDeleted({
@@ -875,12 +669,12 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   };
 
   const addChildToGroupByName = (groupName, childName) => {
-    const next = addChildToGroup(cuisineState(lists), groupName, childName);
+    const next = addChildToGroup(cuisineState(werte), groupName, childName);
     if (next) applyCuisineState(next);
   };
 
   const removeChildFromGroupByName = (groupName, childName) => {
-    const removal = removeChildFromGroup(cuisineState(lists), groupName, childName);
+    const removal = removeChildFromGroup(cuisineState(werte), groupName, childName);
     if (!removal) return;
     applyCuisineState(removal.state);
     listUndo.notifyDeleted({
@@ -891,18 +685,18 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   };
 
   const removeCategory = (category) => {
-    const index = lists.mealCategories.indexOf(category);
+    const index = werte.mealCategories.indexOf(category);
     const wasPendingDelete = pendingCategoryDeletes.includes(category);
-    setLists({
-      ...lists,
-      mealCategories: lists.mealCategories.filter(c => c !== category)
+    setWerte({
+      ...werte,
+      mealCategories: werte.mealCategories.filter(c => c !== category)
     });
     setPendingCategoryDeletes(prev => prev.includes(category) ? prev : [...prev, category]);
     listUndo.notifyDeleted({
       id: `category:${category}`,
       name: category,
       undo: () => {
-        setLists(prev => {
+        setWerte(prev => {
           const mealCategories = prev.mealCategories.slice();
           if (!mealCategories.includes(category)) mealCategories.splice(Math.min(index, mealCategories.length), 0, category);
           return { ...prev, mealCategories };
@@ -915,7 +709,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   const renameCategory = (oldName, newName) => {
     const trimmed = newName.trim();
     if (!trimmed || oldName === trimmed) return;
-    setLists(prev => ({
+    setWerte(prev => ({
       ...prev,
       mealCategories: prev.mealCategories.map(c => c === oldName ? trimmed : c)
     }));
@@ -932,10 +726,10 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
 
   // Unified "Einheiten" table rows - see UnitTableRow/NewUnitRow.
   const unitRows = [
-    ...lists.units.map((value, index) => ({ key: `unit:${index}`, type: 'unit', singular: value, plural: '', index })),
-    ...lists.portionUnits.map((u) => ({ key: `portion:${u.id}`, type: 'portion', singular: u.singular, plural: u.plural, id: u.id })),
-    ...lists.packageUnits.map((u) => ({ key: `package:${u.id}`, type: 'package', singular: u.singular, plural: u.plural, id: u.id })),
-    ...lists.drinkUnits.map((u) => ({ key: `drink:${u.id}`, type: 'drink', singular: u.singular, plural: u.plural, id: u.id })),
+    ...werte.units.map((value, index) => ({ key: `unit:${index}`, type: 'unit', singular: value, plural: '', index })),
+    ...werte.portionUnits.map((u) => ({ key: `portion:${u.id}`, type: 'portion', singular: u.singular, plural: u.plural, id: u.id })),
+    ...werte.packageUnits.map((u) => ({ key: `package:${u.id}`, type: 'package', singular: u.singular, plural: u.plural, id: u.id })),
+    ...werte.drinkUnits.map((u) => ({ key: `drink:${u.id}`, type: 'drink', singular: u.singular, plural: u.plural, id: u.id })),
   ];
 
   const addUnitRow = () => {
@@ -943,8 +737,8 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
     if (!singular) return;
 
     if (newUnitRowType === 'unit') {
-      if (lists.units.includes(singular)) return;
-      setLists({ ...lists, units: [...lists.units, singular] });
+      if (werte.units.includes(singular)) return;
+      setWerte({ ...werte, units: [...werte.units, singular] });
       setNewUnitRowSingular('');
       setNewUnitRowPlural('');
       return;
@@ -954,8 +748,8 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
     if (!plural) return;
     const key = `${newUnitRowType}Units`;
     const newId = slugifyUnitId(singular);
-    if (lists[key].some(u => u.id === newId)) return;
-    setLists({ ...lists, [key]: [...lists[key], { id: newId, singular, plural }] });
+    if (werte[key].some(u => u.id === newId)) return;
+    setWerte({ ...werte, [key]: [...werte[key], { id: newId, singular, plural }] });
     setNewUnitRowSingular('');
     setNewUnitRowPlural('');
   };
@@ -963,7 +757,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   const updateUnitRowText = (row, field, value) => {
     if (row.type === 'unit') {
       if (field !== 'singular') return;
-      setLists((prev) => {
+      setWerte((prev) => {
         const units = prev.units.slice();
         units[row.index] = value;
         return { ...prev, units };
@@ -971,7 +765,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
       return;
     }
     const key = `${row.type}Units`;
-    setLists((prev) => ({
+    setWerte((prev) => ({
       ...prev,
       [key]: prev[key].map(u => (u.id === row.id ? { ...u, [field]: value } : u))
     }));
@@ -981,8 +775,8 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
     if (newType === row.type) return;
 
     if (newType === 'unit') {
-      if (lists.units.includes(row.singular)) return;
-      setLists((prev) => {
+      if (werte.units.includes(row.singular)) return;
+      setWerte((prev) => {
         const sourceKey = `${row.type}Units`;
         return {
           ...prev,
@@ -995,10 +789,10 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
 
     const targetKey = `${newType}Units`;
     const newId = slugifyUnitId(row.singular);
-    if (lists[targetKey].some(u => u.id === newId)) return;
+    if (werte[targetKey].some(u => u.id === newId)) return;
     const plural = row.plural || row.singular;
 
-    setLists((prev) => {
+    setWerte((prev) => {
       const next = { ...prev, [targetKey]: [...prev[targetKey], { id: newId, singular: row.singular, plural }] };
       if (row.type === 'unit') {
         next.units = prev.units.filter((_, i) => i !== row.index);
@@ -1012,9 +806,9 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
 
   const removeUnitRow = (row) => {
     const key = row.type === 'unit' ? 'units' : `${row.type}Units`;
-    const removedIndex = row.type === 'unit' ? row.index : lists[key].findIndex(u => u.id === row.id);
+    const removedIndex = row.type === 'unit' ? row.index : werte[key].findIndex(u => u.id === row.id);
 
-    setLists((prev) => {
+    setWerte((prev) => {
       if (row.type === 'unit') {
         return { ...prev, units: prev.units.filter((_, i) => i !== row.index) };
       }
@@ -1025,7 +819,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
       id: row.key,
       name: row.singular || 'Einheit',
       undo: () => {
-        setLists((prev) => {
+        setWerte((prev) => {
           if (row.type === 'unit') {
             const units = prev.units.slice();
             units.splice(Math.min(removedIndex, units.length), 0, row.singular);
@@ -1052,9 +846,9 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
         grams: newConversionGrams.trim(),
         milliliters: newConversionMl.trim()
       };
-      setLists({
-        ...lists,
-        conversionTable: [...(lists.conversionTable || []), entry]
+      setWerte({
+        ...werte,
+        conversionTable: [...(werte.conversionTable || []), entry]
       });
       setNewConversionIngredient('');
       setNewConversionUnit('');
@@ -1064,18 +858,18 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   };
 
   const removeConversionEntry = (id) => {
-    const index = lists.conversionTable.findIndex(e => e.id === id);
-    const removed = lists.conversionTable[index];
-    setLists({
-      ...lists,
-      conversionTable: lists.conversionTable.filter(e => e.id !== id)
+    const index = werte.conversionTable.findIndex(e => e.id === id);
+    const removed = werte.conversionTable[index];
+    setWerte({
+      ...werte,
+      conversionTable: werte.conversionTable.filter(e => e.id !== id)
     });
     if (!removed) return;
     listUndo.notifyDeleted({
       id: `conversion:${id}`,
       name: `${removed.ingredient} (${removed.unit})`,
       undo: () => {
-        setLists(prev => {
+        setWerte(prev => {
           const conversionTable = (prev.conversionTable || []).slice();
           if (!conversionTable.some(e => e.id === id)) {
             conversionTable.splice(Math.min(index, conversionTable.length), 0, removed);
@@ -1087,37 +881,10 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   };
 
   const updateConversionEntry = (id, field, value) => {
-    setLists({
-      ...lists,
-      conversionTable: lists.conversionTable.map(e => e.id === id ? { ...e, [field]: value } : e)
+    setWerte({
+      ...werte,
+      conversionTable: werte.conversionTable.map(e => e.id === id ? { ...e, [field]: value } : e)
     });
-  };
-
-  const addCustomUnitHandler = () => {
-    const trimmed = newCustomUnit.trim();
-    const currentUnits = lists.customUnits || [];
-    if (trimmed && !currentUnits.includes(trimmed)) {
-      const updated = [...currentUnits, trimmed];
-      const updatedLists = { ...lists, customUnits: updated };
-      setLists(updatedLists);
-      saveCustomLists(updatedLists);
-      invalidateUnitsCache();
-      setNewCustomUnit('');
-    }
-  };
-
-  const removeCustomUnitHandler = (index) => {
-    const updated = (lists.customUnits || []).filter((_, i) => i !== index);
-    const updatedLists = { ...lists, customUnits: updated };
-    setLists(updatedLists);
-    saveCustomLists(updatedLists);
-    invalidateUnitsCache();
-  };
-
-  const updateCustomUnitHandler = (index, value) => {
-    const updated = [...(lists.customUnits || [])];
-    updated[index] = value;
-    setLists({ ...lists, customUnits: updated });
   };
 
   // Drag and drop sensors
@@ -1133,12 +900,12 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   const handleDragEndCuisineTypes = (event) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      setLists((prevLists) => {
-        const oldIndex = prevLists.cuisineTypes.indexOf(active.id);
-        const newIndex = prevLists.cuisineTypes.indexOf(over.id);
+      setWerte((bisher) => {
+        const oldIndex = bisher.cuisineTypes.indexOf(active.id);
+        const newIndex = bisher.cuisineTypes.indexOf(over.id);
         return {
-          ...prevLists,
-          cuisineTypes: arrayMove(prevLists.cuisineTypes, oldIndex, newIndex)
+          ...bisher,
+          cuisineTypes: arrayMove(bisher.cuisineTypes, oldIndex, newIndex)
         };
       });
     }
@@ -1147,12 +914,12 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   const handleDragEndMealCategories = (event) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      setLists((prevLists) => {
-        const oldIndex = prevLists.mealCategories.indexOf(active.id);
-        const newIndex = prevLists.mealCategories.indexOf(over.id);
+      setWerte((bisher) => {
+        const oldIndex = bisher.mealCategories.indexOf(active.id);
+        const newIndex = bisher.mealCategories.indexOf(over.id);
         return {
-          ...prevLists,
-          mealCategories: arrayMove(prevLists.mealCategories, oldIndex, newIndex)
+          ...bisher,
+          mealCategories: arrayMove(bisher.mealCategories, oldIndex, newIndex)
         };
       });
     }
@@ -1170,93 +937,20 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
     const overType = overKey.slice(0, overKey.indexOf(':'));
     if (activeType !== overType) return;
 
-    setLists((prevLists) => {
+    setWerte((bisher) => {
       if (activeType === 'unit') {
         const oldIndex = parseInt(activeKey.slice(activeKey.indexOf(':') + 1), 10);
         const newIndex = parseInt(overKey.slice(overKey.indexOf(':') + 1), 10);
-        return { ...prevLists, units: arrayMove(prevLists.units, oldIndex, newIndex) };
+        return { ...bisher, units: arrayMove(bisher.units, oldIndex, newIndex) };
       }
       const listKey = `${activeType}Units`;
       const activeId = activeKey.slice(activeKey.indexOf(':') + 1);
       const overId = overKey.slice(overKey.indexOf(':') + 1);
-      const oldIndex = prevLists[listKey].findIndex(u => u.id === activeId);
-      const newIndex = prevLists[listKey].findIndex(u => u.id === overId);
-      if (oldIndex === -1 || newIndex === -1) return prevLists;
-      return { ...prevLists, [listKey]: arrayMove(prevLists[listKey], oldIndex, newIndex) };
+      const oldIndex = bisher[listKey].findIndex(u => u.id === activeId);
+      const newIndex = bisher[listKey].findIndex(u => u.id === overId);
+      if (oldIndex === -1 || newIndex === -1) return bisher;
+      return { ...bisher, [listKey]: arrayMove(bisher[listKey], oldIndex, newIndex) };
     });
-  };
-
-  // Favicon handlers
-  const handleFaviconUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    setUploadingFavicon(true);
-
-    try {
-      const base64 = await fileToBase64(file);
-      const compressedBase64 = await compressImage(base64);
-      setFaviconImage(compressedBase64);
-    } catch (error) {
-      alert(error.message);
-    } finally {
-      setUploadingFavicon(false);
-    }
-  };
-
-  const handleRemoveFavicon = () => {
-    setFaviconImage(null);
-  };
-
-  // App logo handlers
-  const handleAppLogoUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    setUploadingAppLogo(true);
-
-    try {
-      const base64 = await fileToBase64(file);
-      // Use larger dimensions for PWA icons and preserve transparency for PNG
-      const isPNG = file.type === 'image/png';
-      const compressedBase64 = await compressImage(base64, 512, 512, 0.9, isPNG);
-      setAppLogoImage(compressedBase64);
-    } catch (error) {
-      alert(error.message);
-    } finally {
-      setUploadingAppLogo(false);
-    }
-  };
-
-  const handleRemoveAppLogo = () => {
-    setAppLogoImage(null);
-  };
-
-  // Timeline cook event default image handlers
-  const handleTimelineCookEventDefaultImageUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    setUploadingTimelineCookEventDefaultImage(true);
-
-    try {
-      const base64 = await fileToBase64(file);
-      const compressedBase64 = await compressImage(base64);
-      setTimelineCookEventDefaultImage(compressedBase64);
-    } catch (error) {
-      alert(error.message);
-    } finally {
-      setUploadingTimelineCookEventDefaultImage(false);
-    }
-  };
-
-  const handleRemoveTimelineCookEventDefaultImage = () => {
-    setTimelineCookEventDefaultImage(null);
-  };
-
-  const handlePercentChange = (setter) => (e) => {
-    const val = e.target.valueAsNumber;
-    if (!isNaN(val) && val >= 0 && val <= 100) setter(val);
   };
 
   const isFullWidthTab = ['users', 'saisonmatrix', 'naehrwerte', 'getraenkegewichte', 'buttonIconsV2', 'entdeckt'].includes(activeTab);
@@ -1387,275 +1081,14 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
         <div className={`settings-main${isFullWidthTab ? ' settings-main--full' : ''}`}>
           <div className={`settings-content${isFullWidthTab ? ' settings-content--full' : ''}`}>
         {activeTab === 'general' ? (
-          <>
-            <div className="settings-tab-header">
-              <h2>Allgemein</h2>
-            </div>
-            <div className="settings-section">
-              <h3>Header-Slogan</h3>
-              <p className="section-description">
-                Passe den Slogan an, der im Header unter „brouBook“ angezeigt wird. Englisch und Französisch
-                erscheinen, wenn jemand die App in dieser Sprache nutzt; ohne Übersetzung bleibt der deutsche Slogan.
-                {istStandardSlogan && ' Für den Standard-Slogan bringt die App eine Übersetzung mit, die Felder können leer bleiben.'}
-              </p>
-              <div className="list-input">
-                <input
-                  type="text"
-                  value={headerSlogan}
-                  onChange={(e) => setHeaderSlogan(e.target.value)}
-                  placeholder="Header-Slogan eingeben..."
-                  aria-label="Header-Slogan"
-                />
-              </div>
-              <div className="slogan-uebersetzungen">
-                <label className="slogan-uebersetzung">
-                  <span className="slogan-uebersetzung__sprache">Englisch</span>
-                  <input
-                    type="text"
-                    lang="en"
-                    value={sloganEn}
-                    onChange={aendereSloganUebersetzung(setSloganEn)}
-                    placeholder={istStandardSlogan ? kopfzeileTexte.en.standardSlogan : 'Ohne Übersetzung bleibt der deutsche Slogan'}
-                  />
-                </label>
-                <label className="slogan-uebersetzung">
-                  <span className="slogan-uebersetzung__sprache">Französisch</span>
-                  <input
-                    type="text"
-                    lang="fr"
-                    value={sloganFr}
-                    onChange={aendereSloganUebersetzung(setSloganFr)}
-                    placeholder={istStandardSlogan ? kopfzeileTexte.fr.standardSlogan : 'Ohne Übersetzung bleibt der deutsche Slogan'}
-                  />
-                </label>
-              </div>
-              {sloganUebersetzungVeraltet && (
-                <div className="slogan-uebersetzungen-hinweis" role="status">
-                  <p>
-                    Die Übersetzungen gehören zum bisherigen Slogan „{sloganQuelle}“. Bis du sie anpasst oder bestätigst,
-                    erscheint in allen Sprachen der deutsche Slogan.
-                  </p>
-                  <Button variant="secondary" onClick={() => setSloganQuelle(headerSlogan)}>
-                    Übersetzungen passen weiterhin
-                  </Button>
-                </div>
-              )}
-            </div>
-
-            <div className="settings-section">
-              <h3>Onboarding</h3>
-              <p className="section-description">
-                Aktiviert den generischen Onboarding-Testmodus. Onboarding-Overlays werden nur angezeigt, wenn dieser Schalter aktiv ist und die jeweilige Rolle zusätzlich die Berechtigung „Onboarding-Testmodus“ besitzt.
-              </p>
-              <label className="faq-admin-only-label">
-                <input
-                  type="checkbox"
-                  checked={onboardingTestmodeActive}
-                  onChange={(e) => setOnboardingTestmodeActive(e.target.checked)}
-                />
-                Onboarding-Testmodus aktiv
-              </label>
-            </div>
-
-            <div className="settings-section">
-              <h3>Favicon</h3>
-              <p className="section-description">
-                Personalisieren Sie das Favicon (Browser-Tab-Symbol) und den Titel Ihrer brouBook-Instanz.
-              </p>
-              
-              {/* Favicon Text */}
-              <div className="favicon-text-section">
-                <label htmlFor="faviconText">Favicon-Text (Browser-Tab-Titel):</label>
-                <div className="list-input">
-                  <input
-                    type="text"
-                    id="faviconText"
-                    value={faviconText}
-                    onChange={(e) => setFaviconText(e.target.value)}
-                    placeholder="z.B. brouBook"
-                    maxLength={50}
-                  />
-                </div>
-                <p className="input-hint">Maximale Länge: 50 Zeichen</p>
-              </div>
-
-              {/* Favicon Image */}
-              <div className="favicon-image-section">
-                <label>Logo für Browser-Tab und Social-Media:</label>
-                {faviconImage ? (
-                  <div className="favicon-preview">
-                    <img src={faviconImage} alt="Favicon" style={{ width: '32px', height: '32px' }} />
-                    <div className="favicon-actions">
-                      <Button onClick={() => document.getElementById('faviconImageFile')?.click()} loading={uploadingFavicon}>
-                        {uploadingFavicon ? 'Lädt hoch …' : 'Ändern'}
-                      </Button>
-                      <Button onClick={handleRemoveFavicon} disabled={uploadingFavicon}>
-                        Entfernen
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="favicon-upload">
-                    <label htmlFor="faviconImageFile" className="image-upload-label">
-                      {uploadingFavicon ? 'Hochladen...' : 'Logo hochladen'}
-                    </label>
-                  </div>
-                )}
-                <input
-                  type="file"
-                  id="faviconImageFile"
-                  accept="image/*"
-                  onChange={handleFaviconUpload}
-                  style={{ display: 'none' }}
-                  disabled={uploadingFavicon}
-                />
-                <p className="input-hint">
-                  Unterstützte Formate: JPEG, PNG, GIF, WebP. Maximale Größe: 5MB. 
-                  Empfohlene Größe: 32x32, 64x64 oder 512x512 Pixel (quadratisch).
-                  Wird verwendet für Browser-Favicon und Social-Media-Vorschauen (OpenGraph, Twitter).
-                </p>
-              </div>
-
-              {/* App Logo Image */}
-              <div className="favicon-image-section">
-                <label>App-Logo für Header und Apple Touch Icon:</label>
-                {appLogoImage ? (
-                  <div className="favicon-preview">
-                    <img src={appLogoImage} alt="App Logo" style={{ width: '64px', height: '64px' }} />
-                    <div className="favicon-actions">
-                      <Button onClick={() => document.getElementById('appLogoImageFile')?.click()} loading={uploadingAppLogo}>
-                        {uploadingAppLogo ? 'Lädt hoch …' : 'Ändern'}
-                      </Button>
-                      <Button onClick={handleRemoveAppLogo} disabled={uploadingAppLogo}>
-                        Entfernen
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="favicon-upload">
-                    <label htmlFor="appLogoImageFile" className="image-upload-label">
-                      {uploadingAppLogo ? 'Hochladen...' : 'App-Logo hochladen'}
-                    </label>
-                  </div>
-                )}
-                <input
-                  type="file"
-                  id="appLogoImageFile"
-                  accept="image/*"
-                  onChange={handleAppLogoUpload}
-                  style={{ display: 'none' }}
-                  disabled={uploadingAppLogo}
-                />
-                <p className="input-hint">
-                  <strong>Empfohlen: PNG mit transparentem Hintergrund</strong> für optimale Darstellung auf allen Plattformen. 
-                  Unterstützte Formate: JPEG, PNG, GIF, WebP. Maximale Größe: 5MB. 
-                  Empfohlene Größe: 192x192 oder 512x512 Pixel (quadratisch).
-                  Wird verwendet für App-Header-Logo, Apple Touch Icon und PWA-Installation.
-                  <br />
-                  <em>Hinweis: Bei PWA-Icons werden transparente Bereiche ggf. rund/abgerundet angezeigt. 
-                  Vermeiden Sie zu große transparente Ränder für optimale Skalierung.</em>
-                </p>
-              </div>
-            </div>
-
-            <div className="settings-section">
-              <h3>Sortier- und Filter-Einstellungen</h3>
-              <p className="section-description">
-                Konfigurieren Sie die Parameter für die Karussell-Sortieroptionen in der Rezeptübersicht.
-              </p>
-              <div className="sort-settings-grid">
-                <div className="sort-settings-group">
-                  <h4>Im Trend</h4>
-                  <div className="sort-settings-field">
-                    <label htmlFor="trendingDays">Zeitfenster in Tagen (X):</label>
-                    <input
-                      id="trendingDays"
-                      type="number"
-                      min="1"
-                      max="365"
-                      value={trendingDays}
-                      onChange={(e) => {
-                        const val = e.target.valueAsNumber;
-                        if (!isNaN(val) && val >= 1) setTrendingDays(val);
-                      }}
-                    />
-                    <span className="sort-settings-hint">Nur Aufrufe der letzten X Tage werden gezählt.</span>
-                  </div>
-                  <div className="sort-settings-field">
-                    <label htmlFor="trendingMinViews">Mindestaufrufe (Y):</label>
-                    <input
-                      id="trendingMinViews"
-                      type="number"
-                      min="0"
-                      value={trendingMinViews}
-                      onChange={(e) => {
-                        const val = e.target.valueAsNumber;
-                        if (!isNaN(val) && val >= 0) setTrendingMinViews(val);
-                      }}
-                    />
-                    <span className="sort-settings-hint">Rezepte mit weniger als Y Aufrufen werden ausgeblendet.</span>
-                  </div>
-                </div>
-                <div className="sort-settings-group">
-                  <h4>Neue Rezepte</h4>
-                  <div className="sort-settings-field">
-                    <label htmlFor="newRecipeDays">Zeitfenster in Tagen (X):</label>
-                    <input
-                      id="newRecipeDays"
-                      type="number"
-                      min="1"
-                      max="365"
-                      value={newRecipeDays}
-                      onChange={(e) => {
-                        const val = e.target.valueAsNumber;
-                        if (!isNaN(val) && val >= 1) setNewRecipeDays(val);
-                      }}
-                    />
-                    <span className="sort-settings-hint">Nur Rezepte, die in den letzten X Tagen erstellt wurden, werden angezeigt.</span>
-                  </div>
-                </div>
-                <div className="sort-settings-group">
-                  <h4>Nach Bewertung</h4>
-                  <div className="sort-settings-field">
-                    <label htmlFor="ratingMinVotes">Mindestanzahl Bewertungen (m):</label>
-                    <input
-                      id="ratingMinVotes"
-                      type="number"
-                      min="1"
-                      value={ratingMinVotes}
-                      onChange={(e) => {
-                        const val = e.target.valueAsNumber;
-                        if (!isNaN(val) && val >= 1) setRatingMinVotes(val);
-                      }}
-                    />
-                    <span className="sort-settings-hint">Dämpfungsparameter für den Bewertungs-Score: Score = (v/(v+m))·R + (m/(v+m))·C</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="settings-section">
-              <h3>Rezepte als CSV exportieren</h3>
-              <p className="section-description">
-                Exportiert alle Rezepte ({allRecipes.length}) als Excel-taugliche CSV (Semikolon, UTF-8)
-                mit Vorschlägen für Themenschlagwörter in den Spalten Anlass, Saison, Aufwand,
-                Ernährung und Hauptzutat. Die Spalte ID dient als Schlüssel für den späteren Reimport.
-              </p>
-              <Button
-                variant="secondary"
-                disabled={allRecipes.length === 0}
-                onClick={() => downloadRecipesKeywordCsv(allRecipes)}
-              >
-                CSV exportieren
-              </Button>
-            </div>
-
-            <div className="settings-actions">
-              <Button variant="primary" onClick={handleSave}>
-                Einstellungen speichern
-              </Button>
-            </div>
-          </>
+          <AllgemeinTab
+            werte={werte}
+            setze={setze}
+            allRecipes={allRecipes}
+            onboardingTestmodeActive={onboardingTestmodeActive}
+            onOnboardingTestmodeChange={setOnboardingTestmodeActive}
+            onSave={handleSave}
+          />
         ) : activeTab === 'druck' ? (
           <>
             <div className="settings-tab-header">
@@ -1664,264 +1097,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
             <PrintFormatsSettings allRecipes={allRecipes} allUsers={allUsers} />
           </>
         ) : activeTab === 'tagesmenu' ? (
-          <>
-            <div className="settings-tab-header">
-              <h2>Kochatelier</h2>
-            </div>
-            <div className="settings-section">
-              <h3>Kochatelier – Status-Gültigkeitsdauer</h3>
-              <p className="section-description">
-                Konfigurieren Sie, wie lange ein Rezept nach dem Swipen in einer privaten Liste den jeweiligen Status behält. Leeres Feld bedeutet: Status bleibt permanent erhalten.
-              </p>
-              <div className="sort-settings-grid">
-                <div className="sort-settings-group">
-                  <h4><StarIcon /> Kandidat</h4>
-                  <div className="sort-settings-field">
-                    <label htmlFor="statusValidityDaysKandidat">Gültigkeitsdauer (Tage):</label>
-                    <input
-                      id="statusValidityDaysKandidat"
-                      type="number"
-                      min="1"
-                      placeholder="∞ permanent"
-                      value={statusValidityDaysKandidat}
-                      onChange={(e) => {
-                        const raw = e.target.value;
-                        if (raw === '') {
-                          setStatusValidityDaysKandidat('');
-                        } else {
-                          const val = parseInt(raw, 10);
-                          if (!isNaN(val) && val >= 1) setStatusValidityDaysKandidat(String(val));
-                        }
-                      }}
-                    />
-                    <span className="sort-settings-hint">{STATUS_VALIDITY_HINT}</span>
-                  </div>
-                </div>
-                <div className="sort-settings-group">
-                  <h4>Geparkt</h4>
-                  <div className="sort-settings-field">
-                    <label htmlFor="statusValidityDaysGeparkt">Gültigkeitsdauer (Tage):</label>
-                    <input
-                      id="statusValidityDaysGeparkt"
-                      type="number"
-                      min="1"
-                      placeholder="∞ permanent"
-                      value={statusValidityDaysGeparkt}
-                      onChange={(e) => {
-                        const raw = e.target.value;
-                        if (raw === '') {
-                          setStatusValidityDaysGeparkt('');
-                        } else {
-                          const val = parseInt(raw, 10);
-                          if (!isNaN(val) && val >= 1) setStatusValidityDaysGeparkt(String(val));
-                        }
-                      }}
-                    />
-                    <span className="sort-settings-hint">{STATUS_VALIDITY_HINT}</span>
-                  </div>
-                </div>
-                <div className="sort-settings-group">
-                  <h4>Archiv</h4>
-                  <div className="sort-settings-field">
-                    <label htmlFor="statusValidityDaysArchiv">Gültigkeitsdauer (Tage):</label>
-                    <input
-                      id="statusValidityDaysArchiv"
-                      type="number"
-                      min="1"
-                      placeholder="∞ permanent"
-                      value={statusValidityDaysArchiv}
-                      onChange={(e) => {
-                        const raw = e.target.value;
-                        if (raw === '') {
-                          setStatusValidityDaysArchiv('');
-                        } else {
-                          const val = parseInt(raw, 10);
-                          if (!isNaN(val) && val >= 1) setStatusValidityDaysArchiv(String(val));
-                        }
-                      }}
-                    />
-                    <span className="sort-settings-hint">{STATUS_VALIDITY_HINT}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="settings-section">
-              <h3>Kochatelier – Gemeinsame Statusermittlung</h3>
-              <p className="section-description">
-                Konfigurieren Sie die Grenzwerte für die gemeinsame Statusermittlung in interaktiven Listen mit mehreren Mitgliedern. Fehlt der Swipe eines Mitglieds, wird dieser als "Kandidaten"-Swipe gewertet.
-              </p>
-              <div className="sort-settings-grid">
-                <div className="sort-settings-group">
-                  <h4><StarIcon /> Kandidat</h4>
-                  <div className="sort-settings-field">
-                    <label htmlFor="groupThresholdKandidatMinKandidat">Minimum Kandidaten-Swipes (%):</label>
-                    <input
-                      id="groupThresholdKandidatMinKandidat"
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={groupThresholdKandidatMinKandidat}
-                      onChange={handlePercentChange(setGroupThresholdKandidatMinKandidat)}
-                    />
-                    <span className="sort-settings-hint">Ein Rezept gilt als gemeinsamer Kandidat, wenn mindestens X % der Mitglieder "Kandidat" geswipet haben.</span>
-                  </div>
-                  <div className="sort-settings-field">
-                    <label htmlFor="groupThresholdKandidatMaxArchiv">Maximum Archiv-Swipes (%):</label>
-                    <input
-                      id="groupThresholdKandidatMaxArchiv"
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={groupThresholdKandidatMaxArchiv}
-                      onChange={handlePercentChange(setGroupThresholdKandidatMaxArchiv)}
-                    />
-                    <span className="sort-settings-hint">Ein Rezept gilt als gemeinsamer Kandidat, wenn höchstens Y % der Mitglieder "Archiv" geswipet haben.</span>
-                  </div>
-                </div>
-                <div className="sort-settings-group">
-                  <h4>Archiv</h4>
-                  <div className="sort-settings-field">
-                    <label htmlFor="groupThresholdArchivMinArchiv">Minimum Archiv-Swipes (%):</label>
-                    <input
-                      id="groupThresholdArchivMinArchiv"
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={groupThresholdArchivMinArchiv}
-                      onChange={handlePercentChange(setGroupThresholdArchivMinArchiv)}
-                    />
-                    <span className="sort-settings-hint">Ein Rezept wird gemeinsam archiviert, wenn mindestens X % der Mitglieder "Archiv" geswipet haben.</span>
-                  </div>
-                  <div className="sort-settings-field">
-                    <label htmlFor="groupThresholdArchivMaxKandidat">Maximum Kandidaten-Swipes (%):</label>
-                    <input
-                      id="groupThresholdArchivMaxKandidat"
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={groupThresholdArchivMaxKandidat}
-                      onChange={handlePercentChange(setGroupThresholdArchivMaxKandidat)}
-                    />
-                    <span className="sort-settings-hint">Ein Rezept wird gemeinsam archiviert, wenn höchstens Y % der Mitglieder "Kandidat" geswipet haben.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="settings-section">
-              <h3>Kochatelier – Maximale Kandidaten-Schwelle</h3>
-              <p className="section-description">
-                Steuern Sie, wann der Swipe-Stapel automatisch beendet wird. Sobald der Kandidaten-Score S den Grenzwert erreicht oder überschreitet, wird der Stapel abgeschlossen.
-                Der Score berechnet sich als S&nbsp;=&nbsp;∑&nbsp;1/(1+n<sub>i</sub>), wobei n<sub>i</sub> die Anzahl der offenen Votings des i-ten Rezepts ist.
-                Leeres Feld bedeutet: kein automatischer Abbruch.
-              </p>
-              <div className="sort-settings-grid">
-                <div className="sort-settings-group">
-                  <div className="sort-settings-field">
-                    <label htmlFor="maxKandidatenSchwelle">Maximaler Kandidaten-Grenzwert:</label>
-                    <input
-                      id="maxKandidatenSchwelle"
-                      type="number"
-                      min="0.1"
-                      step="0.1"
-                      placeholder="∞ kein Limit"
-                      value={maxKandidatenSchwelle}
-                      onChange={(e) => {
-                        const raw = e.target.value;
-                        if (raw === '') {
-                          setMaxKandidatenSchwelle('');
-                        } else {
-                          const val = parseFloat(raw);
-                          if (!isNaN(val) && val >= 0.1) setMaxKandidatenSchwelle(String(val));
-                        }
-                      }}
-                    />
-                    <span className="sort-settings-hint">Sobald S ≥ Grenzwert, wird der Swipe-Stapel beendet. Leer = kein automatischer Abbruch.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="settings-section">
-              <h3>Inspirationssammlung anlegen – Listen-Namen</h3>
-              <p className="section-description">
-                Konfigurieren Sie die Namen und Beschreibungen der Listen, die beim Klick auf „Inspirationssammlung anlegen" automatisch erstellt werden.
-              </p>
-              <div className="sort-settings-grid">
-                <div className="sort-settings-group">
-                  <h4>Inspirationsliste (interaktiv)</h4>
-                  <div className="sort-settings-field">
-                    <label htmlFor="inspirationListName">Name:</label>
-                    <input
-                      id="inspirationListName"
-                      type="text"
-                      value={inspirationListName}
-                      onChange={(e) => setInspirationListName(e.target.value)}
-                    />
-                  </div>
-                  <div className="sort-settings-field">
-                    <label htmlFor="inspirationListDescription">Beschreibung:</label>
-                    <textarea
-                      id="inspirationListDescription"
-                      ref={inspirationListDescriptionRef}
-                      rows={2}
-                      value={inspirationListDescription}
-                      onChange={(e) => setInspirationListDescription(e.target.value)}
-                      onInput={(e) => resizeInspirationTextarea(e.target)}
-                    />
-                  </div>
-                  <div className="sort-settings-field">
-                    <label htmlFor="startseitenKandidatenLeertext">Hinweistext bei leerer Liste:</label>
-                    <input
-                      id="startseitenKandidatenLeertext"
-                      type="text"
-                      value={startseitenKandidatenLeertext}
-                      onChange={(e) => setStartseitenKandidatenLeertext(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className="sort-settings-group">
-                  <h4>Zielliste (klassisch)</h4>
-                  <div className="sort-settings-field">
-                    <label htmlFor="inspirationTargetListName">Name:</label>
-                    <input
-                      id="inspirationTargetListName"
-                      type="text"
-                      value={inspirationTargetListName}
-                      onChange={(e) => setInspirationTargetListName(e.target.value)}
-                    />
-                  </div>
-                  <div className="sort-settings-field">
-                    <label htmlFor="inspirationTargetListDescription">Beschreibung:</label>
-                    <textarea
-                      id="inspirationTargetListDescription"
-                      ref={inspirationTargetListDescriptionRef}
-                      rows={2}
-                      value={inspirationTargetListDescription}
-                      onChange={(e) => setInspirationTargetListDescription(e.target.value)}
-                      onInput={(e) => resizeInspirationTextarea(e.target)}
-                    />
-                  </div>
-                  <div className="sort-settings-field">
-                    <label htmlFor="alltagsklassikerLeertext">Hinweistext bei leerer Liste:</label>
-                    <input
-                      id="alltagsklassikerLeertext"
-                      type="text"
-                      value={alltagsklassikerLeertext}
-                      onChange={(e) => setAlltagsklassikerLeertext(e.target.value)}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="settings-actions">
-              <Button variant="primary" onClick={handleSave}>
-                Einstellungen speichern
-              </Button>
-            </div>
-          </>
+          <KochatelierTab werte={werte} setze={setze} onSave={handleSave} />
         ) : activeTab === 'lists' ? (
           <>
             <div className="settings-tab-header">
@@ -1940,9 +1116,9 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
             <Button onClick={addCuisine}>Hinzufügen</Button>
           </div>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEndCuisineTypes}>
-            <SortableContext items={lists.cuisineTypes} strategy={verticalListSortingStrategy}>
+            <SortableContext items={werte.cuisineTypes} strategy={verticalListSortingStrategy}>
               <div className="list-items">
-                {lists.cuisineTypes.map((cuisine) => (
+                {werte.cuisineTypes.map((cuisine) => (
                   <SortableListItem
                     key={cuisine}
                     id={cuisine}
@@ -1974,7 +1150,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
             <Button onClick={addCuisineGroupFromInput}>Hinzufügen</Button>
           </div>
           <div className="list-items">
-            {(lists.cuisineGroups || []).map(group => (
+            {(werte.cuisineGroups || []).map(group => (
               <div key={group.name} className="cuisine-group-item">
                 <LoeschZeile name={group.name} onRemove={() => removeCuisineGroupByName(group.name)} inhaltClassName="cuisine-group-header">
                   <strong>{group.name}</strong>
@@ -1999,7 +1175,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                     aria-label={`Untertyp zu ${group.name} hinzufügen`}
                   >
                     <option value="">+ Untertyp hinzufügen...</option>
-                    {lists.cuisineTypes
+                    {werte.cuisineTypes
                       .filter(c => !group.children.includes(c))
                       .map(c => (
                         <option key={c} value={c}>{c}</option>
@@ -2024,9 +1200,9 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
             <Button onClick={addCategory}>Hinzufügen</Button>
           </div>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEndMealCategories}>
-            <SortableContext items={lists.mealCategories} strategy={verticalListSortingStrategy}>
+            <SortableContext items={werte.mealCategories} strategy={verticalListSortingStrategy}>
               <div className="list-items">
-                {lists.mealCategories.map((category) => (
+                {werte.mealCategories.map((category) => (
                   <SortableListItem key={category} id={category} label={category} onRemove={() => removeCategory(category)} onRename={canEditLists ? renameCategory : undefined} placeholderColumn />
                 ))}
               </div>
@@ -2095,7 +1271,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                 </tr>
               </thead>
               <tbody>
-                {[...(lists.conversionTable || [])].sort((a, b) =>
+                {[...(werte.conversionTable || [])].sort((a, b) =>
                   (a.ingredient || '').localeCompare(b.ingredient || '', undefined, { sensitivity: 'base' })
                 ).map((entry) => {
                   const missingValues = !entry.grams?.trim() && !entry.milliliters?.trim();
@@ -2188,49 +1364,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
           </div>
         </div>
 
-        <div className="settings-section">
-          <h3>Verfügbare Maßeinheiten</h3>
-          <p className="section-description">
-            Definieren Sie zusätzliche Maßeinheiten, die bei der Zutatenerkennung verwendet werden.
-            Standard-Einheiten wie g, kg, ml, l, TL, EL, Teelöffel, Esslöffel sind bereits vorinstalliert.
-          </p>
-          <div className="custom-units-container">
-            <div className="custom-units-list">
-              {(lists.customUnits || []).map((unit, index) => (
-                <div key={index} className="custom-unit-item">
-                  <input
-                    type="text"
-                    value={unit}
-                    onChange={(e) => updateCustomUnitHandler(index, e.target.value)}
-                    className="custom-unit-input"
-                  />
-                  <button
-                    onClick={() => removeCustomUnitHandler(index)}
-                    className="custom-unit-remove"
-                    title="Einheit entfernen"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-            <div className="custom-unit-add-row">
-              <input
-                type="text"
-                value={newCustomUnit}
-                onChange={(e) => setNewCustomUnit(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && addCustomUnitHandler()}
-                placeholder="Neue Maßeinheit..."
-                className="custom-unit-input"
-              />
-              <Button onClick={addCustomUnitHandler}>
-                + Hinzufügen
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        <ListenUebersetzungen lists={lists} kiVorschlaege={isAdmin} />
+        <ListenUebersetzungen lists={werte} kiVorschlaege={isAdmin} />
 
         <div className="settings-actions">
           <Button variant="ghost" onClick={handleReset}>

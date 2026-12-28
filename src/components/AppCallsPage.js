@@ -18,7 +18,6 @@ import {
   getDarkModePreference,
   getCustomLists,
   saveCustomLists,
-  clearSettingsCache,
   getStandardIngredientTerms,
   getCommonAdjectives,
   saveCommonAdjectives,
@@ -32,12 +31,12 @@ import {
   DEFAULT_STANDARD_INGREDIENT_UNITS,
   DEFAULT_STANDARD_INGREDIENT_ADJECTIVES,
   getInspirationListSettings,
-  saveInspirationListSettings,
   DEFAULT_INSPIRATION_LIST_NAME,
   DEFAULT_INSPIRATION_LIST_DESCRIPTION,
   DEFAULT_INSPIRATION_TARGET_LIST_NAME,
   DEFAULT_INSPIRATION_TARGET_LIST_DESCRIPTION,
 } from '../utils/customLists';
+import { saveSettings } from '../utils/settingsFirestore';
 import DeleteRowButton from './DeleteRowButton';
 import LoeschZeile from './LoeschZeile';
 import useUndoableDelete from '../hooks/useUndoableDelete';
@@ -969,7 +968,6 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
       }
 
       await saveCustomLists({ cuisineTypes: updatedTypes, cuisineGroups: updatedGroups });
-      clearSettingsCache();
       setCuisineTypes(updatedTypes);
       setCuisineGroups(updatedGroups);
 
@@ -1027,7 +1025,6 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
             children: (g.children || []).filter(c => !names.has(c.toLowerCase())),
           }));
           await saveCustomLists({ cuisineTypes: updatedTypes, cuisineGroups: updatedGroups });
-          clearSettingsCache();
           setCuisineTypes(updatedTypes);
           setCuisineGroups(updatedGroups);
         } catch (err) {
@@ -1055,7 +1052,6 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
   const saveCuisineLists = async (updatedTypes, updatedGroups) => {
     try {
       await saveCustomLists({ cuisineTypes: updatedTypes, cuisineGroups: updatedGroups });
-      clearSettingsCache();
     } catch (err) {
       console.error('Error saving cuisine lists:', err);
     }
@@ -1356,7 +1352,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
     setSavingKochatelierSettings(true);
     setKochatelierSettingsFeedback('');
     try {
-      await saveInspirationListSettings({
+      await saveSettings({
         inspirationListName,
         inspirationListDescription,
         inspirationTargetListName,

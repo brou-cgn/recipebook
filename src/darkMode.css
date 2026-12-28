@@ -797,10 +797,6 @@
   background: #333;
 }
 
-[data-theme="dark"] .tile-size-desc {
-  color: #aaa;
-}
-
 [data-theme="dark"] .sort-settings-grid {
   color: #e8e8e8;
 }
@@ -863,12 +859,6 @@
 
 [data-theme="dark"] .user-stats {
   border-top-color: #3d3d3d;
-}
-
-/* ---- Theme toggle buttons ---- */
-
-[data-theme="dark"] .theme-btn-desc {
-  color: #aaa;
 }
 
 /* ---- Menu List ---- */
@@ -1745,35 +1735,6 @@
 
 [data-theme="dark"] .hamburger-line {
   background: #e8e8e8;
-}
-
-/* ---- Dark mode icon alternatives section ---- */
-[data-theme="dark"] .dark-icon-config {
-  border-color: #3d3d3d;
-}
-
-[data-theme="dark"] .dark-icon-header-row {
-  background: #2a2a2a;
-  color: #aaa;
-}
-
-[data-theme="dark"] .dark-icon-row:nth-child(even) {
-  background: #1e1e1e;
-}
-
-[data-theme="dark"] .dark-icon-col-label {
-  color: #e8e8e8;
-}
-
-[data-theme="dark"] .dark-icon-preview {
-  background: #2a2a2a;
-  border-color: #555;
-}
-
-[data-theme="dark"] .dark-icon-text-input {
-  background: #2a2a2a;
-  color: #e8e8e8;
-  border-color: #555;
 }
 
 /* ---- Tagesmenu additional ---- */
@@ -2761,14 +2722,6 @@
   background: #2a2a2a;
 }
 
-[data-theme="dark"] .toggle-slider {
-  background: #555;
-}
-
-[data-theme="dark"] .toggle-slider:before {
-  background: #e8e8e8;
-}
-
 [data-theme="dark"] .modal {
   background: #1e1e1e;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
@@ -2943,14 +2896,6 @@
 
 [data-theme="dark"] .cook-date-timeline-label {
   color: #999;
-}
-
-[data-theme="dark"] .dark-icon-text-input:focus {
-  border-color: #DF7A00;
-}
-
-[data-theme="dark"] .dark-icon-row {
-  border-bottom-color: #3d3d3d;
 }
 
 /* ---- Cooking mode (Kochmodus) ---- */

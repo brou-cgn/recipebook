@@ -23,8 +23,8 @@ describe('index.html – Dark Mode vor dem ersten Bild', () => {
     expect(html.indexOf('id="dark-mode-bootstrap"')).toBeLessThan(html.indexOf('src="/src/index.js"'));
   });
 
-  test('liest denselben localStorage-Schlüssel wie customLists.js', () => {
-    const src = fs.readFileSync(path.join(__dirname, 'utils', 'customLists.js'), 'utf8');
+  test('liest denselben localStorage-Schlüssel wie devicePreferences.js', () => {
+    const src = fs.readFileSync(path.join(__dirname, 'utils', 'devicePreferences.js'), 'utf8');
     expect(src).toMatch(/const DARK_MODE_KEY = 'darkModePreference';/);
   });
 
