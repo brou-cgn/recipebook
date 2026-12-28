@@ -457,7 +457,7 @@ describe('Startseite', () => {
 
   // ─── Meine Kochideen carousel ──────────────────────────────────────
 
-  test('shows "Meine Kochideen" section title', async () => {
+  test('shows "Meine Kochideen" section title', () => {
     render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
     expect(screen.getByText('Meine Kochideen')).toBeInTheDocument();
   });
@@ -650,7 +650,7 @@ describe('Startseite', () => {
       />
     );
     const btn = await screen.findByRole('button', { name: /Inspirationssammlung anlegen/i });
-    fireEvent.click(btn);
+    await act(async () => { fireEvent.click(btn); });
     expect(onCreateInspirationList).toHaveBeenCalledTimes(1);
   });
 
@@ -1363,6 +1363,7 @@ describe('Startseite – Laden nach dem Übergang und je Sitzung gemerkt (Tech-C
   const imTrend = (container) => Array.from(container.querySelectorAll('.startseite-trending-section')).find(
     (section) => section.querySelector('.startseite-section-title')?.textContent === 'Im Trend'
   );
+  const ersteImTrend = (container) => imTrend(container).querySelector('[data-testid="trending-card"]');
   // Warten auf das Ende des Übergangs (ein Bild, dann setTimeout) und die Antworten der Abfragen, alles in act
   const warten = (ms = 100) => act(async () => { await new Promise((resolve) => { setTimeout(resolve, ms); }); });
 
@@ -1397,8 +1398,7 @@ describe('Startseite – Laden nach dem Übergang und je Sitzung gemerkt (Tech-C
     const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
     getRecentRecipeViewCounts.mockResolvedValue(new Map([['r2', 1]]));
     const erster = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
-    await warten();
-    expect(imTrend(erster.container).querySelector('[data-testid="trending-card"]')).toHaveTextContent('Rezept 2');
+    await waitFor(() => expect(ersteImTrend(erster.container)).toHaveTextContent('Rezept 2'));
     erster.unmount();
 
     getRecentRecipeViewCounts.mockClear();
@@ -1407,26 +1407,25 @@ describe('Startseite – Laden nach dem Übergang und je Sitzung gemerkt (Tech-C
     const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
     // Gleich beim ersten Bild: der gemerkte Stand, kein Ladehinweis
     expect(imTrend(container).querySelector('.startseite-loading')).toBeNull();
-    expect(imTrend(container).querySelector('[data-testid="trending-card"]')).toHaveTextContent('Rezept 2');
+    expect(ersteImTrend(container)).toHaveTextContent('Rezept 2');
 
     // Aufgefrischt wird trotzdem, das Ergebnis ersetzt den gemerkten Stand
     await warten();
     expect(getRecentRecipeViewCounts).toHaveBeenCalledTimes(1);
     await act(async () => { liefern(new Map([['r3', 1]])); });
-    await warten();
-    expect(imTrend(container).querySelector('[data-testid="trending-card"]')).toHaveTextContent('Rezept 3');
+    await waitFor(() => expect(ersteImTrend(container)).toHaveTextContent('Rezept 3'));
   });
 
   test('merkt sich je Nutzer: ein anderes Konto sieht den Stand des ersten nicht', async () => {
     const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
     getRecentRecipeViewCounts.mockResolvedValue(new Map([['r2', 1]]));
     const erster = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
-    await warten();
-    expect(imTrend(erster.container).querySelector('[data-testid="trending-card"]')).toHaveTextContent('Rezept 2');
+    await waitFor(() => expect(ersteImTrend(erster.container)).toHaveTextContent('Rezept 2'));
     erster.unmount();
 
     getRecentRecipeViewCounts.mockReturnValue(new Promise(() => {}));
     const { container } = render(<Startseite currentUser={{ id: 'u2' }} recipes={mockRecipes} />);
     expect(imTrend(container).querySelector('.startseite-loading')).not.toBeNull();
+    await act(async () => {});
   });
 });

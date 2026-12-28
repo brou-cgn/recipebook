@@ -56,7 +56,7 @@ test('Klick stellt die Anfrage, Snackbar erlaubt Rückgängig', async () => {
   expect(screen.queryByText('Anfrage an Anna gesendet')).not.toBeInTheDocument();
 });
 
-test('ab "angefragt" verschwindet das Icon', async () => {
+test('ab "angefragt" verschwindet das Icon', () => {
   renderButton();
   expect(screen.getByRole('button', { name: 'Anna folgen' })).toBeInTheDocument();
   act(() => pushStatuses({ anna: 'pending' }));
@@ -109,6 +109,7 @@ describe('FollowButton in anderer Sprache (Mehrsprachigkeit PR 6s)', () => {
   });
 
   test('Französisch: Meldung der Function über ihren Schlüssel', async () => {
+    erwarteMeldung('Follow-Anfrage fehlgeschlagen');
     requestToFollow.mockRejectedValueOnce(new Error('Du kannst dir nicht selbst folgen.'));
     zeige('fr');
     await act(async () => {

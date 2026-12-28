@@ -140,6 +140,7 @@ describe('logRecipeCall', () => {
   });
 
   it('does not throw if addDoc fails', async () => {
+    erwarteMeldung('Error logging recipe call');
     mockAddDoc.mockRejectedValue(new Error('Firestore error'));
     const user = { id: 'user-1', vorname: 'Max' };
     const recipe = { id: 'recipe-1', title: 'Test' };
@@ -169,6 +170,7 @@ describe('getRecipeCalls', () => {
   });
 
   it('returns an empty array if getDocs fails', async () => {
+    erwarteMeldung('Error fetching recipe calls');
     mockGetDocs.mockRejectedValue(new Error('Firestore error'));
 
     const result = await getRecipeCalls();
@@ -200,6 +202,7 @@ describe('getRecipeCallAggregates', () => {
   });
 
   it('returns an empty array if getDocs fails', async () => {
+    erwarteMeldung('Error fetching recipe call aggregates');
     mockGetDocs.mockRejectedValue(new Error('permission-denied'));
 
     await expect(getRecipeCallAggregates()).resolves.toEqual([]);

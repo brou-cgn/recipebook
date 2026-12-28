@@ -4,6 +4,8 @@ import '@testing-library/jest-dom';
 import ShoppingListModal from './ShoppingListModal';
 import { getCommonAdjectives, getIgnoredTerms } from '../utils/customLists';
 
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
+
 // The Bring! export loads the configured Temperatur/Zustand/Größe adjectives
 // and ignorierte Begriffe via customLists.js (Firestore). Stub them here so
 // these tests don't depend on (slow, offline-in-CI) Firestore round-trips.

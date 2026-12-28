@@ -10,6 +10,7 @@ import { addMissingConversionEntries } from '../utils/customLists';
 import { GRUNDZUTATEN } from '../utils/vorrat';
 import { TESTMENUE, GRUNDTEIG, SONDERFAELLE, VERWEIS_INS_LEERE } from '../utils/__fixtures__/einkaufRezepte';
 
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
 jest.mock('../utils/customLists', () => {
   const echt = jest.requireActual('../utils/customLists');
   return {
@@ -27,6 +28,7 @@ jest.mock('../utils/customLists', () => {
 
 // Nichts davon berührt die Liste; ohne Mock liefen die Zugriffe gegen Firestore.
 jest.mock('./RecipeRating', () => () => null);
+jest.mock('./AblaufPruefen', () => () => null);
 jest.mock('../utils/userFavorites', () => ({
   getUserFavorites: () => Promise.resolve([]), isRecipeFavorite: () => false,
 }));

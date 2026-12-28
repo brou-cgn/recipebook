@@ -289,6 +289,25 @@ jest.mock('./utils/userFavorites', () => ({
   migrateGlobalFavorites: jest.fn(),
 }));
 
+jest.mock('./utils/tutorialsFirestore', () => ({ subscribeToTutorials: () => () => {} }));
+
+jest.mock('./utils/seasonMatrix', () => ({ getSeasonMatrixOnce: () => Promise.resolve([]) }));
+
+jest.mock('./utils/recipeCookDates', () => ({ getAllCookDatesForUser: () => Promise.resolve(new Map()) }));
+
+jest.mock('./utils/eventsFirestore', () => ({
+  subscribeToEvents: () => () => {},
+  subscribeToAllEvents: () => () => {},
+  subscribeToGuestProfiles: () => () => {},
+  subscribeToAllGuestProfiles: () => () => {},
+  subscribeToAllCustomDrinks: () => () => {},
+}));
+
+jest.mock('./contexts/NutritionReferenceContext', () => ({
+  NutritionReferenceProvider: ({ children }) => children,
+  useNutritionReference: () => ({ rows: [], loading: false }),
+}));
+
 jest.mock('./utils/menuFavorites', () => ({
   toggleMenuFavorite: jest.fn(),
 }));
@@ -1252,7 +1271,7 @@ describe('App authentication view handling', () => {
     fireEvent.click(screen.getByRole('button', { name: 'open-personal-data' }));
     expect(screen.queryByRole('navigation', { name: 'Hauptnavigation' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'close-personal-data' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'close-personal-data' })); });
     expect(screen.getByRole('navigation', { name: 'Hauptnavigation' })).toBeInTheDocument();
   });
 

@@ -4,6 +4,12 @@
 // learn more: https://github.com/testing-library/jest-dom
 import '@testing-library/jest-dom';
 
+// Kein Test erreicht das echte Firebase (config/jest/firebaseSperre.js)
+jest.mock('./firebase', () => jest.requireActual('../config/jest/firebaseSperre'));
+
+// jsdom kann nicht scrollen und meldet jeden Aufruf. Wer ihn prüft, setzt eine eigene Funktion
+window.scrollTo = () => {};
+
 // Polyfill for setImmediate – required for @grpc/grpc-js compatibility on Node.js 24
 // Mit der echten Uhr, auch während ein Test sie stellt (jest.useFakeTimers): Auch React plant sein Zeichnen damit.
 // Landete das auf der gestellten Uhr, wartete React nach useRealTimers ewig darauf, und die übrigen Tests der

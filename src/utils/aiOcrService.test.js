@@ -120,6 +120,7 @@ describe('AI OCR Service', () => {
     });
 
     test('handles authentication error', async () => {
+      erwarteMeldung('AI OCR attempt 1 failed');
       const mockCallable = jest.fn().mockRejectedValue({
         code: 'unauthenticated',
         message: 'User not authenticated'
@@ -135,6 +136,7 @@ describe('AI OCR Service', () => {
     });
 
     test('handles invoker authorization error with clear admin message', async () => {
+      erwarteMeldung('AI OCR attempt 1 failed');
       const mockCallable = jest.fn().mockRejectedValue({
         code: 'internal',
         message: 'The request was not authorized to invoke this service. The access token could not be verified. (401)'
@@ -150,6 +152,7 @@ describe('AI OCR Service', () => {
     });
 
     test('handles permission denied as invoker/auth setup issue', async () => {
+      erwarteMeldung('AI OCR attempt 1 failed');
       const mockCallable = jest.fn().mockRejectedValue({
         code: 'permission-denied',
         message: 'Permission denied'
@@ -165,6 +168,7 @@ describe('AI OCR Service', () => {
     });
 
     test('handles rate limit error', async () => {
+      erwarteMeldung('AI OCR attempt 1 failed');
       const mockCallable = jest.fn().mockRejectedValue({
         code: 'resource-exhausted',
         message: 'Rate limit exceeded: maximum 20 scans per day'
@@ -180,6 +184,7 @@ describe('AI OCR Service', () => {
     });
 
     test('handles admin rate limit error', async () => {
+      erwarteMeldung('AI OCR attempt 1 failed');
       const mockCallable = jest.fn().mockRejectedValue({
         code: 'resource-exhausted',
         message: 'Rate limit exceeded: maximum 1000 scans per day'
@@ -195,6 +200,7 @@ describe('AI OCR Service', () => {
     });
 
     test('handles invalid argument error', async () => {
+      erwarteMeldung('AI OCR attempt 1 failed');
       const mockCallable = jest.fn().mockRejectedValue({
         code: 'invalid-argument',
         message: 'Image too large'
@@ -210,6 +216,7 @@ describe('AI OCR Service', () => {
     });
 
     test('handles service not configured error', async () => {
+      erwarteMeldung('AI OCR attempt 1 failed');
       const mockCallable = jest.fn().mockRejectedValue({
         code: 'failed-precondition',
         message: 'Service not configured'
@@ -225,6 +232,7 @@ describe('AI OCR Service', () => {
     });
 
     test('handles generic errors', async () => {
+      erwarteMeldung('AI OCR attempt 1 failed');
       const mockCallable = jest.fn().mockRejectedValue({
         message: 'Network error'
       });
@@ -264,6 +272,7 @@ describe('AI OCR Service', () => {
     });
 
     test('retries on unavailable error and succeeds', async () => {
+      erwarteMeldung('AI OCR attempt 1 failed');
       const mockCallable = jest.fn()
         .mockRejectedValueOnce({ code: 'unavailable', message: 'Service unavailable' })
         .mockResolvedValueOnce({
@@ -287,6 +296,7 @@ describe('AI OCR Service', () => {
     });
 
     test('retries on deadline-exceeded error and eventually fails', async () => {
+      erwarteMeldung(/AI OCR attempt [1-4] failed/);
       const mockCallable = jest.fn().mockRejectedValue({
         code: 'deadline-exceeded',
         message: 'Request timed out'
@@ -304,6 +314,7 @@ describe('AI OCR Service', () => {
     });
 
     test('does not retry on non-retryable errors', async () => {
+      erwarteMeldung('AI OCR attempt 1 failed');
       const mockCallable = jest.fn().mockRejectedValue({
         code: 'invalid-argument',
         message: 'Invalid image'
@@ -321,6 +332,7 @@ describe('AI OCR Service', () => {
     });
 
     test('shows German error message for unavailable error after retries', async () => {
+      erwarteMeldung(/AI OCR attempt [1-4] failed/);
       const mockCallable = jest.fn().mockRejectedValue({
         code: 'unavailable',
         message: 'Network down'
@@ -336,6 +348,7 @@ describe('AI OCR Service', () => {
     });
 
     test('shows German error message for Tageslimit/resource-exhausted', async () => {
+      erwarteMeldung('AI OCR attempt 1 failed');
       const mockCallable = jest.fn().mockRejectedValue({
         code: 'resource-exhausted',
         message: 'Tageslimit erreicht (20/20 Scans)'
@@ -374,6 +387,7 @@ describe('AI OCR Service', () => {
     });
 
     test('calls Cloud Function successfully even when getCustomLists fails', async () => {
+      erwarteMeldung('Failed to load custom lists for AI prompt');
       getCustomLists.mockRejectedValueOnce(new Error('Firestore unavailable'));
 
       const mockCallable = jest.fn().mockResolvedValue({

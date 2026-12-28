@@ -67,6 +67,11 @@ jest.mock('./utils/userFavorites', () => ({
   migrateGlobalFavorites: jest.fn(),
 }));
 
+jest.mock('./contexts/NutritionReferenceContext', () => ({
+  NutritionReferenceProvider: ({ children }) => children,
+  useNutritionReference: () => ({ rows: [], loading: false }),
+}));
+
 jest.mock('./utils/menuFavorites', () => ({
   toggleMenuFavorite: jest.fn(),
 }));

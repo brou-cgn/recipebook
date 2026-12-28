@@ -60,7 +60,7 @@ describe('useKategorieBilder', () => {
       expect(getCategoryImages).toHaveBeenCalledTimes(2);
       expect(result.current).toEqual([KUCHEN]);
     } finally {
-      _kategorieBilderFuerTests();
+      act(() => _kategorieBilderFuerTests());
       jest.useRealTimers();
       warn.mockRestore();
     }

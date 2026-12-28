@@ -91,6 +91,7 @@ describe('subscribeToCustomDrinks', () => {
   });
 
   it('does not wipe existing data on error, and retries the listener instead', () => {
+    erwarteMeldung('Error subscribing to customDrinks: Error: firestore error');
     jest.useFakeTimers();
     let attempt = 0;
     mockOnSnapshot.mockImplementation((_ref, _opts, successCb, errorCb) => {
@@ -160,6 +161,7 @@ describe('subscribeToAllCustomDrinks', () => {
   });
 
   it('does not wipe existing data on error, and retries the listener instead', () => {
+    erwarteMeldung('Error subscribing to all customDrinks: Error: firestore error');
     jest.useFakeTimers();
     let attempt = 0;
     mockOnSnapshot.mockImplementation((_ref, _opts, successCb, errorCb) => {
@@ -286,6 +288,7 @@ describe('deleteCustomDrink', () => {
   });
 
   it('throws on Firestore error', async () => {
+    erwarteMeldung('Error deleting customDrink: Error: not found');
     mockDeleteDoc.mockRejectedValue(new Error('not found'));
 
     await expect(deleteCustomDrink('user1', 'drink-xyz')).rejects.toThrow('not found');
@@ -349,6 +352,7 @@ describe('subscribeWithRetry cache handling', () => {
   });
 
   it('tears the previous listener down before starting a replacement, so a resume cannot leak a second live listener onto the same query', () => {
+    erwarteMeldung('Error subscribing to guestProfiles: Error: token refresh');
     jest.useFakeTimers();
     const unsubscribes = [];
     mockOnSnapshot.mockImplementation((_ref, _opts, successCb, errorCb) => {
@@ -389,6 +393,7 @@ describe('subscribeToGuestProfiles', () => {
   });
 
   it('does not wipe existing data on error, and retries the listener instead', () => {
+    erwarteMeldung('Error subscribing to guestProfiles: Error: firestore error');
     jest.useFakeTimers();
     let attempt = 0;
     mockOnSnapshot.mockImplementation((_ref, _opts, successCb, errorCb) => {
@@ -465,6 +470,7 @@ describe('deleteGuestProfile', () => {
   });
 
   it('throws on Firestore error', async () => {
+    erwarteMeldung('Error deleting guestProfile: Error: not found');
     mockGuestCallable.mockRejectedValue(new Error('not found'));
 
     await expect(deleteGuestProfile('user1', 'profile-xyz')).rejects.toThrow('not found');
@@ -489,6 +495,7 @@ describe('subscribeWithRetry permission-denied (onPermissionDenied)', () => {
   });
 
   it('gives up for good when the rules refuse even with a fresh token – someone else\'s event behind a menu – so the caller can stop loading', async () => {
+    erwarteMeldung('Error subscribing to event: Error: Missing or insufficient permissions.');
     const getIdToken = jest.fn(() => Promise.resolve('frisch'));
     mockAuth.currentUser = { uid: 'leser', getIdToken };
     mockOnSnapshot.mockImplementation((_ref, _opts, _cb, errorCb) => {
@@ -516,6 +523,7 @@ describe('subscribeWithRetry permission-denied (onPermissionDenied)', () => {
   });
 
   it('keeps going when the fresh token lets the listener through – the transient mid-refresh case', async () => {
+    erwarteMeldung('Error subscribing to event: Error: Missing or insufficient permissions.');
     mockAuth.currentUser = { uid: 'besitzer', getIdToken: jest.fn(() => Promise.resolve('frisch')) };
     let versuch = 0;
     mockOnSnapshot.mockImplementation((_ref, _opts, cb, errorCb) => {
@@ -535,6 +543,7 @@ describe('subscribeWithRetry permission-denied (onPermissionDenied)', () => {
   });
 
   it('gives up at once when nobody is signed in: a token cannot change the rules\' answer', () => {
+    erwarteMeldung('Error subscribing to customDrinks: Error: Missing or insufficient permissions.');
     mockOnSnapshot.mockImplementation((_ref, _opts, _cb, errorCb) => {
       errorCb(verweigert());
       return jest.fn();
@@ -549,6 +558,7 @@ describe('subscribeWithRetry permission-denied (onPermissionDenied)', () => {
   });
 
   it('retries a permission-denied after data was delivered – the token expired while the app was in the background', () => {
+    erwarteMeldung('Error subscribing to event: Error: Missing or insufficient permissions.');
     mockAuth.currentUser = { uid: 'besitzer', getIdToken: jest.fn(() => Promise.resolve('frisch')) };
     let versuch = 0;
     let fehler;
@@ -576,6 +586,7 @@ describe('subscribeWithRetry permission-denied (onPermissionDenied)', () => {
   });
 
   it('retries when the token refresh itself fails (offline): it cannot tell, so it treats it as transient', async () => {
+    erwarteMeldung('Error subscribing to event: Error: Missing or insufficient permissions.');
     mockAuth.currentUser = { uid: 'leser', getIdToken: jest.fn(() => Promise.reject(new Error('offline'))) };
     mockOnSnapshot.mockImplementation((_ref, _opts, _cb, errorCb) => {
       errorCb(verweigert());
@@ -592,6 +603,7 @@ describe('subscribeWithRetry permission-denied (onPermissionDenied)', () => {
   });
 
   it('retries other errors as before, even with the callback', () => {
+    erwarteMeldung('Error subscribing to event: Error: unavailable');
     mockAuth.currentUser = { uid: 'besitzer', getIdToken: jest.fn() };
     mockOnSnapshot.mockImplementation((_ref, _opts, _cb, errorCb) => {
       errorCb(Object.assign(new Error('unavailable'), { code: 'unavailable' }));
@@ -608,6 +620,7 @@ describe('subscribeWithRetry permission-denied (onPermissionDenied)', () => {
   });
 
   it('leaves callers without the callback as before: permission-denied is retried', () => {
+    erwarteMeldung('Error subscribing to event: Error: Missing or insufficient permissions.');
     mockOnSnapshot.mockImplementation((_ref, _opts, _cb, errorCb) => {
       errorCb(verweigert());
       return jest.fn();

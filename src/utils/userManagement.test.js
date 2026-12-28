@@ -255,6 +255,7 @@ describe("User Management Utilities", () => {
     });
 
     test("should not allow duplicate email", async () => {
+      erwarteMeldung("Registration error: Error: auth/email-already-in-use");
       const userData = { vorname: "Max", nachname: "Mustermann", email: "max@example.com", password: VALID_PASSWORD };
       await registerUser(userData);
       const result = await registerUser(userData);
@@ -281,6 +282,7 @@ describe("User Management Utilities", () => {
     });
 
     test("should prevent duplicate registration with whitespace-trimmed emails", async () => {
+      erwarteMeldung("Registration error: Error: auth/email-already-in-use");
       await registerUser({ vorname: "User1", nachname: "Test", email: "duplicate@example.com", password: VALID_PASSWORD });
       const result = await registerUser({ vorname: "User2", nachname: "Test", email: "  duplicate@example.com  ", password: "AnotherPass12!" });
       expect(result.success).toBe(false);
@@ -288,6 +290,7 @@ describe("User Management Utilities", () => {
     });
 
     test("should roll back the Auth account when Firestore profile creation fails, so retrying works", async () => {
+      erwarteMeldung("Registration error: Error: internal");
       const { httpsCallable } = require("firebase/functions");
       httpsCallable.mockImplementation((_functions, fnName) => {
         if (fnName === "createUserProfile") {
@@ -334,18 +337,21 @@ describe("User Management Utilities", () => {
     });
 
     test("should fail with incorrect password", async () => {
+      erwarteMeldung("Login error: Error: auth/invalid-credential");
       const result = await loginUser("test@example.com", "wrongpassword");
       expect(result.success).toBe(false);
       expect(result.message).toContain("Ungültige");
     });
 
     test("should fail with non-existent email", async () => {
+      erwarteMeldung("Login error: Error: auth/invalid-credential");
       const result = await loginUser("nonexistent@example.com", VALID_PASSWORD);
       expect(result.success).toBe(false);
       expect(result.message).toContain("Ungültige");
     });
 
     test("liefert bei falschen Anmeldedaten den Schlüssel für die Übersetzung (Mehrsprachigkeit PR 6l)", async () => {
+      erwarteMeldung("Login error: Error: auth/invalid-credential");
       const result = await loginUser("test@example.com", "wrongpassword");
       expect(result).toMatchObject({ success: false, schluessel: "fehlerAnmeldedaten", message: "Ungültige E-Mail oder Passwort." });
     });
@@ -731,6 +737,7 @@ describe("User Management Utilities", () => {
     });
 
     test("should handle non-existent user", async () => {
+      erwarteMeldung("Error setting temporary password: Error: not-found");
       const result = await setTemporaryPassword("non-existent-id", "TempPass12!3");
       expect(result.success).toBe(false);
       expect(result.message).toContain("nicht gefunden");

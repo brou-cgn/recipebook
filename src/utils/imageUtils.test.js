@@ -416,7 +416,7 @@ describe('imageUtils', () => {
         .toBe('Ce format de fichier n’est pas pris en charge. Choisis une image JPEG, PNG, GIF ou WebP.');
     });
 
-    test('accepts valid image types', async () => {
+    test('accepts valid image types', () => {
       // Create a minimal valid image file
       const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
       
@@ -550,6 +550,7 @@ describe('imageUtils', () => {
     });
 
     test('returns null when fetch responds with non-ok status', async () => {
+      erwarteMeldung('Fetch failed for');
       global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 403 });
       const result = await convertFirebaseImageToBase64('https://firebasestorage.googleapis.com/image.jpg');
       expect(result).toBeNull();
@@ -577,6 +578,7 @@ describe('imageUtils', () => {
     });
 
     test('returns null when FileReader triggers onerror', async () => {
+      erwarteMeldung('Failed to convert');
       const fakeBlob = new Blob(['bytes'], { type: 'image/jpeg' });
       global.fetch = jest.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(fakeBlob) });
 
@@ -595,6 +597,7 @@ describe('imageUtils', () => {
     });
 
     test('returns null when fetch throws an error', async () => {
+      erwarteMeldung('Failed to convert');
       global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
       const result = await convertFirebaseImageToBase64('https://firebasestorage.googleapis.com/image.jpg');
       expect(result).toBeNull();

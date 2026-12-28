@@ -269,6 +269,7 @@ describe('faviconUtils', () => {
     });
 
     test('uses defaults on error', async () => {
+      erwarteMeldung('Error applying favicon settings: Error: Failed to get settings');
       getSettings.mockRejectedValue(new Error('Failed to get settings'));
 
       await applyFaviconSettings();

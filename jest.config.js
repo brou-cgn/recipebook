@@ -14,6 +14,8 @@
  *   package-"exports" mit der Bedingung "browser" auf und fände sonst einen
  *   reinen ESM-Build, den Jest nicht laden kann.
  * - Web Worker (`?worker`) werden zu einem Ersatz, der beim Start scheitert.
+ * - Unerwartete Meldungen in der Konsole lassen den Test scheitern (config/jest/meldungen.js), und kein Test erreicht
+ *   das echte Firebase (config/jest/firebaseSperre.js, eingesetzt in src/setupTests.js).
  * - Snapshot-Format wie unter Jest 27, damit vorhandene Snapshots gültig bleiben.
  * - Babel nur für Jest (configFile: false): der Vite-Build braucht kein Babel.
  *
@@ -31,10 +33,10 @@ module.exports = {
     '<rootDir>/src/**/__tests__/**/*.{js,jsx}',
     '<rootDir>/src/**/*.{spec,test}.{js,jsx}',
   ],
-  testEnvironment: 'jsdom',
+  testEnvironment: '<rootDir>/config/jest/umgebung.js',
   resolver: '<rootDir>/config/jest/resolver.js',
   setupFiles: ['<rootDir>/config/jest/polyfills.js'],
-  setupFilesAfterEnv: ['<rootDir>/src/setupTests.js'],
+  setupFilesAfterEnv: ['<rootDir>/config/jest/meldungen.js', '<rootDir>/src/setupTests.js'],
   transform: {
     '^.+\\.(js|jsx|mjs|cjs)$': [
       'babel-jest',

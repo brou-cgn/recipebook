@@ -12,6 +12,7 @@ jest.mock('../utils/einkaufslistenFirestore', () => ({
   deleteEinkaufsliste: () => Promise.resolve(),
 }));
 
+jest.mock('../utils/vorratFirestore', () => ({ subscribeVorrat: () => () => {} }));
 jest.mock('./RecipeRating', () => () => <div data-testid="mock-rating" />);
 jest.mock('./RecipeImageCarousel', () => () => <div data-testid="mock-carousel" />);
 
@@ -26,6 +27,7 @@ const mockSortSettings = {
 jest.mock('../utils/customLists', () => ({
   getCommonAdjectives: () => Promise.resolve({ temperature: [], state: [], sizing: [] }),
   getIgnoredTerms: () => Promise.resolve([]),
+  getAvailableUnits: () => Promise.resolve(['g', 'kg', 'ml', 'EL', 'TL', 'Stück']),
   getButtonIcons: () => Promise.resolve({
     listSettings: '⚙',
     listSettingsActive: '✎',
@@ -349,6 +351,7 @@ describe('GroupDetail – add member feature', () => {
   });
 
   it('reports a stored invitation whose mail failed', async () => {
+    erwarteMeldung('Error sending invitation: Error: smtp');
     sendGroupInvitation.mockRejectedValueOnce(Object.assign(new Error('smtp'), { code: 'functions/internal', details: { gespeichert: true } }));
     render(<GroupDetail {...defaultProps} />);
     goToEinstellungen();
@@ -364,6 +367,7 @@ describe('GroupDetail – add member feature', () => {
   });
 
   it('keeps the panel open with the server reason when the invitation was not stored', async () => {
+    erwarteMeldung('Error sending invitation: Error: Das Tageslimit');
     sendGroupInvitation.mockRejectedValueOnce(Object.assign(
       new Error('Das Tageslimit für Einladungen ist erreicht. Bitte versuche es morgen erneut.'),
       { code: 'functions/resource-exhausted' },
@@ -1186,6 +1190,7 @@ describe('GroupDetail in anderer Sprache (Mehrsprachigkeit PR 6s)', () => {
   });
 
   it('Französisch: Meldung der Function zur Einladung über ihren Schlüssel', async () => {
+    erwarteMeldung('Error sending invitation: Error: Nur der Eigentümer');
     // Vorbereitete Antworten früherer Tests verwerfen (clearAllMocks lässt sie stehen)
     sendGroupInvitation.mockReset();
     sendGroupInvitation.mockRejectedValueOnce(Object.assign(

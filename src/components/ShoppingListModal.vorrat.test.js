@@ -8,6 +8,7 @@ import { GRUNDZUTATEN } from '../utils/vorrat';
 import { saveVorrat, subscribeVorrat } from '../utils/vorratFirestore';
 import { TESTMENUE } from '../utils/__fixtures__/einkaufRezepte';
 
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
 jest.mock('../utils/customLists', () => ({
   ...jest.requireActual('../utils/customLists'),
   getCommonAdjectives: () => Promise.resolve({ temperature: [], state: [], sizing: [], protected: [] }),

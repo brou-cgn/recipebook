@@ -3,6 +3,8 @@ import { fireEvent, act, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../test-utils';
 import RecipeDetail from './RecipeDetail';
 
+jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
+
 // Mock the utility modules
 jest.mock('../utils/imageUtils', () => ({
   isBase64Image: jest.fn(() => false),
@@ -159,17 +161,12 @@ describe('RecipeDetail - Cooking Mode Layout', () => {
   let wakeLockRequestMock;
   let wakeLockReleaseMock;
 
-  const waitForResponsiveUpdate = async () => {
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 220));
-    });
-  };
-
+  // RecipeDetail entprellt das Drehen 150 ms; der Test stellt dafür die Uhr
   const rotateViewport = async (setViewportMode) => {
     setViewportMode();
     await act(async () => {
       window.dispatchEvent(new Event('resize'));
-      await new Promise(resolve => setTimeout(resolve, 220));
+      await jest.advanceTimersByTimeAsync(220);
     });
   };
 
@@ -186,6 +183,8 @@ describe('RecipeDetail - Cooking Mode Layout', () => {
       },
     });
   });
+
+  afterEach(() => { jest.useRealTimers(); });
 
   test('step counter is positioned at bottom right inside step container', () => {
     setMockWindowWidth(400);
@@ -753,6 +752,7 @@ describe('RecipeDetail - Cooking Mode Layout', () => {
     });
 
     test('deactivates cooking mode after rotating back to portrait', async () => {
+      jest.useFakeTimers();
       setPortraitMode();
 
       renderWithProviders(
@@ -771,7 +771,7 @@ describe('RecipeDetail - Cooking Mode Layout', () => {
 
       const content = document.querySelector('.recipe-detail-content');
       expect(content).toHaveClass('cooking-mode-active');
-      await waitForResponsiveUpdate();
+      await act(async () => {});
       expect(wakeLockRequestMock).toHaveBeenCalledWith('screen');
 
       // Rotate to landscape -> landscape cooking mode should be active

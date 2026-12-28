@@ -1,7 +1,7 @@
 import React from 'react';
 import fs from 'fs';
 import path from 'path';
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../test-utils';
 import RecipeVersionDescribe from './RecipeVersionDescribe';
 import rezeptansichtTexte, { VERSION_MELDUNGEN } from '../i18n/texte/rezeptansicht';
@@ -46,7 +46,7 @@ test('Weiter-Aktion für den Versionsbutton: ohne Text überspringen, mit Text e
   continueRef.current();
   expect(props.onSkip).toHaveBeenCalledTimes(1);
   typeText('Mehr Salz');
-  continueRef.current();
+  act(() => { continueRef.current(); });
   await waitFor(() => expect(props.onApply).toHaveBeenCalledWith('Mehr Salz'));
   expect(props.onSkip).toHaveBeenCalledTimes(1);
 });

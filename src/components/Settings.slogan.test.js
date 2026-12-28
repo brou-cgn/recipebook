@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Settings from './Settings';
 import { getSettings, getSettingsImages, saveSettings } from '../utils/settingsFirestore';
+import { mitVorgaben } from '../utils/settingsDefaults';
 import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs } from '../utils/faqFirestore';
@@ -49,11 +50,11 @@ beforeEach(() => {
   getRolePermissions.mockResolvedValue({});
   subscribeToFaqs.mockImplementation(() => () => {});
   getOnboardingTestmodeActive.mockResolvedValue(false);
-  getSettings.mockResolvedValue({
+  getSettings.mockResolvedValue(mitVorgaben({
     ...JSON.parse(JSON.stringify(LISTS)),
     headerSlogan: 'Kochen mit Freunden',
     sloganUebersetzungen: { quelle: 'Kochen mit Freunden', en: 'Cooking with friends' },
-  });
+  }));
   saveSettings.mockResolvedValue();
   getSettingsImages.mockResolvedValue({ faviconImage: null, appLogoImage: null, appLogoImageUrl: null });
   getAIRecipePrompt.mockResolvedValue('');

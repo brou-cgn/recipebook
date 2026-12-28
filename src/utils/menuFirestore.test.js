@@ -64,16 +64,19 @@ describe('menuFirestore - isValidGridImage', () => {
   });
 
   it('returns false for a Base64 jpeg data-URL', () => {
+    erwarteMeldung('gridImage is a Base64 string');
     const base64 = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD';
     expect(isValidGridImage(base64)).toBe(false);
   });
 
   it('returns false for a Base64 png data-URL', () => {
+    erwarteMeldung('gridImage is a Base64 string');
     const base64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA';
     expect(isValidGridImage(base64)).toBe(false);
   });
 
   it('returns false for an unknown URL format', () => {
+    erwarteMeldung('gridImage has an unexpected format');
     expect(isValidGridImage('https://example.com/image.jpg')).toBe(false);
   });
 });

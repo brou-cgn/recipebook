@@ -136,6 +136,8 @@ jest.mock('../utils/aiOcrService', () => ({
   applyRecipeVersionChanges: jest.fn(),
 }));
 
+jest.mock('firebase/auth', () => ({ onAuthStateChanged: () => () => {} }));
+
 jest.mock('../contexts/NutritionReferenceContext', () => ({
   useNutritionReference: () => ({ rows: [], loading: false }),
 }));
@@ -1150,6 +1152,7 @@ describe('RecipeForm - Multi-Select Fields', () => {
   });
 
   test('new cuisine pill activates type even when addCuisineProposal fails', async () => {
+    erwarteMeldung('Error adding new cuisine type: Error: Firestore unavailable');
     const { addCuisineProposal } = require('../utils/cuisineProposalsFirestore');
     addCuisineProposal.mockRejectedValueOnce(new Error('Firestore unavailable'));
 
@@ -1432,7 +1435,7 @@ describe('RecipeForm - Kategoriebild nicht im Rezept speichern (Tech-Check P34, 
     expect(await speichern()).toEqual(expect.objectContaining({ image: '', images: [] }));
   });
 
-  test('Validierung blockiert ohne Speisekategorie, wie bisher', async () => {
+  test('Validierung blockiert ohne Speisekategorie, wie bisher', () => {
     zeigen({ recipe: null });
     fireEvent.change(screen.getByLabelText('Rezepttitel *'), { target: { value: 'Test Recipe' } });
     fireEvent.submit(document.querySelector('.recipe-form'));
@@ -4393,12 +4396,13 @@ describe('RecipeForm - Mehrere Fotos auf einmal hochladen', () => {
     let onSave;
     let ansicht;
 
-    beforeEach(() => {
+    beforeEach(async () => {
       onSave = jest.fn(() => Promise.resolve());
       uploadRecipeImage.mockImplementation(() => new Promise((resolve, reject) => { fertig = { resolve, reject }; }));
       ansicht = render(<RecipeForm recipe={rezept} onSave={onSave} onCancel={jest.fn()} currentUser={user} />);
       fireEvent.change(document.getElementById('imageFile'), { target: { files: [makeFile('a.jpg')] } });
       fireEvent.submit(document.querySelector('.recipe-form'));
+      await act(async () => {});
     });
 
     test('wartet auf das Foto und speichert dann von selbst', async () => {
@@ -4497,7 +4501,7 @@ describe('RecipeForm in anderer Sprache (Mehrsprachigkeit PR 6h)', () => {
     expect(screen.queryByRole('button', { name: 'thai food' })).not.toBeInTheDocument();
   });
 
-  test('Französisch: eigene Version mit übersetztem Titel, Inhalt bleibt das Original', async () => {
+  test('Französisch: eigene Version mit übersetztem Titel, Inhalt bleibt das Original', () => {
     zeigeIn('fr', { recipe: nudelsalat, isCreatingVersion: true });
     expect(screen.getByRole('heading', { name: 'Créer ta propre version' })).toBeInTheDocument();
     expect(screen.getByText('Tu crées une nouvelle version de « Salade de pâtes ».')).toBeInTheDocument();

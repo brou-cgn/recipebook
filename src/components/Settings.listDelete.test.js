@@ -4,6 +4,7 @@ import path from 'path';
 import { render, screen, fireEvent } from '@testing-library/react';
 import Settings from './Settings';
 import { getSettings, getSettingsImages } from '../utils/settingsFirestore';
+import { mitVorgaben } from '../utils/settingsDefaults';
 import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs } from '../utils/faqFirestore';
@@ -60,7 +61,7 @@ beforeEach(() => {
   getRolePermissions.mockResolvedValue({});
   subscribeToFaqs.mockImplementation(() => () => {});
   getOnboardingTestmodeActive.mockResolvedValue(false);
-  getSettings.mockResolvedValue(JSON.parse(JSON.stringify(LISTS)));
+  getSettings.mockResolvedValue(mitVorgaben(JSON.parse(JSON.stringify(LISTS))));
   getSettingsImages.mockResolvedValue({ faviconImage: null, appLogoImage: null, appLogoImageUrl: null });
   getAIRecipePrompt.mockResolvedValue('');
   getAIRecipePromptHistory.mockResolvedValue([]);
