@@ -306,6 +306,21 @@ describe('GroupDetail – add member feature', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Einladung an new@example.com wurde gespeichert/);
   });
 
+  it.each([
+    ['neu', 'freund@example.com hat schon ein Konto und ist jetzt in der Liste.'],
+    ['schon', 'freund@example.com ist schon in der Liste.'],
+  ])('says so when the address already has an account (%s, P23)', async (mitglied, meldung) => {
+    sendGroupInvitation.mockResolvedValueOnce({ success: true, mitglied });
+    render(<GroupDetail {...defaultProps} />);
+    goToEinstellungen();
+    fireEvent.click(screen.getByRole('button', { name: /Mitglied hinzufügen/i }));
+    fireEvent.change(screen.getByLabelText('Einladung per E-Mail'), { target: { value: 'freund@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Hinzufügen$/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(meldung);
+    expect(screen.queryByLabelText('Einladung per E-Mail')).not.toBeInTheDocument();
+  });
+
   it('normalizes invited email to lowercase before sending', async () => {
     render(<GroupDetail {...defaultProps} />);
     goToEinstellungen();

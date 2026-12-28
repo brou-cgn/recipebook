@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  acceptInvitations, assertCanInvite, invitationId, migrateLegacyInvitedEmails, recordInvitation,
+  acceptInvitations, addRegisteredMember, assertCanInvite, invitationId, migrateLegacyInvitedEmails, recordInvitation,
 } = require('./groupInvitations');
 
 class FakeHttpsError extends Error {
@@ -128,6 +128,28 @@ test('assertCanInvite: nur der Eigentümer einer privaten Liste, Admins auch', a
         {code: 'invalid-argument'},
     );
   }
+});
+
+test('addRegisteredMember: das bestehende Konto steht sofort in der Liste, eine offene Einladung ist erledigt (P23)', async () => {
+  const group = {type: 'private', ownerId: 'anna', memberIds: ['anna', 'ben']};
+  const db = makeDb({
+    'groups/g1': group,
+    [invitationPath('g1', 'carla@example.com')]: {groupId: 'g1', email: 'carla@example.com'},
+    [invitationPath('g2', 'carla@example.com')]: {groupId: 'g2', email: 'carla@example.com'},
+  });
+  const nimmAuf = (userId, email) => addRegisteredMember(db, {FieldValue}, {groupId: 'g1', group, userId, email});
+
+  assert.equal(await nimmAuf('carla', 'Carla@example.com'), 'neu');
+  assert.deepEqual(db.store.get('groups/g1'), {...group, memberIds: ['anna', 'ben', 'carla'], updatedAt: TS});
+  assert.deepEqual([...db.store.keys()], ['groups/g1', invitationPath('g2', 'carla@example.com')]);
+
+  // Mitglieder und der Besitzer gehören schon dazu: Die Liste bleibt, wie sie ist
+  const vorher = structuredClone(db.store.get('groups/g1'));
+  assert.equal(await nimmAuf('ben', 'ben@example.com'), 'schon');
+  assert.equal(await addRegisteredMember(db, {FieldValue}, {
+    groupId: 'g1', group: {type: 'private', ownerId: 'anna'}, userId: 'anna', email: 'anna@example.com',
+  }), 'schon');
+  assert.deepEqual(db.store.get('groups/g1'), vorher);
 });
 
 test('recordInvitation: ein Dokument je Liste und Adresse, Adresse normalisiert, nicht in der Liste', async () => {

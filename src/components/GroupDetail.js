@@ -499,10 +499,12 @@ function GroupDetail({
       // Die Einladung speichert die Cloud Function (groupInvitations), nicht das Listendokument:
       // dort konnte jedes Mitglied der Liste die Adresse lesen (Tech-Check S16).
       try {
-        await sendGroupInvitation(group.id, emailTrimmed);
+        // Ein bestehendes Konto nimmt sie sofort auf (`mitglied`, Tech-Check P23); die Liste zeigt es, sobald sie neu geladen ist
+        const { mitglied } = await sendGroupInvitation(group.id, emailTrimmed) || {};
         setInviteEmail('');
         setShowAddMember(false);
-        setAddMemberSuccess(t('einladungGespeichert', { email: emailTrimmed }));
+        const meldung = { neu: 'direktAufgenommen', schon: 'schonMitglied' }[mitglied] || 'einladungGespeichert';
+        setAddMemberSuccess(t(meldung, { email: emailTrimmed }));
       } catch (inviteErr) {
         console.error('Error sending invitation:', inviteErr);
         if (invitationStored(inviteErr)) {

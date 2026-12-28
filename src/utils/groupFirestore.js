@@ -288,20 +288,20 @@ export const getGroup = async (groupId) => {
 };
 
 /**
- * Invite an email address into a private list. The Cloud Function stores the
- * invitation server-side (`groupInvitations`, not readable by any client; the
- * address no longer goes into the list document, Tech-Check S16) and adds the
- * person to the list when they register. It sends the mail only once per
- * address and only to unregistered addresses, but always answers the same way
- * so the registration status of an address is not revealed. Requires the edit
- * role and ownership of the list; limited per day.
+ * Invite an email address into a private list. The Cloud Function adds an
+ * existing account to the list right away and says so (`mitglied`, Tech-Check
+ * P23). Otherwise it stores the invitation server-side (`groupInvitations`, not
+ * readable by any client; the address no longer goes into the list document,
+ * Tech-Check S16) and adds the person when they register; the mail goes out only
+ * once per address. Requires the edit role and ownership of the list; limited
+ * per day.
  *
  * A rejected call whose `details.gespeichert` is true stored the invitation but
  * could not send the mail (see `invitationStored`).
  *
  * @param {string} groupId - The private list
  * @param {string} email - The email address to invite
- * @returns {Promise<{success: boolean}>}
+ * @returns {Promise<{success: boolean, mitglied?: ('neu'|'schon')}>}
  */
 export const sendGroupInvitation = async (groupId, email) => {
   const sendInvitation = httpsCallable(functions, 'sendGroupInvitationEmail');
