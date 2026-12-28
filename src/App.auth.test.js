@@ -26,6 +26,7 @@ jest.mock('./components/Startseite', () => function MockStartseite(props) {
       Startseite
       <button type="button" onClick={() => props.onViewChange?.('groups')}>startseite-go-groups</button>
       <button type="button" onClick={() => props.onOpenSeasonalRecipes?.()}>startseite-go-seasonal</button>
+      {props.onAddRecipe && <button type="button" onClick={() => props.onAddRecipe()}>startseite-add-recipe</button>}
       <button
         type="button"
         onClick={() => props.onViewChange?.('appCalls', {
@@ -89,7 +90,7 @@ jest.mock('./components/MenuList', () => function MockMenuList(props) {
   return (
     <div data-testid="menu-list-view">
       Menu List
-      <button type="button" onClick={() => props.onAddMenu?.()}>add-menu</button>
+      {props.onAddMenu && <button type="button" onClick={() => props.onAddMenu()}>add-menu</button>}
       <button type="button" onClick={() => props.onSelectMenu?.({ id: 'menu-1', title: 'Menu 1' })}>open-menu</button>
     </div>
   );
@@ -260,7 +261,7 @@ jest.mock('./utils/userManagement', () => ({
     callback(null);
     return () => {};
   },
-  canEditRecipes: () => false,
+  canEditRecipes: (user) => user?.role === 'edit',
   canEditMenu: jest.fn(() => false),
   canDeleteMenu: jest.fn(() => false),
   getRolePermissions: jest.fn(() => Promise.resolve({})),
@@ -1215,7 +1216,7 @@ describe('App authentication view handling', () => {
     render(<App />);
     expect(await screen.findByTestId('login-view')).toBeInTheDocument();
 
-    mockGetRolePermissions.mockResolvedValue({ user: { startseite: true } });
+    mockGetRolePermissions.mockResolvedValue({ edit: { startseite: true } });
 
     await act(async () => {
       mockAuthStateCallback({
@@ -1223,7 +1224,7 @@ describe('App authentication view handling', () => {
         vorname: 'Form',
         nachname: 'Menu',
         email: 'form-menu@example.com',
-        role: 'user',
+        role: 'edit',
         startseite: true,
       });
     });
@@ -1234,6 +1235,23 @@ describe('App authentication view handling', () => {
 
     expect(await screen.findByTestId('menu-form-view')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Hauptnavigation' })).not.toBeInTheDocument();
+  });
+
+  // Rezepte, Menüs und Listen darf erst die Rolle „Bearbeiten“ schreiben (firestore.rules), Tech-Check P55
+  test.each([['read', false], ['edit', true]])('Rolle %s: Knöpfe zum Anlegen auf Startseite und Festtafel sichtbar: %s', async (role, sichtbar) => {
+    render(<App />);
+    expect(await screen.findByTestId('login-view')).toBeInTheDocument();
+    mockGetRolePermissions.mockResolvedValue({ [role]: { startseite: true } });
+    await act(async () => {
+      mockAuthStateCallback({ id: 'user-1', vorname: 'Rolle', nachname: 'Test', email: 'rolle@example.com', role, startseite: true });
+    });
+
+    const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
+    expect(await screen.findByTestId('startseite-view')).toBeInTheDocument();
+    expect(Boolean(screen.queryByRole('button', { name: 'startseite-add-recipe' }))).toBe(sichtbar);
+    fireEvent.click(within(nav).getByRole('button', { name: 'Festtafel' }));
+    expect(await screen.findByTestId('menu-list-view')).toBeInTheDocument();
+    expect(Boolean(screen.queryByRole('button', { name: 'add-menu' }))).toBe(sichtbar);
   });
 
   test('bottom navigation is hidden when the menu detail view is open', async () => {

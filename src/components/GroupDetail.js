@@ -20,8 +20,8 @@ import { listenArtText } from '../utils/listenArt';
 import { getCallableErrorDetails } from '../utils/callableErrors';
 import { getUserFavorites } from '../utils/userFavorites';
 import { getRecentRecipeViewCounts } from '../utils/recipeCallsFirestore';
-import { getAllCookDates } from '../utils/recipeCookDates';
-import { subscribeToSeasonMatrix } from '../utils/seasonMatrix';
+import { KEINE_KOCHDATEN } from '../hooks/useEigeneKochdaten';
+import { KEINE_SAISONEINTRAEGE } from '../hooks/useSaisonmatrix';
 import { sortRecipeGroups } from './RecipeList';
 import ShoppingListModal from './ShoppingListModal';
 import { isFuerDichEntdecktList } from '../utils/fuerDichEntdeckt';
@@ -112,7 +112,10 @@ function GroupMemberRemovableRow({ name, onRemove }) {
  * @param {Array}  [props.allRecipes] - Alle Rezepte, auf die ein Verweis zeigen kann (Einkaufsliste); ohne Angabe `recipes`
  * @param {Function} [props.onSelectRecipe] - Called with a recipe when a tile is clicked
  * @param {Array}  [props.privateLists] - Private lists available as target lists when editing an interactive list
+ * @param {Array}  [props.assignableLists] - Listen, in die die Rezeptkarten hier Rezepte legen dürfen; leer: kein Wischen
  * @param {Function} [props.onEditGroupProperties] - Called with (groupId, editData) to save list property changes
+ * @param {Map}    [props.cookDatesMap] - Eigene Kochdaten (useEigeneKochdaten) für die Sortierung nach Relevanz
+ * @param {Array}  [props.seasonMatrixEntries] - Saisonmatrix (useSaisonmatrix), ebenfalls dafür
  */
 function GroupDetail({
   group,
@@ -127,6 +130,7 @@ function GroupDetail({
   allRecipes = recipes || [],
   onSelectRecipe,
   privateLists = [],
+  assignableLists = privateLists,
   onEditGroupProperties,
   searchTerm,
   onOpenSearch,
@@ -138,7 +142,9 @@ function GroupDetail({
   onAddToPrivateList,
   onRemoveFromPrivateList,
   publicGroupId,
-  onMoveRecipeToPublic
+  onMoveRecipeToPublic,
+  cookDatesMap = KEINE_KOCHDATEN,
+  seasonMatrixEntries = KEINE_SAISONEINTRAEGE,
 }) {
   // Mehrsprachigkeit PR 3: die Suche findet Original und Übersetzung des Titels
   const { inhalteUebersetzen } = useSprache();
@@ -192,8 +198,6 @@ function GroupDetail({
   const [activeSort, setActiveSort] = useState('alphabetical');
   const [sortSettings, setSortSettings] = useState(null);
   const [viewCounts, setViewCounts] = useState(null);
-  const [cookDatesMap, setCookDatesMap] = useState(new Map());
-  const [seasonMatrixEntries, setSeasonMatrixEntries] = useState([]);
   const [filterPressed, setFilterPressed] = useState(false);
   const filterLongPressTimer = useRef(null);
   const filterLongPressed = useRef(false);
@@ -280,37 +284,6 @@ function GroupDetail({
     loadViewCounts();
     return () => { cancelled = true; };
   }, [activeSort, sortSettings]);
-
-  // Subscribe to season matrix when index sort is active
-  useEffect(() => {
-    if (activeSort !== 'index') return;
-    const unsubscribe = subscribeToSeasonMatrix((entries) => {
-      setSeasonMatrixEntries(entries);
-    });
-    return () => unsubscribe();
-  }, [activeSort]);
-
-  // Load cook dates for all displayed recipes when index sort is active
-  useEffect(() => {
-    if (activeSort !== 'index' || !currentUser?.id || !recipes || recipes.length === 0) return;
-    let cancelled = false;
-    Promise.all(recipes.map((recipe) => getAllCookDates(recipe.id)))
-      .then((cookDateLists) => {
-        if (cancelled) return;
-        const nextMap = new Map();
-        recipes.forEach((recipe, idx) => {
-          const ownDates = (cookDateLists[idx] || []).filter((cd) => cd.userId === currentUser.id);
-          const latest = ownDates.reduce((best, cd) => {
-            const ms = cd.date instanceof Date ? cd.date.getTime() : new Date(cd.date).getTime();
-            return (best === null || ms > best) ? ms : best;
-          }, null);
-          if (latest !== null) nextMap.set(recipe.id, latest);
-        });
-        setCookDatesMap(nextMap);
-      })
-      .catch(() => { if (!cancelled) setCookDatesMap(new Map()); });
-    return () => { cancelled = true; };
-  }, [activeSort, currentUser?.id, recipes]);
 
   useEffect(() => () => {
     if (filterLongPressTimer.current) {
@@ -702,7 +675,7 @@ function GroupDetail({
                   currentUser={currentUser}
                   isFavorite={favoriteIds.includes(recipe.id)}
                   favoriteActiveIcon={getEffectiveIcon(allButtonIcons, 'menuFavoritesButtonActive', isDarkMode)}
-                  privateLists={privateLists}
+                  privateLists={assignableLists}
                   onAddToPrivateList={onAddToPrivateList}
                   onRemoveFromPrivateList={onRemoveFromPrivateList}
                   swipeRightIcon={getEffectiveIcon(allButtonIcons, 'recipeCardSwipeRight', isDarkMode)}

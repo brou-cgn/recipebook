@@ -2,6 +2,7 @@
  * Recipe Versioning Utilities
  * Handles recipe version management and relationships
  */
+import { alsMs } from './zeitstempel';
 
 /**
  * Check if a recipe has versions
@@ -76,11 +77,7 @@ export const createRecipeVersion = (recipe, newAuthorId) => {
  * @returns {number} Version number (0 for original, 1+ for versions)
  */
 // Order of versions for numbering: by creation date, oldest first
-const byCreatedAt = (a, b) => {
-  const dateA = new Date(a.createdAt || 0);
-  const dateB = new Date(b.createdAt || 0);
-  return dateA - dateB;
-};
+const byCreatedAt = (a, b) => (alsMs(a.createdAt) ?? 0) - (alsMs(b.createdAt) ?? 0);
 
 export const getVersionNumber = (allRecipes, recipe) => {
   if (!recipe.parentRecipeId) return 0;

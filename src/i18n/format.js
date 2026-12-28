@@ -3,6 +3,7 @@
  * Die Locale je Sprache steht in src/i18n/sprachen.js (SPRACHEN).
  */
 import { localeFuer } from './sprachen';
+import { alsDatum } from '../utils/zeitstempel';
 
 /**
  * @param {number} zahl
@@ -22,10 +23,8 @@ export function formatiereZahl(zahl, sprache, optionen) {
  * @returns {string} leer ohne gültiges Datum
  */
 export function formatiereDatum(datum, sprache, optionen = { day: 'numeric', month: 'long', year: 'numeric' }) {
-  if (datum === null || datum === undefined || datum === '') return '';
-  const wert = typeof datum?.toDate === 'function' ? datum.toDate() : new Date(datum);
-  if (!(wert instanceof Date) || Number.isNaN(wert.getTime())) return '';
-  return new Intl.DateTimeFormat(localeFuer(sprache), optionen).format(wert);
+  const wert = alsDatum(datum);
+  return wert ? new Intl.DateTimeFormat(localeFuer(sprache), optionen).format(wert) : '';
 }
 
 /**

@@ -6,9 +6,10 @@ import { getGroupStatusThresholds, getButtonIcons, DEFAULT_BUTTON_ICONS, getEffe
 import { updateRecipe } from '../utils/recipeFirestore';
 import { addRecipeToGroup, removeRecipeFromGroup } from '../utils/groupFirestore';
 import { addFavorite, getUserFavorites } from '../utils/userFavorites';
-import { getAllCookDates } from '../utils/recipeCookDates';
-import { subscribeToSeasonMatrix } from '../utils/seasonMatrix';
-import { calculateRecipeSortIndex } from '../utils/recipeSortIndex';
+import { KEINE_KOCHDATEN } from '../hooks/useEigeneKochdaten';
+import { KEINE_SAISONEINTRAEGE } from '../hooks/useSaisonmatrix';
+import { calculateRecipeSortIndex, createSeasonLookup } from '../utils/recipeSortIndex';
+import { alsMs } from '../utils/zeitstempel';
 import { isBase64Image } from '../utils/imageUtils';
 import TagesmenuFilterOverlay from './TagesmenuFilterOverlay';
 import Scrollbalken from './Scrollbalken';
@@ -109,6 +110,8 @@ function Tagesmenu({
   onSelectedCategoriesChange,
   restoreState,
   onRestoreStateConsumed,
+  cookDatesMap = KEINE_KOCHDATEN,
+  seasonMatrixEntries = KEINE_SAISONEINTRAEGE,
 }) {
   // Texte des Tagesmenüs (Mehrsprachigkeit PR 6n); Titel und Listenwerte übersetzt, gespeichert bleibt das Original
   const t = useTexte(tagesmenuTexte);
@@ -238,8 +241,6 @@ function Tagesmenu({
   );
   const [contextMenuRecipeId, setContextMenuRecipeId] = useState(null);
   const [favoriteIds, setFavoriteIds] = useState([]);
-  const [cookDatesMap, setCookDatesMap] = useState(new Map());
-  const [seasonMatrixEntries, setSeasonMatrixEntries] = useState([]);
   const nutritionReferenceRows = useOptionalNutritionReference()?.rows ?? EMPTY_ROWS;
 
   // All recipes belonging to the selected list, regardless of active flags
@@ -386,40 +387,6 @@ function Tagesmenu({
         setFavoriteIds([]);
       });
   }, [currentUser?.id]);
-
-  useEffect(() => {
-    if (!currentUser?.id || allListRecipes.length === 0) {
-      setCookDatesMap(new Map());
-      return;
-    }
-    let cancelled = false;
-    Promise.all(allListRecipes.map((recipe) => getAllCookDates(recipe.id)))
-      .then((cookDateLists) => {
-        if (cancelled) return;
-        const nextMap = new Map();
-        allListRecipes.forEach((recipe, index) => {
-          const ownCookDates = (cookDateLists[index] || []).filter((cd) => cd.userId === currentUser.id);
-          const lastOwn = ownCookDates.reduce((latest, current) => {
-            const currentDate = current?.date instanceof Date ? current.date : new Date(current?.date);
-            if (Number.isNaN(currentDate.getTime())) return latest;
-            return !latest || currentDate > latest ? currentDate : latest;
-          }, null);
-          if (lastOwn) nextMap.set(recipe.id, lastOwn.getTime());
-        });
-        setCookDatesMap(nextMap);
-      })
-      .catch(() => {
-        if (!cancelled) setCookDatesMap(new Map());
-      });
-    return () => { cancelled = true; };
-  }, [allListRecipes, currentUser?.id]);
-
-  useEffect(() => {
-    const unsubscribe = subscribeToSeasonMatrix((entries) => {
-      setSeasonMatrixEntries(Array.isArray(entries) ? entries : []);
-    });
-    return () => unsubscribe?.();
-  }, []);
 
   // Load all members' swipe flags for group status determination.
   // Reloads whenever the selected list or its members change.
@@ -889,20 +856,15 @@ function Tagesmenu({
       return listMemberIds.every((uid) => allMembersFlagDocs[uid]?.[recipeId] === undefined);
     };
 
-    /** Extract a recipe's createdAt as a numeric timestamp (ms), or null if absent. */
-    const getCreatedAtMillis = (recipe) =>
-      recipe.createdAt?.toMillis?.() ??
-      (typeof recipe.createdAt === 'number' ? recipe.createdAt : null);
-    const currentMonth = new Date().getMonth() + 1;
     const favoriteIdSet = new Set(favoriteIds);
-    const getSortIndex = (recipe) => calculateRecipeSortIndex({
-      isFavorite: favoriteIdSet.has(recipe?.id),
-      lastCookDateMs: cookDatesMap.get(recipe?.id) ?? null,
-      seasonMatrixEntries,
-      nutritionReferenceRows,
-      recipe: recipe || {},
-      currentMonth,
-    });
+    const seasonLookup = createSeasonLookup({ seasonMatrixEntries, nutritionReferenceRows });
+    // Einmal je Rezept, nicht bei jedem Vergleich
+    const sortIndexJeRezept = new Map(availableRecipes.map((recipe) => [recipe, calculateRecipeSortIndex({
+      isFavorite: favoriteIdSet.has(recipe.id),
+      lastCookDateMs: cookDatesMap.get(recipe.id) ?? null,
+      recipe,
+      seasonLookup,
+    })]));
 
     return [...availableRecipes].sort((a, b) => {
       // Priority 1: outcome already determinable via projection
@@ -915,13 +877,13 @@ function Tagesmenu({
       const bHasNoDocs = hasNoDocsInList(b.id);
       if (aHasNoDocs !== bHasNoDocs) return aHasNoDocs ? -1 : 1;
 
-      const indexDiff = getSortIndex(b) - getSortIndex(a);
+      const indexDiff = sortIndexJeRezept.get(b) - sortIndexJeRezept.get(a);
       if (indexDiff !== 0) return indexDiff;
 
       // Priority 3: remaining recipes ordered by createdAt descending (newest first).
       // "absteigend nach Alter (createdAt)" = higher timestamp first.
-      const aCreatedAt = getCreatedAtMillis(a);
-      const bCreatedAt = getCreatedAtMillis(b);
+      const aCreatedAt = alsMs(a.createdAt);
+      const bCreatedAt = alsMs(b.createdAt);
       if (aCreatedAt !== null && bCreatedAt !== null) return bCreatedAt - aCreatedAt;
       if (aCreatedAt !== null) return -1;
       if (bCreatedAt !== null) return 1;

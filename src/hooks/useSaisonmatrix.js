@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getSeasonMatrixOnce } from '../utils/seasonMatrix';
 
-const KEINE_EINTRAEGE = [];
+/** Vorgabe für Ansichten ohne Saisonmatrix; immer dasselbe Array (siehe KEINE_KOCHDATEN) */
+export const KEINE_SAISONEINTRAEGE = [];
 
 /**
  * Saisonmatrix, einmal je Anmeldung geladen. Die App reicht sie an Kochbuch und Startseite weiter; die Startseite
@@ -12,7 +13,7 @@ const KEINE_EINTRAEGE = [];
  *   ist (auch bei einem Fehler wird es true, dann ohne Einträge).
  */
 export default function useSaisonmatrix(userId) {
-  const [stand, setStand] = useState({ userId: null, eintraege: KEINE_EINTRAEGE, geladen: false });
+  const [stand, setStand] = useState({ userId: null, eintraege: KEINE_SAISONEINTRAEGE, geladen: false });
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -25,6 +26,6 @@ export default function useSaisonmatrix(userId) {
     return () => { aktiv = false; };
   }, [userId]);
 
-  if (!userId || stand.userId !== userId) return { eintraege: KEINE_EINTRAEGE, geladen: false };
+  if (!userId || stand.userId !== userId) return { eintraege: KEINE_SAISONEINTRAEGE, geladen: false };
   return stand;
 }

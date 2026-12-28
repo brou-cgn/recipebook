@@ -17,28 +17,6 @@
   z-index: -1;
 }
 
-.atelier-taste-intro-overlay__spotlight {
-  position: fixed;
-  border: 2.5px solid rgba(212, 130, 10, 0.95);
-  background: transparent;
-  border-radius: 14px;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62);
-  animation: atelier-taste-intro-glow 1.8s ease-in-out infinite;
-  pointer-events: none;
-  z-index: -1;
-}
-
-@keyframes atelier-taste-intro-glow {
-  0%, 100% {
-    border-color: rgba(212, 130, 10, 0.85);
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62);
-  }
-  50% {
-    border-color: rgba(212, 130, 10, 1);
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62), 0 0 0 5px rgba(212, 130, 10, 0.18);
-  }
-}
-
 .atelier-taste-intro-card {
   width: 100%;
   max-width: 400px;
