@@ -10,6 +10,7 @@ const {ALLOWED_ORIGINS} = require('../shared/common');
 const {NUTRITION_REFERENCE_COLLECTION, NUTRITION_REFERENCE_FIELDS, NUTRITION_SOURCE_SUFFIX_OFF, NUTRITION_SOURCE_SUFFIX_AI, NUTRITION_SOURCE_SUFFIX_MANUAL, parseNutritionReferenceValues, parseNutritionReferenceNumber, calculateNutritionFromOpenFoodFactsCore} = require('../shared/nutritionCore');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
+const {ordneZutatenIdsZu, ZuordnungsFehler} = require('../zutatenIdsZuordnen');
 
 /**
  * Daily quota for the nutrition callables (parseIngredientAmountG,
@@ -146,6 +147,35 @@ function buildNutritionTrackingFields({
   }
   return result;
 }
+
+/**
+ * Cloud Function: ingredientIDs an einem Rezept zuordnen (Tech-Check S43).
+ * Moderatoren und Admins auch an fremden Rezepten, der Autor an seinem eigenen. Setzt je Zutat
+ * nur ingredientID und ignoreNutritionCalculation; Rolle, Index, Zutatentext und die
+ * nutritionReferences-Zeile prüft zutatenIdsZuordnen.js. Kein KI-Aufruf, daher kein Tageslimit.
+ */
+exports.ordneZutatenIdsZu = onCall(
+    {maxInstances: 5, timeoutSeconds: 30, cors: ALLOWED_ORIGINS, invoker: 'public'},
+    async (request) => {
+      if (!request.auth) {
+        throw new HttpsError('unauthenticated', 'Bitte melde dich an.');
+      }
+      try {
+        return await ordneZutatenIdsZu({
+          db: getFirestore(),
+          FieldValue,
+          uid: request.auth.uid,
+          data: request.data,
+        });
+      } catch (err) {
+        if (err instanceof ZuordnungsFehler) {
+          throw new HttpsError(err.code, err.message);
+        }
+        console.error(`ordneZutatenIdsZu: Zuordnung für Rezept ${request.data?.recipeId} fehlgeschlagen:`, err);
+        throw new HttpsError('internal', 'Die Zuordnung konnte nicht gespeichert werden.');
+      }
+    },
+);
 
 /**
  * Cloud Function: Parse ingredient text to amount in grams with Gemini.

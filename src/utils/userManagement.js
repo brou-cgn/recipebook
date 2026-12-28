@@ -730,8 +730,9 @@ export const canDirectlyEditRecipe = (user, recipe) => {
  * Check if user may save the ingredientID assignment of a specific recipe
  * („IDs zuordnen“ im Küchenbetrieb, Zuordnung beim Nährwerte-Berechnen in der Rezeptansicht).
  * Autor und Admins wie bei canDirectlyEditRecipe, dazu Moderatoren auch an fremden Rezepten
- * (Entscheidung des Eigentümers, 21.12.2026). firestore.rules lässt Moderatoren dafür die
- * Zutaten (ingredients, zutaten) fremder Rezepte schreiben (Tech-Check S37).
+ * (Entscheidung des Eigentümers, 21.12.2026, Tech-Check S37). Die Zutaten fremder Rezepte
+ * schreiben Moderatoren nicht direkt (firestore.rules), sondern über die Cloud Function
+ * ordneZutatenIdsZu, die nur die IDs setzt (Tech-Check S43, src/utils/zutatenIdsZuordnen.js).
  * @param {Object} user - User object
  * @param {Object} recipe - Recipe object with authorId field
  * @returns {boolean}
