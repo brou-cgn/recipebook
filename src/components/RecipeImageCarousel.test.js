@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import RecipeImageCarousel from './RecipeImageCarousel';
 
 const sampleImages = [
@@ -129,5 +129,45 @@ describe('RecipeImageCarousel – lazy loading / IntersectionObserver', () => {
     imgs.forEach((img, idx) => {
       expect(img.getAttribute('src')).toBe(sampleImages[idx].thumbnailUrl);
     });
+  });
+});
+
+describe('RecipeImageCarousel – Platzhalter', () => {
+  const schimmernd = (container) => container.querySelectorAll('.ric-placeholder--laedt').length;
+
+  beforeEach(() => {
+    setupIntersectionObserver();
+    setViewport(1024, 800);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('schimmert erst, wenn das Bild gebraucht wird, und nur bis es da ist', () => {
+    const { container } = render(<RecipeImageCarousel images={[sampleImages[0]]} altText="Test" />);
+    expect(schimmernd(container)).toBe(0);
+    triggerIntersection(true);
+    expect(schimmernd(container)).toBe(1);
+    fireEvent.load(screen.getByAltText('Test'));
+    expect(schimmernd(container)).toBe(0);
+    expect(container.querySelector('.ric-placeholder')).toHaveClass('ric-placeholder--hidden');
+  });
+
+  test('ein Bild, das es nicht gibt, lässt eine ruhige Fläche zurück', () => {
+    const { container } = render(<RecipeImageCarousel images={[sampleImages[0]]} altText="Test" />);
+    triggerIntersection(true);
+    fireEvent.error(screen.getByAltText('Test'));
+    expect(schimmernd(container)).toBe(0);
+    expect(screen.queryByAltText('Test')).not.toBeInTheDocument();
+    expect(container.querySelector('.ric-placeholder')).not.toHaveClass('ric-placeholder--hidden');
+  });
+
+  test('bei mehreren Bildern schimmert nur das gezeigte', () => {
+    const { container } = render(<RecipeImageCarousel images={sampleImages} altText="Test" />);
+    triggerIntersection(true);
+    expect(schimmernd(container)).toBe(1);
+    fireEvent.load(screen.getAllByAltText('Test')[0]);
+    expect(schimmernd(container)).toBe(0);
   });
 });

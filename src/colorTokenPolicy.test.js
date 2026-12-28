@@ -53,7 +53,7 @@ const BASELINE = {
   'components/RecipeDetail.css': 35,
   'components/RecipeFilterSidebar.css': 11,
   'components/RecipeForm.css': 45,
-  'components/RecipeImageCarousel.css': 4,
+  'components/RecipeImageCarousel.css': 1,
   'components/RecipeImportModal.css': 2,
   'components/RecipeList.css': 5,
   'components/SeasonMatrixTab.css': 42,
@@ -162,7 +162,7 @@ describe('Akzentfarbe', () => {
 // als Tokens --color-progress-* (Balken im Dunkelmodus kaum sichtbar, Rückmeldung 21.12.2026). 804 → 730: letzte
 // eigene Knöpfe und Kreuze sowie tote Regeln von zwölf Dateien (Tech-Check A8, 28.12.2026). 730 → 724:
 // Zutaten-Zuordnung als ein Dialog mit Tokens (A17).
-const DARK_MODE_SELECTORS = 714;
+const DARK_MODE_SELECTORS = 713;
 
 describe('darkMode.css (Altbestand)', () => {
   const css = fs.readFileSync(path.join(SRC, 'darkMode.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
