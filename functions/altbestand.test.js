@@ -1,6 +1,6 @@
 /**
- * Altbestand (Tech-Check P63, F9): Altfelder der Einstellungen und die Kurzform „Deutsch“ gehen einmal weg, alles
- * andere bleibt.
+ * Altbestand (Tech-Check P63, F9, P67): Altfelder der Einstellungen, die Kurzform „Deutsch“ und fremde Speisekategorien
+ * gehen einmal weg, alles andere bleibt.
  */
 
 const test = require('node:test');
@@ -74,6 +74,33 @@ test('„Deutsch“ wird zu „Deutsche Küche“, ohne Dublette und an derselbe
   assert.deepEqual(db.dokumente['recipes/b'].kulinarik, ['Deutsche Küche']);
   // Nur auf den Stand, der gelesen wurde
   assert.deepEqual(db.geschrieben.map(({bedingung}) => bedingung.lastUpdateTime), ['Stand recipes/a', 'Stand recipes/b']);
+});
+
+test('Fremde Speisekategorien gehen, die gewählte bleibt', async () => {
+  const db = fakeDb({
+    'settings/app': {mealCategories: ['Desserts', 'Gebäcke & Teige']},
+    'recipes/a': {speisekategorie: ['Dessert', 'Gebäcke & Teige']},
+    'recipes/b': {speisekategorie: ['Snack', 'Side Dish', 'Desserts']},
+    'recipes/allein': {speisekategorie: ['Hauptgericht']},
+    'recipes/c': {speisekategorie: ['Desserts']},
+  });
+
+  assert.deepEqual(await raeumeAltbestandAuf({db}), {felder: 0, rezepte: 3});
+
+  assert.deepEqual(db.dokumente['recipes/a'].speisekategorie, ['Gebäcke & Teige']);
+  assert.deepEqual(db.dokumente['recipes/b'].speisekategorie, ['Desserts']);
+  assert.deepEqual(db.dokumente['recipes/allein'].speisekategorie, ['Hauptgericht'], 'ohne Kategorie fände es kein Filter');
+  assert.deepEqual([...new Set(db.geschrieben.map(({pfad}) => pfad))].sort(), ['recipes/a', 'recipes/b']);
+  assert.ok(db.geschrieben.every(({pfad, bedingung}) => bedingung.lastUpdateTime === `Stand ${pfad}`));
+});
+
+test('Eine Kategorie, die inzwischen in der Liste steht, bleibt an den Rezepten', async () => {
+  const db = fakeDb({
+    'settings/app': {mealCategories: ['Desserts', 'Snack']},
+    'recipes/a': {speisekategorie: ['Snack', 'Desserts']},
+  });
+  assert.deepEqual(await raeumeAltbestandAuf({db}), {felder: 0, rezepte: 0});
+  assert.deepEqual(db.dokumente['recipes/a'].speisekategorie, ['Snack', 'Desserts']);
 });
 
 test('Ist nichts mehr da, wird nichts geschrieben', async () => {

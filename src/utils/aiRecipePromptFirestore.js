@@ -26,7 +26,7 @@ Bitte gib das Ergebnis im folgenden JSON-Format zurück:
   "kochzeit": Kochzeit in Minuten als Zahl (optional),
   "schwierigkeit": Schwierigkeitsgrad 1-5 (1=sehr einfach, 5=sehr schwer),
   "kulinarik": "Kulinarische Herkunft (z.B. Italienische Küche, Chinesische Küche, Deutsche Küche)",
-  "kategorie": "Kategorie (z.B. Hauptgericht, Dessert, Vorspeise, Beilage, Snack)",
+  "kategorie": "Kategorie (z.B. Hauptspeisen, Desserts, Vorspeisen)",
   "tags": ["vegetarisch", "vegan", "glutenfrei"], // nur falls explizit erwähnt
   "zutaten": [
     "500 g Spaghetti",
@@ -65,7 +65,7 @@ BEISPIEL GUTE EXTRAKTION:
   "zubereitungszeit": 30,
   "schwierigkeit": 2,
   "kulinarik": "Italienische Küche",
-  "kategorie": "Hauptgericht",
+  "kategorie": "Hauptspeisen",
   "tags": [],
   "zutaten": [
     "400 g Spaghetti",

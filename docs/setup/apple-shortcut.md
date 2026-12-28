@@ -260,8 +260,8 @@ Füge im Kurzbefehl eine **„Inhalt von URL laden"** Aktion hinzu und konfiguri
   "portionen": 4,
   "kochdauer": 30,
   "schwierigkeit": 2,
-  "kulinarik": ["Italienisch"],
-  "speisekategorie": "Hauptgericht",
+  "kulinarik": ["Italienische Küche"],
+  "speisekategorie": "Hauptspeisen",
   "tags": ["klassisch", "pasta"],
   "ingredients": [
     "400 g Spaghetti",
@@ -300,7 +300,7 @@ darüber auf 60er (z. B. 15 + 32 = 47 → 60). Fehlen alle drei, hat das Rezept 
 | `cookTime` | `kochzeit` | number \| string | – (Garzeit: `30`, `"30 min"`, `"1 Std. 30 Min."`, `"PT30M"`) |
 | `prepTime` | `zubereitungszeit` | number \| string | – (aktive Vorbereitung ohne Garen) |
 | `schwierigkeit` | `difficulty` | number (1–5) | – |
-| `speisekategorie` | `category`, `kategorie` | string | – |
+| `speisekategorie` | `category`, `kategorie` | string \| string[] | – |
 | `kulinarik` | `cuisine`, `kulinarisch` | string \| string[] | – |
 | `tags` | – | string \| string[] | – |
 | `notizen` | `notes` | string | – (wird gespeichert; in der App nur im Rezeptformular zu sehen und zu ändern, nicht in der Rezeptansicht, Tech-Check P39; ein Freigabe-Link darin verlinkt eine Zutat, siehe unten) |
@@ -384,7 +384,7 @@ So ersetzt du den bisherigen „Notiz erstellen"-Schritt durch einen direkten Im
 
 ## Aktuelle Kulinarik-Typen und Speisekategorien abfragen
 
-`addRecipeViaAPI` validiert `kulinarik`/`speisekategorie` nicht gegen eine feste Liste – trotzdem sollte eine KI (z. B. Claude), die ein Rezept vor dem Import strukturiert, möglichst die **tatsächlich in deiner App konfigurierten** Werte verwenden, statt zu raten. Diese können vom Standard abweichen, falls du sie unter Einstellungen → Kulinarik-Typen/Speisekategorien angepasst hast.
+`addRecipeViaAPI` gleicht `kulinarik` und `speisekategorie` mit den Listen deiner App ab: „Italienisch" wird „Italienische Küche", „Hauptgericht" wird „Hauptspeisen". Eine unbekannte Kulinarik schlägt dir die App beim Prüfen als neu vor, eine unbekannte Speisekategorie entfällt, und du wählst sie beim Prüfen aus. Am sichersten nennt eine KI (z. B. Claude), die ein Rezept vor dem Import strukturiert, trotzdem gleich die **tatsächlich in deiner App konfigurierten** Werte, statt zu raten. Diese können vom Standard abweichen, falls du sie unter Einstellungen → Listen & Kategorien angepasst hast.
 
 ### Aktion: „Inhalt von URL laden"
 

@@ -8,6 +8,7 @@ const {RECIPE_EXTRACTION_PROMPT_CACHE_TTL_MS, resolveImportLists, cuisineFields,
 const {alsHttpsError, fehlerGrund, frageGemini, leseJson} = require('./geminiAufruf');
 const {UEBERSCHRIFTEN_REGEL} = require('./rezeptUeberschriften');
 const {ZEITEN_REGEL} = require('./kochdauer');
+const {findeSpeisekategorien} = require('./speisekategorie');
 
 /**
  * Shared style + step-boundary rules for the "zubereitung" field, reused by
@@ -36,7 +37,7 @@ Bitte gib das Ergebnis im folgenden JSON-Format zurück:
   "kochzeit": Kochzeit in Minuten als Zahl (optional),
   "schwierigkeit": Schwierigkeitsgrad 1-5 (1=sehr einfach, 5=sehr schwer),
   "kulinarik": "Kulinarische Herkunft (z.B. Italienische Küche, Chinesische Küche, Deutsche Küche)",
-  "kategorie": "Kategorie (z.B. Hauptgericht, Dessert, Vorspeise, Beilage, Snack)",
+  "kategorie": "Kategorie (z.B. Hauptspeisen, Desserts, Vorspeisen)",
   "tags": ["vegetarisch", "vegan", "glutenfrei"], // nur falls explizit erwähnt
   "zutaten": [
     "500 g Spaghetti",
@@ -75,7 +76,7 @@ BEISPIEL GUTE EXTRAKTION:
   "zubereitungszeit": 30,
   "schwierigkeit": 2,
   "kulinarik": "Italienische Küche",
-  "kategorie": "Hauptgericht",
+  "kategorie": "Hauptspeisen",
   "tags": [],
   "zutaten": [
     "400 g Spaghetti",
@@ -150,12 +151,12 @@ function scanSpracheRegel(lang) {
  * nur die englischen Namen und bekam so ein leeres Rezept).
  * @param {Object} recipeData - geparste Antwort
  * @param {string} textResponse - Rohtext der Antwort (rawResponse)
- * @param {string[]|undefined} cuisineTypes - konfigurierte Kulinarik-Typen
+ * @param {{cuisineTypes: string[], mealCategories: string[]}} listen - Kulinarik-Typen und Speisekategorien der App
  * @param {{modell: (string|undefined), modellAntwort: (string|null|undefined)}} [ki] - angefragtes und
  *   antwortendes Modell (Tech-Check F29); landen als importModell/importModellAntwort am Rezept
  * @return {Object} Rezept mit title, servings, ingredients, steps …
  */
-function rezeptAusAntwort(recipeData, textResponse, cuisineTypes, ki = {}) {
+function rezeptAusAntwort(recipeData, textResponse, {cuisineTypes, mealCategories}, ki = {}) {
   return {
     title: recipeData.titel || recipeData.title || '',
     servings: recipeData.portionen || recipeData.servings || 0,
@@ -163,7 +164,7 @@ function rezeptAusAntwort(recipeData, textResponse, cuisineTypes, ki = {}) {
     cookTime: recipeData.kochzeit || recipeData.cookTime || '',
     difficulty: recipeData.schwierigkeit || recipeData.difficulty || 0,
     ...cuisineFields(recipeData.kulinarik || recipeData.cuisine, cuisineTypes),
-    category: recipeData.kategorie || recipeData.category || '',
+    category: findeSpeisekategorien(recipeData.kategorie || recipeData.category, mealCategories)[0] || '',
     tags: recipeData.tags || [],
     ingredients: normalizeIngredientUnits(recipeData.zutaten || recipeData.ingredients || []),
     steps: recipeData.zubereitung || recipeData.steps || [],
@@ -272,12 +273,6 @@ async function getRecipeExtractionPrompt() {
   }
 }
 
-// Wenn die gepflegten Listen fehlen
-const STANDARD_KULINARIK = ['Deutsche Küche', 'Französische Küche', 'Italienische Küche', 'Österreichische Küche', 'Schweizer Küche',
-  'Türkische Küche', 'Chinesische Küche', 'Indische Küche', 'Japanische Küche', 'Orientalische Küche', 'Thailändische Küche',
-  'Mexikanische Küche', 'US-Amerikanische Küche', 'Vegetarisch', 'Vegan', 'Weihnachtliche Küche'];
-const STANDARD_KATEGORIEN = ['Hauptgericht', 'Dessert', 'Vorspeise', 'Beilage', 'Snack', 'Suppe', 'Salat', 'Getränk'];
-
 /**
  * Fragt das Import-Modell nach einem Rezept, für Fotos und Text derselbe Weg: der Prompt aus den Einstellungen mit den
  * gepflegten Listen, dazu die Regeln, die im Code stehen (rezeptUeberschriften.js, kochdauer.js).
@@ -294,11 +289,10 @@ const STANDARD_KATEGORIEN = ['Hauptgericht', 'Dessert', 'Vorspeise', 'Beilage', 
 async function frageRezept(apiKey, {zweck, davor = '', danach = '', bilder = [], cuisineTypes, mealCategories}) {
   const vorlage = await getRecipeExtractionPrompt();
   ({cuisineTypes, mealCategories} = await resolveImportLists(cuisineTypes, mealCategories));
-  const liste = (werte, standard) => (Array.isArray(werte) && werte.length > 0 ? werte : standard)
-      .map((wert) => `- ${wert}`).join('\n');
+  const liste = (werte) => werte.map((wert) => `- ${wert}`).join('\n');
   const prompt = vorlage
-      .replaceAll('{{CUISINE_TYPES}}', liste(cuisineTypes, STANDARD_KULINARIK))
-      .replaceAll('{{MEAL_CATEGORIES}}', liste(mealCategories, STANDARD_KATEGORIEN));
+      .replaceAll('{{CUISINE_TYPES}}', liste(cuisineTypes))
+      .replaceAll('{{MEAL_CATEGORIES}}', liste(mealCategories));
 
   try {
     const {text, modell, modellAntwort} = await frageGemini(apiKey, {
@@ -316,7 +310,7 @@ async function frageRezept(apiKey, {zweck, davor = '', danach = '', bilder = [],
         responseSchema: RECIPE_EXTRACTION_RESPONSE_SCHEMA,
       },
     });
-    return rezeptAusAntwort(leseJson(text), text, cuisineTypes, {modell, modellAntwort});
+    return rezeptAusAntwort(leseJson(text), text, {cuisineTypes, mealCategories}, {modell, modellAntwort});
   } catch (error) {
     throw alsHttpsError(error, zweck);
   }

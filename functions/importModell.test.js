@@ -14,10 +14,10 @@ const {mergePhotoAiResultsServer} = require('./shared/importSources');
 const KI = {modell: GEMINI_IMPORT_MODEL, modellAntwort: 'gemini-umgeleitet-001'};
 
 test('rezeptAusAntwort: angefragtes und antwortendes Modell, ohne Angabe null', () => {
-  const mit = rezeptAusAntwort({titel: 'Rührei'}, '{}', undefined, KI);
+  const mit = rezeptAusAntwort({titel: 'Rührei'}, '{}', {}, KI);
   assert.equal(mit.modell, GEMINI_IMPORT_MODEL);
   assert.equal(mit.modellAntwort, 'gemini-umgeleitet-001');
-  const ohne = rezeptAusAntwort({titel: 'Rührei'}, '{}', undefined);
+  const ohne = rezeptAusAntwort({titel: 'Rührei'}, '{}', {});
   assert.equal(ohne.modell, null);
   assert.equal(ohne.modellAntwort, null);
 });

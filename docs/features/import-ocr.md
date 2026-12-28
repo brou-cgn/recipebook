@@ -245,9 +245,18 @@ Dies wird beim Import in das Recipe-Format konvertiert:
   kochdauer: kochdauerAus(aiResult.prepTime, aiResult.cookTime), // fehlt ohne Zeit
   kulinarik: [aiResult.cuisine],
   schwierigkeit: aiResult.difficulty,
-  speisekategorie: aiResult.category
+  speisekategorie: aiResult.category // Name aus der Liste der App oder leer
 }
 ```
+
+#### Speisekategorie
+
+An ein Rezept kommen nur Speisekategorien, die in der Liste der App stehen (Einstellungen › Listen & Kategorien).
+`findeSpeisekategorien` ordnet zu, was KI, Kurzbefehl, Text oder CSV nennen: „Dessert“ wird „Desserts“, „Hauptgericht“
+wird „Hauptspeisen“, „Side Dish“ wird „Beilagen & Grundrezepte“. Was zu keiner oder zu mehreren Kategorien passt
+(„Snack“), entfällt, und das Formular verlangt beim Prüfen eine Auswahl. Der Helfer steht zweimal mit gleichen
+Ergebnissen: `functions/shared/speisekategorie.js` (Server) und `src/utils/speisekategorie.js` (Client), geprüft durch
+`src/utils/speisekategorie.test.js`.
 
 #### Kochdauer
 
@@ -351,7 +360,8 @@ The CSV import feature allows users to import multiple recipes at once from a CS
 - **Erstellt am**: Creation date (format: YYYY-MM-DD)
 - **Erstellt von**: Author name
 - **Kulinarik**: Cuisine types (comma-separated, e.g., "Italienisch,Klassisch")
-- **Speisenkategorie**: Meal categories (comma-separated, e.g., "Hauptgericht,Vegetarisch")
+- **Speisenkategorie**: Meal categories (comma-separated, e.g., "Hauptspeisen,Salate"). Names are matched with the
+  categories of the app; a name that fits none is dropped.
 - **Portionen**: Portion size with unit (e.g., "4 Portionen", "6 Personen")
 - **Zubereitung**: Kochdauer in Minuten. Die Spalte muss **Vorbereitung + Garen** enthalten (ohne Ruhe-, Kühl-,
   Geh- und Marinierzeit). Der Wert wird unverändert übernommen, nicht gerundet; ist die Zelle leer oder keine Zahl,
@@ -412,7 +422,7 @@ German special characters (ä, ö, ü, ß, Ä, Ö, Ü) are fully supported and w
 | Erstellt am | createdAtStr | String | Stored as string for reference |
 | Erstellt von | authorName | String | Stored for reference; actual authorId is current user |
 | Kulinarik | kulinarik | Array | Split by comma |
-| Speisenkategorie | speisekategorie | Array | Split by comma |
+| Speisenkategorie | speisekategorie | Array | Split by comma, matched with the categories of the app |
 | Portionen | portionen, portionUnitId | Number, String | Parsed to extract number and unit |
 | Zubereitung | kochdauer | Number | Vorbereitung + Garen in Minuten, unverändert; leer: Feld fehlt |
 | Schwierigkeit | schwierigkeit | Number | 1-5 range |

@@ -39,6 +39,7 @@ import usePflichtfelder from '../hooks/usePflichtfelder';
 import { zeigeHinweis } from '../utils/hinweis';
 import { withSignatureStep } from '../utils/signatureStep';
 import { schrittNummern } from '../utils/schrittNummern';
+import { findeSpeisekategorien } from '../utils/speisekategorie';
 import {
   DndContext,
   closestCenter,
@@ -70,6 +71,9 @@ const IMAGE_UPLOAD_CONCURRENCY = 3;
 // Die runden Buttons unten (Abbrechen, Speichern) gibt es nur bis 768 px Breite
 // (RecipeForm.css); darüber stehen Abbrechen und Aktualisieren im Kopf.
 const hasFormFab = () => window.innerWidth <= 768;
+
+/** Kategorien aus einem Import, soweit es sie in der Liste gibt. Ist die Liste noch nicht geladen, bleiben sie, wie sie sind. */
+const kategorienDerListe = (kategorien, liste) => (liste?.length ? findeSpeisekategorien(kategorien, liste) : kategorien);
 
 /**
  * Vergleichbarer Stand der Formularfelder, die gespeichert werden. Leere Zutaten- und
@@ -755,6 +759,12 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
     loadUsers();
   }, []);
 
+  // Ein Import kann eine Kategorie nennen, die nicht in der Liste steht (Tech-Check P67). Zu sehen wäre sie hier nicht,
+  // und die Pflichtprüfung hielte sie für eine Auswahl.
+  useEffect(() => {
+    if (recipe?.isTemp) setSpeisekategorie((bisher) => kategorienDerListe(bisher, customLists.mealCategories));
+  }, [recipe, customLists.mealCategories]);
+
   useEffect(() => {
     const checkAiOcrLimit = async () => {
       if (currentUser?.id) {
@@ -1381,47 +1391,6 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
     setAiEditSummary(result.summary || '');
     setIsDescribingEdit(false);
     window.scrollTo(0, 0);
-  };
-
-  const handleImport = (importedRecipe) => {
-    // Populate form with imported data
-    setTitle(importedRecipe.title || '');
-    setImage(importedRecipe.image || '');
-    // Populate images array from imported data (images, sonst das Einzelfeld image)
-    setImages(eigeneRezeptBilder(importedRecipe));
-    setPortionen(importedRecipe.portionen ?? '');
-    setPortionUnitId(importedRecipe.portionUnitId || 'portion');
-    
-    // Handle kulinarik as array
-    if (Array.isArray(importedRecipe.kulinarik)) {
-      setKulinarik(importedRecipe.kulinarik);
-    } else if (importedRecipe.kulinarik) {
-      setKulinarik([importedRecipe.kulinarik]);
-    } else {
-      setKulinarik([]);
-    }
-    setKulinarikVorschlag(Array.isArray(importedRecipe.kulinarikVorschlag) ? importedRecipe.kulinarikVorschlag : []);
-    
-    setSchwierigkeit(importedRecipe.schwierigkeit || 3);
-    setKochdauer(importedRecipe.kochdauer ?? '');
-    
-    // Handle speisekategorie as array
-    if (Array.isArray(importedRecipe.speisekategorie)) {
-      setSpeisekategorie(importedRecipe.speisekategorie);
-    } else if (importedRecipe.speisekategorie) {
-      setSpeisekategorie([importedRecipe.speisekategorie]);
-    } else {
-      setSpeisekategorie([]);
-    }
-    
-    // Import always provides non-empty arrays (validated by parseRecipeData)
-    // Normalize to object format
-    setIngredients(normalizeIngredients(importedRecipe.ingredients || []));
-    setSteps(normalizeSteps(importedRecipe.steps || []));
-    setNotizen(typeof importedRecipe.notizen === 'string' ? importedRecipe.notizen : '');
-    
-    // Close the import modal
-    setShowImportModal(false);
   };
 
   const handleOcrImageUpload = async (e) => {
@@ -2129,8 +2098,9 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
 
       {showImportModal && (
         <RecipeImportModal
-          onImport={handleImport}
-          onBulkImport={onBulkImport}
+          onImport={(rezepte) => onBulkImport(rezepte.map((rezept) => (
+            { ...rezept, speisekategorie: kategorienDerListe(rezept.speisekategorie, customLists.mealCategories) }
+          )))}
           onCancel={() => setShowImportModal(false)}
         />
       )}

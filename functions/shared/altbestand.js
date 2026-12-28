@@ -1,7 +1,8 @@
 /**
- * Altbestand (Tech-Check P63, F9): Felder der Einstellungen, die kein Code mehr liest, und eine Kurzform der Küche aus
- * alten Importen. Läuft im Nachtjob nightlyLoeschfristen mit und tut nur etwas, solange noch etwas da ist; danach
- * kostet er drei Lesevorgänge je Nacht. Nach dem ersten erfolgreichen Lauf kann diese Datei weg.
+ * Altbestand (Tech-Check P63, F9, P67): Felder der Einstellungen, die kein Code mehr liest, und Küchen und
+ * Speisekategorien aus alten Importen, die es in den Listen nicht gibt. Läuft im Nachtjob nightlyLoeschfristen mit und
+ * tut nur etwas, solange noch etwas da ist; danach kostet er elf Lesevorgänge je Nacht. Nach dem ersten erfolgreichen
+ * Lauf kann diese Datei weg.
  */
 
 const {FieldValue, getFirestore} = require('firebase-admin/firestore');
@@ -19,6 +20,12 @@ const ALTFELDER = Object.freeze({
 
 /** Küche aus alten Importen -> Name des angelegten Typs. Neue Importe gleicht cuisineNormalization.js ab. */
 const KULINARIK_ALT = Object.freeze({'Deutsch': 'Deutsche Küche'});
+
+/**
+ * Speisekategorien, die alte Importe neben der gewählten gespeichert haben (Tech-Check P67). Im Formular war nur die
+ * gewählte zu sehen. Neue Importe gleicht speisekategorie.js ab.
+ */
+const SPEISEKATEGORIEN_FREMD = Object.freeze(['Dessert', 'Hauptgericht', 'Beilage', 'Vorspeise', 'Snack', 'Beverage', 'Side Dish']);
 
 const MAX_REZEPTE = 100;
 
@@ -44,6 +51,23 @@ async function ersetzeKulinarik(db, alt, neu) {
   return treffer.size;
 }
 
+/** Entfernt fremde Speisekategorien aus Rezepten, die noch eine andere haben. Eine inzwischen angelegte bleibt. */
+async function entferneFremdeKategorien(db) {
+  const [einstellungen] = await db.getAll(db.doc('settings/app'), {fieldMask: ['mealCategories']});
+  const liste = einstellungen.get('mealCategories') || [];
+  let rezepte = 0;
+  for (const fremd of SPEISEKATEGORIEN_FREMD.filter((name) => !liste.includes(name))) {
+    const treffer = await db.collection('recipes').where('speisekategorie', 'array-contains', fremd).limit(MAX_REZEPTE).get();
+    for (const doc of treffer.docs) {
+      const speisekategorie = doc.get('speisekategorie').filter((wert) => wert !== fremd);
+      if (speisekategorie.length === 0) continue;
+      await doc.ref.update({speisekategorie}, {lastUpdateTime: doc.updateTime});
+      rezepte += 1;
+    }
+  }
+  return rezepte;
+}
+
 /**
  * @param {Object} [umgebung] - für Tests: db
  * @return {Promise<{felder: number, rezepte: number}>}
@@ -53,6 +77,7 @@ async function raeumeAltbestandAuf({db = getFirestore()} = {}) {
   let rezepte = 0;
   for (const [pfad, liste] of Object.entries(ALTFELDER)) felder += await entferneAltfelder(db, pfad, liste);
   for (const [alt, neu] of Object.entries(KULINARIK_ALT)) rezepte += await ersetzeKulinarik(db, alt, neu);
+  rezepte += await entferneFremdeKategorien(db);
   return {felder, rezepte};
 }
 

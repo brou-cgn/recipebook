@@ -19,6 +19,7 @@ const {geminiApiKey} = require('../shared/secrets');
 const {mitUeberschriften, anzahlOhneUeberschriften} = require('../shared/rezeptUeberschriften');
 const {minutenAus, kochdauerAus} = require('../shared/kochdauer');
 const {freigegebeneRezepteVerlinken} = require('../shared/rezeptVerlinkung');
+const {findeSpeisekategorien} = require('../shared/speisekategorie');
 const {authenticateShortcutRequest, enforceShortcutAiLimit} = require('../shared/shortcutAuth');
 
 /**
@@ -729,7 +730,7 @@ function validateAndNormaliseRecipeInput(body) {
  *   prepTime / zubereitungszeit {number|string} Optional – Vorbereitung; ohne kochdauer wird
  *                            Garen + Vorbereitung übernommen, aufgerundet (5er bis 45 Min. usw.)
  *   schwierigkeit/difficulty{number}   Optional – difficulty 1–5
- *   speisekategorie/category{string}   Optional – meal category
+ *   speisekategorie/category{string|string[]} Optional – meal category, auf die Liste der App abgebildet
  *   kulinarik / cuisine     {string|string[]} Optional – cuisine type(s)
  *   tags                    {string[]} Optional – tags
  *   notizen / notes         {string}   Optional – additional notes. Ein Freigabe-Link auf ein
@@ -808,8 +809,17 @@ exports.addRecipeViaAPI = onRequest(
       // Map kulinarik onto the configured cuisine types ("Deutsch" ->
       // "Deutsche Küche"); unknown values are not stored as a look-alike
       // cuisine type no filter finds, but offered in the review as a new one.
+      // Unbekannte Speisekategorien fragt die App beim Prüfen ab (Tech-Check P67).
+      const {cuisineTypes, mealCategories} = await getConfiguredImportLists();
+      if (recipeData.speisekategorie) {
+        const speisekategorie = findeSpeisekategorien(recipeData.speisekategorie, mealCategories);
+        if (speisekategorie.length > 0) {
+          recipeData.speisekategorie = speisekategorie;
+        } else {
+          delete recipeData.speisekategorie;
+        }
+      }
       if (recipeData.kulinarik) {
-        const {cuisineTypes} = await getConfiguredImportLists();
         const kulinarik = normalizeCuisines(recipeData.kulinarik, cuisineTypes);
         const kulinarikVorschlag = suggestNewCuisines(recipeData.kulinarik, cuisineTypes);
         if (kulinarik.length > 0) {

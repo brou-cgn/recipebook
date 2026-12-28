@@ -76,7 +76,7 @@ export function notizenFelder(aiResult) {
 
 /**
  * Convert an AI OCR/import result (from recognizeRecipeWithAI, web import, etc.)
- * into the recipe object shape expected by RecipeForm's handleImport().
+ * into the recipe object shape expected by RecipeForm.
  * @param {Object} aiResult - Raw AI result (title, ingredients, steps, servings, ...)
  * @param {string} [authorId] - Optional author id to attach to the recipe
  * @param {string} [sourceUrl] - Optional URL the recipe was imported from

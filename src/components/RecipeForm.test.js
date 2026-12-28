@@ -4736,6 +4736,63 @@ describe('RecipeForm - Quellen-Link aus dem Import', () => {
   });
 });
 
+describe('RecipeForm - Speisekategorie aus dem Import (Tech-Check P67)', () => {
+  // Die Liste der App hat hier Appetizer, Main Course und Dessert
+  const importiert = { id: 'temp-1', isTemp: true, title: 'Mousse', authorId: 'user-1', ingredients: ['Sahne'], steps: ['Schlagen'] };
+  const user = { id: 'user-1', vorname: 'Regular', nachname: 'User', email: 'user@example.com', role: 'edit', recipeImport: true };
+  const ausgewaehlt = () => [...screen.getByLabelText('Speisekategorie (Mehrfachauswahl möglich)').selectedOptions].map((o) => o.value);
+  const zeige = async (props) => {
+    const onSave = jest.fn();
+    const onBulkImport = jest.fn();
+    // act wartet, bis die Liste geladen ist und das Formular die Kategorien daran abgeglichen hat
+    await act(async () => {
+      render(<RecipeForm onSave={onSave} onBulkImport={onBulkImport} onCancel={jest.fn()} currentUser={user} {...props} />);
+    });
+    return { onSave, onBulkImport };
+  };
+  const speichere = () => fireEvent.submit(document.querySelector('.recipe-form'));
+
+  test('ein anderer Name für eine Kategorie der Liste ist ausgewählt und wird so gespeichert', async () => {
+    const { onSave } = await zeige({ recipe: { ...importiert, speisekategorie: 'Nachspeise' } });
+    expect(ausgewaehlt()).toEqual(['Dessert']);
+    speichere();
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].speisekategorie).toEqual(['Dessert']);
+  });
+
+  test('eine Kategorie, die es nicht gibt, entfällt, und das Formular verlangt eine', async () => {
+    const { onSave } = await zeige({ recipe: { ...importiert, speisekategorie: 'Snack' } });
+    speichere();
+    expect(await screen.findByText('Bitte wähle mindestens eine Speisekategorie aus.')).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  test('ein gespeichertes Rezept behält seine Kategorien, auch wenn die Liste sie gerade nicht nennt', async () => {
+    const { onSave } = await zeige({ recipe: { ...importiert, isTemp: false, speisekategorie: ['Dessert', 'Pizzen'] } });
+    speichere();
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].speisekategorie).toEqual(['Dessert', 'Pizzen']);
+  });
+
+  test('ein CSV-Import bekommt die Kategorien der Liste', async () => {
+    // jsdom kennt weder TextDecoder noch File.arrayBuffer
+    const ohneTextDecoder = global.TextDecoder;
+    global.TextDecoder = jest.requireActual('util').TextDecoder;
+    try {
+      const { onBulkImport } = await zeige({});
+      fireEvent.click(screen.getByRole('button', { name: 'Rezept importieren' }));
+      const csv = 'Name;Speisenkategorie;Zutat1;Zubereitungsschritt1\nMousse;Nachtisch, Snack;Sahne;Schlagen\n';
+      const datei = { name: 'rezepte.csv', type: 'text/csv', arrayBuffer: async () => Buffer.from(csv) };
+      fireEvent.change(document.getElementById('csv-upload'), { target: { files: [datei] } });
+      await screen.findByText(/rezepte\.csv/);
+      fireEvent.click(screen.getByRole('button', { name: 'Importieren' }));
+      expect(onBulkImport).toHaveBeenCalledWith([expect.objectContaining({ title: 'Mousse', speisekategorie: ['Dessert'] })]);
+    } finally {
+      global.TextDecoder = ohneTextDecoder;
+    }
+  });
+});
+
 /**
  * Was das Formular beim Speichern für geleerte Felder liefert: portionen und
  * kochdauer als undefined, sourceUrl gar nicht. useRezeptformular.js löscht diese Felder dann
