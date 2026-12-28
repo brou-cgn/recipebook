@@ -5,6 +5,7 @@
 const {getFirestore} = require('firebase-admin/firestore');
 const {createNutritionNormalizationUtils} = require('../nutritionNormalization');
 const {geminiApiKey} = require('./secrets');
+const {buildPer100gNutrition, resolveFinalWeightGrams, roundNutritionValue} = require('./naehrwertSumme');
 
 /**
  * Sleeps for a given duration.
@@ -124,15 +125,13 @@ const isSkippableIngredientLine = (ingredientStr) => {
 };
 
 /**
- * Detects whether an ingredient starts with a numeric quantity (including
- * decimal values like "1,5" and fractions like "1/2").
+ * Beginnt eine Zutat mit einer Menge? Auch „200g Mehl“ und „½ Zitrone“, wie parseIngredientNameAndUnit in
+ * src/utils/ingredientIdMatching.js.
  *
  * @param {string} ingredientStr
  * @returns {boolean}
  */
-const hasExplicitQuantityInIngredient = (ingredientStr) => (
-  /^\s*(?:\d+(?:[.,]\d+)?\/\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\b/.test(String(ingredientStr || '').trim())
-);
+const hasExplicitQuantityInIngredient = (ingredientStr) => /^\s*[\d½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅐⅛⅜⅝⅞⅑⅒]/.test(String(ingredientStr || ''));
 
 /**
  * Fetches a URL and retries on OpenFoodFacts timeouts/network errors and HTTP 503.
@@ -183,51 +182,35 @@ async function fetchWithRetry(url, options, maxAttempts = 3) {
 }
 
 /**
- * Core implementation for automatic nutrition calculation.
+ * Gramm und Name einer Zutat aus ihrem Text. „2 EL“ oder „1 Zwiebel“ schätzt die KI, ohne sie eine einfache Tabelle.
+ * @param {string} ingredientText
+ * @returns {Promise<{amountG: number|null, name: string}>}
+ */
+async function leseZutatenmenge(ingredientText) {
+  const {normalizeIngredientWithGemini, parseIngredientForNutrition} = createNutritionNormalizationUtils({
+    GoogleGenAI: require('@google/genai').GoogleGenAI,
+    env: {GEMINI_API_KEY: geminiApiKey.value()},
+  });
+
+  let parsed;
+  try {
+    parsed = await normalizeIngredientWithGemini(ingredientText, {timeoutMs: 7000});
+  } catch (error) {
+    console.warn(`Failed to parse ingredient amount for "${ingredientText}" with Gemini:`, error);
+    parsed = null;
+  }
+  if (!parsed) {
+    parsed = parseIngredientForNutrition(ingredientText);
+  }
+  return {amountG: parsed?.amountG ?? null, name: parsed?.name || ingredientText};
+}
+
+/**
+ * Nährwerte einzelner Zutaten für den Dialog in der App. Rechnet je Portion; ein ganzes Rezept rechnen die App und
+ * der Nachtlauf (shared/naehrwertNachrechnen.js) selbst, und zwar als Summe.
  * @param {{ingredients: Array, portionen?: number, callerLabel?: string}} params
  * @returns {Promise<{naehrwerte: object, details: Array, foundCount: number, totalCount: number}>}
  */
-function normalizePositiveNutritionNumber(value) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
-
-function roundNutritionValue(key, value) {
-  if (key === 'kalorien') {
-    return Math.round(value);
-  }
-  if (key === 'salz') {
-    return Math.round(value * 100) / 100;
-  }
-  return Math.round(value * 10) / 10;
-}
-
-function buildNutritionPer100g(totals = {}, finalWeightGrams) {
-  const weight = normalizePositiveNutritionNumber(finalWeightGrams);
-  if (weight == null) return null;
-
-  const per100g = {};
-  Object.entries(totals).forEach(([key, value]) => {
-    if (value == null) return;
-    per100g[key] = roundNutritionValue(key, (value / weight) * 100);
-  });
-
-  return Object.keys(per100g).length > 0 ? per100g : null;
-}
-
-function resolveNutritionFinalWeightGrams({sumIngredientAmounts, calcYieldGrams, calcYieldFactor} = {}) {
-  const yieldGrams = normalizePositiveNutritionNumber(calcYieldGrams);
-  if (yieldGrams != null) return yieldGrams;
-
-  const ingredientAmountSum = normalizePositiveNutritionNumber(sumIngredientAmounts);
-  const yieldFactor = normalizePositiveNutritionNumber(calcYieldFactor);
-  if (ingredientAmountSum != null && yieldFactor != null) {
-    return Math.round(ingredientAmountSum * yieldFactor * 10) / 10;
-  }
-
-  return ingredientAmountSum;
-}
-
 async function calculateNutritionFromOpenFoodFactsCore({
   ingredients,
   portionen = 1,
@@ -563,12 +546,12 @@ async function calculateNutritionFromOpenFoodFactsCore({
     const perPortion = value / portionen;
     naehrwerte[key] = roundNutritionValue(key, perPortion);
   }
-  const calcFinalWeightGrams = resolveNutritionFinalWeightGrams({
-    sumIngredientAmounts,
+  const calcFinalWeightGrams = resolveFinalWeightGrams({
+    sumIngredientAmountsG: sumIngredientAmounts,
     calcYieldGrams,
     calcYieldFactor,
   });
-  const calcPer100g = buildNutritionPer100g(totals, calcFinalWeightGrams);
+  const calcPer100g = buildPer100gNutrition(totals, calcFinalWeightGrams);
 
   console.log(
       `Nutrition calculated for ${callerLabel}: ` +
@@ -585,4 +568,4 @@ async function calculateNutritionFromOpenFoodFactsCore({
   };
 }
 
-module.exports = {sleep, OPEN_FOOD_FACTS_FETCH_TIMEOUT_MS, OPEN_FOOD_FACTS_RETRY_DELAYS_MS, OPEN_FOOD_FACTS_NETWORK_ERROR_CODES, NUTRITION_REFERENCE_COLLECTION, NUTRITION_REFERENCE_FIELDS, NUTRITION_SOURCE_SUFFIX_OFF, NUTRITION_SOURCE_SUFFIX_AI, NUTRITION_SOURCE_SUFFIX_MANUAL, normalizeNutritionReferenceId, parseNutritionReferenceValues, parseNutritionReferenceNumber, getNutritionSourceSuffix, getNutritionValuesForSource, isOpenFoodFactsNetworkError, isSkippableIngredientLine, hasExplicitQuantityInIngredient, fetchWithRetry, normalizePositiveNutritionNumber, roundNutritionValue, buildNutritionPer100g, resolveNutritionFinalWeightGrams, calculateNutritionFromOpenFoodFactsCore};
+module.exports = {sleep, OPEN_FOOD_FACTS_FETCH_TIMEOUT_MS, OPEN_FOOD_FACTS_RETRY_DELAYS_MS, OPEN_FOOD_FACTS_NETWORK_ERROR_CODES, NUTRITION_REFERENCE_COLLECTION, NUTRITION_REFERENCE_FIELDS, NUTRITION_SOURCE_SUFFIX_OFF, NUTRITION_SOURCE_SUFFIX_AI, NUTRITION_SOURCE_SUFFIX_MANUAL, normalizeNutritionReferenceId, parseNutritionReferenceValues, parseNutritionReferenceNumber, getNutritionSourceSuffix, getNutritionValuesForSource, isOpenFoodFactsNetworkError, isSkippableIngredientLine, hasExplicitQuantityInIngredient, fetchWithRetry, leseZutatenmenge, calculateNutritionFromOpenFoodFactsCore};
