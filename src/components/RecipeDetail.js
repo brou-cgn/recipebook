@@ -149,6 +149,10 @@ function ZurueckZumAblauf({ onClick }) {
  */
 function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPublish, onToggleFavorite, onCreateVersion, currentUser, allRecipes = [], allUsers = [], onHeaderVisibilityChange, onAddToMyRecipes, isAddToMyRecipesLoading, isAddToMyRecipesSuccess, isSharedView, publicGroupId, menuPortionCount, onPortionCountChange, menu = null, ausAblauf = false, startSchritt = null, onGestartet, onVersionDescribeContinue, versionDescribeHasText = false }) {
   const [servingMultiplier, setServingMultiplier] = useState(() => multiplierFromMenu(initialRecipe, menuPortionCount));
+  // Hat jemand hier selbst Portionen eingestellt? Dann gehen sie der angefangenen Einkaufsliste vor
+  const portionenGewaehltRef = useRef(false);
+  // Und dem Menü, solange es sie noch nicht kennt; wer sie dort nicht speichern darf, behält sie, bis das Rezept zu ist
+  const eigenePortionenRef = useRef(null);
   const [selectedRecipe, setSelectedRecipe] = useState(initialRecipe);
   // Kategoriebilder für ein Rezept ohne eigenes Bild (rezeptBilder.js)
   const kategorieBilder = useKategorieBilder(selectedRecipe);
@@ -550,15 +554,13 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   // Update selected recipe when initial recipe changes.
   // Firestore's onSnapshot hands the parent a brand-new object for every
   // recipe on every snapshot (even when nothing changed), so `initialRecipe`
-  // can get a new identity shortly after mount purely from that cache-then-
-  // server round-trip. While the user has navigated into a linked sub-recipe
-  // (see handleRecipeLinkClick) that must not yank the view back to this
-  // top-level recipe - only a genuine recipe switch (different id) should
-  // reset the navigation stack. Without this guard, tapping a linked recipe
-  // right after opening the page - most likely for a link in the very first
-  // ingredient line, since that's the one users reach first - gets silently
-  // reverted the moment that snapshot settles.
-  const initialRecipeIdRef = useRef(initialRecipe.id);
+  // gets a new identity whenever anyone (or a background job) changes any
+  // recipe. Only a genuinely different recipe (different id) counts as opening
+  // one. A new state of the same recipe refreshes its content and leaves alone
+  // what the user has set here: servings, image, scroll position, the chosen
+  // version (Tech-Check P47) and the way into a linked sub-recipe
+  // (see handleRecipeLinkClick).
+  const initialRecipeIdRef = useRef(null);
 
   // Holt die Kochsitzung (Leiste, Schiene, Karussell, „läuft im Hintergrund“) das Rezept zurück, das nur ein verlinktes verdeckt,
   // bleibt `initialRecipe` dasselbe, und der Effekt darunter tut nichts
@@ -574,7 +576,10 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     const isGenuinelyDifferentRecipe = initialRecipe.id !== initialRecipeIdRef.current;
     initialRecipeIdRef.current = initialRecipe.id;
 
-    if (!isGenuinelyDifferentRecipe && recipeNavigationStack.length > 0) {
+    if (!isGenuinelyDifferentRecipe) {
+      setSelectedRecipe((shown) => (shown.id === initialRecipe.id
+        ? initialRecipe
+        : allRecipes.find((r) => r.id === shown.id) || shown));
       return;
     }
 
@@ -592,6 +597,21 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       contentRef.current.scrollTop = 0;
     }
   }, [initialRecipe]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ändern sich die Portionen im Menü oder ist es erst nach dem Rezept geladen, gelten sie auch hier.
+  // Die eigenen, eben eingestellten gehen vor, und in der Kochsitzung gelten deren Portionen
+  const menuPortionCountRef = useRef(menuPortionCount);
+  useEffect(() => {
+    if (menuPortionCountRef.current === menuPortionCount) return;
+    menuPortionCountRef.current = menuPortionCount;
+    if (eigenePortionenRef.current !== null) {
+      if (eigenePortionenRef.current === menuPortionCount) eigenePortionenRef.current = null;
+      return;
+    }
+    if (recipeNavigationStack.length > 0 || selectedRecipe.id !== initialRecipe.id) return;
+    if (parallelCookingEnabled && cookingSession.getCookingState(initialRecipe.id)) return;
+    setServingMultiplier(multiplierFromMenu(initialRecipe, menuPortionCount));
+  }, [menuPortionCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Kochsitzung: Ein Rezept aus der Sitzung öffnet im Kochmodus, mit seinem Schritt und seinen Portionen.
   // Aus dem Ablauf geöffnet, gelten dessen Schritt und Portionen, auch in der Sitzung
@@ -1525,14 +1545,16 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     shownServingsRef.current = shownServings;
   }, [shownServings]);
 
-  // Hat jemand hier selbst Portionen eingestellt? Dann gehen sie der angefangenen Einkaufsliste vor
-  const portionenGewaehltRef = useRef(false);
-  useEffect(() => { portionenGewaehltRef.current = false; }, [recipe.id]);
+  useEffect(() => {
+    portionenGewaehltRef.current = false;
+    eigenePortionenRef.current = null;
+  }, [recipe.id]);
 
   const applyServingStep = useCallback((direction, stepSize) => {
     const basePortions = recipe.portionen || 4;
     const newServings = Math.max(1, stepToNextMultiple(shownServingsRef.current, direction, stepSize));
     portionenGewaehltRef.current = true;
+    eigenePortionenRef.current = newServings;
     setServingMultiplier(newServings / basePortions);
     // Nur Rezepte der offenen Festtafel schreiben ihre Portionen dorthin, dazugenommene nicht
     if (onPortionCountChange && (!menu || getMenuRecipeIds(menu).includes(recipe.id))) {
