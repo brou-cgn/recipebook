@@ -26,7 +26,8 @@ const standardFehlertext = (error) => getCallableErrorDetails(error).message || 
  * ({geprueft, neu, uebersprungen, fehlgeschlagen, gesamt, naechsterCursor, fertig,
  * tageslimitErreicht}). Anhalten wirkt nach der laufenden Seite; nach Anhalten, Fehler oder
  * Tageslimit setzt „Fortsetzen“ am letzten Cursor an. Verlässt man die Seite, endet der Lauf nach
- * der laufenden Seite (keine Aufrufe im Hintergrund).
+ * der laufenden Seite (keine Aufrufe im Hintergrund); bleibt sie im Hintergrund erhalten, wie der
+ * Reiter „KI-Einstellungen“, steht danach „Fortsetzen“ bereit.
  *
  * @param {function({cursor: (string|null)}): Promise<Object>} aufruf - Callable-Aufruf einer Seite
  * @param {{textNurAdmins?: string, fehlertext?: function(Error): string}} [optionen]
@@ -43,14 +44,9 @@ export default function useSeitenweiserBackfill(aufruf, { textNurAdmins = TEXT_N
   const cursorRef = useRef(null);
   const laeuftRef = useRef(false);
   const anhaltenRef = useRef(false);
-  const aktivRef = useRef(true);
 
-  useEffect(() => {
-    aktivRef.current = true;
-    return () => {
-      aktivRef.current = false;
-      anhaltenRef.current = true;
-    };
+  useEffect(() => () => {
+    anhaltenRef.current = true;
   }, []);
 
   const lauf = useCallback(async (vonVorn) => {
@@ -105,7 +101,7 @@ export default function useSeitenweiserBackfill(aufruf, { textNurAdmins = TEXT_N
           gesamt: typeof antwort.gesamt === 'number' ? antwort.gesamt : summe.gesamt,
         };
         standRef.current = summe;
-        if (aktivRef.current) setStand(summe);
+        setStand(summe);
 
         if (antwort.fertig) {
           cursorRef.current = null;
@@ -120,12 +116,10 @@ export default function useSeitenweiserBackfill(aufruf, { textNurAdmins = TEXT_N
       }
     } finally {
       laeuftRef.current = false;
-      if (aktivRef.current) {
-        setStatus(ende);
-        setFehler(fehlerText);
-        setKannFortsetzen(ende !== BACKFILL_STATUS.FERTIG);
-        setHaltAngefragt(false);
-      }
+      setStatus(ende);
+      setFehler(fehlerText);
+      setKannFortsetzen(ende !== BACKFILL_STATUS.FERTIG);
+      setHaltAngefragt(false);
     }
   }, [aufruf, textNurAdmins, fehlertext]);
 

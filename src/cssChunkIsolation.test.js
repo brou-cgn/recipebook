@@ -38,7 +38,7 @@ const ALLOWED = {
   'components/MenuForm.js::drag-handle': 'styled via .menu-form-container .drag-handle in MenuForm.css',
   'components/MenuForm.js::section-header': 'styled via .menu-form-container .section-header in MenuForm.css',
   'components/PasswordChangeModal.js::form-group': 'styled via .password-change-modal .form-group',
-  'components/Settings.js::drag-handle': 'styled via .list-item .drag-handle in Settings.css',
+  'components/einstellungen/NamenListe.js::drag-handle': 'styled via .list-item .drag-handle in Settings.css',
 };
 
 const resolveImport = (fromFile, spec) => {
