@@ -65,7 +65,6 @@ import {
   addRecipe as addRecipeToFirestore,
   updateRecipe as updateRecipeInFirestore,
   deleteRecipe as deleteRecipeFromFirestore,
-  seedSampleRecipes,
   enableRecipeSharing,
   importFelderZumLoeschen,
   geleerteFelderZumLoeschen
@@ -1294,7 +1293,7 @@ function App() {
     if (!currentUserId) return;
 
     // Anonymous guests may not read /recipes directly (firestore.rules); the
-    // server hands them only the recipes they may see. No seeding, no live updates.
+    // server hands them only the recipes they may see. No live updates.
     if (isGuestUser) {
       return loadGuestRecipes((recipesForGuest) => {
         setAllRecipes(recipesForGuest);
@@ -1305,11 +1304,6 @@ function App() {
     const unsubscribe = subscribeToRecipes((recipesFromFirestore) => {
       setAllRecipes(recipesFromFirestore);
       setRecipesLoaded(true);
-
-      // Seed sample recipes if collection is empty (only for first user)
-      if (recipesFromFirestore.length === 0) {
-        seedSampleRecipes(currentUserId);
-      }
     });
 
     return () => unsubscribe();

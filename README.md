@@ -345,16 +345,6 @@ RecipeBook supports browsers from 2023 onwards. The build target in `vite.config
 - Chrome and Edge 111 or newer (recommended for PWA features)
 - Firefox 121 or newer
 
-## Sample Recipes
-
-The app comes with 3 sample recipes to help you get started:
-
-1. Spaghetti Carbonara
-2. Classic Margherita Pizza
-3. Chocolate Chip Cookies
-
-You can edit or delete these and add your own recipes.
-
 ## Development
 
 ### Available Scripts

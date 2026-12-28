@@ -328,7 +328,6 @@ jest.mock('./utils/recipeFirestore', () => ({
   addRecipe: jest.fn(),
   updateRecipe: jest.fn(),
   deleteRecipe: jest.fn(),
-  seedSampleRecipes: () => Promise.resolve(),
   enableRecipeSharing: () => Promise.resolve(),
   // Die echten Löschhelfer: sie liefern nur deleteField()-Sentinels.
   importFelderZumLoeschen: (...args) => jest.requireActual('./utils/recipeFirestore').importFelderZumLoeschen(...args),
