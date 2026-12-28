@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const {normalizeCuisines, suggestNewCuisines} = require('../cuisineNormalization');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {buildRecipeFieldsFromResult} = require('../shared/importCore');
+const {legeFotosAb} = require('../shared/importFotos');
 const {mitImportProtokoll, ursacheVon} = require('../shared/importProtokoll');
 const {assertPublicUrl, validateImageData, runImportFromInstagram} = require('../shared/importSources');
 const {isInstagramUrl} = require('../shared/linkQuelle');
@@ -165,11 +166,10 @@ const MAX_SHORTCUT_PHOTO_IMAGES = 5;
 const MAX_SHORTCUT_PHOTO_TOTAL_BASE64 = 15 * 1024 * 1024;
 
 /**
- * Safe ceiling for the combined base64 length of all *recompressed* photos
- * in one scanRecipePhotoShortcut job, applied after compressPhotoForImportJob.
- * Firestore documents cap out at 1 MiB (1,048,576 bytes) total, and the job
- * doc carries a few other small fields alongside importSource.images —
- * this leaves comfortable headroom under that hard limit.
+ * Safe ceiling for the base64 length of one *recompressed* photo, applied after
+ * compressPhotoForImportJob. Every photo gets its own document (importFotos.js),
+ * and Firestore documents cap out at 1 MiB (1,048,576 bytes) — this leaves
+ * comfortable headroom under that hard limit.
  */
 const MAX_SHORTCUT_PHOTO_FIRESTORE_BASE64 = 900 * 1024;
 
@@ -179,11 +179,10 @@ const MAX_SHORTCUT_PHOTO_FIRESTORE_BASE64 = 900 * 1024;
  * buildImportSourceSnapshot compression (RecipeImportQueueContext.js), which
  * only ever produces a *fallback* snapshot for job restarts — the actual OCR
  * call there always runs against the original, uncompressed photo — this
- * endpoint has no such "live" attempt: the persisted Firestore importSource
- * is the only copy Gemini ever sees. Starting at a much higher-fidelity
- * preset (and only stepping down if a photo doesn't fit its budget) keeps
- * text legible for OCR on the common case of 1-3 photos, while still falling
- * back toward the old flat preset when many photos share the budget.
+ * endpoint has no such "live" attempt: the copy persisted in Firestore is the
+ * only one Gemini ever sees. Starting at a much higher-fidelity preset (and
+ * only stepping down if a photo doesn't fit into its document) keeps text
+ * legible for OCR.
  */
 const PHOTO_COMPRESSION_PRESETS = [
   {width: 2000, height: 2800, quality: 80},
@@ -194,14 +193,12 @@ const PHOTO_COMPRESSION_PRESETS = [
 ];
 
 /**
- * Recompresses a validated recipe photo before it's persisted into a
- * Firestore importSource (see MAX_SHORTCUT_PHOTO_FIRESTORE_BASE64 above for
- * why a size budget is needed at all). Tries PHOTO_COMPRESSION_PRESETS from
- * highest fidelity down, keeping the first one that fits maxBase64Length —
- * so a request with fewer photos (more budget to share) keeps noticeably
- * more OCR-relevant detail than one with many.
+ * Recompresses a validated recipe photo before it's persisted in Firestore
+ * (see MAX_SHORTCUT_PHOTO_FIRESTORE_BASE64 above for why a size budget is
+ * needed at all). Tries PHOTO_COMPRESSION_PRESETS from highest fidelity down,
+ * keeping the first one that fits maxBase64Length.
  * @param {string} base64Data - Pure base64 image data (no data: prefix)
- * @param {number} maxBase64Length - This photo's share of the total budget
+ * @param {number} maxBase64Length - Size budget of this photo
  * @returns {Promise<string>} data: URL of the recompressed JPEG
  */
 async function compressPhotoForImportJob(base64Data, maxBase64Length) {
@@ -222,7 +219,7 @@ async function compressPhotoForImportJob(base64Data, maxBase64Length) {
     }
   }
   // Even the most aggressive preset didn't fit — return it anyway; the
-  // caller's post-compression total-size check catches a still-too-large
+  // caller's post-compression size check catches a still-too-large
   // result with a clear error instead of a failed Firestore write.
   return smallestDataUrl;
 }
@@ -389,15 +386,12 @@ exports.scanRecipePhotoShortcut = onRequest(
       // picks it up. Then recompress each photo before it's persisted — see
       // PHOTO_COMPRESSION_PRESETS above for why this endpoint needs its own
       // (higher-fidelity-when-possible) compression rather than reusing the
-      // client's fixed low-fidelity restart-snapshot preset. Each photo gets
-      // an equal share of the total Firestore budget, so fewer photos in a
-      // request buys each of them more OCR-relevant detail.
-      const perImageBudget = Math.floor(MAX_SHORTCUT_PHOTO_FIRESTORE_BASE64 / images.length);
+      // client's fixed low-fidelity restart-snapshot preset.
       let compressedImages;
       try {
         compressedImages = await Promise.all(images.map(async (img) => {
           const {base64Data} = validateImageData(img);
-          return compressPhotoForImportJob(base64Data, perImageBudget);
+          return compressPhotoForImportJob(base64Data, MAX_SHORTCUT_PHOTO_FIRESTORE_BASE64);
         }));
       } catch (validationErr) {
         console.error('scanRecipePhotoShortcut: image validation/compression failed:', validationErr);
@@ -408,13 +402,12 @@ exports.scanRecipePhotoShortcut = onRequest(
         return;
       }
 
-      const compressedTotalLength = compressedImages.reduce((sum, img) => sum + img.length, 0);
-      if (compressedTotalLength > MAX_SHORTCUT_PHOTO_FIRESTORE_BASE64) {
+      const largestLength = Math.max(...compressedImages.map((img) => img.length));
+      if (largestLength > MAX_SHORTCUT_PHOTO_FIRESTORE_BASE64) {
         res.status(400).json({
           success: false,
-          error: `Bilder auch nach Komprimierung zu groß (~${Math.round(compressedTotalLength / 1024)} KB, ` +
-            `max ~${Math.round(MAX_SHORTCUT_PHOTO_FIRESTORE_BASE64 / 1024)} KB gesamt). ` +
-            'Weniger Fotos pro Anfrage verwenden.',
+          error: `Ein Foto ist auch nach Komprimierung zu groß (~${Math.round(largestLength / 1024)} KB, ` +
+            `max ~${Math.round(MAX_SHORTCUT_PHOTO_FIRESTORE_BASE64 / 1024)} KB). Verwende ein kleineres Foto.`,
         });
         return;
       }
@@ -425,10 +418,14 @@ exports.scanRecipePhotoShortcut = onRequest(
 
       // Queue the job and respond immediately, same pattern as
       // importRecipeShortcut — processShortcutImportJob (Firestore trigger)
-      // picks this up within seconds and runs the OCR scan server-side.
+      // picks this up within seconds and runs the OCR scan server-side. The
+      // photos go into their own documents (importFotos.js, Tech-Check S44), in
+      // one batch with the job so that they exist when the trigger fires.
       try {
         const jobRef = db.collection('recipes').doc();
-        await jobRef.set({
+        const batch = db.batch();
+        legeFotosAb(batch, {db, jobId: jobRef.id, userId, fotos: compressedImages});
+        batch.set(jobRef, {
           title: 'Rezept-Import',
           authorId: userId,
           isTemp: true,
@@ -437,8 +434,9 @@ exports.scanRecipePhotoShortcut = onRequest(
           importProgress: 0,
           importHeartbeatAt: Date.now(),
           importOrigin: 'shortcut',
-          importSource: {type: 'photo', images: compressedImages, language},
+          importSource: {type: 'photo', fotos: compressedImages.length, language},
         });
+        await batch.commit();
         res.status(200).json({success: true, jobId: jobRef.id, status: 'queued'});
       } catch (err) {
         console.error(`scanRecipePhotoShortcut: failed to queue import for user ${userId}:`, err);

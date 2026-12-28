@@ -57,6 +57,7 @@ export const DIENST_MELDUNGEN = Object.freeze([
   'importVideoZuGross',
   'importKeinRezept',
   'importKeinRezeptVideo',
+  'importFotosFehlen',
   'instagramZuLangsam',
   'instagramFehlgeschlagen',
   'ocrNichtFreigeschaltet',
@@ -117,6 +118,7 @@ export default {
     fertigeImporte: 'Fertige Importe findest du unter „Neues Rezept hinzufügen“ zur Überprüfung.',
     verworfen: '„{name}“ verworfen',
     abgebrochen: '„{name}“ abgebrochen',
+    nichtGestartet: '„{name}“ konnte nicht gestartet werden. Bitte versuche es noch einmal.',
     import: 'Import',
     // Gemeinsam in den Dialogen
     importStarten: 'Import starten',
@@ -219,6 +221,7 @@ export default {
     importVideoZuGross: 'Das Video ist zu groß für den Import (höchstens {max} MB). Kürze es, oder kopiere den Rezepttext in den Import.',
     importKeinRezept: 'Unter diesem Link wurde kein Rezept gefunden, oder die Seite hat den Abruf blockiert. Kopiere den Rezepttext in den Import oder lade ein Foto davon hoch.',
     importKeinRezeptVideo: 'In diesem Video wurde kein Rezept gefunden, weder gesprochen noch eingeblendet. Kopiere den Rezepttext in den Import oder lade ein Foto davon hoch.',
+    importFotosFehlen: 'Die Fotos zu diesem Import sind nicht mehr gespeichert. Lade sie bitte noch einmal hoch.',
     instagramZuLangsam: 'Die Instagram-Seite hat zu lange gebraucht. Bitte versuche es erneut.',
     instagramFehlgeschlagen: 'Instagram-Import fehlgeschlagen. Bitte versuche es erneut.',
     // KI-Erkennung (aiOcrService.js)
@@ -282,6 +285,7 @@ export default {
     fertigeImporte: 'You’ll find finished imports for review under “Add new recipe”.',
     verworfen: '“{name}” discarded',
     abgebrochen: '“{name}” cancelled',
+    nichtGestartet: '“{name}” couldn’t be started. Please try again.',
     import: 'Import',
     // Gemeinsam in den Dialogen
     importStarten: 'Start import',
@@ -383,6 +387,7 @@ export default {
     importVideoZuGross: 'The video is too large to import (at most {max} MB). Shorten it, or copy the recipe text into the import.',
     importKeinRezept: 'No recipe was found at this link, or the site blocked the request. Copy the recipe text into the import or upload a photo of it.',
     importKeinRezeptVideo: 'No recipe was found in this video, neither spoken nor shown on screen. Copy the recipe text into the import or upload a photo of it.',
+    importFotosFehlen: 'The photos for this import are no longer stored. Please upload them again.',
     instagramZuLangsam: 'The Instagram page took too long. Please try again.',
     instagramFehlgeschlagen: 'Instagram import failed. Please try again.',
     // KI-Erkennung (aiOcrService.js)
@@ -446,6 +451,7 @@ export default {
     fertigeImporte: `Tu trouveras les imports terminés à vérifier sous «${NBSP}Ajouter une nouvelle recette${NBSP}».`,
     verworfen: `«${NBSP}{name}${NBSP}» supprimé`,
     abgebrochen: `«${NBSP}{name}${NBSP}» annulé`,
+    nichtGestartet: `«${NBSP}{name}${NBSP}» n’a pas pu démarrer. Réessaie.`,
     import: 'Import',
     // Gemeinsam in den Dialogen
     importStarten: 'Lancer l’import',
@@ -547,6 +553,7 @@ export default {
     importVideoZuGross: 'La vidéo est trop lourde pour l’import (au maximum {max} Mo). Raccourcis-la, ou copie le texte de la recette dans l’import.',
     importKeinRezept: 'Aucune recette trouvée à ce lien, ou le site a bloqué la demande. Copie le texte de la recette dans l’import ou envoie une photo de celle-ci.',
     importKeinRezeptVideo: 'Aucune recette trouvée dans cette vidéo, ni dite ni affichée à l’écran. Copie le texte de la recette dans l’import ou envoie une photo de celle-ci.',
+    importFotosFehlen: 'Les photos de cet import ne sont plus enregistrées. Envoie-les à nouveau.',
     instagramZuLangsam: 'La page Instagram a mis trop de temps. Réessaie.',
     instagramFehlgeschlagen: 'L’import Instagram a échoué. Réessaie.',
     // KI-Erkennung (aiOcrService.js)

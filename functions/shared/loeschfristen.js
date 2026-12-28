@@ -46,6 +46,7 @@ const LOESCHFRISTEN = Object.freeze([
   {sammlung: 'registrationLimits', feld: 'createdAt', art: 'zeitpunkt', tage: 1},
   // Mit eigener Frist am Dokument
   {sammlung: 'importFehlschlaege', feld: 'loeschenAb', art: 'zeitpunkt', tage: 0},
+  {sammlung: 'importFotos', feld: 'loeschenAb', art: 'zeitpunkt', tage: 0},
   {sammlung: 'imports', feld: 'expiresAt', art: 'millis', tage: 0},
   {sammlung: 'bringExports', feld: 'expiresAt', art: 'millis', tage: 0},
 ]);
@@ -62,7 +63,8 @@ async function loescheVorGrenze(db, frist, jetzt) {
   const grenze = grenzeFuer(frist, jetzt);
   let geloescht = 0;
   for (let i = 0; i < MAX_STAPEL; i++) {
-    const treffer = await db.collection(frist.sammlung).where(frist.feld, '<', grenze).limit(STAPEL).get();
+    // select() ohne Felder: nur die Verweise laden. Ein Importfoto allein kann fast 1 MB haben.
+    const treffer = await db.collection(frist.sammlung).where(frist.feld, '<', grenze).select().limit(STAPEL).get();
     if (treffer.empty) break;
     const stapel = db.batch();
     treffer.docs.forEach((doc) => stapel.delete(doc.ref));
