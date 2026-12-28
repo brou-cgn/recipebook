@@ -11,7 +11,8 @@ import { importTextAnzeige } from '../utils/importAnzeige';
 import rezeptimportTexte from '../i18n/texte/rezeptimport';
 import allgemeinTexte from '../i18n/texte/allgemein';
 
-function RecipeImportModal({ onImport, onBulkImport, onCancel }) {
+/** CSV-Datei wählen und importieren; onImport bekommt alle Rezepte daraus. */
+function RecipeImportModal({ onImport, onCancel }) {
   const [error, setError] = useState('');
   const [csvRecipes, setCsvRecipes] = useState(null);
   const [csvFileName, setCsvFileName] = useState('');
@@ -24,12 +25,7 @@ function RecipeImportModal({ onImport, onBulkImport, onCancel }) {
     
     // If we have CSV recipes ready, import them
     if (csvRecipes && csvRecipes.length > 0) {
-      if (onBulkImport) {
-        onBulkImport(csvRecipes);
-      } else {
-        // If only single import is supported, import first recipe only
-        onImport(csvRecipes[0]);
-      }
+      onImport(csvRecipes);
       return;
     }
     

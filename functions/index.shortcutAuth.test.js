@@ -383,6 +383,24 @@ test('addRecipeViaAPI: url wird als sourceUrl im Rezept gespeichert', async () =
   }
 });
 
+test('addRecipeViaAPI: Speisekategorien nur, wie sie in der Liste stehen (Tech-Check P67)', async () => {
+  // Ohne Liste in settings/app gilt FALLBACK_MEAL_CATEGORIES
+  const erwartet = [
+    [{speisekategorie: 'Dessert'}, ['Desserts']],
+    [{category: 'Side Dish'}, ['Beilagen & Grundrezepte']],
+    [{kategorie: ['Hauptgericht', 'Suppen & Eintöpfe']}, ['Hauptspeisen', 'Suppen & Eintöpfe']],
+    [{speisekategorie: 'Snack'}, undefined],
+    [{}, undefined],
+  ];
+  for (const [felder, speisekategorie] of erwartet) {
+    const {mod, saved} = loadFunctions({userData: {role: 'edit'}});
+    const res = makeRes();
+    await mod.addRecipeViaAPI(makeReq({body: {...API_RECIPE, ...felder}}), res);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(saved.find((e) => e.name === 'recipes').data.speisekategorie, speisekategorie, JSON.stringify(felder));
+  }
+});
+
 test('addRecipeViaAPI: Zwischenüberschriften als „###“ oder Objekt werden zu {type: heading}', async () => {
   const {mod, saved} = loadFunctions({userData: {role: 'edit'}});
   const res = makeRes();

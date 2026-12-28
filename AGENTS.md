@@ -63,6 +63,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
 - Rezepte, Kochschule, Themen, Symbole und Kategoriebilder nennen Küchentypen und Speisekategorien beim Namen. Umbenannte
   und gelöschte zieht nur der Server nach (`functions/listenAenderungen.js`, in der App `uebernimmListenAenderungen`,
   Tech-Check P61), und zwar bevor die Liste gespeichert wird. Speichert eine neue Stelle solche Namen, gehört sie dort dazu.
+  Was ein Import nennt („Dessert“, „Deutsch“), wird vorher auf die Listen abgebildet: `functions/cuisineNormalization.js`
+  und `functions/shared/speisekategorie.js` (in der App `src/utils/speisekategorie.js`, Tech-Check P67).
 - Aggregierte Daten (Logs, Zähler) nicht pro Aufruf einzeln schreiben und alle lesen.
 - Keine personenbezogenen Daten (E-Mail-Adressen u. Ä.) in Logs oder Protokolle. In `functions/`
   erzwungen durch `functions/logPolicy.test.js` (uid oder ID statt Adresse loggen).

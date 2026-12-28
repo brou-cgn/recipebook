@@ -41,7 +41,7 @@ test('Von der KI-Antwort bis ins Rezept: notizen → notes → notizen', () => {
   const ergebnis = rezeptAusAntwort({
     titel: 'Carbonara', zutaten: ['200 g Spaghetti'], zubereitung: ['Kochen.'],
     notizen: 'Wichtig: Die Pfanne muss von der Hitze genommen werden.',
-  }, '{}', undefined);
+  }, '{}', {});
   assert.equal(ergebnis.notes, 'Wichtig: Die Pfanne muss von der Hitze genommen werden.');
   assert.equal(buildRecipeFieldsFromResult(ergebnis).notizen, 'Wichtig: Die Pfanne muss von der Hitze genommen werden.');
 });

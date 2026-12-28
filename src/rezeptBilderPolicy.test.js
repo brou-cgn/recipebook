@@ -46,7 +46,7 @@ const BASELINE = {
   // Bearbeiten: Formular lädt die gespeicherten Felder in den Formularstand (Laden, Vergleich
   // auf ungespeicherte Änderungen, Import ins Formular). Gespeichert wird über
   // ohneGespeicherteKategoriebilder, das Laden der Bilder über eigeneRezeptBilder.
-  'components/RecipeForm.js': 6,
+  'components/RecipeForm.js': 5,
   // Prop images: bekommt die Bilder vom Aufrufer (rezeptBilderGeordnet)
   'components/RecipeImageCarousel.js': 1,
   // Menübild (menu.image) in der Zeitleiste
