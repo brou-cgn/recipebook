@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { useSensor, TouchSensor } from '@dnd-kit/core';
 import RecipeForm from './RecipeForm';
 import { SpracheProvider } from '../contexts/SpracheContext';
@@ -4352,6 +4352,60 @@ describe('RecipeForm - Mehrere Fotos auf einmal hochladen', () => {
     expect(onSave.mock.calls[0][0].images.map((bild) => bild.url)).toEqual(['https://img/a.jpg']);
     ansicht.unmount();
     expect(deleteRecipeImage).not.toHaveBeenCalled();
+  });
+
+  // Tech-Check P57: Wer während des Hochladens speicherte, verlor das Foto ohne Meldung
+  describe('speichern, während ein Foto noch hochlädt', () => {
+    const rezept = { id: 'r1', title: 'Suppe', authorId: 'user-1', speisekategorie: ['Dessert'], ingredients: ['Mehl'], steps: ['Kochen'] };
+    let fertig;
+    let onSave;
+    let ansicht;
+
+    beforeEach(() => {
+      onSave = jest.fn(() => Promise.resolve());
+      uploadRecipeImage.mockImplementation(() => new Promise((resolve, reject) => { fertig = { resolve, reject }; }));
+      ansicht = render(<RecipeForm recipe={rezept} onSave={onSave} onCancel={jest.fn()} currentUser={user} />);
+      fireEvent.change(document.getElementById('imageFile'), { target: { files: [makeFile('a.jpg')] } });
+      fireEvent.submit(document.querySelector('.recipe-form'));
+    });
+
+    test('wartet auf das Foto und speichert dann von selbst', async () => {
+      expect(document.querySelectorAll('.multi-image-item--laedt')).toHaveLength(1);
+      expect(screen.getByRole('status')).toHaveTextContent('Hochladen...');
+      expect(screen.getByRole('alertdialog', { name: 'Foto lädt noch hoch' })).toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
+
+      await act(async () => fertig.resolve('https://img/a.jpg'));
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      expect(onSave.mock.calls[0][0].images.map((bild) => bild.url)).toEqual(['https://img/a.jpg']);
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(document.querySelector('.multi-image-item--laedt')).toBeNull();
+    });
+
+    test('„Ohne das Foto speichern“ speichert sofort, das Foto bleibt nicht liegen', async () => {
+      const { deleteRecipeImage } = jest.requireMock('../utils/storageUtils');
+      fireEvent.click(screen.getByRole('button', { name: 'Ohne das Foto speichern' }));
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      expect(onSave.mock.calls[0][0].images).toEqual([]);
+
+      ansicht.unmount();
+      await act(async () => fertig.resolve('https://img/a.jpg'));
+      expect(deleteRecipeImage).toHaveBeenCalledWith('https://img/a.jpg');
+    });
+
+    test('scheitert das Foto, bleibt das Formular offen und nichts ist gespeichert', async () => {
+      await act(async () => fertig.reject(new Error('zu groß')));
+      expect(alertSpy).toHaveBeenCalledWith('zu groß');
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    test('Abbrechen lässt weiter bearbeiten, gespeichert wird nicht von selbst', async () => {
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Abbrechen' }));
+      await act(async () => fertig.resolve('https://img/a.jpg'));
+      expect(screen.getByAltText('Rezeptbild 1')).toHaveAttribute('src', 'https://img/a.jpg');
+      expect(onSave).not.toHaveBeenCalled();
+    });
   });
 });
 

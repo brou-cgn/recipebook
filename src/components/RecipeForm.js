@@ -28,6 +28,7 @@ import { quellenLinkAusImport } from '../utils/webImportService';
 import RecipeTypeahead from './RecipeTypeahead';
 import DeleteRowButton from './DeleteRowButton';
 import SavingOverlay from './SavingOverlay';
+import ConfirmDialog from './ConfirmDialog';
 import RecipeVersionDescribe from './RecipeVersionDescribe';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import { withSignatureStep } from '../utils/signatureStep';
@@ -483,9 +484,10 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
   const [ingredients, setIngredients] = useState([{ type: 'ingredient', text: '' }]);
   const [steps, setSteps] = useState([{ type: 'step', text: '' }]);
   const [rephrasingSteps, setRephrasingSteps] = useState(false);
-  const [imageError, setImageError] = useState(false); // eslint-disable-line no-unused-vars
+  const [imageError, setImageError] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageUploadProgress, setImageUploadProgress] = useState(null); // { done, total } while uploading
+  const [wartetAufFotos, setWartetAufFotos] = useState(false); // Speichern gewünscht, Fotos laden noch hoch
   const [authorId, setAuthorId] = useState('');
   const [parentRecipeId, setParentRecipeId] = useState('');
   const [showImportModal, setShowImportModal] = useState(false);
@@ -1180,7 +1182,15 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
 
   const showCategoryError = categoryMissing && speisekategorie.length === 0;
 
-  const handleSubmit = async (e) => {
+  // Das Speichern wartete auf die Fotos (Tech-Check P57): Sind alle da, geht es weiter. Scheiterte eines,
+  // bleibt das Formular offen, die Meldung dazu steht schon da.
+  useEffect(() => {
+    if (!wartetAufFotos || uploadingImage) return;
+    setWartetAufFotos(false);
+    if (!imageError) formRef.current?.requestSubmit();
+  }, [wartetAufFotos, uploadingImage, imageError]);
+
+  const handleSubmit = async (e, { ohneFotos = false } = {}) => {
     e.preventDefault();
 
     if (isSaving) return;
@@ -1203,6 +1213,11 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
 
     if (steps.filter(s => s.text.trim() !== '').length === 0) {
       alert(t('alertSchritt'));
+      return;
+    }
+
+    if (uploadingImage && !ohneFotos) {
+      setWartetAufFotos(true);
       return;
     }
 
@@ -1767,7 +1782,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
           </div>
         </div>
 
-        {images.length > 0 && (
+        {(images.length > 0 || uploadingImage) && (
           <div className="form-group">
             <label>{t('rezeptbilder')}</label>
             <div className="multi-image-grid">
@@ -1805,7 +1820,17 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
                 </div>
                 );
               })}
+              {Array.from({ length: imageUploadProgress?.total || 0 }, (_, i) => (
+                <div key={`laedt-${i}`} className="multi-image-item multi-image-item--laedt" aria-hidden="true" />
+              ))}
             </div>
+            {uploadingImage && (
+              <p className="recipe-form-field-hint" role="status">
+                {imageUploadProgress?.total > 1
+                  ? t('hochladenFortschritt', { fertig: imageUploadProgress.done, gesamt: imageUploadProgress.total })
+                  : t('hochladen')}
+              </p>
+            )}
             {images.some((img) => istGespeichertesKategoriebild(img.url)) && (
               <p className="form-hint kategoriebild-hinweis">{t('kategoriebildHinweis')}</p>
             )}
@@ -2220,6 +2245,20 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
 
       {/* Loading overlay with animated dots while saving */}
       {isSaving && <SavingOverlay label={t('rezeptWirdGespeichert')} />}
+
+      {wartetAufFotos && (
+        <ConfirmDialog
+          title={t('fotosLadenTitel', { anzahl: imageUploadProgress?.total })}
+          message={t('fotosLadenText', { anzahl: imageUploadProgress?.total })}
+          confirmLabel={t('ohneFotosSpeichern', { anzahl: imageUploadProgress?.total })}
+          confirmVariant="primary"
+          onConfirm={(e) => {
+            setWartetAufFotos(false);
+            handleSubmit(e, { ohneFotos: true });
+          }}
+          onCancel={() => setWartetAufFotos(false)}
+        />
+      )}
 
       {isDescribingEdit && (
         <RecipeVersionDescribe

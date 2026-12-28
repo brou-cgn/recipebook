@@ -550,6 +550,21 @@
   border-color: #402C1C;
 }
 
+/* Foto lädt noch hoch (Tech-Check P57) */
+.multi-image-item--laedt {
+  animation: foto-laedt 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes foto-laedt {
+  to { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .multi-image-item--laedt {
+    animation: none;
+  }
+}
+
 /* Noch im Rezept gespeichertes Kategoriebild (Tech-Check P34): wird beim Speichern entfernt */
 .kategoriebild-hinweis {
   margin: 6px 0 0;
