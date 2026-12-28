@@ -339,6 +339,73 @@ describe('RecipeDetail - Portion Controller', () => {
     expect(screen.getByText('2 Portionen')).toBeInTheDocument();
   });
 
+  // Firestore liefert bei jeder Änderung an irgendeinem Rezept alle Rezepte neu; dasselbe Rezept kommt dann als
+  // neues Objekt an. Was jemand hier eingestellt hat, muss das überstehen (Tech-Check P47).
+  describe('ein neuer Stand desselben Rezepts', () => {
+    const portion = (vorzeichen) => screen.getAllByRole('button').find((btn) => btn.textContent === vorzeichen);
+    const ansicht = (props = {}) => (
+      <RecipeDetail recipe={mockRecipe} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={currentUser} {...props} />
+    );
+
+    test('lässt die selbst eingestellten Portionen stehen, der Inhalt zieht nach', () => {
+      const { rerender } = render(ansicht());
+      fireEvent.click(portion('+'));
+      fireEvent.click(portion('+'));
+      expect(screen.getByText('6 Portionen')).toBeInTheDocument();
+      expect(screen.getByText('300 g Ingredient 1')).toBeInTheDocument();
+
+      window.scrollTo = jest.fn();
+      rerender(ansicht({ recipe: { ...mockRecipe, title: 'Umbenannt', ingredients: ['100 g Ingredient 3'] } }));
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Umbenannt');
+      expect(screen.getByText('6 Portionen')).toBeInTheDocument();
+      expect(screen.getByText('150 g Ingredient 3')).toBeInTheDocument();
+      expect(window.scrollTo).not.toHaveBeenCalled();
+    });
+
+    test('ein anderes Rezept beginnt wieder mit seinen eigenen Portionen, oben auf der Seite', () => {
+      const { rerender } = render(ansicht());
+      fireEvent.click(portion('+'));
+      window.scrollTo = jest.fn();
+      rerender(ansicht({ recipe: { ...mockRecipe, id: 'recipe-2', title: 'Anderes', portionen: 2 } }));
+      expect(screen.getByText('2 Portionen')).toBeInTheDocument();
+      expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+    });
+
+    test('lässt die gewählte Version stehen und frischt sie auf', () => {
+      const versionen = require('../utils/recipeVersioning');
+      const echt = jest.requireActual('../utils/recipeVersioning');
+      const spione = ['isRecipeVersion', 'getVersionNumber', 'getRecipeVersions', 'getParentRecipe', 'sortRecipeVersions']
+        .map((name) => jest.spyOn(versionen, name).mockImplementation(echt[name]));
+      const version = { ...mockRecipe, id: 'recipe-1b', parentRecipeId: 'recipe-1', title: 'Zweite Version' };
+      const alle = [mockRecipe, version];
+      const { rerender, container } = render(ansicht({ allRecipes: alle }));
+      const titel = () => screen.getByRole('heading', { level: 1 }).textContent;
+      expect(titel()).toBe('Test Recipe');
+      fireEvent.click(container.querySelector('.version-arrow:not([disabled])'));
+      expect(titel()).toBe('Zweite Version');
+
+      const neu = alle.map((r) => (r.id === 'recipe-1b' ? { ...r, title: 'Zweite Version, geändert' } : { ...r }));
+      rerender(ansicht({ recipe: neu[0], allRecipes: neu }));
+      expect(titel()).toBe('Zweite Version, geändert');
+      spione.forEach((spion) => spion.mockRestore());
+    });
+
+    test('Portionen aus dem Menü gelten auch, wenn es erst nach dem Rezept geladen ist; eine eigene Wahl geht vor, bis das Menü sie kennt', () => {
+      const { rerender } = render(ansicht());
+      expect(screen.getByText('4 Portionen')).toBeInTheDocument();
+      rerender(ansicht({ menuPortionCount: 10 }));
+      expect(screen.getByText('10 Portionen')).toBeInTheDocument();
+      fireEvent.click(portion('+'));
+      expect(screen.getByText('11 Portionen')).toBeInTheDocument();
+      rerender(ansicht({ menuPortionCount: 8 }));
+      expect(screen.getByText('11 Portionen')).toBeInTheDocument();
+      // Gespeichert: ab jetzt gilt wieder, was am Menü steht, zum Beispiel vom zweiten Gerät
+      rerender(ansicht({ menuPortionCount: 11 }));
+      rerender(ansicht({ menuPortionCount: 9 }));
+      expect(screen.getByText('9 Portionen')).toBeInTheDocument();
+    });
+  });
+
   test('does not allow portions to go below 1', () => {
     const recipeWith1Portion = { ...mockRecipe, portionen: 1 };
     
