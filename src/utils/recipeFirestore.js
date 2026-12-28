@@ -23,7 +23,6 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { removeUndefinedFields } from './firestoreUtils';
-import { deleteRecipeImage } from './storageUtils';
 import { istOffenerImport } from './importJobSchreiber';
 import { legeImportFotosAb, loescheImportFotos, verwerfeImportFotos } from './importFotosFirestore';
 import { merkeKategorieBilder } from './rezeptBilder';
@@ -366,26 +365,19 @@ export const updateRecipe = async (recipeId, updates, previousAuthorId) => {
  */
 export const deleteRecipe = async (recipeId) => {
   try {
-    // Read the recipe first so we know which images/author to clean up, but
+    // Read the recipe first so we know which author to update, but
     // delete the document itself right away — UI that reacts to the recipe
     // being gone (e.g. onSnapshot listeners) is only unblocked once this
-    // deleteDoc lands, so Storage image cleanup and the recipe_count
+    // deleteDoc lands, so the import cleanup and the recipe_count
     // decrement (both slower, unrelated network calls) must not sit in
     // front of it or the UI appears to hang/ignore the delete.
+    // Seine Fotos löscht der Server, wenn kein anderes Rezept sie zeigt (functions/shared/rezeptFotos.js).
     const recipeRef = doc(db, 'recipes', recipeId);
     const recipeSnap = await getDoc(recipeRef);
     await deleteDoc(recipeRef);
 
     if (recipeSnap.exists()) {
       const recipeData = recipeSnap.data();
-
-      // Delete all images from Storage if they exist
-      if (Array.isArray(recipeData.images) && recipeData.images.length > 0) {
-        await Promise.all(recipeData.images.map(img => deleteRecipeImage(img.url)));
-      } else if (recipeData.image) {
-        // Fallback for older recipes without images array
-        await deleteRecipeImage(recipeData.image);
-      }
 
       // Verworfener Import: seine Fotos gehen mit. Bleiben sie liegen, löscht sie der Server nach 30 Tagen.
       await verwerfeImportFotos(recipeId, recipeData.importSource).catch((fotoFehler) => {

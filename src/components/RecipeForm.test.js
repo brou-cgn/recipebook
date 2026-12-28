@@ -1387,7 +1387,7 @@ describe('RecipeForm - Kategoriebild nicht im Rezept speichern (Tech-Check P34, 
     expect(gespeichert.images.map((bild) => bild.url)).toEqual([EIGENES, fastGleich]);
   });
 
-  test('gespeichertes Kategoriebild entfernen: löscht nichts im Storage', async () => {
+  test('gespeicherte Bilder entfernen löscht nichts im Storage, das macht der Server nach dem Speichern (P56)', async () => {
     const { deleteRecipeImage } = require('../utils/storageUtils');
     zeigen({
       recipe: {
@@ -1404,11 +1404,11 @@ describe('RecipeForm - Kategoriebild nicht im Rezept speichern (Tech-Check P34, 
     expect(entfernen).toHaveLength(2);
     fireEvent.click(entfernen[1]);
     await waitFor(() => expect(screen.queryByText('Kategoriebild')).not.toBeInTheDocument());
-    expect(deleteRecipeImage).not.toHaveBeenCalled();
 
-    // Eigenes Foto entfernen löscht es wie bisher
     fireEvent.click(screen.getByTitle('Bild entfernen'));
-    await waitFor(() => expect(deleteRecipeImage).toHaveBeenCalledWith(EIGENES));
+    await waitFor(() => expect(screen.queryByTitle('Bild entfernen')).not.toBeInTheDocument());
+    expect(deleteRecipeImage).not.toHaveBeenCalled();
+    expect(await speichern()).toEqual(expect.objectContaining({ image: '', images: [] }));
   });
 
   test('Validierung blockiert ohne Speisekategorie, wie bisher', async () => {
@@ -4327,6 +4327,31 @@ describe('RecipeForm - Mehrere Fotos auf einmal hochladen', () => {
     expect(alertSpy).toHaveBeenCalledWith('1 von 3 Bildern konnte nicht hochgeladen werden: zu groß');
     const srcs = screen.getAllByAltText(/^Rezeptbild \d+$/).map((img) => img.getAttribute('src'));
     expect(srcs).toEqual(['https://img/a.jpg', 'https://img/c.jpg']);
+  });
+
+  // Tech-Check P56: Gespeicherte Fotos löscht nur der Server, die App nur, was nie gespeichert wurde
+  test('abgebrochen gehen hochgeladene Fotos wieder, gespeichert bleiben sie', async () => {
+    const { deleteRecipeImage } = jest.requireMock('../utils/storageUtils');
+    const rezept = { id: 'r1', title: 'Suppe', authorId: 'user-1', speisekategorie: ['Dessert'], ingredients: ['Mehl'], steps: ['Kochen'] };
+    const onSave = jest.fn(() => Promise.resolve());
+    uploadRecipeImage.mockImplementation((file) => Promise.resolve(`https://img/${file.name}`));
+    const hochladen = async () => {
+      const ansicht = render(<RecipeForm recipe={rezept} onSave={onSave} onCancel={jest.fn()} currentUser={user} />);
+      fireEvent.change(document.getElementById('imageFile'), { target: { files: [makeFile('a.jpg')] } });
+      expect(await screen.findByAltText('Rezeptbild 1')).toHaveAttribute('src', 'https://img/a.jpg');
+      return ansicht;
+    };
+
+    (await hochladen()).unmount();
+    expect(deleteRecipeImage.mock.calls).toEqual([['https://img/a.jpg']]);
+
+    deleteRecipeImage.mockClear();
+    const ansicht = await hochladen();
+    fireEvent.submit(document.querySelector('.recipe-form'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0].images.map((bild) => bild.url)).toEqual(['https://img/a.jpg']);
+    ansicht.unmount();
+    expect(deleteRecipeImage).not.toHaveBeenCalled();
   });
 });
 

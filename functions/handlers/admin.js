@@ -7,7 +7,6 @@ const {onDocumentCreated, onDocumentWritten} = require('firebase-functions/v2/fi
 const {onSchedule} = require('firebase-functions/v2/scheduler');
 const {getFirestore, FieldValue, FieldPath} = require('firebase-admin/firestore');
 const {getAuth} = require('firebase-admin/auth');
-const {getStorage} = require('firebase-admin/storage');
 const {smtpHost, smtpPort, smtpUser, smtpPassword, smtpFrom} = require('../shared/secrets');
 const {mailFehlerCode} = require('../shared/mailFehler');
 const {requireAiCaller} = require('../shared/auth');
@@ -446,7 +445,7 @@ function toPublicProfile(data) {
  * non-public recipes.
  */
 exports.syncPublicProfile = onDocumentWritten(
-    // Löschen eines Kontos räumt Rezepte samt Bildern auf, das kann dauern.
+    // Löschen eines Kontos räumt seine Rezepte auf, das kann dauern.
     {document: 'users/{userId}', timeoutSeconds: 300},
     async (event) => {
       const ref = getFirestore().collection('publicProfiles').doc(event.params.userId);
@@ -459,8 +458,7 @@ exports.syncPublicProfile = onDocumentWritten(
         await deleteCookDatesOfUser(getFirestore(), event.params.userId);
         await deleteVorratOfUser(getFirestore(), event.params.userId);
         await deleteImportFotosOfUser(getFirestore(), event.params.userId);
-        await deleteNonPublicRecipesOfUser(
-            {db: getFirestore(), bucket: getStorage().bucket()}, event.params.userId);
+        await deleteNonPublicRecipesOfUser(getFirestore(), event.params.userId);
         return;
       }
       // Written on every change, not only when a public field changed: users

@@ -55,7 +55,6 @@ import {
   restoreScrollPosition,
 } from './utils/sessionRestore';
 import { addTutorial, updateTutorial, subscribeToTutorials } from './utils/tutorialsFirestore';
-import { deleteRecipeThumbnail } from './utils/storageUtils';
 import { deleteField, serverTimestamp } from 'firebase/firestore';
 import { hasHauptsaisonIngredient } from './utils/recipeSortIndex';
 import {
@@ -1682,9 +1681,6 @@ function App() {
         // Auch, wenn das Bild wegfällt (etwa ein gespeichertes Kategoriebild, Tech-Check P34):
         // Sonst zeigte das Teilen weiter das alte Vorschaubild.
         const shouldClearThumbnail = vorschaubildVeraltet(updates.image, editingRecipe);
-        if (shouldClearThumbnail) {
-          await deleteRecipeThumbnail(editingRecipe.imageThumbnail);
-        }
 
         // Confirming a pending background import used to go through the "Add
         // new recipe" branch below (it had no id yet), which is where group

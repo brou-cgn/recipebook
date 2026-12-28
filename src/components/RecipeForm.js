@@ -6,7 +6,8 @@ import './RecipeForm.css';
 import Button from './Button';
 import { removeEmojis, containsEmojis } from '../utils/emojiUtils';
 import { fileToBase64, isBase64Image, analyzeImageBrightness, generateThumbnailBlob } from '../utils/imageUtils';
-import { uploadRecipeImage, deleteRecipeImage, uploadRecipeThumbnail } from '../utils/storageUtils';
+import { uploadRecipeImage, uploadRecipeThumbnail } from '../utils/storageUtils';
+import { useUngespeicherteFotos } from '../hooks/useUngespeicherteFotos';
 import { getCustomLists, saveCustomLists, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference } from '../utils/customLists';
 import { addCuisineProposal } from '../utils/cuisineProposalsFirestore';
 import { getUsers, isCurrentUserAdmin, getUserAiOcrScanCount } from '../utils/userManagement';
@@ -465,6 +466,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
   // Kategoriebilder, um ein noch im Rezept gespeichertes zu erkennen (Tech-Check P34, PR 2b):
   // Es wird beim Speichern entfernt und in der Bildliste als Kategoriebild gekennzeichnet.
   const kategorieBilder = useKategorieBilder();
+  const ungespeicherteFotos = useUngespeicherteFotos();
   const istGespeichertesKategoriebild = (url) => kategorieBilderVollstaendig() && istKategoriebildUrl(url, kategorieBilder);
   const [portionen, setPortionen] = useState('');
   const [portionUnitId, setPortionUnitId] = useState('portion');
@@ -1067,6 +1069,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
         console.warn('Thumbnail upload failed (non-critical):', thumbUploadErr);
       }
     }
+    ungespeicherteFotos.merke(downloadURL, thumbnailUrl);
 
     // Analyze brightness using a local object URL (avoids CORS restrictions)
     let imageBrightness = null;
@@ -1147,7 +1150,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
     }
   };
 
-  const handleRemoveImageFromList = async (urlToRemove) => {
+  const handleRemoveImageFromList = (urlToRemove) => {
     setImages(prev => {
       const remaining = prev.filter(img => img.url !== urlToRemove);
       // If the removed image was the default, make the first remaining one default
@@ -1165,14 +1168,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       }
       return prev;
     });
-    // Ein gespeichertes Kategoriebild gehört nicht diesem Rezept: nicht aus dem Storage löschen
-    if (istKategoriebildUrl(urlToRemove, kategorieBilder)) return;
-    // Delete from Storage
-    try {
-      await deleteRecipeImage(urlToRemove);
-    } catch (error) {
-      console.error('Failed to delete image:', error);
-    }
+    ungespeicherteFotos.verwerfe(urlToRemove);
   };
 
   const handleSetDefaultImage = (urlToDefault) => {
@@ -1320,6 +1316,8 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
         recipeData.id = recipe.id;
       }
 
+      // Ab hier gehören die Fotos dem Rezept: Auch wenn das Speichern erst später ankommt (offline), bleiben sie
+      ungespeicherteFotos.uebergib();
       await onSave(recipeData);
     } finally {
       setIsSaving(false);

@@ -201,6 +201,16 @@ Wer einen neuen Weg baut, auf dem Fotos nach Storage gelangen, nutzt `uploadImag
 Liste `ORDNER` des Laufs auf. Der Code zum Entfernen steht zweimal, in `src/utils/bildMetadaten.js` und
 `functions/shared/bildMetadaten.js`; ein Test hält beide gleich.
 
+## Fotos löschen
+
+Fotos gespeicherter Rezepte löscht nur der Server (Tech-Check P56). Fällt ein Foto weg oder wird das Rezept gelöscht,
+vergleicht der Trigger `raeumeRezeptFotosAuf` (`functions/shared/rezeptFotos.js`) das Rezept vorher und nachher und
+löscht die Dateien samt Vorschaubildern, wenn kein anderes Rezept sie zeigt: Eine neue Version übernimmt die Links ihres
+Originals. Die Links schreibt der Client, deshalb löscht der Trigger nur unter `recipes/` und `thumbnails/`, nie Menü-,
+Kategorie-, Themen- oder Getränkebilder, auch wenn ein Rezept auf sie zeigt.
+
+Die App löscht nur Fotos, die im Formular hochgeladen und nie gespeichert wurden (`src/hooks/useUngespeicherteFotos.js`).
+
 ## BigQuery-Export der Rezepte
 
 Jede Änderung an `recipes` landet als neue Zeile in `broubook.firestore_export.recipes_raw_changelog`, mit der neuen
