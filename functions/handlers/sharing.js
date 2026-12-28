@@ -12,6 +12,7 @@ const {authorizeListPush} = require('../listPushGuard');
 const {ALLOWED_ORIGINS, escapeHtml} = require('../shared/common');
 const {istClaudeLeseabruf, rezeptLesefassungHtml} = require('../rezeptLesefassung');
 const {rezeptFuerAusgabe} = require('../shared/rezeptAusgabe');
+const {speichereVorschaubild} = require('../shared/vorschaubilder');
 const {
   eigenesHauptbild,
   kategorieBildDesRezepts,
@@ -479,27 +480,6 @@ async function vorschaubildAusBild(bild) {
       .resize(1200, 630, {fit: 'inside', withoutEnlargement: true})
       .jpeg({quality: 80})
       .toBuffer();
-}
-
-/**
- * Legt ein Vorschaubild öffentlich lesbar in Storage ab (Open Graph braucht eine
- * öffentliche URL) und gibt die URL zurück.
- * @param {string} fileName - Pfad im Bucket
- * @param {Buffer} buffer - JPEG
- * @return {Promise<string>} öffentliche URL
- */
-async function speichereVorschaubild(fileName, buffer) {
-  const bucket = getStorage().bucket();
-  const file = bucket.file(fileName);
-  await file.save(buffer, {
-    metadata: {
-      contentType: 'image/jpeg',
-      cacheControl: 'public, max-age=31536000',
-    },
-  });
-  // Make the file publicly accessible
-  await file.makePublic();
-  return `https://storage.googleapis.com/${bucket.name}/${fileName}`;
 }
 
 /**

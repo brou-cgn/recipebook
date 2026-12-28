@@ -4,7 +4,7 @@
  * begrenzt nach Anzahl und Alter:
  * - Originale (Ordner recipes/): im Mittel 1,3 MB, höchstens 3 MB (Stichprobe vom 28.12.2026), 60 Stück also
  *   typisch rund 80 MB.
- * - Vorschaubilder (Ordner thumbnails/): 35 bis 100 kB, 200 Stück also höchstens rund 20 MB.
+ * - Vorschaubilder (Ordner thumbnails/): 20 bis 130 kB, 200 Stück also höchstens rund 25 MB.
  * Weg sind sie 30 Tage nach dem Laden und beim Abmelden (loescheOfflineBilder).
  *
  * Ohne Abhängigkeiten, weil Service-Worker und App die Datei teilen.

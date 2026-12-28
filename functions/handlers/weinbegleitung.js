@@ -9,7 +9,7 @@
  *
  * backfillWeinprofile (nur admin) trägt Profile für den Bestand nach: seitenweise
  * über die Dokument-ID mit Cursor, damit jeder Aufruf dort weitermacht, wo der
- * letzte aufgehört hat (anders als backfillRecipeThumbnails, Tech-Check F20).
+ * letzte aufgehört hat.
  */
 
 const {onCall, HttpsError} = require('firebase-functions/v2/https');

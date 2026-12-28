@@ -176,7 +176,7 @@ privaten Listen. Das galt schon vorher für geteilte Menüs, jetzt gilt es für 
   IP-Adressen im Link mit derselben Liste wie die Link-Vorschau. Abgerufen wird über `abrufOeffentlich`
   (`functions/shared/oeffentlicherAbruf.js`): Die aufgelöste Adresse wird beim Verbindungsaufbau geprüft, jede
   Weiterleitung einzeln (höchstens 5), ein gesperrtes Ziel bricht mit `invalid-argument` ab; ebenso lädt
-  `backfillRecipeThumbnails` Bild-URLs aus Rezeptdaten. Die Browser-Seiten (Bildschirmfoto, Screenshot-Phase des
+  `vorschaubilderNachtragen` Bild-URLs aus Rezeptdaten. Die Browser-Seiten (Bildschirmfoto, Screenshot-Phase des
   Imports, Instagram) prüfen über `schuetzeSeite` jede Anfrage vor dem Abschicken – Navigation, Weiterleitung,
   Unterressource. Restrisiko, bewusst: Chrome löst den Namen nach der Prüfung selbst noch einmal auf
   (DNS-Rebinding theoretisch möglich); der Download des Instagram-Videos nutzt weiter `fetch` (die Adresse stammt
