@@ -79,8 +79,8 @@ Quelle ist immer `firestore.rules` bzw. `storage.rules`; diese Tabelle gibt den 
 | `cuisineProposals` | `isAnyUser()` | Anlegen: `edit`+ (nicht freigegeben); Ändern: Autor oder `moderator`+; Löschen: `moderator`+ |
 | Collection-Group `events`, `profiles` | Admin | |
 | Collection-Group `customDrinks` | `isAnyUser()` | |
-| Storage `recipes/` (Rezeptbilder, `storage.rules`) | öffentlich | `edit`+ |
-| Storage `thumbnails/` (Vorschaubilder) | öffentlich | `edit`+ |
+| Storage `recipes/` (Rezeptbilder, `storage.rules`) | öffentlich | Anlegen: `edit`+, nur Bilder unter 20 MB, nie über ein vorhandenes; Löschen: `edit`+ bis einen Tag nach dem Hochladen, danach nur Admin (Tech-Check S47, siehe „Fotos löschen“). Die erzeugten Menübilder (`menu-grid-…`) ersetzt und löscht `edit`+ |
+| Storage `thumbnails/` (Vorschaubilder) | öffentlich | wie `recipes/` |
 | Storage `settings/` (Favicon, App-Logo) | öffentlich | Admin |
 | Storage `drinks/{uid}/` (Getränkebilder) | öffentlich | Anlegen: nur das Mitglied selbst (nicht anonym), nur Bilder bis 5 MB; Löschen: Eigentümer oder Admin (Tech-Check S25) |
 | Storage `drinks/` (Altbestand vor S25, ohne uid im Pfad) | öffentlich | Löschen: Admin; Anlegen: niemand |
@@ -210,6 +210,7 @@ Originals. Die Links schreibt der Client, deshalb löscht der Trigger nur unter 
 Kategorie-, Themen- oder Getränkebilder, auch wenn ein Rezept auf sie zeigt.
 
 Die App löscht nur Fotos, die im Formular hochgeladen und nie gespeichert wurden (`src/hooks/useUngespeicherteFotos.js`).
+Mehr erlauben auch die Regeln nicht: Löschen geht bis einen Tag nach dem Hochladen, ersetzen gar nicht (Tech-Check S47).
 
 ## BigQuery-Export der Rezepte
 
