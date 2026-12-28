@@ -919,7 +919,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
                         <RecipeCard
                           key={card.compositeId}
                           recipe={recipe}
-                          onClick={() => onSelectRecipe(recipe)}
+                          onClick={onSelectRecipe}
                           isFavorite={isRecipeFav}
                           favoriteActiveIcon={favoritesButtonActiveIcon}
                           authorName={getRecipeAuthorName(recipe)}

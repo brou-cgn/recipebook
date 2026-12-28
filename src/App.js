@@ -44,7 +44,7 @@ import {
 import { toggleMenuFavorite } from './utils/menuFavorites';
 import { getOnboardingTestmodeActive, shouldShowOnboardingOverlay } from './utils/onboardingSettings';
 import { applyFaviconSettings } from './utils/faviconUtils';
-import { applyTileSizePreference, applyDarkModePreference, getCustomLists, getListenUebersetzungen, expandCuisineSelection, getInspirationListSettings } from './utils/customLists';
+import { applyTileSizePreference, applyDarkModePreference, getCustomLists, getListenUebersetzungen, getInspirationListSettings } from './utils/customLists';
 import { logRecipeCall } from './utils/recipeCallsFirestore';
 import useFollowRequestCount from './hooks/useFollowRequestCount';
 import { isRecoveryNavigation } from './utils/navigationType';
@@ -58,6 +58,8 @@ import {
 import { addTutorial, updateTutorial, subscribeToTutorials } from './utils/tutorialsFirestore';
 import { deleteField, serverTimestamp } from 'firebase/firestore';
 import { hasHauptsaisonIngredient } from './utils/recipeSortIndex';
+import { filtereRezepte } from './utils/rezeptFilter';
+import useStabilerCallback from './hooks/useStabilerCallback';
 import {
   subscribeToRecipes,
   filterVisibleRecipes,
@@ -234,72 +236,6 @@ function clearSharedDataFromDB() {
   });
 }
 
-// Helper function to check if a recipe matches the category filter
-function matchesCategoryFilter(recipe, categoryFilter) {
-  if (!categoryFilter) return true;
-  
-  // Handle both array and string formats for speisekategorie
-  if (Array.isArray(recipe.speisekategorie)) {
-    return recipe.speisekategorie.includes(categoryFilter);
-  }
-  return recipe.speisekategorie === categoryFilter;
-}
-
-// Helper function to check if a recipe matches the draft filter
-function matchesDraftFilter(recipe, showDrafts) {
-  if (showDrafts === 'all') return true;
-  if (showDrafts === 'yes') return recipe.isPrivate === true;
-  if (showDrafts === 'no') return !recipe.isPrivate;
-  return true;
-}
-
-// Helper function to check if a recipe matches the cuisine (Kulinarik) filter.
-// selectedCuisines may include parent group names which are expanded to their children.
-function matchesCuisineFilter(recipe, selectedCuisines, cuisineGroups) {
-  if (!selectedCuisines || selectedCuisines.length === 0) return true;
-  const expanded = expandCuisineSelection(selectedCuisines, cuisineGroups || []);
-  if (Array.isArray(recipe.kulinarik)) {
-    return expanded.some(c => recipe.kulinarik.includes(c));
-  }
-  return expanded.includes(recipe.kulinarik);
-}
-
-// Helper function to check if a recipe matches the Speisekategorie filter
-// selected via the Search Overlay's meal category pills.
-function matchesMealCategoryFilter(recipe, selectedCategories) {
-  if (!selectedCategories || selectedCategories.length === 0) return true;
-  if (Array.isArray(recipe.speisekategorie)) {
-    return selectedCategories.some(c => recipe.speisekategorie.includes(c));
-  }
-  return selectedCategories.includes(recipe.speisekategorie);
-}
-
-// Helper function to check if a recipe matches the author filter
-function matchesAuthorFilter(recipe, selectedAuthors) {
-  if (!selectedAuthors || selectedAuthors.length === 0) return true;
-  return selectedAuthors.includes(recipe.authorId);
-}
-
-// Helper function to check if a recipe matches the private group filter
-// Checks both the recipe's groupId and the group's recipeIds array (for cross-group assignments)
-function matchesGroupFilter(recipe, selectedGroup, groups) {
-  if (!selectedGroup) return true;
-  if (recipe.groupId === selectedGroup) return true;
-  const group = groups && groups.find(g => g.id === selectedGroup);
-  return Array.isArray(group?.recipeIds) && group.recipeIds.includes(recipe.id);
-}
-
-// Helper function to check if a recipe belongs to any of the selected private lists
-// (selected via the Search Overlay private list pills)
-function matchesPrivateListsFilter(recipe, selectedPrivateLists, groups) {
-  if (!selectedPrivateLists || selectedPrivateLists.length === 0) return true;
-  return selectedPrivateLists.some((listId) => {
-    if (recipe.groupId === listId) return true;
-    const group = groups && groups.find(g => g.id === listId);
-    return Array.isArray(group?.recipeIds) && group.recipeIds.includes(recipe.id);
-  });
-}
-
 function AppNutritionRowsSync({ onRows }) {
   const { rows } = useNutritionReference();
 
@@ -318,11 +254,6 @@ function AppReviewRecipesSync({ onReviewRecipes }) {
   }, [reviewRecipes, onReviewRecipes]);
 
   return null;
-}
-
-function matchesSeasonalFilter(recipe, showSeasonalOnly, seasonMatrixEntries, nutritionReferenceRows) {
-  if (!showSeasonalOnly) return true;
-  return hasHauptsaisonIngredient(recipe, seasonMatrixEntries, undefined, nutritionReferenceRows);
 }
 
 function getAtelierMealCategories(interactiveLists, recipes) {
@@ -793,25 +724,24 @@ function App() {
     const groupRecipeIds = Array.isArray(selectedGroup.recipeIds) ? selectedGroup.recipeIds : [];
     const groupFilteredRecipes = recipes.filter((r) => r.groupId === selectedGroup.id || groupRecipeIds.includes(r.id));
 
-    return groupFilteredRecipes.filter((recipe) =>
-      matchesDraftFilter(recipe, recipeFilters.showDrafts)
-    );
+    return filtereRezepte(groupFilteredRecipes, { entwuerfe: recipeFilters.showDrafts });
   }, [recipes, selectedGroup, recipeFilters.showDrafts]);
 
   // Recipes belonging to the currently selected group
   const selectedGroupRecipes = useMemo(() => {
     if (!selectedGroup) return [];
 
-    return selectedGroupUnfilteredRecipes.filter((recipe) =>
-      matchesCuisineFilter(recipe, recipeFilters.selectedCuisines, cuisineGroups) &&
-      matchesMealCategoryFilter(recipe, recipeFilters.selectedCategories) &&
-      matchesAuthorFilter(recipe, recipeFilters.selectedAuthors) &&
-      matchesSeasonalFilter(recipe, showSeasonalOnly, seasonMatrixEntries, nutritionReferenceRows) &&
-      (
-        selectedGroup.type === 'private' ||
-        matchesPrivateListsFilter(recipe, recipeFilters.selectedPrivateLists, groups)
-      )
-    );
+    return filtereRezepte(selectedGroupUnfilteredRecipes, {
+      kulinarik: recipeFilters.selectedCuisines,
+      kulinarikGruppen: cuisineGroups,
+      kategorien: recipeFilters.selectedCategories,
+      autoren: recipeFilters.selectedAuthors,
+      listen: selectedGroup.type === 'private' ? [] : recipeFilters.selectedPrivateLists,
+      gruppen: groups,
+      nurSaison: showSeasonalOnly,
+      saisonmatrix: seasonMatrixEntries,
+      naehrwertZeilen: nutritionReferenceRows,
+    });
   }, [selectedGroupUnfilteredRecipes, selectedGroup, recipeFilters.selectedCuisines, recipeFilters.selectedCategories, recipeFilters.selectedAuthors, recipeFilters.selectedPrivateLists, cuisineGroups, groups, showSeasonalOnly, seasonMatrixEntries, nutritionReferenceRows]);
 
   // Detect share URL: #share/:shareId or /share/:shareId (pathname)
@@ -1476,7 +1406,8 @@ function App() {
   // Remembers which Kochatelier list/view a recipe was opened from (null for other origins)
   const [atelierRestoreState, setAtelierRestoreState] = useState(null);
 
-  const handleSelectRecipe = (recipe, atelierOrigin) => {
+  // Die Callbacks der Rezeptkarten bleiben über alle Zeichnungen dieselben, sonst zeichnete jede Kleinigkeit in App alle Karten neu (P3)
+  const handleSelectRecipe = useStabilerCallback((recipe, atelierOrigin) => {
     // Save scroll position when opening a recipe from the recipe list (not from a menu)
     if (!selectedMenu) {
       recipeListScrollPositionRef.current = window.scrollY;
@@ -1492,7 +1423,7 @@ function App() {
     if (recipe && currentUser) {
       logRecipeCall(currentUser, recipe);
     }
-  };
+  });
 
   // Ein Tipp auf den Topf im Ablauf eines Menüs (MenueAblauf)
   const handleKochmodusAusAblauf = ({ rezept, ...ziel }) => {
@@ -2463,7 +2394,7 @@ function App() {
     }
   };
 
-  const handleAddRecipeToPrivateList = async (groupId, recipeId) => {
+  const handleAddRecipeToPrivateList = useStabilerCallback(async (groupId, recipeId) => {
     try {
       await addRecipeToGroupInFirestore(groupId, recipeId);
       // Notify other members of the private list about the newly added recipe
@@ -2474,20 +2405,20 @@ function App() {
       console.error('Error adding recipe to private list:', error);
       zeigeHinweis(tMeldungen('fehlerListeBearbeiten'));
     }
-  };
+  });
 
-  const handleRemoveRecipeFromPrivateList = async (groupId, recipeId) => {
+  const handleRemoveRecipeFromPrivateList = useStabilerCallback(async (groupId, recipeId) => {
     try {
       await removeRecipeFromGroupInFirestore(groupId, recipeId);
     } catch (error) {
       console.error('Error removing recipe from private list:', error);
       zeigeHinweis(tMeldungen('fehlerListeBearbeiten'));
     }
-  };
+  });
 
   // Rückfrage und Berechtigung (canMoveRecipeToPublic) prüft die Rezeptkarte, die Grenze zieht
   // darfListeWechseln in firestore.rules (Tech-Check S40)
-  const handleMoveRecipeToPublic = async (recipeId) => {
+  const handleMoveRecipeToPublic = useStabilerCallback(async (recipeId) => {
     if (!currentUser || !publicGroupId) return;
 
     try {
@@ -2500,7 +2431,7 @@ function App() {
       console.error('Error moving recipe to public group:', error);
       zeigeHinweis(tMeldungen('fehlerListeBearbeiten'));
     }
-  };
+  });
 
   // User authentication handlers
   const handleLogin = async (email, password) => {
@@ -2627,6 +2558,21 @@ function App() {
     () => recipes.filter((recipe) => hasHauptsaisonIngredient(recipe, seasonMatrixEntries, undefined, nutritionReferenceRows)),
     [recipes, seasonMatrixEntries, nutritionReferenceRows]
   );
+  // Rezepte des Kochbuchs nach allen Filtern. Gemerkt, damit die Liste nur bei neuen Daten oder Filtern neu gruppiert und sortiert (P3)
+  const kochbuchRezepte = useMemo(() => filtereRezepte(isSeasonalRecipesView ? seasonalTaggedRecipes : recipes, {
+    kategorie: categoryFilter,
+    entwuerfe: recipeFilters.showDrafts,
+    kulinarik: recipeFilters.selectedCuisines,
+    kulinarikGruppen: cuisineGroups,
+    kategorien: recipeFilters.selectedCategories,
+    autoren: recipeFilters.selectedAuthors,
+    liste: recipeFilters.selectedGroup,
+    listen: recipeFilters.selectedPrivateLists,
+    gruppen: groups,
+    nurSaison: showSeasonalOnly,
+    saisonmatrix: seasonMatrixEntries,
+    naehrwertZeilen: nutritionReferenceRows,
+  }), [isSeasonalRecipesView, seasonalTaggedRecipes, recipes, categoryFilter, recipeFilters, cuisineGroups, groups, showSeasonalOnly, seasonMatrixEntries, nutritionReferenceRows]);
   const overlayRecipes = isPrivateListSearchContext
     ? selectedGroupUnfilteredRecipes
     : isSeasonalRecipesView
@@ -2908,16 +2854,7 @@ function App() {
       />
       <div className="recipe-overview-main">
         <RecipeList
-          recipes={(isSeasonalRecipesView ? seasonalTaggedRecipes : recipes).filter(recipe =>
-            matchesCategoryFilter(recipe, categoryFilter) &&
-            matchesDraftFilter(recipe, recipeFilters.showDrafts) &&
-            matchesCuisineFilter(recipe, recipeFilters.selectedCuisines, cuisineGroups) &&
-            matchesMealCategoryFilter(recipe, recipeFilters.selectedCategories) &&
-            matchesAuthorFilter(recipe, recipeFilters.selectedAuthors) &&
-            matchesGroupFilter(recipe, recipeFilters.selectedGroup, groups) &&
-            matchesPrivateListsFilter(recipe, recipeFilters.selectedPrivateLists, groups) &&
-            matchesSeasonalFilter(recipe, showSeasonalOnly, seasonMatrixEntries, nutritionReferenceRows)
-          )}
+          recipes={kochbuchRezepte}
           onSelectRecipe={handleSelectRecipe}
           onAddRecipe={handleAddRecipe}
           onAddTutorial={handleAddTutorial}

@@ -232,6 +232,12 @@ describe('Recipe Versioning Utilities', () => {
       expect(group.versionCount).toBe(1);
     });
 
+    it('zeigt auch die Fassung einer Fassung, jedes Rezept genau einmal', () => {
+      const rezepte = [{ id: 'a' }, { id: 'b', parentRecipeId: 'a' }, { id: 'c', parentRecipeId: 'b' }];
+      const inGruppen = (liste) => groupRecipesByParent(liste).map((g) => g.allRecipes.map((r) => r.id));
+      expect(inGruppen(rezepte)).toEqual([['a', 'b'], ['c']]);
+    });
+
     it('should create separate standalone groups for multiple versions when parent is not in the list', () => {
       // Both versions match the cuisine filter but the original (parent) does not.
       const filteredRecipes = [version1, version2];

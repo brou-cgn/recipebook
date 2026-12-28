@@ -22,6 +22,7 @@ import RezeptVorschau from './RezeptVorschau';
 import ChevronRightIcon from './icons/ChevronRightIcon';
 import useButtonIcons from '../hooks/useButtonIcons';
 import useLangerDruck from '../hooks/useLangerDruck';
+import useStabilerCallback from '../hooks/useStabilerCallback';
 import useRezeptHinweis from '../hooks/useRezeptHinweis';
 import rezeptvorschauTexte from '../i18n/texte/rezeptvorschau';
 import { suchText } from '../utils/suchText';
@@ -176,9 +177,11 @@ const SORT_STORAGE_KEY = 'recipebook_active_sort';
 const LONG_PRESS_DELAY_MS = 500;
 const LONG_PRESS_CLICK_SUPPRESSION_MS = 500;
 
+// Feste Vorgaben: Ein bei jedem Zeichnen neues Objekt ließe die Liste jedes Mal neu sortieren
 const EMPTY_ROWS = [];
+const KEINE_KOCHDATEN = new Map();
 
-function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEditTutorial, tutorials = [], categoryFilter, currentUser, onCategoryFilterChange, searchTerm, onOpenSearch, onClearSearch, activePrivateListName, activePrivateListId, activeFilters, onClearCuisineFilter, onClearAllFilters, showFavoritesOnly: showFavoritesOnlyProp, showSeasonalOnly = false, showRecipes = true, showTutorials = true, onShowFavoritesOnlyChange, privateLists, onAddToPrivateList, onRemoveFromPrivateList, publicGroupId, onMoveRecipeToPublic, cookDatesMap = new Map(), seasonMatrixEntries = [], alleRezepte = null }) {
+function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEditTutorial, tutorials = EMPTY_ROWS, categoryFilter, currentUser, onCategoryFilterChange, searchTerm, onOpenSearch, onClearSearch, activePrivateListName, activePrivateListId, activeFilters, onClearCuisineFilter, onClearAllFilters, showFavoritesOnly: showFavoritesOnlyProp, showSeasonalOnly = false, showRecipes = true, showTutorials = true, onShowFavoritesOnlyChange, privateLists, onAddToPrivateList, onRemoveFromPrivateList, publicGroupId, onMoveRecipeToPublic, cookDatesMap = KEINE_KOCHDATEN, seasonMatrixEntries = EMPTY_ROWS, alleRezepte = null }) {
   const nutritionReferenceRows = useOptionalNutritionReference()?.rows ?? EMPTY_ROWS;
   const { sprache, inhalteUebersetzen } = useSprache();
   // Texte des Kochbuchs (Mehrsprachigkeit PR 6d)
@@ -394,7 +397,7 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
   const userCanEdit = canEditRecipes(currentUser);
 
   // Group recipes by parent first
-  const allRecipeGroups = groupRecipesByParent(recipes);
+  const allRecipeGroups = useMemo(() => groupRecipesByParent(recipes), [recipes]);
 
   // Filter and sort recipe groups with memoization for performance
   const recipeGroups = useMemo(() => {
@@ -435,14 +438,6 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
     ? new Map(Array.from(buchstabenAnkerMap, ([buchstabe, schluessel]) => [schluessel, buchstabe]))
     : null), [buchstabenAnkerMap]);
 
-  const handleRecipeClick = (group) => {
-    // Select the recipe that is at the top according to current sorting order
-    // This ensures consistency between the overview and detail view
-    const sortedVersions = sortRecipeVersions(group.allRecipes, currentUser?.id, (userId, recipeId) => favoriteIds.includes(recipeId), recipes);
-    const topRecipe = sortedVersions[0] || group.primaryRecipe;
-    onSelectRecipe(topRecipe);
-  };
-
   const selectedMealCategories = activeFilters?.selectedCategories;
   const visibleTutorials = useMemo(
     () => filterTutorialsByMealCategory(tutorials, categoryFilter, selectedMealCategories),
@@ -466,13 +461,19 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
     return weaveTutorialsIntoGroups(recipeGroups, tutorialEntries);
   }, [recipeGroups, visibleTutorials, showRecipes, showTutorials, activePrivateListId]);
 
-  // Helper function to get author name
-  const getAuthorName = (authorId) => {
-    if (!authorId) return null;
-    const author = allUsers.find(u => u.id === authorId);
-    if (!author) return null;
-    return author.vorname;
-  };
+  // Was die Karte eines Stapels zeigt: die oberste Fassung (Favorit, eigene, sonst das Original), dieselbe öffnet auch ein Tipp.
+  // Die Karten selbst sind gemerkt (RecipeCard): Sie zeichnen nur, wenn sich davon etwas ändert (Tech-Check P3).
+  const oberstes = useMemo(() => {
+    const favoriten = new Set(favoriteIds);
+    return new Map(recipeGroups.map((group) => [
+      group,
+      sortRecipeVersions(group.allRecipes, currentUser?.id, (userId, recipeId) => favoriten.has(recipeId), recipes)[0] || group.primaryRecipe,
+    ]));
+  }, [recipeGroups, favoriteIds, currentUser?.id, recipes]);
+  const vornamen = useMemo(() => new Map((allUsers || []).map((user) => [user.id, user.vorname])), [allUsers]);
+  const oeffneRezept = useStabilerCallback(onSelectRecipe);
+  const favoritenIcon = getEffectiveIcon(buttonIcons, 'menuFavoritesButtonActive', isDarkMode);
+  const wischIcon = getEffectiveIcon(buttonIcons, 'recipeCardSwipeRight', isDarkMode);
 
   return (
     <div className="recipe-list-container">
@@ -597,26 +598,22 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
               );
             }
             const group = entry.group;
-            // Sort versions to get the one that should be displayed first
-            const sortedVersions = sortRecipeVersions(group.allRecipes, currentUser?.id, (userId, recipeId) => favoriteIds.includes(recipeId), recipes);
-            const recipe = sortedVersions[0] || group.primaryRecipe;
-            const isFavorite = favoriteIds.includes(recipe.id);
-            const authorName = getAuthorName(recipe.authorId);
+            const recipe = oberstes.get(group);
             return (
               <RecipeCard
                 key={recipe.id}
                 recipe={recipe}
-                onClick={() => handleRecipeClick(group)}
-                isFavorite={isFavorite}
-                favoriteActiveIcon={getEffectiveIcon(buttonIcons, 'menuFavoritesButtonActive', isDarkMode)}
+                onClick={oeffneRezept}
+                isFavorite={favoriteIds.includes(recipe.id)}
+                favoriteActiveIcon={favoritenIcon}
                 isNew={isNewRecipe(recipe, sortSettings)}
-                authorName={authorName}
+                authorName={vornamen.get(recipe.authorId)}
                 versionCount={group.versionCount}
                 currentUser={currentUser}
                 privateLists={privateLists}
                 onAddToPrivateList={onAddToPrivateList}
                 onRemoveFromPrivateList={onRemoveFromPrivateList}
-                swipeRightIcon={getEffectiveIcon(buttonIcons, 'recipeCardSwipeRight', isDarkMode)}
+                swipeRightIcon={wischIcon}
                 publicGroupId={publicGroupId}
                 onMoveRecipeToPublic={onMoveRecipeToPublic}
                 buchstabenAnker={buchstabeJeStapel?.get(group.primaryRecipe.id)}

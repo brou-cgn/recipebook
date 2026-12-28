@@ -637,7 +637,7 @@ function GroupDetail({
                 <RecipeCard
                   key={recipe.id}
                   recipe={recipe}
-                  onClick={() => onSelectRecipe && onSelectRecipe(recipe)}
+                  onClick={onSelectRecipe}
                   currentUser={currentUser}
                   isFavorite={favoriteIds.includes(recipe.id)}
                   favoriteActiveIcon={icon('menuFavoritesButtonActive')}

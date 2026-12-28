@@ -62,20 +62,14 @@ jest.mock('./firestoreUtils', () => ({
 
 import { subscribeToRecipes, filterVisibleRecipes } from './recipeFirestore';
 
-// Helper to create mock snapshot
-const createMockSnapshot = (recipes) => ({
-  forEach: (callback) => {
-    recipes.forEach(recipe => {
-      callback({ 
-        id: recipe.id, 
-        data: () => {
-          const { id, ...rest } = recipe;
-          return rest;
-        }
-      });
-    });
-  }
-});
+// Meldung von Firestore: alle Dokumente und was sich seit der letzten geändert hat (Vorgabe: alle neu)
+const createMockSnapshot = (recipes, changes = recipes.map((recipe) => ['added', recipe])) => {
+  const alsDoc = ({ id, ...rest }) => ({ id, data: () => ({ ...rest }) });
+  return {
+    docs: recipes.map(alsDoc),
+    docChanges: () => changes.map(([type, recipe]) => ({ type, doc: alsDoc(recipe) })),
+  };
+};
 
 describe('Recipe Firestore - Draft Recipe Filtering', () => {
   beforeEach(() => {
@@ -100,6 +94,27 @@ describe('Recipe Firestore - Draft Recipe Filtering', () => {
         expect(recipes.map(r => r.id)).toEqual(['1', '2', '4']);
         done();
       });
+    });
+
+    it('lässt unveränderte Rezepte über alle Meldungen dasselbe Objekt (Tech-Check P3)', () => {
+      const [suppe, brot, kuchen] = [{ id: '1', title: 'Suppe' }, { id: '2', title: 'Brot' }, { id: '3', title: 'Kuchen' }];
+      let melde;
+      mockOnSnapshot.mockImplementation((ref, successCallback) => {
+        melde = successCallback;
+        return jest.fn();
+      });
+      const callback = jest.fn();
+      subscribeToRecipes(callback);
+
+      melde(createMockSnapshot([suppe, brot, kuchen]));
+      const [vorher] = callback.mock.calls[0];
+      const neuesBrot = { id: '2', title: 'Roggenbrot' };
+      melde(createMockSnapshot([suppe, neuesBrot], [['modified', neuesBrot], ['removed', kuchen]]));
+      const [nachher] = callback.mock.calls[1];
+
+      expect(nachher).toEqual([suppe, neuesBrot]);
+      expect(nachher[0]).toBe(vorher[0]);
+      expect(nachher).not.toBe(vorher);
     });
 
     it('should handle error callback', (done) => {
