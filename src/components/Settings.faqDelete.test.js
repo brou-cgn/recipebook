@@ -74,7 +74,7 @@ const FAQS = [
 
 async function openKochschuleTab() {
   subscribeToFaqs.mockImplementation((callback) => { callback(FAQS); return () => {}; });
-  const view = render(<Settings onBack={jest.fn()} currentUser={adminUser} allUsers={[]} allRecipes={[]} onUpdateRecipe={jest.fn()} />);
+  const view = render(<Settings onBack={jest.fn()} currentUser={adminUser} allUsers={[]} allRecipes={[]} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Kochschule' }));
   await screen.findByRole('button', { name: 'Messer schärfen entfernen' });
   return view;

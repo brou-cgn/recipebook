@@ -116,12 +116,12 @@ test('recipes (S37): Nährwerte und das Schlagwort „Low Carb“ dürfen alle a
   await assertFails(db.doc('recipes/r1').update({ kulinarik: loeschen() }));
 });
 
-test('recipes (S37): mit der Berechtigung appCalls auch Kulinarik umbenennen', async () => {
+test('recipes (P61): Küchentypen und Kategorien benennt an fremden Rezepten nur der Server um', async () => {
   const mod = as.user(env, 'moderator');
+  // Mit dem Recht appCalls ging die Kulinarik bis Dezember 2026 direkt
+  await seed(env, (s) => s.doc('rolePermissions/moderator').set({ appCalls: true, editLists: true }));
   await assertFails(mod.doc('recipes/r1').update({ kulinarik: ['Italienische Küche'] }));
-  await seed(env, (s) => s.doc('rolePermissions/moderator').set({ appCalls: true }));
-  await assertSucceeds(mod.doc('recipes/r1').update({ kulinarik: ['Italienische Küche'] }));
-  await assertFails(mod.doc('recipes/r1').update({ title: 'Trotzdem nicht' }));
+  await assertFails(mod.doc('recipes/r1').update({ speisekategorie: ['Hauptspeisen'] }));
 });
 
 test('recipes (S37): einen Freigabelink legt jeder ab Rolle edit an, ändern und beenden nur der Autor', async () => {

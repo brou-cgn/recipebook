@@ -11,7 +11,7 @@ import SpeisekategorienListe from './SpeisekategorienListe';
 import UmrechnungsTabelle from './UmrechnungsTabelle';
 
 /** Einstellungen › Listen & Kategorien (Admins und Moderatoren). */
-export default function ListenTab({ werte, setWerte, aenderungen, rolle, isAdmin, onZuruecksetzen, onSave }) {
+export default function ListenTab({ werte, setWerte, aenderungen, rolle, isAdmin, onZuruecksetzen, onSave, speichert }) {
   const [rechte, setRechte] = useState(null);
   const { frageNach, rueckfrage } = useRueckfrage();
   const geloescht = useUndoableDelete();
@@ -27,6 +27,12 @@ export default function ListenTab({ werte, setWerte, aenderungen, rolle, isAdmin
       confirmLabel: 'Zurücksetzen',
     });
     if (ja) await onZuruecksetzen();
+  };
+
+  // Gespeichert heißt gelöscht, auch in den Rezepten: „Rückgängig“ holte danach nur noch den Namen zurück
+  const speichere = () => {
+    geloescht.commitAll();
+    onSave();
   };
 
   const liste = {
@@ -49,7 +55,7 @@ export default function ListenTab({ werte, setWerte, aenderungen, rolle, isAdmin
         <Button variant="ghost" onClick={setzeZurueck}>
           Auf Standard zurücksetzen
         </Button>
-        <Button variant="primary" onClick={onSave}>
+        <Button variant="primary" onClick={speichere} loading={speichert}>
           Einstellungen speichern
         </Button>
       </div>

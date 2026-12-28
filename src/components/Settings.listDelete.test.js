@@ -70,7 +70,7 @@ beforeEach(() => {
 const adminUser = { id: 'u1', role: 'admin' };
 
 async function openListsTab() {
-  render(<Settings onBack={jest.fn()} currentUser={adminUser} allUsers={[]} allRecipes={[]} onUpdateRecipe={jest.fn()} />);
+  render(<Settings onBack={jest.fn()} currentUser={adminUser} allUsers={[]} allRecipes={[]} />);
   fireEvent.click(await screen.findByRole('button', { name: /Listen/ }));
   await screen.findByRole('button', { name: 'Thai entfernen' });
 }

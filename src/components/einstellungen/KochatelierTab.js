@@ -3,7 +3,7 @@ import StarIcon from '../icons/StarIcon';
 import { TextFeld, ZahlFeld } from './EinstellungsFelder';
 
 /** Einstellungen › Kochatelier (nur Admins). */
-export default function KochatelierTab({ werte, setze, onSave }) {
+export default function KochatelierTab({ werte, setze, onSave, speichert }) {
   const felder = { werte, setze };
   const gueltigkeit = {
     ...felder,
@@ -122,7 +122,7 @@ export default function KochatelierTab({ werte, setze, onSave }) {
       </div>
 
       <div className="settings-actions">
-        <Button variant="primary" onClick={onSave}>
+        <Button variant="primary" onClick={onSave} loading={speichert}>
           Einstellungen speichern
         </Button>
       </div>

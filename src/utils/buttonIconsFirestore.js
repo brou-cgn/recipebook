@@ -9,7 +9,7 @@
  * (iconsStand); die App liest es also nur nach einer Änderung neu. Komponenten holen sich die Icons mit
  * hooks/useButtonIcons.js.
  */
-import { collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { cuisineTypeIconKey, DEFAULT_BUTTON_ICONS } from './buttonIconDefaults';
 import { gemerkteIcons, merkeIcons, setzeIcons, vergissIcons } from './iconSpeicher';
@@ -111,55 +111,27 @@ export async function saveButtonIcon(iconKey, iconValue) {
   }
 }
 
-/** Löscht Icons aus der Sammlung und dem Cache. */
-async function loescheIcons(iconKeys) {
-  await Promise.all(iconKeys.map((key) => deleteDoc(doc(db, SAMMLUNG, key))));
+/** Schlüssel der Icons eines Küchentyps, hell und dunkel. */
+const kuechentypSchluessel = (name) => ['', 'Dark'].map((endung) => `${cuisineTypeIconKey(name)}${endung}`);
+
+/**
+ * Zieht umbenannte und gelöschte Küchentypen in den gemerkten Icons nach. In der Sammlung hat es der Server schon getan
+ * (listenAenderungen.js); sein neues Paket liest die App erst beim nächsten Start.
+ * @param {Array<{von: string, nach: string|null}>} aenderungen
+ */
+export function verlegeKuechentypIcons(aenderungen) {
   const gemerkt = gemerkteIcons();
-  if (gemerkt) merkeIcons(iconKeys.reduce((icons, key) => mitIcon(icons, key, undefined), gemerkt.gepflegt), gemerkt.stand);
-}
-
-/** Die Icons eines Küchentyps (hell, dunkel), soweit gepflegt, in Originalgröße. */
-async function gepflegteIconsVon(cuisineName) {
-  const icons = await Promise.all(['', 'Dark'].map(async (endung) => {
-    const key = `${cuisineTypeIconKey(cuisineName)}${endung}`;
-    const eintrag = await getDoc(doc(db, SAMMLUNG, key));
-    return { endung, key, value: eintrag.exists() ? eintrag.data().value : '' };
-  }));
-  return icons.filter(({ value }) => value);
-}
-
-/**
- * Nimmt die Icons eines umbenannten Küchentyps unter dem neuen Namen mit („Listen & Kategorien“).
- * @param {string} oldName
- * @param {string} newName
- * @returns {Promise<void>}
- */
-export async function renameCuisineTypeIcon(oldName, newName) {
-  if (!oldName || !newName || oldName === newName) return;
-  try {
-    const gepflegt = await gepflegteIconsVon(oldName);
-    for (const { endung, value } of gepflegt) {
-      await saveButtonIcon(`${cuisineTypeIconKey(newName)}${endung}`, value);
-    }
-    if (gepflegt.length > 0) await loescheIcons(gepflegt.map(({ key }) => key));
-  } catch (error) {
-    console.error('Error renaming cuisine type icons:', error);
-  }
-}
-
-/**
- * Löscht die Icons eines gelöschten Küchentyps („Listen & Kategorien“).
- * @param {string} cuisineName
- * @returns {Promise<void>}
- */
-export async function deleteCuisineTypeIcon(cuisineName) {
-  if (!cuisineName) return;
-  try {
-    const gepflegt = await gepflegteIconsVon(cuisineName);
-    if (gepflegt.length > 0) await loescheIcons(gepflegt.map(({ key }) => key));
-  } catch (error) {
-    console.error('Error deleting cuisine type icons:', error);
-  }
+  if (!gemerkt) return;
+  const icons = { ...gemerkt.gepflegt };
+  aenderungen.forEach(({ von }) => kuechentypSchluessel(von).forEach((key) => delete icons[key]));
+  // Aus dem alten Stand lesen: Zwei Typen können ihre Namen getauscht haben
+  aenderungen.filter(({ nach }) => nach !== null).forEach(({ von, nach }) => {
+    const ziele = kuechentypSchluessel(nach);
+    kuechentypSchluessel(von).forEach((key, i) => {
+      if (gemerkt.gepflegt[key]) icons[ziele[i]] = gemerkt.gepflegt[key];
+    });
+  });
+  merkeIcons(icons, gemerkt.stand);
 }
 
 /** @internal Nur für Tests: Verwirft den Cache der Icons, im Speicher und im localStorage. */

@@ -23,7 +23,6 @@ export default function SpeisekategorienListe({ werte, setWerte, vorgemerkt, mel
   };
   const loesche = (kategorie) => {
     const index = werte.mealCategories.indexOf(kategorie);
-    const warVorgemerkt = vorgemerkt.geloescht.includes(kategorie);
     aendere((liste) => liste.filter((name) => name !== kategorie));
     vorgemerkt.loesche(kategorie);
     meldeGeloescht({
@@ -31,7 +30,7 @@ export default function SpeisekategorienListe({ werte, setWerte, vorgemerkt, mel
       name: kategorie,
       undo: () => {
         aendere((liste) => holeEintragZurueck(liste, kategorie, index));
-        if (!warVorgemerkt) vorgemerkt.behalte(kategorie);
+        vorgemerkt.behalte(kategorie);
       },
     });
   };

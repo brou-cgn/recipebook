@@ -1,50 +1,63 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCustomLists, saveCustomLists } from '../utils/customLists';
+import { uebernimmListenAenderungen } from '../utils/listenAenderungen';
 
 /**
  * Kulinarik-Typen und ihre Gruppen im Küchenbetrieb. Jede Änderung ist sofort gespeichert, in den Einstellungen erst mit
  * „Einstellungen speichern“. Die Regeln der Listen stehen in utils/cuisineListOps.
  *
+ * Eine Änderung ist gleich zu sehen und wird gespeichert, sobald die vorigen gespeichert sind. Scheitert sie, verschwindet
+ * nur sie wieder.
+ *
  * @returns {{
  *   stand: {types: string[], groups: Object[]}|null,
- *   holeStand: () => Promise<{types: string[], groups: Object[]}>,
- *   speichere: (neu: Object) => Promise<void>,
- * }} `stand` ist null, bis die Listen geladen sind. `holeStand` wartet darauf und liefert den Stand von jetzt, auch in
- *   einem „Rückgängig“ Sekunden später. Scheitert `speichere`, gilt wieder der alte Stand, und der Fehler geht an den
- *   Aufrufer.
+ *   aendere: (aenderung: (stand: Object) => Object|null, ueberall?: Array<{von: string, nach: string|null}>) => Promise<void>,
+ * }} `stand` ist null, bis die Listen geladen sind; `aendere` wartet darauf. `aenderung` macht aus dem Stand den neuen
+ *   (null: es bleibt, wie es ist), `ueberall` nennt die umbenannten und gelöschten Typen darin (utils/listenAenderungen).
+ *   Ein Fehler geht an den Aufrufer.
  */
 export default function useKulinarikListen() {
   const [stand, setStand] = useState(null);
-  const standRef = useRef(null);
-  const laedtRef = useRef(null);
+  const gespeichert = useRef(null);
+  const offen = useRef([]);
+  const letzterSchritt = useRef(null);
 
-  const setze = useCallback((neu) => {
-    standRef.current = neu;
-    setStand(neu);
+  const zeige = useCallback(() => {
+    if (!gespeichert.current) return;
+    setStand(offen.current.reduce((bisher, aenderung) => aenderung(bisher) ?? bisher, gespeichert.current));
   }, []);
 
-  const holeStand = useCallback(async () => {
-    laedtRef.current ??= getCustomLists().then((listen) => (
-      setze({ types: listen.cuisineTypes || [], groups: listen.cuisineGroups || [] })
-    ));
-    await laedtRef.current;
-    return standRef.current;
-  }, [setze]);
+  /** Lädt die Listen beim ersten Aufruf und wartet danach auf den letzten Schritt. */
+  const bereit = useCallback(() => {
+    letzterSchritt.current ??= getCustomLists().then((listen) => {
+      gespeichert.current = { types: listen.cuisineTypes || [], groups: listen.cuisineGroups || [] };
+      zeige();
+    });
+    return letzterSchritt.current;
+  }, [zeige]);
 
   useEffect(() => {
-    holeStand();
-  }, [holeStand]);
+    bereit();
+  }, [bereit]);
 
-  const speichere = async (neu) => {
-    const alt = standRef.current;
-    setze(neu);
-    try {
-      await saveCustomLists({ cuisineTypes: neu.types, cuisineGroups: neu.groups });
-    } catch (error) {
-      if (standRef.current === neu) setze(alt);
-      throw error;
-    }
+  const speichere = async (aenderung, ueberall) => {
+    const neu = aenderung(gespeichert.current);
+    if (!neu) return;
+    await uebernimmListenAenderungen('cuisineTypes', ueberall);
+    await saveCustomLists({ cuisineTypes: neu.types, cuisineGroups: neu.groups });
+    gespeichert.current = neu;
   };
 
-  return { stand, holeStand, speichere };
+  const aendere = (aenderung, ueberall = []) => {
+    offen.current = [...offen.current, aenderung];
+    zeige();
+    const schritt = bereit().then(() => speichere(aenderung, ueberall)).finally(() => {
+      offen.current = offen.current.filter((andere) => andere !== aenderung);
+      zeige();
+    });
+    letzterSchritt.current = schritt.catch(() => {});
+    return schritt;
+  };
+
+  return { stand, aendere };
 }

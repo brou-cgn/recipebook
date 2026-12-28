@@ -1,89 +1,82 @@
 import { act, renderHook } from '@testing-library/react';
-import useListenAenderungen, { mitListenAenderungen } from './useListenAenderungen';
-import { deleteCuisineTypeIcon, renameCuisineTypeIcon } from '../utils/buttonIconsFirestore';
-import { removeMealCategoryFromImages, renameMealCategoryInImages } from '../utils/categoryImages';
+import useListenAenderungen from './useListenAenderungen';
+import { uebernimmListenAenderungen } from '../utils/listenAenderungen';
 
-jest.mock('../utils/buttonIconsFirestore');
-jest.mock('../utils/categoryImages');
-
-const REZEPTE = [
-  { id: 'r1', kulinarik: ['Italienisch', 'Thai'], speisekategorie: ['Dessert'] },
-  { id: 'r2', kulinarik: 'Thai', speisekategorie: 'Suppe' }, // alte Rezepte tragen einen Text statt einer Liste
-  { id: 'r3', kulinarik: ['Spanisch'] },
-];
+jest.mock('../utils/listenAenderungen');
 
 const starte = () => {
-  const onUpdateRecipe = jest.fn(() => Promise.resolve());
-  const { result } = renderHook(() => useListenAenderungen(REZEPTE, onUpdateRecipe));
+  const { result } = renderHook(() => useListenAenderungen());
   return {
-    onUpdateRecipe,
-    tue: (schritt) => act(() => schritt(result.current)),
-    speichere: () => act(() => result.current.uebertrageAlle()),
+    /** Führt Schritte an einer Liste aus, etwa ['benenneUm', 'Thai', 'Thailand'] */
+    aendere: (liste, ...schritte) => schritte.forEach(([tue, ...namen]) => act(() => result.current[liste][tue](...namen))),
+    uebertrage: () => act(() => result.current.uebertrageAlle()),
+    uebertrageMitFehler: (text) => act(() => expect(result.current.uebertrageAlle()).rejects.toThrow(text)),
+    vergiss: () => act(() => result.current.vergissAlle()),
   };
 };
 
-test('eine Umbenennung landet beim Speichern in Symbol und Rezepten, mit dem letzten Namen', async () => {
-  const { onUpdateRecipe, tue, speichere } = starte();
-  tue(({ kuechentypen }) => kuechentypen.benenneUm('Thai', 'Thailand'));
-  tue(({ kuechentypen }) => kuechentypen.benenneUm('Thailand', 'Thailändisch'));
-  expect(onUpdateRecipe).not.toHaveBeenCalled();
+test.each([
+  ['umbenannt', [['benenneUm', 'A', 'B']], { A: 'B' }],
+  ['zweimal umbenannt: In den Rezepten steht noch der erste Name', [['benenneUm', 'A', 'B'], ['benenneUm', 'B', 'C']], { A: 'C' }],
+  ['zurück zum alten Namen', [['benenneUm', 'A', 'B'], ['benenneUm', 'B', 'A']], {}],
+  ['gelöscht', [['loesche', 'A']], { A: null }],
+  ['gelöscht und zurückgeholt', [['loesche', 'A'], ['behalte', 'A']], {}],
+  // Bis dahin blieb der neue Name in den Rezepten stehen, obwohl es ihn in der Liste nicht mehr gab
+  ['umbenannt, dann gelöscht', [['benenneUm', 'A', 'B'], ['loesche', 'B']], { A: null }],
+  ['umbenannt, gelöscht und zurückgeholt', [['benenneUm', 'A', 'B'], ['loesche', 'B'], ['behalte', 'B']], { A: 'B' }],
+  ['ein Name übernimmt den Platz eines gelöschten', [['loesche', 'B'], ['benenneUm', 'A', 'B']], { B: null, A: 'B' }],
+  ['… und wird selbst gelöscht und zurückgeholt', [['loesche', 'B'], ['benenneUm', 'A', 'B'], ['loesche', 'B'], ['behalte', 'B']], { B: null, A: 'B' }],
+  ['zwei Namen getauscht', [['benenneUm', 'A', 'X'], ['benenneUm', 'B', 'A'], ['benenneUm', 'X', 'B']], { A: 'B', B: 'A' }],
+  ['unter dem frei gewordenen Namen neu angelegt und wieder gelöscht', [['benenneUm', 'A', 'B'], ['behalte', 'A'], ['loesche', 'A']], { A: 'B' }],
+  ['unter dem frei gewordenen Namen neu angelegt und umbenannt', [['benenneUm', 'A', 'B'], ['behalte', 'A'], ['benenneUm', 'A', 'C']], { A: 'B' }],
+])('%s', async (_fall, schritte, erwartet) => {
+  const { aendere, uebertrage } = starte();
+  aendere('kuechentypen', ...schritte);
+  await uebertrage();
+  const [[, aenderungen]] = uebernimmListenAenderungen.mock.calls;
+  expect(Object.fromEntries(aenderungen.map(({ von, nach }) => [von, nach]))).toEqual(erwartet);
+});
 
-  await speichere();
-  expect(renameCuisineTypeIcon.mock.calls).toEqual([['Thai', 'Thailändisch']]);
-  expect(onUpdateRecipe.mock.calls).toEqual([
-    ['r1', { kulinarik: ['Italienisch', 'Thailändisch'] }],
-    ['r2', { kulinarik: ['Thailändisch'] }],
+test('überträgt jede Liste einmal; danach zählen die neuen Namen als gespeichert', async () => {
+  const { aendere, uebertrage } = starte();
+  aendere('kuechentypen', ['benenneUm', 'Thai', 'Thailändisch'], ['loesche', 'Spanisch']);
+  aendere('kategorien', ['benenneUm', 'Dessert', 'Desserts']);
+  expect(uebernimmListenAenderungen).not.toHaveBeenCalled();
+  await uebertrage();
+  expect(uebernimmListenAenderungen.mock.calls).toEqual([
+    ['cuisineTypes', [{ von: 'Thai', nach: 'Thailändisch' }, { von: 'Spanisch', nach: null }]],
+    ['mealCategories', [{ von: 'Dessert', nach: 'Desserts' }]],
   ]);
 
-  onUpdateRecipe.mockClear();
-  await speichere();
-  expect(onUpdateRecipe).not.toHaveBeenCalled();
-});
-
-test('zurück zum alten Namen ändert nichts', async () => {
-  const { onUpdateRecipe, tue, speichere } = starte();
-  tue(({ kuechentypen }) => kuechentypen.benenneUm('Thai', 'Thailand'));
-  tue(({ kuechentypen }) => kuechentypen.benenneUm('Thailand', 'Thai'));
-  await speichere();
-  expect(renameCuisineTypeIcon).not.toHaveBeenCalled();
-  expect(onUpdateRecipe).not.toHaveBeenCalled();
-});
-
-// Bis dahin blieb der neue Name in den Rezepten stehen, obwohl es ihn in der Liste nicht mehr gab
-test('umbenannt und vor dem Speichern gelöscht: Der Name verschwindet aus den Rezepten, mit einem Schreibvorgang je Rezept', async () => {
-  const { onUpdateRecipe, tue, speichere } = starte();
-  tue(({ kuechentypen }) => kuechentypen.benenneUm('Thai', 'Thailand'));
-  tue(({ kuechentypen }) => kuechentypen.loesche('Thailand'));
-  await speichere();
-  expect(deleteCuisineTypeIcon.mock.calls).toEqual([['Thailand']]);
-  expect(onUpdateRecipe.mock.calls).toEqual([
-    ['r1', { kulinarik: ['Italienisch'] }],
-    ['r2', { kulinarik: [] }],
+  uebernimmListenAenderungen.mockClear();
+  aendere('kuechentypen', ['benenneUm', 'Thailändisch', 'Thailändische Küche']);
+  await uebertrage();
+  expect(uebernimmListenAenderungen.mock.calls).toEqual([
+    ['cuisineTypes', [{ von: 'Thailändisch', nach: 'Thailändische Küche' }]],
+    ['mealCategories', []],
   ]);
 });
 
-test('Speisekategorien: Umbenennen und Löschen gelten für Bilder und Rezepte, Rückgängig hebt das Löschen auf', async () => {
-  const { onUpdateRecipe, tue, speichere } = starte();
-  tue(({ kategorien }) => kategorien.benenneUm('Dessert', 'Nachtisch'));
-  tue(({ kategorien }) => kategorien.loesche('Suppe'));
-  tue(({ kategorien }) => kategorien.behalte('Suppe'));
-  await speichere();
-  expect(renameMealCategoryInImages.mock.calls).toEqual([['Dessert', 'Nachtisch']]);
-  expect(removeMealCategoryFromImages).not.toHaveBeenCalled();
-  expect(onUpdateRecipe.mock.calls).toEqual([['r1', { speisekategorie: ['Nachtisch'] }]]);
+test('scheitert eine Liste, bleibt sie vorgemerkt; was übertragen ist, geht nicht noch einmal', async () => {
+  const { aendere, uebertrage, uebertrageMitFehler } = starte();
+  aendere('kuechentypen', ['loesche', 'Spanisch']);
+  aendere('kategorien', ['benenneUm', 'Dessert', 'Desserts']);
+  uebernimmListenAenderungen.mockResolvedValueOnce().mockRejectedValueOnce(new Error('offline'));
+  await uebertrageMitFehler('offline');
+
+  uebernimmListenAenderungen.mockClear();
+  await uebertrage();
+  expect(uebernimmListenAenderungen.mock.calls).toEqual([
+    ['cuisineTypes', []],
+    ['mealCategories', [{ von: 'Dessert', nach: 'Desserts' }]],
+  ]);
 });
 
-test('nach dem Zurücksetzen der Listen ist nichts mehr vorgemerkt', async () => {
-  const { onUpdateRecipe, tue, speichere } = starte();
-  tue(({ kuechentypen }) => kuechentypen.loesche('Thai'));
-  tue(({ vergissAlle }) => vergissAlle());
-  await speichere();
-  expect(onUpdateRecipe).not.toHaveBeenCalled();
-});
-
-test('mitListenAenderungen meldet unveränderte und fehlende Felder als null', () => {
-  const vorgemerkt = { umbenannt: [{ von: 'A', nach: 'B' }], geloescht: ['C'] };
-  expect(mitListenAenderungen(undefined, vorgemerkt)).toBeNull();
-  expect(mitListenAenderungen(['D'], vorgemerkt)).toBeNull();
-  expect(mitListenAenderungen(['A', 'C', 'D'], vorgemerkt)).toEqual(['B', 'D']);
+test('nach dem Vergessen ist nichts mehr zu übertragen', async () => {
+  const { aendere, uebertrage, vergiss } = starte();
+  aendere('kuechentypen', ['loesche', 'Spanisch']);
+  aendere('kategorien', ['loesche', 'Dessert']);
+  vergiss();
+  await uebertrage();
+  expect(uebernimmListenAenderungen.mock.calls).toEqual([['cuisineTypes', []], ['mealCategories', []]]);
 });

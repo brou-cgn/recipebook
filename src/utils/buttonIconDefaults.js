@@ -231,7 +231,8 @@ export const CUISINE_TYPE_ICON_PREFIX = 'cuisineType__';
 
 /**
  * Schlüssel des hellen Icons eines Küchentyps in der Sammlung `buttonIcons`; die Fassung für den
- * Dunkelmodus heißt wie bei jedem Icon genauso mit „Dark“ am Ende.
+ * Dunkelmodus heißt wie bei jedem Icon genauso mit „Dark“ am Ende. Der Server verlegt die Icons umbenannter
+ * Typen und bildet dafür denselben Schlüssel (functions/listenAenderungen.js).
  * @param {string} cuisineName
  * @returns {string}
  */
