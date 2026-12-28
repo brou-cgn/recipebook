@@ -25,11 +25,10 @@ export async function ladeAblaufprofil(recipeId) {
  *   seither geändert oder eine unbrauchbare Schätzung. Ob sich ein neuer Versuch lohnt, weiß nur die Function.
  */
 export async function ladeGeltendeProfile(rezepte) {
-  const profile = new Map();
-  await Promise.all(rezepte.map(async (rezept) => {
+  const geltend = await Promise.all(rezepte.map(async (rezept) => {
     const [dokument, inputHash] = await Promise.all([ladeAblaufprofil(rezept.id), ablaufInputHash(rezept)]);
     const teil = geltenderTeil(dokument, inputHash);
-    if (teil) profile.set(rezept.id, { teil, abschnitte: fuerPlanung(dokument[teil].abschnitte) });
+    return teil && [rezept.id, { teil, abschnitte: fuerPlanung(dokument[teil].abschnitte) }];
   }));
-  return profile;
+  return new Map(geltend.filter(Boolean));
 }
