@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import FlaggeIcon from './icons/FlaggeIcon';
-import useModalScrollLock from '../hooks/useModalScrollLock';
+import useDialog from '../hooks/useDialog';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { SPRACHEN, STANDARD_SPRACHE } from '../i18n/sprachen';
@@ -58,14 +58,11 @@ function SprachZeile({ eintrag, uiSprache, onWaehle, buttonRef }) {
 }
 
 function SprachSheet({ titel, schliessenText, hinweis, onClose, children }) {
-  useModalScrollLock();
   const [closing, close] = useFadeOutClose(onClose);
+  const dialogRef = useDialog({ beiEscape: close });
   const titelId = useId();
   return createPortal(
-    <div
-      className={`sprachwahl-sheet-root${closing ? ' sprachwahl-sheet-root--closing' : ''}`}
-      onKeyDown={(event) => { if (event.key === 'Escape') close(); }}
-    >
+    <div className={`sprachwahl-sheet-root${closing ? ' sprachwahl-sheet-root--closing' : ''}`}>
       <button
         type="button"
         className="sprachwahl-sheet-scrim"
@@ -73,7 +70,7 @@ function SprachSheet({ titel, schliessenText, hinweis, onClose, children }) {
         tabIndex={-1}
         onClick={close}
       />
-      <div className="sprachwahl-sheet" role="dialog" aria-modal="true" aria-labelledby={titelId}>
+      <div ref={dialogRef} className="sprachwahl-sheet" role="dialog" aria-modal="true" aria-labelledby={titelId} tabIndex={-1}>
         <div className="sprachwahl-sheet__griff" aria-hidden="true" />
         <div className="sprachwahl-sheet__kopf">
           <h2 className="sprachwahl-sheet__titel" id={titelId}>{titel}</h2>

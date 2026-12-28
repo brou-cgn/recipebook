@@ -11,7 +11,7 @@ import kochbuchTexte from '../i18n/texte/kochbuch';
 import { titelFassungen } from '../i18n/rezeptTitel';
 import { splitIntoTwoRows, reorderActiveFirst } from '../utils/pillCarousel';
 import useFadeOutClose from '../hooks/useFadeOutClose';
-import useModalScrollLock from '../hooks/useModalScrollLock';
+import useDialog from '../hooks/useDialog';
 import useListenName, { useListenNamenSuche, passtZurSuche } from '../hooks/useListenName';
 import { rezeptHauptbildUrl } from '../utils/rezeptBilder';
 import useKategorieBilder from '../hooks/useKategorieBilder';
@@ -79,8 +79,7 @@ function computeTopCuisineTypes(recipes, cuisineTypes) {
 
 function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRecipe, onSearch, onClearSearch, currentUser, showFavoritesOnly: showFavoritesOnlyProp, showSeasonalOnly: showSeasonalOnlyProp, showRecipes: showRecipesProp, showTutorials: showTutorialsProp, onFavoritesToggle, onSeasonalToggle, onRecipesToggle, onTutorialsToggle, seasonMatrixEntries = [], cuisineTypes, cuisineGroups, onCuisineFilterChange, selectedCuisines: selectedCuisinesProp, mealCategories, onMealCategoryFilterChange, selectedCategories: selectedCategoriesProp, availableAuthors, onAuthorFilterChange, selectedAuthors: selectedAuthorsProp, privateLists, onPrivateListFilterChange, selectedPrivateLists: selectedPrivateListsProp, searchTerm: searchTermProp, showPrivateListFilters = true }) {
   const [closing, onClose] = useFadeOutClose(onCloseProp);
-  // Seite hinter dem Filterdialog nicht mitscrollen lassen
-  useModalScrollLock(!!isOpen);
+  const dialogRef = useDialog({ beiEscape: onClose, aktiv: !!isOpen });
   const { rows: nutritionReferenceRows } = useNutritionReference();
   // Mehrsprachigkeit PR 3: Titel in der geltenden Sprache, die Suche findet Original und Übersetzung
   const zeigeTitel = useRezeptTitel();
@@ -158,18 +157,6 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
     }, DEBOUNCE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [searchTerm]);
-
-  // Close on ESC key
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
 
   // Track keyboard height via visualViewport so the panel floats just above it
   useEffect(() => {
@@ -468,10 +455,12 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
 
   return (
     <div
+      ref={dialogRef}
       className={`mobile-search-overlay${closing ? ' mobile-search-overlay--closing' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={t('rezepteSuchen')}
+      tabIndex={-1}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       {/* Panel sits at the bottom of the visible viewport, above the keyboard */}

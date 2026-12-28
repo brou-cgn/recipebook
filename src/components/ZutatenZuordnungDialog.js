@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import IngredientIDSelect from './IngredientIDSelect';
 import RowIconButton from './RowIconButton';
-import useModalScrollLock from '../hooks/useModalScrollLock';
 import { useTexte } from '../contexts/SpracheContext';
 import allgemeineTexte from '../i18n/texte/allgemein';
 import naehrwerteTexte from '../i18n/texte/naehrwerte';
@@ -51,60 +51,51 @@ function ZutatenZuordnungDialog({
   const t = useTexte(naehrwerteTexte);
   const tAllgemein = useTexte(allgemeineTexte);
   const [offen, setOffen] = useState(null);
-  useModalScrollLock(true);
 
   return (
-    <div className="zuordnung-overlay" onClick={onSchliessen}>
-      <div
-        className="zuordnung-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('zuordnung')}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="zuordnung-kopf">
-          <h2 className="zuordnung-titel">{t('zuordnungPruefen')}</h2>
-          <RowIconButton label={t('zuordnungSchliessen')} onClick={onSchliessen}>
-            <CloseThinIcon />
-          </RowIconButton>
-        </div>
-        <p className="zuordnung-hinweis">{t('zuordnungHinweis')}</p>
-        {dialog.fehler && (
-          <p className="zuordnung-fehler" role="alert">{t(dialog.fehler.schluessel, dialog.fehler.werte)}</p>
-        )}
-        <ul className="zuordnung-liste">
-          {dialog.unresolved.map((eintrag) => (
-            <li key={eintrag.index}>
-              <span className="zuordnung-zutat">
-                {zeigeZutat(eintrag.ingredient)}
-                <button
-                  type="button"
-                  className="zuordnung-details"
-                  aria-label={t('erkennungDetails', { zutat: eintrag.ingredient })}
-                  aria-expanded={offen === eintrag.index}
-                  onClick={() => setOffen(offen === eintrag.index ? null : eintrag.index)}
-                >
-                  ⓘ
-                </button>
-              </span>
-              {offen === eintrag.index && <Erkennung zutat={eintrag.ingredient} />}
-              <IngredientIDSelect
-                entry={eintrag}
-                value={dialog.selections?.[eintrag.index]}
-                onChange={onAuswahl}
-                nutritionReferenceRows={nutritionReferenceRows}
-                learnSynonymChecked={dialog.learnSynonyms?.[eintrag.index]}
-                onLearnSynonymChange={onLernen}
-              />
-            </li>
-          ))}
-        </ul>
-        <div className="zuordnung-aktionen">
-          <Button variant="secondary" onClick={onSchliessen}>{tAllgemein('abbrechen')}</Button>
-          <Button variant="primary" onClick={onBestaetigen}>{t('uebernehmenBerechnen')}</Button>
-        </div>
+    <DialogHuelle grundKlasse="zuordnung-overlay" className="zuordnung-dialog" titel={t('zuordnung')} onSchliessen={onSchliessen}>
+      <div className="zuordnung-kopf">
+        <h2 className="zuordnung-titel">{t('zuordnungPruefen')}</h2>
+        <RowIconButton label={t('zuordnungSchliessen')} onClick={onSchliessen}>
+          <CloseThinIcon />
+        </RowIconButton>
       </div>
-    </div>
+      <p className="zuordnung-hinweis">{t('zuordnungHinweis')}</p>
+      {dialog.fehler && (
+        <p className="zuordnung-fehler" role="alert">{t(dialog.fehler.schluessel, dialog.fehler.werte)}</p>
+      )}
+      <ul className="zuordnung-liste">
+        {dialog.unresolved.map((eintrag) => (
+          <li key={eintrag.index}>
+            <span className="zuordnung-zutat">
+              {zeigeZutat(eintrag.ingredient)}
+              <button
+                type="button"
+                className="zuordnung-details"
+                aria-label={t('erkennungDetails', { zutat: eintrag.ingredient })}
+                aria-expanded={offen === eintrag.index}
+                onClick={() => setOffen(offen === eintrag.index ? null : eintrag.index)}
+              >
+                ⓘ
+              </button>
+            </span>
+            {offen === eintrag.index && <Erkennung zutat={eintrag.ingredient} />}
+            <IngredientIDSelect
+              entry={eintrag}
+              value={dialog.selections?.[eintrag.index]}
+              onChange={onAuswahl}
+              nutritionReferenceRows={nutritionReferenceRows}
+              learnSynonymChecked={dialog.learnSynonyms?.[eintrag.index]}
+              onLearnSynonymChange={onLernen}
+            />
+          </li>
+        ))}
+      </ul>
+      <div className="zuordnung-aktionen">
+        <Button variant="secondary" onClick={onSchliessen}>{tAllgemein('abbrechen')}</Button>
+        <Button variant="primary" onClick={onBestaetigen}>{t('uebernehmenBerechnen')}</Button>
+      </div>
+    </DialogHuelle>
   );
 }
 

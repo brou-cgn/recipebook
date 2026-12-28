@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './GroupCreateDialog.css';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
 import { LIST_KIND_OPTIONS } from '../utils/groupFirestore';
@@ -121,167 +122,165 @@ function GroupCreateDialog({ allUsers, currentUser, onSave, onCancel, privateLis
   const membersAreFromSelectedList = isInteractive && targetListMode === 'select' && targetListId;
 
   return (
-    <div className="group-dialog-overlay" role="dialog" aria-modal="true" aria-label={t('listeErstellen')}>
-      <div className="group-dialog">
-        <div className="group-dialog-header">
-          <h2>{t('neueListe')}</h2>
-          <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
-            <CloseThinIcon />
-          </RowIconButton>
+    <DialogHuelle grundKlasse="group-dialog-overlay" className="group-dialog" titel={t('listeErstellen')} onSchliessen={onCancel} klickDaneben={false}>
+      <div className="group-dialog-header">
+        <h2>{t('neueListe')}</h2>
+        <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
+          <CloseThinIcon />
+        </RowIconButton>
+      </div>
+
+      <form onSubmit={handleSubmit}>
+        <div className="group-dialog-field">
+          <label htmlFor="group-name">{t('listenname')}</label>
+          <input
+            id="group-name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t('listennamePlatzhalter')}
+            maxLength={80}
+            autoFocus
+          />
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <div className="group-dialog-field">
+          <label htmlFor="group-description">{t('beschreibung')}</label>
+          <textarea
+            id="group-description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder={t('beschreibungPlatzhalter')}
+            maxLength={300}
+            rows={3}
+          />
+        </div>
+
+        <div className="group-dialog-field">
+          <label htmlFor="group-list-kind">{t('art')}</label>
+          <select
+            id="group-list-kind"
+            value={listKind}
+            onChange={(e) => setListKind(e.target.value)}
+            required
+          >
+            <option value="">{t('bitteAuswaehlen')}</option>
+            {LIST_KIND_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {listenArtText(opt.value, t)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {isInteractive && (
           <div className="group-dialog-field">
-            <label htmlFor="group-name">{t('listenname')}</label>
-            <input
-              id="group-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t('listennamePlatzhalter')}
-              maxLength={80}
-              autoFocus
-            />
-          </div>
-
-          <div className="group-dialog-field">
-            <label htmlFor="group-description">{t('beschreibung')}</label>
-            <textarea
-              id="group-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t('beschreibungPlatzhalter')}
-              maxLength={300}
-              rows={3}
-            />
-          </div>
-
-          <div className="group-dialog-field">
-            <label htmlFor="group-list-kind">{t('art')}</label>
-            <select
-              id="group-list-kind"
-              value={listKind}
-              onChange={(e) => setListKind(e.target.value)}
-              required
-            >
-              <option value="">{t('bitteAuswaehlen')}</option>
-              {LIST_KIND_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {listenArtText(opt.value, t)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {isInteractive && (
-            <div className="group-dialog-field">
-              <label>{t('zielListe')}</label>
-              <p className="group-dialog-hint">
-                {t('zielListeHinweis')}
-              </p>
-              <div className="group-target-list-options">
-                <label className="group-target-list-option">
-                  <input
-                    type="radio"
-                    name="targetListMode"
-                    value="select"
-                    checked={targetListMode === 'select'}
-                    onChange={() => { setTargetListMode('select'); setTargetListId(''); setNewTargetListName(''); }}
-                    disabled={privateLists.length === 0}
-                  />
-                  <span>{t('bestehendeWaehlen')}</span>
-                </label>
-                <label className="group-target-list-option">
-                  <input
-                    type="radio"
-                    name="targetListMode"
-                    value="create"
-                    checked={targetListMode === 'create'}
-                    onChange={() => { setTargetListMode('create'); setTargetListId(''); }}
-                  />
-                  <span>{t('neueAnlegen')}</span>
-                </label>
-                <label className="group-target-list-option">
-                  <input
-                    type="radio"
-                    name="targetListMode"
-                    value="self"
-                    checked={targetListMode === 'self'}
-                    onChange={() => { setTargetListMode('self'); setTargetListId(''); setNewTargetListName(''); }}
-                  />
-                  <span>{t('dieseListe')}</span>
-                </label>
-              </div>
-
-              {targetListMode === 'select' && (
-                <select
-                  id="target-list-select"
-                  value={targetListId}
-                  onChange={(e) => setTargetListId(e.target.value)}
-                  aria-label={t('bestehendeAuswaehlen')}
-                >
-                  <option value="">{t('bitteAuswaehlen')}</option>
-                  {privateLists.map((list) => (
-                    <option key={list.id} value={list.id}>
-                      {listenName(list)}
-                    </option>
-                  ))}
-                </select>
-              )}
-
-              {targetListMode === 'create' && (
+            <label>{t('zielListe')}</label>
+            <p className="group-dialog-hint">
+              {t('zielListeHinweis')}
+            </p>
+            <div className="group-target-list-options">
+              <label className="group-target-list-option">
                 <input
-                  id="new-target-list-name"
-                  type="text"
-                  value={newTargetListName}
-                  onChange={(e) => setNewTargetListName(e.target.value)}
-                  placeholder={t('neueListePlatzhalter')}
-                  maxLength={80}
-                  aria-label={t('neueZielListe')}
+                  type="radio"
+                  name="targetListMode"
+                  value="select"
+                  checked={targetListMode === 'select'}
+                  onChange={() => { setTargetListMode('select'); setTargetListId(''); setNewTargetListName(''); }}
+                  disabled={privateLists.length === 0}
                 />
-              )}
-            </div>
-          )}
-
-          {otherUsers.length > 0 && (
-            <div className="group-dialog-field">
-              <label>
-                {t('mitgliederHinzufuegen')}
-                {membersAreFromSelectedList && (
-                  <span className="group-dialog-hint-inline">{' '}{t('ausZielListe')}</span>
-                )}
+                <span>{t('bestehendeWaehlen')}</span>
               </label>
-              <div className="group-member-list">
-                {otherUsers.map((user) => (
-                  <label key={user.id} className="group-member-item">
-                    <input
-                      type="checkbox"
-                      checked={selectedMemberIds.includes(user.id)}
-                      onChange={() => toggleMember(user.id)}
-                      disabled={membersAreFromSelectedList}
-                    />
-                    <span className="group-member-name">
-                      {user.vorname} {user.nachname}
-                    </span>
-                  </label>
-                ))}
-              </div>
+              <label className="group-target-list-option">
+                <input
+                  type="radio"
+                  name="targetListMode"
+                  value="create"
+                  checked={targetListMode === 'create'}
+                  onChange={() => { setTargetListMode('create'); setTargetListId(''); }}
+                />
+                <span>{t('neueAnlegen')}</span>
+              </label>
+              <label className="group-target-list-option">
+                <input
+                  type="radio"
+                  name="targetListMode"
+                  value="self"
+                  checked={targetListMode === 'self'}
+                  onChange={() => { setTargetListMode('self'); setTargetListId(''); setNewTargetListName(''); }}
+                />
+                <span>{t('dieseListe')}</span>
+              </label>
             </div>
-          )}
 
-          {error && <p className="group-dialog-error">{error}</p>}
+            {targetListMode === 'select' && (
+              <select
+                id="target-list-select"
+                value={targetListId}
+                onChange={(e) => setTargetListId(e.target.value)}
+                aria-label={t('bestehendeAuswaehlen')}
+              >
+                <option value="">{t('bitteAuswaehlen')}</option>
+                {privateLists.map((list) => (
+                  <option key={list.id} value={list.id}>
+                    {listenName(list)}
+                  </option>
+                ))}
+              </select>
+            )}
 
-          <div className="group-dialog-actions">
-            <Button variant="secondary" onClick={onCancel} disabled={saving}>
-              {tAllgemein('abbrechen')}
-            </Button>
-            <Button variant="primary" type="submit" disabled={saving}>
-              {saving ? t('erstellenLaeuft') : t('listeErstellen')}
-            </Button>
+            {targetListMode === 'create' && (
+              <input
+                id="new-target-list-name"
+                type="text"
+                value={newTargetListName}
+                onChange={(e) => setNewTargetListName(e.target.value)}
+                placeholder={t('neueListePlatzhalter')}
+                maxLength={80}
+                aria-label={t('neueZielListe')}
+              />
+            )}
           </div>
-        </form>
-      </div>
-    </div>
+        )}
+
+        {otherUsers.length > 0 && (
+          <div className="group-dialog-field">
+            <label>
+              {t('mitgliederHinzufuegen')}
+              {membersAreFromSelectedList && (
+                <span className="group-dialog-hint-inline">{' '}{t('ausZielListe')}</span>
+              )}
+            </label>
+            <div className="group-member-list">
+              {otherUsers.map((user) => (
+                <label key={user.id} className="group-member-item">
+                  <input
+                    type="checkbox"
+                    checked={selectedMemberIds.includes(user.id)}
+                    onChange={() => toggleMember(user.id)}
+                    disabled={membersAreFromSelectedList}
+                  />
+                  <span className="group-member-name">
+                    {user.vorname} {user.nachname}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {error && <p className="group-dialog-error">{error}</p>}
+
+        <div className="group-dialog-actions">
+          <Button variant="secondary" onClick={onCancel} disabled={saving}>
+            {tAllgemein('abbrechen')}
+          </Button>
+          <Button variant="primary" type="submit" disabled={saving}>
+            {saving ? t('erstellenLaeuft') : t('listeErstellen')}
+          </Button>
+        </div>
+      </form>
+    </DialogHuelle>
   );
 }
 

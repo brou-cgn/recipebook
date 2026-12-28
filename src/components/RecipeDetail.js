@@ -32,6 +32,7 @@ import { httpsCallable } from 'firebase/functions';
 import NutritionModal from './NutritionModal';
 import ZutatenZuordnungDialog from './ZutatenZuordnungDialog';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
 import ShoppingListModal from './ShoppingListModal';
@@ -78,7 +79,6 @@ import naehrwerteTexte from '../i18n/texte/naehrwerte';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import { formatiereDatum } from '../i18n/format';
 import useRezeptInhalt from '../hooks/useRezeptInhalt';
-import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useGemerktePortionen from '../hooks/useGemerktePortionen';
 import Scrollbalken from './Scrollbalken';
@@ -243,8 +243,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [showIndexDialog, setShowIndexDialog] = useState(false);
   const [showPortionSelector, setShowPortionSelector] = useState(false);
-  // Wie die Einkaufsliste: Seite dahinter gesperrt, Overlay blendet ein und aus
-  useModalScrollLock(showPortionSelector);
+  // Blendet ein und aus wie die Einkaufsliste
   const [portionSelectorClosing, closePortionSelector] = useFadeOutClose(() => setShowPortionSelector(false));
   const [linkedPortionCounts, setLinkedPortionCounts] = useState({});
   // Die Einkaufsliste hat die Portionen der angefangenen Liste übernommen, die Anzeige im Rezept ist mitgesprungen
@@ -2558,32 +2557,29 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       </div>
 
       {showIndexDialog && sortIndexBreakdown && (
-        <div className="index-dialog-overlay" onClick={() => setShowIndexDialog(false)}>
-          <div
-            className="index-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label={tAnsicht('indexBerechnung')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="index-dialog-header">
-              <h2 className="index-dialog-title">{tAnsicht('indexBerechnung')}</h2>
-              <RowIconButton label={tAnsicht('indexDialogSchliessen')} onClick={() => setShowIndexDialog(false)}>
-                <CloseThinIcon />
-              </RowIconButton>
-            </div>
-            <ul className="index-dialog-list">
-              <li><span>{tAnsicht('basiswert')}</span><strong>{formatSignedIndexValue(sortIndexBreakdown.baseValue)}</strong></li>
-              <li><span>{tAnsicht('favoritenbonus')}</span><strong>{formatSignedIndexValue(sortIndexBreakdown.favoritenBonus)}</strong></li>
-              <li><span>{tAnsicht('kochabstandsbonus')}</span><strong>{formatSignedIndexValue(sortIndexBreakdown.kochabstandsBonus)}</strong></li>
-              <li><span>{tAnsicht('saisonbonus')}</span><strong>{formatSignedIndexValue(sortIndexBreakdown.saisonBonus)}</strong></li>
-              <li><span>{tAnsicht('saisonbonusZutat')}</span><strong>{sortIndexBreakdown.saisonBonusIngredient || tAnsicht('keinePassendeZutat')}</strong></li>
-              <li className="index-dialog-total"><span>{tAnsicht('gesamtindex')}</span><strong>{Math.round(formatIndexValue(sortIndexBreakdown.totalIndex))}</strong></li>
-            </ul>
-            <p className="index-dialog-note">{cookDistanceExplanation}</p>
-            <p className="index-dialog-note">{tAnsicht('saisonHinweis')}</p>
+        <DialogHuelle
+          grundKlasse="index-dialog-overlay"
+          className="index-dialog"
+          titel={tAnsicht('indexBerechnung')}
+          onSchliessen={() => setShowIndexDialog(false)}
+        >
+          <div className="index-dialog-header">
+            <h2 className="index-dialog-title">{tAnsicht('indexBerechnung')}</h2>
+            <RowIconButton label={tAnsicht('indexDialogSchliessen')} onClick={() => setShowIndexDialog(false)}>
+              <CloseThinIcon />
+            </RowIconButton>
           </div>
-        </div>
+          <ul className="index-dialog-list">
+            <li><span>{tAnsicht('basiswert')}</span><strong>{formatSignedIndexValue(sortIndexBreakdown.baseValue)}</strong></li>
+            <li><span>{tAnsicht('favoritenbonus')}</span><strong>{formatSignedIndexValue(sortIndexBreakdown.favoritenBonus)}</strong></li>
+            <li><span>{tAnsicht('kochabstandsbonus')}</span><strong>{formatSignedIndexValue(sortIndexBreakdown.kochabstandsBonus)}</strong></li>
+            <li><span>{tAnsicht('saisonbonus')}</span><strong>{formatSignedIndexValue(sortIndexBreakdown.saisonBonus)}</strong></li>
+            <li><span>{tAnsicht('saisonbonusZutat')}</span><strong>{sortIndexBreakdown.saisonBonusIngredient || tAnsicht('keinePassendeZutat')}</strong></li>
+            <li className="index-dialog-total"><span>{tAnsicht('gesamtindex')}</span><strong>{Math.round(formatIndexValue(sortIndexBreakdown.totalIndex))}</strong></li>
+          </ul>
+          <p className="index-dialog-note">{cookDistanceExplanation}</p>
+          <p className="index-dialog-note">{tAnsicht('saisonHinweis')}</p>
+        </DialogHuelle>
       )}
 
       {showNutritionModal && (
@@ -2666,81 +2662,78 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
         />
       )}
       {showPortionSelector && linkedRecipes.length > 0 && (
-        <div className={`portion-selector-overlay${portionSelectorClosing ? ' portion-selector-overlay--closing' : ''}`} onClick={closePortionSelector}>
-          <div
-            className="portion-selector-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={tAnsicht('portionenAuswaehlen')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="portion-selector-header">
-              <h2 className="portion-selector-title">{tAnsicht('portionenFuerEinkaufsliste')}</h2>
-              <RowIconButton label={tAnsicht('portionsauswahlSchliessen')} onClick={closePortionSelector}>
-                <CloseThinIcon />
-              </RowIconButton>
-            </div>
-            <div className="portion-selector-body">
-              <div className="portion-selector-section-label">{tAnsicht('verlinkteRezepte')}</div>
-              {linkedRecipes.map(linkedRecipe => {
-                const current = linkedPortionCounts[linkedRecipe.id] ?? (linkedRecipe.portionen || 4);
-                return (
-                  <div key={linkedRecipe.id} className="portion-selector-item">
-                    <span className="portion-selector-recipe-name">{zeigeTitel(linkedRecipe)}</span>
-                    <div className="portion-selector-controls">
-                      <button
-                        className={`portion-selector-btn${portionMinusLongPressActiveId === linkedRecipe.id ? ' longpress-active' : ''}`}
-                        onClick={() => {
-                          if (portionMinusLongPressTriggeredRef.current) {
-                            portionMinusLongPressTriggeredRef.current = false;
-                            return;
-                          }
-                          setLinkedPortionCounts(prev => ({
-                            ...prev,
-                            [linkedRecipe.id]: Math.max(0, current - 1)
-                          }));
-                        }}
-                        onMouseDown={() => handlePortionMinusPressStart(linkedRecipe.id, () => setLinkedPortionCounts(prev => ({ ...prev, [linkedRecipe.id]: 0 })))}
-                        onMouseUp={handlePortionMinusPressEnd}
-                        onMouseLeave={handlePortionMinusPressEnd}
-                        onTouchStart={() => handlePortionMinusPressStart(linkedRecipe.id, () => setLinkedPortionCounts(prev => ({ ...prev, [linkedRecipe.id]: 0 })))}
-                        onTouchEnd={handlePortionMinusPressEnd}
-                        onTouchCancel={handlePortionMinusPressEnd}
-                        aria-label={tAnsicht('portionenVerringern')}
-                        disabled={current === 0}
-                      >
-                        −
-                      </button>
-                      <span className="portion-selector-count">{current}</span>
-                      <button
-                        className="portion-selector-btn"
-                        onClick={() => setLinkedPortionCounts(prev => ({
-                          ...prev,
-                          [linkedRecipe.id]: current + 1
-                        }))}
-                        aria-label={tAnsicht('portionenErhoehen')}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="portion-selector-footer">
-              <Button
-                variant="primary"
-                onClick={() => {
-                  setShowPortionSelector(false);
-                  missingSavedRef.current = false;
-                  setShowShoppingListModal(true);
-                }}
-              >
-                {tAnsicht('einkaufslisteErstellen')}
-              </Button>
-            </div>
+        <DialogHuelle
+          grundKlasse={`portion-selector-overlay${portionSelectorClosing ? ' portion-selector-overlay--closing' : ''}`}
+          className="portion-selector-modal"
+          titel={tAnsicht('portionenAuswaehlen')}
+          onSchliessen={closePortionSelector}
+        >
+          <div className="portion-selector-header">
+            <h2 className="portion-selector-title">{tAnsicht('portionenFuerEinkaufsliste')}</h2>
+            <RowIconButton label={tAnsicht('portionsauswahlSchliessen')} onClick={closePortionSelector}>
+              <CloseThinIcon />
+            </RowIconButton>
           </div>
-        </div>
+          <div className="portion-selector-body">
+            <div className="portion-selector-section-label">{tAnsicht('verlinkteRezepte')}</div>
+            {linkedRecipes.map(linkedRecipe => {
+              const current = linkedPortionCounts[linkedRecipe.id] ?? (linkedRecipe.portionen || 4);
+              return (
+                <div key={linkedRecipe.id} className="portion-selector-item">
+                  <span className="portion-selector-recipe-name">{zeigeTitel(linkedRecipe)}</span>
+                  <div className="portion-selector-controls">
+                    <button
+                      className={`portion-selector-btn${portionMinusLongPressActiveId === linkedRecipe.id ? ' longpress-active' : ''}`}
+                      onClick={() => {
+                        if (portionMinusLongPressTriggeredRef.current) {
+                          portionMinusLongPressTriggeredRef.current = false;
+                          return;
+                        }
+                        setLinkedPortionCounts(prev => ({
+                          ...prev,
+                          [linkedRecipe.id]: Math.max(0, current - 1)
+                        }));
+                      }}
+                      onMouseDown={() => handlePortionMinusPressStart(linkedRecipe.id, () => setLinkedPortionCounts(prev => ({ ...prev, [linkedRecipe.id]: 0 })))}
+                      onMouseUp={handlePortionMinusPressEnd}
+                      onMouseLeave={handlePortionMinusPressEnd}
+                      onTouchStart={() => handlePortionMinusPressStart(linkedRecipe.id, () => setLinkedPortionCounts(prev => ({ ...prev, [linkedRecipe.id]: 0 })))}
+                      onTouchEnd={handlePortionMinusPressEnd}
+                      onTouchCancel={handlePortionMinusPressEnd}
+                      aria-label={tAnsicht('portionenVerringern')}
+                      disabled={current === 0}
+                    >
+                      −
+                    </button>
+                    <span className="portion-selector-count">{current}</span>
+                    <button
+                      className="portion-selector-btn"
+                      onClick={() => setLinkedPortionCounts(prev => ({
+                        ...prev,
+                        [linkedRecipe.id]: current + 1
+                      }))}
+                      aria-label={tAnsicht('portionenErhoehen')}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="portion-selector-footer">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setShowPortionSelector(false);
+                missingSavedRef.current = false;
+                setShowShoppingListModal(true);
+              }}
+            >
+              {tAnsicht('einkaufslisteErstellen')}
+            </Button>
+          </div>
+        </DialogHuelle>
       )}
       {showAddRecipeSheet && (
         <CookingAddRecipeSheet
@@ -2761,6 +2754,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       {(isMobile || isTablet || isMobileLandscape) && userCanDirectlyEdit && onEdit && !cookingMode && !showShoppingListModal && !showPortionSelector && (
         <button
           className={`edit-fab-button${editFabPressed ? ' pressed' : ''}${onVersionDescribeContinue ? ' version-describing' : ''}`}
+          data-zum-dialog={onVersionDescribeContinue ? '' : undefined}
           style={{ visibility: buttonIconsLoaded ? 'visible' : 'hidden' }}
           onClick={handleEditFabClick}
           onTouchStart={handleEditFabPressStart}
@@ -2799,6 +2793,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       {(isMobile || isTablet || isMobileLandscape) && userCanCreateVersion && !userCanDirectlyEdit && onCreateVersion && !cookingMode && (
         <button
           className={`new-version-fab-button${newVersionFabPressed ? ' pressed' : ''}${onVersionDescribeContinue ? ' version-describing' : ''}`}
+          data-zum-dialog={onVersionDescribeContinue ? '' : undefined}
           style={{ visibility: buttonIconsLoaded ? 'visible' : 'hidden' }}
           onClick={() => (onVersionDescribeContinue ? onVersionDescribeContinue() : onCreateVersion(recipe))}
           onTouchStart={() => setNewVersionFabPressed(true)}

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import './IngredientCatalogSearchModal.css';
 import RowIconButton from './RowIconButton';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import { normalizeNutritionReferenceId } from '../utils/nutritionReferenceUtils';
 import { useTexte } from '../contexts/SpracheContext';
@@ -45,51 +46,45 @@ function IngredientCatalogSearchModal({ nutritionReferenceRows = [], onSelect, o
     : catalogEntries;
 
   return (
-    <div className="ingredient-search-modal-overlay" onClick={onClose}>
-      <div
-        className="ingredient-search-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('katalog')}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="ingredient-search-modal-header">
-          <input
-            type="search"
-            className="ingredient-search-modal-input"
-            placeholder={t('zutatSuchenPlatzhalter')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label={t('zutatSuchen')}
-            autoFocus
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') onClose();
-            }}
-          />
-          <RowIconButton label={t('katalogSchliessen')} onClick={onClose}>
-            <CloseThinIcon />
-          </RowIconButton>
-        </div>
-        <ul className="ingredient-search-modal-list">
-          {filteredEntries.length === 0 ? (
-            <li className="ingredient-search-modal-empty">{t('keineZutatGefunden')}</li>
-          ) : (
-            filteredEntries.map((entry) => (
-              <li key={entry.ingredientID}>
-                <button
-                  type="button"
-                  className="ingredient-search-modal-item"
-                  onClick={() => onSelect(entry.ingredientID)}
-                >
-                  <span className="ingredient-search-modal-item-name">{entry.displayName}</span>
-                  <span className="ingredient-search-modal-item-id">{entry.ingredientID}</span>
-                </button>
-              </li>
-            ))
-          )}
-        </ul>
+    <DialogHuelle
+      grundKlasse="ingredient-search-modal-overlay"
+      className="ingredient-search-modal"
+      titel={t('katalog')}
+      onSchliessen={onClose}
+    >
+      <div className="ingredient-search-modal-header">
+        <input
+          type="search"
+          className="ingredient-search-modal-input"
+          placeholder={t('zutatSuchenPlatzhalter')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label={t('zutatSuchen')}
+          autoFocus
+        />
+        <RowIconButton label={t('katalogSchliessen')} onClick={onClose}>
+          <CloseThinIcon />
+        </RowIconButton>
       </div>
-    </div>
+      <ul className="ingredient-search-modal-list">
+        {filteredEntries.length === 0 ? (
+          <li className="ingredient-search-modal-empty">{t('keineZutatGefunden')}</li>
+        ) : (
+          filteredEntries.map((entry) => (
+            <li key={entry.ingredientID}>
+              <button
+                type="button"
+                className="ingredient-search-modal-item"
+                onClick={() => onSelect(entry.ingredientID)}
+              >
+                <span className="ingredient-search-modal-item-name">{entry.displayName}</span>
+                <span className="ingredient-search-modal-item-id">{entry.ingredientID}</span>
+              </button>
+            </li>
+          ))
+        )}
+      </ul>
+    </DialogHuelle>
   );
 }
 

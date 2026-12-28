@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './RecipeTypeahead.css';
 import RowIconButton from './RowIconButton';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import { fuzzyFilter } from '../utils/fuzzySearch';
 import { useListenwerte, useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
@@ -24,7 +25,6 @@ function RecipeTypeahead({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const listRef = useRef(null);
-  const inputRef = useRef(null);
   // Titel und Speisekategorien in der geltenden Sprache; die Suche findet Original und Übersetzung
   // (Mehrsprachigkeit PR 6h). Verlinkt wird weiter mit dem Originaltitel (encodeRecipeLink).
   const t = useTexte(rezeptformularTexte);
@@ -58,13 +58,6 @@ function RecipeTypeahead({
     setSelectedIndex(0);
   }, [searchQuery]);
 
-  // Focus input on mount
-  useEffect(() => {
-    if (inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, []);
-
   // Scroll selected item into view
   useEffect(() => {
     if (listRef.current) {
@@ -92,9 +85,6 @@ function RecipeTypeahead({
       if (displayedRecipes[selectedIndex]) {
         handleSelect(displayedRecipes[selectedIndex]);
       }
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      onCancel();
     }
   };
 
@@ -103,77 +93,76 @@ function RecipeTypeahead({
   };
 
   return (
-    <div className="recipe-typeahead-overlay" onClick={onCancel}>
-      <div 
-        className="recipe-typeahead-container" 
-        onClick={(e) => e.stopPropagation()}
-        style={position ? {
-          position: 'absolute',
-          top: `${position.top}px`,
-          left: `${position.left}px`,
-          maxWidth: '400px'
-        } : {}}
-      >
-        <div className="recipe-typeahead-header">
-          <input
-            ref={inputRef}
-            type="text"
-            className="recipe-typeahead-input"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={t('rezeptSuchen')}
-            autoFocus
-          />
-          <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
-            <CloseThinIcon />
-          </RowIconButton>
-        </div>
-        
-        <div className="recipe-typeahead-list" ref={listRef}>
-          {displayedRecipes.length > 0 ? (
-            displayedRecipes.map((recipe, index) => (
-              <div
-                key={recipe.id}
-                className={`recipe-typeahead-item ${
-                  index === selectedIndex ? 'selected' : ''
-                }`}
-                onClick={() => handleSelect(recipe)}
-                onMouseEnter={() => setSelectedIndex(index)}
-              >
-                <div className="recipe-typeahead-item-content">
-                  {rezeptHauptbildUrl(recipe, kategorieBilder) && (
-                    <img 
-                      src={rezeptHauptbildUrl(recipe, kategorieBilder)} 
-                      alt={zeigeTitel(recipe)}
-                      className="recipe-typeahead-image"
-                    />
+    <DialogHuelle
+      grundKlasse="recipe-typeahead-overlay"
+      className="recipe-typeahead-container"
+      titel={t('rezeptSuchen')}
+      onSchliessen={onCancel}
+      style={position ? {
+        position: 'absolute',
+        top: `${position.top}px`,
+        left: `${position.left}px`,
+        maxWidth: '400px'
+      } : undefined}
+    >
+      <div className="recipe-typeahead-header">
+        <input
+          type="text"
+          className="recipe-typeahead-input"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={t('rezeptSuchen')}
+          autoFocus
+        />
+        <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
+          <CloseThinIcon />
+        </RowIconButton>
+      </div>
+      
+      <div className="recipe-typeahead-list" ref={listRef}>
+        {displayedRecipes.length > 0 ? (
+          displayedRecipes.map((recipe, index) => (
+            <div
+              key={recipe.id}
+              className={`recipe-typeahead-item ${
+                index === selectedIndex ? 'selected' : ''
+              }`}
+              onClick={() => handleSelect(recipe)}
+              onMouseEnter={() => setSelectedIndex(index)}
+            >
+              <div className="recipe-typeahead-item-content">
+                {rezeptHauptbildUrl(recipe, kategorieBilder) && (
+                  <img 
+                    src={rezeptHauptbildUrl(recipe, kategorieBilder)} 
+                    alt={zeigeTitel(recipe)}
+                    className="recipe-typeahead-image"
+                  />
+                )}
+                <div className="recipe-typeahead-text">
+                  <div className="recipe-typeahead-title">{zeigeTitel(recipe)}</div>
+                  {recipe.speisekategorie && (
+                    <div className="recipe-typeahead-category">
+                      {(Array.isArray(recipe.speisekategorie) ? recipe.speisekategorie : [recipe.speisekategorie])
+                        .map((kategorie) => listen.text('mealCategories', kategorie))
+                        .join(', ')}
+                    </div>
                   )}
-                  <div className="recipe-typeahead-text">
-                    <div className="recipe-typeahead-title">{zeigeTitel(recipe)}</div>
-                    {recipe.speisekategorie && (
-                      <div className="recipe-typeahead-category">
-                        {(Array.isArray(recipe.speisekategorie) ? recipe.speisekategorie : [recipe.speisekategorie])
-                          .map((kategorie) => listen.text('mealCategories', kategorie))
-                          .join(', ')}
-                      </div>
-                    )}
-                  </div>
                 </div>
               </div>
-            ))
-          ) : (
-            <div className="recipe-typeahead-empty">
-              {t('keineRezepteGefunden')}
             </div>
-          )}
-        </div>
-        
-        <div className="recipe-typeahead-footer">
-          {t('tastaturHinweis')}
-        </div>
+          ))
+        ) : (
+          <div className="recipe-typeahead-empty">
+            {t('keineRezepteGefunden')}
+          </div>
+        )}
       </div>
-    </div>
+      
+      <div className="recipe-typeahead-footer">
+        {t('tastaturHinweis')}
+      </div>
+    </DialogHuelle>
   );
 }
 

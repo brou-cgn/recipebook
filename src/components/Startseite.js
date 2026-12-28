@@ -3,6 +3,7 @@ import './Startseite.css';
 import { getRecentRecipeViewCounts } from '../utils/recipeCallsFirestore';
 import TrendingCard from './TrendingCard';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
 import StartseitenKarussell from './StartseitenKarussell';
@@ -398,70 +399,78 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   return (
     <div className="startseite-container">
       {showInspirationPicker && (
-        <div className="startseite-inspiration-picker-overlay">
-          <div className="startseite-inspiration-picker">
-            <div className="startseite-inspiration-picker-header">
-              <h3>{t('inspirationAuswaehlen')}</h3>
-              <RowIconButton
-                label={tAllgemein('schliessen')}
-                onClick={() => setShowInspirationPicker(false)}
-                disabled={isCreatingInspiration}
-              >
-                <CloseThinIcon />
-              </RowIconButton>
-            </div>
-            <div className="startseite-inspiration-picker-list">
-              {interactiveListsForCurrentUser.map((list) => (
-                <button
-                  key={list.id}
-                  type="button"
-                  className="startseite-inspiration-picker-item"
-                  onClick={() => handleInspirationPickerSelect(list.id)}
-                  disabled={isCreatingInspiration}
-                >
-                  {listenName(list)}
-                </button>
-              ))}
-              <button
-                type="button"
-                className="startseite-inspiration-picker-item startseite-inspiration-picker-item--new"
-                onClick={() => handleInspirationPickerSelect('__new__')}
-                disabled={isCreatingInspiration}
-              >
-                {t('neueListe')}
-              </button>
-            </div>
+        <DialogHuelle
+          grundKlasse="startseite-inspiration-picker-overlay"
+          className="startseite-inspiration-picker"
+          titel={t('inspirationAuswaehlen')}
+          onSchliessen={isCreatingInspiration ? undefined : () => setShowInspirationPicker(false)}
+          klickDaneben={false}
+        >
+          <div className="startseite-inspiration-picker-header">
+            <h3>{t('inspirationAuswaehlen')}</h3>
+            <RowIconButton
+              label={tAllgemein('schliessen')}
+              onClick={() => setShowInspirationPicker(false)}
+              disabled={isCreatingInspiration}
+            >
+              <CloseThinIcon />
+            </RowIconButton>
           </div>
-        </div>
+          <div className="startseite-inspiration-picker-list">
+            {interactiveListsForCurrentUser.map((list) => (
+              <button
+                key={list.id}
+                type="button"
+                className="startseite-inspiration-picker-item"
+                onClick={() => handleInspirationPickerSelect(list.id)}
+                disabled={isCreatingInspiration}
+              >
+                {listenName(list)}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="startseite-inspiration-picker-item startseite-inspiration-picker-item--new"
+              onClick={() => handleInspirationPickerSelect('__new__')}
+              disabled={isCreatingInspiration}
+            >
+              {t('neueListe')}
+            </button>
+          </div>
+        </DialogHuelle>
       )}
       {showAlltagsklassikerPicker && (
-        <div className="startseite-alltagsklassiker-picker-overlay">
-          <div className="startseite-alltagsklassiker-picker">
-            <div className="startseite-alltagsklassiker-picker-header">
-              <h3>{t('alltagsklassikerZuordnen')}</h3>
-              <RowIconButton
-                label={tAllgemein('schliessen')}
-                onClick={() => setShowAlltagsklassikerPicker(false)}
+        <DialogHuelle
+          grundKlasse="startseite-alltagsklassiker-picker-overlay"
+          className="startseite-alltagsklassiker-picker"
+          titel={t('alltagsklassikerZuordnen')}
+          onSchliessen={isAssigningAlltagsklassiker ? undefined : () => setShowAlltagsklassikerPicker(false)}
+          klickDaneben={false}
+        >
+          <div className="startseite-alltagsklassiker-picker-header">
+            <h3>{t('alltagsklassikerZuordnen')}</h3>
+            <RowIconButton
+              label={tAllgemein('schliessen')}
+              onClick={() => setShowAlltagsklassikerPicker(false)}
+              disabled={isAssigningAlltagsklassiker}
+            >
+              <CloseThinIcon />
+            </RowIconButton>
+          </div>
+          <div className="startseite-alltagsklassiker-picker-list">
+            {privateListsForCurrentUser.map((list) => (
+              <button
+                key={list.id}
+                type="button"
+                className="startseite-alltagsklassiker-picker-item"
+                onClick={() => handleAssignAlltagsklassikerList(list.id)}
                 disabled={isAssigningAlltagsklassiker}
               >
-                <CloseThinIcon />
-              </RowIconButton>
-            </div>
-            <div className="startseite-alltagsklassiker-picker-list">
-              {privateListsForCurrentUser.map((list) => (
-                <button
-                  key={list.id}
-                  type="button"
-                  className="startseite-alltagsklassiker-picker-item"
-                  onClick={() => handleAssignAlltagsklassikerList(list.id)}
-                  disabled={isAssigningAlltagsklassiker}
-                >
-                  {listenName(list)}
-                </button>
-              ))}
-            </div>
+                {listenName(list)}
+              </button>
+            ))}
           </div>
-        </div>
+        </DialogHuelle>
       )}
       <FuerDichEntdecktKachel
         list={fuerDichEntdecktList}

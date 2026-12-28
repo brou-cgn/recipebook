@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import useDialog from '../hooks/useDialog';
 import './RecipeVersionDescribe.css';
 
 /**
@@ -49,26 +50,7 @@ function KiEingabeOverlay({
   feldAttribute = {},
 }) {
   const textareaRef = useRef(null);
-  const overlayRef = useRef(null);
-
-  // Seite dahinter bleibt stehen, solange das Textfeld offen ist. Nativ
-  // registriert, weil React touchmove/wheel passiv einhängt (preventDefault
-  // wirkte sonst nicht). Das Textfeld selbst darf weiter scrollen.
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const overlay = overlayRef.current;
-    const block = (e) => {
-      if (!e.target.closest?.('.version-describe-textarea')) e.preventDefault();
-    };
-    overlay?.addEventListener('touchmove', block, { passive: false });
-    overlay?.addEventListener('wheel', block, { passive: false });
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      overlay?.removeEventListener('touchmove', block);
-      overlay?.removeEventListener('wheel', block);
-    };
-  }, []);
+  const dialogRef = useDialog({ beiEscape: beschaeftigt ? undefined : onCancel });
 
   // Pille wächst mit dem Text (mindestens 2 Zeilen Platz, danach nach Bedarf).
   useLayoutEffect(() => {
@@ -104,13 +86,13 @@ function KiEingabeOverlay({
 
   return (
     <div
-      ref={overlayRef}
+      ref={dialogRef}
       className="version-describe-overlay"
       role="dialog"
       aria-modal="true"
       aria-label={dialogLabel}
+      tabIndex={-1}
       onClick={handleOverlayClick}
-      onKeyDown={(e) => { if (e.key === 'Escape' && !beschaeftigt) onCancel(); }}
     >
       <form className={`version-describe${fabVisible ? ' has-fab' : ''}${imFormular ? ' im-formular' : ''}`} onSubmit={handleSubmit}>
         {hinweis && (

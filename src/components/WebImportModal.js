@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import './ModalOverlay.css';
 import './WebImportModal.css';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import RowIconButton from './RowIconButton';
 import CloseThinIcon from './icons/CloseThinIcon';
 import { normalizeImportedUrl } from '../utils/webImportService';
@@ -78,62 +79,60 @@ function WebImportModal({ onCancel, onImported, initialUrl = '', authorId = '', 
   }, []);
 
   return (
-    <div className="modal-overlay">
-      <div className="web-import-modal">
-        <div className="web-import-modal-header">
-          <h2>{t('webTitel')}</h2>
-          <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
-            <CloseThinIcon />
-          </RowIconButton>
-        </div>
+    <DialogHuelle grundKlasse="modal-overlay" className="web-import-modal" titel={t('webTitel')} onSchliessen={onCancel} klickDaneben={false}>
+      <div className="web-import-modal-header">
+        <h2>{t('webTitel')}</h2>
+        <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
+          <CloseThinIcon />
+        </RowIconButton>
+      </div>
 
-        <div className="web-import-modal-content">
-          <div className="url-input-section">
-            <p className="web-import-instructions">
-              {t('webAnleitung')}
-            </p>
+      <div className="web-import-modal-content">
+        <div className="url-input-section">
+          <p className="web-import-instructions">
+            {t('webAnleitung')}
+          </p>
 
-            <div className="url-input-container">
-              <label htmlFor="urlInput">{t('webUrl')}</label>
-              <input
-                type="text"
-                id="urlInput"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder={t('webBeispiel')}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    handleSubmit();
-                  }
-                }}
-                autoFocus
-              />
-            </div>
-
-            <div className="url-input-hint">
-              <p>{t('webTippErfassen')}</p>
-              <p>{t('webTippInstagram')}</p>
-              <p>{t('webTippHintergrund')}</p>
-            </div>
+          <div className="url-input-container">
+            <label htmlFor="urlInput">{t('webUrl')}</label>
+            <input
+              type="text"
+              id="urlInput"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder={t('webBeispiel')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  handleSubmit();
+                }
+              }}
+              autoFocus
+            />
           </div>
 
-          {error && (
-            <div className="web-import-error">
-              {error}
-            </div>
-          )}
+          <div className="url-input-hint">
+            <p>{t('webTippErfassen')}</p>
+            <p>{t('webTippInstagram')}</p>
+            <p>{t('webTippHintergrund')}</p>
+          </div>
         </div>
 
-        <div className="web-import-modal-actions">
-          <Button onClick={onCancel}>
-            {tAllgemein('abbrechen')}
-          </Button>
-          <Button variant="primary" onClick={handleSubmit}>
-            {t('importStarten')}
-          </Button>
-        </div>
+        {error && (
+          <div className="web-import-error">
+            {error}
+          </div>
+        )}
       </div>
-    </div>
+
+      <div className="web-import-modal-actions">
+        <Button onClick={onCancel}>
+          {tAllgemein('abbrechen')}
+        </Button>
+        <Button variant="primary" onClick={handleSubmit}>
+          {t('importStarten')}
+        </Button>
+      </div>
+    </DialogHuelle>
   );
 }
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import './AtelierOnboardingOverlay.css';
+import useDialog from '../hooks/useDialog';
 import { useTexte } from '../contexts/SpracheContext';
 import Button from './Button';
 import atelierTexte from '../i18n/texte/atelier';
@@ -12,6 +13,7 @@ const ARROW_LEFT_MAX = 100;
 export const BUBBLE_HORIZONTAL_INSET = 16;
 
 function AtelierOnboardingOverlay({ onConfirm }) {
+  const dialogRef = useDialog();
   const [spotlightStyle, setSpotlightStyle] = useState(null);
   const [bubbleBottom, setBubbleBottom] = useState(120);
   const [arrowLeft, setArrowLeft] = useState('50%');
@@ -45,7 +47,7 @@ function AtelierOnboardingOverlay({ onConfirm }) {
   }, []);
 
   return (
-    <div className="atelier-onboarding-overlay" role="dialog" aria-modal="true" aria-label={t('onboardingName')}>
+    <div ref={dialogRef} className="atelier-onboarding-overlay" role="dialog" aria-modal="true" aria-label={t('onboardingName')} tabIndex={-1}>
       {spotlightStyle && (
         <div
           className="atelier-onboarding-spotlight"

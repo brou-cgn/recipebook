@@ -5,8 +5,8 @@ import { zeileOhneID, schluesselJeZeile } from '../utils/einkaufsliste';
 import { formatIngredientForBringExport, loadBringWordRules, getRecognizedUnits } from '../utils/ingredientUtils';
 import './ShoppingListModal.css';
 import useFadeOutClose from '../hooks/useFadeOutClose';
-import useModalScrollLock from '../hooks/useModalScrollLock';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
 import UndoSnackbar from './UndoSnackbar';
@@ -47,7 +47,6 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
   const tAllgemein = useTexte(allgemeinTexte);
   const tVorrat = useTexte(vorratTexte);
   const { sprache } = useSprache();
-  useModalScrollLock();
   // Der Schlüssel gehört zum ursprünglichen Text und bleibt, wenn jemand die Zeile bearbeitet
   const [listItems, setListItems] = useState(() => {
     const zeilen = items.map((item) => (typeof item === 'string' ? zeileOhneID(item) : item));
@@ -78,14 +77,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
   const { banners: meldungen, scheduleDelete: melde, undoDelete: nimmZurueck } = useUndoableDelete();
   const [zuletztGeholt, setZuletztGeholt] = useState(null);
   const zuletztGeholtRef = useRef(null);
-  const closeButtonRef = useRef(null);
   const bringWordRulesRef = useRef(null);
-
-  useEffect(() => {
-    if (closeButtonRef.current) {
-      closeButtonRef.current.focus();
-    }
-  }, []);
 
   useEffect(() => {
     // Kick off the Firestore reads for the Bring!-export word list and warm
@@ -97,22 +89,6 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
     bringWordRulesRef.current = loadBringWordRules();
     getRecognizedUnits();
   }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        if (editingId !== null) {
-          setEditingId(null);
-        } else if (auswahlOffen) {
-          setAuswahlOffen(false);
-        } else {
-          onClose();
-        }
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, editingId, auswahlOffen]);
 
   useEffect(() => {
     zuletztGeholtRef.current?.scrollIntoView?.({ block: 'nearest' });
@@ -236,149 +212,151 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
   };
 
   return (
-    <div className={`shopping-list-overlay${closing ? ' shopping-list-overlay--closing' : ''}`} onClick={onClose}>
-      <div
-        className={`shopping-list-modal${accentTheme === 'event' ? ' shopping-list-modal--event' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('einkaufsliste')}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="shopping-list-header">
-          <h2 className="shopping-list-title">{t('einkaufsliste')}</h2>
-          <RowIconButton ref={closeButtonRef} label={t('schliessen')} onClick={onClose}>
-            <CloseThinIcon />
-          </RowIconButton>
-        </div>
-
-        {title && (
-          <div className="shopping-list-subtitle">{title}</div>
-        )}
-        {wieZuletzt && (
-          <p className="shopping-list-wie-zuletzt">{t('wieZuletzt', { portionen: wieZuletzt })}</p>
-        )}
-
-        <div className="shopping-list-body">
-          {zuKaufen.length === 0 ? (
-            <p className="shopping-list-empty">{imVorrat.length > 0 ? tVorrat('allesDa') : t('keineZutaten')}</p>
-          ) : (
-            <ul className="shopping-list-items">
-              {zuKaufen.map((item) => (
-                <li
-                  key={item.id}
-                  ref={item.id === zuletztGeholt ? zuletztGeholtRef : undefined}
-                  className={`shopping-list-item${item.checked ? ' checked' : ''}${item.geholt ? ' shopping-list-item--geholt' : ''}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={item.checked}
-                    onChange={() => toggleChecked(item)}
-                    className="shopping-list-checkbox"
-                    aria-label={item.text}
-                  />
-                  {editingId === item.id ? (
-                    <input
-                      type="text"
-                      className="shopping-list-edit-input"
-                      value={editText}
-                      autoFocus
-                      onChange={(e) => setEditText(e.target.value)}
-                      onBlur={saveEdit}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') saveEdit();
-                        if (e.key === 'Escape') cancelEdit();
-                      }}
-                    />
-                  ) : (
-                    <span
-                      className="shopping-list-item-text"
-                      onDoubleClick={() => !item.checked && startEditing(item.id, item.text)}
-                    >
-                      {item.text}
-                    </span>
-                  )}
-                  {item.geholt && (
-                    <span className="shopping-list-item-grund">{tVorrat('diesmalKaufen')}</span>
-                  )}
-                  {item.rezeptFehlt && (
-                    <span className="shopping-list-item-grund">{t('rezeptFehlt')}</span>
-                  )}
-                  {platz[item.id] === 'gross' && (
-                    <span className="shopping-list-item-grund">{tVorrat('grosseMenge')}</span>
-                  )}
-                  {editingId !== item.id && (
-                    <button
-                      className="shopping-list-edit-btn"
-                      onClick={() => !item.checked && startEditing(item.id, item.text)}
-                      aria-label={t('zutatBearbeiten')}
-                      disabled={item.checked}
-                      title={tAllgemein('bearbeiten')}
-                    >
-                      <PencilIcon />
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {meldung && (
-          <div className="shopping-list-meldung">
-            <UndoSnackbar key={meldung.id} message={meldung.message} onUndo={() => nimmZurueck(meldung.id)} />
-          </div>
-        )}
-        {speicherfehler && (
-          <p className="shopping-list-fehler" role="alert">{tVorrat('speicherfehler')}</p>
-        )}
-
-        {zeigeVorrat && (zeigeAuswahl ? (
-          <VorratAuswahl
-            vorrat={vorrat.status === 'bereit' ? vorrat.zutaten : null}
-            onUebernehmen={speichereAuswahl}
-            onAbbrechen={() => (vorrat.status === 'ungefragt' ? speichereAuswahl([]) : setAuswahlOffen(false))}
-          />
-        ) : (
-          <VorratFach
-            status={vorrat.status}
-            zeilen={imVorrat}
-            leererVorrat={vorrat.zutaten.length === 0}
-            onHole={hole}
-            onAuswahlAendern={() => setAuswahlOffen(true)}
-          />
-        ))}
-
-        {!zeigeAuswahl && <div className="shopping-list-footer">
-          {checkedCount > 0 && gemerktAm !== null && !istHeute(gemerktAm) && (
-            <span className="shopping-list-gemerkt">
-              {t('hakenVom', { datum: formatiereDatum(gemerktAm, sprache, { day: 'numeric', month: 'long' }) })}
-            </span>
-          )}
-          <span className="shopping-list-count">
-            {t('erledigt', { erledigt: checkedCount, gesamt: zuKaufen.length })}
-          </span>
-          <Button
-            variant="ghost"
-            className="shopping-list-reset"
-            onClick={() => aendere((stand) => ({ ...stand, haken: [] }))}
-          >
-            {t('zuruecksetzen')}
-          </Button>
-          {!hideBringButton && <button
-            className={`shopping-list-bring-btn${isBringIconImage ? ' shopping-list-bring-btn--image' : ''}`}
-            onClick={handleBringExport}
-            disabled={bringLoading || zuKaufen.length === 0}
-            title={t('anBring')}
-          >
-            {bringLoading ? '…' : (
-              isBringIconImage
-                ? <img src={bringButtonIcon} alt={BRING} className="bring-btn-icon-img" />
-                : (bringButtonIcon || 'Bring') + ' Bring!'
-            )}
-          </button>}
-        </div>}
+    <DialogHuelle
+      grundKlasse={`shopping-list-overlay${closing ? ' shopping-list-overlay--closing' : ''}`}
+      className={`shopping-list-modal${accentTheme === 'event' ? ' shopping-list-modal--event' : ''}`}
+      titel={t('einkaufsliste')}
+      onSchliessen={onClose}
+      beiEscape={auswahlOffen ? () => setAuswahlOffen(false) : onClose}
+    >
+      <div className="shopping-list-header">
+        <h2 className="shopping-list-title">{t('einkaufsliste')}</h2>
+        <RowIconButton label={t('schliessen')} onClick={onClose}>
+          <CloseThinIcon />
+        </RowIconButton>
       </div>
-    </div>
+
+      {title && (
+        <div className="shopping-list-subtitle">{title}</div>
+      )}
+      {wieZuletzt && (
+        <p className="shopping-list-wie-zuletzt">{t('wieZuletzt', { portionen: wieZuletzt })}</p>
+      )}
+
+      <div className="shopping-list-body">
+        {zuKaufen.length === 0 ? (
+          <p className="shopping-list-empty">{imVorrat.length > 0 ? tVorrat('allesDa') : t('keineZutaten')}</p>
+        ) : (
+          <ul className="shopping-list-items">
+            {zuKaufen.map((item) => (
+              <li
+                key={item.id}
+                ref={item.id === zuletztGeholt ? zuletztGeholtRef : undefined}
+                className={`shopping-list-item${item.checked ? ' checked' : ''}${item.geholt ? ' shopping-list-item--geholt' : ''}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={item.checked}
+                  onChange={() => toggleChecked(item)}
+                  className="shopping-list-checkbox"
+                  aria-label={item.text}
+                />
+                {editingId === item.id ? (
+                  <input
+                    type="text"
+                    className="shopping-list-edit-input"
+                    value={editText}
+                    autoFocus
+                    onChange={(e) => setEditText(e.target.value)}
+                    onBlur={saveEdit}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') saveEdit();
+                      if (e.key === 'Escape') {
+                        // Nur die Bearbeitung, nicht die ganze Liste
+                        e.stopPropagation();
+                        cancelEdit();
+                      }
+                    }}
+                  />
+                ) : (
+                  <span
+                    className="shopping-list-item-text"
+                    onDoubleClick={() => !item.checked && startEditing(item.id, item.text)}
+                  >
+                    {item.text}
+                  </span>
+                )}
+                {item.geholt && (
+                  <span className="shopping-list-item-grund">{tVorrat('diesmalKaufen')}</span>
+                )}
+                {item.rezeptFehlt && (
+                  <span className="shopping-list-item-grund">{t('rezeptFehlt')}</span>
+                )}
+                {platz[item.id] === 'gross' && (
+                  <span className="shopping-list-item-grund">{tVorrat('grosseMenge')}</span>
+                )}
+                {editingId !== item.id && (
+                  <button
+                    className="shopping-list-edit-btn"
+                    onClick={() => !item.checked && startEditing(item.id, item.text)}
+                    aria-label={t('zutatBearbeiten')}
+                    disabled={item.checked}
+                    title={tAllgemein('bearbeiten')}
+                  >
+                    <PencilIcon />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {meldung && (
+        <div className="shopping-list-meldung">
+          <UndoSnackbar key={meldung.id} message={meldung.message} onUndo={() => nimmZurueck(meldung.id)} />
+        </div>
+      )}
+      {speicherfehler && (
+        <p className="shopping-list-fehler" role="alert">{tVorrat('speicherfehler')}</p>
+      )}
+
+      {zeigeVorrat && (zeigeAuswahl ? (
+        <VorratAuswahl
+          vorrat={vorrat.status === 'bereit' ? vorrat.zutaten : null}
+          onUebernehmen={speichereAuswahl}
+          onAbbrechen={() => (vorrat.status === 'ungefragt' ? speichereAuswahl([]) : setAuswahlOffen(false))}
+        />
+      ) : (
+        <VorratFach
+          status={vorrat.status}
+          zeilen={imVorrat}
+          leererVorrat={vorrat.zutaten.length === 0}
+          onHole={hole}
+          onAuswahlAendern={() => setAuswahlOffen(true)}
+        />
+      ))}
+
+      {!zeigeAuswahl && <div className="shopping-list-footer">
+        {checkedCount > 0 && gemerktAm !== null && !istHeute(gemerktAm) && (
+          <span className="shopping-list-gemerkt">
+            {t('hakenVom', { datum: formatiereDatum(gemerktAm, sprache, { day: 'numeric', month: 'long' }) })}
+          </span>
+        )}
+        <span className="shopping-list-count">
+          {t('erledigt', { erledigt: checkedCount, gesamt: zuKaufen.length })}
+        </span>
+        <Button
+          variant="ghost"
+          className="shopping-list-reset"
+          onClick={() => aendere((stand) => ({ ...stand, haken: [] }))}
+        >
+          {t('zuruecksetzen')}
+        </Button>
+        {!hideBringButton && <button
+          className={`shopping-list-bring-btn${isBringIconImage ? ' shopping-list-bring-btn--image' : ''}`}
+          onClick={handleBringExport}
+          disabled={bringLoading || zuKaufen.length === 0}
+          title={t('anBring')}
+        >
+          {bringLoading ? '…' : (
+            isBringIconImage
+              ? <img src={bringButtonIcon} alt={BRING} className="bring-btn-icon-img" />
+              : (bringButtonIcon || 'Bring') + ' Bring!'
+          )}
+        </button>}
+      </div>}
+    </DialogHuelle>
   );
 }
 

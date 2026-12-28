@@ -43,10 +43,6 @@
   transition: transform 0.2s ease-out;
 }
 
-.unten-sheet:focus {
-  outline: none;
-}
-
 .unten-sheet--ziehend {
   transition: none;
 }

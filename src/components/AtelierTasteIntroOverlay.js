@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import './AtelierTasteIntroOverlay.css';
+import useDialog from '../hooks/useDialog';
 import { useTexte } from '../contexts/SpracheContext';
 import Button from './Button';
 import atelierTexte from '../i18n/texte/atelier';
 
 function AtelierTasteIntroOverlay({ onContinue }) {
+  const dialogRef = useDialog();
   const [phase, setPhase] = useState('taste'); // 'taste' | 'bite'
   // Texte des Ateliers (Mehrsprachigkeit PR 6n)
   const t = useTexte(atelierTexte);
 
   return (
-    <div className="atelier-taste-intro-overlay" role="dialog" aria-modal="true" aria-label={t('nachDemKochenName')}>
+    <div ref={dialogRef} className="atelier-taste-intro-overlay" role="dialog" aria-modal="true" aria-label={t('nachDemKochenName')} tabIndex={-1}>
       <div className="atelier-taste-intro-overlay__scrim" data-testid="atelier-taste-intro-scrim" />
 
       {phase === 'taste' ? (

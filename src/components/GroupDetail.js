@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import TrashIcon from './icons/TrashIcon';
 import './DeleteFabButton.css';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
 import DeleteRowButton from './DeleteRowButton';
@@ -33,7 +34,6 @@ import useRueckfrage from '../hooks/useRueckfrage';
 import RecipeCard from './RecipeCard';
 import { UnterseiteKopf } from './Unterseite';
 import SortCarousel from './SortCarousel';
-import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useGemerktePortionen from '../hooks/useGemerktePortionen';
 import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
@@ -168,8 +168,7 @@ function GroupDetail({
   const [addPressed, setAddPressed] = useState(false);
   const [showShoppingListModal, setShowShoppingListModal] = useState(false);
   const [showPortionSelector, setShowPortionSelector] = useState(false);
-  // Wie die Einkaufsliste: Seite dahinter gesperrt, Overlay blendet ein und aus
-  useModalScrollLock(showPortionSelector);
+  // Blendet ein und aus wie die Einkaufsliste
   const [portionSelectorClosing, closePortionSelector] = useFadeOutClose(() => setShowPortionSelector(false));
   const [portionCounts, setPortionCounts] = useState({});
   const portionenGezeigtRef = useRef(false);
@@ -264,17 +263,6 @@ function GroupDetail({
       filterLongPressTimer.current = null;
     }
   }, []);
-
-  useEffect(() => {
-    if (!showPortionSelector) return;
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setShowPortionSelector(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showPortionSelector]);
 
   const groupRecipes = recipes || [];
   const hasSelectedGroup = typeof activeFilters?.selectedGroup === 'string'
@@ -894,42 +882,39 @@ function GroupDetail({
         />
       )}
       {showPortionSelector && (
-        <div className={`portion-selector-overlay${portionSelectorClosing ? ' portion-selector-overlay--closing' : ''}`} onClick={closePortionSelector}>
-          <div
-            className="portion-selector-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={tAnsicht('portionenAuswaehlen')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="portion-selector-header">
-              <h2 className="portion-selector-title">{tAnsicht('portionenFuerEinkaufsliste')}</h2>
-              <RowIconButton label={tAnsicht('portionsauswahlSchliessen')} onClick={closePortionSelector}>
-                <CloseThinIcon />
-              </RowIconButton>
-            </div>
-            <div className="portion-selector-body">
-              {groupRecipes.map((recipe) => portionenZeile(recipe, recipe.id))}
-              {verlinkteInListe.length > 0 && (
-                <>
-                  <div className="portion-selector-section-label">{tAnsicht('verlinkteRezepte')}</div>
-                  {verlinkteInListe.map((recipe) => portionenZeile(recipe, verlinktSchluessel(recipe.id)))}
-                </>
-              )}
-            </div>
-            <div className="portion-selector-footer">
-              <Button
-                variant="primary"
-                onClick={() => {
-                  setShowPortionSelector(false);
-                  setShowShoppingListModal(true);
-                }}
-              >
-                {tAnsicht('einkaufslisteErstellen')}
-              </Button>
-            </div>
+        <DialogHuelle
+          grundKlasse={`portion-selector-overlay${portionSelectorClosing ? ' portion-selector-overlay--closing' : ''}`}
+          className="portion-selector-modal"
+          titel={tAnsicht('portionenAuswaehlen')}
+          onSchliessen={closePortionSelector}
+        >
+          <div className="portion-selector-header">
+            <h2 className="portion-selector-title">{tAnsicht('portionenFuerEinkaufsliste')}</h2>
+            <RowIconButton label={tAnsicht('portionsauswahlSchliessen')} onClick={closePortionSelector}>
+              <CloseThinIcon />
+            </RowIconButton>
           </div>
-        </div>
+          <div className="portion-selector-body">
+            {groupRecipes.map((recipe) => portionenZeile(recipe, recipe.id))}
+            {verlinkteInListe.length > 0 && (
+              <>
+                <div className="portion-selector-section-label">{tAnsicht('verlinkteRezepte')}</div>
+                {verlinkteInListe.map((recipe) => portionenZeile(recipe, verlinktSchluessel(recipe.id)))}
+              </>
+            )}
+          </div>
+          <div className="portion-selector-footer">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setShowPortionSelector(false);
+                setShowShoppingListModal(true);
+              }}
+            >
+              {tAnsicht('einkaufslisteErstellen')}
+            </Button>
+          </div>
+        </DialogHuelle>
       )}
       {showShoppingListModal && (
         <ShoppingListModal

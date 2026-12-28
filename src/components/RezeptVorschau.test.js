@@ -112,7 +112,7 @@ describe('RezeptVorschau', () => {
     expect(screen.getByRole('menuitem', { name: 'Zum Menü hinzufügen' })).toHaveFocus();
     expect(dialog).not.toHaveClass('rezept-vorschau--tastatur');
 
-    fireEvent.keyDown(document, { key: 'Tab' });
+    fireEvent.keyDown(document.activeElement, { key: 'Tab' });
     expect(dialog).toHaveClass('rezept-vorschau--tastatur');
   });
 
