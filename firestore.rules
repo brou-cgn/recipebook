@@ -315,6 +315,11 @@ service cloud.firestore {
               || (resource.data.get('shareId', null) == null
                   && request.resource.data.get('shareId', null) is string));
       }
+      // Verknüpftes Event: Der Autor hängt sein Menü nur an ein eigenes, denn der Besitzer des Events darf am Menü
+      // Gänge und Gäste ändern. Lösen darf er jede Verknüpfung, auch die eines Admins (Tech-Check S36).
+      function verknuepftNurEigenesEvent() {
+        return request.resource.data.get('eventOwnerId', null) in [null, request.auth.uid];
+      }
       // Uhrzeit je Gang (Abendplaner Paket 10, src/utils/ablauf/gangZeiten.js): eine Liste, höchstens ein
       // Eintrag je Gang. Schreiben darf sie nur, wer das ganze Menü ändern darf (nicht in aendertFremdesMenue).
       function gangZeitenGueltig() {
@@ -350,10 +355,12 @@ service cloud.firestore {
         return haken is map && haken.size() <= 1000;
       }
       allow create: if isEditOrAdmin() && !setsTextUebersetzung() && gangZeitenGueltig() && ablaufGueltig() && ablaufHakenGueltig()
-                    && (isAdmin() || request.resource.data.get('authorId', null) == request.auth.uid);
+                    && (isAdmin()
+                        || (request.resource.data.get('authorId', null) == request.auth.uid && verknuepftNurEigenesEvent()));
       allow update: if isEditOrAdmin() && !changesTextUebersetzung() && gangZeitenGueltig() && ablaufGueltig() && ablaufHakenGueltig()
                     && (isAdmin()
-                        || (menueAutor() == request.auth.uid && !geaenderteMenueFelder().hasAny(['authorId']))
+                        || (menueAutor() == request.auth.uid && !geaenderteMenueFelder().hasAny(['authorId'])
+                            && (!geaenderteMenueFelder().hasAny(['eventId', 'eventOwnerId']) || verknuepftNurEigenesEvent()))
                         || aendertFremdesMenue());
       allow delete: if isAdmin() || (isEditOrAdmin() && menueAutor() == request.auth.uid);
     }
@@ -365,12 +372,11 @@ service cloud.firestore {
     }
 
     // Themen der Kachel "Für dich entdeckt" (src/utils/discoverTopics.js).
-    // Nur Admins pflegen sie; der Rotationsjob liest per Admin SDK.
-    // Angemeldete Nutzer dürfen einzelne Themen lesen (get), damit die Kachel das
-    // Kachelbild des aktuellen Themas laden kann; Auflisten bleibt Admins vorbehalten.
+    // Nur Admins pflegen und lesen sie; der Rotationsjob liest per Admin SDK. Der Nachtlauf merkt
+    // sich darin, wer welches Rezept wann gekocht oder angelegt hat (autoRecipeOwners,
+    // autoRecipeActors; Tech-Check S35). Titel und Bild für die Kachel stehen an der Liste.
     match /discoverTopics/{topicId} {
-      allow get: if isAnyUser();
-      allow list, create, update, delete: if isAdmin();
+      allow read, write: if isAdmin();
     }
 
     // Getraenke-Gewichtungsmatrizen (Erwachsene + Kinder) fuer die Event-

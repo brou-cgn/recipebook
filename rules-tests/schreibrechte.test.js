@@ -317,6 +317,24 @@ test('menus (S37): ein neues Menü trägt die eigene uid als Autor, Admins ausge
   await assertSucceeds(as.user(env, 'admin').collection('menus').add({ name: 'Für editor', authorId: 'editor', privat: false }));
 });
 
+test('menus (S36): der Autor hängt sein Menü nur an ein eigenes Event, ein Admin an jedes', async () => {
+  const autor = as.user(env, 'editor');
+  const menue = (event) => ({ name: 'Neu', authorId: 'editor', privat: true, ...event });
+  await assertSucceeds(autor.collection('menus').add(menue({ eventId: 'e2', eventOwnerId: 'editor' })));
+  await assertSucceeds(autor.collection('menus').add(menue({ eventId: null, eventOwnerId: null })));
+  await assertFails(autor.collection('menus').add(menue({ eventId: 'e1', eventOwnerId: 'editor2' })));
+
+  await assertSucceeds(autor.doc('menus/m1').update({ eventId: 'e2', eventOwnerId: 'editor' }));
+  await assertFails(autor.doc('menus/m1').update({ eventId: 'e1', eventOwnerId: 'editor2' }));
+  await assertSucceeds(autor.doc('menus/m1').update({ eventId: null, eventOwnerId: null }));
+
+  // Vom Admin an ein fremdes Event gehängt: speichern und lösen geht, umhängen nicht
+  await assertSucceeds(as.user(env, 'admin').doc('menus/m1').update({ eventId: 'e1', eventOwnerId: 'editor2' }));
+  await assertSucceeds(autor.doc('menus/m1').update({ name: 'Grillfest', eventId: 'e1', eventOwnerId: 'editor2' }));
+  await assertFails(autor.doc('menus/m1').update({ eventId: 'e3' }));
+  await assertSucceeds(autor.doc('menus/m1').update({ eventId: null, eventOwnerId: null }));
+});
+
 test('recipes (S39): authorName schreibt kein Client, weder beim Anlegen noch beim Ändern, auch kein Admin', async () => {
   const autor = as.user(env, 'editor');
   const admin = as.user(env, 'admin');
