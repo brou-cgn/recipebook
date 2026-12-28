@@ -74,16 +74,6 @@
   color: #aaa;
 }
 
-[data-theme="dark"] .category-filter {
-  background: #2a2a2a;
-  color: #e8e8e8;
-  border-color: #555;
-}
-
-[data-theme="dark"] .category-filter:hover {
-  background: #3a3a3a;
-}
-
 [data-theme="dark"] .action-button,
 [data-theme="dark"] .header-icon-btn {
   color: #e8e8e8;
@@ -1178,23 +1168,6 @@
   color: #8f867c;
 }
 
-[data-theme="dark"] .cook-date-modal-close,
-[data-theme="dark"] .rating-modal-close,
-[data-theme="dark"] .nutrition-modal-close,
-[data-theme="dark"] .shopping-list-close,
-[data-theme="dark"] .group-dialog-close {
-  color: #aaa;
-}
-
-[data-theme="dark"] .cook-date-modal-close:hover,
-[data-theme="dark"] .rating-modal-close:hover,
-[data-theme="dark"] .nutrition-modal-close:hover,
-[data-theme="dark"] .shopping-list-close:hover,
-[data-theme="dark"] .group-dialog-close:hover {
-  color: #e8e8e8;
-  background: #333;
-}
-
 [data-theme="dark"] .nutrition-autocalc-header-btn {
   color: #aaa;
 }
@@ -1202,18 +1175,6 @@
 [data-theme="dark"] .nutrition-autocalc-header-btn:hover:not(:disabled) {
   color: #e8e8e8;
   background: #333;
-}
-
-[data-theme="dark"] .nutrition-value-label {
-  color: #ccc;
-}
-
-[data-theme="dark"] .nutrition-value-amount {
-  color: #e8e8e8;
-}
-
-[data-theme="dark"] .nutrition-value-row {
-  border-bottom-color: #3d3d3d;
 }
 
 [data-theme="dark"] .nutrition-section-divider {
@@ -1317,18 +1278,6 @@
 
 [data-theme="dark"] .nutrition-table tr:hover td {
   background: #2a2a2a;
-}
-
-[data-theme="dark"] .nutrition-value-row {
-  border-bottom-color: #3d3d3d;
-}
-
-[data-theme="dark"] .nutrition-value-label {
-  color: #ccc;
-}
-
-[data-theme="dark"] .nutrition-value-amount {
-  color: #e8e8e8;
 }
 
 [data-theme="dark"] .nutrition-values-table thead tr {
@@ -1618,15 +1567,6 @@
   color: #e8e8e8;
 }
 
-[data-theme="dark"] .faq-modal-close {
-  color: #aaa;
-}
-
-[data-theme="dark"] .faq-modal-close:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #e8e8e8;
-}
-
 [data-theme="dark"] .faq-question-btn:hover {
   background: rgba(255, 255, 255, 0.05);
 }
@@ -1773,24 +1713,13 @@
   color: #aaa;
 }
 
-[data-theme="dark"] .tagesmenu-results-tile-kulinarik-tag {
-  background: #2A2623;
-  color: #E6DED6;
-  border-color: #3A342F;
-}
-
-[data-theme="dark"] .tagesmenu-results-group-title,
-[data-theme="dark"] .tagesmenu-results-section-title {
+[data-theme="dark"] .tagesmenu-results-group-title {
   color: #aaa;
   border-bottom-color: #3d3d3d;
 }
 
 [data-theme="dark"] .tagesmenu-results-page-title {
   color: #e8e8e8;
-}
-
-[data-theme="dark"] .tagesmenu-results-header p {
-  color: #aaa;
 }
 
 [data-theme="dark"] .tagesmenu-empty p {
@@ -1961,19 +1890,6 @@
   color: #4caf50;
 }
 
-[data-theme="dark"] .group-recipe-card {
-  background: #1e1e1e;
-  border-color: #3d3d3d;
-}
-
-[data-theme="dark"] .group-recipe-card-content h4 {
-  color: #e8e8e8;
-}
-
-[data-theme="dark"] .group-recipe-card-description {
-  color: #aaa;
-}
-
 [data-theme="dark"] .group-type-badge.public {
   background: #1a2f1a;
   color: #4caf50;
@@ -2081,23 +1997,7 @@
   color: #aaa;
 }
 
-[data-theme="dark"] .menu-image-remove-btn {
-  background: #2a2a2a;
-  border-color: #555;
-  color: #e8e8e8;
-}
-
 /* ---- NutritionModal additional ---- */
-[data-theme="dark"] .nutrition-input {
-  background: #2a2a2a;
-  color: #e8e8e8;
-  border-color: #555;
-}
-
-[data-theme="dark"] .nutrition-input:focus {
-  background: #2a2a2a;
-  border-color: #7a8fdf;
-}
 
 [data-theme="dark"] .nutrition-cancel-button {
   background: #2a2a2a;
@@ -2118,30 +2018,9 @@
   color: #aaa;
 }
 
-[data-theme="dark"] .nutrition-autocalc-details {
-  background: #2a2a2a;
-  border-color: #3d3d3d;
-}
-
-[data-theme="dark"] .nutrition-autocalc-detail-name {
-  color: #e8e8e8;
-}
-
-[data-theme="dark"] .nutrition-autocalc-detail-reason {
-  color: #aaa;
-}
-
 [data-theme="dark"] .nutrition-not-included {
   background: #2a1f12;
   border-color: #5a4a30;
-}
-
-[data-theme="dark"] .nutrition-modal-hint {
-  color: #aaa;
-}
-
-[data-theme="dark"] .nutrition-field label {
-  color: #ccc;
 }
 
 [data-theme="dark"] .nutrition-modal-footer {
@@ -2154,11 +2033,6 @@
 
 /* ---- OcrScanModal additional ---- */
 
-[data-theme="dark"] .image-preview-item {
-  background: #221f1c;
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
 [data-theme="dark"] .image-preview-add {
   background: transparent;
   border-color: rgba(255, 255, 255, 0.2);
@@ -2168,23 +2042,6 @@
 [data-theme="dark"] .image-preview-add:hover {
   border-color: #2f9bf5;
   color: #5cb3f8;
-}
-
-[data-theme="dark"] .image-preview-number {
-  background: rgba(0, 0, 0, 0.45);
-  color: #cfc7bd;
-}
-
-[data-theme="dark"] .image-preview-remove {
-  background: rgba(15, 14, 13, 0.78);
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #e6e0d8;
-}
-
-[data-theme="dark"] .image-preview-remove:hover {
-  background: #d64726;
-  border-color: transparent;
-  color: #fff;
 }
 
 [data-theme="dark"] .ocr-status-row {
@@ -2233,22 +2090,7 @@
   background: #1e1e1e;
 }
 
-[data-theme="dark"] .version-selector {
-  background: #2a2a2a;
-}
-
-[data-theme="dark"] .version-selector label {
-  color: #ccc;
-}
-
-[data-theme="dark"] .version-select {
-  background: #2a2a2a;
-  color: #e8e8e8;
-  border-color: #555;
-}
-
-[data-theme="dark"] .version-caption,
-[data-theme="dark"] .author-caption {
+[data-theme="dark"] .version-caption {
   color: #aaa;
 }
 
@@ -2310,10 +2152,6 @@
   color: #f0f0f0;
 }
 
-[data-theme="dark"] .index-dialog-close {
-  color: #ddd;
-}
-
 [data-theme="dark"] .index-dialog-list {
   border-color: #3a3a3a;
 }
@@ -2334,10 +2172,6 @@
 [data-theme="dark"] .ingredient-match-dialog {
   background: #1f1f1f;
   color: #f0f0f0;
-}
-
-[data-theme="dark"] .ingredient-match-dialog-close {
-  color: #ddd;
 }
 
 [data-theme="dark"] .ingredient-match-dialog-note {
@@ -2387,19 +2221,6 @@
 }
 
 [data-theme="dark"] .serving-display {
-  color: #e8e8e8;
-}
-
-[data-theme="dark"] .private-lists-section {
-  background: #1e1e1e;
-  border-color: #3d3d3d;
-}
-
-[data-theme="dark"] .private-lists-title {
-  color: #c08060;
-}
-
-[data-theme="dark"] .private-list-item {
   color: #e8e8e8;
 }
 
@@ -2486,26 +2307,6 @@
   color: #aaa;
 }
 
-[data-theme="dark"] .ai-ocr-limit-info {
-  background: #2a1f12;
-  border-color: #5a4a30;
-  color: #f0a030;
-}
-
-[data-theme="dark"] .cuisine-checkbox {
-  background: #2a2a2a;
-  border-color: #555;
-}
-
-[data-theme="dark"] .cuisine-checkbox:hover {
-  border-color: #c08060;
-  background: #333;
-}
-
-[data-theme="dark"] .cuisine-checkbox span {
-  color: #e8e8e8;
-}
-
 [data-theme="dark"] .drag-handle {
   /*background: #2a2a2a;*/
   background: transparent;
@@ -2520,33 +2321,6 @@
   background: #333;
   color: #e8e8e8;
   border-color: #555;
-}
-
-[data-theme="dark"] .multi-image-item {
-  background: #2a2a2a;
-  border-color: #555;
-}
-
-[data-theme="dark"] .multi-image-item--default {
-  border-color: #c08060;
-}
-
-[data-theme="dark"] .set-default-image-btn {
-  background: rgba(255, 255, 255, 0.15);
-  color: #e8e8e8;
-}
-
-[data-theme="dark"] .set-default-image-btn:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-[data-theme="dark"] .remove-image-btn {
-  background: rgba(200, 50, 40, 0.85);
-  color: #fff;
-}
-
-[data-theme="dark"] .remove-image-btn:hover {
-  background: rgba(211, 47, 47, 0.95);
 }
 
 [data-theme="dark"] .version-info-banner {
@@ -2575,18 +2349,6 @@
 
 [data-theme="dark"] .recipe-image {
   background: #2a2a2a;
-}
-
-[data-theme="dark"] .active-filter-chip--search {
-  background: #1a2a3a;
-  border-color: #2a3a5a;
-  color: #7a9fdf;
-}
-
-[data-theme="dark"] .active-filter-chip--cuisine {
-  background: #1a2a1a;
-  border-color: #2a4a2a;
-  color: #6aaf6a;
 }
 
 /* ---- Settings additional ---- */
@@ -2797,10 +2559,6 @@
   border-color: #555;
 }
 
-[data-theme="dark"] .universal-image-item {
-  background: #2a2a2a;
-}
-
 [data-theme="dark"] .universal-add-image {
   background: #1a2a1a;
   border-color: #4a8a4a;
@@ -2812,35 +2570,10 @@
   color: #fff;
 }
 
-[data-theme="dark"] .universal-image-indicator.pending {
-  background: #333;
-  color: #777;
-}
-
-[data-theme="dark"] .universal-result-section {
-  background: #2a2a2a;
-  border-color: #3d3d3d;
-}
-
-[data-theme="dark"] .universal-result-section h4 {
-  color: #e8e8e8;
-  border-bottom-color: #3d3d3d;
-}
-
-[data-theme="dark"] .universal-merged-notice {
-  background: #1a2a3a;
-  color: #7aafdf;
-  border-left-color: #7a8fdf;
-}
-
 [data-theme="dark"] .universal-error {
   background: #2a1a1a;
   border-color: #5a2a2a;
   color: #f08080;
-}
-
-[data-theme="dark"] .universal-progress-bar {
-  background: #2a2a2a;
 }
 
 /* ---- PasswordChangeModal additional ---- */
@@ -2904,18 +2637,6 @@
   border-bottom-color: #3d3d3d;
 }
 
-[data-theme="dark"] .cooking-mode-serving-control {
-  background: #2a2a2a;
-}
-
-[data-theme="dark"] .cooking-mode-serving-control .serving-display {
-  color: #e8e8e8;
-}
-
-[data-theme="dark"] .cooking-mode-serving-control .serving-btn:disabled {
-  background: #444;
-}
-
 [data-theme="dark"] .step-card {
   background: #1e1e1e;
   color: #e8e8e8;
@@ -2975,10 +2696,6 @@
   color: #e8e8e8;
 }
 
-[data-theme="dark"] .form-actions {
-  border-top-color: #3d3d3d;
-}
-
 /* ---- Portion selector modal (in MenuDetail) ---- */
 [data-theme="dark"] .portion-selector-modal {
   background: #1e1e1e;
@@ -2990,14 +2707,6 @@
 }
 
 [data-theme="dark"] .portion-selector-title {
-  color: #e8e8e8;
-}
-
-[data-theme="dark"] .portion-selector-close {
-  color: #aaa;
-}
-
-[data-theme="dark"] .portion-selector-close:hover {
   color: #e8e8e8;
 }
 
@@ -3092,10 +2801,6 @@
 [data-theme="dark"] .events-info-text,
 [data-theme="dark"] .events-detail-meta {
   color: #bbb;
-}
-
-[data-theme="dark"] .events-empty-hint {
-  color: #888;
 }
 
 [data-theme="dark"] .events-card,
@@ -3266,14 +2971,6 @@
 [data-theme="dark"] .events-drink-chip {
   background: #1f2b27;
   color: #9fc4b7;
-}
-
-[data-theme="dark"] .events-drink-chip-remove {
-  color: #9fc4b7;
-}
-
-[data-theme="dark"] .events-drink-chip-remove:hover {
-  color: #e8a0a0;
 }
 
 [data-theme="dark"] .events-table {

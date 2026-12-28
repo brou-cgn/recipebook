@@ -31,6 +31,8 @@ import ConfirmDialog from './ConfirmDialog';
 import useRueckfrage from '../hooks/useRueckfrage';
 import { zeigeHinweis } from '../utils/hinweis';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useGemerktePortionen from '../hooks/useGemerktePortionen';
@@ -1050,13 +1052,9 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           >
             <div className="portion-selector-header">
               <h2 className="portion-selector-title">{tAnsicht('portionenFuerEinkaufsliste')}</h2>
-              <button
-                className="portion-selector-close"
-                onClick={closePortionSelector}
-                aria-label={tAnsicht('portionsauswahlSchliessen')}
-              >
-                ×
-              </button>
+              <RowIconButton label={tAnsicht('portionsauswahlSchliessen')} onClick={closePortionSelector}>
+                <CloseThinIcon />
+              </RowIconButton>
             </div>
             <div className="portion-selector-body">
               {menueRezepte.map(recipe => {

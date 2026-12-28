@@ -39,6 +39,8 @@ import { httpsCallable } from 'firebase/functions';
 import NutritionModal from './NutritionModal';
 import IngredientIDSelect from './IngredientIDSelect';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import ShoppingListModal from './ShoppingListModal';
 import RatingModal from './RatingModal';
 import { getRecipeImages } from '../utils/print/printRecipe';
@@ -2812,14 +2814,9 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           >
             <div className="index-dialog-header">
               <h2 className="index-dialog-title">{tAnsicht('indexBerechnung')}</h2>
-              <button
-                type="button"
-                className="index-dialog-close"
-                onClick={() => setShowIndexDialog(false)}
-                aria-label={tAnsicht('indexDialogSchliessen')}
-              >
-                ×
-              </button>
+              <RowIconButton label={tAnsicht('indexDialogSchliessen')} onClick={() => setShowIndexDialog(false)}>
+                <CloseThinIcon />
+              </RowIconButton>
             </div>
             <ul className="index-dialog-list">
               <li><span>{tAnsicht('basiswert')}</span><strong>{formatSignedIndexValue(sortIndexBreakdown.baseValue)}</strong></li>
@@ -2864,14 +2861,12 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           >
             <div className="ingredient-match-dialog-header">
               <h2 className="ingredient-match-dialog-title">{tNaehr('zuordnungPruefen')}</h2>
-              <button
-                type="button"
-                className="ingredient-match-dialog-close"
+              <RowIconButton
+                label={tNaehr('zuordnungSchliessen')}
                 onClick={() => { setIngredientMatchDialog(null); setOpenIngredientInfoIndex(null); }}
-                aria-label={tNaehr('zuordnungSchliessen')}
               >
-                ×
-              </button>
+                <CloseThinIcon />
+              </RowIconButton>
             </div>
             <p className="ingredient-match-dialog-note">{tNaehr('zuordnungHinweis')}</p>
             {ingredientMatchDialog.errorMessage ? (
@@ -3008,13 +3003,9 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           >
             <div className="portion-selector-header">
               <h2 className="portion-selector-title">{tAnsicht('portionenFuerEinkaufsliste')}</h2>
-              <button
-                className="portion-selector-close"
-                onClick={closePortionSelector}
-                aria-label={tAnsicht('portionsauswahlSchliessen')}
-              >
-                ×
-              </button>
+              <RowIconButton label={tAnsicht('portionsauswahlSchliessen')} onClick={closePortionSelector}>
+                <CloseThinIcon />
+              </RowIconButton>
             </div>
             <div className="portion-selector-body">
               <div className="portion-selector-section-label">{tAnsicht('verlinkteRezepte')}</div>

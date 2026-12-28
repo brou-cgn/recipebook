@@ -1,7 +1,10 @@
 import React, { useState, useRef } from 'react';
 import './ModalOverlay.css';
 import './UniversalImportModal.css';
+import BildKachel from './BildKachel';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import { fileToBase64 } from '../utils/imageUtils';
 import { runUniversalImport } from '../utils/importRunners';
 import { normalizeImportedUrl } from '../utils/importUrl';
@@ -97,7 +100,9 @@ function UniversalImportModal({ onCancel, initialImages = [], initialText = '', 
       <div className="universal-import-modal">
         <div className="universal-import-header">
           <h2>{t('universalTitel')}</h2>
-          <button className="app-close-button" onClick={onCancel} aria-label={t('importSchliessen')} title={t('importSchliessen')}>×</button>
+          <RowIconButton label={t('importSchliessen')} onClick={onCancel}>
+            <CloseThinIcon />
+          </RowIconButton>
         </div>
 
         <div className="universal-import-content">
@@ -141,16 +146,13 @@ function UniversalImportModal({ onCancel, initialImages = [], initialText = '', 
             <label className="universal-import-label">{t('bilderAnzahl', { anzahl: images.length })}</label>
             <div className="universal-image-grid">
               {images.map((src, index) => (
-                <div key={index} className="universal-image-item">
-                  <img src={src} alt={t('bildNummer', { nummer: index + 1 })} className="universal-image-thumb" />
-                  <button
-                    className="universal-image-remove"
-                    onClick={() => handleRemoveImage(index)}
-                    title={t('bildEntfernen')}
-                  >
-                    ×
-                  </button>
-                </div>
+                <BildKachel
+                  key={index}
+                  src={src}
+                  alt={t('bildNummer', { nummer: index + 1 })}
+                  entfernen={t('bildNummerEntfernen', { nummer: index + 1 })}
+                  onEntfernen={() => handleRemoveImage(index)}
+                />
               ))}
 
               <label className="universal-add-image" title={t('weitereBilder')}>

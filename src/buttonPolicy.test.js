@@ -7,16 +7,17 @@
  * die letzte Stufe des Selektors trägt eine Klasse mit „btn“ oder „button“ im Namen, und die
  * Regel setzt background oder background-color auf eine Farbe. Ausgenommen sind Bausteine
  * außerhalb des Systems: schwebende runde Knöpfe (fab), DeleteRowButton und sein neutrales Gegenstück
- * RowIconButton, Chips, Tabs, Schalter, Pillen, Bilder in Knöpfen (image, img), die Werkzeug-Schalter
+ * RowIconButton, Chips, Tabs, Schalter, Pillen, Bilder in Knöpfen (…-image, …-img), die Werkzeug-Schalter
  * des Vorlagen-Editors der Druckformate
  * (Fett/Kursiv, Ausrichtung, Segmente, schwebende Werkzeugleiste: umschaltbare Formatierung, keine
  * Aktion mit Rolle), Symbol-Knöpfe ohne Text (konfigurierbare Icons, Suche und Menü in der Kopfzeile,
  * Suchfeld leeren), die Bedienelemente der Rezeptansicht mit eigener Gestalt (Plus/Minus der Portionen,
- * Timer, Alarm) und Zeilen als Knopf (Fragen der Hilfe, Namen in Verwaltungslisten). Ebenso gezählt
+ * Timer, Alarm), Zeilen als Knopf (Fragen der Hilfe, Namen in Verwaltungslisten) und die Teilnehmerseite
+ * des Wichtelns, die ihre Gestaltung behält (Entscheidung vom 21.11.2026). Ebenso gezählt
  * werden Knöpfe, die ihr Container gestaltet (letzte Stufe ist das Element button, etwa
  * „.list-input button“, so fielen acht Hinzufügen-Knöpfe durch); ausgenommen sind dort Einträge in
  * Auswahllisten und Kontextmenüs.
- * Bestand als Baseline, darf nur sinken; neue Dateien starten bei 0.
+ * Der Altbestand ist seit dem 28.12.2026 umgestellt: Jede neue Regel für einen eigenen Knopf ist ein Fehler.
  */
 const fs = require('fs');
 const path = require('path');
@@ -24,7 +25,7 @@ const path = require('path');
 const SRC = __dirname;
 const EXEMPT_FILES = ['tokens.css', 'darkMode.css', 'Button.css'];
 const BUTTON_CLASS = /(^|[-_])(btn|button)([-_]|$)/;
-const OUTSIDE_SYSTEM = /fab|delete-row|row-icon|chip|tab|toggle|switch|pill|ui-button|image|img/;
+const OUTSIDE_SYSTEM = /fab|delete-row|row-icon|chip|tab|toggle|switch|pill|ui-button|-(image|img)$/;
 const NO_SURFACE = /^(transparent|none|inherit|initial|unset|revert)(\s*!important)?$/i;
 // Werkzeug-Schalter des Vorlagen-Editors (print/templateEditor/Segmented.js und FloatingToolbar.js):
 // aria-pressed bzw. role="radio", gehören nicht ins Rollen-System
@@ -33,35 +34,38 @@ const EDITOR_TOOLS = /^(tfe-seg-btn|tfe-tb-btn)/;
 // Die Symbole, die unter „Bilder & Icons“ konfigurierbar sind (Rezeptansicht: Favorit, Privat, Kochdatum;
 // Rezeptformular: Zutat/Schritt hinzufügen, Webimport, Foto-Scan, Import; Rezept- und Menüliste: Filter, Favoriten,
 // Rezept hinzufügen, am Handy schwebend; Startseite: Rezept zur Sammlung hinzufügen; Nährwert-Dialog: automatisch
-// berechnen; Rezept-, Menü- und Gruppenansicht: Einkaufsliste; Tagesmenü, schwebend: Filter, Meine Auswahl, zum
-// Tagesmenü und zurück zum Stapel), dazu Suche und Menü in der Kopfzeile und das Leeren eines Suchfelds
-const ICON_BUTTONS = /^(favorite-button|shopping-list-trigger-button|tagesmenu-(filter|meine-auswahl|zum-tagesMenu|zurueck-zum-stapel)-btn|private-badge-button|cook-date-button|add-item-button|import-button-header|ocr-scan-button-header|webimport-button-header|filter-button|menu-favorites-filter-button|add-icon-button|startseite-add-recipe-btn|nutrition-autocalc-header-btn|search-btn|search-clear-btn|mobile-search-clear-btn|hamburger-btn)/;
+// berechnen; Rezept-, Menü- und Gruppenansicht: Einkaufsliste; Gruppenansicht: Einstellungen der Liste; Rezeptansicht und
+// Kochtagebuch: Folgen; Tagesmenü, schwebend: Filter, Meine Auswahl, zum Tagesmenü und zurück zum Stapel), dazu Suche und
+// Menü in der Kopfzeile und das Leeren eines Suchfelds
+const ICON_BUTTONS = /^(favorite-button|shopping-list-trigger-button|list-settings-trigger-button|follow-button|tagesmenu-(filter|meine-auswahl|zum-tagesMenu|zurueck-zum-stapel)-btn|private-badge-button|cook-date-button|add-item-button|import-button-header|ocr-scan-button-header|webimport-button-header|filter-button|menu-favorites-filter-button|add-icon-button|startseite-add-recipe-btn|nutrition-autocalc-header-btn|search-btn|search-clear-btn|mobile-search-clear-btn|hamburger-btn)/;
 // Bedienelemente der Rezeptansicht und des Kochmodus mit eigener Gestalt: Plus/Minus der Portionen, Timer im
 // Schritt, Kacheln der Kochsitzung, Bring! (Marke) und der Alarm-Knopf des Timers (eigene Alarmfarbe --color-alarm)
 const RECIPE_CONTROLS = /^(serving-btn|portion-selector-btn|step-timer-start-btn|cooking-rail-button|shopping-list-bring-btn|alarm-modal-stop-btn)/;
 // Zeilen als Knopf sind Listenzeilen, keine Knöpfe des Systems: Aufklapp-Zeilen (aria-expanded) wie die Fragen der
 // Hilfe und Namen in Verwaltungslisten, die ihre Bearbeitung öffnen (Icon-Verwaltung, Speisekategorien)
 const ROW_BUTTONS = /^(faq-question-btn|bia-row-name-btn)/;
-const OWN_SHAPES = [EDITOR_TOOLS, ICON_BUTTONS, RECIPE_CONTROLS, ROW_BUTTONS];
+// Teilnehmerseite des Wichtelns: eigene Gestaltung für Gäste ohne Konto (WichtelTeilnahmePage.css)
+const GUEST_PAGE = /^wt-btn/;
+const OWN_SHAPES = [EDITOR_TOOLS, ICON_BUTTONS, RECIPE_CONTROLS, ROW_BUTTONS, GUEST_PAGE];
 const BARE_BUTTON = /^button(?![\w-])/;
 // Einträge in Auswahllisten und Kontextmenüs sind Listenzeilen, keine Knöpfe des Systems
 const LIST_CONTAINER = /dropdown|context-menu|typeahead|matches|suggest|autocomplete/;
-
-const BASELINE = {
-  'components/FollowButton.css': 1,
-  'components/GroupDetail.css': 7,
-  'components/MemberProfilePage.css': 2,
-  'components/NetworkPage.css': 2,
-  'components/PortionSelector.css': 2,
-  'components/WichtelPage.css': 2,
-  'components/WichtelTeilnahmePage.css': 1,
-};
 
 function cssFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) return cssFiles(full);
     return /\.css$/.test(entry.name) && !EXEMPT_FILES.includes(entry.name) ? [full] : [];
+  });
+}
+
+const TEXT_CROSS = />\s*[×✕✖]\s*<\/(?:button|Button|RowIconButton)>/g;
+
+function jsFiles(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return jsFiles(full);
+    return /\.js$/.test(entry.name) && !/\.test\.js$/.test(entry.name) ? [full] : [];
   });
 }
 
@@ -93,24 +97,18 @@ function ownButtonRules(css) {
 }
 
 describe('Button-System (Tech-Check A8)', () => {
-  const counts = {};
-  cssFiles(SRC).forEach((file) => {
-    const n = ownButtonRules(fs.readFileSync(file, 'utf8')).length;
-    if (n > 0) counts[path.relative(SRC, file).split(path.sep).join('/')] = n;
+  it('gestaltet keine eigenen Knöpfe mit Fläche; dafür components/Button.js nutzen', () => {
+    const verstoesse = cssFiles(SRC).flatMap((file) => ownButtonRules(fs.readFileSync(file, 'utf8'))
+      .map(({ selector }) => `${path.relative(SRC, file).split(path.sep).join('/')}: ${selector.replace(/\s+/g, ' ')}; <Button variant="…"> aus components/Button.js nutzen`));
+    expect(verstoesse).toEqual([]);
   });
 
-  it('gestaltet keine neuen eigenen Knöpfe mit Fläche; dafür components/Button.js nutzen', () => {
-    const violations = Object.entries(counts)
-      .filter(([file, n]) => n > (BASELINE[file] || 0))
-      .map(([file, n]) => `${file}: ${n} Regeln für eigene Knöpfe mit Fläche (erlaubt: ${BASELINE[file] || 0}); <Button variant="…"> aus components/Button.js nutzen`);
-    expect(violations).toEqual([]);
-  });
-
-  it('hält die Baseline aktuell (umgestellte Knöpfe senken den Wert)', () => {
-    const stale = Object.entries(BASELINE)
-      .filter(([file, n]) => (counts[file] || 0) < n)
-      .map(([file, n]) => `${file}: Baseline ${n}, tatsächlich ${counts[file] || 0}`);
-    expect(stale).toEqual([]);
+  // Schließen: RowIconButton mit CloseThinIcon. Entfernen: DeleteRowButton. Beide bringen Größe, Trefferfläche und Namen mit.
+  it('schreibt kein Kreuz als Text in einen Knopf', () => {
+    const verstoesse = jsFiles(SRC).flatMap((file) => (fs.readFileSync(file, 'utf8').match(TEXT_CROSS) || [])
+      .map(() => path.relative(SRC, file).split(path.sep).join('/')));
+    expect(verstoesse).toEqual([]);
+    expect('<button onClick={zu}>\n  ×\n</button>').toMatch(new RegExp(TEXT_CROSS.source));
   });
 
   it('erkennt eigene Knöpfe und lässt Bausteine außerhalb des Systems aus', () => {
@@ -123,6 +121,7 @@ describe('Button-System (Tech-Check A8)', () => {
       .filter-chip-btn { background: #eee; }
       .settings-tab-button { background: #eee; }
       .button-icon-image { background: #fff; }
+      .menu-image-change-btn { background: #402c1c; }
       .row > .icon-wrap { background: #fff; }
       .list-input button { background: #402c1c; }
       .list-input > button:hover { background: #1a1a1a; }
@@ -143,6 +142,7 @@ describe('Button-System (Tech-Check A8)', () => {
       '.save-btn',
       '.save-btn:hover',
       '.card .share-button',
+      '.menu-image-change-btn',
       '.list-input button',
       '.list-input > button:hover',
     ]);

@@ -101,9 +101,9 @@ export function BildFeld({
         </div>
       ) : (
         <div className="favicon-upload">
-          <label htmlFor={`${feld}File`} className="image-upload-label">
-            {laedt ? 'Hochladen...' : hochladen}
-          </label>
+          <Button onClick={() => dateiRef.current?.click()} loading={laedt}>
+            {laedt ? 'Lädt hoch …' : hochladen}
+          </Button>
         </div>
       )}
       <input

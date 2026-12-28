@@ -39,23 +39,6 @@
   color: var(--color-text-strong);
 }
 
-.rating-modal-close {
-  background: transparent;
-  border: none;
-  font-size: 1.25rem;
-  cursor: pointer;
-  color: var(--color-text-muted);
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  transition: all 0.2s ease;
-  line-height: 1;
-}
-
-.rating-modal-close:hover {
-  background: rgba(0, 0, 0, 0.08);
-  color: var(--color-text-strong);
-}
-
 .rating-modal-body {
   padding: 1.25rem 1.5rem;
   display: flex;

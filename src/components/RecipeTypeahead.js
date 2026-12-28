@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './RecipeTypeahead.css';
+import RowIconButton from './RowIconButton';
+import CloseThinIcon from './icons/CloseThinIcon';
 import { fuzzyFilter } from '../utils/fuzzySearch';
 import { useListenwerte, useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
 import { titelFassungen } from '../i18n/rezeptTitel';
@@ -123,14 +125,9 @@ function RecipeTypeahead({
             placeholder={t('rezeptSuchen')}
             autoFocus
           />
-          <button 
-            className="recipe-typeahead-close"
-            onClick={onCancel}
-            type="button"
-            aria-label={tAllgemein('schliessen')}
-          >
-            ×
-          </button>
+          <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
+            <CloseThinIcon />
+          </RowIconButton>
         </div>
         
         <div className="recipe-typeahead-list" ref={listRef}>

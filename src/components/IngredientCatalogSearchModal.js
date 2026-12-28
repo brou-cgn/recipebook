@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import './IngredientCatalogSearchModal.css';
+import RowIconButton from './RowIconButton';
+import CloseThinIcon from './icons/CloseThinIcon';
 import { normalizeNutritionReferenceId } from '../utils/nutritionReferenceUtils';
 import { useTexte } from '../contexts/SpracheContext';
 import naehrwerteTexte from '../i18n/texte/naehrwerte';
@@ -64,14 +66,9 @@ function IngredientCatalogSearchModal({ nutritionReferenceRows = [], onSelect, o
               if (e.key === 'Escape') onClose();
             }}
           />
-          <button
-            type="button"
-            className="ingredient-search-modal-close"
-            onClick={onClose}
-            aria-label={t('katalogSchliessen')}
-          >
-            ×
-          </button>
+          <RowIconButton label={t('katalogSchliessen')} onClick={onClose}>
+            <CloseThinIcon />
+          </RowIconButton>
         </div>
         <ul className="ingredient-search-modal-list">
           {filteredEntries.length === 0 ? (

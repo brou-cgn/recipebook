@@ -48,20 +48,6 @@
   border-color: var(--color-focus-ring);
 }
 
-.recipe-typeahead-close {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  color: var(--color-text-muted);
-  line-height: 1;
-}
-
-.recipe-typeahead-close:hover {
-  color: var(--color-text);
-}
-
 .recipe-typeahead-list {
   flex: 1;
   overflow-y: auto;

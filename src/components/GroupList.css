@@ -139,7 +139,7 @@
 
 .group-list-kind-indicator--interactive {
   background: #FFF3E0;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   border-color: #FFD9A0;
 }
 

@@ -118,7 +118,7 @@
 .login-forgot-btn {
   background: none;
   border: none;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
@@ -129,7 +129,7 @@
 }
 
 .login-forgot-btn:hover {
-  color: #b8630a;
+  color: var(--color-text-strong);
 }
 
 .login-divider {
@@ -171,7 +171,7 @@
 .login-back-link {
   background: none;
   border: none;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -184,7 +184,7 @@
 
 .login-register-link:hover,
 .login-back-link:hover {
-  color: #b8630a;
+  color: var(--color-text-strong);
 }
 
 .login-reset-info {

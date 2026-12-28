@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import './RecipeForm.css';
 import './TutorialForm.css';
 import Button from './Button';
+import FeldFehler from './FeldFehler';
 import SavingOverlay from './SavingOverlay';
 import { isBase64Image } from '../utils/imageUtils';
 import useButtonIcons from '../hooks/useButtonIcons';
@@ -411,7 +412,7 @@ function TutorialForm({ onSave, onCancel, tutorial = null, nutritionReferenceRow
           )}
         </div>
 
-        {error && <p className="ai-ocr-limit-info">{error}</p>}
+        {error && <FeldFehler>{error}</FeldFehler>}
       </form>
 
       {isSaving && <SavingOverlay label={t('wirdGespeichert')} />}

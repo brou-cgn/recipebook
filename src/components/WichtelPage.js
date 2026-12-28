@@ -35,6 +35,7 @@ import { WICHTEL_ANLAESSE, wichtelAnlassLabel, vorgeschlagenerWichtelAnlass } fr
 import { formatWichtelDatum, heuteAlsWichtelDatum, wichtelAbstandText, wichtelKalenderblatt } from '../utils/wichtelDatum';
 import { istGueltigeEmail } from '../utils/wichtelGaeste';
 import Button from './Button';
+import RowIconButton from './RowIconButton';
 
 const MIN_TEILNEHMER = 3;
 const HINWEIS_DAUER_MS = 3500;
@@ -335,20 +336,17 @@ function TeilnehmerZeile({
           <span className="wichtel-teilnehmer-name">{teilnehmer.name}</span>
         )}
         {!rename.isEditing && (
-          <button
-            type="button"
-            className="wichtel-icon-btn"
+          <RowIconButton
+            label={stiftLabel}
             onClick={gastKarte ? () => onEditGuest(teilnehmer, gastProfil) : rename.start}
-            aria-label={stiftLabel}
-            title={stiftLabel}
             disabled={busy}
           >
             {isBase64Image(stiftIcon) ? (
               <img src={stiftIcon} alt="" className="wichtel-icon-img" draggable="false" />
             ) : (
-              stiftIcon || <PencilIcon size={15} />
+              stiftIcon || <PencilIcon />
             )}
-          </button>
+          </RowIconButton>
         )}
       </div>
       {ausgeschlosseneNamen.length > 0 && (
@@ -373,29 +371,21 @@ function TeilnehmerZeile({
         </div>
         <div className="wichtel-teilnehmer-knoepfe">
           {ausschliessbar && (
-            <button
-              type="button"
-              className="wichtel-ausschluss-btn"
+            <Button
+              variant="ghost"
               onClick={onAusschluesseKlappen}
               aria-expanded={panelOffen}
               aria-controls={panelOffen ? panelId : undefined}
             >
               Ausschlüsse
-            </button>
+            </Button>
           )}
           {kannMailen && (
-            <button
-              type="button"
-              className="wichtel-link-btn wichtel-link-btn--leise"
-              onClick={() => onSendMail(teilnehmer, gastProfil)}
-              disabled={busy}
-            >
+            <Button variant="ghost" onClick={() => onSendMail(teilnehmer, gastProfil)} disabled={busy}>
               {mail ? 'Erneut senden' : 'Per Mail senden'}
-            </button>
+            </Button>
           )}
-          <button type="button" className="wichtel-link-btn" onClick={() => onShare(teilnehmer)}>
-            Link teilen
-          </button>
+          <Button onClick={() => onShare(teilnehmer)}>Link teilen</Button>
         </div>
       </div>
       {panelOffen && (
@@ -785,18 +775,15 @@ function WichtelPage({ onBack, currentUser, guestProfiles = [], renderGastBearbe
           <h2 className="wichtel-detail-titel">{detail?.runde?.titel || 'Wichteln'}</h2>
           <div className="events-page-header-actions">
             {detail && (
-              <button
-                type="button"
-                className="wichtel-icon-btn"
+              <RowIconButton
+                label="Runde bearbeiten"
                 onClick={() => {
                   setFehler('');
                   setAnsicht('bearbeiten');
                 }}
-                aria-label="Runde bearbeiten"
-                title="Runde bearbeiten"
               >
-                <PencilIcon size={18} />
-              </button>
+                <PencilIcon />
+              </RowIconButton>
             )}
             {renderSchliessen('Zur Übersicht', zurUebersicht)}
           </div>

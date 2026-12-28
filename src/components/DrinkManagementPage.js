@@ -5,6 +5,7 @@ import './EventsPage.css';
 import { saveCustomDrink, deleteCustomDrink } from '../utils/eventsFirestore';
 import OverviewAddFab from './OverviewAddFab';
 import WeinAnalyseEingabe from './WeinAnalyseEingabe';
+import BildKachel from './BildKachel';
 import DeleteRowButton from './DeleteRowButton';
 import useButtonIcons from '../hooks/useButtonIcons';
 import useUndoableDelete from '../hooks/useUndoableDelete';
@@ -821,15 +822,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                     title={nameDrinkDisplay.isRecipe ? t('verlinktesRezept', { name: nameDrinkDisplay.displayName }) : undefined}
                   />
                   {nameDrinkDisplay.isRecipe && !isPredefined && (
-                    <button
-                      type="button"
-                      className="events-name-link-clear-btn"
-                      onClick={handleClearNameLink}
-                      aria-label={t('verknuepfungEntfernen')}
-                      title={t('verknuepfungEntfernen')}
-                    >
-                      ×
-                    </button>
+                    <DeleteRowButton label={t('verknuepfungEntfernen')} onClick={handleClearNameLink} />
                   )}
                 </div>
                 <label
@@ -872,16 +865,13 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
               {form.image && (
                 <div className="events-form-field">
                   <span>{t('getraenkebild')}</span>
-                  <div className="drink-image-tile delete-row-hover-target">
-                    <img
-                      src={drinkPreviewUrl(form.image)}
-                      alt={t('getraenkebild')}
-                      onError={(e) => { e.target.style.display = 'none'; }}
-                    />
-                    <div className="drink-image-actions">
-                      <DeleteRowButton itemName={t('getraenkebild')} onClick={handleRemoveImage} />
-                    </div>
-                  </div>
+                  <BildKachel
+                    className="drink-image-tile"
+                    src={drinkPreviewUrl(form.image)}
+                    alt={t('getraenkebild')}
+                    entfernen={tAllgemein('nameEntfernen', { name: t('getraenkebild') })}
+                    onEntfernen={handleRemoveImage}
+                  />
                 </div>
               )}
 

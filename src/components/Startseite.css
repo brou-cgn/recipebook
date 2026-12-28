@@ -98,14 +98,6 @@
   font-size: 1.1rem;
 }
 
-.startseite-alltagsklassiker-picker-close {
-  border: none;
-  background: transparent;
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
 .startseite-alltagsklassiker-picker-list {
   display: flex;
   flex-direction: column;
@@ -165,14 +157,6 @@
 .startseite-inspiration-picker-header h3 {
   margin: 0;
   font-size: 1.1rem;
-}
-
-.startseite-inspiration-picker-close {
-  border: none;
-  background: transparent;
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
 }
 
 .startseite-inspiration-picker-list {

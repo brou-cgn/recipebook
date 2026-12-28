@@ -27,7 +27,9 @@ import OcrScanModal from './OcrScanModal';
 import WebImportModal from './WebImportModal';
 import { quellenLinkAusImport } from '../utils/webImportService';
 import RecipeTypeahead from './RecipeTypeahead';
+import BildKachel from './BildKachel';
 import DeleteRowButton from './DeleteRowButton';
+import RowIconButton from './RowIconButton';
 import SavingOverlay from './SavingOverlay';
 import ConfirmDialog from './ConfirmDialog';
 import RecipeVersionDescribe from './RecipeVersionDescribe';
@@ -1741,39 +1743,30 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               {images.map((img, idx) => {
                 const kategoriebild = istGespeichertesKategoriebild(img.url);
                 return (
-                <div key={img.url} className={`multi-image-item${img.isDefault && !kategoriebild ? ' multi-image-item--default' : ''}`}>
-                  <img src={img.url} alt={t('rezeptbild', { nummer: idx + 1 })} onError={(e) => { e.target.style.display = 'none'; }} />
-                  <div className="multi-image-actions">
-                    {kategoriebild && (
-                      <span className="default-image-badge kategoriebild-badge" title={t('kategoriebildHinweis')}>{t('kategoriebild')}</span>
-                    )}
-                    {!kategoriebild && !img.isDefault && (
-                      <button
-                        type="button"
-                        className="set-default-image-btn"
-                        onClick={() => handleSetDefaultImage(img.url)}
-                        title={t('alsStandardbild')}
-                      >
-                        <StarIcon /> {t('standard')}
-                      </button>
-                    )}
-                    {!kategoriebild && img.isDefault && (
-                      <span className="default-image-badge"><StarIcon /> {t('standard')}</span>
-                    )}
-                    <button
-                      type="button"
-                      className="remove-image-btn remove-image-btn--small"
-                      onClick={() => handleRemoveImageFromList(img.url)}
-                      title={t('bildEntfernen')}
-                    >
-                      ×
-                    </button>
-                  </div>
-                </div>
+                <BildKachel
+                  key={img.url}
+                  className={img.isDefault && !kategoriebild ? 'multi-image-item--default' : ''}
+                  src={img.url}
+                  alt={t('rezeptbild', { nummer: idx + 1 })}
+                  entfernen={t('bildNummerEntfernen', { nummer: idx + 1 })}
+                  onEntfernen={() => handleRemoveImageFromList(img.url)}
+                >
+                  {kategoriebild && (
+                    <span className="kategoriebild-badge" title={t('kategoriebildHinweis')}>{t('kategoriebild')}</span>
+                  )}
+                  {!kategoriebild && !img.isDefault && (
+                    <RowIconButton label={t('alsStandardbild')} onClick={() => handleSetDefaultImage(img.url)}>
+                      <StarIcon filled={false} />
+                    </RowIconButton>
+                  )}
+                  {!kategoriebild && img.isDefault && (
+                    <span className="default-image-badge"><StarIcon /> {t('standard')}</span>
+                  )}
+                </BildKachel>
                 );
               })}
               {Array.from({ length: imageUploadProgress?.total || 0 }, (_, i) => (
-                <div key={`laedt-${i}`} className="multi-image-item multi-image-item--laedt" aria-hidden="true" />
+                <div key={`laedt-${i}`} className="multi-image-item--laedt" aria-hidden="true" />
               ))}
             </div>
             {uploadingImage && (

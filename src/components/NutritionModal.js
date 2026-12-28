@@ -29,6 +29,8 @@ import { isBase64Image } from '../utils/imageUtils';
 import { normalizeNutritionEmptyIcon, normalizeNutritionSaveManualAmountIcon } from '../utils/nutritionIconUtils';
 import './NutritionModal.css';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { erstelleT, findeText } from '../i18n/texte';
@@ -1142,14 +1144,9 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
                 resolvedAutoCalcIcon
               )}
             </button>
-            <button
-              ref={closeButtonRef}
-              className="nutrition-modal-close"
-              onClick={onClose}
-              aria-label={t('schliessen')}
-            >
-              ×
-            </button>
+            <RowIconButton ref={closeButtonRef} label={t('schliessen')} onClick={onClose}>
+              <CloseThinIcon />
+            </RowIconButton>
           </div>
         </div>
 

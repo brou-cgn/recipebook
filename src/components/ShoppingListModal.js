@@ -7,6 +7,8 @@ import './ShoppingListModal.css';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import UndoSnackbar from './UndoSnackbar';
 import VorratFach from './VorratFach';
 import VorratAuswahl from './VorratAuswahl';
@@ -244,14 +246,9 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
       >
         <div className="shopping-list-header">
           <h2 className="shopping-list-title">{t('einkaufsliste')}</h2>
-          <button
-            ref={closeButtonRef}
-            className="shopping-list-close"
-            onClick={onClose}
-            aria-label={t('schliessen')}
-          >
-            ×
-          </button>
+          <RowIconButton ref={closeButtonRef} label={t('schliessen')} onClick={onClose}>
+            <CloseThinIcon />
+          </RowIconButton>
         </div>
 
         {title && (

@@ -1,5 +1,6 @@
 import React from 'react';
 import './MemberProfilePage.css';
+import Button from './Button';
 import { useFollow } from '../contexts/FollowContext';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import UndoSnackbar from './UndoSnackbar';
@@ -61,17 +62,12 @@ function MemberProfilePage({ userId, name, recipes = [], onBack, onSelectRecipe 
           {status ? (
             <>
               <p>{t(STATUS_TEXT[status])}</p>
-              <button type="button" className="member-profile-btn" onClick={withdraw}>
-                {t(WITHDRAW_LABEL[status])}
-              </button>
+              <Button onClick={withdraw}>{t(WITHDRAW_LABEL[status])}</Button>
             </>
           ) : (
             <>
               <p>{t('folgstNicht')}</p>
-              <button type="button" className="member-profile-btn member-profile-btn--primary"
-                onClick={() => request(userId, anzeigeName)}>
-                {t('folgen')}
-              </button>
+              <Button variant="primary" onClick={() => request(userId, anzeigeName)}>{t('folgen')}</Button>
             </>
           )}
         </section>
