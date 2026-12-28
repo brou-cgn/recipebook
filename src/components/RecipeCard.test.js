@@ -1,7 +1,8 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react';
+import { render, fireEvent, screen, within } from '@testing-library/react';
 import RecipeCard from './RecipeCard';
 import { SpracheProvider } from '../contexts/SpracheContext';
+import { aktuellerHinweis, schliesseHinweis } from '../utils/hinweis';
 
 const mockRecipeImageCarousel = jest.fn();
 
@@ -309,5 +310,74 @@ describe('RecipeCard – Rezept ohne eigenes Bild', () => {
     render(<RecipeCard recipe={{ id: 'r5', title: 'Tiramisu', speisekategorie: ['Kuchen'], images }} onClick={jest.fn()} />);
     const carouselProps = mockRecipeImageCarousel.mock.calls[0][0];
     expect(carouselProps.images.map((b) => b.url)).toEqual(['https://example.com/a.jpg', 'https://example.com/b.jpg']);
+  });
+});
+
+// Über groupId gehört ein Rezept fest zu einer privaten Liste. Es herauszunehmen heißt, es für alle
+// sichtbar zu machen (Tech-Check S40): nur Autor, Listenbesitzer und Admins, und nur nach Rückfrage.
+describe('RecipeCard – aus der eigenen Liste herausnehmen', () => {
+  const familie = { id: 'l1', name: 'Familie', ownerId: 'besitzer', memberIds: ['besitzer', 'autor', 'mitglied'], recipeIds: [] };
+  const rezept = { id: 'r1', title: 'Omas Rouladen', authorId: 'autor', groupId: 'l1' };
+  const zeige = (props = {}) => {
+    const onMoveRecipeToPublic = jest.fn();
+    const onRemoveFromPrivateList = jest.fn();
+    const { container } = render(
+      <RecipeCard
+        recipe={rezept}
+        privateLists={[familie]}
+        onMoveRecipeToPublic={onMoveRecipeToPublic}
+        onRemoveFromPrivateList={onRemoveFromPrivateList}
+        {...props}
+      />
+    );
+    fireEvent.change(container.querySelector('.recipe-card-list-reveal-select'), { target: { value: 'l1' } });
+    return { onMoveRecipeToPublic, onRemoveFromPrivateList };
+  };
+  afterEach(() => schliesseHinweis());
+
+  test.each([
+    ['dem Autor', { id: 'autor', role: 'edit' }],
+    ['dem Besitzer der Liste', { id: 'besitzer', role: 'edit' }],
+    ['einem Admin', { id: 'chef', role: 'admin' }],
+  ])('fragt bei %s nach und veröffentlicht erst nach der Bestätigung', (_wer, currentUser) => {
+    const { onMoveRecipeToPublic } = zeige({ currentUser });
+    const dialog = screen.getByRole('alertdialog', { name: 'Aus „Familie“ herausnehmen?' });
+    expect(dialog).toHaveTextContent('Nimmst du es heraus, wird es für alle sichtbar.');
+    expect(onMoveRecipeToPublic).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Veröffentlichen' }));
+    expect(onMoveRecipeToPublic).toHaveBeenCalledWith('r1');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  test('Abbrechen lässt das Rezept, wo es ist', () => {
+    const { onMoveRecipeToPublic } = zeige({ currentUser: { id: 'autor', role: 'edit' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onMoveRecipeToPublic).not.toHaveBeenCalled();
+  });
+
+  test('andere Mitglieder lesen, wer es darf, statt zu veröffentlichen', () => {
+    const { onMoveRecipeToPublic } = zeige({ currentUser: { id: 'mitglied', role: 'edit' } });
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(aktuellerHinweis().text).toMatch(/nur der Autor und der Besitzer der Liste/);
+    expect(onMoveRecipeToPublic).not.toHaveBeenCalled();
+  });
+
+  test('wer ein Rezept nur dazugelegt hat (recipeIds), nimmt es ohne Rückfrage wieder heraus', () => {
+    const { onMoveRecipeToPublic, onRemoveFromPrivateList } = zeige({
+      currentUser: { id: 'mitglied', role: 'edit' },
+      recipe: { ...rezept, groupId: 'oeffentlich' },
+      privateLists: [{ ...familie, recipeIds: ['r1'] }],
+    });
+    expect(onRemoveFromPrivateList).toHaveBeenCalledWith('l1', 'r1');
+    expect(onMoveRecipeToPublic).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  test('ein Entwurf bleibt in seiner Liste, mit Hinweis', () => {
+    const { onMoveRecipeToPublic } = zeige({ currentUser: { id: 'autor', role: 'edit' }, recipe: { ...rezept, isPrivate: true } });
+    expect(aktuellerHinweis().text).toMatch(/^Private Rezepte können nicht/);
+    expect(onMoveRecipeToPublic).not.toHaveBeenCalled();
   });
 });

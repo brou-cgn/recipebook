@@ -7,6 +7,7 @@ import './focusRing.css';
 import App from './App';
 import Scrollbalken from './components/Scrollbalken';
 import Gummiband from './components/Gummiband';
+import HinweisAnzeige from './components/HinweisAnzeige';
 import { SpracheProvider } from './contexts/SpracheContext';
 import * as serviceWorkerRegistration from './serviceWorkerRegistration';
 import reportWebVitals from './reportWebVitals';
@@ -21,6 +22,8 @@ root.render(
       <Scrollbalken />
       {/* Über den Anfang und das Ende der Seite hinaus ziehen und zurückfedern lassen, wie in iOS */}
       <Gummiband />
+      {/* Kurze Hinweise statt alert(), siehe src/utils/hinweis.js */}
+      <HinweisAnzeige />
     </SpracheProvider>
   </React.StrictMode>
 );

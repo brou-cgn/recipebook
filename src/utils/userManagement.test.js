@@ -93,6 +93,7 @@ import {
   canDeleteRecipe,
   canDirectlyEditRecipe,
   canAssignIngredientIDs,
+  canMoveRecipeToPublic,
   canCreateNewVersion,
   canEditMenu,
   canDeleteMenu,
@@ -888,6 +889,24 @@ describe("User Management Utilities", () => {
         expect(canDirectlyEditRecipe(null, recipeByEditUser)).toBe(false);
         expect(canDirectlyEditRecipe(editUser, null)).toBe(false);
         expect(canDirectlyEditRecipe(null, null)).toBe(false);
+      });
+    });
+
+    describe("canMoveRecipeToPublic (Tech-Check S40: Autor, Listenbesitzer, Admins)", () => {
+      const fremdeListe = { id: "l1", type: "private", ownerId: "jemand", memberIds: ["jemand", editUser.id] };
+      const eigeneListe = { ...fremdeListe, ownerId: editUser.id };
+
+      test("Autor und Admin aus jeder Liste, der Besitzer der Liste auch fremde Rezepte", () => {
+        expect(canMoveRecipeToPublic(editUser, recipeByEditUser, fremdeListe)).toBe(true);
+        expect(canMoveRecipeToPublic(adminUser, recipeByAnotherUser, fremdeListe)).toBe(true);
+        expect(canMoveRecipeToPublic(editUser, recipeByAnotherUser, eigeneListe)).toBe(true);
+      });
+      test("andere Mitglieder nicht, ohne Bearbeitungsrecht oder Anmeldung niemand", () => {
+        expect(canMoveRecipeToPublic(editUser, recipeByAnotherUser, fremdeListe)).toBe(false);
+        expect(canMoveRecipeToPublic(editUser, recipeByAnotherUser, null)).toBe(false);
+        expect(canMoveRecipeToPublic(editUser, { id: "ohneAutor" }, { id: "ohneBesitzer" })).toBe(false);
+        expect(canMoveRecipeToPublic({ ...editUser, role: "read" }, recipeByEditUser, eigeneListe)).toBe(false);
+        expect(canMoveRecipeToPublic(null, recipeByEditUser, eigeneListe)).toBe(false);
       });
     });
 

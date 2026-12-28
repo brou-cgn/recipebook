@@ -87,6 +87,7 @@ import {
   removeRecipeFromGroup as removeRecipeFromGroupInFirestore,
   removeGroupMember as removeGroupMemberInFirestore
 } from './utils/groupFirestore';
+import { zeigeHinweis } from './utils/hinweis';
 import { resolveSelectedGroup } from './utils/selectedGroup';
 import RecipeVersionDescribe from './components/RecipeVersionDescribe';
 import { applyRecipeVersionChanges } from './utils/aiOcrService';
@@ -2473,6 +2474,7 @@ function App() {
       }
     } catch (error) {
       console.error('Error adding recipe to private list:', error);
+      zeigeHinweis(tMeldungen('fehlerListeBearbeiten'));
     }
   };
 
@@ -2481,9 +2483,12 @@ function App() {
       await removeRecipeFromGroupInFirestore(groupId, recipeId);
     } catch (error) {
       console.error('Error removing recipe from private list:', error);
+      zeigeHinweis(tMeldungen('fehlerListeBearbeiten'));
     }
   };
 
+  // Rückfrage und Berechtigung (canMoveRecipeToPublic) prüft die Rezeptkarte, die Grenze zieht
+  // darfListeWechseln in firestore.rules (Tech-Check S40)
   const handleMoveRecipeToPublic = async (recipeId) => {
     if (!currentUser || !publicGroupId) return;
 
@@ -2495,6 +2500,7 @@ function App() {
       });
     } catch (error) {
       console.error('Error moving recipe to public group:', error);
+      zeigeHinweis(tMeldungen('fehlerListeBearbeiten'));
     }
   };
 

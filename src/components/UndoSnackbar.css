@@ -26,6 +26,25 @@
   z-index: 1260;
 }
 
+/* Hinweis der App (HinweisAnzeige, src/index.js): über Fenstern und Dialogen, nur der Wecker des
+   Kochmodus und der Startbildschirm (9999) liegen höher. Er steht außerhalb von .App und kennt den
+   Versatz der unteren Navigation nicht, deshalb hier: solange sie zu sehen ist, darüber. */
+.undo-snackbar--ueber-allem {
+  z-index: 2450;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 768px) {
+  body:has(.bottom-navigation:not(.bottom-navigation--hidden)) .undo-snackbar--ueber-allem {
+    bottom: calc(24px + 77px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Läuft gerade ein „Rückgängig“, rückt der Hinweis darüber, damit es erreichbar bleibt */
+body:has(.undo-snackbar:not(.undo-snackbar--ueber-allem)) .undo-snackbar--ueber-allem {
+  bottom: calc(24px + 77px + 4rem + env(safe-area-inset-bottom, 0px));
+}
+
 .undo-snackbar-message,
 .undo-snackbar > span {
   min-width: 0;

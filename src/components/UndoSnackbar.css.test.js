@@ -24,6 +24,16 @@ describe('UndoSnackbar CSS', () => {
     expect(read('..', 'contexts', 'CookingSessionContext.js')).toMatch(/<UndoSnackbar[^>]*\n\s*ueberAblauf\n/);
   });
 
+  test('der Hinweis der App (HinweisAnzeige) liegt über den Dialogen, aber unter dem Wecker des Kochmodus', () => {
+    const ebene = (text, klasse) => Number(text.match(new RegExp(`\\.${klasse}\\s*\\{[^}]*?z-index:\\s*(\\d+)`))[1]);
+    const hinweis = ebene(css, 'undo-snackbar--ueber-allem');
+    expect(hinweis).toBeGreaterThan(ebene(read('ConfirmDialog.css'), 'confirm-dialog-overlay'));
+    expect(hinweis).toBeLessThan(ebene(read('CookingAlarmModal.css'), 'alarm-modal-overlay'));
+    // Er steht außerhalb von .App, wo --bottom-nav-offset fehlt: Den Abstand zur Navigation hält eine eigene Regel
+    expect(css).toMatch(/body:has\(\.bottom-navigation:not\(\.bottom-navigation--hidden\)\) \.undo-snackbar--ueber-allem/);
+    expect(read('..', 'index.js')).toMatch(/<\/?App \/>[\s\S]*<HinweisAnzeige \/>/);
+  });
+
   test('die beiden Versätze gibt es unter diesen Namen: App.js und CookingSessionDock.js setzen sie', () => {
     expect(read('..', 'App.js')).toContain("'--bottom-nav-offset'");
     expect(read('CookingSessionDock.js')).toContain("'--cooking-dock-offset'");
