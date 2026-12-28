@@ -503,7 +503,9 @@ Browser, kein Analysedienst, nichts je Person.
 3. zwei Gegenproben stimmen: ein Testmenü für einen späteren Tag anlegen (`menues.fuerSpaeter` +1 am
    Anlegetag) und ein Gericht als gekocht eintragen (`kochtagebuch.neu` +1).
 
-Die Uhr läuft ab dem ersten Nachtlauf am 22.12.2026; frühestens nach der Nacht zum 28.12.2026 sind es sieben.
+**Abgenommen am 28.12.2026.** Der Eigentümer hat in der Ansicht „Tage“ sieben Nächte ohne Lücke bestätigt
+(Spalten 21. bis 27.12.2026, also die Nachtläufe vom 22. bis 28.12.2026); beide Gegenproben standen laut Eigentümer
+auf mindestens 1 (Antwort „Ja“ am 28.12.2026). Punkt 1 belegt der Test aus PR 1.
 Die Tage zeigt der Reiter „Nutzung“ im Küchenbetrieb (live seit Deploy-Lauf 2266, für Admins; für Moderatoren seit Deploy-Lauf 2276).
 
 ### Entschieden (21.12.2026, Eigentümer: „Ja“ zu den sieben Empfehlungen aus Phase 1)
@@ -548,6 +550,7 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
 | Paket 5, PR 1 | `functions/nutzungZaehler.js`, `functions/handlers/nutzung.js` (`nightlyNutzungszaehler`, `zaehleKochsitzung`), `createdAt` für neue Events, Index `events.createdAt`, Regel `nutzungTage`, `security.md`, Tests (`functions/nutzungZaehler.test.js`, `functions/index.nutzung.test.js`, `rules-tests/nutzungTage.test.js`) | PR #3901 gemergt 21.12.2026 (Merge dcbb730), Deploy-Lauf 2264; erster Nachtlauf 22.12.2026, 4:45 |
 | Paket 5, PR 2 | Reiter „Nutzung“ im Küchenbetrieb, nur für Admins (`src/components/NutzungTabelle.js`, Rechnung in `src/utils/nutzungTage.js`): Kennzahlen als Zeilen, 8 Wochen oder 14 Tage als Spalten, Zeile „Nachtlauf“ zeigt Lücken; Firestore-Regel: Rezepte ohne `authorName` (Anlegen und Ändern, auch Admins); Tests in `rules-tests/schreibrechte.test.js`; Screenshots `appaufrufe-nutzung` und `appaufrufe-nutzung-tage` (`scripts/screenshots/capture.js`, mit ausgedachten Tageswerten und einer fehlenden Nacht) | PR #3903 gemergt 21.12.2026 (Merge e8d38da), Deploy-Lauf 2266 (Branch `claude/laughing-goldberg-ewo2gb`, Commit 0d53d71) |
 | Paket 5, PR 3 | Moderatoren sehen die Nutzung (Regel `nutzungTage`, Reiter in `AppCallsPage.js`, Tests in `rules-tests/nutzungTage.test.js` und `AppCallsPage.test.js`); Zeile „Importfehler“ ohne „(Teilbild)“, Infotext nennt den 21.12.2026 | PR #3913 gemergt 21.12.2026 (Merge a8815f0), Deploy-Lauf 2276 |
+| Abnahme | Sieben Nächte ohne Lücke (Nachtläufe 22. bis 28.12.2026), Gegenproben „für einen späteren Tag“ und „Kochtagebuch-Einträge“ je mindestens 1 | abgenommen 28.12.2026 (Eigentümer: „Ja“) |
 | S34 (getrennt) | Bereinigung des BigQuery-Changelogs (Skript mit Probelauf, Eigentümer führt aus) | offen |
 
 ### Offen (Paket 5)
