@@ -19,4 +19,12 @@ describe('Start-Bundle', () => {
   test('RecipeImportQueueContext lädt die Runner dynamisch', () => {
     expect(read('contexts/RecipeImportQueueContext.js')).toMatch(/import\(['"]\.\.\/utils\/importRunners['"]\)/);
   });
+
+  // getAuth() bringt die Anmeldung im Popup mit. Auf iPhone, iPad und Android lädt sie bei jedem Start erst
+  // Skripte von Google, und so lange weiß die App nicht, wer angemeldet ist (Tech-Check P58).
+  test('Anmeldung ohne Popup: der Start wartet nicht auf Skripte von Google', () => {
+    const code = read('firebase.js').replace(/^\s*\/\/.*$/gm, '');
+    expect(code).toMatch(/initializeAuth\(app, \{\s*persistence: \[indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence\]/);
+    expect(code).not.toMatch(/getAuth|popupRedirectResolver/);
+  });
 });

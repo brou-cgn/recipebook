@@ -11,7 +11,13 @@ import {
   persistentMultipleTabManager,
   connectFirestoreEmulator
 } from 'firebase/firestore';
-import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import {
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  connectAuthEmulator
+} from 'firebase/auth';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import { getMessaging, isSupported as isMessagingSupported } from 'firebase/messaging';
@@ -102,8 +108,12 @@ try {
   db = getFirestore(app);
 }
 
-// Initialize Firebase Authentication
-const auth = getAuth(app);
+// Nicht getAuth(): Das lädt auf iPhone, iPad und Android bei jedem Start erst Skripte von Google für die
+// Anmeldung im Popup, die es hier nicht gibt, und meldet erst danach, wer angemeldet ist (Tech-Check P58).
+// Die Speicher stehen in derselben Reihenfolge wie dort, sonst wären alle abgemeldet.
+const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+});
 
 // Initialize Firebase Functions
 const functions = getFunctions(app);
