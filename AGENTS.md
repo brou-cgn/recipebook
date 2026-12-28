@@ -147,7 +147,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Symbol-Knöpfe ohne Text (Icons unter „Bilder & Icons“, Suche und Menü in der Kopfzeile). Symbole
   in einer Listenzeile neben dem `DeleteRowButton` (Umbenennen, Bearbeiten, Verschieben) und das
   Schließen-Kreuz im Kopf eines Dialogs (mit `CloseThinIcon`) nutzen
-  `src/components/RowIconButton.js`, sein neutrales Gegenstück: gleiche Form, grau statt rot. Im
+  `src/components/RowIconButton.js`, sein neutrales Gegenstück: gleiche Form, grau statt rot. Öffnet ein
+  Symbol die Dateiauswahl: `src/components/DateiKnopf.js`, nie ein `<label>` (mit Tab nicht erreichbar). Im
   Event-Bereich ist der Haupt-Knopf grün (Token in `Button.css`), die Wichtel-Teilnehmerseite behält
   ihre Gestaltung. Auf dem Handy (bis 768 px) ist der Haupt-Knopf so breit wie sein Platz; eine Reihe,
   in der das nicht passt (Eingabezeile), stellt ihn lokal zurück. Neben-Knöpfe direkt auf dem grauen

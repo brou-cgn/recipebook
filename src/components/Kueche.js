@@ -3,6 +3,7 @@ import './Kueche.css';
 import RecipeTimeline from './RecipeTimeline';
 import PersonalDataPage from './PersonalDataPage';
 import NetworkPage from './NetworkPage';
+import { MitgliedFoto } from './Profilfoto';
 import WeinbegleitungSeite from './WeinbegleitungSeite';
 import { alleStile, alleQuellen } from '../utils/weinbegleitung/wissensbasis';
 import { weinIconsAus } from '../utils/weinbegleitung/anzeige';
@@ -394,10 +395,6 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
   // Gäste heißen in der geltenden Sprache „Gast“ (gespeichert bleibt vorname 'Gast')
   const namensteile = currentUser?.isGuest ? [tA('gast')] : [currentUser?.vorname, currentUser?.nachname];
   const chefkochName = currentUser ? namensteile.filter(Boolean).join(' ') : null;
-  const initialen = namensteile
-    .map((teil) => (teil || '').trim().charAt(0))
-    .join('')
-    .toUpperCase();
   const signatur = (currentUser?.signatureSatz || '').trim();
   const zeigtVerwaltung = Boolean(currentUser?.appCalls || currentUser?.eventplanung);
 
@@ -439,7 +436,12 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
           </div>
           <div className="kueche-raster">
             <div className="kueche-tile kueche-tile--chefkoch kueche-profil">
-              {initialen && <span className="kueche-profil__avatar" aria-hidden="true">{initialen}</span>}
+              <MitgliedFoto
+                // Gäste haben kein Profil und dürfen Profilfotos nicht lesen
+                userId={currentUser?.isGuest ? undefined : currentUser?.id}
+                name={namensteile}
+                className="kueche-profil__avatar"
+              />
               <div className="kueche-profil__text">
                 <h3 className="kueche-tile__titel kueche-profil__rolle">
                   <button

@@ -1,7 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  deleteCookDatesOfUser, deleteVorratOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser, isPublicRecipe,
+  deleteCookDatesOfUser, deleteVorratOfUser, deleteProfilfotoOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser,
+  isPublicRecipe,
 } = require('./accountCleanup');
 
 const makeDb = (seed) => {
@@ -65,6 +66,15 @@ test('löscht nur Vorrat und Einkaufslisten des Mitglieds, ungültige UID lösch
   assert.equal(db.store.size, 4);
   await deleteVorratOfUser(db, 'anna');
   assert.deepEqual([...db.store.keys()], ['vorrat/ben', 'users/ben/einkaufslisten/menue_1']);
+});
+
+test('löscht nur das Profilfoto des Mitglieds, ungültige UID löscht nichts', async () => {
+  const db = makeDb({'profilfotos/anna': {bild: 'data:'}, 'profilfotos/ben': {bild: 'data:'}});
+  await deleteProfilfotoOfUser(db, 'a/b');
+  await deleteProfilfotoOfUser(db, '');
+  assert.equal(db.store.size, 2);
+  await deleteProfilfotoOfUser(db, 'anna');
+  assert.deepEqual([...db.store.keys()], ['profilfotos/ben']);
 });
 
 test('löscht nur die Importfotos des Mitglieds, ungültige UID löscht nichts', async () => {

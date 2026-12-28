@@ -21,6 +21,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { parse } = require('@babel/parser');
 
 const SRC = __dirname;
 const EXEMPT_FILES = ['tokens.css', 'darkMode.css', 'Button.css'];
@@ -69,6 +70,39 @@ function jsFiles(dir) {
   });
 }
 
+/** Alle Knoten eines Syntaxbaums, mit den Elementen darüber. */
+function besuche(knoten, tuWas, darueber = []) {
+  if (!knoten || typeof knoten.type !== 'string') return;
+  tuWas(knoten, darueber);
+  const weiter = knoten.type === 'JSXElement' ? [...darueber, knoten] : darueber;
+  Object.values(knoten).flat().forEach((kind) => besuche(kind, tuWas, weiter));
+}
+
+const elementName = (element) => element.openingElement.name.name;
+/** Quelltext eines Attributs, '' wenn es fehlt. */
+function attribut(element, name, source) {
+  const fund = element.openingElement.attributes.find((a) => a.type === 'JSXAttribute' && a.name.name === name);
+  return fund ? source.slice(fund.value.start, fund.value.end) : '';
+}
+
+/** <label>, die ein verstecktes Datei-Feld umschließen oder über htmlFor bedienen. */
+function labelsAlsDateiKnopf(source) {
+  if (!source.includes('type="file"')) return [];
+  const labels = [];
+  const felder = [];
+  besuche(parse(source, { sourceType: 'module', plugins: ['jsx'] }).program, (knoten, darueber) => {
+    if (knoten.type !== 'JSXElement') return;
+    if (elementName(knoten) === 'label') labels.push(attribut(knoten, 'htmlFor', source));
+    if (elementName(knoten) === 'input' && attribut(knoten, 'type', source) === '"file"' && /display: 'none'/.test(attribut(knoten, 'style', source))) {
+      felder.push({ id: attribut(knoten, 'id', source).replace(/"/g, ''), imLabel: darueber.some((element) => elementName(element) === 'label') });
+    }
+  });
+  return felder.flatMap(({ id, imLabel }) => {
+    if (imLabel) return ['<label> um ein Datei-Feld'];
+    return id && labels.some((ziel) => ziel.includes(id)) ? [`<label htmlFor="${id}">`] : [];
+  });
+}
+
 /** Regeln (auch in @media) als {selector, body}, ohne Kommentare. */
 function cssRules(css) {
   const rules = [];
@@ -109,6 +143,17 @@ describe('Button-System (Tech-Check A8)', () => {
       .map(() => path.relative(SRC, file).split(path.sep).join('/')));
     expect(verstoesse).toEqual([]);
     expect('<button onClick={zu}>\n  ×\n</button>').toMatch(new RegExp(TEXT_CROSS.source));
+  });
+
+  // Ein <label> um oder für ein verstecktes Datei-Feld sieht aus wie ein Knopf, ist aber nicht mit Tab erreichbar (Tech-Check M26)
+  it('nimmt für ein verstecktes Datei-Feld einen echten Knopf, kein <label>', () => {
+    const verstoesse = jsFiles(SRC).flatMap((file) => labelsAlsDateiKnopf(fs.readFileSync(file, 'utf8'))
+      .map((fund) => `${path.relative(SRC, file).split(path.sep).join('/')}: ${fund}; components/DateiKnopf.js oder Button.js nutzen`));
+    expect(verstoesse).toEqual([]);
+    const versteckt = 'type="file" style={{ display: \'none\' }}';
+    expect(labelsAlsDateiKnopf(`<label className="x">+<input ${versteckt} /></label>`)).toEqual(['<label> um ein Datei-Feld']);
+    expect(labelsAlsDateiKnopf(`<p><label htmlFor="bild">+</label><input id="bild" ${versteckt} /></p>`)).toEqual(['<label htmlFor="bild">']);
+    expect(labelsAlsDateiKnopf(`<p><label htmlFor="name">Name</label><input id="name" type="text" /><input ${versteckt} /></p>`)).toEqual([]);
   });
 
   it('erkennt eigene Knöpfe und lässt Bausteine außerhalb des Systems aus', () => {

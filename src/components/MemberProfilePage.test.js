@@ -12,6 +12,14 @@ jest.mock('../utils/followFirestore', () => ({
   stopFollowing: jest.fn(),
 }));
 
+// Fotos je Mitglied; ohne Mock fragte jeder Kreis das echte Firestore
+jest.mock('../utils/profilfotoFirestore', () => ({
+  beobachteProfilfoto: (userId, onChange) => {
+    onChange(userId === 'anna' ? 'data:image/jpeg;base64,anna' : null);
+    return () => {};
+  },
+}));
+
 const recipes = [
   { id: 'r1', title: 'Linsensuppe', authorId: 'anna' },
   { id: 'r2', title: 'Brot', authorId: 'ben' },
@@ -44,6 +52,11 @@ test('zeigt nur die Rezepte der Person', () => {
   expect(screen.queryByText('Brot')).not.toBeInTheDocument();
   fireEvent.click(screen.getByText('Linsensuppe'));
   expect(onSelectRecipe).toHaveBeenCalledWith(recipes[0]);
+});
+
+test('Kopf mit dem Profilfoto der Person', () => {
+  const { container } = renderProfile();
+  expect(container.querySelector('.member-profile-foto img')).toHaveAttribute('src', 'data:image/jpeg;base64,anna');
 });
 
 test('ohne Beziehung: Folgen stellt die Anfrage', () => {

@@ -17,7 +17,7 @@ const {
   acceptInvitations, addRegisteredMember, assertCanInvite, migrateLegacyInvitedEmails, recordInvitation,
 } = require('../groupInvitations');
 const {
-  deleteCookDatesOfUser, deleteVorratOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser,
+  deleteCookDatesOfUser, deleteVorratOfUser, deleteProfilfotoOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser,
 } = require('../accountCleanup');
 const {consolidateCallLogs, formatConsolidationSummary} = require('../callLogConsolidation');
 
@@ -441,7 +441,7 @@ function toPublicProfile(data) {
 /**
  * Firestore Trigger: Mirror the public part of users/{uid} into
  * publicProfiles/{uid} on every create, update and delete. On delete it also
- * removes the account's follow data, cook dates, pantry, import photos and
+ * removes the account's profile photo, follow data, cook dates, pantry, import photos and
  * non-public recipes.
  */
 exports.syncPublicProfile = onDocumentWritten(
@@ -452,6 +452,7 @@ exports.syncPublicProfile = onDocumentWritten(
       const after = event.data?.after;
       if (!after || !after.exists) {
         await ref.delete();
+        await deleteProfilfotoOfUser(getFirestore(), event.params.userId);
         // Konto gelöscht: Follow-Daten mit entfernen (followCleanup.js). Hier statt in
         // einem eigenen Trigger, damit es keine zweite Invocation je Nutzer-Write gibt.
         await cleanupFollowData({FieldPath}, getFirestore(), event.params.userId);

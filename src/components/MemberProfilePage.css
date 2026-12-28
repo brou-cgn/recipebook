@@ -20,6 +20,12 @@
   color: var(--color-text-strong);
 }
 
+.member-profile-header .member-profile-foto {
+  width: 56px;
+  height: 56px;
+  font-size: 1.25rem;
+}
+
 .member-profile-back {
   border: none;
   background: transparent;
