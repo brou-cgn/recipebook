@@ -37,7 +37,6 @@
   }
 }
 
-
 /* =========================================================
    2. Header Layout
    ========================================================= */
@@ -87,7 +86,6 @@
   gap: 0.5rem;
 }
 
-
 /* =========================================================
    3. Header Controls / Buttons
    ========================================================= */
@@ -97,7 +95,7 @@
   align-items: center;
   justify-content: center;
 
-  background: white;
+  background: var(--color-surface);
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
   border-radius: 25px;
@@ -149,8 +147,8 @@
   height: 44px;
   padding: 0;
 
-  background: white;
-  color: white;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
   border: 1px solid var(--color-border);
   border-radius: 50%;
 
@@ -161,7 +159,7 @@
 }
 
 .add-icon-button:active {
-  background: white;
+  background: var(--color-surface);
   outline: none;
 }
 
@@ -177,7 +175,6 @@
 .add-icon-button:focus-visible {
   outline: none;
 }
-
 
 /* =========================================================
    4. Empty State
@@ -199,7 +196,6 @@
   color: var(--color-text-faint);
 }
 
-
 /* =========================================================
    5. Grid Layout
    ========================================================= */
@@ -211,7 +207,6 @@
   max-width: 100%;
 }
 
-
 /* =========================================================
    6. Recipe Card
    ========================================================= */
@@ -222,7 +217,7 @@
   min-width: 0;
   overflow: visible;
 
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-card);
 
@@ -233,7 +228,7 @@
 
 .recipe-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 16px var(--color-shadow);
 }
 
 /* Kein will-change: transform hier. Die Regel greift pro Rezeptkarte, und
@@ -249,8 +244,7 @@
   height: 200px;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-
-  background: #f0f0f0;
+  background: var(--color-image-bg);
   border-radius: var(--radius-l) var(--radius-l) 0 0;
 }
 
@@ -277,7 +271,6 @@
   text-overflow: ellipsis;
 }
 
-
 /* =========================================================
    7. Card Badges
    ========================================================= */
@@ -296,7 +289,7 @@
   height: 36px;
 
   background: var(--color-accent);
-  color: white;
+  color: var(--color-on-accent);
   border-radius: 6px;
   font-size: 1.4rem;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
@@ -314,8 +307,8 @@
   left: 0.75rem;
   z-index: 1;
 
-  background: #2E7D32;
-  color: white;
+  background: var(--color-ok-strong);
+  color: var(--color-on-ok-strong);
   padding: 0.2rem 0.5rem;
   border-radius: 6px;
 
@@ -326,7 +319,6 @@
 
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
-
 
 /* =========================================================
    8. Tags / Kulinarik
@@ -343,9 +335,9 @@
 .kulinarik-tag {
   display: inline-block;
   flex-shrink: 0;
-  background: #F5F2EF;
-  color: #3E2B1C;
-  border: 1px solid #E5DED8;
+  background: var(--color-surface-warm);
+  color: var(--color-brand);
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-l);
   padding: 0.15rem 0.6rem;
   font-size: 0.78rem;
@@ -356,7 +348,6 @@
 .kulinarik-tag-more {
   background: var(--color-surface-raised);
 }
-
 
 /* =========================================================
    9. Card Footer
@@ -406,7 +397,6 @@
   }
 }
 
-
 /* =========================================================
    11. Swipe-to-Reveal
    ========================================================= */
@@ -416,11 +406,8 @@
   overflow: visible;
   min-width: 0;
   /* Same radius as .recipe-card, which sits directly on top of this wrapper
-     at an identical size: without it, the wrapper's square corners (its own
-     background, painted independently of the card's) show through behind
-     the card's rounded ones — most visible in dark mode, where the two get
-     distinct background colors (see darkMode.css). overflow stays visible
-     so the swipe-reveal "add to list" button isn't clipped. */
+     at an identical size. overflow stays visible so the swipe-reveal
+     "add to list" button isn't clipped. */
   border-radius: var(--radius-l);
 }
 
@@ -509,7 +496,6 @@
   outline: none;
 }
 
-
 /* =========================================================
    12. Responsive – Tablet / Mobile
    ========================================================= */
@@ -549,7 +535,7 @@
     align-items: center;
     justify-content: center;
 
-    color: white;
+    color: var(--color-text-muted);
     opacity: 0.85;
 
     -webkit-tap-highlight-color: transparent;
@@ -692,7 +678,6 @@
     grid-template-columns: 1fr;
   }
 }
-
 
 /* =========================================================
    13. Responsive – Small Mobile

@@ -32,7 +32,7 @@ function slotInhalte(t, tAllgemein) {
       author: 'Benjamin',
       tags: [t('beispielVegetarisch'), t('beispielDauer')],
       imgAlt: beispiel,
-      hints: [{ icon: '→', bg: '#FDF3E3', title: t('parken'), sub: t('swipeRechts') }],
+      hints: [{ icon: '→', bg: 'var(--color-accent-tint)', title: t('parken'), sub: t('swipeRechts') }],
     },
     {
       type: 'note',
@@ -40,7 +40,7 @@ function slotInhalte(t, tAllgemein) {
       title: t('falscherMoment'),
       body: t('parkenText', { dauer: <strong key="dauer">{t('dreissigTage')}</strong> }),
       imgAlt: beispiel,
-      hints: [{ icon: '←', bg: '#F0F0EE', title: t('archivieren'), sub: t('swipeLinks') }],
+      hints: [{ icon: '←', bg: 'var(--color-surface-raised)', title: t('archivieren'), sub: t('swipeLinks') }],
     },
     {
       type: 'note',
@@ -48,7 +48,7 @@ function slotInhalte(t, tAllgemein) {
       title: t('warmHalten'),
       body: t('archivText'),
       imgAlt: beispiel,
-      hints: [{ icon: '↑', bg: '#EDF2EE', title: t('kochen'), sub: t('swipeOben') }],
+      hints: [{ icon: '↑', bg: 'var(--color-ok-tint)', title: t('kochen'), sub: t('swipeOben') }],
     },
     {
       type: 'final',
@@ -57,9 +57,9 @@ function slotInhalte(t, tAllgemein) {
       body: t('matchText', { dauer: <strong key="dauer">{t('siebenTage')}</strong> }),
       imgAlt: beispiel,
       hints: [
-        { icon: '↑', bg: '#EDF2EE', title: tAllgemein('weiter'), sub: t('swipeOben') },
-        { icon: '→', bg: '#FDF3E3', title: t('nochmalAnsehen'), sub: t('swipeRechts') },
-        { icon: '←', bg: '#F0F0EE', title: t('direktInsKochatelier'), sub: t('swipeLinks') },
+        { icon: '↑', bg: 'var(--color-ok-tint)', title: tAllgemein('weiter'), sub: t('swipeOben') },
+        { icon: '→', bg: 'var(--color-accent-tint)', title: t('nochmalAnsehen'), sub: t('swipeRechts') },
+        { icon: '←', bg: 'var(--color-surface-raised)', title: t('direktInsKochatelier'), sub: t('swipeLinks') },
       ],
     },
   ];

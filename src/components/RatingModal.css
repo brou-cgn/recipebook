@@ -3,6 +3,7 @@
   position: fixed;
   inset: 0;
   /* Hintergrund wie beim Einkaufslisten-Dialog: weichgezeichnet statt abgedunkelt */
+  background: var(--color-dialog-scrim);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   z-index: var(--z-dialog);
@@ -13,7 +14,7 @@
 }
 
 .rating-modal {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-dialog);
   width: 100%;
@@ -28,7 +29,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  border-bottom: 2px solid #f0f0f0;
+  border-bottom: 2px solid var(--color-border-subtle);
   flex-shrink: 0;
 }
 
@@ -95,7 +96,7 @@
 
 .rating-comment-input:focus {
   outline: none;
-  border-color: #e05c7a;
+  border-color: var(--color-focus-ring);
 }
 
 .rating-modal-footer {
@@ -103,7 +104,7 @@
   gap: 0.75rem;
   justify-content: flex-end;
   padding: 1rem 1.5rem;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 /* Guest name input */
@@ -121,12 +122,12 @@
 
 .rating-name-input:focus {
   outline: none;
-  border-color: #e05c7a;
+  border-color: var(--color-focus-ring);
 }
 
 /* Reviews list */
 .rating-reviews-list {
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--color-border-subtle);
   padding-top: 0.75rem;
   display: flex;
   flex-direction: column;
@@ -141,7 +142,7 @@
 }
 
 .rating-review-item {
-  background: #fafafa;
+  background: var(--color-surface);
   border-radius: var(--radius-m);
   padding: 0.6rem 0.75rem;
   display: flex;
@@ -178,7 +179,7 @@
 }
 
 .rating-review-heart.filled {
-  color: #e05c7a;
+  color: var(--color-accent);
 }
 
 .rating-review-heart.empty {

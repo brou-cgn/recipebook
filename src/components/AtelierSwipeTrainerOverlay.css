@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-fullscreen);
-  background: #EFEFED;
+  background: var(--color-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -40,21 +40,21 @@
 }
 
 .atelier-swipe-trainer-label--r {
-  background: #FDF3E3;
-  color: #D4820A;
-  border: 1.5px solid #D4820A;
+  background: var(--color-accent-tint);
+  color: var(--color-accent-text);
+  border: 1.5px solid var(--color-accent);
 }
 
 .atelier-swipe-trainer-label--l {
-  background: #f0f0ee;
-  color: #888;
-  border: 1.5px solid #ccc;
+  background: var(--color-surface-warm);
+  color: var(--color-text-soft);
+  border: 1.5px solid var(--color-border-strong);
 }
 
 .atelier-swipe-trainer-label--u {
-  background: #EDF2EE;
-  color: #5A8A6A;
-  border: 1.5px solid #5A8A6A;
+  background: var(--color-ok-tint);
+  color: var(--color-ok-text);
+  border: 1.5px solid var(--color-ok-text);
 }
 
 .atelier-swipe-trainer-ghost,
@@ -63,9 +63,9 @@
   width: 340px;
   max-width: calc(100vw - 40px);
   height: 520px;
-  background: #fff;
+  background: var(--color-surface);
   border-radius: var(--radius-2xl);
-  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 10px 36px var(--color-shadow);
   left: 50%;
   top: 0;
   overflow: hidden;
@@ -91,7 +91,7 @@
 .atelier-swipe-trainer-photo {
   width: 100%;
   height: 180px;
-  background: #F5F0E8;
+  background: var(--color-surface-warm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -116,13 +116,13 @@
 .atelier-swipe-trainer-name {
   font-size: 17px;
   font-weight: 700;
-  color: #1A1A18;
+  color: var(--color-text-strong);
   margin-bottom: 3px;
 }
 
 .atelier-swipe-trainer-author {
   font-size: var(--font-size-xs);
-  color: #6B6B65;
+  color: var(--color-text-muted);
   margin-bottom: 10px;
 }
 
@@ -134,8 +134,8 @@
 
 .atelier-swipe-trainer-tag {
   font-size: 11px;
-  color: #6B6B65;
-  border: 1px solid #ddd;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
   border-radius: 100px;
   padding: 3px 10px;
 }
@@ -153,26 +153,26 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #D4820A;
+  color: var(--color-accent-text);
   margin-bottom: 5px;
 }
 
 .atelier-swipe-trainer-note-title {
   font-size: var(--font-size-l);
   font-weight: 700;
-  color: #1A1A18;
+  color: var(--color-text-strong);
   margin-bottom: 8px;
 }
 
 .atelier-swipe-trainer-note-body {
   font-size: var(--font-size-xs);
   font-weight: 300;
-  color: #6B6B65;
+  color: var(--color-text-muted);
   line-height: 1.6;
 }
 
 .atelier-swipe-trainer-note-body strong {
-  color: #1A1A18;
+  color: var(--color-text-strong);
   font-weight: 600;
 }
 
@@ -189,26 +189,26 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #D4820A;
+  color: var(--color-accent-text);
   margin-bottom: 4px;
 }
 
 .atelier-swipe-trainer-final-title {
   font-size: var(--font-size-m);
   font-weight: 700;
-  color: #1A1A18;
+  color: var(--color-text-strong);
   margin-bottom: 6px;
 }
 
 .atelier-swipe-trainer-final-body {
   font-size: 11px;
   font-weight: 300;
-  color: #6B6B65;
+  color: var(--color-text-muted);
   line-height: 1.55;
 }
 
 .atelier-swipe-trainer-final-body strong {
-  color: #1A1A18;
+  color: var(--color-text-strong);
   font-weight: 600;
 }
 
@@ -219,7 +219,7 @@
 
 .atelier-swipe-trainer-hints-divider {
   height: 1px;
-  background: #f0f0ee;
+  background: var(--color-surface-raised);
   margin-bottom: 10px;
 }
 
@@ -249,12 +249,12 @@
 .atelier-swipe-trainer-hint-title {
   font-size: var(--font-size-xs);
   font-weight: 700;
-  color: #1A1A18;
+  color: var(--color-text-strong);
 }
 
 .atelier-swipe-trainer-hint-sub {
   font-size: 10px;
-  color: #6B6B65;
+  color: var(--color-text-muted);
   font-weight: 300;
 }
 
@@ -279,111 +279,12 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #C8C7C2;
+  background: var(--color-border-strong);
   transition: all 0.3s;
 }
 
 .atelier-swipe-trainer-dot--active {
   width: 22px;
   border-radius: 3px;
-  background: #D4820A;
-}
-
-/* ── Darkmode ────────────────────────────────────────────────────────────── */
-
-[data-theme="dark"] .atelier-swipe-trainer-overlay {
-  background: #1A1A18;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-ghost,
-[data-theme="dark"] .atelier-swipe-trainer-card {
-  background: #2A2A28;
-  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.45);
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-photo {
-  background: #2F2A22;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-name {
-  color: #F0EAE0;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-author {
-  color: #B0A898;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-tag {
-  color: #B0A898;
-  border-color: #4A4A45;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-note-tag {
-  color: #E89422;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-note-title {
-  color: #F0EAE0;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-note-body {
-  color: #B0A898;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-note-body strong {
-  color: #F0EAE0;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-final-tag {
-  color: #E89422;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-final-title {
-  color: #F0EAE0;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-final-body {
-  color: #B0A898;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-final-body strong {
-  color: #F0EAE0;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-hints-divider {
-  background: #3A3A35;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-hint-title {
-  color: #F0EAE0;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-hint-sub {
-  color: #B0A898;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-label--r {
-  background: #3A2E1A;
-  color: #E89422;
-  border-color: #D4820A;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-label--l {
-  background: #2A2A28;
-  color: #B0A898;
-  border-color: #4A4A45;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-label--u {
-  background: #1F2A22;
-  color: #7FB08F;
-  border-color: #5A8A6A;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-dot {
-  background: #4A4A45;
-}
-
-[data-theme="dark"] .atelier-swipe-trainer-dot--active {
-  background: #D4820A;
+  background: var(--color-accent);
 }

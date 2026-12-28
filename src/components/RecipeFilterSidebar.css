@@ -9,7 +9,7 @@
   padding: 1.5rem 1.25rem;
   box-sizing: border-box;
   background: var(--color-surface-card);
-  border: 1px solid #E6E2DD;
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-xl);
   align-self: flex-start;
   position: sticky;
@@ -46,9 +46,9 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 10px;
-  border: 1.5px solid #211F1C;
-  background: white;
-  color: #211F1C;
+  border: 1.5px solid var(--color-toggle-border);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
   cursor: pointer;
   padding: 0;
   transition: border-color 0.15s ease;
@@ -74,8 +74,8 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.7rem 1rem;
-  background: #FAF9F8;
-  border: 1px solid #E0DCD6;
+  background: var(--color-surface-input);
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-pill);
 }
 
@@ -92,7 +92,7 @@
   outline: none;
   background: transparent;
   font-size: 0.95rem;
-  color: #3E2B1C;
+  color: var(--color-brand);
 }
 
 .recipe-filter-sidebar-search-input::placeholder {
@@ -111,7 +111,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #A29A90;
+  color: var(--color-text-faint);
 }
 
 .recipe-filter-sidebar-row {
@@ -153,9 +153,9 @@
   gap: 5px;
   padding: 9px 16px;
   border-radius: var(--radius-pill);
-  border: 1px solid #E6E2DD;
-  background: #F4F2F0;
-  color: #2C2925;
+  border: 1px solid var(--color-divider);
+  background: var(--color-surface-warm);
+  color: var(--color-text);
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
@@ -175,7 +175,7 @@
 
 .recipe-filter-sidebar-pill.active {
   background: var(--color-accent);
-  color: white;
+  color: var(--color-on-accent);
   font-weight: 700;
   border-color: var(--color-accent);
 }
@@ -186,7 +186,7 @@
 }
 
 .recipe-filter-sidebar-pill--more {
-  color: #A29A90;
+  color: var(--color-text-faint);
   background: transparent;
   border-style: dashed;
 }

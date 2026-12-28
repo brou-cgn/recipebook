@@ -3,7 +3,7 @@
 .tutorial-video-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.75);
+  background: var(--color-dialog-dim-strong);
   z-index: var(--z-dialog);
   display: flex;
   align-items: center;
@@ -12,7 +12,7 @@
 }
 
 .tutorial-video-modal {
-  background: #FFFBF6;
+  background: var(--color-surface-warm);
   border-radius: var(--radius-l);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   width: 100%;
@@ -28,7 +28,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.9rem 1.1rem;
-  border-bottom: 2px solid #f0f0f0;
+  border-bottom: 2px solid var(--color-border-subtle);
   flex-shrink: 0;
 }
 
@@ -46,7 +46,7 @@
   position: relative;
   width: 100%;
   padding-bottom: 56.25%; /* 16:9 */
-  background: #000;
+  background: var(--color-video);
 }
 
 .tutorial-video-modal-player iframe {
@@ -64,7 +64,7 @@
   height: 100%;
   padding: 0;
   border: 0;
-  background: #000;
+  background: var(--color-video);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -86,22 +86,10 @@
   height: 56px;
   border-radius: 50%;
   /* Gleiche Transparenz wie die FAB-Buttons (weiss auf opacity 0.85). */
-  background: white;
+  background: var(--color-on-photo);
   opacity: 0.85;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1;
-}
-
-[data-theme="dark"] .tutorial-video-modal {
-  background: #2a2620;
-}
-
-[data-theme="dark"] .tutorial-video-modal-header {
-  border-bottom-color: rgba(255, 255, 255, 0.08);
-}
-
-[data-theme="dark"] .tutorial-video-modal-title {
-  color: #e8e8e8;
 }

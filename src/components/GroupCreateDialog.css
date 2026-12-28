@@ -1,7 +1,7 @@
 .group-dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--color-dialog-dim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -10,9 +10,9 @@
 }
 
 .group-dialog {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 8px 32px var(--color-shadow);
   width: 100%;
   max-width: 480px;
   max-height: 90vh;
@@ -53,7 +53,7 @@
 
 .group-dialog-field input[type='text'] {
   padding: 0.65rem 0.85rem;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   font-size: var(--font-size-xl);
   transition: border-color 0.2s;
@@ -72,12 +72,12 @@
 
 .group-dialog-field input[type='text']:focus {
   outline: none;
-  border-color: #402C1C;
+  border-color: var(--color-focus-ring);
 }
 
 .group-dialog-field textarea:focus {
   outline: none;
-  border-color: #402C1C;
+  border-color: var(--color-brand);
 }
 
 .group-dialog-field select {
@@ -85,7 +85,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   font-size: var(--font-size-xl);
-  background: white;
+  background: var(--color-surface);
   cursor: pointer;
   transition: border-color 0.2s;
   appearance: auto;
@@ -93,7 +93,7 @@
 
 .group-dialog-field select:focus {
   outline: none;
-  border-color: #402C1C;
+  border-color: var(--color-brand);
 }
 
 .group-dialog .group-member-list {
@@ -125,12 +125,12 @@
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: #402C1C;
+  accent-color: var(--color-selected);
 }
 
 .group-member-name {
   font-size: 0.95rem;
-  color: #333;
+  color: var(--color-text);
 }
 
 .group-dialog-hint {
@@ -163,7 +163,7 @@
 }
 
 .group-target-list-option input[type='radio'] {
-  accent-color: #402C1C;
+  accent-color: var(--color-selected);
   width: 16px;
   height: 16px;
   cursor: pointer;

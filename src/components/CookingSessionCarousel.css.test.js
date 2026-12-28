@@ -221,7 +221,7 @@ describe('CookingSessionCarousel CSS', () => {
       expect(darkTokens).toContain('--color-cooking-stage-ground: #0a0a0a;');
     });
 
-    test('der Grund ist abgesenkt und schlägt die Dunkel-Regel der Hochformat-Fläche (darkMode.css, 0-4-0)', () => {
+    test('der Grund ist abgesenkt und schlägt die Hochformat-Fläche', () => {
       const ground = getRuleBody(recipeDetailCss,
         '.recipe-detail-content.cooking-mode-active.cooking-mode-split:not(.cooking-mode-landscape):not(.cooking-mode-has-rail)');
       expect(ground).toContain('background: var(--color-cooking-stage-ground);');

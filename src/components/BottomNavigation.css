@@ -98,8 +98,8 @@
   height: 16px;
   padding: 0 4px;
   border-radius: var(--radius-pill);
-  background: #C0392B;
-  color: #ffffff;
+  background: var(--color-bad);
+  color: var(--color-on-bad);
   font-size: 10px;
   font-weight: 600;
   line-height: 1;

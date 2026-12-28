@@ -66,8 +66,8 @@
 }
 
 .weinbegleitung-umschalter-knopf[aria-pressed="true"] {
-  background: var(--color-brand);
-  color: var(--color-surface);
+  background: var(--color-selected);
+  color: var(--color-on-selected);
   font-weight: 600;
 }
 
@@ -325,12 +325,6 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-}
-
-/* Dunkelmodus: --color-brand ist dort hellgrau – der aktive Umschalter soll Orange sein. */
-[data-theme="dark"] .weinbegleitung-umschalter-knopf[aria-pressed="true"] {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
 }
 
 /* Konkrete Weine im Menü: Getränkekachel im Querformat wie die Karte der Getränkeübersicht

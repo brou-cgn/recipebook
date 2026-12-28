@@ -83,8 +83,8 @@
 }
 
 .app-calls-table th {
-  background: #f8f9fa;
-  color: #555;
+  background: var(--color-surface-input);
+  color: var(--color-text-body);
   font-weight: 600;
   text-transform: uppercase;
   font-size: var(--font-size-xs);
@@ -92,7 +92,7 @@
 }
 
 .app-calls-table tbody tr:hover {
-  background: #f8f9fa;
+  background: var(--color-surface-input);
 }
 
 /* Aktionen in Tabellenzeilen („Link erstellen“, „IDs zuordnen“ …) bleiben einzeilig; umbrechen soll auf
@@ -104,7 +104,7 @@
 .app-calls-empty {
   text-align: center;
   padding: 60px 20px;
-  color: #999;
+  color: var(--color-text-soft);
 }
 
 .app-calls-calc-duration {
@@ -130,11 +130,11 @@
 
 .app-calls-feedback {
   font-size: var(--font-size-m);
-  color: #2e7d32;
+  color: var(--color-ok-text);
 }
 
 .app-calls-feedback.is-error {
-  color: #d32f2f;
+  color: var(--color-bad-text);
 }
 
 .app-calls-filter-label {
@@ -151,7 +151,7 @@
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: #d32f2f;
+  accent-color: var(--color-selected);
 }
 
 .app-calls-stats {
@@ -197,8 +197,8 @@
   border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   font-weight: 700;
-  color: #fff;
-  background: #d32f2f;
+  color: var(--color-on-bad);
+  background: var(--color-bad);
   vertical-align: middle;
 }
 
@@ -239,10 +239,6 @@
 @media (max-width: 768px) {
   .app-calls-container {
     padding: 12px;
-  }
-
-  .app-calls-header h2 {
-    font-size: 22px;
   }
 
   .app-calls-content {
@@ -293,13 +289,13 @@
   border: 1px solid var(--color-border-strong);
   border-radius: 6px;
   font-size: var(--font-size-m);
-  background: white;
+  background: var(--color-surface);
   cursor: pointer;
 }
 
 .cuisine-proposal-group-select:focus {
   outline: none;
-  border-color: #d32f2f;
+  border-color: var(--color-focus-ring);
 }
 
 .cuisine-proposal-edit-input {
@@ -416,7 +412,7 @@
 }
 
 .cuisine-proposal-no-group {
-  color: #bbb;
+  color: var(--color-text-faint);
 }
 
 .cuisine-proposal-source-badge {
@@ -447,8 +443,8 @@
 }
 
 .kochatelier-settings-group {
-  background: #f8f9fa;
-  border: 1px solid #e9ecef;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 10px;
   padding: 14px;
 }
@@ -456,7 +452,7 @@
 .kochatelier-settings-group h3 {
   margin: 0 0 12px;
   font-size: var(--font-size-xl);
-  color: #7A2E2E;
+  color: var(--color-kachel-betrieb);
 }
 
 .kochatelier-settings-field {
@@ -472,14 +468,14 @@
 
 .kochatelier-settings-field label {
   font-size: 0.9rem;
-  color: #555;
+  color: var(--color-text-muted);
   font-weight: 500;
 }
 
 .kochatelier-settings-field input,
 .kochatelier-settings-field textarea {
   width: 100%;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-m);
   font-size: var(--font-size-xl);
   line-height: 1.4;
@@ -496,7 +492,7 @@
 .kochatelier-settings-field input:focus,
 .kochatelier-settings-field textarea:focus {
   outline: none;
-  border-color: #d32f2f;
+  border-color: var(--color-focus-ring);
 }
 
 .kochatelier-settings-actions {
@@ -509,7 +505,7 @@
 
 .kochatelier-settings-feedback {
   font-size: 0.9rem;
-  color: #555;
+  color: var(--color-text-muted);
 }
 
 .standard-terms-group-section h4 {
@@ -520,7 +516,7 @@
 }
 
 .standard-terms-group-section + .standard-terms-group-section {
-  border-top: 2px solid #f0f0f0;
+  border-top: 2px solid var(--color-border-subtle);
   padding-top: 2rem;
   margin-top: 2rem;
 }

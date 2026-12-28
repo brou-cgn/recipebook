@@ -88,26 +88,18 @@ erzwungen — wo das gilt, steht die Datei dabei.
   `DEFAULT_BUTTON_ICONS` bekommen ein Symbol aus `src/utils/defaultButtonIcons.js` (`DEFAULT_ICON_NAMES`,
   dort entsteht auch die Dunkelvariante), keinen Text. Der Knopf trägt seinen Namen über `aria-label`
   oder den `alt`-Text des Bildes. Erzwungen durch `src/utils/defaultButtonIcons.test.js`.
-- **Farben nur über Tokens** (Tech-Check A5). Komponenten-CSS nutzt `var(--color-…)` aus `src/tokens.css`,
-  keine Hex-Farben; Light und Dark sind dort je Token definiert, ein Eintrag in `darkMode.css`
-  ist dann nicht nötig. Neue Dark-Mode-Regeln in `darkMode.css` nicht ergänzen. Fehlt ein Token,
-  in `tokens.css` mit beiden Werten anlegen. Orange als Schrift ist `--color-accent-text`; `--color-accent` ist auf Hell
-  zu blass dafür und bleibt Flächen, Rändern und Symbolen (Tech-Check A13). Erzwungen durch `src/colorTokenPolicy.test.js`
-  (Baseline je Datei, darf nur sinken: wer Farben migriert, senkt den Wert; für `darkMode.css`
-  zählt die Zahl der Dark-Selektoren). Wer dort einen Wert senkt, setzt A5 teilweise um, auch wenn
-  der PR nur eine Farbe auf Wunsch ändert: im Tech-Check-Dashboard bei A5 alte und neue Werte
-  nachtragen und den PR unter den Umsetzungen eintragen (siehe `CLAUDE.md`); in der PR-Vorlage den
-  Tech-Check-Punkt dann nicht als „nicht betroffen“ abhaken.
+- **Farben nur über Tokens** (Tech-Check A5, A7). Farben stehen nur in `src/tokens.css`, jede mit einem hellen und einem
+  dunklen Wert. Komponenten nennen in CSS und Code nur `var(--color-…)`; durchscheinendes Schwarz oder Weiß ist allein in
+  Schatten und Masken erlaubt. Passt kein Token, eines mit beiden Werten anlegen, nach Aufgabe benannt, nicht nach Farbe.
+  Eigene Dunkel-Regeln (`[data-theme="dark"]`) schreibt keine Komponente: `src/darkMode.css` enthält nur die Grundfarben
+  für Text und Formularfelder. Hell oder dunkel entscheidet der Schalter der App, nie `prefers-color-scheme` im CSS.
+  Orange als Schrift ist `--color-accent-text`; `--color-accent` ist auf Hell zu blass dafür und bleibt Flächen, Rändern
+  und Symbolen (Tech-Check A13). Erzwungen durch `src/colorTokenPolicy.test.js`, ohne Bestandsliste.
 - **Maße nur über Tokens** (Tech-Check A10). Schriftgröße, Radius, Schatten und Ebene kommen aus `src/tokens.css`:
   `--font-size-…`, `--radius-…`, `--shadow-…` (nach Rolle: Karte, Dialog, schwebender Knopf) und `--z-…`. Passt keine
   Stufe genau, die nächste nehmen, nicht eine neue anlegen. Frei bleiben `em`, `%`, `clamp()`, Ringe aus `box-shadow`
   und kleine Ebenen innerhalb einer Komponente (`z-index` unter 90). Erzwungen durch `src/massTokenPolicy.test.js`
   (Baseline je Datei, darf nur sinken). Wer eine Datei ohnehin umbaut, rückt ihre eigenen Werte dabei auf die nächste Stufe.
-- **Dunkelmodus ohne Sammelregeln** (Tech-Check A7): Text erbt die Farbe von `body`, alles andere kommt aus Tokens. Keine
-  Dunkel-Regel färbt `p`, `span`, `label`, `li` oder Überschriften allein über den Elementnamen, sie würde jedes Token auf
-  einer einzelnen Klasse überstimmen. Wer eine Dunkel-Regel entfernt, stellt die feste helle Farbe dahinter auf ein Token um.
-  Erzwungen durch `src/darkTextPolicy.test.js` (Baseline je Datei für Farben, die in beiden Modi gleich bleiben sollen,
-  darf nur sinken).
 - **Druckvorschau und Ausdruck sind Papier** (Tech-Check P21): weiß mit dunkler Schrift, auch im
   Dunkelmodus, denn gedruckt wird im selben Dokument. Farben auf dem Blatt (`.ppf-sheet`, in `FlowPage.css` und
   `PrintPage.css` unter `src/components/print/`) stehen deshalb fest da, nicht als Token. Erzwungen durch

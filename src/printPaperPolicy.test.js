@@ -2,8 +2,7 @@
  * Tech-Check P21: Druckvorschau und Ausdruck sind Papier, weiß mit dunkler Schrift, auch im Dunkelmodus, denn printRunner
  * druckt im selben Dokument. Farben auf dem Blatt stehen deshalb fest in FlowPage.css und PrintPage.css: Ein Token, das im
  * Dunkelmodus umschlägt, stünde dort hell auf Weiß. Erlaubt sind nur Tokens mit demselben Wert in beiden Modi. Was keine
- * eigene Farbe hat, erbt sie vom Blatt (.ppf-sheet), seit darkMode.css Text nicht mehr pauschal färbt (Tech-Check A7,
- * src/darkTextPolicy.test.js).
+ * eigene Farbe hat, erbt sie vom Blatt (.ppf-sheet). Dunkel-Regeln für das Blatt verhindert src/colorTokenPolicy.test.js.
  */
 const fs = require('fs');
 const path = require('path');
@@ -53,10 +52,6 @@ describe('Papier der Druckvorschau und des Ausdrucks (Tech-Check P21)', () => {
 
   it.each(PAPER_CSS)('nimmt auf dem Blatt kein Token, das im Dunkelmodus umschlägt (%s)', (file) => {
     expect(flippingColors(read(file), flips)).toEqual([]);
-  });
-
-  it('hat keine Dunkel-Regeln', () => {
-    expect(cssRules(read('darkMode.css')).flatMap(({ selectors }) => selectors).filter((s) => PAPER_CLASS.test(s))).toEqual([]);
   });
 
   it('erkennt Tokens, die umschlagen, auch über andere Tokens hinweg', () => {

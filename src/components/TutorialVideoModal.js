@@ -89,7 +89,7 @@ function TutorialVideoModal({ videoId, title, onClose }) {
             )}
             <span className="tutorial-video-modal-facade-play">
               <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
-                <path d="M9 7L17 12L9 17V7Z" fill="#DF7A00" />
+                <path d="M9 7L17 12L9 17V7Z" fill="var(--color-accent)" />
               </svg>
             </span>
           </button>

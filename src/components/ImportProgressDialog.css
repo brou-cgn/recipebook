@@ -1,7 +1,7 @@
 
 
 .import-progress-dialog {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   width: 100%;
   max-width: 380px;
@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 12px 32px rgba(20, 16, 12, 0.16);
+  box-shadow: 0 12px 32px var(--color-shadow);
 }
 
 .import-progress-dialog-header {
@@ -17,7 +17,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 14px 16px;
-  border-bottom: 1px solid #ececea;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .import-progress-dialog-title {
@@ -36,7 +36,7 @@
 
 .import-progress-dialog-count {
   font-size: 0.78rem;
-  color: #6b5744;
+  color: var(--color-text-muted);
   flex-shrink: 0;
 }
 
@@ -46,7 +46,7 @@
 }
 
 .import-progress-empty {
-  color: #6b5744;
+  color: var(--color-text-muted);
   text-align: center;
   margin: 20px 0;
   font-size: 0.9rem;
@@ -70,17 +70,17 @@
 
 .import-progress-item.status-error {
   align-items: flex-start;
-  background: rgba(163, 58, 38, 0.045);
+  background: var(--color-bad-tint);
 }
 
 .import-progress-item.delete-row-hover-target:hover,
 .import-progress-item.delete-row-hover-target:focus-within {
-  background: rgba(120, 84, 52, 0.07);
+  background: var(--color-surface-input);
 }
 
 .import-progress-item.status-error.delete-row-hover-target:hover,
 .import-progress-item.status-error.delete-row-hover-target:focus-within {
-  background: rgba(163, 58, 38, 0.09);
+  background: var(--color-bad-tint);
 }
 
 .import-row-icon {
@@ -92,7 +92,7 @@
 }
 
 .import-row-icon-track {
-  stroke: rgba(26, 26, 26, 0.14);
+  stroke: color-mix(in srgb, var(--color-text-strong) 16%, transparent);
 }
 
 .import-row-icon-fill {
@@ -110,7 +110,7 @@
 .import-progress-item-label {
   font-size: 0.86rem;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--color-text-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -127,7 +127,7 @@
 
 .import-progress-item-status {
   font-size: 0.74rem;
-  color: #6b5744;
+  color: var(--color-text-muted);
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -145,55 +145,9 @@
 
 .import-progress-hint {
   margin: 12px 0 4px;
-  color: #6b5744;
+  color: var(--color-text-muted);
   font-size: 0.74rem;
   text-align: center;
-}
-
-[data-theme="dark"] .import-progress-dialog {
-  background: #1e1e1e;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-}
-
-[data-theme="dark"] .import-progress-dialog-header {
-  border-color: #3d3d3d;
-}
-
-[data-theme="dark"] .import-progress-dialog-header h2 {
-  color: #e8e8e8;
-}
-
-[data-theme="dark"] .import-progress-dialog-count,
-[data-theme="dark"] .import-progress-empty,
-[data-theme="dark"] .import-progress-item-status,
-[data-theme="dark"] .import-progress-hint {
-  color: #b8ac9d;
-}
-
-[data-theme="dark"] .import-progress-item.delete-row-hover-target:hover,
-[data-theme="dark"] .import-progress-item.delete-row-hover-target:focus-within {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-[data-theme="dark"] .import-progress-item.status-error {
-  background: rgba(163, 58, 38, 0.12);
-}
-
-[data-theme="dark"] .import-progress-item.status-error.delete-row-hover-target:hover,
-[data-theme="dark"] .import-progress-item.status-error.delete-row-hover-target:focus-within {
-  background: rgba(163, 58, 38, 0.18);
-}
-
-[data-theme="dark"] .import-row-icon-track {
-  stroke: rgba(232, 232, 232, 0.2);
-}
-
-[data-theme="dark"] .import-row-icon-fill {
-  stroke: #e8e8e8;
-}
-
-[data-theme="dark"] .import-progress-item-label {
-  color: #e8e8e8;
 }
 
 /* Narrow / touch viewports have no hover to reveal row actions, so keep the

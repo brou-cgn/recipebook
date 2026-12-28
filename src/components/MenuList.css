@@ -49,12 +49,6 @@
   font-size: var(--font-size-4xl);
 }
 
-.menu-list-actions {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-}
-
 .empty-state {
   text-align: center;
   padding: 3rem 1rem;
@@ -106,8 +100,8 @@
     max-width: 56px;
     border-radius: 50%;
     padding: 0;
-    background: white;
-    color: #666;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
     border: 1px solid var(--color-border);
     opacity: 0.85;
     box-shadow: var(--shadow-fab);
@@ -143,7 +137,7 @@
   .menu-favorites-filter-button.active {
     background: var(--color-accent);
     border-color: var(--color-accent);
-    color: white;
+    color: var(--color-on-accent);
   }
 
   .menu-favorites-filter-button .button-icon-image {
@@ -164,8 +158,8 @@
     max-width: 56px;
     border-radius: 50%;
     padding: 0;
-    background: white;
-    color: white;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
     border: 1px solid var(--color-border);
     opacity: 0.85;
     box-shadow: var(--shadow-fab);
@@ -202,7 +196,7 @@
 }
 
 .menu-card {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-card);
   cursor: pointer;
@@ -243,7 +237,7 @@
 
 .menu-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 16px var(--color-shadow);
 }
 
 .menu-card-badges {
@@ -258,7 +252,7 @@
 
 .menu-favorite-badge {
   background: var(--color-accent);
-  color: white;
+  color: var(--color-on-accent);
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 6px;
@@ -266,7 +260,7 @@
   align-items: center;
   justify-content: center;
   font-size: 1.4rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 4px var(--color-shadow-soft);
   z-index: 1;
 }
 
@@ -277,8 +271,8 @@
 }
 
 .private-badge {
-  background: rgba(64, 44, 28, 0.9);
-  color: white;
+  background: var(--color-photo-badge);
+  color: var(--color-on-photo);
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 6px;
@@ -312,7 +306,7 @@
 
 .menu-description {
   margin: 0 0 1rem 0;
-  color: #666;
+  color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   line-height: 1.4;
 }
@@ -328,14 +322,6 @@
 
 .menu-meta-author {
   margin-left: auto;
-}
-
-.menu-footer {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--color-border-subtle);
-  display: flex;
-  justify-content: flex-start;
 }
 
 @media (max-width: 768px) {

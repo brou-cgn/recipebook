@@ -35,7 +35,7 @@
 .events-empty-state {
   text-align: center;
   padding: 3rem 1rem;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 .events-empty-state p {
@@ -56,7 +56,7 @@
 
 .drink-category-group-header {
   margin: 4px 0 -2px;
-  color: #2F5D50;
+  color: var(--color-events-text);
   font-size: var(--font-size-m);
   font-weight: 600;
   text-transform: uppercase;
@@ -65,18 +65,18 @@
 
 .events-card {
   display: block;
-  background: white;
-  border: 1px solid #ececec;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 10px;
   padding: 16px 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px var(--color-shadow-soft);
   cursor: pointer;
   transition: transform 0.15s, box-shadow 0.15s;
 }
 
 .events-card:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 10px var(--color-shadow-soft);
 }
 
 .events-guest-card {
@@ -93,7 +93,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 16px 20px;
-  background: white;
+  background: var(--color-surface-card);
   position: relative;
   z-index: 1;
   border-radius: 10px;
@@ -140,7 +140,7 @@
 
 .events-card-main h3 {
   margin: 0 0 4px;
-  color: #2F5D50;
+  color: var(--color-events-text);
   font-size: var(--font-size-2xl);
 }
 
@@ -155,7 +155,7 @@
 
 .events-card-meta {
   margin: 0;
-  color: #777;
+  color: var(--color-text-soft);
   font-size: var(--font-size-m);
 }
 
@@ -181,9 +181,9 @@
   font-size: var(--font-size-xs);
   font-weight: 600;
   white-space: nowrap;
-  background: #f7f8f7;
-  border: 1px solid #dbdfdd;
-  color: #3f4a45;
+  background: var(--color-surface-input);
+  border: 1px solid var(--color-divider);
+  color: var(--color-text-body);
 }
 
 .events-status-progress {
@@ -195,18 +195,18 @@
   width: 8px;
   height: 3px;
   border-radius: 2px;
-  background: #cfd5d2;
+  background: var(--color-border-strong);
 }
 
 .events-status-progress-seg.is-done {
-  background: #2F5D50;
+  background: var(--color-events-text);
 }
 
 /* Abgeschlossen ("Verbrauch erfasst"): gefuellte Pille ohne Segmente. */
 .events-status-complete {
-  background: #2F5D50;
-  border-color: #2F5D50;
-  color: #f2f6f4;
+  background: var(--color-events-text);
+  border-color: var(--color-events-text);
+  color: var(--color-on-events);
 }
 
 .events-add-fab-button {
@@ -241,8 +241,8 @@
   max-width: 44px;
   border-radius: 50%;
   padding: 0;
-  background: white;
-  color: #666;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
   border: 1px solid var(--color-border);
   font-size: 1.1rem;
   cursor: pointer;
@@ -261,7 +261,7 @@
 }
 
 .events-cancel-fab-button:active {
-  background: white;
+  background: var(--color-surface);
   outline: none;
 }
 
@@ -338,7 +338,7 @@
   border-radius: 50%;
   padding: 0;
   background: var(--color-surface);
-  color: white;
+  color: var(--color-text-muted);
   border: 1px solid var(--color-border);
   font-size: 1.1rem;
   cursor: pointer;
@@ -400,8 +400,7 @@
 
 /* Wichteln-FAB (mobile Events-Übersicht, unten links neben Getränke und Gäste).
    Form, Größe, Schatten und Position teilt er sich mit den beiden FABs oben;
-   Farben über Tokens statt darkMode.css: --color-surface/--color-border treffen
-   exakt die Werte der beiden (#fff/#ddd hell, #2a2a2a/#555 dunkel). Das Icon
+   Farben über dieselben Tokens. Das Icon
    ist einrichtbar (Button-Icon eventsWichtelFab); die Textfarbe greift nur,
    wenn dort ein Text/Emoji statt eines Bildes hinterlegt ist. */
 .events-wichtel-fab-button,
@@ -432,11 +431,11 @@
 }
 
 .events-form {
-  background: white;
-  border: 1px solid #ececec;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 10px;
   padding: 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px var(--color-shadow-soft);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -532,7 +531,7 @@
 .events-einheit-group + .events-einheit-group {
   margin-top: 8px;
   padding-top: 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 /* Rebsorten im Getränkeformular: eine Eingabe je Zeile, ohne Trennlinie wie zwischen den Einheiten */
@@ -585,7 +584,7 @@
 .events-consumption-group + .events-consumption-group {
   margin-top: 8px;
   padding-top: 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .events-consumption-card-header {
@@ -616,7 +615,7 @@
 }
 
 .events-warning-text.events-consumption-underdeckung-warning {
-  color: #c0392b;
+  color: var(--color-bad-text);
 }
 
 .events-lock-state-icon {
@@ -638,7 +637,7 @@
   gap: 8px;
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid #d8d8d3;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-l);
   background: var(--color-surface);
   color: var(--color-text);
@@ -653,17 +652,17 @@
 
 .events-consumption-toggle-btn.is-expanded {
   border-color: var(--color-events);
-  box-shadow: 0 0 0 2px rgba(47, 93, 80, 0.12);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-events) 16%, transparent);
 }
 
 .events-consumption-toggle-btn.is-locked {
-  background: #f7f7f5;
-  border-color: #ececec;
-  color: #999;
+  background: var(--color-surface-input);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-faint);
 }
 
 .events-consumption-toggle-btn.is-locked:hover {
-  border-color: #ececec;
+  border-color: var(--color-border-subtle);
 }
 
 .events-consumption-toggle-btn svg {
@@ -705,7 +704,7 @@
   margin-top: 4px;
   padding: 12px;
   border-radius: 10px;
-  background: #fafaf8;
+  background: var(--color-surface-card);
 }
 
 .events-form-field-label-row {
@@ -717,7 +716,7 @@
 
 .events-consumption-unit-subtitle {
   flex-basis: 100%;
-  color: #888;
+  color: var(--color-text-soft);
 }
 
 .events-form-field {
@@ -725,7 +724,7 @@
   flex-direction: column;
   gap: 6px;
   font-size: var(--font-size-m);
-  color: #444;
+  color: var(--color-text-body);
 }
 
 .events-form-field > span:first-child {
@@ -737,7 +736,7 @@
 .events-form-field select {
   height: 44px;
   padding: 8px 16px;
-  border: 1px solid #e2e2e2;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   font-size: var(--font-size-xl);
   font-family: inherit;
@@ -761,7 +760,7 @@
 .events-guest-search-input:focus {
   outline: none;
   border-color: var(--color-events);
-  box-shadow: 0 0 0 3px rgba(47, 93, 80, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-events) 12%, transparent);
 }
 
 .events-form-field input:disabled {
@@ -804,9 +803,9 @@
 }
 
 .events-name-input-wrapper input.recipe-link-input {
-  background-color: #f0f7ff;
-  border-color: #90c2f7;
-  color: #1a5fa8;
+  background-color: var(--color-info-tint);
+  border-color: color-mix(in srgb, var(--color-info-text) 30%, transparent);
+  color: var(--color-info-text);
   cursor: default;
 }
 
@@ -816,11 +815,11 @@
   gap: 8px;
   font-size: var(--font-size-m);
   font-weight: 400;
-  color: #444;
+  color: var(--color-text-body);
 }
 
 .events-form-field input[type="range"] {
-  accent-color: #2F5D50;
+  accent-color: var(--color-events);
 }
 
 .events-category-checkbox input[type="checkbox"],
@@ -883,8 +882,8 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  background: #e8f0ee;
-  color: #2F5D50;
+  background: var(--color-events-tint);
+  color: var(--color-events-text);
   border-radius: var(--radius-xl);
   padding: 2px 2px 2px 12px;
   font-size: var(--font-size-m);
@@ -905,18 +904,18 @@
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  border: 1px solid #e2e2e2;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   font-size: var(--font-size-m);
 }
 
 .drink-recipe-ingredient-name {
   flex: 1;
-  color: #333;
+  color: var(--color-text);
 }
 
 .drink-recipe-ingredient-amount {
-  color: #777;
+  color: var(--color-text-soft);
   white-space: nowrap;
 }
 
@@ -937,7 +936,7 @@
 .drink-recipe-ingredient-toggle-slider {
   position: absolute;
   inset: 0;
-  background-color: #ccc;
+  background-color: var(--color-switch-off);
   border-radius: 22px;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -956,7 +955,7 @@
 }
 
 .drink-recipe-ingredient-toggle input:checked + .drink-recipe-ingredient-toggle-slider {
-  background-color: #2F5D50;
+  background-color: var(--color-events);
 }
 
 .drink-recipe-ingredient-toggle input:checked + .drink-recipe-ingredient-toggle-slider::before {
@@ -964,7 +963,7 @@
 }
 
 .drink-recipe-ingredient-toggle input:focus-visible + .drink-recipe-ingredient-toggle-slider {
-  box-shadow: 0 0 0 3px rgba(47, 93, 80, 0.3);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-events) 30%, transparent);
 }
 
 /* Fremdes Rezept: nur der Autor legt fest, was in die Kalkulation zählt (Tech-Check S37) */
@@ -990,7 +989,7 @@
   align-items: center;
   gap: 10px;
   font-size: var(--font-size-m);
-  color: #333;
+  color: var(--color-text);
   cursor: pointer;
 }
 
@@ -1011,7 +1010,7 @@
 .drink-own-filter-toggle-slider {
   position: absolute;
   inset: 0;
-  background-color: #ccc;
+  background-color: var(--color-switch-off);
   border-radius: 22px;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1030,7 +1029,7 @@
 }
 
 .drink-own-filter-toggle input:checked + .drink-own-filter-toggle-slider {
-  background-color: #2F5D50;
+  background-color: var(--color-events);
 }
 
 .drink-own-filter-toggle input:checked + .drink-own-filter-toggle-slider::before {
@@ -1038,16 +1037,16 @@
 }
 
 .drink-own-filter-toggle input:focus-visible + .drink-own-filter-toggle-slider {
-  box-shadow: 0 0 0 3px rgba(47, 93, 80, 0.3);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-events) 30%, transparent);
 }
 
 /* Brown ("App-Braun") variant, used for the Drinks-section toggle in the menu editor. */
 .drink-own-filter-toggle--brown input:checked + .drink-own-filter-toggle-slider {
-  background-color: #402C1C;
+  background-color: var(--color-accent);
 }
 
 .drink-own-filter-toggle--brown input:focus-visible + .drink-own-filter-toggle-slider {
-  box-shadow: 0 0 0 3px rgba(150, 98, 47, 0.3);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 30%, transparent);
 }
 
 .events-drink-selector {
@@ -1086,7 +1085,7 @@
    statt der sonst üblichen Rezept-Farben (portion-selector-* wird auch von
    RecipeDetail/MenuDetail/GroupDetail genutzt, daher hier gescopet). */
 .events-portion-selector-overlay .portion-selector-btn.longpress-active {
-  background: #cfe3da;
+  background: color-mix(in srgb, var(--color-events) 24%, transparent);
 }
 
 .events-error-text {
@@ -1096,7 +1095,7 @@
 }
 
 .events-info-text {
-  color: #666;
+  color: var(--color-text-muted);
   font-size: var(--font-size-m);
 }
 
@@ -1107,22 +1106,22 @@
   margin-top: 8px;
   padding: 4px 12px;
   border-radius: var(--radius-pill);
-  background: #eef3f1;
-  color: #4a6b60;
+  background: var(--color-events-tint);
+  color: var(--color-events-text);
   font-size: var(--font-size-s);
   font-weight: 600;
 }
 
 .events-result-card {
-  background: white;
-  border: 1px solid #ececec;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 10px;
   padding: 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px var(--color-shadow-soft);
 }
 
 .events-result-card h3 {
-  color: #2F5D50;
+  color: var(--color-events-text);
   font-size: var(--font-size-2xl);
   margin: 20px 0 10px;
 }
@@ -1136,14 +1135,14 @@
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
-  color: #555;
+  color: var(--color-text-muted);
   font-size: var(--font-size-m);
   margin-bottom: 16px;
 }
 
 .events-warnings {
-  background: #fff8e1;
-  border: 1px solid #ffe082;
+  background: var(--color-warning-tint);
+  border: 1px solid color-mix(in srgb, var(--color-warning-text) 30%, transparent);
   border-radius: var(--radius-m);
   padding: 12px 16px;
   margin-bottom: 16px;
@@ -1151,7 +1150,7 @@
 
 .events-warning-text {
   margin: 4px 0;
-  color: #8a6d1a;
+  color: var(--color-warning-text);
   font-size: var(--font-size-m);
 }
 
@@ -1180,8 +1179,8 @@
 .events-summary-badge {
   display: inline-flex;
   align-items: center;
-  background: #f2f4f3;
-  color: #6b6b6b;
+  background: var(--color-surface-input);
+  color: var(--color-text-muted);
   border-radius: var(--radius-pill);
   padding: 4px 12px;
   font-size: var(--font-size-s);
@@ -1194,10 +1193,10 @@
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  background: white;
-  border: 1px solid #e2e2e2;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 10px var(--color-shadow-soft);
   list-style: none;
   margin: 0;
   padding: 4px 0;
@@ -1210,18 +1209,18 @@
   padding: 10px 14px;
   cursor: pointer;
   font-size: var(--font-size-l);
-  color: #333;
+  color: var(--color-text);
 }
 
 .events-guest-typeahead-option:hover {
-  background: #f0f7f4;
-  color: #2F5D50;
+  background: var(--color-hover-overlay);
+  color: var(--color-events-text);
 }
 
 .events-guest-typeahead-empty {
   padding: 10px 14px;
   font-size: var(--font-size-m);
-  color: #888;
+  color: var(--color-text-soft);
 }
 
 .events-manage-links {
@@ -1247,8 +1246,8 @@
     max-width: 56px;
     border-radius: 50%;
     padding: 0;
-    background: white;
-    color: white;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
     border: 1px solid var(--color-border);
     opacity: 0.85;
     box-shadow: var(--shadow-fab);
@@ -1278,8 +1277,8 @@
     max-width: 56px;
     border-radius: 50%;
     padding: 0;
-    background: white;
-    color: #666;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
     border: 1px solid var(--color-border);
     opacity: 0.85;
     box-shadow: var(--shadow-fab);
@@ -1351,8 +1350,8 @@
     max-width: 56px;
     border-radius: 50%;
     padding: 0;
-    background: white;
-    color: #666;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
     border: 1px solid var(--color-border);
     opacity: 0.85;
     box-shadow: var(--shadow-fab);
@@ -1443,8 +1442,8 @@
   bottom: 20px;
   right: 20px;
   z-index: var(--z-fab);
-  background: white;
-  color: #666;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
   border: 1px solid var(--color-border);
   padding: 0;
   border-radius: 50%;
@@ -1527,8 +1526,8 @@
      can't be open, so clipping is safe and prevents the sliding content
      from spilling past the row's left edge over the red background. */
   border-radius: 10px;
-  background: white;
-  border: 1px solid #e8e8e8;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
   box-shadow: none;
   /* Establishes this row's own stacking context (scoped to z-index 0, same
      as every other row) so .events-drink-row--dropdown-open below can lift
@@ -1552,8 +1551,8 @@
   position: absolute;
   inset: 0;
   border-radius: 10px;
-  background: #e05245;
-  color: #fff;
+  background: var(--color-swipe-delete);
+  color: var(--color-on-bad);
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -1589,7 +1588,7 @@
   position: relative;
   z-index: 1;
   padding: 16px;
-  background: white;
+  background: var(--color-surface-card);
   border-radius: 10px;
 }
 
@@ -1603,7 +1602,7 @@
 
 .events-drink-row-name {
   font-weight: 600;
-  color: #2F5D50;
+  color: var(--color-events-text);
 }
 
 /* Delete button for desktop, where left-swipe-to-delete isn't available. */
@@ -1634,7 +1633,7 @@
 
 .events-drink-row-empty-label,
 .events-drink-row-single-unit {
-  color: #888;
+  color: var(--color-text-soft);
   font-size: 0.9rem;
   font-weight: 400;
 }
@@ -1655,17 +1654,17 @@
   font-size: 0.78rem;
   font-weight: 400;
   cursor: pointer;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-border-strong);
   background: transparent;
-  color: #666;
+  color: var(--color-text-muted);
   line-height: 1.4;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .events-unit-chip--selected {
-  background: #2F5D50;
-  border-color: #2F5D50;
-  color: #fff;
+  background: var(--color-events);
+  border-color: var(--color-events);
+  color: var(--color-on-events);
 }
 
 .events-unit-chip-check {
@@ -1690,7 +1689,7 @@
   border-radius: var(--radius-pill);
   font-size: 0.78rem;
   font-family: inherit;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 .events-einheiten-typeahead-input::placeholder {
@@ -1709,10 +1708,10 @@
   max-width: 240px;
   max-height: 220px;
   overflow-y: auto;
-  background: white;
-  border: 1px solid #ddd;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-m);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 12px var(--color-shadow-soft);
 }
 
 .events-einheiten-typeahead-dropdown button {
@@ -1728,8 +1727,8 @@
 }
 
 .events-einheiten-typeahead-dropdown button:hover {
-  background: #f0f7f4;
-  color: #2F5D50;
+  background: var(--color-surface-input);
+  color: var(--color-events-text);
 }
 
 .events-drink-row-factor {
@@ -1764,8 +1763,8 @@
 .events-guest-row {
   position: relative;
   border-radius: 10px;
-  background: white;
-  border: 1px solid #e8e8e8;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
   box-shadow: none;
 }
 
@@ -1777,8 +1776,8 @@
   position: absolute;
   inset: 0;
   border-radius: 10px;
-  background: #e05245;
-  color: #fff;
+  background: var(--color-swipe-delete);
+  color: var(--color-on-bad);
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -1814,7 +1813,7 @@
   position: relative;
   z-index: 1;
   padding: 16px;
-  background: white;
+  background: var(--color-surface-card);
   border-radius: 10px;
 }
 
@@ -1828,7 +1827,7 @@
 
 .events-guest-row-name {
   font-weight: 600;
-  color: #2F5D50;
+  color: var(--color-events-text);
 }
 
 /* Delete button for desktop, where left-swipe-to-delete isn't available. */
@@ -1848,7 +1847,7 @@
   align-items: center;
   gap: 6px;
   font-size: 0.9rem;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 /* ── Swipe-Delete für Getränke-Zeilen ───────────────────────────────────── */
@@ -1869,20 +1868,20 @@
 /* Drinks belonging to another user are visually distinguished from the
    current user's own drinks (which keep the default green heading). */
 .drink-list-item-header h3.drink-list-item-title--foreign {
-  color: #383838;
+  color: var(--color-text-body);
 }
 
 .drink-add-units-name {
   margin: 0;
   font-size: var(--font-size-2xl);
   font-weight: 600;
-  color: #2F5D50;
+  color: var(--color-events-text);
 }
 
 .drink-existing-einheiten-list {
   margin: 4px 0 0;
   padding: 0 0 0 20px;
-  color: #555;
+  color: var(--color-text-muted);
   font-size: var(--font-size-m);
 }
 
@@ -1905,8 +1904,8 @@
 .drink-swipe-delete-background {
   position: absolute;
   inset: 0;
-  background: #e05245;
-  color: #fff;
+  background: var(--color-swipe-delete);
+  color: var(--color-on-bad);
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -1934,7 +1933,7 @@
 .drink-swipe-content {
   position: relative;
   z-index: 1;
-  background: white;
+  background: var(--color-surface-card);
   border-radius: 10px;
   transition: transform 0.15s ease;
   /* Bildspalte + Textblock nebeneinander; die Ränder (16px 20px) setzt der Inline-Style. */
@@ -2006,8 +2005,8 @@
 .events-card-swipe-delete-background {
   position: absolute;
   inset: 0;
-  background: #e05245;
-  color: #fff;
+  background: var(--color-swipe-delete);
+  color: var(--color-on-bad);
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -2035,7 +2034,7 @@
 .events-card-swipe-content {
   position: relative;
   z-index: 1;
-  background: white;
+  background: var(--color-surface-card);
   border-radius: 10px;
   transition: transform 0.15s ease;
 }

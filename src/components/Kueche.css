@@ -2,8 +2,7 @@
    https://claude.ai/artifact/5S6yBvMf7j4JvfHLCzwQU2 (Bento): Profilkarte und „Mein Kochbuch“
    breit, darunter ein Raster farbiger Kacheln, die Verwaltung in einem eigenen Abschnitt.
    Farben nur über Tokens (src/tokens.css); jede Kachel setzt --kachel-farbe, Fläche und Balken
-   werden daraus gemischt, damit hell und dunkel ohne eigene Regeln stimmen. Textfarben auf p und
-   span mit mindestens zwei Klassen (Tech-Check A7, src/darkTextPolicy.test.js). */
+   werden daraus gemischt, damit hell und dunkel ohne eigene Regeln stimmen. */
 
 .kueche-container {
   padding: 1.5rem;

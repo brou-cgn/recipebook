@@ -2780,13 +2780,13 @@ function App() {
           <Header />
         {pendingWebimportUrl && (
           <div style={{
-            background: '#E3F2FD',
-            borderLeft: '4px solid #2196F3',
+            background: 'var(--color-info-tint)',
+            borderLeft: '4px solid var(--color-info-text)',
             padding: '0.75rem 1rem',
             margin: '1rem',
             borderRadius: '4px',
             fontSize: '0.95rem',
-            color: '#1565C0'
+            color: 'var(--color-info-text)'
           }}>
             {tAnmeldung('anmeldenZumImport')}
           </div>

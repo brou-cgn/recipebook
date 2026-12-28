@@ -38,7 +38,7 @@
   flex-shrink: 0;
 
   background: var(--color-surface);
-  border: 1px solid #f0f0f0 !important;
+  border: 1px solid var(--color-border) !important;
   border-radius: var(--radius-l) !important;
 
   cursor: pointer;
@@ -135,19 +135,13 @@
 }
 
 .favorite-button.favorite-active {
-  color: white;
+  color: var(--color-on-accent);
   border-color: var(--color-accent);
   background: var(--color-accent);
 }
 
-.favorite-button.favorie-active:active {
-  transform: scale(1.1);
-  box-shadow: var(--shadow-button-active);
-  opacity: 0.2;
-}
-
 .menu-detail-content {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-card);
   overflow: hidden;
@@ -178,7 +172,7 @@
   gap: 0.75rem;
   align-items: center;
   padding: 1rem;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .menu-title-row {
@@ -199,7 +193,7 @@
 
 .menu-description {
   margin: 0 0 1.5rem 0;
-  color: #666;
+  color: var(--color-text-muted);
   font-size: 0.85rem;
   line-height: 1.6;
 }
@@ -223,16 +217,7 @@
 
 .menu-date-label,
 .menu-author-label {
-  color: #555;
-}
-
-.menu-stats {
-  display: flex;
-  gap: 2rem;
-  margin-bottom: 2rem;
-  padding: 1rem;
-  background: var(--color-surface-input);
-  border-radius: var(--radius-m);
+  color: var(--color-text-muted);
 }
 
 .stat-item {
@@ -241,20 +226,10 @@
   gap: 0.5rem;
 }
 
-.stat-icon {
-  font-size: var(--font-size-4xl);
-}
-
-.stat-value {
-  font-weight: 600;
-  color: var(--color-text);
-  font-size: var(--font-size-xl);
-}
-
 .menu-detail-container .menu-section {
   margin-top: 2rem;
   padding-top: 1.5rem;
-  border-top: 2px solid #f0f0f0;
+  border-top: 2px solid var(--color-border-subtle);
 }
 
 .menu-detail-container .menu-section:first-of-type {
@@ -273,7 +248,7 @@
 
 .section-title {
   margin: 0;
-  color: #402C1C;
+  color: var(--color-heading);
   font-size: var(--font-size-4xl);
   font-weight: 700;
 }
@@ -283,21 +258,10 @@
   height: 40px;
 }
 
-.menu-recipes-section {
-  margin-top: 2rem;
-}
-
-.menu-recipes-section h2 {
-  margin: 0 0 1.5rem 0;
-  color: var(--color-text-strong);
-  font-size: var(--font-size-4xl);
-  font-weight: 700;
-}
-
 .no-recipes {
   text-align: center;
   padding: 2rem;
-  color: #999;
+  color: var(--color-text-soft);
   font-style: italic;
 }
 
@@ -419,7 +383,7 @@
   max-width: 44px;
   border-radius: 50%;
   padding: 0;
-  background: white;
+  background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
   font-size: 1.1rem;
@@ -445,7 +409,7 @@
 }
 
 .edit-fab-button:active {
-  background: white;
+  background: var(--color-surface);
   outline: none;
 }
 
@@ -463,7 +427,6 @@
     opacity: 0.85;
   }
 }
-
 
 /* Eigenes Getränkefoto: vollständig und unbeschnitten (contain), die Bildfläche so hoch wie bei jeder
    Rezeptkachel (.recipe-image in RecipeList.css). Ohne grauen Grund: Flaschenfotos auf weißem Grund

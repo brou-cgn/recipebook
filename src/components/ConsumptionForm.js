@@ -315,9 +315,9 @@ function getLockIconState(einkaufGesperrt, verbrauchGesperrt) {
 
 // titel: Schluessel in getraenke.js
 const LOCK_ICON_CONFIG = {
-  open: { titel: 'statusOffen', color: '#999', filled: false, Icon: UnlockIcon },
-  purchaseLocked: { titel: 'statusEinkaufGesperrt', color: '#c9a227', filled: false, Icon: LockIcon },
-  fullyLocked: { titel: 'statusAllesGesperrt', color: '#2F5D50', filled: true, Icon: LockIcon },
+  open: { titel: 'statusOffen', color: 'var(--color-text-faint)', filled: false, Icon: UnlockIcon },
+  purchaseLocked: { titel: 'statusEinkaufGesperrt', color: 'var(--color-warning-text)', filled: false, Icon: LockIcon },
+  fullyLocked: { titel: 'statusAllesGesperrt', color: 'var(--color-events-text)', filled: true, Icon: LockIcon },
 };
 
 // Zeigt den Sperr-Zustand einer Getraenke-Gruppe rein ueber das Lock-Icon an
@@ -687,7 +687,7 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
                   <LockStateIcon state={lockState} />
                   {verbrauchFehlt && (
                     <span className="events-consumption-missing-usage" title={t('verbrauchFehlt')} aria-label={t('verbrauchFehlt')}>
-                      <WarningIcon size={16} color="#c9a227" />
+                      <WarningIcon size={16} color="var(--color-warning-text)" />
                     </span>
                   )}
                 </div>

@@ -2,10 +2,13 @@
    Farb-Tokens (semantisch), Maße am Ende. Light = Standard, Dark = html[data-theme="dark"].
    Neue und geänderte Komponenten-CSS nutzen ausschließlich diese Tokens,
    keine Hex-Farben (erzwungen durch src/colorTokenPolicy.test.js).
-   Ein Token mit beiden Werten ersetzt den Eintrag in darkMode.css.
+   Eigene Dunkel-Regeln brauchen Komponenten nicht; darkMode.css enthält nur Grundfarben für Text und Felder.
    ============================================================= */
 :root {
   --color-bg: #f5f5f5;
+  /* Anmeldung und Startbild vor der App */
+  --color-login-bg: #faf7f2;
+  --color-login-card: #fff;
   --color-surface: #fff;
   --color-surface-card: #fff;
   --color-surface-raised: #f0f0f0;
@@ -18,20 +21,29 @@
   --color-accent: #df7a00;
   --color-events: #2f5d50;
   --color-events-tint: #eef3f1;
+  /* Event-Grün als Schrift: dunkel heller als --color-events (6,9 : 1 statt 4,9 : 1 auf Karten) */
+  --color-events-text: #2f5d50;
   --color-on-events: #fff;
   --color-focus-ring: var(--color-accent);
+  /* Gewähltes: aktive Umschalter, Haken, gewählte Zeilen */
+  --color-selected: #402c1c;
+  --color-on-selected: #fff;
   --color-ok: #4caf50;
   --color-bad: #a33a26;
   /* Schrift auf --color-bad (Löschen-Knopf im Bestätigungsdialog): in beiden Modi weiß */
   --color-on-bad: #fff;
   --color-text-body: #444;
-  --color-text-soft: #7b7b7b;
+  --color-text-soft: #6f6f6f; /* auf Weiß 5,0 : 1, auf #f5f2ef 4,5 : 1 */
   --color-text-faint: #999;
   --color-border-subtle: #eee;
   --color-border-strong: #ccc;
   /* Trennlinien und Kartenränder: hell zwischen subtle und border, dunkel leiser als border */
   --color-divider: #e0e0e0;
+  /* Einklappen-Knopf der Filterleiste: hell kräftig wie die Schrift, dunkel leise */
+  --color-toggle-border: var(--color-text-strong);
   --color-surface-input: #f5f5f5;
+  /* Warme Fläche für Chips, Tabellenköpfe und Abschnitte */
+  --color-surface-warm: #f5f2ef;
   /* Hinter Bildern, solange sie laden oder fehlen */
   --color-image-bg: #f0f0f0;
   --color-accent-tint: #faf3ef;
@@ -39,6 +51,11 @@
      auf Weiß 3,0 : 1 und auf #f5f5f5 2,8 : 1; #a65800 kommt auf 5,2 : 1 bzw. 4,8 : 1. */
   --color-accent-text: #a65800;
   --color-hover-overlay: rgba(0, 0, 0, 0.08);
+  /* Schattenfarben: leicht (Karten, Kopfzeile, Listen), normal (Menüs, Karte beim Überfahren), kräftig (Dialoge,
+     schwebende Knöpfe). Dunkel stärker, sonst gehen Schatten auf dem dunklen Grund unter. */
+  --color-shadow-soft: rgba(0, 0, 0, 0.1);
+  --color-shadow: rgba(0, 0, 0, 0.15);
+  --color-shadow-strong: rgba(0, 0, 0, 0.3);
   --color-bad-text: #a33a26;
   --color-alarm: #e53935;
   --color-alarm-strong: #b71c1c;
@@ -53,6 +70,14 @@
   --color-wichtel-linie: rgba(176, 138, 62, 0.55);
   --color-wichtel-schein: rgba(168, 50, 42, 0.22);
   --color-bad-tint: rgba(163, 58, 38, 0.1);
+  /* Lösch-Knopf je Zeile (DeleteRowButton): in Ruhe leise, sobald die Zeile dran ist kräftiger, Rot erst bei Hover und
+     Fokus; -row tönt die Zeile dazu. --color-swipe-delete liegt beim Wischen hinter der Zeile, Schrift darauf ist --color-on-bad. */
+  --color-delete-rest: rgba(74, 52, 34, 0.38);
+  --color-delete-ready: rgba(74, 52, 34, 0.62);
+  --color-delete-hover: #a33a26;
+  --color-delete-hover-bg: rgba(163, 58, 38, 0.12);
+  --color-delete-row: rgba(120, 84, 52, 0.07);
+  --color-swipe-delete: #e05245;
   --color-undo-inline-bg: #fff5f4;
   --color-undo-inline-border: #f0c5bf;
   --color-undo-inline-text: #8b2d21;
@@ -62,8 +87,7 @@
   --color-undo-floating-action: #ffb4a3;
   --color-undo-floating-action-hover: #ffd4c8;
   --color-undo-floating-focus: rgba(163, 58, 38, 0.5);
-  /* Timer in der Schrittkarte des Kochmodus (Start-Knopf, laufende Zeit). Vorher feste Farben in
-     RecipeDetail.css und darkMode.css; „done“ ist das Häkchen, vorher #4caf50 (auf dem Beige 2,5 : 1).
+  /* Timer in der Schrittkarte des Kochmodus (Start-Knopf, laufende Zeit); „done“ ist das Häkchen.
      Der Fortschrittsbalken unten an der Karte füllt in --color-timer-fill, der Farbe der Portionen-Knöpfe
      (.serving-btn: Hell Braun, Dunkel Orange), abgelaufen in --color-timer-done wie das Häkchen; seine Spur
      (--color-timer-track) bleibt neutral, sonst hebt sich die Füllung dunkel kaum ab. */
@@ -73,17 +97,17 @@
   --color-timer-done: #2e7d32;
   --color-timer-track: #e0d5c8;
   --color-timer-fill: #402c1c;
-  /* Schrittanzeige (Punkte, im Kochmodus Segmente): aktiv wie die Portionen-Knöpfe und der Timer-Balken.
-     Vorher feste Farben in RecipeDetail.css und darkMode.css (dunkel aktiv #c08060). */
+  /* Knöpfe für die Portionen (.serving-btn): Verlauf, hell Braun, dunkel Orange */
+  --color-serving-btn: #402c1c;
+  --color-serving-btn-end: #1a1a1a;
+  /* Schrittanzeige (Punkte, im Kochmodus Segmente): aktiv wie die Portionen-Knöpfe und der Timer-Balken. */
   --color-step-dot: #d1d1d6;
   --color-step-dot-active: #402c1c;
   /* Scrollbalken der Schrittkarte im Kochmodus (eigener statt nativer, Rückmeldung 15.12.2026): auf der weißen
      Karte 3,1 : 1, warmes Grau passend zum Braun. */
   --color-step-scroll-thumb: #9a8f85;
-  /* Fortschritt der Nährwert-Berechnung (NutritionModal.css, „1 von 4 Zutaten überprüft“). Vorher feste Farben in
-     NutritionModal.css und darkMode.css; dunkel lag dort die Spur in der Farbe der Box (#2a2a2a) und die Füllung
-     blieb dunkelbraun, der Balken war kaum zu sehen (Rückmeldung 21.12.2026). Jetzt wie der Timer-Balken: Füllung
-     hell Braun, dunkel Orange (auf der Spur 3,6 : 1), Spur neutral. */
+  /* Fortschritt der Nährwert-Berechnung (NutritionModal.css, „1 von 4 Zutaten überprüft“), wie der Timer-Balken: Füllung
+     hell Braun, dunkel Orange (auf der Spur 3,6 : 1), Spur neutral (Rückmeldung 21.12.2026). */
   --color-progress-surface: #f8f4f0;
   --color-progress-border: #e0d5cb;
   --color-progress-track: #e0d5cb;
@@ -141,6 +165,8 @@
   --color-wein-laden-glas: #1a1a1a;
   --color-wein-laden-wein: #7b0f0f;
   /* Navigation unten auf dem Handy (BottomNavigation): Leiste, Pille und die Ebene dazwischen */
+  /* Kopfzeile oben: hell wie die Seite, dunkel wie eine Karte */
+  --color-header-bg: var(--color-bg);
   --color-nav-bg: #fff;
   --color-nav-pill: rgba(255, 255, 255, 0.85);
   --color-nav-border: #e0e0de;
@@ -179,6 +205,9 @@
   --color-info-text: #1a56db;
   --color-warning-tint: #fff3cd;
   --color-warning-text: #856404;
+  /* Kennzeichen „Privat“ an Listen und die Rolle „Kommentieren“ */
+  --color-violet-tint: #f3e5f5;
+  --color-violet-text: #6a1b9a;
   /* „Chefkoch & mehr“ (Kueche.css, Variante A): Farbe je Kachel für Titel und Balken; Fläche und
      helle Balken mischt Kueche.css daraus. Dunkelwerte heller, damit Titel auf der dunklen Fläche
      lesbar bleiben (vorher z. B. „Küchenbetrieb“ dunkelrot auf Dunkelgrau, siehe Tech-Check A5). */
@@ -189,10 +218,8 @@
   --color-kachel-betrieb: #7a2e2e;
   --color-kachel-events: #2f5d50;
   --color-kachel-schatten: rgba(0, 0, 0, 0.1);
-  /* Zeitleiste „Mein Kochbuch“ (RecipeTimeline.css): Fläche hinter den Vorschaubildern (vorher fest in
-     RecipeTimeline.css und darkMode.css) und Kreis der Art „Rezept“ unter dem Titel; dunkel, weil die
+  /* Zeitleiste „Mein Kochbuch“ (RecipeTimeline.css): Kreis der Art „Rezept“ unter dem Titel; dunkel, weil die
      gepflegten Zeitleisten-Icons weiß sind (früher auf einer fast schwarzen Blase) */
-  --color-timeline-bild: #f0f0f0;
   --color-timeline-rezept: #1a1a1a;
   /* Vorlagen-Editor (Einstellungen › Drucklayout): warme Bedienflächen, vorher feste Farben
      in components/print/ (TemplateFormatEditor.css, PrintFormatsSettings.css; Tech-Check P17). Die
@@ -211,7 +238,35 @@
      abgedunkelter, unscharfer Hintergrund, Menü aus durchscheinendem Material, tiefer Schatten */
   --color-vorschau-scrim: rgba(0, 0, 0, 0.22);
   /* Hinter Dialogen: hell nur weichgezeichnet, dunkel zusätzlich abgedunkelt */
+  /* Volles Grün: Abzeichen „Neu“, Lasche des Kochmodus */
+  --color-ok-strong: #2e7d32;
+  --color-on-ok-strong: #fff;
+  /* Import-Knöpfe im Formular; die gepflegten Symbole darauf sind weiß */
+  --color-import: #2196f3;
+  --color-import-hover: #1976d2;
+  --color-on-import: #fff;
+  /* Schrift und Zeichen auf Fotos und auf dunklen Flächen, die in beiden Modi dunkel sind */
+  --color-on-photo: #fff;
+  --color-on-photo-soft: #efe6dc;
+  --color-on-photo-accent: #f0b865;
+  --color-on-photo-dim: rgba(255, 255, 255, 0.6);
+  --color-photo-scrim: rgba(0, 0, 0, 0.4);
+  --color-photo-scrim-strong: rgba(0, 0, 0, 0.65);
+  --color-photo-caption: rgba(30, 20, 12, 0.72);
+  --color-photo-badge: rgba(64, 44, 28, 0.9);
+  /* Hintergrund von Videos */
+  --color-video: #000;
+  /* Vorschau der Knopf-Symbole: zeigt in beiden Modi beide Hintergründe */
+  --color-icon-hell: #fff;
+  --color-icon-hell-karo: #eceae4;
+  --color-icon-hell-zeichen: #23211e;
+  --color-icon-dunkel: #1d1f23;
+  --color-icon-dunkel-karo: #282b30;
+  --color-icon-dunkel-zeichen: #f2f0ec;
   --color-dialog-scrim: transparent;
+  /* Abdunkeln hinter Dialogen ohne Weichzeichner */
+  --color-dialog-dim: rgba(0, 0, 0, 0.5);
+  --color-dialog-dim-strong: rgba(0, 0, 0, 0.7);
   --color-vorschau-material: rgba(255, 255, 255, 0.82);
   --color-vorschau-material-solide: #fff;
   --color-vorschau-trennlinie: rgba(0, 0, 0, 0.1);
@@ -224,8 +279,6 @@
   --color-vorrat-chip: #fff;
   --color-vorrat-chip-linie: #dccbbd;
   --color-vorrat-akzent: #a65800;
-  --color-vorrat-wahl: #402c1c;
-  --color-vorrat-wahl-text: #fff;
   /* Maße (Tech-Check A10): Komponenten-CSS nimmt diese Stufen statt eigener Zahlen (src/massTokenPolicy.test.js).
      Zwischenwerte im Bestand (0.9rem, 0.85rem, 10px …) rücken beim Anfassen auf die nächste Stufe. */
   --font-size-xs: 0.75rem;    /* 12 px */
@@ -244,11 +297,11 @@
   --radius-3xl: 24px;
   --radius-pill: 999px;
   --radius-button: var(--radius-m);
-  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.1);
-  --shadow-dialog: 0 8px 32px rgba(0, 0, 0, 0.3);
-  --shadow-fab: 0 4px 8px rgba(0, 0, 0, 0.3);
-  --shadow-fab-active: 0 8px 18px rgba(0, 0, 0, 0.3);
-  --shadow-button-active: 0 4px 10px rgba(0, 0, 0, 0.15);
+  --shadow-card: 0 2px 8px var(--color-shadow-soft);
+  --shadow-dialog: 0 8px 32px var(--color-shadow-strong);
+  --shadow-fab: 0 4px 8px var(--color-shadow-strong);
+  --shadow-fab-active: 0 8px 18px var(--color-shadow-strong);
+  --shadow-button-active: 0 4px 10px var(--color-shadow);
   /* Ebenen der ganzen Seite, von unten nach oben. Innerhalb einer Komponente reichen kleine Zahlen (1, 2, 5 …). */
   --z-header: 100;
   --z-dropdown: 1000;    /* Vorschlagslisten, kleine Menüs, gezogene Zeilen */
@@ -270,6 +323,8 @@
 
 [data-theme="dark"] {
   --color-bg: #121212;
+  --color-login-bg: #15130f;
+  --color-login-card: #221d18;
   --color-surface: #2a2a2a;
   --color-surface-card: #1e1e1e;
   --color-surface-raised: #3d3d3d;
@@ -282,8 +337,11 @@
   --color-accent: #df7a00;
   --color-events: #4f9a80;
   --color-events-tint: rgba(79, 154, 128, 0.16);
+  --color-events-text: #7fb8a3;
   --color-on-events: #121212;
   --color-focus-ring: var(--color-accent);
+  --color-selected: var(--color-accent);
+  --color-on-selected: var(--color-on-accent);
   --color-ok: #4caf50;
   --color-bad: #a33a26;
   --color-on-bad: #fff;
@@ -293,11 +351,16 @@
   --color-border-subtle: #3d3d3d;
   --color-border-strong: #555;
   --color-divider: #3d3d3d;
+  --color-toggle-border: var(--color-border-strong);
   --color-surface-input: #2a2a2a;
+  --color-surface-warm: #2a2623;
   --color-image-bg: #2a2a2a;
   --color-accent-tint: #3a2a1c;
   --color-accent-text: #df7a00;
   --color-hover-overlay: rgba(255, 255, 255, 0.1);
+  --color-shadow-soft: rgba(0, 0, 0, 0.45);
+  --color-shadow: rgba(0, 0, 0, 0.5);
+  --color-shadow-strong: rgba(0, 0, 0, 0.6);
   --color-bad-text: #e8806c;
   --color-alarm: #e53935;
   --color-alarm-strong: #b71c1c;
@@ -311,6 +374,12 @@
   --color-wichtel-linie: rgba(217, 179, 106, 0.5);
   --color-wichtel-schein: rgba(224, 122, 106, 0.25);
   --color-bad-tint: rgba(232, 128, 108, 0.14);
+  --color-delete-rest: rgba(255, 255, 255, 0.38);
+  --color-delete-ready: rgba(255, 255, 255, 0.62);
+  --color-delete-hover: #ff8a72;
+  --color-delete-hover-bg: rgba(255, 114, 90, 0.18);
+  --color-delete-row: rgba(255, 255, 255, 0.06);
+  --color-swipe-delete: #a7372d;
   --color-undo-inline-bg: #2b2018;
   --color-undo-inline-border: #4a3429;
   --color-undo-inline-text: #f1e6df;
@@ -328,6 +397,8 @@
   --color-timer-done: #4caf50;
   --color-timer-track: #3d3d3d;
   --color-timer-fill: var(--color-accent);
+  --color-serving-btn: #df7a00;
+  --color-serving-btn-end: #c46900;
   --color-step-dot: #555;
   --color-step-dot-active: var(--color-accent);
   /* Auf der Karte #1e1e1e 3,9 : 1 */
@@ -376,6 +447,7 @@
   --color-wein-suess: #d89a45;
   --color-wein-laden-glas: #e0d5c7;
   --color-wein-laden-wein: #7b0f0f;
+  --color-header-bg: var(--color-surface-card);
   --color-nav-bg: #1e1e1c;
   --color-nav-pill: rgba(42, 42, 42, 0.85);
   --color-nav-border: #3b3b38;
@@ -410,6 +482,8 @@
   --color-info-text: #9ab8f5;
   --color-warning-tint: rgba(255, 193, 7, 0.14);
   --color-warning-text: #e6c35c;
+  --color-violet-tint: #2a1a2f;
+  --color-violet-text: #ce93d8;
   --color-kachel-netzwerk: #8cc3c8;
   --color-kachel-mise: #d9a0c6;
   --color-kachel-stars: #b3cc7a;
@@ -417,7 +491,6 @@
   --color-kachel-betrieb: #ee9d97;
   --color-kachel-events: #7fcaa9;
   --color-kachel-schatten: rgba(0, 0, 0, 0.5);
-  --color-timeline-bild: #2a2a2a;
   --color-timeline-rezept: #555;
   /* Druck-Editor dunkel: warme Flächen zwischen --color-surface-card und --color-surface */
   --color-print-panel: #24211e;
@@ -431,7 +504,29 @@
   --color-print-selected-tint: #1d3352;
   --color-print-selected-glow: rgba(127, 176, 255, 0.3);
   --color-vorschau-scrim: rgba(0, 0, 0, 0.5);
+  --color-ok-strong: #2e7d32;
+  --color-on-ok-strong: #fff;
+  --color-import: #2196f3;
+  --color-import-hover: #1976d2;
+  --color-on-import: #fff;
+  --color-on-photo: #fff;
+  --color-on-photo-soft: #efe6dc;
+  --color-on-photo-accent: #f0b865;
+  --color-on-photo-dim: rgba(255, 255, 255, 0.6);
+  --color-photo-scrim: rgba(0, 0, 0, 0.4);
+  --color-photo-scrim-strong: rgba(0, 0, 0, 0.65);
+  --color-photo-caption: rgba(30, 20, 12, 0.72);
+  --color-photo-badge: rgba(64, 44, 28, 0.9);
+  --color-video: #000;
+  --color-icon-hell: #fff;
+  --color-icon-hell-karo: #eceae4;
+  --color-icon-hell-zeichen: #23211e;
+  --color-icon-dunkel: #1d1f23;
+  --color-icon-dunkel-karo: #282b30;
+  --color-icon-dunkel-zeichen: #f2f0ec;
   --color-dialog-scrim: rgba(0, 0, 0, 0.7);
+  --color-dialog-dim: rgba(0, 0, 0, 0.7);
+  --color-dialog-dim-strong: rgba(0, 0, 0, 0.8);
   --color-vorschau-material: rgba(44, 44, 46, 0.82);
   --color-vorschau-material-solide: #2c2c2e;
   --color-vorschau-trennlinie: rgba(255, 255, 255, 0.12);
@@ -442,6 +537,4 @@
   --color-vorrat-chip: #1e1e1e;
   --color-vorrat-chip-linie: #5c4937;
   --color-vorrat-akzent: #f0a04a;
-  --color-vorrat-wahl: var(--color-accent);
-  --color-vorrat-wahl-text: var(--color-on-accent);
 }

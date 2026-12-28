@@ -35,10 +35,6 @@
   flex: 1;
 }
 
-[data-theme="dark"] .startseite-section-title {
-  color: #e8e8e8;
-}
-
 .startseite-section-title-action {
   flex-shrink: 0;
 }
@@ -187,10 +183,6 @@
   text-decoration: underline;
 }
 
-[data-theme="dark"] .startseite-mehr-btn {
-  color: #f59e2a;
-}
-
 /* =========================================================
    Loading / Empty States
    ========================================================= */
@@ -200,11 +192,6 @@
   height: 100%;
   display: flex;
   align-items: center;
-  color: #999;
+  color: var(--color-text-soft);
   font-style: italic;
-}
-
-[data-theme="dark"] .startseite-loading,
-[data-theme="dark"] .startseite-empty {
-  color: #666;
 }

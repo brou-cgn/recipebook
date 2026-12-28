@@ -30,7 +30,7 @@
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l) 0 0 var(--radius-l);
   box-shadow: var(--shadow-card);
   overflow: hidden;
@@ -53,11 +53,11 @@
   justify-content: center;
   background: none;
   border: none;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--color-border-subtle);
   padding: 0.75rem;
   font-size: 1.2rem;
   font-weight: 700;
-  color: #402C1C;
+  color: var(--color-heading);
   cursor: pointer;
   width: 100%;
   transition: background 0.2s;
@@ -65,7 +65,7 @@
 }
 
 .sidebar-toggle:hover {
-  background: #f5f0eb;
+  background: var(--color-surface-warm);
 }
 
 .settings-nav {
@@ -92,13 +92,13 @@
 
 .tab-button:hover {
   color: var(--color-brand);
-  background: #f5f0eb;
+  background: var(--color-hover-overlay);
 }
 
 .tab-button.active {
-  color: #402C1C;
-  border-left-color: #402C1C;
-  background: #faf6f2;
+  color: var(--color-heading);
+  border-left-color: var(--color-heading);
+  background: var(--color-surface-warm);
 }
 
 /* Main content area */
@@ -108,7 +108,7 @@
 }
 
 .settings-content {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: 0 var(--radius-l) var(--radius-l) 0;
   box-shadow: var(--shadow-card);
   padding: 1.5rem;
@@ -147,7 +147,7 @@
 .settings-section {
   margin-bottom: 2rem;
   padding-bottom: 2rem;
-  border-bottom: 2px solid #f0f0f0;
+  border-bottom: 2px solid var(--color-border-subtle);
 }
 
 .settings-section:last-of-type {
@@ -179,7 +179,7 @@
 
 .list-input input:focus {
   outline: none;
-  border-color: #402C1C;
+  border-color: var(--color-focus-ring);
 }
 
 /* Übersetzungen des Header-Slogans (Mehrsprachigkeit, src/i18n/slogan.js) */
@@ -243,7 +243,7 @@
 }
 
 .section-description {
-  color: #666;
+  color: var(--color-text-muted);
   font-size: 0.9rem;
   margin-bottom: 1rem;
   line-height: 1.5;
@@ -260,7 +260,7 @@
   align-items: center;
   gap: 0.5rem;
   background: var(--color-surface-input);
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 0.5rem 0.75rem;
 }
@@ -274,7 +274,7 @@
   flex: 1;
   font-size: 0.95rem;
   padding: 0.15rem 0.4rem;
-  border: 1px solid #402C1C;
+  border: 1px solid var(--color-brand);
   border-radius: var(--radius-s);
   outline: none;
   min-width: 0;
@@ -294,15 +294,15 @@
   height: 1.8rem;
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-s);
-  color: #aaa;
+  color: var(--color-text-faint);
   font-size: 0.9rem;
   background: transparent;
 }
 
 .list-item .drag-handle {
   background: var(--color-surface-input);
-  color: #666;
-  border: 1px solid #ddd;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   cursor: grab;
   padding: 0.25rem 0.3rem;
@@ -316,9 +316,9 @@
 }
 
 .list-item .drag-handle:hover {
-  background: #e8e8e8;
-  color: #402C1C;
-  border-color: #402C1C;
+  background: var(--color-hover-overlay);
+  color: var(--color-brand);
+  border-color: var(--color-brand);
 }
 
 .list-item .drag-handle:active {
@@ -335,7 +335,7 @@
    base from DeleteRowButton.css (desktop button, mobile left-swipe - see
    CLAUDE.md). */
 .ut-card {
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-divider);
   border-radius: 10px;
   overflow: hidden;
   margin-top: 0.5rem;
@@ -353,9 +353,9 @@
 .ut-header-row {
   background: var(--color-surface-input);
   font-weight: 600;
-  color: #333;
+  color: var(--color-text);
   font-size: 0.85rem;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--color-divider);
 }
 
 .ut-header-handle,
@@ -387,7 +387,7 @@
 .ut-drag-handle {
   background: transparent;
   border: none;
-  color: #999;
+  color: var(--color-text-faint);
   cursor: grab;
   font-size: var(--font-size-xl);
   display: flex;
@@ -419,7 +419,7 @@
 
 .ut-cell-input:disabled {
   background: var(--color-surface-input);
-  color: #aaa;
+  color: var(--color-text-faint);
   cursor: not-allowed;
 }
 
@@ -447,7 +447,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.6rem 0.75rem;
-  background: #f9f9f9;
+  background: var(--color-surface-input);
 }
 
 .ut-new-row .ut-cell-input {
@@ -502,7 +502,7 @@
 
   .tab-button.active {
     border-left-color: transparent;
-    border-bottom-color: #402C1C;
+    border-bottom-color: var(--color-heading);
   }
 
   /* Untereinander gestapelt: Die Inhaltsspalte nimmt die Bildschirmbreite statt der Breite ihres
@@ -537,7 +537,7 @@
 .conversion-table th,
 .conversion-table td {
   padding: 0.5rem;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-divider);
   text-align: left;
   vertical-align: middle;
 }
@@ -545,7 +545,7 @@
 .conversion-table th {
   background: var(--color-surface-input);
   font-weight: 600;
-  color: #333;
+  color: var(--color-text);
   white-space: nowrap;
 }
 
@@ -559,8 +559,8 @@
 }
 
 .conversion-table tbody tr.conversion-row-no-values {
-  background: #fff8e1;
-  border-left: 3px solid #f59e0b;
+  background: var(--color-warning-tint);
+  border-left: 3px solid var(--color-warning-text);
 }
 
 .conversion-table tbody tr.conversion-row-no-values:hover {
@@ -568,7 +568,7 @@
 }
 
 .conversion-table-new-row {
-  background: #f9f9f9;
+  background: var(--color-surface-card);
 }
 
 .conversion-table-input {
@@ -787,8 +787,8 @@
 }
 
 .users-table th {
-  background: #f8f9fa;
-  color: #555;
+  background: var(--color-surface-input);
+  color: var(--color-text-body);
   font-weight: 600;
   text-transform: uppercase;
   font-size: var(--font-size-xs);
@@ -796,15 +796,15 @@
 }
 
 .users-table tbody tr:hover {
-  background: #f8f9fa;
+  background: var(--color-surface-input);
 }
 
 .users-table tbody tr.current-user {
-  background: #e8f4fd;
+  background: var(--color-info-tint);
 }
 
 .users-table tbody tr.current-user:hover {
-  background: #d9ecf9;
+  background: color-mix(in srgb, var(--color-info-text) 18%, transparent);
 }
 
 .user-stats {
@@ -828,7 +828,7 @@
   border: 1px solid var(--color-border);
   border-radius: 5px;
   font-size: var(--font-size-m);
-  background: white;
+  background: var(--color-surface);
   cursor: pointer;
   transition: border-color 0.3s ease;
 }
@@ -839,7 +839,7 @@
 }
 
 .role-select:hover {
-  border-color: #999;
+  border-color: var(--color-text-faint);
 }
 
 /* Favicon Settings Styles */
@@ -879,7 +879,7 @@
 .favicon-preview img {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-s);
-  background: white;
+  background: var(--color-icon-hell);
   padding: 4px;
 }
 
@@ -1144,10 +1144,10 @@
 
 .faq-level-select select {
   padding: 0.4rem 0.6rem;
-  border: 2px solid #ddd;
+  border: 2px solid var(--color-border);
   border-radius: 6px;
   font-size: 0.95rem;
-  background: white;
+  background: var(--color-surface);
 }
 
 .faq-admin-only-section {
@@ -1279,10 +1279,10 @@
 }
 
 .sort-settings-group {
-  background: #f8f9fa;
+  background: var(--color-surface-input);
   border-radius: var(--radius-m);
   padding: 1rem 1.25rem;
-  border: 1px solid #e9ecef;
+  border: 1px solid var(--color-border-subtle);
 }
 
 .sort-settings-group h4 {
@@ -1306,13 +1306,13 @@
 .sort-settings-field label {
   font-size: var(--font-size-m);
   font-weight: 500;
-  color: #555;
+  color: var(--color-text-body);
 }
 
 .sort-settings-field input[type="number"] {
   width: 100px;
   padding: 0.4rem 0.6rem;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-border-strong);
   border-radius: 6px;
   font-size: 0.9rem;
 }
@@ -1321,7 +1321,7 @@
 .sort-settings-field textarea {
   width: 100%;
   padding: 0.6rem 0.75rem;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-border-strong);
   border-radius: 6px;
   font-size: 0.9rem;
   line-height: 1.4;
@@ -1354,11 +1354,11 @@
 
 /* Cuisine groups management */
 .cuisine-group-item {
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--color-divider);
   border-radius: 6px;
   padding: 10px 12px;
   margin-bottom: 10px;
-  background: #faf8f6;
+  background: var(--color-surface-card);
 }
 
 .cuisine-group-item .loesch-zeile {
@@ -1380,7 +1380,7 @@
 
 .cuisine-group-header strong {
   font-size: 0.95rem;
-  color: #402C1C;
+  color: var(--color-heading);
 }
 
 .cuisine-group-children {
@@ -1394,12 +1394,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #ece5de;
-  border: 1px solid #c8b8a2;
+  background: var(--color-surface-warm);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-s);
   padding: 2px 6px;
   font-size: 0.85rem;
-  color: #402C1C;
+  color: var(--color-brand);
 }
 
 /* DeleteRowButton inside a chip: keeps the 28px hit target without growing the chip. */
@@ -1410,7 +1410,7 @@
 .cuisine-group-add-child {
   font-size: 0.85rem;
   padding: 3px 6px;
-  border: 1px dashed #c8b8a2;
+  border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-s);
   background: var(--color-surface);
   cursor: pointer;

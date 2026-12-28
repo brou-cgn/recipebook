@@ -42,7 +42,7 @@
 }
 
 .menu-form {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-card);
   padding: 1.5rem;
@@ -55,7 +55,7 @@
 .form-group label {
   display: block;
   margin-bottom: 0.5rem;
-  color: #333;
+  color: var(--color-text);
   font-weight: 600;
   font-size: 0.95rem;
 }
@@ -65,7 +65,7 @@
 .form-group textarea {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   font-size: var(--font-size-xl);
   font-family: inherit;
@@ -84,7 +84,7 @@
 .form-group input:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: #402C1C;
+  border-color: var(--color-brand);
   -webkit-appearance: none;
   appearance: none;
 }
@@ -97,7 +97,7 @@
 .form-section {
   margin-bottom: 2rem;
   padding-top: 1rem;
-  border-top: 2px solid #f0f0f0;
+  border-top: 2px solid var(--color-border-subtle);
 }
 
 .form-section h3 {
@@ -119,11 +119,11 @@
 }
 
 .new-section-input {
-  background: #f9f6f3;
+  background: var(--color-surface-warm);
   padding: 1rem;
   border-radius: var(--radius-m);
   margin-bottom: 1rem;
-  border: 1px solid #e0d5c7;
+  border: 1px solid var(--color-divider);
 }
 
 .section-quick-select {
@@ -160,7 +160,7 @@
 .input-with-button input {
   flex: 1;
   padding: 0.5rem;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   font-size: 0.9rem;
 }
@@ -172,8 +172,8 @@
 }
 
 .menu-form-container .section-block {
-  background: #f9f6f3;
-  border: 1px solid #e0d5c7;
+  background: var(--color-surface-warm);
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-m);
   padding: 1rem;
 }
@@ -189,7 +189,7 @@
 .menu-form-container .section-header h4 {
   flex: 1;
   margin: 0;
-  color: #402C1C;
+  color: var(--color-heading);
   font-size: 1.1rem;
   min-width: 0;
   overflow-wrap: break-word;
@@ -209,14 +209,14 @@
 
 .menu-form-container .section-block.dragging {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-  border-color: #402C1C;
+  border-color: var(--color-brand);
 }
 
 /* Shares base look/touch behavior with .app-close-button (App.css); these
    overrides keep its distinct compact size and red hover tint, and win on
    specificity regardless of CSS file order. */
 .remove-section-button.app-close-button {
-  color: #999;
+  color: var(--color-text-faint);
   font-size: 1.2rem;
   width: 32px;
   height: 32px;
@@ -239,21 +239,14 @@
 .section-summary {
   margin-top: 0.75rem;
   padding-top: 0.75rem;
-  border-top: 1px solid #e0d5c7;
+  border-top: 1px solid var(--color-divider);
   font-size: 0.85rem;
   color: var(--color-text-muted);
   font-weight: 600;
 }
 
-.recipe-section-info {
-  font-size: 0.85rem;
-  color: var(--color-text-faint);
-  font-style: italic;
-  margin-left: 0.5rem;
-}
-
 .no-recipes {
-  color: #999;
+  color: var(--color-text-soft);
   font-style: italic;
   padding: 1rem;
   text-align: center;
@@ -265,35 +258,12 @@
   gap: 0.75rem;
 }
 
-.recipe-checkbox {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.recipe-checkbox:hover {
-  border-color: #402C1C;
-  background: #f9f6f3;
-}
-
-.recipe-checkbox input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  cursor: pointer;
-  accent-color: #211D1A;
-}
-
 .recipe-name {
   flex: 1;
   min-width: 0;
   overflow-wrap: break-word;
   font-weight: 500;
-  color: #333;
+  color: var(--color-text);
 }
 
 span.favorite-indicator {
@@ -328,14 +298,14 @@ span.favorite-indicator {
   top: 100%;
   left: 0;
   right: 0;
-  background: white;
-  border: 1px solid #402C1C;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-strong);
   border-top: none;
   border-radius: 0 0 var(--radius-m) var(--radius-m);
   max-height: 300px;
   overflow-y: auto;
   z-index: var(--z-dropdown);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 8px var(--color-shadow-soft);
 }
 
 .typeahead-item {
@@ -353,7 +323,7 @@ span.favorite-indicator {
 }
 
 .typeahead-item:hover {
-  background: #f9f6f3;
+  background: var(--color-surface-input);
 }
 
 /* Treffer der Rezeptsuche: Titel, darunter der Hinweis, der gleichnamige Rezepte unterscheidet
@@ -402,7 +372,7 @@ span.favorite-indicator {
 
 .typeahead-no-results {
   padding: 0.75rem;
-  color: #999;
+  color: var(--color-text-soft);
   font-style: italic;
   text-align: center;
 }
@@ -414,12 +384,13 @@ span.favorite-indicator {
 .menu-description-field {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
+  background: var(--color-surface);
   padding: 0.75rem;
   transition: border-color 0.3s ease;
 }
 
 .menu-description-field:focus-within {
-  border-color: #402C1C;
+  border-color: var(--color-brand);
 }
 
 .menu-description-guest-pills {
@@ -433,8 +404,8 @@ span.favorite-indicator {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  background: #e8f0ee;
-  color: #2F5D50;
+  background: var(--color-events-tint);
+  color: var(--color-events-text);
   border-radius: var(--radius-pill);
   padding: 2px 2px 2px 12px;
   font-size: 0.85rem;
@@ -446,37 +417,30 @@ span.favorite-indicator {
    react on hover/focus. */
 .menu-description-guest-pill.delete-row-hover-target:hover,
 .menu-description-guest-pill.delete-row-hover-target:focus-within {
-  background: #e8f0ee;
-}
-
-[data-theme="dark"] .menu-description-guest-pill.delete-row-hover-target:hover,
-[data-theme="dark"] .menu-description-guest-pill.delete-row-hover-target:focus-within {
-  background: #1f2b27;
+  background: var(--color-events-tint);
 }
 
 .form-group .menu-description-field .menu-description-guest-search {
   margin: 0 0 0.5rem;
 }
 
-/* !important here beats the global dark-mode input reset in darkMode.css
-   (`input:not([type="checkbox"]):not([type="radio"]):not([type="range"])`),
-   whose three :not() clauses outweigh this selector's own specificity. */
 .form-group .menu-description-field input.menu-description-guest-search-input {
-  border: none !important;
+  border: none;
   padding: 0.4rem 0;
-  background: transparent !important;
+  background: transparent;
 }
 
 .form-group .menu-description-field input.menu-description-guest-search-input:focus {
   outline: none;
-  border: none !important;
-  background: transparent !important;
+  border: none;
+  background: transparent;
 }
 
 .form-group .menu-description-field textarea.menu-description-textarea {
   border: none;
   padding: 0;
   margin: 0;
+  background: transparent;
 }
 
 .form-group .menu-description-field textarea.menu-description-textarea:focus {
@@ -508,7 +472,7 @@ span.favorite-indicator {
   justify-content: space-between;
   padding: 0.5rem 0.75rem;
   background: var(--color-surface);
-  border: 1px solid #e0d5c7;
+  border: 1px solid var(--color-divider);
   border-radius: 6px;
   gap: 0.5rem;
   position: relative;
@@ -518,7 +482,7 @@ span.favorite-indicator {
 .selected-recipe-item.dragging .selected-recipe-item-content {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   background: var(--color-surface);
-  border: 1px solid #402C1C;
+  border: 1px solid var(--color-brand);
 }
 
 /* This field sits directly above the red .swipe-delete-background (unlike
@@ -577,7 +541,7 @@ span.favorite-indicator {
   min-width: 0;
   background: none;
   border: none;
-  color: #bbb;
+  color: var(--color-text-faint);
   cursor: grab;
   font-size: 1.1rem;
   display: inline-flex;
@@ -590,7 +554,7 @@ span.favorite-indicator {
 }
 
 .menu-form-container .drag-handle:hover {
-  color: #402C1C;
+  color: var(--color-brand);
 }
 
 .menu-form-container .drag-handle:active {
@@ -603,8 +567,8 @@ span.favorite-indicator {
   bottom: 20px;
   right: 20px;
   z-index: var(--z-fab);
-  background: white;
-  color: #666;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
   border: 1px solid var(--color-border);
   padding: 0;
   border-radius: 50%;
@@ -628,8 +592,8 @@ span.favorite-indicator {
 
 /* Cancel FAB button - circular button positioned at bottom-left */
 .cancel-fab-button {
-  background: white;
-  color: #666;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
   border: 1px solid var(--color-border);
   padding: 0;
   border-radius: 50%;
@@ -662,7 +626,7 @@ span.favorite-indicator {
 }
 
 .cancel-fab-button:active {
-  background: white;
+  background: var(--color-surface);
   outline: none;
 }
 
@@ -756,7 +720,7 @@ span.favorite-indicator {
     max-width: 44px;
     border-radius: 50%;
     padding: 0;
-    background: white;
+    background: var(--color-surface);
     color: var(--color-text);
     border: 1px solid var(--color-border);
     font-size: 1.1rem;
@@ -782,7 +746,7 @@ span.favorite-indicator {
   }
 
   .add-section-fab-button:active {
-    background: white;
+    background: var(--color-surface);
     outline: none;
   }
 

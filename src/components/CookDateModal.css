@@ -2,6 +2,7 @@
 .cook-date-modal-overlay {
   position: fixed;
   inset: 0;
+  background: var(--color-dialog-scrim);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   animation: cook-date-overlay-fade-in 0.25s ease-out both;
@@ -34,7 +35,7 @@
 }
 
 .cook-date-modal {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-dialog);
   width: 100%;
@@ -49,7 +50,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  border-bottom: 2px solid #f0f0f0;
+  border-bottom: 2px solid var(--color-border-subtle);
   flex-shrink: 0;
 }
 
@@ -100,7 +101,7 @@
   gap: 0.75rem;
   justify-content: flex-end;
   padding: 1rem 1.5rem;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 /* Mini-timeline below the date input */
@@ -200,7 +201,7 @@
 }
 
 .cook-date-timeline-card {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-card);
   overflow: hidden;
@@ -211,7 +212,7 @@
 
 .cook-date-timeline-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 16px var(--color-shadow);
 }
 
 .cook-date-timeline-card-image {
@@ -219,7 +220,7 @@
   width: 72px;
   height: 72px;
   overflow: hidden;
-  background: #f0f0f0;
+  background: var(--color-image-bg);
 }
 
 .cook-date-timeline-card-image img {
@@ -240,7 +241,7 @@
 
 .cook-date-timeline-label {
   font-size: 0.6rem;
-  color: #888;
+  color: var(--color-text-soft);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -248,13 +249,13 @@
 
 .cook-date-timeline-date {
   font-size: 0.9rem;
-  color: #333;
+  color: var(--color-text);
   font-weight: 500;
 }
 
 .cook-date-timeline-recipe-title {
   font-size: 0.8rem;
-  color: #555;
+  color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

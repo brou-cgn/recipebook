@@ -42,10 +42,10 @@
 }
 
 .atelier-category-selection__pill {
-  border: 1px solid #d8d2cb;
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-pill);
-  background: #fff;
-  color: #2f2b27;
+  background: var(--color-surface);
+  color: var(--color-text);
   padding: 10px 16px;
   font: inherit;
 }
@@ -53,7 +53,7 @@
 .atelier-category-selection__pill.active {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
 }
 
 .atelier-category-selection__continue {

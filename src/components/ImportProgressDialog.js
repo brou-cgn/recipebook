@@ -36,9 +36,9 @@ function RowStatusIcon({ status, progress }) {
   if (status === 'error') {
     return (
       <svg width={RING_SIZE} height={RING_SIZE} viewBox="0 0 20 20" className="import-row-icon" aria-hidden="true">
-        <circle cx="10" cy="10" r="10" fill="#a33a26" />
-        <rect x="9" y="5" width="2" height="6" rx="1" fill="#fff" />
-        <circle cx="10" cy="14" r="1.2" fill="#fff" />
+        <circle cx="10" cy="10" r="10" fill="var(--color-bad)" />
+        <rect x="9" y="5" width="2" height="6" rx="1" fill="var(--color-on-bad)" />
+        <circle cx="10" cy="14" r="1.2" fill="var(--color-on-bad)" />
       </svg>
     );
   }
