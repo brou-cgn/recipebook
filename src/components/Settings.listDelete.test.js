@@ -1,4 +1,6 @@
 import React from 'react';
+import fs from 'fs';
+import path from 'path';
 import { render, screen, fireEvent } from '@testing-library/react';
 import Settings from './Settings';
 import * as customLists from '../utils/customLists';
@@ -110,5 +112,38 @@ describe('Settings – Listen: Löschen mit Rückgängig (Tech-Check D1)', () =>
     expect(screen.queryByRole('button', { name: 'Dessert entfernen' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }));
     expect(screen.getByRole('button', { name: 'Dessert entfernen' })).toBeInTheDocument();
+  });
+
+  test.each([
+    ['Kulinarik-Typ', 'Thai'],
+    ['Speisekategorie', 'Dessert'],
+    ['Kulinarik-Gruppe', 'Südeuropa'],
+  ])('auf dem Handy löscht der Linksswipe: %s (Tech-Check D4)', async (_art, name) => {
+    await openListsTab();
+    const zeile = screen.getByRole('button', { name: `${name} entfernen` }).closest('.loesch-zeile');
+    const flaeche = zeile.querySelector('.loesch-zeile-inhalt');
+    fireEvent.touchStart(flaeche, { touches: [{ clientX: 300, clientY: 10 }] });
+    fireEvent.touchMove(flaeche, { touches: [{ clientX: 200, clientY: 12 }] });
+    fireEvent.touchEnd(flaeche);
+    fireEvent.click(zeile.querySelector('.swipe-delete-action'));
+    expect(screen.queryByRole('button', { name: `${name} entfernen` })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }));
+    expect(screen.getByRole('button', { name: `${name} entfernen` })).toBeInTheDocument();
+  });
+
+  test('solange jemand einen Namen ändert, wischt die Zeile nicht', async () => {
+    getRolePermissions.mockResolvedValue({ admin: { editLists: true } });
+    await openListsTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Thai umbenennen' }));
+    expect(screen.getByDisplayValue('Thai').closest('.loesch-zeile-inhalt')).not.toHaveAttribute('data-wischbar');
+  });
+
+  // Mit pan-y rollte die Seite, sobald der Finger den Griff nach oben oder unten zog: Umsortieren ging am Handy nicht
+  test('die Griffe zum Umsortieren überlassen dem Browser keine Geste (Tech-Check M25)', () => {
+    const css = ['Settings.css', 'ButtonIconsAdminTab.css', 'MenuForm.css', 'RecipeForm.css']
+      .map((datei) => fs.readFileSync(path.join(__dirname, datei), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
+    const griffe = [...css.matchAll(/([^{}]*drag-handle)\s*\{([^}]*)\}/g)].filter(([, , regeln]) => /cursor: grab;/.test(regeln));
+    expect(griffe.length).toBeGreaterThanOrEqual(6);
+    griffe.forEach(([, auswahl, regeln]) => expect(`${auswahl.trim()} ${regeln}`).toMatch(/touch-action: none;/));
   });
 });

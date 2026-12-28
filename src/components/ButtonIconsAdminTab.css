@@ -127,6 +127,7 @@
   border: none;
   background: transparent;
   padding: 4px;
+  touch-action: none; /* Ziehen verschiebt die Zeile, statt die Seite zu rollen */
 }
 .bia-drag-handle:active { cursor: grabbing; }
 

@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import './useSwipeToDelete.css';
 
 // Shared left-swipe-to-reveal-delete gesture for mobile list rows (events,
 // drinks, guests, recipe ingredients/steps). See CLAUDE.md: mobile uses this
@@ -18,6 +19,9 @@ export const SWIPE_DIRECTION_LOCK_THRESHOLD = 6;
  *   to react to movement beyond the swipe itself (e.g. cancelling a long-press timer).
  * @param {number} [options.maxOffset] - Overrides SWIPE_DELETE_MAX_OFFSET for callers whose row is narrower
  *   or wants a shorter reveal.
+ * @returns {{offset: number, isDeleteVisible: boolean, reset: Function, handlers: Object}} `handlers` gehört komplett auf die
+ *   wischbare Fläche: Neben den Touch-Handlern steckt `data-wischbar` darin, damit die Seite beim Wischen nicht mitläuft
+ *   (useSwipeToDelete.css). Ein preventDefault() im Handler täte das nicht, React hört touchmove nur passiv (Tech-Check M20).
  */
 export default function useSwipeToDelete({
   disabled = false,
@@ -85,7 +89,6 @@ export default function useSwipeToDelete({
       const clamped = Math.max(deltaX, -maxOffset);
       swipeOffsetRef.current = clamped;
       setSwipeOffset(clamped);
-      if (e.cancelable) e.preventDefault();
     }
     onMove?.({ deltaX, deltaY, absX, absY, direction });
   }, [disabled, maxOffset, onMove]);
@@ -105,6 +108,6 @@ export default function useSwipeToDelete({
     offset,
     isDeleteVisible,
     reset,
-    handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel },
+    handlers: { 'data-wischbar': disabled ? undefined : '', onTouchStart, onTouchMove, onTouchEnd, onTouchCancel },
   };
 }

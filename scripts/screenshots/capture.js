@@ -2383,7 +2383,43 @@ const SCREENS = [
       await shot();
     },
   },
+  // Dieselben Zeilen auf dem Handy nach dem Linksswipe (LoeschZeile, Tech-Check D4): je Reiter die gewischten offen.
+  // Kulinarik-Gruppen fehlen in den Testdaten; eine entsteht hier im Formular, gespeichert wird nicht
+  ...[
+    ['einstellungen-listen-gewischt', 'Listen', ['.list-items .loesch-zeile:has(.drag-handle) >> nth=-1', '.cuisine-group-item .loesch-zeile >> nth=0']],
+    ['einstellungen-kochschule-gewischt', 'Kochschule', ['.faq-list .loesch-zeile >> nth=0']],
+  ].map(([name, reiter, zeilen]) => ({
+    name,
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Einstellungen');
+      await page.locator('.tab-button', { hasText: reiter }).first().click();
+      await pause(page);
+      if (reiter === 'Listen') {
+        const feld = page.getByPlaceholder(/^Neue Gruppe hinzufügen/);
+        await feld.fill('Alpenküche');
+        await feld.press('Enter');
+      }
+      for (const zeile of zeilen) await wischeNachLinks(page, page.locator(zeile));
+      await pause(page, 400);
+      await shot();
+    },
+  })),
 ];
+
+/** Linksswipe auf einer Listenzeile (useSwipeToDelete), der Finger bleibt danach nicht liegen */
+async function wischeNachLinks(page, zeile) {
+  await zeile.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await pause(page, 300);
+  const box = await zeile.boundingBox();
+  const x = box.x + box.width - 12;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });
+  await touch('touchStart', [{ x, y }]);
+  for (let i = 1; i <= 8; i += 1) await touch('touchMove', [{ x: x - i * 11, y }]);
+  await touch('touchEnd', []);
+}
 
 async function login(page) {
   await page.goto(URL, { waitUntil: 'load' });
