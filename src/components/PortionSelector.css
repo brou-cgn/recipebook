@@ -8,10 +8,6 @@
 .portion-selector-overlay {
   position: fixed;
   inset: 0;
-  /* Wie das Einkaufslisten-Overlay (ShoppingListModal.css): Weichzeichner statt Abdunklung,
-     Ein-/Ausblenden, gleiche Ebene. */
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   animation: portion-selector-overlay-fade-in 0.25s ease-out both;
   display: flex;
   align-items: center;

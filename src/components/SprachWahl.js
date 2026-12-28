@@ -7,6 +7,7 @@ import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { SPRACHEN, STANDARD_SPRACHE } from '../i18n/sprachen';
 import kopfzeileTexte from '../i18n/texte/kopfzeile';
 import allgemeinTexte from '../i18n/texte/allgemein';
+import './DialogGrund.css';
 import './SprachWahl.css';
 
 /**
@@ -65,7 +66,7 @@ function SprachSheet({ titel, schliessenText, hinweis, onClose, children }) {
     <div className={`sprachwahl-sheet-root${closing ? ' sprachwahl-sheet-root--closing' : ''}`}>
       <button
         type="button"
-        className="sprachwahl-sheet-scrim"
+        className="dialog-grund sprachwahl-sheet-scrim"
         aria-label={schliessenText}
         tabIndex={-1}
         onClick={close}

@@ -3,7 +3,6 @@
 .alarm-modal-overlay {
   position: fixed;
   inset: 0;
-  background: var(--color-dialog-dim-strong);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -150,8 +150,9 @@ erzwungen — wo das gilt, steht die Datei dabei.
 - **Dialoge** (Tech-Check A9): Mit Hintergrund und Karte `src/components/DialogHuelle.js`, Sheets und Vollbild-Fenster den
   Hook `src/hooks/useDialog.js` direkt. Beide regeln Fokus, Tab, Escape (nur der oberste Dialog schließt) und die
   Scroll-Sperre; dafür also kein eigener `keydown`-Listener und kein eigener Aufruf von `useModalScrollLock`. Verbraucht ein
-  Feld Escape selbst (Bearbeiten abbrechen), ruft es `event.stopPropagation()` auf. Erzwungen durch
-  `src/dialogPolicy.test.js`.
+  Feld Escape selbst (Bearbeiten abbrechen), ruft es `event.stopPropagation()` auf. Der Grund dahinter ist überall gleich:
+  weichgezeichnet, im Dunkelmodus zusätzlich abgedunkelt (Klasse `dialog-grund` aus `src/components/DialogGrund.css`, die
+  Hülle setzt sie selbst); hell hebt nur `--shadow-dialog` die Karte davon ab. Erzwungen durch `src/dialogPolicy.test.js`.
 - **Knöpfe**: `src/components/Button.js` mit den Rollen `primary` (die eine abschließende Aktion,
   höchstens eine je Bildschirm oder Dialog), `secondary` (Abbrechen, Zurück, weitere Aktionen),
   `danger` (nur die Bestätigung im Lösch-Dialog), `danger-quiet` (Löschen in Werkzeugleisten) und

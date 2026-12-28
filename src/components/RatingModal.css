@@ -2,10 +2,6 @@
 .rating-modal-overlay {
   position: fixed;
   inset: 0;
-  /* Hintergrund wie beim Einkaufslisten-Dialog: weichgezeichnet statt abgedunkelt */
-  background: var(--color-dialog-scrim);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   z-index: var(--z-dialog);
   display: flex;
   align-items: center;

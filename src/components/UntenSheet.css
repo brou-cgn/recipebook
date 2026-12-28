@@ -18,9 +18,6 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: transparent;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   animation: unten-sheet-scrim-ein 0.25s ease-out backwards;
   cursor: pointer;
 }

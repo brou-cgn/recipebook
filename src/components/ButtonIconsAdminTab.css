@@ -376,7 +376,6 @@
 .bia-modal-overlay {
   position: fixed;
   inset: 0;
-  background: var(--color-dialog-dim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -389,7 +388,7 @@
   max-width: 460px;
   background: var(--color-surface-card);
   border-radius: var(--radius-xl);
-  box-shadow: 0 24px 60px rgba(24, 20, 14, 0.28);
+  box-shadow: var(--shadow-dialog);
   overflow: hidden;
   max-height: calc(100vh - 48px);
   display: flex;

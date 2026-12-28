@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import StarIcon from './icons/StarIcon';
+import './DialogGrund.css';
 import './MobileSearchOverlay.css';
 import { fuzzyFilter } from '../utils/fuzzySearch';
 import { getUserFavorites } from '../utils/userFavorites';
@@ -456,7 +457,7 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
   return (
     <div
       ref={dialogRef}
-      className={`mobile-search-overlay${closing ? ' mobile-search-overlay--closing' : ''}`}
+      className={`dialog-grund mobile-search-overlay${closing ? ' mobile-search-overlay--closing' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={t('rezepteSuchen')}

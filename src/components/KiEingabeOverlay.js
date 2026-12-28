@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import useDialog from '../hooks/useDialog';
+import './DialogGrund.css';
 import './RecipeVersionDescribe.css';
 
 /**
@@ -87,7 +88,7 @@ function KiEingabeOverlay({
   return (
     <div
       ref={dialogRef}
-      className="version-describe-overlay"
+      className="dialog-grund version-describe-overlay"
       role="dialog"
       aria-modal="true"
       aria-label={dialogLabel}

@@ -15,10 +15,6 @@
   margin: 0;
   padding: 0;
   border: 0;
-  /* Wie das Einkaufslisten-Overlay: Weichzeichner statt Abdunklung, Ein-/Ausblenden */
-  background: transparent;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   animation: add-recipe-sheet-scrim-in 0.25s ease-out both;
   cursor: pointer;
 }

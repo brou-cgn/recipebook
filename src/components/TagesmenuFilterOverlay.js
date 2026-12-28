@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import './DialogGrund.css';
 import './MobileSearchOverlay.css';
 import { splitIntoTwoRows, reorderActiveFirst } from '../utils/pillCarousel';
 import { useListenwerte, useTexte } from '../contexts/SpracheContext';
@@ -153,7 +154,7 @@ function TagesmenuFilterOverlay({
   return (
     <div
       ref={dialogRef}
-      className="mobile-search-overlay tagesmenu-filter-overlay"
+      className="dialog-grund mobile-search-overlay tagesmenu-filter-overlay"
       role="dialog"
       aria-modal="true"
       aria-label={t('kochatelierFiltern')}

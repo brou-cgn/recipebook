@@ -2,9 +2,6 @@
 .cook-date-modal-overlay {
   position: fixed;
   inset: 0;
-  background: var(--color-dialog-scrim);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   animation: cook-date-overlay-fade-in 0.25s ease-out both;
   z-index: var(--z-dialog);
   display: flex;

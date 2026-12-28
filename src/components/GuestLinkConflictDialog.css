@@ -1,7 +1,6 @@
 .guest-link-conflict-overlay {
   position: fixed;
   inset: 0;
-  background: var(--color-dialog-dim);
   z-index: var(--z-confirm);
   display: flex;
   align-items: center;

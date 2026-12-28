@@ -56,7 +56,6 @@
 .startseite-alltagsklassiker-picker-overlay {
   position: fixed;
   inset: 0;
-  background: var(--color-dialog-dim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -70,6 +69,7 @@
   overflow: auto;
   background: var(--color-surface-card);
   border-radius: var(--radius-l);
+  box-shadow: var(--shadow-dialog);
   padding: 16px;
 }
 
@@ -107,7 +107,6 @@
 .startseite-inspiration-picker-overlay {
   position: fixed;
   inset: 0;
-  background: var(--color-dialog-dim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -121,6 +120,7 @@
   overflow: auto;
   background: var(--color-surface-card);
   border-radius: var(--radius-l);
+  box-shadow: var(--shadow-dialog);
   padding: 16px;
 }
 
