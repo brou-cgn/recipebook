@@ -39,10 +39,11 @@ jest.mock('firebase/functions', () => ({
   httpsCallable: (...args) => mockHttpsCallable(...args),
 }));
 
-const mockRecoverIfStuck = jest.fn();
+const mockRecoverIfSilent = jest.fn();
 jest.mock('./firestoreConnection', () => ({
   bindFirestoreRecoveryTriggers: jest.fn(),
-  recoverFirestoreNetworkIfStuck: (...args) => mockRecoverIfStuck(...args),
+  forgetListener: jest.fn(),
+  recoverFirestoreNetworkIfSilent: (...args) => mockRecoverIfSilent(...args),
   recoverFirestoreNetworkThrottled: jest.fn(),
   reportCacheOnlySnapshot: jest.fn(),
   reportServerSnapshot: jest.fn(),
@@ -315,7 +316,7 @@ describe('subscribeWithRetry cache handling', () => {
     subscribeToGuestProfiles('user1', cb);
 
     expect(cb).not.toHaveBeenCalled();
-    expect(mockRecoverIfStuck).toHaveBeenCalled();
+    expect(mockRecoverIfSilent).toHaveBeenCalled();
   });
 
   it('delivers the empty result once the server confirms it, so a user who really has no guests is not stuck loading', () => {
