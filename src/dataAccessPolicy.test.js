@@ -33,7 +33,7 @@ const BASELINE = {
   'utils/faqFirestore.js': 1,
   'utils/groupFirestore.js': 4,
   'utils/recipeCookDates.js': 2,
-  'utils/recipeFirestore.js': 6,
+  'utils/recipeFirestore.js': 5,
   'utils/recipeRatings.js': 2,
   'utils/recipeSwipeFlags.js': 8,
   'utils/seasonMatrix.js': 2,
