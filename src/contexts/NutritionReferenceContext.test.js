@@ -253,6 +253,25 @@ describe('NutritionReferenceContext caching', () => {
     expect(localStorage.getItem(NUTRITION_REF_CACHE_KEY)).toBeNull();
   });
 
+  test('liest die alte Quelle „auto-created“ als „noch keine Quelle“ (Tech-Check A17)', async () => {
+    mockGetDoc.mockResolvedValue({ exists: () => false });
+    mockGetDocs.mockResolvedValue({
+      docs: [
+        { id: 'baerlauch', data: () => ({ ingredientID: 'baerlauch', source: 'auto-created' }) },
+        { id: 'tomate', data: () => ({ ingredientID: 'tomate', source: 'manual' }) },
+      ],
+    });
+
+    render(
+      <NutritionReferenceProvider>
+        <NutritionReferenceConsumer />
+      </NutritionReferenceProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('rows-count')).toHaveTextContent('2'));
+    expect(loadCachedRows().rows.map((row) => row.source)).toEqual(['', 'manual']);
+  });
+
   test('does not cache an empty list', () => {
     saveCachedRows([{ ingredientID: 'tomate' }], 1000);
     saveCachedRows([], 2000);
