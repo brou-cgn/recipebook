@@ -40,7 +40,7 @@ Paket F, Mise en Place in jedem Ablauf: PR #3961 gemergt;
 Paket E, PR 2: derselbe Kalender auf dem iPhone und dem Tablet hochkant: PR #3962 gemergt;
 Paket G, Vorbereitung über mehrere Tage: PR #3963 gemergt;
 Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: PR #3967 gemergt;
-Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: Branch `claude/dreamy-fermat-bb4rbo`, noch kein PR).
+Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 (offen, Stand 28.12.2026)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1771,7 +1771,7 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket H | `vorbereitung.js`, neue Lage in `bezug.js` und `verschieben.js`, Liste (`miseListe.js`, `zutatImText.js`, `AblaufMiseListe.js`), je Abschnitt `nach`, `rezepte`, `vorarbeit`, `schneiden` am Plan; Texte de/en/fr | PR #3967 gemergt 28.12.2026 (Merge 2004cdc) |
-| Paket H, PR 2 | Namen der Teilerzeugnisse: eigene Frage an die KI nach dem Schätzen und beim Nachtragen (`ablaufNamen.js`), `ergebnis` am Abschnitt und am Plan (`PLAN_VERSION` 12), bis dahin der Name aus dem Kurztext | Branch `claude/dreamy-fermat-bb4rbo`, noch kein PR |
+| Paket H, PR 2 | Namen der Teilerzeugnisse: eigene Frage an die KI nach dem Schätzen und beim Nachtragen (`ablaufNamen.js`), `ergebnis` am Abschnitt und am Plan (`PLAN_VERSION` 12), bis dahin der Name aus dem Kurztext | PR #3968 (offen, Stand 28.12.2026) |
 
 ### Umsetzungsnotiz Paket H (27.12.2026)
 
