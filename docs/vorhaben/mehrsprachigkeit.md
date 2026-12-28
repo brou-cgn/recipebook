@@ -277,7 +277,9 @@ aktualisieren.
 - Events (PR 6j): Wörterbücher `src/i18n/texte/events.js` und `getraenke.js`; Anlässe über `eventTypAnzeige`
   (`src/utils/eventAnzeige.js`), Getränkekategorien über `getraenkKategorieAnzeige` (`src/utils/drinkCategories.js`)
 - Rezept-Import (PR 6i): Wörterbuch `src/i18n/texte/rezeptimport.js` mit `GESPEICHERTE_TEXTE`; gespeicherte Titel und Fehler
-  wartender Importe über `importTextAnzeige` (`src/utils/importAnzeige.js`)
+  wartender Importe über `importTextAnzeige` (`src/utils/importAnzeige.js`). Was der Start der App davon braucht
+  (Fortschritt im Header, Meldungen der Warteschlange), steht in `importFortschritt.js`: Ein Wörterbuch, das der Start
+  lädt, bleibt klein (Tech-Check P24)
 - Rezeptformular (PR 6h): Wörterbuch `src/i18n/texte/rezeptformular.js`, auch für `RecipeTypeahead.js`; Listenwerte über
   `useListenwerte`, Dubletten-Schutz für neue Kulinariktypen über `kulinarikGleich` in `RecipeForm.js`
 - Festtafel, Teil 2 (PR 6g): Menü-Formular `MenuForm.js` und `GuestLinkConflictDialog.js` mit `festtafel.js`;

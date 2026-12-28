@@ -6,7 +6,7 @@
  * Inhalte bleiben, wie sie gepflegt sind: Namen eigener Listen, die Leertexte der Kacheln aus den
  * Einstellungen (startseitenKandidatenLeertext, alltagsklassikerLeertext; nur der unveränderte Standardtext
  * erscheint übersetzt, kandidatenLeer und alltagsklassikerLeer, Deutsch wie DEFAULT_* in customLists.js) und Themen von
- * „Für dich entdeckt“. Nur der Systemname der Liste „Für dich entdeckt“ wird übersetzt.
+ * „Für dich entdeckt“. Nur die Systemnamen werden übersetzt: die Liste „Für dich entdeckt“ und die öffentliche Liste.
  */
 export default {
   de: {
@@ -36,6 +36,7 @@ export default {
     schwierigkeit: 'Schwierigkeit {stufe} von 5',
     minuten: '{anzahl} Min.',
     fuerDichEntdeckt: 'Für dich entdeckt',
+    oeffentlicheListe: 'Öffentlich',
     themenStandard: 'Rezepte zu wechselnden Themen',
     baldThemen: 'Hier tauchen bald Rezepte zu wechselnden Themen auf.',
     rezepte: { one: '{anzahl} Rezept', other: '{anzahl} Rezepte' },
@@ -68,6 +69,7 @@ export default {
     schwierigkeit: 'Difficulty {stufe} of 5',
     minuten: '{anzahl} min',
     fuerDichEntdeckt: 'Discovered for you',
+    oeffentlicheListe: 'Public',
     themenStandard: 'Recipes on changing themes',
     baldThemen: 'Recipes on changing themes will show up here soon.',
     rezepte: { one: '{anzahl} recipe', other: '{anzahl} recipes' },
@@ -100,6 +102,7 @@ export default {
     schwierigkeit: 'Difficulté {stufe} sur 5',
     minuten: '{anzahl} min',
     fuerDichEntdeckt: 'Découvert pour toi',
+    oeffentlicheListe: 'Public',
     themenStandard: 'Recettes sur des thèmes variés',
     baldThemen: 'Des recettes sur des thèmes variés apparaîtront bientôt ici.',
     rezepte: { one: '{anzahl} recette', other: '{anzahl} recettes' },

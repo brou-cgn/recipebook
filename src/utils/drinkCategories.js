@@ -1,5 +1,3 @@
-import getraenkeTexte from '../i18n/texte/getraenke';
-
 export const DRINK_CATEGORIES = [
   { id: 'wasser', label: 'Wasser' },
   { id: 'softdrinks', label: 'Softdrinks' },
@@ -122,6 +120,10 @@ export const mergeDrinkUnitAdditions = (rawDrinks = []) => {
   });
 };
 
+// Alle Kategorien samt Unterkategorien. Nicht über das Wörterbuch getraenke.js, denn dieses Modul lädt schon
+// der Start der App (eventsFirestore.js); dass jede einen Text hat, prüft utils/eventAnzeige.test.js.
+const KATEGORIE_IDS = new Set(DRINK_CATEGORIES.flatMap((k) => [k.id, ...(k.subcategories || []).map((u) => u.id)]));
+
 /**
  * Name einer Getränkekategorie in der geltenden Sprache (Mehrsprachigkeit PR 6j): Text kategorie_<id> aus
  * getraenke.js über t (useTexte); unbekannte Kategorien erscheinen, wie sie gespeichert sind.
@@ -129,10 +131,9 @@ export const mergeDrinkUnitAdditions = (rawDrinks = []) => {
  * @param {Function} t - Übersetzungsfunktion für getraenke.js
  * @returns {string}
  */
-export const getraenkKategorieAnzeige = (kategorieId, t) => {
-  const schluessel = `kategorie_${kategorieId}`;
-  return Object.prototype.hasOwnProperty.call(getraenkeTexte.de, schluessel) ? t(schluessel) : kategorieId;
-};
+export const getraenkKategorieAnzeige = (kategorieId, t) => (
+  KATEGORIE_IDS.has(kategorieId) ? t(`kategorie_${kategorieId}`) : kategorieId
+);
 
 // Deutscher Name eines vordefinierten Getränks -> Schlüssel getraenk_<id> in getraenke.js
 const VORDEFINIERT_NACH_NAME = new Map(PREDEFINED_DRINKS.map((drink) => [drink.name, `getraenk_${drink.id}`]));

@@ -12,6 +12,7 @@ jest.mock('../utils/discoverTopics', () => ({
   deleteDiscoverTopic: jest.fn(),
 }));
 jest.mock('../firebase', () => ({ db: {} }));
+jest.mock('../firebaseStorage', () => ({ storage: {} }));
 jest.mock('../contexts/NutritionReferenceContext', () => ({
   useOptionalNutritionReference: jest.fn(),
 }));

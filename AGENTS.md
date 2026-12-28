@@ -12,6 +12,11 @@ erzwungen — wo das gilt, steht die Datei dabei.
 - Unterstützte Browser: iOS/Safari 16.4, Chrome und Edge 111, Firefox 121 und neuer (`build.target` in `vite.config.mjs`).
   Was erst neuere können, nur mit Rückfall; für ältere keinen mehr bauen. Erzwungen durch
   `src/browserBasisPolicy.test.js` (Tech-Check B6).
+- Start der App (Tech-Check P24): Was über feste Importe an `src/index.js` hängt, lädt jedes Gerät bei jedem Start.
+  Ansichten und Dialoge deshalb mit `React.lazy`, große Module (Import, KI, Storage, Mitteilungen, Wörterbücher ganzer
+  Bereiche) mit `import()`; ein Helfer, den der Start braucht, importiert kein Wörterbuch eines anderen Bereichs.
+  Erzwungen durch `src/startBundlePolicy.test.js` (nennt die Kette der Importe) und die Grenze für die Startdateien in
+  `scripts/startBudget.js`, die die CI nach dem Build prüft und die nur sinken darf.
 - Backend: Firebase (Firestore, Auth, Storage, Cloud Functions in `functions/`).
 - Zugriffsregeln: `firestore.rules`, `storage.rules`; Dokumentation in `docs/architecture/security.md`.
 - Rollen: `admin`, `edit`, `comment`, `read`, `guest`. Jedes Rezept hat eine `groupId`.

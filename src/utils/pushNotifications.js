@@ -8,11 +8,13 @@
  *  - Triggering server-side notifications via Cloud Functions
  */
 
-import { getToken, onMessage } from 'firebase/messaging';
 import { httpsCallable } from 'firebase/functions';
-import { isMessagingSupported, firebaseConfig, functions } from '../firebase';
+import { firebaseConfig, functions } from '../firebase';
 import { appendPushLog } from './pushTapHandoff';
 import { MESSAGING_SW_SCOPE } from './localNotification';
+
+// Firebase Messaging erst bei Bedarf, nicht mit dem Start-Bundle (Tech-Check P24)
+const loadMessaging = () => import('../firebaseMessaging');
 
 /** Env-var: Web-push VAPID key generated in the Firebase Console */
 const getVapidKey = () => process.env.REACT_APP_FIREBASE_VAPID_KEY;
@@ -97,8 +99,9 @@ export const getMessagingServiceWorkerVersion = async () => {
  */
 export const requestNotificationPermission = async () => {
   try {
-    const supported = await isMessagingSupported();
-    if (!supported) return null;
+    const { messagingPromise, getToken } = await loadMessaging();
+    const messagingInstance = await messagingPromise;
+    if (!messagingInstance) return null;
     if (typeof Notification === 'undefined') return null;
     const vapidKey = getVapidKey();
 
@@ -118,11 +121,6 @@ export const requestNotificationPermission = async () => {
     }
 
     const swRegistration = await registerMessagingServiceWorker();
-
-    // Dynamically import messagingPromise and await the resolved instance
-    const { messagingPromise } = await import('../firebase');
-    const messagingInstance = await messagingPromise;
-    if (!messagingInstance) return null;
 
     const token = await getToken(messagingInstance, {
       vapidKey,
@@ -149,58 +147,58 @@ const NOTIFICATION_DEDUP_WINDOW_MS = 5000;
 
 export const setupForegroundMessageListener = () => {
   let unsubscribe = () => {};
-  isMessagingSupported()
-    .then((supported) => {
-      if (!supported) return;
-      import('../firebase')
-        .then(({ messagingPromise }) => messagingPromise)
-        .then((messagingInstance) => {
-          if (!messagingInstance) return;
-          unsubscribe = onMessage(messagingInstance, (payload) => {
-            // onMessage fires when the app is in the foreground (page visible).
-            // For notification+data payloads in the background, the browser
-            // auto-shows the notification and onMessage is not called, so there
-            // is no risk of duplicates here.
-            const notificationId = payload.data?.notificationId;
-            if (notificationId && shownNotificationIds.has(notificationId)) {
-              return;
-            }
-            if (notificationId) {
-              shownNotificationIds.add(notificationId);
-              setTimeout(() => shownNotificationIds.delete(notificationId), NOTIFICATION_DEDUP_WINDOW_MS);
-            }
+  let stopped = false;
+  loadMessaging()
+    .then(async ({ messagingPromise, onMessage }) => {
+      const messagingInstance = await messagingPromise;
+      if (!messagingInstance || stopped) return;
+      unsubscribe = onMessage(messagingInstance, (payload) => {
+        // onMessage fires when the app is in the foreground (page visible).
+        // For notification+data payloads in the background, the browser
+        // auto-shows the notification and onMessage is not called, so there
+        // is no risk of duplicates here.
+        const notificationId = payload.data?.notificationId;
+        if (notificationId && shownNotificationIds.has(notificationId)) {
+          return;
+        }
+        if (notificationId) {
+          shownNotificationIds.add(notificationId);
+          setTimeout(() => shownNotificationIds.delete(notificationId), NOTIFICATION_DEDUP_WINDOW_MS);
+        }
 
-            const title = payload.data?.title || payload.notification?.title || 'RecipeBook';
-            const body = payload.data?.body || payload.notification?.body || '';
-            if (Notification.permission === 'granted') {
-              // Show it through the messaging service worker, not
-              // navigator.serviceWorker.ready (the app's Workbox worker): a
-              // tap is handled by the worker that showed the notification,
-              // and only firebase-messaging-sw.js has a notificationclick
-              // handler that opens the target (e.g. the import to review).
-              navigator.serviceWorker.getRegistration(MESSAGING_SW_SCOPE)
-                .then((registration) => registration || navigator.serviceWorker.ready)
-                .then((registration) => {
-                  if (payload.data?.type === 'import_ready' || payload.data?.type === 'import_failed') {
-                    appendPushLog(
-                      'Mitteilung angezeigt (App offen)',
-                      `Rezept ${payload.data.recipeId || '–'}, Worker ${registration.scope || '?'}`
-                    );
-                  }
-                  registration.showNotification(title, {
-                    body,
-                    icon: payload.data?.icon || '/logo192.png',
-                    badge: payload.data?.badge || '/favicon.ico',
-                    tag: notificationId || 'default',
-                    data: payload.data || {},
-                  });
-                });
-            }
-          });
-        });
+        const title = payload.data?.title || payload.notification?.title || 'RecipeBook';
+        const body = payload.data?.body || payload.notification?.body || '';
+        if (Notification.permission === 'granted') {
+          // Show it through the messaging service worker, not
+          // navigator.serviceWorker.ready (the app's Workbox worker): a
+          // tap is handled by the worker that showed the notification,
+          // and only firebase-messaging-sw.js has a notificationclick
+          // handler that opens the target (e.g. the import to review).
+          navigator.serviceWorker.getRegistration(MESSAGING_SW_SCOPE)
+            .then((registration) => registration || navigator.serviceWorker.ready)
+            .then((registration) => {
+              if (payload.data?.type === 'import_ready' || payload.data?.type === 'import_failed') {
+                appendPushLog(
+                  'Mitteilung angezeigt (App offen)',
+                  `Rezept ${payload.data.recipeId || '–'}, Worker ${registration.scope || '?'}`
+                );
+              }
+              registration.showNotification(title, {
+                body,
+                icon: payload.data?.icon || '/logo192.png',
+                badge: payload.data?.badge || '/favicon.ico',
+                tag: notificationId || 'default',
+                data: payload.data || {},
+              });
+            });
+        }
+      });
     })
     .catch(() => {});
-  return () => unsubscribe();
+  return () => {
+    stopped = true;
+    unsubscribe();
+  };
 };
 
 /**

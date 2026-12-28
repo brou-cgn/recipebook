@@ -43,13 +43,12 @@ export const isFuerDichEntdecktList = (group) =>
  * sie, wie sie sind. In Komponenten über useListenName (src/hooks/useListenName.js).
  * @param {object|null|undefined} liste - Gruppe bzw. Liste aus Firestore
  * @param {Function} t - Übersetzungsfunktion für src/i18n/texte/startseite.js
- * @param {Function} [tGruppen] - Übersetzungsfunktion für src/i18n/texte/gruppen.js (öffentliche Gruppe)
  * @param {{sprache?: string, aktiv?: boolean}} [optionen] - geltende Sprache und ob Inhalte übersetzt werden
  * @returns {string}
  */
-export const listenAnzeigeName = (liste, t, tGruppen, { sprache, aktiv = false } = {}) => {
+export const listenAnzeigeName = (liste, t, { sprache, aktiv = false } = {}) => {
   if (isFuerDichEntdecktList(liste)) return t('fuerDichEntdeckt');
-  if (tGruppen && liste?.type === 'public' && liste?.name === PUBLIC_GROUP_NAME) return tGruppen('oeffentlich');
+  if (liste?.type === 'public' && liste?.name === PUBLIC_GROUP_NAME) return t('oeffentlicheListe');
   return sprache ? uebersetzterText(liste, 'name', sprache, aktiv) : (liste?.name || '');
 };
 

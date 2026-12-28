@@ -1,7 +1,7 @@
 import { isStorageUrl } from './storageUtils';
 
 // Mock Firebase modules
-jest.mock('../firebase', () => ({
+jest.mock('../firebaseStorage', () => ({
   storage: {}
 }));
 

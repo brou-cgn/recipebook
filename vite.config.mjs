@@ -63,6 +63,10 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
+    // Firestore bringt eine Bibliothek für reguläre Ausdrücke mit, die die App nicht nutzt (Tech-Check P24)
+    resolve: {
+      alias: [{ find: /^re2js$/, replacement: path.resolve(import.meta.dirname, 'src/ersatz/re2js.js') }],
+    },
     plugins: [
       jsxInJs,
       messagingSwVersion(env.REACT_APP_VERSION || 'dev'),

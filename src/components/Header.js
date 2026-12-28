@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, forwardRef, useImperativeHandle, lazy, Suspense } from 'react';
 // Schrift des Slogans, selbst gehostet (nur Latin, mit Umlauten und Akzenten); landet im Offline-Cache.
 import '@fontsource/reenie-beanie/latin-400.css';
 import './Header.css';
@@ -11,13 +11,15 @@ import { subscribeToFaqs } from '../utils/faqFirestore';
 import SearchIcon from './icons/SearchIcon';
 import ConfirmDialog from './ConfirmDialog';
 import ImportProgressIndicator from './ImportProgressIndicator';
-import ImportProgressDialog from './ImportProgressDialog';
 import { createShortcutToken } from '../utils/shortcutToken';
 import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import bereicheTexte from '../i18n/texte/bereiche';
 import kopfzeileTexte from '../i18n/texte/kopfzeile';
 import allgemeinTexte from '../i18n/texte/allgemein';
+
+// Erst beim Öffnen geladen, mit dem großen Wörterbuch der Import-Dialoge (Tech-Check P24)
+const ImportProgressDialog = lazy(() => import('./ImportProgressDialog'));
 
 const APP_NAME = 'brouBook';
 
@@ -603,15 +605,17 @@ const Header = forwardRef(function Header({
       )}
 
       {importDialogOpen && (
-        <ImportProgressDialog
-          jobs={importJobs}
-          deleteBanners={importDeleteBanners}
-          onClose={() => setImportDialogOpen(false)}
-          onDismissJob={dismissImportJob}
-          onRestartJob={restartImportJob}
-          onCancelJob={cancelImportJob}
-          onUndoDelete={undoImportDelete}
-        />
+        <Suspense fallback={null}>
+          <ImportProgressDialog
+            jobs={importJobs}
+            deleteBanners={importDeleteBanners}
+            onClose={() => setImportDialogOpen(false)}
+            onDismissJob={dismissImportJob}
+            onRestartJob={restartImportJob}
+            onCancelJob={cancelImportJob}
+            onUndoDelete={undoImportDelete}
+          />
+        </Suspense>
       )}
     </>
   );

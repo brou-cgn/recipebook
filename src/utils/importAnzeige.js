@@ -1,4 +1,4 @@
-import { findeText } from '../i18n/texte';
+import { erstelleT, findeText } from '../i18n/texte';
 import rezeptimportTexte, { DIENST_MELDUNGEN, GESPEICHERTE_TEXTE } from '../i18n/texte/rezeptimport';
 
 const ERKANNTE_TEXTE = Object.freeze([...GESPEICHERTE_TEXTE, ...DIENST_MELDUNGEN]);
@@ -22,3 +22,6 @@ export function importTextAnzeige(text, t) {
   const { grund } = treffer.werte;
   return t(treffer.schluessel, grund === undefined ? treffer.werte : { ...treffer.werte, grund: importTextAnzeige(grund, t) });
 }
+
+/** Wie importTextAnzeige, für Stellen ohne das Wörterbuch (RecipeImportQueueContext.js lädt dieses Modul nach). */
+export const importTextIn = (text, sprache) => importTextAnzeige(text, erstelleT(rezeptimportTexte, sprache));

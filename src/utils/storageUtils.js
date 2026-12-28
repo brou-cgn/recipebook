@@ -3,7 +3,7 @@
  * Handles image upload and deletion in Firebase Cloud Storage
  */
 
-import { storage } from '../firebase';
+import { storage } from '../firebaseStorage';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { fileToBase64, compressImage, bildDateiFehler, bildFehler, generateThumbnailBlob } from './imageUtils';
 import { ohneMetadaten } from './bildMetadaten';

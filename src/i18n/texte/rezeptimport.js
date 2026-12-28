@@ -1,8 +1,9 @@
 /**
  * Texte des Rezept-Imports: CSV-Import (src/components/RecipeImportModal.js), Webimport (WebImportModal.js),
- * universeller Import (UniversalImportModal.js), Foto-Scan (OcrScanModal.js) und der Fortschritt der
- * Hintergrund-Importe im Header (ImportProgressIndicator.js, ImportProgressDialog.js, Meldungen in
- * src/contexts/RecipeImportQueueContext.js). Vorhaben Mehrsprachigkeit, PR 6i. Aufbau und Regeln: src/i18n/texte.js.
+ * universeller Import (UniversalImportModal.js), Foto-Scan (OcrScanModal.js) und die Liste der
+ * Hintergrund-Importe (ImportProgressDialog.js). Vorhaben Mehrsprachigkeit, PR 6i. Aufbau und Regeln:
+ * src/i18n/texte.js. Was davon schon beim Start der App gebraucht wird, steht in importFortschritt.js: Dieses
+ * Wörterbuch ist groß und lädt erst mit einem Import (Tech-Check P24).
  *
  * Gespeicherte Texte (GESPEICHERTE_TEXTE unten): Bezeichnung und Fehler eines Hintergrund-Imports stehen als
  * Titel und importError im wartenden Rezept in Firestore. Sie entstehen weiter deutsch und erscheinen beim
@@ -105,10 +106,7 @@ export default {
     analysiereBilder: 'Analysiere {anzahl} Bilder...',
     importFehlgeschlagen: 'Import fehlgeschlagen',
     keineOcrErgebnisse: 'Keine gültigen OCR-Ergebnisse gefunden',
-    // Fortschritt im Header (ImportProgressIndicator.js, ImportProgressDialog.js)
-    importLaeuft: 'Rezept-Import läuft ({prozent}%)',
-    fehlgeschlagenDetails: 'Import fehlgeschlagen – Details anzeigen',
-    fortschrittAnzeigen: 'Import-Fortschritt anzeigen',
+    // Liste der Importe (ImportProgressDialog.js)
     aktiv: { one: '{anzahl} aktiv', other: '{anzahl} aktiv' },
     keinImport: 'Kein Import aktiv.',
     wartet: 'Wartet…',
@@ -116,10 +114,6 @@ export default {
     neuStarten: 'Import neu starten',
     nameNeuStarten: '{name} neu starten',
     fertigeImporte: 'Fertige Importe findest du unter „Neues Rezept hinzufügen“ zur Überprüfung.',
-    verworfen: '„{name}“ verworfen',
-    abgebrochen: '„{name}“ abgebrochen',
-    nichtGestartet: '„{name}“ konnte nicht gestartet werden. Bitte versuche es noch einmal.',
-    import: 'Import',
     // Gemeinsam in den Dialogen
     importStarten: 'Import starten',
     bildNummer: 'Bild {nummer}',
@@ -272,10 +266,7 @@ export default {
     analysiereBilder: 'Analysing {anzahl} images…',
     importFehlgeschlagen: 'Import failed',
     keineOcrErgebnisse: 'No valid OCR results found',
-    // Fortschritt im Header (ImportProgressIndicator.js, ImportProgressDialog.js)
-    importLaeuft: 'Recipe import running ({prozent}%)',
-    fehlgeschlagenDetails: 'Import failed – show details',
-    fortschrittAnzeigen: 'Show import progress',
+    // Liste der Importe (ImportProgressDialog.js)
     aktiv: { one: '{anzahl} active', other: '{anzahl} active' },
     keinImport: 'No import running.',
     wartet: 'Waiting…',
@@ -283,10 +274,6 @@ export default {
     neuStarten: 'Restart import',
     nameNeuStarten: 'Restart {name}',
     fertigeImporte: 'You’ll find finished imports for review under “Add new recipe”.',
-    verworfen: '“{name}” discarded',
-    abgebrochen: '“{name}” cancelled',
-    nichtGestartet: '“{name}” couldn’t be started. Please try again.',
-    import: 'Import',
     // Gemeinsam in den Dialogen
     importStarten: 'Start import',
     bildNummer: 'Image {nummer}',
@@ -438,10 +425,7 @@ export default {
     analysiereBilder: 'Analyse de {anzahl} images…',
     importFehlgeschlagen: 'Échec de l’import',
     keineOcrErgebnisse: 'Aucun résultat OCR valide trouvé',
-    // Fortschritt im Header (ImportProgressIndicator.js, ImportProgressDialog.js)
-    importLaeuft: `Import de recette en cours ({prozent}${NBSP}%)`,
-    fehlgeschlagenDetails: 'Échec de l’import – afficher les détails',
-    fortschrittAnzeigen: 'Afficher la progression de l’import',
+    // Liste der Importe (ImportProgressDialog.js)
     aktiv: { one: '{anzahl} actif', other: '{anzahl} actifs' },
     keinImport: 'Aucun import en cours.',
     wartet: 'En attente…',
@@ -449,10 +433,6 @@ export default {
     neuStarten: 'Relancer l’import',
     nameNeuStarten: 'Relancer {name}',
     fertigeImporte: `Tu trouveras les imports terminés à vérifier sous «${NBSP}Ajouter une nouvelle recette${NBSP}».`,
-    verworfen: `«${NBSP}{name}${NBSP}» supprimé`,
-    abgebrochen: `«${NBSP}{name}${NBSP}» annulé`,
-    nichtGestartet: `«${NBSP}{name}${NBSP}» n’a pas pu démarrer. Réessaie.`,
-    import: 'Import',
     // Gemeinsam in den Dialogen
     importStarten: 'Lancer l’import',
     bildNummer: 'Image {nummer}',

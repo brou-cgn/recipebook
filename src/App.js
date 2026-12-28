@@ -88,9 +88,6 @@ import {
 } from './utils/groupFirestore';
 import { zeigeHinweis } from './utils/hinweis';
 import { resolveSelectedGroup } from './utils/selectedGroup';
-import RecipeVersionDescribe from './components/RecipeVersionDescribe';
-import { applyRecipeVersionChanges } from './utils/aiOcrService';
-import { buildVersionRequest, mergeVersionChanges } from './utils/versionChanges';
 import { filterFuerDichEntdecktGroups, isFuerDichEntdecktList, planFuerDichEntdecktSync, syncFuerDichEntdecktList } from './utils/fuerDichEntdeckt';
 import useListenName from './hooks/useListenName';
 import useEigeneKochdaten from './hooks/useEigeneKochdaten';
@@ -125,6 +122,7 @@ import { istWichtelSeitenPfad, parseWichtelLink } from './utils/wichtelLinks';
 // slower mobile CPUs/networks (e.g. iPhone on cellular).
 const RecipeDetail = lazy(() => import('./components/RecipeDetail'));
 const RecipeForm = lazy(() => import('./components/RecipeForm'));
+const RecipeVersionDescribe = lazy(() => import('./components/RecipeVersionDescribe'));
 const TutorialForm = lazy(() => import('./components/TutorialForm'));
 const Settings = lazy(() => import('./components/Settings'));
 const MenuList = lazy(() => import('./components/MenuList'));
@@ -1656,6 +1654,10 @@ function App() {
   // Wirft bei Fehlern, damit RecipeVersionDescribe die Meldung anzeigen kann.
   const handleApplyVersionChanges = async (description) => {
     const original = editingRecipe;
+    const [{ applyRecipeVersionChanges }, { buildVersionRequest, mergeVersionChanges }] = await Promise.all([
+      import('./utils/aiOcrService'),
+      import('./utils/versionChanges'),
+    ]);
     // Zusammenfassung in der geltenden Sprache, das Rezept bleibt deutsch (Mehrsprachigkeit PR 6q)
     const result = await applyRecipeVersionChanges(buildVersionRequest(original), description, sprache);
     setEditingRecipe(mergeVersionChanges(original, result));

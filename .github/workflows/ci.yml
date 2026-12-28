@@ -62,6 +62,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Größe der Startdateien (Tech-Check P24): Was hier wächst, lädt jedes Gerät bei jedem Start.
+      - name: Start bundle budget
+        run: node scripts/startBudget.js
+
   # Cloud Functions haben ein eigenes package.json und wurden bis Tech-Check F1
   # (2026-10-14) von keiner CI berührt. Tests laufen über functions/test-ci.js
   # (Quarantäne in functions/quarantined-tests.js), Lint mit eslint:recommended

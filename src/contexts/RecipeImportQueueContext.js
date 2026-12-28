@@ -9,11 +9,10 @@ import {
 import { compressAlsJpeg } from '../utils/imageUtils';
 import { MAX_IMPORT_FOTOS, importFotoAnzahl, importFotosPassen, ladeImportFotos } from '../utils/importFotosFirestore';
 import { erstelleJobSchreiber } from '../utils/importJobSchreiber';
-import { importTextAnzeige } from '../utils/importAnzeige';
 import { zeigeHinweis } from '../utils/hinweis';
 import useUndoableDelete from '../hooks/useUndoableDelete';
-import { useTexte } from './SpracheContext';
-import rezeptimportTexte from '../i18n/texte/rezeptimport';
+import { useSprache, useTexte } from './SpracheContext';
+import importFortschrittTexte from '../i18n/texte/importFortschritt';
 
 const RecipeImportQueueContext = createContext(null);
 
@@ -68,6 +67,11 @@ const fotosFuerNeustart = (source, jobId) => (
 // Die Runner (und mit ihnen Web-Import, KI-OCR und Parser, ~45 kB) werden erst beim
 // tatsächlichen Start eines Imports nachgeladen, nicht mit dem Start-Bundle (Tech-Check P2).
 const loadRunners = () => import('../utils/importRunners');
+
+// Titel eines Imports in der geltenden Sprache; das Wörterbuch dazu lädt ebenfalls erst hier (Tech-Check P24)
+const titelAnzeige = (title, sprache) => (
+  import('../utils/importAnzeige').then(({ importTextIn }) => importTextIn(title, sprache), () => title)
+);
 
 function buildRunFromSource(source) {
   if (!source) return null;
@@ -147,7 +151,8 @@ export function RecipeImportQueueProvider({ userId, children }) {
   const { banners: deleteBanners, pendingKeys: pendingDeleteKeys, scheduleDelete, undoDelete } = useUndoableDelete();
   // Meldungen der Rückgängig-Leiste in der geltenden Sprache (Mehrsprachigkeit PR 6i); Titel und Fehler der
   // Jobs bleiben deutsch gespeichert und werden beim Anzeigen übersetzt (importTextAnzeige)
-  const t = useTexte(rezeptimportTexte);
+  const t = useTexte(importFortschrittTexte);
+  const { sprache } = useSprache();
 
   useEffect(() => {
     const unsubscribe = subscribeToTempRecipes(userId, setTempRecipes);
@@ -277,12 +282,12 @@ export function RecipeImportQueueProvider({ userId, children }) {
     )).then((created) => {
       queueRef.current.push({ id: created.id, run, context, userId: jobUserId });
       processQueue();
-    }).catch((error) => {
+    }).catch(async (error) => {
       // Der Dialog ist schon zu: Ohne Hinweis verschwände der Import spurlos (Tech-Check F34)
       console.error('Fehler beim Anlegen des Import-Jobs:', error);
-      zeigeHinweis(t('nichtGestartet', { name: importTextAnzeige(title, t) }));
+      zeigeHinweis(t('nichtGestartet', { name: await titelAnzeige(title, sprache) }));
     });
-  }, [processQueue, t]);
+  }, [processQueue, t, sprache]);
 
   const dismissJob = useCallback((id, label) => {
     scheduleDelete({

@@ -7,7 +7,7 @@
  * /wichteln ohne Runde und Token ist dagegen der Direktlink für Organisatoren
  * (istWichtelSeitenPfad): Er öffnet nach der Anmeldung Events > Wichteln.
  */
-import { normalizeGuestLanguage } from './guestPreferences';
+import { STANDARD_SPRACHE, istSprache } from '../i18n/sprachen';
 
 const PFAD_PREFIX = '/wichteln/';
 const HASH_PREFIX = '#wichteln/';
@@ -96,6 +96,10 @@ const EINLADUNG = {
   },
 };
 
+// Dieselben Sprachen wie im Gästeprofil (normalizeGuestLanguage in guestPreferences.js); das Modul dort ist für
+// den Start der App zu groß, und die Adresse eines Wichtel-Links prüft schon App.js (Tech-Check P24).
+const einladungIn = (sprache) => EINLADUNG[istSprache(sprache) ? sprache : STANDARD_SPRACHE];
+
 /**
  * Nachricht für den Teilnehmer (Messenger, Mail) in seiner Sprache.
  * @param {{name: string, titel: string, link: string, sprache?: string}} params - sprache:
@@ -103,7 +107,7 @@ const EINLADUNG = {
  * @returns {string}
  */
 export function buildWichtelEinladung({ name, titel, link, sprache }) {
-  return EINLADUNG[normalizeGuestLanguage(sprache)].zeilen({ name, titel, link }).join('\n');
+  return einladungIn(sprache).zeilen({ name, titel, link }).join('\n');
 }
 
 async function kopiere(text) {
@@ -139,7 +143,7 @@ export async function teileWichtelEinladung({ name, titel, link, sprache }) {
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
       // Link nur im Text: manche Ziele (z. B. Messenger) verwerfen sonst den Text.
-      await navigator.share({ title: EINLADUNG[normalizeGuestLanguage(sprache)].titel(titel), text });
+      await navigator.share({ title: einladungIn(sprache).titel(titel), text });
       return 'geteilt';
     } catch (error) {
       if (error?.name === 'AbortError') return 'abgebrochen';
