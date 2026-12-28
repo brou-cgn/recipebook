@@ -182,6 +182,7 @@ function loadFunctionsModule(state = {}) {
       const chain = {
         rotate: () => chain,
         resize: () => chain,
+        flatten: () => chain,
         png: () => chain,
         jpeg: () => chain,
         toBuffer: async () => Buffer.from(''),

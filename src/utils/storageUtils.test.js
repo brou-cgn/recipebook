@@ -12,8 +12,25 @@ jest.mock('firebase/storage', () => ({
   deleteObject: jest.fn()
 }));
 
+const mockGenerateThumbnailBlob = jest.fn();
+jest.mock('./imageUtils', () => ({
+  ...jest.requireActual('./imageUtils'),
+  generateThumbnailBlob: (...args) => mockGenerateThumbnailBlob(...args),
+}));
+
 // Test constants
 const MOCK_STORAGE_URL = 'https://firebasestorage.googleapis.com/v0/b/project/o/recipes%2Ftest.jpg?alt=media';
+
+/** Die kürzeste gültige Datei je Format: Kopf und Ende, kein Bild. */
+const LEERE_BILDER = {
+  'image/jpeg': [0xFF, 0xD8, 0xFF, 0xD9],
+  'image/png': [0x89, 0x50, 0x4E, 0x47, 13, 10, 26, 10, 0, 0, 0, 0, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82],
+  'image/gif': [...'GIF89a'].map((z) => z.charCodeAt(0)),
+  'image/webp': [0x52, 0x49, 0x46, 0x46, 4, 0, 0, 0, 0x57, 0x45, 0x42, 0x50],
+};
+const bildDatei = (type = 'image/jpeg', inhalt = LEERE_BILDER[type === 'image/jpg' ? 'image/jpeg' : type]) => (
+  new File([Uint8Array.from(inhalt)], 'test', { type })
+);
 
 describe('Storage Utilities', () => {
   describe('isStorageUrl', () => {
@@ -74,7 +91,7 @@ describe('Storage Utilities', () => {
       await expect(uploadDrinkImage({ size: 10, type: 'application/pdf' }, 'u1')).rejects.toMatchObject({ schluessel: 'bildTypUngueltig' });
       await expect(uploadDrinkImage({ size: 6 * 1024 * 1024, type: 'image/png' }, 'u1')).rejects.toThrow('höchstens 5 MB');
 
-      await expect(uploadDrinkImage({ size: 10, type: 'image/png' }, 'u1')).resolves.toBe(MOCK_STORAGE_URL);
+      await expect(uploadDrinkImage(bildDatei('image/png'), 'u1')).resolves.toBe(MOCK_STORAGE_URL);
       expect(ref.mock.calls[ref.mock.calls.length - 1][1]).toMatch(/^drinks\/u1\/[^/]+\.png$/);
     });
 
@@ -85,7 +102,7 @@ describe('Storage Utilities', () => {
       uploadBytes.mockClear();
 
       for (const userId of [undefined, '', '../u2']) {
-        await expect(uploadDrinkImage({ size: 10, type: 'image/png' }, userId)).rejects.toThrow('valid user id');
+        await expect(uploadDrinkImage(bildDatei('image/png'), userId)).rejects.toThrow('valid user id');
       }
       expect(uploadBytes).not.toHaveBeenCalled();
     });
@@ -162,12 +179,8 @@ describe('Storage Utilities', () => {
     });
 
     it('should successfully upload a valid image', async () => {
-      const validFile = {
-        size: 1024 * 1024, // 1MB
-        type: 'image/jpeg',
-        name: 'test.jpg'
-      };
-      
+      const validFile = bildDatei();
+
       ref.mockReturnValue({ path: 'recipes/test.jpg' });
       uploadBytes.mockResolvedValue({ ref: { path: 'recipes/test.jpg' } });
       getDownloadURL.mockResolvedValue(MOCK_STORAGE_URL);
@@ -182,33 +195,68 @@ describe('Storage Utilities', () => {
 
     it('should accept valid image types', async () => {
       const validTypes = [
-        { type: 'image/jpeg', name: 'test.jpg' },
-        { type: 'image/jpg', name: 'test.jpg' },
-        { type: 'image/png', name: 'test.png' },
-        { type: 'image/gif', name: 'test.gif' },
-        { type: 'image/webp', name: 'test.webp' }
+        ['image/jpeg', 'jpg'], ['image/jpg', 'jpg'], ['image/png', 'png'], ['image/gif', 'gif'], ['image/webp', 'webp'],
       ];
 
-      for (const fileType of validTypes) {
-        const file = {
-          size: 1024,
-          ...fileType
-        };
-
+      for (const [type, endung] of validTypes) {
         ref.mockReturnValue({ path: 'recipes/test' });
         uploadBytes.mockResolvedValue({ ref: { path: 'recipes/test' } });
         getDownloadURL.mockResolvedValue('https://firebasestorage.googleapis.com/test');
 
-        await expect(uploadRecipeImage(file)).resolves.toBeDefined();
+        await expect(uploadRecipeImage(bildDatei(type))).resolves.toBeDefined();
+        expect(ref.mock.calls.at(-1)[1]).toMatch(new RegExp(`^recipes/[^/]+\\.${endung}$`));
+        expect(uploadBytes.mock.calls.at(-1)[1].type).toBe(type);
       }
+      expect(mockGenerateThumbnailBlob).not.toHaveBeenCalled();
+    });
+
+    // Tech-Check S46: Die Fotos sind öffentlich abrufbar, Handys schreiben den Aufnahmeort hinein
+    describe('Aufnahmeort', () => {
+      const exif = [...'Exif\0\0MM Koordinaten der Küche'].map((z) => z.charCodeAt(0));
+      const mitOrt = [0xFF, 0xD8, 0xFF, 0xE1, 0, exif.length + 2, ...exif, 0xFF, 0xD9];
+      const inhaltVon = async (blob) => String.fromCharCode(...new Uint8Array(await blob.arrayBuffer()));
+
+      beforeEach(() => {
+        ref.mockReturnValue({ path: 'recipes/test.jpg' });
+        uploadBytes.mockResolvedValue({ ref: { path: 'recipes/test.jpg' } });
+        getDownloadURL.mockResolvedValue(MOCK_STORAGE_URL);
+      });
+
+      it('geht vor dem Hochladen aus der Datei, und die Datei bekommt den Vermerk für den Wochenlauf', async () => {
+        const datei = bildDatei('image/jpeg', mitOrt);
+        expect(await inhaltVon(datei)).toContain('Koordinaten');
+
+        await uploadRecipeImage(datei);
+
+        const [, hochgeladen, angaben] = uploadBytes.mock.calls[0];
+        expect(await inhaltVon(hochgeladen)).not.toContain('Koordinaten');
+        expect(hochgeladen.type).toBe('image/jpeg');
+        expect(hochgeladen.size).toBe(datei.size);
+        expect(angaben).toEqual({ customMetadata: { ohneMetadaten: '1' } });
+      });
+
+      it('lässt sich die Datei nicht lesen, wird das Bild neu kodiert statt mit Ort hochgeladen', async () => {
+        const kaputt = bildDatei('image/webp', mitOrt.slice(0, -2));
+        const neu = new Blob(['neu'], { type: 'image/jpeg' });
+        mockGenerateThumbnailBlob.mockResolvedValue(neu);
+
+        await uploadRecipeImage(kaputt);
+
+        expect(mockGenerateThumbnailBlob).toHaveBeenCalledWith(kaputt, Infinity, Infinity, 0.92, true);
+        expect(uploadBytes.mock.calls[0][1]).toBe(neu);
+        expect(ref.mock.calls[0][1]).toMatch(/\.jpg$/);
+      });
+
+      it('geht auch das nicht, wird nichts hochgeladen', async () => {
+        mockGenerateThumbnailBlob.mockRejectedValue(new Error('Failed to load image'));
+        await expect(uploadRecipeImage(bildDatei('image/jpeg', mitOrt.slice(0, -2))))
+          .rejects.toMatchObject({ schluessel: 'bildHochladenFehlgeschlagen' });
+        expect(uploadBytes).not.toHaveBeenCalled();
+      });
     });
 
     it('should handle upload errors gracefully', async () => {
-      const validFile = {
-        size: 1024,
-        type: 'image/jpeg',
-        name: 'test.jpg'
-      };
+      const validFile = bildDatei();
 
       ref.mockReturnValue({ path: 'recipes/test.jpg' });
       uploadBytes.mockRejectedValue(new Error('Network error'));

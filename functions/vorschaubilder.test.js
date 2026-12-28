@@ -107,6 +107,16 @@ test('verkleinert auf Kartenbreite, vergrößert nie', async () => {
   assert.deepEqual([klein.width, klein.height], [640, 480]);
 });
 
+test('passt ein Bild in den Rahmen der Link-Vorschau ein (Teilen)', async () => {
+  const rahmen = {width: 1200, height: 630, quality: 80};
+  const quer = await sharp(await verkleinere(await jpeg(3000, 2000), rahmen)).metadata();
+  assert.deepEqual([quer.width, quer.height], [945, 630]);
+  // Hochformat vom Handy: quer gespeichert, Drehung in den Metadaten
+  const hoch = await sharp(await jpeg(2000, 1000)).withMetadata({orientation: 6}).toBuffer();
+  const {width, height} = await sharp(await verkleinere(hoch, rahmen)).metadata();
+  assert.deepEqual([width, height], [315, 630]);
+});
+
 test('ein hochkant aufgenommenes Handyfoto bleibt hochkant', async () => {
   // Handys speichern quer und schreiben die Drehung in die Metadaten (Orientation 6 = 90 Grad)
   const quer = await sharp(await jpeg(400, 300)).withMetadata({orientation: 6}).toBuffer();

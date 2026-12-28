@@ -24,7 +24,7 @@ zeigt die in den letzten 90 Tagen genutzten Berechtigungen).
 | Rolle | Wofür im Code |
 |---|---|
 | `roles/datastore.user` (Cloud Datastore-Nutzer) | Firestore lesen und schreiben, fast jede Function |
-| `roles/storage.objectAdmin` (Storage-Objekt-Administrator), nur auf dem Bucket `broubook.firebasestorage.app` | Rezeptbilder, Vorschaubilder, Video-Upload, `makePublic` in `vorschaubilderNachtragen` und `shareRecipe` |
+| `roles/storage.objectAdmin` (Storage-Objekt-Administrator), nur auf dem Bucket `broubook.firebasestorage.app` | Rezeptbilder, Vorschaubilder, Video-Upload, `makePublic` in `vorschaubilderNachtragen` und `shareRecipe`, Auflisten und Überschreiben von Fotos in `fotosOhneAufnahmeort` |
 | `roles/firebaseauth.admin` (Firebase Authentication-Administrator) | `getUserByEmail` (Einladungen), `updateUser` (`setUserPassword`), `createCustomToken` (nächtlicher Importer-Test) |
 | `roles/firebasecloudmessaging.admin` (Firebase Cloud Messaging API-Administrator) | Push-Mitteilungen (`getMessaging`: Kochtimer, Follow, Listen, Für dich entdeckt, fertiger Import, Erinnerung im Event) |
 | `roles/monitoring.viewer` (Monitoring-Betrachter) | Firestore-Nutzung im Bericht des Nährwert-Recalc (`functions/firestoreUsage.js`) |
