@@ -11,6 +11,10 @@ Service-Worker (`src/service-worker.js`) behält die zuletzt gesehenen. Was gilt
 | `rezept-vorschaubilder` | `thumbnails/` | 200 Bilder | 20 bis 130 kB je Bild |
 
 - 30 Tage nach dem Laden gilt ein Bild als veraltet und wird neu geholt; beim Abmelden sind alle weg (`logoutUser`).
+
+Beim Abmelden löscht `logoutUser` auch den Zwischenspeicher von Firestore und lädt die Seite dafür neu
+(`src/utils/firestoreZwischenspeicher.js`, Tech-Check S45). Stehen bleibt er nur, wenn eine Änderung noch nicht beim
+Server ist oder ein anderer Tab ihn festhält und nicht reagiert.
 - Der Service-Worker fragt mit CORS. Dafür muss die Adresse der App in `storage-cors.json` stehen und die Datei auf
   dem Bucket angewendet sein. Sonst lädt das Bild wie bisher, kommt aber nicht in den Vorrat.
 - Getränkefotos, Einstellungen und alles andere laufen am Vorrat vorbei.
