@@ -21,6 +21,7 @@ import {
   getSortSettings, getStatusValiditySettings, saveCustomLists, saveListenUebersetzungen,
   subscribeListenUebersetzungen,
 } from './customLists';
+import { getSetting, saveSettings } from './settingsFirestore';
 import { APP_VORGABEN, LISTEN_FELDER } from './settingsDefaults';
 
 let dokumente;
@@ -149,4 +150,13 @@ test('kurze Lesefunktionen liefern genau ihre Felder', async () => {
     inspirationListName: 'Ideen', inspirationListDescription: '', inspirationTargetListName: 'Für jeden Tag', inspirationTargetListDescription: '',
   });
   expect(await getMaxKandidatenSchwelle()).toBe(6);
+});
+
+test('Kandidaten-Grenzwert: leer gespeichert heißt keine Grenze, nie gepflegt heißt 5 (Tech-Check P62)', async () => {
+  dokumente['settings/app'] = {};
+  expect(await getMaxKandidatenSchwelle()).toBe(5);
+  await saveSettings({ maxKandidatenSchwelle: null });
+  expect(await getMaxKandidatenSchwelle()).toBe(Infinity);
+  // Das Feld in den Einstellungen bleibt leer, statt wieder 5 zu zeigen
+  expect(await getSetting('maxKandidatenSchwelle')).toBeNull();
 });

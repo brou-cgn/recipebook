@@ -239,7 +239,7 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   }, [allMembersFlagDocs, listMemberIds]);
 
   const gemeinsameKandidaten = useMemo(() => {
-    if (maxKandidatenSchwelle === null || listMemberIds.length <= 1) return [];
+    if (listMemberIds.length <= 1) return [];
     const pool = allListRecipes.filter((r) => {
       const currentUserDoc = allMembersFlagDocs[currentUser?.id]?.[r.id];
       if (!currentUserDoc || currentUserDoc.explicitFlag === null) return false;

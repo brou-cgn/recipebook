@@ -139,8 +139,11 @@ export const getInspirationListSettings = gruppe([
   'inspirationListName', 'inspirationListDescription', 'inspirationTargetListName', 'inspirationTargetListDescription',
 ]);
 
-/** Ab diesem Kandidaten-Score endet der Swipe-Stapel im Kochatelier; so viele Kandidaten werden höchstens gezeigt. */
-export const getMaxKandidatenSchwelle = () => getSetting('maxKandidatenSchwelle');
+/**
+ * Ab diesem Kandidaten-Score endet der Swipe-Stapel im Kochatelier; so viele gemeinsame Kandidaten werden höchstens
+ * gezeigt. Infinity, wenn das Feld in den Einstellungen leer ist: keine Grenze.
+ */
+export const getMaxKandidatenSchwelle = async () => (await getSetting('maxKandidatenSchwelle')) ?? Infinity;
 
 /** Texte der Startseite, wenn es keine Kandidaten bzw. Alltagsklassiker gibt. */
 export const getStartseitenKandidatenLeertext = () => getSetting('startseitenKandidatenLeertext');
