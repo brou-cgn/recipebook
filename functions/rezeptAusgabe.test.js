@@ -24,6 +24,11 @@ test('entfernt authorName aus dem alten CSV-Import (Tech-Check S39)', () => {
   assert.deepEqual(rezeptFuerAusgabe(rezept), {id: 'r3', title: 'Grünkohl', authorId: 'u1'});
 });
 
+test('entfernt eigene Zeilen der Mise en Place, die nur der Ablauf am Menü braucht', () => {
+  const rezept = {id: 'r4', title: 'Reh', miseZeilen: {'zutat|butter': {text: 'Butter von Oma'}}};
+  assert.deepEqual(rezeptFuerAusgabe(rezept), {id: 'r4', title: 'Reh'});
+});
+
 test('ändert das übergebene Rezept nicht', () => {
   const rezept = {id: 'r1', importSource: {type: 'web', url: 'https://example.com'}};
   rezeptFuerAusgabe(rezept);

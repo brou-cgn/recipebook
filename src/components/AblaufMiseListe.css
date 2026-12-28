@@ -1,4 +1,4 @@
-/* Liste zur Mise en Place im Ablauf (AblaufMiseListe.js). Farben nur über Tokens (src/tokens.css), Texte auf p, li und span mit
+/* Liste zur Mise en Place im Ablauf (AblaufMiseListe.js, je Zeile AblaufMiseZeile.js). Farben nur über Tokens (src/tokens.css), Texte auf p, li und span mit
    mindestens zwei Klassen, siehe AGENTS.md (Dunkelmodus). */
 .ablauf-mise {
   display: grid;
@@ -20,16 +20,134 @@
   list-style: none;
 }
 
-.ablauf-mise .ablauf-mise-liste li {
-  padding: 0.15rem 0;
-  color: var(--color-text-body);
+.ablauf-mise-zeile {
+  --zeile: 36px;
+  position: relative;
+  isolation: isolate; /* sonst läge der Inhalt über dem klebenden Fuß des Bereichs „Jetzt“ */
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.ablauf-mise-inhalt {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  border-radius: 8px;
+  transition: transform 0.15s ease;
+}
+
+.ablauf-mise-worte {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--zeile);
+  padding: calc((var(--zeile) - 1.4rem) / 2) 0;
+}
+
+/* Mit der Maus gewischt würde sonst der Text markiert */
+.ablauf-mise-inhalt.delete-row-hover-target {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Kästchen und Stift stehen neben der ersten Zeile des Texts */
+.ablauf-mise-inhalt > button {
+  margin-top: calc((var(--zeile) - 28px) / 2);
+}
+
+label.ablauf-mise-worte {
+  cursor: pointer;
+}
+
+label.ablauf-mise-worte:has(input:disabled) {
+  cursor: default;
+}
+
+.ablauf-mise-worte input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: calc((1.4rem - 20px) / 2) 0 0;
+  accent-color: var(--color-accent);
+  cursor: inherit;
+}
+
+.ablauf-mise .ablauf-mise-liste .ablauf-mise-was {
+  min-width: 0;
+  color: var(--color-text-strong);
   font-size: 1rem;
   line-height: 1.4;
   overflow-wrap: break-word;
 }
 
-.ablauf-mise .ablauf-mise-liste .ablauf-mise-teil {
-  color: var(--color-text-strong);
+.ablauf-mise .ablauf-mise-zeile--erledigt .ablauf-mise-name {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.ablauf-mise-eingabe {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--zeile);
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem; /* ab 16 px zoomt iOS beim Antippen nicht hinein */
+  line-height: 1.4;
+}
+
+.ablauf-mise-eingabe::placeholder {
+  color: var(--color-text-faint);
+}
+
+.ablauf-mise-eingabe:focus {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -1px;
+}
+
+/* Rot erst beim Wischen: Der Inhalt ist durchsichtig, weil die Liste auf verschiedenen Flächen steht. Er rückt zur Seite, und die rote Fläche
+   ist nur so breit wie der Platz, den er freigibt */
+.ablauf-mise-zeile .swipe-delete-background {
+  left: auto;
+  width: 72px;
+  justify-content: center;
+  padding-right: 0;
+  border-radius: 0 8px 8px 0;
+}
+
+.ablauf-mise-zeile--wischt .swipe-delete-background {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (pointer: coarse) {
+  .ablauf-mise-zeile {
+    --zeile: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ablauf-mise-inhalt {
+    transition: none;
+  }
+}
+
+.ablauf-mise .ablauf-mise-zurueck {
+  margin-left: -8px;
+  padding: 0 8px;
+}
+
+/* Die Zeile steht auch in Fenstern (UntenSheet, 1300) */
+.ablauf-mise-meldung .undo-snackbar {
+  z-index: 1310;
 }
 
 .ablauf-mise .ablauf-mise-liste .ablauf-mise-stand,
@@ -39,7 +157,7 @@
 }
 
 .ablauf-mise .ablauf-mise-text {
-  margin: 0.15rem 0 0;
+  margin: 0.35rem 0 0;
   line-height: 1.4;
 }
 
@@ -48,7 +166,9 @@
   align-items: center;
   gap: 0.4rem;
   width: fit-content;
+  box-sizing: border-box;
   min-height: 44px;
+  padding: 0.3rem 0;
   color: var(--color-accent-text);
   font-size: 0.95rem;
   font-weight: 600;
@@ -86,14 +206,18 @@
   padding: 0.25rem 0 0.75rem;
 }
 
-/* Unter einer Zeile der Liste: bündig mit ihrem Text, neben dem Kästchen */
+/* Unter einer Zeile der Liste: die Überschrift bündig mit ihrem Text neben dem Kästchen. Was aufklappt, nutzt die ganze Breite, die Spalten
+   am Rechner sind schmal */
 .ablauf-schritt .ablauf-mise-klapp {
   margin: -0.4rem 0 0;
-  padding-left: calc(3.4rem + 0.5rem);
 }
 
-.ablauf-schritt label ~ .ablauf-mise-klapp {
-  padding-left: calc(22px + 2.9rem + 1.2rem);
+.ablauf-schritt .ablauf-mise-klapp summary {
+  margin-left: calc(3.4rem + 0.5rem);
+}
+
+.ablauf-schritt label ~ .ablauf-mise-klapp summary {
+  margin-left: calc(22px + 2.9rem + 1.2rem);
 }
 
 /* Auf der Karte: Luft zwischen der Überschrift und dem ersten Gericht */

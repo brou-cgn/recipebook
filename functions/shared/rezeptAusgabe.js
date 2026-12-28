@@ -15,9 +15,12 @@
  * authorName: Vor- und Nachname des Autors als Text, geschrieben vom alten
  * CSV-Import. Die App liest das Feld nicht (sie löst authorId auf), Gäste und
  * Freigabe-Links brauchen es nicht (Tech-Check S39).
+ *
+ * miseZeilen: Was jemand an der Liste der Mise en Place umbenannt oder entfernt hat
+ * (src/utils/ablauf/miseZeilen.js). Den Ablauf eines Menüs sehen nur Mitglieder.
  */
 
-const NICHT_AUSGELIEFERTE_FELDER = Object.freeze(['importSource', 'authorName']);
+const NICHT_AUSGELIEFERTE_FELDER = Object.freeze(['importSource', 'authorName', 'miseZeilen']);
 
 /**
  * Kopie des Rezepts ohne die Felder, die nicht ausgeliefert werden.

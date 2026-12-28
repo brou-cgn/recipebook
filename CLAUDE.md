@@ -123,6 +123,7 @@ Eigene Aufgaben hängen über `bezug` („vor“, „nach“) an einem Gang, ein
 und nur nachgerechnete; was mitwandert, legt nur `mitziehen.js` neu.
 Die Mise en Place legt nur `mise.js` an, als Aufgabe nach allen Vorbereitungen (`kochbeginn` in `bezug.js`): ein Wunsch, nie eine Grenze, und gelöscht bleibt sie weg. Was Vorbereitung ist, sagt nur `vorbereitung.js`,
 was bereitstehen muss, nur `miseListe.js`; die Liste steht nicht am Plan, und was sie keinem Schritt zuordnen kann, lässt sie nicht still weg.
+Was jemand an ihren Zeilen ändert oder entfernt, steht am Rezept (`recipes/{id}.miseZeilen`) und gilt in jedem Menü: Aufbau nur in `miseZeilen.js`, geschrieben nur mit `saveRecipeMiseZeile`. Haken an Zeilen gelten je Menü (`ablaufHaken`).
 Wie ein Teilerzeugnis heißt (`ergebnis`), fragt nur `functions/shared/ablaufNamen.js`, getrennt von der Schätzung, und zeigt nur `ergebnisText` (`ablaufprofil/anzeige.js`); am Plan steht `{gericht}` statt des Rezepttitels.
 Den Plan am Menü (`menus/{id}.ablauf`) baut nur `erstellePlan` (`menuePlan.js`), ohne Rezepttitel, und was jemand im Kalender ändert, schreibt nur `aenderePlan`; ändert sich sein Aufbau, steigt `PLAN_VERSION`.
 Es gibt zwei Kalender, am Rechner `AblaufKalender.js`, auf Tablet und Handy `AblaufTag.js` (Format aus `useAblaufFormat`, „Jetzt“ daneben, darunter oder im Blatt `AblaufBlatt.js`): Ziehen, Dehnen, Fenster und Meldungen stehen für beide nur in `AblaufSteuerung.js`, was in der Tagesansicht wo steht, rechnet nur `tagesansicht.js`.

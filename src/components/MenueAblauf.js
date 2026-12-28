@@ -8,11 +8,13 @@ import AuswahlGruppe from './AuswahlGruppe';
 import Button from './Button';
 import MenueKopfKnopf from './MenueKopfKnopf';
 import RowIconButton from './RowIconButton';
+import UndoSnackbar from './UndoSnackbar';
 import VorbereitungSheet from './VorbereitungSheet';
 import CloseThinIcon from './icons/CloseThinIcon';
 import useAblaufHaken from '../hooks/useAblaufHaken';
 import useAblaufKalender from '../hooks/useAblaufKalender';
 import useFadeOutClose from '../hooks/useFadeOutClose';
+import useMiseZeilen from '../hooks/useMiseZeilen';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import { useAblaufFormat } from '../hooks/useTabletOrientation';
 import { ergebnisText, kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
@@ -29,6 +31,7 @@ import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext
 import ablaufTexte from '../i18n/texte/ablauf';
 import ablaufplanTexte from '../i18n/texte/ablaufplan';
 import festtafelTexte from '../i18n/texte/festtafel';
+import miseTexte from '../i18n/texte/ablaufMise';
 import menueAblaufTexte from '../i18n/texte/menueAblauf';
 import './MenueAblauf.css';
 
@@ -74,15 +77,15 @@ function useJetzt(menuDate) {
   return jetzt;
 }
 
-/** Alles, was aus Zahlen und Kennungen des Plans Wörter macht (planTexte.js). */
-function useWerkzeug(menu, recipes, plan, anzahlGaenge) {
+/** Alles, was aus Zahlen und Kennungen des Plans Wörter macht (planTexte.js). `mise`: siehe AblaufMiseListe */
+function useWerkzeug(menu, recipes, plan, anzahlGaenge, { rezepte, ...mise }) {
   const t = useTexte(ablaufplanTexte);
   const tProfil = useTexte(ablaufTexte);
   const tUhr = useTexte(menueAblaufTexte);
   const tFesttafel = useTexte(festtafelTexte);
   const { sprache, inhalteUebersetzen } = useSprache();
   const zeigeTitel = useRezeptTitel();
-  return useMemo(() => {
+  const worte = useMemo(() => {
     const titel = new Map((recipes || []).filter(Boolean).map((rezept) => [rezept.id, rezept]));
     const [jahr, monat, tagImMonat] = (menu.menuDate || '').slice(0, 10).split('-').map(Number);
     const datum = (tag) => new Date(jahr, monat - 1, tagImMonat + tag);
@@ -117,9 +120,24 @@ function useWerkzeug(menu, recipes, plan, anzahlGaenge) {
       tagMitJahr: (nr) => (jahr ? [{ weekday: 'long' }, { day: 'numeric', month: 'short', year: 'numeric' }].map((teile) => formatiereDatum(datum(nr), sprache, teile)).join(' – ') : ohneDatum(nr)),
       tagKurz: (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'short' }) : nr !== 0 && ohneDatum(nr)),
       tagMitDatum,
-      bereitZurMise: (ereignis) => bereitZurMise(plan, recipes, ereignis),
     };
-  }, [menu.menuDate, recipes, plan, anzahlGaenge, t, tProfil, tUhr, tFesttafel, sprache, inhalteUebersetzen, zeigeTitel]);
+  }, [menu.menuDate, recipes, anzahlGaenge, t, tProfil, tUhr, tFesttafel, sprache, inhalteUebersetzen, zeigeTitel]);
+  const bereit = useCallback((ereignis) => bereitZurMise(plan, rezepte, ereignis), [plan, rezepte]);
+  return { ...worte, bereitZurMise: bereit, mise };
+}
+
+/** Meldung zu einer Zeile der Mise en Place. Steht über allem, weil die Zeile auch in einem Fenster stehen kann */
+function MiseMeldung({ meldung }) {
+  const t = useTexte(miseTexte);
+  const tPlan = useTexte(ablaufplanTexte);
+  if (!meldung) return null;
+  return (
+    <div className="ablauf-mise-meldung">
+      {meldung.fehler
+        ? <UndoSnackbar mehrzeilig message={t('fehler')} actionLabel={tPlan('nochEinmal')} onUndo={meldung.nochEinmal} />
+        : <UndoSnackbar key={meldung.id} mehrzeilig message={meldung.text} onUndo={meldung.zurueck} />}
+    </div>
+  );
 }
 
 /** Rezepte ohne Ablauf: schätzen lassen oder ohne sie planen. */
@@ -214,7 +232,9 @@ function standText(plan, { t, titelVon, zahl, sprache }) {
  * @param {object} props.ablauf - useMenueAblauf
  * @param {object} [props.ablaufHaken] - `menus/{id}.ablaufHaken`, laufender Stand
  * @param {boolean} props.darfPlanen
- * @param {function(string): boolean} [props.darfMerken] - darf dieser Mensch Dauern in diesem Rezept festhalten? Nur Autor und Admin
+ * @param {function(string): boolean} [props.darfMerken] - darf dieser Mensch Dauern und die Zeilen der Mise en Place in diesem Rezept
+ *   festhalten? Nur Autor und Admin
+ * @param {string} [props.swipeIcon] - eingerichtetes Symbol fürs Löschen mit dem Finger
  * @param {boolean} props.schmal - Handy: Blöcke zum Aufklappen statt Spalten
  * @param {boolean} props.verdeckt - liegt ein Sheet darüber? Dann schließt Escape nur dieses
  * @param {object|null} [props.stand] - zurück aus dem Kochmodus: wie „Als Nächstes“ davor stand (AblaufNaechstes), oder als `kalender`,
@@ -223,14 +243,15 @@ function standText(plan, { t, titelVon, zahl, sprache }) {
  * @param {function(object, object): void} [props.onKochmodus] - siehe AblaufNaechstes; fehlt, wo es keinen Kochmodus gibt
  * @param {function(): void} props.onClose
  */
-export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPlanen, darfMerken = () => false, schmal, verdeckt = false, stand = null, onZeiten, onKochmodus = null, onClose }) {
+export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPlanen, darfMerken = () => false, swipeIcon, schmal, verdeckt = false, stand = null, onZeiten, onKochmodus = null, onClose }) {
   useModalScrollLock();
   const [closing, schliessen] = useFadeOutClose(onClose);
   const dialogRef = useRef(null);
   const inhaltRef = useRef(null);
   const { plan, veraltet, arbeit, offen, fehler, planen } = ablauf;
   const gaenge = gaengeMitUhrzeit(menu);
-  const werkzeug = useWerkzeug(menu, recipes, plan, gaenge.length);
+  const { meldung: miseMeldung, ...miseZeilen } = useMiseZeilen({ menuId: menu.id, menuDate: menu.menuDate, ablaufHaken, recipes });
+  const werkzeug = useWerkzeug(menu, recipes, plan, gaenge.length, { ...miseZeilen, darfHaken: darfPlanen, darfAendern: darfMerken, swipeIcon });
   const { t } = werkzeug;
   const jetzt = useJetzt(menu.menuDate);
   const [ansicht, setAnsicht] = useState(stand?.kalender ? 'kalender' : 'naechstes');
@@ -511,6 +532,7 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
           onClose={() => setVorbereitungOffen(false)}
         />
       )}
+      <MiseMeldung meldung={miseMeldung} />
     </div>
   );
 }

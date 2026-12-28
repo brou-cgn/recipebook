@@ -1,7 +1,7 @@
 import React from 'react';
 import fs from 'fs';
 import path from 'path';
-import { render, screen, fireEvent, createEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, createEvent } from '@testing-library/react';
 import useSwipeToDelete, { SWIPE_DELETE_MAX_OFFSET, SWIPE_DELETE_THRESHOLD } from './useSwipeToDelete';
 
 function Zeile(props) {
@@ -63,6 +63,44 @@ describe('useSwipeToDelete', () => {
     fireEvent(zeile(), bewegung);
     expect(bewegung.defaultPrevented).toBe(false);
     expect(zeile()).toHaveAttribute('data-offset', String(-SWIPE_DELETE_MAX_OFFSET));
+  });
+
+  describe('mit der Maus (`mouse`)', () => {
+    /** Zieht mit gedrückter Taste nach links; der Klick am Ende kommt vom Browser */
+    const ziehe = (dx, button = 0) => {
+      fireEvent.mouseDown(zeile(), { clientX: 300, clientY: 100, button });
+      fireEvent.mouseMove(window, { clientX: 300 + dx, clientY: 100 });
+      fireEvent.mouseUp(window);
+      fireEvent.click(zeile(), { detail: 1 });
+    };
+    const mitKlick = (props) => {
+      const onKlick = jest.fn();
+      render(<div onClick={onKlick}><Zeile {...props} /></div>);
+      return onKlick;
+    };
+
+    test('zieht sie die Zeile auf, und der Klick am Ende löst nichts aus', () => {
+      const onKlick = mitKlick({ mouse: true });
+      ziehe(-SWIPE_DELETE_THRESHOLD);
+      expect(zeile()).toHaveAttribute('data-offen', 'true');
+      expect(onKlick).not.toHaveBeenCalled();
+      ziehe(0); // Klick daneben: schließt nur
+      expect(zeile()).toHaveAttribute('data-offen', 'false');
+      expect(onKlick).not.toHaveBeenCalled();
+      ziehe(0);
+      expect(onKlick).toHaveBeenCalledTimes(1);
+    });
+
+    test('nur mit der linken Taste, und ohne `mouse` gar nicht', () => {
+      mitKlick({ mouse: true });
+      ziehe(-100, 2);
+      expect(zeile()).toHaveAttribute('data-offen', 'false');
+      cleanup();
+      const onKlick = mitKlick({});
+      ziehe(-100);
+      expect(zeile()).toHaveAttribute('data-offen', 'false');
+      expect(onKlick).toHaveBeenCalledTimes(1);
+    });
   });
 
   // Wer nur einzelne Handler übernimmt, verliert das Attribut, und die Seite läuft beim Wischen wieder mit

@@ -77,6 +77,13 @@ test('recipes (S37): fremde Rezepte lassen sich nicht überschreiben oder lösch
   await assertFails(as.user(env, 'reader').doc('recipes/r1').update({ naehrwerte: { kalorien: 1 } }));
 });
 
+test('recipes: Zeilen der Mise en Place (miseZeilen) ändern nur Autor und Admin', async () => {
+  const eine = { 'miseZeilen.butter': { text: 'weiche Butter' } };
+  await assertSucceeds(as.user(env, 'editor').doc('recipes/r1').update(eine));
+  await assertSucceeds(as.user(env, 'admin').doc('recipes/r1').update({ 'miseZeilen.butter': loeschen() }));
+  for (const uid of ['editor2', 'moderator', 'reader']) await assertFails(as.user(env, uid).doc('recipes/r1').update(eine));
+});
+
 test('recipes (S43): Zutaten fremder Rezepte schreibt kein Mitglied direkt, auch kein Moderator', async () => {
   // Die Zuordnung der ingredientIDs läuft für Moderatoren über die Cloud Function ordneZutatenIdsZu.
   const mitId = [{ type: 'ingredient', text: '200 g Reis', ingredientID: 'reis' }];

@@ -126,6 +126,9 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Rückgängig (Tech-Check D8).
 - Die Desktop-Spezifikation gilt nur für Desktop. Mobil gilt die Linksswipe-Geste. Beides bringt
   `src/components/LoeschZeile.js` für einfache Listenzeilen fertig mit.
+- Ausnahme: Die Zeilen der Mise en Place im Ablauf (`AblaufMiseZeile.js`) löschen überall nur per Linksswipe, ohne
+  `DeleteRowButton` (Entscheidung vom 28.12.2026). Am Rechner geht das mit gedrückter Maustaste (`useSwipeToDelete`
+  mit `mouse: true`) und auf der Tastatur mit Entf.
 - **Knöpfe**: `src/components/Button.js` mit den Rollen `primary` (die eine abschließende Aktion,
   höchstens eine je Bildschirm oder Dialog), `secondary` (Abbrechen, Zurück, weitere Aktionen),
   `danger` (nur die Bestätigung im Lösch-Dialog), `danger-quiet` (Löschen in Werkzeugleisten) und

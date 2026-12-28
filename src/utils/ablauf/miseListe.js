@@ -6,12 +6,13 @@
  * weiter. Der Plan nennt nur Schritte, die Zutaten stehen im Rezept: Wer eines nicht lesen darf, sieht davon nur, was vorbereitet ist.
  *
  * Welche Zutat zu welchem Schritt gehört, sagt nur der Rezepttext (zutatImText.js). Im Zweifel steht eine Zutat zu viel da, und was sich
- * keinem Schritt zuordnen lässt, steht eigens da.
+ * keinem Schritt zuordnen lässt, steht eigens da. Was jemand an der Liste umbenannt oder entfernt hat, steht am Rezept (miseZeilen.js).
  */
 import { decodeRecipeLink } from '../recipeLinks';
-import { formatIngredientAsFraction, isWaterIngredient, parseIngredientPartsSync, scaleIngredient } from '../ingredientUtils';
+import { isWaterIngredient, parseIngredientPartsSync } from '../ingredientUtils';
 import { nummerierteSchritte, portionenBasis } from '../ablaufprofil/hash';
 import { HEISSE_GERAETE } from '../ablaufprofil/schema';
+import { eigenerName, eigeneZutat, inMenge, schluesselDerTeile, schluesselDerZutaten } from './miseZeilen';
 import { istSchneiden } from './regeln';
 import { gleicheZutat, meintAlle, oftMehrfach, sucheZutaten } from './zutatImText';
 
@@ -53,8 +54,10 @@ function zutatenFuer({ rezept, faktor, abschnitte }, lageVon, imPlan) {
   const getan = abschnitte.filter((x) => GETAN.includes(lageVon(x)));
   if (!rezept || danach.length === 0) return { zutaten: [], offen: [], ...(danach.length > 0 ? { unlesbar: true } : {}) };
   const zeilen = zeilenVon(rezept, imPlan);
-  const menge = (text) => formatIngredientAsFraction(scaleIngredient(text, faktor));
-  if (danach.length === abschnitte.length) return { zutaten: zeilen.map((text) => ({ text: menge(text), rest: false })), offen: [] };
+  const schluessel = schluesselDerZutaten(zeilen);
+  const eintrag = (nr) => rezept.miseZeilen?.[schluessel[nr]];
+  const ganze = (zeile, nr) => ({ schluessel: schluessel[nr], text: inMenge(zeile, faktor), eigen: eigeneZutat(eintrag(nr), zeile, faktor), rest: false, zeile, faktor });
+  if (danach.length === abschnitte.length) return { zutaten: zeilen.map(ganze), offen: [] };
 
   const suche = sucheZutaten(zeilen);
   const imKurztext = new Map(abschnitte.map((x) => [x.id, suche(alleTexte(x))]));
@@ -78,11 +81,12 @@ function zutatenFuer({ rezept, faktor, abschnitte }, lageVon, imPlan) {
 
   const zutaten = [];
   const offen = [];
+  const angebrochen = new Set();
   zeilen.forEach((text, nr) => {
     const genannt = stellenVon(nr);
     const stellen = genannt.length > 0 ? genannt : amEnde;
     if (stellen.length === 0 || stellen.every(({ wo }) => wo === null)) {
-      offen.push(menge(text));
+      offen.push(ganze(text, nr));
       return;
     }
     // Nennt sie auch ein Rezeptschritt, der im Ablauf fehlt, etwa das Servieren, wird sie wohl noch gebraucht
@@ -90,7 +94,7 @@ function zutatenFuer({ rezept, faktor, abschnitte }, lageVon, imPlan) {
     const verarbeitet = stellen.filter(({ wo }) => getan.includes(wo));
     if (gebraucht.length === 0) return;
     if (verarbeitet.length === 0) {
-      zutaten.push({ text: menge(text), rest: false });
+      zutaten.push(ganze(text, nr));
       return;
     }
     const zweimal = zeilen.some((andere, i) => i !== nr && gleicheZutat(text, andere));
@@ -98,21 +102,38 @@ function zutatenFuer({ rezept, faktor, abschnitte }, lageVon, imPlan) {
     const stecktDrin = ({ wo, uebrig }) => wo && !uebrig && !zweimal && verarbeitet.some(({ wo: davor }) => vorgaenger.get(wo.id).has(davor.id)
       && (!oftMehrfach(text) || (istSchneiden(davor) && imKurztext.get(davor.id).has(nr))));
     const { amount, name } = parseIngredientPartsSync(text);
-    if (!gebraucht.every(stecktDrin)) zutaten.push({ text: name, rest: Boolean(amount) });
+    // Butter für den Teig und Butter für die Sauce, beides angebrochen, ist ein Eintrag
+    if (gebraucht.every(stecktDrin) || angebrochen.has(name)) return;
+    if (amount) angebrochen.add(name);
+    zutaten.push(amount ? { schluessel: schluessel[nr], text: eigenerName(eintrag(nr)) ?? name, eigen: eintrag(nr)?.rest ?? null, rest: true } : ganze(text, nr));
   });
-  // Butter für den Teig und Butter für die Sauce, beides angebrochen, ist ein Eintrag
-  return { zutaten: zutaten.filter((x, i) => !zutaten.slice(0, i).some((y) => x.rest && y.rest && y.text === x.text)), offen };
+  return { zutaten, offen };
+}
+
+/** Ohne die Zeilen, die jemand entfernt hat; `geloescht`: ihre Schlüssel */
+function ohneGeloeschte({ teile, zutaten, offen, ...eins }, eintraege) {
+  const istWeg = ({ schluessel }) => eintraege[schluessel]?.weg === true;
+  const ohne = (zeilen) => zeilen.filter((x) => !istWeg(x));
+  return { ...eins, teile: ohne(teile), zutaten: ohne(zutaten), offen: ohne(offen), geloescht: [...teile, ...zutaten, ...offen].filter(istWeg).map(({ schluessel }) => schluessel) };
 }
 
 /**
  * @param {Array<{id: string, rezept: ?object, faktor: number, serviert: boolean, abschnitte: Array<object>}>} gerichte - Gerichte und verlinkte
  *   Rezepte; `rezept`: null, wenn es niemand lesen darf; `faktor`: Portionen im Verhältnis zum Rezept; `serviert`: steht selbst auf dem Menü
  * @param {function({gericht: string, abschnitt: string}): ('davor'|'laeuft'|'danach'|null)} lage - null: zählt nicht
- * @returns {Array<{gericht: string, teile: Array<{abschnitt: object}>, zutaten: Array<{text: string, rest: boolean}>, offen: string[],
+ * @returns {Array<{gericht: string, teile: Array<Zeile & {abschnitt: object}>, zutaten: Array<Zeile>, offen: Array<Zeile>, geloescht: string[],
  *   unlesbar?: true}>}
- *   nur Gerichte, für die etwas bereitstehen muss. `teile`: schon vorbereitet, mit dem letzten Schritt daran (wie es heißt, sagt ergebnisText,
- *   ablaufprofil/anzeige.js); `rest`: Ein Teil der Zutat ist schon verarbeitet; `offen`: Zutaten, die kein Schritt nennt; `unlesbar`: Es
- *   fehlen noch Zutaten, aber das Rezept darf der Betrachter nicht lesen
+ *   nur Gerichte, für die etwas bereitstehen muss oder müsste. `teile`: schon vorbereitet, mit dem letzten Schritt daran (wie es heißt, sagt
+ *   ergebnisText, ablaufprofil/anzeige.js); `offen`: Zutaten, die kein Schritt nennt; `geloescht`: Zeilen, die jemand entfernt hat; `unlesbar`:
+ *   Es fehlen noch Zutaten, aber das Rezept darf der Betrachter nicht lesen
+ *
+ * @typedef {object} Zeile
+ * @property {string} schluessel - miseZeilen.js
+ * @property {string|null} eigen - wie sie jemand genannt hat
+ * @property {string} [text] - wie die Zutat sonst heißt
+ * @property {boolean} [rest] - ein Teil der Zutat ist schon verarbeitet; `text` ist dann ohne Menge
+ * @property {string} [zeile] - Zutat im Rezept
+ * @property {number} [faktor]
  */
 export function bereitstellen(gerichte, lage) {
   const imPlan = new Set(gerichte.map(({ id }) => id));
@@ -126,9 +147,12 @@ export function bereitstellen(gerichte, lage) {
       const andere = gerichte.flatMap((anderes) => anderes.abschnitte.filter(({ rezepte = [] }) => rezepte.includes(gericht)).map((y) => lageVon(y, anderes.id)));
       return serviert || andere.length === 0 ? [...andere, 'danach'] : andere;
     };
-    const teile = abschnitte.filter((x) => lageVon(x) === 'davor' && braucht(x).includes('danach'));
-    return { gericht, teile: teile.map((abschnitt) => ({ abschnitt })), ...zutatenFuer(eins, lageVon, imPlan) };
-  }).filter(({ teile, zutaten, offen, unlesbar }) => unlesbar || teile.length + zutaten.length + offen.length > 0);
+    const eintraege = eins.rezept?.miseZeilen ?? {};
+    const vorbereitet = abschnitte.filter((x) => lageVon(x) === 'davor' && braucht(x).includes('danach'));
+    const schluessel = schluesselDerTeile(vorbereitet, eintraege);
+    const teile = vorbereitet.map((abschnitt, i) => ({ schluessel: schluessel[i], abschnitt, eigen: eintraege[schluessel[i]]?.text ?? null }));
+    return ohneGeloeschte({ gericht, teile, ...zutatenFuer(eins, lageVon, imPlan) }, eintraege);
+  }).filter(({ teile, zutaten, offen, geloescht, unlesbar }) => unlesbar || teile.length + zutaten.length + offen.length + geloescht.length > 0);
 }
 
 export const anzahlBereit = (liste) => liste.reduce((summe, { teile, zutaten, offen }) => summe + teile.length + zutaten.length + offen.length, 0);

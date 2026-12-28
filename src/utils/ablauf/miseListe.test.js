@@ -9,11 +9,12 @@ const rezept = (id, ingredients, steps) => ({ id, portionen: 4, ingredients, ste
 /** @param {string} davor - Abschnitte, die getan sind: „s1 s2“ */
 const liste = (gerichte, davor = '', laeuft = '') => bereitstellen(gerichte.map((eins) => ({ faktor: 1, serviert: true, ...eins })),
   ({ abschnitt }) => (davor.split(' ').includes(abschnitt) ? 'davor' : laeuft.split(' ').includes(abschnitt) ? 'laeuft' : 'danach'));
+const zutat = ({ eigen, text, rest }) => eigen ?? `${text}${rest ? ' (Rest)' : ''}`;
 const kurz = ({ gericht, teile, zutaten, offen }) => ({
   gericht,
-  teile: teile.map(({ abschnitt }) => abschnitt.kurz.de),
-  zutaten: zutaten.map(({ text, rest }) => `${text}${rest ? ' (Rest)' : ''}`),
-  offen,
+  teile: teile.map(({ eigen, abschnitt }) => eigen ?? abschnitt.kurz.de),
+  zutaten: zutaten.map(zutat),
+  offen: offen.map(zutat),
 });
 const eine = (rezeptDaten, abschnitte, ...lage) => liste([{ id: 'a', rezept: rezeptDaten, abschnitte }], ...lage).map(kurz)[0];
 
@@ -175,5 +176,47 @@ describe('Im gespeicherten Plan', () => {
     delete alt.rezepte.a.abschnitte.s3.nach;
     expect(zur(alt)).toBeNull();
     expect(zur(plan(), 'gibt es nicht')).toBeNull();
+  });
+});
+
+describe('Eigene Zeilen (miseZeilen am Rezept)', () => {
+  const mit = (miseZeilen, daten = suppe) => ({ ...daten, miseZeilen });
+  const beide = (daten, ...lage) => liste([{ id: 'a', rezept: daten, abschnitte: suppenschritte }], ...lage)[0];
+
+  it('jede Zeile hat einen Schlüssel, der ohne Menge und ohne die Stelle im Ablauf auskommt', () => {
+    const { teile, zutaten } = beide(suppe, 's1');
+    expect([...teile, ...zutaten].map(({ schluessel }) => schluessel))
+      .toEqual(['teil|schalotten hacken', 'zutat|butter', 'zutat|brühe', 'zutat|sahne', 'zutat|salz und pfeffer', 'zutat|beet kresse']);
+  });
+
+  it('Umbenanntes heißt so, wie es jemand genannt hat, in den Mengen des Abends', () => {
+    const daten = mit({ 'teil|schalotten hacken': { text: 'Schalottenwürfel' }, 'zutat|butter': { text: 'weiche Butter' } });
+    expect(kurz(beide(daten, 's1'))).toMatchObject({ teile: ['Schalottenwürfel'], zutaten: ['2 EL weiche Butter', '800 ml Brühe', '200 ml Sahne', 'Salz und Pfeffer', '1 Beet Kresse'] });
+    expect(liste([{ id: 'a', rezept: daten, abschnitte: suppenschritte, faktor: 2 }], 's1').map(kurz)[0].zutaten[0]).toBe('4 EL weiche Butter');
+  });
+
+  it('Entferntes fehlt, zählt nicht mit und lässt sich zurückholen, auch wenn sonst nichts dasteht', () => {
+    const eins = beide(mit({ 'zutat|sahne': { weg: true }, 'zutat|beet kresse': { weg: true } }), 's1 s2');
+    expect(kurz(eins)).toMatchObject({ teile: ['Andünsten und kochen'], zutaten: ['Salz und Pfeffer'] });
+    expect(eins.geloescht).toEqual(['zutat|sahne', 'zutat|beet kresse']);
+    expect(anzahlBereit([eins])).toBe(2);
+    expect(beide(mit({ 'teil|anrichten': { weg: true } }), 's1 s2 s3 s4')).toMatchObject({ teile: [], zutaten: [], offen: [], geloescht: ['teil|anrichten'] });
+  });
+
+  it('gilt auch für Zutaten, die kein Schritt nennt', () => {
+    const daten = rezept('a', ['4 Tomaten', '1 Lorbeerblatt', '2 Zimtstangen'], ['Tomaten würfeln.', 'Die Tomaten kochen.']);
+    const schritte = [teil('s1', 'Tomaten würfeln', 1), teil('s2', 'Kochen', 2, ['s1'])];
+    expect(eine(mit({ 'zutat|lorbeerblatt': { weg: true }, 'zutat|zimtstangen': { text: 'Zimt' } }, daten), schritte, 's1').offen).toEqual(['2 Zimt']);
+  });
+
+  it('ein Rest hat seinen eigenen Namen, sonst den der Zutat; entfernt ist beides', () => {
+    const daten = rezept('a', ['80 g Butter', '20 g Butter'], ['Butter unterrühren', 'In Butter braten']);
+    const schritte = [teil('s1', 'Butter unterrühren', 1), teil('s2', 'In Butter braten', 2, ['s1'])];
+    const zeilen = (miseZeilen, ...lage) => eine(mit(miseZeilen, daten), schritte, ...lage).zutaten;
+    expect(zeilen({ 'zutat|butter': { text: 'weiche Butter' } }, 's1')).toEqual(['weiche Butter (Rest)']);
+    expect(zeilen({ 'zutat|butter': { text: 'weiche Butter', rest: 'Butter zum Braten' } }, 's1')).toEqual(['Butter zum Braten']);
+    expect(zeilen({ 'zutat|butter': { text: 'weiche Butter', rest: 'Butter zum Braten' } })).toEqual(['80 g weiche Butter', '20 g Butter']);
+    expect(zeilen({ 'zutat|butter': { weg: true } }, 's1')).toEqual([]);
+    expect(zeilen({ 'zutat|butter': { weg: true } })).toEqual(['20 g Butter']);
   });
 });
