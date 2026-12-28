@@ -5,7 +5,7 @@
 import { createHash } from 'crypto';
 import { useState } from 'react';
 import { TextEncoder as NodeTextEncoder } from 'util';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { renderWithProviders } from '../test-utils';
 import MenueAblauf from './MenueAblauf';
 import useMenueAblauf from '../hooks/useMenueAblauf';
@@ -295,6 +295,27 @@ describe('Dauer im Ablauf ändern', () => {
       // Aus dem Rezept kommen jetzt dieselben 42 Minuten: Eine eigene Dauer ist es nicht mehr
       expect(gespeichert()[1]).toMatchObject({ dauern: [], profilHash: await profilHash(['a', 'b'], profile) });
       expect(dauerVon(gespeichert()[1], 'a1')).toBe(42);
+    });
+
+    it('hat inzwischen jemand anders den Ablauf des Rezepts geändert, meldet die Ansicht den Plan als veraltet', async () => {
+      merkeAblaufMinuten.mockImplementation(async ({ minuten }) => {
+        const neu = { teil: 'ki', abschnitte: abschnitte.a.map((x) => ({ ...x, minuten: minuten[x.id] ?? x.minuten + 15 })) };
+        profile = new Map(profile).set('a', neu);
+        return { profil: neu };
+      });
+      await oeffneFenster();
+      await tippe(knopf('Übernehmen'));
+      // Neu geöffnet steht die eigene Dauer schon im Plan: Jetzt ändert sich nur noch das Rezept
+      cleanup();
+      await zeige({ ...aktuell, ablauf: gespeichert()[1] }, { darfMerken: () => true });
+      const veraltet = { name: 'Der Ablauf ist nicht mehr aktuell' };
+      expect(screen.queryByRole('heading', veraltet)).not.toBeInTheDocument();
+      await tippe(pille('Gemüse schneiden'));
+      await tippe(knopf('Andere'));
+      await tippe(merken());
+      await tippe(knopf('Übernehmen'));
+      expect(merkeAblaufMinuten).toHaveBeenCalledTimes(1);
+      expect(await screen.findByRole('heading', veraltet)).toBeInTheDocument();
     });
 
     it('klappt das nicht, bleibt die neue Dauer im Plan, und die Meldung sagt warum', async () => {

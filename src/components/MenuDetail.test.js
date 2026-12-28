@@ -78,11 +78,13 @@ const mockGetAllCustomDrinks = jest.fn(() => Promise.resolve([]));
 // whenever a test hasn't set its own mockImplementation.
 const mockSubscribeToEvent = jest.fn();
 const mockSubscribeToCustomDrinks = jest.fn();
+const mockSubscribeToGuestProfiles = jest.fn();
 jest.mock('../utils/eventsFirestore', () => ({
   getEvent: jest.fn(() => Promise.resolve(null)),
   getAllCustomDrinks: (...args) => mockGetAllCustomDrinks(...args),
   subscribeToEvent: (...args) => mockSubscribeToEvent(...args) || (() => {}),
   subscribeToCustomDrinks: (...args) => mockSubscribeToCustomDrinks(...args) || (() => {}),
+  subscribeToGuestProfiles: (...args) => mockSubscribeToGuestProfiles(...args) || (() => {}),
 }));
 
 const mockMenu = {
@@ -1065,5 +1067,44 @@ describe('MenuDetail - verknüpftes Event nur für Besitzer und Admins (Ladezust
     expect(mockSubscribeToEvent).toHaveBeenCalled();
     expect(screen.queryByText('Verknüpftes Event konnte nicht geladen werden.')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Drinks' })).toBeNull();
+  });
+});
+
+describe('MenuDetail - Gäste des Menüs nur für Autor und Admins', () => {
+  const menuMitGaesten = { ...mockMenu, authorId: 'besitzer', descriptionGuestIds: ['g1', 'g2'] };
+  const zeige = (nutzer, isSharedView = false) => render(
+    <MenuDetail
+      menu={menuMitGaesten}
+      recipes={[]}
+      onBack={() => {}}
+      onEdit={() => {}}
+      onDelete={() => {}}
+      onSelectRecipe={() => {}}
+      onToggleMenuFavorite={() => Promise.resolve()}
+      currentUser={nutzer}
+      allUsers={[]}
+      isSharedView={isSharedView}
+    />
+  );
+
+  it.each([
+    ['der Autor', { id: 'besitzer', role: 'edit' }],
+    ['ein Admin', { id: 'chef', role: 'admin' }],
+  ])('%s sieht ihre Vornamen', (_name, nutzer) => {
+    mockSubscribeToGuestProfiles.mockImplementation((uid, zeigeGaeste) => {
+      zeigeGaeste([{ id: 'g1', vorname: 'Erna' }, { id: 'g2', vorname: 'Karl' }]);
+      return () => {};
+    });
+    zeige(nutzer);
+    expect(mockSubscribeToGuestProfiles).toHaveBeenCalledWith('besitzer', expect.any(Function));
+    expect(screen.getByText(/Erna und Karl/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['ein anderes Mitglied', { id: 'leser', role: 'edit' }, false],
+    ['ein Gast auf der Freigabe-Seite', null, true],
+  ])('%s fragt sie gar nicht erst ab', (_name, nutzer, isSharedView) => {
+    zeige(nutzer, isSharedView);
+    expect(mockSubscribeToGuestProfiles).not.toHaveBeenCalled();
   });
 });

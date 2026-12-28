@@ -1442,8 +1442,38 @@ describe('Ablauf des Abends am Menü', () => {
       expect(zeile(/Gemüse schneiden/)).not.toBeChecked();
     });
 
+    it('beim Öffnen liest sie die Abläufe einmal, auch wenn der Vergleich des Menüs länger braucht als das Lesen', async () => {
+      const ablauf = await rechne();
+      // Der Kalender fragt gleich beim Öffnen, sobald der Vergleich beim Anzeigen des Menüs fertig ist. Darauf warten,
+      // auch auf einer langsamen Maschine
+      const vergleiche = [];
+      global.crypto = { subtle: { digest: (...teile) => {
+        const hash = webcrypto.subtle.digest(...teile);
+        vergleiche.push(hash);
+        return hash;
+      } } };
+      await zeige({ ...menu, ablauf });
+      await waitFor(() => expect(vergleiche.length).toBeGreaterThan(0));
+      await act(async () => { await Promise.all(vergleiche); await new Promise((r) => { setTimeout(r, 0); }); });
+      ladeGeltendeProfile.mockClear();
+      let weiter;
+      const gebremst = new Promise((fertig) => { weiter = fertig; });
+      let erster = true; // nach dem Öffnen zuerst der Vergleich des Menüs, dann die Abläufe
+      global.crypto = { subtle: { digest: async (...teile) => {
+        const warte = erster;
+        erster = false;
+        if (warte) await gebremst;
+        return webcrypto.subtle.digest(...teile);
+      } } };
+      await tippe('Ablauf ansehen');
+      await waitFor(() => expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1));
+      await act(async () => { await new Promise((r) => { setTimeout(r, 30); }); });
+      await act(async () => { weiter(); });
+      await act(async () => { await new Promise((r) => { setTimeout(r, 30); }); });
+      expect(ladeGeltendeProfile).toHaveBeenCalledTimes(1);
+    });
+
     it('ein Haken liest die Abläufe der Rezepte nicht noch einmal', async () => {
-      // Nur zählen, was nach dem Rechnen kommt: Dabei liest die Ansicht je nach Tempo des Rechners ein- oder zweimal
       const ablauf = await rechne();
       ladeGeltendeProfile.mockClear();
       await oeffne({ ablauf });

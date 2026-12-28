@@ -99,7 +99,8 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
   // Seit dem Öffnen der Ansicht hier gerechnet: Dessen Profile sind gerade gelesen und passen
   const frischRef = useRef(null);
   const profileRef = useRef(null); // { stand: profilHash, profile }, zuletzt gelesen
-  const lesenRef = useRef(null); // { plan, recipes, ergebnis }: Beim Öffnen fragen Prüfung und Kalender gleichzeitig, gelesen wird einmal
+  // { plan, recipes, ergebnis }: Prüfung und Kalender fragen beide, in welcher Folge auch immer. Gelesen wird je Öffnen einmal
+  const lesenRef = useRef(null);
   const beschaeftigtRef = useRef(false);
   const aktivRef = useRef(true);
   useEffect(() => {
@@ -124,7 +125,11 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
 
   // Bis die Rezepte geladen sind, lässt sich nichts sagen. Wer nicht planen darf, liest vielleicht nicht jedes Rezept
   // des Menüs; dann bleibt es bei „unbekannt“, statt fälschlich „veraltet“ zu melden.
-  useEffect(() => { if (!offenAnsicht) frischRef.current = null; }, [offenAnsicht]);
+  useEffect(() => {
+    if (offenAnsicht) return;
+    frischRef.current = null;
+    lesenRef.current = null;
+  }, [offenAnsicht]);
   /** Liest die Profile der Rezepte im Plan. @returns {Promise<string>} ihr profilHash */
   const leseProfile = useCallback(async () => {
     const lese = async () => {
@@ -133,13 +138,14 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
       const profile = await ladeGeltendeProfile(ids.map((id) => nachId.get(id)).filter(Boolean));
       return { stand: await profilHash(ids, profile), profile };
     };
-    const laeuft = lesenRef.current;
-    const meins = laeuft?.plan === plan && laeuft.recipes === recipes ? laeuft : { plan, recipes, ergebnis: lese() };
+    const bisher = lesenRef.current;
+    const meins = bisher?.plan === plan && bisher.recipes === recipes ? bisher : { plan, recipes, ergebnis: lese() };
     lesenRef.current = meins;
     try {
       profileRef.current = await meins.ergebnis;
-    } finally {
-      if (lesenRef.current === meins) lesenRef.current = null;
+    } catch (error) {
+      if (lesenRef.current === meins) lesenRef.current = null; // der nächste Versuch liest neu
+      throw error;
     }
     return profileRef.current.stand;
   }, [plan, recipes]);
@@ -399,7 +405,8 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
     };
     if (await giltWeiter() || !aktivRef.current) return;
     frischRef.current = null;
-    setVersuch((bisher) => bisher + 1); // vergleicht neu und meldet „veraltet“
+    lesenRef.current = null;
+    setVersuch((bisher) => bisher + 1); // liest und vergleicht neu, meldet „veraltet“
   }, [menu.id, recipes, setzePlan]);
 
   const schaetzbar = useMemo(() => (offen || []).filter(({ grund }) => !AUSSICHTSLOS.includes(grund)).length, [offen]);
