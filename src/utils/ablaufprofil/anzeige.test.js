@@ -4,6 +4,7 @@ import {
   artText,
   bestaetigenFehler,
   geraetText,
+  ergebnisText,
   kurzText,
   minutenAusEingabe,
   rezepteText,
@@ -26,6 +27,35 @@ describe('kurzText', () => {
     expect(kurzText(abschnitt, 'de', true)).toBe('Rotkohl schmoren');
     expect(kurzText({ kurz: { de: 'Nur Deutsch' } }, 'fr', true)).toBe('Nur Deutsch');
     expect(kurzText({}, 'de', false)).toBe('');
+  });
+});
+
+describe('ergebnisText', () => {
+  const abschnitt = { kurz: { de: 'Sud einkochen lassen', en: 'Reduce the stock', fr: 'Réduire le fond' }, ergebnis: { de: 'Suppensud', en: 'Soup base', fr: 'Fond de soupe' } };
+
+  it('nennt, was daliegt, in der Sprache der App', () => {
+    expect(ergebnisText(abschnitt, 'de', true, 'Suppe')).toBe('Suppensud');
+    expect(ergebnisText(abschnitt, 'fr', true, 'Suppe')).toBe('Fond de soupe');
+    expect(ergebnisText(abschnitt, 'fr', false, 'Suppe')).toBe('Suppensud');
+  });
+
+  it('setzt den Titel des Rezepts ein, wenn der Betrachter es lesen darf', () => {
+    const fertig = { ...abschnitt, ergebnis: { de: 'Geschmortes {gericht}', en: '{gericht}', fr: '{gericht}' } };
+    expect(ergebnisText(fertig, 'de', true, 'Gulasch für $& Gäste')).toBe('Geschmortes Gulasch für $& Gäste');
+    expect(ergebnisText(fertig, 'en', true, 'Goulash')).toBe('Goulash');
+    expect(ergebnisText(fertig, 'de', true, null)).toBeNull();
+  });
+
+  it('ohne Namen steckt er oft im deutschen Kurztext', () => {
+    const aus = (de) => ergebnisText({ kurz: { de } }, 'de', true, null);
+    expect(['Parmesanchips entfetten', 'Sud einkochen lassen', 'Butter kalt stellen', 'Möhre und Zwiebel schneiden', 'Suppe pürieren und verfeinern', 'Aprikose, Rosmarin und Honig zerdrücken', 'Öl erhitzen'].map(aus))
+      .toEqual(['Parmesanchips', 'Sud', 'Butter', 'Möhre und Zwiebel', 'Suppe', 'Aprikose, Rosmarin und Honig', 'Öl']);
+    // Hier wäre es geraten
+    ['Mit Wein ablöschen', 'Im Kühlschrank durchziehen', 'Abkühlen lassen', 'Anbraten und würzen', 'Teig kneten und Ofen vorheizen', 'Teig kneten, rollen und füllen', 'Zutaten vorbereiten', 'Kalt stellen',
+      'Weißen Spargel garen', 'Teigruhe', ''].forEach((de) => expect([de, aus(de)]).toEqual([de, null]));
+    expect(ergebnisText({ kurz: abschnitt.kurz }, 'en', true, null)).toBeNull();
+    expect(ergebnisText({ kurz: abschnitt.kurz }, 'en', false, null)).toBe('Sud');
+    expect(ergebnisText(undefined, 'de', true, null)).toBeNull();
   });
 });
 

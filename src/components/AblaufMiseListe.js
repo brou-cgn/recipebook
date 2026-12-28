@@ -16,7 +16,7 @@ import './AblaufMiseListe.css';
  */
 export default function AblaufMiseListe({ ereignis, werkzeug, klappbar = false, rahmen = null }) {
   const t = useTexte(miseTexte);
-  const { bereitZurMise, titelVon, kurz } = werkzeug;
+  const { bereitZurMise, titelVon, kurz, ergebnis } = werkzeug;
   const id = ereignis && istMise(ereignis) ? ereignis.id : null;
   const liste = useMemo(() => (id === null ? null : bereitZurMise(id)), [id, bereitZurMise]);
   if (!liste || liste.length === 0) return null;
@@ -28,9 +28,9 @@ export default function AblaufMiseListe({ ereignis, werkzeug, klappbar = false, 
           <p className="ablauf-mise-titel">{titelVon(gericht) ?? t('ohneTitel')}</p>
           {teile.length + zutaten.length > 0 && (
             <ul className="ablauf-mise-liste">
-              {teile.map(({ abschnitt, alles, kuehl }) => (
+              {teile.map(({ abschnitt, kuehl }) => (
                 <li key={abschnitt.id} className="ablauf-mise-teil">
-                  {alles ? t('bisSchritt', { schritt: kurz(abschnitt) }) : kurz(abschnitt)}
+                  {ergebnis(abschnitt, gericht) ?? t('ergebnisVon', { schritt: kurz(abschnitt) })}
                   {' '}
                   <span className="ablauf-mise-stand">{t(kuehl ? 'vorbereitetKuehl' : 'vorbereitet')}</span>
                 </li>

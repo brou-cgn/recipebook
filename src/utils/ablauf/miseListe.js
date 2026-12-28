@@ -108,11 +108,11 @@ function zutatenFuer({ rezept, faktor, abschnitte }, lageVon, imPlan) {
  * @param {Array<{id: string, rezept: ?object, faktor: number, serviert: boolean, abschnitte: Array<object>}>} gerichte - Gerichte und verlinkte
  *   Rezepte; `rezept`: null, wenn es niemand lesen darf; `faktor`: Portionen im Verhältnis zum Rezept; `serviert`: steht selbst auf dem Menü
  * @param {function({gericht: string, abschnitt: string}): ('davor'|'laeuft'|'danach'|null)} lage - null: zählt nicht
- * @returns {Array<{gericht: string, teile: Array<{abschnitt: object, alles: boolean}>, zutaten: Array<{text: string, rest: boolean}>, offen: string[],
+ * @returns {Array<{gericht: string, teile: Array<{abschnitt: object}>, zutaten: Array<{text: string, rest: boolean}>, offen: string[],
  *   unlesbar?: true}>}
- *   nur Gerichte, für die etwas bereitstehen muss. `teile`: schon vorbereitet, benannt nach dem letzten Schritt daran, `alles`: Darin steckt
- *   alles, was von dem Gericht bisher getan ist; `rest`: Ein Teil der Zutat ist schon verarbeitet; `offen`: Zutaten, die kein Schritt nennt;
- *   `unlesbar`: Es fehlen noch Zutaten, aber das Rezept darf der Betrachter nicht lesen
+ *   nur Gerichte, für die etwas bereitstehen muss. `teile`: schon vorbereitet, mit dem letzten Schritt daran (wie es heißt, sagt ergebnisText,
+ *   ablaufprofil/anzeige.js); `rest`: Ein Teil der Zutat ist schon verarbeitet; `offen`: Zutaten, die kein Schritt nennt; `unlesbar`: Es
+ *   fehlen noch Zutaten, aber das Rezept darf der Betrachter nicht lesen
  */
 export function bereitstellen(gerichte, lage) {
   const imPlan = new Set(gerichte.map(({ id }) => id));
@@ -126,10 +126,8 @@ export function bereitstellen(gerichte, lage) {
       const andere = gerichte.flatMap((anderes) => anderes.abschnitte.filter(({ rezepte = [] }) => rezepte.includes(gericht)).map((y) => lageVon(y, anderes.id)));
       return serviert || andere.length === 0 ? [...andere, 'danach'] : andere;
     };
-    const getan = abschnitte.filter((x) => GETAN.includes(lageVon(x)));
-    const teile = getan.filter((x) => lageVon(x) === 'davor' && braucht(x).includes('danach'));
-    const alles = teile.length === 1 && teile[0].nach.length > 0 && getan.every((x) => x === teile[0] || davorVon(teile[0], abschnitte).has(x.id));
-    return { gericht, teile: teile.map((abschnitt) => ({ abschnitt, alles })), ...zutatenFuer(eins, lageVon, imPlan) };
+    const teile = abschnitte.filter((x) => lageVon(x) === 'davor' && braucht(x).includes('danach'));
+    return { gericht, teile: teile.map((abschnitt) => ({ abschnitt })), ...zutatenFuer(eins, lageVon, imPlan) };
   }).filter(({ teile, zutaten, offen, unlesbar }) => unlesbar || teile.length + zutaten.length + offen.length > 0);
 }
 

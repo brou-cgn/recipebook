@@ -14,7 +14,7 @@ import useAblaufKalender from '../hooks/useAblaufKalender';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import { useAblaufFormat } from '../hooks/useTabletOrientation';
-import { kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
+import { ergebnisText, kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
 import { ohnePlatz, zeileVonEreignis } from '../utils/ablauf/eigenes';
 import { gaengeMitUhrzeit, zeitFuerSektion } from '../utils/ablauf/gangZeiten';
 import { minutenAmEssenstag, nachAelterenRegeln } from '../utils/ablauf/menuePlan';
@@ -91,6 +91,7 @@ function useWerkzeug(menu, recipes, plan, anzahlGaenge) {
     };
     const uhr = (minuten) => tUhr('uhr', { zeit: formatiereUhrzeit(minuten, sprache) });
     const tagMitDatum = (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'short', day: 'numeric', month: 'short' }) : ohneDatum(nr));
+    const titelVon = (id) => (titel.has(id) ? zeigeTitel(titel.get(id)) : null);
     return {
       t,
       tProfil,
@@ -106,8 +107,9 @@ function useWerkzeug(menu, recipes, plan, anzahlGaenge) {
       zeit: (minuten) => formatiereUhrzeit(minuten, sprache),
       dauer: (minuten) => formatiereDauer(minuten, sprache),
       zahl: (wert) => formatiereZahl(wert, sprache, { maximumFractionDigits: 1 }),
-      titelVon: (id) => (titel.has(id) ? zeigeTitel(titel.get(id)) : null),
+      titelVon,
       kurz: (abschnitt) => kurzText(abschnitt, sprache, inhalteUebersetzen),
+      ergebnis: (abschnitt, gericht) => ergebnisText(abschnitt, sprache, inhalteUebersetzen, titelVon(gericht)),
       gangName: (gang) => abschnittAnzeige(gang.name, tFesttafel),
       tag: (nr) => (jahr ? formatiereDatum(datum(nr), sprache, { weekday: 'long', day: 'numeric', month: 'long' }) : ohneDatum(nr)),
       tagMitJahr: (nr) => (jahr ? [{ weekday: 'long' }, { day: 'numeric', month: 'short', year: 'numeric' }].map((teile) => formatiereDatum(datum(nr), sprache, teile)).join(' – ') : ohneDatum(nr)),

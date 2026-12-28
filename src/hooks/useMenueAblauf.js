@@ -235,6 +235,7 @@ export default function useMenueAblauf({ menu, recipes, darfPlanen, offenAnsicht
       ergebnis,
       eingabe,
       gaenge,
+      verlinkt,
       profile,
       inputHash,
       profilStand,

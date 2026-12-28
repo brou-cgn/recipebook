@@ -11,7 +11,7 @@ const liste = (gerichte, davor = '', laeuft = '') => bereitstellen(gerichte.map(
   ({ abschnitt }) => (davor.split(' ').includes(abschnitt) ? 'davor' : laeuft.split(' ').includes(abschnitt) ? 'laeuft' : 'danach'));
 const kurz = ({ gericht, teile, zutaten, offen }) => ({
   gericht,
-  teile: teile.map(({ abschnitt, alles }) => `${alles ? 'bis ' : ''}${abschnitt.kurz.de}`),
+  teile: teile.map(({ abschnitt }) => abschnitt.kurz.de),
   zutaten: zutaten.map(({ text, rest }) => `${text}${rest ? ' (Rest)' : ''}`),
   offen,
 });
@@ -26,16 +26,16 @@ const suppenschritte = [
 describe('Vorbereitetes', () => {
   it('nennt, was der nächste Schritt braucht, nicht die Schritte dahin', () => {
     expect(eine(suppe, suppenschritte, 's1')).toMatchObject({ teile: ['Schalotten hacken'] });
-    expect(eine(suppe, suppenschritte, 's1 s2 s3')).toMatchObject({ teile: ['bis Pürieren'], zutaten: ['1 Beet Kresse'] });
+    expect(eine(suppe, suppenschritte, 's1 s2 s3')).toMatchObject({ teile: ['Pürieren'], zutaten: ['1 Beet Kresse'] });
   });
 
-  it('mehrere Teile heißen nach ihrem letzten Schritt', () => {
+  it('mehrere Teile je mit ihrem letzten Schritt', () => {
     const zwei = [teil('s1', 'Kartoffeln schälen', 1), teil('s2', 'Butter schmelzen', 2), teil('s3', 'Backen', 3, ['s1', 's2'])];
     expect(eine(suppe, zwei, 's1 s2').teile).toEqual(['Kartoffeln schälen', 'Butter schmelzen']);
   });
 
   it('auch, was fertig ist und nur noch serviert wird', () => {
-    expect(eine(suppe, suppenschritte, 's1 s2 s3 s4')).toEqual({ gericht: 'a', teile: ['bis Anrichten'], zutaten: [], offen: [] });
+    expect(eine(suppe, suppenschritte, 's1 s2 s3 s4')).toEqual({ gericht: 'a', teile: ['Anrichten'], zutaten: [], offen: [] });
   });
 
   it('was noch auf dem Herd steht, holt niemand; auch seine Zutaten sind schon darin', () => {
@@ -127,7 +127,7 @@ describe('Im gespeicherten Plan', () => {
   const zur = (seiner, id = 'mise', recipes = [suppe]) => bereitZurMise(seiner, recipes, id);
 
   it('zählt, was vor ihr und nach ihr liegt, in den Portionen des Abends', () => {
-    expect(zur(plan()).map(kurz)).toEqual([{ gericht: 'a', teile: ['bis Andünsten und kochen'], zutaten: ['400 ml Sahne', 'Salz und Pfeffer', '2 Beet Kresse'], offen: [] }]);
+    expect(zur(plan()).map(kurz)).toEqual([{ gericht: 'a', teile: ['Andünsten und kochen'], zutaten: ['400 ml Sahne', 'Salz und Pfeffer', '2 Beet Kresse'], offen: [] }]);
   });
 
   it('zieht jemand sie vor alles, stehen alle Zutaten da', () => {

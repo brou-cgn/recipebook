@@ -39,7 +39,8 @@ Paket E, Kalender auf dem Tablet quer: PR #3959 gemergt;
 Paket F, Mise en Place in jedem Ablauf: PR #3961 gemergt;
 Paket E, PR 2: derselbe Kalender auf dem iPhone und dem Tablet hochkant: PR #3962 gemergt;
 Paket G, Vorbereitung über mehrere Tage: PR #3963 gemergt;
-Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: Branch `claude/dreamy-fermat-bb4rbo`, noch kein PR).
+Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: PR #3967 gemergt;
+Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: Branch `claude/dreamy-fermat-bb4rbo`, noch kein PR).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -455,7 +456,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Paket 5: `functions/nutzungZaehler.js` (Zähler, Schema, Prüfung), `functions/handlers/nutzung.js` (Nachtlauf, Trigger)
 - Paket 7: `src/utils/ablauf/` (Einstieg `planeAblauf` in `planer.js`, für Änderungen am fertigen Plan `verschieben.js`), `src/utils/ablaufprofil/sicherheit.js`
 - Paket G: `src/utils/ablauf/vortag.js` (was auf die Tage davor kommt und was dort getan ist), `planeAbend.js` (so viel davon, wie aufgeht), `src/components/VorbereitungSheet.js`
-- Paket H: `src/utils/ablauf/vorbereitung.js` (was Vorbereitung ist und was zum Abend gehört), `miseListe.js` (was bereitstehen muss), `zutatImText.js` (welche Zutaten ein Rezepttext nennt), `src/components/AblaufMiseListe.js`
+- Paket H: `src/utils/ablauf/vorbereitung.js` (was Vorbereitung ist und was zum Abend gehört), `miseListe.js` (was bereitstehen muss), `zutatImText.js` (welche Zutaten ein Rezepttext nennt), `src/components/AblaufMiseListe.js`; Namen der Teilerzeugnisse: `functions/shared/ablaufNamen.js` (Frage an die KI), `ergebnisText` in `src/utils/ablaufprofil/anzeige.js` (Anzeige)
 - Paket C: `src/utils/ablauf/kochmodusZiel.js` (welches Rezept, welcher Schritt, wie viele Portionen), `src/hooks/useAblaufWeg.js` (hin und zurück, Zustand in `App.js`)
 
 ## Paket 4: Import reparieren (Tech-Check P41, P42)
@@ -1658,7 +1659,7 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 1. ~~Abnahme: Stimmen Ort und Dauer am echten Menü?~~ Der Ort stimmte nicht, siehe Paket H. Gezählt wird seitdem nur, was bereitstehen muss.
 2. ~~Was genau bereitsteht.~~ Erledigt mit Paket H.
 3. **Mehrere Kochtage:** Es gibt einen Schritt je Plan, auch wenn die Vorbereitung über mehrere Tage geht (Paket G). Wer am Vortag viel kocht, legt sich dort selbst eine an.
-4. **Ältere App-Stände** können neue Pläne nicht lesen, bis die Seite neu geladen ist (`PLAN_VERSION` 9, seit Paket G 10, seit Paket H 11).
+4. **Ältere App-Stände** können neue Pläne nicht lesen, bis die Seite neu geladen ist (`PLAN_VERSION` 9, seit Paket G 10, seit Paket H 11, mit dessen PR 2 12).
 
 ## Nach Heiligabend, Paket G: Vorbereitung über mehrere Tage (gehört zu Paket 10, PR 6)
 
@@ -1738,7 +1739,7 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 **Anlass:** Auftrag des Eigentümers vom 27.12.2026: „Es gibt jetzt einen Punkt Mise en Place in der Ablaufplanung. Diese soll aber der letzte Punkt vor dem Abend sein, also nach ALLEN Vorbereitungen. Sie soll
 auch auflisten, welche Zutaten und Teilerzeugnisse bereitgestellt werden müssen.“ Seit Paket F lag sie vor dem ersten Handgriff.
 
-**Grenzen:** Keine Änderung an Functions, Firestore-Regeln oder Ablaufprofilen. `PLAN_VERSION` steigt auf 11, `REGEL_STAND` auf 4. Einkaufsliste und „Meine Mise en Place“ (private Listen) haben damit
+**Grenzen:** PR 1 ändert nichts an Functions, Firestore-Regeln oder Ablaufprofilen. `PLAN_VERSION` steigt auf 11, `REGEL_STAND` auf 4. PR 2 siehe unten. Einkaufsliste und „Meine Mise en Place“ (private Listen) haben damit
 nichts zu tun.
 
 ### Entschieden (Paket H)
@@ -1747,6 +1748,7 @@ nichts zu tun.
 |---|---|
 | Lage (27.12.2026, Eigentümer, Auftrag oben) | Nach allen Vorbereitungen, als Letztes vor dem Abend. |
 | Liste (27.12.2026, Eigentümer, Auftrag oben) | Zutaten und Teilerzeugnisse, die bereitstehen müssen. |
+| Namen (28.12.2026, Eigentümer) | „Im Mise en Place steht jetzt immer die Beschreibung des Ablaufplanungsschritts: Parmesanchips entfetten statt Parmesanchips, Sud einkochen lassen statt Suppensud. Das soll geändert werden“ |
 
 Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 
@@ -1757,7 +1759,7 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 | Was allein läuft | darf während ihr noch laufen (Rotkohl köchelt, Creme steht kalt). Begonnen hat es dann schon. |
 | Vortag | Sie liegt immer am Tag des Essens, auch wenn fast alles vorher getan ist. Ziehen lässt sie sich weiter dorthin. |
 | Zu wenig Zeit | Die Vorbereitung rückt dafür bis zu einer Stunde nach vorn. Reicht das nicht, darf der Abend während ihr beginnen, dann etwas von der Vorbereitung danach kommen. Ganz ohne Platz fehlt sie, wie bisher. Kein Plan scheitert daran. |
-| Teilerzeugnisse | heißen nach dem Schritt, der sie fertig gemacht hat („Feldsalat putzen, Orangen filetieren“, bei mehreren Schritten „Fertig bis ‚Pürieren‘“), mit „vorbereitet“ oder „vorbereitet, im Kühlschrank“. Was noch auf dem Herd oder im Ofen ist, steht nicht da. |
+| Teilerzeugnisse | **Benennung abgelöst durch PR 2, siehe unten.** Sie hießen nach dem Schritt, der sie fertig gemacht hat („Feldsalat putzen, Orangen filetieren“, bei mehreren Schritten „Fertig bis ‚Pürieren‘“). Geblieben ist „vorbereitet“ oder „vorbereitet, im Kühlschrank“. Was noch auf dem Herd oder im Ofen ist, steht nicht da. |
 | Zutaten | nur die für Schritte, die noch kommen, in den Mengen des Abends. Ist ein Teil schon verarbeitet, steht „(Rest)“ ohne Menge. Was sich keinem Schritt zuordnen lässt, steht eigens da, damit nichts still fehlt. |
 | Dauer | wie bisher eine halbe Minute je Eintrag, aber nur noch für das, was in der Liste steht. |
 | Wo sie steht | Ist die Mise en Place dran, offen auf der Karte und im Bereich „Jetzt“; in der Liste der Schritte und im Fenster des Kalenders zum Aufklappen. |
@@ -1768,7 +1770,8 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket H | `vorbereitung.js`, neue Lage in `bezug.js` und `verschieben.js`, Liste (`miseListe.js`, `zutatImText.js`, `AblaufMiseListe.js`), je Abschnitt `nach`, `rezepte`, `vorarbeit`, `schneiden` am Plan; Texte de/en/fr | Branch `claude/dreamy-fermat-bb4rbo`, noch kein PR |
+| Paket H | `vorbereitung.js`, neue Lage in `bezug.js` und `verschieben.js`, Liste (`miseListe.js`, `zutatImText.js`, `AblaufMiseListe.js`), je Abschnitt `nach`, `rezepte`, `vorarbeit`, `schneiden` am Plan; Texte de/en/fr | PR #3967 gemergt 28.12.2026 (Merge 2004cdc) |
+| Paket H, PR 2 | Namen der Teilerzeugnisse: eigene Frage an die KI nach dem Schätzen und beim Nachtragen (`ablaufNamen.js`), `ergebnis` am Abschnitt und am Plan (`PLAN_VERSION` 12), bis dahin der Name aus dem Kurztext | Branch `claude/dreamy-fermat-bb4rbo`, noch kein PR |
 
 ### Umsetzungsnotiz Paket H (27.12.2026)
 
@@ -1783,10 +1786,24 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 - **Geprüft:** `vorbereitung.test.js`, `miseListe.test.js`, `zutatImText.test.js`, `miseZufall.test.js`, dazu `mise.test.js` und die Ansichten. Bilder auf Rechner, Handy (auch
   dunkel) und Tablet, neu `menue-ablauf-mise-liste` und `menue-ablauf-tag-mise-blatt`; das Wildmenü der Bildschirme hat dafür Zutaten und Rezepttexte bekommen.
 
+### Umsetzungsnotiz Paket H, PR 2 (28.12.2026)
+
+- **Name statt Schritt:** Je Abschnitt steht im Ablaufprofil `ergebnis` (de/en/fr): was danach daliegt, so wie man die Schüssel beschriften würde. Eine eigene, kleine Frage an die KI (Modell der Aufgabe `import`),
+  kein Feld mehr in der Schätzung. So bekommen auch vorhandene und bestätigte Abläufe Namen, ohne dass sich Minuten, Stufen oder Bestätigung ändern. Das Feld ist freiwillig, `SCHEMA_VERSION` bleibt.
+- **Wann gefragt wird:** nach jedem Schätzen und Ergänzen in der Restzeit, sonst mit dem Knopf „Ablaufprofile nachtragen“ (Einstellungen, KI). Er benennt, was schon gilt, und schätzt dafür nichts neu. Misslingt
+  die Frage, gilt der Ablauf ohne Namen.
+- **Ohne Namen:** Im deutschen Kurztext steckt das Ding oft vorn („Parmesanchips entfetten“). `ergebnisText` nimmt es nur, wenn es sicher eines ist, sonst steht da „Ergebnis von ‚Mit Wein ablöschen‘“. Für Englisch und
+  Französisch gibt es diesen Weg nicht.
+- **Am Plan** steht der Name ohne Rezepttitel: Wo er darin vorkäme, steht `{gericht}`, und die Ansicht setzt ihn nur für Leute ein, die das Rezept lesen dürfen. Der Plan gilt weiter, wenn nur Namen dazukommen
+  (`profilHash` kennt sie nicht); in einen bestehenden kommen sie mit „Neu berechnen“.
+- **Gemessen** an allen 269 Abläufen (1313 Abschnitte, Stand 27.12.2026): Jeder bekam einen Namen, im Median 17 Zeichen, höchstens 38. Einer war auch nach Vorschrift nichtssagend („Gehackte Zutaten“), vereinzelt gibt
+  es Tippfehler („Lebkuchendteig“). Eine Anfrage je Rezept, im Median 2,5 Sekunden, höchstens 8,5. Der Weg über den Kurztext trägt 1001 der 1313 Abschnitte. Geschrieben wurde dabei nichts.
+- **Geprüft:** `ablaufNamen.test.js`, `index.ablaufprofil.test.js`, `anzeige.test.js`, `menuePlan.test.js`, `miseListe.test.js`, `MenueAblauf.test.js`; Bilder auf Rechner, Tablet und Handy, hell und dunkel.
+
 ### Offen (Paket H)
 
 1. **Abnahme am echten Menü:** Die Zuordnung der Zutaten ist mit erfundenen Rezepttexten geprüft, nicht mit den echten.
-2. **Genauer ginge es** mit Angaben im Ablaufprofil: je Abschnitt die Zutaten und der Name dessen, was dabei entsteht („Würzbutter“ statt „Würzbutter schmelzen“). Das hieße neues Schema, neuer Prompt und eine neue
-   Schätzung aller Profile. Erst auf Wort des Eigentümers.
+2. **Zutaten je Abschnitt** kennt das Ablaufprofil weiter nicht, die Zuordnung kommt aus dem Rezepttext. Wie die Namen (PR 2) ließen sie sich eigens erfragen, ohne neue Schätzung. Erst auf Wort des Eigentümers.
 3. **Sprache:** Die Zutaten stehen in der Sprache des Rezepts, auch wenn die App englisch oder französisch ist.
 4. **Geräte** (Pfanne, Bräter, Bretter) nennt die Liste nicht.
+5. **Nach dem Deploy von PR 2** einmal „Ablaufprofile nachtragen“ und bestehende Menüs neu berechnen; bis dahin gilt der Name aus dem Kurztext.
