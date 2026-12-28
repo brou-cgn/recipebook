@@ -5,6 +5,7 @@
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {mitUeberschriften} = require('./rezeptUeberschriften');
 const {kochdauerAus} = require('./kochdauer');
+const {loescheFotos} = require('./importFotos');
 
 /**
  * Welches KI-Modell das Rezept importiert hat (Tech-Check F29): importModell ist das angefragte,
@@ -116,6 +117,9 @@ function isOpenImportJob(data) {
  * result from a superseded attempt (e.g. one the sweeper restarted while a
  * client tab was also mid-retry) can no longer clobber it.
  *
+ * Mit dem Ergebnis gehen die abgelegten Fotos (importFotos.js): Neu starten lässt
+ * sich der Import danach nicht mehr. Bei einem Fehler bleiben sie.
+ *
  * @param {string} jobId - Firestore recipes/{jobId} doc id (the temp recipe)
  * @param {string} authorId - Owner of the queued job
  * @param {Object} aiResult - Structured recipe data to persist
@@ -128,7 +132,8 @@ async function finalizeImportJob(jobId, authorId, aiResult) {
   try {
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
-      if (!isOpenImportJob(snap.data())) return;
+      const job = snap.data();
+      if (!isOpenImportJob(job)) return;
       tx.update(ref, {
         ...buildRecipeFieldsFromResult(aiResult, authorId),
         authorId,
@@ -136,6 +141,7 @@ async function finalizeImportJob(jobId, authorId, aiResult) {
         importStatus: FieldValue.delete(),
         importProgress: FieldValue.delete(),
       });
+      loescheFotos(tx, {db, jobId, source: job.importSource});
     });
   } catch (error) {
     // Previously logged-and-swallowed: the job was left stuck on its prior

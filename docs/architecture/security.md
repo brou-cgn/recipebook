@@ -74,6 +74,7 @@ Quelle ist immer `firestore.rules` bzw. `storage.rules`; diese Tabelle gibt den 
 | `appConfig/firestoreInventory` | niemand (nur Cloud Functions; Vergleichsstand für den Bestand je Collection im Nährwert-Recalc-Bericht, nur Dokumentenzahlen je Tag) | niemand |
 | `importTage` | Admin | niemand (nur Cloud Functions, `functions/shared/importProtokoll.js`; Fahrplan zum Abendplaner, Paket 4, PR 3). Ein Dokument je Berliner Tag: Importe je Quelle (Plattform des Links oder `ohneLink`) und Stufe bzw. Ursache, nur Summen. Liest der Nachtlauf `nightlyNutzungszaehler` für `importFehler` |
 | `importFehlschlaege` | Admin | niemand (nur Cloud Functions, wie `importTage`). Je Fehlschlag Quelle, Ursache, Fehlercode und der Link in Grundform (Instagram ohne Nutzernamen und `igsh`, sonst ohne Anker, Zugangsdaten und Parameter außer denen, die den Inhalt bezeichnen). **Keine Nutzer-ID, kein Titel, kein Fehlertext.** Gelöscht nach 30 Tagen (`loeschenAb`, Nachtjob `nightlyLoeschfristen`) |
+| `importFotos` | nur einzeln (`get`), wer sie angelegt hat; kein Auflisten, auch kein Admin | Anlegen: ab `edit`, eigene `userId`, nur `userId`, `bild` (Data-URL) und `loeschenAb` (höchstens 31 Tage voraus), ID `{Rezept-ID}_{Nummer}`; Löschen: wer sie angelegt hat; Ändern: niemand. Verkleinerte Kopien der Fotos eines laufenden Imports, damit er sich neu starten lässt (Tech-Check S44, `src/utils/importFotosFirestore.js`, `functions/shared/importFotos.js`). Im Rezept steht nur ihre Zahl (`importSource.fotos`), denn Rezepte laden alle Mitglieder, und jede Fassung geht in den BigQuery-Export. Weg sind sie mit dem Ergebnis, beim Verwerfen oder nach 30 Tagen (`nightlyLoeschfristen`); löscht jemand sein Konto, sofort |
 | `failedWebImports` (abgelöst) | niemand (keine Regel mehr) | niemand; der Altbestand mit Nutzer-IDs ist gelöscht (Eigentümer, 21.12.2026, mit `scripts/loescheFailedWebImports.js` nach dem Merge von Paket 4, PR 3) |
 | `cuisineProposals` | `isAnyUser()` | Anlegen: `edit`+ (nicht freigegeben); Ändern: Autor oder `moderator`+; Löschen: `moderator`+ |
 | Collection-Group `events`, `profiles` | Admin | |
@@ -136,12 +137,12 @@ Berechtigung ist die `shareId` (UUID, wird vor dem Zugriff geprüft).
   Getränke-Bibliothek lesen. `firestore.rules` bleibt dafür unverändert.
 - **Ausgeliefert wird nicht das ganze Dokument:** Diese Callables und `getGuestRecipes` (Rezepte für anonyme
   Gäste) geben jedes Rezept über `rezeptFuerAusgabe` (`functions/shared/rezeptAusgabe.js`) heraus. Es entfernt
-  Felder, die nur die eigene App braucht: `importSource`, den Schnappschuss der Importquelle (bei Foto-Importen die
-  Fotos selbst, ältere mit EXIF samt GPS). Die App entfernt ihn außerdem beim Bestätigen eines Imports und beim
-  Bearbeiten eines Rezepts, das ihn noch trägt (Tech-Check S33). Ebenso `authorName`, Vor- und Nachname des
-  Autors als Text aus dem alten CSV-Import, den die App nicht liest (sie löst `authorId` auf). Der Import schreibt
-  ihn nicht mehr, `addRecipe` übernimmt ihn nicht aus exportierten Rezepten, `scripts/migrateAutorName.js` entfernt
-  ihn aus dem Bestand (Tech-Check S39).
+  Felder, die nur die eigene App braucht: `importSource`, den Schnappschuss der Importquelle (Link oder Text; Fotos
+  liegen seit Tech-Check S44 in `importFotos`, vorher standen sie hier, ältere mit EXIF samt GPS). Die App entfernt
+  ihn außerdem beim Bestätigen eines Imports und beim Bearbeiten eines Rezepts, das ihn noch trägt (Tech-Check S33).
+  Ebenso `authorName`, Vor- und Nachname des Autors als Text aus dem alten CSV-Import, den die App nicht liest (sie
+  löst `authorId` auf). Der Import schreibt ihn nicht mehr, `addRecipe` übernimmt ihn nicht aus exportierten
+  Rezepten, `scripts/migrateAutorName.js` entfernt ihn aus dem Bestand (Tech-Check S39).
 - **`shareRecipe`** (HTTP, Hosting-Rewrite `/share/**`): leitet Browser ohne Lesezugriff in die App weiter,
   Vorschau-Crawlern (User-Agent mit „bot“, WhatsApp usw.) gibt sie nur Open-Graph-Angaben (Titel, Beschreibung
   oder die ersten fünf Zutaten, Bild). Für **Claude** (User-Agent `Claude-User`, ein Abruf, den ein Nutzer im
@@ -175,6 +176,24 @@ Berechtigung ist die `shareId` (UUID, wird vor dem Zugriff geprüft).
   (DNS-Rebinding theoretisch möglich); der Download des Instagram-Videos nutzt weiter `fetch` (die Adresse stammt
   aus den Antworten der geprüften Seite). Die Wein-Analyse (`analysiereWeinUrl`) nutzt dieselben Helfer, siehe
   „KI-Functions“.
+
+## BigQuery-Export der Rezepte
+
+Jede Änderung an `recipes` landet als neue Zeile in `broubook.firestore_export.recipes_raw_changelog`, mit der neuen
+und der alten Fassung des Dokuments, ebenso die `ablaufprofile` in einer eigenen Tabelle. Eingerichtet ist das in der
+Firebase-Konsole, nicht im Repo; der Aufbau entspricht der Erweiterung „Stream Firestore to BigQuery“. Daraus
+entstehen Auswertungen, zum Beispiel für die Vorhaben in `docs/vorhaben/`.
+
+- **Wer liest:** alle mit BigQuery-Zugriff im Google-Cloud-Projekt. Die Regeln in `firestore.rules` gelten dort nicht,
+  auch Rezepte aus privaten Listen und Entwürfe stehen darin.
+- **Kein Ablauf:** Der Verlauf bleibt, samt gelöschten Rezepten (Entscheidung des Eigentümers vom 28.12.2026,
+  Tech-Check S34). Löscht jemand sein Konto, bleiben frühere Fassungen seiner Rezepte hier mit der Nutzer-ID stehen.
+- **Was nicht hineingehört:** Fotos und Namen. Importfotos liegen deshalb nicht im Rezept (`importFotos`), `authorName`
+  schreibt niemand mehr (Tech-Check S39). Am 28.12.2026 sind Importfotos, eingebettete Bilder und `authorName` aus dem
+  Verlauf entfernt worden (992 von 1.205 Zeilen, die Tabelle hat statt 185 noch 10,5 MB); Rezepttexte und Zeitpunkte
+  sind unverändert. BigQuery hält gelöschte Inhalte noch bis zu 14 Tage wiederherstellbar.
+- **Neue Felder in `recipes`** gehen automatisch mit. Wer dort etwas Persönliches oder Großes ablegen will, legt es
+  in eine eigene Sammlung.
 
 ## Bekannte Lücken
 

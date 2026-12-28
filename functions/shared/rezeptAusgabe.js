@@ -7,10 +7,10 @@
  * gedacht sind. rezeptFuerAusgabe ist die eine Stelle, die solche Felder
  * entfernt; jede Function, die Rezepte an Nicht-Mitglieder liefert, nutzt sie.
  *
- * importSource: Schnappschuss der Importquelle (Seiten-URL, bei Foto-Importen
- * die Original-Fotos samt EXIF/GPS). Er wird nur zum Neustart eines
- * unfertigen Imports gebraucht und beim Bestätigen entfernt; ältere Rezepte
- * tragen ihn noch (Tech-Check S33).
+ * importSource: Schnappschuss der Importquelle (Seiten-URL oder Text; Fotos
+ * liegen seit Tech-Check S44 daneben in importFotos). Er wird nur zum Neustart
+ * eines unfertigen Imports gebraucht und beim Bestätigen entfernt. Ältere
+ * Fassungen trugen die Original-Fotos samt EXIF/GPS (Tech-Check S33).
  *
  * authorName: Vor- und Nachname des Autors als Text, geschrieben vom alten
  * CSV-Import. Die App liest das Feld nicht (sie löst authorId auf), Gäste und

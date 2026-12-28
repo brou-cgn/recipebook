@@ -1,4 +1,4 @@
-import { fileToBase64, isBase64Image, isValidImageSource, compressImage, analyzeImageBrightness, selectMenuGridImages, convertFirebaseImageToBase64, generateThumbnailBlob, bildInErlaubtesFormat } from './imageUtils';
+import { fileToBase64, isBase64Image, isValidImageSource, compressImage, compressAlsJpeg, analyzeImageBrightness, selectMenuGridImages, convertFirebaseImageToBase64, generateThumbnailBlob, bildInErlaubtesFormat } from './imageUtils';
 
 describe('imageUtils', () => {
   describe('isBase64Image', () => {
@@ -88,6 +88,29 @@ describe('imageUtils', () => {
 
       // Restore original functions
       document.createElement = originalCreateElement;
+    });
+
+    test('compressAlsJpeg macht aus einem PNG ein JPEG auf weißem Grund (Tech-Check F34)', async () => {
+      const zeichnen = [];
+      const ctx = {
+        fillRect: jest.fn((...mass) => zeichnen.push(['fillRect', ctx.fillStyle, ...mass])),
+        drawImage: jest.fn(() => zeichnen.push(['drawImage'])),
+      };
+      const canvas = { getContext: () => ctx, toDataURL: jest.fn((typ) => `data:${typ};base64,klein`) };
+      const createElement = jest.spyOn(document, 'createElement').mockImplementation(() => canvas);
+      const bild = { width: 1170, height: 2532 };
+      const BildVorher = global.Image;
+      global.Image = jest.fn(() => bild);
+
+      const ergebnis = compressAlsJpeg('data:image/png;base64,test', 1000, 1400, 0.5);
+      bild.onload();
+
+      await expect(ergebnis).resolves.toBe('data:image/jpeg;base64,klein');
+      expect(canvas.toDataURL).toHaveBeenCalledWith('image/jpeg', 0.5);
+      expect([canvas.width, canvas.height]).toEqual([647, 1400]);
+      expect(zeichnen).toEqual([['fillRect', 'white', 0, 0, 647, 1400], ['drawImage']]);
+      createElement.mockRestore();
+      global.Image = BildVorher;
     });
 
     test('processes JPEG images with compression', async () => {

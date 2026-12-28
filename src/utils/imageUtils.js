@@ -108,6 +108,28 @@ export function isValidImageSource(imageStr) {
  * @returns {Promise<string>} - Compressed base64 image
  */
 export function compressImage(base64, maxWidth = 800, maxHeight = 600, quality = 0.7, preserveTransparency = false) {
+  // Note: PNG inputs automatically preserve transparency regardless of preserveTransparency parameter
+  // to avoid accidental quality loss. Set preserveTransparency=true to force PNG output for any input.
+  const alsPng = preserveTransparency || Boolean(base64 && base64.startsWith('data:image/png'));
+  return verkleinere(base64, maxWidth, maxHeight, quality, alsPng);
+}
+
+/**
+ * Wie compressImage, aber immer als JPEG. Für Fotos, bei denen es nur auf den Inhalt ankommt (Rezept-Import):
+ * Ein Bildschirmfoto als PNG ist verkleinert noch rund zehnmal so groß (gemessen 1,2 statt 0,1 MB, Tech-Check F34).
+ * Durchsichtige Stellen werden weiß.
+ *
+ * @param {string} base64 - Bild als Data-URL
+ * @param {number} maxWidth
+ * @param {number} maxHeight
+ * @param {number} quality - 0 bis 1
+ * @returns {Promise<string>} JPEG als Data-URL
+ */
+export function compressAlsJpeg(base64, maxWidth, maxHeight, quality) {
+  return verkleinere(base64, maxWidth, maxHeight, quality, false);
+}
+
+function verkleinere(base64, maxWidth, maxHeight, quality, alsPng) {
   return new Promise((resolve, reject) => {
     if (!base64 || !isBase64Image(base64)) {
       reject(new Error('Invalid base64 image'));
@@ -143,21 +165,15 @@ export function compressImage(base64, maxWidth = 800, maxHeight = 600, quality =
         canvas.height = height;
         
         const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        
-        // Determine output format based on transparency preservation
-        let compressedBase64;
-        // Note: PNG inputs automatically preserve transparency regardless of preserveTransparency parameter
-        // to avoid accidental quality loss. Set preserveTransparency=true to force PNG output for any input.
-        if (preserveTransparency || base64.startsWith('data:image/png')) {
-          // Use PNG to preserve transparency
-          compressedBase64 = canvas.toDataURL('image/png');
-        } else {
-          // Convert to JPEG with specified quality
-          compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+        if (!alsPng && base64.startsWith('data:image/png')) {
+          // JPEG kennt keine Durchsichtigkeit, ohne Grund würde sie schwarz
+          ctx.fillStyle = 'white';
+          ctx.fillRect(0, 0, width, height);
         }
-        
-        resolve(compressedBase64);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // Use PNG to preserve transparency, otherwise JPEG with specified quality
+        resolve(alsPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality));
       } catch (error) {
         reject(error);
       }

@@ -6,8 +6,11 @@ import {
   deleteRecipe,
   subscribeToTempRecipes,
 } from '../utils/recipeFirestore';
-import { compressImage } from '../utils/imageUtils';
+import { compressAlsJpeg } from '../utils/imageUtils';
+import { MAX_IMPORT_FOTOS, importFotoAnzahl, importFotosPassen, ladeImportFotos } from '../utils/importFotosFirestore';
 import { erstelleJobSchreiber } from '../utils/importJobSchreiber';
+import { importTextAnzeige } from '../utils/importAnzeige';
+import { zeigeHinweis } from '../utils/hinweis';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import { useTexte } from './SpracheContext';
 import rezeptimportTexte from '../i18n/texte/rezeptimport';
@@ -25,30 +28,34 @@ const noopQueue = {
   undoDelete: () => {},
 };
 
-// Images are compressed before being persisted as importSource (for
-// restarting a job later) to stay well clear of Firestore's 1 MiB document
-// size limit — uploaded photos can be up to 5MB uncompressed (see
-// fileToBase64). The live run for the current attempt still uses the
-// original, uncompressed images; only the restart snapshot is compressed.
+// Was für einen Neustart gespeichert wird: importSource im Rezept und daneben verkleinerte Kopien der
+// Fotos (importFotosFirestore.js). Im Rezept steht nur ihre Zahl (fotos), denn das Rezept laden alle
+// Mitglieder, und ein Dokument fasst höchstens 1 MB (Tech-Check S44, F34). Der laufende Versuch nutzt
+// die Originale, nur ein Neustart die Kopien.
 //
-// Scheitert die Kompression auch nur eines Bildes, gibt es keinen Schnappschuss:
-// Das Original wird nie gespeichert (unkomprimiert, mit EXIF samt GPS), und ohne
-// das Bild ergäbe ein Neustart ein anderes Rezept. Der laufende Import nutzt die
-// Bilder trotzdem; neu starten lässt er sich dann nicht (canRestart: false).
+// Scheitert die Verkleinerung auch nur eines Bildes, gibt es keinen Schnappschuss: Das Original wird nie
+// gespeichert (mit EXIF samt GPS), und ohne das Bild ergäbe ein Neustart ein anderes Rezept. Der laufende
+// Import nutzt die Bilder trotzdem; neu starten lässt er sich dann nicht (canRestart: false).
+const OHNE_SCHNAPPSCHUSS = { importSource: null, fotos: [] };
+
 async function buildImportSourceSnapshot(source) {
-  if (!source) return null;
-  if ((source.type === 'universal' || source.type === 'photo') && Array.isArray(source.images) && source.images.length > 0) {
-    try {
-      const compressedImages = await Promise.all(
-        source.images.map((img) => compressImage(img, 1000, 1400, 0.5))
-      );
-      return { ...source, images: compressedImages };
-    } catch {
-      return null;
-    }
+  if (!source) return OHNE_SCHNAPPSCHUSS;
+  const { images, ...importSource } = source;
+  if (!Array.isArray(images) || images.length === 0) return { importSource, fotos: [] };
+  if (images.length > MAX_IMPORT_FOTOS) return OHNE_SCHNAPPSCHUSS;
+  try {
+    const fotos = await Promise.all(images.map((img) => compressAlsJpeg(img, 1000, 1400, 0.5)));
+    if (!importFotosPassen(fotos)) return OHNE_SCHNAPPSCHUSS;
+    return { importSource: { ...importSource, fotos: fotos.length }, fotos };
+  } catch {
+    return OHNE_SCHNAPPSCHUSS;
   }
-  return source;
 }
+
+// Fotos für einen Neustart. Importe von vor der Umstellung tragen sie noch selbst (images).
+const fotosFuerNeustart = (source, jobId) => (
+  importFotoAnzahl(source) > 0 ? ladeImportFotos(jobId, source) : (source.images || [])
+);
 
 // Reconstructs the `run` function an import job was originally queued with,
 // from its persisted importSource — used to restart a job that is stuck
@@ -68,9 +75,15 @@ function buildRunFromSource(source) {
     case 'web':
       return async (onProgress, jobMeta) => (await loadRunners()).runWebImport(source.url, source.authorId, onProgress, jobMeta);
     case 'universal':
-      return async (onProgress, jobMeta) => (await loadRunners()).runUniversalImport({ images: source.images, text: source.text, url: source.url }, onProgress, jobMeta);
+      return async (onProgress, jobMeta) => {
+        const images = await fotosFuerNeustart(source, jobMeta.jobId);
+        return (await loadRunners()).runUniversalImport({ images, text: source.text, url: source.url }, onProgress, jobMeta);
+      };
     case 'photo':
-      return async (onProgress, jobMeta) => (await loadRunners()).runPhotoScanImport(source.images, source.language, onProgress, jobMeta);
+      return async (onProgress, jobMeta) => {
+        const images = await fotosFuerNeustart(source, jobMeta.jobId);
+        return (await loadRunners()).runPhotoScanImport(images, source.language, onProgress, jobMeta);
+      };
     default:
       return null;
   }
@@ -246,10 +259,11 @@ export function RecipeImportQueueProvider({ userId, children }) {
   }, [patchJob, patchProgress, writeJob]);
 
   const enqueueImportJob = useCallback(({ label, run, context = {}, userId: jobUserId, source = null }) => {
-    buildImportSourceSnapshot(source).catch(() => null).then((importSource) => (
+    const title = label || 'Rezept-Import';
+    buildImportSourceSnapshot(source).then(({ importSource, fotos }) => (
       addRecipe(
         {
-          title: label || 'Rezept-Import',
+          title,
           isTemp: true,
           importStatus: 'queued',
           importProgress: 0,
@@ -257,15 +271,18 @@ export function RecipeImportQueueProvider({ userId, children }) {
           ...context,
           ...(importSource ? { importSource } : {}),
         },
-        jobUserId
+        jobUserId,
+        { importFotos: fotos }
       )
     )).then((created) => {
       queueRef.current.push({ id: created.id, run, context, userId: jobUserId });
       processQueue();
     }).catch((error) => {
+      // Der Dialog ist schon zu: Ohne Hinweis verschwände der Import spurlos (Tech-Check F34)
       console.error('Fehler beim Anlegen des Import-Jobs:', error);
+      zeigeHinweis(t('nichtGestartet', { name: importTextAnzeige(title, t) }));
     });
-  }, [processQueue]);
+  }, [processQueue, t]);
 
   const dismissJob = useCallback((id, label) => {
     scheduleDelete({

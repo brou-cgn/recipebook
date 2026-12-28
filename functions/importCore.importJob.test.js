@@ -1,7 +1,8 @@
 /**
  * Späte Schreibvorgänge eines Imports auf dem Server (Tech-Check F26):
  * finalizeImportJob und failImportJob schreiben nur in unfertige Importe
- * (isTemp und importStatus gesetzt), nie in ein bestätigtes Rezept.
+ * (isTemp und importStatus gesetzt), nie in ein bestätigtes Rezept. Mit dem
+ * Ergebnis gehen die abgelegten Fotos (Tech-Check S44).
  */
 
 const test = require('node:test');
@@ -11,6 +12,7 @@ const {purgeFunctionsCache, isFirebaseAdminRequest, firebaseAdminModule} = requi
 
 let docs; // recipes/{id} → Daten
 let writes; // [{id, fields}]
+let geloescht; // Pfade
 
 function notFound() {
   const error = new Error('NOT_FOUND');
@@ -25,15 +27,16 @@ function loadImportCore() {
     if (isFirebaseAdminRequest(request, parent)) {
       // Updates werden auch ohne Transaktion aufgezeichnet, damit die Tests
       // ungeprüfte Schreibvorgänge erkennen.
-      const ref = (id) => ({
+      const ref = (sammlung, id) => ({
         id,
+        path: `${sammlung}/${id}`,
         update: async (fields) => {
           if (!(id in docs)) throw notFound();
           writes.push({id, fields});
         },
       });
       const db = {
-        collection: () => ({doc: (id) => ref(id), add: async () => ({id: 'protokoll'})}),
+        collection: (name) => ({doc: (id) => ref(name, id), add: async () => ({id: 'protokoll'})}),
         runTransaction: async (fn) => fn({
           get: async (r) => ({
             exists: r.id in docs,
@@ -44,6 +47,7 @@ function loadImportCore() {
             if (!(r.id in docs)) throw notFound();
             writes.push({id: r.id, fields});
           },
+          delete: (r) => geloescht.push(r.path),
         }),
       };
       const firestore = () => db;
@@ -68,6 +72,7 @@ let core;
 test.beforeEach(() => {
   docs = {};
   writes = [];
+  geloescht = [];
   core = loadImportCore();
 });
 
@@ -113,6 +118,23 @@ test('finalizeImportJob schreibt das Ergebnis in einen laufenden Job', async () 
   assert.equal(writes[0].fields.title, 'Brie');
   assert.equal(writes[0].fields.isTemp, true);
   assert.equal(writes[0].fields.importStatus, '__delete__');
+});
+
+test('mit dem Ergebnis gehen die abgelegten Fotos, nach einem Fehler bleiben sie für den Neustart', async () => {
+  const importSource = {type: 'photo', fotos: 2, language: 'de'};
+  docs.j1 = offenerJob({importSource});
+  await core.failImportJob('j1', new Error('Zeitüberschreitung'));
+  assert.deepEqual(geloescht, []);
+  await core.finalizeImportJob('j1', 'u1', {title: 'Brie', ingredients: ['Brie'], steps: ['Backen']});
+  assert.deepEqual(geloescht, ['importFotos/j1_0', 'importFotos/j1_1']);
+});
+
+test('ein Import ohne Fotos und ein bestätigtes Rezept löschen nichts', async () => {
+  docs.j1 = offenerJob({importSource: {type: 'web', url: 'https://example.test'}});
+  docs.j2 = bestaetigt({importSource: {type: 'photo', fotos: 1}});
+  await core.finalizeImportJob('j1', 'u1', {title: 'Brie', ingredients: ['Brie'], steps: ['Backen']});
+  await core.finalizeImportJob('j2', 'u1', {title: 'Brie', ingredients: ['Brie'], steps: ['Backen']});
+  assert.deepEqual(geloescht, []);
 });
 
 test('finalizeImportJob: ohne Zeiten keine kochdauer und kein undefined im Update', async () => {

@@ -18,7 +18,9 @@ const {cleanupFollowData} = require('../followCleanup');
 const {
   acceptInvitations, addRegisteredMember, assertCanInvite, migrateLegacyInvitedEmails, recordInvitation,
 } = require('../groupInvitations');
-const {deleteCookDatesOfUser, deleteVorratOfUser, deleteNonPublicRecipesOfUser} = require('../accountCleanup');
+const {
+  deleteCookDatesOfUser, deleteVorratOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser,
+} = require('../accountCleanup');
 const {consolidateCallLogs, formatConsolidationSummary, normalizeTrendingDays} = require('../callLogConsolidation');
 
 /**
@@ -441,7 +443,8 @@ function toPublicProfile(data) {
 /**
  * Firestore Trigger: Mirror the public part of users/{uid} into
  * publicProfiles/{uid} on every create, update and delete. On delete it also
- * removes the account's follow data, cook dates and non-public recipes.
+ * removes the account's follow data, cook dates, pantry, import photos and
+ * non-public recipes.
  */
 exports.syncPublicProfile = onDocumentWritten(
     // Löschen eines Kontos räumt Rezepte samt Bildern auf, das kann dauern.
@@ -456,6 +459,7 @@ exports.syncPublicProfile = onDocumentWritten(
         await cleanupFollowData({FieldPath}, getFirestore(), event.params.userId);
         await deleteCookDatesOfUser(getFirestore(), event.params.userId);
         await deleteVorratOfUser(getFirestore(), event.params.userId);
+        await deleteImportFotosOfUser(getFirestore(), event.params.userId);
         await deleteNonPublicRecipesOfUser(
             {db: getFirestore(), bucket: getStorage().bucket()}, event.params.userId);
         return;
