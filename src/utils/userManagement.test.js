@@ -379,6 +379,15 @@ describe("User Management Utilities", () => {
       await logoutUser();
       expect(getCurrentUser()).toBeNull();
     });
+
+    test("löscht beim Abmelden die offline vorgehaltenen Rezeptbilder (Tech-Check M7)", async () => {
+      const vorher = global.caches;
+      global.caches = { delete: jest.fn().mockResolvedValue(true) };
+      await logoutUser();
+      expect(global.caches.delete).toHaveBeenCalledWith("rezeptbilder");
+      expect(global.caches.delete).toHaveBeenCalledWith("rezept-vorschaubilder");
+      global.caches = vorher;
+    });
   });
 
   describe("isCurrentUserAdmin", () => {

@@ -79,7 +79,7 @@ Hotfix beheben, weil die defekte Kopie auf den Geräten liegt.
 
 - [ ] Flugmodus an, App starten: Die Rezeptliste erscheint.
 - [ ] Ein einzelnes Rezept direkt öffnen (Deep-Link), ohne Umweg über die Startseite.
-- [ ] Rezeptbilder offline: **nicht erfüllt, keine Regression.** Bilder liegen in Firebase Storage (fremde Domain), die `StaleWhileRevalidate`-Route greift nur für eigene `.png`-Dateien; unter CRA war es identisch (Tech-Check M7).
+- [ ] Rezeptbilder offline: **nicht erfüllt, keine Regression.** Bilder liegen in Firebase Storage (fremde Domain), die `StaleWhileRevalidate`-Route greift nur für eigene `.png`-Dateien; unter CRA war es identisch (Tech-Check M7; seit dem 28.12.2026 behält der Service-Worker die zuletzt gesehenen, siehe `docs/features/pwa.md`).
 - [ ] Der Zwischenspeicher wächst nicht unbegrenzt (`ExpirationPlugin` aktiv).
 
 ## 3. Benachrichtigungen

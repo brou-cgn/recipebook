@@ -1,5 +1,20 @@
 # PWA
 
+## Rezeptbilder ohne Internet
+
+Rezepttexte liegen offline im Zwischenspeicher von Firestore. Die Bilder kommen aus Firebase Storage; der
+Service-Worker (`src/service-worker.js`) behält die zuletzt gesehenen. Was gilt, steht in `src/utils/offlineBilder.js`:
+
+| Vorrat | Ordner in Storage | höchstens | Größe |
+| --- | --- | --- | --- |
+| `rezeptbilder` | `recipes/` (Originale) | 60 Bilder | im Mittel 1,3 MB je Bild (24 Bilder gemessen, 28.12.2026) |
+| `rezept-vorschaubilder` | `thumbnails/` | 200 Bilder | 35 bis 100 kB je Bild |
+
+- 30 Tage nach dem Laden gilt ein Bild als veraltet und wird neu geholt; beim Abmelden sind alle weg (`logoutUser`).
+- Der Service-Worker fragt mit CORS. Dafür muss die Adresse der App in `storage-cors.json` stehen und die Datei auf
+  dem Bucket angewendet sein. Sonst lädt das Bild wie bisher, kommt aber nicht in den Vorrat.
+- Getränkefotos, Einstellungen und alles andere laufen am Vorrat vorbei.
+
 ## PWA Dynamic App Logo - Implementation Guide
 
 _Quelle: `PWA_DYNAMIC_LOGO_GUIDE.md` (zusammengeführt)._
