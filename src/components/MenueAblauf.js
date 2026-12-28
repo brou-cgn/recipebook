@@ -15,7 +15,7 @@ import useAblaufHaken from '../hooks/useAblaufHaken';
 import useAblaufKalender from '../hooks/useAblaufKalender';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useMiseZeilen from '../hooks/useMiseZeilen';
-import useModalScrollLock from '../hooks/useModalScrollLock';
+import useDialog from '../hooks/useDialog';
 import { useAblaufFormat } from '../hooks/useTabletOrientation';
 import { ergebnisText, kurzText, schaetzenFehlertext } from '../utils/ablaufprofil/anzeige';
 import { ohnePlatz, zeileVonEreignis } from '../utils/ablauf/eigenes';
@@ -236,17 +236,14 @@ function standText(plan, { t, titelVon, zahl, sprache }) {
  *   festhalten? Nur Autor und Admin
  * @param {string} [props.swipeIcon] - eingerichtetes Symbol fürs Löschen mit dem Finger
  * @param {boolean} props.schmal - Handy: Blöcke zum Aufklappen statt Spalten
- * @param {boolean} props.verdeckt - liegt ein Sheet darüber? Dann schließt Escape nur dieses
  * @param {object|null} [props.stand] - zurück aus dem Kochmodus: wie „Als Nächstes“ davor stand (AblaufNaechstes), oder als `kalender`,
  *   wie die Tagesansicht stand (AblaufTag)
  * @param {function(): void} props.onZeiten - öffnet die Uhrzeiten der Gänge
  * @param {function(object, object): void} [props.onKochmodus] - siehe AblaufNaechstes; fehlt, wo es keinen Kochmodus gibt
  * @param {function(): void} props.onClose
  */
-export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPlanen, darfMerken = () => false, swipeIcon, schmal, verdeckt = false, stand = null, onZeiten, onKochmodus = null, onClose }) {
-  useModalScrollLock();
+export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPlanen, darfMerken = () => false, swipeIcon, schmal, stand = null, onZeiten, onKochmodus = null, onClose }) {
   const [closing, schliessen] = useFadeOutClose(onClose);
-  const dialogRef = useRef(null);
   const inhaltRef = useRef(null);
   const { plan, veraltet, arbeit, offen, fehler, planen } = ablauf;
   const gaenge = gaengeMitUhrzeit(menu);
@@ -264,10 +261,11 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
   const haken = useAblaufHaken({ menuId: menu.id, menuDate: menu.menuDate, gespeichert: ablaufHaken });
   const kalender = useAblaufKalender({ menuDate: menu.menuDate, ablauf, darfPlanen, erledigt: haken.erledigt });
   const [vorbereitungOffen, setVorbereitungOffen] = useState(false);
-  const fensterOffen = verdeckt || kalenderZustand.blatt !== null || vorbereitungOffen;
   const etwasOffen = inTagesansicht && (kalenderZustand.auswahl !== null || kalenderZustand.jetztOffen);
+  const dialogRef = useDialog({
+    beiEscape: () => (etwasOffen ? setzeKalender({ auswahl: null, jetztOffen: false }) : schliessen()),
+  });
 
-  useEffect(() => { dialogRef.current?.focus({ preventScroll: true }); }, []);
   // Zurück aus dem Kochmodus: Die Zeile mit dem angetippten Topf steht wieder da, wo sie stand, und ganz im Bild, auch wenn jemand das
   // Gerät gedreht hat. Ob der Plan noch passt, klärt sich erst danach, und die Meldung dazu schiebt alles nach unten: dann noch einmal,
   // außer jemand hat inzwischen selbst gescrollt
@@ -284,17 +282,6 @@ export default function MenueAblauf({ menu, recipes, ablauf, ablaufHaken, darfPl
     } else rolle.scrollTop = ziel.scrollTop;
     rueckwegRef.current = veraltet === null ? { ...ziel, gesetzt: rolle.scrollTop } : null;
   }, [veraltet]);
-  useEffect(() => {
-    if (fensterOffen) return undefined;
-    // Auch ein Fenster zur Dauer (AblaufDauer.js) schließt sich mit Escape zuerst selbst
-    const beiTaste = (event) => {
-      if (event.key !== 'Escape' || dialogRef.current.querySelector('[role="dialog"]')) return;
-      if (etwasOffen) setzeKalender({ auswahl: null, jetztOffen: false });
-      else schliessen();
-    };
-    document.addEventListener('keydown', beiTaste);
-    return () => document.removeEventListener('keydown', beiTaste);
-  }, [schliessen, fensterOffen, etwasOffen, setzeKalender]);
 
   const letzterGang = plan ? Math.max(...plan.gaenge.map((gang) => gang.beginn)) : Infinity;
   /** Die Uhr, solange der Abend nicht vorbei ist */

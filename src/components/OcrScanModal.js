@@ -4,6 +4,7 @@ import './OcrScanModal.css';
 import BildKachel from './BildKachel';
 import DateiKnopf from './DateiKnopf';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import RowIconButton from './RowIconButton';
 import CloseThinIcon from './icons/CloseThinIcon';
 import { fileToBase64 } from '../utils/imageUtils';
@@ -203,207 +204,205 @@ function OcrScanModal({ onCancel, onImported, initialImage = '', initialImages =
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="ocr-modal">
-        <div className="ocr-modal-header">
-          <div className="ocr-modal-heading">
-            <span className="ocr-step-label">{t('schrittVon', { schritt: step === 'image-preview' ? 2 : 1 })}</span>
-            <h2>{t('scanTitel')}</h2>
-          </div>
-          <RowIconButton label={tAllgemein('schliessen')} onClick={handleCancel}>
-            <CloseThinIcon />
-          </RowIconButton>
+    <DialogHuelle grundKlasse="modal-overlay" className="ocr-modal" titel={t('scanTitel')} onSchliessen={handleCancel} klickDaneben={false}>
+      <div className="ocr-modal-header">
+        <div className="ocr-modal-heading">
+          <span className="ocr-step-label">{t('schrittVon', { schritt: step === 'image-preview' ? 2 : 1 })}</span>
+          <h2>{t('scanTitel')}</h2>
         </div>
+        <RowIconButton label={tAllgemein('schliessen')} onClick={handleCancel}>
+          <CloseThinIcon />
+        </RowIconButton>
+      </div>
 
-        <div className="ocr-modal-content">
-          {/* Upload Step */}
-          {step === 'upload' && (
-            <div className="upload-section">
-              <p className="ocr-instructions">
-                {t('scanAnleitung')}
-              </p>
+      <div className="ocr-modal-content">
+        {/* Upload Step */}
+        {step === 'upload' && (
+          <div className="upload-section">
+            <p className="ocr-instructions">
+              {t('scanAnleitung')}
+            </p>
 
-              <div className="language-selector">
-                <span className="language-label" id="ocr-scan-sprache">{t('sprache')}</span>
-                <div className="language-tabs" role="group" aria-labelledby="ocr-scan-sprache">
-                  {SCAN_SPRACHEN.map((eintrag) => (
-                    <button
-                      key={eintrag.id}
-                      type="button"
-                      className={`language-tab ${language === eintrag.id ? 'active' : ''}`}
-                      aria-pressed={language === eintrag.id}
-                      onClick={() => setLanguage(eintrag.id)}
-                    >
-                      {eintrag.name}
-                    </button>
-                  ))}
-                </div>
-                <p className="language-hint">{t('spracheHinweis')}</p>
-              </div>
-
-              {!cameraActive && (
-                <div className="upload-buttons">
-                  <Button onClick={startCamera}>
-                    {t('kameraStarten')}
-                  </Button>
-                  {/* Echter Knopf statt <label> im Knopf-Aussehen: per Tastatur erreichbar */}
-                  <Button onClick={() => document.getElementById('imageUpload')?.click()}>
-                    {t('bilderHochladen')}
-                  </Button>
-                  <input
-                    type="file"
-                    id="imageUpload"
-                    accept={UPLOAD_ACCEPT}
-                    multiple
-                    onChange={handleMultiFileUpload}
-                    aria-label={t('bilderHochladen')}
-                    tabIndex={-1}
-                    style={{ display: 'none' }}
-                  />
-                </div>
-              )}
-
-              {cameraActive && (
-                <div className="camera-section">
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    className="camera-video"
-                  />
-
-                  {capturedPhotos.length > 0 && (
-                    <div className="captured-photos-preview">
-                      <p className="captured-photos-count">
-                        {t('fotosAufgenommen', { anzahl: capturedPhotos.length })}
-                        {capturedPhotos.length >= MAX_CAMERA_PHOTOS && (
-                          <span className="captured-photos-max"> {t('maximumErreicht')}</span>
-                        )}
-                      </p>
-                      <div className="captured-thumbnails">
-                        {capturedPhotos.map((photo, index) => (
-                          <div key={index} className="thumbnail-wrapper">
-                            <img
-                              src={photo}
-                              alt={t('fotoNummer', { nummer: index + 1 })}
-                              className="photo-thumbnail"
-                            />
-                            <span className="thumbnail-number">{index + 1}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Abbrechen links, der Haupt-Knopf rechts: erst „Foto aufnehmen“, sobald Fotos da
-                      sind „Analyse starten“ (höchstens ein Haupt-Knopf) */}
-                  <div className="camera-controls">
-                    <Button onClick={cancelCamera}>
-                      {t('kameraAbbrechen')}
-                    </Button>
-                    {capturedPhotos.length > 0 && (
-                      <Button onClick={removeLastPhoto} aria-label={t('letztesFotoLoeschen')}>
-                        {tAllgemein('loeschen')}
-                      </Button>
-                    )}
-                    <Button
-                      variant={capturedPhotos.length > 0 ? 'secondary' : 'primary'}
-                      onClick={capturePhoto}
-                      disabled={capturedPhotos.length >= MAX_CAMERA_PHOTOS}
-                      aria-label={t('fotoAufnehmen')}
-                    >
-                      {capturedPhotos.length > 0 ? t('weiteresFoto') : t('fotoAufnehmen')}
-                    </Button>
-                    {capturedPhotos.length > 0 && (
-                      <Button
-                        variant="primary"
-                        onClick={startBatchAnalysis}
-                        aria-label={t('analyseFuerFotos', { anzahl: capturedPhotos.length })}
-                      >
-                        {t('analyseStarten', { anzahl: capturedPhotos.length })}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <canvas ref={canvasRef} style={{ display: 'none' }} />
-            </div>
-          )}
-
-          {/* Image Preview Step – review & extend selection before analysis */}
-          {step === 'image-preview' && (
-            <div className="image-preview-section">
-              <div className="ocr-status-row">
-                <span className="ocr-status-dot" />
-                <div className="ocr-status-text">
-                  <div className="ocr-status-title">
-                    {t('bilderAusgewaehlt', { anzahl: uploadedImages.length })}
-                  </div>
-                  <div className="ocr-status-subtitle">{t('weitereSeitenOderAnalyse')}</div>
-                </div>
-              </div>
-
-              <div className="image-preview-grid">
-                {uploadedImages.map((src, index) => (
-                  <BildKachel
-                    key={index}
-                    src={src}
-                    alt={t('bildNummer', { nummer: index + 1 })}
-                    entfernen={t('bildNummerEntfernen', { nummer: index + 1 })}
-                    onEntfernen={() => handleRemoveUploadedImage(index)}
+            <div className="language-selector">
+              <span className="language-label" id="ocr-scan-sprache">{t('sprache')}</span>
+              <div className="language-tabs" role="group" aria-labelledby="ocr-scan-sprache">
+                {SCAN_SPRACHEN.map((eintrag) => (
+                  <button
+                    key={eintrag.id}
+                    type="button"
+                    className={`language-tab ${language === eintrag.id ? 'active' : ''}`}
+                    aria-pressed={language === eintrag.id}
+                    onClick={() => setLanguage(eintrag.id)}
                   >
-                    {t('seiteNummer', { nummer: index + 1 })}
-                  </BildKachel>
+                    {eintrag.name}
+                  </button>
                 ))}
+              </div>
+              <p className="language-hint">{t('spracheHinweis')}</p>
+            </div>
 
-                {uploadedImages.length < MAX_UPLOAD_PAGES && (
-                  <DateiKnopf
-                    className="image-preview-add"
-                    label={t('weitereSeiten')}
-                    accept={UPLOAD_ACCEPT}
-                    multiple
-                    onChange={handleAddMoreImages}
-                  >
-                    <span className="image-preview-add-icon">+</span>
-                    <span className="image-preview-add-label">{t('seite')}</span>
-                  </DateiKnopf>
+            {!cameraActive && (
+              <div className="upload-buttons">
+                <Button onClick={startCamera}>
+                  {t('kameraStarten')}
+                </Button>
+                {/* Echter Knopf statt <label> im Knopf-Aussehen: per Tastatur erreichbar */}
+                <Button onClick={() => document.getElementById('imageUpload')?.click()}>
+                  {t('bilderHochladen')}
+                </Button>
+                <input
+                  type="file"
+                  id="imageUpload"
+                  accept={UPLOAD_ACCEPT}
+                  multiple
+                  onChange={handleMultiFileUpload}
+                  aria-label={t('bilderHochladen')}
+                  tabIndex={-1}
+                  style={{ display: 'none' }}
+                />
+              </div>
+            )}
+
+            {cameraActive && (
+              <div className="camera-section">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  className="camera-video"
+                />
+
+                {capturedPhotos.length > 0 && (
+                  <div className="captured-photos-preview">
+                    <p className="captured-photos-count">
+                      {t('fotosAufgenommen', { anzahl: capturedPhotos.length })}
+                      {capturedPhotos.length >= MAX_CAMERA_PHOTOS && (
+                        <span className="captured-photos-max"> {t('maximumErreicht')}</span>
+                      )}
+                    </p>
+                    <div className="captured-thumbnails">
+                      {capturedPhotos.map((photo, index) => (
+                        <div key={index} className="thumbnail-wrapper">
+                          <img
+                            src={photo}
+                            alt={t('fotoNummer', { nummer: index + 1 })}
+                            className="photo-thumbnail"
+                          />
+                          <span className="thumbnail-number">{index + 1}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
+
+                {/* Abbrechen links, der Haupt-Knopf rechts: erst „Foto aufnehmen“, sobald Fotos da
+                    sind „Analyse starten“ (höchstens ein Haupt-Knopf) */}
+                <div className="camera-controls">
+                  <Button onClick={cancelCamera}>
+                    {t('kameraAbbrechen')}
+                  </Button>
+                  {capturedPhotos.length > 0 && (
+                    <Button onClick={removeLastPhoto} aria-label={t('letztesFotoLoeschen')}>
+                      {tAllgemein('loeschen')}
+                    </Button>
+                  )}
+                  <Button
+                    variant={capturedPhotos.length > 0 ? 'secondary' : 'primary'}
+                    onClick={capturePhoto}
+                    disabled={capturedPhotos.length >= MAX_CAMERA_PHOTOS}
+                    aria-label={t('fotoAufnehmen')}
+                  >
+                    {capturedPhotos.length > 0 ? t('weiteresFoto') : t('fotoAufnehmen')}
+                  </Button>
+                  {capturedPhotos.length > 0 && (
+                    <Button
+                      variant="primary"
+                      onClick={startBatchAnalysis}
+                      aria-label={t('analyseFuerFotos', { anzahl: capturedPhotos.length })}
+                    >
+                      {t('analyseStarten', { anzahl: capturedPhotos.length })}
+                    </Button>
+                  )}
+                </div>
               </div>
+            )}
 
-              <p className="ocr-file-hint">{t('dateiHinweis', { anzahl: MAX_UPLOAD_PAGES })}</p>
+            <canvas ref={canvasRef} style={{ display: 'none' }} />
+          </div>
+        )}
 
-              <div className="image-preview-actions">
-                <Button onClick={handleCancel}>
-                  {tAllgemein('abbrechen')}
-                </Button>
-                <Button
-                  variant="primary"
-                  onClick={startUploadedAnalysis}
-                  aria-label={t('analyseFuerBilder', { anzahl: uploadedImages.length })}
+        {/* Image Preview Step – review & extend selection before analysis */}
+        {step === 'image-preview' && (
+          <div className="image-preview-section">
+            <div className="ocr-status-row">
+              <span className="ocr-status-dot" />
+              <div className="ocr-status-text">
+                <div className="ocr-status-title">
+                  {t('bilderAusgewaehlt', { anzahl: uploadedImages.length })}
+                </div>
+                <div className="ocr-status-subtitle">{t('weitereSeitenOderAnalyse')}</div>
+              </div>
+            </div>
+
+            <div className="image-preview-grid">
+              {uploadedImages.map((src, index) => (
+                <BildKachel
+                  key={index}
+                  src={src}
+                  alt={t('bildNummer', { nummer: index + 1 })}
+                  entfernen={t('bildNummerEntfernen', { nummer: index + 1 })}
+                  onEntfernen={() => handleRemoveUploadedImage(index)}
                 >
-                  {t('analyseStarten', { anzahl: uploadedImages.length })}
-                </Button>
-              </div>
-            </div>
-          )}
+                  {t('seiteNummer', { nummer: index + 1 })}
+                </BildKachel>
+              ))}
 
-          {error && (
-            <div className="ocr-error">
-              {error}
+              {uploadedImages.length < MAX_UPLOAD_PAGES && (
+                <DateiKnopf
+                  className="image-preview-add"
+                  label={t('weitereSeiten')}
+                  accept={UPLOAD_ACCEPT}
+                  multiple
+                  onChange={handleAddMoreImages}
+                >
+                  <span className="image-preview-add-icon">+</span>
+                  <span className="image-preview-add-label">{t('seite')}</span>
+                </DateiKnopf>
+              )}
             </div>
-          )}
-        </div>
 
-        {step !== 'image-preview' && (
-          <div className="ocr-modal-actions">
-            <Button onClick={handleCancel}>
-              {tAllgemein('abbrechen')}
-            </Button>
+            <p className="ocr-file-hint">{t('dateiHinweis', { anzahl: MAX_UPLOAD_PAGES })}</p>
+
+            <div className="image-preview-actions">
+              <Button onClick={handleCancel}>
+                {tAllgemein('abbrechen')}
+              </Button>
+              <Button
+                variant="primary"
+                onClick={startUploadedAnalysis}
+                aria-label={t('analyseFuerBilder', { anzahl: uploadedImages.length })}
+              >
+                {t('analyseStarten', { anzahl: uploadedImages.length })}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="ocr-error">
+            {error}
           </div>
         )}
       </div>
-    </div>
+
+      {step !== 'image-preview' && (
+        <div className="ocr-modal-actions">
+          <Button onClick={handleCancel}>
+            {tAllgemein('abbrechen')}
+          </Button>
+        </div>
+      )}
+    </DialogHuelle>
   );
 }
 

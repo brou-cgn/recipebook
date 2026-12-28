@@ -28,10 +28,10 @@ import WarningIcon from './icons/WarningIcon';
 import ShoppingCartIcon from './icons/ShoppingCartIcon';
 import CupIcon from './icons/CupIcon';
 import ChevronRightIcon from './icons/ChevronRightIcon';
-import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useGemerktePortionen from '../hooks/useGemerktePortionen';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
 import { useSprache, useTexte, useRezeptTitel } from '../contexts/SpracheContext';
@@ -405,7 +405,6 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
   const [showShoppingListModal, setShowShoppingListModal] = useState(false);
   const [showPortionSelector, setShowPortionSelector] = useState(false);
   // Wie die Einkaufsliste: Seite dahinter gesperrt, Overlay blendet ein und aus
-  useModalScrollLock(showPortionSelector);
   const [portionSelectorClosing, closePortionSelector] = useFadeOutClose(() => setShowPortionSelector(false));
   const [linkedPortionCounts, setLinkedPortionCounts] = useState({});
   const [expandedSection, setExpandedSection] = useState({});
@@ -923,44 +922,41 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
         />
       )}
       {showPortionSelector && linkedRecipes.length > 0 && (
-        <div className={`portion-selector-overlay events-portion-selector-overlay${portionSelectorClosing ? ' portion-selector-overlay--closing' : ''}`} onClick={closePortionSelector}>
-          <div
-            className="portion-selector-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={tRezept('portionenAuswaehlen')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="portion-selector-header">
-              <h2 className="portion-selector-title">{tRezept('portionenFuerEinkaufsliste')}</h2>
-              <RowIconButton label={tRezept('portionsauswahlSchliessen')} onClick={closePortionSelector}>
-                <CloseThinIcon />
-              </RowIconButton>
-            </div>
-            <div className="portion-selector-body">
-              <div className="portion-selector-section-label">{t('getraenke')}</div>
-              {linkedRecipes.map((recipe) => portionenZeile(recipe, recipe.id))}
-              {verlinkteInGetraenken.length > 0 && (
-                <>
-                  <div className="portion-selector-section-label">{tRezept('verlinkteRezepte')}</div>
-                  {verlinkteInGetraenken.map((recipe) => portionenZeile(recipe, verlinktSchluessel(recipe.id)))}
-                </>
-              )}
-            </div>
-            <div className="portion-selector-footer">
-              <Button
-                variant="primary"
-                onClick={() => {
-                  setShowPortionSelector(false);
-                  missingSavedRef.current = false;
-                  setShowShoppingListModal(true);
-                }}
-              >
-                {tRezept('einkaufslisteErstellen')}
-              </Button>
-            </div>
+        <DialogHuelle
+          grundKlasse={`portion-selector-overlay events-portion-selector-overlay${portionSelectorClosing ? ' portion-selector-overlay--closing' : ''}`}
+          className="portion-selector-modal"
+          titel={tRezept('portionenAuswaehlen')}
+          onSchliessen={closePortionSelector}
+        >
+          <div className="portion-selector-header">
+            <h2 className="portion-selector-title">{tRezept('portionenFuerEinkaufsliste')}</h2>
+            <RowIconButton label={tRezept('portionsauswahlSchliessen')} onClick={closePortionSelector}>
+              <CloseThinIcon />
+            </RowIconButton>
           </div>
-        </div>
+          <div className="portion-selector-body">
+            <div className="portion-selector-section-label">{t('getraenke')}</div>
+            {linkedRecipes.map((recipe) => portionenZeile(recipe, recipe.id))}
+            {verlinkteInGetraenken.length > 0 && (
+              <>
+                <div className="portion-selector-section-label">{tRezept('verlinkteRezepte')}</div>
+                {verlinkteInGetraenken.map((recipe) => portionenZeile(recipe, verlinktSchluessel(recipe.id)))}
+              </>
+            )}
+          </div>
+          <div className="portion-selector-footer">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setShowPortionSelector(false);
+                missingSavedRef.current = false;
+                setShowShoppingListModal(true);
+              }}
+            >
+              {tRezept('einkaufslisteErstellen')}
+            </Button>
+          </div>
+        </DialogHuelle>
       )}
     </div>
   );

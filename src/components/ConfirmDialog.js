@@ -1,6 +1,7 @@
 import React from 'react';
 import './ConfirmDialog.css';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import { useTexte } from '../contexts/SpracheContext';
 import allgemeinTexte from '../i18n/texte/allgemein';
 
@@ -20,34 +21,26 @@ import allgemeinTexte from '../i18n/texte/allgemein';
  */
 function ConfirmDialog({ title, message, confirmLabel, confirmVariant = 'danger', onConfirm, onCancel }) {
   const t = useTexte(allgemeinTexte);
-  // Der Knopf „Bestätigen“ hat den Fokus. Das Fenster darunter soll Escape nicht auch noch auswerten
-  const handleKeyDown = (event) => {
-    if (event.key !== 'Escape') return;
-    event.stopPropagation();
-    onCancel();
-  };
   return (
-    <div className="confirm-dialog-overlay" onClick={onCancel} onKeyDown={handleKeyDown}>
-      <div
-        className="confirm-dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
-        aria-describedby="confirm-dialog-message"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 id="confirm-dialog-title" className="confirm-dialog-title">{title}</h2>
-        <p id="confirm-dialog-message" className="confirm-dialog-message">{message}</p>
-        <div className="confirm-dialog-actions">
-          <Button variant="secondary" onClick={onCancel}>
-            {t('abbrechen')}
-          </Button>
-          <Button variant={confirmVariant} onClick={onConfirm} autoFocus>
-            {confirmLabel || t('loeschen')}
-          </Button>
-        </div>
+    <DialogHuelle
+      grundKlasse="confirm-dialog-overlay"
+      className="confirm-dialog"
+      rolle="alertdialog"
+      titelId="confirm-dialog-title"
+      beschreibungId="confirm-dialog-message"
+      onSchliessen={onCancel}
+    >
+      <h2 id="confirm-dialog-title" className="confirm-dialog-title">{title}</h2>
+      <p id="confirm-dialog-message" className="confirm-dialog-message">{message}</p>
+      <div className="confirm-dialog-actions">
+        <Button variant="secondary" onClick={onCancel}>
+          {t('abbrechen')}
+        </Button>
+        <Button variant={confirmVariant} onClick={onConfirm} autoFocus>
+          {confirmLabel || t('loeschen')}
+        </Button>
       </div>
-    </div>
+    </DialogHuelle>
   );
 }
 

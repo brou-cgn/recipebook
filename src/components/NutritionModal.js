@@ -23,6 +23,7 @@ import { isBase64Image } from '../utils/imageUtils';
 import { normalizeNutritionEmptyIcon, normalizeNutritionSaveManualAmountIcon } from '../utils/nutritionIconUtils';
 import './NutritionModal.css';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
 import useFadeOutClose from '../hooks/useFadeOutClose';
@@ -297,7 +298,6 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
     const list = recipe?.naehrwerte?.calcAcceptedIngredients || stored?.acceptedIngredients || [];
     return new Set(list);
   });
-  const closeButtonRef = useRef(null);
   const abortControllerRef = useRef(null);
   const handleAutoCalculateRef = useRef(null);
   const [showCompositionTable, setShowCompositionTable] = useState(false);
@@ -337,44 +337,6 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
     setSalz(n.salz != null ? String(n.salz) : '');
     setYieldGramsInput(recipe?.naehrwerte?.calcYieldGrams != null ? String(recipe.naehrwerte.calcYieldGrams) : '');
   }, [recipe]);
-
-  // Focus close button when modal opens
-  useEffect(() => {
-    if (closeButtonRef.current) {
-      closeButtonRef.current.focus();
-    }
-  }, []);
-
-  // Close on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
-
-  // Lock body scroll while modal is open (iOS Safari safe)
-  useEffect(() => {
-    const scrollY = window.scrollY;
-    const prevOverflow = document.body.style.overflow;
-    const prevPosition = document.body.style.position;
-    const prevTop = document.body.style.top;
-    const prevWidth = document.body.style.width;
-    document.body.style.overflow = 'hidden';
-    document.body.style.position = 'fixed';
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = '100%';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      document.body.style.position = prevPosition;
-      document.body.style.top = prevTop;
-      document.body.style.width = prevWidth;
-      window.scrollTo(0, scrollY);
-    };
-  }, []);
 
   const parsePositiveNumber = (value) => {
     const n = parseFloat(value.replace(',', '.'));
@@ -1045,352 +1007,353 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
   }, [autoCalcResult, manualAmounts, recipe.portionen]);
 
   return (
-    <div className={`nutrition-modal-overlay${closing ? ' nutrition-modal-overlay--closing' : ''}`} onClick={onClose}>
-      <div
-        className="nutrition-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('naehrwerte')}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="nutrition-modal-header">
-          <h2 className="nutrition-modal-title">{t('naehrwerte')}</h2>
-          <div className="nutrition-modal-header-actions">
-            <button
-              className="nutrition-autocalc-header-btn"
-              onClick={handleAutoCalculate}
-              disabled={autoCalcLoading}
-              title={t('automatischBerechnenTitel')}
-              aria-label={t('automatischBerechnen')}
-            >
-              {isBase64Image(resolvedAutoCalcIcon) ? (
-                <img src={resolvedAutoCalcIcon} alt={t('berechnen')} />
-              ) : (
-                resolvedAutoCalcIcon
-              )}
-            </button>
-            <RowIconButton ref={closeButtonRef} label={t('schliessen')} onClick={onClose}>
-              <CloseThinIcon />
-            </RowIconButton>
-          </div>
+    <DialogHuelle
+      grundKlasse={`nutrition-modal-overlay${closing ? ' nutrition-modal-overlay--closing' : ''}`}
+      className="nutrition-modal"
+      titel={t('naehrwerte')}
+      onSchliessen={onClose}
+    >
+      <div className="nutrition-modal-header">
+        <h2 className="nutrition-modal-title">{t('naehrwerte')}</h2>
+        <div className="nutrition-modal-header-actions">
+          <button
+            className="nutrition-autocalc-header-btn"
+            onClick={handleAutoCalculate}
+            disabled={autoCalcLoading}
+            title={t('automatischBerechnenTitel')}
+            aria-label={t('automatischBerechnen')}
+          >
+            {isBase64Image(resolvedAutoCalcIcon) ? (
+              <img src={resolvedAutoCalcIcon} alt={t('berechnen')} />
+            ) : (
+              resolvedAutoCalcIcon
+            )}
+          </button>
+          <RowIconButton label={t('schliessen')} onClick={onClose}>
+            <CloseThinIcon />
+          </RowIconButton>
         </div>
+      </div>
 
-        <div className="nutrition-modal-body">
-          <table className="nutrition-values-table">
-            <colgroup>
-              <col className="nutrition-values-table__col nutrition-values-table__col--label" />
-              <col className="nutrition-values-table__col nutrition-values-table__col--portion" />
-              <col className="nutrition-values-table__col nutrition-values-table__col--per100g" />
-            </colgroup>
-            <thead>
-              <tr>
-                <th className="nutrition-values-table__amount-col nutrition-values-table__amount-col--merged" colSpan={2}>{t('proPortion')}</th>
-                <th className="nutrition-values-table__amount-col nutrition-values-table__amount-col--per100g">{t('pro100g')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="nutrition-values-table__row">
-                <td className="nutrition-values-table__label">{t('kalorien')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(kalorien, 'kcal')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.kalorien, 'kcal') : '—'}</td>
-              </tr>
-              <tr className="nutrition-values-table__row">
-                <td className="nutrition-values-table__label">{t('fett')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(fett, 'g')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.fett, 'g') : '—'}</td>
-              </tr>
-              <tr className="nutrition-values-table__row">
-                <td className="nutrition-values-table__label">{t('kohlenhydrate')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(kohlenhydrate, 'g')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.kohlenhydrate, 'g') : '—'}</td>
-              </tr>
-              <tr className="nutrition-values-table__row nutrition-values-table__row--indented">
-                <td className="nutrition-values-table__label">{t('davonZucker')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(zucker, 'g')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.zucker, 'g') : '—'}</td>
-              </tr>
-              <tr className="nutrition-values-table__row">
-                <td className="nutrition-values-table__label">{t('protein')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(protein, 'g')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.protein, 'g') : '—'}</td>
-              </tr>
-              <tr className="nutrition-values-table__row">
-                <td className="nutrition-values-table__label">{t('salz')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(salz, 'g')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.salz, 'g') : '—'}</td>
-              </tr>
-              <tr className="nutrition-values-table__row">
-                <td className="nutrition-values-table__label">{t('ballaststoffe')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(ballaststoffe, 'g')}</td>
-                <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.ballaststoffe, 'g') : '—'}</td>
-              </tr>
-            </tbody>
-          </table>
+      <div className="nutrition-modal-body">
+        <table className="nutrition-values-table">
+          <colgroup>
+            <col className="nutrition-values-table__col nutrition-values-table__col--label" />
+            <col className="nutrition-values-table__col nutrition-values-table__col--portion" />
+            <col className="nutrition-values-table__col nutrition-values-table__col--per100g" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th className="nutrition-values-table__amount-col nutrition-values-table__amount-col--merged" colSpan={2}>{t('proPortion')}</th>
+              <th className="nutrition-values-table__amount-col nutrition-values-table__amount-col--per100g">{t('pro100g')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="nutrition-values-table__row">
+              <td className="nutrition-values-table__label">{t('kalorien')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(kalorien, 'kcal')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.kalorien, 'kcal') : '—'}</td>
+            </tr>
+            <tr className="nutrition-values-table__row">
+              <td className="nutrition-values-table__label">{t('fett')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(fett, 'g')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.fett, 'g') : '—'}</td>
+            </tr>
+            <tr className="nutrition-values-table__row">
+              <td className="nutrition-values-table__label">{t('kohlenhydrate')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(kohlenhydrate, 'g')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.kohlenhydrate, 'g') : '—'}</td>
+            </tr>
+            <tr className="nutrition-values-table__row nutrition-values-table__row--indented">
+              <td className="nutrition-values-table__label">{t('davonZucker')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(zucker, 'g')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.zucker, 'g') : '—'}</td>
+            </tr>
+            <tr className="nutrition-values-table__row">
+              <td className="nutrition-values-table__label">{t('protein')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(protein, 'g')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.protein, 'g') : '—'}</td>
+            </tr>
+            <tr className="nutrition-values-table__row">
+              <td className="nutrition-values-table__label">{t('salz')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(salz, 'g')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.salz, 'g') : '—'}</td>
+            </tr>
+            <tr className="nutrition-values-table__row">
+              <td className="nutrition-values-table__label">{t('ballaststoffe')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--portion">{formatLabelValue(ballaststoffe, 'g')}</td>
+              <td className="nutrition-values-table__amount nutrition-values-table__amount--per100g">{calculatedNutritionState.per100g ? formatLabelValue(calculatedNutritionState.per100g.ballaststoffe, 'g') : '—'}</td>
+            </tr>
+          </tbody>
+        </table>
 
-          <hr className="nutrition-section-divider" />
+        <hr className="nutrition-section-divider" />
 
-          {compositionRows.length > 0 && (
-            <div className="nutrition-composition-section">
-              <button
-                type="button"
-                className="nutrition-composition-toggle"
-                onClick={() => setShowCompositionTable(prev => !prev)}
-              >
-                {showCompositionTable ? t('zusammensetzungAusblenden') : t('zusammensetzungAnzeigen')}
-              </button>
-              {showCompositionTable && (
-                <div className="nutrition-composition-table-wrap">
-                  <table className="nutrition-composition-table">
-                    <thead>
-                      <tr>
-                        <th>{t('spalteZutat')}</th>
-                        <th>{t('spalteQuelle')}</th>
-                        <th className="nutrition-composition-num">{t('spalteKcal')}</th>
-                        <th className="nutrition-composition-num">{t('protein')}</th>
-                        <th className="nutrition-composition-num">{t('fett')}</th>
-                        <th className="nutrition-composition-num">{t('spalteKh')}</th>
-                        <th>{t('spalteStatus')}</th>
-                        <th className="nutrition-composition-num">{t('spalteMenge')}</th>
-                        <th>{t('spalteDetail')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {compositionRows.map((row, index) => (
-                        <tr
-                         key={`${row.ingredient}-${index}`}
-                         className={['statusUngeprueft', 'statusVeraltet'].includes(row.statusKey) ? 'nutrition-composition-row--needs-review' : ''}
-                        >
-                         <td>{renderCompositionIngredient(row.ingredient)}</td>
-                         <td>
-                           {row.source}
-                         </td>
-                         <td className="nutrition-composition-num">{formatNutritionValue(row.naehrwerte, 'kalorien', 0)}</td>
-                         <td className="nutrition-composition-num">{formatNutritionValue(row.naehrwerte, 'protein')}</td>
-                         <td className="nutrition-composition-num">{formatNutritionValue(row.naehrwerte, 'fett')}</td>
-                         <td className="nutrition-composition-num">{formatNutritionValue(row.naehrwerte, 'kohlenhydrate')}</td>
-                          <td>{row.status}</td>
-                          <td className="nutrition-composition-num">
-                            {row.requiresManualAmount && !savedManualAmounts[row.ingredient] ? (
-                              <div className="nutrition-composition-manual-amount">
-                                <div className="nutrition-composition-manual-amount-controls">
-                                  <input
-                                    type="text"
-                                    inputMode="decimal"
-                                    className="nutrition-composition-manual-amount-input"
-                                    value={manualAmounts[row.ingredient] ?? ''}
-                                    onChange={(e) => handleManualAmountChange(row.ingredient, e.target.value)}
-                                    placeholder="g"
-                                    aria-label={t('mengeInGramm', { zutat: row.ingredient })}
-                                  />
-                                  <button
-                                    type="button"
-                                    className="nutrition-composition-manual-amount-save"
-                                    onClick={() => handleSaveManualAmount(row.ingredient)}
-                                    aria-label={t('mengeSpeichern', { zutat: row.ingredient })}
-                                  >
-                                    {isBase64Image(resolvedManualSaveIcon) ? (
-                                      <img className="nutrition-composition-manual-amount-save-img" src={resolvedManualSaveIcon} alt={tAllgemein('speichern')} />
-                                    ) : (
-                                      resolvedManualSaveIcon
-                                    )}
-                                  </button>
-                                </div>
-                                {manualAmountErrors[row.ingredient] && (
-                                  <div className="nutrition-composition-manual-amount-error">
-                                    {manualAmountErrors[row.ingredient]}
-                                  </div>
-                                )}
+        {compositionRows.length > 0 && (
+          <div className="nutrition-composition-section">
+            <button
+              type="button"
+              className="nutrition-composition-toggle"
+              onClick={() => setShowCompositionTable(prev => !prev)}
+            >
+              {showCompositionTable ? t('zusammensetzungAusblenden') : t('zusammensetzungAnzeigen')}
+            </button>
+            {showCompositionTable && (
+              <div className="nutrition-composition-table-wrap">
+                <table className="nutrition-composition-table">
+                  <thead>
+                    <tr>
+                      <th>{t('spalteZutat')}</th>
+                      <th>{t('spalteQuelle')}</th>
+                      <th className="nutrition-composition-num">{t('spalteKcal')}</th>
+                      <th className="nutrition-composition-num">{t('protein')}</th>
+                      <th className="nutrition-composition-num">{t('fett')}</th>
+                      <th className="nutrition-composition-num">{t('spalteKh')}</th>
+                      <th>{t('spalteStatus')}</th>
+                      <th className="nutrition-composition-num">{t('spalteMenge')}</th>
+                      <th>{t('spalteDetail')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {compositionRows.map((row, index) => (
+                      <tr
+                       key={`${row.ingredient}-${index}`}
+                       className={['statusUngeprueft', 'statusVeraltet'].includes(row.statusKey) ? 'nutrition-composition-row--needs-review' : ''}
+                      >
+                       <td>{renderCompositionIngredient(row.ingredient)}</td>
+                       <td>
+                         {row.source}
+                       </td>
+                       <td className="nutrition-composition-num">{formatNutritionValue(row.naehrwerte, 'kalorien', 0)}</td>
+                       <td className="nutrition-composition-num">{formatNutritionValue(row.naehrwerte, 'protein')}</td>
+                       <td className="nutrition-composition-num">{formatNutritionValue(row.naehrwerte, 'fett')}</td>
+                       <td className="nutrition-composition-num">{formatNutritionValue(row.naehrwerte, 'kohlenhydrate')}</td>
+                        <td>{row.status}</td>
+                        <td className="nutrition-composition-num">
+                          {row.requiresManualAmount && !savedManualAmounts[row.ingredient] ? (
+                            <div className="nutrition-composition-manual-amount">
+                              <div className="nutrition-composition-manual-amount-controls">
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  className="nutrition-composition-manual-amount-input"
+                                  value={manualAmounts[row.ingredient] ?? ''}
+                                  onChange={(e) => handleManualAmountChange(row.ingredient, e.target.value)}
+                                  placeholder="g"
+                                  aria-label={t('mengeInGramm', { zutat: row.ingredient })}
+                                />
+                                <button
+                                  type="button"
+                                  className="nutrition-composition-manual-amount-save"
+                                  onClick={() => handleSaveManualAmount(row.ingredient)}
+                                  aria-label={t('mengeSpeichern', { zutat: row.ingredient })}
+                                >
+                                  {isBase64Image(resolvedManualSaveIcon) ? (
+                                    <img className="nutrition-composition-manual-amount-save-img" src={resolvedManualSaveIcon} alt={tAllgemein('speichern')} />
+                                  ) : (
+                                    resolvedManualSaveIcon
+                                  )}
+                                </button>
                               </div>
-                            ) : formatAmountG(row.amountG)}
-                          </td>
-                          <td>{row.detail}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                              {manualAmountErrors[row.ingredient] && (
+                                <div className="nutrition-composition-manual-amount-error">
+                                  {manualAmountErrors[row.ingredient]}
+                                </div>
+                              )}
+                            </div>
+                          ) : formatAmountG(row.amountG)}
+                        </td>
+                        <td>{row.detail}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="nutrition-autocalc">
+          {!autoCalcLoading && recipe.naehrwerte?.calcPending && (
+            <div className="nutrition-calc-progress">
+              <span>{t('hintergrund')}</span>
+            </div>
+          )}
+          {!autoCalcLoading && !autoCalcResult && recipe.naehrwerte?.calcError && (
+            <div className="nutrition-autocalc-error-box">
+              <p className="nutrition-autocalc-error">{zeigeMeldung(recipe.naehrwerte.calcError)}</p>
+              <Button onClick={handleAutoCalculate} disabled={autoCalcLoading}>
+                {t('erneutVersuchen')}
+              </Button>
+            </div>
+          )}
+          {autoCalcLoading && calcProgress && (
+            <div className="nutrition-calc-progress">
+              <div className="nutrition-calc-progress-header">
+                <span>{t('fortschritt', { erledigt: calcProgress.done, gesamt: calcProgress.total })}</span>
+              </div>
+              <div className="nutrition-calc-progress-bar-track">
+                <div
+                  className="nutrition-calc-progress-bar-fill"
+                  style={{ width: `${calcProgress.total > 0 ? (calcProgress.done / calcProgress.total) * 100 : 0}%` }}
+                />
+              </div>
+              {calcProgress.current && (
+                <p className="nutrition-calc-current">{t('ueberpruefe', { zutat: calcProgress.current })}</p>
               )}
             </div>
           )}
-
-          <div className="nutrition-autocalc">
-            {!autoCalcLoading && recipe.naehrwerte?.calcPending && (
-              <div className="nutrition-calc-progress">
-                <span>{t('hintergrund')}</span>
-              </div>
-            )}
-            {!autoCalcLoading && !autoCalcResult && recipe.naehrwerte?.calcError && (
-              <div className="nutrition-autocalc-error-box">
-                <p className="nutrition-autocalc-error">{zeigeMeldung(recipe.naehrwerte.calcError)}</p>
-                <Button onClick={handleAutoCalculate} disabled={autoCalcLoading}>
-                  {t('erneutVersuchen')}
-                </Button>
-              </div>
-            )}
-            {autoCalcLoading && calcProgress && (
-              <div className="nutrition-calc-progress">
-                <div className="nutrition-calc-progress-header">
-                  <span>{t('fortschritt', { erledigt: calcProgress.done, gesamt: calcProgress.total })}</span>
-                </div>
-                <div className="nutrition-calc-progress-bar-track">
-                  <div
-                    className="nutrition-calc-progress-bar-fill"
-                    style={{ width: `${calcProgress.total > 0 ? (calcProgress.done / calcProgress.total) * 100 : 0}%` }}
-                  />
-                </div>
-                {calcProgress.current && (
-                  <p className="nutrition-calc-current">{t('ueberpruefe', { zutat: calcProgress.current })}</p>
-                )}
-              </div>
-            )}
-            {autoCalcResult && autoCalcResult.info && (
-              <p className="nutrition-autocalc-info">{zeigeMeldung(autoCalcResult.info)}</p>
-            )}
-            {autoCalcResult && !autoCalcResult.error && !autoCalcResult.info && (
-              <>
-                <p className="nutrition-autocalc-info">
-                  {t('gefunden', { gefunden: autoCalcResult.foundCount, gesamt: autoCalcResult.totalCount })}
-                </p>
-                {(() => {
-                  const aiEstimatedCount = (autoCalcResult.ingredientDetails || []).filter(item => item.aiEstimated).length;
-                  const parts = [];
-                  if (ungeprüftCount > 0) {
-                    parts.push(t('ungeprueft', { anzahl: ungeprüftCount }));
-                  }
-                  if (aiEstimatedCount > 0) {
-                    parts.push(t('kiGeschaetzt', { anzahl: aiEstimatedCount }));
-                  }
-                  if (parts.length === 0) return null;
-                  return (
-                    <p className="nutrition-autocalc-info nutrition-autocalc-info-ai">
-                      {parts.join(' ')}
-                    </p>
-                  );
-                })()}
-                {autoCalcResult.notIncluded && autoCalcResult.notIncluded.length > 0 && (
-                  <div className="nutrition-not-included">
-                    <p className="nutrition-not-included-title">{t('nichtEinkalkuliert')}</p>
-                    <ul className="nutrition-not-included-list">
-                      {autoCalcResult.notIncluded.map((item, i) => (
-                        <li key={i} className="nutrition-not-included-item">
-                          {editingIngredient === item.ingredient ? (
-                            <div className="nutrition-reformulation-edit">
-                              <input
-                                type="text"
-                                className="nutrition-reformulation-input"
-                                value={editingText}
-                                autoFocus
-                                onChange={(e) => setEditingText(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') handleSaveReformulation(item.ingredient, editingText);
-                                  if (e.key === 'Escape') setEditingIngredient(null);
-                                }}
-                              />
-                              <div className="nutrition-reformulation-actions">
-                                <Button onClick={() => setEditingIngredient(null)}>
-                                  {tAllgemein('abbrechen')}
-                                </Button>
-                                <Button
-                                  variant="primary"
-                                  onClick={() => handleSaveReformulation(item.ingredient, editingText)}
-                                  title={t('umformulierungSpeichern')}
-                                >
-                                  {tAllgemein('speichern')}
-                                </Button>
-                              </div>
+          {autoCalcResult && autoCalcResult.info && (
+            <p className="nutrition-autocalc-info">{zeigeMeldung(autoCalcResult.info)}</p>
+          )}
+          {autoCalcResult && !autoCalcResult.error && !autoCalcResult.info && (
+            <>
+              <p className="nutrition-autocalc-info">
+                {t('gefunden', { gefunden: autoCalcResult.foundCount, gesamt: autoCalcResult.totalCount })}
+              </p>
+              {(() => {
+                const aiEstimatedCount = (autoCalcResult.ingredientDetails || []).filter(item => item.aiEstimated).length;
+                const parts = [];
+                if (ungeprüftCount > 0) {
+                  parts.push(t('ungeprueft', { anzahl: ungeprüftCount }));
+                }
+                if (aiEstimatedCount > 0) {
+                  parts.push(t('kiGeschaetzt', { anzahl: aiEstimatedCount }));
+                }
+                if (parts.length === 0) return null;
+                return (
+                  <p className="nutrition-autocalc-info nutrition-autocalc-info-ai">
+                    {parts.join(' ')}
+                  </p>
+                );
+              })()}
+              {autoCalcResult.notIncluded && autoCalcResult.notIncluded.length > 0 && (
+                <div className="nutrition-not-included">
+                  <p className="nutrition-not-included-title">{t('nichtEinkalkuliert')}</p>
+                  <ul className="nutrition-not-included-list">
+                    {autoCalcResult.notIncluded.map((item, i) => (
+                      <li key={i} className="nutrition-not-included-item">
+                        {editingIngredient === item.ingredient ? (
+                          <div className="nutrition-reformulation-edit">
+                            <input
+                              type="text"
+                              className="nutrition-reformulation-input"
+                              value={editingText}
+                              autoFocus
+                              onChange={(e) => setEditingText(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleSaveReformulation(item.ingredient, editingText);
+                                if (e.key === 'Escape') {
+                                  // Nur die Bearbeitung, nicht das ganze Fenster
+                                  e.stopPropagation();
+                                  setEditingIngredient(null);
+                                }
+                              }}
+                            />
+                            <div className="nutrition-reformulation-actions">
+                              <Button onClick={() => setEditingIngredient(null)}>
+                                {tAllgemein('abbrechen')}
+                              </Button>
+                              <Button
+                                variant="primary"
+                                onClick={() => handleSaveReformulation(item.ingredient, editingText)}
+                                title={t('umformulierungSpeichern')}
+                              >
+                                {tAllgemein('speichern')}
+                              </Button>
                             </div>
-                          ) : (
-                            <>
-                              <div className="nutrition-not-included-row">
-                                <span className="nutrition-not-included-name">
-                                  {reformulations[item.ingredient]?.text || item.ingredient}
-                                  {reformulations[item.ingredient] && (
-                                    <span className="nutrition-reformulation-badge">{` ${t('umformuliert')}`}</span>
-                                  )}
-                                </span>
-                                {item.error && (
-                                  <span className="nutrition-not-included-reason">: {zeigeMeldung(item.error)}</span>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="nutrition-not-included-row">
+                              <span className="nutrition-not-included-name">
+                                {reformulations[item.ingredient]?.text || item.ingredient}
+                                {reformulations[item.ingredient] && (
+                                  <span className="nutrition-reformulation-badge">{` ${t('umformuliert')}`}</span>
                                 )}
-                                <button
-                                  className="nutrition-reformulation-edit-btn"
-                                  onClick={() => {
-                                    setEditingIngredient(item.ingredient);
-                                    setEditingText(reformulations[item.ingredient]?.text || item.ingredient);
-                                  }}
-                                  title={t('zutatUmformulieren')}
-                                >{t('umformulieren')}</button>
-                                <button
-                                  className="nutrition-accept-ingredient-btn"
-                                  onClick={() => handleAcceptIngredient(item.ingredient)}
-                                  title={t('alsGefundenMarkieren')}
-                                >✓</button>
-                              </div>
-                              {(item.changeLog || reformulations[item.ingredient]?.changeLog)?.length > 0 && (
-                                <details className="nutrition-change-log">
-                                  <summary>{t('aenderungsprotokoll')}</summary>
-                                  <ul className="nutrition-change-log-list">
-                                    {(item.changeLog || reformulations[item.ingredient]?.changeLog || []).map((entry, j) => (
-                                      <li key={j}>
-                                        {t('protokollEintrag', {
-                                          zeit: new Date(entry.timestamp).toLocaleString(localeFuer(sprache)),
-                                          von: entry.from,
-                                          nach: entry.to,
-                                        })}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </details>
+                              </span>
+                              {item.error && (
+                                <span className="nutrition-not-included-reason">: {zeigeMeldung(item.error)}</span>
                               )}
-                            </>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                    {(Object.keys(reformulations).length > 0 || acceptedIngredients.size > 0) && (
-                      <Button
-                        onClick={handleRecalcReformulated}
-                        disabled={autoCalcLoading}
-                        title={t('neuBerechnenTitel')}
-                      >
-                        {t('neuBerechnen')}
-                      </Button>
-                    )}
-                  </div>
-                )}
-                {autoCalcResult.saveError && (
-                  <p className="nutrition-autocalc-error">
-                    {t('speichernFehlgeschlagen')}
-                  </p>
-                )}
-                {autoCalcResult.writebackError && (
-                  <p className="nutrition-autocalc-error">
-                    {t('referenzFehler', { fehler: zeigeMeldung(autoCalcResult.writebackError) })}
-                  </p>
-                )}
-              </>
-            )}
-            {autoCalcResult && autoCalcResult.error && (
-              <div className="nutrition-autocalc-error-box">
-                <p className="nutrition-autocalc-error">{zeigeMeldung(autoCalcResult.error)}</p>
-                <Button onClick={handleAutoCalculate} disabled={autoCalcLoading}>
-                  {t('erneutVersuchen')}
-                </Button>
-              </div>
-            )}
-            {(Object.keys(reformulations).length > 0 || acceptedIngredients.size > 0) && (
-              <Button
-                variant="ghost"
-                onClick={handleResetAdjustments}
-                disabled={autoCalcLoading}
-                title={t('anpassungenTitel')}
-              >
-                {t('anpassungenZuruecksetzen')}
+                              <button
+                                className="nutrition-reformulation-edit-btn"
+                                onClick={() => {
+                                  setEditingIngredient(item.ingredient);
+                                  setEditingText(reformulations[item.ingredient]?.text || item.ingredient);
+                                }}
+                                title={t('zutatUmformulieren')}
+                              >{t('umformulieren')}</button>
+                              <button
+                                className="nutrition-accept-ingredient-btn"
+                                onClick={() => handleAcceptIngredient(item.ingredient)}
+                                title={t('alsGefundenMarkieren')}
+                              >✓</button>
+                            </div>
+                            {(item.changeLog || reformulations[item.ingredient]?.changeLog)?.length > 0 && (
+                              <details className="nutrition-change-log">
+                                <summary>{t('aenderungsprotokoll')}</summary>
+                                <ul className="nutrition-change-log-list">
+                                  {(item.changeLog || reformulations[item.ingredient]?.changeLog || []).map((entry, j) => (
+                                    <li key={j}>
+                                      {t('protokollEintrag', {
+                                        zeit: new Date(entry.timestamp).toLocaleString(localeFuer(sprache)),
+                                        von: entry.from,
+                                        nach: entry.to,
+                                      })}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </details>
+                            )}
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {(Object.keys(reformulations).length > 0 || acceptedIngredients.size > 0) && (
+                    <Button
+                      onClick={handleRecalcReformulated}
+                      disabled={autoCalcLoading}
+                      title={t('neuBerechnenTitel')}
+                    >
+                      {t('neuBerechnen')}
+                    </Button>
+                  )}
+                </div>
+              )}
+              {autoCalcResult.saveError && (
+                <p className="nutrition-autocalc-error">
+                  {t('speichernFehlgeschlagen')}
+                </p>
+              )}
+              {autoCalcResult.writebackError && (
+                <p className="nutrition-autocalc-error">
+                  {t('referenzFehler', { fehler: zeigeMeldung(autoCalcResult.writebackError) })}
+                </p>
+              )}
+            </>
+          )}
+          {autoCalcResult && autoCalcResult.error && (
+            <div className="nutrition-autocalc-error-box">
+              <p className="nutrition-autocalc-error">{zeigeMeldung(autoCalcResult.error)}</p>
+              <Button onClick={handleAutoCalculate} disabled={autoCalcLoading}>
+                {t('erneutVersuchen')}
               </Button>
-            )}
-          </div>
+            </div>
+          )}
+          {(Object.keys(reformulations).length > 0 || acceptedIngredients.size > 0) && (
+            <Button
+              variant="ghost"
+              onClick={handleResetAdjustments}
+              disabled={autoCalcLoading}
+              title={t('anpassungenTitel')}
+            >
+              {t('anpassungenZuruecksetzen')}
+            </Button>
+          )}
         </div>
       </div>
-    </div>
+    </DialogHuelle>
   );
 }
 

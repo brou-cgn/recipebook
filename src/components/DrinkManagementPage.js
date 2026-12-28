@@ -1180,6 +1180,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
         <button
           type="button"
           className={`drink-save-fab-button events-save-mobile-only${fabPressed ? ' pressed' : ''}${showWeinAnalyse ? ' version-describing' : ''}${fabZustand !== 'speichern' ? ' ist-ki' : ''}`}
+          data-zum-dialog={showWeinAnalyse || undefined}
           onClick={(e) => {
             e.preventDefault();
             if (showWeinAnalyse) {

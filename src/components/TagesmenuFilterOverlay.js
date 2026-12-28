@@ -3,7 +3,7 @@ import './MobileSearchOverlay.css';
 import { splitIntoTwoRows, reorderActiveFirst } from '../utils/pillCarousel';
 import { useListenwerte, useTexte } from '../contexts/SpracheContext';
 import useListenName, { useListenNamenSuche, passtZurSuche } from '../hooks/useListenName';
-import useModalScrollLock from '../hooks/useModalScrollLock';
+import useDialog from '../hooks/useDialog';
 import tagesmenuTexte from '../i18n/texte/tagesmenu';
 import { suchText } from '../utils/suchText';
 
@@ -51,8 +51,7 @@ function TagesmenuFilterOverlay({
   // (= 0 normally, > 0 when the software keyboard is visible on iOS)
   const [panelBottom, setPanelBottom] = useState(0);
   const inputRef = useRef(null);
-  // Seite hinter dem Filterdialog nicht mitscrollen lassen
-  useModalScrollLock(!!isOpen);
+  const dialogRef = useDialog({ beiEscape: onClose, aktiv: !!isOpen });
 
   // Reset search when overlay opens
   useEffect(() => {
@@ -73,16 +72,6 @@ function TagesmenuFilterOverlay({
     }, DEBOUNCE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [searchTerm]);
-
-  // Close on ESC key
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
 
   // Track keyboard height via visualViewport so the panel floats just above it
   useEffect(() => {
@@ -163,10 +152,12 @@ function TagesmenuFilterOverlay({
 
   return (
     <div
+      ref={dialogRef}
       className="mobile-search-overlay tagesmenu-filter-overlay"
       role="dialog"
       aria-modal="true"
       aria-label={t('kochatelierFiltern')}
+      tabIndex={-1}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="mobile-search-panel" style={{ bottom: panelBottom }}>

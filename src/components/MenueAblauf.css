@@ -20,10 +20,6 @@
   animation: menue-ablauf-ein 0.25s ease-out backwards;
 }
 
-.menue-ablauf:focus {
-  outline: none;
-}
-
 /* Zurück aus dem Kochmodus steht alles gleich wieder da, wo es stand */
 .menue-ablauf--zurueck {
   animation: none;

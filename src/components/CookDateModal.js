@@ -5,6 +5,7 @@ import PencilIcon from './icons/PencilIcon';
 import SteamIcon from './icons/SteamIcon';
 import './CookDateModal.css';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
 import DeleteRowButton from './DeleteRowButton';
@@ -15,7 +16,6 @@ import useUndoableDelete from '../hooks/useUndoableDelete';
 import { setCookDate, deleteCookDate, subscribeCookDates } from '../utils/recipeCookDates';
 import { isBase64Image } from '../utils/imageUtils';
 import useFadeOutClose from '../hooks/useFadeOutClose';
-import useModalScrollLock from '../hooks/useModalScrollLock';
 import { ortsTag } from '../utils/ortsTag';
 import { zeigeHinweis } from '../utils/hinweis';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
@@ -93,7 +93,6 @@ function CookDateModal({ recipeId, currentUser, allUsers = [], recipeAuthorId, r
   // Löschen wirkt sofort in der Ansicht, die Mutation erst nach dem Rückgängig-Fenster (CLAUDE.md)
   const { banners: deleteBanners, pendingKeys: pendingDeleteKeys, scheduleDelete, undoDelete } = useUndoableDelete();
   // Wie die Einkaufsliste: Seite dahinter gesperrt
-  useModalScrollLock();
 
   useEffect(() => {
     return () => {
@@ -162,125 +161,127 @@ function CookDateModal({ recipeId, currentUser, allUsers = [], recipeAuthorId, r
   };
 
   return (
-    <div className={`cook-date-modal-overlay${closing ? ' cook-date-modal-overlay--closing' : ''}`} onClick={onClose}>
-      <div className="cook-date-modal" role="dialog" aria-modal="true" aria-label={t('kochtagebuch')} onClick={(e) => e.stopPropagation()}>
-        <div className="cook-date-modal-header">
-          <h2 className="cook-date-modal-title">{t('kochtagebuch')}</h2>
-          <RowIconButton label={tAllgemein('schliessen')} onClick={onClose}>
-            <CloseThinIcon />
-          </RowIconButton>
-        </div>
-        <div className="cook-date-modal-body">
-          <div className="cook-date-input-wrapper">
-            <label className="cook-date-label" htmlFor="cook-date-input">
-              {t('wannGekocht')}
-            </label>
-            <input
-              id="cook-date-input"
-              className="cook-date-input"
-              type="date"
-              value={selectedDate}
-              max={todayStr}
-              onChange={(e) => setSelectedDate(e.target.value)}
-            />
-          </div>
-          <div className="cook-date-timeline">
-            <div className="cook-date-timeline-line" />
-            {cookDates.filter((cd) => !pendingDeleteKeys.has(`cookdate-${cd.id}`)).map((cd) => {
-              const eintragName = t('eintragVom', { datum: formatDate(cd.date) });
-              return (
-              <div key={cd.id} className="cook-date-timeline-item">
-                <div className="cook-date-timeline-marker cook-date-timeline-marker--cook">
-                  {timelineCookEventBubbleIcon ? (
-                    isBase64Image(timelineCookEventBubbleIcon) ? (
-                      <img src={timelineCookEventBubbleIcon} alt="" className="cook-date-timeline-marker-icon" />
-                    ) : (
-                      <span className="cook-date-timeline-marker-emoji">{timelineCookEventBubbleIcon}</span>
-                    )
-                  ) : (
-                    <span className="cook-date-timeline-marker-emoji"><SteamIcon /></span>
-                  )}
-                </div>
-                <CookDateCard
-                  canDelete={canDeleteCookDates}
-                  itemName={eintragName}
-                  swipeLabel={t('eintragLoeschenAria')}
-                  onDelete={() => handleDeleteCookDate(cd, eintragName)}
-                >
-                  {recipeImage && (
-                    <div className="cook-date-timeline-card-image">
-                      <img src={recipeImage} alt={t('rezept')} />
-                    </div>
-                  )}
-                  <div className="cook-date-timeline-card-info">
-                    <span className="cook-date-timeline-label">{t('gekochtAm')}</span>
-                    <span className="cook-date-timeline-date">{formatDate(cd.date)}</span>
-                    <span className="cook-date-timeline-recipe-title">
-                      <FollowName userId={cd.userId} name={getUserName(cd.userId)} />
-                    </span>
-                  </div>
-                  {allUsers.some((u) => u.id === cd.userId) && (
-                    <FollowButton userId={cd.userId} name={getUserName(cd.userId)} variant="round" icon={followButtonIcon} />
-                  )}
-                </CookDateCard>
-              </div>
-              );
-            })}
-            {recipeCreatedAt && (
-              <div className="cook-date-timeline-item">
-                <div className="cook-date-timeline-marker">
-                  {timelineBubbleIcon ? (
-                    isBase64Image(timelineBubbleIcon) ? (
-                      <img src={timelineBubbleIcon} alt="" className="cook-date-timeline-marker-icon" />
-                    ) : (
-                      <span className="cook-date-timeline-marker-emoji">{timelineBubbleIcon}</span>
-                    )
-                  ) : (
-                    <span className="cook-date-timeline-marker-emoji"><PencilIcon /></span>
-                  )}
-                </div>
-                <div className="cook-date-timeline-card">
-                  {recipeImage && (
-                    <div className="cook-date-timeline-card-image">
-                      <img src={recipeImage} alt={t('rezept')} />
-                    </div>
-                  )}
-                  <div className="cook-date-timeline-card-info">
-                    <span className="cook-date-timeline-label">{t('erstelltAm')}</span>
-                    <span className="cook-date-timeline-date">{formatDate(recipeCreatedAt)}</span>
-                    <span className="cook-date-timeline-recipe-title">
-                      <FollowName userId={recipeAuthorId} name={getUserName(recipeAuthorId)} />
-                    </span>
-                  </div>
-                  {allUsers.some((u) => u.id === recipeAuthorId) && (
-                    <FollowButton userId={recipeAuthorId} name={getUserName(recipeAuthorId)} variant="round" icon={followButtonIcon} />
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="cook-date-modal-footer">
-          <Button variant="secondary" onClick={onClose}>{tAllgemein('abbrechen')}</Button>
-          <Button
-            variant="primary"
-            onClick={handleSave}
-            disabled={!selectedDate || isSubmitting || saved}
-          >
-            {saved ? tAllgemein('gespeichert') : isSubmitting ? tAllgemein('speichernKurz') : tAllgemein('speichern')}
-          </Button>
-        </div>
-      </div>
-      {/* Im Overlay, damit sie über dem Dialog liegt; ein Klick darauf schließt den Dialog nicht */}
-      {deleteBanners.length > 0 && (
-        <div className="cook-date-undo" onClick={(e) => e.stopPropagation()}>
+    <DialogHuelle
+      grundKlasse={`cook-date-modal-overlay${closing ? ' cook-date-modal-overlay--closing' : ''}`}
+      className="cook-date-modal"
+      titel={t('kochtagebuch')}
+      onSchliessen={onClose}
+      daneben={deleteBanners.length > 0 && (
+        <div className="cook-date-undo">
           <UndoSnackbar
             itemName={deleteBanners[deleteBanners.length - 1].message}
             onUndo={() => undoDelete(deleteBanners[deleteBanners.length - 1].id)}
           />
         </div>
       )}
-    </div>
+    >
+      <div className="cook-date-modal-header">
+        <h2 className="cook-date-modal-title">{t('kochtagebuch')}</h2>
+        <RowIconButton label={tAllgemein('schliessen')} onClick={onClose}>
+          <CloseThinIcon />
+        </RowIconButton>
+      </div>
+      <div className="cook-date-modal-body">
+        <div className="cook-date-input-wrapper">
+          <label className="cook-date-label" htmlFor="cook-date-input">
+            {t('wannGekocht')}
+          </label>
+          <input
+            id="cook-date-input"
+            className="cook-date-input"
+            type="date"
+            value={selectedDate}
+            max={todayStr}
+            onChange={(e) => setSelectedDate(e.target.value)}
+          />
+        </div>
+        <div className="cook-date-timeline">
+          <div className="cook-date-timeline-line" />
+          {cookDates.filter((cd) => !pendingDeleteKeys.has(`cookdate-${cd.id}`)).map((cd) => {
+            const eintragName = t('eintragVom', { datum: formatDate(cd.date) });
+            return (
+            <div key={cd.id} className="cook-date-timeline-item">
+              <div className="cook-date-timeline-marker cook-date-timeline-marker--cook">
+                {timelineCookEventBubbleIcon ? (
+                  isBase64Image(timelineCookEventBubbleIcon) ? (
+                    <img src={timelineCookEventBubbleIcon} alt="" className="cook-date-timeline-marker-icon" />
+                  ) : (
+                    <span className="cook-date-timeline-marker-emoji">{timelineCookEventBubbleIcon}</span>
+                  )
+                ) : (
+                  <span className="cook-date-timeline-marker-emoji"><SteamIcon /></span>
+                )}
+              </div>
+              <CookDateCard
+                canDelete={canDeleteCookDates}
+                itemName={eintragName}
+                swipeLabel={t('eintragLoeschenAria')}
+                onDelete={() => handleDeleteCookDate(cd, eintragName)}
+              >
+                {recipeImage && (
+                  <div className="cook-date-timeline-card-image">
+                    <img src={recipeImage} alt={t('rezept')} />
+                  </div>
+                )}
+                <div className="cook-date-timeline-card-info">
+                  <span className="cook-date-timeline-label">{t('gekochtAm')}</span>
+                  <span className="cook-date-timeline-date">{formatDate(cd.date)}</span>
+                  <span className="cook-date-timeline-recipe-title">
+                    <FollowName userId={cd.userId} name={getUserName(cd.userId)} />
+                  </span>
+                </div>
+                {allUsers.some((u) => u.id === cd.userId) && (
+                  <FollowButton userId={cd.userId} name={getUserName(cd.userId)} variant="round" icon={followButtonIcon} />
+                )}
+              </CookDateCard>
+            </div>
+            );
+          })}
+          {recipeCreatedAt && (
+            <div className="cook-date-timeline-item">
+              <div className="cook-date-timeline-marker">
+                {timelineBubbleIcon ? (
+                  isBase64Image(timelineBubbleIcon) ? (
+                    <img src={timelineBubbleIcon} alt="" className="cook-date-timeline-marker-icon" />
+                  ) : (
+                    <span className="cook-date-timeline-marker-emoji">{timelineBubbleIcon}</span>
+                  )
+                ) : (
+                  <span className="cook-date-timeline-marker-emoji"><PencilIcon /></span>
+                )}
+              </div>
+              <div className="cook-date-timeline-card">
+                {recipeImage && (
+                  <div className="cook-date-timeline-card-image">
+                    <img src={recipeImage} alt={t('rezept')} />
+                  </div>
+                )}
+                <div className="cook-date-timeline-card-info">
+                  <span className="cook-date-timeline-label">{t('erstelltAm')}</span>
+                  <span className="cook-date-timeline-date">{formatDate(recipeCreatedAt)}</span>
+                  <span className="cook-date-timeline-recipe-title">
+                    <FollowName userId={recipeAuthorId} name={getUserName(recipeAuthorId)} />
+                  </span>
+                </div>
+                {allUsers.some((u) => u.id === recipeAuthorId) && (
+                  <FollowButton userId={recipeAuthorId} name={getUserName(recipeAuthorId)} variant="round" icon={followButtonIcon} />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="cook-date-modal-footer">
+        <Button variant="secondary" onClick={onClose}>{tAllgemein('abbrechen')}</Button>
+        <Button
+          variant="primary"
+          onClick={handleSave}
+          disabled={!selectedDate || isSubmitting || saved}
+        >
+          {saved ? tAllgemein('gespeichert') : isSubmitting ? tAllgemein('speichernKurz') : tAllgemein('speichern')}
+        </Button>
+      </div>
+    </DialogHuelle>
   );
 }
 

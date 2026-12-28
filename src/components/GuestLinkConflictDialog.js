@@ -1,6 +1,7 @@
 import React from 'react';
 import './GuestLinkConflictDialog.css';
 import Button from './Button';
+import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
 import { useTexte } from '../contexts/SpracheContext';
@@ -24,39 +25,42 @@ function GuestLinkConflictDialog({ eventGuestCount, menuGuestCount, onChoose, on
   const tAllgemein = useTexte(allgemeinTexte);
   const mitAnzahl = typeof eventGuestCount === 'number' && typeof menuGuestCount === 'number';
   return (
-    <div className="guest-link-conflict-overlay" onClick={onCancel}>
-      <div className="guest-link-conflict-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="guest-link-conflict-header">
-          <h2 className="guest-link-conflict-title">{t('konfliktTitel')}</h2>
-          <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
-            <CloseThinIcon />
-          </RowIconButton>
-        </div>
-        <div className="guest-link-conflict-body">
-          <p>
-            {mitAnzahl
-              ? t('konfliktFrageAnzahl', { event: eventGuestCount, menue: menuGuestCount })
-              : t('konfliktFrage')}
-          </p>
-          <div className="guest-link-conflict-options">
-            <Button variant="secondary" fullWidth onClick={() => onChoose('event')}>
-              {t('gaesteVomEvent')}
-            </Button>
-            <Button variant="secondary" fullWidth onClick={() => onChoose('menu')}>
-              {t('gaesteVomMenue')}
-            </Button>
-            <Button variant="secondary" fullWidth onClick={() => onChoose('all')}>
-              {t('alleGaeste')}
-            </Button>
-          </div>
-        </div>
-        <div className="guest-link-conflict-footer">
-          <Button variant="ghost" onClick={onCancel}>
-            {tAllgemein('abbrechen')}
+    <DialogHuelle
+      grundKlasse="guest-link-conflict-overlay"
+      className="guest-link-conflict-modal"
+      titel={t('konfliktTitel')}
+      onSchliessen={onCancel}
+    >
+      <div className="guest-link-conflict-header">
+        <h2 className="guest-link-conflict-title">{t('konfliktTitel')}</h2>
+        <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
+          <CloseThinIcon />
+        </RowIconButton>
+      </div>
+      <div className="guest-link-conflict-body">
+        <p>
+          {mitAnzahl
+            ? t('konfliktFrageAnzahl', { event: eventGuestCount, menue: menuGuestCount })
+            : t('konfliktFrage')}
+        </p>
+        <div className="guest-link-conflict-options">
+          <Button variant="secondary" fullWidth onClick={() => onChoose('event')}>
+            {t('gaesteVomEvent')}
+          </Button>
+          <Button variant="secondary" fullWidth onClick={() => onChoose('menu')}>
+            {t('gaesteVomMenue')}
+          </Button>
+          <Button variant="secondary" fullWidth onClick={() => onChoose('all')}>
+            {t('alleGaeste')}
           </Button>
         </div>
       </div>
-    </div>
+      <div className="guest-link-conflict-footer">
+        <Button variant="ghost" onClick={onCancel}>
+          {tAllgemein('abbrechen')}
+        </Button>
+      </div>
+    </DialogHuelle>
   );
 }
 

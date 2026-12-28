@@ -13,11 +13,6 @@
   color: var(--color-text);
 }
 
-/* Den Fokus bekommt das Fenster nur beim Öffnen per Skript, es ist kein Bedienelement */
-.pfs-screen:focus {
-  outline: none;
-}
-
 /* Leiste und Inhalt. Am Desktop steht die Leiste, der Inhalt scrollt (.pfs-body); am Handy scrollt
    beides zusammen, nur „Zurück“ und „Speichern“ bleiben oben stehen (siehe unten). */
 .pfs-scroll {

@@ -14,7 +14,7 @@ import { beispielText, labelText, regionName, stilName } from '../utils/weinbegl
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import weinTexte from '../i18n/texte/wein';
 import allgemeinTexte from '../i18n/texte/allgemein';
-import useModalScrollLock from '../hooks/useModalScrollLock';
+import useDialog from '../hooks/useDialog';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import './WeinDazu.css';
 
@@ -83,7 +83,6 @@ const WISCH_TEMPO = 0.5; // px/ms
 function WeinDazuSheet({
   empfehlung, veraltet, darfSchaetzen, onNeuEinschaetzen, onClose, icons, regionId = null, rezept = null, einblickProfil = null,
 }) {
-  useModalScrollLock();
   const t = useTexte(weinTexte);
   const tAllgemein = useTexte(allgemeinTexte);
   const { sprache } = useSprache();
@@ -92,21 +91,9 @@ function WeinDazuSheet({
   const [zug, setZug] = useState(0);
   const [ziehend, setZiehend] = useState(false);
   const [gewischt, setGewischt] = useState(false);
-  const dialogRef = useRef(null);
+  const dialogRef = useDialog({ beiEscape: schliessen });
   const startRef = useRef(null);
   const titelId = sichereId('wein-dazu-titel', useId());
-
-  useEffect(() => {
-    if (dialogRef.current) dialogRef.current.focus();
-  }, []);
-
-  useEffect(() => {
-    const beiTaste = (event) => {
-      if (event.key === 'Escape') schliessen();
-    };
-    document.addEventListener('keydown', beiTaste);
-    return () => document.removeEventListener('keydown', beiTaste);
-  }, [schliessen]);
 
   const zugStart = (event) => {
     const touch = event.touches[0];

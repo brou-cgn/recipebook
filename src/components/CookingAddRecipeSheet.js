@@ -3,7 +3,7 @@ import { getMenuRecipeIds } from '../utils/menuSections';
 import { getRecentlyCookedRecipeIds } from '../utils/recipeCookDates';
 import { getRecipeThumbnail } from '../utils/recipeThumbnail';
 import useKategorieBilder from '../hooks/useKategorieBilder';
-import useModalScrollLock from '../hooks/useModalScrollLock';
+import useDialog from '../hooks/useDialog';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import { useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import kochmodusTexte from '../i18n/texte/kochmodus';
@@ -84,9 +84,8 @@ function CookingAddRecipeSheet({
   const tAllgemein = useTexte(allgemeinTexte);
   // Titel in der geltenden Sprache (Mehrsprachigkeit PR 6a); die Suche findet Original und Übersetzung
   const zeigeTitel = useRezeptTitel();
-  // Wie die Einkaufsliste: Seite dahinter gesperrt, Overlay blendet aus
-  useModalScrollLock();
   const [closing, onClose] = useFadeOutClose(onCloseProp);
+  const dialogRef = useDialog({ beiEscape: onClose });
   const [query, setQuery] = useState('');
   const [recentIds, setRecentIds] = useState([]);
   const trimmedQuery = query.trim();
@@ -150,7 +149,14 @@ function CookingAddRecipeSheet({
         tabIndex={-1}
         onClick={onClose}
       />
-      <div className="add-recipe-sheet" role="dialog" aria-modal="true" aria-labelledby="add-recipe-sheet-heading">
+      <div
+        ref={dialogRef}
+        className="add-recipe-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-recipe-sheet-heading"
+        tabIndex={-1}
+      >
         <div className="add-recipe-sheet-grabber" aria-hidden="true" />
         <div className="add-recipe-sheet-header">
           <h2 className="add-recipe-sheet-heading" id="add-recipe-sheet-heading">{t('wasKochstDu')}</h2>
