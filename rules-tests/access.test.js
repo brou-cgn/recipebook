@@ -339,6 +339,15 @@ test('Sammlungen nur für Cloud Functions bleiben für Clients gesperrt', async 
   await assertFails(as.user(env, 'admin').doc('invitations/jemand@example.test').get());
 });
 
+test('Kurzlebige Dokumente der Cloud Functions (Zähler, Übergaben) bleiben für Clients gesperrt', async () => {
+  for (const path of ['invitationLimits/editor_2026-12-28', 'registrationLimits/2026-12-28T09_abc', 'imports/t1', 'bringExports/e1']) {
+    await assertFails(as.user(env, 'admin').doc(path).get());
+    await assertFails(as.user(env, 'admin').doc(path).set({ count: 0 }));
+    await assertFails(as.user(env, 'editor').doc(path).get());
+    await assertFails(as.anonymous(env, 'gast').doc(path).get());
+  }
+});
+
 test('KI-Tageszähler (Nährwerte, Umformulieren, Weinprofile, Ablaufprofile, Import-Sweeper) sind für Clients weder les- noch schreibbar', async () => {
   for (const path of ['aiNutritionLimits/editor_2026-10-21', 'aiRephraseLimits/editor_2026-10-21', 'aiVersionLimits/editor_2026-10-21', 'aiWeinprofilLimits/editor_2026-10-21', 'aiAblaufprofilLimits/editor_2026-10-21', 'importSweeperLimits/editor_2026-10-21']) {
     await assertFails(as.user(env, 'admin').doc(path).get());

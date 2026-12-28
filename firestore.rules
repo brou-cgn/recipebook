@@ -829,6 +829,23 @@ service cloud.firestore {
     match /importSweeperLimits/{limitId} {
       allow read, write: if false;
     }
+    // Zähler der Einladungen je Absender und Tag (sendGroupInvitationEmail).
+    match /invitationLimits/{limitId} {
+      allow read, write: if false;
+    }
+    // Zähler der Registrierungen je Stunde, ohne IP-Adresse (Tech-Check S32,
+    // functions/shared/registrierungsLimit.js).
+    match /registrationLimits/{limitId} {
+      allow read, write: if false;
+    }
+    // Übergaben mit zehn Minuten Frist: Rezepttext aus dem Kurzbefehl (createRecipeImportFromText,
+    // recipeImportPage) und Einkaufsliste an Bring! (bringRecipeExport).
+    match /imports/{token} {
+      allow read, write: if false;
+    }
+    match /bringExports/{exportId} {
+      allow read, write: if false;
+    }
 
     // Aufträge für Hintergrundjobs (z. B. manueller Nährwert-Recalc). Nur
     // Cloud Functions lesen und schreiben sie (Admin SDK umgeht die Rules):

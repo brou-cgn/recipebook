@@ -14,6 +14,8 @@
  * Vergleichsstand in appConfig/firestoreInventory.
  */
 
+const {LOESCHFRISTEN} = require('./shared/loeschfristen');
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const OLD_AFTER_DAYS = 90;
 const SNAPSHOT_DOC = 'appConfig/firestoreInventory';
@@ -25,13 +27,19 @@ const DEFAULT_TIMEOUT_MS = 60000;
 const TOP_OLD_COLLECTIONS = 3;
 const MAX_LISTED_ERRORS = 5;
 
+const ALTER_TYP = {tag: 'day', zeitpunkt: 'timestamp', millis: 'millis'};
+
 /**
  * Collections, bei denen hohes Alter auf Ballast hindeutet: Protokolle,
  * Aufträge und Tageszähler. „timestamp“ ist ein Firestore-Zeitstempel, „day“
- * ein Tag als Text (JJJJ-MM-TT). Inhalte wie Rezepte, Menüs oder Listen fehlen
- * bewusst: Ein altes Rezept ist kein Ballast.
+ * ein Tag als Text (JJJJ-MM-TT), „millis“ eine Zahl. Inhalte wie Rezepte, Menüs
+ * oder Listen fehlen bewusst: Ein altes Rezept ist kein Ballast.
  */
 const AGE_FIELDS = Object.freeze({
+  // Was nightlyLoeschfristen löscht. Alte Einträge heißen, dass der Job ausfällt.
+  ...Object.fromEntries(LOESCHFRISTEN.map(({sammlung, feld, art}) => [
+    sammlung, {field: feld, type: ALTER_TYP[art]},
+  ])),
   appCalls: {field: 'timestamp', type: 'timestamp'},
   recipeCalls: {field: 'timestamp', type: 'timestamp'},
   // Tagesdokumente des Aufruf-Jobs (callLogConsolidation.js) leben höchstens bis
@@ -43,15 +51,6 @@ const AGE_FIELDS = Object.freeze({
   jobRequests: {field: 'requestedAt', type: 'timestamp'},
   cookingTimerAlarms: {field: 'createdAt', type: 'timestamp'},
   recipeSwipeFlags: {field: 'createdAt', type: 'timestamp'},
-  aiScanLimits: {field: 'date', type: 'day'},
-  aiNutritionLimits: {field: 'date', type: 'day'},
-  aiRephraseLimits: {field: 'date', type: 'day'},
-  aiVersionLimits: {field: 'date', type: 'day'},
-  aiWeinprofilLimits: {field: 'date', type: 'day'},
-  importSweeperLimits: {field: 'date', type: 'day'},
-  followLimits: {field: 'day', type: 'day'},
-  listPushLimits: {field: 'day', type: 'day'},
-  wichtelMailLimits: {field: 'tag', type: 'day'},
 });
 
 /**
@@ -159,9 +158,11 @@ async function fetchCollectionCounts({
       const total = await countQuery(query);
       let old = null;
       if (age) {
-        // Tageszähler speichern den Tag als Text; der Vergleich ist dann ein
-        // Textvergleich, für JJJJ-MM-TT dieselbe Reihenfolge.
-        const limit = age.type === 'day' ? cutoff.toISOString().slice(0, 10) : cutoff;
+        // Firestore vergleicht nur gleiche Typen. Tageszähler speichern den Tag als
+        // Text; für JJJJ-MM-TT gibt der Textvergleich dieselbe Reihenfolge.
+        let limit = cutoff;
+        if (age.type === 'day') limit = cutoff.toISOString().slice(0, 10);
+        if (age.type === 'millis') limit = cutoff.getTime();
         old = await countQuery(query.where(age.field, '<', limit));
       }
       return {key, label, total, old, error: null};

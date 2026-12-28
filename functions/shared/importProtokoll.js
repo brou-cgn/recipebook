@@ -5,7 +5,7 @@
  *   erfolg.<quelle>.<stufe>    gelungen; Stufe, die das Rezept geliefert hat
  *   fehler.<quelle>.<ursache>  gescheitert; Ursache des Fehlschlags
  * Dazu je Fehlschlag ein Eintrag in importFehlschlaege mit Quelle, Ursache, Fehlercode und dem Link in
- * Grundform (linkFuerProtokoll), gelöscht nach 30 Tagen (loeschenAb, Nachtjob importProtokollAufraeumen).
+ * Grundform (linkFuerProtokoll), gelöscht nach 30 Tagen (loeschenAb, Nachtjob nightlyLoeschfristen).
  * Keine Nutzer-ID, kein Titel, kein Fehlertext. Schreiben nur die Functions, lesen nur Admins (firestore.rules).
  * Löst failedWebImports ab (Entscheidung des Eigentümers vom 21.12.2026).
  *
@@ -182,29 +182,8 @@ async function mitImportProtokoll({link, stufe, testlauf = false}, ausfuehren) {
   return ergebnis;
 }
 
-/**
- * Löscht Fehlschlag-Einträge nach Ablauf der Frist, in Stapeln. Für den Nachtjob importProtokollAufraeumen.
- * @param {Object} [umgebung] - für Tests: db, jetzt
- * @returns {Promise<number>} Anzahl gelöschter Einträge
- */
-async function loescheAbgelaufeneFehlschlaege({db, jetzt} = {}) {
-  const firestore = db || getFirestore();
-  const grenze = Timestamp.fromMillis((jetzt || new Date()).getTime());
-  let geloescht = 0;
-  for (;;) {
-    const snapshot = await firestore.collection(FEHLSCHLAG_SAMMLUNG)
-        .where('loeschenAb', '<=', grenze).limit(400).get();
-    if (snapshot.empty) return geloescht;
-    const stapel = firestore.batch();
-    snapshot.docs.forEach((doc) => stapel.delete(doc.ref));
-    await stapel.commit();
-    geloescht += snapshot.size;
-    if (snapshot.size < 400) return geloescht;
-  }
-}
-
 module.exports = {
   TAGE_SAMMLUNG, FEHLSCHLAG_SAMMLUNG, LOESCHFRIST_MS, QUELLEN, STUFEN, URSACHEN,
   quelleVon, linkFuerProtokoll, fehlerMitUrsache, ursacheVon, istLeeresRezept, protokolliereImport,
-  mitImportProtokoll, loescheAbgelaufeneFehlschlaege,
+  mitImportProtokoll,
 };

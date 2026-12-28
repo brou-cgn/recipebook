@@ -37,6 +37,7 @@ Object.assign(exports, require('./handlers/discover'), require('./handlers/follo
     require('./handlers/importPages'),
     require('./handlers/importVideo'),
     require('./handlers/importScheduled'),
+    require('./handlers/loeschfristen'),
     require('./handlers/nutritionRecalc'),
     require('./handlers/versionChanges'),
     require('./handlers/cookingTimers'),

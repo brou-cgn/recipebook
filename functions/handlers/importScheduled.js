@@ -11,7 +11,6 @@ const {escapeHtml} = require('../shared/common');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {DEFAULT_AI_RECIPE_PROMPT} = require('../shared/gemini');
 const {finalizeImportJobBackground, failImportJobBackground, runImportFromSource} = require('../shared/importJobs');
-const {loescheAbgelaufeneFehlschlaege} = require('../shared/importProtokoll');
 const {isOpenImportJob} = require('../shared/importCore');
 const {smtpHost, smtpPort, smtpUser, smtpPassword, smtpFrom, geminiApiKey} = require('../shared/secrets');
 const {mailFehlerCode} = require('../shared/mailFehler');
@@ -527,22 +526,6 @@ exports.dailyAiImporterTest = onSchedule(
       } catch (mailErr) {
         console.error('dailyAiImporterTest: error sending email:', mailFehlerCode(mailErr));
       }
-    },
-);
-
-/**
- * Nachtjob: löscht Fehlschlag-Einträge des Import-Protokolls (importFehlschlaege) nach 30 Tagen
- * (shared/importProtokoll.js). Ersetzt nightlyImportProtocolCleanup für failedWebImports
- * (Fahrplan zum Abendplaner, Paket 4, PR 3). Die Tageszähler in importTage bleiben: Sie enthalten nur Summen.
- */
-exports.importProtokollAufraeumen = onSchedule(
-    {
-      schedule: '30 1 * * *',
-      timeZone: 'Europe/Berlin',
-    },
-    async (_event) => {
-      const geloescht = await loescheAbgelaufeneFehlschlaege();
-      console.log(`importProtokollAufraeumen: ${geloescht} abgelaufene Einträge gelöscht`);
     },
 );
 
