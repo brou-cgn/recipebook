@@ -132,12 +132,11 @@ const STICKY_TITLE_TOP_PADDING_PX = 6.4;
 /** Beim Öffnen die Portionen aus dem Menü, sonst die des Rezepts */
 const multiplierFromMenu = (recipe, menuPortionCount) => (menuPortionCount != null && recipe.portionen ? menuPortionCount / recipe.portionen : 1);
 
-function ZurueckZumAblauf({ onClick }) {
-  const t = useTexte(kochmodusTexte);
+function ZurueckKnopf({ text, onClick }) {
   return (
-    <button type="button" className="cooking-mode-zum-ablauf" onClick={onClick}>
+    <button type="button" className="cooking-mode-zurueck" onClick={onClick}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-      {t('zurueckZumAblauf')}
+      <span className="cooking-mode-zurueck-text">{text}</span>
     </button>
   );
 }
@@ -145,7 +144,7 @@ function ZurueckZumAblauf({ onClick }) {
 /**
  * Rezeptansicht und Kochmodus. Aus dem Ablauf eines Menüs geöffnet (useAblaufWeg.js, App.js), zeigt sie gleich den Kochmodus:
  * `startSchritt` ist die Stelle darin (ab 0), `onGestartet` meldet, dass sie offen ist und `startSchritt` nicht mehr gilt; mit
- * `ausAblauf` steht im Kochmodus „Zurück zum Ablauf“.
+ * `ausAblauf` steht im Kochmodus „Zurück zum Ablauf“, in einem Rezept, das eine verlinkte Zutat geöffnet hat, „Zurück zu …“.
  */
 function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPublish, onToggleFavorite, onCreateVersion, currentUser, allRecipes = [], allUsers = [], onHeaderVisibilityChange, onAddToMyRecipes, isAddToMyRecipesLoading, isAddToMyRecipesSuccess, isSharedView, publicGroupId, menuPortionCount, onPortionCountChange, menu = null, ausAblauf = false, startSchritt = null, onGestartet, onVersionDescribeContinue, versionDescribeHasText = false }) {
   const [servingMultiplier, setServingMultiplier] = useState(() => multiplierFromMenu(initialRecipe, menuPortionCount));
@@ -1730,13 +1729,14 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
 
   // Scroll to current step card. Auch wenn sich auf dem Tablet die Breite der Schrittkarten ändert
   // (gedreht, Karussell kommt dazu oder geht): Die Karte steht danach wieder mittig.
-  // Weich fährt der Kochmodus nur beim Blättern. Beim Öffnen, Drehen und Rezeptwechsel springt er: Stockt die Fahrt durch die
-  // Schritte davor, hält der Scroll-Handler unten einen Zwischenstand für gewischt und bleibt beim falschen Schritt stehen
-  const stepsLayoutRef = useRef(null);
+  // Weich fährt der Kochmodus nur zum Schritt daneben. Beim Öffnen, Drehen, Rezeptwechsel und zu einem entfernten Schritt springt er:
+  // Stockt die Fahrt durch die Schritte dazwischen, hält der Scroll-Handler unten einen davon für gewischt und bleibt dort stehen
+  const stepsStandRef = useRef({ layout: null, stepIndex: 0 });
   useEffect(() => {
     const layout = cookingMode ? [selectedRecipe.id, isMobileLandscape, tabletOrientation, showCookingCarousel].join() : null;
-    const jump = stepsLayoutRef.current !== layout;
-    stepsLayoutRef.current = layout;
+    const vorher = stepsStandRef.current;
+    const jump = vorher.layout !== layout || Math.abs(currentStepIndex - vorher.stepIndex) > 1;
+    stepsStandRef.current = { layout, stepIndex: currentStepIndex };
     if (!cookingMode || !stepsContainerRef.current) return;
 
     const container = stepsContainerRef.current;
@@ -1932,6 +1932,11 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
     }
   };
 
+  // Oben links im Kochmodus geht es einen Schritt zurück: ins Rezept mit der verlinkten Zutat (Tech-Check P49), sonst in den Ablauf
+  const vorigesRezept = recipeNavigationStack[recipeNavigationStack.length - 1]?.recipe;
+  const zurueckText = vorigesRezept ? tKoch('zurueckZuRezept', { titel: zeigeTitel(vorigesRezept) }) : ausAblauf && tKoch('zurueckZumAblauf');
+  const zurueckKnopf = zurueckText && <ZurueckKnopf text={zurueckText} onClick={handleBackFromLinkedRecipe} />;
+
   const renderIngredient = (ingredient, index) => {
     // Handle both old string format and new object format
     const item = typeof ingredient === 'string' 
@@ -2102,7 +2107,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
         {cookingMode ? (
           // Cooking mode layout
           <>
-            {ausAblauf && !isMobileLandscape && <ZurueckZumAblauf onClick={onBack} />}
+            {!isMobileLandscape && zurueckKnopf}
             {/* Kochsitzung: Rezeptname, Timer anderer Schritte und Icon-Knopf „Rezept dazunehmen“ (Rollen-Flag
                 parallelKochen, nicht im Handy-Querformat); auf dem Tablet mit Bild und Schritt (Feinschliff Tablet) */}
             {parallelCookingEnabled && !isMobileLandscape && (
@@ -2148,8 +2153,8 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
               {/* Eigener Balken: Hochkant klebt die Kopfzeile „Zutaten für … / Portionen“ oben im Sheet, und unten
                   liegt der Home-Indikator im Innenabstand; der native liefe über beides (Scrollbalken.js) */}
               <Scrollbalken bereichRef={cookingIngredientsRef} />
-              {ausAblauf && isMobileLandscape && <ZurueckZumAblauf onClick={onBack} />}
-              {(showCookingRail || (ausAblauf && isMobileLandscape)) && <h2 className="cooking-mode-landscape-title">{titel}</h2>}
+              {isMobileLandscape && zurueckKnopf}
+              {(showCookingRail || (zurueckKnopf && isMobileLandscape)) && <h2 className="cooking-mode-landscape-title">{titel}</h2>}
               <div className="section-header" data-scrollbalken-leiste="oben">
                 <h2>{tAnsicht('zutatenFuer')}</h2>
                 {recipe.portionen && (
