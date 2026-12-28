@@ -32,6 +32,8 @@ import SavingOverlay from './SavingOverlay';
 import ConfirmDialog from './ConfirmDialog';
 import RecipeVersionDescribe from './RecipeVersionDescribe';
 import useUndoableDelete from '../hooks/useUndoableDelete';
+import usePflichtfelder from '../hooks/usePflichtfelder';
+import { zeigeHinweis } from '../utils/hinweis';
 import { withSignatureStep } from '../utils/signatureStep';
 import { schrittNummern } from '../utils/schrittNummern';
 import {
@@ -476,9 +478,6 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
   const [schwierigkeit, setSchwierigkeit] = useState(0);
   const [kochdauer, setKochdauer] = useState('');
   const [speisekategorie, setSpeisekategorie] = useState([]);
-  // Set by a failed save attempt; the message disappears as soon as a category is picked.
-  const [categoryMissing, setCategoryMissing] = useState(false);
-  const categoryGroupRef = useRef(null);
   const [sourceUrl, setSourceUrl] = useState('');
   // Notizen (Tech-Check P39): Arbeitsnotiz, nur hier im Formular, nicht in der Rezeptansicht
   const [notizen, setNotizen] = useState('');
@@ -1026,11 +1025,11 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       const code = error?.code?.replace(/^functions\//, '');
       if (code === 'resource-exhausted') {
         // Die Meldung des Servers ist deutsch (mit dem Limit); in anderen Sprachen der eigene Text
-        alert(sprache === STANDARD_SPRACHE && error.message ? error.message : t('limitUmformulieren'));
+        zeigeHinweis(sprache === STANDARD_SPRACHE && error.message ? error.message : t('limitUmformulieren'));
       } else if (code === 'unauthenticated') {
-        alert(t('anmeldenUmformulieren'));
+        zeigeHinweis(t('anmeldenUmformulieren'));
       } else {
-        alert(t('fehlerUmformulieren', { fehler: erkannterText(rezeptformularTexte, error.message, KI_MELDUNGEN, t) }));
+        zeigeHinweis(t('fehlerUmformulieren', { fehler: erkannterText(rezeptformularTexte, error.message, KI_MELDUNGEN, t) }));
       }
     } finally {
       setRephrasingSteps(false);
@@ -1125,7 +1124,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
         setImageError(true);
         // Meldungen der Prüfung und des Hochladens über ihren Schlüssel (Mehrsprachigkeit PR 6o)
         const reason = ergebnisText(failed[0].error, tAllgemein) || t('unbekannterFehler');
-        alert(
+        zeigeHinweis(
           files.length === 1
             ? reason
             : t('bilderFehlgeschlagen', { anzahl: failed.length, gesamt: files.length, grund: reason })
@@ -1167,7 +1166,12 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
     setImage(urlToDefault);
   };
 
-  const showCategoryError = categoryMissing && speisekategorie.length === 0;
+  const { pruefe: pruefePflichtfelder, feldProps, feldFehler } = usePflichtfelder({
+    title: !title.trim(),
+    speisekategorie: speisekategorie.length === 0,
+    ingredients: !ingredients.some((zutat) => zutat.text.trim() !== ''),
+    steps: !steps.some((schritt) => schritt.text.trim() !== ''),
+  });
 
   // Das Speichern wartete auf die Fotos (Tech-Check P57): Sind alle da, geht es weiter. Scheiterte eines,
   // bleibt das Formular offen, die Meldung dazu steht schon da.
@@ -1182,26 +1186,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
 
     if (isSaving) return;
 
-    if (!title.trim()) {
-      alert(t('alertTitel'));
-      return;
-    }
-
-    if (speisekategorie.length === 0) {
-      setCategoryMissing(true);
-      categoryGroupRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-      return;
-    }
-
-    if (ingredients.filter(i => i.text.trim() !== '').length === 0) {
-      alert(t('alertZutat'));
-      return;
-    }
-
-    if (steps.filter(s => s.text.trim() !== '').length === 0) {
-      alert(t('alertSchritt'));
-      return;
-    }
+    if (!pruefePflichtfelder()) return;
 
     if (uploadingImage && !ohneFotos) {
       setWartetAufFotos(true);
@@ -1445,7 +1430,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       setOcrImagesBase64(base64s);
       setShowOcrModal(true);
     } catch (error) {
-      alert(t('fehlerBildHochladen', { fehler: ergebnisText(error, tAllgemein) }));
+      zeigeHinweis(t('fehlerBildHochladen', { fehler: ergebnisText(error, tAllgemein) }));
     }
   };
 
@@ -1717,6 +1702,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t('titelBeispiel')}
               required
+              {...feldProps('title')}
             />
             <label
               htmlFor="imageFile"
@@ -1745,6 +1731,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               disabled={uploadingImage}
             />
           </div>
+          {feldFehler('title', t('titelFehlt'))}
         </div>
 
         {(images.length > 0 || uploadingImage) && (
@@ -1861,7 +1848,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
           </div>
         </div>
 
-        <div className="form-group" ref={categoryGroupRef}>
+        <div className="form-group">
           <label htmlFor="speisekategorie">{t('speisekategorie')}</label>
           <div className="recipe-form-mobile-only">
             {orderedMealCategoryPills.length > 0 && (
@@ -1885,8 +1872,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
             id="speisekategorie"
             className="recipe-form-desktop-only"
             aria-required="true"
-            aria-invalid={showCategoryError}
-            aria-describedby={showCategoryError ? 'speisekategorie-error' : undefined}
+            {...feldProps('speisekategorie')}
             multiple
             value={speisekategorie}
             onChange={(e) => {
@@ -1899,11 +1885,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               <option key={category} value={category}>{listen.text('mealCategories', category)}</option>
             ))}
           </select>
-          {showCategoryError && (
-            <p id="speisekategorie-error" className="recipe-form-field-error" role="alert">
-              {t('kategorieFehlt')}
-            </p>
-          )}
+          {feldFehler('speisekategorie', t('kategorieFehlt'))}
         </div>
 
         <div className="form-group">
@@ -1999,6 +1981,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               </Button>
             )}
           </div>
+          {feldFehler('ingredients', t('zutatFehlt'))}
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -2069,6 +2052,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               )}
             </div>
           </div>
+          {feldFehler('steps', t('schrittFehlt'))}
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}

@@ -1787,7 +1787,7 @@ function App() {
       setWebimportDeeplink('');
     } catch (error) {
       console.error('Error saving recipe:', error);
-      alert(tMeldungen('fehlerRezeptSpeichern'));
+      zeigeHinweis(tMeldungen('fehlerRezeptSpeichern'));
     }
   };
 
@@ -1814,18 +1814,20 @@ function App() {
 
       // Show success message with details
       if (errors.length === 0) {
-        alert(tMeldungen('rezepteImportiert', { anzahl: successCount }));
+        zeigeHinweis(tMeldungen('rezepteImportiert', { anzahl: successCount }));
       } else {
         const failedRecipes = errors.map(e => `- ${e.title}: ${e.error}`).join('\n');
-        alert(
-          `${tMeldungen('importAbgeschlossen')}\n\n` +
+        // Bleibt stehen: Welche Rezepte fehlen, steht nur hier
+        zeigeHinweis(
+          `${tMeldungen('importAbgeschlossen')}\n` +
           `${tMeldungen('rezepteImportiertKurz', { anzahl: successCount })}\n` +
-          `${tMeldungen('rezepteFehlgeschlagen', { anzahl: errors.length })}\n\n${failedRecipes}`
+          `${tMeldungen('rezepteFehlgeschlagen', { anzahl: errors.length })}\n${failedRecipes}`,
+          { bleibt: true }
         );
       }
     } catch (error) {
       console.error('Error bulk importing recipes:', error);
-      alert(tMeldungen('fehlerRezepteImportieren'));
+      zeigeHinweis(tMeldungen('fehlerRezepteImportieren'));
     }
   };
 
@@ -1837,7 +1839,7 @@ function App() {
       setSelectedRecipe(null);
     } catch (error) {
       console.error('Error deleting recipe:', error);
-      alert(tMeldungen('fehlerRezeptLoeschen'));
+      zeigeHinweis(tMeldungen('fehlerRezeptLoeschen'));
     }
   };
 
@@ -1851,7 +1853,7 @@ function App() {
       }
     } catch (error) {
       console.error('Error publishing recipe:', error);
-      alert(tMeldungen('fehlerRezeptVeroeffentlichen'));
+      zeigeHinweis(tMeldungen('fehlerRezeptVeroeffentlichen'));
     }
   };
 
@@ -2125,7 +2127,7 @@ function App() {
 
   const handleEditMenu = (menu) => {
     if (!canEditMenu(currentUser, menu)) {
-      alert(tMeldungen('keineBerechtigungMenueBearbeiten'));
+      zeigeHinweis(tMeldungen('keineBerechtigungMenueBearbeiten'));
       return;
     }
     setEditingMenu(menu);
@@ -2149,7 +2151,7 @@ function App() {
       setEditingMenu(null);
     } catch (error) {
       console.error('Error saving menu:', error);
-      alert(tMeldungen('fehlerMenueSpeichern'));
+      zeigeHinweis(tMeldungen('fehlerMenueSpeichern'));
     }
   };
 
@@ -2158,7 +2160,7 @@ function App() {
 
     const menu = menus.find(m => m.id === menuId);
     if (!canDeleteMenu(currentUser, menu)) {
-      alert(tMeldungen('keineBerechtigungMenueLoeschen'));
+      zeigeHinweis(tMeldungen('keineBerechtigungMenueLoeschen'));
       return;
     }
 
@@ -2167,7 +2169,7 @@ function App() {
       setSelectedMenu(null);
     } catch (error) {
       console.error('Error deleting menu:', error);
-      alert(tMeldungen('fehlerMenueLoeschen'));
+      zeigeHinweis(tMeldungen('fehlerMenueLoeschen'));
     }
   };
 
@@ -2176,7 +2178,7 @@ function App() {
 
     const menu = menus.find(m => m.id === menuId);
     if (!canEditMenu(currentUser, menu)) {
-      alert(tMeldungen('keineBerechtigungMenueVeroeffentlichen'));
+      zeigeHinweis(tMeldungen('keineBerechtigungMenueVeroeffentlichen'));
       return;
     }
 
@@ -2187,7 +2189,7 @@ function App() {
       }
     } catch (error) {
       console.error('Error publishing menu:', error);
-      alert(tMeldungen('fehlerMenueVeroeffentlichen'));
+      zeigeHinweis(tMeldungen('fehlerMenueVeroeffentlichen'));
     }
   };
 
@@ -2269,7 +2271,7 @@ function App() {
       }
     } catch (error) {
       console.error('Error creating group:', error);
-      alert(tMeldungen('fehlerGruppeErstellen'));
+      zeigeHinweis(tMeldungen('fehlerGruppeErstellen'));
     }
   };
 
@@ -2323,7 +2325,7 @@ function App() {
       }
     } catch (error) {
       console.error('Error creating inspiration list:', error);
-      alert(tMeldungen('fehlerInspirationAnlegen'));
+      zeigeHinweis(tMeldungen('fehlerInspirationAnlegen'));
     }
   };
 
@@ -2368,7 +2370,7 @@ function App() {
       }
     } catch (error) {
       console.error('Error selecting existing inspiration list:', error);
-      alert(tMeldungen('fehlerInspirationHinterlegen'));
+      zeigeHinweis(tMeldungen('fehlerInspirationHinterlegen'));
     }
   };
 
@@ -2398,7 +2400,7 @@ function App() {
       await updateGroupInFirestore(groupId, updates);
     } catch (error) {
       console.error('Error updating group:', error);
-      alert(tMeldungen('fehlerGruppeAktualisieren'));
+      zeigeHinweis(tMeldungen('fehlerGruppeAktualisieren'));
     }
   };
 
@@ -2409,7 +2411,7 @@ function App() {
       await removeGroupMemberInFirestore(groupId, userId);
     } catch (error) {
       console.error('Error removing group member:', error);
-      alert(tMeldungen('fehlerGruppeAktualisieren'));
+      zeigeHinweis(tMeldungen('fehlerGruppeAktualisieren'));
     }
   };
 
@@ -2447,7 +2449,7 @@ function App() {
       setGroups(prev => prev.map(g => (g.id === groupId ? { ...g, ...updates } : g)));
     } catch (error) {
       console.error('Error editing group properties:', error);
-      alert(tMeldungen('fehlerListeBearbeiten'));
+      zeigeHinweis(tMeldungen('fehlerListeBearbeiten'));
     }
   };
 
@@ -2457,7 +2459,7 @@ function App() {
       setSelectedGroup(null);
     } catch (error) {
       console.error('Error deleting group:', error);
-      alert(tMeldungen('fehlerGruppeLoeschen'));
+      zeigeHinweis(tMeldungen('fehlerGruppeLoeschen'));
     }
   };
 

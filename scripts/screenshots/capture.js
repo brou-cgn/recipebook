@@ -166,8 +166,9 @@ async function wischeMitMaus(page, zeile) {
 // Neues Rezept: Nur dort gibt es die Import-Knöpfe (Webimport, Foto-Scan, Rezept importieren)
 async function openNewRecipeForm(page) {
   await openMenuItem(page, 'Kochbuch');
-  await page.locator('[aria-label^="Rezept hinzufügen"]').first().click();
-  await page.locator('.recipe-form-toolbar').first().waitFor();
+  // Am Rechner in der Seitenleiste, am Handy schwebend; der jeweils andere Knopf ist da, aber ausgeblendet
+  await page.locator('[aria-label^="Rezept hinzufügen"]:visible').first().click();
+  await page.locator('.recipe-form').first().waitFor();
   await pause(page, 800);
 }
 
@@ -743,6 +744,22 @@ const SCREENS = [
   },
   { name: 'rezept', run: async (page, shot) => { await openRecipe(page, 'Linsensuppe mit Kreuzkümmel'); await shot(); } },
   {
+    // Rückfrage im Dialog der App statt im Fenster des Browsers (Tech-Check M15)
+    name: 'rezept-veroeffentlichen',
+    run: async (page, shot) => {
+      await patchDoc('recipes/rezept-linsensuppe', { groupId: 'familie', publishedToPublic: false });
+      try {
+        await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+        await page.locator('[title="Rezept veröffentlichen"]:visible').first().click();
+        await page.locator('.confirm-dialog').waitFor();
+        await pause(page, 300);
+        await shot();
+      } finally {
+        await patchDoc('recipes/rezept-linsensuppe', { groupId: 'oeffentlich', publishedToPublic: true });
+      }
+    },
+  },
+  {
     // Zubereitungsschritte; der letzte ist der Signature-Satz (seed.js) und steht ohne Nummer
     name: 'rezept-schritte',
     run: async (page, shot) => {
@@ -946,6 +963,22 @@ const SCREENS = [
       await page.locator('#kochdauer').scrollIntoViewIfNeeded();
       await page.evaluate(() => document.querySelector('#kochdauer').scrollIntoView({ block: 'center' }));
       await pause(page, 400);
+      await shot();
+    },
+  },
+  {
+    // Speichern ohne Zutat (Tech-Check M15): Die Meldung steht am Abschnitt, die Seite rückt ihn in den Blick
+    name: 'rezept-pflichtfeld',
+    run: async (page, shot) => {
+      await openNewRecipeForm(page);
+      await page.locator('#title').fill('Linsensalat');
+      const auswahl = page.locator('#speisekategorie');
+      if (await auswahl.isVisible()) await auswahl.selectOption({ index: 0 });
+      else await page.locator('.form-group', { has: page.locator('label[for="speisekategorie"]') })
+        .locator('.recipe-form-cuisine-pill').first().click();
+      await page.evaluate(() => document.querySelector('.recipe-form').requestSubmit());
+      await page.locator('.feld-fehler').waitFor();
+      await pause(page, 1000);
       await shot();
     },
   },
@@ -1280,6 +1313,20 @@ const SCREENS = [
       await page.getByRole('button', { name: '+ Abschnitt hinzufügen' }).click();
       await page.locator('.new-section-input').first().scrollIntoViewIfNeeded();
       await pause(page, 500);
+      await shot();
+    },
+  },
+  {
+    // Neues Menü ohne Rezept speichern (Tech-Check M15): Die Meldung steht unter der Überschrift der Abschnitte
+    name: 'menue-pflichtfeld',
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Festtafel');
+      // Am Handy der schwebende Knopf, am Rechner „+ Menü“ in der Seitenleiste
+      await page.locator('.add-menu-fab-button:visible, .menu-filter-sidebar-add:visible').first().click();
+      await page.locator('#menuName').fill('Sonntagsbraten');
+      await page.evaluate(() => document.querySelector('.menu-form').requestSubmit());
+      await page.locator('.feld-fehler').waitFor();
+      await pause(page, 1000);
       await shot();
     },
   },

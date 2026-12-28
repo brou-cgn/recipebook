@@ -11,6 +11,7 @@ import { getDrinkCategoryLabel } from '../utils/drinkCategories';
 import { canManageDrinkWeights } from '../utils/userManagement';
 import KalibrierungsAuswertung from './KalibrierungsAuswertung';
 import Button from './Button';
+import useRueckfrage from '../hooks/useRueckfrage';
 
 const NUMBER_FIELDS = ['basis', 'winter', 'sommer', 'nachmittag'];
 
@@ -46,6 +47,7 @@ function DrinkWeightMatrixTable({ title, description, rows, defaults, onSave, cu
   const [formData, setFormData] = useState({});
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const { frageNach, rueckfrage } = useRueckfrage();
 
   const basisSum = useMemo(() => rows.reduce((sum, row) => sum + (Number(row.basis) || 0), 0), [rows]);
 
@@ -62,7 +64,12 @@ function DrinkWeightMatrixTable({ title, description, rows, defaults, onSave, cu
   };
 
   const handleResetToDefault = async (categoryId) => {
-    if (!window.confirm(`"${getDrinkCategoryLabel(categoryId)}" wirklich auf den Standardwert zurücksetzen?`)) return;
+    const ja = await frageNach({
+      title: 'Auf Standard zurücksetzen',
+      message: `„${getDrinkCategoryLabel(categoryId)}“ wirklich auf die Standardwerte zurücksetzen?`,
+      confirmLabel: 'Zurücksetzen',
+    });
+    if (!ja) return;
     setErrorMessage('');
     try {
       await onSave(categoryId, defaults[categoryId], resolveUpdatedBy(currentUser));
@@ -222,6 +229,7 @@ function DrinkWeightMatrixTable({ title, description, rows, defaults, onSave, cu
           </tbody>
         </table>
       </div>
+      {rueckfrage}
     </div>
   );
 }

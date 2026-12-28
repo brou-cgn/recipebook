@@ -6,8 +6,9 @@ import allgemeinTexte from '../i18n/texte/allgemein';
 
 /**
  * In-app confirmation for the few deletions that keep a question: a whole
- * recipe with content, a whole list, menu or event (AGENTS.md, Löschaktionen).
- * Replaces the native window.confirm.
+ * recipe with content, a whole list, menu or event (AGENTS.md, Löschaktionen),
+ * and for other steps that need one (publishing, resetting; hooks/useRueckfrage.js).
+ * Replaces the native window.confirm. Escape cancels, as it does there.
  *
  * @param {Object} props
  * @param {string} props.title
@@ -19,8 +20,14 @@ import allgemeinTexte from '../i18n/texte/allgemein';
  */
 function ConfirmDialog({ title, message, confirmLabel, confirmVariant = 'danger', onConfirm, onCancel }) {
   const t = useTexte(allgemeinTexte);
+  // Der Knopf „Bestätigen“ hat den Fokus. Das Fenster darunter soll Escape nicht auch noch auswerten
+  const handleKeyDown = (event) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    onCancel();
+  };
   return (
-    <div className="confirm-dialog-overlay" onClick={onCancel}>
+    <div className="confirm-dialog-overlay" onClick={onCancel} onKeyDown={handleKeyDown}>
       <div
         className="confirm-dialog"
         role="alertdialog"

@@ -1166,7 +1166,6 @@ describe('MenuForm in anderer Sprache (Mehrsprachigkeit PR 6g)', () => {
   });
 
   test('Englisch: vordefinierte Abschnitte übersetzt, Dublette auch über den angezeigten Namen', () => {
-    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
     zeigeIn('en');
 
     fireEvent.click(screen.getByText('+ Add section'));
@@ -1177,10 +1176,36 @@ describe('MenuForm in anderer Sprache (Mehrsprachigkeit PR 6g)', () => {
     expect(mockSortableContextItemsCalls.some((items) => items.includes('Vorspeise'))).toBe(true);
 
     fireEvent.click(screen.getByText('+ Add section'));
-    fireEvent.change(screen.getByPlaceholderText('e.g. finger food, amuse-bouche'), { target: { value: 'main course' } });
+    const name = screen.getByPlaceholderText('e.g. finger food, amuse-bouche');
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect(alertSpy).toHaveBeenCalledWith('A section with this name already exists');
-    alertSpy.mockRestore();
+    expect(name).toHaveAccessibleDescription('Please enter a section name.');
+    fireEvent.change(name, { target: { value: 'main course' } });
+    expect(name).toHaveAccessibleDescription('A section with this name already exists.');
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('A section with this name already exists.');
+
+    fireEvent.change(name, { target: { value: 'Snacks' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByRole('heading', { level: 4, name: 'Snacks' })).toBeInTheDocument();
+  });
+
+  // Statt alert() (Tech-Check M15)
+  test('meldet den fehlenden Namen und das fehlende Rezept am Feld', () => {
+    const onSave = jest.fn();
+    zeigeIn('de', { onSave });
+    const name = screen.getByLabelText('Menü-Name *');
+
+    fireEvent.change(name, { target: { value: '  ' } });
+    fireEvent.submit(document.querySelector('.menu-form'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Bitte gib einen Menü-Namen ein.');
+    expect(name).toBeInvalid();
+
+    fireEvent.change(name, { target: { value: 'Sonntag' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.submit(document.querySelector('.menu-form'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Bitte wähle mindestens ein Rezept oder Getränk aus.');
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   test('Französisch: Anzahl in der Einzahl und Abschnitt „Plat principal“', () => {

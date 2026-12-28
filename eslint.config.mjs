@@ -34,6 +34,8 @@ export default [
       // Keine Debug-Ausgaben im Produktivcode (Tech-Check T7): sie laufen in jedem Browser
       // und füllten den Testlauf. Bewusste Meldungen über console.info/warn/error.
       'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
+      // Kein alert/confirm/prompt (Tech-Check M15): zeigeHinweis, usePflichtfelder oder useRueckfrage (AGENTS.md, Hinweise).
+      'no-alert': 'error',
     },
   },
   {

@@ -57,7 +57,7 @@ body:has(.undo-snackbar:not(.undo-snackbar--ueber-allem)) .undo-snackbar--ueber-
   color: var(--color-undo-floating-text);
 }
 
-/* Mehrere Sätze: umbrechen statt abschneiden */
+/* Mehrere Sätze: umbrechen statt abschneiden. Eine lange Liste (Import mit Fehlern) scrollt in sich */
 .undo-snackbar--mehrzeilig {
   box-sizing: border-box;
   width: max-content;
@@ -65,8 +65,10 @@ body:has(.undo-snackbar:not(.undo-snackbar--ueber-allem)) .undo-snackbar--ueber-
 }
 
 .undo-snackbar--mehrzeilig .undo-snackbar-message {
+  max-height: 50vh;
+  overflow-y: auto;
   line-height: 1.4;
-  white-space: normal;
+  white-space: pre-line;
 }
 
 .undo-snackbar-action {

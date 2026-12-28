@@ -1,5 +1,6 @@
 import { printRecipe } from './printRunner';
 import { createFlowFormat } from '../../utils/print/printFormats';
+import { aktuellerHinweis } from '../../utils/hinweis';
 
 const recipe = { id: 'r', title: 'Testrezept', portionen: 2, ingredients: ['1 Ei'], steps: ['Kochen'] };
 
@@ -149,22 +150,20 @@ describe('printRecipe', () => {
     expect(leftovers().root).toBeNull();
   });
 
-  test('iOS with blocked popup alerts and prints nothing', async () => {
+  test('iOS with blocked popup shows a hint and prints nothing', async () => {
     jest.spyOn(window, 'open').mockReturnValue(null);
-    jest.spyOn(window, 'alert').mockImplementation(() => {});
     jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)');
     await printRecipe({ recipe, format: createFlowFormat() });
-    expect(window.alert).toHaveBeenCalledWith('Bitte erlaube Popups für diese Seite, um das Rezept zu drucken.');
+    expect(aktuellerHinweis().text).toBe('Bitte erlaube Popups für diese Seite, um das Rezept zu drucken.');
     expect(printSpy).not.toHaveBeenCalled();
     expect(leftovers().root).toBeNull();
   });
 
   test('iOS with blocked popup shows the hint in the language passed in (Mehrsprachigkeit PR 6p)', async () => {
     jest.spyOn(window, 'open').mockReturnValue(null);
-    jest.spyOn(window, 'alert').mockImplementation(() => {});
     jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)');
     await printRecipe({ recipe, format: createFlowFormat(), popupHinweis: 'Please allow pop-ups for this page to print the recipe.' });
-    expect(window.alert).toHaveBeenCalledWith('Please allow pop-ups for this page to print the recipe.');
+    expect(aktuellerHinweis().text).toBe('Please allow pop-ups for this page to print the recipe.');
   });
 });
 

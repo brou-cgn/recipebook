@@ -7,6 +7,7 @@ import { getFormatMarginCm } from '../../utils/print/printTemplates';
 import { erstelleT } from '../../i18n/texte';
 import rezeptansichtTexte from '../../i18n/texte/rezeptansicht';
 import { hatEigenesBild, ladeKategorieBilder } from '../../utils/rezeptBilder';
+import { zeigeHinweis } from '../../utils/hinweis';
 
 // Ohne mitgegebenen Hinweis gilt der deutsche Text (Mehrsprachigkeit PR 6p)
 const T_DEUTSCH = erstelleT(rezeptansichtTexte, 'de');
@@ -57,7 +58,7 @@ export async function printRecipe({ recipe, format, servings, authorName, portio
   // iOS needs the popup to be opened synchronously inside the click handler.
   const popup = isIOS() ? window.open('', '_blank') : null;
   if (isIOS() && !popup) {
-    alert(popupHinweis || T_DEUTSCH('popupsErlauben'));
+    zeigeHinweis(popupHinweis || T_DEUTSCH('popupsErlauben'));
     return;
   }
 

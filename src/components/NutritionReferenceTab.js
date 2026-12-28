@@ -35,6 +35,8 @@ import {
   createNutritionReferenceCsv,
 } from '../utils/nutritionReferenceImportExport';
 import Button from './Button';
+import useRueckfrage from '../hooks/useRueckfrage';
+import { zeigeHinweis } from '../utils/hinweis';
 
 const NUTRITION_FIELD_LABELS = {
   kalorien: 'Kalorien (kcal)',
@@ -142,6 +144,7 @@ function NutritionReferenceTab({ currentUser }) {
   const canManage = currentUser?.role === ROLES.ADMIN || currentUser?.role === ROLES.MODERATOR;
   const { rows: cachedRows, loading, error: loadError, reload } = useNutritionReference();
   const [rows, setRows] = useState([]);
+  const { frageNach, rueckfrage } = useRueckfrage();
   const { banners: rowDeleteBanners, pendingKeys: pendingRowDeleteKeys, scheduleDelete: scheduleRowDelete, undoDelete: undoRowDelete } = useUndoableDelete();
   const [newIngredientID, setNewIngredientID] = useState('');
   const [newDisplayName, setNewDisplayName] = useState('');
@@ -347,33 +350,36 @@ function NutritionReferenceTab({ currentUser }) {
     return conflicts;
   };
 
-  const confirmSynonymConflicts = (synonyms, ownRowId = null) => {
+  /** @returns {Promise<boolean>} ob gespeichert werden darf */
+  const confirmSynonymConflicts = async (synonyms, ownRowId = null) => {
     const conflicts = findSynonymConflicts(synonyms, ownRowId);
     if (conflicts.length === 0) return true;
-    const details = [...new Set(conflicts.map((c) => `„${c.token}" (auch bei ${c.otherId})`))].join(', ');
-    return window.confirm(
-      `Achtung: Folgende Synonyme sind bereits einer anderen ingredientID zugeordnet: ${details}.\n\n`
-      + 'Dadurch entstehen mehrdeutige 100%-Treffer, die nicht mehr automatisch zugeordnet werden können. '
-      + 'Trotzdem speichern?'
-    );
+    const details = [...new Set(conflicts.map((c) => `„${c.token}“ (auch bei ${c.otherId})`))].join(', ');
+    return frageNach({
+      title: 'Trotzdem speichern?',
+      message: `Diese Synonyme gehören schon zu einer anderen ingredientID: ${details}. `
+        + 'Dadurch entstehen mehrdeutige 100%-Treffer, die nicht mehr automatisch zugeordnet werden können.',
+      confirmLabel: 'Trotzdem speichern',
+      confirmVariant: 'primary',
+    });
   };
 
-  const validateRow = (row) => {
+  const validateRow = async (row) => {
     const ingredientID = getIngredientID(row);
     const synonyms = parseNutritionReferenceSynonyms(row);
     if (!ingredientID) {
-      alert('Bitte eine eindeutige ingredientID eingeben.');
+      zeigeHinweis('Bitte eine eindeutige ingredientID eingeben.');
       return null;
     }
     if (synonyms.length === 0) {
-      alert('Bitte mindestens ein Synonym eingeben.');
+      zeigeHinweis('Bitte mindestens ein Synonym eingeben.');
       return null;
     }
     if (hasIngredientIDConflict(ingredientID, row.id)) {
-      alert('Diese ingredientID existiert bereits.');
+      zeigeHinweis('Diese ingredientID existiert bereits.');
       return null;
     }
-    if (!confirmSynonymConflicts(synonyms, row.id)) {
+    if (!await confirmSynonymConflicts(synonyms, row.id)) {
       return null;
     }
     return ingredientID;
@@ -412,7 +418,7 @@ function NutritionReferenceTab({ currentUser }) {
 
     const rowsToSave = [];
     for (const row of dirtyRows) {
-      const ingredientID = validateRow(row);
+      const ingredientID = await validateRow(row);
       if (!ingredientID) return;
       rowsToSave.push({ row, ingredientID });
     }
@@ -443,7 +449,7 @@ function NutritionReferenceTab({ currentUser }) {
       );
     } catch (error) {
       console.error('Error saving nutrition reference changes:', error);
-      alert('Fehler beim Speichern der Nährwerttabelle. Bitte versuchen Sie es erneut.');
+      zeigeHinweis('Fehler beim Speichern der Nährwerttabelle. Bitte versuche es erneut.');
     } finally {
       setSavingChanges(false);
     }
@@ -453,18 +459,18 @@ function NutritionReferenceTab({ currentUser }) {
     const ingredientID = newIngredientID.trim();
     const synonyms = parseNutritionReferenceSynonyms({ synonyms: newSynonyms });
     if (!ingredientID) {
-      alert('Bitte eine eindeutige ingredientID eingeben.');
+      zeigeHinweis('Bitte eine eindeutige ingredientID eingeben.');
       return;
     }
     if (synonyms.length === 0) {
-      alert('Bitte mindestens ein Synonym eingeben.');
+      zeigeHinweis('Bitte mindestens ein Synonym eingeben.');
       return;
     }
     if (hasIngredientIDConflict(ingredientID)) {
-      alert('Diese ingredientID existiert bereits.');
+      zeigeHinweis('Diese ingredientID existiert bereits.');
       return;
     }
-    if (!confirmSynonymConflicts(synonyms)) {
+    if (!await confirmSynonymConflicts(synonyms)) {
       return;
     }
 
@@ -1178,6 +1184,7 @@ function NutritionReferenceTab({ currentUser }) {
           onUndo={() => undoRowDelete(rowDeleteBanners[rowDeleteBanners.length - 1].id)}
         />
       )}
+      {rueckfrage}
     </>
   );
 }

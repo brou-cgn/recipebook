@@ -40,6 +40,15 @@ describe('HinweisAnzeige', () => {
     expect(hinweisDauer('x'.repeat(1000))).toBe(15000);
   });
 
+  test('mit `bleibt` steht er, bis ihn jemand schließt', () => {
+    render(<HinweisAnzeige />);
+    act(() => zeigeHinweis('Import abgeschlossen\n- Zeile 4: ohne Titel', { bleibt: true }));
+    act(() => jest.advanceTimersByTime(600000));
+    expect(screen.getByRole('status')).toHaveTextContent('Zeile 4: ohne Titel');
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   test('ein neuer Hinweis ersetzt den alten, auch mit demselben Text, und die Zeit beginnt neu', () => {
     render(<HinweisAnzeige />);
     act(() => zeigeHinweis('Eins'));

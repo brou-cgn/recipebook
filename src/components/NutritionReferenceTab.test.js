@@ -1,6 +1,7 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import NutritionReferenceTab from './NutritionReferenceTab';
+import { aktuellerHinweis, schliesseHinweis } from '../utils/hinweis';
 import { NutritionReferenceProvider, clearNutritionReferenceCache } from '../contexts/NutritionReferenceContext';
 
 jest.mock('../firebase', () => ({
@@ -68,14 +69,11 @@ describe('NutritionReferenceTab', () => {
     mockFetch.mockReset();
     mockHttpsCallable.mockReset();
     global.fetch = mockFetch;
-    jest.spyOn(window, 'alert').mockImplementation(() => {});
-    jest.spyOn(window, 'confirm').mockImplementation(() => true);
   });
 
   afterEach(() => {
     clearNutritionReferenceCache();
-    window.alert.mockRestore();
-    window.confirm.mockRestore();
+    schliesseHinweis();
   });
 
   test('shows info message for unauthorized users', () => {
@@ -317,7 +315,26 @@ describe('NutritionReferenceTab', () => {
     await waitFor(() => {
       expect(mockSetDoc).not.toHaveBeenCalled();
     });
-    expect(window.alert).toHaveBeenCalledWith('Diese ingredientID existiert bereits.');
+    expect(aktuellerHinweis().text).toBe('Diese ingredientID existiert bereits.');
+  });
+
+  test('fragt nach, wenn ein Synonym schon zu einer anderen Zutat gehört, und speichert nur nach Ja', async () => {
+    renderTab({ id: 'u1', role: 'moderator' });
+    expect(await screen.findByDisplayValue('dummy-tomate')).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('dummy-zutat'), { target: { value: 'dummy-paradeiser' } });
+    fireEvent.change(screen.getByPlaceholderText('z. B. Tomate, Paradeiser'), { target: { value: 'Tomate' } });
+    const frage = () => screen.queryByRole('alertdialog', { name: 'Trotzdem speichern?' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    await waitFor(() => expect(frage()).toHaveTextContent('„tomate“ (auch bei dummy-tomate)'));
+    await act(async () => fireEvent.click(within(frage()).getByRole('button', { name: 'Abbrechen' })));
+    expect(frage()).not.toBeInTheDocument();
+    expect(mockSetDoc).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    await waitFor(() => expect(frage()).toBeInTheDocument());
+    await act(async () => fireEvent.click(within(frage()).getByRole('button', { name: 'Trotzdem speichern' })));
+    expect(mockSetDoc).toHaveBeenCalledTimes(1);
   });
 
   test('saves boolean fields for an existing row', async () => {

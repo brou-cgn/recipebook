@@ -31,6 +31,7 @@ import {
 import DeleteRowButton from './DeleteRowButton';
 import UndoSnackbar from './UndoSnackbar';
 import useUndoableDelete from '../hooks/useUndoableDelete';
+import { zeigeHinweis } from '../utils/hinweis';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import {
   DndContext,
@@ -854,7 +855,7 @@ function ButtonIconsAdminTab() {
       const newImage = await addCategoryImage('', [name], categoryImages.length);
       setCategoryImages((prev) => [...prev, newImage]);
     } catch (error) {
-      alert(error.message);
+      zeigeHinweis(error.message);
     }
   };
 
@@ -879,7 +880,7 @@ function ButtonIconsAdminTab() {
         setCategoryImages((prev) => prev.map((img) => (img.id === targetId ? { ...img, image: compressed } : img)));
       }
     } catch (error) {
-      alert(error.message);
+      zeigeHinweis(error.message);
     } finally {
       setUploadingRowId(null);
     }
@@ -901,7 +902,7 @@ function ButtonIconsAdminTab() {
     if (!editingCategoryImageId) return;
     const alreadyAssigned = await getAlreadyAssignedCategories(selectedCategories, editingCategoryImageId);
     if (alreadyAssigned.length > 0) {
-      alert(CATEGORY_ALREADY_ASSIGNED_ERROR.replace('{categories}', alreadyAssigned.join(', ')));
+      zeigeHinweis(CATEGORY_ALREADY_ASSIGNED_ERROR.replace('{categories}', alreadyAssigned.join(', ')));
       return;
     }
     const ok = await updateCategoryImage(editingCategoryImageId, { categories: selectedCategories });
@@ -998,7 +999,7 @@ function ButtonIconsAdminTab() {
     try {
       newImage = await addCategoryImage(image, [], categoryImages.length);
     } catch (error) {
-      alert(error.message);
+      zeigeHinweis(error.message);
       return;
     }
 
@@ -1200,7 +1201,7 @@ function ButtonIconsAdminTab() {
       const compressed = await compressImage(base64, 800, 600, 0.7, !base64.startsWith('data:image/jpeg'));
       patchEditing({ value: compressed });
     } catch (error) {
-      alert(`Fehler beim Hochladen des Bildes: ${error.message}`);
+      zeigeHinweis(`Fehler beim Hochladen des Bildes: ${error.message}`);
     }
   };
 
@@ -1223,7 +1224,7 @@ function ButtonIconsAdminTab() {
     try {
       await Promise.all(targets.map((k) => saveButtonIcon(k, finalValue)));
     } catch (error) {
-      alert(`Fehler beim Speichern des Icons: ${error.message}`);
+      zeigeHinweis(`Fehler beim Speichern des Icons: ${error.message}`);
     }
   };
 

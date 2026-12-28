@@ -6,6 +6,9 @@ import { SpracheProvider } from '../contexts/SpracheContext';
 import useRezeptInhalt from '../hooks/useRezeptInhalt';
 import { getPrintFormats } from '../utils/printFormatsFirestore';
 import { setzeIcons, vergissIcons } from '../utils/iconSpeicher';
+import { aktuellerHinweis, schliesseHinweis } from '../utils/hinweis';
+
+afterEach(() => schliesseHinweis());
 
 // Angefangene Einkaufslisten (docs/vorhaben/vorrat.md): hier ist nie eine gemerkt
 jest.mock('../utils/einkaufslistenFirestore', () => ({
@@ -1175,8 +1178,6 @@ describe('RecipeDetail - Recipe Links', () => {
       steps: ['Step 1'],
     };
 
-    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
-
     render(
       <RecipeDetail
         recipe={recipeWithDanglingLink}
@@ -1191,11 +1192,9 @@ describe('RecipeDetail - Recipe Links', () => {
     const linkButton = screen.getByRole('button', { name: /Alte Sauce/i });
     fireEvent.click(linkButton);
 
-    expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('Alte Sauce'));
+    expect(aktuellerHinweis().text).toContain('Alte Sauce');
     // Must not have navigated anywhere - the title stays on the current recipe.
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Hauptrezept');
-
-    alertSpy.mockRestore();
   });
 
   test('opens the linked recipe even when a stray space was accidentally saved inside its id', () => {
@@ -3706,7 +3705,6 @@ describe('RecipeDetail - ingredientID matching for nutrition calculation', () =>
   });
 
   test('does not open ingredientID dialog while nutrition reference data is still loading', async () => {
-    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
     mockNutritionReferenceState = {
       rows: [],
       loading: true,
@@ -3735,14 +3733,13 @@ describe('RecipeDetail - ingredientID matching for nutrition calculation', () =>
     fireEvent.click(screen.getByLabelText('Nährwerte berechnen'));
 
     await waitFor(() => {
-      expect(alertSpy).toHaveBeenCalledWith('Referenzdaten werden noch geladen. Bitte versuche es in einem Moment erneut.');
+      expect(aktuellerHinweis()?.text).toBe('Referenzdaten werden noch geladen. Bitte versuche es in einem Moment erneut.');
     });
     expect(screen.queryByRole('dialog', { name: 'ingredientID-Zuordnung' })).not.toBeInTheDocument();
     expect(mockUpdateRecipe).not.toHaveBeenCalled();
   });
 
   test('does not open ingredientID dialog when nutrition reference data failed to load', async () => {
-    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
     const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     mockNutritionReferenceState = {
       rows: [],
@@ -3773,7 +3770,7 @@ describe('RecipeDetail - ingredientID matching for nutrition calculation', () =>
 
     await waitFor(() => {
       expect(consoleErrorSpy).toHaveBeenCalledWith('Nährwert-Referenzdaten konnten nicht geladen werden.');
-      expect(alertSpy).toHaveBeenCalledWith('Nährwert-Referenzdaten konnten nicht geladen werden. Bitte lade die Seite neu und versuche es erneut.');
+      expect(aktuellerHinweis()?.text).toBe('Nährwert-Referenzdaten konnten nicht geladen werden. Bitte lade die Seite neu und versuche es erneut.');
     });
     expect(screen.queryByRole('dialog', { name: 'ingredientID-Zuordnung' })).not.toBeInTheDocument();
     expect(mockUpdateRecipe).not.toHaveBeenCalled();
@@ -4227,7 +4224,6 @@ describe('RecipeDetail - Freigabe-Link: verlinkte Rezepte', () => {
   });
 
   test('zeigt ein nicht mitgeliefertes verlinktes Rezept als normale Zutat, ohne Knopf und ohne Hinweis', async () => {
-    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
     await zeigeGeteilt([teig]);
 
     expect(screen.queryByRole('button', { name: /Basilikumpesto/ })).not.toBeInTheDocument();
@@ -4237,8 +4233,7 @@ describe('RecipeDetail - Freigabe-Link: verlinkte Rezepte', () => {
     expect(zutaten).toContain('Chiliöl');
     // Das mitgelieferte bleibt ein Knopf
     expect(screen.getByRole('button', { name: /Pizzateig/ })).toBeInTheDocument();
-    expect(alertSpy).not.toHaveBeenCalled();
-    alertSpy.mockRestore();
+    expect(aktuellerHinweis()).toBeNull();
   });
 
   test('ohne Freigabe-Link bleibt eine Verlinkung ohne Rezept ein Knopf (Hinweis zum Neu-Verlinken)', async () => {
@@ -4397,6 +4392,35 @@ describe('RecipeDetail – Rezept löschen (AGENTS.md, Löschaktionen; Tech-Chec
     fireEvent.click(screen.getByTitle('Rezept löschen'));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(onDelete).toHaveBeenCalledWith('r-leer');
+  });
+});
+
+describe('RecipeDetail – Rezept veröffentlichen (Tech-Check M15)', () => {
+  test('fragt im App-Dialog nach und veröffentlicht erst nach Ja', async () => {
+    const onPublish = jest.fn().mockResolvedValue(undefined);
+    render(
+      <RecipeDetail
+        recipe={{ id: 'r-1', title: 'Linsensuppe', authorId: 'user-1', groupId: 'privat', ingredients: ['200 g Linsen'], steps: ['Kochen'] }}
+        publicGroupId="oeffentlich"
+        onBack={() => {}}
+        onEdit={() => {}}
+        onDelete={() => {}}
+        onPublish={onPublish}
+        currentUser={{ id: 'user-1' }}
+      />
+    );
+    const frage = () => screen.queryByRole('alertdialog', { name: 'Rezept veröffentlichen' });
+
+    // Knopf oben und in der Aktionszeile
+    fireEvent.click(screen.getAllByTitle('Rezept veröffentlichen')[0]);
+    expect(frage()).toHaveTextContent('„Linsensuppe“');
+    await act(async () => fireEvent.click(within(frage()).getByRole('button', { name: 'Abbrechen' })));
+    expect(frage()).not.toBeInTheDocument();
+    expect(onPublish).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByTitle('Rezept veröffentlichen')[0]);
+    await act(async () => fireEvent.click(within(frage()).getByRole('button', { name: 'Veröffentlichen' })));
+    expect(onPublish).toHaveBeenCalledWith('r-1');
   });
 });
 

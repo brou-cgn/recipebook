@@ -1,6 +1,7 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import Settings from './Settings';
+import { aktuellerHinweis, schliesseHinweis } from '../utils/hinweis';
 import { getSettings, getSettingsImages, saveSettings } from '../utils/settingsFirestore';
 import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions } from '../utils/userManagement';
@@ -57,10 +58,11 @@ beforeEach(() => {
   getSettingsImages.mockResolvedValue({ faviconImage: null, appLogoImage: 'data:logo', appLogoImageUrl: null });
 });
 
+afterEach(() => schliesseHinweis());
+
 // Bis 28.12.2026 schrieb „Einstellungen speichern“ immer alles, auch Slogan, Bilder und Onboarding-Schalter. Das
 // verweigern die Regeln einem Moderator, er bekam bei jedem Speichern „Fehler beim Speichern“.
 test('ein Moderator speichert Listen, ohne Felder anzufassen, die nur Admins ändern dürfen', async () => {
-  const meldung = jest.spyOn(window, 'alert').mockImplementation(() => {});
   render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'moderator' }} allUsers={[]} allRecipes={[]} onUpdateRecipe={jest.fn()} />);
   await screen.findAllByText('Thai');
 
@@ -69,11 +71,27 @@ test('ein Moderator speichert Listen, ohne Felder anzufassen, die nur Admins än
   await screen.findAllByText('Vegan');
   fireEvent.click(screen.getByRole('button', { name: 'Einstellungen speichern' }));
 
-  await waitFor(() => expect(meldung).toHaveBeenCalledWith('Einstellungen erfolgreich gespeichert!'));
+  await waitFor(() => expect(aktuellerHinweis()?.text).toBe('Einstellungen gespeichert.'));
   expect(saveSettings.mock.calls).toEqual([[{ cuisineTypes: ['Thai', 'Vegan'] }]]);
   expect(saveOnboardingTestmodeActive).not.toHaveBeenCalled();
   // Anweisung und Verlauf der KI liest nur, wer den Reiter hat; der Verlauf ist für andere gesperrt
   expect(getAIRecipePrompt).not.toHaveBeenCalled();
   expect(getAIRecipePromptHistory).not.toHaveBeenCalled();
-  meldung.mockRestore();
+});
+
+test('setzt die Listen erst nach der Rückfrage zurück (Tech-Check M15)', async () => {
+  render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'moderator' }} allUsers={[]} allRecipes={[]} onUpdateRecipe={jest.fn()} />);
+  await screen.findAllByText('Thai');
+  const zuruecksetzen = screen.getByRole('button', { name: 'Auf Standard zurücksetzen' });
+  const frage = () => screen.queryByRole('alertdialog', { name: 'Listen zurücksetzen' });
+
+  fireEvent.click(zuruecksetzen);
+  await act(async () => fireEvent.click(within(frage()).getByRole('button', { name: 'Abbrechen' })));
+  expect(frage()).not.toBeInTheDocument();
+  expect(saveSettings).not.toHaveBeenCalled();
+
+  fireEvent.click(zuruecksetzen);
+  fireEvent.click(within(frage()).getByRole('button', { name: 'Zurücksetzen' }));
+  await waitFor(() => expect(aktuellerHinweis()?.text).toBe('Listen auf die Standardwerte zurückgesetzt.'));
+  expect(saveSettings).toHaveBeenCalledTimes(1);
 });

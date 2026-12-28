@@ -1,0 +1,11 @@
+p.feld-fehler {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  color: var(--color-bad-text);
+}
+
+/* In einem Abschnitt mit eigener Liste (Zutaten, Schritte, Menü-Abschnitte) steht die Meldung unter der
+   Überschrift statt unter der Liste: Dort verdeckte sie am Handy der schwebende Knopf zum Hinzufügen */
+.form-section > p.feld-fehler {
+  margin: 0 0 0.75rem;
+}

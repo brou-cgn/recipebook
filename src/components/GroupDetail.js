@@ -27,6 +27,7 @@ import ShoppingListModal from './ShoppingListModal';
 import { isFuerDichEntdecktList } from '../utils/fuerDichEntdeckt';
 import GroupEditDialog from './GroupEditDialog';
 import ConfirmDialog from './ConfirmDialog';
+import useRueckfrage from '../hooks/useRueckfrage';
 import RecipeCard from './RecipeCard';
 import { UnterseiteKopf } from './Unterseite';
 import SortCarousel from './SortCarousel';
@@ -143,6 +144,7 @@ function GroupDetail({
   const { inhalteUebersetzen } = useSprache();
   // Texte der Liste (Mehrsprachigkeit PR 6s): eigene, dazu Knöpfe aus Kochbuch und Rezeptansicht
   const t = useTexte(gruppenTexte);
+  const { frageNach, rueckfrage } = useRueckfrage();
   const tKochbuch = useTexte(kochbuchTexte);
   const tAnsicht = useTexte(rezeptansichtTexte);
   const tChefkoch = useTexte(chefkochTexte);
@@ -372,7 +374,12 @@ function GroupDetail({
   };
 
   const handleLeaveGroup = async () => {
-    if (!window.confirm(t('wirklichVerlassen', { name: gruppenName }))) return;
+    const ja = await frageNach({
+      title: t('listeVerlassen'),
+      message: t('wirklichVerlassen', { name: gruppenName }),
+      confirmLabel: t('listeVerlassen'),
+    });
+    if (!ja) return;
     setSaving(true);
     try {
       // Atomar wie beim Entfernen anderer Mitglieder: Ein Mitglied darf nur sich selbst austragen
@@ -885,6 +892,7 @@ function GroupDetail({
           onCancel={() => setShowDeleteConfirm(false)}
         />
       )}
+      {rueckfrage}
       {showEditDialog && (
         <GroupEditDialog
           group={group}
