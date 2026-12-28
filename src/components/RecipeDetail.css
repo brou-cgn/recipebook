@@ -1222,12 +1222,12 @@ p.recipe-translation-note {
   margin-bottom: 0;
 }
 
-/* Heading styles for ingredients and steps */
+/* Zwischenüberschriften: fett und größer, in der Farbe der Listeneinträge (.ingredients-list li / .steps-list li).
+   Bewusst nicht farbig wie im Formular (Entscheidung vom 28.12.2026, Tech-Check P31). */
 .ingredient-heading,
 .step-heading {
   font-weight: 700;
   font-size: 1.15rem;
-  color: #402C1C;
   margin-top: 1.25rem;
   margin-bottom: 0.5rem;
   list-style: none;

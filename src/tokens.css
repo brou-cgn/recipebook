@@ -121,11 +121,10 @@
   --color-ablauf-uhr: #d93025; /* „heute“ und die Linie der Uhrzeit in der Tagesansicht */
   --color-on-ablauf-uhr: #fff;
   --color-ablauf-vorbei: #5c5c5c; /* Schrift in Blöcken, die vorbei sind */
-  /* Zwischenüberschriften (Zutaten/Schritte als Überschrift). Werte aus den Regeln für .step-heading
-     in der Rezeptansicht (Hell RecipeDetail.css, Dunkel darkMode.css); dort setzen sie sich derzeit
-     nicht durch, .ingredients-list li / .steps-list li färben grau (Tech-Check P31). Das Rahmen-Token gilt für das
-     Überschriftenfeld im Rezeptformular: auf Hell braun abgesetzt, auf Dunkel wie die übrigen
-     Felder, sonst passt es nicht zum Rahmen des Ziehgriffs. */
+  /* Zwischenüberschriften (Zutaten/Schritte als Überschrift) im Rezeptformular. In Rezeptansicht und Kochmodus
+     haben sie die Farbe der Listeneinträge (Entscheidung vom 28.12.2026, Tech-Check P31). Das Rahmen-Token gilt für
+     das Überschriftenfeld: auf Hell braun abgesetzt, auf Dunkel wie die übrigen Felder, sonst passt es nicht zum
+     Rahmen des Ziehgriffs. */
   --color-heading: #402c1c;
   --color-heading-field-border: var(--color-heading);
   /* Weinbegleitung: Füllung des Glases je Weinfarbe (WeinDazu). Reine Deko neben dem Stilnamen,
