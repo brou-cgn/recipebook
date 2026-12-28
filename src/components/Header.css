@@ -469,7 +469,6 @@
 .faq-modal-overlay {
   position: fixed;
   inset: 0;
-  background: var(--color-dialog-dim);
   z-index: var(--z-dialog);
   display: flex;
   align-items: center;

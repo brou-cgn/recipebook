@@ -1,10 +1,11 @@
 import React, { useRef } from 'react';
 import useDialog from '../hooks/useDialog';
+import './DialogGrund.css';
 
 /**
  * Dialog mit Hintergrund und Karte (Tech-Check A9). Rolle, Fokus, Tab, Escape und Scroll-Sperre bringt er mit
- * (`hooks/useDialog.js`); wie Hintergrund und Karte aussehen, sagen die Klassen. Sheets und Vollbild-Fenster nehmen den
- * Hook direkt.
+ * (`hooks/useDialog.js`), das Aussehen des Hintergrunds auch (`DialogGrund.css`). Lage und Ebene des Hintergrunds und die
+ * Karte selbst sagen die Klassen. Sheets und Vollbild-Fenster nehmen den Hook direkt.
  *
  * @param {string} props.grundKlasse - Klasse des Hintergrunds
  * @param {string} props.className - Klasse der Karte
@@ -34,7 +35,7 @@ export default function DialogHuelle({
 
   return (
     <div
-      className={grundKlasse}
+      className={`dialog-grund ${grundKlasse}`}
       data-dialog-grund=""
       onMouseDown={(event) => { inDerKarteBegonnen.current = event.target !== event.currentTarget; }}
       onClick={beiKlick}

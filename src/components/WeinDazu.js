@@ -16,6 +16,7 @@ import weinTexte from '../i18n/texte/wein';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import useDialog from '../hooks/useDialog';
 import useFadeOutClose from '../hooks/useFadeOutClose';
+import './DialogGrund.css';
 import './WeinDazu.css';
 
 /**
@@ -130,7 +131,7 @@ function WeinDazuSheet({
 
   return (
     <div className={rootKlassen.join(' ')}>
-      <button type="button" className="wein-dazu-sheet-scrim" aria-label={tAllgemein('schliessen')} tabIndex={-1} onClick={schliessen} />
+      <button type="button" className="dialog-grund wein-dazu-sheet-scrim" aria-label={tAllgemein('schliessen')} tabIndex={-1} onClick={schliessen} />
       <div
         className={`wein-dazu-sheet${ziehend ? ' wein-dazu-sheet--ziehend' : ''}`}
         role="dialog"

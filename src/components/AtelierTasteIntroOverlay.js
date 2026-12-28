@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import './DialogGrund.css';
 import './AtelierTasteIntroOverlay.css';
 import useDialog from '../hooks/useDialog';
 import { useTexte } from '../contexts/SpracheContext';
@@ -12,9 +13,7 @@ function AtelierTasteIntroOverlay({ onContinue }) {
   const t = useTexte(atelierTexte);
 
   return (
-    <div ref={dialogRef} className="atelier-taste-intro-overlay" role="dialog" aria-modal="true" aria-label={t('nachDemKochenName')} tabIndex={-1}>
-      <div className="atelier-taste-intro-overlay__scrim" data-testid="atelier-taste-intro-scrim" />
-
+    <div ref={dialogRef} className="dialog-grund atelier-taste-intro-overlay" role="dialog" aria-modal="true" aria-label={t('nachDemKochenName')} tabIndex={-1}>
       {phase === 'taste' ? (
         <div className="atelier-taste-intro-card" data-testid="atelier-taste-intro-card-taste">
           <p className="atelier-taste-intro-card__tag">{t('letsTaste')}</p>

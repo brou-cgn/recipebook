@@ -1,4 +1,4 @@
-/* Abgedunkelter Hintergrund der älteren Dialoge (.modal-overlay): Import-Dialoge (Web, Foto-Scan,
+/* Lage und Ebene der älteren Dialoge (.modal-overlay): Import-Dialoge (Web, Foto-Scan,
    Rezept, universell), Import-Fortschritt und Benutzerverwaltung. Jeder Nutzer importiert diese Datei
    selbst; vorher stand die Regel in drei Stylesheets verschiedener Chunks, und welche galt, hing davon
    ab, was schon geladen war (cssChunkIsolation.test.js).
@@ -10,7 +10,6 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: var(--color-dialog-dim);
   display: flex;
   justify-content: center;
   align-items: center;

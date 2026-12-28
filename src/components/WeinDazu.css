@@ -104,9 +104,6 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: transparent;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   animation: wein-dazu-scrim-ein 0.25s ease-out both;
   cursor: pointer;
 }

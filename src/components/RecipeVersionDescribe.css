@@ -1,10 +1,8 @@
 /* Freigestelltes Overlay: Rezept bleibt (unscharf) sichtbar, Eingabe sitzt am
-   unteren Rand. Blur wie im Einkaufslisten-Modal (ShoppingListModal.css). */
+   unteren Rand. */
 .version-describe-overlay {
   position: fixed;
   inset: 0;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   animation: version-describe-overlay-fade-in 0.25s ease-out both;
   z-index: var(--z-ki-eingabe);
   display: flex;

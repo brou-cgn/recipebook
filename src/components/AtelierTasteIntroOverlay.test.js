@@ -22,15 +22,15 @@ describe('AtelierTasteIntroOverlay', () => {
     expect(screen.queryByText("Let's Taste")).not.toBeInTheDocument();
   });
 
-  // Früher markierte die zweite Karte den Such-Knopf, den es im Atelier nicht gibt: Sie stand ohne Abdunklung da (Tech-Check P20)
-  test('dims the atelier behind both cards', () => {
+  // Früher markierte die zweite Karte den Such-Knopf, den es im Atelier nicht gibt: Sie stand ohne Hintergrund da (Tech-Check P20)
+  test('sets the atelier back behind both cards', () => {
     render(<AtelierTasteIntroOverlay onContinue={() => {}} />);
-    expect(screen.getByTestId('atelier-taste-intro-scrim')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveClass('dialog-grund');
 
     fireEvent.click(screen.getByText(/Atelier-Grid/));
 
     expect(screen.getByTestId('atelier-taste-intro-card-bite')).toBeInTheDocument();
-    expect(screen.getByTestId('atelier-taste-intro-scrim')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveClass('dialog-grund');
   });
 
   test('calls onContinue when the button is clicked', () => {

@@ -3,6 +3,7 @@ import { useTexte } from '../contexts/SpracheContext';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import useDialog from '../hooks/useDialog';
 import useFadeOutClose from '../hooks/useFadeOutClose';
+import './DialogGrund.css';
 import './UntenSheet.css';
 
 // Wischgeste am Griff wie in „Wein dazu“ (WeinDazu.js): ab dieser Strecke (px) oder mit Schwung schließt das Sheet
@@ -68,7 +69,7 @@ function UntenSheet({ titel, onClose, children, fuss = null, className = '' }) {
 
   return (
     <div className={rootKlassen.join(' ')}>
-      <button type="button" className="unten-sheet-scrim" aria-label={tAllgemein('schliessen')} tabIndex={-1} onClick={schliessen} />
+      <button type="button" className="dialog-grund unten-sheet-scrim" aria-label={tAllgemein('schliessen')} tabIndex={-1} onClick={schliessen} />
       <div
         className={sheetKlassen.join(' ')}
         role="dialog"

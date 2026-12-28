@@ -8,6 +8,9 @@
  *   Karte geht es einfacher mit `components/DialogHuelle.js`, dort steht beides nicht im eigenen Code.
  * - Wer eine Fläche über die ganze Seite legt (Klasse auf …-overlay, …-backdrop oder …-scrim), hat einen Dialog gebaut.
  *   Ausnahmen mit Grund stehen in KEIN_DIALOG.
+ * - Wie der Grund hinter einem Dialog aussieht, steht nur in `components/DialogGrund.css` (Klasse `dialog-grund`, DialogHuelle
+ *   setzt sie selbst). Bis Dezember 2026 war er mal weichgezeichnet, mal in drei Stufen abgedunkelt. Ausnahmen mit Grund
+ *   stehen in EIGENER_GRUND.
  * - useModalScrollLock ruft nur useDialog auf. Zwei Sperren in einem Fenster fallen sonst erst auf, wenn die Seite
  *   danach gesperrt bleibt.
  */
@@ -16,19 +19,31 @@ const path = require('path');
 const { parse } = require('@babel/parser');
 
 const SRC = __dirname;
-const FLAECHE = /(^|-)(overlay|backdrop|scrim)$/;
+const FLAECHE = /(^|[-_])(overlay|backdrop|scrim)$/;
 const KEIN_DIALOG = {
   // Unsichtbare Fläche hinter dem Kontextmenü einer Zutat: Ein Klick daneben schließt das Menü, es ist kein Dialog
   'components/RecipeForm.js': ['context-menu-backdrop'],
 };
+const EIGENER_GRUND = {
+  // Zeigt auf eine Stelle der Seite: Dort hat der Grund ein Loch, weichgezeichnet wäre sie nicht zu erkennen
+  'components/AtelierOnboardingOverlay.js': ['atelier-onboarding-overlay'],
+  // Füllt den ganzen Bildschirm, dahinter ist nichts zu sehen
+  'components/AtelierSwipeTrainerOverlay.js': ['atelier-swipe-trainer-overlay'],
+  // Nach langem Druck auf ein Rezept, gestaltet wie das Kontextmenü in iOS
+  'components/RezeptVorschau.js': ['rezept-vorschau-overlay'],
+  // Wartezeichen ohne Karte: Die Seite bleibt darunter zu erkennen
+  'components/SavingOverlay.js': ['saving-overlay'],
+};
 
-function quelldateien(ordner) {
+function quelldateien(ordner, endung) {
   return fs.readdirSync(ordner, { withFileTypes: true }).flatMap((eintrag) => {
     const voll = path.join(ordner, eintrag.name);
-    if (eintrag.isDirectory()) return quelldateien(voll);
-    return eintrag.name.endsWith('.js') && !eintrag.name.includes('.test.') ? [voll] : [];
+    if (eintrag.isDirectory()) return quelldateien(voll, endung);
+    return eintrag.name.endsWith(endung) && !eintrag.name.includes('.test.') ? [voll] : [];
   });
 }
+
+const kurz = (voll) => path.relative(SRC, voll).split(path.sep).join('/');
 
 function besuche(knoten, tue) {
   if (!knoten || typeof knoten !== 'object') return;
@@ -51,11 +66,14 @@ function texte(wert) {
 
 function pruefe(quelle) {
   const baum = parse(quelle, { sourceType: 'module', plugins: ['jsx'] });
-  const ergebnis = { rollen: [], flaechen: [], ruftHook: false, sperrt: false };
+  const ergebnis = { rollen: [], flaechen: [], ohneGrund: [], grundKlassen: [], ruftHook: false, sperrt: false };
   besuche(baum.program, (k) => {
     if (k.type === 'CallExpression' && k.callee.type === 'Identifier') {
       if (k.callee.name === 'useDialog') ergebnis.ruftHook = true;
       if (k.callee.name === 'useModalScrollLock') ergebnis.sperrt = true;
+    }
+    if (k.type === 'JSXAttribute' && k.name.name === 'grundKlasse') {
+      ergebnis.grundKlassen.push(...texte(k.value).flatMap((t) => t.split(/\s+/)).filter(Boolean));
     }
     if (k.type !== 'JSXOpeningElement' || k.name.type !== 'JSXIdentifier' || !/^[a-z]/.test(k.name.name)) return;
     k.attributes.filter((a) => a.type === 'JSXAttribute').forEach((a) => {
@@ -63,18 +81,26 @@ function pruefe(quelle) {
       if (name === 'aria-modal') ergebnis.rollen.push(a.loc.start.line);
       if (name === 'role' && texte(a.value).some((t) => /^(alert)?dialog$/.test(t))) ergebnis.rollen.push(a.loc.start.line);
       if (name === 'className') {
-        texte(a.value).flatMap((t) => t.split(/\s+/)).filter((klasse) => FLAECHE.test(klasse))
-          .forEach((klasse) => ergebnis.flaechen.push({ klasse, zeile: a.loc.start.line }));
+        const klassen = texte(a.value).flatMap((t) => t.split(/\s+/));
+        const flaechen = klassen.filter((klasse) => FLAECHE.test(klasse)).map((klasse) => ({ klasse, zeile: a.loc.start.line }));
+        ergebnis.flaechen.push(...flaechen);
+        if (!klassen.includes('dialog-grund')) ergebnis.ohneGrund.push(...flaechen);
       }
     });
   });
   return ergebnis;
 }
 
-const dateien = quelldateien(SRC).map((voll) => ({
-  datei: path.relative(SRC, voll).split(path.sep).join('/'),
-  ...pruefe(fs.readFileSync(voll, 'utf8')),
-}));
+/** Regeln eines Stylesheets, auch die in @media, die Aussehen und Weichzeichner einer dieser Klassen festlegen */
+function regelnFuerGrund(css, klassen) {
+  return [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, , angaben]) => /(^|[;\s])(background(-color)?|(-webkit-)?backdrop-filter)\s*:/.test(angaben))
+    .flatMap(([, selektor]) => selektor.split(',').map((teil) => teil.trim()))
+    .filter((teil) => [...teil.split(/[\s>+~]+/).at(-1).matchAll(/\.([\w-]+)/g)].some(([, klasse]) => klassen.has(klasse)));
+}
+
+const dateien = quelldateien(SRC, '.js').map((voll) => ({ datei: kurz(voll), ...pruefe(fs.readFileSync(voll, 'utf8')) }));
+const ausgenommen = (datei, klasse) => [KEIN_DIALOG, EIGENER_GRUND].some((liste) => (liste[datei] || []).includes(klasse));
 
 describe('Dialoge nutzen useDialog (Tech-Check A9)', () => {
   it('ein Element mit role="dialog" oder aria-modal steht nur, wo useDialog Fokus, Tab, Escape und Scroll-Sperre regelt', () => {
@@ -98,8 +124,24 @@ describe('Dialoge nutzen useDialog (Tech-Check A9)', () => {
     expect(verstoesse).toEqual([]);
   });
 
+  it('hinter jedem Dialog liegt der gemeinsame Grund (dialog-grund)', () => {
+    const verstoesse = dateien.flatMap(({ datei, ohneGrund }) => ohneGrund
+      .filter(({ klasse }) => !ausgenommen(datei, klasse))
+      .map(({ klasse, zeile }) => `${datei}:${zeile} .${klasse}`));
+    expect(verstoesse).toEqual([]);
+  });
+
+  it('wie der Grund aussieht, steht nur in DialogGrund.css', () => {
+    const klassen = new Set(dateien.flatMap(({ datei, flaechen, grundKlassen }) => [
+      ...flaechen.map(({ klasse }) => klasse).filter((klasse) => !ausgenommen(datei, klasse)), ...grundKlassen,
+    ]));
+    const verstoesse = quelldateien(SRC, '.css')
+      .flatMap((voll) => regelnFuerGrund(fs.readFileSync(voll, 'utf8'), klassen).map((selektor) => `${kurz(voll)} ${selektor}`));
+    expect(verstoesse).toEqual([]);
+  });
+
   it('führt nur Ausnahmen, die es noch gibt', () => {
-    const veraltet = Object.entries(KEIN_DIALOG).flatMap(([datei, klassen]) => {
+    const veraltet = [...Object.entries(KEIN_DIALOG), ...Object.entries(EIGENER_GRUND)].flatMap(([datei, klassen]) => {
       const vorhanden = (dateien.find((d) => d.datei === datei)?.flaechen || []).map(({ klasse }) => klasse);
       return klassen.filter((klasse) => !vorhanden.includes(klasse)).map((klasse) => `${datei} .${klasse}`);
     });
@@ -111,8 +153,22 @@ describe('Dialoge nutzen useDialog (Tech-Check A9)', () => {
       function Alt({ zu }) {
         return <div className={\`mein-overlay\${zu ? ' mein-overlay--zu' : ''}\`}><div role="dialog" aria-modal="true" /></div>;
       }`;
-    expect(pruefe(quelle)).toEqual({
-      rollen: [3, 3], flaechen: [{ klasse: 'mein-overlay', zeile: 3 }], ruftHook: false, sperrt: false,
-    });
+    const flaechen = [{ klasse: 'mein-overlay', zeile: 3 }];
+    expect(pruefe(quelle)).toEqual({ rollen: [3, 3], flaechen, ohneGrund: flaechen, grundKlassen: [], ruftHook: false, sperrt: false });
+  });
+
+  it('erkennt einen eigenen Grund, im Code und im Stylesheet', () => {
+    const { ohneGrund, grundKlassen } = pruefe(`
+      const a = <button className="dialog-grund mein-sheet-scrim" />;
+      const b = <DialogHuelle grundKlasse={\`mein-overlay\${zu ? ' mein-overlay--zu' : ''}\`} />;`);
+    expect(ohneGrund).toEqual([]);
+    expect(grundKlassen.sort()).toEqual(['mein-overlay', 'mein-overlay--zu']);
+
+    const css = `
+      /* .mein-overlay { background: red; } */
+      .mein-overlay { position: fixed; }
+      .mein-overlay .karte { background: white; }
+      @media (max-width: 480px) { .liste, .form .mein-overlay { backdrop-filter: blur(2px); } }`;
+    expect(regelnFuerGrund(css, new Set(grundKlassen))).toEqual(['.form .mein-overlay']);
   });
 });

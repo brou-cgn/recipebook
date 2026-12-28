@@ -9,6 +9,7 @@ import { useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import kochmodusTexte from '../i18n/texte/kochmodus';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import { useMenueText } from '../hooks/useMenueEventText';
+import './DialogGrund.css';
 import './CookingAddRecipeSheet.css';
 
 /**
@@ -144,7 +145,7 @@ function CookingAddRecipeSheet({
     <div className={`add-recipe-sheet-root${closing ? ' add-recipe-sheet-root--closing' : ''}`}>
       <button
         type="button"
-        className="add-recipe-sheet-scrim"
+        className="dialog-grund add-recipe-sheet-scrim"
         aria-label={tAllgemein('schliessen')}
         tabIndex={-1}
         onClick={onClose}
