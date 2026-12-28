@@ -24,7 +24,11 @@ import {
   where,
   orderBy,
   serverTimestamp,
+  limit,
 } from 'firebase/firestore';
+
+// Rund 25 Vorschläge (Dezember 2026); über der Grenze fehlten die ältesten.
+const MAX_VORSCHLAEGE = 500;
 
 /**
  * Fetch all non-released cuisine proposals, ordered by creation date (newest first).
@@ -35,7 +39,8 @@ export const getCuisineProposals = async () => {
     const q = query(
       collection(db, 'cuisineProposals'),
       where('released', '==', false),
-      orderBy('createdAt', 'desc')
+      orderBy('createdAt', 'desc'),
+      limit(MAX_VORSCHLAEGE)
     );
     const snapshot = await getDocs(q);
     return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));

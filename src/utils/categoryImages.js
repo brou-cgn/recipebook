@@ -5,11 +5,13 @@
  */
 
 import { db } from '../firebase';
-import { doc, getDoc, updateDoc, collection, getDocs, setDoc, deleteDoc, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, getDocs, setDoc, deleteDoc, writeBatch, limit, query } from 'firebase/firestore';
 // Die Anzeige hält die Kategoriebilder zwischengespeichert (rezeptBilder.js); nach einer Änderung lädt sie neu
 import { vergissKategorieBilder } from './rezeptBilder';
 
 const CATEGORY_IMAGES_COLLECTION = 'categoryImages';
+// Ein Bild je Speisekategorie, 15 im Dezember 2026.
+const MAX_KATEGORIEBILDER = 200;
 let idCounter = 0;
 
 /**
@@ -27,7 +29,7 @@ function generateId() {
 export async function getCategoryImages() {
   try {
     const images = [];
-    (await getDocs(collection(db, CATEGORY_IMAGES_COLLECTION))).forEach((doc) => {
+    (await getDocs(query(collection(db, CATEGORY_IMAGES_COLLECTION), limit(MAX_KATEGORIEBILDER)))).forEach((doc) => {
       const data = doc.data();
       images.push({
         id: doc.id,

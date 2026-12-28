@@ -15,7 +15,8 @@ import {
   onSnapshot,
   serverTimestamp,
   query,
-  orderBy
+  orderBy,
+  limit,
 } from 'firebase/firestore';
 import { removeUndefinedFields } from './firestoreUtils';
 
@@ -34,13 +35,16 @@ export const TUTORIAL_CATEGORIES = [
   { id: 'anrichten', label: 'Plattieren & Anrichten' }
 ];
 
+// Kochschule-Einträge, von Hand gepflegt; über der Grenze fehlten die ältesten.
+const MAX_TUTORIALS = 500;
+
 /**
  * Set up a real-time listener for tutorials, newest first.
  * @param {Function} callback - Receives the current tutorials array on every change.
  * @returns {Function} Unsubscribe function.
  */
 export const subscribeToTutorials = (callback) => {
-  const tutorialsRef = query(collection(db, 'tutorials'), orderBy('createdAt', 'desc'));
+  const tutorialsRef = query(collection(db, 'tutorials'), orderBy('createdAt', 'desc'), limit(MAX_TUTORIALS));
 
   return onSnapshot(tutorialsRef, (snapshot) => {
     const tutorials = [];

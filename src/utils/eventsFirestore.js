@@ -18,6 +18,7 @@ import {
   query,
   orderBy,
   serverTimestamp,
+  limit,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { mergeDrinkUnitAdditions } from './drinkCategories';
@@ -102,7 +103,7 @@ let nextListenerId = 0;
 // below. Callers without the callback behave exactly as before.
 const isPermissionDenied = (error) => error?.code === 'permission-denied';
 
-const subscribeWithRetry = (label, ref, onData, { onPermissionDenied = null } = {}) => {
+const subscribeWithRetry = (label, quelle, onData, { onPermissionDenied = null } = {}) => {
   const listenerId = `${label}#${(nextListenerId += 1)}`;
   let attempt = 0;
   let retryTimer = null;
@@ -151,7 +152,7 @@ const subscribeWithRetry = (label, ref, onData, { onPermissionDenied = null } = 
       currentUnsubscribe();
       currentUnsubscribe = null;
     }
-    currentUnsubscribe = onSnapshot(ref, { includeMetadataChanges: true }, handleSnapshot, handleError);
+    currentUnsubscribe = onSnapshot(quelle, { includeMetadataChanges: true }, handleSnapshot, handleError);
   };
 
   const scheduleRetry = () => {
@@ -251,6 +252,14 @@ export const deriveSeason = (dateStr) => {
   return 'winter';
 };
 
+// Obergrenzen über alle Mitglieder. Im Dezember 2026 sind es 5 Events, 25 Getränke und 55 Gäste; über der Grenze fehlten bei
+// Events die ältesten.
+const MAX_EVENTS = 1000;
+const MAX_GETRAENKE = 2000;
+const MAX_GAESTE = 2000;
+
+const alleGetraenke = () => query(collectionGroup(db, 'customDrinks'), limit(MAX_GETRAENKE));
+
 /**
  * Set up a real-time listener for a user's events, newest/next first.
  * @param {string} uid - Current user ID
@@ -259,7 +268,7 @@ export const deriveSeason = (dateStr) => {
  */
 export const subscribeToEvents = (uid, callback) => {
   const eventsRef = collection(db, 'users', uid, 'events');
-  const eventsQuery = query(eventsRef, orderBy('date', 'desc'));
+  const eventsQuery = query(eventsRef, orderBy('date', 'desc'), limit(MAX_EVENTS));
 
   return subscribeWithRetry('events', eventsQuery, (snapshot) => {
     const events = [];
@@ -297,7 +306,7 @@ export const subscribeToEvent = (uid, eventId, callback, { onPermissionDenied = 
  */
 export const subscribeToAllEvents = (callback) => {
   const eventsRef = collectionGroup(db, 'events');
-  const eventsQuery = query(eventsRef, orderBy('date', 'desc'));
+  const eventsQuery = query(eventsRef, orderBy('date', 'desc'), limit(MAX_EVENTS));
 
   return subscribeWithRetry('all events', eventsQuery, (snapshot) => {
     const events = [];
@@ -497,7 +506,7 @@ export const submitConsumption = async (eventId, gebinde, verbrauchGesperrtKateg
  */
 export const subscribeToCustomDrinks = (uid, callback, { onPermissionDenied = null } = {}) => {
   const ref = collection(db, 'users', uid, 'customDrinks');
-  const q = query(ref, orderBy('name', 'asc'));
+  const q = query(ref, orderBy('name', 'asc'), limit(MAX_GETRAENKE));
   return subscribeWithRetry('customDrinks', q, (snapshot) => {
     const drinks = [];
     snapshot.forEach((docSnap) => {
@@ -520,8 +529,7 @@ export const subscribeToCustomDrinks = (uid, callback, { onPermissionDenied = nu
  * @returns {Function} Unsubscribe function
  */
 export const subscribeToAllCustomDrinks = (callback) => {
-  const ref = collectionGroup(db, 'customDrinks');
-  return subscribeWithRetry('all customDrinks', ref, (snapshot) => {
+  return subscribeWithRetry('all customDrinks', alleGetraenke(), (snapshot) => {
     const drinks = [];
     snapshot.forEach((docSnap) => {
       drinks.push({ id: docSnap.id, ...docSnap.data(), ownerId: docSnap.ref.parent.parent.id });
@@ -538,8 +546,7 @@ export const subscribeToAllCustomDrinks = (callback) => {
  */
 export const getAllCustomDrinks = async () => {
   try {
-    const ref = collectionGroup(db, 'customDrinks');
-    const snapshot = await getDocs(ref);
+    const snapshot = await getDocs(alleGetraenke());
     const drinks = [];
     snapshot.forEach((docSnap) => {
       drinks.push({ id: docSnap.id, ...docSnap.data(), ownerId: docSnap.ref.parent.parent.id });
@@ -603,7 +610,7 @@ export const deleteCustomDrink = async (uid, drinkId) => {
  */
 export const subscribeToGuestProfiles = (uid, callback) => {
   const ref = collection(db, 'guests', uid, 'profiles');
-  const q = query(ref, orderBy('nachname', 'asc'));
+  const q = query(ref, orderBy('nachname', 'asc'), limit(MAX_GAESTE));
   return subscribeWithRetry('guestProfiles', q, (snapshot) => {
     const profiles = [];
     snapshot.forEach((docSnap) => {
@@ -624,7 +631,7 @@ export const subscribeToGuestProfiles = (uid, callback) => {
  */
 export const subscribeToAllGuestProfiles = (callback) => {
   const ref = collectionGroup(db, 'profiles');
-  const q = query(ref, orderBy('nachname', 'asc'));
+  const q = query(ref, orderBy('nachname', 'asc'), limit(MAX_GAESTE));
   return subscribeWithRetry('all guestProfiles', q, (snapshot) => {
     const profiles = [];
     snapshot.forEach((docSnap) => {

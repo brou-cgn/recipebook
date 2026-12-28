@@ -21,6 +21,8 @@ jest.mock('../firebase', () => ({
 
 jest.mock('firebase/firestore', () => ({
   collection: (...args) => mockCollection(...args),
+  query: (ref) => ref,
+  limit: (anzahl) => ({ limit: anzahl }),
   getDocs: (...args) => mockGetDocs(...args),
   doc: (...args) => mockDoc(...args),
   getDoc: (...args) => mockGetDoc(...args),

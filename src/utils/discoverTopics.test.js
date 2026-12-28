@@ -7,7 +7,7 @@ import {
 jest.mock('../firebase', () => ({ db: {} }));
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(), doc: jest.fn(), addDoc: jest.fn(), setDoc: jest.fn(),
-  deleteDoc: jest.fn(), onSnapshot: jest.fn(), serverTimestamp: jest.fn(),
+  deleteDoc: jest.fn(), onSnapshot: jest.fn(), query: jest.fn(), limit: jest.fn(), serverTimestamp: jest.fn(),
 }));
 
 describe('discoverTopics', () => {

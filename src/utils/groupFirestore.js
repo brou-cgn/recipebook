@@ -29,7 +29,8 @@ import {
   arrayUnion,
   arrayRemove,
   deleteField,
-  FieldPath
+  FieldPath,
+  limit,
 } from 'firebase/firestore';
 import { removeUndefinedFields } from './firestoreUtils';
 
@@ -51,7 +52,7 @@ export const LIST_KIND_OPTIONS = [
  */
 export const ensurePublicGroup = async () => {
   const groupsRef = collection(db, 'groups');
-  const q = query(groupsRef, where('type', '==', 'public'));
+  const q = query(groupsRef, where('type', '==', 'public'), limit(1));
   const snapshot = await getDocs(q);
 
   if (!snapshot.empty) {
@@ -69,6 +70,9 @@ export const ensurePublicGroup = async () => {
   return docRef.id;
 };
 
+// Rund 25 Listen über alle Mitglieder (Dezember 2026); die Grenze schützt vor einem Ausreißer.
+const MAX_LISTEN = 500;
+
 /**
  * Die drei Abfragen, die zusammen alle für den Nutzer sichtbaren Listen ergeben:
  * die öffentliche, eigene (ownerId) und solche, in denen er Mitglied ist.
@@ -77,10 +81,10 @@ export const ensurePublicGroup = async () => {
  */
 const visibleGroupQueries = (userId) => {
   const groupsRef = collection(db, 'groups');
-  const queries = [query(groupsRef, where('type', '==', 'public'))];
+  const queries = [query(groupsRef, where('type', '==', 'public'), limit(MAX_LISTEN))];
   if (userId) {
-    queries.push(query(groupsRef, where('ownerId', '==', userId)));
-    queries.push(query(groupsRef, where('memberIds', 'array-contains', userId)));
+    queries.push(query(groupsRef, where('ownerId', '==', userId), limit(MAX_LISTEN)));
+    queries.push(query(groupsRef, where('memberIds', 'array-contains', userId), limit(MAX_LISTEN)));
   }
   return queries;
 };

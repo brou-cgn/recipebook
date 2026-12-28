@@ -14,7 +14,9 @@ import {
   collection,
   getDocs,
   onSnapshot,
-  serverTimestamp
+  serverTimestamp,
+  limit,
+  query,
 } from 'firebase/firestore';
 
 /**
@@ -143,6 +145,11 @@ export const getUserRatingData = async (recipeId, currentUser) => {
   }
 };
 
+// Eine Bewertung je Mitglied oder Gast; Durchschnitt und Anzahl am Rezept rechnet functions/recipeRatingAggregation.js über alle.
+const MAX_BEWERTUNGEN = 500;
+
+const bewertungenVon = (recipeId) => query(collection(db, 'recipes', recipeId, 'ratings'), limit(MAX_BEWERTUNGEN));
+
 /**
  * Get all ratings for a recipe (for display purposes).
  * @param {string} recipeId - Recipe ID
@@ -151,8 +158,7 @@ export const getUserRatingData = async (recipeId, currentUser) => {
 export const getAllRatings = async (recipeId) => {
   if (!recipeId) return [];
   try {
-    const ratingsRef = collection(db, 'recipes', recipeId, 'ratings');
-    const snapshot = await getDocs(ratingsRef);
+    const snapshot = await getDocs(bewertungenVon(recipeId));
     const ratings = [];
     snapshot.forEach((d) => {
       const data = d.data();
@@ -203,9 +209,8 @@ export const subscribeToRatingSummary = (recipeId, callback) => {
     return () => {};
   }
 
-  const ratingsRef = collection(db, 'recipes', recipeId, 'ratings');
   return onSnapshot(
-    ratingsRef,
+    bewertungenVon(recipeId),
     (snapshot) => {
       if (snapshot.empty) {
         callback({ avg: 0, count: 0 });

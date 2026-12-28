@@ -27,6 +27,7 @@ jest.mock('firebase/firestore', () => ({
   collection: (...args) => mockCollection(...args),
   query: (...args) => mockQuery(...args),
   where: (...args) => mockWhere(...args),
+  limit: (anzahl) => ({ limit: anzahl }),
   doc: (...args) => mockDoc(...args),
   setDoc: (...args) => mockSetDoc(...args),
   updateDoc: (...args) => mockUpdateDoc(...args),
@@ -64,29 +65,10 @@ afterEach(() => {
 });
 
 describe('recipeSwipeFlags write operations', () => {
-  it('stores required swipe flag fields and resets expired calculated flags first', async () => {
-    const now = Date.now();
-    const expiresAt = { toMillis: () => now + 1000 };
-
-    mockGetDocs.mockResolvedValueOnce({
-      forEach: (cb) => {
-        cb({
-          ref: { id: 'expired-ref' },
-          data: () => ({ listID: 'l', calculatedExpiresAt: { toMillis: () => now - 1000 } }),
-        });
-        cb({
-          ref: { id: 'future-ref' },
-          data: () => ({ listID: 'l', calculatedExpiresAt: { toMillis: () => now + 1000 } }),
-        });
-        cb({
-          ref: { id: 'null-ref' },
-          data: () => ({ listID: 'l', calculatedExpiresAt: null }),
-        });
-      },
-    });
+  it('stores required swipe flag fields and reads only this recipe, never the whole list (Tech-Check K3)', async () => {
+    const expiresAt = { toMillis: () => Date.now() + 1000 };
     mockDoc.mockReturnValueOnce('flag-doc-ref');
     mockSetDoc.mockResolvedValueOnce();
-    mockUpdateDoc.mockResolvedValue();
     mockTimestampNow.mockReturnValue('created-ts');
     mockGetStatusValiditySettings.mockResolvedValue({
       statusValidityDaysKandidat: null,
@@ -101,10 +83,9 @@ describe('recipeSwipeFlags write operations', () => {
     });
 
     expect(result).toBe(true);
-    expect(mockWhere).toHaveBeenCalledWith('listID', '==', 'l');
-    expect(mockUpdateDoc).toHaveBeenCalledWith({ id: 'expired-ref' }, { expiresAt: null, flag: null });
-    expect(mockUpdateDoc).not.toHaveBeenCalledWith({ id: 'future-ref' }, { expiresAt: null, flag: null });
-    expect(mockUpdateDoc).not.toHaveBeenCalledWith({ id: 'null-ref' }, { expiresAt: null, flag: null });
+    expect(mockGetDocs).toHaveBeenCalledTimes(1);
+    expect(mockWhere.mock.calls).toEqual([['listID', '==', 'l'], ['recipeID', '==', 'r']]);
+    expect(mockUpdateDoc).not.toHaveBeenCalled();
     expect(mockDoc).toHaveBeenCalledWith({}, 'recipeSwipeFlags', 'u_l_r');
     expect(mockTimestampFromDate).toHaveBeenCalledTimes(1);
     expect(mockSetDoc).toHaveBeenCalledWith(
@@ -244,14 +225,12 @@ describe('recipeSwipeFlags write operations', () => {
   });
 
   it('falls back to current user memberIds when metadata.memberIds is missing', async () => {
-    mockGetDocs
-      .mockResolvedValueOnce({ forEach: () => {} })
-      .mockResolvedValueOnce({
-        forEach: (cb) => {
-          cb({ ref: 'ref-u1', data: () => ({ userID: 'u1', listID: 'l', recipeID: 'r', flag: 'geparkt' }) });
-          cb({ ref: 'ref-u2', data: () => ({ userID: 'u2', listID: 'l', recipeID: 'r', flag: 'archiv' }) });
-        },
-      });
+    mockGetDocs.mockResolvedValueOnce({
+      forEach: (cb) => {
+        cb({ ref: 'ref-u1', data: () => ({ userID: 'u1', listID: 'l', recipeID: 'r', flag: 'geparkt' }) });
+        cb({ ref: 'ref-u2', data: () => ({ userID: 'u2', listID: 'l', recipeID: 'r', flag: 'archiv' }) });
+      },
+    });
     mockDoc.mockReturnValueOnce('flag-doc-ref');
     mockSetDoc.mockResolvedValueOnce();
     mockUpdateDoc.mockResolvedValue();
@@ -268,14 +247,12 @@ describe('recipeSwipeFlags write operations', () => {
     const geparktExpiresAt = { id: 'geparkt-expires-at' };
 
     try {
-      mockGetDocs
-        .mockResolvedValueOnce({ forEach: () => {} })
-        .mockResolvedValueOnce({
-          forEach: (cb) => {
-            cb({ ref: 'ref-u1', data: () => ({ userID: 'u1', listID: 'l1', recipeID: 'r1' }) });
-            cb({ ref: 'ref-u2', data: () => ({ userID: 'u2', listID: 'l1', recipeID: 'r1' }) });
-          },
-        });
+      mockGetDocs.mockResolvedValueOnce({
+        forEach: (cb) => {
+          cb({ ref: 'ref-u1', data: () => ({ userID: 'u1', listID: 'l1', recipeID: 'r1' }) });
+          cb({ ref: 'ref-u2', data: () => ({ userID: 'u2', listID: 'l1', recipeID: 'r1' }) });
+        },
+      });
       mockGetStatusValiditySettings.mockResolvedValueOnce({
         statusValidityDaysKandidat: 3,
         statusValidityDaysGeparkt: 4,
@@ -310,13 +287,11 @@ describe('recipeSwipeFlags write operations', () => {
   });
 
   it('bulk-updates archiv with null expiry when archiv validity is empty', async () => {
-    mockGetDocs
-      .mockResolvedValueOnce({ forEach: () => {} })
-      .mockResolvedValueOnce({
-        forEach: (cb) => {
-          cb({ ref: 'ref-u1', data: () => ({ userID: 'u1', listID: 'l1', recipeID: 'r1' }) });
-        },
-      });
+    mockGetDocs.mockResolvedValueOnce({
+      forEach: (cb) => {
+        cb({ ref: 'ref-u1', data: () => ({ userID: 'u1', listID: 'l1', recipeID: 'r1' }) });
+      },
+    });
     mockGetStatusValiditySettings.mockResolvedValueOnce({
       statusValidityDaysKandidat: 3,
       statusValidityDaysGeparkt: 4,
@@ -530,6 +505,15 @@ describe('getAllMembersSwipeFlags', () => {
 });
 
 describe('getAllMembersSwipeFlagDocsForList', () => {
+  it('reads the whole list, or only one recipe when asked for it', async () => {
+    await getAllMembersSwipeFlagDocsForList('list-1', ['u1']);
+    expect(mockWhere.mock.calls).toEqual([['listID', '==', 'list-1']]);
+
+    mockWhere.mockClear();
+    await getAllMembersSwipeFlagDocsForList('list-1', ['u1'], 'r1');
+    expect(mockWhere.mock.calls).toEqual([['listID', '==', 'list-1'], ['recipeID', '==', 'r1']]);
+  });
+
   it('returns full docs including expired flags', async () => {
     const now = Date.now();
     const expired = now - 1000;

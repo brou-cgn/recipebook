@@ -14,9 +14,15 @@ import {
   onSnapshot,
   serverTimestamp,
   query,
-  orderBy
+  orderBy,
+  limit,
 } from 'firebase/firestore';
 import { removeUndefinedFields } from './firestoreUtils';
+
+// Eine Zeile je Zutat mit Saison, rund 180 im Dezember 2026.
+const MAX_SAISONZEILEN = 2000;
+
+const saisonAbfrage = () => query(collection(db, 'seasonMatrix'), orderBy('name', 'asc'), limit(MAX_SAISONZEILEN));
 
 /**
  * Subscribe to all season matrix entries in realtime
@@ -24,9 +30,7 @@ import { removeUndefinedFields } from './firestoreUtils';
  * @returns {Function} Unsubscribe function
  */
 export const subscribeToSeasonMatrix = (callback) => {
-  const seasonMatrixRef = query(collection(db, 'seasonMatrix'), orderBy('name', 'asc'));
-
-  return onSnapshot(seasonMatrixRef, (snapshot) => {
+  return onSnapshot(saisonAbfrage(), (snapshot) => {
     const entries = [];
     snapshot.forEach((entryDoc) => {
       entries.push({
@@ -51,8 +55,7 @@ export const subscribeToSeasonMatrix = (callback) => {
  */
 export const getSeasonMatrixOnce = async () => {
   try {
-    const seasonMatrixRef = query(collection(db, 'seasonMatrix'), orderBy('name', 'asc'));
-    const snapshot = await getDocs(seasonMatrixRef);
+    const snapshot = await getDocs(saisonAbfrage());
     return snapshot.docs.map((entryDoc) => ({
       id: entryDoc.id,
       ...entryDoc.data()

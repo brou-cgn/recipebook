@@ -25,6 +25,7 @@ const mockGetDoc = jest.fn();
 const mockDeleteDoc = jest.fn();
 const mockIncrement = jest.fn((val) => ({ __increment: val }));
 const mockQuery = jest.fn((...args) => args);
+const mockGetCountFromServer = jest.fn();
 const mockWhere = jest.fn((...args) => args);
 const mockDeleteField = jest.fn(() => ({ __deleteField: true }));
 const mockHttpsCallable = jest.fn();
@@ -44,6 +45,8 @@ jest.mock('firebase/firestore', () => ({
   increment: (...args) => mockIncrement(...args),
   query: (...args) => mockQuery(...args),
   where: (...args) => mockWhere(...args),
+  limit: (anzahl) => ({ limit: anzahl }),
+  getCountFromServer: (...args) => mockGetCountFromServer(...args),
   deleteField: () => mockDeleteField(),
   FieldPath: function MockFieldPath(...teile) { this.teile = teile; },
   runTransaction: (...args) => mockRunTransaction(...args),
@@ -60,7 +63,7 @@ jest.mock('./firestoreUtils', () => ({
   removeUndefinedFields: jest.fn((obj) => obj)
 }));
 
-import { subscribeToRecipes, filterVisibleRecipes } from './recipeFirestore';
+import { subscribeToRecipes, filterVisibleRecipes, initializeRecipeCounts } from './recipeFirestore';
 
 // Meldung von Firestore: alle Dokumente und was sich seit der letzten geändert hat (Vorgabe: alle neu)
 const createMockSnapshot = (recipes, changes = recipes.map((recipe) => ['added', recipe])) => {
@@ -70,6 +73,28 @@ const createMockSnapshot = (recipes, changes = recipes.map((recipe) => ['added',
     docChanges: () => changes.map(([type, recipe]) => ({ type, doc: alsDoc(recipe) })),
   };
 };
+
+describe('initializeRecipeCounts', () => {
+  const nutzer = (id, recipe_count) => ({ id, data: () => ({ recipe_count }) });
+
+  it('lässt den Server zählen und schreibt nur, wo die Zahl nicht stimmt (Tech-Check K3)', async () => {
+    const { doc } = jest.requireMock('firebase/firestore');
+    doc.mockImplementation((_db, _collection, id) => id);
+    mockQuery.mockImplementation((...args) => args);
+    mockWhere.mockImplementation((...args) => args);
+    mockGetDocs.mockResolvedValue({ docs: [nutzer('anna', 3), nutzer('ben', 1), nutzer('cleo', undefined)] });
+    const rezepte = { anna: 3, ben: 2, cleo: 0 };
+    mockGetCountFromServer.mockImplementation(async ([, [, , uid]]) => ({ data: () => ({ count: rezepte[uid] }) }));
+
+    await expect(initializeRecipeCounts()).resolves.toBe(2);
+
+    expect(mockGetDocs).toHaveBeenCalledTimes(1); // nur die Nutzer, nicht die Rezepte
+    expect(mockUpdateDoc.mock.calls).toEqual([
+      ['ben', { recipe_count: 2 }],
+      ['cleo', { recipe_count: 0 }],
+    ]);
+  });
+});
 
 describe('Recipe Firestore - Draft Recipe Filtering', () => {
   beforeEach(() => {

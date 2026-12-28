@@ -13,9 +13,13 @@ import {
   onSnapshot,
   serverTimestamp,
   query,
-  orderBy
+  orderBy,
+  limit,
 } from 'firebase/firestore';
 import { removeUndefinedFields } from './firestoreUtils';
+
+// Rund 35 Einträge (Dezember 2026), von Hand gepflegt; die Grenze schützt vor einem Ausreißer.
+const MAX_FAQS = 500;
 
 /**
  * Set up real-time listener for FAQs ordered by their order field
@@ -23,7 +27,7 @@ import { removeUndefinedFields } from './firestoreUtils';
  * @returns {Function} Unsubscribe function
  */
 export const subscribeToFaqs = (callback) => {
-  const faqsRef = query(collection(db, 'faqs'), orderBy('order', 'asc'));
+  const faqsRef = query(collection(db, 'faqs'), orderBy('order', 'asc'), limit(MAX_FAQS));
 
   return onSnapshot(faqsRef, (snapshot) => {
     const faqs = [];

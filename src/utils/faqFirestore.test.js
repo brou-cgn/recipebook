@@ -30,6 +30,7 @@ jest.mock('firebase/firestore', () => ({
   onSnapshot: (...args) => mockOnSnapshot(...args),
   query: (...args) => mockQuery(...args),
   orderBy: (...args) => mockOrderBy(...args),
+  limit: (anzahl) => ({ limit: anzahl }),
   serverTimestamp: jest.fn(() => 'mock-timestamp')
 }));
 

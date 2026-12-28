@@ -20,6 +20,8 @@ const mockHttpsCallable = jest.fn();
 
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(() => 'collection-ref'),
+  query: (ref) => ref,
+  limit: () => null,
   getDocs: (...args) => mockGetDocs(...args),
   doc: (...args) => mockDoc(...args),
   setDoc: (...args) => mockSetDoc(...args),
