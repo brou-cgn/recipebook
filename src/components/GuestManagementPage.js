@@ -3,6 +3,7 @@ import TrashIcon from './icons/TrashIcon';
 import './EventsPage.css';
 import OverviewAddFab from './OverviewAddFab';
 import DeleteRowButton from './DeleteRowButton';
+import useButtonIcons from '../hooks/useButtonIcons';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import {
   saveGuestProfile,
@@ -17,7 +18,7 @@ import {
   normalizePreferenceFactor,
 } from '../utils/guestPreferences';
 import { DRINK_CATEGORIES, getraenkKategorieAnzeige } from '../utils/drinkCategories';
-import { DEFAULT_BUTTON_ICONS, getButtonIcons, getDarkModePreference, getEffectiveIcon } from '../utils/customLists';
+import { getEffectiveIcon } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
@@ -154,8 +155,7 @@ function GuestManagementPage({
   const [fabPressed, setFabPressed] = useState(false);
   const [cancelPressed, setCancelPressed] = useState(false);
   const formRef = React.useRef(null);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
   const { banners: deleteBanners, pendingKeys: pendingDeleteKeys, scheduleDelete, undoDelete } = useUndoableDelete();
 
   const canManageGuests = canEditRecipes(currentUser);
@@ -175,20 +175,6 @@ function GuestManagementPage({
     if (!ownerId) return null;
     return allUsers.find((u) => u.id === ownerId)?.vorname || null;
   };
-
-  useEffect(() => {
-    const loadIcons = async () => {
-      const icons = await getButtonIcons();
-      setButtonIcons(icons);
-    };
-    loadIcons();
-  }, []);
-
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
 
   const availableDrinks = useMemo(() => {
     // Predefined drinks can be overridden per-owner but share the same fixed

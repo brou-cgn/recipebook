@@ -5,59 +5,23 @@
  * (functions/shared/iconPaket.js, Tech-Check P64). Standards und Auflösung (hell/dunkel) stehen in
  * buttonIconDefaults.js, die Gruppen der Verwaltung unter „Bilder & Icons“ in buttonIconGroupsFirestore.js.
  *
- * Nach dem ersten Lesen liegt das Paket im Speicher und im localStorage. Dort gilt es, solange
- * settings/app denselben Stand nennt (iconsStand); die App liest es also nur nach einer Änderung neu.
+ * Das Gerät merkt sich das Paket (iconSpeicher.js). Es gilt, solange settings/app denselben Stand nennt
+ * (iconsStand); die App liest es also nur nach einer Änderung neu. Komponenten holen sich die Icons mit
+ * hooks/useButtonIcons.js.
  */
 import { collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { cuisineTypeIconKey, DEFAULT_BUTTON_ICONS } from './buttonIconDefaults';
+import { gemerkteIcons, merkeIcons, setzeIcons, vergissIcons } from './iconSpeicher';
 import { getSetting } from './settingsFirestore';
 
 const SAMMLUNG = 'buttonIcons';
-const CACHE_KEY = 'buttonIconsCache';
 // Weit über dem Bestand: rund 190 feste Schlüssel, dazu zwei je Küchentyp
 const MAX_ICONS = 1000;
 
-// Gepflegte Icons und der Stand des Pakets; ohne Paket (Server hat noch keins gebaut) ist stand null
-let gemerkt = null;
-// Dieselben Icons, ergänzt um die Standards
-let iconsCache = null;
+// Ob die gemerkten Icons in dieser Sitzung schon mit settings/app abgeglichen sind
+let abgeglichen = false;
 let ladevorgang = null;
-
-function leseLocalStorage() {
-  try {
-    const gespeichert = JSON.parse(localStorage.getItem(CACHE_KEY));
-    // Frühere Fassungen speicherten die Icons ohne Hülle; das Paket ersetzt sie
-    return gespeichert?.icons && gespeichert.stand ? gespeichert : null;
-  } catch {
-    return null;
-  }
-}
-
-function leereLocalStorage() {
-  try {
-    localStorage.removeItem(CACHE_KEY);
-  } catch {
-    // Ohne localStorage gibt es dort nichts zu verwerfen
-  }
-}
-
-function setzeCache(icons, stand) {
-  gemerkt = { icons, stand };
-  iconsCache = { ...DEFAULT_BUTTON_ICONS, ...icons };
-}
-
-function merkeIcons(icons, stand) {
-  setzeCache(icons, stand);
-  // Ohne Stand ließe sich beim nächsten Start nicht sagen, ob die Icons noch gelten
-  if (!stand) return;
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(gemerkt));
-  } catch {
-    // Voller Speicher: Der alte Stand darf nicht liegen bleiben
-    leereLocalStorage();
-  }
-}
 
 async function ladeOriginale() {
   const snapshot = await getDocs(query(collection(db, SAMMLUNG), limit(MAX_ICONS)));
@@ -68,21 +32,23 @@ async function ladeOriginale() {
   return icons;
 }
 
+async function gleicheAb() {
+  const bekannt = gemerkteIcons();
+  if (bekannt?.stand && bekannt.stand >= ((await getSetting('iconsStand')) ?? 0)) return;
+  const paket = await getDoc(doc(db, 'settings', 'icons'));
+  // Ohne Paket (der Server hat noch keins gebaut) tun es die Originale
+  if (paket.exists()) merkeIcons(paket.data().icons, paket.data().stand);
+  else merkeIcons(await ladeOriginale(), null);
+}
+
 async function ladeIcons() {
-  const gespeichert = leseLocalStorage();
   try {
-    if (gespeichert && gespeichert.stand >= ((await getSetting('iconsStand')) ?? 0)) {
-      setzeCache(gespeichert.icons, gespeichert.stand);
-      return iconsCache;
-    }
-    const paket = await getDoc(doc(db, 'settings', 'icons'));
-    if (paket.exists()) merkeIcons(paket.data().icons, paket.data().stand);
-    else merkeIcons(await ladeOriginale(), null);
-    return iconsCache;
+    await gleicheAb();
+    abgeglichen = true;
   } catch (error) {
     console.error('Error loading button icons:', error);
-    return { ...DEFAULT_BUTTON_ICONS, ...gespeichert?.icons };
   }
+  return gemerkteIcons()?.icons ?? { ...DEFAULT_BUTTON_ICONS };
 }
 
 /**
@@ -91,7 +57,7 @@ async function ladeIcons() {
  * @returns {Promise<Object<string, string>>}
  */
 export async function getButtonIcons() {
-  if (iconsCache) return iconsCache;
+  if (abgeglichen) return gemerkteIcons().icons;
   ladevorgang ??= ladeIcons().finally(() => {
     ladevorgang = null;
   });
@@ -128,10 +94,13 @@ function mitIcon(icons, iconKey, wert) {
  */
 export async function saveButtonIcon(iconKey, iconValue) {
   await getButtonIcons();
-  const vorher = gemerkt?.icons[iconKey];
+  const vorher = gemerkteIcons()?.gepflegt[iconKey];
   // Ohne geladene Icons (Lesen gescheitert) bleibt der Cache leer, sonst gälten die übrigen als nicht gepflegt
-  const imCache = (wert, merke) => gemerkt && merke(mitIcon(gemerkt.icons, iconKey, wert), gemerkt.stand);
-  imCache(iconValue, setzeCache);
+  const imCache = (wert, merke) => {
+    const gemerkt = gemerkteIcons();
+    if (gemerkt) merke(mitIcon(gemerkt.gepflegt, iconKey, wert), gemerkt.stand);
+  };
+  imCache(iconValue, setzeIcons);
   try {
     await setDoc(doc(db, SAMMLUNG, iconKey), { value: iconValue, updatedAt: serverTimestamp() });
     imCache(iconValue, merkeIcons);
@@ -145,7 +114,8 @@ export async function saveButtonIcon(iconKey, iconValue) {
 /** Löscht Icons aus der Sammlung und dem Cache. */
 async function loescheIcons(iconKeys) {
   await Promise.all(iconKeys.map((key) => deleteDoc(doc(db, SAMMLUNG, key))));
-  if (gemerkt) merkeIcons(iconKeys.reduce((icons, key) => mitIcon(icons, key, undefined), gemerkt.icons), gemerkt.stand);
+  const gemerkt = gemerkteIcons();
+  if (gemerkt) merkeIcons(iconKeys.reduce((icons, key) => mitIcon(icons, key, undefined), gemerkt.gepflegt), gemerkt.stand);
 }
 
 /** Die Icons eines Küchentyps (hell, dunkel), soweit gepflegt, in Originalgröße. */
@@ -192,15 +162,9 @@ export async function deleteCuisineTypeIcon(cuisineName) {
   }
 }
 
-/** Sprechblasen-Icons der Zeitleiste „Küche“: Rezepte, Menüs, Kochereignisse; ohne Icon null. */
-export const getTimelineBubbleIcon = async () => (await getButtonIcons()).timelineBubbleIcon || null;
-export const getTimelineMenuBubbleIcon = async () => (await getButtonIcons()).timelineMenuBubbleIcon || null;
-export const getTimelineCookEventBubbleIcon = async () => (await getButtonIcons()).timelineCookEventBubbleIcon || null;
-
 /** Verwirft den Cache der Icons, im Speicher und im localStorage. */
 export function clearButtonIconsCache() {
-  gemerkt = null;
-  iconsCache = null;
+  abgeglichen = false;
   ladevorgang = null;
-  leereLocalStorage();
+  vergissIcons();
 }

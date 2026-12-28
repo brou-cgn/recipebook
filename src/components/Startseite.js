@@ -6,7 +6,7 @@ import Button from './Button';
 import StartseitenKarussell from './StartseitenKarussell';
 import FuerDichEntdecktKachel from './FuerDichEntdecktKachel';
 import { findFuerDichEntdecktList, isFuerDichEntdecktList, hideExpiredCarriedRecipes } from '../utils/fuerDichEntdeckt';
-import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference, getMaxKandidatenSchwelle, getStartseitenKandidatenLeertext, DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT, DEFAULT_MAX_KANDIDATEN_SCHWELLE, getAlltagsklassikerLeertext, DEFAULT_ALLTAGSKLASSIKER_LEERTEXT } from '../utils/customLists';
+import { getEffectiveIcon, getMaxKandidatenSchwelle, getStartseitenKandidatenLeertext, DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT, DEFAULT_MAX_KANDIDATEN_SCHWELLE, getAlltagsklassikerLeertext, DEFAULT_ALLTAGSKLASSIKER_LEERTEXT } from '../utils/customLists';
 import { getAllMembersSwipeFlagDocsForList, getSwipeFlagDocsByRecipeForUser } from '../utils/recipeSwipeFlags';
 import { isBase64Image } from '../utils/imageUtils';
 import { calculateRecipeSortIndex, buildNutritionReferenceIndex, createSeasonLookup, sortRecipesBySortIndex } from '../utils/recipeSortIndex';
@@ -18,6 +18,7 @@ import startseiteTexte from '../i18n/texte/startseite';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import useListenName from '../hooks/useListenName';
 import useFavoritenIds from '../hooks/useFavoritenIds';
+import useButtonIcons from '../hooks/useButtonIcons';
 import useSitzungsWert, { useNachUebergang } from '../hooks/useSitzungsWert';
 import { KEINE_KOCHDATEN } from '../hooks/useEigeneKochdaten';
 import { KEINE_SAISONEINTRAEGE } from '../hooks/useSaisonmatrix';
@@ -46,7 +47,6 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
     () => buildNutritionReferenceIndex(nutritionReferenceRows),
     [nutritionReferenceRows]
   );
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
   const [isCreatingInspiration, setIsCreatingInspiration] = useState(false);
   const [fabPressed, setFabPressed] = useState(false);
   const [showInspirationPicker, setShowInspirationPicker] = useState(false);
@@ -74,19 +74,10 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
       .map(item => item.recipe);
   }, [recipes, trend.wert]);
 
-  const icons = useSitzungsWert(`${sitzung}:icons`, getButtonIcons, { bereit: nachUebergang, fehlerWert: DEFAULT_BUTTON_ICONS });
-  const buttonIcons = icons.wert || DEFAULT_BUTTON_ICONS;
-  const buttonIconsLoaded = icons.geladen;
+  const { icons: buttonIcons, isDarkMode, geladen: buttonIconsLoaded } = useButtonIcons();
 
   const alltagsklassikerLeertext = useSitzungsWert(`${sitzung}:alltagsklassikerLeertext`, getAlltagsklassikerLeertext, { bereit: nachUebergang });
   const alltagsklassikerLeertextValue = alltagsklassikerLeertext.wert || DEFAULT_ALLTAGSKLASSIKER_LEERTEXT;
-
-  // Listen for dark mode changes
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
 
   // Derive the default web import list from groups and currentUser
   const defaultWebImportList = useMemo(() => {

@@ -80,12 +80,13 @@ erzwungen — wo das gilt, steht die Datei dabei.
   starten bei 0) und `src/i18n/texte.test.js` (alle Sprachen mit denselben Schlüsseln, Deutsch ohne
   Höflichkeitsform). Der
   Admin-Bereich bleibt deutsch: Seine Dateien stehen in `NUR_DEUTSCH`, neue nur mit Begründung.
-- **Button-Icons haben ein Symbol als Standard, keinen Text.** Neue Schlüssel in
+- **Button-Icons kommen aus `useButtonIcons()`** (`src/hooks/useButtonIcons.js`, Tech-Check P13): `icon('shoppingList')`
+  liefert das gepflegte Icon passend zu Hell und Dunkel, schon im ersten Render, sonst ein Standard-Symbol.
+  Komponenten laden Icons nicht selbst und hören nicht selbst auf den Dunkelmodus (nur dafür:
+  `useDarkMode()`); erzwungen durch `src/hooks/useButtonIcons.test.js`. Neue Schlüssel in
   `DEFAULT_BUTTON_ICONS` bekommen ein Symbol aus `src/utils/defaultButtonIcons.js` (`DEFAULT_ICON_NAMES`,
-  dort entsteht auch die Dunkelvariante). Startwerte und Fallbacks in Komponenten nutzen
-  `defaultButtonIcon(key, isDarkMode)`, kein eingetipptes Wort: Sonst blitzt der Text auf, bis die
-  gepflegten Icons geladen sind. Der Knopf trägt seinen Namen über `aria-label` oder den `alt`-Text
-  des Bildes. Erzwungen durch `src/utils/defaultButtonIcons.test.js`.
+  dort entsteht auch die Dunkelvariante), keinen Text. Der Knopf trägt seinen Namen über `aria-label`
+  oder den `alt`-Text des Bildes. Erzwungen durch `src/utils/defaultButtonIcons.test.js`.
 - **Farben nur über Tokens** (Tech-Check A5). Komponenten-CSS nutzt `var(--color-…)` aus `src/tokens.css`,
   keine Hex-Farben; Light und Dark sind dort je Token definiert, ein Eintrag in `darkMode.css`
   ist dann nicht nötig. Neue Dark-Mode-Regeln in `darkMode.css` nicht ergänzen. Fehlt ein Token,

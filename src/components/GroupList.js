@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import './GroupList.css';
 import GroupCreateDialog from './GroupCreateDialog';
 import Button from './Button';
@@ -7,8 +7,9 @@ import { useTexte } from '../contexts/SpracheContext';
 import bereicheTexte from '../i18n/texte/bereiche';
 import gruppenTexte from '../i18n/texte/gruppen';
 import chefkochTexte from '../i18n/texte/chefkochUndMehr';
+import useButtonIcons from '../hooks/useButtonIcons';
 import useListenName, { useListenBeschreibung } from '../hooks/useListenName';
-import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference } from '../utils/customLists';
+import { getEffectiveIcon } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
 import { listenArtText } from '../utils/listenArt';
 
@@ -33,21 +34,8 @@ function GroupList({ groups, allUsers, currentUser, onSelectGroup, onCreateGroup
   const listenName = useListenName();
   const listenBeschreibung = useListenBeschreibung();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [allButtonIcons, setAllButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: allButtonIcons, isDarkMode } = useButtonIcons();
   const [addFabPressed, setAddFabPressed] = useState(false);
-
-  useEffect(() => {
-    getButtonIcons().then((icons) => {
-      setAllButtonIcons(icons);
-    });
-  }, []);
-
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
 
   const getOwnerName = (group) => {
     if (!group.ownerId || !allUsers || allUsers.length === 0) return null;

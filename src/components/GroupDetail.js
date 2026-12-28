@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { defaultIcon, defaultButtonIcon } from '../utils/defaultButtonIcons';
 import TrashIcon from './icons/TrashIcon';
 import './DeleteFabButton.css';
 import Button from './Button';
@@ -10,7 +9,8 @@ import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import './PortionSelector.css';
 import PortionenZeile from './PortionenZeile';
 import './GroupDetail.css';
-import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference, getSortSettings, DEFAULT_TRENDING_DAYS } from '../utils/customLists';
+import { getSortSettings, DEFAULT_TRENDING_DAYS } from '../utils/customLists';
+import useButtonIcons from '../hooks/useButtonIcons';
 import { isBase64Image } from '../utils/imageUtils';
 import { zeilenJeZutat } from '../utils/einkaufsliste';
 import { verlinktSchluessel } from '../utils/einkaufPortionen';
@@ -45,14 +45,7 @@ import useListenName, { useListenBeschreibung } from '../hooks/useListenName';
 
 const TAB_RECIPES = 'rezepte';
 const TAB_SETTINGS = 'einstellungen';
-const DEFAULT_LIST_SETTINGS_ICON = defaultIcon('gear');
 const PRIVATE_LIST_SORT_STORAGE_KEY_PREFIX = 'recipebook_private_list';
-const resolveListSettingsActiveIcon = (icons, isDarkMode) => (
-  getEffectiveIcon(icons, 'listSettingsActive', isDarkMode)
-  || DEFAULT_BUTTON_ICONS.listSettingsActive
-  || DEFAULT_BUTTON_ICONS.listSettings
-  || DEFAULT_LIST_SETTINGS_ICON
-);
 const LONG_PRESS_DELAY_MS = 500;
 const LONG_PRESS_CLICK_SUPPRESSION_MS = 500;
 
@@ -165,12 +158,9 @@ function GroupDetail({
     setActiveTab(tab);
     if (onActiveTabChange) onActiveTabChange(tab);
   };
-  const [shoppingListIcon, setShoppingListIcon] = useState(() => defaultButtonIcon('shoppingList', getDarkModePreference()));
-  const [listSettingsIcon, setListSettingsIcon] = useState(DEFAULT_BUTTON_ICONS.listSettings || DEFAULT_LIST_SETTINGS_ICON);
-  const [listSettingsActiveIcon, setListSettingsActiveIcon] = useState(resolveListSettingsActiveIcon(DEFAULT_BUTTON_ICONS, getDarkModePreference()));
-  const [addMemberIcon, setAddMemberIcon] = useState(DEFAULT_BUTTON_ICONS.addGroupMember || defaultIcon('userPlus'));
-  const [allButtonIcons, setAllButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icon } = useButtonIcons();
+  const shoppingListIcon = icon('shoppingList');
+  const addMemberIcon = icon('addGroupMember');
   const [addPressed, setAddPressed] = useState(false);
   const [showShoppingListModal, setShowShoppingListModal] = useState(false);
   const [showPortionSelector, setShowPortionSelector] = useState(false);
@@ -202,27 +192,6 @@ function GroupDetail({
   const filterLongPressTimer = useRef(null);
   const filterLongPressed = useRef(false);
   const filterLongPressJustFired = useRef(false);
-
-  useEffect(() => {
-    const loadIcons = async () => {
-      const icons = await getButtonIcons();
-      setAllButtonIcons(icons);
-    };
-    loadIcons();
-  }, []);
-
-  useEffect(() => {
-    setShoppingListIcon(getEffectiveIcon(allButtonIcons, 'shoppingList', isDarkMode) || defaultButtonIcon('shoppingList', isDarkMode));
-    setListSettingsIcon(getEffectiveIcon(allButtonIcons, 'listSettings', isDarkMode) || DEFAULT_BUTTON_ICONS.listSettings || DEFAULT_LIST_SETTINGS_ICON);
-    setListSettingsActiveIcon(resolveListSettingsActiveIcon(allButtonIcons, isDarkMode));
-    setAddMemberIcon(getEffectiveIcon(allButtonIcons, 'addGroupMember', isDarkMode) || DEFAULT_BUTTON_ICONS.addGroupMember || defaultIcon('userPlus'));
-  }, [allButtonIcons, isDarkMode]);
-
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
 
   useEffect(() => {
     const loadFavorites = async () => {
@@ -354,13 +323,13 @@ function GroupDetail({
   // Übersetzung (Mehrsprachigkeit PR 6u), ebenso die Beschreibung
   const gruppenName = listenName(group);
   const gruppenBeschreibung = listenBeschreibung(group);
-  const addRecipeIcon = getEffectiveIcon(allButtonIcons, isPublic ? 'addRecipe' : 'addPrivateRecipe', isDarkMode);
-  const editGroupIcon = getEffectiveIcon(allButtonIcons, 'editRecipe', isDarkMode);
-  const deleteGroupIcon = getEffectiveIcon(allButtonIcons, 'deleteRecipe', isDarkMode);
-  const activeListSettingsIcon = activeTab === TAB_SETTINGS ? listSettingsActiveIcon : listSettingsIcon;
+  const addRecipeIcon = icon(isPublic ? 'addRecipe' : 'addPrivateRecipe');
+  const editGroupIcon = icon('editRecipe');
+  const deleteGroupIcon = icon('deleteRecipe');
+  const activeListSettingsIcon = icon(activeTab === TAB_SETTINGS ? 'listSettingsActive' : 'listSettings');
   const filterIcon = hasActiveFilters
-    ? getEffectiveIcon(allButtonIcons, 'filterButtonActive', isDarkMode)
-    : getEffectiveIcon(allButtonIcons, 'filterButton', isDarkMode);
+    ? icon('filterButtonActive')
+    : icon('filterButton');
 
   const getMemberName = (userId) => {
     const user = (allUsers || []).find((u) => u.id === userId);
@@ -674,11 +643,11 @@ function GroupDetail({
                   onClick={() => onSelectRecipe && onSelectRecipe(recipe)}
                   currentUser={currentUser}
                   isFavorite={favoriteIds.includes(recipe.id)}
-                  favoriteActiveIcon={getEffectiveIcon(allButtonIcons, 'menuFavoritesButtonActive', isDarkMode)}
+                  favoriteActiveIcon={icon('menuFavoritesButtonActive')}
                   privateLists={assignableLists}
                   onAddToPrivateList={onAddToPrivateList}
                   onRemoveFromPrivateList={onRemoveFromPrivateList}
-                  swipeRightIcon={getEffectiveIcon(allButtonIcons, 'recipeCardSwipeRight', isDarkMode)}
+                  swipeRightIcon={icon('recipeCardSwipeRight')}
                   publicGroupId={publicGroupId}
                   onMoveRecipeToPublic={onMoveRecipeToPublic}
                 />

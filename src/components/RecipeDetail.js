@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { defaultIcon, defaultButtonIcon } from '../utils/defaultButtonIcons';
+import { defaultIcon } from '../utils/defaultButtonIcons';
 import StarIcon from './icons/StarIcon';
 import TrashIcon from './icons/TrashIcon';
 import { useLongPress } from '../utils/useLongPress';
@@ -43,7 +43,8 @@ import { getRecipeImages } from '../utils/print/printRecipe';
 import { DEFAULT_PRINT_FORMATS, selectPrintFormat } from '../utils/print/printFormats';
 import { getPrintFormats } from '../utils/printFormatsFirestore';
 import { printRecipe } from './print/printRunner';
-import { DEFAULT_BUTTON_ICONS, getEffectiveIcon, getEffectiveCuisineIcon, getDarkModePreference, getAlarmSoundPreference, getCustomLists, getButtonIcons, getTimelineBubbleIcon, getTimelineCookEventBubbleIcon, addMissingConversionEntries } from '../utils/customLists';
+import { getEffectiveIcon, getEffectiveCuisineIcon, getAlarmSoundPreference, getCustomLists, addMissingConversionEntries } from '../utils/customLists';
+import useButtonIcons from '../hooks/useButtonIcons';
 import { ladeKategorieBilder, rezeptBilderGeordnet, rezeptHauptbildUrl } from '../utils/rezeptBilder';
 import useKategorieBilder from '../hooks/useKategorieBilder';
 import { useCookingSession } from '../contexts/CookingSessionContext';
@@ -207,21 +208,41 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   // Get portion units from custom lists
   const [portionUnits, setPortionUnits] = useState([]);
   const [cuisineIcons, setCuisineIcons] = useState({});
-  const [allButtonIcons, setAllButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  // Icons der Knöpfe aus „Bilder & Icons“. Die Aktionszeilen bleiben unsichtbar, solange dieses Gerät nur die
+  // Standard-Symbole kennt (erster Start).
+  const { icons: allButtonIcons, icon, isDarkMode, geladen: buttonIconsLoaded } = useButtonIcons();
+  // Über hellen Rezeptbildern gilt immer die helle Fassung, auch im Dunkelmodus der App
+  const hellesIcon = (key) => getEffectiveIcon(allButtonIcons, key, false);
+  const cookingModeIcon = icon('cookingMode');
+  const cookingModeExitIcon = icon('cookingModeExit');
+  const cookingModeDefaultImgIcon = icon('cookingModeDefaultImg');
+  const cookingModeDefaultImgLightIcon = hellesIcon('cookingModeDefaultImg') || hellesIcon('cookingMode') || defaultIcon('steam');
+  const closeButtonIcon = icon('closeButton') || '×';
+  const closeButtonDefaultImgIcon = icon('closeButtonDefaultImg') || closeButtonIcon;
+  const closeButtonBrightImgIcon = hellesIcon('closeButtonDefaultImg') || hellesIcon('closeButton') || '×';
+  const copyLinkIcon = icon('copyLink');
+  const nutritionEmptyIcon = normalizeNutritionEmptyIcon(icon('nutritionEmpty'));
+  const nutritionFilledIcon = icon('nutritionFilled');
+  const nutritionRecalcIcon = icon('nutritionRecalc');
+  const nutritionManualSaveIcon = icon('saveRecipe');
+  const shoppingListIcon = icon('shoppingList');
+  const bringButtonIcon = icon('bringButton');
+  const timerStartIcon = icon('timerStart');
+  const timerStopIcon = icon('timerStop');
+  const cookDateIcon = icon('cookDate');
+  const followButtonIcon = icon('followButton');
+  const printRecipeIcon = icon('printRecipe');
+  const editRecipeIcon = icon('editRecipe');
+  const favoritesButtonIcon = icon('menuFavoritesButton');
+  const favoritesButtonActiveIcon = icon('menuFavoritesButtonActive');
+  const privateButtonIcon = icon('privateButton');
+  const deleteRecipeIcon = icon('deleteRecipe');
+  const resetThumbnailIcon = icon('resetThumbnail');
+  const sourceUrlIcon = icon('recipeSourceLink');
+  const cookingAddRecipeIcon = icon('cookingAddRecipe');
+  // Icons der Weinbegleitung (weinRot, weinWeiss, weinSuess, weinKeinStil), leer = eingebautes Glas
+  const weinIcons = useMemo(() => weinIconsAus(icon), [icon]);
   const { top: cookingTabTop, tabRef: cookingTabRef, handleProps: cookingTabHandleProps } = useCookingModeTabPosition(currentUser?.id);
-  const [cookingModeIcon, setCookingModeIcon] = useState(defaultIcon('steam'));
-  const [cookingModeExitIcon, setCookingModeExitIcon] = useState('');
-  const [cookingModeDefaultImgIcon, setCookingModeDefaultImgIcon] = useState(defaultIcon('steam'));
-  // Light-mode variant of the default-category-image icon, forced regardless of the
-  // app's current dark mode setting - bright recipe images always show this one.
-  const [cookingModeDefaultImgLightIcon, setCookingModeDefaultImgLightIcon] = useState(defaultIcon('steam'));
-  const [closeButtonIcon, setCloseButtonIcon] = useState('×');
-  // Icon used for the close button over bright recipe images: always the
-  // light-mode default-image close icon (like the cooking mode button),
-  // regardless of app dark/light mode.
-  const [closeButtonBrightImgIcon, setCloseButtonBrightImgIcon] = useState('×');
-  const [closeButtonDefaultImgIcon, setCloseButtonDefaultImgIcon] = useState('×');
   // Whether to use alt icons due to bright image corners
   const [useCookingModeAlt, setUseCookingModeAlt] = useState(false);
   const [useCloseButtonAlt, setUseCloseButtonAlt] = useState(false);
@@ -235,15 +256,8 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   );
   // Track whether category images have been loaded to avoid flashing wrong icons
   const [categoryImageSetLoaded, setCategoryImageSetLoaded] = useState(false);
-  // Track whether button icons have been loaded to avoid flashing text defaults
-  const [buttonIconsLoaded, setButtonIconsLoaded] = useState(false);
   // Image carousel state
   const [carouselIndex, setCarouselIndex] = useState(0);
-  const [copyLinkIcon, setCopyLinkIcon] = useState(() => defaultButtonIcon('copyLink', getDarkModePreference()));
-  const [nutritionEmptyIcon, setNutritionEmptyIcon] = useState(normalizeNutritionEmptyIcon());
-  const [nutritionFilledIcon, setNutritionFilledIcon] = useState(() => defaultButtonIcon('nutritionFilled', getDarkModePreference()));
-  const [nutritionRecalcIcon, setNutritionRecalcIcon] = useState(() => defaultButtonIcon('nutritionRecalc', getDarkModePreference()));
-  const [nutritionManualSaveIcon, setNutritionManualSaveIcon] = useState(defaultIcon('save'));
   const [showNutritionModal, setShowNutritionModal] = useState(false);
   // Startet die Berechnung im offenen Nährwert-Dialog neu (nach der ingredientID-Zuordnung aus dem Dialog)
   const [retryAutoCalculateToken, setRetryAutoCalculateToken] = useState(0);
@@ -257,40 +271,21 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const [linkedPortionCounts, setLinkedPortionCounts] = useState({});
   // Die Einkaufsliste hat die Portionen der angefangenen Liste übernommen, die Anzeige im Rezept ist mitgesprungen
   const [portionenWieZuletzt, setPortionenWieZuletzt] = useState(false);
-  const [shoppingListIcon, setShoppingListIcon] = useState(() => defaultButtonIcon('shoppingList', getDarkModePreference()));
-  const [bringButtonIcon, setBringButtonIcon] = useState(() => defaultButtonIcon('bringButton', getDarkModePreference()));
-  const [timerStartIcon, setTimerStartIcon] = useState(defaultIcon('play'));
-  const [timerStopIcon, setTimerStopIcon] = useState(() => defaultButtonIcon('timerStop', getDarkModePreference()));
-  const [cookDateIcon, setCookDateIcon] = useState(() => defaultButtonIcon('cookDate', getDarkModePreference()));
-  const [followButtonIcon, setFollowButtonIcon] = useState(defaultIcon('follow'));
-  const [printRecipeIcon, setPrintRecipeIcon] = useState(() => defaultButtonIcon('printRecipe', getDarkModePreference()));
-  const [editRecipeIcon, setEditRecipeIcon] = useState(() => defaultButtonIcon('editRecipe', getDarkModePreference()));
   const [editFabPressed, setEditFabPressed] = useState(false);
-  const [newVersionIcon, setNewVersionIcon] = useState(() => defaultButtonIcon('newVersion', getDarkModePreference()));
-  const [newVersionDescribingIcon, setNewVersionDescribingIcon] = useState(defaultIcon('pencil'));
-  const [newVersionWithTextIcon, setNewVersionWithTextIcon] = useState(defaultIcon('check'));
-  const [favoritesButtonIcon, setFavoritesButtonIcon] = useState(() => defaultButtonIcon('menuFavoritesButton', getDarkModePreference()));
-  const [favoritesButtonActiveIcon, setFavoritesButtonActiveIcon] = useState('');
-  const [privateButtonIcon, setPrivateButtonIcon] = useState(() => defaultButtonIcon('privateButton', getDarkModePreference()));
   // Drei Zustände des Versions-FAB: Start → Beschreibung offen (noch ohne Text) → Text erfasst.
   const versionFabState = !onVersionDescribeContinue ? 'start' : versionDescribeHasText ? 'text' : 'describing';
   const versionFabIcons = [
-    { state: 'start', icon: newVersionIcon },
-    { state: 'describing', icon: newVersionDescribingIcon },
-    { state: 'text', icon: newVersionWithTextIcon },
+    { state: 'start', icon: icon('newVersion') },
+    { state: 'describing', icon: icon('newVersionDescribing') },
+    { state: 'text', icon: icon('newVersionWithText') },
   ];
   const [newVersionFabPressed, setNewVersionFabPressed] = useState(false);
-  const [deleteRecipeIcon, setDeleteRecipeIcon] = useState('');
   const [deleteFabPressed, setDeleteFabPressed] = useState(false);
-  const [resetThumbnailIcon, setResetThumbnailIcon] = useState(defaultIcon('camera'));
-  const [sourceUrlIcon, setSourceUrlIcon] = useState(defaultIcon('link'));
   const [resetThumbnailFabPressed, setResetThumbnailFabPressed] = useState(false);
   const [resetThumbnailLoading, setResetThumbnailLoading] = useState(false);
   const [conversionTable, setConversionTable] = useState([]);
   const [showCookDateModal, setShowCookDateModal] = useState(false);
   const [cookDateModalPrefillToday, setCookDateModalPrefillToday] = useState(false);
-  const [timelineBubbleIcon, setTimelineBubbleIcon] = useState(null);
-  const [timelineCookEventBubbleIcon, setTimelineCookEventBubbleIcon] = useState(null);
   const [printFormats, setPrintFormats] = useState(DEFAULT_PRINT_FORMATS);
   const missingSavedRef = useRef(false);
   const editLongPressTimerRef = useRef(null);
@@ -333,121 +328,26 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const isPhoneScreen = Math.min(window.screen?.width || 0, window.screen?.height || 0) <= MOBILE_BREAKPOINT;
   useViewportFitCover(parallelCookingEnabled && isPhoneScreen);
   const [showAddRecipeSheet, setShowAddRecipeSheet] = useState(false);
-  // Einrichtbares Icon des Knopfs „Rezept dazunehmen“ (Button-Icon cookingAddRecipe), abgeleitet statt eigener State
-  const cookingAddRecipeIcon = getEffectiveIcon(allButtonIcons, 'cookingAddRecipe', isDarkMode) || defaultIcon('potPlus', isDarkMode);
-  // Icons der Weinbegleitung (weinRot, weinWeiss, weinSuess, weinKeinStil), leer = eingebautes Glas
-  const weinIcons = useMemo(
-    () => weinIconsAus((schluessel) => getEffectiveIcon(allButtonIcons, schluessel, isDarkMode)),
-    [allButtonIcons, isDarkMode]
-  );
   const ingredientMatchFromModalRef = useRef(false);
   const [alarmSoundKey] = useState(() => getAlarmSoundPreference());
   const [openIngredientInfoIndex, setOpenIngredientInfoIndex] = useState(null);
 
   useEffect(() => {
     const loadSettings = async () => {
-      const [lists, icons] = await Promise.all([
+      const [lists] = await Promise.all([
         getCustomLists(),
-        getButtonIcons(),
         // Skip category image load in shared view – anonymous users lack Firestore access;
         // their category images come with the recipes (rezeptBilder.js)
         isSharedView ? Promise.resolve([]) : ladeKategorieBilder().catch((err) => { console.error('Error loading category images:', err); return []; }),
       ]);
-      // Pre-compute individual icon states using the current dark mode preference so
-      // that all icon state updates land in the same React batch as setButtonIconsLoaded(true).
-      // Without this, buttons become visible (buttonIconsLoaded=true) one render cycle before
-      // the dependent useEffect updates the individual icon states, causing a brief flash of
-      // the initial text/emoji placeholders.
-      const currentDarkMode = getDarkModePreference();
-      const eff = (key) => getEffectiveIcon(icons, key, currentDarkMode);
-      const effLight = (key) => getEffectiveIcon(icons, key, false);
-      setCookingModeIcon(eff('cookingMode') || defaultIcon('steam'));
-      setCookingModeExitIcon(eff('cookingModeExit') || '');
-      setCookingModeDefaultImgIcon(eff('cookingModeDefaultImg') || eff('cookingMode') || defaultIcon('steam'));
-      setCookingModeDefaultImgLightIcon(effLight('cookingModeDefaultImg') || effLight('cookingMode') || defaultIcon('steam'));
-      setCloseButtonIcon(eff('closeButton') || '×');
-      setCloseButtonBrightImgIcon(effLight('closeButtonDefaultImg') || effLight('closeButton') || '×');
-      setCloseButtonDefaultImgIcon(eff('closeButtonDefaultImg') || eff('closeButton') || '×');
-      setCopyLinkIcon(eff('copyLink') || defaultButtonIcon('copyLink', currentDarkMode));
-      setNutritionEmptyIcon(normalizeNutritionEmptyIcon(eff('nutritionEmpty')));
-      setNutritionFilledIcon(eff('nutritionFilled') || defaultButtonIcon('nutritionFilled', currentDarkMode));
-      setNutritionRecalcIcon(eff('nutritionRecalc') || defaultButtonIcon('nutritionRecalc', currentDarkMode));
-      setNutritionManualSaveIcon(eff('saveRecipe') || defaultIcon('save'));
-      setShoppingListIcon(eff('shoppingList') || defaultButtonIcon('shoppingList', currentDarkMode));
-      setBringButtonIcon(eff('bringButton') || defaultButtonIcon('bringButton', currentDarkMode));
-      setTimerStartIcon(eff('timerStart') || defaultIcon('play'));
-      setTimerStopIcon(eff('timerStop') || defaultButtonIcon('timerStop', currentDarkMode));
-      setCookDateIcon(eff('cookDate') || defaultButtonIcon('cookDate', currentDarkMode));
-      setFollowButtonIcon(eff('followButton') || defaultIcon('follow'));
-      setPrintRecipeIcon(eff('printRecipe') || defaultButtonIcon('printRecipe', currentDarkMode));
-      setEditRecipeIcon(eff('editRecipe') || defaultButtonIcon('editRecipe', currentDarkMode));
-      setNewVersionIcon(eff('newVersion') || defaultButtonIcon('newVersion', currentDarkMode));
-      setNewVersionDescribingIcon(eff('newVersionDescribing') || defaultIcon('pencil'));
-      setNewVersionWithTextIcon(eff('newVersionWithText') || defaultIcon('check'));
-      setFavoritesButtonIcon(eff('menuFavoritesButton') || defaultButtonIcon('menuFavoritesButton', currentDarkMode));
-      setFavoritesButtonActiveIcon(eff('menuFavoritesButtonActive'));
-      setPrivateButtonIcon(eff('privateButton') || defaultButtonIcon('privateButton', currentDarkMode));
-      setDeleteRecipeIcon(eff('deleteRecipe'));
-      setResetThumbnailIcon(eff('resetThumbnail') || defaultIcon('camera'));
-      setSourceUrlIcon(eff('recipeSourceLink') || defaultIcon('link'));
-      setAllButtonIcons(icons);
       setPortionUnits(lists.portionUnits || []);
       setCuisineIcons(lists.cuisineIcons || {});
-      setButtonIconsLoaded(true);
       setConversionTable(lists.conversionTable || []);
       setCategoryImageSetLoaded(true);
-      const [bubbleIcon, cookEventBubbleIcon, formats] = await Promise.all([
-        getTimelineBubbleIcon(),
-        getTimelineCookEventBubbleIcon(),
-        getPrintFormats(),
-      ]);
-      setTimelineBubbleIcon(bubbleIcon);
-      setTimelineCookEventBubbleIcon(cookEventBubbleIcon);
+      const formats = await getPrintFormats();
       setPrintFormats(formats && formats.length > 0 ? formats : DEFAULT_PRINT_FORMATS);
     };
-    loadSettings().catch(() => setButtonIconsLoaded(true));
-  }, []);
-
-  // Re-compute individual icon states when icons or dark mode changes
-  useEffect(() => {
-    const eff = (key) => getEffectiveIcon(allButtonIcons, key, isDarkMode);
-    const effLight = (key) => getEffectiveIcon(allButtonIcons, key, false);
-    setCookingModeIcon(eff('cookingMode') || defaultIcon('steam'));
-    setCookingModeExitIcon(eff('cookingModeExit') || '');
-    setCookingModeDefaultImgIcon(eff('cookingModeDefaultImg') || eff('cookingMode') || defaultIcon('steam'));
-    setCookingModeDefaultImgLightIcon(effLight('cookingModeDefaultImg') || effLight('cookingMode') || defaultIcon('steam'));
-    setCloseButtonIcon(eff('closeButton') || '×');
-    setCloseButtonBrightImgIcon(effLight('closeButtonDefaultImg') || effLight('closeButton') || '×');
-    setCloseButtonDefaultImgIcon(eff('closeButtonDefaultImg') || eff('closeButton') || '×');
-    setCopyLinkIcon(eff('copyLink') || defaultButtonIcon('copyLink', isDarkMode));
-    setNutritionEmptyIcon(normalizeNutritionEmptyIcon(eff('nutritionEmpty')));
-    setNutritionFilledIcon(eff('nutritionFilled') || defaultButtonIcon('nutritionFilled', isDarkMode));
-    setNutritionRecalcIcon(eff('nutritionRecalc') || defaultButtonIcon('nutritionRecalc', isDarkMode));
-    setNutritionManualSaveIcon(eff('saveRecipe') || defaultIcon('save'));
-    setShoppingListIcon(eff('shoppingList') || defaultButtonIcon('shoppingList', isDarkMode));
-    setBringButtonIcon(eff('bringButton') || defaultButtonIcon('bringButton', isDarkMode));
-    setTimerStartIcon(eff('timerStart') || defaultIcon('play'));
-    setTimerStopIcon(eff('timerStop') || defaultButtonIcon('timerStop', isDarkMode));
-    setCookDateIcon(eff('cookDate') || defaultButtonIcon('cookDate', isDarkMode));
-    setFollowButtonIcon(eff('followButton') || defaultIcon('follow'));
-    setPrintRecipeIcon(eff('printRecipe') || defaultButtonIcon('printRecipe', isDarkMode));
-    setEditRecipeIcon(eff('editRecipe') || defaultButtonIcon('editRecipe', isDarkMode));
-    setNewVersionIcon(eff('newVersion') || defaultButtonIcon('newVersion', isDarkMode));
-      setNewVersionDescribingIcon(eff('newVersionDescribing') || defaultIcon('pencil'));
-      setNewVersionWithTextIcon(eff('newVersionWithText') || defaultIcon('check'));
-    setFavoritesButtonIcon(eff('menuFavoritesButton') || defaultButtonIcon('menuFavoritesButton', isDarkMode));
-    setFavoritesButtonActiveIcon(eff('menuFavoritesButtonActive'));
-    setPrivateButtonIcon(eff('privateButton') || defaultButtonIcon('privateButton', isDarkMode));
-    setDeleteRecipeIcon(eff('deleteRecipe'));
-    setResetThumbnailIcon(eff('resetThumbnail') || defaultIcon('camera'));
-    setSourceUrlIcon(eff('recipeSourceLink') || defaultIcon('link'));
-  }, [allButtonIcons, isDarkMode]);
-
-  // Listen for dark mode changes
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
+    loadSettings().catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -3074,8 +2974,8 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           recipeAuthorId={recipe.authorId}
           recipeCreatedAt={recipe.createdAt}
           recipeImage={rezeptHauptbildUrl(recipe, kategorieBilder)}
-          timelineBubbleIcon={timelineBubbleIcon}
-          timelineCookEventBubbleIcon={timelineCookEventBubbleIcon}
+          timelineBubbleIcon={icon('timelineBubbleIcon') || null}
+          timelineCookEventBubbleIcon={icon('timelineCookEventBubbleIcon') || null}
           followButtonIcon={followButtonIcon}
           canDeleteCookDates={currentUser?.deleteRating === true}
           prefillToday={cookDateModalPrefillToday}

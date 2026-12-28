@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import './MenuList.css';
 import MenuFilterSidebar from './MenuFilterSidebar';
 import { getUserMenuFavorites } from '../utils/menuFavorites';
-import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference } from '../utils/customLists';
+import { getEffectiveIcon } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
 import { subscribeToGuestProfiles, subscribeToAllGuestProfiles } from '../utils/eventsFirestore';
 import { formatMenuGuestsFliesstext } from '../utils/guestPreferences';
@@ -12,6 +12,7 @@ import { alsMs } from '../utils/zeitstempel';
 import festtafelTexte from '../i18n/texte/festtafel';
 import rezeptansichtTexte from '../i18n/texte/rezeptansicht';
 import bereicheTexte from '../i18n/texte/bereiche';
+import useButtonIcons from '../hooks/useButtonIcons';
 import { useMenueText } from '../hooks/useMenueEventText';
 
 const istLadbareUrl = (src) => typeof src === 'string' && src !== '' && !src.startsWith('data:image/');
@@ -48,8 +49,7 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, onToggleMenuFavorit
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [addPressed, setAddPressed] = useState(false);
   const [favPressed, setFavPressed] = useState(false);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
   const [guests, setGuests] = useState([]);
 
   // Guest profiles used to resolve descriptionGuestIds into first names for
@@ -66,26 +66,6 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, onToggleMenuFavorit
       : subscribeToGuestProfiles(currentUser.id, setGuests);
     return () => unsubGuests();
   }, [currentUser?.id, currentUser?.role]);
-
-  // Load button icons on mount
-  useEffect(() => {
-    const loadButtonIcons = async () => {
-      try {
-        const icons = await getButtonIcons();
-        setButtonIcons(icons);
-      } catch (error) {
-        console.error('Error loading button icons:', error);
-      }
-    };
-    loadButtonIcons();
-  }, []);
-
-  // Listen for dark mode changes
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
 
   // Load favorite IDs when user changes
   useEffect(() => {

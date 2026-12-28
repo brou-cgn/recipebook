@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { defaultIcon, defaultButtonIcon } from '../utils/defaultButtonIcons';
+import { defaultIcon } from '../utils/defaultButtonIcons';
 import StarIcon from './icons/StarIcon';
 import TrashIcon from './icons/TrashIcon';
 import { useLongPress } from '../utils/useLongPress';
@@ -15,7 +15,8 @@ import { enableMenuSharing, disableMenuSharing, getSharedMenuWeine, saveMenuGang
 import { rechneZeilen } from '../utils/einkaufsliste';
 import { verlinkteRezepte, portionenMitVerlinkten, sammleMitVerlinkten } from '../utils/einkaufVerweise';
 import { verlinktSchluessel } from '../utils/einkaufPortionen';
-import { getDarkModePreference, getEffectiveIcon, getButtonIcons, getCustomLists, addMissingConversionEntries } from '../utils/customLists';
+import { getCustomLists, addMissingConversionEntries } from '../utils/customLists';
+import useButtonIcons from '../hooks/useButtonIcons';
 import { subscribeToEvent, subscribeToCustomDrinks, getAllCustomDrinks, subscribeToGuestProfiles } from '../utils/eventsFirestore';
 import { darfEventLesen } from '../utils/eventLeserecht';
 import { mergePredefinedDrinks } from '../utils/drinkCategories';
@@ -106,24 +107,22 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const [menuGuests, setMenuGuests] = useState([]);
   const [favoriteMenuIds, setFavoriteMenuIds] = useState([]);
   const [favoriteRecipeIds, setFavoriteRecipeIds] = useState([]);
-  const [closeButtonIcon, setCloseButtonIcon] = useState('×');
-  const [copyLinkIcon, setCopyLinkIcon] = useState(() => defaultButtonIcon('copyLink', getDarkModePreference()));
-  const [openEventIcon, setOpenEventIcon] = useState(defaultIcon('calendar'));
-  const [shoppingListIcon, setShoppingListIcon] = useState(() => defaultButtonIcon('shoppingList', getDarkModePreference()));
-  const [bringButtonIcon, setBringButtonIcon] = useState(() => defaultButtonIcon('bringButton', getDarkModePreference()));
-  const [favoritesButtonIcon, setFavoritesButtonIcon] = useState(() => defaultButtonIcon('menuFavoritesButton', getDarkModePreference()));
-  const [favoritesButtonActiveIcon, setFavoritesButtonActiveIcon] = useState('');
-  const [privateButtonIcon, setPrivateButtonIcon] = useState(() => defaultButtonIcon('privateButton', getDarkModePreference()));
-  const [editMenuIcon, setEditMenuIcon] = useState(() => defaultButtonIcon('editRecipe', getDarkModePreference()));
+  const { icon } = useButtonIcons();
+  const closeButtonIcon = icon('closeButtonDefaultImg') || icon('closeButton') || '×';
+  const copyLinkIcon = icon('copyLink');
+  const openEventIcon = icon('nutritionEmpty') || defaultIcon('calendar');
+  const shoppingListIcon = icon('shoppingList');
+  const bringButtonIcon = icon('bringButton');
+  const favoritesButtonIcon = icon('menuFavoritesButton');
+  const favoritesButtonActiveIcon = icon('menuFavoritesButtonActive');
+  const privateButtonIcon = icon('privateButton');
+  const editMenuIcon = icon('editRecipe');
+  const deleteMenuIcon = icon('deleteRecipe');
   const [editFabPressed, setEditFabPressed] = useState(false);
-  const [deleteMenuIcon, setDeleteMenuIcon] = useState('');
   const [deleteFabPressed, setDeleteFabPressed] = useState(false);
   const [publishLoading, setPublishLoading] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isMobileOrTablet, setIsMobileOrTablet] = useState(() => window.innerWidth <= MOBILE_TABLET_BREAKPOINT);
-  const [allButtonIcons, setAllButtonIcons] = useState(null);
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
-  const kopfIcon = (key) => (allButtonIcons && getEffectiveIcon(allButtonIcons, key, isDarkMode)) || defaultButtonIcon(key, isDarkMode);
   const [shareLoading, setShareLoading] = useState(false);
   const [shareUrlCopied, setShareUrlCopied] = useState(false);
   const [showShoppingListModal, setShowShoppingListModal] = useState(false);
@@ -167,37 +166,8 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
       : { ...bisher, gangZeiten: JSON.parse(gangZeitenKey) ?? undefined }));
   }, [gangZeitenKey]);
 
-  // Load close button icon from settings
   useEffect(() => {
-    const loadButtonIcons = async () => {
-      const [icons, lists] = await Promise.all([getButtonIcons(), getCustomLists()]);
-      setAllButtonIcons(icons);
-      setConversionTable(lists.conversionTable || []);
-    };
-    loadButtonIcons();
-  }, []);
-
-  // Re-compute icon states when icons or dark mode changes
-  useEffect(() => {
-    if (!allButtonIcons) return;
-    const eff = (key) => getEffectiveIcon(allButtonIcons, key, isDarkMode);
-    setCloseButtonIcon(eff('closeButtonDefaultImg') || eff('closeButton') || '×');
-    setCopyLinkIcon(eff('copyLink') || defaultButtonIcon('copyLink', isDarkMode));
-    setOpenEventIcon(eff('nutritionEmpty') || defaultIcon('calendar'));
-    setShoppingListIcon(eff('shoppingList') || defaultButtonIcon('shoppingList', isDarkMode));
-    setBringButtonIcon(eff('bringButton') || defaultButtonIcon('bringButton', isDarkMode));
-    setFavoritesButtonIcon(eff('menuFavoritesButton') || defaultButtonIcon('menuFavoritesButton', isDarkMode));
-    setFavoritesButtonActiveIcon(eff('menuFavoritesButtonActive'));
-    setPrivateButtonIcon(eff('privateButton') || defaultButtonIcon('privateButton', isDarkMode));
-    setEditMenuIcon(eff('editRecipe') || defaultButtonIcon('editRecipe', isDarkMode));
-    setDeleteMenuIcon(eff('deleteRecipe'));
-  }, [allButtonIcons, isDarkMode]);
-
-  // Listen for dark mode changes
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
+    getCustomLists().then((lists) => setConversionTable(lists.conversionTable || []));
   }, []);
 
   useEffect(() => {
@@ -616,8 +586,8 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const wein = useMenueWeinbegleitung({ menu, recipes, currentUser, isSharedView, getraenke: menuGetraenke });
   // Eingerichtete Icons wie im Rezept-Sheet (weinRot, weinWeiss, weinSuess, weinKeinStil), leer = Glas
   const weinIcons = useMemo(
-    () => (allButtonIcons ? weinIconsAus((schluessel) => getEffectiveIcon(allButtonIcons, schluessel, isDarkMode)) : null),
-    [allButtonIcons, isDarkMode]
+    () => weinIconsAus(icon),
+    [icon]
   );
 
   // Collect all unique linked (sub-)recipes referenced in menu recipe ingredients
@@ -773,9 +743,9 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
               shoppingListIcon
             )}
           </button>
-          {ablaufSichtbar && <MenueAblaufKnopf ablauf={ablauf} darfPlanen={darfPlanen} icon={kopfIcon('menueAblauf')} onOeffnen={oeffneAblauf} />}
+          {ablaufSichtbar && <MenueAblaufKnopf ablauf={ablauf} darfPlanen={darfPlanen} icon={icon('menueAblauf')} onOeffnen={oeffneAblauf} />}
           {/* Zuletzt, damit der Ablauf-Knopf nicht wandert: Mit der ersten Uhrzeit verschwindet dieser */}
-          <GangZeitenFestlegen menu={menu} darfBearbeiten={darfZeitenAendern} icon={kopfIcon('menueUhrzeiten')} onOeffnen={() => setZeigeGangZeiten(true)} />
+          <GangZeitenFestlegen menu={menu} darfBearbeiten={darfZeitenAendern} icon={icon('menueUhrzeiten')} onOeffnen={() => setZeigeGangZeiten(true)} />
           {canEdit && !menu.shareId && (
             <Button
               className="menu-share-button"
@@ -1021,7 +991,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           ablaufHaken={initialMenu.ablaufHaken}
           darfPlanen={darfPlanen}
           darfMerken={darfDauerMerken}
-          swipeIcon={allButtonIcons ? getEffectiveIcon(allButtonIcons, 'swipeDelete', isDarkMode) : undefined}
+          swipeIcon={icon('swipeDelete')}
           schmal={isMobileOrTablet}
           verdeckt={zeigeGangZeiten}
           stand={ablaufStand}

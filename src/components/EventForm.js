@@ -18,7 +18,8 @@ import {
 } from '../utils/guestPreferences';
 import EventGuestSelectionPage from './EventGuestSelectionPage';
 import EventDrinkSelectionPage from './EventDrinkSelectionPage';
-import { DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference } from '../utils/customLists';
+import { getEffectiveIcon } from '../utils/customLists';
+import useButtonIcons from '../hooks/useButtonIcons';
 import { isBase64Image } from '../utils/imageUtils';
 import Button from './Button';
 import { useTexte } from '../contexts/SpracheContext';
@@ -62,8 +63,7 @@ function EventForm({ onSaved, onCancel, onDelete, currentUser, ownerId, onManage
   const [error, setError] = useState('');
   const [fabPressed, setFabPressed] = useState(false);
   const [cancelPressed, setCancelPressed] = useState(false);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
 
   const [guests, setGuests] = useState([]);
   const [selectedGuestIds, setSelectedGuestIds] = useState(initialEvent?.selectedGuestIds ?? []);
@@ -90,21 +90,6 @@ function EventForm({ onSaved, onCancel, onDelete, currentUser, ownerId, onManage
     if (isEditing) return;
     setCustomDrinkIds((prev) => (prev.length === 0 ? ['predefined_mineralwasser'] : prev));
   }, [customDrinks, isEditing]);
-
-  useEffect(() => {
-    const loadButtonIcons = async () => {
-      const { getButtonIcons } = await import('../utils/customLists');
-      const icons = await getButtonIcons();
-      setButtonIcons(icons);
-    };
-    loadButtonIcons();
-  }, []);
-
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
 
   const selectedGuests = useMemo(
     () => guests.filter((guest) => selectedGuestIds.includes(guest.id)),

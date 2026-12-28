@@ -6,10 +6,11 @@ import { saveCustomDrink, deleteCustomDrink } from '../utils/eventsFirestore';
 import OverviewAddFab from './OverviewAddFab';
 import WeinAnalyseEingabe from './WeinAnalyseEingabe';
 import DeleteRowButton from './DeleteRowButton';
+import useButtonIcons from '../hooks/useButtonIcons';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import RecipeTypeahead from './RecipeTypeahead';
 import { DRINK_CATEGORIES, getraenkKategorieAnzeige, getraenkNameAnzeige, mergePredefinedDrinks } from '../utils/drinkCategories';
-import { getCustomLists, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference } from '../utils/customLists';
+import { getCustomLists, getEffectiveIcon } from '../utils/customLists';
 import { isBase64Image, generateThumbnailBlob, bildInErlaubtesFormat } from '../utils/imageUtils';
 import { uploadDrinkImage, uploadDrinkThumbnail, deleteRecipeImage } from '../utils/storageUtils';
 import { encodeRecipeLink, containsHashForTypeahead, decodeRecipeLink } from '../utils/recipeLinks';
@@ -306,8 +307,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
   const [packageUnits, setPackageUnits] = useState([]);
   const [drinkUnits, setDrinkUnits] = useState([]);
   const [showNameTypeahead, setShowNameTypeahead] = useState(false);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
   const [fabPressed, setFabPressed] = useState(false);
   // Wein-Analyse über einen Weblink: Eingabe offen (mit oder ohne Link), Hinweis nach der Übernahme ins Formular.
   // Solange die Eingabe offen ist, ist der runde Button unten rechts ihr „Weiter“ (wie im Rezeptformular).
@@ -342,15 +342,6 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
       setPackageUnits([]);
       setDrinkUnits([]);
     });
-    import('../utils/customLists').then(({ getButtonIcons }) => {
-      getButtonIcons().then((icons) => setButtonIcons(icons)).catch(() => {});
-    });
-  }, []);
-
-  useEffect(() => {
-    const handler = () => setIsDarkMode(getDarkModePreference());
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
   }, []);
 
   const drinkRecipes = useMemo(
