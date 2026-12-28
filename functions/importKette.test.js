@@ -237,12 +237,12 @@ test('importRecipeCallable: der abgeschlossene Auftrag behält den Link', async 
 
 const {MELDUNGEN} = require('./shared/importMeldungen');
 
-/** Erwartet einen Fehler mit Ursache und verständlicher Meldung. */
-function mitUrsache(ursache) {
+/** Erwartet einen Fehler mit Ursache und verständlicher Meldung; text: Schlüssel der Meldung, wenn er abweicht. */
+function mitUrsache(ursache, text = ursache) {
   return (fehler) => {
     assert.equal(fehler.details && fehler.details.ursache, ursache);
     assert.equal(fehler.code, ursache === 'videoZuGross' ? 'invalid-argument' : 'not-found');
-    assert.ok(fehler.message.startsWith(MELDUNGEN[ursache].split('{')[0]), fehler.message);
+    assert.ok(fehler.message.startsWith(MELDUNGEN[text].split('{')[0]), fehler.message);
     return true;
   };
 }
@@ -314,6 +314,43 @@ test('Video-Upload: zu groß meldet „Video zu groß“ mit der Grenze 14,9 MB'
   });
   await assert.rejects(runImportFromVideoSource({storagePath: 'videoImports/u/x.mp4'}, {apiKey: 'k'}),
       (fehler) => mitUrsache('videoZuGross')(fehler) && fehler.message.includes('(höchstens 14,9 MB)'));
+});
+
+test('Video-Upload: ohne Rezept im Video sagt die Meldung das, statt ein leeres Rezept anzulegen (Tech-Check F32)', async () => {
+  const lade = (transkript, rezept, gefragt = []) => ladeMitStubs('./shared/importJobs', {
+    '^firebase-admin/storage$': (echt) => ({
+      ...echt,
+      getStorage: () => ({bucket: () => ({file: () => ({
+        getMetadata: async () => [{size: 1024}], download: async () => [Buffer.from('video')],
+      })})}),
+    }),
+    '(^|/)gemini$': (echt) => ({
+      ...echt,
+      transcribeVideoWithGemini: async (_video, _sprache, _key, mimeType) => {
+        gefragt.push(mimeType);
+        return transkript;
+      },
+      callGeminiTextAPI: async (text) => {
+        gefragt.push(text);
+        return rezept;
+      },
+    }),
+  }).runImportFromVideoSource;
+  const quelle = {storagePath: 'pending-video-imports/u/x.m4a', mimeType: 'audio/mp4'};
+  const keinRezept = (fehler) => mitUrsache('keinRezept', 'keinRezeptVideo')(fehler);
+
+  // Weder Sprache noch Text noch Bildunterschrift: Die KI wird gar nicht erst nach einem Rezept gefragt
+  const gefragt = [];
+  await assert.rejects(lade(null, KURZES_ERGEBNIS, gefragt)(quelle, {apiKey: 'k'}), keinRezept);
+  assert.deepEqual(gefragt, ['audio/mp4']);
+  await assert.rejects(lade('Gesprochener Inhalt:\nDie Welle spülte den Ball weg.', {title: 'Video', ingredients: [], steps: []})(
+      quelle, {apiKey: 'k'}), keinRezept);
+
+  const mitText = [];
+  const ergebnis = await lade('Gesprochener Inhalt:\nSenf dazu.', KURZES_ERGEBNIS, mitText)(
+      {...quelle, caption: '2 EL Senf'}, {apiKey: 'k'});
+  assert.equal(ergebnis, KURZES_ERGEBNIS);
+  assert.equal(mitText[1], 'Caption:\n2 EL Senf\n\nGesprochener Inhalt:\nSenf dazu.');
 });
 
 test('Server-Job mit nur einem Link: dessen Fehler kommt mit Ursache an, nicht als Sammelfehler', async () => {

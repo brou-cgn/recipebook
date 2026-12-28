@@ -8,7 +8,7 @@ const {getStorage} = require('firebase-admin/storage');
 const {getMessaging} = require('firebase-admin/messaging');
 const {finalizeImportJob, failImportJob} = require('./importCore');
 const {BATCH_IMAGE_CONCURRENCY, validateImageData, runImportFromInstagram, runImportFromUrl, mergePhotoAiResultsServer, MAX_REEL_VIDEO_SIZE, MAX_VIDEO_MB_TEXT} = require('./importSources');
-const {fehlerMitUrsache, mitImportProtokoll} = require('./importProtokoll');
+const {fehlerMitUrsache, istLeeresRezept, mitImportProtokoll} = require('./importProtokoll');
 const {isInstagramUrl, zerlegeEingabe} = require('./linkQuelle');
 const {callGeminiAPI, callGeminiTextAPI, getRecipeExtractionPrompt, RECIPE_EXTRACTION_RESPONSE_SCHEMA, scanSpracheRegel, rezeptAusAntwort, transcribeVideoWithGemini} = require('./gemini');
 const {resolveImportLists} = require('./importLists');
@@ -542,34 +542,31 @@ async function runImportFromVideoSource(source, {apiKey, steps} = {}) {
 
   // callGeminiTextAPI's prompt tells the model it's receiving raw HTML from a
   // social-media page ("bereinige alle HTML-Artefakte...") — true for the web
-  // and Instagram legs, but this is a plain spoken-word transcript with no
-  // HTML at all. Label both parts the same way the Instagram leg labels its
-  // own caption/transcription segments, so the model doesn't go looking for
-  // markup to strip and skip past the actual recipe content, e.g. only pull
-  // a title with empty ingredients/steps.
+  // and Instagram legs, but this is a plain transcript with no HTML at all.
+  // Label the parts the same way the Instagram leg labels its own segments
+  // (the transcript brings its headings along, see transkriptText), so the
+  // model doesn't go looking for markup to strip and skip past the actual
+  // recipe content, e.g. only pull a title with empty ingredients/steps.
   const parts = [];
   if (caption) {
     parts.push(`Caption:\n${caption}`);
   }
-  if (transcribedText && transcribedText.trim()) {
-    const transcriptionLabel = language === 'de' ?
-      'Gesprochener Inhalt (Audiotranskription)' :
-      'Spoken Content (Audio Transcription)';
-    parts.push(`${transcriptionLabel}:\n${transcribedText}`);
-  }
+  if (transcribedText) parts.push(transcribedText);
 
   if (parts.length === 0) {
-    const error = new Error(
-        'Konnte keinen Rezeptinhalt aus dem Video erkennen. Enthält das Video gesprochenen Text, ' +
-        'oder war eine Caption angegeben?',
-    );
-    error.code = 'not-found';
+    const error = fehlerMitUrsache('keinRezept', 'not-found', {}, 'keinRezeptVideo');
     recordStep('content_combined', false, error.message);
     throw error;
   }
   recordStep('content_combined', true, `combined length=${parts.join('\n\n').length}`);
 
   const result = await callGeminiTextAPI(parts.join('\n\n'), language, apiKey);
+  if (istLeeresRezept(result)) {
+    // Weder Zutaten noch Schritte: kein Rezept, statt eines leeren Rezepts (wie Tech-Check F31)
+    const error = fehlerMitUrsache('keinRezept', 'not-found', {}, 'keinRezeptVideo');
+    recordStep('ai_extraction', false, error.message);
+    throw error;
+  }
   recordStep('ai_extraction', true, 'Gemini-Extraktion erfolgreich');
   return result;
 }
