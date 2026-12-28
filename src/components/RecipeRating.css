@@ -43,12 +43,6 @@
   font-weight: 500;
 }
 
-.rating-hearts-display {
-  display: inline-flex;
-  gap: 1px;
-  line-height: 1;
-}
-
 .rating-heart-icon {
   font-size: 1rem;
   line-height: 1;
@@ -69,19 +63,7 @@
   font-weight: 500;
 }
 
-/* ── Interactive (recipe detail) ─────────────────────────────────── */
-.recipe-rating-interactive {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-shrink: 0;
-}
-
-.rating-hearts-interactive {
-  display: inline-flex;
-  gap: 2px;
-}
-
+/* ── Herzen zum Auswählen (RatingModal) ──────────────────────────── */
 .rating-heart-btn {
   background: none;
   border: none;
@@ -112,18 +94,6 @@
 .rating-heart-btn:disabled {
   cursor: wait;
   opacity: 1;
-}
-
-.rating-summary-text {
-  font-size: 0.75rem;
-  color: #555;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.rating-count-text {
-  color: #999;
-  font-weight: 400;
 }
 
 .rating-heart-img {
