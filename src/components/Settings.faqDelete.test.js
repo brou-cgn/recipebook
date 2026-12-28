@@ -95,7 +95,7 @@ describe('Settings – Kochschule: Löschen mit Rückgängig statt Rückfrage (T
     fireEvent.click(screen.getByRole('button', { name: 'Messer schärfen entfernen' }));
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(titles()).toEqual(['Grundlagen', 'Brühe ansetzen']);
-    expect(screen.getByText('„Messer schärfen" entfernt')).toBeInTheDocument();
+    expect(screen.getByText('„Messer schärfen“ entfernt')).toBeInTheDocument();
     expect(deleteFaq).not.toHaveBeenCalled();
 
     act(() => { jest.advanceTimersByTime(6000); });

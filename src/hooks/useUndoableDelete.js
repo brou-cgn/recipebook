@@ -39,13 +39,14 @@ export default function useUndoableDelete(timeoutMs = UNDO_TIMEOUT_MS) {
       pending.forEach(({ onConfirm }) => onConfirm());
       return pending.length > 0;
     };
-    const handlePageHide = () => {
+    // The view can outlive its unmount, e.g. a settings tab kept in <Activity>
+    const commitAll = () => {
       if (flushPending()) setBanners([]);
     };
-    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('pagehide', commitAll);
     return () => {
-      window.removeEventListener('pagehide', handlePageHide);
-      flushPending();
+      window.removeEventListener('pagehide', commitAll);
+      commitAll();
     };
   }, []);
 
