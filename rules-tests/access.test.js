@@ -153,6 +153,17 @@ test('settings: andere Dokumente schreibt nur der Admin, anlegen und löschen au
   await assertSucceeds(as.user(env, 'admin').doc('settings/neu').set({ units: [] }));
 });
 
+test('settings/icons (Tech-Check P64): lesen alle, auch ohne Anmeldung, schreiben nur der Server', async () => {
+  await seed(env, (db) => db.doc('settings/icons').set({ icons: { closeButton: '×' }, stand: 1 }));
+  await assertSucceeds(as.unauth(env).doc('settings/icons').get());
+  await assertFails(as.unauth(env).doc('settings/standardIngredientTerms').get());
+  const admin = as.user(env, 'admin').doc('settings/icons');
+  await assertFails(admin.update({ stand: 2 }));
+  await assertFails(admin.delete());
+  await seed(env, (db) => db.doc('settings/icons').delete());
+  await assertFails(admin.set({ icons: {}, stand: 1 }));
+});
+
 test('aiListenUebersetzungLimits: Zähler nur für Cloud Functions', async () => {
   await assertFails(as.user(env, 'admin').doc('aiListenUebersetzungLimits/admin_2026-11-22').get());
   await assertFails(as.user(env, 'admin').doc('aiListenUebersetzungLimits/admin_2026-11-22').set({ count: 0 }));

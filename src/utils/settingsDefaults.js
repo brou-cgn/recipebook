@@ -206,6 +206,8 @@ export const APP_VORGABEN = {
   printFormatsBackup: null,
   printFormatsBackupFreiesLayout: null,
   buttonIconGroups: null, // buttonIconGroupsFirestore.js
+  // Stand des Icon-Pakets settings/icons; schreibt nur der Server (functions/shared/iconPaket.js)
+  iconsStand: null,
 };
 
 /** Felder, die zusammen „Listen & Kategorien“ ausmachen (getCustomLists, saveCustomLists). */
