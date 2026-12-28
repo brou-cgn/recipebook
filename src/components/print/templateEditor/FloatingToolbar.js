@@ -1,5 +1,6 @@
 import React, { forwardRef, useEffect } from 'react';
 import Segmented from './Segmented';
+import CloseThinIcon from '../../icons/CloseThinIcon';
 import {
   FLOW_ELEMENTS, FLOW_PHOTO_SIZES, FLOW_PHOTO_ASPECTS, MIN_FONT_SCALE, MAX_FONT_SCALE,
 } from '../../../utils/print/printTemplates';
@@ -81,7 +82,7 @@ const FloatingToolbar = forwardRef(function FloatingToolbar(
         </>
       )}
       <button type="button" className="tfe-tb-btn" title="Element ausblenden" aria-label={`${label} ausblenden`} onClick={onHide}>Ausblenden</button>
-      <button type="button" className="tfe-tb-btn" title="Schließen (Esc)" aria-label="Schließen" onClick={onClose}>✕</button>
+      <button type="button" className="tfe-tb-btn" title="Schließen (Esc)" aria-label="Schließen" onClick={onClose}><CloseThinIcon /></button>
     </div>
   );
 });

@@ -194,36 +194,13 @@
   gap: 6px 8px;
 }
 
-.wichtel-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-text-soft);
-  cursor: pointer;
-}
-
 .wichtel-icon-img {
   width: 18px;
   height: 18px;
   object-fit: contain;
 }
 
-.wichtel-icon-btn:hover,
-.wichtel-icon-btn:focus-visible {
-  background: var(--color-hover-overlay);
-  color: var(--color-text-strong);
-}
-
-.wichtel-icon-btn:focus-visible,
-.wichtel-link-btn:focus-visible,
 .wichtel-vorschlag:focus-visible,
-.wichtel-ausschluss-btn:focus-visible,
 .wichtel-ausschluss-chip:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
@@ -233,34 +210,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.wichtel-link-btn {
-  padding: 6px 12px;
-  border: 1px solid var(--color-events);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-events);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.wichtel-link-btn:hover:not(:disabled) {
-  background: var(--color-events);
-  color: var(--color-surface-card);
-}
-
-/* Zweiter Button neben „Link teilen“ (Per Mail senden / Erneut senden): leiser */
-.wichtel-link-btn--leise {
-  border-color: var(--color-border-strong);
-  color: var(--color-text-body);
-}
-
-.wichtel-link-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
+  margin-left: auto;
 }
 
 .wichtel-link-feld {
@@ -275,23 +225,6 @@
 }
 
 /* Ausschlüsse: wen ein Teilnehmer nicht ziehen soll */
-.wichtel-ausschluss-btn {
-  padding: 6px 12px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-text-body);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.wichtel-ausschluss-btn:hover,
-.wichtel-ausschluss-btn[aria-expanded='true'] {
-  border-color: var(--color-events);
-  color: var(--color-events);
-}
 
 .wichtel-page .wichtel-ausschluss-info {
   margin: 0;

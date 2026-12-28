@@ -1427,13 +1427,11 @@ describe('RecipeForm - Kategoriebild nicht im Rezept speichern (Tech-Check P34, 
       },
     });
 
-    const entfernen = screen.getAllByTitle('Bild entfernen');
-    expect(entfernen).toHaveLength(2);
-    fireEvent.click(entfernen[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Bild 2 entfernen' }));
     await waitFor(() => expect(screen.queryByText('Kategoriebild')).not.toBeInTheDocument());
 
-    fireEvent.click(screen.getByTitle('Bild entfernen'));
-    await waitFor(() => expect(screen.queryByTitle('Bild entfernen')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Bild 1 entfernen' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Bild \d entfernen$/ })).not.toBeInTheDocument());
     expect(deleteRecipeImage).not.toHaveBeenCalled();
     expect(await speichern()).toEqual(expect.objectContaining({ image: '', images: [] }));
   });

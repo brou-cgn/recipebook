@@ -36,23 +36,6 @@
   color: var(--color-text-strong);
 }
 
-.guest-link-conflict-close {
-  background: transparent;
-  border: none;
-  font-size: 1.25rem;
-  cursor: pointer;
-  color: var(--color-text-muted);
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  transition: all 0.2s ease;
-  line-height: 1;
-}
-
-.guest-link-conflict-close:hover {
-  background: var(--color-hover-overlay);
-  color: var(--color-text-strong);
-}
-
 .guest-link-conflict-body {
   padding: 1.25rem 1.5rem;
   display: flex;

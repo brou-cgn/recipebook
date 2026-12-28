@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import './ModalOverlay.css';
 import './OcrScanModal.css';
+import BildKachel from './BildKachel';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
 import CloseThinIcon from './icons/CloseThinIcon';
@@ -345,22 +346,15 @@ function OcrScanModal({ onCancel, onImported, initialImage = '', initialImages =
 
               <div className="image-preview-grid">
                 {uploadedImages.map((src, index) => (
-                  <div key={index} className="image-preview-item">
-                    <img
-                      src={src}
-                      alt={t('bildNummer', { nummer: index + 1 })}
-                      className="image-preview-thumb"
-                    />
-                    <span className="image-preview-number">{t('seiteNummer', { nummer: index + 1 })}</span>
-                    <button
-                      className="image-preview-remove"
-                      onClick={() => handleRemoveUploadedImage(index)}
-                      aria-label={t('bildNummerEntfernen', { nummer: index + 1 })}
-                      title={t('bildEntfernen')}
-                    >
-                      ×
-                    </button>
-                  </div>
+                  <BildKachel
+                    key={index}
+                    src={src}
+                    alt={t('bildNummer', { nummer: index + 1 })}
+                    entfernen={t('bildNummerEntfernen', { nummer: index + 1 })}
+                    onEntfernen={() => handleRemoveUploadedImage(index)}
+                  >
+                    {t('seiteNummer', { nummer: index + 1 })}
+                  </BildKachel>
                 ))}
 
                 {uploadedImages.length < MAX_UPLOAD_PAGES && (

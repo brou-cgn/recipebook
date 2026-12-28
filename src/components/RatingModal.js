@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import './RatingModal.css';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import DeleteRowButton from './DeleteRowButton';
 import UndoSnackbar from './UndoSnackbar';
 import TrashIcon from './icons/TrashIcon';
@@ -185,7 +187,9 @@ function RatingModal({ recipeId, currentUser, canDeleteRatings = false, onClose 
       <div className="rating-modal" role="dialog" aria-modal="true" aria-label={t('rezeptBewerten')} onClick={(e) => e.stopPropagation()}>
         <div className="rating-modal-header">
           <h2 className="rating-modal-title">{t('rezeptBewerten')}</h2>
-          <button className="rating-modal-close" onClick={handleClose} aria-label={tAllgemein('schliessen')}>×</button>
+          <RowIconButton label={tAllgemein('schliessen')} onClick={handleClose}>
+            <CloseThinIcon />
+          </RowIconButton>
         </div>
         <div className="rating-modal-body">
           {count > 0 && (

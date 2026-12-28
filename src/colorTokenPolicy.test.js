@@ -17,64 +17,62 @@ const HEX = /#[0-9a-fA-F]{3,8}\b/g;
 const EXEMPT = ['tokens.css', 'darkMode.css'];
 
 const BASELINE = {
-  'App.css': 3,
-  'components/AppCallsPage.css': 57,
+  'App.css': 1,
+  'components/AppCallsPage.css': 56,
   'components/AtelierCategorySelectionPage.css': 8,
   'components/AtelierOnboardingOverlay.css': 11,
   'components/AtelierSwipeTrainerOverlay.css': 58,
   'components/AtelierTasteIntroOverlay.css': 7,
   'components/BottomNavigation.css': 22,
   'components/ButtonIconsAdminTab.css': 167,
-  'components/CookDateModal.css': 12,
+  'components/CookDateModal.css': 11,
   'components/DeleteRowButton.css': 4,
   'components/DiscoverTopicsTab.css': 13,
   'components/DrinkWeightsTab.css': 16,
-  'components/EventsPage.css': 108,
+  'components/EventsPage.css': 103,
   'components/EventsTable.css': 2,
-  'components/FollowButton.css': 3,
   'components/FuerDichEntdecktKachel.css': 10,
-  'components/GroupCreateDialog.css': 15,
-  'components/GroupDetail.css': 35,
+  'components/GroupCreateDialog.css': 14,
+  'components/GroupDetail.css': 19,
   'components/GroupList.css': 9,
-  'components/Header.css': 40,
-  'components/ImportProgressDialog.css': 15,
+  'components/Header.css': 24,
+  'components/ImportProgressDialog.css': 13,
   'components/ImportProgressIndicator.css': 5,
   'components/KalibrierungsAuswertung.css': 4,
-  'components/Login.css': 45,
-  'components/MemberProfilePage.css': 3,
+  'components/Login.css': 43,
   'components/MenuDetail.css': 12,
   'components/MenuFilterSidebar.css': 8,
-  'components/MenuForm.css': 44,
+  'components/MenuForm.css': 37,
   'components/MenuList.css': 6,
   'components/MobileSearchOverlay.css': 21,
-  'components/NutritionModal.css': 44,
-  'components/OcrScanModal.css': 26,
+  'components/NutritionModal.css': 34,
+  'components/OcrScanModal.css': 20,
   'components/PasswordChangeModal.css': 9,
-  'components/PortionSelector.css': 8,
+  'components/PortionSelector.css': 6,
   'components/RatingModal.css': 13,
-  'components/RecipeDetail.css': 78,
+  'components/RecipeDetail.css': 61,
   'components/RecipeFilterSidebar.css': 14,
-  'components/RecipeForm.css': 98,
+  'components/RecipeForm.css': 71,
   'components/RecipeImageCarousel.css': 4,
   'components/RecipeImportModal.css': 10,
-  'components/RecipeList.css': 23,
+  'components/RecipeList.css': 9,
   'components/RecipeRating.css': 7,
   'components/SavingOverlay.css': 1,
   'components/SeasonMatrixTab.css': 58,
-  'components/Settings.css': 116,
+  'components/Settings.css': 112,
   'components/SharePage.css': 2,
   'components/ShoppingListModal.css': 23,
   'components/SortCarousel.css': 1,
   'components/SplashScreen.css': 3,
   'components/Startseite.css': 20,
   'components/StartseitenKarussell.css': 4,
-  'components/Tagesmenu.css': 32,
-  'components/TrendingCard.css': 11,
+  'components/Tagesmenu.css': 24,
+  'components/TrendingCard.css': 10,
   'components/TutorialCard.css': 4,
   'components/TutorialForm.css': 4,
-  'components/TutorialVideoModal.css': 10,
-  'components/UniversalImportModal.css': 26,
-  'components/UserManagement.css': 65,
+  'components/TutorialVideoModal.css': 6,
+  'components/UniversalImportModal.css': 9,
+  'components/UserManagement.css': 60,
   'components/WebImportModal.css': 19,
   'components/print/FlowPage.css': 9,
   'components/print/PrintPage.css': 9,
@@ -127,6 +125,24 @@ describe('Farb-Token-Richtlinie', () => {
   });
 });
 
+// Orange auf Hell erreicht als Schrift nur 3 : 1 (Tech-Check A13). Text nimmt --color-accent-text; --color-accent als
+// Vordergrund bleibt den Symbolen: Sterne, Herzen, Pfeile der Fassungen, „+“ der Startseite.
+const SYMBOLE = /^\.(star|trending-card-stars|rating-heart-(btn|icon)|version-arrow|favorite-indicator|startseite-add-recipe-btn)$/;
+
+describe('Akzentfarbe', () => {
+  it('ist keine Schriftfarbe', () => {
+    const verstoesse = cssFiles(SRC).flatMap((file) => {
+      const css = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(([, , body]) => /(?:^|[;\s])color:\s*var\(--color-accent\)/.test(body))
+        .flatMap(([, selektoren]) => selektoren.split(','))
+        .filter((selektor) => !(selektor.trim().split(/[\s>+~]+/).pop().match(/\.[\w-]+/g) || []).some((k) => SYMBOLE.test(k)))
+        .map((selektor) => `${path.relative(SRC, file)}: ${selektor.trim()}; für Schrift --color-accent-text nutzen`);
+    });
+    expect(verstoesse).toEqual([]);
+  });
+});
+
 // darkMode.css ist Altbestand: neue Dark-Regeln gehören als Token in tokens.css
 // (AGENTS.md). Gezählt werden die [data-theme="dark"]-Selektoren; der Wert darf nur
 // sinken (Tech-Check D5: am 27.10.2026 kamen trotz Regel sieben neue dazu). 22.11.2026: 947 → 935,
@@ -145,8 +161,9 @@ describe('Farb-Token-Richtlinie', () => {
 // .step-dot.active) als Tokens --color-step-dot und --color-step-dot-active. 846 → 838: RecipeTypeahead.css nur
 // mit Tokens (markierte Zeile im Dunkelmodus unlesbar, Rückmeldung 18.12.2026); drei Regeln überflüssig, fünf
 // tot (.recipe-typeahead-result*, .recipe-typeahead-no-results). 838 → 834: Fortschritt der Nährwert-Berechnung
-// als Tokens --color-progress-* (Balken im Dunkelmodus kaum sichtbar, Rückmeldung 21.12.2026).
-const DARK_MODE_SELECTORS = 804;
+// als Tokens --color-progress-* (Balken im Dunkelmodus kaum sichtbar, Rückmeldung 21.12.2026). 804 → 730: letzte
+// eigene Knöpfe und Kreuze sowie tote Regeln von zwölf Dateien (Tech-Check A8, 28.12.2026).
+const DARK_MODE_SELECTORS = 730;
 
 describe('darkMode.css (Altbestand)', () => {
   const css = fs.readFileSync(path.join(SRC, 'darkMode.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');

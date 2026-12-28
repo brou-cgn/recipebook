@@ -200,7 +200,7 @@
 .recipe-filter-sidebar-reset {
   background: none;
   border: none;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;

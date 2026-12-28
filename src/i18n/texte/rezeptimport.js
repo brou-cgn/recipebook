@@ -110,13 +110,11 @@ export default {
     keinImport: 'Kein Import aktiv.',
     wartet: 'Wartet…',
     analysiert: 'Analysiert · {prozent} %',
-    neuStarten: 'Import neu starten',
     nameNeuStarten: '{name} neu starten',
     fertigeImporte: 'Fertige Importe findest du unter „Neues Rezept hinzufügen“ zur Überprüfung.',
     // Gemeinsam in den Dialogen
     importStarten: 'Import starten',
     bildNummer: 'Bild {nummer}',
-    bildEntfernen: 'Bild entfernen',
     // CSV-Import (RecipeImportModal.js)
     csvTitel: 'Rezept importieren',
     csvAnleitung: 'Lade deine Rezeptdaten hoch (unterstützte Formate: CSV)',
@@ -269,13 +267,11 @@ export default {
     keinImport: 'No import running.',
     wartet: 'Waiting…',
     analysiert: 'Analysing · {prozent}%',
-    neuStarten: 'Restart import',
     nameNeuStarten: 'Restart {name}',
     fertigeImporte: 'You’ll find finished imports for review under “Add new recipe”.',
     // Gemeinsam in den Dialogen
     importStarten: 'Start import',
     bildNummer: 'Image {nummer}',
-    bildEntfernen: 'Remove image',
     // CSV-Import (RecipeImportModal.js)
     csvTitel: 'Import recipe',
     csvAnleitung: 'Upload your recipe data (supported format: CSV)',
@@ -427,13 +423,11 @@ export default {
     keinImport: 'Aucun import en cours.',
     wartet: 'En attente…',
     analysiert: `Analyse · {prozent}${NBSP}%`,
-    neuStarten: 'Relancer l’import',
     nameNeuStarten: 'Relancer {name}',
     fertigeImporte: `Tu trouveras les imports terminés à vérifier sous «${NBSP}Ajouter une nouvelle recette${NBSP}».`,
     // Gemeinsam in den Dialogen
     importStarten: 'Lancer l’import',
     bildNummer: 'Image {nummer}',
-    bildEntfernen: 'Retirer l’image',
     // CSV-Import (RecipeImportModal.js)
     csvTitel: 'Importer une recette',
     csvAnleitung: `Charge tes données de recettes (format pris en charge${NBSP}: CSV)`,

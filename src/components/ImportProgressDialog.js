@@ -135,15 +135,9 @@ function ImportProgressDialog({ jobs, deleteBanners = [], onClose, onDismissJob,
                     )}
                     <div className="import-progress-item-actions">
                       {job.canRestart && (
-                        <button
-                          type="button"
-                          className="import-progress-item-restart"
-                          onClick={() => onRestartJob(job.id)}
-                          title={t('neuStarten')}
-                          aria-label={t('nameNeuStarten', { name: label })}
-                        >
-                          <RestartIcon size={14} />
-                        </button>
+                        <RowIconButton label={t('nameNeuStarten', { name: label })} onClick={() => onRestartJob(job.id)}>
+                          <RestartIcon />
+                        </RowIconButton>
                       )}
                       <DeleteRowButton
                         itemName={label}

@@ -45,19 +45,6 @@
   gap: 8px;
 }
 
-.cooking-mode-icon {
-  font-size: 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.cooking-mode-icon-img {
-  width: 1.5rem;
-  height: 1.5rem;
-  object-fit: contain;
-}
-
 .cooking-mode-text {
   font-weight: 600;
   font-size: 0.875rem;
@@ -92,57 +79,6 @@
 .cooking-mode-exit-text {
   font-size: 1.1rem;
   line-height: 1;
-}
-
-/*.cooking-mode-exit:hover {
-  background: rgba(255, 255, 255, 0.3);
-  border-color: white;
-  transform: scale(1.1);
-}*/
-
-.cooking-mode-settings-panel {
-  background: rgba(0, 0, 0, 0.45);
-  padding: 0.6rem 1rem 0.75rem;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.cooking-mode-settings-title {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin: 0 0 0.4rem;
-}
-
-.alarm-sound-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.75rem;
-}
-
-.alarm-sound-option {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.alarm-sound-label {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: white;
-  font-size: 0.9rem;
-  cursor: pointer;
-  user-select: none;
-}
-
-.alarm-sound-label input[type="radio"] {
-  accent-color: white;
-  cursor: pointer;
-  width: 14px;
-  height: 14px;
 }
 
 @keyframes pulse {
@@ -316,14 +252,6 @@
   vertical-align: middle;
 }
 
-.bottom-action-buttons {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 1.5rem;
-  padding: 1rem 0;
-}
-
 /*.share-add-button:hover:not(:disabled) {
   background: #402C1C;
   color: white;
@@ -342,57 +270,6 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   overflow: hidden;
   position: relative;
-}
-
-.version-badge {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  background: #FFFFFF;
-  color: var(--color-accent);
-  border: 2px solid var(--color-accent);
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  z-index: 10;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.version-selector {
-  padding: 1rem 1.5rem;
-  background: #f9f9f9;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.version-selector label {
-  font-weight: 600;
-  color: #333;
-  font-size: 0.95rem;
-  white-space: nowrap;
-}
-
-.version-select {
-  flex: 1;
-  padding: 0.5rem 1rem;
-  border: 2px solid var(--color-border);
-  border-radius: 8px;
-  font-size: 0.95rem;
-  background: white;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.version-select:hover {
-  border-color: #402C1C;
-}
-
-.version-select:focus {
-  outline: none;
-  border-color: #402C1C;
-  box-shadow: 0 0 0 3px rgba(64, 44, 28, 0.1);
 }
 
 .version-caption-row {
@@ -445,8 +322,7 @@
 }
 
 /* Shared styles for version and author captions */
-.version-caption,
-.author-caption {
+.version-caption {
   font-size: 0.85rem;
   color: #666;
   font-weight: 500;
@@ -592,22 +468,6 @@
   pointer-events: auto;
 }
 
-.overlay-cooking-mode {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.95);
-  border: 2px solid var(--color-ok);
-  color: var(--color-ok);
-  font-size: 1.5rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  transition: all 0.3s ease;
-}
-
 .overlay-cooking-mode-static {
   width: 56px;
   height: 56px;
@@ -630,18 +490,6 @@
   object-fit: contain;
   user-select: none;
   -webkit-touch-callout: none;
-}
-
-.overlay-cooking-mode:active {
-  transform: scale(1.1);
-  opacity: 0.2;
-}
-
-.overlay-cooking-mode.active {
-  background: var(--color-ok);
-  color: white;
-  border-color: var(--color-ok);
-  animation: pulse 2s infinite;
 }
 
 .overlay-back-button {
@@ -784,10 +632,6 @@ p.recipe-translation-note {
   transform: translateY(-50%);
 }
 
-.metadata-icon {
-  font-size: 1.2rem;
-}
-
 .metadata-label {
   font-weight: 600;
   color: #666;
@@ -893,16 +737,6 @@ p.recipe-translation-note {
   font-size: 1.1rem;
 }
 
-.index-dialog-close {
-  border: none;
-  background: transparent;
-  color: #555;
-  cursor: pointer;
-  font-size: 1.5rem;
-  line-height: 1;
-  padding: 0.15rem 0.3rem;
-}
-
 .index-dialog-list {
   list-style: none;
   margin: 1rem 0 0.6rem;
@@ -966,16 +800,6 @@ p.recipe-translation-note {
 .ingredient-match-dialog-title {
   margin: 0;
   font-size: 1.1rem;
-}
-
-.ingredient-match-dialog-close {
-  border: none;
-  background: transparent;
-  color: #555;
-  cursor: pointer;
-  font-size: 1.5rem;
-  line-height: 1;
-  padding: 0.15rem 0.3rem;
 }
 
 .ingredient-match-dialog-note {
@@ -1317,8 +1141,6 @@ p.recipe-translation-note {
 
   /* Remove hover effects on mobile/touch devices */
   @media (hover: none) {
-    .overlay-cooking-mode:hover,
-    .overlay-cooking-mode.active:hover,
     .overlay-back-button:hover {
       transform: none;
       box-shadow: none;
@@ -1392,55 +1214,6 @@ p.recipe-translation-note {
   height: 100dvh; /* dynamic viewport height (accounts for mobile browser chrome) */
   box-sizing: border-box;
   overflow: hidden;
-}
-
-.recipe-detail-content.cooking-mode-active.cooking-mode-settings-open {
-  padding-top: 7.5rem; /* Extra space for the alarm-sound settings panel */
-}
-
-.cooking-mode-serving-control {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  background: #f9f9f9;
-  padding: 0.5rem;
-  border-radius: 8px;
-  margin: 1rem;
-}
-
-.cooking-mode-serving-control .serving-display {
-  min-width: 100px;
-  text-align: center;
-  font-weight: 600;
-  color: var(--color-text);
-  font-size: 0.95rem;
-}
-
-.cooking-mode-serving-control .serving-btn {
-  background: linear-gradient(135deg, #402C1C 0%, #1a1a1a 100%);
-  color: white;
-  border: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  font-size: 1.2rem;
-  font-weight: bold;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.cooking-mode-serving-control .serving-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #1a1a1a 0%, #402C1C 100%);
-  transform: scale(1.1);
-}
-
-.cooking-mode-serving-control .serving-btn:disabled {
-  background: #ccc;
-  cursor: not-allowed;
 }
 
 .cooking-mode-ingredients {
@@ -1622,15 +1395,6 @@ p.recipe-translation-note {
 }
 
 @media (max-width: 480px) {
-  .cooking-mode-serving-control {
-    padding: 0.5rem;
-    margin: 0.5rem;
-  }
-
-  .cooking-mode-serving-control .serving-display {
-    font-size: 0.95rem;
-    min-width: 100px;
-  }
 
   .cooking-mode-ingredients {
     padding: 1.25rem;
@@ -2565,46 +2329,6 @@ p.recipe-translation-note {
 .draft-checkbox:hover {
   border-color: #000;
   background: #000;
-}
-
-/* Private lists section */
-.private-lists-section {
-  margin-top: 1.5rem;
-  padding: 1rem;
-  background: #f9f6f2;
-  border-radius: 8px;
-  border: 1px solid #e8ddd0;
-}
-
-.private-lists-title {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #7a5c3a;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin: 0 0 0.75rem 0;
-}
-
-.private-lists-items {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.private-list-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  font-size: 0.95rem;
-  color: var(--color-text);
-}
-
-.private-list-item input[type="checkbox"] {
-  width: 1rem;
-  height: 1rem;
-  cursor: pointer;
-  accent-color: #7a5c3a;
 }
 
 /* Edit FAB button - fixed bottom right, same style as add-icon-button in RecipeList */

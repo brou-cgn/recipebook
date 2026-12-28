@@ -143,40 +143,6 @@
   margin-top: 1px;
 }
 
-.import-progress-item-restart {
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(74, 52, 34, 0.4);
-  cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
-}
-
-.import-progress-item.delete-row-hover-target:hover .import-progress-item-restart:not(:hover):not(:focus-visible),
-.import-progress-item.delete-row-hover-target:focus-within .import-progress-item-restart:not(:hover):not(:focus-visible) {
-  color: rgba(74, 52, 34, 0.62);
-}
-
-.import-progress-item-restart:hover,
-.import-progress-item-restart:focus-visible {
-  color: var(--color-accent);
-  background: rgba(223, 122, 0, 0.12);
-}
-
-.import-progress-item-restart:focus-visible {
-  outline: 2px solid rgba(223, 122, 0, 0.5);
-  outline-offset: 2px;
-}
-
-.import-progress-item.status-error .import-progress-item-restart {
-  color: var(--color-accent);
-}
-
 .import-progress-hint {
   margin: 12px 0 4px;
   color: #6b5744;
@@ -230,41 +196,12 @@
   color: #e8e8e8;
 }
 
-[data-theme="dark"] .import-progress-item-restart {
-  color: rgba(255, 255, 255, 0.4);
-}
-
-[data-theme="dark"] .import-progress-item.delete-row-hover-target:hover .import-progress-item-restart:not(:hover):not(:focus-visible),
-[data-theme="dark"] .import-progress-item.delete-row-hover-target:focus-within .import-progress-item-restart:not(:hover):not(:focus-visible) {
-  color: rgba(255, 255, 255, 0.62);
-}
-
-[data-theme="dark"] .import-progress-item-restart:hover,
-[data-theme="dark"] .import-progress-item-restart:focus-visible {
-  color: #f0a341;
-  background: rgba(240, 163, 65, 0.16);
-}
-
-[data-theme="dark"] .import-progress-item.status-error .import-progress-item-restart {
-  color: #f0a341;
-}
-
 /* Narrow / touch viewports have no hover to reveal row actions, so keep the
    restart icon reachably visible at rest instead of only on hover (matches
    DeleteRowButton's own touch-viewport rule in the same file family). */
-@media (max-width: 768px), (hover: none), (pointer: coarse) {
-  .import-progress-item-restart {
-    color: rgba(74, 52, 34, 0.62);
-  }
-
-  [data-theme="dark"] .import-progress-item-restart {
-    color: rgba(255, 255, 255, 0.62);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .import-row-icon-fill,
-  .import-progress-item-restart {
+  .import-row-icon-fill {
     transition: none;
   }
 }

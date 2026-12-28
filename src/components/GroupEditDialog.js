@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './GroupCreateDialog.css';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import { LIST_KIND_OPTIONS } from '../utils/groupFirestore';
 import { listenArtText } from '../utils/listenArt';
 import { useTexte } from '../contexts/SpracheContext';
@@ -109,7 +111,9 @@ function GroupEditDialog({ group, onSave, onCancel, privateLists = [] }) {
       <div className="group-dialog">
         <div className="group-dialog-header">
           <h2>{t('listeBearbeiten')}</h2>
-          <button className="group-dialog-close" onClick={onCancel} aria-label={tAllgemein('schliessen')}>×</button>
+          <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
+            <CloseThinIcon />
+          </RowIconButton>
         </div>
 
         <form onSubmit={handleSubmit}>

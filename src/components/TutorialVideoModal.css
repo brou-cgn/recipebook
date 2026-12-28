@@ -42,24 +42,6 @@
   white-space: nowrap;
 }
 
-.tutorial-video-modal-close {
-  background: transparent;
-  border: none;
-  font-size: 1.4rem;
-  line-height: 1;
-  cursor: pointer;
-  color: #666;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-}
-
-.tutorial-video-modal-close:hover {
-  background: rgba(0, 0, 0, 0.08);
-  color: #1a1a1a;
-}
-
 .tutorial-video-modal-player {
   position: relative;
   width: 100%;
@@ -122,13 +104,4 @@
 
 [data-theme="dark"] .tutorial-video-modal-title {
   color: #e8e8e8;
-}
-
-[data-theme="dark"] .tutorial-video-modal-close {
-  color: #bbb;
-}
-
-[data-theme="dark"] .tutorial-video-modal-close:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
 }

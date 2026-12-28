@@ -34,41 +34,6 @@
   color: #6a1b9a;
 }
 
-.group-delete-btn {
-  background: white;
-  color: #f44336;
-  border: 1px solid #f44336;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.group-edit-btn {
-  background: white;
-  color: #402C1C;
-  border: 1px solid #402C1C;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.group-edit-btn:hover:not(:disabled) {
-  background: #f5f0ec;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-
-.group-edit-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .group-recipes-footer {
   display: flex;
   justify-content: flex-end;
@@ -78,18 +43,6 @@
 
 .group-edit-fab-button {
   display: none;
-}
-
-.group-delete-btn:hover:not(:disabled) {
-  background: #FFEBEE;
-  border-color: #d32f2f;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-
-.group-delete-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .group-header-actions {
@@ -292,24 +245,6 @@
   color: var(--color-text);
 }
 
-.group-add-member-btn {
-  background: none;
-  border: 1.5px solid #402C1C;
-  color: #402C1C;
-  padding: 0.3rem 0.85rem;
-  border-radius: 16px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-  white-space: nowrap;
-}
-
-.group-add-member-btn:hover {
-  background: #402C1C;
-  color: white;
-}
-
 .group-add-member-panel {
   background: #f9f6f3;
   /* border: 1px solid #e0d8d0;*/
@@ -368,61 +303,12 @@
   margin-top: 0.5rem;
 }
 
-.group-recipe-card {
-  background: #fafafa;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 10px;
-  overflow: hidden;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.group-recipe-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-}
-
-.group-recipe-card-image {
-  width: 100%;
-  height: 130px;
-  overflow: hidden;
-  border-radius: 10px 10px 0 0;
-}
-
-.group-recipe-card-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.group-recipe-card-content {
-  padding: 0.65rem 0.75rem;
-}
-
-.group-recipe-card-content h4 {
-  margin: 0 0 0.3rem 0;
-  font-size: 0.95rem;
-  color: var(--color-text);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.group-recipe-card-description {
-  margin: 0;
-  font-size: 0.8rem;
-  color: #777;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 @media (max-width: 768px) {
-  .group-edit-btn {
+  /* „Liste bearbeiten“ ist auf dem Handy der schwebende Knopf (.group-edit-fab-button) */
+  .group-recipes-footer {
     display: none;
   }
+
 
   /* Mitglied entfernen: mobil per Linksswipe statt DeleteRowButton (CLAUDE.md) */
   .delete-row-button.group-member-delete {
@@ -556,28 +442,4 @@
   width: 1.25rem;
   height: 1.25rem;
   object-fit: contain;
-}
-
-/* Leave (Austreten) button for non-owner members */
-.group-leave-btn {
-  background: none;
-  border: 1px solid #888;
-  color: #555;
-  padding: 0.3rem 0.75rem;
-  border-radius: 16px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
-}
-
-.group-leave-btn:hover:not(:disabled) {
-  background: #555;
-  color: white;
-  border-color: #555;
-}
-
-.group-leave-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }

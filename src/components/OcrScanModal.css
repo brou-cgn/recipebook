@@ -322,65 +322,11 @@
 }
 
 .image-preview-grid {
+  --bild-format: 3 / 4;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   width: 100%;
-}
-
-.image-preview-item {
-  position: relative;
-  aspect-ratio: 3 / 4;
-  border-radius: 14px;
-  border: 1px solid #e2dcd1;
-  overflow: hidden;
-}
-
-.image-preview-thumb {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.image-preview-remove {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid #ded7cb;
-  color: #4a443c;
-  cursor: pointer;
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  padding: 0;
-  transition: all 0.14s;
-}
-
-.image-preview-remove:hover {
-  background: #d64726;
-  border-color: transparent;
-  color: #fff;
-}
-
-.image-preview-number {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  font-family: 'Courier New', monospace;
-  font-size: 0.63rem;
-  letter-spacing: 0.08em;
-  color: #fdfbf7;
-  background: rgba(28, 26, 23, 0.6);
-  padding: 3px 6px;
-  border-radius: 6px;
-  line-height: 1.3;
 }
 
 .image-preview-add {

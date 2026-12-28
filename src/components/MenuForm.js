@@ -588,6 +588,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
   const [fabPressed, setFabPressed] = useState(false);
   const [cancelPressed, setCancelPressed] = useState(false);
   const formRef = useRef(null);
+  const menuImageFileRef = useRef(null);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= MOBILE_BREAKPOINT);
   const [addSectionFabPressedIndex, setAddSectionFabPressedIndex] = useState(null);
   const [insertSectionAtIndex, setInsertSectionAtIndex] = useState(null);
@@ -1814,6 +1815,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
             </div>
           )}
           <input
+            ref={menuImageFileRef}
             type="file"
             id="menuImageFile"
             accept="image/*"
@@ -1828,17 +1830,12 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
             <div className="menu-image-preview">
               <img src={menuImage} alt={t('menueFoto')} />
               <div className="menu-image-actions">
-                <label htmlFor="menuImageFile" className="menu-image-change-btn">
+                <Button onClick={() => menuImageFileRef.current?.click()} loading={uploadingMenuImage}>
                   {uploadingMenuImage ? t('hochladen') : tAllgemein('aendern')}
-                </label>
-                <button
-                  type="button"
-                  className="menu-image-remove-btn"
-                  onClick={handleRemoveMenuImage}
-                  disabled={uploadingMenuImage}
-                >
+                </Button>
+                <Button onClick={handleRemoveMenuImage} disabled={uploadingMenuImage}>
                   {t('fotoEntfernen')}
-                </button>
+                </Button>
               </div>
             </div>
           </div>

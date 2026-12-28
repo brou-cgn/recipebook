@@ -94,7 +94,7 @@ describe('RecipeTypeahead', () => {
       />
     );
 
-    const closeButton = screen.getByText('×');
+    const closeButton = screen.getByRole('button', { name: 'Schließen' });
     fireEvent.click(closeButton);
     expect(mockOnCancel).toHaveBeenCalled();
   });

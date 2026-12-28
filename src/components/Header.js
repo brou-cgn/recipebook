@@ -11,6 +11,8 @@ import { subscribeToFaqs } from '../utils/faqFirestore';
 import SearchIcon from './icons/SearchIcon';
 import ConfirmDialog from './ConfirmDialog';
 import ImportProgressIndicator from './ImportProgressIndicator';
+import RowIconButton from './RowIconButton';
+import CloseThinIcon from './icons/CloseThinIcon';
 import { createShortcutToken } from '../utils/shortcutToken';
 import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
@@ -375,7 +377,7 @@ const Header = forwardRef(function Header({
                         onClick={handleSearchClear}
                         aria-label={t('sucheLoeschen')}
                       >
-                        ×
+                        <CloseThinIcon />
                       </button>
                     )}
                   </div>
@@ -531,13 +533,9 @@ const Header = forwardRef(function Header({
           <div className="faq-modal" onClick={(e) => e.stopPropagation()}>
             <div className="faq-modal-header">
               <h2 className="faq-modal-title">{tB('kochschule')}</h2>
-              <button
-                className="faq-modal-close"
-                onClick={() => setFaqModalOpen(false)}
-                aria-label={t('schliessen', { name: tB('kochschule') })}
-              >
-                ×
-              </button>
+              <RowIconButton label={t('schliessen', { name: tB('kochschule') })} onClick={() => setFaqModalOpen(false)}>
+                <CloseThinIcon />
+              </RowIconButton>
             </div>
             <div className="faq-modal-body">
               {visibleFaqs.map((faq) => (

@@ -21,11 +21,6 @@ describe('ingredient-match-dialog dark mode styles', () => {
     expect(rule).toContain('color: #f0f0f0;');
   });
 
-  test('uses a light color for the close button', () => {
-    const rule = getRuleBody(css, '[data-theme="dark"] .ingredient-match-dialog-close');
-    expect(rule).toContain('color: #ddd;');
-  });
-
   test('uses a readable muted color for the note text', () => {
     const rule = getRuleBody(css, '[data-theme="dark"] .ingredient-match-dialog-note');
     expect(rule).toContain('color: #ccc;');

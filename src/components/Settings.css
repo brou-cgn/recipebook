@@ -842,24 +842,6 @@
   border-color: #999;
 }
 
-.image-upload-label {
-  display: inline-block;
-  background: linear-gradient(135deg, #402C1C 0%, #1a1a1a 100%);
-  color: white;
-  padding: 0.75rem 1.5rem;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.95rem;
-  font-weight: 600;
-  transition: all 0.3s ease;
-}
-
-.image-upload-label:hover {
-  background: linear-gradient(135deg, #1a1a1a 0%, #402C1C 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-}
-
 /* Favicon Settings Styles */
 .favicon-text-section,
 .favicon-image-section {
@@ -909,7 +891,6 @@
 
 .favicon-upload {
   margin-top: 0.5rem;
-  text-align: center;
 }
 
 @media (max-width: 768px) {
@@ -1049,6 +1030,7 @@
   margin: 0.75rem 0;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.5rem;
 }
 

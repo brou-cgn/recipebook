@@ -117,63 +117,6 @@
   background: #d9ecf9;
 }
 
-.admin-toggle {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  width: 50px;
-  height: 26px;
-  cursor: pointer;
-}
-
-.admin-toggle input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.toggle-slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #ccc;
-  transition: 0.3s;
-  border-radius: 26px;
-}
-
-.toggle-slider:before {
-  position: absolute;
-  content: "";
-  height: 20px;
-  width: 20px;
-  left: 3px;
-  bottom: 3px;
-  background-color: white;
-  transition: 0.3s;
-  border-radius: 50%;
-}
-
-.admin-toggle input:checked + .toggle-slider {
-  background-color: #667eea;
-}
-
-.admin-toggle input:checked + .toggle-slider:before {
-  transform: translateX(24px);
-}
-
-.admin-toggle input:disabled + .toggle-slider {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.admin-lock-hint {
-  margin-left: 8px;
-  font-size: 16px;
-}
-
 .user-stats {
   display: flex;
   gap: 30px;
@@ -204,7 +147,6 @@
 }
 
 /* Fotoscan / Permission Toggle */
-.fotoscan-toggle,
 .permission-toggle {
   padding: 6px 12px;
   border-radius: 4px;
@@ -215,32 +157,27 @@
   min-width: 40px;
 }
 
-.fotoscan-toggle:hover,
 .permission-toggle:hover {
   transform: scale(1.1);
 }
 
-.fotoscan-toggle.active,
 .permission-toggle.active {
   background: #c8e6c9;
   border: 1px solid var(--color-ok);
   color: #2e7d32;
 }
 
-.fotoscan-toggle.active:hover,
 .permission-toggle.active:hover {
   background: #a5d6a7;
   border-color: #388e3c;
 }
 
-.fotoscan-toggle:not(.active),
 .permission-toggle:not(.active) {
   background: #ffcdd2;
   border: 1px solid #f44336;
   color: #c62828;
 }
 
-.fotoscan-toggle:not(.active):hover,
 .permission-toggle:not(.active):hover {
   background: #ef9a9a;
   border-color: #d32f2f;
@@ -328,9 +265,9 @@
 }
 
 .role-badge.role-read {
-  background: #fff3e0;
-  color: #f57c00;
-  border: 1px solid #ffe0b2;
+  background: var(--color-accent-tint);
+  color: var(--color-accent-text);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-accent-tint));
 }
 
 .role-badge.role-guest {

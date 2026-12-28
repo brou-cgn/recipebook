@@ -61,23 +61,6 @@
   color: var(--color-text-strong);
 }
 
-.shopping-list-close {
-  background: transparent;
-  border: none;
-  font-size: 1.25rem;
-  cursor: pointer;
-  color: var(--color-text-muted);
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  transition: all 0.2s ease;
-  line-height: 1;
-}
-
-.shopping-list-close:hover {
-  background: rgba(0, 0, 0, 0.08);
-  color: var(--color-text-strong);
-}
-
 .shopping-list-subtitle {
   padding: 0.5rem 1.5rem;
   font-size: 0.9rem;
@@ -326,7 +309,6 @@
   }
 
   .shopping-list-reset,
-  .shopping-list-close-btn,
   .shopping-list-bring-btn {
     flex: 1;
   }
