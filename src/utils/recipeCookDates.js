@@ -52,6 +52,8 @@ const alsKochdatum = (docSnap) => {
 // So viele Rezepte fasst eine Abfrage (mehr Werte nimmt Firestore bei „in“ nicht an), und so viele Kochdaten liest sie höchstens
 const REZEPTE_JE_ABFRAGE = 30;
 const KOCHDATEN_JE_ABFRAGE = 500;
+// Eigene Kochdaten für „zuletzt gekocht“: die neuesten, für die Sortierung zählt ohnehin nur das letzte je Rezept.
+const MAX_EIGENE_KOCHDATEN = 1000;
 
 /**
  * Kochdaten mehrerer Rezepte, von allen Mitgliedern, neueste zuerst. Fragt 30 Rezepte auf einmal: Eine Abfrage je Rezept
@@ -83,7 +85,7 @@ export const getAllCookDates = (recipeId) => getCookDatesForRecipes([recipeId]);
 
 /**
  * Get all cook dates for a specific user across all their recipes.
- * Loads all entries in a single Firestore query.
+ * Loads the newest MAX_EIGENE_KOCHDATEN entries in a single Firestore query.
  * @param {string} userId - User ID
  * @returns {Promise<Map<string, number>>} Map of recipeId → latest cook date in milliseconds
  */
@@ -92,7 +94,9 @@ export const getAllCookDatesForUser = async (userId) => {
   try {
     const q = query(
       collection(db, 'cookDates'),
-      where('userId', '==', userId)
+      where('userId', '==', userId),
+      orderBy('date', 'desc'),
+      limit(MAX_EIGENE_KOCHDATEN)
     );
     const snapshot = await getDocs(q);
     const latestByRecipe = new Map();
@@ -175,7 +179,7 @@ export const subscribeCookDates = (recipeId, callback) => {
     callback([]);
     return () => {};
   }
-  const q = query(collection(db, 'cookDates'), where('recipeId', '==', recipeId));
+  const q = query(collection(db, 'cookDates'), where('recipeId', '==', recipeId), limit(KOCHDATEN_JE_ABFRAGE));
   const unsubscribe = onSnapshot(
     q,
     (snapshot) => callback(snapshot.docs.map(alsKochdatum).sort((a, b) => b.date - a.date)),

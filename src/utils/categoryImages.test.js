@@ -23,7 +23,9 @@ jest.mock('firebase/firestore', () => ({
   collection: jest.fn(() => ({})),
   getDocs: jest.fn(),
   setDoc: jest.fn(),
-  deleteDoc: jest.fn()
+  deleteDoc: jest.fn(),
+  query: jest.fn(),
+  limit: jest.fn()
 }));
 
 import { getDoc, updateDoc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';

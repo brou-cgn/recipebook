@@ -28,6 +28,7 @@ jest.mock('firebase/firestore', () => ({
   onSnapshot: (...args) => mockOnSnapshot(...args),
   query: (...args) => mockQuery(...args),
   where: (...args) => mockWhere(...args),
+  limit: (anzahl) => ({ limit: anzahl }),
   serverTimestamp: jest.fn(() => 'mock-timestamp'),
   arrayUnion: jest.fn((...args) => ({ _type: 'arrayUnion', elements: args })),
   arrayRemove: jest.fn((...args) => ({ _type: 'arrayRemove', elements: args })),

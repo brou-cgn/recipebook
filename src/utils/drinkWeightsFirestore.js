@@ -12,12 +12,19 @@ import {
   setDoc,
   getDocs,
   onSnapshot,
-  serverTimestamp
+  serverTimestamp,
+  limit,
+  query,
 } from 'firebase/firestore';
 import { removeUndefinedFields } from './firestoreUtils';
 
 export const DRINK_WEIGHTS_COLLECTION = 'drinkWeights';
 export const CHILDREN_DRINK_WEIGHTS_COLLECTION = 'drinkWeightsChildren';
+
+// Eine Zeile je Getränkekategorie, elf im Dezember 2026.
+const MAX_KATEGORIEN = 200;
+// Ein Dokument je abgeschlossenem Event.
+const MAX_KALIBRIERUNGEN = 500;
 
 const snapshotToMap = (snapshot) => {
   const entries = {};
@@ -28,7 +35,7 @@ const snapshotToMap = (snapshot) => {
 };
 
 const subscribeToCollection = (collectionName, callback) => {
-  return onSnapshot(collection(db, collectionName), (snapshot) => {
+  return onSnapshot(query(collection(db, collectionName), limit(MAX_KATEGORIEN)), (snapshot) => {
     callback(snapshotToMap(snapshot));
   }, (error) => {
     if (error?.code === 'permission-denied') {
@@ -81,7 +88,7 @@ export const setChildrenDrinkWeightEntry = (categoryId, data, updatedBy) =>
  */
 export const getKalibrierungsSnapshotsOnce = async () => {
   try {
-    const snapshot = await getDocs(collection(db, 'kalibrierungsSnapshots'));
+    const snapshot = await getDocs(query(collection(db, 'kalibrierungsSnapshots'), limit(MAX_KALIBRIERUNGEN)));
     return snapshot.docs.map((d) => ({ eventId: d.id, ...d.data() }));
   } catch (error) {
     console.error('Error loading kalibrierungsSnapshots:', error);

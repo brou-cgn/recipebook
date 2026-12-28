@@ -20,13 +20,19 @@ import {
   deleteField,
   FieldPath,
   runTransaction,
-  writeBatch
+  writeBatch,
+  limit,
+  getCountFromServer,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { removeUndefinedFields } from './firestoreUtils';
 import { istOffenerImport } from './importJobSchreiber';
 import { legeImportFotosAb, loescheImportFotos, verwerfeImportFotos } from './importFotosFirestore';
 import { merkeKategorieBilder } from './rezeptBilder';
+
+// Offene Importe eines Mitglieds und Mitglieder insgesamt (16 im Dezember 2026); die Grenzen schützen vor einem Ausreißer.
+const MAX_IMPORTE = 100;
+const MAX_NUTZER = 1000;
 
 /**
  * Signed-out visitors and anonymous guests may not read /recipes directly
@@ -132,7 +138,7 @@ export const subscribeToTempRecipes = (userId, callback) => {
   }
 
   const recipesRef = collection(db, 'recipes');
-  const q = query(recipesRef, where('authorId', '==', userId), where('isTemp', '==', true));
+  const q = query(recipesRef, where('authorId', '==', userId), where('isTemp', '==', true), limit(MAX_IMPORTE));
 
   return onSnapshot(q, (snapshot) => {
     const recipes = [];
@@ -408,7 +414,7 @@ export const getRecipeByShareId = async (shareId) => {
     }
 
     const recipesRef = collection(db, 'recipes');
-    const q = query(recipesRef, where('shareId', '==', shareId));
+    const q = query(recipesRef, where('shareId', '==', shareId), limit(1));
     const snapshot = await getDocs(q);
     if (snapshot.empty) return null;
     const recipeDoc = snapshot.docs[0];
@@ -491,44 +497,22 @@ export const resetRecipeThumbnail = async (recipeId) => {
 };
 
 /**
- * Recalculate the recipe_count field for all users from the existing recipes.
- * addRecipe/updateRecipe/deleteRecipe keep the counts current, so this is
- * only a manual repair (Benutzerverwaltung) for counts that have drifted.
- * Reads the whole recipes and users collections; writes only users whose
- * count differs. Safe to run multiple times as it sets (not increments) the count.
- * @returns {Promise<number>} Number of user documents corrected
+ * Zählt recipe_count aller Nutzer neu. addRecipe, updateRecipe und deleteRecipe halten den Wert aktuell, das hier ist nur
+ * die Reparatur von Hand in der Benutzerverwaltung, wenn er doch einmal abweicht. Das Zählen übernimmt der Server, die
+ * Rezepte selbst liest es nicht. Schreibt nur Nutzer, deren Wert nicht stimmt: Jeder Schreibvorgang löst syncPublicProfile aus.
+ * @returns {Promise<number>} Zahl der berichtigten Nutzer
  */
 export const initializeRecipeCounts = async () => {
   try {
-    // Fetch all recipes
     const recipesRef = collection(db, 'recipes');
-    const recipesSnap = await getDocs(recipesRef);
-
-    // Count recipes per author
-    const countsByAuthor = {};
-    recipesSnap.forEach((recipeDoc) => {
-      const { authorId } = recipeDoc.data();
-      if (authorId) {
-        countsByAuthor[authorId] = (countsByAuthor[authorId] || 0) + 1;
-      }
-    });
-
-    // Fetch all users
-    const usersRef = collection(db, 'users');
-    const usersSnap = await getDocs(usersRef);
-
-    // Update recipe_count only where it differs, so unchanged users trigger
-    // no write (and no syncPublicProfile run)
-    const updates = [];
-    usersSnap.forEach((userDoc) => {
-      const count = countsByAuthor[userDoc.id] || 0;
-      if (userDoc.data().recipe_count !== count) {
-        updates.push(updateDoc(doc(db, 'users', userDoc.id), { recipe_count: count }));
-      }
-    });
-
-    await Promise.all(updates);
-    return updates.length;
+    const usersSnap = await getDocs(query(collection(db, 'users'), limit(MAX_NUTZER)));
+    const berichtigt = await Promise.all(usersSnap.docs.map(async (userDoc) => {
+      const count = (await getCountFromServer(query(recipesRef, where('authorId', '==', userDoc.id)))).data().count;
+      if (userDoc.data().recipe_count === count) return 0;
+      await updateDoc(doc(db, 'users', userDoc.id), { recipe_count: count });
+      return 1;
+    }));
+    return berichtigt.reduce((summe, eins) => summe + eins, 0);
   } catch (error) {
     console.error('Error initializing recipe counts:', error);
     throw error;

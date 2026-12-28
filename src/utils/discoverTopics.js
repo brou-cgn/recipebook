@@ -47,6 +47,8 @@ import {
   deleteDoc,
   onSnapshot,
   serverTimestamp,
+  limit,
+  query,
 } from 'firebase/firestore';
 import { removeUndefinedFields } from './firestoreUtils';
 
@@ -310,8 +312,11 @@ export const sortTopics = (topics) =>
     return String(a.rubrik || '').localeCompare(String(b.rubrik || ''), 'de');
   });
 
+// Rund 20 Themen (Dezember 2026), von Hand gepflegt; die Grenze schützt vor einem Ausreißer.
+const MAX_THEMEN = 500;
+
 export const subscribeToDiscoverTopics = (callback) =>
-  onSnapshot(collection(db, COLLECTION), (snapshot) => {
+  onSnapshot(query(collection(db, COLLECTION), limit(MAX_THEMEN)), (snapshot) => {
     callback(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
   }, (error) => {
     if (error?.code === 'permission-denied') {

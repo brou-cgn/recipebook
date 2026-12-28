@@ -24,7 +24,9 @@ import {
   getDocs,
   updateDoc,
   deleteDoc,
-  writeBatch
+  writeBatch,
+  limit,
+  query,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { logAppCall } from './appCallsFirestore';
@@ -53,6 +55,9 @@ export const ROLES = {
 // Cache for current user profile data
 let currentUserCache = null;
 
+// 16 Mitglieder im Dezember 2026; die Grenze schützt vor einem Ausreißer.
+const MAX_NUTZER = 1000;
+
 /**
  * Get all registered users from Firestore
  * @returns {Promise<Array>} Promise resolving to array of user objects
@@ -64,8 +69,7 @@ export const getUsers = async () => {
     // nachname, versteckt, recipe_count) mirrored by the syncPublicProfile
     // Cloud Function.
     const isAdminUser = currentUserCache?.role === ROLES.ADMIN;
-    const usersRef = collection(db, isAdminUser ? 'users' : 'publicProfiles');
-    const snapshot = await getDocs(usersRef);
+    const snapshot = await getDocs(query(collection(db, isAdminUser ? 'users' : 'publicProfiles'), limit(MAX_NUTZER)));
     const users = [];
     snapshot.forEach((doc) => {
       users.push({ id: doc.id, ...doc.data() });
@@ -92,7 +96,7 @@ const PUBLIC_PROFILE_FIELDS = ['vorname', 'nachname', 'versteckt', 'recipe_count
 export const ensurePublicProfiles = async (users) => {
   if (!Array.isArray(users) || users.length === 0) return 0;
   try {
-    const existing = await getDocs(collection(db, 'publicProfiles'));
+    const existing = await getDocs(query(collection(db, 'publicProfiles'), limit(MAX_NUTZER)));
     const existingIds = new Set(existing.docs.map((d) => d.id));
     const missing = users.filter((u) => u?.id && !existingIds.has(u.id));
     for (let i = 0; i < missing.length; i += 400) {
@@ -1178,8 +1182,8 @@ export const ROLE_PERMISSIONS_DEFAULT = {
  */
 export const getRolePermissions = async () => {
   try {
-    const permsRef = collection(db, 'rolePermissions');
-    const snapshot = await getDocs(permsRef);
+    // Ein Dokument je Rolle
+    const snapshot = await getDocs(query(collection(db, 'rolePermissions'), limit(20)));
     const perms = JSON.parse(JSON.stringify(ROLE_PERMISSIONS_DEFAULT));
     snapshot.forEach((docSnap) => {
       const role = docSnap.id;

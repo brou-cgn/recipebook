@@ -13,8 +13,8 @@
  * Zählabfragen (getCountFromServer) lesen keine Dokumente und zählen nicht. Ein where
  * ohne limit zählt mit: es begrenzt nur, was passt, nicht wie viel.
  *
- * Bestehende Funde stehen als Baseline: je Datei die erlaubte Anzahl. Die Baseline darf
- * nur sinken; wer eine Abfrage begrenzt, senkt den Wert. Neue Dateien starten bei 0.
+ * Seit dem 28.12.2026 ist jede Abfrage begrenzt; Ausnahmen stehen unten einzeln mit Grund.
+ * Die Grenze steht als Konstante mit einem Satz zur Größenordnung über der Abfrage.
  */
 const fs = require('fs');
 const path = require('path');
@@ -22,23 +22,10 @@ const { parse } = require('@babel/parser');
 
 const SRC = __dirname;
 
-// Stand 20.11.2026 (Tech-Check K3/W3).
-const BASELINE = {
-  'contexts/NutritionReferenceContext.js': 1,
-  'utils/categoryImages.js': 1,
-  'utils/cuisineProposalsFirestore.js': 1,
-  'utils/discoverTopics.js': 1,
-  'utils/drinkWeightsFirestore.js': 2,
-  'utils/eventsFirestore.js': 7,
-  'utils/faqFirestore.js': 1,
-  'utils/groupFirestore.js': 4,
-  'utils/recipeCookDates.js': 2,
-  'utils/recipeFirestore.js': 5,
-  'utils/recipeRatings.js': 2,
-  'utils/recipeSwipeFlags.js': 7,
-  'utils/seasonMatrix.js': 2,
-  'utils/tutorialsFirestore.js': 1,
-  'utils/userManagement.js': 3,
+// Datei → Anzahl der Stellen, die bewusst alles lesen
+const AUSNAHMEN = {
+  // subscribeToRecipes: Suche, Filter, Listen und Menüs arbeiten auf dem ganzen Kochbuch im Speicher (Tech-Check K1)
+  'utils/recipeFirestore.js': 1,
 };
 
 const READS = new Set(['getDocs', 'onSnapshot', 'getDocsFromServer', 'getDocsFromCache']);
@@ -71,9 +58,11 @@ function unboundedReads(source) {
   const isCollection = (arg) =>
     COLLECTIONS.has(calleeName(arg)) || (arg && arg.type === 'Identifier' && collectionVars.has(arg.name));
   const found = [];
+  const gezaehlt = new Set(); // Abfragen in getCountFromServer(...)
   walk(ast.program, (node) => {
-    if (node.type !== 'CallExpression') return;
+    if (node.type !== 'CallExpression' || gezaehlt.has(node)) return;
     const name = calleeName(node);
+    if (name === 'getCountFromServer') gezaehlt.add(node.arguments[0]);
     if (READS.has(name) && isCollection(node.arguments[0])) {
       found.push(`Zeile ${node.loc.start.line}: ${name} liest eine ganze Collection`);
     }
@@ -101,19 +90,19 @@ describe('Datenzugriff-Richtlinie (where und limit)', () => {
     if (reads.length > 0) found[path.relative(SRC, file).split(path.sep).join('/')] = reads;
   });
 
-  it('führt keine neuen unbegrenzten Lesezugriffe ein und erhöht keine Baseline', () => {
+  it('liest nirgends ohne Grenze außer an den genannten Stellen', () => {
     const violations = Object.entries(found)
-      .filter(([file, reads]) => reads.length > (BASELINE[file] || 0))
+      .filter(([file, reads]) => reads.length > (AUSNAHMEN[file] || 0))
       .map(([file, reads]) =>
-        `${file}: ${reads.length} unbegrenzte Lesezugriffe (erlaubt: ${BASELINE[file] || 0}); ` +
+        `${file}: ${reads.length} unbegrenzte Lesezugriffe (erlaubt: ${AUSNAHMEN[file] || 0}); ` +
         `Abfrage mit where und limit bauen – ${reads.join(', ')}`);
     expect(violations).toEqual([]);
   });
 
-  it('hält die Baseline aktuell (begrenzte Abfragen senken den Wert)', () => {
-    const stale = Object.entries(BASELINE)
+  it('führt keine Ausnahme, die es nicht mehr braucht', () => {
+    const stale = Object.entries(AUSNAHMEN)
       .filter(([file, n]) => (found[file] || []).length < n)
-      .map(([file, n]) => `${file}: Baseline ${n}, tatsächlich ${(found[file] || []).length}`);
+      .map(([file, n]) => `${file}: Ausnahme ${n}, tatsächlich ${(found[file] || []).length}`);
     expect(stale).toEqual([]);
   });
 
@@ -129,6 +118,7 @@ describe('Datenzugriff-Richtlinie (where und limit)', () => {
       getDocs(query(collection(db, 'x'), orderBy('t'), limit(5)));
       getDocs(query(collection(db, 'x'), ...bedingungen));
       getCountFromServer(collection(db, 'x'));
+      getCountFromServer(query(collection(db, 'x'), where('a', '==', 1)));
       getDocs(doc(db, 'x', 'y'));
     `;
     expect(unboundedReads(src)).toEqual([

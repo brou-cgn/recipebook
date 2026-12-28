@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { collection, doc, getDoc, getDocs, onSnapshot } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, onSnapshot, limit, query } from 'firebase/firestore';
 import { db } from '../firebase';
 import {
   NUTRITION_REFERENCE_FIELDS,
@@ -138,8 +138,11 @@ function mapNutritionReferenceRows(snapshot) {
 
 export const NUTRITION_REF_OFFLINE_ERROR = 'Die Nährwert-Referenzen konnten nicht vom Server geladen werden (offline?).';
 
+// Rund 500 Zutaten (Dezember 2026); die Grenze schützt vor einem Ausreißer.
+const MAX_REFERENZEN = 5000;
+
 async function fetchNutritionReferenceRows() {
-  const snapshot = await getDocs(collection(db, 'nutritionReferences'));
+  const snapshot = await getDocs(query(collection(db, 'nutritionReferences'), limit(MAX_REFERENZEN)));
   // Ohne Verbindung beantwortet Firestore getDocs aus dem lokalen Cache – ist der leer,
   // kommt eine leere Liste ohne Fehler zurück. Das ist kein „keine Einträge“, sondern ein Ladefehler.
   const vomServer = !snapshot.metadata?.fromCache;

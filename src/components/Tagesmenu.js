@@ -96,6 +96,15 @@ function matchesMealCategoryFilter(recipe, selectedCategories) {
 
 const EMPTY_ROWS = [];
 
+/** Die Einträge eines Rezepts (Mitglied → Rezept → Eintrag) durch die frisch gelesenen ersetzen, alle anderen bleiben. */
+function ersetzeEintraegeDesRezepts(bisher, frisch, recipeId) {
+  const uids = new Set([...Object.keys(bisher), ...Object.keys(frisch)]);
+  return Object.fromEntries([...uids].map((uid) => {
+    const { [recipeId]: _alt, ...andere } = bisher[uid] || {};
+    return [uid, { ...andere, ...(frisch[uid] || {}) }];
+  }));
+}
+
 function Tagesmenu({
   interactiveLists,
   groups = [],
@@ -555,11 +564,12 @@ function Tagesmenu({
             memberIds: swipeMemberIds,
             thresholds: groupThresholdsRef.current,
           })).then(() => {
-            // Authoritative reload of the calculated flags (incl. real expiry dates)
+            // Authoritative reload of this recipe's calculated flags (incl. real expiry dates)
             if (selectedListRef.current?.id !== swipeListId || swipeMemberIds.length === 0) return;
-            return getAllMembersSwipeFlagDocsForList(swipeListId, swipeMemberIds)
+            return getAllMembersSwipeFlagDocsForList(swipeListId, swipeMemberIds, swipe.recipe.id)
               .then((flagDocs) => {
-                if (selectedListRef.current?.id === swipeListId) setAllMembersFlagDocs(flagDocs);
+                if (selectedListRef.current?.id !== swipeListId) return;
+                setAllMembersFlagDocs((prev) => ersetzeEintraegeDesRezepts(prev, flagDocs, swipe.recipe.id));
               });
           }).catch(() => {});
 

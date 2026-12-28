@@ -807,8 +807,8 @@ exports.createUserProfile = onCall(
  * lists once per night.
  *
  * For every document in `recipeSwipeFlags` whose `calculatedExpiresAt` timestamp
- * is in the past the fields `flag` and `expiresAt` are reset to `null`, mirroring
- * the lazy cleanup performed by `cleanupExpiredCalculatedFlagsForList` on write.
+ * is in the past the fields `flag` and `expiresAt` are reset to `null`. This is the
+ * only place that does so; the app no longer cleans up on every swipe (Tech-Check K3).
  *
  * Schedule: every day at 01:00 Europe/Berlin (MEZ/MESZ).
  */
@@ -819,29 +819,12 @@ exports.nightlySwipeFlagsCleanup = onSchedule(
     },
     async (_event) => {
       const db = getFirestore();
-      const snapshot = await db.collection('recipeSwipeFlags').get();
-
-      if (snapshot.empty) {
-        console.log('nightlySwipeFlagsCleanup: no documents found, nothing to clean up');
-        return;
-      }
-
-      const now = Date.now();
-      const expiredDocs = [];
-
-      snapshot.forEach((docSnap) => {
-        const data = docSnap.data() || {};
-        const calculatedExpiresAt = data.calculatedExpiresAt;
-        const calculatedExpiresAtMillis = calculatedExpiresAt?.toMillis?.();
-        const isExpired =
-          calculatedExpiresAt !== null &&
-          calculatedExpiresAt !== undefined &&
-          typeof calculatedExpiresAtMillis === 'number' &&
-          calculatedExpiresAtMillis <= now;
-
-        if (isExpired) {
-          expiredDocs.push(docSnap);
-        }
+      // The range only matches timestamps, so documents without an expiry are not read
+      const snapshot = await db.collection('recipeSwipeFlags').where('calculatedExpiresAt', '<=', new Date()).get();
+      // calculatedExpiresAt stays as it is; skip what an earlier night already reset
+      const expiredDocs = snapshot.docs.filter((docSnap) => {
+        const {flag = null, expiresAt = null} = docSnap.data() || {};
+        return flag !== null || expiresAt !== null;
       });
 
       if (expiredDocs.length === 0) {

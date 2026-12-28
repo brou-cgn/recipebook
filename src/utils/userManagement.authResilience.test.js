@@ -30,6 +30,8 @@ jest.mock('firebase/auth', () => ({
 jest.mock('firebase/firestore', () => ({
   doc: jest.fn(),
   collection: jest.fn(),
+  query: jest.fn(),
+  limit: jest.fn(),
   getDoc: (...args) => mockGetDoc(...args),
   setDoc: jest.fn(),
   getDocs: jest.fn(),

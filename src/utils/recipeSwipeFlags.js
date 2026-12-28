@@ -6,7 +6,7 @@
  */
 
 import { db } from '../firebase';
-import { getDocs, collection, query, where, doc, setDoc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
+import { getDocs, collection, query, where, doc, setDoc, updateDoc, deleteDoc, Timestamp, limit } from 'firebase/firestore';
 import { getStatusValiditySettings } from '../utils/customLists';
 
 const DEFAULT_GROUP_THRESHOLDS = {
@@ -42,34 +42,19 @@ const computeExpiresAtForFlag = (flag, validitySettings = {}) => {
   return computeExpiresAtFromDays(validitySettings.statusValidityDaysKandidat);
 };
 
-const cleanupExpiredCalculatedFlagsForList = async (listId) => {
-  if (!listId) return;
+// Ein Eintrag je Mitglied, Liste und Rezept, 188 über alle Listen (Dezember 2026). Abgelaufene setzt nur der Nachtlauf zurück
+// (nightlySwipeFlagsCleanup, functions/handlers/admin.js): Früher las jedes Wischen dafür die ganze Liste (Tech-Check K3).
+const MAX_JE_LISTE = 5000;
+const MAX_JE_REZEPT = 200;
 
-  const q = query(
-    collection(db, 'recipeSwipeFlags'),
-    where('listID', '==', listId)
-  );
-  const snapshot = await getDocs(q);
-  const now = Date.now();
-  const updateOperations = [];
+const eintraegeDerListe = (listId) => query(collection(db, 'recipeSwipeFlags'), where('listID', '==', listId), limit(MAX_JE_LISTE));
 
-  snapshot.forEach((docSnap) => {
-    const data = docSnap.data() || {};
-    const calculatedExpiresAt = data.calculatedExpiresAt;
-    const calculatedExpiresAtMillis = calculatedExpiresAt?.toMillis?.();
-    const isExpiredCalculated =
-      calculatedExpiresAt !== null &&
-      calculatedExpiresAt !== undefined &&
-      typeof calculatedExpiresAtMillis === 'number' &&
-      calculatedExpiresAtMillis <= now;
-
-    if (isExpiredCalculated) {
-      updateOperations.push(updateDoc(docSnap.ref, { expiresAt: null, flag: null }));
-    }
-  });
-
-  await Promise.all(updateOperations);
-};
+const eintraegeDesRezepts = (listId, recipeId) => query(
+  collection(db, 'recipeSwipeFlags'),
+  where('listID', '==', listId),
+  where('recipeID', '==', recipeId),
+  limit(MAX_JE_REZEPT)
+);
 
 /**
  * Compute the calculated (expected) flag for a recipe.
@@ -190,12 +175,7 @@ export const updateCalculatedSwipeFlagsForRecipe = async (listId, recipeId, memb
   if (!listId || !recipeId) return;
 
   try {
-    const q = query(
-      collection(db, 'recipeSwipeFlags'),
-      where('listID', '==', listId),
-      where('recipeID', '==', recipeId)
-    );
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocs(eintraegeDesRezepts(listId, recipeId));
     const docs = [];
     const allMembersFlags = {};
 
@@ -246,15 +226,9 @@ export const bulkUpdateSwipeFlagsByListAndRecipe = async (listId, recipeId, flag
   if (!listId || !recipeId || !flag) return false;
 
   try {
-    await cleanupExpiredCalculatedFlagsForList(listId);
     const validitySettings = await getStatusValiditySettings();
     const sharedExpiresAt = computeExpiresAtForFlag(flag, validitySettings);
-    const q = query(
-      collection(db, 'recipeSwipeFlags'),
-      where('listID', '==', listId),
-      where('recipeID', '==', recipeId)
-    );
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocs(eintraegeDesRezepts(listId, recipeId));
     const updateOperations = [];
 
     snapshot.forEach((docSnap) => {
@@ -285,12 +259,7 @@ export const deleteSwipeFlagsByListAndRecipe = async (listId, recipeId) => {
   if (!listId || !recipeId) return false;
 
   try {
-    const q = query(
-      collection(db, 'recipeSwipeFlags'),
-      where('listID', '==', listId),
-      where('recipeID', '==', recipeId)
-    );
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocs(eintraegeDesRezepts(listId, recipeId));
     const deleteOperations = [];
 
     snapshot.forEach((docSnap) => {
@@ -308,10 +277,6 @@ export const deleteSwipeFlagsByListAndRecipe = async (listId, recipeId) => {
 /**
  * Store/update a swipe flag document for a user/list/recipe combination.
  *
- * Before storing, reset all expired calculated flags in the same list where
- * calculatedExpiresAt is set (not null) and already in the past by setting
- * their expiresAt and flag fields to null.
- *
  * @param {string} userId
  * @param {string} listId
  * @param {string} recipeId
@@ -327,7 +292,6 @@ export const setRecipeSwipeFlag = async (userId, listId, recipeId, flag, metadat
   if (!userId || !listId || !recipeId || !flag) return false;
 
   try {
-    await cleanupExpiredCalculatedFlagsForList(listId);
     const validitySettings = await getStatusValiditySettings();
 
     const {
@@ -384,7 +348,8 @@ export const getSwipeFlagDocsByRecipeForUser = async (userId, listId) => {
     const q = query(
       collection(db, 'recipeSwipeFlags'),
       where('userID', '==', userId),
-      where('listID', '==', listId)
+      where('listID', '==', listId),
+      limit(MAX_JE_LISTE)
     );
     const snapshot = await getDocs(q);
     const now = Date.now();
@@ -429,11 +394,7 @@ export const getSwipeFlagDocsByRecipeForUser = async (userId, listId) => {
 export const getAllMembersSwipeFlags = async (listId, memberIds) => {
   if (!listId || !Array.isArray(memberIds) || memberIds.length === 0) return {};
   try {
-    const q = query(
-      collection(db, 'recipeSwipeFlags'),
-      where('listID', '==', listId)
-    );
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocs(eintraegeDerListe(listId));
 
     // Initialise every known member with an empty flags map
     const result = Object.fromEntries(memberIds.map((id) => [id, {}]));
@@ -464,16 +425,13 @@ export const getAllMembersSwipeFlags = async (listId, memberIds) => {
  *
  * @param {string} listId      - ID of the interactive list
  * @param {string[]} memberIds - Array of user IDs (all list members including owner)
+ * @param {string|null} [recipeId] - only the docs of this recipe, e.g. to refresh it after a swipe
  * @returns {Promise<Object>} Map of userId → { recipeId → { flag, explicitFlag, expiresAt, expiresAtMillis, isExpired } }
  */
-export const getAllMembersSwipeFlagDocsForList = async (listId, memberIds) => {
+export const getAllMembersSwipeFlagDocsForList = async (listId, memberIds, recipeId = null) => {
   if (!listId || !Array.isArray(memberIds) || memberIds.length === 0) return {};
   try {
-    const q = query(
-      collection(db, 'recipeSwipeFlags'),
-      where('listID', '==', listId)
-    );
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocs(recipeId ? eintraegeDesRezepts(listId, recipeId) : eintraegeDerListe(listId));
     const now = Date.now();
 
     const result = Object.fromEntries(memberIds.map((id) => [id, {}]));

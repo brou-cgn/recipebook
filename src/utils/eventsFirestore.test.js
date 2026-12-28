@@ -32,6 +32,7 @@ jest.mock('firebase/firestore', () => ({
   onSnapshot: (...args) => mockOnSnapshot(...args),
   query: (...args) => mockQuery(...args),
   orderBy: (...args) => mockOrderBy(...args),
+  limit: (anzahl) => ({ limit: anzahl }),
   serverTimestamp: () => mockServerTimestamp(),
 }));
 
@@ -191,9 +192,9 @@ describe('subscribeToAllCustomDrinks', () => {
 
     subscribeToAllCustomDrinks(jest.fn());
 
-    expect(mockQuery).not.toHaveBeenCalled();
+    expect(mockQuery).toHaveBeenCalledWith(groupRef, { limit: expect.any(Number) });
     expect(mockOrderBy).not.toHaveBeenCalled();
-    expect(mockOnSnapshot).toHaveBeenCalledWith(groupRef, { includeMetadataChanges: true }, expect.any(Function), expect.any(Function));
+    expect(mockOnSnapshot).toHaveBeenCalledWith(mockQuery.mock.results[0].value, { includeMetadataChanges: true }, expect.any(Function), expect.any(Function));
   });
 
   it('sorts the merged result by name client-side', () => {
@@ -242,9 +243,9 @@ describe('getAllCustomDrinks / getCustomDrinks', () => {
 
     await getAllCustomDrinks();
 
-    expect(mockQuery).not.toHaveBeenCalled();
+    expect(mockQuery).toHaveBeenCalledWith(groupRef, { limit: expect.any(Number) });
     expect(mockOrderBy).not.toHaveBeenCalled();
-    expect(mockGetDocs).toHaveBeenCalledWith(groupRef);
+    expect(mockGetDocs).toHaveBeenCalledWith(mockQuery.mock.results[0].value);
   });
 
 });

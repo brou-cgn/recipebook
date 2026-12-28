@@ -63,6 +63,8 @@ jest.mock("firebase/auth", () => ({
 jest.mock("firebase/firestore", () => ({
   doc: jest.fn(),
   collection: jest.fn(),
+  query: jest.fn(),
+  limit: jest.fn(),
   getDoc: jest.fn(),
   setDoc: jest.fn(),
   getDocs: jest.fn(),
@@ -158,10 +160,11 @@ const setupMocks = () => {
     return { user: { uid, isAnonymous: true } };
   });
 
-  const { getDoc, setDoc, getDocs, updateDoc, deleteDoc, doc, collection } = require("firebase/firestore");
+  const { getDoc, setDoc, getDocs, updateDoc, deleteDoc, doc, collection, query } = require("firebase/firestore");
 
   doc.mockImplementation((_db, col, id) => ({ _col: col, _id: id, _key: col + "/" + id }));
   collection.mockImplementation((_db, col) => ({ _col: col }));
+  query.mockImplementation((ref) => ref);
   getDoc.mockImplementation(async (ref) => {
     const data = _firestoreStore[ref._key] || null;
     return makeSnapshot(data);
