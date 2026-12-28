@@ -1560,10 +1560,11 @@ p.recipe-translation-note {
   padding-bottom: 2.5rem; /* Make room for step counter */
 }
 
+/* Links, weil rechts am Rand die Lasche „Kochmodus“ liegt: Auf dem Handy verdeckte sie die letzte Ziffer (Tech-Check M24) */
 .step-card .step-counter {
   position: absolute;
   bottom: 1rem;
-  right: 1rem;
+  left: 1rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1765,12 +1766,15 @@ p.recipe-translation-note {
   padding: 0.75rem 1rem 0;
 }
 
-/* „Zurück zum Ablauf“ (Rezept aus dem Ablauf eines Menüs geöffnet): eigene Zeile ganz oben, quer über den Zutaten */
-.cooking-mode-zum-ablauf {
+/* „Zurück zum Ablauf“ (Rezept aus dem Ablauf eines Menüs geöffnet) und „Zurück zu …“ (über eine verlinkte Zutat geöffnet): eigene Zeile
+   ganz oben, quer über den Zutaten */
+.cooking-mode-zurueck {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
   gap: 4px;
+  box-sizing: border-box;
+  max-width: 100%;
   min-height: 44px;
   padding: 0 1rem 0 0.6rem;
   border: 0;
@@ -1783,9 +1787,20 @@ p.recipe-translation-note {
   -webkit-tap-highlight-color: transparent;
 }
 
-.cooking-mode-zum-ablauf:focus-visible {
+.cooking-mode-zurueck:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: -2px;
+}
+
+.cooking-mode-zurueck svg {
+  flex-shrink: 0;
+}
+
+.cooking-mode-zurueck-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Aufbau der Titelzeile (Name, Timer-Chips, auf dem Tablet Bild und Schritt) in CookingModeTitleBar.css,
@@ -1878,18 +1893,18 @@ p.recipe-translation-note {
   padding: calc(var(--cooking-stage-top) + 0.875rem) 1rem 0 1.25rem;
 }
 
-/* „Zurück zum Ablauf“ steht links über „Am Herd“; ohne eigenen Platz im Raster landete der Knopf in einer Zeile darunter */
-.cooking-mode-split .cooking-mode-zum-ablauf {
+/* Der Rückweg steht links über „Am Herd“; ohne eigenen Platz im Raster landete der Knopf in einer Zeile darunter */
+.cooking-mode-split .cooking-mode-zurueck {
   grid-column: 1;
   grid-row: 1;
   margin: var(--cooking-stage-top) 0 0 0.75rem;
 }
 
-.cooking-mode-split .cooking-mode-zum-ablauf ~ .cooking-carousel {
+.cooking-mode-split .cooking-mode-zurueck ~ .cooking-carousel {
   padding-top: calc(var(--cooking-stage-top) + 44px);
 }
 
-.cooking-mode-split .cooking-mode-zum-ablauf ~ .cooking-carousel .cooking-carousel-heading {
+.cooking-mode-split .cooking-mode-zurueck ~ .cooking-carousel .cooking-carousel-heading {
   min-height: 40px;
 }
 
@@ -2194,7 +2209,7 @@ p.recipe-translation-note {
   padding-left: calc(1.25rem + env(safe-area-inset-left, 0px));
 }
 
-.cooking-mode-landscape .cooking-mode-zum-ablauf {
+.cooking-mode-landscape .cooking-mode-zurueck {
   margin: -0.5rem 0 0 -0.6rem;
 }
 

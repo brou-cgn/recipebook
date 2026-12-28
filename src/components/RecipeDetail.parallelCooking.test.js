@@ -1073,7 +1073,7 @@ describe('RecipeDetail – aus dem Ablauf eines Menüs geöffnet (Abendplaner Pa
     }
   });
 
-  test('beim Öffnen und Drehen springt er sofort an den Schritt, statt durch die davor zu fahren; nur beim Blättern fährt er weich', async () => {
+  test('beim Öffnen, Drehen und zu einem entfernten Schritt springt er sofort, statt durch die davor zu fahren; nur zum Schritt daneben fährt er weich', async () => {
     const spruenge = [];
     Element.prototype.scrollIntoView = function scrollIntoView({ behavior }) {
       if (!this.matches('.step-card')) return; // quer scrollt auch die Rezeptschiene
@@ -1087,6 +1087,10 @@ describe('RecipeDetail – aus dem Ablauf eines Menüs geöffnet (Abendplaner Pa
     expect(spruenge.slice(1)).toEqual([[1, 'smooth', '']]);
     drehe(852, 393);
     expect(spruenge.slice(2)).toEqual([[1, 'auto', 'auto']]);
+    drehe(393, 852);
+    fireEvent.click(document.querySelectorAll('.step-dot')[0]);
+    fireEvent.click(document.querySelectorAll('.step-dot')[2]); // zwei weiter (Tech-Check M22)
+    expect(spruenge.slice(4)).toEqual([[0, 'smooth', ''], [2, 'auto', 'auto']]);
   });
 
   test('steht es schon in der Kochsitzung, gelten Schritt und Portionen des Plans; wer dort wechselt, findet es wieder, wo es war', async () => {
@@ -1161,6 +1165,7 @@ describe('RecipeDetail – aus dem Ablauf eines Menüs geöffnet (Abendplaner Pa
 
 describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)', () => {
   const ohneFlag = { ...flaggedUser, parallelKochen: false };
+  const originalMatchMedia = window.matchMedia;
   const tatar = {
     id: 'tatar', title: 'Rindertatar', authorId: 'user-1', image: 'test-image.jpg', portionen: 4,
     ingredients: ['250 g Rinderfilet'], steps: ['Filet fein würfeln.', 'Abschmecken und kalt stellen.', 'Tatar anrichten.'],
@@ -1182,6 +1187,8 @@ describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)
     document.querySelector('.serving-display'),
   ].map((element) => element.textContent.trim());
   const imKochmodus = () => document.querySelector('.cooking-mode-active') !== null;
+
+  afterEach(() => { window.matchMedia = originalMatchMedia; });
 
   test('es öffnet oben und mit der Menge aus der Zutat; „Zurück“ führt zu den Portionen, die davor eingestellt waren', async () => {
     oeffneSuppe({ user: ohneFlag });
@@ -1238,6 +1245,29 @@ describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)
     schliesse();
     expect(imKochmodus()).toBe(true);
     expect(stand()).toEqual(['Suppe pürieren.', '15 Portionen']);
+  });
+
+  test.each([
+    ['Handy hochkant', () => {}, false],
+    ['Handy quer', () => setLandscapeViewport(), true],
+    ['iPad quer', () => setTabletViewport(), false],
+  ])('%s: „Zurück zu …“ führt im Kochmodus an den gemerkten Schritt des vorigen Rezepts (Tech-Check P49)', async (_name, viewport, quer) => {
+    viewport();
+    for (const user of [ohneFlag, flaggedUser]) {
+      const { unmount } = oeffneSuppe({ user });
+      if (quer) await act(async () => {}); else await enterCookingMode();
+      zuSchritt(3);
+      expect(screen.queryByRole('button', { name: /^Zurück zu/ })).toBeNull();
+      tippeAufTatar();
+      const zurueck = screen.getByRole('button', { name: 'Zurück zu Rote-Bete-Suppe' });
+      // Quer steht er über den Zutaten, darunter der Name des Rezepts
+      expect(zurueck.closest('.cooking-mode-ingredients') !== null).toBe(quer);
+      if (quer) expect(landscapeTitle()).toBe('Rindertatar');
+      fireEvent.click(zurueck);
+      expect(stand()).toEqual(['Suppe pürieren.', '15 Portionen']);
+      expect(screen.queryByRole('button', { name: /^Zurück zu/ })).toBeNull();
+      unmount();
+    }
   });
 
   test('hat nur das Querformat den Kochmodus geöffnet, steht nach dem Zurückdrehen auch das erste Rezept in der Rezeptansicht', async () => {
