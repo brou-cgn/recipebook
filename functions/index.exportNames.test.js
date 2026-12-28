@@ -39,6 +39,7 @@ const EXPECTED_EXPORTS = [
   'getSharedRecipeByShareId',
   'getSharedRecipesByIds',
   'getVideoUploadUrl',
+  'iconPaketAktualisieren',
   'importRecipeCallable',
   'importRecipeShortcut',
   'manageGuestProfile',

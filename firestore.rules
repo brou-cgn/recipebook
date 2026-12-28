@@ -700,12 +700,13 @@ service cloud.firestore {
 
     // Settings collection
     match /settings/{settingId} {
-      // settings/app and settings/images are publicly readable so unauthenticated
-      // share-link viewers can load app configuration and image metadata (favicon,
-      // logo, etc.) needed to render a recipe preview.
+      // settings/app, settings/images and settings/icons are publicly readable so
+      // unauthenticated share-link viewers can load app configuration, images (favicon,
+      // logo) and button icons needed to render a recipe preview.
       // All other settings documents require authentication.
-      allow read: if isAnyUser() || settingId == 'app' || settingId == 'images';
-      allow create, delete: if isAdmin();
+      allow read: if isAnyUser() || settingId in ['app', 'images', 'icons'];
+      // settings/icons baut nur der Server aus buttonIcons (functions/shared/iconPaket.js)
+      allow create, delete: if isAdmin() && settingId != 'icons';
 
       // Listen unter Einstellungen › Listen & Kategorien samt ihren Übersetzungen (LISTEN_FELDER in
       // src/utils/settingsDefaults.js): edit und moderator. Alle anderen Felder schreibt nur der Admin.
@@ -722,7 +723,7 @@ service cloud.firestore {
         return request.resource.data.diff(resource.data).affectedKeys();
       }
 
-      allow update: if isAdmin()
+      allow update: if (isAdmin() && settingId != 'icons')
                  || (
                       settingId == 'app'
                       && isEditOrAdmin()

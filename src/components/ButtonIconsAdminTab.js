@@ -3,7 +3,7 @@ import TrashIcon from './icons/TrashIcon';
 import { createPortal } from 'react-dom';
 import './ButtonIconsAdminTab.css';
 import {
-  getButtonIcons,
+  getIconOriginale,
   saveButtonIcon,
   DEFAULT_BUTTON_ICONS,
   cuisineTypeIconKey,
@@ -666,7 +666,7 @@ function ButtonIconsAdminTab() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getButtonIcons(), getButtonIconGroups(), getCategoryImages(), getCustomLists()]).then(([iconsRes, groupsRes, catImagesRes, listsRes]) => {
+    Promise.all([getIconOriginale(), getButtonIconGroups(), getCategoryImages(), getCustomLists()]).then(([iconsRes, groupsRes, catImagesRes, listsRes]) => {
       if (cancelled) return;
       setIcons(iconsRes);
       setCuisineTypes(listsRes.cuisineTypes || []);
@@ -1196,7 +1196,8 @@ function ButtonIconsAdminTab() {
     if (!file) return;
     try {
       const base64 = await fileToBase64(file);
-      const compressed = await compressImage(base64);
+      // Alles außer JPEG kann durchsichtig sein (WebP, GIF): als PNG speichern, sonst wird der Grund schwarz
+      const compressed = await compressImage(base64, 800, 600, 0.7, !base64.startsWith('data:image/jpeg'));
       patchEditing({ value: compressed });
     } catch (error) {
       alert(`Fehler beim Hochladen des Bildes: ${error.message}`);
@@ -1275,9 +1276,8 @@ function ButtonIconsAdminTab() {
       <div className="settings-section bia-tab">
         <p className="section-description">
           Pro Button ein Icon je Modus. Ein Icon kann in einem Schritt für mehrere Varianten übernommen werden.
-          Formate: Emoji, Kurztext (max. 10 Zeichen) oder Bild (PNG, JPG, SVG, max. 5&nbsp;MB). Fehlt eine Variante,
-          wird das Hellmodus-Icon verwendet. Diese Ansicht organisiert dieselben Button-Icons wie „Allgemein"
-          in Gruppen mit vier Varianten pro Zeile – die bestehende Liste bleibt parallel bestehen.
+          Formate: Emoji, Kurztext (max. 10 Zeichen) oder Bild (PNG, JPG, WebP, GIF, max. 5&nbsp;MB). Fehlt eine Variante,
+          wird das Hellmodus-Icon verwendet.
         </p>
 
         <div className="bia-toolbar">
@@ -1464,7 +1464,7 @@ function ButtonIconsAdminTab() {
                     <input
                       type="file"
                       id="bia-modal-file"
-                      accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
                       onChange={handleModalImage}
                       style={{ display: 'none' }}
                     />
