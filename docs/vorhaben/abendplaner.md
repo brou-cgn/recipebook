@@ -43,7 +43,7 @@ Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: PR #3967 gemergt;
 Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 gemergt;
 Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: PR #3969 gemergt;
 Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: PR #3983 gemergt;
-Paket H, PR 3: Zeilen der Mise en Place abhaken, ändern, entfernen: Branch claude/dreamy-fermat-bb4rbo, noch kein PR).
+Paket H, PR 3: Zeilen der Mise en Place abhaken, ändern, entfernen: PR #4003 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1817,7 +1817,7 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 |---|---|---|
 | Paket H | `vorbereitung.js`, neue Lage in `bezug.js` und `verschieben.js`, Liste (`miseListe.js`, `zutatImText.js`, `AblaufMiseListe.js`), je Abschnitt `nach`, `rezepte`, `vorarbeit`, `schneiden` am Plan; Texte de/en/fr | PR #3967 gemergt 28.12.2026 (Merge 2004cdc), Deploy-Lauf 2327 erfolgreich |
 | Paket H, PR 2 | Namen der Teilerzeugnisse: eigene Frage an die KI nach dem Schätzen und beim Nachtragen (`ablaufNamen.js`), `ergebnis` am Abschnitt und am Plan (`PLAN_VERSION` 12), bis dahin der Name aus dem Kurztext | PR #3968 gemergt 28.12.2026 (Merge aec5e1c), Deploy-Lauf 2331 erfolgreich |
-| Paket H, PR 3 | Kästchen, Stift und Löschen je Zeile; eigene Texte und Entferntes am Rezept (`miseZeilen`), Haken am Menü (`ablaufHaken`); `miseZeilen` bleibt aus Freigabe-Links heraus (Functions) | Branch claude/dreamy-fermat-bb4rbo, noch kein PR |
+| Paket H, PR 3 | Kästchen, Stift und Löschen je Zeile; eigene Texte und Entferntes am Rezept (`miseZeilen`), Haken am Menü (`ablaufHaken`); `miseZeilen` bleibt aus Freigabe-Links heraus (Functions) | PR #4003 (offen, 28.12.2026) |
 
 ### Umsetzungsnotiz Paket H (27.12.2026)
 
