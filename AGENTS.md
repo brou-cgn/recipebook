@@ -26,6 +26,12 @@ erzwungen — wo das gilt, steht die Datei dabei.
   `src/components/kochatelier/`: Swipes nur aus `useSwipes.js`, was offen ist nur in `useAnsicht.js`, wann der Stapel endet
   nur in `useStapel.js`. Welche Rezepte und Mitglieder zu einer Liste gehören und was gemeinsame Kandidaten sind, sagt in
   der ganzen App nur `src/utils/listenRezepte.js`.
+- Rezeptansicht und Kochmodus (Tech-Check A1): `src/components/RecipeDetail.js` setzt nur zusammen, die Teile liegen in
+  `src/components/rezeptansicht/`, je Bereich eine Komponente, je Aufgabe ein Hook. Was gezeigt wird (Rezept, Portionen,
+  Kochmodus, Schritt, der Weg in verlinkte Rezepte und zurück), steht nur in `useRezeptStand.js`; was dauert (Speichern,
+  Berechnen), ändert das Rezept über dessen `aendere` mit seiner ID, sonst landet es in dem, das inzwischen da steht. Was
+  jemand an einem Rezept darf, sagt `rechte.js`. Was die App schon geladen hat (Kochdaten, Saisonmatrix), kommt als Prop,
+  nicht mit einer eigenen Abfrage.
 - Backend: Firebase (Firestore, Auth, Storage, Cloud Functions in `functions/`).
 - Zugriffsregeln: `firestore.rules`, `storage.rules`; Dokumentation in `docs/architecture/security.md`.
 - Rollen: `admin`, `edit`, `comment`, `read`, `guest`. Jedes Rezept hat eine `groupId`.

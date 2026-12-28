@@ -26,7 +26,7 @@ import './CookingSessionCarousel.css';
  * die Höhe, ab drei werden sie kompakt. Quer teilen sich bis vier Karten die ganze Höhe, damit
  * alle Restzeiten ohne Scrollen zu sehen sind; erst ab fünf scrollt es (drei ganz, die vierte
  * schaut heraus). Die Reihenfolge ist die der Sitzung; Tippen tauscht an Ort und Stelle
- * (swapWith mit inPlace in RecipeDetail), so bleiben die übrigen Karten stehen. Liegt ein
+ * (swapWith mit inPlace in rezeptansicht/Kochmodus.js), so bleiben die übrigen Karten stehen. Liegt ein
  * fälliges Rezept außerhalb des sichtbaren Bereichs, zeigt eine Pille, wo es ist; Tippen scrollt hin.
  *
  * Die Restzeit ist der wichtigste Wert einer Karte (Feinschliff Tablet, Punkt 5): groß, in der
@@ -39,7 +39,7 @@ import './CookingSessionCarousel.css';
  *
  * Linksswipe nimmt ein Rezept aus der Sitzung, mit „Rückgängig“ wie Leiste und Schiene.
  *
- * Ohne weitere Rezepte blendet RecipeDetail die Spalte aus, quer wie hochkant (Feinschliff Tablet,
+ * Ohne weitere Rezepte ist die Spalte weg (rezeptansicht/useKochlayout.js), quer wie hochkant (Feinschliff Tablet,
  * Punkt 7; quer stand sie bis dahin mit einem Hinweis schon beim ersten Rezept da). Den Hinweis mit
  * „Rezept dazunehmen“ (onAdd, Sheet „Was kochst du dazu?“) sieht man nur noch, solange die letzte
  * Karte nach dem Linksswipe auf „Rückgängig“ wartet.

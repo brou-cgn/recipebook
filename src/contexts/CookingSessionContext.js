@@ -3,6 +3,7 @@ import { playAlarmPattern, getAlarmRepeatMs } from '../utils/alarmAudioUtils';
 import { showLocalNotification } from '../utils/localNotification';
 import { PUSH_NOT_ALLOWED, cancelTimerPush, scheduleTimerPush, timerAlarmId } from '../utils/timerPush';
 import { getCookingDeviceId, saveCookingSession, subscribeCookingSession } from '../utils/cookingSessionFirestore';
+import useBildschirmWach from '../hooks/useBildschirmWach';
 import CookingAlarmModal from '../components/CookingAlarmModal';
 import UndoSnackbar from '../components/UndoSnackbar';
 import { useRezeptTitel, useTexte } from './SpracheContext';
@@ -12,7 +13,7 @@ import allgemeinTexte from '../i18n/texte/allgemein';
 /**
  * Kochsitzung (Vorhaben „Parallel kochen“, docs/vorhaben/parallel-kochen.md).
  *
- * Die Schritt-Timer und ihr Alarm liegen hier statt in RecipeDetail. Dadurch laufen
+ * Die Schritt-Timer und ihr Alarm liegen hier statt in der Rezeptansicht. Dadurch laufen
  * Timer weiter, wenn man das Rezept verlässt, und der Alarm kommt auch, wenn das
  * Rezept gerade nicht offen ist. Timer liegen je Rezept:
  * timers[recipeId][stepKey][timerIndex] = { totalSeconds, remainingSeconds, endTime,
@@ -71,15 +72,6 @@ export function sortByNextDue(entries, timers) {
 function requestNotificationPermission() {
   if ('Notification' in window && Notification.permission === 'default') {
     Notification.requestPermission();
-  }
-}
-
-function releaseQuietly(sentinel) {
-  try {
-    const result = sentinel.release();
-    if (result && typeof result.catch === 'function') result.catch(() => {});
-  } catch {
-    // schon freigegeben
   }
 }
 
@@ -188,7 +180,7 @@ function useCookingSessionStore({
   const [entries, setEntries] = useState(NO_ENTRIES);
   const [notice, setNotice] = useState(null);
   // Zuletzt geöffnetes Rezept, bei jedem Öffnen ein neues Objekt: Ist es dort schon das offene und nur von einem verlinkten
-  // verdeckt, ändert sich dort nichts, und RecipeDetail holt es selbst wieder nach vorn
+  // verdeckt, ändert sich dort nichts, und useRezeptStand holt es selbst wieder nach vorn
   const [lastOpened, setLastOpened] = useState(null);
   const timersRef = useRef(timers);
   const entriesRef = useRef(entries);
@@ -408,7 +400,7 @@ function useCookingSessionStore({
     commitEntries(next);
   }, [commitEntries]);
 
-  // Dieses Gerät zeigt das Rezept im Kochmodus vorn (RecipeDetail); gilt dann für alle Geräte
+  // Dieses Gerät zeigt das Rezept im Kochmodus vorn (useRezeptStand); gilt dann für alle Geräte
   const setActiveRecipe = useCallback((recipeId) => {
     frontIdRef.current = recipeId;
     activeIdRef.current = recipeId;
@@ -692,36 +684,7 @@ function useCookingSessionStore({
 
   // Bildschirm wach halten, solange ein Timer läuft – auch wenn kein Rezept offen ist
   const running = anyRunning(timers);
-  useEffect(() => {
-    if (!enabled || !running || !('wakeLock' in navigator)) return undefined;
-    let active = true;
-    let sentinel = null;
-    const request = async () => {
-      try {
-        const lock = await navigator.wakeLock.request('screen');
-        if (!lock) return;
-        if (!active) {
-          releaseQuietly(lock);
-          return;
-        }
-        if (sentinel) releaseQuietly(sentinel);
-        sentinel = lock;
-      } catch {
-        // Wake-Lock nicht erlaubt (z. B. Energiesparmodus) – die Timer laufen trotzdem
-      }
-    };
-    request();
-    // Der Browser gibt den Wake-Lock frei, wenn die Seite verdeckt wird
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') request();
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      active = false;
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (sentinel) releaseQuietly(sentinel);
-    };
-  }, [enabled, running]);
+  useBildschirmWach(enabled && running);
 
   // Nach einem Neustart fehlt der AudioContext, den iOS nur nach einer Geste zulässt:
   // beim ersten Tippen anlegen, damit ein wiederhergestellter Timer hörbar klingelt

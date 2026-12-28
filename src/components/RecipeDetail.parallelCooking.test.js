@@ -20,6 +20,7 @@ jest.mock('../utils/imageUtils', () => ({
 }));
 
 jest.mock('../utils/userFavorites', () => ({
+  getCachedUserFavorites: () => null,
   getUserFavorites: () => Promise.resolve([]),
 }));
 
@@ -64,7 +65,6 @@ jest.mock('../utils/customLists', () => ({
 jest.mock('./print/printRunner', () => ({ printRecipe: jest.fn() }));
 
 jest.mock('../utils/recipeCookDates', () => ({
-  getAllCookDates: () => Promise.resolve([]),
   getRecentlyCookedRecipeIds: () => Promise.resolve([]),
 }));
 
@@ -161,6 +161,8 @@ function Harness({ user = flaggedUser, recipes = allRecipes, initial = rouladen,
 async function enterCookingMode() {
   await act(async () => {});
   fireEvent.click(document.querySelector('.overlay-cooking-mode-static'));
+  // Icons der Knöpfe im Kochmodus
+  await act(async () => {});
 }
 
 function titleBarTitle() {
@@ -596,6 +598,7 @@ describe('RecipeDetail – Schiene ohne Abstand zum Displayrand (viewport-fit=co
     rotateTo(90, 852, 393);
     expect(document.querySelector('.recipe-detail-content')).toHaveClass('cooking-mode-landscape');
     expect(viewportContent()).toBe(INITIAL_VIEWPORT);
+    await act(async () => {});
   });
 });
 
@@ -1098,6 +1101,7 @@ describe('RecipeDetail – aus dem Ablauf eines Menüs geöffnet (Abendplaner Pa
     fireEvent.click(document.querySelectorAll('.step-dot')[0]);
     fireEvent.click(document.querySelectorAll('.step-dot')[2]); // zwei weiter (Tech-Check M22)
     expect(spruenge.slice(4)).toEqual([[0, 'smooth', ''], [2, 'auto', 'auto']]);
+    await act(async () => {});
   });
 
   test('steht es schon in der Kochsitzung, gelten Schritt und Portionen des Plans; wer dort wechselt, findet es wieder, wo es war', async () => {
@@ -1141,6 +1145,7 @@ describe('RecipeDetail – aus dem Ablauf eines Menüs geöffnet (Abendplaner Pa
     drehe(393, 852);
     expect(imKochmodus()).toBe(true);
     expect(activeStepIndex()).toBe(2);
+    await act(async () => {});
   });
 
   test('quer geöffnet und dann aufgerichtet, bleibt er auch', async () => {
@@ -1150,6 +1155,7 @@ describe('RecipeDetail – aus dem Ablauf eines Menüs geöffnet (Abendplaner Pa
     drehe(393, 852);
     expect(imKochmodus()).toBe(true);
     expect(activeStepIndex()).toBe(2);
+    await act(async () => {});
   });
 
   test('wer ihn beendet hat, sieht nach dem Drehen hin und her wieder die Rezeptansicht, wie sonst auch', async () => {
@@ -1217,6 +1223,7 @@ describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)
     expect(stand()).toEqual(['Rindertatar', '3 Portionen']);
     schliesse();
     expect(stand()).toEqual(['Rote-Bete-Suppe', '9 Portionen']);
+    await act(async () => {});
   });
 
   test('Bruchteile stehen da wie in der Zutat; Plus und Minus führen auf ganze Portionen, gedruckt wird für ganze', async () => {
@@ -1236,6 +1243,7 @@ describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)
     expect(screen.getAllByRole('button', { name: '-' })[0]).toBeDisabled();
     portionen('+');
     expect(stand()).toEqual(['Rindertatar', '1 Portion']);
+    await act(async () => {});
   });
 
   test('im Kochmodus beginnt es beim ersten Schritt und der ersten Zutat; zurück ist der Kochmodus am gemerkten Schritt offen', async () => {
@@ -1254,6 +1262,7 @@ describe('RecipeDetail – verlinkte Zutat antippen und zurück (Tech-Check P46)
     schliesse();
     expect(imKochmodus()).toBe(true);
     expect(stand()).toEqual(['Suppe pürieren.', '15 Portionen']);
+    await act(async () => {});
   });
 
   test.each([

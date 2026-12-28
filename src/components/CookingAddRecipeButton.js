@@ -8,9 +8,8 @@ import './CookingAddRecipeButton.css';
  * Knopf „Rezept dazunehmen“ in der Titelzeile des Kochmodus (Vorhaben „Parallel kochen“).
  * Formatierung und Animation wie die FAB-Buttons (.edit-fab-button, .kueche-fab-button):
  * runde Fläche mit Rand und Schatten, beim Drücken wächst er mit einer federnden Animation.
- * Der Druckzustand liegt hier und nicht in RecipeDetail (Tech-Check A1: kein weiterer State
- * in der Gottkomponente). Das Icon ist das einrichtbare Button-Icon `cookingAddRecipe`; wie
- * bei den FABs bleibt der Knopf unsichtbar, bis die Button-Icons geladen sind.
+ * Das Icon ist das einrichtbare Button-Icon `cookingAddRecipe`; wie bei den FABs bleibt der Knopf
+ * unsichtbar, bis die Button-Icons geladen sind.
  */
 function CookingAddRecipeButton({ icon, loaded = true, onClick }) {
   const t = useTexte(kochmodusTexte);

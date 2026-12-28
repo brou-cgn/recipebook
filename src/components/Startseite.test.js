@@ -17,7 +17,7 @@ jest.mock('../utils/recipeCallsFirestore', () => ({
 }));
 
 jest.mock('../utils/recipeCookDates', () => ({
-  getAllCookDates: jest.fn(() => Promise.resolve([])),
+  getCookDatesForRecipes: jest.fn(() => Promise.resolve([])),
   getAllCookDatesForUser: jest.fn(() => Promise.resolve(new Map())),
 }));
 
@@ -86,8 +86,6 @@ beforeEach(() => {
   require('../hooks/useSitzungsWert').sitzungVergessen();
   const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
   getRecentRecipeViewCounts.mockResolvedValue(new Map());
-  const { getAllCookDates } = require('../utils/recipeCookDates');
-  getAllCookDates.mockResolvedValue([]);
   const { getUserFavorites } = require('../utils/userFavorites');
   getUserFavorites.mockResolvedValue([]);
   const { getAllMembersSwipeFlagDocsForList } = require('../utils/recipeSwipeFlags');
@@ -1282,12 +1280,12 @@ describe('Sortierte Karusselle ohne Umsortieren (Tech-Check P32)', () => {
   });
 
   test('fragt keine Kochdaten je Rezept ab und abonniert die Saisonmatrix nicht selbst', async () => {
-    const { getAllCookDates } = require('../utils/recipeCookDates');
+    const { getCookDatesForRecipes } = require('../utils/recipeCookDates');
     const { subscribeToSeasonMatrix } = require('../utils/seasonMatrix');
     const viele = Array.from({ length: 40 }, (_, i) => ({ id: `x${i}`, title: `Rezept ${i}` }));
     render(<Startseite {...PROPS} recipes={[...ALLTAGS_REZEPTE, ...viele]} seasonMatrixEntries={SPARGEL_MAI_BIS_JUNI} cookDatesMap={R1_VOR_DREI_TAGEN} />);
     await screen.findByText('Keine Trendrezepte vorhanden.');
-    expect(getAllCookDates).not.toHaveBeenCalled();
+    expect(getCookDatesForRecipes).not.toHaveBeenCalled();
     expect(subscribeToSeasonMatrix).not.toHaveBeenCalled();
   });
 

@@ -50,7 +50,7 @@ jest.mock('../utils/imageUtils', () => ({
 }));
 
 jest.mock('../utils/userFavorites', () => ({
-  isRecipeFavorite: () => false,
+  getCachedUserFavorites: () => null,
   getUserFavorites: () => Promise.resolve([]),
 }));
 
@@ -76,7 +76,6 @@ jest.mock('../utils/userManagement', () => ({
 jest.mock('../utils/recipeFirestore', () => ({
   updateRecipe: (...args) => mockUpdateRecipe(...args),
   enableRecipeSharing: jest.fn(),
-  disableRecipeSharing: jest.fn(),
   resetRecipeThumbnail: jest.fn(),
 }));
 
@@ -134,14 +133,6 @@ jest.mock('../utils/customLists', () => ({
 
 jest.mock('../utils/categoryImages', () => ({
   getCategoryImages: jest.fn(() => Promise.resolve([])),
-}));
-
-jest.mock('../utils/recipeCookDates', () => ({
-  getAllCookDates: () => Promise.resolve([]),
-}));
-
-jest.mock('../utils/seasonMatrix', () => ({
-  subscribeToSeasonMatrix: (cb) => { cb([]); return () => {}; },
 }));
 
 jest.mock('../contexts/NutritionReferenceContext', () => ({
@@ -4072,46 +4063,6 @@ describe('RecipeDetail - Shared-View optional-loader guards', () => {
     jest.restoreAllMocks();
   });
 
-  test('does not call subscribeToSeasonMatrix when isSharedView is true', async () => {
-    const seasonMatrix = require('../utils/seasonMatrix');
-    const spy = jest.spyOn(seasonMatrix, 'subscribeToSeasonMatrix');
-
-    await act(async () => {
-      render(
-        <RecipeDetail
-          recipe={sharedRecipe}
-          onBack={() => {}}
-          onEdit={() => {}}
-          onDelete={() => {}}
-          currentUser={currentUser}
-          isSharedView={true}
-        />
-      );
-    });
-
-    expect(spy).not.toHaveBeenCalled();
-  });
-
-  test('calls subscribeToSeasonMatrix when isSharedView is false', async () => {
-    const seasonMatrix = require('../utils/seasonMatrix');
-    const spy = jest.spyOn(seasonMatrix, 'subscribeToSeasonMatrix');
-
-    await act(async () => {
-      render(
-        <RecipeDetail
-          recipe={sharedRecipe}
-          onBack={() => {}}
-          onEdit={() => {}}
-          onDelete={() => {}}
-          currentUser={{ id: 'user-1', vorname: 'Test', nachname: 'User' }}
-          isSharedView={false}
-        />
-      );
-    });
-
-    expect(spy).toHaveBeenCalled();
-  });
-
   test('does not call getCategoryImages when isSharedView is true', async () => {
     const categoryImages = require('../utils/categoryImages');
     const spy = jest.spyOn(categoryImages, 'getCategoryImages');
@@ -4362,7 +4313,7 @@ describe('RecipeDetail – Rezept löschen (AGENTS.md, Löschaktionen; Tech-Chec
     />
   );
 
-  test('ein Rezept mit Inhalt fragt im App-Dialog nach, nie per window.confirm', () => {
+  test('ein Rezept mit Inhalt fragt im App-Dialog nach, nie per window.confirm', async () => {
     const confirmSpy = jest.spyOn(window, 'confirm');
     const onDelete = jest.fn();
     renderRecipe({ id: 'r-voll', title: 'Linsensuppe', authorId: 'user-1', ingredients: ['200 g Linsen'], steps: ['Kochen'] }, onDelete);
@@ -4378,7 +4329,7 @@ describe('RecipeDetail – Rezept löschen (AGENTS.md, Löschaktionen; Tech-Chec
 
     fireEvent.click(screen.getByTitle('Rezept löschen'));
     fireEvent.click(screen.getByRole('button', { name: 'Löschen' }));
-    expect(onDelete).toHaveBeenCalledWith('r-voll');
+    await waitFor(() => expect(onDelete).toHaveBeenCalledWith('r-voll'));
     confirmSpy.mockRestore();
   });
 

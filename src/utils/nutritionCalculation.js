@@ -2,7 +2,7 @@
  * Nährwertberechnung eines Rezepts (Tech-Check A16).
  *
  * Die Berechnung lief früher zweimal: vollständig im Nährwert-Dialog (NutritionModal) und
- * abgespeckt in der Rezeptansicht (RecipeDetail), ohne Angaben je Zutat, ohne Rezeptlinks,
+ * abgespeckt in der Rezeptansicht (heute rezeptansicht/useNaehrwerte.js), ohne Angaben je Zutat, ohne Rezeptlinks,
  * ohne „als gefunden markiert“ und ohne Werte je 100 g. Beide nutzen jetzt `berechneNaehrwerte`.
  *
  * Die Referenzzeilen (nutritionReferences) kommen immer als Argument: Wer kurz vorher Referenzen

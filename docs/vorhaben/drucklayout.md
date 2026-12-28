@@ -168,7 +168,8 @@ die kleinen Dateien `printElements.js` und `printLayout.js`, die Re-Exporte in `
 - `PrintFormatEditor.css` ist aufgelöst: Die vier gemeinsamen Regeln stehen am Ende von
   `TemplateFormatEditor.css` (gleiche Reihenfolge in der Kaskade wie vorher). Die Klassen heißen weiter `pfe-*`;
   umbenannt wird mit dem neuen Editor (Stufe 4).
-- Von außen greifen nur `Settings.js`, `RecipeDetail.js` und `customLists.js` auf das Modul zu.
+- Von außen greifen nur `Settings.js`, `RecipeDetail.js` (Drucken) und `rezeptansicht/useRezeptStammdaten.js` (Formate) auf das
+  Modul zu.
 
 **Rückfrage:** Beim Anwenden einer Vorlage über eigene Anpassungen fragt jetzt `ConfirmDialog` („Vorlage
 „…“ anwenden?“, Knöpfe „Abbrechen“ und „Vorlage anwenden“ als Haupt-Knopf). Im Druckmodul gibt es kein

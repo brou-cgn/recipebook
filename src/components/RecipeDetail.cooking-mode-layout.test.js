@@ -11,6 +11,7 @@ jest.mock('../utils/imageUtils', () => ({
 }));
 
 jest.mock('../utils/userFavorites', () => ({
+  getCachedUserFavorites: () => null,
   getUserFavorites: () => Promise.resolve([]),
 }));
 
@@ -93,7 +94,6 @@ jest.mock('../utils/recipeLinks', () => ({
 
 jest.mock('../utils/recipeCookDates', () => ({
   setCookDate: () => Promise.resolve(true),
-  getAllCookDates: () => Promise.resolve([]),
   deleteCookDate: () => Promise.resolve(),
 }));
 

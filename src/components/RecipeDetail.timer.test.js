@@ -10,6 +10,7 @@ jest.mock('../utils/imageUtils', () => ({
 }));
 
 jest.mock('../utils/userFavorites', () => ({
+  getCachedUserFavorites: () => null,
   getUserFavorites: () => Promise.resolve([]),
 }));
 

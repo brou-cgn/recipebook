@@ -1,4 +1,4 @@
-import { useRef, useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 export const LONGPRESS_INITIAL_DELAY_MS = 500;
 export const LONGPRESS_TICK_MS = 150;
@@ -42,7 +42,8 @@ export function stepToNextMultiple(value, direction, stepSize) {
  * action for that press.
  *
  * Usage: start(1) / start(-1) on mousedown/touchstart, end() on
- * mouseup/mouseleave/touchend/touchcancel.
+ * mouseup/mouseleave/touchend/touchcancel. Unmounting ends it too: a button
+ * that is gone (the phone was turned while holding it) never gets its touchend.
  */
 export function useAcceleratingLongPress(onTick) {
   const timeoutRef = useRef(null);
@@ -60,6 +61,8 @@ export function useAcceleratingLongPress(onTick) {
       intervalRef.current = null;
     }
   }, []);
+
+  useEffect(() => clear, [clear]);
 
   const start = useCallback((direction) => {
     clear();

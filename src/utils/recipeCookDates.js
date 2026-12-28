@@ -80,9 +80,6 @@ export const getCookDatesForRecipes = async (recipeIds) => {
   }
 };
 
-/** Kochdaten eines Rezepts, siehe getCookDatesForRecipes. */
-export const getAllCookDates = (recipeId) => getCookDatesForRecipes([recipeId]);
-
 /**
  * Get all cook dates for a specific user across all their recipes.
  * Loads the newest MAX_EIGENE_KOCHDATEN entries in a single Firestore query.

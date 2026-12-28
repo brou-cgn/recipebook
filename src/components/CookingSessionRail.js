@@ -21,8 +21,8 @@ import './CookingSessionRail.css';
  * eine schmale Spalte mit allen Rezepten der Sitzung, je Rezept Bild und Timer bzw. Schritt,
  * darunter „+“ (Sheet „Was kochst du dazu?“).
  *
- * Sie steht auf der Seite gegenüber der Kamera (side, RecipeDetail bestimmt sie mit
- * useLandscapeCameraSide) und reicht dort bis an den Displayrand. Die Kreise sind so groß wie die
+ * Sie steht auf der Seite gegenüber der Kamera (side, aus rezeptansicht/useKochlayout.js)
+ * und reicht dort bis an den Displayrand. Die Kreise sind so groß wie die
  * FAB-Buttons (56 px). Passen nicht alle Rezepte in die Höhe, scrollt die Liste als Karussell und
  * rastet je Rezept ein; das Rezept vorn bleibt dabei im Blick. Liegt ein fälliges Rezept außer
  * Sicht, zeigt ein oranger Hinweis am Rand der Liste, wo es liegt (wie das Karussell auf dem iPad).

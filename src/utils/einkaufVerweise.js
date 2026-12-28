@@ -3,7 +3,7 @@
  *
  * Menü, Liste und Event haben mehrere Rezepte, die dasselbe Rezept verlinken können (neun Pizzen, ein Pizzateig).
  * Hier steht einmal, welche verlinkten Rezepte dazugehören, wie viel davon gebraucht wird und was sie zur Liste
- * beitragen. Der Weg „Rezept“ hat nur ein Rezept und löst seine Verweise an Ort und Stelle auf (RecipeDetail.js).
+ * beitragen. Der Weg „Rezept“ hat nur ein Rezept und löst seine Verweise an Ort und Stelle auf (rezeptansicht/EinkaufsDialoge.js).
  *
  * Aufgelöst wird eine Ebene: Zweistufige Verlinkungen soll es nicht geben (Entscheidung vom 22.12.2026).
  *

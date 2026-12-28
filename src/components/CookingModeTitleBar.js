@@ -16,7 +16,7 @@ import './CookingModeTitleBar.css';
  * Chips (Punkt 3, Tech-Check P9): Ein Timer steht nur auf der Karte seines Schritts; wer weiterblättert, sähe
  * ihn sonst nirgends. Tippen springt zum Schritt. Höchstens zwei, fällige zuerst, der Rest als „+n“.
  * Auf dem Tablet quer stehen sie neben dem Namen, sonst in einer eigenen Zeile darunter (CookingModeTitleBar.css).
- * Ohne Titelzeile (ohne Rollen-Flag) zeigt RecipeDetail die Chips allein über dem Fortschritt (CookingTimerChips).
+ * Ohne Titelzeile (ohne Rollen-Flag) stehen die Chips allein über den Schritten (rezeptansicht/Schrittkarussell.js).
  */
 const MAX_CHIPS = 2;
 
@@ -93,7 +93,7 @@ function CookingModeTitleBar({
   onAdd,
 }) {
   const t = useTexte(kochmodusTexte);
-  // Titel in der geltenden Sprache (Mehrsprachigkeit PR 6a); RecipeDetail gibt den angezeigten mit,
+  // Titel in der geltenden Sprache (Mehrsprachigkeit PR 6a); die Rezeptansicht gibt den angezeigten mit,
   // damit „Original anzeigen“ auch hier gilt
   const zeigeTitel = useRezeptTitel();
   const titel = title ?? zeigeTitel(recipe);
