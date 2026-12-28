@@ -3,6 +3,7 @@ import './RecipeTimeline.css';
 import AuswahlGruppe from './AuswahlGruppe';
 import { isBase64Image } from '../utils/imageUtils';
 import { rezeptHauptbildUrl } from '../utils/rezeptBilder';
+import { alsDatum } from '../utils/zeitstempel';
 import useKategorieBilder from '../hooks/useKategorieBilder';
 import { useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereAbstandInTagen, formatiereDatum, formatiereZahl } from '../i18n/format';
@@ -34,17 +35,6 @@ const DATUM_VOLL = { day: '2-digit', month: 'long', year: 'numeric' };
 function artVon(eintrag, standardArt) {
   const art = eintrag.itemType || standardArt;
   return ARTEN.includes(art) ? art : 'recipe';
-}
-
-/** Datum eines Eintrags (Firestore-Timestamp, Date, Zahl oder Text) oder null. */
-function alsDatum(wert) {
-  if (wert === null || wert === undefined || wert === '') return null;
-  try {
-    const datum = typeof wert.toDate === 'function' ? wert.toDate() : new Date(wert);
-    return datum instanceof Date && !Number.isNaN(datum.getTime()) ? datum : null;
-  } catch {
-    return null;
-  }
 }
 
 /** Kalendertag in Ortszeit als 'JJJJ-MM-TT', in derselben Zeitzone wie das angezeigte Datum. */

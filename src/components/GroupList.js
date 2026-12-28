@@ -21,7 +21,7 @@ import { listenArtText } from '../utils/listenArt';
  * @param {Array}  props.allUsers - All users (for display purposes)
  * @param {Object} props.currentUser - The current authenticated user
  * @param {Function} props.onSelectGroup - Called when a group card is clicked
- * @param {Function} props.onCreateGroup - Called with group data to create a new group
+ * @param {Function} [props.onCreateGroup] - Called with group data to create a new group; fehlt sie, gibt es keinen Knopf dafür
  * @param {Function} [props.onBack] - Zurück-Link oben links (zu „Chefkoch & mehr“ bzw. zur Startseite)
  * @param {boolean} [props.ausStartseite] - Von der Startseite geöffnet: Der Zurück-Link heißt „Küche“
  */
@@ -69,7 +69,7 @@ function GroupList({ groups, allUsers, currentUser, onSelectGroup, onCreateGroup
       <UnterseiteKopf
         onZurueck={onBack}
         zurueckText={ausStartseite ? tB('kueche') : undefined}
-        aktionen={(
+        aktionen={onCreateGroup && (
           <div className="group-list-actions">
             <Button variant="primary" className="add-group-button" onClick={() => setIsDialogOpen(true)}>
               {t('listeErstellenPlus')}
@@ -103,9 +103,7 @@ function GroupList({ groups, allUsers, currentUser, onSelectGroup, onCreateGroup
         {privateGroups.length === 0 ? (
           <div className="empty-state">
             <p>{t('keineListen')}</p>
-            <p className="empty-hint">
-              {t('keineListenHinweis')}
-            </p>
+            {onCreateGroup && <p className="empty-hint">{t('keineListenHinweis')}</p>}
           </div>
         ) : (
           <div className="group-grid">
@@ -161,24 +159,26 @@ function GroupList({ groups, allUsers, currentUser, onSelectGroup, onCreateGroup
         />
       )}
 
-      <button
-        className={`add-group-fab-button${addFabPressed ? ' pressed' : ''}`}
-        onClick={() => setIsDialogOpen(true)}
-        onTouchStart={() => setAddFabPressed(true)}
-        onTouchEnd={() => setAddFabPressed(false)}
-        onTouchCancel={() => setAddFabPressed(false)}
-        onMouseDown={() => setAddFabPressed(true)}
-        onMouseUp={() => setAddFabPressed(false)}
-        onMouseLeave={() => setAddFabPressed(false)}
-        title={t('listeErstellen')}
-        aria-label={t('listeErstellen')}
-      >
-        {isBase64Image(getEffectiveIcon(allButtonIcons, 'addRecipe', isDarkMode)) ? (
-          <img src={getEffectiveIcon(allButtonIcons, 'addRecipe', isDarkMode)} alt={t('listeErstellen')} className="button-icon-image" draggable="false" />
-        ) : (
-          getEffectiveIcon(allButtonIcons, 'addRecipe', isDarkMode)
-        )}
-      </button>
+      {onCreateGroup && (
+        <button
+          className={`add-group-fab-button${addFabPressed ? ' pressed' : ''}`}
+          onClick={() => setIsDialogOpen(true)}
+          onTouchStart={() => setAddFabPressed(true)}
+          onTouchEnd={() => setAddFabPressed(false)}
+          onTouchCancel={() => setAddFabPressed(false)}
+          onMouseDown={() => setAddFabPressed(true)}
+          onMouseUp={() => setAddFabPressed(false)}
+          onMouseLeave={() => setAddFabPressed(false)}
+          title={t('listeErstellen')}
+          aria-label={t('listeErstellen')}
+        >
+          {isBase64Image(getEffectiveIcon(allButtonIcons, 'addRecipe', isDarkMode)) ? (
+            <img src={getEffectiveIcon(allButtonIcons, 'addRecipe', isDarkMode)} alt={t('listeErstellen')} className="button-icon-image" draggable="false" />
+          ) : (
+            getEffectiveIcon(allButtonIcons, 'addRecipe', isDarkMode)
+          )}
+        </button>
+      )}
     </div>
   );
 }

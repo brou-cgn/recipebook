@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { getAllCookDatesForUser } from '../utils/recipeCookDates';
 import { KOCHDATEN_GEAENDERT } from '../utils/kochdatenEreignis';
 
-const KEINE_KOCHDATEN = new Map();
+/** Vorgabe für Ansichten ohne Kochdaten; ein und dieselbe Map, damit Memos nicht bei jedem Rendern neu rechnen */
+export const KEINE_KOCHDATEN = new Map();
 
 /**
  * Eigene Kochdaten des Nutzers als Map Rezept-ID → letztes Kochdatum (ms). Einmal je Sitzung mit einer Abfrage

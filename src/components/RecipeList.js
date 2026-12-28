@@ -7,7 +7,8 @@ import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePref
 import { isBase64Image } from '../utils/imageUtils';
 import SortCarousel from './SortCarousel';
 import { getRecentRecipeViewCounts } from '../utils/recipeCallsFirestore';
-import { calculateRecipeSortIndex } from '../utils/recipeSortIndex';
+import { calculateRecipeSortIndex, createSeasonLookup } from '../utils/recipeSortIndex';
+import { alsMs } from '../utils/zeitstempel';
 import { useOptionalNutritionReference } from '../contexts/NutritionReferenceContext';
 import { useListenwerte, useSprache, useTexte } from '../contexts/SpracheContext';
 import kochbuchTexte from '../i18n/texte/kochbuch';
@@ -83,22 +84,16 @@ export function filterTutorialsByMealCategory(tutorials, categoryFilter, selecte
 }
 
 export function isNewRecipe(recipe, sortSettings) {
-  if (!recipe?.createdAt && !recipe?.publishedAt) return false;
+  const ms = alsMs(recipe?.publishedAt || recipe?.createdAt);
+  if (ms === null) return false;
   const days = sortSettings?.newRecipeDays ?? DEFAULT_NEW_RECIPE_DAYS;
-  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
-  const ts = recipe.publishedAt || recipe.createdAt;
-  const ms = typeof ts?.toDate === 'function' ? ts.toDate().getTime() : new Date(ts).getTime();
-  return ms >= cutoff;
+  return ms >= Date.now() - days * 24 * 60 * 60 * 1000;
 }
 
 export function sortRecipeGroups(groups, sortType, sortSettings, viewCounts, indexSortOptions = {}) {
   // Titel für die alphabetische Reihenfolge: der angezeigte (Mehrsprachigkeit), sonst das Original
   const titelVon = indexSortOptions.titelVon || ((recipe) => recipe?.title || '');
-  const toMs = (ts) => {
-    if (!ts) return 0;
-    if (typeof ts.toDate === 'function') return ts.toDate().getTime();
-    return new Date(ts).getTime();
-  };
+  const toMs = (wert) => alsMs(wert) ?? 0;
 
   const sorted = [...groups];
 
@@ -153,7 +148,7 @@ export function sortRecipeGroups(groups, sortType, sortSettings, viewCounts, ind
     return filtered;
   } else if (sortType === 'index') {
     const { favoriteIds = [], cookDatesMap = new Map(), seasonMatrixEntries = [], nutritionReferenceRows = [] } = indexSortOptions;
-    const currentMonth = new Date().getMonth() + 1;
+    const seasonLookup = createSeasonLookup({ seasonMatrixEntries, nutritionReferenceRows });
     // Pre-calculate each recipe's score once to avoid repeated work in the comparator
     const scoreCache = new Map();
     for (const group of sorted) {
@@ -162,10 +157,8 @@ export function sortRecipeGroups(groups, sortType, sortSettings, viewCounts, ind
       scoreCache.set(recipe.id, calculateRecipeSortIndex({
         isFavorite: favoriteIds.includes(recipe.id),
         lastCookDateMs: cookDatesMap.get(recipe.id) ?? null,
-        seasonMatrixEntries,
-        nutritionReferenceRows,
         recipe,
-        currentMonth,
+        seasonLookup,
       }));
     }
     sorted.sort((a, b) => {

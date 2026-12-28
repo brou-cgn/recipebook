@@ -42,7 +42,7 @@ function MenuFilterSidebar({ onAddMenu, showFavoritesOnly = false, onFavoritesTo
       aria-label={t('menuefilter')}
     >
       <div className="menu-filter-sidebar-header">
-        {!collapsed && (
+        {!collapsed && onAddMenu && (
           <Button
             className="menu-filter-sidebar-add"
             onClick={onAddMenu}

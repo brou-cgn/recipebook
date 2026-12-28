@@ -207,6 +207,12 @@ describe('Recipe Versioning Utilities', () => {
       expect(numbers.get('recipe-3')).toBe(2);
     });
 
+    it('vergleicht auch, wenn createdAt mal als Timestamp und mal als Text dasteht (Tech-Check A18)', () => {
+      const alsTimestamp = { ...version1, createdAt: { toDate: () => new Date(version1.createdAt) } };
+      const numbers = getVersionNumbers([version2, alsTimestamp, originalRecipe]);
+      expect([numbers.get('recipe-2'), numbers.get('recipe-3')]).toEqual([1, 2]);
+    });
+
     it('leaves out recipes without versions', () => {
       const numbers = getVersionNumbers(allRecipes);
       expect(numbers.has('recipe-4')).toBe(false);

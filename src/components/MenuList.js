@@ -8,6 +8,7 @@ import { subscribeToGuestProfiles, subscribeToAllGuestProfiles } from '../utils/
 import { formatMenuGuestsFliesstext } from '../utils/guestPreferences';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereDatum } from '../i18n/format';
+import { alsMs } from '../utils/zeitstempel';
 import festtafelTexte from '../i18n/texte/festtafel';
 import rezeptansichtTexte from '../i18n/texte/rezeptansicht';
 import bereicheTexte from '../i18n/texte/bereiche';
@@ -108,47 +109,9 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, onToggleMenuFavorit
 
   const getMenuGuestsText = (menu) => formatMenuGuestsFliesstext(menu.descriptionGuestIds, guests, t);
 
-  const getMenuDate = (menu) => {
-    if (menu.menuDate) {
-      try {
-        return formatiereDatum(new Date(menu.menuDate), sprache, { day: 'numeric', month: 'numeric', year: 'numeric' }) || null;
-      } catch (e) {
-        return null;
-      }
-    }
-    if (menu.createdAt) {
-      try {
-        let date;
-        if (menu.createdAt?.toDate) {
-          date = menu.createdAt.toDate();
-        } else if (typeof menu.createdAt === 'string') {
-          date = new Date(menu.createdAt);
-        } else if (menu.createdAt instanceof Date) {
-          date = menu.createdAt;
-        }
-        return date ? (formatiereDatum(date, sprache, { day: 'numeric', month: 'numeric', year: 'numeric' }) || null) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  };
+  const getMenuDate = (menu) => formatiereDatum(menu.menuDate || menu.createdAt, sprache, { day: 'numeric', month: 'numeric', year: 'numeric' }) || null;
 
-  const getMenuSortDate = (menu) => {
-    if (menu.menuDate) {
-      return new Date(menu.menuDate).getTime();
-    }
-    if (menu.createdAt) {
-      if (menu.createdAt?.toDate) {
-        return menu.createdAt.toDate().getTime();
-      } else if (typeof menu.createdAt === 'string') {
-        return new Date(menu.createdAt).getTime();
-      } else if (menu.createdAt instanceof Date) {
-        return menu.createdAt.getTime();
-      }
-    }
-    return 0;
-  };
+  const getMenuSortDate = (menu) => alsMs(menu.menuDate) ?? alsMs(menu.createdAt) ?? 0;
 
   // Filter menus based on favorites, then sort by date descending (newest first)
   const filteredMenus = menus.filter(menu => {
@@ -178,7 +141,7 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, onToggleMenuFavorit
           <p>{showFavoritesOnly ? t('keineFavoriten') : t('nochKeine')}</p>
           {showFavoritesOnly ? (
             <p className="empty-hint">{t('hinweisFavoriten')}</p>
-          ) : (
+          ) : onAddMenu && (
             <>
               <p className="empty-hint empty-hint-desktop">{t('hinweisDesktop')}</p>
               <p className="empty-hint empty-hint-mobile">{t('hinweisMobil')}</p>
@@ -252,24 +215,26 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, onToggleMenuFavorit
           })}
         </div>
       )}
-      <button
-        className={`add-menu-fab-button ${addPressed ? 'pressed' : ''}`}
-        onClick={onAddMenu}
-        onTouchStart={() => setAddPressed(true)}
-        onTouchEnd={() => setAddPressed(false)}
-        onTouchCancel={() => setAddPressed(false)}
-        onMouseDown={() => setAddPressed(true)}
-        onMouseUp={() => setAddPressed(false)}
-        onMouseLeave={() => setAddPressed(false)}
-        title={t('menueErstellen')}
-        aria-label={t('menueErstellen')}
-      >
-        {isBase64Image(getEffectiveIcon(buttonIcons, 'addRecipe', isDarkMode)) ? (
-          <img src={getEffectiveIcon(buttonIcons, 'addRecipe', isDarkMode)} alt={t('menueErstellen')} className="button-icon-image" draggable="false" />
-        ) : (
-          getEffectiveIcon(buttonIcons, 'addRecipe', isDarkMode)
-        )}
-      </button>
+      {onAddMenu && (
+        <button
+          className={`add-menu-fab-button ${addPressed ? 'pressed' : ''}`}
+          onClick={onAddMenu}
+          onTouchStart={() => setAddPressed(true)}
+          onTouchEnd={() => setAddPressed(false)}
+          onTouchCancel={() => setAddPressed(false)}
+          onMouseDown={() => setAddPressed(true)}
+          onMouseUp={() => setAddPressed(false)}
+          onMouseLeave={() => setAddPressed(false)}
+          title={t('menueErstellen')}
+          aria-label={t('menueErstellen')}
+        >
+          {isBase64Image(getEffectiveIcon(buttonIcons, 'addRecipe', isDarkMode)) ? (
+            <img src={getEffectiveIcon(buttonIcons, 'addRecipe', isDarkMode)} alt={t('menueErstellen')} className="button-icon-image" draggable="false" />
+          ) : (
+            getEffectiveIcon(buttonIcons, 'addRecipe', isDarkMode)
+          )}
+        </button>
+      )}
       <button
         className={`menu-favorites-filter-button ${showFavoritesOnly ? 'active' : ''} ${favPressed ? 'pressed' : ''}`}
         onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}

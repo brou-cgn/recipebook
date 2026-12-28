@@ -38,36 +38,48 @@ export const setCookDate = async (userId, recipeId, date) => {
   }
 };
 
+const alsKochdatum = (docSnap) => {
+  const data = docSnap.data();
+  return {
+    id: docSnap.id,
+    userId: data.userId,
+    recipeId: data.recipeId,
+    date: data.date?.toDate ? data.date.toDate() : new Date(data.date),
+    createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt),
+  };
+};
+
+// So viele Rezepte fasst eine Abfrage (mehr Werte nimmt Firestore bei „in“ nicht an), und so viele Kochdaten liest sie höchstens
+const REZEPTE_JE_ABFRAGE = 30;
+const KOCHDATEN_JE_ABFRAGE = 500;
+
 /**
- * Get all cook dates for a specific recipe across all users.
- * @param {string} recipeId - Recipe ID
- * @returns {Promise<Array<{id: string, userId: string, recipeId: string, date: Date, createdAt: Date}>>}
+ * Kochdaten mehrerer Rezepte, von allen Mitgliedern, neueste zuerst. Fragt 30 Rezepte auf einmal: Eine Abfrage je Rezept
+ * kostet auch dann einen Lesevorgang, wenn es nie gekocht wurde (Tech-Check P32).
+ * @param {string[]} recipeIds
+ * @returns {Promise<Array<{id: string, userId: string, recipeId: string, date: Date, createdAt: Date}>>} leer bei einem Fehler
  */
-export const getAllCookDates = async (recipeId) => {
-  if (!recipeId) return [];
-  try {
-    const q = query(
+export const getCookDatesForRecipes = async (recipeIds) => {
+  const ids = [...new Set((recipeIds || []).filter(Boolean))];
+  const abfragen = [];
+  for (let i = 0; i < ids.length; i += REZEPTE_JE_ABFRAGE) {
+    abfragen.push(getDocs(query(
       collection(db, 'cookDates'),
-      where('recipeId', '==', recipeId)
-    );
-    const snapshot = await getDocs(q);
-    return snapshot.docs
-      .map((docSnap) => {
-        const data = docSnap.data();
-        return {
-          id: docSnap.id,
-          userId: data.userId,
-          recipeId: data.recipeId,
-          date: data.date?.toDate ? data.date.toDate() : new Date(data.date),
-          createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt),
-        };
-      })
-      .sort((a, b) => b.date - a.date);
+      where('recipeId', 'in', ids.slice(i, i + REZEPTE_JE_ABFRAGE)),
+      limit(KOCHDATEN_JE_ABFRAGE)
+    )));
+  }
+  try {
+    const snapshots = await Promise.all(abfragen);
+    return snapshots.flatMap((snapshot) => snapshot.docs.map(alsKochdatum)).sort((a, b) => b.date - a.date);
   } catch (error) {
-    console.error('Error getting all cook dates:', error);
+    console.error('Error getting cook dates of recipes:', error);
     return [];
   }
 };
+
+/** Kochdaten eines Rezepts, siehe getCookDatesForRecipes. */
+export const getAllCookDates = (recipeId) => getCookDatesForRecipes([recipeId]);
 
 /**
  * Get all cook dates for a specific user across all their recipes.
@@ -166,21 +178,7 @@ export const subscribeCookDates = (recipeId, callback) => {
   const q = query(collection(db, 'cookDates'), where('recipeId', '==', recipeId));
   const unsubscribe = onSnapshot(
     q,
-    (snapshot) => {
-      const dates = snapshot.docs
-        .map((docSnap) => {
-          const data = docSnap.data();
-          return {
-            id: docSnap.id,
-            userId: data.userId,
-            recipeId: data.recipeId,
-            date: data.date?.toDate ? data.date.toDate() : new Date(data.date),
-            createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt),
-          };
-        })
-        .sort((a, b) => b.date - a.date);
-      callback(dates);
-    },
+    (snapshot) => callback(snapshot.docs.map(alsKochdatum).sort((a, b) => b.date - a.date)),
     (error) => {
       console.error('Error subscribing to cook dates:', error);
       callback([]);

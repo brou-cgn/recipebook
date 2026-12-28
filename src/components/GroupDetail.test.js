@@ -82,6 +82,7 @@ jest.mock('./SortCarousel', () => function MockSortCarousel({ onSortChange, acti
       <button type="button" onClick={() => onSortChange('rating')}>Nach Bewertung</button>
       <button type="button" onClick={() => onSortChange('newest')}>Neue Rezepte</button>
       <button type="button" onClick={() => onSortChange('trending')}>Im Trend</button>
+      <button type="button" onClick={() => onSortChange('index')}>Relevant</button>
     </div>
   );
 });
@@ -833,6 +834,38 @@ describe('GroupDetail – FAB visibility when modals are open', () => {
     render(<GroupDetail {...defaultProps} recipes={mockRecipes} onAddRecipe={jest.fn()} />);
     goToEinstellungen();
     expect(screen.queryByLabelText('Privates Rezept hinzufügen')).not.toBeInTheDocument();
+  });
+});
+
+describe('GroupDetail – Rezeptkarten', () => {
+  const alleListen = [mockPrivateGroup, { id: 'fuerDichEntdeckt_owner1', type: 'private', name: 'Für dich entdeckt', ownerId: 'owner1' }];
+  const angebotene = () => screen.queryAllByRole('option').map((option) => option.textContent);
+
+  it('bieten nur die Listen an, in die jemand Rezepte legen darf, nicht alle eigenen (Tech-Check P55)', () => {
+    render(<GroupDetail {...defaultProps} recipes={mockRecipes} privateLists={alleListen} assignableLists={[mockPrivateGroup]} />);
+    expect(angebotene()).toEqual(['Zu Liste hinzufügen…', 'Familie']);
+  });
+
+  it('bieten nichts an, wenn die Rolle keine Liste ändern darf', () => {
+    render(<GroupDetail {...defaultProps} currentUser={mockMember} recipes={mockRecipes} privateLists={alleListen} assignableLists={[]} />);
+    expect(screen.getByText('Kartoffelsuppe')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Zu Liste hinzufügen')).not.toBeInTheDocument();
+  });
+
+  it('sortieren nach Relevanz mit den Kochdaten, die die App durchreicht (Tech-Check P32)', async () => {
+    const rezepte = [{ id: 'r1', title: 'Apfelkuchen' }, { id: 'r2', title: 'Brot' }];
+    const reihenfolge = () => screen.getAllByRole('heading', { level: 3 }).map((titel) => titel.textContent);
+    render(
+      <GroupDetail
+        {...defaultProps}
+        currentUser={{ ...mockOwner, sortCarousel: true }}
+        recipes={rezepte}
+        cookDatesMap={new Map([['r1', Date.now() - 24 * 60 * 60 * 1000]])}
+      />
+    );
+    expect(reihenfolge()).toEqual(['Apfelkuchen', 'Brot']);
+    fireEvent.click(screen.getByRole('button', { name: 'Relevant' }));
+    await waitFor(() => expect(reihenfolge()).toEqual(['Brot', 'Apfelkuchen']));
   });
 });
 

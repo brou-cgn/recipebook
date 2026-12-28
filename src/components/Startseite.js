@@ -19,6 +19,9 @@ import allgemeinTexte from '../i18n/texte/allgemein';
 import useListenName from '../hooks/useListenName';
 import useFavoritenIds from '../hooks/useFavoritenIds';
 import useSitzungsWert, { useNachUebergang } from '../hooks/useSitzungsWert';
+import { KEINE_KOCHDATEN } from '../hooks/useEigeneKochdaten';
+import { KEINE_SAISONEINTRAEGE } from '../hooks/useSaisonmatrix';
+import { alsMs } from '../utils/zeitstempel';
 
 const TRENDING_DAYS = 7;
 const TRENDING_TOP = 10;
@@ -27,8 +30,6 @@ const NEUE_REZEPTE_TOP = 10;
 const ALLTAGSKLASSIKER_TOP = 10;
 const KOCHIDEEN_KARUSSELL_MAX = 6;
 const SORT_STORAGE_KEY = 'recipebook_active_sort';
-const KEINE_KOCHDATEN = new Map();
-const KEINE_SAISONEINTRAEGE = [];
 const KEINE_VORSCHLAEGE = [];
 const KEINE_FLAGS = {};
 
@@ -267,15 +268,10 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
     onViewChange?.('trendingRecipes');
   };
 
-  const neueRezepte = useMemo(() => {
-    const toMs = (ts) => {
-      if (!ts) return 0;
-      if (typeof ts.toDate === 'function') return ts.toDate().getTime();
-      return new Date(ts).getTime();
-    };
-    return [...recipes]
+  const neueRezepte = useMemo(() => (
+    [...recipes]
       .sort((a, b) => {
-        const createdDiff = toMs(b.createdAt) - toMs(a.createdAt);
+        const createdDiff = (alsMs(b.createdAt) ?? 0) - (alsMs(a.createdAt) ?? 0);
         if (createdDiff !== 0) return createdDiff;
 
         const titleDiff = (a.title || '').localeCompare((b.title || ''), undefined, { sensitivity: 'base' });
@@ -283,8 +279,8 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
 
         return (a.id || '').localeCompare((b.id || ''), undefined, { sensitivity: 'base' });
       })
-      .slice(0, NEUE_REZEPTE_TOP);
-  }, [recipes]);
+      .slice(0, NEUE_REZEPTE_TOP)
+  ), [recipes]);
 
   const relevanteRezepte = useMemo(() => (
     sortierDatenBereit ? sortRecipesBySortIndex(recipes, sortIndexVon).slice(0, NEUE_REZEPTE_TOP) : []

@@ -59,6 +59,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useEventName } from '../hooks/useMenueEventText';
 import { ortsTag } from '../utils/ortsTag';
+import { alsDatum } from '../utils/zeitstempel';
 
 const MOBILE_BREAKPOINT = 768;
 
@@ -1068,21 +1069,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
       setEventId(menu.eventId || null);
       setEventOwnerId(menu.eventOwnerId || null);
       // Initialize menuDate: use existing menuDate, or fall back to createdAt, or today
-      if (menu.menuDate) {
-        setMenuDate(menu.menuDate);
-      } else if (menu.createdAt) {
-        let date;
-        if (menu.createdAt?.toDate) {
-          date = menu.createdAt.toDate();
-        } else if (typeof menu.createdAt === 'string') {
-          date = new Date(menu.createdAt);
-        } else if (menu.createdAt instanceof Date) {
-          date = menu.createdAt;
-        }
-        setMenuDate(ortsTag(date));
-      } else {
-        setMenuDate(ortsTag());
-      }
+      setMenuDate(menu.menuDate || ortsTag(alsDatum(menu.createdAt) ?? new Date()));
       
       // Load existing sections or create a default one
       if (menu.sections && menu.sections.length > 0) {

@@ -1,4 +1,4 @@
-import { deleteCookDate, getRecentlyCookedRecipeIds, setCookDate } from './recipeCookDates';
+import { deleteCookDate, getCookDatesForRecipes, getRecentlyCookedRecipeIds, setCookDate } from './recipeCookDates';
 import { addDoc, deleteDoc, getDocs, limit, orderBy, where } from 'firebase/firestore';
 import { KOCHDATEN_GEAENDERT } from './kochdatenEreignis';
 
@@ -41,6 +41,38 @@ describe('getRecentlyCookedRecipeIds', () => {
     getDocs.mockRejectedValue(new Error('failed-precondition'));
 
     await expect(getRecentlyCookedRecipeIds('user-1')).resolves.toEqual([]);
+    consoleError.mockRestore();
+  });
+});
+
+describe('getCookDatesForRecipes (Tech-Check P32)', () => {
+  const kochdatum = (id, recipeId, tag) => ({ id, data: () => ({ userId: 'user-2', recipeId, date: { toDate: () => new Date(tag) }, createdAt: tag }) });
+
+  test('fragt 30 Rezepte auf einmal statt jedes einzeln und sortiert über alle Abfragen, neueste zuerst', async () => {
+    const ids = Array.from({ length: 65 }, (_, i) => `r${i}`);
+    getDocs
+      .mockResolvedValueOnce({ docs: [kochdatum('k1', 'r1', '2026-03-01')] })
+      .mockResolvedValueOnce({ docs: [kochdatum('k2', 'r31', '2026-05-01')] })
+      .mockResolvedValueOnce({ docs: [] });
+
+    const kochdaten = await getCookDatesForRecipes([...ids, 'r1', undefined]);
+
+    expect(getDocs).toHaveBeenCalledTimes(3);
+    expect(where.mock.calls.map(([feld, vergleich, werte]) => [feld, vergleich, werte.length])).toEqual([
+      ['recipeId', 'in', 30], ['recipeId', 'in', 30], ['recipeId', 'in', 5],
+    ]);
+    expect(limit).toHaveBeenCalledTimes(3);
+    expect(kochdaten.map(({ id, recipeId }) => `${id} ${recipeId}`)).toEqual(['k2 r31', 'k1 r1']);
+    expect(kochdaten[0]).toMatchObject({ userId: 'user-2', date: new Date('2026-05-01'), createdAt: new Date('2026-05-01') });
+  });
+
+  test('fragt ohne Rezepte nichts und liefert bei einem Fehler nichts', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(getCookDatesForRecipes([])).resolves.toEqual([]);
+    expect(getDocs).not.toHaveBeenCalled();
+
+    getDocs.mockRejectedValue(new Error('unavailable'));
+    await expect(getCookDatesForRecipes(['r1'])).resolves.toEqual([]);
     consoleError.mockRestore();
   });
 });

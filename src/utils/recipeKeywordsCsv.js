@@ -12,6 +12,7 @@
 import { decodeRecipeLink } from './recipeLinks';
 import { isLowCarb } from './lowCarb';
 import { ortsTag } from './ortsTag';
+import { alsDatum } from './zeitstempel';
 
 export const KEYWORD_AXES = [
   {
@@ -246,9 +247,8 @@ export function escapeCsvCell(value) {
 }
 
 const formatCreatedAt = (value) => {
-  if (!value) return '';
-  const date = typeof value.toDate === 'function' ? value.toDate() : new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : ortsTag(date);
+  const date = alsDatum(value);
+  return date ? ortsTag(date) : '';
 };
 
 export const CSV_HEADERS = [

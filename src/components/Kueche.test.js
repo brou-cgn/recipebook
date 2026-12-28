@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within, act, waitFor } from '@testing-librar
 import Kueche from './Kueche';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import { getKalibrierungsSnapshotsOnce } from '../utils/drinkWeightsFirestore';
+import { getCookDatesForRecipes } from '../utils/recipeCookDates';
 
 const DEFAULT_MENU_IMAGE = 'data:image/png;base64,defaultmenuimage';
 let mockNutritionReferenceStateHolder = { rows: [], loading: false, reload: jest.fn(), lastUpdatedAt: null };
@@ -28,7 +29,7 @@ jest.mock('../utils/customLists', () => ({
 }));
 
 jest.mock('../utils/recipeCookDates', () => ({
-  getAllCookDates: jest.fn(() => Promise.resolve([])),
+  getCookDatesForRecipes: jest.fn(() => Promise.resolve([])),
 }));
 
 jest.mock('../utils/categoryImages', () => ({
@@ -80,8 +81,7 @@ describe('Kueche', () => {
     getRecentAppCalls.mockResolvedValue([]);
     const { getRezeptAufrufTage } = require('../utils/recipeCallsFirestore');
     getRezeptAufrufTage.mockResolvedValue([]);
-    const { getAllCookDates } = require('../utils/recipeCookDates');
-    getAllCookDates.mockResolvedValue([]);
+    getCookDatesForRecipes.mockResolvedValue([]);
     const { getCuisineProposals } = require('../utils/cuisineProposalsFirestore');
     getCuisineProposals.mockResolvedValue([]);
     const { getEffectiveIcon } = require('../utils/customLists');
@@ -479,6 +479,27 @@ describe('Kueche', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Mein Kochbuch' }));
     expect(screen.getByText('My Recipe')).toBeInTheDocument();
+  });
+
+  test('liest die Kochereignisse der eigenen Rezepte auf einmal, neu nur bei anderer Auswahl (Tech-Check P32)', async () => {
+    getCookDatesForRecipes.mockResolvedValue([
+      { id: 'k1', userId: 'user-2', recipeId: '1', date: new Date('2024-02-03'), createdAt: new Date('2024-02-03') },
+    ]);
+    const ansicht = (recipes) => (
+      <Kueche recipes={recipes} menus={[]} onSelectRecipe={() => {}} onSelectMenu={() => {}} allUsers={mockUsers} currentUser={{ id: 'user-1' }} />
+    );
+    const { rerender } = render(ansicht(mockRecipes));
+    fireEvent.click(screen.getByRole('button', { name: 'Mein Kochbuch' }));
+    await waitFor(() => expect(screen.getAllByText('My Recipe')).toHaveLength(2)); // Rezept und Kochereignis
+    expect(getCookDatesForRecipes).toHaveBeenCalledTimes(1);
+    expect(getCookDatesForRecipes).toHaveBeenCalledWith(['1']);
+
+    // Eine Änderung an einem Rezept kommt als neue Liste an, die Auswahl bleibt gleich
+    rerender(ansicht(mockRecipes.map((recipe) => ({ ...recipe, portionen: 6 }))));
+    expect(getCookDatesForRecipes).toHaveBeenCalledTimes(1);
+
+    rerender(ansicht([...mockRecipes, { ...mockRecipes[0], id: '3', title: 'Neues Rezept' }]));
+    await waitFor(() => expect(getCookDatesForRecipes).toHaveBeenLastCalledWith(['1', '3']));
   });
 
   test('clicking the tile again hides the timeline', () => {
