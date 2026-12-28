@@ -9,7 +9,7 @@
 .share-page-not-found {
   text-align: center;
   padding: 3rem 1rem;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 .share-page-not-found h2 {

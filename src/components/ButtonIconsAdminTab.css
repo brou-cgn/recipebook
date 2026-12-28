@@ -31,7 +31,7 @@
 }
 
 .bia-search-input:focus {
-  outline: 2px solid #402C1C;
+  outline: 2px solid var(--color-brand);
   outline-offset: 1px;
 }
 
@@ -172,7 +172,7 @@
   border-bottom: 1px solid #f0eee8;
   overflow: hidden;
 }
-.bia-row.bia-dragging { z-index: 1; background: #fff; }
+.bia-row.bia-dragging { z-index: 1; background: var(--color-surface-card); }
 
 .bia-row-content {
   padding: 7px 18px;
@@ -450,7 +450,7 @@
   font-family: inherit;
   color: #23211e;
 }
-.bia-modal-text-input:focus { outline: 2px solid #402C1C; outline-offset: 1px; }
+.bia-modal-text-input:focus { outline: 2px solid var(--color-brand); outline-offset: 1px; }
 
 .bia-modal-input-actions { display: flex; gap: 8px; }
 

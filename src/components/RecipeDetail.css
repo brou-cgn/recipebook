@@ -117,7 +117,7 @@
   flex-shrink: 0;
   margin-left: auto;
   font-size: var(--font-size-4xl);
-  color: #333;
+  color: var(--color-text);
   transition: opacity 0.2s ease;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -128,7 +128,7 @@
 }
 
 .recipe-detail__close:focus-visible {
-  outline: 2px solid #333;
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
   border-radius: var(--radius-s);
 }
@@ -226,7 +226,7 @@
 .share-copy-url-button {
   background: transparent;
   border: none;
-  color: #555;
+  color: var(--color-text-muted);
   font-size: var(--font-size-4xl);
   cursor: pointer;
   transition: all 0.3s ease;
@@ -498,7 +498,7 @@
   border-radius: 50%;
   background: transparent;
   border: none;
-  color: #333;
+  color: var(--color-text);
   font-size: var(--font-size-4xl);
   font-weight: bold;
   cursor: pointer;
@@ -546,7 +546,7 @@
 .recipe-title {
   padding: 0;
   margin: 0;
-  color: #333;
+  color: var(--color-text);
   font-size: 2rem;
   border-bottom: none;
   min-width: 0;
@@ -773,7 +773,7 @@ p.recipe-translation-note {
   position: relative;
   padding: 0 1.5rem 0.75rem;
   font-size: 0.88rem;
-  color: #3a3f42;
+  color: var(--color-text);
 }
 
 .cuisine-badge {
@@ -812,7 +812,7 @@ p.recipe-translation-note {
 }
 
 .difficulty-stars .star.empty {
-  color: #ddd;
+  color: var(--color-border-strong);
 }
 
 .difficulty-stars .star.filled {
@@ -1611,9 +1611,8 @@ p.recipe-translation-note {
   background: var(--color-cooking-stage-band);
 }
 
-/* Kopf: Name, Schritt und Fortschritt hell auf Braun. Drei Klassen: [data-theme="dark"] h2 und span aus
-   darkMode.css gewinnen sonst (Tech-Check A7). Der Fortschritt orange wie das aktive Segment im Dunkelmodus;
-   auf dem Braun hell 4,4 : 1, dunkel 4,5 : 1. */
+/* Kopf: Name, Schritt und Fortschritt hell auf Braun. Der Fortschritt orange wie das aktive Segment im
+   Dunkelmodus; auf dem Braun hell 4,4 : 1, dunkel 4,5 : 1. */
 .cooking-mode-split .cooking-mode-titlebar .cooking-mode-titlebar-title {
   color: var(--color-cooking-stage-band-text);
 }
@@ -1856,7 +1855,7 @@ p.recipe-translation-note {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #888;
+  color: var(--color-text-soft);
 }
 
 .cooking-mode-active .cooking-mode-ingredients .serving-control {
@@ -2010,10 +2009,7 @@ p.recipe-translation-note {
   flex-shrink: 0;
 }
 
-/* Farben mit zwei Klassen: Die Sammelregel [data-theme="dark"] span in darkMode.css färbt Spans sonst hellgrau
-   (bisher hielt eine eigene Dark-Regel für .step-timer-time dagegen, die das Token ersetzt) */
 .step-timer-start-btn .step-timer-start-label {
-  color: inherit;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2062,14 +2058,14 @@ p.recipe-translation-note {
   font-size: 0.85rem;
   cursor: pointer;
   padding: 0;
-  color: #cc4444;
+  color: var(--color-bad-text);
   transition: color 0.15s;
   flex-shrink: 0;
 }
 
 .step-timer-btn.stop:hover {
   background: transparent;
-  color: #aa2222;
+  color: var(--color-text-strong);
 }
 
 /* Progress bar – spans the full width at the very bottom of the step card */
@@ -2165,8 +2161,8 @@ p.recipe-translation-note {
   -moz-appearance: none;
   width: 24px;
   height: 24px;
-  border: 2px solid #333;
-  background: #333;
+  border: 2px solid var(--color-text);
+  background: var(--color-text);
   border-radius: var(--radius-s);
   cursor: pointer;
   position: relative;
@@ -2181,15 +2177,15 @@ p.recipe-translation-note {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  color: white;
+  color: var(--color-surface-card);
   font-size: var(--font-size-2xl);
   font-weight: bold;
   line-height: 1;
 }
 
 .draft-checkbox:hover {
-  border-color: #000;
-  background: #000;
+  border-color: var(--color-text-strong);
+  background: var(--color-text-strong);
 }
 
 /* Edit FAB button - fixed bottom right, same style as add-icon-button in RecipeList */

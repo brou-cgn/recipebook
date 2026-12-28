@@ -170,11 +170,11 @@
   align-items: center;
   transition: all 0.3s ease;
   padding: 0;
-  color: #1a1a1a;
+  color: var(--color-text-strong);
 }
 
 .search-btn:hover {
-  background: rgba(26, 26, 26, 0.1);
+  background: var(--color-hover-overlay);
   transform: scale(1.05);
 }
 
@@ -185,12 +185,12 @@
   transform: translateY(-50%);
   display: flex;
   align-items: center;
-  background: white;
+  background: var(--color-surface);
   border-radius: 25px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   overflow: hidden;
   animation: slideIn 0.3s ease-out forwards;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
 }
 
 @keyframes slideIn {
@@ -212,11 +212,11 @@
   outline: none;
   width: 250px;
   background: transparent;
-  color: #333;
+  color: var(--color-text);
 }
 
 .search-input::placeholder {
-  color: #999;
+  color: var(--color-text-faint);
 }
 
 .search-clear-btn {
@@ -224,7 +224,7 @@
   border: none;
   padding: 0.5rem 1rem;
   cursor: pointer;
-  color: #666;
+  color: var(--color-text-muted);
   font-size: 1.2rem;
   display: flex;
   align-items: center;
@@ -233,8 +233,8 @@
 }
 
 .search-clear-btn:hover {
-  color: #333;
-  background: rgba(0, 0, 0, 0.05);
+  color: var(--color-text);
+  background: var(--color-hover-overlay);
 }
 
 /* Hamburger Menu Styles */
@@ -260,7 +260,7 @@
 }
 
 .hamburger-btn:hover {
-  background: rgba(26, 26, 26, 0.1);
+  background: var(--color-hover-overlay);
 }
 
 .hamburger-line {
@@ -362,11 +362,11 @@
 }
 
 .logout-item {
-  color: #ff6b6b;
+  color: var(--color-bad-text);
 }
 
 .logout-item:hover {
-  background: rgba(255, 100, 100, 0.1);
+  background: var(--color-bad-tint);
 }
 
 .menu-version {

@@ -27,44 +27,29 @@ describe('BottomNavigation CSS sizing', () => {
     expect(iconRule).toContain('height: 28px;');
   });
 
-  test('uses dark background in dark mode', () => {
-    const cssPath = path.join(__dirname, 'BottomNavigation.css');
-    const css = fs.readFileSync(cssPath, 'utf8');
-    const darkRule = getRuleBody(css, '[data-theme="dark"] .bottom-navigation');
+  test('nimmt Farben in beiden Modi aus den Tokens der Navigation', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'BottomNavigation.css'), 'utf8');
+    const tokens = fs.readFileSync(path.join(__dirname, '..', 'tokens.css'), 'utf8');
+    const dunkel = tokens.slice(tokens.indexOf('[data-theme="dark"] {'));
 
-    expect(darkRule).toContain('background: #1E1E1C;');
+    expect(css).not.toContain('data-theme');
+    expect(getRuleBody(css, '.bottom-navigation')).toContain('background: var(--color-nav-bg);');
+    expect(getRuleBody(css, '.bottom-navigation__tab')).toContain('color: var(--color-nav-text);');
+    expect(getRuleBody(css, '.bottom-navigation-pill__item')).toContain('color: var(--color-nav-text);');
+    expect(getRuleBody(css, '.bottom-navigation__tab--active')).toContain('color: var(--color-nav-active);');
+    expect(getRuleBody(css, '.bottom-navigation-pill__item--active')).toContain('color: var(--color-nav-active);');
+    // Dunkel: dunkler Grund, beige Schrift, der aktive Tab orange
+    expect(dunkel).toContain('--color-nav-bg: #1e1e1c;');
+    expect(dunkel).toContain('--color-nav-text: #e0d5c7;');
+    expect(dunkel).toContain('--color-nav-active: #d4820a;');
   });
 
-  test('uses updated dark mode tab color', () => {
-    const cssPath = path.join(__dirname, 'BottomNavigation.css');
-    const css = fs.readFileSync(cssPath, 'utf8');
-    const darkTabRule = getRuleBody(css, '[data-theme="dark"] .bottom-navigation__tab');
-
-    expect(darkTabRule).toContain('color: #E0D5C7;');
-  });
-
-  test('uses beige label color for inactive tabs in dark mode', () => {
-    const cssPath = path.join(__dirname, 'BottomNavigation.css');
-    const css = fs.readFileSync(cssPath, 'utf8');
-    const darkLabelRule = getRuleBody(css, '[data-theme="dark"] .bottom-navigation__label');
-
-    expect(darkLabelRule).toContain('color: #E0D5C7;');
-  });
-
-  test('highlights the active tab and pill item in orange in dark mode', () => {
-    const cssPath = path.join(__dirname, 'BottomNavigation.css');
-    const css = fs.readFileSync(cssPath, 'utf8');
-    const darkActiveTabRule = getRuleBody(
-      css,
-      '[data-theme="dark"] .bottom-navigation__tab--active,\n[data-theme="dark"] .bottom-navigation__tab--active .bottom-navigation__label'
-    );
-    const darkActivePillRule = getRuleBody(
-      css,
-      '[data-theme="dark"] .bottom-navigation-pill__item--active'
-    );
-
-    expect(darkActiveTabRule).toContain('color: #D4820A;');
-    expect(darkActivePillRule).toContain('color: #D4820A;');
+  test('Icons und Beschriftungen haben keine eigene Farbe und erben die des Tabs', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'BottomNavigation.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const eigene = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, selektor, inhalt]) => /__(icon|icon-wrapper|label)\b/.test(selektor) && /(^|[;\s])color:/.test(inhalt))
+      .map(([, selektor]) => selektor.trim());
+    expect(eigene).toEqual([]);
   });
 
   test('keeps the pill container fully opaque so its text/icon colors are not dimmed', () => {
@@ -75,28 +60,10 @@ describe('BottomNavigation CSS sizing', () => {
     // Translucency lives in the background color (rgba), not in the
     // element's own opacity — an opacity < 1 would fade every descendant,
     // including the active item's orange label/icon.
+    const tokens = fs.readFileSync(path.join(__dirname, '..', 'tokens.css'), 'utf8');
     expect(pillRule).toContain('opacity: 1;');
-    expect(pillRule).toMatch(/background:\s*rgba\(/);
-  });
-
-  test('overrides the generic dark-mode span color for active tab/pill icons', () => {
-    const cssPath = path.join(__dirname, 'BottomNavigation.css');
-    const css = fs.readFileSync(cssPath, 'utf8');
-
-    // darkMode.css sets `[data-theme="dark"] span { color: #e8e8e8 }`, which
-    // matches the icon-wrapper spans directly and beats plain inheritance
-    // from the active tab/item's orange color, so each needs its own rule.
-    const darkActiveTabIconRule = getRuleBody(
-      css,
-      '[data-theme="dark"] .bottom-navigation__tab--active .bottom-navigation__icon,\n[data-theme="dark"] .bottom-navigation__tab--active .bottom-navigation__icon-wrapper'
-    );
-    const darkActivePillDescendantsRule = getRuleBody(
-      css,
-      '[data-theme="dark"] .bottom-navigation-pill__item--active .bottom-navigation-pill__label,\n[data-theme="dark"] .bottom-navigation-pill__item--active .bottom-navigation__icon,\n[data-theme="dark"] .bottom-navigation-pill__item--active .bottom-navigation__icon-wrapper'
-    );
-
-    expect(darkActiveTabIconRule).toContain('color: #D4820A;');
-    expect(darkActivePillDescendantsRule).toContain('color: #D4820A;');
+    expect(pillRule).toContain('background: var(--color-nav-pill);');
+    expect(tokens.match(/--color-nav-pill:\s*rgba\(/g)).toHaveLength(2);
   });
 
   test('Übergangsebene liegt über Leiste und Pille, nur mobil und ohne Tipps abzufangen', () => {
@@ -128,15 +95,6 @@ describe('BottomNavigation CSS sizing', () => {
     });
     expect(getRuleBody(css, '.bottom-navigation--morphed')).toContain('transition: none;');
     expect(getRuleBody(css, '.bottom-navigation-pill--morphed')).toContain('transition: none;');
-  });
-
-  test('Icons der Ebene übernehmen deren Farbe statt der pauschalen Span-Farbe im Dunkelmodus', () => {
-    const css = fs.readFileSync(path.join(__dirname, 'BottomNavigation.css'), 'utf8');
-    const regel = getRuleBody(
-      css,
-      '.bottom-navigation-morph .bottom-navigation__icon,\n.bottom-navigation-morph .bottom-navigation__icon-wrapper'
-    );
-    expect(regel).toContain('color: inherit;');
   });
 
   test('die runden Knöpfe der Pillen-Seiten wachsen nur während des Übergangs zur Pille auf', () => {

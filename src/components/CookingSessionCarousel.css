@@ -32,7 +32,6 @@
   text-transform: uppercase;
 }
 
-/* Zwei Klassen: [data-theme="dark"] h2 aus darkMode.css gewinnt sonst (Tech-Check A7) */
 .cooking-carousel .cooking-carousel-heading {
   color: var(--color-cooking-stage-text);
 }
@@ -237,8 +236,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Schriftfarben der Bühne. Zwei Klassen: [data-theme="dark"] span aus darkMode.css gewinnt sonst (Tech-Check A7);
-   bis 19.12.2026 stand die Schrittzahl im Dunkelmodus deshalb weiß statt grau. */
+/* Schriftfarben der Bühne */
 .cooking-carousel .cooking-carousel-name {
   color: var(--color-cooking-stage-name);
 }

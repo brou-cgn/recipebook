@@ -64,7 +64,7 @@
   pointer-events: none;
   z-index: 1;
   font-size: 1.575rem;
-  color: #333;
+  color: var(--color-text);
   background: transparent;
   border-radius: 50%;
   box-shadow: none;
@@ -211,7 +211,7 @@
 .tagesmenu-card-followed {
   margin: -0.25rem 0 0.5rem;
   font-size: var(--font-size-s);
-  color: #2f5d62;
+  color: var(--color-kachel-netzwerk);
 }
 
 .tagesmenu-card-kulinarik {
@@ -243,7 +243,7 @@
   }
 
   .tagesmenu-card-kulinarik::-webkit-scrollbar-thumb {
-    background-color: #E5DED8;
+    background-color: var(--color-border);
     border-radius: 3px;
   }
 }
@@ -271,7 +271,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #888888;
+  color: var(--color-text-soft);
 }
 
 .tagesmenu-ingredients-list,
@@ -279,7 +279,7 @@
   margin: 0;
   padding-left: 1.1rem;
   font-size: var(--font-size-m);
-  color: #333333;
+  color: var(--color-text);
   line-height: 1.5;
 }
 
@@ -300,7 +300,7 @@
   font-weight: 700;
   font-size: 0.8rem;
   text-transform: uppercase;
-  color: #888888;
+  color: var(--color-text-soft);
 }
 
 /* ---- empty state & completion screen ------------------------------ */
@@ -311,7 +311,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #888888;
+  color: var(--color-text-soft);
   gap: 0.75rem;
   padding: 2rem;
 }

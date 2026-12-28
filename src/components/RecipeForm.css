@@ -138,7 +138,7 @@
 }
 
 .version-info-text strong {
-  color: #1976D2;
+  color: var(--color-info-text);
   font-size: var(--font-size-xl);
   display: block;
   margin-bottom: 0.25rem;
@@ -146,14 +146,14 @@
 
 .version-info-text p {
   margin: 0;
-  color: #555;
+  color: var(--color-text-muted);
   font-size: 0.9rem;
   line-height: 1.4;
 }
 
 .temp-import-banner {
-  background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%);
-  border-left-color: #FB8C00;
+  background: var(--color-warning-tint);
+  border-left-color: var(--color-warning-text);
 }
 
 .pending-imports-section {
@@ -207,7 +207,7 @@
 
 .pending-import-item-arrow {
   flex-shrink: 0;
-  color: #888;
+  color: var(--color-text-soft);
   font-size: 1.1rem;
 }
 
@@ -240,7 +240,7 @@
   margin-bottom: 1.5rem;
 }
 
-/* Kurzer Hinweis unter einem Feld (z. B. was die Kochdauer umfasst); 0-1-1 gegen darkMode.css (Tech-Check A7) */
+/* Kurzer Hinweis unter einem Feld (z. B. was die Kochdauer umfasst) */
 .form-group p.recipe-form-field-hint {
   margin: 0.35rem 0 0;
   font-size: 0.8rem;
@@ -315,7 +315,7 @@
 }
 
 .form-group select[multiple] option:hover {
-  background-color: #f0f0f0;
+  background-color: var(--color-surface-raised);
 }
 
 .form-group select[multiple] option:checked {
@@ -390,7 +390,7 @@
 }
 
 .recipe-form-cuisine-pill:focus-visible {
-  outline: 1px solid #007aff;
+  outline: 1px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -405,9 +405,9 @@
 
 .recipe-form-cuisine-duplicate-hint {
   font-size: 0.8rem;
-  color: #1565C0;
-  background-color: #E3F2FD;
-  border: 1px solid #90CAF9;
+  color: var(--color-info-text);
+  background-color: var(--color-info-tint);
+  border: 1px solid color-mix(in srgb, var(--color-info-text) 30%, transparent);
   border-radius: var(--radius-s);
   padding: 4px 8px;
   margin: 4px 0 0;
@@ -593,7 +593,7 @@
 .step-number {
   padding: 0.75rem 0;
   font-weight: 600;
-  color: #666;
+  color: var(--color-text-muted);
   min-width: 2rem;
 }
 
@@ -675,9 +675,9 @@
 .drag-handle:active,
 .drag-handle:focus-visible {
   cursor: grabbing;
-  background: #e0dbd5;
-  color: #402C1C;
-  outline: 1px solid #402C1C;
+  background: var(--color-surface-raised);
+  color: var(--color-brand);
+  outline: 1px solid var(--color-brand);
   outline-offset: 2px;
 }
 
@@ -739,7 +739,7 @@
 
 .form-list-item.dragging {
   opacity: 0.5;
-  background: #f9f9f9;
+  background: var(--color-surface-subtle);
   border-radius: var(--radius-m);
   z-index: var(--z-dropdown);
 }
@@ -772,7 +772,7 @@
 
 .heading-input::placeholder {
   font-weight: 600;
-  color: #999;
+  color: var(--color-text-faint);
 }
 
 /* Toggle type button */
@@ -783,7 +783,7 @@
   margin: -20px auto 0;
   padding: 0;
   background: white;
-  color: #402C1C;
+  color: var(--color-brand);
   border: 1px solid var(--color-border);
   border-radius: 50%;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.18);
@@ -892,7 +892,7 @@
 }
 
 .difficulty-slider .star.empty {
-  color: #ddd;
+  color: var(--color-border-strong);
 }
 
 .difficulty-slider .star:hover,
@@ -988,8 +988,8 @@
   -moz-appearance: none;
   width: 24px;
   height: 24px;
-  border: 1px solid #333;
-  background: #333;
+  border: 1px solid var(--color-text);
+  background: var(--color-text);
   border-radius: var(--radius-s);
   cursor: pointer;
   position: relative;
@@ -1004,15 +1004,15 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  color: white;
+  color: var(--color-surface-card);
   font-size: var(--font-size-2xl);
   font-weight: bold;
   line-height: 1;
 }
 
 .draft-checkbox:hover {
-  border-color: #000;
-  background: #000;
+  border-color: var(--color-text-strong);
+  background: var(--color-text-strong);
 }
 
 /* FAB Save Button - Desktop */

@@ -1,166 +1,160 @@
 /**
- * Tech-Check A7: darkMode.css setzt die Textfarbe von p, span, label und li im Dunkelmodus
- * pauschal auf #e8e8e8 ([data-theme="dark"] p usw., Spezifität 0-1-1). Eine Komponenten-
- * Regel, die solchen Elementen eine Token-Farbe gibt (color: var(--color-…)), verliert
- * dagegen, wenn ihr Selektor schwächer ist – etwa eine einzelne Klasse (0-1-0): Im
- * Dunkelmodus wird dann z. B. ein roter Fehlertext weiß.
+ * Dunkelmodus ohne Sammelregeln (Tech-Check A7). Bis Dezember 2026 setzte darkMode.css h1–h6, p, span, label und li
+ * pauschal auf #e8e8e8. `[data-theme="dark"] p` ist stärker als eine einzelne Klasse und überstimmte jede Farbe, die eine
+ * Komponente über ein Token setzt: Rote Fehlertexte, gedämpfte Hinweise und Sterne waren im Dunkelmodus weiß. Jetzt erbt
+ * Text die Farbe von body, alles andere kommt aus Tokens oder, im Altbestand, aus einer Dunkel-Regel je Klasse.
  *
- * Bis die pauschale Regel abgelöst ist (dafür müssen erst die Regeln mit festen Textfarben
- * auf Tokens umgestellt werden, die heute nur durch sie lesbar sind), gilt: Token-Textfarben
- * für Klassen auf p, span, label oder li brauchen mindestens Spezifität 0-1-1, z. B.
- * `.seite .hinweis` oder `span.hinweis` (AGENTS.md, UI-Regeln).
- *
- * Gezählt werden je CSS-Datei die Selektoren mit Token-Textfarbe, deren letzte Stufe eine
- * Klasse trägt, die im JSX auf p, span, label oder li vorkommt, und deren Spezifität
- * darunter liegt. Bestand als Baseline, darf nur sinken; neue Dateien starten bei 0.
- * Näherung: Eine Klasse, die auch auf anderen Elementen sitzt, zählt mit.
+ * Geprüft wird:
+ * - Keine Dunkel-Regel färbt Text allein über einen Elementnamen.
+ * - Feste Farben für Schrift, Fläche und Rand haben eine Dunkel-Regel, die dasselbe Element trifft. Wer in darkMode.css
+ *   aufräumt, merkt so, wo noch eine feste helle Farbe dahintersteht. OHNE_DUNKELWERT zählt je Datei, was bewusst in
+ *   beiden Modi gleich aussieht (weiße Schrift auf einem Foto, Wischflächen, Hintergrund hinter Dialogen). Darf nur sinken.
  */
 const fs = require('fs');
 const path = require('path');
-const { parse } = require('@babel/parser');
 
 const SRC = __dirname;
-const TEXT_ELEMENTS = new Set(['p', 'span', 'label', 'li']);
+const DUNKEL = /\[data-theme=["']?dark["']?\]/;
+const FEST = /#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\b(?:white|black)\b/i;
 
-// Stand 20.11.2026 (Tech-Check A7): 73 Selektoren in 15 Dateien, vor allem neuere Bereiche.
-const BASELINE = {
+const OHNE_DUNKELWERT = {
+  'components/AppCallsPage.css': 3,
+  'components/AtelierOnboardingOverlay.css': 1,
+  'components/AtelierTasteIntroOverlay.css': 1,
+  'components/BottomNavigation.css': 2,
+  'components/ButtonIconsAdminTab.css': 13,
   'components/ConfirmDialog.css': 1,
-  'components/CookingAddRecipeSheet.css': 5,
-  'components/CookingAlarmModal.css': 2,
-  // 19.12.2026: 6 → 3 (Bühne, Konzept C: Name, Schrittzahl und Schritt mit zwei Klassen)
-  'components/CookingSessionCarousel.css': 3,
-  'components/CookingSessionRail.css': 2,
-  'components/EventsPage.css': 1,
-  'components/IngredientCatalogSearchModal.css': 3,
-  'components/MemberProfilePage.css': 1,
-  'components/NetworkPage.css': 4,
-  'components/RecipeVersionDescribe.css': 1,
-  'components/WeinDazu.css': 10,
-  'components/Weinbegleitung.css': 15,
-  'components/WeinbegleitungSeite.css': 8,
-  'components/WeinprofilEinblick.css': 3,
-  'components/WichtelPage.css': 10,
+  'components/CookingAlarmModal.css': 1,
+  'components/DeleteRowButton.css': 2,
+  'components/EventsPage.css': 9,
+  'components/FuerDichEntdecktKachel.css': 4,
+  'components/GuestLinkConflictDialog.css': 1,
+  'components/Header.css': 1,
+  'components/IngredientCatalogSearchModal.css': 1,
+  'components/MenuList.css': 3,
+  'components/MobileSearchOverlay.css': 1,
+  'components/OcrScanModal.css': 3,
+  'components/RatingModal.css': 3,
+  'components/RecipeDetail.css': 8,
+  'components/RecipeForm.css': 6,
+  'components/RecipeImageCarousel.css': 5,
+  'components/RecipeList.css': 3,
+  'components/Settings.css': 3,
+  'components/ShoppingListModal.css': 2,
+  'components/Startseite.css': 2,
+  'components/Tagesmenu.css': 10,
+  'components/TutorialCard.css': 1,
+  'components/TutorialVideoModal.css': 4,
+  'components/WebImportModal.css': 2,
 };
 
-function files(dir, pattern) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === '__tests__' || entry.name === '__mocks__' ? [] : files(full, pattern);
-    return pattern.test(entry.name) ? [full] : [];
+function cssDateien(ordner) {
+  return fs.readdirSync(ordner, { withFileTypes: true }).flatMap((eintrag) => {
+    const voll = path.join(ordner, eintrag.name);
+    if (eintrag.isDirectory()) return cssDateien(voll);
+    return eintrag.name.endsWith('.css') ? [voll] : [];
   });
 }
 
-function walk(node, visit) {
-  if (!node || typeof node.type !== 'string') return;
-  visit(node);
-  Object.keys(node).forEach((key) => {
-    if (key === 'loc' || key === 'start' || key === 'end' || key === 'extra') return;
-    const value = node[key];
-    if (Array.isArray(value)) value.forEach((child) => walk(child, visit));
-    else if (value && typeof value.type === 'string') walk(value, visit);
+/** Regeln einer CSS-Datei, auch in @media, ohne @keyframes und @media print: [{ selektoren, angaben: [[eigenschaft, wert]] }] */
+function regeln(css) {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(?:-webkit-)?keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, '')
+    .replace(/@media\s+print[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, '');
+  return [...text.matchAll(/([^{}@;]+)\{([^{}]*)\}/g)].map(([, kopf, rumpf]) => ({
+    selektoren: kopf.split(/,(?![^()]*\))/).map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean),
+    angaben: rumpf.split(/;(?![^()]*\))/).map((a) => a.split(/:(.*)/s).slice(0, 2).map((t) => (t || '').trim())).filter(([p, w]) => p && w),
+  }));
+}
+
+/** Schrift, Fläche oder Rand: Eine Dunkel-Regel mit `border: none` deckt auch `border-color` ab */
+function art(eigenschaft) {
+  if (eigenschaft === 'color') return 'schrift';
+  if (/^background(-color)?$/.test(eigenschaft)) return 'flaeche';
+  return /^(border|outline)/.test(eigenschaft) && !/radius|width|style|offset|collapse|spacing/.test(eigenschaft) ? 'rand' : null;
+}
+
+/** „.a .b:hover span" → je Stufe Element, Klassen und Zustände */
+function stufen(selektor) {
+  return selektor.replace(DUNKEL, '').trim().split(/\s*[>+~]\s*|\s+/).filter(Boolean).map((stufe) => ({
+    element: (stufe.match(/^[a-z][\w-]*/i) || [''])[0],
+    klassen: stufe.match(/\.[A-Za-z_-][\w-]*/g) || [],
+    zustand: (stufe.match(/::?[a-z-]+/g) || []).filter((z) => /^::|^:(hover|focus|focus-visible|focus-within|active|disabled|checked)$/.test(z)),
+  }));
+}
+
+/** Trifft die Dunkel-Regel jedes Element der hellen Regel (im selben Zustand)? */
+function deckt(dunkel, hell) {
+  const d = dunkel[dunkel.length - 1];
+  const h = hell[hell.length - 1];
+  if (!d || !h || (!d.element && !d.klassen.length)) return false;
+  if (d.element && d.element !== h.element) return false;
+  if (!d.klassen.every((k) => h.klassen.includes(k))) return false;
+  if (d.zustand.length !== h.zustand.length || !d.zustand.every((z) => h.zustand.includes(z))) return false;
+  const alle = new Set(hell.flatMap((s) => s.klassen));
+  return dunkel.slice(0, -1).every((s) => s.klassen.every((k) => alle.has(k)));
+}
+
+function dunkelRegeln(quellen) {
+  return quellen.flatMap((css) => regeln(css)).flatMap(({ selektoren, angaben }) => {
+    const arten = new Set(angaben.map(([p]) => art(p)).filter(Boolean));
+    return selektoren.filter((s) => DUNKEL.test(s)).flatMap((s) => [...arten].map((a) => ({ art: a, stufen: stufen(s) })));
   });
 }
 
-/** Klassen, die im JSX auf p, span, label oder li stehen (Text der className-Ausdrücke). */
-function textElementClasses() {
-  const classes = new Set();
-  files(SRC, /\.jsx?$/).filter((file) => !/\.test\.jsx?$/.test(file)).forEach((file) => {
-    const source = fs.readFileSync(file, 'utf8');
-    if (!source.includes('className')) return;
-    const ast = parse(source, { sourceType: 'module', plugins: ['jsx'] });
-    walk(ast.program, (node) => {
-      if (node.type !== 'JSXOpeningElement' || node.name.type !== 'JSXIdentifier' || !TEXT_ELEMENTS.has(node.name.name)) return;
-      const attr = node.attributes.find((a) => a.type === 'JSXAttribute' && a.name.name === 'className');
-      if (!attr) return;
-      const texts = [];
-      walk(attr.value, (child) => {
-        if (child.type === 'StringLiteral') texts.push(child.value);
-        if (child.type === 'TemplateElement') texts.push(child.value.cooked || '');
-      });
-      texts.join(' ').split(/\s+/).filter((c) => /^[A-Za-z_-][\w-]*$/.test(c)).forEach((c) => classes.add(c));
-    });
-  });
-  return classes;
+/** Feste Farben einer Datei, zu denen keine Dunkel-Regel passt */
+function ohneDunkelwert(css, dunkle) {
+  return regeln(css).flatMap(({ selektoren, angaben }) => angaben.flatMap(([eigenschaft, wert]) => {
+    const a = art(eigenschaft);
+    if (!a || !FEST.test(wert)) return [];
+    const offen = selektoren.filter((s) => !DUNKEL.test(s)
+      && !dunkle.some((d) => d.art === a && deckt(d.stufen, stufen(s))));
+    return offen.length ? [`${offen.join(', ')} { ${eigenschaft}: ${wert} }`] : [];
+  }));
 }
 
-/** Regeln einer CSS-Datei (Inhalt von @media-Blöcken eingeschlossen), ohne Kommentare. */
-function cssRules(css) {
-  const rules = [];
-  const pattern = /([^{}@;]+)\{([^{}]*)\}/g;
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  let match;
-  while ((match = pattern.exec(text))) rules.push({ selector: match[1].trim(), body: match[2] });
-  return rules;
+/** Dunkel-Regeln, die Text allein über den Elementnamen färben, z. B. `[data-theme="dark"] li` */
+function sammelregeln(css) {
+  return regeln(css).filter(({ angaben }) => angaben.some(([p]) => p === 'color')).flatMap(({ selektoren }) => selektoren)
+    .filter((s) => DUNKEL.test(s) && /^\s*[a-z][a-z0-9]*$/.test(s.replace(DUNKEL, '')))
+    .filter((s) => !/\s(body|input|textarea|select)$/.test(s));
 }
 
-/** [IDs, Klassen/Attribute/Pseudoklassen, Elemente] eines Selektors (Näherung). */
-function specificity(selector) {
-  const s = selector.replace(/::?(before|after|placeholder|marker|selection|first-line|first-letter)\b/g, '')
-    .replace(/:(where)\([^)]*\)/g, '');
-  const ids = (s.match(/#[\w-]+/g) || []).length;
-  const classes = (s.match(/\.[\w-]+|\[[^\]]+\]|:(?!not\b|is\b)[\w-]+(\([^)]*\))?/g) || []).length;
-  const elements = (s.replace(/\[[^\]]+\]|\([^)]*\)/g, '').match(/(^|[\s>+~(])([a-z][\w-]*)/gi) || []).length;
-  return [ids, classes, elements];
-}
+describe('Dunkelmodus ohne Sammelregeln (Tech-Check A7)', () => {
+  const dateien = cssDateien(SRC);
+  const lies = (datei) => fs.readFileSync(datei, 'utf8');
+  const name = (datei) => path.relative(SRC, datei).split(path.sep).join('/');
 
-/** Liegt die Spezifität unter der der pauschalen Dark-Regel (0-1-1)? */
-const weakerThanDarkRule = ([ids, classes, elements]) => ids === 0 && (classes === 0 || (classes === 1 && elements === 0));
-
-function lastCompoundClasses(selector) {
-  const parts = selector.trim().split(/\s+|>|\+|~/).filter(Boolean);
-  return ((parts[parts.length - 1] || '').match(/\.[A-Za-z_-][\w-]*/g) || []).map((c) => c.slice(1));
-}
-
-function overriddenTokenColors(css, classes) {
-  const found = [];
-  cssRules(css).forEach(({ selector, body }) => {
-    const color = /(?:^|;|\s)color\s*:\s*([^;]+)/.exec(body);
-    if (!color || !/^var\(--color-/.test(color[1].trim())) return;
-    selector.split(',').map((s) => s.trim()).forEach((single) => {
-      if (/data-theme/.test(single)) return;
-      if (!lastCompoundClasses(single).some((c) => classes.has(c))) return;
-      if (weakerThanDarkRule(specificity(single))) found.push(single);
-    });
-  });
-  return found;
-}
-
-describe('Textfarben im Dunkelmodus (Tech-Check A7)', () => {
-  const classes = textElementClasses();
-  const found = {};
-  files(SRC, /\.css$/).filter((file) => !/(darkMode|tokens)\.css$/.test(file)).forEach((file) => {
-    const hits = overriddenTokenColors(fs.readFileSync(file, 'utf8'), classes);
-    if (hits.length > 0) found[path.relative(SRC, file).split(path.sep).join('/')] = hits;
+  it('färbt Text nirgends allein über den Elementnamen', () => {
+    expect(dateien.flatMap((datei) => sammelregeln(lies(datei)).map((s) => `${name(datei)}: ${s}`))).toEqual([]);
   });
 
-  it('gibt Klassen auf p, span, label und li keine neuen Token-Textfarben, die der Dunkelmodus überstimmt', () => {
-    const violations = Object.entries(found)
-      .filter(([file, hits]) => hits.length > (BASELINE[file] || 0))
-      .map(([file, hits]) =>
-        `${file}: ${hits.length} Token-Textfarben mit Spezifität unter 0-1-1 (erlaubt: ${BASELINE[file] || 0}); ` +
-        `Selektor verstärken, z. B. ".seite .klasse" – ${hits.join(', ')}`);
-    expect(violations).toEqual([]);
+  // Der Druck ist Papier und in beiden Modi hell (printPaperPolicy.test.js)
+  const dunkle = dunkelRegeln(dateien.map(lies));
+  const gefunden = Object.fromEntries(dateien.filter((d) => !/(tokens|darkMode)\.css$|\/print\//.test(d.split(path.sep).join('/')))
+    .map((datei) => [name(datei), ohneDunkelwert(lies(datei), dunkle)]).filter(([, liste]) => liste.length));
+
+  it('gibt jeder festen Farbe einen Dunkelwert', () => {
+    const verstoesse = Object.entries(gefunden).filter(([datei, liste]) => liste.length > (OHNE_DUNKELWERT[datei] || 0))
+      .map(([datei, liste]) => `${datei}: ${liste.length} (erlaubt ${OHNE_DUNKELWERT[datei] || 0}), Token aus tokens.css nehmen:\n  ${liste.join('\n  ')}`);
+    expect(verstoesse).toEqual([]);
   });
 
-  it('hält die Baseline aktuell (verstärkte oder entfernte Regeln senken den Wert)', () => {
-    const stale = Object.entries(BASELINE)
-      .filter(([file, n]) => (found[file] || []).length < n)
-      .map(([file, n]) => `${file}: Baseline ${n}, tatsächlich ${(found[file] || []).length}`);
-    expect(stale).toEqual([]);
+  it('hält die Baseline aktuell', () => {
+    expect(Object.entries(OHNE_DUNKELWERT).filter(([datei, n]) => (gefunden[datei] || []).length < n)
+      .map(([datei, n]) => `${datei}: Baseline ${n}, tatsächlich ${(gefunden[datei] || []).length}`)).toEqual([]);
   });
 
-  it('bewertet Selektoren gegen die Dark-Regel [data-theme="dark"] span (0-1-1)', () => {
-    const css = `
-      .hinweis { color: var(--color-danger); }
-      .seite .hinweis { color: var(--color-danger); }
-      span.hinweis, .fehler:hover { color: var(--color-text-muted); }
-      .hinweis.aktiv { color: var(--color-accent); }
-      .hinweis { color: #c00; }
-      .anderes { color: var(--color-danger); }
-      @media (max-width: 600px) { .fehler { color: var(--color-danger); } }
-    `;
-    expect(overriddenTokenColors(css, new Set(['hinweis', 'fehler']))).toEqual(['.hinweis', '.fehler']);
-    expect(specificity('.a .b span')).toEqual([0, 2, 1]);
-    expect(specificity('#x .a::before')).toEqual([1, 1, 0]);
+  it('erkennt, welche Dunkel-Regel zu welcher Farbe gehört', () => {
+    const dunkel = dunkelRegeln(['[data-theme="dark"] .karte, [data-theme="dark"] .liste .zeile:hover { background: #111; } [data-theme="dark"] li { color: #eee; }']);
+    const offen = (css) => ohneDunkelwert(css, dunkel).length;
+    expect(offen('.karte { background: #fff; }')).toBe(0);
+    expect(offen('.karte.aktiv { background: #fff; }')).toBe(0);
+    expect(offen('.karte { color: #333; }')).toBe(1);
+    expect(offen('.liste .zeile { background: #fff; }')).toBe(1);
+    expect(offen('@media (max-width: 600px) { .liste .zeile:hover { background-color: white; } }')).toBe(0);
+    expect(offen('.karte { border: 1px solid rgba(0, 0, 0, 0.1); }')).toBe(1);
+    expect(offen('.punkt { background: var(--color-surface); color: inherit; border-radius: 4px; }')).toBe(0);
+    expect(offen('@media print { .karte { color: #000; } }')).toBe(0);
+    expect(sammelregeln('[data-theme="dark"] li, [data-theme="dark"] .a li { color: #eee; } [data-theme="dark"] p { margin: 0; }')).toEqual(['[data-theme="dark"] li']);
   });
 });

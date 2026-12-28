@@ -1,108 +1,68 @@
 /**
- * Tech-Check P21: Druckvorschau und Ausdruck sind Papier, weiß mit dunkler Schrift, auch im
- * Dunkelmodus. darkMode.css färbt h1–h6, p, span, label und li dort pauschal hell
- * ([data-theme="dark"] li usw., Spezifität 0-1-1), und printRunner druckt im selben Dokument. Auf dem
- * Blatt erben diese Elemente deshalb die Farbe (color: inherit): .ppf-sheet in FlowPage.css. Seit dem
- * Wegfall des freien Layouts (Vorhaben Drucklayout, Stufe 1) ist das die einzige Seitenart.
- *
- * Eigene Textfarben für Klassen auf diesen Elementen brauchen dann mehr als 0-1-1, also das Blatt
- * davor (.ppf-sheet .klasse), sonst gewinnt das Erben bzw. im Dunkelmodus die pauschale Regel. Das
- * gilt in beiden Dateien, die das Blatt gestalten: FlowPage.css und PrintPage.css (Teile des Rezepts).
+ * Tech-Check P21: Druckvorschau und Ausdruck sind Papier, weiß mit dunkler Schrift, auch im Dunkelmodus, denn printRunner
+ * druckt im selben Dokument. Farben auf dem Blatt stehen deshalb fest in FlowPage.css und PrintPage.css: Ein Token, das im
+ * Dunkelmodus umschlägt, stünde dort hell auf Weiß. Erlaubt sind nur Tokens mit demselben Wert in beiden Modi. Was keine
+ * eigene Farbe hat, erbt sie vom Blatt (.ppf-sheet), seit darkMode.css Text nicht mehr pauschal färbt (Tech-Check A7,
+ * src/darkTextPolicy.test.js).
  */
 const fs = require('fs');
 const path = require('path');
 
-const read = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8');
-const PAPER = [
-  { css: 'components/print/FlowPage.css', root: '.ppf-sheet' },
-];
+const read = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 /** Stylesheets, die Elemente auf dem Blatt gestalten */
-const PAPER_CSS = ['components/print/PrintPage.css', 'components/print/FlowPage.css'];
-const RENDERERS = ['components/print/printElementRenderers.js', 'components/print/PrintPage.js', 'components/print/FlowPage.js'];
+const PAPER_CSS = ['components/print/FlowPage.css', 'components/print/PrintPage.css'];
+/** Klassen auf dem Blatt. .ppf-scaler ist der Rahmen um die Vorschau, .ppv-root die Seite darum herum. */
+const PAPER_CLASS = /\.(?:ppf-(?!scaler)|ppv-el-)[\w-]*/;
 
-/** Regeln einer CSS-Datei (Inhalt von @media-Blöcken eingeschlossen), ohne Kommentare. */
+/** Regeln einer CSS-Datei, Inhalt von @media-Blöcken eingeschlossen */
 function cssRules(css) {
-  const rules = [];
-  const pattern = /([^{}@;]+)\{([^{}]*)\}/g;
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  let match;
-  while ((match = pattern.exec(text))) rules.push({ selectors: match[1].split(',').map((s) => s.trim()), body: match[2] });
-  return rules;
+  return [...css.matchAll(/([^{}@;]+)\{([^{}]*)\}/g)]
+    .map(([, head, body]) => ({ selectors: head.split(',').map((s) => s.trim()), body }));
 }
 
-const colorOf = (body) => (/(?:^|;|\s)color\s*:\s*([^;]+)/.exec(body) || [])[1]?.trim();
-
-/** Elemente, denen darkMode.css pauschal eine Textfarbe gibt ([data-theme="dark"] p, … { color: … }). */
-function darkTextElements() {
-  const elements = new Set();
-  cssRules(read('darkMode.css')).forEach(({ selectors, body }) => {
-    if (!colorOf(body)) return;
-    const plain = selectors.map((s) => /^\[data-theme="dark"\]\s+([a-z][a-z0-9]*)$/.exec(s));
-    if (plain.some((m) => !m)) return;
-    plain.forEach((m) => { if (m[1] !== 'body') elements.add(m[1]); });
+/** Tokens, deren Wert im Dunkelmodus ein anderer ist */
+function flippingTokens(css) {
+  const values = { light: {}, dark: {} };
+  cssRules(css).forEach(({ selectors, body }) => {
+    const mode = selectors.some((s) => s.includes('data-theme="dark"')) ? 'dark' : 'light';
+    [...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].forEach(([, name, value]) => { values[mode][name] = value.trim(); });
   });
-  return elements;
+  const dark = { ...values.light, ...values.dark };
+  const resolve = (value, tokens, depth = 0) => (depth > 9 ? value
+    : value.replace(/var\((--[\w-]+)\)/g, (all, name) => (tokens[name] ? resolve(tokens[name], tokens, depth + 1) : all)));
+  return new Set(Object.keys(dark).filter((name) => resolve(dark[name], dark) !== resolve(values.light[name] || '', values.light)));
 }
 
-/** Klassen, die die Druck-Renderer auf diese Elemente setzen (Näherung über den Quelltext). */
-function paperTextClasses(elements) {
-  const classes = new Set();
-  const tag = /<([a-z][a-z0-9]*)\b[^>]*?className=(?:"([^"]+)"|\{`([^`]+)`\})/g;
-  RENDERERS.forEach((file) => {
-    let match;
-    const source = read(file);
-    while ((match = tag.exec(source))) {
-      if (!elements.has(match[1])) continue;
-      (match[2] || match[3]).replace(/\$\{[^}]*\}/g, ' ').split(/\s+/)
-        .filter((c) => /^[A-Za-z_-][\w-]*$/.test(c)).forEach((c) => classes.add(c));
-    }
+function flippingColors(css, flips) {
+  return cssRules(css).flatMap(({ selectors, body }) => {
+    const paper = selectors.filter((s) => PAPER_CLASS.test(s));
+    if (!paper.length) return [];
+    return [...body.matchAll(/var\((--[\w-]+)/g)].filter(([, name]) => flips.has(name))
+      .map(([, name]) => `${paper.join(', ')}: ${name}`);
   });
-  return classes;
 }
-
-/** [IDs, Klassen/Attribute/Pseudoklassen, Elemente] eines Selektors (Näherung wie in darkTextPolicy). */
-function specificity(selector) {
-  const ids = (selector.match(/#[\w-]+/g) || []).length;
-  const classes = (selector.match(/\.[\w-]+|\[[^\]]+\]|:(?!not\b|is\b)[\w-]+(\([^)]*\))?/g) || []).length;
-  const elements = (selector.replace(/\[[^\]]+\]|\([^)]*\)/g, '').match(/(^|[\s>+~(])([a-z][\w-]*)/gi) || []).length;
-  return [ids, classes, elements];
-}
-
-const strongerThanDarkRule = ([ids, classes, elements]) => ids > 0 || classes > 1 || (classes === 1 && elements > 1);
 
 describe('Papier der Druckvorschau und des Ausdrucks (Tech-Check P21)', () => {
-  const elements = darkTextElements();
+  const flips = flippingTokens(read('tokens.css'));
 
-  it('kennt die Elemente der pauschalen Textfarbe aus darkMode.css', () => {
-    expect([...elements]).toEqual(expect.arrayContaining(['h1', 'h2', 'p', 'span', 'label', 'li']));
+  it('ist weiß mit schwarzer Schrift, fest angegeben', () => {
+    const sheet = cssRules(read('components/print/FlowPage.css')).find(({ selectors }) => selectors.includes('.ppf-sheet'));
+    expect(sheet.body).toMatch(/background:\s*#fff;/);
+    expect(sheet.body).toMatch(/(?:^|\s)color:\s*#000;/);
   });
 
-  it.each(PAPER)('$root lässt jedes dieser Elemente die Farbe erben ($css)', ({ css, root }) => {
-    const inherited = new Set();
-    cssRules(read(css)).forEach(({ selectors, body }) => {
-      if (colorOf(body) !== 'inherit') return;
-      selectors.forEach((s) => {
-        const m = new RegExp(`^\\${root}\\s+([a-z][a-z0-9]*)$`).exec(s);
-        if (m) inherited.add(m[1]);
-      });
-    });
-    expect([...elements].filter((el) => !inherited.has(el))).toEqual([]);
+  it.each(PAPER_CSS)('nimmt auf dem Blatt kein Token, das im Dunkelmodus umschlägt (%s)', (file) => {
+    expect(flippingColors(read(file), flips)).toEqual([]);
   });
 
-  it('setzt eigene Textfarben auf dem Papier stärker als 0-1-1', () => {
-    const classes = paperTextClasses(elements);
-    const weak = [];
-    PAPER_CSS.forEach((css) => {
-      cssRules(read(css)).forEach(({ selectors, body }) => {
-        const color = colorOf(body);
-        if (!color || color === 'inherit') return;
-        selectors.forEach((s) => {
-          const last = s.split(/\s+|>|\+|~/).filter(Boolean).pop() || '';
-          const hit = (last.match(/\.[A-Za-z_-][\w-]*/g) || []).some((c) => classes.has(c.slice(1)));
-          if (hit && !strongerThanDarkRule(specificity(s))) weak.push(`${css}: ${s}`);
-        });
-      });
-    });
-    expect(weak).toEqual([]);
+  it('hat keine Dunkel-Regeln', () => {
+    expect(cssRules(read('darkMode.css')).flatMap(({ selectors }) => selectors).filter((s) => PAPER_CLASS.test(s))).toEqual([]);
+  });
+
+  it('erkennt Tokens, die umschlagen, auch über andere Tokens hinweg', () => {
+    const tokens = flippingTokens(':root { --a: #fff; --b: var(--a); --c: #000; } [data-theme="dark"] { --a: #111; }');
+    expect([...tokens].sort()).toEqual(['--a', '--b']);
+    const css = '.ppf-sheet h1, .ppf-block { color: var(--b); } .ppv-root p { color: var(--a); } .ppv-el-title { color: var(--c); }';
+    expect(flippingColors(css, tokens)).toEqual(['.ppf-sheet h1, .ppf-block: --b']);
   });
 });

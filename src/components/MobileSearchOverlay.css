@@ -248,7 +248,7 @@
 }
 
 .mobile-search-clear-btn:focus-visible {
-  outline: 2px solid #007aff;
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -381,14 +381,14 @@
 }
 
 .mobile-search-filter-pill:focus-visible {
-  outline: 2px solid #007aff;
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
 .mobile-search-cuisine-pill {
   background: #F5F2EF;
-  color: #3E2B1C;
-  border: 1px solid #E5DED8;
+  color: var(--color-brand);
+  border: 1px solid var(--color-border);
 }
 
 .mobile-search-cuisine-pill.active {

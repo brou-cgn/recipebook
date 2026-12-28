@@ -195,7 +195,7 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  color: #999;
+  color: var(--color-text-faint);
   font-size: var(--font-size-xl);
   padding: 0.1rem 0.3rem;
   border-radius: var(--radius-s);
@@ -205,7 +205,7 @@
 }
 
 .shopping-list-edit-btn:hover:not(:disabled) {
-  color: #402C1C;
+  color: var(--color-brand);
 }
 
 .shopping-list-edit-btn:disabled {
@@ -300,7 +300,7 @@
 }
 
 .shopping-list-modal--event .shopping-list-edit-btn:hover:not(:disabled) {
-  color: #2F5D50;
+  color: var(--color-events);
 }
 
 @media (max-width: 480px) {

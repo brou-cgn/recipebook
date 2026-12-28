@@ -102,16 +102,15 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Stufe genau, die nächste nehmen, nicht eine neue anlegen. Frei bleiben `em`, `%`, `clamp()`, Ringe aus `box-shadow`
   und kleine Ebenen innerhalb einer Komponente (`z-index` unter 90). Erzwungen durch `src/massTokenPolicy.test.js`
   (Baseline je Datei, darf nur sinken). Wer eine Datei ohnehin umbaut, rückt ihre eigenen Werte dabei auf die nächste Stufe.
-- **Textfarben auf `p`, `span`, `label`, `li` im Dunkelmodus** (Tech-Check A7): `darkMode.css` setzt
-  sie pauschal auf `#e8e8e8` (`[data-theme="dark"] span` usw., Spezifität 0-1-1). Eine Token-Farbe
-  mit nur einer Klasse (`.hinweis { color: var(--color-danger) }`) verliert dagegen und wird im
-  Dunkelmodus weiß. Bis die pauschale Regel abgelöst ist, Token-Textfarben für diese Elemente mit
-  mindestens 0-1-1 schreiben, z. B. `.seite .hinweis` oder `span.hinweis`. Erzwungen durch
-  `src/darkTextPolicy.test.js` (Baseline je Datei, darf nur sinken).
+- **Dunkelmodus ohne Sammelregeln** (Tech-Check A7): Text erbt die Farbe von `body`, alles andere kommt aus Tokens. Keine
+  Dunkel-Regel färbt `p`, `span`, `label`, `li` oder Überschriften allein über den Elementnamen, sie würde jedes Token auf
+  einer einzelnen Klasse überstimmen. Wer eine Dunkel-Regel entfernt, stellt die feste helle Farbe dahinter auf ein Token um.
+  Erzwungen durch `src/darkTextPolicy.test.js` (Baseline je Datei für Farben, die in beiden Modi gleich bleiben sollen,
+  darf nur sinken).
 - **Druckvorschau und Ausdruck sind Papier** (Tech-Check P21): weiß mit dunkler Schrift, auch im
-  Dunkelmodus, denn gedruckt wird im selben Dokument. Auf dem Blatt (`.ppf-sheet` in `src/components/print/FlowPage.css`)
-  erben h1–h6, p, span, label und li die Farbe; eigene Textfarben dort mit dem Blatt davor schreiben
-  (`.ppf-sheet .klasse`, auch in `PrintPage.css`). Erzwungen durch `src/printPaperPolicy.test.js`.
+  Dunkelmodus, denn gedruckt wird im selben Dokument. Farben auf dem Blatt (`.ppf-sheet`, in `FlowPage.css` und
+  `PrintPage.css` unter `src/components/print/`) stehen deshalb fest da, nicht als Token. Erzwungen durch
+  `src/printPaperPolicy.test.js`.
 - **Löschaktionen**: ausschließlich `DeleteRowButton` (kein eigenes ×, kein gefüllter Kreis,
   kein Icon im Eingabefeld). 28 × 28 px, Radius 999, transparent; Rot `#a33a26` auf 12 % Fläche
   erst bei Hover/Fokus; am rechten Zeilenrand; Tooltip und `aria-label` „<Name> entfernen".

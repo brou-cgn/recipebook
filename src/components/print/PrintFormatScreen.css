@@ -57,11 +57,6 @@
   transform: rotate(180deg);
 }
 
-/* span im Knopf: die Schriftfarbe des Knopfs, nicht die pauschale aus darkMode.css */
-.pfs-back span.pfs-back-text {
-  color: inherit;
-}
-
 .pfs-field {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

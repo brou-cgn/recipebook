@@ -1,8 +1,6 @@
 /* ===== Einstellungen › Drucklayout: Übersicht der Druckformate =====
    PrintFormatsOverview und PrintFormatCard (Vorhaben Drucklayout, Stufe 3, Entwurf C). Der Editor im
-   Vollfenster steht in PrintFormatScreen.css. Farben nur über Tokens (--color-print-* in tokens.css);
-   Textfarben auf p, span, label und li mit mindestens 0-1-1 gegen die pauschale Regel aus darkMode.css
-   (Tech-Check A7). */
+   Vollfenster steht in PrintFormatScreen.css. Farben nur über Tokens (--color-print-* in tokens.css). */
 
 /* Der Abschnitt ist der einzige des Reiters: ohne die Trennlinie aus Settings.css. Die fällt dort nur am
    letzten div weg, und das ist der Abschnitt nicht mehr, solange der Rückgängig-Hinweis darunter steht. */

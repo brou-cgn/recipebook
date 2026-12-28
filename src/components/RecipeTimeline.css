@@ -4,9 +4,7 @@
    Monatsüberschriften, Linie „Heute“, Art statt Name, mehrere Einträge eines Tages als
    Zeile „+ N weitere“.
 
-   Farben nur über Tokens (tokens.css), keine Einträge in darkMode.css. Textfarben auf
-   Überschriften, p und span tragen den Container davor: darkMode.css setzt sie sonst im
-   Dunkelmodus pauschal auf Weiß (Tech-Check A7).
+   Farben nur über Tokens (tokens.css), keine Einträge in darkMode.css.
    ============================================================= */
 .recipe-timeline-container {
   /* Breite der Datumsspalte (Kreis), Abstand zur Karte, Kantenlänge des Vorschaubilds */

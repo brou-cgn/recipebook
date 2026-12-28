@@ -112,8 +112,8 @@
 }
 
 .group-type-indicator.public {
-  background: #e8f5e9;
-  color: #2e7d32;
+  background: var(--color-ok-tint);
+  color: var(--color-ok-text);
 }
 
 .group-type-indicator.private {

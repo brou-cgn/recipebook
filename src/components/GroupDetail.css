@@ -74,7 +74,7 @@
 .group-header-actions .shopping-list-trigger-button {
   background: transparent;
   border: none;
-  color: #555;
+  color: var(--color-text-muted);
   font-size: var(--font-size-4xl);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -180,7 +180,7 @@
 
 .group-owner-badge {
   font-size: var(--font-size-xs);
-  color: #402C1C;
+  color: var(--color-brand);
   font-weight: 600;
 }
 
@@ -281,7 +281,7 @@
 
 .group-invite-email-input:focus {
   outline: none;
-  border-color: #402C1C;
+  border-color: var(--color-brand);
 }
 
 .group-add-member-actions {
@@ -391,7 +391,7 @@
 .group-info-description {
   margin: 0 0 0.85rem;
   font-size: 0.92rem;
-  color: #555;
+  color: var(--color-text-muted);
   line-height: 1.4;
   white-space: pre-wrap;
 }
@@ -405,7 +405,7 @@
 .group-info-row dt {
   font-size: 0.82rem;
   font-weight: 600;
-  color: #888;
+  color: var(--color-text-soft);
   min-width: 5rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -426,7 +426,7 @@
   font-size: var(--font-size-3xl);
   cursor: pointer;
   transition: opacity 0.2s ease;
-  color: #555;
+  color: var(--color-text-muted);
   line-height: 1;
   display: flex;
   align-items: center;

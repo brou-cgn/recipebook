@@ -255,10 +255,9 @@ describe('RecipeDetail CSS – Timer in der Schrittkarte (Feinschliff Tablet, Pu
     expect(lightTokens).toContain('--color-timer-text: #402c1c;');
   });
 
-  test('die Farben schlagen die Sammelregel [data-theme="dark"] span aus darkMode.css (zwei Klassen)', () => {
-    expect(darkCss).toMatch(/\[data-theme="dark"\] span,/);
+  test('die Zeit hat eine eigene Farbe, die Beschriftung im Startknopf die des Knopfs', () => {
     expect(rule('.step-timer-top-area .step-timer-time')).toContain('color: var(--color-timer-text);');
-    expect(rule('.step-timer-start-btn .step-timer-start-label')).toContain('color: inherit;');
+    expect(rule('.step-timer-start-btn .step-timer-start-label')).not.toContain('color:');
     expect(rule('.step-timer-time')).not.toContain('color:');
   });
 

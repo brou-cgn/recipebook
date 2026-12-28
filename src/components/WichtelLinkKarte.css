@@ -1,6 +1,4 @@
-/* Link mit Vorschau in Wichtel-Einträgen (WichtelLinkKarte.js). Nur Farb-Tokens.
-   Textregeln mit zwei Klassen: darkMode.css färbt span im Dunkelmodus pauschal
-   ([data-theme="dark"] span, Spezifität 0-1-1). */
+/* Link mit Vorschau in Wichtel-Einträgen (WichtelLinkKarte.js). Nur Farb-Tokens. */
 
 .wichtel-linkkarte {
   display: flex;
