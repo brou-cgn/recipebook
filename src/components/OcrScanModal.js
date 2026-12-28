@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import './ModalOverlay.css';
 import './OcrScanModal.css';
 import BildKachel from './BildKachel';
+import DateiKnopf from './DateiKnopf';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
 import CloseThinIcon from './icons/CloseThinIcon';
@@ -42,7 +43,6 @@ function OcrScanModal({ onCancel, onImported, initialImage = '', initialImages =
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
   const initialScanTriggered = useRef(false);
-  const addMoreInputRef = useRef(null);
 
   // Queue a background scan for the given images and close the modal
   // immediately; the recipe is saved with a TEMP flag once analysis
@@ -358,18 +358,16 @@ function OcrScanModal({ onCancel, onImported, initialImage = '', initialImages =
                 ))}
 
                 {uploadedImages.length < MAX_UPLOAD_PAGES && (
-                  <label className="image-preview-add" title={t('weitereSeiten')}>
+                  <DateiKnopf
+                    className="image-preview-add"
+                    label={t('weitereSeiten')}
+                    accept={UPLOAD_ACCEPT}
+                    multiple
+                    onChange={handleAddMoreImages}
+                  >
                     <span className="image-preview-add-icon">+</span>
                     <span className="image-preview-add-label">{t('seite')}</span>
-                    <input
-                      ref={addMoreInputRef}
-                      type="file"
-                      accept={UPLOAD_ACCEPT}
-                      multiple
-                      onChange={handleAddMoreImages}
-                      style={{ display: 'none' }}
-                    />
-                  </label>
+                  </DateiKnopf>
                 )}
               </div>
 
