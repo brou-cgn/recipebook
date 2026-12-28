@@ -14,6 +14,8 @@ import { setCookDate, deleteCookDate, subscribeCookDates } from '../utils/recipe
 import { isBase64Image } from '../utils/imageUtils';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useModalScrollLock from '../hooks/useModalScrollLock';
+import { ortsTag } from '../utils/ortsTag';
+import { zeigeHinweis } from '../utils/hinweis';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereDatum } from '../i18n/format';
 import kochtagebuchTexte from '../i18n/texte/kochtagebuch';
@@ -81,7 +83,7 @@ function CookDateModal({ recipeId, currentUser, allUsers = [], recipeAuthorId, r
   const t = useTexte(kochtagebuchTexte);
   const tAllgemein = useTexte(allgemeinTexte);
   const { sprache } = useSprache();
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = ortsTag();
   const [selectedDate, setSelectedDate] = useState(prefillToday ? todayStr : '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -122,8 +124,15 @@ function CookDateModal({ recipeId, currentUser, allUsers = [], recipeAuthorId, r
     if (!selectedDate || isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const date = new Date(selectedDate);
-      await setCookDate(currentUser.id, recipeId, date);
+      const tag = new Date(selectedDate); // Mitternacht in UTC, in Deutschland ein oder zwei Uhr
+      const jetzt = new Date();
+      // Kurz nach Mitternacht läge „heute“ damit in der Zukunft, und die lehnen die Firestore-Regeln ab
+      const date = tag > jetzt ? jetzt : tag;
+      if (!(await setCookDate(currentUser.id, recipeId, date))) {
+        zeigeHinweis(tAllgemein('fehlerAllgemein'));
+        setIsSubmitting(false);
+        return;
+      }
       // No manual reload needed – onSnapshot updates automatically
       setSaved(true);
       if (onSaved) onSaved(date);

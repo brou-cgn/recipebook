@@ -121,6 +121,13 @@ describe('EventForm', () => {
     expect(onSaved).toHaveBeenCalledWith('event-1');
   });
 
+  test('schlägt kurz nach Mitternacht den neuen Tag vor (Tech-Check P45)', () => {
+    jest.useFakeTimers({ now: new Date('2026-12-28T23:30:00Z') });
+    render(<EventForm onSaved={jest.fn()} onCancel={jest.fn()} currentUser={{ id: 'u1' }} guestProfiles={defaultGuestProfiles} customDrinks={defaultCustomDrinks} />);
+    expect(document.querySelector('input[type="date"]')).toHaveValue('2026-12-29');
+    jest.useRealTimers();
+  });
+
   test('shows "Gäste verwalten" button when guests are available', () => {
     render(<EventForm onSaved={jest.fn()} onCancel={jest.fn()} currentUser={{ id: 'u1' }} guestProfiles={defaultGuestProfiles} customDrinks={defaultCustomDrinks} />);
 

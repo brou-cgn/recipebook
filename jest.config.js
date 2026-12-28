@@ -20,6 +20,11 @@
  * Vitest wäre der nächste Schritt; bis dahin bleibt Jest, weil die Tests
  * tausendfach jest.* verwenden.
  */
+
+// Deutsche Zeit wie auf den Geräten der Mitglieder: In UTC, wie auf den Rechnern der CI, fiele ein Datum, das kurz nach
+// Mitternacht auf den Vortag rutscht, nicht auf (Tech-Check P45).
+process.env.TZ = 'Europe/Berlin';
+
 module.exports = {
   roots: ['<rootDir>/src'],
   testMatch: [
