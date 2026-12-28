@@ -370,41 +370,6 @@ export const setRecipeSwipeFlag = async (userId, listId, recipeId, flag, metadat
 };
 
 /**
- * Load all active swipe flags for a given user and list.
- * A flag is active if the user has an explicit, non-null flag value.
- * Recipes with flag=null (e.g. reset by cleanup) are considered available for swiping again.
- *
- * @param {string} userId  - ID of the current user
- * @param {string} listId  - ID of the interactive list
- * @returns {Promise<Object>} Map of recipeId → flag for all active flags
- */
-export const getActiveSwipeFlags = async (userId, listId) => {
-  if (!userId || !listId) return {};
-  try {
-    const q = query(
-      collection(db, 'recipeSwipeFlags'),
-      where('userID', '==', userId),
-      where('listID', '==', listId)
-    );
-    const snapshot = await getDocs(q);
-    const activeFlags = {};
-    snapshot.forEach((docSnap) => {
-      const data = docSnap.data();
-      // Only treat as active if the user has an explicit, non-null flag.
-      // flag=null means the flag was reset (e.g. by cleanup) and the recipe
-      // should be available for swiping again.
-      if (data.flag !== null && data.flag !== undefined) {
-        activeFlags[data.recipeID] = data.flag;
-      }
-    });
-    return activeFlags;
-  } catch (error) {
-    console.error('Error loading active swipe flags:', error);
-    return {};
-  }
-};
-
-/**
  * Load all swipe-flag documents (including expired ones) for a given user and list.
  * Used for swipe-stack prioritization where we need to know whether a document exists
  * and (if expired) how old it is.

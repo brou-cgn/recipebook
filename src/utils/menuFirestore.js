@@ -76,8 +76,8 @@ const MAX_MENUES_JE_EVENT = 50;
  * Set up real-time listener for menus
  * Fragt gezielt ab, was der Nutzer lesen darf (Tech-Check S38, firestore.rules):
  * Admins alle Menüs, alle anderen die öffentlichen (privat == false) und die eigenen.
- * Private Menüs anderer erreichen den Browser nicht mehr. Menüs ohne Feld privat
- * findet die Abfrage nicht: scripts/migrateMenuPrivat.js trägt es nach.
+ * Private Menüs anderer erreichen den Browser nicht mehr. Ein Menü ohne Feld privat
+ * fände die Abfrage nicht; der Altbestand hat es seit dem 21.12.2026.
  * @param {string} userId - Current user ID
  * @param {boolean} isAdmin - Whether current user is an admin
  * @param {Function} callback - Callback function that receives menus array

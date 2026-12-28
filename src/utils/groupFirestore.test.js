@@ -42,11 +42,9 @@ jest.mock('./firestoreUtils', () => ({
 
 import {
   subscribeToGroups,
-  getGroups,
   addGroup,
   updateGroup,
   deleteGroup,
-  getGroup,
   ensurePublicGroup,
   addRecipeToGroup,
   removeRecipeFromGroup,
@@ -187,34 +185,6 @@ describe('groupFirestore - subscribeToGroups', () => {
   });
 });
 
-describe('groupFirestore - getGroups', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    wireQueries();
-  });
-
-  it('should return public and user-relevant groups', async () => {
-    const groups = [
-      { id: 'g1', type: 'public', name: PUBLIC_GROUP_NAME, ownerId: null, memberIds: [] },
-      { id: 'g2', type: 'private', name: 'My Group', ownerId: 'user1', memberIds: ['user1'] },
-      { id: 'g3', type: 'private', name: 'Other', ownerId: 'user2', memberIds: ['user2'] }
-    ];
-    mockGetDocs.mockImplementation(async (q) => answerFor(groups, q));
-
-    const result = await getGroups('user1');
-    expect(result.map((g) => g.id).sort()).toEqual(['g1', 'g2']);
-  });
-
-  it('should return empty array on error', async () => {
-    mockGetDocs.mockRejectedValue(new Error('Firestore error'));
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-
-    const result = await getGroups('user1');
-    expect(result).toEqual([]);
-    consoleSpy.mockRestore();
-  });
-});
-
 describe('groupFirestore - addGroup', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -304,40 +274,6 @@ describe('groupFirestore - deleteGroup', () => {
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
 
     await expect(deleteGroup('g1')).rejects.toThrow('Firestore error');
-    consoleSpy.mockRestore();
-  });
-});
-
-describe('groupFirestore - getGroup', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockDoc.mockImplementation((_db, ...path) => path.join('/'));
-  });
-
-  it('should return the group when it exists', async () => {
-    mockGetDoc.mockResolvedValue({
-      exists: () => true,
-      id: 'g1',
-      data: () => ({ name: 'My Group', type: 'private', ownerId: 'user1', memberIds: ['user1'] })
-    });
-
-    const result = await getGroup('g1');
-    expect(result).toEqual({ id: 'g1', name: 'My Group', type: 'private', ownerId: 'user1', memberIds: ['user1'] });
-  });
-
-  it('should return null when group does not exist', async () => {
-    mockGetDoc.mockResolvedValue({ exists: () => false });
-
-    const result = await getGroup('nonexistent');
-    expect(result).toBeNull();
-  });
-
-  it('should return null on error', async () => {
-    mockGetDoc.mockRejectedValue(new Error('Firestore error'));
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-
-    const result = await getGroup('g1');
-    expect(result).toBeNull();
     consoleSpy.mockRestore();
   });
 });

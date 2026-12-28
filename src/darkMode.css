@@ -1123,8 +1123,7 @@
 [data-theme="dark"] .shopping-list-overlay,
 [data-theme="dark"] .password-change-overlay,
 [data-theme="dark"] .recipe-typeahead-overlay,
-[data-theme="dark"] .group-dialog-overlay,
-[data-theme="dark"] .ingredient-match-dialog-overlay {
+[data-theme="dark"] .group-dialog-overlay {
   background: rgba(0, 0, 0, 0.7);
 }
 
@@ -2166,30 +2165,6 @@
 
 [data-theme="dark"] .index-dialog-note {
   color: #ccc;
-}
-
-/* ---- ingredientID-Prüfen Dialog ---- */
-[data-theme="dark"] .ingredient-match-dialog {
-  background: #1f1f1f;
-  color: #f0f0f0;
-}
-
-[data-theme="dark"] .ingredient-match-dialog-note {
-  color: #ccc;
-}
-
-[data-theme="dark"] .ingredient-match-dialog-list {
-  border-color: #3a3a3a;
-}
-
-[data-theme="dark"] .ingredient-match-dialog-list li {
-  border-bottom-color: #3a3a3a;
-}
-
-[data-theme="dark"] .ingredient-match-dialog-list select {
-  background: #2a2a2a;
-  color: #e8e8e8;
-  border-color: #555;
 }
 
 [data-theme="dark"] .cuisine-badge {

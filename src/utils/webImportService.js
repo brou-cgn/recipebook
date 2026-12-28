@@ -1,14 +1,11 @@
 /**
- * Web Import Service
- * Provides functionality to capture screenshots from URLs and process them
- * Uses Firebase Cloud Functions for secure server-side screenshot capture
+ * Web-Import: schickt Links an die Cloud Functions und macht aus der Antwort ein Rezept für das Formular.
  */
 
 import { functions } from '../firebase';
 import { httpsCallable } from 'firebase/functions';
 import { processHtmlWithGemini } from './aiOcrService';
 import { parseOcrText } from './ocrParser';
-import { minutenAus } from './kochdauer';
 import { getCallableErrorDetails } from './callableErrors';
 import { normalizeImportedUrl } from './importUrl';
 import { isInstagramUrl as istInstagramBeitrag } from './linkQuelle';
@@ -17,95 +14,6 @@ export { getCallableErrorDetails };
 
 // Seit Dezember 2026 in importUrl.js, damit die Wein-Analyse sie ohne diesen Service nutzen kann
 export { normalizeImportedUrl };
-
-/**
- * Capture a screenshot of a website
- * @param {string} url - The URL to capture
- * @param {Function} onProgress - Optional progress callback (0-100)
- * @returns {Promise<string>} Base64 encoded screenshot
- */
-export async function captureWebsiteScreenshot(url, onProgress = null) {
-  const normalizedUrl = normalizeImportedUrl(url);
-
-  // Validate URL
-  if (!normalizedUrl) {
-    throw new Error('Invalid URL provided');
-  }
-
-  try {
-    new URL(normalizedUrl); // This will throw if URL is invalid
-  } catch {
-    throw new Error('Ungültige URL. Bitte gib eine vollständige URL ein (z.B. https://example.com)');
-  }
-
-  if (onProgress) onProgress(10);
-
-  let progressInterval = null;
-
-  try {
-    // Call the Cloud Function to capture screenshot
-    const captureScreenshot = httpsCallable(functions, 'captureWebsiteScreenshot');
-    
-    let simulatedProgress = 30;
-    if (onProgress) {
-      onProgress(30);
-      progressInterval = setInterval(() => {
-        simulatedProgress = Math.min(85, simulatedProgress + 1);
-        onProgress(simulatedProgress);
-      }, 300);
-    }
-
-    const result = await captureScreenshot({
-      url: normalizedUrl,
-    });
-
-    clearInterval(progressInterval);
-    progressInterval = null;
-    if (onProgress) onProgress(90);
-
-    const screenshotData = result.data;
-
-    if (!screenshotData || !screenshotData.screenshot) {
-      throw new Error('Kein Screenshot von der Cloud Function erhalten');
-    }
-
-    if (onProgress) onProgress(100);
-
-    return screenshotData.screenshot;
-
-  } catch (error) {
-    clearInterval(progressInterval);
-    if (onProgress) onProgress(0);
-
-    const { code, message, lowerMessage } = getCallableErrorDetails(error);
-
-    // Enhance error messages based on Firebase error codes
-    if (code === 'unauthenticated') {
-      throw new Error('Du musst angemeldet sein, um den Webimport zu verwenden.', { cause: error });
-    } else if (code === 'resource-exhausted') {
-      throw new Error(message || 'Rate-Limit erreicht. Bitte versuche es später erneut.', { cause: error });
-    } else if (code === 'invalid-argument') {
-      throw new Error(message || 'Ungültige URL angegeben.', { cause: error });
-    } else if (code === 'failed-precondition') {
-      throw new Error('Webimport-Service nicht konfiguriert. Bitte kontaktiere den Administrator.', { cause: error });
-    } else if (code === 'deadline-exceeded') {
-      throw new Error('Zeitüberschreitung beim Laden der Website. Bitte versuche es erneut.', { cause: error });
-    } else if (code === 'internal') {
-      if (
-        lowerMessage.includes('name_not_resolved') ||
-        lowerMessage.includes('enotfound') ||
-        lowerMessage.includes('dns')
-      ) {
-        throw new Error('Die Website konnte nicht erreicht werden. Bitte prüfe die URL und versuche es erneut.', { cause: error });
-      }
-      throw new Error('Fehler beim Erfassen der Website. Bitte versuche es erneut.', { cause: error });
-    } else if (message) {
-      throw new Error(message, { cause: error });
-    }
-
-    throw new Error('Fehler beim Erfassen der Website. Bitte versuche es erneut.', { cause: error });
-  }
-}
 
 /**
  * Check whether a URL points to an internal recipeImportPage.
@@ -157,9 +65,6 @@ export function quellenLinkAusImport(importSource) {
 export function isInstagramUrl(url) {
   return istInstagramBeitrag(normalizeImportedUrl(url));
 }
-
-// Backward-compatibility alias
-export const isInstagramReelUrl = isInstagramUrl;
 
 /**
  * Import a recipe from an Instagram Reel.
@@ -467,233 +372,6 @@ export async function parseRecipeImportPage(url, onProgress = null, jobMeta = nu
 }
 
 /**
- * Parse a Schema.org Recipe from any JSON-LD blocks found in an HTML string.
- * Supports `recipeInstructions` as an array of strings or HowToStep objects.
- * Supports ISO 8601 duration strings (e.g. "PT30M") for time fields.
- *
- * @param {string} html - Raw HTML string
- * @returns {Object|null} Structured recipe data, or null if no Recipe JSON-LD found
- */
-export function parseJsonLdRecipe(html) {
-  let doc;
-  try {
-    const parser = new DOMParser();
-    doc = parser.parseFromString(html, 'text/html');
-  } catch {
-    return null;
-  }
-
-  const scripts = doc.querySelectorAll('script[type="application/ld+json"]');
-  for (const script of scripts) {
-    let json;
-    try {
-      json = JSON.parse(script.textContent);
-    } catch {
-      continue;
-    }
-
-    // Support both a single object and @graph arrays
-    const candidates = [];
-    if (Array.isArray(json)) {
-      candidates.push(...json);
-    } else if (json['@graph'] && Array.isArray(json['@graph'])) {
-      candidates.push(...json['@graph']);
-    } else {
-      candidates.push(json);
-    }
-
-    for (const candidate of candidates) {
-      const type = candidate['@type'];
-      const isRecipe =
-        type === 'Recipe' ||
-        (Array.isArray(type) && type.includes('Recipe'));
-      if (!isRecipe) continue;
-
-      // Extract ingredients
-      const ingredients = Array.isArray(candidate.recipeIngredient)
-        ? candidate.recipeIngredient.filter(Boolean).map(String)
-        : [];
-
-      // Extract steps – can be strings or HowToStep objects
-      let steps = [];
-      if (Array.isArray(candidate.recipeInstructions)) {
-        steps = candidate.recipeInstructions.flatMap((item) => {
-          if (typeof item === 'string') return [item];
-          if (item['@type'] === 'HowToStep' && item.text) return [String(item.text)];
-          if (item['@type'] === 'HowToSection' && Array.isArray(item.itemListElement)) {
-            return item.itemListElement
-              .map((s) => (s['@type'] === 'HowToStep' ? String(s.text || '') : ''))
-              .filter(Boolean);
-          }
-          return item.text ? [String(item.text)] : [];
-        });
-      }
-
-      // Nothing useful extracted – skip this candidate
-      if (!ingredients.length && !steps.length) continue;
-
-      // Servings – can be a number or a string like "4 Portionen"
-      let servings = null;
-      if (candidate.recipeYield) {
-        const yieldVal = Array.isArray(candidate.recipeYield)
-          ? candidate.recipeYield[0]
-          : candidate.recipeYield;
-        const numMatch = String(yieldVal).match(/\d+/);
-        servings = numMatch ? parseInt(numMatch[0], 10) : null;
-      }
-
-      // ISO-8601-Dauern („PT1H30M“) in Minuten (kochdauer.js). totalTime enthält die Vorbereitung: Fehlt cookTime,
-      // ist die Garzeit totalTime minus prepTime, wenn größer 0, sonst unbekannt – nie beide gezählt.
-      const prepMinutes = minutenAus(candidate.prepTime);
-      let cookMinutes = minutenAus(candidate.cookTime);
-      if (!cookMinutes) {
-        const restMinutes = (minutenAus(candidate.totalTime) || 0) - (prepMinutes || 0);
-        cookMinutes = restMinutes > 0 ? restMinutes : null;
-      }
-
-      return {
-        title: candidate.name || '',
-        ingredients,
-        steps,
-        servings,
-        prepTime: prepMinutes ? `${prepMinutes} min` : null,
-        cookTime: cookMinutes ? `${cookMinutes} min` : null,
-        difficulty: null,
-        cuisine: Array.isArray(candidate.recipeCuisine)
-          ? candidate.recipeCuisine[0] || null
-          : candidate.recipeCuisine || null,
-        category: Array.isArray(candidate.recipeCategory)
-          ? candidate.recipeCategory[0] || null
-          : candidate.recipeCategory || null,
-        tags: [],
-      };
-    }
-  }
-  return null;
-}
-
-/**
- * Find and return the first raw Schema.org Recipe JSON-LD candidate object from an HTML string.
- * Unlike parseJsonLdRecipe, this returns the unprocessed JSON-LD object so that
- * all original fields (including description, ISO 8601 durations, etc.) are preserved.
- *
- * @param {string} html - Raw HTML string
- * @returns {Object|null} The first matching Recipe JSON-LD object, or null if not found
- */
-function findJsonLdRecipeCandidate(html) {
-  let doc;
-  try {
-    const parser = new DOMParser();
-    doc = parser.parseFromString(html, 'text/html');
-  } catch {
-    return null;
-  }
-
-  const scripts = doc.querySelectorAll('script[type="application/ld+json"]');
-  for (const script of scripts) {
-    let json;
-    try {
-      json = JSON.parse(script.textContent);
-    } catch {
-      continue;
-    }
-
-    const candidates = [];
-    if (Array.isArray(json)) {
-      candidates.push(...json);
-    } else if (json['@graph'] && Array.isArray(json['@graph'])) {
-      candidates.push(...json['@graph']);
-    } else {
-      candidates.push(json);
-    }
-
-    for (const candidate of candidates) {
-      const type = candidate['@type'];
-      const isRecipe =
-        type === 'Recipe' ||
-        (Array.isArray(type) && type.includes('Recipe'));
-      if (!isRecipe) continue;
-
-      // Only return candidates that have at least ingredients or instructions
-      const hasIngredients = Array.isArray(candidate.recipeIngredient) && candidate.recipeIngredient.length > 0;
-      const hasInstructions = Array.isArray(candidate.recipeInstructions) && candidate.recipeInstructions.length > 0;
-      if (!hasIngredients && !hasInstructions) continue;
-
-      return candidate;
-    }
-  }
-  return null;
-}
-
-/**
- * Convert a raw Schema.org Recipe JSON-LD object to a human-readable text representation.
- * This text is then suitable for processing by the Gemini Text API so that all
- * AI-prompt formatting rules (unit standardisation, fraction→decimal conversion,
- * cuisine/category selection, vegetarian/vegan tagging, etc.) are applied.
- *
- * Handles recipeInstructions as an array of strings, HowToStep objects, or
- * HowToSection objects with nested itemListElement.
- *
- * @param {Object} candidate - Raw Schema.org Recipe JSON-LD object
- * @returns {string} Human-readable recipe text
- */
-export function jsonLdToText(candidate) {
-  let text = '';
-  text += `Rezept: ${candidate.name || ''}\n\n`;
-
-  if (candidate.recipeYield) {
-    const yieldVal = Array.isArray(candidate.recipeYield)
-      ? candidate.recipeYield[0]
-      : candidate.recipeYield;
-    text += `Portionen: ${yieldVal}\n`;
-  }
-  if (candidate.prepTime) text += `Zubereitungszeit: ${candidate.prepTime}\n`;
-  if (candidate.cookTime) text += `Kochzeit: ${candidate.cookTime}\n`;
-  if (candidate.totalTime) text += `Gesamtzeit: ${candidate.totalTime}\n`;
-  if (candidate.recipeCuisine) {
-    const cuisine = Array.isArray(candidate.recipeCuisine)
-      ? candidate.recipeCuisine.join(', ')
-      : candidate.recipeCuisine;
-    text += `Küche: ${cuisine}\n`;
-  }
-  if (candidate.recipeCategory) {
-    const category = Array.isArray(candidate.recipeCategory)
-      ? candidate.recipeCategory.join(', ')
-      : candidate.recipeCategory;
-    text += `Kategorie: ${category}\n`;
-  }
-
-  text += '\nZutaten:\n';
-  for (const ingredient of candidate.recipeIngredient || []) {
-    text += `- ${ingredient}\n`;
-  }
-
-  text += '\nZubereitung:\n';
-  const instructions = Array.isArray(candidate.recipeInstructions)
-    ? candidate.recipeInstructions
-    : [];
-  for (const step of instructions) {
-    if (typeof step === 'string') {
-      text += `- ${step}\n`;
-    } else if (step['@type'] === 'HowToSection' && Array.isArray(step.itemListElement)) {
-      for (const s of step.itemListElement) {
-        const sText = s['@type'] === 'HowToStep' ? (s.text || s.name || '') : '';
-        if (sText) text += `- ${sText}\n`;
-      }
-    } else {
-      const stepText = step.text || step.name || '';
-      if (stepText) text += `- ${stepText}\n`;
-    }
-  }
-
-  if (candidate.description) {
-    text += `\nBeschreibung: ${candidate.description}\n`;
-  }
-
-  return text;
-}
-
-/**
  * Import a recipe from any regular URL by delegating the full pipeline to the
  * `importRecipeCallable` Cloud Function (HTML fetch → JSON-LD → text → screenshot).
  * All processing happens server-side, eliminating browser CORS issues.
@@ -793,4 +471,3 @@ export async function importRecipeFromUrl(url, onProgress = null, jobMeta = null
     throw new Error('Fehler beim Importieren des Rezepts. Bitte versuche es erneut.', { cause: error });
   }
 }
-

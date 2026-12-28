@@ -234,6 +234,44 @@ describe('NutritionReferenceContext caching', () => {
     expect(mockGetDocs).toHaveBeenCalledTimes(1);
   });
 
+  test('uses rows from the local Firestore cache but does not remember them as current', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ lastUpdatedAt: { toMillis: () => 5000 } }),
+    });
+    mockGetDocs.mockResolvedValue({ docs: [{ id: 'tomate', data: () => ({ ingredientID: 'tomate' }) }], metadata: { fromCache: true } });
+
+    render(
+      <NutritionReferenceProvider>
+        <NutritionReferenceConsumer />
+      </NutritionReferenceProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('rows-count')).toHaveTextContent('1');
+    });
+    expect(localStorage.getItem(NUTRITION_REF_CACHE_KEY)).toBeNull();
+  });
+
+  test('liest die alte Quelle „auto-created“ als „noch keine Quelle“ (Tech-Check A17)', async () => {
+    mockGetDoc.mockResolvedValue({ exists: () => false });
+    mockGetDocs.mockResolvedValue({
+      docs: [
+        { id: 'baerlauch', data: () => ({ ingredientID: 'baerlauch', source: 'auto-created' }) },
+        { id: 'tomate', data: () => ({ ingredientID: 'tomate', source: 'manual' }) },
+      ],
+    });
+
+    render(
+      <NutritionReferenceProvider>
+        <NutritionReferenceConsumer />
+      </NutritionReferenceProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('rows-count')).toHaveTextContent('2'));
+    expect(loadCachedRows().rows.map((row) => row.source)).toEqual(['', 'manual']);
+  });
+
   test('does not cache an empty list', () => {
     saveCachedRows([{ ingredientID: 'tomate' }], 1000);
     saveCachedRows([], 2000);

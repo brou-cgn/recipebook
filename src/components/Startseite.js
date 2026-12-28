@@ -255,7 +255,7 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   const handleMehrClick = () => {
     try {
       sessionStorage.setItem(SORT_STORAGE_KEY, 'trending');
-    } catch (e) {
+    } catch {
       // sessionStorage might be unavailable in some environments
     }
     onViewChange?.('trendingRecipes');
@@ -293,7 +293,7 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   const handleNeueRezepteMehrClick = () => {
     try {
       sessionStorage.setItem(SORT_STORAGE_KEY, 'newest');
-    } catch (e) {
+    } catch {
       // sessionStorage might be unavailable in some environments
     }
     onViewChange?.('neueRezepte');
@@ -302,7 +302,7 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   const handleRelevanteRezepteMehrClick = () => {
     try {
       sessionStorage.setItem(SORT_STORAGE_KEY, 'index');
-    } catch (e) {
+    } catch {
       // sessionStorage might be unavailable in some environments
     }
     onViewChange?.('neueRezepte');

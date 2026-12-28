@@ -1,9 +1,7 @@
 import {
-  hasVersions,
   getRecipeVersions,
   getParentRecipe,
   isRecipeVersion,
-  createRecipeVersion,
   getVersionNumber,
   getVersionNumbers,
   groupRecipesByParent,
@@ -47,20 +45,6 @@ describe('Recipe Versioning Utilities', () => {
   };
 
   const allRecipes = [originalRecipe, version1, version2, unrelatedRecipe];
-
-  describe('hasVersions', () => {
-    it('should return true if recipe has versions', () => {
-      expect(hasVersions(allRecipes, 'recipe-1')).toBe(true);
-    });
-
-    it('should return false if recipe has no versions', () => {
-      expect(hasVersions(allRecipes, 'recipe-4')).toBe(false);
-    });
-
-    it('should return false for non-existent recipe', () => {
-      expect(hasVersions(allRecipes, 'non-existent')).toBe(false);
-    });
-  });
 
   describe('getRecipeVersions', () => {
     it('should return all versions of a recipe', () => {
@@ -113,50 +97,6 @@ describe('Recipe Versioning Utilities', () => {
 
     it('should return false for recipe without parentRecipeId', () => {
       expect(isRecipeVersion({ id: 'test' })).toBe(false);
-    });
-  });
-
-  describe('createRecipeVersion', () => {
-    it('should create a new version with parent relationship', () => {
-      const newVersion = createRecipeVersion(originalRecipe, 'user-2');
-      
-      expect(newVersion.parentRecipeId).toBe('recipe-1');
-      expect(newVersion.authorId).toBe('user-2');
-      expect(newVersion.id).toBeUndefined();
-      expect(newVersion.title).toBe('Original Recipe');
-      expect(newVersion.ingredients).toEqual(originalRecipe.ingredients);
-      expect(newVersion.steps).toEqual(originalRecipe.steps);
-    });
-
-    it('should clear favorite status on new version', () => {
-      const newVersion = createRecipeVersion(originalRecipe, 'user-2');
-      expect(newVersion.isFavorite).toBe(false);
-    });
-
-    it('should add creation metadata', () => {
-      const newVersion = createRecipeVersion(originalRecipe, 'user-2');
-      expect(newVersion.createdAt).toBeDefined();
-      expect(newVersion.versionCreatedFrom).toBe('Original Recipe');
-    });
-
-    it('should copy all recipe fields', () => {
-      const fullRecipe = {
-        ...originalRecipe,
-        portionen: 4,
-        kulinarik: ['Italian'],
-        schwierigkeit: 3,
-        kochdauer: 30,
-        speisekategorie: 'Main Course',
-        image: 'test.jpg'
-      };
-      
-      const newVersion = createRecipeVersion(fullRecipe, 'user-2');
-      expect(newVersion.portionen).toBe(4);
-      expect(newVersion.kulinarik).toEqual(['Italian']);
-      expect(newVersion.schwierigkeit).toBe(3);
-      expect(newVersion.kochdauer).toBe(30);
-      expect(newVersion.speisekategorie).toBe('Main Course');
-      expect(newVersion.image).toBe('test.jpg');
     });
   });
 

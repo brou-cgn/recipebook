@@ -108,7 +108,7 @@ function ladeGemini() {
 }
 
 test('Gemini-Aufrufe (Bild, Text, mehrere Bilder) hängen die Regel zu Zeiten an, nach den Überschriften', async () => {
-  const {gemini, importJobs, anfragen, wiederherstellen} = ladeGemini();
+  const {gemini, anfragen, wiederherstellen} = ladeGemini();
   const {UEBERSCHRIFTEN_REGEL} = require('./shared/rezeptUeberschriften');
   try {
     const bild = await gemini.callGeminiAPI('AAAA', 'image/jpeg', 'de', 'key');

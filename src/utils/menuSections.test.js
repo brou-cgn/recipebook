@@ -5,7 +5,6 @@ import {
   saveSectionNames,
   groupRecipesBySections,
   createMenuSection,
-  validateMenuSections,
   abschnittAnzeige
 } from './menuSections';
 import { erstelleT } from '../i18n/texte';
@@ -193,42 +192,6 @@ describe('menuSections utility functions', () => {
     });
   });
 
-  describe('validateMenuSections', () => {
-    test('validates correct section structure', () => {
-      const sections = [
-        { name: 'Vorspeise', recipeIds: ['recipe1'] },
-        { name: 'Hauptspeise', recipeIds: [] }
-      ];
-      expect(validateMenuSections(sections)).toBe(true);
-    });
-
-    test('rejects invalid input', () => {
-      expect(validateMenuSections(null)).toBe(false);
-      expect(validateMenuSections('not an array')).toBe(false);
-      expect(validateMenuSections([])).toBe(false);
-    });
-
-    test('rejects sections with missing name', () => {
-      const sections = [
-        { recipeIds: ['recipe1'] }
-      ];
-      expect(validateMenuSections(sections)).toBe(false);
-    });
-
-    test('rejects sections with empty name', () => {
-      const sections = [
-        { name: '', recipeIds: [] }
-      ];
-      expect(validateMenuSections(sections)).toBe(false);
-    });
-
-    test('rejects sections with invalid recipeIds', () => {
-      const sections = [
-        { name: 'Vorspeise', recipeIds: 'not an array' }
-      ];
-      expect(validateMenuSections(sections)).toBe(false);
-    });
-  });
 });
 
 describe('abschnittAnzeige (Mehrsprachigkeit PR 6g)', () => {

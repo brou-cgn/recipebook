@@ -56,7 +56,6 @@ jest.mock('../utils/customLists', () => ({
     { key: 'crystal', label: 'Kristall' },
     { key: 'alert',   label: 'Alarm' },
   ],
-  DEFAULT_ALARM_SOUND: 'radar',
   getAlarmSoundPreference: () => 'radar',
   saveAlarmSoundPreference: () => {},
 }));

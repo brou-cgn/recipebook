@@ -9,7 +9,7 @@
  * mit derselben Falltabelle. Diese Datei hat keine Abhängigkeiten, damit der Client-Test sie laden kann.
  */
 
-/** Plattformen, die die Erkennung unterscheidet; alles andere ist `web`. */
+/** @internal Plattformen, die die Erkennung unterscheidet; alles andere ist `web`. Als Liste braucht sie nur der Test. */
 const PLATTFORMEN = Object.freeze(['instagram', 'tiktok', 'youtube', 'pinterest', 'facebook', 'web']);
 
 // Hosts, unter denen Instagram Beiträge ausliefert (l.instagram.com ist eine Weiterleitung nach außen, kein Beitrag).

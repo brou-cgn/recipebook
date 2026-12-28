@@ -1177,7 +1177,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
       const base64 = await fileToBase64(file);
       const compressed = await compressImage(base64);
       setMenuImage(compressed);
-    } catch (error) {
+    } catch {
       zeigeHinweis(t('fehlerBild'));
     } finally {
       setUploadingMenuImage(false);
@@ -1797,10 +1797,13 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
           </div>
           {!menuImage && (
             <div className="menu-photo-upload-wrap">
-              <label
-                htmlFor="menuImageFile"
+              <button
+                type="button"
                 className="menu-photo-upload-btn"
                 title={uploadingMenuImage ? t('hochladen') : t('fotoHochladen')}
+                aria-label={uploadingMenuImage ? t('hochladen') : t('fotoHochladen')}
+                onClick={() => menuImageFileRef.current?.click()}
+                disabled={uploadingMenuImage}
               >
                 {isBase64Image(getEffectiveIcon(buttonIcons, 'addImage', isDarkMode)) ? (
                   <img
@@ -1811,7 +1814,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
                 ) : (
                   getEffectiveIcon(buttonIcons, 'addImage', isDarkMode)
                 )}
-              </label>
+              </button>
             </div>
           )}
           <input

@@ -177,20 +177,3 @@ export const createMenuSection = (name, recipeIds = [], drinkIds = undefined) =>
     ...(drinkIds !== undefined ? { drinkIds } : {}),
   };
 };
-
-/**
- * Validate menu sections structure
- * @param {Array} sections - Array of section objects
- * @returns {boolean} True if valid
- */
-export const validateMenuSections = (sections) => {
-  if (!sections || !Array.isArray(sections) || sections.length === 0) return false;
-  
-  return sections.every(section => 
-    section && 
-    typeof section === 'object' &&
-    typeof section.name === 'string' &&
-    section.name.trim() !== '' &&
-    Array.isArray(section.recipeIds)
-  );
-};

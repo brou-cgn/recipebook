@@ -60,22 +60,7 @@ jest.mock('./firestoreUtils', () => ({
   removeUndefinedFields: jest.fn((obj) => obj)
 }));
 
-import {
-  subscribeToRecipes,
-  filterVisibleRecipes,
-  addRecipe,
-  updateRecipe,
-  deleteRecipe,
-  initializeRecipeCounts,
-  getRecipeByShareId,
-  getRecipesByIds,
-  getSharedLinkedRecipes,
-  enableRecipeSharing,
-  disableRecipeSharing
-} from './recipeFirestore';
-
-// Reference to the mocked doc function (set up implementation in beforeEach)
-const { doc: mockDoc } = jest.requireMock('firebase/firestore');
+import { subscribeToRecipes, filterVisibleRecipes } from './recipeFirestore';
 
 // Helper to create mock snapshot
 const createMockSnapshot = (recipes) => ({

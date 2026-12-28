@@ -36,22 +36,16 @@ import { saveSettings } from '../utils/settingsFirestore';
 import DeleteRowButton from './DeleteRowButton';
 import LoeschZeile from './LoeschZeile';
 import useUndoableDelete from '../hooks/useUndoableDelete';
-import useModalScrollLock from '../hooks/useModalScrollLock';
 import UndoSnackbar from './UndoSnackbar';
 import { enableRecipeSharing } from '../utils/recipeFirestore';
 import { canAssignIngredientIDs, canDirectlyEditRecipe } from '../utils/userManagement';
 import { speichereZutatenIdsFremd } from '../utils/zutatenIdsZuordnen';
 import { useNutritionReference } from '../contexts/NutritionReferenceContext';
 import NutritionModal from './NutritionModal';
-import IngredientIDSelect from './IngredientIDSelect';
+import ZutatenZuordnungDialog from './ZutatenZuordnungDialog';
 import Button from './Button';
-import CloseThinIcon from './icons/CloseThinIcon';
-import { db, functions } from '../firebase';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { functions } from '../firebase';
 import {
-  buildIngredientMatchLearningPlan,
-  buildPendingNutritionReferenceDraft,
-  classifyIngredientWords,
   hasMissingIngredientIDs,
   initializeCommonAdjectivesFromFirebase,
   initializeCommonUnitsFromFirebase,
@@ -59,11 +53,6 @@ import {
   setCustomIngredientMatchingTerms,
 } from '../utils/ingredientIdMatching';
 import { normalizeNutritionEmptyIcon } from '../utils/nutritionIconUtils';
-import {
-  NUTRITION_REFERENCE_NEW_STATUS,
-  getNormalizedNutritionReferenceSynonyms,
-  normalizeNutritionReferenceId,
-} from '../utils/nutritionReferenceUtils';
 import {
   addCuisineType, removeCuisineType, renameCuisineType, addCuisineGroup, removeCuisineGroup, addChildToGroup, removeChildFromGroup,
 } from '../utils/cuisineListOps';
@@ -74,34 +63,13 @@ import {
   releaseCuisineProposal,
   discardCuisineProposal,
 } from '../utils/cuisineProposalsFirestore';
-import {
-  INGREDIENT_MATCH_CREATE_NEW_OPTION,
-  INGREDIENT_MATCH_IGNORE_OPTION,
-  useIngredientIDMatching,
-} from '../hooks/useIngredientIDMatching';
+import { useIngredientIDMatching } from '../hooks/useIngredientIDMatching';
 import {
   hasNotIncludedNutritionIngredients,
   hasPendingManualAmountNutritionIngredients,
   KUECHENBETRIEB_TABS,
   needsNutritionRecalc,
 } from '../utils/kuechenbetriebTabs';
-
-const mergeUniqueNormalizedValues = (existingValues = [], valuesToAdd = []) => {
-  const merged = [];
-  const seen = new Set();
-
-  [...existingValues, ...valuesToAdd].forEach((value) => {
-    const trimmed = String(value || '').trim();
-    if (!trimmed) return;
-    const normalized = normalizeNutritionReferenceId(trimmed);
-    if (!normalized || seen.has(normalized)) return;
-    seen.add(normalized);
-    merged.push(trimmed);
-  });
-
-  return merged;
-};
-
 
 const trimIngredientContextWord = (word) => String(word || '')
   .replace(/^[^0-9A-Za-zÄÖÜäöüß]+|[^0-9A-Za-zÄÖÜäöüß-]+$/g, '')
@@ -438,7 +406,6 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
   const [strippingRecipeCallEmails, setStrippingRecipeCallEmails] = useState(false);
   const [stripEmailsFeedback, setStripEmailsFeedback] = useState(null);
   const [nutritionReferenceCacheFeedback, setNutritionReferenceCacheFeedback] = useState(null);
-  const [openIngredientInfoIndex, setOpenIngredientInfoIndex] = useState(null);
 
   const recipesWithMissingIngredientIDs = useMemo(
     () =>
@@ -454,12 +421,15 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
   );
   const {
     ingredientMatchDialog,
-    setIngredientMatchDialog,
-    persistIngredientIDs,
     handleEnsureIngredientIDsForModal,
+    waehleZuordnung,
+    waehleLernen,
+    schliesseZuordnung,
+    bestaetigeZuordnung,
   } = useIngredientIDMatching({
     recipe: selectedNutritionRecipe,
     nutritionReferenceRows,
+    reloadNutritionReferences,
     currentUserId: currentUser?.id || null,
     ingredientMatchFromModalRef,
     persistIngredientIDs: async ({ recipe: targetRecipe, fieldName, updatedIngredients }) => {
@@ -479,12 +449,6 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
       }
     },
   });
-  useModalScrollLock(!!ingredientMatchDialog);
-
-  const handleCloseIngredientMatchDialog = useCallback(() => {
-    setOpenIngredientInfoIndex(null);
-    setIngredientMatchDialog(null);
-  }, [setIngredientMatchDialog]);
 
   const handleAssignIngredientIDs = async (recipe) => {
     setAssigningIngredientIdRecipeId(recipe.id);
@@ -642,204 +606,9 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
     await onUpdateRecipe(recipeId, { naehrwerte });
   };
 
-  const handleIngredientMatchSelectionChange = (index, ingredientID) => {
-    setIngredientMatchDialog((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        errorMessage: '',
-        selections: {
-          ...prev.selections,
-          [index]: ingredientID,
-        },
-      };
-    });
-  };
-
-  const handleIngredientMatchLearnChange = (index, value) => {
-    setIngredientMatchDialog((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        learnSynonyms: {
-          ...prev.learnSynonyms,
-          [index]: value,
-        },
-      };
-    });
-  };
-
   const handleIngredientMatchConfirm = async () => {
-    if (!ingredientMatchDialog) return;
-    const { recipe: dialogRecipe, fieldName, updatedIngredients, unresolved, selections } = ingredientMatchDialog;
-    const nextIngredients = [...updatedIngredients];
-    const resolvedEntries = [];
-    const createdReferenceDrafts = new Map();
-    const referencesToCreate = [];
-
-    for (const entry of unresolved) {
-      const selectedOption = String(selections?.[entry.index] || '').trim();
-      if (!selectedOption) {
-        setIngredientMatchDialog((prev) => prev ? {
-          ...prev,
-          errorMessage: 'Bitte für jede Zutat eine ingredientID auswählen.',
-        } : prev);
-        return;
-      }
-
-      if (selectedOption === INGREDIENT_MATCH_IGNORE_OPTION) {
-        const original = nextIngredients[entry.index];
-        nextIngredients[entry.index] = typeof original === 'string'
-          ? { type: 'ingredient', text: original, ingredientID: '', ignoreNutritionCalculation: true }
-          : { ...original, ingredientID: '', ignoreNutritionCalculation: true };
-        continue;
-      }
-
-      let selectedIngredientID = selectedOption;
-      if (selectedOption === INGREDIENT_MATCH_CREATE_NEW_OPTION) {
-        const draftKey = buildPendingNutritionReferenceDraft(entry.ingredient, nutritionReferenceRows);
-        const createdDraft = draftKey?.canonicalKey
-          ? createdReferenceDrafts.get(draftKey.canonicalKey)
-          : null;
-        const nextDraft = createdDraft || buildPendingNutritionReferenceDraft(
-          entry.ingredient,
-          [...nutritionReferenceRows, ...Array.from(createdReferenceDrafts.values())]
-        );
-
-        if (!nextDraft) {
-          setIngredientMatchDialog((prev) => prev ? {
-            ...prev,
-            errorMessage: `Für "${entry.ingredient}" konnte keine neue ingredientID angelegt werden.`,
-          } : prev);
-          return;
-        }
-
-        if (!createdDraft) {
-          createdReferenceDrafts.set(nextDraft.canonicalKey, nextDraft);
-          referencesToCreate.push(nextDraft);
-        }
-        selectedIngredientID = nextDraft.ingredientID;
-      }
-
-      const original = nextIngredients[entry.index];
-      const originalObject = (original && typeof original === 'object') ? original : null;
-      const { ignoreNutritionCalculation: _ignoredFlag, ...restOriginal } = originalObject || {};
-      nextIngredients[entry.index] = typeof original === 'string'
-        ? { type: 'ingredient', text: original, ingredientID: selectedIngredientID }
-        : { ...restOriginal, ingredientID: selectedIngredientID };
-
-      resolvedEntries.push({
-        index: entry.index,
-        ingredient: entry.ingredient,
-        suggestions: entry.suggestions,
-        selectedIngredientID,
-      });
-    }
-
-    const { additions: ingredientLearningData, removals: ingredientLearningRemovals } = buildIngredientMatchLearningPlan({
-      resolvedEntries,
-      learnSynonyms: ingredientMatchDialog.learnSynonyms,
-      nutritionReferenceRows,
-    });
-
-    if (referencesToCreate.length > 0) {
-      await Promise.all(referencesToCreate.map(async (draft) => {
-        try {
-          await setDoc(
-            doc(db, 'nutritionReferences', draft.ingredientID),
-            {
-              ingredientID: draft.ingredientID,
-              displayName: draft.displayName,
-              synonyms: draft.synonyms,
-              normalizedSynonyms: [...new Set(draft.synonyms.map((value) => normalizeNutritionReferenceId(value)).filter(Boolean))],
-              name: draft.synonyms[0] || draft.displayName || draft.ingredientID,
-              possibleUnits: draft.possibleUnits,
-              status: NUTRITION_REFERENCE_NEW_STATUS,
-              source: 'auto-created',
-              updatedAt: serverTimestamp(),
-              updatedBy: currentUser?.id || null,
-            },
-            { merge: true }
-          );
-        } catch (err) {
-          console.error('Could not create pending nutrition reference:', err);
-        }
-      }));
-    }
-
-    for (const [ingredientID, additions] of ingredientLearningData.entries()) {
-      const existingRow = nutritionReferenceRows.find((row) => String(row?.ingredientID || '').trim() === ingredientID);
-      const existingSynonyms = Array.isArray(existingRow?.synonyms) ? existingRow.synonyms : [];
-      const existingPossibleUnits = Array.isArray(existingRow?.possibleUnits) ? existingRow.possibleUnits : [];
-      const existingSynonymIds = new Set(existingSynonyms.map((value) => normalizeNutritionReferenceId(value)).filter(Boolean));
-      const existingUnitIds = new Set(existingPossibleUnits.map((value) => normalizeNutritionReferenceId(value)).filter(Boolean));
-      const newSynonyms = [...additions.synonyms].filter((value) => {
-        const normalized = normalizeNutritionReferenceId(value);
-        return Boolean(normalized) && !existingSynonymIds.has(normalized);
-      });
-      const newPossibleUnits = [...additions.possibleUnits].filter((value) => {
-        const normalized = normalizeNutritionReferenceId(value);
-        return Boolean(normalized) && !existingUnitIds.has(normalized);
-      });
-
-      if (newSynonyms.length === 0 && newPossibleUnits.length === 0) continue;
-
-      const mergedSynonyms = mergeUniqueNormalizedValues(existingSynonyms, newSynonyms);
-      const mergedPossibleUnits = mergeUniqueNormalizedValues(existingPossibleUnits, newPossibleUnits);
-      const normalizedSynonyms = getNormalizedNutritionReferenceSynonyms({ synonyms: mergedSynonyms });
-
-      try {
-        await setDoc(
-          doc(db, 'nutritionReferences', ingredientID),
-          {
-            ingredientID,
-            synonyms: mergedSynonyms,
-            normalizedSynonyms,
-            possibleUnits: mergedPossibleUnits,
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        );
-      } catch (err) {
-        console.error(`Could not persist manual ingredient synonym/unit updates for ${ingredientID}:`, err);
-      }
-    }
-
-    for (const [ingredientID, tokensToRemove] of ingredientLearningRemovals.entries()) {
-      const existingRow = nutritionReferenceRows.find((row) => String(row?.ingredientID || '').trim() === ingredientID);
-      const existingSynonyms = Array.isArray(existingRow?.synonyms) ? existingRow.synonyms : [];
-      const nextSynonyms = existingSynonyms.filter((synonym) => !tokensToRemove.has(synonym));
-      if (nextSynonyms.length === existingSynonyms.length || nextSynonyms.length === 0) continue;
-
-      const normalizedSynonyms = getNormalizedNutritionReferenceSynonyms({ synonyms: nextSynonyms });
-      try {
-        await setDoc(
-          doc(db, 'nutritionReferences', ingredientID),
-          {
-            ingredientID,
-            synonyms: nextSynonyms,
-            normalizedSynonyms,
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        );
-      } catch (err) {
-        console.error(`Could not prune ambiguous ingredient synonym for ${ingredientID}:`, err);
-      }
-    }
-
-    if (referencesToCreate.length > 0 || ingredientLearningData.size > 0 || ingredientLearningRemovals.size > 0) {
-      try {
-        await reloadNutritionReferences({ throwOnError: true });
-      } catch (err) {
-        console.error('Could not refresh nutritionReferences cache after ingredientID match:', err);
-      }
-    }
-
-    await persistIngredientIDs(fieldName, nextIngredients, dialogRecipe);
-    setIngredientMatchDialog(null);
-    ingredientMatchFromModalRef.current = false;
-    setRetryAutoCalculateToken((prev) => prev + 1);
+    // Gerechnet wird im Nährwert-Dialog, sobald er neu angestoßen ist.
+    if (await bestaetigeZuordnung()) setRetryAutoCalculateToken((prev) => prev + 1);
   };
 
   const handleStartEdit = (proposal) => {
@@ -2192,98 +1961,15 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
         />
       )}
       {ingredientMatchDialog && (
-        <div className="ingredient-match-dialog-overlay" onClick={handleCloseIngredientMatchDialog}>
-          <div
-            className="ingredient-match-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label="ingredientID-Zuordnung"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="ingredient-match-dialog-header">
-              <h2 className="ingredient-match-dialog-title">ingredientID prüfen</h2>
-              <RowIconButton label="ingredientID-Dialog schließen" onClick={handleCloseIngredientMatchDialog}>
-                <CloseThinIcon />
-              </RowIconButton>
-            </div>
-            <p className="ingredient-match-dialog-note">
-              Bitte bestätigen Sie die vorgeschlagenen ingredientIDs, bevor die Nährwerte berechnet werden. Bei Uneindeutigkeit können Sie auch
-              {' '}
-              „Neue Zutat“
-              {' '}
-              oder „Zutat ignorieren“ wählen.
-            </p>
-            {ingredientMatchDialog.errorMessage ? (
-              <p className="ingredient-match-dialog-error">{ingredientMatchDialog.errorMessage}</p>
-            ) : null}
-            <ul className="ingredient-match-dialog-list">
-              {ingredientMatchDialog.unresolved.map((entry) => {
-                const isInfoOpen = openIngredientInfoIndex === entry.index;
-                const wordInfo = isInfoOpen ? classifyIngredientWords(entry.ingredient) : null;
-                return (
-                  <li key={entry.index}>
-                    <span className="ingredient-match-dialog-ingredient-text">
-                      {renderIngredientWords(entry.ingredient)}
-                      <button
-                        type="button"
-                        className="ingredient-info-trigger"
-                        aria-label={`Details zur Erkennung von „${entry.ingredient}"`}
-                        aria-expanded={isInfoOpen}
-                        onClick={() => setOpenIngredientInfoIndex(isInfoOpen ? null : entry.index)}
-                      >
-                        ⓘ
-                      </button>
-                    </span>
-                    {isInfoOpen && wordInfo && (
-                      <dl className="ingredient-info-panel">
-                        <div className="ingredient-info-row">
-                          <dt>Menge</dt>
-                          <dd>{wordInfo.amount ?? <span className="ingredient-info-none">—</span>}</dd>
-                        </div>
-                        <div className="ingredient-info-row">
-                          <dt>Einheit</dt>
-                          <dd>{wordInfo.unit ?? <span className="ingredient-info-none">—</span>}</dd>
-                        </div>
-                        <div className="ingredient-info-row">
-                          <dt>Zutat</dt>
-                          <dd>
-                            {wordInfo.ingredientWords.length > 0
-                              ? wordInfo.ingredientWords.join(' ')
-                              : <span className="ingredient-info-none">—</span>}
-                          </dd>
-                        </div>
-                        <div className="ingredient-info-row">
-                          <dt>Ignoriert</dt>
-                          <dd>
-                            {wordInfo.ignoredWords.length > 0
-                              ? wordInfo.ignoredWords.join(' ')
-                              : <span className="ingredient-info-none">—</span>}
-                          </dd>
-                        </div>
-                      </dl>
-                    )}
-                    <IngredientIDSelect
-                      entry={entry}
-                      value={ingredientMatchDialog.selections?.[entry.index]}
-                      onChange={handleIngredientMatchSelectionChange}
-                      nutritionReferenceRows={nutritionReferenceRows}
-                      learnSynonymChecked={ingredientMatchDialog.learnSynonyms?.[entry.index]}
-                      onLearnSynonymChange={handleIngredientMatchLearnChange}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="ingredient-match-dialog-actions">
-              <Button variant="secondary" onClick={handleCloseIngredientMatchDialog}>
-                Abbrechen
-              </Button>
-              <Button variant="primary" onClick={handleIngredientMatchConfirm}>
-                Übernehmen & berechnen
-              </Button>
-            </div>
-          </div>
-        </div>
+        <ZutatenZuordnungDialog
+          dialog={ingredientMatchDialog}
+          nutritionReferenceRows={nutritionReferenceRows}
+          onAuswahl={waehleZuordnung}
+          onLernen={waehleLernen}
+          onSchliessen={schliesseZuordnung}
+          onBestaetigen={handleIngredientMatchConfirm}
+          zeigeZutat={renderIngredientWords}
+        />
       )}
     </div>
   );

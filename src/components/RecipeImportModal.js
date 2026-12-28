@@ -53,7 +53,7 @@ function RecipeImportModal({ onImport, onBulkImport, onCancel }) {
     try {
       const decoder = new TextDecoder('utf-8', { fatal: true });
       return decoder.decode(arrayBuffer);
-    } catch (e) {
+    } catch {
       // UTF-8 decoding failed, try Windows-1252
       // This is common for CSV files created by Excel in European locales
     }
@@ -62,7 +62,7 @@ function RecipeImportModal({ onImport, onBulkImport, onCancel }) {
     try {
       const decoder = new TextDecoder('windows-1252');
       return decoder.decode(arrayBuffer);
-    } catch (e) {
+    } catch {
       // Last resort: ISO-8859-1
       const decoder = new TextDecoder('iso-8859-1');
       return decoder.decode(arrayBuffer);

@@ -6,13 +6,14 @@ import { nachUebergang } from '../components/bottomNavMorph';
  * erst nach dem Übergang der Bottom Bar auffrischen (Tech-Check P33). Ab dem zweiten Besuch steht so der letzte
  * Stand sofort da statt „Laden…“, und die Abfragen laufen nicht mehr, während die Pille zur Leiste wird.
  *
- * Schlüssel enthalten die uid, wo der Wert vom Nutzer abhängt; sitzungVergessen leert alles (Abmelden, Tests).
+ * Schlüssel enthalten die uid, wo der Wert vom Nutzer abhängt. Beim Abmelden lädt die App neu, damit ist alles vergessen.
  */
 // Schlüssel -> { wert } (die Hülle unterscheidet „geladen, Wert undefined“ von „nicht geladen“)
 const speicher = new Map();
 // Zählt sitzungVergessen mit: ein Laden, das davor begonnen hat, schreibt danach nichts mehr in den Speicher
 let generation = 0;
 
+/** @internal Nur für Tests: Leert den Speicher. */
 export function sitzungVergessen() {
   speicher.clear();
   generation += 1;

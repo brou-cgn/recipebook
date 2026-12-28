@@ -87,17 +87,3 @@ export function mitUeberschriften(liste, art = 'ingredient') {
   const hatUeberschrift = eintraege.some((eintrag) => eintrag.type === 'heading');
   return hatUeberschrift ? eintraege : eintraege.map((eintrag) => eintrag.text);
 }
-
-/**
- * Zahl der Einträge ohne Überschriften (Texte mit „### “ oder Objekte mit type 'heading').
- * @param {Array<*>} liste
- * @param {'ingredient'|'step'} art
- * @returns {number}
- */
-export function anzahlOhneUeberschriften(liste, art = 'step') {
-  if (!Array.isArray(liste)) return 0;
-  return liste.filter((eintrag) => {
-    if (eintrag && typeof eintrag === 'object') return eintrag.type !== 'heading';
-    return !istUeberschrift(eintrag, art);
-  }).length;
-}

@@ -2,7 +2,7 @@
  * Einstellungen, die nur auf diesem Gerät gelten (localStorage): Kachelgröße, Alarmton, Hell-/Dunkelmodus.
  * Den Schlüssel des Dunkelmodus liest auch das Inline-Skript in index.html, bevor React startet.
  */
-import { ALARM_SOUND_DEFINITIONS, DEFAULT_ALARM_SOUND, normalizeAlarmSoundKey } from './alarmSounds';
+import { ALARM_SOUND_DEFINITIONS, normalizeAlarmSoundKey } from './alarmSounds';
 
 const DEFAULT_TILE_SIZE = '250px';
 
@@ -17,9 +17,6 @@ export function applyTileSizePreference() {
 
 // Alarm sound preference key
 const ALARM_SOUND_KEY = 'alarmSoundPreference';
-
-/** Default alarm sound identifier */
-export { DEFAULT_ALARM_SOUND };
 
 /**
  * Available alarm sounds for the cooking-mode timer.

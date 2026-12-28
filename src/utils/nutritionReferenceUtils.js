@@ -87,29 +87,6 @@ export function computeEffectiveNutritionValues(data = {}) {
   }, {});
 }
 
-/**
- * Reads all source-specific nutrition fields from a data object.
- * Returns a flat object with keys like 'kalorien_openfoodfacts', 'protein_ai', etc.
- * @param {object} data
- * @returns {object}
- */
-export function parseAllSourceNutritionFields(data = {}) {
-  const result = {};
-  for (const src of Object.keys(NUTRITION_SOURCE_SUFFIX)) {
-    const suffix = NUTRITION_SOURCE_SUFFIX[src];
-    for (const field of NUTRITION_REFERENCE_FIELDS) {
-      const fname = `${field}${suffix}`;
-      const raw = data[fname];
-      if (raw === '' || raw == null) continue;
-      const numeric = Number(raw);
-      if (Number.isFinite(numeric) && numeric >= 0) {
-        result[fname] = numeric;
-      }
-    }
-  }
-  return result;
-}
-
 function parseSingleNutritionValue(raw) {
   if (raw === '' || raw == null) return null;
   const numeric = Number(raw);

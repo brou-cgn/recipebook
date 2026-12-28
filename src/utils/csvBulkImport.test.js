@@ -1,4 +1,4 @@
-import { parseBulkCSV, EXAMPLE_CSV } from './csvBulkImport';
+import { parseBulkCSV } from './csvBulkImport';
 
 describe('csvBulkImport', () => {
   describe('parseBulkCSV', () => {
@@ -221,17 +221,6 @@ Test Recipe,Ingredient`;
 
     test('throws error for empty CSV content', async () => {
       await expect(parseBulkCSV('')).rejects.toThrow('Ungültiger CSV-Inhalt');
-    });
-
-    test('parses EXAMPLE_CSV without errors', async () => {
-      const recipes = await parseBulkCSV(EXAMPLE_CSV);
-
-      expect(recipes.length).toBeGreaterThan(0);
-      recipes.forEach(recipe => {
-        expect(recipe.title).toBeTruthy();
-        expect(recipe.ingredients.length).toBeGreaterThan(0);
-        expect(recipe.steps.length).toBeGreaterThan(0);
-      });
     });
 
     test('continues parsing valid rows when some rows fail', async () => {

@@ -22,7 +22,6 @@ const EXPECTED_EXPORTS = [
   'bringRecipeExport',
   'calculateEventDrinks',
   'calculateNutritionFromOpenFoodFacts',
-  'captureWebsiteScreenshot',
   'createRecipeImportFromText',
   'createUserProfile',
   'dailyAiImporterTest',

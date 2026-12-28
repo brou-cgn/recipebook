@@ -36,6 +36,12 @@
  * module does that, but only when it is actually warranted — some listener is
  * currently stuck on cache-only data — and at most once per cooldown window,
  * so a burst of resuming listeners can't thrash the connection.
+ *
+ * A cache-only answer alone does not mean the stream is gone: the SDK always
+ * answers from the cache first and the server follows a moment later. Tearing
+ * the connection down in that moment aborts every read still in flight — for
+ * members without events or guests that happened on every single start (see
+ * recoverFirestoreNetworkIfSilent below).
  */
 
 import { disableNetwork, enableNetwork } from 'firebase/firestore';
@@ -47,10 +53,20 @@ import { db } from '../firebase';
 // isn't left staring at empty lists.
 const RECOVERY_COOLDOWN_MS = 10000;
 
-// Listener ids that reported their most recent snapshot as cache-only. A
-// non-empty set means at least one live listener is answering from cache and
-// has not heard from the server since.
-const cacheOnlyListeners = new Set();
+// How long the server may take to answer before its silence counts as a dead
+// stream. Firestore itself waits the same 10 s before it considers the server
+// unreachable and lets pending reads fail.
+const SERVER_SILENCE_MS = 10000;
+
+// Listener ids that reported their most recent snapshot as cache-only, with
+// the time of their first such report. A non-empty map means at least one live
+// listener is answering from cache and has not heard from the server since.
+const cacheOnlyListeners = new Map();
+
+// Whether the app was in the background since the server last answered. That is
+// when iOS drops the stream without telling the SDK.
+let pausedSinceLastAnswer = false;
+let silenceTimer = null;
 
 // -Infinity, not 0: the very first attempt must never be swallowed by the
 // cooldown window (it would be, for any clock reading below the cooldown).
@@ -63,17 +79,26 @@ let listenersBound = false;
  * @param {string|number|object} listenerId - Stable identity of the listener
  */
 export const reportCacheOnlySnapshot = (listenerId) => {
-  cacheOnlyListeners.add(listenerId);
+  if (!cacheOnlyListeners.has(listenerId)) cacheOnlyListeners.set(listenerId, Date.now());
 };
 
 /**
- * Record that a listener heard from the server, so it no longer counts as
- * stuck. Also called on unsubscribe so a torn-down listener can't keep the
- * client looking stuck forever.
+ * Drop a listener that no longer exists, so it can't keep the client looking
+ * stuck forever.
+ * @param {string|number|object} listenerId - Stable identity of the listener
+ */
+export const forgetListener = (listenerId) => {
+  cacheOnlyListeners.delete(listenerId);
+};
+
+/**
+ * Record that a listener heard from the server: it no longer counts as stuck,
+ * and the stream is known to be alive.
  * @param {string|number|object} listenerId - Stable identity of the listener
  */
 export const reportServerSnapshot = (listenerId) => {
-  cacheOnlyListeners.delete(listenerId);
+  forgetListener(listenerId);
+  pausedSinceLastAnswer = false;
 };
 
 /**
@@ -133,6 +158,28 @@ export const recoverFirestoreNetworkIfStuck = async (now = Date.now()) => {
 };
 
 /**
+ * A listener was answered from the cache alone. After a pause in the background
+ * the stream is probably gone, so rebuild it right away. Otherwise that answer
+ * is the normal first one: give the server SERVER_SILENCE_MS, and rebuild only
+ * if a listener has been waiting that long.
+ * @returns {void}
+ */
+export const recoverFirestoreNetworkIfSilent = () => {
+  if (pausedSinceLastAnswer) {
+    recoverFirestoreNetworkIfStuck();
+    return;
+  }
+  if (silenceTimer || !hasCacheOnlyListeners()) return;
+  const waiting = Date.now() - Math.min(...cacheOnlyListeners.values());
+  silenceTimer = setTimeout(() => {
+    silenceTimer = null;
+    if (!hasCacheOnlyListeners()) return;
+    if (Date.now() - Math.min(...cacheOnlyListeners.values()) >= SERVER_SILENCE_MS) recoverFirestoreNetworkIfStuck();
+    else recoverFirestoreNetworkIfSilent();
+  }, Math.max(0, SERVER_SILENCE_MS - waiting));
+};
+
+/**
  * Bind the app-wide resume triggers. Idempotent: repeated calls (one per
  * subscription) only ever install one pair of listeners.
  * @returns {void}
@@ -142,23 +189,33 @@ export const bindFirestoreRecoveryTriggers = () => {
   listenersBound = true;
 
   const onResume = () => { recoverFirestoreNetworkIfStuck(); };
-  const onVisible = () => {
+  const onVisibilityChange = () => {
     if (document.visibilityState === 'visible') onResume();
+    else pausedSinceLastAnswer = true;
   };
 
   window.addEventListener('online', onResume);
-  document.addEventListener('visibilitychange', onVisible);
+  document.addEventListener('visibilitychange', onVisibilityChange);
   // iOS fires pageshow (persisted=true) when the PWA comes back out of the
-  // page cache, a case where visibilitychange alone is not reliable.
-  window.addEventListener('pageshow', onResume);
+  // page cache, a case where visibilitychange alone is not reliable. Every
+  // ordinary page load fires it too (persisted=false), in the middle of the start.
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    pausedSinceLastAnswer = true;
+    onResume();
+  });
 };
 
 /**
  * Test seam: forget all recorded state.
+ * @internal
  * @returns {void}
  */
 export const __resetFirestoreConnectionState = () => {
   cacheOnlyListeners.clear();
   lastRecoveryAt = -Infinity;
   recoveryInFlight = null;
+  pausedSinceLastAnswer = false;
+  clearTimeout(silenceTimer);
+  silenceTimer = null;
 };

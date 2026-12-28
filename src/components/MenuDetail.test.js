@@ -687,7 +687,6 @@ describe('MenuDetail - Shopping List with Linked Recipes', () => {
     await screen.findByText('Verlinkte Rezepte');
     // The counter for Pizzateig should show 6 (6 pizzas × 1 Teil), not 8 (recipe default)
     const pizzateigRow = screen.getByText('Pizzateig').closest('.portion-selector-item');
-    const { getByText: getByTextInRow } = require('@testing-library/react');
     const countEl = pizzateigRow.querySelector('.portion-selector-count');
     expect(countEl.textContent).toBe('6');
   });

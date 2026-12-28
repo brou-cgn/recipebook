@@ -4,9 +4,7 @@ import RecipeRating from './RecipeRating';
 import { getUserRating } from '../utils/recipeRatings';
 
 jest.mock('../utils/recipeRatings', () => ({
-  rateRecipe: jest.fn(),
   getUserRating: jest.fn(),
-  subscribeToRatingSummary: jest.fn(() => () => {}),
 }));
 
 jest.mock('../utils/customLists', () => ({
@@ -41,9 +39,21 @@ describe('RecipeRating', () => {
     expect(await screen.findByLabelText('Ta note : 1 cœur')).toBeInTheDocument();
   });
 
-  test('ohne Bewertungen', async () => {
-    renderWithProviders(<RecipeRating recipeId="r1" ratingAvg={0} ratingCount={0} />);
+  test('ohne Bewertungen, auch wenn sie am Rezept noch fehlen', async () => {
+    renderWithProviders(<RecipeRating recipeId="r1" />);
     expect(screen.getByLabelText('Noch keine Bewertungen')).toBeInTheDocument();
-    await waitFor(() => expect(getUserRating).toHaveBeenCalled());
+    await waitFor(() => expect(getUserRating).toHaveBeenCalledWith('r1', undefined, { avg: 0, count: 0 }));
+  });
+
+  test('nach der ersten eigenen Bewertung füllt sich das Herz, sobald sie am Rezept ankommt', async () => {
+    const nutzer = { id: 'u' };
+    const { container, rerender } = renderWithProviders(<RecipeRating recipeId="r1" ratingCount={0} currentUser={nutzer} onOpenModal={() => {}} />);
+    await waitFor(() => expect(getUserRating).toHaveBeenCalledTimes(1));
+    expect(container.querySelector('.rating-heart-icon')).toHaveClass('empty');
+
+    getUserRating.mockResolvedValue(5);
+    rerender(<RecipeRating recipeId="r1" ratingAvg={5} ratingCount={1} currentUser={nutzer} onOpenModal={() => {}} />);
+    await waitFor(() => expect(container.querySelector('.rating-heart-icon')).toHaveClass('filled'));
+    expect(getUserRating).toHaveBeenLastCalledWith('r1', nutzer, { avg: 5, count: 1 });
   });
 });

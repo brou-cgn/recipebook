@@ -16,8 +16,7 @@ import {
   isMenuFavorite,
   addMenuFavorite,
   removeMenuFavorite,
-  toggleMenuFavorite,
-  getFavoriteMenus
+  toggleMenuFavorite
 } from "./menuFavorites";
 
 beforeEach(() => {
@@ -79,7 +78,7 @@ describe("menuFavorites utility functions", () => {
     });
 
     test("calls updateDoc with correct arguments", async () => {
-      const { updateDoc, arrayUnion } = require("firebase/firestore");
+      const { updateDoc } = require("firebase/firestore");
       seedUser("user1", []);
       await addMenuFavorite("user1", "menu1");
       expect(updateDoc).toHaveBeenCalled();
@@ -129,28 +128,4 @@ describe("menuFavorites utility functions", () => {
     });
   });
 
-  describe("getFavoriteMenus", () => {
-    test("returns empty array when no menus are provided", async () => {
-      seedUser("user1", []);
-      expect(await getFavoriteMenus("user1", [])).toEqual([]);
-    });
-
-    test("returns only favorite menus", async () => {
-      seedUser("user1", ["menu1", "menu3"]);
-      const menus = [
-        { id: "menu1", name: "Menu 1" },
-        { id: "menu2", name: "Menu 2" },
-        { id: "menu3", name: "Menu 3" }
-      ];
-      const result = await getFavoriteMenus("user1", menus);
-      expect(result).toHaveLength(2);
-      expect(result[0].id).toBe("menu1");
-      expect(result[1].id).toBe("menu3");
-    });
-
-    test("returns empty array when userId is invalid", async () => {
-      const menus = [{ id: "menu1", name: "Menu 1" }];
-      expect(await getFavoriteMenus(null, menus)).toEqual([]);
-    });
-  });
 });

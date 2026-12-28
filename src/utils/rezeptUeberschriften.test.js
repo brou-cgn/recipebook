@@ -6,7 +6,6 @@
 import {
   mitUeberschriften,
   istUeberschrift,
-  anzahlOhneUeberschriften,
   bereinigeUeberschrift,
   istAbschnittsname,
   UEBERSCHRIFT_PRAEFIX,
@@ -30,7 +29,6 @@ const FAELLE = [
 describe('Konsistenz mit functions/shared/rezeptUeberschriften.js', () => {
   test.each(FAELLE)('mitUeberschriften(%j, %s) liefert dasselbe', (liste, art) => {
     expect(mitUeberschriften(liste, art)).toEqual(functionsSeite.mitUeberschriften(liste, art));
-    expect(anzahlOhneUeberschriften(liste, art)).toBe(functionsSeite.anzahlOhneUeberschriften(liste, art));
   });
 
   test('gleiche Schreibweise und Erkennung', () => {

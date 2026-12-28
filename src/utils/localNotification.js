@@ -30,7 +30,7 @@ export async function showLocalNotification(title, options) {
     // eslint-disable-next-line no-new
     new Notification(title, options);
     return true;
-  } catch (_) {
+  } catch {
     return false;
   }
 }

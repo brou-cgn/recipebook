@@ -103,7 +103,6 @@ jest.mock('../utils/userManagement', () => ({
 
 jest.mock('../utils/categoryImages', () => ({
   // Das Formular fragt kein Kategoriebild mehr ab (Tech-Check P34, PR 2b); der Mock belegt das
-  getImageForCategories: jest.fn(),
   // Für ladeKategorieBilder (rezeptBilder.js), falls ein Test den Stand „nicht geladen“ prüft
   getCategoryImages: jest.fn(() => Promise.resolve([])),
 }));
@@ -125,7 +124,6 @@ jest.mock('../utils/storageUtils', () => ({
 jest.mock('../utils/recipeLinks', () => ({
   encodeRecipeLink: jest.fn((id, title) => `#${id}-${title}`),
   decodeRecipeLink: jest.fn((text) => null), // Returns null for non-recipe-link text
-  startsWithHash: (text) => text.startsWith('#'),
   containsHashForTypeahead: jest.fn(() => false),
 }));
 
@@ -1301,8 +1299,7 @@ describe('RecipeForm - Kategoriebild nicht im Rezept speichern (Tech-Check P34, 
     return mockOnSave.mock.calls[0][0];
   };
 
-  test('neues Rezept ohne Foto: image und images leer, kein Kategoriebild abgefragt', async () => {
-    const { getImageForCategories } = require('../utils/categoryImages');
+  test('neues Rezept ohne Foto: image und images leer', async () => {
     zeigen({ recipe: null });
 
     fireEvent.change(screen.getByLabelText('Rezepttitel *'), { target: { value: 'Test Recipe' } });
@@ -1315,7 +1312,6 @@ describe('RecipeForm - Kategoriebild nicht im Rezept speichern (Tech-Check P34, 
 
     const gespeichert = await speichern();
     expect(gespeichert).toEqual(expect.objectContaining({ title: 'Test Recipe', speisekategorie: ['Main Course'], image: '', images: [] }));
-    expect(getImageForCategories).not.toHaveBeenCalled();
   });
 
   test('Rezept ohne Foto bearbeiten: bleibt ohne Bild', async () => {
@@ -3384,7 +3380,7 @@ describe('RecipeForm - AI OCR Limit', () => {
 
     await waitFor(() => {
       const scanLabel = screen.getByLabelText('Rezept mit Kamera scannen');
-      expect(scanLabel).toHaveAttribute('aria-disabled', 'true');
+      expect(scanLabel).toBeDisabled();
     });
   });
 

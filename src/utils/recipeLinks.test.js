@@ -2,8 +2,6 @@ import {
   encodeRecipeLink, 
   decodeRecipeLink, 
   isRecipeLink, 
-  extractRecipeLinks,
-  startsWithHash,
   containsHashForTypeahead
 } from './recipeLinks';
 
@@ -119,63 +117,6 @@ describe('recipeLinks utilities', () => {
       expect(isRecipeLink('#hashtag')).toBe(false);
       expect(isRecipeLink('')).toBe(false);
       expect(isRecipeLink(null)).toBe(false);
-    });
-  });
-
-  describe('extractRecipeLinks', () => {
-    test('extracts all recipe links from ingredients array', () => {
-      const ingredients = [
-        '200g Mehl',
-        '#recipe:abc123:Tomatensoße',
-        '3 Eier',
-        '#recipe:xyz789:Pizzateig'
-      ];
-
-      const result = extractRecipeLinks(ingredients);
-      expect(result).toHaveLength(2);
-      expect(result[0]).toEqual({ recipeId: 'abc123', recipeName: 'Tomatensoße', quantityPrefix: null });
-      expect(result[1]).toEqual({ recipeId: 'xyz789', recipeName: 'Pizzateig', quantityPrefix: null });
-    });
-
-    test('extracts recipe links with quantity prefixes', () => {
-      const ingredients = [
-        '200g Mehl',
-        '1 Teil #recipe:abc123:Pizzateig',
-        '3 Eier',
-        '50g #recipe:xyz789:Tomatensoße'
-      ];
-
-      const result = extractRecipeLinks(ingredients);
-      expect(result).toHaveLength(2);
-      expect(result[0]).toEqual({ recipeId: 'abc123', recipeName: 'Pizzateig', quantityPrefix: '1 Teil' });
-      expect(result[1]).toEqual({ recipeId: 'xyz789', recipeName: 'Tomatensoße', quantityPrefix: '50g' });
-    });
-
-    test('returns empty array when no recipe links present', () => {
-      const ingredients = ['200g Mehl', '3 Eier', '1 TL Salz'];
-      const result = extractRecipeLinks(ingredients);
-      expect(result).toEqual([]);
-    });
-
-    test('handles empty or invalid input', () => {
-      expect(extractRecipeLinks([])).toEqual([]);
-      expect(extractRecipeLinks(null)).toEqual([]);
-      expect(extractRecipeLinks(undefined)).toEqual([]);
-    });
-  });
-
-  describe('startsWithHash', () => {
-    test('returns true for strings starting with #', () => {
-      expect(startsWithHash('#recipe')).toBe(true);
-      expect(startsWithHash('#anything')).toBe(true);
-      expect(startsWithHash('  #whitespace')).toBe(true);
-    });
-
-    test('returns false for strings not starting with #', () => {
-      expect(startsWithHash('normal text')).toBe(false);
-      expect(startsWithHash('has # in middle')).toBe(false);
-      expect(startsWithHash('')).toBe(false);
-      expect(startsWithHash(null)).toBe(false);
     });
   });
 

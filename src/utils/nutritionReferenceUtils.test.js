@@ -13,7 +13,6 @@ import {
   buildSourceNutritionFields,
   computeEffectiveNutritionValues,
   getNutritionValuesForSource,
-  parseAllSourceNutritionFields,
   getSourceFieldName,
   calculateOpenFoodFactsDiagnostics,
 } from './nutritionReferenceUtils';
@@ -611,29 +610,6 @@ describe('nutritionReferenceUtils', () => {
         kalorien_manual: -1,
         kalorien_openfoodfacts: 82,
       })).toEqual({ kalorien: 82 });
-    });
-  });
-
-  describe('parseAllSourceNutritionFields', () => {
-    test('reads all source-specific fields from data', () => {
-      const data = {
-        kalorien_openfoodfacts: 82,
-        kalorien_ai: 80,
-        kalorien_manual: 50,
-        protein_openfoodfacts: 4.3,
-        // flat fields should be ignored
-        kalorien: 50,
-      };
-      expect(parseAllSourceNutritionFields(data)).toEqual({
-        kalorien_openfoodfacts: 82,
-        kalorien_ai: 80,
-        kalorien_manual: 50,
-        protein_openfoodfacts: 4.3,
-      });
-    });
-
-    test('returns empty object when no source-specific fields exist', () => {
-      expect(parseAllSourceNutritionFields({ kalorien: 82 })).toEqual({});
     });
   });
 

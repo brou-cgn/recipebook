@@ -81,7 +81,7 @@ export function playAlarmPattern(ctx, soundKey) {
       osc.onended = () => {
         playing -= 1;
         if (playing === 0) {
-          try { master.disconnect(); } catch (_) { /* schon getrennt */ }
+          try { master.disconnect(); } catch { /* schon getrennt */ }
         }
       };
     });
@@ -95,14 +95,14 @@ export function playAlarmPattern(ctx, soundKey) {
           master.gain.linearRampToValueAtTime(0, now + PATTERN_FADE_OUT);
           oscillators.forEach((osc) => {
             // Ältere Safari-Versionen werfen bei einem zweiten stop(); die Ausblendung reicht dann
-            try { osc.stop(now + PATTERN_FADE_OUT); } catch (_) { /* ignorieren */ }
+            try { osc.stop(now + PATTERN_FADE_OUT); } catch { /* ignorieren */ }
           });
-        } catch (_) {
+        } catch {
           // Audio API nicht verfügbar – ignorieren
         }
       },
     };
-  } catch (_) {
+  } catch {
     // Audio API nicht verfügbar – ignorieren
     return null;
   }
@@ -141,9 +141,9 @@ export async function previewAlarmSound(soundKey) {
     const closeAfterMs = Math.ceil((PATTERN_START_DELAY + getAlarmSoundDuration(soundKey)) * 1000) + 300;
     current.closeTimer = setTimeout(() => {
       if (preview === current) preview = null;
-      try { ctx.close(); } catch (_) { /* ignorieren */ }
+      try { ctx.close(); } catch { /* ignorieren */ }
     }, closeAfterMs);
-  } catch (_) {
+  } catch {
     // Audio API nicht verfügbar – ignorieren
   }
 }

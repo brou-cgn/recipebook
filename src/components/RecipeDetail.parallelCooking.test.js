@@ -55,7 +55,6 @@ jest.mock('../utils/customLists', () => ({
   getEffectiveIcon: (icons, key) => icons[key] ?? '',
   getDarkModePreference: () => false,
   ALARM_SOUNDS: [{ key: 'radar', label: 'Radar' }],
-  DEFAULT_ALARM_SOUND: 'radar',
   getAlarmSoundPreference: () => 'radar',
   saveAlarmSoundPreference: () => {},
 }));

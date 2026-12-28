@@ -29,7 +29,7 @@ function Login({ onLogin, onSwitchToRegister, onGuestLogin, onResetPassword }) {
       if (!result.success) {
         setError(ergebnisText(result, t));
       }
-    } catch (err) {
+    } catch {
       setError(t('fehlerUnerwartet'));
     } finally {
       setIsLoading(false);
@@ -42,7 +42,7 @@ function Login({ onLogin, onSwitchToRegister, onGuestLogin, onResetPassword }) {
       setError('');
       try {
         await onGuestLogin();
-      } catch (err) {
+      } catch {
         setError(t('fehlerGast'));
       } finally {
         setIsLoading(false);
@@ -63,7 +63,7 @@ function Login({ onLogin, onSwitchToRegister, onGuestLogin, onResetPassword }) {
       } else {
         setResetError(ergebnisText(result, t));
       }
-    } catch (err) {
+    } catch {
       setResetError(t('fehlerUnerwartet'));
     } finally {
       setIsLoading(false);

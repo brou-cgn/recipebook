@@ -224,7 +224,7 @@ const TEXTE = {
   },
 };
 
-/** Sprachen der Teilnehmerseite, Deutsch zuerst. */
+/** @internal Nur für Tests: Sprachen der Teilnehmerseite, Deutsch zuerst. */
 export const WICHTEL_SPRACHEN = Object.keys(TEXTE);
 
 const istWichtelSprache = (sprache) => Object.prototype.hasOwnProperty.call(TEXTE, sprache);

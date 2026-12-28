@@ -114,21 +114,12 @@
 }
 
 .webimport-button-header:disabled,
-.webimport-button-header[disabled] {
+.webimport-button-header:disabled:hover,
+.ocr-scan-button-header:disabled,
+.ocr-scan-button-header:disabled:hover {
   background-color: #9E9E9E;
   cursor: not-allowed;
   opacity: 0.7;
-}
-
-.webimport-button-header:disabled:hover,
-.webimport-button-header[disabled]:hover {
-  background-color: #9E9E9E;
-}
-
-.ocr-scan-button-header.disabled {
-  background-color: #9E9E9E;
-  opacity: 0.7;
-  pointer-events: none;
 }
 
 .version-info-banner {
@@ -507,7 +498,7 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  color: #555;
+  color: var(--color-text-muted);
   font-size: 1.5rem;
   transition: all 0.3s ease;
   width: 2.25rem;

@@ -1,4 +1,4 @@
-import { kennwerteFuer, weinfarbe, weinIconsAus, weinprofilFehlertext, neueresProfil, nurZuText, TEXT_KEIN_STIL } from './anzeige';
+import { kennwerteFuer, weinfarbe, weinIconsAus, weinprofilFehlertext, neueresProfil, nurZuText } from './anzeige';
 import { getStil } from './wissensbasis';
 
 describe('kennwerteFuer', () => {
@@ -67,10 +67,6 @@ describe('neueresProfil', () => {
     expect(neueresProfil(alt, undefined)).toBe(alt);
     expect(neueresProfil(undefined, null)).toBeNull();
   });
-});
-
-it('nennt den R11-Fall wie im Entwurf', () => {
-  expect(TEXT_KEIN_STIL).toBe('Hier lieber Bier oder Wasser');
 });
 
 describe('nurZuText', () => {

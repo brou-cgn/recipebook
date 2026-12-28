@@ -1,13 +1,10 @@
-import { DRINK_CATEGORIES, getDrinkParentCategoryId } from './drinkCategories';
+import { getDrinkParentCategoryId } from './drinkCategories';
 import { erstelleT } from '../i18n/texte';
 import { STANDARD_SPRACHE } from '../i18n/sprachen';
 import festtafelTexte from '../i18n/texte/festtafel';
 
 // Texte über t aus festtafel.js (Mehrsprachigkeit PR 6f); ohne t deutsch
 const T_FESTTAFEL_DEUTSCH = erstelleT(festtafelTexte, STANDARD_SPRACHE);
-
-const ALCOHOLIC_CATEGORY_IDS = ['bier', 'wein', 'sekt', 'spirituosen'];
-const NON_ALCOHOLIC_SUBCATEGORY_IDS = ['bier_alkoholfrei'];
 
 const ALLOWED_PREFERENCE_FACTORS = [0, 0.25, 0.5, 0.75, 1];
 
@@ -78,23 +75,6 @@ export const countGuestsByCategory = (guests) => {
     }
     return counts;
   }, { adults: 0, children: 0 });
-};
-
-const isDrinkCategoryPreferred = (drinkKategorie, preferredCategoryIds) => {
-  if (!drinkKategorie || preferredCategoryIds.length === 0) return false;
-  if (preferredCategoryIds.includes(drinkKategorie)) return true;
-  const parentId = getDrinkParentCategoryId(drinkKategorie);
-  return parentId !== null && preferredCategoryIds.includes(parentId);
-};
-
-const isDrinkAlcoholic = (drinkId, drinkKategorie) => {
-  if (drinkKategorie) {
-    if (NON_ALCOHOLIC_SUBCATEGORY_IDS.includes(drinkKategorie)) return false;
-    if (ALCOHOLIC_CATEGORY_IDS.includes(drinkKategorie)) return true;
-    const parentId = getDrinkParentCategoryId(drinkKategorie);
-    if (parentId && ALCOHOLIC_CATEGORY_IDS.includes(parentId)) return true;
-  }
-  return ALCOHOLIC_CATEGORY_IDS.includes(drinkId);
 };
 
 /**

@@ -113,7 +113,6 @@ const IMPORT_CALLABLES = [
   'scrapeInstagramReel',
   'importRecipeCallable',
   'fetchRecipeHtml',
-  'captureWebsiteScreenshot',
 ];
 
 test.beforeEach(() => {

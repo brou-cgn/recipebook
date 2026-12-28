@@ -1268,6 +1268,31 @@ const SCREENS = [
     },
   },
   {
+    // „ingredientID prüfen“: Zutaten ohne eindeutige Nährwert-Referenz. Die Referenzen gibt es nur für dieses Bild.
+    name: 'zutaten-zuordnung',
+    run: async (page, shot) => {
+      const referenzen = [['spargel', 'Spargel'], ['butter', 'Butter'], ['zitrone', 'Zitrone'], ['salz', 'Salz'], ['pfeffer', 'Pfeffer']];
+      for (const [id, name] of referenzen) {
+        await setDoc(`nutritionReferences/${id}`, { ingredientID: id, displayName: name, synonyms: [name], possibleUnits: ['g'], status: 'Freigegeben' });
+      }
+      try {
+        await page.reload({ waitUntil: 'load' });
+        await page.locator('.hamburger-btn').waitFor({ timeout: 30000 });
+        await openRecipe(page, 'Grüner Spargel mit Zitronenbutter');
+        await page.locator('.nutrition-metadata-btn').first().click();
+        const dialog = page.getByRole('dialog', { name: 'ingredientID-Zuordnung' });
+        await dialog.waitFor();
+        await dialog.getByRole('button', { name: /Details zur Erkennung/ }).first().click();
+        await dialog.getByRole('button', { name: 'Übernehmen & berechnen' }).click();
+        await pause(page);
+        await shot();
+      } finally {
+        for (const [id] of referenzen) await deleteDoc(`nutritionReferences/${id}`);
+        await page.evaluate(() => localStorage.removeItem('nutrition_reference_cache'));
+      }
+    },
+  },
+  {
     // Kochmodus beim letzten Schritt: Timer im Schritt und „Heute gekocht“ (Einstieg nur auf dem Handy)
     name: 'kochmodus',
     variants: ['handy-hell', 'handy-dunkel'],

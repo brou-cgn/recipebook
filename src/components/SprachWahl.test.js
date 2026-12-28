@@ -2,8 +2,6 @@ import React from 'react';
 import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import SprachWahl from './SprachWahl';
-import { FLAGGEN_SPRACHEN } from './icons/FlaggeIcon';
-import { SPRACH_IDS } from '../i18n/sprachen';
 
 const zeige = ({ profilSprache = null, alsSheet = false, onOffenChange } = {}) => render(
   <SpracheProvider profilSprache={profilSprache} speicher={null}>
@@ -21,10 +19,6 @@ describe('SprachWahl – Chip', () => {
     expect(chip()).toHaveTextContent('DE');
     expect(container.querySelector('.sprachwahl-chip .flagge')).toHaveAttribute('data-sprache', 'de');
     expect(chip()).not.toHaveClass('sprachwahl-chip--uebersteuert');
-  });
-
-  test('für jede Sprache der App gibt es eine Flagge', () => {
-    expect([...FLAGGEN_SPRACHEN].sort()).toEqual([...SPRACH_IDS].sort());
   });
 });
 

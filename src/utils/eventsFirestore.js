@@ -23,7 +23,8 @@ import { httpsCallable } from 'firebase/functions';
 import { mergeDrinkUnitAdditions } from './drinkCategories';
 import {
   bindFirestoreRecoveryTriggers,
-  recoverFirestoreNetworkIfStuck,
+  forgetListener,
+  recoverFirestoreNetworkIfSilent,
   recoverFirestoreNetworkThrottled,
   reportCacheOnlySnapshot,
   reportServerSnapshot,
@@ -124,7 +125,7 @@ const subscribeWithRetry = (label, ref, onData, { onPermissionDenied = null } = 
       // which case the caller is deliberately being kept on its last known
       // good state anyway.
       if (isEmptySnapshot(snapshot) && !hasDeliveredServerData) {
-        recoverFirestoreNetworkIfStuck();
+        recoverFirestoreNetworkIfSilent();
         return;
       }
     } else {
@@ -222,7 +223,7 @@ const subscribeWithRetry = (label, ref, onData, { onPermissionDenied = null } = 
     // A torn-down listener must not keep the client counted as "stuck on
     // cache" — otherwise navigating away from a page that never loaded would
     // leave a permanent recovery trigger behind.
-    reportServerSnapshot(listenerId);
+    forgetListener(listenerId);
     if (retryTimer) clearTimeout(retryTimer);
     if (currentUnsubscribe) currentUnsubscribe();
     if (typeof window !== 'undefined') {
@@ -231,10 +232,6 @@ const subscribeWithRetry = (label, ref, onData, { onPermissionDenied = null } = 
     }
   };
 };
-
-export const EVENT_CATEGORIES = [
-  'wasser', 'softdrinks', 'saft', 'bier', 'wein', 'sekt', 'spirituosen', 'kaffee', 'tee',
-];
 
 export const EVENT_TYPES = [
   'familienfeier', 'party', 'kaffeeundkuchen', 'grillfest', 'sportuebertragung',
@@ -550,31 +547,6 @@ export const getAllCustomDrinks = async () => {
     return sortDrinksByName(mergeDrinkUnitAdditions(drinks));
   } catch (error) {
     console.error('Error getting all customDrinks:', error);
-    return [];
-  }
-};
-
-/**
- * Get a user's custom drinks (one-time fetch, ordered by name).
- * @param {string} uid - Current user ID
- * @returns {Promise<Array>} The custom drinks
- */
-export const getCustomDrinks = async (uid) => {
-  try {
-    const ref = collection(db, 'users', uid, 'customDrinks');
-    const q = query(ref, orderBy('name', 'asc'));
-    const snapshot = await getDocs(q);
-    const drinks = [];
-    snapshot.forEach((docSnap) => {
-      const data = docSnap.data();
-      // Docs carrying extendsOwnerId are this user's additional-units
-      // contributions to someone else's drink, not drinks of their own.
-      if (data.extendsOwnerId) return;
-      drinks.push({ id: docSnap.id, ...data });
-    });
-    return drinks;
-  } catch (error) {
-    console.error('Error getting customDrinks:', error);
     return [];
   }
 };

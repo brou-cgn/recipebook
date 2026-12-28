@@ -1,7 +1,7 @@
 import {
   sammleZutaten, rechneZeilen, zeilenJeZutat, zeileOhneID, schluesselJeZeile, fingerabdruckVon,
 } from './einkaufsliste';
-import { combineIngredients, convertIngredientUnits } from './ingredientUtils';
+import { combineIngredientsWithSources, convertIngredientUnits } from './ingredientUtils';
 import { DEFAULT_CONVERSION_TABLE } from './customLists';
 import { TESTMENUE, GRUNDTEIG, SONDERFAELLE, VERWEIS_INS_LEERE } from './__fixtures__/einkaufRezepte';
 
@@ -96,7 +96,7 @@ describe('rechneZeilen', () => {
       const zutaten = sammleZutaten(rezept, { faktor });
       const { converted, missing } = convertIngredientUnits(zutaten.map((z) => z.text), DEFAULT_CONVERSION_TABLE);
       const ergebnis = rechneZeilen(zutaten, DEFAULT_CONVERSION_TABLE);
-      expect(ergebnis.zeilen.map((z) => z.text)).toEqual(combineIngredients(converted));
+      expect(ergebnis.zeilen.map((z) => z.text)).toEqual(combineIngredientsWithSources(converted).map((z) => z.text));
       expect(ergebnis.missing).toEqual(missing);
     });
   });

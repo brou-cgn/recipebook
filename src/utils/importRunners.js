@@ -152,7 +152,6 @@ export async function runUniversalImport({ images = [], text = '', url = '' }, o
     try {
       const result = await recognizeRecipeWithAI(images[0], {
         language: 'de',
-        provider: 'gemini',
         onProgress: (prog) => onProgress(prog),
         jobMeta: soleLegMeta,
       });
@@ -186,7 +185,6 @@ export async function runUniversalImport({ images = [], text = '', url = '' }, o
         try {
           const result = await recognizeRecipeWithAI(images[i], {
             language: 'de',
-            provider: 'gemini',
             onProgress: (progress) => {
               progressPerImage[i] = progress;
               updateOverallProgress();
@@ -227,7 +225,6 @@ export async function runPhotoScanImport(images, language, onProgress, jobMeta) 
   if (images.length === 1) {
     const result = await recognizeRecipeWithAI(images[0], {
       language,
-      provider: 'gemini',
       onProgress,
       jobMeta,
     });

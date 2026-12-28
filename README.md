@@ -451,18 +451,12 @@ For production, restrict to the specific domains listed in the file.
 
 ## Testing Node.js Updates
 
-The project uses a GitHub Actions workflow to verify compatibility with multiple Node.js versions before upgrading.
+| Component | Node version | Where it is set |
+| --- | --- | --- |
+| React app (build and tests) | 24 | `node-version` in `.github/workflows/` |
+| Firebase Functions | 22 (exact) | `engines` in `functions/package.json`, tested with 22 in the CI |
 
-### Node.js Version Requirements
-
-| Component | Required Version |
-| --- | --- |
-| React App | any (currently tested with Node 18, 20, 22) |
-| Firebase Functions | Node 20 (exact) |
-
-### Running the Compatibility Check
-
-The former *Test Node.js Compatibility* workflow was removed in September 2026: it had been disabled since March and failed on `npm outdated` / `npm audit` findings — a permanent state in a create-react-app project and not something a pull request should be blocked on. Tests and build are covered by the CI workflow; the compatibility check runs locally when a Node upgrade is actually on the table.
+The CI workflow covers tests and build on these versions. Before raising one of them, run the local check below.
 
 ### Local Compatibility Check
 

@@ -28,7 +28,7 @@ jest.mock('../utils/customLists', () => {
 // Nichts davon berührt die Liste; ohne Mock liefen die Zugriffe gegen Firestore.
 jest.mock('./RecipeRating', () => () => null);
 jest.mock('../utils/userFavorites', () => ({
-  getUserFavorites: () => Promise.resolve([]), isRecipeFavorite: () => false, toggleRecipeFavorite: () => {},
+  getUserFavorites: () => Promise.resolve([]), isRecipeFavorite: () => false,
 }));
 jest.mock('../utils/menuFavorites', () => ({ getUserMenuFavorites: () => Promise.resolve([]) }));
 // Verglichen wird die Liste ohne Vorrat; was der Vorrat abzieht, prüft der letzte Test und ShoppingListModal.vorrat.test.js

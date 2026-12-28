@@ -149,7 +149,7 @@ function AtelierSwipeTrainerOverlay({ onComplete }) {
   const handlePointerDown = useCallback((e) => {
     if (cardPhase !== 'idle') return;
     gestureRef.current = { startX: e.clientX, startY: e.clientY, pointerId: e.pointerId };
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     setCardPhase('dragging');
   }, [cardPhase]);
 

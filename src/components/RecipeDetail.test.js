@@ -51,7 +51,6 @@ jest.mock('../utils/imageUtils', () => ({
 
 jest.mock('../utils/userFavorites', () => ({
   isRecipeFavorite: () => false,
-  toggleRecipeFavorite: jest.fn(),
   getUserFavorites: () => Promise.resolve([]),
 }));
 
@@ -129,7 +128,6 @@ jest.mock('../utils/customLists', () => ({
     { key: 'crystal', label: 'Kristall' },
     { key: 'alert',   label: 'Alarm' },
   ],
-  DEFAULT_ALARM_SOUND: 'radar',
   getAlarmSoundPreference: () => 'radar',
   saveAlarmSoundPreference: () => {},
 }));

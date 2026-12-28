@@ -39,10 +39,11 @@ jest.mock('firebase/functions', () => ({
   httpsCallable: (...args) => mockHttpsCallable(...args),
 }));
 
-const mockRecoverIfStuck = jest.fn();
+const mockRecoverIfSilent = jest.fn();
 jest.mock('./firestoreConnection', () => ({
   bindFirestoreRecoveryTriggers: jest.fn(),
-  recoverFirestoreNetworkIfStuck: (...args) => mockRecoverIfStuck(...args),
+  forgetListener: jest.fn(),
+  recoverFirestoreNetworkIfSilent: (...args) => mockRecoverIfSilent(...args),
   recoverFirestoreNetworkThrottled: jest.fn(),
   reportCacheOnlySnapshot: jest.fn(),
   reportServerSnapshot: jest.fn(),
@@ -53,7 +54,6 @@ import {
   subscribeToCustomDrinks,
   subscribeToAllCustomDrinks,
   getAllCustomDrinks,
-  getCustomDrinks,
   saveCustomDrink,
   deleteCustomDrink,
   subscribeToGuestProfiles,
@@ -247,17 +247,6 @@ describe('getAllCustomDrinks / getCustomDrinks', () => {
     expect(mockGetDocs).toHaveBeenCalledWith(groupRef);
   });
 
-  it('getCustomDrinks excludes this user\'s own additional-units contributions to someone else\'s drink', async () => {
-    const drinks = [
-      { id: 'd1', name: 'Eigenes Bier', einheiten: [] },
-      { id: 'd2', extendsOwnerId: 'other-user', einheiten: [{ einheitsgroesse: 0.2 }] },
-    ];
-    mockGetDocs.mockResolvedValue(createSnapshot(drinks));
-
-    const result = await getCustomDrinks('user1');
-
-    expect(result).toEqual([{ id: 'd1', name: 'Eigenes Bier', einheiten: [] }]);
-  });
 });
 
 describe('saveCustomDrink', () => {
@@ -315,7 +304,7 @@ describe('subscribeWithRetry cache handling', () => {
     subscribeToGuestProfiles('user1', cb);
 
     expect(cb).not.toHaveBeenCalled();
-    expect(mockRecoverIfStuck).toHaveBeenCalled();
+    expect(mockRecoverIfSilent).toHaveBeenCalled();
   });
 
   it('delivers the empty result once the server confirms it, so a user who really has no guests is not stuck loading', () => {

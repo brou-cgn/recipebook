@@ -174,38 +174,6 @@ export function getIngredientSeasonStatus(entry, currentMonth) {
 }
 
 /**
- * Checks whether an ingredient matches a season matrix entry.
- *
- * Uses only ingredientID + nutritionReference lookup:
- *   Looks up ingredientID in nutritionReferenceRows. If a row is found and
- *   seasonRelevant === true, compares seasonalFamily (case-insensitive exact match)
- *   with entry.name. In all other cases the function returns false.
- *
- * @param {string|{text: string, ingredientID?: string}} ingredientItem
- * @param {Object} entry - Season matrix entry
- * @param {Array} [nutritionReferenceRows=[]] - Rows from "Nährwerte je 100 g" table
- * @returns {boolean}
- */
-export function matchIngredientToEntry(ingredientItem, entry, nutritionReferenceRows = []) {
-  const ingredientID = typeof ingredientItem === 'string' ? undefined : (ingredientItem?.ingredientID || undefined);
-  if (!ingredientID) return false;
-  if (!Array.isArray(nutritionReferenceRows) || nutritionReferenceRows.length === 0) return false;
-
-  const nutritionRef = nutritionReferenceRows.find(
-    (row) => String(row?.ingredientID || '').trim() === ingredientID
-  );
-  if (!nutritionRef || nutritionRef.seasonRelevant !== true) return false;
-
-  const seasonalFamily = String(nutritionRef.seasonalFamily || '').trim();
-  const entryName = String(entry?.name || '').trim();
-  return (
-    seasonalFamily.length > 0 &&
-    entryName.length > 0 &&
-    seasonalFamily.toLowerCase() === entryName.toLowerCase()
-  );
-}
-
-/**
  * Builds a Map<ingredientID, row> from nutritionReferenceRows for O(1) lookup.
  * When duplicate ingredientIDs exist, the first occurrence is kept (matching
  * the behaviour of the original Array.find() approach).
@@ -226,11 +194,12 @@ export function buildNutritionReferenceIndex(nutritionReferenceRows = []) {
 }
 
 /**
- * Like matchIngredientToEntry but accepts a pre-built Map for O(1) lookup.
+ * Passt eine Zutat zu einem Eintrag der Saisonmatrix? Nur über die ingredientID und die Nährwert-Referenz: Ist die Zeile
+ * dort `seasonRelevant`, muss ihre `seasonalFamily` dem Namen des Eintrags gleichen (ohne Groß/Klein).
  *
  * @param {string|{text: string, ingredientID?: string}} ingredientItem
- * @param {Object} entry - Season matrix entry
- * @param {Map<string, Object>} nutritionIndex - Pre-built index from buildNutritionReferenceIndex
+ * @param {Object} entry - Eintrag der Saisonmatrix
+ * @param {Map<string, Object>} nutritionIndex - aus buildNutritionReferenceIndex
  * @returns {boolean}
  */
 function matchIngredientToEntryWithIndex(ingredientItem, entry, nutritionIndex) {
@@ -247,44 +216,6 @@ function matchIngredientToEntryWithIndex(ingredientItem, entry, nutritionIndex) 
     seasonalFamily.length > 0 &&
     entryName.length > 0 &&
     seasonalFamily.toLowerCase() === entryName.toLowerCase()
-  );
-}
-
-/**
- * Checks whether a recipe contains at least one ingredient that matches an
- * active season matrix entry with a minimum season score.
- *
- * @param {Object} recipe - Recipe object with ingredients/zutaten
- * @param {Array} seasonMatrixEntries - Season matrix entries
- * @param {number} [minimumSeasonScore=60] - Minimum seasonScore threshold
- * @param {Array} [nutritionReferenceRows=[]] - Rows from "Nährwerte je 100 g" table
- * @param {Map} [nutritionReferenceIndex=null] - Pre-built index (skips internal build when provided)
- * @returns {boolean}
- */
-export function hasSeasonalIngredient(
-  recipe,
-  seasonMatrixEntries,
-  minimumSeasonScore = 60,
-  nutritionReferenceRows = [],
-  nutritionReferenceIndex = null
-) {
-  if (!Array.isArray(seasonMatrixEntries) || seasonMatrixEntries.length === 0) return false;
-
-  const ingredientItems = getRecipeIngredients(recipe);
-  if (ingredientItems.length === 0) return false;
-
-  const minimum = Number.isFinite(Number(minimumSeasonScore)) ? Number(minimumSeasonScore) : 60;
-  const eligibleEntries = seasonMatrixEntries.filter((entry) => (
-    entry?.isActive !== false && Number(entry?.seasonScore) >= minimum
-  ));
-  if (eligibleEntries.length === 0) return false;
-
-  const nutritionIndex = nutritionReferenceIndex instanceof Map
-    ? nutritionReferenceIndex
-    : buildNutritionReferenceIndex(nutritionReferenceRows);
-
-  return ingredientItems.some((ingredientItem) =>
-    eligibleEntries.some((entry) => matchIngredientToEntryWithIndex(ingredientItem, entry, nutritionIndex))
   );
 }
 
@@ -324,31 +255,6 @@ export function hasHauptsaisonIngredient(
       getIngredientSeasonStatus(entry, currentMonth) === SAISON_STATUS.HAUPTSAISON
     )
   );
-}
-
-/**
- * Calculates the SaisonBonus for a recipe.
- *
- * Formula: SaisonBonus = SaisonStatusBonus * (SaisonScore / 100)
- *
- * Where:
- * - SaisonScore = average of entry.seasonScore across all matched ingredients
- * - SaisonStatusBonus = determined by the best (most favourable) season status
- *   among matched ingredients
- *
- * @param {Object} recipe - Recipe object with ingredients array
- * @param {Array} seasonMatrixEntries - Array of season matrix entries
- * @param {number} currentMonth - Current month (1–12)
- * @param {Array} [nutritionReferenceRows=[]] - Rows from "Nährwerte je 100 g" table
- * @returns {number} The SaisonBonus
- */
-export function calculateSaisonBonus(recipe, seasonMatrixEntries, currentMonth, nutritionReferenceRows = []) {
-  return calculateSaisonBonusDetails(
-    recipe,
-    seasonMatrixEntries,
-    currentMonth,
-    nutritionReferenceRows
-  ).saisonBonus;
 }
 
 /**

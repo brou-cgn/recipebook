@@ -84,7 +84,7 @@ function Register({ onRegister, onSwitchToLogin }) {
       } else {
         setError(ergebnisText(result, t));
       }
-    } catch (err) {
+    } catch {
       setError(t('fehlerUnerwartet'));
     } finally {
       setIsLoading(false);

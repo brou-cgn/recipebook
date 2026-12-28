@@ -162,7 +162,7 @@ export async function deleteCuisineTypeIcon(cuisineName) {
   }
 }
 
-/** Verwirft den Cache der Icons, im Speicher und im localStorage. */
+/** @internal Nur für Tests: Verwirft den Cache der Icons, im Speicher und im localStorage. */
 export function clearButtonIconsCache() {
   abgeglichen = false;
   ladevorgang = null;

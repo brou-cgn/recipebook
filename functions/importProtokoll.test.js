@@ -6,7 +6,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {FieldValue, Timestamp} = require('firebase-admin/firestore');
+const {FieldValue} = require('firebase-admin/firestore');
 const {HttpsError} = require('firebase-functions/v2/https');
 const {purgeFunctionsCache} = require('./testSupport');
 const {

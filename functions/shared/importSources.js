@@ -26,7 +26,7 @@ function assertPublicUrl(urlString) {
   let urlObj;
   try {
     urlObj = new URL(urlString);
-  } catch (_) {
+  } catch {
     throw new HttpsError('invalid-argument', 'Invalid URL format');
   }
 
@@ -866,14 +866,14 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
         }
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
-    } catch (_) {
+    } catch {
       // ignore
     }
 
     try {
       await page.waitForSelector('h1', {timeout: 3000});
       await new Promise((resolve) => setTimeout(resolve, 1000));
-    } catch (_) {
+    } catch {
       // no h1 – proceed anyway
     }
 
@@ -888,7 +888,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
       pageHeight = await page.evaluate(() =>
         Math.max(document.body.scrollHeight, document.documentElement.scrollHeight),
       );
-    } catch (_) {
+    } catch {
       // ignore – fall back to single-viewport height
     }
 
@@ -906,7 +906,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
       while (screenshots.length < MAX_TILES) {
         try {
           await page.evaluate((y) => window.scrollTo(0, y), scrollY);
-        } catch (_) {
+        } catch {
           break;
         }
         // Let lazy-loaded images/content at the new scroll position render
@@ -1008,7 +1008,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
     if (browser) {
       try {
         await browser.close();
-      } catch (_) {
+      } catch {
         // ignore close error
       }
     }
