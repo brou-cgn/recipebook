@@ -1444,7 +1444,17 @@ describe('Ablauf des Abends am Menü', () => {
 
     it('beim Öffnen liest sie die Abläufe einmal, auch wenn der Vergleich des Menüs länger braucht als das Lesen', async () => {
       const ablauf = await rechne();
+      // Der Kalender fragt gleich beim Öffnen, sobald der Vergleich beim Anzeigen des Menüs fertig ist. Darauf warten,
+      // auch auf einer langsamen Maschine
+      const vergleiche = [];
+      global.crypto = { subtle: { digest: (...teile) => {
+        const hash = webcrypto.subtle.digest(...teile);
+        vergleiche.push(hash);
+        return hash;
+      } } };
       await zeige({ ...menu, ablauf });
+      await waitFor(() => expect(vergleiche.length).toBeGreaterThan(0));
+      await act(async () => { await Promise.all(vergleiche); await new Promise((r) => { setTimeout(r, 0); }); });
       ladeGeltendeProfile.mockClear();
       let weiter;
       const gebremst = new Promise((fertig) => { weiter = fertig; });
