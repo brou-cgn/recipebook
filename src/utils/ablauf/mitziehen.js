@@ -23,8 +23,9 @@ function rueckeNaeher(eingabe, plan, aufgabe, anker, jetzt) {
     const vorrat = { knoten: KNOTEN };
     for (const von of uhrzeitenUm(aufgabe, anker, weit, RASTER)) {
       if (Math.abs(von - ziel) >= Math.abs(war - ziel) || (jetzt !== null && von < jetzt)) continue;
-      const vorschlag = { wen: { ereignis: aufgabe.id }, von };
-      const neu = gehtMitWeite(eingabe, regeln, alt, weite, { jetzt, vorrat, vorschlag }) && rechneAenderung(eingabe, regeln, alt, { jetzt, vorschlag });
+      // Vor den Kochbeginn rückt sie nur, wenn dort alles vorbereitet ist (verschieben.js)
+      const optionen = { jetzt, vorschlag: { wen: { ereignis: aufgabe.id }, von }, nachVorbereitung: aufgabe.bezug.kochbeginn === true };
+      const neu = gehtMitWeite(eingabe, regeln, alt, weite, { vorrat, ...optionen }) && rechneAenderung(eingabe, regeln, alt, optionen);
       if (neu) return neu;
     }
   }
@@ -47,7 +48,7 @@ export function zieheNach(eingabe, vorher, plan, { jetzt = null } = {}) {
     if (!zeile || (jetzt !== null && zeile.von < jetzt)) continue;
     const anker = ankerVon({ ...eingabe, zeilen: stand.zeilen }, bezug);
     const war = vorher && zeileVonEreignis(vorher, id);
-    const ankerWar = war && ankerVon({ ...vorher, regeln: eingabe.regeln }, bezug);
+    const ankerWar = war && ankerVon({ ...eingabe, ...vorher }, bezug);
     if (ankerWar && abstandZu(bezug, ankerWar, war) === abstandZu(bezug, anker, zeile)) continue;
     stand = rueckeNaeher(eingabe, stand, aufgabe, anker, jetzt) ?? stand;
   }

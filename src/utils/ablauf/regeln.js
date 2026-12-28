@@ -13,8 +13,9 @@ import { STUFEN } from '../ablaufprofil/schema';
  *   1 ohne die Wünsche aus entspannen.js, an diesen Plänen fehlt das Feld
  *   2 mit ihnen
  *   3 dazu die Mise en Place vor dem Kochen (mise.js)
+ *   4 sie liegt nach allen Vorbereitungen, vor den letzten Schritten (bezug.js)
  */
-export const REGEL_STAND = 3;
+export const REGEL_STAND = 4;
 
 export const STANDARD_REGELN = {
   personen: 1,
@@ -87,11 +88,9 @@ export const STANDARD_REGELN = {
   // Ein Gerät einrichten (`nurGeraet`, bereinigen.js) gehört ans Ende der Vorarbeit und beginnt höchstens so lange, bevor sie
   // fertig sein soll. Es darf so lange warten, dass es sonst als Erstes am Tag dran wäre.
   geraetVorherMinuten: 180,
-  // Wo beginnt das Kochen (`kochbeginn` in bezug.js)? Nach so vielen Minuten ohne Handarbeit beginnt ein neuer Teil, und es zählt der
-  // mit der meisten: Die Mise en Place gehört vor den Abend, nicht vor die Creme am Mittag. Der Vortag kommt nur infrage, wenn am Tag
-  // des Essens kein Teil so viele Minuten hat: Nur noch zu garnieren braucht keine.
+  // Wo beginnt der Abend (`kochbeginn` in bezug.js)? Nach so vielen Minuten, in denen niemand etwas zu tun hat, zählt nur, was danach kommt:
+  // Die Mise en Place gehört vor die letzten Schritte, nicht vor den Braten, der am Nachmittag in den Ofen kommt.
   kochpauseMinuten: 120,
-  kochtagAbMinuten: 15,
   // Weiter schiebt der Ausweg „Gang später“ nicht.
   spaeterHoechstensMinuten: 60,
   // Nach jeder Handarbeit bleibt so viel Luft, als Anteil ihrer Dauer. Passt das nicht überall, bleibt der Puffer

@@ -81,9 +81,48 @@ const GERICHTE = [
   ]) },
 ];
 
-const rezeptVon = ({ id, hue, title, speisekategorie, profil: abschnitte }) => ({
+/** Zutaten und Rezepttexte, je Abschnitt des Profils ein Schritt: Daraus liest die Mise en Place, was bereitstehen muss (src/utils/ablauf/miseListe.js) */
+const TEXTE = {
+  'wild-suppe': [
+    ['3 Schalotten', '1 Knoblauchzehe', '2 EL Butter', '400 g gegarte Maronen', '100 ml Weißwein', '800 ml Geflügelbrühe', '200 ml Sahne', '20 g Trüffelbutter', 'Salz und Pfeffer', '1 Kästchen Kresse'],
+    ['Die Schalotten und den Knoblauch schälen und fein hacken.', 'Beides in der Butter andünsten, die Maronen zugeben und mit dem Weißwein ablöschen.', 'Die Brühe angießen und alles zehn Minuten kochen.',
+      'Die Suppe pürieren, Sahne und Trüffelbutter unterrühren, mit Salz und Pfeffer abschmecken.', 'Vorsichtig erwärmen und mit der Kresse anrichten.'],
+  ],
+  'wild-reh': [
+    ['1,2 kg Rehrücken', '500 ml Buttermilch', '6 Wacholderbeeren', '150 g Speck', '200 ml Rotwein', '400 ml Wildfond', '100 g Crème fraîche', '1 EL Preiselbeeren', 'Salz und Pfeffer'],
+    ['Den Rehrücken enthäuten und mit den zerdrückten Wacholderbeeren in die Buttermilch legen.', 'Über Nacht im Kühlschrank marinieren.', 'Den Speck ausbraten. Das Reh trocken tupfen, salzen und pfeffern.',
+      'Den Rehrücken im Ofen braten und ab und zu mit dem Speckfett begießen.', 'Im ausgeschalteten Ofen ruhen lassen.', 'Den Bratensatz mit Rotwein und Wildfond einkochen, Crème fraîche und Preiselbeeren unterrühren.'],
+  ],
+  'wild-kartoffeln': [
+    ['1 kg festkochende Kartoffeln', '80 g Butter', '4 Zweige Thymian', '2 Knoblauchzehen', '1 TL grobes Meersalz', '1 Bund Schnittlauch', '1 Zitrone'],
+    ['Die Kartoffeln schälen und fächerförmig einschneiden.', 'Die Butter mit Thymian und Knoblauch schmelzen.', 'Die Kartoffeln mit der Hälfte der Würzbutter bestreichen, salzen und backen.', 'Mit der restlichen Butter bestreichen.',
+      'Goldbraun fertig backen.', 'Den Schnittlauch in Röllchen schneiden, die Schale der Zitrone abreiben.', 'Mit Schnittlauch und Zitrone bestreut anrichten.'],
+  ],
+  'wild-rotkohl': [
+    ['1 kleiner Rotkohl', '2 Zwiebeln', '2 EL Zucker', '2 EL Butterschmalz', '350 g Sauerkirschen', '1 Vanilleschote', '100 ml Rotweinessig', 'Salz und Pfeffer'],
+    ['Den Rotkohl fein hobeln, die Zwiebeln würfeln.', 'Den Zucker im Butterschmalz karamellisieren, Zwiebeln, Rotkohl, Kirschen und Vanille zugeben, mit dem Essig ablöschen.', 'Zugedeckt eine Stunde köcheln lassen.', 'Erhitzen und mit Salz und Pfeffer abschmecken.'],
+  ],
+  'wild-creme': [
+    ['500 ml Sahne', '1 Vanilleschote', '6 Eigelb', '80 g Zucker', '4 EL brauner Zucker'],
+    ['Die Sahne mit der Vanille und dem Zucker aufkochen und unter das Eigelb rühren.', 'In Förmchen füllen und ins Wasserbad stellen.', 'Im Ofen stocken lassen.', 'Mindestens vier Stunden kalt stellen.', 'Mit dem braunen Zucker bestreuen und abflämmen.'],
+  ],
+  'wild-salat': [
+    ['200 g Feldsalat', '2 Orangen', '3 EL Walnussöl', '2 EL Sherryessig', '1 TL Honig', '50 g Walnüsse', 'Salz und Pfeffer'],
+    ['Den Feldsalat putzen, die Orangen filetieren.', 'Aus Walnussöl, Essig, Honig, Salz und Pfeffer ein Dressing rühren.', 'Salat und Orangen auf Tellern anrichten und mit den Walnüssen bestreuen.', 'Das Dressing darübergeben.'],
+  ],
+  'wild-medaillons': [
+    ['800 g ausgelöster Rehrücken', '60 g Butter', '8 Wacholderbeeren', 'Salz und Pfeffer'],
+    ['Den Rehrücken in Medaillons schneiden.', 'Die Medaillons salzen, pfeffern und in der Butter mit den Wacholderbeeren braten.'],
+  ],
+  'wild-mandeln': [
+    ['200 g Mandeln', '150 g Zucker', '1 TL Zimt'],
+    ['Die Mandeln mit Zucker und Zimt karamellisieren.', 'Auf dem Blech auskühlen lassen.'],
+  ],
+};
+
+const rezeptVon = ({ id, hue, title, speisekategorie }) => ({
   id, hue, title, speisekategorie, kulinarik: ['Deutsch'], portionen: 4, kochdauer: 60, schwierigkeit: 3,
-  ingredients: ['Zutaten nach Rezept'], steps: abschnitte.map((abschnitt) => abschnitt.kurz.de),
+  ingredients: TEXTE[id][0], steps: TEXTE[id][1],
 });
 
 /** Dokumente der Rezepte (ohne Bild und Autor) und ihrer Profile, das Reh vom Autor bestätigt. */

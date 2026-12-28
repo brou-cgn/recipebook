@@ -5,49 +5,55 @@
  *   gang                       ein Gang; davor heißt fertig bis zum Servieren, danach erst nach der Zeit am Tisch
  *   gang, gericht, abschnitt   ein Schritt, bei einem verlinkten Rezept ist `gang` null
  *   ereignis                   eine andere Aufgabe
- *   kochbeginn                 true, nur mit „vor“: dort, wo das Kochen losgeht (Mise en Place, mise.js)
+ *   kochbeginn                 true, nur mit „vor“: dort, wo nach allen Vorbereitungen der Abend beginnt (Mise en Place, mise.js)
  *   minute                     nur beim Rechnen: eine Uhrzeit statt einer Aufgabe, die schon begonnen hat (planeAbend.js)
  *
  * Fest ist nur die Reihenfolge. `abstand` ist ein Wunsch: So viele Minuten liegen dazwischen, wenn dort Platz ist. Beim Kochbeginn ist
  * auch die Reihenfolge nur ein Wunsch, denn wo er liegt, zeigt erst der fertige Plan: Fest ist dort allein, dass die Aufgabe vor dem
  * ersten Gang fertig ist.
  */
-import { regelnMit, tagVon } from './regeln';
+import { regelnMit } from './regeln';
 import { schluessel, schluesselVon } from './schluessel';
+import { schrittImRezept, vorbereitungIm } from './vorbereitung';
 
 const zeileVon = (zeilen, id) => zeilen.find((zeile) => zeile.art === 'ereignis' && zeile.ereignis === id);
 
 /**
- * Wann geht das Kochen los? Eine lange Pause teilt den Plan (`kochpauseMinuten`), und es zählt der Teil mit der meisten Handarbeit, der
- * Vortag nur, wenn am Tag des Essens kaum etwas zu tun ist (`kochtagAbMinuten`). Was allein läuft, zählt nur mit seinem Beginn, was
- * jemand in die Nacht gelegt hat, gar nicht: Davor ist kein Platz. Steht noch nichts im Plan, ist es der erste Gang.
+ * Wann ist alles vorbereitet und der Abend geht los? Zuerst zählt, wann die letzte Vorbereitung vor dem ersten Gang getan ist
+ * (vorbereitung.js); was allein läuft, hat dann begonnen. Danach beginnt der Abend mit dem ersten Schritt, auf den keine lange Pause mehr
+ * folgt (`kochpauseMinuten`): Kommt der Braten schon am Nachmittag in den Ofen, ist das noch nicht der Abend. Bleibt danach nichts zu
+ * tun, ist es der erste Gang.
  */
-function kochbeginn(gaenge, { nachtBis, kochpauseMinuten, kochtagAbMinuten }, zeilen) {
-  const ersterGang = Math.min(...gaenge.map(({ beginn }) => beginn));
-  const amTage = ({ von }) => von - tagVon(von) * 1440 >= nachtBis;
-  const teile = [];
-  for (const { von, bis, puffer } of zeilen.filter((x) => x.art === 'abschnitt' && x.von < ersterGang && amTage(x)).sort((a, b) => a.von - b.von)) {
-    const haende = puffer !== undefined; // nur Handarbeit hat einen, auch wenn er 0 ist (planer.js)
-    const teil = teile[teile.length - 1];
-    const neu = { von, frei: haende ? bis + puffer : von, arbeit: haende ? bis - von : 0 };
-    if (!teil || von - teil.frei >= kochpauseMinuten) teile.push(neu);
-    else Object.assign(teil, { frei: Math.max(teil.frei, neu.frei), arbeit: teil.arbeit + neu.arbeit });
+function kochbeginn({ zeilen, ...plan }, { nachtBis, kochpauseMinuten, griffMinuten }) {
+  const ersterGang = Math.min(...plan.gaenge.map(({ beginn }) => beginn));
+  const vorbereitung = vorbereitungIm(plan);
+  const vorDemEssen = zeilen.filter(({ art, von }) => ['abschnitt', 'aufwaermen'].includes(art) && von < ersterGang);
+  /** Bis wann jemand damit zu tun hat; nur Handarbeit hat einen Puffer, auch wenn er 0 ist (planer.js) */
+  const frei = ({ von, bis, puffer }) => (puffer === undefined ? von + griffMinuten : bis + puffer);
+  const gehoertDazu = (zeile) => zeile.art === 'abschnitt' && vorbereitung.has(schrittImRezept(zeile));
+  const vorbereitet = Math.max(nachtBis, ...vorDemEssen.filter(gehoertDazu).map(frei));
+  const amAbend = vorDemEssen.filter((zeile) => !gehoertDazu(zeile) && zeile.von >= vorbereitet).sort((a, b) => a.von - b.von);
+  let beginn = null;
+  let zuletzt = -Infinity;
+  for (const zeile of amAbend) {
+    if (zeile.von - zuletzt >= kochpauseMinuten) beginn = zeile.von;
+    zuletzt = Math.max(zuletzt, frei(zeile));
   }
-  const amTag = teile.filter(({ von, arbeit }) => von >= 0 && arbeit >= kochtagAbMinuten);
-  const zurWahl = amTag.length > 0 ? amTag : teile;
-  return zurWahl.reduce((bester, teil) => (teil.arbeit > bester.arbeit ? teil : bester), zurWahl[0] ?? { von: ersterGang }).von;
+  return beginn ?? ersterGang;
 }
 
 /**
  * Von wann bis wann geht, woran die Aufgabe hängt?
- * @param {{gaenge: Array<object>, regeln?: object, zeilen: Array<object>}} plan - `gaenge` und `regeln` wie bei planeAblauf
+ * @param {{gaenge: Array<object>, verlinkt?: Array<object>, regeln?: object, zeilen: Array<object>}} plan - wie bei planeAblauf, oder der am
+ *   Menü gespeicherte
  * @param {object} bezug
  * @returns {?{von: number, bis: number}} null, wenn es im Plan nicht steht
  */
-export function ankerVon({ gaenge, regeln, zeilen }, bezug) {
+export function ankerVon(plan, bezug) {
+  const { gaenge, regeln, zeilen } = plan;
   if (bezug.minute !== undefined) return { von: bezug.minute, bis: bezug.minute };
   if (bezug.kochbeginn) {
-    const von = kochbeginn(gaenge, regelnMit(regeln), zeilen);
+    const von = kochbeginn(plan, regelnMit(regeln));
     return { von, bis: von };
   }
   if (bezug.ereignis) {
@@ -130,17 +136,17 @@ export function wartetWegenBezug(spaeter, frueher) {
 /**
  * Am Abend zählt ein Bezug nur, solange der Spätere von beiden noch nicht begonnen hat. Danach steht die Aufgabe, wo sie ist, auch wenn
  * das, worauf sie warten sollte, doch länger dauert. Ebenso, wenn im Plan fehlt, woran sie hängt.
- * @param {{gaenge: Array<object>, regeln?: object, ereignisse: Array<object>}} eingabe - wie bei planeAblauf
+ * @param {object} eingabe - wie bei planeAblauf, mit `ereignisse`
  * @param {{zeilen: Array<object>}} bisher
  * @param {?number} jetzt
  * @param {string[]} [wartetNoch] - siehe aendereAblauf
  * @returns {Array<object>} `ereignisse` für diese Rechnung
  */
-export function geltendeBezuege({ gaenge, regeln, ereignisse }, { zeilen }, jetzt, wartetNoch = []) {
-  return ereignisse.map((aufgabe) => {
+export function geltendeBezuege(eingabe, { zeilen }, jetzt, wartetNoch = []) {
+  return eingabe.ereignisse.map((aufgabe) => {
     const zeile = aufgabe.bezug && zeileVon(zeilen, aufgabe.id);
     if (!zeile) return aufgabe;
-    const anker = ankerVon({ gaenge, regeln, zeilen }, aufgabe.bezug);
+    const anker = ankerVon({ ...eingabe, zeilen }, aufgabe.bezug);
     const eigene = schluesselVon({ ereignis: aufgabe.id });
     const [spaeter, wer] = aufgabe.bezug.lage === 'nach' ? [zeile, eigene] : [anker, kennungVon(aufgabe.bezug)];
     if (anker && (jetzt === null || spaeter.von >= jetzt || wartetNoch.includes(wer))) return aufgabe;
