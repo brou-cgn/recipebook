@@ -2,7 +2,7 @@
 
 .import-progress-dialog {
   background: white;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   width: 100%;
   max-width: 380px;
   max-height: 80vh;
@@ -65,7 +65,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
 }
 
 .import-progress-item.status-error {

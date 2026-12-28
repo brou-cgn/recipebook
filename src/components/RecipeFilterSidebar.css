@@ -10,7 +10,7 @@
   box-sizing: border-box;
   background: var(--color-surface-card);
   border: 1px solid #E6E2DD;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   align-self: flex-start;
   position: sticky;
   top: 1rem;
@@ -76,7 +76,7 @@
   padding: 0.7rem 1rem;
   background: #FAF9F8;
   border: 1px solid #E0DCD6;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .recipe-filter-sidebar-search-icon {
@@ -107,7 +107,7 @@
 
 .recipe-filter-sidebar-heading {
   margin: 0 0 0.1rem;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -152,7 +152,7 @@
   align-items: center;
   gap: 5px;
   padding: 9px 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid #E6E2DD;
   background: #F4F2F0;
   color: #2C2925;
@@ -201,7 +201,7 @@
   background: none;
   border: none;
   color: var(--color-accent-text);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   cursor: pointer;
   padding: 0;

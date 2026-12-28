@@ -9,7 +9,7 @@
   height: 200px;
   padding: 0;
   border: none;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   overflow: hidden;
   background: #e8e8e8;
   font: inherit;
@@ -98,7 +98,7 @@
 
 .fuer-dich-entdeckt-eyebrow {
   color: #f0b865;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -113,7 +113,7 @@
 
 .fuer-dich-entdeckt-meta {
   color: #efe6dc;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-s);
 }
 
 [data-theme="dark"] .fuer-dich-entdeckt-card--empty {

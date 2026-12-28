@@ -9,7 +9,7 @@
   min-width: 0;
   padding: 8px 12px 8px 8px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   background: var(--color-surface-subtle);
   color: var(--color-text);
   text-decoration: none;
@@ -34,7 +34,7 @@
   width: 80px;
   height: 80px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface-card);
   color: var(--color-text-soft);
 }
@@ -68,7 +68,7 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -80,7 +80,7 @@
   gap: 4px;
   min-width: 0;
   color: var(--color-text-soft);
-  font-size: 13px;
+  font-size: var(--font-size-s);
 }
 
 .wichtel-linkkarte .wichtel-linkkarte-host {

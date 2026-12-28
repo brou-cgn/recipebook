@@ -8,7 +8,7 @@
   position: fixed;
   bottom: 20px;
   left: 20px !important;
-  z-index: 1101;
+  z-index: var(--z-fab);
   width: 44px;
   height: 44px;
   min-width: 44px;
@@ -20,7 +20,7 @@
   border: 1px solid var(--color-border);
   font-size: 1.1rem;
   cursor: pointer;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -47,7 +47,7 @@
 
 .delete-fab-button.pressed {
   transform: scale(1.15);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab-active);
 }
 
 @media (max-width: 768px) {

@@ -98,7 +98,7 @@
 .personal-data-foto-datei:focus-visible ~ .personal-data-foto-zeile .personal-data-foto-text {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: -4px;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
 }
 
 .personal-data-foto .personal-data-foto-hinweis {
@@ -109,7 +109,7 @@
 
 .personal-data-page .personal-data-kopf h2 {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -118,7 +118,7 @@
 
 .personal-data-kopf .personal-data-kopf-name {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   font-weight: 700;
   color: var(--color-text-strong);
   overflow-wrap: anywhere;
@@ -152,7 +152,7 @@
 .personal-data-gruppe {
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   overflow: hidden;
   background: var(--color-surface-card);
 }
@@ -176,7 +176,7 @@
   flex-direction: column;
   gap: 0.9rem;
   padding: 1rem;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--color-surface-card);
 }
 
@@ -203,11 +203,11 @@
   width: 100%;
   min-width: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface-input);
   color: var(--color-text-strong);
   font-family: inherit;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   box-sizing: border-box;
 }
 
@@ -229,7 +229,7 @@
 
 .personal-data-message {
   padding: 0.75rem 1rem;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   font-size: 0.9rem;
 }
 
@@ -268,7 +268,7 @@
   min-width: 0;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface-subtle);
   color: var(--color-text-strong);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -291,7 +291,7 @@
   background: transparent;
   color: var(--color-text-strong);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   text-align: left;
   cursor: pointer;
 }
@@ -316,7 +316,7 @@
 }
 
 .personal-data-page .settings-row-label {
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   color: var(--color-text-strong);
 }
 
@@ -357,7 +357,7 @@
   width: 51px;
   height: 31px;
   flex-shrink: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-switch-off);
   transition: background 0.2s ease;
 }
@@ -399,7 +399,7 @@
 .pwa-notification-hint {
   margin: 0;
   padding: 0.55rem 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   font-size: 0.82rem;
   line-height: 1.45;
 }

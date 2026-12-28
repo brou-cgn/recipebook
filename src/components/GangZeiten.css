@@ -53,7 +53,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--color-text);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 600;
 }
 
@@ -76,11 +76,11 @@
   min-height: 44px;
   padding: 0 0.6rem;
   border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-variant-numeric: tabular-nums;
 }
 

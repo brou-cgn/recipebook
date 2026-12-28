@@ -59,7 +59,7 @@
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: rgba(74, 52, 34, 0.38);
   cursor: pointer;

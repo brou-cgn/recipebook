@@ -13,7 +13,7 @@
   box-sizing: border-box;
   background: var(--color-surface-card);
   border: 1px solid #E6E2DD;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   align-self: flex-start;
   position: sticky;
   top: 1rem;
@@ -86,7 +86,7 @@
   align-items: center;
   gap: 5px;
   padding: 9px 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid #E6E2DD;
   background: #F4F2F0;
   color: #2C2925;

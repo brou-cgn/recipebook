@@ -3,7 +3,7 @@
   right: 0;
   bottom: 0;
   left: 0;
-  z-index: 1200;
+  z-index: var(--z-bar);
   display: none;
   align-items: flex-start;
   justify-content: space-around;
@@ -97,7 +97,7 @@
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #C0392B;
   color: #ffffff;
   font-size: 10px;
@@ -162,13 +162,13 @@
   left: 81px;
   right: 81px;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  z-index: 1200;
+  z-index: var(--z-bar);
   display: none;
   height: 64px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.85);
   border: 1px solid var(--color-border);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
   overflow: hidden;
   opacity: 1;
   transform: translateY(0);
@@ -317,7 +317,7 @@
 .bottom-navigation-morph {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: var(--z-bar);
   display: none;
   visibility: hidden;
   pointer-events: none;

@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 // Der Hinweis „… entfernt · Rückgängig“ schwebt unten in der Mitte. Am Handy liegt dort die untere
-// Navigation auf derselben Ebene (z-index 1200) und wird später gezeichnet: Ohne ihren Versatz
+// Navigation auf derselben Ebene (--z-bar) und wird später gezeichnet: Ohne ihren Versatz
 // verschwand der Hinweis dahinter, „Rückgängig“ ließ sich weder lesen noch antippen (aufgefallen am
 // 25.11.2026 beim Entfernen eines Druckformats, betraf alle Bereiche mit unterer Navigation).
 describe('UndoSnackbar CSS', () => {
@@ -10,6 +10,12 @@ describe('UndoSnackbar CSS', () => {
   const css = read('UndoSnackbar.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const rule = css.match(/\.undo-snackbar\s*\{([\s\S]*?)\}/)[1];
   const bottom = rule.match(/bottom:\s*([^;]+);/)[1];
+  // Ebene einer Regel als Zahl, die Tokens aus tokens.css aufgelöst
+  const ebene = (text, klasse) => {
+    const wert = text.match(new RegExp(`\\.${klasse}\\s*\\{[^}]*?z-index:\\s*([^;]+);`))[1];
+    const [, token, mehr = 0] = wert.match(/var\((--z-[\w-]+)\)(?: \+ (\d+))?/);
+    return Number(read('..', 'tokens.css').match(new RegExp(`${token}:\\s*(\\d+);`))[1]) + Number(mehr);
+  };
 
   test('steht über der unteren Navigation und über der Rezeptleiste des Kochmodus', () => {
     expect(bottom).toContain('var(--bottom-nav-offset, 0px)');
@@ -17,7 +23,6 @@ describe('UndoSnackbar CSS', () => {
   });
 
   test('„… läuft im Hintergrund“ steht über dem Ablauf eines Menüs, aus dem jemand gekocht hat, und unter dessen Fenstern', () => {
-    const ebene = (text, klasse) => Number(text.match(new RegExp(`\\.${klasse}\\s*\\{[^}]*?z-index:\\s*(\\d+)`))[1]);
     const hinweis = ebene(css, 'undo-snackbar--ueber-ablauf');
     expect(hinweis).toBeGreaterThan(ebene(read('MenueAblauf.css'), 'menue-ablauf'));
     expect(hinweis).toBeLessThan(ebene(read('UntenSheet.css'), 'unten-sheet-root'));
@@ -25,7 +30,6 @@ describe('UndoSnackbar CSS', () => {
   });
 
   test('der Hinweis der App (HinweisAnzeige) liegt über den Dialogen, aber unter dem Wecker des Kochmodus', () => {
-    const ebene = (text, klasse) => Number(text.match(new RegExp(`\\.${klasse}\\s*\\{[^}]*?z-index:\\s*(\\d+)`))[1]);
     const hinweis = ebene(css, 'undo-snackbar--ueber-allem');
     expect(hinweis).toBeGreaterThan(ebene(read('ConfirmDialog.css'), 'confirm-dialog-overlay'));
     expect(hinweis).toBeLessThan(ebene(read('CookingAlarmModal.css'), 'alarm-modal-overlay'));

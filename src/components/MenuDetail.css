@@ -39,7 +39,7 @@
 
   background: var(--color-surface);
   border: 1px solid #f0f0f0 !important;
-  border-radius: 12px !important;
+  border-radius: var(--radius-l) !important;
 
   cursor: pointer;
   line-height: 1;
@@ -55,7 +55,7 @@
 
 .favorite-button:active {
   transform: scale(1.1);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-button-active);
   opacity: 0.2;
 }
 
@@ -70,7 +70,7 @@
   background: transparent;
   border: none;
   color: #555;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   cursor: pointer;
   transition: all 0.3s ease;
   width: 1.5rem;
@@ -104,7 +104,7 @@
   background: transparent;
   border: none;
   color: #555;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   cursor: pointer;
   transition: all 0.3s ease;
   width: 48px;
@@ -142,14 +142,14 @@
 
 .favorite-button.favorie-active:active {
   transform: scale(1.1);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-button-active);
   opacity: 0.2;
 }
 
 .menu-detail-content {
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -232,7 +232,7 @@
   margin-bottom: 2rem;
   padding: 1rem;
   background: var(--color-surface-input);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
 }
 
 .stat-item {
@@ -242,13 +242,13 @@
 }
 
 .stat-icon {
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
 }
 
 .stat-value {
   font-weight: 600;
   color: var(--color-text);
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
 }
 
 .menu-detail-container .menu-section {
@@ -274,7 +274,7 @@
 .section-title {
   margin: 0;
   color: #402C1C;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   font-weight: 700;
 }
 
@@ -290,7 +290,7 @@
 .menu-recipes-section h2 {
   margin: 0 0 1.5rem 0;
   color: #1a1a1a;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   font-weight: 700;
 }
 
@@ -338,7 +338,7 @@
   }
 
   .menu-title {
-    font-size: 1.5rem;
+    font-size: var(--font-size-4xl);
   }
 }
 
@@ -412,7 +412,7 @@
   position: fixed;
   bottom: 20px;
   right: 20px;
-  z-index: 1101;
+  z-index: var(--z-fab);
   width: 44px;
   height: 44px;
   min-width: 44px;
@@ -424,7 +424,7 @@
   border: 1px solid var(--color-border);
   font-size: 1.1rem;
   cursor: pointer;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -451,7 +451,7 @@
 
 .edit-fab-button.pressed {
   transform: scale(1.15);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-fab-active);
 }
 
 @media (max-width: 768px) {

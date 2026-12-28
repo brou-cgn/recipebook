@@ -1,7 +1,7 @@
 .atelier-onboarding-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1400;
+  z-index: var(--z-fullscreen);
   pointer-events: all;
 }
 
@@ -31,7 +31,7 @@
   left: 16px;
   right: 16px;
   background: #fff;
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   padding: 18px 18px 18px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
   animation: atelier-onboarding-pop-in 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
@@ -77,7 +77,7 @@
 }
 
 .atelier-onboarding-bubble__body {
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 300;
   color: #6B6B65;
   line-height: 1.6;

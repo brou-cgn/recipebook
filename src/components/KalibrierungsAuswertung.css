@@ -12,7 +12,7 @@
 .kalibrierung-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: var(--font-size-l);
 }
 
 .kalibrierung-table th,
@@ -26,7 +26,7 @@
   background: transparent;
   color: #8a8a8a;
   font-weight: 500;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
@@ -41,7 +41,7 @@
 
 @media (max-width: 768px) {
   .kalibrierung-table {
-    font-size: 16px;
+    font-size: var(--font-size-xl);
   }
 }
 

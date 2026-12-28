@@ -7,7 +7,7 @@ span.profilfoto {
   height: 40px;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-size: 0.9rem;

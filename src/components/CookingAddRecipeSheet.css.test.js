@@ -15,7 +15,7 @@ describe('CookingAddRecipeSheet CSS', () => {
 
   test('auf dem Handy ein Bottom-Sheet über die ganze Breite', () => {
     expect(getRuleBody(css, '.add-recipe-sheet-root')).toContain('justify-content: flex-end;');
-    expect(getRuleBody(css, '.add-recipe-sheet')).toContain('border-radius: 24px 24px 0 0;');
+    expect(getRuleBody(css, '.add-recipe-sheet')).toContain('border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;');
   });
 
   test('auf dem Tablet zentriert, oben verankert und höchstens 560 px breit (Feinschliff Tablet, Punkt 8)', () => {
@@ -26,7 +26,7 @@ describe('CookingAddRecipeSheet CSS', () => {
     expect(root).toContain('padding: 96px 24px 24px;');
     const sheet = getRuleBody(tablet, '.add-recipe-sheet');
     expect(sheet).toContain('max-width: 560px;');
-    expect(sheet).toContain('border-radius: 24px;');
+    expect(sheet).toContain('border-radius: var(--radius-3xl);');
     expect(getRuleBody(tablet, '.add-recipe-sheet-grabber')).toContain('display: none;');
   });
 

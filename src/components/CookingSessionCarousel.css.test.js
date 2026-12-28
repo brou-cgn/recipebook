@@ -50,7 +50,7 @@ describe('CookingSessionCarousel CSS', () => {
     });
 
     test('mit Stunden kleiner, sonst wird sie für die schmale Spalte zu breit', () => {
-      expect(getRuleBody(carouselCss, '.cooking-carousel-status--hours')).toContain('font-size: 20px;');
+      expect(getRuleBody(carouselCss, '.cooking-carousel-status--hours')).toContain('font-size: var(--font-size-3xl);');
     });
 
     test('quer ab vier Karten ohne Fortschrittsbalken, sonst bliebe auf dem iPad mini keine Zeile für den Schritt', () => {

@@ -18,7 +18,7 @@
   top: 0;
   right: calc(3px + env(safe-area-inset-right, 0px));
   bottom: 0;
-  z-index: 1150;
+  z-index: var(--z-scrollbar);
   width: 3px;
   padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
   pointer-events: none;
@@ -37,7 +37,7 @@
   top: 0;
   right: 0;
   width: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-scrollbalken);
   pointer-events: none;
   will-change: transform;

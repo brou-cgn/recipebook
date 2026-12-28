@@ -106,7 +106,7 @@
   justify-content: center;
   flex-shrink: 0;
   margin-left: auto;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
   color: var(--color-text);
   transition: opacity 0.2s ease;
   -webkit-tap-highlight-color: transparent;
@@ -120,7 +120,7 @@
 .app-close-button:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 
 .app-close-button-icon-img {
@@ -151,7 +151,7 @@
 
   background: var(--color-surface) !important;
   border: 1px solid #f0f0f0 !important;
-  border-radius: 12px;
+  border-radius: var(--radius-l);
 
   cursor: pointer;
   line-height: 1;
@@ -167,7 +167,7 @@
 
 .shopping-list-trigger-button:active {
   transform: scale(1.1);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-button-active);
   opacity: 0.2;
 }
 
@@ -197,7 +197,7 @@
   color: var(--color-text-muted);
 
   line-height: 1;
-  font-size: 1.5rem;
+  font-size: var(--font-size-4xl);
 }
 
 button.private-badge-button {

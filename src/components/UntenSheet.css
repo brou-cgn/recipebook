@@ -5,7 +5,7 @@
 .unten-sheet-root {
   position: fixed;
   inset: 0;
-  z-index: 1300;
+  z-index: var(--z-sheet);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -33,7 +33,7 @@
   max-width: 560px;
   max-height: min(85dvh, 720px);
   padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
-  border-radius: 24px 24px 0 0;
+  border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
   background: var(--color-surface-card);
   color: var(--color-text);
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
@@ -126,7 +126,7 @@
   margin: -0.25rem auto 0.25rem;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   cursor: grab;
 }
@@ -184,7 +184,7 @@
   }
 
   .unten-sheet {
-    border-radius: 20px;
+    border-radius: var(--radius-2xl);
     padding-bottom: 1.25rem;
     animation-name: unten-sheet-fenster-ein;
   }

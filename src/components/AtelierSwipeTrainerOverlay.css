@@ -1,7 +1,7 @@
 .atelier-swipe-trainer-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1400;
+  z-index: var(--z-fullscreen);
   background: #EFEFED;
   display: flex;
   flex-direction: column;
@@ -26,13 +26,13 @@
   transform: translateX(-50%);
   padding: 7px 16px;
   border-radius: 100px;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   font-weight: 700;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s;
-  z-index: 100;
+  z-index: 20;
 }
 
 .atelier-swipe-trainer-label--visible {
@@ -64,7 +64,7 @@
   max-width: calc(100vw - 40px);
   height: 520px;
   background: #fff;
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   box-shadow: 0 10px 36px rgba(0, 0, 0, 0.14);
   left: 50%;
   top: 0;
@@ -121,7 +121,7 @@
 }
 
 .atelier-swipe-trainer-author {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: #6B6B65;
   margin-bottom: 10px;
 }
@@ -158,14 +158,14 @@
 }
 
 .atelier-swipe-trainer-note-title {
-  font-size: 15px;
+  font-size: var(--font-size-l);
   font-weight: 700;
   color: #1A1A18;
   margin-bottom: 8px;
 }
 
 .atelier-swipe-trainer-note-body {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 300;
   color: #6B6B65;
   line-height: 1.6;
@@ -194,7 +194,7 @@
 }
 
 .atelier-swipe-trainer-final-title {
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 700;
   color: #1A1A18;
   margin-bottom: 6px;
@@ -242,12 +242,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: var(--font-size-s);
   flex-shrink: 0;
 }
 
 .atelier-swipe-trainer-hint-title {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   color: #1A1A18;
 }

@@ -29,7 +29,7 @@ describe('Startseite container CSS', () => {
     expect(overlayRule).toContain('position: fixed;');
     expect(overlayRule).toContain('inset: 0;');
     expect(overlayRule).toContain('justify-content: center;');
-    expect(overlayRule).toContain('z-index: 2000;');
+    expect(overlayRule).toContain('z-index: var(--z-dialog);');
   });
 });
 

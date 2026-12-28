@@ -31,8 +31,8 @@
   display: flex;
   flex-direction: column;
   background: white;
-  border-radius: 12px 0 0 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-l) 0 0 var(--radius-l);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
   position: relative;
 }
@@ -109,14 +109,14 @@
 
 .settings-content {
   background: white;
-  border-radius: 0 12px 12px 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 0 var(--radius-l) var(--radius-l) 0;
+  box-shadow: var(--shadow-card);
   padding: 1.5rem;
 }
 
 /* When there is no sidebar (non-admin users), content has full border-radius */
 .settings-body:not(:has(.settings-sidebar)) .settings-content {
-  border-radius: 12px;
+  border-radius: var(--radius-l);
 }
 
 /* Full-width variant for table-heavy tabs */
@@ -157,7 +157,7 @@
 .settings-section h3 {
   margin: 0 0 1rem 0;
   color: var(--color-text-strong);
-  font-size: 1.25rem;
+  font-size: var(--font-size-3xl);
   font-weight: 700;
 }
 
@@ -172,8 +172,8 @@
   min-width: 0;
   padding: 0.75rem;
   border: 2px solid var(--color-border);
-  border-radius: 8px;
-  font-size: 1rem;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-xl);
   transition: border-color 0.3s ease;
 }
 
@@ -213,8 +213,8 @@
   min-width: 0;
   padding: 0.75rem;
   border: 2px solid var(--color-border);
-  border-radius: 8px;
-  font-size: 1rem;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-xl);
   transition: border-color 0.3s ease;
 }
 
@@ -230,7 +230,7 @@
   gap: 0.75rem;
   margin: -0.25rem 0 1rem;
   padding: 0.75rem 1rem;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--color-accent-tint);
 }
 
@@ -275,7 +275,7 @@
   font-size: 0.95rem;
   padding: 0.15rem 0.4rem;
   border: 1px solid #402C1C;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   outline: none;
   min-width: 0;
 }
@@ -293,7 +293,7 @@
   width: 1.8rem;
   height: 1.8rem;
   border: 1px dashed var(--color-border-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   color: #aaa;
   font-size: 0.9rem;
   background: transparent;
@@ -327,7 +327,7 @@
 }
 
 .loesch-zeile.dragging {
-  z-index: 1000;
+  z-index: var(--z-dropdown);
 }
 
 /* Unified "Einheiten" table (Maßeinheiten/Portionseinheiten/Gebindeeinheiten/
@@ -389,7 +389,7 @@
   border: none;
   color: #999;
   cursor: grab;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -477,13 +477,13 @@
   .settings-sidebar--open {
     width: 100%;
     min-width: 0;
-    border-radius: 12px 12px 0 0;
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
   }
 
   .settings-sidebar--collapsed {
     width: 100%;
     min-width: 0;
-    border-radius: 12px 12px 0 0;
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
     flex-direction: row;
   }
 
@@ -515,7 +515,7 @@
 
   .settings-content {
     padding: 1rem;
-    border-radius: 0 0 12px 12px;
+    border-radius: 0 0 var(--radius-l) var(--radius-l);
   }
 
   .settings-actions {
@@ -575,7 +575,7 @@
   width: 100%;
   padding: 0.4rem 0.5rem;
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   font-size: 0.9rem;
   box-sizing: border-box;
 }
@@ -591,7 +591,7 @@
   max-height: calc(100vh - 220px);
   overflow: auto;
   border: 1px solid #ddd;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
 }
 
 .nutrition-reference-section .conversion-table {
@@ -638,7 +638,7 @@
 .nutrition-confidence-info {
   margin-left: 0.25rem;
   border: 1px solid #bbb;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #fff;
   color: #333;
   cursor: help;
@@ -739,14 +739,14 @@
 .info-text {
   color: #666;
   margin-bottom: 25px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .message {
   padding: 12px 16px;
   border-radius: 5px;
   margin-bottom: 20px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   font-weight: 500;
 }
 
@@ -776,7 +776,7 @@
 .users-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .users-table th,
@@ -791,7 +791,7 @@
   color: #555;
   font-weight: 600;
   text-transform: uppercase;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   letter-spacing: 0.5px;
 }
 
@@ -812,7 +812,7 @@
   gap: 30px;
   padding-top: 20px;
   border-top: 1px solid var(--color-border-subtle);
-  font-size: 14px;
+  font-size: var(--font-size-m);
 }
 
 .stat-item {
@@ -827,7 +827,7 @@
   padding: 6px 10px;
   border: 1px solid var(--color-border);
   border-radius: 5px;
-  font-size: 14px;
+  font-size: var(--font-size-m);
   background: white;
   cursor: pointer;
   transition: border-color 0.3s ease;
@@ -871,14 +871,14 @@
   gap: 1rem;
   padding: 1rem;
   background: var(--color-surface-subtle);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   border: 2px solid var(--color-border);
   margin-top: 0.5rem;
 }
 
 .favicon-preview img {
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   background: white;
   padding: 4px;
 }
@@ -910,7 +910,7 @@
   min-height: 400px;
   padding: 1rem;
   border: 2px solid #ddd;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   font-family: 'Consolas', 'Monaco', monospace;
   font-size: 0.9rem;
   line-height: 1.5;
@@ -946,7 +946,7 @@
 }
 
 .prompt-history-title {
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   margin-bottom: 0.5rem;
 }
 
@@ -981,7 +981,7 @@
 .faq-import-section {
   background: #f0f4ff;
   border: 1px solid #c0ceff;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   padding: 1.25rem;
   margin-bottom: 1.5rem;
 }
@@ -989,13 +989,13 @@
 .faq-import-section h4 {
   margin: 0 0 0.5rem 0;
   color: #402C1C;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 700;
 }
 
 .faq-form {
   background: #f9f9f9;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   padding: 1.25rem;
   margin-bottom: 1.5rem;
   border: 1px solid #e0e0e0;
@@ -1004,7 +1004,7 @@
 .faq-form h4 {
   margin: 0 0 1rem 0;
   color: #402C1C;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   font-weight: 700;
 }
 
@@ -1012,8 +1012,8 @@
   flex: 1;
   padding: 0.75rem;
   border: 2px solid #ddd;
-  border-radius: 8px;
-  font-size: 1rem;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-xl);
   font-family: inherit;
   resize: vertical;
   transition: border-color 0.3s ease;
@@ -1071,7 +1071,7 @@
 .faq-list-item {
   background: white;
   border: 2px solid #e0e0e0;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   padding: 1rem;
 }
 
@@ -1086,7 +1086,7 @@
 
 .faq-list-item-title {
   color: #1a1a1a;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   flex: 1;
   min-width: 0;
 }
@@ -1207,11 +1207,11 @@
 }
 
 .faq-admin-badge {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: #b35900;
   background: #fff3e0;
   border: 1px solid #ffcc80;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   padding: 0.1rem 0.4rem;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1243,7 +1243,7 @@
 }
 
 .faq-list-item-level {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: #888;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1255,7 +1255,7 @@
 }
 
 .faq-list .loesch-zeile {
-  border-radius: 8px;
+  border-radius: var(--radius-m);
 }
 
 .faq-list-item--indented {
@@ -1280,7 +1280,7 @@
 
 .sort-settings-group {
   background: #f8f9fa;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   padding: 1rem 1.25rem;
   border: 1px solid #e9ecef;
 }
@@ -1304,7 +1304,7 @@
 }
 
 .sort-settings-field label {
-  font-size: 0.875rem;
+  font-size: var(--font-size-m);
   font-weight: 500;
   color: #555;
 }
@@ -1343,7 +1343,7 @@
 @media (max-width: 768px) {
   .sort-settings-field input[type="text"],
   .sort-settings-field textarea {
-    font-size: 16px;
+    font-size: var(--font-size-xl);
     min-height: 44px;
   }
 
@@ -1396,7 +1396,7 @@
   gap: 4px;
   background: #ece5de;
   border: 1px solid #c8b8a2;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   padding: 2px 6px;
   font-size: 0.85rem;
   color: #402C1C;
@@ -1411,7 +1411,7 @@
   font-size: 0.85rem;
   padding: 3px 6px;
   border: 1px dashed #c8b8a2;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   background: var(--color-surface);
   cursor: pointer;
   color: var(--color-brand);

@@ -9,7 +9,7 @@
 
 .network-page {
   background: var(--color-surface-card);
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   padding: 0.5rem 1.1rem 1rem;
 }
 
@@ -118,7 +118,7 @@
 
 .network-blocked h3 {
   margin: 0 0 0.25rem;
-  font-size: 1rem;
+  font-size: var(--font-size-xl);
   color: var(--color-text-muted);
 }
 

@@ -6,14 +6,14 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  z-index: 2200;
+  z-index: calc(var(--z-confirm) + 100);
 }
 
 .ingredient-search-modal {
   width: min(420px, 100%);
   max-height: min(70vh, 560px);
   background: var(--color-surface-card);
-  border-radius: 12px;
+  border-radius: var(--radius-l);
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
   display: flex;
   flex-direction: column;
@@ -33,9 +33,9 @@
   min-width: 0;
   min-height: 2.6rem;
   border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   padding: 0.4rem 0.7rem;
-  font-size: 16px;
+  font-size: var(--font-size-xl);
 }
 
 .ingredient-search-modal-list {
@@ -99,7 +99,7 @@
     width: 100%;
     max-height: 42vh;
     max-height: 42dvh;
-    border-radius: 0 0 12px 12px;
+    border-radius: 0 0 var(--radius-l) var(--radius-l);
   }
 
   .ingredient-search-modal-item {
