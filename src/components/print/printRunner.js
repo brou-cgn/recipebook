@@ -108,7 +108,7 @@ export async function printRecipe({ recipe, format, servings, authorName, portio
   try {
     if (document.fonts?.ready) await withTimeout(document.fonts.ready, FONT_TIMEOUT_MS);
     await waitForImages(container);
-  } catch (e) {
+  } catch {
     // Fonts or images failing must not block printing.
   }
 

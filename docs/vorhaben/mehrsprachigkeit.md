@@ -159,7 +159,7 @@ aktualisieren.
 - **Events:** Seit PR 6k übersetzt, die Warnungen der Getränkeberechnung seit PR 6o (`BERECHNUNG_WARNUNGEN` in
   `events.js`; Kategorie- und Getränke-ID darin bleiben, wie gespeichert). Neue Warnungen in `calculateEventDrinks`
   brauchen dort einen Eintrag mit genau demselben deutschen Text (der Test in `eventAnzeige.test.js` prüft die
-  vorhandenen). `formatDrinkSummary` in `EventsPage.js` ist ungenutzt (deutsches Zahlenformat) und kann entfallen.
+  vorhandenen).
 - **Eigene Version per Diktat:** Seit PR 6q kommt die Zusammenfassung der KI in der geltenden Sprache und geänderte
   Einträge bleiben deutsch (Regel 9). Den eigenen Mikrofon-Knopf (Spracherkennung des Browsers, seit PR 6o in der
   geltenden Sprache) gibt es seit 02.12.2026 nicht mehr, diktiert wird über das Mikrofon der System-Tastatur: iOS fragt

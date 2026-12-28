@@ -186,6 +186,9 @@ erzwungen — wo das gilt, steht die Datei dabei.
 
 ## Tests
 - Vor dem Commit `npm run lint:ci` (ESLint für `src/`, bricht nur bei Fehlern ab; `npm run lint` zeigt zusätzlich die Warnungen des Altbestands).
+- `npm run knip` (läuft auch in der CI) meldet Dateien, Exporte und Pakete, die niemand benutzt, auch wenn nur noch
+  ihr eigener Test sie benutzt: löschen, samt Test. Liest einen Export bewusst nur ein Test, trägt er im Kommentar die
+  Marke `@internal`; andere Ausnahmen stehen mit Grund in `knip.config.js`.
 - Vor dem Commit `npm run test:ci` ausführen. Das ist der Lauf der CI
   (`.github/workflows/ci.yml`, jeder PR gegen `main`). `npm test` läuft zusätzlich über die
   Quarantäne.

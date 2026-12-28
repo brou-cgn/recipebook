@@ -86,7 +86,7 @@ test('menus (S38): keine Freigabe über die shareId mehr, auch nicht per Bereich
   await assertFails(as.user(env, 'reader').collection('menus').where('shareId', '==', 'teilen-1').get());
 });
 
-test('menus (S38): Altbestand ohne Feld privat lesen nur Autor und Admins, bis scripts/migrateMenuPrivat.js privat: false nachträgt', async () => {
+test('menus (S38): Ein Menü ohne Feld privat lesen nur Autor und Admins, mit privat: false auch andere', async () => {
   await assertFails(as.user(env, 'reader').doc('menus/alt').get());
   await assertSucceeds(as.user(env, 'other').doc('menus/alt').get());
   await assertSucceeds(as.user(env, 'admin').doc('menus/alt').get());

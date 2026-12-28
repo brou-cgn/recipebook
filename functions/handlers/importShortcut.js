@@ -85,7 +85,7 @@ exports.importRecipeShortcut = onRequest(
         try {
           const raw = req.rawBody;
           if (raw) body = JSON.parse(raw.toString('utf8'));
-        } catch (_) {
+        } catch {
           res.status(400).json({success: false, error: 'Invalid JSON body'});
           return;
         }
@@ -290,7 +290,7 @@ exports.scanRecipePhotoShortcut = onRequest(
         try {
           const raw = req.rawBody;
           if (raw) body = JSON.parse(raw.toString('utf8'));
-        } catch (_) {
+        } catch {
           res.status(400).json({success: false, error: 'Invalid JSON body'});
           return;
         }
@@ -510,7 +510,7 @@ exports.scrapeInstagramReelShortcut = onRequest(
         try {
           const raw = req.rawBody;
           if (raw) body = JSON.parse(raw.toString('utf8'));
-        } catch (_) {
+        } catch {
           res.status(400).json({success: false, error: 'Invalid JSON body'});
           return;
         }
@@ -790,7 +790,7 @@ exports.addRecipeViaAPI = onRequest(
         try {
           const raw = req.rawBody;
           if (raw) body = JSON.parse(raw.toString('utf8'));
-        } catch (e) {
+        } catch {
           res.status(400).json({success: false, error: 'Ungültiges JSON im Request-Body'});
           return;
         }
@@ -1014,7 +1014,7 @@ exports.createRecipeImportFromText = onRequest(
         try {
           const raw = req.rawBody;
           if (raw) body = JSON.parse(raw.toString('utf8'));
-        } catch (e) {
+        } catch {
           res.status(400).json({success: false, error: 'Ungültiges JSON im Request-Body'});
           return;
         }

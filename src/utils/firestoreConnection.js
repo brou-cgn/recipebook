@@ -208,6 +208,7 @@ export const bindFirestoreRecoveryTriggers = () => {
 
 /**
  * Test seam: forget all recorded state.
+ * @internal
  * @returns {void}
  */
 export const __resetFirestoreConnectionState = () => {

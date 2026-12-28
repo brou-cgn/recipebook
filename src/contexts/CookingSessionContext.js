@@ -78,7 +78,7 @@ function releaseQuietly(sentinel) {
   try {
     const result = sentinel.release();
     if (result && typeof result.catch === 'function') result.catch(() => {});
-  } catch (_) {
+  } catch {
     // schon freigegeben
   }
 }
@@ -148,7 +148,7 @@ function readSavedSession(key) {
       entries: (Array.isArray(saved.entries) ? saved.entries : []).filter((e) => e && typeof e.id === 'string'),
       timers: timersFromStorage(saved.timers, Date.now()),
     };
-  } catch (_) {
+  } catch {
     return null;
   }
 }
@@ -160,7 +160,7 @@ function writeSavedSession(key, payload) {
     } else {
       localStorage.setItem(key, JSON.stringify({ ...payload, savedAt: Date.now() }));
     }
-  } catch (_) {
+  } catch {
     // Speicher voll oder gesperrt (z. B. privater Modus): die Sitzung gilt dann nur bis zum Neustart
   }
 }
@@ -259,11 +259,11 @@ function useCookingSessionStore({
           // Während des Wartens kann OK gedrückt worden sein
           if (!alarmActiveRef.current) return;
           alarmPatternRef.current = playAlarmPattern(ctx, soundKey);
-        } catch (_) {
+        } catch {
           // ignorieren
         }
       }, getAlarmRepeatMs(soundKey));
-    } catch (_) {
+    } catch {
       // Audio API nicht verfügbar – der Dialog bleibt trotzdem sichtbar
     }
   }, []);
@@ -706,7 +706,7 @@ function useCookingSessionStore({
         }
         if (sentinel) releaseQuietly(sentinel);
         sentinel = lock;
-      } catch (_) {
+      } catch {
         // Wake-Lock nicht erlaubt (z. B. Energiesparmodus) – die Timer laufen trotzdem
       }
     };
@@ -736,7 +736,7 @@ function useCookingSessionStore({
         if (alarmCtxRef.current && alarmCtxRef.current.state === 'suspended') {
           alarmCtxRef.current.resume().catch(() => {});
         }
-      } catch (_) {
+      } catch {
         // Audio API nicht verfügbar
       }
     };
@@ -790,7 +790,7 @@ function useCookingSessionStore({
     if (tickRef.current) clearInterval(tickRef.current);
     if (alarmIntervalRef.current) clearInterval(alarmIntervalRef.current);
     if (alarmCtxRef.current) {
-      try { alarmCtxRef.current.close(); } catch (_) {}
+      try { alarmCtxRef.current.close(); } catch {}
     }
   }, []);
 

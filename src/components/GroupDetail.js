@@ -433,7 +433,7 @@ function GroupDetail({
         ];
         try {
           await onUpdateGroup(group.id, { memberIds: updatedMemberIds });
-        } catch (err) {
+        } catch {
           setAddMemberError(t('fehlerHinzufuegen'));
           return;
         }

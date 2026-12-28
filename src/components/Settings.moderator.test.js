@@ -8,7 +8,7 @@ import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs } from '../utils/faqFirestore';
 import { getOnboardingTestmodeActive, saveOnboardingTestmodeActive } from '../utils/onboardingSettings';
 
-jest.mock('../firebase', () => ({ db: {}, auth: {}, functions: {}, storage: {} }));
+jest.mock('../firebase', () => ({ db: {}, auth: {}, functions: {} }));
 jest.mock('../utils/customLists');
 jest.mock('../utils/settingsFirestore');
 jest.mock('../utils/buttonIconsFirestore');

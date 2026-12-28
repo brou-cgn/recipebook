@@ -1,4 +1,4 @@
-import { suchText, enthaeltSuche } from './suchText';
+import { suchText } from './suchText';
 
 describe('suchText', () => {
   test('macht klein und entfernt Akzente', () => {
@@ -21,20 +21,5 @@ describe('suchText', () => {
     expect(suchText('')).toBe('');
     const einmal = suchText('Crème Brûlée');
     expect(suchText(einmal)).toBe(einmal);
-  });
-});
-
-describe('enthaeltSuche', () => {
-  test('findet mit und ohne Akzent in beide Richtungen', () => {
-    expect(enthaeltSuche('Crème Brûlée', 'creme')).toBe(true);
-    expect(enthaeltSuche('Crème Brûlée', 'Crème')).toBe(true);
-    expect(enthaeltSuche('Creme fraiche', 'crème')).toBe(true);
-    expect(enthaeltSuche('Apple Crumble auf Zimtcrème', 'zimtcreme')).toBe(true);
-    expect(enthaeltSuche('Käsespätzle', 'kase')).toBe(true);
-    expect(enthaeltSuche('Grießbrei', 'griess')).toBe(true);
-  });
-
-  test('findet nichts, was nicht drinsteht', () => {
-    expect(enthaeltSuche('Crème Brûlée', 'cream')).toBe(false);
   });
 });

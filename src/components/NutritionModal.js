@@ -4,20 +4,14 @@ import { httpsCallable } from 'firebase/functions';
 import { mapNutritionCalcError, naehrwertePerPortion, naehrwerteToTotals } from '../utils/nutritionUtils';
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import {
-  resolveIngredientNutritionByStatus,
-  computeIngredientAmountG,
-} from '../utils/nutritionStatusResolver';
-import {
   berechneNaehrwerte,
   filterNotIncludedIngredients,
-  findLinkedRecipeSelfWeightG,
   resolveLinkedRecipeNutrition,
 } from '../utils/nutritionCalculation';
 import {
   NUTRITION_FIELDS,
   baueNaehrwertDaten,
   buildPer100gNutrition,
-  deriveLinkedRecipePer100g,
   parseManualAmountG,
   resolveFinalWeightGrams,
   roundNutritionValue,
@@ -45,7 +39,6 @@ const T_DEUTSCH = erstelleT(naehrwerteTexte, STANDARD_SPRACHE);
 
 const CALC_RESULT_STORAGE_KEY_PREFIX = 'nutrition_calc_result_';
 const AMOUNT_G_DECIMALS = 1;
-const DEFAULT_YIELD_SUGGESTION_FACTOR = 0.95;
 
 function formatRoundedValue(value, decimals = 1, sprache = STANDARD_SPRACHE) {
   if (value == null) return '—';
@@ -254,19 +247,6 @@ export function buildNutritionCompositionRows(recipe, calcResult, reformulationM
   });
 }
 
-// Die Rechenfunktionen liegen in src/utils/nutritionCalculation.js und naehrwertSumme.js (Tech-Check A16, F25); hier nur
-// weitergereicht.
-export {
-  computeIngredientAmountG,
-  deriveLinkedRecipePer100g,
-  findLinkedRecipeSelfWeightG,
-  parseManualAmountG,
-  resolveIngredientNutritionByStatus,
-  resolveLinkedRecipeNutrition,
-  scaleNutritionByAmountG,
-  sumNutritionFromIngredientDetails,
-};
-
 function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [], currentUser, onEnsureIngredientIDs, nutritionReferenceRows = [], onReloadNutritionReferences = null, retryAutoCalculateToken = 0, onOpenLinkedRecipe = null, autoCalcIcon = null, manualSaveIcon = null, portionUnits = [] }) {
   const [closing, onClose] = useFadeOutClose(onCloseProp);
   const t = useTexte(naehrwerteTexte);
@@ -343,7 +323,6 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
     const persistedYieldGrams = stored?.calcYieldGrams ?? recipe?.naehrwerte?.calcYieldGrams;
     return persistedYieldGrams != null ? String(persistedYieldGrams) : '';
   });
-  const [yieldGramsError, setYieldGramsError] = useState('');
   const lastRetryAutoCalculateTokenRef = useRef(retryAutoCalculateToken);
 
   // Initialise fields from existing recipe data (stored as totals; display per portion)
@@ -357,7 +336,6 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
     setBallaststoffe(n.ballaststoffe != null ? String(n.ballaststoffe) : '');
     setSalz(n.salz != null ? String(n.salz) : '');
     setYieldGramsInput(recipe?.naehrwerte?.calcYieldGrams != null ? String(recipe.naehrwerte.calcYieldGrams) : '');
-    setYieldGramsError('');
   }, [recipe]);
 
   // Focus close button when modal opens
@@ -458,11 +436,6 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
     };
   }, [autoCalcResult, manualAmounts, recipe, yieldGramsInput]);
 
-  const suggestedYieldGrams = useMemo(() => {
-    if (calculatedNutritionState.totalAmountG == null) return null;
-    return Math.round(calculatedNutritionState.totalAmountG * DEFAULT_YIELD_SUGGESTION_FACTOR * 10) / 10;
-  }, [calculatedNutritionState.totalAmountG]);
-
   const buildCalculatedNutritionPayload = ({
     totals = calculatedNutritionState.totals,
     notIncluded = autoCalcResult?.notIncluded ?? recipe?.naehrwerte?.calcNotIncluded ?? null,
@@ -472,7 +445,6 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
     acceptedIngredientsInput = autoCalcResult?.acceptedIngredients ?? recipe?.naehrwerte?.calcAcceptedIngredients ?? null,
     reformulationsInput = autoCalcResult?.calcReformulations ?? recipe?.naehrwerte?.calcReformulations ?? null,
     manualAmountsInput = calculatedNutritionState.normalizedManualAmounts,
-    calcYieldGramsInput = yieldGramsInput,
     calcPending = recipe?.naehrwerte?.calcPending ?? false,
     calcCompletedAt = recipe?.naehrwerte?.calcCompletedAt ?? null,
     calcError = recipe?.naehrwerte?.calcError ?? null,
@@ -486,7 +458,7 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
     akzeptiert: acceptedIngredientsInput,
     umformulierungen: reformulationsInput,
     manuelleMengen: manualAmountsInput,
-    endgewichtEingabe: calcYieldGramsInput,
+    endgewichtEingabe: yieldGramsInput,
     ...gespeicherteGewichte(),
     calcPending,
     calcCompletedAt,
@@ -499,53 +471,6 @@ function NutritionModal({ recipe, onClose: onCloseProp, onSave, allRecipes = [],
     gespeichertesEndgewicht: recipe?.naehrwerte?.calcFinalWeightGrams ?? autoCalcResult?.calcFinalWeightGrams ?? null,
     zutatenSummeGErsatz: calculatedNutritionState.totalAmountG,
   });
-
-  const handleYieldGramsChange = (value) => {
-    setYieldGramsInput(value);
-    const parsed = parseManualAmountG(value);
-    if (String(value).trim() && parsed == null) {
-      setYieldGramsError('Bitte ein gültiges Endgewicht in Gramm > 0 eingeben.');
-    } else {
-      setYieldGramsError('');
-    }
-    if (autoCalcResult) {
-      saveStoredCalcResult(recipe?.id, {
-        ...autoCalcResult,
-        calcYieldGrams: String(value).trim() ? value : null,
-      });
-    }
-  };
-
-  const handleYieldGramsBlur = async () => {
-    const trimmedValue = String(yieldGramsInput || '').trim();
-    const normalizedYieldGrams = parseManualAmountG(trimmedValue);
-    if (trimmedValue && normalizedYieldGrams == null) {
-      setYieldGramsError('Bitte ein gültiges Endgewicht in Gramm > 0 eingeben.');
-      return;
-    }
-
-    const currentYieldGrams = parseManualAmountG(recipe?.naehrwerte?.calcYieldGrams);
-    if ((normalizedYieldGrams ?? null) === (currentYieldGrams ?? null)) {
-      return;
-    }
-
-    const payload = buildCalculatedNutritionPayload({ calcYieldGramsInput: normalizedYieldGrams });
-    try {
-      await onSave(payload);
-      if (autoCalcResult) {
-        const updatedResult = {
-          ...autoCalcResult,
-          calcYieldGrams: normalizedYieldGrams,
-          calcFinalWeightGrams: payload.calcFinalWeightGrams,
-          calcPer100g: payload.calcPer100g,
-        };
-        setAutoCalcResult(updatedResult);
-        saveStoredCalcResult(recipe?.id, { ...updatedResult, manualAmountsG: manualAmounts });
-      }
-    } catch (err) {
-      console.error('Could not save nutrition yield data:', err);
-    }
-  };
 
   const handleManualAmountChange = (ingredient, value) => {
     setManualAmounts((prev) => {

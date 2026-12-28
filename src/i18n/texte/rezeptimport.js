@@ -33,15 +33,11 @@ export const GESPEICHERTE_TEXTE = Object.freeze([
 
 /** Meldungen der Import-Dienste (PR 6m), erkannt wie GESPEICHERTE_TEXTE: als importError oder im CSV-Dialog. */
 export const DIENST_MELDUNGEN = Object.freeze([
-  'urlUngueltigHinweis',
-  'keinScreenshot',
   'webimportAnmelden',
-  'rateLimit',
   'urlUngueltig',
   'webimportNichtKonfiguriert',
   'zeitueberschreitungWebsite',
   'websiteNichtErreichbar',
-  'fehlerErfassen',
   'fehlerRezeptImport',
   'importSeiteNichtGeladen',
   'importNichtGefunden',
@@ -87,7 +83,6 @@ export const DIENST_MELDUNGEN = Object.freeze([
   'csvFehlerImportieren',
   'csvKeineRezepte',
   'tageslimitAnfragen',
-  'tageslimitAufnahmen',
   'kiBerechtigungUngeprueft',
   'kiErstAbBearbeiten',
   'kiRolleOhneBerechtigung',
@@ -185,15 +180,11 @@ export default {
     kameraFehler: 'Kamera-Zugriff fehlgeschlagen: {fehler}. Bitte erlaube den Kamera-Zugriff oder verwende den Datei-Upload.',
     // Meldungen der Import-Dienste (DIENST_MELDUNGEN), PR 6m; Deutsch genau wie im Code
     // Webimport (webImportService.js)
-    urlUngueltigHinweis: 'Ungültige URL. Bitte gib eine vollständige URL ein (z.B. https://example.com)',
-    keinScreenshot: 'Kein Screenshot von der Cloud Function erhalten',
     webimportAnmelden: 'Du musst angemeldet sein, um den Webimport zu verwenden.',
-    rateLimit: 'Rate-Limit erreicht. Bitte versuche es später erneut.',
     urlUngueltig: 'Ungültige URL angegeben.',
     webimportNichtKonfiguriert: 'Webimport-Service nicht konfiguriert. Bitte kontaktiere den Administrator.',
     zeitueberschreitungWebsite: 'Zeitüberschreitung beim Laden der Website. Bitte versuche es erneut.',
     websiteNichtErreichbar: 'Die Website konnte nicht erreicht werden. Bitte prüfe die URL und versuche es erneut.',
-    fehlerErfassen: 'Fehler beim Erfassen der Website. Bitte versuche es erneut.',
     fehlerRezeptImport: 'Fehler beim Importieren des Rezepts. Bitte versuche es erneut.',
     importSeiteNichtGeladen: 'Die Import-Seite konnte nicht geladen werden. Bitte prüfe deine Verbindung.',
     importNichtGefunden: 'Import nicht gefunden. Möglicherweise wurde er bereits gelöscht.',
@@ -235,10 +226,9 @@ export default {
     kiAusgelastet: 'Die KI-API ist momentan ausgelastet. Bitte versuche es in einigen Minuten erneut.',
     kiOhneAntwort: 'Die KI hat nicht geantwortet. Bitte versuche es erneut.',
     kiUnbrauchbar: 'Die KI-Antwort war unbrauchbar. Bitte versuche es erneut.',
-    // Tageslimit der KI-Anfragen und Website-Aufnahmen (functions/handlers/importApp.js) und KI-Berechtigung
+    // Tageslimit der KI-Anfragen (functions/handlers/importApp.js) und KI-Berechtigung
     // (functions/shared/auth.js), PR 6p
     tageslimitAnfragen: 'Tageslimit erreicht ({limit}/{limit} Anfragen). Versuche es morgen erneut.',
-    tageslimitAufnahmen: 'Tageslimit erreicht ({limit}/{limit} Website-Aufnahmen). Versuche es morgen erneut.',
     kiBerechtigungUngeprueft: 'Die Berechtigung für KI-Funktionen konnte nicht geprüft werden. Bitte versuche es gleich noch einmal.',
     kiErstAbBearbeiten: 'KI-Funktionen sind erst ab der Rolle „Bearbeiten“ verfügbar.',
     kiRolleOhneBerechtigung: 'Deiner Rolle fehlt die Berechtigung für diese Funktion.',
@@ -342,15 +332,11 @@ export default {
     kameraFehler: 'Camera access failed: {fehler}. Please allow camera access or use the file upload.',
     // Meldungen der Import-Dienste (DIENST_MELDUNGEN), PR 6m; Deutsch genau wie im Code
     // Webimport (webImportService.js)
-    urlUngueltigHinweis: 'Invalid URL. Please enter a complete URL (e.g. https://example.com)',
-    keinScreenshot: 'No screenshot received from the server',
     webimportAnmelden: 'You need to be signed in to use the web import.',
-    rateLimit: 'Request limit reached. Please try again later.',
     urlUngueltig: 'Invalid URL.',
     webimportNichtKonfiguriert: 'The web import service isn’t configured. Please contact the administrator.',
     zeitueberschreitungWebsite: 'The website took too long to load. Please try again.',
     websiteNichtErreichbar: 'The website couldn’t be reached. Please check the URL and try again.',
-    fehlerErfassen: 'The website couldn’t be captured. Please try again.',
     fehlerRezeptImport: 'The recipe couldn’t be imported. Please try again.',
     importSeiteNichtGeladen: 'The import page couldn’t be loaded. Please check your connection.',
     importNichtGefunden: 'Import not found. It may already have been deleted.',
@@ -391,10 +377,9 @@ export default {
     kiAusgelastet: 'The AI service is busy right now. Please try again in a few minutes.',
     kiOhneAntwort: 'The AI didn’t respond. Please try again.',
     kiUnbrauchbar: 'The AI’s answer was unusable. Please try again.',
-    // Tageslimit der KI-Anfragen und Website-Aufnahmen (functions/handlers/importApp.js) und KI-Berechtigung
+    // Tageslimit der KI-Anfragen (functions/handlers/importApp.js) und KI-Berechtigung
     // (functions/shared/auth.js), PR 6p
     tageslimitAnfragen: 'Daily limit reached ({limit}/{limit} requests). Try again tomorrow.',
-    tageslimitAufnahmen: 'Daily limit reached ({limit}/{limit} website captures). Try again tomorrow.',
     kiBerechtigungUngeprueft: 'Your permission for AI features couldn’t be checked. Please try again in a moment.',
     kiErstAbBearbeiten: 'AI features are only available from the “Edit” role upwards.',
     kiRolleOhneBerechtigung: 'Your role doesn’t have permission for this feature.',
@@ -498,15 +483,11 @@ export default {
     kameraFehler: `Accès à l’appareil photo impossible${NBSP}: {fehler}. Autorise l’accès à l’appareil photo ou utilise l’envoi de fichiers.`,
     // Meldungen der Import-Dienste (DIENST_MELDUNGEN), PR 6m; Deutsch genau wie im Code
     // Webimport (webImportService.js)
-    urlUngueltigHinweis: 'URL non valide. Saisis une URL complète (p. ex. https://example.com)',
-    keinScreenshot: 'Aucune capture d’écran reçue du serveur',
     webimportAnmelden: 'Connecte-toi pour utiliser l’import web.',
-    rateLimit: 'Limite de requêtes atteinte. Réessaie plus tard.',
     urlUngueltig: 'URL non valide.',
     webimportNichtKonfiguriert: 'Le service d’import web n’est pas configuré. Contacte l’administrateur.',
     zeitueberschreitungWebsite: 'Le chargement du site a pris trop de temps. Réessaie.',
     websiteNichtErreichbar: 'Le site est inaccessible. Vérifie l’URL et réessaie.',
-    fehlerErfassen: 'Le site n’a pas pu être capturé. Réessaie.',
     fehlerRezeptImport: 'La recette n’a pas pu être importée. Réessaie.',
     importSeiteNichtGeladen: 'La page d’import n’a pas pu être chargée. Vérifie ta connexion.',
     importNichtGefunden: 'Import introuvable. Il a peut-être déjà été supprimé.',
@@ -547,10 +528,9 @@ export default {
     kiAusgelastet: 'Le service d’IA est surchargé pour le moment. Réessaie dans quelques minutes.',
     kiOhneAntwort: 'L’IA n’a pas répondu. Réessaie.',
     kiUnbrauchbar: 'La réponse de l’IA était inutilisable. Réessaie.',
-    // Tageslimit der KI-Anfragen und Website-Aufnahmen (functions/handlers/importApp.js) und KI-Berechtigung
+    // Tageslimit der KI-Anfragen (functions/handlers/importApp.js) und KI-Berechtigung
     // (functions/shared/auth.js), PR 6p
     tageslimitAnfragen: 'Limite quotidienne atteinte ({limit}/{limit} requêtes). Réessaie demain.',
-    tageslimitAufnahmen: 'Limite quotidienne atteinte ({limit}/{limit} captures de site). Réessaie demain.',
     kiBerechtigungUngeprueft: 'Impossible de vérifier ton autorisation pour les fonctions d’IA. Réessaie dans un instant.',
     kiErstAbBearbeiten: `Les fonctions d’IA ne sont disponibles qu’à partir du rôle «${NBSP}Modifier${NBSP}».`,
     kiRolleOhneBerechtigung: 'Ton rôle n’a pas l’autorisation pour cette fonction.',

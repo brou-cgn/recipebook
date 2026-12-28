@@ -264,7 +264,6 @@ describe('CookingSessionContext – several recipes', () => {
   const rotkohl = { id: 'rotkohl', title: 'Apfelrotkohl' };
   const kloesse = { id: 'kloesse', title: 'Kartoffelklöße' };
   const bratapfel = { id: 'bratapfel', title: 'Bratapfel' };
-  const spaetzle = { id: 'spaetzle', title: 'Spätzle' };
 
   let session;
   function SessionProbe() {

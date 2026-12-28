@@ -2,7 +2,6 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import RecipeList from './RecipeList';
 import * as userFavorites from '../utils/userFavorites';
-import { DEFAULT_BUTTON_ICONS } from '../utils/customLists';
 
 // Mock the user management utility
 jest.mock('../utils/userManagement', () => ({
@@ -40,7 +39,6 @@ jest.mock('../utils/customLists', () => ({
 
 // Mock recipeCallsFirestore
 jest.mock('../utils/recipeCallsFirestore', () => ({
-  getRecentRecipeCalls: () => Promise.resolve([]),
   getRecentRecipeViewCounts: () => Promise.resolve(new Map()),
 }));
 
@@ -624,7 +622,6 @@ describe('RecipeList - Filter Button Icon', () => {
   });
 
   test('renders emoji icon when filterButton is emoji', async () => {
-    const { getButtonIcons } = require('../utils/customLists');
     jest.spyOn(require('../utils/customLists'), 'getButtonIcons').mockResolvedValue({
       filterButton: '⚙'
     });

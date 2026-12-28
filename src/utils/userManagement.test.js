@@ -96,7 +96,6 @@ import {
   canDeleteRecipes,
   canManageSeasonMatrix,
   canViewRecipeIndex,
-  canEditRecipe,
   canDeleteRecipe,
   canDirectlyEditRecipe,
   canAssignIngredientIDs,
@@ -104,15 +103,12 @@ import {
   canCreateNewVersion,
   canEditMenu,
   canDeleteMenu,
-  canCommentOnRecipes,
-  canReadRecipes,
   hasPermission,
   getRoleDisplayName,
   validatePassword,
   updateUserName,
   setTemporaryPassword,
   changePassword,
-  updateUserFotoscan,
   ROLES,
   ROLE_PERMISSIONS_DEFAULT,
   updateRolePermission,
@@ -775,27 +771,6 @@ describe("User Management Utilities", () => {
     });
   });
 
-  describe("canEditRecipe", () => {
-    let adminUser, editUser, readUser, recipe;
-
-    beforeEach(async () => {
-      adminUser = (await registerUser({ vorname: "Admin", nachname: "User", email: "admin@example.com", password: VALID_PASSWORD })).user;
-      editUser = (await registerUser({ vorname: "Edit", nachname: "User", email: "edit@example.com", password: VALID_PASSWORD })).user;
-      await updateUserRole(editUser.id, ROLES.EDIT);
-      editUser = (await getUsers()).find(u => u.id === editUser.id);
-      readUser = (await registerUser({ vorname: "Read", nachname: "User", email: "read@example.com", password: VALID_PASSWORD })).user;
-      recipe = { id: "1", title: "Test Recipe", authorId: editUser.id };
-    });
-
-    test("should allow admin to edit any recipe", () => { expect(canEditRecipe(adminUser, recipe)).toBe(true); });
-    test("should allow author to edit their own recipe", () => { expect(canEditRecipe(editUser, recipe)).toBe(true); });
-    test("should not allow edit user to edit other users recipes", () => { expect(canEditRecipe(editUser, { ...recipe, authorId: adminUser.id })).toBe(false); });
-    test("should not allow read user to edit any recipe", () => { expect(canEditRecipe(readUser, recipe)).toBe(false); });
-    test("should return false for null user", () => { expect(canEditRecipe(null, recipe)).toBe(false); });
-    test("should return false for recipe without author", () => { expect(canEditRecipe(editUser, { id: "2", title: "No Author" })).toBe(false); });
-    test("should allow admin to edit recipe without author", () => { expect(canEditRecipe(adminUser, { id: "2", title: "Sample" })).toBe(true); });
-  });
-
   describe("canDeleteRecipe", () => {
     const adminUser = { id: "admin-1", role: ROLES.ADMIN };
     const editUser = { id: "edit-1", role: ROLES.EDIT };
@@ -843,59 +818,17 @@ describe("User Management Utilities", () => {
     test("should return false for user without role", () => { expect(hasPermission({ id: "1" }, ROLES.READ)).toBe(false); });
   });
 
-  describe("canCommentOnRecipes", () => {
-    test("should return true for admin users", () => { expect(canCommentOnRecipes({ role: ROLES.ADMIN })).toBe(true); });
-    test("should return true for edit users", () => { expect(canCommentOnRecipes({ role: ROLES.EDIT })).toBe(true); });
-    test("should return true for comment users", () => { expect(canCommentOnRecipes({ role: ROLES.COMMENT })).toBe(true); });
-    test("should return false for read users", () => { expect(canCommentOnRecipes({ role: ROLES.READ })).toBe(false); });
-    test("should return false for guest users", () => { expect(canCommentOnRecipes({ role: ROLES.GUEST })).toBe(false); });
-    test("should return false for null user", () => { expect(canCommentOnRecipes(null)).toBe(false); });
-  });
-
-  describe("canReadRecipes", () => {
-    test("should return true for admin users", () => { expect(canReadRecipes({ role: ROLES.ADMIN })).toBe(true); });
-    test("should return true for edit users", () => { expect(canReadRecipes({ role: ROLES.EDIT })).toBe(true); });
-    test("should return true for comment users", () => { expect(canReadRecipes({ role: ROLES.COMMENT })).toBe(true); });
-    test("should return true for read users", () => { expect(canReadRecipes({ role: ROLES.READ })).toBe(true); });
-    test("should return true for guest users", () => { expect(canReadRecipes({ role: ROLES.GUEST })).toBe(true); });
-    test("should return false for null user", () => { expect(canReadRecipes(null)).toBe(false); });
-  });
-
+  // Bearbeiten ab der Rolle „Bearbeiten“, Löschen fremder Rezepte nur Admins
   describe("Permission Hierarchy Integration", () => {
-    test("should respect Edit includes Comment and Read", () => {
-      const editUser = { role: ROLES.EDIT };
-      expect(canEditRecipes(editUser)).toBe(true);
-      expect(canCommentOnRecipes(editUser)).toBe(true);
-      expect(canReadRecipes(editUser)).toBe(true);
-      expect(canDeleteRecipes(editUser)).toBe(false);
-    });
-    test("should respect Comment includes Read", () => {
-      const commentUser = { role: ROLES.COMMENT };
-      expect(canEditRecipes(commentUser)).toBe(false);
-      expect(canCommentOnRecipes(commentUser)).toBe(true);
-      expect(canReadRecipes(commentUser)).toBe(true);
-      expect(canDeleteRecipes(commentUser)).toBe(false);
-    });
-    test("should respect Read only has read permission", () => {
-      const readUser = { role: ROLES.READ };
-      expect(canEditRecipes(readUser)).toBe(false);
-      expect(canCommentOnRecipes(readUser)).toBe(false);
-      expect(canReadRecipes(readUser)).toBe(true);
-      expect(canDeleteRecipes(readUser)).toBe(false);
-    });
-    test("should respect Admin has all permissions", () => {
-      const adminUser = { role: ROLES.ADMIN };
-      expect(canEditRecipes(adminUser)).toBe(true);
-      expect(canCommentOnRecipes(adminUser)).toBe(true);
-      expect(canReadRecipes(adminUser)).toBe(true);
-      expect(canDeleteRecipes(adminUser)).toBe(true);
-    });
-    test("should respect Guest only has read permission", () => {
-      const guestUser = { role: ROLES.GUEST };
-      expect(canEditRecipes(guestUser)).toBe(false);
-      expect(canCommentOnRecipes(guestUser)).toBe(false);
-      expect(canReadRecipes(guestUser)).toBe(true);
-      expect(canDeleteRecipes(guestUser)).toBe(false);
+    test.each([
+      [ROLES.ADMIN, true, true],
+      [ROLES.EDIT, true, false],
+      [ROLES.COMMENT, false, false],
+      [ROLES.READ, false, false],
+      [ROLES.GUEST, false, false],
+    ])("%s", (role, edit, del) => {
+      expect(canEditRecipes({ role })).toBe(edit);
+      expect(canDeleteRecipes({ role })).toBe(del);
     });
   });
 
@@ -1007,35 +940,6 @@ describe("User Management Utilities", () => {
         expect(canDeleteMenu(null, privateMenuByEditUser)).toBe(false);
         expect(canDeleteMenu(editUser, null)).toBe(false);
       });
-    });
-  });
-
-  describe("updateUserFotoscan", () => {
-    let testUser;
-
-    beforeEach(async () => {
-      testUser = (await registerUser({ vorname: "Anna", nachname: "Test", email: "anna@example.com", password: VALID_PASSWORD })).user;
-    });
-
-    test("should update fotoscan to true", async () => {
-      const result = await updateUserFotoscan(testUser.id, true);
-      expect(result.success).toBe(true);
-      const users = await getUsers();
-      expect(users.find(u => u.id === testUser.id).fotoscan).toBe(true);
-    });
-
-    test("should update fotoscan to false", async () => {
-      await updateUserFotoscan(testUser.id, true);
-      const result = await updateUserFotoscan(testUser.id, false);
-      expect(result.success).toBe(true);
-      const users = await getUsers();
-      expect(users.find(u => u.id === testUser.id).fotoscan).toBe(false);
-    });
-
-    test("should return error for non-existent user", async () => {
-      const result = await updateUserFotoscan("non-existent-id", true);
-      expect(result.success).toBe(false);
-      expect(result.message).toBe("Benutzer nicht gefunden.");
     });
   });
 

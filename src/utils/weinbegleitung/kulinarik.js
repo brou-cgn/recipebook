@@ -17,7 +17,7 @@ import regionenDaten from '../../data/weinbegleitung/kulinarik.json';
 const REGIONEN = Object.freeze(regionenDaten.map((region) => Object.freeze(region)));
 const REGION_NACH_ID = new Map(REGIONEN.map((region) => [region.id, region]));
 
-/** @returns {Array<Object>} alle Weinregionen in der Reihenfolge der Daten */
+/** @internal Nur für Tests: alle Weinregionen in der Reihenfolge der Daten */
 export const alleRegionen = () => REGIONEN;
 
 /** @param {string} id @returns {Object|null} */

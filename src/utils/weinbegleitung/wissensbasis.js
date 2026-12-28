@@ -62,11 +62,3 @@ export const formatTemperatur = (stil) => {
   if (!temperatur) return '';
   return `${temperatur.min}–${temperatur.max}\u00a0°C`;
 };
-
-/**
- * Die ersten Rebsorten- bzw. Stilbeispiele zur Anzeige.
- * @param {Object} stil
- * @param {number} [anzahl=2]
- * @returns {Array<string>}
- */
-export const beispieleKurz = (stil, anzahl = 2) => (Array.isArray(stil?.beispiele) ? stil.beispiele.slice(0, anzahl) : []);

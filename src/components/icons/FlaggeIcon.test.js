@@ -2,12 +2,12 @@ import React from 'react';
 import fs from 'fs';
 import path from 'path';
 import { render } from '@testing-library/react';
-import FlaggeIcon, { FLAGGEN_LINIEN, FLAGGEN_SPRACHEN } from './FlaggeIcon';
+import FlaggeIcon, { FLAGGEN_LINIEN } from './FlaggeIcon';
 import { SPRACH_IDS } from '../../i18n/sprachen';
 
 describe('FlaggeIcon – Fahnen als Umriss', () => {
   test('für jede Sprache der App gibt es eine Fahne', () => {
-    expect([...FLAGGEN_SPRACHEN].sort()).toEqual([...SPRACH_IDS].sort());
+    expect(Object.keys(FLAGGEN_LINIEN).sort()).toEqual([...SPRACH_IDS].sort());
   });
 
   test.each(SPRACH_IDS)('%s: Rahmen und Linien, keine Farbflächen', (sprache) => {

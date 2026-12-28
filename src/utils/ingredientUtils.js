@@ -200,19 +200,6 @@ export function formatIngredientSpacing(ingredient) {
 }
 
 /**
- * Formats an array of ingredient strings
- * @param {string[]} ingredients - Array of ingredient strings
- * @returns {string[]} - Array of formatted ingredient strings
- */
-export function formatIngredients(ingredients) {
-  if (!Array.isArray(ingredients)) {
-    return ingredients;
-  }
-
-  return ingredients.map(ingredient => formatIngredientSpacing(ingredient));
-}
-
-/**
  * Parses a quantity string that may be a mixed number ("3 3/4"), a simple
  * fraction ("3/4"), or a decimal/integer ("3", "3.5", "3,5").
  * @param {string} str
@@ -307,70 +294,6 @@ export function parseIngredientPartsSync(ingredient) {
   }
 
   // No leading number found
-  return { amount: null, unit: null, name: str };
-}
-
-/**
- * Parses an ingredient string using dynamically loaded units from Firestore.
- * Async version of the internal parseIngredientParts for external use.
- * @param {string} ingredient - The ingredient string to parse
- * @returns {Promise<{ amount: number|null, unit: string|null, name: string }>}
- */
-export async function parseIngredientParts(ingredient) {
-  if (!ingredient || typeof ingredient !== 'string') {
-    return { amount: null, unit: null, name: ingredient || '' };
-  }
-  const str = ingredient.trim();
-  const units = await getRecognizedUnits();
-
-  const sortedUnits = [...units].sort((a, b) => b.length - a.length);
-  const unitsPattern = sortedUnits
-    .map(u => u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    .join('|');
-
-  // Match: range amount with unit, lower bound may be a mixed number
-  // e.g. "3 3/4-5 EL Öl", "3-4 EL Öl", "1 1/2-2 TL Salz"
-  const rangeWithUnitRegex = new RegExp(
-    `^(${QUANTITY_PATTERN})\\s*[-–]\\s*(${QUANTITY_PATTERN})\\s*(${unitsPattern})\\s+(.+)$`,
-    'i'
-  );
-  let m;
-  m = str.match(rangeWithUnitRegex);
-  if (m) {
-    const amount    = parseQuantityString(m[1]);
-    const amountMax = parseQuantityString(m[2]);
-    return { amount, amountMax, unit: m[3], name: m[4] };
-  }
-
-  // Match: range amount without unit, lower bound may be a mixed number
-  // e.g. "3 3/4-5 Schalotten", "3-4 Eier"
-  const rangeNoUnitRegex = new RegExp(
-    `^(${QUANTITY_PATTERN})\\s*[-–]\\s*(${QUANTITY_PATTERN})\\s+(.+)$`
-  );
-  m = str.match(rangeNoUnitRegex);
-  if (m) {
-    const amount    = parseQuantityString(m[1]);
-    const amountMax = parseQuantityString(m[2]);
-    return { amount, amountMax, unit: null, name: m[3] };
-  }
-
-  // Match: number (incl. mixed numbers) unit name, e.g. "3 1/2 kg Zucker"
-  const withUnitRegex = new RegExp(
-    `^(${QUANTITY_PATTERN})\\s*(${unitsPattern})\\s+(.+)$`,
-    'i'
-  );
-  m = str.match(withUnitRegex);
-  if (m) {
-    return { amount: parseQuantityString(m[1]), unit: m[2], name: m[3] };
-  }
-
-  // Match: number (incl. mixed numbers) name without unit
-  const noUnitRegex = new RegExp(`^(${QUANTITY_PATTERN})\\s+(.+)$`);
-  m = str.match(noUnitRegex);
-  if (m) {
-    return { amount: parseQuantityString(m[1]), unit: null, name: m[2] };
-  }
-
   return { amount: null, unit: null, name: str };
 }
 
@@ -700,25 +623,14 @@ export function computeRecipeDrinkEinheitsgroesse(ingredients, portionen) {
 }
 
 /**
- * Combines duplicate ingredients by summing their amounts.
+ * Combines duplicate ingredients by summing their amounts, and says which input lines went into each combined line
+ * (their indices, in input order).
  * Ingredients with the same name and unit (case-insensitive) are merged.
  * Names that differ only by a trailing "n" (singular/plural such as
  * "Zwiebel"/"Zwiebeln", "Tomate"/"Tomaten") count as the same name; the
  * merged line uses the "n" form for a total above 1 and the other one
  * otherwise. Only forms that actually occur in the list are used.
- * Example: ["100 g Zucker", "50 g Zucker"] => ["150 g Zucker"],
- *          ["1 Zwiebel", "2 Zwiebeln"] => ["3 Zwiebeln"]
- * @param {string[]} ingredients - Array of ingredient strings
- * @returns {string[]} - Array with duplicates combined
- */
-export function combineIngredients(ingredients) {
-  if (!Array.isArray(ingredients)) return ingredients;
-  return combineIngredientsWithSources(ingredients).map(({ text }) => text);
-}
-
-/**
- * combineIngredients, plus the information which input lines went into each
- * combined line (their indices, in input order).
+ * Example: ["100 g Zucker", "50 g Zucker"] => "150 g Zucker", ["1 Zwiebel", "2 Zwiebeln"] => "3 Zwiebeln"
  * @param {string[]} ingredients - Array of ingredient strings
  * @returns {{ text: string, sources: number[] }[]}
  */

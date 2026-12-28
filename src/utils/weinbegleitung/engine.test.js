@@ -1,5 +1,4 @@
 import {
-  empfehlungFuerRezept,
   empfehlungFuerWeinprofil,
   folgeStrafe,
   folgeSteigertSich,
@@ -52,8 +51,8 @@ import {
 
 describe('Einzelrezept', () => {
   it('gibt ohne Profil keine Empfehlung', () => {
-    expect(empfehlungFuerRezept({ id: 'a' })).toEqual({ status: STATUS_OHNE_PROFIL });
-    expect(empfehlungFuerRezept(null)).toEqual({ status: STATUS_OHNE_PROFIL });
+    expect(empfehlungFuerWeinprofil(undefined)).toEqual({ status: STATUS_OHNE_PROFIL });
+    expect(empfehlungFuerWeinprofil(null)).toEqual({ status: STATUS_OHNE_PROFIL });
   });
 
   it('verwirft ein Profil mit Werten außerhalb der Listen', () => {
@@ -65,8 +64,8 @@ describe('Einzelrezept', () => {
     }).status).toBe(STATUS_OHNE_PROFIL);
   });
 
-  it('liefert Stil, Label, Gründe und Alternativen aus dem Rezept', () => {
-    const ergebnis = empfehlungFuerRezept(rezept('braten', G5_RINDERSCHMORBRATEN));
+  it('liefert Stil, Label, Gründe und Alternativen', () => {
+    const ergebnis = empfehlungFuerWeinprofil(G5_RINDERSCHMORBRATEN);
     expect(ergebnis).toMatchObject({ status: STATUS_OK, stilId: 'rot_kraeftig', label: 'passt hervorragend' });
     expect(ergebnis.regelIds).toEqual(['R7', 'R8', 'R1']);
     expect(ergebnis.alternativen.map((alternative) => alternative.stilId)).toEqual(['rot_mittel']);

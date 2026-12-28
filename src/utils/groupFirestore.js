@@ -18,7 +18,6 @@ import { httpsCallable } from 'firebase/functions';
 import {
   collection,
   doc,
-  getDoc,
   getDocs,
   addDoc,
   updateDoc,
@@ -115,25 +114,6 @@ export const subscribeToGroups = (userId, callback) => {
   }));
 
   return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
-};
-
-/**
- * Get all groups visible to the user (one-time fetch)
- * @param {string} userId - Current user's ID
- * @returns {Promise<Array>} Promise resolving to array of groups
- */
-export const getGroups = async (userId) => {
-  try {
-    const snapshots = await Promise.all(visibleGroupQueries(userId).map((q) => getDocs(q)));
-    const merged = new Map();
-    snapshots.forEach((snapshot) => snapshot.forEach((docSnap) => {
-      merged.set(docSnap.id, { id: docSnap.id, ...docSnap.data() });
-    }));
-    return [...merged.values()];
-  } catch (error) {
-    console.error('Error getting groups:', error);
-    return [];
-  }
 };
 
 /**
@@ -265,25 +245,6 @@ export const removeGroupMember = async (groupId, userId) => {
   } catch (error) {
     console.error('Error removing group member:', error);
     throw error;
-  }
-};
-
-/**
- * Get a single group by ID
- * @param {string} groupId - ID of the group
- * @returns {Promise<Object|null>} Promise resolving to the group or null
- */
-export const getGroup = async (groupId) => {
-  try {
-    const groupRef = doc(db, 'groups', groupId);
-    const docSnap = await getDoc(groupRef);
-    if (docSnap.exists()) {
-      return { id: docSnap.id, ...docSnap.data() };
-    }
-    return null;
-  } catch (error) {
-    console.error('Error getting group:', error);
-    return null;
   }
 };
 

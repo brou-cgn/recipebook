@@ -13,7 +13,6 @@ import {
   getQuelle,
   quellenFuerRegel,
   formatTemperatur,
-  beispieleKurz,
   getStil,
 } from './wissensbasis';
 import { HAUPTKOMPONENTEN, ZUBEREITUNGEN, SAUCEN, ROLLEN } from './profilSchema';
@@ -175,11 +174,6 @@ describe('Anzeige-Helfer', () => {
   it('formatiert die Trinktemperatur', () => {
     expect(formatTemperatur(getStil('rot_kraeftig'))).toBe('16–18\u00a0°C');
     expect(formatTemperatur(null)).toBe('');
-  });
-
-  it('liefert die ersten zwei Beispiele', () => {
-    expect(beispieleKurz(getStil('rot_mittel'))).toEqual(['Lemberger', 'Dornfelder']);
-    expect(beispieleKurz(undefined)).toEqual([]);
   });
 });
 

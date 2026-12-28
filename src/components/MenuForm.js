@@ -1177,7 +1177,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
       const base64 = await fileToBase64(file);
       const compressed = await compressImage(base64);
       setMenuImage(compressed);
-    } catch (error) {
+    } catch {
       zeigeHinweis(t('fehlerBild'));
     } finally {
       setUploadingMenuImage(false);

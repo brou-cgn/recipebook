@@ -43,7 +43,7 @@ function PasswordChangeModal({ user, onPasswordChanged }) {
       } else {
         setError(ergebnisText(result, t));
       }
-    } catch (err) {
+    } catch {
       setError(t('fehlerUnerwartet'));
     } finally {
       setIsLoading(false);

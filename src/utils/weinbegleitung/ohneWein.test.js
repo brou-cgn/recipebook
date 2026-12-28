@@ -1,6 +1,6 @@
 import { istOhneWein } from './ohneWein';
 import { bildeGangProfil, GANG_STATUS_NUR_GETRAENKE } from './gang';
-import { empfehlungFuerRezept } from './engine';
+import { empfehlungFuerWeinprofil } from './engine';
 import { STATUS_OK } from './konstanten';
 import { G5_RINDERSCHMORBRATEN } from './__fixtures__/profile';
 
@@ -28,5 +28,5 @@ describe('istOhneWein', () => {
 });
 
 it('Fixture bleibt eine normale Empfehlung (Gegenprobe)', () => {
-  expect(empfehlungFuerRezept({ weinprofil: G5_RINDERSCHMORBRATEN }).status).toBe(STATUS_OK);
+  expect(empfehlungFuerWeinprofil(G5_RINDERSCHMORBRATEN).status).toBe(STATUS_OK);
 });

@@ -51,31 +51,6 @@ export const isRecipeLink = (ingredient) => {
 };
 
 /**
- * Extract all recipe links from an ingredients array
- * Returns array of { recipeId, recipeName }
- */
-export const extractRecipeLinks = (ingredients) => {
-  if (!Array.isArray(ingredients)) {
-    return [];
-  }
-
-  return ingredients
-    .map(ingredient => decodeRecipeLink(ingredient))
-    .filter(link => link !== null);
-};
-
-/**
- * Check if ingredient text starts with # (indicating potential recipe link)
- */
-export const startsWithHash = (text) => {
-  if (!text || typeof text !== 'string') {
-    return false;
-  }
-  const trimmed = text.trim();
-  return trimmed !== '' && trimmed.startsWith('#');
-};
-
-/**
  * Check if ingredient text contains # that could trigger recipe typeahead
  * Returns true when text contains # but is NOT yet a complete recipe link
  * This allows triggering the typeahead even when there is a quantity prefix

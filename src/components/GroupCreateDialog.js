@@ -111,7 +111,7 @@ function GroupCreateDialog({ allUsers, currentUser, onSave, onCancel, privateLis
         }
       }
       await onSave(saveData);
-    } catch (err) {
+    } catch {
       setError(t('fehlerErstellen'));
       setSaving(false);
     }

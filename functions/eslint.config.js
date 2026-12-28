@@ -23,7 +23,7 @@ module.exports = [
       'prefer-const': 'error',
       // Mit _ präfixierte Namen sind gewollt ungenutzt; Rest-Destructuring
       // ({a, ...rest}) blendet Felder bewusst aus.
-      'no-unused-vars': ['warn', {
+      'no-unused-vars': ['error', {
         argsIgnorePattern: '^_',
         varsIgnorePattern: '^_',
         ignoreRestSiblings: true,

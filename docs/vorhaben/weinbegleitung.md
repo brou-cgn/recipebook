@@ -131,14 +131,14 @@ Nach jedem PR: Tabelle nachziehen. Berührt ein PR einen Tech-Check-Befund (S29 
 das Dashboard aktualisieren (siehe `CLAUDE.md`).
 
 Umsetzungsnotizen PR 1:
-- API für die UI: `empfehlungFuerRezept(rezept)` bzw. `empfehlungFuerWeinprofil(profil)` liefert `status`
+- API für die UI: `empfehlungFuerWeinprofil(profil)` liefert `status`
   (`ok`, `ohneProfil`, `rolleOhneWein`, `keinStil`) und bei `ok` `stilId`, `score`, `label`, `regelIds` und
   `alternativen` (je mit `regelIds`, damit das Sheet auch für Alternativen „Warum passt das?“ zeigen kann).
   `berechneWeinbegleitung({menu, rezepte, modus, fixierungen, gemeinsamerStilId})` liefert `modus`,
   `rulesVersion` und je Gang die Snapshot-Felder plus `score`, `strafe`, `istDessert`; im Modus „Ein Wein“
   zusätzlich `gemeinsamerStilId`. `inputHash`, `erstelltAm` und `erstelltVon` ergänzt PR 4.
 - Anzeige-Helfer in `wissensbasis.js`: `getStil`, `getRegel`, `quellenFuerRegel`, `formatTemperatur`
-  („16–18 °C“), `beispieleKurz` (zwei Beispiele).
+  („16–18 °C“).
 - Scores der Golden-Gerichte (bester / zweitbester Stil): G1 `weiss_leicht_frisch` 5,8 /
   `weiss_gruen_aromatisch` 4,3; G2 `weiss_mild_mittel` 5,4 / 4,1; G3 `weiss_aromatisch_feinherb` 5,1 /
   `suesswein_edel` 0,3; G4 `rot_leicht` 5,4 / `weiss_voll` 2,6; G5 `rot_kraeftig` 7,9 / `rot_mittel` 2,6;

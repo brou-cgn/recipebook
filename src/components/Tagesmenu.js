@@ -715,7 +715,7 @@ function Tagesmenu({
         if (allIds.length <= 1) return [list.id, { memberIds: allIds, docs: {} }];
         try {
           return [list.id, { memberIds: allIds, docs: await getAllMembersSwipeFlagDocsForList(list.id, allIds) }];
-        } catch (_) {
+        } catch {
           return [list.id, { memberIds: allIds, docs: {} }];
         }
       })
@@ -1199,7 +1199,7 @@ function Tagesmenu({
                             }}
                             onClick={(e) => {
                               e.stopPropagation();
-                              try { e.target.showPicker(); } catch (_) {}
+                              try { e.target.showPicker(); } catch {}
                             }}
                             value=""
                             className="tagesmenu-kachel-context-select"
@@ -1296,7 +1296,7 @@ function Tagesmenu({
                               }}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                try { e.target.showPicker(); } catch (_) {}
+                                try { e.target.showPicker(); } catch {}
                               }}
                               value=""
                               className="tagesmenu-kachel-context-select"
@@ -1375,7 +1375,7 @@ function Tagesmenu({
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          try { e.target.showPicker(); } catch (_) {}
+                          try { e.target.showPicker(); } catch {}
                         }}
                         value=""
                         className="tagesmenu-kachel-context-select"
@@ -1481,7 +1481,7 @@ function Tagesmenu({
                               }}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                try { e.target.showPicker(); } catch (_) {}
+                                try { e.target.showPicker(); } catch {}
                               }}
                               value=""
                               className="tagesmenu-kachel-context-select"

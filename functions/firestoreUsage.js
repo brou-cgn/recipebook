@@ -59,7 +59,7 @@ async function fetchDailySums({projectId, accessToken, fetchImpl}, metricType, s
       const errorBody = await response.json();
       detail = errorBody && errorBody.error && errorBody.error.message ?
         ` (${String(errorBody.error.message).slice(0, 300)})` : '';
-    } catch (_err) {
+    } catch {
       // Kein JSON: nur der Statuscode.
     }
     const error = new Error(`Cloud Monitoring antwortete mit HTTP ${response.status}${detail}`);

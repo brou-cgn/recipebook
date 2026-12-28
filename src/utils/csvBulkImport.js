@@ -369,10 +369,3 @@ export async function parseBulkCSV(csvContent, currentUserName = '') {
   
   return recipes;
 }
-
-/**
- * Example CSV format for documentation
- */
-export const EXAMPLE_CSV = `Name,Erstellt am,Erstellt von,Kulinarik,Speisenkategorie,Portionen,Zubereitung,Schwierigkeit,Zutat1,Zutat2,Zutat3,Zubereitungsschritt1,Zubereitungsschritt2
-Spaghetti Carbonara,2024-01-15,Max Mustermann,"Italienisch,Klassisch",Hauptgericht,4 Portionen,30,3,400g Spaghetti,200g Speck,4 Eier,Nudeln kochen,Sauce zubereiten und servieren
-Pizza Margherita,2024-01-16,Anna Müller,Italienisch,"Hauptgericht,Vegetarisch",2 Portionen,25,2,###Teig,300g Mehl,###Belag,200g Tomaten,Teig zubereiten,Belegen und backen`;

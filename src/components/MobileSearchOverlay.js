@@ -39,7 +39,7 @@ function incrementCuisineUsage(cuisineName) {
   counts[cuisineName] = (counts[cuisineName] || 0) + 1;
   try {
     localStorage.setItem(CUISINE_USAGE_STORAGE_KEY, JSON.stringify(counts));
-  } catch (e) {
+  } catch {
     // ignore storage errors
   }
 }
