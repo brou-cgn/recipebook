@@ -1,0 +1,37 @@
+/* Listenzeile mit dem einheitlichen Löschen (LoeschZeile.js), Grundlage der Wischfläche in DeleteRowButton.css */
+.loesch-zeile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: inherit;
+}
+
+.loesch-zeile .swipe-delete-background {
+  border-radius: inherit;
+}
+
+.loesch-zeile.is-swiping .swipe-delete-background,
+.loesch-zeile.swipe-delete-active .swipe-delete-background {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Deckt die rote Fläche ab: ohne eigenen Grund mit dem der Karte, in der die Zeile steht */
+:where(.loesch-zeile-inhalt) {
+  background: inherit;
+}
+
+.loesch-zeile-inhalt {
+  position: relative;
+  z-index: 1;
+}
+
+.loesch-zeile-knopf {
+  margin-left: auto;
+}
+
+@media (max-width: 768px) {
+  .delete-row-button.loesch-zeile-knopf {
+    display: none;
+  }
+}

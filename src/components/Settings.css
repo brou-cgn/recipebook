@@ -330,7 +330,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: pan-y;
+  touch-action: none; /* Ziehen verschiebt die Zeile, statt die Seite zu rollen (Tech-Check M25) */
 }
 
 .list-item .drag-handle:hover {
@@ -344,9 +344,7 @@
   background: #ddd;
 }
 
-.list-item.dragging {
-  opacity: 0.5;
-  background: #f9f9f9;
+.loesch-zeile.dragging {
   z-index: 1000;
 }
 
@@ -413,7 +411,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: pan-y;
+  touch-action: none;
 }
 
 .ut-drag-handle:active {
@@ -1096,7 +1094,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: pan-y;
+  touch-action: none;
 }
 
 .dark-icon-drag-handle:hover {
@@ -1603,8 +1601,15 @@
   border-color: #c8b49a;
 }
 
+.faq-list .loesch-zeile {
+  border-radius: 8px;
+}
+
 .faq-list-item--indented {
   margin-left: 1.5rem;
+}
+
+.faq-list-item--indented .faq-list-item {
   border-left: 3px solid #c0ceff;
 }
 
@@ -1795,11 +1800,21 @@
   background: #faf8f6;
 }
 
+.cuisine-group-item .loesch-zeile {
+  margin-bottom: 8px;
+}
+
 .cuisine-group-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
+  min-height: 28px;
+}
+
+/* Auf dem Handy wird die Gruppe gewischt, dafür braucht die Zeile Höhe */
+@media (max-width: 768px) {
+  .cuisine-group-header {
+    min-height: 44px;
+  }
 }
 
 .cuisine-group-header strong {

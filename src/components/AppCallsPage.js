@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { defaultIcon } from '../utils/defaultButtonIcons';
 import PencilIcon from './icons/PencilIcon';
 import RowIconButton from './RowIconButton';
-import TrashIcon from './icons/TrashIcon';
 import './Settings.css';
 import { UnterseiteKopf } from './Unterseite';
 import './AppCallsPage.css';
@@ -39,9 +38,8 @@ import {
   DEFAULT_INSPIRATION_TARGET_LIST_NAME,
   DEFAULT_INSPIRATION_TARGET_LIST_DESCRIPTION,
 } from '../utils/customLists';
-import { isBase64Image } from '../utils/imageUtils';
 import DeleteRowButton from './DeleteRowButton';
-import useSwipeToDelete from '../hooks/useSwipeToDelete';
+import LoeschZeile from './LoeschZeile';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import UndoSnackbar from './UndoSnackbar';
@@ -150,7 +148,7 @@ function CuisineTypeListItem({ label, onRemove, onRename }) {
   const { isEditing, editValue, setEditValue, start, confirm, onKeyDown } = useInlineRename(label, onRename);
 
   return (
-    <div className="list-item delete-row-hover-target">
+    <LoeschZeile name={label} onRemove={onRemove} gesperrt={isEditing}>
       {isEditing ? (
         <input
           type="text"
@@ -168,101 +166,7 @@ function CuisineTypeListItem({ label, onRemove, onRename }) {
       {onRename && !isEditing && (
         <RowIconButton label={`${label} umbenennen`} onClick={start}><PencilIcon /></RowIconButton>
       )}
-      <DeleteRowButton itemName={label} onClick={onRemove} />
-    </div>
-  );
-}
-
-// One open cuisine proposal. Desktop: DeleteRowButton at the right edge;
-// mobile: left-swipe reveals the delete action (see CLAUDE.md, Löschaktionen).
-function CuisineProposalRow({ name, deleteIcon, onDiscard, children }) {
-  const { offset, isDeleteVisible, reset, handlers } = useSwipeToDelete();
-
-  const handleSwipeDeleteClick = (e) => {
-    e.stopPropagation();
-    onDiscard();
-    reset();
-  };
-
-  return (
-    <div className={`cuisine-proposal-row${isDeleteVisible ? ' swipe-delete-active' : ''}${offset < 0 && !isDeleteVisible ? ' is-swiping' : ''}`}>
-      <div className="swipe-delete-background" aria-hidden={!isDeleteVisible && offset === 0}>
-        <button
-          type="button"
-          className="swipe-delete-action"
-          onClick={handleSwipeDeleteClick}
-          aria-label={`${name} entfernen`}
-          tabIndex={isDeleteVisible ? 0 : -1}
-        >
-          {isBase64Image(deleteIcon) ? (
-            <img src={deleteIcon} alt="" className="swipe-delete-icon-image" draggable="false" />
-          ) : (
-            <span className="swipe-delete-icon-text">{deleteIcon || <TrashIcon />}</span>
-          )}
-        </button>
-      </div>
-      <div
-        className="cuisine-proposal-row-content delete-row-hover-target"
-        style={{ transform: `translateX(${offset}px)`, transition: 'transform 0.15s ease' }}
-        onClick={isDeleteVisible ? () => reset() : undefined}
-        {...handlers}
-      >
-        {children}
-        <DeleteRowButton
-          className="cuisine-proposal-delete-btn"
-          itemName={name}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDiscard();
-          }}
-        />
-      </div>
-    </div>
-  );
-}
-
-// One entry of a standard-terms list (Adjektive, ignorierte Begriffe, Einheiten).
-// Desktop: DeleteRowButton at the right edge; mobile: left-swipe reveals the
-// delete action (see CLAUDE.md, Löschaktionen).
-function StandardTermRow({ label, onRemove }) {
-  const { offset, isDeleteVisible, reset, handlers } = useSwipeToDelete();
-
-  const handleSwipeDeleteClick = (e) => {
-    e.stopPropagation();
-    onRemove();
-    reset();
-  };
-
-  return (
-    <div className={`standard-term-row${isDeleteVisible ? ' swipe-delete-active' : ''}${offset < 0 && !isDeleteVisible ? ' is-swiping' : ''}`}>
-      <div className="swipe-delete-background" aria-hidden={!isDeleteVisible && offset === 0}>
-        <button
-          type="button"
-          className="swipe-delete-action"
-          onClick={handleSwipeDeleteClick}
-          aria-label={`${label} entfernen`}
-          tabIndex={isDeleteVisible ? 0 : -1}
-        >
-          <span className="swipe-delete-icon-text"><TrashIcon /></span>
-        </button>
-      </div>
-      <div
-        className="list-item standard-term-row-content delete-row-hover-target"
-        style={{ transform: `translateX(${offset}px)`, transition: 'transform 0.15s ease' }}
-        onClick={isDeleteVisible ? () => reset() : undefined}
-        {...handlers}
-      >
-        <span>{label}</span>
-        <DeleteRowButton
-          className="standard-term-delete-btn"
-          itemName={label}
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-        />
-      </div>
-    </div>
+    </LoeschZeile>
   );
 }
 
@@ -1917,11 +1821,14 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
               ) : (
                 <div className="cuisine-proposal-list">
                   {visibleCuisineProposals.map(proposal => (
-                    <CuisineProposalRow
+                    <LoeschZeile
                       key={proposal.id}
                       name={proposal.name}
-                      deleteIcon={proposalSwipeDeleteIcon}
-                      onDiscard={() => handleDiscard(proposal)}
+                      onRemove={() => handleDiscard(proposal)}
+                      className="cuisine-proposal-row"
+                      inhaltClassName="cuisine-proposal-row-content"
+                      swipeIcon={proposalSwipeDeleteIcon}
+                      gesperrt={editingProposalId === proposal.id}
                     >
                       {editingProposalId === proposal.id ? (
                         <div className="cuisine-proposal-main">
@@ -1988,7 +1895,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
                           </div>
                         </div>
                       )}
-                    </CuisineProposalRow>
+                    </LoeschZeile>
                   ))}
                 </div>
               )}
@@ -2058,10 +1965,9 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
                 ) : (
                   cuisineGroups.map(group => (
                     <div key={group.name} className="cuisine-group-item">
-                      <div className="cuisine-group-header">
+                      <LoeschZeile name={group.name} onRemove={() => handleRemoveCuisineGroup(group.name)} inhaltClassName="cuisine-group-header">
                         <strong>{group.name}</strong>
-                        <DeleteRowButton itemName={group.name} onClick={() => handleRemoveCuisineGroup(group.name)} />
-                      </div>
+                      </LoeschZeile>
                       <div className="cuisine-group-children">
                         {group.children.map(child => (
                           <span key={child} className="cuisine-group-child-tag">
@@ -2117,11 +2023,9 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
                     <p className="section-description">Noch keine Adjektive vorhanden.</p>
                   ) : (
                     (commonAdjectives[group] || []).map((adjective) => (
-                      <StandardTermRow
-                        key={adjective}
-                        label={adjective}
-                        onRemove={() => handleRemoveCommonAdjective(group, adjective)}
-                      />
+                      <LoeschZeile key={adjective} name={adjective} onRemove={() => handleRemoveCommonAdjective(group, adjective)}>
+                        <span>{adjective}</span>
+                      </LoeschZeile>
                     ))
                   )}
                 </div>
@@ -2158,11 +2062,9 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
                   <p className="section-description">Noch keine Begriffe vorhanden.</p>
                 ) : (
                   ignoredTerms.map((term) => (
-                    <StandardTermRow
-                      key={term}
-                      label={term}
-                      onRemove={() => handleRemoveIgnoredTerm(term)}
-                    />
+                    <LoeschZeile key={term} name={term} onRemove={() => handleRemoveIgnoredTerm(term)}>
+                      <span>{term}</span>
+                    </LoeschZeile>
                   ))
                 )}
               </div>
@@ -2198,11 +2100,9 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
                       <p className="empty-group-hint">Keine Einträge vorhanden</p>
                     ) : (
                       (commonUnits[group] || []).map((unit) => (
-                        <StandardTermRow
-                          key={unit}
-                          label={unit}
-                          onRemove={() => handleRemoveCommonUnit(group, unit)}
-                        />
+                        <LoeschZeile key={unit} name={unit} onRemove={() => handleRemoveCommonUnit(group, unit)}>
+                          <span>{unit}</span>
+                        </LoeschZeile>
                       ))
                     )}
                   </div>

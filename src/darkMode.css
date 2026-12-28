@@ -2638,10 +2638,6 @@
   background: #333;
 }
 
-[data-theme="dark"] .list-item.dragging {
-  background: #2a2a2a;
-}
-
 [data-theme="dark"] .conversion-table-new-row {
   background: #1e1e1e;
 }
