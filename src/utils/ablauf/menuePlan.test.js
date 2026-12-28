@@ -94,6 +94,16 @@ describe('verlinkteRezepte', () => {
     expect(finde(mitLink(suppe, { text: '3 Portionen #recipe:fond:Fond' }), fond)[0].portionen).toBe(6);
   });
 
+  it('zählt Löffel und ml wie die Einkaufsliste (Tech-Check P48)', () => {
+    const karamell = { id: 'fond', title: 'Karamell', portionen: 500, portionUnitId: 'ml', ingredients: [], steps: ['Kochen'] };
+    const fuerAcht = (menge, ziel) => finde(mitLink(suppe, `${menge} #recipe:fond:Fond`), ziel)[0].portionen;
+    expect(['3 Esslöffel', '1 TL', '100 ml', '30'].map((menge) => fuerAcht(menge, karamell))).toEqual([90, 10, 200, 60]);
+    // In Portionen angelegt: Wie viele Löffel eine Portion hat, weiß die App nicht, die Zahl zählt
+    expect(fuerAcht('3 Esslöffel', { ...fond, portionen: 15 })).toBe(6);
+    expect(['200 ml', '50 g', 'etwas'].map((menge) => fuerAcht(menge, fond))).toEqual([8, 8, 8]);
+    expect(fuerAcht('4 Teile', karamell)).toBe(1000);
+  });
+
   it('folgt Links über mehrere Rezepte, zählt zusammen und läuft nicht im Kreis', () => {
     const salz = { id: 'salz', title: 'Würzsalz', portionen: 4, ingredients: ['1 #recipe:suppe:Suppe'], steps: ['Mischen'] };
     const verlinkt = finde(mitLink(suppe, '#recipe:fond:Fond', '#recipe:salz:Würzsalz'), mitLink(fond, '#recipe:salz:Würzsalz'), salz);

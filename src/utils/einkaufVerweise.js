@@ -62,9 +62,20 @@ function nenntPortionen(quantityPrefix, verlinktesRezept) {
 }
 
 /**
+ * Portionen, die ein Verweis nennt, gezählt wie die Einkaufsliste; null, wenn er nichts darüber sagt: ohne Menge, oder „200 ml“ von
+ * einem Rezept für 4 Portionen (nach der Zahl wären das 200 Portionen).
+ * @param {string|null} quantityPrefix
+ * @param {Object} verlinktesRezept
+ * @returns {number|null}
+ */
+export const portionenAusVerweis = (quantityPrefix, verlinktesRezept) => (
+  nenntPortionen(quantityPrefix, verlinktesRezept) ? portionenImVerweis(quantityPrefix, verlinktesRezept) : null
+);
+
+/**
  * Faktor für die Mengen eines verlinkten Rezepts, das sich aus einem anderen heraus öffnet: Es steht dann mit so viel da, wie das
- * andere gerade braucht, gerechnet wie die Einkaufsliste. Sagt der Verweis nichts über Portionen, bleibt es bei der Menge, für die
- * das Rezept geschrieben ist: ohne Menge, oder „200 ml“ von einem Rezept für 4 Portionen (nach der Zahl wären das 200 Portionen).
+ * andere gerade braucht, gerechnet wie die Einkaufsliste. Sagt der Verweis nichts über Portionen (portionenAusVerweis), bleibt es
+ * bei der Menge, für die das Rezept geschrieben ist.
  *
  * @param {Object} verlinktesRezept
  * @param {Array<string|null>} mengen - aus einem oder mehreren Verweisen auf dieses Rezept
@@ -72,9 +83,9 @@ function nenntPortionen(quantityPrefix, verlinktesRezept) {
  * @returns {number}
  */
 export function faktorAusVerweis(verlinktesRezept, mengen, faktor) {
-  if (!mengen.every((menge) => nenntPortionen(menge, verlinktesRezept))) return 1;
-  const portionen = mengen.reduce((summe, menge) => summe + portionenImVerweis(menge, verlinktesRezept), 0);
-  return (portionen * faktor) / rezeptPortionen(verlinktesRezept);
+  const portionen = mengen.map((menge) => portionenAusVerweis(menge, verlinktesRezept));
+  if (portionen.includes(null)) return 1;
+  return (portionen.reduce((summe, anzahl) => summe + anzahl, 0) * faktor) / rezeptPortionen(verlinktesRezept);
 }
 
 /**
