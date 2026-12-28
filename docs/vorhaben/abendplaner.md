@@ -41,7 +41,7 @@ Paket E, PR 2: derselbe Kalender auf dem iPhone und dem Tablet hochkant: PR #396
 Paket G, Vorbereitung über mehrere Tage: PR #3963 gemergt;
 Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: PR #3967 gemergt;
 Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 gemergt;
-Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: Branch `claude/beautiful-shannon-sywjm0`, noch kein PR).
+Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: PR #3969 (offen, Stand 28.12.2026)).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1577,7 +1577,7 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
 |---|---|---|
 | Paket E | Tagesleiste, ein Tag groß mit Blöcken für Handarbeit und schmalen Balken für alles, was allein läuft, Zeile „Über Nacht“, Bereich „Jetzt“ mit Uhr, Karte je Person und Einzelheiten zum angetippten Schritt (`AblaufTag.js`, `AblaufJetzt.js`, `tagesansicht.js`); Texte de/en/fr | PR #3959 gemergt 27.12.2026 (Merge ce3ccad), Deploy-Lauf 2322 erfolgreich |
 | Paket E, PR 2 | Dieselbe Ansicht auf iPhone (hochkant und quer) und Tablet hochkant: Blatt (`AblaufBlatt.js`), `lage` in `AblaufJetzt.js`, `format` in `AblaufTag.js` | PR #3962 gemergt 27.12.2026 (Merge 0114e94), Deploy-Lauf 2325 erfolgreich |
-| Paket E, PR 3 | Gleiche Uhrzeiten und Namen in „Als Nächstes“ und im Kalender: Beginn und Ende neben den Balken, `um` am Schritt (`planAnsicht.js`), `folie` am Eintrag (`kalender.js`); Texte de/en/fr | Branch `claude/beautiful-shannon-sywjm0`, noch kein PR |
+| Paket E, PR 3 | Gleiche Uhrzeiten und Namen in „Als Nächstes“ und im Kalender: Beginn und Ende neben den Balken, `um` am Schritt (`planAnsicht.js`), `folie` am Eintrag (`kalender.js`); Texte de/en/fr | PR #3969 (offen, Stand 28.12.2026) |
 
 ### Umsetzungsnotiz Paket E (27.12.2026)
 
