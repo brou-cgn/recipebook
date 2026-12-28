@@ -1,184 +1,146 @@
 /**
- * Erzwingt die Regel "Keine Hex-Farben in Komponenten-CSS, nur Tokens aus
- * src/tokens.css" (AGENTS.md). Grund: darkMode.css ist eine Allowlist je
- * Klassenname; Komponenten mit festen Farben bleiben im Dark Mode hell,
- * sobald dort ein Eintrag fehlt. Tokens wechseln ihren Wert zentral.
+ * Farben stehen nur in src/tokens.css (Tech-Check A5, AGENTS.md). Jedes Token hat dort einen hellen und einen dunklen Wert,
+ * Komponenten nennen nur das Token. Bis Dezember 2026 stand jede Farbe zweimal da, hell in der Komponente und dunkel in
+ * darkMode.css (4.452 Zeilen, eine Liste je Klassenname): Fehlte dort ein Eintrag, blieb die Stelle im Dunkelmodus hell,
+ * und Regeln wie `[data-theme="dark"] p` überstimmten jede Farbe einer Komponente (A7).
  *
- * Bestehende Funde stehen als Baseline: je Datei die erlaubte Anzahl
- * Hex-Farben. Die Baseline darf nur sinken. Neue CSS-Dateien starten bei 0.
- * Ausgenommen: tokens.css (Definition) und darkMode.css (Altbestand, wird
- * abgebaut; dort gilt unten eine eigene Baseline für die Dark-Selektoren).
+ * Geprüft wird:
+ * - Keine feste Farbe in Komponenten, weder in CSS noch als Stil oder Attribut im Code. Schatten und Masken dürfen Schwarz und
+ *   Weiß mischen. Ausgenommen ist das Druckpapier: Es ist in beiden Modi weiß (printPaperPolicy.test.js).
+ * - Dunkel-Regeln stehen nur dort, wo ein Token nicht reicht (DUNKEL_REGELN).
+ * - Jedes benutzte Token gibt es hell und dunkel.
  */
 const fs = require('fs');
 const path = require('path');
 
 const SRC = __dirname;
-const HEX = /#[0-9a-fA-F]{3,8}\b/g;
-const EXEMPT = ['tokens.css', 'darkMode.css'];
+const FEST = /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\(|(?<![\w-])(?:white|black|red|green|blue|orange|yellow|gr[ae]y|silver|brown)(?![\w-])/i;
+const HEX = /#[0-9a-f]{3,8}\b/i;
+/** Hier ist ein durchscheinendes Schwarz oder Weiß keine Farbe der Oberfläche */
+const MISCHUNG = /shadow|mask|filter|tap-highlight/;
 
-const BASELINE = {
-  'App.css': 1,
-  'components/AppCallsPage.css': 19,
-  'components/AtelierCategorySelectionPage.css': 4,
-  'components/AtelierOnboardingOverlay.css': 10,
-  'components/AtelierSwipeTrainerOverlay.css': 58,
-  'components/AtelierTasteIntroOverlay.css': 6,
-  'components/BottomNavigation.css': 2,
-  'components/ButtonIconsAdminTab.css': 164,
-  'components/CookDateModal.css': 6,
-  'components/DeleteRowButton.css': 4,
-  'components/DiscoverTopicsTab.css': 1,
-  'components/DrinkWeightsTab.css': 15,
-  'components/EventsPage.css': 89,
-  'components/EventsTable.css': 2,
-  'components/FuerDichEntdecktKachel.css': 9,
-  'components/GroupCreateDialog.css': 7,
-  'components/GroupDetail.css': 13,
-  'components/GroupList.css': 7,
-  'components/Header.css': 17,
-  'components/ImportProgressDialog.css': 12,
-  'components/ImportProgressIndicator.css': 5,
-  'components/KalibrierungsAuswertung.css': 4,
-  'components/Login.css': 43,
-  'components/MenuDetail.css': 7,
-  'components/MenuFilterSidebar.css': 6,
-  'components/MenuForm.css': 32,
-  'components/MenuList.css': 2,
-  'components/MobileSearchOverlay.css': 17,
-  'components/NutritionModal.css': 20,
-  'components/OcrScanModal.css': 12,
-  'components/PasswordChangeModal.css': 6,
-  'components/PortionSelector.css': 6,
-  'components/RatingModal.css': 7,
-  'components/RecipeDetail.css': 35,
-  'components/RecipeFilterSidebar.css': 11,
-  'components/RecipeForm.css': 45,
-  'components/RecipeImageCarousel.css': 1,
-  'components/RecipeImportModal.css': 2,
-  'components/RecipeList.css': 5,
-  'components/SeasonMatrixTab.css': 42,
-  'components/Settings.css': 49,
-  'components/SharePage.css': 1,
-  'components/ShoppingListModal.css': 20,
-  'components/SortCarousel.css': 1,
-  'components/SplashScreen.css': 3,
-  'components/Startseite.css': 18,
-  'components/StartseitenKarussell.css': 4,
-  'components/Tagesmenu.css': 17,
-  'components/TrendingCard.css': 10,
-  'components/TutorialCard.css': 4,
-  'components/TutorialForm.css': 4,
-  'components/TutorialVideoModal.css': 6,
-  'components/UniversalImportModal.css': 6,
-  'components/UserManagement.css': 27,
-  'components/WebImportModal.css': 7,
-  'components/print/FlowPage.css': 9,
-  'components/print/PrintPage.css': 9,
+/** Druckpapier: Farben auf dem Blatt stehen fest */
+const PAPIER = ['components/print/FlowPage.css', 'components/print/PrintPage.css'];
+
+/** Dunkel-Regeln, die kein Token ersetzen kann. Neue nur mit Begründung. */
+const DUNKEL_REGELN = {
+  // Grundfarben, für die der Browser sonst eigene nimmt; :where() hält ihr Gewicht bei null
+  'darkMode.css': [
+    '[data-theme="dark"]',
+    '[data-theme="dark"] body',
+    ':where([data-theme="dark"]) :where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select)',
+    ':where([data-theme="dark"]) :where(input, textarea)::placeholder',
+  ],
+  // Tauscht das Bild der Menükarte, keine Farbe
+  'components/MenuList.css': [
+    '[data-theme="dark"] .menu-card-image-img--hell',
+    '[data-theme="dark"] .menu-card-image-img--dunkel',
+  ],
 };
 
-function cssFiles(dir) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return cssFiles(full);
-    return /\.css$/.test(entry.name) && !EXEMPT.includes(entry.name) ? [full] : [];
+/** Im Code: Formen in einer Maske, Farben für Zeichnungen auf einem Canvas, Vorgabe eines Farbfelds */
+const CODE_AUSNAHMEN = {
+  'components/WeinbegleitungTeile.js': 4,
+  'components/MenuForm.js': 2,
+};
+
+const ohneKommentare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const name = (datei) => path.relative(SRC, datei).split(path.sep).join('/');
+
+function dateien(ordner, muster) {
+  return fs.readdirSync(ordner, { withFileTypes: true }).flatMap((eintrag) => {
+    const voll = path.join(ordner, eintrag.name);
+    if (eintrag.isDirectory()) return dateien(voll, muster);
+    return muster.test(eintrag.name) ? [voll] : [];
   });
 }
 
+/** Regeln einer CSS-Datei, auch in @media und @keyframes: [{ selektoren, angaben: [[eigenschaft, wert]] }] */
+function regeln(css) {
+  return [...ohneKommentare(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, kopf, rumpf]) => ({
+    selektoren: kopf.split(/,(?![^()]*\))/).map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean),
+    angaben: rumpf.split(/;(?![^()]*\))/).map((a) => a.split(/:(.*)/s).slice(0, 2).map((t) => (t || '').trim())).filter(([p, w]) => p && w),
+  }));
+}
+
+/** Feste Farben: Hex nirgends, durchscheinendes Schwarz und Weiß nur in Schatten und Masken */
+function festeFarben(css) {
+  return regeln(css).flatMap(({ selektoren, angaben }) => angaben
+    .filter(([eigenschaft, wert]) => (MISCHUNG.test(eigenschaft) ? HEX : FEST).test(wert.replace(/var\(--[\w-]+/g, 'var(').replace(/url\([^)]*\)/g, '')))
+    .map(([eigenschaft, wert]) => `${selektoren.join(', ')} { ${eigenschaft}: ${wert} }`));
+}
+
+/** Feste Farben im Code: `color: '#fff'`, `background: 'white'`, `fill="#a33a26"` */
+function festeFarbenImCode(code) {
+  return code.split('\n').filter((zeile) => !/^\s*(\/\/|\*|\/\*)/.test(zeile))
+    .filter((zeile) => /(?:\b(?:fill|stroke|stopColor|bg)|[cC]olor|background|border(?:Top|Right|Bottom|Left)?)\s*[:=]\s*\{?\s*(['"`])[^'"`]*(?:#[0-9a-f]{3,8}\b|rgba?\()/i.test(zeile))
+    .map((zeile) => zeile.trim());
+}
+
+const cssDateien = dateien(SRC, /\.css$/).filter((datei) => name(datei) !== 'tokens.css');
+const lies = (datei) => fs.readFileSync(datei, 'utf8');
+
 describe('Farb-Token-Richtlinie', () => {
-  const counts = {};
-  cssFiles(SRC).forEach((file) => {
-    const css = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const n = (css.match(HEX) || []).length;
-    if (n > 0) counts[path.relative(SRC, file).split(path.sep).join('/')] = n;
+  it('nennt in Komponenten-CSS nur Tokens, keine festen Farben', () => {
+    const verstoesse = cssDateien.filter((datei) => !PAPIER.includes(name(datei)))
+      .flatMap((datei) => festeFarben(lies(datei)).map((f) => `${name(datei)}: ${f}`));
+    expect(verstoesse).toEqual([]);
   });
 
-  it('führt keine neuen Hex-Farben ein und erhöht keine Baseline', () => {
-    const violations = Object.entries(counts)
-      .filter(([file, n]) => n > (BASELINE[file] || 0))
-      .map(([file, n]) => `${file}: ${n} Hex-Farben (erlaubt: ${BASELINE[file] || 0}); Tokens aus src/tokens.css nutzen`);
-    expect(violations).toEqual([]);
+  it('nennt auch im Code nur Tokens', () => {
+    const funde = Object.fromEntries(dateien(path.join(SRC, 'components'), /\.js$/).concat(path.join(SRC, 'App.js'))
+      .filter((datei) => !/\.test\.js$/.test(datei)).map((datei) => [name(datei), festeFarbenImCode(lies(datei))]).filter(([, f]) => f.length));
+    const verstoesse = Object.entries(funde).filter(([datei, f]) => f.length !== (CODE_AUSNAHMEN[datei] || 0));
+    expect(verstoesse).toEqual([]);
+    expect(Object.keys(CODE_AUSNAHMEN).filter((datei) => !funde[datei])).toEqual([]);
   });
 
-  it('hält die Baseline aktuell (entfernte Farben senken den Wert)', () => {
-    const stale = Object.entries(BASELINE)
-      .filter(([file, n]) => (counts[file] || 0) < n)
-      .map(([file, n]) => `${file}: Baseline ${n}, tatsächlich ${counts[file] || 0}`);
-    expect(stale).toEqual([]);
+  it('hat Dunkel-Regeln nur, wo ein Token nicht reicht', () => {
+    const gefunden = Object.fromEntries(cssDateien
+      .map((datei) => [name(datei), regeln(lies(datei)).flatMap(({ selektoren }) => selektoren).filter((s) => /data-theme/.test(s))])
+      .filter(([, selektoren]) => selektoren.length));
+    expect(gefunden).toEqual(DUNKEL_REGELN);
+  });
+
+  it('richtet sich nach dem Schalter der App, nicht nach dem Gerät', () => {
+    expect(cssDateien.filter((datei) => /prefers-color-scheme/.test(ohneKommentare(lies(datei)))).map(name)).toEqual([]);
   });
 
   it('definiert jedes genutzte --color-Token für Light und Dark', () => {
-    const tokens = fs.readFileSync(path.join(SRC, 'tokens.css'), 'utf8');
-    const [light, dark] = tokens.split(/\n\[data-theme="dark"\] \{/);
-    const defined = (block) => new Set(block.match(/--color-[\w-]+(?=\s*:)/g) || []);
-    const lightSet = defined(light);
-    const darkSet = defined(dark);
-    const used = new Set();
-    cssFiles(SRC).forEach((file) => {
-      (fs.readFileSync(file, 'utf8').match(/var\((--color-[\w-]+)/g) || []).forEach((m) =>
-        used.add(m.slice(4))
-      );
-    });
-    const missing = [...used].filter((name) => !lightSet.has(name) || !darkSet.has(name));
-    expect(missing).toEqual([]);
+    const [light, dark] = lies(path.join(SRC, 'tokens.css')).split(/\n\[data-theme="dark"\] \{/);
+    const definiert = (block) => new Set(block.match(/--color-[\w-]+(?=\s*:)/g) || []);
+    const hell = definiert(light);
+    const dunkel = definiert(dark);
+    const genutzt = new Set([...cssDateien, ...dateien(SRC, /\.js$/).filter((datei) => !/\.test\.js$/.test(datei))]
+      .flatMap((datei) => [...lies(datei).matchAll(/var\((--color-[\w-]*\w)(?![\w-]|\$)/g)].map(([, token]) => token)));
+    expect([...genutzt].filter((token) => !hell.has(token) || !dunkel.has(token))).toEqual([]);
+    expect([...hell].filter((token) => !dunkel.has(token)).concat([...dunkel].filter((token) => !hell.has(token)))).toEqual([]);
+  });
+
+  it('erkennt feste Farben', () => {
+    const offen = (css) => festeFarben(css).length;
+    expect(offen('.a { color: #333; background: white; border: 1px solid rgba(0, 0, 0, 0.1); }')).toBe(3);
+    expect(offen('@media (max-width: 600px) { .a:hover { fill: #fff; } }')).toBe(1);
+    expect(offen('.a { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); mask-image: linear-gradient(black, transparent); }')).toBe(0);
+    expect(offen('.a { box-shadow: 0 2px 8px #402c1c; }')).toBe(1);
+    expect(offen('.a { color: var(--color-wein-weiss); background: color-mix(in srgb, var(--color-bad) 25%, transparent); white-space: nowrap; }')).toBe(0);
+    expect(offen('/* #fff */ .a { color: inherit; }')).toBe(0);
+    expect(festeFarbenImCode('<path fill="#DF7A00" />\nconst A = { color: \'#999\' };\n// color: \'#fff\'\n<Icon color="var(--color-bad)" />')).toHaveLength(2);
   });
 });
 
 // Orange auf Hell erreicht als Schrift nur 3 : 1 (Tech-Check A13). Text nimmt --color-accent-text; --color-accent als
-// Vordergrund bleibt den Symbolen: Sterne, Herzen, Pfeile der Fassungen, „+“ der Startseite.
-const SYMBOLE = /^\.(star|trending-card-stars|rating-heart-(btn|icon)|version-arrow|favorite-indicator|startseite-add-recipe-btn)$/;
+// Vordergrund bleibt den Symbolen: Sterne, Herzen, Pfeile der Fassungen, „+“ der Startseite. Die Marke beim Wischen im
+// Tagesmenü ist groß und fett und liegt auf dem Foto, dort zählt der Kontrast zum Bild.
+const SYMBOLE = /^\.(star|trending-card-stars|rating-heart-(btn|icon)|rating-review-heart|version-arrow|favorite-indicator|startseite-add-recipe-btn|tagesmenu-swipe-badge--right)$/;
 
 describe('Akzentfarbe', () => {
   it('ist keine Schriftfarbe', () => {
-    const verstoesse = cssFiles(SRC).flatMap((file) => {
-      const css = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-      return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-        .filter(([, , body]) => /(?:^|[;\s])color:\s*var\(--color-accent\)/.test(body))
-        .flatMap(([, selektoren]) => selektoren.split(','))
-        .filter((selektor) => !(selektor.trim().split(/[\s>+~]+/).pop().match(/\.[\w-]+/g) || []).some((k) => SYMBOLE.test(k)))
-        .map((selektor) => `${path.relative(SRC, file)}: ${selektor.trim()}; für Schrift --color-accent-text nutzen`);
-    });
+    const verstoesse = cssDateien.flatMap((datei) => regeln(lies(datei))
+      .filter(({ angaben }) => angaben.some(([eigenschaft, wert]) => eigenschaft === 'color' && wert.startsWith('var(--color-accent)')))
+      .flatMap(({ selektoren }) => selektoren)
+      .filter((selektor) => !(selektor.split(/[\s>+~]+/).pop().match(/\.[\w-]+/g) || []).some((k) => SYMBOLE.test(k)))
+      .map((selektor) => `${name(datei)}: ${selektor}; für Schrift --color-accent-text nutzen`));
     expect(verstoesse).toEqual([]);
-  });
-});
-
-// darkMode.css ist Altbestand: neue Dark-Regeln gehören als Token in tokens.css
-// (AGENTS.md). Gezählt werden die [data-theme="dark"]-Selektoren; der Wert darf nur
-// sinken (Tech-Check D5: am 27.10.2026 kamen trotz Regel sieben neue dazu). 22.11.2026: 947 → 935,
-// die zwölf Regeln der Profilseite stehen jetzt als Tokens in PersonalDataPage.css. 22.11.2026: 935 → 934,
-// der Slogan im Header nutzt das Token --color-accent-text. 934 → 928: die sechs Regeln von
-// „Chefkoch & mehr“ ersetzen die Kachel-Tokens in Kueche.css (Variante A). 928 → 904: die Regeln der
-// Unterseiten (Küchenstars, Eventplanung, Mise en Place, Küchenbetrieb) nach Variante A. 904 → 903:
-// der Privat-Knopf der Detailansichten hat keinen Rahmen mehr (gestaltet wie Teilen, App.css). 903 → 899:
-// Button-System Schritt 5a, alte Knopf-Regeln der Rezeptansicht (Tech-Check A8). 899 → 898: Löschen in
-// Kochtagebuch und Bewertung (D9). 898 → 888: Button-System Schritt 6, Knöpfe von Kochbuch, Festtafel und
-// Menüformular sowie tote Regeln (A8). 888 → 885: Schritt 7, Zeilen-Aktionen der Benutzerverwaltung (A8).
-// 885 → 883: Stift der Verwaltungslisten als RowIconButton (A8). 868 → 865: Sprachwahl im Foto-Scan
-// entfallen (Tech-Check F23). 865 → 849: Zeitleiste „Mein Kochbuch“ nach Variante A, RecipeTimeline.css nur
-// mit Tokens (14 Regeln), dazu zwei tote Regeln (.timeline-version-badge, .timeline-no-data). 849 → 848:
-// Spur des Timer-Fortschrittsbalkens als Token --color-timer-track. 848 → 846: Schrittanzeige (.step-dot,
-// .step-dot.active) als Tokens --color-step-dot und --color-step-dot-active. 846 → 838: RecipeTypeahead.css nur
-// mit Tokens (markierte Zeile im Dunkelmodus unlesbar, Rückmeldung 18.12.2026); drei Regeln überflüssig, fünf
-// tot (.recipe-typeahead-result*, .recipe-typeahead-no-results). 838 → 834: Fortschritt der Nährwert-Berechnung
-// als Tokens --color-progress-* (Balken im Dunkelmodus kaum sichtbar, Rückmeldung 21.12.2026). 804 → 730: letzte
-// eigene Knöpfe und Kreuze sowie tote Regeln von zwölf Dateien (Tech-Check A8, 28.12.2026). 730 → 724:
-// Zutaten-Zuordnung als ein Dialog mit Tokens (A17).
-const DARK_MODE_SELECTORS = 713;
-
-describe('darkMode.css (Altbestand)', () => {
-  const css = fs.readFileSync(path.join(SRC, 'darkMode.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const count = (css.match(/\[data-theme="dark"\]/g) || []).length;
-
-  it('bekommt keine neuen Dark-Selektoren', () => {
-    const violations = count > DARK_MODE_SELECTORS
-      ? [`darkMode.css: ${count} Dark-Selektoren (erlaubt: ${DARK_MODE_SELECTORS}); Farbe als Token in src/tokens.css anlegen`]
-      : [];
-    expect(violations).toEqual([]);
-  });
-
-  it('hält die Baseline aktuell (entfernte Regeln senken den Wert)', () => {
-    const stale = count < DARK_MODE_SELECTORS
-      ? [`darkMode.css: Baseline ${DARK_MODE_SELECTORS}, tatsächlich ${count}`]
-      : [];
-    expect(stale).toEqual([]);
   });
 });

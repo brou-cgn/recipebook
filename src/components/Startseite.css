@@ -4,11 +4,6 @@
   padding: 20px;
 }
 
-[data-theme="dark"] .startseite-container {
-  background: #121212;
-  color: #e8e8e8;
-}
-
 @media (min-width: 768px) {
   .startseite-container {
     max-width: 1120px;
@@ -43,15 +38,7 @@
 }
 
 .startseite-add-recipe-btn:hover {
-  background: rgba(223, 122, 0, 0.1);
-}
-
-[data-theme="dark"] .startseite-add-recipe-btn {
-  color: #f59e2a;
-}
-
-[data-theme="dark"] .startseite-add-recipe-btn:hover {
-  background: rgba(245, 158, 42, 0.15);
+  background: var(--color-accent-tint);
 }
 
 .startseite-rezeptsammlungen-wrapper {
@@ -69,7 +56,7 @@
 .startseite-alltagsklassiker-picker-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--color-dialog-dim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,8 +92,8 @@
 }
 
 .startseite-alltagsklassiker-picker-item {
-  border: 1px solid #ddd;
-  background: #f8f8f8;
+  border: 1px solid var(--color-divider);
+  background: var(--color-surface-input);
   border-radius: var(--radius-m);
   padding: 10px 12px;
   text-align: left;
@@ -117,20 +104,10 @@
   background: var(--color-surface-raised);
 }
 
-[data-theme="dark"] .startseite-alltagsklassiker-picker {
-  background: #1e1e1e;
-}
-
-[data-theme="dark"] .startseite-alltagsklassiker-picker-item {
-  border-color: #3a3a3a;
-  background: #2a2a2a;
-  color: #f0f0f0;
-}
-
 .startseite-inspiration-picker-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--color-dialog-dim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -166,8 +143,8 @@
 }
 
 .startseite-inspiration-picker-item {
-  border: 1px solid #ddd;
-  background: #f8f8f8;
+  border: 1px solid var(--color-divider);
+  background: var(--color-surface-input);
   border-radius: var(--radius-m);
   padding: 10px 12px;
   text-align: left;
@@ -180,32 +157,13 @@
 
 .startseite-inspiration-picker-item--new {
   border-style: dashed;
-  color: var(--color-ok);
+  color: var(--color-ok-text);
   font-weight: 600;
 }
 
 .startseite-inspiration-picker-item--new:hover:not(:disabled) {
-  background: #e8f5e9;
+  background: var(--color-ok-tint);
 }
-
-[data-theme="dark"] .startseite-inspiration-picker {
-  background: #1e1e1e;
-}
-
-[data-theme="dark"] .startseite-inspiration-picker-item {
-  border-color: #3a3a3a;
-  background: #2a2a2a;
-  color: #f0f0f0;
-}
-
-[data-theme="dark"] .startseite-inspiration-picker-item--new {
-  color: #81c784;
-}
-
-[data-theme="dark"] .startseite-inspiration-picker-item--new:hover:not(:disabled) {
-  background: #1b3a1f;
-}
-
 
 /* FAB button - fixed bottom right */
 .startseite-fab-button {
@@ -219,7 +177,7 @@
   max-width: 56px;
   border-radius: 50%;
   padding: 0;
-  background: white;
+  background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
   opacity: 0.85;

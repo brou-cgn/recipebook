@@ -28,7 +28,7 @@
   border-radius: 6px;
   overflow: hidden;
   aspect-ratio: 4 / 3;
-  background: #F5F2EF;
+  background: var(--color-surface-warm);
   cursor: pointer;
 }
 
@@ -43,10 +43,6 @@
   border-color: var(--color-accent);
 }
 
-[data-theme="dark"] .tutorial-thumb-frame-option {
-  background: #3a352c;
-}
-
 /* Zuschnitt-Editor fürs Kartenvorschaubild - gleiche 4:3-Formel wie
    .tutorial-card-thumb in TutorialCard.css, nur größer zum Bedienen. */
 .tutorial-thumb-crop-box {
@@ -56,7 +52,7 @@
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: var(--radius-m);
-  background: #F5F2EF;
+  background: var(--color-surface-warm);
   touch-action: none;
   cursor: grab;
 }
@@ -81,15 +77,7 @@
 .tutorial-thumb-crop-hint {
   margin: 4px 0 0;
   font-size: 0.78rem;
-  color: rgba(62, 43, 28, 0.6);
-}
-
-[data-theme="dark"] .tutorial-thumb-crop-box {
-  background: #3a352c;
-}
-
-[data-theme="dark"] .tutorial-thumb-crop-hint {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--color-text-soft);
 }
 
 /* Pillenfelder der beiden Mehrfachauswahlen (Zutaten, Speisekategorie).
@@ -129,9 +117,5 @@
 .tutorial-pill-hint {
   margin: 4px 0 0;
   font-size: 0.78rem;
-  color: rgba(62, 43, 28, 0.6);
-}
-
-[data-theme="dark"] .tutorial-pill-hint {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--color-text-soft);
 }

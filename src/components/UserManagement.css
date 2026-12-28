@@ -18,7 +18,7 @@
 }
 
 .user-management-content {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: 10px;
   padding: 30px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
@@ -97,8 +97,8 @@
 }
 
 .users-table th {
-  background: #f8f9fa;
-  color: #555;
+  background: var(--color-surface-input);
+  color: var(--color-text-body);
   font-weight: 600;
   text-transform: uppercase;
   font-size: var(--font-size-xs);
@@ -106,15 +106,16 @@
 }
 
 .users-table tbody tr:hover {
-  background: #f8f9fa;
+  background: var(--color-surface-input);
 }
 
+/* Die Tönung ist dunkel durchscheinend, deshalb liegt sie auf der Fläche der Karte */
 .users-table tbody tr.current-user {
-  background: #e8f4fd;
+  background: linear-gradient(var(--color-info-tint), var(--color-info-tint)), var(--color-surface-card);
 }
 
 .users-table tbody tr.current-user:hover {
-  background: #d9ecf9;
+  background: color-mix(in srgb, var(--color-info-text) 18%, var(--color-surface-card));
 }
 
 .user-stats {
@@ -217,8 +218,8 @@
 }
 
 .role-permissions-table th {
-  background: #f8f9fa;
-  color: #555;
+  background: var(--color-surface-input);
+  color: var(--color-text-body);
   font-weight: 600;
   text-transform: uppercase;
   font-size: var(--font-size-xs);
@@ -226,7 +227,7 @@
 }
 
 .role-permissions-table tbody tr:hover {
-  background: #f8f9fa;
+  background: var(--color-surface-input);
 }
 
 /* Role Badges */
@@ -241,27 +242,27 @@
 }
 
 .role-badge.role-admin {
-  background: #e8eaf6;
-  color: #3f51b5;
-  border: 1px solid #c5cae9;
+  background: var(--color-surface-warm);
+  color: var(--color-brand);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 30%, transparent);
 }
 
 .role-badge.role-edit {
-  background: #e3f2fd;
-  color: #1976d2;
-  border: 1px solid #bbdefb;
+  background: var(--color-info-tint);
+  color: var(--color-info-text);
+  border: 1px solid color-mix(in srgb, var(--color-info-text) 30%, transparent);
 }
 
 .role-badge.role-moderator {
-  background: #e8f5e9;
-  color: #2e7d32;
-  border: 1px solid #c8e6c9;
+  background: var(--color-ok-tint);
+  color: var(--color-ok-text);
+  border: 1px solid color-mix(in srgb, var(--color-ok-text) 30%, transparent);
 }
 
 .role-badge.role-comment {
-  background: #f3e5f5;
-  color: #7b1fa2;
-  border: 1px solid #e1bee7;
+  background: var(--color-violet-tint);
+  color: var(--color-violet-text);
+  border: 1px solid color-mix(in srgb, var(--color-violet-text) 30%, transparent);
 }
 
 .role-badge.role-read {
@@ -306,12 +307,12 @@
 /* Modal Styles */
 
 .modal {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: 10px;
   padding: 30px;
   max-width: 500px;
   width: 90%;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 20px var(--color-shadow);
 }
 
 .modal h3 {
@@ -321,19 +322,19 @@
 }
 
 .modal-subtitle {
-  color: #666;
+  color: var(--color-text-muted);
   font-size: var(--font-size-m);
   margin-bottom: 20px;
 }
 
 .modal-info {
-  background: #e3f2fd;
-  color: #1976d2;
+  background: var(--color-info-tint);
+  color: var(--color-info-text);
   padding: 10px 15px;
   border-radius: 5px;
   font-size: var(--font-size-s);
   margin-bottom: 20px;
-  border-left: 3px solid #2196f3;
+  border-left: 3px solid var(--color-info-text);
 }
 
 .form-group {
@@ -343,7 +344,7 @@
 .form-group label {
   display: block;
   margin-bottom: 8px;
-  color: #555;
+  color: var(--color-text-body);
   font-weight: 600;
   font-size: var(--font-size-m);
 }
@@ -352,7 +353,7 @@
 .form-group select {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
   border-radius: 5px;
   font-size: var(--font-size-m);
   box-sizing: border-box;
@@ -361,8 +362,8 @@
 .form-group input:focus,
 .form-group select:focus {
   outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  border-color: var(--color-focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus-ring) 12%, transparent);
 }
 
 .role-select {

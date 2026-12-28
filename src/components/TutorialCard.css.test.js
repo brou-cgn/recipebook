@@ -8,7 +8,6 @@ import path from 'path';
 describe('TutorialCard CSS shadow', () => {
   const css = fs.readFileSync(path.join(__dirname, 'TutorialCard.css'), 'utf8');
   const recipeListCss = fs.readFileSync(path.join(__dirname, 'RecipeList.css'), 'utf8');
-  const darkCss = fs.readFileSync(path.join(__dirname, '..', 'darkMode.css'), 'utf8');
 
   const getRuleBody = (source, selector) => {
     const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -29,14 +28,6 @@ describe('TutorialCard CSS shadow', () => {
   test('content carries the same shadow as the recipe card', () => {
     const tutorialShadow = getShadow(getRuleBody(css, '.tutorial-card-content'));
     const recipeShadow = getShadow(getRuleBody(recipeListCss, '.recipe-card'));
-
-    expect(recipeShadow).toBeTruthy();
-    expect(tutorialShadow).toBe(recipeShadow);
-  });
-
-  test('content carries the same dark-mode shadow as the recipe card', () => {
-    const tutorialShadow = getShadow(getRuleBody(css, '[data-theme="dark"] .tutorial-card-content'));
-    const recipeShadow = getShadow(getRuleBody(darkCss, '[data-theme="dark"] .recipe-card'));
 
     expect(recipeShadow).toBeTruthy();
     expect(tutorialShadow).toBe(recipeShadow);

@@ -2,6 +2,7 @@
 .shopping-list-overlay {
   position: fixed;
   inset: 0;
+  background: var(--color-dialog-scrim);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   animation: shopping-list-overlay-fade-in 0.25s ease-out both;
@@ -34,7 +35,7 @@
 }
 
 .shopping-list-modal {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-dialog);
   width: 100%;
@@ -50,7 +51,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  border-bottom: 2px solid #f0f0f0;
+  border-bottom: 2px solid var(--color-border-subtle);
   flex-shrink: 0;
 }
 
@@ -65,7 +66,7 @@
   padding: 0.5rem 1.5rem;
   font-size: 0.9rem;
   color: var(--color-text-muted);
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--color-border-subtle);
   flex-shrink: 0;
   font-style: italic;
 }
@@ -86,7 +87,7 @@
 
 .shopping-list-empty {
   padding: 1rem;
-  color: #888;
+  color: var(--color-text-soft);
   text-align: center;
 }
 
@@ -105,24 +106,24 @@
   gap: 0.75rem;
   padding: 0.6rem 0.75rem;
   border-radius: var(--radius-m);
-  background: white;
-  border: 1px solid #e8e8e8;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
   transition: background-color 0.15s ease;
 }
 
 .shopping-list-item:hover {
-  background: #f9f5f2;
+  background: var(--color-surface-warm);
 }
 
 .shopping-list-item.checked {
-  background: #f5f5f5;
-  border-color: #ddd;
+  background: var(--color-surface-input);
+  border-color: var(--color-divider);
 }
 
 .shopping-list-checkbox {
   width: 18px;
   height: 18px;
-  accent-color: #402C1C;
+  accent-color: var(--color-selected);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -130,17 +131,17 @@
 .shopping-list-item-text {
   flex: 1;
   font-size: 0.95rem;
-  color: #333;
+  color: var(--color-text);
   cursor: default;
   word-break: break-word;
 }
 
 .shopping-list-item.checked .shopping-list-item-text {
   text-decoration: line-through;
-  color: #aaa;
+  color: var(--color-text-faint);
 }
 
-/* Vier Klassen, weil darkMode.css die Zeilen mit drei färbt */
+/* Vier Klassen, damit die Zeile auch unter dem Zeiger so bleibt (:hover, auch in der Event-Liste) */
 .shopping-list-modal .shopping-list-items .shopping-list-item.shopping-list-item--geholt {
   background: var(--color-vorrat-flaeche);
   border-color: var(--color-vorrat-chip-linie);
@@ -184,7 +185,7 @@
 .shopping-list-edit-input {
   flex: 1;
   font-size: 0.95rem;
-  border: 1px solid #402C1C;
+  border: 1px solid var(--color-brand);
   border-radius: var(--radius-s);
   padding: 0.2rem 0.5rem;
   outline: none;
@@ -219,14 +220,14 @@
   align-items: center;
   gap: 0.5rem 0.75rem;
   padding: 1rem 1.5rem;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid var(--color-divider);
   flex-shrink: 0;
 }
 
 .shopping-list-count {
   flex: 1;
   font-size: 0.85rem;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 /* Eigene Zeile über Zähler und Knöpfen, damit auf schmalen Handys nichts umbricht */
@@ -248,13 +249,13 @@
 
 .shopping-list-bring-btn {
   background: var(--color-surface);
-  color: #f47c00;
-  border: 2px solid #f47c00;
+  color: var(--color-accent-text);
+  border: 2px solid var(--color-accent);
 }
 
 .shopping-list-bring-btn:hover:not(:disabled) {
-  background: #f47c00;
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .shopping-list-bring-btn:disabled {
@@ -288,15 +289,15 @@
 
 /* Signalfarben in Event-Grün, wenn von "Einkauf & Verbrauch" aufgerufen */
 .shopping-list-modal--event .shopping-list-checkbox {
-  accent-color: #2F5D50;
+  accent-color: var(--color-events);
 }
 
 .shopping-list-modal--event .shopping-list-item:hover {
-  background: #eef3f1;
+  background: var(--color-events-tint);
 }
 
 .shopping-list-modal--event .shopping-list-edit-input {
-  border-color: #2F5D50;
+  border-color: var(--color-events);
 }
 
 .shopping-list-modal--event .shopping-list-edit-btn:hover:not(:disabled) {

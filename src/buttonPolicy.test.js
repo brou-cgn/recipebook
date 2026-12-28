@@ -24,7 +24,7 @@ const path = require('path');
 const { parse } = require('@babel/parser');
 
 const SRC = __dirname;
-const EXEMPT_FILES = ['tokens.css', 'darkMode.css', 'Button.css'];
+const EXEMPT_FILES = ['tokens.css', 'Button.css'];
 const BUTTON_CLASS = /(^|[-_])(btn|button)([-_]|$)/;
 const OUTSIDE_SYSTEM = /fab|delete-row|row-icon|chip|tab|toggle|switch|pill|ui-button|-(image|img)$/;
 const NO_SURFACE = /^(transparent|none|inherit|initial|unset|revert)(\s*!important)?$/i;

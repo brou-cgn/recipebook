@@ -3,7 +3,7 @@ import path from 'path';
 
 // Der Knopf oben rechts im Kochmodus soll aussehen und sich bewegen wie die FAB-Buttons
 // (.edit-fab-button in RecipeDetail.css). Dieser Test hält beides gleich: Formatierung,
-// Druck-Animation und die Farben in Light und Dark (dort über Tokens statt fester Werte).
+// Druck-Animation und die Farben (über Tokens, in Light und Dark).
 const read = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const normalize = (text) => text.replace(/\s+/g, ' ').trim();
 
@@ -21,14 +21,11 @@ const declarations = (body) => Object.fromEntries(
   })
 );
 
-const hex = (value) => (value === 'white' ? '#fff' : value);
 const tokenName = (value) => value.match(/var\((--[a-z-]+)\)/)?.[1];
 
 describe('Knopf „Rezept dazunehmen“: gleiche Formatierung und Animation wie die FAB-Buttons', () => {
   const buttonCss = read('CookingAddRecipeButton.css');
   const fabCss = read('RecipeDetail.css');
-  const darkCss = read('../darkMode.css');
-  const tokensCss = read('../tokens.css');
 
   const fab = declarations(ruleBody(fabCss, '.edit-fab-button'));
   const mine = declarations(ruleBody(buttonCss, '.cooking-mode-add-recipe'));
@@ -70,32 +67,11 @@ describe('Knopf „Rezept dazunehmen“: gleiche Formatierung und Animation wie 
       .toBe(ruleBody(fabCss, '.edit-fab-button .button-icon-image'));
   });
 
-  test('Light: Fläche, Schrift und Rand über Tokens mit den Werten des FAB', () => {
-    const light = declarations(ruleBody(tokensCss, ':root'));
-    const used = { background: tokenName(mine.background), color: tokenName(mine.color), border: tokenName(mine.border) };
-    // Der FAB nutzt teils selbst Tokens (Farb-Token-Codemod, A5): auf den Light-Wert auflösen
-    const resolve = (value) => (tokenName(value) ? light[tokenName(value)] : value);
-
-    expect(Object.values(used).every(Boolean)).toBe(true);
-    expect({ background: light[used.background], color: light[used.color], border: light[used.border] }).toEqual({
-      background: hex(resolve(fab.background)),
-      color: resolve(fab.color),
-      border: resolve(fab.border.split(' ').pop()),
-    });
-  });
-
-  test('Dark: dieselben Tokens liefern die Werte des FAB im Dunkelmodus', () => {
-    const dark = declarations(ruleBody(tokensCss, '[data-theme="dark"]'));
-    const fabDark = declarations(ruleBody(darkCss, '[data-theme="dark"] .edit-fab-button'));
-
-    expect({
-      background: dark[tokenName(mine.background)],
-      color: dark[tokenName(mine.color)],
-      border: dark[tokenName(mine.border)],
-    }).toEqual({
-      background: fabDark.background,
-      color: fabDark.color,
-      border: fabDark['border-color'],
+  test('Fläche, Schrift und Rand über dieselben Tokens wie der FAB, in Light und Dark', () => {
+    expect(tokenName(mine.background)).toBe('--color-surface');
+    ['background', 'color', 'border'].forEach((property) => {
+      expect({ property, token: tokenName(mine[property]) }).toEqual({ property, token: tokenName(fab[property]) });
+      expect(tokenName(mine[property])).toBeTruthy();
     });
   });
 });

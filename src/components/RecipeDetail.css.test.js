@@ -183,11 +183,10 @@ describe('RecipeDetail CSS – Farbe der Zwischenüberschriften (Tech-Check P31)
   const ohneKommentare = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
   // Eine Farbe auf .ingredient-heading/.step-heading wäre wirkungslos: .ingredients-list li ist stärker
-  test('sie haben keine eigene Farbe, weder hell noch dunkel', () => {
-    const regeln = ['RecipeDetail.css', '../darkMode.css'].flatMap((datei) =>
-      [...ohneKommentare(datei).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-        .filter(([, selektor]) => /\.(ingredient|step)-heading\b/.test(selektor))
-        .map(([, selektor, inhalt]) => ({ selektor: selektor.trim(), farbe: /(^|[;\s])color\s*:/.test(inhalt) })));
+  test('sie haben keine eigene Farbe', () => {
+    const regeln = [...ohneKommentare('RecipeDetail.css').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selektor]) => /\.(ingredient|step)-heading\b/.test(selektor))
+      .map(([, selektor, inhalt]) => ({ selektor: selektor.trim(), farbe: /(^|[;\s])color\s*:/.test(inhalt) }));
     expect(regeln.length).toBeGreaterThan(0);
     expect(regeln.filter(({ farbe }) => farbe)).toEqual([]);
   });
@@ -197,7 +196,6 @@ describe('RecipeDetail CSS – Timer in der Schrittkarte (Feinschliff Tablet, Pu
   const read = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const css = read('RecipeDetail.css');
   const tokens = read('../tokens.css');
-  const darkCss = read('../darkMode.css');
   const [lightTokens, darkTokens] = tokens.split(/\n\[data-theme="dark"\] \{/);
   const rule = (selector) => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -213,7 +211,7 @@ describe('RecipeDetail CSS – Timer in der Schrittkarte (Feinschliff Tablet, Pu
     expect(stop).toContain('height: 44px;');
   });
 
-  test('Farben nur über Tokens, die es in Light und Dark gibt; darkMode.css braucht keine Regeln mehr dafür', () => {
+  test('Farben nur über Tokens, die es in Light und Dark gibt', () => {
     ['.step-timer-start-btn', '.step-timer-top-area', '.step-timer-time', '.step-timer-top-area .step-timer-time',
       '.step-timer-top-area .step-timer-time.finished', '.step-timer-progress-bar', '.step-timer-progress-fill',
       '.step-timer-progress-fill.finished'].forEach((selector) => {
@@ -226,18 +224,18 @@ describe('RecipeDetail CSS – Timer in der Schrittkarte (Feinschliff Tablet, Pu
       expect(lightTokens).toContain(`${token}:`);
       expect(darkTokens).toContain(`${token}:`);
     });
-    expect(darkCss).not.toMatch(/\.step-timer-top-area|\.step-timer-time\b|\.step-timer-progress/);
   });
 
   test('der Fortschrittsbalken füllt in der Farbe der Portionen-Knöpfe (dunkel Orange), abgelaufen wie das Häkchen', () => {
     expect(rule('.step-timer-progress-fill')).toContain('background: var(--color-timer-fill);');
     expect(rule('.step-timer-progress-fill.finished')).toContain('background: var(--color-timer-done);');
     expect(rule('.step-timer-progress-bar')).toContain('background: var(--color-timer-track);');
-    // Hell wie .serving-btn (Braun, unverändert), dunkel wie [data-theme="dark"] .serving-btn (#DF7A00)
-    expect(lightTokens).toContain('--color-timer-fill: #402c1c;');
+    // Hell Braun, dunkel Orange, wie .serving-btn
+    expect(rule('.serving-btn')).toContain('var(--color-serving-btn)');
+    ['--color-timer-fill', '--color-serving-btn'].forEach((token) => expect(lightTokens).toContain(`${token}: #402c1c;`));
     expect(darkTokens).toContain('--color-timer-fill: var(--color-accent);');
+    expect(darkTokens).toContain('--color-serving-btn: #df7a00;');
     expect(darkTokens).toContain('--color-accent: #df7a00;');
-    expect(darkCss).toMatch(/\[data-theme="dark"\] \.serving-btn \{\s*background: linear-gradient\(135deg, #DF7A00/);
   });
 
   test('die aktive Schrittanzeige ist wie Balken und Portionen-Knöpfe gefärbt (dunkel Orange, hell Braun)', () => {
@@ -245,7 +243,6 @@ describe('RecipeDetail CSS – Timer in der Schrittkarte (Feinschliff Tablet, Pu
     expect(rule('.step-dot.active')).toContain('background: var(--color-step-dot-active);');
     expect(lightTokens).toContain('--color-step-dot-active: #402c1c;');
     expect(darkTokens).toContain('--color-step-dot-active: var(--color-accent);');
-    expect(darkCss).not.toMatch(/\.step-dot\b/);
   });
 
   test('die Zeitpille hat im Dark Mode Rahmen und Schrift in #E0D5C7, im Light Mode bleibt sie braun', () => {

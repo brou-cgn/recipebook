@@ -6,7 +6,7 @@
    Der Ring ist eine Outline mit negativem Offset und liegt damit exakt
    über dem 1-px-Rand des Feldes; Maße und Layout ändern sich nicht.
    !important ist hier gewollt: Es überstimmt die zahlreichen
-   komponentenspezifischen Fokusfarben (darkMode.css, Settings.css,
+   komponentenspezifischen Fokusfarben (Settings.css,
    MenuForm.css ...), die sonst jede für sich angefasst werden müssten.
 
    Farbe: --color-focus-ring, Standard Akzent (Orange). Im Eventmodul ist es

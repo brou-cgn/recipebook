@@ -31,7 +31,7 @@
 .dtt-editor input[type="text"],
 .dtt-editor input[type="search"],
 .dtt-editor input[type="number"],
-.dtt-editor select { padding: 0.5rem 0.6rem; border: 1px solid var(--border-color, #d8d3c8); border-radius: var(--radius-m); font: inherit; background: transparent; color: inherit; }
+.dtt-editor select { padding: 0.5rem 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-m); font: inherit; background: transparent; color: inherit; }
 .dtt-check { display: flex; align-items: center; gap: 0.5rem; }
 .dtt-period { display: flex; flex-wrap: wrap; gap: 1rem; }
 .dtt-monthday { display: flex; align-items: center; gap: 0.4rem; }

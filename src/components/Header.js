@@ -360,7 +360,7 @@ const Header = forwardRef(function Header({
                   aria-label={t('suche')}
                   title={t('suche')}
                 >
-                  <SearchIcon color="#1a1a1a" size={20} />
+                  <SearchIcon color="var(--color-text-strong)" size={20} />
                 </button>
                 {searchOpen && (
                   <div className="search-input-container">

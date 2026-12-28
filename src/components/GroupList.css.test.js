@@ -29,4 +29,10 @@ describe('GroupList CSS layout', () => {
     expect(descriptionRule).not.toContain('overflow: hidden;');
     expect(cardRule).not.toContain('height:');
   });
+
+  test('Listennamen nutzen die Kachelfarbe (Token mit Hell- und Dunkelwert)', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'GroupList.css'), 'utf8');
+    expect(getRuleBody(css, '.group-card .group-card-content h3')).toContain('color: var(--kachel-farbe);');
+    expect(getRuleBody(css, '.group-list-container')).toContain('--kachel-farbe: var(--color-kachel-mise);');
+  });
 });

@@ -13,7 +13,7 @@
 }
 
 .import-progress-track {
-  stroke: rgba(26, 26, 26, 0.15);
+  stroke: color-mix(in srgb, var(--color-text-strong) 16%, transparent);
 }
 
 .import-progress-fill {
@@ -23,7 +23,7 @@
 }
 
 .import-progress-indicator.has-error .import-progress-track {
-  stroke: rgba(163, 58, 38, 0.25);
+  stroke: color-mix(in srgb, var(--color-bad) 25%, transparent);
 }
 
 .import-progress-error-dot {
@@ -42,23 +42,10 @@
   height: 14px;
   padding: 0 3px;
   border-radius: var(--radius-pill);
-  background: #1a1a1a;
-  color: #fff;
+  background: var(--color-text-strong);
+  color: var(--color-surface-card);
   font-size: 0.6rem;
   font-weight: 700;
   line-height: 14px;
   text-align: center;
-}
-
-[data-theme="dark"] .import-progress-track {
-  stroke: rgba(232, 232, 232, 0.2);
-}
-
-[data-theme="dark"] .import-progress-fill {
-  stroke: #e8e8e8;
-}
-
-[data-theme="dark"] .import-progress-badge {
-  background: #e8e8e8;
-  color: #1a1a1a;
 }

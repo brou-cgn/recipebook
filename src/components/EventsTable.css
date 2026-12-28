@@ -12,12 +12,12 @@
 .events-table td {
   padding: 8px 16px;
   text-align: left;
-  border-bottom: 1px solid #f2f2f2;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .events-table th {
   background: transparent;
-  color: #8a8a8a;
+  color: var(--color-text-soft);
   font-weight: 500;
   font-size: var(--font-size-s);
   border-bottom: 1px solid var(--color-border-subtle);

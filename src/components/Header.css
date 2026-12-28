@@ -1,8 +1,8 @@
 .header {
-  background: #f5f5f5;
+  background: var(--color-header-bg);
   color: var(--color-text-strong);
   padding: 0.75rem 1rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 4px var(--color-shadow-soft);
   position: sticky;
   top: 0;
   z-index: var(--z-header);
@@ -134,8 +134,8 @@
 }
 
 .admin-badge {
-  background: rgba(255, 215, 0, 0.9);
-  color: #1a1a1a;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   padding: 0.2rem 0.5rem;
   border-radius: var(--radius-s);
   font-size: var(--font-size-xs);
@@ -267,7 +267,7 @@
   display: block;
   width: 24px;
   height: 3px;
-  background-color: #1a1a1a;
+  background-color: var(--color-text-strong);
   border-radius: 2px;
   transition: all 0.3s ease;
 }
@@ -276,11 +276,11 @@
   position: absolute;
   top: calc(100% + 0.5rem);
   right: 0;
-  background: white;
-  border: 1px solid #ddd;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-m);
   min-width: 250px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 12px var(--color-shadow);
   z-index: var(--z-dropdown);
   /* Fallback, falls die gemessene Höhe (Header.js) fehlt: nie höher als der Viewport
      abzüglich Header und Bottom-Navigation. Längere Menüs scrollen im Dropdown. */
@@ -300,7 +300,7 @@
   padding: 0.5rem 1rem;
   font-size: var(--font-size-xs);
   font-weight: 700;
-  color: #666;
+  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -320,17 +320,17 @@
 }
 
 .menu-item:hover {
-  background: rgba(26, 26, 26, 0.1);
+  background: var(--color-hover-overlay);
 }
 
 .menu-item.active {
-  background: rgba(26, 26, 26, 0.15);
+  background: var(--color-hover-overlay);
   font-weight: 600;
   color: var(--color-accent-text);
 }
 
 .menu-item-events.active {
-  color: #2F5D50;
+  color: var(--color-events-text);
 }
 
 .menu-user-info {
@@ -373,9 +373,9 @@
   padding: 0.5rem 1rem;
   text-align: right;
   font-size: var(--font-size-xs);
-  color: #999;
+  color: var(--color-text-faint);
   font-weight: 500;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid var(--color-divider);
 }
 
 @media (max-width: 768px) {
@@ -469,7 +469,7 @@
 .faq-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--color-dialog-dim);
   z-index: var(--z-dialog);
   display: flex;
   align-items: center;
@@ -478,7 +478,7 @@
 }
 
 .faq-modal {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-dialog);
   max-width: 640px;
@@ -494,7 +494,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  border-bottom: 2px solid #f0f0f0;
+  border-bottom: 2px solid var(--color-border-subtle);
   flex-shrink: 0;
 }
 
@@ -512,7 +512,7 @@
 }
 
 .faq-item {
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .faq-item:last-child {
@@ -534,19 +534,19 @@
 }
 
 .faq-question-btn:hover {
-  background: rgba(64, 44, 28, 0.05);
+  background: var(--color-surface-input);
 }
 
 .faq-question-text {
   font-size: var(--font-size-xl);
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--color-text-strong);
   flex: 1;
   line-height: 1.4;
 }
 
 .faq-question-arrow {
-  color: #666;
+  color: var(--color-text-muted);
   font-size: 0.8rem;
   flex-shrink: 0;
 }
@@ -557,7 +557,7 @@
 
 .faq-answer-text {
   margin: 0 0 0.75rem 0;
-  color: #444;
+  color: var(--color-text-body);
   font-size: 0.95rem;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -577,9 +577,9 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #402C1C;
-  background: #f7f3ef;
-  border-bottom: 1px solid #e8ddd4;
+  color: var(--color-heading);
+  background: var(--color-surface-warm);
+  border-bottom: 1px solid var(--color-divider);
 }
 
 .faq-section-description {
@@ -588,7 +588,7 @@
   font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
-  color: #6b5744;
+  color: var(--color-text-muted);
 }
 
 .faq-item-indented .faq-question-btn {

@@ -44,4 +44,22 @@ describe('NutritionModal table spacing styles', () => {
     expect(css).not.toContain('.nutrition-values-table__amount-col--merged,\n  .nutrition-values-table__amount--portion');
     expect(css).not.toContain('.nutrition-values-table__amount-col--per100g,\n  .nutrition-values-table__amount--per100g');
   });
+
+  // Rückmeldung 21.12.2026: Im Dunkelmodus lag die Spur in der Farbe der Box
+  // und die Füllung blieb dunkelbraun, der Balken war kaum zu sehen.
+  test('calculation progress banner uses tokens with a visible bar in dark mode', () => {
+    const tokensCss = fs.readFileSync(path.join(__dirname, '..', 'tokens.css'), 'utf8');
+    const darkTokens = tokensCss.slice(tokensCss.indexOf('[data-theme="dark"] {'));
+    const darkToken = (name) => {
+      const match = darkTokens.match(new RegExp(`--${name}:\\s*([^;]+);`));
+      return match ? match[1].trim() : null;
+    };
+
+    expect(getRuleBody(css, '.nutrition-calc-progress')).toContain('var(--color-progress-surface)');
+    expect(getRuleBody(css, '.nutrition-calc-progress-bar-track')).toContain('var(--color-progress-track)');
+    expect(getRuleBody(css, '.nutrition-calc-progress-bar-fill')).toContain('var(--color-progress-fill)');
+
+    expect(darkToken('color-progress-fill')).toBe('var(--color-accent)');
+    expect(darkToken('color-progress-track')).not.toBe(darkToken('color-progress-surface'));
+  });
 });

@@ -1,7 +1,6 @@
 /* Profilseite „Chefkoch“ (PersonalDataPage.js), Variante B des Designvorschlags
    https://claude.ai/artifact/5S6yBvMf7j4JvfHLCzwQU2: Kopf mit Person (ohne Box, aus V2),
-   darunter gruppierte Abschnitte auf dem Seitenhintergrund. Farben nur über Tokens (src/tokens.css); Textfarben auf
-   p, span und label mit mindestens zwei Klassen (Tech-Check A7, src/darkTextPolicy.test.js). */
+   darunter gruppierte Abschnitte auf dem Seitenhintergrund. Farben nur über Tokens (src/tokens.css). */
 
 .personal-data-page {
   max-width: 600px;

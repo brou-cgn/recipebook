@@ -36,13 +36,13 @@
   height: auto;
   min-height: 120px;
   padding: 1.25rem;
-  background: #f0f0f0;
+  background: var(--color-surface-input);
   cursor: default;
 }
 
 .fuer-dich-entdeckt-empty-text {
   margin: 0;
-  color: #666;
+  color: var(--color-text-muted);
   font-style: italic;
   text-align: center;
 }
@@ -70,7 +70,7 @@
   display: block;
   min-width: 0;
   min-height: 0;
-  background: #d8d8d8;
+  background: var(--color-image-bg);
 }
 
 .fuer-dich-entdeckt-collage--3 .fuer-dich-entdeckt-collage-cell:first-child {
@@ -93,11 +93,11 @@
   flex-direction: column;
   gap: 2px;
   padding: 0.75rem 1rem 0.875rem;
-  background: rgba(30, 20, 12, 0.72);
+  background: var(--color-photo-caption);
 }
 
 .fuer-dich-entdeckt-eyebrow {
-  color: #f0b865;
+  color: var(--color-on-photo-accent);
   font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -105,25 +105,13 @@
 }
 
 .fuer-dich-entdeckt-title {
-  color: #fff;
+  color: var(--color-on-photo);
   font-size: 1.375rem;
   font-weight: 800;
   line-height: 1.15;
 }
 
 .fuer-dich-entdeckt-meta {
-  color: #efe6dc;
+  color: var(--color-on-photo-soft);
   font-size: var(--font-size-s);
-}
-
-[data-theme="dark"] .fuer-dich-entdeckt-card--empty {
-  background: #2a2a2a;
-}
-
-[data-theme="dark"] .fuer-dich-entdeckt-empty-text {
-  color: #aaa;
-}
-
-[data-theme="dark"] .fuer-dich-entdeckt-collage-cell {
-  background: #3d3d3d;
 }

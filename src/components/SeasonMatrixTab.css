@@ -12,10 +12,10 @@
 }
 
 .season-matrix-import-export {
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-m);
   padding: 0.9rem;
-  background: #f9f9f9;
+  background: var(--color-surface-input);
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -29,7 +29,7 @@
 .season-matrix-import-export-header p {
   margin: 0;
   font-size: 0.88rem;
-  color: #555;
+  color: var(--color-text-body);
 }
 
 .season-matrix-import-export-actions {
@@ -57,21 +57,21 @@
 }
 
 .season-matrix-import-result.success {
-  color: #1d6a30;
-  background: #e4f5e8;
-  border-color: #c9e7d1;
+  color: var(--color-ok-text);
+  background: var(--color-ok-tint);
+  border-color: color-mix(in srgb, var(--color-ok-text) 30%, transparent);
 }
 
 .season-matrix-import-result.warning {
-  color: #856404;
-  background: #fff3cd;
-  border-color: #ffe69c;
+  color: var(--color-warning-text);
+  background: var(--color-warning-tint);
+  border-color: color-mix(in srgb, var(--color-warning-text) 30%, transparent);
 }
 
 .season-matrix-import-result.error {
-  color: #842029;
-  background: #f8d7da;
-  border-color: #f1aeb5;
+  color: var(--color-bad-text);
+  background: var(--color-bad-tint);
+  border-color: color-mix(in srgb, var(--color-bad-text) 30%, transparent);
 }
 
 .season-matrix-filters input,
@@ -80,7 +80,7 @@
 .season-matrix-grid select,
 .season-matrix-full-width input,
 .season-matrix-full-width textarea {
-  border: 2px solid #ddd;
+  border: 2px solid var(--color-divider);
   border-radius: var(--radius-m);
   padding: 0.55rem 0.65rem;
   font-size: 0.95rem;
@@ -121,16 +121,16 @@
 }
 
 .season-matrix-table th {
-  background: #f8f9fa;
+  background: var(--color-surface-input);
   font-size: var(--font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.4px;
-  color: #555;
+  color: var(--color-text-body);
 }
 
 .season-matrix-empty {
   text-align: center;
-  color: #777;
+  color: var(--color-text-soft);
   padding: 1.2rem;
 }
 
@@ -214,9 +214,9 @@
 }
 
 .season-matrix-form {
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--color-divider);
   border-radius: var(--radius-m);
-  background: #f9f9f9;
+  background: var(--color-surface-input);
   padding: 1rem;
   display: flex;
   flex-direction: column;
@@ -239,14 +239,14 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  color: #555;
+  color: var(--color-text-body);
   font-size: 0.9rem;
   font-weight: 600;
 }
 
 .season-matrix-month-block p {
   margin: 0 0 0.4rem;
-  color: #555;
+  color: var(--color-text-body);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -262,7 +262,7 @@
   align-items: center;
   gap: 0.3rem;
   font-size: 0.88rem;
-  color: #444;
+  color: var(--color-text-body);
 }
 
 .season-matrix-checkbox {
@@ -270,7 +270,7 @@
   align-items: center;
   gap: 0.45rem;
   font-weight: 600;
-  color: #444;
+  color: var(--color-text-body);
 }
 
 .season-matrix-full-width textarea {
@@ -281,62 +281,4 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
-}
-
-[data-theme="dark"] .season-matrix-table th {
-  background: #2a2a2a;
-  color: #c7c7c7;
-}
-
-[data-theme="dark"] .season-matrix-table td {
-  border-bottom-color: #3a3a3a;
-}
-
-[data-theme="dark"] .season-matrix-form {
-  background: #242424;
-  border-color: #3b3b3b;
-}
-
-[data-theme="dark"] .season-matrix-import-export {
-  background: #242424;
-  border-color: #3b3b3b;
-}
-
-[data-theme="dark"] .season-matrix-grid label,
-[data-theme="dark"] .season-matrix-full-width,
-[data-theme="dark"] .season-matrix-import-export-header p,
-[data-theme="dark"] .season-matrix-month-block p,
-[data-theme="dark"] .season-month-checkbox,
-[data-theme="dark"] .season-matrix-checkbox,
-[data-theme="dark"] .season-matrix-empty {
-  color: #d0d0d0;
-}
-
-[data-theme="dark"] .season-matrix-import-result.success {
-  color: #95d7a5;
-  background: #143021;
-  border-color: #1f5a38;
-}
-
-[data-theme="dark"] .season-matrix-import-result.warning {
-  color: #f6d27b;
-  background: #3f300f;
-  border-color: #7a5d1d;
-}
-
-[data-theme="dark"] .season-matrix-import-result.error {
-  color: #f0b3b8;
-  background: #3c1518;
-  border-color: #6f2b31;
-}
-
-[data-theme="dark"] .season-matrix-filters input,
-[data-theme="dark"] .season-matrix-filters select,
-[data-theme="dark"] .season-matrix-grid input,
-[data-theme="dark"] .season-matrix-grid select,
-[data-theme="dark"] .season-matrix-full-width input,
-[data-theme="dark"] .season-matrix-full-width textarea {
-  background: #1d1d1d;
-  border-color: #444;
-  color: #e8e8e8;
 }

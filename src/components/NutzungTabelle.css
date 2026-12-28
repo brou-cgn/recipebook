@@ -35,7 +35,7 @@
 
 /* Zeilennamen: normal geschrieben (der Kopfstil der Tabelle setzt Großbuchstaben) und beim seitlichen
    Scrollen stehen bleibend, damit man in der Tagesansicht weiß, welche Zahl was ist. Der Hintergrund
-   der Kopfzellen aus AppCallsPage.css/darkMode.css deckt die Zahlen darunter ab. */
+   der Kopfzellen aus AppCallsPage.css deckt die Zahlen darunter ab. */
 .nutzung-tabelle th[scope='row'] {
   font-size: inherit;
   font-weight: 400;
@@ -79,7 +79,6 @@
   letter-spacing: 0;
 }
 
-/* tr. davor, damit die Farbe auch gegen [data-theme='dark'] .app-calls-table th (darkMode.css) gilt */
 .nutzung-tabelle tr.nutzung-gruppe th {
   padding-top: 18px;
   font-weight: 600;

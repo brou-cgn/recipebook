@@ -13,8 +13,8 @@
 .swipe-delete-background {
   position: absolute;
   inset: 0;
-  background: #e05245;
-  color: #fff;
+  background: var(--color-swipe-delete);
+  color: var(--color-on-bad);
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -61,7 +61,7 @@
   border: none;
   border-radius: var(--radius-pill);
   background: transparent;
-  color: rgba(74, 52, 34, 0.38);
+  color: var(--color-delete-rest);
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease;
 }
@@ -84,32 +84,32 @@
    Die Tönung bei :hover nur auf Geräten mit echtem Hover: iOS lässt :hover nach einem Tipp hängen, die
    Zeile blieb dann grau (wie #3746 bei der Sprachwahl); auf dem Handy löscht ohnehin der Linksswipe. */
 .delete-row-hover-target:focus-within {
-  background: rgba(120, 84, 52, 0.07);
+  background: var(--color-delete-row);
 }
 
 .delete-row-hover-target:focus-within .delete-row-button:not(:hover):not(:focus-visible) {
-  color: rgba(74, 52, 34, 0.62);
+  color: var(--color-delete-ready);
 }
 
 @media (hover: hover) {
   .delete-row-hover-target:hover {
-    background: rgba(120, 84, 52, 0.07);
+    background: var(--color-delete-row);
   }
 
   .delete-row-hover-target:hover .delete-row-button:not(:hover):not(:focus-visible) {
-    color: rgba(74, 52, 34, 0.62);
+    color: var(--color-delete-ready);
   }
 }
 
 .delete-row-button:hover,
 .delete-row-button:active,
 .delete-row-button:focus-visible {
-  color: #a33a26;
-  background: rgba(163, 58, 38, 0.12);
+  color: var(--color-delete-hover);
+  background: var(--color-delete-hover-bg);
 }
 
 .delete-row-button:focus-visible {
-  outline: 2px solid rgba(163, 58, 38, 0.5);
+  outline: 2px solid color-mix(in srgb, var(--color-delete-hover) 50%, transparent);
   outline-offset: 2px;
 }
 
@@ -117,47 +117,12 @@
    the icon reachably visible at all times instead of only on rest alpha. */
 @media (max-width: 768px), (hover: none), (pointer: coarse) {
   .delete-row-button {
-    color: rgba(74, 52, 34, 0.62);
+    color: var(--color-delete-ready);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .delete-row-button {
     transition: none;
-  }
-}
-
-[data-theme="dark"] .delete-row-button {
-  color: rgba(255, 255, 255, 0.38);
-}
-
-[data-theme="dark"] .delete-row-hover-target:focus-within {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-[data-theme="dark"] .delete-row-hover-target:focus-within .delete-row-button:not(:hover):not(:focus-visible) {
-  color: rgba(255, 255, 255, 0.62);
-}
-
-@media (hover: hover) {
-  [data-theme="dark"] .delete-row-hover-target:hover {
-    background: rgba(255, 255, 255, 0.06);
-  }
-
-  [data-theme="dark"] .delete-row-hover-target:hover .delete-row-button:not(:hover):not(:focus-visible) {
-    color: rgba(255, 255, 255, 0.62);
-  }
-}
-
-[data-theme="dark"] .delete-row-button:hover,
-[data-theme="dark"] .delete-row-button:active,
-[data-theme="dark"] .delete-row-button:focus-visible {
-  color: #ff8a72;
-  background: rgba(255, 114, 90, 0.18);
-}
-
-@media (max-width: 768px), (hover: none), (pointer: coarse) {
-  [data-theme="dark"] .delete-row-button {
-    color: rgba(255, 255, 255, 0.62);
   }
 }

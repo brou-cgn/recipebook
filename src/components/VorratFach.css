@@ -136,9 +136,9 @@
 }
 
 .vorrat-chip--wahl[aria-pressed="true"] {
-  border-color: var(--color-vorrat-wahl);
-  background: var(--color-vorrat-wahl);
-  color: var(--color-vorrat-wahl-text);
+  border-color: var(--color-selected);
+  background: var(--color-selected);
+  color: var(--color-on-selected);
   text-decoration: none;
 }
 

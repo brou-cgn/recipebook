@@ -29,14 +29,7 @@ describe('CookingSessionRail CSS', () => {
     expect(getRuleBody(railCss, '.cooking-rail-item--current .cooking-rail-button'))
       .toContain('background: var(--color-surface-card);');
 
-    // Zutatenspalte: Light weiß (RecipeDetail.css), Dark aus darkMode.css
-    const recipeDetailCss = readCss('RecipeDetail.css');
-    const darkModeCss = readCss('../darkMode.css');
-    expect(lightTokens).toMatch(/--color-surface-card:\s*#fff;/);
-    expect(getRuleBody(recipeDetailCss, '.cooking-mode-ingredients')).toContain('background: white;');
-    const darkSurfaceCard = darkTokens.match(/--color-surface-card:\s*(#[0-9a-fA-F]+);/)[1];
-    expect(getRuleBody(darkModeCss, '[data-theme="dark"] .cooking-mode-ingredients'))
-      .toContain(`background: ${darkSurfaceCard};`);
+    expect(getRuleBody(readCss('RecipeDetail.css'), '.cooking-mode-ingredients')).toContain('background: var(--color-surface-card);');
   });
 
   test('die rote Fläche zum Entfernen erscheint nach dem Linksswipe und ist antippbar', () => {
@@ -81,12 +74,11 @@ describe('CookingSessionRail CSS', () => {
     expect(getRuleBody(railCss, '.cooking-rail')).toContain('background: var(--cooking-rail-bg);');
     expect(getRuleBody(railCss, '.cooking-rail--right')).toContain('--cooking-rail-bg: var(--color-surface-subtle);');
 
-    // Schrittspalte hoch und quer nutzt dasselbe Token, Dark kommt nur noch aus tokens.css
+    // Schrittspalte hoch und quer nutzt dasselbe Token
     const recipeDetailCss = readCss('RecipeDetail.css');
     expect(getRuleBody(recipeDetailCss, '.cooking-mode-steps')).toContain('background: var(--color-surface-subtle);');
     expect(getRuleBody(recipeDetailCss, '.cooking-mode-landscape .cooking-mode-steps'))
       .toContain('background: var(--color-surface-subtle);');
-    expect(readCss('../darkMode.css')).not.toMatch(/\.cooking-mode-steps\s*\{/);
   });
 
   test('rechts steht sie hinter Zutaten und Schritten, nicht gespiegelt: Lasche zur Schrittspalte rund', () => {

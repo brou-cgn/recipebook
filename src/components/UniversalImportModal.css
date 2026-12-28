@@ -1,14 +1,14 @@
 /* Universal Import Modal Styles */
 
 .universal-import-modal {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-m);
   width: 100%;
   max-width: 700px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 6px var(--color-shadow-soft);
 }
 
 .universal-import-header {
@@ -47,7 +47,7 @@
 .universal-import-label {
   display: block;
   font-weight: 600;
-  color: #444;
+  color: var(--color-text-body);
   margin-bottom: 6px;
   font-size: 0.9rem;
 }
@@ -102,16 +102,16 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #4CAF50;
+  color: var(--color-ok-text);
   font-size: 2rem;
   transition: all 0.2s;
-  background-color: #f1f8e9;
+  background-color: var(--color-ok-tint);
   min-height: 80px;
 }
 
 .universal-add-image:hover {
   background-color: var(--color-ok);
-  color: white;
+  color: var(--color-on-bad);
 }
 
 @keyframes universal-pulse {
@@ -130,10 +130,10 @@
 /* Error */
 .universal-error {
   padding: 12px;
-  background-color: #ffebee;
-  border: 1px solid #ef5350;
+  background-color: var(--color-bad-tint);
+  border: 1px solid color-mix(in srgb, var(--color-bad-text) 40%, transparent);
   border-radius: var(--radius-s);
-  color: #c62828;
+  color: var(--color-bad-text);
   font-size: 0.9rem;
 }
 

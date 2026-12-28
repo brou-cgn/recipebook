@@ -10,11 +10,11 @@
   position: fixed;
   right: 0; /* top wird per Inline-Style gesetzt (je Anwender gespeichert) */
   width: 48px;
-  background: #2f6e2a;
-  color: white;
+  background: var(--color-ok-strong);
+  color: var(--color-on-ok-strong);
   padding: 4px 0 14px;
   border-radius: var(--radius-xl) 0 0 var(--radius-xl);
-  box-shadow: -2px 2px 8px rgba(47, 110, 42, 0.25);
+  box-shadow: -2px 2px 8px color-mix(in srgb, var(--color-ok-strong) 25%, transparent);
   z-index: var(--z-dropdown);
   animation: slideInSide 0.3s ease-out;
   -webkit-tap-highlight-color: transparent;
@@ -54,7 +54,7 @@
 
 .cooking-mode-exit {
   background: transparent;
-  color: white;
+  color: var(--color-on-ok-strong);
   border: 0;
   width: 44px;
   height: 44px;
@@ -143,7 +143,7 @@
   flex-shrink: 0;
 
   background: var(--color-surface);
-  border: 1px solid #f0f0f0 !important;
+  border: 1px solid var(--color-border) !important;
   border-radius: var(--radius-l) !important;
 
   cursor: pointer;
@@ -193,7 +193,7 @@
   flex-shrink: 0;
 
   background: var(--color-surface);
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-l);
 
   cursor: pointer;
@@ -258,14 +258,14 @@
 }*/
 
 .share-add-success {
-  color: #4caf50;
+  color: var(--color-ok-text);
   font-weight: 600;
   padding: 0.6rem 0;
   font-size: 0.9rem;
 }
 
 .recipe-detail-content {
-  background: white;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-card);
   overflow: hidden;
@@ -285,7 +285,7 @@
   padding: 0 1.5rem 1rem 1.5rem;
   font-size: 0.85rem;
   font-style: italic;
-  color: #3a3f42;
+  color: var(--color-text-body);
   font-weight: 400;
 }
 
@@ -307,7 +307,7 @@
 }
 
 .version-arrow:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--color-hover-overlay);
 }
 
 .version-arrow:focus-visible {
@@ -316,7 +316,7 @@
 }
 
 .version-arrow:disabled {
-  color: #333;
+  color: var(--color-text);
   cursor: default;
   opacity: 0.3;
 }
@@ -324,7 +324,7 @@
 /* Shared styles for version and author captions */
 .version-caption {
   font-size: 0.85rem;
-  color: #666;
+  color: var(--color-text-muted);
   font-weight: 500;
 }
 
@@ -346,7 +346,7 @@
   width: 100%;
   height: 300px;
   overflow: hidden;
-  background: #f0f0f0;
+  background: var(--color-image-bg);
   position: relative;
 }
 
@@ -394,7 +394,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--color-on-photo-dim);
   border: none;
   cursor: pointer;
   padding: 0;
@@ -402,7 +402,7 @@
 }
 
 .carousel-dot--active {
-  background: white;
+  background: var(--color-on-photo);
 }
 
 /* Desktop arrow navigation for detail-view carousel */
@@ -411,8 +411,8 @@
   top: 50%;
   transform: translateY(-50%);
   z-index: 6;
-  background: rgba(0, 0, 0, 0.4);
-  color: white;
+  background: var(--color-photo-scrim);
+  color: var(--color-on-photo);
   border: none;
   cursor: pointer;
   width: 36px;
@@ -428,7 +428,7 @@
 }
 
 .carousel-arrow:hover {
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--color-photo-scrim-strong);
 }
 
 .carousel-arrow--prev {
@@ -532,7 +532,7 @@
   width: 100%;
   align-items: center;
   /*Linie unterhalb der Buttonreihe*/
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .recipe-title-row {
@@ -596,8 +596,8 @@ p.recipe-translation-note {
   flex-wrap: nowrap;
   align-items: center;
   gap: 1rem;
-  border-top: 1px solid #f0f0f0;
-  border-bottom: 1px solid #f0f0f0;
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .metadata-item {
@@ -634,7 +634,7 @@ p.recipe-translation-note {
 
 .metadata-label {
   font-weight: 600;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 /* Kept in the DOM for print and screen readers; hidden visually on screen
@@ -655,7 +655,7 @@ p.recipe-translation-note {
 }
 
 .recipe-metadata .metadata-value {
-  color: #3a3f42;
+  color: var(--color-text-body);
 }
 
 .metadata-index-button {
@@ -674,7 +674,7 @@ p.recipe-translation-note {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: #3a3f42;
+  color: var(--color-text-body);
   text-decoration: none;
   font-size: 0.72rem;
   font-weight: 600;
@@ -698,7 +698,7 @@ p.recipe-translation-note {
 .source-url-metadata-btn:hover .source-url-icon,
 .source-url-metadata-btn:focus-visible .source-url-icon {
   transform: scale(1.15);
-  color: #402C1C;
+  color: var(--color-brand);
 }
 
 .metadata-index-button:disabled {
@@ -709,7 +709,7 @@ p.recipe-translation-note {
 .index-dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--color-dialog-dim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -719,7 +719,7 @@ p.recipe-translation-note {
 
 .index-dialog {
   width: min(560px, 100%);
-  background: #fff;
+  background: var(--color-surface-card);
   border-radius: var(--radius-l);
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
   padding: 1rem 1rem 0.75rem;
@@ -741,7 +741,7 @@ p.recipe-translation-note {
   list-style: none;
   margin: 1rem 0 0.6rem;
   padding: 0;
-  border: 1px solid #eee;
+  border: 1px solid var(--color-border-subtle);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -751,7 +751,7 @@ p.recipe-translation-note {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.55rem 0.75rem;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .index-dialog-list li:last-child {
@@ -760,12 +760,12 @@ p.recipe-translation-note {
 
 .index-dialog-list .index-dialog-total {
   font-weight: 700;
-  background: #faf7f4;
+  background: var(--color-surface-warm);
 }
 
 .index-dialog-note {
   margin: 0.45rem 0;
-  color: #555;
+  color: var(--color-text-body);
   font-size: 0.9rem;
 }
 
@@ -778,7 +778,7 @@ p.recipe-translation-note {
 
 .cuisine-badge {
   background: transparent;
-  color: #3a3f42;
+  color: var(--color-text-body);
   border: none;
   padding: 0;
   border-radius: 0;
@@ -849,14 +849,14 @@ p.recipe-translation-note {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  background: #f9f9f9;
+  background: var(--color-surface-input);
   padding: 0.5rem;
   border-radius: var(--radius-m);
 }
 
 .serving-btn {
-  background: linear-gradient(135deg, #402C1C 0%, #1a1a1a 100%);
-  color: white;
+  background: linear-gradient(135deg, var(--color-serving-btn) 0%, var(--color-serving-btn-end) 100%);
+  color: var(--color-on-selected);
   border: none;
   width: 32px;
   height: 32px;
@@ -871,12 +871,12 @@ p.recipe-translation-note {
 }
 
 .serving-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #1a1a1a 0%, #402C1C 100%);
+  background: linear-gradient(135deg, var(--color-serving-btn-end) 0%, var(--color-serving-btn) 100%);
   transform: scale(1.1);
 }
 
 .serving-btn:disabled {
-  background: #ccc;
+  background: var(--color-border-strong);
   cursor: not-allowed;
 }
 
@@ -884,7 +884,7 @@ p.recipe-translation-note {
   min-width: 100px;
   text-align: center;
   font-weight: 600;
-  color: #333;
+  color: var(--color-text);
   font-size: 0.95rem;
 }
 
@@ -898,7 +898,7 @@ p.recipe-translation-note {
 .ingredients-list li,
 .steps-list li {
   margin-bottom: 0.75rem;
-  color: #555;
+  color: var(--color-text-body);
   line-height: 1.6;
 }
 
@@ -1082,7 +1082,7 @@ p.recipe-translation-note {
   min-height: 0;
   overflow-y: auto;
   padding: 1.5rem;
-  background: white;
+  background: var(--color-surface-card);
   /*border-bottom: 2px solid #f0f0f0;*/
   border-bottom: none;
 }
@@ -1123,7 +1123,7 @@ p.recipe-translation-note {
   /* This creates: 16px (left peek) + 398px (card) + 16px (right peek) = 430px */
   width: calc(100vw - 32px);
   max-width: 398px;
-  background: white;
+  background: var(--color-surface-card);
   /* Oben kein Innenabstand: Den übernimmt .step-card-scroll (--step-card-pad-top), damit ein langer Text bis an
      die Kartenkante scrollt statt eine Zeile darunter abgeschnitten zu werden */
   padding: 0 2rem 2rem;
@@ -1151,7 +1151,7 @@ p.recipe-translation-note {
 .step-card.active {
   opacity: 1;
   transform: scale(1);
-  box-shadow: 0 4px 16px rgba(150, 98, 47, 0.2); /* CI brown shadow */
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--color-accent) 20%, transparent); /* CI brown shadow */
 }
 
 /* Langer Schritt: Nur Timer-Knopf und Text scrollen, nicht die ganze Karte. Zähler („Schritt x von y“,
@@ -1204,7 +1204,7 @@ p.recipe-translation-note {
   gap: 0.5rem;
   font-weight: 600;
   font-size: 0.85rem;
-  color: #888;
+  color: var(--color-text-soft);
   background: var(--color-surface-input);
   padding: 0.5rem 0.75rem;
   border-radius: 6px;
@@ -1338,7 +1338,7 @@ p.recipe-translation-note {
 .cooking-mode-active:not(.cooking-mode-landscape) .step-card,
 .cooking-mode-active:not(.cooking-mode-landscape) .step-card.active {
   box-shadow: none;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-2xl);
   box-sizing: border-box;
   padding: 0 1.5rem 4rem; /* oben 1.5rem in .step-card-scroll */
@@ -1370,7 +1370,7 @@ p.recipe-translation-note {
   align-items: center;
   flex-wrap: nowrap;
   padding: 0.75rem 0 0.4rem;
-  background: white;
+  background: var(--color-surface-card);
 }
 
 .cooking-mode-active:not(.cooking-mode-landscape) .cooking-mode-ingredients .ingredients-list {
@@ -1584,8 +1584,7 @@ p.recipe-translation-note {
    über den Grund: Der Kochmodus ist position: fixed und damit ein eigener Stapelkontext.
    Rechts reicht das Blatt bis an den Bildschirmrand; die Kochmodus-Lasche liegt wie bisher darauf, die Spalte
    behält ihre Breite (Zeilenlängen und Schriftstufen wie gemessen, Feinschliff Tablet Punkte 1 und 6).
-   Zwei :not() heben die Fläche über die Dunkel-Regel der Hochformat-Fläche (darkMode.css, 0-4-0); Split,
-   Handy-Querformat und Schiene schließen sich ohnehin aus. */
+   Split, Handy-Querformat und Schiene schließen sich aus. */
 .recipe-detail-content.cooking-mode-active.cooking-mode-split:not(.cooking-mode-landscape):not(.cooking-mode-has-rail) {
   background: var(--color-cooking-stage-ground);
 }
@@ -1789,7 +1788,7 @@ p.recipe-translation-note {
   min-height: 0;
   overflow-y: auto;
   border-bottom: none;
-  border-right: 1px solid #e8e8e8;
+  border-right: 1px solid var(--color-border-subtle);
   padding: 0.75rem 1rem 0.75rem 1.25rem;
 }
 
@@ -2121,22 +2120,22 @@ p.recipe-translation-note {
   font-size: var(--font-size-xl);
   font-family: inherit;
   font-weight: 600;
-  color: #b35900;
+  color: var(--color-accent-text);
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   text-decoration: underline;
-  text-decoration-color: rgba(179, 89, 0, 0.4);
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   text-underline-offset: 3px;
 }
 
 .recipe-link-button:hover {
-  color: #8f4700;
-  text-decoration-color: rgba(143, 71, 0, 0.6);
+  color: var(--color-text-strong);
+  text-decoration-color: color-mix(in srgb, var(--color-accent-text) 60%, transparent);
 }
 
 .recipe-link-button:focus-visible {
-  outline: 2px solid #b35900;
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
   border-radius: 3px;
 }
@@ -2161,14 +2160,18 @@ p.recipe-translation-note {
   -moz-appearance: none;
   width: 24px;
   height: 24px;
-  border: 2px solid var(--color-text);
-  background: var(--color-text);
+  border: 1px solid var(--color-text);
+  background: var(--color-surface-card);
   border-radius: var(--radius-s);
   cursor: pointer;
   position: relative;
   margin: 0;
   flex-shrink: 0;
   transition: all 0.2s ease;
+}
+
+.draft-checkbox:checked {
+  background: var(--color-text);
 }
 
 .draft-checkbox:checked::after {
@@ -2185,7 +2188,6 @@ p.recipe-translation-note {
 
 .draft-checkbox:hover {
   border-color: var(--color-text-strong);
-  background: var(--color-text-strong);
 }
 
 /* Edit FAB button - fixed bottom right, same style as add-icon-button in RecipeList */
@@ -2200,7 +2202,7 @@ p.recipe-translation-note {
   max-width: 44px;
   border-radius: 50%;
   padding: 0;
-  background: white;
+  background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
   font-size: 1.1rem;
@@ -2226,7 +2228,7 @@ p.recipe-translation-note {
 }
 
 .edit-fab-button:active {
-  background: white;
+  background: var(--color-surface);
   outline: none;
 }
 
@@ -2257,7 +2259,7 @@ p.recipe-translation-note {
   max-width: 44px;
   border-radius: 50%;
   padding: 0;
-  background: white;
+  background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
   font-size: 1.1rem;
@@ -2309,7 +2311,7 @@ p.recipe-translation-note {
 }
 
 .new-version-fab-button:active {
-  background: white;
+  background: var(--color-surface);
   outline: none;
 }
 
@@ -2340,7 +2342,7 @@ p.recipe-translation-note {
   max-width: 44px;
   border-radius: 50%;
   padding: 0;
-  background: white;
+  background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
   font-size: 1.1rem;
@@ -2360,7 +2362,7 @@ p.recipe-translation-note {
 }
 
 .reset-thumbnail-fab-button:active {
-  background: white;
+  background: var(--color-surface);
   outline: none;
 }
 
