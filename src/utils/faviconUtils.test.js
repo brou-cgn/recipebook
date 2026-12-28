@@ -1,11 +1,12 @@
 import { updateFavicon, updateAppLogo, updatePageTitle, applyFaviconSettings } from './faviconUtils';
-import { getSettings } from './customLists';
+import { getSettings, getSettingsImages } from './customLists';
 
 // Mock customLists module
 jest.mock('./customLists', () => ({
   DEFAULT_FAVICON_TEXT: 'brouBook',
   DEFAULT_SLOGAN: 'Unsere besten Momente',
-  getSettings: jest.fn()
+  getSettings: jest.fn(),
+  getSettingsImages: jest.fn(),
 }));
 
 describe('faviconUtils', () => {
@@ -234,12 +235,8 @@ describe('faviconUtils', () => {
     test('applies custom favicon image and text from settings', async () => {
       const testFaviconImage = 'data:image/png;base64,favicon';
       const testAppLogoImage = 'data:image/png;base64,applogo';
-      getSettings.mockResolvedValue({
-        faviconImage: testFaviconImage,
-        appLogoImage: testAppLogoImage,
-        faviconText: 'Custom Recipe Book',
-        headerSlogan: 'Delicious Recipes'
-      });
+      getSettings.mockResolvedValue({ faviconText: 'Custom Recipe Book', headerSlogan: 'Delicious Recipes' });
+      getSettingsImages.mockResolvedValue({ faviconImage: testFaviconImage, appLogoImage: testAppLogoImage });
 
       await applyFaviconSettings();
 
@@ -255,33 +252,9 @@ describe('faviconUtils', () => {
       expect(document.title).toBe('Custom Recipe Book - Delicious Recipes');
     });
 
-    test('applies default icons when images are not set', async () => {
-      getSettings.mockResolvedValue({
-        faviconText: 'Custom Recipe Book',
-        headerSlogan: 'Delicious Recipes'
-      });
-
-      await applyFaviconSettings();
-
-      const iconLink = document.querySelector("link[rel='icon']");
-      const appleIconLink = document.querySelector("link[rel='apple-touch-icon']");
-      const ogImage = document.querySelector("meta[property='og:image']");
-      const twitterImage = document.querySelector("meta[name='twitter:image']");
-      
-      expect(iconLink.href).toContain('/favicon.ico');
-      expect(appleIconLink.href).toContain('/logo192.png');
-      expect(ogImage.getAttribute('content')).toContain('/logo512.png');
-      expect(twitterImage.getAttribute('content')).toContain('/logo512.png');
-      expect(document.title).toBe('Custom Recipe Book - Delicious Recipes');
-    });
-
     test('applies default icons when images are null', async () => {
-      getSettings.mockResolvedValue({
-        faviconImage: null,
-        appLogoImage: null,
-        faviconText: 'Custom Recipe Book',
-        headerSlogan: 'Delicious Recipes'
-      });
+      getSettings.mockResolvedValue({ faviconText: 'Custom Recipe Book', headerSlogan: 'Delicious Recipes' });
+      getSettingsImages.mockResolvedValue({ faviconImage: null, appLogoImage: null, appLogoImageUrl: null });
 
       await applyFaviconSettings();
 

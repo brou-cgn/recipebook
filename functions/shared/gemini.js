@@ -14,7 +14,8 @@ const {ZEITEN_REGEL} = require('./kochdauer');
  * DEFAULT_AI_RECIPE_PROMPT (full recipe extraction, below) and
  * RECIPE_STEP_REPHRASE_PROMPT (rephraseRecipeSteps, which only rewrites
  * already-extracted steps). These two constants must stay in sync with the
- * identical copies in src/utils/customLists.js - extracted into one place so
+ * identical copies in src/utils/aiRecipePromptFirestore.js (checked by its
+ * test) - extracted into one place so
  * that a future style change (like the Coach-Ton rewrite) only has to touch
  * two files (server + client prompt copy), not three.
  */
@@ -23,7 +24,7 @@ const RECIPE_STEP_STYLE_RULE = `Schreibe jeden Schritt beschreibend, in der Du-F
 const RECIPE_STEP_BOUNDARY_RULE = `Jeder Eintrag ist EIN in sich abgeschlossener Arbeitsschritt. Ein Schritt bleibt EIN Array-Element, solange die einzelnen Handlungen unmittelbar aufeinander folgen (keine Wartezeit dazwischen) UND auf dasselbe unmittelbare Zwischenziel hinarbeiten (z.B. "Mehl und Eier auf eine Arbeitsfläche geben und 10 Minuten zu einem glatten Teig verkneten" ist EIN Schritt). Ein NEUER Schritt beginnt, sobald: (a) eine Ruhe- oder Wartezeit dazwischenliegt (z.B. Teig ruhen lassen, marinieren, backen), (b) ein anderer Rezeptbestandteil beginnt (z.B. von der Teig- zur Füllungszubereitung), oder (c) zwei unterschiedliche, parallel laufende Handlungsstränge vorliegen (z.B. Fleisch in einer Pfanne anbraten UND gleichzeitig Nudeln in einem anderen Topf kochen – das sind zwei Schritte, auch wenn sie gleichzeitig passieren). Fasse NIEMALS zwei Schritte, die eines dieser Kriterien für einen Bruch erfüllen, in einem Array-Element zusammen.`;
 
 /**
- * Default AI recipe extraction prompt (must stay in sync with src/utils/customLists.js)
+ * Default AI recipe extraction prompt (must stay in sync with src/utils/aiRecipePromptFirestore.js, checked by its test)
  */
 const DEFAULT_AI_RECIPE_PROMPT = `Analysiere dieses Rezeptbild und extrahiere alle Informationen als strukturiertes JSON. Extrahiere nur das Rezept, ignoriere Kommentare, Likes, UI‑Text. Erfinde keine Zutaten/Mengen/Temperaturen/Zubereitungsschritte.
 
@@ -230,7 +231,7 @@ async function getRecipeExtractionPrompt() {
       console.warn('AI prompt in Firestore is outdated or missing placeholders – migrating to DEFAULT_AI_RECIPE_PROMPT');
       // Archive the outdated prompt before overwriting it, so it isn't lost if it
       // was actually an intentional custom prompt that happened to miss a keyword
-      // check (see src/utils/customLists.js: saveAIRecipePrompt for the matching
+      // check (see src/utils/aiRecipePromptFirestore.js: saveAIRecipePrompt for the matching
       // client-side history, and getAIRecipePromptHistory to restore a version).
       // Best-effort: a failure here must not block recipe extraction.
       try {

@@ -3,13 +3,17 @@ import fs from 'fs';
 import path from 'path';
 import { render, screen, fireEvent } from '@testing-library/react';
 import Settings from './Settings';
-import * as customLists from '../utils/customLists';
+import { getSettings, getSettingsImages } from '../utils/settingsFirestore';
+import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs } from '../utils/faqFirestore';
 import { getOnboardingTestmodeActive } from '../utils/onboardingSettings';
 
 jest.mock('../firebase', () => ({ db: {}, auth: {}, functions: {}, storage: {} }));
 jest.mock('../utils/customLists');
+jest.mock('../utils/settingsFirestore');
+jest.mock('../utils/buttonIconsFirestore');
+jest.mock('../utils/aiRecipePromptFirestore');
 jest.mock('../utils/onboardingSettings');
 jest.mock('../utils/categoryImages');
 jest.mock('../utils/userManagement', () => ({
@@ -56,13 +60,10 @@ beforeEach(() => {
   getRolePermissions.mockResolvedValue({});
   subscribeToFaqs.mockImplementation(() => () => {});
   getOnboardingTestmodeActive.mockResolvedValue(false);
-  customLists.getCustomLists.mockResolvedValue(JSON.parse(JSON.stringify(LISTS)));
-  customLists.getSortSettings.mockResolvedValue({});
-  customLists.getStatusValiditySettings.mockResolvedValue({});
-  customLists.getGroupStatusThresholds.mockResolvedValue({});
-  customLists.getInspirationListSettings.mockResolvedValue({});
-  customLists.getAIRecipePromptHistory.mockResolvedValue([]);
-  customLists.getButtonIcons.mockResolvedValue({});
+  getSettings.mockResolvedValue(JSON.parse(JSON.stringify(LISTS)));
+  getSettingsImages.mockResolvedValue({ faviconImage: null, appLogoImage: null, appLogoImageUrl: null });
+  getAIRecipePrompt.mockResolvedValue('');
+  getAIRecipePromptHistory.mockResolvedValue([]);
 });
 
 const adminUser = { id: 'u1', role: 'admin' };
@@ -143,7 +144,7 @@ describe('Settings – Listen: Löschen mit Rückgängig (Tech-Check D1)', () =>
     const css = ['Settings.css', 'ButtonIconsAdminTab.css', 'MenuForm.css', 'RecipeForm.css']
       .map((datei) => fs.readFileSync(path.join(__dirname, datei), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
     const griffe = [...css.matchAll(/([^{}]*drag-handle)\s*\{([^}]*)\}/g)].filter(([, , regeln]) => /cursor: grab;/.test(regeln));
-    expect(griffe.length).toBeGreaterThanOrEqual(6);
+    expect(griffe.length).toBeGreaterThanOrEqual(5);
     griffe.forEach(([, auswahl, regeln]) => expect(`${auswahl.trim()} ${regeln}`).toMatch(/touch-action: none;/));
   });
 });

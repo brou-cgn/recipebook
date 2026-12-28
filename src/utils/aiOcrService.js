@@ -6,7 +6,8 @@
 
 import { functions } from '../firebase';
 import { httpsCallable } from 'firebase/functions';
-import { getAIRecipePrompt, getCustomLists } from './customLists';
+import { getAIRecipePrompt } from './aiRecipePromptFirestore';
+import { getCustomLists } from './customLists';
 
 /**
  * Retry configuration for transient errors

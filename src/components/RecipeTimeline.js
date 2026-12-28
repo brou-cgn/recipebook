@@ -89,7 +89,6 @@ function RecipeTimeline({
   timelineMenuBubbleIcon = null,
   timelineCookEventBubbleIcon = null,
   defaultImage = null,
-  timelineCookEventDefaultImage = null,
   itemType = 'recipe',
 }) {
   const [expandedDates, setExpandedDates] = useState({});
@@ -173,7 +172,7 @@ function RecipeTimeline({
     if (art === 'menu') return eintrag.image || defaultImage;
     if (art === 'cookEvent') {
       const rezeptBild = eintrag.originalRecipe ? rezeptHauptbildUrl(eintrag.originalRecipe, kategorieBilder) : null;
-      return rezeptBild || timelineCookEventDefaultImage || defaultImage;
+      return rezeptBild || defaultImage;
     }
     return rezeptHauptbildUrl(eintrag, kategorieBilder);
   };

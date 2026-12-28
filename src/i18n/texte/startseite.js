@@ -5,7 +5,7 @@
  *
  * Inhalte bleiben, wie sie gepflegt sind: Namen eigener Listen, die Leertexte der Kacheln aus den
  * Einstellungen (startseitenKandidatenLeertext, alltagsklassikerLeertext; nur der unveränderte Standardtext
- * erscheint übersetzt, kandidatenLeer und alltagsklassikerLeer, Deutsch wie DEFAULT_* in customLists.js) und Themen von
+ * erscheint übersetzt, kandidatenLeer und alltagsklassikerLeer, Deutsch wie DEFAULT_* in settingsDefaults.js) und Themen von
  * „Für dich entdeckt“. Nur die Systemnamen werden übersetzt: die Liste „Für dich entdeckt“ und die öffentliche Liste.
  */
 export default {

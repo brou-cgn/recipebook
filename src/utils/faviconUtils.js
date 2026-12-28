@@ -1,4 +1,4 @@
-import { DEFAULT_FAVICON_TEXT, DEFAULT_SLOGAN, getSettings } from './customLists';
+import { DEFAULT_FAVICON_TEXT, DEFAULT_SLOGAN, getSettings, getSettingsImages } from './customLists';
 
 /**
  * Update the browser's favicon and social media meta tags
@@ -90,17 +90,13 @@ export function updatePageTitle(text, slogan) {
 
 /**
  * Send settings to service worker for dynamic manifest/icon generation
- * @param {Object} settings - App settings object
+ * @param {{faviconText: string, headerSlogan: string, appLogoImage: string|null}} settings
  */
-function notifyServiceWorker(settings) {
+function notifyServiceWorker({ faviconText, headerSlogan, appLogoImage }) {
   if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
     navigator.serviceWorker.controller.postMessage({
       type: 'UPDATE_APP_SETTINGS',
-      settings: {
-        faviconText: settings.faviconText,
-        headerSlogan: settings.headerSlogan,
-        appLogoImage: settings.appLogoImage
-      }
+      settings: { faviconText, headerSlogan, appLogoImage }
     });
   }
 }
@@ -111,18 +107,18 @@ function notifyServiceWorker(settings) {
  */
 export async function applyFaviconSettings() {
   try {
-    const settings = await getSettings();
-    
+    const [{ faviconText, headerSlogan }, { faviconImage, appLogoImage }] = await Promise.all([getSettings(), getSettingsImages()]);
+
     // Always call updateFavicon to ensure proper fallback to defaults
-    updateFavicon(settings.faviconImage);
-    
+    updateFavicon(faviconImage);
+
     // Update app logo (apple-touch-icon) separately
-    updateAppLogo(settings.appLogoImage);
-    
-    updatePageTitle(settings.faviconText, settings.headerSlogan);
-    
+    updateAppLogo(appLogoImage);
+
+    updatePageTitle(faviconText, headerSlogan);
+
     // Notify service worker of updated settings for PWA icon generation
-    notifyServiceWorker(settings);
+    notifyServiceWorker({ faviconText, headerSlogan, appLogoImage });
   } catch (error) {
     console.error('Error applying favicon settings:', error);
     // Apply defaults on error

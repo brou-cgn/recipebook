@@ -9,10 +9,8 @@ let mockSlogan = 'Test Slogan';
 let mockSloganUebersetzungen = null;
 jest.mock('../utils/customLists', () => ({
   DEFAULT_SLOGAN: 'Unsere besten Momente',
-  getHeaderSlogan: () => Promise.resolve(mockSlogan),
-  getSloganUebersetzungen: () => Promise.resolve(mockSloganUebersetzungen),
-  getAppLogoImage: () => Promise.resolve(null),
-  getFaviconText: () => Promise.resolve('brouBook'),
+  getSettings: () => Promise.resolve({ headerSlogan: mockSlogan, sloganUebersetzungen: mockSloganUebersetzungen, faviconText: 'brouBook' }),
+  getSettingsImages: () => Promise.resolve({ faviconImage: null, appLogoImage: null, appLogoImageUrl: null }),
 }));
 
 // Mock faqFirestore with a controllable subscribeToFaqs
@@ -256,6 +254,27 @@ describe('Header - Hamburger Menu Visibility', () => {
 });
 
 describe('Header - FAQ Kochschule Modal', () => {
+  test.each([
+    ['admin', true],
+    ['moderator', false],
+    ['read', false],
+    [undefined, false],
+  ])('Einträge „nur für Administratoren“ sieht die Rolle %s: %s', (role, sichtbar) => {
+    mockSubscribeToFaqs.mockImplementationOnce((cb) => {
+      cb([
+        { id: 'faq-1', level: 1, title: 'Für alle', description: 'Antwort 1' },
+        { id: 'faq-2', level: 1, title: 'Nur für die Verwaltung', description: 'Antwort 2', adminOnly: true },
+      ]);
+      return () => {};
+    });
+    render(<Header currentView="recipes" currentUser={{ ...mockCurrentUser, role }} onViewChange={() => {}} onLogout={() => {}} />);
+    fireEvent.click(screen.getByLabelText('Menü öffnen'));
+    fireEvent.click(screen.getByText('Kochschule'));
+
+    expect(screen.getByText('Für alle')).toBeInTheDocument();
+    expect(Boolean(screen.queryByText('Nur für die Verwaltung'))).toBe(sichtbar);
+  });
+
   test('level-0 FAQ description is shown in the Kochschule modal', () => {
     mockSubscribeToFaqs.mockImplementationOnce((cb) => {
       cb([

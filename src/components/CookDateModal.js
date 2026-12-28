@@ -72,13 +72,12 @@ function CookDateCard({ canDelete, itemName, swipeLabel, onDelete, children }) {
  * @param {string}   [props.recipeImage]               - Recipe image URL for display in the timeline tiles
  * @param {string}   [props.timelineBubbleIcon]        - Bubble icon for the "Erstellt am" marker
  * @param {string}   [props.timelineCookEventBubbleIcon] - Bubble icon for the "Gekocht am" marker
- * @param {string}   [props.timelineCookEventDefaultImage] - Default image for cooking events when no recipe image is available
  * @param {boolean}  [props.canDeleteCookDates]          - Whether the current user may delete "Gekocht am" entries
  * @param {boolean}  [props.prefillToday]               - Whether to pre-fill the date input with today's date
  * @param {Function} [props.onSaved]                    - Optionally called with the new Date when saved
  * @param {Function} props.onClose                     - Called when the modal should close
  */
-function CookDateModal({ recipeId, currentUser, allUsers = [], recipeAuthorId, recipeCreatedAt, recipeImage, timelineBubbleIcon = null, timelineCookEventBubbleIcon = null, timelineCookEventDefaultImage = null, followButtonIcon, canDeleteCookDates = false, prefillToday = false, onSaved, onClose: onCloseProp }) {
+function CookDateModal({ recipeId, currentUser, allUsers = [], recipeAuthorId, recipeCreatedAt, recipeImage, timelineBubbleIcon = null, timelineCookEventBubbleIcon = null, followButtonIcon, canDeleteCookDates = false, prefillToday = false, onSaved, onClose: onCloseProp }) {
   const [closing, onClose] = useFadeOutClose(onCloseProp);
   const t = useTexte(kochtagebuchTexte);
   const tAllgemein = useTexte(allgemeinTexte);
@@ -204,9 +203,9 @@ function CookDateModal({ recipeId, currentUser, allUsers = [], recipeAuthorId, r
                   swipeLabel={t('eintragLoeschenAria')}
                   onDelete={() => handleDeleteCookDate(cd, eintragName)}
                 >
-                  {(recipeImage || timelineCookEventDefaultImage) && (
+                  {recipeImage && (
                     <div className="cook-date-timeline-card-image">
-                      <img src={recipeImage || timelineCookEventDefaultImage} alt={t('rezept')} />
+                      <img src={recipeImage} alt={t('rezept')} />
                     </div>
                   )}
                   <div className="cook-date-timeline-card-info">

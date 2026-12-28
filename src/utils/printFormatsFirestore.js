@@ -4,12 +4,12 @@
  *
  * Das Datenmodell und die Umstellung alter Formate stehen in utils/print/printFormats.js
  * (migrateFormat läuft bei jedem Lesen, zurückgeschrieben wird nur beim Speichern). Der
- * Settings-Cache gehört customLists.js; dieses Modul trägt dort nur ein, was es selbst
- * gelesen oder geschrieben hat (updateSettingsCache).
+ * Settings-Cache gehört settingsFirestore.js; was dieses Modul an ihm vorbei liest, trägt es dort ein
+ * (updateSettingsCache).
  */
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import { getSettings, updateSettingsCache } from './customLists';
+import { getSetting, getSettings, saveSettings, updateSettingsCache } from './settingsFirestore';
 import { DEFAULT_PRINT_FORMATS, migrateFormat, validatePrintFormats, PrintFormatValidationError } from './print/printFormats';
 import { isFlowFormat } from './print/printTemplates';
 
@@ -18,8 +18,7 @@ import { isFlowFormat } from './print/printTemplates';
  * @returns {Promise<Array>} Promise resolving to array of print format objects
  */
 export async function getPrintFormats() {
-  const settings = await getSettings();
-  const stored = settings?.printFormats;
+  const stored = await getSetting('printFormats');
   const formats = Array.isArray(stored) && stored.length > 0 ? stored : DEFAULT_PRINT_FORMATS;
   return formats.map(migrateFormat);
 }
@@ -62,7 +61,6 @@ export async function savePrintFormats(printFormats) {
     throw new PrintFormatValidationError(errors);
   }
   try {
-    const settingsRef = doc(db, 'settings', 'app');
     const formats = printFormats.map(({ migrationNotes, ...format }) => format);
     const update = { printFormats: formats };
 
@@ -81,11 +79,7 @@ export async function savePrintFormats(printFormats) {
     if (needsFreeLayoutBackup) {
       update.printFormatsBackupFreiesLayout = stored;
     }
-    await updateDoc(settingsRef, update);
-
-    // Auch im localStorage-Cache: Sonst druckte die App nach einem Neuladen bis zu einer
-    // Stunde weiter mit dem alten Stand (der Cache der Settings lebt so lange).
-    updateSettingsCache(update);
+    await saveSettings(update);
   } catch (error) {
     console.error('Error saving print formats:', error);
     throw error;

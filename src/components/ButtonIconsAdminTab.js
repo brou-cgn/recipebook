@@ -6,14 +6,13 @@ import {
   getButtonIcons,
   saveButtonIcon,
   DEFAULT_BUTTON_ICONS,
-  getButtonIconGroups,
-  saveButtonIconGroups,
+  cuisineTypeIconKey,
   getCustomLists,
 } from '../utils/customLists';
+import { getButtonIconGroups, saveButtonIconGroups } from '../utils/buttonIconGroupsFirestore';
 import {
   mergeButtonIconRowDefs,
   buildCuisineTypeRowDefs,
-  cuisineTypeIconKey,
   CUISINE_TYPES_GROUP_ID,
   MEAL_CATEGORIES_GROUP_ID,
   categoryImageRowKey,

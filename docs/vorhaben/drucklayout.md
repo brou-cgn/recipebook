@@ -204,7 +204,8 @@ im Speicher nach, nicht den im localStorage (eine Stunde gültig). Nach einem Ne
 zu einer Stunde mit dem alten Stand, und die Sicherung `printFormatsBackupFreiesLayout` galt dann als nicht
 vorhanden. Dasselbe Muster haben neun weitere Schreibwege in `customLists.js` (Slogan, Favicon-Text,
 Umrechnungstabelle, KI-Prompt, Texte der Startseite, Einstellungen der Inspirationsliste); die sind **nicht**
-Teil dieses Vorhabens und stehen im Tech-Check als offen (Befund A15, „teilweise“).
+Teil dieses Vorhabens und stehen im Tech-Check als Befund A15. Seit 28.12.2026 behoben: Es gibt nur noch einen
+Schreibweg für `settings/app` (`saveSettings` in `src/utils/settingsFirestore.js`), er führt beide Caches nach.
 
 ## Stufe 3: Umsetzung und Prüfung (25.11.2026)
 

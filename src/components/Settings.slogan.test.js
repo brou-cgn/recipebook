@@ -1,13 +1,17 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Settings from './Settings';
-import * as customLists from '../utils/customLists';
+import { getSettings, getSettingsImages, saveSettings } from '../utils/settingsFirestore';
+import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs } from '../utils/faqFirestore';
 import { getOnboardingTestmodeActive } from '../utils/onboardingSettings';
 
 jest.mock('../firebase', () => ({ db: {}, auth: {}, functions: {}, storage: {} }));
 jest.mock('../utils/customLists');
+jest.mock('../utils/settingsFirestore');
+jest.mock('../utils/buttonIconsFirestore');
+jest.mock('../utils/aiRecipePromptFirestore');
 jest.mock('../utils/onboardingSettings');
 jest.mock('../utils/categoryImages');
 jest.mock('../utils/userManagement', () => ({
@@ -45,17 +49,15 @@ beforeEach(() => {
   getRolePermissions.mockResolvedValue({});
   subscribeToFaqs.mockImplementation(() => () => {});
   getOnboardingTestmodeActive.mockResolvedValue(false);
-  customLists.getCustomLists.mockResolvedValue(JSON.parse(JSON.stringify(LISTS)));
-  customLists.getSortSettings.mockResolvedValue({});
-  customLists.getStatusValiditySettings.mockResolvedValue({});
-  customLists.getGroupStatusThresholds.mockResolvedValue({});
-  customLists.getInspirationListSettings.mockResolvedValue({});
-  customLists.getAIRecipePromptHistory.mockResolvedValue([]);
-  customLists.getButtonIcons.mockResolvedValue({});
-  customLists.getHeaderSlogan.mockResolvedValue('Kochen mit Freunden');
-  customLists.getSloganUebersetzungen.mockResolvedValue({ quelle: 'Kochen mit Freunden', en: 'Cooking with friends' });
-  customLists.saveSloganUebersetzungen.mockResolvedValue();
-  customLists.saveCustomLists.mockResolvedValue();
+  getSettings.mockResolvedValue({
+    ...JSON.parse(JSON.stringify(LISTS)),
+    headerSlogan: 'Kochen mit Freunden',
+    sloganUebersetzungen: { quelle: 'Kochen mit Freunden', en: 'Cooking with friends' },
+  });
+  saveSettings.mockResolvedValue();
+  getSettingsImages.mockResolvedValue({ faviconImage: null, appLogoImage: null, appLogoImageUrl: null });
+  getAIRecipePrompt.mockResolvedValue('');
+  getAIRecipePromptHistory.mockResolvedValue([]);
 });
 
 const zeige = async () => {
@@ -69,8 +71,8 @@ describe('Settings – Übersetzungen des Header-Slogans (Mehrsprachigkeit)', ()
     await zeige();
     fireEvent.change(screen.getByLabelText('Französisch'), { target: { value: ' Cuisiner entre amis ' } });
     speichern();
-    await waitFor(() => expect(customLists.saveSloganUebersetzungen).toHaveBeenCalledWith({
-      quelle: 'Kochen mit Freunden', en: 'Cooking with friends', fr: 'Cuisiner entre amis',
+    await waitFor(() => expect(saveSettings).toHaveBeenCalledWith({
+      sloganUebersetzungen: { quelle: 'Kochen mit Freunden', en: 'Cooking with friends', fr: 'Cuisiner entre amis' },
     }));
   });
 
@@ -80,16 +82,15 @@ describe('Settings – Übersetzungen des Header-Slogans (Mehrsprachigkeit)', ()
     fireEvent.change(screen.getByLabelText('Header-Slogan'), { target: { value: 'Kochen mit der Familie' } });
     expect(screen.getByText(/gehören zum bisherigen Slogan „Kochen mit Freunden“/)).toBeInTheDocument();
 
+    // Die Übersetzungen behalten ihre Quelle, geschrieben wird nur der neue Slogan
     speichern();
-    await waitFor(() => expect(customLists.saveSloganUebersetzungen).toHaveBeenLastCalledWith({
-      quelle: 'Kochen mit Freunden', en: 'Cooking with friends',
-    }));
+    await waitFor(() => expect(saveSettings).toHaveBeenLastCalledWith({ headerSlogan: 'Kochen mit der Familie' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzungen passen weiterhin' }));
     expect(screen.queryByText(/gehören zum bisherigen Slogan/)).not.toBeInTheDocument();
     speichern();
-    await waitFor(() => expect(customLists.saveSloganUebersetzungen).toHaveBeenLastCalledWith({
-      quelle: 'Kochen mit der Familie', en: 'Cooking with friends',
+    await waitFor(() => expect(saveSettings).toHaveBeenLastCalledWith({
+      sloganUebersetzungen: { quelle: 'Kochen mit der Familie', en: 'Cooking with friends' },
     }));
   });
 
@@ -99,8 +100,9 @@ describe('Settings – Übersetzungen des Header-Slogans (Mehrsprachigkeit)', ()
     fireEvent.change(screen.getByLabelText('Englisch'), { target: { value: 'Cooking with family' } });
     expect(screen.queryByText(/gehören zum bisherigen Slogan/)).not.toBeInTheDocument();
     speichern();
-    await waitFor(() => expect(customLists.saveSloganUebersetzungen).toHaveBeenLastCalledWith({
-      quelle: 'Kochen mit der Familie', en: 'Cooking with family',
+    await waitFor(() => expect(saveSettings).toHaveBeenLastCalledWith({
+      headerSlogan: 'Kochen mit der Familie',
+      sloganUebersetzungen: { quelle: 'Kochen mit der Familie', en: 'Cooking with family' },
     }));
   });
 
@@ -108,6 +110,6 @@ describe('Settings – Übersetzungen des Header-Slogans (Mehrsprachigkeit)', ()
     await zeige();
     fireEvent.change(screen.getByLabelText('Englisch'), { target: { value: '' } });
     speichern();
-    await waitFor(() => expect(customLists.saveSloganUebersetzungen).toHaveBeenLastCalledWith(null));
+    await waitFor(() => expect(saveSettings).toHaveBeenLastCalledWith({ sloganUebersetzungen: null }));
   });
 });

@@ -34,7 +34,7 @@
     <title>brouBook - Unsere besten Momente</title>
     <script id="dark-mode-bootstrap">
       // Dark Mode vor dem ersten Bild setzen. React setzt data-theme erst im useEffect
-      // (applyDarkModePreference in utils/customLists.js); bis dahin malt iOS den Streifen
+      // (applyDarkModePreference in utils/devicePreferences.js); bis dahin malt iOS den Streifen
       // unter der Statusleiste mit dem hellen body-Hintergrund und übermalt ihn erst spät.
       // Logik wie getDarkModeMode: 'true' dunkel, 'false' hell, sonst Systemeinstellung.
       (function () {

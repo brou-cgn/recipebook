@@ -4,7 +4,7 @@ import '@fontsource/reenie-beanie/latin-400.css';
 import './Header.css';
 import HandschriftText from './HandschriftText';
 import SprachWahl from './SprachWahl';
-import { getHeaderSlogan, getSloganUebersetzungen, getAppLogoImage, getFaviconText, DEFAULT_SLOGAN } from '../utils/customLists';
+import { DEFAULT_SLOGAN, getSettings, getSettingsImages } from '../utils/customLists';
 import { updatePageTitle } from '../utils/faviconUtils';
 import { sloganInSprache } from '../i18n/slogan';
 import { subscribeToFaqs } from '../utils/faqFirestore';
@@ -124,14 +124,11 @@ const Header = forwardRef(function Header({
   useEffect(() => {
     if (!currentUser) return;
     const loadHeaderData = async () => {
-      const slogan = await getHeaderSlogan();
-      const uebersetzungen = await getSloganUebersetzungen();
-      const logo = await getAppLogoImage();
-      const name = await getFaviconText();
-      setHeaderSlogan(slogan);
-      setSloganUebersetzungen(uebersetzungen);
-      setAppLogoImage(logo);
-      setSeitenName(name);
+      const [settings, bilder] = await Promise.all([getSettings(), getSettingsImages()]);
+      setHeaderSlogan(settings.headerSlogan);
+      setSloganUebersetzungen(settings.sloganUebersetzungen);
+      setAppLogoImage(bilder.appLogoImage);
+      setSeitenName(settings.faviconText);
     };
     loadHeaderData();
   }, [currentUser]);
@@ -161,7 +158,7 @@ const Header = forwardRef(function Header({
   }, [currentUser]);
 
   const visibleFaqs = faqs.filter(faq => {
-    if (faq.adminOnly && !currentUser?.role === 'admin') return false;
+    if (faq.adminOnly && currentUser?.role !== 'admin') return false;
     if (isMobile && faq.showOnMobile === false) return false;
     if (!isMobile && faq.showOnDesktop === false) return false;
     return true;

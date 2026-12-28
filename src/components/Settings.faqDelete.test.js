@@ -1,13 +1,17 @@
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import Settings from './Settings';
-import * as customLists from '../utils/customLists';
+import { getSettings, getSettingsImages } from '../utils/settingsFirestore';
+import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs, deleteFaq } from '../utils/faqFirestore';
 import { getOnboardingTestmodeActive } from '../utils/onboardingSettings';
 
 jest.mock('../firebase', () => ({ db: {}, auth: {}, functions: {}, storage: {} }));
 jest.mock('../utils/customLists');
+jest.mock('../utils/settingsFirestore');
+jest.mock('../utils/buttonIconsFirestore');
+jest.mock('../utils/aiRecipePromptFirestore');
 jest.mock('../utils/onboardingSettings');
 jest.mock('../utils/categoryImages');
 jest.mock('../utils/userManagement', () => ({
@@ -54,13 +58,10 @@ beforeEach(() => {
   getRolePermissions.mockResolvedValue({});
   subscribeToFaqs.mockImplementation(() => () => {});
   getOnboardingTestmodeActive.mockResolvedValue(false);
-  customLists.getCustomLists.mockResolvedValue(JSON.parse(JSON.stringify(LISTS)));
-  customLists.getSortSettings.mockResolvedValue({});
-  customLists.getStatusValiditySettings.mockResolvedValue({});
-  customLists.getGroupStatusThresholds.mockResolvedValue({});
-  customLists.getInspirationListSettings.mockResolvedValue({});
-  customLists.getAIRecipePromptHistory.mockResolvedValue([]);
-  customLists.getButtonIcons.mockResolvedValue({});
+  getSettings.mockResolvedValue(JSON.parse(JSON.stringify(LISTS)));
+  getSettingsImages.mockResolvedValue({ faviconImage: null, appLogoImage: null, appLogoImageUrl: null });
+  getAIRecipePrompt.mockResolvedValue('');
+  getAIRecipePromptHistory.mockResolvedValue([]);
 });
 
 const adminUser = { id: 'u1', role: 'admin' };
