@@ -1561,7 +1561,7 @@ const SCREENS = [
   })),
   // Uhrzeit je Gang (Abendplaner Paket 10): der Vorschlag aus dem verknüpften Event (Ankunft 19:00 Uhr) im Sheet,
   // danach das Menü mit gespeicherten Uhrzeiten
-  // `menue-uhrzeiten-knopf`: das private Menü davor, mit allen Knöpfen, die in seiner Kopfleiste stehen können
+  // `menue-uhrzeiten-knopf`: das Menü davor, wie ein frisch angelegtes (privat, mit Freigabe-Link), mit allen Knöpfen seiner Kopfleiste
   ...['menue-uhrzeiten-knopf', 'menue-uhrzeiten-festlegen', 'menue-uhrzeiten'].map((name) => ({
     name,
     fullPage: name === 'menue-uhrzeiten',
@@ -1573,7 +1573,7 @@ const SCREENS = [
           status: 'berechnet', guests: { adults: 6, children: 0 }, berechnung: { ergebnis: [] },
           ownerId: await accountUid(), createdAt: SEED_NOW.toISOString(),
         });
-        await patchDoc('menus/menu-sonntag', { eventId: 'event-uhrzeiten', eventOwnerId: await accountUid(), privat: name.endsWith('knopf') });
+        await patchDoc('menus/menu-sonntag', { eventId: 'event-uhrzeiten', eventOwnerId: await accountUid(), ...(name.endsWith('knopf') ? { privat: true, shareId: '11111111-1111-4111-8111-111111111111' } : {}) });
         await openMenuItem(page, 'Festtafel');
         await page.getByText('Sonntagsessen', { exact: true }).first().click();
         const festlegen = page.getByRole('button', { name: 'Uhrzeiten festlegen' });
@@ -1590,7 +1590,7 @@ const SCREENS = [
         }
         await shot();
       } finally {
-        await patchDoc('menus/menu-sonntag', { gangZeiten: undefined, eventId: undefined, eventOwnerId: undefined, privat: false });
+        await patchDoc('menus/menu-sonntag', { gangZeiten: undefined, eventId: undefined, eventOwnerId: undefined, privat: false, shareId: undefined });
         await deleteDoc(event);
       }
     },

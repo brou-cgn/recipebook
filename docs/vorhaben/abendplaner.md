@@ -1157,9 +1157,11 @@ Auswahl, Texte und das Feld `vortag` am Plan hat Paket G ersetzt. Was über „s
 - **Icons:** Standard ist eine Liste mit Uhr (`ablauf`) und eine Uhr (`clock`), jeweils mit Dunkelvariante. In der Verwaltung stehen beide unter „Menü & Tagesmenü“; wer die Gruppen dort schon einmal
   geändert hat, findet sie unter „Sonstiges“ (`reconcileButtonIconGroups`).
 - **„Der Ablauf passt nicht mehr zum Menü.“** bleibt als Satz unter dem Kopf des Menüs stehen.
-- **Platz auf dem Handy:** Abstände und Umbruch wie in der Rezeptansicht, sonst ragte „Teilen“ aus der Karte. Schloss, drei Symbole und „Teilen“ passen ab 375 px in eine Zeile, auf Französisch ab 390 px. Fehlen einem
-  privaten Menü ohne Freigabelink noch die Uhrzeiten, sind es vier Symbole, und „Teilen“ rückt auf dem Handy in eine zweite Zeile.
-- **Geprüft:** `MenueAblauf.test.js`, `GangZeiten.test.js`, `defaultButtonIcons.test.js`; Bilder auf Handy und Rechner, hell und dunkel, neu `menue-ablauf-knopf` und `menue-uhrzeiten-knopf`.
+- **Freigabe-Link von Anfang an** (Eigentümer, 28.12.2026: „Erstelle den Teilen Link immer direkt bei Anlage eines Menüs“): `addMenu` schreibt die `shareId` gleich mit, immer eine frische. Rechts steht damit bei neuen Menüs
+  das Symbol statt des Knopfs „Teilen“. Was das für die Sichtbarkeit heißt, steht in `docs/architecture/security.md` (Freigabe-Links). Bestehende Menüs ohne Link behalten „Teilen“, ein Tipp darauf legt ihn an.
+- **Platz auf dem Handy:** Abstände und Umbruch wie in der Rezeptansicht, sonst ragte „Teilen“ aus der Karte. Die volle Kopfleiste eines neuen Menüs (sechs Symbole) passt ab 375 px in eine Zeile, gemessen an einem in der App
+  angelegten Menü. Nur auf schmaleren Handys und bei älteren privaten Menüs ohne Link und ohne Uhrzeiten rückt das Teilen in eine zweite Zeile.
+- **Geprüft:** `MenueAblauf.test.js`, `GangZeiten.test.js`, `defaultButtonIcons.test.js`, `menuFirestore.test.js`; Bilder auf Handy und Rechner, hell und dunkel, neu `menue-ablauf-knopf` und `menue-uhrzeiten-knopf`.
 
 ### Offen (Paket 10)
 

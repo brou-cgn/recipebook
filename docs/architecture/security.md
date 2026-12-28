@@ -117,6 +117,12 @@ Callables (`invoker: 'public'`, CORS auf die App-Adressen; ein geteiltes Menü a
 denn es kann privat sein, Tech-Check S38) in `functions/handlers/sharing.js`. Einzige
 Berechtigung ist die `shareId` (UUID, wird vor dem Zugriff geprüft).
 
+Jedes neue Menü bekommt seine `shareId` beim Anlegen (`addMenu`, Entscheidung des Eigentümers, 28.12.2026), wie neue
+Rezepte schon länger. Ein privates Menü bleibt damit privat: Die `shareId` steht nur im Menüdokument, und das lesen nur
+Autor, Admins und der Eigentümer eines verknüpften Events. Ist das Menü veröffentlicht (`privat == false`), liest sie jeder mit Rolle,
+auch ein anonymer Gast, und kommt darüber mit `getSharedRecipesByIds` an alle Rezepte des Menüs, auch an solche aus
+privaten Listen. Das galt schon vorher für geteilte Menüs, jetzt gilt es für jedes neue, das veröffentlicht wird.
+
 - **`getSharedRecipeByShareId`**, **`getSharedMenuByShareId`**: das Rezept bzw. Menü mit dieser `shareId`.
 - **`getSharedRecipesByIds`**: nur Rezepte, die im geteilten Menü stehen (höchstens 100 IDs je Aufruf).
 - **`getSharedLinkedRecipes`**: die in den Zutaten des geteilten Rezepts verlinkten Rezepte (`#recipe:{id}:{name}`),
