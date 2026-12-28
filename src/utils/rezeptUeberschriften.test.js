@@ -1,7 +1,7 @@
 /**
  * Zwischenüberschriften bei Importen (Client-Seite): gemeinsamer Helfer, Konsistenz mit
  * functions/shared/rezeptUeberschriften.js und die Importwege, die im Client enden
- * (KI-Ergebnis, JSON-/Notion-Datei, Text-Fallback ohne KI).
+ * (KI-Ergebnis, Text-Fallback ohne KI).
  */
 import {
   mitUeberschriften,
@@ -12,7 +12,6 @@ import {
   UEBERSCHRIFT_PRAEFIX,
 } from './rezeptUeberschriften';
 import { buildRecipeFromAiResult, parseOcrText } from './ocrParser';
-import { importFromJSON, importFromNotionMarkdown } from './recipeImport';
 
 const functionsSeite = require('../../functions/shared/rezeptUeberschriften');
 
@@ -83,57 +82,6 @@ describe('Importwege im Client', () => {
     const recipe = buildRecipeFromAiResult({ title: 'Rührei', ingredients: ['4 Eier'], steps: ['Braten.'] });
     expect(recipe.ingredients).toEqual(['4 Eier']);
     expect(recipe.steps).toEqual(['Braten.']);
-  });
-
-  test('JSON-Datei: Überschrift als Objekt oder „###“, kein "[object Object]"', () => {
-    const recipe = importFromJSON(JSON.stringify({
-      title: 'Käsekuchen',
-      ingredients: [{ type: 'heading', text: 'Boden' }, '200 g Mehl', '### Füllung', '500 g Quark'],
-      steps: [{ type: 'step', text: 'Backen.' }],
-    }));
-    expect(recipe.ingredients).toEqual([
-      { type: 'heading', text: 'Boden' },
-      { type: 'ingredient', text: '200 g Mehl' },
-      { type: 'heading', text: 'Füllung' },
-      { type: 'ingredient', text: '500 g Quark' },
-    ]);
-    expect(recipe.steps).toEqual(['Backen.']);
-  });
-
-  test('JSON-Datei: nur Überschriften ohne Zutat reichen nicht', () => {
-    expect(() => importFromJSON(JSON.stringify({
-      title: 'Leer', ingredients: ['### Teig'], steps: ['Backen.'],
-    }))).toThrow('mindestens eine Zutat');
-  });
-
-  test('Notion-Markdown: „### …“ und „…:“ im Abschnitt werden Überschriften', () => {
-    const recipe = importFromNotionMarkdown([
-      '# Zwetschgenkuchen',
-      '## Zutaten',
-      '### Für den Teig',
-      '- 300 g Mehl',
-      '- 1 Ei',
-      'Für den Belag:',
-      '- 1 kg Zwetschgen',
-      '## Zubereitung',
-      '### Teig',
-      '1. Kneten.',
-      '### Belag',
-      '2. Belegen und backen.',
-    ].join('\n'));
-    expect(recipe.ingredients).toEqual([
-      { type: 'heading', text: 'Für den Teig' },
-      { type: 'ingredient', text: '300 g Mehl' },
-      { type: 'ingredient', text: '1 Ei' },
-      { type: 'heading', text: 'Für den Belag' },
-      { type: 'ingredient', text: '1 kg Zwetschgen' },
-    ]);
-    expect(recipe.steps).toEqual([
-      { type: 'heading', text: 'Teig' },
-      { type: 'step', text: 'Kneten.' },
-      { type: 'heading', text: 'Belag' },
-      { type: 'step', text: 'Belegen und backen.' },
-    ]);
   });
 
   test('Text-Fallback ohne KI (parseOcrText): Abschnitte bleiben eigene Einträge', () => {

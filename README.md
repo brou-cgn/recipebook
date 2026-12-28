@@ -245,150 +245,27 @@ serve -s build
 2. Click the "🗑️ Delete" button
 3. Confirm the deletion
 
-## 📸 OCR-Import
+## Photo Import
 
-RecipeBook features powerful OCR (Optical Character Recognition) to digitize recipes from photos or scanned images. Simply photograph a recipe from a cookbook, magazine, or handwritten card, and the app will automatically extract the text and parse it into a structured recipe.
+RecipeBook reads recipes from photos: cookbook pages, magazine clippings, handwritten cards or screenshots. Google Gemini
+extracts title, ingredients, steps and times through Cloud Functions; the photos are sent to Google for that. It needs an
+internet connection and the role permission "Fotoscan".
 
-### Features
+1. Open the recipe form or the add button and choose the photo import.
+2. Take one or more photos, or upload existing images (JPG, PNG, WebP). Several images become one recipe.
+3. Optionally choose the language of the recipe (Deutsch or English). It only helps with recognition: the recipe is always
+   saved in German, the app's primary language (English and French are translations of it).
+4. Start the analysis. It runs in the background; the finished recipe waits under "Neue Rezepte" for your review.
 
-- **📷 Camera Capture**: Use your device camera to photograph recipes directly
-- **📁 File Upload**: Upload existing recipe images (JPG, PNG)
-- **🌍 Multi-language Support**: Recognizes both German and English recipes
-- **✏️ Text Editing**: Review and correct OCR results before importing
-- **🔄 Offline Support**: Works completely offline after initial setup (PWA mode)
+Daily limits per account: 20 scans, 50 for moderators, 1,000 for admins, 5 for guests.
 
-### How to Use OCR Import
+For good results, take sharp photos with even light and without shadows, hold the camera parallel to the page, and include
+the headings ("Zutaten", "Zubereitung").
 
-1. **Start OCR Scan**
-   - Navigate to the recipe form
-   - Click "📸 Rezept scannen" button
-   - Choose between camera capture or file upload
+If the camera does not start, check the browser's camera permission (HTTPS is required) or upload a file instead.
 
-2. **Capture or Upload Image**
-   - **Camera**: Grant camera permissions and photograph your recipe
-   - **File Upload**: Select a recipe image from your device
-
-3. **Select Language and Scan**
-   - Optionally choose the language of the recipe (Deutsch or English); it only helps with recognition
-   - Click Scan to process the image
-   - The recipe is always saved in German, the app's primary language (English and French are translations of it)
-
-4. **Review and Edit**
-   - Wait for OCR processing (typically 5-15 seconds)
-   - Review the recognized text in the editable text field
-   - Correct any OCR errors manually
-   - The parser will automatically detect sections:
-     - Recipe title (first line)
-     - Ingredients (Zutaten/Ingredients)
-     - Preparation steps (Zubereitung/Instructions/Directions)
-     - Metadata (Portionen/Servings, Kochdauer/Time)
-
-5. **Import Recipe**
-   - Click "Übernehmen" to import the parsed recipe
-   - The recipe form will be pre-filled with all extracted data
-   - Review and save your recipe
-
-### Best Practices for OCR
-
-For best results when scanning recipes:
-
-- **Good Lighting**: Ensure the recipe is well-lit without shadows or glare
-- **High Contrast**: Clear text against a light background works best
-- **Focus**: Keep the camera steady and ensure text is in focus
-- **Orientation**: Hold the device parallel to the recipe page
-- **Full Text**: Include section headers like "Zutaten" and "Zubereitung"
-
-### Supported Recipe Formats
-
-The OCR parser recognizes these common recipe structures:
-
-**German Format:**
-```
-Rezeptname
-
-Portionen: 4
-Kochdauer: 30
-
-Zutaten
-
-400g Zutat 1
-200g Zutat 2
-2 EL Zutat 3
-
-Zubereitung
-
-1. Schritt eins
-2. Schritt zwei
-3. Schritt drei
-```
-
-**English Format:**
-```
-Recipe Name
-
-Servings: 4
-Time: 30 minutes
-
-Ingredients
-
-2 cups ingredient 1
-1 cup ingredient 2
-1 tbsp ingredient 3
-
-Instructions
-
-1. First step
-2. Second step
-3. Third step
-```
-
-### Example
-
-Try OCR scanning with our test image:
-- [Recipe Sample SVG](public/test-assets/recipe-sample.svg) - A simple German recipe card
-- [Recipe Sample Text](public/test-assets/recipe-sample.txt) - Text representation
-
-### Technical Details
-
-For developers interested in the OCR implementation:
-
-- **OCR Engine**: Tesseract.js v7 (client-side)
-- **Languages**: German (`deu`) and English (`eng`)
-- **Processing**: All OCR processing happens in the browser (no server required)
-- **Caching**: Language data cached for offline use (~2-4MB per language)
-- **Parser**: Smart recipe parser with section detection and metadata extraction
-
-Detailed documentation:
-- [OCR Service API Documentation](docs/features/import-ocr.md)
-- [OCR Scan Modal Component Documentation](docs/features/import-ocr.md)
-- [AI OCR Platforms Analysis](docs/archive/AI_OCR_PLATTFORMEN_ANALYSE.md) - Analysis of AI-enhanced OCR options
-- [AI OCR Integration Guide](docs/features/import-ocr.md) - How to integrate AI OCR
-
-### AI-Enhanced OCR (Optional)
-
-For significantly improved OCR accuracy, the app supports AI-powered OCR through Google Gemini Vision:
-- **90-95% accuracy** (vs. 70-80% with Tesseract)
-- **Structured data extraction**: Automatically extracts title, ingredients, steps, cuisine, category
-- **Handwriting support**: Better recognition of handwritten recipes
-- **Free tier**: ~10,000+ requests/month
-
-See [AI OCR Analysis](docs/archive/AI_OCR_PLATTFORMEN_ANALYSE.md) for details and [Integration Guide](docs/features/import-ocr.md) for implementation.
-
-### Troubleshooting
-
-**OCR not accurate?**
-- Ensure good image quality and lighting
-- Try different language settings
-- Edit the recognized text manually before importing
-
-**Camera not working?**
-- Check browser camera permissions
-- HTTPS is required for camera access
-- Try file upload as an alternative
-
-**Processing too slow?**
-- Ensure good internet connection for initial language data download
-- After first use, works offline in PWA mode
+More: [Import und OCR](docs/features/import-ocr.md). The former text recognition in the browser (Tesseract) was removed in
+December 2026.
 
 ## Nährwerte & OpenFoodFacts
 

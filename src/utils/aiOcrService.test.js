@@ -6,7 +6,6 @@ import {
   isAiOcrAvailable,
   recognizeRecipeWithGemini,
   recognizeRecipeWithAI,
-  compareOcrMethods,
   applyRecipeVersionChanges,
 } from './aiOcrService';
 import { httpsCallable } from 'firebase/functions';
@@ -520,14 +519,6 @@ describe('AI OCR Service', () => {
         cuisineTypes: ['Italian', 'German', 'Asian'],
         mealCategories: ['Main Course', 'Dessert', 'Soup'],
       });
-    });
-  });
-
-  describe('compareOcrMethods', () => {
-    test('returns comparison object with timestamp', async () => {
-      // This test would require mocking both OCR services
-      // Skipping for now as it requires complex mocking
-      expect(typeof compareOcrMethods).toBe('function');
     });
   });
 });

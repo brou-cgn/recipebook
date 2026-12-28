@@ -1,15 +1,57 @@
 import {
   buildRecipeFromAiResult,
   parseOcrText,
-  parseOcrTextWithValidation,
-  parseOcrTextWithClassification,
-  parseOcrTextSmart,
   extractKulinarikFromTags,
   KULINARIK_TAG_KEYWORDS,
-  EXAMPLE_OCR_TEXT_DE,
-  EXAMPLE_OCR_TEXT_EN
 } from './ocrParser';
-import { parseRecipeData } from './recipeImport';
+
+const EXAMPLE_OCR_TEXT_DE = `Spaghetti Carbonara
+
+Portionen: 4
+Kochdauer: 30
+
+Zutaten
+
+400g Spaghetti
+200g Pancetta
+4 Eier
+100g Parmesan
+Salz, Pfeffer
+
+Zubereitung
+
+1. Nudeln in Salzwasser kochen
+2. Pancetta in einer Pfanne anbraten
+3. Eier mit Parmesan verquirlen
+4. Nudeln abgießen und mit Pancetta mischen
+5. Ei-Mischung unterrühren
+6. Mit Salz und Pfeffer abschmecken`;
+
+const EXAMPLE_OCR_TEXT_EN = `Chocolate Chip Cookies
+
+Servings: 24
+Time: 25
+
+Ingredients
+
+2 cups flour
+1 tsp baking soda
+1/2 tsp salt
+1 cup butter
+3/4 cup sugar
+2 eggs
+2 cups chocolate chips
+
+Instructions
+
+1. Preheat oven to 375°F
+2. Mix flour, baking soda and salt
+3. Beat butter and sugar until fluffy
+4. Add eggs and mix well
+5. Stir in flour mixture
+6. Fold in chocolate chips
+7. Drop spoonfuls onto baking sheet
+8. Bake for 10-12 minutes`;
 
 describe('ocrParser', () => {
   describe('parseOcrText', () => {
@@ -445,7 +487,7 @@ Zubereitung
       });
     });
 
-    describe('Compatibility with parseRecipeData', () => {
+    describe('Felder des Ergebnisses', () => {
       test('returns object with all required fields', () => {
         const text = `Test Recipe
 
@@ -484,29 +526,6 @@ Zubereitung
         expect(Array.isArray(result.kulinarik)).toBe(true);
       });
 
-      test('German OCR output is compatible with parseRecipeData', () => {
-        const ocrResult = parseOcrText(EXAMPLE_OCR_TEXT_DE, 'de');
-        
-        // Should not throw any errors
-        expect(() => parseRecipeData(ocrResult)).not.toThrow();
-        
-        const validated = parseRecipeData(ocrResult);
-        expect(validated.title).toBe('Spaghetti Carbonara');
-        expect(validated.ingredients.length).toBeGreaterThan(0);
-        expect(validated.steps.length).toBeGreaterThan(0);
-      });
-
-      test('English OCR output is compatible with parseRecipeData', () => {
-        const ocrResult = parseOcrText(EXAMPLE_OCR_TEXT_EN, 'en');
-        
-        // Should not throw any errors
-        expect(() => parseRecipeData(ocrResult)).not.toThrow();
-        
-        const validated = parseRecipeData(ocrResult);
-        expect(validated.title).toBe('Chocolate Chip Cookies');
-        expect(validated.ingredients.length).toBeGreaterThan(0);
-        expect(validated.steps.length).toBeGreaterThan(0);
-      });
     });
 
     describe('Bullet point filtering', () => {
@@ -1016,168 +1035,6 @@ Instructions
     });
   });
 
-  describe('parseOcrTextWithValidation', () => {
-    test('returns both recipe and validation results', () => {
-      const text = EXAMPLE_OCR_TEXT_DE;
-      const result = parseOcrTextWithValidation(text, 'de');
-
-      expect(result).toHaveProperty('recipe');
-      expect(result).toHaveProperty('validation');
-      expect(result.recipe.title).toBe('Spaghetti Carbonara');
-      expect(result.validation.isValid).toBe(true);
-    });
-
-    test('detects all components in complete recipe', () => {
-      const text = EXAMPLE_OCR_TEXT_DE;
-      const result = parseOcrTextWithValidation(text, 'de');
-
-      expect(result.validation.detected.title).toBe(true);
-      expect(result.validation.detected.servings).toBe(true);
-      expect(result.validation.detected.cookingTime).toBe(true);
-      expect(result.validation.detected.ingredients).toBe(true);
-      expect(result.validation.detected.steps).toBe(true);
-    });
-
-    test('provides warnings for incomplete recipe', () => {
-      const text = `Test Recipe
-
-Zutaten
-- Mehl
-
-Zubereitung
-1. Mix`;
-
-      const result = parseOcrTextWithValidation(text, 'de');
-
-      expect(result.validation.warnings.length).toBeGreaterThan(0);
-      expect(result.validation.suggestions.length).toBeGreaterThan(0);
-    });
-
-    test('calculates quality score', () => {
-      const text = EXAMPLE_OCR_TEXT_EN;
-      const result = parseOcrTextWithValidation(text, 'en');
-
-      expect(result.validation.score).toBeGreaterThan(0);
-      expect(result.validation.score).toBeLessThanOrEqual(100);
-    });
-  });
-
-  describe('parseOcrTextWithClassification', () => {
-    test('uses normal parsing when sections are detected', () => {
-      const text = `Test Recipe
-
-Zutaten
-200g Mehl
-2 Eier
-
-Zubereitung
-1. Mix ingredients`;
-
-      const result = parseOcrTextWithClassification(text, 'de');
-
-      expect(result.ingredients).toContain('200g Mehl');
-      expect(result.ingredients).toContain('2 Eier');
-      expect(result.steps).toContain('Mix ingredients');
-    });
-
-    test('uses automatic classification when no section headers', () => {
-      const text = `Test Recipe
-
-200g flour
-2 eggs
-
-Mix the ingredients well
-Bake for 20 minutes`;
-
-      const result = parseOcrTextWithClassification(text, 'en');
-
-      // Should classify based on content patterns
-      expect(result.ingredients.length).toBeGreaterThan(0);
-      expect(result.steps.length).toBeGreaterThan(0);
-    });
-
-    test('falls back to classification for ingredients only', () => {
-      const text = `Test Recipe
-
-200g Mehl
-2 Eier
-
-Zubereitung
-1. Mix`;
-
-      const result = parseOcrTextWithClassification(text, 'de');
-
-      // Ingredients should be classified, steps parsed normally
-      expect(result.ingredients.length).toBeGreaterThan(0);
-      expect(result.steps).toContain('Mix');
-    });
-
-    test('falls back to classification for steps only', () => {
-      const text = `Test Recipe
-
-Zutaten
-200g Mehl
-
-Mix ingredients
-Bake for 20 minutes`;
-
-      const result = parseOcrTextWithClassification(text, 'en');
-
-      // Ingredients parsed normally, steps should be classified
-      expect(result.ingredients).toContain('200g Mehl');
-      expect(result.steps.length).toBeGreaterThan(0);
-    });
-  });
-
-  describe('parseOcrTextSmart', () => {
-    test('combines classification and validation', () => {
-      const text = `Spaghetti Carbonara
-
-400g Spaghetti
-200g Pancetta
-4 Eier
-
-Nudeln kochen
-Pancetta braten
-Eier unterrühren`;
-
-      const result = parseOcrTextSmart(text, 'de');
-
-      expect(result).toHaveProperty('recipe');
-      expect(result).toHaveProperty('validation');
-      expect(result.recipe.title).toBe('Spaghetti Carbonara');
-      expect(result.recipe.ingredients.length).toBeGreaterThan(0);
-      expect(result.recipe.steps.length).toBeGreaterThan(0);
-      expect(result.validation.detected.title).toBe(true);
-    });
-
-    test('works with complete structured text', () => {
-      const text = EXAMPLE_OCR_TEXT_DE;
-      const result = parseOcrTextSmart(text, 'de');
-
-      expect(result.validation.score).toBeGreaterThan(70);
-      expect(result.validation.isValid).toBe(true);
-    });
-
-    test('works with unstructured text using classification', () => {
-      const text = `Chocolate Cookies
-
-2 cups flour
-1 cup sugar
-2 eggs
-
-Mix dry ingredients
-Add wet ingredients
-Bake for 20 minutes`;
-
-      const result = parseOcrTextSmart(text, 'en');
-
-      expect(result.recipe.ingredients.length).toBeGreaterThan(0);
-      expect(result.recipe.steps.length).toBeGreaterThan(0);
-      expect(result.validation).toBeDefined();
-    });
-  });
-
   describe('extractKulinarikFromTags', () => {
     test('maps vegetarisch tag to Vegetarisch', () => {
       expect(extractKulinarikFromTags(['vegetarisch'])).toEqual(['Vegetarisch']);
@@ -1384,9 +1241,7 @@ Zubereitung
     expect(parseOcrText(rezept('Kochdauer: 37')).kochdauer).toBe(37);
   });
 
-  test('ohne Zeitangabe fehlt die Kochdauer, und die Prüfung meldet sie als nicht erkannt', () => {
-    const { recipe, validation } = parseOcrTextWithValidation(rezept('Portionen: 4'));
-    expect(recipe).not.toHaveProperty('kochdauer');
-    expect(validation.detected.cookingTime).toBe(false);
+  test('ohne Zeitangabe fehlt die Kochdauer', () => {
+    expect(parseOcrText(rezept('Portionen: 4'))).not.toHaveProperty('kochdauer');
   });
 });

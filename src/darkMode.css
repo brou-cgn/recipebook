@@ -2193,68 +2193,6 @@
 
 /* ---- OcrScanModal additional ---- */
 
-[data-theme="dark"] .ocr-mode-selector label {
-  color: #ccc;
-}
-
-[data-theme="dark"] .ocr-mode-tab {
-  background: #2a2a2a;
-  border-color: #555;
-  color: #aaa;
-}
-
-[data-theme="dark"] .ocr-mode-tab:hover:not(.disabled) {
-  background: #333;
-}
-
-[data-theme="dark"] .ocr-mode-tab.disabled {
-  color: #555;
-}
-
-[data-theme="dark"] .ai-hint {
-  color: #aaa;
-}
-
-[data-theme="dark"] .ai-result-section {
-  background: #2a2a2a;
-  border-color: #3d3d3d;
-}
-
-[data-theme="dark"] .ai-result-title {
-  color: #e8e8e8;
-  border-bottom-color: #3d3d3d;
-}
-
-[data-theme="dark"] .ai-result-ingredients,
-[data-theme="dark"] .ai-result-steps,
-[data-theme="dark"] .ai-result-tags {
-  background: #2a2a2a;
-}
-
-[data-theme="dark"] .ai-tag {
-  background: #402C1C;
-  color: #e8e8e8;
-}
-
-[data-theme="dark"] .ai-meta-badge {
-  background: #2a2a2a;
-  color: #ccc;
-  border-color: #555;
-}
-
-[data-theme="dark"] .scan-quota-info {
-  color: #aaa;
-}
-
-[data-theme="dark"] .scan-quota-warning {
-  color: #f08080;
-}
-
-[data-theme="dark"] .validation-info {
-  background: #2a2a2a;
-  border-color: #3d3d3d;
-}
-
 [data-theme="dark"] .image-preview-item {
   background: #221f1c;
   border-color: rgba(255, 255, 255, 0.12);
