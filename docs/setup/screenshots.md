@@ -9,8 +9,8 @@ vor dem PR ansehen, statt sie über mehrere PRs auszuprobieren (Tech-Check W2, R
 
 ## Voraussetzungen
 
-- Node 20 oder neuer, `npm ci` im Repo-Wurzelordner (für Vite).
-- Java 21 oder neuer für den Firestore-Emulator.
+- Node 24 wie in der CI (`firebase-tools` 16 unterstützt Node 20 nicht mehr), `npm ci` im Repo-Wurzelordner (für Vite).
+- Java 25 oder neuer für die Emulatoren; mit älterem Java bricht `firebase-tools` 16 ab.
 - Einmal `cd rules-tests && npm ci` (bringt `firebase-tools` mit, dieselben Emulatoren wie die Regel-Tests).
 - Playwright mit Chromium. In den Claude-Cloud-Sessions ist es vorinstalliert; lokal
   `npm i -g playwright && npx playwright install chromium`.

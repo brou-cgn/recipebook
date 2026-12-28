@@ -253,7 +253,7 @@ Die Tests in `rules-tests/access.test.js` halten diese Zustände fest (sie erset
 ```bash
 cd rules-tests
 npm ci
-npm test   # startet den Emulator, braucht Java 21
+npm test   # startet den Emulator, braucht Java 25 (CI: Node 24)
 ```
 
 Neue oder geänderte Regeln brauchen einen Test pro Rolle (nicht angemeldet, anonym, Mitglied, Editor, Admin), jeweils mit Erlaubt- und Verboten-Fall.
