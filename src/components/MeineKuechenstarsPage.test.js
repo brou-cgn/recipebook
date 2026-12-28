@@ -4,7 +4,7 @@ import MeineKuechenstarsPage from './MeineKuechenstarsPage';
 import { renderWithProviders } from '../test-utils';
 
 jest.mock('../utils/recipeCallsFirestore', () => ({
-  getRecentRecipeCalls: jest.fn(),
+  getRecentRecipeViewCounts: jest.fn(),
 }));
 
 jest.mock('../utils/customLists', () => ({
@@ -28,8 +28,8 @@ const mockRecipes = [
 
 describe('MeineKuechenstarsPage', () => {
   beforeEach(() => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
   });
 
   test('renders the header with title', () => {
@@ -68,8 +68,8 @@ describe('MeineKuechenstarsPage', () => {
   });
 
   test('shows loading state initially', () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockImplementation(() => new Promise(() => {}));
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockImplementation(() => new Promise(() => {}));
     render(
       <MeineKuechenstarsPage
         onBack={() => {}}
@@ -81,8 +81,8 @@ describe('MeineKuechenstarsPage', () => {
   });
 
   test('shows empty message when no recipe calls exist', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     render(
       <MeineKuechenstarsPage
         onBack={() => {}}
@@ -94,14 +94,8 @@ describe('MeineKuechenstarsPage', () => {
   });
 
   test('shows top recipes sorted by call count', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([
-      { id: 'c1', recipeId: 'r2' },
-      { id: 'c2', recipeId: 'r2' },
-      { id: 'c3', recipeId: 'r2' },
-      { id: 'c4', recipeId: 'r1' },
-      { id: 'c5', recipeId: 'r1' },
-    ]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map([['r1', 2], ['r2', 3]]));
     render(
       <MeineKuechenstarsPage
         onBack={() => {}}
@@ -118,11 +112,8 @@ describe('MeineKuechenstarsPage', () => {
   });
 
   test('only shows own recipes, not other users recipes', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([
-      { id: 'c1', recipeId: 'r4' },
-      { id: 'c2', recipeId: 'r4' },
-    ]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map([['r4', 2]]));
     render(
       <MeineKuechenstarsPage
         onBack={() => {}}
@@ -137,16 +128,13 @@ describe('MeineKuechenstarsPage', () => {
   });
 
   test('limits results to top 20 recipes', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
     const manyRecipes = Array.from({ length: 25 }, (_, i) => ({
       id: `recipe-${i}`,
       title: `Recipe ${i}`,
       authorId: 'user-1',
     }));
-    const calls = manyRecipes.map((r, i) =>
-      Array.from({ length: 25 - i }, (_, j) => ({ id: `c${i}-${j}`, recipeId: r.id }))
-    ).flat();
-    getRecentRecipeCalls.mockResolvedValue(calls);
+    getRecentRecipeViewCounts.mockResolvedValue(new Map(manyRecipes.map(({ id }, i) => [id, 25 - i])));
     render(
       <MeineKuechenstarsPage
         onBack={() => {}}
@@ -161,8 +149,8 @@ describe('MeineKuechenstarsPage', () => {
   });
 
   test('fetches only recipe calls from the last 14 days', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     render(
       <MeineKuechenstarsPage
         onBack={() => {}}
@@ -171,7 +159,7 @@ describe('MeineKuechenstarsPage', () => {
       />
     );
     await waitFor(() => {
-      expect(getRecentRecipeCalls).toHaveBeenCalledWith(14);
+      expect(getRecentRecipeViewCounts).toHaveBeenCalledWith(14);
     });
   });
 
@@ -199,8 +187,8 @@ describe('MeineKuechenstarsPage: Mehrsprachigkeit (PR 6o)', () => {
   ];
 
   beforeEach(() => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([{ recipeId: 'r1' }, { recipeId: 'r1' }, { recipeId: 'r2' }]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map([['r1', 2], ['r2', 1]]));
   });
 
   test('Englisch: Texte, Kennzahlen in Einzahl und Mehrzahl, übersetzter Titel', async () => {
@@ -217,8 +205,8 @@ describe('MeineKuechenstarsPage: Mehrsprachigkeit (PR 6o)', () => {
   });
 
   test('Französisch: leere Seite', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     renderWithProviders(
       <MeineKuechenstarsPage onBack={() => {}} currentUser={mockCurrentUser} recipes={rezepte} />,
       { sprache: 'fr' },

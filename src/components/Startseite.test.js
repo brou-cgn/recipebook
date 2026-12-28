@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import Startseite from './Startseite';
 import { SpracheProvider } from '../contexts/SpracheContext';
 
@@ -13,7 +13,7 @@ jest.mock('../contexts/NutritionReferenceContext', () => ({
 }));
 
 jest.mock('../utils/recipeCallsFirestore', () => ({
-  getRecentRecipeCalls: jest.fn(),
+  getRecentRecipeViewCounts: jest.fn(),
 }));
 
 jest.mock('../utils/recipeCookDates', () => ({
@@ -83,8 +83,8 @@ const mockRecipes = [
 beforeEach(() => {
   // Jeder Test beginnt wie nach dem Laden der App: nichts aus einem früheren Besuch gemerkt (Tech-Check P33)
   require('../hooks/useSitzungsWert').sitzungVergessen();
-  const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-  getRecentRecipeCalls.mockResolvedValue([]);
+  const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+  getRecentRecipeViewCounts.mockResolvedValue(new Map());
   const { getAllCookDates } = require('../utils/recipeCookDates');
   getAllCookDates.mockResolvedValue([]);
   const { getUserFavorites } = require('../utils/userFavorites');
@@ -128,36 +128,33 @@ describe('Startseite', () => {
   });
 
   test('shows loading state initially', () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockReturnValue(new Promise(() => {}));
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockReturnValue(new Promise(() => {}));
     render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
     expect(screen.getAllByText('Laden…').length).toBeGreaterThan(0);
   });
 
   test('shows empty state when no trending recipes', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
     expect(await screen.findByText('Keine Trendrezepte vorhanden.')).toBeInTheDocument();
   });
 
   test('shows top recipes in carousel sorted by call count', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([
-      { id: 'c1', recipeId: 'r2' },
-      { id: 'c2', recipeId: 'r2' },
-      { id: 'c3', recipeId: 'r1' },
-    ]);
-    render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
-    expect(await screen.findAllByText('Rezept 2')).not.toHaveLength(0);
-    expect(screen.getAllByText('Rezept 1').length).toBeGreaterThan(0);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map([['r1', 1], ['r2', 2]]));
+    const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
+    const karten = () => within(within(container).getByText('Im Trend').closest('.startseite-trending-section')).queryAllByTestId('trending-card');
+    await waitFor(() => expect(karten()).toHaveLength(2));
+    expect(karten()[0]).toHaveTextContent('Rezept 2');
+    expect(karten()[1]).toHaveTextContent('Rezept 1');
   });
 
   test('limits trending carousel to top 10 recipes', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
     const manyRecipes = Array.from({ length: 11 }, (_, i) => ({ id: `r${i}`, title: `Rezept ${i}` }));
-    const calls = manyRecipes.map((r, i) => ({ id: `c${i}`, recipeId: r.id }));
-    getRecentRecipeCalls.mockResolvedValue(calls);
+    getRecentRecipeViewCounts.mockResolvedValue(new Map(manyRecipes.map(({ id }) => [id, 1])));
     const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={manyRecipes} />);
     // Im Trend, Neue Rezepte and Relevante Rezepte cap at 10 each → 30 items total
     // (Im Trend lädt nach den übrigen; Neue Rezepte steht sofort da)
@@ -165,8 +162,8 @@ describe('Startseite', () => {
   });
 
   test('renders "mehr" buttons for all six carousels', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
     await screen.findByText('Keine Trendrezepte vorhanden.');
     await screen.findByText('Keine gemeinsamen Kandidaten vorhanden.');
@@ -175,8 +172,8 @@ describe('Startseite', () => {
   });
 
   test('shows "Meine Alltagsklassiker" directly below "Meine Kochideen"', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
     await screen.findByText('Keine gemeinsamen Kandidaten vorhanden.');
     const sectionTitles = Array.from(container.querySelectorAll('.startseite-section-title')).map((title) => title.textContent);
@@ -184,8 +181,8 @@ describe('Startseite', () => {
   });
 
   test('"mehr" button of "Im Trend" calls onViewChange with trendingRecipes', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const onViewChange = jest.fn();
     const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} onViewChange={onViewChange} />);
     await screen.findByText('Keine Trendrezepte vorhanden.');
@@ -197,8 +194,8 @@ describe('Startseite', () => {
   });
 
   test('"mehr" button of "Im Trend" sets sessionStorage sort to trending', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const onViewChange = jest.fn();
     const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} onViewChange={onViewChange} />);
     await screen.findByText('Keine Trendrezepte vorhanden.');
@@ -210,10 +207,8 @@ describe('Startseite', () => {
   });
 
   test('clicking a trending card calls onSelectRecipe with the recipe', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([
-      { id: 'c1', recipeId: 'r1' },
-    ]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map([['r1', 1]]));
     const onSelectRecipe = jest.fn();
     const { container } = render(
       <Startseite
@@ -246,8 +241,8 @@ describe('Startseite', () => {
   });
 
   test('shows up to 10 recipes with Hauptsaison ingredients in seasonal carousel', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const currentMonth = new Date().getMonth() + 1;
     const seasonMatrixEntries = [{
       id: 'spargel',
@@ -279,8 +274,8 @@ describe('Startseite', () => {
   });
 
   test('"mehr" button of "Saisonale Rezepte" opens the seasonal recipe overview', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const onOpenSeasonalRecipes = jest.fn();
     const { container } = render(
       <Startseite
@@ -300,16 +295,16 @@ describe('Startseite', () => {
   });
 
   test('shows empty state for Neue Rezepte when no recipes provided', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     render(<Startseite currentUser={{ id: 'u1' }} recipes={[]} />);
     // Both "Neue Rezepte" and "Relevante Rezepte" show the same empty text
     expect(await screen.findAllByText('Keine Rezepte vorhanden.')).toHaveLength(2);
   });
 
   test('shows up to 10 recipes in Neue Rezepte carousel', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const now = Date.now();
     const manyRecipes = Array.from({ length: 11 }, (_, i) => ({
       id: `r${i}`,
@@ -324,8 +319,8 @@ describe('Startseite', () => {
   });
 
   test('Neue Rezepte carousel sorts recipes by createdAt descending', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const recipes = [
       { id: 'r1', title: 'Frisch gekocht', createdAt: '2026-05-10T12:00:00.000Z' },
       { id: 'r2', title: 'Liebling', createdAt: '2026-05-14T12:00:00.000Z' },
@@ -345,8 +340,8 @@ describe('Startseite', () => {
   });
 
   test('Neue Rezepte carousel shows only the 10 most recently created recipes when more exist', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const now = Date.now();
     const manyRecipes = Array.from({ length: 15 }, (_, i) => ({
       id: `r${i}`,
@@ -367,8 +362,8 @@ describe('Startseite', () => {
   });
 
   test('Neue Rezepte carousel uses deterministic tie-breaker by title', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const recipes = [
       { id: 'b', title: 'Alpha' },
       { id: 'a', title: 'Alpha' },
@@ -386,8 +381,8 @@ describe('Startseite', () => {
   });
 
   test('"mehr" button of "Neue Rezepte" calls onViewChange with neueRezepte', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const onViewChange = jest.fn();
     const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} onViewChange={onViewChange} />);
     await screen.findByText('Keine Trendrezepte vorhanden.');
@@ -399,8 +394,8 @@ describe('Startseite', () => {
   });
 
   test('"mehr" button of "Neue Rezepte" sets sessionStorage sort to newest', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const onViewChange = jest.fn();
     const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} onViewChange={onViewChange} />);
     await screen.findByText('Keine Trendrezepte vorhanden.');
@@ -414,11 +409,11 @@ describe('Startseite', () => {
   // ─── Relevante Rezepte carousel ────────────────────────────────────
 
   test('sorts Relevante Rezepte by calculateRecipeSortIndex score, not createdAt', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
     const { getUserFavorites } = require('../utils/userFavorites');
     try {
       jest.useFakeTimers().setSystemTime(new Date('2026-05-15T12:00:00.000Z'));
-      getRecentRecipeCalls.mockResolvedValue([]);
+      getRecentRecipeViewCounts.mockResolvedValue(new Map());
       const recipes = [
         { id: 'r1', title: 'Frisch gekocht', createdAt: '2026-05-14T12:00:00.000Z', ingredients: [{ type: 'ingredient', text: '500g Spargel', ingredientID: 'ing-spargel' }] },
         { id: 'r2', title: 'Liebling', createdAt: '2026-05-10T12:00:00.000Z', ingredients: [{ type: 'ingredient', text: '200g Nudeln' }] },
@@ -446,8 +441,8 @@ describe('Startseite', () => {
   });
 
   test('"mehr" button of "Relevante Rezepte" sets sessionStorage sort to index', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const onViewChange = jest.fn();
     const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} onViewChange={onViewChange} />);
     await screen.findByText('Keine Trendrezepte vorhanden.');
@@ -479,8 +474,8 @@ describe('Startseite', () => {
   });
 
   test('"mehr" button of "Meine Kochideen" calls onViewChange with tagesmenu', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map());
     const onViewChange = jest.fn();
     render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} onViewChange={onViewChange} />);
     await screen.findByText('Keine gemeinsamen Kandidaten vorhanden.');
@@ -1371,7 +1366,7 @@ describe('Startseite – Laden nach dem Übergang und je Sitzung gemerkt (Tech-C
   const warten = (ms = 100) => act(async () => { await new Promise((resolve) => { setTimeout(resolve, ms); }); });
 
   test('lädt erst, wenn der Übergang der Bottom Bar beendet ist', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
     const { getAllMembersSwipeFlagDocsForList } = require('../utils/recipeSwipeFlags');
     const { getCuisineProposals } = require('../utils/cuisineProposalsFirestore');
     const { uebergangMelden } = require('./bottomNavMorph');
@@ -1386,28 +1381,28 @@ describe('Startseite – Laden nach dem Übergang und je Sitzung gemerkt (Tech-C
       />
     );
     await warten();
-    expect(getRecentRecipeCalls).not.toHaveBeenCalled();
+    expect(getRecentRecipeViewCounts).not.toHaveBeenCalled();
     expect(getAllMembersSwipeFlagDocsForList).not.toHaveBeenCalled();
     expect(getCuisineProposals).not.toHaveBeenCalled();
 
     await act(async () => { fertig(); });
     await warten();
-    expect(getRecentRecipeCalls).toHaveBeenCalledTimes(1);
+    expect(getRecentRecipeViewCounts).toHaveBeenCalledTimes(1);
     expect(getAllMembersSwipeFlagDocsForList).toHaveBeenCalledWith('liste', ['u1', 'u2']);
     expect(getCuisineProposals).toHaveBeenCalledTimes(1);
   });
 
   test('beim nächsten Besuch steht Im Trend sofort da, ohne „Laden…“, und wird danach aufgefrischt', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([{ id: 'c1', recipeId: 'r2' }]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map([['r2', 1]]));
     const erster = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
     await warten();
     expect(imTrend(erster.container).querySelector('[data-testid="trending-card"]')).toHaveTextContent('Rezept 2');
     erster.unmount();
 
-    getRecentRecipeCalls.mockClear();
+    getRecentRecipeViewCounts.mockClear();
     let liefern;
-    getRecentRecipeCalls.mockReturnValue(new Promise((resolve) => { liefern = resolve; }));
+    getRecentRecipeViewCounts.mockReturnValue(new Promise((resolve) => { liefern = resolve; }));
     const { container } = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
     // Gleich beim ersten Bild: der gemerkte Stand, kein Ladehinweis
     expect(imTrend(container).querySelector('.startseite-loading')).toBeNull();
@@ -1415,21 +1410,21 @@ describe('Startseite – Laden nach dem Übergang und je Sitzung gemerkt (Tech-C
 
     // Aufgefrischt wird trotzdem, das Ergebnis ersetzt den gemerkten Stand
     await warten();
-    expect(getRecentRecipeCalls).toHaveBeenCalledTimes(1);
-    await act(async () => { liefern([{ id: 'c2', recipeId: 'r3' }]); });
+    expect(getRecentRecipeViewCounts).toHaveBeenCalledTimes(1);
+    await act(async () => { liefern(new Map([['r3', 1]])); });
     await warten();
     expect(imTrend(container).querySelector('[data-testid="trending-card"]')).toHaveTextContent('Rezept 3');
   });
 
   test('merkt sich je Nutzer: ein anderes Konto sieht den Stand des ersten nicht', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValue([{ id: 'c1', recipeId: 'r2' }]);
+    const { getRecentRecipeViewCounts } = require('../utils/recipeCallsFirestore');
+    getRecentRecipeViewCounts.mockResolvedValue(new Map([['r2', 1]]));
     const erster = render(<Startseite currentUser={{ id: 'u1' }} recipes={mockRecipes} />);
     await warten();
     expect(imTrend(erster.container).querySelector('[data-testid="trending-card"]')).toHaveTextContent('Rezept 2');
     erster.unmount();
 
-    getRecentRecipeCalls.mockReturnValue(new Promise(() => {}));
+    getRecentRecipeViewCounts.mockReturnValue(new Promise(() => {}));
     const { container } = render(<Startseite currentUser={{ id: 'u2' }} recipes={mockRecipes} />);
     expect(imTrend(container).querySelector('.startseite-loading')).not.toBeNull();
   });

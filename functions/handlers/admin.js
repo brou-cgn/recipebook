@@ -19,7 +19,7 @@ const {
 const {
   deleteCookDatesOfUser, deleteVorratOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser,
 } = require('../accountCleanup');
-const {consolidateCallLogs, formatConsolidationSummary, normalizeTrendingDays} = require('../callLogConsolidation');
+const {consolidateCallLogs, formatConsolidationSummary} = require('../callLogConsolidation');
 
 /**
  * Blacklist of commonly used weak passwords (all lowercase for case-insensitive comparison).
@@ -541,19 +541,12 @@ exports.stripCallLogEmails = onCall(
 );
 
 /**
- * Trend-Zeitfenster, wenn settings/app nicht lesbar ist: mehr als die 365 Tage,
- * die die Einstellungen anbieten, damit „Im Trend“ in keinem Fall Aufrufe verliert.
- */
-const TRENDING_DAYS_FALLBACK = 366;
-
-/**
  * Scheduled Cloud Function: fasst die Aufruf-Protokolle zusammen (Tech-Check K2,
  * Logik in callLogConsolidation.js). Aufrufe älter als 14 Tage werden zu einem
  * Dokument je Tag (appCallDays, recipeCallDays), Tage vor dem Vormonat zu einem
  * Dokument je Anwender und Monat (appCallAggregates, recipeCallAggregates),
  * frühere Kalenderjahre zu einem je Anwender und Jahr; die Quelldokumente werden
- * dabei gelöscht. Bei recipeCalls bleiben die Tage des Trend-Zeitfensters
- * (settings/app.trendingDays) Tagesdokumente, „Im Trend“ liest sie.
+ * dabei gelöscht.
  *
  * Schedule: täglich um 4:30 Europe/Berlin, damit nie mehr als 14 Tage einzeln
  * stehen; Monate und Jahre werden nur verdichtet, wenn sie fällig sind. Bricht
@@ -569,23 +562,11 @@ exports.nightlyCallLogConsolidation = onSchedule(
       maxInstances: 1,
     },
     async (_event) => {
-      const db = getFirestore();
       const startedAt = Date.now();
-      let trendingDays = TRENDING_DAYS_FALLBACK;
-      try {
-        const settings = await db.doc('settings/app').get();
-        trendingDays = normalizeTrendingDays(settings.exists ? (settings.data() || {}).trendingDays : undefined);
-      } catch (error) {
-        console.warn(
-            `nightlyCallLogConsolidation: settings/app nicht lesbar, Trend-Zeitfenster ${TRENDING_DAYS_FALLBACK} Tage angenommen:`,
-            error.message,
-        );
-      }
       const outcome = await consolidateCallLogs({
-        db,
+        db: getFirestore(),
         FieldValue,
         now: new Date(startedAt),
-        trendingDays,
         // Abstand zum Timeout von 540 s: nach 480 s beginnt kein neuer Batch.
         deadline: startedAt + 480 * 1000,
       });

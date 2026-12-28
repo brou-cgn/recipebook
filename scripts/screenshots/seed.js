@@ -268,15 +268,24 @@ async function main() {
   const aufrufe = [['rezept-aglio-olio', 7], ['rezept-linsensuppe', 5], ['rezept-apfelkuchen', 4],
     ['rezept-shakshuka', 3], ['rezept-thai-curry', 2], ['rezept-spargel', 1]];
   let aufrufNr = 0;
+  const jeTag = {};
   for (const [recipeId, anzahl] of aufrufe) {
     const recipeTitle = RECIPES.find((rezept) => rezept.id === recipeId).title;
     for (let i = 0; i < anzahl; i++) {
       aufrufNr += 1;
+      const timestamp = new Date(Date.now() - aufrufNr * 60 * 60 * 1000);
       await setDoc(`recipeCalls/aufruf-${aufrufNr}`, {
         recipeId, recipeTitle, userId: uid, userVorname: ACCOUNT.vorname, userNachname: ACCOUNT.nachname,
-        isGuest: false, timestamp: new Date(Date.now() - aufrufNr * 60 * 60 * 1000),
+        isGuest: false, timestamp,
       });
+      // Zähler ohne Namen, wie sie die Function zaehleRezeptAufruf schreibt
+      const tag = timestamp.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+      jeTag[tag] ??= {};
+      jeTag[tag][recipeId] = (jeTag[tag][recipeId] ?? 0) + 1;
     }
+  }
+  for (const [tag, rezepte] of Object.entries(jeTag)) {
+    await setDoc(`rezeptAufrufTage/${tag}`, { tag, rezepte });
   }
 
   // Ein „Gekocht am“-Eintrag und eine Bewertung der Linsensuppe: Kochtagebuch und Bewertung zeigen dann je eine

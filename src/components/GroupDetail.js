@@ -267,7 +267,6 @@ function GroupDetail({
     const days = sortSettings?.trendingDays ?? DEFAULT_TRENDING_DAYS;
     const loadViewCounts = async () => {
       try {
-        // Tech-Check K2: Einzelaufrufe plus Tagesdokumente (älter als 14 Tage).
         const counts = await getRecentRecipeViewCounts(days);
         if (cancelled) return;
         setViewCounts(counts);

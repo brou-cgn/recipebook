@@ -44,8 +44,8 @@ jest.mock('../utils/appCallsFirestore', () => ({
 }));
 
 jest.mock('../utils/recipeCallsFirestore', () => ({
-  getRecipeCalls: jest.fn(),
-  getRecentRecipeCalls: jest.fn(),
+  ...jest.requireActual('../utils/recipeCallsFirestore'),
+  getRezeptAufrufTage: jest.fn(),
 }));
 
 jest.mock('../utils/userManagement', () => ({
@@ -78,9 +78,8 @@ describe('Kueche', () => {
     ]);
     const { getRecentAppCalls } = require('../utils/appCallsFirestore');
     getRecentAppCalls.mockResolvedValue([]);
-    const { getRecipeCalls, getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecipeCalls.mockResolvedValue([]);
-    getRecentRecipeCalls.mockResolvedValue([]);
+    const { getRezeptAufrufTage } = require('../utils/recipeCallsFirestore');
+    getRezeptAufrufTage.mockResolvedValue([]);
     const { getAllCookDates } = require('../utils/recipeCookDates');
     getAllCookDates.mockResolvedValue([]);
     const { getCuisineProposals } = require('../utils/cuisineProposalsFirestore');
@@ -867,12 +866,12 @@ describe('Kueche', () => {
     expect(handleViewChange).toHaveBeenCalledWith('meineKuechenstars');
   });
 
-  test('Meine Küchenstars tile shows most viewed own recipe', async () => {
-    const { getRecentRecipeCalls } = require('../utils/recipeCallsFirestore');
-    getRecentRecipeCalls.mockResolvedValueOnce([
-      { id: 'rc1', recipeId: '1', timestamp: { toDate: () => new Date() } },
-      { id: 'rc2', recipeId: '1', timestamp: { toDate: () => new Date() } },
-      { id: 'rc3', recipeId: '2', timestamp: { toDate: () => new Date() } },
+  test('Meine Küchenstars: meistgesehenes eigenes Rezept und Balken der letzten sieben Tage', async () => {
+    const { aufrufTag, getRezeptAufrufTage } = require('../utils/recipeCallsFirestore');
+    getRezeptAufrufTage.mockResolvedValue([
+      { tag: aufrufTag(0), rezepte: { 1: 1, 2: 40 } },
+      { tag: aufrufTag(6), rezepte: { 1: 2 } },
+      { tag: aufrufTag(10), rezepte: { 1: 4 } },
     ]);
 
     render(
@@ -886,7 +885,14 @@ describe('Kueche', () => {
     );
 
     expect(await screen.findByText('My Recipe')).toBeInTheDocument();
-    expect(await screen.findByText('2')).toBeInTheDocument();
+    // alle 14 Tage zusammen
+    expect(await screen.findByText('7')).toBeInTheDocument();
+    // Balken: nur eigene Rezepte, links vor sechs Tagen, rechts heute
+    const hoehen = Array.from(screen.getByTestId('recipe-calls-bar-chart').children, (balken) => parseInt(balken.style.height, 10));
+    expect(hoehen[0]).toBe(100);
+    expect(hoehen[6]).toBe(50);
+    expect(Math.max(...hoehen.slice(1, 6))).toBeLessThan(50);
+    expect(getRezeptAufrufTage).toHaveBeenCalledWith(14);
   });
 
   test('Meine Küchenstars tile renders bar chart with 7 bars', () => {

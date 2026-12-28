@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import './Startseite.css';
-import { getRecentRecipeCalls } from '../utils/recipeCallsFirestore';
+import { getRecentRecipeViewCounts } from '../utils/recipeCallsFirestore';
 import TrendingCard from './TrendingCard';
 import Button from './Button';
 import StartseitenKarussell from './StartseitenKarussell';
@@ -60,22 +60,8 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   const sitzung = currentUser?.id || 'gast';
 
   // Im Trend: Aufrufe je Rezept der letzten Tage (die Rezepte selbst kommen aus den Props)
-  const trend = useSitzungsWert(`${sitzung}:trend`, async () => {
-    let calls;
-    try {
-      calls = await getRecentRecipeCalls(TRENDING_DAYS);
-    } catch (error) {
-      console.error('Fehler beim Laden der Trendrezepte:', error);
-      throw error;
-    }
-    const callCounts = new Map();
-    calls.forEach(call => {
-      if (call.recipeId) {
-        callCounts.set(call.recipeId, (callCounts.get(call.recipeId) || 0) + 1);
-      }
-    });
-    return callCounts;
-  }, { bereit: nachUebergang, fehlerWert: new Map() });
+  const trend = useSitzungsWert(`${sitzung}:trend`, () => getRecentRecipeViewCounts(TRENDING_DAYS),
+    { bereit: nachUebergang, fehlerWert: new Map() });
   const loading = !trend.geladen;
   const topRecipes = useMemo(() => {
     const callCounts = trend.wert;
