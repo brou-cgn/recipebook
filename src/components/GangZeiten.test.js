@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { renderWithProviders } from '../test-utils';
 import MenuDetail from './MenuDetail';
+import { defaultButtonIcon } from '../utils/defaultButtonIcons';
 import { canEditMenu, canEditRecipes } from '../utils/userManagement';
 import { saveMenuGangZeiten } from '../utils/menuFirestore';
 
@@ -66,6 +67,19 @@ describe('Uhrzeit je Gang im Menü', () => {
     canEditMenu.mockReturnValue(true);
     canEditRecipes.mockReturnValue(true);
     saveMenuGangZeiten.mockResolvedValue();
+  });
+
+  it('der Knopf steht als Symbol in der Kopfleiste, wie die Einkaufsliste, und verschwindet mit der ersten Uhrzeit', async () => {
+    const { unmount } = await zeige(menu);
+    const knopf = screen.getByRole('button', { name: 'Uhrzeiten festlegen' });
+    const einkauf = screen.getByRole('button', { name: 'Einkaufsliste öffnen' });
+    expect(knopf.parentElement).toBe(einkauf.parentElement);
+    expect(knopf).toHaveClass(...einkauf.classList);
+    expect(knopf).toHaveTextContent(/^$/);
+    expect(knopf.querySelector('img')).toHaveAttribute('src', defaultButtonIcon('menueUhrzeiten'));
+    unmount();
+    await zeige(mitZeiten);
+    expect(screen.queryByRole('button', { name: 'Uhrzeiten festlegen' })).not.toBeInTheDocument();
   });
 
   it('eine Uhrzeit genügt: die übrigen Gänge folgen, gespeichert wird je Gang', async () => {

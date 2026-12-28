@@ -1,5 +1,5 @@
-import { deleteField, updateDoc } from 'firebase/firestore';
-import { isValidGridImage, getMenuByShareId, getSharedMenuWeine, subscribeToMenus, getMenusByEventId, saveMenuAblauf, saveMenuAblaufHaken, saveMenuGangZeiten, MAX_MENUES } from './menuFirestore';
+import { addDoc, deleteField, updateDoc } from 'firebase/firestore';
+import { addMenu, isValidGridImage, getMenuByShareId, getSharedMenuWeine, subscribeToMenus, getMenusByEventId, saveMenuAblauf, saveMenuAblaufHaken, saveMenuGangZeiten, MAX_MENUES } from './menuFirestore';
 
 // Mock Firebase modules
 let mockAuth = { currentUser: { uid: 'user-1' } };
@@ -245,6 +245,30 @@ describe('menuFirestore - getMenusByEventId', () => {
       ['where', 'eventOwnerId', '==', 'u1'],
       ['limit', 50],
     ]);
+  });
+});
+
+describe('menuFirestore - addMenu', () => {
+  // Etwas anderes lehnen die Freigabe-Functions ab (SHARE_ID_REGEX in functions/handlers/sharing.js)
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  beforeEach(() => { addDoc.mockResolvedValue({ id: 'm-neu' }); });
+
+  it('legt das Menü privat und gleich mit Freigabe-Link an, in einem Schreibvorgang', async () => {
+    const menu = await addMenu({ name: 'Wildmenü' }, 'u1');
+    expect(addDoc).toHaveBeenCalledTimes(1);
+    expect(updateDoc).not.toHaveBeenCalled();
+    const [, daten] = addDoc.mock.calls[0];
+    expect(daten).toMatchObject({ name: 'Wildmenü', authorId: 'u1', privat: true });
+    expect(daten.shareId).toMatch(UUID);
+    expect(menu).toMatchObject({ id: 'm-neu', shareId: daten.shareId });
+  });
+
+  it('jedes Menü bekommt einen eigenen Link, auch wenn die Daten schon einen mitbringen', async () => {
+    const alt = '11111111-1111-4111-8111-111111111111';
+    await addMenu({ name: 'Kopie', shareId: alt }, 'u1');
+    await addMenu({ name: 'Kopie', shareId: alt }, 'u1');
+    const links = addDoc.mock.calls.map(([, daten]) => daten.shareId);
+    expect(new Set([alt, ...links]).size).toBe(3);
   });
 });
 

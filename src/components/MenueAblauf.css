@@ -1,21 +1,9 @@
 /* Ansicht „Ablauf“ am Menü (MenueAblauf.js), Entwurf B „Als Nächstes“. Farben nur über Tokens (src/tokens.css).
    Texte auf p, span und li mit mindestens zwei Klassen, siehe AGENTS.md (Dunkelmodus). */
 
-/* Leiste unter dem Kopf des Menüs: „Ablauf planen“ und „Uhrzeiten festlegen“ */
-.menue-ablauf-leiste {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
+/* Unter dem Kopf des Menüs; die Knöpfe stehen in der Kopfleiste (MenueKopfKnopf.js) */
+.menu-detail-body .menue-ablauf-passt-nicht {
   margin: 0.5rem 0 1rem;
-}
-
-.menue-ablauf-leiste:empty {
-  display: none;
-}
-
-.menue-ablauf-leiste .menue-ablauf-knopf-hinweis {
-  margin: 0;
   color: var(--color-text-muted);
   font-size: 0.95rem;
 }

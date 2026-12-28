@@ -39,6 +39,7 @@ const SHAPES = {
   gift: {
     d: 'M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9zM3 7.5h18V11H3zM12 7.5V21M12 7.5c-1.2-2.6-4.6-3.6-5.4-1.6-.7 1.7 2.6 1.6 5.4 1.6zm0 0c1.2-2.6 4.6-3.6 5.4-1.6.7 1.7-2.6 1.6-5.4 1.6z',
   },
+  clock: { d: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2' },
   calendar: { d: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
   save: { d: 'M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7' },
   // Person mit Plus-Badge (Folgen). Das Badge ist in beiden Themes Bernstein.
@@ -77,6 +78,8 @@ const SHAPES = {
   // Gestapelte Lagen: zurück zum Swipestapel
   layers: { d: 'M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5' },
   // Gabel und Messer: zum Tagesmenü
+  // Schritte mit Uhr: Ablauf des Abends am Menü
+  ablauf: { d: 'M4 6h16M4 12h5M4 18h5M16 21.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM16 13.5V16l1.8 1.2' },
   utensils: { d: 'M6 3v5.5a2.5 2.5 0 0 0 5 0V3M8.5 3v5M8.5 11v10M17 3c-1.7 1.6-2.5 4-2.5 7.5V13H17M17 3v18' },
   // Schloss mit Plus-Badge: privates Rezept anlegen (Badge wie bei Folgen)
   lockPlus: {
@@ -158,6 +161,8 @@ export const DEFAULT_ICON_NAMES = {
   addRecipeToList: 'plus',
   saveRecipe: 'save',
   menuFavoritesButton: 'star',
+  menueAblauf: 'ablauf',
+  menueUhrzeiten: 'clock',
   tagesmenuZumTagesMenu: 'utensils',
   tagesmenuMeineAuswahl: 'list',
   tagesmenuZurueckZumStapel: 'layers',

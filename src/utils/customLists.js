@@ -609,6 +609,10 @@ export const DEFAULT_BUTTON_ICONS = {
   swipeDelete: '',
   menuFavoritesButton: defaultIcon('star'),
   menuFavoritesButtonActive: '',
+  // Menüansicht, Kopfleiste: Ablauf des Abends planen bzw. ansehen
+  menueAblauf: defaultIcon('ablauf'),
+  // Daneben, solange das Menü keine Uhrzeit hat: Uhrzeiten der Gänge festlegen
+  menueUhrzeiten: defaultIcon('clock'),
   privateBadge: defaultIcon('lock'),
   // Privat-Knopf in Rezept- und Menü-Detailansicht: ohne Fläche (wie Teilen), daher eigenes
   // Icon neben dem Badge auf den Menü-Kacheln, das auf dunkler Fläche liegt
@@ -702,6 +706,8 @@ export const DEFAULT_BUTTON_ICONS = {
   swipeDeleteDark: '',
   menuFavoritesButtonDark: '',
   menuFavoritesButtonActiveDark: '',
+  menueAblaufDark: '',
+  menueUhrzeitenDark: '',
   privateBadgeDark: '',
   privateButtonDark: '',
   tagesmenuZumTagesMenuDark: '',

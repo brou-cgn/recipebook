@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import Button from './Button';
+import MenueKopfKnopf from './MenueKopfKnopf';
 import UntenSheet from './UntenSheet';
 import {
   MINUTEN_BIS_ERSTER_GANG,
@@ -34,12 +35,12 @@ const useUhr = () => {
   return (minuten) => t('uhr', { zeit: formatiereUhrzeit(minuten, sprache) });
 };
 
-/** Knopf vor den Gängen, solange das Menü noch keine Uhrzeit hat. */
-export function GangZeitenFestlegen({ menu, darfBearbeiten, onOeffnen }) {
+/** Knopf in der Kopfleiste, solange das Menü noch keine Uhrzeit hat. `icon`: Button-Icon `menueUhrzeiten`. */
+export function GangZeitenFestlegen({ menu, darfBearbeiten, icon, onOeffnen }) {
   const t = useTexte(menueAblaufTexte);
   const gaenge = gaengeMitUhrzeit(menu);
   if (!darfBearbeiten || gaenge.length === 0 || gaenge.some((gang) => zeitFuerSektion(menu, gang.sektionName) !== null)) return null;
-  return <Button onClick={onOeffnen}>{t('festlegen')}</Button>;
+  return <MenueKopfKnopf name={t('festlegen')} icon={icon} onClick={onOeffnen} />;
 }
 
 /** Uhrzeit neben dem Namen eines Gangs; für Bearbeiter ein Knopf, der das Sheet öffnet. */
@@ -49,7 +50,7 @@ export function GangZeit({ menu, sektionName, anzeigeName, darfBearbeiten, onOef
   const gaenge = gaengeMitUhrzeit(menu);
   if (!gaenge.some((gang) => gang.sektionName === sektionName)) return null;
   const beginn = zeitFuerSektion(menu, sektionName);
-  // Ein später ergänzter Gang hat noch keine; ohne eine einzige Uhrzeit steht nur der Knopf vor den Gängen
+  // Ein später ergänzter Gang hat noch keine; ohne eine einzige Uhrzeit steht nur der Knopf in der Kopfleiste
   const fehlt = beginn === null && gaenge.some((gang) => zeitFuerSektion(menu, gang.sektionName) !== null);
   if (beginn === null && !(fehlt && darfBearbeiten)) return null;
   const text = fehlt ? t('zeitFehlt') : uhr(beginn);

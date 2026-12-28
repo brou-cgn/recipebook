@@ -6,6 +6,7 @@ import { gangFarbe, KALENDER_ANFANG } from './AblaufSteuerung';
 import AblaufTag from './AblaufTag';
 import AuswahlGruppe from './AuswahlGruppe';
 import Button from './Button';
+import MenueKopfKnopf from './MenueKopfKnopf';
 import RowIconButton from './RowIconButton';
 import VorbereitungSheet from './VorbereitungSheet';
 import CloseThinIcon from './icons/CloseThinIcon';
@@ -45,16 +46,17 @@ const FEHLER = {
 /** Hier hilft eine andere Einstellung, kein neuer Versuch. */
 const GEHT_NICHT_AUF = ['konflikt', 'vortag'];
 
-/** Knopf in der Menüansicht: planen, oder den vorhandenen Plan ansehen. */
-export function MenueAblaufKnopf({ ablauf, darfPlanen, onOeffnen }) {
+/** Knopf in der Kopfleiste der Menüansicht: planen, oder den vorhandenen Plan ansehen. `icon`: Button-Icon `menueAblauf`. */
+export function MenueAblaufKnopf({ ablauf, darfPlanen, icon, onOeffnen }) {
   const t = useTexte(ablaufplanTexte);
   if (!ablauf.plan && !darfPlanen) return null;
-  return (
-    <>
-      <Button onClick={onOeffnen}>{t(ablauf.plan ? 'ansehen' : 'planen')}</Button>
-      {ablauf.plan && ablauf.veraltet && <p className="menue-ablauf-knopf-hinweis">{t('passtNicht')}</p>}
-    </>
-  );
+  return <MenueKopfKnopf name={t(ablauf.plan ? 'ansehen' : 'planen')} icon={icon} onClick={onOeffnen} />;
+}
+
+/** Satz unter dem Kopf des Menüs, wenn der Plan nicht mehr zu ihm passt. */
+export function MenueAblaufHinweis({ ablauf }) {
+  const t = useTexte(ablaufplanTexte);
+  return ablauf.plan && ablauf.veraltet ? <p className="menue-ablauf-passt-nicht">{t('passtNicht')}</p> : null;
 }
 
 function useJetzt(menuDate) {

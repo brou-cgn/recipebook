@@ -131,7 +131,8 @@
 
 /*
  * Standardized "shopping list" trigger button, shared by RecipeDetail and
- * MenuDetail. Both views are lazy-loaded (see App.js), so each view's own
+ * MenuDetail (where MenueKopfKnopf.js, Ablauf and Uhrzeiten, wears it too, so
+ * they all look and react the same). Both views are lazy-loaded (see App.js), so each view's own
  * CSS chunk only reaches the page once that view has been opened — a
  * definition living only in RecipeDetail.css or MenuDetail.css would render
  * incorrectly until the other view happened to load first. Defined here in

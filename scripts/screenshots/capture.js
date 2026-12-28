@@ -1561,7 +1561,8 @@ const SCREENS = [
   })),
   // Uhrzeit je Gang (Abendplaner Paket 10): der Vorschlag aus dem verknüpften Event (Ankunft 19:00 Uhr) im Sheet,
   // danach das Menü mit gespeicherten Uhrzeiten
-  ...['menue-uhrzeiten-festlegen', 'menue-uhrzeiten'].map((name) => ({
+  // `menue-uhrzeiten-knopf`: das Menü davor, wie ein frisch angelegtes (privat, mit Freigabe-Link), mit allen Knöpfen seiner Kopfleiste
+  ...['menue-uhrzeiten-knopf', 'menue-uhrzeiten-festlegen', 'menue-uhrzeiten'].map((name) => ({
     name,
     fullPage: name === 'menue-uhrzeiten',
     run: async (page, shot) => {
@@ -1572,11 +1573,15 @@ const SCREENS = [
           status: 'berechnet', guests: { adults: 6, children: 0 }, berechnung: { ergebnis: [] },
           ownerId: await accountUid(), createdAt: SEED_NOW.toISOString(),
         });
-        await patchDoc('menus/menu-sonntag', { eventId: 'event-uhrzeiten', eventOwnerId: await accountUid() });
+        await patchDoc('menus/menu-sonntag', { eventId: 'event-uhrzeiten', eventOwnerId: await accountUid(), ...(name.endsWith('knopf') ? { privat: true, shareId: '11111111-1111-4111-8111-111111111111' } : {}) });
         await openMenuItem(page, 'Festtafel');
         await page.getByText('Sonntagsessen', { exact: true }).first().click();
-        await page.getByRole('button', { name: 'Uhrzeiten festlegen' }).click();
-        await page.getByText(/Vorschlag aus dem Event/).waitFor();
+        const festlegen = page.getByRole('button', { name: 'Uhrzeiten festlegen' });
+        if (name.endsWith('knopf')) await festlegen.waitFor();
+        else {
+          await festlegen.click();
+          await page.getByText(/Vorschlag aus dem Event/).waitFor();
+        }
         await pause(page, 700);
         if (name === 'menue-uhrzeiten') {
           await page.getByRole('button', { name: 'Speichern' }).click();
@@ -1585,7 +1590,7 @@ const SCREENS = [
         }
         await shot();
       } finally {
-        await patchDoc('menus/menu-sonntag', { gangZeiten: undefined, eventId: undefined, eventOwnerId: undefined });
+        await patchDoc('menus/menu-sonntag', { gangZeiten: undefined, eventId: undefined, eventOwnerId: undefined, privat: false, shareId: undefined });
         await deleteDoc(event);
       }
     },
@@ -1598,8 +1603,8 @@ const SCREENS = [
   // `menue-ablauf-karte` zeigt dieselbe Uhrzeit allein, `menue-ablauf-kochmodus` das Rezept, das ein Tipp auf den Knopf der Karte öffnet.
   // `menue-ablauf-karte-dauer` und `-dauer-fenster` ändern dort, wie lange der Schritt dauert, `-dauer-knapp` beim letzten vor dem ersten Gang.
   // `menue-ablauf-mise` und `-mise-kalender` stehen eine Minute in der Mise en Place, allein; `-mise-liste` klappt in der Liste der Schritte auf, was
-  // dafür bereitstehen muss.
-  ...['menue-ablauf-fehlt', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-mise', 'menue-ablauf-mise-liste', 'menue-ablauf-mise-kalender', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-kalender-dauer', 'menue-ablauf-aufgabe', 'menue-ablauf-aufgabe-freie-zeiten', 'menue-ablauf-aufgabe-dabei'].map((name) => ({
+  // dafür bereitstehen muss. `menue-ablauf-knopf` ist das private Menü selbst mit seiner Kopfleiste: Der Plan ist da, passt aber nicht mehr.
+  ...['menue-ablauf-fehlt', 'menue-ablauf-knopf', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-mise', 'menue-ablauf-mise-liste', 'menue-ablauf-mise-kalender', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-kalender-dauer', 'menue-ablauf-aufgabe', 'menue-ablauf-aufgabe-freie-zeiten', 'menue-ablauf-aufgabe-dabei'].map((name) => ({
     name,
     ...(name === 'menue-ablauf-kochmodus' ? { variants: ['handy-hell', 'handy-dunkel'] } : {}), // am Rechner gibt es keinen Kochmodus
     ...(name.includes('kalender') ? { variants: ['desktop-hell', 'desktop-dunkel'] } : {}), // Handy und Tablet: menue-ablauf-tag
@@ -1617,6 +1622,7 @@ const SCREENS = [
         await setDoc('menus/menu-wild', {
           ...WILDMENUE.menue(uid, { ...(amBrett || name === 'menue-ablauf-salat' ? { vorspeise: 'wild-salat' } : {}), ...(amBrett ? { fleisch: 'wild-medaillons' } : {}) }),
           ...(amBrett ? { menuDate: new Date().toLocaleDateString('sv-SE') } : {}),
+          ...(name === 'menue-ablauf-knopf' ? { privat: true } : {}),
         });
         await openMenuItem(page, 'Festtafel');
         await page.getByText('Wildmenü', { exact: true }).first().click();
@@ -1634,6 +1640,12 @@ const SCREENS = [
         if (name === 'menue-ablauf-veraltet') {
           await patchDoc('menus/menu-wild', { portionCounts: { 'wild-suppe': 8 } });
           await page.getByText('Der Ablauf ist nicht mehr aktuell').waitFor();
+        }
+        if (name === 'menue-ablauf-knopf') {
+          await patchDoc('menus/menu-wild', { portionCounts: { 'wild-suppe': 8 } });
+          await page.getByText('Der Ablauf ist nicht mehr aktuell').waitFor();
+          await page.getByRole('button', { name: 'Ablauf schließen' }).click();
+          await page.getByText('Der Ablauf passt nicht mehr zum Menü.').waitFor();
         }
         if (name === 'menue-ablauf-aeltere-regeln') {
           // Erst wenn der Plan gespeichert ist, sonst überschreibt ihn die App gleich wieder

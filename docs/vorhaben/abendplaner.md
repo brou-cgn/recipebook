@@ -1,7 +1,7 @@
 # Vorhaben: Abendplaner
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 27.12.2026 (Paket 6,
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 28.12.2026 (Paket 6,
 PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemergt; Modell-Fix aus Paket 3
 vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
@@ -41,7 +41,8 @@ Paket E, PR 2: derselbe Kalender auf dem iPhone und dem Tablet hochkant: PR #396
 Paket G, Vorbereitung über mehrere Tage: PR #3963 gemergt;
 Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: PR #3967 gemergt;
 Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 gemergt;
-Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: PR #3969 (offen, Stand 28.12.2026)).
+Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: PR #3969 gemergt;
+Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: Branch claude/wonderful-lamport-ucq5fg, noch kein PR).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -967,6 +968,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Kalender (22.12.2026, Eigentümer: „Go, bau beide PRs für den Kalender“) | Zweite Ansicht, „Als Nächstes“ bleibt die erste. Entwurf zum Anfassen: https://claude.ai/artifact/NUnbC4UZY1vFSdGX2Ggtou. Was jemand verschiebt, bleibt fest, auch bei „Neu berechnen“. Essenszeit und Nachtruhe darf er dabei übergehen, Lebensmittelsicherheit, Reihenfolge, Hände und Geräte nicht. Alles andere bleibt stehen und rückt nur, wo es sein muss. Eigene Ereignisse (Tisch decken) stehen mit im Plan. Gespeichert wird am Menü, Gäste sehen davon nichts. |
 | Am Vortag vorbereiten (22.12.2026, Eigentümer: „Aktuell gibt es keine Möglichkeit Aufgaben auf den Vortag zu schieben“, dann „Ja sofort“) | Auswahl je Rezept: Dann liegt alles, was sich hält, auf dem Abend davor. Einzelne Schritte lassen sich im Kalender zwischen beiden Tagen verschieben; was sich nicht so lange hält, lehnt er mit Grund ab. Von sich aus kocht der Planer weiter nie am Vortag. Die Auswahl je Rezept ersetzt seit Paket G die Zahl der Tage. Festlegung bei der Umsetzung: Was am Vortag dran war, gilt am Tag selbst als fertig, bis jemand den Haken wegnimmt. |
 | Abhaken (23.12.2026, Eigentümer: „In der als nächstes Ansicht soll eine Aufgabe abhakbar sein, damit ich nachvollziehen kann, was alles schon erledigt ist.“) | Vorgezogen aus Paket 11. Jeder Schritt in „Als Nächstes“ lässt sich abhaken, gespeichert am Menü neben dem Plan. Festlegung bei der Umsetzung: Ein Haken hält fest, was erledigt ist, und ändert den Plan nicht. Abhaken darf, wer planen darf; andere Mitglieder sehen die Haken, Gäste nichts. |
+| Knöpfe in der Kopfleiste (28.12.2026, Eigentümer: „als ein Button mit einrichtbarem Icon zu den Header Buttons im gleichen Format/Animation wie die Header Button“, dann „Gleiches gilt für Uhrzeiten festlegen“) | Zwei Symbol-Knöpfe neben der Einkaufsliste statt der Textknöpfe unter dem Titel. Der Ablauf hat ein Icon für beide Fälle; ob es schon einen Plan gibt, sagen Tooltip und Vorlesename. „Uhrzeiten festlegen“ verschwindet wie bisher mit der ersten Uhrzeit und steht deshalb als Letzter. |
 | Uhrzeiten am Menü (Festlegung Phase 1) | `menus/{id}.gangZeiten: [{ sektionName, beginn }]`, `beginn` in Minuten seit Mitternacht am Tag des Essens wie im Planer (nach Mitternacht über 1440). Nicht in `sections`: Die schreibt auch der Eigentümer eines verknüpften Events, und immer als Ganzes. Zuordnung über den Namen des Gangs, der im Menü eindeutig ist; Umsortieren behält die Uhrzeit. |
 | Vorschlag aus dem Event (Auftrag) | Ankunft (`startTime`) plus 30 Minuten, dann 45 Minuten je Gang. Er erscheint nur in der Eingabe und wird erst mit „Speichern“ übernommen. Ändert sich das Event danach, bleiben die Uhrzeiten; ein Knopf übernimmt die neuen. |
 | Welche Gänge | Abschnitte mit mindestens einem Rezept, ohne „Drinks“. Alte Menüs ohne Abschnitte haben einen Gang. |
@@ -983,6 +985,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Kalender, PR 2 | Kalenderansicht zum Ziehen, eigene Ereignisse, Rückgängig, Speichern am Menü (`fest`, `ereignisse`, `wer`; `PLAN_VERSION` 3), Texte de/en/fr; ein Satz statt eines Hinweises je Gericht mit großer Menge | PR #3946 gemergt 22.12.2026 (Merge 7c67bbb), Deploy-Lauf 2309 erfolgreich |
 | Vortag | Auswahl „Am Vortag vorbereiten“ je Rezept, Vortag im Kalender, „Vortag erledigt?“ am Tag des Essens; der Planer lässt stehen, was schon getan ist (`vortag.js`, Eingabefeld `getan`), `vortag` am Menü (`PLAN_VERSION` 4), Texte de/en/fr | PR #3947 gemergt 22.12.2026 (Merge f5f6248), Deploy-Lauf 2310 erfolgreich |
 | Abhaken | Kästchen an jedem Schritt in „Als Nächstes“, „Erledigt“ auf der Karte, „Davor noch offen“, Fortschritt je Block; `ablaufHaken` am Menü mit Firestore-Regel, nicht im Freigabelink; Texte de/en/fr | PR #3949 gemergt 23.12.2026 (Merge 05ae19e), Deploy-Lauf 2312 erfolgreich |
+| Kopfleiste | „Ablauf planen“/„Ablauf ansehen“ und „Uhrzeiten festlegen“ stehen als Symbol-Knöpfe in der Kopfleiste des Menüs, mit den einrichtbaren Icons `menueAblauf` und `menueUhrzeiten` (`MenueKopfKnopf.js`) | Branch claude/wonderful-lamport-ucq5fg, noch kein PR (Stand 28.12.2026) |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten), Paket D (Plan selbst steuern, drei PRs, siehe unten), Paket E (Kalender auf Tablet und Handy, zwei PRs, siehe unten), Paket F (Mise en Place, ein PR, siehe unten), Paket G (Vorbereitung über mehrere Tage, ein PR, siehe unten), Paket H (Mise en Place nach allen Vorbereitungen, mit Liste, siehe unten) | in Arbeit |
@@ -1147,6 +1150,18 @@ Auswahl, Texte und das Feld `vortag` am Plan hat Paket G ersetzt. Was über „s
 - **Geprüft** mit dem Festmenü zu zweit (58 Schritte, fünf Rezepte am Vortag) in Chromium mit den Maßen von iPad und Handy: Liste, Karte, Doppeltipp, Rückgängig, Neuladen, ohne Netz, zwei
   Geräte zugleich (zehn Haken auf einmal, keiner verloren), neu berechnen am Vorabend und am Tag, verschieben im Kalender, eigenes Ereignis, Ansicht ohne Recht zum Planen. Ein echtes
   iPad oder Handy ist nicht geprüft.
+
+### Umsetzungsnotiz Kopfleiste (28.12.2026)
+
+- **Gleiche Gestalt:** `MenueKopfKnopf.js` trägt die Klasse des Einkaufslisten-Knopfs (`App.css`). Maße, Dunkelmodus und Drück-Animation gibt es damit nur einmal.
+- **Icons:** Standard ist eine Liste mit Uhr (`ablauf`) und eine Uhr (`clock`), jeweils mit Dunkelvariante. In der Verwaltung stehen beide unter „Menü & Tagesmenü“; wer die Gruppen dort schon einmal
+  geändert hat, findet sie unter „Sonstiges“ (`reconcileButtonIconGroups`).
+- **„Der Ablauf passt nicht mehr zum Menü.“** bleibt als Satz unter dem Kopf des Menüs stehen.
+- **Freigabe-Link von Anfang an** (Eigentümer, 28.12.2026: „Erstelle den Teilen Link immer direkt bei Anlage eines Menüs“): `addMenu` schreibt die `shareId` gleich mit, immer eine frische. Rechts steht damit bei neuen Menüs
+  das Symbol statt des Knopfs „Teilen“. Was das für die Sichtbarkeit heißt, steht in `docs/architecture/security.md` (Freigabe-Links). Bestehende Menüs ohne Link behalten „Teilen“, ein Tipp darauf legt ihn an.
+- **Platz auf dem Handy:** Abstände und Umbruch wie in der Rezeptansicht, sonst ragte „Teilen“ aus der Karte. Die volle Kopfleiste eines neuen Menüs (sechs Symbole) passt ab 375 px in eine Zeile, gemessen an einem in der App
+  angelegten Menü. Nur auf schmaleren Handys und bei älteren privaten Menüs ohne Link und ohne Uhrzeiten rückt das Teilen in eine zweite Zeile.
+- **Geprüft:** `MenueAblauf.test.js`, `GangZeiten.test.js`, `defaultButtonIcons.test.js`, `menuFirestore.test.js`; Bilder auf Handy und Rechner, hell und dunkel, neu `menue-ablauf-knopf` und `menue-uhrzeiten-knopf`.
 
 ### Offen (Paket 10)
 
@@ -1580,7 +1595,7 @@ Beim Bauen festgelegt, weil der Entwurf es offenlässt, und vom Eigentümer noch
 |---|---|---|
 | Paket E | Tagesleiste, ein Tag groß mit Blöcken für Handarbeit und schmalen Balken für alles, was allein läuft, Zeile „Über Nacht“, Bereich „Jetzt“ mit Uhr, Karte je Person und Einzelheiten zum angetippten Schritt (`AblaufTag.js`, `AblaufJetzt.js`, `tagesansicht.js`); Texte de/en/fr | PR #3959 gemergt 27.12.2026 (Merge ce3ccad), Deploy-Lauf 2322 erfolgreich |
 | Paket E, PR 2 | Dieselbe Ansicht auf iPhone (hochkant und quer) und Tablet hochkant: Blatt (`AblaufBlatt.js`), `lage` in `AblaufJetzt.js`, `format` in `AblaufTag.js` | PR #3962 gemergt 27.12.2026 (Merge 0114e94), Deploy-Lauf 2325 erfolgreich |
-| Paket E, PR 3 | Gleiche Uhrzeiten und Namen in „Als Nächstes“ und im Kalender: Beginn und Ende neben den Balken, `um` am Schritt (`planAnsicht.js`), `folie` am Eintrag (`kalender.js`); Texte de/en/fr | PR #3969 (offen, Stand 28.12.2026) |
+| Paket E, PR 3 | Gleiche Uhrzeiten und Namen in „Als Nächstes“ und im Kalender: Beginn und Ende neben den Balken, `um` am Schritt (`planAnsicht.js`), `folie` am Eintrag (`kalender.js`); Texte de/en/fr | PR #3969 gemergt 28.12.2026 (Merge 60565d9), Deploy-Lauf 2332 erfolgreich |
 
 ### Umsetzungsnotiz Paket E (27.12.2026)
 

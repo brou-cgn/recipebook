@@ -363,6 +363,18 @@
     flex-shrink: 0;
   }
 
+  /* Wie in der Rezeptansicht (RecipeDetail.css). Neue Menüs haben ihren Freigabe-Link schon, rechts steht dann ein
+     Symbol; bei älteren ohne Link rückt „Teilen“ als Ganzes in die nächste Zeile, wenn es nicht passt */
+  .menu-detail-content .mobile-action-buttons {
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .menu-detail-content .mobile-action-buttons .ui-button {
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
   .private-badge-button {
     width: 48px;
     flex-shrink: 0;
@@ -385,6 +397,13 @@
 
   .recipes-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* iPhone SE und mini (375 px): Von Schloss bis Teilen sind es bis zu sechs Symbole, mit mehr Abstand reichte eine Zeile nicht */
+@media (max-width: 389px) {
+  .menu-detail-content .mobile-action-buttons {
+    gap: 0.25rem;
   }
 }
 

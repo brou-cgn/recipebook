@@ -120,6 +120,8 @@ export const subscribeToMenus = (userId, isAdmin, callback) => {
 
 /**
  * Add a new menu to Firestore
+ * Der Freigabe-Link (shareId) entsteht gleich mit, wie bei neuen Rezepten, im selben Schreibvorgang. Immer ein frischer:
+ * Eine mitgebrachte shareId würde zwei Menüs unter denselben Link stellen.
  * @param {Object} menu - Menu object
  * @param {string} authorId - ID of the user creating the menu
  * @returns {Promise<Object>} Promise resolving to the created menu with ID
@@ -130,6 +132,7 @@ export const addMenu = async (menu, authorId) => {
       ...sanitizeMenuData(menu),
       authorId,
       privat: true,
+      shareId: crypto.randomUUID(),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     };
