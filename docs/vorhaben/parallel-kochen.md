@@ -225,8 +225,8 @@ denn den Abstand zur Home-Leiste übernimmt die Leiste. Das Karussell (`flex: 1`
 Gemessen in Chromium bei 390 × 844 (ohne safe-area): Karussell 464 → 391 px, Zutaten-Sheet 208 → 280 px, Schrift 30,4 → 25,6 px;
 ein langer erster Schritt (rund 160 Zeichen) passte vorher nicht in die Karte, jetzt schon. Icon: neuer Schlüssel in
 `DARK_MODE_ICON_ROWS` und in der Standardgruppe Kochmodus (`src/utils/buttonIconRows.js`), Standard `defaultIcon('potPlus')` in
-`DEFAULT_BUTTON_ICONS` (Dunkelmodus-Variante über `DEFAULT_ICON_NAMES`). Wer die Gruppen der Button-Icons schon gespeichert
-hat, findet die neue Zeile unter „Sonstiges“ (`reconcileButtonIconGroups`) und kann sie in die Gruppe Kochmodus ziehen.
+`DEFAULT_BUTTON_ICONS` (Dunkelmodus-Variante über `DEFAULT_ICON_NAMES`). Auch wer die Gruppen der Button-Icons schon gespeichert
+hat, findet die neue Zeile in der Gruppe Kochmodus (`reconcileButtonIconGroups`; bis 28.12.2026 stand sie dann unter „Sonstiges“).
 `RecipeDetail` leitet das Icon aus den geladenen Button-Icons ab, ohne eigenen State, und blendet es bis zum Laden aus wie die
 anderen einrichtbaren Icons. `RecipeDetail.js` 2.948 → 2.955 Zeilen, `useState` unverändert 77. Tests: +2 in
 `src/components/RecipeDetail.parallelCooking.test.js` (Knopf ohne Text mit Standard-Icon; eingerichtetes Icon), +3 in

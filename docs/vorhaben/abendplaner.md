@@ -42,7 +42,7 @@ Paket G, Vorbereitung über mehrere Tage: PR #3963 gemergt;
 Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: PR #3967 gemergt;
 Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 gemergt;
 Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: PR #3969 gemergt;
-Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: Branch claude/wonderful-lamport-ucq5fg, noch kein PR).
+Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: PR #3983 gemergt).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -985,7 +985,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Kalender, PR 2 | Kalenderansicht zum Ziehen, eigene Ereignisse, Rückgängig, Speichern am Menü (`fest`, `ereignisse`, `wer`; `PLAN_VERSION` 3), Texte de/en/fr; ein Satz statt eines Hinweises je Gericht mit großer Menge | PR #3946 gemergt 22.12.2026 (Merge 7c67bbb), Deploy-Lauf 2309 erfolgreich |
 | Vortag | Auswahl „Am Vortag vorbereiten“ je Rezept, Vortag im Kalender, „Vortag erledigt?“ am Tag des Essens; der Planer lässt stehen, was schon getan ist (`vortag.js`, Eingabefeld `getan`), `vortag` am Menü (`PLAN_VERSION` 4), Texte de/en/fr | PR #3947 gemergt 22.12.2026 (Merge f5f6248), Deploy-Lauf 2310 erfolgreich |
 | Abhaken | Kästchen an jedem Schritt in „Als Nächstes“, „Erledigt“ auf der Karte, „Davor noch offen“, Fortschritt je Block; `ablaufHaken` am Menü mit Firestore-Regel, nicht im Freigabelink; Texte de/en/fr | PR #3949 gemergt 23.12.2026 (Merge 05ae19e), Deploy-Lauf 2312 erfolgreich |
-| Kopfleiste | „Ablauf planen“/„Ablauf ansehen“ und „Uhrzeiten festlegen“ stehen als Symbol-Knöpfe in der Kopfleiste des Menüs, mit den einrichtbaren Icons `menueAblauf` und `menueUhrzeiten` (`MenueKopfKnopf.js`) | Branch claude/wonderful-lamport-ucq5fg, noch kein PR (Stand 28.12.2026) |
+| Kopfleiste | „Ablauf planen“/„Ablauf ansehen“ und „Uhrzeiten festlegen“ stehen als Symbol-Knöpfe in der Kopfleiste des Menüs, mit den einrichtbaren Icons `menueAblauf` und `menueUhrzeiten` (`MenueKopfKnopf.js`) | PR #3983 gemergt 28.12.2026 (Merge ba877d6), Deploy-Lauf 2347 erfolgreich |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
 | Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten), Paket D (Plan selbst steuern, drei PRs, siehe unten), Paket E (Kalender auf Tablet und Handy, zwei PRs, siehe unten), Paket F (Mise en Place, ein PR, siehe unten), Paket G (Vorbereitung über mehrere Tage, ein PR, siehe unten), Paket H (Mise en Place nach allen Vorbereitungen, mit Liste, siehe unten) | in Arbeit |
@@ -1154,8 +1154,9 @@ Auswahl, Texte und das Feld `vortag` am Plan hat Paket G ersetzt. Was über „s
 ### Umsetzungsnotiz Kopfleiste (28.12.2026)
 
 - **Gleiche Gestalt:** `MenueKopfKnopf.js` trägt die Klasse des Einkaufslisten-Knopfs (`App.css`). Maße, Dunkelmodus und Drück-Animation gibt es damit nur einmal.
-- **Icons:** Standard ist eine Liste mit Uhr (`ablauf`) und eine Uhr (`clock`), jeweils mit Dunkelvariante. In der Verwaltung stehen beide unter „Menü & Tagesmenü“; wer die Gruppen dort schon einmal
-  geändert hat, findet sie unter „Sonstiges“ (`reconcileButtonIconGroups`).
+- **Icons:** Standard ist eine Liste mit Uhr (`ablauf`) und eine Uhr (`clock`), jeweils mit Dunkelvariante. In der Verwaltung („Bilder & Icons“) stehen beide unter „Menü & Tagesmenü“, auch wenn die
+  Gruppen dort schon einmal geändert wurden: Neue Zeilen kommen in ihre Gruppe, neben ihre Nachbarn, und nur ohne beides unter „Sonstiges“ (`reconcileButtonIconGroups`). Bis zu dieser Änderung (Branch
+  claude/wonderful-lamport-ucq5fg, noch kein PR, Stand 28.12.2026) landeten sie dann immer unter „Sonstiges“, und der Eigentümer fand sie nicht.
 - **„Der Ablauf passt nicht mehr zum Menü.“** bleibt als Satz unter dem Kopf des Menüs stehen.
 - **Freigabe-Link von Anfang an** (Eigentümer, 28.12.2026: „Erstelle den Teilen Link immer direkt bei Anlage eines Menüs“): `addMenu` schreibt die `shareId` gleich mit, immer eine frische. Rechts steht damit bei neuen Menüs
   das Symbol statt des Knopfs „Teilen“. Was das für die Sichtbarkeit heißt, steht in `docs/architecture/security.md` (Freigabe-Links). Bestehende Menüs ohne Link behalten „Teilen“, ein Tipp darauf legt ihn an.

@@ -250,19 +250,6 @@ export function reconcileCuisineTypeGroup(groups, cuisineTypes) {
   return changed ? nextGroups : groups;
 }
 
-/**
- * Reconciles a saved `buttonIconGroups.groups` structure against the current
- * set of merged rows. A saved structure only ever contains the rows that
- * existed when it was last written, so a row added to DARK_MODE_ICON_ROWS
- * afterwards (e.g. a newly migrated setting) would otherwise silently
- * disappear from the grouped Button-Icons admin view for anyone who already
- * customised their groups. Any such missing row (not hidden, not already
- * placed in a group) is appended to a "Sonstiges" catch-all group - reusing
- * one that already exists, or creating it.
- * @param {Array<{id:string,name:string,rowKeys:Array<{key:string,label:string}>}>} groups
- * @param {string[]} hiddenRowKeys
- * @returns {Array<{id:string,name:string,rowKeys:Array<{key:string,label:string}>}>}
- */
 // Id/name of the group that hosts the Speisekategorien section (category
 // placeholder images - see categoryImages.js / ButtonIconsAdminTab.js). Unlike
 // every other group, its rowKeys stay permanently empty: the section's actual
@@ -333,18 +320,62 @@ export function buildCategoryImageRowDef(entry) {
   };
 }
 
+/**
+ * Wo eine neue Zeile hingehört: in ihre Standardgruppe, dort direkt hinter ihre nächste Vorgängerin
+ * (BUTTON_ICON_GROUP_DEFS). Hat der Admin die Gruppe aufgelöst, in die Gruppe, in der ihre Nachbarzeilen
+ * jetzt stehen.
+ * @returns {{index: number, at: number}|null} Gruppe und Stelle darin, null ohne Anhaltspunkt
+ */
+function findRowPosition(groups, key) {
+  const def = BUTTON_ICON_GROUP_DEFS.find((d) => d.keys.includes(key));
+  if (!def) return null;
+  const pos = def.keys.indexOf(key);
+  const before = def.keys.slice(0, pos).reverse();
+  const after = def.keys.slice(pos + 1);
+  const place = (index) => {
+    const keys = groups[index].rowKeys.map((r) => r.key);
+    const prev = before.find((k) => keys.includes(k));
+    if (prev) return { index, at: keys.indexOf(prev) + 1 };
+    const next = after.find((k) => keys.includes(k));
+    return { index, at: next ? keys.indexOf(next) : keys.length };
+  };
+
+  const home = groups.findIndex((g) => g.id === def.id);
+  if (home > -1) return place(home);
+  for (const sibling of [...before, ...after]) {
+    const index = groups.findIndex((g) => g.rowKeys.some((r) => r.key === sibling));
+    if (index > -1) return place(index);
+  }
+  return null;
+}
+
+/**
+ * Reconciles a saved `buttonIconGroups.groups` structure against the current
+ * set of merged rows. A saved structure only ever contains the rows that
+ * existed when it was last written, so a row added to DARK_MODE_ICON_ROWS
+ * afterwards (e.g. a newly migrated setting) would otherwise silently
+ * disappear from the grouped Button-Icons admin view for anyone who already
+ * customised their groups. Any such missing row (not hidden, not already
+ * placed in a group) is inserted next to its siblings (see findRowPosition);
+ * only a row without any is appended to a "Sonstiges" catch-all group -
+ * reusing one that already exists, or creating it.
+ * @param {Array<{id:string,name:string,rowKeys:Array<{key:string,label:string}>}>} groups
+ * @param {string[]} hiddenRowKeys
+ * @returns {Array<{id:string,name:string,rowKeys:Array<{key:string,label:string}>}>}
+ */
 export function reconcileButtonIconGroups(groups, hiddenRowKeys) {
-  const rowsByKey = new Map(mergeButtonIconRowDefs().map((r) => [r.key, r]));
   const placed = new Set(hiddenRowKeys);
   groups.forEach((g) => g.rowKeys.forEach((r) => placed.add(r.key)));
 
-  const missing = [...rowsByKey.values()].filter((r) => !placed.has(r.key));
-  if (missing.length === 0) return groups;
-
-  const missingEntries = missing.map((r) => ({ key: r.key, label: r.label }));
-  const existingIdx = groups.findIndex((g) => g.id === 'g-sonstiges');
-  if (existingIdx > -1) {
-    return groups.map((g, i) => (i === existingIdx ? { ...g, rowKeys: [...g.rowKeys, ...missingEntries] } : g));
-  }
-  return [...groups, { id: 'g-sonstiges', name: 'Sonstiges', rowKeys: missingEntries }];
+  return mergeButtonIconRowDefs().filter((r) => !placed.has(r.key)).reduce((current, { key, label }) => {
+    const entry = { key, label };
+    const position = findRowPosition(current, key);
+    if (position) {
+      return current.map((g, i) => (i === position.index ? { ...g, rowKeys: [...g.rowKeys.slice(0, position.at), entry, ...g.rowKeys.slice(position.at)] } : g));
+    }
+    if (current.some((g) => g.id === 'g-sonstiges')) {
+      return current.map((g) => (g.id === 'g-sonstiges' ? { ...g, rowKeys: [...g.rowKeys, entry] } : g));
+    }
+    return [...current, { id: 'g-sonstiges', name: 'Sonstiges', rowKeys: [entry] }];
+  }, groups);
 }
