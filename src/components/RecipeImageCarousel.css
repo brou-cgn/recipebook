@@ -35,13 +35,14 @@
   position: relative;
 }
 
-/* Lazy loading placeholder */
+/* Platzhalter, bis das Bild da ist. Er schimmert nur, solange das Bild lädt: Im Kochbuch stehen rund 300 davon, und
+   eine Animation läuft auch dann weiter, wenn der Platzhalter ausgeblendet ist. Bewegt wird mit transform, das
+   kostet keine Neuberechnung der Seite (Tech-Check P3). */
 .ric-placeholder {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, #e8e8e8 25%, #f0f0f0 50%, #e8e8e8 75%);
-  background-size: 200% 200%;
-  animation: ric-skeleton-shimmer 1.4s ease infinite;
+  overflow: hidden;
+  background: var(--color-image-bg);
   z-index: 1;
   transition: opacity 0.3s ease;
 }
@@ -51,9 +52,21 @@
   pointer-events: none;
 }
 
-@keyframes ric-skeleton-shimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+.ric-placeholder--laedt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--color-divider), transparent);
+  animation: ric-schimmer 1.4s ease infinite;
+}
+
+@keyframes ric-schimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ric-placeholder--laedt::after { animation: none; }
 }
 
 /* Lazy-loaded image: fade in when loaded */

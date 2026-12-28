@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { memo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { defaultIcon } from '../utils/defaultButtonIcons';
 import StarIcon from './icons/StarIcon';
@@ -42,9 +42,11 @@ function renderKulinarikTags(kulinarik, anzeige, t) {
   );
 }
 
+// Gemerkt (memo): Bei mehreren hundert Karten zeichnet nur, wessen Rezept oder Angaben sich ändern (Tech-Check P3). Dafür müssen
+// Callbacks über die Zeichnungen gleich bleiben (useStabilerCallback). onClick bekommt das Rezept.
 // langerDruck: useLangerDruck der Liste. Langer Druck (Handy) bzw. Rechtsklick (Desktop) irgendwo auf
 // der Karte, auch auf dem Bild, meldet das Rezept, z. B. für die Vorschau in der Rezeptübersicht (RecipeList)
-function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, authorName, versionCount, currentUser, privateLists, onAddToPrivateList, onRemoveFromPrivateList, swipeRightIcon, publicGroupId, onMoveRecipeToPublic, buchstabenAnker, langerDruck = null }) {
+const RecipeCard = memo(function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, authorName, versionCount, currentUser, privateLists, onAddToPrivateList, onRemoveFromPrivateList, swipeRightIcon, publicGroupId, onMoveRecipeToPublic, buchstabenAnker, langerDruck = null }) {
   // Titel in der geltenden Sprache (Mehrsprachigkeit PR 3), sonst das Original
   const titel = useRezeptTitel()(recipe);
   const listen = useListenwerte();
@@ -151,7 +153,7 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
     setSwipeRevealed(false);
   };
 
-  const handleCardClick = (e) => {
+  const handleCardClick = () => {
     // Der Klick, den der Browser nach einem langen Druck noch schickt, öffnet das Rezept nicht
     if (langerDruck && langerDruck.klickVerbraucht()) return;
     if (swipeRevealed) {
@@ -159,13 +161,13 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
       setSwipeOffset(0);
       return;
     }
-    onClick?.(e);
+    onClick?.(recipe);
   };
 
   // Das Bild fängt seinen Klick selbst ab (Karussell), deshalb hier dieselbe Prüfung
-  const handleImageClick = (e) => {
+  const handleImageClick = () => {
     if (langerDruck && langerDruck.klickVerbraucht()) return;
-    onClick?.(e);
+    onClick?.(recipe);
   };
 
   const handleNativeSelectChange = (e) => {
@@ -344,6 +346,6 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
       )}
     </div>
   );
-}
+});
 
 export default RecipeCard;

@@ -3,6 +3,13 @@ import './RecipeImageCarousel.css';
 import { useTexte } from '../contexts/SpracheContext';
 import allgemeinTexte from '../i18n/texte/allgemein';
 
+// Der Platzhalter schimmert nur, solange das gezeigte Bild wirklich lädt: nicht vorher, nicht ausgeblendet über dem
+// fertigen Bild, nicht bei einem Bild, das es nicht gibt, und nicht bei denen, zu denen noch niemand gewischt hat
+const platzhalterKlasse = (stand, istGezeigt) => {
+  if (stand === 'geladen') return ' ric-placeholder--hidden';
+  return istGezeigt && !stand ? ' ric-placeholder--laedt' : '';
+};
+
 /**
  * A reusable image carousel with scroll-snap, dot indicators, and desktop arrow navigation.
  * Supports lazy loading via IntersectionObserver (with native loading="lazy" as enhancement).
@@ -24,7 +31,8 @@ import allgemeinTexte from '../i18n/texte/allgemein';
 function RecipeImageCarousel({ images, altText, className = '', onImageClick, useThumbnails = false }) {
   const t = useTexte(allgemeinTexte);
   const [carouselIndex, setCarouselIndex] = useState(0);
-  const [loadedImages, setLoadedImages] = useState({});
+  // Je Bild „geladen“ oder „fehlt“, vorher nichts
+  const [bildStand, setBildStand] = useState({});
   const [isVisible, setIsVisible] = useState(false);
   const trackRef = useRef(null);
   const containerRef = useRef(null);
@@ -36,7 +44,7 @@ function RecipeImageCarousel({ images, altText, className = '', onImageClick, us
   const imagesKey = images.map(img => img.url).join(',');
   useEffect(() => {
     setCarouselIndex(0);
-    setLoadedImages({});
+    setBildStand((bisher) => (Object.keys(bisher).length ? {} : bisher));
     if (trackRef.current) {
       trackRef.current.scrollLeft = 0;
     }
@@ -122,15 +130,15 @@ function RecipeImageCarousel({ images, altText, className = '', onImageClick, us
             className="ric-slide"
             onClick={onImageClick}
           >
-            <div className={`ric-placeholder${loadedImages[idx] ? ' ric-placeholder--hidden' : ''}`} />
-            {isVisible && (
+            <div className={`ric-placeholder${platzhalterKlasse(bildStand[idx], isVisible && idx === safeIndex)}`} />
+            {isVisible && bildStand[idx] !== 'fehlt' && (
               <img
                 src={useThumbnails && img.thumbnailUrl ? img.thumbnailUrl : img.url}
                 alt={altText}
                 loading="lazy"
-                className={`ric-image${loadedImages[idx] ? ' ric-image--loaded' : ''}`}
-                onLoad={() => setLoadedImages(prev => ({ ...prev, [idx]: true }))}
-                onError={(e) => { e.target.style.display = 'none'; }}
+                className={`ric-image${bildStand[idx] === 'geladen' ? ' ric-image--loaded' : ''}`}
+                onLoad={() => setBildStand((prev) => ({ ...prev, [idx]: 'geladen' }))}
+                onError={() => setBildStand((prev) => ({ ...prev, [idx]: 'fehlt' }))}
               />
             )}
           </div>

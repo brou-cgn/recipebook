@@ -2549,11 +2549,6 @@
   background: #1a1a1a;
 }
 
-[data-theme="dark"] .ric-placeholder {
-  background: linear-gradient(135deg, #2a2a2a 25%, #333333 50%, #2a2a2a 75%);
-  background-size: 200% 200%;
-}
-
 /* ---- GroupCreateDialog additional ---- */
 
 [data-theme="dark"] .group-dialog-step-info {

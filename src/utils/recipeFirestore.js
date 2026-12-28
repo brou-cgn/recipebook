@@ -98,25 +98,19 @@ export const filterVisibleRecipes = (recipes, { userId, isAdmin, userGroupIds = 
  */
 export const subscribeToRecipes = (callback) => {
   const recipesRef = collection(db, 'recipes');
+  // Unveränderte Rezepte behalten über alle Meldungen dasselbe Objekt: Karten und abgeleitete Listen zeichnen und
+  // rechnen dann nur für das, was sich geändert hat (Tech-Check P3)
+  const rezeptJeId = new Map();
 
   return onSnapshot(recipesRef, (snapshot) => {
-    const recipes = [];
-    snapshot.forEach((doc) => {
-      const recipe = {
-        id: doc.id,
-        ...doc.data()
-      };
-
-      // Pending background imports (isTemp) are not real recipes yet — they
-      // only surface in the "Neues Rezept hinzufügen" pending-imports review
-      // list (see subscribeToTempRecipes), never in the main recipe list.
-      if (recipe.isTemp) {
-        return;
-      }
-
-      recipes.push(recipe);
+    snapshot.docChanges().forEach(({ type, doc: rezeptDoc }) => {
+      if (type === 'removed') rezeptJeId.delete(rezeptDoc.id);
+      else rezeptJeId.set(rezeptDoc.id, { id: rezeptDoc.id, ...rezeptDoc.data() });
     });
-    callback(recipes);
+    // Pending background imports (isTemp) are not real recipes yet — they
+    // only surface in the "Neues Rezept hinzufügen" pending-imports review
+    // list (see subscribeToTempRecipes), never in the main recipe list.
+    callback(snapshot.docs.map((rezeptDoc) => rezeptJeId.get(rezeptDoc.id)).filter((recipe) => !recipe.isTemp));
   }, (error) => {
     console.error('Error subscribing to recipes:', error);
     callback([]);

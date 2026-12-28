@@ -100,7 +100,13 @@ export const sortRecipeVersions = (versions, currentUserId, isFavoriteFunc, allR
   
   // Create a copy to avoid mutating the original array
   const sortedVersions = [...versions];
-  
+  if (sortedVersions.length === 1) return sortedVersions;
+
+  // Version numbers scan all recipes: once per version, not once per comparison
+  const versionNumbers = allRecipes
+    ? new Map(sortedVersions.map((version) => [version.id, getVersionNumber(allRecipes, version)]))
+    : null;
+
   sortedVersions.sort((a, b) => {
     // Check if either is favorited
     const aIsFavorite = currentUserId && isFavoriteFunc ? isFavoriteFunc(currentUserId, a.id) : false;
@@ -120,10 +126,8 @@ export const sortRecipeVersions = (versions, currentUserId, isFavoriteFunc, allR
     }
     
     // Priority 3: Sort by version number (ascending)
-    if (allRecipes) {
-      const aVersion = getVersionNumber(allRecipes, a);
-      const bVersion = getVersionNumber(allRecipes, b);
-      return aVersion - bVersion;
+    if (versionNumbers) {
+      return versionNumbers.get(a.id) - versionNumbers.get(b.id);
     }
     
     // Fallback: maintain original order
@@ -139,58 +143,31 @@ export const sortRecipeVersions = (versions, currentUserId, isFavoriteFunc, allR
  * @returns {Array} Array of recipe groups, each containing the primary recipe and all versions
  */
 export const groupRecipesByParent = (allRecipes) => {
+  // One pass over all recipes instead of a search per recipe: the list groups several hundred of them
+  const byId = new Map(allRecipes.map((recipe) => [recipe.id, recipe]));
+  const versionsByParent = new Map();
+  allRecipes.forEach((recipe) => {
+    if (!recipe.parentRecipeId) return;
+    if (!versionsByParent.has(recipe.parentRecipeId)) versionsByParent.set(recipe.parentRecipeId, []);
+    versionsByParent.get(recipe.parentRecipeId).push(recipe);
+  });
+
   const groups = [];
   const processedIds = new Set();
-  
-  allRecipes.forEach(recipe => {
-    // Skip if already processed
-    if (processedIds.has(recipe.id)) {
-      return;
-    }
-    
-    // If this is a version, find its parent
-    if (recipe.parentRecipeId) {
-      const parent = allRecipes.find(r => r.id === recipe.parentRecipeId);
-      
-      // If parent exists and not processed yet, create group with parent
-      if (parent && !processedIds.has(parent.id)) {
-        const versions = getRecipeVersions(allRecipes, parent.id);
-        const allInGroup = [parent, ...versions];
-        
-        groups.push({
-          primaryRecipe: parent,
-          allRecipes: allInGroup,
-          versionCount: versions.length + 1 // +1 for the original
-        });
-        
-        // Mark all as processed
-        allInGroup.forEach(r => processedIds.add(r.id));
-      } else if (!parent) {
-        // Parent is not in the filtered list (e.g. filtered out by cuisine type).
-        // Show this version as a standalone group so it isn't silently dropped.
-        groups.push({
-          primaryRecipe: recipe,
-          allRecipes: [recipe],
-          versionCount: 1
-        });
-        processedIds.add(recipe.id);
-      }
-      // If parent already processed, this version was already included in that group
-    } else {
-      // This is an original recipe
-      const versions = getRecipeVersions(allRecipes, recipe.id);
-      const allInGroup = [recipe, ...versions];
-      
-      groups.push({
-        primaryRecipe: recipe,
-        allRecipes: allInGroup,
-        versionCount: allInGroup.length
-      });
-      
-      // Mark all as processed
-      allInGroup.forEach(r => processedIds.add(r.id));
-    }
+
+  allRecipes.forEach((recipe) => {
+    if (processedIds.has(recipe.id)) return;
+
+    // A version stands on its own, so it isn't silently dropped, if its parent is not in the list (e.g. filtered
+    // out by cuisine type) or already sits in another group (a version of a version)
+    const parent = recipe.parentRecipeId ? byId.get(recipe.parentRecipeId) : recipe;
+    const standalone = !parent || processedIds.has(parent.id);
+    const primaryRecipe = standalone ? recipe : parent;
+    const allInGroup = [primaryRecipe, ...((!standalone && versionsByParent.get(parent.id)) || [])];
+
+    groups.push({ primaryRecipe, allRecipes: allInGroup, versionCount: allInGroup.length });
+    allInGroup.forEach((r) => processedIds.add(r.id));
   });
-  
+
   return groups;
 };

@@ -29,7 +29,11 @@
   --color-text-faint: #999;
   --color-border-subtle: #eee;
   --color-border-strong: #ccc;
+  /* Trennlinien und Kartenränder: hell zwischen subtle und border, dunkel leiser als border */
+  --color-divider: #e0e0e0;
   --color-surface-input: #f5f5f5;
+  /* Hinter Bildern, solange sie laden oder fehlen */
+  --color-image-bg: #f0f0f0;
   --color-accent-tint: #faf3ef;
   /* Akzent als Textfarbe (Slogan im Header): auf Hell dunkler als --color-accent. #df7a00 erreicht
      auf Weiß 3,0 : 1 und auf #f5f5f5 2,8 : 1; #a65800 kommt auf 5,2 : 1 bzw. 4,8 : 1. */
@@ -288,7 +292,9 @@
   --color-text-faint: #929292; /* 5,3 : 1 auf Karten; #777 kam nur auf 3,7 : 1 */
   --color-border-subtle: #3d3d3d;
   --color-border-strong: #555;
+  --color-divider: #3d3d3d;
   --color-surface-input: #2a2a2a;
+  --color-image-bg: #2a2a2a;
   --color-accent-tint: #3a2a1c;
   --color-accent-text: #df7a00;
   --color-hover-overlay: rgba(255, 255, 255, 0.1);

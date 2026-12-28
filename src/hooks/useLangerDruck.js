@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 export const LANGER_DRUCK_MS = 450;
 // Ab dieser Bewegung ist es ein Scrollen der Liste, kein langer Druck
@@ -115,5 +115,6 @@ export default function useLangerDruck(onLangerDruck, { dauer = LANGER_DRUCK_MS 
     return true;
   }, []);
 
-  return { binden, klickVerbraucht, abbrechen };
+  // Dasselbe Objekt über alle Zeichnungen, damit Zeilen mit React.memo nicht mitzeichnen
+  return useMemo(() => ({ binden, klickVerbraucht, abbrechen }), [binden, klickVerbraucht, abbrechen]);
 }
