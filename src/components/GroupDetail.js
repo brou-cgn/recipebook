@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import TrashIcon from './icons/TrashIcon';
 import './DeleteFabButton.css';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import DeleteRowButton from './DeleteRowButton';
 import UndoSnackbar from './UndoSnackbar';
 import useUndoableDelete from '../hooks/useUndoableDelete';
@@ -787,14 +789,9 @@ function GroupDetail({
                       )}
                     </span>
                     {!isOwner && userId === currentUser?.id && (
-                      <button
-                        className="group-leave-btn"
-                        onClick={handleLeaveGroup}
-                        disabled={saving}
-                        aria-label={t('listeVerlassen')}
-                      >
+                      <Button onClick={handleLeaveGroup} disabled={saving} aria-label={t('listeVerlassen')}>
                         {t('austreten')}
-                      </button>
+                      </Button>
                     )}
                   </li>
                 )))}
@@ -804,14 +801,9 @@ function GroupDetail({
 
           {isOwner && (
             <div className="group-recipes-footer">
-              <button
-                className="group-edit-btn"
-                onClick={() => setShowEditDialog(true)}
-                disabled={saving}
-                aria-label={t('listeBearbeiten')}
-              >
+              <Button onClick={() => setShowEditDialog(true)} disabled={saving}>
                 {t('listeBearbeiten')}
-              </button>
+              </Button>
             </div>
           )}
         </>
@@ -912,13 +904,9 @@ function GroupDetail({
           >
             <div className="portion-selector-header">
               <h2 className="portion-selector-title">{tAnsicht('portionenFuerEinkaufsliste')}</h2>
-              <button
-                className="portion-selector-close"
-                onClick={closePortionSelector}
-                aria-label={tAnsicht('portionsauswahlSchliessen')}
-              >
-                ×
-              </button>
+              <RowIconButton label={tAnsicht('portionsauswahlSchliessen')} onClick={closePortionSelector}>
+                <CloseThinIcon />
+              </RowIconButton>
             </div>
             <div className="portion-selector-body">
               {groupRecipes.map((recipe) => portionenZeile(recipe, recipe.id))}
@@ -930,15 +918,15 @@ function GroupDetail({
               )}
             </div>
             <div className="portion-selector-footer">
-              <button
-                className="portion-selector-generate-btn"
+              <Button
+                variant="primary"
                 onClick={() => {
                   setShowPortionSelector(false);
                   setShowShoppingListModal(true);
                 }}
               >
                 {tAnsicht('einkaufslisteErstellen')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

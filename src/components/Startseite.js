@@ -3,6 +3,8 @@ import './Startseite.css';
 import { getRecentRecipeViewCounts } from '../utils/recipeCallsFirestore';
 import TrendingCard from './TrendingCard';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import StartseitenKarussell from './StartseitenKarussell';
 import FuerDichEntdecktKachel from './FuerDichEntdecktKachel';
 import { findFuerDichEntdecktList, isFuerDichEntdecktList, hideExpiredCarriedRecipes } from '../utils/fuerDichEntdeckt';
@@ -400,15 +402,13 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
           <div className="startseite-inspiration-picker">
             <div className="startseite-inspiration-picker-header">
               <h3>{t('inspirationAuswaehlen')}</h3>
-              <button
-                type="button"
-                className="startseite-inspiration-picker-close"
+              <RowIconButton
+                label={tAllgemein('schliessen')}
                 onClick={() => setShowInspirationPicker(false)}
-                aria-label={tAllgemein('schliessen')}
                 disabled={isCreatingInspiration}
               >
-                ×
-              </button>
+                <CloseThinIcon />
+              </RowIconButton>
             </div>
             <div className="startseite-inspiration-picker-list">
               {interactiveListsForCurrentUser.map((list) => (
@@ -439,15 +439,13 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
           <div className="startseite-alltagsklassiker-picker">
             <div className="startseite-alltagsklassiker-picker-header">
               <h3>{t('alltagsklassikerZuordnen')}</h3>
-              <button
-                type="button"
-                className="startseite-alltagsklassiker-picker-close"
+              <RowIconButton
+                label={tAllgemein('schliessen')}
                 onClick={() => setShowAlltagsklassikerPicker(false)}
-                aria-label={tAllgemein('schliessen')}
                 disabled={isAssigningAlltagsklassiker}
               >
-                ×
-              </button>
+                <CloseThinIcon />
+              </RowIconButton>
             </div>
             <div className="startseite-alltagsklassiker-picker-list">
               {privateListsForCurrentUser.map((list) => (

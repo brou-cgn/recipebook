@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { defaultIcon } from '../utils/defaultButtonIcons';
 import PencilIcon from './icons/PencilIcon';
 import ArrowVerticalIcon from './icons/ArrowVerticalIcon';
@@ -305,6 +305,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   const [faqForm, setFaqForm] = useState({ title: '', description: '', screenshot: null, level: 1, adminOnly: false, showOnDesktop: true, showOnMobile: true });
   const [editingFaqId, setEditingFaqId] = useState(null);
   const [uploadingFaqScreenshot, setUploadingFaqScreenshot] = useState(false);
+  const faqScreenshotRef = useRef(null);
   const [savingFaq, setSavingFaq] = useState(false);
   const [importingFaq, setImportingFaq] = useState(false);
   const [faqSelectedIds, setFaqSelectedIds] = useState([]);
@@ -1624,11 +1625,12 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                       </Button>
                     </div>
                   ) : (
-                    <label htmlFor="faqScreenshotFile" className="image-upload-label">
-                      {uploadingFaqScreenshot ? 'Hochladen...' : 'Screenshot hochladen'}
-                    </label>
+                    <Button onClick={() => faqScreenshotRef.current?.click()} loading={uploadingFaqScreenshot}>
+                      {uploadingFaqScreenshot ? 'Lädt hoch …' : 'Screenshot hochladen'}
+                    </Button>
                   )}
                   <input
+                    ref={faqScreenshotRef}
                     type="file"
                     id="faqScreenshotFile"
                     accept="image/*"

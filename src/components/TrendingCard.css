@@ -84,10 +84,10 @@
   vertical-align: middle;
 }
 
-.trending-card-stars {
+span.trending-card-stars {
   display: inline-flex;
   font-size: 0.44rem;
-  color: #DF7A00;
+  color: var(--color-accent);
   letter-spacing: -0.05em;
 }
 

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import './NetworkPage.css';
+import Button from './Button';
 import DeleteRowButton from './DeleteRowButton';
 import UndoSnackbar from './UndoSnackbar';
 import FollowName from './FollowName';
@@ -173,16 +174,13 @@ function NetworkPage({ currentUser, onBack }) {
   const lastBanner = banners[banners.length - 1];
 
   const renderRequest = (row) => (
-    <li key={row.id} className="network-row">
+    <li key={row.id} className="network-row network-row--anfrage">
       <MitgliedFoto userId={row.id} name={anzeigeName(row.name)} />
       <FollowName userId={row.id} name={anzeigeName(row.name)} className="network-row-name" fromNetwork />
+      <Button variant="ghost" disabled={busyId === row.id} onClick={() => respond(row, 'block')}>{t('blockieren')}</Button>
       <div className="network-row-actions">
-        <button type="button" className="network-btn network-btn--primary" disabled={busyId === row.id}
-          onClick={() => respond(row, 'accept')}>{t('annehmen')}</button>
-        <button type="button" className="network-btn" disabled={busyId === row.id}
-          onClick={() => respond(row, 'decline')}>{t('ablehnen')}</button>
-        <button type="button" className="network-btn network-btn--quiet" disabled={busyId === row.id}
-          onClick={() => respond(row, 'block')}>{t('blockieren')}</button>
+        <Button variant="ghost" disabled={busyId === row.id} onClick={() => respond(row, 'decline')}>{t('ablehnen')}</Button>
+        <Button disabled={busyId === row.id} onClick={() => respond(row, 'accept')}>{t('annehmen')}</Button>
       </div>
     </li>
   );
@@ -254,8 +252,7 @@ function NetworkPage({ currentUser, onBack }) {
                     <li key={row.id} className="network-row">
                       <MitgliedFoto userId={row.id} name={anzeigeName(row.name)} />
                       <span className="network-row-name">{anzeigeName(row.name)}</span>
-                      <button type="button" className="network-btn" disabled={busyId === row.id}
-                        onClick={() => respond(row, 'unblock')}>{t('freigeben')}</button>
+                      <Button disabled={busyId === row.id} onClick={() => respond(row, 'unblock')}>{t('freigeben')}</Button>
                     </li>
                   ))}
                 </ul>

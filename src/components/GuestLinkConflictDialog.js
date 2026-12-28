@@ -1,6 +1,8 @@
 import React from 'react';
 import './GuestLinkConflictDialog.css';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import { useTexte } from '../contexts/SpracheContext';
 import festtafelTexte from '../i18n/texte/festtafel';
 import allgemeinTexte from '../i18n/texte/allgemein';
@@ -26,7 +28,9 @@ function GuestLinkConflictDialog({ eventGuestCount, menuGuestCount, onChoose, on
       <div className="guest-link-conflict-modal" onClick={(e) => e.stopPropagation()}>
         <div className="guest-link-conflict-header">
           <h2 className="guest-link-conflict-title">{t('konfliktTitel')}</h2>
-          <button className="guest-link-conflict-close" onClick={onCancel} aria-label={tAllgemein('schliessen')}>×</button>
+          <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
+            <CloseThinIcon />
+          </RowIconButton>
         </div>
         <div className="guest-link-conflict-body">
           <p>

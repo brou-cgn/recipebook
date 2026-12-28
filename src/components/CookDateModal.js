@@ -5,6 +5,8 @@ import PencilIcon from './icons/PencilIcon';
 import SteamIcon from './icons/SteamIcon';
 import './CookDateModal.css';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import DeleteRowButton from './DeleteRowButton';
 import UndoSnackbar from './UndoSnackbar';
 import TrashIcon from './icons/TrashIcon';
@@ -164,7 +166,9 @@ function CookDateModal({ recipeId, currentUser, allUsers = [], recipeAuthorId, r
       <div className="cook-date-modal" role="dialog" aria-modal="true" aria-label={t('kochtagebuch')} onClick={(e) => e.stopPropagation()}>
         <div className="cook-date-modal-header">
           <h2 className="cook-date-modal-title">{t('kochtagebuch')}</h2>
-          <button className="cook-date-modal-close" onClick={onClose} aria-label={tAllgemein('schliessen')}>×</button>
+          <RowIconButton label={tAllgemein('schliessen')} onClick={onClose}>
+            <CloseThinIcon />
+          </RowIconButton>
         </div>
         <div className="cook-date-modal-body">
           <div className="cook-date-input-wrapper">

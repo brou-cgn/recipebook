@@ -74,10 +74,14 @@
 .ablauf-tag-kopf,
 .events-manage-links,
 .events-page-header-actions,
+.group-recipes-footer,
+.menu-form-header-actions,
 .personal-data-actions,
 .personal-data-token-zeile,
+.recipe-form-header-actions,
 .startseite-inspiration-setup,
-.startseite-rezeptsammlungen-wrapper {
+.startseite-rezeptsammlungen-wrapper,
+.wichtel-aktionen {
   --color-button-secondary-bg: var(--color-button-secondary-page-bg);
   --color-button-secondary-hover: var(--color-button-secondary-page-hover);
   --color-button-secondary-border: var(--color-button-secondary-page-border);

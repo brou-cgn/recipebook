@@ -370,33 +370,11 @@
   font-size: 1.5rem;
 }
 
-.tagesmenu-results-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  color: #888888;
-}
-
-.tagesmenu-results-header p {
-  margin: 0;
-  font-size: 1rem;
-}
-
 .tagesmenu-results-group-title {
   margin: 0 0 0.65rem;
   font-size: 1rem;
   font-weight: 700;
   color: #1a1a1a;
-}
-
-.tagesmenu-results-section-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #402C1C;
-  padding-bottom: 0.5rem;
-  border-bottom: 2px solid #f0ebe3;
 }
 
 .tagesmenu-results-tiles {
@@ -498,53 +476,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.tagesmenu-results-tile-kulinarik {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 0.2rem;
-  padding: 0 0.5rem 0.4rem;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-
-.tagesmenu-results-tile-kulinarik::-webkit-scrollbar {
-  display: none;
-}
-
-@media (hover: hover) {
-  .tagesmenu-results-tile-kulinarik {
-    scrollbar-width: thin;
-    scrollbar-color: #E5DED8 transparent;
-  }
-
-  .tagesmenu-results-tile-kulinarik::-webkit-scrollbar {
-    display: block;
-    height: 2px;
-  }
-
-  .tagesmenu-results-tile-kulinarik::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .tagesmenu-results-tile-kulinarik::-webkit-scrollbar-thumb {
-    background-color: #E5DED8;
-    border-radius: 2px;
-  }
-}
-
-.tagesmenu-results-tile-kulinarik-tag {
-  background: #F5F2EF;
-  color: #3E2B1C;
-  border: 1px solid #E5DED8;
-  border-radius: 8px;
-  padding: 0.1rem 0.35rem;
-  font-size: 0.58rem;
-  font-weight: 600;
-  line-height: 1.4;
-  flex-shrink: 0;
 }
 
 /* ---- filter button (bottom-left, only shown when > 1 interactive list) -- */

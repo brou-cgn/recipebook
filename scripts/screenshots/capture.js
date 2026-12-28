@@ -155,6 +155,65 @@ async function ladeProfilfotoHoch(page) {
   await page.locator('.personal-data-avatar img').waitFor();
 }
 
+/** Mitglieder für „Mein Netzwerk“ (erfunden): zwei offene Anfragen, ein Follower, eine Person, der das Testkonto folgt, eine blockierte. Mira und Paula haben ein Profilfoto. */
+const NETZWERK_NAMEN = {
+  'mitglied-mira': ['Mira', 'Muster'], 'mitglied-ole': ['Ole', 'Ohnesorg'], 'mitglied-paula': ['Paula', 'Probe'],
+  'mitglied-quirin': ['Quirin', 'Quast'], 'mitglied-rosa': ['Rosa', 'Rührig'],
+};
+
+/** Schaltet Folgen frei, legt das Netzwerk an und räumt beides danach wieder ab. */
+async function mitNetzwerk(page, aktion) {
+  const uid = await accountUid();
+  const folgt = (von, zu, status) => [`follows/${von}_${zu}`, { followerId: von, followeeId: zu, status, createdAt: SEED_NOW }];
+  const bild = `data:image/jpeg;base64,${(await testPortraet(page, '#e2b36f')).toString('base64')}`;
+  const dokumente = [
+    ['profilfotos/mitglied-mira', { bild }],
+    ['profilfotos/mitglied-paula', { bild }],
+    ...Object.entries(NETZWERK_NAMEN).map(([id, [vorname, nachname]]) => [`publicProfiles/${id}`, { vorname, nachname, versteckt: false, recipe_count: 0 }]),
+    folgt('mitglied-mira', uid, 'pending'),
+    folgt('mitglied-ole', uid, 'pending'),
+    folgt('mitglied-paula', uid, 'accepted'),
+    folgt(uid, 'mitglied-paula', 'accepted'),
+    [`users/${uid}/followInbox/mitglied-mira`, { createdAt: SEED_NOW }],
+    [`users/${uid}/followInbox/mitglied-ole`, { createdAt: SEED_NOW }],
+    [`users/${uid}/followBlocks/mitglied-quirin`, { createdAt: SEED_NOW }],
+  ];
+  await patchDoc('rolePermissions/admin', { follow: true });
+  for (const [pfad, daten] of dokumente) await setDoc(pfad, daten);
+  try {
+    await page.reload({ waitUntil: 'load' });
+    await page.locator('.hamburger-btn').waitFor({ timeout: 30000 });
+    await openMenuItem(page, 'Chefkoch & mehr');
+    await page.getByRole('button', { name: /Mein Netzwerk/ }).first().click();
+    await page.locator('.network-list').first().waitFor();
+    await aktion();
+  } finally {
+    await patchDoc('rolePermissions/admin', { follow: undefined });
+    for (const [pfad] of dokumente) await deleteDoc(pfad);
+  }
+}
+
+/** Antwortet statt der Cloud Function wichtelVerwalten, die im Emulator nicht läuft (Protokoll der Callables: {result}). */
+async function mitWichtelRunde(page, { ausgelost }) {
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+  const runde = {
+    id: 'runde-test', titel: 'Weihnachten bei Beispiels', anlass: 'weihnachten', budget: '20', hinweis: 'Gern etwas Selbstgemachtes.',
+    datum: '2026-12-24', status: ausgelost ? 'ausgelost' : 'offen', teilnehmerAnzahl: 3, erstelltAm: SEED_NOW.getTime(),
+    ausgelostAm: ausgelost ? SEED_NOW.getTime() : null,
+  };
+  const teilnehmer = [
+    { id: 't1', name: 'Mira Muster', token: 'a', geoeffnet: true, gezogen: ausgelost, gekauft: false, ausschluesse: ['t2'], gastId: null, mail: null },
+    { id: 't2', name: 'Ole Ohnesorg', token: 'b', geoeffnet: false, gezogen: false, gekauft: false, ausschluesse: ['t1'], gastId: 'gast-ole', mail: ausgelost ? { status: 'gesendet', am: SEED_NOW.getTime() } : null },
+    { id: 't3', name: 'Paula Probe', token: 'c', geoeffnet: true, gezogen: ausgelost, gekauft: ausgelost, ausschluesse: [], gastId: null, mail: null },
+  ];
+  await page.route('**/wichtelVerwalten', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const { aktion } = route.request().postDataJSON().data;
+    const result = aktion === 'liste' ? { runden: [runde] } : { runde, teilnehmer };
+    return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ result }) });
+  });
+}
+
 /** Stellt im offenen Ablauf ein, über wie viele Tage die Vorbereitung geht. Erst wenn der neue Plan gespeichert ist, darf die Uhr weiter, sonst rechnet er schon mit der späteren. */
 async function stelleVortageEin(page, tage) {
   await page.getByRole('button', { name: /Vortag/ }).click();
@@ -938,7 +997,7 @@ const SCREENS = [
     run: async (page, shot) => {
       await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
       await page.locator('[title="Rezept bearbeiten"]').first().click();
-      await page.locator('.recipe-form-header-save, form').first().waitFor();
+      await page.locator('form.recipe-form').first().waitFor();
       await pause(page, 1200);
       await shot();
     },
@@ -1164,6 +1223,17 @@ const SCREENS = [
     },
   },
   {
+    // Geteilte Bilder mit Entfernen-Knopf je Bild
+    name: 'import-geteilt-bilder',
+    run: async (page, shot) => {
+      const bild = `data:image/png;base64,${fs.readFileSync(path.join(ROOT, 'public', 'logo192.png')).toString('base64')}`;
+      await shareIntoApp(page, { title: 'Ofengemüse mit Feta', text: '', url: '', images: [bild, bild] });
+      await page.locator('.bild-kachel').first().waitFor({ timeout: 30000 });
+      await pause(page, 1000);
+      await shot();
+    },
+  },
+  {
     // Nährwert-Dialog eines berechneten Rezepts (Button-System Schritt 4c)
     name: 'naehrwerte-dialog',
     run: async (page, shot) => {
@@ -1308,6 +1378,56 @@ const SCREENS = [
       await shot();
     },
   },
+  // Einstellungen einer privaten Liste: als Besitzer mit „Liste bearbeiten“ (am Rechner), als Mitglied mit „Austreten“
+  ...['besitzer', 'mitglied'].map((rolle) => ({
+    name: `liste-einstellungen-${rolle}`,
+    fullPage: true,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const besitzer = rolle === 'besitzer' ? uid : 'mitglied-paula';
+      await setDoc('publicProfiles/mitglied-paula', { vorname: 'Paula', nachname: 'Probe', versteckt: false, recipe_count: 0 });
+      await patchDoc('groups/familie', {
+        ownerId: besitzer, memberIds: [uid, 'mitglied-paula'], memberRoles: { [uid]: rolle === 'besitzer' ? 'owner' : 'member', 'mitglied-paula': rolle === 'besitzer' ? 'member' : 'owner' },
+      });
+      try {
+        await page.reload({ waitUntil: 'load' });
+        await page.locator('.hamburger-btn').waitFor({ timeout: 30000 });
+        await openMenuItem(page, 'Chefkoch & mehr');
+        await page.getByRole('button', { name: 'Meine Mise en Place', exact: true }).first().click();
+        await pause(page, 1000);
+        await page.getByRole('button', { name: 'Familienrezepte', exact: true }).first().click();
+        await pause(page, 1000);
+        await page.getByRole('button', { name: 'Einstellungen öffnen' }).click();
+        await page.locator('.group-member-list').waitFor();
+        await pause(page, 500);
+        await shot();
+      } finally {
+        await patchDoc('groups/familie', { ownerId: uid, memberIds: [uid], memberRoles: { [uid]: 'owner' } });
+        await deleteDoc('publicProfiles/mitglied-paula');
+      }
+    },
+  })),
+  { name: 'netzwerk', fullPage: true, run: (page, shot) => mitNetzwerk(page, async () => { await pause(page, 500); await shot(); }) },
+  {
+    // Profil eines Mitglieds, einmal ohne Verbindung („Folgen“), einmal mit („Nicht mehr folgen“)
+    name: 'netzwerk-mitglied',
+    run: (page, shot) => mitNetzwerk(page, async () => {
+      await page.getByRole('button', { name: 'Mira Muster' }).click();
+      await page.locator('.member-profile-status').waitFor();
+      await pause(page, 500);
+      await shot();
+    }),
+  },
+  {
+    name: 'netzwerk-mitglied-gefolgt',
+    run: (page, shot) => mitNetzwerk(page, async () => {
+      await page.getByRole('tab', { name: /Ich folge/ }).click();
+      await page.locator('.network-list').getByRole('button', { name: /Paula Probe/ }).first().click();
+      await page.locator('.member-profile-status').waitFor();
+      await pause(page, 500);
+      await shot();
+    }),
+  },
   {
     name: 'menue-bearbeiten',
     variants: ['desktop-hell', 'desktop-dunkel'],
@@ -1412,43 +1532,6 @@ const SCREENS = [
         await shot();
       } finally {
         await deleteDoc(`profilfotos/${await accountUid()}`);
-      }
-    },
-  })),
-  // „Mein Netzwerk“ und die Profilseite eines Mitglieds: Anna mit Profilfoto, Ben mit Initialen
-  ...['profilfoto-netzwerk', 'profilfoto-mitglied'].map((name) => ({
-    name,
-    run: async (page, shot) => {
-      const uid = await accountUid();
-      const anna = `data:image/jpeg;base64,${(await testPortraet(page, '#e2b36f')).toString('base64')}`;
-      const follow = (von, an) => ({ followerId: von, followeeId: an, status: von === uid ? 'accepted' : 'pending' });
-      const daten = {
-        'users/anna': { vorname: 'Anna', nachname: 'Berg', role: 'read' },
-        'publicProfiles/anna': { vorname: 'Anna', nachname: 'Berg' },
-        'publicProfiles/ben': { vorname: 'Ben', nachname: 'Roth' },
-        'profilfotos/anna': { bild: anna },
-        [`follows/anna_${uid}`]: follow('anna', uid),
-        [`follows/ben_${uid}`]: follow('ben', uid),
-        [`follows/${uid}_anna`]: follow(uid, 'anna'),
-        [`users/${uid}/followInbox/anna`]: { followerId: 'anna' },
-        [`users/${uid}/followInbox/ben`]: { followerId: 'ben' },
-      };
-      try {
-        await patchDoc('rolePermissions/admin', { follow: true });
-        for (const [pfad, inhalt] of Object.entries(daten)) await setDoc(pfad, inhalt);
-        await page.reload();
-        await pause(page, 2500);
-        await openMenuItem(page, 'Chefkoch & mehr');
-        await page.getByRole('button', { name: /^Mein Netzwerk/ }).first().click();
-        await page.locator('.network-row .profilfoto img').waitFor();
-        if (name === 'profilfoto-mitglied') {
-          await page.getByRole('button', { name: 'Profil von Anna Berg öffnen' }).click();
-          await page.locator('.member-profile-foto img').waitFor();
-        }
-        await shot();
-      } finally {
-        for (const pfad of Object.keys(daten)) await deleteDoc(pfad);
-        await patchDoc('rolePermissions/admin', { follow: undefined });
       }
     },
   })),
@@ -1564,7 +1647,7 @@ const SCREENS = [
       await page.getByRole('checkbox', { name: '250 g rote Linsen' }).check();
       await page.getByRole('checkbox', { name: '2 Karotten' }).check();
       await pause(page, 500);
-      await page.locator('.shopping-list-close').click();
+      await page.getByRole('button', { name: 'Einkaufsliste schließen' }).click();
       await page.locator('.shopping-list-body').waitFor({ state: 'detached' });
       await patchDoc(gemerkt, { geaendertAm: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) });
       await page.getByLabel('Einkaufsliste öffnen').first().click();
@@ -1580,7 +1663,7 @@ const SCREENS = [
       await page.getByRole('button', { name: '15 übernehmen' }).click();
       await page.getByRole('button', { name: /^Habe ich immer da/ }).waitFor();
       const schliesse = async () => {
-        await page.locator('.shopping-list-close').click();
+        await page.getByRole('button', { name: 'Einkaufsliste schließen' }).click();
         await page.locator('.shopping-list-body').waitFor({ state: 'detached' });
       };
       await schliesse();
@@ -2307,6 +2390,53 @@ const SCREENS = [
       await shot();
     },
   })),
+  // Eine Wichtel-Runde vor und nach dem Auslosen: Knöpfe je Zeile (Umbenennen, Ausschlüsse, Mail, Link teilen)
+  ...[['wichteln-runde', false], ['wichteln-runde-ausgelost', true]].map(([name, ausgelost]) => ({
+    name,
+    fullPage: true,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      await setDoc(`guests/${uid}/profiles/gast-ole`, { vorname: 'Ole', nachname: 'Ohnesorg', email: 'ole@example.com', createdAt: SEED_NOW });
+      await mitWichtelRunde(page, { ausgelost });
+      try {
+        await openMenuItem(page, 'Events');
+        await page.getByRole('button', { name: 'Wichteln', exact: true }).first().click();
+        await page.getByText('Weihnachten bei Beispiels', { exact: true }).first().click();
+        await page.locator('.wichtel-teilnehmer').first().waitFor();
+        await pause(page, 1000);
+        await shot();
+      } finally {
+        await deleteDoc(`guests/${uid}/profiles/gast-ole`);
+      }
+    },
+  })),
+  // Dialoge mit Schließen-Kreuz (Tech-Check A8), die kein anderer Bildschirm zeigt
+  { name: 'kochschule', run: async (page, shot) => { await openMenuItem(page, 'Kochschule'); await page.locator('.faq-modal').waitFor(); await shot(); } },
+  {
+    name: 'startseite-alltagsklassiker-auswahl',
+    run: async (page, shot) => {
+      await patchAccount({ defaultEverydayClassicsListId: undefined });
+      try {
+        await page.reload({ waitUntil: 'load' });
+        await page.getByRole('button', { name: 'Alltagsklassiker zuordnen' }).click();
+        await page.locator('.startseite-alltagsklassiker-picker').waitFor();
+        await pause(page, 500);
+        await shot();
+      } finally {
+        await patchAccount({ defaultEverydayClassicsListId: 'familie' });
+      }
+    },
+  },
+  {
+    name: 'rezept-index',
+    run: async (page, shot) => {
+      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+      await page.locator('.metadata-index-button:visible').first().click();
+      await page.locator('.index-dialog').waitFor();
+      await pause(page, 500);
+      await shot();
+    },
+  },
   { name: 'chefkoch', fullPage: true, run: async (page, shot) => { await openMenuItem(page, 'Chefkoch & mehr'); await shot(); } },
   {
     // Zeitleiste „Mein Kochbuch“ (Variante A): Das Menü ist für die Aufnahme in 30 Tagen geplant (über der Linie

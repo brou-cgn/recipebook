@@ -45,6 +45,7 @@ import { useNutritionReference } from '../contexts/NutritionReferenceContext';
 import NutritionModal from './NutritionModal';
 import IngredientIDSelect from './IngredientIDSelect';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
 import { db, functions } from '../firebase';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
@@ -2201,14 +2202,9 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
           >
             <div className="ingredient-match-dialog-header">
               <h2 className="ingredient-match-dialog-title">ingredientID prüfen</h2>
-              <button
-                type="button"
-                className="ingredient-match-dialog-close"
-                onClick={handleCloseIngredientMatchDialog}
-                aria-label="ingredientID-Dialog schließen"
-              >
-                ×
-              </button>
+              <RowIconButton label="ingredientID-Dialog schließen" onClick={handleCloseIngredientMatchDialog}>
+                <CloseThinIcon />
+              </RowIconButton>
             </div>
             <p className="ingredient-match-dialog-note">
               Bitte bestätigen Sie die vorgeschlagenen ingredientIDs, bevor die Nährwerte berechnet werden. Bei Uneindeutigkeit können Sie auch

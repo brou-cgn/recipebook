@@ -449,14 +449,10 @@ function GuestManagementPage({
                     return (
                       <span key={drinkId} className="events-drink-chip">
                         {drink ? drink.label : drinkId}
-                        <button
-                          type="button"
-                          className="events-drink-chip-remove"
+                        <DeleteRowButton
+                          itemName={drink ? drink.label : drinkId}
                           onClick={() => togglePreferredDrink(drinkId)}
-                          aria-label={tAllgemein('nameEntfernen', { name: drink ? drink.label : drinkId })}
-                        >
-                          ×
-                        </button>
+                        />
                       </span>
                     );
                   })}
@@ -496,14 +492,10 @@ function GuestManagementPage({
                   {form.bevorzugteKategorien.map((catId) => (
                     <span key={catId} className="events-drink-chip">
                       {kategorieName(catId)}
-                      <button
-                        type="button"
-                        className="events-drink-chip-remove"
+                      <DeleteRowButton
+                        itemName={kategorieName(catId)}
                         onClick={() => togglePreferredCategory(catId)}
-                        aria-label={tAllgemein('nameEntfernen', { name: kategorieName(catId) })}
-                      >
-                        ×
-                      </button>
+                      />
                     </span>
                   ))}
                 </div>

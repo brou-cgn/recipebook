@@ -32,6 +32,8 @@ import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
 import useGemerktePortionen from '../hooks/useGemerktePortionen';
 import Button from './Button';
+import CloseThinIcon from './icons/CloseThinIcon';
+import RowIconButton from './RowIconButton';
 import { useSprache, useTexte, useRezeptTitel } from '../contexts/SpracheContext';
 import { formatiereZahl } from '../i18n/format';
 import { STANDARD_SPRACHE } from '../i18n/sprachen';
@@ -931,13 +933,9 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
           >
             <div className="portion-selector-header">
               <h2 className="portion-selector-title">{tRezept('portionenFuerEinkaufsliste')}</h2>
-              <button
-                className="portion-selector-close"
-                onClick={closePortionSelector}
-                aria-label={tRezept('portionsauswahlSchliessen')}
-              >
-                ×
-              </button>
+              <RowIconButton label={tRezept('portionsauswahlSchliessen')} onClick={closePortionSelector}>
+                <CloseThinIcon />
+              </RowIconButton>
             </div>
             <div className="portion-selector-body">
               <div className="portion-selector-section-label">{t('getraenke')}</div>

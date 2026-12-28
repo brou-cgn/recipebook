@@ -90,7 +90,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
 - **Farben nur über Tokens** (Tech-Check A5). Komponenten-CSS nutzt `var(--color-…)` aus `src/tokens.css`,
   keine Hex-Farben; Light und Dark sind dort je Token definiert, ein Eintrag in `darkMode.css`
   ist dann nicht nötig. Neue Dark-Mode-Regeln in `darkMode.css` nicht ergänzen. Fehlt ein Token,
-  in `tokens.css` mit beiden Werten anlegen. Erzwungen durch `src/colorTokenPolicy.test.js`
+  in `tokens.css` mit beiden Werten anlegen. Orange als Schrift ist `--color-accent-text`; `--color-accent` ist auf Hell
+  zu blass dafür und bleibt Flächen, Rändern und Symbolen (Tech-Check A13). Erzwungen durch `src/colorTokenPolicy.test.js`
   (Baseline je Datei, darf nur sinken: wer Farben migriert, senkt den Wert; für `darkMode.css`
   zählt die Zahl der Dark-Selektoren). Wer dort einen Wert senkt, setzt A5 teilweise um, auch wenn
   der PR nur eine Farbe auf Wunsch ändert: im Tech-Check-Dashboard bei A5 alte und neue Werte
@@ -125,6 +126,9 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Speichern des Formulars wirkt (Favicon, App-Logo, Screenshot eines Kochschule-Eintrags): normaler
   Knopf „Entfernen“ (`src/components/Button.js`) neben „Ändern“, kein `DeleteRowButton` und kein
   Rückgängig (Tech-Check D8).
+- Bilder, die sich in einem Formular oder Import-Dialog einzeln entfernen lassen (Rezeptbilder, Getränkebild, Foto-Scan,
+  Import): `src/components/BildKachel.js`. Der `DeleteRowButton` steht dort in einer Leiste unter dem Bild, nie als
+  Kreis darauf.
 - Die Desktop-Spezifikation gilt nur für Desktop. Mobil gilt die Linksswipe-Geste. Beides bringt
   `src/components/LoeschZeile.js` für einfache Listenzeilen fertig mit.
 - Ausnahme: Die Zeilen der Mise en Place im Ablauf (`AblaufMiseZeile.js`) löschen überall nur per Linksswipe, ohne
@@ -138,7 +142,7 @@ erzwungen — wo das gilt, steht die Datei dabei.
   höchstens eine je Bildschirm oder Dialog), `secondary` (Abbrechen, Zurück, weitere Aktionen),
   `danger` (nur die Bestätigung im Lösch-Dialog), `danger-quiet` (Löschen in Werkzeugleisten) und
   `ghost` (selten Gebrauchtes). Neben-Knopf links, Haupt-Knopf rechts. Keine eigenen Knopf-Klassen
-  mit Fläche; erzwungen durch `src/buttonPolicy.test.js` (Baseline je CSS-Datei, darf nur sinken).
+  mit Fläche und kein Kreuz als Text im Knopf; erzwungen durch `src/buttonPolicy.test.js`.
   Außerhalb des Systems: schwebende runde Knöpfe, `DeleteRowButton`, Chips, Tabs, Schalter und
   Symbol-Knöpfe ohne Text (Icons unter „Bilder & Icons“, Suche und Menü in der Kopfzeile). Symbole
   in einer Listenzeile neben dem `DeleteRowButton` (Umbenennen, Bearbeiten, Verschieben) und das

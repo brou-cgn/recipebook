@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './TutorialVideoModal.css';
+import RowIconButton from './RowIconButton';
+import CloseThinIcon from './icons/CloseThinIcon';
 import { getYouTubeThumbnailUrl } from '../utils/youtubeUtils';
 import { useTexte } from '../contexts/SpracheContext';
 import kochbuchTexte from '../i18n/texte/kochbuch';
@@ -124,15 +126,9 @@ function TutorialVideoModal({ videoId, title, onClose }) {
       >
         <div className="tutorial-video-modal-header">
           <h2 className="tutorial-video-modal-title">{title}</h2>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            className="tutorial-video-modal-close"
-            onClick={requestClose}
-            aria-label={tAllgemein('schliessen')}
-          >
-            ×
-          </button>
+          <RowIconButton ref={closeButtonRef} label={tAllgemein('schliessen')} onClick={requestClose}>
+            <CloseThinIcon />
+          </RowIconButton>
         </div>
         <div className="tutorial-video-modal-player">
           {isPlaying ? (

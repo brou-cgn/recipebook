@@ -97,33 +97,10 @@
   color: var(--color-text-strong);
 }
 
-.nutrition-modal-close {
-  background: transparent;
-  border: none;
-  font-size: 1.25rem;
-  cursor: pointer;
-  color: var(--color-text-muted);
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  transition: all 0.2s ease;
-  line-height: 1;
-}
-
-.nutrition-modal-close:hover {
-  background: rgba(0, 0, 0, 0.08);
-  color: var(--color-text-strong);
-}
-
 .nutrition-modal-body {
   overflow-y: auto;
   padding: 1rem 1.5rem;
   flex: 1;
-}
-
-.nutrition-modal-hint {
-  margin: 0 0 1rem 0;
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
 }
 
 .nutrition-composition-section {
@@ -241,46 +218,11 @@
   border: 0;
   padding: 0;
   background: none;
-  color: #ff9800;
+  color: var(--color-accent-text);
   text-decoration: underline;
   cursor: pointer;
   font: inherit;
   text-align: left;
-}
-
-/* Read-only nutrition value list */
-.nutrition-values-list {
-  margin: 0 0 0 0;
-}
-
-.nutrition-value-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 0.45rem 0;
-  border-bottom: 1px solid #f4f4f4;
-  font-size: 0.95rem;
-}
-
-.nutrition-value-row:last-child {
-  border-bottom: none;
-}
-
-.nutrition-value-label {
-  color: var(--color-text-body);
-  font-weight: 500;
-}
-
-.nutrition-value-amount {
-  color: var(--color-text-strong);
-  font-weight: 600;
-  white-space: nowrap;
-  margin-left: 0.75rem;
-}
-
-.nutrition-value-row--indented .nutrition-value-label::before {
-  content: '↳ ';
-  color: #aaa;
 }
 
 /* 3-column nutrition values table */
@@ -364,55 +306,6 @@
   margin: 1rem 0;
 }
 
-.nutrition-yield-field {
-  margin-top: 1rem;
-}
-
-.nutrition-yield-help {
-  font-size: 0.85rem;
-  color: #666;
-}
-
-.nutrition-yield-help--error {
-  color: #c62828;
-}
-
-.nutrition-field-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.nutrition-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.nutrition-field label {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-text-body);
-}
-
-.nutrition-input {
-  padding: 0.55rem 0.75rem;
-  border: 1.5px solid var(--color-border);
-  border-radius: 8px;
-  font-size: 1rem;
-  color: var(--color-text);
-  background: #fafafa;
-  transition: border-color 0.2s ease;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.nutrition-input:focus {
-  outline: none;
-  border-color: #402C1C;
-  background: white;
-}
-
 /* Nutrition metadata item in RecipeDetail */
 .nutrition-metadata-btn {
   background: none;
@@ -465,9 +358,6 @@
 }
 
 @media (max-width: 480px) {
-  .nutrition-field-grid {
-    grid-template-columns: 1fr;
-  }
 
   .nutrition-values-table {
     font-size: 0.9rem;
@@ -488,12 +378,6 @@
   .nutrition-values-table__amount--per100g {
     padding-left: 0.25rem;
   }
-}
-
-/* Indented sub-field (e.g. "davon Zucker") */
-.nutrition-field--indented label::before {
-  content: '↳ ';
-  color: #aaa;
 }
 
 /* Auto-calculate section */
@@ -531,26 +415,6 @@
 
 .nutrition-autocalc-error-box .nutrition-autocalc-info {
   margin: 0.35rem 0 0 0;
-}
-
-.nutrition-autocalc-details {
-  margin: 0.4rem 0 0 0;
-  padding: 0 0 0 1.1rem;
-  list-style: disc;
-  font-size: 0.8rem;
-  color: #e65100;
-}
-
-.nutrition-autocalc-detail-item {
-  margin: 0.15rem 0;
-}
-
-.nutrition-autocalc-detail-name {
-  font-weight: 600;
-}
-
-.nutrition-autocalc-detail-reason {
-  color: #999;
 }
 
 /* Step-by-step calculation progress */
