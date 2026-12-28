@@ -550,8 +550,76 @@ async function callGeminiTextAPI(rawHtml, lang, apiKey, cuisineTypes, mealCatego
   }
 }
 
+// Anweisung und Antwortform für die Transkription eines Videos (Tech-Check F32). Viele Kochvideos zeigen Zutaten und
+// Mengen nur als Einblendung; gefragt war bis Dezember 2026 nur das Gesprochene.
+// Das Modell beantwortet zuerst, ob jemand spricht und ob Text im Bild steht. Ohne diese Fragen erfand es zu Videos ohne
+// beides manchmal ein ganzes Rezept (3 von 14 Läufen, mit den Fragen 0 von 18; gemessen am 28.12.2026 an eigenen
+// Testvideos). Zu einer Tonspur ohne Sprache erfindet es trotzdem noch Text. Ihre Anweisung nennt deshalb keine Rezepte:
+// Sonst wird aus Stille ein Rezept, so sind es Sätze ohne Zutaten, und die Rezept-Extraktion findet nichts.
+const TRANSKRIPT_ANWEISUNG = Object.freeze({
+  de: Object.freeze({
+    video: 'Schreibe ab, was in diesem Video gesagt und eingeblendet wird. Achte besonders auf alle Rezeptinformationen ' +
+      'wie Zutaten, Mengenangaben und Zubereitungsschritte. ' +
+      'spricht: Spricht in diesem Video jemand? Musik und Geräusche zählen nicht. ' +
+      'gesprochen: der gesprochene Text, wörtlich und vollständig; leer, wenn niemand spricht. ' +
+      'textImBild: Ist Text eingeblendet? ' +
+      'eingeblendet: jeder eingeblendete Text mit Rezeptinformationen (Zutaten, Mengenangaben, Zeiten, Temperaturen, ' +
+      'Zubereitungsschritte), wörtlich und vollständig, auch wenn die Zutat schon gesagt wird; Untertitel, die nur das ' +
+      'Gesprochene wiederholen, lass weg; leer, wenn kein Text eingeblendet ist. ' +
+      'Gib nur wieder, was zu hören oder zu lesen ist, und ergänze nichts.',
+    ton: 'Schreibe ab, was in dieser Tonaufnahme gesagt wird. ' +
+      'spricht: Spricht in dieser Aufnahme jemand? Musik, Geräusche und Stille zählen nicht. ' +
+      'gesprochen: der gesprochene Text, wörtlich und vollständig; leer, wenn niemand spricht. ' +
+      'Gib nur wieder, was zu hören ist, und ergänze nichts.',
+  }),
+  en: Object.freeze({
+    video: 'Write down what is said and what text is shown in this video. Pay special attention to all recipe ' +
+      'information such as ingredients, amounts and preparation steps. ' +
+      'spricht: Does anyone speak in this video? Music and noises do not count. ' +
+      'gesprochen: the spoken text, verbatim and complete; empty if nobody speaks. ' +
+      'textImBild: Is any text shown on screen? ' +
+      'eingeblendet: every on-screen text with recipe information (ingredients, amounts, times, temperatures, ' +
+      'preparation steps), verbatim and complete, even if the ingredient is also spoken; leave out subtitles that only ' +
+      'repeat the spoken text; empty if no text is shown. ' +
+      'Only write down what can be heard or read, and add nothing.',
+    ton: 'Write down what is said in this audio recording. ' +
+      'spricht: Does anyone speak in this recording? Music, noises and silence do not count. ' +
+      'gesprochen: the spoken text, verbatim and complete; empty if nobody speaks. ' +
+      'Only write down what can be heard, and add nothing.',
+  }),
+});
+
+const transkriptSchema = (felder) => Object.freeze({
+  type: 'OBJECT',
+  properties: Object.fromEntries(felder.map(([name, type]) => [name, {type}])),
+  required: felder.map(([name]) => name),
+  // Erst die Frage, dann der Text
+  propertyOrdering: felder.map(([name]) => name),
+});
+const TRANSKRIPT_SCHEMA = Object.freeze({
+  ton: transkriptSchema([['spricht', 'BOOLEAN'], ['gesprochen', 'STRING']]),
+  video: transkriptSchema([['spricht', 'BOOLEAN'], ['gesprochen', 'STRING'], ['textImBild', 'BOOLEAN'], ['eingeblendet', 'STRING']]),
+});
+
 /**
- * Transcribe spoken text from a video buffer using Gemini.
+ * Text für die Rezept-Extraktion, Gesprochenes und Eingeblendetes je mit Überschrift.
+ * @param {{spricht?: boolean, gesprochen?: string, textImBild?: boolean, eingeblendet?: string}} antwort
+ * @param {string} language - 'de' oder 'en'
+ * @returns {string|null} null, wenn weder gesprochen wird noch Text zu sehen ist
+ */
+function transkriptText({spricht, gesprochen, textImBild, eingeblendet}, language) {
+  const [ton, bild] = language === 'de' ?
+    ['Gesprochener Inhalt (Audiotranskription)', 'Eingeblendeter Text im Video'] :
+    ['Spoken Content (Audio Transcription)', 'On-Screen Text in the Video'];
+  return [[spricht, ton, gesprochen], [textImBild, bild, eingeblendet]]
+      .filter(([da, , text]) => da === true && typeof text === 'string' && text.trim())
+      .map(([, titel, text]) => `${titel}:\n${text.trim()}`)
+      .join('\n\n') || null;
+}
+
+/**
+ * Transcribe a video buffer using Gemini: the spoken text and the recipe text
+ * shown on screen (Tech-Check F32); for an audio-only upload just the speech.
  * Fail-safe: returns null on errors.
  *
  * @param {Buffer} videoBuffer - Video (or audio-only) data as buffer
@@ -561,7 +629,8 @@ async function callGeminiTextAPI(rawHtml, lang, apiKey, cuisineTypes, mealCatego
  *   or 'audio/mp4' for an audio-only upload (see getVideoUploadUrl's
  *   audioOnly option). Must match the real content — Gemini rejects a
  *   video/mp4 declaration for a file with no video frames.
- * @returns {Promise<string|null>} Transcribed text or null
+ * @returns {Promise<string|null>} Transcribed text with a heading per part, or
+ *   null if there is neither speech nor on-screen text
  */
 async function transcribeVideoWithGemini(videoBuffer, language, apiKey, mimeType = 'video/mp4') {
   try {
@@ -570,20 +639,13 @@ async function transcribeVideoWithGemini(videoBuffer, language, apiKey, mimeType
     }
 
     const base64Video = videoBuffer.toString('base64');
-    const prompt = language === 'de' ?
-      'Transkribiere den gesprochenen Text dieses Videos vollständig. ' +
-      'Extrahiere dabei besonders alle Rezeptinformationen wie Zutaten, ' +
-      'Mengenangaben und Zubereitungsschritte. ' +
-      'Gib nur den transkribierten Text zurück, keine Kommentare.' :
-      'Transcribe all spoken text from this video completely. Focus on extracting ' +
-      'recipe information like ingredients, amounts, and preparation steps. ' +
-      'Return only the transcribed text.';
+    const art = /^audio\//i.test(mimeType) ? 'ton' : 'video';
 
     const requestBody = {
       contents: [
         {
           parts: [
-            {text: prompt},
+            {text: TRANSKRIPT_ANWEISUNG[language === 'de' ? 'de' : 'en'][art]},
             {
               inline_data: {
                 mime_type: mimeType,
@@ -594,7 +656,9 @@ async function transcribeVideoWithGemini(videoBuffer, language, apiKey, mimeType
         },
       ],
       generationConfig: {
-        maxOutputTokens: 4096,
+        maxOutputTokens: 8192,
+        responseMimeType: 'application/json',
+        responseSchema: TRANSKRIPT_SCHEMA[art],
         thinkingConfig: denkEinstellung('import'),
       },
     };
@@ -616,7 +680,8 @@ async function transcribeVideoWithGemini(videoBuffer, language, apiKey, mimeType
     }
 
     const data = await response.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || null;
+    const antwort = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    return antwort ? transkriptText(JSON.parse(antwort), language) : null;
   } catch (error) {
     console.warn('Gemini video transcription warning:', error.message || error);
     return null;

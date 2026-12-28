@@ -142,7 +142,7 @@ Der Import läuft in zwei Kurzbefehl-Schritten ab:
 
 `caption` ist optional – weglassen oder leer lassen funktioniert genauso (dann wird nur das Transkript verwendet).
 
-`audioOnly` ist ebenfalls optional (Standard `false`). Da server­seitig ohnehin nur die Tonspur transkribiert wird, kann der Kurzbefehl mit `audioOnly: true` statt des vollen Videos nur die extrahierte Audiospur hochladen – das reduziert die Dateigröße drastisch und hilft, unter dem Upload-Limit zu bleiben. Bei `audioOnly: true` ändert sich auch der erwartete `Content-Type` in Schritt B (siehe dort).
+`audioOnly` ist ebenfalls optional (Standard `false`). Aus dem vollen Video liest der Server auch eingeblendeten Text, etwa Zutatenlisten und Mengen (seit 28.12.2026). Mit `audioOnly: true` lädt der Kurzbefehl nur die extrahierte Audiospur hoch: Das reduziert die Dateigröße drastisch, aber eingeblendete Mengen fehlen dann. Sinnvoll ist es nur für Videos, die sonst über dem Upload-Limit liegen. Bei `audioOnly: true` ändert sich auch der erwartete `Content-Type` in Schritt B (siehe dort).
 
 **Antwort (HTTP 200):**
 

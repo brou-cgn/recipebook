@@ -102,7 +102,9 @@ describe('importTextAnzeige: Meldungen der Import-Dienste (Mehrsprachigkeit PR 6
 });
 
 describe('importTextAnzeige: Meldungen je Ursache (Paket 4, PR 3)', () => {
-  const SCHLUESSEL = { anmeldung: 'importAnmeldung', videoZuGross: 'importVideoZuGross', keinRezept: 'importKeinRezept' };
+  const SCHLUESSEL = {
+    anmeldung: 'importAnmeldung', videoZuGross: 'importVideoZuGross', keinRezept: 'importKeinRezept', keinRezeptVideo: 'importKeinRezeptVideo',
+  };
 
   it('hat für jede Ursache der Functions genau dieses Deutsch in der App', () => {
     expect(Object.keys(MELDUNGEN).sort()).toEqual(Object.keys(SCHLUESSEL).sort());

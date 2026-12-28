@@ -84,10 +84,11 @@ function linkFuerProtokoll(link) {
  * @param {'anmeldung'|'videoZuGross'|'keinRezept'} ursache
  * @param {string} code - Fehlercode der Functions, z. B. 'not-found'
  * @param {Object} [werte] - Werte der Meldung ({max})
+ * @param {string} [text] - Schlüssel der Meldung, wenn sie genauer ist als die Ursache ('keinRezeptVideo')
  * @returns {HttpsError} mit details.ursache und ursache
  */
-function fehlerMitUrsache(ursache, code, werte = {}) {
-  const fehler = new HttpsError(code, meldung(ursache, werte), {ursache});
+function fehlerMitUrsache(ursache, code, werte = {}, text = ursache) {
+  const fehler = new HttpsError(code, meldung(text, werte), {ursache});
   fehler.ursache = ursache;
   return fehler;
 }

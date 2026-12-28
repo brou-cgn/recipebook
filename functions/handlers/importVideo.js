@@ -39,9 +39,9 @@ const VIDEO_IMPORT_STORAGE_PREFIX = 'pending-video-imports';
  * PUT with Content-Type matching what was requested (video/mp4, or
  * audio/mp4 when audioOnly is true), valid for 10 minutes. audioOnly lets
  * the Shortcut send just the extracted audio track instead of the full
- * video — only the soundtrack is ever transcribed (see
- * transcribeVideoWithGemini), so this cuts the upload size drastically for
- * Reels whose video track would otherwise blow past MAX_REEL_VIDEO_SIZE.
+ * video, which cuts the upload size drastically for Reels whose video track
+ * would otherwise blow past MAX_REEL_VIDEO_SIZE. Text shown on screen is lost
+ * that way: it is only read from the full video (transcribeVideoWithGemini).
  */
 exports.getVideoUploadUrl = onRequest(
     {
@@ -204,10 +204,12 @@ exports.processVideoImportUpload = onObjectFinalized(
 
         const language = jobData.importSource?.language || 'de';
         const caption = jobData.importSource?.caption || '';
+        // Reine Tonspur oder Video: Danach richtet sich, ob auch eingeblendeter Text gefragt ist (F32)
+        const mimeType = jobData.importSource?.mimeType || (filePath.endsWith('.m4a') ? 'audio/mp4' : 'video/mp4');
         // Import-Protokoll ohne Personenbezug (shared/importProtokoll.js)
         const link = typeof jobData.importSource?.url === 'string' ? jobData.importSource.url : '';
         const result = await mitImportProtokoll({link, stufe: 'video'},
-            () => runImportFromVideoSource({storagePath: filePath, language, caption}, {apiKey}));
+            () => runImportFromVideoSource({storagePath: filePath, language, caption, mimeType}, {apiKey}));
         await finalizeImportJobBackground(jobId, userId, result);
       } catch (error) {
         console.error(`processVideoImportUpload: job ${jobId} failed`, error);

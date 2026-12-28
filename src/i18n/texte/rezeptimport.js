@@ -56,6 +56,7 @@ export const DIENST_MELDUNGEN = Object.freeze([
   'importAnmeldung',
   'importVideoZuGross',
   'importKeinRezept',
+  'importKeinRezeptVideo',
   'instagramZuLangsam',
   'instagramFehlgeschlagen',
   'ocrNichtFreigeschaltet',
@@ -217,6 +218,7 @@ export default {
     importAnmeldung: 'Instagram gibt diesen Beitrag nur nach einer Anmeldung heraus. Speichere das Video und lade es über den Video-Upload-Kurzbefehl hoch, oder kopiere die Bildunterschrift in den Import.',
     importVideoZuGross: 'Das Video ist zu groß für den Import (höchstens {max} MB). Kürze es, oder kopiere den Rezepttext in den Import.',
     importKeinRezept: 'Unter diesem Link wurde kein Rezept gefunden, oder die Seite hat den Abruf blockiert. Kopiere den Rezepttext in den Import oder lade ein Foto davon hoch.',
+    importKeinRezeptVideo: 'In diesem Video wurde kein Rezept gefunden, weder gesprochen noch eingeblendet. Kopiere den Rezepttext in den Import oder lade ein Foto davon hoch.',
     instagramZuLangsam: 'Die Instagram-Seite hat zu lange gebraucht. Bitte versuche es erneut.',
     instagramFehlgeschlagen: 'Instagram-Import fehlgeschlagen. Bitte versuche es erneut.',
     // KI-Erkennung (aiOcrService.js)
@@ -380,6 +382,7 @@ export default {
     importAnmeldung: 'Instagram only shows this post after signing in. Save the video and upload it with the video upload shortcut, or copy the caption into the import.',
     importVideoZuGross: 'The video is too large to import (at most {max} MB). Shorten it, or copy the recipe text into the import.',
     importKeinRezept: 'No recipe was found at this link, or the site blocked the request. Copy the recipe text into the import or upload a photo of it.',
+    importKeinRezeptVideo: 'No recipe was found in this video, neither spoken nor shown on screen. Copy the recipe text into the import or upload a photo of it.',
     instagramZuLangsam: 'The Instagram page took too long. Please try again.',
     instagramFehlgeschlagen: 'Instagram import failed. Please try again.',
     // KI-Erkennung (aiOcrService.js)
@@ -543,6 +546,7 @@ export default {
     importAnmeldung: 'Instagram n’affiche cette publication qu’après connexion. Enregistre la vidéo et envoie-la avec le raccourci d’envoi de vidéo, ou copie la légende dans l’import.',
     importVideoZuGross: 'La vidéo est trop lourde pour l’import (au maximum {max} Mo). Raccourcis-la, ou copie le texte de la recette dans l’import.',
     importKeinRezept: 'Aucune recette trouvée à ce lien, ou le site a bloqué la demande. Copie le texte de la recette dans l’import ou envoie une photo de celle-ci.',
+    importKeinRezeptVideo: 'Aucune recette trouvée dans cette vidéo, ni dite ni affichée à l’écran. Copie le texte de la recette dans l’import ou envoie une photo de celle-ci.',
     instagramZuLangsam: 'La page Instagram a mis trop de temps. Réessaie.',
     instagramFehlgeschlagen: 'L’import Instagram a échoué. Réessaie.',
     // KI-Erkennung (aiOcrService.js)

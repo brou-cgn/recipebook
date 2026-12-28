@@ -53,20 +53,59 @@ test('Zusammenführung: Modell des ersten Teils, der die KI gefragt hat', () => 
   }
 });
 
-test('Video-Transkription fragt das Importmodell mit Denkstufe LOW', async () => {
+/** transcribeVideoWithGemini mit vorgegebener Antwort der KI; gibt Ergebnis und gestellte Anfragen zurück. */
+async function transkribiere(antwort, {language = 'de', mimeType} = {}) {
   const vorher = global.fetch;
   const aufrufe = [];
   global.fetch = async (url, init) => {
     aufrufe.push({url, body: JSON.parse(init.body)});
-    return {ok: true, json: async () => ({candidates: [{content: {parts: [{text: '200 g Mehl'}]}}]})};
+    const text = typeof antwort === 'string' ? antwort : JSON.stringify(antwort);
+    return {ok: true, json: async () => ({candidates: [{content: {parts: [{text}]}}]})};
   };
   try {
-    const text = await transcribeVideoWithGemini(Buffer.from('video'), 'de', 'k');
-    assert.equal(text, '200 g Mehl');
+    return {text: await transcribeVideoWithGemini(Buffer.from('video'), language, 'k', mimeType), aufrufe};
   } finally {
     global.fetch = vorher;
   }
+}
+
+test('Video-Transkription fragt das Importmodell mit Denkstufe LOW', async () => {
+  const {aufrufe} = await transkribiere({spricht: false, gesprochen: '', textImBild: false, eingeblendet: ''});
   assert.equal(aufrufe.length, 1);
   assert.ok(aufrufe[0].url.endsWith(`/models/${GEMINI_IMPORT_MODEL}:generateContent`));
   assert.deepEqual(aufrufe[0].body.generationConfig.thinkingConfig, {thinkingLevel: 'LOW'});
+});
+
+test('Video-Transkription liest Gesprochenes und eingeblendeten Text, je mit Überschrift (Tech-Check F32)', async () => {
+  const antwort = {spricht: true, gesprochen: 'Mehl und Zucker dazu.', textImBild: true, eingeblendet: '250 g Mehl\n80 g Zucker'};
+  const de = await transkribiere(antwort);
+  assert.equal(de.text, 'Gesprochener Inhalt (Audiotranskription):\nMehl und Zucker dazu.\n\n' +
+    'Eingeblendeter Text im Video:\n250 g Mehl\n80 g Zucker');
+  const {responseSchema, responseMimeType} = de.aufrufe[0].body.generationConfig;
+  assert.equal(responseMimeType, 'application/json');
+  assert.deepEqual(responseSchema.propertyOrdering, ['spricht', 'gesprochen', 'textImBild', 'eingeblendet']);
+  assert.match(de.aufrufe[0].body.contents[0].parts[0].text, /eingeblendete Text mit Rezeptinformationen/);
+
+  const en = await transkribiere(antwort, {language: 'en'});
+  assert.equal(en.text, 'Spoken Content (Audio Transcription):\nMehl und Zucker dazu.\n\n' +
+    'On-Screen Text in the Video:\n250 g Mehl\n80 g Zucker');
+});
+
+test('Video-Transkription: ohne Sprache und Text nichts, auch wenn die KI trotzdem etwas schreibt (F32)', async () => {
+  const ohne = {spricht: false, gesprochen: 'Heute backen wir.', textImBild: false, eingeblendet: '500 g Mehl'};
+  assert.equal((await transkribiere(ohne)).text, null);
+  assert.equal((await transkribiere({...ohne, spricht: true, gesprochen: '  '})).text, null);
+  assert.equal((await transkribiere({...ohne, textImBild: true})).text, 'Eingeblendeter Text im Video:\n500 g Mehl');
+  assert.equal((await transkribiere('abgeschnitten {"spricht": tr')).text, null);
+});
+
+test('Reine Tonspur: gefragt ist nur das Gesprochene, und die Anweisung nennt keine Rezepte (F32)', async () => {
+  for (const language of ['de', 'en']) {
+    const {text, aufrufe} = await transkribiere({spricht: true, gesprochen: 'Eier trennen.'}, {language, mimeType: 'audio/mp4'});
+    assert.match(text, /:\nEier trennen\.$/);
+    const {contents: [{parts: [frage, datei]}], generationConfig} = aufrufe[0].body;
+    assert.equal(datei.inline_data.mime_type, 'audio/mp4');
+    assert.deepEqual(Object.keys(generationConfig.responseSchema.properties), ['spricht', 'gesprochen']);
+    assert.doesNotMatch(frage.text, /rezept|recipe|zutat|ingredient/i);
+  }
 });

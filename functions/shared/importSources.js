@@ -555,12 +555,8 @@ async function runImportFromInstagram(eingabeUrl, {language = 'de', apiKey, cuis
     if (extractedData.bodyText && extractedData.bodyText.length > MIN_BODY_TEXT_LENGTH) {
       parts.push(`Seiteninhalt:\n${extractedData.bodyText}`);
     }
-    if (transcribedAudio) {
-      const transcriptionLabel = language === 'de' ?
-        'Gesprochener Inhalt (Audiotranskription)' :
-        'Spoken Content (Audio Transcription)';
-      parts.push(`${transcriptionLabel}:\n${transcribedAudio}`);
-    }
+    // Gesprochenes und eingeblendeter Text, je mit Überschrift (transkriptText in gemini.js)
+    if (transcribedAudio) parts.push(transcribedAudio);
     const combinedText = parts.join('\n\n');
     recordStep(
         'content_combined',
