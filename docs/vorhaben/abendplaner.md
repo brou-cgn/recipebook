@@ -1450,8 +1450,9 @@ sehen davon nichts.
 
 1. ~~Verlinkte Zutat antippen (Tech-Check P46): Rindertatar für 4 statt 5 Portionen, danach auch die Suppe nicht mehr für 15.~~ Erledigt mit PR #3955 (gemergt 26.12.2026, Merge 098c662, Deploy-Lauf 2318 erfolgreich): Das Tatar öffnet mit der Menge
    aus der Zutat am ersten Schritt, und zurück steht die Suppe wieder an ihrem Schritt mit 15 Portionen, auch wer aus dem Ablauf kam. „Zurück zum Ablauf“ bleibt dabei stehen.
-2. **Karamell mit zu großer Menge im Plan** (Tech-Check P48): Der Planer versteht einen Verweis in Esslöffeln auf ein Rezept in ml als ganzes Rezept (1875 statt 169 ml), Einkaufsliste und Kochmodus
-   rechnen richtig. An den Minuten ändert das nur etwas, wenn das verlinkte Rezept Handarbeit hat; im Testmenü hat es keine. Es zählt aber zu Unrecht als „viel größere Menge“.
+2. ~~Karamell mit zu großer Menge im Plan (Tech-Check P48): 1875 statt 169 ml.~~ Erledigt 28.12.2026: Der Planer zählt mit derselben Funktion wie die Einkaufsliste, wie viele Portionen ein Verweis meint
+   (`portionenAusVerweis`, `einkaufVerweise.js`): „3 Esslöffel“ von einem Rezept in ml sind 45 ml, von einer Pizzasauce für 15 Portionen sind es 3. Nennt der Verweis keine Portionen, plant er weiter das ganze
+   Rezept. Ein Plan, in dem sich dadurch eine Menge ändert, gilt beim nächsten Öffnen als veraltet.
 3. **Vorheizen steht davor:** 39 von 1.304 Abschnitten im Bestand beginnen mit einem Schritt, der nur vorheizt. Die Arbeit öffnet dann dort, einen Wisch zu früh.
 4. **Zwei Abschnitte im Bestand springen im Rezept** (Schritte 2 und 8, 1 und 6). Der Topf öffnet nur den ersten oder den letzten davon.
 5. **Portionen von Tatar und Karamell:** Wer sie im Kochmodus ändert, ändert nur die Ansicht. Beim nächsten Öffnen gilt wieder die Menge aus dem Menü.
