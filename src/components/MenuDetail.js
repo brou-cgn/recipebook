@@ -35,7 +35,7 @@ import useMenueWeinbegleitung from '../hooks/useMenueWeinbegleitung';
 import { WeinbegleitungUebersicht, WeinbegleitungGang } from './Weinbegleitung';
 import { weinIconsAus } from '../utils/weinbegleitung/anzeige';
 import { GangZeit, GangZeitenFestlegen, GangZeitenSheet } from './GangZeiten';
-import MenueAblauf, { MenueAblaufKnopf } from './MenueAblauf';
+import MenueAblauf, { MenueAblaufHinweis, MenueAblaufKnopf } from './MenueAblauf';
 import useMenueAblauf from '../hooks/useMenueAblauf';
 import { useHasCookingMode } from '../hooks/useTabletOrientation';
 import { gaengeMitUhrzeit, hatAlleUhrzeiten } from '../utils/ablauf/gangZeiten';
@@ -123,6 +123,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const [isMobileOrTablet, setIsMobileOrTablet] = useState(() => window.innerWidth <= MOBILE_TABLET_BREAKPOINT);
   const [allButtonIcons, setAllButtonIcons] = useState(null);
   const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const kopfIcon = (key) => (allButtonIcons && getEffectiveIcon(allButtonIcons, key, isDarkMode)) || defaultButtonIcon(key, isDarkMode);
   const [shareLoading, setShareLoading] = useState(false);
   const [shareUrlCopied, setShareUrlCopied] = useState(false);
   const [showShoppingListModal, setShowShoppingListModal] = useState(false);
@@ -793,6 +794,9 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
               shoppingListIcon
             )}
           </button>
+          {ablaufSichtbar && <MenueAblaufKnopf ablauf={ablauf} darfPlanen={darfPlanen} icon={kopfIcon('menueAblauf')} onOeffnen={oeffneAblauf} />}
+          {/* Zuletzt, damit der Ablauf-Knopf nicht wandert: Mit der ersten Uhrzeit verschwindet dieser */}
+          <GangZeitenFestlegen menu={menu} darfBearbeiten={darfZeitenAendern} icon={kopfIcon('menueUhrzeiten')} onOeffnen={() => setZeigeGangZeiten(true)} />
           {canEdit && !menu.shareId && (
             <Button
               className="menu-share-button"
@@ -862,10 +866,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           <p className="menu-description menu-guests-text">{menuGuestsText}</p>
         )}
 
-        <div className="menue-ablauf-leiste">
-          {ablaufSichtbar && <MenueAblaufKnopf ablauf={ablauf} darfPlanen={darfPlanen} onOeffnen={oeffneAblauf} />}
-          <GangZeitenFestlegen menu={menu} darfBearbeiten={darfZeitenAendern} onOeffnen={() => setZeigeGangZeiten(true)} />
-        </div>
+        {ablaufSichtbar && <MenueAblaufHinweis ablauf={ablauf} />}
         {gangZeitenFehler && <p className="gang-zeiten-fehler" role="alert">{gangZeitenFehler}</p>}
 
         <WeinbegleitungUebersicht wein={wein} icons={weinIcons} />

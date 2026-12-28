@@ -363,6 +363,18 @@
     flex-shrink: 0;
   }
 
+  /* Wie in der Rezeptansicht (RecipeDetail.css): Vier Symbole und „Teilen“ stehen auf dem iPhone in einer Zeile;
+     wo es nicht passt (Schloss und „Uhrzeiten festlegen“ zugleich), rückt „Teilen“ als Ganzes darunter */
+  .menu-detail-content .mobile-action-buttons {
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .menu-detail-content .mobile-action-buttons .ui-button {
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
   .private-badge-button {
     width: 48px;
     flex-shrink: 0;

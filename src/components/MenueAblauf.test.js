@@ -6,6 +6,7 @@ import MenuDetail from './MenuDetail';
 import { ab } from '../utils/ablauf/__fixtures__/profil';
 import { ladeGeltendeProfile } from '../utils/ablaufprofil/laden';
 import { schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
+import { defaultButtonIcon } from '../utils/defaultButtonIcons';
 import { canEditMenu, canEditRecipes } from '../utils/userManagement';
 import { saveMenuAblauf, saveMenuAblaufHaken, saveMenuGangZeiten } from '../utils/menuFirestore';
 
@@ -14,10 +15,11 @@ jest.mock('../utils/ablaufprofil/laden', () => ({ ladeGeltendeProfile: jest.fn()
 jest.mock('../utils/ablaufprofil/callables', () => ({ schaetzeAblaufprofile: jest.fn() }));
 jest.mock('../utils/userFavorites', () => ({ getUserFavorites: () => Promise.resolve([]) }));
 jest.mock('../utils/menuFavorites', () => ({ getUserMenuFavorites: () => Promise.resolve([]) }));
+let mockIcons = {};
 jest.mock('../utils/customLists', () => ({
   getButtonIcons: () => Promise.resolve({}),
   getCustomLists: () => Promise.resolve({ conversionTable: [] }),
-  getEffectiveIcon: () => '',
+  getEffectiveIcon: (_icons, key) => mockIcons[key] || '',
   getDarkModePreference: () => false,
 }));
 jest.mock('../utils/userManagement', () => ({ canEditMenu: jest.fn(), canDeleteMenu: () => false, canEditRecipes: jest.fn(), canDirectlyEditRecipe: jest.fn() }));
@@ -105,6 +107,37 @@ describe('Ablauf des Abends am Menü', () => {
     jest.useRealTimers();
     global.crypto = cryptoVorher;
     breite(1024);
+  });
+
+  describe('Knopf in der Kopfleiste', () => {
+    afterEach(() => { mockIcons = {}; });
+
+    it('steht als Symbol neben der Einkaufsliste, gleich gestaltet; Tooltip und Name sagen, ob es schon einen Plan gibt', async () => {
+      const { unmount } = await zeige();
+      const einkauf = knopf('Einkaufsliste öffnen');
+      expect(einkauf.nextElementSibling).toBe(knopf('Ablauf planen'));
+      expect(knopf('Ablauf planen')).toHaveClass(...einkauf.classList);
+      expect(knopf('Ablauf planen')).toHaveAttribute('title', 'Ablauf planen');
+      expect(knopf('Ablauf planen')).toHaveTextContent(/^$/);
+      expect(knopf('Ablauf planen').querySelector('img')).toHaveAttribute('src', defaultButtonIcon('menueAblauf'));
+      unmount();
+      const ablauf = await rechne();
+      await zeige({ ...menu, ablauf });
+      expect(knopf('Einkaufsliste öffnen').nextElementSibling).toBe(knopf('Ablauf ansehen'));
+      expect(screen.queryByRole('button', { name: 'Ablauf planen' })).not.toBeInTheDocument();
+    });
+
+    it('zeigt das eingerichtete Icon, auch eines aus Text', async () => {
+      mockIcons = { menueAblauf: 'data:image/png;base64,QUJD', menueUhrzeiten: 'Uhr' };
+      await zeige(ohneZeiten);
+      expect(knopf('Ablauf planen').querySelector('img')).toHaveAttribute('src', 'data:image/png;base64,QUJD');
+      expect(knopf('Uhrzeiten festlegen')).toHaveTextContent('Uhr');
+    });
+
+    it('auf der Freigabe-Seite gibt es ihn nicht', async () => {
+      await zeige({ ...menu, shareId: 's1' }, { isSharedView: true });
+      expect(screen.queryByRole('button', { name: /^Ablauf/ })).not.toBeInTheDocument();
+    });
   });
 
   describe('planen', () => {

@@ -71,6 +71,19 @@ describe('Icon Wichteln: Teilnehmer bearbeiten', () => {
   });
 });
 
+describe('Icons in der Kopfleiste des Menüs (Abendplaner)', () => {
+  test.each([
+    ['menueAblauf', 'ablauf', 'Menü: Ablauf planen/ansehen'],
+    ['menueUhrzeiten', 'clock', 'Menü: Uhrzeiten festlegen'],
+  ])('%s ist einrichtbar, mit Dunkelmodus-Variante, in der Gruppe Menü & Tagesmenü', (key, shape, label) => {
+    expect(DEFAULT_BUTTON_ICONS[key]).toBe(defaultIcon(shape));
+    expect(DEFAULT_BUTTON_ICONS[`${key}Dark`]).toBe(defaultIcon(shape, true));
+    expect(mergeButtonIconRowDefs().find((r) => r.key === key)).toMatchObject({ label, darkKey: `${key}Dark` });
+    const group = getDefaultButtonIconGroups().groups.find((g) => g.id === 'g-tagesmenu');
+    expect(group.rowKeys.map((r) => r.key)).toContain(key);
+  });
+});
+
 describe('Icons „Wein dazu“ (Weinbegleitung)', () => {
   test.each(['weinRot', 'weinWeiss', 'weinRose', 'weinSuess', 'weinKeinStil'])(
     '%s ist einrichtbar, mit Dunkelmodus-Variante; leer = eingebautes Glas',
