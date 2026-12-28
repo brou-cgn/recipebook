@@ -100,7 +100,7 @@ const BASELINE = {
   'components/SprachWahl.css': 4,
   'components/Startseite.css': 3,
   'components/StartseitenKarussell.css': 2,
-  'components/Tagesmenu.css': 19,
+  'components/Tagesmenu.css': 16,
   'components/TrendingCard.css': 4,
   'components/TutorialCard.css': 2,
   'components/TutorialForm.css': 3,

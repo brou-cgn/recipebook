@@ -13,6 +13,7 @@ import useListenName from '../hooks/useListenName';
 import useKategorieBilder from '../hooks/useKategorieBilder';
 import { rezeptBilderGeordnet } from '../utils/rezeptBilder';
 import { bildkarussellKannZurueck } from '../utils/bildkarussell';
+import { liegtInListe } from '../utils/listenRezepte';
 import { canMoveRecipeToPublic } from '../utils/userManagement';
 import { zeigeHinweis } from '../utils/hinweis';
 
@@ -248,14 +249,11 @@ const RecipeCard = memo(function RecipeCard({ recipe, onClick, isFavorite, favor
             className="recipe-card-list-reveal-select"
           >
             <option value="" disabled>{t('zuListeAuswahl')}</option>
-            {privateLists.map((list) => {
-              const isInList = list.recipeIds?.includes(recipe.id) || recipe.groupId === list.id;
-              return (
-                <option key={list.id} value={list.id}>
-                  {isInList ? `✓ ${listenName(list)}` : listenName(list)}
-                </option>
-              );
-            })}
+            {privateLists.map((list) => (
+              <option key={list.id} value={list.id}>
+                {liegtInListe(recipe, list) ? `✓ ${listenName(list)}` : listenName(list)}
+              </option>
+            ))}
           </select>
         </div>
       )}

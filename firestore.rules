@@ -1121,6 +1121,20 @@ service cloud.firestore {
             || ('memberIds' in listDoc.data && request.auth.uid in listDoc.data.memberIds);
       }
 
+      function changesOnly(fields) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+      }
+
+      // "Erzähl, wie war es?" on a tile in the Kochatelier: one member decides for the whole list, so every
+      // entry of the recipe gets the same vote, which is then also what the votes add up to (kachelMenue.js).
+      function isDecisionForList() {
+        let entry = request.resource.data;
+        return changesOnly(['flag', 'expiresAt', 'calculatedFlag', 'calculatedExpiresAt'])
+            && entry.flag in ['geparkt', 'archiv']
+            && entry.calculatedFlag == entry.flag
+            && entry.calculatedExpiresAt == entry.expiresAt;
+      }
+
       allow read: if isAuthenticated()
                   && (request.auth.uid == resource.data.userID
                       || isListMemberOf(resource.data.listID));
@@ -1129,12 +1143,14 @@ service cloud.firestore {
         request.auth.uid == resource.data.userID
         || (
           isListMemberOf(resource.data.listID)
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['calculatedFlag', 'calculatedExpiresAt'])
+          && (changesOnly(['calculatedFlag', 'calculatedExpiresAt']) || isDecisionForList())
         )
       );
-      allow delete: if (isAuthenticated() && request.auth.uid == resource.data.userID)
-                    || isAdmin();
+      // List members too: once a recipe has moved on to the target list, all its votes go.
+      allow delete: if isAuthenticated()
+                    && (request.auth.uid == resource.data.userID
+                        || isAdmin()
+                        || isListMemberOf(resource.data.listID));
     }
 
     // Collection-group rules: queries via collectionGroup() (subscribeToAllEvents,

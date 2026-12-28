@@ -22,6 +22,10 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Anmeldung, geprüft durch `useAppDaten.test.js`), wo jemand gerade ist und was darüber offen ist nur in
   `useNavigation.js` (`oeffne`, `wechsle`; ein Wechsel des Bereichs schließt alles), was man tun kann in den
   `use…Aktionen.js`, welche Ansicht zu sehen ist in `Ansicht.js`. Zustand, den nur eine Ansicht braucht, bleibt in ihr.
+- Kochatelier (Tech-Check A1): `src/components/Tagesmenu.js` setzt die Ansicht zusammen, die Bausteine liegen in
+  `src/components/kochatelier/`: Swipes nur aus `useSwipes.js`, was offen ist nur in `useAnsicht.js`, wann der Stapel endet
+  nur in `useStapel.js`. Welche Rezepte und Mitglieder zu einer Liste gehören und was gemeinsame Kandidaten sind, sagt in
+  der ganzen App nur `src/utils/listenRezepte.js`.
 - Backend: Firebase (Firestore, Auth, Storage, Cloud Functions in `functions/`).
 - Zugriffsregeln: `firestore.rules`, `storage.rules`; Dokumentation in `docs/architecture/security.md`.
 - Rollen: `admin`, `edit`, `comment`, `read`, `guest`. Jedes Rezept hat eine `groupId`.

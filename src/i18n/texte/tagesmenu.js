@@ -24,7 +24,7 @@ export default {
     filterOeffnen: 'Filter öffnen',
     zumTagesmenue: 'Zum Tagesmenü',
     zurueckZumStapel: 'Zurück zum Swipestapel',
-    // Menü einer Kachel; die deutschen Punkte bleiben im Code Kennung (TAGESMENU_KACHEL_MENU_ITEMS)
+    // Menü einer Kachel; die deutschen Punkte bleiben im Code Kennung (kochatelier/kachelMenue.js)
     kachelMenueOeffnen: 'Kachel-Kontextmenü öffnen',
     menuePrompt: 'Erzähl, wie war es?',
     menueEnttaeuscht: 'Ich bin enttäuscht',
@@ -58,7 +58,7 @@ export default {
     filterOeffnen: 'Open filters',
     zumTagesmenue: 'To the daily menu',
     zurueckZumStapel: 'Back to the swipe stack',
-    // Menü einer Kachel; die deutschen Punkte bleiben im Code Kennung (TAGESMENU_KACHEL_MENU_ITEMS)
+    // Menü einer Kachel; die deutschen Punkte bleiben im Code Kennung (kochatelier/kachelMenue.js)
     kachelMenueOeffnen: 'Open tile menu',
     menuePrompt: 'Tell us, how was it?',
     menueEnttaeuscht: 'I’m disappointed',
@@ -92,7 +92,7 @@ export default {
     filterOeffnen: 'Ouvrir les filtres',
     zumTagesmenue: 'Vers le menu du jour',
     zurueckZumStapel: 'Retour à la pile',
-    // Menü einer Kachel; die deutschen Punkte bleiben im Code Kennung (TAGESMENU_KACHEL_MENU_ITEMS)
+    // Menü einer Kachel; die deutschen Punkte bleiben im Code Kennung (kochatelier/kachelMenue.js)
     kachelMenueOeffnen: 'Ouvrir le menu de la vignette',
     menuePrompt: `Raconte, c’était comment${NBSP}?`,
     menueEnttaeuscht: 'Ça m’a déçu',

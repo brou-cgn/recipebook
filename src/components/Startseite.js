@@ -12,7 +12,7 @@ import { findFuerDichEntdecktList, isFuerDichEntdecktList, hideExpiredCarriedRec
 import { getEffectiveIcon, getMaxKandidatenSchwelle, getStartseitenKandidatenLeertext, DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT, DEFAULT_MAX_KANDIDATEN_SCHWELLE, getAlltagsklassikerLeertext, DEFAULT_ALLTAGSKLASSIKER_LEERTEXT } from '../utils/customLists';
 import { getAllMembersSwipeFlagDocsForList, getSwipeFlagDocsByRecipeForUser } from '../utils/recipeSwipeFlags';
 import { isBase64Image } from '../utils/imageUtils';
-import { calculateRecipeSortIndex, buildNutritionReferenceIndex, createSeasonLookup, sortRecipesBySortIndex } from '../utils/recipeSortIndex';
+import { sortRecipesBySortIndex } from '../utils/recipeSortIndex';
 import { useNutritionReference } from '../contexts/NutritionReferenceContext';
 import { getCuisineProposals } from '../utils/cuisineProposalsFirestore';
 import { getKuechenbetriebFabConfig } from '../utils/kuechenbetriebTabs';
@@ -20,11 +20,12 @@ import { useTexte } from '../contexts/SpracheContext';
 import startseiteTexte from '../i18n/texte/startseite';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import useListenName from '../hooks/useListenName';
-import useFavoritenIds from '../hooks/useFavoritenIds';
 import useButtonIcons from '../hooks/useButtonIcons';
 import useSitzungsWert, { useNachUebergang } from '../hooks/useSitzungsWert';
+import useSortIndex from '../hooks/useSortIndex';
 import { KEINE_KOCHDATEN } from '../hooks/useEigeneKochdaten';
 import { KEINE_SAISONEINTRAEGE } from '../hooks/useSaisonmatrix';
+import { gemeinsameKandidaten, listenMitglieder, rezepteDerListe } from '../utils/listenRezepte';
 import { alsMs } from '../utils/zeitstempel';
 
 const TRENDING_DAYS = 7;
@@ -46,10 +47,6 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   // Standardtext, erscheint er in der geltenden Sprache.
   const leertext = (wert, standard, schluessel) => (!wert || wert === standard ? t(schluessel) : wert);
   const { rows: nutritionReferenceRows, loading: nutritionReferenceLoading } = useNutritionReference();
-  const nutritionReferenceIndex = useMemo(
-    () => buildNutritionReferenceIndex(nutritionReferenceRows),
-    [nutritionReferenceRows]
-  );
   const [isCreatingInspiration, setIsCreatingInspiration] = useState(false);
   const [fabPressed, setFabPressed] = useState(false);
   const [showInspirationPicker, setShowInspirationPicker] = useState(false);
@@ -114,14 +111,7 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   }, { bereit: nachUebergang, fehlerWert: [] });
   const cuisineProposals = vorschlaege.wert || KEINE_VORSCHLAEGE;
 
-  // Compute list member IDs for the default web import list
-  const listMemberIds = useMemo(() => {
-    if (!defaultWebImportList) return [];
-    const memberIds = Array.isArray(defaultWebImportList.memberIds) ? defaultWebImportList.memberIds : [];
-    return defaultWebImportList.ownerId
-      ? [...new Set([defaultWebImportList.ownerId, ...memberIds])]
-      : memberIds;
-  }, [defaultWebImportList]);
+  const listMemberIds = useMemo(() => listenMitglieder(defaultWebImportList), [defaultWebImportList]);
 
   // Gemeinsame Kandidaten: Einstellungen und die Swipe-Flags aller Mitglieder der Inspirationsliste, parallel geladen
   // (Dauer = die längere der beiden Abfragen). Neu geladen wird bei einer anderen Liste oder anderen Mitgliedern.
@@ -144,15 +134,6 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
     : DEFAULT_MAX_KANDIDATEN_SCHWELLE;
   const kandidatenLeertext = kandidaten.wert?.leertext || DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT;
 
-  // All recipes belonging to the default web import list
-  const allListRecipes = useMemo(() => {
-    if (!defaultWebImportList) return [];
-    const groupRecipeIds = Array.isArray(defaultWebImportList.recipeIds) ? defaultWebImportList.recipeIds : [];
-    return recipes.filter(
-      (r) => r.groupId === defaultWebImportList.id || groupRecipeIds.includes(r.id)
-    );
-  }, [recipes, defaultWebImportList]);
-
   // Persönliche Liste "Für dich entdeckt" – Kachel nur mit Berechtigung
   const fuerDichEntdecktList = useMemo(() => (
     currentUser?.fuerDichEntdeckt ? findFuerDichEntdecktList(groups, currentUser.id) : null
@@ -169,85 +150,31 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   const fuerDichSwipeDocs = fuerDichSwipe.wert || null;
 
   const fuerDichEntdecktRecipes = useMemo(() => {
-    if (!fuerDichEntdecktList) return [];
-    const groupRecipeIds = Array.isArray(fuerDichEntdecktList.recipeIds) ? fuerDichEntdecktList.recipeIds : [];
-    const listRecipes = recipes.filter(
-      (r) => r.groupId === fuerDichEntdecktList.id || groupRecipeIds.includes(r.id)
-    );
+    const listRecipes = rezepteDerListe(fuerDichEntdecktList, recipes);
     return fuerDichSwipeDocs
       ? hideExpiredCarriedRecipes(fuerDichEntdecktList, listRecipes, fuerDichSwipeDocs)
       : listRecipes;
   }, [recipes, fuerDichEntdecktList, fuerDichSwipeDocs]);
 
-  const allAlltagsklassikerRecipes = useMemo(() => {
-    if (!defaultEverydayClassicsList) return [];
-    const groupRecipeIds = Array.isArray(defaultEverydayClassicsList.recipeIds) ? defaultEverydayClassicsList.recipeIds : [];
-    return recipes.filter(
-      (r) => r.groupId === defaultEverydayClassicsList.id || groupRecipeIds.includes(r.id)
-    );
-  }, [recipes, defaultEverydayClassicsList]);
+  const allAlltagsklassikerRecipes = useMemo(
+    () => rezepteDerListe(defaultEverydayClassicsList, recipes),
+    [recipes, defaultEverydayClassicsList]
+  );
 
   // Sortierte Karusselle (Alltagsklassiker, Relevant, Saisonal) erst zeigen, wenn alles da ist, was die Reihenfolge
   // bestimmt: Sonst stünden sie erst alphabetisch da und sortierten mit jeder nachgeladenen Quelle um (Tech-Check P32).
   // Kochdaten und Saisonmatrix lädt die App einmal je Anmeldung, die Favoriten merkt sich useFavoritenIds; ab dem
   // zweiten Besuch ist so alles sofort da.
-  const { ids: favoriteRecipeIds, geladen: favoritenGeladen } = useFavoritenIds(currentUser?.id);
+  const { sortIndex, seasonLookup, favoritenGeladen } = useSortIndex(currentUser?.id, { cookDatesMap, seasonMatrixEntries, nutritionReferenceRows });
   const saisonDatenBereit = seasonMatrixLoaded && !nutritionReferenceLoading;
   const sortierDatenBereit = saisonDatenBereit && cookDatesLoaded && favoritenGeladen;
 
-  // Saisonabgleich einmal vorbereitet, Sortindex je Rezept einmal berechnet (nicht in jedem Vergleich)
-  const seasonLookup = useMemo(() => createSeasonLookup({
-    seasonMatrixEntries,
-    nutritionReferenceRows,
-    nutritionReferenceIndex,
-    currentMonth: new Date().getMonth() + 1,
-  }), [seasonMatrixEntries, nutritionReferenceRows, nutritionReferenceIndex]);
-
-  const sortIndexVon = useMemo(() => {
-    const favoriten = new Set(favoriteRecipeIds);
-    const nowMs = Date.now();
-    const indexJeRezept = new Map();
-    return (recipe) => {
-      if (!indexJeRezept.has(recipe)) {
-        indexJeRezept.set(recipe, calculateRecipeSortIndex({
-          isFavorite: favoriten.has(recipe.id),
-          lastCookDateMs: cookDatesMap.get(recipe.id) ?? null,
-          recipe,
-          nowMs,
-          seasonLookup,
-        }));
-      }
-      return indexJeRezept.get(recipe);
-    };
-  }, [favoriteRecipeIds, cookDatesMap, seasonLookup]);
-
-  // Gemeinsame Kandidaten: recipes where at least one member's calculatedFlag is 'kandidat'
-  // with a future calculatedExpiresAt. Sorted alphabetically.
-  // Note: in allMembersFlagDocs, `.flag` stores calculatedFlag, `.explicitFlag` stores the
-  // explicit swipe flag, and `.expiresAtMillis` stores calculatedExpiresAt in ms.
-  const kandidatRecipeIds = useMemo(() => {
-    const ids = new Set();
-    for (const uid of listMemberIds) {
-      const userDocs = allMembersFlagDocs[uid] || {};
-      for (const [recipeId, doc] of Object.entries(userDocs)) {
-        if (doc && doc.explicitFlag !== null && doc.flag === 'kandidat' && !doc.isExpired && doc.expiresAtMillis !== null) {
-          ids.add(recipeId);
-        }
-      }
-    }
-    return ids;
-  }, [allMembersFlagDocs, listMemberIds]);
-
-  const gemeinsameKandidaten = useMemo(() => {
-    if (listMemberIds.length <= 1) return [];
-    const pool = allListRecipes.filter((r) => {
-      const currentUserDoc = allMembersFlagDocs[currentUser?.id]?.[r.id];
-      if (!currentUserDoc || currentUserDoc.explicitFlag === null) return false;
-      return kandidatRecipeIds.has(r.id);
-    });
-    const sorted = [...pool].sort((a, b) => (a.title || '').localeCompare(b.title || '', undefined, { sensitivity: 'base' }));
-    return sorted.slice(0, maxKandidatenSchwelle);
-  }, [allListRecipes, listMemberIds, allMembersFlagDocs, currentUser?.id, maxKandidatenSchwelle, kandidatRecipeIds]);
+  // „Meine Kochideen“: die gemeinsamen Kandidaten der Inspirationsliste, alphabetisch
+  const kochideen = useMemo(() => (
+    gemeinsameKandidaten(rezepteDerListe(defaultWebImportList, recipes), listMemberIds, allMembersFlagDocs, currentUser?.id)
+      .sort((a, b) => (a.title || '').localeCompare(b.title || '', undefined, { sensitivity: 'base' }))
+      .slice(0, maxKandidatenSchwelle)
+  ), [defaultWebImportList, recipes, listMemberIds, allMembersFlagDocs, currentUser?.id, maxKandidatenSchwelle]);
 
   const handleKandidatenMehrClick = () => {
     onViewChange?.('tagesmenu');
@@ -277,8 +204,8 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   ), [recipes]);
 
   const relevanteRezepte = useMemo(() => (
-    sortierDatenBereit ? sortRecipesBySortIndex(recipes, sortIndexVon).slice(0, NEUE_REZEPTE_TOP) : []
-  ), [recipes, sortIndexVon, sortierDatenBereit]);
+    sortierDatenBereit ? sortRecipesBySortIndex(recipes, sortIndex).slice(0, NEUE_REZEPTE_TOP) : []
+  ), [recipes, sortIndex, sortierDatenBereit]);
 
   // Die ersten zehn Rezepte mit einer Zutat in Hauptsaison, in der Reihenfolge der Rezeptliste
   const saisonaleRezepte = useMemo(() => {
@@ -359,8 +286,8 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   };
 
   const alltagsklassikerRecipes = useMemo(() => (
-    sortierDatenBereit ? sortRecipesBySortIndex(allAlltagsklassikerRecipes, sortIndexVon).slice(0, ALLTAGSKLASSIKER_TOP) : []
-  ), [allAlltagsklassikerRecipes, sortIndexVon, sortierDatenBereit]);
+    sortierDatenBereit ? sortRecipesBySortIndex(allAlltagsklassikerRecipes, sortIndex).slice(0, ALLTAGSKLASSIKER_TOP) : []
+  ), [allAlltagsklassikerRecipes, sortIndex, sortierDatenBereit]);
 
   const handleAssignAlltagsklassikerList = async (listId) => {
     if (!onAssignEverydayClassicsList || isAssigningAlltagsklassiker) return;
@@ -479,7 +406,7 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
       />
       <StartseitenKarussell
         title={t('meineKochideen')}
-        items={gemeinsameKandidaten.slice(0, KOCHIDEEN_KARUSSELL_MAX)}
+        items={kochideen.slice(0, KOCHIDEEN_KARUSSELL_MAX)}
         loading={kandidatenLoading}
         renderItem={(recipe) => (
           <TrendingCard

@@ -65,7 +65,7 @@ Quelle ist immer `firestore.rules` bzw. `storage.rules`; diese Tabelle gibt den 
 | `users/{uid}/followBlocks` | Eigentümer (von ihm blockierte Personen) | niemand (nur Cloud Function) |
 | `users/{uid}/fuerDichEntdeckt` | Eigentümer, nur Mitglieder | niemand (nur Cloud Function) |
 | `followCooldowns`, `followLimits`, `listPushLimits`, `invitationLimits`, `wichtelMailLimits`, `wichtelNeuigkeiten`, `wichtelErinnerungen` | niemand | niemand (nur Cloud Function) |
-| `recipeSwipeFlags` | Eigentümer, Mitglieder derselben Liste | Eigentümer; Listenmitglieder nur `calculatedFlag`, `calculatedExpiresAt` |
+| `recipeSwipeFlags` | Eigentümer, Mitglieder derselben Liste | Eigentümer; Listenmitglieder an fremden Einträgen nur `calculatedFlag` und `calculatedExpiresAt` oder die Entscheidung für die ganze Liste („Erzähl, wie war es?“: `flag` auf `geparkt` oder `archiv`, Ergebnis und Ablauf gleich); Löschen: Eigentümer, Admin, Listenmitglieder (wenn das Rezept in die Zielliste umzieht; Tech-Check P68) |
 | `aiScanLimits` | `edit`+ | Admin |
 | `aiNutritionLimits`, `aiRephraseLimits`, `aiVersionLimits`, `aiWeinprofilLimits`, `aiAblaufprofilLimits`, `aiTitelUebersetzungLimits`, `aiInhaltUebersetzungLimits`, `aiListenUebersetzungLimits`, `importSweeperLimits` | niemand | niemand (nur Cloud Function) |
 | `rezeptUebersetzungen` | Mitglieder und Nutzer ohne Profil (nicht anonym), nur einzeln (`get`), kein Auflisten | niemand (nur Cloud Function: `uebersetzeRezeptInhalt`, `backfillInhaltUebersetzungen`; Mehrsprachigkeit) |
