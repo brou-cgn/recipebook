@@ -35,6 +35,8 @@ import { trageInhaltUebersetzungenNach, trageTextUebersetzungenNach, trageTitelU
 import { trageAblaufprofileNach } from '../utils/ablaufprofil/callables';
 import UndoSnackbar from './UndoSnackbar';
 import useUndoableDelete from '../hooks/useUndoableDelete';
+import useRueckfrage from '../hooks/useRueckfrage';
+import { zeigeHinweis } from '../utils/hinweis';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import {
   DndContext,
@@ -267,6 +269,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   const isAdmin = isCurrentUserAdmin();
   const isModerator = currentUser?.role === ROLES.MODERATOR;
   const { werte, setWerte, setze, speichere, setzeListenZurueck } = useEinstellungen(isAdmin);
+  const { frageNach, rueckfrage } = useRueckfrage();
   const [newCuisine, setNewCuisine] = useState('');
   const [newCategory, setNewCategory] = useState('');
   const [newUnitRowType, setNewUnitRowType] = useState('unit');
@@ -351,7 +354,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
       const compressed = await compressImage(base64, 800, 600, 0.8);
       setFaqForm(prev => ({ ...prev, screenshot: compressed }));
     } catch (error) {
-      alert(error.message);
+      zeigeHinweis(error.message);
     } finally {
       setUploadingFaqScreenshot(false);
     }
@@ -359,7 +362,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
 
   const handleSaveFaq = async () => {
     if (!faqForm.title.trim()) {
-      alert('Bitte gib einen Titel für den Kochschule-Eintrag ein.');
+      zeigeHinweis('Bitte gib einen Titel für den Kochschule-Eintrag ein.');
       return;
     }
     setSavingFaq(true);
@@ -389,7 +392,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
       setFaqForm({ title: '', description: '', screenshot: null, level: 1, adminOnly: false, showOnDesktop: true, showOnMobile: true });
       setEditingFaqId(null);
     } catch (error) {
-      alert('Fehler beim Speichern des Kochschule-Eintrags: ' + error.message);
+      zeigeHinweis('Fehler beim Speichern des Kochschule-Eintrags: ' + error.message);
     } finally {
       setSavingFaq(false);
     }
@@ -411,7 +414,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
         try {
           await deleteFaq(faq.id);
         } catch (error) {
-          alert('Fehler beim Löschen des Kochschule-Eintrags: ' + error.message);
+          zeigeHinweis('Fehler beim Löschen des Kochschule-Eintrags: ' + error.message);
         }
       },
       onUndo: () => {},
@@ -461,16 +464,22 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
   };
 
   const handleImportFaqFromMd = async () => {
-    if (!window.confirm('Möchtest du alle FAQ-Einträge aus der FAQ.md importieren? Bereits vorhandene Einträge bleiben erhalten.')) return;
+    const ja = await frageNach({
+      title: 'FAQ.md importieren',
+      message: 'Möchtest du alle FAQ-Einträge aus der FAQ.md importieren? Bereits vorhandene Einträge bleiben erhalten.',
+      confirmLabel: 'Importieren',
+      confirmVariant: 'primary',
+    });
+    if (!ja) return;
     setImportingFaq(true);
     try {
       const response = await fetch(process.env.PUBLIC_URL + '/FAQ.md', { cache: 'no-cache' });
       if (!response.ok) throw new Error('FAQ.md konnte nicht geladen werden.');
       const text = await response.text();
       const count = await importFaqsFromMarkdown(text, faqs);
-      alert(`${count} FAQ-Einträge erfolgreich importiert.`);
+      zeigeHinweis(count === 1 ? '1 FAQ-Eintrag importiert.' : `${count} FAQ-Einträge importiert.`);
     } catch (error) {
-      alert('Fehler beim Import: ' + error.message);
+      zeigeHinweis('Fehler beim Import: ' + error.message);
     } finally {
       setImportingFaq(false);
     }
@@ -564,27 +573,58 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
       // Apply favicon settings immediately (includes DOM updates, service worker notification, and manifest update)
       await applyFaviconSettings();
 
-      alert('Einstellungen erfolgreich gespeichert!');
+      zeigeHinweis('Einstellungen gespeichert.');
     } catch (error) {
       console.error('Fehler beim Speichern der Einstellungen:', error);
-      alert('Fehler beim Speichern der Einstellungen. Bitte versuchen Sie es erneut.');
+      zeigeHinweis('Fehler beim Speichern der Einstellungen. Bitte versuche es erneut.');
     }
   };
 
   const handleReset = async () => {
-    if (window.confirm('Möchten Sie wirklich alle Listen auf die Standardwerte zurücksetzen?')) {
-      try {
-        await setzeListenZurueck();
-        invalidateUnitsCache();
-        setPendingCuisineRenames([]);
-        setPendingCategoryRenames([]);
-        setPendingCuisineDeletes([]);
-        setPendingCategoryDeletes([]);
-        alert('Listen auf Standardwerte zurückgesetzt!');
-      } catch (error) {
-        console.error('Fehler beim Zurücksetzen der Listen:', error);
-        alert('Fehler beim Zurücksetzen der Listen. Bitte versuchen Sie es erneut.');
-      }
+    const ja = await frageNach({
+      title: 'Listen zurücksetzen',
+      message: 'Möchtest du wirklich alle Listen auf die Standardwerte zurücksetzen?',
+      confirmLabel: 'Zurücksetzen',
+    });
+    if (!ja) return;
+    try {
+      await setzeListenZurueck();
+      invalidateUnitsCache();
+      setPendingCuisineRenames([]);
+      setPendingCategoryRenames([]);
+      setPendingCuisineDeletes([]);
+      setPendingCategoryDeletes([]);
+      zeigeHinweis('Listen auf die Standardwerte zurückgesetzt.');
+    } catch (error) {
+      console.error('Fehler beim Zurücksetzen der Listen:', error);
+      zeigeHinweis('Fehler beim Zurücksetzen der Listen. Bitte versuche es erneut.');
+    }
+  };
+
+  const handleResetPrompt = async () => {
+    const ja = await frageNach({
+      title: 'KI-Prompt zurücksetzen',
+      message: 'Möchtest du den KI-Prompt wirklich auf den Standard zurücksetzen?',
+      confirmLabel: 'Zurücksetzen',
+    });
+    if (!ja) return;
+    try {
+      const defaultPrompt = await resetAIRecipePrompt(currentUser?.id);
+      setAiPrompt(defaultPrompt);
+      setAiPromptHistory(await getAIRecipePromptHistory());
+      zeigeHinweis('KI-Prompt auf den Standard zurückgesetzt.');
+    } catch (error) {
+      zeigeHinweis('Fehler beim Zurücksetzen: ' + error.message);
+    }
+  };
+
+  const handleSavePrompt = async () => {
+    try {
+      await saveAIRecipePrompt(aiPrompt, currentUser?.id);
+      setAiPromptHistory(await getAIRecipePromptHistory());
+      zeigeHinweis('KI-Prompt gespeichert.');
+    } catch (error) {
+      zeigeHinweis('Fehler beim Speichern: ' + error.message);
     }
   };
 
@@ -1257,7 +1297,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
         <div className="settings-section">
           <h3>Umrechnungstabelle</h3>
           <p className="section-description">
-            Definieren Sie Umrechnungswerte für Zutaten. Die Tabelle gibt an, wie viel Gramm (g) oder Milliliter (ml) eine Einheit einer Zutat entspricht.
+            Lege Umrechnungswerte für Zutaten fest. Die Tabelle gibt an, wie viel Gramm (g) oder Milliliter (ml) eine Einheit einer Zutat entspricht.
           </p>
           <div className="conversion-table-container">
             <table className="conversion-table">
@@ -1451,35 +1491,10 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
                 rows={15}
               />
               <div className="prompt-actions">
-                <Button
-                  variant="ghost"
-                  onClick={async () => {
-                    if (window.confirm('Möchten Sie den KI-Prompt wirklich auf den Standard zurücksetzen?')) {
-                      try {
-                        const defaultPrompt = await resetAIRecipePrompt(currentUser?.id);
-                        setAiPrompt(defaultPrompt);
-                        setAiPromptHistory(await getAIRecipePromptHistory());
-                        alert('KI-Prompt auf Standard zurückgesetzt!');
-                      } catch (e) {
-                        alert('Fehler beim Zurücksetzen: ' + e.message);
-                      }
-                    }
-                  }}
-                >
+                <Button variant="ghost" onClick={handleResetPrompt}>
                   Auf Standard zurücksetzen
                 </Button>
-                <Button
-                  variant="primary"
-                  onClick={async () => {
-                    try {
-                      await saveAIRecipePrompt(aiPrompt, currentUser?.id);
-                      setAiPromptHistory(await getAIRecipePromptHistory());
-                      alert('KI-Prompt erfolgreich gespeichert!');
-                    } catch (e) {
-                      alert('Fehler beim Speichern: ' + e.message);
-                    }
-                  }}
-                >
+                <Button variant="primary" onClick={handleSavePrompt}>
                   Speichern
                 </Button>
               </div>
@@ -1743,6 +1758,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
           </div>
         </div>
       </div>
+      {rueckfrage}
     </div>
   );
 }

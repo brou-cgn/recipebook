@@ -4,6 +4,7 @@
  * und deshalb in jeder Ansicht gilt. Es gibt höchstens einen Hinweis; ein neuer ersetzt den alten.
  *
  *   zeigeHinweis(t('fehlerSpeichern'));
+ *   zeigeHinweis(langeListe, { bleibt: true }); // steht, bis ihn jemand schließt
  */
 let aktuell = null;
 let laufendeNummer = 0;
@@ -12,12 +13,13 @@ const zuhoerer = new Set();
 const melden = () => zuhoerer.forEach((fn) => fn());
 
 /**
- * @param {string} text - schon in der geltenden Sprache
+ * @param {string} text - schon in der geltenden Sprache; Zeilenumbrüche bleiben
+ * @param {{bleibt?: boolean}} [optionen] - `bleibt`: geht nicht von selbst weg, für Texte, die man in Ruhe lesen muss
  */
-export function zeigeHinweis(text) {
+export function zeigeHinweis(text, { bleibt = false } = {}) {
   if (!text) return;
   laufendeNummer += 1;
-  aktuell = { nummer: laufendeNummer, text: String(text) };
+  aktuell = { nummer: laufendeNummer, text: String(text), bleibt };
   melden();
 }
 
@@ -33,7 +35,7 @@ export function abonniereHinweis(fn) {
   return () => zuhoerer.delete(fn);
 }
 
-/** @returns {{nummer: number, text: string}|null} dasselbe Objekt, solange sich nichts ändert */
+/** @returns {{nummer: number, text: string, bleibt: boolean}|null} dasselbe Objekt, solange sich nichts ändert */
 export const aktuellerHinweis = () => aktuell;
 
 /**

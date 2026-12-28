@@ -15,6 +15,7 @@ import useGemerkteListe from '../hooks/useGemerkteListe';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import { ordneNachVorrat } from '../utils/vorrat';
 import { portionenZumMerken } from '../utils/einkaufPortionen';
+import { zeigeHinweis } from '../utils/hinweis';
 import { formatiereDatum } from '../i18n/format';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import einkaufslisteTexte from '../i18n/texte/einkaufsliste';
@@ -189,7 +190,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
         sid = await onEnableSharing();
       }
       if (!sid) {
-        alert(t('teilenNoetig'));
+        zeigeHinweis(t('teilenNoetig'));
         return;
       }
       // Only export unchecked (open) items that are on the list, not what the person
@@ -226,7 +227,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
       window.location.href = bringUrl;
     } catch (err) {
       console.error('Bring! export failed:', err);
-      alert(t('fehlerBring'));
+      zeigeHinweis(t('fehlerBring'));
     } finally {
       setBringLoading(false);
     }

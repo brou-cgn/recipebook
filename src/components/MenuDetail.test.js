@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import MenuDetail from './MenuDetail';
 
@@ -958,6 +958,37 @@ describe('MenuDetail - Menü löschen mit App-Dialog (D2)', () => {
     fireEvent.click(container.querySelector('.delete-fab-button'));
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
     expect(onDelete).not.toHaveBeenCalled();
+  });
+});
+
+describe('MenuDetail – Menü veröffentlichen (Tech-Check M15)', () => {
+  test('fragt im App-Dialog nach und veröffentlicht erst nach Ja', async () => {
+    const onPublish = jest.fn().mockResolvedValue(undefined);
+    render(
+      <MenuDetail
+        menu={{ id: 'm-1', name: 'Sommerfest', privat: true, authorId: 'user-1', createdBy: 'user-1', recipeIds: [], sections: [] }}
+        recipes={[]}
+        onBack={() => {}}
+        onEdit={() => {}}
+        onDelete={() => {}}
+        onPublish={onPublish}
+        onSelectRecipe={() => {}}
+        onToggleMenuFavorite={() => Promise.resolve()}
+        currentUser={{ id: 'user-1', role: 'edit' }}
+        allUsers={[]}
+      />
+    );
+    const frage = () => screen.queryByRole('alertdialog', { name: 'Menü veröffentlichen' });
+
+    // Knopf oben und das Schloss am Bild
+    fireEvent.click(screen.getAllByTitle('Menü veröffentlichen')[0]);
+    expect(frage()).toHaveTextContent('„Sommerfest“');
+    await act(async () => fireEvent.click(within(frage()).getByRole('button', { name: 'Abbrechen' })));
+    expect(onPublish).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByTitle('Menü veröffentlichen')[0]);
+    await act(async () => fireEvent.click(within(frage()).getByRole('button', { name: 'Veröffentlichen' })));
+    expect(onPublish).toHaveBeenCalledWith('m-1');
   });
 });
 

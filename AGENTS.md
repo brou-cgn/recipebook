@@ -130,6 +130,10 @@ erzwungen — wo das gilt, steht die Datei dabei.
 - Ausnahme: Die Zeilen der Mise en Place im Ablauf (`AblaufMiseZeile.js`) löschen überall nur per Linksswipe, ohne
   `DeleteRowButton` (Entscheidung vom 28.12.2026). Am Rechner geht das mit gedrückter Maustaste (`useSwipeToDelete`
   mit `mouse: true`) und auf der Tastatur mit Entf.
+- **Meldungen und Rückfragen** (Tech-Check M15): nie `alert`, `confirm` oder `prompt` des Browsers, ESLint (`no-alert`)
+  lehnt sie ab. Ergebnis oder Fehler einer Aktion: `zeigeHinweis(text)` (`src/utils/hinweis.js`), mit
+  `{ bleibt: true }`, wenn man den Text in Ruhe lesen muss. Fehlt etwas in einem Formular: `usePflichtfelder`, dann
+  steht die Meldung am Feld. Ja oder Nein: `useRueckfrage` (`ConfirmDialog`), beim Löschen nur in den Fällen oben.
 - **Knöpfe**: `src/components/Button.js` mit den Rollen `primary` (die eine abschließende Aktion,
   höchstens eine je Bildschirm oder Dialog), `secondary` (Abbrechen, Zurück, weitere Aktionen),
   `danger` (nur die Bestätigung im Lösch-Dialog), `danger-quiet` (Löschen in Werkzeugleisten) und

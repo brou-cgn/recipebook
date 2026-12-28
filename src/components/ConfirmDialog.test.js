@@ -16,4 +16,16 @@ describe('ConfirmDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+
+  it('bricht mit Escape ab, ohne dass die Ansicht darunter die Taste auch noch bekommt', () => {
+    const onCancel = jest.fn();
+    const darunter = jest.fn();
+    document.addEventListener('keydown', darunter);
+    render(<ConfirmDialog title="Liste löschen" message="Wirklich löschen?" onConfirm={jest.fn()} onCancel={onCancel} />);
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Löschen' }), { key: 'Escape' });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(darunter).not.toHaveBeenCalled();
+    document.removeEventListener('keydown', darunter);
+  });
 });

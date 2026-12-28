@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import GroupDetail from './GroupDetail';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import { sendGroupInvitation } from '../utils/groupFirestore';
@@ -441,7 +441,6 @@ describe('GroupDetail – leave group feature', () => {
   // Verlassen trägt nur sich selbst aus (removeGroupMember), statt die ganze Mitgliederliste zu
   // schreiben: Mehr lassen die Regeln einem Mitglied nicht zu (Tech-Check S31).
   it('trägt beim Verlassen nur das eigene Mitglied aus und kehrt zurück', async () => {
-    window.confirm = jest.fn().mockReturnValue(true);
     const onUpdateGroup = jest.fn().mockResolvedValue(undefined);
     const onRemoveMember = jest.fn().mockResolvedValue(undefined);
     const onBack = jest.fn();
@@ -449,6 +448,9 @@ describe('GroupDetail – leave group feature', () => {
     goToEinstellungen();
 
     fireEvent.click(screen.getByRole('button', { name: /Liste verlassen/i }));
+    const frage = screen.getByRole('alertdialog', { name: 'Liste verlassen' });
+    expect(onRemoveMember).not.toHaveBeenCalled();
+    fireEvent.click(within(frage).getByRole('button', { name: 'Liste verlassen' }));
 
     await waitFor(() => expect(onBack).toHaveBeenCalled());
     expect(onRemoveMember).toHaveBeenCalledTimes(1);
@@ -457,14 +459,15 @@ describe('GroupDetail – leave group feature', () => {
   });
 
   it('schreibt nichts, wenn die Rückfrage zum Verlassen abgebrochen wird', async () => {
-    window.confirm = jest.fn().mockReturnValue(false);
     const onUpdateGroup = jest.fn();
     const onRemoveMember = jest.fn();
     render(<GroupDetail {...defaultProps} currentUser={mockMember} onUpdateGroup={onUpdateGroup} onRemoveMember={onRemoveMember} />);
     goToEinstellungen();
 
     fireEvent.click(screen.getByRole('button', { name: /Liste verlassen/i }));
+    await act(async () => fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Abbrechen' })));
 
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(onUpdateGroup).not.toHaveBeenCalled();
     expect(onRemoveMember).not.toHaveBeenCalled();
   });

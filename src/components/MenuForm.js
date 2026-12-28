@@ -30,6 +30,8 @@ import DeleteRowButton from './DeleteRowButton';
 import UndoSnackbar from './UndoSnackbar';
 import GuestLinkConflictDialog from './GuestLinkConflictDialog';
 import useUndoableDelete from '../hooks/useUndoableDelete';
+import usePflichtfelder from '../hooks/usePflichtfelder';
+import { zeigeHinweis } from '../utils/hinweis';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import useLangerDruck from '../hooks/useLangerDruck';
 import useRezeptHinweis, { doppelteTitelIds } from '../hooks/useRezeptHinweis';
@@ -1078,19 +1080,20 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
   const handleFabMouseDown = () => setFabPressed(true);
   const handleFabMouseUp = () => setFabPressed(false);
 
-  const handleAddSection = (sectionName = null) => {
-    const name = sectionName || newSectionName.trim();
-    if (!name) {
-      alert(t('alertAbschnittsname'));
-      return;
-    }
+  // Check if section already exists (also under its displayed name, e.g. „Main course“ for Hauptspeise)
+  const hatAbschnitt = (sectionName) => {
+    const nameKlein = sectionName.toLowerCase();
+    return sections.some(s => s.name.toLowerCase() === nameKlein || abschnittAnzeige(s.name, t).toLowerCase() === nameKlein);
+  };
 
-    // Check if section already exists (also under its displayed name, e.g. „Main course“ for Hauptspeise)
-    const nameKlein = name.toLowerCase();
-    if (sections.some(s => s.name.toLowerCase() === nameKlein || abschnittAnzeige(s.name, t).toLowerCase() === nameKlein)) {
-      alert(t('alertAbschnittDoppelt'));
-      return;
-    }
+  const neuerAbschnitt = newSectionName.trim();
+  const { pruefe: pruefeAbschnittsname, feldProps: abschnittProps, feldFehler: abschnittFehler } = usePflichtfelder({
+    newSectionName: !neuerAbschnitt || hatAbschnitt(neuerAbschnitt),
+  });
+
+  const handleAddSection = (sectionName = null) => {
+    if (!sectionName && !pruefeAbschnittsname()) return;
+    const name = sectionName || neuerAbschnitt;
 
     const newSection = createMenuSection(name, []);
     if (insertSectionAtIndex !== null) {
@@ -1113,7 +1116,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
 
   const handleRemoveSection = (index) => {
     if (sections.length === 1) {
-      alert(t('alertMindestensAbschnitt'));
+      zeigeHinweis(t('letzterAbschnitt'));
       return;
     }
 
@@ -1174,7 +1177,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
       const compressed = await compressImage(base64);
       setMenuImage(compressed);
     } catch (error) {
-      alert(t('fehlerBild'));
+      zeigeHinweis(t('fehlerBild'));
     } finally {
       setUploadingMenuImage(false);
     }
@@ -1183,6 +1186,12 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
   const handleRemoveMenuImage = () => {
     setMenuImage('');
   };
+
+  const { pruefe: pruefePflichtfelder, feldProps, feldFehler } = usePflichtfelder({
+    menuName: !name.trim(),
+    // Ein Rezept oder ein von Hand gewähltes Getränk genügt
+    sections: !sections.some(({ recipeIds, drinkIds }) => recipeIds.length > 0 || drinkIds?.length > 0),
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -1193,19 +1202,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
     }
 
 
-    if (!name.trim()) {
-      alert(t('alertMenueName'));
-      return;
-    }
-
-    // Check if at least one recipe or manually added drink is selected
-    const totalRecipes = sections.reduce((sum, section) => sum + section.recipeIds.length, 0);
-    const totalDrinks = sections.reduce((sum, section) => sum + (section.drinkIds?.length || 0), 0);
-    if (totalRecipes === 0 && totalDrinks === 0) {
-      alert(t('alertMindestensRezept'));
-      return;
-    }
-
+    if (!pruefePflichtfelder()) return;
 
     const allRecipeIds = sections.reduce((ids, section) => [...ids, ...section.recipeIds], []);
 
@@ -1719,7 +1716,9 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
             onChange={(e) => setName(e.target.value)}
             placeholder={t('menueNameBeispiel')}
             required
+            {...feldProps('menuName')}
           />
+          {feldFehler('menuName', t('nameFehlt'))}
         </div>
 
         <div className="form-group">
@@ -1882,6 +1881,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
               </Button>
             )}
           </div>
+          {feldFehler('sections', t('rezeptFehlt'))}
 
           {showSectionInput && (
             <div className="new-section-input">
@@ -1892,7 +1892,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
                     <Button
                       key={sectionName}
                       onClick={() => handleAddSection(sectionName)}
-                      disabled={sections.some(s => s.name === sectionName)}
+                      disabled={hatAbschnitt(sectionName)}
                     >
                       {abschnittAnzeige(sectionName, t)}
                     </Button>
@@ -1913,11 +1913,13 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
                         handleAddSection();
                       }
                     }}
+                    {...abschnittProps('newSectionName')}
                   />
                   <Button onClick={() => handleAddSection()}>
                     {tAllgemein('hinzufuegen')}
                   </Button>
                 </div>
+                {abschnittFehler('newSectionName', neuerAbschnitt ? t('abschnittDoppelt') : t('abschnittsnameFehlt'))}
               </div>
             </div>
           )}

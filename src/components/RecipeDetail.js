@@ -12,6 +12,8 @@ import { canAssignIngredientIDs, canDirectlyEditRecipe, canCreateNewVersion, can
 import { recipeHasContent } from '../utils/recipeContent';
 import { isSignatureStep } from '../utils/signatureStep';
 import ConfirmDialog from './ConfirmDialog';
+import useRueckfrage from '../hooks/useRueckfrage';
+import { zeigeHinweis } from '../utils/hinweis';
 import { isRecipeVersion, getVersionNumber, getRecipeVersions, getParentRecipe, sortRecipeVersions } from '../utils/recipeVersioning';
 import { getUserFavorites } from '../utils/userFavorites';
 import useCookingModeTabPosition from '../hooks/useCookingModeTabPosition';
@@ -159,6 +161,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   // Titel in der geltenden Sprache (Mehrsprachigkeit PR 3); bearbeitet wird immer recipe.title
   const zeigeTitel = useRezeptTitel();
   const tAnsicht = useTexte(rezeptansichtTexte);
+  const { frageNach, rueckfrage } = useRueckfrage();
   // Kochmodus und allgemeine Texte (Mehrsprachigkeit PR 6a)
   const tKoch = useTexte(kochmodusTexte);
   // ingredientID-Abgleich vor dem Berechnen der Nährwerte (Mehrsprachigkeit PR 6b)
@@ -954,26 +957,37 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
 
   const handlePublish = async () => {
     if (!onPublish) return;
-    if (window.confirm(tAnsicht('veroeffentlichenFrage', { titel }))) {
-      setPublishLoading(true);
-      setSelectedRecipe(prev => ({ ...prev, publishedToPublic: true }));
-      try {
-        await onPublish(recipe.id);
-      } finally {
-        setPublishLoading(false);
-      }
+    const ja = await frageNach({
+      title: tAnsicht('rezeptVeroeffentlichen'),
+      message: tAnsicht('veroeffentlichenFrage', { titel }),
+      confirmLabel: tAnsicht('veroeffentlichen'),
+      confirmVariant: 'primary',
+    });
+    if (!ja) return;
+    setPublishLoading(true);
+    setSelectedRecipe(prev => ({ ...prev, publishedToPublic: true }));
+    try {
+      await onPublish(recipe.id);
+    } finally {
+      setPublishLoading(false);
     }
   };
 
   const handleResetThumbnail = async () => {
-    if (!window.confirm(tAnsicht('thumbnailFrage', { titel }))) return;
+    const ja = await frageNach({
+      title: tAnsicht('thumbnailZuruecksetzenTitel'),
+      message: tAnsicht('thumbnailFrage', { titel }),
+      confirmLabel: tAnsicht('thumbnailZuruecksetzen'),
+      confirmVariant: 'primary',
+    });
+    if (!ja) return;
     setResetThumbnailLoading(true);
     try {
       await resetRecipeThumbnail(recipe.id);
       setSelectedRecipe(prev => { const updated = { ...prev }; delete updated.imageThumbnail; return updated; });
     } catch (error) {
       console.error('Error resetting thumbnail:', error);
-      alert(tAnsicht('fehlerThumbnail'));
+      zeigeHinweis(tAnsicht('fehlerThumbnail'));
     } finally {
       setResetThumbnailLoading(false);
     }
@@ -987,7 +1001,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       setSelectedRecipe({ ...recipe, isPrivate: newStatus });
     } catch (error) {
       console.error('Error updating draft status:', error);
-      alert(tAnsicht('fehlerStatus'));
+      zeigeHinweis(tAnsicht('fehlerStatus'));
     }
   };
 
@@ -1060,12 +1074,12 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
 
   const handleAutoCalculateAndSave = async () => {
     if (nutritionReferenceLoading) {
-      alert(tNaehr('referenzLaedt'));
+      zeigeHinweis(tNaehr('referenzLaedt'));
       return;
     }
     if (nutritionReferenceRows.length === 0) {
       console.error('Nährwert-Referenzdaten konnten nicht geladen werden.');
-      alert(tNaehr('referenzNichtGeladen'));
+      zeigeHinweis(tNaehr('referenzNichtGeladen'));
       return;
     }
     const matchingResult = await ensureIngredientIDsForNutrition();
@@ -1356,7 +1370,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       }
     } catch (error) {
       console.error('Error toggling share:', error);
-      alert(tAnsicht('fehlerTeilen'));
+      zeigeHinweis(tAnsicht('fehlerTeilen'));
     }
     setShareLoading(false);
   };
@@ -1793,7 +1807,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
       // the linked recipe was deleted and re-created under a new ID - looks
       // exactly like a working link but silently did nothing on click.
       // Surface that instead of leaving the tap unexplained.
-      alert(tAnsicht('verlinktNichtGefunden', { name: displayName }));
+      zeigeHinweis(tAnsicht('verlinktNichtGefunden', { name: displayName }));
     }
   };
 
@@ -2940,6 +2954,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
           onCancel={() => setShowDeleteConfirm(false)}
         />
       )}
+      {rueckfrage}
       {showShoppingListModal && (
         <ShoppingListModal
           items={getShoppingListIngredients()}

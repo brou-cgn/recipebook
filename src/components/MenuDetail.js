@@ -28,6 +28,8 @@ import useKategorieBilder from '../hooks/useKategorieBilder';
 import ShoppingListModal from './ShoppingListModal';
 import RecipeCard from './RecipeCard';
 import ConfirmDialog from './ConfirmDialog';
+import useRueckfrage from '../hooks/useRueckfrage';
+import { zeigeHinweis } from '../utils/hinweis';
 import Button from './Button';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import useFadeOutClose from '../hooks/useFadeOutClose';
@@ -94,6 +96,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   // Texte der Festtafel; Gemeinsames mit der Rezeptansicht aus rezeptansicht.js (Mehrsprachigkeit PR 6f)
   const t = useTexte(festtafelTexte);
   const tAnsicht = useTexte(rezeptansichtTexte);
+  const { frageNach, rueckfrage } = useRueckfrage();
   const tAllgemein = useTexte(allgemeinTexte);
   // Namen vordefinierter Getränke in der geltenden Sprache (Mehrsprachigkeit PR 6k)
   const tGetraenke = useTexte(getraenkeTexte);
@@ -414,14 +417,19 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
 
   const handlePublish = async () => {
     if (!onPublish) return;
-    if (window.confirm(tAnsicht('veroeffentlichenFrage', { titel: menuName }))) {
-      setPublishLoading(true);
-      setMenu(prev => ({ ...prev, privat: false }));
-      try {
-        await onPublish(menu.id);
-      } finally {
-        setPublishLoading(false);
-      }
+    const ja = await frageNach({
+      title: t('menueVeroeffentlichen'),
+      message: tAnsicht('veroeffentlichenFrage', { titel: menuName }),
+      confirmLabel: tAnsicht('veroeffentlichen'),
+      confirmVariant: 'primary',
+    });
+    if (!ja) return;
+    setPublishLoading(true);
+    setMenu(prev => ({ ...prev, privat: false }));
+    try {
+      await onPublish(menu.id);
+    } finally {
+      setPublishLoading(false);
     }
   };
 
@@ -473,7 +481,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
       }
     } catch (error) {
       console.error('Error toggling share:', error);
-      alert(tAnsicht('fehlerTeilen'));
+      zeigeHinweis(tAnsicht('fehlerTeilen'));
     }
     setShareLoading(false);
   };
@@ -985,6 +993,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           onCancel={() => setShowDeleteConfirm(false)}
         />
       )}
+      {rueckfrage}
       {zeigeAblauf && (
         <MenueAblauf
           menu={menu}

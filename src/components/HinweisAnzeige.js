@@ -6,13 +6,13 @@ import UndoSnackbar from './UndoSnackbar';
 
 // Zeigt den Hinweis aus src/utils/hinweis.js. Steht einmal in src/index.js neben der App: gilt für jede
 // Ansicht, auch Anmeldung und Freigabe-Links, und liegt über Fenstern und Dialogen (ueberAllem), wie es
-// alert() tat. Anders als alert() hält er nichts an und geht von selbst wieder weg.
+// alert() tat. Anders als alert() hält er nichts an und geht von selbst wieder weg, außer mit `bleibt`.
 function HinweisAnzeige() {
   const t = useTexte(allgemeinTexte);
   const hinweis = useSyncExternalStore(abonniereHinweis, aktuellerHinweis);
 
   useEffect(() => {
-    if (!hinweis) return undefined;
+    if (!hinweis || hinweis.bleibt) return undefined;
     const uhr = setTimeout(schliesseHinweis, hinweisDauer(hinweis.text));
     return () => clearTimeout(uhr);
   }, [hinweis]);

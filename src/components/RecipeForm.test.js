@@ -4,6 +4,9 @@ import { useSensor, TouchSensor } from '@dnd-kit/core';
 import RecipeForm from './RecipeForm';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import { rephraseRecipeSteps, applyRecipeVersionChanges } from '../utils/aiOcrService';
+import { aktuellerHinweis, schliesseHinweis } from '../utils/hinweis';
+
+afterEach(() => schliesseHinweis());
 
 // Mock the utility modules
 jest.mock('../utils/emojiUtils', () => ({
@@ -977,8 +980,6 @@ describe('RecipeForm - Multi-Select Fields', () => {
       role: 'edit',
     };
 
-    const alertMock = jest.spyOn(window, 'alert').mockImplementation(() => {});
-
     render(
       <RecipeForm
         recipe={null}
@@ -1001,7 +1002,6 @@ describe('RecipeForm - Multi-Select Fields', () => {
     // Submit form without selecting a category
     fireEvent.submit(document.querySelector('.recipe-form'));
 
-    expect(alertMock).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('Bitte wähle mindestens eine Speisekategorie aus');
     expect(screen.getByLabelText('Speisekategorie (Mehrfachauswahl möglich)')).toHaveAttribute('aria-invalid', 'true');
     expect(mockOnSave).not.toHaveBeenCalled();
@@ -1012,8 +1012,35 @@ describe('RecipeForm - Multi-Select Fields', () => {
     select.options[0].selected = true;
     fireEvent.change(select);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 
-    alertMock.mockRestore();
+  // Statt alert() (Tech-Check M15): je Versuch die Meldung am ersten Feld, dem etwas fehlt, von oben nach unten
+  test('meldet Titel, Zutat und Schritt am Feld, eins nach dem anderen', async () => {
+    render(<RecipeForm recipe={null} onSave={mockOnSave} onCancel={mockOnCancel} currentUser={{ id: 'user-1', role: 'edit' }} />);
+    const select = await screen.findByLabelText('Speisekategorie (Mehrfachauswahl möglich)');
+    await waitFor(() => expect(select.options.length).toBeGreaterThan(0));
+    const titel = screen.getByLabelText('Rezepttitel *');
+    const speichern = () => fireEvent.submit(document.querySelector('.recipe-form'));
+    const abschnitt = (name) => screen.getByRole('heading', { level: 3, name }).closest('.form-section');
+
+    fireEvent.change(titel, { target: { value: '   ' } });
+    speichern();
+    expect(screen.getByRole('alert')).toHaveTextContent('Bitte gib einen Rezepttitel ein.');
+    expect(titel).toHaveAccessibleDescription('Bitte gib einen Rezepttitel ein.');
+
+    fireEvent.change(titel, { target: { value: 'Suppe' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    select.options[0].selected = true;
+    fireEvent.change(select);
+    speichern();
+    expect(within(abschnitt('Zutaten')).getByRole('alert')).toHaveTextContent('Bitte gib mindestens eine Zutat ein.');
+
+    fireEvent.change(screen.getByPlaceholderText('Zutat 1'), { target: { value: '1 Zwiebel' } });
+    speichern();
+    expect(within(abschnitt('Zubereitungsschritte')).getByRole('alert'))
+      .toHaveTextContent('Bitte gib mindestens einen Zubereitungsschritt ein.');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(mockOnSave).not.toHaveBeenCalled();
   });
 
   test('new cuisine pill appears for search text with no exact match and activates type immediately', async () => {
@@ -1412,14 +1439,12 @@ describe('RecipeForm - Kategoriebild nicht im Rezept speichern (Tech-Check P34, 
   });
 
   test('Validierung blockiert ohne Speisekategorie, wie bisher', async () => {
-    const alertMock = jest.spyOn(window, 'alert').mockImplementation(() => {});
     zeigen({ recipe: null });
     fireEvent.change(screen.getByLabelText('Rezepttitel *'), { target: { value: 'Test Recipe' } });
     fireEvent.submit(document.querySelector('.recipe-form'));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Bitte wähle mindestens eine Speisekategorie aus');
     expect(mockOnSave).not.toHaveBeenCalled();
-    alertMock.mockRestore();
   });
 });
 
@@ -3829,7 +3854,6 @@ describe('RecipeForm - Rephrase Steps Button', () => {
     rephraseRecipeSteps.mockRejectedValue(Object.assign(new Error('Die KI hat nicht geantwortet. Bitte versuche es erneut.'), {
       code: 'functions/unavailable',
     }));
-    const alertMock = jest.spyOn(window, 'alert').mockImplementation(() => {});
     render(
       <SpracheProvider profilSprache="en" speicher={null}>
         <RecipeForm
@@ -3843,8 +3867,7 @@ describe('RecipeForm - Rephrase Steps Button', () => {
 
     fireEvent.click(screen.getByTitle(/rephrase/i));
 
-    await waitFor(() => expect(alertMock).toHaveBeenCalledWith(expect.stringMatching(/: The AI didn’t respond\. Please try again\.$/)));
-    alertMock.mockRestore();
+    await waitFor(() => expect(aktuellerHinweis()?.text).toMatch(/: The AI didn’t respond\. Please try again\.$/));
   });
 
   test('shows a quota message on resource-exhausted and leaves steps unchanged', async () => {
@@ -3852,7 +3875,6 @@ describe('RecipeForm - Rephrase Steps Button', () => {
       code: 'functions/resource-exhausted',
     });
     rephraseRecipeSteps.mockRejectedValue(quotaError);
-    const alertMock = jest.spyOn(window, 'alert').mockImplementation(() => {});
 
     const recipeWithStep = {
       id: 'recipe-1',
@@ -3874,10 +3896,8 @@ describe('RecipeForm - Rephrase Steps Button', () => {
 
     fireEvent.click(screen.getByTitle(/Zubereitungsschritte per KI umformulieren/));
 
-    await waitFor(() => expect(alertMock).toHaveBeenCalledWith(quotaError.message));
+    await waitFor(() => expect(aktuellerHinweis()?.text).toBe(quotaError.message));
     expect(screen.getByDisplayValue('Zwiebel schneiden')).toBeInTheDocument();
-
-    alertMock.mockRestore();
   });
 });
 
@@ -4283,13 +4303,11 @@ describe('RecipeForm - Mehrere Fotos auf einmal hochladen', () => {
   const user = { id: 'user-1', vorname: 'A', nachname: 'B', email: 'a@example.com', role: 'edit' };
   const originalCreateObjectURL = URL.createObjectURL;
   const originalRevokeObjectURL = URL.revokeObjectURL;
-  let alertSpy;
 
   beforeEach(() => {
     jest.clearAllMocks();
     URL.createObjectURL = jest.fn(() => 'blob:mock');
     URL.revokeObjectURL = jest.fn();
-    alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
     generateThumbnailBlob.mockImplementation(() => Promise.resolve(null));
     uploadRecipeThumbnail.mockImplementation(() => Promise.resolve(null));
     analyzeImageBrightness.mockImplementation(() => Promise.resolve({ isBright: false }));
@@ -4298,7 +4316,6 @@ describe('RecipeForm - Mehrere Fotos auf einmal hochladen', () => {
   afterEach(() => {
     URL.createObjectURL = originalCreateObjectURL;
     URL.revokeObjectURL = originalRevokeObjectURL;
-    alertSpy.mockRestore();
   });
 
   const makeFile = (name) => new File(['x'], name, { type: 'image/jpeg' });
@@ -4328,7 +4345,7 @@ describe('RecipeForm - Mehrere Fotos auf einmal hochladen', () => {
     const defaults = document.querySelectorAll('.multi-image-item--default img');
     expect(defaults).toHaveLength(1);
     expect(defaults[0]).toHaveAttribute('src', 'https://img/a.jpg');
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(aktuellerHinweis()).toBeNull();
     await waitFor(() => expect(input).not.toBeDisabled());
   });
 
@@ -4344,9 +4361,8 @@ describe('RecipeForm - Mehrere Fotos auf einmal hochladen', () => {
       target: { files: [makeFile('a.jpg'), makeFile('b.jpg'), makeFile('c.jpg')] },
     });
 
-    await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
     // Einzahl seit Mehrsprachigkeit PR 6h („1 von 3 Bildern konnte …“)
-    expect(alertSpy).toHaveBeenCalledWith('1 von 3 Bildern konnte nicht hochgeladen werden: zu groß');
+    await waitFor(() => expect(aktuellerHinweis()?.text).toBe('1 von 3 Bildern konnte nicht hochgeladen werden: zu groß'));
     const srcs = screen.getAllByAltText(/^Rezeptbild \d+$/).map((img) => img.getAttribute('src'));
     expect(srcs).toEqual(['https://img/a.jpg', 'https://img/c.jpg']);
   });
@@ -4417,7 +4433,7 @@ describe('RecipeForm - Mehrere Fotos auf einmal hochladen', () => {
 
     test('scheitert das Foto, bleibt das Formular offen und nichts ist gespeichert', async () => {
       await act(async () => fertig.reject(new Error('zu groß')));
-      expect(alertSpy).toHaveBeenCalledWith('zu groß');
+      expect(aktuellerHinweis().text).toBe('zu groß');
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       expect(onSave).not.toHaveBeenCalled();
     });
