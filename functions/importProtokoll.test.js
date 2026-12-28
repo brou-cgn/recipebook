@@ -11,7 +11,7 @@ const {HttpsError} = require('firebase-functions/v2/https');
 const {purgeFunctionsCache} = require('./testSupport');
 const {
   QUELLEN, quelleVon, linkFuerProtokoll, fehlerMitUrsache, ursacheVon, istLeeresRezept, protokolliereImport,
-  loescheAbgelaufeneFehlschlaege, LOESCHFRIST_MS,
+  LOESCHFRIST_MS,
 } = require('./shared/importProtokoll');
 const {MELDUNGEN} = require('./shared/importMeldungen');
 const {PLATTFORMEN} = require('./shared/linkQuelle');
@@ -21,39 +21,23 @@ test.afterEach(() => purgeFunctionsCache());
 // Was auf keinen Fall im Protokoll landen darf
 const GEHEIM = {nutzer: 'anna.privat', igsh: 'igsh=Zx81', si: 'si=Teiler42', titel: 'Omas Rotkohl', uid: 'uid-anna'};
 
-/** Firestore im Speicher: merkt sich set mit merge, add über doc(), batch und Löschungen. */
-function fakeDb(vorhanden = {}) {
+/** Firestore im Speicher: merkt sich set mit merge, auch aus einem Stapel. */
+function fakeDb() {
   const schreibvorgaenge = [];
-  const store = new Map(Object.entries(vorhanden));
   let neueId = 0;
   const ref = (pfad) => ({path: pfad, id: pfad.split('/').pop()});
   const sammlung = (name) => ({
     doc: (id) => ref(`${name}/${id || `auto${++neueId}`}`),
-    where: (feld, op, wert) => ({
-      limit: (n) => ({
-        get: async () => {
-          const docs = [...store.entries()]
-              .filter(([pfad, daten]) => pfad.startsWith(`${name}/`) && op === '<=' &&
-                daten[feld].toMillis() <= wert.toMillis())
-              .slice(0, n).map(([pfad]) => ({ref: ref(pfad)}));
-          return {empty: docs.length === 0, size: docs.length, docs};
-        },
-      }),
-    }),
   });
   const db = {
-    schreibvorgaenge, store,
+    schreibvorgaenge,
     collection: sammlung,
     batch: () => {
       const offen = [];
       return {
         set: (r, daten, optionen) => offen.push({art: 'set', pfad: r.path, daten, optionen}),
-        delete: (r) => offen.push({art: 'delete', pfad: r.path}),
         commit: async () => {
-          offen.forEach((s) => {
-            db.schreibvorgaenge.push(s);
-            if (s.art === 'delete') store.delete(s.pfad);
-          });
+          offen.forEach((s) => db.schreibvorgaenge.push(s));
         },
       };
     },
@@ -192,15 +176,6 @@ test('Ein Schreibfehler im Protokoll ändert nichts am Import', async () => {
   } finally {
     console.error = fehler;
   }
-});
-
-test('Aufräumen löscht nur Einträge nach Ablauf der Frist', async () => {
-  const db = fakeDb({
-    'importFehlschlaege/alt': {loeschenAb: Timestamp.fromMillis(JETZT.getTime() - 1)},
-    'importFehlschlaege/neu': {loeschenAb: Timestamp.fromMillis(JETZT.getTime() + 1000)},
-  });
-  assert.equal(await loescheAbgelaufeneFehlschlaege({db, jetzt: JETZT}), 1);
-  assert.deepEqual([...db.store.keys()], ['importFehlschlaege/neu']);
 });
 
 /** importProtokoll mit getFirestore auf einen Fake, für mitImportProtokoll ohne db-Parameter. */

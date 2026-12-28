@@ -18,7 +18,7 @@ const daysAgo = (days) => new Date(NOW.getTime() - days * DAY_MS);
 // Firestore vergleicht nur Werte gleichen Typs: ein Datum nie mit einem Text.
 function lessThan(stored, limit) {
   if (stored instanceof Date && limit instanceof Date) return stored.getTime() < limit.getTime();
-  if (typeof stored === 'string' && typeof limit === 'string') return stored < limit;
+  if (typeof stored === typeof limit && ['string', 'number'].includes(typeof limit)) return stored < limit;
   return false;
 }
 
@@ -72,6 +72,7 @@ test('fetchFirestoreInventory counts every collection, old documents by age fiel
       appCalls: [...docsOf(3, {timestamp: daysAgo(200)}), ...docsOf(2, {timestamp: daysAgo(10)})],
       aiScanLimits: [{date: '2026-01-05'}, {date: '2026-08-19'}, {date: '2026-08-20'}, {date: '2026-11-16'}],
       recipes: docsOf(7, {createdAt: daysAgo(400)}),
+      bringExports: [{expiresAt: daysAgo(91).getTime()}, {expiresAt: daysAgo(1).getTime()}],
     },
     groups: {favorites: docsOf(4)},
   });
@@ -79,7 +80,11 @@ test('fetchFirestoreInventory counts every collection, old documents by age fiel
   const inventory = await fetchFirestoreInventory({
     db,
     now: NOW,
-    ageFields: {appCalls: {field: 'timestamp', type: 'timestamp'}, aiScanLimits: {field: 'date', type: 'day'}},
+    ageFields: {
+      appCalls: {field: 'timestamp', type: 'timestamp'},
+      aiScanLimits: {field: 'date', type: 'day'},
+      bringExports: {field: 'expiresAt', type: 'millis'},
+    },
     subcollectionGroups: [{group: 'favorites', label: 'users/*/favorites'}],
   });
 
@@ -90,6 +95,7 @@ test('fetchFirestoreInventory counts every collection, old documents by age fiel
         {label: 'appCalls', total: 5, old: 3},
         {label: 'aiScanLimits', total: 4, old: 1},
         {label: 'users/*/favorites', total: 4, old: null},
+        {label: 'bringExports', total: 2, old: 1},
       ],
   );
   // Grenze: 90 Tage vor jetzt; Tageszähler als Text (19.08.2026 zählt nicht mehr als alt).
@@ -332,6 +338,6 @@ test('every collection in AGE_FIELDS is a root collection in firestore.rules', (
 
   assert.deepEqual(Object.keys(AGE_FIELDS).filter((name) => !roots.has(name)), []);
   for (const [name, age] of Object.entries(AGE_FIELDS)) {
-    assert.ok(['timestamp', 'day'].includes(age.type), `${name}: unbekannter Typ ${age.type}`);
+    assert.ok(['timestamp', 'day', 'millis'].includes(age.type), `${name}: unbekannter Typ ${age.type}`);
   }
 });

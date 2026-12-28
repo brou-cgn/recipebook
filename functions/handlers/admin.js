@@ -13,17 +13,13 @@ const {mailFehlerCode} = require('../shared/mailFehler');
 const {requireAiCaller} = require('../shared/auth');
 const {escapeHtml} = require('../shared/common');
 const {abrufOeffentlich} = require('../shared/oeffentlicherAbruf');
+const {registrierungErlaubt} = require('../shared/registrierungsLimit');
 const {cleanupFollowData} = require('../followCleanup');
 const {
   acceptInvitations, addRegisteredMember, assertCanInvite, migrateLegacyInvitedEmails, recordInvitation,
 } = require('../groupInvitations');
 const {deleteCookDatesOfUser, deleteVorratOfUser, deleteNonPublicRecipesOfUser} = require('../accountCleanup');
 const {consolidateCallLogs, formatConsolidationSummary, normalizeTrendingDays} = require('../callLogConsolidation');
-
-/**
- * Maximum number of account registrations allowed per IP address per hour.
- */
-const REGISTRATION_RATE_LIMIT = 5;
 
 /**
  * Blacklist of commonly used weak passwords (all lowercase for case-insensitive comparison).
@@ -36,51 +32,6 @@ const COMMON_PASSWORDS = [
   'charlie', 'donald', 'starwars', 'passw0rd', 'trustno1',
   'password123', 'password1234', 'password12345',
 ];
-
-/**
- * Check and enforce the per-IP registration rate limit.
- * Stores counters in the `registrationLimits` Firestore collection, keyed by
- * IP address and the current UTC hour so the counter resets each hour.
- *
- * @param {string} ip - Normalised client IP address
- * @returns {Promise<{allowed: boolean, remaining: number}>}
- */
-async function checkRegistrationRateLimit(ip) {
-  const db = getFirestore();
-  // Bucket by UTC hour so the counter resets automatically each hour
-  const hourKey = new Date().toISOString().slice(0, 13); // e.g. "2026-03-06T19"
-  const docRef = db.collection('registrationLimits').doc(`${ip}_${hourKey}`);
-
-  try {
-    return await db.runTransaction(async (transaction) => {
-      const snap = await transaction.get(docRef);
-
-      if (!snap.exists) {
-        transaction.set(docRef, {
-          ip,
-          hourKey,
-          count: 1,
-          createdAt: FieldValue.serverTimestamp(),
-        });
-        return {allowed: true, remaining: REGISTRATION_RATE_LIMIT - 1};
-      }
-
-      const data = snap.data();
-      if (data.count >= REGISTRATION_RATE_LIMIT) {
-        return {allowed: false, remaining: 0};
-      }
-
-      transaction.update(docRef, {
-        count: FieldValue.increment(1),
-      });
-      return {allowed: true, remaining: REGISTRATION_RATE_LIMIT - data.count - 1};
-    });
-  } catch (error) {
-    console.error('Registration rate limit check error:', error);
-    // Fail open so a Firestore outage does not block all registrations
-    return {allowed: true, remaining: REGISTRATION_RATE_LIMIT};
-  }
-}
 
 /** Maximum invitation calls per sender and day (UTC). */
 const INVITATION_DAILY_LIMIT = 20;
@@ -777,18 +728,10 @@ exports.createUserProfile = onCall(
       const {vorname, nachname, email} = request.data || {};
       const uid = request.auth.uid;
 
-      // IP-based registration rate limiting
-      const rawIp = (
-        request.rawRequest.headers['x-forwarded-for'] ||
-        request.rawRequest.ip ||
-        'unknown'
-      );
-      const clientIp = rawIp.split(',')[0].trim();
-      const rateLimitResult = await checkRegistrationRateLimit(clientIp);
-      if (!rateLimitResult.allowed) {
+      if (!(await registrierungErlaubt(request.rawRequest))) {
         throw new HttpsError(
             'resource-exhausted',
-            'Zu viele Registrierungsversuche. Bitte versuchen Sie es später erneut.',
+            'Zu viele Registrierungsversuche. Bitte versuche es später erneut.',
         );
       }
 
