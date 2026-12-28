@@ -1,6 +1,5 @@
 /* „Ablauf prüfen“ in der Rezeptansicht (AblaufPruefen.js, Abendplaner Paket 6 PR 3). Das Sheet selbst
-   gestaltet UntenSheet.css. Farben nur über Tokens (src/tokens.css); Textfarben auf p und span mit
-   mindestens 0-1-1 (darkTextPolicy). */
+   gestaltet UntenSheet.css. Farben nur über Tokens (src/tokens.css). */
 
 .ablauf-pruefen {
   padding: 0.5rem 1.5rem 0;

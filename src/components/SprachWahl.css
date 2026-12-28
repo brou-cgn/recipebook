@@ -162,16 +162,9 @@
   min-width: 0;
 }
 
-/* color: inherit mit zwei Klassen, weil darkMode.css span im Dunkelmodus pauschal einfärbt
-   ([data-theme="dark"] span, 0-1-1); sonst bliebe der Name der aktiven Sprache weiß statt orange. */
-.sprachwahl-zeile .sprachwahl-zeile__text {
-  color: inherit;
-}
-
 .sprachwahl-zeile .sprachwahl-zeile__name {
   font-size: var(--font-size-l);
   font-weight: 500;
-  color: inherit;
 }
 
 .sprachwahl-zeile--aktiv .sprachwahl-zeile__name {

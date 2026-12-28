@@ -5,10 +5,6 @@
    keine Farbmischung per CSS-Funktion, kein inset und aspect-ratio nur mit
    fester Höhe als Rückfall. */
 
-/* Textfarben mit .wt-seite davor: darkMode.css färbt im Dunkelmodus pauschal
-   p, span, label und li hell ([data-theme="dark"] p, Spezifität 0-1-1) und
-   würde die Token-Farben sonst überstimmen. */
-
 .wt-seite {
   max-width: 560px;
   margin: 0 auto;

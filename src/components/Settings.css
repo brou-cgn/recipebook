@@ -323,7 +323,7 @@
 
 .list-item .drag-handle:active {
   cursor: grabbing;
-  background: #ddd;
+  background: var(--color-surface-raised);
 }
 
 .loesch-zeile.dragging {
@@ -414,7 +414,7 @@
 .ut-cell-input:focus,
 .ut-cell-select:focus {
   outline: none;
-  border-color: #402C1C;
+  border-color: var(--color-brand);
 }
 
 .ut-cell-input:disabled {
@@ -466,7 +466,7 @@
   gap: 1rem;
   margin-top: 2rem;
   padding-top: 1.5rem;
-  border-top: 2px solid #f0f0f0;
+  border-top: 2px solid var(--color-border-subtle);
 }
 
 @media (max-width: 768px) {
@@ -555,7 +555,7 @@
 }
 
 .conversion-table tbody tr:hover {
-  background: #fafafa;
+  background: var(--color-surface-subtle);
 }
 
 .conversion-table tbody tr.conversion-row-no-values {
@@ -564,7 +564,7 @@
 }
 
 .conversion-table tbody tr.conversion-row-no-values:hover {
-  background: #fff3cd;
+  background: var(--color-warning-tint);
 }
 
 .conversion-table-new-row {
@@ -582,7 +582,7 @@
 
 .conversion-table-input:focus {
   outline: none;
-  border-color: #402C1C;
+  border-color: var(--color-brand);
 }
 
 .nutrition-reference-section .conversion-table-container {
@@ -590,7 +590,7 @@
   max-width: 100%;
   max-height: calc(100vh - 220px);
   overflow: auto;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
 }
 
@@ -637,10 +637,10 @@
 
 .nutrition-confidence-info {
   margin-left: 0.25rem;
-  border: 1px solid #bbb;
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
-  background: #fff;
-  color: #333;
+  background: var(--color-surface);
+  color: var(--color-text);
   cursor: help;
   font-size: 0.62rem;
   line-height: 1;
@@ -649,14 +649,14 @@
 
 .nutrition-static-filter-placeholder {
   display: inline-block;
-  color: #777;
+  color: var(--color-text-soft);
 }
 
 .nutrition-source-label-column {
   vertical-align: top;
   font-size: 0.65rem;
   font-weight: 600;
-  color: #666;
+  color: var(--color-text-muted);
   text-align: right;
   white-space: nowrap;
 }
@@ -672,8 +672,8 @@
 }
 
 .nutrition-source-input-readonly {
-  background: #f5f5f5;
-  color: #888;
+  background: var(--color-surface-input);
+  color: var(--color-text-soft);
   cursor: default;
 }
 
@@ -737,7 +737,7 @@
 
 /* User Management Styles within Settings */
 .info-text {
-  color: #666;
+  color: var(--color-text-muted);
   margin-bottom: 25px;
   font-size: var(--font-size-m);
 }
@@ -751,21 +751,21 @@
 }
 
 .message.success {
-  background: #d4edda;
-  color: #155724;
-  border: 1px solid #c3e6cb;
+  background: var(--color-ok-tint);
+  color: var(--color-ok-text);
+  border: 1px solid color-mix(in srgb, var(--color-ok-text) 30%, transparent);
 }
 
 .message.error {
-  background: #f8d7da;
-  color: #721c24;
-  border: 1px solid #f5c6cb;
+  background: var(--color-bad-tint);
+  color: var(--color-bad-text);
+  border: 1px solid color-mix(in srgb, var(--color-bad-text) 30%, transparent);
 }
 
 .empty-state {
   text-align: center;
   padding: 60px 20px;
-  color: #999;
+  color: var(--color-text-faint);
 }
 
 .users-table-container {
@@ -835,7 +835,7 @@
 
 .role-select:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: var(--color-focus-ring);
 }
 
 .role-select:hover {
@@ -859,7 +859,7 @@
 }
 
 .input-hint {
-  color: #666;
+  color: var(--color-text-muted);
   font-size: 0.85rem;
   margin-top: 0.5rem;
   line-height: 1.4;
@@ -909,7 +909,7 @@
   width: 100%;
   min-height: 400px;
   padding: 1rem;
-  border: 2px solid #ddd;
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-m);
   font-family: 'Consolas', 'Monaco', monospace;
   font-size: 0.9rem;
@@ -921,7 +921,7 @@
 
 .ai-prompt-textarea:focus {
   outline: none;
-  border-color: #402C1C;
+  border-color: var(--color-brand);
 }
 
 .prompt-actions {
@@ -932,13 +932,13 @@
 }
 
 .prompt-help-text {
-  color: #666;
+  color: var(--color-text-muted);
   font-size: 0.9rem;
   margin-bottom: 1rem;
   padding: 0.75rem;
-  background: #f9f9f9;
+  background: var(--color-surface-subtle);
   border-radius: 6px;
-  border-left: 3px solid #402C1C;
+  border-left: 3px solid var(--color-brand);
 }
 
 .prompt-history {
@@ -967,20 +967,20 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.6rem 0.75rem;
-  background: #f9f9f9;
+  background: var(--color-surface-subtle);
   border-radius: 6px;
-  border: 1px solid #eee;
+  border: 1px solid var(--color-border-subtle);
 }
 
 .prompt-history-meta {
-  color: #666;
+  color: var(--color-text-muted);
   font-size: 0.85rem;
 }
 
 /* FAQ Settings Styles */
 .faq-import-section {
-  background: #f0f4ff;
-  border: 1px solid #c0ceff;
+  background: var(--color-info-tint);
+  border: 1px solid color-mix(in srgb, var(--color-info-text) 30%, transparent);
   border-radius: var(--radius-m);
   padding: 1.25rem;
   margin-bottom: 1.5rem;
@@ -988,22 +988,22 @@
 
 .faq-import-section h4 {
   margin: 0 0 0.5rem 0;
-  color: #402C1C;
+  color: var(--color-brand);
   font-size: var(--font-size-xl);
   font-weight: 700;
 }
 
 .faq-form {
-  background: #f9f9f9;
+  background: var(--color-surface-subtle);
   border-radius: var(--radius-m);
   padding: 1.25rem;
   margin-bottom: 1.5rem;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--color-border);
 }
 
 .faq-form h4 {
   margin: 0 0 1rem 0;
-  color: #402C1C;
+  color: var(--color-brand);
   font-size: var(--font-size-xl);
   font-weight: 700;
 }
@@ -1011,7 +1011,7 @@
 .faq-description-input {
   flex: 1;
   padding: 0.75rem;
-  border: 2px solid #ddd;
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-m);
   font-size: var(--font-size-xl);
   font-family: inherit;
@@ -1023,7 +1023,7 @@
 
 .faq-description-input:focus {
   outline: none;
-  border-color: #402C1C;
+  border-color: var(--color-brand);
 }
 
 .faq-screenshot-section {
@@ -1036,7 +1036,7 @@
 
 .faq-screenshot-section label {
   font-size: 0.9rem;
-  color: #555;
+  color: var(--color-text-muted);
   font-weight: 600;
 }
 
@@ -1051,7 +1051,7 @@
   max-width: 300px;
   max-height: 200px;
   border-radius: 6px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
   object-fit: contain;
 }
 
@@ -1069,8 +1069,8 @@
 }
 
 .faq-list-item {
-  background: white;
-  border: 2px solid #e0e0e0;
+  background: var(--color-surface-card);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-m);
   padding: 1rem;
 }
@@ -1085,7 +1085,7 @@
 }
 
 .faq-list-item-title {
-  color: #1a1a1a;
+  color: var(--color-text-strong);
   font-size: var(--font-size-xl);
   flex: 1;
   min-width: 0;
@@ -1112,7 +1112,7 @@
 
 .faq-list-item-description {
   margin: 0.25rem 0 0.75rem 0;
-  color: #555;
+  color: var(--color-text-muted);
   font-size: 0.95rem;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -1122,7 +1122,7 @@
   max-width: 100%;
   max-height: 250px;
   border-radius: 6px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
   object-fit: contain;
   display: block;
   margin-top: 0.5rem;
@@ -1137,7 +1137,7 @@
 
 .faq-level-select label {
   font-size: 0.9rem;
-  color: #555;
+  color: var(--color-text-muted);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1159,7 +1159,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.9rem;
-  color: #555;
+  color: var(--color-text-muted);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1180,7 +1180,7 @@
 
 .faq-visibility-title {
   font-size: 0.9rem;
-  color: #555;
+  color: var(--color-text-muted);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1190,7 +1190,7 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.9rem;
-  color: #555;
+  color: var(--color-text-muted);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1208,9 +1208,9 @@
 
 .faq-admin-badge {
   font-size: var(--font-size-xs);
-  color: #b35900;
-  background: #fff3e0;
-  border: 1px solid #ffcc80;
+  color: var(--color-warning-text);
+  background: var(--color-warning-tint);
+  border: 1px solid color-mix(in srgb, var(--color-warning-text) 30%, transparent);
   border-radius: var(--radius-s);
   padding: 0.1rem 0.4rem;
   white-space: nowrap;
@@ -1223,15 +1223,15 @@
   gap: 0.5rem;
   margin-bottom: 0.75rem;
   padding: 0.5rem 0.75rem;
-  background: #f0f4ff;
-  border: 1px solid #c0ceff;
+  background: var(--color-info-tint);
+  border: 1px solid color-mix(in srgb, var(--color-info-text) 30%, transparent);
   border-radius: 6px;
   flex-wrap: wrap;
 }
 
 .faq-indent-toolbar-label {
   font-size: 0.9rem;
-  color: #402C1C;
+  color: var(--color-brand);
   font-weight: 600;
 }
 
@@ -1244,14 +1244,14 @@
 
 .faq-list-item-level {
   font-size: var(--font-size-xs);
-  color: #888;
+  color: var(--color-text-soft);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .faq-list-item--heading {
-  background: #f7f3ef;
-  border-color: #c8b49a;
+  background: var(--color-accent-tint);
+  border-color: var(--color-border-strong);
 }
 
 .faq-list .loesch-zeile {
@@ -1263,12 +1263,12 @@
 }
 
 .faq-list-item--indented .faq-list-item {
-  border-left: 3px solid #c0ceff;
+  border-left: 3px solid color-mix(in srgb, var(--color-info-text) 30%, transparent);
 }
 
 .faq-list-item--selected {
-  border-color: #7aa0ff;
-  background: #f0f4ff;
+  border-color: color-mix(in srgb, var(--color-info-text) 70%, transparent);
+  background: var(--color-info-tint);
 }
 
 /* Sort settings section */
@@ -1336,7 +1336,7 @@
 
 .sort-settings-hint {
   font-size: 0.78rem;
-  color: #888;
+  color: var(--color-text-soft);
   line-height: 1.3;
 }
 

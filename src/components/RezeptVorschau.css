@@ -2,8 +2,7 @@
    unscharfer, leicht abgedunkelter Hintergrund, Karte mit Bild und Zutaten, darunter das Menü
    aus durchscheinendem Material. Die Karte wächst aus der gedrückten Zeile (transform-origin
    setzt die Komponente) und materialisiert sich: Unschärfe und Skalierung gemeinsam, ohne
-   Überschwingen. Textfarben mit mindestens 0-1-1 wegen der pauschalen Dunkelmodus-Regel
-   (AGENTS.md, darkTextPolicy). */
+   Überschwingen. */
 
 .rezept-vorschau-overlay {
   position: fixed;

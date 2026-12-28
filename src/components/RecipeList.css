@@ -186,7 +186,7 @@
 .empty-state {
   text-align: center;
   padding: 3rem 1rem;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 .empty-state p {
@@ -196,7 +196,7 @@
 
 .empty-hint {
   font-size: 0.9rem;
-  color: #999;
+  color: var(--color-text-faint);
 }
 
 
@@ -354,7 +354,7 @@
 }
 
 .kulinarik-tag-more {
-  background: #F5F2EF;
+  background: var(--color-surface-raised);
 }
 
 
@@ -476,7 +476,7 @@
   justify-content: center;
 
   background: transparent;
-  color: #555;
+  color: var(--color-text-muted);
   border: none;
   border-radius: var(--radius-l);
 
@@ -618,7 +618,7 @@
   .filter-button.has-active-filters::after {
     top: 2px;
     right: 2px;
-    border-color: white;
+    border-color: var(--color-surface);
   }
 
   /* Mobile: Add recipe button fixed at bottom right */

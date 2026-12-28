@@ -14,14 +14,6 @@
   user-select: none;
 }
 
-/* Alle sichtbaren Teile sind span und übernehmen die Farbe des Aufrufers. Zwei Klassen, weil
-   darkMode.css span im Dunkelmodus pauschal einfärbt ([data-theme="dark"] span, 0-1-1). */
-.handschrift-text .handschrift-text__bild,
-.handschrift-text .handschrift-text__wort,
-.handschrift-text .handschrift-text__zeichen {
-  color: inherit;
-}
-
 /* Wörter brechen nicht in sich um, nur an den Leerzeichen dazwischen. */
 .handschrift-text .handschrift-text__wort {
   white-space: nowrap;

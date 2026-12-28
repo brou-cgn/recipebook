@@ -19,7 +19,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #6e6a65;
+  color: var(--color-text-muted);
 }
 
 .atelier-category-selection__title {
@@ -31,7 +31,7 @@
 .atelier-category-selection__body,
 .atelier-category-selection__empty {
   margin: 0;
-  color: #4f4a45;
+  color: var(--color-text-body);
   line-height: 1.5;
 }
 
@@ -59,8 +59,8 @@
 .atelier-category-selection__continue {
   border: none;
   border-radius: var(--radius-pill);
-  background: #2f2b27;
-  color: #fff;
+  background: var(--color-text-strong);
+  color: var(--color-surface-card);
   padding: 14px 20px;
   font: inherit;
   font-weight: 600;

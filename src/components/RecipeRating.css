@@ -39,7 +39,7 @@
 
 .rating-detail-summary-text {
   font-size: var(--font-size-xs);
-  color: #555;
+  color: var(--color-text-muted);
   font-weight: 500;
 }
 
@@ -53,13 +53,13 @@
 }
 
 .rating-heart-icon.empty {
-  color: #ccc;
+  color: var(--color-border-strong);
   opacity: 1;
 }
 
 .rating-text {
   font-size: var(--font-size-xs);
-  color: #666;
+  color: var(--color-text-muted);
   font-weight: 500;
 }
 
@@ -72,7 +72,7 @@
   font-size: var(--font-size-xl);
   line-height: 1;
   transition: transform 0.15s ease, color 0.15s ease;
-  color: #ccc;
+  color: var(--color-border-strong);
   opacity: 1;
 }
 
@@ -82,7 +82,7 @@
 }
 
 .rating-heart-btn.empty {
-  color: #ccc;
+  color: var(--color-border-strong);
 }
 
 .rating-heart-btn:hover:not(:disabled),

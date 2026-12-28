@@ -2,9 +2,6 @@
    Formular, Buttons, Undo-Snackbar); hier nur das Wichtel-Eigene, ausschließlich
    mit Farb-Tokens aus tokens.css. */
 
-/* Textfarben mit .wichtel-page davor: darkMode.css färbt im Dunkelmodus pauschal
-   p, span, label und li hell (Spezifität 0-1-1) und würde die Tokens überstimmen. */
-
 .wichtel-page .wichtel-erklaerung {
   margin: 0 0 16px;
   color: var(--color-text-muted);

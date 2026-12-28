@@ -161,7 +161,7 @@
 
 .events-card-drink-summary {
   margin: 4px 0 0;
-  color: #555;
+  color: var(--color-text-muted);
   font-size: var(--font-size-s);
 }
 
@@ -288,9 +288,9 @@
   max-width: 44px;
   border-radius: 50%;
   padding: 0;
-  background: white;
-  color: #333;
-  border: 1px solid #ddd;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
   font-size: 1.1rem;
   cursor: pointer;
   box-shadow: var(--shadow-fab);
@@ -313,7 +313,7 @@
 }
 
 .events-edit-fab-button:active {
-  background: white;
+  background: var(--color-surface);
   outline: none;
 }
 
@@ -337,9 +337,9 @@
   max-width: 44px;
   border-radius: 50%;
   padding: 0;
-  background: white;
+  background: var(--color-surface);
   color: white;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
   font-size: 1.1rem;
   cursor: pointer;
   box-shadow: var(--shadow-fab);
@@ -378,7 +378,7 @@
 .events-drinks-fab-button:active,
 .events-guests-fab-button:active,
 .events-wichtel-fab-button:active {
-  background: white;
+  background: var(--color-surface);
   outline: none;
 }
 
@@ -605,7 +605,7 @@
 .events-consumption-drink-name {
   margin: 0;
   font-weight: 600;
-  color: #2F5D50;
+  color: var(--color-events);
 }
 
 .events-consumption-missing-usage {
@@ -760,13 +760,13 @@
 .events-form-field select:focus,
 .events-guest-search-input:focus {
   outline: none;
-  border-color: #2F5D50;
+  border-color: var(--color-events);
   box-shadow: 0 0 0 3px rgba(47, 93, 80, 0.12);
 }
 
 .events-form-field input:disabled {
-  background: #f2f2f2;
-  color: #888;
+  background: var(--color-surface-input);
+  color: var(--color-text-soft);
   cursor: not-allowed;
 }
 
@@ -835,7 +835,7 @@
   padding: 0;
   border: none;
   border-radius: var(--radius-pill);
-  background-color: #ccc;
+  background-color: var(--color-switch-off);
   cursor: pointer;
   flex-shrink: 0;
   transition: background-color 0.2s ease;
@@ -850,14 +850,14 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background-color: #fff;
+  background-color: var(--color-switch-knob);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   transition: transform 0.2s ease;
 }
 
 .events-category-checkbox input[type="checkbox"]:checked,
 .events-driver-checkbox:checked {
-  background-color: #2F5D50;
+  background-color: var(--color-events);
 }
 
 .events-category-checkbox input[type="checkbox"]:checked::after,
@@ -867,7 +867,7 @@
 
 .events-category-checkbox input[type="checkbox"]:focus-visible,
 .events-driver-checkbox:focus-visible {
-  outline: 2px solid #2F5D50;
+  outline: 2px solid var(--color-events);
   outline-offset: 2px;
 }
 
@@ -950,7 +950,7 @@
   width: 16px;
   left: 3px;
   bottom: 3px;
-  background-color: white;
+  background-color: var(--color-switch-knob);
   border-radius: 50%;
   transition: transform 0.15s ease;
 }
@@ -1024,7 +1024,7 @@
   width: 16px;
   left: 3px;
   bottom: 3px;
-  background-color: white;
+  background-color: var(--color-switch-knob);
   border-radius: 50%;
   transition: transform 0.15s ease;
 }
@@ -1090,7 +1090,7 @@
 }
 
 .events-error-text {
-  color: #c0392b;
+  color: var(--color-bad-text);
   font-size: var(--font-size-m);
   margin: 0;
 }
@@ -1162,7 +1162,7 @@
 .events-guest-search-input {
   width: 100%;
   padding: 8px 16px;
-  border: 1px solid #e2e2e2;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   font-size: var(--font-size-xl);
   font-family: inherit;

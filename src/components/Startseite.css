@@ -114,7 +114,7 @@
 }
 
 .startseite-alltagsklassiker-picker-item:hover:not(:disabled) {
-  background: #f0f0f0;
+  background: var(--color-surface-raised);
 }
 
 [data-theme="dark"] .startseite-alltagsklassiker-picker {
@@ -175,7 +175,7 @@
 }
 
 .startseite-inspiration-picker-item:hover:not(:disabled) {
-  background: #f0f0f0;
+  background: var(--color-surface-raised);
 }
 
 .startseite-inspiration-picker-item--new {

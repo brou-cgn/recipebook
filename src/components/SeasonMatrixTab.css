@@ -23,7 +23,7 @@
 
 .season-matrix-import-export-header h4 {
   margin: 0 0 0.3rem;
-  color: #402c1c;
+  color: var(--color-brand);
 }
 
 .season-matrix-import-export-header p {
@@ -114,7 +114,7 @@
 
 .season-matrix-table th,
 .season-matrix-table td {
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--color-border-subtle);
   padding: 0.6rem 0.55rem;
   text-align: left;
   vertical-align: middle;
@@ -143,13 +143,13 @@
 }
 
 .season-status-badge.active {
-  background: #e4f5e8;
-  color: #1d6a30;
+  background: var(--color-ok-tint);
+  color: var(--color-ok-text);
 }
 
 .season-status-badge.inactive {
-  background: #f0f0f0;
-  color: #666;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
 }
 
 .current-season-badge {
@@ -161,23 +161,23 @@
 }
 
 .current-season-badge.hauptsaison {
-  background: #e4f5e8;
-  color: #1d6a30;
+  background: var(--color-ok-tint);
+  color: var(--color-ok-text);
 }
 
 .current-season-badge.nebensaison {
-  background: #fff8e1;
-  color: #8a6500;
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
 }
 
 .current-season-badge.bald-saison {
-  background: #e3f2fd;
-  color: #1565c0;
+  background: var(--color-info-tint);
+  color: var(--color-info-text);
 }
 
 .current-season-badge.keine-saison {
-  background: #f0f0f0;
-  color: #666;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
 }
 
 .season-matrix-actions {
@@ -196,7 +196,7 @@
 .season-matrix-inline-select {
   width: 100%;
   min-width: 0;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 0.25rem 0.35rem;
   font-size: 0.84rem;
@@ -225,7 +225,7 @@
 
 .season-matrix-form h4 {
   margin: 0;
-  color: #402c1c;
+  color: var(--color-brand);
 }
 
 .season-matrix-grid {

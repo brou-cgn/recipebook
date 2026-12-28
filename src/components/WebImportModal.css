@@ -106,7 +106,7 @@
 .progress-bar {
   width: 100%;
   height: 30px;
-  background-color: #e0e0e0;
+  background-color: var(--color-progress-track);
   border-radius: 15px;
   overflow: hidden;
   margin-bottom: 10px;
@@ -125,7 +125,7 @@
 
 .progress-text {
   text-align: center;
-  color: #333;
+  color: var(--color-text);
   font-size: 1.1rem;
   font-weight: 500;
   margin: 0;
@@ -147,7 +147,7 @@
 }
 
 .source-url a {
-  color: #2196F3;
+  color: var(--color-info-text);
   text-decoration: none;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .result-title {
-  color: #333;
+  color: var(--color-text);
   font-size: var(--font-size-4xl);
   margin: 15px 0;
   font-weight: 600;
@@ -171,8 +171,8 @@
 
 .meta-badge {
   padding: 6px 12px;
-  background-color: #e3f2fd;
-  color: #1976D2;
+  background-color: var(--color-info-tint);
+  color: var(--color-info-text);
   border-radius: var(--radius-xl);
   font-size: 0.85rem;
   font-weight: 500;
@@ -186,7 +186,7 @@
 
 .result-ingredients h4,
 .result-steps h4 {
-  color: #333;
+  color: var(--color-text);
   font-size: 1.1rem;
   margin-bottom: 10px;
   font-weight: 600;
@@ -201,7 +201,7 @@
 .result-ingredients li,
 .result-steps li {
   margin-bottom: 8px;
-  color: #555;
+  color: var(--color-text-muted);
   line-height: 1.5;
 }
 
@@ -209,10 +209,10 @@
 .web-import-error {
   margin-top: 15px;
   padding: 12px;
-  background-color: #ffebee;
-  color: #c62828;
+  background-color: var(--color-bad-tint);
+  color: var(--color-bad-text);
   border-radius: 6px;
-  border-left: 4px solid #c62828;
+  border-left: 4px solid var(--color-bad-text);
   font-size: 0.95rem;
   white-space: pre-line;
 }
@@ -223,7 +223,7 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 20px;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid var(--color-border);
 }
 
 .web-import-modal-actions button {

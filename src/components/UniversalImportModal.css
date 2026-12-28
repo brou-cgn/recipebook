@@ -16,7 +16,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 20px;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .universal-import-header h2 {
@@ -34,7 +34,7 @@
 
 .universal-import-instructions {
   margin-bottom: 16px;
-  color: #555;
+  color: var(--color-text-muted);
   font-size: 0.95rem;
   text-align: center;
 }
@@ -119,7 +119,7 @@
   50% { transform: scale(1.15); }
 }
 
-/* Was mit Link und Text passiert (Paket 4); 0-1-1 gegen die pauschale Textfarbe im Dunkelmodus (A7) */
+/* Was mit Link und Text passiert (Paket 4) */
 .universal-import-content p.universal-import-hinweis {
   margin: 0 0 16px;
   color: var(--color-text-muted);
@@ -143,7 +143,7 @@
   justify-content: flex-end;
   gap: 12px;
   padding: 16px 20px;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid var(--color-border);
 }
 
 /* Mobile responsiveness */
