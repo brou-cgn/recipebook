@@ -53,7 +53,6 @@ const renderList = (props = {}) => render(
     tutorials={[tutorial]}
     onSelectRecipe={() => {}}
     onAddRecipe={() => {}}
-    categoryFilter=""
     currentUser={{ id: 'user-1' }}
     {...props}
   />

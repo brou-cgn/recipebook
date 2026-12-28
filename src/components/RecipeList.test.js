@@ -66,79 +66,23 @@ describe('RecipeList - Dynamic Heading', () => {
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={() => {}}
-        categoryFilter=""
       />
     );
     
     expect(screen.getByText('Kochbuch')).toBeInTheDocument();
   });
 
-  test('shows "Mein Kochbuch" when favorites filter is active and no category selected', () => {
+  test('shows "Mein Kochbuch" when favorites filter is active', () => {
     render(
       <RecipeList
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={() => {}}
-        categoryFilter=""
         showFavoritesOnly={true}
       />
     );
     
     expect(screen.getByText('Mein Kochbuch')).toBeInTheDocument();
-  });
-
-  test('shows category name when category filter is active and favorites filter is off', () => {
-    render(
-      <RecipeList
-        recipes={mockRecipes}
-        onSelectRecipe={() => {}}
-        onAddRecipe={() => {}}
-        categoryFilter="Appetizer"
-      />
-    );
-    
-    expect(screen.getByText('Appetizer')).toBeInTheDocument();
-  });
-
-  test('shows "Meine" + category name when both filters are active', () => {
-    render(
-      <RecipeList
-        recipes={mockRecipes}
-        onSelectRecipe={() => {}}
-        onAddRecipe={() => {}}
-        categoryFilter="Main Course"
-        showFavoritesOnly={true}
-      />
-    );
-    
-    expect(screen.getByText('Meine Main Course')).toBeInTheDocument();
-  });
-
-  test('shows "Hauptspeise" when favorites off and Hauptspeise category selected', () => {
-    render(
-      <RecipeList
-        recipes={mockRecipes}
-        onSelectRecipe={() => {}}
-        onAddRecipe={() => {}}
-        categoryFilter="Hauptspeise"
-      />
-    );
-    
-    expect(screen.getByText('Hauptspeise')).toBeInTheDocument();
-  });
-
-  test('shows "Meine Appetizer" when favorites on and Appetizer category selected', () => {
-    render(
-      <RecipeList
-        recipes={mockRecipes}
-        onSelectRecipe={() => {}}
-        onAddRecipe={() => {}}
-        categoryFilter="Appetizer"
-        showFavoritesOnly={true}
-      />
-    );
-    
-    expect(screen.getByText('Meine Appetizer')).toBeInTheDocument();
   });
 
   test('shows private list name as heading when activePrivateListName is provided', () => {
@@ -147,26 +91,11 @@ describe('RecipeList - Dynamic Heading', () => {
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={() => {}}
-        categoryFilter=""
         activePrivateListName="Familie"
       />
     );
 
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Familie');
-  });
-
-  test('private list name takes precedence over category filter in heading', () => {
-    render(
-      <RecipeList
-        recipes={mockRecipes}
-        onSelectRecipe={() => {}}
-        onAddRecipe={() => {}}
-        categoryFilter="Appetizer"
-        activePrivateListName="Freunde"
-      />
-    );
-
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Freunde');
   });
 
   test('shows default heading when activePrivateListName is not provided', () => {
@@ -175,7 +104,6 @@ describe('RecipeList - Dynamic Heading', () => {
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={() => {}}
-        categoryFilter=""
       />
     );
 
@@ -1341,7 +1269,7 @@ describe('RecipeList - Filter Button Long Press', () => {
 describe('RecipeList - Überschrift in anderen Sprachen (Mehrsprachigkeit PR 6d)', () => {
   const { SpracheProvider } = require('../contexts/SpracheContext');
   const liste = (props) => (
-    <RecipeList recipes={mockRecipes} onSelectRecipe={() => {}} onAddRecipe={() => {}} categoryFilter="" {...props} />
+    <RecipeList recipes={mockRecipes} onSelectRecipe={() => {}} onAddRecipe={() => {}} {...props} />
   );
   const mitSprache = (sprache, ui, extra = {}) => render(
     <SpracheProvider profilSprache={sprache} speicher={null} {...extra}>{ui}</SpracheProvider>
@@ -1357,12 +1285,6 @@ describe('RecipeList - Überschrift in anderen Sprachen (Mehrsprachigkeit PR 6d)
     mitSprache('fr', liste({ showFavoritesOnly: true }));
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Mes recettes');
   });
-
-  test('übersetzt die Speisekategorie als Listenwert, gefiltert wird weiter mit dem deutschen Wert', () => {
-    const listenUebersetzungen = { mealCategories: [{ wert: 'Appetizer', en: 'Starters' }] };
-    mitSprache('en', liste({ categoryFilter: 'Appetizer', showFavoritesOnly: true }), { inhalteUebersetzen: true, listenUebersetzungen });
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('My Starters');
-  });
 });
 
 describe('RecipeList - Suche ohne Akzente', () => {
@@ -1374,7 +1296,7 @@ describe('RecipeList - Suche ohne Akzente', () => {
     { id: 'c4', title: 'Spargel-Pasta' },
   ];
   const liste = (searchTerm) => (
-    <RecipeList recipes={rezepte} onSelectRecipe={() => {}} onAddRecipe={() => {}} categoryFilter="" searchTerm={searchTerm} />
+    <RecipeList recipes={rezepte} onSelectRecipe={() => {}} onAddRecipe={() => {}} searchTerm={searchTerm} />
   );
 
   test('„Creme“ findet auch Rezepte mit „Crème“', () => {

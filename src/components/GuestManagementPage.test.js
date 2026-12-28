@@ -36,7 +36,7 @@ describe('GuestManagementPage – Bevorzugte Getränke', () => {
   });
 
   // guestProfiles/allGuestProfiles/customDrinks are subscribed once at App level
-  // and passed down as props (see App.js) - tests supply them directly instead
+  // and passed down as props (see useAppDaten.js) - tests supply them directly instead
   // of mocking a Firestore subscription.
   function renderGuestManagementPage(props = {}) {
     return render(

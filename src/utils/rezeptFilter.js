@@ -22,8 +22,7 @@ function rezepteInListen(listenIds, gruppen) {
  *
  * @param {Array} rezepte
  * @param {Object} filter
- * @param {string} [filter.kategorie] - Speisekategorie der Kochbuch-Ansicht
- * @param {string[]} [filter.kategorien] - Speisekategorien aus der Suche, eine davon genügt
+ * @param {string[]} [filter.kategorien] - Speisekategorien, eine davon genügt
  * @param {string[]} [filter.kulinarik] - Kulinarik oder Obergruppen, die ihre Unterarten mitbringen (kulinarikGruppen)
  * @param {Array} [filter.kulinarikGruppen]
  * @param {string[]} [filter.autoren]
@@ -36,10 +35,9 @@ function rezepteInListen(listenIds, gruppen) {
  * @param {Array} [filter.naehrwertZeilen]
  */
 export function filtereRezepte(rezepte, {
-  kategorie, kategorien, kulinarik, kulinarikGruppen, autoren, liste, listen, gruppen, entwuerfe, nurSaison, saisonmatrix, naehrwertZeilen,
+  kategorien, kulinarik, kulinarikGruppen, autoren, liste, listen, gruppen, entwuerfe, nurSaison, saisonmatrix, naehrwertZeilen,
 }) {
   const pruefungen = [];
-  if (kategorie) pruefungen.push((r) => trifftEine(r.speisekategorie, [kategorie]));
   if (entwuerfe && entwuerfe !== 'all') pruefungen.push((r) => passtZuEntwuerfen(r, entwuerfe));
   if (kulinarik?.length > 0) {
     const arten = expandCuisineSelection(kulinarik, kulinarikGruppen || []);

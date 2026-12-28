@@ -1,7 +1,7 @@
 /**
  * Die geöffnete Liste (Gruppen-Detailansicht) in ihrem aktuellen Stand.
  *
- * App.js merkt sich beim Öffnen das Listendokument. Dieser Stand veraltet, sobald sich die Liste
+ * useNavigation.js merkt sich beim Öffnen das Listendokument. Dieser Stand veraltet, sobald sich die Liste
  * in Firestore ändert (Mitglied entfernt oder hinzugefügt, Rezept zugeordnet), und die Ansicht
  * zeigte die Änderung erst nach erneutem Öffnen. Maßgeblich ist daher der Eintrag aus dem
  * Live-Abo `groups`; der gemerkte Stand gilt nur, solange das Abo die Liste nicht (mehr) führt,

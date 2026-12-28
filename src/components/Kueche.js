@@ -10,7 +10,6 @@ import { weinIconsAus } from '../utils/weinbegleitung/anzeige';
 import useButtonIcons from '../hooks/useButtonIcons';
 import { getCookDatesForRecipes } from '../utils/recipeCookDates';
 import { alsDatum } from '../utils/zeitstempel';
-import { getCategoryImages } from '../utils/categoryImages';
 import { getRecentAppCalls } from '../utils/appCallsFirestore';
 import { aufrufeJeRezept, aufrufTag, getRezeptAufrufTage } from '../utils/recipeCallsFirestore';
 import { isBase64Image } from '../utils/imageUtils';
@@ -203,7 +202,6 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
   const profilInhaltId = useId();
   const zeitleisteId = useId();
   const [showTimeline, setShowTimeline] = useState(false);
-  const [categoryImages, setCategoryImages] = useState([]);
   const [showPersonalData, setShowPersonalData] = useState(false);
   const [showNetwork, setShowNetwork] = useState(false);
   const [showWeinbegleitung, setShowWeinbegleitung] = useState(false);
@@ -264,10 +262,6 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
     return () => {
       personalDataVisibilityChangeRef.current?.(false);
     };
-  }, []);
-
-  useEffect(() => {
-    getCategoryImages().then(setCategoryImages).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -493,7 +487,6 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
                   timelineBubbleIcon={icon('timelineBubbleIcon') || null}
                   timelineMenuBubbleIcon={icon('timelineMenuBubbleIcon') || null}
                   timelineCookEventBubbleIcon={icon('timelineCookEventBubbleIcon') || null}
-                  categoryImages={categoryImages}
                   defaultImage={icon('timelineMenuDefaultImg') || null}
                 />
               </div>

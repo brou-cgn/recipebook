@@ -84,7 +84,6 @@ function liste({ recipes = [feldsalat, gulasch], alleRezepte, currentUser = { id
       alleRezepte={alleRezepte}
       onSelectRecipe={onSelectRecipe}
       onAddRecipe={() => {}}
-      categoryFilter=""
       currentUser={currentUser}
       searchTerm=""
     />,

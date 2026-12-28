@@ -78,7 +78,6 @@ describe('RecipeList - Alphabetical Sorting', () => {
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={() => {}}
-        categoryFilter=""
         currentUser={{ id: 'user-1' }}
         searchTerm=""
       />
@@ -101,7 +100,6 @@ describe('RecipeList - Alphabetical Sorting', () => {
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={() => {}}
-        categoryFilter=""
         currentUser={{ id: 'user-1' }}
         searchTerm="banana"
       />
@@ -121,7 +119,6 @@ describe('RecipeList - Alphabetical Sorting', () => {
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={() => {}}
-        categoryFilter=""
         currentUser={{ id: 'user-1' }}
         searchTerm="APPLE"
       />
@@ -141,7 +138,6 @@ describe('RecipeList - Alphabetical Sorting', () => {
         recipes={mockRecipes}
         onSelectRecipe={() => {}}
         onAddRecipe={() => {}}
-        categoryFilter=""
         currentUser={{ id: 'user-1' }}
         searchTerm=""
       />
@@ -178,7 +174,6 @@ describe('RecipeList – übersetzte Titel (Mehrsprachigkeit PR 3)', () => {
         recipes={rezepte}
         onSelectRecipe={() => {}}
         onAddRecipe={() => {}}
-        categoryFilter=""
         currentUser={{ id: 'user-1' }}
         searchTerm={searchTerm}
       />

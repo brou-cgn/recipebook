@@ -128,7 +128,7 @@ export function clearSessionSnapshot() {
 /**
  * Reads and clears the snapshot left behind by the previous session, but only
  * if this page load is an involuntary restart and the snapshot is recent.
- * Returns null otherwise. Call once, at module scope, before the first render.
+ * Returns null otherwise. Call once per start (bestimmeStart in app/Hauptapp.js).
  */
 export function readRecoverySnapshot() {
   try {

@@ -46,43 +46,30 @@ describe('filterTutorialsByMealCategory', () => {
   const tutorials = [dessertTutorial, mainTutorial, genericTutorial];
 
   test('laesst ohne aktiven Filter alle Tutorials durch', () => {
-    expect(filterTutorialsByMealCategory(tutorials, '', [])).toEqual(tutorials);
-    expect(filterTutorialsByMealCategory(tutorials, undefined, undefined)).toEqual(tutorials);
+    expect(filterTutorialsByMealCategory(tutorials, [])).toEqual(tutorials);
+    expect(filterTutorialsByMealCategory(tutorials, undefined)).toEqual(tutorials);
   });
 
   test('behaelt bei aktivem Filter nur passende und nicht zugeordnete Tutorials', () => {
-    const result = filterTutorialsByMealCategory(tutorials, '', ['Dessert']);
+    const result = filterTutorialsByMealCategory(tutorials, ['Dessert']);
     expect(result.map((t) => t.id)).toEqual(['t-dessert', 't-generic']);
   });
 
   test('zeigt ein Tutorial, sobald eine seiner Kategorien im Filter aktiv ist', () => {
     const multi = [{ id: 't-multi', speisekategorie: ['Vorspeise', 'Dessert'] }];
-    expect(filterTutorialsByMealCategory(multi, '', ['Dessert'])).toHaveLength(1);
-    expect(filterTutorialsByMealCategory(multi, '', ['Hauptgericht'])).toHaveLength(0);
-  });
-
-  test('wertet die Kochbuch-Einzelkategorie genauso aus wie die Mehrfachauswahl', () => {
-    const result = filterTutorialsByMealCategory(tutorials, 'Hauptgericht', []);
-    expect(result.map((t) => t.id)).toEqual(['t-main', 't-generic']);
-  });
-
-  test('verknuepft beide Filterquellen additiv', () => {
-    // Einzelkategorie "Dessert" und Mehrfachauswahl "Hauptgericht" schliessen
-    // sich fuer zugeordnete Tutorials gegenseitig aus - uebrig bleibt nur das
-    // Tutorial ohne Zuordnung.
-    const result = filterTutorialsByMealCategory(tutorials, 'Dessert', ['Hauptgericht']);
-    expect(result.map((t) => t.id)).toEqual(['t-generic']);
+    expect(filterTutorialsByMealCategory(multi, ['Dessert'])).toHaveLength(1);
+    expect(filterTutorialsByMealCategory(multi, ['Hauptgericht'])).toHaveLength(0);
   });
 
   test('behandelt eine als String gespeicherte Speisekategorie wie ein Ein-Element-Array', () => {
     const legacy = [{ id: 't-legacy', speisekategorie: 'Dessert' }];
-    expect(filterTutorialsByMealCategory(legacy, '', ['Dessert'])).toHaveLength(1);
-    expect(filterTutorialsByMealCategory(legacy, '', ['Vorspeise'])).toHaveLength(0);
+    expect(filterTutorialsByMealCategory(legacy, ['Dessert'])).toHaveLength(1);
+    expect(filterTutorialsByMealCategory(legacy, ['Vorspeise'])).toHaveLength(0);
   });
 
   test('kommt mit fehlender Tutorialliste klar', () => {
-    expect(filterTutorialsByMealCategory(undefined, '', ['Dessert'])).toEqual([]);
-    expect(filterTutorialsByMealCategory(null, '', [])).toEqual([]);
+    expect(filterTutorialsByMealCategory(undefined, ['Dessert'])).toEqual([]);
+    expect(filterTutorialsByMealCategory(null, [])).toEqual([]);
   });
 });
 
@@ -101,7 +88,6 @@ describe('RecipeList - Speisekategorie-Filter auf eingewobenen Tutorials', () =>
       tutorials={[dessertTutorial]}
       onSelectRecipe={() => {}}
       onAddRecipe={() => {}}
-      categoryFilter=""
       currentUser={{ id: 'user-1' }}
       {...props}
     />

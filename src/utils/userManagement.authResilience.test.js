@@ -2,7 +2,7 @@
  * A failed profile read must not look like a sign-out.
  *
  * onAuthStateChange reports the user by calling back with the Firestore
- * profile, and App.js turns a null profile into currentUser = null — which
+ * profile, and useAnmeldung.js turns a null profile into currentUser = null — which
  * unmounts every page and takes the whole Events module (events, guests,
  * drinks) down with it. The profile read failing is not the same thing as the
  * account being gone, and on a resumed iOS PWA it is the far more likely of

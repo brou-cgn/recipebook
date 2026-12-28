@@ -19,7 +19,7 @@ describe('filtereRezepte', () => {
   });
 
   it.each([
-    ['Speisekategorie als Liste und als Text', { kategorie: 'Hauptspeise' }, ['pasta', 'curry']],
+    ['Speisekategorie als Liste und als Text', { kategorien: ['Hauptspeise'] }, ['pasta', 'curry']],
     ['eine von mehreren Speisekategorien', { kategorien: ['Dessert', 'Schnell'] }, ['pasta', 'torte']],
     ['Kulinarik', { kulinarik: ['Thailändische Küche'] }, ['curry']],
     ['Obergruppe der Kulinarik', { kulinarik: ['Asien'], kulinarikGruppen: [{ name: 'Asien', children: ['Thailändische Küche'] }] }, ['curry']],
@@ -28,7 +28,7 @@ describe('filtereRezepte', () => {
     ['ohne Entwürfe', { entwuerfe: 'no' }, ['pasta', 'torte', 'ohne']],
     ['Liste: fest zugeordnet und hineingelegt', { liste: 'familie', gruppen: GRUPPEN }, ['pasta', 'torte']],
     ['eine von mehreren Listen', { listen: ['fest', 'leer'], gruppen: GRUPPEN }, ['curry']],
-    ['alle Filter zusammen', { kategorie: 'Hauptspeise', autoren: ['anna'], liste: 'familie', gruppen: GRUPPEN }, ['pasta']],
+    ['alle Filter zusammen', { kategorien: ['Hauptspeise'], autoren: ['anna'], liste: 'familie', gruppen: GRUPPEN }, ['pasta']],
   ])('%s', (_, filter, erwartet) => {
     expect(ids(filter)).toEqual(erwartet);
   });

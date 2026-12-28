@@ -10,7 +10,7 @@ import { getRecentRecipeViewCounts } from '../utils/recipeCallsFirestore';
 import { calculateRecipeSortIndex, createSeasonLookup } from '../utils/recipeSortIndex';
 import { alsMs } from '../utils/zeitstempel';
 import { useOptionalNutritionReference } from '../contexts/NutritionReferenceContext';
-import { useListenwerte, useSprache, useTexte } from '../contexts/SpracheContext';
+import { useSprache, useTexte } from '../contexts/SpracheContext';
 import kochbuchTexte from '../i18n/texte/kochbuch';
 import bereicheTexte from '../i18n/texte/bereiche';
 import { rezeptTitel, titelFassungen } from '../i18n/rezeptTitel';
@@ -60,20 +60,8 @@ export function weaveTutorialsIntoGroups(recipeGroups, tutorials) {
 // Speisekategorie-Filter aktiv ist oder mindestens eine seiner Kategorien im
 // Filter steckt. Tutorials ohne Zuordnung bleiben immer sichtbar - sie sind
 // generisches Technikwissen und gehoeren zu keiner Kategorie.
-// Beide Filterquellen (die einzelne Kategorie der Kochbuch-Ansicht und die
-// Mehrfachauswahl aus der Suche) wirken wie bei den Rezepten additiv: sind
-// beide gesetzt, muss das Tutorial zu jeder von ihnen passen.
-export function filterTutorialsByMealCategory(tutorials, categoryFilter, selectedCategories) {
-  const activeSelections = [];
-  if (categoryFilter) {
-    activeSelections.push([categoryFilter]);
-  }
-  if (selectedCategories && selectedCategories.length > 0) {
-    activeSelections.push(selectedCategories);
-  }
-  if (activeSelections.length === 0) {
-    return tutorials || [];
-  }
+export function filterTutorialsByMealCategory(tutorials, selectedCategories) {
+  if (!selectedCategories?.length) return tutorials || [];
   return (tutorials || []).filter((tutorial) => {
     const assigned = Array.isArray(tutorial?.speisekategorie)
       ? tutorial.speisekategorie
@@ -81,7 +69,7 @@ export function filterTutorialsByMealCategory(tutorials, categoryFilter, selecte
         ? [tutorial.speisekategorie]
         : [];
     if (assigned.length === 0) return true;
-    return activeSelections.every((selection) => selection.some((category) => assigned.includes(category)));
+    return selectedCategories.some((category) => assigned.includes(category));
   });
 }
 
@@ -181,13 +169,12 @@ const LONG_PRESS_CLICK_SUPPRESSION_MS = 500;
 const EMPTY_ROWS = [];
 const KEINE_KOCHDATEN = new Map();
 
-function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEditTutorial, tutorials = EMPTY_ROWS, categoryFilter, currentUser, onCategoryFilterChange, searchTerm, onOpenSearch, onClearSearch, activePrivateListName, activePrivateListId, activeFilters, onClearCuisineFilter, onClearAllFilters, showFavoritesOnly: showFavoritesOnlyProp, showSeasonalOnly = false, showRecipes = true, showTutorials = true, onShowFavoritesOnlyChange, privateLists, onAddToPrivateList, onRemoveFromPrivateList, publicGroupId, onMoveRecipeToPublic, cookDatesMap = KEINE_KOCHDATEN, seasonMatrixEntries = EMPTY_ROWS, alleRezepte = null }) {
+function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEditTutorial, tutorials = EMPTY_ROWS, currentUser, searchTerm, onOpenSearch, onClearSearch, activePrivateListName, activePrivateListId, activeFilters, onClearCuisineFilter, onClearAllFilters, showFavoritesOnly: showFavoritesOnlyProp, showSeasonalOnly = false, showRecipes = true, showTutorials = true, onShowFavoritesOnlyChange, privateLists, onAddToPrivateList, onRemoveFromPrivateList, publicGroupId, onMoveRecipeToPublic, cookDatesMap = KEINE_KOCHDATEN, seasonMatrixEntries = EMPTY_ROWS, alleRezepte = null }) {
   const nutritionReferenceRows = useOptionalNutritionReference()?.rows ?? EMPTY_ROWS;
   const { sprache, inhalteUebersetzen } = useSprache();
   // Texte des Kochbuchs (Mehrsprachigkeit PR 6d)
   const t = useTexte(kochbuchTexte);
   const tB = useTexte(bereicheTexte);
-  const listenwerte = useListenwerte();
   const hasActiveFilters = !!(searchTerm?.trim() || showFavoritesOnlyProp || showSeasonalOnly || !showRecipes || !showTutorials || (activeFilters && (
     activeFilters.selectedGroup ||
     activeFilters.selectedCuisines?.length > 0 ||
@@ -381,18 +368,7 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
     onAddRecipe();
   };
 
-  // Generate dynamic heading based on filters
-  const getHeading = () => {
-    if (activePrivateListName) {
-      return activePrivateListName;
-    }
-    if (!categoryFilter) {
-      return showFavoritesOnly ? t('meinKochbuch') : tB('kochbuch');
-    }
-    // Speisekategorie als Listenwert (Mehrsprachigkeit PR 5), gespeichert bleibt der deutsche Wert
-    const kategorie = listenwerte.text('mealCategories', categoryFilter);
-    return showFavoritesOnly ? t('meineKategorie', { kategorie }) : kategorie;
-  };
+  const getHeading = () => activePrivateListName || (showFavoritesOnly ? t('meinKochbuch') : tB('kochbuch'));
 
   const userCanEdit = canEditRecipes(currentUser);
 
@@ -440,8 +416,8 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
 
   const selectedMealCategories = activeFilters?.selectedCategories;
   const visibleTutorials = useMemo(
-    () => filterTutorialsByMealCategory(tutorials, categoryFilter, selectedMealCategories),
-    [tutorials, categoryFilter, selectedMealCategories]
+    () => filterTutorialsByMealCategory(tutorials, selectedMealCategories),
+    [tutorials, selectedMealCategories]
   );
 
   // Die Pillen "Rezepte" und "Tutorials" (Suchoverlay bzw. Filter-Sidebar)

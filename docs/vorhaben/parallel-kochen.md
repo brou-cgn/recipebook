@@ -141,7 +141,7 @@ Portionen und der Wake-Lock des Kochmodus liegen noch in `RecipeDetail`.
 Nach jedem PR: Tabelle hier nachziehen. Berührt ein PR einen Tech-Check-Befund (mindestens PR 1: A1),
 das Dashboard nach `CLAUDE.md` aktualisieren.
 
-Umsetzungsnotizen PR 1: Der Provider sitzt in `App.js` innerhalb von `FollowProvider`. Ein Takt (1 s) rechnet
+Umsetzungsnotizen PR 1: Der Provider sitzt in `src/app/Hauptapp.js` innerhalb von `FollowProvider`. Ein Takt (1 s) rechnet
 die Restzeit aller laufenden Timer aus `endTime`, `visibilitychange` gleicht nach Bildschirmsperre ab.
 `RecipeDetail` holt die Timer über `useCookingSession()`; ohne Provider (Tests, Einbettungen) legt der Hook einen
 lokalen Speicher an, der wie früher mit der Komponente endet, und `RecipeDetail` rendert den Alarm-Dialog dann
@@ -161,7 +161,7 @@ Umsetzungsnotizen PR 2: Kochmodus, Schritt und Portionen bleiben State in `Recip
 Effekten). Die Sitzung spiegelt sie stattdessen: Sie führt je Rezept `stepIndex` und `servingMultiplier`
 (`sessionRecipes`), `RecipeDetail` schreibt Änderungen mit und stellt sie beim Öffnen eines Rezepts der Sitzung
 wieder her (dann direkt im Kochmodus). Das gilt auch, wenn man ein geparktes Rezept über das Kochbuch neu öffnet.
-Geöffnet wird über `onOpenRecipe` des Providers: `App.js` setzt `selectedRecipe` auf die aktuelle Fassung aus
+Geöffnet wird über `onOpenRecipe` des Providers: `src/app/useRezeptAktionen.js` zeigt die aktuelle Fassung aus
 `recipes`, ohne Kartenübergang; als Aufruf gezählt (`logRecipeCall`) wird nur ein neu dazugenommenes Rezept,
 nicht das Hin- und Herwechseln. Die Snackbar ist `UndoSnackbar` mit eigenem Text und „Zurück“ (6 s). `RecipeDetail`
 bekommt die offene Festtafel als Prop `menu` (`selectedMenu`). Daran hängt eine Verhaltensänderung: Portionen
@@ -178,7 +178,7 @@ Umsetzungsnotizen PR 3: Die Leiste (`src/components/CookingSessionDock.js`) lies
 `sortByNextDue`. Im Kochmodus rendert `RecipeDetail` sie als letzte Zeile (`placement="inline"`, ohne das Rezept vorn);
 dann trägt der Inhalt die Klasse `cooking-mode-has-dock`, und das Zutaten-Sheet wird 72 px kürzer. Tippen ruft
 `swapWith` der Sitzung: Das Rezept vorn parkt mit Schritt und Portionen, auch wenn es vorher nicht in der Sitzung
-war (sofern Platz ist). Außerhalb rendert `App.js` sie fest über der Bottom-Navigation (`placement` `bar` bzw.
+war (sofern Platz ist). Außerhalb rendert `src/app/Hauptapp.js` sie fest über der Bottom-Navigation (`placement` `bar` bzw.
 `pill`, je nach `PILL_TAB_KEYS` aus `BottomNavigation.js`); solange sie sichtbar ist, setzt sie
 `--cooking-dock-space` (76 px) am Root, das `App.css` beim Innenabstand unten der Listen und bei den schwebenden
 Knöpfen der vollen Leiste einrechnet. Die Eckknöpfe neben der Pille liegen unterhalb der Leiste und bleiben, wo sie
@@ -191,7 +191,7 @@ Tokens: `--color-cooking-dock`, `--color-cooking-dock-chip`, `--color-on-cooking
 `src/components/RecipeDetail.parallelCooking.test.js`. Nicht am Gerät geprüft, vor allem nicht die Lage über der
 Pille und den Eckknöpfen.
 
-Umsetzungsnotizen PR 4: `App.js` gibt dem Provider `persistForUserId` (nur mit Flag, nicht für Gäste) und die
+Umsetzungsnotizen PR 4: `src/app/Hauptapp.js` gibt dem Provider `persistForUserId` (nur mit Flag, nicht für Gäste) und die
 sichtbaren `recipes`. Gespeichert wird unter `cookingSession_<uid>`: die Rezepte als ID mit Schritt und Portionen,
 die Timer ohne Restzeit (die folgt aus `endTime`), dazu `savedAt`. Geschrieben wird nur, wenn sich Rezepte,
 Schritte oder Timer ändern, nicht bei jeder Sekunde. Beim Start werden die Timer sofort eingesetzt und abgeglichen
@@ -410,7 +410,7 @@ Zurückgestellt (kein Handlungsbedarf, solange niemand danach fragt):
   `src/components/CookingAddRecipeSheet.js`; Leiste: `src/components/CookingSessionDock.js`; Alarm-Dialog:
   `src/components/CookingAlarmModal.js`
 - Kochmodus-Lasche: `src/hooks/useCookingModeTabPosition.js`
-- Rezeptdetail ein und aus: `src/App.js` (`selectedRecipe`, `handleSelectRecipe`)
+- Rezeptdetail ein und aus: `src/app/useRezeptAktionen.js` (`zeige`, `schliesse`), gezeigt in `src/app/RezeptAnsicht.js`
 - Bottom-Navigation: `src/components/BottomNavigation.js`
 - Swipe und Rückgängig: `src/hooks/useSwipeToDelete.js`, `src/hooks/useUndoableDelete.js`,
   `src/components/UndoSnackbar.js`

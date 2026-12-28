@@ -97,7 +97,7 @@ const EINLADUNG = {
 };
 
 // Dieselben Sprachen wie im Gästeprofil (normalizeGuestLanguage in guestPreferences.js); das Modul dort ist für
-// den Start der App zu groß, und die Adresse eines Wichtel-Links prüft schon App.js (Tech-Check P24).
+// den Start der App zu groß, und die Adresse eines Wichtel-Links prüft schon useGeteilteSeite.js (Tech-Check P24).
 const einladungIn = (sprache) => EINLADUNG[istSprache(sprache) ? sprache : STANDARD_SPRACHE];
 
 /**

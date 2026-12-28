@@ -38,10 +38,14 @@ const DUNKEL_REGELN = {
   ],
 };
 
-/** Im Code: Formen in einer Maske, Farben für Zeichnungen auf einem Canvas, Vorgabe eines Farbfelds */
+/** Im Code: Formen in einer Maske, Farben für gezeichnete und eingebettete Bilder, Vorgabe eines Farbfelds */
 const CODE_AUSNAHMEN = {
   'components/WeinbegleitungTeile.js': 4,
   'components/MenuForm.js': 2,
+  // Bilder als data-URI und auf einem Canvas kennen keine Tokens
+  'utils/defaultButtonIcons.js': 2,
+  'utils/imageUtils.js': 2,
+  'utils/print/printSampleRecipe.js': 1,
 };
 
 const ohneKommentare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -88,7 +92,7 @@ describe('Farb-Token-Richtlinie', () => {
   });
 
   it('nennt auch im Code nur Tokens', () => {
-    const funde = Object.fromEntries(dateien(path.join(SRC, 'components'), /\.js$/).concat(path.join(SRC, 'App.js'))
+    const funde = Object.fromEntries(dateien(SRC, /\.js$/)
       .filter((datei) => !/\.test\.js$/.test(datei)).map((datei) => [name(datei), festeFarbenImCode(lies(datei))]).filter(([, f]) => f.length));
     const verstoesse = Object.entries(funde).filter(([datei, f]) => f.length !== (CODE_AUSNAHMEN[datei] || 0));
     expect(verstoesse).toEqual([]);

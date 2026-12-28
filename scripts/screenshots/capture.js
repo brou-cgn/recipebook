@@ -265,7 +265,7 @@ async function openFormMitLadendenFotos(page) {
 }
 
 // Teilen aus einer anderen App: Der Service-Worker legt die Daten in IndexedDB ab, die App liest sie
-// beim Aufruf mit ?share-target (App.js, readSharedDataFromDB) und öffnet den universellen Import
+// beim Aufruf mit ?share-target (useGeteilteInhalte.js) und öffnet den universellen Import
 async function shareIntoApp(page, data) {
   await page.evaluate((shared) => new Promise((resolve, reject) => {
     const req = indexedDB.open('recipebook-settings', 1);

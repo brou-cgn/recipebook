@@ -25,7 +25,7 @@ import allgemeinTexte from '../i18n/texte/allgemein';
  * Mit dem Rollen-Flag parallelKochen kocht man mehrere Rezepte zugleich: Die Sitzung
  * führt die Rezepte im Kochmodus (höchstens MAX_SESSION_RECIPES) samt Schritt und
  * Portionen. Wer eines dazunimmt, parkt das bisherige; geöffnet wird über
- * onOpenRecipe des Providers (App.js).
+ * onOpenRecipe des Providers (Hauptapp.js).
  *
  * Ohne Provider legt useCookingSession einen lokalen Speicher an, der mit der
  * aufrufenden Komponente endet (wie vor der Kochsitzung); den Alarm-Dialog rendert
@@ -187,7 +187,7 @@ function useCookingSessionStore({
   const [alarm, setAlarm] = useState(null);
   const [entries, setEntries] = useState(NO_ENTRIES);
   const [notice, setNotice] = useState(null);
-  // Zuletzt geöffnetes Rezept, bei jedem Öffnen ein neues Objekt: Ist es in App.js schon das offene und nur von einem verlinkten
+  // Zuletzt geöffnetes Rezept, bei jedem Öffnen ein neues Objekt: Ist es dort schon das offene und nur von einem verlinkten
   // verdeckt, ändert sich dort nichts, und RecipeDetail holt es selbst wieder nach vorn
   const [lastOpened, setLastOpened] = useState(null);
   const timersRef = useRef(timers);

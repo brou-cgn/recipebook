@@ -17,6 +17,11 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Bereiche) mit `import()`; ein Helfer, den der Start braucht, importiert kein Wörterbuch eines anderen Bereichs.
   Erzwungen durch `src/startBundlePolicy.test.js` (nennt die Kette der Importe) und die Grenze für die Startdateien in
   `scripts/startBudget.js`, die die CI nach dem Build prüft und die nur sinken darf.
+- Hülle der App (Tech-Check A1): `src/App.js` entscheidet nur zwischen geteiltem Link, Anmeldung und App. Alles Weitere
+  steht in `src/app/`, je Aufgabe ein Hook: Daten und Abos in `useAppDaten.js` (über `useAbo`, jedes Abo einmal je
+  Anmeldung, geprüft durch `useAppDaten.test.js`), wo jemand gerade ist und was darüber offen ist nur in
+  `useNavigation.js` (`oeffne`, `wechsle`; ein Wechsel des Bereichs schließt alles), was man tun kann in den
+  `use…Aktionen.js`, welche Ansicht zu sehen ist in `Ansicht.js`. Zustand, den nur eine Ansicht braucht, bleibt in ihr.
 - Backend: Firebase (Firestore, Auth, Storage, Cloud Functions in `functions/`).
 - Zugriffsregeln: `firestore.rules`, `storage.rules`; Dokumentation in `docs/architecture/security.md`.
 - Rollen: `admin`, `edit`, `comment`, `read`, `guest`. Jedes Rezept hat eine `groupId`.

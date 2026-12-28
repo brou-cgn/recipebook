@@ -38,8 +38,8 @@ describe('UndoSnackbar CSS', () => {
     expect(read('..', 'index.js')).toMatch(/<\/?App \/>[\s\S]*<HinweisAnzeige \/>/);
   });
 
-  test('die beiden Versätze gibt es unter diesen Namen: App.js und CookingSessionDock.js setzen sie', () => {
-    expect(read('..', 'App.js')).toContain("'--bottom-nav-offset'");
+  test('die beiden Versätze gibt es unter diesen Namen: Hauptapp.js und CookingSessionDock.js setzen sie', () => {
+    expect(read('..', 'app', 'Hauptapp.js')).toContain("'--bottom-nav-offset'");
     expect(read('CookingSessionDock.js')).toContain("'--cooking-dock-offset'");
   });
 });

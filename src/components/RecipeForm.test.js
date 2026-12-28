@@ -4734,7 +4734,7 @@ describe('RecipeForm - Quellen-Link aus dem Import', () => {
 
 /**
  * Was das Formular beim Speichern für geleerte Felder liefert: portionen und
- * kochdauer als undefined, sourceUrl gar nicht. App.js löscht diese Felder dann
+ * kochdauer als undefined, sourceUrl gar nicht. useRezeptformular.js löscht diese Felder dann
  * im bestehenden Rezept (geleerteFelderZumLoeschen in recipeFirestore.js).
  * Für sourceUrl gibt es kein Eingabefeld; das Formular gibt den geladenen Wert
  * unverändert zurück.

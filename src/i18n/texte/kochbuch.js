@@ -67,7 +67,7 @@ export default {
     filterZuruecksetzen: 'Filter zurücksetzen',
     favoriten: 'Favoriten',
     saisonal: 'Saisonal',
-    // Überschrift der Ansicht mit saisonalen Rezepten (App.js), PR 6p
+    // Überschrift der Ansicht mit saisonalen Rezepten (KochbuchAnsicht.js), PR 6p
     saisonaleRezepte: 'Saisonale Rezepte',
     rezepte: 'Rezepte',
     rezepteEinblenden: 'Rezepte einblenden',
@@ -100,7 +100,6 @@ export default {
     sucheLoeschen: 'Suche löschen',
     // Überschrift der Liste; „Kochbuch“ selbst steht in bereiche.js
     meinKochbuch: 'Mein Kochbuch',
-    meineKategorie: 'Meine {kategorie}',
   },
   en: {
     weitereFilter: 'More filters',
@@ -158,7 +157,7 @@ export default {
     filterZuruecksetzen: 'Reset filters',
     favoriten: 'Favourites',
     saisonal: 'Seasonal',
-    // Überschrift der Ansicht mit saisonalen Rezepten (App.js), PR 6p
+    // Überschrift der Ansicht mit saisonalen Rezepten (KochbuchAnsicht.js), PR 6p
     saisonaleRezepte: 'Seasonal recipes',
     rezepte: 'Recipes',
     rezepteEinblenden: 'Show recipes',
@@ -190,7 +189,6 @@ export default {
     nachFiltern: 'Filter by {name}',
     sucheLoeschen: 'Clear search',
     meinKochbuch: 'My cookbook',
-    meineKategorie: 'My {kategorie}',
   },
   fr: {
     weitereFilter: 'Plus de filtres',
@@ -248,7 +246,7 @@ export default {
     filterZuruecksetzen: 'Réinitialiser les filtres',
     favoriten: 'Favoris',
     saisonal: 'De saison',
-    // Überschrift der Ansicht mit saisonalen Rezepten (App.js), PR 6p
+    // Überschrift der Ansicht mit saisonalen Rezepten (KochbuchAnsicht.js), PR 6p
     saisonaleRezepte: 'Recettes de saison',
     rezepte: 'Recettes',
     rezepteEinblenden: 'Afficher les recettes',
@@ -280,6 +278,5 @@ export default {
     nachFiltern: 'Filtrer par {name}',
     sucheLoeschen: 'Effacer la recherche',
     meinKochbuch: 'Mes recettes',
-    meineKategorie: 'Mes {kategorie}',
   },
 };

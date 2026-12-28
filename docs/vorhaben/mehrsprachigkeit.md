@@ -137,7 +137,7 @@ aktualisieren.
   vorerst das Original; ihre Oberfläche folgt ohne Anmeldung der Sprache des Browsers.
 - **Größe der Wörterbücher:** Sie wachsen mit jedem Bereich und landen im Chunk des Bereichs. Wächst der
   Start-Chunk spürbar, Sprachen nachladen statt alle drei mitzuliefern.
-- **Meldungen aus `utils/`:** Seit PR 6m übersetzt: Import-Dienste, `updateUserProfile` und die Hinweise in `App.js`;
+- **Meldungen aus `utils/`:** Seit PR 6m übersetzt: Import-Dienste, `updateUserProfile` und die Hinweise in `src/app/`;
   der Webimport-PIN ist entfallen (Tech-Check S7). Muster: Ergebnis mit `schluessel` (`ergebnisText`), gespeicherte oder
   gemeldete deutsche Texte über `findeText` (`importTextAnzeige`). Die Meldungen zu Bildern sind seit PR 6o deutsch mit
   Schlüssel (`bildFehler` in `imageUtils.js`), seit PR 6p auch das Tageslimit der Webimporte (vorher englisch vom Server)
@@ -234,7 +234,7 @@ aktualisieren.
 - Sprachwahl: Zeile und Auswahlseite in `src/components/PersonalDataPage.js`, Chip im Header
   `src/components/SprachWahl.js` (eingebunden in `Header.js`, Flaggen in `icons/FlaggeIcon.js`); Speichern mit
   `setUserSprache` in `src/utils/userManagement.js`; Berechtigung `sprachwahl` dort in
-  `ROLE_PERMISSIONS_DEFAULT`, in `App.js` (`applyRolePermissionsToUser`) und `UserManagement.js`
+  `ROLE_PERMISSIONS_DEFAULT`, in `src/app/useAnmeldung.js` (`RECHTE`) und `UserManagement.js`
   (`ROLE_PERMISSION_COLUMNS`)
 - Tests: `src/i18n/*.test.js`, `src/contexts/SpracheContext.test.js`, Regel `src/i18nPolicy.test.js`;
   Komponententests in anderer Sprache mit `renderWithProviders(ui, { sprache: 'en' })`

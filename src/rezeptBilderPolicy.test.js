@@ -25,9 +25,11 @@ const FELDER = new Set(['image', 'images']);
 // Stand 16.12.2026 (PR 2b). PR 2a: vorher 165 Zugriffe, davon 84 Rezept-Leser, die jetzt den
 // Helfer nehmen. PR 2b: Formular und CSV-Import schreiben kein Kategoriebild mehr, 83 → 69.
 const BASELINE = {
-  // Web-Share-Target (geteilte Dateien, kein Rezept) und das neue Bild beim Bearbeiten
-  // (updates.image, ob das Teilen-Vorschaubild veraltet ist)
-  'App.js': 6,
+  // Aus einer anderen App geteilte Bilder (Web Share Target), kein Rezept
+  'app/Hauptapp.js': 1,
+  'app/useGeteilteInhalte.js': 1,
+  // Das neue Bild beim Bearbeiten (felder.image): ob das Vorschaubild fürs Teilen veraltet ist
+  'app/useRezeptformular.js': 1,
   // Kategoriebilder und Icons in der Verwaltung (Felder der Kategoriebild-Dokumente)
   'components/ButtonIconsAdminTab.js': 6,
   // Getränke (drink.image) und ihr Formular

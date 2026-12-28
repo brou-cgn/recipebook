@@ -167,7 +167,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [], onUpdat
             {aktiv === 'users' && <UserManagement onBack={() => setAktiv('general')} currentUser={currentUser} allUsers={allUsers} />}
             {aktiv === 'buttonIconsV2' && <ButtonIconsAdminTab />}
             {aktiv === 'saisonmatrix' && <SeasonMatrixTab currentUser={currentUser} />}
-            {aktiv === 'naehrwerte' && <NutritionReferenceTab currentUser={currentUser} allRecipes={allRecipes} />}
+            {aktiv === 'naehrwerte' && <NutritionReferenceTab currentUser={currentUser} />}
             {aktiv === 'getraenkegewichte' && <DrinkWeightsTab currentUser={currentUser} />}
           </div>
         </div>

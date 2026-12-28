@@ -4,7 +4,7 @@
  * given the context "Rezept hinzufügen" was invoked in (an explicit private
  * list dropdown selection vs. an active group vs. a plain public add).
  *
- * Shared between the normal save path (App.js handleSaveRecipe) and
+ * Shared between the normal save path (app/useRezeptformular.js) and
  * background-import call sites, so both apply identical group/publish rules.
  */
 export function resolveRecipeGroupContext({

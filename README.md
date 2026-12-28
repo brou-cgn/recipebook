@@ -364,6 +364,7 @@ recipebook/
 │   ├── manifest.json
 │   └── ...
 ├── src/
+│   ├── app/            # Shell after login: data, navigation, actions, views
 │   ├── components/
 │   │   ├── Header.js
 │   │   ├── RecipeList.js

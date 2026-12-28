@@ -460,7 +460,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Paket 7: `src/utils/ablauf/` (Einstieg `planeAblauf` in `planer.js`, für Änderungen am fertigen Plan `verschieben.js`), `src/utils/ablaufprofil/sicherheit.js`
 - Paket G: `src/utils/ablauf/vortag.js` (was auf die Tage davor kommt und was dort getan ist), `planeAbend.js` (so viel davon, wie aufgeht), `src/components/VorbereitungSheet.js`
 - Paket H: `src/utils/ablauf/vorbereitung.js` (was Vorbereitung ist und was zum Abend gehört), `miseListe.js` (was bereitstehen muss), `zutatImText.js` (welche Zutaten ein Rezepttext nennt), `src/components/AblaufMiseListe.js`; Namen der Teilerzeugnisse: `functions/shared/ablaufNamen.js` (Frage an die KI), `ergebnisText` in `src/utils/ablaufprofil/anzeige.js` (Anzeige); eigene Zeilen: `src/utils/ablauf/miseZeilen.js` (Aufbau von `recipes/{id}.miseZeilen`), `src/hooks/useMiseZeilen.js`, `src/components/AblaufMiseZeile.js`, `saveRecipeMiseZeile` in `src/utils/recipeFirestore.js`
-- Paket C: `src/utils/ablauf/kochmodusZiel.js` (welches Rezept, welcher Schritt, wie viele Portionen), `src/hooks/useAblaufWeg.js` (hin und zurück, Zustand in `App.js`)
+- Paket C: `src/utils/ablauf/kochmodusZiel.js` (welches Rezept, welcher Schritt, wie viele Portionen), `src/hooks/useAblaufWeg.js` (hin und zurück, Zustand in `src/app/useRezeptAktionen.js`)
 
 ## Paket 4: Import reparieren (Tech-Check P41, P42)
 
@@ -995,7 +995,7 @@ und der Plan ohne Netz lesbar bleibt.
   ist erlaubt und bekommt einen Hinweis; liegt er mehr als zwölf Stunden davor, gilt er als nach Mitternacht.
 - Gespeichert wird nur, wenn jeder Gang eine Uhrzeit hat oder keiner. Kommt später ein Gang dazu, steht dort „Uhrzeit fehlt“.
 - Die Uhrzeiten erscheinen sofort, auch ohne Netz; scheitert das Speichern, kommt der alte Stand mit einer Meldung zurück.
-- `App.js` reicht `MenuDetail` jetzt den laufenden Stand des Menüs statt der Kopie vom Öffnen. Sonst wären gespeicherte
+- `MenuDetail` bekommt jetzt den laufenden Stand des Menüs statt der Kopie vom Öffnen (`src/app/useMenueAktionen.js`). Sonst wären gespeicherte
   Uhrzeiten nach „Rezept öffnen und zurück“ verschwunden; die Weinbegleitung war davon ebenso betroffen.
 
 ### Umsetzungsnotiz PR 2 (22.12.2026)
