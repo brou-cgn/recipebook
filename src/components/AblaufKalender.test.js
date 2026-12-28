@@ -20,6 +20,7 @@ import { saveMenuAblauf } from '../utils/menuFirestore';
 
 jest.mock('../utils/ablaufprofil/laden', () => ({ ladeGeltendeProfile: jest.fn() }));
 jest.mock('../utils/ablaufprofil/callables', () => ({ schaetzeAblaufprofile: jest.fn() }));
+jest.mock('../utils/recipeFirestore', () => ({ saveRecipeMiseZeile: jest.fn() }));
 jest.mock('../utils/menuFirestore', () => ({ saveMenuAblauf: jest.fn() }));
 
 /**

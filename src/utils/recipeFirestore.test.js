@@ -45,6 +45,7 @@ jest.mock('firebase/firestore', () => ({
   query: (...args) => mockQuery(...args),
   where: (...args) => mockWhere(...args),
   deleteField: () => mockDeleteField(),
+  FieldPath: function MockFieldPath(...teile) { this.teile = teile; },
   runTransaction: (...args) => mockRunTransaction(...args),
   writeBatch: (...args) => mockWriteBatch(...args),
   Timestamp: { fromMillis: (ms) => ({ ms }) }
@@ -971,6 +972,30 @@ describe('aktualisiereOffenenImport (Tech-Check F26)', () => {
     gespeichert = null;
     await expect(aktualisiereOffenenImport('job1', { importHeartbeatAt: 1 })).resolves.toBe(false);
     expect(geschrieben).toEqual([]);
+  });
+});
+
+describe('saveRecipeMiseZeile (Abendplaner, Paket H)', () => {
+  const { saveRecipeMiseZeile } = require('./recipeFirestore');
+  beforeEach(() => {
+    mockUpdateDoc.mockReset();
+    mockUpdateDoc.mockResolvedValue();
+    mockDeleteField.mockReturnValue({ __deleteField: true });
+  });
+
+  test('schreibt nur diese Zeile, auch mit Punkt und Schrägstrich im Schlüssel, und lässt updatedAt stehen', async () => {
+    await saveRecipeMiseZeile('r1', 'zutat|mehl typ 405 / ca. 1.5', { text: 'Mehl' });
+    expect(mockUpdateDoc.mock.calls[0].slice(1)).toEqual([{ teile: ['miseZeilen', 'zutat|mehl typ 405 / ca. 1.5'] }, { text: 'Mehl' }]);
+  });
+
+  test('ohne Eintrag verschwindet das Feld wieder', async () => {
+    await saveRecipeMiseZeile('r1', 'zutat|salz', null);
+    expect(mockUpdateDoc.mock.calls[0].slice(1)).toEqual([{ teile: ['miseZeilen', 'zutat|salz'] }, { __deleteField: true }]);
+  });
+
+  test('ein Fehler kommt beim Aufrufer an', async () => {
+    mockUpdateDoc.mockRejectedValue(new Error('weg'));
+    await expect(saveRecipeMiseZeile('r1', 'zutat|salz', null)).rejects.toThrow('weg');
   });
 });
 

@@ -18,6 +18,7 @@ import {
   query,
   where,
   deleteField,
+  FieldPath,
   runTransaction,
   writeBatch
 } from 'firebase/firestore';
@@ -318,6 +319,18 @@ export const aktualisiereOffenenImport = async (recipeId, updates, optionen) => 
     if (optionen?.nurLaufend === false) loescheImportFotos(transaction, recipeId, job.importSource);
     return true;
   });
+};
+
+/**
+ * Eine Zeile der Mise en Place umbenennen, entfernen oder zurückholen (Aufbau: src/utils/ablauf/miseZeilen.js). Schreibt nur diesen
+ * einen Eintrag, damit sich zwei Geräte nicht überschreiben. `updatedAt` bleibt: Am Rezept selbst ändert sich nichts.
+ * @param {string} recipeId
+ * @param {string} schluessel - der Zeile, darf jedes Zeichen enthalten
+ * @param {{text?: string, menge?: {faktor: number, zeile: string}, rest?: string, weg?: true}|null} eintrag - null: alles wie von selbst
+ * @returns {Promise<void>}
+ */
+export const saveRecipeMiseZeile = async (recipeId, schluessel, eintrag) => {
+  await updateDoc(doc(db, 'recipes', recipeId), new FieldPath('miseZeilen', schluessel), eintrag ?? deleteField());
 };
 
 /**

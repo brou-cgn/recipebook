@@ -1042,6 +1042,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
           ablaufHaken={initialMenu.ablaufHaken}
           darfPlanen={darfPlanen}
           darfMerken={darfDauerMerken}
+          swipeIcon={allButtonIcons ? getEffectiveIcon(allButtonIcons, 'swipeDelete', isDarkMode) : undefined}
           schmal={isMobileOrTablet}
           verdeckt={zeigeGangZeiten}
           stand={ablaufStand}

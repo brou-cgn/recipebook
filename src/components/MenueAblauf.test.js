@@ -7,8 +7,9 @@ import { ab } from '../utils/ablauf/__fixtures__/profil';
 import { ladeGeltendeProfile } from '../utils/ablaufprofil/laden';
 import { schaetzeAblaufprofile } from '../utils/ablaufprofil/callables';
 import { defaultButtonIcon } from '../utils/defaultButtonIcons';
-import { canEditMenu, canEditRecipes } from '../utils/userManagement';
+import { canDirectlyEditRecipe, canEditMenu, canEditRecipes } from '../utils/userManagement';
 import { saveMenuAblauf, saveMenuAblaufHaken, saveMenuGangZeiten } from '../utils/menuFirestore';
+import { saveRecipeMiseZeile } from '../utils/recipeFirestore';
 
 jest.mock('./RecipeCard', () => ({ recipe }) => <span>{recipe.title}</span>);
 jest.mock('../utils/ablaufprofil/laden', () => ({ ladeGeltendeProfile: jest.fn() }));
@@ -30,6 +31,7 @@ jest.mock('../utils/menuFirestore', () => ({
   saveMenuAblauf: jest.fn(),
   saveMenuAblaufHaken: jest.fn(),
 }));
+jest.mock('../utils/recipeFirestore', () => ({ saveRecipeMiseZeile: jest.fn() }));
 jest.mock('../utils/categoryImages', () => ({ getImageForCategory: () => Promise.resolve(null) }));
 jest.mock('../utils/eventsFirestore', () => ({
   getAllCustomDrinks: () => Promise.resolve([]),
@@ -608,6 +610,220 @@ describe('Ablauf des Abends am Menü', () => {
         const klappe = within(fenster()).getByText('Das muss bereitstehen (3)').closest('details');
         expect(within(klappe).getByText('Weiteres Gericht')).toBeInTheDocument();
         expect(within(klappe).getByText('Die Zutaten siehst du nicht, weil dieses Rezept nicht mit dir geteilt ist.')).toBeInTheDocument();
+      });
+
+      describe('abhaken, ändern, entfernen', () => {
+        const klappe = () => within(fenster()).getByText(/^Das muss bereitstehen/).closest('details');
+        const zeilen = () => [...klappe().querySelectorAll('.ablauf-mise-was')].map((x) => x.textContent);
+        const kaestchen = (name) => within(klappe()).getByRole('checkbox', { name });
+        const imKlappe = (name) => within(klappe()).getByRole('button', { name });
+        const inhalt = (name) => kaestchen(name).closest('.ablauf-mise-inhalt');
+        const loeschknopf = (name) => within(klappe()).queryByRole('button', { name: `${name} entfernen` });
+        /** Zieht die Zeile mit dem Finger oder der Maus um so viele Pixel nach links */
+        const wische = (name, { weit = 100, maus = false } = {}) => act(async () => {
+          if (maus) {
+            fireEvent.mouseDown(inhalt(name), { clientX: 300, clientY: 10, button: 0 });
+            fireEvent.mouseMove(window, { clientX: 300 - weit, clientY: 12 });
+            fireEvent.mouseUp(window);
+          } else {
+            fireEvent.touchStart(inhalt(name), { touches: [{ clientX: 300, clientY: 10 }] });
+            fireEvent.touchMove(inhalt(name), { touches: [{ clientX: 300 - weit, clientY: 12 }] });
+            fireEvent.touchEnd(inhalt(name));
+          }
+        });
+        const entferne = async (name) => {
+          await wische(name);
+          await tippe(loeschknopf(name));
+        };
+        /** Ändert den Text einer Zeile und beendet mit dieser Taste */
+        const schreibe = async (name, text, taste = 'Enter') => {
+          await tippe(imKlappe(`„${name}“ bearbeiten`));
+          const feld = within(klappe()).getByRole('textbox');
+          expect(feld).toHaveValue(name);
+          await act(async () => { fireEvent.change(feld, { target: { value: text } }); });
+          await act(async () => { fireEvent.keyDown(feld, { key: taste }); });
+        };
+        let ablauf;
+        let ansichtNeu;
+        /** Rezepte, wie sie nach dem Speichern aus Firestore kommen */
+        const mitZeilen = (miseZeilen) => [{ ...kochbar[0], miseZeilen }, kochbar[1]];
+        const oeffne = async (rezepte = kochbar, menue = {}) => {
+          const { rerender } = await zeige({ ...menu, portionCounts: { a: 8 }, ablauf, ...menue }, { recipes: rezepte });
+          ansichtNeu = (neue) => act(async () => { rerender(ansicht({ ...menu, portionCounts: { a: 8 }, ablauf, ...menue }, { recipes: neue })); });
+          await tippe('Ablauf ansehen');
+        };
+        beforeEach(async () => {
+          canDirectlyEditRecipe.mockImplementation((_user, x) => x?.id === 'a');
+          saveRecipeMiseZeile.mockReset();
+          saveRecipeMiseZeile.mockResolvedValue();
+          saveMenuAblaufHaken.mockReset();
+          saveMenuAblaufHaken.mockResolvedValue();
+          ({ ablauf } = await mitPlan());
+        });
+        afterEach(() => { canDirectlyEditRecipe.mockReset(); });
+
+        it('ein Haken steht am Menü, gilt nur für diese Zeile und zählt oben mit', async () => {
+          await oeffne();
+          await tippe(kaestchen('2 l Brühe'));
+          expect(saveMenuAblaufHaken).toHaveBeenCalledWith('m1', 'mise|mise|a|zutat|brühe', expect.objectContaining({ fuer: '2027-01-09' }));
+          expect(kaestchen('2 l Brühe')).toBeChecked();
+          expect(kaestchen('Salz')).not.toBeChecked();
+          expect(within(fenster()).getByText('Das muss bereitstehen (1 von 5)')).toBeInTheDocument();
+          await tippe(kaestchen('2 l Brühe'));
+          expect(saveMenuAblaufHaken).toHaveBeenLastCalledWith('m1', 'mise|mise|a|zutat|brühe', null);
+          expect(within(fenster()).getByText('Das muss bereitstehen (5)')).toBeInTheDocument();
+        });
+
+        it('wer nicht planen darf, sieht die Haken nur', async () => {
+          canEditMenu.mockReturnValue(false);
+          await oeffne(kochbar, { ablaufHaken: { 'mise|mise|a|zutat|salz': { am: 1, fuer: '2027-01-09' } } });
+          expect(kaestchen('Salz')).toBeChecked();
+          expect(kaestchen('Salz')).toBeDisabled();
+          cleanup();
+          await oeffne();
+          expect(within(klappe()).queryByRole('checkbox')).not.toBeInTheDocument();
+        });
+
+        it('ein anderer Text steht am Rezept, ohne die Menge, und ist sofort zu sehen', async () => {
+          await oeffne();
+          await schreibe('2 l Brühe', '2 l Gemüsebrühe');
+          expect(saveRecipeMiseZeile).toHaveBeenCalledWith('a', 'zutat|brühe', { text: 'Gemüsebrühe' });
+          expect(zeilen()).toEqual(['Gemüse vorbereitet', '2 l Gemüsebrühe', 'Salz', '1 kg Rehrücken', '4 Zweige Thymian']);
+          expect(imKlappe('„2 l Gemüsebrühe“ bearbeiten')).toHaveFocus();
+          await schreibe('Gemüse', 'Gewürfelte Möhren');
+          expect(saveRecipeMiseZeile).toHaveBeenLastCalledWith('a', 'teil|gemüse schneiden', { text: 'Gewürfelte Möhren' });
+          // Angekommen gilt nur noch, was am Rezept steht, auch von einem anderen Gerät
+          await ansichtNeu(mitZeilen({ 'zutat|brühe': { text: 'Gemüsebrühe' }, 'teil|gemüse schneiden': { text: 'Gewürfelte Möhren' } }));
+          expect(zeilen().slice(0, 2)).toEqual(['Gewürfelte Möhren vorbereitet', '2 l Gemüsebrühe']);
+          await ansichtNeu(mitZeilen({ 'zutat|brühe': { text: 'Hühnerbrühe' } }));
+          expect(zeilen().slice(0, 2)).toEqual(['Gemüse vorbereitet', '2 l Hühnerbrühe']);
+        });
+
+        it('Escape verwirft nur die Eingabe, leer kommt der ursprüngliche Text zurück', async () => {
+          await oeffne(mitZeilen({ 'zutat|brühe': { text: 'Gemüsebrühe' } }));
+          await schreibe('2 l Gemüsebrühe', 'Quatsch', 'Escape');
+          expect(saveRecipeMiseZeile).not.toHaveBeenCalled();
+          expect(zeilen()[1]).toBe('2 l Gemüsebrühe');
+          await tippe(imKlappe('„2 l Gemüsebrühe“ bearbeiten'));
+          const feld = within(klappe()).getByRole('textbox');
+          expect(feld).toHaveAttribute('placeholder', '2 l Brühe');
+          await act(async () => { fireEvent.change(feld, { target: { value: '' } }); });
+          await act(async () => { fireEvent.blur(feld); });
+          expect(saveRecipeMiseZeile).toHaveBeenCalledWith('a', 'zutat|brühe', null);
+          expect(zeilen()[1]).toBe('2 l Brühe');
+        });
+
+        it('entfernt ist sie sofort weg, gespeichert wird nach dem Rückgängig-Fenster oder beim Schließen', async () => {
+          await oeffne();
+          await entferne('Salz');
+          expect(zeilen()).not.toContain('Salz');
+          expect(within(fenster()).getByText('Das muss bereitstehen (4)')).toBeInTheDocument();
+          await tippe('Rückgängig');
+          expect(zeilen()).toContain('Salz');
+          await entferne('Salz');
+          expect(saveRecipeMiseZeile).not.toHaveBeenCalled();
+          cleanup();
+          expect(saveRecipeMiseZeile).toHaveBeenCalledTimes(1);
+          expect(saveRecipeMiseZeile).toHaveBeenCalledWith('a', 'zutat|salz', { weg: true });
+        });
+
+        it('was entfernt ist, bleibt es im nächsten Ablauf und lässt sich dort zurückholen', async () => {
+          await oeffne(mitZeilen({ 'zutat|salz': { text: 'Meersalz', weg: true }, 'zutat|brühe': { weg: true } }));
+          expect(zeilen()).toEqual(['Gemüse vorbereitet', '1 kg Rehrücken', '4 Zweige Thymian']);
+          await tippe(imKlappe('2 entfernte Zeilen zurückholen'));
+          expect(saveRecipeMiseZeile.mock.calls).toEqual([['a', 'zutat|brühe', null], ['a', 'zutat|salz', { text: 'Meersalz' }]]);
+          expect(zeilen()).toEqual(['Gemüse vorbereitet', '2 l Brühe', 'Meersalz', '1 kg Rehrücken', '4 Zweige Thymian']);
+        });
+
+        it('zurückholen nimmt auch ein Entfernen zurück, das noch nicht gespeichert ist', async () => {
+          await oeffne();
+          await entferne('Salz');
+          await tippe(imKlappe('1 entfernte Zeile zurückholen'));
+          expect(zeilen()).toContain('Salz');
+          cleanup();
+          expect(saveRecipeMiseZeile).not.toHaveBeenCalled();
+        });
+
+        it('ändern lässt sich nur, was zum eigenen Rezept gehört', async () => {
+          await oeffne();
+          await wische('1 kg Rehrücken');
+          expect(loeschknopf('1 kg Rehrücken')).not.toBeInTheDocument();
+          expect(within(klappe()).queryByRole('button', { name: '„1 kg Rehrücken“ bearbeiten' })).not.toBeInTheDocument();
+          expect(kaestchen('1 kg Rehrücken')).toBeEnabled();
+          expect(within(klappe()).getByText(/gilt auch in jedem künftigen Ablauf/)).toBeInTheDocument();
+          cleanup();
+          canDirectlyEditRecipe.mockReturnValue(false);
+          await oeffne();
+          expect(within(klappe()).queryByText(/gilt auch in jedem künftigen Ablauf/)).not.toBeInTheDocument();
+        });
+
+        it('ein × gibt es nicht, der Löschknopf kommt erst beim Wischen', async () => {
+          await oeffne();
+          expect(klappe().querySelector('.delete-row-button')).toBeNull();
+          expect(loeschknopf('Salz')).not.toBeInTheDocument();
+          await wische('Salz', { weit: 30 });
+          expect(loeschknopf('Salz')).not.toBeInTheDocument();
+          await wische('Salz');
+          expect(loeschknopf('Salz')).toBeInTheDocument();
+        });
+
+        it.each([['dem Finger', false], ['der Maus', true]])('mit %s: ein Tipp daneben schließt nur und hakt nichts ab', async (_womit, maus) => {
+          await oeffne();
+          const klicke = () => act(async () => { fireEvent.click(kaestchen('Salz'), { detail: 1 }); });
+          await wische('Salz', { maus });
+          if (maus) await klicke(); // Loslassen am Ende des Ziehens ist für den Browser auch ein Klick
+          expect(loeschknopf('Salz')).toBeInTheDocument();
+          await act(async () => {
+            if (maus) {
+              fireEvent.mouseDown(inhalt('Salz'), { clientX: 300, clientY: 10, button: 0 });
+              fireEvent.mouseUp(window);
+            } else {
+              fireEvent.touchStart(inhalt('Salz'), { touches: [{ clientX: 300, clientY: 10 }] });
+              fireEvent.touchEnd(inhalt('Salz'));
+              fireEvent.mouseDown(inhalt('Salz'), { clientX: 300, clientY: 10, button: 0 }); // schickt der Browser nach
+              fireEvent.mouseUp(window);
+            }
+          });
+          await klicke();
+          expect(loeschknopf('Salz')).not.toBeInTheDocument();
+          expect(saveMenuAblaufHaken).not.toHaveBeenCalled();
+          await klicke();
+          expect(saveMenuAblaufHaken).toHaveBeenCalledTimes(1);
+          await wische('Salz', { maus });
+          await tippe(loeschknopf('Salz'));
+          expect(zeilen()).not.toContain('Salz');
+        });
+
+        it('auf der Tastatur entfernt Entf, im Eingabefeld nicht', async () => {
+          await oeffne();
+          await tippe(imKlappe('„Salz“ bearbeiten'));
+          await act(async () => { fireEvent.keyDown(within(klappe()).getByRole('textbox'), { key: 'Delete' }); });
+          expect(within(klappe()).getByRole('textbox')).toHaveValue('Salz');
+          await act(async () => { fireEvent.keyDown(within(klappe()).getByRole('textbox'), { key: 'Escape' }); });
+          await act(async () => { fireEvent.keyDown(kaestchen('Salz'), { key: 'Delete' }); });
+          expect(zeilen()).not.toContain('Salz');
+          expect(screen.getByText('„Salz“ entfernt')).toBeInTheDocument();
+        });
+
+        it('ließ sich etwas nicht speichern, steht es wieder wie vorher da, mit einem neuen Versuch', async () => {
+          jest.spyOn(console, 'error').mockImplementation(() => {});
+          saveRecipeMiseZeile.mockRejectedValueOnce(new Error('weg'));
+          await oeffne();
+          await schreibe('Salz', 'Meersalz');
+          expect(screen.getByRole('status')).toHaveTextContent('Die Änderung an der Mise en Place ließ sich nicht speichern.');
+          expect(zeilen()).toContain('Salz');
+          await tippe('Noch einmal versuchen');
+          expect(saveRecipeMiseZeile).toHaveBeenLastCalledWith('a', 'zutat|salz', { text: 'Meersalz' });
+          expect(zeilen()).toContain('Meersalz');
+          expect(screen.queryByRole('status')).not.toBeInTheDocument();
+          saveMenuAblaufHaken.mockRejectedValueOnce(new Error('weg'));
+          await tippe(kaestchen('Meersalz'));
+          expect(kaestchen('Meersalz')).not.toBeChecked();
+          expect(screen.getAllByRole('status')).toHaveLength(1);
+          await tippe('Noch einmal versuchen');
+          expect(kaestchen('Meersalz')).toBeChecked();
+          console.error.mockRestore();
+        });
       });
 
       it('in einem Plan aus der Zeit davor steht nur die Aufgabe', async () => {

@@ -42,7 +42,8 @@ Paket G, Vorbereitung über mehrere Tage: PR #3963 gemergt;
 Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: PR #3967 gemergt;
 Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 gemergt;
 Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: PR #3969 gemergt;
-Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: PR #3983 gemergt).
+Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: PR #3983 gemergt;
+Paket H, PR 3: Zeilen der Mise en Place abhaken, ändern, entfernen: Branch claude/dreamy-fermat-bb4rbo, noch kein PR).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -458,7 +459,7 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 - Paket 5: `functions/nutzungZaehler.js` (Zähler, Schema, Prüfung), `functions/handlers/nutzung.js` (Nachtlauf, Trigger)
 - Paket 7: `src/utils/ablauf/` (Einstieg `planeAblauf` in `planer.js`, für Änderungen am fertigen Plan `verschieben.js`), `src/utils/ablaufprofil/sicherheit.js`
 - Paket G: `src/utils/ablauf/vortag.js` (was auf die Tage davor kommt und was dort getan ist), `planeAbend.js` (so viel davon, wie aufgeht), `src/components/VorbereitungSheet.js`
-- Paket H: `src/utils/ablauf/vorbereitung.js` (was Vorbereitung ist und was zum Abend gehört), `miseListe.js` (was bereitstehen muss), `zutatImText.js` (welche Zutaten ein Rezepttext nennt), `src/components/AblaufMiseListe.js`; Namen der Teilerzeugnisse: `functions/shared/ablaufNamen.js` (Frage an die KI), `ergebnisText` in `src/utils/ablaufprofil/anzeige.js` (Anzeige)
+- Paket H: `src/utils/ablauf/vorbereitung.js` (was Vorbereitung ist und was zum Abend gehört), `miseListe.js` (was bereitstehen muss), `zutatImText.js` (welche Zutaten ein Rezepttext nennt), `src/components/AblaufMiseListe.js`; Namen der Teilerzeugnisse: `functions/shared/ablaufNamen.js` (Frage an die KI), `ergebnisText` in `src/utils/ablaufprofil/anzeige.js` (Anzeige); eigene Zeilen: `src/utils/ablauf/miseZeilen.js` (Aufbau von `recipes/{id}.miseZeilen`), `src/hooks/useMiseZeilen.js`, `src/components/AblaufMiseZeile.js`, `saveRecipeMiseZeile` in `src/utils/recipeFirestore.js`
 - Paket C: `src/utils/ablauf/kochmodusZiel.js` (welches Rezept, welcher Schritt, wie viele Portionen), `src/hooks/useAblaufWeg.js` (hin und zurück, Zustand in `App.js`)
 
 ## Paket 4: Import reparieren (Tech-Check P41, P42)
@@ -1776,7 +1777,7 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 **Anlass:** Auftrag des Eigentümers vom 27.12.2026: „Es gibt jetzt einen Punkt Mise en Place in der Ablaufplanung. Diese soll aber der letzte Punkt vor dem Abend sein, also nach ALLEN Vorbereitungen. Sie soll
 auch auflisten, welche Zutaten und Teilerzeugnisse bereitgestellt werden müssen.“ Seit Paket F lag sie vor dem ersten Handgriff.
 
-**Grenzen:** PR 1 ändert nichts an Functions, Firestore-Regeln oder Ablaufprofilen. `PLAN_VERSION` steigt auf 11, `REGEL_STAND` auf 4. PR 2 siehe unten. Einkaufsliste und „Meine Mise en Place“ (private Listen) haben damit
+**Grenzen:** PR 1 ändert nichts an Functions, Firestore-Regeln oder Ablaufprofilen. `PLAN_VERSION` steigt auf 11, `REGEL_STAND` auf 4. PR 2 und PR 3 siehe unten. Einkaufsliste und „Meine Mise en Place“ (private Listen) haben damit
 nichts zu tun.
 
 ### Entschieden (Paket H)
@@ -1786,6 +1787,8 @@ nichts zu tun.
 | Lage (27.12.2026, Eigentümer, Auftrag oben) | Nach allen Vorbereitungen, als Letztes vor dem Abend. |
 | Liste (27.12.2026, Eigentümer, Auftrag oben) | Zutaten und Teilerzeugnisse, die bereitstehen müssen. |
 | Namen (28.12.2026, Eigentümer) | „Im Mise en Place steht jetzt immer die Beschreibung des Ablaufplanungsschritts: Parmesanchips entfetten statt Parmesanchips, Sud einkochen lassen statt Suppensud. Das soll geändert werden“ |
+| Eigene Zeilen (28.12.2026, Eigentümer) | „Mise en Place soll Checkboxen bekommen und einzelne Mise en Place Zeilen sollen editierbar und löschbar sein. Änderungen sollen permanent gespeichert werden, so dass zukünftig auf die editierten Beschreibungen zurückgegriffen wird“ |
+| Löschen einer Zeile (28.12.2026, Eigentümer) | „Bitte als Swipe Delete umsetzen und nicht als x Delete“. Gilt auf allen Geräten, auch am Rechner. |
 
 Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 
@@ -1802,6 +1805,10 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 | Wo sie steht | Ist die Mise en Place dran, offen auf der Karte und im Bereich „Jetzt“; in der Liste der Schritte und im Fenster des Kalenders zum Aufklappen. |
 | Rezept nicht geteilt | Wer eines nicht lesen darf, sieht das Vorbereitete und einen Satz, warum die Zutaten fehlen. |
 | Bestehende Pläne | bekommen Lage und Liste mit „Neu berechnen“. Die App bietet es nur an, wenn die Mise en Place nicht gelöscht ist. |
+| Änderungen an Zeilen (PR 3) | stehen am Rezept und gelten damit in jedem künftigen Menü mit diesem Rezept, für alle, die es lesen. Ändern und entfernen darf, wer das Rezept ändern darf (Autor und Admin). |
+| Haken an Zeilen (PR 3) | stehen am Menü und gelten nur dort, wie die Haken an den Schritten. Setzen darf sie, wer das Menü planen darf. Sie erledigen den Schritt „Mise en Place“ nicht von selbst. |
+| Menge (PR 3) | Wer nur den Namen ändert, behält die Menge aus dem Rezept, auch bei anderer Personenzahl. Wer auch die Menge ändert, dessen Menge wächst mit den Portionen, bis sich diese Zutat im Rezept ändert. |
+| Zurück (PR 3) | Feld leeren stellt den ursprünglichen Text her. Unter jedem Gericht holt „1 entfernte Zeile zurückholen“ Entferntes zurück. |
 
 ### Stand Paket H
 
@@ -1809,6 +1816,7 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 |---|---|---|
 | Paket H | `vorbereitung.js`, neue Lage in `bezug.js` und `verschieben.js`, Liste (`miseListe.js`, `zutatImText.js`, `AblaufMiseListe.js`), je Abschnitt `nach`, `rezepte`, `vorarbeit`, `schneiden` am Plan; Texte de/en/fr | PR #3967 gemergt 28.12.2026 (Merge 2004cdc), Deploy-Lauf 2327 erfolgreich |
 | Paket H, PR 2 | Namen der Teilerzeugnisse: eigene Frage an die KI nach dem Schätzen und beim Nachtragen (`ablaufNamen.js`), `ergebnis` am Abschnitt und am Plan (`PLAN_VERSION` 12), bis dahin der Name aus dem Kurztext | PR #3968 gemergt 28.12.2026 (Merge aec5e1c), Deploy-Lauf 2331 erfolgreich |
+| Paket H, PR 3 | Kästchen, Stift und Löschen je Zeile; eigene Texte und Entferntes am Rezept (`miseZeilen`), Haken am Menü (`ablaufHaken`); `miseZeilen` bleibt aus Freigabe-Links heraus (Functions) | Branch claude/dreamy-fermat-bb4rbo, noch kein PR |
 
 ### Umsetzungsnotiz Paket H (27.12.2026)
 
@@ -1837,6 +1845,19 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
   es Tippfehler („Lebkuchendteig“). Eine Anfrage je Rezept, im Median 2,5 Sekunden, höchstens 8,5. Der Weg über den Kurztext trägt 1001 der 1313 Abschnitte. Geschrieben wurde dabei nichts.
 - **Geprüft:** `ablaufNamen.test.js`, `index.ablaufprofil.test.js`, `anzeige.test.js`, `menuePlan.test.js`, `miseListe.test.js`, `MenueAblauf.test.js`; Bilder auf Rechner, Tablet und Handy, hell und dunkel.
 
+### Umsetzungsnotiz Paket H, PR 3 (28.12.2026)
+
+- **Am Rezept** steht `miseZeilen`, je Zeile ein Eintrag: anderer Text, eigene Menge oder „weg“. Der Schlüssel ist bei Zutaten der Name ohne Menge, bei Teilerzeugnissen ihr deutscher Name (vor „Ablaufprofile
+  nachtragen“ der Kurztext des Schritts; beide werden gefunden). Aufbau und Regeln nur in `miseZeilen.js`, geschrieben nur mit `saveRecipeMiseZeile`, immer nur der eine Eintrag und ohne `updatedAt`.
+- **Sonst ändert sich wenig:** `PLAN_VERSION`, Ablaufprofil und Hash kennen das Feld nicht, ein Plan veraltet davon also nicht. Nur die Dauer der Aufgabe zählt Entferntes bei der nächsten Rechnung nicht mehr mit.
+  Zutaten und Einkaufsliste des Rezepts bleiben, wie sie sind. Firestore-Regeln sind unverändert, die Regel-Tests prüfen das Feld jetzt mit.
+- **Haken** tragen die Kennung `mise|…` in `ablaufHaken` und gelten wie dort nur für das Datum des Menüs. Oben steht „Das muss bereitstehen (2 von 15)“.
+- **Bedienung:** Stift zum Ändern, Wischen nach links zum Entfernen, kein × (Ausnahme in `AGENTS.md`). Am Rechner geht das Wischen mit gedrückter Maustaste oder die Taste Entf auf Kästchen oder Stift; dafür kann
+  `useSwipeToDelete` jetzt `mouse: true`. Der Satz unter der Liste sagt, wie es geht. Entfernen lässt sich sechs Sekunden lang rückgängig machen. Enter oder ein Tipp daneben speichert, Escape verwirft. Ließ sich etwas nicht speichern,
+  steht die Zeile wieder wie vorher da, mit „Noch einmal versuchen“.
+- **Geprüft:** `miseZeilen.test.js`, `miseListe.test.js`, `MenueAblauf.test.js`, `recipeFirestore.test.js`, `rezeptAusgabe.test.js`, `schreibrechte.test.js` (Regeln); Bilder auf Rechner, Handy und Tablet, hell und
+  dunkel, neu `menue-ablauf-mise-zeilen` und `menue-ablauf-mise-kalender-fenster`. Auf einem echten Gerät ist nichts geprüft.
+
 ### Offen (Paket H)
 
 1. **Abnahme am echten Menü:** Die Zuordnung der Zutaten ist mit erfundenen Rezepttexten geprüft, nicht mit den echten.
@@ -1844,3 +1865,6 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 3. **Sprache:** Die Zutaten stehen in der Sprache des Rezepts, auch wenn die App englisch oder französisch ist.
 4. **Geräte** (Pfanne, Bräter, Bretter) nennt die Liste nicht.
 5. **Nach dem Deploy von PR 2** einmal „Ablaufprofile nachtragen“ und bestehende Menüs neu berechnen; bis dahin gilt der Name aus dem Kurztext.
+6. **Eigene Texte (PR 3)** gelten in allen Sprachen gleich. Heißt die Zutat oder das Teilerzeugnis im Rezept später anders, gilt der eigene Text nicht mehr. Eine neue Version eines Rezepts fängt ohne eigene Texte an.
+7. **Eigene Menge (PR 3)** wächst nur mit den Portionen, wenn sie vorn steht („250 g Butter“, nicht „Butter, 250 g“).
+8. **Fremde Rezepte (PR 3)** lassen sich in der Mise en Place nur abhaken, nicht ändern. Wer das will, bräuchte eine eigene Ablage je Person. Erst auf Wort des Eigentümers.

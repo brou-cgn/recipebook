@@ -152,6 +152,17 @@ async function raeumeWildmenueAuf() {
   }
 }
 
+/** Zieht eine Zeile der Mise en Place mit gedrückter Maustaste nach links, bis ihr Löschknopf offen steht. */
+async function wischeMitMaus(page, zeile) {
+  await zeile.scrollIntoViewIfNeeded();
+  const { x, y } = await zeile.locator('.ablauf-mise-name').boundingBox();
+  await page.mouse.move(x + 20, y + 8);
+  await page.mouse.down();
+  await page.mouse.move(x - 80, y + 8, { steps: 5 });
+  await page.mouse.up();
+  await zeile.locator('.swipe-delete-action').waitFor();
+}
+
 // Neues Rezept: Nur dort gibt es die Import-Knöpfe (Webimport, Foto-Scan, Rezept importieren)
 async function openNewRecipeForm(page) {
   await openMenuItem(page, 'Kochbuch');
@@ -1667,9 +1678,10 @@ const SCREENS = [
   // zu zweit mitten im Schneiden: Dafür ist das Essen heute, und die Uhr der App steht zehn Minuten nach Beginn des Blocks.
   // `menue-ablauf-karte` zeigt dieselbe Uhrzeit allein, `menue-ablauf-kochmodus` das Rezept, das ein Tipp auf den Knopf der Karte öffnet.
   // `menue-ablauf-karte-dauer` und `-dauer-fenster` ändern dort, wie lange der Schritt dauert, `-dauer-knapp` beim letzten vor dem ersten Gang.
-  // `menue-ablauf-mise` und `-mise-kalender` stehen eine Minute in der Mise en Place, allein; `-mise-liste` klappt in der Liste der Schritte auf, was
-  // dafür bereitstehen muss. `menue-ablauf-knopf` ist das private Menü selbst mit seiner Kopfleiste: Der Plan ist da, passt aber nicht mehr.
-  ...['menue-ablauf-fehlt', 'menue-ablauf-knopf', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-mise', 'menue-ablauf-mise-liste', 'menue-ablauf-mise-kalender', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-kalender-dauer', 'menue-ablauf-aufgabe', 'menue-ablauf-aufgabe-freie-zeiten', 'menue-ablauf-aufgabe-dabei'].map((name) => ({
+  // `menue-ablauf-mise` und `-mise-kalender` stehen eine Minute in der Mise en Place, allein (`-kalender-fenster`: gerade eine Zeile entfernt, eine andere gewischt); `-mise-liste` klappt in der Liste der Schritte auf, was
+  // dafür bereitstehen muss, `-mise-zeilen` hakt auf der Karte ab, benennt um, entfernt und lässt ein Feld offen, auf dem Handy ist eine Zeile gewischt.
+  // `menue-ablauf-knopf` ist das private Menü selbst mit seiner Kopfleiste: Der Plan ist da, passt aber nicht mehr.
+  ...['menue-ablauf-fehlt', 'menue-ablauf-knopf', 'menue-ablauf', 'menue-ablauf-offen', 'menue-ablauf-salat', 'menue-ablauf-schneiden', 'menue-ablauf-schneiden-liste', 'menue-ablauf-karte', 'menue-ablauf-karte-dauer', 'menue-ablauf-karte-dauer-fenster', 'menue-ablauf-karte-dauer-knapp', 'menue-ablauf-mise', 'menue-ablauf-mise-liste', 'menue-ablauf-mise-zeilen', 'menue-ablauf-mise-kalender', 'menue-ablauf-mise-kalender-fenster', 'menue-ablauf-kochmodus', 'menue-ablauf-veraltet', 'menue-ablauf-aeltere-regeln', 'menue-ablauf-kalender', 'menue-ablauf-kalender-zwei', 'menue-ablauf-kalender-dauer', 'menue-ablauf-aufgabe', 'menue-ablauf-aufgabe-freie-zeiten', 'menue-ablauf-aufgabe-dabei'].map((name) => ({
     name,
     ...(name === 'menue-ablauf-kochmodus' ? { variants: ['handy-hell', 'handy-dunkel'] } : {}), // am Rechner gibt es keinen Kochmodus
     ...(name.includes('kalender') ? { variants: ['desktop-hell', 'desktop-dunkel'] } : {}), // Handy und Tablet: menue-ablauf-tag
@@ -1743,6 +1755,33 @@ const SCREENS = [
             await mise.evaluate((el) => el.scrollIntoView({ block: 'start' }));
           } else await (name.endsWith('liste') ? block : page.locator('.ablauf-naechstes')).evaluate((el) => el.scrollIntoView({ block: 'start' }));
         }
+        if (name.endsWith('mise-zeilen')) {
+          const zeilen = page.locator('.ablauf-naechstes .ablauf-mise-zeile');
+          const benenne = async (nr, text) => {
+            await zeilen.nth(nr).getByRole('button', { name: / bearbeiten$/ }).click();
+            await zeilen.nth(nr).getByRole('textbox').fill(text);
+          };
+          for (const nr of [0, 1]) await zeilen.nth(nr).getByRole('checkbox').check();
+          await benenne(2, 'Mein eigener Name');
+          await zeilen.nth(2).getByRole('textbox').press('Enter');
+          const amHandy = page.viewportSize().width < 768;
+          const wische = amHandy ? (zeile) => zeile.locator('.ablauf-mise-inhalt').evaluate((el) => {
+            const { left, top, width } = el.getBoundingClientRect();
+            const beruehre = (art, x) => el.dispatchEvent(new TouchEvent(art, {
+              bubbles: true, cancelable: true, touches: art === 'touchend' ? [] : [new Touch({ identifier: 1, target: el, clientX: x, clientY: top + 10 })],
+            }));
+            beruehre('touchstart', left + width - 20);
+            beruehre('touchmove', left + width - 120);
+            beruehre('touchend');
+          }) : (zeile) => wischeMitMaus(page, zeile);
+          await wische(zeilen.nth(3));
+          await zeilen.nth(3).locator('.swipe-delete-action').click();
+          await page.getByText('entfernt', { exact: false }).first().waitFor();
+          await benenne(4, 'Noch in Arbeit');
+          // Mit der Maus nähme das dem Feld den Fokus und schlösse es
+          if (amHandy) await wische(zeilen.nth(5));
+          await zeilen.nth(0).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+        }
         if (name.includes('dauer')) {
           await page.locator('.ablauf-dauer-pille').first().click();
           if (name.endsWith('knapp')) {
@@ -1766,6 +1805,14 @@ const SCREENS = [
           await page.getByRole('radio', { name: 'Kalender' }).click();
           await page.locator('.ablauf-termin').first().waitFor();
           await page.getByText('Verstanden').waitFor(); // erst dann sind die Abläufe geladen
+        }
+        if (name.endsWith('mise-kalender-fenster')) {
+          await page.getByRole('button', { name: /^Mise en Place, / }).click();
+          const klappe = page.locator('.ablauf-sheet .ablauf-mise-klapp');
+          await klappe.locator('summary').click();
+          await wischeMitMaus(page, klappe.locator('.ablauf-mise-zeile').first());
+          await klappe.locator('.swipe-delete-action').click();
+          await wischeMitMaus(page, klappe.locator('.ablauf-mise-zeile').nth(3));
         }
         if (name === 'menue-ablauf-kalender-dauer') {
           const griff = page.getByRole('button', { name: /^Speck ausbraten, Reh würzen, / }).locator('[data-griff]');
