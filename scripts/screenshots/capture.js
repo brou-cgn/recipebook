@@ -2698,6 +2698,25 @@ const SCREENS = [
     },
   },
   {
+    // Rückfrage vor dem Löschen eines Kontos: was verschwindet und was bleibt (functions/accountCleanup.js)
+    name: 'benutzer-loeschen-dialog',
+    run: async (page, shot) => {
+      await setDoc('users/konto-zum-loeschen', {
+        vorname: 'Testgast', nachname: 'Beispiel', email: 'testgast@example.com', role: 'read', createdAt: SEED_NOW.toISOString(),
+      });
+      try {
+        await openMenuItem(page, 'Einstellungen');
+        await page.locator('.tab-button', { hasText: 'Benutzerverwaltung' }).first().click();
+        await page.locator('tr', { hasText: 'Testgast' }).locator('[title="Benutzer löschen"]').click();
+        await page.getByRole('alertdialog').waitFor();
+        await pause(page);
+        await shot();
+      } finally {
+        await deleteDoc('users/konto-zum-loeschen');
+      }
+    },
+  },
+  {
     name: 'einstellungen-listen',
     run: async (page, shot) => {
       await openMenuItem(page, 'Einstellungen');

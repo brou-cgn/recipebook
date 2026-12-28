@@ -1,105 +1,200 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {
-  deleteCookDatesOfUser, deleteVorratOfUser, deleteProfilfotoOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser,
-  isPublicRecipe,
-} = require('./accountCleanup');
+const fs = require('node:fs');
+const path = require('node:path');
+const {raeumeKontoAuf, isPublicRecipe, JE_KONTO, MIT_FELD} = require('./accountCleanup');
+const {LOESCHFRISTEN} = require('./shared/loeschfristen');
 
+const ENTFERNE = Symbol('delete');
+const ZEIT = Symbol('serverTimestamp');
+const DOC_ID = Symbol('documentId');
+/** FieldPath und FieldValue, wie sie der Handler aus firebase-admin/firestore hereinreicht */
+const fakeFirestore = {
+  FieldPath: class {
+    constructor(...teile) {
+      this.teile = teile;
+    }
+    static documentId() {
+      return DOC_ID;
+    }
+  },
+  FieldValue: {
+    delete: () => ENTFERNE,
+    serverTimestamp: () => ZEIT,
+    arrayRemove: (...werte) => ({ohne: werte}),
+  },
+};
+
+/** Firestore-Ersatz: Pfad → Daten, mit den Abfragen und Schreibwegen, die das Aufräumen braucht */
 const makeDb = (seed) => {
   const store = new Map(Object.entries(seed));
   const batches = [];
+  const direktIn = (sammlung) => [...store.keys()]
+      .filter((pfad) => pfad.startsWith(`${sammlung}/`) && !pfad.slice(sammlung.length + 1).includes('/'));
+  const aendere = (pfad, felder) => {
+    if (!store.has(pfad)) throw new Error(`update auf fehlendes Dokument ${pfad}`);
+    const daten = structuredClone(store.get(pfad));
+    for (let i = 0; i < felder.length; i += 2) {
+      const teile = typeof felder[i] === 'string' ? [felder[i]] : felder[i].teile;
+      const ziel = teile.slice(0, -1).reduce((objekt, teil) => (objekt[teil] ??= {}), daten);
+      const feld = teile.at(-1);
+      const wert = felder[i + 1];
+      if (wert === ENTFERNE) delete ziel[feld];
+      else ziel[feld] = wert?.ohne ? (ziel[feld] || []).filter((x) => !wert.ohne.includes(x)) : wert;
+    }
+    store.set(pfad, daten);
+  };
+  const doc = (pfad) => ({
+    path: pfad,
+    id: pfad.split('/').pop(),
+    get: async () => ({id: pfad.split('/').pop(), exists: store.has(pfad), data: () => store.get(pfad)}),
+    delete: async () => store.delete(pfad),
+    update: async (...felder) => aendere(pfad, felder),
+    listCollections: async () => [...new Set([...store.keys()]
+        .filter((p) => p.startsWith(`${pfad}/`)).map((p) => p.slice(pfad.length + 1).split('/')[0]))]
+        .map((name) => ({id: name, path: `${pfad}/${name}`})),
+  });
+  const passt = (pfad, [feld, op, wert]) => {
+    const ist = feld === DOC_ID ? pfad.split('/').pop() : store.get(pfad)[feld];
+    if (op === '==') return ist === wert;
+    if (op === 'array-contains') return Array.isArray(ist) && ist.includes(wert);
+    if (op === '>=') return ist >= wert;
+    if (op === '<') return ist < wert;
+    throw new Error(`Operator ${op}`);
+  };
+  const abfrage = (sammlung, filter = [], felder = null) => ({
+    path: sammlung,
+    where: (...bedingung) => abfrage(sammlung, [...filter, bedingung], felder),
+    limit: () => abfrage(sammlung, filter, felder),
+    select: (...auswahl) => abfrage(sammlung, filter, auswahl),
+    get: async () => {
+      const docs = direktIn(sammlung).filter((pfad) => filter.every((f) => passt(pfad, f))).map((pfad) => {
+        const daten = store.get(pfad);
+        return {
+          id: pfad.split('/').pop(),
+          ref: doc(pfad),
+          data: () => (felder ? Object.fromEntries(felder.filter((f) => f in daten).map((f) => [f, daten[f]])) : daten),
+        };
+      });
+      return {docs, empty: docs.length === 0, size: docs.length};
+    },
+  });
   return {
     store,
     batches,
-    collection: (name) => ({
-      path: name,
-      where: (field, op, value) => {
-        const treffer = () => [...store.entries()]
-            .filter(([path, data]) => path.startsWith(`${name}/`) && !path.slice(name.length + 1).includes('/') &&
-              op === '==' && data[field] === value)
-            .map(([path, data]) => ({id: path.split('/').pop(), ref: {path}, data: () => data}));
-        return {
-          get: async () => ({docs: treffer()}),
-          select: () => ({get: async () => ({docs: treffer().map(({id, ref}) => ({id, ref, data: () => ({})}))})}),
-        };
-      },
-    }),
-    doc: (path) => ({
-      get: async () => ({exists: store.has(path), data: () => store.get(path)}),
-      delete: async () => store.delete(path),
-    }),
-    recursiveDelete: async (ref) => {
-      [...store.keys()].filter((p) => p === ref.path || p.startsWith(`${ref.path}/`)).forEach((p) => store.delete(p));
+    doc,
+    collection: (sammlung) => abfrage(sammlung),
+    recursiveDelete: async ({path: pfad}) => {
+      [...store.keys()].filter((p) => p === pfad || p.startsWith(`${pfad}/`)).forEach((p) => store.delete(p));
     },
     batch() {
       const ops = [];
       batches.push(ops);
-      return {delete: (ref) => ops.push(ref.path), commit: async () => ops.forEach((p) => store.delete(p))};
+      return {delete: (ref) => ops.push(ref.path), commit: async () => ops.forEach((pfad) => store.delete(pfad))};
     },
   };
 };
 
-test('löscht nur die Einträge des Mitglieds', async () => {
-  const db = makeDb({
-    'cookDates/1': {userId: 'anna', recipeId: 'r1'},
-    'cookDates/2': {userId: 'anna', recipeId: 'r2'},
-    'cookDates/3': {userId: 'ben', recipeId: 'r1'},
-  });
-  assert.equal(await deleteCookDatesOfUser(db, 'anna'), 2);
-  assert.deepEqual([...db.store.keys()], ['cookDates/3']);
-});
-
-test('ungültige UID: nichts gelöscht', async () => {
-  const db = makeDb({'cookDates/1': {userId: 'anna'}});
-  assert.equal(await deleteCookDatesOfUser(db, ''), 0);
-  assert.equal(await deleteCookDatesOfUser(db, 'a/b'), 0);
-  assert.equal(db.store.size, 1);
-});
-
-test('löscht nur Vorrat und Einkaufslisten des Mitglieds, ungültige UID löscht nichts', async () => {
-  const db = makeDb({
-    'vorrat/anna': {zutaten: ['salz']}, 'vorrat/ben': {zutaten: ['zucker']},
-    'users/anna/einkaufslisten/menue_1': {haken: []}, 'users/ben/einkaufslisten/menue_1': {haken: []},
-  });
-  await deleteVorratOfUser(db, 'a/b');
-  await deleteVorratOfUser(db, '');
-  assert.equal(db.store.size, 4);
-  await deleteVorratOfUser(db, 'anna');
-  assert.deepEqual([...db.store.keys()], ['vorrat/ben', 'users/ben/einkaufslisten/menue_1']);
-});
-
-test('löscht nur das Profilfoto des Mitglieds, ungültige UID löscht nichts', async () => {
-  const db = makeDb({'profilfotos/anna': {bild: 'data:'}, 'profilfotos/ben': {bild: 'data:'}});
-  await deleteProfilfotoOfUser(db, 'a/b');
-  await deleteProfilfotoOfUser(db, '');
-  assert.equal(db.store.size, 2);
-  await deleteProfilfotoOfUser(db, 'anna');
-  assert.deepEqual([...db.store.keys()], ['profilfotos/ben']);
-});
-
-test('löscht nur die Importfotos des Mitglieds, ungültige UID löscht nichts', async () => {
-  const db = makeDb({
-    'importFotos/j1_0': {userId: 'anna', bild: 'data:'}, 'importFotos/j1_1': {userId: 'anna', bild: 'data:'},
-    'importFotos/j2_0': {userId: 'ben', bild: 'data:'},
-  });
-  assert.equal(await deleteImportFotosOfUser(db, ''), 0);
-  assert.equal(await deleteImportFotosOfUser(db, 'a/b'), 0);
-  assert.equal(await deleteImportFotosOfUser(db, 'anna'), 2);
-  assert.deepEqual([...db.store.keys()], ['importFotos/j2_0']);
-});
-
-test('große Mengen in Batches bis 400', async () => {
-  const seed = {};
-  for (let i = 0; i < 950; i++) seed[`cookDates/${i}`] = {userId: 'anna'};
+/** Führt das Aufräumen für `uid` aus. Liefert, was von `seed` übrig ist, und welche Logins gelöscht wurden. */
+const raeume = async (seed, {uid = 'anna', deleteUser, vorher} = {}) => {
   const db = makeDb(seed);
-  assert.equal(await deleteCookDatesOfUser(db, 'anna'), 950);
-  assert.ok(db.batches.every((ops) => ops.length <= 400));
-  assert.equal(db.store.size, 0);
+  const logins = [];
+  const auth = {deleteUser: deleteUser || (async (id) => logins.push(id))};
+  vorher?.(db);
+  const ergebnis = await raeumeKontoAuf(fakeFirestore, {db, auth}, uid).then((erledigt) => ({erledigt}), (fehler) => ({fehler}));
+  return {...ergebnis, db, logins, uebrig: Object.fromEntries(db.store)};
+};
+
+test('löscht alles Private und den Login, lässt stehen, was andere mitbenutzen, und rührt fremde Daten nicht an', async () => {
+  const privat = {
+    'publicProfiles/anna': {vorname: 'Anna'},
+    'profilfotos/anna': {bild: 'data:'},
+    'vorrat/anna': {zutaten: ['salz']},
+    'cookingSessions/anna': {recipes: []},
+    'cookDates/a': {userId: 'anna', recipeId: 'oeffentlich'},
+    'importFotos/j1_0': {userId: 'anna', bild: 'data:'},
+    'recipeSwipeFlags/anna_l_r': {userID: 'anna', listID: 'geteilt'},
+    'cookingTimerAlarms/anna_1': {uid: 'anna', token: 'x'},
+    'guests/anna/profiles/oma': {vorname: 'Oma', allergien: ['Nuss']},
+    'users/anna/events/fest': {selectedGuestIds: ['oma']},
+    'users/anna/favorites/r1': {},
+    'users/anna/menuFavorites/m1': {},
+    'users/anna/einkaufslisten/menue_1': {haken: []},
+    'users/anna/erfahrungswerte/bier': {},
+    'users/anna/guestProfiles/alt': {},
+    'users/anna/security/shortcutToken': {hash: 'x'},
+    'users/anna/kommtSpaeter/x': {},
+    'follows/anna_ben': {followerId: 'anna', followeeId: 'ben'},
+    'users/ben/followInbox/anna': {},
+    'wichtelRunden/w1': {ownerId: 'anna'},
+    'wichtelRunden/w1/teilnehmer/t1': {name: 'Cleo'},
+    'wichtelRunden/w1/eintraege/e1': {text: 'Buch'},
+    'wichtelNeuigkeiten/w1_t1': {rundeId: 'w1'},
+    'wichtelErinnerungen/w1_t1': {rundeId: 'w1'},
+    'menus/privat': {authorId: 'anna', privat: true},
+    'menus/altOhneFeld': {authorId: 'anna'},
+    'recipes/entwurf': {authorId: 'anna', isPrivate: true},
+  };
+  const bleibt = {
+    'users/ben': {role: 'edit'},
+    'users/anna/customDrinks/schorle': {name: 'Schorle'},
+    'menus/oeffentlich': {authorId: 'anna', privat: false},
+    'recipes/oeffentlich': {authorId: 'anna'},
+    'recipes/oeffentlich/ratings/anna': {rating: 5},
+    'publicProfiles/ben': {vorname: 'Ben'},
+    'profilfotos/ben': {bild: 'data:'},
+    'vorrat/ben': {zutaten: ['zucker']},
+    'cookingSessions/ben': {recipes: []},
+    'cookDates/b': {userId: 'ben', recipeId: 'oeffentlich'},
+    'importFotos/j2_0': {userId: 'ben'},
+    'recipeSwipeFlags/ben_l_r': {userID: 'ben', listID: 'geteilt'},
+    'cookingTimerAlarms/ben_1': {uid: 'ben'},
+    'guests/ben/profiles/opa': {vorname: 'Opa'},
+    'users/ben/events/fest': {},
+    'users/annabelle/favorites/r1': {},
+    'wichtelRunden/w2': {ownerId: 'ben'},
+    'wichtelNeuigkeiten/w2_t1': {rundeId: 'w2'},
+    'menus/vonBen': {authorId: 'ben', privat: true},
+    'recipes/vonBen': {authorId: 'ben', isPrivate: true},
+  };
+  const {erledigt, uebrig, logins} = await raeume({...privat, ...bleibt});
+  assert.equal(erledigt, true);
+  assert.deepEqual(uebrig, bleibt);
+  assert.deepEqual(logins, ['anna']);
+});
+
+test('Listen: allein geführte verschwinden samt Einladungen, geteilte gehen an ein Mitglied, das sie verwalten darf', async () => {
+  const {uebrig, erledigt} = await raeume({
+    'users/ben': {role: 'read'},
+    'users/cleo': {role: 'edit'},
+    'groups/allein': {type: 'private', ownerId: 'anna', memberIds: ['anna'], recipeIds: ['r1']},
+    'groups/fuerDichEntdeckt_anna': {type: 'private', ownerId: 'anna', memberIds: ['anna'], systemKey: 'fuerDichEntdeckt'},
+    // „weg“ gehört zu einem früher gelöschten Konto und zählt nicht als Mitglied
+    'groups/nurGeloeschte': {type: 'private', ownerId: 'anna', memberIds: ['weg', 'anna']},
+    'groups/geteilt': {type: 'private', ownerId: 'anna', memberIds: ['anna', 'weg', 'ben', 'cleo'], memberRoles: {anna: 'x', ben: 'y'}},
+    'groups/nurLeser': {type: 'private', ownerId: 'anna', memberIds: ['anna', 'ben']},
+    'groups/vonBen': {type: 'private', ownerId: 'ben', memberIds: ['ben', 'anna']},
+    'groups/fremd': {type: 'private', ownerId: 'ben', memberIds: ['ben']},
+    'groups/oeffentlich': {type: 'public', ownerId: 'anna', memberIds: []},
+    'groupInvitations/1': {groupId: 'allein', email: 'dora@example.com'},
+    'groupInvitations/2': {groupId: 'geteilt', email: 'emil@example.com'},
+  });
+  assert.equal(erledigt, true);
+  const listen = Object.fromEntries(Object.entries(uebrig).filter(([pfad]) => pfad.startsWith('group')));
+  assert.deepEqual(listen, {
+    'groups/geteilt': {type: 'private', ownerId: 'cleo', memberIds: ['weg', 'ben', 'cleo'], memberRoles: {ben: 'y'}, updatedAt: ZEIT},
+    'groups/nurLeser': {type: 'private', ownerId: 'ben', memberIds: ['ben'], memberRoles: {}, updatedAt: ZEIT},
+    'groups/vonBen': {type: 'private', ownerId: 'ben', memberIds: ['ben'], memberRoles: {}, updatedAt: ZEIT},
+    'groups/fremd': {type: 'private', ownerId: 'ben', memberIds: ['ben']},
+    'groups/oeffentlich': {type: 'public', ownerId: 'anna', memberIds: [], memberRoles: {}, updatedAt: ZEIT},
+    'groupInvitations/2': {groupId: 'geteilt', email: 'emil@example.com'},
+  });
 });
 
 const recipeSeed = () => ({
-  'groups/g-public': {type: 'public'},
-  'groups/g-private': {type: 'private', memberIds: ['anna', 'ben']},
+  'users/ben': {role: 'edit'},
+  'groups/g-public': {type: 'public', ownerId: null},
+  'groups/g-private': {type: 'private', ownerId: 'ben', memberIds: ['anna', 'ben']},
   'recipes/draft': {authorId: 'anna', isPrivate: true},
   'recipes/privateList': {authorId: 'anna', groupId: 'g-private'},
   'recipes/privateList/ratings/ben': {value: 5},
@@ -126,34 +221,73 @@ test('isPublicRecipe: Entwurf, unbestätigter Import und private Liste sind nich
   assert.equal(isPublicRecipe({}, groups), true);
 });
 
-test('löscht Entwürfe und Rezepte in privaten Listen, öffentliche und fremde bleiben', async () => {
-  const db = makeDb(recipeSeed());
-  assert.deepEqual(await deleteNonPublicRecipesOfUser(db, 'anna'), {deleted: 3, kept: 3});
-  for (const gone of ['recipes/draft', 'recipes/privateList', 'recipes/privateList/ratings/ben', 'recipes/orphanList']) {
-    assert.equal(db.store.has(gone), false, gone);
+test('Rezepte: Entwürfe und solche nur in privaten Listen verschwinden samt Bewertungen und fremden cookDates darauf', async () => {
+  const {uebrig} = await raeume(recipeSeed());
+  assert.deepEqual(Object.keys(uebrig).filter((pfad) => pfad.startsWith('recipes/') || pfad.startsWith('cookDates/')), [
+    'recipes/published', 'recipes/inPublicList', 'recipes/plain', 'recipes/foreign', 'cookDates/c2',
+  ]);
+});
+
+test('große Mengen in Batches bis 400', async () => {
+  const seed = {};
+  for (let i = 0; i < 950; i++) seed[`cookDates/${i}`] = {userId: 'anna'};
+  const {db, uebrig} = await raeume(seed);
+  assert.ok(db.batches.every((ops) => ops.length <= 400));
+  assert.deepEqual(uebrig, {});
+});
+
+test('ungültige uid oder wieder vorhandenes Konto: nichts passiert', async () => {
+  const seed = {'users/anna': {role: 'read'}, 'vorrat/anna': {}, 'cookDates/1': {userId: 'anna'}};
+  for (const uid of ['anna', '', 'a/b', null]) {
+    const {erledigt, uebrig, logins} = await raeume(seed, {uid});
+    assert.equal(erledigt, false, String(uid));
+    assert.deepEqual(uebrig, seed);
+    assert.deepEqual(logins, []);
   }
-  for (const kept of ['recipes/published', 'recipes/inPublicList', 'recipes/plain', 'recipes/foreign']) {
-    assert.equal(db.store.has(kept), true, kept);
-  }
 });
 
-test('räumt fremde cookDates auf den gelöschten Rezepten auf', async () => {
-  const db = makeDb(recipeSeed());
-  await deleteNonPublicRecipesOfUser(db, 'anna');
-  assert.equal(db.store.has('cookDates/c1'), false);
-  assert.equal(db.store.has('cookDates/c2'), true);
+test('fehlt der Login schon, ist das kein Fehler', async () => {
+  const fehlt = Object.assign(new Error('weg'), {code: 'auth/user-not-found'});
+  const {erledigt} = await raeume({}, {deleteUser: async () => { throw fehlt; }});
+  assert.equal(erledigt, true);
 });
 
-test('Rezepte anderer Autoren und ungültige UID bleiben unberührt', async () => {
-  const db = makeDb(recipeSeed());
-  assert.deepEqual(await deleteNonPublicRecipesOfUser(db, 'a/b'), {deleted: 0, kept: 0});
-  assert.deepEqual(await deleteNonPublicRecipesOfUser(db, 'zoe'), {deleted: 0, kept: 0});
-  assert.equal(db.store.has('recipes/foreign'), true);
+test('ein gescheiterter Schritt hält die übrigen nicht auf und wird am Ende gemeldet', async () => {
+  const {fehler, uebrig} = await raeume(recipeSeed(), {
+    deleteUser: async () => { throw new Error('keine Berechtigung'); },
+    // unlesbare Liste: im Zweifel kein Rezept löschen
+    vorher: (db) => {
+      const doc = db.doc;
+      db.doc = (pfad) => (pfad.startsWith('groups/') ? {get: async () => { throw new Error('unavailable'); }} : doc(pfad));
+      db.store.set('vorrat/anna', {});
+    },
+  });
+  assert.match(fehler.message, /Login: keine Berechtigung; recipes: unavailable/);
+  assert.equal('recipes/draft' in uebrig, true);
+  assert.equal('vorrat/anna' in uebrig, false);
 });
 
-test('unlesbare Liste: Fehler statt Raten, nichts gelöscht', async () => {
-  const db = makeDb(recipeSeed());
-  db.doc = () => ({get: async () => { throw new Error('unavailable'); }});
-  await assert.rejects(deleteNonPublicRecipesOfUser(db, 'anna'), /unavailable/);
-  assert.equal(db.store.has('recipes/draft'), true);
+/**
+ * Jede Sammlung mit einer Regel ist hier eingeordnet. Wer eine neue anlegt, entscheidet: Gehört sie zu einem Konto, räumt
+ * accountCleanup.js sie auf, sonst steht sie in dieser Liste. Was von selbst abläuft (LOESCHFRISTEN), braucht keinen Eintrag.
+ */
+const EIGENE_SCHRITTE = [
+  'users', 'guests', 'recipes', 'menus', 'groups', 'groupInvitations', 'follows', 'followCooldowns', 'followLimits',
+  'wichtelRunden', 'wichtelNeuigkeiten', 'wichtelErinnerungen',
+];
+const GEMEINSAM = [
+  'seasonMatrix', 'discoverTopics', 'drinkWeights', 'drinkWeightsChildren', 'nutritionReferences', 'appConfig', 'commonTerms', 'faqs',
+  'tutorials', 'rolePermissions', 'appSettings', 'settings', 'buttonIcons', 'customLists', 'categoryImages', 'rezeptUebersetzungen',
+  'ablaufprofile', 'kalibrierungsSnapshots', 'nutzungTage', 'importTage', 'jobRequests', 'cuisineProposals', 'shoppingLists',
+];
+// Aufruf-Protokolle für Admins: Der Name bleibt darin stehen (Tech-Check S50)
+const PROTOKOLLE = ['appCalls', 'recipeCalls', 'appCallDays', 'recipeCallDays', 'appCallAggregates', 'recipeCallAggregates'];
+
+test('jede Sammlung aus firestore.rules ist eingeordnet', () => {
+  const regeln = fs.readFileSync(path.join(__dirname, '../firestore.rules'), 'utf8');
+  const sammlungen = [...new Set([...regeln.matchAll(/^ {4}match \/(\w+)\//gm)].map(([, name]) => name))];
+  const eingeordnet = [...JE_KONTO, ...Object.keys(MIT_FELD), ...EIGENE_SCHRITTE, ...GEMEINSAM, ...PROTOKOLLE];
+  const laeuftAb = LOESCHFRISTEN.map(({sammlung}) => sammlung);
+  assert.deepEqual(sammlungen.filter((name) => ![...eingeordnet, ...laeuftAb].includes(name)), []);
+  assert.deepEqual(eingeordnet.filter((name) => !sammlungen.includes(name)), []);
 });

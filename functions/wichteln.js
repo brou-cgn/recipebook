@@ -1038,6 +1038,19 @@ async function loescheVormerker(db, rundeId, collection = NEUIGKEITEN_COLLECTION
   await schreibeInBatches(db, snap.docs.map((doc) => (batch) => batch.delete(doc.ref)));
 }
 
+/** Löscht eine Runde mit Teilnehmern, Zuordnung, Einträgen und allem, was dazu vorgemerkt ist. */
+async function loescheRunde(db, ref) {
+  await db.recursiveDelete(ref);
+  await loescheVormerker(db, ref.id);
+  await loescheVormerker(db, ref.id, ERINNERUNGEN_COLLECTION);
+}
+
+/** Alle Runden eines gelöschten Kontos (accountCleanup.js), auch laufende: Ohne Organisator kann sie niemand mehr verwalten. */
+async function loescheRundenVon(db, uid) {
+  const runden = await db.collection(COLLECTION).where('ownerId', '==', uid).select().get();
+  for (const doc of runden.docs) await loescheRunde(db, doc.ref);
+}
+
 /**
  * Schließt einen Vormerker ab: löschen, außer seit dem Lesen kamen Einträge dazu (zaehler
  * gestiegen). Dann bleibt er mit neuem Termin liegen, und die neuen Einträge gehen mit der
@@ -1644,9 +1657,7 @@ const VERWALTEN = {
 
   async loeschen({db, HttpsError, uid, daten}) {
     const {ref} = await ladeEigeneRunde(db, HttpsError, uid, daten.rundeId);
-    await db.recursiveDelete(ref);
-    await loescheVormerker(db, daten.rundeId);
-    await loescheVormerker(db, daten.rundeId, ERINNERUNGEN_COLLECTION);
+    await loescheRunde(db, ref);
     return {geloescht: true};
   },
 };
@@ -1884,6 +1895,7 @@ module.exports = {
   teilnahme,
   versendeNeuigkeiten,
   versendeErinnerungen,
+  loescheRundenVon,
   zieheKreis,
   neuesToken,
   _internal: {

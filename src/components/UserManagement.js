@@ -566,9 +566,10 @@ function UserManagement({ onBack, currentUser, allUsers = [] }) {
             Sind Sie sicher, dass Sie diesen Benutzer löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.
           </p>
           <p className="modal-subtitle">
-            Mit dem Benutzer werden auch seine Kochtagebuch-Einträge, seine Follow-Verbindungen und seine nicht
-            öffentlichen Rezepte (Entwürfe und Rezepte nur in privaten Listen) samt Bildern gelöscht. Öffentliche
-            Rezepte bleiben bestehen.
+            Gelöscht wird alles Private: der Login, Gästeliste, Events und Wichtelrunden (auch laufende), private Menüs,
+            nicht öffentliche Rezepte, eigene Listen, Kochtagebuch, Merklisten und Follow-Verbindungen. Eine Liste mit
+            anderen Mitgliedern geht an eines von ihnen über. Öffentliche Rezepte und Menüs, Bewertungen und eigene
+            Getränke bleiben.
           </p>
           <div className="modal-actions">
             <Button onClick={handleCancelDelete}>

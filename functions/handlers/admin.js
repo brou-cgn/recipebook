@@ -12,13 +12,10 @@ const {mailFehlerCode} = require('../shared/mailFehler');
 const {requireAiCaller} = require('../shared/auth');
 const {escapeHtml} = require('../shared/common');
 const {registrierungErlaubt} = require('../shared/registrierungsLimit');
-const {cleanupFollowData} = require('../followCleanup');
 const {
   acceptInvitations, addRegisteredMember, assertCanInvite, migrateLegacyInvitedEmails, recordInvitation,
 } = require('../groupInvitations');
-const {
-  deleteCookDatesOfUser, deleteVorratOfUser, deleteProfilfotoOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser,
-} = require('../accountCleanup');
+const {raeumeKontoAuf} = require('../accountCleanup');
 const {consolidateCallLogs, formatConsolidationSummary} = require('../callLogConsolidation');
 
 /**
@@ -440,32 +437,24 @@ function toPublicProfile(data) {
 
 /**
  * Firestore Trigger: Mirror the public part of users/{uid} into
- * publicProfiles/{uid} on every create, update and delete. On delete it also
- * removes the account's profile photo, follow data, cook dates, pantry, import photos and
- * non-public recipes.
+ * publicProfiles/{uid} on every create and update. On delete it removes
+ * everything private that belongs to the account, including its login
+ * (accountCleanup.js).
  */
 exports.syncPublicProfile = onDocumentWritten(
     // Löschen eines Kontos räumt seine Rezepte auf, das kann dauern.
     {document: 'users/{userId}', timeoutSeconds: 300},
     async (event) => {
-      const ref = getFirestore().collection('publicProfiles').doc(event.params.userId);
       const after = event.data?.after;
       if (!after || !after.exists) {
-        await ref.delete();
-        await deleteProfilfotoOfUser(getFirestore(), event.params.userId);
-        // Konto gelöscht: Follow-Daten mit entfernen (followCleanup.js). Hier statt in
-        // einem eigenen Trigger, damit es keine zweite Invocation je Nutzer-Write gibt.
-        await cleanupFollowData({FieldPath}, getFirestore(), event.params.userId);
-        await deleteCookDatesOfUser(getFirestore(), event.params.userId);
-        await deleteVorratOfUser(getFirestore(), event.params.userId);
-        await deleteImportFotosOfUser(getFirestore(), event.params.userId);
-        await deleteNonPublicRecipesOfUser(getFirestore(), event.params.userId);
+        // Hier statt in einem eigenen Trigger, damit es keine zweite Invocation je Nutzer-Write gibt.
+        await raeumeKontoAuf({FieldPath, FieldValue}, {db: getFirestore(), auth: getAuth()}, event.params.userId);
         return;
       }
       // Written on every change, not only when a public field changed: users
       // that predate this function get their public profile on their next
       // write (e.g. the FCM token saved at login).
-      await ref.set(toPublicProfile(after.data()));
+      await getFirestore().collection('publicProfiles').doc(event.params.userId).set(toPublicProfile(after.data()));
     },
 );
 

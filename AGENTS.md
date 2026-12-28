@@ -69,6 +69,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
   KI-Functions erst ab Rolle `edit`; Limit-Prüfungen schlagen geschlossen fehl (fail closed).
 - Neue Collections brauchen Regeln in `firestore.rules` und einen Eintrag in `docs/architecture/security.md`,
   neue Storage-Ordner ebenso (`storage.rules`). Erzwungen durch `src/securityDocsPolicy.test.js`.
+  Hängt eine Collection an einem Konto, räumt `functions/accountCleanup.js` sie beim Löschen des Kontos auf
+  (`accountCleanup.test.js` vergleicht mit `firestore.rules`, Tech-Check S49).
 - Gäste (nicht angemeldet) lesen nur per Freigabe-Link.
 - Keine Secrets im Repo.
 

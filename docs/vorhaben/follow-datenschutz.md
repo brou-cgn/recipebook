@@ -99,7 +99,8 @@ indem du den Follower entfernst. Bereits angezeigte Hinweise lassen sich dadurch
    `cookDates` des Mitglieds und seine nicht öffentlichen Rezepte werden seit PR 10 ebenfalls gelöscht (`functions/accountCleanup.js`). Öffentliche Rezepte bleiben mit Autorennamen bestehen, ebenso Verweise anderer Nutzer auf gelöschte Rezepte (Menüs, Favoriten, Events, Versionen). Eine Sperrfrist ohne `follows`-Dokument
    (Anfragender hat zurückgezogen) läuft nach höchstens 30 Tagen ab. Konten löscht nur ein Admin, eine
    Selbstlöschung gibt es nicht. Der Text im Abschnitt darf deshalb zusagen, dass die Follow-Verbindungen
-   mit dem Konto verschwinden, nicht aber, dass alle Daten des Kontos gelöscht werden.
+   mit dem Konto verschwinden, nicht aber, dass alle Daten des Kontos gelöscht werden. Seit dem 28.12.2026
+   verschwindet alles Private samt Login (Tech-Check S49); was bleibt, steht in `docs/architecture/security.md`, „Konto löschen“.
 3. **Einwilligung:** Ein dauerhafter Hinweistext in der Anfragen-Liste entfällt (Entscheidung 25.10.2026).
    Stattdessen steht über den Anfragen der ausklappbare Link „Was wird sichtbar?“ (PR 11) mit einer Kurzfassung
    dieses Abschnitts (Namensanzeige, Rückwirkung, Ernährungsbezug, Entfernen). Er ist nicht verpflichtend zu öffnen. Ob das als
