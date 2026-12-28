@@ -609,32 +609,6 @@ export const canEditRecipes = (user) => {
 };
 
 /**
- * Check if user has permission to comment on recipes
- * Comment permission includes Read permissions.
- * @param {Object} user - User object
- * @returns {boolean}
- */
-export const canCommentOnRecipes = (user) => {
-  if (!user) return false;
-  return hasPermission(user, ROLES.COMMENT);
-};
-
-/**
- * Check if user has permission to read recipes
- * All registered users and guests can read recipes.
- * Note: GUEST is a special temporary role that has read-only access but is not
- * part of the assignable role hierarchy.
- * @param {Object} user - User object
- * @returns {boolean}
- */
-export const canReadRecipes = (user) => {
-  if (!user) return false;
-  // All users including guests can read recipes
-  // GUEST is a special temporary role for unauthenticated access
-  return hasPermission(user, ROLES.READ) || user.role === ROLES.GUEST;
-};
-
-/**
  * Check if user has permission to delete recipes (general permission)
  * Only administrators can delete recipes.
  * @param {Object} user - User object
@@ -678,23 +652,6 @@ export const canViewRecipeIndex = (user) => {
   if (!user) return false;
   if (typeof user.recipeIndex === 'boolean') return user.recipeIndex;
   return hasPermission(user, ROLES.MODERATOR);
-};
-
-/**
- * Check if user can edit a specific recipe
- * Admins can edit any recipe.
- * Users with EDIT permission can only edit their own recipes.
- * @param {Object} user - User object
- * @param {Object} recipe - Recipe object with authorId field
- * @returns {boolean}
- */
-export const canEditRecipe = (user, recipe) => {
-  if (!user) return false;
-  // Admins can edit any recipe
-  if (user.role === ROLES.ADMIN) return true;
-  // Users with edit permission can only edit their own recipes
-  if (hasPermission(user, ROLES.EDIT) && recipe && recipe.authorId === user.id) return true;
-  return false;
 };
 
 /**
@@ -1077,46 +1034,6 @@ export const updateUserHidden = async (userId, versteckt) => {
     return {
       success: false,
       message: 'Fehler beim Aktualisieren der Sichtbarkeitseinstellung.'
-    };
-  }
-};
-
-/**
- * Update user's fotoscan setting
- * @param {string} userId - ID of user to update
- * @param {boolean} fotoscan - New fotoscan value
- * @returns {Promise<Object>} Promise resolving to { success: boolean, message: string }
- */
-export const updateUserFotoscan = async (userId, fotoscan) => {
-  try {
-    const users = await getUsers();
-    
-    // Find the user
-    const user = users.find(u => u.id === userId);
-    if (!user) {
-      return {
-        success: false,
-        message: 'Benutzer nicht gefunden.'
-      };
-    }
-    
-    // Update user in Firestore
-    await updateDoc(doc(db, 'users', userId), { fotoscan });
-    
-    // Update cache if it's the current user
-    if (currentUserCache && currentUserCache.id === userId) {
-      currentUserCache = { ...currentUserCache, fotoscan };
-    }
-    
-    return {
-      success: true,
-      message: 'Fotoscan-Einstellung erfolgreich aktualisiert.'
-    };
-  } catch (error) {
-    console.error('Error updating fotoscan:', error);
-    return {
-      success: false,
-      message: 'Fehler beim Aktualisieren der Fotoscan-Einstellung.'
     };
   }
 };

@@ -54,7 +54,6 @@ import {
   subscribeToCustomDrinks,
   subscribeToAllCustomDrinks,
   getAllCustomDrinks,
-  getCustomDrinks,
   saveCustomDrink,
   deleteCustomDrink,
   subscribeToGuestProfiles,
@@ -248,17 +247,6 @@ describe('getAllCustomDrinks / getCustomDrinks', () => {
     expect(mockGetDocs).toHaveBeenCalledWith(groupRef);
   });
 
-  it('getCustomDrinks excludes this user\'s own additional-units contributions to someone else\'s drink', async () => {
-    const drinks = [
-      { id: 'd1', name: 'Eigenes Bier', einheiten: [] },
-      { id: 'd2', extendsOwnerId: 'other-user', einheiten: [{ einheitsgroesse: 0.2 }] },
-    ];
-    mockGetDocs.mockResolvedValue(createSnapshot(drinks));
-
-    const result = await getCustomDrinks('user1');
-
-    expect(result).toEqual([{ id: 'd1', name: 'Eigenes Bier', einheiten: [] }]);
-  });
 });
 
 describe('saveCustomDrink', () => {

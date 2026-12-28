@@ -12,7 +12,7 @@ export function updateAppBadge(count) {
     } else if (value === 0 && typeof navigator.clearAppBadge === 'function') {
       navigator.clearAppBadge().catch(() => {});
     }
-  } catch (error) {
+  } catch {
     // Badging API not available/allowed in this context — ignore.
   }
 }

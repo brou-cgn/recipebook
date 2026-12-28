@@ -15,5 +15,3 @@ export function recipeHasContent(recipe) {
   if (!recipe) return false;
   return filled(recipe.ingredients) || filled(recipe.steps) || filled(recipe.image) || filled(recipe.images);
 }
-
-export default recipeHasContent;

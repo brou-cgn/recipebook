@@ -22,9 +22,6 @@ export const FLAGGEN_LINIEN = Object.freeze({
   fr: 'M15 0V30M30 0V30',
 });
 
-/** Für jede Sprache aus src/i18n/sprachen.js gibt es eine Fahne (Test). */
-export const FLAGGEN_SPRACHEN = Object.freeze(Object.keys(FLAGGEN_LINIEN));
-
 const FlaggeIcon = ({ sprache, className = '' }) => (
   <span className={`flagge ${className}`.trim()} data-sprache={sprache}>
     {FLAGGEN_LINIEN[sprache] && (

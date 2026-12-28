@@ -124,32 +124,6 @@ export const toggleFavorite = async (userId, recipeId) => {
 };
 
 /**
- * Get all favorite recipes for a user from a list of recipes
- * @param {string} userId - User ID
- * @param {Array} recipes - Array of recipe objects
- * @returns {Promise<Array>} Promise resolving to array of favorite recipe objects
- */
-export const getFavoriteRecipes = async (userId, recipes) => {
-  if (!userId || !recipes || !Array.isArray(recipes)) return [];
-  
-  const favoriteIds = await getUserFavorites(userId);
-  return recipes.filter(recipe => favoriteIds.includes(recipe.id));
-};
-
-/**
- * Check if any recipe in a group is a favorite for a specific user
- * @param {string} userId - User ID
- * @param {Array} recipeGroup - Array of recipe objects (e.g., from groupRecipesByParent)
- * @returns {Promise<boolean>} Promise resolving to true if any recipe in the group is a favorite for this user
- */
-export const hasAnyFavoriteInGroup = async (userId, recipeGroup) => {
-  if (!userId || !recipeGroup || !Array.isArray(recipeGroup)) return false;
-  
-  const favoriteIds = await getUserFavorites(userId);
-  return recipeGroup.some(recipe => favoriteIds.includes(recipe.id));
-};
-
-/**
  * Migrate old localStorage favorites to Firestore (one-time migration)
  * This function migrates favorites from the old localStorage-based storage to Firestore.
  * It checks the 'userFavorites' key in localStorage for user-specific favorites.

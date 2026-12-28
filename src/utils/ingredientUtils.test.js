@@ -3,16 +3,11 @@
 jest.mock('../firebase', () => ({ db: {} }));
 jest.mock('firebase/firestore', () => ({
   doc: (db, ...segments) => ({ path: segments.join('/') }),
-  getDoc: async () => ({ exists: () => false, data: () => undefined }),
+  getDoc: () => ({ exists: () => false, data: () => undefined }),
   setDoc: async () => {},
 }));
 
-import { formatIngredientSpacing, formatIngredients, scaleIngredient, combineIngredients, isWaterIngredient, convertIngredientUnits, parseIngredientParts, parseIngredientPartsSync, formatIngredientForBringExport, loadBringWordRules, decimalToFraction, formatIngredientAsFraction, isSaltAndPepperCombination, expandSaltAndPepperIngredients, computeRecipeDrinkEinheitsgroesse } from './ingredientUtils';
-
-async function hasRangeAmountMaxSupport() {
-  const parsedRange = await parseIngredientParts('3-4 EL Öl');
-  return parsedRange?.amountMax !== undefined;
-}
+import { formatIngredientSpacing, scaleIngredient, combineIngredientsWithSources, isWaterIngredient, convertIngredientUnits, parseIngredientPartsSync, formatIngredientForBringExport, loadBringWordRules, decimalToFraction, formatIngredientAsFraction, isSaltAndPepperCombination, expandSaltAndPepperIngredients, computeRecipeDrinkEinheitsgroesse } from './ingredientUtils';
 
 describe('formatIngredientSpacing', () => {
   describe('basic unit formatting', () => {
@@ -185,32 +180,6 @@ describe('formatIngredientSpacing', () => {
   });
 });
 
-describe('formatIngredients', () => {
-  test('formats array of ingredients', () => {
-    const input = ['100ml Milch', '250g Mehl', '2EL Öl'];
-    const expected = ['100 ml Milch', '250 g Mehl', '2 EL Öl'];
-    expect(formatIngredients(input)).toEqual(expected);
-  });
-
-  test('handles mixed formatted and unformatted ingredients', () => {
-    const input = ['100ml Milch', '250 g Mehl', '2EL Öl', '1 Ei'];
-    const expected = ['100 ml Milch', '250 g Mehl', '2 EL Öl', '1 Ei'];
-    expect(formatIngredients(input)).toEqual(expected);
-  });
-
-  test('handles empty array', () => {
-    expect(formatIngredients([])).toEqual([]);
-  });
-
-  test('handles null', () => {
-    expect(formatIngredients(null)).toBe(null);
-  });
-
-  test('handles undefined', () => {
-    expect(formatIngredients(undefined)).toBe(undefined);
-  });
-});
-
 describe('scaleIngredient', () => {
   test('doubles amounts when multiplier is 2', () => {
     expect(scaleIngredient('200 g Mehl', 2)).toBe('400 g Mehl');
@@ -284,12 +253,8 @@ describe('scaleIngredient', () => {
   });
 });
 
-describe('combineIngredients', () => {
-  let supportsRangeAmountMax = false;
-
-  beforeAll(async () => {
-    supportsRangeAmountMax = await hasRangeAmountMaxSupport();
-  });
+describe('combineIngredientsWithSources', () => {
+  const combineIngredients = (zutaten) => combineIngredientsWithSources(zutaten).map(({ text }) => text);
 
   test('combines same ingredient with same unit', () => {
     expect(combineIngredients(['100 g Zucker', '50 g Zucker'])).toEqual(['150 g Zucker']);
@@ -365,11 +330,6 @@ describe('combineIngredients', () => {
     expect(combineIngredients([])).toEqual([]);
   });
 
-  test('handles non-array input', () => {
-    expect(combineIngredients(null)).toBe(null);
-    expect(combineIngredients(undefined)).toBe(undefined);
-  });
-
   test('handles ingredients with decimal result', () => {
     expect(combineIngredients(['100 g Mehl', '50.5 g Mehl'])).toEqual(['150 1/2 g Mehl']);
   });
@@ -379,18 +339,15 @@ describe('combineIngredients', () => {
   });
 
   test('uses upper bound of range amount when combining (no unit)', () => {
-    if (!supportsRangeAmountMax) return;
     // "3-4 Eier" obere Grenze 4, + "2 Eier" = 6 Eier
     expect(combineIngredients(['3-4 Eier', '2 Eier'])).toEqual(['6 Eier']);
   });
 
   test('uses upper bound of range amount (with unit)', () => {
-    if (!supportsRangeAmountMax) return;
     expect(combineIngredients(['3-4 EL Öl'])).toEqual(['4 EL Öl']);
   });
 
   test('uses upper bound when combining two range ingredients', () => {
-    if (!supportsRangeAmountMax) return;
     // 4 + 4 = 8
     expect(combineIngredients(['3-4 Eier', '3-4 Eier'])).toEqual(['8 Eier']);
   });
@@ -420,12 +377,6 @@ describe('isWaterIngredient', () => {
 });
 
 describe('convertIngredientUnits', () => {
-  let supportsRangeAmountMax = false;
-
-  beforeAll(async () => {
-    supportsRangeAmountMax = await hasRangeAmountMaxSupport();
-  });
-
   const conversionTable = [
     { id: 'oel-el', ingredient: 'Öl', unit: 'EL', grams: '', milliliters: '15' },
     { id: 'mehl-el', ingredient: 'Mehl', unit: 'EL', grams: '10', milliliters: '' },
@@ -535,7 +486,6 @@ describe('convertIngredientUnits', () => {
   });
 
   test('uses upper bound of range amount for unit conversion', () => {
-    if (!supportsRangeAmountMax) return;
     const table = [{ id: 'oel-el', ingredient: 'Öl', unit: 'EL', grams: '', milliliters: '15' }];
     // "3-4 EL Öl" obere Grenze 4 × 15 ml = 60 ml
     const { converted } = convertIngredientUnits(['3-4 EL Öl'], table);
@@ -543,94 +493,93 @@ describe('convertIngredientUnits', () => {
   });
 
   test('uses upper bound of range amount for standard metric conversion', () => {
-    if (!supportsRangeAmountMax) return;
     // "1-2 kg Mehl" obere Grenze 2 kg = 2000 g
     const { converted } = convertIngredientUnits(['1-2 kg Mehl'], []);
     expect(converted).toEqual(['2000 g Mehl']);
   });
 });
 
-describe('parseIngredientParts (async) with Teelöffel/Esslöffel', () => {
-  test('parses Teelöffel correctly', async () => {
-    const result = await parseIngredientParts('1 Teelöffel Salz');
+describe('parseIngredientPartsSync with Teelöffel/Esslöffel', () => {
+  test('parses Teelöffel correctly', () => {
+    const result = parseIngredientPartsSync('1 Teelöffel Salz');
     expect(result).toEqual({ amount: 1, unit: 'Teelöffel', name: 'Salz' });
   });
 
-  test('parses Esslöffel correctly', async () => {
-    const result = await parseIngredientParts('2 Esslöffel Öl');
+  test('parses Esslöffel correctly', () => {
+    const result = parseIngredientPartsSync('2 Esslöffel Öl');
     expect(result).toEqual({ amount: 2, unit: 'Esslöffel', name: 'Öl' });
   });
 
-  test('parses TL correctly', async () => {
-    const result = await parseIngredientParts('1 TL Salz');
+  test('parses TL correctly', () => {
+    const result = parseIngredientPartsSync('1 TL Salz');
     expect(result).toEqual({ amount: 1, unit: 'TL', name: 'Salz' });
   });
 });
 
-describe('parseIngredientParts range amounts', () => {
-  test('parses "3-4 Eier" as range without unit', async () => {
-    const result = await parseIngredientParts('3-4 Eier');
+describe('parseIngredientPartsSync range amounts', () => {
+  test('parses "3-4 Eier" as range without unit', () => {
+    const result = parseIngredientPartsSync('3-4 Eier');
     expect(result).toEqual({ amount: 3, amountMax: 4, unit: null, name: 'Eier' });
   });
 
-  test('parses "3 - 4 Eier" (spaced dash) as range without unit', async () => {
-    const result = await parseIngredientParts('3 - 4 Eier');
+  test('parses "3 - 4 Eier" (spaced dash) as range without unit', () => {
+    const result = parseIngredientPartsSync('3 - 4 Eier');
     expect(result).toEqual({ amount: 3, amountMax: 4, unit: null, name: 'Eier' });
   });
 
-  test('parses "3-4 EL Öl" as range with unit', async () => {
-    const result = await parseIngredientParts('3-4 EL Öl');
+  test('parses "3-4 EL Öl" as range with unit', () => {
+    const result = parseIngredientPartsSync('3-4 EL Öl');
     expect(result).toEqual({ amount: 3, amountMax: 4, unit: 'EL', name: 'Öl' });
   });
 
-  test('parses "100-200 g Mehl" as range with unit', async () => {
-    const result = await parseIngredientParts('100-200 g Mehl');
+  test('parses "100-200 g Mehl" as range with unit', () => {
+    const result = parseIngredientPartsSync('100-200 g Mehl');
     expect(result).toEqual({ amount: 100, amountMax: 200, unit: 'g', name: 'Mehl' });
   });
 
-  test('parses "0,5-1 TL Salz" (comma decimal) as range with unit', async () => {
-    const result = await parseIngredientParts('0,5-1 TL Salz');
+  test('parses "0,5-1 TL Salz" (comma decimal) as range with unit', () => {
+    const result = parseIngredientPartsSync('0,5-1 TL Salz');
     expect(result).toEqual({ amount: 0.5, amountMax: 1, unit: 'TL', name: 'Salz' });
   });
 
-  test('standalone "3-4" without ingredient name is not parsed as range', async () => {
-    const result = await parseIngredientParts('3-4');
+  test('standalone "3-4" without ingredient name is not parsed as range', () => {
+    const result = parseIngredientPartsSync('3-4');
     expect(result.amount).toBeNull();
     expect(result.name).toBe('3-4');
   });
 
-  test('normal ingredient without range has no amountMax', async () => {
-    const result = await parseIngredientParts('200 g Mehl');
+  test('normal ingredient without range has no amountMax', () => {
+    const result = parseIngredientPartsSync('200 g Mehl');
     expect(result).toEqual({ amount: 200, unit: 'g', name: 'Mehl' });
     expect(result.amountMax).toBeUndefined();
   });
 
-  test('parses mixed number lower bound without unit: "3 3/4-5 Schalotten"', async () => {
-    const result = await parseIngredientParts('3 3/4-5 Schalotten');
+  test('parses mixed number lower bound without unit: "3 3/4-5 Schalotten"', () => {
+    const result = parseIngredientPartsSync('3 3/4-5 Schalotten');
     expect(result.amount).toBeCloseTo(3.75);
     expect(result.amountMax).toBe(5);
     expect(result.unit).toBeNull();
     expect(result.name).toBe('Schalotten');
   });
 
-  test('parses mixed number range with unit: "1 1/2-2 TL Salz"', async () => {
-    const result = await parseIngredientParts('1 1/2-2 TL Salz');
+  test('parses mixed number range with unit: "1 1/2-2 TL Salz"', () => {
+    const result = parseIngredientPartsSync('1 1/2-2 TL Salz');
     expect(result.amount).toBeCloseTo(1.5);
     expect(result.amountMax).toBe(2);
     expect(result.unit).toBe('TL');
     expect(result.name).toBe('Salz');
   });
 
-  test('parses fraction lower bound: "3/4-1 TL Pfeffer"', async () => {
-    const result = await parseIngredientParts('3/4-1 TL Pfeffer');
+  test('parses fraction lower bound: "3/4-1 TL Pfeffer"', () => {
+    const result = parseIngredientPartsSync('3/4-1 TL Pfeffer');
     expect(result.amount).toBeCloseTo(0.75);
     expect(result.amountMax).toBe(1);
     expect(result.unit).toBe('TL');
     expect(result.name).toBe('Pfeffer');
   });
 
-  test('existing simple range still works: "3-4 Eier"', async () => {
-    const result = await parseIngredientParts('3-4 Eier');
+  test('existing simple range still works: "3-4 Eier"', () => {
+    const result = parseIngredientPartsSync('3-4 Eier');
     expect(result.amount).toBe(3);
     expect(result.amountMax).toBe(4);
     expect(result.unit).toBeNull();
@@ -638,17 +587,17 @@ describe('parseIngredientParts range amounts', () => {
   });
 });
 
-describe('parseIngredientParts mixed numbers without a range', () => {
-  test('parses mixed number with unit: "3 1/2 kg Zucker"', async () => {
-    const result = await parseIngredientParts('3 1/2 kg Zucker');
+describe('parseIngredientPartsSync mixed numbers without a range', () => {
+  test('parses mixed number with unit: "3 1/2 kg Zucker"', () => {
+    const result = parseIngredientPartsSync('3 1/2 kg Zucker');
     expect(result.amount).toBeCloseTo(3.5);
     expect(result.amountMax).toBeUndefined();
     expect(result.unit).toBe('kg');
     expect(result.name).toBe('Zucker');
   });
 
-  test('parses mixed number without unit: "1 1/2 Tassen Mehl"', async () => {
-    const result = await parseIngredientParts('1 1/2 Tassen Mehl');
+  test('parses mixed number without unit: "1 1/2 Tassen Mehl"', () => {
+    const result = parseIngredientPartsSync('1 1/2 Tassen Mehl');
     expect(result.amount).toBeCloseTo(1.5);
     expect(result.unit).toBe('Tassen');
     expect(result.name).toBe('Mehl');

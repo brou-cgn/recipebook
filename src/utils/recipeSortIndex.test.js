@@ -3,16 +3,16 @@ import {
   calculateRecipeSortIndexBreakdown,
   getKochabstandsBonus,
   getIngredientSeasonStatus,
-  matchIngredientToEntry,
-  hasSeasonalIngredient,
   hasHauptsaisonIngredient,
-  calculateSaisonBonus,
   SAISON_STATUS,
   SAISON_STATUS_BONUS,
 } from './recipeSortIndex';
 
 const NOW = new Date('2026-05-15T12:00:00Z').getTime(); // May = month 5
 const CURRENT_MONTH = 5; // May
+
+const calculateSaisonBonus = (recipe, seasonMatrixEntries, currentMonth, nutritionReferenceRows = []) =>
+  calculateRecipeSortIndexBreakdown({ recipe, seasonMatrixEntries, currentMonth, nutritionReferenceRows }).saisonBonus;
 
 // --- getKochabstandsBonus ---
 
@@ -146,71 +146,15 @@ describe('getIngredientSeasonStatus', () => {
   });
 });
 
-// --- matchIngredientToEntry ---
+// --- Zutat und Saisonmatrix-Eintrag ---
 
-describe('matchIngredientToEntry', () => {
-  const entry = {
-    id: 'kartoffel',
-    name: 'Kartoffel',
-    synonyms: ['Erdapfel', 'Potato'],
-    seasonScore: 70,
-    isActive: true,
-  };
-
-  test('returns false for plain string ingredient even when text contains entry name', () => {
-    expect(matchIngredientToEntry('500g Kartoffeln', entry)).toBe(false);
-  });
-
-  test('returns false for plain string ingredient even when text contains entry id', () => {
-    expect(matchIngredientToEntry('1kg kartoffel', entry)).toBe(false);
-  });
-
-  test('returns false for plain string ingredient even when text contains synonym', () => {
-    expect(matchIngredientToEntry('100g Potato', entry)).toBe(false);
-  });
-
-  test('returns false for plain string ingredient with non-matching synonym variant', () => {
-    expect(matchIngredientToEntry('2 Erdäpfel', entry)).toBe(false); // plain string ingredients are never matched
-  });
-
-  test('returns false for ingredient object without ingredientID', () => {
-    expect(matchIngredientToEntry({ text: '500g Kartoffeln' }, entry)).toBe(false);
-  });
-
-  test('returns false for non-matching ingredient item without ingredientID', () => {
-    expect(matchIngredientToEntry({ text: '200g Karotte' }, entry)).toBe(false);
-  });
-
-  test('returns false when ingredientID is set but nutrition reference is not found', () => {
-    const ingredientItem = { text: '500g Kartoffeln', ingredientID: 'kartoffel' };
-    const nutritionReferenceRows = [
-      { ingredientID: 'spargel', seasonRelevant: true, seasonalFamily: 'Spargel' },
-    ];
-    expect(matchIngredientToEntry(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
-  });
-
-  test('returns false when nutrition reference exists but seasonRelevant is false', () => {
-    const ingredientItem = { text: '500g Kartoffeln', ingredientID: 'kartoffel' };
-    const nutritionReferenceRows = [
-      { ingredientID: 'kartoffel', seasonRelevant: false, seasonalFamily: 'Kartoffel' },
-    ];
-    expect(matchIngredientToEntry(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
-  });
-
-  test('returns false for non-matching ingredient', () => {
-    expect(matchIngredientToEntry('200g Karotte', entry)).toBe(false);
-  });
-
-  test('returns false for empty ingredient text', () => {
-    expect(matchIngredientToEntry('', entry)).toBe(false);
-  });
-
-  test('returns false for null ingredient text', () => {
-    expect(matchIngredientToEntry(null, entry)).toBe(false);
-  });
-});
-
-describe('matchIngredientToEntry – primary path via nutritionReference', () => {
+describe('Zutat trifft Saisonmatrix-Eintrag über die Nährwert-Referenz', () => {
+  const trifft = (zutat, eintrag, nutritionReferenceRows) => hasHauptsaisonIngredient(
+    { ingredients: [{ type: 'ingredient', ...zutat }] },
+    [{ ...eintrag, mainSeasonMonths: [CURRENT_MONTH] }],
+    CURRENT_MONTH,
+    nutritionReferenceRows
+  );
   const entry = {
     id: 'fruchtgemuese',
     name: 'Fruchtgemüse',
@@ -225,7 +169,7 @@ describe('matchIngredientToEntry – primary path via nutritionReference', () =>
       { ingredientID: 'ing-1', seasonRelevant: true, seasonalFamily: 'Fruchtgemüse' },
     ];
 
-    expect(matchIngredientToEntry(ingredientItem, entry, nutritionReferenceRows)).toBe(true);
+    expect(trifft(ingredientItem, entry, nutritionReferenceRows)).toBe(true);
   });
 
   test('returns false when seasonRelevant family does not match entry name (no fallback)', () => {
@@ -234,7 +178,7 @@ describe('matchIngredientToEntry – primary path via nutritionReference', () =>
       { ingredientID: 'ing-1', seasonRelevant: true, seasonalFamily: 'Wurzelgemüse' },
     ];
 
-    expect(matchIngredientToEntry(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
+    expect(trifft(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
   });
 
   test('returns false when seasonRelevant is false', () => {
@@ -243,7 +187,7 @@ describe('matchIngredientToEntry – primary path via nutritionReference', () =>
       { ingredientID: 'ing-1', seasonRelevant: false, seasonalFamily: 'Wurzelgemüse' },
     ];
 
-    expect(matchIngredientToEntry(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
+    expect(trifft(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
   });
 
   test('returns false when nutrition reference is not found', () => {
@@ -252,12 +196,12 @@ describe('matchIngredientToEntry – primary path via nutritionReference', () =>
       { ingredientID: 'ing-1', seasonRelevant: true, seasonalFamily: 'Fruchtgemüse' },
     ];
 
-    expect(matchIngredientToEntry(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
+    expect(trifft(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
   });
 
   test('returns false when nutritionReferenceRows is empty', () => {
     const ingredientItem = { text: 'Fruchtgemüse Mix', ingredientID: 'ing-1' };
-    expect(matchIngredientToEntry(ingredientItem, entry, [])).toBe(false);
+    expect(trifft(ingredientItem, entry, [])).toBe(false);
   });
 
   test('returns false when ingredientID is missing', () => {
@@ -266,7 +210,7 @@ describe('matchIngredientToEntry – primary path via nutritionReference', () =>
       { ingredientID: 'ing-1', seasonRelevant: true, seasonalFamily: 'Fruchtgemüse' },
     ];
 
-    expect(matchIngredientToEntry(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
+    expect(trifft(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
   });
 
   test('matches seasonalFamily and entry.name case-insensitively', () => {
@@ -276,7 +220,7 @@ describe('matchIngredientToEntry – primary path via nutritionReference', () =>
     ];
     const lowerCaseEntry = { ...entry, name: 'fruchtgemüse' };
 
-    expect(matchIngredientToEntry(ingredientItem, lowerCaseEntry, nutritionReferenceRows)).toBe(true);
+    expect(trifft(ingredientItem, lowerCaseEntry, nutritionReferenceRows)).toBe(true);
   });
 
   test('returns false when seasonalFamily is empty despite seasonRelevant=true', () => {
@@ -285,13 +229,13 @@ describe('matchIngredientToEntry – primary path via nutritionReference', () =>
       { ingredientID: 'ing-1', seasonRelevant: true, seasonalFamily: '' },
     ];
 
-    expect(matchIngredientToEntry(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
+    expect(trifft(ingredientItem, entry, nutritionReferenceRows)).toBe(false);
   });
 });
 
-// --- calculateSaisonBonus ---
+// --- Saisonbonus ---
 
-describe('calculateSaisonBonus', () => {
+describe('Saisonbonus im Sortierindex', () => {
   const spargelEntry = {
     id: 'spargel',
     name: 'Spargel',
@@ -317,57 +261,6 @@ describe('calculateSaisonBonus', () => {
   test('returns 0 when no seasonMatrixEntries provided', () => {
     const recipe = { ingredients: [{ type: 'ingredient', text: '500g Spargel' }] };
     expect(calculateSaisonBonus(recipe, [], CURRENT_MONTH)).toBe(0);
-  });
-
-  describe('hasSeasonalIngredient', () => {
-    const seasonalEntry = {
-      id: 'spargel',
-      name: 'Spargel',
-      synonyms: ['Asparagus'],
-      seasonScore: 75,
-      isActive: true,
-    };
-
-    test('returns true when a recipe ingredient matches an active entry with score >= 60', () => {
-      const recipe = { ingredients: [{ type: 'ingredient', text: '500g Spargel', ingredientID: 'ing-spargel' }] };
-      expect(hasSeasonalIngredient(recipe, [seasonalEntry], 60, nutritionReferenceRows)).toBe(true);
-    });
-
-    test('returns false when only low-score entries match', () => {
-      const recipe = { ingredients: [{ type: 'ingredient', text: '500g Spargel', ingredientID: 'ing-spargel' }] };
-      expect(hasSeasonalIngredient(
-        recipe,
-        [{ ...seasonalEntry, seasonScore: 59 }],
-        60,
-        nutritionReferenceRows
-      )).toBe(false);
-    });
-
-    test('returns false when matching entry is inactive', () => {
-      const recipe = { ingredients: [{ type: 'ingredient', text: '500g Spargel', ingredientID: 'ing-spargel' }] };
-      expect(hasSeasonalIngredient(
-        recipe,
-        [{ ...seasonalEntry, isActive: false }],
-        60,
-        nutritionReferenceRows
-      )).toBe(false);
-    });
-
-    test('returns false when recipe uses legacy string ingredients format', () => {
-      const recipe = { ingredients: ['Asparagus mit Kartoffeln'] };
-      expect(hasSeasonalIngredient(recipe, [seasonalEntry], 60, nutritionReferenceRows)).toBe(false);
-    });
-
-    test('uses nutritionReference primary path when ingredientID maps to matching seasonalFamily', () => {
-      const recipe = {
-        ingredients: [{ type: 'ingredient', text: 'Gemüsemix', ingredientID: 'ing-spargel' }],
-      };
-      const nutritionReferenceRows = [
-        { ingredientID: 'ing-spargel', seasonRelevant: true, seasonalFamily: 'Spargel' },
-      ];
-
-      expect(hasSeasonalIngredient(recipe, [seasonalEntry], 60, nutritionReferenceRows)).toBe(true);
-    });
   });
 
   describe('hasHauptsaisonIngredient', () => {

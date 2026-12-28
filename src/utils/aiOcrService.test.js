@@ -3,8 +3,6 @@
  */
 
 import {
-  isAiOcrAvailable,
-  recognizeRecipeWithGemini,
   recognizeRecipeWithAI,
   applyRecipeVersionChanges,
 } from './aiOcrService';
@@ -23,7 +21,6 @@ jest.mock('firebase/functions', () => ({
 // Mock customLists to provide cuisine types and meal categories
 jest.mock('./customLists', () => ({
   getCustomLists: jest.fn(),
-  getAIRecipePrompt: jest.fn(),
 }));
 
 // Mock environment variables
@@ -47,25 +44,7 @@ afterEach(() => {
 });
 
 describe('AI OCR Service', () => {
-  describe('isAiOcrAvailable', () => {
-    test('returns true for gemini provider (Cloud Function based)', () => {
-      expect(isAiOcrAvailable('gemini')).toBe(true);
-    });
-
-    test('returns false for unknown provider', () => {
-      expect(isAiOcrAvailable('unknown')).toBe(false);
-    });
-
-    test('defaults to gemini provider', () => {
-      expect(isAiOcrAvailable()).toBe(true);
-    });
-
-    test('returns false for openai provider (not yet implemented)', () => {
-      expect(isAiOcrAvailable('openai')).toBe(false);
-    });
-  });
-
-  describe('recognizeRecipeWithGemini', () => {
+  describe('recognizeRecipeWithAI', () => {
     beforeEach(() => {
       httpsCallable.mockClear();
     });
@@ -73,7 +52,7 @@ describe('AI OCR Service', () => {
     test('validates image data', async () => {
       const imageBase64 = '';
       
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'Invalid image data'
       );
     });
@@ -100,7 +79,7 @@ describe('AI OCR Service', () => {
       httpsCallable.mockReturnValue(mockCallable);
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
-      const result = await recognizeRecipeWithGemini(imageBase64, 'de');
+      const result = await recognizeRecipeWithAI(imageBase64);
 
       expect(httpsCallable).toHaveBeenCalledWith(expect.anything(), 'scanRecipeWithAI');
       expect(mockCallable).toHaveBeenCalledWith({
@@ -133,7 +112,7 @@ describe('AI OCR Service', () => {
       const progressCallback = jest.fn();
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
       
-      await recognizeRecipeWithGemini(imageBase64, 'de', progressCallback);
+      await recognizeRecipeWithAI(imageBase64, { onProgress: progressCallback });
 
       expect(progressCallback).toHaveBeenCalled();
       expect(progressCallback).toHaveBeenCalledWith(10);
@@ -150,7 +129,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
       
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'Bitte melde dich an, um AI-Scan zu nutzen.'
       );
     });
@@ -165,7 +144,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
 
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'nicht korrekt freigeschaltet'
       );
     });
@@ -180,7 +159,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
 
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'Bitte Administrator kontaktieren'
       );
     });
@@ -195,7 +174,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
       
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'Rate limit exceeded'
       );
     });
@@ -210,7 +189,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
       
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'Rate limit exceeded'
       );
     });
@@ -225,7 +204,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
       
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'Image too large'
       );
     });
@@ -240,7 +219,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
       
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'AI-Service nicht konfiguriert'
       );
     });
@@ -254,7 +233,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
       
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'Network error'
       );
     });
@@ -274,7 +253,7 @@ describe('AI OCR Service', () => {
       httpsCallable.mockReturnValue(mockCallable);
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
-      await recognizeRecipeWithGemini(imageBase64, 'en');
+      await recognizeRecipeWithAI(imageBase64, { language: 'en' });
 
       expect(mockCallable).toHaveBeenCalledWith({
         imageBase64: imageBase64,
@@ -301,7 +280,7 @@ describe('AI OCR Service', () => {
       httpsCallable.mockReturnValue(mockCallable);
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
-      const result = await recognizeRecipeWithGemini(imageBase64, 'de');
+      const result = await recognizeRecipeWithAI(imageBase64);
 
       expect(mockCallable).toHaveBeenCalledTimes(2);
       expect(result.title).toBe('Retry Success');
@@ -317,7 +296,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
 
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'Zeitüberschreitung'
       );
       // Should have tried MAX_RETRIES + 1 times
@@ -334,7 +313,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
 
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'Invalid image'
       );
       // Should only try once for non-retryable errors
@@ -351,7 +330,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
 
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'Netzwerkfehler'
       );
     });
@@ -366,7 +345,7 @@ describe('AI OCR Service', () => {
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
 
-      await expect(recognizeRecipeWithGemini(imageBase64, 'de')).rejects.toThrow(
+      await expect(recognizeRecipeWithAI(imageBase64)).rejects.toThrow(
         'Tageslimit'
       );
     });
@@ -388,7 +367,7 @@ describe('AI OCR Service', () => {
       httpsCallable.mockReturnValue(mockCallable);
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
-      const result = await recognizeRecipeWithGemini(imageBase64, 'de');
+      const result = await recognizeRecipeWithAI(imageBase64);
 
       expect(result.remainingScans).toBe(15);
       expect(result.dailyLimit).toBe(20);
@@ -410,7 +389,7 @@ describe('AI OCR Service', () => {
       httpsCallable.mockReturnValue(mockCallable);
 
       const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
-      const result = await recognizeRecipeWithGemini(imageBase64, 'de');
+      const result = await recognizeRecipeWithAI(imageBase64);
 
       // Should still succeed, calling the function without cuisine/category lists
       expect(result.title).toBe('Test');
@@ -422,103 +401,6 @@ describe('AI OCR Service', () => {
           mealCategories: undefined,
         })
       );
-    });
-  });
-
-  describe('recognizeRecipeWithAI', () => {
-    beforeEach(() => {
-      httpsCallable.mockClear();
-    });
-
-    test('validates image data', async () => {
-      await expect(recognizeRecipeWithAI('', {})).rejects.toThrow('Invalid image data');
-      await expect(recognizeRecipeWithAI('short', {})).rejects.toThrow('Invalid image data');
-    });
-
-    test('uses Gemini as default provider', async () => {
-      const mockCallable = jest.fn().mockResolvedValue({
-        data: {
-          title: 'Test',
-          servings: 1,
-          ingredients: [],
-          steps: [],
-          confidence: 95,
-          provider: 'gemini',
-        }
-      });
-
-      httpsCallable.mockReturnValue(mockCallable);
-
-      const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
-      const result = await recognizeRecipeWithAI(imageBase64);
-
-      expect(result.provider).toBe('gemini');
-    });
-
-    test('accepts custom provider option', async () => {
-      const mockCallable = jest.fn().mockResolvedValue({
-        data: {
-          title: 'Test',
-          servings: 1,
-          ingredients: [],
-          steps: [],
-          confidence: 95,
-          provider: 'gemini',
-        }
-      });
-
-      httpsCallable.mockReturnValue(mockCallable);
-
-      const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
-      const result = await recognizeRecipeWithAI(imageBase64, { provider: 'gemini' });
-
-      expect(result.provider).toBe('gemini');
-    });
-
-    test('falls back to Gemini when OpenAI provider is requested (not implemented)', async () => {
-      const mockCallable = jest.fn().mockResolvedValue({
-        data: {
-          title: 'Test',
-          servings: 1,
-          ingredients: [],
-          steps: [],
-          confidence: 95,
-          provider: 'gemini',
-        }
-      });
-
-      httpsCallable.mockReturnValue(mockCallable);
-
-      const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
-      const result = await recognizeRecipeWithAI(imageBase64, { provider: 'openai' });
-      
-      // Should fall back to Gemini since OpenAI is not available
-      expect(result.provider).toBe('gemini');
-    });
-
-    test('passes language option correctly', async () => {
-      const mockCallable = jest.fn().mockResolvedValue({
-        data: {
-          title: 'Test',
-          servings: 1,
-          ingredients: [],
-          steps: [],
-          confidence: 95,
-          provider: 'gemini',
-        }
-      });
-
-      httpsCallable.mockReturnValue(mockCallable);
-
-      const imageBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(150);
-      await recognizeRecipeWithAI(imageBase64, { language: 'en' });
-
-      expect(mockCallable).toHaveBeenCalledWith({
-        imageBase64: imageBase64,
-        language: 'en',
-        cuisineTypes: ['Italian', 'German', 'Asian'],
-        mealCategories: ['Main Course', 'Dessert', 'Soup'],
-      });
     });
   });
 });

@@ -5,16 +5,6 @@
 import { alsMs } from './zeitstempel';
 
 /**
- * Check if a recipe has versions
- * @param {Array} allRecipes - All recipes
- * @param {string} recipeId - Recipe ID to check
- * @returns {boolean}
- */
-export const hasVersions = (allRecipes, recipeId) => {
-  return allRecipes.some(r => r.parentRecipeId === recipeId);
-};
-
-/**
  * Get all versions of a recipe
  * @param {Array} allRecipes - All recipes
  * @param {string} recipeId - Parent recipe ID
@@ -42,32 +32,6 @@ export const getParentRecipe = (allRecipes, recipe) => {
  */
 export const isRecipeVersion = (recipe) => {
   return !!recipe.parentRecipeId;
-};
-
-/**
- * Create a new version from an existing recipe
- * @param {Object} recipe - Original recipe
- * @param {string} newAuthorId - ID of user creating the version
- * @returns {Object} New recipe version (without ID - will be added when saved)
- */
-export const createRecipeVersion = (recipe, newAuthorId) => {
-  const version = {
-    ...recipe,
-    // Set parent relationship
-    parentRecipeId: recipe.id,
-    // Set new author
-    authorId: newAuthorId,
-    // Clear favorite status for new version
-    isFavorite: false,
-    // Add version metadata
-    createdAt: new Date().toISOString(),
-    versionCreatedFrom: recipe.title
-  };
-  
-  // Remove the ID - will be generated on save
-  delete version.id;
-  
-  return version;
 };
 
 /**

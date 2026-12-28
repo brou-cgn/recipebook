@@ -1,6 +1,6 @@
 // Lint für das Frontend (src/) – Tech-Check B2. Functions haben eine eigene
 // Konfiguration (functions/eslint.config.js). Die CI bricht nur bei Fehlern ab;
-// Warnungen (z. B. exhaustive-deps) sind der sichtbare Altbestand.
+// Warnungen (exhaustive-deps) sind der sichtbare Altbestand.
 // eslint-plugin-react entfällt: eslint 10 erkennt JSX-Verwendungen selbst
 // (früher react/jsx-uses-vars), und das Plugin unterstützt eslint 10 nicht.
 import js from '@eslint/js';
@@ -30,7 +30,9 @@ export default [
       }],
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-      'no-unused-vars': ['warn', { args: 'none', ignoreRestSiblings: true, varsIgnorePattern: '^_' }],
+      // Ungenutztes innerhalb einer Datei (Tech-Check A4), dateiübergreifend prüft es knip. Der Import von React war bis
+      // zur neuen JSX-Umwandlung in jeder Datei nötig und stört nicht.
+      'no-unused-vars': ['error', { args: 'none', ignoreRestSiblings: true, varsIgnorePattern: '^(_|React$)' }],
       // Keine Debug-Ausgaben im Produktivcode (Tech-Check T7): sie laufen in jedem Browser
       // und füllten den Testlauf. Bewusste Meldungen über console.info/warn/error.
       'no-console': ['error', { allow: ['info', 'warn', 'error'] }],

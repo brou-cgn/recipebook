@@ -1,7 +1,7 @@
 /**
  * Engine der Weinbegleitung: reine Funktionen, ohne Seiteneffekte und ohne Netz.
  *
- * - empfehlungFuerRezept: Einzelrezept (Rezeptansicht, kein Snapshot)
+ * - empfehlungFuerWeinprofil: Einzelrezept (Rezeptansicht, kein Snapshot)
  * - berechneWeinbegleitung: Menü, Modus „Pro Gang“ (mit Menüfolge R10) oder
  *   „Ein Wein für alles“; das Ergebnis ist die Grundlage des Snapshots
  *   `menus/{id}.weinbegleitung` (gespeichert ab PR 4). Im Modus „Pro Gang“ bekommt jeder
@@ -92,12 +92,6 @@ export function empfehlungFuerWeinprofil(weinprofil) {
   if (ROLLEN_OHNE_WEIN.includes(profil.rolle)) return { status: STATUS_ROLLE_OHNE_WEIN, rolle: profil.rolle };
   return empfehlungFuerGangProfil(profil);
 }
-
-/**
- * @param {Object} rezept - Rezept mit optionalem Feld weinprofil
- * @returns {Object} wie empfehlungFuerWeinprofil
- */
-export const empfehlungFuerRezept = (rezept) => empfehlungFuerWeinprofil(rezept?.weinprofil);
 
 // ---------------------------------------------------------------------------
 // Menüfolge (R10)

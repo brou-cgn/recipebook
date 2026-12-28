@@ -1,4 +1,4 @@
-import { fileToBase64, isBase64Image, isValidImageSource, compressImage, compressAlsJpeg, analyzeImageBrightness, selectMenuGridImages, convertFirebaseImageToBase64, generateThumbnailBlob, bildInErlaubtesFormat } from './imageUtils';
+import { fileToBase64, isBase64Image, compressImage, compressAlsJpeg, analyzeImageBrightness, selectMenuGridImages, convertFirebaseImageToBase64, generateThumbnailBlob, bildInErlaubtesFormat } from './imageUtils';
 
 describe('imageUtils', () => {
   describe('isBase64Image', () => {
@@ -15,23 +15,6 @@ describe('imageUtils', () => {
     test('returns false for empty or null values', () => {
       expect(isBase64Image('')).toBeFalsy();
       expect(isBase64Image(null)).toBeFalsy();
-    });
-  });
-
-  describe('isValidImageSource', () => {
-    test('returns true for valid base64 data URL', () => {
-      expect(isValidImageSource('data:image/png;base64,abc123')).toBe(true);
-    });
-
-    test('returns true for valid URL', () => {
-      expect(isValidImageSource('https://example.com/image.png')).toBe(true);
-      expect(isValidImageSource('http://example.com/image.jpg')).toBe(true);
-    });
-
-    test('returns false for invalid strings', () => {
-      expect(isValidImageSource('not a url')).toBe(false);
-      expect(isValidImageSource('')).toBe(false);
-      expect(isValidImageSource(null)).toBe(false);
     });
   });
 

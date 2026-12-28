@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { fireEvent, act, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../test-utils';
 import RecipeDetail from './RecipeDetail';
 
@@ -81,7 +81,6 @@ jest.mock('../utils/customLists', () => ({
     { key: 'crystal', label: 'Kristall' },
     { key: 'alert',   label: 'Alarm' },
   ],
-  DEFAULT_ALARM_SOUND: 'radar',
   getAlarmSoundPreference: () => 'radar',
   saveAlarmSoundPreference: () => {},
 }));
@@ -101,7 +100,6 @@ jest.mock('../utils/recipeRatings', () => ({
   getUserRatingData: () => Promise.resolve(null),
   rateRecipe: () => Promise.resolve(),
   getAllRatings: () => Promise.resolve([]),
-  getAverageRating: () => Promise.resolve({ average: 0, count: 0 }),
   deleteRating: () => Promise.resolve(),
   subscribeToRatingSummary: () => () => {},
   getGuestId: () => 'guest-id',
@@ -378,7 +376,7 @@ describe('RecipeDetail - Cooking Mode Layout', () => {
   test('auto-activates card on scroll/swipe', async () => {
     setMockWindowWidth(400);
 
-    const { findByText } = renderWithProviders(
+    renderWithProviders(
       <RecipeDetail
         recipe={mockRecipe}
         onBack={() => {}}
@@ -405,7 +403,6 @@ describe('RecipeDetail - Cooking Mode Layout', () => {
 
     // Mock getBoundingClientRect for the container and cards
     // Simulate scrolling to the second card by mocking positions
-    const containerRect = { left: 0, width: 400, getBoundingClientRect: jest.fn() };
     carousel.getBoundingClientRect = jest.fn(() => ({ left: 0, width: 400 }));
     
     // Card 0: far left (not centered)

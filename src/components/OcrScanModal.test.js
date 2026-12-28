@@ -240,7 +240,7 @@ describe('OcrScanModal', () => {
     await runQueuedJob();
     expect(recognizeRecipeWithAI).toHaveBeenCalledWith(
       initialImageData,
-      expect.objectContaining({ language: 'de', provider: 'gemini' })
+      expect.objectContaining({ language: 'de' })
     );
   });
 

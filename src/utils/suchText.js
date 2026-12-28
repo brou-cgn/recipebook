@@ -16,10 +16,3 @@ export const suchText = (text) => String(text ?? '')
   .replace(/æ/g, 'ae')
   .replace(/œ/g, 'oe')
   .replace(/ø/g, 'o');
-
-/**
- * @param {string} text - durchsuchter Text
- * @param {string} suche - Suchbegriff (roh oder schon durch suchText gegangen)
- * @returns {boolean}
- */
-export const enthaeltSuche = (text, suche) => suchText(text).includes(suchText(suche));

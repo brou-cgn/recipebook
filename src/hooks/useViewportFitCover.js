@@ -117,12 +117,12 @@ function listen() {
   state.listening = true;
 }
 
-/** true, solange die Seite gerade bis an den Displayrand reicht */
+/** @internal Nur für Tests: true, solange die Seite gerade bis an den Displayrand reicht */
 export function isViewportCoverActive() {
   return state.applied;
 }
 
-/** Nur für Tests: Zustand und Listener zurücksetzen */
+/** @internal Nur für Tests: Zustand und Listener zurücksetzen */
 export function resetViewportCoverForTests() {
   if (state.listening) {
     window.removeEventListener('orientationchange', handleOrientationChange);

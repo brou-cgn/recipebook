@@ -8,14 +8,23 @@
 // 2 seit 21.12.2026: Feld `rezepte` je Abschnitt (verlinkte Rezepte rechnen nicht mit).
 export const SCHEMA_VERSION = 2;
 
-export const BETREUUNG = ['keine', 'ab_und_zu', 'dauernd'];
-export const GERAETE = ['ofen', 'herd', 'grill', 'pizzaofen', 'kuehlschrank', 'keins'];
 export const HEISSE_GERAETE = ['ofen', 'herd', 'grill', 'pizzaofen'];
-export const HEIZARTEN = ['ober_unterhitze', 'umluft', 'grill'];
-export const GRIFFE = ['einschieben', 'herausnehmen', 'vom_herd', 'abseihen', 'kalt_stellen', 'bepinseln', 'umruehren'];
-// `fleisch` (Rind, Schwein, Kalb, Lamm, Wild am Stück) und `raeucherfisch` (auch Sardellen) kommen seit dem 22.12.2026 dazu
-export const EMPFINDLICH = ['gefluegel', 'hackfleisch', 'fisch', 'ei', 'sahne', 'fleisch', 'raeucherfisch'];
-export const QUELLEN = ['rezept', 'geschaetzt'];
+
+/**
+ * Die übrigen Werte, die ein Abschnitt tragen kann. Die App vergleicht einzelne davon, die ganzen Listen braucht nur
+ * konsistenz.test.js: Kommt in den Functions ein Wert dazu, fällt es hier auf.
+ * @internal
+ */
+export const WERTELISTEN = {
+  BETREUUNG: ['keine', 'ab_und_zu', 'dauernd'],
+  GERAETE: ['ofen', 'herd', 'grill', 'pizzaofen', 'kuehlschrank', 'keins'],
+  HEIZARTEN: ['ober_unterhitze', 'umluft', 'grill'],
+  GRIFFE: ['einschieben', 'herausnehmen', 'vom_herd', 'abseihen', 'kalt_stellen', 'bepinseln', 'umruehren'],
+  // `fleisch` (Rind, Schwein, Kalb, Lamm, Wild am Stück) und `raeucherfisch` (auch Sardellen) kommen seit dem 22.12.2026 dazu
+  EMPFINDLICH: ['gefluegel', 'hackfleisch', 'fisch', 'ei', 'sahne', 'fleisch', 'raeucherfisch'],
+  QUELLEN: ['rezept', 'geschaetzt'],
+};
+
 /**
  * Wie lange das Ergebnis eines Abschnitts warten darf, als Stufe statt in Minuten (Feld `stufe`, seit dem 22.12.2026; an
  * älteren Abläufen trägt es ergaenzeAblaufStufen nach). Die Minuten stehen in den Regeln des Planers (src/utils/ablauf/regeln.js), damit sie sich ändern lassen,

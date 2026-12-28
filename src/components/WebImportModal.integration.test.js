@@ -51,12 +51,10 @@ jest.mock('../utils/userManagement', () => ({
 }));
 
 jest.mock('../utils/categoryImages', () => ({
-  getImageForCategories: jest.fn(),
 }));
 
 jest.mock('../utils/ingredientUtils', () => ({
   ...jest.requireActual('../utils/ingredientUtils'),
-  formatIngredients: (ingredients) => ingredients,
   formatIngredientSpacing: (text) => text,
 }));
 
@@ -68,7 +66,6 @@ jest.mock('../utils/storageUtils', () => ({
 jest.mock('../utils/recipeLinks', () => ({
   ...jest.requireActual('../utils/recipeLinks'),
   encodeRecipeLink: jest.fn((id, title) => `#${id}-${title}`),
-  startsWithHash: (text) => text.startsWith('#'),
 }));
 
 jest.mock('@dnd-kit/core', () => ({

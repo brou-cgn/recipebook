@@ -10,8 +10,6 @@ import weinTexte from '../../i18n/texte/wein';
 // Texte über t aus src/i18n/texte/wein.js (Mehrsprachigkeit PR 6c); ohne t Deutsch
 const T_DEUTSCH = erstelleT(weinTexte, STANDARD_SPRACHE);
 
-export const TEXT_KEIN_STIL = T_DEUTSCH('keinStil');
-
 // Stufen der Kennwerte, je Stufe ein Text (koerper1 … koerper5 usw. in wein.js)
 const STUFEN = { koerper: [1, 2, 3, 4, 5], gerbstoff: [0, 1, 2, 3], suesse: [0, 1, 2, 3] };
 const stufeText = (art, wert, t) => (STUFEN[art].includes(wert) ? t(`${art}${wert}`) : '');

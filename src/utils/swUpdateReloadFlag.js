@@ -10,7 +10,7 @@ const SW_UPDATE_RELOAD_KEY = 'recipebook_sw_update_reload';
 export function markSwUpdateReload() {
   try {
     sessionStorage.setItem(SW_UPDATE_RELOAD_KEY, '1');
-  } catch (e) {
+  } catch {
     // sessionStorage unavailable (e.g. private browsing) — safe to ignore,
     // worst case the splash just replays its entrance animation once more.
   }
@@ -22,7 +22,7 @@ export function consumeSwUpdateReloadFlag() {
       sessionStorage.removeItem(SW_UPDATE_RELOAD_KEY);
       return true;
     }
-  } catch (e) {
+  } catch {
     // ignore
   }
   return false;

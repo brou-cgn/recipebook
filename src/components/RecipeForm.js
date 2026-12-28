@@ -1067,7 +1067,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       const objectUrl = URL.createObjectURL(file);
       imageBrightness = await analyzeImageBrightness(objectUrl);
       URL.revokeObjectURL(objectUrl);
-    } catch (_e) {
+    } catch {
       // Brightness analysis is non-critical – ignore errors
     }
 

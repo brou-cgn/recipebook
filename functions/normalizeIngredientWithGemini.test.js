@@ -14,7 +14,7 @@ async function normalizeWithFallback(utils, ingredientStr) {
     if (parsed) {
       return parsed;
     }
-  } catch (error) {
+  } catch {
     return utils.parseIngredientForNutrition(ingredientStr);
   }
 

@@ -18,9 +18,7 @@ import {
   addFavorite,
   removeFavorite,
   toggleFavorite,
-  getFavoriteRecipes,
-  migrateGlobalFavorites,
-  hasAnyFavoriteInGroup
+  migrateGlobalFavorites
 } from "./userFavorites";
 
 beforeEach(() => {
@@ -136,47 +134,6 @@ describe("userFavorites utility functions", () => {
     });
   });
 
-  describe("getFavoriteRecipes", () => {
-    const recipes = [
-      { id: "recipe1", title: "Recipe 1" },
-      { id: "recipe2", title: "Recipe 2" },
-      { id: "recipe3", title: "Recipe 3" },
-      { id: "recipe4", title: "Recipe 4" }
-    ];
-
-    beforeEach(() => {
-      seedUser("user1", ["recipe1", "recipe3"]);
-      seedUser("user2", ["recipe2", "recipe4"]);
-    });
-
-    test("returns only favorite recipes for user", async () => {
-      const result = await getFavoriteRecipes("user1", recipes);
-      expect(result).toHaveLength(2);
-      expect(result.map(r => r.id)).toEqual(["recipe1", "recipe3"]);
-    });
-
-    test("returns different favorites for different users", async () => {
-      expect((await getFavoriteRecipes("user1", recipes)).map(r => r.id)).toEqual(["recipe1", "recipe3"]);
-      expect((await getFavoriteRecipes("user2", recipes)).map(r => r.id)).toEqual(["recipe2", "recipe4"]);
-    });
-
-    test("returns empty array when user has no favorites", async () => {
-      seedUser("user3", []);
-      expect(await getFavoriteRecipes("user3", recipes)).toEqual([]);
-    });
-
-    test("returns empty array when userId is null/undefined", async () => {
-      expect(await getFavoriteRecipes(null, recipes)).toEqual([]);
-      expect(await getFavoriteRecipes(undefined, recipes)).toEqual([]);
-    });
-
-    test("returns empty array when recipes is null/undefined or not an array", async () => {
-      expect(await getFavoriteRecipes("user1", null)).toEqual([]);
-      expect(await getFavoriteRecipes("user1", undefined)).toEqual([]);
-      expect(await getFavoriteRecipes("user1", "not an array")).toEqual([]);
-    });
-  });
-
   describe("migrateGlobalFavorites", () => {
     const recipes = [
       { id: "recipe1", title: "Recipe 1" },
@@ -207,38 +164,6 @@ describe("userFavorites utility functions", () => {
     });
   });
 
-  describe("hasAnyFavoriteInGroup", () => {
-    beforeEach(() => {
-      seedUser("user1", ["recipe2", "recipe5"]);
-    });
-
-    test("returns true when one recipe in group is a favorite", async () => {
-      const recipeGroup = [
-        { id: "recipe1" }, { id: "recipe2" }, { id: "recipe3" }
-      ];
-      expect(await hasAnyFavoriteInGroup("user1", recipeGroup)).toBe(true);
-    });
-
-    test("returns false when no recipes in group are favorites", async () => {
-      const recipeGroup = [{ id: "recipe1" }, { id: "recipe3" }, { id: "recipe4" }];
-      expect(await hasAnyFavoriteInGroup("user1", recipeGroup)).toBe(false);
-    });
-
-    test("returns false when recipe group is empty", async () => {
-      expect(await hasAnyFavoriteInGroup("user1", [])).toBe(false);
-    });
-
-    test("returns false when userId is null/undefined", async () => {
-      expect(await hasAnyFavoriteInGroup(null, [{ id: "recipe2" }])).toBe(false);
-      expect(await hasAnyFavoriteInGroup(undefined, [{ id: "recipe2" }])).toBe(false);
-    });
-
-    test("returns false when recipeGroup is null/undefined or not an array", async () => {
-      expect(await hasAnyFavoriteInGroup("user1", null)).toBe(false);
-      expect(await hasAnyFavoriteInGroup("user1", undefined)).toBe(false);
-      expect(await hasAnyFavoriteInGroup("user1", "not an array")).toBe(false);
-    });
-  });
 });
 
 describe("getCachedUserFavorites (Tech-Check P32)", () => {

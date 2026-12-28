@@ -83,7 +83,7 @@ exports.getVideoUploadUrl = onRequest(
         try {
           const raw = req.rawBody;
           if (raw) body = JSON.parse(raw.toString('utf8'));
-        } catch (_) {
+        } catch {
           res.status(400).json({success: false, error: 'Invalid JSON body'});
           return;
         }

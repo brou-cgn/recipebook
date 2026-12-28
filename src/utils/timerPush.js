@@ -89,7 +89,7 @@ export async function cancelTimerPush(alarmId) {
     await issuing.get(alarmId);
     const { deleteTimerAlarm } = await import('./cookingTimerAlarmsFirestore');
     await deleteTimerAlarm(alarmId);
-  } catch (_) {
+  } catch {
     // Offline oder nicht erlaubt: Der Server prüft vor dem Senden, ob es den Weckruf noch gibt;
     // ein vergessener wird spätestens zur Endzeit verschickt und dann entfernt.
   }

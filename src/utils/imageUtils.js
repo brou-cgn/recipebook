@@ -77,28 +77,6 @@ export function isBase64Image(imageStr) {
 }
 
 /**
- * Validate if a string is a valid image URL or base64 data
- * @param {string} imageStr - The image URL or base64 string
- * @returns {boolean} - True if valid
- */
-export function isValidImageSource(imageStr) {
-  if (!imageStr) return false;
-  
-  // Check if it's a base64 data URL
-  if (isBase64Image(imageStr)) {
-    return true;
-  }
-  
-  // Check if it's a valid URL
-  try {
-    new URL(imageStr);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Compress an image using canvas
  * @param {string} base64 - Base64 encoded image string
  * @param {number} maxWidth - Maximum width (default: 800)
@@ -240,7 +218,7 @@ export function analyzeImageBrightness(imageSrc) {
         rightBrightness /= rightData.length / 4;
 
         resolve({ isBright: leftBrightness > BRIGHTNESS_THRESHOLD || rightBrightness > BRIGHTNESS_THRESHOLD });
-      } catch (_e) {
+      } catch {
         // Canvas is tainted (CORS) or another error – fall back to not-bright
         resolve({ isBright: false });
       }

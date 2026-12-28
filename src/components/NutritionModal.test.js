@@ -1,18 +1,18 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import NutritionModal, {
-  getRecipeCalcResult,
-  buildNutritionCompositionRows,
-  resolveIngredientNutritionByStatus,
+import NutritionModal, { getRecipeCalcResult, buildNutritionCompositionRows } from './NutritionModal';
+import {
   computeIngredientAmountG,
+  hasMeaningfulGeneratedNutrition,
+  resolveIngredientNutritionByStatus,
+} from '../utils/nutritionStatusResolver';
+import { findLinkedRecipeSelfWeightG, resolveLinkedRecipeNutrition } from '../utils/nutritionCalculation';
+import {
+  deriveLinkedRecipePer100g,
   parseManualAmountG,
   scaleNutritionByAmountG,
   sumNutritionFromIngredientDetails,
-  findLinkedRecipeSelfWeightG,
-  deriveLinkedRecipePer100g,
-  resolveLinkedRecipeNutrition,
-} from './NutritionModal';
-import { hasMeaningfulGeneratedNutrition } from '../utils/nutritionStatusResolver';
+} from '../utils/naehrwertSumme';
 import { DEFAULT_ADD_NUTRITION_ICON, DEFAULT_SAVE_MANUAL_AMOUNT_ICON } from '../utils/nutritionIconUtils';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import { erstelleT } from '../i18n/texte';

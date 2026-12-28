@@ -10,7 +10,7 @@ import { getMenusByEventId, updateMenu } from '../utils/menuFirestore';
 import { pushGuestIdsToLinkedMenus } from '../utils/guestLinkSync';
 import { decodeRecipeLink } from '../utils/recipeLinks';
 import SavingOverlay from './SavingOverlay';
-import { getDrinkParentCategoryId, categoryHasOwnBudget, PREDEFINED_DRINKS, mergePredefinedDrinks } from '../utils/drinkCategories';
+import { getDrinkParentCategoryId, categoryHasOwnBudget, mergePredefinedDrinks } from '../utils/drinkCategories';
 import {
   computeGuestPreferenceMultipliers,
   countGuestsByCategory,

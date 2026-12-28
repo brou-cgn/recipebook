@@ -98,7 +98,7 @@ function GroupEditDialog({ group, onSave, onCancel, privateLists = [] }) {
         }
       }
       await onSave(saveData);
-    } catch (err) {
+    } catch {
       setError(t('fehlerSpeichern'));
       setSaving(false);
     }

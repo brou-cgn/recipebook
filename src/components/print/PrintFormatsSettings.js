@@ -85,7 +85,7 @@ export default function PrintFormatsSettings({ allRecipes = [], allUsers = [] })
       try {
         // Anzeigen, was wirklich gespeichert ist
         stored = loadedState(await loadPrintFormatsForEditing());
-      } catch (err) {
+      } catch {
         stored = { formats: formats.map(withoutNotes), usingDefaults: false, repairs: [] };
       }
       storedRef.current = stored;

@@ -17,13 +17,8 @@ import {
 } from './hash';
 import {
   SCHEMA_VERSION,
-  BETREUUNG,
-  GERAETE,
   HEISSE_GERAETE,
-  HEIZARTEN,
-  GRIFFE,
-  EMPFINDLICH,
-  QUELLEN,
+  WERTELISTEN,
   STUFEN,
   MINUTEN_MIN,
   MINUTEN_MAX,
@@ -70,13 +65,8 @@ describe('Konsistenz mit functions/shared/ablaufprofil.js', () => {
   it('hat dieselben Wertelisten, Grenzen und Kennungen', () => {
     expect(functionsSeite.SCHEMA_VERSION).toBe(SCHEMA_VERSION);
     expect(functionsSeite.HASH_KENNUNG).toBe(HASH_KENNUNG);
-    expect(functionsSeite.BETREUUNG).toEqual(BETREUUNG);
-    expect(functionsSeite.GERAETE).toEqual(GERAETE);
     expect(functionsSeite.HEISSE_GERAETE).toEqual(HEISSE_GERAETE);
-    expect(functionsSeite.HEIZARTEN).toEqual(HEIZARTEN);
-    expect(functionsSeite.GRIFFE).toEqual(GRIFFE);
-    expect(functionsSeite.EMPFINDLICH).toEqual(EMPFINDLICH);
-    expect(functionsSeite.QUELLEN).toEqual(QUELLEN);
+    expect(functionsSeite).toMatchObject(WERTELISTEN);
     expect(functionsSeite.STUFEN).toEqual(STUFEN);
     expect(functionsSeite.MINUTEN_MIN).toBe(MINUTEN_MIN);
     expect(functionsSeite.MINUTEN_MAX).toBe(MINUTEN_MAX);

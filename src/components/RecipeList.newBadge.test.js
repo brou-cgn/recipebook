@@ -29,7 +29,6 @@ jest.mock('../utils/customLists', () => ({
 }));
 
 jest.mock('../utils/recipeCallsFirestore', () => ({
-  getRecentRecipeCalls: () => Promise.resolve([]),
   getRecentRecipeViewCounts: () => Promise.resolve(new Map()),
 }));
 

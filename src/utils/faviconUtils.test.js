@@ -10,8 +10,6 @@ jest.mock('./customLists', () => ({
 }));
 
 describe('faviconUtils', () => {
-  let mockHead;
-  
   beforeEach(() => {
     // Setup DOM environment
     document.head.innerHTML = '';

@@ -28,7 +28,7 @@ export function getCookingDeviceId() {
     const id = `d_${Math.random().toString(36).slice(2, 12)}${Date.now().toString(36)}`;
     localStorage.setItem(DEVICE_ID_KEY, id);
     return id;
-  } catch (_) {
+  } catch {
     if (!memoryDeviceId) memoryDeviceId = `d_${Math.random().toString(36).slice(2, 12)}`;
     return memoryDeviceId;
   }

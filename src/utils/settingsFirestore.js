@@ -139,7 +139,7 @@ export function updateSettingsCache(felder) {
   if (appCache) merkeEinstellungen({ ...appCache, ...felder });
 }
 
-/** Verwirft den Cache; der nächste Lesezugriff geht an Firestore. */
+/** @internal Nur für Tests: Verwirft den Cache; der nächste Lesezugriff geht an Firestore. */
 export function clearSettingsCache() {
   appCache = null;
   bilderCache = null;

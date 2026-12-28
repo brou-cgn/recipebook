@@ -11,7 +11,7 @@
  * dort genauso.
  */
 
-/** Plattformen, die die Erkennung unterscheidet; alles andere ist `web`. */
+/** @internal Plattformen, die die Erkennung unterscheidet; alles andere ist `web`. Als Liste braucht sie nur der Test. */
 export const PLATTFORMEN = Object.freeze(['instagram', 'tiktok', 'youtube', 'pinterest', 'facebook', 'web']);
 
 // Hosts, unter denen Instagram Beiträge ausliefert (l.instagram.com ist eine Weiterleitung nach außen, kein Beitrag).

@@ -41,7 +41,6 @@ import {
   setRecipeSwipeFlag,
   bulkUpdateSwipeFlagsByListAndRecipe,
   deleteSwipeFlagsByListAndRecipe,
-  getActiveSwipeFlags,
   getSwipeFlagDocsByRecipeForUser,
   getAllMembersSwipeFlags,
   getAllMembersSwipeFlagDocsForList,
@@ -457,35 +456,6 @@ describe('updateCalculatedSwipeFlagsForRecipe', () => {
     expect(mockUpdateDoc).toHaveBeenCalledWith('ref-u1', expect.objectContaining({ calculatedFlag: 'geparkt' }));
     expect(mockUpdateDoc).toHaveBeenCalledWith('ref-u2', expect.objectContaining({ calculatedFlag: 'geparkt' }));
     expect(mockUpdateDoc).toHaveBeenCalledWith('ref-u3', expect.objectContaining({ calculatedFlag: 'geparkt' }));
-  });
-});
-
-describe('getActiveSwipeFlags', () => {
-  it('returns empty object when required params are missing', async () => {
-    expect(await getActiveSwipeFlags('', 'list-1')).toEqual({});
-    expect(await getActiveSwipeFlags('user-1', '')).toEqual({});
-    expect(mockGetDocs).not.toHaveBeenCalled();
-  });
-
-  it('returns only recipes with a non-null flag value', async () => {
-    mockGetDocs.mockResolvedValueOnce({
-      forEach: (cb) => {
-        // flag=null → reset by cleanup, should be available for swiping
-        cb({ data: () => ({ recipeID: 'a', flag: null, calculatedFlag: 'kandidat', calculatedExpiresAt: null }) });
-        // flag=undefined → no doc data, should be available for swiping
-        cb({ data: () => ({ recipeID: 'b', flag: undefined, calculatedFlag: 'archiv' }) });
-        // active flag → not available for swiping
-        cb({ data: () => ({ recipeID: 'c', flag: 'geparkt', calculatedFlag: 'geparkt' }) });
-        // active flag → not available for swiping
-        cb({ data: () => ({ recipeID: 'd', flag: 'kandidat', calculatedFlag: 'kandidat' }) });
-      },
-    });
-
-    const result = await getActiveSwipeFlags('user-1', 'list-1');
-
-    expect(result).toEqual({ c: 'geparkt', d: 'kandidat' });
-    expect(mockWhere).toHaveBeenCalledWith('userID', '==', 'user-1');
-    expect(mockWhere).toHaveBeenCalledWith('listID', '==', 'list-1');
   });
 });
 

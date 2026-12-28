@@ -1,16 +1,13 @@
 import {
   getCategoryImages,
-  saveCategoryImages,
   addCategoryImage,
   updateCategoryImage,
   removeCategoryImage,
   getImageForCategory,
-  getImageForCategories,
   isCategoryAssigned,
   getAlreadyAssignedCategories,
   renameMealCategoryInImages,
-  removeMealCategoryFromImages,
-  _resetMigrationFlag
+  removeMealCategoryFromImages
 } from './categoryImages';
 
 // Mock Firebase
@@ -26,17 +23,15 @@ jest.mock('firebase/firestore', () => ({
   collection: jest.fn(() => ({})),
   getDocs: jest.fn(),
   setDoc: jest.fn(),
-  deleteDoc: jest.fn(),
-  deleteField: jest.fn(() => '__DELETE_FIELD__')
+  deleteDoc: jest.fn()
 }));
 
-import { doc, getDoc, updateDoc, collection, getDocs, setDoc, deleteDoc, deleteField } from 'firebase/firestore';
+import { getDoc, updateDoc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
 
 describe('categoryImages', () => {
   beforeEach(() => {
     localStorage.clear();
     jest.clearAllMocks();
-    _resetMigrationFlag();
     
     // Default mock: return empty collection
     getDocs.mockResolvedValue({
@@ -74,110 +69,23 @@ describe('categoryImages', () => {
       expect(await getCategoryImages()).toEqual(images);
     });
 
-    test('migrates from settings/app document when collection is empty', async () => {
-      const images = [
-        { id: '1', image: 'data:image/png;base64,abc', categories: ['Appetizer'] }
-      ];
-      
-      // Empty collection
-      getDocs.mockResolvedValue({
-        empty: true,
-        forEach: jest.fn()
-      });
-      
-      // Settings document has categoryImages
-      getDoc.mockResolvedValue({
-        exists: () => true,
-        data: () => ({ categoryImages: images })
-      });
-      
-      const result = await getCategoryImages();
-      expect(result).toEqual(images);
-      expect(setDoc).toHaveBeenCalled();
-      expect(updateDoc).toHaveBeenCalled();
+    test('sortiert nach der Reihenfolge, Bilder ohne sie stehen hinten', async () => {
+      const mockDocs = [['ohne', undefined], ['zweites', 2], ['erstes', 1]].map(([id, order]) => ({
+        id,
+        data: () => ({ image: `data:image/png;base64,${id}`, ...(order !== undefined ? { order } : {}) })
+      }));
+      getDocs.mockResolvedValue({ empty: false, forEach: (callback) => mockDocs.forEach(callback) });
+
+      const bilder = await getCategoryImages();
+      expect(bilder.map(({ id }) => id)).toEqual(['erstes', 'zweites', 'ohne']);
+      expect(bilder[2].categories).toEqual([]);
     });
 
-    test('migrates from localStorage when collection and settings are empty', async () => {
-      const images = [
-        { id: '1', image: 'data:image/png;base64,abc', categories: ['Appetizer'] }
-      ];
-      localStorage.setItem('categoryImages', JSON.stringify(images));
-      
-      // Empty collection
-      getDocs.mockResolvedValue({
-        empty: true,
-        forEach: jest.fn()
-      });
-      
-      // Settings document is empty
-      getDoc.mockResolvedValue({
-        exists: () => true,
-        data: () => ({})
-      });
-      
-      const result = await getCategoryImages();
-      expect(result).toEqual(images);
-      expect(setDoc).toHaveBeenCalled();
-      expect(localStorage.getItem('categoryImages')).toBeNull();
-    });
-
-    test('falls back to localStorage on Firestore error', async () => {
-      const images = [
-        { id: '1', image: 'data:image/png;base64,abc', categories: ['Appetizer'] }
-      ];
-      localStorage.setItem('categoryImages', JSON.stringify(images));
-      
-      getDocs.mockRejectedValue(new Error('Firestore error'));
-      
-      expect(await getCategoryImages()).toEqual(images);
-    });
-
-    test('handles corrupted localStorage data gracefully', async () => {
-      localStorage.setItem('categoryImages', 'invalid json');
+    test('returns an empty array when Firestore fails', async () => {
+      const fehler = jest.spyOn(console, 'error').mockImplementation(() => {});
       getDocs.mockRejectedValue(new Error('Firestore error'));
       expect(await getCategoryImages()).toEqual([]);
-    });
-  });
-
-  describe('saveCategoryImages', () => {
-    test('saves images to collection', async () => {
-      const images = [
-        { id: '1', image: 'data:image/png;base64,abc', categories: ['Appetizer'] }
-      ];
-      
-      await saveCategoryImages(images);
-      // Just verify setDoc was called with the right data (second argument)
-      const calls = setDoc.mock.calls;
-      expect(calls.length).toBeGreaterThan(0);
-      expect(calls[0][1]).toEqual({
-        image: images[0].image,
-        categories: images[0].categories
-      });
-    });
-
-    test('throws German error message on resource-exhausted error', async () => {
-      const error = new Error('Resource exhausted');
-      error.code = 'resource-exhausted';
-      setDoc.mockRejectedValue(error);
-
-      const images = [
-        { id: '1', image: 'data:image/png;base64,abc', categories: ['Appetizer'] }
-      ];
-
-      await expect(saveCategoryImages(images)).rejects.toThrow(
-        'Speicherplatz voll. Bitte entfernen Sie einige Kategoriebilder oder verwenden Sie kleinere Bilder.'
-      );
-    });
-
-    test('re-throws other storage errors', async () => {
-      const testError = new Error('Some other error');
-      setDoc.mockRejectedValue(testError);
-
-      const images = [
-        { id: '1', image: 'data:image/png;base64,abc', categories: ['Appetizer'] }
-      ];
-
-      await expect(saveCategoryImages(images)).rejects.toThrow('Some other error');
+      fehler.mockRestore();
     });
   });
 
@@ -331,51 +239,6 @@ describe('categoryImages', () => {
       });
       
       expect(await getImageForCategory('Main Course')).toBeNull();
-    });
-  });
-
-  describe('getImageForCategories', () => {
-    test('returns first matching image for categories', async () => {
-      const images = [
-        { id: '1', image: 'data:image/png;base64,abc', categories: ['Appetizer'] },
-        { id: '2', image: 'data:image/png;base64,def', categories: ['Main Course'] },
-        { id: '3', image: 'data:image/png;base64,ghi', categories: ['Dessert'] }
-      ];
-      
-      const mockDocs = images.map(img => ({
-        id: img.id,
-        data: () => ({ image: img.image, categories: img.categories })
-      }));
-      
-      getDocs.mockResolvedValue({
-        empty: false,
-        forEach: (callback) => mockDocs.forEach(callback)
-      });
-      
-      expect(await getImageForCategories(['Main Course', 'Dessert'])).toBe('data:image/png;base64,def');
-      expect(await getImageForCategories(['Dessert', 'Main Course'])).toBe('data:image/png;base64,ghi');
-    });
-
-    test('returns null when no categories match', async () => {
-      const images = [
-        { id: '1', image: 'data:image/png;base64,abc', categories: ['Appetizer'] }
-      ];
-      
-      const mockDocs = images.map(img => ({
-        id: img.id,
-        data: () => ({ image: img.image, categories: img.categories })
-      }));
-      
-      getDocs.mockResolvedValue({
-        empty: false,
-        forEach: (callback) => mockDocs.forEach(callback)
-      });
-      
-      expect(await getImageForCategories(['Main Course', 'Dessert'])).toBeNull();
-    });
-
-    test('returns null for empty categories array', async () => {
-      expect(await getImageForCategories([])).toBeNull();
     });
   });
 

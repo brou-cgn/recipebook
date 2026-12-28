@@ -6,7 +6,6 @@
 
 import { functions } from '../firebase';
 import { httpsCallable } from 'firebase/functions';
-import { getAIRecipePrompt } from './aiRecipePromptFirestore';
 import { getCustomLists } from './customLists';
 
 /**
@@ -47,37 +46,6 @@ function isInvokerAuthFailure(errorDetails) {
   ];
 
   return patterns.some((pattern) => lowerMessage.includes(pattern));
-}
-
-/**
- * Check if AI OCR is available and configured
- * @param {string} provider - The AI provider to check ('gemini' or 'openai')
- * @returns {boolean} True if the provider is configured
- */
-export function isAiOcrAvailable(provider = 'gemini') {
-  // With Cloud Functions, AI OCR is always available if the user is authenticated
-  // The API key is stored server-side, so we can't check it from the frontend
-  // For now, we assume it's always available for 'gemini' provider
-  return provider === 'gemini';
-}
-
-/**
- * Get the recipe extraction prompt in the specified language
- * Loads from Firestore settings, falls back to default prompt
- * @param {string} lang - Language code ('de' or 'en')
- * @returns {Promise<string>} The formatted prompt
- */
-async function getRecipeExtractionPrompt(lang = 'de') {
-  // Load prompt from Settings
-  const prompt = await getAIRecipePrompt();
-
-  // For future multi-language support
-  if (lang === 'de') {
-    return prompt;
-  }
-
-  // Fallback for other languages (not yet implemented)
-  return prompt;
 }
 
 /**
@@ -202,15 +170,16 @@ export async function processHtmlWithGemini(rawHtml, lang = 'de', onProgress = n
 }
 
 /**
- * Recognize recipe using Google Gemini Vision API via Cloud Function
+ * Recognize a recipe on a photo with Gemini, via the Cloud Function scanRecipeWithAI
  * @param {string} imageBase64 - Base64 encoded image (with or without data URL prefix)
- * @param {string} lang - Language code ('de' or 'en')
- * @param {Function} onProgress - Optional progress callback
- * @param {{jobId?: string, authorId?: string}} [jobMeta] - Background-import
+ * @param {Object} [options] - Recognition options
+ * @param {string} [options.language] - Language code ('de' or 'en')
+ * @param {Function} [options.onProgress] - Progress callback (0-100)
+ * @param {{jobId?: string, authorId?: string}} [options.jobMeta] - Background-import
  *   job to finalize server-side if this call is the job's sole/final step.
  * @returns {Promise<Object>} Structured recipe data
  */
-export async function recognizeRecipeWithGemini(imageBase64, lang = 'de', onProgress = null, jobMeta = null) {
+export async function recognizeRecipeWithAI(imageBase64, { language = 'de', onProgress = null, jobMeta = null } = {}) {
   if (onProgress) onProgress(10);
 
   // Validate image data
@@ -257,7 +226,7 @@ export async function recognizeRecipeWithGemini(imageBase64, lang = 'de', onProg
 
       const result = await scanRecipeWithAI({
         imageBase64: imageBase64,
-        language: lang,
+        language,
         cuisineTypes,
         mealCategories,
         jobId: jobMeta?.jobId,
@@ -416,83 +385,6 @@ export async function scanRecipesWithAI(images, lang = 'de', onProgress = null, 
 }
 
 /**
- * Recognize recipe using OpenAI GPT-4o Vision (future implementation)
- * @param {string} imageBase64 - Base64 encoded image
- * @param {string} lang - Language code ('de' or 'en')
- * @param {Function} onProgress - Optional progress callback
- * @returns {Promise<Object>} Structured recipe data
- */
-export async function recognizeRecipeWithOpenAI(imageBase64, lang = 'de', onProgress = null) {
-  // This is a placeholder for future implementation
-  throw new Error('OpenAI Vision integration not yet implemented. Use Gemini instead.');
-  
-  // Future implementation would follow similar pattern:
-  /*
-  const config = AI_OCR_CONFIG.openai;
-  
-  if (!config.apiKey) {
-    throw new Error('OpenAI API key not configured.');
-  }
-
-  const prompt = getRecipeExtractionPrompt(lang);
-  
-  // OpenAI API call implementation
-  // ...
-  */
-}
-
-/**
- * Main function: Recognize recipe with AI
- * Automatically selects the best available provider
- * 
- * @param {string} imageBase64 - Base64 encoded image
- * @param {Object} options - Recognition options
- * @param {string} options.language - Language code ('de' or 'en')
- * @param {string} options.provider - Preferred provider ('gemini' or 'openai')
- * @param {Function} options.onProgress - Progress callback (0-100)
- * @param {{jobId?: string, authorId?: string}} [options.jobMeta] - Background-import
- *   job to finalize server-side if this call is the job's sole/final step.
- * @returns {Promise<Object>} Structured recipe data
- */
-export async function recognizeRecipeWithAI(imageBase64, options = {}) {
-  const {
-    language = 'de',
-    provider = 'gemini',
-    onProgress = null,
-    jobMeta = null,
-  } = options;
-
-  // Validate image data
-  if (!imageBase64 || imageBase64.length < 100) {
-    throw new Error('Invalid image data');
-  }
-
-  // Select provider
-  let selectedProvider = provider;
-  
-  // If requested provider is not available, fall back to available one
-  if (!isAiOcrAvailable(selectedProvider)) {
-    if (isAiOcrAvailable('gemini')) {
-      selectedProvider = 'gemini';
-    } else if (isAiOcrAvailable('openai')) {
-      selectedProvider = 'openai';
-    } else {
-      throw new Error('No AI OCR provider is configured. Please contact the administrator.');
-    }
-  }
-
-  // Call the appropriate provider
-  switch (selectedProvider) {
-    case 'gemini':
-      return await recognizeRecipeWithGemini(imageBase64, language, onProgress, jobMeta);
-    case 'openai':
-      return await recognizeRecipeWithOpenAI(imageBase64, language, onProgress);
-    default:
-      throw new Error(`Unsupported AI provider: ${selectedProvider}`);
-  }
-}
-
-/**
  * Rewrite an array of already-extracted recipe step texts (beschreibend,
  * Du-Form, energiegeladener aber sachlicher Ton) via the rephraseRecipeSteps
  * Cloud Function. Unlike scanRecipesWithAI/
@@ -523,8 +415,3 @@ export async function applyRecipeVersionChanges(recipeRequest, description, spra
   const result = await callable({ recipe: recipeRequest, description, sprache });
   return result.data;
 }
-
-// Export configuration for testing purposes
-export const __testing__ = {
-  getRecipeExtractionPrompt
-};

@@ -105,7 +105,6 @@ export function describePaper(page) {
 
 export const MIN_MARGIN_CM = 0;
 export const MAX_MARGIN_CM = 5;
-export const FLOW_OVERRIDE_KEYS = ['fontSizeScale', 'fontBold', 'fontItalic', 'fontUnderline', 'fontColor', 'textAlignH'];
 export const MIN_FONT_SCALE = 0.6;
 export const MAX_FONT_SCALE = 2;
 

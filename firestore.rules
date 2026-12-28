@@ -106,7 +106,7 @@ service cloud.firestore {
     }
 
     // authorName (Vor- und Nachname als Text, Tech-Check S39): Die App liest den Autor über authorId,
-    // das Feld ist aus allen Rezepten entfernt (scripts/migrateAutorName.js). Kein Client schreibt es
+    // das Feld ist seit dem 21.12.2026 aus allen Rezepten entfernt. Kein Client schreibt es
     // wieder, weder beim Anlegen noch beim Ändern (Fahrplan zum Abendplaner, Paket 5).
     function traegtAutorName() {
       return 'authorName' in request.resource.data;
@@ -280,9 +280,9 @@ service cloud.firestore {
       // Admins ohne Filter), siehe subscribeToMenus in src/utils/menuFirestore.js.
       // Freigabe-Links laufen für alle über die Cloud Function getSharedMenuByShareId; eine
       // shareId-Klausel hier ließe jeden geteilte Menüs per Bereichsabfrage auflisten (wie S1 bei
-      // recipes). Menüs ohne Feld privat galten in der App als öffentlich; hier gelten sie als
-      // privat, und die Abfrage privat == false fände sie ohnehin nicht: scripts/migrateMenuPrivat.js
-      // trägt privat: false nach. Bewusst ohne get('privat', false): Mit diesem Ersatzwert ließe der
+      // recipes). Ein Menü ohne Feld privat gilt hier als privat, und die Abfrage privat == false
+      // fände es ohnehin nicht (der Altbestand hat das Feld seit dem 21.12.2026, die App schreibt es
+      // immer). Bewusst ohne get('privat', false): Mit diesem Ersatzwert ließe der
       // Emulator eine Abfrage ohne Filter auf privat durch, also die ganze Collection.
       function menuLesbar() {
         return isAdmin()
@@ -1144,7 +1144,7 @@ service cloud.firestore {
     // importFehlschlaege hält je Fehlschlag Quelle, Ursache, Fehlercode und den Link in Grundform, 30 Tage lang.
     // Keine Nutzer-ID, kein Titel. Schreiben nur die Functions (Admin SDK), lesen nur Admins. Löst
     // failedWebImports ab: Die App schreibt dort nicht mehr, ohne Regel ist die Sammlung für Clients gesperrt;
-    // den Altbestand löscht scripts/loescheFailedWebImports.js.
+    // der Altbestand ist seit dem 21.12.2026 gelöscht.
     match /importTage/{tag} {
       allow read: if isAdmin();
       allow write: if false;

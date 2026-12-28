@@ -519,7 +519,6 @@ describe('Tagesmenu – swipe stack prioritization', () => {
   });
 
   test('prioritizes recipes with valid kandidat flag or pessimistic archiv potential before recipes without a swipe document', async () => {
-    const now = Date.now();
     mockActiveFlagsValue = {};
     // user1 has no swipe docs; user2 has active flags: r1=archiv, r2=kandidat
     mockAllMembersFlagsValue = {

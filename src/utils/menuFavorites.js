@@ -100,16 +100,3 @@ export const toggleMenuFavorite = async (userId, menuId) => {
     return true;
   }
 };
-
-/**
- * Get all favorite menus for a user from a list of menus
- * @param {string} userId - User ID
- * @param {Array} menus - Array of menu objects
- * @returns {Promise<Array>} Promise resolving to array of favorite menu objects
- */
-export const getFavoriteMenus = async (userId, menus) => {
-  if (!userId || !menus || !Array.isArray(menus)) return [];
-  
-  const favoriteIds = await getUserMenuFavorites(userId);
-  return menus.filter(menu => favoriteIds.includes(menu.id));
-};

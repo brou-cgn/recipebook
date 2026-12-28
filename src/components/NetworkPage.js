@@ -32,8 +32,6 @@ const EMPTY_TEXT = {
 
 const EMPTY_NETWORK = { requests: [], following: [], followers: [], blocked: [] };
 
-const withoutId = (rows, id) => rows.filter((row) => row.id !== id);
-
 // Zeile mit Entfernen-Aktion: Desktop zeigt den DeleteRowButton, mobil gilt die
 // Linksswipe-Geste (CLAUDE.md, Löschaktionen). Beide lösen dieselbe Entfernung aus.
 function NetworkRemovableRow({ userId, name, note, onRemove }) {

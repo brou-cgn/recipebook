@@ -120,18 +120,6 @@ const groupIstVerbrauchByDrink = (istVerbrauch, ergebnis, recipes, tGetraenke) =
   return groups;
 };
 
-const formatDrinkSummary = (berechnung) => {
-  const ergebnis = berechnung?.ergebnis;
-  if (!ergebnis || ergebnis.length === 0) return null;
-  return ergebnis
-    .filter((row) => row.isCustomDrink)
-    .map((row) => {
-      const label = row.drinkLabel || row.kategorie;
-      return `~${row.literMitPuffer}L ${label}`;
-    })
-    .join(', ');
-};
-
 function EventCard({ event, ownerName, canManage, onSelect, onDelete, swipeDeleteIcon }) {
   const t = useTexte(eventsTexte);
   const { sprache } = useSprache();

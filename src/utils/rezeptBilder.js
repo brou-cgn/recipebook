@@ -362,6 +362,7 @@ export function ladeKategorieBilder() {
 /**
  * Nur für Tests: Ausgangszustand (ohne Argument: nicht geladen) bzw. ein fester Stand ohne
  * Laden. vollstaendig: false steht für Bilder nur aus Function-Antworten.
+ * @internal
  */
 export function _kategorieBilderFuerTests(kategorieBilder = null, { vollstaendig = true } = {}) {
   bekannte = kategorieBilder ? inReihenfolge(kategorieBilder) : [];
