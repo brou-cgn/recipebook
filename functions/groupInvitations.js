@@ -7,6 +7,7 @@
  * schreiben (firestore.rules):
  * - `assertCanInvite`: nur der Eigentümer einer privaten Liste lädt ein (Admins auch), wie in
  *   GroupDetail.js, wo nur der Eigentümer Mitglieder hinzufügt
+ * - `addRegisteredMember`: nimmt ein bestehendes Konto sofort in die Liste auf (Tech-Check P23)
  * - `recordInvitation`: legt die Einladung an (Callable sendGroupInvitationEmail)
  * - `acceptInvitations`: nimmt ein neu registriertes Konto in alle Listen auf, in die seine
  *   Adresse eingeladen ist, und löscht die Einladungen (Trigger bei der Registrierung)
@@ -50,6 +51,7 @@ const invitationId = (groupId, email) =>
  * @param {Object} db - getFirestore()
  * @param {Function} HttpsError
  * @param {{groupId: *, userId: string, isAdmin: boolean}} params
+ * @return {Promise<Object>} die Liste
  * @throws {HttpsError} invalid-argument, not-found, failed-precondition oder permission-denied
  */
 async function assertCanInvite(db, HttpsError, {groupId, userId, isAdmin}) {
@@ -63,6 +65,30 @@ async function assertCanInvite(db, HttpsError, {groupId, userId, isAdmin}) {
   if (group.ownerId !== userId && !isAdmin) {
     throw new HttpsError('permission-denied', 'Nur der Eigentümer der Liste kann Mitglieder einladen.');
   }
+  return group;
+}
+
+/**
+ * Nimmt ein bestehendes Konto direkt in die Liste auf (Tech-Check P23, Entscheidung vom 28.12.2026).
+ * Eine Einladung bewirkte hier nichts: Eingelöst wird sie nur beim Registrieren. Eine noch offene für
+ * diese Adresse ist damit erledigt.
+ * @param {Object} db
+ * @param {{FieldValue: Object}} firestore - aus firebase-admin/firestore
+ * @param {{groupId: string, group: Object, userId: string, email: string}} params - group aus assertCanInvite
+ * @return {Promise<'neu'|'schon'>} 'schon', wenn das Konto bereits dazugehört
+ */
+async function addRegisteredMember(db, {FieldValue}, {groupId, group, userId, email}) {
+  const isMember = group.ownerId === userId || (group.memberIds || []).includes(userId);
+  const batch = db.batch();
+  if (!isMember) {
+    batch.update(db.collection('groups').doc(groupId), {
+      memberIds: FieldValue.arrayUnion(userId),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  }
+  batch.delete(db.collection(COLLECTION).doc(invitationId(groupId, email)));
+  await batch.commit();
+  return isMember ? 'schon' : 'neu';
 }
 
 /**
@@ -180,6 +206,7 @@ async function migrateLegacyInvitedEmails(db, {FieldValue, FieldPath}, {pageSize
 module.exports = {
   COLLECTION,
   acceptInvitations,
+  addRegisteredMember,
   assertCanInvite,
   invitationId,
   migrateLegacyInvitedEmails,

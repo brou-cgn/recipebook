@@ -1,5 +1,5 @@
 /**
- * Tests for the sendGroupInvitationEmail callable (Tech-Check S6, S16).
+ * Tests for the sendGroupInvitationEmail callable (Tech-Check S6, S16, P23).
  *
  *  - Unauthenticated callers are rejected ("unauthenticated").
  *  - Callers below the edit role, incl. anonymous guests, are rejected
@@ -7,9 +7,10 @@
  *  - Each sender has a daily limit ("resource-exhausted").
  *  - Only the owner of a private list (or an admin) invites; the invitation is
  *    stored in groupInvitations, never in the list document (S16).
- *  - The response is identical for new, already invited and registered
- *    addresses, so the registration status is not revealed; mail is only sent
- *    to addresses that are neither registered nor invited.
+ *  - An existing account joins the list right away, without invitation and
+ *    mail, and the answer says so (P23, decision of 28.12.2026).
+ *  - The response is identical for new and already invited addresses; mail is
+ *    only sent to addresses that are neither registered nor invited.
  *  - Errors after the invitation was stored say so (details.gespeichert).
  */
 
@@ -25,6 +26,7 @@ let quotaCount; // null → no call recorded today
 let sentMails;
 let groups;
 let storedInvitations;
+let batchWrites;
 let failMail;
 
 function loadFunction() {
@@ -83,6 +85,7 @@ function loadFunction() {
       const firestoreFactory = () => ({
         collection: (name) => ({
           doc: (id) => ({
+            path: `${name}/${id}`,
             get: async () => {
               if (name === 'invitations') {
                 return {exists: invitedEmails.has(id), data: () => ({})};
@@ -98,6 +101,11 @@ function loadFunction() {
               if (name === 'groups') throw new Error('groups darf nicht beschrieben werden');
             },
           }),
+        }),
+        batch: () => ({
+          update: (ref, data) => batchWrites.push(['update', ref.path, data]),
+          delete: (ref) => batchWrites.push(['delete', ref.path]),
+          commit: async () => {},
         }),
         doc: (path) => ({
           get: async () => {
@@ -116,13 +124,13 @@ function loadFunction() {
           },
         }),
       });
-      firestoreFactory.FieldValue = {serverTimestamp: () => ({}), increment: (n) => n};
+      firestoreFactory.FieldValue = {serverTimestamp: () => 'jetzt', increment: (n) => n, arrayUnion: (...ids) => ({dazu: ids})};
       return firebaseAdminModule(request, {
         initializeApp: () => {},
         firestore: firestoreFactory,
         auth: () => ({
           getUserByEmail: async (email) => {
-            if (registeredEmails.has(email)) return {uid: 'x'};
+            if (registeredEmails.has(email)) return {uid: registeredEmails.get(email)};
             const err = new Error('not found');
             err.code = 'auth/user-not-found';
             throw err;
@@ -145,8 +153,8 @@ const call = (auth, email = 'new@example.com', groupId = 'list1') =>
   sendGroupInvitationEmail({auth, data: {email, groupId}});
 
 test.beforeEach(() => {
-  userRoles = {editor1: 'edit', editor2: 'edit', admin1: 'admin', guest1: 'guest', reader1: 'read'};
-  registeredEmails = new Set(['known@example.com']);
+  userRoles = {editor1: 'edit', editor2: 'edit', admin1: 'admin', guest1: 'guest', reader1: 'read', known1: 'read'};
+  registeredEmails = new Map([['known@example.com', 'known1'], ['kollege@example.com', 'editor2'], ['halb@example.com', 'ohneProfil']]);
   invitedEmails = new Set(['invited@example.com']);
   quotaCount = null;
   sentMails = [];
@@ -155,6 +163,7 @@ test.beforeEach(() => {
     pub: {type: 'public', ownerId: null, memberIds: []},
   };
   storedInvitations = [];
+  batchWrites = [];
   failMail = false;
   loadFunction();
 });
@@ -193,11 +202,43 @@ test('stores the invitation in groupInvitations with list, address and inviter (
   assert.match(invitation.id, /^[0-9a-f]{64}$/);
 });
 
-test('stores the invitation also for an already invited address, but not for a registered one', async () => {
+test('stores the invitation also for an already invited address, without a second mail', async () => {
   await call(EDITOR, 'invited@example.com');
-  await call(EDITOR, 'known@example.com');
   assert.deepEqual(storedInvitations.map((i) => i.email), ['invited@example.com']);
+  assert.deepEqual(batchWrites, []);
   assert.deepEqual(sentMails, []);
+});
+
+test('an existing account joins the list directly, without invitation and mail (P23)', async () => {
+  assert.deepEqual(await call(EDITOR, ' Known@Example.com '), {success: true, mitglied: 'neu'});
+  assert.equal(batchWrites.length, 2);
+  assert.deepEqual(batchWrites[0], ['update', 'groups/list1', {memberIds: {dazu: ['known1']}, updatedAt: 'jetzt'}]);
+  assert.match(batchWrites[1].join(' '), /^delete groupInvitations\/[0-9a-f]{64}$/);
+
+  // Schon Mitglied: Die Liste bleibt, die Antwort sagt es
+  batchWrites = [];
+  assert.deepEqual(await call(EDITOR, 'kollege@example.com'), {success: true, mitglied: 'schon'});
+  assert.deepEqual(batchWrites.map(([op]) => op), ['delete']);
+  assert.deepEqual(storedInvitations, []);
+  assert.deepEqual(sentMails, []);
+});
+
+test('only the owner or an admin adds an existing account, and only into a private list (P23)', async () => {
+  await assert.rejects(call(OTHER_EDITOR, 'known@example.com'), {code: 'permission-denied'});
+  await assert.rejects(call(GUEST, 'known@example.com'), {code: 'permission-denied'});
+  await assert.rejects(call(EDITOR, 'known@example.com', 'pub'), {code: 'failed-precondition'});
+  quotaCount = 20;
+  await assert.rejects(call(EDITOR, 'known@example.com'), {code: 'resource-exhausted'});
+  assert.deepEqual(batchWrites, []);
+
+  quotaCount = null;
+  assert.deepEqual(await call(ADMIN, 'known@example.com'), {success: true, mitglied: 'neu'});
+});
+
+test('a login without a profile is invited: the invitation is redeemed once the profile is created', async () => {
+  assert.deepEqual(await call(EDITOR, 'halb@example.com'), {success: true});
+  assert.deepEqual(storedInvitations.map((i) => i.email), ['halb@example.com']);
+  assert.deepEqual(batchWrites, []);
 });
 
 test('only the owner of a private list or an admin may invite (S16)', async () => {
@@ -222,11 +263,9 @@ test('a failed mail reports that the invitation is stored', async () => {
   assert.equal(storedInvitations.length, 1);
 });
 
-test('answers identically for registered and already invited addresses, without mail', async () => {
+test('answers identically for new and already invited addresses, without a second mail', async () => {
   const fresh = await call(EDITOR, 'other@example.com');
-  const registered = await call(EDITOR, 'known@example.com');
   const invited = await call(EDITOR, 'invited@example.com');
-  assert.deepEqual(registered, fresh);
   assert.deepEqual(invited, fresh);
   assert.deepEqual(sentMails, ['other@example.com']);
 });

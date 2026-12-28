@@ -15,7 +15,7 @@ const {escapeHtml} = require('../shared/common');
 const {abrufOeffentlich} = require('../shared/oeffentlicherAbruf');
 const {cleanupFollowData} = require('../followCleanup');
 const {
-  acceptInvitations, assertCanInvite, migrateLegacyInvitedEmails, recordInvitation,
+  acceptInvitations, addRegisteredMember, assertCanInvite, migrateLegacyInvitedEmails, recordInvitation,
 } = require('../groupInvitations');
 const {deleteCookDatesOfUser, deleteVorratOfUser, deleteNonPublicRecipesOfUser} = require('../accountCleanup');
 const {consolidateCallLogs, formatConsolidationSummary, normalizeTrendingDays} = require('../callLogConsolidation');
@@ -114,23 +114,25 @@ async function consumeInvitationQuota(uid) {
  * Stores the invitation in `groupInvitations` (readable only by Cloud Functions,
  * Tech-Check S16; until November 2026 the client wrote it into
  * `groups/{id}.invitedEmails`, where every member of the list could read it).
- * Registered addresses get no invitation. Otherwise the invitation is stored and,
- * unless the address already received one, an invitation email is sent and the
- * sent invitation is recorded in `invitations`.
+ * An existing account joins the list right away (Tech-Check P23); invitations are
+ * only redeemed on registration, so one would have no effect. Otherwise the
+ * invitation is stored and, unless the address already received one, an invitation
+ * email is sent and the sent invitation is recorded in `invitations`.
  *
  * Only the owner of the list (or an admin) with the edit role or higher may
- * invite, each sender is limited to INVITATION_DAILY_LIMIT calls per day, and the
- * response is identical whether the address is registered, already invited or
- * newly invited - so the function neither works as a spam relay nor reveals
- * which addresses are registered. Errors after the invitation was stored carry
- * `details.gespeichert = true`, so the client can tell "stored, but no mail"
- * from "not stored".
+ * invite, and each sender is limited to INVITATION_DAILY_LIMIT calls per day, so
+ * the function does not work as a spam relay. The owner learns whether an address
+ * has an account - they see the new member in the list anyway (decision of the
+ * operator, 28.12.2026) - but not whether it was invited before. Errors after the
+ * invitation was stored carry `details.gespeichert = true`, so the client can tell
+ * "stored, but no mail" from "not stored".
  *
  * Input data:
  * - email: The email address to invite
  * - groupId: The private list the address is invited into
  *
- * Returns: { success: true }
+ * Returns: { success: true }, for an existing account also `mitglied`: 'neu' or
+ * 'schon' (was a member already)
  */
 exports.sendGroupInvitationEmail = onCall(
     {
@@ -170,19 +172,24 @@ exports.sendGroupInvitationEmail = onCall(
       const normalizedEmail = email.trim().toLowerCase();
       const db = getFirestore();
 
-      await assertCanInvite(db, HttpsError, {groupId, userId: callerAuth.uid, isAdmin: caller.isAdmin});
+      const group = await assertCanInvite(db, HttpsError, {groupId, userId: callerAuth.uid, isAdmin: caller.isAdmin});
 
-      // Check if the email address is already registered as a user
+      // An account with a profile joins the list directly. Without a profile the registration is not
+      // finished yet: the invitation below is redeemed as soon as users/{uid} is created.
+      let account = null;
       try {
-        await getAuth().getUserByEmail(normalizedEmail);
-        // User exists – no invitation needed; answer exactly like a sent invitation
-        return {success: true};
+        account = await getAuth().getUserByEmail(normalizedEmail);
       } catch (authError) {
         if (authError.code !== 'auth/user-not-found') {
           console.error('sendGroupInvitationEmail: error checking Firebase Auth:', authError);
           throw new HttpsError('internal', 'Fehler bei der Benutzerprüfung.');
         }
-        // auth/user-not-found → proceed
+      }
+      if (account && (await db.doc(`users/${account.uid}`).get()).exists) {
+        const mitglied = await addRegisteredMember(db, {FieldValue}, {
+          groupId, group, userId: account.uid, email: normalizedEmail,
+        });
+        return {success: true, mitglied};
       }
 
       await recordInvitation(db, {FieldValue}, {groupId, email: normalizedEmail, invitedBy: callerAuth.uid});
