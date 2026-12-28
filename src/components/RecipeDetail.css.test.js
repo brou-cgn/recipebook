@@ -179,6 +179,20 @@ describe('RecipeDetail CSS – Abschnittsüberschriften im Zutaten-Sheet des Koc
   });
 });
 
+describe('RecipeDetail CSS – Farbe der Zwischenüberschriften (Tech-Check P31)', () => {
+  const ohneKommentare = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  // Eine Farbe auf .ingredient-heading/.step-heading wäre wirkungslos: .ingredients-list li ist stärker
+  test('sie haben keine eigene Farbe, weder hell noch dunkel', () => {
+    const regeln = ['RecipeDetail.css', '../darkMode.css'].flatMap((datei) =>
+      [...ohneKommentare(datei).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(([, selektor]) => /\.(ingredient|step)-heading\b/.test(selektor))
+        .map(([, selektor, inhalt]) => ({ selektor: selektor.trim(), farbe: /(^|[;\s])color\s*:/.test(inhalt) })));
+    expect(regeln.length).toBeGreaterThan(0);
+    expect(regeln.filter(({ farbe }) => farbe)).toEqual([]);
+  });
+});
+
 describe('RecipeDetail CSS – Timer in der Schrittkarte (Feinschliff Tablet, Punkt 4)', () => {
   const read = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const css = read('RecipeDetail.css');

@@ -421,11 +421,6 @@
   color: #ccc;
 }
 
-[data-theme="dark"] .ingredient-heading,
-[data-theme="dark"] .step-heading {
-  color: #c08060;
-}
-
 [data-theme="dark"] .recipe-link-button {
   color: #DF7A00;
   text-decoration-color: rgba(223, 122, 0, 0.45);
