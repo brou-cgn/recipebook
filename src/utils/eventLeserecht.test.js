@@ -12,11 +12,14 @@ describe('darfEventLesen', () => {
     expect(darfEventLesen({ id: 'u1' }, null)).toBe(false);
   });
 
-  it('entspricht der Lese-Regel für Events in firestore.rules', () => {
-    // Ändert sich die Regel, muss darfEventLesen mitziehen (sonst abonniert das Menü vergeblich
-    // oder gar nicht)
+  it.each([
+    ['Events (darfEventLesen)', 'match /users/{userId}/events/{eventId}'],
+    ['Gästeprofile (darfGaesteLesen)', 'match /guests/{userId}/profiles/{guestId}'],
+  ])('entspricht der Lese-Regel in firestore.rules: %s', (_name, sammlung) => {
+    // Ändert sich die Regel, muss die Funktion mitziehen (sonst abonniert das Menü vergeblich oder gar nicht)
     const regeln = fs.readFileSync(path.join(__dirname, '../../firestore.rules'), 'utf8');
-    const block = regeln.slice(regeln.indexOf('match /users/{userId}/events/{eventId}'));
+    expect(regeln).toContain(sammlung);
+    const block = regeln.slice(regeln.indexOf(sammlung));
     expect(block.split('\n').find((zeile) => zeile.includes('allow read')).trim())
       .toBe('allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());');
   });

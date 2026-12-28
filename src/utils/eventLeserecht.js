@@ -10,3 +10,12 @@
  */
 export const darfEventLesen = (nutzer, eventOwnerId) => Boolean(nutzer?.id && eventOwnerId)
   && (nutzer.id === eventOwnerId || nutzer.role === 'admin');
+
+/**
+ * Wer darf die Gästeprofile eines Mitglieds lesen? Spiegelt firestore.rules
+ * (`match /guests/{userId}/profiles/{guestId}`): wie beim Event der Besitzer und Admins.
+ * @param {{id?: string, role?: string}|null} nutzer - angemeldeter Nutzer (currentUser)
+ * @param {string|null} besitzerId - wem die Gäste gehören (menu.authorId)
+ * @returns {boolean}
+ */
+export const darfGaesteLesen = darfEventLesen;

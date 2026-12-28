@@ -18,7 +18,7 @@ import { verlinktSchluessel } from '../utils/einkaufPortionen';
 import { getCustomLists, addMissingConversionEntries } from '../utils/customLists';
 import useButtonIcons from '../hooks/useButtonIcons';
 import { subscribeToEvent, subscribeToCustomDrinks, getAllCustomDrinks, subscribeToGuestProfiles } from '../utils/eventsFirestore';
-import { darfEventLesen } from '../utils/eventLeserecht';
+import { darfEventLesen, darfGaesteLesen } from '../utils/eventLeserecht';
 import { mergePredefinedDrinks } from '../utils/drinkCategories';
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
 import { formatMenuGuestsFliesstext } from '../utils/guestPreferences';
@@ -236,12 +236,14 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   }, [menu.eventId, menu.eventOwnerId, eventLesbar]);
 
   // Guests selected for this menu, used to show a "Gäste: ..." Fließtext on
-  // the menu's recipe cards. Only resolvable when the viewer is the menu's
-  // author (guest profiles are private per-user data).
+  // the menu's recipe cards. Guest profiles are private data of the menu's
+  // author: Only the author and admins may read them (firestore.rules), so
+  // nobody else subscribes. Their listener would be refused again and again.
   const menuGuestIdsKey = (menu.descriptionGuestIds || []).join(',');
+  const gaesteLesbar = darfGaesteLesen(currentUser, menu.authorId);
 
   useEffect(() => {
-    if (!menuGuestIdsKey || !menu.authorId) {
+    if (!menuGuestIdsKey || !gaesteLesbar) {
       setMenuGuests([]);
       return undefined;
     }
@@ -252,7 +254,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     // down and building a new one that has to load from scratch each time.
     // Only the ids themselves matter here, so depend on their serialised form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [menuGuestIdsKey, menu.authorId]);
+  }, [menuGuestIdsKey, menu.authorId, gaesteLesbar]);
 
   // Load the default category image for the "Drinks" meal category once, used
   // as a fallback picture for drink cards that have no image of their own.

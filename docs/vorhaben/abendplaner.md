@@ -1146,6 +1146,8 @@ Auswahl, Texte und das Feld `vortag` am Plan hat Paket G ersetzt. Was über „s
 - **Kein Einfluss auf den Plan:** Was der Planer für getan hält, entscheidet weiter allein `vortag.js`. Am Tag des Essens sagt der Hinweis zum Vortag jetzt, wie viele Schritte dort ohne Haken
   sind. Ist der Plan nicht mehr aktuell, steht vor „Neu berechnen“, dass heute Abgehaktes noch einmal eingeplant wird. „Ab jetzt neu berechnen“ verschwindet mit dem ersten Haken des Tages.
 - **Weniger Lesezugriffe:** Jeder Haken bringt der Ansicht ein neues Menü. Damit sie dabei nicht jedes Mal die Abläufe aller Rezepte liest, vergleicht `MenuDetail` Portionen und Plan nach Inhalt.
+  Beim Öffnen liest sie seit dem 28.12.2026 genau einmal. Vorher las sie ein zweites Mal, wenn der Kalender schneller war als der Vergleich des Menüs
+  (`useMenueAblauf.js`); so schwankte auch ein Test.
 - **Geprüft** mit dem Festmenü zu zweit (58 Schritte, fünf Rezepte am Vortag) in Chromium mit den Maßen von iPad und Handy: Liste, Karte, Doppeltipp, Rückgängig, Neuladen, ohne Netz, zwei
   Geräte zugleich (zehn Haken auf einmal, keiner verloren), neu berechnen am Vorabend und am Tag, verschieben im Kalender, eigenes Ereignis, Ansicht ohne Recht zum Planen. Ein echtes
   iPad oder Handy ist nicht geprüft.
