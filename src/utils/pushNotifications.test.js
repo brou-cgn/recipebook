@@ -13,17 +13,16 @@ jest.mock('../firebase', () => ({
     projectId: 'test-project',
     messagingSenderId: '12345',
   },
-  isMessagingSupported: jest.fn(),
-  get messagingPromise() {
-    return mockMessagingPromise;
-  },
   functions: {},
 }));
 
-// Mock firebase/messaging
+// Lädt pushNotifications.js nach; null heißt: Das Gerät kann keine Mitteilungen
 const mockGetToken = jest.fn();
 const mockOnMessage = jest.fn();
-jest.mock('firebase/messaging', () => ({
+jest.mock('../firebaseMessaging', () => ({
+  get messagingPromise() {
+    return mockMessagingPromise;
+  },
   getToken: (...args) => mockGetToken(...args),
   onMessage: (...args) => mockOnMessage(...args),
 }));
@@ -42,17 +41,12 @@ import {
   getMessagingServiceWorkerVersion,
 } from './pushNotifications';
 
-const { isMessagingSupported: mockIsSupported } = jest.requireMock('../firebase');
-
 describe('pushNotifications', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockMessagingPromise = Promise.resolve({});
     mockShowNotification = jest.fn();
     mockUpdate = jest.fn().mockResolvedValue(undefined);
-
-    // Default: messaging is supported
-    mockIsSupported.mockResolvedValue(true);
 
     // Stub Notification API
     Object.defineProperty(global, 'Notification', {
@@ -141,7 +135,7 @@ describe('pushNotifications', () => {
 
   describe('requestNotificationPermission', () => {
     it('returns null when FCM is not supported', async () => {
-      mockIsSupported.mockResolvedValue(false);
+      mockMessagingPromise = Promise.resolve(null);
       const token = await requestNotificationPermission();
       expect(token).toBeNull();
     });
@@ -332,6 +326,13 @@ describe('pushNotifications', () => {
         tag: 'hidden-id',
         data: { title: 'Hidden Title', body: 'Hidden Body', notificationId: 'hidden-id' },
       });
+    });
+
+    it('abgemeldet, bevor Firebase Messaging geladen ist: es bleibt kein Empfänger zurück', async () => {
+      setupForegroundMessageListener()();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(mockOnMessage).not.toHaveBeenCalled();
     });
   });
 });

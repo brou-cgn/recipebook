@@ -1,6 +1,7 @@
 /**
  * Firebase Configuration and Initialization
- * Initializes Firebase App, Firestore, and Authentication
+ * Initializes Firebase App, Firestore, Authentication and Functions: everything the start needs.
+ * Storage and Messaging live in firebaseStorage.js and firebaseMessaging.js and load later (Tech-Check P24).
  */
 
 import { initializeApp } from 'firebase/app';
@@ -19,8 +20,6 @@ import {
   connectAuthEmulator
 } from 'firebase/auth';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
-import { getStorage, connectStorageEmulator } from 'firebase/storage';
-import { getMessaging, isSupported as isMessagingSupported } from 'firebase/messaging';
 import {
   nutzungZeichen,
   raeumeFirestoreZustand,
@@ -118,9 +117,6 @@ const auth = initializeAuth(app, {
 // Initialize Firebase Functions
 const functions = getFunctions(app);
 
-// Initialize Firebase Storage
-const storage = getStorage(app);
-
 // Lokale Firebase-Emulatoren (Screenshots und Sichtprüfung, docs/setup/screenshots.md):
 // nur wenn der Build REACT_APP_USE_EMULATORS=true mitbekommt. Der Produktions-Build setzt den
 // Schalter nicht, dort läuft der Block nie; im Code bleibt er (rund 80 Byte gezippt).
@@ -129,17 +125,6 @@ if (process.env.REACT_APP_USE_EMULATORS === 'true') {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
   connectFunctionsEmulator(functions, '127.0.0.1', 5001);
-  connectStorageEmulator(storage, '127.0.0.1', 9199);
 }
 
-// Initialize Firebase Cloud Messaging (only in supported environments)
-// Exported as a Promise so consumers can await the resolved Messaging instance
-// instead of relying on a synchronous null value that may not be set yet.
-const messagingPromise = isMessagingSupported()
-  .then((supported) => {
-    if (supported) return getMessaging(app);
-    return null;
-  })
-  .catch(() => null); // Silently ignore environments where FCM is not available (e.g. SSR, test)
-
-export { app, db, auth, functions, storage, messagingPromise, firebaseConfig, isMessagingSupported };
+export { app, db, auth, functions, firebaseConfig };

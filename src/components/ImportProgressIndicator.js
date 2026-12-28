@@ -1,7 +1,7 @@
 import React from 'react';
 import './ImportProgressIndicator.css';
 import { useTexte } from '../contexts/SpracheContext';
-import rezeptimportTexte from '../i18n/texte/rezeptimport';
+import importFortschrittTexte from '../i18n/texte/importFortschritt';
 
 const SIZE = 28;
 const STROKE = 3;
@@ -13,7 +13,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 // it opens the ImportProgressDialog with the full job list.
 function ImportProgressIndicator({ jobs, onClick }) {
   // Texte des Rezept-Imports (Mehrsprachigkeit PR 6i)
-  const t = useTexte(rezeptimportTexte);
+  const t = useTexte(importFortschrittTexte);
   if (!jobs || jobs.length === 0) return null;
 
   const activeJob = jobs.find((job) => job.status === 'processing') || jobs[0];

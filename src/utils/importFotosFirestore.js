@@ -11,7 +11,6 @@
 import { db } from '../firebase';
 import { Timestamp, doc, getDoc, writeBatch } from 'firebase/firestore';
 import { erstelleT } from '../i18n/texte';
-import rezeptimportTexte from '../i18n/texte/rezeptimport';
 
 export const IMPORT_FOTOS = 'importFotos';
 // Dieselbe Obergrenze wie auf dem Server
@@ -21,8 +20,12 @@ const MAX_FOTO_LAENGE = 900 * 1024;
 const MAX_LAENGE_GESAMT = 9 * 1024 * 1024;
 const AUFBEWAHRUNG_MS = 30 * 24 * 60 * 60 * 1000;
 
-// Fehler eines Imports stehen deutsch in Firestore und werden beim Anzeigen übersetzt (importAnzeige.js)
-const tDeutsch = erstelleT(rezeptimportTexte, 'de');
+// Fehler eines Imports stehen deutsch in Firestore und werden beim Anzeigen übersetzt (importAnzeige.js). Das
+// Wörterbuch ist groß und lädt erst, wenn es einen Fehler gibt (Tech-Check P24).
+const fehlerText = async (schluessel) => {
+  const { default: rezeptimportTexte } = await import('../i18n/texte/rezeptimport');
+  return erstelleT(rezeptimportTexte, 'de')(schluessel);
+};
 
 /** Zahl der abgelegten Fotos laut importSource, sonst 0. */
 export const importFotoAnzahl = (source) => (
@@ -60,7 +63,7 @@ export function legeImportFotosAb(stapel, jobId, userId, fotos) {
  */
 export async function ladeImportFotos(jobId, source) {
   const docs = await Promise.all(fotoRefs(jobId, source).map((ref) => getDoc(ref)));
-  if (docs.some((foto) => !foto.exists())) throw new Error(tDeutsch('importFotosFehlen'));
+  if (docs.some((foto) => !foto.exists())) throw new Error(await fehlerText('importFotosFehlen'));
   return docs.map((foto) => foto.data().bild);
 }
 

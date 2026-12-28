@@ -1050,6 +1050,41 @@ const SCREENS = [
     },
   },
   {
+    // Laufende und fehlgeschlagene Importe hinter dem Ring im Header; der Dialog lädt erst beim Öffnen (Tech-Check P24)
+    name: 'import-fortschritt',
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const importe = [
+        { id: 'import-laeuft', title: 'Foto-Scan (2 Bilder)', importStatus: 'processing', importProgress: 40, importHeartbeatAt: Date.now() + 600000 },
+        { id: 'import-fehler', title: 'https://example.com/rezept', importStatus: 'error', importError: 'Import fehlgeschlagen', importProgress: 0 },
+      ];
+      for (const { id, ...felder } of importe) await setDoc(`recipes/${id}`, { ...felder, authorId: uid, isTemp: true, createdAt: SEED_NOW.toISOString() });
+      try {
+        await page.locator('.import-progress-indicator').click();
+        await page.locator('.import-progress-dialog').waitFor();
+        await pause(page, 500);
+        await shot();
+      } finally {
+        for (const { id } of importe) await deleteDoc(`recipes/${id}`);
+      }
+    },
+  },
+  {
+    // „Eigene Version erstellen“: Der Dialog lädt erst hier (Tech-Check P24)
+    name: 'rezept-eigene-version',
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: async (page, shot) => {
+      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+      // Wer das Rezept bearbeiten darf, öffnet den Dialog durch langes Drücken auf den Stift.
+      await page.locator('.edit-fab-button').hover();
+      await page.mouse.down();
+      await page.locator('.version-describe-overlay').waitFor();
+      await page.mouse.up();
+      await pause(page, 500);
+      await shot();
+    },
+  },
+  {
     name: 'import-geteilt',
     run: async (page, shot) => {
       await shareIntoApp(page, {

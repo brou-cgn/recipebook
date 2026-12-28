@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import startseiteTexte from '../i18n/texte/startseite';
-import gruppenTexte from '../i18n/texte/gruppen';
 import { listenAnzeigeName } from '../utils/fuerDichEntdeckt';
 import { namenFassungen, uebersetzterText } from '../i18n/textUebersetzung';
 import { suchText } from '../utils/suchText';
@@ -14,11 +13,10 @@ import { suchText } from '../utils/suchText';
  */
 export default function useListenName() {
   const t = useTexte(startseiteTexte);
-  const tGruppen = useTexte(gruppenTexte);
   const { sprache, inhalteUebersetzen } = useSprache();
   return useCallback(
-    (liste) => listenAnzeigeName(liste, t, tGruppen, { sprache, aktiv: inhalteUebersetzen }),
-    [t, tGruppen, sprache, inhalteUebersetzen],
+    (liste) => listenAnzeigeName(liste, t, { sprache, aktiv: inhalteUebersetzen }),
+    [t, sprache, inhalteUebersetzen],
   );
 }
 
