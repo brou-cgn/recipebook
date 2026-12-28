@@ -268,7 +268,7 @@ jest.mock('./utils/userManagement', () => ({
   saveFcmToken: () => Promise.resolve(),
 }));
 
-const { getRolePermissions: mockGetRolePermissions } = jest.requireMock('./utils/userManagement');
+const { getRolePermissions: mockGetRolePermissions, canEditMenu: mockCanEditMenu } = jest.requireMock('./utils/userManagement');
 const { subscribeToRecipes: mockSubscribeToRecipes } = jest.requireMock('./utils/recipeFirestore');
 const { subscribeToGroups: mockSubscribeToGroups } = jest.requireMock('./utils/groupFirestore');
 const { subscribeToMenus: mockSubscribeToMenus, updateMenuPortionCount: mockUpdateMenuPortionCount } = jest.requireMock('./utils/menuFirestore');
@@ -1330,15 +1330,15 @@ describe('App authentication view handling', () => {
   describe('Vom Ablauf eines Menüs in den Kochmodus und zurück (Abendplaner Paket 10)', () => {
     const suppe = { id: 'suppe', title: 'Suppe', portionen: 6 };
     const tatar = { id: 'tatar', title: 'Tatar', portionen: 4 };
-    const menue = { id: 'menu-1', title: 'Menu 1', portionCounts: { suppe: 15 } };
+    const menue = { id: 'menu-1', title: 'Menu 1', authorId: 'user-ablauf', portionCounts: { suppe: 15 } };
     let meldeMenues;
     const rezept = () => mockRecipeDetailProps.mock.lastCall[0];
     const menueansicht = () => mockMenuDetailProps.mock.lastCall[0];
     const rufe = (aktion) => act(async () => aktion());
-    const oeffneMenue = async () => {
+    const oeffneMenue = async (menu1 = menue) => {
       mockSubscribeToMenus.mockImplementation((_uid, _admin, melde) => {
         meldeMenues = (menu) => act(async () => melde([menu]));
-        melde([menue]);
+        melde([menu1]);
         return () => {};
       });
       mockSubscribeToRecipes.mockImplementation((...args) => {
@@ -1348,6 +1348,7 @@ describe('App authentication view handling', () => {
       render(<App />);
       expect(await screen.findByTestId('login-view')).toBeInTheDocument();
       mockGetRolePermissions.mockResolvedValue({ user: { startseite: true } });
+      mockCanEditMenu.mockImplementation((user, menu) => Boolean(menu) && menu.authorId === user.id);
       await act(async () => {
         mockAuthStateCallback({ id: 'user-ablauf', vorname: 'Ab', nachname: 'Lauf', email: 'ablauf@example.com', role: 'user', startseite: true });
       });
@@ -1392,6 +1393,13 @@ describe('App authentication view handling', () => {
       expect(menueansicht().ablaufStand).toBeUndefined();
       await rufe(() => menueansicht().onSelectRecipe(suppe));
       expect(rezept()).toMatchObject({ recipe: suppe, startSchritt: null, menuPortionCount: 12, ausAblauf: false });
+    });
+
+    test('in einem fremden Menü speichert niemand Portionen: Eine eigene Wahl gilt nur in der Ansicht (Tech-Check P43)', async () => {
+      await oeffneMenue({ ...menue, authorId: 'jemand-anderes' });
+      await rufe(() => menueansicht().onSelectRecipe(suppe));
+      expect(rezept()).toMatchObject({ recipe: suppe, menuPortionCount: 15 });
+      expect(rezept().onPortionCountChange).toBeUndefined();
     });
 
     test('Portionen ohne Netz geändert: Kommt es erst zurück, wenn das Menü schon zu ist, bleibt die Ansicht stehen (vorher war der Bildschirm leer)', async () => {

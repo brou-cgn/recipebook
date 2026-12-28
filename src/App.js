@@ -3051,7 +3051,8 @@ function App() {
           publicGroupId={publicGroupId}
           menuPortionCount={offenesMenue?.portionCounts?.[selectedRecipe.id]
             ?? (ablaufWeg.weg?.rezeptId === selectedRecipe.id ? ablaufWeg.weg.portionen : null)}
-          onPortionCountChange={selectedMenu ? handleMenuPortionCountChange : undefined}
+          // Am Menü speichert sie nur, wer es bearbeiten darf; für andere gelten eigene Portionen nur in dieser Ansicht
+          onPortionCountChange={canEditMenu(currentUser, offenesMenue) ? handleMenuPortionCountChange : undefined}
           menu={offenesMenue}
           ausAblauf={Boolean(ablaufWeg.weg)}
           startSchritt={ablaufWeg.weg?.rezeptId === selectedRecipe.id ? ablaufWeg.weg.stepIndex : null}
