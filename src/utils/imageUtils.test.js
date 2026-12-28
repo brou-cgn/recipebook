@@ -240,19 +240,23 @@ describe('imageUtils', () => {
     let originalCreateObjectURL;
     let originalRevokeObjectURL;
     let canvas;
+    let grund;
+    let mass;
 
     beforeEach(() => {
       originalCreateElement = document.createElement;
       originalImage = global.Image;
       originalCreateObjectURL = URL.createObjectURL;
       originalRevokeObjectURL = URL.revokeObjectURL;
+      grund = jest.fn();
+      mass = { width: 300, height: 1000 };
       canvas = {
-        getContext: jest.fn(() => ({ drawImage: jest.fn() })),
+        getContext: jest.fn(() => ({ drawImage: jest.fn(), fillRect: grund })),
         toBlob: jest.fn((callback, type) => callback(new Blob(['t'], { type }))),
       };
       document.createElement = jest.fn((tag) => (tag === 'canvas' ? canvas : originalCreateElement.call(document, tag)));
       global.Image = jest.fn(function MockImage() {
-        const img = { width: 300, height: 1000 };
+        const img = { ...mass };
         Object.defineProperty(img, 'src', { set() { setTimeout(() => img.onload(), 0); } });
         return img;
       });
@@ -267,16 +271,20 @@ describe('imageUtils', () => {
       URL.revokeObjectURL = originalRevokeObjectURL;
     });
 
-    test('erzeugt ohne preserveTransparency ein JPEG, auch aus einem PNG', async () => {
+    test('erzeugt ohne preserveTransparency ein JPEG, aus einem PNG auf weißem Grund', async () => {
       const blob = await generateThumbnailBlob(new File(['x'], 'a.png', { type: 'image/png' }));
-      expect(canvas.toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.75);
+      expect(canvas.toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.72);
       expect(blob.type).toBe('image/jpeg');
+      expect(grund).toHaveBeenCalledTimes(1);
+      await generateThumbnailBlob(new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+      expect(grund).toHaveBeenCalledTimes(1);
     });
 
     test.each(['image/png', 'image/webp', 'image/gif'])('behält mit preserveTransparency bei %s die Transparenz (PNG)', async (type) => {
       const blob = await generateThumbnailBlob(new File(['x'], 'a', { type }), 400, 300, 0.75, true);
       expect(canvas.toBlob.mock.calls[0][1]).toBe('image/png');
       expect(blob.type).toBe('image/png');
+      expect(grund).not.toHaveBeenCalled();
     });
 
     test('bleibt bei einem JPEG auch mit preserveTransparency JPEG', async () => {
@@ -285,9 +293,18 @@ describe('imageUtils', () => {
     });
 
     test('verkleinert im Seitenverhältnis', async () => {
-      await generateThumbnailBlob(new File(['x'], 'a.png', { type: 'image/png' }));
+      await generateThumbnailBlob(new File(['x'], 'a.png', { type: 'image/png' }), 400, 300);
       expect(canvas.width).toBe(90);
       expect(canvas.height).toBe(300);
+    });
+
+    test('ohne Maße entsteht das Vorschaubild einer Rezeptkarte: 1.000 Pixel breit, nie vergrößert (Tech-Check P54)', async () => {
+      mass = { width: 3024, height: 4032 };
+      await generateThumbnailBlob(new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+      expect([canvas.width, canvas.height]).toEqual([1000, 1333]);
+      mass = { width: 800, height: 600 };
+      await generateThumbnailBlob(new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+      expect([canvas.width, canvas.height]).toEqual([800, 600]);
     });
   });
 
