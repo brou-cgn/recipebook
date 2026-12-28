@@ -3380,7 +3380,7 @@ describe('RecipeForm - AI OCR Limit', () => {
 
     await waitFor(() => {
       const scanLabel = screen.getByLabelText('Rezept mit Kamera scannen');
-      expect(scanLabel).toHaveAttribute('aria-disabled', 'true');
+      expect(scanLabel).toBeDisabled();
     });
   });
 

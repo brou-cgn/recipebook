@@ -1,7 +1,8 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import './ModalOverlay.css';
 import './UniversalImportModal.css';
 import BildKachel from './BildKachel';
+import DateiKnopf from './DateiKnopf';
 import Button from './Button';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
@@ -40,7 +41,6 @@ function UniversalImportModal({ onCancel, initialImages = [], initialText = '', 
   const t = useTexte(rezeptimportTexte);
   const tAllgemein = useTexte(allgemeinTexte);
 
-  const fileInputRef = useRef(null);
 
   // Was der Import aus Link und Text macht, dieselbe Regel wie in runUniversalImport
   const eingabe = zerlegeEingabe({ url: normalizeImportedUrl(url), text });
@@ -155,17 +155,15 @@ function UniversalImportModal({ onCancel, initialImages = [], initialText = '', 
                 />
               ))}
 
-              <label className="universal-add-image" title={t('weitereBilder')}>
+              <DateiKnopf
+                className="universal-add-image"
+                label={t('weitereBilder')}
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                multiple
+                onChange={handleAddImages}
+              >
                 <span>+</span>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/jpg,image/png,image/webp"
-                  multiple
-                  onChange={handleAddImages}
-                  style={{ display: 'none' }}
-                />
-              </label>
+              </DateiKnopf>
             </div>
           </div>
 
