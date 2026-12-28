@@ -234,6 +234,25 @@ describe('NutritionReferenceContext caching', () => {
     expect(mockGetDocs).toHaveBeenCalledTimes(1);
   });
 
+  test('uses rows from the local Firestore cache but does not remember them as current', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ lastUpdatedAt: { toMillis: () => 5000 } }),
+    });
+    mockGetDocs.mockResolvedValue({ docs: [{ id: 'tomate', data: () => ({ ingredientID: 'tomate' }) }], metadata: { fromCache: true } });
+
+    render(
+      <NutritionReferenceProvider>
+        <NutritionReferenceConsumer />
+      </NutritionReferenceProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('rows-count')).toHaveTextContent('1');
+    });
+    expect(localStorage.getItem(NUTRITION_REF_CACHE_KEY)).toBeNull();
+  });
+
   test('does not cache an empty list', () => {
     saveCachedRows([{ ingredientID: 'tomate' }], 1000);
     saveCachedRows([], 2000);

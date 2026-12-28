@@ -139,10 +139,17 @@ async function fetchNutritionReferenceRows() {
   const snapshot = await getDocs(collection(db, 'nutritionReferences'));
   // Ohne Verbindung beantwortet Firestore getDocs aus dem lokalen Cache – ist der leer,
   // kommt eine leere Liste ohne Fehler zurück. Das ist kein „keine Einträge“, sondern ein Ladefehler.
-  if (snapshot.docs.length === 0 && snapshot.metadata?.fromCache) {
+  const vomServer = !snapshot.metadata?.fromCache;
+  if (snapshot.docs.length === 0 && !vomServer) {
     throw new Error(NUTRITION_REF_OFFLINE_ERROR);
   }
-  return mapNutritionReferenceRows(snapshot);
+  return { rows: mapNutritionReferenceRows(snapshot), vomServer };
+}
+
+// Zeilen aus dem lokalen Firestore-Cache sind brauchbar, aber womöglich alt: Merken mit dem neuen Zeitstempel
+// hieße, dass die nächsten Starte sie für aktuell halten.
+function merkeZeilen({ rows, vomServer }, updatedAt) {
+  if (vomServer) saveCachedRows(rows, updatedAt);
 }
 
 function describeLoadError(error) {
@@ -185,11 +192,11 @@ export function NutritionReferenceProvider({ children, enabled = true }) {
         fetchNutritionReferenceRows(),
         fetchNutritionReferenceLastUpdatedAt(),
       ]);
-      setRows(loaded);
+      setRows(loaded.rows);
       setLastUpdatedAt(updatedAt);
       setError(null);
-      saveCachedRows(loaded, updatedAt);
-      return loaded;
+      merkeZeilen(loaded, updatedAt);
+      return loaded.rows;
     } catch (error) {
       console.error('Fehler beim Laden der Nährwert-Referenzen:', error);
       setError(describeLoadError(error));
@@ -232,9 +239,9 @@ export function NutritionReferenceProvider({ children, enabled = true }) {
         }
 
         const loaded = await fetchNutritionReferenceRows();
-        saveCachedRows(loaded, updatedAt);
+        merkeZeilen(loaded, updatedAt);
         if (isMounted) {
-          setRows(loaded);
+          setRows(loaded.rows);
           setLastUpdatedAt(updatedAt);
           setError(null);
         }
@@ -289,8 +296,8 @@ export function NutritionReferenceProvider({ children, enabled = true }) {
           fetchNutritionReferenceRows()
             .then((loaded) => {
               if (!isMounted) return;
-              saveCachedRows(loaded, updatedAt);
-              setRows(loaded);
+              merkeZeilen(loaded, updatedAt);
+              setRows(loaded.rows);
               setLastUpdatedAt(updatedAt);
               setError(null);
             })

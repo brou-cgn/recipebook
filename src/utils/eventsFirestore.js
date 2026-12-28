@@ -23,7 +23,8 @@ import { httpsCallable } from 'firebase/functions';
 import { mergeDrinkUnitAdditions } from './drinkCategories';
 import {
   bindFirestoreRecoveryTriggers,
-  recoverFirestoreNetworkIfStuck,
+  forgetListener,
+  recoverFirestoreNetworkIfSilent,
   recoverFirestoreNetworkThrottled,
   reportCacheOnlySnapshot,
   reportServerSnapshot,
@@ -124,7 +125,7 @@ const subscribeWithRetry = (label, ref, onData, { onPermissionDenied = null } = 
       // which case the caller is deliberately being kept on its last known
       // good state anyway.
       if (isEmptySnapshot(snapshot) && !hasDeliveredServerData) {
-        recoverFirestoreNetworkIfStuck();
+        recoverFirestoreNetworkIfSilent();
         return;
       }
     } else {
@@ -222,7 +223,7 @@ const subscribeWithRetry = (label, ref, onData, { onPermissionDenied = null } = 
     // A torn-down listener must not keep the client counted as "stuck on
     // cache" — otherwise navigating away from a page that never loaded would
     // leave a permanent recovery trigger behind.
-    reportServerSnapshot(listenerId);
+    forgetListener(listenerId);
     if (retryTimer) clearTimeout(retryTimer);
     if (currentUnsubscribe) currentUnsubscribe();
     if (typeof window !== 'undefined') {
