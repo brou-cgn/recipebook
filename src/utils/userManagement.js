@@ -515,10 +515,8 @@ export const updateUserRole = async (userId, role) => {
 };
 
 /**
- * Delete a user
- * NOTE: This deletes the user profile from Firestore but does not delete the Firebase Auth account.
- * Deleting the Auth account requires re-authentication and should be done via Firebase Admin SDK.
- * The orphaned Auth account can still log in but will have no profile data.
+ * Delete a user account. This only removes the profile; everything private that belongs to the account, including its
+ * login, is removed by the Cloud Function syncPublicProfile (functions/accountCleanup.js) once the profile is gone.
  * @param {string} userId - ID of user to delete
  * @returns {Promise<Object>} Promise resolving to { success: boolean, message: string }
  */
@@ -557,10 +555,7 @@ export const deleteUser = async (userId) => {
     
     // Delete user from Firestore
     await deleteDoc(doc(db, 'users', userId));
-    
-    // Note: Firebase Auth user deletion requires re-authentication
-    // and should be handled separately if needed
-    
+
     return {
       success: true,
       message: 'Benutzer erfolgreich gelöscht.'

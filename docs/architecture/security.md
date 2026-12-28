@@ -217,6 +217,25 @@ Kategorie-, Themen- oder Getränkebilder, auch wenn ein Rezept auf sie zeigt.
 Die App löscht nur Fotos, die im Formular hochgeladen und nie gespeichert wurden (`src/hooks/useUngespeicherteFotos.js`).
 Mehr erlauben auch die Regeln nicht: Löschen geht bis einen Tag nach dem Hochladen, ersetzen gar nicht (Tech-Check S47).
 
+## Konto löschen
+
+Ein Konto löscht nur ein Admin, in der Benutzerverwaltung. Die App entfernt dabei nur `users/{uid}`; den Rest räumt der
+Trigger `syncPublicProfile` auf (`functions/accountCleanup.js`, Entscheidungen des Eigentümers vom 25.10. und 28.12.2026,
+Tech-Check S23 und S49). Es gibt kein Zurück.
+
+| Weg | Bleibt |
+| --- | --- |
+| Login samt E-Mail-Adresse, Profil und Profilfoto | Öffentliche Rezepte und Menüs |
+| Gästeliste, Events, Wichtelrunden (auch laufende) | Eigene Getränke (`customDrinks`), mit ihnen rechnen alle |
+| Private Menüs, nicht öffentliche Rezepte samt Fotos | Bewertungen, mit Vornamen |
+| Eigene Listen ohne andere Mitglieder, samt offenen Einladungen | Listen mit anderen Mitgliedern: Sie gehen an ein Mitglied über, das Listen verwalten darf, sonst an das nächste |
+| Kochtagebuch, Vorrat, Einkaufslisten, Merklisten, Kochsitzung, Weckrufe, unfertige Importe | Aufruf-Protokolle für Admins, mit Namen (Tech-Check S50) |
+| Follow-Verbindungen in beide Richtungen, Kurzbefehl-Schlüssel, alles übrige unter `users/{uid}` | Rezeptverlauf in BigQuery (siehe unten) |
+
+Scheitert ein Schritt, laufen die übrigen trotzdem, und die Function endet mit einem Fehler, der sie nennt. Der alte Login
+kann noch bis zu eine Stunde gelten, so lange läuft ein ausgestelltes Token. Eine neue Sammlung, die an einem Konto hängt,
+gehört in `accountCleanup.js`; ein Test vergleicht mit `firestore.rules`.
+
 ## BigQuery-Export der Rezepte
 
 Jede Änderung an `recipes` landet als neue Zeile in `broubook.firestore_export.recipes_raw_changelog`, mit der neuen
