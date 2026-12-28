@@ -34,6 +34,7 @@ import RowIconButton from './RowIconButton';
 import SavingOverlay from './SavingOverlay';
 import ConfirmDialog from './ConfirmDialog';
 import RecipeVersionDescribe from './RecipeVersionDescribe';
+import UndoLeisten from './UndoLeisten';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import usePflichtfelder from '../hooks/usePflichtfelder';
 import { zeigeHinweis } from '../utils/hinweis';
@@ -538,8 +539,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
   const formRef = useRef(null);
   // Cancel button press state
   const [cancelPressed, setCancelPressed] = useState(false);
-  const ingredientUndo = useUndoableDelete();
-  const stepUndo = useUndoableDelete();
+  const zeilenUndo = useUndoableDelete();
   // Bearbeiten mit KI (Berechtigung versionDictation, wie "Eigene Version erstellen"):
   // Stand der Felder beim Laden des Rezepts; solange das Formular ihm entspricht,
   // zeigt der runde Button unten rechts "Bearbeiten" statt "Speichern".
@@ -859,7 +859,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       setIngredients([{ type: 'ingredient', text: '' }]);
     }
     if (options.fromSwipe) {
-      ingredientUndo.scheduleDelete({
+      zeilenUndo.scheduleDelete({
         key: `ingredient-${index}`,
         message: t('zutatGeloescht'),
         onConfirm: () => {},
@@ -926,7 +926,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       setSteps([{ type: 'step', text: '' }]);
     }
     if (options.fromSwipe) {
-      stepUndo.scheduleDelete({
+      zeilenUndo.scheduleDelete({
         key: `step-${index}`,
         message: t('schrittGeloescht'),
         onConfirm: () => {},
@@ -1948,14 +1948,6 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               ))}
             </SortableContext>
           </DndContext>
-          {ingredientUndo.banners.map((banner) => (
-            <div key={banner.id} className="undo-snackbar" role="status">
-              <span>{banner.message}</span>
-              <button type="button" className="undo-snackbar-btn" onClick={() => ingredientUndo.undoDelete(banner.id)}>
-                {tAllgemein('rueckgaengig')}
-              </button>
-            </div>
-          ))}
           <button
             type="button"
             className="add-item-button add-item-button--ingredient"
@@ -2020,14 +2012,6 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
               ))}
             </SortableContext>
           </DndContext>
-          {stepUndo.banners.map((banner) => (
-            <div key={banner.id} className="undo-snackbar" role="status">
-              <span>{banner.message}</span>
-              <button type="button" className="undo-snackbar-btn" onClick={() => stepUndo.undoDelete(banner.id)}>
-                {tAllgemein('rueckgaengig')}
-              </button>
-            </div>
-          ))}
           <button
             type="button"
             className="add-item-button add-item-button--step"
@@ -2075,6 +2059,8 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
           </div>
         )}
       </form>
+
+      <UndoLeisten banners={zeilenUndo.banners} onUndo={zeilenUndo.undoDelete} />
 
       {/* Cancel FAB button - positioned at bottom-left */}
       <button

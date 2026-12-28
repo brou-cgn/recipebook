@@ -114,11 +114,6 @@
   color: var(--color-on-bad);
 }
 
-@keyframes universal-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.15); }
-}
-
 /* Was mit Link und Text passiert (Paket 4) */
 .universal-import-content p.universal-import-hinweis {
   margin: 0 0 16px;

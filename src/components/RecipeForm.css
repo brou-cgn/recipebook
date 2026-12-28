@@ -4,6 +4,13 @@
   padding: 1rem;
 }
 
+/* Handy: „Rückgängig“ (UndoSnackbar) über „Abbrechen“ und „Speichern“ am unteren Rand */
+@media (max-width: 768px) {
+  .recipe-form-container {
+    --undo-abstand: 92px;
+  }
+}
+
 .recipe-form-header {
   margin-bottom: 1rem;
   display: flex;
@@ -101,7 +108,7 @@
   transition: background-color 0.2s;
 }
 
-.button-icon-img {
+:where(.recipe-form-container) .button-icon-img {
   width: 1.2rem;
   height: 1.2rem;
   object-fit: contain;
@@ -218,19 +225,19 @@
   padding: 1.5rem;
 }
 
-.form-group {
+:where(.recipe-form-container) .form-group {
   margin-bottom: 1.5rem;
 }
 
 /* Kurzer Hinweis unter einem Feld (z. B. was die Kochdauer umfasst) */
-.form-group p.recipe-form-field-hint {
+:where(.recipe-form-container) .form-group p.recipe-form-field-hint {
   margin: 0.35rem 0 0;
   font-size: 0.8rem;
   color: var(--color-text-muted);
 }
 
 /* Notizen (Tech-Check P39): mehrzeilig, nur Tokens */
-.form-group textarea.recipe-form-notizen {
+:where(.recipe-form-container) .form-group textarea.recipe-form-notizen {
   display: block;
   width: 100%;
   min-height: 6rem;
@@ -247,7 +254,7 @@
   transition: border-color 0.3s ease;
 }
 
-.form-group textarea.recipe-form-notizen:focus {
+:where(.recipe-form-container) .form-group textarea.recipe-form-notizen:focus {
   outline: none;
   border-color: var(--color-brand);
 }
@@ -259,7 +266,7 @@
   margin-bottom: 0.5rem;
 }
 
-.form-group label {
+:where(.recipe-form-container) .form-group label {
   display: block;
   margin-bottom: 0.5rem;
   color: var(--color-text);
@@ -271,10 +278,10 @@
   margin-bottom: 0;
 }
 
-.form-group input[type="text"],
-.form-group input[type="url"],
-.form-group input[type="number"],
-.form-group select {
+:where(.recipe-form-container) .form-group input[type="text"],
+:where(.recipe-form-container) .form-group input[type="url"],
+:where(.recipe-form-container) .form-group input[type="number"],
+:where(.recipe-form-container) .form-group select {
   width: 100%;
   padding: 0.75rem;
   border: 1px solid var(--color-border);
@@ -284,23 +291,23 @@
   box-sizing: border-box;
 }
 
-.form-group select[multiple] {
+:where(.recipe-form-container) .form-group select[multiple] {
   min-height: 150px;
   padding: 0.5rem;
 }
 
-.form-group select[multiple] option {
+:where(.recipe-form-container) .form-group select[multiple] option {
   padding: 0.5rem;
   border-radius: var(--radius-s);
   margin-bottom: 1px;
   cursor: pointer;
 }
 
-.form-group select[multiple] option:hover {
+:where(.recipe-form-container) .form-group select[multiple] option:hover {
   background-color: var(--color-surface-raised);
 }
 
-.form-group select[multiple] option:checked {
+:where(.recipe-form-container) .form-group select[multiple] option:checked {
   background: linear-gradient(var(--color-selected), var(--color-selected));
   color: var(--color-on-selected);
   font-weight: 600;
@@ -403,8 +410,8 @@
   display: block;
 }
 
-.form-group input:focus,
-.form-group select:focus {
+:where(.recipe-form-container) .form-group input:focus,
+:where(.recipe-form-container) .form-group select:focus {
   outline: none;
   border-color: var(--color-brand);
 }
@@ -503,20 +510,22 @@
   height: 1.5rem;
 }
 
-.form-section {
+:where(.recipe-form-container) .form-section {
   margin-bottom: 2rem;
   padding-top: 1rem;
   border-top: 1px solid var(--color-border-subtle);
 }
 
-.section-header {
+:where(.recipe-form-container) .section-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
 
-.form-section h3 {
+:where(.recipe-form-container) .form-section h3 {
   margin: 0;
   color: var(--color-text-strong);
   font-size: var(--font-size-3xl);
@@ -616,7 +625,7 @@
 }
 
 /* Drag and drop styles */
-.drag-handle {
+:where(.recipe-form-container) .drag-handle {
   position: absolute;
   top: 0;
   right: 0;
@@ -641,14 +650,14 @@
   z-index: 2;
 }
 
-.drag-handle:hover {
+:where(.recipe-form-container) .drag-handle:hover {
   background: var(--color-hover-overlay);
   color: var(--color-brand);
   border-color: var(--color-brand);
 }
 
-.drag-handle:active,
-.drag-handle:focus-visible {
+:where(.recipe-form-container) .drag-handle:active,
+:where(.recipe-form-container) .drag-handle:focus-visible {
   cursor: grabbing;
   background: var(--color-surface-raised);
   color: var(--color-brand);
@@ -657,7 +666,7 @@
 }
 
 @media (hover: hover) {
-  .drag-handle {
+  :where(.recipe-form-container) .drag-handle {
     opacity: 0;
   }
 
@@ -668,7 +677,7 @@
 }
 
 @media (hover: none) {
-  .drag-handle {
+  :where(.recipe-form-container) .drag-handle {
     opacity: 1;
     background: var(--color-surface-warm);
     color: var(--color-text-muted);
@@ -760,36 +769,6 @@
   justify-content: center;
   position: relative;
   z-index: 1;
-}
-
-.undo-snackbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0.35rem 0 0.5rem;
-  padding: 0.5rem 0.7rem;
-  border: 1px solid var(--color-undo-inline-border);
-  border-radius: var(--radius-m);
-  background: var(--color-undo-inline-bg);
-  color: var(--color-undo-inline-text);
-  font-size: 0.9rem;
-}
-
-.undo-snackbar-btn {
-  flex-shrink: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-undo-inline-action);
-  font-size: 0.9rem;
-  font-weight: 600;
-  padding: 0.15rem 0.3rem;
-  cursor: pointer;
-}
-
-.undo-snackbar-btn:hover,
-.undo-snackbar-btn:focus-visible {
-  text-decoration: underline;
 }
 
 .add-item-button .button-icon-image {
@@ -923,7 +902,7 @@
 }
 
 /* Draft checkbox styling - admin only - unified design */
-.draft-checkbox-container {
+:where(.recipe-form-container) .draft-checkbox-container {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -940,14 +919,14 @@
   margin: 0;
 }
 
-.draft-checkbox-wrapper {
+:where(.recipe-form-container) .draft-checkbox-wrapper {
   display: inline-flex;
   align-items: center;
   cursor: pointer;
   user-select: none;
 }
 
-.draft-checkbox {
+:where(.recipe-form-container) .draft-checkbox {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -963,11 +942,11 @@
   transition: all 0.2s ease;
 }
 
-.draft-checkbox:checked {
+:where(.recipe-form-container) .draft-checkbox:checked {
   background: var(--color-text);
 }
 
-.draft-checkbox:checked::after {
+:where(.recipe-form-container) .draft-checkbox:checked::after {
   content: '✓';
   position: absolute;
   top: 50%;
@@ -979,12 +958,12 @@
   line-height: 1;
 }
 
-.draft-checkbox:hover {
+:where(.recipe-form-container) .draft-checkbox:hover {
   border-color: var(--color-text-strong);
 }
 
 /* FAB Save Button - Desktop */
-.save-fab-button {
+:where(.recipe-form-container) .save-fab-button {
   position: fixed;
   bottom: 20px;
   right: 20px;
@@ -1013,7 +992,7 @@
 }
 
 /* Cancel FAB button - circular button positioned at bottom-left */
-.cancel-fab-button {
+:where(.recipe-form-container) .cancel-fab-button {
   background: var(--color-surface);
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
@@ -1041,18 +1020,18 @@
   will-change: transform;
 }
 
-.save-fab-button:active {
+:where(.recipe-form-container) .save-fab-button:active {
   transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
               background 0.15s ease,
               box-shadow 0.15s ease;
 }
 
-.cancel-fab-button:active {
+:where(.recipe-form-container) .cancel-fab-button:active {
   background: var(--color-surface);
   outline: none;
 }
 
-.save-fab-button .button-icon-image {
+:where(.recipe-form-container) .save-fab-button .button-icon-image {
   width: 1.2rem;
   height: 1.2rem;
   object-fit: contain;
@@ -1084,7 +1063,7 @@
    ins Formular gleich bleibt und der Haken auf allen Wegen gleich groß ist. Das
    Speichern-Icon bleibt 1.2rem wie bei allen Speichern-Buttons. Drei Klassen, damit die
    Regel auch gegen .save-fab-button .button-icon-image aus MenuForm.css gewinnt. */
-.save-fab-button .save-fab-icon.is-ki .button-icon-image {
+:where(.recipe-form-container) .save-fab-button .save-fab-icon.is-ki .button-icon-image {
   width: 1.4rem;
   height: 1.4rem;
 }
@@ -1095,7 +1074,7 @@
   }
 }
 
-.cancel-fab-button .button-icon-image {
+:where(.recipe-form-container) .cancel-fab-button .button-icon-image {
   width: 1.2rem;
   height: 1.2rem;
   object-fit: contain;
@@ -1103,8 +1082,8 @@
 
 /* Desktop: buttons live in the header, floating FABs are not shown */
 @media (min-width: 769px) {
-  .cancel-fab-button,
-  .save-fab-button {
+  :where(.recipe-form-container) .cancel-fab-button,
+  :where(.recipe-form-container) .save-fab-button {
     display: none;
   }
 }
@@ -1119,7 +1098,7 @@
     display: none;
   }
 
-  .save-fab-button {
+  :where(.recipe-form-container) .save-fab-button {
     width: 56px;
     height: 56px;
     /* Matches Add-Button opacity from RecipeList for design consistency */
@@ -1129,12 +1108,12 @@
                 box-shadow 0.15s ease;
   }
   
-  .save-fab-button.pressed {
+  :where(.recipe-form-container) .save-fab-button.pressed {
     transform: scale(1.15);
     box-shadow: var(--shadow-fab-active);
   }
   
-  .cancel-fab-button.pressed {
+  :where(.recipe-form-container) .cancel-fab-button.pressed {
     transform: scale(1.15);
     box-shadow: var(--shadow-fab-active);
   }
@@ -1142,7 +1121,7 @@
 
 /* Mobile adjustments for cancel FAB button */
 @media (max-width: 768px) {
-  .cancel-fab-button {
+  :where(.recipe-form-container) .cancel-fab-button {
     width: 56px;
     height: 56px;
   }

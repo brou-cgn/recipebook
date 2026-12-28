@@ -36,6 +36,7 @@ import { formatWichtelDatum, heuteAlsWichtelDatum, wichtelAbstandText, wichtelKa
 import { istGueltigeEmail } from '../utils/wichtelGaeste';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
+import UndoLeisten from './UndoLeisten';
 
 const MIN_TEILNEHMER = 3;
 const HINWEIS_DAUER_MS = 3500;
@@ -715,14 +716,7 @@ function WichtelPage({ onBack, currentUser, guestProfiles = [], renderGastBearbe
   const fehlerZeile = fehler ? <p className="wichtel-fehler" role="alert">{fehler}</p> : null;
   const snackbars = (
     <>
-      {banners.map((banner) => (
-        <div key={banner.id} className="undo-snackbar" role="status">
-          <span>{banner.message}</span>
-          <button type="button" className="undo-snackbar-btn" onClick={() => undoDelete(banner.id)}>
-            Rückgängig
-          </button>
-        </div>
-      ))}
+      <UndoLeisten banners={banners} onUndo={undoDelete} />
       {hinweis && <div className="wichtel-hinweis" role="status">{hinweis}</div>}
     </>
   );

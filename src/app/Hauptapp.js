@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 
 import CookingSessionDock from '../components/CookingSessionDock';
 import Header from '../components/Header';
 import MobileSearchOverlay from '../components/MobileSearchOverlay';
+import UndoSnackbar from '../components/UndoSnackbar';
 import { CookingSessionProvider } from '../contexts/CookingSessionContext';
 import { FollowProvider } from '../contexts/FollowContext';
 import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
@@ -127,11 +128,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
       >
         {links.importPruefung && (
           // Ein angetippter Import ist noch unterwegs, oder ein Formular mit eigenen Eingaben geht vor (useImportPruefung)
-          <div className="undo-snackbar" role="status">
-            <span className="undo-snackbar-message">
-              {t(nav.eigeneEingaben ? 'pruefRezeptNachFormular' : 'rezeptWirdGeoeffnet')}
-            </span>
-          </div>
+          <UndoSnackbar message={t(nav.eigeneEingaben ? 'pruefRezeptNachFormular' : 'rezeptWirdGeoeffnet')} />
         )}
         <div
           className="App"

@@ -395,11 +395,6 @@
 }
 
 /* Pflichtfelder, Fehler und Datumskarte im Runden-Formular */
-.events-form-field > label:first-child {
-  font-weight: 500;
-  color: var(--color-text);
-}
-
 .wichtel-feld-kopf {
   display: inline-flex;
   gap: 4px;
@@ -426,7 +421,7 @@
   color: var(--color-bad-text);
 }
 
-.events-form-field input.wichtel-input--fehler {
+:where(.wichtel-page) .events-form-field input.wichtel-input--fehler {
   border: 2px solid var(--color-bad);
   background: var(--color-bad-tint);
 }

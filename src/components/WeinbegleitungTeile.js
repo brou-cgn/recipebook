@@ -9,7 +9,7 @@ import './WeinbegleitungTeile.css';
 /**
  * Gemeinsame Bausteine der Weinbegleitung für Rezeptansicht (WeinDazu) und Menü
  * (Weinbegleitung): Glas in der Weinfarbe, Gründe mit Quellenlinks. Eigenes Stylesheet,
- * weil beide Ansichten in getrennten Chunks laden (cssChunkIsolation.test.js).
+ * weil die App beide Ansichten getrennt nachlädt (stilGrenzenPolicy.test.js).
  */
 
 // useId liefert je nach React-Version Zeichen wie „:“ oder „«“, die in url(#…) nicht gehen.

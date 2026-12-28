@@ -2455,6 +2455,35 @@ const SCREENS = [
       await shot();
     },
   },
+  // „… entfernt · Rückgängig“ (UndoLeisten) in Ansichten mit runden Knöpfen am unteren Rand: zwei Einträge
+  // kurz hintereinander entfernt, am Handy per Linksswipe. Vorher war das Rezeptformular offen: Seine
+  // Stildatei bleibt geladen und färbte die Leiste früher hell, mit weißer Schrift darauf.
+  {
+    name: 'menue-rueckgaengig',
+    run: async (page, shot) => {
+      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+      await page.locator('[title="Rezept bearbeiten"]:visible, .edit-fab-button:visible').first().click();
+      await page.locator('form.recipe-form').waitFor();
+      await openMenuItem(page, 'Festtafel');
+      await page.getByText('Sonntagsessen', { exact: true }).first().click();
+      await pause(page, 1000);
+      await page.locator('[title="Menü bearbeiten"]:visible, .edit-fab-button:visible').first().click();
+      await page.locator('.menu-form-container').first().waitFor();
+      await entferne(page, page.locator('.selected-recipe-item').first(), '.recipe-name');
+      await shot();
+    },
+  },
+  {
+    name: 'rezept-rueckgaengig',
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: async (page, shot) => {
+      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+      await page.locator('.edit-fab-button').click();
+      await page.getByPlaceholder('Zutat 1', { exact: true }).waitFor();
+      for (let i = 0; i < 2; i += 1) await entferne(page, page.locator('.form-list-item').nth(1), 'input', 60); // rechts sitzt der Ziehgriff
+      await shot();
+    },
+  },
   // Die drei Verwaltungsseiten öffnen auf Desktop Knöpfe über der Liste, auf dem Handy schwebende
   // Knöpfe; beide tragen denselben Namen
   ...[['event-getraenke', 'Getränke verwalten'], ['event-gaeste', 'Gäste verwalten'], ['event-wichteln', 'Wichteln']].map(([name, label]) => ({
@@ -2800,12 +2829,24 @@ const SCREENS = [
   })),
 ];
 
-/** Linksswipe auf einer Listenzeile (useSwipeToDelete), der Finger bleibt danach nicht liegen */
-async function wischeNachLinks(page, zeile) {
+/** Entfernt eine Listenzeile: am Rechner mit dem Knopf am rechten Rand, am Handy per Linksswipe auf `flaeche` */
+async function entferne(page, zeile, flaeche, abRechts) {
+  if (page.viewportSize().width > 768) {
+    await zeile.hover();
+    await zeile.locator('.delete-row-button').click();
+  } else {
+    await wischeNachLinks(page, zeile.locator(flaeche), abRechts);
+    await zeile.locator('.swipe-delete-action').click();
+  }
+  await pause(page, 500);
+}
+
+/** Linksswipe auf einer Listenzeile (useSwipeToDelete) ab `abRechts` px vor ihrem rechten Rand, der Finger bleibt danach nicht liegen */
+async function wischeNachLinks(page, zeile, abRechts = 12) {
   await zeile.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await pause(page, 300);
   const box = await zeile.boundingBox();
-  const x = box.x + box.width - 12;
+  const x = box.x + box.width - abRechts;
   const y = box.y + box.height / 2;
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });

@@ -4,8 +4,11 @@
   /* Liegt unten eine Rezept-Leiste (CookingSessionDock), meldet sie ihre Höhe: Hinweis darüber.
      Ebenso über der unteren Navigation des Handys (--bottom-nav-offset aus Hauptapp.js, sonst 0): Beide
      liegen auf derselben Ebene (z-index 1200), der Hinweis verschwand sonst hinter der Navigation
-     und „Rückgängig“ war nicht zu erreichen. */
-  bottom: calc(24px + var(--cooking-dock-offset, 0px) + var(--bottom-nav-offset, 0px));
+     und „Rückgängig“ war nicht zu erreichen.
+     --undo-abstand setzen Ansichten, in denen am Handy runde Knöpfe unten liegen: Der Hinweis steht
+     darüber, sonst läge „Rückgängig“ auf „Speichern“. --undo-platz: so viele neuere stehen darunter
+     (UndoLeisten.js). */
+  bottom: calc(max(24px + var(--bottom-nav-offset, 0px), var(--undo-abstand, 0px)) + var(--cooking-dock-offset, 0px) + var(--undo-platz, 0) * 56px);
   transform: translateX(-50%);
   z-index: var(--z-bar);
   display: flex;
@@ -45,8 +48,7 @@ body:has(.undo-snackbar:not(.undo-snackbar--ueber-allem)) .undo-snackbar--ueber-
   bottom: calc(24px + 77px + 4rem + env(safe-area-inset-bottom, 0px));
 }
 
-.undo-snackbar-message,
-.undo-snackbar > span {
+.undo-snackbar-message {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

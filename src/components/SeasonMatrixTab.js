@@ -13,6 +13,7 @@ import { canManageSeasonMatrix } from '../utils/userManagement';
 import DeleteRowButton from './DeleteRowButton';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import Button from './Button';
+import UndoLeisten from './UndoLeisten';
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const REGION_OPTIONS = ['GLOBAL', 'DE', 'AT', 'CH'];
@@ -692,14 +693,7 @@ function SeasonMatrixTab({ currentUser }) {
         </div>
       </div>
     </div>
-    {deleteBanners.map((banner) => (
-      <div key={banner.id} className="undo-snackbar" role="status">
-        <span className="undo-snackbar-message">{banner.message}</span>
-        <button type="button" className="undo-snackbar-action" onClick={() => undoDelete(banner.id)}>
-          Rückgängig
-        </button>
-      </div>
-    ))}
+    <UndoLeisten banners={deleteBanners} onUndo={undoDelete} />
     </>
   );
 }

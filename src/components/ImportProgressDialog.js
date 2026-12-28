@@ -1,12 +1,12 @@
 import React from 'react';
 import './ModalOverlay.css';
 import './ImportProgressDialog.css';
-import './UndoSnackbar.css';
 import DeleteRowButton from './DeleteRowButton';
 import DialogHuelle from './DialogHuelle';
 import RestartIcon from './icons/RestartIcon';
 import CloseThinIcon from './icons/CloseThinIcon';
 import RowIconButton from './RowIconButton';
+import UndoLeisten from './UndoLeisten';
 import { useTexte } from '../contexts/SpracheContext';
 import rezeptimportTexte from '../i18n/texte/rezeptimport';
 import allgemeinTexte from '../i18n/texte/allgemein';
@@ -86,19 +86,7 @@ function ImportProgressDialog({ jobs, deleteBanners = [], onClose, onDismissJob,
       className="import-progress-dialog"
       titel={t('rezeptImport')}
       onSchliessen={onClose}
-      daneben={deleteBanners.map((banner, index) => (
-        <div
-          key={banner.id}
-          className="undo-snackbar"
-          role="status"
-          style={{ bottom: `${24 + index * 56}px` }}
-        >
-          <span className="undo-snackbar-message">{banner.message}</span>
-          <button type="button" className="undo-snackbar-action" onClick={() => onUndoDelete(banner.id)}>
-            {tAllgemein('rueckgaengig')}
-          </button>
-        </div>
-      ))}
+      daneben={<UndoLeisten banners={deleteBanners} onUndo={onUndoDelete} />}
     >
       <div className="import-progress-dialog-header">
         <div className="import-progress-dialog-title">

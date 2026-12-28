@@ -124,7 +124,7 @@
   border: none;
 }*/
 
-.shopping-list-icon-img,
+:where(.group-detail-container) .shopping-list-icon-img,
 .list-settings-icon-img {
   width: 1.5rem;
   height: 1.5rem;
@@ -153,7 +153,7 @@
   font-size: 0.9rem;
 }
 
-.group-member-list {
+:where(.group-detail-container) .group-member-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -173,7 +173,7 @@
   border: 1px solid var(--color-border);
 }
 
-.group-member-name {
+:where(.group-detail-container) .group-member-name {
   font-size: 0.95rem;
   color: var(--color-text);
 }
@@ -369,7 +369,7 @@
   }
 }
 
-.portion-selector-btn.longpress-active {
+:where(.group-detail-container) .portion-selector-btn.longpress-active {
   background: color-mix(in srgb, var(--color-accent) 30%, transparent);
   transform: scale(0.93);
   transition: background 0.15s, transform 0.15s;

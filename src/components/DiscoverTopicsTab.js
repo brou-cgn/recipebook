@@ -29,6 +29,7 @@ import {
   validateTopic,
 } from '../utils/discoverTopics';
 import Button from './Button';
+import UndoLeisten from './UndoLeisten';
 import { HAUPTKOMPONENTEN, ZUBEREITUNGEN } from '../utils/weinbegleitung/profilSchema';
 
 const emptyForm = () => ({
@@ -710,14 +711,7 @@ function DiscoverTopicsTab({ currentUser, allRecipes = [] }) {
         ))}
       </div>
 
-      {banners.map((banner) => (
-        <div key={banner.id} className="undo-snackbar" role="status">
-          <span className="undo-snackbar-message">{banner.message}</span>
-          <button type="button" className="undo-snackbar-action" onClick={() => undoDelete(banner.id)}>
-            Rückgängig
-          </button>
-        </div>
-      ))}
+      <UndoLeisten banners={banners} onUndo={undoDelete} />
     </div>
   );
 }

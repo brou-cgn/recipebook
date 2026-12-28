@@ -9,6 +9,7 @@ import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import DeleteRowButton from './DeleteRowButton';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import Button from './Button';
+import UndoLeisten from './UndoLeisten';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereZahl } from '../i18n/format';
 import { STANDARD_SPRACHE } from '../i18n/sprachen';
@@ -458,14 +459,7 @@ function EventDrinkSelectionPage({
           ) : (
             <p className="events-info-text">{t('nochKeineEigenen')}</p>
           )}
-          {deleteBanners.map((banner) => (
-            <div key={banner.id} className="undo-snackbar" role="status">
-              <span>{banner.message}</span>
-              <button type="button" className="undo-snackbar-btn" onClick={() => undoDelete(banner.id)}>
-                {tAllgemein('rueckgaengig')}
-              </button>
-            </div>
-          ))}
+          <UndoLeisten banners={deleteBanners} onUndo={undoDelete} />
 
           <span className="events-selected-count-badge">
             {t('getraenkeAusgewaehlt', { anzahl: selectedDrinks.length })}

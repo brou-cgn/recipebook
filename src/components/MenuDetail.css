@@ -12,13 +12,7 @@
   gap: 1rem;
 }
 
-.close-button-icon-img {
-  width: 1rem;
-  height: 1rem;
-  object-fit: contain;
-}
-
-.action-buttons {
+:where(.menu-detail-container) .action-buttons {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -28,7 +22,7 @@
   overflow-x: auto;
 }
 
-.favorite-button {
+:where(.menu-detail-container) .favorite-button {
   width: 48px;
   height: 48px;
   padding: 0;
@@ -53,20 +47,20 @@
     transform 0.15s ease;
 }
 
-.favorite-button:active {
+:where(.menu-detail-container) .favorite-button:active {
   transform: scale(1.1);
   box-shadow: var(--shadow-button-active);
   opacity: 0.2;
 }
 
-.favorite-button .button-icon-image {
+:where(.menu-detail-container) .favorite-button .button-icon-image {
   width: 1.4rem;
   height: 1.4rem;
   object-fit: contain;
 }
 
 /* Einheitlicher Stil für Icon-Button ohne Rahmen (URL-Kopieren) */
-.share-copy-url-button {
+:where(.menu-detail-container) .share-copy-url-button {
   background: transparent;
   border: none;
   color: var(--color-text-muted);
@@ -80,18 +74,18 @@
 
 /* Teilen- bzw. Share-Link-kopieren-Button ist immer rechtsbündig in der Buttonleiste */
 .menu-share-button,
-.share-copy-url-button {
+:where(.menu-detail-container) .share-copy-url-button {
   margin-left: auto;
   flex-shrink: 0;
   white-space: nowrap;
 }
 
-.share-copy-url-button:hover {
+:where(.menu-detail-container) .share-copy-url-button:hover {
   background: transparent;
   border: none;
 }
 
-.copy-link-icon-img {
+:where(.menu-detail-container) .copy-link-icon-img {
   width: 1.5rem;
   height: 1.5rem;
   object-fit: contain;
@@ -134,7 +128,7 @@
   vertical-align: middle;
 }
 
-.favorite-button.favorite-active {
+:where(.menu-detail-container) .favorite-button.favorite-active {
   color: var(--color-on-accent);
   border-color: var(--color-accent);
   background: var(--color-accent);
@@ -166,7 +160,7 @@
   display: block;
 }
 
-.mobile-action-buttons {
+:where(.menu-detail-container) .mobile-action-buttons {
   display: flex;
   flex-wrap: nowrap;
   gap: 0.75rem;
@@ -191,7 +185,7 @@
 
 /* .private-badge-button: see App.css — shared with RecipeDetail. */
 
-.menu-description {
+:where(.menu-detail-container) .menu-description {
   margin: 0 0 1.5rem 0;
   color: var(--color-text-muted);
   font-size: 0.85rem;
@@ -218,12 +212,6 @@
 .menu-date-label,
 .menu-author-label {
   color: var(--color-text-muted);
-}
-
-.stat-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 .menu-detail-container .menu-section {
@@ -258,7 +246,7 @@
   height: 40px;
 }
 
-.no-recipes {
+:where(.menu-detail-container) .no-recipes {
   text-align: center;
   padding: 2rem;
   color: var(--color-text-soft);
@@ -313,7 +301,7 @@
 }
 
 @media (max-width: 768px) {
-  .action-buttons {
+  :where(.menu-detail-container) .action-buttons {
     flex: 1;
     flex-direction: row;
     width: 100%;
@@ -322,7 +310,7 @@
     padding: 1rem;
   }
 
-  .favorite-button {
+  :where(.menu-detail-container) .favorite-button {
     width: 48px;
     flex-shrink: 0;
   }
@@ -339,17 +327,17 @@
     white-space: nowrap;
   }
 
-  .private-badge-button {
+  :where(.menu-detail-container) .private-badge-button {
     width: 48px;
     flex-shrink: 0;
   }
 
-  .shopping-list-trigger-button {
+  :where(.menu-detail-container) .shopping-list-trigger-button {
     width: 48px;
     flex-shrink: 0;
   }
 
-  .share-copy-url-button {
+  :where(.menu-detail-container) .share-copy-url-button {
     width: 48px;
     flex-shrink: 0;
     margin-left: auto;
@@ -372,7 +360,7 @@
 }
 
 /* Edit FAB button - fixed bottom right, same style as in RecipeDetail */
-.edit-fab-button {
+:where(.menu-detail-container) .edit-fab-button {
   position: fixed;
   bottom: 20px;
   right: 20px;
@@ -402,24 +390,24 @@
               box-shadow 0.15s ease;
 }
 
-.edit-fab-button .button-icon-image {
+:where(.menu-detail-container) .edit-fab-button .button-icon-image {
   width: 1.4rem;
   height: 1.4rem;
   object-fit: contain;
 }
 
-.edit-fab-button:active {
+:where(.menu-detail-container) .edit-fab-button:active {
   background: var(--color-surface);
   outline: none;
 }
 
-.edit-fab-button.pressed {
+:where(.menu-detail-container) .edit-fab-button.pressed {
   transform: scale(1.15);
   box-shadow: var(--shadow-fab-active);
 }
 
 @media (max-width: 768px) {
-  .edit-fab-button {
+  :where(.menu-detail-container) .edit-fab-button {
     width: 56px;
     height: 56px;
     min-width: 56px;

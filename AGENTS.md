@@ -122,6 +122,11 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Stufe genau, die nächste nehmen, nicht eine neue anlegen. Frei bleiben `em`, `%`, `clamp()`, Ringe aus `box-shadow`
   und kleine Ebenen innerhalb einer Komponente (`z-index` unter 90). Erzwungen durch `src/massTokenPolicy.test.js`
   (Baseline je Datei, darf nur sinken). Wer eine Datei ohnehin umbaut, rückt ihre eigenen Werte dabei auf die nächste Stufe.
+- **Stilregeln bleiben in ihrer Ansicht** (Tech-Check D13): Klassen gelten in der ganzen App, und die Stildatei einer Ansicht
+  bleibt geladen, wenn man sie verlässt. Kommt eine Klasse auch anderswo vor (`.form-group`, `.action-buttons`), beginnt der
+  Selektor mit der äußersten Klasse der eigenen Ansicht: `:where(.recipe-form-container) .form-group`. Was mehrere Ansichten
+  gleich gestalten, wird ein Baustein, der seine Stildatei selbst importiert. Erzwungen durch
+  `src/stilGrenzenPolicy.test.js`; `node scripts/stilGrenzen.js` zeigt, welche Regel wohin reicht.
 - **Druckvorschau und Ausdruck sind Papier** (Tech-Check P21): weiß mit dunkler Schrift, auch im
   Dunkelmodus, denn gedruckt wird im selben Dokument. Farben auf dem Blatt (`.ppf-sheet`, in `FlowPage.css` und
   `PrintPage.css` unter `src/components/print/`) stehen deshalb fest da, nicht als Token. Erzwungen durch
@@ -130,7 +135,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
   kein Icon im Eingabefeld). 28 × 28 px, Radius 999, transparent; Rot `#a33a26` auf 12 % Fläche
   erst bei Hover/Fokus; am rechten Zeilenrand; Tooltip und `aria-label` „<Name> entfernen".
   ESLint (`no-restricted-syntax`) lehnt die Klassen `remove-btn` / `remove-child-btn` ab.
-- Löschen wirkt sofort mit Snackbar „Rückgängig" (6 s, Wiederherstellung am alten Index).
+- Löschen wirkt sofort mit Snackbar „Rückgängig" (6 s, Wiederherstellung am alten Index). Die Leiste zeichnet nur
+  `src/components/UndoSnackbar.js`; laufen mehrere zugleich, stapelt sie `UndoLeisten.js`.
   Kein Bestätigungsdialog, außer beim Löschen eines ganzen Rezepts mit Inhalt sowie einer
   ganzen Liste, eines ganzen Menüs oder eines ganzen Events (Tech-Check D2 und D6: alles
   Detailansichten, die nach dem Löschen verlassen werden, ein Undo-Fenster liefe dort mit dem
