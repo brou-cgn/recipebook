@@ -404,7 +404,7 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
   const [cancelPressed, setCancelPressed] = useState(false);
   const [showShoppingListModal, setShowShoppingListModal] = useState(false);
   const [showPortionSelector, setShowPortionSelector] = useState(false);
-  // Wie die Einkaufsliste: Seite dahinter gesperrt, Overlay blendet ein und aus
+  // Blendet ein und aus wie die Einkaufsliste
   const [portionSelectorClosing, closePortionSelector] = useFadeOutClose(() => setShowPortionSelector(false));
   const [linkedPortionCounts, setLinkedPortionCounts] = useState({});
   const [expandedSection, setExpandedSection] = useState({});

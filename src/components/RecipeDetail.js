@@ -243,7 +243,7 @@ function RecipeDetail({ recipe: initialRecipe, onBack, onEdit, onDelete, onPubli
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [showIndexDialog, setShowIndexDialog] = useState(false);
   const [showPortionSelector, setShowPortionSelector] = useState(false);
-  // Wie die Einkaufsliste: Seite dahinter gesperrt, Overlay blendet ein und aus
+  // Blendet ein und aus wie die Einkaufsliste
   const [portionSelectorClosing, closePortionSelector] = useFadeOutClose(() => setShowPortionSelector(false));
   const [linkedPortionCounts, setLinkedPortionCounts] = useState({});
   // Die Einkaufsliste hat die Portionen der angefangenen Liste übernommen, die Anzeige im Rezept ist mitgesprungen

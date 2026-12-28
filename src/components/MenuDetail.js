@@ -132,7 +132,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const [shareUrlCopied, setShareUrlCopied] = useState(false);
   const [showShoppingListModal, setShowShoppingListModal] = useState(false);
   const [showPortionSelector, setShowPortionSelector] = useState(false);
-  // Wie die Einkaufsliste: Seite dahinter gesperrt, Overlay blendet ein und aus
+  // Blendet ein und aus wie die Einkaufsliste
   const [portionSelectorClosing, closePortionSelector] = useFadeOutClose(() => setShowPortionSelector(false));
   const [menuePortionen] = useState(initialMenu.portionCounts || {});
   const [portionCounts, setPortionCounts] = useState(menuePortionen);

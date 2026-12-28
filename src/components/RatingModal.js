@@ -82,7 +82,6 @@ function RatingModal({ recipeId, currentUser, canDeleteRatings = false, onClose 
   const t = useTexte(bewertungTexte);
   const tAllgemein = useTexte(allgemeinTexte);
   const { sprache } = useSprache();
-  // Wie die Einkaufsliste: Seite dahinter gesperrt
   // Löschen wirkt sofort in der Ansicht, die Mutation erst nach dem Rückgängig-Fenster (CLAUDE.md)
   const { banners: deleteBanners, pendingKeys: pendingDeleteKeys, scheduleDelete, undoDelete } = useUndoableDelete();
   const [avg, setAvg] = useState(0);

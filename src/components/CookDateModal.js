@@ -92,7 +92,6 @@ function CookDateModal({ recipeId, currentUser, allUsers = [], recipeAuthorId, r
   const resetTimerRef = useRef(null);
   // Löschen wirkt sofort in der Ansicht, die Mutation erst nach dem Rückgängig-Fenster (CLAUDE.md)
   const { banners: deleteBanners, pendingKeys: pendingDeleteKeys, scheduleDelete, undoDelete } = useUndoableDelete();
-  // Wie die Einkaufsliste: Seite dahinter gesperrt
 
   useEffect(() => {
     return () => {
