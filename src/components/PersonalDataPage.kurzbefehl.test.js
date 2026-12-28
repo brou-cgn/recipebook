@@ -43,6 +43,11 @@ jest.mock('../utils/pushTapHandoff', () => ({
   clearPushLog: () => Promise.resolve(),
 }));
 
+// Ohne Mock fragte jeder Kreis das echte Firestore
+jest.mock('../utils/profilfotoFirestore', () => ({
+  beobachteProfilfoto: () => () => {},
+}));
+
 const TOKEN = `rbk.user-1.${'A'.repeat(43)}`;
 const nutzer = (extra = {}) => ({ id: 'user-1', vorname: 'John', nachname: 'Doe', email: 'john@example.com', ...extra });
 

@@ -31,6 +31,13 @@ Dabei gilt:
 - **Ernährungsbezug:** Aus den Einträgen lässt sich ablesen, was du gekocht hast. Das kann Rückschlüsse
   auf Ernährungsgewohnheiten zulassen. Nimm eine Anfrage nur an, wenn du das für die Person in Ordnung findest.
 
+### Dein Profilfoto
+
+Ein Profilfoto ist freiwillig. Hinterlegst du eines, sehen es alle angemeldeten Mitglieder der App neben deinem Namen,
+auch ohne dir zu folgen; Gäste ohne Konto sehen es nicht. Die App speichert nur einen kleinen, quadratischen Ausschnitt
+ohne Aufnahmeort und Kameradaten. Du kannst das Foto jederzeit ändern oder entfernen, beim Löschen deines Kontos wird
+es mit gelöscht.
+
 ### Was die App speichert
 
 - Eine Verbindung „Person A folgt Person B“ mit Status (angefragt oder angenommen) und den Zeitpunkten

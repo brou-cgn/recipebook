@@ -51,17 +51,60 @@
 }
 
 .personal-data-kopf .personal-data-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 80px;
   height: 80px;
-  margin-bottom: 0.5rem;
-  border-radius: 999px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
   font-size: 1.75rem;
-  font-weight: 700;
+}
+
+/* Foto wählen: Kreis und Text darunter gehören zum selben, unsichtbaren Dateifeld */
+.personal-data-foto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.personal-data-foto-datei {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.personal-data-foto label {
+  cursor: pointer;
+}
+
+/* Außen gleich breite Spalten: Der Text bleibt unter dem Kreis, auch wenn rechts der Löschknopf steht */
+.personal-data-foto-zeile {
+  display: grid;
+  grid-template-columns: 28px auto 28px;
+  align-items: center;
+}
+
+.personal-data-foto .personal-data-foto-text {
+  grid-column: 2;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  display: flex;
+  align-items: center;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--color-accent-text);
+}
+
+.personal-data-foto-datei:focus-visible ~ .personal-data-foto-zeile .personal-data-foto-text {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -4px;
+  border-radius: 12px;
+}
+
+.personal-data-foto .personal-data-foto-hinweis {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
 }
 
 .personal-data-page .personal-data-kopf h2 {

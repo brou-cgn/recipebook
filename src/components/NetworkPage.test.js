@@ -22,6 +22,14 @@ jest.mock('../utils/customLists', () => ({
   getButtonIcons: jest.fn(),
 }));
 
+// Fotos je Mitglied; ohne Mock fragte jeder Kreis das echte Firestore
+jest.mock('../utils/profilfotoFirestore', () => ({
+  beobachteProfilfoto: (userId, onChange) => {
+    onChange(userId === 'anna' ? 'data:image/jpeg;base64,anna' : null);
+    return () => {};
+  },
+}));
+
 const network = () => ({
   requests: [{ id: 'anna', name: 'Anna Berg' }],
   following: [{ id: 'ben', name: 'Ben Roth', status: 'accepted' }, { id: 'cleo', name: 'Cleo Vogt', status: 'pending' }],
@@ -43,6 +51,17 @@ test('zeigt offene Anfragen und nimmt eine an', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Annehmen' }));
   await waitFor(() => expect(respondToFollow).toHaveBeenCalledWith('anna', 'accept'));
   expect(loadNetwork).toHaveBeenCalledTimes(2);
+});
+
+test('jede Zeile zeigt das Profilfoto oder, ohne Foto, die Initialen', async () => {
+  const { container } = render(<NetworkPage currentUser={user} onBack={() => {}} />);
+  await screen.findByText('Anna Berg');
+  const kreise = () => [...container.querySelectorAll('.profilfoto')];
+  const [anna, emil] = kreise();
+  expect(anna.querySelector('img')).toHaveAttribute('src', 'data:image/jpeg;base64,anna');
+  expect(emil).toHaveTextContent('EH'); // blockiert
+  fireEvent.click(screen.getByRole('tab', { name: 'Ich folge' }));
+  expect(kreise().map((kreis) => kreis.textContent)).toEqual(['BR', 'CV']);
 });
 
 test('Anfragen: „Was wird sichtbar?“ klappt den Hinweis auf und zu', async () => {
