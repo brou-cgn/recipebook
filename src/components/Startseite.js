@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import './Startseite.css';
-import { getRecentRecipeCalls } from '../utils/recipeCallsFirestore';
+import { getRecentRecipeViewCounts } from '../utils/recipeCallsFirestore';
 import TrendingCard from './TrendingCard';
 import Button from './Button';
 import StartseitenKarussell from './StartseitenKarussell';
 import FuerDichEntdecktKachel from './FuerDichEntdecktKachel';
-import { getDiscoverTopicInfo, readCachedDiscoverTopicInfo } from '../utils/discoverTopics';
 import { findFuerDichEntdecktList, isFuerDichEntdecktList, hideExpiredCarriedRecipes } from '../utils/fuerDichEntdeckt';
 import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference, getMaxKandidatenSchwelle, getStartseitenKandidatenLeertext, DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT, DEFAULT_MAX_KANDIDATEN_SCHWELLE, getAlltagsklassikerLeertext, DEFAULT_ALLTAGSKLASSIKER_LEERTEXT } from '../utils/customLists';
 import { getAllMembersSwipeFlagDocsForList, getSwipeFlagDocsByRecipeForUser } from '../utils/recipeSwipeFlags';
@@ -60,22 +59,8 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   const sitzung = currentUser?.id || 'gast';
 
   // Im Trend: Aufrufe je Rezept der letzten Tage (die Rezepte selbst kommen aus den Props)
-  const trend = useSitzungsWert(`${sitzung}:trend`, async () => {
-    let calls;
-    try {
-      calls = await getRecentRecipeCalls(TRENDING_DAYS);
-    } catch (error) {
-      console.error('Fehler beim Laden der Trendrezepte:', error);
-      throw error;
-    }
-    const callCounts = new Map();
-    calls.forEach(call => {
-      if (call.recipeId) {
-        callCounts.set(call.recipeId, (callCounts.get(call.recipeId) || 0) + 1);
-      }
-    });
-    return callCounts;
-  }, { bereit: nachUebergang, fehlerWert: new Map() });
+  const trend = useSitzungsWert(`${sitzung}:trend`, () => getRecentRecipeViewCounts(TRENDING_DAYS),
+    { bereit: nachUebergang, fehlerWert: new Map() });
   const loading = !trend.geladen;
   const topRecipes = useMemo(() => {
     const callCounts = trend.wert;
@@ -177,28 +162,6 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
   const fuerDichEntdecktList = useMemo(() => (
     currentUser?.fuerDichEntdeckt ? findFuerDichEntdecktList(groups, currentUser.id) : null
   ), [groups, currentUser?.fuerDichEntdeckt, currentUser?.id]);
-
-  const fuerDichEntdecktThemeId = fuerDichEntdecktList?.themeId || '';
-  // Titel und Bild stehen seit der Rotation an der Liste (themeImage, description) –
-  // das Thema selbst wird nur nachgeladen, wo das fehlt (ältere Listen, leere Beschreibung).
-  const listThemeImage = typeof fuerDichEntdecktList?.themeImage === 'string' ? fuerDichEntdecktList.themeImage : '';
-  const listThemeTitle = typeof fuerDichEntdecktList?.description === 'string' ? fuerDichEntdecktList.description.trim() : '';
-  const [topicInfo, setTopicInfo] = useState(() => ({ id: '', imageUrl: '', beschreibung: '' }));
-  useEffect(() => {
-    let cancelled = false;
-    if (!fuerDichEntdecktThemeId || (listThemeImage && listThemeTitle)) {
-      setTopicInfo({ id: '', imageUrl: '', beschreibung: '' });
-      return undefined;
-    }
-    const cached = readCachedDiscoverTopicInfo(fuerDichEntdecktThemeId);
-    setTopicInfo({ id: fuerDichEntdecktThemeId, imageUrl: cached?.imageUrl || '', beschreibung: cached?.beschreibung || '' });
-    getDiscoverTopicInfo(fuerDichEntdecktThemeId).then(({ imageUrl, beschreibung }) => {
-      if (!cancelled) setTopicInfo({ id: fuerDichEntdecktThemeId, imageUrl, beschreibung });
-    });
-    return () => { cancelled = true; };
-  }, [fuerDichEntdecktThemeId, listThemeImage, listThemeTitle]);
-  const fuerDichEntdecktImage = listThemeImage || topicInfo.imageUrl;
-  const fuerDichEntdecktTitle = listThemeTitle || topicInfo.beschreibung;
 
   // Eigene Swipe-Flags, nur nötig wenn die Liste übernommene Kandidaten trägt.
   const fuerDichHasCarried = (fuerDichEntdecktList?.carriedRecipeIds?.length || 0) > 0;
@@ -518,8 +481,6 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
       <FuerDichEntdecktKachel
         list={fuerDichEntdecktList}
         recipes={fuerDichEntdecktRecipes}
-        themeImage={fuerDichEntdecktImage}
-        themeTitle={fuerDichEntdecktTitle}
         onOpen={onOpenInteractiveList}
       />
       <StartseitenKarussell

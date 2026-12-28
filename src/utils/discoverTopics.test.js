@@ -1,14 +1,13 @@
 import {
   isValidMonthDay, toMonthDay, formatMonthDay, formatPeriod, validateTopic, sortTopics,
-  normalizeRecipeRule, formatRecipeRule, toggleScope, getDiscoverTopicImage,
+  normalizeRecipeRule, formatRecipeRule, toggleScope,
   hasRecipeRule, countRuleCriteria, emptyRecipeRule, mainIngredientText, preparationText,
 } from './discoverTopics';
-import { getDoc } from 'firebase/firestore';
 
 jest.mock('../firebase', () => ({ db: {} }));
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(), doc: jest.fn(), addDoc: jest.fn(), setDoc: jest.fn(),
-  deleteDoc: jest.fn(), getDoc: jest.fn(), onSnapshot: jest.fn(), serverTimestamp: jest.fn(),
+  deleteDoc: jest.fn(), onSnapshot: jest.fn(), serverTimestamp: jest.fn(),
 }));
 
 describe('discoverTopics', () => {
@@ -233,21 +232,6 @@ describe('discoverTopics', () => {
       expect(formatRecipeRule({ tasteProfile: { mainIngredient: { include: ['tofu'] } } })).toBe('Hauptzutat: tofu');
       expect(mainIngredientText('rind_lamm')).toBe('Rind oder Lamm');
       expect(preparationText('gedaempft_pochiert')).toBe('gedämpft oder pochiert');
-    });
-  });
-
-  describe('getDiscoverTopicImage', () => {
-    test('liefert die getrimmte URL des Themas', async () => {
-      getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ imageUrl: ' https://x/a.jpg ' }) });
-      await expect(getDiscoverTopicImage('t1')).resolves.toBe('https://x/a.jpg');
-    });
-
-    test('leer ohne ID, ohne Dokument oder bei Fehler', async () => {
-      await expect(getDiscoverTopicImage('')).resolves.toBe('');
-      getDoc.mockResolvedValueOnce({ exists: () => false });
-      await expect(getDiscoverTopicImage('t1')).resolves.toBe('');
-      getDoc.mockRejectedValueOnce({ code: 'permission-denied' });
-      await expect(getDiscoverTopicImage('t1')).resolves.toBe('');
     });
   });
 });

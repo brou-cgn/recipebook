@@ -1,7 +1,7 @@
 # Vorhaben: Neue Filter für die Themen von „Für dich entdeckt“
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 16.12.2026 (alle Phasen gemergt; offen ist die Abnahme durch den Eigentümer).
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 28.12.2026 (alle Phasen gemergt; offen ist die Abnahme durch den Eigentümer).
 
 **Ziel:** Admins wählen die Rezepte eines Themas über die Rezepte-Regel aus (Einstellungen › Für dich entdeckt).
 Sie filtert heute nach Zutat, Speisekategorie, Kulinariktyp, Erstellt und Zuletzt gekocht. Erst werden zwei
@@ -43,6 +43,12 @@ Normalisierung, Auswertung, Rotation), `functions/handlers/discover.js` (Nachtla
 | 4 | feat 6 | In Saison (`inSeason`) | PR #3850, gemergt 16.12.2026 (Merge 0c6348c), Deploy-Lauf 2213 erfolgreich |
 | 5 | feat 7 | Geschmacksprofil (`tasteProfile`: Hauptzutat, Zubereitung, Schärfe) | PR #3852, gemergt 16.12.2026 (Merge 67edad2), Deploy-Lauf 2214 erfolgreich |
 
+Danach, 28.12.2026 (Tech-Check S35 und K6): Themen lesen nur noch Admins, denn darin steht, wer welches Rezept wann
+gekocht oder angelegt hat (`autoRecipeOwners`, `autoRecipeActors`), und das konnten auch Gäste lesen. Titel und Bild
+nimmt die Kachel von der Liste (`description`, `themeImage`), dort schreibt sie die Rotation. Der Nachtlauf liest von
+`cookDates` nur die drei Felder, die er braucht, neueste zuerst und höchstens 20.000 (am 28.12.2026 sind es 98); ist
+die Grenze erreicht, steht eine Warnung im Log.
+
 ## Offene Punkte
 
 - Abnahme durch den Eigentümer nach Merge und Deploy (Tabelle unten). Fehler A wirkt ab dem Nachtlauf nach dem
@@ -52,8 +58,6 @@ Normalisierung, Auswertung, Rotation), `functions/handlers/discover.js` (Nachtla
   BigQuery-Export (nur `recipes`). Abnahme deshalb am Ergebnis: ein Thema „nie gekocht“ (aller Nutzer) darf kein
   Rezept enthalten, das in „Zuletzt gekocht“ eines anderen Themas mit Treffern auftaucht; mit „eigene“ bekommt
   ein Nutzer auf seiner Kachel kein Rezept, das er schon gekocht hat.
-- Der Nachtlauf liest für „Zuletzt gekocht“ (und jetzt auch „nie gekocht“) weiterhin alle `cookDates` ohne
-  `limit`, wie vor diesem Vorhaben. Gemeldet, nicht geändert.
 - Filter 6 (in Saison): Die Trefferzahl lässt sich nicht vorab nachrechnen, Saisonmatrix und Nährwerttabelle
   sind nicht im BigQuery-Export. Abnahme: Ein Thema nur mit „In Saison“ hat ungefähr so viele Rezepte, wie die
   Startseite unter „Saisonale Rezepte“ zeigt (die Startseite zählt nur die für den Betrachter sichtbaren Rezepte).
@@ -61,8 +65,7 @@ Normalisierung, Auswertung, Rotation), `functions/handlers/discover.js` (Nachtla
   (Fehler B).
 - Filter 7 (Geschmacksprofil): Nur 40 von 277 Rezepten haben ein Profil; die übrigen erfüllen die drei Kriterien
   nie. Mehr Treffer gibt es erst, wenn Profile nachgetragen werden (Seite Weinbegleitung, „Profile nachtragen“).
-- Nur gemeldet, nicht Teil des Vorhabens: `Tagesmenu.js` liest `createdAt` als ISO-Text nicht; Themen sind für
-  jeden Angemeldeten einzeln lesbar, auch für Gäste, und tragen `autoRecipeOwners`/`autoRecipeActors`.
+- Nur gemeldet, nicht Teil des Vorhabens: `Tagesmenu.js` liest `createdAt` als ISO-Text nicht.
 
 ## Abnahme mit echten Daten
 

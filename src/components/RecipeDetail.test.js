@@ -1070,7 +1070,7 @@ describe('RecipeDetail - Recipe Links', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Pizzateig');
   });
 
-  test('„Zurück zum Ablauf“ verlässt auch ein im Kochmodus geöffnetes verlinktes Rezept gleich in den Ablauf (Abendplaner Paket 10)', () => {
+  test('aus einem verlinkten Rezept führt der Rückweg erst ins vorige Rezept an seinen Schritt, von dort in den Ablauf (Tech-Check P49)', () => {
     const recipe = { id: 'recipe-main', title: 'Hauptrezept', authorId: 'user-1', portionen: 4, ingredients: ['#recipe:recipe-linked:Pizzateig'], steps: ['Step 1', 'Step 2'] };
     const onBack = jest.fn();
     render(
@@ -1090,6 +1090,10 @@ describe('RecipeDetail - Recipe Links', () => {
     expect(screen.getByText('Step 2').closest('.step-card')).toHaveClass('active');
     fireEvent.click(screen.getByRole('button', { name: /Pizzateig/i }));
     expect(screen.getByText('Mischen').closest('.step-card')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Zurück zum Ablauf' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zu Hauptrezept' }));
+    expect(screen.getByText('Step 2').closest('.step-card')).toHaveClass('active');
+    expect(onBack).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Ablauf' }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });

@@ -1,7 +1,8 @@
 /**
  * Verdrahtung der Nutzungszähler (Fahrplan zum Abendplaner, Paket 5): Nachtlauf und Trigger auf
- * cookingSessions (handlers/nutzung.js), dazu das Anlegedatum neuer Events in calculateEventDrinks,
- * das der Zähler events.neu braucht. Die Zähllogik selbst prüft nutzungZaehler.test.js.
+ * cookingSessions und recipeCalls (handlers/nutzung.js), dazu das Anlegedatum neuer Events in
+ * calculateEventDrinks, das der Zähler events.neu braucht. Die Zähllogik selbst prüfen
+ * nutzungZaehler.test.js und rezeptAufrufe.test.js.
  */
 
 const test = require('node:test');
@@ -18,7 +19,8 @@ function lade(modul, db) {
   Module._load = function(request, parent, isMain, ...args) {
     if (request === 'firebase-functions/v2/scheduler') return {onSchedule: (opts, handler) => ({opts, handler})};
     if (request === 'firebase-functions/v2/firestore') {
-      return {onDocumentWritten: (opts, handler) => ({opts, handler})};
+      const trigger = (opts, handler) => ({opts, handler});
+      return {onDocumentCreated: trigger, onDocumentWritten: trigger};
     }
     if (request === 'firebase-functions/v2/https') {
       class HttpsError extends Error {
@@ -32,6 +34,11 @@ function lade(modul, db) {
     if (isFirebaseAdminRequest(request, parent)) {
       const firestore = () => db;
       firestore.FieldValue = {serverTimestamp: () => SERVERZEIT, increment: (n) => ({__op: 'increment', n})};
+      firestore.FieldPath = class {
+        constructor(...teile) {
+          this.teile = teile;
+        }
+      };
       return firebaseAdminModule(request, {firestore});
     }
     return originalLoad.call(this, request, parent, isMain, ...args);
@@ -55,6 +62,7 @@ function schreibDb() {
       path: `${pfad}/${id}`,
       get: async () => ({exists: false, data: () => undefined}),
       set: async (daten, optionen) => geschrieben.push({pfad: `${pfad}/${id}`, art: 'set', daten, optionen}),
+      update: async ({teile}, wert) => geschrieben.push({pfad: `${pfad}/${id}`, art: 'update', teile, wert}),
       collection: (name) => sammlung(`${pfad}/${id}/${name}`),
     }),
     add: async (daten) => {
@@ -112,6 +120,21 @@ test('der Trigger auf cookingSessions zählt den Wechsel auf zwei Rezepte, ohne 
   assert.match(db.geschrieben[0].pfad, /^nutzungTage\/\d{4}-\d{2}-\d{2}$/);
   assert.ok(!JSON.stringify(db.geschrieben).includes('uid-geheim'));
   assert.deepEqual(db.geschrieben[0].daten.kochsitzungen, {mehrereRezepte: {__op: 'increment', n: 1}});
+});
+
+test('der Trigger auf recipeCalls zählt den Aufruf am Berliner Tag, ohne uid und Namen (Tech-Check S42)', async () => {
+  const db = schreibDb();
+  const {zaehleRezeptAufruf} = lade('./handlers/nutzung', db);
+  assert.equal(zaehleRezeptAufruf.opts.document, 'recipeCalls/{callId}');
+
+  // 23:30 UTC ist in Berlin schon der nächste Tag.
+  const aufruf = {recipeId: 'rezept.1', userId: 'uid-geheim', userName: 'Name Geheim',
+    timestamp: {toDate: () => new Date('2026-12-28T23:30:00Z')}};
+  await zaehleRezeptAufruf.handler({params: {callId: 'c1'}, data: {data: () => aufruf}});
+  await zaehleRezeptAufruf.handler({params: {callId: 'c2'}, data: undefined});
+
+  assert.deepEqual(db.geschrieben, [{pfad: 'rezeptAufrufTage/2026-12-29', art: 'update',
+    teile: ['rezepte', 'rezept.1'], wert: {__op: 'increment', n: 1}}]);
 });
 
 const EVENT = {eventName: 'Sommerfest', date: '2027-06-20', durationHours: 3, guests: {adults: 2, children: 0},

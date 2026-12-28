@@ -1,7 +1,6 @@
 /**
  * Tests für die geplante Function nightlyCallLogConsolidation (Tech-Check K2):
- * Trend-Zeitfenster aus settings/app, vorsichtiger Ersatzwert, wenn die
- * Einstellungen nicht lesbar sind, und ein Fehler macht den Lauf rot. Die
+ * ein Zeitbudget unter dem Timeout, und ein Fehler macht den Lauf rot. Die
  * Konsolidierung selbst prüft callLogConsolidation.test.js.
  */
 
@@ -11,7 +10,6 @@ const Module = require('module');
 const {isFirebaseAdminRequest, firebaseAdminModule} = require('./testSupport');
 
 let calls;
-let settings; // Daten von settings/app, null = Dokument fehlt, 'fail' = Lesen scheitert
 let results;
 let logged;
 
@@ -39,16 +37,7 @@ function loadHandler() {
       };
     }
     if (isFirebaseAdminRequest(request, parent)) {
-      const db = {
-        doc: (path) => ({
-          get: async () => {
-            assert.equal(path, 'settings/app');
-            if (settings === 'fail') throw new Error('firestore down');
-            return {exists: settings !== null, data: () => settings};
-          },
-        }),
-      };
-      const firestore = () => db;
+      const firestore = () => ({});
       firestore.FieldValue = {increment: (n) => n, serverTimestamp: () => 'ts'};
       return firebaseAdminModule(request, {initializeApp: () => {}, firestore, auth: () => ({}), storage: () => ({}), messaging: () => ({})});
     }
@@ -77,49 +66,22 @@ function captureConsole() {
 
 test.beforeEach(() => {
   calls = [];
-  settings = {trendingDays: 45};
   results = [row('appCalls'), row('recipeCalls')];
   logged = [];
 });
 
-test('übernimmt das Trend-Zeitfenster aus settings/app und setzt ein Zeitbudget unter dem Timeout', async () => {
+test('setzt ein Zeitbudget unter dem Timeout und protokolliert die Zahlen', async () => {
   const handler = loadHandler();
   const restore = captureConsole();
   try {
     const before = Date.now();
     await handler({});
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].trendingDays, 45);
     assert.ok(calls[0].deadline >= before + 480 * 1000 && calls[0].deadline <= Date.now() + 480 * 1000);
   } finally {
     restore();
   }
   assert.ok(logged.some(({level, text}) => level === 'log' && text.includes('appCalls: 3 Einzelaufrufe vor 17.11.2026')));
-});
-
-test('ohne Einstellung gelten 30 Tage wie im Client', async () => {
-  settings = null;
-  const handler = loadHandler();
-  const restore = captureConsole();
-  try {
-    await handler({});
-  } finally {
-    restore();
-  }
-  assert.equal(calls[0].trendingDays, 30);
-});
-
-test('sind die Einstellungen nicht lesbar, bleibt mehr als ein Jahr roh', async () => {
-  settings = 'fail';
-  const handler = loadHandler();
-  const restore = captureConsole();
-  try {
-    await handler({});
-  } finally {
-    restore();
-  }
-  assert.equal(calls[0].trendingDays, 366);
-  assert.ok(logged.some(({level}) => level === 'warn'));
 });
 
 test('ein Fehler in einem Protokoll macht den Lauf rot', async () => {

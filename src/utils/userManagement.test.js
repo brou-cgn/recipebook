@@ -20,6 +20,11 @@ jest.mock("../firebase", () => ({
   functions: {},
 }));
 
+jest.mock("./firestoreZwischenspeicher", () => ({
+  darfZwischenspeicherLoeschen: jest.fn(),
+  loescheZwischenspeicher: jest.fn(),
+}));
+
 jest.mock("./appCallsFirestore", () => ({
   logAppCall: jest.fn(),
 }));
@@ -74,6 +79,8 @@ jest.mock("firebase/functions", () => ({
 // ─────────────────────────────────────────────────────────────────────────────
 // Actual imports (after mocks)
 // ─────────────────────────────────────────────────────────────────────────────
+import { signOut } from "firebase/auth";
+import { darfZwischenspeicherLoeschen, loescheZwischenspeicher } from "./firestoreZwischenspeicher";
 import {
   getUsers,
   registerUser,
@@ -387,6 +394,22 @@ describe("User Management Utilities", () => {
       expect(global.caches.delete).toHaveBeenCalledWith("rezeptbilder");
       expect(global.caches.delete).toHaveBeenCalledWith("rezept-vorschaubilder");
       global.caches = vorher;
+    });
+
+    test("löscht den Zwischenspeicher von Firestore nach dem Abmelden, gefragt wird davor (Tech-Check S45)", async () => {
+      const ablauf = [];
+      darfZwischenspeicherLoeschen.mockImplementation(async () => { ablauf.push("gefragt"); return true; });
+      signOut.mockImplementation(async () => { ablauf.push("abgemeldet"); });
+      loescheZwischenspeicher.mockImplementation(async () => { ablauf.push("gelöscht"); });
+      await logoutUser();
+      expect(ablauf).toEqual(["gefragt", "abgemeldet", "gelöscht"]);
+    });
+
+    test("meldet auch ab, wenn der Zwischenspeicher stehen bleiben muss (Tech-Check S45)", async () => {
+      darfZwischenspeicherLoeschen.mockResolvedValue(false);
+      await logoutUser();
+      expect(signOut).toHaveBeenCalled();
+      expect(loescheZwischenspeicher).not.toHaveBeenCalled();
     });
   });
 

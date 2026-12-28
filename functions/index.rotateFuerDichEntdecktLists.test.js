@@ -42,6 +42,7 @@ function query(name, filters = [], options = {}) {
       assert.equal(op, '==');
       return query(name, [...filters, [field, value]], options);
     },
+    orderBy: () => query(name, filters, options),
     select: (...fields) => query(name, filters, {...options, select: fields}),
     limit: (n) => query(name, filters, {...options, limit: n}),
     get: async () => {

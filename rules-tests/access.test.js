@@ -271,6 +271,21 @@ test('groups (Mehrsprachigkeit PR 6u): textUebersetzung schreiben nur Cloud Func
   await assertSucceeds(editor.doc('groups/g1').set({ recipeIds: ['r1'] }, { merge: true }));
 });
 
+test('discoverTopics (Tech-Check S35): Themen lesen und pflegen nur Admins, sie nennen, wer was gekocht hat', async () => {
+  await seed(env, (db) => db.doc('discoverTopics/t1').set({
+    rubrik: 'Saison', beschreibung: 'Kürbis-Zeit', imageUrl: 'https://x/thema.jpg', autoRecipeOwners: { open: ['editor'] },
+  }));
+  for (const db of [as.user(env, 'reader'), as.user(env, 'moderator'), as.anonymous(env), as.unauth(env)]) {
+    await assertFails(db.doc('discoverTopics/t1').get());
+    await assertFails(db.collection('discoverTopics').get());
+    await assertFails(db.doc('discoverTopics/t1').update({ beschreibung: 'Übernommen' }));
+  }
+  const admin = as.user(env, 'admin');
+  await assertSucceeds(admin.doc('discoverTopics/t1').get());
+  await assertSucceeds(admin.collection('discoverTopics').get());
+  await assertSucceeds(admin.doc('discoverTopics/t1').update({ beschreibung: 'Pilze im Herbst' }));
+});
+
 test('groupInvitations (Tech-Check S16): niemand liest oder schreibt, auch Eigentümer und Admins nicht', async () => {
   await seed(env, (db) => db.doc('groupInvitations/inv1').set({ groupId: 'g1', email: 'jemand@example.test', invitedBy: 'editor' }));
   const invitation = { groupId: 'g1', email: 'neu@example.test', invitedBy: 'editor' };

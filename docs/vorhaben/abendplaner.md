@@ -553,22 +553,20 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
 | Paket 5, PR 2 | Reiter „Nutzung“ im Küchenbetrieb, nur für Admins (`src/components/NutzungTabelle.js`, Rechnung in `src/utils/nutzungTage.js`): Kennzahlen als Zeilen, 8 Wochen oder 14 Tage als Spalten, Zeile „Nachtlauf“ zeigt Lücken; Firestore-Regel: Rezepte ohne `authorName` (Anlegen und Ändern, auch Admins); Tests in `rules-tests/schreibrechte.test.js`; Screenshots `appaufrufe-nutzung` und `appaufrufe-nutzung-tage` (`scripts/screenshots/capture.js`, mit ausgedachten Tageswerten und einer fehlenden Nacht) | PR #3903 gemergt 21.12.2026 (Merge e8d38da), Deploy-Lauf 2266 (Branch `claude/laughing-goldberg-ewo2gb`, Commit 0d53d71) |
 | Paket 5, PR 3 | Moderatoren sehen die Nutzung (Regel `nutzungTage`, Reiter in `AppCallsPage.js`, Tests in `rules-tests/nutzungTage.test.js` und `AppCallsPage.test.js`); Zeile „Importfehler“ ohne „(Teilbild)“, Infotext nennt den 21.12.2026 | PR #3913 gemergt 21.12.2026 (Merge a8815f0), Deploy-Lauf 2276 |
 | Abnahme | Sieben Nächte ohne Lücke (Nachtläufe 22. bis 28.12.2026), Gegenproben „für einen späteren Tag“ und „Kochtagebuch-Einträge“ je mindestens 1 | abgenommen 28.12.2026 (Eigentümer: „Ja“) |
-| S34 (getrennt) | Bereinigung des BigQuery-Changelogs (Skript mit Probelauf, Eigentümer führt aus) | offen |
+| S34 (getrennt) | Bereinigung des BigQuery-Changelogs | erledigt 28.12.2026 (Tech-Check S34, PR #3982) |
 
 ### Offen (Paket 5)
 
 1. **Sicherung löschen:** Das Skript aus S39 hat eine Sicherung mit Autorennamen unter
    `~/recipebook-sicherungen/` auf dem Rechner des Eigentümers abgelegt. Löschen, sobald nichts mehr
    zurückgespielt werden muss.
-2. **Menüdatum in UTC:** Das Menüformular setzt als Standard das Datum in UTC (`toISOString`); zwischen
-   0 und 1 Uhr (Sommer 2 Uhr) ist das der Vortag. Verfälscht `fuerSpaeter` kaum, ist aber ein eigener Fehler
-   (Tech-Check P45).
-3. **Kochtagebuch-Menge unbekannt:** `cookDates` ist nicht im BigQuery-Export; wie oft „Heute gekocht“
+2. **Kochtagebuch-Menge unbekannt:** `cookDates` ist nicht im BigQuery-Export; wie oft „Heute gekocht“
    genutzt wird, zeigen erst die Zähler.
-4. **Namen in den Rezeptaufrufen:** Jedes Mitglied sieht in `recipeCalls` und `recipeCallDays`, wer an welchem
-   Tag welche Rezepte aufgerufen hat; „Im Trend“ bräuchte nur die Zahlen (Tech-Check S42, nicht Teil von Paket 5).
 
-Erledigt: Importfehler aus den Tageszählern von Paket 4 (PR #3904, Deploy-Lauf 2267 am 21.12.2026; Tage davor
+Erledigt: Menüdatum kurz nach Mitternacht (Tech-Check P45, 28.12.2026): Vorschläge und „heute“ kommen überall aus `ortsTag`,
+nicht mehr aus dem UTC-Tag; Namen in den Rezeptaufrufen (Tech-Check S42, 28.12.2026): Mitglieder lesen für „Im Trend“ nur noch Zähler
+je Rezept (`rezeptAufrufTage`), wer aufgerufen hat, sehen nur Admins und Rollen mit der Berechtigung `appCalls`;
+Importfehler aus den Tageszählern von Paket 4 (PR #3904, Deploy-Lauf 2267 am 21.12.2026; Tage davor
 zählen 0, auch die 7 Tage, die der Nachtlauf neu rechnet); Text „Teilbild“ in der Tabelle (Paket 5, PR 3).
 
 ## Paket 6: Wartestufen im Ablaufprofil
@@ -1452,13 +1450,16 @@ sehen davon nichts.
 ### Offen (Paket C)
 
 1. ~~Verlinkte Zutat antippen (Tech-Check P46): Rindertatar für 4 statt 5 Portionen, danach auch die Suppe nicht mehr für 15.~~ Erledigt mit PR #3955 (gemergt 26.12.2026, Merge 098c662, Deploy-Lauf 2318 erfolgreich): Das Tatar öffnet mit der Menge
-   aus der Zutat am ersten Schritt, und zurück steht die Suppe wieder an ihrem Schritt mit 15 Portionen, auch wer aus dem Ablauf kam. „Zurück zum Ablauf“ bleibt dabei stehen.
-2. **Karamell mit zu großer Menge im Plan** (Tech-Check P48): Der Planer versteht einen Verweis in Esslöffeln auf ein Rezept in ml als ganzes Rezept (1875 statt 169 ml), Einkaufsliste und Kochmodus
-   rechnen richtig. An den Minuten ändert das nur etwas, wenn das verlinkte Rezept Handarbeit hat; im Testmenü hat es keine. Es zählt aber zu Unrecht als „viel größere Menge“.
+   aus der Zutat am ersten Schritt, und zurück steht die Suppe wieder an ihrem Schritt mit 15 Portionen, auch wer aus dem Ablauf kam. Seit
+   28.12.2026 steht im verlinkten Rezept „Zurück zu {Suppe}“ statt „Zurück zum Ablauf“ (Tech-Check P49): Es geht einen Schritt zurück, von dort in den Ablauf.
+2. ~~Karamell mit zu großer Menge im Plan (Tech-Check P48): 1875 statt 169 ml.~~ Erledigt 28.12.2026: Der Planer zählt mit derselben Funktion wie die Einkaufsliste, wie viele Portionen ein Verweis meint
+   (`portionenAusVerweis`, `einkaufVerweise.js`): „3 Esslöffel“ von einem Rezept in ml sind 45 ml, von einer Pizzasauce für 15 Portionen sind es 3. Nennt der Verweis keine Portionen, plant er weiter das ganze
+   Rezept. Ein Plan, in dem sich dadurch eine Menge ändert, gilt beim nächsten Öffnen als veraltet.
 3. **Vorheizen steht davor:** 39 von 1.304 Abschnitten im Bestand beginnen mit einem Schritt, der nur vorheizt. Die Arbeit öffnet dann dort, einen Wisch zu früh.
 4. **Zwei Abschnitte im Bestand springen im Rezept** (Schritte 2 und 8, 1 und 6). Der Topf öffnet nur den ersten oder den letzten davon.
 5. **Portionen von Tatar und Karamell:** Wer sie im Kochmodus ändert, ändert nur die Ansicht. Beim nächsten Öffnen gilt wieder die Menge aus dem Menü.
-6. **Tipp auf einen entfernten Schritt-Punkt** (Rest von Tech-Check M22) fährt weiter weich und kann auf einem stockenden Gerät davor stehen bleiben (1 von 22 Versuchen, gebremst).
+6. ~~Tipp auf einen entfernten Schritt-Punkt (Rest von Tech-Check M22) fährt weich und kann auf einem stockenden Gerät davor stehen bleiben.~~ Erledigt 28.12.2026: Weich fährt der Kochmodus nur zum
+   Schritt daneben, weiter weg springt er.
 
 ## Nach Heiligabend, Paket D: Plan selbst steuern (gehört zu Paket 10, PR 6)
 

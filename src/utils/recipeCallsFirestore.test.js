@@ -24,15 +24,14 @@ jest.mock('firebase/firestore', () => ({
   orderBy: (...args) => mockOrderBy(...args),
   where: (...args) => mockWhere(...args),
   limit: (...args) => mockLimit(...args),
-  serverTimestamp: () => mockServerTimestamp(),
-  Timestamp: { fromDate: (date) => ({ toDate: () => date, _isMock: true }) }
+  serverTimestamp: () => mockServerTimestamp()
 }));
 
 import {
   logRecipeCall,
   getRecipeCalls,
-  getRecentRecipeCalls,
   getRecentRecipeViewCounts,
+  getRezeptAufrufTage,
   getRecipeCallDays,
   getRecipeCallAggregates,
   RECIPE_CALLS_LIMIT,
@@ -88,7 +87,7 @@ describe('logRecipeCall', () => {
     );
   });
 
-  it('does not store the e-mail address (recipeCalls is readable by all members)', async () => {
+  it('does not store the e-mail address (admins see it from the profiles)', async () => {
     mockAddDoc.mockResolvedValue({ id: 'new-call-id' });
     const user = { id: 'user-1', vorname: 'Max', email: 'max@example.com' };
 
@@ -186,39 +185,6 @@ describe('getRecipeCalls', () => {
   });
 });
 
-describe('getRecentRecipeCalls', () => {
-  it('queries with a where timestamp filter', async () => {
-    const mockDocs = [
-      { id: 'call-1', data: () => ({ recipeId: 'r1', recipeTitle: 'Rezept A', timestamp: 'ts1' }) }
-    ];
-    mockGetDocs.mockResolvedValue({ docs: mockDocs });
-
-    const result = await getRecentRecipeCalls(7);
-
-    expect(mockWhere).toHaveBeenCalledWith('timestamp', '>=', expect.anything());
-    expect(mockOrderBy).toHaveBeenCalledWith('timestamp', 'desc');
-    expect(result).toEqual([
-      { id: 'call-1', recipeId: 'r1', recipeTitle: 'Rezept A', timestamp: 'ts1' }
-    ]);
-  });
-
-  it('returns empty array if getDocs fails', async () => {
-    mockGetDocs.mockRejectedValue(new Error('Firestore error'));
-
-    const result = await getRecentRecipeCalls(30);
-
-    expect(result).toEqual([]);
-  });
-
-  it('returns empty array when no calls in the time window', async () => {
-    mockGetDocs.mockResolvedValue({ docs: [] });
-
-    const result = await getRecentRecipeCalls(30);
-
-    expect(result).toEqual([]);
-  });
-});
-
 describe('getRecipeCallAggregates', () => {
   it('reads the consolidated calls, newest period first, with an upper bound', async () => {
     mockGetDocs.mockResolvedValue({
@@ -255,65 +221,33 @@ describe('getRecipeCallDays', () => {
   });
 });
 
-describe('getRecentRecipeViewCounts („Im Trend“)', () => {
-  const berlinDay = (date) => date.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
-
+describe('Aufrufe ohne Namen („Im Trend“, Küchenstars; Tech-Check S42)', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ now: new Date('2026-11-17T10:00:00Z') });
-    // resetMocks (jest.config.js) entfernt die Implementierung aus der Mock-Fabrik.
-    mockQuery.mockImplementation((...args) => args);
+    // 23:30 UTC ist in Berlin schon der 17.11.
+    jest.useFakeTimers({ now: new Date('2026-11-16T23:30:00Z') });
   });
 
   afterEach(() => {
     jest.useRealTimers();
   });
 
-  it('counts raw calls of the window plus the day documents of its older days', async () => {
-    mockCollection.mockImplementation((_db, name) => name);
-    mockGetDocs.mockImplementation((q) => Promise.resolve(q[0] === 'recipeCalls'
-      ? {
-        docs: [
-          { id: 'c1', data: () => ({ recipeId: 'r1' }) },
-          { id: 'c2', data: () => ({ recipeId: 'r1' }) },
-          { id: 'c3', data: () => ({ recipeId: 'r2' }) },
-          { id: 'c4', data: () => ({}) },
-        ]
-      }
-      : {
-        docs: [
-          {
-            id: '2026-11-01',
-            data: () => ({
-              day: '2026-11-01',
-              users: {
-                anna: { count: 3, recipeCounts: { r1: 2, r3: 1 } },
-                gaeste: { count: 2, recipeCounts: { r2: 2, kaputt: -1 } },
-              },
-            }),
-          },
-          { id: '2026-10-20', data: () => ({ day: '2026-10-20', users: { ben: { count: 1, recipeCounts: { r3: 1 } } } }) },
-        ]
-      }));
+  it('reads the day counters of the window, never the calls with names', async () => {
+    const tage = [{ tag: '2026-11-17', rezepte: { r1: 2 } }, { tag: '2026-11-01', rezepte: { r1: 1, r3: 4 } }, { tag: '2026-10-20' }];
+    mockGetDocs.mockResolvedValue({ docs: tage.map((tag) => ({ data: () => tag })) });
 
-    const counts = await getRecentRecipeViewCounts(30);
+    await expect(getRezeptAufrufTage(30)).resolves.toEqual(tage);
+    await expect(getRecentRecipeViewCounts(30)).resolves.toEqual(new Map([['r1', 3], ['r3', 4]]));
 
-    expect(counts).toEqual(new Map([['r1', 4], ['r2', 3], ['r3', 2]]));
-    const cutoff = new Date('2026-11-17T10:00:00Z');
-    cutoff.setDate(cutoff.getDate() - 30);
-    expect(mockWhere).toHaveBeenCalledWith('timestamp', '>=', expect.objectContaining({ _isMock: true }));
-    expect(mockWhere).toHaveBeenCalledWith('day', '>=', berlinDay(cutoff));
-    expect(mockWhere).toHaveBeenCalledWith('day', '>=', '2026-10-18');
+    expect(mockCollection.mock.calls).toEqual([[{}, 'rezeptAufrufTage'], [{}, 'rezeptAufrufTage']]);
+    expect(mockWhere).toHaveBeenCalledWith('tag', '>=', '2026-10-18');
     expect(mockLimit).toHaveBeenCalledWith(RECIPE_CALL_DAYS_LIMIT);
   });
 
-  it('falls back to the raw calls if the day documents cannot be read', async () => {
+  it('is empty if the counters cannot be read', async () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => {});
-    mockCollection.mockImplementation((_db, name) => name);
-    mockGetDocs.mockImplementation((q) => (q[0] === 'recipeCalls'
-      ? Promise.resolve({ docs: [{ id: 'c1', data: () => ({ recipeId: 'r1' }) }] })
-      : Promise.reject(new Error('permission-denied'))));
+    mockGetDocs.mockRejectedValue(new Error('permission-denied'));
 
-    await expect(getRecentRecipeViewCounts(30)).resolves.toEqual(new Map([['r1', 1]]));
+    await expect(getRecentRecipeViewCounts(30)).resolves.toEqual(new Map());
     error.mockRestore();
   });
 });

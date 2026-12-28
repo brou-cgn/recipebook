@@ -1192,6 +1192,31 @@ describe('MenuForm in anderer Sprache (Mehrsprachigkeit PR 6g)', () => {
   });
 });
 
+describe('MenuForm - Datum (Tech-Check P45)', () => {
+  const datum = (menu) => {
+    jest.useFakeTimers({ now: new Date('2026-12-28T23:30:00Z') }); // 29. Dezember, 0:30 Uhr
+    render(
+      <MenuForm menu={menu} recipes={[]} onSave={jest.fn()} onCancel={jest.fn()} currentUser={currentUser}
+        allUsers={[]} guestProfiles={guests} customDrinks={customDrinks} />,
+    );
+    return document.querySelector('#menuDate').value;
+  };
+  afterEach(() => { jest.useRealTimers(); });
+
+  test('ein neues Menü bekommt kurz nach Mitternacht den neuen Tag', () => {
+    expect(datum(null)).toBe('2026-12-29');
+  });
+
+  test.each([
+    ['ohne Datum: der Tag, an dem es angelegt wurde', { createdAt: '2026-10-01T22:30:00Z' }, '2026-10-02'],
+    ['ohne Datum und mit Firestore-Zeitstempel', { createdAt: { toDate: () => new Date('2026-10-01T22:30:00Z') } }, '2026-10-02'],
+    ['ohne Datum und Anlagetag: heute', {}, '2026-12-29'],
+    ['mit Datum: das eigene', { menuDate: '2026-12-24', createdAt: '2026-10-01T22:30:00Z' }, '2026-12-24'],
+  ])('ein Menü %s', (_name, felder, erwartet) => {
+    expect(datum({ id: 'm1', name: 'Fest', sections: [], ...felder })).toBe(erwartet);
+  });
+});
+
 describe('MenuForm - Rezeptversionen in der Suche und Vorschau per langem Druck', () => {
   const allUsers = [
     { id: 'user-anna', vorname: 'Anna' },

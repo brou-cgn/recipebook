@@ -28,6 +28,7 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { logAppCall } from './appCallsFirestore';
+import { darfZwischenspeicherLoeschen, loescheZwischenspeicher } from './firestoreZwischenspeicher';
 import { loescheOfflineBilder } from './offlineBilder';
 import { istSprache } from '../i18n/sprachen';
 import { erstelleT } from '../i18n/texte';
@@ -313,14 +314,17 @@ export const sendPasswordResetEmail = async (email) => {
 };
 
 /**
- * Logout current user
+ * Logout current user. Removes what the app kept on the device for offline use (recipes, lists, images); the page
+ * reloads for that, see firestoreZwischenspeicher.js.
  * @returns {Promise<void>}
  */
 export const logoutUser = async () => {
   try {
+    const darfLoeschen = await darfZwischenspeicherLoeschen();
     await signOut(auth);
     currentUserCache = null;
     await loescheOfflineBilder();
+    if (darfLoeschen) await loescheZwischenspeicher();
   } catch (error) {
     console.error('Logout error:', error);
   }

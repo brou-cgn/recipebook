@@ -22,19 +22,19 @@ const formatMonthYear = (value, sprache) => {
  *
  * Einstieg in den Swipestapel der persönlichen Liste "Für dich entdeckt"
  * (siehe utils/fuerDichEntdeckt.js), ähnlich den Rückblicken der Fotos-App.
- * Die Beschreibung der Liste dient als Thementitel, `themeLabel` als kleine
- * Rubrik darüber (z. B. "Saison"), der Monat von `rotatedAt` ergänzt die
+ * Titel, Rubrik (`themeLabel`, z. B. "Saison") und Bild (`themeImage`) des
+ * Themas stehen seit der Rotation an der Liste, der Titel als ihre
+ * Beschreibung; das Thema selbst lesen nur Admins (Tech-Check S35). Ohne Bild
+ * zeigt die Kachel eine Collage der Rezepte. Der Monat von `rotatedAt` ergänzt die
  * Meta-Zeile ("5 Rezepte · Oktober 2026"); solange die Liste leer ist,
  * zeigt die Kachel einen Hinweis und ist nicht antippbar.
  *
  * Props:
  *   list       {Object}   die Liste "Für dich entdeckt"
- *   themeImage {string}   optionales Bild des aktuellen Themas; ersetzt die Rezeptbild-Collage
- *   themeTitle {string}   Beschreibung des aktuellen Themas; Ersatz, falls `list.description` leer ist
  *   recipes  {Array}    Rezepte der Liste (übernommene Kandidaten zählen nicht mit)
  *   onOpen   {Function} (listId) => void – öffnet den Swipestapel
  */
-function FuerDichEntdecktKachel({ list, recipes = [], themeImage = '', themeTitle: themeTitleProp = '', onOpen }) {
+function FuerDichEntdecktKachel({ list, recipes = [], onOpen }) {
   const t = useTexte(startseiteTexte);
   const { sprache } = useSprache();
   const listenBeschreibung = useListenBeschreibung();
@@ -55,8 +55,9 @@ function FuerDichEntdecktKachel({ list, recipes = [], themeImage = '', themeTitl
   }));
   // Thema und Rubrik sind Inhalt (gepflegt bzw. vom System gesetzt), der Ersatztext ist Oberfläche. Das Thema
   // steht als Beschreibung an der Liste und erscheint übersetzt wie die Beschreibungen eigener Listen (PR 6u).
-  const themeTitle = listenBeschreibung(list) || themeTitleProp.trim() || t('themenStandard');
+  const themeTitle = listenBeschreibung(list) || t('themenStandard');
   const themeLabel = (typeof list.themeLabel === 'string' && list.themeLabel.trim()) || '';
+  const themeImage = typeof list.themeImage === 'string' ? list.themeImage : '';
   const countText = t('rezepte', { anzahl: count });
   const monthYear = formatMonthYear(list.rotatedAt, sprache);
   // Systemname der Liste in der geltenden Sprache; eigene Namen bleiben

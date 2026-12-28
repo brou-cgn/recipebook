@@ -11,7 +11,7 @@
  */
 import { TITEL_PLATZHALTER } from '../ablaufprofil/anzeige';
 import { ablaufHashEingabe, portionenBasis } from '../ablaufprofil/hash';
-import { extractQuantityFromPrefix } from '../nutritionUtils';
+import { portionenAusVerweis } from '../einkaufVerweise';
 import { berlinTag, verschiebeTag } from '../nutzungTage';
 import { decodeRecipeLink } from '../recipeLinks';
 import { sha256Hex } from '../sha256';
@@ -78,12 +78,10 @@ function portionenAmMenue(menu, rezept) {
   return amMenue > 0 ? amMenue : portionenBasis(rezept);
 }
 
-// „1 Teil“, „2 Portionen“ und eine nackte Zahl zählen Portionen, wie in der Einkaufsliste. „200 ml“ sagt nichts darüber.
-const ZAEHLT_PORTIONEN = /^[\d.,/\s]+(teile?|portion(en)?|parts?|servings?|stücke?|x)?\.?$/i;
-
 /**
- * Verlinkte Rezepte aller Gerichte (Teig, Fond), auch über andere verlinkte, mit den Portionen, die sie zusammen
- * brauchen. Ohne Anzahl am Link gilt das ganze verlinkte Rezept, im Verhältnis des Gerichts.
+ * Verlinkte Rezepte aller Gerichte (Teig, Fond), auch über andere verlinkte, mit den Portionen, die sie zusammen brauchen. Wie viele
+ * ein Link meint, zählt die Einkaufsliste (portionenAusVerweis); sagt er nichts darüber, gilt das ganze verlinkte Rezept, im
+ * Verhältnis des Gerichts.
  * @returns {Array<{id: string, rezept: Object|null, portionen: number|null}>} `rezept` null: nicht (mehr) lesbar
  */
 export function verlinkteRezepte(gaenge, recipes) {
@@ -100,8 +98,7 @@ export function verlinkteRezepte(gaenge, recipes) {
         continue;
       }
       const basis = portionenBasis(ziel);
-      const anzahl = ZAEHLT_PORTIONEN.test(link.quantityPrefix || '') ? extractQuantityFromPrefix(link.quantityPrefix) : null;
-      const portionen = (anzahl > 0 ? anzahl : basis) * faktor;
+      const portionen = (portionenAusVerweis(link.quantityPrefix, ziel) ?? basis) * faktor;
       const bisher = gefunden.get(ziel.id)?.portionen || 0;
       gefunden.set(ziel.id, { id: ziel.id, rezept: ziel, portionen: bisher + portionen });
       sammle(ziel, portionen / basis, [...pfad, ziel.id]);

@@ -1156,6 +1156,31 @@ const SCREENS = [
       await shot();
     },
   },
+  // Kochmodus eines Rezepts, das eine verlinkte Zutat geöffnet hat: Oben links geht es zurück ins erste (Tech-Check P49), auf dem
+  // Handy quer über den Zutaten. Die verlinkte Zutat bekommt die Linsensuppe nur dafür
+  ...[
+    ['kochmodus-verlinktes-rezept', ['handy-hell', 'handy-dunkel', 'tablet-hell']],
+    ['kochmodus-verlinktes-rezept-quer', ['handy-hell']],
+  ].map(([name, variants]) => ({
+    name,
+    variants,
+    run: async (page, shot) => {
+      const original = RECIPES.find((r) => r.id === 'rezept-linsensuppe').ingredients;
+      await patchDoc('recipes/rezept-linsensuppe', { ingredients: ['2 Portionen #recipe:rezept-thai-curry:Curry', ...original] });
+      try {
+        await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+        if (name.endsWith('quer')) await page.setViewportSize({ width: 844, height: 390 }); // öffnet den Kochmodus von selbst
+        else await page.locator('[aria-label="Kochmodus aktivieren"]').first().click();
+        await page.locator('.step-card').first().waitFor();
+        await page.getByRole('button', { name: 'Grünes Thai-Curry mit Gemüse' }).click();
+        await page.getByRole('button', { name: 'Zurück zu Linsensuppe mit Kreuzkümmel' }).waitFor();
+        await pause(page, 1000);
+        await shot();
+      } finally {
+        await patchDoc('recipes/rezept-linsensuppe', { ingredients: original });
+      }
+    },
+  })),
   {
     // Kochmodus ohne Rollen-Flag parallelKochen (wie das Testkonto): Timer auf Schritt 3 läuft, man steht auf
     // Schritt 2. Seit Tech-Check P9 steht die Restzeit als Chip über dem Fortschritt, vorher nirgends.

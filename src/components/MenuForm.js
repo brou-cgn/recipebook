@@ -58,6 +58,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useEventName } from '../hooks/useMenueEventText';
+import { ortsTag } from '../utils/ortsTag';
 
 const MOBILE_BREAKPOINT = 768;
 
@@ -1078,13 +1079,9 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
         } else if (menu.createdAt instanceof Date) {
           date = menu.createdAt;
         }
-        if (date) {
-          setMenuDate(date.toISOString().slice(0, 10));
-        } else {
-          setMenuDate(new Date().toISOString().slice(0, 10));
-        }
+        setMenuDate(ortsTag(date));
       } else {
-        setMenuDate(new Date().toISOString().slice(0, 10));
+        setMenuDate(ortsTag());
       }
       
       // Load existing sections or create a default one
@@ -1101,7 +1098,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
     } else {
       // New menu - create default section
       setSections([createMenuSection('Hauptspeise', [])]);
-      setMenuDate(new Date().toISOString().slice(0, 10));
+      setMenuDate(ortsTag());
       setEventId(null);
       setEventOwnerId(null);
       setDescriptionGuestIds([]);
