@@ -40,6 +40,7 @@ Object.assign(exports, require('./handlers/discover'), require('./handlers/follo
     require('./handlers/loeschfristen'),
     require('./handlers/vorschaubilder'),
     require('./handlers/bildMetadaten'),
+    require('./handlers/rezeptFotos'),
     require('./handlers/nutritionRecalc'),
     require('./handlers/versionChanges'),
     require('./handlers/cookingTimers'),

@@ -61,7 +61,6 @@ const BASELINE = {
   // Prüft gespeicherten Inhalt, keine Anzeige
   'utils/recipeContent.js': 2,
   // Löschen: entfernt die gespeicherten Bilder aus Storage
-  'utils/recipeFirestore.js': 5,
 };
 
 function walk(node, visit, parent) {

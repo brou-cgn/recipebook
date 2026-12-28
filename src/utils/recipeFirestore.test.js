@@ -54,11 +54,6 @@ jest.mock('firebase/functions', () => ({
   httpsCallable: (...args) => mockHttpsCallable(...args)
 }));
 
-// Mock Storage Utils
-jest.mock('./storageUtils', () => ({
-  deleteRecipeImage: jest.fn()
-}));
-
 // Mock Firestore Utils
 jest.mock('./firestoreUtils', () => ({
   removeUndefinedFields: jest.fn((obj) => obj)

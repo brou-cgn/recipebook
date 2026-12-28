@@ -87,27 +87,11 @@ test('große Mengen in Batches bis 400', async () => {
   assert.equal(db.store.size, 0);
 });
 
-const storageUrl = (path) =>
-  `https://firebasestorage.googleapis.com/v0/b/b/o/${encodeURIComponent(path)}?alt=media&token=t`;
-
-const makeBucket = (failFor) => {
-  const deleted = [];
-  return {
-    deleted,
-    file: (path) => ({
-      delete: async () => {
-        if (path === failFor) throw new Error('boom');
-        deleted.push(path);
-      },
-    }),
-  };
-};
-
 const recipeSeed = () => ({
   'groups/g-public': {type: 'public'},
   'groups/g-private': {type: 'private', memberIds: ['anna', 'ben']},
-  'recipes/draft': {authorId: 'anna', isPrivate: true, images: [{url: storageUrl('recipes/draft/a.jpg')}], image: 'data:image/png;base64,xx'},
-  'recipes/privateList': {authorId: 'anna', groupId: 'g-private', image: storageUrl('recipes/privateList/b.jpg')},
+  'recipes/draft': {authorId: 'anna', isPrivate: true},
+  'recipes/privateList': {authorId: 'anna', groupId: 'g-private'},
   'recipes/privateList/ratings/ben': {value: 5},
   'recipes/orphanList': {authorId: 'anna', groupId: 'g-gone'},
   'recipes/published': {authorId: 'anna', groupId: 'g-private', publishedToPublic: true},
@@ -134,8 +118,7 @@ test('isPublicRecipe: Entwurf, unbestätigter Import und private Liste sind nich
 
 test('löscht Entwürfe und Rezepte in privaten Listen, öffentliche und fremde bleiben', async () => {
   const db = makeDb(recipeSeed());
-  const bucket = makeBucket();
-  assert.deepEqual(await deleteNonPublicRecipesOfUser({db, bucket}, 'anna'), {deleted: 3, kept: 3});
+  assert.deepEqual(await deleteNonPublicRecipesOfUser(db, 'anna'), {deleted: 3, kept: 3});
   for (const gone of ['recipes/draft', 'recipes/privateList', 'recipes/privateList/ratings/ben', 'recipes/orphanList']) {
     assert.equal(db.store.has(gone), false, gone);
   }
@@ -144,38 +127,23 @@ test('löscht Entwürfe und Rezepte in privaten Listen, öffentliche und fremde 
   }
 });
 
-test('räumt Bilder im Storage und fremde cookDates auf den gelöschten Rezepten auf', async () => {
+test('räumt fremde cookDates auf den gelöschten Rezepten auf', async () => {
   const db = makeDb(recipeSeed());
-  const bucket = makeBucket();
-  await deleteNonPublicRecipesOfUser({db, bucket}, 'anna');
-  assert.deepEqual(bucket.deleted.sort(), ['recipes/draft/a.jpg', 'recipes/privateList/b.jpg']);
+  await deleteNonPublicRecipesOfUser(db, 'anna');
   assert.equal(db.store.has('cookDates/c1'), false);
   assert.equal(db.store.has('cookDates/c2'), true);
 });
 
-test('ein Bild, das sich nicht löschen lässt, hält das Löschen des Rezepts nicht auf', async () => {
-  const db = makeDb(recipeSeed());
-  const bucket = makeBucket('recipes/draft/a.jpg');
-  const logged = console.error;
-  console.error = () => {};
-  try {
-    await deleteNonPublicRecipesOfUser({db, bucket}, 'anna');
-  } finally {
-    console.error = logged;
-  }
-  assert.equal(db.store.has('recipes/draft'), false);
-});
-
 test('Rezepte anderer Autoren und ungültige UID bleiben unberührt', async () => {
   const db = makeDb(recipeSeed());
-  assert.deepEqual(await deleteNonPublicRecipesOfUser({db, bucket: makeBucket()}, 'a/b'), {deleted: 0, kept: 0});
-  assert.deepEqual(await deleteNonPublicRecipesOfUser({db, bucket: makeBucket()}, 'zoe'), {deleted: 0, kept: 0});
+  assert.deepEqual(await deleteNonPublicRecipesOfUser(db, 'a/b'), {deleted: 0, kept: 0});
+  assert.deepEqual(await deleteNonPublicRecipesOfUser(db, 'zoe'), {deleted: 0, kept: 0});
   assert.equal(db.store.has('recipes/foreign'), true);
 });
 
 test('unlesbare Liste: Fehler statt Raten, nichts gelöscht', async () => {
   const db = makeDb(recipeSeed());
   db.doc = () => ({get: async () => { throw new Error('unavailable'); }});
-  await assert.rejects(deleteNonPublicRecipesOfUser({db, bucket: makeBucket()}, 'anna'), /unavailable/);
+  await assert.rejects(deleteNonPublicRecipesOfUser(db, 'anna'), /unavailable/);
   assert.equal(db.store.has('recipes/draft'), true);
 });

@@ -318,10 +318,6 @@ jest.mock('./utils/recipeCallsFirestore', () => ({
   logRecipeCall: jest.fn(),
 }));
 
-jest.mock('./utils/storageUtils', () => ({
-  deleteRecipeThumbnail: jest.fn(() => Promise.resolve()),
-}));
-
 jest.mock('./utils/recipeFirestore', () => ({
   subscribeToRecipes: jest.fn(() => () => {}),
   filterVisibleRecipes: (recipes) => recipes,

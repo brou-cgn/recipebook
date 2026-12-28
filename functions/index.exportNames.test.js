@@ -58,6 +58,7 @@ const EXPECTED_EXPORTS = [
   'processNutritionRecalcRequest',
   'processShortcutImportJob',
   'processVideoImportUpload',
+  'raeumeRezeptFotosAuf',
   'recipeImportPage',
   'recoverStuckImportJobs',
   'refreshDiscoverTopicRuleMatches',
