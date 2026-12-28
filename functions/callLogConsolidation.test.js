@@ -7,7 +7,6 @@ const {
   consolidationCutoff,
   dailyCutoff,
   formatConsolidationSummary,
-  normalizeTrendingDays,
   planBatches,
   startOfBerlinDay,
   startOfBerlinMonth,
@@ -178,27 +177,6 @@ test('Grenzen: 14 Tage für Einzelaufrufe, Beginn des Vormonats für Monate, jew
   assert.equal(startOfBerlinDay(2026, 10, 26).toISOString(), '2026-10-25T23:00:00.000Z');
 });
 
-test('Monatsgrenze mit Trend-Zeitfenster: die Tage des Fensters bleiben Tagesdokumente', () => {
-  // 90 Tage vor dem 1.12. ist der 2.9. -> Monate erst vor September.
-  assert.equal(consolidationCutoff(DEC_RUN, 90).toISOString(), '2026-08-31T22:00:00.000Z');
-  // Nach dem kurzen Februar reichen 30 Tage bis in den Januar zurück.
-  assert.equal(consolidationCutoff(new Date('2027-03-01T03:30:00Z'), 30).toISOString(), '2026-12-31T23:00:00.000Z');
-  assert.equal(consolidationCutoff(new Date('2027-03-01T03:30:00Z')).toISOString(), '2027-01-31T23:00:00.000Z');
-  // Kürzeres Fenster ändert nichts: mindestens der Vormonat bleibt.
-  assert.equal(consolidationCutoff(DEC_RUN, 7).toISOString(), '2026-10-31T23:00:00.000Z');
-});
-
-test('Trend-Zeitfenster aus den Einstellungen: wie im Client, unbrauchbare Werte ergeben 30 Tage', () => {
-  assert.equal(normalizeTrendingDays(undefined), 30);
-  assert.equal(normalizeTrendingDays(null), 30);
-  assert.equal(normalizeTrendingDays(0), 30);
-  assert.equal(normalizeTrendingDays(Number.NaN), 30);
-  assert.equal(normalizeTrendingDays('abc'), 30);
-  assert.equal(normalizeTrendingDays('45'), 45);
-  assert.equal(normalizeTrendingDays(14.2), 15);
-  assert.equal(normalizeTrendingDays(365), 365);
-});
-
 test('Batches: unter dem Limit, jedes Ziel einmal je Batch, eine Quelle nie geteilt, nichts geht verloren', () => {
   const source = (id, ...targets) => ({ref: {id}, contributions: targets.map((path) => ({target: {path}}))});
   const sources = [
@@ -249,7 +227,7 @@ test('Einzelaufrufe: älter als 14 Tage je Tag, vor dem Vormonat je Anwender und
     ...recipeCall('gast4', 'r1', '2026-10-05T09:00:00Z', {isGuest: true, userVorname: 'Gast', userNachname: ''}),
   });
 
-  const outcome = await consolidateCallLogs({db, FieldValue, now: DEC_RUN, trendingDays: 30});
+  const outcome = await consolidateCallLogs({db, FieldValue, now: DEC_RUN});
 
   assert.deepEqual(outcome.results.map(rowSummary), [
     {consolidated: 14, foldedDays: 0, foldedMonths: 0, complete: true, error: null},
@@ -384,26 +362,6 @@ test('Tage im laufenden Jahr werden zu Monaten, Monate des laufenden Jahres blei
   assert.equal(db.store.get('appCallAggregates/2027-02_anna').count, 2);
   assert.equal(db.store.get('appCallAggregates/2027-02_anna').month, 2);
   assert.deepEqual(pathsIn(db, 'appCallDays'), ['appCallDays/2027-03-10'], 'der Vormonat bleibt in Tagen');
-});
-
-test('langes Trend-Zeitfenster: Rezept-Tage bleiben Tage, App-Aufrufe werden trotzdem zu Monaten', async () => {
-  const db = makeDb({
-    'recipeCallDays/2026-09-05': dayDoc('2026-09-05', {anna: dayUser('anna', 1, {recipeCounts: {r1: 1}})}),
-    ...recipeCall('anna', 'r1', '2026-08-20T09:00:00Z'),
-    ...recipeCall('anna', 'r1', '2026-09-20T09:00:00Z'),
-    ...recipeCall('anna', 'r1', '2026-10-20T09:00:00Z'),
-    ...appCall('anna', '2026-09-20T09:00:00Z'),
-    ...appCall('anna', '2026-10-20T09:00:00Z'),
-  });
-  await consolidateCallLogs({db, FieldValue, now: DEC_RUN, trendingDays: 90});
-  assert.equal(db.store.get('recipeCallAggregates/2026-08_anna').count, 1);
-  assert.deepEqual(pathsIn(db, 'recipeCallDays'), [
-    'recipeCallDays/2026-09-05', 'recipeCallDays/2026-09-20', 'recipeCallDays/2026-10-20',
-  ]);
-  assert.equal(pathsIn(db, 'recipeCalls').length, 0);
-  assert.equal(db.store.get('appCallAggregates/2026-09_anna').count, 1);
-  assert.equal(db.store.get('appCallAggregates/2026-10_anna').count, 1);
-  assert.deepEqual(pathsIn(db, 'appCallDays'), []);
 });
 
 test('viele Aufrufe: mehrere Seiten und Batches, Summen stimmen', async () => {

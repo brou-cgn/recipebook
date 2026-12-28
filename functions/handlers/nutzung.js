@@ -4,9 +4,10 @@
  */
 
 const {onSchedule} = require('firebase-functions/v2/scheduler');
-const {onDocumentWritten} = require('firebase-functions/v2/firestore');
+const {onDocumentCreated, onDocumentWritten} = require('firebase-functions/v2/firestore');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {nutzungZaehlen, zaehleKochsitzung, formatiereZusammenfassung} = require('../nutzungZaehler');
+const {zaehleRezeptAufruf} = require('../shared/rezeptAufrufe');
 
 /**
  * Täglich um 4:45 (Berlin): rechnet die Zähler der letzten 7 Tage neu und schreibt je Tag ein
@@ -40,4 +41,10 @@ exports.zaehleKochsitzung = onDocumentWritten(
       const nachher = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
       await zaehleKochsitzung({db: getFirestore(), FieldValue, jetzt: new Date(), vorher, nachher});
     },
+);
+
+/** Zählt jeden Rezeptaufruf in rezeptAufrufTage, ohne Namen (Tech-Check S42, shared/rezeptAufrufe.js). */
+exports.zaehleRezeptAufruf = onDocumentCreated(
+    {document: 'recipeCalls/{callId}'},
+    (event) => zaehleRezeptAufruf(getFirestore(), event.data?.data()),
 );

@@ -880,10 +880,10 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Recipe calls audit log collection. Read by members for "Im Trend";
-    // guests and share-link visitors get nothing.
+    // Recipe calls audit log collection. Names who opened which recipe, so it is
+    // read like appCalls; „Im Trend“ uses rezeptAufrufTage below (Tech-Check S42).
     match /recipeCalls/{callId} {
-      allow read: if isMember();
+      allow read: if canSeeAppCalls();
       allow create: if isAuthenticated()
         && isValidCallLog(request.resource.data,
              ['recipeId', 'recipeTitle', 'userId', 'userVorname', 'userNachname', 'isGuest', 'timestamp'])
@@ -897,16 +897,20 @@ service cloud.firestore {
     // täglichen Job nightlyCallLogConsolidation (Admin SDK): Aufrufe älter als
     // 14 Tage je Tag (…Days, alle Anwender des Tages im Feld users), Tage vor dem
     // Vormonat je Anwender und Monat, frühere Jahre je Anwender und Jahr
-    // (…Aggregates).
-    // App-Aufrufe lesen wie appCalls. Rezept-Tage lesen Mitglieder wie
-    // recipeCalls, weil „Im Trend“ sie mitzählt; Monate und Jahre zeigt nur die
-    // Seite Küchenbetrieb.
+    // (…Aggregates). Gelesen wie appCalls, die Seite Küchenbetrieb zeigt sie.
     match /appCallDays/{day} {
       allow read: if canSeeAppCalls();
       allow write: if false;
     }
 
     match /recipeCallDays/{day} {
+      allow read: if canSeeAppCalls();
+      allow write: if false;
+    }
+
+    // Aufrufe je Rezept und Tag ohne Namen, für „Im Trend“ und die Küchenstars
+    // (Tech-Check S42, functions/shared/rezeptAufrufe.js). Gäste sehen beides nicht.
+    match /rezeptAufrufTage/{tag} {
       allow read: if isMember();
       allow write: if false;
     }

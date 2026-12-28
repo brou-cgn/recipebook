@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import './MeineKuechenstarsPage.css';
-import { getRecentRecipeCalls } from '../utils/recipeCallsFirestore';
+import { getRecentRecipeViewCounts } from '../utils/recipeCallsFirestore';
 import { UnterseiteKopf, Kennzahl } from './Unterseite';
 import { useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import chefkochTexte from '../i18n/texte/chefkochUndMehr';
 import allgemeinTexte from '../i18n/texte/allgemein';
 
 function MeineKuechenstarsPage({ onBack, currentUser, recipes = [] }) {
-  const [recipeCalls, setRecipeCalls] = useState([]);
+  const [aufrufe, setAufrufe] = useState(new Map());
   const [loading, setLoading] = useState(true);
   // Texte der Seite (Mehrsprachigkeit PR 6o); Rezepttitel wie überall über useRezeptTitel
   const t = useTexte(chefkochTexte);
@@ -15,9 +15,9 @@ function MeineKuechenstarsPage({ onBack, currentUser, recipes = [] }) {
   const zeigeTitel = useRezeptTitel();
 
   useEffect(() => {
-    getRecentRecipeCalls(14)
-      .then(calls => {
-        setRecipeCalls(calls);
+    getRecentRecipeViewCounts(14)
+      .then(counts => {
+        setAufrufe(counts);
         setLoading(false);
       })
       .catch(err => {
@@ -28,17 +28,11 @@ function MeineKuechenstarsPage({ onBack, currentUser, recipes = [] }) {
 
   const ownRecipes = recipes.filter(r => r.authorId === currentUser?.id);
 
-  const top20 = (() => {
-    const callCountById = new Map();
-    recipeCalls.forEach(call => {
-      callCountById.set(call.recipeId, (callCountById.get(call.recipeId) || 0) + 1);
-    });
-    return ownRecipes
-      .map(recipe => ({ recipe, count: callCountById.get(recipe.id) || 0 }))
-      .filter(({ count }) => count > 0)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 20);
-  })();
+  const top20 = ownRecipes
+    .map(recipe => ({ recipe, count: aufrufe.get(recipe.id) || 0 }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 20);
 
   const maxCount = top20.length ? top20[0].count : 1;
   const summeAufrufe = top20.reduce((summe, { count }) => summe + count, 0);

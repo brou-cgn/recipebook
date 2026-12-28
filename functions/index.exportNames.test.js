@@ -105,6 +105,7 @@ const EXPECTED_EXPORTS = [
   'bestaetigeAblaufprofil',
   'ergaenzeAblaufStufen',
   'zaehleKochsitzung',
+  'zaehleRezeptAufruf',
 ];
 
 function loadIndex() {

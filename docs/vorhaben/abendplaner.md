@@ -564,10 +564,10 @@ einträgt. Das Kochtagebuch ist freiwillig; `abende.gekocht` ist deshalb eine Un
    (Tech-Check P45).
 3. **Kochtagebuch-Menge unbekannt:** `cookDates` ist nicht im BigQuery-Export; wie oft „Heute gekocht“
    genutzt wird, zeigen erst die Zähler.
-4. **Namen in den Rezeptaufrufen:** Jedes Mitglied sieht in `recipeCalls` und `recipeCallDays`, wer an welchem
-   Tag welche Rezepte aufgerufen hat; „Im Trend“ bräuchte nur die Zahlen (Tech-Check S42, nicht Teil von Paket 5).
 
-Erledigt: Importfehler aus den Tageszählern von Paket 4 (PR #3904, Deploy-Lauf 2267 am 21.12.2026; Tage davor
+Erledigt: Namen in den Rezeptaufrufen (Tech-Check S42, 28.12.2026): Mitglieder lesen für „Im Trend“ nur noch Zähler
+je Rezept (`rezeptAufrufTage`), wer aufgerufen hat, sehen nur Admins und Rollen mit der Berechtigung `appCalls`;
+Importfehler aus den Tageszählern von Paket 4 (PR #3904, Deploy-Lauf 2267 am 21.12.2026; Tage davor
 zählen 0, auch die 7 Tage, die der Nachtlauf neu rechnet); Text „Teilbild“ in der Tabelle (Paket 5, PR 3).
 
 ## Paket 6: Wartestufen im Ablaufprofil

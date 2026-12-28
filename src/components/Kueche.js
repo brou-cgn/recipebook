@@ -19,7 +19,7 @@ import {
 import { getAllCookDates } from '../utils/recipeCookDates';
 import { getCategoryImages } from '../utils/categoryImages';
 import { getRecentAppCalls } from '../utils/appCallsFirestore';
-import { getRecentRecipeCalls } from '../utils/recipeCallsFirestore';
+import { aufrufeJeRezept, aufrufTag, getRezeptAufrufTage } from '../utils/recipeCallsFirestore';
 import { isBase64Image } from '../utils/imageUtils';
 import { useNutritionReference } from '../contexts/NutritionReferenceContext';
 import { getCuisineProposals } from '../utils/cuisineProposalsFirestore';
@@ -86,43 +86,23 @@ function getLastSevenDaysAppCallCounts(appCalls) {
   return days;
 }
 
-function getLastSevenDaysRecipeCallCounts(recipeCalls) {
-  const now = new Date();
-  const days = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-    days.push({ year: d.getFullYear(), month: d.getMonth(), day: d.getDate(), count: 0 });
-  }
-  recipeCalls.forEach(call => {
-    const date = parseCallTimestamp(call);
-    if (!date || isNaN(date.getTime())) return;
-    const entry = days.find(d => d.year === date.getFullYear() && d.month === date.getMonth() && d.day === date.getDate());
-    if (entry) entry.count++;
+function RecipeCallsBarChart({ aufrufTage, recipes }) {
+  const jeTag = new Map(aufrufTage.map(({ tag, rezepte }) => [tag, rezepte || {}]));
+  const counts = [6, 5, 4, 3, 2, 1, 0].map(daysAgo => {
+    const rezepte = jeTag.get(aufrufTag(daysAgo)) || {};
+    return recipes.reduce((sum, { id }) => sum + (rezepte[id] || 0), 0);
   });
-  return days;
-}
-
-function RecipeCallsBarChart({ recipeCalls }) {
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth();
-  const currentDay = now.getDate();
-  const dailyData = getLastSevenDaysRecipeCallCounts(recipeCalls);
-  const maxCount = Math.max(...dailyData.map(d => d.count), 1);
+  const maxCount = Math.max(...counts, 1);
 
   return (
     <div className="kueche-bar-chart" data-testid="recipe-calls-bar-chart" aria-hidden="true">
-      {dailyData.map((d, i) => {
-        const isToday = d.year === currentYear && d.month === currentMonth && d.day === currentDay;
-        const heightPercent = Math.max(MIN_BAR_HEIGHT_PERCENT, Math.round((d.count / maxCount) * 100));
-        return (
-          <div
-            key={i}
-            className={`kueche-bar-chart__bar${isToday ? ' kueche-bar-chart__bar--meine-kuechenstars' : ''}`}
-            style={{ height: `${heightPercent}%` }}
-          />
-        );
-      })}
+      {counts.map((count, i) => (
+        <div
+          key={i}
+          className={`kueche-bar-chart__bar${i === 6 ? ' kueche-bar-chart__bar--meine-kuechenstars' : ''}`}
+          style={{ height: `${Math.max(MIN_BAR_HEIGHT_PERCENT, Math.round((count / maxCount) * 100))}%` }}
+        />
+      ))}
     </div>
   );
 }
@@ -258,7 +238,7 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
   const [showWeinbegleitung, setShowWeinbegleitung] = useState(false);
   const canUseFollow = Boolean(currentUser?.follow) && !currentUser?.isGuest;
   const [appCalls, setAppCalls] = useState([]);
-  const [recipeCalls, setRecipeCalls] = useState([]);
+  const [aufrufTage, setAufrufTage] = useState([]);
   const [cookDates, setCookDates] = useState([]);
   const prevOpenPersonalData = React.useRef(false);
   const kuecheScrollPositionRef = React.useRef(0);
@@ -354,7 +334,7 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
 
   useEffect(() => {
     if (!currentUser) return;
-    getRecentRecipeCalls(14).then(calls => setRecipeCalls(calls)).catch(() => {});
+    getRezeptAufrufTage(14).then(setAufrufTage).catch(() => {});
   }, [currentUser]);
 
   useEffect(() => {
@@ -417,15 +397,12 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
     }).length;
   })();
 
-  const ownRecipeCalls = recipeCalls.filter(call => filteredRecipes.some(r => r.id === call.recipeId));
-
   const mostViewedRecipe = (() => {
-    if (!filteredRecipes.length) return null;
-    const counts = filteredRecipes.map(recipe => ({
-      recipe,
-      count: recipeCalls.filter(call => call.recipeId === recipe.id).length,
-    })).sort((a, b) => b.count - a.count);
-    return counts[0] && counts[0].count > 0 ? counts[0] : null;
+    const aufrufe = aufrufeJeRezept(aufrufTage);
+    const [erstes] = filteredRecipes
+      .map(recipe => ({ recipe, count: aufrufe.get(recipe.id) || 0 }))
+      .sort((a, b) => b.count - a.count);
+    return erstes?.count > 0 ? erstes : null;
   })();
 
   // Transform menus into the shape expected by RecipeTimeline
@@ -590,7 +567,7 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
                     <span className="kueche-tile-leer">{t('keineAufrufe')}</span>
                   )}
                 </span>
-                <RecipeCallsBarChart recipeCalls={ownRecipeCalls} />
+                <RecipeCallsBarChart aufrufTage={aufrufTage} recipes={filteredRecipes} />
               </Kachel>
             )}
 

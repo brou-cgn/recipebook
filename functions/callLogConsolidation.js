@@ -17,10 +17,8 @@
  * vergangenen Jahres werden ins Jahresdokument gefaltet. Gäste (anonyme Sitzungen,
  * je Gerät eine eigene uid) zählen je Zeitraum gemeinsam (Schlüssel `gaeste`).
  *
- * „Im Trend“ zählt die Rezeptaufrufe der letzten X Tage (settings/app.trendingDays)
- * aus Einzelaufrufen und recipeCallDays. Tagesdokumente innerhalb dieses Fensters
- * werden deshalb nicht zu Monaten verdichtet; ist es länger als ein Monat, bleiben
- * entsprechend mehr Tage stehen. appCalls hängen nicht daran.
+ * „Im Trend“ und die Küchenstars lesen nichts davon, sondern Zähler ohne Namen
+ * (rezeptAufrufTage, shared/rezeptAufrufe.js; Tech-Check S42).
  *
  * Absturzsicher und nebenläufig sicher: Jeder Batch erhöht die Zähler der Ziele
  * (FieldValue.increment) und löscht genau die gezählten Quelldokumente, atomar.
@@ -33,11 +31,8 @@
  * ist; die geplante Function steht in handlers/admin.js.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const TIME_ZONE = 'Europe/Berlin';
-// Wie DEFAULT_TRENDING_DAYS in src/utils/customLists.js.
-const DEFAULT_TRENDING_DAYS = 30;
-// So viele Tage bleiben Aufrufe einzeln (Küche und „Meine Küchenstars“ lesen 14 Tage roh).
+// So viele Tage bleiben Aufrufe einzeln.
 const RAW_DAYS = 14;
 const GUEST_KEY = 'gaeste';
 const UNKNOWN_KEY = 'unbekannt';
@@ -45,14 +40,10 @@ const PAGE_SIZE = 400;
 // Firestore erlaubt 500 Schreibvorgänge je Batch; Abstand wie in den übrigen Jobs.
 const MAX_BATCH_WRITES = 450;
 
-// perRecipe: Zähler je Rezept-ID; trendWindow: Tage des Trend-Zeitfensters bleiben Tagesdokumente.
+// perRecipe: Zähler je Rezept-ID
 const CALL_LOGS = Object.freeze([
-  Object.freeze({
-    source: 'appCalls', days: 'appCallDays', target: 'appCallAggregates', perRecipe: false, trendWindow: false,
-  }),
-  Object.freeze({
-    source: 'recipeCalls', days: 'recipeCallDays', target: 'recipeCallAggregates', perRecipe: true, trendWindow: true,
-  }),
+  Object.freeze({source: 'appCalls', days: 'appCallDays', target: 'appCallAggregates', perRecipe: false}),
+  Object.freeze({source: 'recipeCalls', days: 'recipeCallDays', target: 'recipeCallAggregates', perRecipe: true}),
 ]);
 
 const pad2 = (value) => String(value).padStart(2, '0');
@@ -116,17 +107,6 @@ function startOfBerlinMonth(year, month) {
 }
 
 /**
- * Zeitfenster „Im Trend“ aus settings/app wie im Client (getSortSettings):
- * fehlt der Wert oder ist er unbrauchbar, gelten 30 Tage.
- * @param {*} value - settings/app.trendingDays
- * @return {number}
- */
-function normalizeTrendingDays(value) {
-  const days = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
-  return Number.isFinite(days) && days >= 1 ? Math.ceil(days) : DEFAULT_TRENDING_DAYS;
-}
-
-/**
  * Grenze für Einzelaufrufe: Aufrufe davor sind älter als 14 Tage und werden zu
  * Tagesdokumenten. Immer der Beginn eines Berliner Tags.
  * @param {Date} now
@@ -139,19 +119,13 @@ function dailyCutoff(now) {
 
 /**
  * Grenze für Monate: Aufrufe und Tagesdokumente davor werden zu Monats- bzw.
- * Jahresdokumenten je Anwender. Immer der Beginn eines Berliner Monats: der Beginn
- * des Vormonats, oder früher, wenn ein Trend-Zeitfenster weiter zurückreicht.
+ * Jahresdokumenten je Anwender. Der Beginn des Vormonats in Berlin.
  * @param {Date} now
- * @param {?number} [trendingDays=null] - null: ohne Trend-Zeitfenster
  * @return {Date}
  */
-function consolidationCutoff(now, trendingDays = null) {
+function consolidationCutoff(now) {
   const {year, month} = berlinDate(now);
-  const previousMonth = startOfBerlinMonth(year, month - 1);
-  if (trendingDays === null) return previousMonth;
-  const windowStart = berlinDate(new Date(now.getTime() - normalizeTrendingDays(trendingDays) * DAY_MS));
-  const trendMonth = startOfBerlinMonth(windowStart.year, windowStart.month);
-  return trendMonth < previousMonth ? trendMonth : previousMonth;
+  return startOfBerlinMonth(year, month - 1);
 }
 
 const isKey = (value) => typeof value === 'string' && value.length > 0 && value.length <= 128 && !value.includes('/');
@@ -469,7 +443,6 @@ function steps(db, ctx) {
  * @param {Object} deps.db - Firestore (Admin SDK)
  * @param {Object} deps.FieldValue - FieldValue aus firebase-admin/firestore
  * @param {Date} [deps.now=new Date()]
- * @param {number} [deps.trendingDays=30] - settings/app.trendingDays
  * @param {number} [deps.deadline=Infinity] - Zeitpunkt (ms), ab dem kein neuer Batch mehr beginnt
  * @param {Function} [deps.clock=Date.now]
  * @param {Array} [deps.logs=CALL_LOGS]
@@ -482,21 +455,18 @@ async function consolidateCallLogs({
   db,
   FieldValue,
   now = new Date(),
-  trendingDays = DEFAULT_TRENDING_DAYS,
   deadline = Infinity,
   clock = Date.now,
   logs = CALL_LOGS,
 }) {
   const currentYear = berlinDate(now).year;
   const dayCutoff = dailyCutoff(now);
+  const monthCutoff = consolidationCutoff(now);
   const results = [];
   for (const log of logs) {
-    const ctx = {
-      log, currentYear, dayCutoff, deadline, clock,
-      monthCutoff: consolidationCutoff(now, log.trendWindow ? trendingDays : null),
-    };
+    const ctx = {log, currentYear, dayCutoff, monthCutoff, deadline, clock};
     const row = {
-      source: log.source, dayCutoff, monthCutoff: ctx.monthCutoff,
+      source: log.source, dayCutoff, monthCutoff,
       consolidated: 0, foldedDays: 0, foldedMonths: 0,
       complete: false, failed: false, timedOut: false, error: null,
     };
@@ -537,7 +507,6 @@ function formatConsolidationSummary({results}) {
 
 module.exports = {
   CALL_LOGS,
-  DEFAULT_TRENDING_DAYS,
   GUEST_KEY,
   MAX_BATCH_WRITES,
   PAGE_SIZE,
@@ -548,7 +517,6 @@ module.exports = {
   consolidationCutoff,
   dailyCutoff,
   formatConsolidationSummary,
-  normalizeTrendingDays,
   planBatches,
   startOfBerlinDay,
   startOfBerlinMonth,
