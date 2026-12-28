@@ -8,14 +8,26 @@ let lowCarbHandler;
 let mockDbState;
 let sentMails;
 
-function createDocSnapshot(id, data, onSet) {
+/** Rezept wie von Firestore: gelesen wird der Stand von jetzt, geschrieben nur, wenn ihn seitdem niemand geändert hat. */
+function createDocSnapshot(id, recipe) {
+  const gelesen = structuredClone(recipe);
+  const updateTime = `v${recipe.version || 0}`;
   return {
     id,
     exists: true,
-    data: () => data,
+    updateTime,
+    data: () => gelesen,
     ref: {
-      set: async (payload, options) => onSet(payload, options),
-      update: async (payload) => onSet(payload, { merge: true }),
+      update: async (payload, precondition) => {
+        if (recipe.zwischendurch) {
+          Object.assign(recipe, recipe.zwischendurch, { version: 1 });
+        }
+        if (precondition && precondition.lastUpdateTime !== `v${recipe.version || 0}`) {
+          throw new Error('Zwischenzeitlich geändert');
+        }
+        mockDbState.writes.push(id);
+        Object.assign(recipe, payload);
+      },
     },
   };
 }
@@ -127,37 +139,14 @@ function loadHandlers() {
                     })),
                 }),
               }),
-              doc: (id) => ({
-                get: async () => {
-                  const entry = mockDbState.nutritionReferences[id];
-                  return {
-                    exists: Boolean(entry),
-                    data: () => entry || {},
-                  };
-                },
-              }),
+              doc: (id) => ({ id }),
             };
           }
           if (name === 'recipes') {
-            return {
-              get: async () => ({
-                docs: Object.entries(mockDbState.recipes).map(([id, recipe]) => createDocSnapshot(
-                  id,
-                  recipe,
-                  async (payload) => {
-                    if (Object.prototype.hasOwnProperty.call(payload, 'kulinarik')) {
-                      recipe.kulinarik = payload.kulinarik;
-                    }
-                    if (payload.naehrwerte) {
-                      recipe.naehrwerte = payload.naehrwerte;
-                      if (recipe.failCalculationWrite) {
-                        throw new Error('Simulierter Schreibfehler');
-                      }
-                    }
-                  }
-                )),
-              }),
-            };
+            const get = async () => ({
+              docs: Object.entries(mockDbState.recipes).map(([id, recipe]) => createDocSnapshot(id, recipe)),
+            });
+            return { get, select: () => ({ get }) };
           }
           if (name === 'users') {
             return {
@@ -182,6 +171,11 @@ function loadHandlers() {
           }
           return { get: async () => ({ docs: [] }) };
         },
+        getAll: async (...refs) => refs.map(({ id }) => ({
+          id,
+          exists: Boolean(mockDbState.nutritionReferences[id]),
+          data: () => mockDbState.nutritionReferences[id],
+        })),
         // Bestand je Collection (firestoreInventory): nur wenn ein Test ihn vorgibt.
         listCollections: async () => {
           if (!mockDbState.inventory) throw new Error('listCollections nicht verfügbar');
@@ -264,6 +258,7 @@ test.beforeEach(() => {
         naehrwerte: { calcCompletedAt: 1700000000000 },
       },
     },
+    writes: [],
     adminUsers: [{ email: 'admin@example.com', role: 'admin' }],
     jobRequests: [],
     deletedJobRequests: 0,
@@ -378,24 +373,90 @@ test('recalc report mail lists the Firestore inventory after the usage section',
   assert.equal(storedDays.length, 2);
 });
 
-test('manual recalc job keeps recalc flag when recalculation fails', async () => {
-  mockDbState.recipes.r1.failCalculationWrite = true;
+test('wer das Rezept während des Laufs speichert, behält seinen Stand; der nächste Lauf holt es nach', async () => {
+  mockDbState.recipes.r1.zwischendurch = { title: 'Tomatensuppe mit Basilikum' };
 
-  const result = await manualHandler({
-    auth: { uid: 'admin-1' },
-    data: {},
-  });
-
-  assert.deepEqual(result, {
-    started: true,
-    message: 'Recalc-Job gestartet. Ergebnis wird per E-Mail gesendet.',
-  });
-
+  await manualHandler({ auth: { uid: 'admin-1' }, data: {} });
   await runQueuedJobRequests();
 
+  assert.equal(mockDbState.recipes.r1.title, 'Tomatensuppe mit Basilikum');
+  assert.deepEqual(mockDbState.recipes.r1.naehrwerte, { calcCompletedAt: 1700000000000 });
+  assert.match(sentMails[0].text, /- Tomatensuppe \(r1\): Zwischenzeitlich geändert/);
+  // Die Referenz bleibt vorgemerkt, sonst käme das Rezept nicht wieder dran.
   assert.equal(mockDbState.nutritionReferences.tomate.recalc, true);
-  assert.equal(mockDbState.recipes.r1.naehrwerte.calcError, 'Simulierter Schreibfehler');
-  assert.equal(sentMails.length, 1);
+
+  await manualHandler({ auth: { uid: 'admin-1' }, data: {} });
+  await runQueuedJobRequests();
+
+  assert.equal(mockDbState.recipes.r1.naehrwerte.calcFoundCount, 1);
+  assert.equal(mockDbState.nutritionReferences.tomate.recalc, false);
+});
+
+test('gespeichert werden Summen für das ganze Rezept, nicht je Portion', async () => {
+  // Der Nachtlauf hat hier 9 kcal gespeichert, den Wert je Portion; die Angaben je Zutat sind von der App.
+  mockDbState.nutritionReferences.tomate.recalc = false;
+  mockDbState.recipes.r1.naehrwerte = {
+    kalorien: 9,
+    calcCompletedAt: 1700000000000,
+    calcIngredientDetails: [{ ingredient: '100 g tomate', naehrwerte: { kalorien: 18 }, amountG: 100 }],
+  };
+
+  await manualHandler({ auth: { uid: 'admin-1' }, data: {} });
+  await runQueuedJobRequests();
+
+  assert.equal(mockDbState.recipes.r1.naehrwerte.kalorien, 18);
+  assert.match(sentMails[0].text, /Summen korrigiert: 1\n/);
+  assert.match(sentMails[0].text, /- Tomatensuppe \(r1\) – Summe korrigiert, Low Carb ergänzt\n/);
+  assert.match(sentMails[0].html, /<strong>Summen korrigiert:<\/strong> 1/);
+
+  // Danach stimmt es: Der nächste Lauf schreibt nichts mehr.
+  mockDbState.writes = [];
+  await manualHandler({ auth: { uid: 'admin-1' }, data: {} });
+  await runQueuedJobRequests();
+
+  assert.deepEqual(mockDbState.writes, []);
+  assert.match(sentMails[1].text, /Betroffene Rezepte: 0\n/);
+});
+
+test('ändert sich ein verlinktes Rezept, rechnet derselbe Lauf auch die Rezepte neu, die es verwenden', async () => {
+  const pesto = '50 g #recipe:pesto:Pesto';
+  mockDbState.recipes = {
+    nudeln: {
+      title: 'Nudeln mit Pesto',
+      portionen: 2,
+      ingredients: [{ type: 'ingredient', text: pesto }],
+      naehrwerte: {
+        kalorien: 100,
+        calcCompletedAt: 1700000000000,
+        calcIngredientDetails: [{ ingredient: pesto, naehrwerte: { kalorien: 100 }, amountG: 50 }],
+      },
+    },
+    pesto: {
+      title: 'Pesto',
+      portionen: 1,
+      ingredients: [{ type: 'ingredient', text: '100 g Basilikum', ingredientID: 'tomate' }],
+      naehrwerte: { kalorien: 200, calcCompletedAt: 1700000000000 },
+    },
+  };
+
+  await manualHandler({ auth: { uid: 'admin-1' }, data: {} });
+  await runQueuedJobRequests();
+
+  assert.deepEqual(mockDbState.writes, ['pesto', 'nudeln']);
+  assert.equal(mockDbState.recipes.nudeln.naehrwerte.kalorien, 9);
+  assert.match(sentMails[0].text, /- Nudeln mit Pesto \(nudeln\) – verlinktes Rezept neu berechnet, Low Carb ergänzt\n/);
+});
+
+test('eine unbrauchbare ingredientID hält den Lauf für die anderen Rezepte nicht auf', async () => {
+  mockDbState.recipes.r1.zutaten.push({ type: 'ingredient', text: '1 Prise Unfug', ingredientID: 'a/b' });
+
+  await manualHandler({ auth: { uid: 'admin-1' }, data: {} });
+  await runQueuedJobRequests();
+
+  assert.equal(mockDbState.recipes.r1.naehrwerte.kalorien, 18);
+  assert.deepEqual(mockDbState.recipes.r1.naehrwerte.calcNotIncluded, [
+    { ingredient: '1 Prise Unfug', error: 'Keine ingredientID zugeordnet' },
+  ]);
 });
 
 test('manual recalc job allows moderator privileges', async () => {
@@ -523,7 +584,7 @@ test('manual recalc job leaves an unreadable recipe alone instead of untagging i
 
   assert.deepEqual(mockDbState.recipes.r1.kulinarik, ['Italienische Küche', 'Low Carb']);
   // And the run really did reach this recipe, rather than filtering it out earlier.
-  assert.equal(mockDbState.recipes.r1.naehrwerte.calcFoundCount, 1);
+  assert.match(sentMails[0].text, /Übersprungen: 1\n/);
 });
 
 test('summary mail reports the low carb changes, not just the recalc', async () => {
