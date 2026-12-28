@@ -21,7 +21,7 @@ const AM_ENDE = ['warten', 'kalt_stellen', 'abdecken'];
 /** Aufwärmen steht als eigener Schritt auf dem Herd, egal wo der Abschnitt selbst entstand. */
 const AUF_DEM_HERD = { haende: false, betreuung: 'keine', geraet: 'herd', grad: null, heizart: null };
 
-/** Der erste Handgriff in der Küche, frühestens um `ab`, samt dem, was vor dem Kochbeginn liegt; Aufgaben wie „Getränke kalt stellen“ zählen nicht. */
+/** Der erste Handgriff in der Küche, frühestens um `ab`, samt der Mise en Place; Aufgaben wie „Getränke kalt stellen“ zählen nicht. */
 export function ersterHandgriff({ zeilen, ereignisse = [] }, ab = -Infinity) {
   const davor = new Set(ereignisse.filter(({ bezug }) => bezug?.kochbeginn).map(({ id }) => id));
   return zeilen.find(({ art, von, ereignis }) => (art !== 'ereignis' || davor.has(ereignis)) && von >= ab);

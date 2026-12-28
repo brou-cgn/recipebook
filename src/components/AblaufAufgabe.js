@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { dauerStand } from './AblaufDauer';
 import { ausZeitfeld, Wahl, zeitfeld, ZeitFeld } from './AblaufFelder';
+import AblaufMiseListe from './AblaufMiseListe';
 import Button from './Button';
 import DeleteRowButton from './DeleteRowButton';
 import RowIconButton from './RowIconButton';
@@ -47,7 +48,7 @@ function zielWert({ gang = null, gericht, abschnitt, ereignis, kochbeginn }) {
   if (kochbeginn) return JSON.stringify({ kochbeginn });
   return JSON.stringify(ereignis ? { ereignis } : gericht ? { gang, gericht, abschnitt } : { gang });
 }
-const beginnDesKochens = (plan) => ankerVon(plan, { kochbeginn: true }).von;
+const beginnDesAbends = (plan) => ankerVon(plan, { kochbeginn: true }).von;
 
 /** @param {boolean} props.nurSymbol - auf dem Handy, wo daneben wenig Platz ist */
 export function AufgabeKnopf({ nurSymbol = false, onClick }) {
@@ -66,12 +67,12 @@ function gangVorDerPause(gaenge, minuten) {
 /**
  * Vorschläge, passend zu den Uhrzeiten des Menüs.
  * @param {object} naechster - vor diesen Gang gehört, was jetzt noch dazukommt
- * @param {boolean} vorDemKochen - geht es erst noch los?
+ * @param {boolean} mitMise - kommen die letzten Schritte erst noch?
  */
-function vorlagen(gaenge, naechster, vorDemKochen) {
+function vorlagen(gaenge, naechster, mitMise) {
   const erster = gaenge[0].beginn;
   return [
-    ...(vorDemKochen ? [{ name: 'miseEnPlace', minuten: 15, personen: 2, unterbrechbar: true, wann: 'vor', ziel: zielWert({ kochbeginn: true }) }] : []),
+    ...(mitMise ? [{ name: 'miseEnPlace', minuten: 15, personen: 2, unterbrechbar: true, wann: 'vor', ziel: zielWert({ kochbeginn: true }) }] : []),
     { name: 'tischDecken', minuten: 15, personen: 1, unterbrechbar: true, wann: 'vor', ziel: zielWert({ gang: naechster.id }) },
     { name: 'getraenke', minuten: 10, personen: 1, unterbrechbar: true, wann: 'bis', zeit: erster - 150 },
     { name: 'duschen', minuten: 30, personen: 1, unterbrechbar: false, wann: 'bis', zeit: erster - 30 },
@@ -87,7 +88,7 @@ function ziele({ plan, eintraege, id, lage, gewaehlt, jetzt }, worte, t) {
   const mitTag = (minuten) => [tagVon(minuten) !== 0 && tagKurz(tagVon(minuten)), zeit(minuten)].filter(Boolean).join(' ');
   const gesperrt = haengenAn(plan.ereignisse || [], id);
   const gruppe = (name, liste) => ({ name, liste: liste.filter(({ wert, von, bis }) => jetzt === null || (davor ? von : bis) > jetzt || wert === gewaehlt) });
-  const kochbeginn = beginnDesKochens(plan);
+  const kochbeginn = beginnDesAbends(plan);
   return [
     gruppe(t('gaenge'), [...plan.gaenge].sort((a, b) => a.beginn - b.beginn).map((gang) => ({
       wert: zielWert({ gang: gang.id }), von: gang.beginn, bis: gang.tischBis,
@@ -220,7 +221,7 @@ export function AufgabeSheet({ ereignis, von: getippt, plan, eintraege, bereich,
 
   const titel = ereignis ? ereignis.name || tPlan('ereignis') : t('neueAufgabe');
   const vergeben = new Set((plan.ereignisse || []).map(({ name }) => name));
-  const passende = ereignis || werte.name !== '' ? [] : vorlagen(gaenge, naechster, jetzt === null || beginnDesKochens(plan) > jetzt)
+  const passende = ereignis || werte.name !== '' ? [] : vorlagen(gaenge, naechster, jetzt === null || beginnDesAbends(plan) > jetzt)
     .filter((vorlage) => !vergeben.has(t(vorlage.name)) && (jetzt === null || vorlage.zeit === undefined || vorlage.zeit - vorlage.minuten >= jetzt));
   const nimmVorlage = ({ name, wann: wannDann, ziel: woranDann = werte.ziel, zeit: uhrzeit, ...rest }) => {
     // Wer in den Kalender getippt hat, will sie dort
@@ -287,6 +288,7 @@ export function AufgabeSheet({ ereignis, von: getippt, plan, eintraege, bereich,
       )}
     >
       {hinweis && <p className="ablauf-sheet-text">{hinweis}</p>}
+      <AblaufMiseListe klappbar={aenderbar} ereignis={ereignis} werkzeug={worte} />
       {aenderbar && (
         <form id={formular} noValidate onSubmit={sende}>
           <div className="ablauf-feld">

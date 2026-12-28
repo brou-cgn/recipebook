@@ -48,6 +48,7 @@ const nach = (p, q, abstand) => [p[0], q[0], q[1] - p[1] - abstand];
  * @param {Set<string>} [optionen.locker] - Abschnitte, deren Ergebnis etwas länger warten darf
  * @param {Map<string, number>} [optionen.puffer] - Minuten, um die eine Handarbeit länger dauern darf, je Abschnitt
  * @param {boolean} [optionen.vorarbeit] - Vorarbeit ist bis `modell.vorarbeitBis` getan
+ * @param {{ids: string[], vor: string}} [optionen.zuerst] - alle `ids` sind getan, bevor `vor` beginnt; was allein läuft, hat dann begonnen
  * @param {boolean} [optionen.geraetSpaet] - wer nur ein Gerät einrichtet (`nurGeraet`), tut das nicht unnötig früh
  * @param {Array<{id: string, bis: ?number, vor: string[]}>} [optionen.fertig] - fertig bis `bis`, sonst bevor die Abschnitte in `vor`
  *   beginnen; was davon nicht geht, fällt einzeln weg
@@ -78,6 +79,7 @@ function stelleAuf(modell, regeln, {
   locker = new Set(),
   puffer = new Map(),
   vorarbeit = false,
+  zuerst = null,
   geraetSpaet = false,
   fertig = [],
   bloecke = [],
@@ -139,13 +141,16 @@ function stelleAuf(modell, regeln, {
     // Wer schneller fertig ist, lässt den Puffer verstreichen. Die Lebensmittelsicherheit gilt auch dann.
     return Math.min((locker.has(s.id) ? s.wartenLocker : s.warten) + (s.reserve ?? 0), s.sicherBis - (puffer.get(s.id) ?? 0));
   };
+  /** Handarbeit ist getan, was allein läuft, hat begonnen */
+  const erledigt = (s) => (s.person ? ende.get(s.id) : [beginn.get(s.id)[0], beginn.get(s.id)[1] + griffMinuten]);
   for (const s of abschnitte) {
     const a = beginn.get(s.id);
     const e = ende.get(s.id);
     if (e[0] !== a[0]) immer.push(nach(a, e, dauer(s)), nach(e, a, -(dauer(s) + (griffe.length + fremdeGriffe) * griffMinuten)));
     if (s.serviert !== null) immer.push(nach(e, NULLPUNKT, -s.serviert), nach(NULLPUNKT, e, s.serviert - wartet(s)));
-    // Was allein läuft, muss dann nur begonnen haben. Was jemand selbst später legt, hält die übrige Vorarbeit nicht auf.
-    if (vorarbeit && istVorarbeit(s) && !istFest(s)) immer.push(nach(s.person ? e : [a[0], a[1] + griffMinuten], NULLPUNKT, -modell.vorarbeitBis));
+    // Was jemand selbst später legt, hält die übrige Vorarbeit nicht auf.
+    if (vorarbeit && istVorarbeit(s) && !istFest(s)) immer.push(nach(erledigt(s), NULLPUNKT, -modell.vorarbeitBis));
+    if (zuerst?.ids.includes(s.id)) immer.push(nach(erledigt(s), beginn.get(zuerst.vor), 0));
     if (s.spaetestens !== null && gilt('vortag')) immer.push(nach(e, NULLPUNKT, -s.spaetestens));
     if (Number.isFinite(s.fruehestens) && !s.getan && (s.ereignis || gilt('vortag'))) immer.push(nach(NULLPUNKT, a, s.fruehestens));
     for (const [ab, bis] of [istFest(s) && [s.fest, s.fest], s.fenster].filter(Boolean)) immer.push(nach(NULLPUNKT, a, ab), nach(a, NULLPUNKT, -bis));

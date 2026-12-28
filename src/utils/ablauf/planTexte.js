@@ -9,9 +9,10 @@
  *   titelVon(id)    Titel des Rezepts, null wenn der Betrachter es nicht lesen darf
  *   kurz(abschnitt) Kurztext in der Sprache der App
  *   gangName(gang)  Name des Gangs in der Sprache der App
+ *   bereitZurMise(id)  was für diese Mise en Place bereitstehen muss (miseListe.js)
  */
 import { geraetText } from '../ablaufprofil/anzeige';
-import { istMise } from './mise';
+import { istMise } from './miseListe';
 
 const HEIZEN = { grill: 'heizenGrill', pizzaofen: 'heizenPizzaofen' };
 const RAUS = { ofen: 'rausOfen', pizzaofen: 'rausPizzaofen', grill: 'rausGrill', herd: 'rausHerd', kuehlschrank: 'rausKuehlschrank' };
@@ -32,10 +33,10 @@ export function zielName({ gang, abschnitt, ereignis, kochbeginn }, { t, kurz, g
   return abschnitt ? kurz(abschnitt) : ereignis.name || t('ereignis');
 }
 
-/** „vor „Vorspeise““, „vor dem Kochen“; null, wenn die Aufgabe an nichts hängt */
+/** „vor „Vorspeise““, „nach allen Vorbereitungen“; null, wenn die Aufgabe an nichts hängt */
 export function woranText(ziel, werkzeug) {
   if (!ziel) return null;
-  return ziel.kochbeginn ? werkzeug.t('vorDemKochen') : werkzeug.t(ziel.lage === 'vor' ? 'vorWas' : 'nachWas', { name: zielName(ziel, werkzeug) });
+  return ziel.kochbeginn ? werkzeug.t('nachVorbereitung') : werkzeug.t(ziel.lage === 'vor' ? 'vorWas' : 'nachWas', { name: zielName(ziel, werkzeug) });
 }
 
 /**

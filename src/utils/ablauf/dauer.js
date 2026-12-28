@@ -42,7 +42,7 @@ function mitDauer({ eingabe, bisher, wen, minuten, von, jetzt, wartetNoch }) {
 
 /**
  * Wo soll er am liebsten beginnen? Wer eine Dauer ändert, meint das Ende: Der Beginn bleibt. Vor dem Kochbeginn ist es umgekehrt, eine
- * längere Mise en Place fängt früher an. Sonst käme der erste Handgriff vor sie, denn dort zu liegen ist nur ein Wunsch (bezug.js).
+ * längere Mise en Place fängt früher an. Sonst begännen die letzten Schritte vor ihrem Ende, denn dort zu liegen ist nur ein Wunsch (bezug.js).
  */
 function lieberUm(eingabe, bisher, wen, jetzt) {
   const { von } = zeileVon(bisher, wen);

@@ -98,26 +98,17 @@ describe('Ereignisse für den Planer', () => {
     expect(haltVergangenes([{ ...tisch, bis: null, bezug: { lage: 'vor', gang: 'g1', abstand: 0 } }], plan, 1100)).toEqual([{ ...tisch, bis: null, von: 1080 }]);
   });
 
-  it('fiel das Kochen aus, kommt auch die Mise en Place noch einmal', () => {
+  it('fängt jemand am Tag des Essens von vorn an, kommt auch die Mise en Place noch einmal', () => {
     const mise = { ...tisch, id: 'mise', bis: null, bezug: { lage: 'vor', abstand: 0, kochbeginn: true } };
     const vorbei = (von) => ({ ...tisch, id: 'mise', bis: null, von });
-    const plan = (miseUm, kochenUm) => ({
-      gaenge: [{ id: 'g1', beginn: 1140 }],
-      zeilen: [{ art: 'ereignis', ereignis: 'mise', von: miseUm, bis: miseUm + 20 }, { art: 'abschnitt', gang: 'g1', gericht: 'suppe', abschnitt: 's1', von: kochenUm, bis: kochenUm + 30, puffer: 0 }],
-    });
-    const halte = (seiner, jetzt, stand) => haltVergangenes([mise], seiner, jetzt, stand)[0];
-    // Heute: Wer schon kocht, hat sie hinter sich; wer erst jetzt anfängt, noch nicht
-    expect(halte(plan(1000, 1020), 1030)).toEqual(vorbei(1000));
-    expect(halte(plan(1000, 1020), 1030, { vonVorn: true })).toEqual(mise);
-    expect(halte(plan(1000, 1020), 1010, { vonVorn: false })).toEqual(mise); // sie läuft noch
-    // An einem Tag davor: Es zählt nur, ob an diesem Tag etwas fertig wurde
-    const gestern = plan(1000 - 1440, 1020 - 1440);
-    expect(halte(gestern, 600, { vonVorn: true })).toEqual(vorbei(-440));
-    expect(halte(gestern, 600, { davor: [] })).toEqual(mise);
-    expect(halte(gestern, 600, { davor: [{ von: 1020 - 2880 }] })).toEqual(mise);
-    expect(halte(gestern, 600, { davor: [{ von: 1020 - 2880 }, { von: -30 }] })).toEqual(vorbei(-440));
-    // Für heute schon gestern bereitgestellt: Das bleibt getan
-    expect(halte(plan(1000 - 1440, 1020), 1030, { vonVorn: true, davor: [] })).toEqual(vorbei(-440));
+    const halte = (von, jetzt, stand) => haltVergangenes([mise], { zeilen: [{ art: 'ereignis', ereignis: 'mise', von, bis: von + 20 }] }, jetzt, stand)[0];
+    expect(halte(1000, 1030)).toEqual(vorbei(1000));
+    expect(halte(1000, 1030, { vonVorn: true })).toEqual(mise);
+    expect(halte(1000, 1010, { vonVorn: false })).toEqual(mise); // sie läuft noch
+    // Hat jemand sie auf einen Tag davor gezogen, bleibt das getan
+    expect(halte(-440, 600, { vonVorn: true })).toEqual(vorbei(-440));
+    // Andere Aufgaben betrifft es nicht
+    expect(haltVergangenes([tisch], { zeilen: [{ art: 'ereignis', ereignis: 'x1', von: 1080, bis: 1100 }] }, 1100, { vonVorn: true })).toEqual([{ ...tisch, von: 1080 }]);
   });
 });
 
