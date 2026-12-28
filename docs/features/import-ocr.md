@@ -317,7 +317,8 @@ Die Cloud Function gibt strukturierte Fehler zurück:
 - `resource-exhausted`: Rate Limit überschritten
 - `invalid-argument`: Ungültige Bilddaten (zu groß, falscher Typ)
 - `failed-precondition`: API-Key nicht konfiguriert
-- `internal`: Gemini API-Fehler
+- `unavailable`, `deadline-exceeded`, `internal`: Die KI hat nicht oder nicht rechtzeitig geantwortet; den Grund nennt
+  `details.grund` (für alle KI-Functions in `functions/shared/geminiAufruf.js`)
 
 ## CSV Import Feature
 

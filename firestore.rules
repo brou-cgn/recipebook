@@ -1158,6 +1158,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Verbrauch der KI je Berliner Tag, Funktion und Modell, nur Zahlen (Tech-Check F30; functions/shared/kiVerbrauch.js).
+    // Zeigt die Recalc-Mail; die App braucht ihn nicht.
+    match /kiVerbrauchTage/{tag} {
+      allow read, write: if false;
+    }
+
     // Fotos eines Imports (Tech-Check S44; src/utils/importFotosFirestore.js, functions/shared/importFotos.js): ein
     // Dokument je Foto, ID {Rezept-ID}_{Nummer}, damit sich ein gescheiterter Import neu starten lässt. Nicht im
     // Rezept, denn das laden alle Mitglieder. Lesen und löschen kann sie nur, wer sie angelegt hat; auflisten und

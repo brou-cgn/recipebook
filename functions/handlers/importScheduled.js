@@ -107,7 +107,9 @@ async function callPublicCallable(functionName, data, idToken) {
   });
   const body = await response.json();
   if (!response.ok || body.error) {
-    throw new Error(`${functionName}: ${body.error?.message || `HTTP ${response.status}`}`);
+    // Warum die KI nicht geantwortet hat, steht in details.grund (geminiAufruf.js)
+    const {message = `HTTP ${response.status}`, details} = body.error ?? {};
+    throw new Error(`${functionName}: ${message}${details?.grund ? ` (${details.grund})` : ''}`);
   }
   return body.result;
 }

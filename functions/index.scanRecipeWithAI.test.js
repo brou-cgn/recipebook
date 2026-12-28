@@ -117,9 +117,6 @@ function loadFunction() {
     }
 
     // ── Google Generative AI SDK (not used by scanRecipeWithAI directly) ───
-    if (request === '@google/genai') {
-      return {GoogleGenAI: class {}};
-    }
 
     // ── Internal helpers ───────────────────────────────────────────────────
     if (/^\.\.?\/nutritionNormalization$/.test(request)) {
@@ -607,7 +604,7 @@ test('verlangt für jede Auswahl Deutsch und gibt „English“ als Hinweis mit 
 
 test('mehrere Bilder: deutscher Hinweis, Regel und deutsche Felder, auch bei "en"', async () => {
   const {scanSpracheRegel} = require('./shared/gemini');
-  const {callGeminiMultiImageAPI} = require('./shared/importJobs');
+  const {callGeminiMultiImageAPI} = require('./shared/gemini');
   const anfragen = geminiAufzeichnen();
   const bild = {mimeType: 'image/jpeg', base64Data: 'A'.repeat(200)};
 
@@ -626,8 +623,7 @@ test('mehrere Bilder: deutscher Hinweis, Regel und deutsche Felder, auch bei "en
 // antwortendes Modell mit (landen als importModell/importModellAntwort am Rezept).
 test('Import fragt das Importmodell mit Denkstufe LOW und nennt angefragtes und antwortendes Modell', async () => {
   const {GEMINI_IMPORT_MODEL} = require('./shared/geminiConfig');
-  const {callGeminiTextAPI} = require('./shared/gemini');
-  const {callGeminiMultiImageAPI} = require('./shared/importJobs');
+  const {callGeminiMultiImageAPI, callGeminiTextAPI} = require('./shared/gemini');
   const aufrufe = [];
   global.fetch = async (url, init) => {
     if (url && url.includes('generativelanguage.googleapis.com')) {

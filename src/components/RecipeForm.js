@@ -52,9 +52,9 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import useSwipeToDelete, { SWIPE_DIRECTION_LOCK_THRESHOLD } from '../hooks/useSwipeToDelete';
 import { useListenwerte, useRezeptTitel, useSprache, useTexte } from '../contexts/SpracheContext';
-import { ergebnisText } from '../i18n/texte';
+import { ergebnisText, erkannterText } from '../i18n/texte';
 import { STANDARD_SPRACHE } from '../i18n/sprachen';
-import rezeptformularTexte from '../i18n/texte/rezeptformular';
+import rezeptformularTexte, { KI_MELDUNGEN } from '../i18n/texte/rezeptformular';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import useListenName from '../hooks/useListenName';
 
@@ -1043,7 +1043,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       } else if (code === 'unauthenticated') {
         alert(t('anmeldenUmformulieren'));
       } else {
-        alert(t('fehlerUmformulieren', { fehler: error.message }));
+        alert(t('fehlerUmformulieren', { fehler: erkannterText(rezeptformularTexte, error.message, KI_MELDUNGEN, t) }));
       }
     } finally {
       setRephrasingSteps(false);

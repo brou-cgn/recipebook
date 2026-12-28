@@ -47,7 +47,7 @@ const {requireAiCaller} = require('../shared/auth');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {antwortendesModell, denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {fehlerGrund, frageGemini, leseJson} = require('../shared/geminiAufruf');
 const {
   MAX_TITEL_JE_AUFRUF,
   TITEL_RESPONSE_SCHEMA,
@@ -110,53 +110,26 @@ const GRUND = {
 };
 
 /**
- * Ein Gemini-Aufruf mit JSON-Antwort nach festem Schema, für Titel und Namen.
+ * Fragt Gemini nach einer Übersetzung, JSON nach festem Schema.
  * @param {string} apiKey
- * @param {string} prompt
- * @param {object} schema - responseSchema
+ * @param {{zweck: string, prompt: string, schema: object, hoechstensMs?: number}} auftrag - zweck aus KI_ZWECKE
  * @param {string} protokoll - Präfix und Umfang für Protokolle, etwa „titelUebersetzung (3 Titel)“
  * @return {Promise<{antwort: *, ki: {modell: string, modellAntwort: (string|null)}}|null>} geparste
  *   Antwort und das angefragte und das antwortende Modell, oder null, wenn der KI-Dienst nicht brauchbar
  *   geantwortet hat
  */
-async function geminiJson(apiKey, prompt, schema, protokoll) {
-  const {url, headers, modell} = geminiGenerateContentRequest(apiKey);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+async function geminiJson(apiKey, {zweck, prompt, schema, hoechstensMs = GEMINI_TIMEOUT_MS}, protokoll) {
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers,
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [{parts: [{text: prompt}]}],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: schema,
-          thinkingConfig: denkEinstellung(),
-        },
-      }),
+    const {text, ...ki} = await frageGemini(apiKey, {
+      zweck,
+      contents: [{parts: [{text: prompt}]}],
+      antwort: {responseMimeType: 'application/json', responseSchema: schema},
+      hoechstensMs,
     });
-    if (!response.ok) {
-      console.error(`${protokoll}: Gemini antwortet ${response.status}`);
-      return null;
-    }
-    const data = await response.json();
-    try {
-      return {
-        antwort: JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text),
-        ki: {modell, modellAntwort: antwortendesModell(data)},
-      };
-    } catch {
-      console.error(`${protokoll}: keine JSON-Antwort`);
-      return null;
-    }
+    return {antwort: leseJson(text), ki};
   } catch (error) {
-    const art = error?.name === 'AbortError' ? 'Zeitüberschreitung' : error?.message;
-    console.error(`${protokoll}: Gemini nicht erreichbar: ${art}`);
+    console.error(`${protokoll}: Gemini: ${fehlerGrund(error)}`);
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -169,7 +142,7 @@ async function geminiJson(apiKey, prompt, schema, protokoll) {
  *   {en, fr} oder null; ki: angefragtes und antwortendes Modell (geminiJson)
  */
 async function uebersetzeTitel(apiKey, titel) {
-  const json = await geminiJson(apiKey, baueTitelPrompt(titel), TITEL_RESPONSE_SCHEMA,
+  const json = await geminiJson(apiKey, {zweck: 'titel', prompt: baueTitelPrompt(titel), schema: TITEL_RESPONSE_SCHEMA},
       `titelUebersetzung (${titel.length} Titel)`);
   if (json === null) return {ergebnisse: titel.map(() => null), ki: null};
   return {ergebnisse: pruefeTitelAntwort(json.antwort, titel.length), ki: json.ki};
@@ -449,49 +422,14 @@ async function mitBegrenzterParallelitaet(eintraege, maxParallel, arbeit) {
  *   Ergebnis aus pruefeInhaltAntwort und das angefragte und das antwortende Modell, oder null
  */
 async function uebersetzeInhalt(apiKey, anfrage, id) {
-  const {url, headers, modell} = geminiGenerateContentRequest(apiKey);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), INHALT_GEMINI_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers,
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [{parts: [{text: baueInhaltPrompt(anfrage)}]}],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: INHALT_RESPONSE_SCHEMA,
-          thinkingConfig: denkEinstellung(),
-        },
-      }),
-    });
-    if (!response.ok) {
-      console.error(`inhaltUebersetzung: Gemini antwortet ${response.status} für Rezept ${id}`);
-      return null;
-    }
-    const data = await response.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    let geparst;
-    try {
-      geparst = JSON.parse(text);
-    } catch {
-      console.error(`inhaltUebersetzung: keine JSON-Antwort für Rezept ${id}`);
-      return null;
-    }
-    const ergebnis = pruefeInhaltAntwort(geparst, anfrage);
-    if (!ergebnis) {
-      console.error(`inhaltUebersetzung: unvollständige Antwort für Rezept ${id}`);
-      return null;
-    }
-    return {ergebnis, ki: {modell, modellAntwort: antwortendesModell(data)}};
-  } catch (error) {
-    const art = error?.name === 'AbortError' ? 'Zeitüberschreitung' : error?.message;
-    console.error(`inhaltUebersetzung: Gemini nicht erreichbar für Rezept ${id}: ${art}`);
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+  const json = await geminiJson(apiKey, {
+    zweck: 'inhalt', prompt: baueInhaltPrompt(anfrage), schema: INHALT_RESPONSE_SCHEMA, hoechstensMs: INHALT_GEMINI_TIMEOUT_MS,
+  }, `inhaltUebersetzung (Rezept ${id})`);
+  if (json === null) return null;
+  const ergebnis = pruefeInhaltAntwort(json.antwort, anfrage);
+  if (ergebnis) return {ergebnis, ki: json.ki};
+  console.error(`inhaltUebersetzung: unvollständige Antwort für Rezept ${id}`);
+  return null;
 }
 
 /**
@@ -762,42 +700,10 @@ const LISTEN_GEMINI_TIMEOUT_MS = 60000;
  *   oder null, wenn der KI-Dienst nicht geantwortet hat
  */
 async function uebersetzeListen(apiKey, eintraege, name) {
-  const {url, headers} = geminiGenerateContentRequest(apiKey);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), LISTEN_GEMINI_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers,
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [{parts: [{text: baueListenPrompt(eintraege)}]}],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: LISTEN_RESPONSE_SCHEMA,
-          thinkingConfig: denkEinstellung(),
-        },
-      }),
-    });
-    if (!response.ok) {
-      console.error(`${name}: Gemini antwortet ${response.status}`);
-      return null;
-    }
-    const data = await response.json();
-    let geparst = null;
-    try {
-      geparst = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text);
-    } catch {
-      console.error(`${name}: keine JSON-Antwort`);
-    }
-    return pruefeListenAntwort(geparst, eintraege);
-  } catch (error) {
-    const art = error?.name === 'AbortError' ? 'Zeitüberschreitung' : error?.message;
-    console.error(`${name}: Gemini nicht erreichbar: ${art}`);
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+  const json = await geminiJson(apiKey, {
+    zweck: 'listenwerte', prompt: baueListenPrompt(eintraege), schema: LISTEN_RESPONSE_SCHEMA, hoechstensMs: LISTEN_GEMINI_TIMEOUT_MS,
+  }, name);
+  return json && pruefeListenAntwort(json.antwort, eintraege);
 }
 
 /**
@@ -942,7 +848,7 @@ const EVENT_PFAD = /^users\/[^/]+\/events\/[^/]+$/;
  *   {en, fr} oder null; ki: angefragtes und antwortendes Modell (geminiJson)
  */
 async function uebersetzeNamen(apiKey, art, quellen) {
-  const json = await geminiJson(apiKey, baueNamenPrompt(art, quellen), NAMEN_RESPONSE_SCHEMA,
+  const json = await geminiJson(apiKey, {zweck: 'namen', prompt: baueNamenPrompt(art, quellen), schema: NAMEN_RESPONSE_SCHEMA},
       `namenUebersetzung (${quellen.length} × ${art})`);
   if (json === null) return {ergebnisse: quellen.map(() => null), ki: null};
   return {ergebnisse: pruefeNamenAntwort(json.antwort, quellen), ki: json.ki};

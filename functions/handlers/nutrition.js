@@ -7,7 +7,7 @@ const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {createNutritionNormalizationUtils} = require('../nutritionNormalization');
 const {requireAiCaller} = require('../shared/auth');
 const {ALLOWED_ORIGINS} = require('../shared/common');
-const {NUTRITION_REFERENCE_COLLECTION, NUTRITION_REFERENCE_FIELDS, NUTRITION_SOURCE_SUFFIX_OFF, NUTRITION_SOURCE_SUFFIX_AI, NUTRITION_SOURCE_SUFFIX_MANUAL, parseNutritionReferenceValues, parseNutritionReferenceNumber, calculateNutritionFromOpenFoodFactsCore} = require('../shared/nutritionCore');
+const {NUTRITION_REFERENCE_COLLECTION, NUTRITION_REFERENCE_FIELDS, NUTRITION_SOURCE_SUFFIX_OFF, NUTRITION_SOURCE_SUFFIX_AI, NUTRITION_SOURCE_SUFFIX_MANUAL, parseNutritionReferenceValues, parseNutritionReferenceNumber, leseZutatenmenge, calculateNutritionFromOpenFoodFactsCore} = require('../shared/nutritionCore');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
 const {ordneZutatenIdsZu, ZuordnungsFehler} = require('../zutatenIdsZuordnen');
@@ -193,30 +193,7 @@ exports.parseIngredientAmountG = onCall(
       }
 
       await requireNutritionCaller(request.auth);
-
-      const {
-        normalizeIngredientWithGemini,
-        parseIngredientForNutrition,
-      } = createNutritionNormalizationUtils({
-        GoogleGenAI: require('@google/genai').GoogleGenAI,
-        env: {GEMINI_API_KEY: geminiApiKey.value()},
-      });
-
-      let parsed;
-      try {
-        parsed = await normalizeIngredientWithGemini(ingredientText, {timeoutMs: 7000});
-      } catch (error) {
-        console.warn(`Failed to parse ingredient amount for "${ingredientText}" with Gemini:`, error);
-        parsed = null;
-      }
-      if (!parsed) {
-        parsed = parseIngredientForNutrition(ingredientText);
-      }
-
-      return {
-        amountG: parsed?.amountG ?? null,
-        name: parsed?.name || ingredientText,
-      };
+      return leseZutatenmenge(ingredientText);
     },
 );
 
@@ -294,7 +271,6 @@ exports.generateNutritionFromReference = onCall(
         generateSearchTermWithGemini,
         estimateNutritionWithGemini,
       } = createNutritionNormalizationUtils({
-        GoogleGenAI: require('@google/genai').GoogleGenAI,
         env: {GEMINI_API_KEY: geminiApiKey.value()},
       });
 

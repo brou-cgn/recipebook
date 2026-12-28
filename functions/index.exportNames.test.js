@@ -125,7 +125,6 @@ function loadIndex() {
       firestore.FieldValue = {};
       return firebaseAdminModule(request, {initializeApp: () => {}, firestore, auth: () => ({}), storage: () => ({}), messaging: () => ({})});
     }
-    if (request === '@google/genai') return {GoogleGenAI: class {}};
     if (request === 'nodemailer') return {createTransport: () => ({})};
     if (request === 'sharp') return () => ({});
     return originalLoad.call(this, request, parent, isMain, ...args);

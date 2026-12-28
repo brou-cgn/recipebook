@@ -10,26 +10,15 @@ const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {evaluateLowCarbTag} = require('../lowCarb');
 const {fetchFirestoreDailyUsage, buildFirestoreUsageSection} = require('../firestoreUsage');
 const {fetchFirestoreInventory, buildFirestoreInventorySection} = require('../firestoreInventory');
-const {NUTRITION_REFERENCE_COLLECTION, calculateNutritionFromOpenFoodFactsCore} = require('../shared/nutritionCore');
+const {findeBetroffene, rechneNaehrwerteNach, zutatenZumRechnen} = require('../shared/naehrwertNachrechnen');
+const {NUTRITION_REFERENCE_COLLECTION, leseZutatenmenge} = require('../shared/nutritionCore');
 const {smtpHost, smtpPort, smtpUser, smtpPassword, smtpFrom, geminiApiKey} = require('../shared/secrets');
 const {mailVersandFehler} = require('../shared/mailFehler');
 const {buildModellHinweisSection} = require('../shared/modellHinweis');
+const {buildKiVerbrauchSection, ladeKiVerbrauch} = require('../shared/kiVerbrauch');
 
-function extractRecipeIngredientItems(recipeData = {}) {
-  const rawIngredients = Array.isArray(recipeData?.zutaten) ?
-    recipeData.zutaten :
-    (Array.isArray(recipeData?.ingredients) ? recipeData.ingredients : []);
-
-  return rawIngredients
-      .map((item) => (typeof item === 'string' ? {text: item} : item))
-      .filter((item) => item && item.type !== 'heading')
-      .filter((item) => item.ignoreNutritionCalculation !== true)
-      .map((item) => ({
-        ...item,
-        text: String(item.text || '').trim(),
-      }))
-      .filter((item) => item.text !== '');
-}
+/** Was der Nachtlauf von einem Rezept braucht, auch für den Tag „Low Carb“ (lowCarb.js). */
+const REZEPT_FELDER = ['title', 'portionen', 'zutaten', 'ingredients', 'naehrwerte', 'kulinarik', 'speisekategorie'];
 
 function toMilliseconds(date) {
   if (date == null) return null;
@@ -43,9 +32,7 @@ function recipeUsesRecalcIngredient(recipeData = {}, recalcIngredientMap = new M
   if (!recalcIngredientMap || recalcIngredientMap.size === 0) return false;
   const calcCompletedAt = recipeData?.naehrwerte?.calcCompletedAt ?? null;
   if (calcCompletedAt == null) return false; // noch nie berechnet → nicht im Recalc-Job
-  const ingredientItems = extractRecipeIngredientItems(recipeData);
-  return ingredientItems.some((item) => {
-    const ingredientID = String(item.ingredientID || '').trim();
+  return zutatenZumRechnen(recipeData).some(({ingredientID}) => {
     if (!ingredientID || !recalcIngredientMap.has(ingredientID)) return false;
     const recalcDate = recalcIngredientMap.get(ingredientID);
     if (recalcDate == null) return true; // kein recalcDate → immer recalculieren
@@ -80,8 +67,20 @@ function nutritionRecalcLowCarbLabel(action) {
   return null;
 }
 
+/**
+ * Was die Mail zu einem Rezept vermerkt: warum es nachgerechnet wurde, wenn keine Referenz der Anlass war, und was
+ * sich am Tag „Low Carb“ geändert hat.
+ *
+ * @param {Object} entry - Eintrag aus report.updatedRecipes
+ * @return {string} leer, wenn es nichts zu vermerken gibt
+ */
+function nutritionRecalcLabel(entry) {
+  const grund = {summe: 'Summe korrigiert', verlinkt: 'verlinktes Rezept neu berechnet'}[entry.grund];
+  return [grund, nutritionRecalcLowCarbLabel(entry.lowCarbAction)].filter(Boolean).join(', ');
+}
+
 function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inventorySection = null,
-    modellSection = null) {
+    modellSection = null, kiVerbrauchSection = null) {
   const updatedCount = report.updatedRecipes.length;
   const failedCount = report.failedRecipes.length;
   const skippedCount = report.skippedRecipes.length;
@@ -90,6 +89,7 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
       .filter((entry) => entry.lowCarbAction === 'added').length;
   const lowCarbRemovedCount = report.updatedRecipes
       .filter((entry) => entry.lowCarbAction === 'removed').length;
+  const korrigierteSummen = report.updatedRecipes.filter((entry) => entry.grund === 'summe').length;
   const status = failedCount === 0 && !report.fatalError ? '✅ Erfolgreich' : '⚠️ Mit Fehlern';
   // Warnung zu den KI-Modellen (Tech-Check F29) auch im Betreff, damit sie nicht in der täglichen Mail untergeht
   const modellWarnung = modellSection?.warnung ? ' · ⚠️ KI-Modell prüfen' : '';
@@ -103,6 +103,7 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
   text += `Übersprungen: ${skippedCount}\n`;
   text += `Fehlgeschlagen: ${failedCount}\n`;
   text += `recalc zurückgesetzt: ${report.resetRecalcCount}\n`;
+  text += `Summen korrigiert: ${korrigierteSummen}\n`;
   text += `Low Carb ergänzt: ${lowCarbAddedCount}\n`;
   text += `Low Carb entfernt: ${lowCarbRemovedCount}\n`;
   if (report.fatalError) {
@@ -111,8 +112,8 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
   if (updatedCount > 0) {
     text += `\nAktualisierte Rezepte:\n`;
     report.updatedRecipes.forEach((entry) => {
-      const lowCarbLabel = nutritionRecalcLowCarbLabel(entry.lowCarbAction);
-      text += `- ${entry.title} (${entry.recipeId})${lowCarbLabel ? ` – ${lowCarbLabel}` : ''}\n`;
+      const label = nutritionRecalcLabel(entry);
+      text += `- ${entry.title} (${entry.recipeId})${label ? ` – ${label}` : ''}\n`;
     });
   }
   if (failedCount > 0) {
@@ -123,6 +124,9 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
   }
   if (modellSection) {
     text += modellSection.text;
+  }
+  if (kiVerbrauchSection) {
+    text += kiVerbrauchSection.text;
   }
   if (usageSection) {
     text += usageSection.text;
@@ -146,18 +150,20 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
       <p><strong>Übersprungen:</strong> ${skippedCount}</p>
       <p><strong>Fehlgeschlagen:</strong> ${failedCount}</p>
       <p><strong>recalc zurückgesetzt:</strong> ${report.resetRecalcCount}</p>
+      <p><strong>Summen korrigiert:</strong> ${korrigierteSummen}</p>
       <p><strong>Low Carb ergänzt:</strong> ${lowCarbAddedCount}</p>
       <p><strong>Low Carb entfernt:</strong> ${lowCarbRemovedCount}</p>
       ${report.fatalError ? `<p style="color:#c62828"><strong>Fataler Fehler:</strong> ${escapeNutritionRecalcHtml(report.fatalError)}</p>` : ''}
       <h3>Aktualisierte Rezepte</h3>
       ${htmlList(report.updatedRecipes, (entry) => {
-    const lowCarbLabel = nutritionRecalcLowCarbLabel(entry.lowCarbAction);
+    const label = nutritionRecalcLabel(entry);
     return `${escapeNutritionRecalcHtml(entry.title)} (${escapeNutritionRecalcHtml(entry.recipeId)})` +
-      (lowCarbLabel ? ` &ndash; <strong>${escapeNutritionRecalcHtml(lowCarbLabel)}</strong>` : '');
+      (label ? ` &ndash; <strong>${escapeNutritionRecalcHtml(label)}</strong>` : '');
   })}
       <h3>Fehlgeschlagene Rezepte</h3>
       ${htmlList(report.failedRecipes, (entry) => `${escapeNutritionRecalcHtml(entry.title)} (${escapeNutritionRecalcHtml(entry.recipeId)}): ${escapeNutritionRecalcHtml(entry.error)}`)}
       ${modellSection ? modellSection.html : ''}
+      ${kiVerbrauchSection ? kiVerbrauchSection.html : ''}
       ${usageSection ? usageSection.html : ''}
       ${inventorySection ? inventorySection.html : ''}
     </div>
@@ -263,6 +269,20 @@ async function loadFirestoreInventorySection() {
 }
 
 /**
+ * Verbrauch der KI je Funktion (Tech-Check F30). Schlägt nie fehl: Bei einem Fehler steht ein Hinweis im Bericht.
+ * @return {Promise<{text: string, html: string}>}
+ */
+async function loadKiVerbrauchSection() {
+  try {
+    return buildKiVerbrauchSection(await ladeKiVerbrauch(getFirestore()));
+  } catch (error) {
+    const grund = (error && error.message) || String(error);
+    console.warn('loadKiVerbrauchSection: Verbrauch nicht verfügbar:', grund);
+    return buildKiVerbrauchSection({error: grund});
+  }
+}
+
+/**
  * Abschnitt „KI-Modelle“ (Tech-Check F29). Ein Fehler darin darf die Mail nicht verhindern.
  * @return {{text: string, html: string, warnung: boolean}|null}
  */
@@ -277,12 +297,13 @@ function loadModellHinweisSection() {
 
 async function sendNutritionRecalcSummary(report) {
   const runAt = new Date(report.finishedAt || Date.now()).toLocaleString('de-DE', {timeZone: 'Europe/Berlin'});
-  const [usageSection, inventorySection] = await Promise.all([
+  const [usageSection, inventorySection, kiVerbrauchSection] = await Promise.all([
     loadFirestoreUsageSection(),
     loadFirestoreInventorySection(),
+    loadKiVerbrauchSection(),
   ]);
   const mailContent = buildNutritionRecalcSummaryMail(report, runAt, usageSection, inventorySection,
-      loadModellHinweisSection());
+      loadModellHinweisSection(), kiVerbrauchSection);
   await sendAdminReportMail({
     subject: mailContent.subject,
     text: mailContent.text,
@@ -319,6 +340,22 @@ async function setRecalcFalseForReferences(referenceDocs = []) {
   return updatedCount;
 }
 
+/** Referenzen der Zutaten dieser Rezepte: ingredientID → Dokument. */
+async function ladeReferenzen(db, rezepte) {
+  // IDs aus Rezepten können alles enthalten; was keine Dokument-ID sein kann, ließe die ganze Abfrage scheitern
+  const ids = new Set(rezepte.flatMap((rezept) => zutatenZumRechnen(rezept).map(({ingredientID}) => ingredientID))
+      .filter((id) => id && !/\/|^\.\.?$|^__.*__$/.test(id)));
+  if (ids.size === 0) return new Map();
+  const sammlung = db.collection(NUTRITION_REFERENCE_COLLECTION);
+  const dokumente = await db.getAll(...[...ids].map((id) => sammlung.doc(id)));
+  return new Map(dokumente.filter((dokument) => dokument.exists).map((dokument) => [dokument.id, dokument.data()]));
+}
+
+/**
+ * Rechnet die Nährwerte aller Rezepte nach, bei denen sie nicht mehr stimmen: weil sich eine Referenz geändert hat,
+ * weil die Summe nicht zu den Angaben je Zutat passt oder weil ein verlinktes Rezept neu berechnet ist. Ein Rezept,
+ * bei dem das scheitert, bleibt unverändert und kommt beim nächsten Lauf wieder dran.
+ */
 async function runNutritionRecalcForFlaggedRecipesCore({triggeredBy = 'schedule'} = {}) {
   const db = getFirestore();
   const report = {
@@ -352,111 +389,40 @@ async function runNutritionRecalcForFlaggedRecipesCore({triggeredBy = 'schedule'
             .filter(Boolean)
     );
 
-    if (recalcIngredientMap.size === 0) {
-      console.log('runNutritionRecalcForFlaggedRecipes: no recalc ingredientIDs found');
-      return report;
-    }
+    const recipesSnapshot = await db.collection('recipes').select(...REZEPT_FELDER).get();
+    const dokumente = new Map(recipesSnapshot.docs.map((recipeDoc) => [recipeDoc.id, recipeDoc]));
+    const rezepte = new Map(recipesSnapshot.docs.map((recipeDoc) => [recipeDoc.id, recipeDoc.data() || {}]));
+    const betroffene = findeBetroffene(rezepte, (rezept) => recipeUsesRecalcIngredient(rezept, recalcIngredientMap));
+    const referenzen = await ladeReferenzen(db, [...betroffene.keys()].map((recipeId) => rezepte.get(recipeId)));
+    const schaetzeGramm = async (text) => (await leseZutatenmenge(text)).amountG;
+    report.affectedRecipeCount = betroffene.size;
 
-    const recipesSnapshot = await db.collection('recipes').get();
-    const affectedRecipes = recipesSnapshot.docs.filter((recipeDoc) =>
-      recipeUsesRecalcIngredient(recipeDoc.data() || {}, recalcIngredientMap)
-    );
-    report.affectedRecipeCount = affectedRecipes.length;
-
-    for (const recipeDoc of affectedRecipes) {
-      const recipeData = recipeDoc.data() || {};
-      const recipeTitle = String(recipeData.title || recipeDoc.id);
-      const ingredientItems = extractRecipeIngredientItems(recipeData);
-      const regularIngredients = ingredientItems
-          .map((item) => item.text)
-          .filter((text) => !/#recipe:[^:]+:/i.test(text));
-      const skippedRecipeLinkIngredients = ingredientItems
-          .filter((item) => /#recipe:[^:]+:/i.test(item.text))
-          .map((item) => item.text);
-
-      if (regularIngredients.length === 0) {
-        report.skippedRecipes.push({
-          recipeId: recipeDoc.id,
-          title: recipeTitle,
-          reason: 'Keine berechenbaren Zutaten',
-        });
-        continue;
-      }
-
+    for (const [recipeId, grund] of betroffene) {
+      const rezept = rezepte.get(recipeId);
+      const entry = {recipeId, title: String(rezept.title || recipeId)};
       try {
-        const calcResult = await calculateNutritionFromOpenFoodFactsCore({
-          ingredients: regularIngredients,
-          portionen: Number(recipeData.portionen) > 0 ? Number(recipeData.portionen) : 1,
-          callerLabel: `nightly job (${recipeDoc.id})`,
-          calcYieldGrams: recipeData?.naehrwerte?.calcYieldGrams ?? null,
-          calcYieldFactor: recipeData?.naehrwerte?.calcYieldFactor ?? null,
-        });
-        const notIncluded = calcResult.details
-            .filter((entry) => entry.found === false)
-            .map((entry) => ({
-              ingredient: entry.ingredient,
-              error: entry.error || 'Nicht gefunden',
-            }));
-        skippedRecipeLinkIngredients.forEach((ingredient) => {
-          notIncluded.push({
-            ingredient,
-            error: 'Rezept-Link konnte im Nachtjob nicht automatisch aufgelöst werden.',
-            isRecipeLink: true,
-          });
-        });
-
-        const updatedNaehrwerte = {
-          ...(recipeData.naehrwerte || {}),
-          ...calcResult.naehrwerte,
-          calcPending: false,
-          calcCompletedAt: Date.now(),
-          calcError: null,
-          calcNotIncluded: notIncluded.length > 0 ? notIncluded : null,
-          calcFoundCount: calcResult.foundCount,
-          calcTotalCount: calcResult.totalCount + skippedRecipeLinkIngredients.length,
-          calcYieldGrams: recipeData?.naehrwerte?.calcYieldGrams ?? null,
-          calcYieldFactor: recipeData?.naehrwerte?.calcYieldFactor ?? null,
-          calcFinalWeightGrams: calcResult.calcFinalWeightGrams ?? null,
-          calcPer100g: calcResult.calcPer100g ?? null,
-        };
+        const naehrwerte = await rechneNaehrwerteNach(rezept, {referenzen, rezepte, schaetzeGramm});
+        if (!naehrwerte) {
+          report.skippedRecipes.push({...entry, reason: 'Keine berechenbaren Zutaten'});
+          continue;
+        }
 
         // The nutrition figures have just changed, so the low-carb verdict may
         // have changed with them. Judged on the values about to be written, in
-        // the same set() - no second read, no second write.
-        const lowCarb = evaluateLowCarbTag({
-          ...recipeData,
-          naehrwerte: updatedNaehrwerte,
-        });
+        // the same update() - no second read, no second write.
+        const lowCarb = evaluateLowCarbTag({...rezept, naehrwerte});
 
-        await recipeDoc.ref.set({
-          naehrwerte: updatedNaehrwerte,
+        // Hat seit dem Lesen jemand das Rezept gespeichert, scheitert der Schreibvorgang, statt dessen Stand zu überschreiben.
+        const {ref, updateTime} = dokumente.get(recipeId);
+        await ref.update({
+          naehrwerte,
           ...(lowCarb.changed ? {kulinarik: lowCarb.kulinarik} : {}),
-        }, {merge: true});
+        }, {lastUpdateTime: updateTime});
 
-        report.updatedRecipes.push({
-          recipeId: recipeDoc.id,
-          title: recipeTitle,
-          ...(lowCarb.changed ? {lowCarbAction: lowCarb.action} : {}),
-        });
+        rezepte.set(recipeId, {...rezept, naehrwerte});
+        report.updatedRecipes.push({...entry, grund, ...(lowCarb.changed ? {lowCarbAction: lowCarb.action} : {})});
       } catch (error) {
-        const errorMessage = error?.message || 'Unbekannter Fehler';
-        report.failedRecipes.push({
-          recipeId: recipeDoc.id,
-          title: recipeTitle,
-          error: errorMessage,
-        });
-        try {
-          await recipeDoc.ref.set({
-            naehrwerte: {
-              ...(recipeData.naehrwerte || {}),
-              calcPending: false,
-              calcCompletedAt: Date.now(),
-              calcError: errorMessage,
-            },
-          }, {merge: true});
-        } catch (persistError) {
-          console.error(`runNutritionRecalcForFlaggedRecipes: could not persist calcError for ${recipeDoc.id}`, persistError);
-        }
+        report.failedRecipes.push({...entry, error: error?.message || 'Unbekannter Fehler'});
       }
     }
   } catch (error) {

@@ -8,20 +8,22 @@ import {
   computeIngredientAmountG,
 } from '../utils/nutritionStatusResolver';
 import {
-  NUTRITION_FIELDS,
-  baueNaehrwertDaten,
   berechneNaehrwerte,
-  buildPer100gNutrition,
-  deriveLinkedRecipePer100g,
   filterNotIncludedIngredients,
   findLinkedRecipeSelfWeightG,
+  resolveLinkedRecipeNutrition,
+} from '../utils/nutritionCalculation';
+import {
+  NUTRITION_FIELDS,
+  baueNaehrwertDaten,
+  buildPer100gNutrition,
+  deriveLinkedRecipePer100g,
   parseManualAmountG,
   resolveFinalWeightGrams,
-  resolveLinkedRecipeNutrition,
   roundNutritionValue,
   scaleNutritionByAmountG,
   sumNutritionFromIngredientDetails,
-} from '../utils/nutritionCalculation';
+} from '../utils/naehrwertSumme';
 import { NUTRITION_REFERENCE_APPROVED_STATUS } from '../utils/nutritionReferenceUtils';
 import { isBase64Image } from '../utils/imageUtils';
 import { normalizeNutritionEmptyIcon, normalizeNutritionSaveManualAmountIcon } from '../utils/nutritionIconUtils';
@@ -250,7 +252,8 @@ export function buildNutritionCompositionRows(recipe, calcResult, reformulationM
   });
 }
 
-// Die Rechenfunktionen liegen in src/utils/nutritionCalculation.js (Tech-Check A16); hier nur weitergereicht.
+// Die Rechenfunktionen liegen in src/utils/nutritionCalculation.js und naehrwertSumme.js (Tech-Check A16, F25); hier nur
+// weitergereicht.
 export {
   computeIngredientAmountG,
   deriveLinkedRecipePer100g,

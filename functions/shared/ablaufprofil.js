@@ -1387,6 +1387,7 @@ module.exports = {
   SICHERHEIT,
   zubereitung,
   nummerierteSchritte,
+  rezeptVerweis,
   verlinkteRezepte,
   portionenBasis,
   ablaufHashEingabe,

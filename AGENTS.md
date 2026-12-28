@@ -44,6 +44,11 @@ erzwungen — wo das gilt, steht die Datei dabei.
   `RecipeDetail.test.js` prüft es). KI-Ergebnisse tragen sie als `notes`, ins Rezept kommen sie über
   `notizenFelder` in `functions/shared/importCore.js` bzw. `src/utils/ocrParser.js` (gleicher Code, geprüft durch
   `src/utils/ocrParser.notizen.test.js`).
+- Nährwerte stehen am Rezept immer als Summe für das ganze Rezept, nie je Portion; durch die Portionen teilt erst die
+  Anzeige. Summe, Werte je 100 g und Endgewicht rechnen nur `src/utils/naehrwertSumme.js` und
+  `functions/shared/naehrwertSumme.js` (gleicher Code, geprüft durch `src/utils/naehrwertSumme.test.js`). Der Nachtlauf
+  (`functions/shared/naehrwertNachrechnen.js`) rechnet ein Rezept nach, wenn sich eine Referenz oder ein verlinktes
+  Rezept geändert hat oder die gespeicherte Summe nicht zu den Angaben je Zutat passt (Tech-Check F25, P59).
 
 ## Datenzugriff
 - Nie eine ganze Collection lesen. Abfragen immer mit `where` und `limit`.
@@ -195,8 +200,11 @@ erzwungen — wo das gilt, steht die Datei dabei.
   - `shared/*.js` importieren sich nicht zyklisch und nichts aus `handlers/` oder `index.js`
     (`shared.noCycles.test.js`); jeder destrukturierte Import muss im Zielmodul exportiert sein
     (`shared.imports.test.js`).
-  - `sharp`, `cheerio`, `nodemailer`, `@google/genai` und `puppeteer-core` erst beim Aufruf per `require`
-    laden, nicht am Dateianfang (Kaltstart).
+  - `sharp`, `cheerio`, `nodemailer` und `puppeteer-core` erst beim Aufruf per `require` laden, nicht am
+    Dateianfang (Kaltstart).
+  - Gemini fragt nur `frageGemini` (`shared/geminiAufruf.js`), mit einem `zweck` aus `KI_ZWECKE`
+    (`shared/kiVerbrauch.js`), ohne Google-SDK: Dort stehen Denkstufe, Zeitlimit und Fehler, und dort zählt der
+    Verbrauch für die Recalc-Mail (Tech-Check F16, F30, `geminiConfig.test.js` prüft es).
   - Function-Tests laden `index.js` mit Stubs über `testSupport.purgeFunctionsCache()`.
   - firebase-admin nur modular und destrukturiert laden, z. B.
     `const {getFirestore, FieldValue} = require('firebase-admin/firestore')` (ebenso `/app`, `/auth`,

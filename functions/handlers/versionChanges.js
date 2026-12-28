@@ -12,7 +12,7 @@ const {requireAiCaller} = require('../shared/auth');
 const {RECIPE_STEP_STYLE_RULE} = require('../shared/gemini');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {alsHttpsError, frageGemini, leseJson} = require('../shared/geminiAufruf');
 const {normalisiereSprache} = require('../shared/sprachen');
 
 /** Rolle muss diese Funktion in rolePermissions/{rolle} freigeschaltet haben. */
@@ -196,61 +196,24 @@ exports.applyRecipeVersionChanges = onCall(
         schritte: steps,
       };
 
-      const requestBody = {
-        contents: [{
-          parts: [{
-            text: `${versionChangesPrompt(normalisiereSprache(sprache))}\n\nREZEPT:\n${JSON.stringify(recipeInput)}\n\nBESCHREIBUNG DER ÄNDERUNGEN:\n${trimmedDescription}`,
-          }],
-        }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: VERSION_CHANGES_RESPONSE_SCHEMA,
-          thinkingConfig: denkEinstellung(),
-        },
-      };
-
-      const {url, headers: geminiHeaders} = geminiGenerateContentRequest(apiKey);
-
       try {
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: geminiHeaders,
-          body: JSON.stringify(requestBody),
+        const {text} = await frageGemini(apiKey, {
+          zweck: 'abwandlung',
+          contents: [{
+            parts: [{
+              text: `${versionChangesPrompt(normalisiereSprache(sprache))}\n\nREZEPT:\n${JSON.stringify(recipeInput)}\n\n` +
+                `BESCHREIBUNG DER ÄNDERUNGEN:\n${trimmedDescription}`,
+            }],
+          }],
+          antwort: {responseMimeType: 'application/json', responseSchema: VERSION_CHANGES_RESPONSE_SCHEMA},
         });
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          console.error('Gemini API error (version changes):', errorData);
-          const errorMessage = errorData.error?.message || response.statusText;
-          if (response.status === 429) {
-            throw new HttpsError(
-                'resource-exhausted',
-                'Die KI-API ist momentan ausgelastet. Bitte versuche es in einigen Minuten erneut.',
-            );
-          } else if (response.status === 503 || response.status === 502) {
-            throw new HttpsError('unavailable', `Gemini API error: ${errorMessage}`);
-          }
-          throw new HttpsError('internal', `Gemini API error: ${errorMessage}`);
-        }
-
-        const data = await response.json();
-        const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!textResponse) {
-          throw new HttpsError('internal', 'No response from Gemini API');
-        }
-
         return {
-          ...normalizeAiResult(JSON.parse(textResponse)),
+          ...normalizeAiResult(leseJson(text)),
           remainingRequests: rateLimitResult.remaining,
           dailyLimit: rateLimitResult.limit,
         };
       } catch (error) {
-        if (error instanceof HttpsError) throw error;
-        console.error(`Version changes failed for user ${userId}:`, error);
-        if (error.message?.includes('JSON')) {
-          throw new HttpsError('internal', 'Failed to parse AI response.');
-        }
-        throw new HttpsError('internal', 'Failed to apply version changes: ' + error.message);
+        throw alsHttpsError(error, 'applyRecipeVersionChanges');
       }
     },
 );

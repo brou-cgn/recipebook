@@ -154,6 +154,98 @@ describe('Firebase deploy workflow: Exit-Code 0 allein ist kein Erfolg (Tech-Che
   });
 });
 
+describe('Firebase deploy workflow: Gescheitert ist nur, was gescheitert bleibt (Tech-Check B7)', () => {
+  const gescheitert = (name) => [
+    `⚠  functions: Got "Quota Exceeded" error while trying to update projects/example/locations/us-central1/functions/${name}. Waiting to retry...`,
+    `\u001b[33m\u001b[1m⚠  functions:\u001b[22m\u001b[39m  failed to update function projects/example/locations/us-central1/functions/${name}`,
+  ];
+  const geschafft = (name) => `\u001b[32m\u001b[1m✔ \u001b[22m\u001b[39m \u001b[1m\u001b[32mfunctions[${name}(us-central1)]\u001b[39m\u001b[22m Successful update operation.`;
+  const lauf = (...zeilen) => 'exit0:' + zeilen.flat().join('\\n');
+
+  test('kein zweiter Durchlauf, wenn die CLI es selbst noch schafft (Deploy-Lauf 2349)', () => {
+    const result = runDeploy([lauf(
+      gescheitert('wichtelVerwalten'), gescheitert('importRecipeShortcut'), gescheitert('importRecipeShortcut'),
+      geschafft('wichtelVerwalten'), geschafft('importRecipeShortcut'), 'Deploy complete!',
+    )]);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout.match(/firebase invoked/g)).toHaveLength(1);
+    expect(result.stderr).not.toContain('sleep');
+  });
+
+  test('der Erfolg einer Function mit ähnlichem Namen zählt nicht, gemeldet wird die gescheiterte', () => {
+    const result = runDeploy([
+      lauf(gescheitert('scrapeInstagramReel'), geschafft('scrapeInstagramReelShortcut'), 'Deploy complete!'),
+      'Deploy complete!',
+    ]);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('a function failed: scrapeInstagramReel )');
+    expect(result.stdout.match(/firebase invoked/g)).toHaveLength(2);
+  });
+
+  test('es zählt, was zuletzt geschah', () => {
+    const result = runDeploy([lauf(geschafft('a'), gescheitert('a'), 'Deploy complete!'), 'Deploy complete!']);
+
+    expect(result.stdout.match(/firebase invoked/g)).toHaveLength(2);
+  });
+});
+
+describe('Hinweis bei rotem Deploy (Tech-Check B7)', () => {
+  const schritt = workflow.jobs.deploy.steps.find((step) => step.name === 'Hinweis bei rotem Deploy');
+
+  // gh nachgestellt: schreibt jeden Aufruf in eine Zeile und nennt bei der Suche die Nummer des offenen Issues
+  function runHinweis(ergebnis, offenesIssue = '') {
+    const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', `
+      gh() {
+        echo "gh $*" | tr '\\n' ' ' >&2; echo >&2
+        case "$*" in *state=open*) echo "${offenesIssue}" ;; esac
+      }
+      ${schritt.run}
+    `], {
+      encoding: 'utf8',
+      timeout: 5000,
+      env: {
+        PATH: process.env.PATH, ERGEBNIS: ergebnis, GITHUB_REPOSITORY: 'koch/buch', GITHUB_REPOSITORY_OWNER: 'koch',
+        GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: '4711',
+      },
+    });
+    expect(result.status).toBe(0);
+    return result.stderr.trim().split('\n').slice(1); // ohne die Suche
+  }
+
+  test('läuft immer, darf Issues schreiben und entscheidet nie über den Deploy', () => {
+    expect(schritt.if).toBe('always()');
+    expect(schritt['continue-on-error']).toBe(true);
+    expect(workflow.permissions).toEqual({ contents: 'read', issues: 'write' });
+  });
+
+  test('rot: öffnet ein Issue und weist es dem Eigentümer zu', () => {
+    const aufrufe = runHinweis('failure');
+
+    expect(aufrufe).toHaveLength(1);
+    expect(aufrufe[0]).toMatch(/^gh api repos\/koch\/buch\/issues -f title=Deploy fehlgeschlagen /);
+    expect(aufrufe[0]).toContain('https://github.com/koch/buch/actions/runs/4711');
+    expect(aufrufe[0]).toContain('assignees[]=koch');
+  });
+
+  test('weiter rot: kommentiert das offene Issue, statt ein zweites zu öffnen', () => {
+    const aufrufe = runHinweis('failure', '12');
+
+    expect(aufrufe).toHaveLength(1);
+    expect(aufrufe[0]).toMatch(/^gh api repos\/koch\/buch\/issues\/12\/comments /);
+  });
+
+  test('wieder grün: schließt das offene Issue; ohne eines geschieht nichts', () => {
+    const aufrufe = runHinweis('success', '12');
+
+    expect(aufrufe[0]).toMatch(/issues\/12\/comments -f body=Wieder grün/);
+    expect(aufrufe[1]).toMatch(/^gh api -X PATCH repos\/koch\/buch\/issues\/12 -f state=closed/);
+    expect(runHinweis('success')).toEqual([]);
+    expect(runHinweis('cancelled', '12')).toEqual([]);
+  });
+});
+
 describe('Firebase deploy workflow targets', () => {
   // Regeländerungen in storage.rules müssen mit dem Client live gehen (Tech-Check S25).
   it('deployt Hosting, Functions, Firestore- und Storage-Regeln gemeinsam', () => {

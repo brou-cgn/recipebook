@@ -174,6 +174,7 @@ describe('Mehrsprachigkeit (PR 6o)', () => {
   test('kennt jede Meldung so, wie die Cloud Function sie meldet', () => {
     const quelle = [
       ['handlers', 'versionChanges.js'],
+      ['shared', 'geminiAufruf.js'],
       ['shared', 'auth.js'],
     ].map((teile) => fs.readFileSync(path.join(__dirname, '..', '..', 'functions', ...teile), 'utf8')).join('\n');
     VERSION_MELDUNGEN.forEach((schluessel) => {

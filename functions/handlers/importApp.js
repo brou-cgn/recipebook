@@ -14,7 +14,7 @@ const {assertPublicUrl, MAX_FETCH_HTML_SIZE, validateImageData, BATCH_IMAGE_CONC
 const {erkenneLink, isInstagramUrl} = require('../shared/linkQuelle');
 const {consumeDailyQuota, getRateLimit, checkRateLimit} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {alsHttpsError, frageGemini, leseJson} = require('../shared/geminiAufruf');
 
 /**
  * Rate limit for rephraseRecipeSteps - a separate daily quota from the AI
@@ -116,7 +116,7 @@ exports.scanRecipeWithAI = onCall(
         const limit = getRateLimit(isAdmin, isAuthenticated, isModerator);
         throw new HttpsError(
             'resource-exhausted',
-            `Tageslimit erreicht (${limit}/${limit} Scans). Versuche es morgen erneut oder nutze Standard-OCR.`
+            `Tageslimit erreicht (${limit}/${limit} Scans). Versuche es morgen erneut.`
         );
       }
 
@@ -214,52 +214,16 @@ exports.rephraseRecipeSteps = onCall(
         );
       }
 
-      const requestBody = {
-        contents: [
-          {
-            parts: [
-              {text: RECIPE_STEP_REPHRASE_PROMPT + '\n\nEingabe-Array:\n' + JSON.stringify(steps)},
-            ],
-          },
-        ],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: {type: 'ARRAY', items: {type: 'STRING'}},
-          thinkingConfig: denkEinstellung(),
-        },
-      };
-
-      const {url, headers: geminiHeaders} = geminiGenerateContentRequest(apiKey);
-
       try {
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: geminiHeaders,
-          body: JSON.stringify(requestBody),
+        const {text} = await frageGemini(apiKey, {
+          zweck: 'umformulieren',
+          contents: [{parts: [{text: RECIPE_STEP_REPHRASE_PROMPT + '\n\nEingabe-Array:\n' + JSON.stringify(steps)}]}],
+          antwort: {
+            responseMimeType: 'application/json',
+            responseSchema: {type: 'ARRAY', items: {type: 'STRING'}},
+          },
         });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          console.error('Gemini API error (rephrase steps):', errorData);
-          const errorMessage = errorData.error?.message || response.statusText;
-          if (response.status === 429) {
-            throw new HttpsError(
-                'resource-exhausted',
-                'Die KI-API ist momentan ausgelastet. Bitte versuche es in einigen Minuten erneut.'
-            );
-          } else if (response.status === 503 || response.status === 502) {
-            throw new HttpsError('unavailable', `Gemini API error: ${errorMessage}`);
-          }
-          throw new HttpsError('internal', `Gemini API error: ${errorMessage}`);
-        }
-
-        const data = await response.json();
-        const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!textResponse) {
-          throw new HttpsError('internal', 'No response from Gemini API');
-        }
-
-        const rephrasedSteps = JSON.parse(textResponse);
+        const rephrasedSteps = leseJson(text);
         if (!Array.isArray(rephrasedSteps) || rephrasedSteps.length !== steps.length) {
           throw new HttpsError(
               'internal',
@@ -273,14 +237,7 @@ exports.rephraseRecipeSteps = onCall(
           dailyLimit: rateLimitResult.limit,
         };
       } catch (error) {
-        if (error instanceof HttpsError) {
-          throw error;
-        }
-        console.error(`Rephrase steps failed for user ${userId}:`, error);
-        if (error.message?.includes('JSON')) {
-          throw new HttpsError('internal', 'Failed to parse rephrased steps.');
-        }
-        throw new HttpsError('internal', 'Failed to rephrase steps: ' + error.message);
+        throw alsHttpsError(error, 'rephraseRecipeSteps');
       }
     }
 );
@@ -351,7 +308,7 @@ exports.scanRecipesWithAI = onCall(
             lastRateLimit = rateLimitResult;
             if (!rateLimitResult.allowed) {
               const limit = getRateLimit(isAdmin, isAuthenticated, isModerator);
-              throw new Error(`Tageslimit erreicht (${limit}/${limit} Scans). Versuche es morgen erneut oder nutze Standard-OCR.`);
+              throw new Error(`Tageslimit erreicht (${limit}/${limit} Scans). Versuche es morgen erneut.`);
             }
             const {mimeType, base64Data} = validateImageData(images[i]);
             results[i] = await callGeminiAPI(base64Data, mimeType, language, apiKey, cuisineTypes, mealCategories);

@@ -36,7 +36,8 @@ const {requireAiCaller} = require('../shared/auth');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {antwortendesModell, denkEinstellung, geminiGenerateContentRequest} = require('../shared/geminiConfig');
+const {modellFuer} = require('../shared/geminiConfig');
+const {GeminiFehler, fehlerGrund, frageGemini, leseJson} = require('../shared/geminiAufruf');
 const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
 const {
   SCHEMA_VERSION,
@@ -200,47 +201,6 @@ function ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen = f
 const verwirftAutor = (dokument, inputHash, neuSchaetzen) => neuSchaetzen || geltenderTeil(dokument, inputHash) === 'autor';
 
 /**
- * Ein Gemini-Aufruf (JSON mit festem Schema).
- * @param {string} apiKey
- * @param {string} id - Rezept-ID, nur für das Log
- * @param {{contents: Array<object>, responseSchema: object, hoechstensMs: number}} anfrage
- * @return {Promise<{text?: string, grund?: string, modell: string, modellAntwort: (string|null)}>} grund: keine Antwort bekommen
- */
-async function rufeGemini(apiKey, id, {contents, responseSchema, hoechstensMs}) {
-  const {url, headers, modell} = geminiGenerateContentRequest(apiKey, AUFGABE);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), hoechstensMs);
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers,
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents,
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema,
-          thinkingConfig: denkEinstellung(AUFGABE),
-        },
-      }),
-    });
-    if (!response.ok) {
-      console.error(`ablaufprofil: Gemini antwortet ${response.status} für Rezept ${id}`);
-      return {grund: GRUND.KI_FEHLER, modell, modellAntwort: null};
-    }
-    const data = await response.json();
-    const teile = data?.candidates?.[0]?.content?.parts ?? [];
-    return {text: teile.map(({text}) => text ?? '').join(''), modell, modellAntwort: antwortendesModell(data)};
-  } catch (error) {
-    const art = error?.name === 'AbortError' ? 'Zeitüberschreitung' : error?.message;
-    console.error(`ablaufprofil: Gemini nicht erreichbar für Rezept ${id}: ${art}`);
-    return {grund: GRUND.KI_FEHLER, modell, modellAntwort: null};
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/**
  * @param {string} text - Antwort der KI
  * @param {function(*): object} pruefe
  * @return {object} was pruefe zurückgibt, oder {fehler: 'json'}
@@ -248,7 +208,7 @@ async function rufeGemini(apiKey, id, {contents, responseSchema, hoechstensMs}) 
 function liesAntwort(text, pruefe) {
   let geparst;
   try {
-    geparst = JSON.parse(text);
+    geparst = leseJson(text);
   } catch {
     return {fehler: 'json'};
   }
@@ -266,17 +226,29 @@ function bessereAntwort(erste, zweite) {
  * der Zeit, die noch bleibt; scheitert das, gilt die erste Antwort. Fehler beenden nicht den ganzen Aufruf, sondern nur dieses Rezept.
  * @param {string} apiKey
  * @param {string} id - Rezept-ID, nur für das Log
- * @param {{prompt: string, responseSchema: object, pruefe: function(*): object}} auftrag - pruefe gibt {abschnitte, …, maengel?: string[]}
- *   oder {fehler, detail, maengel?: string[]} zurück
+ * @param {{zweck: string, prompt: string, responseSchema: object, pruefe: function(*): object}} auftrag - zweck aus KI_ZWECKE; pruefe gibt
+ *   {abschnitte, …, maengel?: string[]} oder {fehler, detail, maengel?: string[]} zurück
  * @param {number} [ende] - bis dahin, in Millisekunden wie Date.now()
  * @return {Promise<{abschnitte?: Array<object>, arbeitFehlt?: Array<object>, handgriffe?: Array<object>, grund?: string, fehler?: string,
  *   detail?: Array<(number|string)>, antwortText?: string, modell: string, modellAntwort: (string|null)}>} fehler: Code der Prüfung oder
  *   'json'; detail und antwortText (gekürzt) nur bei einer verworfenen Antwort
  */
-async function frageGemini(apiKey, id, {prompt, responseSchema, pruefe}, ende = Date.now() + GEMINI_TIMEOUT_MS) {
+async function frageAblauf(apiKey, id, {zweck, prompt, responseSchema, pruefe}, ende = Date.now() + GEMINI_TIMEOUT_MS) {
   const frage = async (contents) => {
-    const antwort = await rufeGemini(apiKey, id, {contents, responseSchema, hoechstensMs: ende - Date.now()});
-    return antwort.grund ? antwort : {...antwort, ...liesAntwort(antwort.text, pruefe)};
+    try {
+      const antwort = await frageGemini(apiKey, {
+        zweck,
+        aufgabe: AUFGABE,
+        contents,
+        antwort: {responseMimeType: 'application/json', responseSchema},
+        hoechstensMs: ende - Date.now(),
+      });
+      return {...antwort, ...liesAntwort(antwort.text, pruefe)};
+    } catch (error) {
+      if (!(error instanceof GeminiFehler)) throw error;
+      console.error(`ablaufprofil: Gemini für Rezept ${id}: ${fehlerGrund(error)}`);
+      return {grund: GRUND.KI_FEHLER, modell: modellFuer(AUFGABE).name, modellAntwort: null};
+    }
   };
   const anfang = [{role: 'user', parts: [{text: prompt}]}];
   let ergebnis = await frage(anfang);
@@ -302,10 +274,11 @@ async function frageGemini(apiKey, id, {prompt, responseSchema, pruefe}, ende = 
  * @param {string} apiKey
  * @param {object} rezept - Rezept mit id
  * @param {Array<object>} abschnitte
- * @param {number} [ende] - wie in frageGemini
- * @return {Promise<object>} wie frageGemini, `abschnitte` nur mit Namen
+ * @param {number} [ende] - wie in frageAblauf
+ * @return {Promise<object>} wie frageAblauf, `abschnitte` nur mit Namen
  */
-const benenne = (apiKey, rezept, abschnitte, ende) => frageGemini(apiKey, rezept.id, {
+const benenne = (apiKey, rezept, abschnitte, ende) => frageAblauf(apiKey, rezept.id, {
+  zweck: 'ablaufNamen',
   prompt: baueNamenPrompt(rezept, abschnitte),
   responseSchema: NAMEN_RESPONSE_SCHEMA,
   pruefe: (antwort) => pruefeNamen(antwort, abschnitte),
@@ -315,12 +288,12 @@ const benenne = (apiKey, rezept, abschnitte, ende) => frageGemini(apiKey, rezept
  * Stellt eine Frage, deren Antwort Abschnitte sind, und benennt danach in der übrigen Zeit, was nach jedem daliegt.
  * @param {string} apiKey
  * @param {object} rezept - Rezept mit id
- * @param {object} auftrag - wie in frageGemini
- * @return {Promise<object>} wie frageGemini; ohne Namen, wenn die Zeit nicht reicht oder die Antwort unbrauchbar ist
+ * @param {object} auftrag - wie in frageAblauf, ohne zweck
+ * @return {Promise<object>} wie frageAblauf; ohne Namen, wenn die Zeit nicht reicht oder die Antwort unbrauchbar ist
  */
 async function frageMitNamen(apiKey, rezept, auftrag) {
   const ende = Date.now() + GEMINI_TIMEOUT_MS;
-  const ergebnis = await frageGemini(apiKey, rezept.id, auftrag, ende);
+  const ergebnis = await frageAblauf(apiKey, rezept.id, {zweck: 'ablaufprofil', ...auftrag}, ende);
   if (!ergebnis.abschnitte || ende - Date.now() < NAMEN_MINDESTENS_MS) return ergebnis;
   const {abschnitte = ergebnis.abschnitte} = await benenne(apiKey, rezept, ergebnis.abschnitte, ende);
   return {...ergebnis, abschnitte};

@@ -135,7 +135,12 @@ describe('berechneNaehrwerte', () => {
       calcManualAmountsG: { '1 Tomate': 150 },
       calcFoundCount: 2,
       calcTotalCount: 2,
+      // Die von Hand ergänzten 150 g zählen mit (Tech-Check P59)
+      kalorien: 30,
+      calcFinalWeightGrams: 150,
+      calcPer100g: expect.objectContaining({ kalorien: 20 }),
     }));
+    expect(berechnung.summen.kalorien).toBeCloseTo(30);
     expect(berechnung.manuelleMengen).toEqual({ '1 Tomate': '150' });
   });
 

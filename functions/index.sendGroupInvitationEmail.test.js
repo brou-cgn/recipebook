@@ -59,9 +59,6 @@ function loadFunction() {
     if (request === 'firebase-functions/params') {
       return {defineSecret: () => ({value: () => 'x'})};
     }
-    if (request === '@google/genai') {
-      return {GoogleGenAI: class {}};
-    }
     if (/^\.\.?\/nutritionNormalization$/.test(request)) {
       return {
         createNutritionNormalizationUtils: () => ({parseIngredientForNutrition: () => null}),

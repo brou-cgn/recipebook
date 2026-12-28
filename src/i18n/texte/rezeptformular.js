@@ -10,6 +10,9 @@
 // Geschütztes Leerzeichen: im Französischen vor : ? ! ; und innerhalb von « ».
 const NBSP = '\u00a0';
 
+/** Deutsche Meldungen der Cloud Function rephraseRecipeSteps, im Formular über erkannterText übersetzt. */
+export const KI_MELDUNGEN = Object.freeze(['kiAnzahlFalsch', 'kiOhneAntwort', 'kiUnbrauchbar']);
+
 export default {
   de: {
     // Kopf und Speichern
@@ -120,6 +123,8 @@ export default {
     alertZutat: 'Bitte gib mindestens eine Zutat ein',
     alertSchritt: 'Bitte gib mindestens einen Zubereitungsschritt ein',
     kiAnzahlFalsch: 'Die KI hat eine unerwartete Anzahl an Schritten zurückgegeben.',
+    kiOhneAntwort: 'Die KI hat nicht geantwortet. Bitte versuche es erneut.',
+    kiUnbrauchbar: 'Die KI-Antwort war unbrauchbar. Bitte versuche es erneut.',
     limitUmformulieren: 'Tageslimit für das Umformulieren erreicht. Versuche es morgen erneut.',
     anmeldenUmformulieren: 'Bitte melde dich an, um Zubereitungsschritte umformulieren zu lassen.',
     fehlerUmformulieren: 'Fehler beim Umformulieren der Zubereitungsschritte: {fehler}',
@@ -239,6 +244,8 @@ export default {
     alertZutat: 'Please enter at least one ingredient',
     alertSchritt: 'Please enter at least one preparation step',
     kiAnzahlFalsch: 'The AI returned an unexpected number of steps.',
+    kiOhneAntwort: 'The AI didn’t respond. Please try again.',
+    kiUnbrauchbar: 'The AI’s answer was unusable. Please try again.',
     limitUmformulieren: 'Daily limit for rephrasing reached. Try again tomorrow.',
     anmeldenUmformulieren: 'Please sign in to have the steps rephrased.',
     fehlerUmformulieren: 'Error rephrasing the steps: {fehler}',
@@ -358,6 +365,8 @@ export default {
     alertZutat: 'Saisis au moins un ingrédient',
     alertSchritt: 'Saisis au moins une étape de préparation',
     kiAnzahlFalsch: 'L’IA a renvoyé un nombre d’étapes inattendu.',
+    kiOhneAntwort: 'L’IA n’a pas répondu. Réessaie.',
+    kiUnbrauchbar: 'La réponse de l’IA était inutilisable. Réessaie.',
     limitUmformulieren: 'Limite quotidienne de reformulation atteinte. Réessaie demain.',
     anmeldenUmformulieren: 'Connecte-toi pour faire reformuler les étapes.',
     fehlerUmformulieren: `Erreur lors de la reformulation des étapes${NBSP}: {fehler}`,

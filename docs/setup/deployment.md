@@ -61,8 +61,8 @@ Functions und Rules in unterschiedlichen Ständen.
 ### Wann ein Deploy als erfolgreich gilt
 
 Exit-Code 0 der Firebase CLI reicht nicht. Der Schritt verlangt zusätzlich
-`Deploy complete!` in der Ausgabe und keine Zeile `failed to … function`
-(Tech-Check B7). Im Deploy-Lauf 2130 (23.11.2026) endete die CLI nach einem
+`Deploy complete!` in der Ausgabe und keine Function, bei der es bei
+`failed to … function` geblieben ist (Tech-Check B7). Im Deploy-Lauf 2130 (23.11.2026) endete die CLI nach einem
 Kontingent-Fehler (HTTP 429) mit 0, obwohl eine Function auf dem alten Stand
 blieb und die neue Hosting-Version nicht freigegeben war. Ein solcher Lauf wird
 nach 30 Sekunden wiederholt; unveränderte Functions überspringt die CLI dabei.
@@ -72,6 +72,22 @@ bekannte, vorübergehende Fehler der Firebase-APIs ab – seit dem Deploy-Lauf v
 service`): Dort scheiterte eine einzige Function, die CLI endete vor der
 Hosting-Freigabe, und zwei Tage lang lief der alte Client gegen die neuen
 Functions.
+
+Das Kontingent greift öfter, wenn mehrere Deploys kurz hintereinander alle
+Functions ändern. Die CLI meldet dann `failed to update function`, wartet und
+schafft es meist im selben Durchlauf (`Successful update operation`); das zählt
+nicht als Fehler.
+
+### Wenn ein Deploy rot wird
+
+Der letzte Schritt des Workflows öffnet das Issue „Deploy fehlgeschlagen“ und
+weist es dem Konto zu, dem das Repo gehört; GitHub benachrichtigt dann (in der
+Voreinstellung per E-Mail). Weitere rote Läufe kommentieren dasselbe Issue, der
+nächste grüne schließt es.
+
+Ein roter Deploy ist nicht folgenlos: App, Functions und Regeln stehen womöglich
+auf verschiedenen Ständen. Also gleich im Log nachsehen und den Lauf neu starten
+(*Re-run failed jobs*) oder von Hand deployen (oben).
 
 ### Benötigte Secrets
 

@@ -2,7 +2,7 @@
  * Nutrition ingredient normalization helpers.
  */
 
-const {GEMINI_MODEL, GEMINI_API_VERSION, denkEinstellung} = require('./shared/geminiConfig');
+const {fehlerGrund, frageGemini, leseJson} = require('./shared/geminiAufruf');
 
 /**
  * Parse an ingredient string and return the estimated weight in grams and
@@ -158,28 +158,6 @@ originalString: ${ingredientStr}`;
 }
 
 /**
- * @param {string} text
- * @return {string}
- */
-function extractJsonObject(text) {
-  const raw = String(text || '').trim();
-  if (!raw) {
-    throw new Error('Gemini returned an empty response');
-  }
-
-  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
-  const candidate = (fenced ? fenced[1] : raw).trim();
-  const start = candidate.indexOf('{');
-  const end = candidate.lastIndexOf('}');
-
-  if (start === -1 || end === -1 || end < start) {
-    throw new Error('Gemini returned no JSON object');
-  }
-
-  return candidate.slice(start, end + 1);
-}
-
-/**
  * @param {string} value
  * @return {string}
  */
@@ -262,71 +240,20 @@ function normalizeGeminiNutritionEstimate(data) {
 }
 
 /**
- * @param {Promise<*>} promise
- * @param {number} timeoutMs
- * @return {Promise<*>}
- */
-/**
- * Kurzer, protokollierbarer Fehlergrund für einen fehlgeschlagenen Gemini-Aufruf.
- * Gekürzt, damit lange SDK-Fehler (inkl. JSON-Details) die Meldung nicht sprengen.
- *
- * @param {unknown} error
- * @return {string}
- */
-function describeGeminiError(error) {
-  const message = String(error?.message || error || 'unbekannter Fehler').replace(/\s+/g, ' ').trim();
-  return message.length > 200 ? `${message.slice(0, 200)}…` : message;
-}
-
-async function withTimeout(promise, timeoutMs) {
-  if (!timeoutMs || timeoutMs <= 0) {
-    return promise;
-  }
-
-  let timeoutId;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error('Gemini normalization timeout')), timeoutMs);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
-/**
- * Wraps the @google/genai client in the model shape the helpers below use
- * (`generateContent(prompt)` -> `{response: {text()}}`), so injected test
- * models via `options.model` / `options.createModel` keep working.
- *
- * @param {Function} GoogleGenAI - Client class from @google/genai
- * @param {string} apiKey
- * @param {object} config - generationConfig, e.g. {responseMimeType}
- * @return {{generateContent: function(string): Promise<{response: {text: function(): Promise<string>}}>}}
- */
-function createGenAiModel(GoogleGenAI, apiKey, config) {
-  const client = new GoogleGenAI({apiKey, apiVersion: GEMINI_API_VERSION});
-  return {
-    generateContent: async (prompt) => {
-      const response = await client.models.generateContent({
-        model: GEMINI_MODEL,
-        contents: prompt,
-        config: {...config, thinkingConfig: denkEinstellung()},
-      });
-      return {response: {text: async () => response.text}};
-    },
-  };
-}
-
-/**
  * Creates reusable nutrition normalization helpers.
  *
- * @param {{GoogleGenAI: (Function|undefined), env: (Object|undefined)}} [options]
+ * @param {{frage?: Function, env?: Object}} [options] - frage: wie frageGemini, für Tests
  * @return {object}
  */
-function createNutritionNormalizationUtils({GoogleGenAI, env = process.env} = {}) {
+function createNutritionNormalizationUtils({frage = frageGemini, env = process.env} = {}) {
+  /** Fragt das Textmodell; der Prompt verlangt ein JSON-Objekt. */
+  const frageText = async (apiKey, zweck, prompt, hoechstensMs) => {
+    const {text} = await frage(apiKey, {
+      zweck, contents: [{parts: [{text: prompt}]}], antwort: {responseMimeType: 'application/json'}, hoechstensMs,
+    });
+    return text;
+  };
+
   /**
    * Uses Gemini to normalize a raw ingredient string into a structured object
    * with canonical English food name and amount in grams.
@@ -339,23 +266,11 @@ function createNutritionNormalizationUtils({GoogleGenAI, env = process.env} = {}
     if (!ingredientStr || typeof ingredientStr !== 'string') return null;
 
     const apiKey = options.apiKey ?? env.GEMINI_API_KEY;
-    if (!apiKey || !GoogleGenAI) {
-      return null;
-    }
+    if (!apiKey) return null;
 
-    const model = options.model || (options.createModel ?
-      options.createModel(apiKey) :
-      createGenAiModel(GoogleGenAI, apiKey, {
-          responseMimeType: 'application/json',
-        }));
-
-    const result = await withTimeout(
-        model.generateContent(buildIngredientNormalizationPrompt(ingredientStr)),
-        options.timeoutMs ?? 15000,
-    );
-    const text = await result.response.text();
-    const jsonText = extractJsonObject(text);
-    return normalizeGeminiPayload(JSON.parse(jsonText));
+    const text = await frageText(apiKey, 'naehrwertMenge', buildIngredientNormalizationPrompt(ingredientStr),
+        options.timeoutMs ?? 15000);
+    return normalizeGeminiPayload(leseJson(text));
   }
 
   /**
@@ -382,16 +297,10 @@ function createNutritionNormalizationUtils({GoogleGenAI, env = process.env} = {}
 
     const reportError = typeof options.onError === 'function' ? options.onError : () => {};
     const apiKey = options.apiKey ?? env.GEMINI_API_KEY;
-    if (!apiKey || !GoogleGenAI) {
+    if (!apiKey) {
       reportError('kein Gemini-API-Key konfiguriert');
       return null;
     }
-
-    const model = options.model || (options.createModel ?
-      options.createModel(apiKey) :
-      createGenAiModel(GoogleGenAI, apiKey, {
-          responseMimeType: 'application/json',
-        }));
 
     const maxRetries = options.retries ?? 1;
     const totalAttempts = maxRetries + 1;
@@ -399,18 +308,14 @@ function createNutritionNormalizationUtils({GoogleGenAI, env = process.env} = {}
 
     for (let attempt = 1; attempt <= totalAttempts; attempt++) {
       try {
-        const result = await withTimeout(
-            model.generateContent(buildNutritionEstimationPrompt(ingredientStr, parsed)),
+        const text = (await frageText(apiKey, 'naehrwertSchaetzung', buildNutritionEstimationPrompt(ingredientStr, parsed),
             // Align the fallback's default with the 20s timeout used by current callers.
-            options.timeoutMs ?? 20000,
-        );
-        const text = String(await result.response.text() || '').trim();
+            options.timeoutMs ?? 20000)).trim();
         if (!text || /^null$/i.test(text)) {
           reportError('Gemini kennt die Zutat nicht (leere Antwort)');
           return null;
         }
-        const jsonText = extractJsonObject(text);
-        const parsedData = JSON.parse(jsonText);
+        const parsedData = leseJson(text);
         const per100g = normalizeGeminiNutritionEstimate(parsedData);
         if (!per100g) {
           reportError('Gemini-Antwort enthält keine verwertbaren Nährwerte');
@@ -423,12 +328,11 @@ function createNutritionNormalizationUtils({GoogleGenAI, env = process.env} = {}
           confidence: normalizeKiConfidence(parsedData?.confidence),
         };
       } catch (error) {
-        const isTimeout = /timeout/i.test(String(error?.message || ''));
-        if (isTimeout && attempt < totalAttempts) {
+        if (error?.art === 'zeit' && attempt < totalAttempts) {
           await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
           continue;
         }
-        const reason = describeGeminiError(error);
+        const reason = fehlerGrund(error);
         console.error('estimateNutritionWithGemini fehlgeschlagen:', reason);
         reportError(reason);
         return null;
@@ -451,33 +355,22 @@ function createNutritionNormalizationUtils({GoogleGenAI, env = process.env} = {}
   async function generateSearchTermWithGemini(ingredientID, nutritionFamily, category, options = {}) {
     const reportError = typeof options.onError === 'function' ? options.onError : () => {};
     const apiKey = options.apiKey ?? env.GEMINI_API_KEY;
-    if (!apiKey || !GoogleGenAI) {
+    if (!apiKey) {
       reportError('kein Gemini-API-Key konfiguriert');
       return null;
     }
 
-    const model = options.model || (options.createModel ?
-      options.createModel(apiKey) :
-      createGenAiModel(GoogleGenAI, apiKey, {
-          responseMimeType: 'application/json',
-        }));
-
     try {
-      const result = await withTimeout(
-        model.generateContent(buildReferenceSearchTermPrompt(ingredientID, nutritionFamily, category)),
-        options.timeoutMs ?? 15000,
-      );
-      const text = await result.response.text();
-      const jsonText = extractJsonObject(text);
-      const parsed = JSON.parse(jsonText);
+      const parsed = leseJson(await frageText(apiKey, 'naehrwertSuchbegriff',
+          buildReferenceSearchTermPrompt(ingredientID, nutritionFamily, category), options.timeoutMs ?? 15000));
       const searchTerm = normalizeName(parsed?.searchTerm);
       if (!searchTerm) {
         reportError('Gemini-Antwort ohne Suchbegriff');
         return null;
       }
       return searchTerm;
-    } catch (e) {
-      const reason = describeGeminiError(e);
+    } catch (error) {
+      const reason = fehlerGrund(error);
       console.error('generateSearchTermWithGemini fehlgeschlagen:', reason);
       reportError(reason);
       return null;
@@ -493,15 +386,4 @@ function createNutritionNormalizationUtils({GoogleGenAI, env = process.env} = {}
   };
 }
 
-module.exports = {
-  describeGeminiError,
-  buildIngredientNormalizationPrompt,
-  buildNutritionEstimationPrompt,
-  buildReferenceSearchTermPrompt,
-  createNutritionNormalizationUtils,
-  extractJsonObject,
-  isSimpleIngredient,
-  normalizeGeminiPayload,
-  normalizeKiConfidence,
-  parseIngredientForNutrition,
-};
+module.exports = {createNutritionNormalizationUtils};

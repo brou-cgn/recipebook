@@ -39,6 +39,8 @@ on:
 
 permissions:
   contents: read
+  # Hinweis bei rotem Deploy (letzter Schritt)
+  issues: write
 
 # Deploys duerfen sich nie ueberholen und laufende Deploys nie abgebrochen
 # werden: ein mitten im `firebase deploy` gekillter Lauf hinterlaesst Hosting,
@@ -138,6 +140,11 @@ jobs:
       # blieb und Hosting nicht freigegeben war. Ein solcher Lauf wird wiederholt
       # (unveraenderte Functions ueberspringt die CLI) und nach dem letzten
       # Versuch rot.
+      # Gescheitert ist eine Function nur, wenn es dabei bleibt: Nach einem
+      # Kontingent-Fehler schreibt die CLI "failed to update function", wartet und
+      # versucht es selbst noch einmal. Folgt "Successful update operation", ist sie
+      # fertig (Deploy-Laeufe 2346, 2348 und 2349: jedes Mal ein unnoetiger zweiter
+      # Durchlauf).
       # storage.rules gehört dazu (Tech-Check S25): bis Oktober 2026 wurde sie nur
       # von Hand deployt, eine Regeländerung ging dann getrennt vom Client live.
       - name: Deploy (Hosting, Functions, Firestore & Storage Rules, Indexes)
@@ -153,16 +160,25 @@ jobs:
             echo "$deploy_output"
 
             if [ "$deploy_exit_code" -eq 0 ]; then
-              if grep -Fq "Deploy complete!" <<< "$deploy_output" \
-                && ! grep -Eiq "failed to (create|update|delete) function" <<< "$deploy_output"; then
+              failed_functions=$(sed 's/\x1b\[[0-9;]*m//g' <<< "$deploy_output" | awk '
+                /failed to (create|update|delete) function/ {
+                  name = "unknown"
+                  if (match($0, /\/functions\/[A-Za-z0-9_-]+/)) name = substr($0, RSTART + 11, RLENGTH - 11)
+                  failed[name] = 1
+                }
+                / Successful (create|update|delete) operation/ && match($0, /functions\[[A-Za-z0-9_-]+/) {
+                  delete failed[substr($0, RSTART + 10, RLENGTH - 10)]
+                }
+                END { for (name in failed) print name }' | sort | tr '\n' ' ')
+              if grep -Fq "Deploy complete!" <<< "$deploy_output" && [ -z "$failed_functions" ]; then
                 exit 0
               fi
               if [ "$attempt" -lt "$max_attempts" ]; then
-                echo "Firebase deploy exited 0 but did not complete (no \"Deploy complete!\" or a function failed). Retrying in 30s..."
+                echo "Firebase deploy exited 0 but did not complete (no \"Deploy complete!\" or a function failed: ${failed_functions:-none}). Retrying in 30s..."
                 sleep 30
                 continue
               fi
-              echo "::error::Firebase deploy did not complete after $max_attempts attempts (no \"Deploy complete!\" or a function failed)."
+              echo "::error::Firebase deploy did not complete after $max_attempts attempts (no \"Deploy complete!\" or a function failed: ${failed_functions:-none})."
               exit 1
             fi
 
@@ -230,3 +246,36 @@ jobs:
             echo "- **Ausgeloest durch**: ${{ github.event_name }}"
             echo "- **Live**: https://broubook.web.app"
           } >> $GITHUB_STEP_SUMMARY
+
+      # Im Dezember 2026 war ein Deploy zwei Tage lang rot, ohne dass es jemand
+      # merkte: Functions neu, App alt (Tech-Check B7). Deshalb oeffnet ein roter
+      # Deploy ein Issue und weist es dem Konto zu, dem das Repo gehoert; GitHub
+      # benachrichtigt dann (in der Voreinstellung per E-Mail). Weitere rote Laeufe
+      # kommentieren dasselbe Issue, der naechste gruene schliesst es. Der Schritt
+      # selbst entscheidet nie ueber den Deploy.
+      - name: Hinweis bei rotem Deploy
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ERGEBNIS: ${{ job.status }}
+        run: |
+          titel="Deploy fehlgeschlagen"
+          issues="repos/$GITHUB_REPOSITORY/issues"
+          lauf="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          # Nur das eigene Issue zählt, nicht eines mit gleichem Titel von jemand anderem.
+          offen=$(gh api "$issues?state=open&per_page=100" --jq "[.[] | select(.title == \"$titel\" and .user.login == \"github-actions[bot]\")][0].number // empty")
+
+          if [ "$ERGEBNIS" = "failure" ]; then
+            text="Der Deploy ist rot: $lauf
+
+          App, Functions und Regeln stehen jetzt womöglich auf verschiedenen Ständen. Meist hilft es, den Lauf neu zu starten (\"Re-run failed jobs\"), siehe docs/setup/deployment.md. Der nächste grüne Deploy schließt dieses Issue."
+            if [ -n "$offen" ]; then
+              gh api "$issues/$offen/comments" -f body="$text" --silent
+            else
+              gh api "$issues" -f title="$titel" -f body="$text" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
+            fi
+          elif [ "$ERGEBNIS" = "success" ] && [ -n "$offen" ]; then
+            gh api "$issues/$offen/comments" -f body="Wieder grün: $lauf" --silent
+            gh api -X PATCH "$issues/$offen" -f state=closed --silent
+          fi

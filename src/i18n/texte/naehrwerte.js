@@ -7,15 +7,15 @@
  * Rezept (naehrwerte.calcNotIncluded, calcError), manche schreibt die Cloud Function. Sie bleiben
  * deutsch wie Rezeptdaten; erst die Anzeige übersetzt sie über findeText (src/i18n/texte.js).
  * Ihr deutscher Text muss deshalb genau dem gespeicherten entsprechen, auch mit geraden
- * Anführungszeichen; Texte der Function: functions/shared/nutritionCore.js, handlers/nutritionRecalc.js.
+ * Anführungszeichen; Texte der Function: functions/shared/nutritionCore.js, naehrwertNachrechnen.js.
  */
 // Geschütztes Leerzeichen: im Französischen vor : ? ! ; und innerhalb von « ».
 const NBSP = '\u00a0';
 
 /** Schlüssel der Meldungen, die gespeichert sein können und beim Anzeigen erkannt werden. */
 export const MELDUNGEN = Object.freeze([
-  'meldungNichtGefunden', 'meldungNichtGeparst', 'meldungKeineDaten', 'meldungTimeout', 'meldungNachtjob',
-  'meldungUnbekannt', 'meldungJe100gFehlen', 'meldungVerlinktFehlt', 'meldungNichtUmgerechnet',
+  'meldungNichtGefunden', 'meldungNichtGeparst', 'meldungKeineDaten', 'meldungTimeout', 'meldungUnbekannt',
+  'meldungJe100gFehlen', 'meldungVerlinktFehlt', 'meldungNichtUmgerechnet',
   'meldungVerlinktNichtUmgerechnet', 'meldungVerlinktGeloescht', 'meldungKeineZutaten',
   'fehlerNetzwerk', 'fehlerAnmeldung', 'fehlerZeit', 'fehlerZuViele', 'fehlerAbruf', 'fehlerBerechnung',
   'meldungReferenzFehlgeschlagen', 'meldungDatenerfassung', 'meldungMengeUnbekannt',
@@ -121,7 +121,6 @@ export default {
     meldungNichtGeparst: 'Konnte nicht geparst werden',
     meldungKeineDaten: 'Keine Nährwertdaten verfügbar',
     meldungTimeout: 'Timeout bei OpenFoodFacts',
-    meldungNachtjob: 'Rezept-Link konnte im Nachtjob nicht automatisch aufgelöst werden.',
     meldungUnbekannt: 'Unbekannter Fehler',
     meldungJe100gFehlen: 'Nährwerte je 100 g fehlen für das verlinkte Rezept.',
     meldungVerlinktFehlt: 'Verlinktes Rezept nicht gefunden.',
@@ -239,7 +238,6 @@ export default {
     meldungNichtGeparst: 'Could not be parsed',
     meldungKeineDaten: 'No nutrition data available',
     meldungTimeout: 'OpenFoodFacts timed out',
-    meldungNachtjob: 'The recipe link could not be resolved automatically by the nightly job.',
     meldungUnbekannt: 'Unknown error',
     meldungJe100gFehlen: 'Nutrition per 100 g is missing for the linked recipe.',
     meldungVerlinktFehlt: 'Linked recipe not found.',
@@ -357,7 +355,6 @@ export default {
     meldungNichtGeparst: 'Analyse impossible',
     meldungKeineDaten: 'Aucune valeur nutritionnelle disponible',
     meldungTimeout: 'Délai dépassé chez OpenFoodFacts',
-    meldungNachtjob: 'Le lien vers la recette n’a pas pu être résolu automatiquement par la tâche de nuit.',
     meldungUnbekannt: 'Erreur inconnue',
     meldungJe100gFehlen: 'Les valeurs pour 100 g manquent pour la recette liée.',
     meldungVerlinktFehlt: 'Recette liée introuvable.',
