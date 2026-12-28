@@ -4,7 +4,8 @@
  * Mitglieder ab Rolle edit schreiben an fremden Dokumenten nur, was die App dort bewusst schreibt
  * (Entscheidung des Eigentümers, 21.12.2026):
  * - Rezepte: Nährwerte samt Schlagwort „Low Carb“, einen neuen Freigabelink, als
- *   Listenmitglied das Umhängen in die öffentliche oder eine eigene Liste; Zutaten nicht
+ *   Listenmitglied das Umhängen in die Zielliste der bisherigen Liste (Tagesmenü), als
+ *   Listenbesitzer auch in die öffentliche (Tech-Check S40); Zutaten nicht
  *   (die Zuordnung der ingredientIDs speichern Moderatoren über die Cloud Function
  *   ordneZutatenIdsZu, Tech-Check S43).
  * - Menüs: Portionen je Rezept, einen neuen Freigabelink; der Eigentümer eines verknüpften
@@ -124,24 +125,41 @@ test('recipes (S37): einen Freigabelink legt jeder ab Rolle edit an, ändern und
   await assertSucceeds(as.user(env, 'editor').doc('recipes/geteilt').update({ shareId: loeschen() }));
 });
 
-test('recipes (S37): Listenmitglieder hängen fremde Rezepte in die öffentliche oder eine eigene Liste', async () => {
-  const mitglied = as.user(env, 'editor2');
+test('recipes (S40): aus einer privaten Liste veröffentlichen nur Autor, Listenbesitzer und Admins', async () => {
   // „Aus Liste entfernen“: in die öffentliche Liste, dabei veröffentlicht
-  await assertSucceeds(mitglied.doc('recipes/r1').update({
-    groupId: 'pub', publishedToPublic: true, publishedAt: jetzt(), updatedAt: jetzt(),
-  }));
-  await seed(env, (s) => s.doc('recipes/r1').update({ groupId: 'liste', publishedToPublic: false }));
-  // Tagesmenü: in die Zielliste, hier eine eigene
+  const veroeffentlichen = { groupId: 'pub', publishedToPublic: true, publishedAt: jetzt(), updatedAt: jetzt() };
+  const zurueck = () => seed(env, (s) => s.doc('recipes/r1').update({ groupId: 'liste', publishedToPublic: false }));
+  await seed(env, (s) => s.doc('groups/liste').update({ ownerId: 'moderator', memberIds: ['moderator', 'editor', 'editor2'] }));
+
+  await assertFails(as.user(env, 'editor2').doc('recipes/r1').update(veroeffentlichen)); // nur Mitglied
+  await assertFails(as.user(env, 'editor2').doc('recipes/r1').update({ groupId: 'pub', updatedAt: jetzt() }));
+  await assertSucceeds(as.user(env, 'moderator').doc('recipes/r1').update(veroeffentlichen)); // Besitzer der Liste
+  await zurueck();
+  await assertSucceeds(as.user(env, 'editor').doc('recipes/r1').update(veroeffentlichen)); // Autor
+  await zurueck();
+  await assertSucceeds(as.user(env, 'admin').doc('recipes/r1').update(veroeffentlichen));
+});
+
+test('recipes (S37, S40): Listenmitglieder hängen fremde Rezepte nur in die Zielliste der bisherigen Liste', async () => {
+  const mitglied = as.user(env, 'editor2');
+  // Kein Umweg über eine eigene Liste, um von dort als deren Besitzer zu veröffentlichen
+  await assertFails(mitglied.doc('recipes/r1').update({ groupId: 'eigene' }));
+  // Tagesmenü: Zielliste der interaktiven Liste, hier zugleich eine eigene
+  await seed(env, (s) => s.doc('groups/liste').update({ targetListId: 'eigene' }));
   await assertSucceeds(mitglied.doc('recipes/r1').update({ groupId: 'eigene' }));
   await seed(env, (s) => s.doc('recipes/r1').update({ groupId: 'liste' }));
 
   await assertFails(mitglied.doc('recipes/r1').update({ groupId: 'fremde' }));
-  await assertFails(mitglied.doc('recipes/r1').update({ groupId: 'gibtsnicht' }));
   await assertFails(mitglied.doc('recipes/r1').update({ groupId: loeschen() }));
+  // Eine gelöschte Zielliste: Das Rezept wäre danach nirgends mehr zu sehen
+  await seed(env, (s) => s.doc('groups/liste').update({ targetListId: 'gibtsnicht' }));
+  await assertFails(mitglied.doc('recipes/r1').update({ groupId: 'gibtsnicht' }));
+  await seed(env, (s) => s.doc('groups/liste').update({ targetListId: 'eigene' }));
   // Veröffentlichen nur zusammen mit dem Wechsel in die öffentliche Liste
   await assertFails(mitglied.doc('recipes/r1').update({ publishedToPublic: true, publishedAt: jetzt() }));
   await assertFails(mitglied.doc('recipes/r1').update({ groupId: 'eigene', publishedToPublic: true }));
   // Wer nicht in der bisherigen Liste ist, hängt nichts um
+  await assertFails(as.user(env, 'moderator').doc('recipes/r1').update({ groupId: 'eigene' }));
   await assertFails(as.user(env, 'moderator').doc('recipes/r1').update({
     groupId: 'pub', publishedToPublic: true, publishedAt: jetzt(),
   }));

@@ -1,9 +1,11 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { defaultIcon } from '../utils/defaultButtonIcons';
 import StarIcon from './icons/StarIcon';
 import './RecipeList.css';
 import RecipeImageCarousel from './RecipeImageCarousel';
 import RecipeRating from './RecipeRating';
+import ConfirmDialog from './ConfirmDialog';
 import { isBase64Image } from '../utils/imageUtils';
 import { useListenwerte, useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import kochbuchTexte from '../i18n/texte/kochbuch';
@@ -11,6 +13,8 @@ import useListenName from '../hooks/useListenName';
 import useKategorieBilder from '../hooks/useKategorieBilder';
 import { rezeptBilderGeordnet } from '../utils/rezeptBilder';
 import { bildkarussellKannZurueck } from '../utils/bildkarussell';
+import { canMoveRecipeToPublic } from '../utils/userManagement';
+import { zeigeHinweis } from '../utils/hinweis';
 
 const MAX_KULINARIK_TAGS = 5;
 
@@ -56,6 +60,8 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
 
   const [swipeOffset, setSwipeOffset] = useState(0);
   const [swipeRevealed, setSwipeRevealed] = useState(false);
+  // Liste, aus der das Rezept nach der Rückfrage in die öffentliche wechselt
+  const [herausnehmenAus, setHerausnehmenAus] = useState(null);
 
   const hasSwipeAction = Boolean(privateLists && privateLists.length > 0);
   // Langer Druck und Wischen teilen sich die Berührung: Wischen oder Scrollen bewegt den Finger um mehr
@@ -173,7 +179,7 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
 
     // Private recipes cannot be moved from their original list
     if (recipe.isPrivate === true) {
-      alert(t('privatNichtEntfernen'));
+      zeigeHinweis(t('privatNichtEntfernen'));
       return;
     }
 
@@ -181,8 +187,13 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
     const isInListViaRecipeIds = list.recipeIds?.includes(recipe.id);
 
     if (isInListViaGroupId) {
-      // Recipe belongs via groupId - move to public group
-      onMoveRecipeToPublic?.(recipe.id);
+      // Über groupId gehört das Rezept fest zu dieser Liste. Herausnehmen heißt: in die öffentliche
+      // Liste, also für alle sichtbar. Das dürfen nur Autor, Listenbesitzer und Admins (Tech-Check S40).
+      if (canMoveRecipeToPublic(currentUser, recipe, list)) {
+        setHerausnehmenAus(list);
+      } else {
+        zeigeHinweis(t('herausnehmenNurAutor'));
+      }
     } else if (isInListViaRecipeIds) {
       // Recipe is in recipeIds array - remove it
       onRemoveFromPrivateList?.(listId, recipe.id);
@@ -190,6 +201,11 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
       // Recipe not in list - add to recipeIds array
       onAddToPrivateList?.(listId, recipe.id);
     }
+  };
+
+  const handleHerausnehmenBestaetigt = () => {
+    setHerausnehmenAus(null);
+    onMoveRecipeToPublic?.(recipe.id);
   };
 
   const orderedImages = rezeptBilderGeordnet(recipe, kategorieBilder);
@@ -313,6 +329,18 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
           </div>
         </div>
       </div>
+      {/* Außerhalb der Karte: Ihr transform hielte ein fixiertes Fenster in der Kachel fest */}
+      {herausnehmenAus && createPortal(
+        <ConfirmDialog
+          title={t('herausnehmenFrage', { liste: listenName(herausnehmenAus) })}
+          message={t('herausnehmenFolge', { titel })}
+          confirmLabel={t('herausnehmenBestaetigen')}
+          confirmVariant="primary"
+          onConfirm={handleHerausnehmenBestaetigt}
+          onCancel={() => setHerausnehmenAus(null)}
+        />,
+        document.body
+      )}
     </div>
   );
 }

@@ -1,0 +1,59 @@
+import React from 'react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
+import HinweisAnzeige from './HinweisAnzeige';
+import { SpracheProvider } from '../contexts/SpracheContext';
+import { hinweisDauer, schliesseHinweis, zeigeHinweis } from '../utils/hinweis';
+
+// Ersatz für alert() (Tech-Check S40, M15): steht unten am Rand, hält nichts an und geht von selbst weg.
+describe('HinweisAnzeige', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    act(() => schliesseHinweis());
+    jest.useRealTimers();
+  });
+
+  test('zeigt nichts, solange es keinen Hinweis gibt', () => {
+    const { container } = render(<HinweisAnzeige />);
+    expect(container).toBeEmptyDOMElement();
+    act(() => zeigeHinweis(''));
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  test('zeigt den Hinweis und schließt ihn mit OK', () => {
+    render(<HinweisAnzeige />);
+    act(() => zeigeHinweis('Das hat nicht geklappt.'));
+    expect(screen.getByRole('status')).toHaveTextContent('Das hat nicht geklappt.');
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  test('geht nach der Lesezeit von selbst wieder weg, lange Texte bleiben länger stehen', () => {
+    render(<HinweisAnzeige />);
+    act(() => zeigeHinweis('Kurz.'));
+    act(() => jest.advanceTimersByTime(5900));
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    act(() => jest.advanceTimersByTime(200));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    expect(hinweisDauer('Kurz.')).toBe(6000);
+    expect(hinweisDauer('x'.repeat(120))).toBe(9700);
+    expect(hinweisDauer('x'.repeat(1000))).toBe(15000);
+  });
+
+  test('ein neuer Hinweis ersetzt den alten, auch mit demselben Text, und die Zeit beginnt neu', () => {
+    render(<HinweisAnzeige />);
+    act(() => zeigeHinweis('Eins'));
+    act(() => jest.advanceTimersByTime(5000));
+    act(() => zeigeHinweis('Eins'));
+    act(() => jest.advanceTimersByTime(5000));
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    act(() => zeigeHinweis('Zwei'));
+    expect(screen.getByRole('status')).toHaveTextContent('Zwei');
+  });
+
+  test('liegt über Fenstern und Dialogen (ueberAllem) und trägt den Knopf in der geltenden Sprache', () => {
+    render(<SpracheProvider sprache="fr"><HinweisAnzeige /></SpracheProvider>);
+    act(() => zeigeHinweis('Bonjour'));
+    expect(screen.getByRole('status')).toHaveClass('undo-snackbar--ueber-allem', 'undo-snackbar--mehrzeilig');
+  });
+});

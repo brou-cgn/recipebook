@@ -640,6 +640,37 @@ const SCREENS = [
       await shot();
     },
   },
+  // Rezept aus der Liste nehmen, zu der es über groupId fest gehört (Tech-Check S40): Rückfrage vor dem
+  // Veröffentlichen; wer es nicht darf (hier: fremdes Rezept in fremder Liste, gelesen als Mitglied mit
+  // Rolle edit), liest stattdessen den Hinweis der App (HinweisAnzeige)
+  ...['rueckfrage', 'hinweis'].map((stand) => ({
+    name: `liste-herausnehmen-${stand}`,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const fremd = stand === 'hinweis';
+      await patchDoc('recipes/rezept-linsensuppe', { groupId: 'familie', publishedToPublic: false, ...(fremd ? { authorId: 'jemand' } : {}) });
+      if (fremd) {
+        await patchDoc('groups/familie', { ownerId: 'jemand' });
+        await patchDoc(`users/${uid}`, { role: 'edit' });
+      }
+      try {
+        await page.reload();
+        await openMenuItem(page, 'Kochbuch');
+        const karte = page.locator('.recipe-card-swipe-wrapper', { hasText: 'Linsensuppe' }).first();
+        await karte.scrollIntoViewIfNeeded();
+        await karte.locator('.recipe-card-list-reveal-select').selectOption({ label: '✓ Familienrezepte' }, { force: true });
+        await (fremd ? page.locator('.undo-snackbar--ueber-allem') : page.getByRole('alertdialog')).waitFor();
+        await pause(page, 400);
+        await shot();
+      } finally {
+        await patchDoc('recipes/rezept-linsensuppe', { groupId: 'oeffentlich', publishedToPublic: true, authorId: uid });
+        if (fremd) {
+          await patchDoc(`users/${uid}`, { role: 'admin' });
+          await patchDoc('groups/familie', { ownerId: uid });
+        }
+      }
+    },
+  })),
   {
     // Langer Druck auf eine Kachel der Rezeptübersicht zeigt die Vorschau des Rezepts mit „Rezept öffnen“
     // (Rückmeldung 18.12.2026, wie die Rezeptauswahl der Menü-Form). Handy: echter langer Druck mitten aufs

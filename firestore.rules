@@ -129,6 +129,10 @@ service cloud.firestore {
     function listenPfad(id) {
       return /databases/$(database)/documents/groups/$(id);
     }
+    function istEigentuemerDerListe(id) {
+      return id is string && exists(listenPfad(id))
+        && get(listenPfad(id)).data.get('ownerId', null) == request.auth.uid;
+    }
     // Eigentümer oder Mitglied der Liste `id`
     function istListenMitglied(id) {
       return id is string && exists(listenPfad(id)) && (
@@ -212,16 +216,19 @@ service cloud.firestore {
           && (entfernt.size() < 1 || istLowCarb(entfernt[0]))
           && (entfernt.size() < 2 || istLowCarb(entfernt[1]));
       }
-      // Listen umhängen (Entscheidung des Eigentümers, 21.12.2026: Listenmitglieder): wer
-      // Eigentümer oder Mitglied der bisherigen Liste ist, darf das Rezept in die öffentliche Liste
-      // oder in eine eigene Liste hängen. „Aus Liste entfernen“ (handleMoveRecipeToPublic in
-      // App.js) veröffentlicht dabei (publishedToPublic, publishedAt), das Tagesmenü hängt in die
-      // Zielliste der interaktiven Liste, auch wenn man dort selbst kein Mitglied ist (S31).
+      // Fremde Rezepte umhängen, auf den zwei Wegen der App:
+      // - In die öffentliche Liste, also für alle sichtbar, nur der Eigentümer der bisherigen Liste
+      //   (Entscheidung des Eigentümers, 28.12.2026, Tech-Check S40; canMoveRecipeToPublic in
+      //   userManagement.js). handleMoveRecipeToPublic setzt dabei publishedToPublic und publishedAt.
+      // - Aus einer interaktiven Liste in ihre Zielliste jedes Mitglied (Tagesmenü), auch wenn es
+      //   dort selbst kein Mitglied ist (S31). Nicht in eine beliebige eigene Liste: Von dort könnte
+      //   es das Rezept als Eigentümer veröffentlichen.
       function darfListeWechseln() {
         let vorher = resource.data.get('groupId', null);
         let nachher = request.resource.data.get('groupId', null);
-        return istListenMitglied(vorher)
-          && (istOeffentlicheListe(nachher) || istListenMitglied(nachher) || istZiellisteVon(vorher, nachher));
+        return istOeffentlicheListe(nachher)
+          ? istEigentuemerDerListe(vorher)
+          : (istListenMitglied(vorher) && istZiellisteVon(vorher, nachher) && exists(listenPfad(nachher)));
       }
       function veroeffentlichtBeimWechsel() {
         return istOeffentlicheListe(request.resource.data.get('groupId', null))
