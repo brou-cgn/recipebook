@@ -17,22 +17,8 @@
   background: #121212;
 }
 
-/* ---- Headings & general text ---- */
-[data-theme="dark"] h1,
-[data-theme="dark"] h2,
-[data-theme="dark"] h3,
-[data-theme="dark"] h4,
-[data-theme="dark"] h5,
-[data-theme="dark"] h6 {
-  color: #e8e8e8;
-}
-
-[data-theme="dark"] p,
-[data-theme="dark"] span,
-[data-theme="dark"] label,
-[data-theme="dark"] li {
-  color: #e8e8e8;
-}
+/* Schrift erbt die Farbe von body. Keine Farbe auf p, span, label, li oder h1–h6 allein setzen: Das
+   überstimmt die Farbtokens der Komponenten (Tech-Check A7, src/darkTextPolicy.test.js). */
 
 /* ---- Inputs & selects ---- */
 [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),

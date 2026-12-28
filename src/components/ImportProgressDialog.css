@@ -118,7 +118,7 @@
 
 .import-progress-item-error-text {
   font-size: 0.74rem;
-  color: #a33a26;
+  color: var(--color-bad-text);
   margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;

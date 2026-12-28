@@ -58,7 +58,7 @@
 .empty-state {
   text-align: center;
   padding: 3rem 1rem;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 .empty-state p {
@@ -68,7 +68,7 @@
 
 .empty-hint {
   font-size: 0.9rem;
-  color: #999;
+  color: var(--color-text-faint);
 }
 
 .empty-hint-mobile {
@@ -321,7 +321,7 @@
   display: flex;
   gap: 1rem;
   font-size: var(--font-size-xs);
-  color: #666;
+  color: var(--color-text-muted);
   font-weight: 500;
   margin-top: auto;
 }
@@ -333,7 +333,7 @@
 .menu-footer {
   margin-top: 1rem;
   padding-top: 0.75rem;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--color-border-subtle);
   display: flex;
   justify-content: flex-start;
 }

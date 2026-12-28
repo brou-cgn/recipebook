@@ -13,7 +13,7 @@ describe('GroupCreateDialog CSS scoping', () => {
     const css = fs.readFileSync(cssPath, 'utf8');
     const scopedRule = getRuleBody(css, '.group-dialog .group-member-list');
 
-    expect(scopedRule).toContain('border: 1px solid #eee;');
+    expect(scopedRule).toContain('border: 1px solid var(--color-border-subtle);');
     expect(css).not.toMatch(/(^|\n)\.group-member-list\s*\{/);
   });
 });

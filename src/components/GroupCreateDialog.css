@@ -48,7 +48,7 @@
 .group-dialog-field label {
   font-size: 0.9rem;
   font-weight: 600;
-  color: #444;
+  color: var(--color-text-body);
 }
 
 .group-dialog-field input[type='text'] {
@@ -102,7 +102,7 @@
   gap: 0.5rem;
   max-height: 200px;
   overflow-y: auto;
-  border: 1px solid #eee;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-m);
   padding: 0.5rem;
 }
@@ -118,7 +118,7 @@
 }
 
 .group-member-item:hover {
-  background: #f5f0ec;
+  background: var(--color-surface-raised);
 }
 
 .group-member-item input[type='checkbox'] {
@@ -135,13 +135,13 @@
 
 .group-dialog-hint {
   font-size: 0.825rem;
-  color: #666;
+  color: var(--color-text-muted);
   margin: 0;
 }
 
 .group-dialog-hint-inline {
   font-size: 0.8rem;
-  color: #666;
+  color: var(--color-text-muted);
   font-weight: 400;
 }
 
@@ -158,7 +158,7 @@
   gap: 0.5rem;
   font-size: 0.95rem;
   font-weight: 400;
-  color: #333;
+  color: var(--color-text);
   cursor: pointer;
 }
 
@@ -175,7 +175,7 @@
 }
 
 .group-dialog-error {
-  color: #c0392b;
+  color: var(--color-bad-text);
   font-size: var(--font-size-m);
   margin: 0;
 }

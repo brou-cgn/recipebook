@@ -63,8 +63,6 @@
   line-height: 1;
 }
 
-/* Spans und Überschriften mit zwei Klassen: [data-theme="dark"] span bzw. h2 aus darkMode.css gewinnen sonst
-   (Tech-Check A7) */
 .cooking-mode-titlebar .cooking-mode-titlebar-thumb--initial {
   color: var(--color-text-muted);
 }

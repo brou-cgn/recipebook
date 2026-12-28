@@ -1,6 +1,5 @@
 /* Diagnose in „Ablauf prüfen“, nur für Admins (AblaufEinblick.js, Abendplaner Paket 6). Aufbau wie der
-   Weinprofil-Einblick, eigene Klassen. Farben nur über Tokens; Textfarben auf p und span mit mindestens
-   0-1-1 (darkTextPolicy). */
+   Weinprofil-Einblick, eigene Klassen. Farben nur über Tokens. */
 
 .ablauf-einblick {
   margin-top: 1rem;

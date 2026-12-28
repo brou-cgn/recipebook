@@ -1,5 +1,4 @@
-/* Vorrat unten in der Einkaufsliste (VorratFach.js, VorratAuswahl.js). Textfarben auf span und p mit zwei
-   Klassen, sonst gewinnt die pauschale Regel in darkMode.css (Tech-Check A7). */
+/* Vorrat unten in der Einkaufsliste (VorratFach.js, VorratAuswahl.js) */
 .vorrat-fach {
   flex-shrink: 0;
   background: var(--color-vorrat-flaeche);

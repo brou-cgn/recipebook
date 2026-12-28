@@ -15,7 +15,6 @@
   margin-top: 0;
 }
 
-/* p: stärker als die pauschale Textfarbe aus darkMode.css, sonst im Dunkelmodus hell auf Hellrot */
 .ppv-root .ppv-overflow-warning {
   margin: 0 0 0.5rem;
   padding: 0.4rem 0.6rem;
@@ -25,9 +24,8 @@
   font-size: 0.85rem;
 }
 
-/* Teile des Rezepts auf dem Blatt. Papier bleibt Papier (Tech-Check P21, Erklärung in
-   FlowPage.css): Eigene Textfarben für h1–h6, p, span, label und li stehen hier mit .ppf-sheet
-   davor, sonst gewinnt das Erben auf dem Blatt bzw. die pauschale Regel aus darkMode.css. */
+/* Teile des Rezepts auf dem Blatt. Papier bleibt Papier (Tech-Check P21, Erklärung in FlowPage.css):
+   Farben stehen hier fest, nicht als Token. */
 .ppv-el-title {
   margin: 0;
   font-size: 2.1em;
