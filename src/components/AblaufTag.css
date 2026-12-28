@@ -703,6 +703,18 @@ button.ablauf-woche-tab {
   font-weight: 500;
 }
 
+.ablauf-balken .ablauf-balken-zeit {
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* Solange sich der Balken bewegt, steht die neue Uhrzeit auf dem Schild daneben (useKalenderZiehen.js) */
+.ablauf-balken--zieht .ablauf-balken-zeit,
+.ablauf-balken--dehnt .ablauf-balken-zeit,
+.ablauf-balken--wartet .ablauf-balken-zeit {
+  visibility: hidden;
+}
+
 .ablauf-balken--laeuft .ablauf-balken-was {
   font-weight: 700;
 }

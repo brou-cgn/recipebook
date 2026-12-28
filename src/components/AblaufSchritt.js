@@ -11,14 +11,14 @@ import { schrittText } from '../utils/ablauf/planTexte';
  * @param {object} props.werkzeug - siehe planTexte.js
  * @param {{an: boolean, onSchalte: ?function(boolean, HTMLElement): void}|null} [props.haken] - zum Abhaken, antippen lässt sich
  *   die ganze Zeile; ohne `onSchalte` nur zum Ansehen
- * @param {number} [props.um] - statt des Beginns, etwa das Ende von etwas, das schon läuft
+ * @param {number} [props.um] - statt seiner eigenen Uhrzeit, etwa das Ende von etwas, das schon läuft
  * @param {object} [props.text] - statt schrittText, etwa nebenbeiText
  * @param {boolean} [props.faellig] - genau jetzt zu tun
  * @param {function(object, HTMLElement): void} [props.onKochmodus] - rechts steht dann ein Topf, der das Rezept im Kochmodus öffnet; nicht
  *   an eigenen Ereignissen und an Rezepten, die man nicht lesen darf
  * @param {React.ReactNode} [props.zusatz] - unter der Zeile, etwa um die Dauer zu ändern
  */
-export default function AblaufSchritt({ schritt, werkzeug, haken = null, um = schritt.von, text = schrittText(schritt, werkzeug), faellig = false, onKochmodus = null, zusatz = null }) {
+export default function AblaufSchritt({ schritt, werkzeug, haken = null, um = schritt.um, text = schrittText(schritt, werkzeug), faellig = false, onKochmodus = null, zusatz = null }) {
   const { titel, dauer, details, hinweise } = text;
   const mitTopf = Boolean(onKochmodus && werkzeug.titelVon(schritt.gericht));
   // Wo es Töpfe gibt, steht die Dauer rechts darüber, in schmalen Spalten vor den Details. Welche der beiden man sieht, sagt das CSS

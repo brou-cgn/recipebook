@@ -44,6 +44,13 @@ describe('Wie ein Termin heißt', () => {
     expect(terminDetails(tisch, worte())).toBe('20 Min.');
   });
 
+  it('ruht etwas in Folie, weil der Ofen belegt ist, steht das da statt des Ofens', () => {
+    const ruhen = schritt('Im ausgeschalteten Ofen ruhen lassen', 0, 20, { haende: false, folie: true, abschnitt: { ...OFEN, grad: null, kurz: kurz('Im ausgeschalteten Ofen ruhen lassen') } });
+    expect(['de', 'en', 'fr'].map((sprache) => terminName(ruhen, worte(sprache)))).toEqual(['In Folie ruhen lassen', 'Rest in foil', 'Laisser reposer sous papier aluminium']);
+    expect(terminDetails(ruhen, worte())).toBe('Rehrücken');
+    expect(terminDetails({ ...ruhen, folie: false }, worte())).toBe('Im ausgeschalteten Ofen, Rehrücken');
+  });
+
   it('bei einer Aufgabe steht dabei, woran sie hängt', () => {
     const an = (woran, sprache) => terminDetails({ ...tisch, woran }, worte(sprache));
     expect(an({ lage: 'vor', gang: { name: 'Vorspeise' } })).toBe('20 Min., vor „Vorspeise“');

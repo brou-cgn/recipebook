@@ -4,6 +4,8 @@ import ablaufTexte from '../../i18n/texte/ablauf';
 import ablaufplanTexte from '../../i18n/texte/ablaufplan';
 import { ab, uhr } from './__fixtures__/profil';
 import { wildmenue } from './__fixtures__/testmenues';
+import { baueEintraege } from './kalender';
+import { terminName } from './kalenderTexte';
 import { erstellePlan } from './menuePlan';
 import { planeAbend } from './planeAbend';
 import { baueBloecke, baueKarte, baueSchritte, ersterHandgriff, naechsterSchritt, offeneSchritte, ohneHakenDavor, verteileAufSpalten } from './planAnsicht';
@@ -36,7 +38,7 @@ const schrittMit = (text, plan = wild) => baueSchritte(plan).filter(({ abschnitt
 describe('baueSchritte', () => {
   it('steht in der Reihenfolge des Abends, und jede Handarbeit kommt genau einmal vor', () => {
     const schritte = baueSchritte(wild);
-    expect(schritte.map(({ von }) => von)).toEqual(schritte.map(({ von }) => von).sort((a, b) => a - b));
+    expect(schritte.map(({ um }) => um)).toEqual(schritte.map(({ um }) => um).sort((a, b) => a - b));
     const arbeiten = wildmenue().flatMap((gang) => gang.gerichte).flatMap(({ abschnitte }) => abschnitte).filter((a) => a.haende).map((a) => a.kurz.de);
     expect(schritte.filter(({ art }) => art === 'arbeit').map(({ abschnitt }) => abschnitt.kurz.de).sort()).toEqual(arbeiten.sort());
   });
@@ -45,6 +47,24 @@ describe('baueSchritte', () => {
     const braten = schrittMit('Reh braten, ab und zu begießen').filter(({ art }) => art !== 'vorheizen');
     expect(braten.map(({ art }) => art)).toEqual(['start', 'ende']);
     expect(braten[0].bis - braten[0].von).toBeGreaterThanOrEqual(38);
+    // Der Plan hält fürs Herausnehmen die letzte Minute frei, dran steht aber, wann die Zeit um ist
+    expect(braten[1]).toMatchObject({ von: braten[0].bis - 1, um: braten[0].bis });
+  });
+
+  it.each([1, 2])('nennt dieselben Uhrzeiten und Namen wie der Kalender (%i in der Küche)', (personen) => {
+    const plan = planVon(wildmenue(), ['Vorspeise', 'Hauptspeise', 'Dessert'], personen);
+    const eintraege = new Map(baueEintraege(plan).filter(({ art }) => art === 'schritt').map((eintrag) => [eintrag.id, eintrag]));
+    const schritte = baueSchritte(plan).filter(({ aufwaermen }) => !aufwaermen);
+    expect(schritte.filter(({ art }) => art === 'ende').length).toBeGreaterThan(3);
+    for (const schritt of schritte) {
+      const eintrag = eintraege.get(schritt.schluessel);
+      if (schritt.art === 'ende') expect(schritt.um).toBe(eintrag.bis);
+      else if (schritt.art === 'vorheizen') expect([schritt.um, schritt.bis]).toEqual([eintrag.vorheizen.von, eintrag.vorheizen.bis]);
+      else {
+        expect([schritt.um, schritt.bis]).toEqual([eintrag.von, eintrag.bis]);
+        expect(schrittText(schritt, werkzeug()).titel).toBe(terminName(eintrag, werkzeug()));
+      }
+    }
   });
 
   it('hängt Hinweise an den Schritt, zu dem sie gehören', () => {
@@ -102,6 +122,20 @@ describe('baueBloecke', () => {
     const beginnt = (hinweise) => baueBloecke({ ...plan, hinweise }).map(({ von }) => von);
     expect(beginnt([])).toEqual([1110]);
     expect(beginnt([{ art: 'vorarbeit_fertig', bis: 1140 }])).toEqual([1110, 1180]);
+  });
+
+  it('was erst zum Servieren aus dem Ofen kommt, steht mit dieser Uhrzeit davor, nicht danach', () => {
+    const OFEN = { haende: false, betreuung: 'keine', geraet: 'ofen', grad: 180, heizart: 'umluft' };
+    const plan = planAus([
+      ['gratin', 'Backen', '19:00', '19:30', OFEN],
+      ['gratin', 'Backen', '19:29', '19:30', OFEN, griff('ende', 'herausnehmen')],
+      ['salat', 'Anmachen', '19:29', '19:35'],
+      ['creme', 'Abflämmen', '19:30', '19:40'],
+    ], { gaenge: [['Hauptgang', '19:30']] });
+    expect(baueBloecke(plan).map(({ von, schritte }) => [von, schritte.map(({ um, abschnitt }) => [um, abschnitt.kurz.de])])).toEqual([
+      [uhr('19:00'), [[uhr('19:00'), 'Backen'], [uhr('19:29'), 'Anmachen'], [uhr('19:30'), 'Backen']]],
+      [uhr('19:30'), [[uhr('19:30'), 'Abflämmen']]],
+    ]);
   });
 
   it('ein Gang vor dem ersten Handgriff fehlt nicht', () => {
@@ -296,6 +330,8 @@ describe('Eigene Aufgaben', () => {
     expect(an({ lage: 'nach', abstand: 5, gang, gericht, abschnitt })).toEqual(['beide', `nach „${kurz.de}“`]);
     expect(an({ lage: 'vor', abstand: 0, ereignis: 'Getränke kalt stellen' })).toEqual(['beide', 'vor „Getränke kalt stellen“']);
     expect(an({ lage: 'vor', abstand: 0, ereignis: 'weg' })).toEqual(['beide']);
+    const inFolie = wild.zeilen.find(({ ersatz }) => ersatz === 'folie');
+    expect(an({ lage: 'nach', abstand: 0, gang: inFolie.gang, gericht: inFolie.gericht, abschnitt: inFolie.abschnitt })).toEqual(['beide', 'nach „In Folie ruhen lassen“']);
   });
 
   it('haben eine eigene Kennung für ihren Haken', () => {
@@ -385,6 +421,8 @@ describe('Texte', () => {
     const text = schrittText(folie, werkzeug());
     expect(text.titel).toBe('In Folie ruhen lassen');
     expect(text.hinweise).toContain('Der Ofen ist dann für Fächerkartoffeln belegt, deshalb Folie statt Ofen.');
+    const [ende] = baueSchritte(wild).filter((schritt) => schritt.folie && schritt.art === 'ende');
+    expect(['de', 'en', 'fr'].map((sprache) => schrittText(ende, werkzeug(sprache)).titel)).toEqual(['Aus der Folie nehmen', 'Take out of the foil', 'Retirer le papier aluminium']);
   });
 
   it('Aufwärmen steht als eigener Schritt da, „kalt stellen“ beim Kochen davor', () => {
@@ -594,6 +632,14 @@ describe('baueKarte', () => {
     expect(karte('15:06').nebenbei).toEqual([['jetzt', uhr('15:05'), 'Abseihen']]);
     expect(karte('17:40').plaetze).toEqual([]);
     expect(karte('15:58', { fertig: ['Abseihen'] }).nebenbei).toEqual([]);
+  });
+
+  it('das Herausnehmen nennt die Uhrzeit, zu der die Zeit um ist, und ist eine Minute vorher dran', () => {
+    const brot = ['brot', 'Rösten', '14:00', '14:10', HERD];
+    const roesten = baueSchritte(planAus([[...brot, griff('start', 'aufsetzen')], brot, ['brot', 'Rösten', '14:09', '14:10', HERD, griff('ende', 'vom_herd')], ['salat', 'Salat anrichten', '14:00', '14:25']], { personen: 2 }));
+    const um = (jetzt) => baueKarte(roesten, uhr(jetzt), new Set([roesten[0].kennung]), { personen }).nebenbei.map((zeile) => [zeile.art, zeile.um, zeile.schritt.art]);
+    expect(um('14:08')).toEqual([['laeuft', uhr('14:10'), 'start']]);
+    expect(um('14:09')).toEqual([['jetzt', uhr('14:10'), 'ende']]);
   });
 
   it('kündigt den nächsten Handgriff an, wenn er bald kommt oder vor allem anderen', () => {

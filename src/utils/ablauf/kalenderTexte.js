@@ -20,17 +20,18 @@ const ueberschneidetSich = (x, von, bis) => x.von < bis && von < x.bis;
 const vorarbeitBis = ({ hinweise }) => hinweise.find(({ art }) => art === 'vorarbeit_fertig')?.bis ?? null;
 
 /** @param {object} eintrag - baueEintraege (kalender.js) */
-export function terminName({ art, abschnitt, ereignis }, { t, kurz }) {
+export function terminName({ art, abschnitt, ereignis, folie }, { t, kurz }) {
   if (art === 'ereignis') return ereignis.name || t('ereignis');
   if (art === 'vorheizen') return heizText(abschnitt, t);
-  return art === 'aufwaermen' ? t('aufwaermen') : kurz(abschnitt);
+  if (art === 'aufwaermen') return t('aufwaermen');
+  return folie ? t('inFolie') : kurz(abschnitt);
 }
 
 /** Zweite Zeile im Block: Gericht, bei allem, was allein läuft, davor das Gerät; bei Aufgaben die Dauer und woran sie hängen. */
 export function terminDetails(eintrag, worte) {
   const { tProfil, dauer, titelVon } = worte;
   if (eintrag.art === 'ereignis') return [dauer(dauerVon(eintrag)), woranText(eintrag.woran, worte)].filter(Boolean).join(', ');
-  const geraet = eintrag.art === 'schritt' && !eintrag.haende && geraetText(eintrag.abschnitt, tProfil);
+  const geraet = eintrag.art === 'schritt' && !eintrag.haende && !eintrag.folie && geraetText(eintrag.abschnitt, tProfil);
   return [geraet, titelVon(eintrag.gericht)].filter(Boolean).join(', ');
 }
 
