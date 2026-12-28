@@ -8,8 +8,8 @@
  *   Listenbesitzer auch in die öffentliche (Tech-Check S40); Zutaten nicht
  *   (die Zuordnung der ingredientIDs speichern Moderatoren über die Cloud Function
  *   ordneZutatenIdsZu, Tech-Check S43).
- * - Menüs: Portionen je Rezept, einen neuen Freigabelink; der Eigentümer eines verknüpften
- *   Events dazu Gänge und Gäste der Beschreibung.
+ * - Menüs: einen neuen Freigabelink, Portionen nicht mehr (Tech-Check P43); der Eigentümer eines
+ *   verknüpften Events dazu Gänge und Gäste der Beschreibung.
  * Beim Anlegen trägt ein Dokument die eigene uid als authorId (Admins ausgenommen).
  */
 const test = require('node:test');
@@ -185,7 +185,7 @@ test('menus (S37): der Autor ändert und löscht sein Menü, den Autor wechselt 
   await assertSucceeds(admin.doc('menus/amEvent').delete());
 });
 
-test('menus (S37): fremde Menüs: nur Portionen und ein neuer Freigabelink', async () => {
+test('menus (S37, P43): fremde Menüs: nur ein neuer Freigabelink, Portionen speichern nur Autor und Admins', async () => {
   for (const uid of ['editor2', 'moderator']) {
     const db = as.user(env, uid);
     await assertFails(db.doc('menus/m1').update({ name: 'Übernommen' }));
@@ -193,7 +193,12 @@ test('menus (S37): fremde Menüs: nur Portionen und ein neuer Freigabelink', asy
     await assertFails(db.doc('menus/m1').update({ authorId: uid }));
     await assertFails(db.doc('menus/m1').update({ privat: true }));
     await assertFails(db.doc('menus/m1').delete());
-    await assertSucceeds(db.doc('menus/m1').update({ 'portionCounts.r1': 6, updatedAt: jetzt() }));
+    await assertFails(db.doc('menus/m1').update({ 'portionCounts.r1': 6, updatedAt: jetzt() }));
+    // Auch der Eigentümer des verknüpften Events nicht (editor2)
+    await assertFails(db.doc('menus/amEvent').update({ 'portionCounts.r1': 6, updatedAt: jetzt() }));
+  }
+  for (const uid of ['editor', 'admin']) {
+    await assertSucceeds(as.user(env, uid).doc('menus/m1').update({ 'portionCounts.r1': 6, updatedAt: jetzt() }));
   }
   const db = as.user(env, 'editor2');
   await assertSucceeds(db.doc('menus/m1').update({ shareId: 'menue-1', updatedAt: jetzt() }));
@@ -276,8 +281,8 @@ test('menus: den Ablauf schreiben nur Autor und Admins, und nur in seiner Form',
   await assertFails(as.user(env, 'editor2').doc('menus/amEvent').update({ ablauf: spaeter }));
   await assertFails(as.user(env, 'reader').doc('menus/m1').update({ ablauf: spaeter }));
 
-  // Fremde dürfen an einem Menü mit Ablauf weiter die Portionen ändern
-  await assertSucceeds(as.user(env, 'editor2').doc('menus/m1').update({ portionCounts: { r1: 6 } }));
+  // Den Freigabelink legen Fremde auch an einem Menü mit Ablauf an
+  await assertSucceeds(as.user(env, 'editor2').doc('menus/m1').update({ shareId: 'menue-1' }));
 });
 
 test('menus: Schritte im Ablauf haken nur Autor und Admins ab', async () => {
@@ -299,8 +304,8 @@ test('menus: Schritte im Ablauf haken nur Autor und Admins ab', async () => {
   await assertFails(as.user(env, 'editor2').doc('menus/amEvent').update(schritt, haken));
   await assertFails(as.user(env, 'reader').doc('menus/m1').update(schritt, { ...haken, am: 1 }));
 
-  // Wegnehmen geht auch, und Fremde dürfen weiter die Portionen ändern
-  await assertSucceeds(as.user(env, 'editor2').doc('menus/m1').update({ portionCounts: { r1: 6 } }));
+  // Wegnehmen geht auch, und Fremde legen weiter den Freigabelink an
+  await assertSucceeds(as.user(env, 'editor2').doc('menus/m1').update({ shareId: 'menue-1' }));
   await assertSucceeds(autor.doc('menus/m1').update(schritt, loeschen()));
 });
 

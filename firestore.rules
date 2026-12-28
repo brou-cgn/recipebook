@@ -296,9 +296,9 @@ service cloud.firestore {
       // wie die App es anbietet (canEditMenu, canDeleteMenu). Ein neues Menü trägt die eigene uid
       // als authorId (deckt den Autor-Teil von S36 ab); den Autor wechselt nur ein Admin.
       // Andere Mitglieder ab Rolle edit schreiben an fremden Menüs nur, was die App dort bewusst
-      // schreibt: die Portionen je Rezept (handleMenuPortionCountChange in App.js), einen neuen
-      // Freigabelink (Bring-Knopf in MenuDetail) und updatedAt. Der Eigentümer eines verknüpften
-      // Events gleicht dazu die Gänge (EventForm) und die Gäste der Beschreibung (guestLinkSync) ab.
+      // schreibt: einen neuen Freigabelink (Bring-Knopf in MenuDetail) und updatedAt, seit Tech-Check P43
+      // keine Portionen mehr. Der Eigentümer eines verknüpften Events gleicht dazu die Gänge (EventForm)
+      // und die Gäste der Beschreibung (guestLinkSync) ab.
       function menueAutor() {
         return resource.data.get('authorId', null);
       }
@@ -308,8 +308,8 @@ service cloud.firestore {
       function aendertFremdesMenue() {
         let felder = geaenderteMenueFelder();
         let erlaubt = resource.data.get('eventOwnerId', null) == request.auth.uid
-          ? ['portionCounts', 'shareId', 'updatedAt', 'sections', 'descriptionGuestIds']
-          : ['portionCounts', 'shareId', 'updatedAt'];
+          ? ['shareId', 'updatedAt', 'sections', 'descriptionGuestIds']
+          : ['shareId', 'updatedAt'];
         return felder.hasOnly(erlaubt)
           && (!felder.hasAny(['shareId'])
               || (resource.data.get('shareId', null) == null
