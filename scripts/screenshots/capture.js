@@ -134,6 +134,27 @@ async function legeWildmenueAn(uid, { ohneProfil = [] } = {}) {
   for (const [id, profil] of Object.entries(WILDMENUE.PROFILE)) if (!ohneProfil.includes(id)) await setDoc(`ablaufprofile/${id}`, profil);
 }
 
+/** Ein Hochformat-Foto (JPEG) mit einem Gesicht im oberen Drittel, wie vom Handy: zum Hochladen als Profilfoto. */
+async function testPortraet(page, farbe) {
+  const maler = await page.context().newPage();
+  await maler.setViewportSize({ width: 600, height: 900 });
+  // Ohne Viewport-Angabe rechnet ein Handy mit 980 px Breite, das Bild bekäme einen weißen Rand
+  await maler.setContent(`<meta name="viewport" content="width=600"><body style="margin:0"><svg width="600" height="900"><rect width="600" height="900" fill="${farbe}"/>
+    <ellipse cx="300" cy="900" rx="260" ry="330" fill="#2f5d62"/><circle cx="300" cy="370" r="170" fill="#f0c9a4"/>
+    <circle cx="240" cy="350" r="16"/><circle cx="360" cy="350" r="16"/><path d="M230 430q70 60 140 0" fill="none" stroke="#000" stroke-width="10"/></svg>`);
+  const bild = await maler.screenshot({ type: 'jpeg', quality: 80 });
+  await maler.close();
+  return bild;
+}
+
+/** Öffnet die persönlichen Daten und lädt dort ein Profilfoto hoch. */
+async function ladeProfilfotoHoch(page) {
+  const buffer = await testPortraet(page, '#8fb8c9');
+  await openMenuItem(page, 'Testkoch Beispiel');
+  await page.locator('input.personal-data-foto-datei').setInputFiles({ name: 'ich.jpg', mimeType: 'image/jpeg', buffer });
+  await page.locator('.personal-data-avatar img').waitFor();
+}
+
 /** Stellt im offenen Ablauf ein, über wie viele Tage die Vorbereitung geht. Erst wenn der neue Plan gespeichert ist, darf die Uhr weiter, sonst rechnet er schon mit der späteren. */
 async function stelleVortageEin(page, tage) {
   await page.getByRole('button', { name: /Vortag/ }).click();
@@ -1378,6 +1399,59 @@ const SCREENS = [
     fullPage: true,
     run: async (page, shot) => { await openMenuItem(page, 'Testkoch Beispiel'); await shot(); },
   },
+  // Kopf der Profilseite mit hochgeladenem Profilfoto und die Profilkarte unter „Chefkoch & mehr“
+  ...['profilfoto', 'profilfoto-karte'].map((name) => ({
+    name,
+    run: async (page, shot) => {
+      try {
+        await ladeProfilfotoHoch(page);
+        if (name === 'profilfoto-karte') {
+          await page.getByRole('button', { name: 'Zurück', exact: true }).click();
+          await pause(page, 1000);
+        }
+        await shot();
+      } finally {
+        await deleteDoc(`profilfotos/${await accountUid()}`);
+      }
+    },
+  })),
+  // „Mein Netzwerk“ und die Profilseite eines Mitglieds: Anna mit Profilfoto, Ben mit Initialen
+  ...['profilfoto-netzwerk', 'profilfoto-mitglied'].map((name) => ({
+    name,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const anna = `data:image/jpeg;base64,${(await testPortraet(page, '#e2b36f')).toString('base64')}`;
+      const follow = (von, an) => ({ followerId: von, followeeId: an, status: von === uid ? 'accepted' : 'pending' });
+      const daten = {
+        'users/anna': { vorname: 'Anna', nachname: 'Berg', role: 'read' },
+        'publicProfiles/anna': { vorname: 'Anna', nachname: 'Berg' },
+        'publicProfiles/ben': { vorname: 'Ben', nachname: 'Roth' },
+        'profilfotos/anna': { bild: anna },
+        [`follows/anna_${uid}`]: follow('anna', uid),
+        [`follows/ben_${uid}`]: follow('ben', uid),
+        [`follows/${uid}_anna`]: follow(uid, 'anna'),
+        [`users/${uid}/followInbox/anna`]: { followerId: 'anna' },
+        [`users/${uid}/followInbox/ben`]: { followerId: 'ben' },
+      };
+      try {
+        await patchDoc('rolePermissions/admin', { follow: true });
+        for (const [pfad, inhalt] of Object.entries(daten)) await setDoc(pfad, inhalt);
+        await page.reload();
+        await pause(page, 2500);
+        await openMenuItem(page, 'Chefkoch & mehr');
+        await page.getByRole('button', { name: /^Mein Netzwerk/ }).first().click();
+        await page.locator('.network-row .profilfoto img').waitFor();
+        if (name === 'profilfoto-mitglied') {
+          await page.getByRole('button', { name: 'Profil von Anna Berg öffnen' }).click();
+          await page.locator('.member-profile-foto img').waitFor();
+        }
+        await shot();
+      } finally {
+        for (const pfad of Object.keys(daten)) await deleteDoc(pfad);
+        await patchDoc('rolePermissions/admin', { follow: undefined });
+      }
+    },
+  })),
   {
     // Profilseite mit aufgeklapptem Alarmton (Auswahl direkt in der Zeile, Variante B)
     name: 'persoenliche-daten-alarmton',

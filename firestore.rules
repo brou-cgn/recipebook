@@ -588,6 +588,22 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Profilfotos (src/utils/profilfotoFirestore.js): ein Dokument je Mitglied mit dem verkleinerten Foto als
+    // Data-URL. Nicht in publicProfiles, denn das lesen auch anonyme Gäste, und nicht in Storage, dort könnte es jeder
+    // mit dem Link abrufen. Nur einzeln lesbar. Ein Admin darf ein unpassendes Foto löschen, aber keines setzen.
+    // Beim Löschen des Kontos entfernt es syncPublicProfile (functions/accountCleanup.js).
+    match /profilfotos/{userId} {
+      allow get: if isMember();
+      allow create, update: if isMember()
+                    && request.auth.uid == userId
+                    && request.resource.data.keys().hasOnly(['bild'])
+                    && request.resource.data.bild is string
+                    && request.resource.data.bild.size() <= 200000
+                    && request.resource.data.bild.matches('data:image/jpeg;base64,[A-Za-z0-9+/]+=*');
+      allow delete: if isAdmin() || (isMember() && request.auth.uid == userId);
+      allow list: if false;
+    }
+
     // Altbestand des am 23.11.2026 abgeschafften Webimport-PINs (gehashter PIN + Lockout-Zähler,
     // Tech-Check S7). Keine Function liest oder schreibt ihn mehr; createShortcutToken löscht ihn,
     // sobald das Mitglied einen persönlichen Schlüssel erzeugt. Bis dahin für Clients gesperrt, auch

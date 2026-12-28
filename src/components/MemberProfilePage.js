@@ -3,6 +3,7 @@ import './MemberProfilePage.css';
 import { useFollow } from '../contexts/FollowContext';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import UndoSnackbar from './UndoSnackbar';
+import { MitgliedFoto } from './Profilfoto';
 import { stopFollowing, ANONYMOUS_NAME } from '../utils/followFirestore';
 import { useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import netzwerkTexte from '../i18n/texte/netzwerk';
@@ -53,6 +54,7 @@ function MemberProfilePage({ userId, name, recipes = [], onBack, onSelectRecipe 
     <div className="member-profile">
       <div className="member-profile-header">
         <button type="button" className="member-profile-back" onClick={onBack} aria-label={tAllgemein('zurueck')}>&larr;</button>
+        <MitgliedFoto userId={userId} name={anzeigeName} className="member-profile-foto" />
         <h2>{anzeigeName}</h2>
       </div>
 

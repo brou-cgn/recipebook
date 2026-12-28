@@ -1,5 +1,5 @@
 /**
- * Aufräumen beim Löschen eines Kontos: Kochtagebuch-Einträge (cookDates), Vorrat, Fotos
+ * Aufräumen beim Löschen eines Kontos: Kochtagebuch-Einträge (cookDates), Vorrat, Profilfoto, Fotos
  * unfertiger Importe und nicht öffentliche Rezepte des Mitglieds. Aufgerufen vom Löschzweig von
  * syncPublicProfile (handlers/admin.js), neben followCleanup.js. Die Logik hängt
  * nur an `db`, damit sie ohne Emulator testbar ist.
@@ -56,6 +56,17 @@ const deleteVorratOfUser = async (db, uid) => {
 };
 
 /**
+ * Löscht das Profilfoto von `uid` (src/utils/profilfotoFirestore.js).
+ * @param {Object} db - Firestore
+ * @param {string} uid - Konto, das gelöscht wurde
+ * @return {Promise<void>}
+ */
+const deleteProfilfotoOfUser = async (db, uid) => {
+  if (!isUid(uid)) return;
+  await db.doc(`profilfotos/${uid}`).delete();
+};
+
+/**
  * Löscht die Fotos, die `uid` für noch unfertige Importe hochgeladen hat (shared/importFotos.js).
  * @param {Object} db - Firestore
  * @param {string} uid - Konto, das gelöscht wurde
@@ -104,5 +115,6 @@ const deleteNonPublicRecipesOfUser = async (db, uid) => {
 };
 
 module.exports = {
-  deleteCookDatesOfUser, deleteVorratOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser, isPublicRecipe,
+  deleteCookDatesOfUser, deleteVorratOfUser, deleteProfilfotoOfUser, deleteImportFotosOfUser, deleteNonPublicRecipesOfUser,
+  isPublicRecipe,
 };

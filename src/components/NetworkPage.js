@@ -3,6 +3,7 @@ import './NetworkPage.css';
 import DeleteRowButton from './DeleteRowButton';
 import UndoSnackbar from './UndoSnackbar';
 import FollowName from './FollowName';
+import { MitgliedFoto } from './Profilfoto';
 import TrashIcon from './icons/TrashIcon';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
@@ -64,6 +65,7 @@ function NetworkRemovableRow({ userId, name, note, onRemove }) {
         onClick={() => { if (isDeleteVisible) reset(); }}
         {...handlers}
       >
+        <MitgliedFoto userId={userId} name={name} />
         <FollowName userId={userId} name={name} className="network-row-name" fromNetwork />
         {note && <span className="network-row-note">{note}</span>}
         <DeleteRowButton className="network-row-delete" itemName={name} onClick={onRemove} />
@@ -172,6 +174,7 @@ function NetworkPage({ currentUser, onBack }) {
 
   const renderRequest = (row) => (
     <li key={row.id} className="network-row">
+      <MitgliedFoto userId={row.id} name={anzeigeName(row.name)} />
       <FollowName userId={row.id} name={anzeigeName(row.name)} className="network-row-name" fromNetwork />
       <div className="network-row-actions">
         <button type="button" className="network-btn network-btn--primary" disabled={busyId === row.id}
@@ -249,6 +252,7 @@ function NetworkPage({ currentUser, onBack }) {
                 <ul className="network-list">
                   {blocked.map((row) => (
                     <li key={row.id} className="network-row">
+                      <MitgliedFoto userId={row.id} name={anzeigeName(row.name)} />
                       <span className="network-row-name">{anzeigeName(row.name)}</span>
                       <button type="button" className="network-btn" disabled={busyId === row.id}
                         onClick={() => respond(row, 'unblock')}>{t('freigeben')}</button>

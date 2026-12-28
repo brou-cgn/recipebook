@@ -33,7 +33,19 @@ jest.mock('../utils/categoryImages', () => ({
 }));
 
 jest.mock('../utils/imageUtils', () => ({
+  ...jest.requireActual('../utils/imageUtils'),
   isBase64Image: jest.fn(() => false),
+}));
+
+// Fotos je Mitglied für den Kreis in der Profilkarte; ohne Mock fragte er das echte Firestore
+const mockProfilfotos = {};
+const mockBeobachtet = [];
+jest.mock('../utils/profilfotoFirestore', () => ({
+  beobachteProfilfoto: (userId, onChange) => {
+    mockBeobachtet.push(userId);
+    onChange(mockProfilfotos[userId] || null);
+    return () => {};
+  },
 }));
 
 jest.mock('../utils/appCallsFirestore', () => ({
@@ -1154,6 +1166,27 @@ describe('Kueche', () => {
     expect(screen.queryByRole('heading', { name: 'Verwaltung' })).not.toBeInTheDocument();
     rerender(<Kueche recipes={[]} menus={[]} onSelectRecipe={() => {}} allUsers={[]} currentUser={{ id: 'user-1', eventplanung: true }} />);
     expect(screen.getByRole('heading', { name: 'Verwaltung' })).toBeInTheDocument();
+  });
+
+  test('Profilkarte zeigt das Profilfoto statt der Initialen', () => {
+    mockProfilfotos['user-foto'] = 'data:image/jpeg;base64,ich';
+    const { container } = render(
+      <Kueche recipes={[]} onSelectRecipe={() => {}} allUsers={[]} currentUser={{ id: 'user-foto', vorname: 'John', nachname: 'Doe' }} />
+    );
+
+    const kreis = container.querySelector('.kueche-profil__avatar');
+    expect(kreis.querySelector('img')).toHaveAttribute('src', 'data:image/jpeg;base64,ich');
+    expect(kreis).toHaveTextContent('');
+  });
+
+  test('Gäste fragen kein Profilfoto ab', () => {
+    mockBeobachtet.length = 0;
+    const { container } = render(
+      <Kueche recipes={[]} onSelectRecipe={() => {}} allUsers={[]} currentUser={{ id: 'gast-1', vorname: 'Gast', isGuest: true }} />
+    );
+
+    expect(container.querySelector('.kueche-profil__avatar')).toHaveTextContent('G');
+    expect(mockBeobachtet).toEqual([]);
   });
 
   test('Profilkarte zeigt Initialen, Namen und Signature-Satz', () => {
