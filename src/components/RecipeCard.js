@@ -211,8 +211,9 @@ function RecipeCard({ recipe, onClick, isFavorite, favoriteActiveIcon, isNew, au
   const orderedImages = rezeptBilderGeordnet(recipe, kategorieBilder);
   const defaultImageUrl = orderedImages[0]?.url || '';
   const isDefaultImageRemoteUrl = isRemoteUrl(defaultImageUrl);
-  // Das gespeicherte Vorschaubild gehört zu einem eigenen Bild, nie zum abgeleiteten Kategoriebild
+  // Ohne eigenes Vorschaubild springt das zum Teilen ein. Es gehört zu einem eigenen Bild, nie zum abgeleiteten Kategoriebild
   const hasValidImageThumbnail =
+    !orderedImages[0]?.thumbnailUrl &&
     recipe.imageThumbnail &&
     isRemoteUrl(recipe.imageThumbnail) &&
     isDefaultImageRemoteUrl &&

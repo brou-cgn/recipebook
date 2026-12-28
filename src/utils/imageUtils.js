@@ -256,17 +256,21 @@ export function analyzeImageBrightness(imageSrc) {
  * The thumbnail is resized to fit within maxWidth × maxHeight while preserving
  * the original aspect ratio.
  *
- * JPEG kennt keine Transparenz: Ein freigestelltes Bild (PNG, WebP, GIF) bekäme als JPEG-Vorschau einen
- * schwarzen Hintergrund. Mit preserveTransparency wird die Vorschau solcher Bilder ein PNG.
+ * Ohne Angaben entsteht das Vorschaubild einer Rezeptkarte: 1.000 Pixel breit, weil eine Karte auf dem Handy rund
+ * 1.100 Gerätepixel hat; mit 400 × 300 war sie sichtbar unscharf (Tech-Check P54). Breite und Qualität stehen
+ * gleich in functions/shared/vorschaubilder.js.
+ *
+ * JPEG kennt keine Transparenz: Ein freigestelltes Bild (PNG, WebP, GIF) bekommt als JPEG-Vorschau einen weißen
+ * Hintergrund. Mit preserveTransparency wird die Vorschau solcher Bilder ein PNG.
  *
  * @param {File} file - The source image file.
- * @param {number} [maxWidth=400]  - Maximum thumbnail width in pixels.
- * @param {number} [maxHeight=300] - Maximum thumbnail height in pixels.
- * @param {number} [quality=0.75]  - JPEG encoding quality (0–1).
+ * @param {number} [maxWidth=1000]  - Maximum thumbnail width in pixels.
+ * @param {number} [maxHeight=Infinity] - Maximum thumbnail height in pixels.
+ * @param {number} [quality=0.72]  - JPEG encoding quality (0–1).
  * @param {boolean} [preserveTransparency=false] - PNG statt JPEG, wenn das Bild transparent sein kann
  * @returns {Promise<Blob>} A JPEG Blob, or a PNG Blob for a transparent-capable source with preserveTransparency.
  */
-export function generateThumbnailBlob(file, maxWidth = 400, maxHeight = 300, quality = 0.75, preserveTransparency = false) {
+export function generateThumbnailBlob(file, maxWidth = 1000, maxHeight = Infinity, quality = 0.72, preserveTransparency = false) {
   return new Promise((resolve, reject) => {
     if (!file) {
       reject(new Error('generateThumbnailBlob: no file provided'));
@@ -292,6 +296,11 @@ export function generateThumbnailBlob(file, maxWidth = 400, maxHeight = 300, qua
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext('2d');
+        const transparent = TRANSPARENTE_BILD_TYPEN.includes(file.type);
+        if (transparent && !preserveTransparency) {
+          ctx.fillStyle = 'white';
+          ctx.fillRect(0, 0, width, height);
+        }
         ctx.drawImage(img, 0, 0, width, height);
 
         canvas.toBlob(
@@ -302,7 +311,7 @@ export function generateThumbnailBlob(file, maxWidth = 400, maxHeight = 300, qua
               reject(new Error('generateThumbnailBlob: canvas.toBlob returned null'));
             }
           },
-          preserveTransparency && TRANSPARENTE_BILD_TYPEN.includes(file.type) ? 'image/png' : 'image/jpeg',
+          transparent && preserveTransparency ? 'image/png' : 'image/jpeg',
           quality
         );
       } catch (err) {
@@ -692,7 +701,7 @@ export async function buildMenuGridImage(imageUrls, options = {}) {
 const isRemoteImageUrl = (url) => typeof url === 'string' && /^https?:\/\//.test(url);
 
 /**
- * Bild-URL für kleine Rezeptkacheln: bevorzugt das Vorschaubild (400×300) des
+ * Bild-URL für kleine Rezeptkacheln: bevorzugt das Vorschaubild (1.000 px breit) des
  * Standardbilds statt des unverkleinerten Originals (bis 5 MB). Fällt auf
  * `recipe.imageThumbnail` (nur für ein entferntes Standardbild) und dann auf das Original zurück.
  * Ohne eigenes Bild das Kategoriebild (rezeptBilder.js).

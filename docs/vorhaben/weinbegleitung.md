@@ -534,8 +534,6 @@ ausdrücklich (MINIMAL). Der Weinprofil-Einblick zeigt weiter `modell`. PR #3896
   g-wie-gastro.de). Einmal durchklicken (Eigentümer).
   `abgerufenAm` bleibt `null`, bis jemand den Inhalt gegen die Regeln geprüft hat; das Datum erscheint dann auf
   der Seite.
-- **Tech-Check F20, Rest:** `backfillRecipeThumbnails` liest weiter ohne Cursor (kein Aufrufer in `src/`).
-  `backfillWeinprofile` hat den Cursor von Anfang an. Entfernen oder nachrüsten: Entscheidung beim Eigentümer.
 - **Tech-Check S29, Rest:** Beim Anlegen eines Rezepts sind `ratingAvg`, `ratingCount` und `weinprofil` weiter
   frei. Schließen hieße, den Sammelimport (`handleBulkImportRecipes`) anzupassen; Import-Pfade sind laut
   Spezifikation tabu. Vorschlag: so lassen (Risiko gering), Entscheidung beim Eigentümer.

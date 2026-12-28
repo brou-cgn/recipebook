@@ -136,7 +136,8 @@ export async function uploadRecipeThumbnail(thumbnailBlob) {
   try {
     const timestamp = Date.now();
     const randomStr = Math.random().toString(36).substring(2, 15);
-    const filename = `recipe-thumb-${timestamp}-${randomStr}.jpg`;
+    // Am Anfang „karte-“ erkennt der Wochenlauf die neue Größe (functions/shared/vorschaubilder.js)
+    const filename = `karte-${timestamp}-${randomStr}.jpg`;
     const storageRef = ref(storage, `thumbnails/${filename}`);
 
     const snapshot = await uploadBytes(storageRef, thumbnailBlob, {

@@ -52,6 +52,23 @@ describe('RecipeCard thumbnail handling', () => {
     const carouselProps = mockRecipeImageCarousel.mock.calls[0][0];
     expect(carouselProps.images[0].thumbnailUrl).toBe('https://example.com/custom-thumb.jpg');
   });
+
+  test('das eigene Vorschaubild geht vor dem zum Teilen (Tech-Check P54)', () => {
+    render(
+      <RecipeCard
+        recipe={{
+          id: 'r3',
+          title: 'Mit Vorschaubild',
+          images: [{ url: 'https://example.com/foto.jpg', thumbnailUrl: 'https://example.com/karte-1.jpg', isDefault: true }],
+          imageThumbnail: 'https://example.com/teilen.jpg',
+        }}
+        onClick={jest.fn()}
+      />
+    );
+
+    const carouselProps = mockRecipeImageCarousel.mock.calls[0][0];
+    expect(carouselProps.images[0].thumbnailUrl).toBe('https://example.com/karte-1.jpg');
+  });
 });
 
 describe('RecipeCard swipe-to-reveal list button', () => {
