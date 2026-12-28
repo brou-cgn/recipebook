@@ -160,6 +160,18 @@ async function openNewRecipeForm(page) {
   await pause(page, 800);
 }
 
+// Zwei Fotos im Rezeptformular gewählt, das Hochladen bleibt hängen: Sonst wäre der Zustand nach einem Augenblick vorbei
+async function openFormMitLadendenFotos(page) {
+  await page.route('**/v0/b/*/o**', (route) => (route.request().method() === 'POST' ? undefined : route.continue()));
+  await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+  await page.locator('[title="Rezept bearbeiten"]').first().click();
+  await page.locator('.recipe-form').waitFor();
+  const foto = await page.screenshot();
+  await page.setInputFiles('#imageFile', [1, 2].map((n) => ({ name: `foto${n}.png`, mimeType: 'image/png', buffer: foto })));
+  await page.locator('.multi-image-item--laedt').first().waitFor();
+  await pause(page, 600);
+}
+
 // Teilen aus einer anderen App: Der Service-Worker legt die Daten in IndexedDB ab, die App liest sie
 // beim Aufruf mit ?share-target (App.js, readSharedDataFromDB) und öffnet den universellen Import
 async function shareIntoApp(page, data) {
@@ -879,6 +891,24 @@ const SCREENS = [
       await page.locator('[title="Rezept bearbeiten"]').first().click();
       await page.locator('.recipe-form-header-save, form').first().waitFor();
       await pause(page, 1200);
+      await shot();
+    },
+  },
+  {
+    // Fotos laden noch hoch (Tech-Check P57): Platzhalter in der Bildliste
+    name: 'rezept-foto-laedt',
+    variants: ['desktop-hell', 'desktop-dunkel', 'handy-hell'],
+    run: async (page, shot) => { await openFormMitLadendenFotos(page); await shot(); },
+  },
+  {
+    // Speichern, während Fotos noch hochladen (Tech-Check P57): warten oder ohne sie speichern
+    name: 'rezept-foto-laedt-speichern',
+    variants: ['desktop-hell', 'desktop-dunkel', 'handy-hell'],
+    run: async (page, shot) => {
+      await openFormMitLadendenFotos(page);
+      await page.evaluate(() => document.querySelector('.recipe-form').requestSubmit());
+      await page.locator('.confirm-dialog').waitFor();
+      await pause(page, 300);
       await shot();
     },
   },
