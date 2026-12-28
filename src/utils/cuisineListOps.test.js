@@ -1,6 +1,7 @@
 import {
   addCuisineType, removeCuisineType, renameCuisineType,
   addCuisineGroup, removeCuisineGroup, addChildToGroup, removeChildFromGroup,
+  releaseProposal, discardProposals,
 } from './cuisineListOps';
 
 const base = () => ({
@@ -60,5 +61,27 @@ describe('cuisineListOps', () => {
     expect(removed.state.groups[0].children).toEqual(['Italienische Küche']);
     expect(removed.restore(removed.state).groups[0].children).toEqual(['Deutsche Küche', 'Italienische Küche']);
     expect(removeChildFromGroup(base(), 'Europa', 'Vegan')).toBeNull();
+  });
+
+  test('releaseProposal übernimmt den Typ in Liste und Gruppe, ohne ihn zu verdoppeln', () => {
+    const neu = releaseProposal(base(), { name: 'Thai', originalName: 'Thai', groupName: 'Europa' });
+    expect(neu.types).toEqual(['Deutsche Küche', 'Italienische Küche', 'Vegan', 'Thai']);
+    expect(neu.groups[0].children).toEqual(['Deutsche Küche', 'Italienische Küche', 'Thai']);
+    expect(releaseProposal(neu, { name: 'thai', groupName: 'Europa' })).toEqual(neu);
+  });
+
+  test('releaseProposal ersetzt den Namen aus dem Rezept durch den bearbeiteten, auch wenn es den schon gibt', () => {
+    const mitVorschlag = addCuisineType(base(), 'italienisch');
+    const neu = releaseProposal(mitVorschlag, { name: 'Italienische Küche', originalName: 'italienisch', groupName: null });
+    expect(neu.types).toEqual(['Deutsche Küche', 'Italienische Küche', 'Vegan']);
+
+    const grossGeschrieben = releaseProposal(addCuisineType(base(), 'thai'), { name: 'Thai', originalName: 'thai' });
+    expect(grossGeschrieben.types).toEqual(['Deutsche Küche', 'Italienische Küche', 'Vegan', 'Thai']);
+  });
+
+  test('discardProposals nimmt den Typ aus der Liste und aus jeder Gruppe', () => {
+    const neu = discardProposals(base(), ['italienische küche', 'unbekannt']);
+    expect(neu.types).toEqual(['Deutsche Küche', 'Vegan']);
+    expect(neu.groups[0].children).toEqual(['Deutsche Küche']);
   });
 });

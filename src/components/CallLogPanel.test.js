@@ -76,41 +76,41 @@ describe('CallLogPanel', () => {
     expect(screen.getByText(/Zusammengefasst:/).textContent).toBe('Zusammengefasst: 1.363 Aufrufe in 4 Einträgen');
   });
 
-  it('shows raw calls with the recipe column on the recipe tab, no owner filter there', () => {
+  it('shows raw calls with the recipe column on the recipe tab, no filter for the own calls there', () => {
     renderPanel({
       kind: 'recipe',
       log: {
         loading: false,
-        calls: [rawCall('1', 'Benjamin', 'Rousselli', { recipeTitle: 'Gulasch' })],
+        calls: [rawCall('1', 'Anna', 'Beispiel', { recipeTitle: 'Gulasch' })],
         aggregates: [],
       },
     });
     expect(screen.getByRole('columnheader', { name: 'Rezept' })).toBeInTheDocument();
     expect(screen.getByText('Gulasch')).toBeInTheDocument();
-    expect(screen.getByText('Rousselli')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Benjamin Rousselli ausblenden')).not.toBeInTheDocument();
+    expect(screen.getByText('Beispiel')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Eigene Aufrufe ausblenden')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Zusammengefasste Aufrufe' })).not.toBeInTheDocument();
   });
 
-  it('owner filter hides own raw calls and own consolidated entries alike', () => {
+  it('the filter hides own raw calls and own consolidated entries alike, by account, not by name', () => {
     renderPanel({
-      ownerFilter: true,
+      ownUserId: 'u-ich',
       log: {
         loading: false,
-        calls: [rawCall('1', 'Benjamin', 'Rousselli'), rawCall('2', 'Max', 'Mustermann')],
+        calls: [rawCall('ich', 'Anna', 'Beispiel'), rawCall('2', 'Max', 'Mustermann')],
         aggregates: [
-          aggregate('b', { userVorname: 'Benjamin', userNachname: 'Rousselli', count: 50 }),
+          aggregate('ich', { userVorname: 'Anna', userNachname: 'Beispiel', count: 50 }),
           aggregate('max', { count: 4 }),
         ],
       },
     });
 
-    expect(screen.queryByText('Rousselli')).not.toBeInTheDocument();
+    expect(screen.queryByText('Beispiel')).not.toBeInTheDocument();
     expect(screen.getByText(/von 2 Einträgen \(gefiltert\)/)).toBeInTheDocument();
     expect(screen.getByText(/Zusammengefasst:/).textContent).toBe('Zusammengefasst: 4 Aufrufe in 1 Eintrag (gefiltert)');
 
-    fireEvent.click(screen.getByLabelText('Benjamin Rousselli ausblenden'));
-    expect(screen.getAllByText('Rousselli')).toHaveLength(2);
+    fireEvent.click(screen.getByLabelText('Eigene Aufrufe ausblenden'));
+    expect(screen.getAllByText('Beispiel')).toHaveLength(2);
     expect(screen.getByText(/Zusammengefasst:/).textContent).toBe('Zusammengefasst: 54 Aufrufe in 2 Einträgen');
   });
 
@@ -132,7 +132,7 @@ describe('CallLogPanel', () => {
 
   it('shows day documents as one row per user and day, newest first, above the months', () => {
     renderPanel({
-      ownerFilter: true,
+      ownUserId: 'u-b',
       log: {
         loading: false,
         calls: [],
@@ -142,7 +142,7 @@ describe('CallLogPanel', () => {
             users: {
               max: { userId: 'u-max', isGuest: false, userVorname: 'Max', userNachname: 'Mustermann', count: 4 },
               gaeste: { userId: null, isGuest: true, userVorname: 'Gast', userNachname: '', count: 2 },
-              b: { userId: 'u-b', isGuest: false, userVorname: 'Benjamin', userNachname: 'Rousselli', count: 3 },
+              b: { userId: 'u-b', isGuest: false, userVorname: 'Anna', userNachname: 'Beispiel', count: 3 },
             },
           },
           {

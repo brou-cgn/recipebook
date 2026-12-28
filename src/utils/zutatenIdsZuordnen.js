@@ -8,6 +8,7 @@
  */
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase';
+import { canDirectlyEditRecipe } from './userManagement';
 
 const alsObjekt = (eintrag) => (typeof eintrag === 'string' ? { type: 'ingredient', text: eintrag } : eintrag);
 
@@ -66,4 +67,16 @@ export async function speichereZutatenIdsFremd(recipe, feld, neueListe) {
   const aufruf = httpsCallable(functions, 'ordneZutatenIdsZu');
   await aufruf({ recipeId: recipe.id, feld, zuordnungen });
   return zuordnungen.length;
+}
+
+/**
+ * Speichert die Zuordnung auf dem Weg, den die Rolle erlaubt. Ob sie überhaupt darf, fragt vorher canAssignIngredientIDs
+ * (Tech-Check S37).
+ * @param {Object} optionen.recipe - das Rezept mit der gespeicherten Liste
+ * @param {string} optionen.feld - 'ingredients' oder 'zutaten'
+ * @param {(id: string, updates: Object) => Promise<void>} optionen.updateRecipe
+ */
+export async function speichereZutatenIds({ currentUser, recipe, feld, neueListe, updateRecipe }) {
+  if (canDirectlyEditRecipe(currentUser, recipe)) await updateRecipe(recipe.id, { [feld]: neueListe });
+  else await speichereZutatenIdsFremd(recipe, feld, neueListe);
 }

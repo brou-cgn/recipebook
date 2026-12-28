@@ -275,9 +275,9 @@ describe("User Management Utilities", () => {
     });
 
     test("should trim whitespace from email", async () => {
-      const result = await registerUser({ vorname: "Benjamin", nachname: "Rousselli", email: "  benjamin.rousselli@googlemail.com  ", password: VALID_PASSWORD });
+      const result = await registerUser({ vorname: "Anna", nachname: "Beispiel", email: "  anna.beispiel@example.com  ", password: VALID_PASSWORD });
       expect(result.success).toBe(true);
-      expect(result.user.email).toBe("benjamin.rousselli@googlemail.com");
+      expect(result.user.email).toBe("anna.beispiel@example.com");
     });
 
     test("should prevent duplicate registration with whitespace-trimmed emails", async () => {
@@ -362,10 +362,10 @@ describe("User Management Utilities", () => {
     });
 
     test("should handle whitespace in email for user registered with whitespace", async () => {
-      await registerUser({ vorname: "Benjamin", nachname: "Rousselli", email: "  benjamin.rousselli@googlemail.com  ", password: VALID_PASSWORD });
-      const result1 = await loginUser("benjamin.rousselli@googlemail.com", VALID_PASSWORD);
+      await registerUser({ vorname: "Anna", nachname: "Beispiel", email: "  anna.beispiel@example.com  ", password: VALID_PASSWORD });
+      const result1 = await loginUser("anna.beispiel@example.com", VALID_PASSWORD);
       expect(result1.success).toBe(true);
-      const result2 = await loginUser("  benjamin.rousselli@googlemail.com  ", VALID_PASSWORD);
+      const result2 = await loginUser("  anna.beispiel@example.com  ", VALID_PASSWORD);
       expect(result2.success).toBe(true);
     });
 

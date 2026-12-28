@@ -4,7 +4,8 @@ import DeleteRowButton from '../DeleteRowButton';
 import LoeschZeile from '../LoeschZeile';
 
 /**
- * Abschnitt „Kulinarik-Gruppen“: übergeordnete Typen für die Suche mit ihren Untertypen.
+ * Abschnitt „Kulinarik-Gruppen“ in den Einstellungen und im Küchenbetrieb: übergeordnete Typen für die Suche mit ihren
+ * Untertypen.
  * @param {(name: string) => boolean} props.onNeu - true, wenn der Name angenommen ist; dann leert sich das Feld
  */
 export default function KulinarikGruppen({ gruppen, typen, onNeu, onLoeschen, onUntertypNeu, onUntertypLoeschen }) {
@@ -25,10 +26,12 @@ export default function KulinarikGruppen({ gruppen, typen, onNeu, onLoeschen, on
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && fuegeHinzu()}
           placeholder="Neue Gruppe hinzufügen (z.B. Asiatische Küche)..."
+          aria-label="Neue Kulinarik-Gruppe eingeben"
         />
         <Button onClick={fuegeHinzu}>Hinzufügen</Button>
       </div>
       <div className="list-items">
+        {gruppen.length === 0 && <p className="section-description">Noch keine Kulinarik-Gruppen vorhanden.</p>}
         {gruppen.map((gruppe) => (
           <div key={gruppe.name} className="cuisine-group-item">
             <LoeschZeile name={gruppe.name} onRemove={() => onLoeschen(gruppe.name)} inhaltClassName="cuisine-group-header">

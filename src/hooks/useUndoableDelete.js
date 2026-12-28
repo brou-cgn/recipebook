@@ -76,7 +76,7 @@ export default function useUndoableDelete(timeoutMs = UNDO_TIMEOUT_MS) {
   // Compatibility API for components that use the simpler notifyDeleted/undo/pendingName pattern.
   const notifyDeleted = useCallback(({ id, name, undo: onUndo }) => {
     const key = String(id);
-    const message = `„${name}" entfernt`;
+    const message = `„${name}“ entfernt`;
     const bannerId = counterRef.current;
     lastCompatIdRef.current = bannerId;
     lastCompatNameRef.current = name;

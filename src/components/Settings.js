@@ -1,10 +1,11 @@
-import React, { Activity, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './Settings.css';
 import AllgemeinTab from './einstellungen/AllgemeinTab';
 import KiTab from './einstellungen/KiTab';
 import KochatelierTab from './einstellungen/KochatelierTab';
 import KochschuleTab from './einstellungen/KochschuleTab';
 import ListenTab from './einstellungen/ListenTab';
+import BleibenderReiter from './BleibenderReiter';
 import Button from './Button';
 import ButtonIconsAdminTab from './ButtonIconsAdminTab';
 import DiscoverTopicsTab from './DiscoverTopicsTab';
@@ -56,17 +57,6 @@ function Seitenleiste({ reiter, aktiv, onWaehle }) {
         </nav>
       )}
     </aside>
-  );
-}
-
-/** Bleibt nach dem ersten Öffnen erhalten: Angefangene Eingaben stehen nach einem Blick in einen anderen Reiter noch da */
-function BleibenderReiter({ aktiv, children }) {
-  const [geoeffnet, setGeoeffnet] = useState(aktiv);
-  if (aktiv && !geoeffnet) setGeoeffnet(true);
-  return geoeffnet && (
-    <Activity mode={aktiv ? 'visible' : 'hidden'}>
-      <div>{children}</div>
-    </Activity>
   );
 }
 

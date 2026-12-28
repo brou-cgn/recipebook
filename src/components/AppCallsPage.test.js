@@ -80,6 +80,7 @@ jest.mock('../utils/recipeFirestore', () => ({
 }));
 
 jest.mock('../utils/settingsFirestore', () => ({
+  getSetting: () => Promise.resolve([]),
   saveSettings: jest.fn(() => Promise.resolve()),
 }));
 
@@ -443,7 +444,7 @@ describe('AppCallsPage – Offene Vorschläge: Fehler, Duplikate, Verwerfen', ()
     await renderKulinarikTab();
     fireEvent.click(await screen.findByTitle('Kulinariktyp freigeben'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('„Deutsch" konnte nicht freigegeben werden: Keine Berechtigung');
+    expect(await screen.findByRole('alert')).toHaveTextContent('„Deutsch“ konnte nicht freigegeben werden: Keine Berechtigung');
     expect(screen.getByText('Deutsch', { selector: '.cuisine-proposal-name' })).toBeInTheDocument();
     expect(saveCustomLists).not.toHaveBeenCalled();
   });
@@ -476,7 +477,7 @@ describe('AppCallsPage – Offene Vorschläge: Fehler, Duplikate, Verwerfen', ()
     fireEvent.click(deleteButton);
 
     expect(screen.queryByText('Deutsch', { selector: '.cuisine-proposal-name' })).not.toBeInTheDocument();
-    expect(screen.getByText('„Deutsch" verworfen.')).toBeInTheDocument();
+    expect(screen.getByText('„Deutsch“ verworfen')).toBeInTheDocument();
     expect(discardCuisineProposal).not.toHaveBeenCalled();
 
     jest.advanceTimersByTime(6000);
@@ -1523,7 +1524,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
     expect(screen.getByText('Geschützt')).toBeInTheDocument();
     expect(screen.queryByText('Standard-Einheitengruppen')).not.toBeInTheDocument();
     expect(screen.queryByText('Einheiten nach Kategorien für das ingredientID-Matching. Diese Einheiten werden automatisch erkannt und ignoriert.')).not.toBeInTheDocument();
-    expect(screen.getByText('frisch')).toBeInTheDocument();
+    expect(await screen.findByText('frisch')).toBeInTheDocument();
     expect(mockSetCustomIngredientMatchingTerms).toHaveBeenCalledWith({
       units: ['Tasse'],
       adjectives: ['frisch'],
@@ -1549,6 +1550,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
     const geschuetztSection = screen.getByText('Geschützt').closest('.settings-section');
     expect(temperaturSection).toBeTruthy();
     expect(geschuetztSection).toBeTruthy();
+    await within(temperaturSection).findByText('warm');
 
     fireEvent.change(within(temperaturSection).getByPlaceholderText('Neues Adjektiv für Temperatur hinzufügen...'), {
       target: { value: 'heiß' },
@@ -1632,6 +1634,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
     expect(volumenSection).toBeTruthy();
     expect(volumenSection.querySelector('.list-input')).toBeTruthy();
     expect(volumenSection.querySelector('.list-items')).toBeTruthy();
+    await within(volumenSection).findByText('ml');
 
     fireEvent.change(within(volumenSection).getByPlaceholderText('Volumen hinzufügen...'), {
       target: { value: 'dl' },
@@ -1707,7 +1710,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
       const { saveCommonAdjectives } = require('../utils/customLists');
       await openTab();
 
-      fireEvent.click(screen.getByTitle('warm entfernen'));
+      fireEvent.click(await screen.findByTitle('warm entfernen'));
       await waitFor(() => expect(saveCommonAdjectives).toHaveBeenLastCalledWith(
         expect.objectContaining({ temperature: ['heiß'] }),
         adminUser.id,
@@ -1724,7 +1727,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
       const { saveIgnoredTerms } = require('../utils/customLists');
       await openTab();
 
-      fireEvent.click(screen.getByTitle('ggf entfernen'));
+      fireEvent.click(await screen.findByTitle('ggf entfernen'));
       await waitFor(() => expect(saveIgnoredTerms).toHaveBeenLastCalledWith(
         ['optional', 'gegebenenfalls'],
         adminUser.id,
@@ -1741,7 +1744,7 @@ describe('AppCallsPage – Standardeinheiten/-adjektive tab', () => {
       const { saveCommonUnits } = require('../utils/customLists');
       await openTab();
 
-      fireEvent.click(screen.getByTitle('dl entfernen'));
+      fireEvent.click(await screen.findByTitle('dl entfernen'));
       await waitFor(() => expect(saveCommonUnits).toHaveBeenLastCalledWith(
         expect.objectContaining({ volume: ['ml', 'l'] }),
         adminUser.id,
@@ -1817,7 +1820,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
 
     fireEvent.click(await screen.findByText('Kochateliereinstellungen'));
 
-    fireEvent.change(screen.getByDisplayValue('Inspirationen'), { target: { value: 'Neue Inspirationen' } });
+    fireEvent.change(await screen.findByDisplayValue('Inspirationen'), { target: { value: 'Neue Inspirationen' } });
     fireEvent.change(screen.getByDisplayValue('Interaktive Beschreibung'), { target: { value: 'Mehrzeilige Interaktivbeschreibung' } });
     fireEvent.change(screen.getByDisplayValue('Für jeden Tag'), { target: { value: 'Wochenplanung' } });
     fireEvent.change(screen.getByDisplayValue('Klassische Beschreibung'), { target: { value: 'Mehrzeilige Zielbeschreibung' } });
@@ -1890,7 +1893,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
     ];
 
     for (const { previousValue, nextValue, expectedPayload } of updates) {
-      const field = screen.getByDisplayValue(previousValue);
+      const field = await screen.findByDisplayValue(previousValue);
       fireEvent.change(field, { target: { value: nextValue } });
       fireEvent.blur(field);
 
@@ -1912,7 +1915,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
 
     fireEvent.click(await screen.findByText('Kochateliereinstellungen'));
 
-    fireEvent.change(screen.getByDisplayValue('Inspirationen'), { target: { value: 'Moderierte Inspirationen' } });
+    fireEvent.change(await screen.findByDisplayValue('Inspirationen'), { target: { value: 'Moderierte Inspirationen' } });
     fireEvent.change(screen.getByDisplayValue('Interaktive Beschreibung'), { target: { value: 'Beschreibung durch Moderator' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kochateliereinstellungen speichern' }));
 
@@ -1946,7 +1949,7 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
 
     fireEvent.click(await screen.findByText('Kochateliereinstellungen'));
 
-    const saveButton = screen.getByRole('button', { name: 'Kochateliereinstellungen speichern' });
+    const saveButton = await screen.findByRole('button', { name: 'Kochateliereinstellungen speichern' });
     expect(saveButton).toBeDisabled();
     expect(screen.getByDisplayValue('Inspirationen')).toBeDisabled();
     expect(screen.getByDisplayValue('Interaktive Beschreibung')).toBeDisabled();
@@ -1956,17 +1959,19 @@ describe('AppCallsPage – Kochateliereinstellungen tab', () => {
   });
 });
 
-describe('AppCallsPage – Benjamin Rousselli filter', () => {
-  const benjaminCall = {
-    id: 'call-benjamin',
-    userVorname: 'Benjamin',
-    userNachname: 'Rousselli',
-    userEmail: 'benjamin@example.com',
+describe('AppCallsPage – eigene Aufrufe ausblenden', () => {
+  const eigenerCall = {
+    id: 'call-eigener',
+    userId: 'admin-1',
+    userVorname: 'Anna',
+    userNachname: 'Beispiel',
+    userEmail: 'anna@example.com',
     isGuest: false,
     timestamp: null,
   };
   const otherCall = {
     id: 'call-other',
+    userId: 'u-max',
     userVorname: 'Max',
     userNachname: 'Mustermann',
     userEmail: 'max@example.com',
@@ -1990,7 +1995,7 @@ describe('AppCallsPage – Benjamin Rousselli filter', () => {
       inspirationTargetListDescription: '',
     });
     const { getAppCalls } = require('../utils/appCallsFirestore');
-    getAppCalls.mockResolvedValue([benjaminCall, otherCall]);
+    getAppCalls.mockResolvedValue([eigenerCall, otherCall]);
     const { getRecipeCalls } = require('../utils/recipeCallsFirestore');
     getRecipeCalls.mockResolvedValue([]);
     const { getCuisineProposals } = require('../utils/cuisineProposalsFirestore');
@@ -2007,10 +2012,10 @@ describe('AppCallsPage – Benjamin Rousselli filter', () => {
       />
     );
 
-    expect(await screen.findByLabelText('Benjamin Rousselli ausblenden')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Eigene Aufrufe ausblenden')).toBeInTheDocument();
   });
 
-  test('filter is checked by default and hides Benjamin Rousselli entries', async () => {
+  test('filter is checked by default and hides the own entries', async () => {
     render(
       <AppCallsPage
         onBack={jest.fn()}
@@ -2020,13 +2025,13 @@ describe('AppCallsPage – Benjamin Rousselli filter', () => {
       />
     );
 
-    const checkbox = await screen.findByLabelText('Benjamin Rousselli ausblenden');
+    const checkbox = await screen.findByLabelText('Eigene Aufrufe ausblenden');
     expect(checkbox).toBeChecked();
-    expect(screen.queryByText('Rousselli')).not.toBeInTheDocument();
+    expect(screen.queryByText('Beispiel')).not.toBeInTheDocument();
     expect(screen.getByText('Mustermann')).toBeInTheDocument();
   });
 
-  test('unchecking the filter shows Benjamin Rousselli entries', async () => {
+  test('unchecking the filter shows the own entries', async () => {
     render(
       <AppCallsPage
         onBack={jest.fn()}
@@ -2036,10 +2041,10 @@ describe('AppCallsPage – Benjamin Rousselli filter', () => {
       />
     );
 
-    const checkbox = await screen.findByLabelText('Benjamin Rousselli ausblenden');
+    const checkbox = await screen.findByLabelText('Eigene Aufrufe ausblenden');
     fireEvent.click(checkbox);
 
-    expect(screen.getByText('Rousselli')).toBeInTheDocument();
+    expect(screen.getByText('Beispiel')).toBeInTheDocument();
     expect(screen.getByText('Mustermann')).toBeInTheDocument();
   });
 
@@ -2087,7 +2092,7 @@ describe('AppCallsPage – Benjamin Rousselli filter', () => {
       />
     );
 
-    await screen.findByLabelText('Benjamin Rousselli ausblenden');
+    await screen.findByLabelText('Eigene Aufrufe ausblenden');
     expect(screen.getByText(/von 2 Einträgen \(gefiltert\)/)).toBeInTheDocument();
   });
 
@@ -2101,7 +2106,7 @@ describe('AppCallsPage – Benjamin Rousselli filter', () => {
       />
     );
 
-    const checkbox = await screen.findByLabelText('Benjamin Rousselli ausblenden');
+    const checkbox = await screen.findByLabelText('Eigene Aufrufe ausblenden');
     fireEvent.click(checkbox);
 
     const stats = container.querySelector('.app-calls-stats');
@@ -2595,7 +2600,7 @@ describe('AppCallsPage – Fehlende Zutaten-IDs tab', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'IDs zuordnen' }));
     expect(await screen.findByRole('dialog', { name: 'ingredientID-Zuordnung' })).toBeInTheDocument();
 
-    const wordSelect = screen.getByRole('combobox', { name: 'Segment für „frische"' });
+    const wordSelect = screen.getByRole('combobox', { name: 'Segment für „frische“' });
     fireEvent.change(wordSelect, { target: { value: 'ignoredTerms' } });
 
     await waitFor(() => expect(saveIgnoredTerms).toHaveBeenCalled());
@@ -2631,7 +2636,7 @@ describe('AppCallsPage – Fehlende Zutaten-IDs tab', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'IDs zuordnen' }));
     expect(await screen.findByRole('dialog', { name: 'ingredientID-Zuordnung' })).toBeInTheDocument();
 
-    const wordSelect = screen.getByRole('combobox', { name: 'Segment für „frischen"' });
+    const wordSelect = screen.getByRole('combobox', { name: 'Segment für „frischen“' });
     expect(within(wordSelect).getByRole('option', { name: 'Ignorierte Wörter' })).toHaveAttribute('value', 'ignoredTerms');
     expect(screen.queryByRole('option', { name: 'Standard-Einheiten' })).not.toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Standard-Adjektive' })).not.toBeInTheDocument();
@@ -2874,5 +2879,34 @@ describe('AppCallsPage – Reiter Nutzung (Abendplaner Paket 5)', () => {
     expect(screen.getByRole('button', { name: 'App-Aufrufe' })).toHaveClass('active');
     const { getNutzungTage } = require('../utils/nutzungFirestore');
     expect(getNutzungTage).not.toHaveBeenCalled();
+  });
+});
+
+describe('AppCallsPage – Reiter', () => {
+  beforeEach(() => {
+    const { getCustomLists } = require('../utils/customLists');
+    getCustomLists.mockResolvedValue({ cuisineTypes: ['Italienisch'], cuisineGroups: [] });
+    require('../utils/cuisineProposalsFirestore').getCuisineProposals.mockResolvedValue([]);
+    require('../utils/appCallsFirestore').getAppCalls.mockResolvedValue([]);
+    require('../utils/recipeCallsFirestore').getRecipeCalls.mockResolvedValue([]);
+  });
+
+  test('ein Reiter lädt seine Daten erst beim Öffnen und behält danach Eingaben', async () => {
+    const { getCustomLists } = require('../utils/customLists');
+    getCustomLists.mockClear();
+    render(<AppCallsPage onBack={jest.fn()} currentUser={adminUser} recipes={[]} onUpdateRecipe={jest.fn()} />);
+    await screen.findByText('Noch keine Appaufrufe vorhanden.');
+    expect(getCustomLists).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kulinariktypen' }));
+    fireEvent.change(await screen.findByLabelText('Neuen Kulinarik-Typ eingeben'), { target: { value: 'Tha' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rezeptaufrufe' }));
+    expect(screen.getByLabelText('Neuen Kulinarik-Typ eingeben')).not.toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kulinariktypen' }));
+    expect(screen.getByLabelText('Neuen Kulinarik-Typ eingeben')).toBeVisible();
+    expect(screen.getByLabelText('Neuen Kulinarik-Typ eingeben')).toHaveValue('Tha');
+    expect(getCustomLists).toHaveBeenCalledTimes(1);
   });
 });

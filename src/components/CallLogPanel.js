@@ -1,8 +1,5 @@
 import { useMemo, useState } from 'react';
 
-// Eigene Aufrufe des App-Betreibers lassen sich im Reiter App-Aufrufe ausblenden.
-const isOwnerEntry = (entry) => entry.userVorname === 'Benjamin' && entry.userNachname === 'Rousselli';
-
 const MONTH_LABEL = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const DAY_LABEL = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -72,24 +69,24 @@ const formatCallTime = (call) => (call.timestamp?.toDate ? call.timestamp.toDate
  * @param {number} props.limit - Obergrenze der gelesenen Einzelaufrufe
  * @param {boolean} props.canSeeEmails - E-Mail-Spalte (nur Admins)
  * @param {Function} props.getEmail - userId -> E-Mail aus den Nutzerprofilen
- * @param {boolean} [props.ownerFilter] - Schalter „Benjamin Rousselli ausblenden“
+ * @param {string} [props.ownUserId] - wer die Seite ansieht; mit der ID gibt es den Schalter „Eigene Aufrufe ausblenden“
  */
-function CallLogPanel({ kind, log, limit, canSeeEmails, getEmail, ownerFilter = false }) {
-  const [hideOwner, setHideOwner] = useState(true);
-  const filterActive = ownerFilter && hideOwner;
+function CallLogPanel({ kind, log, limit, canSeeEmails, getEmail, ownUserId }) {
+  const [hideOwn, setHideOwn] = useState(true);
+  const hiddenUserId = hideOwn && ownUserId ? ownUserId : null;
   const isRecipe = kind === 'recipe';
 
   const calls = useMemo(
-    () => (filterActive ? log.calls.filter((call) => !isOwnerEntry(call)) : log.calls),
-    [log.calls, filterActive]
+    () => (hiddenUserId ? log.calls.filter((call) => call.userId !== hiddenUserId) : log.calls),
+    [log.calls, hiddenUserId]
   );
   const allAggregates = useMemo(
     () => [...expandCallDays(log.days), ...(log.aggregates || [])],
     [log.days, log.aggregates]
   );
   const aggregates = useMemo(
-    () => sortAggregates(filterActive ? allAggregates.filter((entry) => !isOwnerEntry(entry)) : allAggregates),
-    [allAggregates, filterActive]
+    () => sortAggregates(hiddenUserId ? allAggregates.filter((entry) => entry.userId !== hiddenUserId) : allAggregates),
+    [allAggregates, hiddenUserId]
   );
   const aggregatedCalls = aggregates.reduce((sum, entry) => sum + countOf(entry), 0);
 
@@ -106,16 +103,16 @@ function CallLogPanel({ kind, log, limit, canSeeEmails, getEmail, ownerFilter = 
 
   return (
     <>
-      {ownerFilter && (
+      {ownUserId && (
         <div className="app-calls-filter-row">
           <label className="app-calls-filter-label">
             <input
               type="checkbox"
-              checked={hideOwner}
-              onChange={(e) => setHideOwner(e.target.checked)}
+              checked={hideOwn}
+              onChange={(e) => setHideOwn(e.target.checked)}
               className="app-calls-filter-checkbox"
             />
-            Benjamin Rousselli ausblenden
+            Eigene Aufrufe ausblenden
           </label>
         </div>
       )}
@@ -149,7 +146,7 @@ function CallLogPanel({ kind, log, limit, canSeeEmails, getEmail, ownerFilter = 
           </div>
           <div className="app-calls-stats">
             Gesamt: <strong>{calls.length}</strong>
-            {filterActive && calls.length !== log.calls.length
+            {hiddenUserId && calls.length !== log.calls.length
               ? <> von {log.calls.length} Einträgen (gefiltert)</>
               : <> Einträge</>}
           </div>
@@ -198,7 +195,7 @@ function CallLogPanel({ kind, log, limit, canSeeEmails, getEmail, ownerFilter = 
           <div className="app-calls-stats">
             Zusammengefasst: <strong>{formatNumber(aggregatedCalls)}</strong> Aufrufe
             in {formatNumber(aggregates.length)} {aggregates.length === 1 ? 'Eintrag' : 'Einträgen'}
-            {filterActive && aggregates.length !== allAggregates.length ? ' (gefiltert)' : ''}
+            {hiddenUserId && aggregates.length !== allAggregates.length ? ' (gefiltert)' : ''}
           </div>
         </section>
       )}

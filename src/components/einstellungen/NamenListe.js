@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { defaultIcon } from '../../utils/defaultButtonIcons';
 import useInlineRename from '../../hooks/useInlineRename';
 import Button from '../Button';
 import LoeschZeile from '../LoeschZeile';
+import ImageIcon from '../icons/ImageIcon';
 import PencilIcon from '../icons/PencilIcon';
 import RowIconButton from '../RowIconButton';
 import ZiehListe, { useZiehZeile } from './ZiehListe';
@@ -48,7 +48,7 @@ function NamenZeile({ name, bildHinweis, onUmbenennen, onLoeschen }) {
           <span>{name}</span>
           <div className="list-item-icon-group">
             <span className="list-item-column-placeholder" title={bildHinweis} aria-label={`${bildHinweis} (${name})`}>
-              <img src={defaultIcon('image')} alt="" width="16" height="16" />
+              <ImageIcon size={16} />
             </span>
           </div>
           {onUmbenennen && (
