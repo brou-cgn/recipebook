@@ -17,8 +17,8 @@ import { useGroupLock } from '../hooks/useGroupLock';
 import { rechneZeilen, zeileOhneID } from '../utils/einkaufsliste';
 import { verlinktSchluessel } from '../utils/einkaufPortionen';
 import { verlinkteRezepte, portionenMitVerlinkten, alsEigeneAuswahl, sammleMitVerlinkten } from '../utils/einkaufVerweise';
-import { getCustomLists, getButtonIcons, getEffectiveIcon, getDarkModePreference, addMissingConversionEntries, DEFAULT_BUTTON_ICONS } from '../utils/customLists';
-import { defaultButtonIcon } from '../utils/defaultButtonIcons';
+import { getCustomLists, addMissingConversionEntries } from '../utils/customLists';
+import useButtonIcons from '../hooks/useButtonIcons';
 import { isBase64Image } from '../utils/imageUtils';
 import ShoppingListModal from './ShoppingListModal';
 import LockToggleButton from './LockToggleButton';
@@ -394,10 +394,10 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
   const [conversionTable, setConversionTable] = useState([]);
   const [packageUnits, setPackageUnits] = useState([]);
   const [drinkUnits, setDrinkUnits] = useState([]);
-  const [bringButtonIcon, setBringButtonIcon] = useState(() => defaultButtonIcon('bringButton', getDarkModePreference()));
-  const [shoppingListIcon, setShoppingListIcon] = useState(() => defaultButtonIcon('shoppingList', getDarkModePreference()));
-  const [buttonIcons, setButtonIcons] = useState(DEFAULT_BUTTON_ICONS);
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference());
+  const { icon } = useButtonIcons();
+  const shoppingListIcon = icon('shoppingList');
+  const saveIcon = icon('saveRecipe');
+  const closeIcon = icon('closeButtonDefaultImg');
   const [fabPressed, setFabPressed] = useState(false);
   const [cancelPressed, setCancelPressed] = useState(false);
   const [showShoppingListModal, setShowShoppingListModal] = useState(false);
@@ -412,14 +412,10 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
   const formRef = useRef(null);
   useEffect(() => {
     const loadShoppingListSettings = async () => {
-      const [icons, lists] = await Promise.all([getButtonIcons(), getCustomLists()]);
+      const lists = await getCustomLists();
       setConversionTable(lists.conversionTable || []);
       setPackageUnits(lists.packageUnits || []);
       setDrinkUnits(lists.drinkUnits || []);
-      setBringButtonIcon(getEffectiveIcon(icons, 'bringButton', getDarkModePreference()) || defaultButtonIcon('bringButton', getDarkModePreference()));
-      setShoppingListIcon(getEffectiveIcon(icons, 'shoppingList', getDarkModePreference()) || defaultButtonIcon('shoppingList', getDarkModePreference()));
-      setButtonIcons(icons);
-      setIsDarkMode(getDarkModePreference());
     };
     loadShoppingListSettings();
   }, []);
@@ -882,10 +878,10 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
         aria-label={t('verbrauchSpeichern')}
         title={t('verbrauchSpeichern')}
       >
-        {isBase64Image(getEffectiveIcon(buttonIcons, 'saveRecipe', isDarkMode)) ? (
-          <img src={getEffectiveIcon(buttonIcons, 'saveRecipe', isDarkMode)} alt={tAllgemein('speichern')} className="button-icon-image" draggable="false" />
+        {isBase64Image(saveIcon) ? (
+          <img src={saveIcon} alt={tAllgemein('speichern')} className="button-icon-image" draggable="false" />
         ) : (
-          getEffectiveIcon(buttonIcons, 'saveRecipe', isDarkMode)
+          saveIcon
         )}
       </button>
 
@@ -903,10 +899,10 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
         title={tAllgemein('abbrechen')}
         aria-label={t('verbrauchAbbrechen')}
       >
-        {isBase64Image(getEffectiveIcon(buttonIcons, 'closeButtonDefaultImg', isDarkMode)) ? (
-          <img src={getEffectiveIcon(buttonIcons, 'closeButtonDefaultImg', isDarkMode)} alt={tAllgemein('abbrechen')} className="button-icon-image" draggable="false" />
+        {isBase64Image(closeIcon) ? (
+          <img src={closeIcon} alt={tAllgemein('abbrechen')} className="button-icon-image" draggable="false" />
         ) : (
-          getEffectiveIcon(buttonIcons, 'closeButtonDefaultImg', isDarkMode)
+          closeIcon
         )}
       </button>
 
@@ -916,7 +912,7 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
           title={eventName(event)}
           onClose={() => setShowShoppingListModal(false)}
           shareId={event.id}
-          bringButtonIcon={bringButtonIcon}
+          bringButtonIcon={icon('bringButton')}
           accentTheme="event"
           person={einkaufPerson}
           listeId={einkaufListeId}

@@ -3,7 +3,7 @@ import './RecipeList.css';
 import { canEditRecipes, getUsers } from '../utils/userManagement';
 import { groupRecipesByParent, sortRecipeVersions } from '../utils/recipeVersioning';
 import { getUserFavorites } from '../utils/userFavorites';
-import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference, getSortSettings, DEFAULT_TRENDING_DAYS, DEFAULT_TRENDING_MIN_VIEWS, DEFAULT_NEW_RECIPE_DAYS, DEFAULT_RATING_MIN_VOTES } from '../utils/customLists';
+import { getEffectiveIcon, getSortSettings, DEFAULT_TRENDING_DAYS, DEFAULT_TRENDING_MIN_VIEWS, DEFAULT_NEW_RECIPE_DAYS, DEFAULT_RATING_MIN_VOTES } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
 import SortCarousel from './SortCarousel';
 import { getRecentRecipeViewCounts } from '../utils/recipeCallsFirestore';
@@ -20,6 +20,7 @@ import Buchstabenleiste from './Buchstabenleiste';
 import { buchstabenAnker } from '../utils/buchstabenleiste';
 import RezeptVorschau from './RezeptVorschau';
 import ChevronRightIcon from './icons/ChevronRightIcon';
+import useButtonIcons from '../hooks/useButtonIcons';
 import useLangerDruck from '../hooks/useLangerDruck';
 import useRezeptHinweis from '../hooks/useRezeptHinweis';
 import rezeptvorschauTexte from '../i18n/texte/rezeptvorschau';
@@ -207,8 +208,7 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
   const handleSortChange = useCallback((sort) => setActiveSort(sort), []);
   const [allUsers, setAllUsers] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
   const [sortSettings, setSortSettings] = useState(null);
   const [viewCounts, setViewCounts] = useState(null);
   // Langer Druck (Handy) bzw. Rechtsklick (Desktop) auf eine Kachel zeigt eine Vorschau des Rezepts,
@@ -219,27 +219,6 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
   const [vorschau, setVorschau] = useState(null);
   const langerDruck = useLangerDruck((rezept, { rect }) => setVorschau({ rezept, ursprung: rect }));
   
-  // Load button icons on mount (first to minimize icon-switch delay)
-  useEffect(() => {
-    const loadButtonIcons = async () => {
-      try {
-        const icons = await getButtonIcons();
-        setButtonIcons(icons);
-      } catch (error) {
-        console.error('Error loading button icons:', error);
-        // Keep default values if loading fails
-      }
-    };
-    loadButtonIcons();
-  }, []);
-
-  // Listen for dark mode changes
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
-
   // Persist carousel sort selection
   useEffect(() => {
     sessionStorage.setItem(SORT_STORAGE_KEY, activeSort);

@@ -11,9 +11,10 @@ import GuestManagementPage from './GuestManagementPage';
 import WichtelPage from './WichtelPage';
 import OverviewAddFab from './OverviewAddFab';
 import { canEditRecipes, getUsers } from '../utils/userManagement';
-import { DEFAULT_BUTTON_ICONS, getButtonIcons, getDarkModePreference, getEffectiveIcon } from '../utils/customLists';
+import { getEffectiveIcon } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
+import useButtonIcons from '../hooks/useButtonIcons';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import ConfirmDialog from './ConfirmDialog';
@@ -192,8 +193,7 @@ function EventsPage({
   const [drinksFabPressed, setDrinksFabPressed] = useState(false);
   const [guestsFabPressed, setGuestsFabPressed] = useState(false);
   const [wichtelFabPressed, setWichtelFabPressed] = useState(false);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
   const loading = !eventsLoaded;
   // Deep links (push notification reminder, menu's "open linked event" button) know their
   // target subView before the event data has loaded, so start there instead of flashing
@@ -229,24 +229,6 @@ function EventsPage({
     const handleResize = () => setIsMobileView(window.innerWidth <= 768);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  useEffect(() => {
-    const loadButtonIcons = async () => {
-      try {
-        const icons = await getButtonIcons();
-        setButtonIcons(icons);
-      } catch (error) {
-        console.error('Error loading button icons:', error);
-      }
-    };
-    loadButtonIcons();
-  }, []);
-
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
   }, []);
 
   useEffect(() => {

@@ -6,15 +6,7 @@ import NetworkPage from './NetworkPage';
 import WeinbegleitungSeite from './WeinbegleitungSeite';
 import { alleStile, alleQuellen } from '../utils/weinbegleitung/wissensbasis';
 import { weinIconsAus } from '../utils/weinbegleitung/anzeige';
-import {
-  getTimelineBubbleIcon,
-  getTimelineMenuBubbleIcon,
-  getTimelineCookEventBubbleIcon,
-  getButtonIcons,
-  DEFAULT_BUTTON_ICONS,
-  getEffectiveIcon,
-  getDarkModePreference,
-} from '../utils/customLists';
+import useButtonIcons from '../hooks/useButtonIcons';
 import { getCookDatesForRecipes } from '../utils/recipeCookDates';
 import { alsDatum } from '../utils/zeitstempel';
 import { getCategoryImages } from '../utils/categoryImages';
@@ -210,9 +202,6 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
   const profilInhaltId = useId();
   const zeitleisteId = useId();
   const [showTimeline, setShowTimeline] = useState(false);
-  const [timelineBubbleIcon, setTimelineBubbleIcon] = useState(null);
-  const [timelineMenuBubbleIcon, setTimelineMenuBubbleIcon] = useState(null);
-  const [timelineCookEventBubbleIcon, setTimelineCookEventBubbleIcon] = useState(null);
   const [categoryImages, setCategoryImages] = useState([]);
   const [showPersonalData, setShowPersonalData] = useState(false);
   const [showNetwork, setShowNetwork] = useState(false);
@@ -224,13 +213,10 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
   const prevOpenPersonalData = React.useRef(false);
   const kuecheScrollPositionRef = React.useRef(0);
   const hadPersonalDataOpenRef = React.useRef(false);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(() => getDarkModePreference());
+  const { icon } = useButtonIcons();
+  const kuecheFabIcon = icon('kuecheFab');
   // Wein-Icons wie in Rezept-Sheet und Menü, für die Seite „Weinbegleitung“ (leer = Glas)
-  const weinIcons = useMemo(
-    () => weinIconsAus((schluessel) => getEffectiveIcon(buttonIcons, schluessel, isDarkMode)),
-    [buttonIcons, isDarkMode]
-  );
+  const weinIcons = useMemo(() => weinIconsAus(icon), [icon]);
   const [fabPressed, setFabPressed] = useState(false);
   const [cuisineProposals, setCuisineProposals] = useState([]);
   const [kalibrierungsSnapshots, setKalibrierungsSnapshots] = useState([]);
@@ -280,29 +266,7 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
   }, []);
 
   useEffect(() => {
-    Promise.all([
-      getTimelineBubbleIcon(),
-      getTimelineMenuBubbleIcon(),
-      getCategoryImages(),
-      getTimelineCookEventBubbleIcon(),
-    ]).then(([icon, menuIcon, catImages, cookEventIcon]) => {
-      setTimelineBubbleIcon(icon);
-      setTimelineMenuBubbleIcon(menuIcon);
-      setCategoryImages(catImages);
-      setTimelineCookEventBubbleIcon(cookEventIcon);
-    }).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    getButtonIcons().then((icons) => {
-      setButtonIcons(icons);
-    }).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
+    getCategoryImages().then(setCategoryImages).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -524,11 +488,11 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
                   onSelectRecipe={handleSelectItem}
                   allUsers={allUsers}
                   currentUserId={currentUser?.id}
-                  timelineBubbleIcon={timelineBubbleIcon}
-                  timelineMenuBubbleIcon={timelineMenuBubbleIcon}
-                  timelineCookEventBubbleIcon={timelineCookEventBubbleIcon}
+                  timelineBubbleIcon={icon('timelineBubbleIcon') || null}
+                  timelineMenuBubbleIcon={icon('timelineMenuBubbleIcon') || null}
+                  timelineCookEventBubbleIcon={icon('timelineCookEventBubbleIcon') || null}
                   categoryImages={categoryImages}
-                  defaultImage={getEffectiveIcon(buttonIcons, 'timelineMenuDefaultImg', isDarkMode) || null}
+                  defaultImage={icon('timelineMenuDefaultImg') || null}
                 />
               </div>
             )}
@@ -636,10 +600,10 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
               title={t('kuecheAktion')}
               aria-label={t('kuecheAktion')}
             >
-              {isBase64Image(getEffectiveIcon(buttonIcons, 'kuecheFab', isDarkMode)) ? (
-                <img src={getEffectiveIcon(buttonIcons, 'kuecheFab', isDarkMode)} alt={t('kuecheAktion')} className="kueche-fab-button__icon" draggable="false" />
+              {isBase64Image(kuecheFabIcon) ? (
+                <img src={kuecheFabIcon} alt={t('kuecheAktion')} className="kueche-fab-button__icon" draggable="false" />
               ) : (
-                getEffectiveIcon(buttonIcons, 'kuecheFab', isDarkMode)
+                kuecheFabIcon
               )}
             </button>
           )}

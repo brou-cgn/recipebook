@@ -16,8 +16,7 @@ jest.mock('firebase/firestore', () => ({
 
 import { deleteDoc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import {
-  clearButtonIconsCache, deleteCuisineTypeIcon, getButtonIcons, getIconOriginale, getTimelineBubbleIcon, renameCuisineTypeIcon,
-  saveButtonIcon,
+  clearButtonIconsCache, deleteCuisineTypeIcon, getButtonIcons, getIconOriginale, renameCuisineTypeIcon, saveButtonIcon,
 } from './buttonIconsFirestore';
 import { clearSettingsCache } from './settingsFirestore';
 import { DEFAULT_BUTTON_ICONS } from './buttonIconDefaults';
@@ -147,9 +146,9 @@ describe('saveButtonIcon', () => {
 
   test('ein geleertes Icon bleibt leer (früher kam ein altes Bild aus settings/images zurück)', async () => {
     paket({ timelineBubbleIcon: 'data:blase' }, 1000);
-    expect(await getTimelineBubbleIcon()).toBe('data:blase');
+    expect((await getButtonIcons()).timelineBubbleIcon).toBe('data:blase');
     await saveButtonIcon('timelineBubbleIcon', '');
-    expect(await getTimelineBubbleIcon()).toBeNull();
+    expect((await getButtonIcons()).timelineBubbleIcon).toBe('');
   });
 });
 

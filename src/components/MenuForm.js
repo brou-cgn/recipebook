@@ -11,7 +11,8 @@ import { getSavedSections, saveSectionNames, createMenuSection, applyItemOrder, 
 import { fuzzyFilter } from '../utils/fuzzySearch';
 import { fileToBase64, compressImage, selectMenuGridImages, buildMenuGridImage, convertImageUrlsToBase64, isBase64Image } from '../utils/imageUtils';
 import { uploadMenuGridImage, uploadMenuGridImageDark, deleteMenuGridImage, deleteMenuGridImageDark, isStorageUrl } from '../utils/storageUtils';
-import { DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference, getButtonIcons } from '../utils/customLists';
+import { getEffectiveIcon } from '../utils/customLists';
+import useButtonIcons from '../hooks/useButtonIcons';
 import { defaultButtonIcon } from '../utils/defaultButtonIcons';
 import { ladeKategorieBilder } from '../utils/rezeptBilder';
 import { getEvent, subscribeToEvent, subscribeToCustomDrinks, saveCustomDrink, calculateEventDrinks } from '../utils/eventsFirestore';
@@ -580,13 +581,12 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
   const [menuImage, setMenuImage] = useState('');
   const [uploadingMenuImage, setUploadingMenuImage] = useState(false);
   const [savingMenu, setSavingMenu] = useState(false);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
+  const addSectionIcon = getEffectiveIcon(buttonIcons, 'addSection', isDarkMode) || defaultButtonIcon('addSection', isDarkMode);
   const [fabPressed, setFabPressed] = useState(false);
   const [cancelPressed, setCancelPressed] = useState(false);
   const formRef = useRef(null);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= MOBILE_BREAKPOINT);
-  const [addSectionIcon, setAddSectionIcon] = useState(() => defaultButtonIcon('addSection', getDarkModePreference()));
   const [addSectionFabPressedIndex, setAddSectionFabPressedIndex] = useState(null);
   const [insertSectionAtIndex, setInsertSectionAtIndex] = useState(null);
   const [eventId, setEventId] = useState(null);
@@ -665,29 +665,6 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
     };
     loadFavorites();
   }, [currentUser?.id]);
-
-  // Load button icons
-  useEffect(() => {
-    const loadIcons = async () => {
-      const icons = await getButtonIcons();
-      setButtonIcons(icons);
-      setAddSectionIcon(getEffectiveIcon(icons, 'addSection', isDarkMode) || defaultButtonIcon('addSection', isDarkMode));
-    };
-    loadIcons();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Re-compute addSection icon when button icons or dark mode changes
-  useEffect(() => {
-    setAddSectionIcon(getEffectiveIcon(buttonIcons, 'addSection', isDarkMode) || defaultButtonIcon('addSection', isDarkMode));
-  }, [buttonIcons, isDarkMode]);
-
-  // Listen for dark mode changes
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
 
   // Track mobile breakpoint
   useEffect(() => {

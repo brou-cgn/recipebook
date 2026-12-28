@@ -48,8 +48,6 @@ jest.mock('../utils/customLists', () => ({
     timerStop: '⏹',
     cookDate: '📅',
   }),
-  getTimelineBubbleIcon: () => Promise.resolve(null),
-  getTimelineCookEventBubbleIcon: () => Promise.resolve(null),
   addMissingConversionEntries: jest.fn(() => Promise.resolve()),
   DEFAULT_BUTTON_ICONS: {
     cookingMode: '👨‍🍳',

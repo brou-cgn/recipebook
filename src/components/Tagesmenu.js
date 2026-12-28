@@ -2,7 +2,8 @@ import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react'
 import StarIcon from './icons/StarIcon';
 import './Tagesmenu.css';
 import { getSwipeFlagDocsByRecipeForUser, isRecipeAvailableForStack, getAllMembersSwipeFlags, getAllMembersSwipeFlagDocsForList, computeGroupRecipeStatus, computeCalculatedRecipeSwipeFlag, computeNegativeProjection, setRecipeSwipeFlag, bulkUpdateSwipeFlagsByListAndRecipe, deleteSwipeFlagsByListAndRecipe } from '../utils/recipeSwipeFlags';
-import { getGroupStatusThresholds, getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference, getMaxKandidatenSchwelle, getStatusValiditySettings } from '../utils/customLists';
+import { getGroupStatusThresholds, getMaxKandidatenSchwelle, getStatusValiditySettings } from '../utils/customLists';
+import useButtonIcons from '../hooks/useButtonIcons';
 import { updateRecipe } from '../utils/recipeFirestore';
 import { addRecipeToGroup, removeRecipeFromGroup } from '../utils/groupFirestore';
 import { addFavorite, getUserFavorites } from '../utils/userFavorites';
@@ -91,10 +92,6 @@ function getRecipeMealCategories(recipe) {
 function matchesMealCategoryFilter(recipe, selectedCategories) {
   if (!selectedCategories || selectedCategories.length === 0) return true;
   return getRecipeMealCategories(recipe).some((cat) => selectedCategories.includes(cat));
-}
-
-function getKachelMenuAltIconValue(eff) {
-  return eff('tagesmenuKachelMenuAlt') || eff('tagesmenuKachelMenu');
 }
 
 const EMPTY_ROWS = [];
@@ -203,32 +200,15 @@ function Tagesmenu({
   // True once getAllMembersSwipeFlags() has resolved for the current list
   const [allMembersFlagsLoaded, setAllMembersFlagsLoaded] = useState(false);
 
-  // Configurable swipe badge icons loaded from settings
-  const [swipeIcons, setSwipeIcons] = useState({
-    swipeRight: DEFAULT_BUTTON_ICONS.swipeRight,
-    swipeLeft: DEFAULT_BUTTON_ICONS.swipeLeft,
-    swipeUp: DEFAULT_BUTTON_ICONS.swipeUp,
-  });
-
-  // Configurable filter button icon loaded from settings
-  const [filterButtonIcon, setFilterButtonIcon] = useState(DEFAULT_BUTTON_ICONS.filterButton);
-
-  // Configurable "Zum Tagesmenü" button icon loaded from settings
-  const [zumTagesMenuIcon, setZumTagesMenuIcon] = useState(DEFAULT_BUTTON_ICONS.tagesmenuZumTagesMenu);
-
-  // Configurable "Zurück zum Swipestapel" button icon loaded from settings
-  const [zurueckZumStapelIcon, setZurueckZumStapelIcon] = useState(DEFAULT_BUTTON_ICONS.tagesmenuZurueckZumStapel);
-
-  // Configurable "Meine Auswahl" button icon loaded from settings
-  const [meineAuswahlIcon, setMeineAuswahlIcon] = useState(DEFAULT_BUTTON_ICONS.tagesmenuMeineAuswahl);
-  // Configurable menu icon shown on the top-right corner of the Tagesmenü tile
-  const [kachelMenuIcon, setKachelMenuIcon] = useState(DEFAULT_BUTTON_ICONS.tagesmenuKachelMenu);
-  // Alt icon for the Kachel-Menü shown when the recipe tile image is dark
-  const [kachelMenuAltIcon, setKachelMenuAltIcon] = useState(getKachelMenuAltIconValue((key) => DEFAULT_BUTTON_ICONS[key]));
-
-  // Full icons object and dark mode state for dark mode icon variants
-  const [allButtonIcons, setAllButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icon } = useButtonIcons();
+  const swipeIcons = { swipeRight: icon('swipeRight'), swipeLeft: icon('swipeLeft'), swipeUp: icon('swipeUp') };
+  const filterButtonIcon = icon('filterButton');
+  const zumTagesMenuIcon = icon('tagesmenuZumTagesMenu');
+  const zurueckZumStapelIcon = icon('tagesmenuZurueckZumStapel');
+  const meineAuswahlIcon = icon('tagesmenuMeineAuswahl');
+  // Menü-Icon oben rechts auf der Kachel, über dunklen Bildern in der Alt-Fassung
+  const kachelMenuIcon = icon('tagesmenuKachelMenu');
+  const kachelMenuAltIcon = icon('tagesmenuKachelMenuAlt') || kachelMenuIcon;
 
   // When true, jump directly to the results view (used by the "Zum Tagesmenü" button)
   const [forceShowResults, setForceShowResults] = useState(
@@ -315,43 +295,13 @@ function Tagesmenu({
       .catch(() => { setMaxKandidatenSchwelleLoaded(true); });
   }, []);
 
-  // Load configurable swipe icons once on mount
-  useEffect(() => {
-    getButtonIcons().then((icons) => {
-      setAllButtonIcons(icons);
-    }).catch(() => {});
-  }, []);
-
-  // Re-compute individual icon states when icons or dark mode changes
-  useEffect(() => {
-    const eff = (key) => getEffectiveIcon(allButtonIcons, key, isDarkMode);
-    setSwipeIcons({
-      swipeRight: eff('swipeRight'),
-      swipeLeft: eff('swipeLeft'),
-      swipeUp: eff('swipeUp'),
-    });
-    setFilterButtonIcon(eff('filterButton'));
-    setZumTagesMenuIcon(eff('tagesmenuZumTagesMenu'));
-    setMeineAuswahlIcon(eff('tagesmenuMeineAuswahl'));
-    setZurueckZumStapelIcon(eff('tagesmenuZurueckZumStapel'));
-    setKachelMenuIcon(eff('tagesmenuKachelMenu'));
-    setKachelMenuAltIcon(getKachelMenuAltIconValue(eff));
-  }, [allButtonIcons, isDarkMode]);
-
   const renderKachelContextIcon = useCallback((orderedImages) => {
     const tileIsNotBright = orderedImages[0]?.imageBrightness?.isBright === false;
-    const icon = tileIsNotBright ? kachelMenuAltIcon : kachelMenuIcon;
-    return isBase64Image(icon)
-      ? <img src={icon} alt="" className="tagesmenu-kachel-context-trigger-img" draggable="false" />
-      : <span>{icon}</span>;
+    const kachelIcon = tileIsNotBright ? kachelMenuAltIcon : kachelMenuIcon;
+    return isBase64Image(kachelIcon)
+      ? <img src={kachelIcon} alt="" className="tagesmenu-kachel-context-trigger-img" draggable="false" />
+      : <span>{kachelIcon}</span>;
   }, [kachelMenuAltIcon, kachelMenuIcon]);
-
-  // Listen for dark mode changes
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
 
   // Load current user's swipe-flag docs from Firestore when user or selected list changes.
   // All docs (including those with flag=null) are loaded so the stack filter can check

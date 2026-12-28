@@ -4,6 +4,8 @@ import { render, screen, fireEvent, act, waitFor, within } from '@testing-librar
 import RecipeDetail from './RecipeDetail';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import useRezeptInhalt from '../hooks/useRezeptInhalt';
+import { getPrintFormats } from '../utils/printFormatsFirestore';
+import { setzeIcons, vergissIcons } from '../utils/iconSpeicher';
 
 // Angefangene Einkaufslisten (docs/vorhaben/vorrat.md): hier ist nie eine gemerkt
 jest.mock('../utils/einkaufslistenFirestore', () => ({
@@ -106,8 +108,6 @@ jest.mock('../utils/customLists', () => ({
     closeButton: '✕',
     copyLink: '📋'
   }),
-  getTimelineBubbleIcon: () => Promise.resolve(null),
-  getTimelineCookEventBubbleIcon: () => Promise.resolve(null),
   DEFAULT_BUTTON_ICONS: { cookingMode: '👨‍🍳', closeButton: '✕' },
   getEffectiveIcon: (icons, key) => icons[key] ?? '',
   getEffectiveCuisineIcon: (cuisineIcons, cuisineName, isDarkMode) => {
@@ -200,44 +200,9 @@ describe('RecipeDetail - Portion Controller', () => {
     nachname: 'User',
   };
 
-  test('loads timeline icon calls and print formats in parallel', async () => {
-    const customLists = require('../utils/customLists');
-    let resolveBubbleIcon;
-    let bubbleIconResolved = false;
-    const bubbleIconPromise = new Promise((resolve) => {
-      resolveBubbleIcon = resolve;
-    });
-
-    const getTimelineBubbleIconSpy = jest.spyOn(customLists, 'getTimelineBubbleIcon').mockReturnValue(bubbleIconPromise);
-    const getTimelineCookEventBubbleIconSpy = jest.spyOn(customLists, 'getTimelineCookEventBubbleIcon').mockResolvedValue(null);
-    const getPrintFormatsSpy = jest.spyOn(require('../utils/printFormatsFirestore'), 'getPrintFormats').mockResolvedValue([]);
-
-    try {
-      render(
-        <RecipeDetail
-          recipe={mockRecipe}
-          onBack={() => {}}
-          onEdit={() => {}}
-          onDelete={() => {}}
-          currentUser={currentUser}
-        />
-      );
-
-      await waitFor(() => {
-        expect(getTimelineBubbleIconSpy).toHaveBeenCalledTimes(1);
-        expect(getTimelineCookEventBubbleIconSpy).toHaveBeenCalledTimes(1);
-        expect(getPrintFormatsSpy).toHaveBeenCalledTimes(1);
-      });
-      resolveBubbleIcon(null);
-      bubbleIconResolved = true;
-    } finally {
-      if (!bubbleIconResolved) {
-        resolveBubbleIcon(null);
-      }
-      getTimelineBubbleIconSpy.mockRestore();
-      getTimelineCookEventBubbleIconSpy.mockRestore();
-      getPrintFormatsSpy.mockRestore();
-    }
+  test('lädt die Druckformate beim Öffnen einmal', async () => {
+    render(<RecipeDetail recipe={mockRecipe} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={currentUser} />);
+    await waitFor(() => expect(getPrintFormats).toHaveBeenCalledTimes(1));
   });
 
   test('zeigt die Kochdauer in Minuten', () => {
@@ -2777,6 +2742,20 @@ describe('RecipeDetail - Dark mode icon persistence', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  test('kennt das Gerät die gepflegten Icons schon, stehen sie im ersten Bild, ohne auf Firestore zu warten', () => {
+    const { isBase64Image } = require('../utils/imageUtils');
+    isBase64Image.mockImplementation((v) => typeof v === 'string' && v.startsWith('data:image'));
+    jest.spyOn(require('../utils/customLists'), 'getButtonIcons').mockReturnValue(new Promise(() => {}));
+    setzeIcons({ cookingMode: 'data:image/png;base64,gemerkt' }, 1000);
+
+    render(<RecipeDetail recipe={mockRecipe} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={currentUser} />);
+    vergissIcons();
+
+    const knopf = document.querySelector('.overlay-cooking-mode-static');
+    expect(knopf).toBeVisible();
+    expect(knopf.querySelector('img')).toHaveAttribute('src', 'data:image/png;base64,gemerkt');
   });
 
   test('icons remain correct after darkModeChange event fires post-load', async () => {

@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flaecheLesen, kannMorphen, morphStarten, morphTiming, tabsLesen, uebergangMelden } from './bottomNavMorph';
 import './BottomNavigation.css';
-import { DEFAULT_BUTTON_ICONS, getButtonIcons, getDarkModePreference, getEffectiveIcon } from '../utils/customLists';
+import { getEffectiveIcon } from '../utils/customLists';
+import useButtonIcons from '../hooks/useButtonIcons';
 import { isBase64Image } from '../utils/imageUtils';
 import { useTexte } from '../contexts/SpracheContext';
 import navigationTexte from '../i18n/texte/navigation';
@@ -166,8 +167,7 @@ function morphAbbrechen(runRef) {
 
 function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts }) {
   const t = useTexte(navigationTexte);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
   // Übergang Leiste <-> Pille: { ziel: 'pill' | 'bar', laeuft } – solange er läuft, zeigt nur die Übergangsebene
   // etwas; danach übernimmt das Ziel ohne Überblendung. null = kein Übergang (oder ohne Animation gewechselt).
   const [morph, setMorph] = useState(null);
@@ -180,24 +180,6 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
   const prevPillModeRef = useRef(null);
 
   const isPillMode = PILL_TAB_KEYS.includes(activeKey);
-
-  useEffect(() => {
-    let cancelled = false;
-    getButtonIcons()
-      .then((icons) => {
-        if (!cancelled) setButtonIcons(icons);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
 
   // Layout effect: centering must happen before the first paint, otherwise the
   // freshly mounted pill is briefly shown at scroll position 0 and then jumps.

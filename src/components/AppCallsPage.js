@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { defaultIcon } from '../utils/defaultButtonIcons';
+import useButtonIcons from '../hooks/useButtonIcons';
 import PencilIcon from './icons/PencilIcon';
 import RowIconButton from './RowIconButton';
 import './Settings.css';
@@ -12,10 +12,6 @@ import useCallLog from '../hooks/useCallLog';
 import CallLogPanel from './CallLogPanel';
 import NutzungTabelle from './NutzungTabelle';
 import {
-  getButtonIcons,
-  DEFAULT_BUTTON_ICONS,
-  getEffectiveIcon,
-  getDarkModePreference,
   getCustomLists,
   saveCustomLists,
   getStandardIngredientTerms,
@@ -204,10 +200,9 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
       setLocalActiveTab(tab);
     }
   };
-  const [nutritionEmptyIcon, setNutritionEmptyIcon] = useState(normalizeNutritionEmptyIcon());
-  const [nutritionManualSaveIcon, setNutritionManualSaveIcon] = useState(DEFAULT_BUTTON_ICONS.saveRecipe || defaultIcon('save'));
-  const [allButtonIcons, setAllButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icon } = useButtonIcons();
+  const nutritionEmptyIcon = normalizeNutritionEmptyIcon(icon('nutritionEmpty'));
+  const nutritionManualSaveIcon = icon('saveRecipe');
   const [creatingShareIds, setCreatingShareIds] = useState({});
   const [sharedRecipeIds, setSharedRecipeIds] = useState(new Set());
   const [shareLinkErrors, setShareLinkErrors] = useState({});
@@ -285,9 +280,6 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
   }, []);
 
   useEffect(() => {
-    getButtonIcons().then((icons) => {
-      setAllButtonIcons(icons);
-    });
     // Load cuisine data (types + groups + proposals) and portionUnits
     getCustomLists().then((lists) => {
       setCuisineTypes(lists.cuisineTypes || []);
@@ -364,17 +356,6 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
       setInspirationTargetListName(settings.inspirationTargetListName);
       setInspirationTargetListDescription(settings.inspirationTargetListDescription);
     }).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    setNutritionEmptyIcon(normalizeNutritionEmptyIcon(getEffectiveIcon(allButtonIcons, 'nutritionEmpty', isDarkMode)));
-    setNutritionManualSaveIcon(getEffectiveIcon(allButtonIcons, 'saveRecipe', isDarkMode) || DEFAULT_BUTTON_ICONS.saveRecipe || defaultIcon('save'));
-  }, [allButtonIcons, isDarkMode]);
-
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
   }, []);
 
   useEffect(() => {
@@ -1039,7 +1020,7 @@ function AppCallsPage({ onBack, currentUser, recipes = [], onUpdateRecipe, onSel
   const visibleCuisineProposals = cuisineProposals.filter(
     p => !pendingProposalDeleteKeys.has(proposalNameKey(p.name))
   );
-  const proposalSwipeDeleteIcon = getEffectiveIcon(allButtonIcons, 'swipeDelete', isDarkMode);
+  const proposalSwipeDeleteIcon = icon('swipeDelete');
 
   const renderSourceBadge = (source) => {
     if (source === 'recipe_form') {

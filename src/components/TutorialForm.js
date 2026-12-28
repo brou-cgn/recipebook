@@ -4,7 +4,8 @@ import './TutorialForm.css';
 import Button from './Button';
 import SavingOverlay from './SavingOverlay';
 import { isBase64Image } from '../utils/imageUtils';
-import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference } from '../utils/customLists';
+import useButtonIcons from '../hooks/useButtonIcons';
+import { getEffectiveIcon } from '../utils/customLists';
 import { TUTORIAL_CATEGORIES } from '../utils/tutorialsFirestore';
 import { tutorialKategorieAnzeige } from '../utils/tutorialKategorien';
 import { useListenwerte, useTexte } from '../contexts/SpracheContext';
@@ -56,8 +57,7 @@ function TutorialForm({ onSave, onCancel, tutorial = null, nutritionReferenceRow
   const [error, setError] = useState('');
   const [savePressed, setSavePressed] = useState(false);
   const [cancelPressed, setCancelPressed] = useState(false);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
 
   // Vorschau-Zuschnitt: YouTubes Standbild kommt für nicht-16:9-Videos mit
   // eingebrannten Weichzeichner-Balken (Pillarboxing). zoom/pos erlauben es,
@@ -76,10 +76,6 @@ function TutorialForm({ onSave, onCancel, tutorial = null, nutritionReferenceRow
   const videoId = extractYouTubeVideoId(videoUrl);
   const frameUrls = getYouTubeFrameUrls(videoId);
   const cropSourceUrl = thumbFrame !== null ? frameUrls[thumbFrame] : getYouTubeThumbnailUrl(videoId);
-
-  useEffect(() => {
-    getButtonIcons().then(setButtonIcons).catch(() => {});
-  }, []);
 
   // Neues Video -> alte Frame-/Zuschnittwahl passt nicht mehr, zurücksetzen.
   // Beim Bearbeiten läuft dieser Effekt auch direkt beim Mounten - dort darf
@@ -122,12 +118,6 @@ function TutorialForm({ onSave, onCancel, tutorial = null, nutritionReferenceRow
     dragStateRef.current = null;
     try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
   };
-
-  useEffect(() => {
-    const handler = () => setIsDarkMode(getDarkModePreference());
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
 
   // nutritionReferences ist die groesste Liste der App - alle Zutaten als
   // Pillen zu rendern waere unbedienbar. Deshalb: Suchfeld davor, und ohne

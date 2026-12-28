@@ -5,9 +5,13 @@
 import '@testing-library/jest-dom';
 
 // Polyfill for setImmediate – required for @grpc/grpc-js compatibility on Node.js 24
+// Mit der echten Uhr, auch während ein Test sie stellt (jest.useFakeTimers): Auch React plant sein Zeichnen damit.
+// Landete das auf der gestellten Uhr, wartete React nach useRealTimers ewig darauf, und die übrigen Tests der
+// Datei sähen keine Änderung mehr.
 if (typeof globalThis.setImmediate === 'undefined') {
-  globalThis.setImmediate = (fn, ...args) => setTimeout(fn, 0, ...args);
-  globalThis.clearImmediate = (id) => clearTimeout(id);
+  const { setTimeout: echterTimer, clearTimeout: echtesClear } = globalThis;
+  globalThis.setImmediate = (fn, ...args) => echterTimer(fn, 0, ...args);
+  globalThis.clearImmediate = (id) => echtesClear(id);
 }
 
 // Mock Firebase environment variables for tests

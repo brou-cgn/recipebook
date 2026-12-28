@@ -7,11 +7,12 @@ import WichtelZeile from './WichtelZeile';
 import WichtelTeilnehmerFormular from './WichtelTeilnehmerFormular';
 import PencilIcon from './icons/PencilIcon';
 import WarningIcon from './icons/WarningIcon';
+import useButtonIcons from '../hooks/useButtonIcons';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import useInlineRename from '../hooks/useInlineRename';
 import { canEditRecipes } from '../utils/userManagement';
 import { getGuestDisplayName, normalizeGuestLanguage } from '../utils/guestPreferences';
-import { DEFAULT_BUTTON_ICONS, getButtonIcons, getDarkModePreference, getEffectiveIcon } from '../utils/customLists';
+import { getEffectiveIcon } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
 import {
   aendereWichtelRunde,
@@ -445,21 +446,12 @@ function WichtelPage({ onBack, currentUser, guestProfiles = [], renderGastBearbe
   const [sichtbarerLink, setSichtbarerLink] = useState(null);
   const [ausschlussFuer, setAusschlussFuer] = useState(null);
   const [gastInBearbeitung, setGastInBearbeitung] = useState(null); // { teilnehmer, gast }
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
   const offeneRundeIdRef = useRef(null);
   const hinweisTimerRef = useRef(null);
   const { banners, pendingKeys, scheduleDelete, undoDelete } = useUndoableDelete();
 
-  useEffect(() => {
-    getButtonIcons().then(setButtonIcons).catch(() => {});
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => {
-      window.removeEventListener('darkModeChange', handler);
-      clearTimeout(hinweisTimerRef.current);
-    };
-  }, []);
+  useEffect(() => () => clearTimeout(hinweisTimerRef.current), []);
 
   const closeIcon = getEffectiveIcon(buttonIcons, 'closeButtonDefaultImg', isDarkMode)
     || getEffectiveIcon(buttonIcons, 'closeButton', isDarkMode);

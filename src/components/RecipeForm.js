@@ -8,7 +8,8 @@ import { removeEmojis, containsEmojis } from '../utils/emojiUtils';
 import { fileToBase64, isBase64Image, analyzeImageBrightness, generateThumbnailBlob } from '../utils/imageUtils';
 import { uploadRecipeImage, uploadRecipeThumbnail } from '../utils/storageUtils';
 import { useUngespeicherteFotos } from '../hooks/useUngespeicherteFotos';
-import { getCustomLists, saveCustomLists, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference } from '../utils/customLists';
+import { getCustomLists, saveCustomLists, getEffectiveIcon } from '../utils/customLists';
+import useButtonIcons from '../hooks/useButtonIcons';
 import { addCuisineProposal } from '../utils/cuisineProposalsFirestore';
 import { getUsers, isCurrentUserAdmin, getUserAiOcrScanCount } from '../utils/userManagement';
 import { eigeneRezeptBilder, hatEigenesBild, istKategoriebildUrl, kategorieBilderVollstaendig, ladeKategorieBilder, ohneGespeicherteKategoriebilder } from '../utils/rezeptBilder';
@@ -507,8 +508,7 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
   // "Neu: …?" pills; a click creates the type via handleNewCuisinePillClick.
   const [kulinarikVorschlag, setKulinarikVorschlag] = useState([]);
   const [allUsers, setAllUsers] = useState([]);
-  const [buttonIcons, setButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
   const [showTypeahead, setShowTypeahead] = useState(false);
   const [typeaheadIngredientIndex, setTypeaheadIngredientIndex] = useState(null);
   // Private checkbox state - only visible to admins
@@ -749,21 +749,8 @@ function RecipeForm({ recipe, onSave, onBulkImport, onCancel, currentUser, isCre
       const users = await getUsers();
       setAllUsers(users);
     };
-    const loadButtonIcons = async () => {
-      const { getButtonIcons } = await import('../utils/customLists');
-      const icons = await getButtonIcons();
-      setButtonIcons(icons);
-    };
     loadCustomLists();
     loadUsers();
-    loadButtonIcons();
-  }, []);
-
-  // Listen for dark mode changes
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
   }, []);
 
   useEffect(() => {

@@ -4,10 +4,10 @@ import Button from './Button';
 import DeleteRowButton from './DeleteRowButton';
 import UndoSnackbar from './UndoSnackbar';
 import TrashIcon from './icons/TrashIcon';
+import useButtonIcons from '../hooks/useButtonIcons';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import { rateRecipe, getUserRatingData, subscribeToRatingSummary, getAllRatings, deleteRating } from '../utils/recipeRatings';
-import { getButtonIcons, DEFAULT_BUTTON_ICONS, getEffectiveIcon, getDarkModePreference } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
 import useModalScrollLock from '../hooks/useModalScrollLock';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
@@ -93,32 +93,11 @@ function RatingModal({ recipeId, currentUser, canDeleteRatings = false, onClose 
   const [saved, setSaved] = useState(false);
   const [guestName, setGuestName] = useState('');
   const [allRatings, setAllRatings] = useState([]);
-  const [heartEmptyIcon, setHeartEmptyIcon] = useState(DEFAULT_BUTTON_ICONS.ratingHeartEmptyModal);
-  const [heartFilledIcon, setHeartFilledIcon] = useState(DEFAULT_BUTTON_ICONS.ratingHeartFilled);
-  const [allButtonIcons, setAllButtonIcons] = useState({ ...DEFAULT_BUTTON_ICONS });
-  const [isDarkMode, setIsDarkMode] = useState(getDarkModePreference);
+  const { icon } = useButtonIcons();
+  const heartEmptyIcon = icon('ratingHeartEmptyModal');
+  const heartFilledIcon = icon('ratingHeartFilled');
 
   const isGuest = !currentUser || currentUser.isGuest;
-
-  // Load configurable heart icons
-  useEffect(() => {
-    getButtonIcons().then((icons) => {
-      setAllButtonIcons(icons);
-    });
-  }, []);
-
-  // Re-compute icon states when icons or dark mode changes
-  useEffect(() => {
-    setHeartEmptyIcon(getEffectiveIcon(allButtonIcons, 'ratingHeartEmptyModal', isDarkMode) || DEFAULT_BUTTON_ICONS.ratingHeartEmptyModal);
-    setHeartFilledIcon(getEffectiveIcon(allButtonIcons, 'ratingHeartFilled', isDarkMode) || DEFAULT_BUTTON_ICONS.ratingHeartFilled);
-  }, [allButtonIcons, isDarkMode]);
-
-  // Listen for dark mode changes
-  useEffect(() => {
-    const handler = (e) => setIsDarkMode(e.detail.isDark);
-    window.addEventListener('darkModeChange', handler);
-    return () => window.removeEventListener('darkModeChange', handler);
-  }, []);
 
   // Live rating summary subscription
   useEffect(() => {
