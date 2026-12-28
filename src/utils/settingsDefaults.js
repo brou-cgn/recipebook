@@ -192,7 +192,7 @@ export const APP_VORGABEN = {
   groupThresholdKandidatMaxArchiv: 50,
   groupThresholdArchivMinArchiv: 50,
   groupThresholdArchivMaxKandidat: 50,
-  maxKandidatenSchwelle: DEFAULT_MAX_KANDIDATEN_SCHWELLE,
+  maxKandidatenSchwelle: DEFAULT_MAX_KANDIDATEN_SCHWELLE, // null: keine Grenze
   // Texte und Namen
   startseitenKandidatenLeertext: DEFAULT_STARTSEITEN_KANDIDATEN_LEERTEXT,
   alltagsklassikerLeertext: DEFAULT_ALLTAGSKLASSIKER_LEERTEXT,
@@ -221,6 +221,9 @@ export const BILD_FELDER = ['faviconImage', 'appLogoImage', 'appLogoImageUrl'];
 // Ein leerer Text gilt hier wie „nicht gepflegt“ (anderswo ist leer erlaubt, z. B. bei den Leertexten)
 const LEER_HEISST_VORGABE = new Set(['faviconText', 'headerSlogan']);
 
+// Hier ist null eine Angabe: Das Feld wurde geleert, es gilt keine Grenze (Tech-Check P62)
+const NULL_IST_ANGABE = new Set(['maxKandidatenSchwelle']);
+
 /**
  * Ergänzt fehlende Felder um ihre Vorgabe. Felder, die das Schema nicht kennt, bleiben stehen: So
  * fällt ein neues Feld auch dann auf, wenn eine ältere Fassung der App es liest (Tech-Check A12).
@@ -231,7 +234,7 @@ export function mitVorgaben(gespeichert) {
   const einstellungen = { ...gespeichert };
   for (const [feld, vorgabe] of Object.entries(APP_VORGABEN)) {
     const wert = einstellungen[feld];
-    if (wert === undefined || wert === null || (wert === '' && LEER_HEISST_VORGABE.has(feld))) {
+    if (wert === undefined || (wert === null && !NULL_IST_ANGABE.has(feld)) || (wert === '' && LEER_HEISST_VORGABE.has(feld))) {
       einstellungen[feld] = vorgabe;
     }
   }

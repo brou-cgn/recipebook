@@ -9,7 +9,7 @@ import { addFavorite } from '../utils/userFavorites';
 let mockActiveFlagsValue = {};
 let mockAllMembersFlagsValue = {};
 let mockAllMembersFlagDocsValue = {};
-let mockMaxKandidatenSchwelle = null;
+let mockMaxKandidatenSchwelle = Infinity;
 let mockComputeGroupRecipeStatus = () => 'kandidat';
 let mockStatusValiditySettings = {
   statusValidityDaysKandidat: null,
@@ -123,7 +123,7 @@ beforeEach(() => {
   mockActiveFlagsValue = {};
   mockAllMembersFlagsValue = {};
   mockAllMembersFlagDocsValue = {};
-  mockMaxKandidatenSchwelle = null;
+  mockMaxKandidatenSchwelle = Infinity;
   mockComputeGroupRecipeStatus = () => 'kandidat';
   mockStatusValiditySettings = {
     statusValidityDaysKandidat: null,
@@ -1216,7 +1216,7 @@ describe('Tagesmenu – pre-existing active flags', () => {
     expect(document.querySelector('.tagesmenu-results')).not.toBeNull();
 
     // "Gemeinsamer Status" section should NOT be shown since all group statuses are 'kandidat'
-    // (Kandidat group removed from "Gemeinsamer Status"; no archiv recipes; maxKandidatenSchwelle=null)
+    // (Kandidat group removed from "Gemeinsamer Status"; no archiv recipes; no flag docs, so no shared candidates)
     const sharedStatusTitle = Array.from(document.querySelectorAll('.tagesmenu-results-section-title'))
       .find(el => el.textContent === 'Gemeinsamer Status');
     expect(sharedStatusTitle).toBeUndefined();
@@ -1273,7 +1273,7 @@ describe('Tagesmenu – pre-existing active flags', () => {
 
     // "Gemeinsamer Status" section should NOT be shown:
     // all group statuses are 'kandidat', Kandidat group was removed from Gemeinsamer Status,
-    // no archiv recipes exist, and maxKandidatenSchwelle is null (no Gemeinsame Kandidaten).
+    // no archiv recipes exist, and there are no flag docs (no Gemeinsame Kandidaten).
     const sharedStatusTitle = Array.from(document.querySelectorAll('.tagesmenu-results-section-title'))
       .find(el => el.textContent === 'Gemeinsamer Status');
     expect(sharedStatusTitle).toBeUndefined();
@@ -1326,19 +1326,18 @@ describe('Tagesmenu – candidate score threshold (maxKandidatenSchwelle)', () =
   beforeEach(() => {
     mockActiveFlagsValue = {};
     mockAllMembersFlagsValue = {};
-    mockMaxKandidatenSchwelle = null;
+    mockMaxKandidatenSchwelle = Infinity;
   });
 
   afterEach(() => {
     mockActiveFlagsValue = {};
     mockAllMembersFlagsValue = {};
-    mockMaxKandidatenSchwelle = null;
+    mockMaxKandidatenSchwelle = Infinity;
   });
 
-  test('swipe stack is not ended early when threshold is null (disabled)', async () => {
-    // user2 has voted all recipes → S = 3 * 1/(1+0) = 3 if threshold applied,
-    // but threshold = null so no early termination.
-    mockMaxKandidatenSchwelle = null;
+  test('swipe stack is not ended early without a limit', async () => {
+    // user2 has voted all recipes → S = 3 * 1/(1+0) = 3, but there is no limit to reach.
+    mockMaxKandidatenSchwelle = Infinity;
     mockAllMembersFlagsValue = { user2: { r1: 'kandidat', r2: 'kandidat', r3: 'kandidat' } };
 
     await act(async () => { renderMenuWithTwoMembers(); });
@@ -1704,7 +1703,7 @@ describe('Tagesmenu – one extra card shown when threshold is crossed mid-sessi
   afterEach(() => {
     mockActiveFlagsValue = {};
     mockAllMembersFlagsValue = {};
-    mockMaxKandidatenSchwelle = null;
+    mockMaxKandidatenSchwelle = Infinity;
     mockComputeGroupRecipeStatus = () => 'kandidat';
   });
 
@@ -1800,7 +1799,7 @@ describe('Tagesmenu – Gemeinsame Kandidaten group', () => {
     mockActiveFlagsValue = {};
     mockAllMembersFlagsValue = {};
     mockAllMembersFlagDocsValue = {};
-    mockMaxKandidatenSchwelle = null;
+    mockMaxKandidatenSchwelle = Infinity;
     mockComputeGroupRecipeStatus = () => 'kandidat';
   });
 
@@ -1808,7 +1807,7 @@ describe('Tagesmenu – Gemeinsame Kandidaten group', () => {
     mockActiveFlagsValue = {};
     mockAllMembersFlagsValue = {};
     mockAllMembersFlagDocsValue = {};
-    mockMaxKandidatenSchwelle = null;
+    mockMaxKandidatenSchwelle = Infinity;
     mockComputeGroupRecipeStatus = () => 'kandidat';
   });
 
@@ -1826,10 +1825,9 @@ describe('Tagesmenu – Gemeinsame Kandidaten group', () => {
     });
   }
 
-  test('Gemeinsame Kandidaten group is not shown when maxKandidatenSchwelle is null', async () => {
+  test('ohne Grenze erscheinen alle gemeinsamen Kandidaten (Tech-Check P62)', async () => {
     const futureMs = Date.now() + 7 * 24 * 60 * 60 * 1000;
-    mockMaxKandidatenSchwelle = null;
-    // Even with kandidat docs, the section must not appear when threshold is null
+    mockMaxKandidatenSchwelle = Infinity;
     mockAllMembersFlagDocsValue = {
       user1: {
         r1: { flag: 'kandidat', explicitFlag: 'kandidat', expiresAtMillis: futureMs, isExpired: false },
@@ -1863,9 +1861,10 @@ describe('Tagesmenu – Gemeinsame Kandidaten group', () => {
     swipeCardUp();
     swipeCardUp();
     swipeCardUp();
+    await act(async () => {}); // let the authoritative flag-doc reload settle
 
-    expect(document.querySelector('.tagesmenu-results')).not.toBeNull();
-    expect(document.querySelector('.tagesmenu-results-group--gemeinsame-kandidaten')).toBeNull();
+    const gemeinsameGroup = document.querySelector('.tagesmenu-results-group--gemeinsame-kandidaten');
+    expect(gemeinsameGroup.querySelectorAll('.tagesmenu-results-tile')).toHaveLength(3);
   });
 
   test('Gemeinsame Kandidaten group appears when maxKandidatenSchwelle is set and kandidaten exist', async () => {
@@ -2155,7 +2154,7 @@ describe('Tagesmenu – Testmodus Tagesmenü permission', () => {
   beforeEach(() => {
     mockActiveFlagsValue = { r1: 'kandidat', r2: 'geparkt', r3: 'archiv' };
     mockAllMembersFlagsValue = {};
-    mockMaxKandidatenSchwelle = null;
+    mockMaxKandidatenSchwelle = Infinity;
   });
 
   test('Meine Auswahl groups are shown when tagesmenuTestmode is true', async () => {
@@ -2299,7 +2298,7 @@ describe('Tagesmenu – Meine Auswahl FAB button', () => {
   beforeEach(() => {
     mockActiveFlagsValue = { r1: 'kandidat', r2: 'geparkt', r3: 'archiv' };
     mockAllMembersFlagsValue = {};
-    mockMaxKandidatenSchwelle = null;
+    mockMaxKandidatenSchwelle = Infinity;
   });
 
   test('button is shown during swipe stack in test mode', async () => {
@@ -2472,7 +2471,7 @@ describe('Tagesmenu – Kachel-Kontextmenü', () => {
   beforeEach(() => {
     mockActiveFlagsValue = {};
     mockAllMembersFlagsValue = {};
-    mockMaxKandidatenSchwelle = null;
+    mockMaxKandidatenSchwelle = Infinity;
     mockStatusValiditySettings = {
       statusValidityDaysKandidat: null,
       statusValidityDaysGeparkt: null,

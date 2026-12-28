@@ -193,10 +193,9 @@ function Tagesmenu({
     groupThresholdArchivMaxKandidat: 50,
   });
 
-  // Maximum candidate score threshold for ending the swipe stack early (null = disabled)
+  // Maximum candidate score threshold for ending the swipe stack early, also caps the shared
+  // candidates shown. Infinity: no limit; null: not loaded yet.
   const [maxKandidatenSchwelle, setMaxKandidatenSchwelle] = useState(null);
-  // True once getMaxKandidatenSchwelle() has resolved (null is a valid value meaning "disabled")
-  const [maxKandidatenSchwelleLoaded, setMaxKandidatenSchwelleLoaded] = useState(false);
 
   // Tracks the currentIndex at which the candidate threshold was first crossed mid-session
   // by a swipe (swipeResults non-empty). null = not yet crossed mid-session, or was already
@@ -289,19 +288,13 @@ function Tagesmenu({
       keepGridOnListSwitchRef.current = false;
       setShowMeineAuswahl(false);
       setContextMenuRecipeId(null);
-      // Reload the global threshold setting to ensure it is not lost during list switches
-      getMaxKandidatenSchwelle()
-        .then((val) => { setMaxKandidatenSchwelle(val); setMaxKandidatenSchwelleLoaded(true); })
-        .catch(() => { setMaxKandidatenSchwelleLoaded(true); });
     }
   }, [selectedListId]);
 
   // Load status validity settings once on mount
   useEffect(() => {
     getGroupStatusThresholds().then(setGroupThresholds).catch(() => {});
-    getMaxKandidatenSchwelle()
-      .then((val) => { setMaxKandidatenSchwelle(val); setMaxKandidatenSchwelleLoaded(true); })
-      .catch(() => { setMaxKandidatenSchwelleLoaded(true); });
+    getMaxKandidatenSchwelle().then(setMaxKandidatenSchwelle).catch(() => setMaxKandidatenSchwelle(Infinity));
   }, []);
 
   const renderKachelContextIcon = useCallback((orderedImages) => {
@@ -696,8 +689,7 @@ function Tagesmenu({
   // with a future calculatedExpiresAt. Shown in Kochatelier and Meine Kochideen Karussell.
   // Note: in allMembersFlagDocs, `.flag` stores calculatedFlag, `.explicitFlag` stores the
   // explicit swipe flag, and `.expiresAt` stores calculatedExpiresAt (see
-  // getAllMembersSwipeFlagDocsForList). Empty when threshold is disabled or list has only one
-  // member.
+  // getAllMembersSwipeFlagDocsForList). Empty when the list has only one member.
   const gemeinsameKandidaten = useMemo(() => {
     if (maxKandidatenSchwelle === null || listMemberIds.length <= 1) return [];
     // A recipe is a shared candidate when at least one member's calculatedFlag is 'kandidat'
@@ -871,14 +863,9 @@ function Tagesmenu({
   // is "kandidat" (consensus reached across members) are included in the sum.
   // Missing swipes from other members are treated optimistically as "kandidat",
   // but weighted down by factor 1/(1+nᵢ) to reflect the uncertainty.
-  // Returns 0 when disabled (null threshold) or when there are no other members,
-  // which safely leaves the allSwiped threshold check false.
+  // Returns 0 when there are no other members, which safely leaves the allSwiped
+  // threshold check false.
   const candidateScore = useMemo(() => {
-
-    if (maxKandidatenSchwelle === null || listMemberIds.length === 0) {
-      return 0;
-    }
-
     const otherMemberIds = listMemberIds.filter((uid) => uid !== currentUser?.id);
 
     if (otherMemberIds.length === 0) {
@@ -907,7 +894,7 @@ function Tagesmenu({
     }, 0);
 
     return score;
-  }, [allListRecipes, listMemberIds, allMembersFlags, maxKandidatenSchwelle, currentUser, groupStatusByRecipeId]);
+  }, [allListRecipes, listMemberIds, allMembersFlags, currentUser, groupStatusByRecipeId]);
 
   const thresholdMet = maxKandidatenSchwelle !== null && candidateScore >= maxKandidatenSchwelle;
   const hasSwiped = Object.keys(swipeResults).length > 0;
@@ -1147,7 +1134,7 @@ function Tagesmenu({
   // All async data needed to determine whether to show the stack or the results view
   // must be fully loaded before rendering anything. This prevents the swipe stack from
   // briefly flashing when the threshold is already met at initial load time.
-  const readyToRender = flagsLoaded && maxKandidatenSchwelleLoaded && allMembersFlagsLoaded;
+  const readyToRender = flagsLoaded && maxKandidatenSchwelle !== null && allMembersFlagsLoaded;
   const isResultsView = allSwiped || showMeineAuswahl || showAllLists || (gridCarriedOver && !readyToRender);
 
   return (
@@ -1162,7 +1149,7 @@ function Tagesmenu({
           <div className="tagesmenu-results-page-header">
             <h2 className="tagesmenu-results-page-title">{tB('kochatelier')}</h2>
           </div>
-          {!allListsLoaded || !maxKandidatenSchwelleLoaded ? null : allListsKandidaten.length === 0 ? (
+          {!allListsLoaded || maxKandidatenSchwelle === null ? null : allListsKandidaten.length === 0 ? (
             <div className="tagesmenu-empty">
               <p>{t('keineGemeinsamenKandidaten')}</p>
             </div>

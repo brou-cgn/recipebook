@@ -35,7 +35,7 @@ jest.mock('../utils/customLists', () => ({
   getButtonIcons: jest.fn(() => Promise.resolve({ kuecheFab: '+', kuecheFabDark: '' })),
   getEffectiveIcon: jest.fn((icons, key) => icons[key] ?? ''),
   getGroupStatusThresholds: jest.fn(() => Promise.resolve({})),
-  getMaxKandidatenSchwelle: jest.fn(() => Promise.resolve(null)),
+  getMaxKandidatenSchwelle: jest.fn(() => Promise.resolve(5)),
   getStartseitenKandidatenLeertext: jest.fn(() => Promise.resolve('Keine gemeinsamen Kandidaten vorhanden.')),
   getAlltagsklassikerLeertext: jest.fn(() => Promise.resolve('Keine Alltagsklassiker vorhanden.')),
 }));
@@ -94,7 +94,7 @@ beforeEach(() => {
   getAllMembersSwipeFlagDocsForList.mockResolvedValue({});
   const { getGroupStatusThresholds, getMaxKandidatenSchwelle, getStartseitenKandidatenLeertext, getAlltagsklassikerLeertext } = require('../utils/customLists');
   getGroupStatusThresholds.mockResolvedValue({});
-  getMaxKandidatenSchwelle.mockResolvedValue(null);
+  getMaxKandidatenSchwelle.mockResolvedValue(5);
   getStartseitenKandidatenLeertext.mockResolvedValue('Keine gemeinsamen Kandidaten vorhanden.');
   getAlltagsklassikerLeertext.mockResolvedValue('Keine Alltagsklassiker vorhanden.');
   const { subscribeToSeasonMatrix } = require('../utils/seasonMatrix');
@@ -531,31 +531,23 @@ describe('Startseite', () => {
     expect(titles).toEqual(['Apfelkuchen', 'Möhrensuppe', 'Zitronenhuhn']);
   });
 
-  test('does not show candidates when maxKandidatenSchwelle is null', async () => {
+  // Leeres Feld in den Einstellungen: keine Grenze (Tech-Check P62). Das Karussell zeigt höchstens sechs, der Rest steht
+  // im Kochatelier.
+  test.each([[2, 2], [Infinity, 6]])('mit der Grenze %s erscheinen %i von 7 gemeinsamen Kandidaten', async (grenze, erwartet) => {
     const { getMaxKandidatenSchwelle } = require('../utils/customLists');
-    getMaxKandidatenSchwelle.mockResolvedValue(null);
-    // Even with kandidat docs, candidates must not appear when threshold is null
     const { getAllMembersSwipeFlagDocsForList } = require('../utils/recipeSwipeFlags');
-    const futureMs = Date.now() + 7 * 24 * 60 * 60 * 1000;
-    getAllMembersSwipeFlagDocsForList.mockResolvedValue({
-      'u1': { 'r1': { flag: 'kandidat', explicitFlag: 'kandidat', expiresAtMillis: futureMs, isExpired: false } },
-    });
+    getMaxKandidatenSchwelle.mockResolvedValue(grenze);
+    const recipes = Array.from({ length: 7 }, (_, i) => ({ id: `r${i}`, title: `Rezept ${i}`, groupId: 'g1' }));
+    const kandidat = { flag: 'kandidat', explicitFlag: 'kandidat', expiresAtMillis: Date.now() + 7 * 24 * 60 * 60 * 1000, isExpired: false };
+    getAllMembersSwipeFlagDocsForList.mockResolvedValue({ u1: Object.fromEntries(recipes.map(({ id }) => [id, kandidat])) });
+    const group = { id: 'g1', type: 'private', ownerId: 'u1', memberIds: ['u2'], recipeIds: [] };
 
-    const group = { id: 'g1', type: 'private', ownerId: 'u1', memberIds: ['u2'], recipeIds: ['r1'] };
-    const user = { id: 'u1', defaultWebImportListId: 'g1' };
-    const recipes = [{ id: 'r1', title: 'Rezept A', groupId: 'g1' }];
+    const { container } = render(<Startseite currentUser={{ id: 'u1', defaultWebImportListId: 'g1' }} recipes={recipes} groups={[group]} />);
 
-    const { container } = render(<Startseite currentUser={user} recipes={recipes} groups={[group]} />);
-
-    await screen.findByText('Keine gemeinsamen Kandidaten vorhanden.');
-
-    // The candidates carousel section should show the empty text, not a card
-    const sections = container.querySelectorAll('.startseite-trending-section');
-    const kandidatenSection = Array.from(sections).find(
-      (s) => s.querySelector('.startseite-section-title')?.textContent === 'Meine Kochideen'
-    );
-    expect(kandidatenSection).toBeTruthy();
-    expect(kandidatenSection.querySelectorAll('[data-testid="trending-card"]')).toHaveLength(0);
+    const karten = () => [...container.querySelectorAll('.startseite-trending-section')]
+      .find((abschnitt) => abschnitt.querySelector('.startseite-section-title')?.textContent === 'Meine Kochideen')
+      .querySelectorAll('[data-testid="trending-card"]');
+    await waitFor(() => expect(karten()).toHaveLength(erwartet));
   });
 
   test('excludes reset swipes with explicitFlag=null from candidates', async () => {

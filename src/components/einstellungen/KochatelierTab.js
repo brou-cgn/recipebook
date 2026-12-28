@@ -83,7 +83,8 @@ export default function KochatelierTab({ werte, setze, onSave, speichert }) {
         <p className="section-description">
           Steuern Sie, wann der Swipe-Stapel automatisch beendet wird. Sobald der Kandidaten-Score S den Grenzwert erreicht oder überschreitet, wird der Stapel abgeschlossen.
           Der Score berechnet sich als S&nbsp;=&nbsp;∑&nbsp;1/(1+n<sub>i</sub>), wobei n<sub>i</sub> die Anzahl der offenen Votings des i-ten Rezepts ist.
-          Leeres Feld bedeutet: kein automatischer Abbruch.
+          Mehr gemeinsame Kandidaten als der Grenzwert zeigt das Kochatelier auch nicht an.
+          Leeres Feld bedeutet: kein automatischer Abbruch, und alle gemeinsamen Kandidaten erscheinen.
         </p>
         <div className="sort-settings-grid">
           <div className="sort-settings-group">
@@ -94,7 +95,7 @@ export default function KochatelierTab({ werte, setze, onSave, speichert }) {
               min={0.1}
               step={0.1}
               leer="∞ kein Limit"
-              hinweis="Sobald S ≥ Grenzwert, wird der Swipe-Stapel beendet. Leer = kein automatischer Abbruch."
+              hinweis="Sobald S ≥ Grenzwert, wird der Swipe-Stapel beendet. Leer = keine Grenze."
             />
           </div>
         </div>

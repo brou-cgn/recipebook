@@ -49,6 +49,10 @@ nimmt die Kachel von der Liste (`description`, `themeImage`), dort schreibt sie 
 `cookDates` nur die drei Felder, die er braucht, neueste zuerst und höchstens 20.000 (am 28.12.2026 sind es 98); ist
 die Grenze erreicht, steht eine Warnung im Log.
 
+Danach, 28.12.2026 (Tech-Check P61, PR #4031): Wird ein Küchentyp oder eine Speisekategorie umbenannt, zieht der Server
+den neuen Namen auch in den Regeln der Themen nach (`functions/listenAenderungen.js`). Ein gelöschter Name bleibt in der
+Regel stehen, denn ohne ihn passte sie womöglich auf alle Rezepte.
+
 ## Offene Punkte
 
 - Abnahme durch den Eigentümer nach Merge und Deploy (Tabelle unten). Fehler A wirkt ab dem Nachtlauf nach dem
