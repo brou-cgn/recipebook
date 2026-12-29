@@ -13,9 +13,11 @@ jest.mock('firebase/storage', () => ({
 }));
 
 const mockGenerateThumbnailBlob = jest.fn();
+const mockCompressAlsJpeg = jest.fn();
 jest.mock('./imageUtils', () => ({
   ...jest.requireActual('./imageUtils'),
   generateThumbnailBlob: (...args) => mockGenerateThumbnailBlob(...args),
+  compressAlsJpeg: (...args) => mockCompressAlsJpeg(...args),
 }));
 
 // Test constants
@@ -135,6 +137,29 @@ describe('Storage Utilities', () => {
       await uploadDrinkThumbnail(new Blob(['x'], { type: 'image/jpeg' }), 'u1');
       expect(ref.mock.calls[ref.mock.calls.length - 1][1]).toMatch(/^drinks\/u1\/thumb-[^/]+\.jpg$/);
       expect(uploadBytes.mock.calls[uploadBytes.mock.calls.length - 1][2]).toMatchObject({ contentType: 'image/jpeg' });
+    });
+  });
+
+  describe('uploadDiscoverTopicImage', () => {
+    it('lädt auch ein PNG verkleinert als JPEG hoch (Tech-Check P83)', async () => {
+      const { ref, uploadBytes, getDownloadURL } = require('firebase/storage');
+      const { uploadDiscoverTopicImage } = require('./storageUtils');
+      const jpeg = new Blob(['klein'], { type: 'image/jpeg' });
+      const vorher = global.fetch;
+      global.fetch = jest.fn(async () => ({ blob: async () => jpeg }));
+      ref.mockImplementation((_, pfad) => pfad);
+      uploadBytes.mockResolvedValue({ ref: 'ablage' });
+      getDownloadURL.mockResolvedValue(MOCK_STORAGE_URL);
+      mockCompressAlsJpeg.mockResolvedValue('data:image/jpeg;base64,klein');
+      try {
+        expect(await uploadDiscoverTopicImage(bildDatei('image/png'))).toBe(MOCK_STORAGE_URL);
+      } finally {
+        global.fetch = vorher;
+      }
+      expect(mockCompressAlsJpeg).toHaveBeenCalledWith(expect.stringMatching(/^data:image\/png;/), 1200, 800, 0.8);
+      expect(uploadBytes).toHaveBeenLastCalledWith(
+        expect.stringMatching(/^thumbnails\/discover-topic-.*\.jpg$/), jpeg, expect.objectContaining({ contentType: 'image/jpeg' })
+      );
     });
   });
 
