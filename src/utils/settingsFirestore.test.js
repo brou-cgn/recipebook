@@ -109,6 +109,30 @@ describe('getSettings', () => {
     expect((await getSettings()).trendingDays).toBe(7);
   });
 
+  test('`frisch` liest an beiden Caches vorbei, danach sehen es alle (Tech-Check A23)', async () => {
+    dokumente['settings/app'] = { cuisineTypes: ['Thai'] };
+    await getSettings();
+    dokumente['settings/app'] = { cuisineTypes: ['Thai', 'Peruanisch'] };
+    expect((await getSettings()).cuisineTypes).toEqual(['Thai']);
+    expect((await getSettings({ frisch: true })).cuisineTypes).toEqual(['Thai', 'Peruanisch']);
+    expect((await getSettings()).cuisineTypes).toEqual(['Thai', 'Peruanisch']);
+
+    dokumente['settings/app'] = { cuisineTypes: ['Peruanisch'] };
+    ladeSeiteNeu();
+    expect((await getSettings({ frisch: true })).cuisineTypes).toEqual(['Peruanisch']);
+  });
+
+  test('scheitert das frische Lesen, gilt der gemerkte Stand weiter, nicht die Vorgaben', async () => {
+    const meldung = jest.spyOn(console, 'error').mockImplementation(() => {});
+    dokumente['settings/app'] = { cuisineTypes: ['Thai'] };
+    await getSettings();
+    ladeSeiteNeu();
+    getDoc.mockRejectedValue(new Error('offline'));
+    expect((await getSettings({ frisch: true })).cuisineTypes).toEqual(['Thai']);
+    expect((await getSettings({ frisch: true })).cuisineTypes).toEqual(['Thai']);
+    meldung.mockRestore();
+  });
+
   test('wartet nicht auf die Bilder und liest sie auch nicht', async () => {
     await getSettings();
     expect(lesewege()).toEqual(['settings/app']);
@@ -116,31 +140,71 @@ describe('getSettings', () => {
 });
 
 describe('getSettingsImages', () => {
-  test('liefert die Bilder, nicht gepflegte als null, und legt sie nie in den localStorage', async () => {
+  const LOGO = { faviconImage: null, appLogoImage: 'data:logo', appLogoImageUrl: null };
+  // Der nächste Start, wenn die gemerkten Einstellungen schon abgelaufen sind
+  const naechsterStart = async () => {
+    ladeSeiteNeu();
+    localStorage.setItem('appSettingsCacheTimestamp', String(Date.now() - STUNDE_MS - 1));
+    getDoc.mockClear();
+    return getSettingsImages();
+  };
+
+  test('liefert die Bilder, nicht gepflegte und unbekannte Felder nicht', async () => {
     dokumente['settings/images'] = { appLogoImage: 'data:logo', faviconImage: '', timelineMenuDefaultImage: 'data:altlast' };
-    expect(await getSettingsImages()).toEqual({ faviconImage: null, appLogoImage: 'data:logo', appLogoImageUrl: null });
+    expect(await getSettingsImages()).toEqual(LOGO);
     await getSettingsImages();
-    expect(lesewege()).toEqual(['settings/images']);
-    expect(JSON.stringify({ ...localStorage })).not.toContain('data:');
+    expect(lesewege()).toEqual(['settings/app', 'settings/images']);
   });
 
-  test('kommt auch dann aus Firestore, wenn die übrigen Einstellungen aus dem localStorage kommen', async () => {
+  test('weitere Starts laden sie nicht neu, solange ihr Stand derselbe ist, auch wenn es noch keinen gibt (Tech-Check P80)', async () => {
+    dokumente['settings/images'] = { appLogoImage: 'data:logo' };
+    await getSettingsImages();
+    expect(await naechsterStart()).toEqual(LOGO);
+    expect(lesewege()).toEqual(['settings/app']);
+  });
+
+  test('hat jemand sie auf einem anderen Gerät geändert, lädt sie der nächste Start einmal neu', async () => {
+    dokumente['settings/images'] = { appLogoImage: 'data:logo' };
+    await getSettingsImages();
+    dokumente = { 'settings/app': { bilderStand: 5 }, 'settings/images': { appLogoImage: 'data:neu' } };
+    expect((await naechsterStart()).appLogoImage).toBe('data:neu');
+    expect(lesewege()).toEqual(['settings/app', 'settings/images']);
+    expect((await naechsterStart()).appLogoImage).toBe('data:neu');
+    expect(lesewege()).toEqual(['settings/app']);
+  });
+
+  test('wer ein Bild ändert, hält nicht am alten Stand des anderen fest', async () => {
+    dokumente['settings/images'] = { appLogoImage: 'data:logo', faviconImage: 'data:alt' };
+    await getSettingsImages();
+    dokumente['settings/images'].faviconImage = 'data:von-anderem-geraet';
+    await saveSettings({ appLogoImage: 'data:neu' });
+    ladeSeiteNeu();
+    expect(await getSettingsImages()).toMatchObject({ appLogoImage: 'data:neu', faviconImage: 'data:von-anderem-geraet' });
+  });
+
+  test('was Firestore ohne Netz aus dem eigenen Speicher liefert, gilt nur bis zum nächsten Start', async () => {
     dokumente['settings/images'] = { appLogoImage: 'data:logo' };
     await getSettings();
-    ladeSeiteNeu();
-    getDoc.mockClear();
-    await Promise.all([getSettings(), getSettingsImages()]);
-    expect(lesewege()).toEqual(['settings/images']);
-    expect(await getSetting('appLogoImage')).toBe('data:logo');
+    getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ appLogoImage: 'data:alt' }), metadata: { fromCache: true } });
+    expect((await getSettingsImages()).appLogoImage).toBe('data:alt');
+    expect(await naechsterStart()).toEqual(LOGO);
   });
 
-  test('scheitert das Lesen, gibt es keine Bilder, und der nächste Aufruf versucht es wieder', async () => {
+  test('scheitert das Lesen, gelten die gemerkten, sonst keine, und der nächste Aufruf versucht es wieder', async () => {
     const meldung = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await getSettings();
     getDoc.mockRejectedValueOnce(new Error('offline'));
     expect(await getSettingsImages()).toEqual({ faviconImage: null, appLogoImage: null, appLogoImageUrl: null });
+    dokumente['settings/images'] = { appLogoImage: 'data:logo' };
+    expect(await getSettingsImages()).toEqual(LOGO);
+
+    dokumente['settings/app'] = { bilderStand: 5 };
+    getDoc.mockImplementation(async ({ path }) => {
+      if (path === 'settings/images') throw new Error('offline');
+      return { exists: () => true, data: () => dokumente[path] };
+    });
+    expect(await naechsterStart()).toEqual(LOGO);
     meldung.mockRestore();
-    dokumente['settings/images'] = { faviconImage: 'data:favicon' };
-    expect((await getSettingsImages()).faviconImage).toBe('data:favicon');
   });
 });
 
@@ -157,21 +221,25 @@ describe('saveSettings', () => {
     expect(lesewege()).toEqual(['settings/app']);
   });
 
-  test.each(BILD_FELDER)('%s geht nach settings/images und gilt sofort', async (feld) => {
+  test.each(BILD_FELDER)('%s geht nach settings/images und gilt sofort, auch nach einem Neuladen', async (feld) => {
     await getSettingsImages();
     await saveSettings({ [feld]: 'data:neu' });
     expect(setDoc).toHaveBeenCalledWith({ path: 'settings/images' }, { [feld]: 'data:neu' }, { merge: true });
-    expect(updateDoc).not.toHaveBeenCalled();
+    expect(await getSetting(feld)).toBe('data:neu');
+    ladeSeiteNeu();
     expect(await getSetting(feld)).toBe('data:neu');
     await saveSettings({ [feld]: '' });
     expect(dokumente['settings/images'][feld]).toBeNull();
     expect(await getSetting(feld)).toBeNull();
   });
 
-  test('schreibt jedes Dokument einmal und lässt undefined weg', async () => {
+  test('schreibt jedes Dokument einmal, erst die Bilder, dann ihren Stand, und lässt undefined weg', async () => {
     await saveSettings({ headerSlogan: 'Neu', trendingDays: 7, ratingMinVotes: undefined, faviconImage: 'data:f' });
-    expect(updateDoc.mock.calls).toEqual([[{ path: 'settings/app' }, { headerSlogan: 'Neu', trendingDays: 7 }]]);
+    expect(updateDoc.mock.calls).toEqual([
+      [{ path: 'settings/app' }, { headerSlogan: 'Neu', trendingDays: 7, bilderStand: expect.any(Number) }],
+    ]);
     expect(setDoc.mock.calls).toEqual([[{ path: 'settings/images' }, { faviconImage: 'data:f' }, { merge: true }]]);
+    expect(setDoc.mock.invocationCallOrder[0]).toBeLessThan(updateDoc.mock.invocationCallOrder[0]);
   });
 
   test('ohne Änderung wird nichts geschrieben', async () => {

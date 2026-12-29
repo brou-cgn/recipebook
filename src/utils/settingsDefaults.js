@@ -208,6 +208,8 @@ export const APP_VORGABEN = {
   buttonIconGroups: null, // buttonIconGroupsFirestore.js
   // Stand des Icon-Pakets settings/icons; schreibt nur der Server (functions/shared/iconPaket.js)
   iconsStand: null,
+  // Wann settings/images zuletzt geändert wurde; schreibt saveSettings
+  bilderStand: null,
 };
 
 /** Felder, die zusammen „Listen & Kategorien“ ausmachen (getCustomLists, saveCustomLists). */
@@ -215,7 +217,7 @@ export const LISTEN_FELDER = [
   'cuisineTypes', 'cuisineGroups', 'mealCategories', 'units', 'portionUnits', 'packageUnits', 'drinkUnits', 'conversionTable',
 ];
 
-/** Felder von settings/images: Bilder, sie kommen nie in den localStorage. */
+/** Felder von settings/images. */
 export const BILD_FELDER = ['faviconImage', 'appLogoImage', 'appLogoImageUrl'];
 
 // Ein leerer Text gilt hier wie „nicht gepflegt“ (anderswo ist leer erlaubt, z. B. bei den Leertexten)

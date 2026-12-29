@@ -29,7 +29,7 @@ export default function useKulinarikListen() {
 
   /** Lädt die Listen beim ersten Aufruf und wartet danach auf den letzten Schritt. */
   const bereit = useCallback(() => {
-    letzterSchritt.current ??= getCustomLists().then((listen) => {
+    letzterSchritt.current ??= getCustomLists({ frisch: true }).then((listen) => {
       gespeichert.current = { types: listen.cuisineTypes || [], groups: listen.cuisineGroups || [] };
       zeige();
     });

@@ -30,6 +30,11 @@ test('geschrieben wird nur, was sich seit dem Laden geändert hat, und nur einma
   expect(await speichere(result)).toEqual({});
 });
 
+test('geladen wird frisch: Was andere inzwischen ergänzt haben, ginge beim Speichern der Liste sonst verloren (A23)', async () => {
+  await oeffne();
+  expect(getSettings.mock.calls).toEqual([[{ frisch: true }]]);
+});
+
 test('scheitert das Speichern, gilt die Änderung weiter als offen', async () => {
   const result = await oeffne();
   act(() => result.current.setze('faviconText', 'Neu'));
