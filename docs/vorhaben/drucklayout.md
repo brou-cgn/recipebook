@@ -2,9 +2,10 @@
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 29.12.2026.
-**Pausiert** (Entscheidung des Eigentümers vom 29.12.2026: „Vorerst pausieren“). Stufen 1 bis 3 sind gemergt und
-ausgeliefert, Aufbau C ist gewählt. Geht es weiter, sind zuerst die Fragen unter „Offen“ zu klären: Anordnung ändern und
-Umfang der Optionen.
+**In Arbeit** (Auftrag des Eigentümers vom 29.12.2026: „Druckdesign vollständig umsetzen“, Reihenfolge 4 → 6 → 5 → 7,
+ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Stufen 1 bis 4 sind gemergt und ausgeliefert, Aufbau C
+ist gewählt, die Fragen unter „Offen“ (Anordnung ändern, Umfang der Optionen) sind entschieden. Stufe 4 ist noch nicht
+live (Deploy nach dem Merge übersprungen, Issue #4073).
 
 **Ziel:** Die Konfiguration der Druckvorlagen unter Einstellungen › Drucklayout ist bedienbar und fühlt
 sich an wie Word: Menüband oben, das Blatt im Mittelpunkt, Formatvorlagen, Elemente verschiebbar. Dafür
@@ -91,9 +92,9 @@ Alle Entscheidungen vom Eigentümer am 25.11.2026 per Auswahl, soweit nicht ande
 | E | **Entwürfe** der neuen Konfiguration als Entscheidungsseite: drei Varianten, zeigen auch „gleicher Umfang“ gegen „weniger Regler“. | veröffentlicht 25.11.2026 (Link oben); Aufbau C gewählt, Umfang offen |
 | 2 | **Struktur**, verhaltensgleich: Druck-Dateien in eigene Ordner (`src/components/print/`, `src/utils/print/`), Persistenz aus `customLists.js` nach `src/utils/printFormatsFirestore.js` (AGENTS.md: Firestore-Zugriffe in `*Firestore.js`), Re-Exporte aus `customLists.js` entfernen, Druck-Abschnitt von `Settings.css` in den Druck-Ordner, `window.confirm` durch `ConfirmDialog` ersetzen, feste Drucktexte ins Wörterbuch (de/en/fr, gedruckt wird deutsch). | gemergt 25.11.2026 (PR #3795, Merge 6c476a9, Deploy-Lauf 2162 erfolgreich); Einzelheiten unter „Stufe 2: Umsetzung und Prüfung“ |
 | 3 | **Formatliste** nach Entwurf C: Übersicht mit einer Karte je Format und der Regel in Klartext, ein Format zur Zeit im Editor im Vollfenster, Speichern immer erreichbar, Einleitungstext neu (du). Der Vorlagen-Editor selbst (Galerie, Bedienfeld, schwebende Leiste) bleibt bis Stufe 4, wie er ist. | gemergt 25.11.2026 (PR #3796, Merge e7f1c3c, Deploy-Lauf 2163 erfolgreich); Einzelheiten unter „Stufe 3: Umsetzung und Prüfung“ |
-| 4 | **Editor nach Entwurf C**: Menüband oben, Blatt im Mittelpunkt (Zoom, Seitenzahl), Auswahl im Blatt, das Menüband formatiert das Angeklickte. Löst Seitenleiste und schwebende Leiste ab. | PR #4072 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-4-menueband`, Commit 9fc88778); Einzelheiten unter „Stufe 4: Umsetzung und Prüfung“ |
-| 5 | **Formatvorlagen**: Stile (Titel, Überschrift, Fließtext, Infos) statt Einzelformatierung je Element, Schriftart je Vorlage wählbar. Braucht eine Erweiterung des Datenmodells und eine Regel, wie gespeicherte Einzelformatierungen (`overrides`) übergehen (entschieden am 29.12.2026, siehe „Entschieden“). | offen, nach Stufe 6 |
-| 6 | **Elemente verschieben**: Blöcke im Blatt umsortieren, Fotos umsetzen, wie im Detailblatt gezeichnet. Neue Funktion; braucht eine Reihenfolge im Datenmodell. | offen, als Nächstes (vor Stufe 5, Entscheidung vom 29.12.2026) |
+| 4 | **Editor nach Entwurf C**: Menüband oben, Blatt im Mittelpunkt (Zoom, Seitenzahl), Auswahl im Blatt, das Menüband formatiert das Angeklickte. Löst Seitenleiste und schwebende Leiste ab. | gemergt 29.12.2026 (PR #4072, Merge 7f90340), noch nicht live: Deploy-Lauf 2435 übersprang den Deploy, weil der Version Bump (Lauf 2985) mit einem Netzfehler abbrach (Issue #4073); Einzelheiten unter „Stufe 4: Umsetzung und Prüfung“ |
+| 5 | **Formatvorlagen**: Stile (Titel, Überschrift, Fließtext, Infos) statt Einzelformatierung je Element, Schriftart je Vorlage wählbar. Braucht eine Erweiterung des Datenmodells und eine Regel, wie gespeicherte Einzelformatierungen (`overrides`) übergehen (entschieden am 29.12.2026, siehe „Entschieden“). | offen, als Nächstes (nach Stufe 6) |
+| 6 | **Elemente verschieben**: Blöcke im Blatt umsortieren, Fotos umsetzen, wie im Detailblatt gezeichnet. Neue Funktion; braucht eine Reihenfolge im Datenmodell. | PR #4074 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-6-verschieben`, Commit 37a9df0d); Einzelheiten unter „Stufe 6: Umsetzung und Prüfung“ |
 | 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | offen, nach Stufe 5 |
 
 Reihenfolge 2 vor 3 bis 6, damit die neue Oberfläche in der bereinigten Struktur entsteht. Für die offenen Stufen
@@ -359,6 +360,8 @@ funktioniert trotzdem.
   „Vorlage“ mit Miniaturen, „Foto“ mit gewähltem Foto, Zoom 90 % mit gescrolltem Tisch; „Ganze Seite“ ergibt am
   Rechner 74 % (64 % bei offenem Reiter „Vorlage“, dessen Miniaturen das Band höher machen). Kein seitliches Scrollen.
   Am Handy brechen Band und Vorlagen-Reihe um, das Blatt füllt die Breite.
+- CI zu PR #4072 grün (Tests & Build, Firestore Rules, Functions); gemergt am 29.12.2026. Noch nicht ausgeliefert: Der
+  Version Bump (Lauf 2985) brach mit einem Netzfehler bei GitHub ab, Deploy-Lauf 2435 übersprang deshalb den Deploy (Issue #4073).
 
 **Nicht geprüft:** iOS, Safari, Firefox; Bedienung nur mit Tastatur über Reiter, Auswahl und Escape hinaus; zwei
 Admins gleichzeitig.
@@ -367,6 +370,71 @@ Admins gleichzeitig.
 Tisch) und zeigt Seite 1. Die Reiter wechseln nicht von selbst, wenn man in der Seitenleiste ein Element wählt und
 „Seite“ oder „Vorlage“ offen ist; sie wechseln zu „Schrift“ wie beim Klick ins Blatt. Escape schließt weiter nicht
 das Fenster, sondern nur die Auswahl.
+
+## Stufe 6: Umsetzung und Prüfung (29.12.2026)
+
+PR #4074 (Branch `claude/drucklayout-stufe-6-verschieben`, Commit 37a9df0d), begonnen auf Stufe 4; da PR #4072 noch in derselben Session gemergt wurde, geht der PR gegen `main`.
+
+**Datenmodell** (`src/utils/print/printOrder.js`): Jedes Format speichert in `order` die Element-IDs von oben nach
+unten; die fünf Vorlagen liefern nur noch die Startreihenfolge (`FLOW_ORDER_DEFAULT`: Titel, Fotos, Autor & Datum,
+Infos, Zutaten, Zubereitung). `migrateFormat` ergänzt und repariert die Liste beim Lesen (unbekannte IDs weg,
+fehlende hinten, jede einmal), Formate von vor Stufe 6 bekommen die Startreihenfolge; nichts wird zurückgeschrieben,
+bis jemand speichert. Zutaten und Zubereitung bleiben ein Paar (`orderUnits`): nebeneinander oder untereinander
+laut „Zutaten und Zubereitung“, höchstens die Seiten tauschen. Eine geänderte Reihenfolge zählt als eigene
+Anpassung (`hasFlowCustomisations`), eine Vorlage setzt sie zurück (`applyTemplate`).
+
+**Blatt** (`FlowPage`): zeichnet die Einheiten in der Reihenfolge des Formats, jede mit `data-flow-unit` (Index) und
+`data-flow-first` (erste Element-ID). Liegt das Foto links oder rechts, teilt sich die erste zusammenhängende Folge
+aus Titel, Autor & Datum und Infos das Raster mit dem Foto (`.ppf-header`), alles andere behält seinen Platz; sind
+alle drei ausgeblendet, steht das Foto im Fluss. Druck und Vorschau nutzen denselben Weg.
+
+**Verschieben im Editor:**
+- **Griff** (`.ppf-grip`, sechs Punkte) am linken Rand des gewählten Elements, nur im Editor (`onGrip`). Ziehen
+  (`templateEditor/useSheetDrag.js`, Pointer Events am Dokument, also Maus, Finger und Stift; `touch-action: none`
+  am Griff) blendet das Element ab und zeigt die blaue **Ablagelinie** „Hier ablegen“ in der Lücke, in die es fiele;
+  die Lücken direkt um das Element selbst sind kein Ziel. Beim Foto erscheinen zwei gestrichelte **Ablageflächen**
+  „Foto links/rechts neben den Titel“ (setzen `photoPosition`); aus dem Kopf zurück in den Fluss gezogen, bekommt
+  es Position „oben“ und den Platz der Ablage. Fällt eine Hälfte des Paars auf die andere, steht dort
+  „Seiten tauschen“ und die Seiten wechseln. Escape bricht das Ziehen ab, die Auswahl bleibt; der Klick, der auf das
+  Loslassen folgt, hebt sie nicht auf. Die Maße werden beim ersten Bewegen einmal gemessen, damit die
+  eingeblendete Linie das Ziel nicht verschiebt.
+- **Ohne Maus** (`templateEditor/ArrangeGroup.js`, Gruppe „Anordnung“ in den Reitern Schrift, Inhalt und Foto):
+  „Nach oben“ und „Nach unten“ rücken das gewählte Element um einen Platz, gemessen an den sichtbaren Elementen;
+  bei Zutaten und Zubereitung tauscht der erste Schritt die Seiten, danach wandert das Paar; dazu „Seiten
+  tauschen“, solange beide nebeneinander sichtbar sind. Im Blatt dasselbe mit Alt+Pfeil hoch/runter am fokussierten
+  Element. Das Foto neben dem Titel hat keinen Platz im Fluss: Dort sind die Pfeile aus, die Position entscheidet.
+- Die Seitenleiste folgt der Reihenfolge des Formats.
+
+**Entscheidungen bei der Umsetzung:**
+- Das Paar Zutaten/Zubereitung bleibt eine Einheit, auch untereinander (Spalten „Untereinander“): Die Reihenfolge
+  der beiden wechselt dann über „Nach oben“/„Nach unten“ oder Ziehen aufeinander; ein Element dazwischen gibt es
+  nicht (Entwurf: „tauschen die Seiten“).
+- Beim Foto neben dem Titel bleibt sein Eintrag in `order` stehen (für den Rückweg); gezeichnet wird er dort nicht.
+- Texte des Blatts im Wörterbuch `druck.js` (de/en/fr) wie die übrigen Drucktexte; die Knöpfe des Bands sind
+  deutsch (Admin-Bereich, `ArrangeGroup.js` in `NUR_DEUTSCH`). Der Griff ist eine Ausnahme der Knopf-Richtlinie
+  (`buttonPolicy`, wie die Werkzeug-Schalter), seine Farben stehen fest wie die Auswahl (Papier-Richtlinie).
+
+**Geprüft:**
+- Tests: `printOrder` (Normalisierung, Einheiten, Tauschen, Verschieben, `canMove`), `printTemplates`
+  (Startreihenfolge, eigene Anpassung, Vorlage setzt zurück), `printFormats` (`migrateFormat` ergänzt und repariert
+  `order`), Druckblatt (gespeicherte Reihenfolge, Paar, Kopf mit Foto an der Seite, Griff, Alt+Pfeil, Ablagelinie,
+  Ablageflächen, Seiten tauschen), Vorlagen-Editor (11 neue: Knöpfe in allen Reitern mit Enden, ausgeblendete
+  Elemente, Paar und „Seiten tauschen“, Foto an der Seite, Alt+Pfeil, Ziehen in eine Lücke, ans Ende, Foto neben
+  den Titel und zurück, Tauschen durch Ziehen, Escape und Loslassen ohne Ziel, Vorlage fragt bei geänderter
+  Reihenfolge). `npm run lint:ci` ohne Fehler, `npm run test:ci` grün (467 Suites, 8.402 Tests), `npm run knip` ohne Fund,
+  `npx vite build` läuft durch.
+- Richtlinien wie in Stufe 4 (Farben, Maße, Papier, Stilgrenzen, Knöpfe, deutsche Texte).
+- Im Browser gegen die Emulatoren (Chromium, `scripts/screenshots/run.sh`; Desktop hell und dunkel, Handy hell, alle
+  Bilder angesehen): Griff am gewählten Titel mit Gruppe „Anordnung“ (Pfeil hoch aus, da oben), Ziehen der Infos mit
+  Ablagelinie zwischen Titel und Fotos, Foto mit beiden Ablageflächen (rechte aktiv), Zutaten auf Zubereitung mit
+  „Seiten tauschen“; am Handy Griff in Fingergröße und Ablageflächen im Blatt.
+
+**Nicht geprüft:** Ziehen mit dem Finger auf iPhone und iPad (jsdom und Chromium am Rechner kennen nur die Maus);
+Safari, Firefox; Bildschirmleser am Griff.
+
+**Bekannte Grenzen:** Beim Ziehen scrollt der Tisch nicht von selbst mit; ein Ziel außerhalb des Ausschnitts
+erreicht man mit „Nach oben“/„Nach unten“ oder kleinerem Zoom. Die Ablagelinie steht zwischen den Einheiten der
+ersten Seite wie der Vorschau; die Seitenumbruch-Markierung bleibt ungefähr.
 
 ## Bewusste Verhaltensänderungen
 
@@ -401,6 +469,9 @@ Format wie vorher.
   Chromium geprüft), dort auch einmal ein Format per Linksswipe entfernen und „Rückgängig“ antippen (D12).
 - **Nach dem Deploy von Stufe 4 am Gerät ansehen:** das Menüband am iPhone (Reiter scrollen seitlich), das Blatt in
   voller Breite, die Seitenleiste darunter; am Rechner Zoom und „Ganze Seite“ mit Maus und Tastatur.
+- **Nach dem Deploy von Stufe 6 am Gerät ansehen:** den Griff mit dem Finger ziehen (iPhone, iPad mit Stift), ob
+  die Seite dabei stillhält (`touch-action: none` am Griff) und die Ablagelinie dem Finger folgt; „Nach oben“ und
+  „Nach unten“ als Ausweg.
 - **Produktivdaten:** Welche Formate im Live-Projekt gespeichert sind, ist von der Session aus nicht zu sehen.
   Nach dem Deploy von Stufe 1 einmal Einstellungen › Drucklayout öffnen, die umgestellten Formate prüfen und
   speichern.
@@ -409,7 +480,7 @@ Format wie vorher.
 - **Tech-Check:** P5 betrifft auch den Icon-Admin; mit Stufe 1 ist nur der Druck-Teil erledigt (P5 seit
   25.11.2026 „teilweise“). Die Bedienbarkeit der Vorlagen-Konfiguration ist dort Befund P27 (seit Stufe 3
   „teilweise“: „alles untereinander“ und „unklar, welches Format gilt“ sind erledigt; mit Stufe 4 auch „Regler
-  fern der Vorschau“; „zu viele, unklare Regler“ bleibt für Stufe 5). Aus Stufe 3 stammen außerdem D12
+  fern der Vorschau“; Stufe 6 ergänzt das Verschieben; „zu viele, unklare Regler“ bleibt für Stufe 5). Aus Stufe 3 stammen außerdem D12
   (Rückgängig-Hinweis am Handy, behoben) und M20 (Linksswipe und passiver Touch-Listener, offen).
 
 Erledigt am 29.12.2026 (per Auswahl des Eigentümers, siehe „Entschieden“): Anordnung ändern (Umsortieren, Stufe 6),

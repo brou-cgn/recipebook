@@ -4,9 +4,9 @@ import { elementTextStyle } from '../../../utils/print/printLayout';
 import {
   FLOW_ELEMENTS, FLOW_PHOTO_POSITIONS, FLOW_PHOTO_SIZES, FLOW_METADATA_STYLES, FLOW_ALIGNMENTS, isElementShown,
 } from '../../../utils/print/printTemplates';
+import { normalizeFlowOrder } from '../../../utils/print/printOrder';
 
 /** Reihenfolge wie auf dem Blatt (bis Stufe 6 fest) */
-const ORDER = ['title', 'photos', 'authorDate', 'metadata', 'ingredients', 'steps'];
 /** Beispielzeile je Element, in dessen Formatierung */
 const SAMPLE = {
   title: 'Apfelkuchen',
@@ -39,12 +39,13 @@ export function describeElement(id, style, override = {}) {
 
 /**
  * Seitenleiste des Vorlagen-Editors (Entwurf C): eine Karte je Element auf dem Blatt, antippen wählt es aus, darunter
- * die ausgeblendeten mit „Einblenden“. Mit Stufe 5 des Vorhabens werden daraus die Formatvorlagen (Titel, Überschrift,
+ * die ausgeblendeten mit „Einblenden“. Die Karten stehen in der Reihenfolge des Formats (Stufe 6). Mit Stufe 5 des Vorhabens werden daraus die Formatvorlagen (Titel, Überschrift,
  * Text, Infos), die Karten zeigen schon jetzt die Beispielzeile in der Formatierung des Elements.
  */
-export default function ElementAside({ style, overrides, selected, onSelect, onShow }) {
-  const shown = ORDER.filter((id) => isElementShown(style, id));
-  const hidden = ORDER.filter((id) => !isElementShown(style, id));
+export default function ElementAside({ style, overrides, order, selected, onSelect, onShow }) {
+  const ids = normalizeFlowOrder(order);
+  const shown = ids.filter((id) => isElementShown(style, id));
+  const hidden = ids.filter((id) => !isElementShown(style, id));
   return (
     <aside className="tfe-aside" aria-label="Elemente">
       <div className="tfe-aside-head">

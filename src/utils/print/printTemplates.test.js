@@ -3,6 +3,7 @@ import {
   normalizeFlowOverrides, resolveFlowStyle, getFormatMarginCm, hasFlowCustomisations, applyTemplate,
   buildFlowFormat, isFlowFormat, isElementShown, PAPER_PRESETS, findPaperPreset, describePaper,
 } from './printTemplates';
+import { FLOW_ORDER_DEFAULT } from './printOrder';
 
 describe('isElementShown', () => {
   test('an element is on the sheet unless hidden; the photos also need a position', () => {
@@ -117,17 +118,24 @@ describe('format helpers', () => {
     expect(resolveFlowStyle(undefined)).toEqual(FLOW_STYLE_DEFAULTS);
   });
 
-  test('hasFlowCustomisations detects style changes and overrides', () => {
+  test('hasFlowCustomisations detects style changes, overrides and a changed order', () => {
     expect(hasFlowCustomisations(flow())).toBe(false);
     expect(hasFlowCustomisations({ ...flow(), style: { ...flow().style, baseSize: 'l' } })).toBe(true);
     expect(hasFlowCustomisations({ ...flow(), overrides: { title: { fontBold: true } } })).toBe(true);
     expect(hasFlowCustomisations({ ...flow(), overrides: { title: {} } })).toBe(false);
+    expect(hasFlowCustomisations({ ...flow(), order: ['photos', 'title'] })).toBe(true);
+    const { order: _none, ...withoutOrder } = flow();
+    expect(hasFlowCustomisations(withoutOrder)).toBe(false);
   });
 
-  test('applyTemplate resets style and overrides but keeps identity and page', () => {
-    const custom = { ...flow(), name: 'Mein', maxPhotos: 2, pageWidthCm: 14.8, pageHeightCm: 21, overrides: { title: { fontBold: true } } };
+  test('a new format starts with the default order', () => {
+    expect(flow().order).toEqual(FLOW_ORDER_DEFAULT);
+  });
+
+  test('applyTemplate resets style, overrides and order but keeps identity and page', () => {
+    const custom = { ...flow(), name: 'Mein', maxPhotos: 2, pageWidthCm: 14.8, pageHeightCm: 21, overrides: { title: { fontBold: true } }, order: ['photos', 'title'] };
     const out = applyTemplate(custom, 'minimal');
-    expect(out).toMatchObject({ id: 'a', name: 'Mein', maxPhotos: 2, pageWidthCm: 14.8, template: 'minimal', overrides: {} });
+    expect(out).toMatchObject({ id: 'a', name: 'Mein', maxPhotos: 2, pageWidthCm: 14.8, template: 'minimal', overrides: {}, order: FLOW_ORDER_DEFAULT });
     expect(out.style).toEqual(getTemplateStyle('minimal'));
     expect(out.fontFamily).toBe(getTemplateStyle('minimal').fontFamily);
   });

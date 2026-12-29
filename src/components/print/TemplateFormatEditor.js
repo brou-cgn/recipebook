@@ -16,6 +16,7 @@ import { SAMPLE_RECIPE } from '../../utils/print/printSampleRecipe';
 import {
   applyTemplate, getTemplate, hasFlowCustomisations, isElementShown, normalizeFlowOverrides, resolveFlowStyle,
 } from '../../utils/print/printTemplates';
+import { moveBefore, moveElement, resolveFlowOrder, swapBody } from '../../utils/print/printOrder';
 
 const REPLACE_MESSAGE = 'Die Vorlage ersetzt deine bisherigen Einstellungen für dieses Format.';
 
@@ -25,6 +26,11 @@ const REPLACE_MESSAGE = 'Die Vorlage ersetzt deine bisherigen Einstellungen für
  * Blatt auf dem Tisch mit Zoom, rechts die Seitenleiste der Elemente, unten Seitenzahl, „Vorschau mit“ (footerStart)
  * und Zoom. Anklicken im Blatt oder in der Seitenleiste wählt ein Element, das Menüband formatiert es; Escape oder
  * ein Klick neben das Blatt heben die Auswahl auf.
+ *
+ * Verschieben (Stufe 6): Der Griff am gewählten Element zieht es an eine Ablagelinie (SheetDesk, useSheetDrag), das
+ * Foto auch neben den Titel; Zutaten und Zubereitung tauschen die Seiten, wenn eines auf das andere fällt. Ohne Maus:
+ * „Nach oben“ und „Nach unten“ im Menüband (ArrangeGroup) oder Alt+Pfeil im Blatt. Die Reihenfolge steht am Format
+ * (`order`, printOrder.js).
  *
  * Props:
  *   format        {object}   Fließ-Format
@@ -46,6 +52,7 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
   const page = getPageSize(format);
   const style = resolveFlowStyle(format);
   const overrides = normalizeFlowOverrides(format.overrides);
+  const order = resolveFlowOrder(format);
   // Ein ausgeblendetes Element bleibt nicht gewählt
   const active = selected && isElementShown(style, selected) ? selected : null;
   // Der Reiter „Foto“ gibt es nur, solange das Foto gewählt ist
@@ -92,6 +99,27 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
     setSelected(null);
   };
 
+  // Verschieben: Das Foto hat neben dem Titel keinen Platz im Fluss; sichtbar ist es dort nur mit Position oben
+  const isShown = (id) => (id === 'photos' ? isElementShown(style, 'photos') && style.photoPosition === 'top' : isElementShown(style, id));
+  const move = (id, direction) => {
+    const next = moveElement(order, id, direction, isShown);
+    if (next.join() !== order.join()) update({ order: next });
+  };
+  const swap = () => update({ order: swapBody(order) });
+  const drop = (id, target) => {
+    if (target.kind === 'side') {
+      if (id === 'photos') updateStyle({ photoPosition: target.side });
+    } else if (target.kind === 'swap') {
+      swap();
+    } else if (target.kind === 'gap') {
+      const next = moveBefore(order, id, target.beforeId);
+      const leavesHeader = id === 'photos' && style.photoPosition !== 'top';
+      if (leavesHeader) update({ ...withStyle({ photoPosition: 'top' }), order: next });
+      else if (next.join() !== order.join()) update({ order: next });
+    }
+  };
+  const arrange = { selected: active, order, style, isShown, onMove: move, onSwap: swap };
+
   const applyChosenTemplate = (id) => {
     setPendingTemplate(null);
     setSelected(null);
@@ -124,9 +152,9 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
   const override = active ? overrides[active] || {} : {};
   let panel;
   if (shownTab === 'page') panel = <PageTab page={page} style={style} onStyle={updateStyle} onPage={updatePage} />;
-  else if (shownTab === 'content') panel = <ContentTab selected={active} style={style} onStyle={updateStyle} onShown={setShown} onHide={() => hide(active)} />;
+  else if (shownTab === 'content') panel = <ContentTab selected={active} style={style} onStyle={updateStyle} onShown={setShown} onHide={() => hide(active)} arrange={arrange} />;
   else if (shownTab === 'template') panel = <TemplateTab activeTemplate={format.template} style={style} onTemplate={chooseTemplate} onStyle={updateStyle} />;
-  else if (shownTab === 'photo') panel = <PhotoTab style={style} onStyle={updateStyle} onHide={() => hide('photos')} />;
+  else if (shownTab === 'photo') panel = <PhotoTab style={style} onStyle={updateStyle} onHide={() => hide('photos')} arrange={arrange} />;
   else {
     panel = (
       <FontTab
@@ -137,6 +165,7 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
         onOverride={(patch) => updateOverride(active, patch)}
         onTitleAlign={setTitleAlign}
         onResetOverride={() => resetOverride(active)}
+        arrange={arrange}
       />
     );
   }
@@ -158,8 +187,10 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
           pageCount={pageCount}
           onPageCount={onPageCount}
           onCurrentPage={onCurrentPage}
+          onDrop={drop}
+          onMoveElement={move}
         />
-        <ElementAside style={style} overrides={overrides} selected={active} onSelect={select} onShow={(id) => setShown(id, true)} />
+        <ElementAside style={style} overrides={overrides} order={order} selected={active} onSelect={select} onShow={(id) => setShown(id, true)} />
       </div>
       <footer className="tfe-footer">
         <span className="tfe-pages">Seite {Math.min(currentPage, pageCount)} von {pageCount}</span>

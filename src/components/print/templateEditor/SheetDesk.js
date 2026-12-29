@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import PrintPage from '../PrintPage';
+import useSheetDrag from './useSheetDrag';
 import { CM_TO_PX } from '../usePreviewScale';
 import { getPageSize } from '../../../utils/print/printLayout';
 
@@ -13,11 +14,15 @@ export const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 2];
  * Seite sichtbar); den Faktor, der daraus wird, meldet `onZoomFactor`, die Seite in der Mitte des Ausschnitts
  * `onCurrentPage`, die Seitenzahl des Blatts `onPageCount`. Ein Klick neben dem Blatt hebt die Auswahl auf.
  * Am Handy passt sich das Blatt der Breite an (TemplateFormatEditor.css); der Faktor spielt dort keine Rolle.
+ * Verschieben (Stufe 6): der Griff am gewählten Element startet das Ziehen (useSheetDrag), `onDrop(id, ziel)`
+ * bekommt das Ergebnis, `onMoveElement(id, richtung)` die Tastatur (Alt+Pfeil) im Blatt.
  */
 export default function SheetDesk({
   format, recipe, authorName, selected, onSelect, zoom, onZoomFactor, pageCount, onPageCount, onCurrentPage,
+  onDrop, onMoveElement,
 }) {
   const deskRef = useRef(null);
+  const { dragging, dropTarget, onGrip, justDropped } = useSheetDrag({ deskRef, onDrop });
   const [size, setSize] = useState({ w: 0, h: 0 });
   const page = getPageSize(format);
   const pageWpx = page.widthCm * CM_TO_PX;
@@ -54,6 +59,7 @@ export default function SheetDesk({
   useEffect(() => { trackPage(); }, [trackPage]);
 
   const onClick = (e) => {
+    if (justDropped()) return;
     if (e.target === e.currentTarget || e.target.classList.contains('tfe-sheet-wrap')) onSelect(null);
   };
 
@@ -69,6 +75,10 @@ export default function SheetDesk({
           selectedElement={selected}
           onSelectElement={onSelect}
           onPageCount={onPageCount}
+          onGrip={onGrip}
+          onMoveElement={onMoveElement}
+          dragging={dragging}
+          dropTarget={dropTarget}
         />
       </div>
     </div>

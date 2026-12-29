@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import TemplateFormatEditor from './TemplateFormatEditor';
 import { createFlowFormat } from '../../utils/print/printFormats';
 import { PRINT_TEMPLATES, getTemplateStyle } from '../../utils/print/printTemplates';
@@ -378,6 +378,192 @@ describe('aside', () => {
     select(container, 'steps');
     fireEvent.click(screen.getByLabelText('Kursiv'));
     expect(card('Zubereitung')).toHaveTextContent('kursiv · links');
+  });
+});
+
+describe('moving elements (Stufe 6)', () => {
+  const sheetIds = (container) => Array.from(container.querySelectorAll('.tfe-desk [data-flow-el]')).map((n) => n.dataset.flowEl);
+  const asideNames = () => within(aside()).getAllByRole('button').filter((b) => b.classList.contains('tfe-card')).map((b) => b.querySelector('.tfe-card-name').textContent);
+  const button = (name) => screen.getByRole('button', { name });
+  const rect = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top, x: left, y: top });
+  // Das Blatt in jsdom vermessen: Einheiten 100 hoch untereinander, das Paar links und rechts, die Zonen am Rand der Titelzeile
+  const layout = (container) => {
+    const units = Array.from(container.querySelectorAll('.tfe-desk [data-flow-unit]'));
+    units.forEach((u, i) => { u.getBoundingClientRect = () => rect(0, i * 100, 500, i * 100 + 100); });
+    const body = container.querySelector('.tfe-desk .ppf-body');
+    if (body) {
+      const i = units.indexOf(body);
+      Array.from(body.children).forEach((c, k) => { c.getBoundingClientRect = () => rect(k * 250, i * 100, k * 250 + 250, i * 100 + 100); });
+    }
+    container.querySelectorAll('.tfe-desk [data-drop-side]').forEach((z) => {
+      const i = units.indexOf(z.closest('[data-flow-unit]'));
+      z.getBoundingClientRect = () => (z.dataset.dropSide === 'left' ? rect(0, i * 100, 100, i * 100 + 100) : rect(400, i * 100, 500, i * 100 + 100));
+    });
+  };
+  // jsdom kennt keine PointerEvents: ein Event mit den Koordinaten reicht dem Hook (am Dokument, darum act)
+  const pointer = (type, x, y) => {
+    const e = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(e, { clientX: x, clientY: y });
+    act(() => { document.dispatchEvent(e); });
+  };
+  const grab = (container, id) => {
+    select(container, id);
+    fireEvent.pointerDown(container.querySelector('.tfe-desk .ppf-grip'), { button: 0 });
+    layout(container);
+  };
+
+  test('"Nach oben" and "Nach unten" move the selected element; the ends are disabled; the sheet and the aside follow', () => {
+    const { container } = setup();
+    select(container, 'metadata');
+    expect(activeTab()).toBe('Schrift');
+    fireEvent.click(button('Infos nach oben'));
+    expect(latest.order).toEqual(['title', 'photos', 'metadata', 'authorDate', 'ingredients', 'steps']);
+    expect(sheetIds(container)).toEqual(['title', 'photos', 'metadata', 'authorDate', 'ingredients', 'steps']);
+    expect(asideNames()).toEqual(['Titel', 'Fotos', 'Infos', 'Autor & Datum', 'Zutaten', 'Zubereitung']);
+    fireEvent.click(button('Infos nach oben'));
+    fireEvent.click(button('Infos nach oben'));
+    expect(latest.order[0]).toBe('metadata');
+    expect(button('Infos nach oben')).toBeDisabled();
+    expect(button('Infos nach unten')).toBeEnabled();
+    tab('Inhalt');
+    fireEvent.click(button('Infos nach unten'));
+    expect(latest.order).toEqual(['title', 'metadata', 'photos', 'authorDate', 'ingredients', 'steps']);
+    expect(block(container, 'metadata')).toHaveClass('ppf-block--selected');
+  });
+
+  test('hidden elements are skipped when moving', () => {
+    const { container } = setup();
+    tab('Inhalt');
+    fireEvent.click(screen.getByLabelText('Fotos'));
+    select(container, 'title');
+    fireEvent.click(button('Titel nach unten'));
+    expect(latest.order).toEqual(['photos', 'authorDate', 'title', 'metadata', 'ingredients', 'steps']);
+  });
+
+  test('ingredients and steps: the first step swaps the sides, then the pair moves; "Seiten tauschen" needs two columns', () => {
+    const { container } = setup();
+    select(container, 'steps');
+    expect(button('Zubereitung nach unten')).toBeDisabled();
+    fireEvent.click(button('Zubereitung nach oben'));
+    expect(latest.order).toEqual(['title', 'photos', 'authorDate', 'metadata', 'steps', 'ingredients']);
+    expect(container.querySelector('.tfe-desk .ppf-body').children[0]).toHaveAttribute('data-flow-el', 'steps');
+    fireEvent.click(button('Zubereitung nach oben'));
+    expect(latest.order).toEqual(['title', 'photos', 'authorDate', 'steps', 'ingredients', 'metadata']);
+    fireEvent.click(button('Seiten tauschen'));
+    expect(latest.order).toEqual(['title', 'photos', 'authorDate', 'ingredients', 'steps', 'metadata']);
+    tab('Seite');
+    fireEvent.click(radio('Zutaten und Zubereitung', 'Untereinander'));
+    select(container, 'steps');
+    expect(screen.queryByRole('button', { name: 'Seiten tauschen' })).toBeNull();
+    expect(button('Zubereitung nach oben')).toBeEnabled();
+  });
+
+  test('the photo beside the title has no place in the flow: up and down are disabled, the position decides', () => {
+    const { container } = setup(createFlowFormat('card'));
+    select(container, 'photos');
+    expect(activeTab()).toBe('Foto');
+    expect(button('Fotos nach oben')).toBeDisabled();
+    expect(button('Fotos nach unten')).toBeDisabled();
+    fireEvent.click(radio('Position', 'Oben'));
+    expect(button('Fotos nach unten')).toBeEnabled();
+    fireEvent.click(button('Fotos nach unten'));
+    expect(latest.order).toEqual(['title', 'authorDate', 'photos', 'metadata', 'ingredients', 'steps']);
+  });
+
+  test('Alt+Arrow in the sheet moves the focused element', () => {
+    const { container } = setup();
+    fireEvent.keyDown(block(container, 'authorDate'), { key: 'ArrowUp', altKey: true });
+    expect(latest.order).toEqual(['title', 'authorDate', 'photos', 'metadata', 'ingredients', 'steps']);
+    fireEvent.keyDown(block(container, 'title'), { key: 'ArrowUp', altKey: true });
+    expect(latest.order).toEqual(['title', 'authorDate', 'photos', 'metadata', 'ingredients', 'steps']);
+  });
+
+  test('dragging the grip shows the drop line at the aimed gap and drops the element there; the selection stays', () => {
+    const { container } = setup();
+    grab(container, 'metadata');
+    expect(block(container, 'metadata')).toHaveClass('ppf-block--dragging');
+    expect(container.querySelector('.tfe-desk .ppf-drop-line')).toBeNull();
+    pointer('pointermove', 250, 120);
+    const line = container.querySelector('.tfe-desk .ppf-drop-line');
+    expect(line).toHaveTextContent('Hier ablegen');
+    expect(line.nextElementSibling).toHaveAttribute('data-flow-first', 'photos');
+    // Die Lücken direkt um das Element selbst sind kein Ziel
+    pointer('pointermove', 250, 320);
+    expect(container.querySelector('.tfe-desk .ppf-drop-line')).toBeNull();
+    pointer('pointermove', 250, 120);
+    pointer('pointerup', 250, 120);
+    expect(latest.order).toEqual(['title', 'metadata', 'photos', 'authorDate', 'ingredients', 'steps']);
+    expect(container.querySelector('.tfe-desk .ppf-drop-line')).toBeNull();
+    expect(block(container, 'metadata')).toHaveClass('ppf-block--selected');
+    // Der Klick, der auf das Loslassen folgt, hebt die Auswahl nicht auf
+    fireEvent.click(screen.getByTestId('sheet-desk'));
+    expect(block(container, 'metadata')).toHaveClass('ppf-block--selected');
+  });
+
+  test('dropping below the last unit puts the element at the end', () => {
+    const { container } = setup();
+    grab(container, 'title');
+    pointer('pointermove', 250, 480);
+    expect(container.querySelector('.tfe-desk .ppf-drop-line').previousElementSibling).toHaveClass('ppf-body');
+    pointer('pointerup', 250, 480);
+    expect(latest.order).toEqual(['photos', 'authorDate', 'metadata', 'ingredients', 'steps', 'title']);
+  });
+
+  test('the photo can be dropped beside the title and dragged back into the flow', () => {
+    const { container } = setup();
+    grab(container, 'photos');
+    expect(container.querySelectorAll('.tfe-desk .ppf-drop-zone')).toHaveLength(2);
+    pointer('pointermove', 450, 50);
+    expect(container.querySelector('.tfe-desk [data-drop-side="right"]')).toHaveClass('ppf-drop-zone--active');
+    expect(container.querySelector('.tfe-desk .ppf-drop-line')).toBeNull();
+    pointer('pointerup', 450, 50);
+    expect(latest.style.photoPosition).toBe('right');
+    expect(container.querySelector('.tfe-desk .ppf-header--right')).not.toBeNull();
+    expect(container.querySelector('.tfe-desk .ppf-drop-zone')).toBeNull();
+    // zurück in den Fluss, vor Zutaten und Zubereitung: Position oben, Platz laut Ablage
+    grab(container, 'photos');
+    pointer('pointermove', 250, 120);
+    pointer('pointerup', 250, 120);
+    expect(latest.style.photoPosition).toBe('top');
+    expect(latest.order).toEqual(['title', 'authorDate', 'metadata', 'photos', 'ingredients', 'steps']);
+    expect(sheetIds(container)).toEqual(['title', 'authorDate', 'metadata', 'photos', 'ingredients', 'steps']);
+  });
+
+  test('dropping ingredients on the steps swaps the sides', () => {
+    const { container } = setup();
+    grab(container, 'ingredients');
+    pointer('pointermove', 400, 450);
+    expect(block(container, 'steps')).toHaveClass('ppf-block--swap-target');
+    pointer('pointerup', 400, 450);
+    expect(latest.order).toEqual(['title', 'photos', 'authorDate', 'metadata', 'steps', 'ingredients']);
+    expect(block(container, 'steps')).not.toHaveClass('ppf-block--swap-target');
+  });
+
+  test('Escape cancels the drag and keeps the selection; releasing without a target changes nothing', () => {
+    const { container } = setup();
+    grab(container, 'title');
+    pointer('pointermove', 250, 250);
+    expect(container.querySelector('.tfe-desk .ppf-drop-line')).not.toBeNull();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(container.querySelector('.tfe-desk .ppf-drop-line')).toBeNull();
+    expect(block(container, 'title')).toHaveClass('ppf-block--selected');
+    pointer('pointerup', 250, 250);
+    expect(latest.order).toEqual(['title', 'photos', 'authorDate', 'metadata', 'ingredients', 'steps']);
+    grab(container, 'title');
+    pointer('pointermove', 250, 50);
+    pointer('pointerup', 250, 50);
+    expect(latest.order).toEqual(['title', 'photos', 'authorDate', 'metadata', 'ingredients', 'steps']);
+  });
+
+  test('a changed order counts as an own change: a template asks before it resets the order', () => {
+    const { container } = setup();
+    select(container, 'metadata');
+    fireEvent.click(button('Infos nach oben'));
+    tab('Vorlage');
+    fireEvent.click(radio('Vorlage', /Schlicht/));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Vorlage anwenden' }));
+    expect(latest.template).toBe('minimal');
+    expect(latest.order).toEqual(['title', 'photos', 'authorDate', 'metadata', 'ingredients', 'steps']);
   });
 });
 
