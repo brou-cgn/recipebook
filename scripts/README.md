@@ -6,21 +6,11 @@ Werkzeuge für Betrieb, Prüfung und Entwicklung. Einmalige Datenbereinigungen s
 ## audit-functions-invoker.sh
 
 Auditiert Gen2 Functions, zugehörige Cloud-Run-Services und `roles/run.invoker` Bindings.
-Wertet zusätzlich die Annotation `run.googleapis.com/invoker-iam-disabled` aus und meldet je Service, ob er öffentlich erreichbar ist (`allUsers` oder Prüfung abgeschaltet). Services ohne beides liefern bei Browser-Aufrufen 403. Der Hinweis ist zugleich die Warnung, dass Callables auch ohne `allUsers` öffentlich sein können, wenn die Prüfung abgeschaltet ist.
+Wertet zusätzlich die Annotation `run.googleapis.com/invoker-iam-disabled` aus und meldet je Service, ob er öffentlich erreichbar ist (`allUsers` oder Prüfung abgeschaltet). Services ohne beides liefern bei Browser-Aufrufen 403, Abhilfe in `docs/functions-callable-auth-fix.md`. Der Hinweis ist zugleich die Warnung, dass Callables auch ohne `allUsers` öffentlich sein können, wenn die Prüfung abgeschaltet ist.
 
 **Usage:**
 ```bash
 ./scripts/audit-functions-invoker.sh <PROJECT_ID> [REGION]
-```
-
-## fix-callable-invoker.sh
-
-Nicht-destruktiver IAM-Fix für callable (`onCall`) Functions in Gen2.
-Ergänzt fehlende Invoker-Principal(s), ohne bestehende Bindings zu löschen.
-
-**Usage:**
-```bash
-./scripts/fix-callable-invoker.sh <PROJECT_ID> [REGION] [FUNCTIONS|all-callables]
 ```
 
 ## setup-function-error-alert.sh
