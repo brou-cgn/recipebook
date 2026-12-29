@@ -8,8 +8,8 @@
  * Regel setzt background oder background-color auf eine Farbe. Ausgenommen sind Bausteine
  * außerhalb des Systems: schwebende runde Knöpfe (fab), DeleteRowButton und sein neutrales Gegenstück
  * RowIconButton, Chips, Tabs, Schalter, Pillen, Bilder in Knöpfen (…-image, …-img), die Werkzeug-Schalter
- * des Vorlagen-Editors der Druckformate
- * (Fett/Kursiv, Ausrichtung, Segmente, schwebende Werkzeugleiste: umschaltbare Formatierung, keine
+ * im Menüband des Vorlagen-Editors der Druckformate
+ * (Fett/Kursiv, Ausrichtung, Segmente, Zoom, Ausblenden: Werkzeuge in der Höhe des Bands wie in Word, keine
  * Aktion mit Rolle), Symbol-Knöpfe ohne Text (konfigurierbare Icons, Suche und Menü in der Kopfzeile,
  * Suchfeld leeren), die Bedienelemente der Rezeptansicht mit eigener Gestalt (Plus/Minus der Portionen,
  * Timer, Alarm), Zeilen als Knopf (Fragen der Hilfe, Namen in Verwaltungslisten) und die Teilnehmerseite
@@ -28,7 +28,7 @@ const EXEMPT_FILES = ['tokens.css', 'Button.css'];
 const BUTTON_CLASS = /(^|[-_])(btn|button)([-_]|$)/;
 const OUTSIDE_SYSTEM = /fab|delete-row|row-icon|chip|tab|toggle|switch|pill|ui-button|-(image|img)$/;
 const NO_SURFACE = /^(transparent|none|inherit|initial|unset|revert)(\s*!important)?$/i;
-// Werkzeug-Schalter des Vorlagen-Editors (print/templateEditor/Segmented.js und FloatingToolbar.js):
+// Werkzeug-Schalter des Vorlagen-Editors (print/templateEditor/Segmented.js und Ribbon.js, ToolButton):
 // aria-pressed bzw. role="radio", gehören nicht ins Rollen-System
 const EDITOR_TOOLS = /^(tfe-seg-btn|tfe-tb-btn)/;
 // Symbol-Knöpfe ohne Text: Ihre Gestalt ist das Symbol, keine Rolle, daher nicht über components/Button.js.

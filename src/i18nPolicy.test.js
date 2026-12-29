@@ -58,17 +58,23 @@ const NUR_DEUTSCH = new Set([
   'components/KalibrierungsAuswertung.js',
   // Einstellungen › Drucklayout: Übersicht der Formate, Editor im Vollfenster und Vorlagen-Editor
   // (Mehrsprachigkeit PR 6h; seit Stufe 2 des Vorhabens Drucklayout im Ordner components/print/, seit
-  // Stufe 3 mit Übersicht, Karte und Editor-Fenster als eigenen Dateien). Die Druckausgabe selbst
-  // (FlowPage.js, printElementRenderers.js) holt ihre Texte aus src/i18n/texte/druck.js und wird gezählt.
+  // Stufe 3 mit Übersicht, Karte und Editor-Fenster als eigenen Dateien, seit Stufe 4 mit Menüband, Tisch
+  // und Seitenleiste in templateEditor/). Die Druckausgabe selbst (FlowPage.js, printElementRenderers.js)
+  // holt ihre Texte aus src/i18n/texte/druck.js und wird gezählt.
   'components/print/PrintFormatCard.js',
   'components/print/PrintFormatScreen.js',
   'components/print/PrintFormatsOverview.js',
   'components/print/PrintFormatsSettings.js',
   'components/print/TemplateFormatEditor.js',
-  'components/print/templateEditor/FloatingToolbar.js',
+  'components/print/templateEditor/ContentTab.js',
+  'components/print/templateEditor/ElementAside.js',
+  'components/print/templateEditor/FontTab.js',
+  'components/print/templateEditor/PageTab.js',
+  'components/print/templateEditor/PhotoTab.js',
+  'components/print/templateEditor/Ribbon.js',
   'components/print/templateEditor/Segmented.js',
-  'components/print/templateEditor/StylePanel.js',
-  'components/print/templateEditor/TemplateGallery.js',
+  'components/print/templateEditor/SheetDesk.js',
+  'components/print/templateEditor/TemplateTab.js',
 ]);
 
 // Stand 25.11.2026 (Vorhaben Drucklayout, Stufe 2: die Texte des Druckblatts stehen im Wörterbuch

@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './FlowPage.css';
 import { PRINT_ELEMENT_RENDERERS } from './printElementRenderers';
 import usePreviewScale, { CM_TO_PX } from './usePreviewScale';
@@ -9,6 +9,7 @@ import {
   FLOW_SPACINGS,
   FLOW_PHOTO_SIZES,
   FLOW_ELEMENTS,
+  isElementShown,
   normalizeFlowOverrides,
   resolveFlowStyle,
 } from '../../utils/print/printTemplates';
@@ -27,6 +28,7 @@ const lookup = (options, value) => options.find((o) => o.value === value) || opt
  *   selectedElement   {string|null} id of the highlighted element (preview)
  *   onSelectElement   {(id: string|null) => void} enables click-to-select in the preview
  *   thumbnail         {boolean} preview without interaction or page-break marks
+ *   onPageCount       {(count: number) => void} preview: called with the approximate number of printed pages
  */
 export default function FlowPage({
   recipe,
@@ -40,6 +42,7 @@ export default function FlowPage({
   selectedElement = null,
   onSelectElement,
   thumbnail = false,
+  onPageCount,
 }) {
   const contentRef = useRef(null);
   const [contentPx, setContentPx] = useState(0);
@@ -61,6 +64,14 @@ export default function FlowPage({
     return () => ro.disconnect();
   }, [preview, recipe, format]);
 
+  const margin = style.marginCm;
+  const pageContentPx = (page.heightCm - 2 * margin) * CM_TO_PX;
+  const pageCount = preview && !thumbnail && pageContentPx > 0 ? Math.max(1, Math.ceil(contentPx / pageContentPx)) : 1;
+
+  useEffect(() => {
+    if (onPageCount) onPageCount(pageCount);
+  }, [onPageCount, pageCount]);
+
   if (!recipe || !format) return null;
 
   const interactive = preview && !thumbnail && typeof onSelectElement === 'function';
@@ -76,7 +87,7 @@ export default function FlowPage({
   };
   const images = getRecipeImages(recipe).slice(0, style.photoCount);
   const photoSize = lookup(FLOW_PHOTO_SIZES, style.photoSize);
-  const hasPhotoArea = style.show.photos && style.photoPosition !== 'none' && (images.length > 0 || preview);
+  const hasPhotoArea = isElementShown(style, 'photos') && (images.length > 0 || preview);
   const sideLayout = hasPhotoArea && (style.photoPosition === 'left' || style.photoPosition === 'right');
 
   const block = (id, className, children) => (
@@ -140,11 +151,8 @@ export default function FlowPage({
     </div>
   );
 
-  const margin = style.marginCm;
   const contentWidthCm = page.widthCm - 2 * margin;
-  const pageContentPx = (page.heightCm - 2 * margin) * CM_TO_PX;
   const sheetPx = Math.max(page.heightCm * CM_TO_PX, contentPx + 2 * margin * CM_TO_PX);
-  const pageCount = preview && !thumbnail && pageContentPx > 0 ? Math.max(1, Math.ceil(contentPx / pageContentPx)) : 1;
 
   const sheetVars = {
     fontFamily: style.fontFamily,

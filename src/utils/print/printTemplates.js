@@ -22,7 +22,7 @@ import {
 export const FLOW_ELEMENTS = [
   { id: 'title', label: 'Titel' },
   { id: 'authorDate', label: 'Autor & Datum' },
-  { id: 'metadata', label: 'Kulinarik / Zeit / Infos' },
+  { id: 'metadata', label: 'Infos' },
   { id: 'photos', label: 'Fotos' },
   { id: 'ingredients', label: 'Zutaten' },
   { id: 'steps', label: 'Zubereitung' },
@@ -64,7 +64,7 @@ export const FLOW_PHOTO_ASPECTS = [
   { value: 'none', label: 'Original' },
 ];
 export const FLOW_COLUMNS = [
-  { value: 'two', label: 'Zutaten und Zubereitung nebeneinander' },
+  { value: 'two', label: 'Nebeneinander' },
   { value: 'one', label: 'Untereinander' },
 ];
 export const FLOW_METADATA_STYLES = [
@@ -255,6 +255,12 @@ export function normalizeFlowOverrides(overrides) {
 /** The effective style of a format (a format without a valid style gets the defaults). */
 export function resolveFlowStyle(format) {
   return normalizeFlowStyle(format?.style);
+}
+
+/** True when the element is on the sheet: hidden elements are not, nor the photos at position "none". */
+export function isElementShown(style, id) {
+  if (id === 'photos') return style.show.photos !== false && style.photoPosition !== 'none';
+  return style.show[id] !== false;
 }
 
 /**
