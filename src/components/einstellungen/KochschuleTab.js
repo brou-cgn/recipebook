@@ -10,7 +10,7 @@ import useRueckfrage from '../../hooks/useRueckfrage';
 import useUndoableDelete from '../../hooks/useUndoableDelete';
 import { addFaq, deleteFaq, importFaqsFromMarkdown, subscribeToFaqs, updateFaq } from '../../utils/faqFirestore';
 import { zeigeHinweis } from '../../utils/hinweis';
-import { compressImage, fileToBase64 } from '../../utils/imageUtils';
+import { compressAlsJpeg, fileToBase64 } from '../../utils/imageUtils';
 
 const LEER = { title: '', description: '', screenshot: null, level: 1, adminOnly: false, showOnDesktop: true, showOnMobile: true };
 
@@ -42,7 +42,8 @@ function ScreenshotFeld({ screenshot, onAendere }) {
     if (!file) return;
     setLaedt(true);
     try {
-      onAendere(await compressImage(await fileToBase64(file), 800, 600, 0.8));
+      // Das Bild steht im Eintrag selbst, der höchstens 1 MB groß sein darf. Bildschirmfotos sind PNGs, die wären zu groß.
+      onAendere(await compressAlsJpeg(await fileToBase64(file), 800, 600, 0.9));
     } catch (error) {
       zeigeHinweis(error.message);
     } finally {

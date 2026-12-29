@@ -5,7 +5,7 @@
 
 import { storage } from '../firebaseStorage';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { fileToBase64, compressImage, bildDateiFehler, bildFehler, generateThumbnailBlob } from './imageUtils';
+import { fileToBase64, compressAlsJpeg, bildDateiFehler, bildFehler, generateThumbnailBlob } from './imageUtils';
 import { ohneMetadaten } from './bildMetadaten';
 
 /**
@@ -180,7 +180,7 @@ export async function uploadRecipeThumbnail(thumbnailBlob) {
  */
 export async function uploadDiscoverTopicImage(file) {
   const base64 = await fileToBase64(file);
-  const compressed = await compressImage(base64, 1200, 800, 0.8);
+  const compressed = await compressAlsJpeg(base64, 1200, 800, 0.8);
   const blob = await (await fetch(compressed)).blob();
   try {
     const filename = `discover-topic-${Date.now()}-${Math.random().toString(36).substring(2, 15)}.jpg`;
