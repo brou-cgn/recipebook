@@ -68,7 +68,7 @@ const NUR_DEUTSCH = new Set([
   'components/print/TemplateFormatEditor.js',
   'components/print/templateEditor/ArrangeGroup.js',
   'components/print/templateEditor/ContentTab.js',
-  'components/print/templateEditor/ElementAside.js',
+  'components/print/templateEditor/StyleAside.js',
   'components/print/templateEditor/FontTab.js',
   'components/print/templateEditor/PageTab.js',
   'components/print/templateEditor/PhotoTab.js',

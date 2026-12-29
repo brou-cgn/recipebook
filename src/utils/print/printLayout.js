@@ -1,6 +1,6 @@
 /**
  * Page and type basics of the print formats: default page size, fonts, the page size of a
- * format and the text formatting of an element. Pure, no React.
+ * format and the CSS of the Formatvorlagen (text styles). Pure, no React.
  */
 
 /** Default page width in cm for portrait orientation (DIN A4) */
@@ -20,6 +20,13 @@ export const PRINT_FONT_OPTIONS = [
   { label: 'Courier New (Monospace)', value: "'Courier New', Courier, monospace" },
 ];
 
+/** Short name of a font: the option's label without its kind („Georgia (Serif)“ → „Georgia“), else the first family. */
+export function fontShortName(value) {
+  const option = PRINT_FONT_OPTIONS.find((o) => o.value === value);
+  if (option) return option.label.replace(/\s*\(.*\)$/, '');
+  return String(value || '').split(',')[0].replace(/['"]/g, '').trim();
+}
+
 /** Page size in cm; defaults to DIN A4 for the format's orientation. */
 export function getPageSize(format) {
   const landscape = format?.orientation === 'landscape';
@@ -29,14 +36,39 @@ export function getPageSize(format) {
   };
 }
 
-/** Text formatting (size factor, B/I/U, colour, horizontal alignment) of an element override. */
-export function elementTextStyle(el) {
-  const style = {};
-  if (el.fontSizeScale && el.fontSizeScale !== 1) style.fontSize = `${el.fontSizeScale}em`;
-  if (el.fontBold) style.fontWeight = 'bold';
-  if (el.fontItalic) style.fontStyle = 'italic';
-  if (el.fontUnderline) style.textDecoration = 'underline';
-  if (el.fontColor) style.color = el.fontColor;
-  if (el.textAlignH) style.textAlign = el.textAlignH;
-  return style;
+/**
+ * Inline CSS of one Formatvorlage (Stufe 5): weight, style, decoration and alignment are always explicit (they may
+ * switch a default off), font, size and colour only when the style has its own.
+ */
+export function textStyleCss(s) {
+  const css = {
+    fontWeight: s.fontBold ? 'bold' : 'normal',
+    fontStyle: s.fontItalic ? 'italic' : 'normal',
+    textDecoration: s.fontUnderline ? 'underline' : 'none',
+    textAlign: s.align,
+  };
+  if (s.fontFamily) css.fontFamily = s.fontFamily;
+  if (s.fontSizeScale !== 1) css.fontSize = `${s.fontSizeScale}em`;
+  if (s.fontColor) css.color = s.fontColor;
+  return css;
+}
+
+/**
+ * The four Formatvorlagen as CSS custom properties of the sheet: --ppf-<key>-font, -scale, -weight, -style, -deco,
+ * -color, -align. FlowPage.css applies them; -font and -color are set only when the style has its own, so the CSS
+ * falls back to the sheet's font and the colour the element had so far.
+ */
+export function textStyleVars(styles) {
+  const vars = {};
+  Object.entries(styles).forEach(([key, s]) => {
+    const p = `--ppf-${key}`;
+    if (s.fontFamily) vars[`${p}-font`] = s.fontFamily;
+    vars[`${p}-scale`] = String(s.fontSizeScale);
+    vars[`${p}-weight`] = s.fontBold ? 'bold' : 'normal';
+    vars[`${p}-style`] = s.fontItalic ? 'italic' : 'normal';
+    vars[`${p}-deco`] = s.fontUnderline ? 'underline' : 'none';
+    if (s.fontColor) vars[`${p}-color`] = s.fontColor;
+    vars[`${p}-align`] = s.align;
+  });
+  return vars;
 }

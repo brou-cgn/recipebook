@@ -4,7 +4,7 @@ import {
   validatePrintFormats, PrintFormatValidationError,
   FREE_LAYOUT_CONVERTED_NOTE, isConvertedFreeFormat,
 } from './printFormats';
-import { getTemplateStyle } from './printTemplates';
+import { getTemplateStyle, getTemplateStyles } from './printTemplates';
 import { FLOW_ORDER_DEFAULT } from './printOrder';
 
 const fmt = (id, maxPhotos) => ({ id, name: id, maxPhotos });
@@ -89,7 +89,8 @@ describe('migrateFormat: formats of the removed free layout become the template 
     });
     expect(out.style.fontFamily).toBe('Arial, Helvetica, sans-serif');
     expect(out).not.toHaveProperty('elements');
-    expect(out.overrides).toEqual({});
+    expect(out).not.toHaveProperty('overrides');
+    expect(out.styles).toEqual(getTemplateStyles('classic'));
     expect(validatePrintFormats([{ ...out, maxPhotos: null }])).toEqual([]);
   });
 
@@ -150,9 +151,9 @@ describe('migrateFormat: formats of the removed free layout become the template 
     const out = migrateFormat(withBoxes({
       title: { x: 30, y: 90, rotation: 90, fontBold: true, fontColor: '#ff0000', borderTop: true, textAlignH: 'right' },
     }));
-    expect(out.overrides).toEqual({});
+    expect(out).not.toHaveProperty('overrides');
     expect(JSON.stringify(out)).not.toMatch(/rotation|borderTop|#ff0000|"x":/);
-    expect(out.style.titleAlign).toBe(getTemplateStyle('classic').titleAlign);
+    expect(out.styles).toEqual(getTemplateStyles('classic'));
   });
 
   test.each([
@@ -339,7 +340,7 @@ describe('flow (template) formats', () => {
     expect(validatePrintFormats([f])).toEqual([]);
   });
 
-  test('migration keeps flow formats flow, normalises style and drops elements', () => {
+  test('migration keeps flow formats flow, normalises style and drops elements; old overrides become text styles', () => {
     const out = migrateFormat({
       id: 'x', layoutType: 'flow', template: 'nope', elements: [{ id: 'title' }],
       style: { baseSize: 'xxl', accent: 'red', marginCm: 99, photoCount: 9, show: { photos: false } },
@@ -354,7 +355,23 @@ describe('flow (template) formats', () => {
     expect(out.style.photoCount).toBe(4);
     expect(out.style.show.photos).toBe(false);
     expect(out.style.show.title).toBe(true);
-    expect(out.overrides).toEqual({ title: { fontBold: true, fontSizeScale: 2 } });
+    expect(out).not.toHaveProperty('overrides');
+    expect(out.styles).toEqual({ ...getTemplateStyles('classic'), title: { ...getTemplateStyles('classic').title, fontSizeScale: 2 } });
+  });
+
+  test('migration keeps stored text styles, completes missing ones and drops style.titleAlign (Stufe 5)', () => {
+    const classic = getTemplateStyles('classic');
+    const out = migrateFormat({
+      ...createFlowFormat('classic'),
+      style: { ...getTemplateStyle('classic'), titleAlign: 'left' },
+      styles: { text: { fontItalic: true, fontSizeScale: 9 } },
+    });
+    expect(out.styles).toEqual({ ...classic, text: { ...classic.text, fontItalic: true, fontSizeScale: 2 } });
+    expect(out.style).not.toHaveProperty('titleAlign');
+    const legacy = { ...createFlowFormat('classic'), style: { ...getTemplateStyle('classic'), titleAlign: 'left' } };
+    delete legacy.styles;
+    expect(migrateFormat(legacy).styles.title.align).toBe('left');
+    expect(migrateFormat(legacy).styles.info.align).toBe('left');
   });
 
   test.each([

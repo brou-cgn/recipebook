@@ -234,6 +234,42 @@
   outline-offset: 1px;
 }
 
+/* Formatvorlagen im Band (Stufe 5): „Aa“ in Schrift und Auszeichnung der Vorlage, darunter ihr Name */
+.tfe-styles {
+  display: flex;
+  gap: 5px;
+}
+
+.tfe-tb-btn--style {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 58px;
+  height: 46px;
+  padding: 0 8px;
+}
+
+.tfe-tb-btn--style span.tfe-style-sample {
+  font-size: var(--font-size-l);
+  line-height: 1;
+  color: var(--color-text-strong);
+}
+
+.tfe-tb-btn--style[data-style='title'] span.tfe-style-sample {
+  font-size: var(--font-size-xl);
+}
+
+.tfe-tb-btn--style[data-style='text'] span.tfe-style-sample {
+  font-size: var(--font-size-m);
+}
+
+.tfe-tb-btn--style[data-style='info'] span.tfe-style-sample {
+  font-size: var(--font-size-s);
+}
+
+.tfe-tb-btn--style span.tfe-style-name {
+  font-size: var(--font-size-xs);
+}
+
 .tfe-tb-bold { font-weight: 700; }
 .tfe-tb-italic { font-style: italic; }
 .tfe-tb-underline { text-decoration: underline; }
@@ -442,11 +478,12 @@
   outline-offset: 1px;
 }
 
-/* Die Beispielzeile ist Papier wie das Blatt: fest dunkel auf dem hellen Kartenhintergrund des Modus */
+/* Die Beispielzeile ist Papier wie das Blatt: fest dunkel auf dem hellen Kartenhintergrund des Modus. Ihre Größe ist
+   die Stufe der Vorlage mal deren Größenfaktor (--tfe-sample-scale, StyleAside.js) */
 .tfe-card span.tfe-card-sample {
   display: block;
   overflow: hidden;
-  font-size: var(--font-size-m);
+  font-size: calc(var(--font-size-m) * var(--tfe-sample-scale, 1));
   line-height: 1.3;
   color: var(--color-text-strong);
   white-space: nowrap;
@@ -454,11 +491,16 @@
 }
 
 .tfe-card--title span.tfe-card-sample {
-  font-size: var(--font-size-2xl);
+  font-size: calc(var(--font-size-2xl) * var(--tfe-sample-scale, 1));
 }
 
-.tfe-card--metadata span.tfe-card-sample {
-  font-size: var(--font-size-xs);
+.tfe-card--heading span.tfe-card-sample {
+  padding-bottom: 2px;
+  font-size: calc(var(--font-size-l) * var(--tfe-sample-scale, 1));
+}
+
+.tfe-card--info span.tfe-card-sample {
+  font-size: calc(var(--font-size-xs) * var(--tfe-sample-scale, 1));
 }
 
 .tfe-card-row {

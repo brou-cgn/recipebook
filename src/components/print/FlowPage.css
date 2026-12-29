@@ -39,11 +39,52 @@
   border-radius: var(--radius-s);
 }
 
-/* Header blocks follow the title alignment (a per-element override wins as inline style). */
-.ppf-block--title,
+/* ── Formatvorlagen (Stufe 5) ─────────────────────────────────────────────────
+   FlowPage.js setzt je Vorlage (title, heading, text, info) die Variablen --ppf-<vorlage>-font, -scale, -weight,
+   -style, -deco, -color und -align ans Blatt (printLayout.js, textStyleVars); -font und -color nur, wenn die Vorlage
+   eine eigene hat, sonst gelten die Schrift des Blatts und die Farbe, die das Element bisher hatte (PrintPage.css).
+   Die Größe skaliert die des Blatts; Zutaten und Zubereitung tragen „Text“ auf ihren Listen, ihre Überschriften
+   „Überschrift“, damit beide unabhängig voneinander sind. */
+.ppf-block--title {
+  font-family: var(--ppf-title-font, inherit);
+  font-size: calc(1em * var(--ppf-title-scale, 1));
+  text-align: var(--ppf-title-align, center);
+}
+
+.ppf-block--title .ppv-el-title {
+  font-weight: var(--ppf-title-weight, bold);
+  font-style: var(--ppf-title-style, normal);
+  text-decoration: var(--ppf-title-deco, none);
+  color: var(--ppf-title-color, inherit);
+}
+
 .ppf-block--authorDate,
 .ppf-block--metadata {
-  text-align: var(--ppf-title-align, center);
+  font-family: var(--ppf-info-font, inherit);
+  font-size: calc(1em * var(--ppf-info-scale, 1));
+  font-weight: var(--ppf-info-weight, normal);
+  font-style: var(--ppf-info-style, normal);
+  text-decoration: var(--ppf-info-deco, none);
+  text-align: var(--ppf-info-align, center);
+}
+
+.ppf-block--authorDate .ppv-el-author-date {
+  color: var(--ppf-info-color, #555);
+}
+
+.ppf-block--metadata .ppv-el-metadata {
+  color: var(--ppf-info-color, inherit);
+}
+
+.ppf-block--ingredients .ppv-el-list,
+.ppf-block--steps .ppv-el-list {
+  font-family: var(--ppf-text-font, inherit);
+  font-size: calc(1em * var(--ppf-text-scale, 1));
+  font-weight: var(--ppf-text-weight, normal);
+  font-style: var(--ppf-text-style, normal);
+  text-decoration: var(--ppf-text-deco, none);
+  color: var(--ppf-text-color, inherit);
+  text-align: var(--ppf-text-align, left);
 }
 
 .ppf-block--title + .ppf-block--authorDate,
@@ -118,6 +159,21 @@
 /* ── Styles driven by options ────────────────────────────────────────────── */
 .ppf-content .ppv-el-section-heading {
   border-bottom: 2px solid var(--ppf-accent);
+  font-family: var(--ppf-heading-font, inherit);
+  font-size: calc(1.26em * var(--ppf-heading-scale, 1));
+  font-weight: var(--ppf-heading-weight, bold);
+  font-style: var(--ppf-heading-style, normal);
+  text-decoration: var(--ppf-heading-deco, none);
+  text-align: var(--ppf-heading-align, left);
+}
+
+/* Farbe der Überschriften: die der Vorlage „Überschrift“, sonst schwarz (PrintPage.css) bzw. die Akzentfarbe bei „Schlicht“ */
+.ppf-sheet .ppf-content .ppv-el-section-heading {
+  color: var(--ppf-heading-color, #000);
+}
+
+.ppf-sheet .ppf-content[data-heading='plain'] .ppv-el-section-heading {
+  color: var(--ppf-heading-color, var(--ppf-accent));
 }
 
 .ppf-content[data-heading='bar'] .ppv-el-section-heading {
@@ -129,7 +185,6 @@
 .ppf-content[data-heading='plain'] .ppv-el-section-heading {
   border-bottom: none;
   padding-bottom: 0;
-  color: var(--ppf-accent);
 }
 
 .ppf-content .ppv-el-metadata {

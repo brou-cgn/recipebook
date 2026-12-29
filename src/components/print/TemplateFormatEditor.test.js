@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import TemplateFormatEditor from './TemplateFormatEditor';
 import { createFlowFormat } from '../../utils/print/printFormats';
-import { PRINT_TEMPLATES, getTemplateStyle } from '../../utils/print/printTemplates';
+import { PRINT_TEMPLATES, getTemplateStyle, getTemplateStyles } from '../../utils/print/printTemplates';
 
 let latest;
 function Harness({ initial, ...props }) {
@@ -17,7 +17,13 @@ const tab = (name) => fireEvent.click(screen.getByRole('tab', { name }));
 const tabs = () => screen.getAllByRole('tab').map((t) => t.textContent);
 const activeTab = () => screen.getByRole('tab', { selected: true }).textContent;
 const radio = (group, name) => within(screen.getByRole('radiogroup', { name: group })).getByRole('radio', { name });
-const aside = () => screen.getByRole('complementary', { name: 'Elemente' });
+const aside = () => screen.getByRole('complementary', { name: 'Formatvorlagen' });
+const sheetVar = (container, name) => container.querySelector('.tfe-desk .ppf-sheet').style.getPropertyValue(name);
+/** Ein Format von vor Stufe 5: Formatierung je Element und Titelausrichtung am Stil, keine Formatvorlagen */
+const legacyFormat = (overrides, titleAlign = 'center') => {
+  const { styles: _none, ...format } = createFlowFormat('classic');
+  return { ...format, style: { ...format.style, titleAlign }, overrides };
+};
 const card = (name) => within(aside()).getByRole('button', { name: new RegExp(`^${name}`) });
 
 afterEach(() => jest.restoreAllMocks());
@@ -87,89 +93,137 @@ describe('selection', () => {
     expect(block(container, 'title')).toHaveClass('ppf-block--selected');
   });
 
-  test('the element cards in the aside select too and mark the selection', () => {
+  test('the style cards in the aside choose the Formatvorlage and show an element carrying it on the sheet', () => {
     const { container } = setup();
-    fireEvent.click(card('Zutaten'));
+    tab('Seite');
+    fireEvent.click(card('Text'));
     expect(block(container, 'ingredients')).toHaveClass('ppf-block--selected');
-    expect(card('Zutaten')).toHaveAttribute('aria-pressed', 'true');
+    expect(card('Text')).toHaveAttribute('aria-pressed', 'true');
     expect(card('Titel')).toHaveAttribute('aria-pressed', 'false');
     expect(activeTab()).toBe('Schrift');
+    expect(radio('Formatvorlage', 'Text')).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(card('Infos'));
+    expect(block(container, 'authorDate')).toHaveClass('ppf-block--selected');
+    fireEvent.click(card('Überschrift'));
+    expect(block(container, 'ingredients')).toHaveClass('ppf-block--selected');
   });
 });
 
-describe('"Schrift" tab', () => {
-  test('without a selection the element tools are disabled and a hint says what to do', () => {
-    setup();
-    expect(screen.getByText('Klicke ein Element im Blatt an, um es zu formatieren.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Fett')).toBeDisabled();
-    expect(screen.getByLabelText('Schrift größer')).toBeDisabled();
-    expect(radio('Textausrichtung', 'Mitte')).toBeDisabled();
-    expect(screen.getByLabelText('Schriftart')).toBeEnabled();
+describe('"Schrift" tab (Formatvorlagen, Stufe 5)', () => {
+  const classic = getTemplateStyles('classic');
+
+  test('the Formatvorlage follows the selected element; "Überschrift" has no element of its own and keeps the selection', () => {
+    const { container } = setup();
+    expect(radio('Formatvorlage', 'Titel')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByText('Klicke ein Element im Blatt an, um es zu formatieren.')).toBeNull();
+    select(container, 'metadata');
+    expect(radio('Formatvorlage', 'Infos')).toHaveAttribute('aria-checked', 'true');
+    select(container, 'steps');
+    expect(radio('Formatvorlage', 'Text')).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(radio('Formatvorlage', 'Überschrift'));
+    expect(radio('Formatvorlage', 'Überschrift')).toHaveAttribute('aria-checked', 'true');
+    expect(block(container, 'steps')).toHaveClass('ppf-block--selected');
+    fireEvent.click(radio('Formatvorlage', 'Titel'));
+    expect(block(container, 'title')).toHaveClass('ppf-block--selected');
+    select(container, 'photos');
+    expect(activeTab()).toBe('Foto');
+    tab('Schrift');
+    expect(radio('Formatvorlage', 'Titel')).toHaveAttribute('aria-checked', 'true');
   });
 
-  test('the font applies to the whole sheet', () => {
-    setup();
+  test('the font of a Formatvorlage: "Wie das Blatt" inherits the sheet font (tab "Seite"), an own one is stored', () => {
+    const { container } = setup();
+    expect(screen.getByLabelText('Schriftart')).toHaveValue('');
+    expect(screen.getByRole('option', { name: 'Wie das Blatt (Georgia)' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Schriftart'), { target: { value: 'Arial, Helvetica, sans-serif' } });
-    expect(latest.style.fontFamily).toBe('Arial, Helvetica, sans-serif');
-    expect(latest.fontFamily).toBe('Arial, Helvetica, sans-serif');
+    expect(latest.styles.title.fontFamily).toBe('Arial, Helvetica, sans-serif');
+    expect(latest.styles.text.fontFamily).toBe('');
+    expect(sheetVar(container, '--ppf-title-font')).toBe('Arial, Helvetica, sans-serif');
+    expect(sheetVar(container, '--ppf-text-font')).toBe('');
+    tab('Seite');
+    fireEvent.change(screen.getByLabelText('Schriftart gesamt'), { target: { value: 'Verdana, Geneva, sans-serif' } });
+    expect(latest.style.fontFamily).toBe('Verdana, Geneva, sans-serif');
+    expect(latest.fontFamily).toBe('Verdana, Geneva, sans-serif');
+    expect(container.querySelector('.tfe-desk .ppf-sheet').style.fontFamily).toContain('Verdana');
+    tab('Schrift');
+    expect(screen.getByRole('option', { name: 'Wie das Blatt (Verdana)' })).toBeInTheDocument();
   });
 
-  test('size buttons change the element scale in 10 % steps within limits', () => {
+  test('size buttons change the scale of the Formatvorlage in 10 % steps within limits', () => {
     const { container } = setup();
     select(container, 'ingredients');
-    expect(screen.getByText('Zutaten', { selector: '.tfe-selected-name' })).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Schrift größer'));
     fireEvent.click(screen.getByLabelText('Schrift größer'));
-    expect(latest.overrides.ingredients.fontSizeScale).toBe(1.2);
+    expect(latest.styles.text.fontSizeScale).toBe(1.2);
     expect(screen.getByLabelText('Schriftgröße')).toHaveTextContent('120 %');
-    expect(block(container, 'ingredients').style.fontSize).toBe('1.2em');
+    expect(sheetVar(container, '--ppf-text-scale')).toBe('1.2');
+    expect(sheetVar(container, '--ppf-heading-scale')).toBe('1');
     for (let i = 0; i < 20; i += 1) fireEvent.click(screen.getByLabelText('Schrift kleiner'));
-    expect(latest.overrides.ingredients.fontSizeScale).toBe(0.6);
+    expect(latest.styles.text.fontSizeScale).toBe(0.6);
     expect(screen.getByLabelText('Schrift kleiner')).toBeDisabled();
   });
 
-  test('bold, italic, underline toggle on and off', () => {
+  test('bold, italic, underline toggle; the title starts bold and can be set to normal', () => {
     const { container } = setup();
     select(container, 'title');
+    expect(screen.getByLabelText('Fett')).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByLabelText('Fett'));
     fireEvent.click(screen.getByLabelText('Kursiv'));
     fireEvent.click(screen.getByLabelText('Unterstrichen'));
-    expect(latest.overrides.title).toEqual({ fontBold: true, fontItalic: true, fontUnderline: true });
-    expect(screen.getByLabelText('Fett')).toHaveAttribute('aria-pressed', 'true');
+    expect(latest.styles.title).toEqual({ ...classic.title, fontBold: false, fontItalic: true, fontUnderline: true });
+    expect(sheetVar(container, '--ppf-title-weight')).toBe('normal');
+    expect(sheetVar(container, '--ppf-title-deco')).toBe('underline');
     fireEvent.click(screen.getByLabelText('Fett'));
-    expect(latest.overrides.title.fontBold).toBeUndefined();
+    expect(latest.styles.title.fontBold).toBe(true);
+    expect(latest).not.toHaveProperty('overrides');
   });
 
-  test('colour and alignment of an element', () => {
+  test('colour and alignment of "Infos" reach author/date and the info line alike', () => {
     const { container } = setup();
     select(container, 'metadata');
     fireEvent.click(radio('Textausrichtung', 'Rechts'));
     fireEvent.change(screen.getByLabelText('Schriftfarbe'), { target: { value: '#ff0000' } });
-    expect(latest.overrides.metadata).toEqual({ textAlignH: 'right', fontColor: '#ff0000' });
-    expect(block(container, 'metadata').style.textAlign).toBe('right');
+    expect(latest.styles.info).toEqual({ ...classic.info, align: 'right', fontColor: '#ff0000' });
+    expect(sheetVar(container, '--ppf-info-align')).toBe('right');
+    expect(sheetVar(container, '--ppf-info-color')).toBe('#ff0000');
+    expect(block(container, 'authorDate').getAttribute('style')).toBeNull();
+    select(container, 'authorDate');
+    expect(radio('Textausrichtung', 'Rechts')).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Standardfarbe' }));
+    expect(latest.styles.info.fontColor).toBe('');
+    expect(sheetVar(container, '--ppf-info-color')).toBe('');
+    expect(screen.queryByRole('button', { name: 'Standardfarbe' })).toBeNull();
   });
 
-  test('the alignment of the title is the title alignment of the format, author/date and infos follow it', () => {
-    const { container } = setup({ ...createFlowFormat('classic'), overrides: { title: { textAlignH: 'right', fontBold: true } } });
+  test('a format from before Stufe 5 shows its old formatting and is converted with the first change', () => {
+    const { container } = setup(legacyFormat({ title: { fontItalic: true }, steps: { fontSizeScale: 1.3 } }, 'right'));
+    expect(sheetVar(container, '--ppf-title-align')).toBe('right');
     select(container, 'title');
     expect(radio('Textausrichtung', 'Rechts')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText('Kursiv')).toHaveAttribute('aria-pressed', 'true');
+    expect(latest).toHaveProperty('overrides');
     fireEvent.click(radio('Textausrichtung', 'Links'));
-    expect(latest.style.titleAlign).toBe('left');
-    expect(latest.overrides.title).toEqual({ fontBold: true });
-    expect(container.querySelector('.tfe-desk .ppf-sheet').style.getPropertyValue('--ppf-title-align')).toBe('left');
-    select(container, 'authorDate');
-    expect(radio('Textausrichtung', 'Links')).toHaveAttribute('aria-checked', 'true');
+    expect(latest.styles.title).toEqual({ ...classic.title, fontItalic: true, align: 'left' });
+    expect(latest.styles.info.align).toBe('right');
+    expect(latest.styles.text.fontSizeScale).toBe(1.3);
+    expect(latest).not.toHaveProperty('overrides');
+    expect(latest.style).not.toHaveProperty('titleAlign');
+    expect(sheetVar(container, '--ppf-title-align')).toBe('left');
   });
 
-  test('reset removes the formatting of that element only and is offered only when there is something', () => {
+  test('reset returns the Formatvorlage to the template and is offered only while it differs', () => {
     const { container } = setup();
     select(container, 'title');
     expect(screen.queryByLabelText(/zurücksetzen/)).toBeNull();
-    fireEvent.click(screen.getByLabelText('Fett'));
-    select(container, 'steps');
     fireEvent.click(screen.getByLabelText('Kursiv'));
-    fireEvent.click(screen.getByLabelText('Formatierung von Zubereitung zurücksetzen'));
-    expect(latest.overrides).toEqual({ title: { fontBold: true } });
+    expect(screen.getByLabelText('Formatvorlage Titel zurücksetzen')).toBeInTheDocument();
+    select(container, 'steps');
+    expect(screen.queryByLabelText(/zurücksetzen/)).toBeNull();
+    fireEvent.click(screen.getByLabelText('Fett'));
+    fireEvent.click(screen.getByLabelText('Formatvorlage Text zurücksetzen'));
+    expect(latest.styles.text).toEqual(classic.text);
+    expect(latest.styles.title.fontItalic).toBe(true);
+    expect(screen.queryByLabelText(/zurücksetzen/)).toBeNull();
   });
 });
 
@@ -357,11 +411,16 @@ describe('"Foto" tab', () => {
   });
 });
 
-describe('aside', () => {
-  test('lists the shown elements in sheet order and the hidden ones with "Einblenden"', () => {
+describe('aside (Formatvorlagen)', () => {
+  const cardNames = () => within(aside()).getAllByRole('button').filter((b) => b.classList.contains('tfe-card')).map((b) => b.querySelector('.tfe-card-name').textContent);
+
+  test('shows the four Formatvorlagen in words and the hidden elements with "Einblenden"', () => {
     setup({ ...createFlowFormat('classic'), style: { ...getTemplateStyle('classic'), show: { ...getTemplateStyle('classic').show, authorDate: false, steps: false } } });
-    const shown = within(aside()).getAllByRole('button').filter((b) => b.classList.contains('tfe-card')).map((b) => b.querySelector('.tfe-card-name').textContent);
-    expect(shown).toEqual(['Titel', 'Fotos', 'Infos', 'Zutaten']);
+    expect(cardNames()).toEqual(['Titel', 'Überschrift', 'Text', 'Infos']);
+    expect(card('Titel')).toHaveTextContent('fett · zentriert');
+    expect(card('Überschrift')).toHaveTextContent('fett · linksbündig');
+    expect(card('Text')).toHaveTextContent('normal · linksbündig');
+    expect(card('Infos')).toHaveTextContent('normal · zentriert');
     expect(within(aside()).getByText('Ausgeblendet')).toBeInTheDocument();
     fireEvent.click(within(aside()).getByRole('button', { name: 'Zubereitung einblenden' }));
     expect(latest.style.show.steps).toBe(true);
@@ -369,21 +428,26 @@ describe('aside', () => {
     expect(within(aside()).getByRole('button', { name: 'Autor & Datum einblenden' })).toBeInTheDocument();
   });
 
-  test('describes the formatting of each element in words', () => {
-    const { container } = setup({ ...createFlowFormat('card'), overrides: { title: { fontBold: true, fontSizeScale: 1.2 } } });
-    expect(card('Titel')).toHaveTextContent('fett · 120 % · links');
-    expect(card('Fotos')).toHaveTextContent('links · mittel · 1 Foto');
-    expect(card('Zutaten')).toHaveTextContent('links · farbig hinterlegt');
-    expect(card('Infos')).toHaveTextContent('links · mit linien');
+  test('describes changes in words, shows them in the sample and marks the chosen Formatvorlage', () => {
+    const base = createFlowFormat('card');
+    const { container } = setup({ ...base, styles: { ...base.styles, title: { ...base.styles.title, fontSizeScale: 1.2, fontFamily: 'Arial, Helvetica, sans-serif', fontColor: '#ff0000' } } });
+    expect(card('Titel')).toHaveTextContent('fett · 120 % · farbig · Arial · linksbündig');
+    expect(card('Titel')).toHaveAttribute('aria-pressed', 'true');
+    const sample = card('Titel').querySelector('.tfe-card-sample');
+    expect(sample.style.fontFamily).toContain('Arial');
+    expect(sample.style.color).toBe('rgb(255, 0, 0)');
+    expect(sample.style.getPropertyValue('--tfe-sample-scale')).toBe('1.2');
     select(container, 'steps');
     fireEvent.click(screen.getByLabelText('Kursiv'));
-    expect(card('Zubereitung')).toHaveTextContent('kursiv · links');
+    expect(card('Text')).toHaveTextContent('normal · kursiv · linksbündig');
+    expect(card('Text')).toHaveAttribute('aria-pressed', 'true');
+    expect(card('Titel')).toHaveAttribute('aria-pressed', 'false');
+    expect(card('Text').querySelector('.tfe-card-sample').style.fontStyle).toBe('italic');
   });
 });
 
 describe('moving elements (Stufe 6)', () => {
   const sheetIds = (container) => Array.from(container.querySelectorAll('.tfe-desk [data-flow-el]')).map((n) => n.dataset.flowEl);
-  const asideNames = () => within(aside()).getAllByRole('button').filter((b) => b.classList.contains('tfe-card')).map((b) => b.querySelector('.tfe-card-name').textContent);
   const button = (name) => screen.getByRole('button', { name });
   const rect = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top, x: left, y: top });
   // Das Blatt in jsdom vermessen: Einheiten 100 hoch untereinander, das Paar links und rechts, die Zonen am Rand der Titelzeile
@@ -412,14 +476,13 @@ describe('moving elements (Stufe 6)', () => {
     layout(container);
   };
 
-  test('"Nach oben" and "Nach unten" move the selected element; the ends are disabled; the sheet and the aside follow', () => {
+  test('"Nach oben" and "Nach unten" move the selected element; the ends are disabled; the sheet follows', () => {
     const { container } = setup();
     select(container, 'metadata');
     expect(activeTab()).toBe('Schrift');
     fireEvent.click(button('Infos nach oben'));
     expect(latest.order).toEqual(['title', 'photos', 'metadata', 'authorDate', 'ingredients', 'steps']);
     expect(sheetIds(container)).toEqual(['title', 'photos', 'metadata', 'authorDate', 'ingredients', 'steps']);
-    expect(asideNames()).toEqual(['Titel', 'Fotos', 'Infos', 'Autor & Datum', 'Zutaten', 'Zubereitung']);
     fireEvent.click(button('Infos nach oben'));
     fireEvent.click(button('Infos nach oben'));
     expect(latest.order[0]).toBe('metadata');

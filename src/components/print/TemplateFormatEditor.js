@@ -7,25 +7,32 @@ import ContentTab from './templateEditor/ContentTab';
 import TemplateTab from './templateEditor/TemplateTab';
 import PhotoTab from './templateEditor/PhotoTab';
 import SheetDesk, { ZOOM_STEPS } from './templateEditor/SheetDesk';
-import ElementAside from './templateEditor/ElementAside';
+import StyleAside from './templateEditor/StyleAside';
 import ConfirmDialog from '../ConfirmDialog';
 import MinusIcon from '../icons/MinusIcon';
 import PlusIcon from '../icons/PlusIcon';
 import { getPageSize } from '../../utils/print/printLayout';
 import { SAMPLE_RECIPE } from '../../utils/print/printSampleRecipe';
 import {
-  applyTemplate, getTemplate, hasFlowCustomisations, isElementShown, normalizeFlowOverrides, resolveFlowStyle,
+  STYLE_OF_ELEMENT, applyTemplate, getTemplate, getTemplateStyles, hasFlowCustomisations, isElementShown, normalizeFlowStyles,
+  resolveFlowStyle, resolveFlowStyles,
 } from '../../utils/print/printTemplates';
-import { moveBefore, moveElement, resolveFlowOrder, swapBody } from '../../utils/print/printOrder';
+import { BODY_IDS, moveBefore, moveElement, resolveFlowOrder, swapBody } from '../../utils/print/printOrder';
 
 const REPLACE_MESSAGE = 'Die Vorlage ersetzt deine bisherigen Einstellungen für dieses Format.';
 
 /**
  * Vorlagen-Editor eines Druckformats mit Word-Gefühl (Vorhaben Drucklayout, Stufe 4, Entwurf C): oben das Menüband
  * mit den Reitern Schrift, Seite, Inhalt und Vorlage („Foto“ dazu, solange das Foto gewählt ist), in der Mitte das
- * Blatt auf dem Tisch mit Zoom, rechts die Seitenleiste der Elemente, unten Seitenzahl, „Vorschau mit“ (footerStart)
- * und Zoom. Anklicken im Blatt oder in der Seitenleiste wählt ein Element, das Menüband formatiert es; Escape oder
- * ein Klick neben das Blatt heben die Auswahl auf.
+ * Blatt auf dem Tisch mit Zoom, rechts die Seitenleiste der Formatvorlagen, unten Seitenzahl, „Vorschau mit“
+ * (footerStart) und Zoom. Anklicken im Blatt wählt ein Element; Inhalt und Foto wirken darauf, Escape oder ein Klick
+ * neben das Blatt heben die Auswahl auf.
+ *
+ * Formatvorlagen (Stufe 5): Schrift, Größe, Auszeichnung, Farbe und Ausrichtung stehen an vier Formatvorlagen (Titel,
+ * Überschrift, Text, Infos; `styles`, printTemplates.js), nie an einem Element. Der Reiter Schrift formatiert die
+ * gewählte (`styleKey`); ein Element im Blatt anzuklicken wählt seine Vorlage, eine Vorlage zu wählen (Schalter im
+ * Band, Karte in der Seitenleiste) zeigt im Blatt ein Element, das sie trägt. Jede Änderung schreibt `styles` mit;
+ * ein Format von vor Stufe 5 verliert dabei `overrides` und `style.titleAlign` (beim Lesen schon überführt).
  *
  * Verschieben (Stufe 6): Der Griff am gewählten Element zieht es an eine Ablagelinie (SheetDesk, useSheetDrag), das
  * Foto auch neben den Titel; Zutaten und Zubereitung tauschen die Seiten, wenn eines auf das andere fällt. Ohne Maus:
@@ -41,6 +48,7 @@ const REPLACE_MESSAGE = 'Die Vorlage ersetzt deine bisherigen Einstellungen für
  */
 export default function TemplateFormatEditor({ format, onChange, previewRecipe, authorName, footerStart }) {
   const [selected, setSelected] = useState(null);
+  const [styleKey, setStyleKey] = useState('title');
   const [tab, setTab] = useState('font');
   const [zoom, setZoom] = useState('page'); // Zahl oder 'page'
   const [zoomFactor, setZoomFactor] = useState(1);
@@ -51,14 +59,18 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
 
   const page = getPageSize(format);
   const style = resolveFlowStyle(format);
-  const overrides = normalizeFlowOverrides(format.overrides);
+  const styles = resolveFlowStyles(format);
+  const templateStyles = getTemplateStyles(format.template);
   const order = resolveFlowOrder(format);
   // Ein ausgeblendetes Element bleibt nicht gewählt
   const active = selected && isElementShown(style, selected) ? selected : null;
   // Der Reiter „Foto“ gibt es nur, solange das Foto gewählt ist
   const shownTab = tab === 'photo' && active !== 'photos' ? 'font' : tab;
 
-  const update = (patch) => onChange({ ...format, ...patch });
+  const update = (patch) => {
+    const { overrides: _legacy, ...rest } = format;
+    onChange({ ...rest, style, styles, ...patch });
+  };
   const withStyle = (patch) => ({
     style: { ...style, ...patch },
     ...(patch.fontFamily ? { fontFamily: patch.fontFamily } : {}),
@@ -69,18 +81,10 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
     const h = heightCm ?? page.heightCm;
     update({ pageWidthCm: w, pageHeightCm: h, orientation: w >= h ? 'landscape' : 'portrait' });
   };
-  const updateOverride = (id, patch) => {
-    update({ overrides: normalizeFlowOverrides({ ...overrides, [id]: { ...overrides[id], ...patch } }) });
+  const updateTextStyle = (patch) => {
+    update({ styles: normalizeFlowStyles({ ...styles, [styleKey]: { ...styles[styleKey], ...patch } }, format.template) });
   };
-  const resetOverride = (id) => {
-    const { [id]: _removed, ...rest } = overrides;
-    update({ overrides: rest });
-  };
-  // Die Ausrichtung des Titels ist die des Formats; eine eigene am Titel würde sie überstimmen und fällt weg
-  const setTitleAlign = (value) => {
-    const { textAlignH: _removed, ...title } = overrides.title || {};
-    update({ ...withStyle({ titleAlign: value }), overrides: normalizeFlowOverrides({ ...overrides, title }) });
-  };
+  const resetTextStyle = () => update({ styles: { ...styles, [styleKey]: templateStyles[styleKey] } });
   const setShown = (id, shown) => {
     if (id === 'photos') {
       updateStyle({ show: { ...style.show, photos: shown }, ...(shown && style.photoPosition === 'none' ? { photoPosition: 'top' } : {}) });
@@ -91,8 +95,16 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
 
   const select = (id) => {
     setSelected(id);
+    if (STYLE_OF_ELEMENT[id]) setStyleKey(STYLE_OF_ELEMENT[id]);
     if (id === 'photos') setTab('photo');
     else if (id && shownTab !== 'content') setTab('font');
+  };
+  // Eine Formatvorlage wählen: Das Blatt zeigt dazu ein sichtbares Element, das sie trägt (Überschrift: Zutaten/Zubereitung)
+  const selectStyle = (key) => {
+    setStyleKey(key);
+    const carriers = key === 'heading' ? BODY_IDS : Object.keys(STYLE_OF_ELEMENT).filter((id) => STYLE_OF_ELEMENT[id] === key);
+    if (!carriers.includes(active)) setSelected(order.find((id) => carriers.includes(id) && isElementShown(style, id)) ?? null);
+    setTab('font');
   };
   const hide = (id) => {
     setShown(id, false);
@@ -149,7 +161,6 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
   const onPageCount = useCallback((n) => setPageCount(n), []);
   const onCurrentPage = useCallback((n) => setCurrentPage(n), []);
 
-  const override = active ? overrides[active] || {} : {};
   let panel;
   if (shownTab === 'page') panel = <PageTab page={page} style={style} onStyle={updateStyle} onPage={updatePage} />;
   else if (shownTab === 'content') panel = <ContentTab selected={active} style={style} onStyle={updateStyle} onShown={setShown} onHide={() => hide(active)} arrange={arrange} />;
@@ -158,13 +169,13 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
   else {
     panel = (
       <FontTab
-        selected={active}
-        style={style}
-        override={override}
-        onStyle={updateStyle}
-        onOverride={(patch) => updateOverride(active, patch)}
-        onTitleAlign={setTitleAlign}
-        onResetOverride={() => resetOverride(active)}
+        styleKey={styleKey}
+        styles={styles}
+        templateStyles={templateStyles}
+        sheetFont={style.fontFamily}
+        onSelectStyle={selectStyle}
+        onTextStyle={updateTextStyle}
+        onReset={resetTextStyle}
         arrange={arrange}
       />
     );
@@ -190,7 +201,7 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
           onDrop={drop}
           onMoveElement={move}
         />
-        <ElementAside style={style} overrides={overrides} order={order} selected={active} onSelect={select} onShow={(id) => setShown(id, true)} />
+        <StyleAside style={style} styles={styles} order={order} activeStyle={styleKey} onSelectStyle={selectStyle} onShow={(id) => setShown(id, true)} />
       </div>
       <footer className="tfe-footer">
         <span className="tfe-pages">Seite {Math.min(currentPage, pageCount)} von {pageCount}</span>

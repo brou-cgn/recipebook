@@ -627,7 +627,7 @@ const druckStil = (patch) => ({
 });
 const druckFormat = (id, name, maxPhotos, template, [pageWidthCm, pageHeightCm], stil) => ({
   id, name, maxPhotos, layoutType: 'flow', template, orientation: pageWidthCm >= pageHeightCm ? 'landscape' : 'portrait',
-  pageWidthCm, pageHeightCm, fontFamily: druckStil(stil).fontFamily, layoutVersion: 3, style: druckStil(stil), overrides: {},
+  pageWidthCm, pageHeightCm, fontFamily: druckStil(stil).fontFamily, layoutVersion: 3, style: druckStil(stil),
 });
 const DRUCKFORMATE = [
   druckFormat('fmt-karte', 'Karte A5', 1, 'card', [14.8, 21], {

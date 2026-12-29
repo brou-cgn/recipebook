@@ -1,6 +1,7 @@
 import React from 'react';
 import Segmented from './Segmented';
 import { RibbonGroup } from './Ribbon';
+import { PRINT_FONT_OPTIONS } from '../../../utils/print/printLayout';
 import {
   FLOW_BASE_SIZES, FLOW_SPACINGS, FLOW_COLUMNS, PAPER_PRESETS, MIN_MARGIN_CM, MAX_MARGIN_CM, findPaperPreset,
 } from '../../../utils/print/printTemplates';
@@ -8,7 +9,10 @@ import {
 const CUSTOM = 'custom';
 const ORIENTATIONS = [{ value: 'portrait', label: 'Hoch' }, { value: 'landscape', label: 'Quer' }];
 
-/** Reiter „Seite“: Papier, Ausrichtung, Rand, Schriftgröße und Abstände des ganzen Blatts, Spalten. */
+/**
+ * Reiter „Seite“: Papier, Ausrichtung, Rand, Schriftart, Schriftgröße und Abstände des ganzen Blatts, Spalten.
+ * Die Schriftart des Blatts erben alle Formatvorlagen ohne eigene (Reiter Schrift, Stufe 5).
+ */
 export default function PageTab({ page, style, onStyle, onPage }) {
   const paperId = findPaperPreset(page)?.id || CUSTOM;
   const landscape = page.widthCm >= page.heightCm;
@@ -52,6 +56,11 @@ export default function PageTab({ page, style, onStyle, onPage }) {
         <input type="number" className="pfe-props-number" min={MIN_MARGIN_CM} max={MAX_MARGIN_CM} step="0.1" aria-label="Seitenrand"
           value={style.marginCm} onChange={(e) => setMargin(e.target.value)} />
         <span className="tfe-unit">cm</span>
+      </RibbonGroup>
+      <RibbonGroup label="Schriftart gesamt">
+        <select className="pfe-select tfe-select" aria-label="Schriftart gesamt" value={style.fontFamily} onChange={(e) => onStyle({ fontFamily: e.target.value })}>
+          {PRINT_FONT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
       </RibbonGroup>
       <RibbonGroup label="Schriftgröße gesamt">
         <Segmented label="Schriftgröße" options={FLOW_BASE_SIZES} value={style.baseSize} onChange={(v) => onStyle({ baseSize: v })} />

@@ -2,16 +2,10 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './FlowPage.css';
 import { PRINT_ELEMENT_RENDERERS } from './printElementRenderers';
 import usePreviewScale, { CM_TO_PX } from './usePreviewScale';
-import { getPageSize, elementTextStyle } from '../../utils/print/printLayout';
+import { getPageSize, textStyleVars } from '../../utils/print/printLayout';
 import { getRecipeImages, druckTexte } from '../../utils/print/printRecipe';
 import {
-  FLOW_BASE_SIZES,
-  FLOW_SPACINGS,
-  FLOW_PHOTO_SIZES,
-  FLOW_ELEMENTS,
-  isElementShown,
-  normalizeFlowOverrides,
-  resolveFlowStyle,
+  FLOW_BASE_SIZES, FLOW_ELEMENTS, FLOW_PHOTO_SIZES, FLOW_SPACINGS, isElementShown, resolveFlowStyle, resolveFlowStyles,
 } from '../../utils/print/printTemplates';
 import { BODY_IDS, isBodyId, orderUnits, resolveFlowOrder } from '../../utils/print/printOrder';
 
@@ -70,7 +64,7 @@ export default function FlowPage({
   const [contentPx, setContentPx] = useState(0);
   const page = getPageSize(format);
   const style = resolveFlowStyle(format);
-  const overrides = normalizeFlowOverrides(format?.overrides);
+  const styles = resolveFlowStyles(format);
   const order = resolveFlowOrder(format);
   const preview = mode === 'preview';
   const { wrapperRef, scale } = usePreviewScale(page.widthCm, preview);
@@ -136,7 +130,6 @@ export default function FlowPage({
       data-flow-el={id}
       data-swap-label={swapTarget === id ? t('seitenTauschen') : undefined}
       {...(unit !== undefined ? { 'data-flow-unit': unit, 'data-flow-first': id } : {})}
-      style={elementTextStyle(overrides[id] || {})}
       {...(interactive ? {
         role: 'button',
         tabIndex: 0,
@@ -255,7 +248,8 @@ export default function FlowPage({
     fontSize: `${lookup(FLOW_BASE_SIZES, style.baseSize).px}px`,
     '--ppf-accent': style.accent,
     '--ppf-gap': `${lookup(FLOW_SPACINGS, style.spacing).em}em`,
-    '--ppf-title-align': style.titleAlign,
+    // Formatvorlagen (Stufe 5): Schrift, Größe, Auszeichnung, Farbe und Ausrichtung je Vorlage (FlowPage.css)
+    ...textStyleVars(styles),
     '--ppf-side': `${photoSize.side}%`,
     '--ppf-top': `${photoSize.top}%`,
     // für den Griff (Stufe 6): feste Größe auf dem Bildschirm, nie weiter links als der Seitenrand
