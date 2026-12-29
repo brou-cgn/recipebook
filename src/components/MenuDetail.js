@@ -17,7 +17,7 @@ import { verlinkteRezepte, portionenMitVerlinkten, sammleMitVerlinkten } from '.
 import { verlinktSchluessel } from '../utils/einkaufPortionen';
 import { getCustomLists, addMissingConversionEntries } from '../utils/customLists';
 import useButtonIcons from '../hooks/useButtonIcons';
-import { subscribeToEvent, subscribeToCustomDrinks, getAllCustomDrinks, subscribeToGuestProfiles } from '../utils/eventsFirestore';
+import { subscribeToEvent, subscribeToGuestProfiles } from '../utils/eventsFirestore';
 import { darfEventLesen, darfGaesteLesen } from '../utils/eventLeserecht';
 import { mergePredefinedDrinks } from '../utils/drinkCategories';
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
@@ -88,12 +88,15 @@ const getraenkAusFreigabe = (wein) => ({
 });
 
 const MOBILE_TABLET_BREAKPOINT = 768;
+const KEINE_GETRAENKE = [];
 
 /**
  * Menüansicht, auch auf der Freigabe-Seite. Vom Ablauf in den Kochmodus und zurück (useAblaufWeg.js): `onKochmodus` öffnet das Rezept
  * eines Schritts, `ablaufStand` bringt danach den Ablauf an dieselbe Stelle zurück, mit `onAblaufGeschlossen` endet der Weg.
+ *
+ * `customDrinks` sind die Getränke aller Mitglieder, denn ein Menü und sein Event nennen auch fremde.
  */
-function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPublish, onSelectRecipe, onToggleMenuFavorite, onOpenEvent, onKochmodus = null, ablaufStand = null, onAblaufGeschlossen, currentUser, allUsers, isSharedView }) {
+function MenuDetail({ menu: initialMenu, recipes, customDrinks = KEINE_GETRAENKE, customDrinksLoaded = true, onBack, onEdit, onDelete, onPublish, onSelectRecipe, onToggleMenuFavorite, onOpenEvent, onKochmodus = null, ablaufStand = null, onAblaufGeschlossen, currentUser, allUsers, isSharedView }) {
   const [menu, setMenu] = useState(initialMenu);
   // Texte der Festtafel; Gemeinsames mit der Rezeptansicht aus rezeptansicht.js (Mehrsprachigkeit PR 6f)
   const t = useTexte(festtafelTexte);
@@ -147,12 +150,10 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const missingSavedRef = useRef(false);
   const [linkedEvent, setLinkedEvent] = useState(null);
   const [linkedEventLoading, setLinkedEventLoading] = useState(false);
-  const [linkedEventCustomDrinks, setLinkedEventCustomDrinks] = useState([]);
   const [expandedDrinkId, setExpandedDrinkId] = useState(null);
   const [drinksCategoryImage, setDrinksCategoryImage] = useState(null);
   // Getränke-Rezepte ohne eigenes Bild zeigen ihr Kategoriebild (rezeptBilder.js), sonst das Drinks-Bild
   const kategorieBilder = useKategorieBilder(recipes);
-  const [manualDrinkCatalog, setManualDrinkCatalog] = useState([]);
   // Weine des Menüs von getSharedMenuWeine (nur Freigabe-Seite, siehe unten), sonst null
   const [freigabeWeine, setFreigabeWeine] = useState(null);
   const {
@@ -210,33 +211,17 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   useEffect(() => {
     if (!menu.eventId || !menu.eventOwnerId || !eventLesbar) {
       setLinkedEvent(null);
-      setLinkedEventCustomDrinks([]);
       setLinkedEventLoading(false);
       return undefined;
     }
     setLinkedEventLoading(true);
-    let firstEventSnapshot = true;
-    let firstDrinksSnapshot = true;
-    // Lehnen die Regeln trotzdem endgültig ab (z. B. Rolle entzogen), endet das Laden ohne Getränke
-    const zugriffVerweigert = () => setLinkedEventLoading(false);
-    const unsubEvent = subscribeToEvent(menu.eventOwnerId, menu.eventId, (event) => {
+    return subscribeToEvent(menu.eventOwnerId, menu.eventId, (event) => {
       setLinkedEvent(event);
-      if (firstEventSnapshot) {
-        firstEventSnapshot = false;
-        if (!firstDrinksSnapshot) setLinkedEventLoading(false);
-      }
-    }, { onPermissionDenied: zugriffVerweigert });
-    const unsubDrinks = subscribeToCustomDrinks(menu.eventOwnerId, (drinks) => {
-      setLinkedEventCustomDrinks(drinks);
-      if (firstDrinksSnapshot) {
-        firstDrinksSnapshot = false;
-        if (!firstEventSnapshot) setLinkedEventLoading(false);
-      }
-    }, { onPermissionDenied: zugriffVerweigert });
-    return () => {
-      unsubEvent();
-      unsubDrinks();
-    };
+      setLinkedEventLoading(false);
+    }, {
+      // Lehnen die Regeln trotzdem endgültig ab (z. B. Rolle entzogen), endet das Laden ohne Getränke
+      onPermissionDenied: () => setLinkedEventLoading(false),
+    });
   }, [menu.eventId, menu.eventOwnerId, eventLesbar]);
 
   // Guests selected for this menu, used to show a "Gäste: ..." Fließtext on
@@ -279,22 +264,6 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     [menu.sections]
   );
 
-  // Load the drink catalog needed to resolve manually added drinks, once, only
-  // when the menu actually has any (no live sync, matching the event drinks load).
-  useEffect(() => {
-    if (!hasManualDrinks || !currentUser?.id) {
-      setManualDrinkCatalog([]);
-      return undefined;
-    }
-    let cancelled = false;
-    getAllCustomDrinks().then((drinks) => {
-      if (!cancelled) setManualDrinkCatalog(drinks);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [hasManualDrinks, currentUser?.id]);
-
   // Freigabe-Seite: Wer das verknüpfte Event nicht lesen darf (Gäste, andere Mitglieder) oder ohne
   // Anmeldung keine Getränke-Bibliothek, bekommt die Weine des Menüs vom Server (nur Weine und Sekt,
   // ohne Mengen). Schlägt das fehl, bleiben die Listen leer und die Weinbegleitung zeigt die Weinstile.
@@ -318,7 +287,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   const resolveManualDrinks = useCallback((drinkIds) => {
     if (!Array.isArray(drinkIds) || drinkIds.length === 0) return [];
     const freigabeKatalog = [...(freigabeWeine?.event || []), ...(freigabeWeine?.menue || [])].map(getraenkAusFreigabe);
-    const allDrinks = mergePredefinedDrinks([...freigabeKatalog, ...manualDrinkCatalog], currentUser?.id);
+    const allDrinks = mergePredefinedDrinks([...freigabeKatalog, ...customDrinks], currentUser?.id);
     return drinkIds.map((drinkId) => {
       const drink = allDrinks.find((d) => d.id === drinkId);
       // Auf der Freigabe-Seite kein Getränk, das sich nicht auflösen lässt: sonst stünde die interne ID als Name da
@@ -334,7 +303,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
         ...weinAngabenVon(drink, display),
       };
     }).filter(Boolean);
-  }, [freigabeWeine, manualDrinkCatalog, currentUser?.id, isSharedView, recipes, tGetraenke, kategorieBilder, drinksCategoryImage]);
+  }, [freigabeWeine, customDrinks, currentUser?.id, isSharedView, recipes, tGetraenke, kategorieBilder, drinksCategoryImage]);
 
   // Weine des verknüpften Events von getSharedMenuWeine: nur für die Weinbegleitung, nicht als Karten unter
   // „Drinks“ (dort stünden ohne Mengen und ohne die übrigen Getränke des Events nur die Weine)
@@ -345,7 +314,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
 
   const eventDrinks = useMemo(() => {
     if (!linkedEvent) return [];
-    const allDrinks = mergePredefinedDrinks(linkedEventCustomDrinks);
+    const allDrinks = mergePredefinedDrinks(customDrinks, menu.eventOwnerId);
     const ids = Array.isArray(linkedEvent.customDrinkIds) ? linkedEvent.customDrinkIds : [];
     return ids.map((drinkId) => {
       const drink = allDrinks.find((d) => d.id === drinkId);
@@ -361,8 +330,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
         ...weinAngabenVon(drink, display),
       };
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkedEvent, linkedEventCustomDrinks, recipes, drinksCategoryImage, kategorieBilder, tGetraenke]);
+  }, [linkedEvent, customDrinks, menu.eventOwnerId, recipes, drinksCategoryImage, kategorieBilder, tGetraenke]);
 
   const authorName = useMemo(() => {
     if (!menu.authorId || !allUsers || allUsers.length === 0) return null;
@@ -844,7 +812,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
             !eventDrinkIds.has(drink.id) && (!drink.recipeId || !sectionRecipeIds.has(drink.recipeId))
           );
           const sectionDrinks = isDrinksSection ? [...dedupedEventDrinks, ...dedupedManualDrinks] : [];
-          const isLoadingDrinks = isDrinksSection && linkedEventLoading;
+          const isLoadingDrinks = isDrinksSection && (linkedEventLoading || (!customDrinksLoaded && sectionDrinks.length > 0));
           const hasCards = section.recipes.length > 0 || sectionDrinks.length > 0;
 
           // Recipes and drinks are shown in the free-sort order saved from

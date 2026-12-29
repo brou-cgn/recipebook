@@ -130,6 +130,8 @@ export default function Ansicht(props) {
         onKochmodus={rezepte.zeigeAusAblauf}
         ablaufStand={rezepte.ablaufWeg.weg?.stand}
         onAblaufGeschlossen={rezepte.ablaufWeg.beende}
+        customDrinks={eventDaten.customDrinks}
+        customDrinksLoaded={eventDaten.customDrinksLoaded}
         currentUser={currentUser}
         allUsers={allUsers}
       />

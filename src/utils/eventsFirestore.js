@@ -9,7 +9,6 @@ import {
   collectionGroup,
   doc,
   getDoc,
-  getDocs,
   addDoc,
   setDoc,
   deleteDoc,
@@ -258,8 +257,6 @@ const MAX_EVENTS = 1000;
 const MAX_GETRAENKE = 2000;
 const MAX_GAESTE = 2000;
 
-const alleGetraenke = () => query(collectionGroup(db, 'customDrinks'), limit(MAX_GETRAENKE));
-
 /**
  * Set up a real-time listener for a user's events, newest/next first.
  * @param {string} uid - Current user ID
@@ -497,30 +494,6 @@ export const submitConsumption = async (eventId, gebinde, verbrauchGesperrtKateg
 // ---------------------------------------------------------------------------
 
 /**
- * Set up a real-time listener for a user's custom drinks, ordered by name.
- * @param {string} uid - Current user ID
- * @param {Function} callback - Receives the array of custom drinks
- * @param {{onPermissionDenied?: Function}} [options] - called once when the current user may not
- *   read the drinks (see subscribeWithRetry); the listener has stopped then
- * @returns {Function} Unsubscribe function
- */
-export const subscribeToCustomDrinks = (uid, callback, { onPermissionDenied = null } = {}) => {
-  const ref = collection(db, 'users', uid, 'customDrinks');
-  const q = query(ref, orderBy('name', 'asc'), limit(MAX_GETRAENKE));
-  return subscribeWithRetry('customDrinks', q, (snapshot) => {
-    const drinks = [];
-    snapshot.forEach((docSnap) => {
-      const data = docSnap.data();
-      // Docs carrying extendsOwnerId are this user's additional-units
-      // contributions to someone else's drink, not drinks of their own.
-      if (data.extendsOwnerId) return;
-      drinks.push({ id: docSnap.id, ...data });
-    });
-    callback(drinks);
-  }, { onPermissionDenied });
-};
-
-/**
  * Set up a real-time listener across ALL users' custom drinks, ordered by
  * name. Drinks are a shared library visible to everyone; each drink is
  * annotated with `ownerId` (derived from its document path) so callers can
@@ -529,33 +502,14 @@ export const subscribeToCustomDrinks = (uid, callback, { onPermissionDenied = nu
  * @returns {Function} Unsubscribe function
  */
 export const subscribeToAllCustomDrinks = (callback) => {
-  return subscribeWithRetry('all customDrinks', alleGetraenke(), (snapshot) => {
+  const alle = query(collectionGroup(db, 'customDrinks'), limit(MAX_GETRAENKE));
+  return subscribeWithRetry('all customDrinks', alle, (snapshot) => {
     const drinks = [];
     snapshot.forEach((docSnap) => {
       drinks.push({ id: docSnap.id, ...docSnap.data(), ownerId: docSnap.ref.parent.parent.id });
     });
     callback(sortDrinksByName(mergeDrinkUnitAdditions(drinks)));
   });
-};
-
-/**
- * Get ALL users' custom drinks (one-time fetch, ordered by name). Drinks are
- * a shared library visible to everyone; each drink is annotated with
- * `ownerId` (derived from its document path).
- * @returns {Promise<Array>} The custom drinks
- */
-export const getAllCustomDrinks = async () => {
-  try {
-    const snapshot = await getDocs(alleGetraenke());
-    const drinks = [];
-    snapshot.forEach((docSnap) => {
-      drinks.push({ id: docSnap.id, ...docSnap.data(), ownerId: docSnap.ref.parent.parent.id });
-    });
-    return sortDrinksByName(mergeDrinkUnitAdditions(drinks));
-  } catch (error) {
-    console.error('Error getting all customDrinks:', error);
-    return [];
-  }
 };
 
 /**

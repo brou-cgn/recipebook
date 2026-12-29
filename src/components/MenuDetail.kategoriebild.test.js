@@ -34,22 +34,20 @@ jest.mock('../utils/menuFirestore', () => ({
 }));
 jest.mock('../utils/categoryImages', () => ({ getImageForCategory: () => Promise.resolve(null) }));
 const mockSubscribeToEvent = jest.fn();
-const mockSubscribeToCustomDrinks = jest.fn();
 jest.mock('../utils/eventsFirestore', () => ({
   getEvent: jest.fn(() => Promise.resolve(null)),
-  getAllCustomDrinks: () => Promise.resolve([]),
   subscribeToEvent: (...args) => mockSubscribeToEvent(...args) || (() => {}),
-  subscribeToCustomDrinks: (...args) => mockSubscribeToCustomDrinks(...args) || (() => {}),
   subscribeToGuestProfiles: () => () => {},
 }));
 
 const KUCHEN_BILD = 'data:image/png;base64,S1VDSEVO';
 const COCKTAIL_BILD = 'data:image/png;base64,Q09DS1RBSUw=';
 
-const renderMenu = (menu, recipes) => render(
+const renderMenu = (menu, recipes, customDrinks = []) => render(
   <MenuDetail
     menu={menu}
     recipes={recipes}
+    customDrinks={customDrinks}
     onBack={() => {}}
     onEdit={() => {}}
     onDelete={() => {}}
@@ -83,10 +81,6 @@ test('Getränke-Karte (Event-Getränk mit Rezept ohne Bild) zeigt das Kategorieb
     cb({ customDrinkIds: ['drink-mojito'], berechnung: { ergebnis: [] } });
     return () => {};
   });
-  mockSubscribeToCustomDrinks.mockImplementation((ownerId, cb) => {
-    cb([{ id: 'drink-mojito', name: '#recipe:mojito:Mojito' }]);
-    return () => {};
-  });
   const mojito = { id: 'mojito', title: 'Mojito', speisekategorie: ['Cocktail'], ingredients: [] };
   renderMenu({
     id: 'm2',
@@ -94,7 +88,7 @@ test('Getränke-Karte (Event-Getränk mit Rezept ohne Bild) zeigt das Kategorieb
     eventId: 'event-1',
     eventOwnerId: 'user-1',
     sections: [{ name: 'Hauptspeise', recipeIds: [] }],
-  }, [mojito]);
+  }, [mojito], [{ id: 'drink-mojito', name: '#recipe:mojito:Mojito' }]);
 
   const bild = await screen.findByRole('img', { name: 'Mojito' });
   expect(bild).toHaveAttribute('src', COCKTAIL_BILD);

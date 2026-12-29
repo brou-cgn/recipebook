@@ -733,79 +733,87 @@ test('calculate leitet Kategorien mit eigenem Budget aus custom drinks ab, wenn 
   assert.equal(bitburger.literMitPuffer, bierAlkoholfrei.literMitPuffer);
 });
 
-test('loadCustomDrinks uebernimmt fuer predefined_mineralwasser gespeicherte einheiten aus Firestore', async () => {
-  const db = {
-    collection() {
-      return {
-        doc() {
-          return {
-            collection() {
-              return {
-                doc() {
-                  return {
-                    async get() {
-                      return {
-                        exists: true,
-                        data() {
-                          return {
-                            name: 'Mineralwasser (falsch)',
-                            kategorie: 'softdrinks',
-                            einheiten: [{einheitsgroesse: 1.5, gebindeinheit: 'Kasten', einheitenProGebinde: 6}],
-                          };
-                        },
-                      };
-                    },
-                  };
-                },
-              };
-            },
-          };
-        },
-      };
-    },
-  };
+/** Getraenke aller Mitglieder, je Eintrag 'besitzer/getraenk': daten */
+const bibliothek = (getraenke) => {
+  const docs = Object.entries(getraenke).map(([pfad, daten]) => {
+    const [besitzer, id] = pfad.split('/');
+    return {id, ref: {parent: {parent: {id: besitzer}}}, data: () => daten};
+  });
+  return {collectionGroup: (name) => ({limit: () => ({get: async () => ({docs: name === 'customDrinks' ? docs : []})})})};
+};
+const FLASCHE = {einheitsgroesse: 0.75, gebindeinheit: 'Flasche', einheitenProGebinde: 1};
+const KARTON = {einheitsgroesse: 4.5, gebindeinheit: 'Karton', einheitenProGebinde: 6};
 
-  const result = await _internal.loadCustomDrinks(db, 'user-1', ['predefined_mineralwasser']);
+test('loadCustomDrinks uebernimmt fuer predefined_mineralwasser die eigenen einheiten, nicht die anderer', async () => {
+  const eigene = [{einheitsgroesse: 1.5, gebindeinheit: 'Kasten', einheitenProGebinde: 6}];
+  const db = bibliothek({
+    'anna/predefined_mineralwasser': {einheiten: [FLASCHE]},
+    'user-1/predefined_mineralwasser': {name: 'Mineralwasser (falsch)', kategorie: 'softdrinks', einheiten: eigene},
+  });
 
-  assert.ok(result.predefined_mineralwasser, 'predefined_mineralwasser wurde aufgeloest');
-  assert.deepEqual(result.predefined_mineralwasser.einheiten, [{einheitsgroesse: 1.5, gebindeinheit: 'Kasten', einheitenProGebinde: 6}]);
-  assert.equal(result.predefined_mineralwasser.name, 'Mineralwasser');
-  assert.equal(result.predefined_mineralwasser.kategorie, 'wasser');
-  assert.equal(result.predefined_mineralwasser.predefined, true);
+  const {predefined_mineralwasser: wasser} = await _internal.loadCustomDrinks(db, 'user-1', ['predefined_mineralwasser']);
+
+  assert.deepEqual(wasser, {name: 'Mineralwasser', kategorie: 'wasser', einheiten: eigene, predefined: true});
 });
 
-test('loadCustomDrinks verwendet fallback fuer predefined_mineralwasser ohne Firestore-Dokument', async () => {
-  const db = {
-    collection() {
-      return {
-        doc() {
-          return {
-            collection() {
-              return {
-                doc() {
-                  return {
-                    async get() {
-                      return {exists: false};
-                    },
-                  };
-                },
-              };
-            },
-          };
-        },
-      };
+test('loadCustomDrinks verwendet fallback fuer predefined_mineralwasser ohne eigenes Dokument', async () => {
+  const db = bibliothek({'anna/predefined_mineralwasser': {einheiten: [FLASCHE]}});
+
+  const {predefined_mineralwasser: wasser} = await _internal.loadCustomDrinks(db, 'user-1', ['predefined_mineralwasser']);
+
+  assert.deepEqual(wasser, {
+    name: 'Mineralwasser',
+    kategorie: 'wasser',
+    einheiten: [{einheitsgroesse: 1.0, gebindeinheit: 'Flasche', einheitenProGebinde: 1}],
+    predefined: true,
+  });
+});
+
+/** Rechnet ein Event von user-1 mit einer Flasche Wein, Getraenk 'riesling' */
+const rechneMitRiesling = async (getraenke, event = {}) => _internal.calculate(
+    {
+      durationHours: 4,
+      guests: {adults: 10, children: 0},
+      categories: ['wein'],
+      customDrinkIds: ['riesling'],
+      pufferProzent: 0,
+      ...event,
     },
-  };
+    DRINK_WEIGHTS,
+    await _internal.loadCustomDrinks(bibliothek(getraenke), 'user-1', ['riesling']),
+);
 
-  const result = await _internal.loadCustomDrinks(db, 'user-1', ['predefined_mineralwasser']);
+test('ein Getraenk eines anderen Mitglieds steht auf der Einkaufsliste (Tech-Check F35)', async () => {
+  const {ergebnis, warnungen} = await rechneMitRiesling({
+    'anna/riesling': {name: 'Riesling', kategorie: 'wein_weisswein', einheiten: [FLASCHE]},
+  });
 
-  assert.ok(result.predefined_mineralwasser, 'predefined_mineralwasser wurde aufgeloest');
-  assert.deepEqual(result.predefined_mineralwasser.einheiten, [
-    {einheitsgroesse: 1.0, gebindeinheit: 'Flasche', einheitenProGebinde: 1},
-  ]);
-  assert.equal(result.predefined_mineralwasser.name, 'Mineralwasser');
-  assert.equal(result.predefined_mineralwasser.kategorie, 'wasser');
-  assert.equal(result.predefined_mineralwasser.predefined, true);
+  const [wein, riesling] = ergebnis;
+  assert.equal(wein.hasCustomDrinkCoverage, true);
+  assert.equal(riesling.drinkLabel, 'Riesling');
+  assert.equal(riesling.literMitPuffer, wein.literMitPuffer);
+  assert.equal(riesling.anzahlGebinde, Math.ceil(wein.literMitPuffer / 0.75));
+  assert.deepEqual(warnungen, []);
+});
+
+test('ergaenzte Einheiten zaehlen mit, auch zu fremden Getraenken und in der Reihenfolge der App', async () => {
+  const {ergebnis} = await rechneMitRiesling({
+    'anna/riesling': {name: 'Riesling', kategorie: 'wein', einheiten: [FLASCHE]},
+    'ben/riesling': {extendsOwnerId: 'anna', einheiten: [{...FLASCHE, einheitsgroesse: 1.5}]},
+    'user-1/riesling': {extendsOwnerId: 'anna', einheiten: [KARTON]},
+  }, {drinkSelectedEinheiten: {riesling: [2]}});
+
+  const riesling = ergebnis.find(({isCustomDrink}) => isCustomDrink);
+  assert.equal(riesling.drinkLabel, 'Riesling');
+  assert.equal(riesling.gebinde, 'Karton');
+  assert.equal(riesling.gebindeGroesseLiter, 4.5);
+});
+
+test('ein geloeschtes Getraenk fehlt und wird genannt, auch wenn noch Einheiten dazu da sind', async () => {
+  const {ergebnis, warnungen} = await rechneMitRiesling({'user-1/riesling': {extendsOwnerId: 'anna', einheiten: [KARTON]}});
+
+  assert.equal(ergebnis.some(({isCustomDrink}) => isCustomDrink), false);
+  assert.equal(warnungen.length, 1);
 });
 
 test('calculate erzeugt fuer "predefined_mineralwasser" keine Warnung und eine isPredefinedDrink-Zeile', () => {

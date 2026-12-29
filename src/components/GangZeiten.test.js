@@ -23,9 +23,7 @@ jest.mock('../utils/menuFirestore', () => ({
 jest.mock('../utils/categoryImages', () => ({ getImageForCategory: () => Promise.resolve(null) }));
 let mockEvent = null;
 jest.mock('../utils/eventsFirestore', () => ({
-  getAllCustomDrinks: () => Promise.resolve([]),
   subscribeToEvent: (_besitzer, _id, melde) => { melde(mockEvent); return () => {}; },
-  subscribeToCustomDrinks: (_besitzer, melde) => { melde([]); return () => {}; },
 }));
 
 const recipes = [{ id: 'a', title: 'Suppe' }, { id: 'b', title: 'Reh' }, { id: 'c', title: 'Crème' }];

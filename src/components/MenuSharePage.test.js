@@ -20,10 +20,11 @@ jest.mock('./RecipeDetail', () => {
   };
 });
 
-jest.mock('./MenuDetail', () => function MockMenuDetail({ menu, onSelectRecipe }) {
+jest.mock('./MenuDetail', () => function MockMenuDetail({ menu, customDrinks, customDrinksLoaded, onSelectRecipe }) {
   return (
     <div data-testid="menu-detail">
       {menu?.title}
+      <p>{customDrinksLoaded ? `Getränke: ${customDrinks.map(({ name }) => name).join(', ') || 'keine'}` : 'Getränke laden'}</p>
       {menu?.sections?.map((s) =>
         s.recipeIds?.map((id) => (
           <button key={id} data-testid={`select-recipe-${id}`} onClick={() => onSelectRecipe({ id, title: `Recipe ${id}` })}>
@@ -44,6 +45,11 @@ jest.mock('../utils/menuFirestore', () => ({
 
 jest.mock('../utils/recipeFirestore', () => ({
   getRecipesByIds: (...args) => mockGetRecipesByIds(...args),
+}));
+
+const mockSubscribeToAllCustomDrinks = jest.fn();
+jest.mock('../utils/eventsFirestore', () => ({
+  subscribeToAllCustomDrinks: (...args) => mockSubscribeToAllCustomDrinks(...args),
 }));
 
 // Firestore stubs required by NutritionReferenceProvider — use top-level
@@ -122,6 +128,46 @@ describe('MenuSharePage', () => {
     expect(screen.getByTestId('recipe-detail')).toBeInTheDocument();
     // MockMenuDetail passes { id, title: `Recipe ${id}` }, so title is "Recipe r1"
     expect(screen.getByText(/Recipe r1/)).toBeInTheDocument();
+  });
+
+  describe('Getränke des Menüs (Tech-Check F35)', () => {
+    const zeige = async (menu, currentUser) => {
+      mockGetMenuByShareId.mockResolvedValue({ id: 'menu-1', title: 'Shared Menu', sections: [], ...menu });
+      mockGetRecipesByIds.mockResolvedValue([]);
+      await act(async () => {
+        renderWithProvider(<MenuSharePage shareId="menu-share-abc" currentUser={currentUser} onClose={() => {}} />);
+      });
+    };
+    const MITGLIED = { id: 'ben', role: 'read' };
+    let melde;
+    beforeEach(() => {
+      mockSubscribeToAllCustomDrinks.mockImplementation((callback) => {
+        melde = callback;
+        return () => {};
+      });
+    });
+
+    test.each([
+      ['im Abschnitt „Drinks“', { sections: [{ name: 'Drinks', recipeIds: [], drinkIds: ['cola'] }] }],
+      ['im verknüpften Event', { eventId: 'fest', eventOwnerId: 'ben' }],
+    ])('Angemeldete lesen sie mit, wenn welche stehen: %s', async (_wo, menu) => {
+      await zeige(menu, MITGLIED);
+      expect(screen.getByText('Getränke laden')).toBeInTheDocument();
+
+      act(() => melde([{ id: 'cola', ownerId: 'anna', name: 'Cola' }]));
+
+      expect(screen.getByText('Getränke: Cola')).toBeInTheDocument();
+    });
+
+    test.each([
+      ['ohne Anmeldung, denn die Regeln lassen es nicht zu', { eventId: 'fest', eventOwnerId: 'anna' }, null],
+      ['für ein Menü ohne Event und Getränke', { sections: [{ name: 'Hauptgang', recipeIds: [] }] }, MITGLIED],
+    ])('liest sie nicht %s', async (_wann, menu, currentUser) => {
+      await zeige(menu, currentUser);
+
+      expect(screen.getByText('Getränke: keine')).toBeInTheDocument();
+      expect(mockSubscribeToAllCustomDrinks).not.toHaveBeenCalled();
+    });
   });
 
   test('shows loading state while fetching menu', () => {

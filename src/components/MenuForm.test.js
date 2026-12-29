@@ -3,7 +3,6 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import MenuForm from './MenuForm';
 import { SpracheProvider } from '../contexts/SpracheContext';
 
-const mockSubscribeToCustomDrinks = jest.fn();
 const mockSubscribeToEvent = jest.fn();
 const mockSaveCustomDrink = jest.fn();
 const mockCalculateEventDrinks = jest.fn();
@@ -51,7 +50,6 @@ jest.mock('../utils/categoryImages', () => ({
 
 jest.mock('../utils/eventsFirestore', () => ({
   subscribeToEvent: (...args) => mockSubscribeToEvent(...args),
-  subscribeToCustomDrinks: (...args) => mockSubscribeToCustomDrinks(...args),
   saveCustomDrink: (...args) => mockSaveCustomDrink(...args),
   calculateEventDrinks: (...args) => mockCalculateEventDrinks(...args),
   getEvent: (...args) => mockGetEvent(...args),
@@ -134,10 +132,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockSortableContextItemsCalls.length = 0;
   capturedEventFormProps = null;
-  mockSubscribeToCustomDrinks.mockImplementation((uid, callback) => {
-    callback(customDrinks);
-    return () => {};
-  });
   mockSubscribeToEvent.mockImplementation(() => () => {});
   mockSaveCustomDrink.mockResolvedValue('drink-new-mojito');
   mockUpdateMenu.mockResolvedValue();
@@ -650,10 +644,6 @@ describe('MenuForm - linked event drinks display', () => {
       callback({ id: 'event-1', eventName: 'Testparty', customDrinkIds: [linkedDrink.id] });
       return () => {};
     });
-    mockSubscribeToCustomDrinks.mockImplementation((uid, callback) => {
-      callback([linkedDrink]);
-      return () => {};
-    });
 
     render(
       <MenuForm
@@ -669,7 +659,7 @@ describe('MenuForm - linked event drinks display', () => {
         onCancel={jest.fn()}
         currentUser={currentUser}
         guestProfiles={guests}
-        customDrinks={customDrinks}
+        customDrinks={[linkedDrink]}
       />
     );
 
@@ -687,10 +677,6 @@ describe('MenuForm - linked event drinks display', () => {
       callback({ id: 'event-1', eventName: 'Testparty', customDrinkIds: [linkedDrink.id] });
       return () => {};
     });
-    mockSubscribeToCustomDrinks.mockImplementation((uid, callback) => {
-      callback([linkedDrink]);
-      return () => {};
-    });
 
     render(
       <MenuForm
@@ -706,7 +692,7 @@ describe('MenuForm - linked event drinks display', () => {
         onCancel={jest.fn()}
         currentUser={currentUser}
         guestProfiles={guests}
-        customDrinks={customDrinks}
+        customDrinks={[linkedDrink]}
       />
     );
 
