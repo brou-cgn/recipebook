@@ -10,7 +10,9 @@ vor dem PR ansehen, statt sie über mehrere PRs auszuprobieren (Tech-Check W2, R
 ## Voraussetzungen
 
 - Node 24 wie in der CI (`firebase-tools` 16 unterstützt Node 20 nicht mehr), `npm ci` im Repo-Wurzelordner (für Vite).
-- Java 25 oder neuer für die Emulatoren; mit älterem Java bricht `firebase-tools` 16 ab.
+- Java 25 oder neuer für die Emulatoren; mit älterem Java bricht `firebase-tools` 16 ab. Die Claude-Cloud-Sessions
+  bringen nur Java 21 mit, dort zuerst `apt-get update && apt-get install -y openjdk-25-jre-headless`
+  (ausprobiert am 29.12.2026, auch für die Regel-Tests).
 - Einmal `cd rules-tests && npm ci` (bringt `firebase-tools` mit, dieselben Emulatoren wie die Regel-Tests).
 - Playwright mit Chromium. In den Claude-Cloud-Sessions ist es vorinstalliert; lokal
   `npm i -g playwright && npx playwright install chromium`.
@@ -28,9 +30,12 @@ scripts/screenshots/run.sh entwurf --css entwurf.css --variants desktop-hell,han
 zu ändern; `--variants` beschränkt auf einzelne Varianten. Läuft auf dem Port des Dev-Servers
 (5174) schon ein Server, bricht der Lauf ab, damit die Bilder nicht dessen Stand zeigen.
 
-Ein voller Lauf macht 286 Bilder in vier Varianten (Stand 25.11.2026). Jedes Bild meldet sich neu an und braucht in
-der Cloud-Session gut fünf Sekunden (gemessen am 22.11.2026), der volle Lauf also gut 20 Minuten;
-für Vorher-nachher-Vergleiche einzelner Bildschirme reichen `--only` und `--variants`. Ergebnis:
+Ein voller Lauf macht 784 Bilder (Stand 29.12.2026): rund 190 je Variante am Rechner und auf dem Handy, dazu 24 auf
+dem Tablet. Jedes Bild meldet sich neu an und braucht in der Cloud-Session gut fünf Sekunden (gemessen am 22.11.2026),
+der volle Lauf also über eine Stunde. Für einen Rundgang reichen meist zwei Varianten, etwa `desktop-hell` und
+`handy-dunkel`; am 29.12.2026 liefen beide gleichzeitig in 24 Minuten durch. Weil die Ports fest sind, braucht jeder
+gleichzeitige Lauf einen eigenen Worktree und einen eigenen Netz-Namensraum (`unshare -n`, darin `lo` einschalten).
+Für Vorher-nachher-Vergleiche einzelner Bildschirme reichen `--only` und `--variants`. Ergebnis:
 je Variante ein Ordner mit PNG-Dateien und eine `index.html` mit allen Bildern als Raster.
 `screenshots-out/` steht in `.gitignore`.
 
