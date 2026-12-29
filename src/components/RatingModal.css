@@ -243,7 +243,7 @@
   }
 }
 
-.rating-heart-img {
+:where(.rating-modal) .rating-heart-img {
   width: 1em;
   height: 1em;
   object-fit: contain;

@@ -1,10 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { subscribeMyFollows, requestToFollow, stopFollowing } from '../utils/followFirestore';
-import '../components/UndoSnackbar.css';
+import UndoSnackbar from '../components/UndoSnackbar';
 import { useTexte } from './SpracheContext';
 import { erkannterText } from '../i18n/texte';
 import netzwerkTexte, { FOLGEN_MELDUNGEN } from '../i18n/texte/netzwerk';
-import allgemeinTexte from '../i18n/texte/allgemein';
 
 // Eigene ausgehende Follows (Vorhaben docs/vorhaben/follow.md, PR 4). Ohne Provider
 // oder ohne Freischaltung ist `enabled` false: Folgen-Buttons rendern dann nichts.
@@ -20,7 +19,6 @@ export function FollowProvider({ userId, enabled, onOpenProfile, children }) {
   const timerRef = useRef(null);
   // Hinweise nach einer Anfrage in der geltenden Sprache (Mehrsprachigkeit PR 6s)
   const t = useTexte(netzwerkTexte);
-  const tAllgemein = useTexte(allgemeinTexte);
 
   useEffect(() => {
     if (!active) {
@@ -72,16 +70,7 @@ export function FollowProvider({ userId, enabled, onOpenProfile, children }) {
   return (
     <FollowContext.Provider value={value}>
       {children}
-      {notice && (
-        <div className="undo-snackbar" role="status">
-          <span className="undo-snackbar-message">{notice.message}</span>
-          {notice.undo && (
-            <button type="button" className="undo-snackbar-action" onClick={notice.undo}>
-              {tAllgemein('rueckgaengig')}
-            </button>
-          )}
-        </div>
-      )}
+      {notice && <UndoSnackbar message={notice.message} onUndo={notice.undo} />}
     </FollowContext.Provider>
   );
 }

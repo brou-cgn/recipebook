@@ -81,15 +81,6 @@
   line-height: 1;
 }
 
-@keyframes pulse {
-  0%, 100% {
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  }
-  50% {
-    box-shadow: 0 4px 12px rgba(223, 122, 0, 0.4);
-  }
-}
-
 .recipe-detail-header {
   display: flex;
   justify-content: space-between;
@@ -99,7 +90,7 @@
   flex-wrap: nowrap;
 }
 
-.action-buttons {
+:where(.recipe-detail-container) .action-buttons {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -133,7 +124,7 @@
   border-radius: var(--radius-s);
 }
 
-.favorite-button {
+:where(.recipe-detail-container) .favorite-button {
   width: 48px;
   height: 48px;
   padding: 0;
@@ -158,13 +149,13 @@
     transform 0.15s ease;
 }
 
-.favorite-button:active {
+:where(.recipe-detail-container) .favorite-button:active {
   transform: scale(1.1);
   box-shadow: var(--shadow-button-active);
   opacity: 0.2;
 }
 
-.favorite-button .button-icon-image {
+:where(.recipe-detail-container) .favorite-button .button-icon-image {
   width: 1.4rem;
   height: 1.4rem;
   object-fit: contain;
@@ -223,7 +214,7 @@
 
 /* .shopping-list-trigger-button / .shopping-list-icon-img: see App.css — shared with MenuDetail, kept in the eagerly-loaded App.css so it's not order-dependent between the two lazy chunks. */
 
-.share-copy-url-button {
+:where(.recipe-detail-container) .share-copy-url-button {
   background: transparent;
   border: none;
   color: var(--color-text-muted);
@@ -240,12 +231,12 @@
   padding: 0;
 }
 
-.share-copy-url-button:active {
+:where(.recipe-detail-container) .share-copy-url-button:active {
   transform: scale(1.1);
   opacity: 0.2;
 }
 
-.copy-link-icon-img {
+:where(.recipe-detail-container) .copy-link-icon-img {
   width: 1.5rem;
   height: 1.5rem;
   object-fit: contain;
@@ -511,7 +502,7 @@
   object-fit: contain;
 }
 
-.mobile-action-buttons {
+:where(.recipe-detail-container) .mobile-action-buttons {
   display: flex;
   flex-wrap: nowrap;
   gap: 0.75rem;
@@ -823,7 +814,7 @@ p.recipe-translation-note {
   font-weight: 700;
 }
 
-.section-header {
+:where(.recipe-detail-container) .section-header {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -943,7 +934,7 @@ p.recipe-translation-note {
   /* Vier Symbol-Knöpfe, Bewertung und „Teilen“ teilen sich 358 px. „Teilen“ bleibt einzeilig (enger
      Innenabstand); ist die Beschriftung in einer Sprache länger, rückt der Knopf als Ganzes in die
      nächste Zeile, statt in sich umzubrechen (vorher Pfeil über dem Wort) */
-  .mobile-action-buttons {
+  :where(.recipe-detail-container) .mobile-action-buttons {
     display: flex;
     flex-wrap: wrap;
     flex: 1;
@@ -953,12 +944,12 @@ p.recipe-translation-note {
     -webkit-tap-highlight-color: transparent;
   }
 
-  .mobile-action-buttons .ui-button {
+  :where(.recipe-detail-container) .mobile-action-buttons .ui-button {
     padding: 0 12px;
     white-space: nowrap;
   }
 
-  .mobile-action-buttons .share-copy-url-button {
+  :where(.recipe-detail-container) .mobile-action-buttons .share-copy-url-button {
     width: 48px;
     height: 48px;
     padding: 0;
@@ -971,7 +962,7 @@ p.recipe-translation-note {
     margin-right: 0;
   }
 
-  .mobile-action-buttons .recipe-rating-detail-summary {
+  :where(.recipe-detail-container) .mobile-action-buttons .recipe-rating-detail-summary {
     height: 48px;
     padding: 0 0.5rem;
     display: flex;
@@ -2128,20 +2119,20 @@ p.recipe-translation-note {
 }
 
 /* Draft checkbox styling - admin only - unified design */
-.draft-checkbox-container {
+:where(.recipe-detail-container) .draft-checkbox-container {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
-.draft-checkbox-wrapper {
+:where(.recipe-detail-container) .draft-checkbox-wrapper {
   display: inline-flex;
   align-items: center;
   cursor: pointer;
   user-select: none;
 }
 
-.draft-checkbox {
+:where(.recipe-detail-container) .draft-checkbox {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -2157,11 +2148,11 @@ p.recipe-translation-note {
   transition: all 0.2s ease;
 }
 
-.draft-checkbox:checked {
+:where(.recipe-detail-container) .draft-checkbox:checked {
   background: var(--color-text);
 }
 
-.draft-checkbox:checked::after {
+:where(.recipe-detail-container) .draft-checkbox:checked::after {
   content: '✓';
   position: absolute;
   top: 50%;
@@ -2173,12 +2164,12 @@ p.recipe-translation-note {
   line-height: 1;
 }
 
-.draft-checkbox:hover {
+:where(.recipe-detail-container) .draft-checkbox:hover {
   border-color: var(--color-text-strong);
 }
 
 /* Edit FAB button - fixed bottom right, same style as add-icon-button in RecipeList */
-.edit-fab-button {
+:where(.recipe-detail-container) .edit-fab-button {
   position: fixed;
   bottom: 20px;
   right: 20px;
@@ -2208,24 +2199,24 @@ p.recipe-translation-note {
               box-shadow 0.15s ease;
 }
 
-.edit-fab-button .button-icon-image {
+:where(.recipe-detail-container) .edit-fab-button .button-icon-image {
   width: 1.4rem;
   height: 1.4rem;
   object-fit: contain;
 }
 
-.edit-fab-button:active {
+:where(.recipe-detail-container) .edit-fab-button:active {
   background: var(--color-surface);
   outline: none;
 }
 
-.edit-fab-button.pressed {
+:where(.recipe-detail-container) .edit-fab-button.pressed {
   transform: scale(1.15);
   box-shadow: var(--shadow-fab-active);
 }
 
 @media (max-width: 768px) {
-  .edit-fab-button {
+  :where(.recipe-detail-container) .edit-fab-button {
     width: 56px;
     height: 56px;
     min-width: 56px;

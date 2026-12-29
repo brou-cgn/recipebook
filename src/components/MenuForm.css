@@ -48,11 +48,11 @@
   padding: 1.5rem;
 }
 
-.form-group {
+:where(.menu-form-container) .form-group {
   margin-bottom: 1.5rem;
 }
 
-.form-group label {
+:where(.menu-form-container) .form-group label {
   display: block;
   margin-bottom: 0.5rem;
   color: var(--color-text);
@@ -60,9 +60,9 @@
   font-size: 0.95rem;
 }
 
-.form-group input[type="text"],
-.form-group input[type="date"],
-.form-group textarea {
+:where(.menu-form-container) .form-group input[type="text"],
+:where(.menu-form-container) .form-group input[type="date"],
+:where(.menu-form-container) .form-group textarea {
   width: 100%;
   padding: 0.75rem;
   border: 1px solid var(--color-border);
@@ -76,31 +76,31 @@
 /* Without this, the native date control keeps its own OS chrome in the
    resting (non-focused) state on some mobile browsers, which paints past
    our border-radius and leaves the top-right corner square. */
-.form-group input[type="date"] {
+:where(.menu-form-container) .form-group input[type="date"] {
   -webkit-appearance: none;
   appearance: none;
 }
 
-.form-group input:focus,
-.form-group textarea:focus {
+:where(.menu-form-container) .form-group input:focus,
+:where(.menu-form-container) .form-group textarea:focus {
   outline: none;
   border-color: var(--color-brand);
   -webkit-appearance: none;
   appearance: none;
 }
 
-.form-group textarea {
+:where(.menu-form-container) .form-group textarea {
   resize: none;
   min-height: 80px;
 }
 
-.form-section {
+:where(.menu-form-container) .form-section {
   margin-bottom: 2rem;
   padding-top: 1rem;
   border-top: 2px solid var(--color-border-subtle);
 }
 
-.form-section h3 {
+:where(.menu-form-container) .form-section h3 {
   margin: 0 0 1rem 0;
   color: var(--color-text-strong);
   font-size: var(--font-size-3xl);
@@ -245,7 +245,7 @@
   font-weight: 600;
 }
 
-.no-recipes {
+:where(.menu-form-container) .no-recipes {
   color: var(--color-text-soft);
   font-style: italic;
   padding: 1rem;
@@ -420,30 +420,30 @@ span.favorite-indicator {
   background: var(--color-events-tint);
 }
 
-.form-group .menu-description-field .menu-description-guest-search {
+:where(.menu-form-container) .form-group .menu-description-field .menu-description-guest-search {
   margin: 0 0 0.5rem;
 }
 
-.form-group .menu-description-field input.menu-description-guest-search-input {
+:where(.menu-form-container) .form-group .menu-description-field input.menu-description-guest-search-input {
   border: none;
   padding: 0.4rem 0;
   background: transparent;
 }
 
-.form-group .menu-description-field input.menu-description-guest-search-input:focus {
+:where(.menu-form-container) .form-group .menu-description-field input.menu-description-guest-search-input:focus {
   outline: none;
   border: none;
   background: transparent;
 }
 
-.form-group .menu-description-field textarea.menu-description-textarea {
+:where(.menu-form-container) .form-group .menu-description-field textarea.menu-description-textarea {
   border: none;
   padding: 0;
   margin: 0;
   background: transparent;
 }
 
-.form-group .menu-description-field textarea.menu-description-textarea:focus {
+:where(.menu-form-container) .form-group .menu-description-field textarea.menu-description-textarea:focus {
   outline: none;
   border: none;
 }
@@ -562,7 +562,7 @@ span.favorite-indicator {
 }
 
 /* FAB Save Button */
-.save-fab-button {
+:where(.menu-form-container) .save-fab-button {
   position: fixed;
   bottom: 20px;
   right: 20px;
@@ -591,7 +591,7 @@ span.favorite-indicator {
 }
 
 /* Cancel FAB button - circular button positioned at bottom-left */
-.cancel-fab-button {
+:where(.menu-form-container) .cancel-fab-button {
   background: var(--color-surface);
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
@@ -619,24 +619,24 @@ span.favorite-indicator {
   will-change: transform;
 }
 
-.save-fab-button:active {
+:where(.menu-form-container) .save-fab-button:active {
   transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
               background 0.15s ease,
               box-shadow 0.15s ease;
 }
 
-.cancel-fab-button:active {
+:where(.menu-form-container) .cancel-fab-button:active {
   background: var(--color-surface);
   outline: none;
 }
 
-.save-fab-button .button-icon-image {
+:where(.menu-form-container) .save-fab-button .button-icon-image {
   width: 1.2rem;
   height: 1.2rem;
   object-fit: contain;
 }
 
-.cancel-fab-button .button-icon-image {
+:where(.menu-form-container) .cancel-fab-button .button-icon-image {
   width: 1.2rem;
   height: 1.2rem;
   object-fit: contain;
@@ -644,15 +644,15 @@ span.favorite-indicator {
 
 /* Desktop: buttons live in the header, floating FABs are not shown */
 @media (min-width: 769px) {
-  .cancel-fab-button,
-  .save-fab-button {
+  :where(.menu-form-container) .cancel-fab-button,
+  :where(.menu-form-container) .save-fab-button {
     display: none;
   }
 }
 
 /* Mobile: Larger FAB button with pressed animation */
 @media (max-width: 768px) {
-  .save-fab-button {
+  :where(.menu-form-container) .save-fab-button {
     width: 56px;
     height: 56px;
     opacity: 0.85;
@@ -661,12 +661,12 @@ span.favorite-indicator {
                 box-shadow 0.15s ease;
   }
 
-  .save-fab-button.pressed {
+  :where(.menu-form-container) .save-fab-button.pressed {
     transform: scale(1.15);
     box-shadow: var(--shadow-fab-active);
   }
 
-  .cancel-fab-button.pressed {
+  :where(.menu-form-container) .cancel-fab-button.pressed {
     transform: scale(1.15);
     box-shadow: var(--shadow-fab-active);
   }
@@ -674,7 +674,7 @@ span.favorite-indicator {
 
 /* Mobile adjustments for cancel FAB button */
 @media (max-width: 768px) {
-  .cancel-fab-button {
+  :where(.menu-form-container) .cancel-fab-button {
     width: 56px;
     height: 56px;
   }
@@ -688,8 +688,8 @@ span.favorite-indicator {
 
 /* Mobile: keep the undo snackbar clear of the Cancel/Save FABs (56px, bottom: 20px) */
 @media (max-width: 768px) {
-  .menu-form-container .undo-snackbar {
-    bottom: 92px;
+  .menu-form-container {
+    --undo-abstand: 92px;
   }
 }
 

@@ -762,7 +762,7 @@
   border: 1px solid color-mix(in srgb, var(--color-bad-text) 30%, transparent);
 }
 
-.empty-state {
+:where(.settings-container) .empty-state {
   text-align: center;
   padding: 60px 20px;
   color: var(--color-text-faint);
@@ -1415,9 +1415,4 @@
   background: var(--color-surface);
   cursor: pointer;
   color: var(--color-brand);
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
 }

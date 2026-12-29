@@ -19,6 +19,7 @@ import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import ConfirmDialog from './ConfirmDialog';
 import Button from './Button';
+import UndoLeisten from './UndoLeisten';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereDatum, formatiereZahl } from '../i18n/format';
 import { getraenkKategorieAnzeige } from '../utils/drinkCategories';
@@ -706,14 +707,7 @@ function EventsPage({
           ))}
         </div>
       )}
-      {deleteBanners.map((banner) => (
-        <div key={banner.id} className="undo-snackbar" role="status">
-          <span>{banner.message}</span>
-          <button type="button" className="undo-snackbar-btn" onClick={() => undoDelete(banner.id)}>
-            {tAllgemein('rueckgaengig')}
-          </button>
-        </div>
-      ))}
+      <UndoLeisten banners={deleteBanners} onUndo={undoDelete} />
       <OverviewAddFab onClick={() => setSubView('new')} title={t('eventErstellen')} ariaLabel={t('eventErstellen')} />
       {isMobileView && (
         <button

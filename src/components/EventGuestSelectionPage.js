@@ -8,6 +8,7 @@ import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import DeleteRowButton from './DeleteRowButton';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import Button from './Button';
+import UndoLeisten from './UndoLeisten';
 import { useTexte } from '../contexts/SpracheContext';
 import eventsTexte from '../i18n/texte/events';
 import allgemeinTexte from '../i18n/texte/allgemein';
@@ -261,14 +262,7 @@ function EventGuestSelectionPage({
               })}
             </div>
           )}
-          {deleteBanners.map((banner) => (
-            <div key={banner.id} className="undo-snackbar" role="status">
-              <span>{banner.message}</span>
-              <button type="button" className="undo-snackbar-btn" onClick={() => undoDelete(banner.id)}>
-                {tAllgemein('rueckgaengig')}
-              </button>
-            </div>
-          ))}
+          <UndoLeisten banners={deleteBanners} onUndo={undoDelete} />
 
           <div className="events-guest-summary-badges">
             <span className="events-summary-badge">

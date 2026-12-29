@@ -111,17 +111,19 @@
   font-size: 0.9em;
 }
 
-/* ===== Druck: alles außer #print-root ausblenden ===== */
+/* ===== Druck: alles außer #print-root ausblenden =====
+   Nur, solange printRunner.js druckt (Klasse am body). Diese Datei bleibt danach geladen, und ohne die Klasse käme jede
+   andere Seite, die jemand über den Browser druckt, leer aus dem Drucker. */
 @media print {
-  html,
-  body {
+  html:has(> .ppv-printing),
+  .ppv-printing {
     margin: 0 !important;
     padding: 0 !important;
     background: #fff !important;
     color: #000 !important;
   }
 
-  body > *:not(#print-root) {
+  .ppv-printing > *:not(#print-root) {
     display: none !important;
   }
 

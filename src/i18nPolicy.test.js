@@ -75,7 +75,7 @@ const NUR_DEUTSCH = new Set([
 // src/i18n/texte/druck.js): 77 Textstellen in 2 Dateien. Davor am selben Tag 82 in 4 Dateien (Stufe 1),
 // am 23.11.2026 (PR 6s) 85 in 5 Dateien.
 const BASELINE = {
-  'components/WichtelPage.js': 65,
+  'components/WichtelPage.js': 64,
   'components/WichtelTeilnehmerFormular.js': 11,
 };
 

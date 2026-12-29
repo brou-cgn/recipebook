@@ -22,6 +22,7 @@ import { updateRecipe } from '../utils/recipeFirestore';
 import { canDirectlyEditRecipe } from '../utils/userManagement';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import Button from './Button';
+import UndoLeisten from './UndoLeisten';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereZahl } from '../i18n/format';
 import { STANDARD_SPRACHE } from '../i18n/sprachen';
@@ -537,8 +538,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
 
   // Entfernen wirkt sofort, „Rückgängig“ setzt die Zeile (Einheit, Rebsorte) an der alten Stelle wieder ein.
   // Die Sitzung zählt hoch, sobald das Formular schließt oder ein anderes Getränk zeigt: Ein Rückgängig aus
-  // einem früheren Formular darf nicht im neuen landen. Der Schlüssel beginnt mit dem Feld, damit die
-  // Snackbar unter der richtigen Liste erscheint.
+  // einem früheren Formular darf nicht im neuen landen.
   const removeFormZeile = (feld, idx, message) => {
     if (idx < 0 || idx >= form[feld].length) return;
     const removed = form[feld][idx];
@@ -547,7 +547,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     if (!message) return;
     einheitRemovalCounterRef.current += 1;
     einheitUndo.scheduleDelete({
-      key: `${feld}-${session}-${einheitRemovalCounterRef.current}`,
+      key: `${session}-${einheitRemovalCounterRef.current}`,
       message,
       onConfirm: () => {},
       onUndo: () => {
@@ -633,17 +633,6 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
     setWeblinkFehler('');
     setShowWeinAnalyse(false);
   };
-
-  const undoBanner = (feld) => einheitUndo.banners
-    .filter((banner) => banner.key.startsWith(`${feld}-${einheitSessionRef.current}-`))
-    .map((banner) => (
-      <div key={banner.id} className="undo-snackbar" role="status">
-        <span>{banner.message}</span>
-        <button type="button" className="undo-snackbar-btn" onClick={() => einheitUndo.undoDelete(banner.id)}>
-          {tAllgemein('rueckgaengig')}
-        </button>
-      </div>
-    ));
 
   const updateEinheit = (idx, field, value) => {
     setForm((f) => ({
@@ -807,7 +796,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
           ) : (
             <>
               <div className="events-form-field">
-                <label htmlFor="drinkName" className="drink-field-label">{t('name')}</label>
+                <label htmlFor="drinkName">{t('name')}</label>
                 <div className="drink-title-image-row">
                 <div className="events-name-input-wrapper">
                   <input
@@ -951,7 +940,6 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                     <datalist id={DATALIST_REBSORTEN}>
                       {rebsortenListe.map((name) => <option key={name} value={name} />)}
                     </datalist>
-                    {undoBanner('rebsorten')}
                     <Button onClick={addRebsorte}>
                       {t('rebsorteHinzufuegen')}
                     </Button>
@@ -1099,7 +1087,6 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
                 </div>
               </FormularZeile>
             ))}
-            {undoBanner('einheiten')}
             <Button onClick={addEinheit}>
               {t('einheitHinzufuegen')}
             </Button>
@@ -1175,6 +1162,11 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
             </Button>
           </div>
         </form>
+
+        <UndoLeisten
+          banners={einheitUndo.banners.filter((banner) => banner.key.startsWith(`${einheitSessionRef.current}-`))}
+          onUndo={einheitUndo.undoDelete}
+        />
 
         {/* Runder Button unten rechts: Speichern; bei offener Wein-Analyse zurück zum Formular (ohne Link) bzw. analysieren */}
         <button
@@ -1334,14 +1326,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
           )}
         </div>
       )}
-      {deleteBanners.map((banner) => (
-        <div key={banner.id} className="undo-snackbar" role="status">
-          <span>{banner.message}</span>
-          <button type="button" className="undo-snackbar-btn" onClick={() => undoDelete(banner.id)}>
-            {tAllgemein('rueckgaengig')}
-          </button>
-        </div>
-      ))}
+      <UndoLeisten banners={deleteBanners} onUndo={undoDelete} />
       <OverviewAddFab onClick={openNew} title={t('getraenkAnlegen')} ariaLabel={t('getraenkAnlegen')} />
     </div>
   );

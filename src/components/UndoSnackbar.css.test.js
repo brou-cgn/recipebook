@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { leseQuellen } from '../../scripts/stilGrenzen';
 
 // Der Hinweis „… entfernt · Rückgängig“ schwebt unten in der Mitte. Am Handy liegt dort die untere
 // Navigation auf derselben Ebene (--z-bar) und wird später gezeichnet: Ohne ihren Versatz
@@ -36,6 +37,20 @@ describe('UndoSnackbar CSS', () => {
     // Er steht außerhalb von .App, wo --bottom-nav-offset fehlt: Den Abstand zur Navigation hält eine eigene Regel
     expect(css).toMatch(/body:has\(\.bottom-navigation:not\(\.bottom-navigation--hidden\)\) \.undo-snackbar--ueber-allem/);
     expect(read('..', 'index.js')).toMatch(/<\/?App \/>[\s\S]*<HinweisAnzeige \/>/);
+  });
+
+  test('steht am Handy über „Abbrechen“ und „Speichern“ der Formulare und stapelt sich nach oben', () => {
+    expect(bottom).toContain('var(--undo-abstand, 0px)');
+    expect(bottom).toContain('var(--undo-platz, 0)');
+    [['RecipeForm.css', 'recipe-form-container'], ['MenuForm.css', 'menu-form-container'], ['EventsPage.css', 'events-page-container']].forEach(([datei, ansicht]) => {
+      expect(read(datei)).toMatch(new RegExp(`@media \\(max-width: 768px\\) \\{\\s*\\.${ansicht} \\{\\s*--undo-abstand: \\d+px;`));
+    });
+  });
+
+  test('gibt es nur einmal: Keine Ansicht baut eine eigene Leiste (UndoLeisten für mehrere)', () => {
+    const quellen = leseQuellen(path.join(__dirname, '..'));
+    const eigene = Object.keys(quellen).filter((datei) => /className=[^>]*undo-snackbar/.test(quellen[datei]));
+    expect(eigene).toEqual(['components/UndoSnackbar.js']);
   });
 
   test('die beiden Versätze gibt es unter diesen Namen: Hauptapp.js und CookingSessionDock.js setzen sie', () => {

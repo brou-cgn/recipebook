@@ -23,6 +23,7 @@ import { isBase64Image } from '../utils/imageUtils';
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import Button from './Button';
+import UndoLeisten from './UndoLeisten';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereZahl } from '../i18n/format';
 import gaesteTexte from '../i18n/texte/gaeste';
@@ -716,14 +717,7 @@ function GuestManagementPage({
           })}
         </div>
       )}
-      {deleteBanners.map((banner) => (
-        <div key={banner.id} className="undo-snackbar" role="status">
-          <span>{banner.message}</span>
-          <button type="button" className="undo-snackbar-btn" onClick={() => undoDelete(banner.id)}>
-            {tAllgemein('rueckgaengig')}
-          </button>
-        </div>
-      ))}
+      <UndoLeisten banners={deleteBanners} onUndo={undoDelete} />
       <OverviewAddFab onClick={openNew} title={t('gastAnlegen')} ariaLabel={t('gastAnlegen')} />
     </div>
   );

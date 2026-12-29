@@ -5,6 +5,13 @@
   padding-bottom: 90px;
 }
 
+/* Handy: „Rückgängig“ (UndoSnackbar) über den runden Knöpfen am unteren Rand */
+@media (max-width: 768px) {
+  .events-page-container {
+    --undo-abstand: 92px;
+  }
+}
+
 .events-page-header {
   display: flex;
   justify-content: space-between;
@@ -727,7 +734,8 @@
   color: var(--color-text-body);
 }
 
-.events-form-field > span:first-child {
+.events-form-field > span:first-child,
+.events-form-field > label:first-child {
   font-weight: 500;
   color: var(--color-text);
 }
@@ -1960,35 +1968,6 @@
   }
 }
 
-.undo-snackbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0.35rem 0 0.5rem;
-  padding: 0.5rem 0.7rem;
-  border: 1px solid var(--color-undo-inline-border);
-  border-radius: var(--radius-m);
-  background: var(--color-undo-inline-bg);
-  color: var(--color-undo-inline-text);
-  font-size: 0.9rem;
-}
-
-.undo-snackbar-btn {
-  flex-shrink: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-undo-inline-action);
-  font-size: 0.9rem;
-  font-weight: 600;
-  padding: 0.15rem 0.3rem;
-  cursor: pointer;
-}
-
-.undo-snackbar-btn:hover,
-.undo-snackbar-btn:focus-visible {
-  text-decoration: underline;
-}
 /* ── Swipe-Delete für Event-Karten (gleiches Pattern wie bei Getränken) ── */
 
 .events-card-swipe-wrapper {
@@ -2041,11 +2020,6 @@
 
 /* ── Getränkebild (Optik wie im Rezeptformular: Hinzufügen-Icon neben dem
    Namensfeld, Bild als quadratische Kachel) ───────────────────────────── */
-
-.drink-field-label {
-  font-weight: 500;
-  color: var(--color-text);
-}
 
 .drink-title-image-row {
   display: flex;

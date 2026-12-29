@@ -102,3 +102,9 @@
   object-fit: contain;
   vertical-align: middle;
 }
+
+/* In der Rezeptansicht steht das Herz als Knopf zwischen den anderen Symbolen, so groß wie seine Schrift */
+.recipe-rating-detail-summary .rating-heart-img {
+  width: 1em;
+  height: 1em;
+}

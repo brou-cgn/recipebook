@@ -192,11 +192,6 @@
   }
 }
 
-@keyframes pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.1); }
-}
-
 /* Camera captured photos preview */
 .captured-photos-preview {
   width: 100%;

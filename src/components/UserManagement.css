@@ -50,7 +50,7 @@
   border: 1px solid color-mix(in srgb, var(--color-bad-text) 30%, transparent);
 }
 
-.empty-state {
+:where(.user-management-container) .empty-state {
   text-align: center;
   padding: 60px 20px;
   color: var(--color-text-faint);
@@ -135,7 +135,7 @@
 }
 
 /* Action Buttons */
-.action-buttons {
+:where(.user-management-container) .action-buttons {
   display: flex;
   gap: 8px;
   justify-content: center;
@@ -337,11 +337,11 @@
   border-left: 3px solid var(--color-info-text);
 }
 
-.form-group {
+:where(.user-management-container) .form-group {
   margin-bottom: 20px;
 }
 
-.form-group label {
+:where(.user-management-container) .form-group label {
   display: block;
   margin-bottom: 8px;
   color: var(--color-text-body);
@@ -349,8 +349,8 @@
   font-size: var(--font-size-m);
 }
 
-.form-group input,
-.form-group select {
+:where(.user-management-container) .form-group input,
+:where(.user-management-container) .form-group select {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
@@ -359,8 +359,8 @@
   box-sizing: border-box;
 }
 
-.form-group input:focus,
-.form-group select:focus {
+:where(.user-management-container) .form-group input:focus,
+:where(.user-management-container) .form-group select:focus {
   outline: none;
   border-color: var(--color-focus-ring);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus-ring) 12%, transparent);

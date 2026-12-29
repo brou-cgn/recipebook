@@ -14,18 +14,26 @@ import './UndoSnackbar.css';
 // `ueberAblauf` keeps it visible above the open plan of a menu (MenueAblauf).
 // `ueberAllem` is for the app-wide hint (HinweisAnzeige): above dialogs, too, and
 // it moves up while another snackbar is showing, so „Rückgängig“ stays reachable.
+// `platz` counts the newer snackbars below this one (UndoLeisten). Without `onUndo` there is
+// no button, only the message.
 // Default texts in the current language (Mehrsprachigkeit PR 6a,
 // src/i18n/texte/allgemein.js).
-function UndoSnackbar({ itemName, onUndo, message, actionLabel, mehrzeilig = false, ueberAblauf = false, ueberAllem = false }) {
+function UndoSnackbar({ itemName, onUndo, message, actionLabel, mehrzeilig = false, ueberAblauf = false, ueberAllem = false, platz = 0 }) {
   const t = useTexte(allgemeinTexte);
   if (!itemName && !message) return null;
 
   return (
-    <div className={`undo-snackbar${mehrzeilig ? ' undo-snackbar--mehrzeilig' : ''}${ueberAblauf ? ' undo-snackbar--ueber-ablauf' : ''}${ueberAllem ? ' undo-snackbar--ueber-allem' : ''}`} role="status">
+    <div
+      className={`undo-snackbar${mehrzeilig ? ' undo-snackbar--mehrzeilig' : ''}${ueberAblauf ? ' undo-snackbar--ueber-ablauf' : ''}${ueberAllem ? ' undo-snackbar--ueber-allem' : ''}`}
+      style={platz ? { '--undo-platz': platz } : undefined}
+      role="status"
+    >
       <span className="undo-snackbar-message">{message || t('entfernt', { name: itemName })}</span>
-      <button type="button" className="undo-snackbar-action" onClick={onUndo}>
-        {actionLabel || t('rueckgaengig')}
-      </button>
+      {onUndo && (
+        <button type="button" className="undo-snackbar-action" onClick={onUndo}>
+          {actionLabel || t('rueckgaengig')}
+        </button>
+      )}
     </div>
   );
 }
