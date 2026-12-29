@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { loginUser, logoutUser, onAuthStateChange, getRolePermissions, ROLE_PERMISSIONS_DEFAULT } from '../utils/userManagement';
+import { vergissEingaben } from '../utils/eingabenSpeicher';
 import { clearSessionSnapshot } from '../utils/sessionRestore';
 
 // Rechte einer Rolle (rolePermissions/{rolle}), die ohne Eintrag nicht gelten
@@ -74,6 +75,7 @@ export default function useAnmeldung() {
   const abmelden = async () => {
     // Danach gibt es nichts mehr, wohin die App zurückkehren soll: Die nächste Person an diesem Gerät landete sonst im Rezept der vorigen
     clearSessionSnapshot();
+    vergissEingaben({ auchFremde: true });
     await logoutUser();
     setMussPasswortAendern(false);
   };

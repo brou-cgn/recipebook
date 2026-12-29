@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import useNavigation from './useNavigation';
+import useNavigation, { formularSchluessel, ohneRezept } from './useNavigation';
 
 const starte = (ansicht = 'recipes') => {
   const { result } = renderHook(() => useNavigation(ansicht));
@@ -94,6 +94,42 @@ describe('useNavigation', () => {
     expect(neuerOrt()).toBe(true);
   });
 
+  test('ein Rezept schließen lässt das Formular darunter stehen, außer es beschreibt gerade eine eigene Version davon', () => {
+    const { nav, oeffne } = starte();
+    const neuesRezept = { recipe: null };
+    oeffne({ rezeptFormular: neuesRezept, selectedRecipe: { id: 'r1' } });
+    oeffne(ohneRezept);
+    expect(nav()).toMatchObject({ selectedRecipe: null, rezeptFormular: neuesRezept });
+    oeffne({ rezeptFormular: { recipe: { id: 'r1' }, beschreiben: true }, selectedRecipe: { id: 'r1' } });
+    oeffne(ohneRezept);
+    expect(nav()).toMatchObject({ selectedRecipe: null, rezeptFormular: null });
+  });
+
+  test('ein früherer Stand kommt zurück, vor seinem Formular ist dann nichts mehr offen', () => {
+    const { nav, oeffne, wechsle } = starte('groups');
+    const gruppe = { id: 'g1' };
+    oeffne({ selectedGroup: gruppe, isSettingsOpen: true, selectedRecipe: { id: 'r1' }, rezeptFormular: { recipe: null }, menueFormular: { menu: null } });
+    const frueher = nav().stand;
+    wechsle('appCalls', { activeTab: 'kulinariktypen', visibleTabs: ['kulinariktypen'] });
+
+    act(() => nav().zeigeFormular(frueher, 'rezeptFormular', { recipe: null, fassung: 1 }));
+    expect(nav()).toMatchObject({
+      currentView: 'groups', selectedGroup: gruppe, isSettingsOpen: false, selectedRecipe: null, rezeptFormular: { fassung: 1 }, menueFormular: { menu: null },
+    });
+    expect(nav().kuechenbetrieb).toEqual(frueher.kuechenbetrieb);
+    act(() => nav().zeigeFormular(frueher, 'menueFormular', { menu: null, fassung: 2 }));
+    expect(nav()).toMatchObject({ rezeptFormular: null, menueFormular: { fassung: 2 } });
+  });
+
+  test('die untere Leiste steht unter keinem Formular, aber unter den Einstellungen, auch wenn darunter eines offen ist', () => {
+    const { nav, oeffne } = starte();
+    expect(nav().hatLeiste).toBe(true);
+    oeffne({ rezeptFormular: { recipe: null } });
+    expect(nav().hatLeiste).toBe(false);
+    oeffne({ isSettingsOpen: true });
+    expect(nav().hatLeiste).toBe(true);
+  });
+
   test('ändert sich nichts, zeichnet auch nichts neu', () => {
     let zeichnungen = 0;
     const { result } = renderHook(() => {
@@ -104,5 +140,32 @@ describe('useNavigation', () => {
     act(() => result.current.oeffne({ selectedRecipe: null }));
     act(() => result.current.oeffne(() => ({})));
     expect(zeichnungen).toBe(vorher);
+  });
+});
+
+describe('formularSchluessel', () => {
+  const { rezeptFormular, menueFormular } = formularSchluessel;
+
+  test('ein anderes Rezept, eine neue Version, ein anderer Webimport und zurückgeholte Eingaben sind je ein neues Formular', () => {
+    const recipe = { id: 'r1' };
+    const formulare = [
+      { recipe: null }, { recipe }, { recipe: { id: 'r2' } }, { recipe, neueVersion: true }, { recipe, fassung: 1 }, { recipe, fassung: 2 },
+      { recipe: null, webimportUrl: 'https://a.example' }, { recipe: null, webimportUrl: 'https://b.example' },
+    ];
+    expect(new Set(formulare.map(rezeptFormular)).size).toBe(formulare.length);
+  });
+
+  test('neue Daten desselben Rezepts oder Menüs sind dasselbe Formular', () => {
+    expect(rezeptFormular({ recipe: { id: 'r1', title: 'Suppe' } })).toBe(rezeptFormular({ recipe: { id: 'r1', title: 'Eintopf' } }));
+    expect(menueFormular({ menu: { id: 'm1', name: 'Alt' } })).toBe(menueFormular({ menu: { id: 'm1', name: 'Neu' } }));
+  });
+
+  test('Rezept und Menü verwechseln sich nie, auch nicht zwei neue', () => {
+    expect(rezeptFormular({ recipe: null })).not.toBe(menueFormular({ menu: null }));
+    expect(menueFormular({ menu: null })).not.toBe(menueFormular({ menu: { id: 'm1' } }));
+  });
+
+  test('kein Formular, solange keines zu sehen ist: geschlossen oder noch beim Beschreiben der eigenen Version', () => {
+    expect([rezeptFormular(null), menueFormular(null), rezeptFormular({ recipe: { id: 'r1' }, beschreiben: true })]).toEqual([null, null, null]);
   });
 });

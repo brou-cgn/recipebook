@@ -55,6 +55,10 @@ const importiert = (id, felder) => rezept(id, { isTemp: true, ...felder });
 const NEU = { recipe: null, groupId: null, neueVersion: false, aenderungen: '', webimportUrl: '', webimportAutorId: '' };
 
 let onSave;
+let brichAb;
+let vorhin; // was das Formular beim Öffnen mitbekommt, siehe src/app/useUngespeicherteEingaben.js
+let ungespeichert; // was es zuletzt gemeldet hat
+const anschluss = { lies: () => vorhin, melde: (stand) => { ungespeichert = stand; } };
 const ansicht = (rezeptFormular, { currentUser = ICH, listen = [], recipes = [] } = {}) => (
   <Ansicht
     currentUser={currentUser}
@@ -63,9 +67,10 @@ const ansicht = (rezeptFormular, { currentUser = ICH, listen = [], recipes = [] 
     nav={{ rezeptFormular, oeffne: () => {} }}
     filter={{}}
     rezepte={{}}
-    rezeptformular={{ speichere: onSave, speichereViele: () => {}, brichAb: () => {}, pruefe: () => {} }}
+    rezeptformular={{ speichere: onSave, speichereViele: () => {}, brichAb, pruefe: () => {} }}
     tutorialformular={{}}
     menues={{}}
+    eingaben={{ rezeptFormular: anschluss }}
   />
 );
 
@@ -101,6 +106,9 @@ const speichere = () => fireEvent.click(screen.getAllByRole('button', { name: 'R
 
 beforeEach(() => {
   onSave = jest.fn(() => Promise.resolve());
+  brichAb = jest.fn();
+  vorhin = undefined;
+  ungespeichert = undefined;
   getUsers.mockResolvedValue(MITGLIEDER);
   getUserAiOcrScanCount.mockResolvedValue(0);
   updateDoc.mockResolvedValue();
@@ -189,6 +197,93 @@ describe('Eingaben bleiben stehen', () => {
 
     await act(async () => antworte(['Eins neu', 'Zwei neu', 'Drei neu']));
     expect(schritte()).toEqual(['Eins neu', 'Zwei, selbst geändert', '']);
+  });
+});
+
+describe('Was verloren ginge, wenn sich das Formular jetzt schließt', () => {
+  const LISTEN = [{ id: 'l1', name: 'Familie', type: 'private' }, { id: 'l2', name: 'Büro', type: 'private' }];
+  const titel = () => screen.getByLabelText(/^Rezepttitel/);
+
+  test.each([
+    ['ein neues Rezept', NEU],
+    ['ein bestehendes', {
+      ...NEU,
+      recipe: rezept('a', {
+        kulinarik: 'Deutsche Küche', schwierigkeit: 2, portionen: 3, kochdauer: '45', images: [{ url: 'https://img/1.jpg', isDefault: true }],
+        ingredients: ['### Teig', '500 g Mehl', { type: 'ingredient', text: 'Milch', ingredientID: 'i1' }],
+      }),
+    }],
+    ['eine eigene Version', { ...NEU, recipe: rezept('a'), neueVersion: true }],
+    ['ein Import mit einer Kategorie, die es nicht gibt', { ...NEU, recipe: importiert('a', { speisekategorie: ['Hauptspeise', 'Abendbrot'] }) }],
+  ])('nichts, solange es nur offen ist: %s', async (_was, formular) => {
+    await zeige(formular, { listen: LISTEN });
+    expect(ungespeichert).toBeNull();
+  });
+
+  test('jede Änderung, auch die gewählte Liste, bis sie zurückgenommen ist', async () => {
+    await zeige({ ...NEU, groupId: 'l1' }, { listen: LISTEN });
+    schreibe(titel(), 'Suppe');
+    expect(ungespeichert.werte.title).toBe('Suppe');
+    schreibe(titel(), '');
+    expect(ungespeichert).toBeNull();
+
+    schreibe(screen.getByLabelText('Private Liste:'), 'l2');
+    expect(ungespeichert.auswahl).toBe('l2');
+    schreibe(screen.getByLabelText('Private Liste:'), 'l1');
+    expect(ungespeichert).toBeNull();
+  });
+
+  test('auch was die KI an einer eigenen Version schon geändert hat', async () => {
+    await zeige({ ...NEU, recipe: rezept('a'), neueVersion: true, aenderungen: 'Butter statt Öl' });
+    expect(ungespeichert).not.toBeNull();
+  });
+
+  test('nichts mehr, sobald es gespeichert wird, außer das scheitert', async () => {
+    let fertig;
+    onSave.mockImplementation(() => new Promise((resolve) => { fertig = resolve; }));
+    await zeige({ ...NEU, recipe: rezept('a') });
+    schreibe(titel(), 'Suppe');
+    await act(async () => speichere());
+    expect(onSave).toHaveBeenCalled();
+    expect(ungespeichert).toBeNull();
+    await act(async () => fertig()); // Das Formular ist noch da: Die App hat gemeldet, dass es nicht ging
+    expect(ungespeichert.werte.title).toBe('Suppe');
+  });
+
+  test('damit beginnt es wieder, auch nach einem Neustart', async () => {
+    uploadRecipeImage.mockResolvedValue('https://img/neu.jpg');
+    const { unmount } = await zeige(NEU, { listen: LISTEN });
+    schreibe(titel(), 'Linsensuppe');
+    schreibe(screen.getByPlaceholderText('Zutat 1'), '200 g Linsen');
+    schreibe(screen.getByPlaceholderText('Schritt 1'), 'Kochen');
+    schreibe(screen.getByLabelText('Private Liste:'), 'l2');
+    waehleFotos('imageFile', 'neu.jpg');
+    await screen.findByAltText('Rezeptbild 1');
+    unmount();
+    expect(deleteRecipeImage).not.toHaveBeenCalled();
+    vorhin = JSON.parse(JSON.stringify(ungespeichert)); // Funktionen übersteht der Neustart nicht
+
+    await zeige(NEU, { listen: LISTEN });
+    expect(titel()).toHaveValue('Linsensuppe');
+    expect([zutaten(), schritte(), fotos()]).toEqual([['200 g Linsen'], ['Kochen'], ['https://img/neu.jpg']]);
+    expect(screen.getByLabelText('Private Liste:')).toHaveValue('l2');
+    expect(ungespeichert).toMatchObject(vorhin);
+
+    // Das Foto gehört weiter zu keinem Rezept: Verwirft jemand die Eingaben doch noch, geht es mit
+    ungespeichert.raeumeAuf();
+    expect(deleteRecipeImage.mock.calls).toEqual([['https://img/neu.jpg']]);
+  });
+
+  test('der Link zu einem Webimport startet dabei nicht noch einmal einen', async () => {
+    const webimport = { ...NEU, webimportUrl: 'https://rezepte.example/suppe' };
+    const { unmount } = await zeige(webimport);
+    expect(brichAb).toHaveBeenCalledTimes(1); // Der Import läuft im Hintergrund, das leere Formular geht zu
+    unmount();
+
+    vorhin = { werte: { title: 'Linsensuppe' }, auswahl: null };
+    await zeige(webimport);
+    expect(titel()).toHaveValue('Linsensuppe');
+    expect(brichAb).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -4,9 +4,9 @@
   padding: 1rem;
 }
 
-/* Handy: „Rückgängig“ (UndoSnackbar) über „Abbrechen“ und „Speichern“ am unteren Rand */
+/* Handy: „Rückgängig“ und Hinweise (UndoSnackbar) über „Abbrechen“ und „Speichern“ am unteren Rand */
 @media (max-width: 768px) {
-  .recipe-form-container {
+  body:has(.recipe-form-container) {
     --undo-abstand: 92px;
   }
 }

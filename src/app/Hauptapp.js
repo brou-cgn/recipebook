@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 
 import CookingSessionDock from '../components/CookingSessionDock';
 import Header from '../components/Header';
 import MobileSearchOverlay from '../components/MobileSearchOverlay';
+import UndoLeisten from '../components/UndoLeisten';
 import UndoSnackbar from '../components/UndoSnackbar';
 import { CookingSessionProvider } from '../contexts/CookingSessionContext';
 import { FollowProvider } from '../contexts/FollowContext';
@@ -25,11 +26,12 @@ import useImportPruefung from './useImportPruefung';
 import useKochbuchFilter from './useKochbuchFilter';
 import useListenAktionen from './useListenAktionen';
 import useMenueAktionen from './useMenueAktionen';
-import useNavigation from './useNavigation';
+import useNavigation, { ohneRezept } from './useNavigation';
 import usePushAnmeldung from './usePushAnmeldung';
 import useRezeptAktionen from './useRezeptAktionen';
 import useRezeptformular from './useRezeptformular';
 import useTutorialFormular from './useTutorialFormular';
+import useUngespeicherteEingaben from './useUngespeicherteEingaben';
 import useWiederherstellung from './useWiederherstellung';
 
 const PasswordChangeModal = lazy(() => import('../components/PasswordChangeModal'));
@@ -70,8 +72,9 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   const filter = useKochbuchFilter(daten, nav);
   const { reviewRecipes } = useRecipeImportQueue();
   const { zurUebersicht, merkeGeprueft } = useImportPruefung(reviewRecipes, nav, startlinks);
+  const eingaben = useUngespeicherteEingaben(currentUser, daten, reviewRecipes, nav, links);
   const rezepte = useRezeptAktionen(currentUser, daten, nav);
-  const rezeptformular = useRezeptformular(currentUser, daten, nav, startlinks, merkeGeprueft);
+  const rezeptformular = useRezeptformular(currentUser, daten, nav, startlinks, { merkeGeprueft, vergissEingaben: eingaben.vergiss });
   const tutorialformular = useTutorialFormular(currentUser, nav);
   const menues = useMenueAktionen(currentUser, daten, nav);
   const listen = useListenAktionen(currentUser, aendereNutzer, daten, nav);
@@ -140,7 +143,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
         >
           <Header
             ref={headerRef}
-            onSettingsClick={() => oeffne({ isSettingsOpen: true, selectedRecipe: null, rezeptFormular: null })}
+            onSettingsClick={() => oeffne((offen) => ({ isSettingsOpen: true, ...ohneRezept(offen) }))}
             currentView={currentView}
             onViewChange={oeffneBereich}
             currentUser={currentUser}
@@ -172,6 +175,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
                 startlinks={startlinks}
                 nav={nav}
                 menues={menues}
+                eingaben={eingaben}
                 listen={listen}
                 atelier={atelier}
                 onHeaderVisibilityChange={setHeaderVisible}
@@ -222,6 +226,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
           )}
           <AtelierEinfuehrung atelier={atelier} />
           {rezeptformular.rueckfrage}
+          <UndoLeisten banners={eingaben.banners} onUndo={eingaben.undoDelete} />
         </div>
       </CookingSessionProvider>
     </FollowProvider>

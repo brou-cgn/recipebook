@@ -8,6 +8,7 @@ import { toggleFavorite } from '../utils/userFavorites';
 import { openRecipeWithTransition } from '../utils/recipeViewTransition';
 import useAblaufWeg from '../hooks/useAblaufWeg';
 import useStabilerCallback from '../hooks/useStabilerCallback';
+import { ohneRezept } from './useNavigation';
 import useVersuch from './useVersuch';
 
 /**
@@ -52,7 +53,7 @@ export default function useRezeptAktionen(currentUser, daten, nav) {
 
   return {
     ablaufWeg,
-    schliesse: () => oeffne({ selectedRecipe: null, rezeptFormular: null }),
+    schliesse: () => oeffne(ohneRezept),
 
     // Die Callbacks der Rezeptkarten bleiben über alle Zeichnungen dieselben, sonst zeichnete jede Kleinigkeit alle Karten neu (Tech-Check P3)
     zeige: useStabilerCallback((recipe, atelierListe) => {

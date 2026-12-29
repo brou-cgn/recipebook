@@ -5,9 +5,9 @@
   padding-bottom: 90px;
 }
 
-/* Handy: „Rückgängig“ (UndoSnackbar) über den runden Knöpfen am unteren Rand */
+/* Handy: „Rückgängig“ und Hinweise (UndoSnackbar) über den runden Knöpfen am unteren Rand */
 @media (max-width: 768px) {
-  .events-page-container {
+  body:has(.events-page-container) {
     --undo-abstand: 92px;
   }
 }
