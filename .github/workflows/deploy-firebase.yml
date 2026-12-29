@@ -131,7 +131,7 @@ jobs:
       - name: Startprobe vor dem Deploy
         run: node scripts/startProbe.js
 
-      # Dieselbe Fassung wie die Emulatoren (rules-tests/package-lock.json).
+      # Beim Heben die Fassung der Emulatoren nehmen (rules-tests/package-lock.json), die läuft schon in der CI.
       - name: Install Firebase CLI
         run: npm install -g firebase-tools@16.0.1
 
