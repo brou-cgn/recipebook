@@ -39,9 +39,10 @@ describe('Hosting', () => {
     expect(read('vite.config.mjs')).toMatch(/sourcemap:\s*false/);
   });
 
-  test('gehashte Assets sind unbegrenzt cachebar', () => {
-    const cache = headerFor('/assets/**').find((h) => h.key === 'Cache-Control');
-    expect(cache.value).toMatch(/immutable/);
+  // Hosting gibt auch einem 404 diese Merkzeit. Mit einem Jahr fragt ein Gerät, das bei einem Deploy im falschen Augenblick kam, nach dem
+  // Programmteil nie wieder, und der Service Worker bleibt auf der alten Version stehen. Er hebt die Programmteile ohnehin selbst auf.
+  test('Programmteile merken sich Browser nur kurz, denn dasselbe gilt für fehlende (B11)', () => {
+    expect(headerFor('/assets/**')).toEqual([{ key: 'Cache-Control', value: 'public, max-age=600' }]);
   });
 
   // Hosting vergleicht mit der aufgerufenen Adresse, nicht mit der Datei dahinter: „/index.html“ allein träfe niemanden. Ohne Regel

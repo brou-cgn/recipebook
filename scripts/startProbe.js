@@ -60,8 +60,8 @@ async function zeigeAuslieferung(adresse, startskript) {
   const fehlt = await hole('/assets/gibt-es-nicht.js');
   [...seiten, skript, fehlt].forEach(({ pfad, status, cache }) => console.log(`${pfad}: ${status}, ${cache}`));
   if (!seiten.every(({ cache }) => cache.includes('no-cache'))) console.log('::warning::Browser merken sich die Seite selbst, gewollt ist no-cache.');
-  if (!skript.cache.includes('immutable')) console.log('::warning::Browser merken sich Programmteile nicht auf Dauer.');
   if (fehlt.status !== 404) console.log(`::warning::Ein fehlender Programmteil antwortet mit ${fehlt.status} statt 404.`);
+  if (Number(fehlt.cache.match(/max-age=(\d+)/)?.[1]) > 3600) console.log('::warning::Browser merken sich einen fehlenden Programmteil länger als eine Stunde.');
 }
 
 async function main(ziel) {
