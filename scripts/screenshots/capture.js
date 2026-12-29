@@ -1087,8 +1087,9 @@ const SCREENS = [
     },
   },
   {
-    // Neues Tutorial: langer Druck auf „Rezept hinzufügen“
+    // Neues Tutorial: langer Druck auf „Rezept hinzufügen“. Nur Handy: am Desktop führt kein Weg dorthin
     name: 'tutorial-formular',
+    variants: ['handy-hell', 'handy-dunkel'],
     run: async (page, shot) => {
       await openMenuItem(page, 'Kochbuch');
       const knopf = page.locator('[aria-label^="Rezept hinzufügen"]:visible').first();
