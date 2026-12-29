@@ -1,8 +1,9 @@
 /**
- * Dienstkonto aller Functions (Tech-Check S15, shared/runtimeOptions.js).
+ * Region und Dienstkonto aller Functions (Tech-Check F37 und S15, shared/runtimeOptions.js).
  *
  * Lädt index.js mit dem echten firebase-functions, damit die Deploy-Beschreibung jeder Function
  * (`__endpoint`) so entsteht wie beim Deploy. Geprüft wird:
+ * - jede Function nennt ihre Region, dieselbe wie die App,
  * - ohne eingetragenes Konto ändert sich nichts (Compute-Standardkonto wie bisher),
  * - mit eingetragenem Konto läuft jede exportierte Function darunter: index.js setzt es vor dem
  *   ersten Handler, und keine Function überschreibt es,
@@ -54,6 +55,12 @@ function loadEndpoints({serviceAccount = null} = {}) {
   }
 }
 
+test('jede Function nennt ihre Region, damit nicht die Firebase-CLI entscheidet (Tech-Check F37)', () => {
+  for (const [name, endpoint] of loadEndpoints()) {
+    assert.deepEqual([endpoint.region].flat(), ['us-central1'], `${name} läuft in einer anderen Region`);
+  }
+});
+
 test('im Code ist noch kein eigenes Dienstkonto eingetragen (Umstellung erst nach dem IAM-Teil)', () => {
   assert.equal(runtimeOptions.FUNCTIONS_SERVICE_ACCOUNT, null);
 });
@@ -75,8 +82,8 @@ test('mit eingetragenem Konto läuft jede exportierte Function darunter', () => 
 });
 
 test('nur die volle Adresse eines Dienstkontos ist erlaubt', () => {
-  assert.equal(runtimeOptions.globalOptionsFor(null), null);
-  assert.deepEqual(runtimeOptions.globalOptionsFor(TEST_ACCOUNT), {serviceAccount: TEST_ACCOUNT});
+  assert.deepEqual(runtimeOptions.globalOptionsFor(null), {region: 'us-central1'});
+  assert.deepEqual(runtimeOptions.globalOptionsFor(TEST_ACCOUNT), {region: 'us-central1', serviceAccount: TEST_ACCOUNT});
   for (const wrong of ['default', 'recipebook-functions@', 'jemand@gmail.com',
     'Recipebook@broubook.iam.gserviceaccount.com', 'ab@broubook.iam.gserviceaccount.com', '', 42]) {
     assert.throws(() => runtimeOptions.globalOptionsFor(wrong), /volle Adresse eines Dienstkontos/, String(wrong));
