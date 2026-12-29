@@ -144,7 +144,7 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [] }) {
               />
             </BleibenderReiter>
             <BleibenderReiter aktiv={aktiv === 'ai'}>
-              <KiTab currentUser={currentUser} allUsers={allUsers} />
+              <KiTab currentUser={currentUser} allUsers={allUsers} allRecipes={allRecipes} />
             </BleibenderReiter>
             <BleibenderReiter aktiv={aktiv === 'faq'}>
               <KochschuleTab />

@@ -30,8 +30,8 @@ import { inBloecken } from '../utils/weinbegleitung/menue';
 const REZEPTE_JE_AUFRUF = 4;
 /**
  * Diese Gründe ändert kein zweiter Versuch, nur eine Änderung am Rezept. Einen Fehlversuch von früher sieht die Ansicht
- * nicht vorher: Ob er unter den heutigen Regeln eine neue Chance hat, entscheidet die Function. Lehnt sie ab, antwortet
- * sie mit `fehlversuch`, ohne die KI zu fragen.
+ * nicht vorher: Ob es seither eine neue Anweisung gibt und damit eine neue Chance, entscheidet die Function. Lehnt sie ab,
+ * antwortet sie mit `fehlversuch`, ohne die KI zu fragen.
  */
 const AUSSICHTSLOS = ['keineSchritte', 'fehlversuch', 'kiUngueltig'];
 /** Ließen sich die Abläufe nicht lesen, etwa in der Küche ohne Netz, versucht es die offene Ansicht nach dieser Zeit wieder. */

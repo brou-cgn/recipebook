@@ -214,6 +214,41 @@ async function mitWichtelRunde(page, { ausgelost }) {
   });
 }
 
+/**
+ * Öffnet „Ablaufprofile nachtragen“ (Einstellungen › KI, Abendplaner Paket I) mit seiner Vorschau. Antwortet statt der Cloud Function
+ * backfillAblaufprofile, die im Emulator nicht läuft: erst mit der Vorschau, dann mit einem Lauf aus einer Seite, danach mit dem Ergebnis.
+ */
+async function oeffneAblaufNachtrag(page) {
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+  const ruht = { aktuell: 0, fehlversuch: 0, bleibt: 0, regeln: 0, keineSchritte: 0, importLaeuft: 0 };
+  const vorher = {
+    stand: 2, gesamt: 60, faelle: { neuSchaetzen: 41, schaetzen: 6, ergaenzen: 7, benennen: 3 }, ruht: { ...ruht, aktuell: 2, fehlversuch: 1 },
+    dollar: 0.44, minuten: 4, ansehen: [],
+  };
+  const nachher = {
+    stand: 2, gesamt: 60, faelle: { neuSchaetzen: 0, schaetzen: 0, ergaenzen: 0, benennen: 0 }, ruht: { ...ruht, aktuell: 57, bleibt: 2, fehlversuch: 1 },
+    dollar: 0, minuten: 0, ansehen: [
+      { id: 'rezept-spargel', titel: 'Grüner Spargel mit Zitronenbutter', neueAbschnitte: 1 },
+      { id: 'rezept-linsensuppe', titel: 'Linsensuppe mit Kreuzkümmel', neueAbschnitte: 2 },
+    ],
+  };
+  let gelaufen = false;
+  await page.route('**/backfillAblaufprofile', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const { vorschau } = route.request().postDataJSON().data;
+    if (!vorschau) gelaufen = true;
+    const seite = { geprueft: 60, neu: 54, uebersprungen: 3, fehlgeschlagen: ['x', 'y', 'z'], naechsterCursor: null, fertig: true, gesamt: 60 };
+    return route.fulfill({
+      status: 200, headers: cors, contentType: 'application/json',
+      body: JSON.stringify({ result: vorschau ? (gelaufen && nachher) || vorher : seite }),
+    });
+  });
+  await openMenuItem(page, 'Einstellungen');
+  await page.locator('.tab-button', { hasText: 'KI-Einstellungen' }).first().click();
+  await page.getByRole('button', { name: 'Ablaufprofile nachtragen' }).click();
+  await page.getByText(/^Kostet rund/).waitFor();
+}
+
 /** Stellt im offenen Ablauf ein, über wie viele Tage die Vorbereitung geht. Erst wenn der neue Plan gespeichert ist, darf die Uhr weiter, sonst rechnet er schon mit der späteren. */
 async function stelleVortageEin(page, tage) {
   await page.getByRole('button', { name: /Vortag/ }).click();
@@ -1810,6 +1845,25 @@ const SCREENS = [
       await openMenuItem(page, 'Einstellungen');
       await page.locator('.tab-button', { hasText: 'KI-Einstellungen' }).first().click();
       await pause(page);
+      await shot();
+    },
+  },
+  {
+    // „Ablaufprofile nachtragen“ (Abendplaner Paket I): Anzahl je Gruppe und Kosten, bevor der Lauf startet
+    name: 'einstellungen-ki-ablauf-vorschau',
+    run: async (page, shot) => {
+      await oeffneAblaufNachtrag(page);
+      await page.getByText(/^Kostet rund/).evaluate((kosten) => kosten.scrollIntoView({ block: 'center' }));
+      await shot();
+    },
+  },
+  {
+    // Danach: was auf dem aktuellen Stand ist und welche bestätigten Abläufe neue Abschnitte haben
+    name: 'einstellungen-ki-ablauf-ergebnis',
+    run: async (page, shot) => {
+      await oeffneAblaufNachtrag(page);
+      await page.getByRole('button', { name: 'Jetzt starten' }).click();
+      await page.getByRole('heading', { name: 'Bestätigte Abläufe mit neuen Abschnitten' }).evaluate((titel) => titel.scrollIntoView({ block: 'center' }));
       await shot();
     },
   },

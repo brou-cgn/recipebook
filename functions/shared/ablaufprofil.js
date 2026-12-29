@@ -159,14 +159,13 @@ const GERAET_HINWEISE = {
 // Lässt der Schritt die Wahl („im Pizzaofen oder Backofen“), ist beides richtig.
 const NENNT_BACKOFEN = /backofen|ofengrill|grillfunktion/i;
 
-// Steigt, wenn eine verworfene Antwort unter den neuen Regeln eine Chance hätte (brauchtNeuenVersuch).
-// 1 seit 22.12.2026: Grill und Pizzaofen; davor ohne Angabe.
-// 2 seit 22.12.2026: Formfehler werden bereinigt, „nach X Minuten“ zählt den Schritt davor mit, und der Prompt
-// trennt Arbeit und Warten.
-const REGEL_STAND = 2;
-// Daran scheiterten Antworten bis Stand 1, die mit Stand 2 eine Chance haben. `minuten` fehlt mit Absicht:
-// MINUTEN_MAX ist geblieben, sieben Tage Fermentieren passen weiter nicht hinein.
-const NEUE_CHANCE_STAND_2 = ['grad', 'kurz', 'warten', 'schritt_fehlt', 'zeit_fehlt', 'kuehlschrank'];
+// Stand der Anweisung: nach welcher Fassung von Prompt und Regeln ein Ablauf geschätzt oder ergänzt wurde (`anweisungStand` am Teil und am
+// Fehlversuch, Regeln in ./ablaufStand.js). Steigt er, gelten ältere Abläufe weiter, aber der nächste Lauf von „Ablaufprofile nachtragen“
+// fragt die KI einmal zu jedem Rezept. Deshalb nur nach Rückfrage beim Eigentümer anheben und ihm vorher die Kosten nennen (29.12.2026).
+// SCHEMA_VERSION und HASH_KENNUNG bleiben dabei: Sonst gälte auch keine Bestätigung mehr.
+// 1: alles von vor dem 25.12.2026, ohne Angabe.
+// 2 seit 25.12.2026 (Paket A, PR 2): Handarbeit, Betreuung, Schneiden, Wartestufen, stärkeres Modell.
+const ANWEISUNG_STAND = 2;
 
 // Zeitangabe in einem Schritt, wie bei den Schritt-Timern (rezeptansicht/schrittZeit.js),
 // dazu Spannen („50–60 Minuten“).
@@ -360,9 +359,8 @@ function geltenderTeil(dokument, inputHash) {
 }
 
 /**
- * Wurde genau dieser Rezeptinhalt schon einmal geschätzt und die Antwort verworfen? Dann schätzt
- * generateAblaufprofile nicht erneut, bis sich das Rezept ändert; backfillAblaufprofile kann es auf
- * Wunsch wiederholen. Sonst kostete ein Rezept, das die Prüfung nie besteht, bei jedem Aufruf.
+ * Steht im Profil eine verworfene Antwort zu genau diesem Rezeptinhalt? Ob sie einen neuen Versuch verhindert, sagt
+ * schonVersucht (./ablaufStand.js): Das hängt am Stand der Anweisung.
  * @param {*} dokument - Daten aus ablaufprofile/{recipeId}
  * @param {string} inputHash
  * @return {boolean}
@@ -381,21 +379,6 @@ function hatFehlversuch(dokument, inputHash) {
 function verlangteGeraete(rezept) {
   const texte = nummerierteSchritte(rezept).map(({text}) => text).filter((text) => !NENNT_BACKOFEN.test(text));
   return Object.keys(GERAET_HINWEISE).filter((geraet) => texte.some((text) => GERAET_HINWEISE[geraet].test(text)));
-}
-
-/**
- * Hätte eine neue Antwort unter den heutigen Regeln eine Chance, die der Fehlversuch nicht hatte?
- * - Von vor Stand 1: Das Rezept nennt Grill oder Pizzaofen, eine richtige Antwort war kaum möglich.
- * - Von vor Stand 2: Er scheiterte an etwas, das der Code jetzt bereinigt oder der Prompt klarer sagt.
- * Dann bekommt das Rezept genau einen neuen Versuch: Der nächste Fehlversuch trägt den aktuellen REGEL_STAND.
- * @param {*} dokument - Daten aus ablaufprofile/{recipeId}
- * @param {object} rezept
- * @return {boolean}
- */
-function brauchtNeuenVersuch(dokument, rezept) {
-  const stand = dokument?.fehlversuch?.regelStand ?? 0;
-  if (stand < 1 && verlangteGeraete(rezept).length > 0) return true;
-  return stand < 2 && NEUE_CHANCE_STAND_2.includes(dokument?.fehlversuch?.fehler);
 }
 
 /**
@@ -1362,7 +1345,7 @@ function baueAblaufprofilPrompt(rezept) {
 
 module.exports = {
   SCHEMA_VERSION,
-  REGEL_STAND,
+  ANWEISUNG_STAND,
   HASH_KENNUNG,
   BETREUUNG,
   GERAETE,
@@ -1398,7 +1381,6 @@ module.exports = {
   roheGruppen,
   hoechsteStufen,
   verlangteGeraete,
-  brauchtNeuenVersuch,
   zeitenImText,
   genannteZeiten,
   UEBER_NACHT_MINUTEN,

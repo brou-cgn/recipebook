@@ -1,7 +1,7 @@
 # Vorhaben: Abendplaner
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 28.12.2026 (Paket 6,
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 29.12.2026 (Paket 6,
 PR 1: Schema, strenge Prüfung, Hash, Firestore-Regel und Tests, PR #3895 gemergt; Modell-Fix aus Paket 3
 vorgezogen, PR #3894 gemergt; Paket 3 abgeschlossen, PR #3896 gemergt; Paket 6, PR 2: Functions zum Schätzen,
 Nachtragen und Löschen, PR #3898 gemergt; Paket 6, PR 3: „Ablauf prüfen“ am Rezept und Nachtragen für Admins,
@@ -43,7 +43,8 @@ Paket H, Mise en Place nach allen Vorbereitungen, mit Liste: PR #3967 gemergt;
 Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 gemergt;
 Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: PR #3969 gemergt;
 Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: PR #3983 gemergt;
-Paket H, PR 3: Zeilen der Mise en Place abhaken, ändern, entfernen: PR #4003 gemergt).
+Paket H, PR 3: Zeilen der Mise en Place abhaken, ändern, entfernen: PR #4003 gemergt;
+Paket I, PR 2: Stand der Anweisung je Ablauf, „Ablaufprofile nachtragen“ bringt alle darauf: noch kein PR).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -91,26 +92,27 @@ die Prüfung verlangt alle drei. Keine Inhaltsübersetzung per Trigger (das wär
 ### Dokument `ablaufprofile/{recipeId}`
 
 ```
-ki:          { abschnitte, inputHash, portionenBasis, schemaVersion, modell, modellAntwort, erstelltAm, arbeitFehlt, handgriffe } // nur die Schätzung (PR 2)
-fehlversuch: { inputHash, schemaVersion, regelStand, fehler, detail, antwortText, modell, modellAntwort, am } | null // letzte verworfene Antwort (PR 2, detail und antwortText seit der Diagnose)
-autor:       { abschnitte, inputHash, portionenBasis, schemaVersion, bestaetigtVon, bestaetigtAm, arbeitFehlt, handgriffe } // nur „Ablauf prüfen“ (PR 3)
+ki:          { abschnitte, inputHash, portionenBasis, schemaVersion, anweisungStand, modell, modellAntwort, erstelltAm, arbeitFehlt, handgriffe, minutenGemerktAm } // nur die Schätzung (PR 2)
+fehlversuch: { art, inputHash, schemaVersion, anweisungStand, fehler, detail, antwortText, modell, modellAntwort, am } | null // letzte verworfene Antwort (PR 2, detail und antwortText seit der Diagnose)
+autor:       { abschnitte, inputHash, portionenBasis, schemaVersion, anweisungStand, bestaetigtVon, bestaetigtAm, arbeitFehlt, handgriffe, minutenGemerktAm } // nur „Ablauf prüfen“ (PR 3)
 ```
 
-`fehlversuch` hält fest, dass genau dieser Rezeptinhalt schon einmal geschätzt und die Antwort verworfen
-wurde (`fehler`: Code aus `pruefeAblaufprofil` oder `json`; `detail`: was fehlte, bei `schritt_fehlt` die
+`fehlversuch` hält fest, dass die Prüfung zu genau diesem Rezeptinhalt schon eine Antwort verworfen hat (`art`: `schaetzen`, `ergaenzen`
+oder `benennen`; `fehler`: Code aus `pruefeAblaufprofil`, `json` oder `ergebnis`; `detail`: was fehlte, bei `schritt_fehlt` die
 Schrittnummern, bei `gruppe_fehlt` die Gruppen, sonst `null`; `antwortText`: die Antwort, gekürzt auf
-20 000 Zeichen, `null` ohne Text). Solange `inputHash` und `schemaVersion` passen, schätzt
-`generateAblaufprofile` nicht erneut, außer für Admins mit `fehlversucheWiederholen: true` (Diagnose);
-`backfillAblaufprofile` nur mit `fehlversucheWiederholen: true` (etwa nach einer Verbesserung des Prompts). Ausnahme für beide:
-Stammt der Versuch von einem älteren `regelStand` und hätte er unter den neuen Regeln eine Chance, gibt es einen neuen
-(`brauchtNeuenVersuch`; Stand 1: Grill und Pizzaofen im Rezept, Stand 2: Fehler `grad`, `kurz`, `warten`, `schritt_fehlt`,
-`zeit_fehlt` oder `kuehlschrank`). Eine gültige Schätzung setzt `fehlversuch` auf `null`.
+20 000 Zeichen, `null` ohne Text). Seit Paket I kann er neben einem Ablauf stehen, der weiter gilt. Solange `inputHash`,
+`schemaVersion` und Stand der Anweisung passen, fragt von selbst niemand erneut, außer Admins mit `fehlversucheWiederholen: true`
+(Diagnose). Ältere Vermerke tragen statt `anweisungStand` noch `regelStand`. Eine gültige Antwort setzt `fehlversuch` auf `null`.
 Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der nächste Aufruf versucht es erneut.
+
+`anweisungStand` (seit Paket I) sagt, nach welcher Fassung von Prompt und Regeln der Teil geschätzt oder ergänzt wurde
+(`ANWEISUNG_STAND` in `functions/shared/ablaufprofil.js`, Einordnung in `functions/shared/ablaufStand.js`). Er entscheidet nie, ob ein Ablauf
+gilt, nur, ob ihn der nächste Lauf erneuert. `minutenGemerktAm`: Jemand hat für diesen Teil Minuten festgelegt („Fürs Rezept merken“).
 
 `arbeitFehlt` und `handgriffe` (seit Paket A, PR 2) stehen nur in der Diagnose, der Planer liest sie nicht. `arbeitFehlt`: welche
 Handarbeit die Prüfung noch vermisst, je Eintrag `{schritt, woerter}` oder `{zutat}`; leer heißt vollständig, fehlt das Feld, hat noch
 niemand geprüft. `handgriffe`: was die KI beim Ergänzen als bloßen Handgriff begründet hat. „Ablauf ergänzen“ ändert im geltenden Teil nur
-`abschnitte` und diese beiden Felder; `modell` bleibt das der Schätzung.
+`abschnitte`, diese beiden Felder und `anweisungStand`; `modell` bleibt das der Schätzung.
 
 ### Abschnitt (höchstens 15 je Profil)
 
@@ -241,8 +243,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
   (`vorschlaegeAusAltemAutor`); heißt ein Abschnitt anders, gibt es keinen Vorschlag.
 - Sheet als eigener Baustein `src/components/UntenSheet.js` (Gestalt und Wischgeste wie „Wein dazu“, Einfahren mit
   `animation-fill-mode: backwards`, damit die Zugstrecke danach sichtbar wirkt). „Wein dazu“ ist noch nicht umgestellt.
-- Admin: Abschnitt „Ablaufprofile nachtragen“ in Einstellungen › KI (`UebersetzungBackfill` mit `neuText` und
-  `startText`, Aufruf `trageAblaufprofileNach`, 12 Rezepte je Seite). Fehlversuche wiederholt der Knopf nicht.
+- Admin: Abschnitt „Ablaufprofile nachtragen“ in Einstellungen › KI (Aufruf `trageAblaufprofileNach`, 12 Rezepte je Seite; seit
+  Paket I mit Vorschau in `AblaufNachtragen.js`). Fehlversuche nach derselben Anweisung wiederholt der Knopf nicht.
 - Screenshot-Bildschirm `rezept-ablauf-pruefen` in `scripts/screenshots/capture.js` (legt das Profil der Linsensuppe
   selbst an und löscht es danach).
 
@@ -348,7 +350,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
   Überspringen erneut (`erfuelltRegeln`). Fällt er durch, wird einmal neu geschätzt: Danach gilt die neue Schätzung
   oder der Fehlversuch für diesen Inhalt, ein unverändertes Rezept kostet also nicht bei jedem Aufruf (Kriterium 2).
   Fiel die Bestätigung durch, setzt eine gültige neue Schätzung `autor` auf `null`; eine Bestätigung zu einem älteren
-  Rezeptstand bleibt (Vorschläge in „Ablauf prüfen“).
+  Rezeptstand bleibt (Vorschläge in „Ablauf prüfen“). Seit Paket I gilt das nur noch für `generateAblaufprofile`: Der Lauf schätzt eine
+  geltende Bestätigung nie neu, er nennt das Rezept am Ende.
 - „Ablauf bestätigen“: Minuten unter zwei Drittel einer genannten Zeit lehnt die Function mit `invalid-argument` und
   `details` ab; die App sagt, welcher Schritt wie viele Minuten braucht. Erfüllt schon die gespeicherte Schätzung die
   Regeln nicht, sagt sie, dass neu geschätzt werden muss (statt „Rezept geändert“).
@@ -361,10 +364,11 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
   Pizzaofen, 4 Gerichte vom Grill, kein Fehlalarm bei den 5 Rezepten mit Backofen-Grillfunktion. Die Muster sind
   bewusst eng: Ein Fehlalarm verwirft eine richtige Schätzung, eine Lücke lässt nur die KI allein entscheiden.
 - Gespeicherte Profile: Diese 13 fallen bei der erneuten Prüfung durch (`erfuelltRegeln`), sobald ihr Ablauf noch auf
-  Backofen oder „kein Gerät“ steht. „Ablaufprofile nachtragen“ schätzt sie neu, eine Bestätigung fällt dabei weg.
+  Backofen oder „kein Gerät“ steht. „Ablaufprofile nachtragen“ schätzt sie neu, eine Bestätigung fällt dabei weg (seit Paket I bleibt sie).
 - Alte Fehlversuche: „Ablaufprofile nachtragen“ überspringt sie sonst. Eine Pizza, die an 400 Grad gescheitert ist, bliebe
   also liegen. Darum trägt ein Fehlversuch jetzt `regelStand`; fehlt er und nennt das Rezept Grill oder Pizzaofen, gibt es
-  genau einen neuen Versuch (`brauchtNeuenVersuch`). Alle anderen Fehlversuche bleiben, wie sie sind.
+  genau einen neuen Versuch (`brauchtNeuenVersuch`). Alle anderen Fehlversuche bleiben, wie sie sind. (Abgelöst mit Paket I: Einen neuen
+  Versuch gibt es je Stand der Anweisung.)
 - Nicht geprüft: Ob die KI die neuen Geräte bei den 13 Rezepten richtig setzt, zeigt erst das Nachtragen nach dem Deploy.
 
 ### Umsetzungsnotiz Formfehler bereinigen (22.12.2026)
@@ -399,8 +403,8 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    nach PR #3905 und #3910 eine gültige Schätzung (Teil `ki`). Bestätigt (Teil `autor`) ist noch keine.
 2. **PR 4 braucht den Eigentümer:** etwa ein bis zwei Stunden, um die 16 Profile des Testsatzes (Entschieden) gegenzulesen: Minuten prüfen,
    „Ablauf bestätigen“, dann „Für Abnahme kopieren“ und die Zeile übergeben. Erst bestätigen, wenn die verlinkten
-   Rezepte (Schema 2) live sind, sonst gilt die Bestätigung danach nicht mehr. Ebenso erst nach dem Nachtragen aus Punkt 3:
-   Ein bestätigter Teil, der die Zeitprüfung nicht besteht, wird beim Nachtragen neu geschätzt, die Bestätigung fällt weg. Echte Rezepte dürfen in die Tests
+   Rezepte (Schema 2) live sind, sonst gilt die Bestätigung danach nicht mehr. Ebenso erst nach dem Lauf aus Paket I:
+   Er schätzt alles neu, was noch nicht bestätigt ist, vorher Gelesenes gälte also nicht mehr. Echte Rezepte dürfen in die Tests
    (Entscheidungen oben, auch zum Rehrücken). Weitere Rezepte nach einer Vorlage (Buch, Sendung) oder von anderen
    Autoren behandelt PR 4 wie den Rehrücken, sofern der Eigentümer nichts anderes sagt (Vorschlag, nicht entschieden).
 3. **Gegen die echte Gemini-API nur zur Hälfte geprüft:** Das Antwortschema wird angenommen (erster Lauf am
@@ -427,16 +431,12 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
    Titel). IDs lassen sich nicht auflisten; eine verlinkte ID öffnet das Rezept selbst nicht, nur dessen Ablauf.
 6. **Ungeprüft:** welcher Denkaufwand für das Zerlegen reicht (PR 4). `modelVersion` lieferten im Vergleich
    vom 21.12.2026 alle Antworten; fehlt es, bleibt `modellAntwort` null.
-7. **Nachtragen erst nach PR 4 für alle starten:** Eine Schätzung bleibt gültig, bis sich das Rezept ändert. Ein
-   besserer Prompt oder ein anderes Modell aus PR 4 ersetzt vorhandene Teile `ki` deshalb nicht; dafür bräuchte es
-   eine Prompt-Kennung im Teil `ki` (oder eine neue `HASH_KENNUNG`, die auch bestätigte Teile ungültig machte).
-   Entscheidung in PR 4. Bis dahin „Ablauf schätzen“ nur an einzelnen Rezepten (etwa den fünf aus Punkt 1). Der
-   Prompt hat sich mit den Regeln nach der ersten Abnahme schon einmal geändert; der Teil `ki` des Kirsch-Rotkohls
-   stammt noch vom alten Prompt und bleibt gültig.
+7. ~~Ein besserer Prompt oder ein anderes Modell ersetzt vorhandene Schätzungen nicht.~~ Erledigt mit Paket I, PR 2: Jeder Ablauf trägt den
+   Stand seiner Anweisung, und „Ablaufprofile nachtragen“ bringt alle auf den aktuellen. Ein anderes Modell aus PR 4 hebt den Stand ebenso
+   an, nach Rückfrage und mit den Kosten vorab.
 8. **„Wein dazu“ auf `UntenSheet` umstellen** (gleiche Gestalt, heute doppelter Code): eigener kleiner PR, wenn gewünscht.
-9. **Nach dem Deploy von Regelstand 2:** einmal „Ablaufprofile nachtragen“ (Admin). Es löst 13 KI-Aufrufe aus (alle Fehlversuche außer
-   `minuten`), ein zweiter Lauf keinen, außer nach einem Dienstfehler. Danach ansehen: Haben die drei `kuehlschrank`-Fälle zwei
-   Abschnitte und eine realistische Kühlzeit, und steht beim Warmhalten 50 statt „aus“?
+9. **Alte Fehlversuche** (13 vom 22.12.2026) bekommen mit dem Lauf aus Paket I einen neuen Versuch, außer dem einen `minuten`. Danach
+   ansehen: Haben die drei `kuehlschrank`-Fälle zwei Abschnitte und eine realistische Kühlzeit, und steht beim Warmhalten 50 statt „aus“?
 10. **Arbeit und Warten gemischt in gültigen Profilen:** 12 gültige Schätzungen haben einen Abschnitt mit Händen, dessen Kurztext
     auch Kühlen, Ruhen, Gehen oder Abkühlen nennt (Suche im Kurztext am 22.12.2026, bis 90 Minuten mit Händen statt ohne). Der
     Planer bindet die Person dort zu lange. Sie bleiben bewusst unangetastet (Eigentümer); einzeln über „Neu schätzen“
@@ -447,12 +447,14 @@ Kennung, und alle Profile gelten als veraltet. Client und Function bilden ihn Ze
 ## Wichtige Stellen im Code
 
 - `functions/shared/ablaufprofil.js`: Listen, `SICHERHEIT`, `pruefeAblaufprofil`, `ablaufInputHash`, `geltenderTeil`, `hatFehlversuch`, Prompt und Antwortschema
+- `functions/shared/ablaufStand.js`: `fallFuer` (was ein Ablauf bis zum aktuellen Stand der Anweisung braucht), `schonVersucht`, `schaetzeAufwand`
 - `functions/shared/schrittOhneArbeit.js`: `ohneEigeneArbeit` (welcher vergessene Schritt keine Arbeit enthält)
 - `functions/shared/handarbeit.js`: Wortlisten für Handarbeit und Schneiden; `functions/shared/ablaufErgaenzen.js`: Prompt, Antwortschema und Einsetzen für „Ablauf ergänzen“
 - `functions/handlers/ablaufprofil.js`: `generateAblaufprofile`, `backfillAblaufprofile`, `ergaenzeAblaufStufen`, `bestaetigeAblaufprofil`, `loescheAblaufprofil`
 - `src/utils/ablaufprofil/`: Spiegel im Client, `konsistenz.test.js`; `anzeige.js` (Texte, Vorschläge), `einblick.js` (Diagnose, Abnahme-JSON), `callables.js`, `laden.js`,
   `bereinigen.js` (was der Planer anders liest, als es gespeichert ist)
 - `src/components/AblaufPruefen.js`, `src/components/AblaufEinblick.js` (Diagnose, nur Admins), `src/components/UntenSheet.js`, Texte `src/i18n/texte/ablauf.js`
+- `src/components/einstellungen/AblaufNachtragen.js`: „Ablaufprofile nachtragen“ mit Vorschau und Ergebnis (nur Admins)
 - `functions/shared/geminiConfig.js`: `GEMINI_MODELLE`, `modellFuer`, `denkEinstellung`, `antwortendesModell`
 - Vorbild: `functions/shared/weinprofil.js`, `functions/handlers/weinbegleitung.js` (`generateWeinprofile`, `backfillWeinprofile`)
 - `functions/shared/kochdauer.js`, `src/utils/kochdauer.js`: `kochdauer` (bleibt unverändert)
@@ -668,7 +670,7 @@ nicht als ganze Seite. Die 6 und die 12 Stunden sind eigene Werte, keine amtlich
   bleiben, wie sie sind, und rechnen wie bisher. Alle 267 geltenden Profile bestehen die neue Prüfung und kommen unverändert
   heraus. „Nachtragen“ und das Schätzen aus einem Menü fassen sie nicht an.
 - **Nachtragen nur gezielt:** Admins finden in „Ablauf prüfen“ unter „Diagnose“ den Knopf „Stufen ergänzen“ (seit Paket A, PR 2 „Ablauf ergänzen“) und danach die Stufe je
-  Abschnitt zum Gegenlesen. `ergaenzeAblaufStufen` nimmt 1 bis 20 genannte Rezepte, einen Lauf über den Bestand gibt es nicht. Geschrieben
+  Abschnitt zum Gegenlesen. `ergaenzeAblaufStufen` nimmt 1 bis 20 genannte Rezepte, einen Lauf über den Bestand gibt es erst seit Paket I. Geschrieben
   wird nur `abschnitte` im geltenden Teil, und nur, wenn das Profil seit dem Lesen gleich geblieben ist.
 - **Die KI darf nur kürzer, nie länger als der Code erlaubt** (`hoechsteStufen`): roh Gegessenes und rohes Hack höchstens `kuehl`; Rohes,
   Sahne und geräucherter Fisch höchstens `vortag`; `haltbar` nur, wenn der Kurztext oder der Schritt etwas Trockenes oder stark Gezuckertes
@@ -987,7 +989,7 @@ und der Plan ohne Netz lesbar bleibt.
 | Kopfleiste | „Ablauf planen“/„Ablauf ansehen“ und „Uhrzeiten festlegen“ stehen als Symbol-Knöpfe in der Kopfleiste des Menüs, mit den einrichtbaren Icons `menueAblauf` und `menueUhrzeiten` (`MenueKopfKnopf.js`) | PR #3983 gemergt 28.12.2026 (Merge ba877d6), Deploy-Lauf 2347 erfolgreich |
 | Paket 10, PR 4 | Konflikte in Klartext, jeder Ausweg zum Antippen, Vorschlag „am Vortag kochen“ | offen |
 | Paket 10, PR 5 | Getränke-Schritte, „Einkaufen bis“, Bundesland im Nutzerprofil | offen |
-| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten), Paket D (Plan selbst steuern, drei PRs, siehe unten), Paket E (Kalender auf Tablet und Handy, zwei PRs, siehe unten), Paket F (Mise en Place, ein PR, siehe unten), Paket G (Vorbereitung über mehrere Tage, ein PR, siehe unten), Paket H (Mise en Place nach allen Vorbereitungen, mit Liste, siehe unten) | in Arbeit |
+| Paket 10, PR 6 | Nacharbeit nach dem Test des Eigentümers an Heiligabend: Paket A (Rezeptprofil, zwei PRs, siehe unten), danach Paket B (Suche des Planers: bündeln und entzerren, zwei PRs, siehe unten), Paket C (vom Plan in den Kochmodus, ein PR, siehe unten), Paket D (Plan selbst steuern, drei PRs, siehe unten), Paket E (Kalender auf Tablet und Handy, zwei PRs, siehe unten), Paket F (Mise en Place, ein PR, siehe unten), Paket G (Vorbereitung über mehrere Tage, ein PR, siehe unten), Paket H (Mise en Place nach allen Vorbereitungen, mit Liste, siehe unten), Paket I (bessere Anweisungen für alle Abläufe, zwei PRs, siehe unten) | in Arbeit |
 
 ### Umsetzungsnotiz PR 1 (22.12.2026)
 
@@ -1245,7 +1247,7 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
 | Paket A, PR 1 | Planer, Prüfer und Texte kennen die Stufe `bereit` und das Kennzeichen `schneiden`; Hinweis „abgedeckt stehen lassen“ | PR #3950 gemergt 25.12.2026 (Merge 216af2f), Deploy-Lauf 2313 erfolgreich |
 | Paket A, PR 2 | Prompt, Prüfung `arbeitFehlt`, Betreuung, „Ablauf ergänzen“ in der Diagnose, zweiter Versuch der KI, stärkeres Modell; Texte de/en/fr | PR #3951 gemergt 25.12.2026 (Merge 217dd3f), Deploy-Lauf 2314 erfolgreich |
 | Paket A, sieben Rezepte | Nach dem Deploy von PR 2 „Ablauf ergänzen“ an den Rezepten vom 24.12., der Eigentümer liest sie gegen | offen |
-| Paket A, Bestand | Alle 267 Abläufe ergänzen, erst auf Wort des Eigentümers. Braucht einen Startknopf (siehe Offen, Punkt 5) | offen |
+| Paket A, Bestand | Alle 267 Abläufe ergänzen | abgelöst durch Paket I (29.12.2026): neu schätzen statt ergänzen, außer bei bestätigten |
 
 ### Umsetzungsnotiz Paket A, PR 1 (25.12.2026)
 
@@ -1294,21 +1296,20 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
 1. ~~`schneiden` gehört in den Fingerabdruck, und der Prüfer braucht eine Regel dafür.~~ Erledigt mit Paket B, PR 1.
 2. ~~Schneiden und Herd in einem Abschnitt („Bete schneiden und anbraten“).~~ Entschieden mit Paket B: zählt nicht zum Block, denn danach darf es nicht liegen.
 3. **Warmes auf dem Salat:** Kommt etwas frisch aus der Pfanne darauf, etwa geröstete Nüsse, bleibt der Salat auch ohne Dressing `kurz`.
-4. **15 von 282 Rezepten** haben keinen geltenden Ablauf. Ihnen hilft das Nachtragen nicht, sie brauchen eine neue Schätzung.
-5. **Lauf über den Bestand:** Es gibt dafür keinen Knopf. „Ablauf ergänzen“ gilt je Rezept, die Function nimmt 1 bis 20 genannte. Für alle 267 braucht es einen kleinen eigenen PR: ein Knopf in
-   Einstellungen › KI, seitenweise wie „Ablaufprofile nachtragen“. Erst auf Wort des Eigentümers.
-6. **Rohes im Bestand:** 257 Abläufe haben noch keine Stufen. Mit dem Nachtragen darf Vorbereitetes dort gekühlt so lange warten, wie seine Stufe erlaubt, auch Rohes, das noch gegart wird (bis 12
+4. **Rezepte ohne geltenden Ablauf** (am 29.12.2026 noch 23 von 291) schätzt der Lauf aus Paket I, bis auf eines, das länger als zwei Tage braucht.
+5. ~~Lauf über den Bestand: Es gibt dafür keinen Knopf.~~ Abgelöst durch Paket I: „Ablaufprofile nachtragen“ macht das mit.
+6. **Rohes im Bestand** (entschieden am 29.12.2026 mit Paket I: Die Regel gilt auch dort)**:** 257 Abläufe haben noch keine Stufen. Mit dem Nachtragen darf Vorbereitetes dort gekühlt so lange warten, wie seine Stufe erlaubt, auch Rohes, das noch gegart wird (bis 12
    Stunden, am Vortag 24; roh Gegessenes 6). Bisher sind es dort bei 49 von 50 Abschnitten mit rohem Fleisch oder Fisch höchstens 60 Minuten, bei der Hälfte höchstens 15. Das ist die Regel vom
-   22.12. (Wartestufen), keine neue, aber sie dehnt „Rohes wartet nie länger als vorher“. Vor dem Lauf über den Bestand entscheidet das der Eigentümer.
+   22.12. (Wartestufen), keine neue, aber sie dehnt „Rohes wartet nie länger als vorher“.
 7. **Die Prüfung kennt nur Wörter:** Im Bestand übersieht sie mindestens drei Fälle, und zehn meldet sie zu Unrecht. „Zutaten in den Topf geben“ (Karamell) erkennt sie nicht als Arbeit; die KI trägt es
    deshalb nur in manchen Läufen nach.
-8. **Kosten je Funktion** sieht niemand (Tech-Check F30, offen). Mit dem Ablaufprofil nutzt jetzt eine zweite Aufgabe das teurere Modell.
+8. ~~Kosten je Funktion sieht niemand.~~ Erledigt mit Tech-Check F30: Den Verbrauch je Funktion zeigt die Recalc-Mail.
 9. **Vorbereitung, die nur als Eigenschaft im Schritt steht** (Frage des Eigentümers, 27.12.2026): „Verteile … zerrupften Fior di Latte und gehackte Pistazien“ (Pizza Burrata e Avocado). Pistazien und
    Avocado bekommen einen Abschnitt, der Käse in 0 von 11 Probeläufen, mit „gewürfelten“ statt „zerrupften“ in 5 von 5: Zupfen von Hand zählt die KI zum Belegen, und die Anweisung legt es nahe
    (`VERSTECKT` meint nur die Zutatenliste und nur geschnitten, gehackt, gerieben; `FELD_SCHNEIDEN` kennt „zerrupfen“ nicht). `arbeitFehlt` merkt es nicht: Es prüft je Schrittnummer, nicht je Zutat, kennt
    „zerrupft“ und „gehackte“ nicht und lässt die Zutaten aus, sobald irgendein Abschnitt schneidet. „Neu schätzen“ und „Ablauf ergänzen“ (0 von 8) helfen deshalb nicht. Im Bestand nennen 64 von 283
    Rezepten Vorbereitung nur als Eigenschaft, 7 Pizzen „zerrupften Fior di Latte“; bei wie vielen wirklich etwas fehlt, ist nicht gezählt. Vorschlag: Anweisung und Wortlisten erweitern, `arbeitFehlt`
-   je Zutat, weiter nur als Anlass für den zweiten Versuch und die Frage beim Ergänzen, vorher und nachher gemessen. Erst auf Wort des Eigentümers.
+   je Zutat, weiter nur als Anlass für den zweiten Versuch und die Frage beim Ergänzen, vorher und nachher gemessen. Freigegeben am 29.12.2026, kommt mit Paket I, PR 2b.
 10. **Einfrieren** (Frage des Eigentümers, 27.12.2026) kennt der Planer nicht: kein Gerät Gefrierschrank, keine Stufe über `haltbar` (48 Stunden). Gefriert das Rezept selbst etwas, steht es
     als Zeit ohne Hände im Ablauf, mal als `kuehlschrank`, mal als `keins`, und danach gelten die Fristen des Kühlschranks. Vorschlag: eigene Stufe mit vorsichtiger Obergrenze je Abschnitt, Auftauen als
     eigener Schritt am Vortag, nie von selbst gewählt, als Liste „schon Tage vorher möglich“. Betrifft Schema, Anweisung, Planer, Prüfer und Ansicht. Erst auf Wort des Eigentümers.
@@ -1838,8 +1839,8 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 
 - **Name statt Schritt:** Je Abschnitt steht im Ablaufprofil `ergebnis` (de/en/fr): was danach daliegt, so wie man die Schüssel beschriften würde. Eine eigene, kleine Frage an die KI (Modell der Aufgabe `import`),
   kein Feld mehr in der Schätzung. So bekommen auch vorhandene und bestätigte Abläufe Namen, ohne dass sich Minuten, Stufen oder Bestätigung ändern. Das Feld ist freiwillig, `SCHEMA_VERSION` bleibt.
-- **Wann gefragt wird:** nach jedem Schätzen und Ergänzen in der Restzeit, sonst mit dem Knopf „Ablaufprofile nachtragen“ (Einstellungen, KI). Er benennt, was schon gilt, und schätzt dafür nichts neu. Misslingt
-  die Frage, gilt der Ablauf ohne Namen.
+- **Wann gefragt wird:** nach jedem Schätzen und Ergänzen in der Restzeit, sonst mit dem Knopf „Ablaufprofile nachtragen“ (Einstellungen, KI). Er benennt, was auf dem aktuellen Stand der Anweisung ist, und schätzt
+  dafür nichts neu; alles Ältere bekommt die Namen seit Paket I mit der neuen Schätzung oder Ergänzung. Misslingt die Frage, gilt der Ablauf ohne Namen.
 - **Ohne Namen:** Im deutschen Kurztext steckt das Ding oft vorn („Parmesanchips entfetten“). `ergebnisText` nimmt es nur, wenn es sicher eines ist, sonst steht da „Ergebnis von ‚Mit Wein ablöschen‘“. Für Englisch und
   Französisch gibt es diesen Weg nicht.
 - **Am Plan** steht der Name ohne Rezepttitel: Wo er darin vorkäme, steht `{gericht}`, und die Ansicht setzt ihn nur für Leute ein, die das Rezept lesen dürfen. Der Plan gilt weiter, wenn nur Namen dazukommen
@@ -1867,7 +1868,89 @@ Beim Bauen festgelegt und vom Eigentümer noch nicht bestätigt:
 2. **Zutaten je Abschnitt** kennt das Ablaufprofil weiter nicht, die Zuordnung kommt aus dem Rezepttext. Wie die Namen (PR 2) ließen sie sich eigens erfragen, ohne neue Schätzung. Erst auf Wort des Eigentümers.
 3. **Sprache:** Die Zutaten stehen in der Sprache des Rezepts, auch wenn die App englisch oder französisch ist.
 4. **Geräte** (Pfanne, Bräter, Bretter) nennt die Liste nicht.
-5. **Nach dem Deploy von PR 2** einmal „Ablaufprofile nachtragen“ und bestehende Menüs neu berechnen; bis dahin gilt der Name aus dem Kurztext.
+5. **Namen im Bestand** kommen mit dem Lauf aus Paket I; bestehende Menüs danach neu berechnen. Bis dahin gilt der Name aus dem Kurztext.
 6. **Eigene Texte (PR 3)** gelten in allen Sprachen gleich. Heißt die Zutat oder das Teilerzeugnis im Rezept später anders, gilt der eigene Text nicht mehr. Eine neue Version eines Rezepts fängt ohne eigene Texte an.
 7. **Eigene Menge (PR 3)** wächst nur mit den Portionen, wenn sie vorn steht („250 g Butter“, nicht „Butter, 250 g“).
 8. **Fremde Rezepte (PR 3)** lassen sich in der Mise en Place nur abhaken, nicht ändern. Wer das will, bräuchte eine eigene Ablage je Person. Erst auf Wort des Eigentümers.
+
+## Nach Heiligabend, Paket I: Bessere Anweisungen für alle Abläufe (gehört zu Paket 10, PR 6)
+
+**Ziel:** Was an der Anweisung für die KI besser wird, kommt bei allen Rezepten an, jetzt und nach jeder weiteren Verbesserung.
+
+**Auftrag:** Nachtrag des Eigentümers zu „Paket I, PR 2“ vom 29.12.2026. Er ersetzt den Vorschlag „Ein Knopf ergänzt alle Abläufe“ (Paket A, Offen, Punkt 5). Der Hauptauftrag „Paket I“ lag beim Bauen
+nicht vor und steht weder im Repo noch im Fahrplan; gebaut ist deshalb nur nach dem Nachtrag.
+
+**Anlass** (BigQuery, 29.12.2026): 268 von 291 Rezepten haben einen gültigen Ablauf, 258 davon von vor Paket A, PR 2: 246 nur geschätzt, 12 bestätigt. „Ablaufprofile nachtragen“ übersprang sie alle, und von
+welcher Anweisung ein Ablauf stammt, stand nirgends.
+
+**Fertig, wenn**
+1. ein Lauf alle älteren Abläufe auf den neuen Stand bringt und jede Bestätigung bleibt,
+2. ein zweiter Lauf keinen KI-Aufruf auslöst,
+3. der Text in den KI-Einstellungen dazu passt.
+
+### Entschieden (Paket I, 29.12.2026, Eigentümer)
+
+| Thema | Entscheidung |
+|---|---|
+| 1. Stand je Ablauf (Auftrag) | Jeder Ablauf merkt sich den Stand der Anweisung, mit dem er geschätzt oder ergänzt wurde. Vorhandene werden ohne KI eingeordnet. `SCHEMA_VERSION` und `HASH_KENNUNG` bleiben, ältere Abläufe gelten weiter. |
+| 2. Älterer Stand, nur geschätzt (Auftrag) | Neu schätzen. Besteht die Antwort die Prüfung nicht, bleibt der alte Ablauf. |
+| 3. Älterer Stand, bestätigt (Auftrag) | Nur ergänzen. Minuten und Bestätigung bleiben. |
+| 4. Gemerkte Minuten (Auftrag) | Hat jemand in einem nur geschätzten Ablauf Minuten gemerkt („Fürs Rezept merken“), gilt Regel 3. Das Merken ist dafür seit PR 2 gekennzeichnet (`minutenGemerktAm`), im Bestand gab es noch keinen Fall. |
+| 5. Ein Knopf (Auftrag) | „Ablaufprofile nachtragen“ macht das mit. Vorher zeigt er Anzahl je Gruppe und Kosten, am Ende die bestätigten Rezepte mit neuen Abschnitten. Er startet nur auf Tippen. |
+| 6. Ein Versuch je Stand (Auftrag) | „Je Rezept und Stand höchstens ein Versuch, außer die KI war nicht erreichbar. Den Stand hebst du nur nach Rückfrage an und nennst mir vorher die Kosten.“ |
+| 7. Im Menü (Auftrag) | steht bei Paket J, unten. |
+| Bestätigt, aber nach der heutigen Prüfung ungültig („Ja go“) | Auch das schätzt der Lauf nie neu. Es steht am Ende in der Liste, entscheiden muss ein Mensch. |
+| Ergänzungen und Namen („Ja go“) | Auch eine verworfene Ergänzung und verworfene Namen zählen als Versuch, sonst fragte ein zweiter Lauf sie wieder. |
+| Rohes im Bestand („Ja go“) | Die Regel vom 22.12. (Wartestufen) gilt auch dort: gekühlt bis 12 Stunden, am Vortag 24, Hack und roh Gegessenes 6. Eigener Wert, keine amtliche Grenze. |
+| Bestätigungen vom 21.12. („Ja go“) | Drei tragen noch Schema 1 und gelten seit den verlinkten Rezepten nicht mehr. Diese Rezepte werden neu geschätzt. |
+| Reihenfolge („Ja go“) | Erst die Regeln (PR 2), dann die Anweisung für fertiges Warmes und den zerrupften Fior di Latte (PR 2b), dafür den Stand einmal anheben. Mergen und den Lauf starten tut der Eigentümer, den Lauf erst nach PR 2b. |
+
+### Stand Paket I
+
+| PR | Inhalt | Stand |
+|---|---|---|
+| Paket I, PR 2 | Stand der Anweisung an Ablauf und Fehlversuch (`ANWEISUNG_STAND` 2), Einordnung und Fälle in `ablaufStand.js`, Vorschau mit Kosten, Lauf nach den Regeln 2 bis 4, Ergebnisliste, Diagnose | Branch `claude/tender-meitner-o84ltz`, noch kein PR |
+| Paket I, PR 2b | Wartestufen von fertigem Warmem und Knusprigem, Vorbereitung, die nur als Eigenschaft im Schritt steht (Paket A, Offen, Punkt 9); `ANWEISUNG_STAND` 3 | offen |
+| Lauf über den Bestand | Einstellungen › KI, „Ablaufprofile nachtragen“, nach dem Deploy von PR 2b; danach Menüpläne neu berechnen | offen, Eigentümer |
+
+### Umsetzungsnotiz Paket I, PR 2 (29.12.2026)
+
+- **Einordnen ohne KI:** `arbeitFehlt` schreibt erst die Anweisung vom 25.12. Steht das Feld am Teil, ist er auf Stand 2, sonst auf 1 (`anweisungStandVon`). Modell und Datum reichen dafür nicht: Eine
+  Bestätigung nennt kein Modell und kann jünger sein als die Schätzung, aus der sie stammt. Im Bestand kommen beide Wege bei allen 268 gültigen Abläufen zum selben Ergebnis.
+- **Ein Ort für die Regeln:** `fallFuer` sagt je Rezept „neu schätzen“, „schätzen“, „ergänzen“, „nur benennen“ oder warum nichts zu tun ist. Vorschau und Lauf fragen dieselbe Funktion, vorher steht also da, was
+  danach geschieht. Der alte `regelStand` mit seiner Ausnahmeliste (`brauchtNeuenVersuch`) ist damit weg.
+- **Start nur mit Vorschau:** Der Lauf verlangt den Stand aus der Vorschau. Eine ältere App-Version im Cache kann ihn deshalb nicht starten, sie bekommt einen Satz, was zu tun ist.
+- **Wer gewinnt:** Bestätigt jemand einen Ablauf oder merkt sich Minuten, während die KI antwortet, bleibt das stehen (`lastUpdateTime`); das Rezept zählt als fehlgeschlagen und ist beim nächsten Lauf dran.
+- **Stand nur mit Absicht:** Ein Test (`ablaufStand.test.js`) hält den Fingerabdruck der Anweisungen und Antwortschemata zum Schätzen und Ergänzen fest. Ändert sich ein Wort, schlägt er an und erinnert an die
+  Rückfrage. Die Frage nach den Namen gehört nicht dazu: Ihretwegen soll niemand alles neu schätzen.
+- **Kosten:** Tokens je Rezept gemessen, Preis je Tag aus `GEMINI_MODELLE` (`preisAm`): `gemini-3.8-flash` kostet bis 31.12.2026 die Hälfte. Der Lauf nach PR 2 allein: 2,24 US-Dollar und 16 Minuten, ab Januar 4,49.
+- **Während des Laufs** bleibt der Bildschirm an, und die App lädt keine neue Version (`useBildschirmWach`). Wer den Reiter verlässt, hält ihn nach der laufenden Seite an; „Fortsetzen“ macht dort weiter.
+- **Probelauf** mit dem Export (nachgebaute Datenbank, erfundene KI-Antworten, nichts gespeichert): 246 neu schätzen, 22 schätzen, 12 ergänzen, 8 benennen, 3 nichts zu tun. Alle 21 bestätigten Abläufe behielten
+  Minuten, Name und Datum, der zweite Lauf fragte nichts und schrieb nichts. Mit 20 % unbrauchbaren Antworten, 10 % Ausfällen und Bestätigungen mittendrin ging kein gültiger Ablauf verloren, und der nächste Lauf fragte
+  nur die Ausfälle nach.
+- **Probe mit der echten KI** (nichts gespeichert): 20 nur geschätzte Rezepte neu geschätzt, zweimal, dazu die 12 bestätigten ergänzt. Keine Antwort verworfen. Die neuen Minuten liegen in 16 von 20 näher an einer unabhängigen
+  Zweitmeinung, in 3 gleich, in einem weiter weg. Beim Ergänzen kamen in 5 Rezepten 7 Abschnitte dazu.
+- **Im Planer:** 200 zufällige Menüs mit drei Gängen aus diesen 20. Mit den alten Abläufen gehen 153 auf, mit den neuen alle. In den 153 fällt die Handarbeit in den letzten 30 Minuten vor den Gängen im Mittel von
+  zusammen 33 auf 7 Minuten, dafür beginnt der Tag im Mittel eine Stunde früher (16:47 → 15:44 Uhr).
+- **Geprüft:** `ablaufStand.test.js`, `index.ablaufprofil.test.js`, `geminiConfig.test.js`, `AblaufNachtragen.test.js`, `AblaufPruefen.test.js`; Bilder am Rechner (hell) und auf dem Handy (dunkel), neu `einstellungen-ki-ablauf-vorschau` und
+  `einstellungen-ki-ablauf-ergebnis`. Mit der echten Function und auf einem echten Gerät ist nichts geprüft.
+
+### Offen (Paket I)
+
+1. **Fertiges Warmes und Knuspriges** bekommt mit der Anweisung von Stand 2 zu lange Wartestufen: getoastetes Brot `haltbar`, gebratene Schnitzel und Spargel `kuehl`. Im Planer lagen sie im Median anderthalb bis zwei Stunden
+   herum statt nur ein paar Minuten. In der Probe betraf das 3 von 20 Rezepten. Kommt mit PR 2b, deshalb der Lauf erst danach.
+2. **Nach dem Lauf** gelten gespeicherte Menüpläne mit neu geschätzten oder ergänzten Rezepten als veraltet und wollen „Neu berechnen“. Wer nur Namen bekommt, verändert keinen Plan.
+3. **Bestätigte Abläufe mit neuen Abschnitten** stehen in der Liste, bis jemand sie wieder bestätigt. Ihre neuen Minuten sind geschätzt.
+4. **Die Vorschau liest alle Rezepte und ihre Abläufe** (heute 582 Lesezugriffe je Tippen). Über 5.000 Rezepten hört sie mit einer Meldung auf.
+
+## Paket J (noch nicht begonnen)
+
+Der Auftrag liegt nicht vor. Vorab festgehalten (Eigentümer, 29.12.2026, Regel 7 aus dem Nachtrag zu Paket I, PR 2):
+
+**„Kommt ein Gericht mit älterem Stand in ein Menü, gelten dort die Regeln 2 bis 4.“** Also: nur geschätzt wird neu geschätzt, bestätigt oder mit gemerkten Minuten wird nur ergänzt, und besteht die Antwort die Prüfung nicht, bleibt der alte Ablauf.
+
+Was beim Bauen zu beachten ist:
+- Heute nimmt das Menü jeden gültigen Ablauf, gleich von welchem Stand (`ohneSchaetzung` in `functions/handlers/ablaufprofil.js`). Was fehlt, sagt schon `fallFuer` (`functions/shared/ablaufStand.js`); angestoßen wird es in `schaetzen`
+  (`src/hooks/useMenueAblauf.js`).
+- Besteht eine Bestätigung die heutige Prüfung nicht mehr, verwirft der Weg über das Menü sie bei einer gültigen neuen Schätzung (`verwirftAutor`). Mit Regel 3 darf er das nicht mehr.
+- Anzeigen löst weiter nie einen KI-Aufruf aus (Paket 10), und je Rezept und Stand bleibt es bei einem Versuch.

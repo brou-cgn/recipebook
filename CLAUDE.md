@@ -115,6 +115,7 @@ Jede Änderung daran trägt dort den Stand nach; berührt sie einen Tech-Check-B
 aktualisiert sie auch das Dashboard. Das Ablaufprofil (`ablaufprofile/{recipeId}`) schreiben nur Cloud Functions.
 Die Nutzungszähler (`nutzungTage/{Tag}`) auch: nur Summen über alle, nie Namen, uids oder IDs; neue Zähler
 nur über `ZAEHLER_SCHEMA` in `functions/nutzungZaehler.js` (mit Versionssprung).
+Nach welchem Stand der KI-Anweisung ein Ablauf entstanden ist und was ihm bis zum aktuellen fehlt, sagt nur `functions/shared/ablaufStand.js`. Den Stand (`ANWEISUNG_STAND`) nur nach Rückfrage beim Eigentümer anheben, die Kosten des Laufs vorab.
 Den Plan rechnet nur `planeAblauf` (`src/utils/ablauf/`), einen fertigen ändert nur `verschieben.js`; beide gehen durch den Prüfer
 (`pruefer.js`), der weder Modell noch Suche benutzt, und jede neue Regel steht auch dort. Auswege nennt nur `findeAuswege`, und nur solche, mit denen der Plan nachgerechnet aufgeht.
 Wie lange ein Schritt an diesem Abend dauert, steht am Plan (`dauern`), nie im Profil. Das ändert nur `aendereDauer` (`dauer.js`); der Beginn bleibt dabei, solange dafür niemand weiter rücken muss. Geht es nicht auf, schlägt es einen späteren Gang vor; übernommen stehen Menüzeit, Plan und Hash in einem Schreibvorgang (`saveMenuAblauf`).

@@ -70,14 +70,22 @@ export async function ergaenzeAblaufStufen(recipeIds) {
 /** Rezepte je Seite beim Nachtragen (die Function erlaubt 1 bis 20). */
 export const NACHTRAGEN_ANZAHL = 12;
 
+const nachtragen = async (eingabe) => {
+  const callable = httpsCallable(functions, 'backfillAblaufprofile', { timeout: NACHTRAGEN_TIMEOUT_MS });
+  const ergebnis = await callable(eingabe);
+  return ergebnis?.data || null;
+};
+
 /**
- * Aufruf der Cloud Function backfillAblaufprofile (nur admin): die nächste Seite des Rezeptbestands
- * ab `cursor` (null = von vorn). Verworfene Schätzungen werden nicht wiederholt.
- * @param {{cursor?: string|null}} eingabe
+ * Was „Ablaufprofile nachtragen“ tun würde und was es kostet, ohne die KI zu fragen (nur admin).
+ * @returns {Promise<{stand: number, gesamt: number, faelle: Object<string, number>, ruht: Object<string, number>, dollar: number,
+ *   minuten: number, ansehen: Array<{id: string, titel: string, neueAbschnitte: number}>}|null>} siehe backfillAblaufprofile
+ */
+export const ladeAblaufVorschau = () => nachtragen({ vorschau: true });
+
+/**
+ * Bringt die nächste Seite des Rezeptbestands ab `cursor` (null = von vorn) auf den aktuellen Stand der Anweisung (nur admin).
+ * @param {{cursor: string|null, stand: number}} eingabe - `stand` aus der Vorschau: Ohne sie startet die Function keinen Lauf
  * @returns {Promise<Object|null>} Seite wie trageWeinprofileNach
  */
-export async function trageAblaufprofileNach({ cursor = null } = {}) {
-  const callable = httpsCallable(functions, 'backfillAblaufprofile', { timeout: NACHTRAGEN_TIMEOUT_MS });
-  const ergebnis = await callable({ cursor, anzahl: NACHTRAGEN_ANZAHL });
-  return ergebnis?.data || null;
-}
+export const trageAblaufprofileNach = ({ cursor, stand }) => nachtragen({ cursor, stand, anzahl: NACHTRAGEN_ANZAHL });

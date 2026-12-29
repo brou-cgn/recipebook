@@ -32,7 +32,8 @@ const standardFehlertext = (error) => getCallableErrorDetails(error).message || 
  * @param {function({cursor: (string|null)}): Promise<Object>} aufruf - Callable-Aufruf einer Seite
  * @param {{textNurAdmins?: string, fehlertext?: function(Error): string}} [optionen]
  * @returns {{status: string, stand: Object, fehler: string|null, kannFortsetzen: boolean,
- *   haltAngefragt: boolean, starten: Function, fortsetzen: Function, anhalten: Function}}
+ *   haltAngefragt: boolean, starten: Function, fortsetzen: Function, anhalten: Function}} starten und fortsetzen liefern am Ende des
+ *   Laufs seinen Status
  */
 export default function useSeitenweiserBackfill(aufruf, { textNurAdmins = TEXT_NUR_ADMINS, fehlertext = standardFehlertext } = {}) {
   const [status, setStatus] = useState(BACKFILL_STATUS.BEREIT);
@@ -50,7 +51,7 @@ export default function useSeitenweiserBackfill(aufruf, { textNurAdmins = TEXT_N
   }, []);
 
   const lauf = useCallback(async (vonVorn) => {
-    if (laeuftRef.current) return;
+    if (laeuftRef.current) return BACKFILL_STATUS.LAEUFT;
     laeuftRef.current = true;
     anhaltenRef.current = false;
     if (vonVorn) {
@@ -121,6 +122,7 @@ export default function useSeitenweiserBackfill(aufruf, { textNurAdmins = TEXT_N
       setKannFortsetzen(ende !== BACKFILL_STATUS.FERTIG);
       setHaltAngefragt(false);
     }
+    return ende;
   }, [aufruf, textNurAdmins, fehlertext]);
 
   const starten = useCallback(() => lauf(true), [lauf]);

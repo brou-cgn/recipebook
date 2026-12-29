@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Button from '../Button';
 import UebersetzungBackfill from '../UebersetzungBackfill';
+import AblaufNachtragen from './AblaufNachtragen';
 import useRueckfrage from '../../hooks/useRueckfrage';
-import { trageAblaufprofileNach } from '../../utils/ablaufprofil/callables';
 import {
   DEFAULT_AI_RECIPE_PROMPT, getAIRecipePrompt, getAIRecipePromptHistory, resetAIRecipePrompt, saveAIRecipePrompt,
 } from '../../utils/aiRecipePromptFirestore';
@@ -40,22 +40,6 @@ const NACHTRAEGE = [
     textNurAdmins: 'Übersetzungen von Listen, Menüs und Events nachtragen dürfen nur Admins.',
     einheit: 'Einträge',
   },
-  {
-    titel: 'Ablaufprofile nachtragen',
-    text: 'Für den Abendplaner zerlegt die KI jedes Rezept in Abschnitte mit Minuten, Händen und Gerät '
-      + '(Ablaufprofil). Autoren prüfen und bestätigen es am Rezept unter „Ablauf prüfen“. Hier trägst du '
-      + 'die Profile für die bestehenden Rezepte nach, zwölf Rezepte je Schritt. Übersprungen werden Rezepte '
-      + 'mit passendem Profil, ohne Zubereitungsschritte und solche, deren Schätzung für denselben Inhalt '
-      + 'schon einmal verworfen wurde; hätte sie unter neuen Regeln eine Chance, gibt es genau einen neuen '
-      + 'Versuch. Fehlen einem passenden Profil nur die Namen dessen, was nach jedem Schritt bereitsteht '
-      + '(„Suppensud“ in der Mise en Place), kommen nur die dazu; Minuten und Bestätigung bleiben. Eine Schätzung '
-      + 'bleibt gültig, bis sich das Rezept ändert; ein besserer Prompt ersetzt vorhandene Profile nicht. Zählt '
-      + 'zum Tageslimit der Ablauf-Schätzungen.',
-    aufruf: trageAblaufprofileNach,
-    textNurAdmins: 'Ablaufprofile nachtragen dürfen nur Admins.',
-    neuText: 'geschätzt oder benannt',
-    startText: 'Ablaufprofile nachtragen',
-  },
 ];
 
 function FruehereVersionen({ versionen, allUsers, onLade }) {
@@ -87,7 +71,7 @@ function FruehereVersionen({ versionen, allUsers, onLade }) {
 }
 
 /** Einstellungen › KI-Einstellungen (nur Admins): Bestand nachtragen, Anweisung für die Rezepterkennung. */
-export default function KiTab({ currentUser, allUsers }) {
+export default function KiTab({ currentUser, allUsers, allRecipes }) {
   const [prompt, setPrompt] = useState(DEFAULT_AI_RECIPE_PROMPT);
   const [versionen, setVersionen] = useState([]);
   const { frageNach, rueckfrage } = useRueckfrage();
@@ -139,6 +123,7 @@ export default function KiTab({ currentUser, allUsers }) {
           <UebersetzungBackfill {...nachtrag} />
         </div>
       ))}
+      <AblaufNachtragen rezepte={allRecipes} />
       <div className="settings-section">
         <p className="prompt-help-text">
           Dieser Prompt wird für die KI-Rezepterkennung (Fotoscan &amp; Web-Import) verwendet. Änderungen werden sofort aktiv.

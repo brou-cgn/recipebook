@@ -11,6 +11,7 @@ const {
   denkEinstellung,
   geminiGenerateContentRequest,
   modellFuer,
+  preisAm,
 } = require('./shared/geminiConfig');
 const {KI_ZWECKE} = require('./shared/kiVerbrauch');
 
@@ -88,6 +89,21 @@ test('GEMINI_MODELLE: Abschaltdatum, Prüfdatum, Denkstufe und Zweck je Modell',
     assert.match(modell.geprueftAm, datum, aufgabe);
     assert.ok(modell.zweck, aufgabe);
   }
+});
+
+// Die Vorschau von „Ablaufprofile nachtragen“ rechnet damit (Tracker docs/vorhaben/abendplaner.md, Paket I): Wechselt das Modell für den
+// Import, wechseln auch seine Preise.
+test('preisAm: der Preis, der an diesem Tag gilt', () => {
+  const [heute, spaeter] = GEMINI_MODELLE.import.preise;
+  assert.equal(preisAm('2026-12-29', 'import'), heute);
+  assert.equal(preisAm('2026-12-31', 'import'), heute);
+  assert.equal(preisAm(spaeter.ab, 'import'), spaeter);
+  assert.equal(preisAm('2031-01-01', 'import'), GEMINI_MODELLE.import.preise.at(-1));
+  for (const {ab, eingabe, ausgabe} of GEMINI_MODELLE.import.preise) {
+    assert.match(ab, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(eingabe > 0 && ausgabe > eingabe);
+  }
+  assert.equal(preisAm('2026-12-29', 'text'), undefined);
 });
 
 // Tech-Check F16, F30: Ein Aufruf an frageGemini vorbei setzt keine Denkstufe (die Voreinstellung ist je Modell

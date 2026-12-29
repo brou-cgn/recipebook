@@ -100,9 +100,9 @@ export function geltenderTeil(dokument, inputHash) {
 }
 
 /**
- * Wurde genau dieser Rezeptinhalt schon einmal geschätzt und die Antwort verworfen? Dann schätzt
- * generateAblaufprofile nicht erneut, bis sich das Rezept ändert (wie hatFehlversuch in
- * functions/shared/ablaufprofil.js).
+ * Steht im Profil eine verworfene Antwort zu genau diesem Rezeptinhalt (wie hatFehlversuch in functions/shared/ablaufprofil.js)? Daneben
+ * kann ein Ablauf weiter gelten (geltenderTeil). Gilt keiner, schätzt generateAblaufprofile von selbst erst wieder, wenn sich das Rezept
+ * oder die Anweisung ändert (functions/shared/ablaufStand.js).
  * @param {*} dokument
  * @param {string} inputHash
  * @returns {boolean}
