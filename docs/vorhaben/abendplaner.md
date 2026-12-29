@@ -44,7 +44,7 @@ Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 gemergt;
 Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: PR #3969 gemergt;
 Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: PR #3983 gemergt;
 Paket H, PR 3: Zeilen der Mise en Place abhaken, ändern, entfernen: PR #4003 gemergt;
-Paket I, PR 2: Stand der Anweisung je Ablauf, „Ablaufprofile nachtragen“ bringt alle darauf: noch kein PR).
+Paket I, PR 2: Stand der Anweisung je Ablauf, „Ablaufprofile nachtragen“ bringt alle darauf: PR #4067 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1909,7 +1909,7 @@ welcher Anweisung ein Ablauf stammt, stand nirgends.
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket I, PR 2 | Stand der Anweisung an Ablauf und Fehlversuch (`ANWEISUNG_STAND` 2), Einordnung und Fälle in `ablaufStand.js`, Vorschau mit Kosten, Lauf nach den Regeln 2 bis 4, Ergebnisliste, Diagnose | Branch `claude/tender-meitner-o84ltz`, noch kein PR |
+| Paket I, PR 2 | Stand der Anweisung an Ablauf und Fehlversuch (`ANWEISUNG_STAND` 2), Einordnung und Fälle in `ablaufStand.js`, Vorschau mit Kosten, Lauf nach den Regeln 2 bis 4, Ergebnisliste, Diagnose | PR #4067 (offen, Branch `claude/tender-meitner-o84ltz`) |
 | Paket I, PR 2b | Wartestufen von fertigem Warmem und Knusprigem, Vorbereitung, die nur als Eigenschaft im Schritt steht (Paket A, Offen, Punkt 9); `ANWEISUNG_STAND` 3 | offen |
 | Lauf über den Bestand | Einstellungen › KI, „Ablaufprofile nachtragen“, nach dem Deploy von PR 2b; danach Menüpläne neu berechnen | offen, Eigentümer |
 
