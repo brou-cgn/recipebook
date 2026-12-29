@@ -15,6 +15,8 @@
 // - denkstufe: generationConfig.thinkingConfig.thinkingLevel. Ausdrücklich gesetzt, weil die
 //   Voreinstellung je Modell anders ist (3.5 Flash-Lite MINIMAL, 3.8 Flash MEDIUM) und Denk-Tokens
 //   zu maxOutputTokens zählen: Mehr Denken kann Antworten abschneiden. 3.8 Flash kennt kein MINIMAL.
+// - preise: US-Dollar je Million Tokens ab dem Tag `ab`, Denken zählt als Ausgabe; laut https://ai.google.dev/gemini-api/docs/pricing,
+//   nachgesehen am 29.12.2026. Nur dort, wo die App Kosten vorher nennt („Ablaufprofile nachtragen“). Mit dem Modell wechseln auch sie.
 // - abschaltung: Abschaltdatum laut Google als 'JJJJ-MM-TT', null = nicht angekündigt.
 // - geprueftAm: wann zuletzt in https://aistudio.google.com/docs/deprecations nachgesehen.
 // Die nächtliche Recalc-Mail nennt beides und warnt 60 Tage vor der Abschaltung oder wenn die
@@ -27,6 +29,11 @@ const GEMINI_MODELLE = Object.freeze({
     abschaltung: null,
     geprueftAm: '2026-12-21',
     zweck: 'Rezeptimport (Foto, Webseite, Text, Video), Ablaufprofil',
+    // Bis 31.12.2026 gilt ein Einführungspreis
+    preise: Object.freeze([
+      {ab: '2026-01-01', eingabe: 0.75, ausgabe: 3.75},
+      {ab: '2027-01-01', eingabe: 1.5, ausgabe: 7.5},
+    ]),
   }),
   text: Object.freeze({
     name: 'gemini-3.5-flash-lite',
@@ -61,6 +68,14 @@ function modellFuer(aufgabe = 'text') {
   if (!modell) throw new Error(`Unbekannte KI-Aufgabe: ${aufgabe}`);
   return modell;
 }
+
+/**
+ * Was das Modell einer Aufgabe an einem Tag kostet.
+ * @param {string} tag - 'JJJJ-MM-TT'
+ * @param {'import'|'text'} aufgabe
+ * @return {{eingabe: number, ausgabe: number}|undefined} US-Dollar je Million Tokens; undefined, wo GEMINI_MODELLE keine Preise nennt
+ */
+const preisAm = (tag, aufgabe) => modellFuer(aufgabe).preise?.findLast(({ab}) => ab <= tag);
 
 /**
  * thinkingConfig für generationConfig: die Denkstufe des Modells der Aufgabe.
@@ -104,6 +119,7 @@ module.exports = {
   GEMINI_MODEL,
   GEMINI_IMPORT_MODEL,
   modellFuer,
+  preisAm,
   denkEinstellung,
   geminiGenerateContentRequest,
   antwortendesModell,

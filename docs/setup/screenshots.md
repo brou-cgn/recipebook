@@ -30,7 +30,7 @@ scripts/screenshots/run.sh entwurf --css entwurf.css --variants desktop-hell,han
 zu ändern; `--variants` beschränkt auf einzelne Varianten. Läuft auf dem Port des Dev-Servers
 (5174) schon ein Server, bricht der Lauf ab, damit die Bilder nicht dessen Stand zeigen.
 
-Ein voller Lauf macht 784 Bilder (Stand 29.12.2026): rund 190 je Variante am Rechner und auf dem Handy, dazu 24 auf
+Ein voller Lauf macht 796 Bilder (Stand 29.12.2026): rund 190 je Variante am Rechner und auf dem Handy, dazu 24 auf
 dem Tablet. Jedes Bild meldet sich neu an und braucht in der Cloud-Session gut fünf Sekunden (gemessen am 22.11.2026),
 der volle Lauf also über eine Stunde. Für einen Rundgang reichen meist zwei Varianten, etwa `desktop-hell` und
 `handy-dunkel`; am 29.12.2026 liefen beide gleichzeitig in 24 Minuten durch. Weil die Ports fest sind, braucht jeder

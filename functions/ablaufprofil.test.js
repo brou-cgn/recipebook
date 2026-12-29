@@ -24,8 +24,6 @@ const {
   pruefeSchaetzung,
   hatFehlversuch,
   verlangteGeraete,
-  brauchtNeuenVersuch,
-  REGEL_STAND,
   baueAblaufprofilPrompt,
   ABLAUFPROFIL_RESPONSE_SCHEMA,
   nurHaltbarerFisch,
@@ -902,31 +900,11 @@ test('pruefeAblaufprofil: Grill und Pizzaofen sind eigene Geräte, ohne Grad und
 test('pruefeAblaufprofil: nennt das Rezept Grill oder Pizzaofen, muss ein Abschnitt darauf stehen', () => {
   const imOfen = grillAntwort({geraet: 'ofen', grad: 300, heizart: 'ober_unterhitze'});
   assert.deepEqual(pruefeAblaufprofil(imOfen, PIZZAOFEN_REZEPT), {fehler: 'geraet_fehlt', detail: ['pizzaofen']});
-  // Auch eine gespeicherte Bestätigung besteht dann nicht mehr, „Ablaufprofile nachtragen“ schätzt neu.
+  // Auch eine gespeicherte Bestätigung besteht dann nicht mehr; „Ablaufprofile nachtragen“ nennt sie zum Ansehen.
   const ohneOfen = {...PIZZAOFEN_REZEPT, steps: ['Teig belegen.', 'Im Backofen backen.']};
   const {abschnitte} = pruefeAblaufprofil(imOfen, ohneOfen);
   assert.equal(pruefeAblaufprofil({abschnitte}, PIZZAOFEN_REZEPT, {gespeichert: true}).fehler, 'geraet_fehlt');
   assert.deepEqual(pruefeAblaufprofil({abschnitte}, ohneOfen, {gespeichert: true}), {abschnitte});
-});
-
-test('brauchtNeuenVersuch: von vor Grill und Pizzaofen (Stand 1) jeder Grund, aber nur bei Rezepten damit', () => {
-  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'minuten'}}, PIZZAOFEN_REZEPT), true);
-  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'minuten', regelStand: 1}}, PIZZAOFEN_REZEPT), false);
-  assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler: 'minuten'}}, REZEPT), false);
-});
-
-test('brauchtNeuenVersuch: von vor Stand 2 nur Gründe, die jetzt eine Chance haben, und nur einmal', () => {
-  assert.equal(REGEL_STAND, 2);
-  for (const fehler of ['grad', 'kurz', 'warten', 'schritt_fehlt', 'zeit_fehlt', 'kuehlschrank']) {
-    assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler, regelStand: 1}}, REZEPT), true, fehler);
-    assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler, regelStand: REGEL_STAND}}, REZEPT), false, fehler);
-  }
-  // Sieben Tage Fermentieren passen weiter nicht in MINUTEN_MAX, und die übrigen Regeln sind gleich geblieben.
-  for (const fehler of ['minuten', 'gruppe_fehlt', 'geraet_fehlt', 'nach', 'json']) {
-    assert.equal(brauchtNeuenVersuch({fehlversuch: {fehler, regelStand: 1}}, REZEPT), false, fehler);
-  }
-  assert.equal(brauchtNeuenVersuch({fehlversuch: null}, REZEPT), false);
-  assert.equal(brauchtNeuenVersuch(undefined, REZEPT), false);
 });
 
 test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung erwartet', () => {

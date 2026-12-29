@@ -114,7 +114,17 @@ function Abschnitt({ abschnitt, eingabe, vorschlag, onEingabe, darfAendern, verl
   );
 }
 
-function AblaufSheet({ recipe, onClose, istAdmin }) {
+/**
+ * Das Sheet, auch aus der Liste nach „Ablaufprofile nachtragen“ (einstellungen/AblaufNachtragen.js).
+ *
+ * @param {object} props
+ * @param {object} props.recipe
+ * @param {function(): void} props.onClose
+ * @param {boolean} props.istAdmin
+ * @param {string} [props.titel] - Überschrift, wo nicht schon dasteht, um welches Rezept es geht
+ * @param {function(): void} [props.onBestaetigt] - nach „Ablauf bestätigen“
+ */
+export function AblaufSheet({ recipe, onClose, istAdmin, titel, onBestaetigt }) {
   const t = useTexte(ablaufTexte);
   const { sprache } = useSprache();
   const [zustand, setZustand] = useState(ZUSTAND.LAEDT);
@@ -242,7 +252,7 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
       const neu = antwort?.profile?.[rezeptId];
       if (neu) {
         const { teil: ergaenzterTeil, ...inhalt } = neu;
-        setDaten((alt) => ({ ...alt, dokument: { ...(alt?.dokument || {}), [ergaenzterTeil]: inhalt } }));
+        setDaten((alt) => ({ ...alt, dokument: { ...(alt?.dokument || {}), [ergaenzterTeil]: inhalt, fehlversuch: null } }));
         return;
       }
       setErgaenzenFehler({ grund: antwort?.fehlerGruende?.[rezeptId], ...antwort?.verworfen?.[rezeptId] });
@@ -267,6 +277,7 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
       delete autor.teil;
       setDaten((alt) => ({ ...alt, dokument: { ...(alt?.dokument || {}), autor } }));
       setGespeichert(true);
+      onBestaetigt?.();
     } catch (error) {
       if (aktivRef.current) setFehler(bestaetigenFehler(error, t));
     } finally {
@@ -375,7 +386,7 @@ function AblaufSheet({ recipe, onClose, istAdmin }) {
   }
 
   return (
-    <UntenSheet titel={t('ablaufPruefen')} onClose={onClose} fuss={fuss} className="ablauf-pruefen-sheet">
+    <UntenSheet titel={titel ?? t('ablaufPruefen')} onClose={onClose} fuss={fuss} className="ablauf-pruefen-sheet">
       {inhalt}
     </UntenSheet>
   );

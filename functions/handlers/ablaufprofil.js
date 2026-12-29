@@ -6,18 +6,21 @@
  * in den Teil `ki` von ablaufprofile/{recipeId}. Den Teil `autor` (Bestätigung über „Ablauf prüfen“)
  * fasst sie nicht an, außer bei „Neu schätzen“ und wenn sie die aktuellen Regeln nicht mehr erfüllt. Übersprungen
  * wird ohne KI-Aufruf, wenn ein Teil zum aktuellen Rezeptinhalt passt (inputHash) und die aktuelle Prüfung besteht,
- * das Rezept keine Schritte hat, gerade importiert wird oder genau dieser Inhalt schon einmal verworfen wurde
- * (`fehlversuch`). Besteht der geltende Teil die Prüfung nicht mehr (verschärfte Regeln), wird einmal neu
+ * das Rezept keine Schritte hat, gerade importiert wird oder die Antwort zu genau diesem Inhalt nach der aktuellen Anweisung schon
+ * verworfen wurde (`fehlversuch`). Besteht der geltende Teil die Prüfung nicht mehr (verschärfte Regeln), wird einmal neu
  * geschätzt; war es die Bestätigung, verwirft eine gültige neue Schätzung sie. Admins können einen Fehlversuch mit
  * `fehlversucheWiederholen: true` erneut schätzen lassen (Abnahme, Diagnose) und mit `neuSchaetzen: true` eine
  * gültige, aber falsche Schätzung ersetzen; besteht die neue Antwort die Prüfung, ist auch die Bestätigung weg
  * (`autor: null`), sonst bleibt alles, wie es war, und der Fehlversuch ist vermerkt.
  *
- * backfillAblaufprofile (nur admin) trägt Profile für den Bestand nach, seitenweise nach Dokument-ID
- * mit Cursor wie backfillWeinprofile. Gilt schon ein Teil und fehlen ihm nur die Namen der Teilerzeugnisse, benennt es nur die.
+ * backfillAblaufprofile (nur admin, „Ablaufprofile nachtragen“) bringt den Bestand auf den aktuellen Stand der Anweisung, seitenweise nach
+ * Dokument-ID mit Cursor. Was ein Rezept braucht, sagt ../shared/ablaufStand.js: schätzen, neu schätzen, ergänzen oder nur benennen. Ein
+ * bestätigter Ablauf und einer mit gemerkten Minuten wird nie neu geschätzt. Je Rezept und Stand gibt es höchstens einen Versuch, außer die KI
+ * war nicht erreichbar. Vor dem Lauf zeigt dieselbe Function mit `vorschau: true`, wie viele Rezepte es je Fall sind und was das kostet.
  *
  * Wie heißt, was nach einem Abschnitt daliegt (`ergebnis`, für die Mise en Place), fragt ../shared/ablaufNamen.js eigens: nach jeder
- * Schätzung und jedem Ergänzen in der Zeit, die dafür bleibt. Klappt das nicht, gilt der Ablauf ohne Namen.
+ * Schätzung und jedem Ergänzen in der Zeit, die dafür bleibt. Klappt das nicht, gilt der Ablauf ohne Namen; eine verworfene Antwort
+ * steht dann als `fehlversuch` daneben.
  *
  * bestaetigeAblaufprofil („Ablauf prüfen“ am Rezept, PR 3) schreibt den Teil `autor`: eine Kopie des
  * geltenden Teils, in der nur die Minuten geändert sein dürfen. Kein KI-Aufruf.
@@ -36,13 +39,13 @@ const {requireAiCaller} = require('../shared/auth');
 const {ALLOWED_ORIGINS} = require('../shared/common');
 const {consumeDailyQuota} = require('../shared/rateLimit');
 const {geminiApiKey} = require('../shared/secrets');
-const {modellFuer} = require('../shared/geminiConfig');
+const {modellFuer, preisAm} = require('../shared/geminiConfig');
 const {GeminiFehler, fehlerGrund, frageGemini, leseJson} = require('../shared/geminiAufruf');
+const {berlinDate} = require('../callLogConsolidation');
 const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
 const {
   SCHEMA_VERSION,
-  REGEL_STAND,
-  brauchtNeuenVersuch,
+  ANWEISUNG_STAND,
   MAX_ABSCHNITTE,
   MINUTEN_MIN,
   MINUTEN_MAX,
@@ -50,12 +53,20 @@ const {
   ablaufInputHash,
   baueAblaufprofilPrompt,
   geltenderTeil,
-  hatFehlversuch,
-  nummerierteSchritte,
   portionenBasis,
   pruefeAblaufprofil,
   pruefeSchaetzung,
 } = require('../shared/ablaufprofil');
+const {
+  FALL,
+  RUHT,
+  anweisungStandVon,
+  erfuelltRegeln,
+  fallFuer,
+  ohneKi,
+  schaetzeAufwand,
+  schonVersucht,
+} = require('../shared/ablaufStand');
 const {
   ERGAENZEN_RESPONSE_SCHEMA,
   baueErgaenzenPrompt,
@@ -84,6 +95,9 @@ const ANTWORT_TEXT_MAX = 20000;
 /** Backfill: Rezepte je Aufruf; 20 Rezepte zu je höchstens 60 s bei 4 parallel bleiben unter 540 s. */
 const BACKFILL_ANZAHL_STANDARD = 12;
 const BACKFILL_ANZAHL_MAX = 20;
+/** Vorschau: Sie liest alle Rezepte, seitenweise wegen des Speichers. Ende 2026 sind es 291; an der Obergrenze hört sie auf, statt zu wenig zu zeigen. */
+const VORSCHAU_SEITE = 50;
+const VORSCHAU_SEITEN_MAX = 100;
 
 /**
  * Tageslimit je Person in aiAblaufprofilLimits, Grenzen wie aiWeinprofilLimits. Gezählt wird jedes
@@ -97,20 +111,18 @@ const RATE_LIMITS_ABLAUFPROFIL = {
 };
 const LIMIT_COLLECTION = 'aiAblaufprofilLimits';
 
-/** Gründe in fehlerGruende der Antwort. */
+/** Gründe in fehlerGruende der Antwort, dazu RUHT aus ../shared/ablaufStand.js, wenn die KI gar nicht gefragt wird. */
 const GRUND = {
   NICHT_GEFUNDEN: 'nichtGefunden',
   KEIN_ZUGRIFF: 'keinZugriff',
-  KEINE_SCHRITTE: 'keineSchritte',
-  IMPORT_LAEUFT: 'importLaeuft',
-  FEHLVERSUCH: 'fehlversuch',
   TAGESLIMIT: 'tageslimit',
   KI_FEHLER: 'kiFehler',
   KI_UNGUELTIG: 'kiUngueltig',
   SPEICHERN: 'speichern',
+  // Jemand hat das Profil während des KI-Aufrufs geändert, das gewinnt
+  GEAENDERT: 'geaendert',
   // nur ergaenzeAblaufStufen
   KEIN_ABLAUF: 'keinAblauf',
-  GEAENDERT: 'geaendert',
 };
 
 /**
@@ -160,33 +172,23 @@ async function mitBegrenzterParallelitaet(eintraege, maxParallel, arbeit) {
 }
 
 /**
- * Besteht der gespeicherte Teil die aktuelle Prüfung? Nach einer Verschärfung der Regeln (ohne neue
- * SCHEMA_VERSION) gilt ein älterer Teil sonst weiter, obwohl eine neue Antwort gleichen Inhalts verworfen würde.
- * @param {object} teil - dokument.ki oder dokument.autor
- * @param {object} rezept
- * @return {boolean}
- */
-const erfuelltRegeln = (teil, rezept) => !pruefeAblaufprofil({abschnitte: teil.abschnitte}, rezept, {gespeichert: true}).fehler;
-
-/**
- * Warum wird ein Rezept nicht geschätzt? null: Es braucht eine Schätzung.
+ * Warum schätzt generateAblaufprofile ein Rezept nicht? null: Es braucht eine Schätzung.
  * @param {object} rezept
  * @param {*} dokument - Daten aus ablaufprofile/{recipeId} oder undefined
  * @param {string} inputHash
  * @param {boolean} fehlversucheWiederholen
- * @param {boolean} [neuSchaetzen] - auch mit geltendem Teil (nur Admins, „Neu schätzen“ in der Diagnose)
+ * @param {boolean} neuSchaetzen - auch mit geltendem Teil (nur Admins, „Neu schätzen“ in der Diagnose)
  * @return {{uebersprungen: ('autor'|'ki')}|{grund: string}|null}
  */
-function ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen = false, neuSchaetzen = false) {
-  if (rezept.importStatus) return {grund: GRUND.IMPORT_LAEUFT};
-  if (nummerierteSchritte(rezept).length === 0) return {grund: GRUND.KEINE_SCHRITTE};
+function ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen, neuSchaetzen) {
+  const grund = ohneKi(rezept);
+  if (grund) return {grund};
   if (neuSchaetzen) return null;
   const teil = geltenderTeil(dokument, inputHash);
   if (teil && erfuelltRegeln(dokument[teil], rezept)) return {uebersprungen: teil};
-  if (!fehlversucheWiederholen && hatFehlversuch(dokument, inputHash) && !brauchtNeuenVersuch(dokument, rezept)) {
-    return {grund: GRUND.FEHLVERSUCH};
-  }
-  return null;
+  // Verworfene Namen oder Ergänzungen sagen nicht, dass auch eine Schätzung scheitert
+  const geschaetzt = ![FALL.BENENNEN, FALL.ERGAENZEN].includes(dokument?.fehlversuch?.art);
+  return !fehlversucheWiederholen && geschaetzt && schonVersucht(dokument, inputHash) ? {grund: RUHT.FEHLVERSUCH} : null;
 }
 
 /**
@@ -285,75 +287,127 @@ const benenne = (apiKey, rezept, abschnitte, ende) => frageAblauf(apiKey, rezept
 }, ende);
 
 /**
- * Stellt eine Frage, deren Antwort Abschnitte sind, und benennt danach in der übrigen Zeit, was nach jedem daliegt.
+ * Stellt eine Frage, deren Antwort Abschnitte sind, und benennt danach in der übrigen Zeit, was nach jedem daliegt. Wird die Antwort
+ * verworfen, bekommt der Ablauf Namen, der dann weiter gilt, falls er noch keine hat: Danach fragt bis zum nächsten Stand niemand mehr.
  * @param {string} apiKey
  * @param {object} rezept - Rezept mit id
  * @param {object} auftrag - wie in frageAblauf, ohne zweck
- * @return {Promise<object>} wie frageAblauf; ohne Namen, wenn die Zeit nicht reicht oder die Antwort unbrauchbar ist
+ * @param {Array<object>|null} bisher - Abschnitte, die gelten, wenn die Antwort verworfen wird
+ * @return {Promise<object>} wie frageAblauf; ohne Namen, wenn die Zeit nicht reicht oder die Antwort unbrauchbar ist. Dazu
+ *   namenVerworfen (die verworfene Antwort auf die Frage nach den Namen) und bisherBenannt (die Abschnitte von bisher mit Namen)
  */
-async function frageMitNamen(apiKey, rezept, auftrag) {
+async function frageMitNamen(apiKey, rezept, auftrag, bisher) {
   const ende = Date.now() + GEMINI_TIMEOUT_MS;
   const ergebnis = await frageAblauf(apiKey, rezept.id, {zweck: 'ablaufprofil', ...auftrag}, ende);
-  if (!ergebnis.abschnitte || ende - Date.now() < NAMEN_MINDESTENS_MS) return ergebnis;
-  const {abschnitte = ergebnis.abschnitte} = await benenne(apiKey, rezept, ergebnis.abschnitte, ende);
-  return {...ergebnis, abschnitte};
+  const bleibt = ergebnis.grund === GRUND.KI_UNGUELTIG && bisher && brauchtNamen(bisher) ? bisher : null;
+  const zuBenennen = ergebnis.abschnitte ?? bleibt;
+  if (!zuBenennen || ende - Date.now() < NAMEN_MINDESTENS_MS) return ergebnis;
+  const namen = await benenne(apiKey, rezept, zuBenennen, ende);
+  if (bleibt) return {...ergebnis, bisherBenannt: namen.abschnitte};
+  if (namen.abschnitte) return {...ergebnis, abschnitte: namen.abschnitte};
+  return namen.grund === GRUND.KI_UNGUELTIG ? {...ergebnis, namenVerworfen: namen} : ergebnis;
 }
 
 /**
- * Schätzt ein Rezept und schreibt den Teil `ki` (merge: `autor` bleibt, außer bei „Neu schätzen“). Eine
- * verworfene Antwort wird als `fehlversuch` vermerkt, mit Fehlercode, Angabe, was fehlte, und dem Anfang der
- * Antwort; ein Netz- oder Dienstfehler nicht: Den versucht der nächste Aufruf erneut.
+ * Vermerk über eine verworfene Antwort: Je Rezept und Stand der Anweisung gibt es höchstens einen Versuch (schonVersucht). Er steht
+ * deshalb auch neben einem Ablauf, der weiter gilt. Alle Felder ausdrücklich, merge ließe sonst alte stehen.
+ * @param {string} art - worauf die KI geantwortet hat: FALL.SCHAETZEN (auch beim Neu-Schätzen), FALL.ERGAENZEN oder FALL.BENENNEN
+ * @param {string} inputHash
+ * @param {object} ergebnis - aus frageAblauf
+ * @return {object} Feld `fehlversuch`
+ */
+const vermerk = (art, inputHash, {fehler, detail, antwortText, modell, modellAntwort}) => ({
+  art,
+  inputHash,
+  schemaVersion: SCHEMA_VERSION,
+  anweisungStand: ANWEISUNG_STAND,
+  fehler,
+  detail: detail ?? null,
+  antwortText: antwortText ?? null,
+  modell,
+  modellAntwort: modellAntwort ?? null,
+  am: Date.now(),
+});
+
+/** Feld `fehlversuch` nach einer gültigen Antwort: leer, außer die Namen dazu wurden verworfen. */
+const vermerkNamen = (inputHash, {namenVerworfen}) => (namenVerworfen ? vermerk(FALL.BENENNEN, inputHash, namenVerworfen) : null);
+
+/** Felder nach einer verworfenen Antwort: der Vermerk und die Namen für den Teil, der weiter gilt. */
+const nachVerworfen = (art, teil, inputHash, ergebnis) => ({
+  fehlversuch: vermerk(art, inputHash, ergebnis),
+  ...(ergebnis.bisherBenannt ? {[`${teil}.abschnitte`]: ergebnis.bisherBenannt} : {}),
+});
+
+/**
+ * @param {string} id - Rezept-ID, nur für das Log
+ * @param {function(): Promise} schreiben
+ * @return {Promise<{grund?: string}>} grund: nicht gespeichert
+ */
+async function speichere(id, schreiben) {
+  try {
+    await schreiben();
+    return {};
+  } catch (error) {
+    console.error(`ablaufprofil: Speichern für Rezept ${id} fehlgeschlagen: ${error?.code || error?.message}`);
+    // gRPC FAILED_PRECONDITION (9): Das Profil wurde inzwischen geändert; NOT_FOUND (5): gelöscht.
+    return {grund: [5, 9].includes(error?.code) ? GRUND.GEAENDERT : GRUND.SPEICHERN};
+  }
+}
+
+/**
+ * Ändert ein Profil, und nur, wenn es seit dem Lesen unverändert ist (lastUpdateTime): Bestätigt jemand den Ablauf während des
+ * KI-Aufrufs oder merkt sich Minuten, gewinnt er.
+ * @param {object} profilSnap
+ * @param {object} felder - Schlüssel sind Feldpfade wie `ki.abschnitte`
+ * @return {Promise<{grund?: string}>} wie speichere
+ */
+const aendere = (profilSnap, felder) =>
+  speichere(profilSnap.id, () => profilSnap.ref.update(felder, {lastUpdateTime: profilSnap.updateTime}));
+
+/**
+ * Schätzt ein Rezept und schreibt den Teil `ki`; `autor` bleibt, außer bei autorVerwerfen. Eine verworfene Antwort wird als `fehlversuch`
+ * vermerkt, mit Fehlercode, Angabe, was fehlte, und dem Anfang der Antwort; ein Netz- oder Dienstfehler nicht: Den versucht der nächste
+ * Aufruf erneut.
  * @param {string} apiKey
- * @param {{id: string, rezept: object, inputHash: string, ref: object}} eintrag - ref auf ablaufprofile/{id}
- * @param {boolean} [autorVerwerfen] - eine gültige neue Schätzung verwirft auch die Bestätigung (`autor: null`),
+ * @param {object} eintrag
+ * @param {string} eintrag.id
+ * @param {object} eintrag.rezept
+ * @param {string} eintrag.inputHash
+ * @param {object} eintrag.profilSnap
+ * @param {boolean} [eintrag.autorVerwerfen] - eine gültige neue Schätzung verwirft auch die Bestätigung (`autor: null`),
  *   sonst gälte die alte weiter (verwirftAutor); eine verworfene lässt `ki` und `autor` stehen
+ * @param {Array<object>|null} [eintrag.bisher] - Abschnitte der Schätzung, die bis dahin gilt: Sie wird nur ersetzt, solange niemand sie
+ *   inzwischen geändert hat, und sie bleibt, wenn die neue Antwort verworfen wird
  * @return {Promise<{ki?: object, autorVerworfen?: boolean, grund?: string}>}
  */
-async function schaetzeUndSpeichere(apiKey, eintrag, autorVerwerfen = false) {
-  const {rezept} = eintrag;
+async function schaetzeUndSpeichere(apiKey, {id, rezept, inputHash, profilSnap, autorVerwerfen = false, bisher = null}) {
+  const schreibe = (felder) => (bisher ? aendere(profilSnap, felder) : speichere(id, () => profilSnap.ref.set(felder, {merge: true})));
   const ergebnis = await frageMitNamen(apiKey, rezept, {
     prompt: baueAblaufprofilPrompt(rezept),
     responseSchema: ABLAUFPROFIL_RESPONSE_SCHEMA,
     pruefe: (antwort) => pruefeSchaetzung(antwort, rezept),
-  });
-  const jetzt = Date.now();
-  try {
-    if (ergebnis.abschnitte) {
-      const ki = {
-        abschnitte: ergebnis.abschnitte,
-        // Was die Prüfung arbeit_fehlt noch meldet; Handgriffe begründet nur das Ergänzen. Ausdrücklich leer: merge ließe sonst alte stehen.
-        arbeitFehlt: ergebnis.arbeitFehlt,
-        handgriffe: [],
-        inputHash: eintrag.inputHash,
-        portionenBasis: portionenBasis(rezept),
-        schemaVersion: SCHEMA_VERSION,
-        modell: ergebnis.modell,
-        modellAntwort: ergebnis.modellAntwort ?? null,
-        erstelltAm: jetzt,
-      };
-      await eintrag.ref.set({ki, fehlversuch: null, ...(autorVerwerfen ? {autor: null} : {})}, {merge: true});
-      return {ki, autorVerworfen: autorVerwerfen};
-    }
-    if (ergebnis.grund === GRUND.KI_UNGUELTIG) {
-      await eintrag.ref.set({
-        fehlversuch: {
-          inputHash: eintrag.inputHash,
-          schemaVersion: SCHEMA_VERSION,
-          regelStand: REGEL_STAND,
-          fehler: ergebnis.fehler,
-          detail: ergebnis.detail ?? null,
-          antwortText: ergebnis.antwortText ?? null,
-          modell: ergebnis.modell,
-          modellAntwort: ergebnis.modellAntwort ?? null,
-          am: jetzt,
-        },
-      }, {merge: true});
-    }
+  }, bisher);
+  if (!ergebnis.abschnitte) {
+    if (ergebnis.grund === GRUND.KI_UNGUELTIG) await schreibe(nachVerworfen(FALL.SCHAETZEN, 'ki', inputHash, ergebnis));
     return {grund: ergebnis.grund};
-  } catch (error) {
-    console.error(`ablaufprofil: Speichern für Rezept ${eintrag.id} fehlgeschlagen: ${error?.code || error?.message}`);
-    return {grund: ergebnis.abschnitte ? GRUND.SPEICHERN : ergebnis.grund};
   }
+  const ki = {
+    abschnitte: ergebnis.abschnitte,
+    // Was die Prüfung arbeit_fehlt noch meldet; Handgriffe begründet nur das Ergänzen. Ausdrücklich leer: merge ließe sonst alte stehen.
+    arbeitFehlt: ergebnis.arbeitFehlt,
+    handgriffe: [],
+    inputHash,
+    portionenBasis: portionenBasis(rezept),
+    schemaVersion: SCHEMA_VERSION,
+    anweisungStand: ANWEISUNG_STAND,
+    modell: ergebnis.modell,
+    modellAntwort: ergebnis.modellAntwort ?? null,
+    erstelltAm: Date.now(),
+    // Neue Minuten hat noch niemand gemerkt (bestaetigeAblaufprofil mit nurMerken); ebenfalls ausdrücklich
+    minutenGemerktAm: null,
+  };
+  const {grund} = await schreibe({ki, fehlversuch: vermerkNamen(inputHash, ergebnis), ...(autorVerwerfen ? {autor: null} : {})});
+  return grund ? {grund} : {ki, autorVerworfen: autorVerwerfen};
 }
 
 /**
@@ -466,7 +520,7 @@ exports.generateAblaufprofile = onCall(
           fehler(id, ohne.grund);
         } else {
           zuSchaetzen.push({
-            id, rezept, inputHash, ref: profilSnaps[index].ref,
+            id, rezept, inputHash, profilSnap: profilSnaps[index],
             autorVerwerfen: verwirftAutor(dokument, inputHash, neuSchaetzen),
           });
         }
@@ -500,7 +554,7 @@ exports.generateAblaufprofile = onCall(
         }
 
         await mitBegrenzterParallelitaet(erlaubt, MAX_PARALLEL, async (eintrag) => {
-          const {ki, autorVerworfen, grund} = await schaetzeUndSpeichere(apiKey, eintrag, eintrag.autorVerwerfen);
+          const {ki, autorVerworfen, grund} = await schaetzeUndSpeichere(apiKey, eintrag);
           if (ki) {
             profile[eintrag.id] = {teil: 'ki', ...ki};
             if (autorVerworfen) autorVerworfenFuer.push(eintrag.id);
@@ -524,7 +578,7 @@ exports.generateAblaufprofile = onCall(
 
 /**
  * @param {*} data - request.data des Backfills
- * @return {{cursor: (string|null), anzahl: number, fehlversucheWiederholen: boolean}}
+ * @return {{cursor: (string|null), anzahl: number}}
  */
 function pruefeBackfillEingabe(data) {
   const cursor = data?.cursor ?? null;
@@ -536,7 +590,12 @@ function pruefeBackfillEingabe(data) {
   if (!Number.isInteger(anzahl) || anzahl < 1 || anzahl > BACKFILL_ANZAHL_MAX) {
     throw new HttpsError('invalid-argument', `anzahl muss eine ganze Zahl von 1 bis ${BACKFILL_ANZAHL_MAX} sein`);
   }
-  return {cursor, anzahl, fehlversucheWiederholen: pruefeWiederholen(data)};
+  // Der Lauf kostet Geld: Ihn startet nur, wer die Vorschau zu genau diesem Stand gesehen hat, auch keine ältere App-Version im Cache
+  if (data?.stand !== ANWEISUNG_STAND) {
+    throw new HttpsError('failed-precondition',
+        'Vor dem Lauf müssen Anzahl und Kosten dastehen. Bitte lade die App neu und tippe noch einmal auf „Ablaufprofile nachtragen“.');
+  }
+  return {cursor, anzahl};
 }
 
 /**
@@ -556,53 +615,126 @@ async function zaehleRezepte(rezepte) {
 }
 
 /**
- * Ändert Felder des geltenden Teils, und nur, wenn das Profil seit dem Lesen unverändert ist (lastUpdateTime): Bestätigt der Autor
- * während des KI-Aufrufs andere Minuten, gewinnt er.
- * @param {object} profilSnap
- * @param {('autor'|'ki')} teil
- * @param {object} felder
- * @return {Promise<{grund?: string}>} grund: nicht gespeichert
- */
-async function aendereTeil(profilSnap, teil, felder) {
-  try {
-    await profilSnap.ref.update(
-        Object.fromEntries(Object.entries(felder).map(([feld, wert]) => [`${teil}.${feld}`, wert])),
-        {lastUpdateTime: profilSnap.updateTime});
-    return {};
-  } catch (error) {
-    console.error(`ablaufprofil: Änderung für Rezept ${profilSnap.id} nicht gespeichert: ${error?.code || error?.message}`);
-    // gRPC FAILED_PRECONDITION (9): Das Profil wurde inzwischen geändert; NOT_FOUND (5): gelöscht.
-    return {grund: [5, 9].includes(error?.code) ? GRUND.GEAENDERT : GRUND.SPEICHERN};
-  }
-}
-
-/**
  * Trägt im geltenden Teil die Namen der Teilerzeugnisse nach. Alles andere bleibt, auch die Bestätigung.
  * @param {string} apiKey
- * @param {{rezept: object, dokument: object, teil: ('autor'|'ki'), profilSnap: object}} eintrag
+ * @param {{rezept: object, inputHash: string, dokument: object, teil: ('autor'|'ki'), profilSnap: object}} eintrag
  * @return {Promise<{grund?: string}>}
  */
-async function benenneUndSpeichere(apiKey, {rezept, dokument, teil, profilSnap}) {
-  const {abschnitte, grund} = await benenne(apiKey, rezept, dokument[teil].abschnitte);
-  return abschnitte ? aendereTeil(profilSnap, teil, {abschnitte}) : {grund};
+async function benenneUndSpeichere(apiKey, {rezept, inputHash, dokument, teil, profilSnap}) {
+  const ergebnis = await benenne(apiKey, rezept, dokument[teil].abschnitte);
+  if (ergebnis.abschnitte) return aendere(profilSnap, {[`${teil}.abschnitte`]: ergebnis.abschnitte});
+  if (ergebnis.grund === GRUND.KI_UNGUELTIG) await aendere(profilSnap, {fehlversuch: vermerk(FALL.BENENNEN, inputHash, ergebnis)});
+  return {grund: ergebnis.grund};
 }
 
 /**
- * Cloud Function: Ablaufprofile für den Bestand nachtragen (nur admin).
+ * Ergänzt den geltenden Teil eines Profils. Geschrieben werden nur `abschnitte`, `arbeitFehlt`, `handgriffe` und `anweisungStand` dieses
+ * Teils. Eine verworfene Antwort lässt ihn, wie er ist, und wird als `fehlversuch` vermerkt.
+ * @param {string} apiKey
+ * @param {{rezept: object, inputHash: string, dokument: object, teil: ('autor'|'ki'), profilSnap: object}} eintrag
+ * @return {Promise<{profil?: object, grund?: string, fehler?: string, detail?: Array<(number|string)>}>}
+ */
+async function ergaenzeUndSpeichere(apiKey, {rezept, inputHash, dokument, teil, profilSnap}) {
+  const vorhanden = dokument[teil].abschnitte;
+  const fragen = offeneFragen(rezept, vorhanden);
+  const ergebnis = await frageMitNamen(apiKey, rezept, {
+    prompt: baueErgaenzenPrompt(rezept, vorhanden, fragen),
+    responseSchema: ERGAENZEN_RESPONSE_SCHEMA,
+    pruefe: (antwort) => pruefeErgaenzung(antwort, rezept, vorhanden, fragen),
+  }, vorhanden);
+  if (!ergebnis.abschnitte) {
+    const {grund, fehler, detail} = ergebnis;
+    if (grund === GRUND.KI_UNGUELTIG) await aendere(profilSnap, nachVerworfen(FALL.ERGAENZEN, teil, inputHash, ergebnis));
+    return {grund, fehler, detail};
+  }
+  const {abschnitte, arbeitFehlt, handgriffe} = ergebnis;
+  const neu = {abschnitte, arbeitFehlt, handgriffe, anweisungStand: ANWEISUNG_STAND};
+  const {grund} = await aendere(profilSnap, {
+    ...Object.fromEntries(Object.entries(neu).map(([feld, wert]) => [`${teil}.${feld}`, wert])),
+    fehlversuch: vermerkNamen(inputHash, ergebnis),
+  });
+  return grund ? {grund} : {profil: {teil, ...dokument[teil], ...neu}};
+}
+
+/**
+ * Die nächsten Rezepte nach Dokument-ID, jedes mit seinem Profil und dem, was es braucht (fallFuer).
+ * @param {object} db
+ * @param {string|null} cursor - letzte Rezept-ID der vorigen Seite
+ * @param {number} anzahl
+ * @param {boolean} fehlversucheWiederholen
+ * @return {Promise<Array<object>>}
+ */
+async function leseSeite(db, cursor, anzahl, fehlversucheWiederholen) {
+  let abfrage = db.collection('recipes').orderBy(FieldPath.documentId()).limit(anzahl);
+  if (cursor) abfrage = abfrage.startAfter(cursor);
+  const {docs} = await abfrage.get();
+  const profilSnaps = await Promise.all(docs.map(({id}) => db.collection(PROFILE).doc(id).get()));
+  return docs.map((snap, index) => {
+    const rezept = {id: snap.id, ...snap.data()};
+    const profilSnap = profilSnaps[index];
+    const dokument = profilSnap.exists ? profilSnap.data() : undefined;
+    const inputHash = ablaufInputHash(rezept);
+    return {id: snap.id, rezept, profilSnap, dokument, inputHash, ...fallFuer(rezept, dokument, inputHash, fehlversucheWiederholen)};
+  });
+}
+
+/**
+ * Was der Lauf tun würde, ohne KI und ohne etwas zu schreiben.
+ * @param {object} db
+ * @param {boolean} fehlversucheWiederholen
+ * @return {Promise<object>} siehe backfillAblaufprofile
+ */
+async function baueVorschau(db, fehlversucheWiederholen) {
+  const faelle = Object.fromEntries(Object.values(FALL).map((fall) => [fall, 0]));
+  const ruht = Object.fromEntries(Object.values(RUHT).map((grund) => [grund, 0]));
+  const ansehen = [];
+  let gesamt = 0;
+  let cursor = null;
+  for (let seite = 0; seite < VORSCHAU_SEITEN_MAX; seite += 1) {
+    const eintraege = await leseSeite(db, cursor, VORSCHAU_SEITE, fehlversucheWiederholen);
+    for (const {id, rezept, dokument, fall, grund, teil, geschuetzt} of eintraege) {
+      if (fall) faelle[fall] += 1;
+      else ruht[grund] += 1;
+      const neueAbschnitte = geschuetzt ? dokument[teil].abschnitte.filter(({neu}) => neu === true).length : 0;
+      if (neueAbschnitte > 0 || grund === RUHT.REGELN) ansehen.push({id, titel: rezept.title ?? '', neueAbschnitte});
+    }
+    gesamt += eintraege.length;
+    if (eintraege.length < VORSCHAU_SEITE) {
+      const preis = preisAm(berlinDate(new Date()).key, AUFGABE);
+      return {stand: ANWEISUNG_STAND, gesamt, faelle, ruht, ansehen, ...schaetzeAufwand(faelle, preis)};
+    }
+    cursor = eintraege.at(-1).id;
+  }
+  throw new HttpsError('failed-precondition', `Für mehr als ${VORSCHAU_SEITE * VORSCHAU_SEITEN_MAX} Rezepte ist die Vorschau nicht gebaut.`);
+}
+
+/** Was der Lauf je Fall tut. */
+const BEARBEITE = {
+  [FALL.SCHAETZEN]: schaetzeUndSpeichere,
+  [FALL.NEU_SCHAETZEN]: (apiKey, eintrag) => schaetzeUndSpeichere(apiKey, {...eintrag, bisher: eintrag.dokument.ki.abschnitte}),
+  [FALL.ERGAENZEN]: ergaenzeUndSpeichere,
+  [FALL.BENENNEN]: benenneUndSpeichere,
+};
+
+/**
+ * Cloud Function: alle Ablaufprofile auf den aktuellen Stand der Anweisung bringen (nur admin).
  *
- * Eingabe: {cursor: string|null, anzahl: 1 bis 20 (Standard 12), fehlversucheWiederholen: boolean
- * (Standard false; true schätzt auch Rezepte, deren Antwort für diesen Inhalt schon verworfen wurde,
- * etwa nach einer Verbesserung des Prompts)}. Liest die nächste Seite der Rezepte nach Dokument-ID
- * ab `cursor`, überspringt Rezepte ohne Bedarf (kein KI-Aufruf, kein Limit) und schätzt die
- * übrigen wie generateAblaufprofile, auch solche, deren geltender Teil die aktuellen Regeln nicht mehr
- * erfüllt. Fehlen einem geltenden Teil nur die Namen der Teilerzeugnisse, kommen nur die dazu
- * (benenneUndSpeichere). Jedes Rezept mit KI-Aufruf zählt gegen das Tageslimit (aiAblaufprofilLimits). Ist das
- * Limit erreicht, endet die Seite vor dem ersten Rezept, das nicht mehr gefragt werden darf; der Cursor zeigt
- * auf das letzte bearbeitete Rezept.
+ * Was ein Rezept braucht, entscheidet fallFuer (../shared/ablaufStand.js): schätzen, wenn kein Ablauf gilt; neu schätzen, wenn eine
+ * ältere Schätzung gilt (wird die neue Antwort verworfen, bleibt sie); nur ergänzen, wenn der ältere Ablauf bestätigt ist oder jemand
+ * Minuten gemerkt hat; nur benennen, wenn bloß die Namen der Teilerzeugnisse fehlen. Je Rezept und Stand höchstens ein Versuch, außer die KI
+ * war nicht erreichbar: Ein zweiter Lauf fragt nichts mehr.
  *
- * Antwort: {geprueft, neu (geschätzt oder benannt), uebersprungen, fehlgeschlagen: string[], fehlerGruende, naechsterCursor
- * (null wenn fertig), fertig, tageslimitErreicht, gesamt (nur beim ersten Aufruf ohne Cursor),
- * remainingRequests, dailyLimit}.
+ * Mit {vorschau: true} liest sie nur und antwortet {stand, gesamt, faelle: {fall: Anzahl}, ruht: {grund: Anzahl}, dollar, minuten,
+ * ansehen: [{id, titel, neueAbschnitte}]}. `ansehen` nennt bestätigte Abläufe und solche mit gemerkten Minuten, die seither neue Abschnitte
+ * bekommen haben, bis wieder jemand bestätigt, dazu solche, die an einer neuen Prüfregel scheitern.
+ *
+ * Eingabe des Laufs: {stand (aus der Vorschau), cursor: string|null, anzahl: 1 bis 20 (Standard 12)}. Bearbeitet die nächste Seite der
+ * Rezepte nach Dokument-ID ab `cursor`. Jedes Rezept mit KI-Aufruf zählt gegen das Tageslimit (aiAblaufprofilLimits). Ist das Limit
+ * erreicht, endet die Seite vor dem ersten Rezept, das nicht mehr gefragt werden darf; der Cursor zeigt auf das letzte bearbeitete.
+ * Für beide: fehlversucheWiederholen: true fragt auch dort noch einmal, wo eine Antwort nach dieser Anweisung schon verworfen wurde.
+ *
+ * Antwort des Laufs: {geprueft, neu (geschätzt, ergänzt oder benannt), uebersprungen, fehlgeschlagen: string[], fehlerGruende,
+ * naechsterCursor (null wenn fertig), fertig, tageslimitErreicht, gesamt (nur beim ersten Aufruf ohne Cursor), remainingRequests, dailyLimit}.
  */
 exports.backfillAblaufprofile = onCall(
     {
@@ -617,26 +749,26 @@ exports.backfillAblaufprofile = onCall(
       if (!request.auth) {
         throw new HttpsError('unauthenticated', 'Anmeldung erforderlich');
       }
-      const {cursor, anzahl, fehlversucheWiederholen} = pruefeBackfillEingabe(request.data);
+      const vorschau = request.data?.vorschau === true;
+      const fehlversucheWiederholen = pruefeWiederholen(request.data);
+      const {cursor, anzahl} = vorschau ? {} : pruefeBackfillEingabe(request.data);
       const caller = await requireAiCaller(request.auth);
       if (!caller.isAdmin) {
         throw new HttpsError('permission-denied', 'Ablaufprofile nachtragen dürfen nur Admins.');
       }
+      const db = getFirestore();
+      if (vorschau) return baueVorschau(db, fehlversucheWiederholen);
+
       const apiKey = geminiApiKey.value();
       if (!apiKey) {
         console.error('backfillAblaufprofile: GEMINI_API_KEY ist nicht gesetzt');
         throw new HttpsError('failed-precondition', 'Der KI-Dienst ist nicht eingerichtet.');
       }
 
-      const db = getFirestore();
-      const rezepte = db.collection('recipes');
-      let abfrage = rezepte.orderBy(FieldPath.documentId()).limit(anzahl);
-      if (cursor) abfrage = abfrage.startAfter(cursor);
       const [seite, gesamt] = await Promise.all([
-        abfrage.get(),
-        cursor ? Promise.resolve(null) : zaehleRezepte(rezepte),
+        leseSeite(db, cursor, anzahl, fehlversucheWiederholen),
+        cursor ? Promise.resolve(null) : zaehleRezepte(db.collection('recipes')),
       ]);
-      const profilSnaps = await Promise.all(seite.docs.map((snap) => db.collection(PROFILE).doc(snap.id).get()));
 
       const limit = limitFuer(caller);
       let remainingRequests = null;
@@ -645,16 +777,8 @@ exports.backfillAblaufprofile = onCall(
       let geprueft = 0;
       let uebersprungen = 0;
       const zuFragen = [];
-      for (const [index, snap] of seite.docs.entries()) {
-        const rezept = {id: snap.id, ...snap.data()};
-        const dokument = profilSnaps[index].exists ? profilSnaps[index].data() : undefined;
-        const inputHash = ablaufInputHash(rezept);
-        const ohne = ohneSchaetzung(rezept, dokument, inputHash, fehlversucheWiederholen);
-        const teil = ohne?.uebersprungen;
-        const nurNamen = Boolean(teil) && brauchtNamen(dokument[teil].abschnitte);
-        if (ohne && !nurNamen) {
-          uebersprungen += 1;
-        } else {
+      for (const eintrag of seite) {
+        if (eintrag.fall) {
           // Tageslimit vor dem Gemini-Aufruf (fail closed wie generateAblaufprofile).
           const quota = await consumeDailyQuota(LIMIT_COLLECTION, limit, caller);
           if (!quota.allowed) {
@@ -662,12 +786,11 @@ exports.backfillAblaufprofile = onCall(
             break;
           }
           remainingRequests = quota.remaining;
-          zuFragen.push(nurNamen ? {id: snap.id, rezept, dokument, teil, profilSnap: profilSnaps[index]} : {
-            id: snap.id, rezept, inputHash, ref: profilSnaps[index].ref,
-            autorVerwerfen: verwirftAutor(dokument, inputHash, false),
-          });
+          zuFragen.push(eintrag);
+        } else {
+          uebersprungen += 1;
         }
-        letzteId = snap.id;
+        letzteId = eintrag.id;
         geprueft += 1;
       }
 
@@ -678,28 +801,25 @@ exports.backfillAblaufprofile = onCall(
         );
       }
 
-      let neu = 0;
-      let benannt = 0;
+      const erledigt = Object.fromEntries(Object.keys(BEARBEITE).map((fall) => [fall, 0]));
       const fehlgeschlagen = [];
       const fehlerGruende = {};
       await mitBegrenzterParallelitaet(zuFragen, MAX_PARALLEL, async (eintrag) => {
-        const {grund} = eintrag.teil ? await benenneUndSpeichere(apiKey, eintrag) :
-          await schaetzeUndSpeichere(apiKey, eintrag, eintrag.autorVerwerfen);
+        const {grund} = await BEARBEITE[eintrag.fall](apiKey, eintrag);
         if (grund) {
           fehlgeschlagen.push(eintrag.id);
           fehlerGruende[eintrag.id] = grund;
-          return;
+        } else {
+          erledigt[eintrag.fall] += 1;
         }
-        neu += 1;
-        if (eintrag.teil) benannt += 1;
       });
 
-      const fertig = !tageslimitErreicht && seite.docs.length < anzahl;
-      console.log(`backfillAblaufprofile: ${geprueft} geprüft, ${neu} neu (${benannt} nur benannt), ${uebersprungen} übersprungen, ` +
+      const fertig = !tageslimitErreicht && seite.length < anzahl;
+      console.log(`backfillAblaufprofile: ${geprueft} geprüft, erledigt ${JSON.stringify(erledigt)}, ${uebersprungen} übersprungen, ` +
         `${fehlgeschlagen.length} fehlgeschlagen${fertig ? ', fertig' : ''}`);
       return {
         geprueft,
-        neu,
+        neu: Object.values(erledigt).reduce((summe, anzahlJeFall) => summe + anzahlJeFall, 0),
         uebersprungen,
         fehlgeschlagen,
         fehlerGruende,
@@ -714,31 +834,11 @@ exports.backfillAblaufprofile = onCall(
 );
 
 /**
- * Ergänzt den geltenden Teil eines Profils. Geschrieben werden nur `abschnitte`, `arbeitFehlt` und `handgriffe` dieses Teils
- * (aendereTeil). Eine verworfene Antwort hinterlässt nichts, auch keinen Fehlversuch: Der Ablauf gilt ja weiter.
- * @param {string} apiKey
- * @param {{rezept: object, dokument: object, teil: ('autor'|'ki'), profilSnap: object}} eintrag
- * @return {Promise<{profil?: object, grund?: string, fehler?: string, detail?: Array<(number|string)>}>}
- */
-async function ergaenzeUndSpeichere(apiKey, {rezept, dokument, teil, profilSnap}) {
-  const vorhanden = dokument[teil].abschnitte;
-  const fragen = offeneFragen(rezept, vorhanden);
-  const ergebnis = await frageMitNamen(apiKey, rezept, {
-    prompt: baueErgaenzenPrompt(rezept, vorhanden, fragen),
-    responseSchema: ERGAENZEN_RESPONSE_SCHEMA,
-    pruefe: (antwort) => pruefeErgaenzung(antwort, rezept, vorhanden, fragen),
-  });
-  if (!ergebnis.abschnitte) return {grund: ergebnis.grund, fehler: ergebnis.fehler, detail: ergebnis.detail};
-  const {abschnitte, arbeitFehlt, handgriffe} = ergebnis;
-  const {grund} = await aendereTeil(profilSnap, teil, {abschnitte, arbeitFehlt, handgriffe});
-  return grund ? {grund} : {profil: {teil, ...dokument[teil], abschnitte, arbeitFehlt, handgriffe}};
-}
-
-/**
  * Cloud Function: vorhandene Abläufe ergänzen, um fehlende Handarbeit, Betreuung, Schneiden und Wartestufen (nur admin).
  *
- * Eingabe: {recipeIds: string[]} (1 bis 20). Bewusst ohne Durchlauf über den Bestand: Ergänzt wird nur, was
- * ausdrücklich genannt ist. Rezepte ohne geltenden Teil, der die Prüfung besteht, werden nicht geschätzt (keinAblauf).
+ * Eingabe: {recipeIds: string[]} (1 bis 20). Ergänzt wird nur, was ausdrücklich genannt ist, das aber immer: auch auf dem aktuellen Stand
+ * und nach einer verworfenen Antwort. Den Bestand bringt backfillAblaufprofile auf den Stand. Rezepte ohne geltenden Teil, der die Prüfung
+ * besteht, werden nicht geschätzt (keinAblauf).
  * Vorhandene Stufen bleiben, neue Abschnitte tragen `neu`, bis wieder jemand bestätigt. Jedes gefragte Rezept zählt einmal gegen das
  * Tageslimit (aiAblaufprofilLimits), auch mit zweitem Versuch.
  *
@@ -796,7 +896,8 @@ exports.ergaenzeAblaufStufen = onCall(
         }
         const rezept = {id, ...snaps[index].data()};
         const dokument = profilSnaps[index].exists ? profilSnaps[index].data() : undefined;
-        const teil = geltenderTeil(dokument, ablaufInputHash(rezept));
+        const inputHash = ablaufInputHash(rezept);
+        const teil = geltenderTeil(dokument, inputHash);
         if (!teil || !erfuelltRegeln(dokument[teil], rezept)) {
           fehler(id, GRUND.KEIN_ABLAUF);
           continue;
@@ -809,7 +910,7 @@ exports.ergaenzeAblaufStufen = onCall(
           continue;
         }
         remainingRequests = quota.remaining;
-        zuErgaenzen.push({id, rezept, dokument, teil, profilSnap: profilSnaps[index]});
+        zuErgaenzen.push({id, rezept, inputHash, dokument, teil, profilSnap: profilSnaps[index]});
       }
 
       await mitBegrenzterParallelitaet(zuErgaenzen, MAX_PARALLEL, async (eintrag) => {
@@ -884,7 +985,8 @@ function pruefeMinuten(wert) {
  *
  * Mit `nurMerken: true` („Fürs Rezept merken“ im Ablauf des Abends) gelten dieselben Prüfungen, aber wer eine Dauer ändert, hat
  * den Rest nicht geprüft: Geschrieben werden nur die genannten Minuten, in den geltenden Teil. Eine Schätzung bleibt eine
- * Schätzung, eine Bestätigung behält ihr Datum, und nachgetragene Abschnitte bleiben `neu`.
+ * Schätzung, eine Bestätigung behält ihr Datum, und nachgetragene Abschnitte bleiben `neu`. `minutenGemerktAm` hält fest, dass jemand
+ * Minuten festgelegt hat: Eine bessere Anweisung ergänzt den Ablauf dann nur, statt ihn zu ersetzen (fallFuer).
  *
  * Antwort: {profil: {teil: 'autor', ...autor}}, mit `nurMerken` der geltende Teil.
  */
@@ -960,14 +1062,16 @@ exports.bestaetigeAblaufprofil = onCall(
         const quellen = new Map(geprueft.abschnitte.map(({id, quelle}) => [id, quelle]));
         const abschnitte = basis.map((abschnitt) => (Object.hasOwn(minuten, abschnitt.id) ?
           {...abschnitt, minuten: minuten[abschnitt.id], quelle: quellen.get(abschnitt.id)} : abschnitt));
+        const minutenGemerktAm = Date.now();
         try {
-          await ref.update({[`${teil}.abschnitte`]: abschnitte}, {lastUpdateTime: profilSnap.updateTime});
+          await ref.update({[`${teil}.abschnitte`]: abschnitte, [`${teil}.minutenGemerktAm`]: minutenGemerktAm},
+              {lastUpdateTime: profilSnap.updateTime});
         } catch (error) {
-          // Wie in ergaenzeUndSpeichere: Wurde das Profil inzwischen geändert (9) oder gelöscht (5), gewinnt das
+          // Wie in speichere: Wurde das Profil inzwischen geändert (9) oder gelöscht (5), gewinnt das
           if (![5, 9].includes(error?.code)) throw error;
           throw new HttpsError('failed-precondition', 'Der Ablauf wurde inzwischen geändert.');
         }
-        return {profil: {teil, ...dokument[teil], abschnitte}};
+        return {profil: {teil, ...dokument[teil], abschnitte, minutenGemerktAm}};
       }
 
       const autor = {
@@ -978,6 +1082,8 @@ exports.bestaetigeAblaufprofil = onCall(
         inputHash,
         portionenBasis: portionenBasis(rezept),
         schemaVersion: SCHEMA_VERSION,
+        // Bestätigen ändert nur Minuten: Der Ablauf bleibt auf dem Stand, auf dem er entstanden ist.
+        anweisungStand: anweisungStandVon(dokument[teil]),
         bestaetigtVon: caller.userId,
         bestaetigtAm: Date.now(),
       };

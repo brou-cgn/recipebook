@@ -625,6 +625,29 @@ describe('AblaufPruefen: Diagnose für Admins', () => {
     expect(screen.queryByRole('button', { name: 'Erneut schätzen' })).not.toBeInTheDocument();
   });
 
+  it.each([
+    [{ art: 'schaetzen' }, 'Letzte Schätzung verworfen', 'Fehlt: Geflügel'],
+    [{ art: 'ergaenzen', fehler: 'minuten', detail: ['a2'] }, 'Letzte Ergänzung verworfen', 'Abschnitt a2'],
+    [{ art: 'benennen', fehler: 'ergebnis', detail: ['a1', 'a3'] }, 'Namen der Teilerzeugnisse verworfen', 'Abschnitt a1, a3'],
+  ])('eine verworfene Antwort neben einem geltenden Ablauf ändert an ihm nichts (%o)', async (extra, titel, detail) => {
+    ladeAblaufprofil.mockResolvedValue({ ki: ki({ anweisungStand: 2 }), ...verworfen(extra) });
+    zeigeAdmin();
+    await oeffne();
+    await screen.findByRole('list', { name: 'Abschnitte' });
+    expect(diagnose()).toHaveTextContent(titel);
+    expect(diagnose()).toHaveTextContent(`${detail}Der Ablauf gilt trotzdem.`);
+    expect(diagnose()).toHaveTextContent('Stand der Anweisung2');
+    expect(screen.queryByText(/war unbrauchbar und wurde verworfen/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Erneut schätzen' })).not.toBeInTheDocument();
+    expect(within(sheet()).getByRole('button', { name: 'Ablauf bestätigen' })).toBeEnabled();
+
+    // Gelingt es danach, ist der Vermerk weg wie in der Datenbank
+    ergaenzeAblaufStufen.mockResolvedValue({ profile: { r1: { teil: 'ki', ...ki() } }, fehlgeschlagen: [], fehlerGruende: {}, verworfen: {} });
+    fireEvent.click(within(diagnose()).getByRole('button', { name: 'Ablauf ergänzen' }));
+    await waitFor(() => expect(diagnose()).not.toHaveTextContent(titel));
+    expect(diagnose()).toHaveTextContent('Stand der Anweisungnicht vermerkt');
+  });
+
   it('kopiert Rezept, Schätzung und Fehlversuch als eine Zeile JSON für die Abnahme', async () => {
     const writeText = jest.fn().mockResolvedValue();
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });

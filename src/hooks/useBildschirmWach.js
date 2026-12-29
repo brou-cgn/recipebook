@@ -11,11 +11,12 @@ function gibFrei(sperre) {
 
 let aktive = 0;
 
-/** Kocht gerade jemand (Kochmodus offen oder Timer läuft)? Gilt auch, wo der Browser den Bildschirm nicht wach halten kann */
+/** Läuft gerade etwas, das nicht abbrechen soll (siehe useBildschirmWach)? Gilt auch, wo der Browser den Bildschirm nicht wach halten kann */
 export const istWach = () => aktive > 0;
 
 /**
- * Hält den Bildschirm wach, solange `aktiv` gilt: im Kochmodus und solange ein Timer läuft (CookingSessionContext.js).
+ * Hält den Bildschirm wach, solange `aktiv` gilt: im Kochmodus, solange ein Timer läuft (CookingSessionContext.js) und während alle Abläufe
+ * nachgetragen werden (AblaufNachtragen.js).
  *
  * @param {boolean} aktiv
  */

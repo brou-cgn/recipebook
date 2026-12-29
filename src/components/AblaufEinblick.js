@@ -39,7 +39,11 @@ const FEHLER_TEXT = {
   art: 'Unbekannte Art des Ergebnisses, daraus folgt keine Wartestufe',
   heiss_serviert: 'Angabe fehlt, ob das Ergebnis heiß gegessen wird',
   feld: 'Eine Angabe fehlt oder hat einen unbekannten Wert',
+  ergebnis: 'Ein brauchbarer Name für das, was danach bereitsteht, fehlt',
 };
+
+// Worauf die KI geantwortet hat (`art` am Fehlversuch); ältere ohne Angabe waren Schätzungen
+const VERWORFEN_TEXT = { ergaenzen: 'Letzte Ergänzung verworfen', benennen: 'Namen der Teilerzeugnisse verworfen' };
 
 const GRUPPE_TEXT = {
   gefluegel: 'Geflügel', hackfleisch: 'Hackfleisch', fisch: 'Fisch', sahne: 'Sahne', ei: 'rohes Ei', fleisch: 'Fleisch', raeucherfisch: 'geräucherter Fisch',
@@ -202,10 +206,16 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
               </div>
             )}
             {gilt && (
-              <div className="ablauf-einblick-wert">
-                <dt>Handarbeit</dt>
-                <dd>{handarbeitText(gilt, schrittNummer)}</dd>
-              </div>
+              <>
+                <div className="ablauf-einblick-wert">
+                  <dt>Stand der Anweisung</dt>
+                  <dd>{gilt.anweisungStand ?? 'nicht vermerkt'}</dd>
+                </div>
+                <div className="ablauf-einblick-wert">
+                  <dt>Handarbeit</dt>
+                  <dd>{handarbeitText(gilt, schrittNummer)}</dd>
+                </div>
+              </>
             )}
             {handgriffe.length > 0 && (
               <div className="ablauf-einblick-wert">
@@ -218,12 +228,13 @@ function AblaufEinblick({ rezept, dokument, inputHash, onErneutSchaetzen, onNeuS
           {fehlversuch && (
             <div className="ablauf-einblick-fehlversuch">
               <p className="ablauf-einblick-titel">
-                Letzte Schätzung verworfen{stand.fehlversuchAktuell ? '' : ' (älterer Stand des Rezepts)'}
+                {VERWORFEN_TEXT[fehlversuch.art] || 'Letzte Schätzung verworfen'}{stand.fehlversuchAktuell ? '' : ' (älterer Stand des Rezepts)'}
               </p>
               <p className="ablauf-einblick-zeile">
                 {fehlerText(fehlversuch.fehler)} <code>{fehlversuch.fehler}</code>
               </p>
               {fehlversuchDetail && <p className="ablauf-einblick-zeile">{fehlversuchDetail}</p>}
+              {stand.teil && <p className="ablauf-einblick-zeile">Der Ablauf gilt trotzdem.</p>}
               <p className="ablauf-einblick-nebensache">{herkunft(fehlversuch)}</p>
             </div>
           )}
