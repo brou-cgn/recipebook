@@ -3,8 +3,8 @@
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 29.12.2026.
 **Umgesetzt** (Auftrag des Eigentümers vom 29.12.2026: „Druckdesign vollständig umsetzen“, Reihenfolge 4 → 6 → 5 → 7,
-ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Stufen 1 bis 4 und 6 sind gemergt und ausgeliefert,
-Stufe 5 (PR #4075) und Stufe 7 (Abschluss, PR #4076) warten auf den Merge. Aufbau C ist gewählt, die Fragen unter
+ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Stufen 1 bis 6 sind gemergt und ausgeliefert,
+Stufe 7 (Abschluss, nur Doku, PR #4077) wartet auf den Merge. Aufbau C ist gewählt, die Fragen unter
 „Offen“ (Anordnung ändern, Umfang der Optionen) sind entschieden; was noch aussteht, sind die Prüfungen am Gerät.
 
 **Ziel:** Die Konfiguration der Druckvorlagen unter Einstellungen › Drucklayout ist bedienbar und fühlt
@@ -93,9 +93,9 @@ Alle Entscheidungen vom Eigentümer am 25.11.2026 per Auswahl, soweit nicht ande
 | 2 | **Struktur**, verhaltensgleich: Druck-Dateien in eigene Ordner (`src/components/print/`, `src/utils/print/`), Persistenz aus `customLists.js` nach `src/utils/printFormatsFirestore.js` (AGENTS.md: Firestore-Zugriffe in `*Firestore.js`), Re-Exporte aus `customLists.js` entfernen, Druck-Abschnitt von `Settings.css` in den Druck-Ordner, `window.confirm` durch `ConfirmDialog` ersetzen, feste Drucktexte ins Wörterbuch (de/en/fr, gedruckt wird deutsch). | gemergt 25.11.2026 (PR #3795, Merge 6c476a9, Deploy-Lauf 2162 erfolgreich); Einzelheiten unter „Stufe 2: Umsetzung und Prüfung“ |
 | 3 | **Formatliste** nach Entwurf C: Übersicht mit einer Karte je Format und der Regel in Klartext, ein Format zur Zeit im Editor im Vollfenster, Speichern immer erreichbar, Einleitungstext neu (du). Der Vorlagen-Editor selbst (Galerie, Bedienfeld, schwebende Leiste) bleibt bis Stufe 4, wie er ist. | gemergt 25.11.2026 (PR #3796, Merge e7f1c3c, Deploy-Lauf 2163 erfolgreich); Einzelheiten unter „Stufe 3: Umsetzung und Prüfung“ |
 | 4 | **Editor nach Entwurf C**: Menüband oben, Blatt im Mittelpunkt (Zoom, Seitenzahl), Auswahl im Blatt, das Menüband formatiert das Angeklickte. Löst Seitenleiste und schwebende Leiste ab. | gemergt 29.12.2026 (PR #4072, Merge 7f90340; Deploy-Lauf 2435 übersprang den Deploy nach einem Netzfehler im Version Bump, Issue #4073, ausgeliefert dann mit Deploy-Lauf 2436 nach dem Merge von Stufe 6); Einzelheiten unter „Stufe 4: Umsetzung und Prüfung“ |
-| 5 | **Formatvorlagen**: Stile (Titel, Überschrift, Fließtext, Infos) statt Einzelformatierung je Element, Schriftart je Vorlage wählbar. Braucht eine Erweiterung des Datenmodells und eine Regel, wie gespeicherte Einzelformatierungen (`overrides`) übergehen (entschieden am 29.12.2026, siehe „Entschieden“). | PR #4075 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-5-formatvorlagen`, Commit f31ee702); Einzelheiten unter „Stufe 5: Umsetzung und Prüfung“ |
+| 5 | **Formatvorlagen**: Stile (Titel, Überschrift, Fließtext, Infos) statt Einzelformatierung je Element, Schriftart je Vorlage wählbar. Braucht eine Erweiterung des Datenmodells und eine Regel, wie gespeicherte Einzelformatierungen (`overrides`) übergehen (entschieden am 29.12.2026, siehe „Entschieden“). | gemergt 29.12.2026 (PR #4075, Merge 0c2fe81, Deploy-Lauf 2438 erfolgreich); Einzelheiten unter „Stufe 5: Umsetzung und Prüfung“ |
 | 6 | **Elemente verschieben**: Blöcke im Blatt umsortieren, Fotos umsetzen, wie im Detailblatt gezeichnet. Neue Funktion; braucht eine Reihenfolge im Datenmodell. | gemergt 29.12.2026 (PR #4074, Merge 4bba6a0, Deploy-Lauf 2436 erfolgreich); Einzelheiten unter „Stufe 6: Umsetzung und Prüfung“ |
-| 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | PR #4076 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-7-abschluss`, Commit fbcb3328, gestapelt auf PR #4075); Einzelheiten unter „Stufe 7: Abschluss“ |
+| 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | PR #4077 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-7-abschluss`, Commit fbcb3328, gegen `main`); Einzelheiten unter „Stufe 7: Abschluss“ |
 
 Reihenfolge 2 vor 3 bis 6, damit die neue Oberfläche in der bereinigten Struktur entsteht. Für die offenen Stufen
 gilt seit dem 29.12.2026 die Reihenfolge 4 → 6 → 5 → 7: Das Verschieben kommt vor den Formatvorlagen, weil die
@@ -375,7 +375,8 @@ das Fenster, sondern nur die Auswahl.
 ## Stufe 5: Umsetzung und Prüfung (29.12.2026)
 
 PR #4075 (Branch `claude/drucklayout-stufe-5-formatvorlagen`, Commit f31ee702), begonnen auf Stufe 6; da PR #4074 noch in
-derselben Session gemergt wurde, geht der PR gegen `main`.
+derselben Session gemergt wurde, geht der PR gegen `main`. CI grün (Lauf 1158, nach dem Merge von `main` durch den
+Eigentümer); gemergt am 29.12.2026 (Merge 0c2fe815), Version Bump 2988 und Deploy-Lauf 2438 erfolgreich.
 
 **Datenmodell** (`src/utils/print/printTemplates.js`): Jedes Format trägt in `styles` die vier Formatvorlagen
 `title`, `heading`, `text`, `info`, jede vollständig: `fontFamily` (`''` = Schriftart des Blatts), `fontSizeScale`
@@ -515,9 +516,10 @@ ersten Seite wie der Vorschau; die Seitenumbruch-Markierung bleibt ungefähr.
 
 ## Stufe 7: Abschluss (29.12.2026)
 
-PR #4076 (Branch `claude/drucklayout-stufe-7-abschluss`, Commit fbcb3328), begonnen auf Stufe 5 (PR #4075 noch
-offen), der PR geht deshalb gestapelt gegen `claude/drucklayout-stufe-5-formatvorlagen`; nach dem Merge von #4075 kann er auf `main` umgestellt
-werden. Kein Produktivcode: nur Doku, Tracker und der Machbarkeitstest.
+PR #4077 (Branch `claude/drucklayout-stufe-7-abschluss`, Commit fbcb3328), begonnen auf Stufe 5 und zunächst als
+PR #4076 auf deren Branch gestapelt; den schloss GitHub, als der Branch nach dem Merge von #4075 gelöscht wurde
+(die Basis eines geschlossenen PR lässt sich nicht ändern), deshalb PR #4077 gegen `main`. Kein Produktivcode: nur
+Doku, Tracker und der Machbarkeitstest.
 
 **Doku:** `docs/features/druck.md` von 759 auf 278 Zeilen. Die Entwicklerdoku (Vorlagen, Einstellungen, Bausteine,
 Sprache, Datenmodell, Umstellung freier Formate, Druckablauf) ist jetzt der Inhalt der Datei, Stand Stufe 7. Die
@@ -533,9 +535,9 @@ Titel, Kategorie und Link; im Repo gibt es keinen Eintrag zum Drucken. Ob im Liv
 (Bedienfeld neben der Vorschau, schwebende Leiste) zeigt, ist von der Session aus nicht zu sehen; siehe „Offen“.
 
 **Tech-Check:** P5 ist seit dem 28.12.2026 abgeschlossen (Druck-Teil mit Stufe 1 erledigt, der Icon-Admin bleibt
-nach Entscheidung des Betreibers), M20 seit PR #4001 behoben, D12 behoben. P27 steht mit Stufe 5 auf „teilweise“
-mit dem Rest „Merge und Deploy von PR #4075“; mit dem Deploy ist der Befund behoben (alle vier bestätigten
-Schmerzpunkte erledigt). Das Dashboard trägt je Stufe den PR mit Prüfstand; Stufe 7 ist dort als Doku-PR eingetragen.
+nach Entscheidung des Betreibers), M20 seit PR #4001 behoben, D12 behoben. P27 ist mit dem Deploy von Stufe 5
+(Lauf 2438) behoben: alle vier bestätigten Schmerzpunkte erledigt; das Dashboard trägt je Stufe den PR mit
+Merge, Deploy-Lauf und Prüfstand, Stufe 7 als Doku-PR.
 
 **Machbarkeitstest „Word als Stil-Editor“ (Lesart 2):** im Scratchpad der Session, kein Produktivcode, Node
 22.24; Bibliotheken `docx` 9.22, `docx-templates` 4.15, `docxtemplater` 3.72 mit `pizzip`, `jszip` 3.10,
@@ -619,9 +621,9 @@ Format wie vorher.
   speichern.
 - **Abnahme am Gerät:** Der Druck auf iPhone und iPad lässt sich in der Session nicht prüfen. Der iOS-Weg in
   `printRunner` wird in keiner Stufe logisch geändert; nach Stufe 1 trotzdem einmal am Gerät drucken.
-- **Tech-Check:** P27 (Bedienbarkeit der Vorlagen-Konfiguration) steht auf „teilweise“ mit dem Rest „Merge und
-  Deploy von PR #4075“; nach dem Deploy von Stufe 5 im Dashboard auf „behoben“ setzen (Datensätze `findings` und
-  `umsetzungen`, mit Merge-Commit und Deploy-Lauf). P5 ist seit dem 28.12.2026 abgeschlossen, M20 und D12 behoben.
+- **Tech-Check:** nichts mehr offen; P27 (Bedienbarkeit der Vorlagen-Konfiguration) ist mit dem Deploy von
+  Stufe 5 behoben, P5 seit dem 28.12.2026 abgeschlossen, M20 und D12 behoben. Nach dem Merge von PR #4077 nur
+  noch den Eintrag im Datensatz `umsetzungen` auf „gemergt“ setzen.
 - **Kochschule:** Nach dem Deploy in Einstellungen › Kochschule nachsehen, ob ein Video den alten Editor zeigt
   (Bedienfeld neben der Vorschau, schwebende Leiste, Vorlagen-Reihe); wenn ja, neu aufnehmen oder entfernen. Im
   Repo gibt es keinen Eintrag, die Videos liegen nur im Live-Projekt.
