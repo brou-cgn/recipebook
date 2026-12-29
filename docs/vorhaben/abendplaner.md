@@ -486,8 +486,8 @@ ankommt und zehn Seiten mit Rezeptdaten ohne Bildschirmfoto importiert werden.
 1. **Altbestand `failedWebImports` löschen (Eigentümer):** erledigt am 21.12.2026, gelöscht mit
    `scripts/loescheFailedWebImports.js` (Tech-Check S41 behoben).
 2. **Abnahme „zehn Seiten mit Rezeptdaten ohne Bildschirmfoto“:** steht aus; die Sandbox erreichte keine Rezeptseiten.
-   Seit dem Deploy zeigt `importTage` die Stufe je Import (`erfolg.web.jsonld` usw.), damit lässt sie sich auch an
-   echten Importen ablesen. Offen ist auch, ob die 1.200-Zeichen-Grenze App-Hüllen wie KptnCook sicher trennt (Tech-Check F33).
+   Seit dem 29.12.2026 steht sie jede Nacht in der Recalc-Mail, Abschnitt „Importe“: „Bildschirmfoto trotz Rezeptdaten“ muss 0
+   sein, außer bei App-Hüllen wie KptnCook. Offen ist auch, ob die 1.200-Zeichen-Grenze sie sicher trennt (Tech-Check F33).
 3. **Nicht live geprüft:** 3.000 Zeichen gegen die echte KI (P41), Teilen vom Handy an die installierte App (M21),
    ob Instagram die Anmeldeschranke so meldet, wie der Code sie erkennt (Zähler `fehler.instagram.anmeldung`).
 4. **Notizen (Tech-Check P39):** erledigt, PR #3909 gemergt 21.12.2026 (Merge 9675896), Deploy-Lauf 2272 erfolgreich; Umfang siehe
