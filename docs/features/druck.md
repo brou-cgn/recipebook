@@ -353,10 +353,24 @@ Seit Stufe 3 (Entwurf C des Vorhabens) besteht der Reiter aus zwei Ansichten:
   Linksswipe). Darunter die Leiste „So wählt die App beim Drucken“ und „Prüfen mit Rezept“. Gibt es nur ein
   Format, entfallen Regel und Leiste.
 - **Editor im Vollfenster** (`PrintFormatScreen`, Portal in `document.body`, `role="dialog"`): ein Format zur
-  Zeit. Oben die Leiste mit „Zurück“, Name, Regel und „Speichern“, darunter der `TemplateFormatEditor`, unten
-  das Rezept der Vorschau. Am Desktop steht die Leiste; am Handy bleiben nur „Zurück“ und „Speichern“ oben
-  stehen, Name und Regel scrollen mit. Escape schließt das Fenster nicht (die schwebende Formatleiste hört
-  auf dieselbe Taste), die Zurück-Taste des Browsers ist nicht eingebunden.
+  Zeit. Oben die Leiste mit „Zurück“, Name, Regel und „Speichern“, darunter der `TemplateFormatEditor`, der das
+  Fenster füllt. Am Desktop stehen Leiste und Fußzeile, der Tisch mit dem Blatt scrollt; am Handy bleiben nur
+  „Zurück“ und „Speichern“ oben stehen, alles andere scrollt mit. Escape hebt die Auswahl im Blatt auf und
+  schließt das Fenster nicht, die Zurück-Taste des Browsers ist nicht eingebunden.
+- **Vorlagen-Editor mit Menüband** (`TemplateFormatEditor`, Vorhaben Drucklayout Stufe 4, Entwurf C): oben das
+  Menüband (`templateEditor/Ribbon.js`) mit den Reitern Schrift, Seite, Inhalt und Vorlage, dazu „Foto“, solange
+  das Foto gewählt ist (`FontTab`, `PageTab`, `ContentTab`, `TemplateTab`, `PhotoTab`); in der Mitte das Blatt auf
+  dem Tisch (`SheetDesk`: Zoom 25 bis 200 %, „Ganze Seite“, am Handy so breit wie der Platz); rechts die
+  Seitenleiste der Elemente (`ElementAside`: Karte je Element, antippen wählt aus, „Ausgeblendet“ mit
+  „Einblenden“); unten „Seite x von y“, „Vorschau mit“ (`footerStart` aus `PrintFormatScreen`) und der Zoom.
+  Anklicken im Blatt wählt ein Element, der Reiter „Schrift“ (beim Foto „Foto“) formatiert es; ist „Inhalt“
+  offen, bleibt es offen.
+- **Elemente verschieben** (Stufe 6): Am gewählten Element steht links ein Griff; ziehen zeigt die blaue
+  Ablagelinie „Hier ablegen“, beim Foto zwei Ablageflächen neben dem Titel, bei Zutaten und Zubereitung
+  „Seiten tauschen“ auf dem Partner (`templateEditor/useSheetDrag.js`). Ohne Maus: Gruppe „Anordnung“ mit „Nach
+  oben“, „Nach unten“ und „Seiten tauschen“ in den Reitern Schrift, Inhalt und Foto (`templateEditor/ArrangeGroup.js`)
+  oder Alt+Pfeil im Blatt. Die Reihenfolge steht am Format (`order`, `src/utils/print/printOrder.js`); die
+  Seitenleiste folgt ihr.
 
 **Regel in Klartext** (`src/utils/print/printFormatRules.js`): Gespeichert bleibt je Format das Fotolimit
 `maxPhotos` (oder `null` für „alle übrigen“), gewählt wird wie bisher mit `selectPrintFormat`.
@@ -391,6 +405,7 @@ Seit Stufe 2 liegt das Modul in zwei eigenen Ordnern, dazu ein Firestore-Modul u
 |---|---|
 | `src/utils/print/printTemplates.js` | Vorlagen, Stiloptionen, Normalisierung von Stil und Einzelformatierung, Papierformate (`findPaperPreset`, `describePaper`) |
 | `src/utils/print/printFormats.js` | Formatwahl, Umstellung und Normalisierung beim Lesen (`migrateFormat`), Validierung, Erzeugen/Duplizieren |
+| `src/utils/print/printOrder.js` | Reihenfolge der Elemente auf dem Blatt (`order`): Normalisierung, Einheiten (Zutaten und Zubereitung als Paar), Tauschen, Verschieben um einen Platz oder vor ein anderes Element |
 | `src/utils/print/printFormatRules.js` | die Regel je Format in Worten (`describeFormatRules`, Sätze und Kurzformen), Fotoanzahl eines neuen Formats, Korrektur nicht speicherbarer Listen (`repairPrintFormats`) |
 | `src/utils/print/printLayout.js` | Seitenmaß A4 und Schriftarten, Seitengröße eines Formats, Textformatierung eines Elements |
 | `src/utils/print/printRecipe.js` | Rezeptdaten und Formulierungen für den Druck (eine Quelle); `druckTexte(sprache)` liefert die Texte aus dem Wörterbuch |
@@ -398,14 +413,14 @@ Seit Stufe 2 liegt das Modul in zwei eigenen Ordnern, dazu ein Firestore-Modul u
 | `src/utils/printFormatsFirestore.js` | Laden und Speichern in `settings/app` (`getPrintFormats`, `loadPrintFormatsForEditing`, `savePrintFormats`), Sicherungen |
 | `src/i18n/texte/druck.js` | die festen Texte des Blatts auf Deutsch, Englisch und Französisch |
 | `src/components/print/PrintPage.js` | Einstieg des Renderers für Vorschau und Druck: reicht an `FlowPage` weiter und lädt `PrintPage.css` |
-| `src/components/print/FlowPage.js` | **der** Renderer: Fließlayout, Auswahl in der Vorschau, Seitenumbruch-Markierung |
+| `src/components/print/FlowPage.js` | **der** Renderer: Fließlayout in der Reihenfolge des Formats, Auswahl in der Vorschau, Griff, Ablagelinie und Ablageflächen beim Verschieben, Seitenumbruch-Markierung |
 | `src/components/print/printElementRenderers.js` | ein Renderer je Teil des Rezepts (Titel, Autor & Datum, Infos, Zutaten, Zubereitung, Foto 1–4) |
 | `src/components/print/printRunner.js` | Druckablauf (`#print-root`, `@page`, `window.print()`, Aufräumen) |
 | `src/components/print/usePreviewScale.js` | Maßstab, mit dem das Blatt in die Vorschau passt |
-| `src/components/print/TemplateFormatEditor.js` + `templateEditor/` | Vorlagen-Galerie, Stilregler, schwebende Formatleiste; `TemplateFormatEditor.css` enthält auch die gemeinsamen Bedienelemente (`pfe-select`, `pfe-hint`, `pfe-props-number`, `pfe-props-color`) |
+| `src/components/print/TemplateFormatEditor.js` + `templateEditor/` | Vorlagen-Editor mit Menüband (`Ribbon`, ein Reiter je Datei), Tisch mit Blatt und Zoom (`SheetDesk`), Seitenleiste (`ElementAside`), Segmente (`Segmented`); `TemplateFormatEditor.css` enthält auch die gemeinsamen Bedienelemente (`pfe-select`, `pfe-hint`, `pfe-props-number`) |
 | `src/components/print/PrintFormatsSettings.js` | Reiter „Drucklayout“: Laden, Speichern der Reihe nach (`commit`), Entfernen mit Rückgängig, welches Format gerade im Editor ist |
 | `src/components/print/PrintFormatsOverview.js`, `PrintFormatCard.js` + `PrintFormatsSettings.css` | Übersicht: Karten, Leiste „So wählt die App beim Drucken“, „Prüfen mit Rezept“, Hinweise zu umgestellten und korrigierten Formaten |
-| `src/components/print/PrintFormatScreen.js` + `.css` | Editor im Vollfenster: Leiste mit Name, Regel und Speichern, Rückfrage beim Verwerfen, Rezept der Vorschau |
+| `src/components/print/PrintFormatScreen.js` + `.css` | Editor im Vollfenster: Leiste mit Name, Regel und Speichern, Rückfrage beim Verwerfen, Rezept der Vorschau (in der Fußzeile des Editors) |
 
 Von außen greifen nur drei Stellen zu: `Settings.js` bindet `PrintFormatsSettings` ein, `RecipeDetail.js`
 wählt das Format (`selectPrintFormat`, `getPrintFormats`) und druckt (`printRecipe`), `printFormatsFirestore.js`
@@ -438,18 +453,28 @@ aus `formatiereDatum` (`src/i18n/format.js`).
   style: { fontFamily, baseSize, accent, spacing, headingStyle, titleAlign, metadataStyle,
            photoPosition, photoSize, photoAspect, photoCount, columns, tintIngredients,
            marginCm, show: { title, authorDate, metadata, photos, ingredients, steps } },
-  overrides: { title: { fontSizeScale, fontBold, fontItalic, fontUnderline, fontColor, textAlignH } }
+  overrides: { title: { fontSizeScale, fontBold, fontItalic, fontUnderline, fontColor, textAlignH } },
+  order: ['title', 'photos', 'authorDate', 'metadata', 'ingredients', 'steps']   // Reihenfolge auf dem Blatt (Stufe 6)
 }
 ```
 
 * `style` ist immer vollständig (beim Anwenden einer Vorlage werden alle Werte geschrieben), `overrides` enthält nur
-  Abweichungen einzelner Elemente. Eine Vorlage anzuwenden setzt beides zurück (mit Rückfrage im `ConfirmDialog`, wenn es Änderungen gibt).
-* Die Normalisierung (`normalizeFlowStyle`, `normalizeFlowOverrides`) korrigiert unbekannte oder ungültige Werte beim Lesen.
+  Abweichungen einzelner Elemente. Eine Vorlage anzuwenden setzt beides und `order` zurück (mit Rückfrage im `ConfirmDialog`, wenn es Änderungen gibt).
+* `order` nennt jede Element-ID einmal; Zutaten und Zubereitung stehen immer nebeneinander (sie tauschen höchstens die
+  Seiten). Liegt das Foto links oder rechts (`photoPosition`), teilt sich die erste Folge aus Titel, Autor & Datum und
+  Infos das Raster mit ihm; sein Eintrag in `order` bleibt für den Rückweg nach oben. Formate ohne `order` bekommen beim
+  Lesen die Startreihenfolge.
+* Die Normalisierung (`normalizeFlowStyle`, `normalizeFlowOverrides`, `normalizeFlowOrder`) korrigiert unbekannte oder ungültige Werte beim Lesen.
 * Der **Seitenrand** wird im Druck als `@page margin` gesetzt (`printRunner`), die Inhaltsbreite ist Seitenbreite minus Ränder.
   Der Browser bricht die Seiten um; Listeneinträge und Überschriften werden nicht getrennt.
 * Die Vorschau markiert die Seitenumbrüche nur **ungefähr** (sie rechnet mit der Inhaltshöhe, der Browser entscheidet beim Druck).
-* **Klick in der Vorschau:** `FlowPage` zeichnet jedes Element mit `data-flow-el`; `TemplateFormatEditor` positioniert die
-  Formatleiste (`FloatingToolbar`) am angeklickten Element.
+* **Klick in der Vorschau:** `FlowPage` zeichnet jedes Element mit `data-flow-el` und meldet die Auswahl über `onSelectElement`;
+  `TemplateFormatEditor` hält sie und zeigt im Menüband den Reiter dazu („Schrift“, beim Foto „Foto“). Die Seitenzahl der
+  Vorschau meldet `FlowPage` über `onPageCount` an die Fußzeile des Editors.
+* **Ziehen in der Vorschau:** Jede Einheit des Blatts trägt `data-flow-unit` (Index) und `data-flow-first` (erste Element-ID),
+  die Ablageflächen `data-drop-side`. `useSheetDrag` misst sie beim ersten Bewegen einmal und meldet beim Loslassen
+  `{ kind: 'gap', index, beforeId }`, `{ kind: 'side', side }` oder `{ kind: 'swap' }`; `TemplateFormatEditor` macht daraus
+  `moveBefore`, `photoPosition` oder `swapBody`. `FlowPage` zeigt den Zustand über `dragging` und `dropTarget`.
 
 **Formatwahl:** `selectPrintFormat(formats, fotoanzahl)` nimmt unter den Formaten mit
 `maxPhotos >= fotoanzahl` das mit dem kleinsten Wert (bei Gleichstand das zuerst gelistete).

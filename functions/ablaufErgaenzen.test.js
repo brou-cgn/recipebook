@@ -382,6 +382,10 @@ test('Prompt: Abschnitte mit dem, was danach kommt, die offenen Fragen und diese
   const kochen = [abschnitt('a1', 'Suppe kochen', 1, 25, AM_HERD)];
   assert.deepEqual(JSON.parse(baueErgaenzenPrompt(mitZutat, kochen, offeneFragen(mitZutat, kochen)).split('REZEPT:\n')[1]).vermisst,
       [{schritt: 0, zutat: '1 Zwiebel, gewürfelt'}]);
+  // Genauso, was nur ein Schritt als schon getan nennt.
+  const pizza = {...SUPPE, ingredients: ['1 Mozzarella'], steps: ['Mit zerrupftem Mozzarella belegen.', 'Backen.']};
+  const backen = [abschnitt('a1', 'Pizza belegen', 1, 4), abschnitt('a2', 'Pizza backen', 2, 10, {...IM_OFEN, nach: ['a1']})];
+  assert.deepEqual(offeneFragen(pizza, backen).vermisst, [{zutat: 'zerrupftem Mozzarella'}]);
   // Backen, das nur Handarbeit davor ist, belegt auch hier keinen Ofen (geraetErstZumGaren).
   const vorDemBacken = [SUPPE_ABLAUF[0], {...SUPPE_ABLAUF[2], id: 'a2', kurz: kurz('Parmesan verteilen'), haende: true, betreuung: 'dauernd', griffEnde: null},
     {...SUPPE_ABLAUF[2], nach: ['a2']}];
@@ -394,7 +398,7 @@ test('Prompt: Abschnitte mit dem, was danach kommt, die offenen Fragen und diese
   for (const [art, {text}] of Object.entries(ERGEBNIS_ARTEN)) assert.ok(prompt.includes(`\n  ${art}: ${text}\n`), art);
   for (const satz of [
     /"Parmesan reiben, in Kreisen aufs Blech geben und 7 Minuten backen" ist erst/, /Kein eigener Abschnitt ist nur ein Handgriff/,
-    /schneidet sie trotzdem jemand/, /Im Ofen ist es nie dauernd, außer beim Überbacken/, /- "schneiden": true, wenn die Arbeit hauptsächlich mit Messer/,
+    /macht das trotzdem jemand: .*"Mozzarella zerrupfen"/, /Im Ofen ist es nie dauernd, außer beim Überbacken/, /- "schneiden": true, wenn die Arbeit hauptsächlich mit Messer/,
   ]) for (const text of [prompt, gross]) assert.match(text, satz);
 });
 

@@ -4,7 +4,10 @@
  * Every print format is a template-based (flow) format, see printTemplates.js:
  *
  *   { id, name, maxPhotos, layoutType: 'flow', template, orientation, pageWidthCm,
- *     pageHeightCm, fontFamily, layoutVersion: 3, style, overrides }
+ *     pageHeightCm, fontFamily, layoutVersion: 3, style, overrides, order }
+ *
+ * `order` (seit Stufe 6 des Vorhabens Drucklayout) ist die Reihenfolge der Elemente auf dem Blatt
+ * (printOrder.js); ein Format ohne `order` bekommt beim Lesen die Startreihenfolge.
  *
  * Until 25.11.2026 there was a second, free layout with boxes positioned by hand (formats
  * without `layoutType`, carrying `elements`; before that a flex layout with `elementOrder`,
@@ -13,6 +16,7 @@
  * written back until the formats are saved in the settings.
  */
 import { getPageSize } from './printLayout';
+import { normalizeFlowOrder } from './printOrder';
 import {
   buildFlowFormat,
   normalizeFlowOverrides,
@@ -143,6 +147,7 @@ function normalizeFlowFormat(format, { orientation, page }) {
     layoutVersion: PRINT_FORMAT_LAYOUT_VERSION,
     style,
     overrides: normalizeFlowOverrides(format.overrides),
+    order: normalizeFlowOrder(format.order),
   });
   if (isConvertedFreeFormat(format)) out.migrationNotes = [FREE_LAYOUT_CONVERTED_NOTE];
   return out;

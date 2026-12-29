@@ -5,6 +5,7 @@ import {
   FREE_LAYOUT_CONVERTED_NOTE, isConvertedFreeFormat,
 } from './printFormats';
 import { getTemplateStyle } from './printTemplates';
+import { FLOW_ORDER_DEFAULT } from './printOrder';
 
 const fmt = (id, maxPhotos) => ({ id, name: id, maxPhotos });
 
@@ -227,6 +228,15 @@ describe('migrateFormat: formats of the removed free layout become the template 
     const out = migrateFormat({});
     expect(out.id).toMatch(/^fmt-/);
     expect(out.name).toBe('Standard');
+  });
+
+  test('the order of the elements is completed and repaired; formats stored before Stufe 6 get the default order', () => {
+    expect(migrateFormat({ id: 'a', layoutType: 'flow', template: 'classic' }).order).toEqual(FLOW_ORDER_DEFAULT);
+    expect(migrateFormat({ id: 'a', layoutType: 'flow', template: 'classic', order: ['photos', 'title', 'nope'] }).order)
+      .toEqual(['photos', 'title', 'authorDate', 'metadata', 'ingredients', 'steps']);
+    expect(migrateFormat({ id: 'a', layoutType: 'flow', template: 'classic', order: ['steps', 'title', 'ingredients'] }).order)
+      .toEqual(['steps', 'ingredients', 'title', 'photos', 'authorDate', 'metadata']);
+    expect(migrateFormat(v1).order).toEqual(FLOW_ORDER_DEFAULT);
   });
 });
 

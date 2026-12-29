@@ -227,6 +227,7 @@
   --color-print-border-control: #c8b8a2;
   --color-print-border-hover: #b9a58c;
   --color-print-hover: #f0e8dc;
+  --color-print-desk: #e9e5df; /* der Tisch unter dem Blatt im Editor */
   --color-print-selected: #1a73e8;
   --color-print-selected-tint: #dbe8fb;
   --color-print-selected-glow: rgba(26, 115, 232, 0.2);
@@ -493,6 +494,7 @@
   --color-print-border-control: #5e5247;
   --color-print-border-hover: #7d6c5c;
   --color-print-hover: #3a322b;
+  --color-print-desk: #2e2924;
   --color-print-selected: #7fb0ff;
   --color-print-selected-tint: #1d3352;
   --color-print-selected-glow: rgba(127, 176, 255, 0.3);

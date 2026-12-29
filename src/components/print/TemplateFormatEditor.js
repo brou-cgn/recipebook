@@ -1,63 +1,124 @@
-import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import './TemplateFormatEditor.css';
-import PrintPage from './PrintPage';
-import TemplateGallery from './templateEditor/TemplateGallery';
-import StylePanel from './templateEditor/StylePanel';
-import FloatingToolbar from './templateEditor/FloatingToolbar';
+import Ribbon, { ToolButton } from './templateEditor/Ribbon';
+import FontTab from './templateEditor/FontTab';
+import PageTab from './templateEditor/PageTab';
+import ContentTab from './templateEditor/ContentTab';
+import TemplateTab from './templateEditor/TemplateTab';
+import PhotoTab from './templateEditor/PhotoTab';
+import SheetDesk, { ZOOM_STEPS } from './templateEditor/SheetDesk';
+import ElementAside from './templateEditor/ElementAside';
 import ConfirmDialog from '../ConfirmDialog';
+import MinusIcon from '../icons/MinusIcon';
+import PlusIcon from '../icons/PlusIcon';
 import { getPageSize } from '../../utils/print/printLayout';
 import { SAMPLE_RECIPE } from '../../utils/print/printSampleRecipe';
 import {
-  applyTemplate,
-  getTemplate,
-  hasFlowCustomisations,
-  normalizeFlowOverrides,
-  resolveFlowStyle,
+  applyTemplate, getTemplate, hasFlowCustomisations, isElementShown, normalizeFlowOverrides, resolveFlowStyle,
 } from '../../utils/print/printTemplates';
+import { moveBefore, moveElement, resolveFlowOrder, swapBody } from '../../utils/print/printOrder';
 
 const REPLACE_MESSAGE = 'Die Vorlage ersetzt deine bisherigen Einstellungen für dieses Format.';
-const TOOLBAR_GAP = 8;
 
 /**
- * Template-based print format editor: pick a template, adjust a few options and
- * click elements in the preview to format them (Word-style floating format bar).
+ * Vorlagen-Editor eines Druckformats mit Word-Gefühl (Vorhaben Drucklayout, Stufe 4, Entwurf C): oben das Menüband
+ * mit den Reitern Schrift, Seite, Inhalt und Vorlage („Foto“ dazu, solange das Foto gewählt ist), in der Mitte das
+ * Blatt auf dem Tisch mit Zoom, rechts die Seitenleiste der Elemente, unten Seitenzahl, „Vorschau mit“ (footerStart)
+ * und Zoom. Anklicken im Blatt oder in der Seitenleiste wählt ein Element, das Menüband formatiert es; Escape oder
+ * ein Klick neben das Blatt heben die Auswahl auf.
+ *
+ * Verschieben (Stufe 6): Der Griff am gewählten Element zieht es an eine Ablagelinie (SheetDesk, useSheetDrag), das
+ * Foto auch neben den Titel; Zutaten und Zubereitung tauschen die Seiten, wenn eines auf das andere fällt. Ohne Maus:
+ * „Nach oben“ und „Nach unten“ im Menüband (ArrangeGroup) oder Alt+Pfeil im Blatt. Die Reihenfolge steht am Format
+ * (`order`, printOrder.js).
  *
  * Props:
- *   format        {object}   flow format
- *   onChange      {function} called with the updated format
- *   previewRecipe {object}   optional; the built-in sample recipe is used otherwise
- *   authorName    {string}   optional author name for the preview
+ *   format        {object}   Fließ-Format
+ *   onChange      {function} bekommt das geänderte Format
+ *   previewRecipe {object}   optional; sonst das eingebaute Beispielrezept
+ *   authorName    {string}   optional, Autor für die Vorschau
+ *   footerStart   {node}     optional, steht in der Fußzeile neben der Seitenzahl („Vorschau mit“)
  */
-export default function TemplateFormatEditor({ format, onChange, previewRecipe, authorName }) {
-  const previewRef = useRef(null);
-  const toolbarRef = useRef(null);
+export default function TemplateFormatEditor({ format, onChange, previewRecipe, authorName, footerStart }) {
   const [selected, setSelected] = useState(null);
-  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const [tab, setTab] = useState('font');
+  const [zoom, setZoom] = useState('page'); // Zahl oder 'page'
+  const [zoomFactor, setZoomFactor] = useState(1);
+  const [pageCount, setPageCount] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
   // Vorlage, die erst nach Rückfrage angewendet wird (das Format hat eigene Anpassungen)
   const [pendingTemplate, setPendingTemplate] = useState(null);
 
   const page = getPageSize(format);
   const style = resolveFlowStyle(format);
   const overrides = normalizeFlowOverrides(format.overrides);
+  const order = resolveFlowOrder(format);
+  // Ein ausgeblendetes Element bleibt nicht gewählt
+  const active = selected && isElementShown(style, selected) ? selected : null;
+  // Der Reiter „Foto“ gibt es nur, solange das Foto gewählt ist
+  const shownTab = tab === 'photo' && active !== 'photos' ? 'font' : tab;
 
-  const update = useCallback((patch) => onChange({ ...format, ...patch }), [format, onChange]);
-  const updateStyle = (patch) => update({
+  const update = (patch) => onChange({ ...format, ...patch });
+  const withStyle = (patch) => ({
     style: { ...style, ...patch },
     ...(patch.fontFamily ? { fontFamily: patch.fontFamily } : {}),
   });
+  const updateStyle = (patch) => update(withStyle(patch));
   const updatePage = ({ widthCm, heightCm }) => {
     const w = widthCm ?? page.widthCm;
     const h = heightCm ?? page.heightCm;
     update({ pageWidthCm: w, pageHeightCm: h, orientation: w >= h ? 'landscape' : 'portrait' });
   };
   const updateOverride = (id, patch) => {
-    const next = normalizeFlowOverrides({ ...overrides, [id]: { ...overrides[id], ...patch } });
-    update({ overrides: next });
+    update({ overrides: normalizeFlowOverrides({ ...overrides, [id]: { ...overrides[id], ...patch } }) });
   };
   const resetOverride = (id) => {
     const { [id]: _removed, ...rest } = overrides;
     update({ overrides: rest });
   };
+  // Die Ausrichtung des Titels ist die des Formats; eine eigene am Titel würde sie überstimmen und fällt weg
+  const setTitleAlign = (value) => {
+    const { textAlignH: _removed, ...title } = overrides.title || {};
+    update({ ...withStyle({ titleAlign: value }), overrides: normalizeFlowOverrides({ ...overrides, title }) });
+  };
+  const setShown = (id, shown) => {
+    if (id === 'photos') {
+      updateStyle({ show: { ...style.show, photos: shown }, ...(shown && style.photoPosition === 'none' ? { photoPosition: 'top' } : {}) });
+    } else {
+      updateStyle({ show: { ...style.show, [id]: shown } });
+    }
+  };
+
+  const select = (id) => {
+    setSelected(id);
+    if (id === 'photos') setTab('photo');
+    else if (id && shownTab !== 'content') setTab('font');
+  };
+  const hide = (id) => {
+    setShown(id, false);
+    setSelected(null);
+  };
+
+  // Verschieben: Das Foto hat neben dem Titel keinen Platz im Fluss; sichtbar ist es dort nur mit Position oben
+  const isShown = (id) => (id === 'photos' ? isElementShown(style, 'photos') && style.photoPosition === 'top' : isElementShown(style, id));
+  const move = (id, direction) => {
+    const next = moveElement(order, id, direction, isShown);
+    if (next.join() !== order.join()) update({ order: next });
+  };
+  const swap = () => update({ order: swapBody(order) });
+  const drop = (id, target) => {
+    if (target.kind === 'side') {
+      if (id === 'photos') updateStyle({ photoPosition: target.side });
+    } else if (target.kind === 'swap') {
+      swap();
+    } else if (target.kind === 'gap') {
+      const next = moveBefore(order, id, target.beforeId);
+      const leavesHeader = id === 'photos' && style.photoPosition !== 'top';
+      if (leavesHeader) update({ ...withStyle({ photoPosition: 'top' }), order: next });
+      else if (next.join() !== order.join()) update({ order: next });
+    }
+  };
+  const arrange = { selected: active, order, style, isShown, onMove: move, onSwap: swap };
 
   const applyChosenTemplate = (id) => {
     setPendingTemplate(null);
@@ -71,65 +132,77 @@ export default function TemplateFormatEditor({ format, onChange, previewRecipe, 
     else applyChosenTemplate(id);
   };
 
-  // Keep the floating bar next to the selected element (above it, or below when there is no room).
-  useLayoutEffect(() => {
-    if (!selected) return undefined;
-    const place = () => {
-      const wrap = previewRef.current;
-      const target = wrap?.querySelector(`[data-flow-el="${selected}"]`);
-      const bar = toolbarRef.current;
-      if (!wrap || !target || !bar) return;
-      const w = wrap.getBoundingClientRect();
-      const t = target.getBoundingClientRect();
-      let top = t.top - w.top - bar.offsetHeight - TOOLBAR_GAP;
-      if (top < 0) top = t.bottom - w.top + TOOLBAR_GAP;
-      const left = Math.max(0, Math.min(t.left - w.left, w.width - bar.offsetWidth));
-      setPosition((prev) => (prev.top === top && prev.left === left ? prev : { top, left }));
+  // Escape hebt die Auswahl auf, außer eine Rückfrage liegt darüber (die schließt sich damit selbst)
+  useEffect(() => {
+    if (!active) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[role="alertdialog"]')) return;
+      setSelected(null);
     };
-    place();
-    window.addEventListener('resize', place);
-    return () => window.removeEventListener('resize', place);
-  }, [selected, format, previewRecipe]);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [active]);
 
-  const hide = (id) => {
-    updateStyle({ show: { ...style.show, [id]: false } });
-    setSelected(null);
-  };
+  const zoomIn = () => setZoom(ZOOM_STEPS.find((s) => s > zoomFactor + 0.001) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1]);
+  const zoomOut = () => setZoom([...ZOOM_STEPS].reverse().find((s) => s < zoomFactor - 0.001) ?? ZOOM_STEPS[0]);
+  const onZoomFactor = useCallback((f) => setZoomFactor(f), []);
+  const onPageCount = useCallback((n) => setPageCount(n), []);
+  const onCurrentPage = useCallback((n) => setCurrentPage(n), []);
 
-  // Hidden elements cannot stay selected.
-  const activeSelection = selected && style.show[selected] ? selected : null;
+  const override = active ? overrides[active] || {} : {};
+  let panel;
+  if (shownTab === 'page') panel = <PageTab page={page} style={style} onStyle={updateStyle} onPage={updatePage} />;
+  else if (shownTab === 'content') panel = <ContentTab selected={active} style={style} onStyle={updateStyle} onShown={setShown} onHide={() => hide(active)} arrange={arrange} />;
+  else if (shownTab === 'template') panel = <TemplateTab activeTemplate={format.template} style={style} onTemplate={chooseTemplate} onStyle={updateStyle} />;
+  else if (shownTab === 'photo') panel = <PhotoTab style={style} onStyle={updateStyle} onHide={() => hide('photos')} arrange={arrange} />;
+  else {
+    panel = (
+      <FontTab
+        selected={active}
+        style={style}
+        override={override}
+        onStyle={updateStyle}
+        onOverride={(patch) => updateOverride(active, patch)}
+        onTitleAlign={setTitleAlign}
+        onResetOverride={() => resetOverride(active)}
+        arrange={arrange}
+      />
+    );
+  }
 
   return (
     <div className="tfe-root">
-      <TemplateGallery activeId={format.template} onSelect={chooseTemplate} />
-      <div className="tfe-main">
-        <StylePanel format={format} page={page} style={style} onStyle={updateStyle} onPage={updatePage} />
-        <div className="tfe-preview" ref={previewRef}>
-          <p className="pfe-hint">Klicke ein Element in der Vorschau an, um es direkt zu formatieren.</p>
-          <PrintPage
-            recipe={previewRecipe || SAMPLE_RECIPE}
-            format={format}
-            authorName={previewRecipe ? authorName : 'Anna'}
-            mode="preview"
-            selectedElement={activeSelection}
-            onSelectElement={setSelected}
-          />
-          {activeSelection && (
-            <FloatingToolbar
-              ref={toolbarRef}
-              elementId={activeSelection}
-              style={style}
-              override={overrides[activeSelection]}
-              position={position}
-              onOverride={(patch) => updateOverride(activeSelection, patch)}
-              onResetOverride={() => resetOverride(activeSelection)}
-              onStyle={updateStyle}
-              onHide={() => hide(activeSelection)}
-              onClose={() => setSelected(null)}
-            />
-          )}
-        </div>
+      <Ribbon tab={shownTab} onTab={setTab} photoSelected={active === 'photos'}>
+        {panel}
+      </Ribbon>
+      <div className="tfe-work">
+        <SheetDesk
+          format={format}
+          recipe={previewRecipe || SAMPLE_RECIPE}
+          authorName={previewRecipe ? authorName : 'Anna'}
+          selected={active}
+          onSelect={select}
+          zoom={zoom}
+          onZoomFactor={onZoomFactor}
+          pageCount={pageCount}
+          onPageCount={onPageCount}
+          onCurrentPage={onCurrentPage}
+          onDrop={drop}
+          onMoveElement={move}
+        />
+        <ElementAside style={style} overrides={overrides} order={order} selected={active} onSelect={select} onShow={(id) => setShown(id, true)} />
       </div>
+      <footer className="tfe-footer">
+        <span className="tfe-pages">Seite {Math.min(currentPage, pageCount)} von {pageCount}</span>
+        {footerStart}
+        <span className="tfe-footer-spacer" />
+        <div className="tfe-zoom" role="group" aria-label="Zoom">
+          <ToolButton label="Verkleinern" disabled={zoomFactor <= ZOOM_STEPS[0] + 0.001} onClick={zoomOut}><MinusIcon size={14} /></ToolButton>
+          <span className="tfe-zoom-value" aria-label="Zoomstufe">{Math.round(zoomFactor * 100)} %</span>
+          <ToolButton label="Vergrößern" disabled={zoomFactor >= ZOOM_STEPS[ZOOM_STEPS.length - 1] - 0.001} onClick={zoomIn}><PlusIcon size={14} /></ToolButton>
+          <ToolButton className="tfe-tb-btn--text" label="Ganze Seite" pressed={zoom === 'page'} onClick={() => setZoom('page')}>Ganze Seite</ToolButton>
+        </div>
+      </footer>
       {pendingTemplate && (
         <ConfirmDialog
           title={`Vorlage „${getTemplate(pendingTemplate).label}“ anwenden?`}

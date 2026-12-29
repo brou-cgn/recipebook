@@ -2956,8 +2956,8 @@ const SCREENS = [
   },
   {
     // Ein Druckformat im Vollfenster: Leiste mit Name, Regel und Speichern, darunter der Vorlagen-Editor
-    // mit angeklicktem Titel (schwebende Formatleiste). Das Fenster liegt fest über der Seite, deshalb
-    // ohne fullPage.
+    // mit Menüband, Blatt auf dem Tisch und Seitenleiste, der Titel angeklickt (Reiter „Schrift“ formatiert
+    // ihn). Das Fenster liegt fest über der Seite, deshalb ohne fullPage.
     name: 'einstellungen-druck-editor',
     run: async (page, shot) => {
       await patchDoc('settings/app', { printFormats: DRUCKFORMATE });
@@ -2967,7 +2967,7 @@ const SCREENS = [
         await page.getByRole('button', { name: 'Klassisch quer bearbeiten' }).click();
         await page.locator('[data-testid="print-format-screen"]').waitFor();
         await pause(page, 1000);
-        await page.locator('.tfe-preview [data-flow-el="title"]').first().click();
+        await page.locator('.tfe-desk [data-flow-el="title"]').first().click();
         await pause(page, 500);
         await shot();
       } finally {
