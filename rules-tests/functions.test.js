@@ -124,12 +124,25 @@ test('Konto: anlegen, Einladung einlösen, Passwort setzen, löschen samt Login'
   assert.equal((await lies('users/anna')).requiresPasswordChange, true);
   assert.equal((await fehlerBei(() => assert.rejects(alsChef({ targetUserId: 'niemand', newPassword: 'Ganz-Neu-98765' }), { code: 'not-found' }))).length, 1);
 
-  await seed({ 'users/anna/events/fest': { eventName: 'Fest' }, 'guests/anna/profiles/oma': { vorname: 'Oma' } });
+  const name = { userVorname: 'Anna', userNachname: 'Test' };
+  await seed({
+    'users/anna/events/fest': { eventName: 'Fest' },
+    'guests/anna/profiles/oma': { vorname: 'Oma' },
+    'recipes/suppe/ratings/anna': { userId: 'anna', raterName: 'Anna', rating: 4 },
+    'appCalls/anna': { userId: 'anna', isGuest: false, timestamp: vorTagen(1), ...name },
+    'recipeCallDays/2026-12-01': { count: 3, users: { anna: { userId: 'anna', count: 2, ...name }, chef: { userId: 'chef', count: 1, userVorname: 'Chef' } } },
+    'appCallAggregates/2026-10_anna': { userId: 'anna', count: 9, ...name },
+  });
   await db.doc('users/anna').delete();
   await functions.syncPublicProfile.run({ params: { userId: 'anna' }, data: { after: { exists: false } } });
   assert.equal(await lies('users/anna/events/fest'), undefined);
   assert.equal(await lies('guests/anna/profiles/oma'), undefined);
   await assert.rejects(auth.getUser('anna'), { code: 'auth/user-not-found' });
+  // Bewertungen und Aufrufe zählen weiter, ohne den Namen (Tech-Check S50)
+  assert.deepEqual(await lies('recipes/suppe/ratings/anna'), { userId: 'anna', rating: 4 });
+  assert.deepEqual(Object.keys(await lies('appCalls/anna')).sort(), ['isGuest', 'timestamp', 'userId']);
+  assert.deepEqual(await lies('recipeCallDays/2026-12-01'), { count: 3, users: { anna: { userId: 'anna', count: 2 }, chef: { userId: 'chef', count: 1, userVorname: 'Chef' } } });
+  assert.deepEqual(await lies('appCallAggregates/2026-10_anna'), { userId: 'anna', count: 9 });
 });
 
 test('Foto: fällt es am Rezept weg, verschwindet die Datei', async () => {

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {raeumeKontoAuf, isPublicRecipe, JE_KONTO, MIT_FELD} = require('./accountCleanup');
+const {CALL_LOGS} = require('./callLogConsolidation');
 const {LOESCHFRISTEN} = require('./shared/loeschfristen');
 
 const ENTFERNE = Symbol('delete');
@@ -31,6 +32,7 @@ const makeDb = (seed) => {
   const batches = [];
   const direktIn = (sammlung) => [...store.keys()]
       .filter((pfad) => pfad.startsWith(`${sammlung}/`) && !pfad.slice(sammlung.length + 1).includes('/'));
+  const inJeder = (name) => [...store.keys()].filter((pfad) => pfad.split('/').at(-2) === name);
   const aendere = (pfad, felder) => {
     if (!store.has(pfad)) throw new Error(`update auf fehlendes Dokument ${pfad}`);
     const daten = structuredClone(store.get(pfad));
@@ -55,20 +57,21 @@ const makeDb = (seed) => {
         .map((name) => ({id: name, path: `${pfad}/${name}`})),
   });
   const passt = (pfad, [feld, op, wert]) => {
-    const ist = feld === DOC_ID ? pfad.split('/').pop() : store.get(pfad)[feld];
+    const ist = feld === DOC_ID ? pfad.split('/').pop() :
+      (feld.teile || [feld]).reduce((objekt, teil) => objekt?.[teil], store.get(pfad));
     if (op === '==') return ist === wert;
     if (op === 'array-contains') return Array.isArray(ist) && ist.includes(wert);
     if (op === '>=') return ist >= wert;
     if (op === '<') return ist < wert;
     throw new Error(`Operator ${op}`);
   };
-  const abfrage = (sammlung, filter = [], felder = null) => ({
+  const abfrage = (sammlung, filter = [], felder = null, pfadeIn = direktIn) => ({
     path: sammlung,
-    where: (...bedingung) => abfrage(sammlung, [...filter, bedingung], felder),
-    limit: () => abfrage(sammlung, filter, felder),
-    select: (...auswahl) => abfrage(sammlung, filter, auswahl),
+    where: (...bedingung) => abfrage(sammlung, [...filter, bedingung], felder, pfadeIn),
+    limit: () => abfrage(sammlung, filter, felder, pfadeIn),
+    select: (...auswahl) => abfrage(sammlung, filter, auswahl, pfadeIn),
     get: async () => {
-      const docs = direktIn(sammlung).filter((pfad) => filter.every((f) => passt(pfad, f))).map((pfad) => {
+      const docs = pfadeIn(sammlung).filter((pfad) => filter.every((f) => passt(pfad, f))).map((pfad) => {
         const daten = store.get(pfad);
         return {
           id: pfad.split('/').pop(),
@@ -84,13 +87,18 @@ const makeDb = (seed) => {
     batches,
     doc,
     collection: (sammlung) => abfrage(sammlung),
+    collectionGroup: (name) => abfrage(name, [], null, inJeder),
     recursiveDelete: async ({path: pfad}) => {
       [...store.keys()].filter((p) => p === pfad || p.startsWith(`${pfad}/`)).forEach((p) => store.delete(p));
     },
     batch() {
       const ops = [];
       batches.push(ops);
-      return {delete: (ref) => ops.push(ref.path), commit: async () => ops.forEach((pfad) => store.delete(pfad))};
+      return {
+        delete: (ref) => ops.push(() => store.delete(ref.path)),
+        update: (ref, ...felder) => ops.push(() => aendere(ref.path, felder)),
+        commit: async () => ops.forEach((schreibe) => schreibe()),
+      };
     },
   };
 };
@@ -191,6 +199,44 @@ test('Listen: allein geführte verschwinden samt Einladungen, geteilte gehen an 
   });
 });
 
+test('Bewertungen und Aufrufe bleiben und zählen weiter, der Name verschwindet daraus', async () => {
+  const name = {userVorname: 'Anna', userNachname: 'Alt'};
+  const ben = {userId: 'ben', userVorname: 'Ben', userNachname: 'Bauer', count: 2};
+  const {erledigt, uebrig} = await raeume({
+    'recipes/r1/ratings/anna': {userId: 'anna', raterName: 'Anna', rating: 4, comment: 'Mehr Salz'},
+    'recipes/r1/ratings/ben': {userId: 'ben', raterName: 'Ben', rating: 5},
+    'recipes/r2/ratings/guest_1': {userId: null, raterName: 'Anna', rating: 3},
+    'appCalls/1': {userId: 'anna', isGuest: false, ...name},
+    'appCalls/2': {userId: 'ben', isGuest: false, userVorname: 'Ben', userNachname: 'Bauer'},
+    'recipeCalls/1': {userId: 'anna', recipeId: 'r1', recipeTitle: 'Suppe', ...name},
+    'appCallDays/2026-12-01': {day: '2026-12-01', count: 5, users: {anna: {userId: 'anna', count: 3, ...name}, ben}},
+    'recipeCallDays/2026-12-01': {count: 1, users: {anna: {userId: 'anna', count: 1, recipeCounts: {r1: 1}, ...name}}},
+    'recipeCallDays/2026-12-02': {count: 2, users: {ben}},
+    'appCallAggregates/2026-10_anna': {period: '2026-10', userId: 'anna', count: 9, ...name},
+    'recipeCallAggregates/2025_anna': {period: '2025', userId: 'anna', count: 7, recipeCounts: {r1: 7}, ...name},
+  });
+  assert.equal(erledigt, true);
+  assert.deepEqual(uebrig, {
+    'recipes/r1/ratings/anna': {userId: 'anna', rating: 4, comment: 'Mehr Salz'},
+    'recipes/r1/ratings/ben': {userId: 'ben', raterName: 'Ben', rating: 5},
+    'recipes/r2/ratings/guest_1': {userId: null, raterName: 'Anna', rating: 3},
+    'appCalls/1': {userId: 'anna', isGuest: false},
+    'appCalls/2': {userId: 'ben', isGuest: false, userVorname: 'Ben', userNachname: 'Bauer'},
+    'recipeCalls/1': {userId: 'anna', recipeId: 'r1', recipeTitle: 'Suppe'},
+    'appCallDays/2026-12-01': {day: '2026-12-01', count: 5, users: {anna: {userId: 'anna', count: 3}, ben}},
+    'recipeCallDays/2026-12-01': {count: 1, users: {anna: {userId: 'anna', count: 1, recipeCounts: {r1: 1}}}},
+    'recipeCallDays/2026-12-02': {count: 2, users: {ben}},
+    'appCallAggregates/2026-10_anna': {period: '2026-10', userId: 'anna', count: 9},
+    'recipeCallAggregates/2025_anna': {period: '2025', userId: 'anna', count: 7, recipeCounts: {r1: 7}},
+  });
+});
+
+test('die Suche über alle Bewertungen hat ihren Index: Der Emulator verlangt keinen, die Produktion schon', () => {
+  const {fieldOverrides} = JSON.parse(fs.readFileSync(path.join(__dirname, '../firestore.indexes.json'), 'utf8'));
+  const {indexes} = fieldOverrides.find((o) => o.collectionGroup === 'ratings' && o.fieldPath === 'userId');
+  assert.ok(indexes.some((index) => index.queryScope === 'COLLECTION_GROUP' && index.order === 'ASCENDING'));
+});
+
 const recipeSeed = () => ({
   'users/ben': {role: 'edit'},
   'groups/g-public': {type: 'public', ownerId: null},
@@ -280,8 +326,8 @@ const GEMEINSAM = [
   'tutorials', 'rolePermissions', 'appSettings', 'settings', 'buttonIcons', 'customLists', 'categoryImages', 'rezeptUebersetzungen',
   'ablaufprofile', 'kalibrierungsSnapshots', 'nutzungTage', 'importTage', 'jobRequests', 'cuisineProposals', 'shoppingLists',
 ];
-// Aufruf-Protokolle für Admins: Der Name bleibt darin stehen (Tech-Check S50)
-const PROTOKOLLE = ['appCalls', 'recipeCalls', 'appCallDays', 'recipeCallDays', 'appCallAggregates', 'recipeCallAggregates'];
+// Aufruf-Protokolle für Admins: Die Einträge bleiben, der Name geht (Tech-Check S50)
+const PROTOKOLLE = CALL_LOGS.flatMap(({source, days, target}) => [source, days, target]);
 
 test('jede Sammlung aus firestore.rules ist eingeordnet', () => {
   const regeln = fs.readFileSync(path.join(__dirname, '../firestore.rules'), 'utf8');
