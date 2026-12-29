@@ -27,7 +27,7 @@ beforeEach(() => {
   getCustomLists.mockResolvedValue({ cuisineTypes: ['Italienisch'], cuisineGroups: [{ name: 'Europa', children: ['Italienisch'] }] });
 });
 
-test('lädt die Listen einmal; eine Änderung wartet darauf', async () => {
+test('lädt die Listen einmal, und zwar frisch (A23); eine Änderung wartet darauf', async () => {
   const laden = offen();
   getCustomLists.mockReturnValue(laden.versprechen);
   const { result } = renderHook(() => useKulinarikListen());
@@ -42,7 +42,7 @@ test('lädt die Listen einmal; eine Änderung wartet darauf', async () => {
   });
   expect(result.current.stand).toEqual({ types: ['Italienisch', 'Thai'], groups: [] });
   expect(saveCustomLists.mock.calls).toEqual([[{ cuisineTypes: ['Italienisch', 'Thai'], cuisineGroups: [] }]]);
-  expect(getCustomLists).toHaveBeenCalledTimes(1);
+  expect(getCustomLists.mock.calls).toEqual([[{ frisch: true }]]);
 });
 
 test('umbenannte Typen gehen erst an den Server, dann in die Liste', async () => {

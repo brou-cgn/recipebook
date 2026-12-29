@@ -10,6 +10,8 @@
  * Geräte sehen eine Änderung deshalb erst, wenn ihr Cache abgelaufen ist (gewollt, Tech-Check K4); auf
  * diesem Gerät führt jedes Schreiben beide Caches nach (Tech-Check A15). settings/images liegt nur im
  * Speicher: Die Bilder sind zu groß für den localStorage.
+ *
+ * Wer Listen bearbeitet, schreibt sie ganz zurück und liest sie deshalb vorher mit `frisch` (Tech-Check A23).
  */
 import { arrayUnion, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -53,17 +55,16 @@ function merkeEinstellungen(einstellungen) {
 const nurBilder = (daten) => Object.fromEntries(BILD_FELDER.map((feld) => [feld, daten?.[feld] || null]));
 
 /**
- * Alle Felder von settings/app, fehlende mit ihrer Vorgabe. Lässt sich Firestore nicht lesen, kommen
- * die Vorgaben zurück, ohne dass sie im Cache landen. Bilder liefert getSettingsImages.
+ * Alle Felder von settings/app, fehlende mit ihrer Vorgabe. Lässt sich Firestore nicht lesen, kommt der
+ * gemerkte Stand zurück, sonst die Vorgaben, ohne dass sie im Cache landen. Bilder liefert getSettingsImages.
+ * @param {{frisch?: boolean}} [optionen] - `frisch` liest an den Caches vorbei und führt sie nach. Solange die
+ *   App offen ist, altert der Stand im Speicher sonst tagelang.
  * @returns {Promise<Object>}
  */
-export async function getSettings() {
-  if (appCache) return appCache;
-  const ausLocalStorage = leseLocalStorage();
-  if (ausLocalStorage) {
-    appCache = mitVorgaben(ausLocalStorage);
-    return appCache;
-  }
+export async function getSettings({ frisch = false } = {}) {
+  const ausLocalStorage = appCache ? null : leseLocalStorage();
+  if (ausLocalStorage) appCache = mitVorgaben(ausLocalStorage);
+  if (appCache && !frisch) return appCache;
   try {
     const snapshot = await getDoc(appDokument());
     if (!snapshot.exists()) {
@@ -74,7 +75,7 @@ export async function getSettings() {
     return appCache;
   } catch (error) {
     console.error('Error getting settings:', error);
-    return mitVorgaben({});
+    return appCache || mitVorgaben({});
   }
 }
 

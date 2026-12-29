@@ -109,6 +109,30 @@ describe('getSettings', () => {
     expect((await getSettings()).trendingDays).toBe(7);
   });
 
+  test('`frisch` liest an beiden Caches vorbei, danach sehen es alle (Tech-Check A23)', async () => {
+    dokumente['settings/app'] = { cuisineTypes: ['Thai'] };
+    await getSettings();
+    dokumente['settings/app'] = { cuisineTypes: ['Thai', 'Peruanisch'] };
+    expect((await getSettings()).cuisineTypes).toEqual(['Thai']);
+    expect((await getSettings({ frisch: true })).cuisineTypes).toEqual(['Thai', 'Peruanisch']);
+    expect((await getSettings()).cuisineTypes).toEqual(['Thai', 'Peruanisch']);
+
+    dokumente['settings/app'] = { cuisineTypes: ['Peruanisch'] };
+    ladeSeiteNeu();
+    expect((await getSettings({ frisch: true })).cuisineTypes).toEqual(['Peruanisch']);
+  });
+
+  test('scheitert das frische Lesen, gilt der gemerkte Stand weiter, nicht die Vorgaben', async () => {
+    const meldung = jest.spyOn(console, 'error').mockImplementation(() => {});
+    dokumente['settings/app'] = { cuisineTypes: ['Thai'] };
+    await getSettings();
+    ladeSeiteNeu();
+    getDoc.mockRejectedValue(new Error('offline'));
+    expect((await getSettings({ frisch: true })).cuisineTypes).toEqual(['Thai']);
+    expect((await getSettings({ frisch: true })).cuisineTypes).toEqual(['Thai']);
+    meldung.mockRestore();
+  });
+
   test('wartet nicht auf die Bilder und liest sie auch nicht', async () => {
     await getSettings();
     expect(lesewege()).toEqual(['settings/app']);
