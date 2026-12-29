@@ -116,6 +116,28 @@ test('Rezeptdaten ohne Schritte: alte Regel, nächste Stufe ist der Seitentext',
   assert.equal(aufrufe.browser, 0);
 });
 
+test('kuerzeHtml: lässt echte Seiten unverändert und schneidet erst nach sehr vielen Tags, vor dem nächsten', () => {
+  const {kuerzeHtml, MAX_TAGS} = require('./shared/htmlExtraction');
+  const echt = seite({jsonLd: DRESSING});
+  assert.equal(kuerzeHtml(echt), echt);
+  assert.equal(kuerzeHtml('<p>x'.repeat(MAX_TAGS)), '<p>x'.repeat(MAX_TAGS));
+  assert.equal(kuerzeHtml('<p>x'.repeat(MAX_TAGS + 500)), '<p>x'.repeat(MAX_TAGS));
+  assert.equal(kuerzeHtml(''), '');
+});
+
+test('Import, Wein-Analyse und Link-Vorschau lesen nur den Anfang einer präparierten Seite (Tech-Check F36)', async () => {
+  const {MAX_TAGS} = require('./shared/htmlExtraction');
+  const liest = async (tagsDavor) => {
+    const html = '<br>'.repeat(tagsDavor) + seite({jsonLd: DRESSING});
+    const {runImportFromUrl, aufrufe} = kette(html);
+    await runImportFromUrl('https://rezepte.example/dressing', {apiKey: 'k'}).catch(() => {});
+    const {titel} = require('./linkVorschau')._internal.leseVorschauAusHtml(html, 'https://rezepte.example/');
+    return {import: aufrufe.text > 0, vorschau: titel !== null, wein: require('./shared/weinAnalyse').seitenTextAusHtml(html) !== ''};
+  };
+  assert.deepEqual(await liest(100), {import: true, vorschau: true, wein: true});
+  assert.deepEqual(await liest(MAX_TAGS), {import: false, vorschau: false, wein: false});
+});
+
 test('rezeptdatenVollstaendig und looksLikeIncompleteRecipe', () => {
   const {rezeptdatenVollstaendig, looksLikeIncompleteRecipe} = require('./shared/htmlExtraction');
   assert.equal(rezeptdatenVollstaendig(DRESSING, SEITENTEXT), true);

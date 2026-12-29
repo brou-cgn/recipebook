@@ -19,6 +19,7 @@ const http = require('http');
 const https = require('https');
 const net = require('net');
 const zlib = require('zlib');
+const {kuerzeHtml} = require('./shared/htmlExtraction');
 const {istOeffentlicheAdresse, erstelleLookup, pruefeZiel, rohHost} = require('./shared/oeffentlicherAbruf');
 
 const MAX_LINK = 2000;
@@ -226,7 +227,7 @@ function amazonBild($) {
  */
 function leseVorschauAusHtml(html, seitenUrl) {
   const cheerio = require('cheerio');
-  const $ = cheerio.load(html);
+  const $ = cheerio.load(kuerzeHtml(html));
   const meta = (...namen) => {
     for (const name of namen) {
       const wert = $(`meta[property="${name}" i], meta[name="${name}" i]`).first().attr('content');
