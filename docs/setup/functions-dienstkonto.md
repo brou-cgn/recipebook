@@ -1,22 +1,42 @@
-# Eigenes Dienstkonto für die Cloud Functions (Tech-Check S15)
+# Eigenes Dienstkonto für die Cloud Functions (Tech-Check S15, S53)
 
-Stand: 29.12.2026. Konto angelegt, Rollen und Secret-Zugriff vergeben (Schritt 1); der Schalter ist mit
-diesem Stand gesetzt (Schritt 3). Offen: Prüfliste (Schritt 4) und Rolle Bearbeiter entfernen (Schritt 5).
-Cloud Build baut mit dem Compute-Standardkonto (geprüft 29.12.2026), es braucht vor Schritt 5 also
-`roles/cloudbuild.builds.builder`.
+Stand: 29.12.2026. Seit Deploy-Lauf 2432 laufen alle Functions unter dem eigenen Konto (Schritte 1 bis 4, S15). Offen ist
+Schritt 5 (S53): den beiden Standardkonten die Rolle Bearbeiter entziehen. **Nicht einfach entfernen:** Ohne 5a
+droht ein stiller Ausfall (geplante Jobs, BigQuery-Export), und der nächste Deploy, der Functions ändert, scheitert beim
+Bauen.
 
 ## Worum es geht
 
-Die Cloud Functions laufen heute unter dem Compute-Standardkonto
+Bis zum 29.12.2026 liefen die Cloud Functions unter dem Compute-Standardkonto
 (`78971303279-compute@developer.gserviceaccount.com`). Es hat, wie das App-Engine-Standardkonto
 (`broubook@appspot.gserviceaccount.com`), die Projektrolle **Bearbeiter**: Eine Lücke in einer
 einzigen Function (z. B. Prompt-Injection im Webimport) hätte damit Reichweite über das ganze
-Projekt. Ziel ist ein eigenes Konto mit nur den Rollen, die der Code wirklich braucht.
+Projekt. Jetzt laufen sie unter `recipebook-functions@broubook.iam.gserviceaccount.com`, einem eigenen
+Konto mit nur den Rollen, die der Code wirklich braucht.
 
-Der Schalter steht in `functions/shared/runtimeOptions.js` (`FUNCTIONS_SERVICE_ACCOUNT`). Solange
-er `null` ist, ändert sich nichts. Mit einer Adresse laufen beim nächsten Deploy **alle**
-Functions auf einmal unter diesem Konto; `functions/runtimeOptions.test.js` prüft, dass keine
-Function ausschert.
+Welches Konto gilt, steht in `functions/shared/runtimeOptions.js` (`FUNCTIONS_SERVICE_ACCOUNT`). Eine
+Änderung gilt beim nächsten Deploy für **alle** Functions auf einmal; `functions/runtimeOptions.test.js`
+prüft, dass keine Function ausschert.
+
+## Was noch an den Standardkonten hängt
+
+Erhoben am 29.12.2026 aus dem Quelltext der Firebase-CLI, der Dokumentation von Google und
+`gcloud builds get-default-service-account`. Was im Projekt wirklich eingestellt ist, zeigt 5b.
+
+| Was | Konto | Was es ohne Bearbeiter braucht |
+|---|---|---|
+| Cloud Build: baut die Functions bei jedem Deploy, der sie ändert | Compute | `roles/cloudbuild.builds.builder` |
+| Auslöser der Erweiterung „Stream Firestore to BigQuery“ (`docs/architecture/security.md`) | Compute | `roles/eventarc.eventReceiver` und `roles/run.invoker` |
+| Geplante Jobs, die es vor der Umstellung schon gab | Compute | auf das eigene Konto umstellen |
+| Prüfung der Firebase-CLI vor jedem Deploy | App Engine | keine Rolle, aber das Konto muss bestehen bleiben |
+
+**Falle bei den geplanten Jobs:** Wechselt das Konto, schreibt die Firebase-CLI (16.0.1) einen vorhandenen Job in Cloud
+Scheduler nur neu, wenn sich auch Zeitplan, Zeitzone, Frist oder Wiederholung ändern. Nachgespielt mit der echten CLI
+und unseren Functions gegen nachgebaute Google-Dienste, rufen mindestens 9 von 16 Jobs ihre Function
+weiter mit dem Compute-Standardkonto auf. Solange es Bearbeiter ist, fällt das nicht auf. Danach käme es nur noch mit
+`roles/run.invoker` durch, denn das Aufrufrecht an der einzelnen Function trägt die CLI nur für das neue Konto ein.
+Saubere Nachtläufe beweisen also erst nach 5a etwas. Wer `FUNCTIONS_SERVICE_ACCOUNT` noch einmal ändert, stellt die Jobs
+danach wieder so um.
 
 ## Welche Rollen der Code braucht
 
@@ -41,6 +61,8 @@ Nicht nötig: Gemini läuft über einen API-Schlüssel (Secret), nicht über Ver
 Pub/Sub nutzt der Code nicht selbst.
 
 ## Schritte (Betreiber, Cloud Shell)
+
+Die Schritte 1 bis 4 sind seit dem 29.12.2026 erledigt.
 
 1. Konto anlegen und Rollen vergeben:
 
@@ -68,8 +90,8 @@ Pub/Sub nutzt der Code nicht selbst.
    ```
 
 3. Umstellen: In `functions/shared/runtimeOptions.js` `FUNCTIONS_SERVICE_ACCOUNT` auf die Adresse
-   setzen, den ersten Test in `functions/runtimeOptions.test.js` anpassen (er hält fest, dass noch
-   nichts eingetragen ist), eigener PR, Merge, Deploy abwarten.
+   setzen, den Test auf die Adresse in `functions/runtimeOptions.test.js` anpassen, eigener PR, Merge,
+   Deploy abwarten, die geplanten Jobs umstellen (5a).
 
 4. Direkt danach prüfen:
    - Nährwerte: Recalc-Knopf, der Bericht nennt die Firestore-Nutzung (Monitoring)
@@ -78,17 +100,105 @@ Pub/Sub nutzt der Code nicht selbst.
    - Einladung in eine private Liste (Auth, SMTP)
    - Push, z. B. Kochtimer
    - Rezept speichern: die Übersetzung kommt (Firestore-Trigger)
-   - am nächsten Morgen die Logs der nächtlichen Jobs (Cloud Scheduler)
+   - am nächsten Morgen die nächtlichen Jobs (5c)
 
    Fehler zeigen sich als `PERMISSION_DENIED` im Log der jeweiligen Function. Dann die fehlende
    Rolle ergänzen, nicht zurück auf das Standardkonto.
 
-5. Erst wenn alles läuft: die Rolle Bearbeiter beim Compute-Standardkonto und beim
-   App-Engine-Standardkonto entfernen. **Vorher prüfen**, welches Konto Cloud Build für die Builds
-   der Functions nutzt (Cloud Console › Cloud Build › Einstellungen). Seit 2024 ist das je nach
-   Projekt das Compute-Standardkonto; ohne Bearbeiter braucht es dann `roles/cloudbuild.builds.builder`,
-   sonst scheitert der nächste Deploy schon beim Bauen. Ob noch etwas anderes das
-   App-Engine-Standardkonto nutzt, ist nicht erhoben.
+5. Den Standardkonten die Rolle Bearbeiter entziehen (S53), in dieser Reihenfolge.
 
-Zurück geht es jederzeit, solange Schritt 5 nicht gemacht ist: `FUNCTIONS_SERVICE_ACCOUNT` wieder
-auf `null`, deployen.
+   **a) Vorbereiten.** Nimmt niemandem etwas weg: Das Compute-Standardkonto bekommt die drei Rollen, die es ohne
+   Bearbeiter braucht, und geplante Jobs, die es noch benutzen, wechseln auf das eigene Konto. Die letzte Zeile schaltet
+   die Auskunft frei, wann ein Konto zuletzt benutzt wurde (kostenlos).
+
+   ```bash
+   gcloud config set project broubook
+   ALT=78971303279-compute@developer.gserviceaccount.com
+   NEU=recipebook-functions@broubook.iam.gserviceaccount.com
+
+   for rolle in roles/cloudbuild.builds.builder roles/eventarc.eventReceiver roles/run.invoker; do
+     gcloud projects add-iam-policy-binding broubook --member="serviceAccount:$ALT" --role="$rolle" --condition=None --format=none
+   done
+
+   for job in $(gcloud scheduler jobs list --location=us-central1 --filter="httpTarget.oidcToken.serviceAccountEmail=$ALT" --format="value(name.basename())"); do
+     gcloud scheduler jobs update http "$job" --location=us-central1 --oidc-service-account-email="$NEU" --format=none && echo "umgestellt: $job"
+   done
+
+   gcloud services enable policyanalyzer.googleapis.com
+   ```
+
+   **b) Nachsehen, was noch an den Standardkonten hängt.** Liest nur.
+
+   ```bash
+   ALTE='compute@developer|@appspot'
+   echo "== Rollen"
+   gcloud projects get-iam-policy broubook --flatten="bindings[].members" --filter="bindings.members~'$ALTE'" --format="value(bindings.members, bindings.role)"
+   echo "== Geplante Jobs unter altem Konto"
+   gcloud scheduler jobs list --location=us-central1 --filter="httpTarget.oidcToken.serviceAccountEmail~'$ALTE'" --format="value(name.basename())"
+   echo "== Auslöser unter altem Konto"
+   gcloud eventarc triggers list --location=- --filter="serviceAccount~'$ALTE'" --format="value(name.basename())"
+   echo "== Functions und Dienste unter altem oder unbekanntem Konto"
+   gcloud functions list --filter="NOT serviceAccountEmail~'^(recipebook-functions|ext-)' AND NOT serviceConfig.serviceAccountEmail~'^(recipebook-functions|ext-)'" --format="value(name.basename(), serviceAccountEmail, serviceConfig.serviceAccountEmail)"
+   gcloud run services list --filter="NOT spec.template.spec.serviceAccountName~'^(recipebook-functions|ext-)'" --format="value(metadata.name, spec.template.spec.serviceAccountName)"
+   echo "== Zuletzt benutzt"
+   gcloud policy-intelligence query-activity --activity-type=serviceAccountLastAuthentication --project=broubook --limit=unlimited --format="value(fullResourceName.basename(), activity.lastAuthenticatedTime)" | grep -E "$ALTE"
+   ```
+
+   Weiter geht es, wenn unter „Rollen“ beim Compute-Standardkonto neben `roles/editor` die drei Rollen aus a) stehen,
+   unter „Geplante Jobs“ und „Functions und Dienste“ nichts steht und unter „Auslöser“ höchstens Namen, die mit `ext-`
+   beginnen (die Erweiterung). Alles andere zuerst klären.
+
+   **c) Eine Nacht abwarten,** nach 10 Uhr dann die letzten Läufe ansehen:
+
+   ```bash
+   gcloud scheduler jobs list --location=us-central1 --format="table(name.basename():label=JOB, lastAttemptTime.date(tz='Europe/Berlin', format='%d.%m. %H:%M'):label=LETZTER_LAUF, status.code:label=FEHLER)"
+   ```
+
+   `FEHLER` ist leer, wenn der letzte Lauf geklappt hat; 7 heißt, der Aufruf war nicht erlaubt. Alle Jobs müssen seit a)
+   gelaufen sein, außer `vorschaubilderNachtragen` (nur dienstags).
+
+   **d) Dem Compute-Standardkonto die Rolle Bearbeiter entziehen:**
+
+   ```bash
+   gcloud projects remove-iam-policy-binding broubook --member="serviceAccount:78971303279-compute@developer.gserviceaccount.com" --role=roles/editor --condition=None --format=none
+   ```
+
+   Zurück geht es mit demselben Befehl und `add-iam-policy-binding` statt `remove-iam-policy-binding`. Beides braucht ein
+   paar Minuten, bis es wirkt.
+
+   **e) Prüfen:**
+   - einen PR mergen, der etwas in `functions/` ändert, und den Deploy ansehen (ohne Änderung überspringt die CLI das
+     Bauen, dann beweist ein grüner Deploy nichts)
+   - ein Rezept speichern: In BigQuery steht danach eine neue Zeile in `firestore_export.recipes_raw_changelog`.
+     Bleibt sie aus, gleich zurück: Nicht zugestellte Ereignisse versucht Google nur 24 Stunden lang erneut
+   - am nächsten Morgen c) wiederholen
+
+   **f) App-Engine-Standardkonto,** wenn e) in Ordnung ist. Nur entziehen, wenn b) unter „Zuletzt benutzt“ für
+   `broubook@appspot.gserviceaccount.com` kein Datum nennt (die Auskunft reicht etwa 90 Tage zurück) und das Konto keine
+   eigenen Schlüssel hat:
+
+   ```bash
+   gcloud iam service-accounts keys list --iam-account=broubook@appspot.gserviceaccount.com --managed-by=user
+   ```
+
+   ```bash
+   gcloud projects remove-iam-policy-binding broubook --member="serviceAccount:broubook@appspot.gserviceaccount.com" --role=roles/editor --condition=None --format=none
+   ```
+
+   Das Konto selbst weder löschen noch deaktivieren: Die Firebase-CLI prüft vor jedem Deploy, ob sie es benutzen darf.
+
+Steht in der Konsole auch `78971303279@cloudservices.gserviceaccount.com` mit Bearbeiter, bleibt es dabei: Das ist der
+Dienst-Agent von Google, kein Standardkonto.
+
+## Was danach bleibt
+
+Das Compute-Standardkonto hat dann rund 80 statt rund 12.000 Rechte: keine auf Firestore, Anmeldungen, Secrets oder
+Rollen. Mit `roles/cloudbuild.builds.builder` darf es aber in **allen** Storage-Buckets des Projekts lesen, schreiben und
+löschen, also auch bei den Rezeptfotos. Enger wäre `roles/run.builder`; ob unsere Functions damit bauen, ist nicht
+getestet.
+
+## Fehlt einer Function ein Recht
+
+Die Rolle am eigenen Konto ergänzen und in der Tabelle oben nachtragen. `FUNCTIONS_SERVICE_ACCOUNT` auf `null` ist mit
+Schritt 5 kein Rückweg mehr: Der Deploy wäre grün, aber alle Functions liefen unter dem Compute-Standardkonto ohne Zugriff
+auf Firestore.
