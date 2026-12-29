@@ -11,41 +11,6 @@
   }
 }
 
-.recipe-form-header {
-  margin-bottom: 1rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.recipe-form-header h2 {
-  margin: 0;
-  color: var(--color-text);
-  font-size: 1.75rem;
-}
-
-.recipe-form-header-actions {
-  display: none;
-  align-items: center;
-  gap: 0.5rem;
-  flex-shrink: 0;
-}
-
-/* Desktop: buttons live in the header instead of floating FABs */
-@media (min-width: 769px) {
-  .recipe-form-header-title {
-    display: none;
-  }
-
-  .recipe-form-header-actions {
-    display: flex;
-  }
-
-  .recipe-form-header {
-    justify-content: flex-start;
-  }
-}
-
 /* Toolbar row: private list selector + import buttons on one line */
 .recipe-form-toolbar {
   display: flex;
@@ -813,12 +778,6 @@
 @media (max-width: 480px) {
   .recipe-form {
     padding: 1rem;
-  }
-
-  .recipe-form-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
   }
 
   .recipe-form-toolbar {

@@ -1,3 +1,4 @@
+import { formatiereDatum } from '../i18n/format';
 import { findeText } from '../i18n/texte';
 import eventsTexte, { BERECHNUNG_WARNUNGEN } from '../i18n/texte/events';
 
@@ -32,3 +33,8 @@ export function berechnungWarnungAnzeige(warnung, t) {
   const treffer = findeText(eventsTexte, warnung, BERECHNUNG_WARNUNGEN);
   return treffer ? t(treffer.schluessel, treffer.werte) : warnung;
 }
+
+/** Tag eines Events in Zahlen („12.4.2026“); was kein Datum ist, bleibt, wie es gespeichert ist */
+export const eventDatum = (datum, sprache) => (
+  datum ? formatiereDatum(datum, sprache, { day: 'numeric', month: 'numeric', year: 'numeric' }) || datum : ''
+);

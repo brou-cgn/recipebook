@@ -37,8 +37,14 @@ erzwungen — wo das gilt, steht die Datei dabei.
   über `setze(feld, wert | fn)`; wie daraus ein Rezept wird, sagt nur `rezeptAus`. Was dauert (Hochladen, Umformulieren),
   ändert den Stand über die Funktion, nie mit einem Stand von vorher. Ein anderes Rezept ist ein neues Formular (`key` in
   `Ansicht.js`), nachgeladen wird nichts. Eine Zuordnung zur Nährwertreferenz gehört zur Zutat, nicht zur Zeile
-  (`istDieselbeZutat`). Die runden Knöpfe der Formulare kommen aus `FormularKnoepfe.js`, Zeilen zum Umsortieren aus
-  `ZiehListe.js`.
+  (`istDieselbeZutat`).
+- Menüformular (Tech-Check A1): ebenso, `src/components/MenuForm.js` mit den Teilen in `src/components/menueformular/`.
+  Was darin steht, liefert `werteAus` in `menueWerte.js`, das Menü daraus nur `menueAus`; das Menü der App ändert das
+  Formular nie. Abschnitte erkennt es an ihrer eigenen ID, nicht an Name oder Platz. Das verknüpfte Event liest und
+  schreibt nur `useVerknuepftesEvent.js`: Gäste gelten bei einem gespeicherten Menü sofort an beiden Stellen, Getränke
+  mit dem Speichern.
+- Was Formulare teilen: den Stand aus `src/hooks/useFormularWerte.js`, Titel und Knöpfe oben aus `FormularKopf.js`, die
+  runden Knöpfe aus `FormularKnoepfe.js`, Zeilen zum Umsortieren aus `ZiehListe.js`.
 - Backend: Firebase (Firestore, Auth, Storage, Cloud Functions in `functions/`).
 - Zugriffsregeln: `firestore.rules`, `storage.rules`; Dokumentation in `docs/architecture/security.md`.
 - Rollen: `admin`, `edit`, `comment`, `read`, `guest`. Jedes Rezept hat eine `groupId`.

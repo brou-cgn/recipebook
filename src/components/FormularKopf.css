@@ -1,0 +1,26 @@
+/* Kopf eines Formulars (FormularKopf.js): bis 768 px der Titel, darüber die Knöpfe */
+.formular-kopf {
+  margin-bottom: 1rem;
+}
+
+.formular-kopf-titel {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-5xl);
+}
+
+.formular-kopf-aktionen {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (min-width: 769px) {
+  .formular-kopf-titel {
+    display: none;
+  }
+
+  .formular-kopf-aktionen {
+    display: flex;
+  }
+}

@@ -226,8 +226,8 @@ function EventForm({ onSaved, onCancel, onDelete, currentUser, ownerId, onManage
       }
 
       // Keep every linked menu's guest pills mirrored to this event's guest
-      // list, in both directions (see guestLinkSync.js / MenuForm's
-      // pushGuestsToEvent for the reverse: menu guests pushed into the event).
+      // list, in both directions (see guestLinkSync.js). The reverse, menu
+      // guests pushed into the event, is menueformular/useVerknuepftesEvent.js.
       const initialGuestIds = initialEvent?.selectedGuestIds ?? [];
       const guestsChanged =
         selectedGuestIds.length !== initialGuestIds.length ||

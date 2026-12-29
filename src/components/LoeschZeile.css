@@ -6,6 +6,11 @@
   background: inherit;
 }
 
+/* Beim Umsortieren (ZiehListe.js) liegt die gezogene Zeile oben */
+.loesch-zeile.dragging {
+  z-index: var(--z-dropdown);
+}
+
 .loesch-zeile .swipe-delete-background {
   border-radius: inherit;
 }
@@ -34,4 +39,47 @@
   .delete-row-button.loesch-zeile-knopf {
     display: none;
   }
+}
+
+/* Aussehen ohne eigene `inhaltClassName`: die Listen in Einstellungen und Küchenbetrieb */
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--color-surface-input);
+  border: 1px solid var(--color-border);
+  border-radius: inherit;
+  padding: 0.5rem 0.75rem;
+}
+
+.list-item span {
+  font-size: var(--font-size-l);
+  color: var(--color-text);
+}
+
+.list-item .drag-handle {
+  background: var(--color-surface-input);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  cursor: grab;
+  padding: 0.25rem 0.3rem;
+  font-size: var(--font-size-m);
+  line-height: 1;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none; /* Ziehen verschiebt die Zeile, statt die Seite zu rollen (Tech-Check M25) */
+}
+
+.list-item .drag-handle:hover {
+  background: var(--color-hover-overlay);
+  color: var(--color-brand);
+  border-color: var(--color-brand);
+}
+
+.list-item .drag-handle:active {
+  cursor: grabbing;
+  background: var(--color-surface-raised);
 }

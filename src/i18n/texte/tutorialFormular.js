@@ -9,7 +9,6 @@ export default {
   de: {
     tutorialBearbeiten: 'Tutorial bearbeiten',
     neuesTutorial: 'Neues Tutorial hinzufügen',
-    speichert: 'Speichert …',
     titel: 'Titel',
     titelBeispiel: 'z. B. Fisch filetieren wie ein Profi',
     videoUrl: 'Video-URL',
@@ -38,7 +37,6 @@ export default {
   en: {
     tutorialBearbeiten: 'Edit tutorial',
     neuesTutorial: 'Add new tutorial',
-    speichert: 'Saving…',
     titel: 'Title',
     titelBeispiel: 'e.g. Filleting fish like a pro',
     videoUrl: 'Video URL',
@@ -67,7 +65,6 @@ export default {
   fr: {
     tutorialBearbeiten: 'Modifier le tutoriel',
     neuesTutorial: 'Ajouter un tutoriel',
-    speichert: 'Enregistrement…',
     titel: 'Titre',
     titelBeispiel: 'p. ex. Lever des filets de poisson comme un pro',
     videoUrl: 'URL de la vidéo',

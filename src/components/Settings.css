@@ -14,7 +14,7 @@
 .settings-header h2 {
   margin: 0;
   color: var(--color-text);
-  font-size: 1.75rem;
+  font-size: var(--font-size-5xl);
 }
 
 /* Body: sidebar + main content side by side */
@@ -135,7 +135,7 @@
   margin: 0;
   /* Token statt #333: Im Dunkelmodus war die Überschrift jedes Reiters sonst kaum sichtbar (Tech-Check P15) */
   color: var(--color-text-strong);
-  font-size: 28px;
+  font-size: var(--font-size-5xl);
   font-weight: 700;
 }
 
@@ -255,21 +255,6 @@
   gap: 0.5rem;
 }
 
-.list-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: var(--color-surface-input);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  padding: 0.5rem 0.75rem;
-}
-
-.list-item span {
-  font-size: 0.95rem;
-  color: var(--color-text);
-}
-
 .list-item-edit-input {
   flex: 1;
   font-size: 0.95rem;
@@ -297,37 +282,6 @@
   color: var(--color-text-faint);
   font-size: 0.9rem;
   background: transparent;
-}
-
-.list-item .drag-handle {
-  background: var(--color-surface-input);
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  cursor: grab;
-  padding: 0.25rem 0.3rem;
-  font-size: 0.9rem;
-  line-height: 1;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  touch-action: none; /* Ziehen verschiebt die Zeile, statt die Seite zu rollen (Tech-Check M25) */
-}
-
-.list-item .drag-handle:hover {
-  background: var(--color-hover-overlay);
-  color: var(--color-brand);
-  border-color: var(--color-brand);
-}
-
-.list-item .drag-handle:active {
-  cursor: grabbing;
-  background: var(--color-surface-raised);
-}
-
-.loesch-zeile.dragging {
-  z-index: var(--z-dropdown);
 }
 
 /* Unified "Einheiten" table (Maßeinheiten/Portionseinheiten/Gebindeeinheiten/

@@ -41,7 +41,7 @@ const DUNKEL_REGELN = {
 /** Im Code: Formen in einer Maske, Farben für gezeichnete und eingebettete Bilder, Vorgabe eines Farbfelds */
 const CODE_AUSNAHMEN = {
   'components/WeinbegleitungTeile.js': 4,
-  'components/MenuForm.js': 2,
+  'components/menueformular/rasterbild.js': 1,
   // Bilder als data-URI und auf einem Canvas kennen keine Tokens
   'utils/defaultButtonIcons.js': 2,
   'utils/imageUtils.js': 2,

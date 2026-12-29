@@ -284,7 +284,8 @@ aktualisieren.
 - Rezeptformular (PR 6h): Wörterbuch `src/i18n/texte/rezeptformular.js`, auch für `RecipeTypeahead.js`; Listenwerte über
   `useListenwerte`, Dubletten-Schutz für neue Kulinariktypen über `gibtEs` in
   `src/components/rezeptformular/useKulinarik.js`
-- Festtafel, Teil 2 (PR 6g): Menü-Formular `MenuForm.js` und `GuestLinkConflictDialog.js` mit `festtafel.js`;
+- Festtafel, Teil 2 (PR 6g): Menü-Formular `MenuForm.js` mit seinen Teilen in `src/components/menueformular/` und
+  `GuestLinkConflictDialog.js` mit `festtafel.js`;
   Standardnamen der Abschnitte über `abschnittAnzeige` (`src/utils/menuSections.js`); Weinbegleitung im Menü
   (`Weinbegleitung.js`, Meldungen in `src/hooks/useMenueWeinbegleitung.js`) mit `wein.js` und `sprache.js`
 - Festtafel, Teil 1 (PR 6f): Wörterbuch `src/i18n/texte/festtafel.js`; Satz mit den Gästen über

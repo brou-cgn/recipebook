@@ -1,16 +1,15 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import './RecipeForm.css';
 import './TutorialForm.css';
-import Button from './Button';
 import FeldFehler from './FeldFehler';
 import { AbbrechenKnopf, SpeichernKnopf } from './FormularKnoepfe';
+import FormularKopf from './FormularKopf';
 import SavingOverlay from './SavingOverlay';
 import { TUTORIAL_CATEGORIES } from '../utils/tutorialsFirestore';
 import { tutorialKategorieAnzeige } from '../utils/tutorialKategorien';
 import { useListenwerte, useTexte } from '../contexts/SpracheContext';
 import tutorialFormularTexte from '../i18n/texte/tutorialFormular';
 import kochbuchTexte from '../i18n/texte/kochbuch';
-import allgemeinTexte from '../i18n/texte/allgemein';
 import { extractYouTubeVideoId, getYouTubeThumbnailUrl, getYouTubeFrameUrls } from '../utils/youtubeUtils';
 import { splitIntoTwoRows, reorderActiveFirst } from '../utils/pillCarousel';
 
@@ -35,7 +34,6 @@ function TutorialForm({ onSave, onCancel, tutorial = null, nutritionReferenceRow
   // Texte des Tutorial-Formulars (Mehrsprachigkeit PR 6n); Kategorien übersetzt, gespeichert bleiben id und Wert
   const t = useTexte(tutorialFormularTexte);
   const tKochbuch = useTexte(kochbuchTexte);
-  const tAllgemein = useTexte(allgemeinTexte);
   const listen = useListenwerte();
   const [title, setTitle] = useState(tutorial?.title || '');
   const [videoUrl, setVideoUrl] = useState(tutorial?.videoUrl || '');
@@ -225,19 +223,13 @@ function TutorialForm({ onSave, onCancel, tutorial = null, nutritionReferenceRow
 
   return (
     <div className="recipe-form-container">
-      <div className="recipe-form-header">
-        <div className="recipe-form-header-title">
-          <h2>{isEditing ? t('tutorialBearbeiten') : t('neuesTutorial')}</h2>
-        </div>
-        <div className="recipe-form-header-actions">
-          <Button variant="secondary" onClick={onCancel}>
-            {tAllgemein('abbrechen')}
-          </Button>
-          <Button variant="primary" onClick={handleSave} disabled={!canSave} loading={isSaving}>
-            {isSaving ? t('speichert') : tAllgemein('speichern')}
-          </Button>
-        </div>
-      </div>
+      <FormularKopf
+        titel={isEditing ? t('tutorialBearbeiten') : t('neuesTutorial')}
+        speichert={isSaving}
+        gesperrt={!canSave}
+        onSpeichern={handleSave}
+        onAbbrechen={onCancel}
+      />
 
       <form className="recipe-form" onSubmit={handleSave}>
         <div className="form-group">

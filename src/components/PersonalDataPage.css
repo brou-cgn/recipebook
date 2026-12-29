@@ -52,7 +52,7 @@
 .personal-data-kopf .personal-data-avatar {
   width: 80px;
   height: 80px;
-  font-size: 1.75rem;
+  font-size: var(--font-size-5xl);
 }
 
 /* Foto wählen: Kreis und Text darunter gehören zum selben, unsichtbaren Dateifeld */

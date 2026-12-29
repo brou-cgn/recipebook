@@ -8,12 +8,17 @@ import festtafelTexte from '../i18n/texte/festtafel';
 
 const MENU_SECTIONS_KEY = 'menuSections';
 
-/**
- * Name der Getränke-Sektion eines Menüs (Vergleich ohne Groß-/Kleinschreibung).
- * MenuDetail.js führt denselben Wert noch als eigene Konstante; die Weinbegleitung
- * (src/utils/weinbegleitung/gang.js) zählt diese Sektion nicht als Gang.
- */
+/** Name des Abschnitts, in dem ein Menü neben Rezepten auch Getränke führt */
 export const DRINKS_SECTION_NAME = 'Drinks';
+
+/**
+ * Ist es der Abschnitt für Getränke? Groß- und Kleinschreibung zählen nicht.
+ * @param {{name?: string}} [section]
+ * @returns {boolean}
+ */
+export const istGetraenkeAbschnitt = (section) => (
+  typeof section?.name === 'string' && section.name.trim().toLowerCase() === DRINKS_SECTION_NAME.toLowerCase()
+);
 
 // Texte über t aus festtafel.js (Mehrsprachigkeit PR 6g); ohne t deutsch
 const T_FESTTAFEL_DEUTSCH = erstelleT(festtafelTexte, STANDARD_SPRACHE);
@@ -37,7 +42,7 @@ const STANDARD_ABSCHNITTE = new Map([
 export const abschnittAnzeige = (name, t = T_FESTTAFEL_DEUTSCH) => {
   if (typeof name !== 'string') return name;
   const bereinigt = name.trim();
-  if (bereinigt.toLowerCase() === DRINKS_SECTION_NAME.toLowerCase()) return t('drinks');
+  if (istGetraenkeAbschnitt({ name })) return t('drinks');
   return STANDARD_ABSCHNITTE.has(bereinigt) ? t(STANDARD_ABSCHNITTE.get(bereinigt)) : name;
 };
 

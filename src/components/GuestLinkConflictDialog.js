@@ -11,7 +11,7 @@ import allgemeinTexte from '../i18n/texte/allgemein';
 /**
  * Shown when linking a menu to an existing event and BOTH already have their
  * own guest list, so linking can't just adopt "whichever side has guests"
- * (see MenuForm's handleLinkEvent). Lets the user pick which list wins.
+ * (see menueformular/EventAuswahl.js). Lets the user pick which list wins.
  *
  * @param {Object} props
  * @param {number} props.eventGuestCount

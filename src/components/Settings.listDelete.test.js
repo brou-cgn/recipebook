@@ -142,7 +142,7 @@ describe('Settings – Listen: Löschen mit Rückgängig (Tech-Check D1)', () =>
 
   // Mit pan-y rollte die Seite, sobald der Finger den Griff nach oben oder unten zog: Umsortieren ging am Handy nicht
   test('die Griffe zum Umsortieren überlassen dem Browser keine Geste (Tech-Check M25)', () => {
-    const css = ['Settings.css', 'ButtonIconsAdminTab.css', 'MenuForm.css', 'RecipeForm.css']
+    const css = ['LoeschZeile.css', 'Settings.css', 'ButtonIconsAdminTab.css', 'MenuForm.css', 'RecipeForm.css']
       .map((datei) => fs.readFileSync(path.join(__dirname, datei), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
     const griffe = [...css.matchAll(/([^{}]*drag-handle)\s*\{([^}]*)\}/g)].filter(([, , regeln]) => /cursor: grab;/.test(regeln));
     expect(griffe.length).toBeGreaterThanOrEqual(5);

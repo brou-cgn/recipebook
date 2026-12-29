@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNutritionReference } from '../contexts/NutritionReferenceContext';
 import { useTexte } from '../contexts/SpracheContext';
+import useFormularWerte from '../hooks/useFormularWerte';
 import usePflichtfelder from '../hooks/usePflichtfelder';
 import useUndoableDelete from '../hooks/useUndoableDelete';
-import allgemeinTexte from '../i18n/texte/allgemein';
 import rezeptformularTexte from '../i18n/texte/rezeptformular';
 import { getCustomLists } from '../utils/customLists';
 import { containsHashForTypeahead, encodeRecipeLink } from '../utils/recipeLinks';
@@ -12,6 +12,7 @@ import { schrittNummern } from '../utils/schrittNummern';
 import Button from './Button';
 import ConfirmDialog from './ConfirmDialog';
 import { AbbrechenKnopf } from './FormularKnoepfe';
+import FormularKopf from './FormularKopf';
 import RecipeTypeahead from './RecipeTypeahead';
 import SavingOverlay from './SavingOverlay';
 import UndoLeisten from './UndoLeisten';
@@ -20,7 +21,6 @@ import Hinweise from './rezeptformular/Hinweise';
 import ImportFenster from './rezeptformular/ImportFenster';
 import Kategorien from './rezeptformular/Kategorien';
 import KiBearbeitung from './rezeptformular/KiBearbeitung';
-import Kopf from './rezeptformular/Kopf';
 import TitelUndBilder from './rezeptformular/TitelUndBilder';
 import Werkzeugleiste from './rezeptformular/Werkzeugleiste';
 import ZeilenListe from './rezeptformular/ZeilenListe';
@@ -60,16 +60,11 @@ export default function RecipeForm({
   activeGroupId = null, groups = [], publicGroupId, privateLists = [], initialWebImportUrl = '', initialWebImportAuthorId = '', onSelectTempRecipe,
 }) {
   const t = useTexte(rezeptformularTexte);
-  const tAllgemein = useTexte(allgemeinTexte);
   const { rows: referenzen } = useNutritionReference();
   const userId = currentUser?.id;
 
-  const [werte, setWerte] = useState(() => werteAus(recipe, { neueVersion: isCreatingVersion, userId }));
+  const [werte, setze] = useFormularWerte(() => werteAus(recipe, { neueVersion: isCreatingVersion, userId }));
   const [anfang] = useState(() => stand(werte));
-  // `wert` kann eine Funktion des jetzigen Werts sein: für alles, was dauert, denn in der Zeit ändert sich das Formular weiter
-  const setze = useCallback((feld, wert) => {
-    setWerte((jetzt) => ({ ...jetzt, [feld]: typeof wert === 'function' ? wert(jetzt[feld]) : wert }));
-  }, []);
 
   const [listen, setListen] = useState({ cuisineTypes: [], mealCategories: [], portionUnits: [] });
   useEffect(() => {
@@ -160,10 +155,11 @@ export default function RecipeForm({
 
   return (
     <div className="recipe-form-container">
-      <Kopf
+      <FormularKopf
         titel={titel}
+        abbrechen={t('bearbeitungAbbrechen')}
         speichern={speichern}
-        kurz={recipe ? t('aktualisieren') : tAllgemein('speichern')}
+        kurz={recipe ? t('aktualisieren') : undefined}
         speichert={speichert}
         onSpeichern={reicheEin}
         onAbbrechen={onCancel}

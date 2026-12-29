@@ -11,6 +11,7 @@ const mockGetEvent = jest.fn();
 const mockUpdateMenu = jest.fn();
 
 jest.mock('../utils/userFavorites', () => ({
+  getCachedUserFavorites: () => [],
   getUserFavorites: () => Promise.resolve([]),
 }));
 
@@ -33,9 +34,7 @@ jest.mock('../utils/imageUtils', () => ({
 
 jest.mock('../utils/storageUtils', () => ({
   uploadMenuGridImage: jest.fn(() => Promise.resolve('')),
-  uploadMenuGridImageDark: jest.fn(() => Promise.resolve('')),
   deleteMenuGridImage: jest.fn(() => Promise.resolve()),
-  deleteMenuGridImageDark: jest.fn(() => Promise.resolve()),
   isStorageUrl: jest.fn(() => false),
 }));
 
@@ -406,10 +405,11 @@ describe('MenuForm - Drinks section manual drink selection', () => {
     });
     expect(capturedEventFormProps.initialEvent.customDrinkIds).toContain('predefined_mineralwasser');
 
-    // Also reflected in the menu's own "Drinks" section, not just the event -
-    // back out of the (mocked) EventForm to see the menu's section state.
-    act(() => {
-      capturedEventFormProps.onCancel();
+    // Also reflected in the menu's own "Drinks" section, not just the event, once
+    // the calculation exists (cancelling it leaves the menu as it was).
+    mockGetEvent.mockResolvedValue({ id: 'event-new', customDrinkIds: ['drink-cola', 'predefined_mineralwasser'] });
+    await act(async () => {
+      await capturedEventFormProps.onSaved('event-new');
     });
     expect(await screen.findAllByText('Mineralwasser')).not.toHaveLength(0);
   });
@@ -1084,9 +1084,9 @@ describe('MenuForm - recipe drag-and-drop items', () => {
     await screen.findByText('Nudelsalat');
 
     const recipeItemsCall = mockSortableContextItemsCalls.find(
-      (items) => Array.isArray(items) && items.includes('recipe-1')
+      (items) => Array.isArray(items) && items.includes('recipe:recipe-1')
     );
-    expect(recipeItemsCall).toEqual(['recipe-1']);
+    expect(recipeItemsCall).toEqual(['recipe:recipe-1']);
   });
 });
 
@@ -1113,7 +1113,7 @@ describe('MenuForm - Abschnitt löschen (D2)', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Vorspeise' })).toBeInTheDocument();
-    fireEvent.click(screen.getAllByTitle('Abschnitt löschen')[0]);
+    fireEvent.click(screen.getByTitle('Vorspeise entfernen'));
 
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(screen.queryByRole('heading', { name: 'Vorspeise' })).not.toBeInTheDocument();
@@ -1148,7 +1148,6 @@ describe('MenuForm in anderer Sprache (Mehrsprachigkeit PR 6g)', () => {
   );
 
   test('Englisch: Standardabschnitt als „Main course“, gespeichert bleibt „Hauptspeise“', async () => {
-    erwarteMeldung('No URLs selected');
     const onSave = jest.fn(() => Promise.resolve());
     zeigeIn('en', { onSave });
 
@@ -1166,15 +1165,14 @@ describe('MenuForm in anderer Sprache (Mehrsprachigkeit PR 6g)', () => {
     expect(onSave.mock.calls[0][0].sections[0]).toEqual(expect.objectContaining({ name: 'Hauptspeise', recipeIds: ['recipe-1'] }));
   });
 
-  test('Englisch: vordefinierte Abschnitte übersetzt, Dublette auch über den angezeigten Namen', () => {
-    zeigeIn('en');
+  test('Englisch: vordefinierte Abschnitte übersetzt, Dublette auch über den angezeigten Namen', async () => {
+    const onSave = jest.fn(() => Promise.resolve());
+    zeigeIn('en', { onSave });
 
     fireEvent.click(screen.getByText('+ Add section'));
     expect(screen.getByRole('button', { name: 'Main course' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Starter' }));
     expect(screen.getByRole('heading', { level: 4, name: 'Starter' })).toBeInTheDocument();
-    // Gespeichert wird der deutsche Standardname (Reihenfolge der Abschnitte nach Namen)
-    expect(mockSortableContextItemsCalls.some((items) => items.includes('Vorspeise'))).toBe(true);
 
     fireEvent.click(screen.getByText('+ Add section'));
     const name = screen.getByPlaceholderText('e.g. finger food, amuse-bouche');
@@ -1189,6 +1187,14 @@ describe('MenuForm in anderer Sprache (Mehrsprachigkeit PR 6g)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(screen.getByRole('heading', { level: 4, name: 'Snacks' })).toBeInTheDocument();
+
+    // Gespeichert wird der deutsche Standardname
+    fireEvent.change(screen.getByLabelText('Menu name *'), { target: { value: 'Sunday lunch' } });
+    fireEvent.change(screen.getAllByPlaceholderText('Search and add a recipe…')[0], { target: { value: 'Nudel' } });
+    fireEvent.click(await screen.findByText('Pasta salad'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save menu' })[0]);
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0].sections.map(({ name: abschnitt }) => abschnitt)).toEqual(['Hauptspeise', 'Vorspeise', 'Snacks']);
   });
 
   // Statt alert() (Tech-Check M15)
