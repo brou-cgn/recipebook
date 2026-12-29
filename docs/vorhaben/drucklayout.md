@@ -439,7 +439,7 @@ Listen von Zutaten und Zubereitung, Überschrift auf deren `h2` (ohne eigene Far
   Desktop hell und dunkel, Handy hell, alle Bilder angesehen): Reiter Schrift mit den vier Schaltern („Aa“ in Georgia,
   Titel und Überschrift fett), „Wie das Blatt (Georgia)“, 100 %, Fett gedrückt beim gewählten Titel, Mitte, Anordnung;
   Seitenleiste mit den vier Karten (Apfelkuchen zentriert, Zutaten mit Linie, 300 g Mehl, Infos klein zentriert) und
-  ihren Worten; am Handy bricht das Band in drei Zeilen um, die Schalter bleiben fingergroß.
+  ihren Worten; am Handy bricht das Band in vier Zeilen um, die Schalter bleiben fingergroß.
 
 **Nicht geprüft:** gespeicherte Formate mit `overrides` aus der Produktion (laut Eigentümer gibt es keine; die Regel
 ist durch Tests abgedeckt); Safari, Firefox; iPhone und iPad.
@@ -517,8 +517,9 @@ ersten Seite wie der Vorschau; die Seitenumbruch-Markierung bleibt ungefähr.
 ## Stufe 7: Abschluss (29.12.2026)
 
 PR #4077 (Branch `claude/drucklayout-stufe-7-abschluss`, Commit fbcb3328), begonnen auf Stufe 5 und zunächst als
-PR #4076 auf deren Branch gestapelt; den schloss GitHub, als der Branch nach dem Merge von #4075 gelöscht wurde
-(die Basis eines geschlossenen PR lässt sich nicht ändern), deshalb PR #4077 gegen `main`. Kein Produktivcode: nur
+PR #4076 auf deren Branch gestapelt. Der Eigentümer mergte #4076 am 29.12.2026 kurz nach #4075 (Merge 52ed8821), also
+in den Branch von Stufe 5, der da schon in `main` war; `main` bekam die Doku dadurch nicht. Deshalb derselbe Branch
+noch einmal als PR #4077 gegen `main`. Kein Produktivcode: nur
 Doku, Tracker und der Machbarkeitstest. CI grün (Lauf 1161); gemergt am 29.12.2026 auf Wunsch des Eigentümers
 (Merge 3db7661c), Version Bump 2989 und Deploy-Lauf 2439 erfolgreich.
 
@@ -612,7 +613,7 @@ Format wie vorher.
 - **Nach dem Deploy von Stufe 4 am Gerät ansehen:** das Menüband am iPhone (Reiter scrollen seitlich), das Blatt in
   voller Breite, die Seitenleiste darunter; am Rechner Zoom und „Ganze Seite“ mit Maus und Tastatur.
 - **Nach dem Deploy von Stufe 5 am Gerät ansehen:** den Reiter Schrift mit den vier Schaltern am iPhone (das Band
-  scrollt seitlich), die Karten der Formatvorlagen unter dem Blatt; am Rechner einmal eine Vorlage mit eigener
+  bricht in mehrere Zeilen um), die Karten der Formatvorlagen unter dem Blatt; am Rechner einmal eine Vorlage mit eigener
   Schriftart drucken.
 - **Nach dem Deploy von Stufe 6 am Gerät ansehen:** den Griff mit dem Finger ziehen (iPhone, iPad mit Stift), ob
   die Seite dabei stillhält (`touch-action: none` am Griff) und die Ablagelinie dem Finger folgt; „Nach oben“ und
