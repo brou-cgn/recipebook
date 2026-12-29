@@ -6,21 +6,20 @@ import kochmodusTexte from '../../i18n/texte/kochmodus';
 import { getEffectiveIcon } from '../../utils/customLists';
 import { defaultIcon } from '../../utils/defaultButtonIcons';
 import { isBase64Image } from '../../utils/imageUtils';
-import { istKategoriebildUrl } from '../../utils/rezeptBilder';
 import KnopfSymbol from '../icons/KnopfSymbol';
 
 /**
- * Symbole von Kochmodus und Schließen über dem gezeigten Bild: über einem Kategoriebild die eigens gepflegten, über einem hellen Foto deren
- * helle Fassung, auch im Dunkelmodus der App, sonst die normalen.
+ * Symbole von Kochmodus und Schließen: über einem Kategoriebild die eigens gepflegten, über einem hellen Foto deren helle Fassung, auch im
+ * Dunkelmodus der App, sonst und ohne Bild die normalen.
  */
-function useSymboleUeberBild(bild, kategorieBilder) {
+function useSymbole(bild) {
   const { icons, icon } = useButtonIcons();
   const helles = (key) => getEffectiveIcon(icons, key, false);
   const schliessen = icon('closeButton') || '×';
-  if (bild.kategoriebild || istKategoriebildUrl(bild.url, kategorieBilder)) {
+  if (bild?.kategoriebild) {
     return { kochmodus: icon('cookingModeDefaultImg'), schliessen: icon('closeButtonDefaultImg') || schliessen };
   }
-  if (bild.imageBrightness?.isBright) {
+  if (bild?.imageBrightness?.isBright) {
     return {
       kochmodus: helles('cookingModeDefaultImg') || helles('cookingMode') || defaultIcon('steam'),
       schliessen: helles('closeButtonDefaultImg') || helles('closeButton') || '×',
@@ -29,20 +28,47 @@ function useSymboleUeberBild(bild, kategorieBilder) {
   return { kochmodus: icon('cookingMode'), schliessen };
 }
 
+/** Auf dem gezeigten Bild; ohne Bild eine Zeile, in der die Knöpfe an derselben Stelle stehen */
+function Knoepfe({ bild, onKochmodus, onSchliessen }) {
+  const tKoch = useTexte(kochmodusTexte);
+  const tAllgemein = useTexte(allgemeinTexte);
+  const symbole = useSymbole(bild);
+  return (
+    <div className={`image-overlay-actions${bild ? '' : ' image-overlay-actions--ohne-bild'}`}>
+      <div
+        className="overlay-cooking-mode-static"
+        onClick={onKochmodus}
+        role="button"
+        tabIndex="0"
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onKochmodus()}
+        onContextMenu={(e) => e.preventDefault()}
+        aria-label={tKoch('kochmodusAktivieren')}
+      >
+        {isBase64Image(symbole.kochmodus)
+          ? <img src={symbole.kochmodus} alt={tKoch('kochmodus')} className="overlay-cooking-mode-icon-img" />
+          : <span>{symbole.kochmodus}</span>}
+      </div>
+      {onSchliessen && (
+        <button type="button" className="overlay-back-button" onClick={onSchliessen} title={tAllgemein('zurueck')}>
+          <KnopfSymbol icon={symbole.schliessen} alt={tAllgemein('schliessen')} className="close-button-icon-img" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
- * Bilder des Rezepts zum Durchblättern, darauf die Knöpfe für Kochmodus und Schließen. Beginnt beim Standardbild: für jedes Rezept neu
- * einsetzen (`key`), dann auch nach dem Kochmodus.
+ * Bilder des Rezepts zum Durchblättern, darauf die Knöpfe für Kochmodus und Schließen. Die Knöpfe sind immer da, auch wenn das Rezept kein
+ * Bild hat oder sein Kategoriebild noch lädt (Tech-Check P75): Auf dem Handy führt sonst kein sichtbarer Weg zurück. Beginnt beim
+ * Standardbild: für jedes Rezept neu einsetzen (`key`), dann auch nach dem Kochmodus.
  *
  * @param {object} props
- * @param {object[]} props.bilder - aus rezeptBilderGeordnet, mindestens eines
+ * @param {object[]} props.bilder - aus rezeptBilderGeordnet
  * @param {string} props.titel
- * @param {object[]} props.kategorieBilder
  * @param {function(): void} [props.onKochmodus] - fehlt, wo es keinen Kochmodus gibt (Rechner mit Maus); dann stehen hier keine Knöpfe
  * @param {function(): void} [props.onSchliessen] - fehlt, wo „Schließen“ in der Kopfleiste steht
- * @param {boolean} props.knoepfeSichtbar
  */
-export default function Rezeptbilder({ bilder, titel, kategorieBilder, onKochmodus, onSchliessen, knoepfeSichtbar }) {
-  const tKoch = useTexte(kochmodusTexte);
+export default function Rezeptbilder({ bilder, titel, onKochmodus, onSchliessen }) {
   const tAllgemein = useTexte(allgemeinTexte);
   const [gewaehlt, setGewaehlt] = useState(0);
   const spurRef = useRef(null);
@@ -51,7 +77,6 @@ export default function Rezeptbilder({ bilder, titel, kategorieBilder, onKochmod
 
   const mehrere = bilder.length > 1;
   const index = Math.min(gewaehlt, bilder.length - 1);
-  const symbole = useSymboleUeberBild(bilder[index], kategorieBilder);
 
   const zeigeBild = (naechstes) => {
     spurRef.current.scrollTo({ left: naechstes * spurRef.current.offsetWidth, behavior: 'smooth' });
@@ -65,6 +90,9 @@ export default function Rezeptbilder({ bilder, titel, kategorieBilder, onKochmod
       if (vorn >= 0 && vorn < bilder.length) setGewaehlt(vorn);
     }, 30);
   };
+
+  const knoepfe = onKochmodus ? <Knoepfe bild={bilder[index]} onKochmodus={onKochmodus} onSchliessen={onSchliessen} /> : null;
+  if (bilder.length === 0) return knoepfe;
 
   return (
     <div className="recipe-detail-image recipe-section--images">
@@ -106,28 +134,7 @@ export default function Rezeptbilder({ bilder, titel, kategorieBilder, onKochmod
           </div>
         </>
       )}
-      {onKochmodus && (
-        <div className={`image-overlay-actions${knoepfeSichtbar ? '' : ' image-overlay-actions--hidden'}`}>
-          <div
-            className="overlay-cooking-mode-static"
-            onClick={onKochmodus}
-            role="button"
-            tabIndex="0"
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onKochmodus()}
-            onContextMenu={(e) => e.preventDefault()}
-            aria-label={tKoch('kochmodusAktivieren')}
-          >
-            {isBase64Image(symbole.kochmodus)
-              ? <img src={symbole.kochmodus} alt={tKoch('kochmodus')} className="overlay-cooking-mode-icon-img" />
-              : <span>{symbole.kochmodus}</span>}
-          </div>
-          {onSchliessen && (
-            <button type="button" className="overlay-back-button" onClick={onSchliessen} title={tAllgemein('zurueck')}>
-              <KnopfSymbol icon={symbole.schliessen} alt={tAllgemein('schliessen')} className="close-button-icon-img" />
-            </button>
-          )}
-        </div>
-      )}
+      {knoepfe}
     </div>
   );
 }

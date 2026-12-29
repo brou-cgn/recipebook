@@ -439,8 +439,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.image-overlay-actions--hidden {
-  visibility: hidden;
+/* Rezept ohne Bild: eine Zeile über dem Inhalt, die Knöpfe an derselben Stelle wie auf dem Bild */
+.image-overlay-actions--ohne-bild {
+  position: static;
+  padding-bottom: 0;
+}
+
+.image-overlay-actions--ohne-bild .overlay-back-button {
+  text-shadow: none;
 }
 
 .image-overlay-actions > * {

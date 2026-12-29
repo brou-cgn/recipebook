@@ -100,7 +100,7 @@ function Liste({ einkauf, recipe, titel, portionen, umrechnung, allRecipes, pers
  * @param {object[]} props.umrechnung - Umrechnungstabelle aus den Einstellungen
  * @param {object[]} props.allRecipes
  * @param {string|null|undefined} props.person - wie in useEinkauf
- * @param {function(): Promise<string>} props.onGibFrei - legt den Freigabe-Link an, den Bring! braucht
+ * @param {function(): Promise<string>} [props.onGibFrei] - legt den Freigabe-Link an, den Bring! braucht; fehlt, wer das nicht darf
  */
 export default function EinkaufsDialoge({ einkauf, ...liste }) {
   if (einkauf.fenster === 'portionen') return <Portionsauswahl einkauf={einkauf} />;

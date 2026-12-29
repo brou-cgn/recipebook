@@ -82,7 +82,7 @@ export default function RecipeDetail({
   });
   const { recipe, kochmodus, schritt } = stand;
   const layout = useKochlayout({ sitzung, parallel, recipeId: recipe.id, quer });
-  const stammdaten = useRezeptStammdaten(isSharedView);
+  const stammdaten = useRezeptStammdaten();
   const { einheiten } = stammdaten;
   const kategorieBilder = useKategorieBilder(recipe);
   const text = useRezeptText(recipe);
@@ -174,17 +174,13 @@ export default function RecipeDetail({
           />
         ) : (
           <>
-            {bilder.length > 0 && (
-              <Rezeptbilder
-                key={recipe.id}
-                bilder={bilder}
-                titel={titel}
-                kategorieBilder={kategorieBilder}
-                onKochmodus={layout.hatKochmodus ? stand.schalteKochmodus : undefined}
-                onSchliessen={format === 'breit' ? undefined : stand.zurueck}
-                knoepfeSichtbar={stammdaten.bilderGeprueft}
-              />
-            )}
+            <Rezeptbilder
+              key={recipe.id}
+              bilder={bilder}
+              titel={titel}
+              onKochmodus={layout.hatKochmodus ? stand.schalteKochmodus : undefined}
+              onSchliessen={format === 'breit' ? undefined : stand.zurueck}
+            />
             <Aktionszeile
               recipe={recipe}
               autor={autor}
@@ -250,7 +246,7 @@ export default function RecipeDetail({
         umrechnung={stammdaten.umrechnung}
         allRecipes={allRecipes}
         person={person}
-        onGibFrei={teilen.gibFrei}
+        onGibFrei={rechte.freigeben ? teilen.gibFrei : undefined}
       />
       {dialog === 'bewertung' && (
         <RatingModal
