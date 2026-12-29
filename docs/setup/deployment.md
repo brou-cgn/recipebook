@@ -91,6 +91,17 @@ Chrome und wartet, bis die Anmeldung erscheint (Tech-Check B10):
 | Deploy, vor dem Hochladen | der Build mit den echten Secrets | nichts geht live, die alte Version bleibt |
 | Deploy, danach | <https://broubook.web.app>, und zwar der Build von eben (fünf Versuche über gut eine Minute) | Issue mit dem Weg zurück (Rollback, unten) |
 
+Sie öffnet auch einen Direktlink (`/wichteln`). Und sie schreibt ins Log, wie
+lange sich Browser was merken dürfen, mit einer Warnung, wenn es nicht stimmt
+(Tech-Check B11). Gewollt ist, was in `firebase.json` steht:
+
+- Die Seite selbst immer nachfragen (`no-cache`), auch unter einem Direktlink.
+  Sonst sucht ein Gerät nach dem Deploy bis zu eine Stunde lang Programmteile der
+  alten Version. Die Regel vergleicht mit der aufgerufenen Adresse, ein neuer
+  Direktlink muss also mit hinein.
+- Programmteile unter `/assets/` auf Dauer merken, ihr Name ändert sich mit dem
+  Inhalt. Fehlt einer, kommt ein 404 und nicht die Startseite unter seinem Namen.
+
 Lokal: `npm run build && node scripts/startProbe.js` (braucht Google Chrome und
 die Pakete aus `functions/`; ein anderer Browser über `CHROME_PATH`).
 

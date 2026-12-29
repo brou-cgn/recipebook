@@ -44,6 +44,22 @@ describe('Hosting', () => {
     expect(cache.value).toMatch(/immutable/);
   });
 
+  // Hosting vergleicht mit der aufgerufenen Adresse, nicht mit der Datei dahinter: „/index.html“ allein träfe niemanden. Ohne Regel
+  // merken sich Browser die Seite eine Stunde und suchen nach einem Deploy Programmteile, die es nicht mehr gibt.
+  test('die Seite selbst merkt sich niemand, unter keiner ihrer Adressen (B11)', () => {
+    const gilt = (pfad) => firebase.hosting.headers
+      .filter(({ regex }) => regex && new RegExp(regex).test(pfad))
+      .flatMap(({ headers }) => headers);
+    ['/', '/index.html', '/menu-share/m1', '/wichteln', '/wichteln/r1/t1'].forEach((pfad) => {
+      expect([pfad, gilt(pfad)]).toEqual([pfad, [{ key: 'Cache-Control', value: 'no-cache' }]]);
+    });
+    expect(gilt('/assets/index-abc.js')).toEqual([]);
+  });
+
+  test('ein fehlender Programmteil ist ein 404, nicht die Startseite unter seinem Namen (B11)', () => {
+    expect(firebase.hosting.rewrites.filter(({ destination }) => destination)).toEqual([{ source: '!/assets/**', destination: '/index.html' }]);
+  });
+
   test('Basis-Security-Header sind gesetzt', () => {
     const keys = headerFor('**').map((h) => h.key);
     expect(keys).toEqual(

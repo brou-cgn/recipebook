@@ -42,7 +42,7 @@
         ]
       },
       {
-        "source": "/index.html",
+        "regex": "^/(index\\.html|menu-share/.*|wichteln(/.*)?)?$",
         "headers": [
           {
             "key": "Cache-Control",
@@ -98,7 +98,7 @@
         "region": "us-central1"
       },
       {
-        "source": "**",
+        "source": "!/assets/**",
         "destination": "/index.html"
       }
     ]
