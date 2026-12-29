@@ -168,10 +168,13 @@ Android Chrome handles updates better than iOS:
 ### Development Notes
 
 #### Service Worker Updates
-When you modify the service worker code:
-1. The browser will detect changes on next page load
-2. Users will get a notification to update
-3. They must close all tabs and reopen to activate the new service worker
+Jeder Deploy bringt einen neuen Service-Worker mit und mit ihm die neue App-Version:
+1. Die App sucht danach bei jedem Laden, jede Stunde und immer, wenn sie wieder in den Vordergrund kommt
+   (`src/serviceWorkerRegistration.js`). Der Browser lädt ihn im Hintergrund, bis dahin gilt die alte Version weiter.
+2. Übernommen wird er erst, wenn nichts offen ist: kein Fenster, kein „Rückgängig“, keine Eingabe, kein Kochmodus und kein
+   laufender Timer (`src/utils/neueVersion.js`). Dann lädt sich die Seite einmal neu und kehrt dorthin zurück, wo sie war
+   (`src/utils/sessionRestore.js`). Ist länger etwas offen, prüft die App alle zwei Sekunden, ob es so weit ist.
+3. Beim allerersten Besuch lädt sich die Seite nicht neu: Sie zeigt ja schon die neueste Version.
 
 #### Testing Service Worker Locally
 ```bash

@@ -182,6 +182,10 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Feld Escape selbst (Bearbeiten abbrechen), ruft es `event.stopPropagation()` auf. Der Grund dahinter ist überall gleich:
   weichgezeichnet, im Dunkelmodus zusätzlich abgedunkelt (Klasse `dialog-grund` aus `src/components/DialogGrund.css`, die
   Hülle setzt sie selbst); hell hebt nur `--shadow-dialog` die Karte davon ab. Erzwungen durch `src/dialogPolicy.test.js`.
+- **Neue App-Version** (Tech-Check P72): Nach einem Deploy lädt sich die Seite selbst neu, aber erst, wenn nichts offen ist:
+  kein Fenster (`aria-modal`), kein „Rückgängig“, keine Eingabe in einem Feld, kein Kochmodus und kein laufender Timer
+  (`src/utils/neueVersion.js`). Ginge mit einem Neuladen etwas verloren, das dort nicht auffällt, dort ergänzen. Auf ein
+  Neuladen beim ersten Besuch darf sich nichts verlassen, es gibt keines mehr.
 - **Knöpfe**: `src/components/Button.js` mit den Rollen `primary` (die eine abschließende Aktion,
   höchstens eine je Bildschirm oder Dialog), `secondary` (Abbrechen, Zurück, weitere Aktionen),
   `danger` (nur die Bestätigung im Lösch-Dialog), `danger-quiet` (Löschen in Werkzeugleisten) und
