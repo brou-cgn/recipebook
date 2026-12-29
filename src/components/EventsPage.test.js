@@ -88,6 +88,18 @@ describe('EventsPage', () => {
     expect(screen.getByText('EventForm geöffnet')).toBeInTheDocument();
   });
 
+  // Der schwebende Knopf ist am Rechner ausgeblendet (EventsPage.css), und „Erstes Event anlegen“ gibt es nur ohne Events
+  test.each([
+    ['ein Mitglied mit Events', { currentUser: { id: 'u1' }, events: [{ id: 'e1', eventName: 'Sommerfest', status: 'berechnet' }] }],
+    ['ein Admin', { currentUser: { id: 'chef', role: 'admin' } }],
+  ])('%s legt auch am Rechner ein Event an, über den Knopf im Kopf (Tech-Check P79)', (_wer, props) => {
+    render(<EventsPage {...props} />);
+    const knopf = screen.getByRole('button', { name: 'Neues Event anlegen' });
+    expect(knopf).toHaveTextContent('+ Event');
+    fireEvent.click(knopf);
+    expect(screen.getByText('EventForm geöffnet')).toBeInTheDocument();
+  });
+
   test('shows desktop Bearbeiten button in detail view and opens edit form', () => {
     const event = {
       id: 'e1',
