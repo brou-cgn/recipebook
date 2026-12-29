@@ -4,11 +4,8 @@
   --bottom-nav-min-height: 85px;
   --bottom-nav-vertical-padding: 0.4rem;
   --bottom-nav-total-vertical-padding: 0.8rem;
-  --bottom-nav-height: calc(
-    var(--bottom-nav-min-height) +
-    var(--bottom-nav-total-vertical-padding) +
-    env(safe-area-inset-bottom, 0px)
-  );
+  /* Die untere Navigation gibt es nur bis 768 px Breite (BottomNavigation.css), sonst hält auch nichts Abstand zu ihr */
+  --bottom-nav-height: 0px;
   --bottom-nav-offset: 0px;
   --bottom-spacing: 0px;
   /* Nur wirksam, solange viewport-fit=cover gilt (useViewportFitCover: nach dem Drehen ins Querformat
@@ -19,6 +16,14 @@
 }
 
 @media (max-width: 768px) {
+  .App {
+    --bottom-nav-height: calc(
+      var(--bottom-nav-min-height) +
+      var(--bottom-nav-total-vertical-padding) +
+      env(safe-area-inset-bottom, 0px)
+    );
+  }
+
   .App .startseite-container,
   .App .app-calls-container,
   .App .meine-kuechenstars-container,
