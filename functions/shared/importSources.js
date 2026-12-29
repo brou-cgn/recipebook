@@ -8,7 +8,7 @@ const {launchBrowser} = require('../launchBrowser');
 const {istOeffentlicheAdresse, rohHost, abrufOeffentlich, schuetzeSeite} = require('./oeffentlicherAbruf');
 const {oeffneGeschuetzteSeite, akzeptiereConsent} = require('./browserSeite');
 const {transcribeVideoWithGemini, callGeminiTextAPI, callGeminiAPI} = require('./gemini');
-const {kuerzeHtml, extractJsonLdRecipeCandidateFromHtml, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe, rezeptdatenVollstaendig} = require('./htmlExtraction');
+const {kuerzeHtml, extractJsonLdRecipeCandidateFromHtml, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe, hatZutatenUndSchritte, rezeptdatenVollstaendig} = require('./htmlExtraction');
 const {istUeberschrift, anzahlOhneUeberschriften} = require('./rezeptUeberschriften');
 const {erkenneLink} = require('./linkQuelle');
 const {fehlerMitUrsache, istLeeresRezept} = require('./importProtokoll');
@@ -621,7 +621,9 @@ async function runImportFromInstagram(eingabeUrl, {language = 'de', apiKey, cuis
 /**
  * Shared import pipeline: HTML fetch → JSON-LD → plain text → screenshot/vision.
  * Das Ergebnis nennt in importStufe, welche Stufe es geliefert hat: 'jsonld', 'microdata', 'text' oder
- * 'bildschirmfoto' (Tech-Check F33; gezählt in shared/importProtokoll.js). Ohne Zutaten und ohne Schritte
+ * 'bildschirmfoto' (Tech-Check F33; gezählt in shared/importProtokoll.js). Ging es bis zum Bildschirmfoto, obwohl
+ * die Rezeptdaten der Seite Zutaten und Schritte nennen, heißt sie 'bildschirmfotoTrotzDaten', auch wenn das Foto
+ * scheitert und am Ende doch die Rezeptdaten gelten. Ohne Zutaten und ohne Schritte
  * ist es kein Rezept: Dann wirft er die Ursache keinRezept (fehlerMitUrsache, Tech-Check F31).
  *
  * @param {string} url - Validated public URL to import from
@@ -689,6 +691,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
   // short SEO teaser on a JS-rendered page). Kept as a last-resort fallback
   // in case the more thorough screenshot phase below fails outright.
   let bestPartialResult = null;
+  let trotzRezeptdaten = false;
   const partialStepsCount = (r) => anzahlOhneUeberschriften(r?.steps, 'step');
   // Text der Seite: Stufe 3 und die Prüfung, ob die Seite mehr als eine leere Hülle ist (rezeptdatenVollstaendig)
   const seitentext = html ? extractPlainTextFromHtml(html) : '';
@@ -700,6 +703,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
       const candidate = extractJsonLdRecipeCandidateFromHtml(html);
       if (candidate) {
         console.log(`[importRecipe:jsonld:found] host=${hostname}`);
+        trotzRezeptdaten = hatZutatenUndSchritte(candidate);
         const jsonLdText = jsonLdCandidateToText(candidate, extractIngredientGroupsFromHtml(html, candidate));
         try {
           const result = await callGeminiTextAPI(
@@ -745,6 +749,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
       const candidate = extractMicrodataRecipeCandidateFromHtml(html);
       if (candidate) {
         console.log(`[importRecipe:microdata:found] host=${hostname}`);
+        trotzRezeptdaten ||= hatZutatenUndSchritte(candidate);
         const microdataText = jsonLdCandidateToText(candidate, extractIngredientGroupsFromHtml(html, candidate));
         try {
           const result = await callGeminiTextAPI(
@@ -816,6 +821,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
 
   // ── Phase 4: Screenshot + Gemini Vision fallback ──────────────────────────
   console.log(`[importRecipe:screenshot:start] host=${hostname}`);
+  const importStufe = trotzRezeptdaten ? 'bildschirmfotoTrotzDaten' : 'bildschirmfoto';
 
   let browser;
   let hasFragment = false;
@@ -974,7 +980,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
           `[importRecipe:vision:ok] host=${hostname} ` +
           `elapsed=${Date.now() - startMs}ms`,
       );
-      return {...result, importStufe: 'bildschirmfoto'};
+      return {...result, importStufe};
     }
 
     const tileResults = new Array(screenshots.length);
@@ -1003,7 +1009,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
         `[importRecipe:vision:tiled_ok] host=${hostname} tiles=${screenshots.length} ` +
         `elapsed=${Date.now() - startMs}ms`,
     );
-    return {...result, importStufe: 'bildschirmfoto'};
+    return {...result, importStufe};
   } catch (error) {
     if (browser) {
       try {
@@ -1026,7 +1032,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
           `[importRecipe:fallback_to_partial] host=${hostname} ` +
           `steps=${partialStepsCount(bestPartialResult)}`,
       );
-      return bestPartialResult;
+      return trotzRezeptdaten ? {...bestPartialResult, importStufe} : bestPartialResult;
     }
     // Eine frühere Stufe hat die Seite gelesen und weder Zutaten noch Schritte gefunden: kein Rezept
     if (bestPartialResult) throw fehlerMitUrsache('keinRezept', 'not-found');

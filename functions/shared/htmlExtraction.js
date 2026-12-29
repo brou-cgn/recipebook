@@ -453,6 +453,16 @@ function looksLikeIncompleteRecipe(result, sourceText, {rezeptdatenVollstaendig 
   return stepsCount < 4 && (sourceText?.length || 0) < KURZER_TEXT;
 }
 
+/** Stehen in den Rezeptdaten einer Seite (JSON-LD oder Microdata) Zutaten und Schritte? */
+function hatZutatenUndSchritte(candidate) {
+  const zutaten = Array.isArray(candidate?.recipeIngredient) &&
+    candidate.recipeIngredient.some((zutat) => typeof zutat === 'string' && zutat.trim());
+  const anleitung = candidate?.recipeInstructions;
+  const schritte = Array.isArray(anleitung) ? anleitung.length > 0 :
+    typeof anleitung === 'string' && anleitung.trim().length > 0;
+  return Boolean(zutaten && schritte);
+}
+
 /**
  * Liefert die Seite ein vollständiges Rezept in ihren Rezeptdaten (JSON-LD oder Microdata)? Zutaten und Schritte
  * müssen darin stehen, und die Seite muss mehr sein als eine leere Hülle: Seiten, die ihren Inhalt erst im Browser
@@ -464,13 +474,7 @@ function looksLikeIncompleteRecipe(result, sourceText, {rezeptdatenVollstaendig 
  * @returns {boolean}
  */
 function rezeptdatenVollstaendig(candidate, seitentext) {
-  if (!candidate) return false;
-  const zutaten = Array.isArray(candidate.recipeIngredient) &&
-    candidate.recipeIngredient.some((zutat) => typeof zutat === 'string' && zutat.trim());
-  const anleitung = candidate.recipeInstructions;
-  const schritte = Array.isArray(anleitung) ? anleitung.length > 0 :
-    typeof anleitung === 'string' && anleitung.trim().length > 0;
-  return zutaten && schritte && (seitentext?.length || 0) >= KURZER_TEXT;
+  return hatZutatenUndSchritte(candidate) && (seitentext?.length || 0) >= KURZER_TEXT;
 }
 
-module.exports = {MAX_TAGS, kuerzeHtml, isRecipeType, hasUsableRecipeContent, extractJsonLdRecipeCandidateFromHtml, microdataPropValue, directItemProps, extractMicrodataInstructions, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe, rezeptdatenVollstaendig};
+module.exports = {MAX_TAGS, kuerzeHtml, isRecipeType, hasUsableRecipeContent, extractJsonLdRecipeCandidateFromHtml, microdataPropValue, directItemProps, extractMicrodataInstructions, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe, hatZutatenUndSchritte, rezeptdatenVollstaendig};

@@ -11,10 +11,9 @@
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {berlinDate} = require('../callLogConsolidation');
 const {escapeHtml} = require('./common');
+const {FENSTER_TAGE, ladeTage, mailHinweis, mailTabelle} = require('./tagesZaehler');
 
 const SAMMLUNG = 'kiVerbrauchTage';
-const FENSTER_TAGE = 30;
-const TAG_MS = 24 * 60 * 60 * 1000;
 // Länger darf das Zählen eine fertige Antwort nicht aufhalten.
 const ZAEHLEN_HOECHSTENS_MS = 3000;
 
@@ -87,30 +86,7 @@ async function zaehleKiVerbrauch(zweck, modell, antwort) {
   }
 }
 
-/**
- * Der Tag, der `tage` vor einem Zeitpunkt liegt, als JJJJ-MM-TT (Berlin).
- * @param {number} jetzt - Millisekunden
- * @param {number} tage
- * @return {string}
- */
-function tagVor(jetzt, tage) {
-  const {year, month, day} = berlinDate(new Date(jetzt));
-  return new Date(Date.UTC(year, month - 1, day) - tage * TAG_MS).toISOString().slice(0, 10);
-}
-
-/**
- * Die Tagesdokumente der letzten 30 Tage bis einschließlich gestern.
- * @param {object} db - Firestore
- * @param {number} [jetzt=Date.now()]
- * @return {Promise<{gestern: string, tage: Array<object>}>}
- */
-async function ladeKiVerbrauch(db, jetzt = Date.now()) {
-  const gestern = tagVor(jetzt, 1);
-  const treffer = await db.collection(SAMMLUNG)
-      .where('tag', '>=', tagVor(jetzt, FENSTER_TAGE)).where('tag', '<=', gestern)
-      .orderBy('tag').limit(FENSTER_TAGE).get();
-  return {gestern, tage: treffer.docs.map((dokument) => dokument.data())};
-}
+const ladeKiVerbrauch = (db, jetzt) => ladeTage(db, SAMMLUNG, jetzt);
 
 /**
  * Summen je Zweck und Modell, größter Verbrauch zuerst.
@@ -142,10 +118,9 @@ const anzahl = (wert) => wert.toLocaleString('de-DE');
  */
 function buildKiVerbrauchSection(verbrauch) {
   const titel = `KI-Verbrauch in Tokens (letzte ${FENSTER_TAGE} Tage)`;
-  const hinweis = (satz) => ({text: `\n${titel}\n${satz}\n`, html: `<h3>${titel}</h3><p>${escapeHtml(satz)}</p>`});
-  if (verbrauch?.error) return hinweis(`Nicht verfügbar: ${verbrauch.error}.`);
+  if (verbrauch?.error) return mailHinweis(titel, `Nicht verfügbar: ${verbrauch.error}.`);
   const zeilen = summiereVerbrauch(verbrauch.tage);
-  if (zeilen.length === 0) return hinweis('Noch keine Aufrufe gezählt.');
+  if (zeilen.length === 0) return mailHinweis(titel, 'Noch keine Aufrufe gezählt.');
 
   const vortag = new Map(summiereVerbrauch(verbrauch.tage.filter(({tag}) => tag === verbrauch.gestern))
       .map((zeile) => [`${zeile.zweck} ${zeile.modell}`, zeile.aufrufe]));
@@ -157,25 +132,16 @@ function buildKiVerbrauchSection(verbrauch) {
   ].filter(([wert]) => wert > 0)
       .map(([wert, was]) => `${name(zeile)}: ${anzahl(wert)} von ${anzahl(zeile.aufrufe)} ${was}`));
 
-  let text = `\n${titel}\nFunktion | Modell | Aufrufe gestern | Aufrufe | Eingabe | Ausgabe | davon Denken\n`;
-  for (const zeile of zeilen) {
-    text += [name(zeile), zeile.modell, anzahl(gestern(zeile)), anzahl(zeile.aufrufe), anzahl(zeile.eingabe),
-      anzahl(zeile.ausgabe + zeile.denken), anzahl(zeile.denken)].join(' | ') + '\n';
-  }
-  for (const satz of auffaellig) text += `⚠️ ${satz}\n`;
-  text += 'Preise: https://ai.google.dev/gemini-api/docs/pricing\n';
-
-  const zelle = 'style="padding:2px 12px 2px 0;text-align:right"';
-  const links = 'style="padding:2px 12px 2px 0;text-align:left"';
+  const tabelle = mailTabelle(
+      ['Funktion', 'Modell', 'Aufrufe gestern', 'Aufrufe', 'Eingabe', 'Ausgabe', 'davon Denken'],
+      zeilen.map((zeile) => [name(zeile), zeile.modell, ...[
+        gestern(zeile), zeile.aufrufe, zeile.eingabe, zeile.ausgabe + zeile.denken, zeile.denken,
+      ].map(anzahl)]), 2);
+  const text = `\n${titel}\n${tabelle.text}` + auffaellig.map((satz) => `⚠️ ${satz}\n`).join('') +
+    'Preise: https://ai.google.dev/gemini-api/docs/pricing\n';
   const html = `
       <h3>${titel}</h3>
-      <table style="border-collapse:collapse">
-        <tr><th ${links}>Funktion</th><th ${links}>Modell</th><th ${zelle}>Aufrufe gestern</th><th ${zelle}>Aufrufe</th>` +
-    `<th ${zelle}>Eingabe</th><th ${zelle}>Ausgabe</th><th ${zelle}>davon Denken</th></tr>
-        ${zeilen.map((zeile) => `<tr><td ${links}>${escapeHtml(name(zeile))}</td><td ${links}>${escapeHtml(zeile.modell)}</td>` +
-          [gestern(zeile), zeile.aufrufe, zeile.eingabe, zeile.ausgabe + zeile.denken, zeile.denken]
-              .map((wert) => `<td ${zelle}>${anzahl(wert)}</td>`).join('') + '</tr>').join('')}
-      </table>` +
+      ${tabelle.html}` +
     auffaellig.map((satz) => `<p style="color:#c62828">⚠️ ${escapeHtml(satz)}</p>`).join('') + `
       <p style="color:#666;font-size:12px">Denken rechnet Google wie Ausgabe ab. Preise: ` +
     '<a href="https://ai.google.dev/gemini-api/docs/pricing">ai.google.dev/gemini-api/docs/pricing</a></p>';

@@ -34,6 +34,7 @@ const db = getFirestore();
 const auth = getAuth();
 const bucket = getStorage().bucket();
 const vorTagen = (tage) => Timestamp.fromMillis(Date.now() - tage * 24 * 60 * 60 * 1000);
+const GESTERN = vorTagen(1).toDate().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 const lies = async (pfad) => (await db.doc(pfad).get()).data();
 const adresse = (pfad) => `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(pfad)}?alt=media`;
 const legeFotoAb = async (pfad) => {
@@ -66,6 +67,7 @@ test.before(async () => {
     'recipeSwipeFlags/f1': { flag: 'kandidat', expiresAt: vorTagen(1), calculatedExpiresAt: vorTagen(1) },
     'appCalls/alt': { userId: 'chef', timestamp: vorTagen(20) },
     'bringExports/alt': { items: [], expiresAt: vorTagen(2).toMillis() },
+    [`importTage/${GESTERN}`]: { tag: GESTERN, erfolg: { web: { jsonld: 2 } } },
     'nutritionReferences/moehre': { ingredientID: 'moehre', recalc: true, kalorien: 41 },
     'recipes/suppe': { title: 'Suppe', authorId: 'chef', ingredients: [{ text: '500 g Möhren', ingredientID: 'moehre' }], naehrwerte: { calcCompletedAt: 1000 } },
     'recipes/haengt': { authorId: 'chef', isTemp: true, importStatus: 'processing', importHeartbeatAt: vorTagen(1).toMillis(), importAttempts: 3, importSource: { type: 'web' } },
@@ -92,10 +94,11 @@ test('jeder Zeitplan läuft ohne Fehler durch', async (t) => {
     assert.equal((await db.collection('nutzungTage').get()).size, 7);
     assert.equal((await bucket.file('recipes/mitOrt.jpg').getMetadata())[0].metadata.ohneMetadaten, '1');
   });
-  await t.test('die Recalc-Mail nennt den Bestand', () => {
+  await t.test('die Recalc-Mail nennt Importe und Bestand', () => {
     const [mail] = mails;
     assert.equal(mail?.bcc, 'chef@example.test');
     assert.match(mail.text, /Suppe/);
+    assert.match(mail.text, /Webseite \| Rezeptdaten der Seite \| 2 \| 2\n/);
     assert.match(mail.text, /nutritionReferences/);
   });
 });

@@ -701,7 +701,7 @@ steps: [
 
 ## Webimport (Rezept von einer Website)
 
-Stand 28.12.2026. Der ganze Import läuft in **einer** Cloud Function, `importRecipeCallable`
+Stand 29.12.2026. Der ganze Import läuft in **einer** Cloud Function, `importRecipeCallable`
 (`functions/handlers/importApp.js`; Ablauf in `runImportFromUrl`, `functions/shared/importSources.js`). Die App
 schickt nur die Adresse (`importRecipeFromUrl` in `src/utils/webImportService.js`) und bekommt ein fertiges Rezept.
 
@@ -714,6 +714,11 @@ Jede Stufe läuft nur, wenn die davor kein vollständiges Rezept geliefert hat. 
 3. **Text der Seite** (`text`) an Gemini
 4. **Bildschirmfoto** (`bildschirmfoto`): Ein Headless-Chromium öffnet die Seite, bestätigt das Cookie-Fenster und
    fotografiert sie; lange Seiten in bis zu acht Kacheln, die Gemini einzeln liest
+
+Nennen die Rezeptdaten der Seite schon Zutaten und Schritte, sollte das Bildschirmfoto unnötig sein. Geht es trotzdem bis
+dahin, heißt die Stufe `bildschirmfotoTrotzDaten`, auch wenn das Foto scheitert und am Ende die Rezeptdaten gelten. Richtig
+ist das nur bei Seiten, die ihr Rezept erst im Browser aufbauen, etwa KptnCook. Die Recalc-Mail zählt die Stufen der letzten
+30 Tage und warnt bei diesem Umweg (`functions/shared/importBericht.js`, Tech-Check F33).
 
 Eine Instagram-Adresse geht an `scrapeInstagramReel` (Beschreibung und Video).
 

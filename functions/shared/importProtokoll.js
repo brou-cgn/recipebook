@@ -7,6 +7,7 @@
  * Dazu je Fehlschlag ein Eintrag in importFehlschlaege mit Quelle, Ursache, Fehlercode und dem Link in
  * Grundform (linkFuerProtokoll), gelöscht nach 30 Tagen (loeschenAb, Nachtjob nightlyLoeschfristen).
  * Keine Nutzer-ID, kein Titel, kein Fehlertext. Schreiben nur die Functions, lesen nur Admins (firestore.rules).
+ * Die Recalc-Mail zeigt die Zähler (importBericht.js, Tech-Check F33).
  * Löst failedWebImports ab (Entscheidung des Eigentümers vom 21.12.2026).
  *
  * Gezählt wird an den Eingängen der Importe (mitImportProtokoll), je Versuch: Ein Neustart oder ein zweiter
@@ -29,10 +30,10 @@ const FEHLSCHLAG_SAMMLUNG = 'importFehlschlaege';
 const LOESCHFRIST_MS = 30 * 24 * 60 * 60 * 1000;
 
 const QUELLEN = Object.freeze([...PLATTFORMEN, 'ohneLink']);
-// jsonld, microdata, text, bildschirmfoto: Stufen des Web-Imports (importStufe in runImportFromUrl);
-// eingabe: Text oder HTML aus der App bzw. dem Kurzbefehl
-const STUFEN = Object.freeze(['jsonld', 'microdata', 'text', 'bildschirmfoto', 'instagram', 'video', 'eingabe',
-  'foto', 'sonstige']);
+// jsonld, microdata, text, bildschirmfoto, bildschirmfotoTrotzDaten: Stufen des Web-Imports (importStufe in
+// runImportFromUrl); eingabe: Text oder HTML aus der App bzw. dem Kurzbefehl
+const STUFEN = Object.freeze(['jsonld', 'microdata', 'text', 'bildschirmfoto', 'bildschirmfotoTrotzDaten', 'instagram',
+  'video', 'eingabe', 'foto', 'sonstige']);
 const URSACHEN = Object.freeze(['anmeldung', 'videoZuGross', 'keinRezept', 'nichtErreichbar', 'tageslimit',
   'sonstiges']);
 

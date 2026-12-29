@@ -52,8 +52,8 @@ const KURZES_ERGEBNIS = {
   steps: ['Senf und Essig verrühren.', 'Öl langsam unterschlagen.'],
 };
 
-/** runImportFromUrl mit gestubbtem Abruf, KI und Browser; zählt Text- und Bildaufrufe der KI. */
-function kette(html) {
+/** runImportFromUrl mit gestubbtem Abruf, KI und Browser; zählt Text- und Bildaufrufe der KI. Ohne `browser` startet keiner. */
+function kette(html, browser = {}) {
   const aufrufe = {text: 0, bild: 0, browser: 0};
   const {runImportFromUrl} = ladeMitStubs('./shared/importSources', {
     '(^|/)oeffentlicherAbruf$': (echt) => ({
@@ -77,8 +77,34 @@ function kette(html) {
         throw new Error('kein Browser im Test');
       },
     }),
+    ...browser,
   });
   return {runImportFromUrl, aufrufe};
+}
+
+/** Browser, dessen Seite `hoehe` Pixel hoch ist und sich fotografieren lässt. */
+const browserMitSeite = (hoehe) => ({
+  '(^|/)launchBrowser$': () => ({launchBrowser: async () => ({close: async () => {}})}),
+  '(^|/)browserSeite$': () => ({
+    akzeptiereConsent: async () => {},
+    oeffneGeschuetzteSeite: async () => ({
+      goto: async () => {}, waitForSelector: async () => {}, evaluate: async () => hoehe, screenshot: async () => 'A'.repeat(200),
+    }),
+  }),
+});
+
+/** Führt `lauf` mit vorgestellter Uhr aus: Die Import-Kette wartet mehrmals, bis die Seite aufgebaut ist. */
+async function ohneWarten(t, lauf) {
+  t.mock.timers.enable({apis: ['setTimeout', 'Date'], now: Date.now()});
+  let ende = null;
+  lauf().then((wert) => { ende = {wert}; }, (fehler) => { ende = {fehler}; });
+  while (!ende) {
+    await new Promise(setImmediate);
+    t.mock.timers.tick(2000);
+  }
+  t.mock.timers.reset();
+  if (ende.fehler) throw ende.fehler;
+  return ende.wert;
 }
 
 test('kurzes Rezept mit vollständigen Rezeptdaten: kein Bildschirmfoto, Stufe jsonld', async () => {
@@ -101,8 +127,22 @@ test('leere Hülle mit Teaser in den Rezeptdaten: weiter wie bisher bis zum Bild
   const {runImportFromUrl, aufrufe} = kette(seite({jsonLd: DRESSING, text: 'Lädt …'}));
   const ergebnis = await runImportFromUrl('https://spa.example/rezept', {apiKey: 'k'});
   assert.equal(aufrufe.browser, 1);
-  // Bildschirmfoto gescheitert: das beste Teilergebnis, mit seiner Stufe
-  assert.equal(ergebnis.importStufe, 'jsonld');
+  // Bildschirmfoto gescheitert: das beste Teilergebnis, gezählt als Umweg, denn die Seite nannte Zutaten und Schritte
+  assert.deepEqual(ergebnis.steps, KURZES_ERGEBNIS.steps);
+  assert.equal(ergebnis.importStufe, 'bildschirmfotoTrotzDaten');
+});
+
+test('Bildschirmfoto gelingt: Nannte die Seite Zutaten und Schritte, zählt es als Umweg, sonst nicht', async (t) => {
+  const ohneSchritte = {...DRESSING, recipeInstructions: undefined};
+  for (const [jsonLd, hoehe, bilder, stufe] of [
+    [DRESSING, 800, 1, 'bildschirmfotoTrotzDaten'],
+    [DRESSING, 2000, 3, 'bildschirmfotoTrotzDaten'], // lange Seite in mehreren Bildern
+    [ohneSchritte, 800, 1, 'bildschirmfoto'],
+  ]) {
+    const {runImportFromUrl, aufrufe} = kette(seite({jsonLd, text: 'Lädt …'}), browserMitSeite(hoehe));
+    const ergebnis = await ohneWarten(t, () => runImportFromUrl('https://spa.example/rezept', {apiKey: 'k'}));
+    assert.deepEqual([ergebnis.title, aufrufe.bild, ergebnis.importStufe], ['aus Bild', bilder, stufe]);
+  }
 });
 
 test('Rezeptdaten ohne Schritte: alte Regel, nächste Stufe ist der Seitentext', async () => {
@@ -307,23 +347,24 @@ function instagramKette(browserArt, kiErgebnis) {
   }).runImportFromInstagram;
 }
 
-test('Instagram: Login-Wall meldet „Anmeldung nötig“ mit dem Weg über den Video-Upload', async () => {
+const holeReel = (t, runImportFromInstagram) =>
+  ohneWarten(t, () => runImportFromInstagram('https://www.instagram.com/reel/ABC/', {apiKey: 'k'}));
+
+test('Instagram: Login-Wall meldet „Anmeldung nötig“ mit dem Weg über den Video-Upload', async (t) => {
   const runImportFromInstagram = instagramKette({loginWall: true}, KURZES_ERGEBNIS);
-  await assert.rejects(runImportFromInstagram('https://www.instagram.com/reel/ABC/', {apiKey: 'k'}),
-      mitUrsache('anmeldung'));
+  await assert.rejects(holeReel(t, runImportFromInstagram), mitUrsache('anmeldung'));
 });
 
-test('Instagram: eine leere KI-Antwort ist kein Rezept (Tech-Check F31)', async () => {
+test('Instagram: eine leere KI-Antwort ist kein Rezept (Tech-Check F31)', async (t) => {
   const text = 'Bildunterschrift mit vielen Worten über das Abendessen. '.repeat(10);
   const runImportFromInstagram = instagramKette({bodyText: text}, {title: 'Reel', ingredients: [], steps: []});
-  await assert.rejects(runImportFromInstagram('https://www.instagram.com/reel/ABC/', {apiKey: 'k'}),
-      mitUrsache('keinRezept'));
+  await assert.rejects(holeReel(t, runImportFromInstagram), mitUrsache('keinRezept'));
 });
 
-test('Instagram: ein Ergebnis nennt die Stufe instagram', async () => {
+test('Instagram: ein Ergebnis nennt die Stufe instagram', async (t) => {
   const text = 'Bildunterschrift mit vielen Worten über das Abendessen. '.repeat(10);
   const runImportFromInstagram = instagramKette({bodyText: text}, KURZES_ERGEBNIS);
-  const ergebnis = await runImportFromInstagram('https://www.instagram.com/reel/ABC/', {apiKey: 'k'});
+  const ergebnis = await holeReel(t, runImportFromInstagram);
   assert.equal(ergebnis.importStufe, 'instagram');
 });
 

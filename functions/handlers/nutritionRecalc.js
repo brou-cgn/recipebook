@@ -15,6 +15,7 @@ const {NUTRITION_REFERENCE_COLLECTION, leseZutatenmenge} = require('../shared/nu
 const {smtpHost, smtpPort, smtpUser, smtpPassword, smtpFrom, geminiApiKey} = require('../shared/secrets');
 const {mailVersandFehler} = require('../shared/mailFehler');
 const {buildModellHinweisSection} = require('../shared/modellHinweis');
+const {buildImportSection, ladeImporte} = require('../shared/importBericht');
 const {buildKiVerbrauchSection, ladeKiVerbrauch} = require('../shared/kiVerbrauch');
 
 /** Was der Nachtlauf von einem Rezept braucht, auch für den Tag „Low Carb“ (lowCarb.js). */
@@ -79,8 +80,15 @@ function nutritionRecalcLabel(entry) {
   return [grund, nutritionRecalcLowCarbLabel(entry.lowCarbAction)].filter(Boolean).join(', ');
 }
 
-function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inventorySection = null,
-    modellSection = null, kiVerbrauchSection = null) {
+/**
+ * Die Mail nach einem Nährwert-Recalc.
+ * @param {Object} report - Ergebnis des Laufs
+ * @param {string} runAt - Zeitpunkt als Text
+ * @param {Array<{text: string, html: string, warnung: (boolean|undefined)}|null>} abschnitte - hängen in dieser
+ *   Reihenfolge am Bericht, null fällt weg
+ * @return {{subject: string, text: string, html: string}}
+ */
+function buildNutritionRecalcSummaryMail(report, runAt, abschnitte) {
   const updatedCount = report.updatedRecipes.length;
   const failedCount = report.failedRecipes.length;
   const skippedCount = report.skippedRecipes.length;
@@ -92,7 +100,7 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
   const korrigierteSummen = report.updatedRecipes.filter((entry) => entry.grund === 'summe').length;
   const status = failedCount === 0 && !report.fatalError ? '✅ Erfolgreich' : '⚠️ Mit Fehlern';
   // Warnung zu den KI-Modellen (Tech-Check F29) auch im Betreff, damit sie nicht in der täglichen Mail untergeht
-  const modellWarnung = modellSection?.warnung ? ' · ⚠️ KI-Modell prüfen' : '';
+  const modellWarnung = abschnitte.some((abschnitt) => abschnitt?.warnung) ? ' · ⚠️ KI-Modell prüfen' : '';
   const subject = `[RecipeBook] Nährwert-Recalc ${status}${modellWarnung} (${runAt})`;
 
   let text = `Nährwert-Recalc Bericht\n`;
@@ -122,18 +130,7 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
       text += `- ${entry.title} (${entry.recipeId}): ${entry.error}\n`;
     });
   }
-  if (modellSection) {
-    text += modellSection.text;
-  }
-  if (kiVerbrauchSection) {
-    text += kiVerbrauchSection.text;
-  }
-  if (usageSection) {
-    text += usageSection.text;
-  }
-  if (inventorySection) {
-    text += inventorySection.text;
-  }
+  text += abschnitte.map((abschnitt) => abschnitt?.text ?? '').join('');
 
   const htmlList = (entries, formatter) => {
     if (!entries || entries.length === 0) return '<p>Keine</p>';
@@ -162,10 +159,7 @@ function buildNutritionRecalcSummaryMail(report, runAt, usageSection = null, inv
   })}
       <h3>Fehlgeschlagene Rezepte</h3>
       ${htmlList(report.failedRecipes, (entry) => `${escapeNutritionRecalcHtml(entry.title)} (${escapeNutritionRecalcHtml(entry.recipeId)}): ${escapeNutritionRecalcHtml(entry.error)}`)}
-      ${modellSection ? modellSection.html : ''}
-      ${kiVerbrauchSection ? kiVerbrauchSection.html : ''}
-      ${usageSection ? usageSection.html : ''}
-      ${inventorySection ? inventorySection.html : ''}
+      ${abschnitte.map((abschnitt) => abschnitt?.html ?? '').join('')}
     </div>
   `;
 
@@ -252,33 +246,19 @@ async function loadFirestoreUsageSection() {
 }
 
 /**
- * Bestand je Collection für den Recalc-Bericht. Schlägt nie fehl: bei einem
- * Fehler oder nach 60 s steht ein Hinweis im Bericht.
- *
+ * Ein Abschnitt des Berichts aus Firestore. Schlägt nie fehl: Bei einem Fehler steht ein Hinweis im Bericht.
+ * @param {string} name - fürs Log
+ * @param {Function} lade - (db) => Promise mit den Daten
+ * @param {Function} baue - (daten | {error}) => {text, html}
  * @return {Promise<{text: string, html: string}>}
  */
-async function loadFirestoreInventorySection() {
+async function ladeAbschnitt(name, lade, baue) {
   try {
-    const inventory = await fetchFirestoreInventory({db: getFirestore()});
-    return buildFirestoreInventorySection(inventory);
-  } catch (error) {
-    const message = (error && error.message) || String(error);
-    console.warn('loadFirestoreInventorySection: Bestand nicht verfügbar:', message);
-    return buildFirestoreInventorySection({error: message});
-  }
-}
-
-/**
- * Verbrauch der KI je Funktion (Tech-Check F30). Schlägt nie fehl: Bei einem Fehler steht ein Hinweis im Bericht.
- * @return {Promise<{text: string, html: string}>}
- */
-async function loadKiVerbrauchSection() {
-  try {
-    return buildKiVerbrauchSection(await ladeKiVerbrauch(getFirestore()));
+    return baue(await lade(getFirestore()));
   } catch (error) {
     const grund = (error && error.message) || String(error);
-    console.warn('loadKiVerbrauchSection: Verbrauch nicht verfügbar:', grund);
-    return buildKiVerbrauchSection({error: grund});
+    console.warn(`Recalc-Mail: ${name} nicht verfügbar:`, grund);
+    return baue({error: grund});
   }
 }
 
@@ -297,13 +277,13 @@ function loadModellHinweisSection() {
 
 async function sendNutritionRecalcSummary(report) {
   const runAt = new Date(report.finishedAt || Date.now()).toLocaleString('de-DE', {timeZone: 'Europe/Berlin'});
-  const [usageSection, inventorySection, kiVerbrauchSection] = await Promise.all([
+  const mailContent = buildNutritionRecalcSummaryMail(report, runAt, await Promise.all([
+    loadModellHinweisSection(),
+    ladeAbschnitt('KI-Verbrauch', ladeKiVerbrauch, buildKiVerbrauchSection),
+    ladeAbschnitt('Importe', ladeImporte, buildImportSection),
     loadFirestoreUsageSection(),
-    loadFirestoreInventorySection(),
-    loadKiVerbrauchSection(),
-  ]);
-  const mailContent = buildNutritionRecalcSummaryMail(report, runAt, usageSection, inventorySection,
-      loadModellHinweisSection(), kiVerbrauchSection);
+    ladeAbschnitt('Firestore-Bestand', (db) => fetchFirestoreInventory({db}), buildFirestoreInventorySection),
+  ]));
   await sendAdminReportMail({
     subject: mailContent.subject,
     text: mailContent.text,

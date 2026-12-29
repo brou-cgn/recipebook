@@ -1,9 +1,10 @@
 # Vorhaben: Drucklayout (Vorlagen konfigurieren mit Word-Gefühl)
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 25.11.2026
-(Stufen 1 bis 3 gemergt und ausgeliefert, Aufbau C gewählt; der Umfang der Optionen ist noch zu entscheiden,
-bevor Stufe 4 beginnt).
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 29.12.2026.
+**Pausiert** (Entscheidung des Eigentümers vom 29.12.2026: „Vorerst pausieren“). Stufen 1 bis 3 sind gemergt und
+ausgeliefert, Aufbau C ist gewählt. Geht es weiter, sind zuerst die Fragen unter „Offen“ zu klären: Anordnung ändern und
+Umfang der Optionen.
 
 **Ziel:** Die Konfiguration der Druckvorlagen unter Einstellungen › Drucklayout ist bedienbar und fühlt
 sich an wie Word: Menüband oben, das Blatt im Mittelpunkt, Formatvorlagen, Elemente verschiebbar. Dafür
