@@ -4270,7 +4270,9 @@ describe('RecipeDetail - Kulinarik icon', () => {
     });
 
     const cuisineBadge = screen.getByTitle('Italian').closest('.cuisine-badge');
-    expect(cuisineBadge.textContent.replace(/ /g, ' ')).toBe('French  🍝');
+    expect(cuisineBadge.textContent).toBe('French 🍝');
+    // Der sichtbare Abstand zum Symbol hängt an der Klasse, nicht am Leerzeichen
+    expect(screen.getByText('French')).toHaveClass('cuisine-badge-item--vor-symbol');
     expect(cuisineBadge.textContent).not.toContain(',');
   });
 });
