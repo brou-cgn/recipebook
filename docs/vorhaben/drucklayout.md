@@ -4,7 +4,7 @@ Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offe
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 29.12.2026.
 **Umgesetzt** (Auftrag des Eigentümers vom 29.12.2026: „Druckdesign vollständig umsetzen“, Reihenfolge 4 → 6 → 5 → 7,
 ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Stufen 1 bis 4 und 6 sind gemergt und ausgeliefert,
-Stufe 5 (PR #4075) und Stufe 7 (Abschluss, PR folgt) warten auf den Merge. Aufbau C ist gewählt, die Fragen unter
+Stufe 5 (PR #4075) und Stufe 7 (Abschluss, PR #4076) warten auf den Merge. Aufbau C ist gewählt, die Fragen unter
 „Offen“ (Anordnung ändern, Umfang der Optionen) sind entschieden; was noch aussteht, sind die Prüfungen am Gerät.
 
 **Ziel:** Die Konfiguration der Druckvorlagen unter Einstellungen › Drucklayout ist bedienbar und fühlt
@@ -95,7 +95,7 @@ Alle Entscheidungen vom Eigentümer am 25.11.2026 per Auswahl, soweit nicht ande
 | 4 | **Editor nach Entwurf C**: Menüband oben, Blatt im Mittelpunkt (Zoom, Seitenzahl), Auswahl im Blatt, das Menüband formatiert das Angeklickte. Löst Seitenleiste und schwebende Leiste ab. | gemergt 29.12.2026 (PR #4072, Merge 7f90340; Deploy-Lauf 2435 übersprang den Deploy nach einem Netzfehler im Version Bump, Issue #4073, ausgeliefert dann mit Deploy-Lauf 2436 nach dem Merge von Stufe 6); Einzelheiten unter „Stufe 4: Umsetzung und Prüfung“ |
 | 5 | **Formatvorlagen**: Stile (Titel, Überschrift, Fließtext, Infos) statt Einzelformatierung je Element, Schriftart je Vorlage wählbar. Braucht eine Erweiterung des Datenmodells und eine Regel, wie gespeicherte Einzelformatierungen (`overrides`) übergehen (entschieden am 29.12.2026, siehe „Entschieden“). | PR #4075 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-5-formatvorlagen`, Commit f31ee702); Einzelheiten unter „Stufe 5: Umsetzung und Prüfung“ |
 | 6 | **Elemente verschieben**: Blöcke im Blatt umsortieren, Fotos umsetzen, wie im Detailblatt gezeichnet. Neue Funktion; braucht eine Reihenfolge im Datenmodell. | gemergt 29.12.2026 (PR #4074, Merge 4bba6a0, Deploy-Lauf 2436 erfolgreich); Einzelheiten unter „Stufe 6: Umsetzung und Prüfung“ |
-| 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | Branch `claude/drucklayout-stufe-7-abschluss` (Commit folgt, noch kein PR), gestapelt auf PR #4075; Einzelheiten unter „Stufe 7: Abschluss“ |
+| 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | PR #4076 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-7-abschluss`, Commit fbcb3328, gestapelt auf PR #4075); Einzelheiten unter „Stufe 7: Abschluss“ |
 
 Reihenfolge 2 vor 3 bis 6, damit die neue Oberfläche in der bereinigten Struktur entsteht. Für die offenen Stufen
 gilt seit dem 29.12.2026 die Reihenfolge 4 → 6 → 5 → 7: Das Verschieben kommt vor den Formatvorlagen, weil die
@@ -515,8 +515,8 @@ ersten Seite wie der Vorschau; die Seitenumbruch-Markierung bleibt ungefähr.
 
 ## Stufe 7: Abschluss (29.12.2026)
 
-Branch `claude/drucklayout-stufe-7-abschluss`, begonnen auf Stufe 5 (PR #4075 noch offen), der PR geht deshalb
-gestapelt gegen `claude/drucklayout-stufe-5-formatvorlagen`; nach dem Merge von #4075 kann er auf `main` umgestellt
+PR #4076 (Branch `claude/drucklayout-stufe-7-abschluss`, Commit fbcb3328), begonnen auf Stufe 5 (PR #4075 noch
+offen), der PR geht deshalb gestapelt gegen `claude/drucklayout-stufe-5-formatvorlagen`; nach dem Merge von #4075 kann er auf `main` umgestellt
 werden. Kein Produktivcode: nur Doku, Tracker und der Machbarkeitstest.
 
 **Doku:** `docs/features/druck.md` von 759 auf 278 Zeilen. Die Entwicklerdoku (Vorlagen, Einstellungen, Bausteine,
