@@ -186,6 +186,10 @@ erzwungen — wo das gilt, steht die Datei dabei.
   kein Fenster (`aria-modal`), kein „Rückgängig“, keine Eingabe in einem Feld, kein Kochmodus und kein laufender Timer
   (`src/utils/neueVersion.js`). Ginge mit einem Neuladen etwas verloren, das dort nicht auffällt, dort ergänzen. Auf ein
   Neuladen beim ersten Besuch darf sich nichts verlassen, es gibt keines mehr.
+- **Fehler beim Zeichnen** (Tech-Check P74): Jede Ansicht steht in einer `src/app/Fehlergrenze.js` (gesetzt in `Hauptapp.js`,
+  um alles in `src/index.js`). Stolpert sie oder kommt ihr Teil der App nicht an, steht dort eine Meldung mit einem Weg
+  heraus, statt dass die ganze App weiß wird. Neue Ansichten in `Ansicht.js` sind damit abgedeckt; was jemand dort neu öffnen
+  kann, gehört auch in `ort` (`useNavigation.js`), sonst verschwindet die Meldung beim Wechsel nicht.
 - **Knöpfe**: `src/components/Button.js` mit den Rollen `primary` (die eine abschließende Aktion,
   höchstens eine je Bildschirm oder Dialog), `secondary` (Abbrechen, Zurück, weitere Aktionen),
   `danger` (nur die Bestätigung im Lösch-Dialog), `danger-quiet` (Löschen in Werkzeugleisten) und

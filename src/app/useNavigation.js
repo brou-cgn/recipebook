@@ -58,6 +58,12 @@ export default function useNavigation(startAnsicht) {
   const { currentView } = bereich;
   const { isSettingsOpen, selectedRecipe, selectedMenu, profil, rezeptFormular, menueFormular, tutorialFormular } = offen;
   const formularOffen = Boolean(rezeptFormular || menueFormular || tutorialFormular);
+  // Wo jemand ist: Geht es woanders weiter, versucht es die Fehlergrenze wieder. Darin steht nur, was jemand selbst öffnet, und davon die
+  // ID: Zählte auch jeder neue Stand der Daten oder was Ansichten beim Auf- und Abbau melden, begänne eine kaputte endlos von vorn.
+  const ort = JSON.stringify([
+    currentView, isSettingsOpen, profil?.userId, selectedRecipe?.id, selectedMenu?.id, offen.selectedGroup?.id,
+    rezeptFormular && [rezeptFormular.recipe?.id], menueFormular && [menueFormular.menu?.id], tutorialFormular && [tutorialFormular.tutorial?.id],
+  ]);
   // Das Kochbuch bleibt stehen, solange ein Rezept oder Profil darüber offen ist, nur ausgeblendet: Baute es sich beim Zurück neu auf,
   // begänne die Liste kurz oben, spränge zur alten Stelle und lüde alle Bilder neu.
   const kochbuchSteht = !isSettingsOpen && !formularOffen && !selectedMenu && !EIGENE_ANSICHT.has(currentView);
@@ -65,6 +71,7 @@ export default function useNavigation(startAnsicht) {
   return {
     ...bereich,
     ...offen,
+    ort,
     kuechenbetrieb,
     setKuechenbetriebTab: (activeTab) => setKuechenbetrieb((bisher) => ({ ...bisher, activeTab })),
     oeffnePersonalData,

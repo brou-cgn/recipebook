@@ -78,6 +78,22 @@ describe('useNavigation', () => {
     expect(nav().kuechenbetrieb).toEqual({ activeTab: 'app', visibleTabs: null });
   });
 
+  test('der Ort folgt dem, was jemand öffnet, nicht neuen Daten und nicht dem, was Ansichten melden (Fehlergrenze.js)', () => {
+    const { nav, oeffne, wechsle } = starte();
+    const orte = [nav().ort];
+    const neuerOrt = () => orte.push(nav().ort) && new Set(orte).size === orte.length;
+    oeffne({ selectedRecipe: { id: 'r1', title: 'Linsensuppe' } });
+    expect(neuerOrt()).toBe(true);
+    oeffne({ selectedRecipe: { id: 'r1', title: 'Linsensuppe mit Essig' }, isKuechePersonalDataOpen: true });
+    expect(nav().ort).toBe(orte.at(-1));
+    oeffne({ selectedRecipe: null, rezeptFormular: { recipe: { id: 'r1' } } });
+    expect(neuerOrt()).toBe(true);
+    oeffne({ rezeptFormular: { recipe: null } });
+    expect(neuerOrt()).toBe(true);
+    wechsle('menus');
+    expect(neuerOrt()).toBe(true);
+  });
+
   test('ändert sich nichts, zeichnet auch nichts neu', () => {
     let zeichnungen = 0;
     const { result } = renderHook(() => {

@@ -1179,6 +1179,28 @@ describe('App authentication view handling', () => {
     expect(screen.queryByRole('navigation', { name: 'Hauptnavigation' })).not.toBeInTheDocument();
   });
 
+  test('stolpert die Rezeptansicht, bleiben Kopfzeile und Menü, und es geht zurück ins Kochbuch (Tech-Check P74)', async () => {
+    erwarteMeldung('kaputtes Rezept');
+    mockGetRolePermissions.mockResolvedValue({ user: { startseite: true } });
+    render(<App />);
+    expect(await screen.findByTestId('login-view')).toBeInTheDocument();
+    await act(async () => {
+      mockAuthStateCallback({ id: 'user-1', vorname: 'Test', email: 'test@example.com', role: 'user', startseite: true });
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'go-recipes' }));
+
+    mockRecipeDetailProps.mockImplementation(() => { throw new Error('kaputtes Rezept'); });
+    fireEvent.click(await screen.findByRole('button', { name: 'open-recipe' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Hier ist etwas schiefgegangen');
+    expect(screen.getByRole('button', { name: 'go-recipes' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kochbuch öffnen' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByTestId('recipe-list-view')).toBeVisible();
+    expect(screen.getByRole('navigation', { name: 'Hauptnavigation' })).toBeInTheDocument();
+    await act(async () => {}); // die Symbole der Leiste
+  });
+
   test('bottom navigation is hidden when the menu form is open', async () => {
     render(<App />);
     expect(await screen.findByTestId('login-view')).toBeInTheDocument();
