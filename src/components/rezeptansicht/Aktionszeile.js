@@ -124,7 +124,7 @@ export default function Aktionszeile({
         currentUser={currentUser}
         onOpenModal={onBewertung}
       />
-      {rechte.oeffentlich && !recipe.shareId && (
+      {rechte.oeffentlich && rechte.freigeben && !recipe.shareId && (
         <Button onClick={teilen.teile} loading={teilen.legtAn} title={tAnsicht('rezeptTeilen')}>
           {teilen.legtAn ? tAnsicht('teilenLaeuft') : tAnsicht('teilen')}
         </Button>

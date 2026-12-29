@@ -372,6 +372,21 @@ describe('RecipeDetail - Cooking Mode Layout', () => {
     expect(stepCards[1]).not.toHaveClass('active');
   });
 
+  test('Pfeiltasten in einem Dialog gehören ihm, die Schritte dahinter bleiben stehen (Tech-Check M27)', () => {
+    setMockWindowWidth(400);
+    const { getByLabelText } = renderWithProviders(
+      <>
+        <RecipeDetail recipe={mockRecipe} onBack={() => {}} onEdit={() => {}} onDelete={() => {}} currentUser={currentUser} />
+        <div role="dialog" aria-modal="true" aria-label="Kochdatum"><input type="date" aria-label="Datum" /></div>
+      </>
+    );
+    fireEvent.click(document.querySelector('.overlay-cooking-mode-static'));
+
+    // false hieße: abgefangen, im Datumsfeld bewegte sich nichts
+    expect(fireEvent.keyDown(getByLabelText('Datum'), { key: 'ArrowRight' })).toBe(true);
+    expect(document.querySelectorAll('.step-card')[0]).toHaveClass('active');
+  });
+
   test('auto-activates card on scroll/swipe', async () => {
     setMockWindowWidth(400);
 

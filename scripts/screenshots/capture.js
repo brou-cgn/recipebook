@@ -884,6 +884,20 @@ const SCREENS = [
     },
   },
   { name: 'rezept', run: async (page, shot) => { await openRecipe(page, 'Linsensuppe mit Kreuzkümmel'); await shot(); } },
+  {
+    // Weder eigenes Foto noch Kategoriebild (Tech-Check P75): „Kochmodus“ und „Schließen“ stehen trotzdem oben, am Rechner bleibt die Kopfleiste
+    name: 'rezept-ohne-bild',
+    variants: ['desktop-hell', 'handy-hell', 'handy-dunkel', 'tablet-hell'],
+    run: async (page, shot) => {
+      await patchDoc('recipes/rezept-linsensuppe', { image: undefined, images: undefined });
+      try {
+        await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+        await shot();
+      } finally {
+        await patchDoc('recipes/rezept-linsensuppe', { image: placeholderImage(RECIPES.find((r) => r.id === 'rezept-linsensuppe').hue) });
+      }
+    },
+  },
   // Meldung statt der Ansicht (src/app/Fehlergrenze.js, Tech-Check P74): Ihr Code kommt nicht an, oder sie stolpert beim Zeichnen
   ...Object.entries({
     'rezept-nicht-geladen': `const fehler = new Error('Test');

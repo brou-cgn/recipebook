@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor, within, cleanup } from '@testing-library/react';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import MenuDetail from './MenuDetail';
 
@@ -20,9 +20,9 @@ jest.mock('./RecipeCard', () => function MockRecipeCard({ recipe, onClick, isFav
   );
 });
 
-jest.mock('./ShoppingListModal', () => function MockShoppingListModal({ items }) {
+jest.mock('./ShoppingListModal', () => function MockShoppingListModal({ items, onEnableSharing }) {
   return (
-    <ul data-testid="shopping-list">
+    <ul data-testid="shopping-list" data-legt-link-an={Boolean(onEnableSharing)}>
       {(items || []).map((item, i) => (
         <li key={i} data-testid="shopping-item">{item.text}</li>
       ))}
@@ -55,12 +55,14 @@ jest.mock('../utils/customLists', () => ({
   getDarkModePreference: () => false,
 }));
 
+let mockDarfRezepteBearbeiten = false;
 jest.mock('../utils/userManagement', () => ({
   canEditMenu: () => true,
   canDeleteMenu: () => true,
   // Weinbegleitung: ohne Recht kein Knopf „Weinbegleitung erstellen“
-  canEditRecipes: () => false,
+  canEditRecipes: () => mockDarfRezepteBearbeiten,
 }));
+beforeEach(() => { mockDarfRezepteBearbeiten = false; });
 
 jest.mock('../utils/menuFirestore', () => ({
   enableMenuSharing: jest.fn(() => Promise.resolve('new-share-id')),
@@ -581,6 +583,15 @@ describe('MenuDetail - Shopping List with Linked Recipes', () => {
     expect(texts).toContain('375 g Mehl');
     // Water should be skipped
     expect(texts.some((t) => t.toLowerCase().includes('wasser'))).toBe(false);
+  });
+
+  test('Einkaufsliste legt nur dann einen Freigabe-Link für Bring! an, wenn die Regeln es erlauben (Tech-Check P76)', async () => {
+    await openShoppingList(menuWith6Pizzas, recipes6Pizzas);
+    expect(screen.getByTestId('shopping-list')).toHaveAttribute('data-legt-link-an', 'false');
+    cleanup();
+    mockDarfRezepteBearbeiten = true;
+    await openShoppingList(menuWith6Pizzas, recipes6Pizzas);
+    expect(screen.getByTestId('shopping-list')).toHaveAttribute('data-legt-link-an', 'true');
   });
 
   test('linked recipe ingredients appear exactly once (not once per main recipe)', async () => {

@@ -13,13 +13,13 @@ const WISCHPAUSE_MS = 100;
 
 const texteVon = (schritte) => cookingSteps({ steps: schritte }).map((schritt) => (typeof schritt === 'string' ? schritt : schritt.text));
 
-/** Pfeiltasten blättern, im Querformat auch hoch und runter: Dort liegen die Karten untereinander */
+/** Pfeiltasten blättern, im Querformat auch hoch und runter: Dort liegen die Karten untereinander. In einem Dialog gehören sie ihm */
 function usePfeiltasten({ anzahl, quer, setSchritt }) {
   useEffect(() => {
     const beiTaste = (e) => {
       const zurueck = e.key === 'ArrowLeft' || (quer && e.key === 'ArrowUp');
       const weiter = e.key === 'ArrowRight' || (quer && e.key === 'ArrowDown');
-      if (!zurueck && !weiter) return;
+      if ((!zurueck && !weiter) || e.defaultPrevented || e.target.closest?.('[aria-modal="true"]')) return;
       e.preventDefault();
       setSchritt((schritt) => Math.max(0, Math.min(anzahl - 1, schritt + (weiter ? 1 : -1))));
     };

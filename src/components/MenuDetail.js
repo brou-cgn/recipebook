@@ -998,11 +998,11 @@ function MenuDetail({ menu: initialMenu, recipes, customDrinks = KEINE_GETRAENKE
           portionen={{ vorgabe: portionenVorgabe(), gewaehlt: allePortionen(portionCounts, linkedPortionCounts) }}
           shareId={menu.shareId}
           bringButtonIcon={bringButtonIcon}
-          onEnableSharing={async () => {
+          onEnableSharing={canEditRecipes(currentUser) ? async () => {
             const sid = await enableMenuSharing(menu.id);
             setMenu({ ...menu, shareId: sid });
             return sid;
-          }}
+          } : undefined}
         />
       )}
       {showPortionSelector && (
