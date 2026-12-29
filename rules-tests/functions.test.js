@@ -64,7 +64,6 @@ test.before(async () => {
   await seed({
     'users/chef': { role: 'admin', vorname: 'Chef', email: 'chef@example.test' },
     'recipeSwipeFlags/f1': { flag: 'kandidat', expiresAt: vorTagen(1), calculatedExpiresAt: vorTagen(1) },
-    'groups/alt': { type: 'private', ownerId: 'chef', memberIds: ['chef'], invitedEmails: ['Dora@example.test'] },
     'appCalls/alt': { userId: 'chef', timestamp: vorTagen(20) },
     'bringExports/alt': { items: [], expiresAt: vorTagen(2).toMillis() },
     'nutritionReferences/moehre': { ingredientID: 'moehre', recalc: true, kalorien: 41 },
@@ -85,7 +84,6 @@ test('jeder Zeitplan läuft ohne Fehler durch', async (t) => {
   }
   await t.test('und hat gearbeitet', async () => {
     assert.equal((await lies('recipeSwipeFlags/f1')).flag, null);
-    assert.equal((await lies('groups/alt')).invitedEmails, undefined);
     assert.equal(await lies('appCalls/alt'), undefined);
     assert.equal(await lies('bringExports/alt'), undefined);
     assert.equal((await lies('nutritionReferences/moehre')).recalc, false);
@@ -102,13 +100,24 @@ test('jeder Zeitplan läuft ohne Fehler durch', async (t) => {
   });
 });
 
-test('Konto: anlegen, Passwort setzen, löschen samt Login', async () => {
+test('Konto: anlegen, Einladung einlösen, Passwort setzen, löschen samt Login', async () => {
   await auth.createUser({ uid: 'anna', email: 'anna@example.test', password: 'geheim-1234' });
   await functions.createUserProfile.run({
     auth: { uid: 'anna', token: {} }, rawRequest: { headers: {}, ip: '127.0.0.1' },
     data: { vorname: 'Anna', nachname: 'Test', email: 'anna@example.test' },
   });
   assert.equal((await lies('users/anna')).role, 'read');
+
+  await seed({
+    'groups/familie': { type: 'private', ownerId: 'chef', memberIds: ['chef'] },
+    'groupInvitations/familie': { groupId: 'familie', email: 'anna@example.test' },
+    'groupInvitations/geloescht': { groupId: 'gibtEsNicht', email: 'anna@example.test' },
+  });
+  assert.deepEqual(await fehlerBei(() => functions.processGroupInvitationsOnUserRegistration.run({
+    params: { userId: 'anna' }, data: { data: () => ({ email: 'Anna@example.test' }) },
+  })), []);
+  assert.deepEqual((await lies('groups/familie')).memberIds, ['chef', 'anna']);
+  assert.equal((await db.collection('groupInvitations').get()).size, 0);
 
   const alsChef = (data) => functions.setUserPassword.run({ auth: { uid: 'chef', token: {} }, data });
   await alsChef({ targetUserId: 'anna', newPassword: 'Ganz-Neu-98765' });

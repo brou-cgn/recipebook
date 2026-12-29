@@ -444,8 +444,7 @@ service cloud.firestore {
           && request.resource.data.systemKey == 'fuerDichEntdeckt';
       }
       // Lesen: die öffentliche Systemgruppe (für alle mit Rolle, auch Gäste) und private
-      // Listen nur für Eigentümer und Mitglieder, dazu Admins (Tech-Check S16). Eingeladene
-      // E-Mail-Adressen liegen seit November 2026 in groupInvitations (siehe unten).
+      // Listen nur für Eigentümer und Mitglieder, dazu Admins (Tech-Check S16).
       // Regeln filtern keine Abfragen: der Client fragt gezielt (type == public,
       // ownerId == uid, memberIds array-contains uid), siehe groupFirestore.js.
       allow read: if (isAnyUser() && resource.data.type == 'public')
@@ -454,17 +453,6 @@ service cloud.firestore {
                         || ('memberIds' in resource.data && request.auth.uid in resource.data.memberIds)
                       ))
                   || isAdmin();
-      // Eingeladene E-Mail-Adressen stehen nicht mehr im Listendokument, sondern in
-      // groupInvitations (nur Cloud Functions, Tech-Check S16). Das alte Feld invitedEmails darf
-      // ein Client nicht mehr befüllen, nur unverändert mitschicken oder leer schreiben, wie es
-      // ältere App-Versionen beim Hinzufügen von Mitgliedern tun. Deren Einladung per E-Mail
-      // scheitert, bis sie neu laden.
-      function keepsInvitedEmailsOut() {
-        return !('invitedEmails' in request.resource.data)
-          || request.resource.data.invitedEmails.size() == 0
-          || (resource != null && 'invitedEmails' in resource.data
-              && request.resource.data.invitedEmails == resource.data.invitedEmails);
-      }
       // Schreiben (Tech-Check S31): Bis Dezember 2026 zählte nur die Rolle ab edit. Wer die ID einer
       // fremden Liste kannte (sie steht als groupId an jedem Rezept darin), konnte sich eintragen,
       // die Liste lesen, umbenennen oder löschen. Jetzt je Weg der App eine Regel:
@@ -514,18 +502,19 @@ service cloud.firestore {
                .affectedKeys().hasOnly([request.auth.uid]);
       }
       // textUebersetzung schreiben nur Cloud Functions (setsTextUebersetzung, changesTextUebersetzung).
+      // invitedEmails legt kein Client an oder ändert es: Eingeladene Adressen stehen in groupInvitations
+      // (siehe unten), nicht hier, wo alle Mitglieder sie läsen. Bis November 2026 schrieb die App sie hierher.
       allow create: if (isAdmin() || legtEigeneListeAn() || isOwnFuerDichEntdecktList())
-                    && keepsInvitedEmailsOut() && !setsTextUebersetzung();
+                    && !('invitedEmails' in request.resource.data) && !setsTextUebersetzung();
       allow update: if (isAdmin() || verwaltetEigeneListe() || pflegtRezepteDerListe() || uebernimmtInZielliste()
                         || traegtSichAus() || isOwnFuerDichEntdecktList())
-                    && keepsInvitedEmailsOut() && !changesTextUebersetzung();
+                    && !geaenderteListenFelder().hasAny(['invitedEmails']) && !changesTextUebersetzung();
       allow delete: if isAdmin() || (isEditOrAdmin() && istEigentuemer());
     }
 
     // Einladungen in private Listen per E-Mail (Tech-Check S16): Adressen noch nicht registrierter
-    // Eingeladener. Nur die Cloud Functions sendGroupInvitationEmail,
-    // processGroupInvitationsOnUserRegistration und nightlyGroupInvitationsMigration lesen und
-    // schreiben, kein Client (auch keine Admins).
+    // Eingeladener. Nur die Cloud Functions sendGroupInvitationEmail und
+    // processGroupInvitationsOnUserRegistration lesen und schreiben, kein Client (auch keine Admins).
     match /groupInvitations/{invitationId} {
       allow read, write: if false;
     }

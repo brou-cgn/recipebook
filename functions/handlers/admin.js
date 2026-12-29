@@ -13,7 +13,7 @@ const {requireAiCaller} = require('../shared/auth');
 const {escapeHtml} = require('../shared/common');
 const {registrierungErlaubt} = require('../shared/registrierungsLimit');
 const {
-  acceptInvitations, addRegisteredMember, assertCanInvite, migrateLegacyInvitedEmails, recordInvitation,
+  acceptInvitations, addRegisteredMember, assertCanInvite, recordInvitation,
 } = require('../groupInvitations');
 const {raeumeKontoAuf} = require('../accountCleanup');
 const {consolidateCallLogs, formatConsolidationSummary} = require('../callLogConsolidation');
@@ -60,8 +60,7 @@ async function consumeInvitationQuota(uid) {
 /**
  * Cloud Function: Invite an email address into a private list.
  * Stores the invitation in `groupInvitations` (readable only by Cloud Functions,
- * Tech-Check S16; until November 2026 the client wrote it into
- * `groups/{id}.invitedEmails`, where every member of the list could read it).
+ * Tech-Check S16), never in the list document, which every member of the list reads.
  * An existing account joins the list right away (Tech-Check P23); invitations are
  * only redeemed on registration, so one would have no effect. Otherwise the
  * invitation is stored and, unless the address already received one, an invitation
@@ -231,8 +230,7 @@ exports.sendGroupInvitationEmail = onCall(
 
 /**
  * Firestore trigger: automatically add a newly registered user to all private groups
- * they were previously invited to by email (`groupInvitations`; until the nightly
- * migration has run also the old field `groups.invitedEmails`, Tech-Check S16).
+ * they were previously invited to by email (`groupInvitations`, Tech-Check S16).
  * Triggered when a new document is created in the 'users' collection.
  */
 exports.processGroupInvitationsOnUserRegistration = onDocumentCreated(
@@ -276,31 +274,6 @@ exports.processGroupInvitationsOnUserRegistration = onDocumentCreated(
         });
         console.log(`processGroupInvitationsOnUserRegistration: invitation marked as processed for user ${userId}`);
       }
-    },
-);
-
-/**
- * Scheduled Cloud Function: move the old field `groups/{id}.invitedEmails` into
- * `groupInvitations` (Tech-Check S16). Until November 2026 the client wrote the
- * addresses of invited, not yet registered people into the list document, where
- * every member of the list could read them. Idempotent: lists without the field are
- * left alone, so after the first run each night only reads the list documents.
- * Remove together with the old-field branch in acceptInvitations once a run has
- * reported no lists left (Tracker: Tech-Check S16).
- *
- * Schedule: every day at 03:20 Europe/Berlin.
- */
-exports.nightlyGroupInvitationsMigration = onSchedule(
-    {
-      schedule: '20 3 * * *',
-      timeZone: 'Europe/Berlin',
-    },
-    async (_event) => {
-      const result = await migrateLegacyInvitedEmails(getFirestore(), {FieldValue, FieldPath});
-      console.log(
-          `nightlyGroupInvitationsMigration: checked ${result.checked} list(s), cleaned ${result.groups}, ` +
-          `moved ${result.invitations} invitation(s)`,
-      );
     },
 );
 
