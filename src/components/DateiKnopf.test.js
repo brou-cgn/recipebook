@@ -34,6 +34,15 @@ describe('DateiKnopf', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it('leert das Feld danach, damit sich dieselbe Datei noch einmal wählen lässt', () => {
+    const gemeldet = jest.fn();
+    const { container } = render(<DateiKnopf label="Bild hinzufügen" onChange={(e) => gemeldet(e.target.files.length)}>+</DateiKnopf>);
+    const leeren = jest.spyOn(feld(container), 'value', 'set');
+    fireEvent.change(feld(container), { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } });
+    expect(gemeldet).toHaveBeenCalledWith(1);
+    expect(leeren).toHaveBeenCalledWith('');
+  });
+
   it('sperrt Knopf und Feld gemeinsam', () => {
     const { container } = render(
       <DateiKnopf label="Bild hinzufügen" onChange={() => {}} disabled aria-busy>+</DateiKnopf>,

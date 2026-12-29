@@ -23,7 +23,10 @@ export default function DateiKnopf({ label, title = label, id, accept, multiple 
         id={id}
         accept={accept}
         multiple={multiple}
-        onChange={onChange}
+        onChange={(e) => {
+          onChange(e);
+          e.target.value = ''; // Dieselbe Datei lässt sich dann noch einmal wählen
+        }}
         disabled={disabled}
         style={{ display: 'none' }}
       />

@@ -65,6 +65,21 @@ describe('mergeVersionChanges', () => {
     expect(merged.steps[0]).toEqual({ type: 'step', text: 'Teig anrühren.' });
   });
 
+  it('eine Zutat mit anderer Menge behält ihre Zuordnung, eine andere Zutat nicht', () => {
+    const original = {
+      ...recipe,
+      ingredients: [
+        { type: 'ingredient', text: '75 g getrocknete Tomaten', ingredientID: 'tomate_getrocknet' },
+        { type: 'ingredient', text: '200 g Mehl', ingredientID: 'mehl' },
+      ],
+    };
+    const ingredients = ['100 g Dinkelmehl', '150 g getrocknete Tomaten'].map((text) => ({ type: 'ingredient', text }));
+    expect(mergeVersionChanges(original, { ...result, ingredients }).ingredients).toEqual([
+      { type: 'ingredient', text: '100 g Dinkelmehl' },
+      { type: 'ingredient', text: '150 g getrocknete Tomaten', ingredientID: 'tomate_getrocknet' },
+    ]);
+  });
+
   it('erhält id, Bild und übernimmt Zeitangaben nur, wenn gültig', () => {
     const merged = mergeVersionChanges(recipe, { ...result, kochdauer: null });
     expect(merged.id).toBe('r1');

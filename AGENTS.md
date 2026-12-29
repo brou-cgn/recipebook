@@ -32,6 +32,13 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Berechnen), ändert das Rezept über dessen `aendere` mit seiner ID, sonst landet es in dem, das inzwischen da steht. Was
   jemand an einem Rezept darf, sagt `rechte.js`. Was die App schon geladen hat (Kochdaten, Saisonmatrix), kommt als Prop,
   nicht mit einer eigenen Abfrage.
+- Rezeptformular (Tech-Check A1): `src/components/RecipeForm.js` setzt nur zusammen, die Teile liegen in
+  `src/components/rezeptformular/`. Was im Formular steht, ist ein Objekt (`werteAus` in `formularWerte.js`), geändert nur
+  über `setze(feld, wert | fn)`; wie daraus ein Rezept wird, sagt nur `rezeptAus`. Was dauert (Hochladen, Umformulieren),
+  ändert den Stand über die Funktion, nie mit einem Stand von vorher. Ein anderes Rezept ist ein neues Formular (`key` in
+  `Ansicht.js`), nachgeladen wird nichts. Eine Zuordnung zur Nährwertreferenz gehört zur Zutat, nicht zur Zeile
+  (`istDieselbeZutat`). Die runden Knöpfe der Formulare kommen aus `FormularKnoepfe.js`, Zeilen zum Umsortieren aus
+  `ZiehListe.js`.
 - Backend: Firebase (Firestore, Auth, Storage, Cloud Functions in `functions/`).
 - Zugriffsregeln: `firestore.rules`, `storage.rules`; Dokumentation in `docs/architecture/security.md`.
 - Rollen: `admin`, `edit`, `comment`, `read`, `guest`. Jedes Rezept hat eine `groupId`.

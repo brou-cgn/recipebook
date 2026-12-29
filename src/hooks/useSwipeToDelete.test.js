@@ -110,7 +110,7 @@ describe('useSwipeToDelete', () => {
     const ohne = dateien.filter((datei) => {
       const code = fs.readFileSync(path.join(src, datei), 'utf8');
       return /useSwipeToDelete\(/.test(code) && !/export default function useSwipeToDelete/.test(code)
-        && (code.match(/= useSwipeToDelete\(/g) || []).length > (code.match(/\{\.\.\.(\(\w+ \? )?handlers/g) || []).length;
+        && (code.match(/= useSwipeToDelete\(/g) || []).length > (code.match(/\{\.\.\.(\(\w+ \? |zusammen\(.+, )?handlers/g) || []).length;
     });
     expect(ohne).toEqual([]);
   });

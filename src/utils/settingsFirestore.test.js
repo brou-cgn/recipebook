@@ -1,5 +1,6 @@
 jest.mock('../firebase', () => ({ db: {} }));
 jest.mock('firebase/firestore', () => ({
+  arrayUnion: (...werte) => ({ arrayUnion: werte }),
   collection: (db, ...segmente) => ({ path: segmente.join('/') }),
   deleteDoc: jest.fn(),
   doc: (basis, ...segmente) => ({ path: segmente.length ? segmente.join('/') : `${basis.path}/neu` }),
@@ -16,7 +17,7 @@ jest.mock('firebase/firestore', () => ({
 
 import { getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import {
-  clearSettingsCache, getSetting, getSettings, getSettingsImages, saveSettings, updateSettingsCache,
+  clearSettingsCache, ergaenzeListe, getSetting, getSettings, getSettingsImages, saveSettings, updateSettingsCache,
 } from './settingsFirestore';
 import { APP_VORGABEN, BILD_FELDER, DEFAULT_SLOGAN } from './settingsDefaults';
 
@@ -192,6 +193,16 @@ describe('saveSettings', () => {
     await expect(saveSettings({ headerSlogan: 'Neu' })).rejects.toThrow('permission-denied');
     expect(await getSetting('headerSlogan')).toBe('Alt');
   });
+});
+
+test('ergaenzeListe schreibt nur den neuen Wert, und er gilt sofort und nach einem Neuladen', async () => {
+  dokumente['settings/app'] = { cuisineTypes: ['Thai'] };
+  await getSettings();
+  await ergaenzeListe('cuisineTypes', 'Peruanisch');
+  expect(updateDoc.mock.calls).toEqual([[{ path: 'settings/app' }, { cuisineTypes: { arrayUnion: ['Peruanisch'] } }]]);
+  expect(await getSetting('cuisineTypes')).toEqual(['Thai', 'Peruanisch']);
+  ladeSeiteNeu();
+  expect(await getSetting('cuisineTypes')).toEqual(['Thai', 'Peruanisch']);
 });
 
 test('updateSettingsCache trägt Gelesenes ein; ohne geladene Einstellungen entsteht kein halber Cache', async () => {

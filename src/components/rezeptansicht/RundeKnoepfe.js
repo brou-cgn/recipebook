@@ -1,51 +1,12 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTexte } from '../../contexts/SpracheContext';
 import useButtonIcons from '../../hooks/useButtonIcons';
 import allgemeinTexte from '../../i18n/texte/allgemein';
 import rezeptansichtTexte from '../../i18n/texte/rezeptansicht';
-import { useLongPress } from '../../utils/useLongPress';
+import { SYMBOL } from '../FormularKnoepfe';
 import KnopfSymbol from '../icons/KnopfSymbol';
 import TrashIcon from '../icons/TrashIcon';
-
-/** Ein runder Knopf. Mit `onHalten` tut er nach einer halben Sekunde etwas anderes, der Klick beim Loslassen zählt dann nicht. */
-function RunderKnopf({ className, beschriftung, onClick, onHalten, children, ...props }) {
-  const { geladen } = useButtonIcons();
-  const [gedrueckt, setGedrueckt] = useState(false);
-  const { triggeredRef, start, end } = useLongPress();
-  const druecke = () => {
-    setGedrueckt(true);
-    if (onHalten) start('halten', onHalten);
-  };
-  const lasseLos = () => {
-    setGedrueckt(false);
-    end();
-  };
-
-  return (
-    <button
-      type="button"
-      className={`${className}${gedrueckt ? ' pressed' : ''}`}
-      style={{ visibility: geladen ? 'visible' : 'hidden' }}
-      onClick={() => {
-        if (triggeredRef.current) triggeredRef.current = false;
-        else onClick();
-      }}
-      onTouchStart={druecke}
-      onTouchEnd={lasseLos}
-      onTouchCancel={lasseLos}
-      onMouseDown={druecke}
-      onMouseUp={lasseLos}
-      onMouseLeave={lasseLos}
-      title={beschriftung}
-      aria-label={beschriftung}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-}
-
-const BILD = { className: 'button-icon-image', draggable: 'false' };
+import RunderKnopf from '../RunderKnopf';
 
 // Zustand → Symbol. Die drei liegen übereinander und blenden ineinander über
 const VERSION = { neu: 'newVersion', beschreiben: 'newVersionDescribing', beschrieben: 'newVersionWithText' };
@@ -56,7 +17,7 @@ function VersionsSymbol({ zustand }) {
     <span className="new-version-fab-icons">
       {Object.entries(VERSION).map(([name, key]) => (
         <span key={name} className={`new-version-fab-icon${zustand === name ? ' active' : ''}`} aria-hidden="true">
-          <KnopfSymbol icon={icon(key)} {...BILD} />
+          <KnopfSymbol icon={icon(key)} {...SYMBOL} />
         </span>
       ))}
     </span>
@@ -82,7 +43,7 @@ export default function RundeKnoepfe({
 }) {
   const tAnsicht = useTexte(rezeptansichtTexte);
   const tAllgemein = useTexte(allgemeinTexte);
-  const { icon } = useButtonIcons();
+  const { icon, geladen } = useButtonIcons();
   const beschreibt = Boolean(onVersionDescribeContinue);
   const version = {
     klasse: beschreibt ? ' version-describing' : '',
@@ -90,6 +51,7 @@ export default function RundeKnoepfe({
     // Der Knopf gehört dann zum Dialog, der davor offen ist (useDialog.js)
     zumDialog: beschreibt ? '' : undefined,
   };
+  const style = { visibility: geladen ? 'visible' : 'hidden' };
 
   return (
     <>
@@ -100,8 +62,9 @@ export default function RundeKnoepfe({
           onClick={beschreibt ? onVersionDescribeContinue : () => onEdit(recipe)}
           onHalten={rechte.versionDurchHalten && !beschreibt ? () => onCreateVersion(recipe) : undefined}
           data-zum-dialog={version.zumDialog}
+          style={style}
         >
-          {beschreibt ? version.symbol : <KnopfSymbol icon={icon('editRecipe')} alt={tAllgemein('bearbeiten')} {...BILD} />}
+          {beschreibt ? version.symbol : <KnopfSymbol icon={icon('editRecipe')} alt={tAllgemein('bearbeiten')} {...SYMBOL} />}
         </RunderKnopf>
       )}
       {rechte.eigeneVersion && (
@@ -110,13 +73,14 @@ export default function RundeKnoepfe({
           beschriftung={tAnsicht('eigeneVersion')}
           onClick={beschreibt ? onVersionDescribeContinue : () => onCreateVersion(recipe)}
           data-zum-dialog={version.zumDialog}
+          style={style}
         >
           {beschreibt ? version.symbol : <VersionsSymbol zustand="neu" />}
         </RunderKnopf>
       )}
       {rechte.loeschen && (
-        <RunderKnopf className="delete-fab-button" beschriftung={tAnsicht('rezeptLoeschen')} onClick={befehle.loesche}>
-          <KnopfSymbol icon={icon('deleteRecipe') || <TrashIcon />} alt={tAllgemein('loeschen')} {...BILD} />
+        <RunderKnopf className="delete-fab-button" beschriftung={tAnsicht('rezeptLoeschen')} onClick={befehle.loesche} style={style}>
+          <KnopfSymbol icon={icon('deleteRecipe') || <TrashIcon />} alt={tAllgemein('loeschen')} {...SYMBOL} />
         </RunderKnopf>
       )}
       {rechte.vorschaubild && (
@@ -125,8 +89,9 @@ export default function RundeKnoepfe({
           beschriftung={tAnsicht('thumbnailZuruecksetzenTitel')}
           onClick={befehle.setzeVorschaubildZurueck}
           disabled={befehle.setztZurueck}
+          style={style}
         >
-          {befehle.setztZurueck ? '…' : <KnopfSymbol icon={icon('resetThumbnail')} alt={tAnsicht('thumbnailLoeschen')} {...BILD} />}
+          {befehle.setztZurueck ? '…' : <KnopfSymbol icon={icon('resetThumbnail')} alt={tAnsicht('thumbnailLoeschen')} {...SYMBOL} />}
         </RunderKnopf>
       )}
     </>

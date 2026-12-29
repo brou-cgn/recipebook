@@ -22,7 +22,7 @@ const SRC = __dirname;
 const FLAECHE = /(^|[-_])(overlay|backdrop|scrim)$/;
 const KEIN_DIALOG = {
   // Unsichtbare Fläche hinter dem Kontextmenü einer Zutat: Ein Klick daneben schließt das Menü, es ist kein Dialog
-  'components/RecipeForm.js': ['context-menu-backdrop'],
+  'components/rezeptformular/Zeile.js': ['context-menu-backdrop'],
 };
 const EIGENER_GRUND = {
   // Zeigt auf eine Stelle der Seite: Dort hat der Grund ein Loch, weichgezeichnet wäre sie nicht zu erkennen

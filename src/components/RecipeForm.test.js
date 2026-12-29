@@ -5,6 +5,7 @@ import RecipeForm from './RecipeForm';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import { rephraseRecipeSteps, applyRecipeVersionChanges } from '../utils/aiOcrService';
 import { aktuellerHinweis, schliesseHinweis } from '../utils/hinweis';
+import { ergaenzeListe } from '../utils/settingsFirestore';
 
 afterEach(() => schliesseHinweis());
 
@@ -34,7 +35,6 @@ jest.mock('../utils/customLists', () => ({
       { id: 'portion', singular: 'Portion', plural: 'Portionen' }
     ]
   }),
-  saveCustomLists: jest.fn(() => Promise.resolve()),
   getButtonIcons: () => Promise.resolve({
     cookingMode: '👨‍🍳',
     importRecipe: '📥',
@@ -85,11 +85,12 @@ jest.mock('../utils/customLists', () => ({
   getDarkModePreference: () => false,
 }));
 
+jest.mock('../utils/settingsFirestore', () => ({
+  ...jest.requireActual('../utils/settingsFirestore'),
+  ergaenzeListe: jest.fn(),
+}));
+
 jest.mock('../utils/userManagement', () => ({
-  getUsers: () => Promise.resolve([
-    { id: 'admin-1', vorname: 'Admin', nachname: 'User', email: 'admin@example.com', role: 'admin' },
-    { id: 'user-1', vorname: 'Regular', nachname: 'User', email: 'user@example.com', role: 'edit' },
-  ]),
   isCurrentUserAdmin: jest.fn(() => false),
   getUserAiOcrScanCount: jest.fn(() => Promise.resolve(0)),
   ROLES: {
@@ -106,14 +107,6 @@ jest.mock('../utils/categoryImages', () => ({
   // Für ladeKategorieBilder (rezeptBilder.js), falls ein Test den Stand „nicht geladen“ prüft
   getCategoryImages: jest.fn(() => Promise.resolve([])),
 }));
-
-jest.mock('../utils/ingredientUtils', () => {
-  const actual = jest.requireActual('../utils/ingredientUtils');
-  return {
-    formatIngredientSpacing: actual.formatIngredientSpacing,
-    expandSaltAndPepperIngredients: actual.expandSaltAndPepperIngredients,
-  };
-});
 
 jest.mock('../utils/storageUtils', () => ({
   uploadRecipeImage: jest.fn(),
@@ -184,6 +177,10 @@ jest.mock('@dnd-kit/utilities', () => ({
 describe('RecipeForm - Author Field', () => {
   const mockOnSave = jest.fn();
   const mockOnCancel = jest.fn();
+  const allUsers = [
+    { id: 'admin-1', vorname: 'Admin', nachname: 'User', email: 'admin@example.com', role: 'admin' },
+    { id: 'user-1', vorname: 'Regular', nachname: 'User', email: 'user@example.com', role: 'edit' },
+  ];
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -211,7 +208,7 @@ describe('RecipeForm - Author Field', () => {
     expect(screen.getByRole('button', { name: 'Schritt hinzufügen' })).toHaveTextContent('🥕');
   });
 
-  test('shows author dropdown for admin user', async () => {
+  test('shows author dropdown for admin user', () => {
     const adminUser = {
       id: 'admin-1',
       vorname: 'Admin',
@@ -226,6 +223,7 @@ describe('RecipeForm - Author Field', () => {
         onSave={mockOnSave}
         onCancel={mockOnCancel}
         currentUser={adminUser}
+        allUsers={allUsers}
       />
     );
 
@@ -233,11 +231,8 @@ describe('RecipeForm - Author Field', () => {
     const authorField = screen.getByLabelText('Autor');
     expect(authorField.tagName).toBe('SELECT');
 
-    // Wait for users to load
-    await waitFor(() => {
-      expect(screen.getByText('Admin User (admin@example.com)')).toBeInTheDocument();
-      expect(screen.getByText('Regular User (user@example.com)')).toBeInTheDocument();
-    });
+    expect(screen.getByText('Admin User (admin@example.com)')).toBeInTheDocument();
+    expect(screen.getByText('Regular User (user@example.com)')).toBeInTheDocument();
   });
 
   test('does not show author field for non-admin user', () => {
@@ -321,6 +316,7 @@ describe('RecipeForm - Author Field', () => {
         onSave={mockOnSave}
         onCancel={mockOnCancel}
         currentUser={adminUser}
+        allUsers={allUsers}
       />
     );
 
@@ -332,9 +328,8 @@ describe('RecipeForm - Author Field', () => {
     fireEvent.change(screen.getByPlaceholderText('Zutat 1'), { target: { value: 'Test Zutat' } });
     fireEvent.change(screen.getByPlaceholderText('Schritt 1'), { target: { value: 'Test Schritt' } });
 
-    // Change author (wait for users to load first)
+    // Change author
     const authorField = screen.getByLabelText('Autor');
-    await waitFor(() => expect(authorField.options.length).toBeGreaterThan(0));
     fireEvent.change(authorField, { target: { value: 'user-1' } });
 
     // Select a required category
@@ -384,6 +379,7 @@ describe('RecipeForm - Author Field', () => {
         onSave={mockOnSave}
         onCancel={mockOnCancel}
         currentUser={adminUser}
+        allUsers={allUsers}
       />
     );
 
@@ -429,12 +425,12 @@ describe('RecipeForm - Author Field', () => {
         onSave={mockOnSave}
         onCancel={mockOnCancel}
         currentUser={adminUser}
+        allUsers={allUsers}
       />
     );
 
-    // Change author (wait for users to load first)
+    // Change author
     const authorField = screen.getByLabelText('Autor');
-    await waitFor(() => expect(authorField.options.length).toBeGreaterThan(0));
     fireEvent.change(authorField, { target: { value: 'admin-1' } });
 
     // Submit form
@@ -1045,7 +1041,6 @@ describe('RecipeForm - Multi-Select Fields', () => {
 
   test('new cuisine pill appears for search text with no exact match and activates type immediately', async () => {
     const { addCuisineProposal } = require('../utils/cuisineProposalsFirestore');
-    const { saveCustomLists } = require('../utils/customLists');
     const regularUser = {
       id: 'user-1',
       vorname: 'Regular',
@@ -1090,11 +1085,7 @@ describe('RecipeForm - Multi-Select Fields', () => {
     });
 
     // The type should have been saved to the main cuisineTypes list
-    await waitFor(() => {
-      expect(saveCustomLists).toHaveBeenCalledWith(
-        expect.objectContaining({ cuisineTypes: expect.arrayContaining(['Peruanisch']) })
-      );
-    });
+    await waitFor(() => expect(ergaenzeListe).toHaveBeenCalledWith('cuisineTypes', 'Peruanisch'));
 
     // The proposal should also have been submitted for Küchenbetrieb visibility
     expect(addCuisineProposal).toHaveBeenCalledWith(
@@ -1104,8 +1095,6 @@ describe('RecipeForm - Multi-Select Fields', () => {
 
   test('import review offers unknown cuisines as "Neu: …?" pills that create the type on click', async () => {
     const { addCuisineProposal } = require('../utils/cuisineProposalsFirestore');
-    const { saveCustomLists } = require('../utils/customLists');
-    saveCustomLists.mockClear();
     addCuisineProposal.mockClear();
 
     const tempRecipe = {
@@ -1130,7 +1119,7 @@ describe('RecipeForm - Multi-Select Fields', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Italian' })).toBeInTheDocument());
 
     // Nothing is created up front - only offered
-    expect(saveCustomLists).not.toHaveBeenCalled();
+    expect(ergaenzeListe).not.toHaveBeenCalled();
     const suggestion = screen.getByRole('button', { name: 'Neu: Griechische Küche?' });
     // A suggestion that already exists in the list is not offered again
     expect(screen.queryByRole('button', { name: 'Neu: Thai?' })).not.toBeInTheDocument();
@@ -1141,11 +1130,7 @@ describe('RecipeForm - Multi-Select Fields', () => {
       expect(screen.getByRole('button', { name: 'Griechische Küche' })).toHaveAttribute('aria-pressed', 'true');
     });
     expect(screen.queryByRole('button', { name: 'Neu: Griechische Küche?' })).not.toBeInTheDocument();
-    await waitFor(() => {
-      expect(saveCustomLists).toHaveBeenCalledWith(
-        expect.objectContaining({ cuisineTypes: expect.arrayContaining(['Griechische Küche']) })
-      );
-    });
+    await waitFor(() => expect(ergaenzeListe).toHaveBeenCalledWith('cuisineTypes', 'Griechische Küche'));
     expect(addCuisineProposal).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Griechische Küche', source: 'recipe_form' })
     );
@@ -1191,9 +1176,7 @@ describe('RecipeForm - Multi-Select Fields', () => {
     });
   });
 
-  test('does not call saveCustomLists when selecting an already existing cuisine type', async () => {
-    const { saveCustomLists } = require('../utils/customLists');
-    saveCustomLists.mockClear();
+  test('does not add an already existing cuisine type to the list', async () => {
 
     const regularUser = {
       id: 'user-1',
@@ -1223,8 +1206,7 @@ describe('RecipeForm - Multi-Select Fields', () => {
       expect(screen.getByRole('button', { name: 'Italian' })).toHaveAttribute('aria-pressed', 'true');
     });
 
-    // saveCustomLists should NOT have been called since the type already exists
-    expect(saveCustomLists).not.toHaveBeenCalled();
+    expect(ergaenzeListe).not.toHaveBeenCalled();
   });
 
   test('cuisine types that are also cuisine group names are shown as selectable pills', async () => {

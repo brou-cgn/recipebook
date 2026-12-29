@@ -90,21 +90,25 @@ export default function Ansicht(props) {
   }
 
   if (rezeptFormular) {
+    const { recipe, neueVersion, webimportUrl } = rezeptFormular;
     return (
       <RecipeForm
-        recipe={rezeptFormular.recipe}
+        // Ein anderes Rezept ist ein neues Formular: Eingaben, „Rückgängig“ und Fotos, die noch hochladen, gehören zum vorigen
+        key={`${recipe?.id ?? 'neu'}|${neueVersion ? 'version' : ''}|${webimportUrl}`}
+        recipe={recipe}
         onSave={rezeptformular.speichere}
         onBulkImport={rezeptformular.speichereViele}
         onCancel={rezeptformular.brichAb}
         currentUser={currentUser}
-        isCreatingVersion={rezeptFormular.neueVersion}
+        allUsers={allUsers}
+        isCreatingVersion={neueVersion}
         versionChangeSummary={rezeptFormular.aenderungen}
         allRecipes={recipes}
         activeGroupId={rezeptFormular.groupId}
         groups={daten.groups}
         publicGroupId={daten.publicGroupId}
         privateLists={daten.assignableLists}
-        initialWebImportUrl={rezeptFormular.webimportUrl}
+        initialWebImportUrl={webimportUrl}
         initialWebImportAuthorId={rezeptFormular.webimportAutorId}
         onSelectTempRecipe={rezeptformular.pruefe}
       />
