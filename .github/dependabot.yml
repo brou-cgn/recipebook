@@ -42,17 +42,6 @@ updates:
     groups:
       functions-minor-patch:
         update-types: [minor, patch]
-    # firebase-admin 14 entfernt die Namespace-API (admin.firestore(), admin.auth() …).
-    # Zweimal (30.10. und 06.11.2026) per Dependabot gemergt → alle geplanten Jobs
-    # inkl. Mailversand fielen aus. Seit Tech-Check F18 (Nov. 2026) lädt der Code nur
-    # noch modulare Imports (firebase-admin/firestore usw.); functions/firebaseAdminApi.test.js
-    # prüft sie gegen das installierte Paket. v14 bringt aber auch @google-cloud/firestore 9
-    # und @google-cloud/storage 8 mit, deren Laufzeit kein Test abdeckt: den Sprung bewusst
-    # als eigenen PR mit Live-Prüfung (Recalc-Mail, KI-Importer-Test), danach diese Sperre
-    # entfernen.
-    ignore:
-      - dependency-name: firebase-admin
-        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: chore
 

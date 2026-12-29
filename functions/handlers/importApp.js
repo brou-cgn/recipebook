@@ -161,7 +161,7 @@ exports.scanRecipeWithAI = onCall(
  * Rewrites an array of already-extracted recipe steps in place (beschreibend,
  * Du-Form, energiegeladener aber sachlicher Ton), without re-extracting
  * title/ingredients/etc. Used by the
- * "Zubereitungsschritte umformulieren" button in RecipeForm.js so an author
+ * "Zubereitungsschritte umformulieren" button in the recipe form so an author
  * can apply the current step style to an older recipe after the fact.
  *
  * Separate, smaller rate limit than scanRecipeWithAI (see

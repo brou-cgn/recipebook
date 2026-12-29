@@ -283,6 +283,9 @@ erzwungen — wo das gilt, steht die Datei dabei.
     hereingereicht. Erzwungen durch `firebaseAdminApi.test.js`, der auch prüft, dass jeder genutzte
     Name im installierten Paket existiert. In Tests baut `testSupport.firebaseAdminModule()` die
     Subpfade aus einem Fake.
+  - Mit dem echten Admin SDK laufen die Functions in `rules-tests/functions.test.js` gegen die Emulatoren
+    (CI-Job „Firestore Rules“, Tech-Check F15): jeder Zeitplan einmal. Ein neuer ist automatisch dabei; braucht er
+    Daten, um etwas zu tun, bekommt er sie dort im Seed.
 
 ## Arbeitsweise
 - Kleine, thematisch geschlossene PRs. Beschreibung nennt, wie getestet wurde.

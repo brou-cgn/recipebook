@@ -68,8 +68,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{
 
 /**
  * A recipe's `createdAt` in ms: Firestore Timestamp, Date, number or ISO text
- * (115 of 277 recipes on 16.12.2026 carry ISO text, see RecipeForm.js and
- * recipeVersioning.js). Invalid or other text gives null. Only for createdAt:
+ * (115 of 277 recipes on 16.12.2026 carry ISO text, which the recipe form still
+ * writes for new versions). Invalid or other text gives null. Only for createdAt:
  * rotatedAt and expiresAt are always Timestamps and keep using toMillis.
  */
 const createdAtMillis = (value) => {
