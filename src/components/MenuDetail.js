@@ -8,7 +8,7 @@ import './PortionSelector.css';
 import './MenuDetail.css';
 import { getUserFavorites } from '../utils/userFavorites';
 import { getUserMenuFavorites } from '../utils/menuFavorites';
-import { groupRecipesBySections, applyItemOrder, DRINKS_SECTION_NAME, abschnittAnzeige } from '../utils/menuSections';
+import { groupRecipesBySections, applyItemOrder, DRINKS_SECTION_NAME, abschnittAnzeige, istGetraenkeAbschnitt } from '../utils/menuSections';
 import { canDirectlyEditRecipe, canEditMenu, canDeleteMenu, canEditRecipes } from '../utils/userManagement';
 import { isBase64Image } from '../utils/imageUtils';
 import { enableMenuSharing, disableMenuSharing, getSharedMenuWeine, saveMenuGangZeiten } from '../utils/menuFirestore';
@@ -533,9 +533,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
   // Ensure a "Drinks" section is always available so the linked event's drinks
   // (and the event-linking controls) have somewhere to appear.
   const displaySections = useMemo(() => {
-    const hasDrinksSection = recipeSections.some(
-      (section) => section.name?.toLowerCase() === DRINKS_SECTION_NAME.toLowerCase()
-    );
+    const hasDrinksSection = recipeSections.some(istGetraenkeAbschnitt);
     if (hasDrinksSection) return recipeSections;
     return [...recipeSections, { name: DRINKS_SECTION_NAME, recipes: [] }];
   }, [recipeSections]);
@@ -546,7 +544,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
     ...eventDrinks,
     ...freigabeEventWeine,
     ...displaySections
-      .filter((section) => section.name?.toLowerCase() === DRINKS_SECTION_NAME.toLowerCase())
+      .filter(istGetraenkeAbschnitt)
       .flatMap((section) => resolveManualDrinks(section.drinkIds)),
   ], [eventDrinks, freigabeEventWeine, displaySections, resolveManualDrinks]);
 
@@ -832,7 +830,7 @@ function MenuDetail({ menu: initialMenu, recipes, onBack, onEdit, onDelete, onPu
         <WeinbegleitungUebersicht wein={wein} icons={weinIcons} />
 
         {displaySections.map((section, index) => {
-          const isDrinksSection = section.name?.toLowerCase() === DRINKS_SECTION_NAME.toLowerCase();
+          const isDrinksSection = istGetraenkeAbschnitt(section);
           // Drinks (event-linked or manual) that resolve to a recipe already shown
           // as its own recipe card in this section are hidden here, so the same
           // recipe doesn't appear twice (once as a recipe card, once as a drink card).

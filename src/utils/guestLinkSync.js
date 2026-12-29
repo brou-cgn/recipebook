@@ -8,12 +8,13 @@
  * resolveGuestLinkChoice for the one case that isn't a plain push - linking
  * a menu to an existing event where both already have guests of their own.
  */
-import { getEvent, calculateEventDrinks } from './eventsFirestore';
+import { calculateEventDrinks } from './eventsFirestore';
 import { getMenusByEventId, updateMenu } from './menuFirestore';
-import { getGuestDisplayName, computeGuestPreferenceMultipliers } from './guestPreferences';
-import { mergePredefinedDrinks } from './drinkCategories';
+import { getGuestDisplayName, computeGuestPreferenceMultipliers, countGuestsByCategory } from './guestPreferences';
+import { categoryHasOwnBudget, getDrinkParentCategoryId, mergePredefinedDrinks } from './drinkCategories';
 
-const sameIds = (a, b) => {
+/** Same ids, in whatever order */
+export const sameIds = (a, b) => {
   const listA = Array.isArray(a) ? a : [];
   const listB = Array.isArray(b) ? b : [];
   return listA.length === listB.length && listA.every((id) => listB.includes(id));
@@ -39,43 +40,48 @@ export const pushGuestIdsToLinkedMenus = async (eventOwnerId, eventId, guestIds)
   }
 };
 
+/** The event's fields that follow from its drinks: factors and units only of drinks it still has, and their categories. */
+const drinkFields = (event, drinkIds, drinks) => {
+  const ofDrinks = (map) => Object.fromEntries(Object.entries(map || {}).filter(([id]) => drinkIds.includes(id)));
+  const categories = drinkIds
+    .map((drinkId) => drinks.find(({ id }) => id === drinkId)?.kategorie)
+    .filter(Boolean)
+    .map((id) => (categoryHasOwnBudget(id) ? id : getDrinkParentCategoryId(id) || id));
+  return {
+    customDrinkIds: drinkIds,
+    drinkDistributionFactors: ofDrinks(event.drinkDistributionFactors),
+    drinkSelectedEinheiten: ofDrinks(event.drinkSelectedEinheiten),
+    categories: [...new Set(categories)],
+  };
+};
+
 /**
- * Sets `selectedGuestIds` to `guestIds` on the linked event, recomputing the
- * drink-calculation inputs that depend on the guest list (names, driver
- * status, preference multipliers).
+ * Saves the menu's guests, and its drinks when given, on the linked event and recalculates it. Everything else stays as it is.
+ * Rejects when that fails: only the caller can tell the user.
  * @param {Object} params
- * @param {string} params.ownerId - Owner of the linked event
- * @param {string} params.eventId
+ * @param {Object} params.event - The event as it is now, with its `id`
+ * @param {string} params.ownerId - Owner of the event
  * @param {string[]} params.guestIds
- * @param {Array} params.guests - This owner's guest profiles (for name/preference lookup)
- * @param {Array} [params.customDrinks] - This owner's custom drinks (for preference weighting)
- * @param {Object} [params.eventDoc] - Already-loaded event doc, to skip a fetch when the caller has a live copy
+ * @param {string[]} [params.drinkIds]
+ * @param {Array} params.guests - Guest profiles (names, preferences, child or adult)
+ * @param {Array} params.customDrinks
  */
-export const pushGuestIdsToLinkedEvent = async ({ ownerId, eventId, guestIds, guests, customDrinks, eventDoc }) => {
-  if (!ownerId || !eventId) return;
-  try {
-    const event = eventDoc || (await getEvent(ownerId, eventId));
-    if (!event) return;
-    const { id: _eventDocId, ...eventFields } = event;
-    const allGuests = Array.isArray(guests) ? guests : [];
-    const selectedGuestObjs = allGuests.filter((guest) => guestIds.includes(guest.id));
-    const driverGuestIds = (event.driverGuestIds || []).filter((id) => guestIds.includes(id));
-    const guestNamesById = selectedGuestObjs.reduce((acc, guest) => {
-      acc[guest.id] = getGuestDisplayName(guest) || 'Unbenannter Gast';
-      return acc;
-    }, {});
-    const allDrinks = mergePredefinedDrinks(customDrinks || [], ownerId);
-    const guestPreferenceMultipliers = computeGuestPreferenceMultipliers(selectedGuestObjs, allDrinks, driverGuestIds);
-    await calculateEventDrinks({
-      ...eventFields,
-      selectedGuestIds: guestIds,
-      driverGuestIds,
-      guestNamesById,
-      guestPreferenceMultipliers,
-    }, eventId, ownerId);
-  } catch (err) {
-    console.error('[guestLinkSync] Error pushing guests to linked event:', err);
-  }
+export const updateLinkedEvent = async ({ event, ownerId, guestIds, drinkIds, guests, customDrinks }) => {
+  const { id: eventId, berechnung: _berechnung, ...fields } = event;
+  const drinks = mergePredefinedDrinks(customDrinks, ownerId);
+  const selected = guests.filter(({ id }) => guestIds.includes(id));
+  const driverGuestIds = (event.driverGuestIds || []).filter((id) => guestIds.includes(id));
+  await calculateEventDrinks({
+    ...fields,
+    ...(drinkIds && drinkFields(event, drinkIds, drinks)),
+    // As in EventForm: the selected guests are the head count; without any, the number typed in there stays
+    ...(selected.length > 0 && { guests: countGuestsByCategory(selected) }),
+    selectedGuestIds: guestIds,
+    driverGuestIds,
+    // Stays German: stored with the event
+    guestNamesById: Object.fromEntries(selected.map((guest) => [guest.id, getGuestDisplayName(guest) || 'Unbenannter Gast'])),
+    guestPreferenceMultipliers: computeGuestPreferenceMultipliers(selected, drinks, driverGuestIds),
+  }, eventId, ownerId);
 };
 
 /**

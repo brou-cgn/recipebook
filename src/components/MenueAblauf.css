@@ -271,7 +271,7 @@ button.menue-ablauf-zeit:focus-visible {
 .ablauf-naechstes .ablauf-naechstes-name {
   margin: 0.15rem 0 0;
   color: var(--color-text-strong);
-  font-size: 1.75rem;
+  font-size: var(--font-size-5xl);
   font-weight: 700;
   line-height: 1.15;
   overflow-wrap: break-word;

@@ -41,7 +41,7 @@
 .wt-titel {
   margin: 4px 0 0;
   color: var(--color-text-strong);
-  font-size: 28px;
+  font-size: var(--font-size-5xl);
   line-height: 1.15;
   overflow-wrap: anywhere;
   text-wrap: balance;

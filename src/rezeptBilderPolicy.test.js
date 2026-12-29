@@ -39,7 +39,7 @@ const BASELINE = {
   // Getränkefoto (drink.image) und Menübild (menu.image)
   'components/MenuDetail.js': 4,
   // Menübild (menu.image)
-  'components/MenuForm.js': 1,
+  'components/menueformular/menueWerte.js': 1,
   'components/MenuList.js': 1,
   // Bilder im Formular (Stand `werte`), nicht am Rezept: Geladen werden sie über eigeneRezeptBilder, gespeichert über
   // ohneGespeicherteKategoriebilder

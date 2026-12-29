@@ -32,7 +32,7 @@ import {
   ALTE_MENUES_SEKTION_NAME,
 } from './konstanten';
 import { KOMPONENTEN, normalisiereWeinprofil } from './profilSchema';
-import { DRINKS_SECTION_NAME } from '../menuSections';
+import { istGetraenkeAbschnitt } from '../menuSections';
 import { istOhneWein } from './ohneWein';
 
 export const GANG_STATUS_OK = 'ok';
@@ -43,8 +43,7 @@ export const GANG_STATUS_NUR_GETRAENKE = 'nurGetraenke';
  * @param {string} name - Sektionsname
  * @returns {boolean}
  */
-export const istDrinksSektion = (name) => typeof name === 'string'
-  && name.trim().toLowerCase() === DRINKS_SECTION_NAME.toLowerCase();
+export const istDrinksSektion = (name) => istGetraenkeAbschnitt({ name });
 
 const hoechsteIntensitaet = (eintraege) => eintraege.reduce(
   (beste, eintrag) => (eintrag.profil.intensitaet > beste.profil.intensitaet ? eintrag : beste),

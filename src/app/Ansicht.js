@@ -139,6 +139,7 @@ export default function Ansicht(props) {
   if (menueFormular) {
     return (
       <MenuForm
+        key={menueFormular.menu?.id ?? 'neu'}
         menu={menueFormular.menu}
         recipes={recipes}
         onSave={menues.speichere}

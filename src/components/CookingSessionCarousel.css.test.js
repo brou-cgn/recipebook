@@ -42,7 +42,8 @@ describe('CookingSessionCarousel CSS', () => {
   describe('Restzeit groß (Feinschliff Tablet, Punkt 5)', () => {
     test('die Restzeit ist 28 px groß und ein 44-px-Feld, auch kompakt', () => {
       const status = getRuleBody(carouselCss, '.cooking-carousel-status');
-      expect(status).toContain('font-size: 28px;');
+      expect(status).toContain('font-size: var(--font-size-5xl);');
+      expect(lightTokens).toContain('--font-size-5xl: 1.75rem;');
       expect(status).toContain('min-height: 44px;');
       expect(status).toContain('font-variant-numeric: tabular-nums;');
       // Kompakt wurde sie früher auf 16 px verkleinert

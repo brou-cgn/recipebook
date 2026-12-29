@@ -4,7 +4,7 @@ import './EventsPage.css';
 import './EventsTable.css';
 import { deleteEvent, getEvent } from '../utils/eventsFirestore';
 import EventForm from './EventForm';
-import { berechnungWarnungAnzeige, eventTypAnzeige } from '../utils/eventAnzeige';
+import { berechnungWarnungAnzeige, eventDatum, eventTypAnzeige } from '../utils/eventAnzeige';
 import ConsumptionForm from './ConsumptionForm';
 import DrinkManagementPage from './DrinkManagementPage';
 import GuestManagementPage from './GuestManagementPage';
@@ -21,7 +21,7 @@ import ConfirmDialog from './ConfirmDialog';
 import Button from './Button';
 import UndoLeisten from './UndoLeisten';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
-import { formatiereDatum, formatiereZahl } from '../i18n/format';
+import { formatiereZahl } from '../i18n/format';
 import { getraenkKategorieAnzeige } from '../utils/drinkCategories';
 import eventsTexte from '../i18n/texte/events';
 import getraenkeTexte from '../i18n/texte/getraenke';
@@ -70,11 +70,6 @@ function StatusBadge({ status }) {
     </span>
   );
 }
-
-const formatDate = (dateStr, sprache) => {
-  if (!dateStr) return '';
-  return formatiereDatum(dateStr, sprache, { day: 'numeric', month: 'numeric', year: 'numeric' }) || dateStr;
-};
 
 const formatLiter = (value, sprache) => {
   const num = Number(value);
@@ -159,7 +154,7 @@ function EventCard({ event, ownerName, canManage, onSelect, onDelete, swipeDelet
         <h3>{eventName(event)}</h3>
         <div className="events-card-meta-row">
           <p className="events-card-meta">
-            {formatDate(event.date, sprache)} · {eventTypAnzeige(event.eventType, t)}
+            {eventDatum(event.date, sprache)} · {eventTypAnzeige(event.eventType, t)}
             {ownerName ? ` · ${t('von', { name: ownerName })}` : ''}
           </p>
           <StatusBadge status={event.status} />
@@ -508,7 +503,7 @@ function EventsPage({
         <div className="events-result-card">
           <div className="events-detail-meta">
             <StatusBadge status={selectedEvent.status} />
-            <span>{formatDate(selectedEvent.date, sprache)}</span>
+            <span>{eventDatum(selectedEvent.date, sprache)}</span>
             <span>{t('stunden', { anzahl: Number(selectedEvent.durationHours) || 0 })}</span>
             <span>{eventTypAnzeige(selectedEvent.eventType, t)}</span>
             <span>

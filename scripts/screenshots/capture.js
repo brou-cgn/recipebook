@@ -252,6 +252,15 @@ async function openNewRecipeForm(page) {
   await pause(page, 800);
 }
 
+// Das Menü „Sonntagsessen“ im Formular
+async function openMenuForm(page) {
+  await openMenuItem(page, 'Festtafel');
+  await page.getByText('Sonntagsessen', { exact: true }).first().click();
+  await pause(page, 1000);
+  await page.locator('[title="Menü bearbeiten"]:visible, .edit-fab-button:visible').first().click();
+  await page.locator('.menu-form-container').first().waitFor();
+}
+
 // Zwei Fotos im Rezeptformular gewählt, das Hochladen bleibt hängen: Sonst wäre der Zustand nach einem Augenblick vorbei
 async function openFormMitLadendenFotos(page) {
   await page.route('**/v0/b/*/o**', (route) => (route.request().method() === 'POST' ? undefined : route.continue()));
@@ -1050,6 +1059,19 @@ const SCREENS = [
     },
   },
   {
+    // Neues Tutorial: langer Druck auf „Rezept hinzufügen“
+    name: 'tutorial-formular',
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Kochbuch');
+      const knopf = page.locator('[aria-label^="Rezept hinzufügen"]:visible').first();
+      await knopf.dispatchEvent('touchstart');
+      await pause(page, 800);
+      await knopf.dispatchEvent('touchend');
+      await page.locator('#tutorial-title').waitFor();
+      await shot();
+    },
+  },
+  {
     // Rechtsklick (am Handy: langer Druck) auf eine Zutat: aus der Zeile wird eine Zwischenüberschrift
     name: 'rezept-zeile-menue',
     run: async (page, shot) => {
@@ -1545,33 +1567,64 @@ const SCREENS = [
   },
   {
     name: 'menue-bearbeiten',
-    variants: ['desktop-hell', 'desktop-dunkel'],
     fullPage: true,
     run: async (page, shot) => {
-      await openMenuItem(page, 'Festtafel');
-      await page.getByText('Sonntagsessen', { exact: true }).first().click();
-      await pause(page, 1000);
-      await page.locator('[title="Menü bearbeiten"]').first().click();
-      await page.locator('.menu-form-container').first().waitFor();
+      await openMenuForm(page);
       await shot();
     },
   },
   {
-    // „+ Abschnitt hinzufügen“ öffnet die vordefinierten Abschnitte und das Feld für einen eigenen Namen
+    // „Abschnitt hinzufügen“ öffnet die vordefinierten Abschnitte und das Feld für einen eigenen Namen: am Rechner aus der Überschrift, auf
+    // dem Handy aus der zweiten Lücke
     name: 'menue-bearbeiten-abschnitt',
-    variants: ['desktop-hell', 'desktop-dunkel'],
     run: async (page, shot) => {
-      await openMenuItem(page, 'Festtafel');
-      await page.getByText('Sonntagsessen', { exact: true }).first().click();
-      await pause(page, 1000);
-      await page.locator('[title="Menü bearbeiten"]').first().click();
-      await page.locator('.menu-form-container').first().waitFor();
-      await page.getByRole('button', { name: '+ Abschnitt hinzufügen' }).click();
-      await page.locator('.new-section-input').first().scrollIntoViewIfNeeded();
+      await openMenuForm(page);
+      const knoepfe = page.getByRole('button', { name: 'Abschnitt hinzufügen' });
+      await knoepfe.nth(await knoepfe.count() > 1 ? 1 : 0).click();
+      await page.locator('.new-section-input').evaluate((feld) => feld.scrollIntoView({ block: 'center' }));
       await pause(page, 500);
       await shot();
     },
   },
+  // Menü mit Foto, Gästen und verknüpfter Kalkulation: Im Abschnitt „Drinks“ stehen das Getränk des Events und eines, das nur am Menü steht.
+  // Die zweite Aufnahme zeigt die Auswahl des Events
+  ...[
+    ['menue-bearbeiten-kalkulation', true],
+    ['menue-kalkulation-verknuepfen', false],
+  ].map(([name, mitEvent]) => ({
+    name,
+    fullPage: true,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const gaeste = { 'gast-anna': { vorname: 'Anna', nachname: 'Adler' }, 'gast-ben': { vorname: 'Ben', nachname: 'Beispiel', kind: true } };
+      await Promise.all(Object.entries(gaeste).map(([id, gast]) => setDoc(`guests/${uid}/profiles/${id}`, gast)));
+      await setDoc(`users/${uid}/events/event-gartenfest`, {
+        eventName: 'Gartenfest', date: '2026-08-15', durationHours: 4, eventType: 'party', status: 'berechnet', guests: { adults: 1, children: 1 },
+        selectedGuestIds: Object.keys(gaeste), customDrinkIds: ['getraenk-riesling'], berechnung: { ergebnis: [] }, ownerId: uid,
+        createdAt: SEED_NOW.toISOString(),
+      });
+      if (mitEvent) {
+        await patchDoc('menus/menu-sonntag', {
+          image: placeholderImage(40), descriptionGuestIds: Object.keys(gaeste), eventId: 'event-gartenfest', eventOwnerId: uid,
+          sections: [...MENU_SONNTAG_SECTIONS, { name: 'Drinks', recipeIds: [], drinkIds: ['predefined_mineralwasser'] }],
+        });
+      }
+      try {
+        await page.reload({ waitUntil: 'load' });
+        await page.locator('.hamburger-btn').waitFor({ timeout: 30000 });
+        await openMenuForm(page);
+        if (!mitEvent) await page.getByRole('button', { name: 'Bestehende Kalkulation verknüpfen' }).click();
+        await page.getByText('Gartenfest').first().waitFor();
+        await pause(page, 1000);
+        await shot();
+      } finally {
+        await patchDoc('menus/menu-sonntag', {
+          image: undefined, descriptionGuestIds: undefined, eventId: undefined, eventOwnerId: undefined, sections: MENU_SONNTAG_SECTIONS,
+        });
+        await Promise.all([`users/${uid}/events/event-gartenfest`, ...Object.keys(gaeste).map((id) => `guests/${uid}/profiles/${id}`)].map(deleteDoc));
+      }
+    },
+  })),
   {
     // Neues Menü ohne Rezept speichern (Tech-Check M15): Die Meldung steht unter der Überschrift der Abschnitte
     name: 'menue-pflichtfeld',

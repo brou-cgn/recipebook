@@ -23,7 +23,6 @@ export default {
     bearbeitungAbbrechen: 'Rezeptbearbeitung abbrechen',
     rezeptAktualisieren: 'Rezept aktualisieren',
     rezeptSpeichern: 'Rezept speichern',
-    speichert: 'Speichert …',
     aktualisieren: 'Aktualisieren',
     rezeptWirdGespeichert: 'Rezept wird gespeichert',
     // Runder Button unten rechts, solange das Rezept unverändert ist (Bearbeiten mit KI)
@@ -147,7 +146,6 @@ export default {
     bearbeitungAbbrechen: 'Cancel editing the recipe',
     rezeptAktualisieren: 'Update recipe',
     rezeptSpeichern: 'Save recipe',
-    speichert: 'Saving…',
     aktualisieren: 'Update',
     rezeptWirdGespeichert: 'Saving recipe',
     // Runder Button unten rechts, solange das Rezept unverändert ist (Bearbeiten mit KI)
@@ -270,7 +268,6 @@ export default {
     bearbeitungAbbrechen: 'Annuler la modification de la recette',
     rezeptAktualisieren: 'Mettre à jour la recette',
     rezeptSpeichern: 'Enregistrer la recette',
-    speichert: 'Enregistrement…',
     aktualisieren: 'Mettre à jour',
     rezeptWirdGespeichert: 'Enregistrement de la recette',
     // Runder Button unten rechts, solange das Rezept unverändert ist (Bearbeiten mit KI)

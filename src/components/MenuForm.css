@@ -5,42 +5,6 @@
   overflow-x: hidden;
 }
 
-.menu-form-header {
-  margin-bottom: 1.5rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
-.menu-form-header h2 {
-  margin: 0;
-  color: var(--color-text);
-  font-size: 1.75rem;
-}
-
-.menu-form-header-actions {
-  display: none;
-  align-items: center;
-  gap: 0.5rem;
-  flex-shrink: 0;
-}
-
-/* Desktop: buttons live in the header instead of floating FABs */
-@media (min-width: 769px) {
-  .menu-form-header-title {
-    display: none;
-  }
-
-  .menu-form-header-actions {
-    display: flex;
-  }
-
-  .menu-form-header {
-    justify-content: flex-start;
-  }
-}
-
 .menu-form {
   background: var(--color-surface-card);
   border-radius: var(--radius-l);
@@ -57,7 +21,7 @@
   margin-bottom: 0.5rem;
   color: var(--color-text);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--font-size-l);
 }
 
 :where(.menu-form-container) .form-group input[type="text"],
@@ -133,7 +97,7 @@
 .section-quick-select label {
   display: block;
   margin-bottom: 0.5rem;
-  font-size: 0.9rem;
+  font-size: var(--font-size-m);
   color: var(--color-text-muted);
   font-weight: 600;
 }
@@ -147,7 +111,7 @@
 .custom-section-input label {
   display: block;
   margin-bottom: 0.5rem;
-  font-size: 0.9rem;
+  font-size: var(--font-size-m);
   color: var(--color-text-muted);
   font-weight: 600;
 }
@@ -159,10 +123,11 @@
 
 .input-with-button input {
   flex: 1;
+  min-width: 0;
   padding: 0.5rem;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
-  font-size: 0.9rem;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-xl);
 }
 
 .sections-list {
@@ -190,57 +155,26 @@
   flex: 1;
   margin: 0;
   color: var(--color-heading);
-  font-size: 1.1rem;
+  font-size: var(--font-size-2xl);
   min-width: 0;
   overflow-wrap: break-word;
 }
 
-.menu-form-container .section-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-left: auto;
-}
-
 .menu-form-container .section-drag-handle {
-  font-size: 1.1rem;
+  font-size: var(--font-size-2xl);
   margin-right: 0.5rem;
 }
 
 .menu-form-container .section-block.dragging {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-fab-active);
   border-color: var(--color-brand);
-}
-
-/* Shares base look/touch behavior with .app-close-button (App.css); these
-   overrides keep its distinct compact size and red hover tint, and win on
-   specificity regardless of CSS file order. */
-.remove-section-button.app-close-button {
-  color: var(--color-text-faint);
-  font-size: 1.2rem;
-  width: 32px;
-  height: 32px;
-  margin-left: 0;
-  padding: 0;
-  transition: color 0.2s ease;
-}
-
-.remove-section-button.app-close-button:hover,
-.remove-section-button.app-close-button:active {
-  opacity: 0.7;
-}
-
-.remove-section-button .button-icon-image {
-  width: 1rem;
-  height: 1rem;
-  object-fit: contain;
 }
 
 .section-summary {
   margin-top: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--color-divider);
-  font-size: 0.85rem;
+  font-size: var(--font-size-m);
   color: var(--color-text-muted);
   font-weight: 600;
 }
@@ -268,7 +202,7 @@
 
 span.favorite-indicator {
   color: var(--color-accent);
-  font-size: 1.1rem;
+  font-size: var(--font-size-2xl);
 }
 
 /* Typeahead styles */
@@ -305,17 +239,23 @@ span.favorite-indicator {
   max-height: 300px;
   overflow-y: auto;
   z-index: var(--z-dropdown);
-  box-shadow: 0 4px 8px var(--color-shadow-soft);
+  box-shadow: var(--shadow-card);
 }
 
 .typeahead-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
   padding: 0.75rem;
+  border: none;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   transition: background 0.2s ease;
-  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .typeahead-item:last-child {
@@ -338,7 +278,7 @@ span.favorite-indicator {
 
 .typeahead-item span.typeahead-item-hinweis,
 .selected-recipe-item span.selected-recipe-hinweis {
-  font-size: 0.82rem;
+  font-size: var(--font-size-s);
   font-weight: 500;
   color: var(--color-text-muted);
 }
@@ -408,7 +348,7 @@ span.favorite-indicator {
   color: var(--color-events-text);
   border-radius: var(--radius-pill);
   padding: 2px 2px 2px 12px;
-  font-size: 0.85rem;
+  font-size: var(--font-size-m);
   font-weight: 500;
 }
 
@@ -455,14 +395,11 @@ span.favorite-indicator {
 .selected-recipes h5 {
   margin: 0 0 0.5rem 0;
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: var(--font-size-m);
   font-weight: 600;
 }
 
 .selected-recipe-item {
-  position: relative;
-  overflow: hidden;
-  border-radius: 6px;
   margin-bottom: 0.5rem;
 }
 
@@ -473,63 +410,20 @@ span.favorite-indicator {
   padding: 0.5rem 0.75rem;
   background: var(--color-surface);
   border: 1px solid var(--color-divider);
-  border-radius: 6px;
+  border-radius: inherit;
   gap: 0.5rem;
-  position: relative;
-  z-index: 1;
 }
 
 .selected-recipe-item.dragging .selected-recipe-item-content {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-fab-active);
   background: var(--color-surface);
   border: 1px solid var(--color-brand);
 }
 
-/* This field sits directly above the red .swipe-delete-background (unlike
-   e.g. EventsPage's row headers, which nest inside an already-opaque
-   wrapper), so it must opt out of DeleteRowButton.css's shared hover/focus
-   row tint (a low-alpha rgba) with its own solid background rather than
-   `transparent` - otherwise the red swipe-delete area bleeds through on
-   hover/touch instead of staying hidden behind an opaque field. */
+/* Bleibt weiß: Die Zeile hebt sich mit ihrem Rand schon ab */
 .selected-recipe-item-content.delete-row-hover-target:hover,
 .selected-recipe-item-content.delete-row-hover-target:focus-within {
   background: var(--color-surface);
-}
-
-/* Mobile: the delete button is only revealed via the left-swipe gesture
-   (useSwipeToDelete), mirroring the swipe-to-delete used elsewhere (e.g.
-   EventsPage's guest/drink rows). Compounded with .delete-row-button so this
-   wins regardless of CSS import order between this file and
-   DeleteRowButton.css. See CLAUDE.md: DeleteRowButton spec is desktop-only. */
-.selected-recipe-item.swipe-delete-active .swipe-delete-background {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-/* Same pattern as EventsPage.css's .drink-swipe-delete-background /
-   .events-card-swipe-delete-background (see CLAUDE.md: mobile swipe-delete
-   mirrors the event/drink interaction): the red reveal spans the full row
-   (RecipeForm.css's base .swipe-delete-background already sets inset:0) and
-   keeps the row's own corner radius on all four corners, rather than being
-   confined to the icon's hit area. The field on top keeps its own full
-   radius too (not squared off on the right), so at full swipe its rounded
-   right corner shows the red fill curving in behind it. */
-.selected-recipe-item .swipe-delete-background {
-  border-radius: 6px;
-}
-
-@media (max-width: 768px) {
-  .delete-row-button.selected-recipe-item-delete-btn {
-    display: none;
-  }
-}
-
-/* Desktop: no touch swipe, so the static delete button stays visible and
-   the swipe reveal background never engages. */
-@media (min-width: 769px) {
-  .selected-recipe-item .swipe-delete-background {
-    display: none;
-  }
 }
 
 .menu-form-container .drag-handle {
@@ -543,7 +437,7 @@ span.favorite-indicator {
   border: none;
   color: var(--color-text-faint);
   cursor: grab;
-  font-size: 1.1rem;
+  font-size: var(--font-size-2xl);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -574,12 +468,16 @@ span.favorite-indicator {
   }
 }
 
-/* Mobile: Add-section FAB buttons in section gaps */
+/* Neuer Abschnitt: am Rechner der Knopf in der Überschrift, auf dem Handy ein „+“ in jeder Lücke */
 .add-section-gap {
   display: none;
 }
 
 @media (max-width: 768px) {
+  .add-section-button {
+    display: none;
+  }
+
   .sections-list {
     gap: 0;
   }
@@ -604,7 +502,7 @@ span.favorite-indicator {
     background: var(--color-surface);
     color: var(--color-text);
     border: 1px solid var(--color-border);
-    font-size: 1.1rem;
+    font-size: var(--font-size-2xl);
     cursor: pointer;
     box-shadow: var(--shadow-fab);
     display: flex;
@@ -747,3 +645,18 @@ span.favorite-indicator {
   flex-wrap: wrap;
 }
 
+/* Event zum Verknüpfen: die Karte aus dem Event-Bereich als Knopf */
+.event-auswahl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+}
+
+.event-auswahl-name {
+  color: var(--color-events-text);
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+}
