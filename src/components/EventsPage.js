@@ -627,20 +627,26 @@ function EventsPage({
     <div className="events-page-container">
       <div className="events-page-header">
         <h2>{tBereiche('events')}</h2>
-        {onBack && (
-          <button
-            className="app-close-button"
-            onClick={onBack}
-            aria-label={t('eventsSchliessen')}
-            title={t('eventsSchliessen')}
-          >
-            {isBase64Image(eventsCloseIcon) ? (
-              <img src={eventsCloseIcon} alt={t('eventsSchliessen')} className="app-close-button-icon-img" />
-            ) : (
-              eventsCloseIcon || '×'
-            )}
-          </button>
-        )}
+        <div className="events-page-header-actions">
+          {/* Nur am Rechner zu sehen, auf dem Handy ist es der schwebende Knopf unten */}
+          <Button className="events-header-add-btn" onClick={() => setSubView('new')} aria-label={t('neuesEventAnlegen')}>
+            {t('plusEvent')}
+          </Button>
+          {onBack && (
+            <button
+              className="app-close-button"
+              onClick={onBack}
+              aria-label={t('eventsSchliessen')}
+              title={t('eventsSchliessen')}
+            >
+              {isBase64Image(eventsCloseIcon) ? (
+                <img src={eventsCloseIcon} alt={t('eventsSchliessen')} className="app-close-button-icon-img" />
+              ) : (
+                eventsCloseIcon || '×'
+              )}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="events-manage-links">

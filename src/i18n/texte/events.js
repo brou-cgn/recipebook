@@ -54,6 +54,8 @@ export default {
     nochKeineEvents: 'Noch keine Events geplant.',
     erstesEvent: 'Erstes Event anlegen',
     eventErstellen: 'Event erstellen',
+    neuesEventAnlegen: 'Neues Event anlegen',
+    plusEvent: '+ Event',
     gaeste: 'Gäste',
     // Anlässe (EVENT_TYPES in eventsFirestore.js; gespeichert wird die id)
     anlassFamilienfeier: 'Familienfeier',
@@ -131,6 +133,8 @@ export default {
     nochKeineEvents: 'No events planned yet.',
     erstesEvent: 'Create your first event',
     eventErstellen: 'Create event',
+    neuesEventAnlegen: 'Add new event',
+    plusEvent: '+ Event',
     gaeste: 'Guests',
     // Anlässe (EVENT_TYPES in eventsFirestore.js; gespeichert wird die id)
     anlassFamilienfeier: 'Family celebration',
@@ -208,6 +212,8 @@ export default {
     nochKeineEvents: 'Aucun événement prévu pour l’instant.',
     erstesEvent: 'Créer ton premier événement',
     eventErstellen: 'Créer un événement',
+    neuesEventAnlegen: 'Ajouter un nouvel événement',
+    plusEvent: '+ Événement',
     gaeste: 'Invités',
     // Anlässe (EVENT_TYPES in eventsFirestore.js; gespeichert wird die id)
     anlassFamilienfeier: 'Fête de famille',
