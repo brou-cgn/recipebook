@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import Ansicht from '../app/Ansicht';
 import { calculateEventDrinks, getEvent, saveCustomDrink, subscribeToEvent } from '../utils/eventsFirestore';
 import { aktuellerHinweis, schliesseHinweis } from '../utils/hinweis';
-import { buildMenuGridImage, compressImage } from '../utils/imageUtils';
+import { buildMenuGridImage, compressAlsJpeg } from '../utils/imageUtils';
 import { updateMenu } from '../utils/menuFirestore';
 import { uploadMenuGridImage } from '../utils/storageUtils';
 
@@ -32,8 +32,8 @@ jest.mock('../utils/imageUtils', () => ({
   ...jest.requireActual('../utils/imageUtils'),
   buildMenuGridImage: jest.fn(),
   convertImageUrlsToBase64: async (urls) => urls.map((url) => `data:image/jpeg;base64,${url}`),
-  fileToBase64: async () => 'data:image/jpeg;base64,foto',
-  compressImage: jest.fn(),
+  fileToBase64: async () => 'data:image/png;base64,foto',
+  compressAlsJpeg: jest.fn(),
 }));
 
 // Ziehen ohne Maus: Jede Liste nimmt am Knoten selbst entgegen, welche Zeile wohin soll
@@ -143,7 +143,7 @@ beforeEach(() => {
     return () => {};
   });
   buildMenuGridImage.mockResolvedValue('data:image/jpeg;base64,raster');
-  compressImage.mockResolvedValue('data:image/jpeg;base64,klein');
+  compressAlsJpeg.mockResolvedValue('data:image/jpeg;base64,klein');
   uploadMenuGridImage.mockImplementation(async (bild, name) => `https://firebasestorage.googleapis.com/v0/b/test/o/recipes%2Fmenu-grid-${name}.jpg?alt=media`);
 });
 
@@ -506,6 +506,17 @@ describe('Speichern', () => {
     await speichere();
     expect(uploadMenuGridImage).toHaveBeenCalledTimes(2);
     expect(gespeichert()).toMatchObject({ name: 'Sonntagsbraten', gridImage, gridImageDark });
+  });
+
+  test('ein Foto als PNG steht als JPEG im Menü, sonst wäre das Menü zu groß zum Speichern (Tech-Check P82)', async () => {
+    const { container } = await zeige(menue());
+    const datei = new File(['x'], 'teller.png', { type: 'image/png' });
+    fireEvent.change(container.querySelector('#menuImageFile'), { target: { files: [datei] } });
+    expect(await screen.findByAltText('Menüfoto')).toHaveAttribute('src', 'data:image/jpeg;base64,klein');
+    expect(compressAlsJpeg).toHaveBeenCalledWith('data:image/png;base64,foto', 800, 600, 0.7);
+
+    await speichere();
+    expect(gespeichert()).toMatchObject({ image: 'data:image/jpeg;base64,klein' });
   });
 
   test('ein entferntes Menüfoto kommt mit „Rückgängig“ zurück', async () => {

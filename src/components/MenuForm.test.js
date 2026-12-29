@@ -25,7 +25,7 @@ jest.mock('../utils/menuSections', () => {
 
 jest.mock('../utils/imageUtils', () => ({
   fileToBase64: jest.fn(),
-  compressImage: jest.fn(),
+  compressAlsJpeg: jest.fn(),
   selectMenuGridImages: () => [],
   buildMenuGridImage: jest.fn(() => Promise.resolve(null)),
   isBase64Image: jest.fn(() => false),
