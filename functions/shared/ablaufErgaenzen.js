@@ -28,7 +28,7 @@ const {
   geraetErstZumGaren,
   gruppenMitCode,
   nummerierteSchritte,
-  pflichtGruppen,
+  fehlendeGruppen,
   pruefeAblaufprofil,
   rezeptDaten,
   schneidenMitCode,
@@ -431,7 +431,7 @@ function maengelSaetze(antwort, {laufzeiten}, behaltenHaende, offen) {
       `Schritt ${schritt} ("${woerter.join(', ')}"): Dazu gehört noch immer kein Abschnitt mit Händen. ` +
         `${NIE_HANDGRIFF.test(woerter.join(' ')) ? 'Ein Handgriff ist das nicht. ' : ''}Nenne die Arbeit unter "arbeit", mit dieser Schrittnummer, oder bei ` +
         'schon_enthalten den Abschnitt mit "haende": true, der genau sie schon nennt.' :
-      `Zutat "${zutat}": Kein Abschnitt nennt Schneiden. Nenne die Arbeit unter "arbeit".`)),
+      `Zutat "${zutat}": Kein Abschnitt mit Händen nennt, dass jemand sie schneidet, reibt oder zerrupft. Nenne die Arbeit unter "arbeit".`)),
   ];
 }
 
@@ -451,8 +451,7 @@ function pruefeErgaenzung(antwort, rezept, abschnitte, fragen) {
   const gefragt = new Set(fragen.vermisst.map(({schritt}) => schritt).filter(Boolean));
   const {liste, behaltenHaende} = setzeEin(antwort, rezept, abschnitte, gefragt);
 
-  const getragen = new Set(liste.flatMap(({empfindlich}) => empfindlich));
-  const ohneGruppe = pflichtGruppen(rezept).filter((gruppe) => NUR_NEUE_ANTWORTEN.includes(gruppe) && !getragen.has(gruppe));
+  const ohneGruppe = fehlendeGruppen(rezept, liste).filter((gruppe) => NUR_NEUE_ANTWORTEN.includes(gruppe));
   if (ohneGruppe.length > 0) return verworfen({fehler: 'gruppe_fehlt', detail: ohneGruppe});
   const ergebnis = pruefeAblaufprofil({abschnitte: liste}, rezept, {gespeichert: true});
   if (ergebnis.fehler) return verworfen(ergebnis);

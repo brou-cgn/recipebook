@@ -44,7 +44,8 @@ Paket H, PR 2: Teilerzeugnisse mit ihrem Namen: PR #3968 gemergt;
 Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: PR #3969 gemergt;
 Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: PR #3983 gemergt;
 Paket H, PR 3: Zeilen der Mise en Place abhaken, ändern, entfernen: PR #4003 gemergt;
-Paket I, PR 2: Stand der Anweisung je Ablauf, „Ablaufprofile nachtragen“ bringt alle darauf: PR #4067 offen).
+Paket I, PR 2: Stand der Anweisung je Ablauf, „Ablaufprofile nachtragen“ bringt alle darauf: PR #4067 gemergt;
+Paket I, PR 2b: Fertiges Warmes wartet kaum noch, auch „zerrupfter Fior di Latte“ ist Arbeit: PR #4071 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -110,8 +111,8 @@ Dienstfehler (Netz, Zeitüberschreitung, HTTP-Fehler) werden nicht vermerkt, der
 gilt, nur, ob ihn der nächste Lauf erneuert. `minutenGemerktAm`: Jemand hat für diesen Teil Minuten festgelegt („Fürs Rezept merken“).
 
 `arbeitFehlt` und `handgriffe` (seit Paket A, PR 2) stehen nur in der Diagnose, der Planer liest sie nicht. `arbeitFehlt`: welche
-Handarbeit die Prüfung noch vermisst, je Eintrag `{schritt, woerter}` oder `{zutat}`; leer heißt vollständig, fehlt das Feld, hat noch
-niemand geprüft. `handgriffe`: was die KI beim Ergänzen als bloßen Handgriff begründet hat. „Ablauf ergänzen“ ändert im geltenden Teil nur
+Handarbeit die Prüfung noch vermisst, je Eintrag `{schritt, woerter}` oder `{zutat}` (seit Paket I, PR 2b je Zutat geprüft, auch aus dem
+Schritttext: „zerrupfter Fior di Latte“); leer heißt vollständig, fehlt das Feld, hat noch niemand geprüft. `handgriffe`: was die KI beim Ergänzen als bloßen Handgriff begründet hat. „Ablauf ergänzen“ ändert im geltenden Teil nur
 `abschnitte`, diese beiden Felder und `anweisungStand`; `modell` bleibt das der Schätzung.
 
 ### Abschnitt (höchstens 15 je Profil)
@@ -128,9 +129,9 @@ niemand geprüft. `handgriffe`: was die KI beim Ergänzen als bloßen Handgriff 
 | `grad`, `heizart` | 50 bis 300; `ober_unterhitze`, `umluft`, `grill` | beim Ofen Pflicht, außer beim ausgeschalteten Ofen (`grad: null`, nur ohne Hände, Heizart dann `null`; eine 0 der KI wird dort zu `null`); sonst setzt der Code `null` |
 | `nach` | ids | nur vorhandene, nicht sich selbst, keine Schleife |
 | `rezepte` | recipeIds verlinkter Rezepte (seit Schema 2) | müssen fertig sein, bevor der Abschnitt beginnt; ihre Zeit steckt nicht in `minuten`. Die KI antwortet mit den Kennungen `r1`, `r2` … aus dem Prompt, der Code setzt die IDs ein; jedes verlinkte Rezept bei mindestens einem Abschnitt |
-| `stufe` | `sofort`, `kurz`, `bereit`, `kuehl`, `vortag`, `haltbar` | seit den Wartestufen, PR 2; fehlt an älteren Profilen, bis jemand sie ergänzt. Seit PR 2b nennt die KI nur die Art des Ergebnisses (`art`, nicht gespeichert), die Stufe setzt der Code (`ERGEBNIS_ARTEN`, `setzeStufen`) und senkt sie, wenn sie zu lang ist (`hoechsteStufen`). Die Minuten stehen in `src/utils/ablauf/regeln.js`. `bereit` (seit Paket A) gilt nur für Kaltes, in dem nichts Empfindliches steckt, sonst wird es `kurz` (`darfBereitStehen`) |
+| `stufe` | `sofort`, `kurz`, `bereit`, `kuehl`, `vortag`, `haltbar` | seit den Wartestufen, PR 2; fehlt an älteren Profilen, bis jemand sie ergänzt. Seit PR 2b nennt die KI nur die Art des Ergebnisses (`art`, nicht gespeichert), die Stufe setzt der Code (`ERGEBNIS_ARTEN`, `setzeStufen`) und senkt sie, wenn sie zu lang ist (`hoechsteStufen`). Seit Paket I, PR 2b ist geröstetes Brot, auch belegt, immer `sofort`, und was der nächste Abschnitt nur noch warm hält oder würzt, gilt als fertig (`istNurNochWarm`). Die Minuten stehen in `src/utils/ablauf/regeln.js`. `bereit` (seit Paket A) gilt nur für Kaltes, in dem nichts Empfindliches steckt, sonst wird es `kurz` (`darfBereitStehen`) |
 | `heissWeiter` | ja/nein | wie `stufe`; muss es nach dem Kühlschrank wieder heiß werden? Der Code leitet es ab: Die KI sagt, ob es heiß gegessen wird (`heissServiert`, nicht gespeichert); aufgewärmt wird nur fertig Gegartes, das sich dafür eignet und danach nicht mehr erhitzt wird |
-| `schneiden` | ja/nein | seit Paket A: Arbeit mit Messer, Schäler, Reibe oder Presse. Fehlt an älteren Abschnitten; ohne Hände setzt der Code nein. Seit PR 2 nennt es die KI, der Code widerspricht, wenn etwas auf dem Herd steht oder der Kurztext nur andere Arbeit nennt (`schneidenMitCode`) |
+| `schneiden` | ja/nein | seit Paket A: Arbeit mit Messer, Schäler, Reibe oder Presse, seit Paket I, PR 2b auch mit den Fingern (zerrupfen). Fehlt an älteren Abschnitten; ohne Hände setzt der Code nein. Seit PR 2 nennt es die KI, der Code widerspricht, wenn etwas auf dem Herd steht oder der Kurztext nur andere Arbeit nennt (`schneidenMitCode`) |
 | `neu`, `geteiltAus` | ja; id | seit Paket A, PR 2, nur an nachgetragenen Abschnitten (ids `n1`, `n2` …) und nur, bis jemand den Ablauf bestätigt. `geteiltAus`: Aus diesem Abschnitt stammen ihre Minuten |
 | `wartetHoechstens` | 0 bis 2880 | der Code senkt Größeres auf 2880 und dann auf die Sicherheitsgrenze. Neue Profile und nachgetragene Abschnitte: aus der Stufe abgeleitet, höchstens 120, nur noch für App-Versionen, die die Stufe nicht kennen; an vorhandenen Abschnitten bleibt der alte Wert |
 | `vorab` | ja/nein | darf gekühlt bis zum Folgetag warten. Neue Profile: aus der Stufe abgeleitet (`vortag`, `haltbar`) |
@@ -1304,12 +1305,8 @@ Rezepten mit dem Planer von vor Paket A: kein ungültiger Plan, und mit den neue
 7. **Die Prüfung kennt nur Wörter:** Im Bestand übersieht sie mindestens drei Fälle, und zehn meldet sie zu Unrecht. „Zutaten in den Topf geben“ (Karamell) erkennt sie nicht als Arbeit; die KI trägt es
    deshalb nur in manchen Läufen nach.
 8. ~~Kosten je Funktion sieht niemand.~~ Erledigt mit Tech-Check F30: Den Verbrauch je Funktion zeigt die Recalc-Mail.
-9. **Vorbereitung, die nur als Eigenschaft im Schritt steht** (Frage des Eigentümers, 27.12.2026): „Verteile … zerrupften Fior di Latte und gehackte Pistazien“ (Pizza Burrata e Avocado). Pistazien und
-   Avocado bekommen einen Abschnitt, der Käse in 0 von 11 Probeläufen, mit „gewürfelten“ statt „zerrupften“ in 5 von 5: Zupfen von Hand zählt die KI zum Belegen, und die Anweisung legt es nahe
-   (`VERSTECKT` meint nur die Zutatenliste und nur geschnitten, gehackt, gerieben; `FELD_SCHNEIDEN` kennt „zerrupfen“ nicht). `arbeitFehlt` merkt es nicht: Es prüft je Schrittnummer, nicht je Zutat, kennt
-   „zerrupft“ und „gehackte“ nicht und lässt die Zutaten aus, sobald irgendein Abschnitt schneidet. „Neu schätzen“ und „Ablauf ergänzen“ (0 von 8) helfen deshalb nicht. Im Bestand nennen 64 von 283
-   Rezepten Vorbereitung nur als Eigenschaft, 7 Pizzen „zerrupften Fior di Latte“; bei wie vielen wirklich etwas fehlt, ist nicht gezählt. Vorschlag: Anweisung und Wortlisten erweitern, `arbeitFehlt`
-   je Zutat, weiter nur als Anlass für den zweiten Versuch und die Frage beim Ergänzen, vorher und nachher gemessen. Freigegeben am 29.12.2026, kommt mit Paket I, PR 2b.
+9. ~~Vorbereitung, die nur als Eigenschaft im Schritt steht („zerrupften Fior di Latte“, Frage des Eigentümers vom 27.12.2026).~~ Erledigt mit Paket I, PR 2b: Die Anweisung nennt es, und
+   `arbeitFehlt` prüft je Zutat.
 10. **Einfrieren** (Frage des Eigentümers, 27.12.2026) kennt der Planer nicht: kein Gerät Gefrierschrank, keine Stufe über `haltbar` (48 Stunden). Gefriert das Rezept selbst etwas, steht es
     als Zeit ohne Hände im Ablauf, mal als `kuehlschrank`, mal als `keins`, und danach gelten die Fristen des Kühlschranks. Vorschlag: eigene Stufe mit vorsichtiger Obergrenze je Abschnitt, Auftauen als
     eigener Schritt am Vortag, nie von selbst gewählt, als Liste „schon Tage vorher möglich“. Betrifft Schema, Anweisung, Planer, Prüfer und Ansicht. Erst auf Wort des Eigentümers.
@@ -1909,8 +1906,8 @@ welcher Anweisung ein Ablauf stammt, stand nirgends.
 
 | PR | Inhalt | Stand |
 |---|---|---|
-| Paket I, PR 2 | Stand der Anweisung an Ablauf und Fehlversuch (`ANWEISUNG_STAND` 2), Einordnung und Fälle in `ablaufStand.js`, Vorschau mit Kosten, Lauf nach den Regeln 2 bis 4, Ergebnisliste, Diagnose | PR #4067 (offen, Branch `claude/tender-meitner-o84ltz`) |
-| Paket I, PR 2b | Wartestufen von fertigem Warmem und Knusprigem, Vorbereitung, die nur als Eigenschaft im Schritt steht (Paket A, Offen, Punkt 9); `ANWEISUNG_STAND` 3 | offen |
+| Paket I, PR 2 | Stand der Anweisung an Ablauf und Fehlversuch (`ANWEISUNG_STAND` 2), Einordnung und Fälle in `ablaufStand.js`, Vorschau mit Kosten, Lauf nach den Regeln 2 bis 4, Ergebnisliste, Diagnose | PR #4067 gemergt 29.12.2026 (Merge c840a79), Deploy-Lauf 2431 erfolgreich |
+| Paket I, PR 2b | Wartestufen von fertigem Warmem und Knusprigem, Vorbereitung, die nur als Eigenschaft im Schritt steht (Paket A, Offen, Punkt 9); `ANWEISUNG_STAND` 3 | PR #4071 (offen, Branch `claude/tender-meitner-o84ltz`) |
 | Lauf über den Bestand | Einstellungen › KI, „Ablaufprofile nachtragen“, nach dem Deploy von PR 2b; danach Menüpläne neu berechnen | offen, Eigentümer |
 
 ### Umsetzungsnotiz Paket I, PR 2 (29.12.2026)
@@ -1935,13 +1932,46 @@ welcher Anweisung ein Ablauf stammt, stand nirgends.
 - **Geprüft:** `ablaufStand.test.js`, `index.ablaufprofil.test.js`, `geminiConfig.test.js`, `AblaufNachtragen.test.js`, `AblaufPruefen.test.js`; Bilder am Rechner (hell) und auf dem Handy (dunkel), neu `einstellungen-ki-ablauf-vorschau` und
   `einstellungen-ki-ablauf-ergebnis`. Mit der echten Function und auf einem echten Gerät ist nichts geprüft.
 
+### Umsetzungsnotiz Paket I, PR 2b (29.12.2026)
+
+- **Fertiges Warmes:** Die KI nannte es „vorgegart“, sobald danach noch ein Topf auf dem Herd stand, und damit durfte es in den Kühlschrank. Jetzt unterscheidet die Anweisung „noch nicht fertig“ von „nur noch warm
+  gehalten“, und der Code sieht es am nächsten Abschnitt (`istNurNochWarm`: warm halten, ruhen, würzen, abschmecken und sonst nichts). Gebratenes wartet dann 5 Minuten, Gemüse zugedeckt 20.
+- **Geröstetes Brot** (Bruschetta, Crostini, Toast, Burger) ist immer `sofort`, auch wenn die KI es „trocken“ oder „kalt angerichtet“ nennt (`istGeroestetesBrot` in `hoechsteStufen`). Über alle Abläufe und Proben greift das in 27
+  Abschnitten, alle zu Recht. Brotwürfel, Brösel und frisch gebackenes Brot zählen nicht dazu. Eine halb gebackene Pizza wartet ebenfalls nie.
+- **Nur als Eigenschaft genannt:** Die Anweisung verlangt auch für „zerrupften Fior di Latte“ eigene Handarbeit, und der Kurztext nennt die Zutaten statt „Zutaten vorbereiten“. `arbeitFehlt` prüft je Zutat (`nurAlsEigenschaft`,
+  `schneidetAuch` in `handarbeit.js`) und bleibt ein Anlass für den zweiten Versuch und die Frage beim Ergänzen; verworfen wird deshalb nichts.
+- **Zwei Funde aus der Probe:** Ein Rezept dreht Rehfleisch selbst durch den Wolf; die KI nennt es zu Recht Hackfleisch, die Prüfung verlangte „Fleisch“ und verwarf beide Versuche. Hackfleisch ist die strengere Gruppe und zählt
+  jetzt, wenn keines in der Zutatenliste steht (`fehlendeGruppen`). Und Ei in Gebratenem galt manchmal als roh und durfte keine Minute warten; das stellt die Anweisung klar. Hollandaise, Carbonara und Tiramisu tragen `ei` weiter.
+- **Gemessen mit der echten KI** (nichts gespeichert), Wartezeit im Median über dieselben 200 Zufallsmenüs wie bei PR 2:
+
+  | Abschnitt | alter Bestand | Stand 2 (zwei Läufe) | Stand 3 |
+  |---|---|---|---|
+  | Butterschnitzel, gebraten | 3 Minuten | 99 und 74 | 0, höchstens 3 |
+  | Knoblauchbrot, getoastet | 3 | 126 und 124 | 2 |
+  | Crostini, belegt | 2 | 2 und 107 | 3 |
+  | Menüs, die aufgehen | 153 von 200 | 200 | 200 |
+  | Handarbeit in den letzten 30 Minuten vor den Gängen | 33 Minuten | 7 und 6 | 7 |
+
+  Spargel wartet im Median weiter 93 Minuten, jetzt immer im Kühlschrank mit Aufwärmen vor dem Anrichten. Das ist die Regel für gegartes Gemüse.
+- **Fior di Latte:** in 4 von 4 Pizzen eigene Handarbeit, vorher bei einer davon in 0 von 11 Läufen. An den 246 geschätzten Abläufen von vor PR 2 meldet die Prüfung in 27 statt 7 Rezepten eine fehlende Zutat, etwa 25 davon zu Recht; an den 21
+  bestätigten keine neue, an den 20 neuen Schätzungen ebenfalls keine.
+- **Abnahme an den bestätigten Abläufen** (Stufen entfernt und neu ergänzt): 55 von 57 Stufen wie vom Eigentümer bestätigt (96 %, am 22.12. waren es 95). Abweichungen: Raclette-Butter „Zutaten hacken“ `vortag` statt `kuehl`,
+  Fächerkartoffeln „Thymian und Salz einrühren“ `kurz` statt `kuehl`.
+- **Reihenfolge der Proben:** Die 20 Rezepte und die Abnahme liefen, bevor die letzten Halbsätze feststanden (Cocktails, warm halten, gebratenes Ei). Danach nachgemessen an 16 Schätzungen und 5 bestätigten Abläufen, die das
+  betrifft; Butterschnitzel, Cocktail und Hollandaise gehen im Planer mit der späteren Antwort ein.
+- **Kosten:** Eine Schätzung kostet mit Namen rund 0,9 US-Cent, eine Ergänzung 0,65. Der Lauf nach PR 2b: 247 neu schätzen, 22 schätzen, 21 ergänzen, 1 nichts zu tun, zusammen 2,55 US-Dollar und 16 Minuten, ab Januar 5,09.
+  Die Proben für PR 2b haben 0,57 US-Dollar gekostet, mehr als die angekündigten 0,20, weil die Anweisung in mehreren Runden nachgeschärft wurde.
+- **Probelauf** mit dem Export (nachgebaute Datenbank, erfundene KI-Antworten): Alle 21 bestätigten Abläufe behalten Minuten, Name und Datum, der zweite Lauf fragt nichts und schreibt nichts, kein gültiger Ablauf geht verloren.
+- **Geprüft:** `ablaufprofil.test.js`, `handarbeit.test.js`, `ablaufErgaenzen.test.js`, `ablaufStand.test.js` und beide ganzen Testläufe. An der App ändert sich nichts, deshalb keine Bilder.
+
 ### Offen (Paket I)
 
-1. **Fertiges Warmes und Knuspriges** bekommt mit der Anweisung von Stand 2 zu lange Wartestufen: getoastetes Brot `haltbar`, gebratene Schnitzel und Spargel `kuehl`. Im Planer lagen sie im Median anderthalb bis zwei Stunden
-   herum statt nur ein paar Minuten. In der Probe betraf das 3 von 20 Rezepten. Kommt mit PR 2b, deshalb der Lauf erst danach.
+1. ~~Fertiges Warmes und Knuspriges bekommt mit der Anweisung von Stand 2 zu lange Wartestufen.~~ Erledigt mit PR 2b.
 2. **Nach dem Lauf** gelten gespeicherte Menüpläne mit neu geschätzten oder ergänzten Rezepten als veraltet und wollen „Neu berechnen“. Wer nur Namen bekommt, verändert keinen Plan.
 3. **Bestätigte Abläufe mit neuen Abschnitten** stehen in der Liste, bis jemand sie wieder bestätigt. Ihre neuen Minuten sind geschätzt.
 4. **Die Vorschau liest alle Rezepte und ihre Abläufe** (heute 582 Lesezugriffe je Tippen). Über 5.000 Rezepten hört sie mit einer Meldung auf.
+5. **Aus dem Kühlschrank direkt auf den Herd:** Wartet eine Suppe oder Sauce gekühlt und kommt danach nur noch zum Abschmecken auf den Herd, rechnet der Plan dort allein die Minuten dieses Abschnitts, nicht das Heißwerden. Aufwärmen plant er
+   nur vor Abschnitten ohne Gerät. Das ist seit den Wartestufen so und nicht gezählt.
 
 ## Paket J (noch nicht begonnen)
 

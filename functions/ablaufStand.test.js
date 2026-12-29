@@ -124,7 +124,7 @@ test('Anweisung geändert? Dann entscheiden, ob der Stand steigt', () => {
     ABLAUFPROFIL_RESPONSE_SCHEMA, ERGAENZEN_RESPONSE_SCHEMA,
   ]);
   const fingerabdruck = crypto.createHash('sha256').update(anweisung).digest('hex').slice(0, 12);
-  assert.deepEqual({stand: ANWEISUNG_STAND, fingerabdruck}, {stand: 2, fingerabdruck: '606205a3e37f'},
+  assert.deepEqual({stand: ANWEISUNG_STAND, fingerabdruck}, {stand: 3, fingerabdruck: '298a41b729aa'},
       'Prompt oder Antwortschema haben sich geändert. Verbessert das die Abläufe spürbar? Dann den Eigentümer fragen, ihm die Kosten nennen und ' +
       'ANWEISUNG_STAND (shared/ablaufprofil.js) anheben. Sonst hier nur den Fingerabdruck nachtragen.');
 });

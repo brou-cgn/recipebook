@@ -34,12 +34,12 @@ const RUHT = {
 
 /**
  * Tokens aller Fragen zu einem Rezept, samt zweitem Versuch und Namen, und Sekunden je Rezept, wenn vier zugleich laufen. Gemessen am
- * 29.12.2026 mit der echten KI an 20 Schätzungen und 12 Ergänzungen, für die Vorschau.
+ * 29.12.2026 mit der echten KI und der Anweisung von Stand 3 an 20 Schätzungen und 11 Ergänzungen, für die Vorschau.
  */
 const AUFWAND = {
-  [FALL.NEU_SCHAETZEN]: {eingabe: 4600, ausgabe: 1220, sekunden: 3.4},
-  [FALL.SCHAETZEN]: {eingabe: 4600, ausgabe: 1220, sekunden: 3.4},
-  [FALL.ERGAENZEN]: {eingabe: 5070, ausgabe: 770, sekunden: 2},
+  [FALL.NEU_SCHAETZEN]: {eingabe: 4800, ausgabe: 1430, sekunden: 3.4},
+  [FALL.SCHAETZEN]: {eingabe: 4800, ausgabe: 1430, sekunden: 3.4},
+  [FALL.ERGAENZEN]: {eingabe: 5120, ausgabe: 720, sekunden: 2},
   [FALL.BENENNEN]: {eingabe: 1140, ausgabe: 220, sekunden: 1},
 };
 
