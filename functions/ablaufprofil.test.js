@@ -22,6 +22,7 @@ const {
   pflichtGruppen,
   pruefeAblaufprofil,
   pruefeSchaetzung,
+  arbeitFehlt,
   hatFehlversuch,
   verlangteGeraete,
   baueAblaufprofilPrompt,
@@ -933,10 +934,11 @@ test('Prompt: Rezeptdaten als JSON, Schritte mit den Nummern, die die Prüfung e
   // Arbeit und Garen getrennt, auch was in der Zutatenliste steht; ein Handgriff ist kein Abschnitt (Paket A, 25.12.2026)
   assert.match(prompt, /ist erst "Parmesan reiben und auslegen" \(mit Händen\), dann "Parmesanchips backen" \(ohne Hände\)/);
   assert.match(prompt, /Kein eigener Abschnitt ist nur ein Handgriff von höchstens einer Minute an etwas Fertigem: einschieben, herausnehmen/);
-  assert.match(prompt, /Steht eine Zutat nur in der Zutatenliste geschnitten, gehackt oder gerieben \("1 Zwiebel, gewürfelt"\), schneidet sie trotzdem jemand/);
+  assert.match(prompt, /nur als schon geschnitten, gehackt, gerieben oder zerrupft \("1 Zwiebel, gewürfelt", "mit zerrupftem Mozzarella belegen"\), macht das trotzdem jemand/);
+  assert.match(prompt, /Beim Schneiden, Reiben und Zerrupfen nennt er auch die Zutaten/);
   assert.match(prompt, /ab_und_zu \(ab und zu umrühren, wenden oder nachsehen: köcheln, einkochen, reduzieren/);
   assert.match(prompt, /Im Ofen ist es nie dauernd, außer beim Überbacken und beim Schichtkuchen/);
-  assert.match(prompt, /- "schneiden": true, wenn die Arbeit hauptsächlich mit Messer, Schäler, Reibe oder Presse/);
+  assert.match(prompt, /- "schneiden": true, wenn die Arbeit hauptsächlich mit Messer, Schäler, Reibe, Presse oder den Fingern am Brett geschieht/);
   // Arbeit und Warten getrennt, Kühlzeit realistisch, Ofen aus nie 0 (22.12.2026)
   assert.match(prompt, /"Creme rühren und kaltstellen" ist erst ein Abschnitt mit Händen \(Creme rühren\), danach einer ohne Hände/);
   assert.match(prompt, /Genauso trennst du Arbeit vom Ruhen, Gehen, Abkühlen, Gefrieren und Marinieren, egal auf welchem Gerät/);
@@ -1009,6 +1011,13 @@ test('pruefeAblaufprofil: Fleisch in den Zutaten braucht eine neue Antwort, ein 
     abschnitt.empfindlich = abschnitt.empfindlich.filter((gruppe) => gruppe !== 'fleisch');
   });
   assert.deepEqual(pruefeAblaufprofil(ohne, WILD), {fehler: 'gruppe_fehlt', detail: ['fleisch']});
+  // Selbst gewolftes Fleisch nennt die KI Hackfleisch, zu Recht: die strengere Gruppe. Steht Hackfleisch daneben in der Zutatenliste, fehlt das
+  // Fleisch am Stück wirklich.
+  const gewolft = structuredClone(ohne);
+  gewolft.abschnitte[0].empfindlich.push('hackfleisch');
+  assert.equal(pruefeAblaufprofil(gewolft, WILD).fehler, undefined);
+  assert.deepEqual(pruefeAblaufprofil(gewolft, {...WILD, ingredients: [...WILD.ingredients, '200 g Hackfleisch']}),
+      {fehler: 'gruppe_fehlt', detail: ['fleisch']});
   // Ein Ablauf von vor den Stufen: weder Stufe noch Fleisch. Er bleibt gültig und bekommt nichts dazu.
   const alt = ohne.abschnitte.map(({art: _art, heissServiert: _heiss, ...abschnitt}) => ({...abschnitt, wartetHoechstens: 60, vorab: false}));
   const {abschnitte, fehler} = pruefeAblaufprofil({abschnitte: alt}, WILD, {gespeichert: true});
@@ -1081,6 +1090,24 @@ test('Stufen: haltbar nur, was erkennbar trocken oder stark gezuckert ist; alles
   assert.equal(gebacken('Belag vorbereiten', []), 'haltbar');
   // Eine kürzere Stufe der KI bleibt
   assert.deepEqual(stufen(kette(rezept, {name: 'Kuchen backen', stufe: 'kurz'}, {stufe: 'kuehl'})), ['kurz', 'kuehl']);
+});
+
+test('Geröstetes Brot, auch belegt, muss gleich auf den Teller, egal was die KI sagt; Brotwürfel und frisch Gebackenes nicht', () => {
+  const rezept = mitSchritten(['1 Baguette'], 'Arbeiten.', 'Weiter.');
+  const erster = (name, art, danach = {}) => stufen(kette(rezept, {name, art}, danach))[0];
+  for (const name of [
+    'Brot rösten', 'Knoblauchbrot toasten und würzen', 'Baguettescheiben anrösten', 'Toastbrötchen toasten', 'Buns anrösten', 'Brotscheiben anbraten',
+    'Geröstetes Brot einreiben', 'Crostini backen', 'Bruschette anrichten', 'Crostinis belegen', 'Burger zusammenbauen', 'Toasts garnieren',
+  ]) {
+    assert.equal(erster(name, 'trocken'), 'sofort', name);
+    assert.equal(erster(name, 'kalt_angerichtet'), 'sofort', name);
+  }
+  for (const name of [
+    'Brot backen', 'Baguette schneiden und belegen', 'Buns backen', 'Brotwürfel rösten', 'Brotbrösel anrösten', 'Croûtons rösten', 'Toastbrot würfeln',
+    'Burger-Masse mischen', 'Zwiebeln rösten',
+  ]) assert.notEqual(erster(name, 'trocken'), 'sofort', name);
+  // Kommt es noch einmal in den Ofen, wird es wieder knusprig.
+  assert.notEqual(erster('Baguettescheiben rösten', 'trocken', {...IM_OFEN, name: 'Mit Käse überbacken', stufe: 'sofort'}), 'sofort');
 });
 
 /** Ein gespeicherter Ablauf: `mehr` überschreibt je Abschnitt, was die Prüfung aus der Antwort gemacht hat. */
@@ -1165,6 +1192,37 @@ test('Art des Ergebnisses: der Code setzt die Stufe und erkennt, ob danach noch 
   assert.deepEqual(stufen(kette(rezept, ofen(200), {stufe: 'kuehl'}, fertig)), ['kuehl', 'kuehl', 'sofort']);
   // Nie erhitzt (die KI vertut sich in der Art): bleibt gekühlt
   assert.deepEqual(stufen(kette(rezept, {art: 'vorgegart'}, {stufe: 'kuehl'}, {stufe: 'kurz'})), ['kuehl', 'kuehl', 'kurz']);
+  // Eine Pizza wartet nie, auch nicht halb gebacken, während jemand Spinat darauflegt; ihr vorgegarter Belag schon.
+  const imPizzaofen = {geraet: 'pizzaofen', haende: false, betreuung: 'dauernd'};
+  assert.deepEqual(stufen(kette(rezept, {...vorgegart, ...imPizzaofen}, {art: 'vorgegart'}, {...imPizzaofen, stufe: 'sofort'})), ['sofort', 'sofort', 'sofort']);
+  assert.deepEqual(stufen(kette(rezept, vorgegart, {art: 'roher_teig_vor_dem_backen'}, {...imPizzaofen, stufe: 'sofort'})), ['kuehl', 'sofort', 'sofort']);
+});
+
+test('Fertiges Warmes, das danach nur noch warm gehalten oder gewürzt wird, gilt nicht als vorgegart und kommt nicht in den Kühlschrank', () => {
+  const rezept = mitSchritten(['Zutat'], 'Garen.', 'Weiter.', 'Servieren.');
+  const erster = (danach, gegart) => stufen(kette(rezept, {geraet: 'herd', art: 'vorgegart', ...gegart}, {geraet: 'herd', stufe: 'sofort', ...danach},
+      {stufe: 'sofort'}))[0];
+  const beilage = {art: 'beilage_gegart'};
+  const ofenAus = {geraet: 'ofen', haende: false, betreuung: 'keine'};
+  for (const danach of [
+    {name: 'Schnitzel warmhalten', ...IM_OFEN, grad: 80}, {name: 'Im ausgeschalteten Ofen ruhen lassen', ...ofenAus}, {name: 'Würzen und abschmecken'},
+    {name: 'Spargel salzen und warm stellen'},
+  ]) {
+    assert.equal(erster(danach), 'kurz', danach.name);
+    assert.equal(erster(danach, beilage), 'kurz', danach.name);
+    assert.equal(erster(danach, {empfindlich: ['fleisch']}), 'sofort', danach.name);
+  }
+  // Hier gart oder entsteht noch etwas, oder der Kurztext sagt es nicht: Dann bleibt es bei der Art, die die KI nennt.
+  for (const name of ['Gemüse fertig garen', 'Sauce montieren und abschmecken', 'Ziehen lassen', 'Gemüse', 'Gemüse zum Warmhalten aufkochen']) {
+    assert.equal(erster({name}), 'kuehl', name);
+    assert.equal(erster({name}, beilage), 'kuehl', name);
+  }
+  // Gewürzt wird auf der Arbeitsfläche: Davor plant der Planer das Aufwärmen, also darf die Beilage in den Kühlschrank.
+  assert.equal(erster({name: 'Spargel würzen', geraet: 'keins'}, beilage), 'kuehl');
+  // Der Bratensatz kocht danach noch zur Sauce, die Schnitzel sind trotzdem fertig.
+  const {abschnitte} = kette(rezept, {name: 'Schnitzel anbraten', geraet: 'herd', art: 'vorgegart', empfindlich: ['fleisch']},
+      {name: 'Schnitzel warmhalten', ...IM_OFEN, grad: 80, stufe: 'sofort'}, {name: 'Bratensaft einkochen', geraet: 'herd', nach: ['a1'], stufe: 'kurz'});
+  assert.equal(abschnitte[0].stufe, 'sofort');
 });
 
 const BLUMENKOHL = mitSchritten(['1 Blumenkohl'], 'In Röschen teilen und würzen.', 'Bei 200 °C Umluft 25 Minuten garen.', 'Mit Tahin servieren.');
@@ -1330,11 +1388,33 @@ test('pruefeSchaetzung: meldet Handarbeit ohne Abschnitt mit Händen und bittet 
   assert.deepEqual(ohne.arbeitFehlt, [{schritt: 1, woerter: ['reiben', 'verteilen']}, {zutat: '1 Zwiebel, gewürfelt'}]);
   assert.equal(ohne.maengel.length, 2);
   assert.match(ohne.maengel[0], /^Schritt 1 nennt Arbeit mit den Händen \("reiben, verteilen"\)/);
-  assert.match(ohne.maengel[1], /^Die Zutat "1 Zwiebel, gewürfelt" schneidet niemand/);
+  assert.match(ohne.maengel[1], /^Die Zutat "1 Zwiebel, gewürfelt" bereitet niemand vor\. .* nenne sie in dessen Kurztext\.$/);
   // Nennt ein Abschnitt mit Händen den Schritt und schneidet einer, ist alles da.
-  const reiben = {kurz: kurz('Parmesan reiben und auslegen'), haende: true, geraet: 'keins', minuten: 5, quelle: 'geschaetzt', schneiden: true};
+  const reiben = {kurz: kurz('Zwiebel würfeln, Parmesan reiben'), haende: true, geraet: 'keins', minuten: 5, quelle: 'geschaetzt', schneiden: true};
   const mit = pruefeSchaetzung(antwortKi(reiben, {nach: ['a1']}, kochen), rezept);
   assert.deepEqual([mit.arbeitFehlt, mit.maengel], [[], []]);
   // Eine ungültige Antwort bleibt verworfen, ohne zweiten Versuch.
   assert.deepEqual(pruefeSchaetzung(antwortKi({minuten: 0}, kochen), rezept), {fehler: 'minuten', detail: ['a1']});
+});
+
+test('arbeitFehlt zählt je Zutat: Wer die Zwiebel würfelt, hat den Mozzarella noch nicht zerrupft', () => {
+  const fehlt = (rezept, ...kurztexte) => arbeitFehlt(rezept, kurztexte.map((de) => ({
+    kurz: {de}, schritte: rezept.steps.map((_, index) => index + 1), haende: true, schneiden: false,
+  }))).map(({zutat}) => zutat);
+  const [zwiebel, knoblauch, mozzarella] = ['1 rote Zwiebel, fein gewürfelt', '2 Knoblauchzehen, gerieben', '1 Kugel Mozzarella, zerrupft'];
+  const salat = mitSchritten([zwiebel, knoblauch, mozzarella, '1 Dose gehackte Tomaten'], 'Alles mischen.');
+  assert.deepEqual(fehlt(salat, 'Salat mischen'), [zwiebel, knoblauch, mozzarella]);
+  assert.deepEqual(fehlt(salat, 'Zwiebeln würfeln'), [knoblauch, mozzarella]);
+  assert.deepEqual(fehlt(salat, 'Zwiebeln würfeln', 'Knoblauch reiben', 'Mozzarella zerrupfen'), []);
+  // Sammelwörter gelten, „Gemüse“ aber nicht für Käse; ein bloßes „Vorbereiten“ meint im Zweifel alles.
+  assert.deepEqual(fehlt(salat, 'Gemüse schneiden'), [mozzarella]);
+  assert.deepEqual(fehlt(salat, 'Gemüse schneiden', 'Käse vorbereiten'), []);
+  for (const alles of ['Zutaten schneiden', 'Belag vorbereiten', 'Alles kleinschneiden', 'Vorbereiten']) assert.deepEqual(fehlt(salat, alles), [], alles);
+
+  // Der Anlass (27.12.2026): Der Fior di Latte steht nur im Schritt als „zerrupft“, das Belegen reicht dafür nicht.
+  const pizza = mitSchritten(['50 g Fior di Latte', '1 Handvoll Pistazien'], 'Verteile darauf Tomatensauce, zerrupften Fior di Latte und gehackte Pistazien.');
+  assert.deepEqual(fehlt(pizza, 'Pistazien und Avocado schneiden', 'Pizza belegen'), ['zerrupften Fior di Latte']);
+  assert.deepEqual(fehlt(pizza, 'Fior di Latte zerrupfen', 'Pizza belegen'), []);
+  // Steht es schon in der Zutatenliste, zählt es einmal.
+  assert.deepEqual(fehlt(mitSchritten([mozzarella], 'Den zerrupften Mozzarella verteilen.'), 'Pizza belegen'), [mozzarella]);
 });

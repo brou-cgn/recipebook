@@ -12,7 +12,9 @@
 
 const crypto = require('crypto');
 const {ohneEigeneArbeit} = require('./schrittOhneArbeit');
-const {arbeitsWoerter, istAndereArbeit, istZuSchneiden, kannSchneidenSein} = require('./handarbeit');
+const {
+  arbeitsWoerter, istAndereArbeit, istZuSchneiden, kannSchneidenSein, nenntDasselbe, nurAlsEigenschaft, schneidetAuch,
+} = require('./handarbeit');
 const {SPRACHEN} = require('./sprachen');
 
 // 2 seit 21.12.2026: Feld `rezepte` je Abschnitt (verlinkte Rezepte rechnen nicht mit). Profile mit
@@ -55,14 +57,14 @@ const VORAB_STUFEN = ['vortag', 'haltbar'];
 // 22.12.2026: Fragt man die KI nach der Stufe, hält sie alles Heiße für „sofort“ und trifft rund 70 % der Zuordnung des
 // Eigentümers; fragt man nach der Art, über 90 %. `text` steht im Prompt; die Namen liest die KI mit.
 const ERGEBNIS_ARTEN = {
-  heiss_auf_den_teller: {stufe: 'sofort', text: 'heiß Gegrilltes, Gebratenes, Frittiertes, Überbackenes oder knusprig Gebackenes, das so serviert wird'},
+  heiss_auf_den_teller: {stufe: 'sofort', text: 'heiß Gegrilltes, Gebratenes, Frittiertes, Überbackenes oder knusprig Gebackenes, das so serviert wird, auch wenn es danach nur noch warm gehalten wird; getoastetes oder geröstetes Brot; Zuckerkruste vom Brenner'},
   risotto_oder_nudeln: {stufe: 'sofort', text: 'Risotto, Nudeln, Gnocchi oder Spätzle, auch mitten im Garen'},
-  heiss_angerichtet: {stufe: 'sofort', text: 'Teller, Schüsseln oder Gläser mit warmem Essen, fertig zum Servieren, auch wenn Kaltes obenauf liegt; belegtes geröstetes Brot (Bruschetta, Crostini, Toast, Burger)'},
+  heiss_angerichtet: {stufe: 'sofort', text: 'Teller, Schüsseln oder Gläser mit warmem Essen, fertig zum Servieren, auch wenn Kaltes obenauf liegt; belegtes geröstetes Brot (Bruschetta, Crostini, Toast, Burger), auch kalt belegt'},
   gart_gerade: {stufe: 'sofort', text: 'Fleisch, Fisch oder Kartoffeln, die gerade erst in heiße Flüssigkeit gekommen sind oder mit Brühe aufgegossen wurden und im nächsten Abschnitt darin garen'},
-  eis_oder_schaum: {stufe: 'sofort', text: 'Getränk mit Eis, geschüttelter Cocktail, Eischnee, steif geschlagenes Eiweiß; warm aufgeschlagenes Eigelb (Hollandaise, Zabaione)'},
+  eis_oder_schaum: {stufe: 'sofort', text: 'Getränk mit Eis, geschüttelter Cocktail, auch abgeseiht und garniert im Glas, Eischnee, steif geschlagenes Eiweiß; warm aufgeschlagenes Eigelb (Hollandaise, Zabaione)'},
   roher_teig_vor_dem_backen: {stufe: 'sofort', text: 'geformter oder belegter Hefeteig (Pizza, Fladen, Brötchen) oder Rührteig und Biskuitmasse in der Form, vor dem Backen'},
   warme_sauce_fertig: {stufe: 'kurz', text: 'fertig abgeschmeckte warme Sauce mit Butter, Sahne oder Ei, für den Teller'},
-  fleisch_ruht: {stufe: 'kurz', text: 'fertig gegartes Fleisch oder Geflügel, das ruht'},
+  fleisch_ruht: {stufe: 'kurz', text: 'fertig gegartes Fleisch oder Geflügel, das ruht; Fertiges, das im Ofen warm gehalten wird'},
   teig_geht: {stufe: 'kurz', text: 'Teig oder Teiglinge, gegangen und bereit zum Backen'},
   paniert: {stufe: 'kurz', text: 'roh panierte Stücke oder Masse aus geriebenen rohen Kartoffeln (Reibekuchen, Puffer), vor dem Braten oder Frittieren'},
   avocado: {stufe: 'kurz', text: 'alles mit Avocado, auch als Creme oder Guacamole'},
@@ -73,17 +75,17 @@ const ERGEBNIS_ARTEN = {
   geraet_bereit: {stufe: 'kurz', text: 'kein Essen, sondern ein heißes Gerät: Grill oder Ofen vorgeheizt, Öl oder Wasser heiß'},
   roh_vorbereitet: {stufe: 'kuehl', text: 'Gemüse, Obst, Kräuter, Salat oder Kartoffeln: gewaschen, geschält, geschnitten, auch roh auf dem Blech oder püriert; auch Käse und Schinken'},
   fleisch_oder_fisch_roh: {stufe: 'kuehl', text: 'rohes Fleisch, roher Fisch, rohes Hack: geschnitten, gewürzt, gefüllt oder als Tatar'},
-  vorgegart: {stufe: 'kuehl', text: 'angebraten, angeschwitzt, blanchiert oder vorgebacken; ein späterer Abschnitt gart es auf Herd, Ofen oder Grill fertig'},
+  vorgegart: {stufe: 'kuehl', text: 'noch nicht fertig: angebraten, angeschwitzt, blanchiert oder vorgebacken; ein späterer Abschnitt gart es auf Herd, Ofen oder Grill fertig'},
   kalter_teig_oder_auflauf: {stufe: 'kuehl', text: 'Mürbeteig, Nudelteig oder Keksteig, auch geformt; geschichteter Auflauf oder Lasagne vor dem Backen'},
   beilage_gegart: {stufe: 'kuehl', text: 'fertig gegarte Kartoffeln, Knödel, Reis oder Gemüse, nicht knusprig, auch in ihrem Sud oder zum Abkühlen; lässt sich wieder aufwärmen'},
-  kalt_angerichtet: {stufe: 'kuehl', text: 'kaltes Dessert oder kalte Vorspeise, portionsweise angerichtet und garniert, auch Creme im Glas mit Sauce, Obst oder Streuseln'},
+  kalt_angerichtet: {stufe: 'kuehl', text: 'kaltes Dessert oder kalte Vorspeise, portionsweise angerichtet und garniert, auch Creme im Glas mit Sauce, Obst oder Streuseln; nicht auf geröstetem Brot'},
   frisch_und_kalt: {stufe: 'kuehl', text: 'steif geschlagene Sahne ohne Eiweiß, Mayonnaise, Pesto, Kräuterbutter, Würzbutter, kalte Häppchen und Füllungen, Käsekuchenmasse vor dem Backen'},
   suppe_sud_oder_schmorgericht: {stufe: 'vortag', text: 'Suppe, Brühe, Fond, Sud, Eintopf, Schmorgericht, Rotkohl, Gemüse mit Brühe oder Wein im Topf, Sauce als Zwischenstand; auch mitten im Kochen oder nach dem Abseihen; nie Risotto'},
   creme_oder_schichtdessert: {stufe: 'vortag', text: 'Creme, Pudding, Mousse, Tiramisu, Cheesecake, Torte; auch frisch geschichtet'},
   dressing_oder_marinade: {stufe: 'vortag', text: 'Dressing, Vinaigrette, Marinade, Mariniertes, eingelegtes Fleisch'},
   butter_kalt: {stufe: 'vortag', text: 'kalte Butter, gewürfelt oder abgewogen'},
   karamell_oder_sirup: {stufe: 'haltbar', text: 'Karamell, Sirup, Marmelade, fertig eingekocht, heiß oder kalt'},
-  trocken: {stufe: 'haltbar', text: 'Nüsse, frittierte Kräuter, Kekskrümel, Gewürzmischung, abgekühlte Chips oder Kekse; gebackener Kuchen, Tortenboden, Brot und Brötchen, auch frisch aus dem Ofen'},
+  trocken: {stufe: 'haltbar', text: 'Nüsse, Croûtons, frittierte Kräuter, Kekskrümel, Gewürzmischung, abgekühlte Chips oder Kekse; gebackener Kuchen, Tortenboden, Brot und Brötchen, auch frisch aus dem Ofen, aber nicht getoastet oder geröstet'},
   form_vorbereitet: {stufe: 'haltbar', text: 'gefettete oder ausgelegte Form, leeres Gerät'},
 };
 // Nur das wärmt man wieder auf; Heißes und Knuspriges wartet gar nicht erst, Karamell und Creme bleiben kalt.
@@ -165,7 +167,9 @@ const NENNT_BACKOFEN = /backofen|ofengrill|grillfunktion/i;
 // SCHEMA_VERSION und HASH_KENNUNG bleiben dabei: Sonst gälte auch keine Bestätigung mehr.
 // 1: alles von vor dem 25.12.2026, ohne Angabe.
 // 2 seit 25.12.2026 (Paket A, PR 2): Handarbeit, Betreuung, Schneiden, Wartestufen, stärkeres Modell.
-const ANWEISUNG_STAND = 2;
+// 3 seit 29.12.2026 (Paket I, PR 2b): Fertiges Warmes und geröstetes Brot warten kaum noch; was ein Schritt nur als Eigenschaft nennt
+//   („zerrupfter Fior di Latte“), bereitet jemand vor.
+const ANWEISUNG_STAND = 3;
 
 // Zeitangabe in einem Schritt, wie bei den Schritt-Timern (rezeptansicht/schrittZeit.js),
 // dazu Spannen („50–60 Minuten“).
@@ -496,8 +500,17 @@ function istHaltbar({kurz, schritte}, textNachNr) {
   return HALTBAR_IM_SCHRITT.test(text) && !NICHT_HALTBAR.test(text);
 }
 
+// Geröstetes Brot wird weich, belegtes erst recht. Die KI nennt es trotzdem manchmal „trocken“ oder „kalt angerichtet“ (Probe vom 29.12.2026: Es lag im
+// Median rund zwei Stunden herum). Brotwürfel und Brösel sind durchgetrocknet, frisch gebackenes Brot hält ohnehin: Beides zählt hier nicht.
+const BROT = /(?<![a-zäöüß])(?:[a-zäöüß]*(?:(?:brot|baguette|ciabatta|toast)(?:scheiben?)?|brote|baguettes|brötchen)|buns?)(?![a-zäöüß])/i;
+const GEROESTET = /(?<![a-zäöüß])(?:(?:an)?rösten|toasten|(?:an)?braten|grillen|(?:geröstet|getoastet)e[a-zäöüß]*)(?![a-zäöüß])/i;
+const CROSTINI = /(?<![a-zäöüß])(?:crostinis?|bruschett[aeisn]+|toasts?|burger)(?![a-zäöüß-])/i;
+const RUND_UMS_BELEGEN = /backen|rösten|toasten|belegen|anrichten|garnieren|servieren|zusammenbauen|zusammensetzen|fertigstellen/i;
+const istGeroestetesBrot = ({kurz: {de}}) => (BROT.test(de) && GEROESTET.test(de)) || (CROSTINI.test(de) && RUND_UMS_BELEGEN.test(de));
+
 /**
  * Die längste Stufe, die der Code je Abschnitt zulässt. Eine zu lange Stufe der KI senkt er darauf:
+ * - geröstetes Brot, auch belegt, das nicht noch einmal in die Hitze kommt: `sofort`,
  * - rohes Hack und alles, was laut Rezept roh gegessen wird (Tatar): `kuehl`, nie bis zum nächsten Tag,
  * - alles, was in den Kühlschrank muss (Rohes, Sahne, geräucherter Fisch, was dort schon steht oder eine feuchte Füllung
  *   enthält und was istHaltbar nicht erkennt): `vortag`.
@@ -510,7 +523,9 @@ function hoechsteStufen(abschnitte, textNachNr) {
   const mitFuellung = new Set(abschnitte.filter(istFeuchteFuellung).map(({id}) => id));
   return Object.fromEntries(abschnitte.map((abschnitt) => {
     const {id} = abschnitt;
-    const rohGegessen = roh[id].some((gruppe) => gruppe !== 'ei') && !kommtNochInDieHitze(id, abschnitte);
+    const wirdNochHeiss = kommtNochInDieHitze(id, abschnitte);
+    if (istGeroestetesBrot(abschnitt) && !wirdNochHeiss) return [id, 'sofort'];
+    const rohGegessen = roh[id].some((gruppe) => gruppe !== 'ei') && !wirdNochHeiss;
     if (roh[id].includes('hackfleisch') || rohGegessen) return [id, 'kuehl'];
     const gekuehlt = abschnitt.empfindlich.length > 0 || roh[id].length > 0 || abschnitt.geraet === 'kuehlschrank' ||
       [...vorgaengerIds([abschnitt], abschnitte)].some((davor) => mitFuellung.has(davor)) || !istHaltbar(abschnitt, textNachNr);
@@ -561,7 +576,10 @@ function kommtNochInDieHitze(id, abschnitte, gesehen = new Set()) {
  * Stufe zur Art des Ergebnisses. „Vorgegart“ darf nur dann in den Kühlschrank, wenn es danach wirklich noch gart; das sieht
  * der Code am Ablauf besser als die KI:
  * - Es bleibt für den nächsten Abschnitt im selben Ofen (Käsekuchen erst 200, dann 175 Grad): keine Pause dazwischen.
+ * - Es kommt aus dem Pizzaofen, auch halb gebacken, um noch Spinat daraufzulegen: Eine Pizza wartet nie.
  * - Es gart nichts mehr: Gegrilltes, Fisch und Fleisch müssen auf den Teller, Gemüse bleibt zugedeckt eine Weile warm.
+ * - Der nächste Abschnitt hält es nur noch warm oder würzt es (istNurNochWarm): Dann ist es fertig, auch wenn der Bratensatz danach noch
+ *   zur Sauce kocht. Das gilt genauso für Beilagen, denn Aufwärmen plant der Planer nur vor Abschnitten ohne Gerät.
  * @param {string} art
  * @param {object} abschnitt
  * @param {Array<object>} abschnitte
@@ -569,13 +587,15 @@ function kommtNochInDieHitze(id, abschnitte, gesehen = new Set()) {
  * @return {string}
  */
 function stufeZurArt(art, abschnitt, abschnitte, {erhitzt, gartNoch}) {
-  if (art !== 'vorgegart') return ERGEBNIS_ARTEN[art].stufe;
-  const {id, geraet, empfindlich} = abschnitt;
-  const bleibtImOfen = ['ofen', 'pizzaofen'].includes(geraet) &&
-    abschnitte.some((folge) => folge.nach.includes(id) && folge.geraet === geraet);
-  if (bleibtImOfen) return 'sofort';
-  if (gartNoch || !erhitzt) return ERGEBNIS_ARTEN[art].stufe;
-  return ['grill', 'pizzaofen'].includes(geraet) || empfindlich.length > 0 ? 'sofort' : 'kurz';
+  const {id, geraet, nach, empfindlich} = abschnitt;
+  const danach = abschnitte.filter((folge) => folge.nach.includes(id));
+  const istFertig = erhitzt && danach.some(istNurNochWarm);
+  if (art !== 'vorgegart' && !(art === 'beilage_gegart' && istFertig)) return ERGEBNIS_ARTEN[art].stufe;
+  const bleibtImOfen = geraet === 'ofen' && danach.some((folge) => folge.geraet === 'ofen');
+  const istPizza = geraet === 'pizzaofen' || (geraet === 'keins' && abschnitte.some((davor) => nach.includes(davor.id) && davor.geraet === 'pizzaofen'));
+  if (bleibtImOfen || istPizza) return 'sofort';
+  if (!erhitzt || (gartNoch && !istFertig)) return ERGEBNIS_ARTEN[art].stufe;
+  return geraet === 'grill' || empfindlich.length > 0 ? 'sofort' : 'kurz';
 }
 
 /**
@@ -746,6 +766,22 @@ function pflichtGruppen(rezept, {gespeichert = false} = {}) {
   return Object.keys(ZUTATEN_HINWEISE)
       .filter((gruppe) => !(gespeichert && NUR_NEUE_ANTWORTEN.includes(gruppe)))
       .filter((gruppe) => zeilen.some((zeile) => ZUTATEN_HINWEISE[gruppe].test(zeile)));
+}
+
+/**
+ * Pflichtgruppen, die kein Abschnitt trägt. Geräucherter Fisch zählt als Fisch. Hackfleisch zählt als Fleisch, wenn keines in der Zutatenliste
+ * steht: Dann meint die KI das Fleisch, das im Rezept selbst durch den Wolf geht (Rehfleisch), und nimmt die strengere Gruppe.
+ * @param {object} rezept
+ * @param {Array<{empfindlich: string[]}>} abschnitte
+ * @param {{gespeichert?: boolean}} [optionen] - wie in pflichtGruppen
+ * @return {string[]}
+ */
+function fehlendeGruppen(rezept, abschnitte, optionen) {
+  const verlangt = pflichtGruppen(rezept, optionen);
+  const getragen = new Set(abschnitte.flatMap(({empfindlich}) => empfindlich));
+  if (getragen.has('raeucherfisch')) getragen.add('fisch');
+  if (getragen.has('hackfleisch') && !verlangt.includes('hackfleisch')) getragen.add('fleisch');
+  return verlangt.filter((gruppe) => !getragen.has(gruppe));
 }
 
 /**
@@ -968,7 +1004,9 @@ const VORBEREITEN = new Set(`abreiben abspülen abtrocknen abtropfen abtupfen an
   unterrühren verkneten verlesen vermengen vermischen verrühren verteilen vierteln vorbereiten vorformen wälzen walzen
   waschen wickeln wiegen wolfen würfeln würzen zerbröseln zerdrücken zerkleinern zerschneiden zerteilen zerzupfen zupfen
   zusammenbauen zusammenfügen zusammensetzen zuschneiden`.split(/\s+/));
-const KEINE_VERBEN = new Set(['an', 'dann', 'den', 'dünn', 'ein', 'einen', 'fein', 'in', 'klein', 'von']);
+const KEINE_VERBEN = new Set(['an', 'ausgeschalteten', 'dann', 'den', 'dünn', 'ein', 'einen', 'fein', 'in', 'klein', 'von', 'warmen']);
+/** Was der Kurztext an Tätigkeiten nennt: klein geschriebene Wörter auf -n. */
+const verbenIn = (text) => text.split(/[^A-Za-zÄÖÜäöüß-]+/).filter((wort) => /^[a-zäöü].*n$/.test(wort) && !KEINE_VERBEN.has(wort));
 /** Hier gart etwas oder kommt ins Gerät, auch groß geschrieben am Anfang („Backen und stürzen“). */
 const GART_ODER_IM_GERAET = /(?:backen|braten|dörren|garen|gratinieren|grillen|kochen|rösten|toasten|ofen|grill|rost|stein)(?![a-zäöüß])/i;
 /** Klingt nur danach: „zum Backen vorbereiten“ und der Braten als Fleisch („Schweinebraten würzen“, nicht „Braten und wenden“). */
@@ -982,8 +1020,20 @@ function istNurVorbereitung({kurz, haende}) {
   const text = kurz.de.replace(NICHT_GEMEINT, '');
   // Gekürzt (kuerzeKurztext) fehlt vielleicht das Entscheidende.
   if (!haende || text.endsWith('…') || GART_ODER_IM_GERAET.test(text)) return false;
-  const verben = text.split(/[^A-Za-zÄÖÜäöüß-]+/).filter((wort) => /^[a-zäöü].*n$/.test(wort) && !KEINE_VERBEN.has(wort));
+  const verben = verbenIn(text);
   return verben.length > 0 && verben.every((wort) => VORBEREITEN.has(wort));
+}
+
+const NUR_NOCH_WARM = /(?<![a-zäöüß])(?:warm ?(?:halten|stellen)|ruhen(?: lassen)?|(?:nach)?würzen|salzen|pfeffern|abschmecken)(?![a-zäöüß])/gi;
+
+/**
+ * Auf dem Herd oder im Ofen, aber es gart nichts mehr: „Laibchen warmhalten“, „Spargel würzen und abschmecken“.
+ * @param {{kurz: {de: string}, geraet: string}} abschnitt
+ * @return {boolean} false auch, wenn der Kurztext noch etwas anderes nennt („Sauce montieren und abschmecken“): Dann wird dort doch gekocht
+ */
+function istNurNochWarm({kurz, geraet}) {
+  const rest = kurz.de.replace(NUR_NOCH_WARM, '');
+  return HEISSE_GERAETE.includes(geraet) && rest !== kurz.de && verbenIn(rest).length === 0;
 }
 
 /**
@@ -1046,26 +1096,32 @@ const schneidenMitCode = ({kurz, haende, geraet}, schneiden) => haende && geraet
 const HOECHSTENS_ZEICHEN_ZUTAT = 80;
 
 /**
- * Prüfung arbeit_fehlt: Schritte, die Arbeit mit den Händen nennen, ohne dass ein Abschnitt mit Händen dazugehört, und Zutaten, die
- * jemand schneiden muss, wenn kein Abschnitt Schneiden nennt. Sie verwirft nie (Entscheidung vom 25.12.2026, gemessene Fehlalarme in
- * ./handarbeit.js), sondern löst einen zweiten Versuch aus; was bleibt, steht in der Diagnose.
+ * Prüfung arbeit_fehlt: Schritte, die Arbeit mit den Händen nennen, ohne dass ein Abschnitt mit Händen dazugehört, und Zutaten, die jemand
+ * schneiden oder zerrupfen muss, ohne dass ein Abschnitt sie dabei nennt, gleich ob das in der Zutatenliste steht oder nur als Eigenschaft in
+ * einem Schritt („zerrupften Fior di Latte“). Sie verwirft nie (Entscheidung vom 25.12.2026, gemessene Fehlalarme in ./handarbeit.js),
+ * sondern löst einen zweiten Versuch aus; was bleibt, steht in der Diagnose.
  * @param {object} rezept
  * @param {Array<object>} abschnitte
  * @return {Array<{schritt: number, woerter: string[]}|{zutat: string}>}
  */
 function arbeitFehlt(rezept, abschnitte) {
   const mitHaenden = abschnitte.filter(({haende}) => haende);
-  const schritte = nummerierteSchritte(rezept)
+  const alleSchritte = nummerierteSchritte(rezept);
+  const schritte = alleSchritte
       .filter(({nr}) => !mitHaenden.some((abschnitt) => abschnitt.schritte.includes(nr)))
       .map(({nr, text}) => ({schritt: nr, woerter: arbeitsWoerter(text)}))
       .filter(({woerter}) => woerter.length > 0);
-  if (mitHaenden.some(({schneiden, kurz}) => schneiden || kannSchneidenSein(kurz.de))) return schritte;
   const zutaten = (Array.isArray(rezept?.ingredients) ? rezept.ingredients : [])
       .filter((eintrag) => !istUeberschrift(eintrag))
       .map(eintragText)
-      .filter((text) => !rezeptVerweis(text) && istZuSchneiden(text))
-      .map((text) => ({zutat: text.slice(0, HOECHSTENS_ZEICHEN_ZUTAT)}));
-  return [...schritte, ...zutaten];
+      .filter((text) => !rezeptVerweis(text) && istZuSchneiden(text));
+  const imSchritt = nurAlsEigenschaft(alleSchritte.map(({text}) => text)).filter((fund) => !zutaten.some((zutat) => nenntDasselbe(zutat, fund)));
+  const geschnitten = mitHaenden.filter(({schneiden, kurz}) => schneiden || kannSchneidenSein(kurz.de)).map(({kurz}) => kurz.de);
+  return [
+    ...schritte,
+    ...[...zutaten, ...imSchritt].filter((zutat) => !geschnitten.some((kurz) => schneidetAuch(kurz, zutat)))
+        .map((zutat) => ({zutat: zutat.slice(0, HOECHSTENS_ZEICHEN_ZUTAT)})),
+  ];
 }
 
 /**
@@ -1130,9 +1186,7 @@ function pruefeAblaufprofil(antwort, rezept, {gespeichert = false} = {}) {
   const ohneAbschnitt = ordneVergesseneZu(schritte, abschnitte);
   if (ohneAbschnitt.length > 0) return {fehler: 'schritt_fehlt', detail: ohneAbschnitt};
 
-  const getragen = new Set(abschnitte.flatMap((abschnitt) => abschnitt.empfindlich));
-  if (getragen.has('raeucherfisch')) getragen.add('fisch');
-  const ohneGruppe = pflichtGruppen(rezept, {gespeichert}).filter((gruppe) => !getragen.has(gruppe));
+  const ohneGruppe = fehlendeGruppen(rezept, abschnitte, {gespeichert});
   if (ohneGruppe.length > 0) return {fehler: 'gruppe_fehlt', detail: ohneGruppe};
 
   const benutzt = new Set(abschnitte.map((abschnitt) => abschnitt.geraet));
@@ -1187,7 +1241,7 @@ function pruefeSchaetzung(antwort, rezept) {
     maengel: fehlt.map(({schritt, woerter, zutat}) => (schritt ?
       `Schritt ${schritt} nennt Arbeit mit den Händen ("${woerter.join(', ')}"), aber kein Abschnitt mit "haende": true nennt diesen Schritt. ` +
         'Trenne sie als eigenen Abschnitt heraus. Nur ein Handgriff von höchstens einer Minute an etwas Fertigem darf so bleiben.' :
-      `Die Zutat "${zutat}" schneidet niemand. Nimm das Schneiden in einen Abschnitt mit Händen auf.`)),
+      `Die Zutat "${zutat}" bereitet niemand vor. Nimm das Schneiden, Reiben oder Zerrupfen in einen Abschnitt mit Händen auf und nenne sie in dessen Kurztext.`)),
   };
 }
 
@@ -1257,16 +1311,16 @@ const ABSATZ_EIGENE_REZEPTE = `Eigene Rezepte: Eine Zutat mit "(eigenes Rezept r
 // Schätzung und in dem, der vorhandene Abschnitte ergänzt (ablaufErgaenzen.js), genauso die Felder darunter.
 const TRENNEN = `Nie beides in einem: Was jemand vor oder nach dem Garen, Backen oder Kühlen mit den Händen tut, ist ein eigener Abschnitt mit Händen, auch wenn alles im selben Rezeptschritt steht. "Parmesan reiben, in Kreisen aufs Blech geben und 7 Minuten backen" ist erst "Parmesan reiben und auslegen" (mit Händen), dann "Parmesanchips backen" (ohne Hände). "Die Kuchenmasse in die gefettete Form füllen und backen" ist erst Arbeit, dann Backen.`;
 const HANDGRIFF = `Kein eigener Abschnitt ist nur ein Handgriff von höchstens einer Minute an etwas Fertigem: einschieben, herausnehmen, vom Herd nehmen, umrühren, begießen, abgießen, zudecken, Brühe oder Wein angießen, abschmecken, etwas darüberstreuen.`;
-const VERSTECKT = `Steht eine Zutat nur in der Zutatenliste geschnitten, gehackt oder gerieben ("1 Zwiebel, gewürfelt"), schneidet sie trotzdem jemand: Auch das gehört in einen Abschnitt mit Händen, bevor sie gebraucht wird. Was man so kauft, zählt nicht (gehackte Tomaten aus der Dose, gehackte Nüsse, gehobelte Mandeln, geriebener Käse).`;
+const VERSTECKT = `Steht eine Zutat in der Zutatenliste oder in einem Schritt nur als schon geschnitten, gehackt, gerieben oder zerrupft ("1 Zwiebel, gewürfelt", "mit zerrupftem Mozzarella belegen"), macht das trotzdem jemand: Auch das gehört in einen Abschnitt mit Händen, bevor sie gebraucht wird ("Mozzarella zerrupfen"), und nicht zum Belegen, Mischen oder Garnieren. Was man so kauft, zählt nicht (gehackte Tomaten aus der Dose, gehackte Nüsse, gehobelte Mandeln, geriebener Käse).`;
 const BETREUUNG_ERKLAERT = `keine (läuft allein: backen, kochen nach Zeit, kühlen, ruhen, auskühlen), ab_und_zu (ab und zu umrühren, wenden oder nachsehen: köcheln, einkochen, reduzieren, schmoren, auch Sirup und Karamell aus Saft; Backen, wenn man zwischendurch wendet), dauernd nur bei dem, was man nicht aus den Augen lassen darf: trockenen Zucker schmelzen, frittieren, überbacken unter dem Grill, höchstens 3 Minuten im Pizzaofen, einkochen unter ständigem Rühren, Schichtkuchen. Im Ofen ist es nie dauernd, außer beim Überbacken und beim Schichtkuchen.`;
-const FELD_SCHNEIDEN = `- "schneiden": true, wenn die Arbeit hauptsächlich mit Messer, Schäler, Reibe oder Presse am Brett geschieht und vorab erledigt werden kann: waschen, putzen, schälen, schneiden, hacken, würfeln, reiben, hobeln, zupfen, entkernen, auspressen, Fleisch oder Fisch zuschneiden. false bei allem anderen: rühren, mischen, kneten, formen, belegen, würzen, garen, anrichten, durchschneiden von Fertigem, und bei allen Abschnitten ohne Hände.`;
+const FELD_SCHNEIDEN = `- "schneiden": true, wenn die Arbeit hauptsächlich mit Messer, Schäler, Reibe, Presse oder den Fingern am Brett geschieht und vorab erledigt werden kann: waschen, putzen, schälen, schneiden, hacken, würfeln, reiben, hobeln, zupfen, zerrupfen, entkernen, auspressen, Fleisch oder Fisch zuschneiden. false bei allem anderen: rühren, mischen, kneten, formen, belegen, würzen, garen, anrichten, durchschneiden von Fertigem, und bei allen Abschnitten ohne Hände.`;
 
 // Wartestufen (Entscheidungen des Eigentümers vom 22.12.2026, Tracker „Wartestufen im Ablaufprofil“).
 const WAS_IST_FLEISCH = 'Rind, Schwein, Kalb, Lamm, Wild am Stück oder geschnitten, auch als Tatar; nicht Schinken, Speck oder Wurst';
 const FELD_ERGEBNIS = `- "ergebnis": was am Ende des Abschnitts daliegt, in höchstens sechs Worten, z. B. "halb gebackene Kartoffeln".`;
 const FELD_ART = `- "art": was für ein Ergebnis das ist, nicht welche Arbeit. Genau eine:
 ${Object.entries(ERGEBNIS_ARTEN).map(([art, {text}]) => `  ${art}: ${text}`).join('\n')}
-  Bei mehreren Dingen zählt das empfindlichste. Folgt noch ein Abschnitt auf Herd, Ofen oder Grill, ist Angebratenes und Vorgebackenes vorgegart und nicht heiss_auf_den_teller.`;
+  Bei mehreren Dingen zählt das empfindlichste. Folgt noch ein Abschnitt auf Herd, Ofen oder Grill, der es fertig gart, ist Angebratenes und Vorgebackenes vorgegart und nicht heiss_auf_den_teller. Wird es dort nur noch warm gehalten, gewürzt oder abgeschmeckt, ist es schon fertig und nicht vorgegart.`;
 const FELD_HEISS_SERVIERT = `- "heissServiert": true, wenn das, was hier daliegt, am Ende heiß oder warm gegessen wird, egal was dazwischen noch passiert (Suppe, warme Beilage, warme Sauce); false bei allem, was kalt gegessen wird (Dessert, Salat, Dip, Getränk).`;
 
 /**
@@ -1280,7 +1334,7 @@ Ein Abschnitt ist zusammenhängende Arbeit mit derselben Art: entweder mit den H
 
 Gib ausschließlich JSON zurück: {"abschnitte": [...]}, je Abschnitt diese Felder:
 - "id": a1, a2, a3 … in der Reihenfolge, in der man sie normalerweise macht.
-- "kurz": Kurztext für eine Zeitachse auf Deutsch ("de"), Englisch ("en") und Französisch ("fr"), je höchstens ${KURZ_ZIEL} Zeichen, eine Zeile, ohne Punkt am Ende, z. B. "Kartoffeln schälen", "Peel the potatoes", "Éplucher les pommes de terre".
+- "kurz": Kurztext für eine Zeitachse auf Deutsch ("de"), Englisch ("en") und Französisch ("fr"), je höchstens ${KURZ_ZIEL} Zeichen, eine Zeile, ohne Punkt am Ende, z. B. "Kartoffeln schälen", "Peel the potatoes", "Éplucher les pommes de terre". Beim Schneiden, Reiben und Zerrupfen nennt er auch die Zutaten ("Avocado und Pistazien schneiden"), nicht nur "Zutaten vorbereiten".
 - "schritte": die Nummern der Rezeptschritte (Feld "nr" unten), die zu diesem Abschnitt gehören. Jeder Schritt gehört zu mindestens einem Abschnitt. Ein Schritt mit zwei Teilen ("30 Minuten marinieren, dann anbraten") darf in zwei Abschnitten stehen. Zwischenüberschriften haben keine Nummer.
 - "minuten": Dauer in ganzen Minuten für die angegebenen Portionen, von ${MINUTEN_MIN} bis ${MINUTEN_MAX}. Nennt der Schritt eine Zeit, nimm sie; bei einer Spanne ("50–60 Minuten") die Mitte. Nennt er keine, schätze, wie lange es in einer normalen Haushaltsküche dauert. Auch eine Kühl-, Geh- oder Ruhezeit ohne Angabe ("kaltstellen", "abkühlen lassen") bekommt eine realistische Dauer: so lange, bis es wirklich kalt, fest oder aufgegangen ist, eine Creme etwa 120 Minuten, nie nur die Minuten für das Hineinstellen. Nennt ein Schritt eine Zeit, dauern die Abschnitte, in deren "schritte" er steht, zusammen mindestens so lange; "über Nacht" heißt mindestens ${UEBER_NACHT_MINUTEN} Minuten.
 - "haende": true, wenn jemand die ganze Zeit aktiv arbeitet; false, wenn es von allein läuft.
@@ -1293,7 +1347,7 @@ ${FELD_ERGEBNIS}
 ${FELD_ART}
 ${FELD_HEISS_SERVIERT}
 - "griffStart", "griffEnde": nur bei Abschnitten ohne Hände ein kurzer Handgriff am Anfang oder Ende: einschieben, herausnehmen, vom_herd, abseihen, kalt_stellen, bepinseln, umruehren; sonst null. Bei Abschnitten mit Händen immer null.
-- "empfindlich": Lebensmittelgruppen, die in diesem Abschnitt verarbeitet werden oder in seinem Ergebnis stecken: gefluegel, hackfleisch, fleisch (${WAS_IST_FLEISCH}), fisch (auch Meeresfrüchte, auch geräuchert), sahne (auch saure Sahne, Crème double), ei nur für rohes oder nur leicht gestocktes Ei (Teig oder Masse vor dem Backen, Mousse, Tiramisu, Mayonnaise, Crème brûlée). Nach dem Backen oder Durchgaren ist Ei kein rohes Ei mehr. Leer, wenn nichts davon. Steht Geflügel, Hackfleisch, Fleisch, Fisch oder Sahne in den Zutaten, muss mindestens ein Abschnitt die Gruppe tragen.
+- "empfindlich": Lebensmittelgruppen, die in diesem Abschnitt verarbeitet werden oder in seinem Ergebnis stecken: gefluegel, hackfleisch, fleisch (${WAS_IST_FLEISCH}), fisch (auch Meeresfrüchte, auch geräuchert), sahne (auch saure Sahne, Crème double), ei nur für rohes oder nur leicht gestocktes Ei (Teig oder Masse vor dem Backen, Mousse, Tiramisu, Mayonnaise, Crème brûlée). Nach dem Backen, Braten oder Durchgaren ist Ei kein rohes Ei mehr, auch nicht in Kuchen, Frikadellen oder Pfannkuchen. Leer, wenn nichts davon. Steht Geflügel, Hackfleisch, Fleisch, Fisch oder Sahne in den Zutaten, muss mindestens ein Abschnitt die Gruppe tragen.
 - "quelle": rezept, wenn die Minuten in einem der genannten Schritte stehen; geschaetzt, wenn du sie geschätzt hast.
 ${FELD_SCHNEIDEN}
 
@@ -1386,6 +1440,7 @@ module.exports = {
   UEBER_NACHT_MINUTEN,
   minutenStehenImRezept,
   pflichtGruppen,
+  fehlendeGruppen,
   nurHaltbarerFisch,
   pruefeAblaufprofil,
   pruefeSchaetzung,
