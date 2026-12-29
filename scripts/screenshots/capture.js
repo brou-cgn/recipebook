@@ -1909,6 +1909,37 @@ const SCREENS = [
       }
     },
   },
+  {
+    // Getränke des verknüpften Events mit ihren Mengen. Die Limonade hat ein anderes Mitglied angelegt (Tech-Check F35: statt
+    // ihres Namens stand dort die interne ID).
+    name: 'menue-event-getraenke',
+    fullPage: true,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      const event = `users/${uid}/events/event-gartenfest`;
+      const limonade = 'users/mitglied-anna/customDrinks/getraenk-limonade';
+      try {
+        await setDoc(limonade, {
+          name: 'Hausgemachte Limonade', kategorie: 'softdrinks', einheiten: [{ einheitsgroesse: 1 }],
+          image: { url: flaschenFoto('#8a6a12', 'Limonade'), thumbnailUrl: flaschenFoto('#8a6a12', 'Limonade') }, createdAt: SEED_NOW.toISOString(),
+        });
+        await setDoc(event, {
+          eventName: 'Gartenfest', date: '2026-08-15', durationHours: 4, eventType: 'party', status: 'berechnet', guests: { adults: 8, children: 2 },
+          customDrinkIds: ['getraenk-riesling', 'getraenk-limonade'], ownerId: uid, createdAt: SEED_NOW.toISOString(),
+          berechnung: { ergebnis: [{ drinkId: 'getraenk-riesling', literMitPuffer: 6 }, { drinkId: 'getraenk-limonade', literMitPuffer: 9.5 }] },
+        });
+        await patchDoc('menus/menu-sonntag', { eventId: 'event-gartenfest', eventOwnerId: uid });
+        await openMenuItem(page, 'Festtafel');
+        await page.getByText('Sonntagsessen', { exact: true }).first().click();
+        await page.locator('.drink-card').nth(1).waitFor();
+        await pause(page, 1000);
+        await shot();
+      } finally {
+        await patchDoc('menus/menu-sonntag', { eventId: undefined, eventOwnerId: undefined });
+        await Promise.all([event, limonade].map(deleteDoc));
+      }
+    },
+  },
   // Weinbegleitung im Menü mit den eingerichteten Icons (seed.js: Rot, Weiß, Süß, Bier oder Wasser). Die Profile
   // sind aktuell, „Weinbegleitung erstellen“ rechnet also ohne KI-Aufruf; danach wird sie wieder entfernt, damit
   // „menue“ in der nächsten Variante ohne Weinbegleitung bleibt.

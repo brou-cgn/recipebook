@@ -34,9 +34,7 @@ jest.mock('../utils/menuFirestore', () => ({
 jest.mock('../utils/recipeFirestore', () => ({ saveRecipeMiseZeile: jest.fn() }));
 jest.mock('../utils/categoryImages', () => ({ getImageForCategory: () => Promise.resolve(null) }));
 jest.mock('../utils/eventsFirestore', () => ({
-  getAllCustomDrinks: () => Promise.resolve([]),
   subscribeToEvent: (_besitzer, _id, melde) => { melde(null); return () => {}; },
-  subscribeToCustomDrinks: (_besitzer, melde) => { melde([]); return () => {}; },
 }));
 
 const rezept = (id, title) => ({ id, title, portionen: 4, ingredients: ['Salz'], steps: ['Kochen'] });

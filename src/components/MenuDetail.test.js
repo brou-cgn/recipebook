@@ -72,18 +72,14 @@ jest.mock('../utils/categoryImages', () => ({
   getImageForCategory: () => Promise.resolve(null),
 }));
 
-const mockGetAllCustomDrinks = jest.fn(() => Promise.resolve([]));
 // CRA's jest config resets mock implementations (including the one passed to
 // jest.fn()) before every test, so these fall back to a no-op unsubscribe
 // whenever a test hasn't set its own mockImplementation.
 const mockSubscribeToEvent = jest.fn();
-const mockSubscribeToCustomDrinks = jest.fn();
 const mockSubscribeToGuestProfiles = jest.fn();
 jest.mock('../utils/eventsFirestore', () => ({
   getEvent: jest.fn(() => Promise.resolve(null)),
-  getAllCustomDrinks: (...args) => mockGetAllCustomDrinks(...args),
   subscribeToEvent: (...args) => mockSubscribeToEvent(...args) || (() => {}),
-  subscribeToCustomDrinks: (...args) => mockSubscribeToCustomDrinks(...args) || (() => {}),
   subscribeToGuestProfiles: (...args) => mockSubscribeToGuestProfiles(...args) || (() => {}),
 }));
 
@@ -431,11 +427,21 @@ describe('MenuDetail - Metadata before Description', () => {
   });
 });
 
-describe('MenuDetail - Manually added drinks in the Drinks section', () => {
-  beforeEach(() => {
-    mockGetAllCustomDrinks.mockReset();
-  });
-
+describe('MenuDetail - Getränke im Abschnitt „Drinks“', () => {
+  const COLA = { id: 'drink-cola', ownerId: 'anna', name: 'Cola', kategorie: 'softdrinks', einheiten: [{ einheitsgroesse: 0.5 }] };
+  const zeige = (props) => render(
+    <MenuDetail
+      recipes={[]}
+      onBack={() => {}}
+      onEdit={() => {}}
+      onDelete={() => {}}
+      onSelectRecipe={() => {}}
+      onToggleMenuFavorite={() => Promise.resolve()}
+      currentUser={currentUser}
+      allUsers={[]}
+      {...props}
+    />
+  );
   const menuWithManualDrinks = {
     id: 'menu-drinks',
     name: 'Menü mit Drinks',
@@ -446,77 +452,41 @@ describe('MenuDetail - Manually added drinks in the Drinks section', () => {
   };
 
   test('renders a manually added drink as a recipe-style card', async () => {
-    mockGetAllCustomDrinks.mockResolvedValue([
-      { id: 'drink-cola', name: 'Cola', kategorie: 'softdrinks', einheiten: [{ einheitsgroesse: 0.5 }] },
-    ]);
+    zeige({ menu: menuWithManualDrinks, customDrinks: [COLA] });
 
-    render(
-      <MenuDetail
-        menu={menuWithManualDrinks}
-        recipes={[]}
-        onBack={() => {}}
-        onEdit={() => {}}
-        onDelete={() => {}}
-        onSelectRecipe={() => {}}
-        onToggleMenuFavorite={() => Promise.resolve()}
-        currentUser={currentUser}
-        allUsers={[]}
-      />
-    );
-
-    expect(await screen.findByText('Cola')).toBeInTheDocument();
     // Uses the same "recipe-card"/"drink-card" classes as the recipe grid - no separate layout/design.
-    const drinkCard = screen.getByText('Cola').closest('.drink-card');
+    const drinkCard = (await screen.findByText('Cola')).closest('.drink-card');
     expect(drinkCard).toBeInTheDocument();
     expect(drinkCard.className).toContain('recipe-card');
   });
 
   test('shows the drink\'s own photo in full (original image, not the thumbnail)', async () => {
-    mockGetAllCustomDrinks.mockResolvedValue([
-      {
-        id: 'drink-cola',
-        name: 'Cola',
-        kategorie: 'softdrinks',
-        einheiten: [{ einheitsgroesse: 0.5 }],
-        image: { url: 'https://x/drinks/cola.jpg', thumbnailUrl: 'https://x/drinks/cola-t.jpg' },
-      },
-    ]);
-
-    render(
-      <MenuDetail
-        menu={menuWithManualDrinks}
-        recipes={[]}
-        onBack={() => {}}
-        onEdit={() => {}}
-        onDelete={() => {}}
-        onSelectRecipe={() => {}}
-        onToggleMenuFavorite={() => Promise.resolve()}
-        currentUser={currentUser}
-        allUsers={[]}
-      />
-    );
+    zeige({
+      menu: menuWithManualDrinks,
+      customDrinks: [{ ...COLA, image: { url: 'https://x/drinks/cola.jpg', thumbnailUrl: 'https://x/drinks/cola-t.jpg' } }],
+    });
 
     const img = await screen.findByAltText('Cola');
     expect(img).toHaveAttribute('src', 'https://x/drinks/cola.jpg');
     expect(img.closest('.recipe-image')).toHaveClass('drink-card-photo');
   });
 
-  test('does not fetch the drink catalog when no drinks were manually added', () => {
-    render(
-      <MenuDetail
-        menu={mockMenu}
-        recipes={[]}
-        onBack={() => {}}
-        onEdit={() => {}}
-        onDelete={() => {}}
-        onSelectRecipe={() => {}}
-        onToggleMenuFavorite={() => Promise.resolve()}
-        currentUser={currentUser}
-        allUsers={[]}
-      />
-    );
+  test('ein Getränk eines anderen Mitglieds steht auch im Event mit seinem Namen da, nicht mit der internen ID (Tech-Check F35)', async () => {
+    mockSubscribeToEvent.mockImplementation((_owner, _id, melde) => {
+      melde({ customDrinkIds: ['drink-cola'], berechnung: { ergebnis: [{ drinkId: 'drink-cola', literMitPuffer: 6 }] } });
+      return () => {};
+    });
+    zeige({ menu: { ...mockMenu, eventId: 'event-1', eventOwnerId: currentUser.id }, customDrinks: [COLA] });
 
-    expect(mockGetAllCustomDrinks).not.toHaveBeenCalled();
+    expect(await screen.findByText('Cola')).toBeInTheDocument();
+    expect(screen.queryByText('drink-cola')).toBeNull();
+  });
+
+  test('solange die Getränke noch laden, steht auch keine interne ID da', async () => {
+    zeige({ menu: menuWithManualDrinks, customDrinksLoaded: false });
+
+    expect(await screen.findByText('Getränke werden geladen …')).toBeInTheDocument();
+    expect(screen.queryByText('drink-cola')).toBeNull();
   });
 });
 
@@ -538,15 +508,12 @@ describe('MenuDetail - Event drink linked to a recipe already in the Drinks sect
       cb({ customDrinkIds: ['drink-mojito'], berechnung: { ergebnis: [] } });
       return () => {};
     });
-    mockSubscribeToCustomDrinks.mockImplementation((ownerId, cb) => {
-      cb([{ id: 'drink-mojito', name: '#recipe:mojito:Mojito' }]);
-      return () => {};
-    });
 
     render(
       <MenuDetail
         menu={menuWithRecipeAndLinkedEvent}
         recipes={[mojitoRecipe]}
+        customDrinks={[{ id: 'drink-mojito', name: '#recipe:mojito:Mojito' }]}
         onBack={() => {}}
         onEdit={() => {}}
         onDelete={() => {}}
@@ -1063,7 +1030,6 @@ describe('MenuDetail - verknüpftes Event nur für Besitzer und Admins (Ladezust
     zeige({ nutzer, isSharedView });
 
     expect(mockSubscribeToEvent).not.toHaveBeenCalled();
-    expect(mockSubscribeToCustomDrinks).not.toHaveBeenCalled();
     expect(screen.queryByText('Getränke werden geladen …')).toBeNull();
     expect(screen.queryByText('Verknüpftes Event konnte nicht geladen werden.')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Drinks' })).toBeNull();
@@ -1091,7 +1057,6 @@ describe('MenuDetail - verknüpftes Event nur für Besitzer und Admins (Ladezust
 
   it('zeigt dem Besitzer auf der Freigabe-Seite keine Fehlermeldung zum Event; ohne Getränke entfällt der Abschnitt', () => {
     mockSubscribeToEvent.mockImplementation((_owner, _id, cb) => { cb(null); return () => {}; });
-    mockSubscribeToCustomDrinks.mockImplementation((_owner, cb) => { cb([]); return () => {}; });
     zeige({ nutzer: { id: 'besitzer', role: 'edit' }, isSharedView: true });
 
     expect(mockSubscribeToEvent).toHaveBeenCalled();

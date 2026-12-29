@@ -5,9 +5,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import Ansicht from '../app/Ansicht';
-import {
-  calculateEventDrinks, getEvent, saveCustomDrink, subscribeToCustomDrinks, subscribeToEvent,
-} from '../utils/eventsFirestore';
+import { calculateEventDrinks, getEvent, saveCustomDrink, subscribeToEvent } from '../utils/eventsFirestore';
 import { aktuellerHinweis, schliesseHinweis } from '../utils/hinweis';
 import { buildMenuGridImage, compressImage } from '../utils/imageUtils';
 import { updateMenu } from '../utils/menuFirestore';
@@ -20,7 +18,6 @@ jest.mock('../utils/eventsFirestore', () => ({
   calculateEventDrinks: jest.fn(),
   getEvent: jest.fn(),
   saveCustomDrink: jest.fn(),
-  subscribeToCustomDrinks: jest.fn(),
   subscribeToEvent: jest.fn(),
 }));
 
@@ -143,10 +140,6 @@ beforeEach(() => {
   saveCustomDrink.mockResolvedValue('drink-mojito');
   subscribeToEvent.mockImplementation((ownerId, eventId, melde) => {
     melde({ ...FEST, id: eventId });
-    return () => {};
-  });
-  subscribeToCustomDrinks.mockImplementation((ownerId, melde) => {
-    melde([COLA]);
     return () => {};
   });
   buildMenuGridImage.mockResolvedValue('data:image/jpeg;base64,raster');

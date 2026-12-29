@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import './SharePage.css';
 import { getMenuByShareId } from '../utils/menuFirestore';
 import { getRecipesByIds } from '../utils/recipeFirestore';
+import { subscribeToAllCustomDrinks } from '../utils/eventsFirestore';
+import useAbo from '../app/useAbo';
 import MenuDetail from './MenuDetail';
 import RecipeDetail from './RecipeDetail';
 import { useTexte } from '../contexts/SpracheContext';
@@ -14,6 +16,9 @@ function MenuSharePage({ shareId, currentUser, onClose }) {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [selectedRecipe, setSelectedRecipe] = useState(null);
+  // Getränke lesen nur Angemeldete; allen anderen gibt der Server die Weine des Menüs (MenuDetail.js)
+  const mitGetraenken = Boolean(currentUser?.id && (menu?.eventId || menu?.sections?.some(({ drinkIds }) => drinkIds?.length > 0)));
+  const getraenke = useAbo(subscribeToAllCustomDrinks, mitGetraenken);
 
   useEffect(() => {
     const load = async () => {
@@ -79,6 +84,8 @@ function MenuSharePage({ shareId, currentUser, onClose }) {
     <MenuDetail
       menu={menu}
       recipes={recipes}
+      customDrinks={getraenke.daten}
+      customDrinksLoaded={!mitGetraenken || getraenke.geladen}
       onBack={onClose || (() => { window.location.hash = ''; })}
       onSelectRecipe={setSelectedRecipe}
       currentUser={currentUser}

@@ -95,7 +95,7 @@ export const mergePredefinedDrinks = (customDrinks = [], currentUserId = null) =
  * tagged with `addedByUserId` so callers can tell who contributed it.
  *
  * @param {Array} rawDrinks - Raw customDrinks docs, each annotated with
- *   `ownerId` (as produced by subscribeToAllCustomDrinks/getAllCustomDrinks).
+ *   `ownerId` (as produced by subscribeToAllCustomDrinks).
  */
 export const mergeDrinkUnitAdditions = (rawDrinks = []) => {
   const list = Array.isArray(rawDrinks) ? rawDrinks : [];

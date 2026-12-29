@@ -68,9 +68,9 @@ export const LOW_CARB_SKIP_REASON = 'unvollständige Nährwerte';
 
 /**
  * Speisekategorie that marks a recipe as a drink. Same spelling and the same
- * case-insensitive comparison the menu uses (see recipeHasDrinksCategory in
- * src/components/MenuForm.js), so a recipe counts as a drink in exactly one
- * place across the app.
+ * case-insensitive comparison the menu uses (see istDrink in
+ * src/components/menueformular/useAuswahl.js), so a recipe counts as a drink
+ * in exactly one place across the app.
  */
 export const LOW_CARB_DRINKS_CATEGORY = 'Drinks';
 

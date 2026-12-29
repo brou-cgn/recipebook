@@ -33,13 +33,9 @@ jest.mock('../utils/menuFirestore', () => ({
   getSharedMenuWeine: (...args) => mockGetSharedMenuWeine(...args),
 }));
 jest.mock('../utils/categoryImages', () => ({ getImageForCategory: () => Promise.resolve(null) }));
-const mockGetAllCustomDrinks = jest.fn();
 const mockSubscribeToEvent = jest.fn();
-const mockSubscribeToCustomDrinks = jest.fn();
 jest.mock('../utils/eventsFirestore', () => ({
-  getAllCustomDrinks: (...args) => mockGetAllCustomDrinks(...args),
   subscribeToEvent: (...args) => mockSubscribeToEvent(...args) || (() => {}),
-  subscribeToCustomDrinks: (...args) => mockSubscribeToCustomDrinks(...args) || (() => {}),
   subscribeToGuestProfiles: () => () => {},
 }));
 // Die Weinbegleitung selbst prüft Weinbegleitung.test.js; hier zählt, welche Getränke sie bekommt
@@ -76,10 +72,11 @@ const RIESLING = {
   kategorie: 'wein_weisswein', rebsorten: ['Riesling'], geschmacksprofil: ['trocken'],
 };
 
-const zeige = ({ nutzer, isSharedView = true, menu = MENU }) => render(
+const zeige = ({ nutzer, isSharedView = true, menu = MENU, customDrinks }) => render(
   <MenuDetail
     menu={menu}
     recipes={[]}
+    customDrinks={customDrinks}
     onBack={() => {}}
     onEdit={() => {}}
     onDelete={() => {}}
@@ -99,7 +96,6 @@ const getraenkeDerWeinbegleitung = () => {
 
 beforeEach(() => {
   mockUseMenueWeinbegleitung.mockReturnValue({});
-  mockGetAllCustomDrinks.mockResolvedValue([]);
   mockGetSharedMenuWeine.mockResolvedValue({ event: [SPAETBURGUNDER], menue: [RIESLING] });
 });
 
@@ -120,14 +116,13 @@ describe('MenuDetail - Weine auf Freigabe-Seiten', () => {
     expect(screen.queryByText('k3J9geloescht')).toBeNull();
     expect(screen.queryByText('Spätburgunder vom Testweingut')).toBeNull();
     expect(mockSubscribeToEvent).not.toHaveBeenCalled();
-    expect(mockGetAllCustomDrinks).not.toHaveBeenCalled();
   });
 
   it('angemeldetes Mitglied, dem das Event nicht gehört: Event-Weine vom Server, Abschnitte aus der Bibliothek', async () => {
-    mockGetAllCustomDrinks.mockResolvedValue([
-      { id: 'w-riesling', ownerId: 'anna', name: 'Riesling vom Testweingut', kategorie: 'wein_weisswein', rebsorten: ['Riesling'] },
-    ]);
-    zeige({ nutzer: { id: 'ben', role: 'edit' } });
+    zeige({
+      nutzer: { id: 'ben', role: 'edit' },
+      customDrinks: [{ id: 'w-riesling', ownerId: 'anna', name: 'Riesling vom Testweingut', kategorie: 'wein_weisswein', rebsorten: ['Riesling'] }],
+    });
 
     expect(mockGetSharedMenuWeine).toHaveBeenCalledWith(SHARE_ID);
     await waitFor(() => expect(getraenkeDerWeinbegleitung()).toEqual([
@@ -135,7 +130,6 @@ describe('MenuDetail - Weine auf Freigabe-Seiten', () => {
       ['Riesling vom Testweingut', 'wein_weisswein'],
       ['Mineralwasser', 'wasser'],
     ]));
-    expect(mockGetAllCustomDrinks).toHaveBeenCalled();
     expect(mockSubscribeToEvent).not.toHaveBeenCalled();
     expect(screen.queryByText('k3J9geloescht')).toBeNull();
   });
@@ -145,11 +139,10 @@ describe('MenuDetail - Weine auf Freigabe-Seiten', () => {
       cb({ id: 'ev1', customDrinkIds: ['w-spaetburgunder'] });
       return () => {};
     });
-    mockSubscribeToCustomDrinks.mockImplementation((_owner, cb) => {
-      cb([{ id: 'w-spaetburgunder', name: 'Spätburgunder vom Testweingut', kategorie: 'wein_rotwein' }]);
-      return () => {};
+    zeige({
+      nutzer: { id: 'anna', role: 'edit' },
+      customDrinks: [{ id: 'w-spaetburgunder', ownerId: 'anna', name: 'Spätburgunder vom Testweingut', kategorie: 'wein_rotwein' }],
     });
-    zeige({ nutzer: { id: 'anna', role: 'edit' } });
 
     await waitFor(() => expect(getraenkeDerWeinbegleitung()[0]).toEqual(['Spätburgunder vom Testweingut', 'wein_rotwein']));
     expect(mockSubscribeToEvent).toHaveBeenCalledWith('anna', 'ev1', expect.any(Function), expect.any(Object));

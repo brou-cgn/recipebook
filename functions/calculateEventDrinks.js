@@ -34,41 +34,44 @@ const PREDEFINED_DRINKS = {
   },
 };
 
+/** Obergrenze fuer alle Mitglieder zusammen, wie in der App (eventsFirestore.js). Im Dezember 2026 sind es 25 Getraenke. */
+const MAX_GETRAENKE = 2000;
+
 /**
- * Laedt die benutzerdefinierten Getraenke eines Nutzers aus Firestore.
- * Vordefinierte Getraenke-IDs (siehe PREDEFINED_DRINKS) werden direkt
- * aufgeloest, ohne Firestore abzufragen.
+ * Laedt die Getraenke eines Events. Die Bibliothek ist gemeinsam: Im Event stehen
+ * auch Getraenke anderer Mitglieder, und jedes Mitglied kann zu jedem Getraenk
+ * eigene Einheiten ergaenzen (Dokumente mit `extendsOwnerId`). Das Event nennt
+ * nur die ID, nicht den Besitzer, und die gewaehlte Einheit nur als Nummer --
+ * deshalb liest der Server dieselbe Bibliothek wie die App und haengt die
+ * Ergaenzungen in derselben Reihenfolge an (mergeDrinkUnitAdditions in
+ * src/utils/drinkCategories.js). Von einem vordefinierten Getraenk gilt die
+ * eigene Fassung, sonst die Vorgabe (PREDEFINED_DRINKS).
  * @param {object} db Firestore-Instanz.
- * @param {string} uid Firebase-Nutzer-ID.
+ * @param {string} uid Besitzer des Events.
  * @param {string[]} drinkIds IDs der gewuenschten Getraenke.
  * @return {Promise<object>} Map von drinkId -> Getraenke-Definition.
  */
 async function loadCustomDrinks(db, uid, drinkIds) {
   if (!drinkIds || drinkIds.length === 0) return {};
+  const snap = await db.collectionGroup('customDrinks').limit(MAX_GETRAENKE).get();
   const result = {};
-  await Promise.all(
-      drinkIds.map(async (id) => {
-        if (PREDEFINED_DRINKS[id]) {
-          const snap = await db.collection('users').doc(uid).collection('customDrinks').doc(id).get();
-          if (snap.exists) {
-            result[id] = {
-              ...PREDEFINED_DRINKS[id],
-              ...snap.data(),
-              name: PREDEFINED_DRINKS[id].name,
-              kategorie: PREDEFINED_DRINKS[id].kategorie,
-              predefined: true,
-            };
-          } else {
-            result[id] = PREDEFINED_DRINKS[id];
-          }
-          return;
-        }
-        const snap = await db.collection('users').doc(uid).collection('customDrinks').doc(id).get();
-        if (snap.exists) {
-          result[id] = snap.data();
-        }
-      }),
-  );
+  for (const id of drinkIds) {
+    const fassungen = snap.docs.filter((doc) => doc.id === id)
+        .map((doc) => ({besitzer: doc.ref.parent.parent.id, daten: doc.data()}));
+    if (PREDEFINED_DRINKS[id]) {
+      const {name, kategorie, predefined} = PREDEFINED_DRINKS[id];
+      const eigene = fassungen.find(({besitzer}) => besitzer === uid);
+      result[id] = {...PREDEFINED_DRINKS[id], ...eigene?.daten, name, kategorie, predefined};
+      continue;
+    }
+    const drink = fassungen.find(({daten}) => !daten.extendsOwnerId);
+    if (!drink) continue;
+    const ergaenzungen = fassungen.filter(({daten}) => daten.extendsOwnerId === drink.besitzer);
+    result[id] = {
+      ...drink.daten,
+      einheiten: [drink, ...ergaenzungen].flatMap(({daten}) => daten.einheiten || []),
+    };
+  }
   return result;
 }
 

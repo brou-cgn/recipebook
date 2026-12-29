@@ -10,7 +10,6 @@ const mockAddDoc = jest.fn();
 const mockSetDoc = jest.fn();
 const mockDeleteDoc = jest.fn();
 const mockOnSnapshot = jest.fn();
-const mockGetDocs = jest.fn();
 const mockServerTimestamp = jest.fn(() => 'mock-ts');
 const mockOrderBy = jest.fn((...args) => args);
 const mockQuery = jest.fn((...args) => args);
@@ -25,7 +24,6 @@ jest.mock('firebase/firestore', () => ({
   collectionGroup: (...args) => mockCollectionGroup(...args),
   doc: (...args) => mockDoc(...args),
   getDoc: jest.fn(),
-  getDocs: (...args) => mockGetDocs(...args),
   addDoc: (...args) => mockAddDoc(...args),
   setDoc: (...args) => mockSetDoc(...args),
   deleteDoc: (...args) => mockDeleteDoc(...args),
@@ -52,9 +50,7 @@ jest.mock('./firestoreConnection', () => ({
 
 import {
   subscribeToEvent,
-  subscribeToCustomDrinks,
   subscribeToAllCustomDrinks,
-  getAllCustomDrinks,
   saveCustomDrink,
   deleteCustomDrink,
   subscribeToGuestProfiles,
@@ -72,63 +68,6 @@ const createSnapshot = (items, { fromCache = false } = {}) => ({
       data: () => { const { id, __ownerId, ...rest } = item; return rest; },
       ref: { parent: { parent: { id: item.__ownerId || 'owner' } } },
     })),
-});
-
-describe('subscribeToCustomDrinks', () => {
-  beforeEach(() => jest.clearAllMocks());
-
-  it('calls callback with loaded drinks', () => {
-    const drinks = [{ id: 'd1', name: 'Craft-Bier', gebindeLiter: 0.33 }];
-    mockOnSnapshot.mockImplementation((_ref, _opts, cb) => {
-      cb(createSnapshot(drinks));
-      return jest.fn();
-    });
-
-    const cb = jest.fn();
-    subscribeToCustomDrinks('user1', cb);
-
-    expect(cb).toHaveBeenCalledWith([{ id: 'd1', name: 'Craft-Bier', gebindeLiter: 0.33 }]);
-  });
-
-  it('does not wipe existing data on error, and retries the listener instead', () => {
-    erwarteMeldung('Error subscribing to customDrinks: Error: firestore error');
-    jest.useFakeTimers();
-    let attempt = 0;
-    mockOnSnapshot.mockImplementation((_ref, _opts, successCb, errorCb) => {
-      attempt += 1;
-      if (attempt === 1) {
-        errorCb(new Error('firestore error'));
-      } else {
-        successCb(createSnapshot([{ id: 'd1', name: 'Craft-Bier' }]));
-      }
-      return jest.fn();
-    });
-
-    const cb = jest.fn();
-    subscribeToCustomDrinks('user1', cb);
-    expect(cb).not.toHaveBeenCalled();
-
-    jest.runOnlyPendingTimers();
-    expect(cb).toHaveBeenCalledWith([{ id: 'd1', name: 'Craft-Bier' }]);
-
-    jest.useRealTimers();
-  });
-
-  it('filters out this user\'s own additional-units contributions to someone else\'s drink', () => {
-    const drinks = [
-      { id: 'd1', name: 'Craft-Bier', einheiten: [] },
-      { id: 'd2', extendsOwnerId: 'other-user', einheiten: [{ einheitsgroesse: 0.2 }] },
-    ];
-    mockOnSnapshot.mockImplementation((_ref, _opts, cb) => {
-      cb(createSnapshot(drinks));
-      return jest.fn();
-    });
-
-    const cb = jest.fn();
-    subscribeToCustomDrinks('user1', cb);
-
-    expect(cb).toHaveBeenCalledWith([{ id: 'd1', name: 'Craft-Bier', einheiten: [] }]);
-  });
 });
 
 describe('subscribeToAllCustomDrinks', () => {
@@ -214,42 +153,6 @@ describe('subscribeToAllCustomDrinks', () => {
 
     expect(cb.mock.calls[0][0].map((d) => d.name)).toEqual(['Apfelsaft', 'Wasser']);
   });
-});
-
-describe('getAllCustomDrinks / getCustomDrinks', () => {
-  beforeEach(() => jest.clearAllMocks());
-
-  it('getAllCustomDrinks merges additional-units additions across owners', async () => {
-    const drinks = [
-      { id: 'd1', __ownerId: 'u1', name: 'Papas Wein', einheiten: [] },
-      { id: 'd1', __ownerId: 'u2', extendsOwnerId: 'u1', einheiten: [{ einheitsgroesse: 0.33 }] },
-    ];
-    mockGetDocs.mockResolvedValue(createSnapshot(drinks));
-
-    const result = await getAllCustomDrinks();
-
-    expect(result).toEqual([
-      {
-        id: 'd1',
-        name: 'Papas Wein',
-        ownerId: 'u1',
-        einheiten: [{ einheitsgroesse: 0.33, addedByUserId: 'u2' }],
-      },
-    ]);
-  });
-
-  it('getAllCustomDrinks does not order the collection-group query by name, since Firestore drops any document missing that field from the results – which would silently exclude every nameless additional-units doc', async () => {
-    const groupRef = { __marker: 'customDrinks-group' };
-    mockCollectionGroup.mockReturnValue(groupRef);
-    mockGetDocs.mockResolvedValue(createSnapshot([]));
-
-    await getAllCustomDrinks();
-
-    expect(mockQuery).toHaveBeenCalledWith(groupRef, { limit: expect.any(Number) });
-    expect(mockOrderBy).not.toHaveBeenCalled();
-    expect(mockGetDocs).toHaveBeenCalledWith(mockQuery.mock.results[0].value);
-  });
-
 });
 
 describe('saveCustomDrink', () => {
@@ -543,14 +446,14 @@ describe('subscribeWithRetry permission-denied (onPermissionDenied)', () => {
   });
 
   it('gives up at once when nobody is signed in: a token cannot change the rules\' answer', () => {
-    erwarteMeldung('Error subscribing to customDrinks: Error: Missing or insufficient permissions.');
+    erwarteMeldung('Error subscribing to event: Error: Missing or insufficient permissions.');
     mockOnSnapshot.mockImplementation((_ref, _opts, _cb, errorCb) => {
       errorCb(verweigert());
       return jest.fn();
     });
 
     const onPermissionDenied = jest.fn();
-    subscribeToCustomDrinks('besitzer', jest.fn(), { onPermissionDenied });
+    subscribeToEvent('besitzer', 'event-1', jest.fn(), { onPermissionDenied });
 
     expect(onPermissionDenied).toHaveBeenCalledTimes(1);
     jest.runOnlyPendingTimers();
