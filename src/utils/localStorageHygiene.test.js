@@ -32,6 +32,7 @@ describe('raeumeWegwerfSpeicher', () => {
     localStorage.setItem('nutrition_reference_cache', 'r');
     localStorage.setItem('buttonIconsCache', 'r');
     localStorage.setItem('appSettingsCache', 'r');
+    localStorage.setItem('appBilderCache', 'r');
     localStorage.setItem('tileSizePreference', 'large');
     raeumeWegwerfSpeicher();
     expect(localStorage.length).toBe(1);
