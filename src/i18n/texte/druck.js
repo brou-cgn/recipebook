@@ -27,6 +27,12 @@ export default {
     infosPlatzhalter: 'Metadaten',
     seitenumbruch: 'Seitenumbruch (ungefähr) · Seite {seite}',
     seitenzahl: { one: '{anzahl} Seite', other: '{anzahl} Seiten' },
+    // nur im Vorlagen-Editor (Elemente verschieben)
+    verschieben: '{element} verschieben',
+    hierAblegen: 'Hier ablegen',
+    fotoLinksNebenTitel: 'Foto links neben den Titel',
+    fotoRechtsNebenTitel: 'Foto rechts neben den Titel',
+    seitenTauschen: 'Seiten tauschen',
   },
   en: {
     titelFehlt: '(no title)',
@@ -43,6 +49,11 @@ export default {
     infosPlatzhalter: 'Details',
     seitenumbruch: 'Page break (approximate) · page {seite}',
     seitenzahl: { one: '{anzahl} page', other: '{anzahl} pages' },
+    verschieben: 'Move {element}',
+    hierAblegen: 'Drop here',
+    fotoLinksNebenTitel: 'Photo left of the title',
+    fotoRechtsNebenTitel: 'Photo right of the title',
+    seitenTauschen: 'Swap sides',
   },
   fr: {
     titelFehlt: '(sans titre)',
@@ -59,5 +70,10 @@ export default {
     infosPlatzhalter: 'Infos',
     seitenumbruch: 'Saut de page (approximatif) · page {seite}',
     seitenzahl: { one: '{anzahl} page', other: '{anzahl} pages' },
+    verschieben: 'Déplacer {element}',
+    hierAblegen: 'Déposer ici',
+    fotoLinksNebenTitel: 'Photo à gauche du titre',
+    fotoRechtsNebenTitel: 'Photo à droite du titre',
+    seitenTauschen: 'Échanger les côtés',
   },
 };

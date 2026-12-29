@@ -29,8 +29,9 @@ const BUTTON_CLASS = /(^|[-_])(btn|button)([-_]|$)/;
 const OUTSIDE_SYSTEM = /fab|delete-row|row-icon|chip|tab|toggle|switch|pill|ui-button|-(image|img)$/;
 const NO_SURFACE = /^(transparent|none|inherit|initial|unset|revert)(\s*!important)?$/i;
 // Werkzeug-Schalter des Vorlagen-Editors (print/templateEditor/Segmented.js und Ribbon.js, ToolButton):
-// aria-pressed bzw. role="radio", gehören nicht ins Rollen-System
-const EDITOR_TOOLS = /^(tfe-seg-btn|tfe-tb-btn)/;
+// aria-pressed bzw. role="radio", gehören nicht ins Rollen-System; dazu der Griff zum Verschieben am gewählten
+// Element auf dem Blatt (print/FlowPage.js, feste Farben wie die Auswahl, Stufe 6 des Vorhabens Drucklayout)
+const EDITOR_TOOLS = /^(tfe-seg-btn|tfe-tb-btn|ppf-grip)/;
 // Symbol-Knöpfe ohne Text: Ihre Gestalt ist das Symbol, keine Rolle, daher nicht über components/Button.js.
 // Die Symbole, die unter „Bilder & Icons“ konfigurierbar sind (Rezeptansicht: Favorit, Privat, Kochdatum;
 // Rezeptformular: Zutat/Schritt hinzufügen, Webimport, Foto-Scan, Import; Rezept- und Menüliste: Filter, Favoriten,

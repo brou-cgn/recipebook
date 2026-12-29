@@ -1,6 +1,7 @@
 import React from 'react';
 import Segmented from './Segmented';
 import { RibbonGroup, ToolButton } from './Ribbon';
+import ArrangeGroup from './ArrangeGroup';
 import UndoIcon from '../../icons/UndoIcon';
 import { PRINT_FONT_OPTIONS } from '../../../utils/print/printLayout';
 import { FLOW_ALIGNMENTS, FLOW_ELEMENTS, MIN_FONT_SCALE, MAX_FONT_SCALE } from '../../../utils/print/printTemplates';
@@ -15,7 +16,7 @@ const HEADER_ELEMENTS = ['title', 'authorDate', 'metadata'];
  * Die Ausrichtung des Titels ist die Titelausrichtung des Formats (`style.titleAlign`), der auch Autor & Datum und
  * Infos folgen, solange sie keine eigene haben.
  */
-export default function FontTab({ selected, style, override = {}, onStyle, onOverride, onTitleAlign, onResetOverride }) {
+export default function FontTab({ selected, style, override = {}, onStyle, onOverride, onTitleAlign, onResetOverride, arrange }) {
   const element = FLOW_ELEMENTS.find((e) => e.id === selected);
   const textSelected = !!element && selected !== 'photos';
   const name = element?.label;
@@ -57,6 +58,7 @@ export default function FontTab({ selected, style, override = {}, onStyle, onOve
         <Segmented label="Textausrichtung" options={FLOW_ALIGNMENTS} value={align} disabled={!textSelected}
           onChange={(v) => (selected === 'title' ? onTitleAlign(v) : onOverride({ textAlignH: v }))} />
       </RibbonGroup>
+      <ArrangeGroup {...arrange} />
     </>
   );
 }

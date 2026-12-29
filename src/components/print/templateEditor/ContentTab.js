@@ -1,10 +1,11 @@
 import React from 'react';
 import Segmented from './Segmented';
 import { RibbonGroup, ToolButton } from './Ribbon';
+import ArrangeGroup from './ArrangeGroup';
 import { FLOW_ELEMENTS, FLOW_METADATA_STYLES, isElementShown } from '../../../utils/print/printTemplates';
 
-/** Reiter „Inhalt“: was auf dem Blatt steht, die Infos-Zeile, getönte Zutaten, das gewählte Element ausblenden. */
-export default function ContentTab({ selected, style, onStyle, onShown, onHide }) {
+/** Reiter „Inhalt“: was auf dem Blatt steht, die Infos-Zeile, getönte Zutaten, das gewählte Element verschieben oder ausblenden. */
+export default function ContentTab({ selected, style, onStyle, onShown, onHide, arrange }) {
   const name = FLOW_ELEMENTS.find((e) => e.id === selected)?.label;
   return (
     <>
@@ -27,6 +28,7 @@ export default function ContentTab({ selected, style, onStyle, onShown, onHide }
           farbig hinterlegen
         </label>
       </RibbonGroup>
+      <ArrangeGroup {...arrange} />
       <RibbonGroup label="Gewähltes Element">
         <ToolButton className="tfe-tb-btn--text" label={name ? `${name} ausblenden` : 'Ausblenden'} disabled={!name} onClick={onHide}>Ausblenden</ToolButton>
       </RibbonGroup>

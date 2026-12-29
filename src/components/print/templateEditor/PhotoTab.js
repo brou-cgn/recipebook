@@ -1,10 +1,11 @@
 import React from 'react';
 import Segmented from './Segmented';
 import { RibbonGroup, ToolButton } from './Ribbon';
+import ArrangeGroup from './ArrangeGroup';
 import { FLOW_PHOTO_POSITIONS, FLOW_PHOTO_SIZES, FLOW_PHOTO_ASPECTS } from '../../../utils/print/printTemplates';
 
-/** Reiter „Foto“, nur solange das Foto gewählt ist: Position, Größe, Seitenverhältnis, Anzahl, Ausblenden. */
-export default function PhotoTab({ style, onStyle, onHide }) {
+/** Reiter „Foto“, nur solange das Foto gewählt ist: Position, Größe, Seitenverhältnis, Anzahl, Anordnung, Ausblenden. */
+export default function PhotoTab({ style, onStyle, onHide, arrange }) {
   return (
     <>
       <RibbonGroup label="Position">
@@ -23,6 +24,7 @@ export default function PhotoTab({ style, onStyle, onHide }) {
           {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
       </RibbonGroup>
+      <ArrangeGroup {...arrange} />
       <RibbonGroup label="Element">
         <ToolButton className="tfe-tb-btn--text" label="Fotos ausblenden" onClick={onHide}>Ausblenden</ToolButton>
       </RibbonGroup>
