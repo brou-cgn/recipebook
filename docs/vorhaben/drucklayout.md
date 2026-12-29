@@ -3,8 +3,8 @@
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 29.12.2026.
 **Umgesetzt** (Auftrag des Eigentümers vom 29.12.2026: „Druckdesign vollständig umsetzen“, Reihenfolge 4 → 6 → 5 → 7,
-ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Stufen 1 bis 6 sind gemergt und ausgeliefert,
-Stufe 7 (Abschluss, nur Doku, PR #4077) wartet auf den Merge. Aufbau C ist gewählt, die Fragen unter
+ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Alle sieben Stufen sind gemergt und ausgeliefert
+(Stufe 7, der Abschluss, am 29.12.2026 mit PR #4077). Aufbau C ist gewählt, die Fragen unter
 „Offen“ (Anordnung ändern, Umfang der Optionen) sind entschieden; was noch aussteht, sind die Prüfungen am Gerät.
 
 **Ziel:** Die Konfiguration der Druckvorlagen unter Einstellungen › Drucklayout ist bedienbar und fühlt
@@ -95,7 +95,7 @@ Alle Entscheidungen vom Eigentümer am 25.11.2026 per Auswahl, soweit nicht ande
 | 4 | **Editor nach Entwurf C**: Menüband oben, Blatt im Mittelpunkt (Zoom, Seitenzahl), Auswahl im Blatt, das Menüband formatiert das Angeklickte. Löst Seitenleiste und schwebende Leiste ab. | gemergt 29.12.2026 (PR #4072, Merge 7f90340; Deploy-Lauf 2435 übersprang den Deploy nach einem Netzfehler im Version Bump, Issue #4073, ausgeliefert dann mit Deploy-Lauf 2436 nach dem Merge von Stufe 6); Einzelheiten unter „Stufe 4: Umsetzung und Prüfung“ |
 | 5 | **Formatvorlagen**: Stile (Titel, Überschrift, Fließtext, Infos) statt Einzelformatierung je Element, Schriftart je Vorlage wählbar. Braucht eine Erweiterung des Datenmodells und eine Regel, wie gespeicherte Einzelformatierungen (`overrides`) übergehen (entschieden am 29.12.2026, siehe „Entschieden“). | gemergt 29.12.2026 (PR #4075, Merge 0c2fe81, Deploy-Lauf 2438 erfolgreich); Einzelheiten unter „Stufe 5: Umsetzung und Prüfung“ |
 | 6 | **Elemente verschieben**: Blöcke im Blatt umsortieren, Fotos umsetzen, wie im Detailblatt gezeichnet. Neue Funktion; braucht eine Reihenfolge im Datenmodell. | gemergt 29.12.2026 (PR #4074, Merge 4bba6a0, Deploy-Lauf 2436 erfolgreich); Einzelheiten unter „Stufe 6: Umsetzung und Prüfung“ |
-| 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | PR #4077 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-7-abschluss`, Commit fbcb3328, gegen `main`); Einzelheiten unter „Stufe 7: Abschluss“ |
+| 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | gemergt 29.12.2026 (PR #4077, Merge 3db7661, Deploy-Lauf 2439 erfolgreich); Einzelheiten unter „Stufe 7: Abschluss“ |
 
 Reihenfolge 2 vor 3 bis 6, damit die neue Oberfläche in der bereinigten Struktur entsteht. Für die offenen Stufen
 gilt seit dem 29.12.2026 die Reihenfolge 4 → 6 → 5 → 7: Das Verschieben kommt vor den Formatvorlagen, weil die
@@ -439,7 +439,7 @@ Listen von Zutaten und Zubereitung, Überschrift auf deren `h2` (ohne eigene Far
   Desktop hell und dunkel, Handy hell, alle Bilder angesehen): Reiter Schrift mit den vier Schaltern („Aa“ in Georgia,
   Titel und Überschrift fett), „Wie das Blatt (Georgia)“, 100 %, Fett gedrückt beim gewählten Titel, Mitte, Anordnung;
   Seitenleiste mit den vier Karten (Apfelkuchen zentriert, Zutaten mit Linie, 300 g Mehl, Infos klein zentriert) und
-  ihren Worten; am Handy bricht das Band in drei Zeilen um, die Schalter bleiben fingergroß.
+  ihren Worten; am Handy bricht das Band in vier Zeilen um, die Schalter bleiben fingergroß.
 
 **Nicht geprüft:** gespeicherte Formate mit `overrides` aus der Produktion (laut Eigentümer gibt es keine; die Regel
 ist durch Tests abgedeckt); Safari, Firefox; iPhone und iPad.
@@ -517,9 +517,11 @@ ersten Seite wie der Vorschau; die Seitenumbruch-Markierung bleibt ungefähr.
 ## Stufe 7: Abschluss (29.12.2026)
 
 PR #4077 (Branch `claude/drucklayout-stufe-7-abschluss`, Commit fbcb3328), begonnen auf Stufe 5 und zunächst als
-PR #4076 auf deren Branch gestapelt; den schloss GitHub, als der Branch nach dem Merge von #4075 gelöscht wurde
-(die Basis eines geschlossenen PR lässt sich nicht ändern), deshalb PR #4077 gegen `main`. Kein Produktivcode: nur
-Doku, Tracker und der Machbarkeitstest.
+PR #4076 auf deren Branch gestapelt. Der Eigentümer mergte #4076 am 29.12.2026 kurz nach #4075 (Merge 52ed8821), also
+in den Branch von Stufe 5, der da schon in `main` war; `main` bekam die Doku dadurch nicht. Deshalb derselbe Branch
+noch einmal als PR #4077 gegen `main`. Kein Produktivcode: nur
+Doku, Tracker und der Machbarkeitstest. CI grün (Lauf 1161); gemergt am 29.12.2026 auf Wunsch des Eigentümers
+(Merge 3db7661c), Version Bump 2989 und Deploy-Lauf 2439 erfolgreich.
 
 **Doku:** `docs/features/druck.md` von 759 auf 278 Zeilen. Die Entwicklerdoku (Vorlagen, Einstellungen, Bausteine,
 Sprache, Datenmodell, Umstellung freier Formate, Druckablauf) ist jetzt der Inhalt der Datei, Stand Stufe 7. Die
@@ -611,7 +613,7 @@ Format wie vorher.
 - **Nach dem Deploy von Stufe 4 am Gerät ansehen:** das Menüband am iPhone (Reiter scrollen seitlich), das Blatt in
   voller Breite, die Seitenleiste darunter; am Rechner Zoom und „Ganze Seite“ mit Maus und Tastatur.
 - **Nach dem Deploy von Stufe 5 am Gerät ansehen:** den Reiter Schrift mit den vier Schaltern am iPhone (das Band
-  scrollt seitlich), die Karten der Formatvorlagen unter dem Blatt; am Rechner einmal eine Vorlage mit eigener
+  bricht in mehrere Zeilen um), die Karten der Formatvorlagen unter dem Blatt; am Rechner einmal eine Vorlage mit eigener
   Schriftart drucken.
 - **Nach dem Deploy von Stufe 6 am Gerät ansehen:** den Griff mit dem Finger ziehen (iPhone, iPad mit Stift), ob
   die Seite dabei stillhält (`touch-action: none` am Griff) und die Ablagelinie dem Finger folgt; „Nach oben“ und
@@ -622,8 +624,8 @@ Format wie vorher.
 - **Abnahme am Gerät:** Der Druck auf iPhone und iPad lässt sich in der Session nicht prüfen. Der iOS-Weg in
   `printRunner` wird in keiner Stufe logisch geändert; nach Stufe 1 trotzdem einmal am Gerät drucken.
 - **Tech-Check:** nichts mehr offen; P27 (Bedienbarkeit der Vorlagen-Konfiguration) ist mit dem Deploy von
-  Stufe 5 behoben, P5 seit dem 28.12.2026 abgeschlossen, M20 und D12 behoben. Nach dem Merge von PR #4077 nur
-  noch den Eintrag im Datensatz `umsetzungen` auf „gemergt“ setzen.
+  Stufe 5 behoben, P5 seit dem 28.12.2026 abgeschlossen, M20 und D12 behoben; das Dashboard führt PR #4077 als
+  gemergt.
 - **Kochschule:** Nach dem Deploy in Einstellungen › Kochschule nachsehen, ob ein Video den alten Editor zeigt
   (Bedienfeld neben der Vorschau, schwebende Leiste, Vorlagen-Reihe); wenn ja, neu aufnehmen oder entfernen. Im
   Repo gibt es keinen Eintrag, die Videos liegen nur im Live-Projekt.
