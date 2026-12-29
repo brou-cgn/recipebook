@@ -12,6 +12,7 @@ export default function useEingabenVonVorhin(anschluss) {
   const [vorhin] = useState(() => anschluss?.lies());
   useLayoutEffect(() => {
     if (!vorhin) return undefined;
+    // eslint-disable-next-line no-restricted-syntax -- löst es dasselbe Formular ab, ist das für useSeitenstelle kein Wechsel
     window.scrollTo(0, 0);
     return restoreScrollPosition(vorhin.y);
   }, [vorhin]);

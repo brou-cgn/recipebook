@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { NutritionReferenceProvider } from '../contexts/NutritionReferenceContext';
+import { stelleSeiteNach } from '../test-utils';
 import MenuSharePage from './MenuSharePage';
 
 // MockRecipeDetail calls useNutritionReference — reproduces the real component's
@@ -10,11 +11,12 @@ import MenuSharePage from './MenuSharePage';
 jest.mock('./RecipeDetail', () => {
   const React = require('react');
   const { useNutritionReference } = require('../contexts/NutritionReferenceContext');
-  return function MockRecipeDetail({ recipe }) {
+  return function MockRecipeDetail({ recipe, onBack }) {
     const { rows } = useNutritionReference();
     return (
       <div data-testid="recipe-detail">
         {recipe?.title} rows:{rows.length}
+        <button type="button" onClick={onBack}>Rezept schließen</button>
       </div>
     );
   };
@@ -128,6 +130,24 @@ describe('MenuSharePage', () => {
     expect(screen.getByTestId('recipe-detail')).toBeInTheDocument();
     // MockMenuDetail passes { id, title: `Recipe ${id}` }, so title is "Recipe r1"
     expect(screen.getByText(/Recipe r1/)).toBeInTheDocument();
+  });
+
+  describe('Stelle auf der Seite (Tech-Check P77)', () => {
+    const seite = stelleSeiteNach();
+
+    test('ein Rezept beginnt oben, zurück im Menü geht es bei seinem Gang weiter', async () => {
+      mockGetMenuByShareId.mockResolvedValue({ id: 'menu-1', title: 'Shared Menu', sections: [{ recipeIds: ['r1'] }] });
+      mockGetRecipesByIds.mockResolvedValue([{ id: 'r1', title: 'Recipe One' }]);
+      await act(async () => {
+        renderWithProvider(<MenuSharePage shareId="menu-share-abc" currentUser={null} onClose={() => {}} />);
+      });
+      seite.scrolle(900);
+      act(() => screen.getByTestId('select-recipe-r1').click());
+      expect(window.scrollY).toBe(0);
+      seite.scrolle(300);
+      act(() => screen.getByRole('button', { name: 'Rezept schließen' }).click());
+      expect(window.scrollY).toBe(900);
+    });
   });
 
   describe('Getränke des Menüs (Tech-Check F35)', () => {

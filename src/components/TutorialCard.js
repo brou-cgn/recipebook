@@ -145,7 +145,7 @@ function TutorialCard({ tutorial, onEdit }) {
 
   const ContentTag = videoId ? 'button' : 'a';
   const contentTagProps = videoId
-    ? { type: 'button', 'aria-label': `Video „${tutorial.title}“ abspielen` }
+    ? { type: 'button', 'aria-label': t('videoAbspielen', { titel: tutorial.title }) }
     : { href: tutorial.videoUrl, target: '_blank', rel: 'noopener noreferrer' };
 
   return (

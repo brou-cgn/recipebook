@@ -25,11 +25,6 @@ export default function useAtelier(currentUser, { interactiveLists, recipes }, {
     getOnboardingTestmodeActive().then(setTestmodus);
   }, []);
 
-  const oeffneVonOben = (view) => {
-    wechsle(view);
-    window.scrollTo(0, 0);
-  };
-
   const kategorien = useMemo(() => vorhandeneKategorien(interactiveLists, recipes), [interactiveLists, recipes]);
   const gewaehlt = useMemo(() => auswahl.filter((kategorie) => kategorien.includes(kategorie)), [auswahl, kategorien]);
 
@@ -41,7 +36,7 @@ export default function useAtelier(currentUser, { interactiveLists, recipes }, {
     /** Öffnet eine Liste des Ateliers, ohne Angabe die zuletzt offene */
     oeffneListe: (listId) => {
       setAtelierStand(listId ? { listId } : null);
-      oeffneVonOben('tagesmenu');
+      wechsle('tagesmenu');
     },
     /** @returns {boolean} ob sie jetzt offen ist */
     beginneEinfuehrung: () => {
@@ -51,11 +46,11 @@ export default function useAtelier(currentUser, { interactiveLists, recipes }, {
     },
     nachWillkommen: () => {
       setEinfuehrung(null);
-      oeffneVonOben('atelierCategorySelection');
+      wechsle('atelierCategorySelection');
     },
     nachKategorien: () => setEinfuehrung('wischen'),
     nachWischen: (richtung) => {
-      oeffneVonOben('tagesmenu');
+      wechsle('tagesmenu');
       setEinfuehrung(richtung === 'u' ? 'geschmack' : null);
     },
     nachGeschmack: () => setEinfuehrung(null),

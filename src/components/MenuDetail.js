@@ -394,12 +394,8 @@ function MenuDetail({ menu: initialMenu, recipes, customDrinks = KEINE_GETRAENKE
     });
     if (!ja) return;
     setPublishLoading(true);
-    setMenu(prev => ({ ...prev, privat: false }));
-    try {
-      await onPublish(menu.id);
-    } finally {
-      setPublishLoading(false);
-    }
+    if (await onPublish(menu.id)) setMenu(prev => ({ ...prev, privat: false }));
+    setPublishLoading(false);
   };
 
   // Sofort anzeigen und nicht auf den Server warten: Ohne Netz bliebe das Speichern sonst hängen
@@ -424,13 +420,8 @@ function MenuDetail({ menu: initialMenu, recipes, customDrinks = KEINE_GETRAENKE
   const isFavorite = favoriteMenuIds.includes(menu?.id);
 
   const handleToggleFavorite = async () => {
-    await onToggleMenuFavorite(menu.id);
-    // Update local state immediately for responsive UI
-    if (isFavorite) {
-      setFavoriteMenuIds(favoriteMenuIds.filter(id => id !== menu.id));
-    } else {
-      setFavoriteMenuIds([...favoriteMenuIds, menu.id]);
-    }
+    if (!await onToggleMenuFavorite(menu.id, !isFavorite)) return;
+    setFavoriteMenuIds((bisher) => (isFavorite ? bisher.filter((id) => id !== menu.id) : [...bisher, menu.id]));
   };
 
   const getShareUrl = () => {

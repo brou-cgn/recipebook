@@ -241,7 +241,7 @@ aktualisieren.
 - Original immer deutsch (PR D): `ORIGINAL_SPRACHE` und `ZIEL_SPRACHEN` in `functions/shared/sprachen.js`,
   `ORIGINAL_SPRACHE` in `src/i18n/sprachen.js`
 - Titelübersetzung: Server in `functions/shared/titelUebersetzung.js` und `functions/handlers/uebersetzung.js`;
-  Anzeige über `src/i18n/rezeptTitel.js` und `useRezeptTitel`; Backfill-Knopf in `Settings.js` (KI)
+  Anzeige über `src/i18n/rezeptTitel.js` und `useRezeptTitel`; Backfill-Knopf in `src/components/einstellungen/KiTab.js`
 - Inhaltsübersetzung: Server in `functions/shared/inhaltUebersetzung.js` und `functions/handlers/uebersetzung.js`;
   Anzeige über `src/hooks/useRezeptInhalt.js` und `src/i18n/rezeptInhalt.js` in `RecipeDetail.js`;
   Backfill-Knöpfe `src/components/UebersetzungBackfill.js` mit `src/hooks/useSeitenweiserBackfill.js`
@@ -294,7 +294,8 @@ aktualisieren.
 - Küche, also die Startseite (PR 6e): Wörterbuch `src/i18n/texte/startseite.js`; Leertexte aus den Einstellungen über
   `leertext` in `Startseite.js`, Systemname „Für dich entdeckt“ über `systemKey` in `FuerDichEntdecktKachel.js`
 - Kochbuch (PR 6d): Wörterbuch `src/i18n/texte/kochbuch.js`; Sortierungen über `schluessel` in `SORT_OPTIONS`
-  (`SortCarousel.js`), Tutorial-Kategorien über `CATEGORY_KEYS` (`TutorialCard.js`)
+  (`SortCarousel.js`), Tutorial-Kategorien über `CATEGORY_KEYS` (`TutorialCard.js`), Vorlesename der Videokachel über
+  `videoAbspielen` (seit 29.12.2026, bis dahin in jeder Sprache deutsch)
 - Wein dazu (PR 6c): Wörterbuch `src/i18n/texte/wein.js`; Wissensbasis über `src/utils/weinbegleitung/sprache.js`
   mit den Übersetzungen in `src/data/weinbegleitung/uebersetzungen.js` (Test `sprache.test.js`)
 - Nährwerte (PR 6b): Wörterbuch `src/i18n/texte/naehrwerte.js` mit `MELDUNGEN`; gespeicherte Meldungen über

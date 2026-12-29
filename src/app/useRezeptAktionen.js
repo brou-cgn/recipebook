@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { serverTimestamp } from 'firebase/firestore';
 import { deleteRecipe, updateRecipe } from '../utils/recipeFirestore';
 import { addRecipeToGroup, removeRecipeFromGroup } from '../utils/groupFirestore';
 import { notifyPrivateListMembers } from '../utils/pushNotifications';
 import { logRecipeCall } from '../utils/recipeCallsFirestore';
-import { toggleFavorite } from '../utils/userFavorites';
+import { setzeFavorit } from '../utils/userFavorites';
 import { openRecipeWithTransition } from '../utils/recipeViewTransition';
 import useAblaufWeg from '../hooks/useAblaufWeg';
 import useStabilerCallback from '../hooks/useStabilerCallback';
@@ -20,23 +20,11 @@ import useVersuch from './useVersuch';
  */
 export default function useRezeptAktionen(currentUser, daten, nav) {
   const { recipes, publicGroupId, zeichneRezepteNeu } = daten;
-  const { currentView, bereichSichtbar, selectedMenu, profil, oeffne, setAtelierStand } = nav;
+  const { selectedMenu, oeffne, setAtelierStand } = nav;
   const versuche = useVersuch();
   // Vom Ablauf eines Menüs in den Kochmodus und zurück
   const ablaufWeg = useAblaufWeg(selectedMenu?.id);
   const ausAblaufGezaehlt = useRef(new Set());
-  // Wo eine Liste stand, als jemand darin ein Rezept geöffnet hat
-  const stelle = useRef(null);
-
-  // Vor dem Zeichnen, sonst blitzte die Liste beim Zurück kurz von oben auf. Ist statt des Rezepts erst noch etwas anderes offen
-  // (Formular, Einstellungen), bleibt die Stelle bis dahin gemerkt.
-  useLayoutEffect(() => {
-    if (!bereichSichtbar || !stelle.current) return;
-    const { bereich, y } = stelle.current;
-    stelle.current = null;
-    // Vom Rezept gleich in einen anderen Bereich: Die Stelle gehört zu einer Seite, die nicht mehr da ist
-    if (bereich === currentView) window.scrollTo(0, y);
-  }, [bereichSichtbar, currentView]);
 
   // Das offene Rezept folgt dem Abo, etwa wenn der Server die Nährwerte nachträgt
   useEffect(() => {
@@ -57,8 +45,6 @@ export default function useRezeptAktionen(currentUser, daten, nav) {
 
     // Die Callbacks der Rezeptkarten bleiben über alle Zeichnungen dieselben, sonst zeichnete jede Kleinigkeit alle Karten neu (Tech-Check P3)
     zeige: useStabilerCallback((recipe, atelierListe) => {
-      // Aus einem Menü oder Profil geöffnet, führt „Zurück“ nicht in eine Liste
-      if (!selectedMenu && !profil) stelle.current = { bereich: currentView, y: window.scrollY };
       // Von einer Karte aus wird ihr Bild zum Bild des Rezepts (V3)
       openRecipeWithTransition(() => {
         setAtelierStand(atelierListe?.listId ? atelierListe : null);
@@ -84,15 +70,11 @@ export default function useRezeptAktionen(currentUser, daten, nav) {
       logRecipeCall(currentUser, rezept);
     },
 
-    schalteFavorit: async (recipeId) => {
-      try {
-        await toggleFavorite(currentUser.id, recipeId);
-        zeichneRezepteNeu();
-        aendereOffenes(recipeId);
-      } catch (error) {
-        console.error('Error toggling favorite:', error);
-      }
-    },
+    schalteFavorit: (recipeId, favorit) => versuche('fehlerFavorit', async () => {
+      await setzeFavorit(currentUser.id, recipeId, favorit);
+      zeichneRezepteNeu();
+      aendereOffenes(recipeId);
+    }),
 
     veroeffentliche: (recipeId) => versuche('fehlerRezeptVeroeffentlichen', async () => {
       await updateRecipe(recipeId, { publishedToPublic: true, publishedAt: serverTimestamp() });

@@ -196,6 +196,10 @@ erzwungen — wo das gilt, steht die Datei dabei.
   `eingaben` seine Werte, solange sie von dem abweichen, was gespeichert ist. Ein neues Feld gehört deshalb in seine `werte`, nicht in
   einen eigenen Zustand; ein neues großes Formular bekommt denselben Anschluss. Wer ein Rezept schließt, nimmt `ohneRezept`
   (`useNavigation.js`), sonst nimmt er ein Formular darunter mit.
+- **Stelle auf der Seite** (Tech-Check P77): Was aufgeht, beginnt oben, und was darunter lag, steht beim Zurück wieder dort,
+  wo es war. Für alles, was in `ort` steht (`useNavigation.js`), macht das `Hauptapp.js`. Eine Seite, die selbst zwischen
+  ganzen Ansichten wechselt (Liste und Formular, Übersicht und Unterseite), ruft dafür `useSeitenstelle(<welche Ansicht>)`
+  (`src/hooks/useSeitenstelle.js`): kein eigenes `window.scrollTo(0, 0)`, das meldet ESLint, und kein eigenes Merken der Stelle.
 - **Knöpfe**: `src/components/Button.js` mit den Rollen `primary` (die eine abschließende Aktion,
   höchstens eine je Bildschirm oder Dialog), `secondary` (Abbrechen, Zurück, weitere Aktionen),
   `danger` (nur die Bestätigung im Lösch-Dialog), `danger-quiet` (Löschen in Werkzeugleisten) und

@@ -17,17 +17,20 @@ export const SORT_OPTIONS = [
 // touch-velocity math reacted unpredictably.
 function SortCarousel({ activeSort = 'alphabetical', onSortChange }) {
   const t = useTexte(kochbuchTexte);
+  const leisteRef = useRef(null);
   const itemRefs = useRef([]);
+  const aufgebaut = useRef(false);
 
   const activeIndex = SORT_OPTIONS.findIndex((o) => o.id === activeSort);
   const safeIndex = activeIndex >= 0 ? activeIndex : 0;
 
+  // Nur die Leiste bewegen: scrollIntoView zöge auch die Seite zu ihr nach oben, wenn man weiter unten im Kochbuch steht (Tech-Check P77)
   useEffect(() => {
-    itemRefs.current[safeIndex]?.scrollIntoView?.({
-      behavior: 'smooth',
-      block: 'nearest',
-      inline: 'center',
-    });
+    const leiste = leisteRef.current;
+    const pille = itemRefs.current[safeIndex];
+    const mitte = pille.offsetLeft - leiste.offsetLeft - (leiste.clientWidth - pille.offsetWidth) / 2;
+    leiste.scrollTo?.({ left: Math.max(0, mitte), behavior: aufgebaut.current ? 'smooth' : 'auto' });
+    aufgebaut.current = true;
   }, [safeIndex]);
 
   const handleSelect = useCallback(
@@ -50,7 +53,7 @@ function SortCarousel({ activeSort = 'alphabetical', onSortChange }) {
   );
 
   return (
-    <div className="sort-carousel" role="tablist" aria-label={t('sortierung')}>
+    <div ref={leisteRef} className="sort-carousel" role="tablist" aria-label={t('sortierung')}>
       {SORT_OPTIONS.map((option, idx) => (
         <button
           key={option.id}

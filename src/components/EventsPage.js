@@ -15,6 +15,7 @@ import { getEffectiveIcon } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
 import useButtonIcons from '../hooks/useButtonIcons';
+import useSeitenstelle from '../hooks/useSeitenstelle';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import ConfirmDialog from './ConfirmDialog';
@@ -188,6 +189,7 @@ function EventsPage({
     if (pendingWichtelSeite) return 'wichteln';
     return 'list';
   }); // list | new | edit | detail | consumption | drinks | guests | wichteln
+  useSeitenstelle(subView);
   // Tracks whether the current detail view was opened via the deep link from a menu's
   // Drinks section, so closing it can return to that menu instead of the events list.
   const [openedFromMenuLink, setOpenedFromMenuLink] = useState(() => !!pendingEventDetailRequest?.eventId);

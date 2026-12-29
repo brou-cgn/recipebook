@@ -20,6 +20,7 @@ import EventGuestSelectionPage from './EventGuestSelectionPage';
 import EventDrinkSelectionPage from './EventDrinkSelectionPage';
 import { getEffectiveIcon } from '../utils/customLists';
 import useButtonIcons from '../hooks/useButtonIcons';
+import useSeitenstelle from '../hooks/useSeitenstelle';
 import { isBase64Image } from '../utils/imageUtils';
 import Button from './Button';
 import { useTexte } from '../contexts/SpracheContext';
@@ -70,6 +71,7 @@ function EventForm({ onSaved, onCancel, onDelete, currentUser, ownerId, onManage
   const [driverGuestIds, setDriverGuestIds] = useState(initialEvent?.driverGuestIds ?? []);
   const [showGuestSelection, setShowGuestSelection] = useState(false);
   const [showDrinkSelection, setShowDrinkSelection] = useState(false);
+  useSeitenstelle([showGuestSelection, showDrinkSelection].join());
 
   // Guests are already loaded once at App level for the current user (see useAppDaten.js).
   // Only an admin editing another user's event needs a dedicated subscription here.
