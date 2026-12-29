@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { useTexte } from '../../contexts/SpracheContext';
 import festtafelTexte from '../../i18n/texte/festtafel';
 import { zeigeHinweis } from '../../utils/hinweis';
-import { compressImage, fileToBase64 } from '../../utils/imageUtils';
+import { compressAlsJpeg, fileToBase64 } from '../../utils/imageUtils';
 
 /**
- * Das eigene Foto des Menüs. Es steht verkleinert im Menü selbst, hochgeladen wird nichts.
+ * Das eigene Foto des Menüs. Es steht verkleinert im Menü selbst, hochgeladen wird nichts. Immer als JPEG: Ein Foto als
+ * PNG hat auch verkleinert noch über 1 MB, und so viel nimmt Firestore je Dokument nicht an (Tech-Check P82).
  *
  * @param {object} props
  * @param {string} props.url
@@ -26,7 +27,7 @@ export default function useMenuefoto({ url, setze, meldeEntfernt }) {
       if (!datei) return;
       setLaedt(true);
       try {
-        setze('foto', await compressImage(await fileToBase64(datei)));
+        setze('foto', await compressAlsJpeg(await fileToBase64(datei), 800, 600, 0.7));
       } catch {
         zeigeHinweis(t('fehlerBild'));
       } finally {

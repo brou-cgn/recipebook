@@ -17,9 +17,7 @@ test.beforeEach(async () => {
   await seed(env, async (db) => {
     await db.doc('recipes/draft').set({ title: 'Entwurf', authorId: 'editor', isPrivate: true, groupId: 'g1' });
     await db.doc('recipes/open').set({ title: 'Offen', authorId: 'editor', groupId: 'g1', shareId: 'def' });
-    await db.doc('groups/g1').set({
-      type: 'private', ownerId: 'editor', memberIds: ['editor', 'reader'], invitedEmails: ['jemand@example.test'],
-    });
+    await db.doc('groups/g1').set({ type: 'private', ownerId: 'editor', memberIds: ['editor', 'reader'] });
     await db.doc('groups/pub').set({ type: 'public', name: 'Öffentlich', ownerId: null, memberIds: [] });
     await db.doc('publicProfiles/other').set({ vorname: 'Other', nachname: 'Test' });
   });
@@ -260,22 +258,22 @@ test('groups: Eigentümer mit Rolle edit ändert seine Liste, ein Mitglied mit L
   await assertFails(as.user(env, 'reader').doc('groups/g1').update({ name: 'Neu' }));
 });
 
-test('groups (Tech-Check S16): kein Client schreibt neue E-Mail-Adressen ins Listendokument', async () => {
+test('groups (Tech-Check S16): das alte Feld invitedEmails legt kein Client an oder ändert es', async () => {
+  // Läge das Feld doch noch in einer Liste, bliebe sie benutzbar.
+  await seed(env, (db) => db.doc('groups/alt').set({
+    type: 'private', ownerId: 'editor', memberIds: ['editor'], invitedEmails: ['jemand@example.test'],
+  }));
   for (const uid of ['editor', 'admin']) {
     const db = as.user(env, uid);
-    await assertFails(db.doc('groups/g1').update({ invitedEmails: ['jemand@example.test', 'neu@example.test'] }));
-    await assertFails(db.doc('groups/g1').update({ invitedEmails: firebase.firestore.FieldValue.arrayUnion('neu@example.test') }));
-    await assertFails(db.collection('groups').add({ type: 'private', ownerId: uid, memberIds: [uid], invitedEmails: ['neu@example.test'] }));
+    for (const invitedEmails of [['neu@example.test'], []]) {
+      await assertFails(db.collection('groups').add({ type: 'private', ownerId: uid, memberIds: [uid], invitedEmails }));
+      await assertFails(db.doc('groups/g1').update({ memberIds: ['editor', 'reader', 'other'], invitedEmails }));
+      await assertFails(db.doc('groups/alt').update({ invitedEmails }));
+    }
+    await assertFails(db.doc('groups/alt').update({ invitedEmails: firebase.firestore.FieldValue.arrayUnion('neu@example.test') }));
+    await assertSucceeds(db.collection('groups').add({ type: 'private', ownerId: uid, memberIds: [uid] }));
+    await assertSucceeds(db.doc('groups/alt').update({ memberIds: ['editor', 'reader'] }));
   }
-  // Was ältere App-Versionen beim Hinzufügen von Mitgliedern schicken, bleibt erlaubt:
-  // das Feld unverändert, leer oder ganz weg.
-  const editor = as.user(env, 'editor');
-  await assertSucceeds(editor.doc('groups/g1').update({ memberIds: ['editor', 'reader', 'other'], invitedEmails: ['jemand@example.test'] }));
-  await assertSucceeds(editor.doc('groups/g1').update({ invitedEmails: [] }));
-  await assertSucceeds(editor.doc('groups/g1').update({ invitedEmails: firebase.firestore.FieldValue.delete() }));
-  await assertSucceeds(editor.doc('groups/g1').update({ memberIds: ['editor', 'reader'], invitedEmails: [] }));
-  await assertSucceeds(editor.collection('groups').add({ type: 'private', ownerId: 'editor', memberIds: ['editor'], invitedEmails: [] }));
-  await assertSucceeds(editor.collection('groups').add({ type: 'private', ownerId: 'editor', memberIds: ['editor'] }));
 });
 
 test('menus und events (Mehrsprachigkeit PR 6u): textUebersetzung schreiben nur Cloud Functions', async () => {
