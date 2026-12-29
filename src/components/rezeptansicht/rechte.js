@@ -1,5 +1,5 @@
 import {
-  canCreateNewVersion, canDeleteRecipe, canDeleteRecipes, canDirectlyEditRecipe, canViewRecipeIndex,
+  canCreateNewVersion, canDeleteRecipe, canDeleteRecipes, canDirectlyEditRecipe, canEditRecipes, canViewRecipeIndex,
 } from '../../utils/userManagement';
 
 /**
@@ -17,6 +17,8 @@ export default function rechteAm(recipe, {
   const version = canCreateNewVersion(currentUser) && Boolean(onCreateVersion);
   return {
     oeffentlich,
+    // Einen Freigabe-Link anlegen, für „Teilen“ und Bring!, auch an einem fremden Rezept (firestore.rules)
+    freigeben: canEditRecipes(currentUser),
     bearbeiten: direkt && Boolean(onEdit),
     // Am eigenen Rezept legt langes Drücken auf „Bearbeiten“ eine Version an, an einem fremden gibt es dafür einen eigenen Knopf
     versionDurchHalten: direkt && version,

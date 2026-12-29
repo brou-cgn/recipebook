@@ -50,7 +50,8 @@ export default function useEinstellungen(isAdmin) {
 
   useEffect(() => {
     let aktiv = true;
-    Promise.all([getSettings(), getSettingsImages()]).then(([settings, bilder]) => {
+    // Eine geänderte Liste geht ganz zurück; was andere inzwischen ergänzt haben, muss also schon darin stehen
+    Promise.all([getSettings({ frisch: true }), getSettingsImages()]).then(([settings, bilder]) => {
       if (!aktiv) return;
       gespeichert.current = { ...settings, ...bilder, packageUnits: normalizePackageUnits(settings.packageUnits) };
       setWerte(gespeichert.current);

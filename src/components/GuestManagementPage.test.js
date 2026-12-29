@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import GuestManagementPage from './GuestManagementPage';
-import { renderWithProviders } from '../test-utils';
+import { renderWithProviders, stelleSeiteNach } from '../test-utils';
 
 const mockSaveGuestProfile = jest.fn();
 const mockDeleteGuestProfile = jest.fn();
@@ -56,6 +56,21 @@ describe('GuestManagementPage – Bevorzugte Getränke', () => {
     renderGuestManagementPage(props);
     fireEvent.click(screen.getByRole('button', { name: 'Ersten Gast anlegen' }));
   }
+
+  describe('Stelle auf der Seite (Tech-Check P77)', () => {
+    const seite = stelleSeiteNach();
+
+    test('ein Gast öffnet oben, danach geht es in der Liste an der alten Stelle weiter', () => {
+      renderGuestManagementPage({ guestProfiles: [{ id: 'g1', vorname: 'Anna', nachname: 'Berg' }] });
+      seite.scrolle(900);
+      fireEvent.click(screen.getByText('Anna Berg'));
+      expect(screen.getByRole('heading', { name: 'Gast bearbeiten' })).toBeInTheDocument();
+      expect(window.scrollY).toBe(0);
+      seite.scrolle(100);
+      fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+      expect(window.scrollY).toBe(900);
+    });
+  });
 
   test('preferred drinks list is initially empty when creating a new guest', () => {
     openNewGuestForm();

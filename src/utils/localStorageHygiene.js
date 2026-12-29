@@ -15,6 +15,7 @@ export const WEGWERF_PRAEFIXE = [
   'nutrition_reference_cache',
   'buttonIconsCache',
   'appSettingsCache',
+  'appBilderCache',
   'discoverTopicInfo',
 ];
 

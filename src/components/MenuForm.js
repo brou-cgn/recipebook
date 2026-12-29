@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTexte } from '../contexts/SpracheContext';
+import useEingabenVonVorhin from '../hooks/useEingabenVonVorhin';
 import useFormularWerte from '../hooks/useFormularWerte';
 import usePflichtfelder from '../hooks/usePflichtfelder';
 import useUndoableDelete from '../hooks/useUndoableDelete';
@@ -16,7 +17,7 @@ import EventAuswahl from './menueformular/EventAuswahl';
 import Kalkulation from './menueformular/Kalkulation';
 import NeuesEvent from './menueformular/NeuesEvent';
 import abschnittsAktionen from './menueformular/abschnittsAktionen';
-import { menueAus, werteAus } from './menueformular/menueWerte';
+import { menueAus, mitNeuenKennungen, stand, werteAus } from './menueformular/menueWerte';
 import baueRasterbild from './menueformular/rasterbild';
 import useAuswahl from './menueformular/useAuswahl';
 import useMenuefoto from './menueformular/useMenuefoto';
@@ -42,24 +43,29 @@ import './MenuForm.css';
  * @param {boolean} [props.allGuestProfilesLoaded]
  * @param {Array<object>} [props.customDrinks] - Getränke aller Mitglieder
  * @param {boolean} [props.customDrinksLoaded]
+ * @param {object} [props.eingaben] - Anschluss aus src/app/useUngespeicherteEingaben.js
  */
 export default function MenuForm({
   menu, recipes, onSave, onCancel, currentUser, allUsers = [], events = [], guestProfiles = [], allGuestProfiles = [], allGuestProfilesLoaded = false,
-  customDrinks = [], customDrinksLoaded,
+  customDrinks = [], customDrinksLoaded, eingaben,
 }) {
   const t = useTexte(festtafelTexte);
   const tAllgemein = useTexte(allgemeinTexte);
   const userId = currentUser?.id;
   const guests = allGuestProfilesLoaded && allGuestProfiles.length > 0 ? allGuestProfiles : guestProfiles;
 
-  const [werte, setze] = useFormularWerte(() => werteAus(menu));
+  const vorhin = useEingabenVonVorhin(eingaben);
+  const [original] = useState(() => werteAus(menu));
+  const [werte, setze] = useFormularWerte(() => (vorhin ? mitNeuenKennungen({ ...original, ...vorhin.werte }) : original));
+  // Was seitdem schon am Menü steht, ohne „Speichern“: Gäste und Verknüpfung (useVerknuepftesEvent.js)
+  const [gespeichert, merkeGespeichert] = useFormularWerte(vorhin?.gespeichert ?? {});
   const { name, sections, verknuepft } = werte;
   const undo = useUndoableDelete();
   const meldeEntfernt = (key, onUndo) => undo.scheduleDelete({ key, message: tAllgemein('entfernt', { name: key }), onConfirm: () => {}, onUndo });
 
   const foto = useMenuefoto({ url: werte.foto, setze, meldeEntfernt });
   const auswahl = useAuswahl({ recipes, customDrinks, currentUser, allUsers });
-  const event = useVerknuepftesEvent({ menu, werte, setze, userId, guests, recipes, customDrinks, meldeEntfernt });
+  const event = useVerknuepftesEvent({ menu, werte, setze, merkeGespeichert, userId, guests, recipes, customDrinks, meldeEntfernt });
   const aktionen = abschnittsAktionen({ sections, setze, imEvent: event.getraenke, meldeEntfernt });
   // Statt des Formulars: die Auswahl eines Events, oder die Getränke für ein neues
   const [fenster, setFenster] = useState(null);
@@ -82,6 +88,12 @@ export default function MenuForm({
       setSpeichert(false);
     }
   };
+
+  const anfang = useMemo(() => stand({ ...original, ...gespeichert }), [original, gespeichert]);
+  const ungespeichert = !speichert && stand(werte) !== anfang;
+  useEffect(() => {
+    eingaben?.melde(ungespeichert ? { werte, gespeichert } : null);
+  }, [eingaben, ungespeichert, werte, gespeichert]);
 
   const schliesse = () => setFenster(null);
   if (fenster?.art === 'auswahl') {

@@ -924,7 +924,6 @@ function GroupDetail({
           person={einkaufPerson}
           listeId={einkaufListeId}
           portionen={{ vorgabe: allePortionen({}), gewaehlt: allePortionen(portionCounts) }}
-          hideBringButton={true}
         />
       )}
       <UndoSnackbar

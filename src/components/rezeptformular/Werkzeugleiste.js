@@ -29,6 +29,7 @@ export default function Werkzeugleiste({ importe, currentUser, privateLists, lis
   const { icon } = useButtonIcons();
   const webimport = importe && currentUser?.webimport;
   const fotoscan = importe && currentUser?.fotoscan;
+  const csvImport = importe && currentUser?.recipeImport;
   const { limit, erreicht } = useKiLimit(currentUser, Boolean(webimport || fotoscan));
 
   const scanne = async (e) => {
@@ -52,42 +53,46 @@ export default function Werkzeugleiste({ importe, currentUser, privateLists, lis
           </select>
         </div>
       )}
-      {webimport && (
-        <button
-          type="button"
-          className="webimport-button-header"
-          onClick={() => onImport({ art: 'web' })}
-          title={erreicht ? t('limitImport', { limit }) : t('webImportTitel')}
-          aria-label={t('webimport')}
-          disabled={erreicht}
-        >
-          <KnopfSymbol icon={icon('webImport')} alt={t('webimport')} className="button-icon-img" />
-        </button>
-      )}
-      {fotoscan && (
-        <DateiKnopf
-          className="ocr-scan-button-header"
-          label={t('scanTitel')}
-          title={erreicht ? t('limitScan', { limit }) : t('scanTitel')}
-          id="ocrImageUpload"
-          accept="image/jpeg,image/jpg,image/png"
-          multiple
-          onChange={scanne}
-          disabled={erreicht}
-        >
-          <KnopfSymbol icon={icon('scanImage')} alt={t('scan')} className="button-icon-img" />
-        </DateiKnopf>
-      )}
-      {importe && currentUser?.recipeImport && (
-        <button
-          type="button"
-          className="import-button-header"
-          onClick={() => onImport({ art: 'csv' })}
-          title={t('importTitel')}
-          aria-label={t('rezeptImportieren')}
-        >
-          <KnopfSymbol icon={icon('importRecipe')} alt={t('import')} className="button-icon-img" />
-        </button>
+      {(webimport || fotoscan || csvImport) && (
+        <div className="toolbar-importe">
+          {webimport && (
+            <button
+              type="button"
+              className="webimport-button-header"
+              onClick={() => onImport({ art: 'web' })}
+              title={erreicht ? t('limitImport', { limit }) : t('webImportTitel')}
+              aria-label={t('webimport')}
+              disabled={erreicht}
+            >
+              <KnopfSymbol icon={icon('webImport')} alt={t('webimport')} className="button-icon-img" />
+            </button>
+          )}
+          {fotoscan && (
+            <DateiKnopf
+              className="ocr-scan-button-header"
+              label={t('scanTitel')}
+              title={erreicht ? t('limitScan', { limit }) : t('scanTitel')}
+              id="ocrImageUpload"
+              accept="image/jpeg,image/jpg,image/png"
+              multiple
+              onChange={scanne}
+              disabled={erreicht}
+            >
+              <KnopfSymbol icon={icon('scanImage')} alt={t('scan')} className="button-icon-img" />
+            </DateiKnopf>
+          )}
+          {csvImport && (
+            <button
+              type="button"
+              className="import-button-header"
+              onClick={() => onImport({ art: 'csv' })}
+              title={t('importTitel')}
+              aria-label={t('rezeptImportieren')}
+            >
+              <KnopfSymbol icon={icon('importRecipe')} alt={t('import')} className="button-icon-img" />
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

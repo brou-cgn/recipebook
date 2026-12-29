@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTexte } from '../../contexts/SpracheContext';
+import useSeitenstelle from '../../hooks/useSeitenstelle';
 import rezeptansichtTexte from '../../i18n/texte/rezeptansicht';
 import { faktorAusVerweis } from '../../utils/einkaufVerweise';
 import { zeigeHinweis } from '../../utils/hinweis';
@@ -43,9 +44,10 @@ export default function useRezeptStand({
   const kochmodusDurchDrehen = useRef(false);
   const inhaltRef = useRef(null);
 
+  // Eine andere Version des Rezepts ist keine neue Ansicht
+  useSeitenstelle([initialRecipe.id, ...weg.map((davor) => davor.recipe.id), kochmodus].join(' '));
+  // Die Seite steht damit richtig, der Inhalt für sich noch nicht
   const nachOben = () => {
-    // Auf Handys scrollt das Fenster, nicht der Inhalt
-    window.scrollTo(0, 0);
     if (inhaltRef.current) inhaltRef.current.scrollTop = 0;
   };
 

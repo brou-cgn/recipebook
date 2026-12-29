@@ -27,76 +27,12 @@ export const getUserMenuFavorites = async (userId) => {
 };
 
 /**
- * Check if a menu is a favorite for a specific user
+ * Merkt sich ein Menü als Favorit oder nimmt es wieder heraus. Scheitert das Speichern, bekommt der Aufrufer den Fehler.
  * @param {string} userId - User ID
  * @param {string} menuId - Menu ID
- * @returns {Promise<boolean>} Promise resolving to true if the menu is a favorite for this user
+ * @param {boolean} favorit - ob es danach einer ist
+ * @returns {Promise<void>}
  */
-export const isMenuFavorite = async (userId, menuId) => {
-  if (!userId || !menuId) return false;
-  
-  const userFavorites = await getUserMenuFavorites(userId);
-  return userFavorites.includes(menuId);
-};
-
-/**
- * Add a menu to user's favorites in Firestore
- * @param {string} userId - User ID
- * @param {string} menuId - Menu ID
- * @returns {Promise<boolean>} Promise resolving to true if added successfully
- */
-export const addMenuFavorite = async (userId, menuId) => {
-  if (!userId || !menuId) return false;
-  
-  try {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      favoriteMenus: arrayUnion(menuId)
-    });
-    return true;
-  } catch (error) {
-    console.error('Error adding menu favorite:', error);
-    return false;
-  }
-};
-
-/**
- * Remove a menu from user's favorites in Firestore
- * @param {string} userId - User ID
- * @param {string} menuId - Menu ID
- * @returns {Promise<boolean>} Promise resolving to true if removed successfully
- */
-export const removeMenuFavorite = async (userId, menuId) => {
-  if (!userId || !menuId) return false;
-  
-  try {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      favoriteMenus: arrayRemove(menuId)
-    });
-    return true;
-  } catch (error) {
-    console.error('Error removing menu favorite:', error);
-    return false;
-  }
-};
-
-/**
- * Toggle a menu's favorite status for a user
- * @param {string} userId - User ID
- * @param {string} menuId - Menu ID
- * @returns {Promise<boolean>} Promise resolving to new favorite status (true if now favorite, false if not)
- */
-export const toggleMenuFavorite = async (userId, menuId) => {
-  if (!userId || !menuId) return false;
-  
-  const isFavorite = await isMenuFavorite(userId, menuId);
-  
-  if (isFavorite) {
-    await removeMenuFavorite(userId, menuId);
-    return false;
-  } else {
-    await addMenuFavorite(userId, menuId);
-    return true;
-  }
-};
+export const setzeMenueFavorit = (userId, menuId, favorit) => updateDoc(doc(db, 'users', userId), {
+  favoriteMenus: favorit ? arrayUnion(menuId) : arrayRemove(menuId)
+});

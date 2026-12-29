@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { addMenu, deleteMenu, updateMenu, updateMenuPortionCount } from '../utils/menuFirestore';
-import { toggleMenuFavorite } from '../utils/menuFavorites';
+import { setzeMenueFavorit } from '../utils/menuFavorites';
 import { canDeleteMenu, canEditMenu } from '../utils/userManagement';
 import { zeigeHinweis } from '../utils/hinweis';
 import { useTexte } from '../contexts/SpracheContext';
@@ -40,10 +40,7 @@ export default function useMenueAktionen(currentUser, { menus, zeichneMenuesNeu 
     eventAnfrage,
     erledigeEventAnfrage: () => setEventAnfrage(null),
 
-    zeige: (menu) => {
-      oeffne({ selectedMenu: menu });
-      window.scrollTo(0, 0);
-    },
+    zeige: (menu) => oeffne({ selectedMenu: menu }),
     schliesse: () => oeffne({ selectedMenu: null }),
     legeAn: () => oeffne({ menueFormular: { menu: null } }),
     bearbeite: (menu) => {
@@ -66,18 +63,12 @@ export default function useMenueAktionen(currentUser, { menus, zeichneMenuesNeu 
         oeffne({ selectedMenu: null });
       });
     },
-    veroeffentliche: async (menuId) => {
-      if (!darf(canEditMenu(currentUser, menueMitId(menuId)), 'keineBerechtigungMenueVeroeffentlichen')) return;
-      await versuche('fehlerMenueVeroeffentlichen', () => updateMenu(menuId, { privat: false }));
-    },
-    schalteFavorit: async (menuId) => {
-      try {
-        await toggleMenuFavorite(currentUser.id, menuId);
-        zeichneMenuesNeu();
-      } catch (error) {
-        console.error('Error toggling menu favorite:', error);
-      }
-    },
+    veroeffentliche: async (menuId) => darf(canEditMenu(currentUser, menueMitId(menuId)), 'keineBerechtigungMenueVeroeffentlichen')
+      && versuche('fehlerMenueVeroeffentlichen', () => updateMenu(menuId, { privat: false })),
+    schalteFavorit: (menuId, favorit) => versuche('fehlerFavorit', async () => {
+      await setzeMenueFavorit(currentUser.id, menuId, favorit);
+      zeichneMenuesNeu();
+    }),
     // Am Menü speichert Portionen nur, wer es bearbeiten darf; für andere gelten eigene Portionen nur in der Ansicht (Tech-Check P43)
     aenderePortionen: darfPortionen ? async (recipeId, portionen) => {
       try {

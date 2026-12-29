@@ -109,13 +109,17 @@ describe('ShoppingListModal', () => {
       fetchSpy.mockRestore();
     });
 
-    test('renders Bring! button', () => {
-      render(<ShoppingListModal items={mockItems} title="Test" onClose={mockOnClose} />);
+    test('Bring! braucht einen Freigabe-Link: Ohne einen und ohne das Recht, ihn anzulegen, fehlt der Knopf (Tech-Check P76)', () => {
+      const { rerender } = render(<ShoppingListModal items={mockItems} title="Test" onClose={mockOnClose} />);
+      expect(screen.queryByTitle('Einkaufsliste an Bring! übergeben')).not.toBeInTheDocument();
+      rerender(<ShoppingListModal items={mockItems} title="Test" onClose={mockOnClose} shareId="s1" />);
+      expect(screen.getByTitle('Einkaufsliste an Bring! übergeben')).toBeInTheDocument();
+      rerender(<ShoppingListModal items={mockItems} title="Test" onClose={mockOnClose} onEnableSharing={jest.fn()} />);
       expect(screen.getByTitle('Einkaufsliste an Bring! übergeben')).toBeInTheDocument();
     });
 
     test('Bring! button is disabled when there are no items', () => {
-      render(<ShoppingListModal items={[]} title="Test" onClose={mockOnClose} />);
+      render(<ShoppingListModal items={[]} title="Test" onClose={mockOnClose} shareId="s1" />);
       const bringBtn = screen.getByTitle('Einkaufsliste an Bring! übergeben');
       expect(bringBtn).toBeDisabled();
     });

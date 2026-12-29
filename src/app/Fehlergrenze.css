@@ -1,0 +1,28 @@
+.fehlergrenze {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.fehlergrenze h2 {
+  margin: 0 0 0.5rem;
+  font-size: var(--font-size-3xl);
+  color: var(--color-text-strong);
+}
+
+.fehlergrenze p {
+  margin: 0;
+}
+
+.fehlergrenze__knoepfe {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.fehlergrenze .ui-button--secondary {
+  flex: none;
+}

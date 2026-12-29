@@ -40,8 +40,10 @@ const istHeute = (ms) => new Date(ms).toDateString() === new Date().toDateString
  *
  * `portionen` ({ vorgabe, gewaehlt }, siehe utils/einkaufPortionen.js) merkt sie sich mit den Haken. `wieZuletzt`
  * („6 Portionen“) sagt, dass die Ansicht die Portionen der angefangenen Liste übernommen hat.
+ *
+ * Bring! holt die Liste über einen Freigabe-Link: `shareId`, sonst legt `onEnableSharing` ihn an. Ohne beides fehlt der Knopf.
  */
-function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnableSharing, hideBringButton, bringButtonIcon, accentTheme, person = null, listeId = null, mitVorrat = true, portionen = null, wieZuletzt = null }) {
+function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnableSharing, bringButtonIcon, accentTheme, person = null, listeId = null, mitVorrat = true, portionen = null, wieZuletzt = null }) {
   const [closing, onClose] = useFadeOutClose(onCloseProp);
   const t = useTexte(einkaufslisteTexte);
   const tAllgemein = useTexte(allgemeinTexte);
@@ -163,14 +165,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
 
     setBringLoading(true);
     try {
-      let sid = shareId;
-      if (!sid && onEnableSharing) {
-        sid = await onEnableSharing();
-      }
-      if (!sid) {
-        zeigeHinweis(t('teilenNoetig'));
-        return;
-      }
+      const sid = shareId || await onEnableSharing();
       // Only export unchecked (open) items that are on the list, not what the person
       // always has at home (imVorrat). The items are already
       // plain ingredient strings (recipe links are resolved by the frontend
@@ -343,7 +338,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
         >
           {t('zuruecksetzen')}
         </Button>
-        {!hideBringButton && <button
+        {(shareId || onEnableSharing) && <button
           className={`shopping-list-bring-btn${isBringIconImage ? ' shopping-list-bring-btn--image' : ''}`}
           onClick={handleBringExport}
           disabled={bringLoading || zuKaufen.length === 0}

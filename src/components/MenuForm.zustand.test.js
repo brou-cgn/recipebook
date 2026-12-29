@@ -85,6 +85,9 @@ const menue = (felder) => ({
 const verknuepft = (felder) => menue({ eventId: 'fest', eventOwnerId: 'ich', descriptionGuestIds: ['anna'], ...felder });
 
 let onSave;
+let vorhin; // was das Formular beim Öffnen mitbekommt, siehe src/app/useUngespeicherteEingaben.js
+let ungespeichert; // was es zuletzt gemeldet hat
+const anschluss = { lies: () => vorhin, melde: (stand) => { ungespeichert = stand; } };
 const zeige = async (menu, { events = [FEST] } = {}) => {
   const gerendert = render(
     <Ansicht
@@ -97,6 +100,7 @@ const zeige = async (menu, { events = [FEST] } = {}) => {
       rezeptformular={{}}
       tutorialformular={{}}
       menues={{ speichere: onSave, brichAb: () => {} }}
+      eingaben={{ menueFormular: anschluss }}
     />
   );
   await act(async () => {});
@@ -128,6 +132,8 @@ const aufDemHandy = () => {
 
 beforeEach(() => {
   onSave = jest.fn(async () => true);
+  vorhin = undefined;
+  ungespeichert = undefined;
   updateMenu.mockResolvedValue();
   calculateEventDrinks.mockResolvedValue({ eventId: 'fest' });
   getEvent.mockResolvedValue(null);
@@ -361,6 +367,104 @@ describe('Getränke eines Menüs mit verknüpftem Event', () => {
     await zeige(menue({ sections: [{ name: 'Drinks', recipeIds: ['mojito'] }] }));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Neue Kalkulation erstellen' })));
     expect(aktuellerHinweis()).toBeTruthy();
+  });
+});
+
+describe('Was verloren ginge, wenn sich das Formular jetzt schließt', () => {
+  const nimmGastAuf = (name) => {
+    schreibe(screen.getByPlaceholderText('Suche Gäste und füge sie hinzu'), name);
+    fireEvent.click(screen.getByText(name));
+  };
+
+  test.each([
+    ['ein neues Menü', null],
+    ['ein gespeichertes', menue({ description: 'Draußen', descriptionGuestIds: ['ben'], image: 'https://bilder.example/menue.jpg' })],
+    ['eines mit Event, das den Abschnitt für dessen Getränke erst hier bekommt', verknuepft()],
+    ['eines mit einem fremden Event', verknuepft({ eventOwnerId: 'leo' })],
+    ['ein sehr altes ohne Abschnitte', { id: 'alt', name: 'Früher', recipeIds: ['suppe'] }],
+  ])('nichts, solange es nur offen ist: %s', async (_was, menu) => {
+    await zeige(menu);
+    expect(ungespeichert).toBeNull();
+  });
+
+  test('jede Änderung, bis sie zurückgenommen ist', async () => {
+    await zeige(menue());
+    schreibe(screen.getByLabelText('Menü-Name *'), 'Gartenfest');
+    expect(ungespeichert.werte.name).toBe('Gartenfest');
+    schreibe(screen.getByLabelText('Menü-Name *'), 'Sonntagsessen');
+    expect(ungespeichert).toBeNull();
+    loesche('Kürbissuppe');
+    expect(ungespeichert).not.toBeNull();
+    fireEvent.click(rueckgaengig()[0]);
+    expect(ungespeichert).toBeNull();
+  });
+
+  const verknuepfe = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Bestehende Kalkulation verknüpfen' }));
+    await act(async () => fireEvent.click(await screen.findByRole('button', { name: /Sommerfest/ })));
+  };
+
+  test('Gäste und Verknüpfung nur, wenn es das Menü noch nicht gibt: Sonst sind sie schon gespeichert', async () => {
+    const { unmount } = await zeige(verknuepft());
+    nimmGastAuf('Ben Beispiel');
+    await waitFor(() => expect(updateMenu).toHaveBeenCalledWith('menue', { descriptionGuestIds: ['anna', 'ben'] }));
+    expect(ungespeichert).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Kalkulation entfernen' }));
+    expect(updateMenu).toHaveBeenCalledWith('menue', { eventId: null, eventOwnerId: null });
+    expect(ungespeichert).toBeNull();
+
+    // Lag inzwischen etwas vor dem Formular, kennt es sein Menü nur vom ersten Öffnen
+    schreibe(screen.getByLabelText('Menü-Name *'), 'Gartenfest');
+    unmount();
+    vorhin = ungespeichert;
+    const wieder = await zeige(verknuepft());
+    schreibe(screen.getByLabelText('Menü-Name *'), 'Sonntagsessen');
+    expect(ungespeichert).toBeNull();
+    wieder.unmount();
+    vorhin = undefined;
+
+    const ohneEvent = await zeige(menue());
+    await verknuepfe();
+    expect(updateMenu).toHaveBeenCalledWith('menue', { eventId: 'fest', eventOwnerId: 'ich' });
+    expect(namen()).toEqual(['Vorspeise', 'Dessert', 'Drinks']);
+    expect(ungespeichert).toBeNull();
+    ohneEvent.unmount();
+
+    await zeige(null);
+    await verknuepfe();
+    expect(ungespeichert.werte.verknuepft).toMatchObject({ id: 'fest', ownerId: 'ich' });
+  });
+
+  test('nichts mehr, sobald es gespeichert wird, außer das scheitert', async () => {
+    let fertig;
+    onSave.mockImplementation(() => new Promise((resolve) => { fertig = resolve; }));
+    await zeige(menue());
+    schreibe(screen.getByLabelText('Menü-Name *'), 'Gartenfest');
+    await speichere();
+    expect(onSave).toHaveBeenCalled();
+    expect(ungespeichert).toBeNull();
+    await act(async () => fertig(false));
+    expect(ungespeichert.werte.name).toBe('Gartenfest');
+  });
+
+  test('ein Getränk des Events, das erst mit dem Speichern dort verschwindet', async () => {
+    await zeige(verknuepft());
+    loesche('Cola');
+    expect(ungespeichert.werte.verknuepft.entfernt).toEqual(['cola']);
+  });
+
+  test('damit beginnt es wieder, auch nach einem Neustart', async () => {
+    const { unmount } = await zeige(menue());
+    schreibe(screen.getByLabelText('Menü-Name *'), 'Gartenfest');
+    waehle(1, 'Nudelsalat');
+    unmount();
+    vorhin = JSON.parse(JSON.stringify(ungespeichert));
+
+    await zeige(menue());
+    expect(screen.getByLabelText('Menü-Name *')).toHaveValue('Gartenfest');
+    expect([namen(), zeilen(0), zeilen(1)]).toEqual([['Vorspeise', 'Dessert'], ['Kürbissuppe'], ['Vanilleeis', 'Nudelsalat']]);
+    await speichere();
+    expect(gespeichert()).toMatchObject({ id: 'menue', name: 'Gartenfest', recipeIds: ['suppe', 'eis', 'nudeln'] });
   });
 });
 

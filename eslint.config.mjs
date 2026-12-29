@@ -27,6 +27,9 @@ export default [
       'no-restricted-syntax': ['error', {
         selector: "JSXAttribute[name.name='className'][value.value=/(^|\\s)(remove-btn|remove-child-btn)(\\s|$)/]",
         message: 'Eigener Löschknopf: DeleteRowButton + useUndoableDelete verwenden (AGENTS.md, Löschaktionen).',
+      }, {
+        selector: "CallExpression[callee.object.name='window'][callee.property.name='scrollTo'][arguments.0.value=0][arguments.1.value=0]",
+        message: 'Beginnt hier eine andere Ansicht, macht das useSeitenstelle (AGENTS.md, Stelle auf der Seite).',
       }],
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
@@ -41,7 +44,7 @@ export default [
     },
   },
   {
-    files: ['src/**/*.test.{js,jsx}', 'src/setupTests.js', 'src/test-utils/**', 'src/**/__mocks__/**'],
+    files: ['src/**/*.test.{js,jsx}', 'src/setupTests.js', 'src/test-utils.js', 'src/**/__mocks__/**'],
     languageOptions: { globals: { ...globals.jest, ...globals.node, erwarteMeldung: 'readonly' } }, // config/jest/meldungen.js
     rules: { 'no-console': 'off' },
   },

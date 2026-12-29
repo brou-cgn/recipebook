@@ -15,6 +15,7 @@ import { getEffectiveIcon } from '../utils/customLists';
 import { isBase64Image } from '../utils/imageUtils';
 import { resolveDrinkDisplay } from '../utils/drinkDisplay';
 import useButtonIcons from '../hooks/useButtonIcons';
+import useSeitenstelle from '../hooks/useSeitenstelle';
 import useSwipeToDelete from '../hooks/useSwipeToDelete';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import ConfirmDialog from './ConfirmDialog';
@@ -188,6 +189,7 @@ function EventsPage({
     if (pendingWichtelSeite) return 'wichteln';
     return 'list';
   }); // list | new | edit | detail | consumption | drinks | guests | wichteln
+  useSeitenstelle(subView);
   // Tracks whether the current detail view was opened via the deep link from a menu's
   // Drinks section, so closing it can return to that menu instead of the events list.
   const [openedFromMenuLink, setOpenedFromMenuLink] = useState(() => !!pendingEventDetailRequest?.eventId);
@@ -625,20 +627,26 @@ function EventsPage({
     <div className="events-page-container">
       <div className="events-page-header">
         <h2>{tBereiche('events')}</h2>
-        {onBack && (
-          <button
-            className="app-close-button"
-            onClick={onBack}
-            aria-label={t('eventsSchliessen')}
-            title={t('eventsSchliessen')}
-          >
-            {isBase64Image(eventsCloseIcon) ? (
-              <img src={eventsCloseIcon} alt={t('eventsSchliessen')} className="app-close-button-icon-img" />
-            ) : (
-              eventsCloseIcon || '×'
-            )}
-          </button>
-        )}
+        <div className="events-page-header-actions">
+          {/* Nur am Rechner zu sehen, auf dem Handy ist es der schwebende Knopf unten */}
+          <Button className="events-header-add-btn" onClick={() => setSubView('new')} aria-label={t('neuesEventAnlegen')}>
+            {t('plusEvent')}
+          </Button>
+          {onBack && (
+            <button
+              className="app-close-button"
+              onClick={onBack}
+              aria-label={t('eventsSchliessen')}
+              title={t('eventsSchliessen')}
+            >
+              {isBase64Image(eventsCloseIcon) ? (
+                <img src={eventsCloseIcon} alt={t('eventsSchliessen')} className="app-close-button-icon-img" />
+              ) : (
+                eventsCloseIcon || '×'
+              )}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="events-manage-links">

@@ -11,11 +11,9 @@
  * functions/shared/kategorieBilder.js).
  *
  * Kategoriebilder lädt die App höchstens einmal je Anmeldung und erst, wenn ein Rezept
- * ohne eigenes Bild angezeigt wird (ladeKategorieBilder, ausgelöst von useKategorieBilder;
- * die Detailansicht lädt sie wie bisher immer, um gespeicherte Kategoriebilder zu erkennen):
- * - Angemeldete, auch Gäste (anonyme Anmeldung), lesen sie aus Firestore, wie die
- *   Detailansicht es schon vorher tat. Der Firestore-Cache (persistentLocalCache) hält sie
- *   danach auch offline bereit.
+ * ohne eigenes Bild angezeigt wird (ladeKategorieBilder, ausgelöst von useKategorieBilder):
+ * - Angemeldete, auch Gäste (anonyme Anmeldung), lesen sie aus Firestore. Der
+ *   Firestore-Cache (persistentLocalCache) hält sie danach auch offline bereit.
  * - Besucher ohne Anmeldung (Freigabelinks) dürfen categoryImages nicht lesen. Sie und die
  *   Gäste bekommen die nötigen Bilder mit den Rezepten aus den Cloud Functions, jedes Bild
  *   einmal je Antwort (merkeKategorieBilder in recipeFirestore.js).

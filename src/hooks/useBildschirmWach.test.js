@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import useBildschirmWach from './useBildschirmWach';
+import useBildschirmWach, { istWach } from './useBildschirmWach';
 
 let gewaehrt;
 
@@ -59,4 +59,15 @@ test('verweigert der Browser sie oder kennt er sie nicht, bleibt es dabei', asyn
   delete navigator.wakeLock;
   (await starte(true)).unmount();
   expect(request).toHaveBeenCalledTimes(1);
+});
+
+test('sagt, ob gerade jemand kocht, auch ohne Unterstützung im Browser', async () => {
+  delete navigator.wakeLock;
+  expect(istWach()).toBe(false);
+  const kochmodus = await starte(true);
+  const timer = await starte(true);
+  kochmodus.unmount();
+  expect(istWach()).toBe(true);
+  timer.unmount();
+  expect(istWach()).toBe(false);
 });

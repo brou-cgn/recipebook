@@ -38,7 +38,7 @@ export function menuKachelBilder(menu) {
   return einzig ? [{ src: einzig }] : [];
 }
 
-function MenuList({ menus, recipes, onSelectMenu, onAddMenu, onToggleMenuFavorite, currentUser, allUsers }) {
+function MenuList({ menus, recipes, onSelectMenu, onAddMenu, currentUser, allUsers }) {
   // Texte der Festtafel (Mehrsprachigkeit PR 6f)
   const t = useTexte(festtafelTexte);
   const menueText = useMenueText();

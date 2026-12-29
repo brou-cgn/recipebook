@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { stelleSeiteNach } from '../../test-utils';
 import { aktuellerHinweis, schliesseHinweis } from '../../utils/hinweis';
 import useRezeptStand from './useRezeptStand';
 
@@ -30,7 +31,6 @@ function starte(props) {
   };
 }
 
-beforeEach(() => { window.scrollTo = jest.fn(); });
 afterEach(() => act(() => schliesseHinweis()));
 
 describe('Portionen', () => {
@@ -100,6 +100,32 @@ describe('verlinkte Zutat', () => {
     tue((s) => s.oeffneVerweis('fond', 'Fond', null));
     tue((s) => s.aendere('suppe', { naehrwerte: { kalorien: 800 } }));
     expect(stand().recipe).toBe(fond);
+  });
+});
+
+describe('Stelle auf der Seite (Tech-Check P77)', () => {
+  const seite = stelleSeiteNach();
+
+  test('ein verlinktes Rezept und der Kochmodus beginnen oben, zurück geht es an die alte Stelle', () => {
+    const { tue } = starte();
+    seite.scrolle(700);
+    tue((s) => s.oeffneVerweis('fond', 'Fond', null));
+    expect(window.scrollY).toBe(0);
+    seite.scrolle(200);
+    tue((s) => s.schalteKochmodus());
+    expect(window.scrollY).toBe(0);
+    tue((s) => s.schalteKochmodus());
+    expect(window.scrollY).toBe(200);
+    tue((s) => s.zurueck());
+    expect(window.scrollY).toBe(700);
+  });
+
+  test('eine andere Version und ein neuer Stand des Rezepts lassen die Seite stehen', () => {
+    const { tue, zeichne } = starte();
+    seite.scrolle(700);
+    tue((s) => s.zeigeVersion({ ...suppe, id: 'suppe-2', parentRecipeId: 'suppe' }));
+    zeichne({ initialRecipe: { ...suppe, title: 'Suppe, verbessert' } });
+    expect(window.scrollY).toBe(700);
   });
 });
 

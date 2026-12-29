@@ -1,7 +1,8 @@
 /**
  * Meldungen und Hinweise aus src/app/: Fehler beim Speichern, Löschen und Veröffentlichen von Rezepten, Menüs,
- * Gruppen und Listen, das Ergebnis des CSV-Imports, der Hinweis auf ein Rezept zur Prüfung und die Rückfrage beim
- * Verwerfen eines wartenden Imports. Vorhaben Mehrsprachigkeit, PR 6m. Aufbau und Regeln: src/i18n/texte.js.
+ * Gruppen und Listen, das Ergebnis des CSV-Imports, der Hinweis auf ein Rezept zur Prüfung, die Rückfrage beim
+ * Verwerfen eines wartenden Imports, nicht gespeicherte Eingaben und was statt einer Ansicht steht, die sich nicht
+ * zeichnen lässt. Vorhaben Mehrsprachigkeit, PR 6m. Aufbau und Regeln: src/i18n/texte.js.
  *
  * Bewusst klein: src/app/ liegt im Start-Chunk. Einträge im Push-Protokoll (appendPushLog) sind Diagnose und bleiben
  * deutsch.
@@ -15,6 +16,7 @@ export default {
     fehlerRezeptSpeichern: 'Fehler beim Speichern des Rezepts. Bitte versuche es erneut.',
     fehlerRezeptLoeschen: 'Fehler beim Löschen des Rezepts. Bitte versuche es erneut.',
     fehlerRezeptVeroeffentlichen: 'Fehler beim Veröffentlichen des Rezepts. Bitte versuche es erneut.',
+    fehlerFavorit: 'Fehler beim Speichern der Favoriten. Bitte versuche es erneut.',
     keineBerechtigungMenueBearbeiten: 'Du hast keine Berechtigung, dieses Menü zu bearbeiten.',
     fehlerMenueSpeichern: 'Fehler beim Speichern des Menüs. Bitte versuche es erneut.',
     keineBerechtigungMenueLoeschen: 'Du hast keine Berechtigung, dieses Menü zu löschen.',
@@ -39,12 +41,23 @@ export default {
     importVerwerfenFrage: 'Möchtest du den Import „{titel}“ wirklich verwerfen?',
     verwerfen: 'Verwerfen',
     unbenanntesRezept: 'Unbenanntes Rezept',
+    // Formulare, die sich ohne Speichern schließen, und ihre Eingaben nach einem Neustart (useUngespeicherteEingaben.js)
+    eingabenVerworfen: 'Eingaben verworfen',
+    eingabenWiederDa: 'Deine Eingaben von vorhin sind wieder da.',
+    // Statt einer Ansicht (Fehlergrenze.js)
+    teilNichtGeladen: 'Dieser Teil der App konnte nicht geladen werden',
+    teilNichtGeladenText: 'Prüfe deine Internetverbindung und lade die App dann neu.',
+    ansichtKaputt: 'Hier ist etwas schiefgegangen',
+    ansichtKaputtText: 'Diese Seite lässt sich gerade nicht anzeigen. Was du gespeichert hast, ist noch da.',
+    bereichOeffnen: '{bereich} öffnen',
+    neuLaden: 'Neu laden',
   },
   en: {
     // Fehler beim Speichern, Löschen und Veröffentlichen
     fehlerRezeptSpeichern: 'The recipe couldn’t be saved. Please try again.',
     fehlerRezeptLoeschen: 'The recipe couldn’t be deleted. Please try again.',
     fehlerRezeptVeroeffentlichen: 'The recipe couldn’t be published. Please try again.',
+    fehlerFavorit: 'Your favourites couldn’t be saved. Please try again.',
     keineBerechtigungMenueBearbeiten: 'You don’t have permission to edit this menu.',
     fehlerMenueSpeichern: 'The menu couldn’t be saved. Please try again.',
     keineBerechtigungMenueLoeschen: 'You don’t have permission to delete this menu.',
@@ -69,12 +82,23 @@ export default {
     importVerwerfenFrage: 'Do you really want to discard the import “{titel}”?',
     verwerfen: 'Discard',
     unbenanntesRezept: 'Untitled recipe',
+    // Formulare, die sich ohne Speichern schließen, und ihre Eingaben nach einem Neustart (useUngespeicherteEingaben.js)
+    eingabenVerworfen: 'Changes discarded',
+    eingabenWiederDa: 'Your unsaved changes are back.',
+    // Statt einer Ansicht (Fehlergrenze.js)
+    teilNichtGeladen: 'This part of the app couldn’t be loaded',
+    teilNichtGeladenText: 'Check your internet connection, then reload the app.',
+    ansichtKaputt: 'Something went wrong here',
+    ansichtKaputtText: 'This page can’t be displayed right now. Everything you’ve saved is still there.',
+    bereichOeffnen: 'Open {bereich}',
+    neuLaden: 'Reload',
   },
   fr: {
     // Fehler beim Speichern, Löschen und Veröffentlichen
     fehlerRezeptSpeichern: 'La recette n’a pas pu être enregistrée. Réessaie.',
     fehlerRezeptLoeschen: 'La recette n’a pas pu être supprimée. Réessaie.',
     fehlerRezeptVeroeffentlichen: 'La recette n’a pas pu être publiée. Réessaie.',
+    fehlerFavorit: 'Tes favoris n’ont pas pu être enregistrés. Réessaie.',
     keineBerechtigungMenueBearbeiten: 'Tu n’as pas l’autorisation de modifier ce menu.',
     fehlerMenueSpeichern: 'Le menu n’a pas pu être enregistré. Réessaie.',
     keineBerechtigungMenueLoeschen: 'Tu n’as pas l’autorisation de supprimer ce menu.',
@@ -99,5 +123,15 @@ export default {
     importVerwerfenFrage: `Veux-tu vraiment abandonner l’import «${NBSP}{titel}${NBSP}»${NBSP}?`,
     verwerfen: 'Abandonner',
     unbenanntesRezept: 'Recette sans titre',
+    // Formulare, die sich ohne Speichern schließen, und ihre Eingaben nach einem Neustart (useUngespeicherteEingaben.js)
+    eingabenVerworfen: 'Modifications abandonnées',
+    eingabenWiederDa: 'Tes modifications non enregistrées sont de retour.',
+    // Statt einer Ansicht (Fehlergrenze.js)
+    teilNichtGeladen: 'Cette partie de l’application n’a pas pu être chargée',
+    teilNichtGeladenText: 'Vérifie ta connexion Internet, puis recharge l’application.',
+    ansichtKaputt: 'Un problème est survenu ici',
+    ansichtKaputtText: 'Cette page ne peut pas s’afficher pour le moment. Tout ce que tu as enregistré est toujours là.',
+    bereichOeffnen: 'Ouvrir {bereich}',
+    neuLaden: 'Recharger',
   },
 };

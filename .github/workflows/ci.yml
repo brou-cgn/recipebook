@@ -44,6 +44,9 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -63,12 +66,31 @@ jobs:
       # Vite build (Tech-Check B1). Fails on broken imports - e.g. a name that a
       # module does not export - which the former create-react-app build only
       # reported as a warning.
+      # Ohne Firebase-Konfiguration startet die App nicht. Für die Anmeldeseite genügen Platzhalter.
       - name: Build
+        env:
+          REACT_APP_FIREBASE_API_KEY: platzhalter
+          REACT_APP_FIREBASE_AUTH_DOMAIN: localhost
+          REACT_APP_FIREBASE_PROJECT_ID: demo-recipebook
+          REACT_APP_FIREBASE_STORAGE_BUCKET: demo-recipebook.appspot.com
+          REACT_APP_FIREBASE_MESSAGING_SENDER_ID: '1'
+          REACT_APP_FIREBASE_APP_ID: '1:1:web:1'
         run: npm run build
 
       # Größe der Startdateien (Tech-Check P24): Was hier wächst, lädt jedes Gerät bei jedem Start.
       - name: Start bundle budget
         run: node scripts/startBudget.js
+
+      # Startet der Build auch (Tech-Check B10)? Tests laden die Quelldateien, nicht das, was ausgeliefert wird.
+      # puppeteer-core für die Startprobe liegt in functions/.
+      - name: Install functions dependencies
+        working-directory: functions
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci --ignore-scripts
+
+      - name: Start probe
+        run: node scripts/startProbe.js
 
   # Cloud Functions haben ein eigenes package.json und wurden bis Tech-Check F1
   # (2026-10-14) von keiner CI berührt. Tests laufen über functions/test-ci.js

@@ -45,7 +45,6 @@ const callableFehler = (code) => Object.assign(new Error(code), { code: `functio
 
 beforeEach(() => {
   getButtonIcons.mockResolvedValue({});
-  window.scrollTo = jest.fn();
 });
 
 describe('WeinbegleitungSeite', () => {

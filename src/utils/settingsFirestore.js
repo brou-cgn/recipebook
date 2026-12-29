@@ -8,8 +8,10 @@
  *
  * settings/app liegt nach dem ersten Lesen im Speicher und eine Stunde lang im localStorage. Andere
  * Geräte sehen eine Änderung deshalb erst, wenn ihr Cache abgelaufen ist (gewollt, Tech-Check K4); auf
- * diesem Gerät führt jedes Schreiben beide Caches nach (Tech-Check A15). settings/images liegt nur im
- * Speicher: Die Bilder sind zu groß für den localStorage.
+ * diesem Gerät führt jedes Schreiben beide Caches nach (Tech-Check A15). settings/images liegt daneben,
+ * ohne Ablauf: Es gilt, solange settings/app denselben bilderStand nennt (Tech-Check P80).
+ *
+ * Wer Listen bearbeitet, schreibt sie ganz zurück und liest sie deshalb vorher mit `frisch` (Tech-Check A23).
  */
 import { arrayUnion, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -18,6 +20,7 @@ import { APP_VORGABEN, BILD_FELDER, mitVorgaben } from './settingsDefaults';
 const CACHE_KEY = 'appSettingsCache';
 const CACHE_ZEITSTEMPEL_KEY = 'appSettingsCacheTimestamp';
 const CACHE_DAUER_MS = 60 * 60 * 1000;
+const BILDER_CACHE_KEY = 'appBilderCache';
 
 let appCache = null;
 let bilderCache = null;
@@ -52,18 +55,33 @@ function merkeEinstellungen(einstellungen) {
 
 const nurBilder = (daten) => Object.fromEntries(BILD_FELDER.map((feld) => [feld, daten?.[feld] || null]));
 
+function leseBilder() {
+  try {
+    return JSON.parse(localStorage.getItem(BILDER_CACHE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function merkeBilder(bilder, stand) {
+  try {
+    localStorage.setItem(BILDER_CACHE_KEY, JSON.stringify({ bilder, stand }));
+  } catch {
+    // Ohne localStorage lädt sie der nächste Start neu
+  }
+}
+
 /**
- * Alle Felder von settings/app, fehlende mit ihrer Vorgabe. Lässt sich Firestore nicht lesen, kommen
- * die Vorgaben zurück, ohne dass sie im Cache landen. Bilder liefert getSettingsImages.
+ * Alle Felder von settings/app, fehlende mit ihrer Vorgabe. Lässt sich Firestore nicht lesen, kommt der
+ * gemerkte Stand zurück, sonst die Vorgaben, ohne dass sie im Cache landen. Bilder liefert getSettingsImages.
+ * @param {{frisch?: boolean}} [optionen] - `frisch` liest an den Caches vorbei und führt sie nach. Solange die
+ *   App offen ist, altert der Stand im Speicher sonst tagelang.
  * @returns {Promise<Object>}
  */
-export async function getSettings() {
-  if (appCache) return appCache;
-  const ausLocalStorage = leseLocalStorage();
-  if (ausLocalStorage) {
-    appCache = mitVorgaben(ausLocalStorage);
-    return appCache;
-  }
+export async function getSettings({ frisch = false } = {}) {
+  const ausLocalStorage = appCache ? null : leseLocalStorage();
+  if (ausLocalStorage) appCache = mitVorgaben(ausLocalStorage);
+  if (appCache && !frisch) return appCache;
   try {
     const snapshot = await getDoc(appDokument());
     if (!snapshot.exists()) {
@@ -74,23 +92,32 @@ export async function getSettings() {
     return appCache;
   } catch (error) {
     console.error('Error getting settings:', error);
-    return mitVorgaben({});
+    return appCache || mitVorgaben({});
   }
 }
 
 /**
- * Die Bilder der Einstellungen (settings/images), nicht gepflegte als null.
+ * Die Bilder der Einstellungen (settings/images), nicht gepflegte als null. Jeder Start braucht sie, und
+ * zusammen sind sie über 100 kB groß; geladen werden sie deshalb nur, wenn sich ihr Stand geändert hat.
  * @returns {Promise<{faviconImage: string|null, appLogoImage: string|null, appLogoImageUrl: string|null}>}
  */
 export async function getSettingsImages() {
   if (bilderCache) return bilderCache;
+  const { bilderStand } = await getSettings();
+  const gemerkt = leseBilder();
+  if (gemerkt?.bilder && gemerkt.stand === bilderStand) {
+    bilderCache = gemerkt.bilder;
+    return bilderCache;
+  }
   try {
     const snapshot = await getDoc(bilderDokument());
     bilderCache = nurBilder(snapshot.exists() ? snapshot.data() : {});
+    // Ohne Netz antwortet Firestore aus seinem eigenen Speicher, womöglich mit den Bildern davor
+    if (!snapshot.metadata?.fromCache) merkeBilder(bilderCache, bilderStand);
     return bilderCache;
   } catch (error) {
     console.error('Error getting settings images:', error);
-    return nurBilder({});
+    return gemerkt?.bilder || nurBilder({});
   }
 }
 
@@ -119,13 +146,15 @@ export async function saveSettings(felder) {
     else if (feld in APP_VORGABEN) app[feld] = wert;
     else throw new Error(`Unbekannte Einstellung „${feld}“: erst in APP_VORGABEN (settingsDefaults.js) eintragen`);
   }
-  if (Object.keys(app).length > 0) {
-    await updateDoc(appDokument(), app);
-    updateSettingsCache(app);
-  }
   if (Object.keys(bilder).length > 0) {
     await setDoc(bilderDokument(), bilder, { merge: true });
     if (bilderCache) bilderCache = { ...bilderCache, ...bilder };
+    // Erst die Bilder, dann ihr Stand: Wer ihn sieht, lädt sicher die neuen, auch dieses Gerät beim nächsten Start
+    app.bilderStand = Date.now();
+  }
+  if (Object.keys(app).length > 0) {
+    await updateDoc(appDokument(), app);
+    updateSettingsCache(app);
   }
 }
 
@@ -157,6 +186,7 @@ export function clearSettingsCache() {
   try {
     localStorage.removeItem(CACHE_KEY);
     localStorage.removeItem(CACHE_ZEITSTEMPEL_KEY);
+    localStorage.removeItem(BILDER_CACHE_KEY);
   } catch {
     // Ohne localStorage gibt es dort nichts zu verwerfen
   }

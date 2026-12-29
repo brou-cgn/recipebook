@@ -13,21 +13,25 @@ export default function useWiederherstellung(vorher, { recipes, recipesLoaded },
   const offen = useRef(vorher);
   const haltAn = useRef(null);
 
+  const recipeId = selectedRecipe?.id || null;
   // Erst mit den Rezepten: Gemerkt ist nur die ID, und wer das Rezept nicht mehr sehen darf, bleibt in der Übersicht
   useEffect(() => {
     if (!offen.current || !recipesLoaded) return;
-    const { recipeId, scrollY } = offen.current;
+    const { recipeId: gemerkt, scrollY } = offen.current;
+    const recipe = recipes.find((r) => r.id === gemerkt);
+    if (recipe && recipeId !== gemerkt) {
+      // Es beginnt oben (useSeitenstelle.js). Ist es zu sehen, läuft dieser Effekt noch einmal und geht zur Stelle.
+      oeffne({ selectedRecipe: recipe });
+      return;
+    }
     offen.current = null;
-    const recipe = recipeId && recipes.find((r) => r.id === recipeId);
-    if (recipe) oeffne({ selectedRecipe: recipe });
     // Versucht es eine Weile, bis die Seite hoch genug ist. Das Ende steht in einem Ref: Räumte es dieser Effekt auf, bräche der nächste
     // Stand der Rezepte es ab, und davon kommen kurz nach dem Start mehrere.
     haltAn.current = restoreScrollPosition(scrollY);
-  }, [recipes, recipesLoaded, oeffne]);
+  }, [recipes, recipesLoaded, recipeId, oeffne]);
   useEffect(() => () => haltAn.current?.(), []);
 
   const stand = useRef(null);
-  const recipeId = selectedRecipe?.id || null;
   useEffect(() => {
     stand.current = { view: currentView, recipeId };
     // Erst im nächsten Bild steht die Seite dort, wo der neue Bereich beginnt

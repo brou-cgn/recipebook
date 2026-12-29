@@ -46,6 +46,17 @@ export function werteAus(menu) {
   };
 }
 
+/** Eingaben von vorhin mit neuen Kennungen: Nach einem Neustart zählt `naechste` wieder von vorn */
+export const mitNeuenKennungen = (werte) => ({ ...werte, sections: werte.sections.map(fuersFormular) });
+
+const istLeer = ({ recipeIds, drinkIds = [] }) => recipeIds.length === 0 && drinkIds.length === 0;
+
+/** Zum Vergleichen, ob sich etwas geändert hat. Den Abschnitt für die Getränke eines Events legt das Formular selbst an, leer zählt er nicht */
+export const stand = ({ sections, ...werte }) => JSON.stringify([
+  werte,
+  sections.filter((abschnitt) => !istGetraenkeAbschnitt(abschnitt) || !istLeer(abschnitt)).map(({ id: _kennung, ...abschnitt }) => abschnitt),
+]);
+
 /** Das Menü, wie es gespeichert wird, bis auf das Rasterbild (rasterbild.js) */
 export const menueAus = ({ name, description, descriptionGuestIds, menuDate, foto, sections, verknuepft }, { menu, userId }) => ({
   id: menu?.id,

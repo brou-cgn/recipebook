@@ -53,6 +53,7 @@ export default function useKiBearbeitung({ moeglich, werte, setze }) {
       setze('steps', alsZeilen(neu.steps, 'step'));
       setZusammenfassung(antwort.summary || '');
       setOffen(false);
+      // eslint-disable-next-line no-restricted-syntax -- dieselbe Ansicht: Oben steht, was sich geändert hat
       window.scrollTo(0, 0);
     },
   };

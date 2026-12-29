@@ -2,6 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EventsPage from './EventsPage';
 import { SpracheProvider } from '../contexts/SpracheContext';
+import { stelleSeiteNach } from '../test-utils';
 
 const mockDeleteEvent = jest.fn();
 const mockGetEvent = jest.fn();
@@ -84,6 +85,18 @@ describe('EventsPage', () => {
     expect(fabButton).toBeInTheDocument();
 
     fireEvent.click(fabButton);
+    expect(screen.getByText('EventForm geöffnet')).toBeInTheDocument();
+  });
+
+  // Der schwebende Knopf ist am Rechner ausgeblendet (EventsPage.css), und „Erstes Event anlegen“ gibt es nur ohne Events
+  test.each([
+    ['ein Mitglied mit Events', { currentUser: { id: 'u1' }, events: [{ id: 'e1', eventName: 'Sommerfest', status: 'berechnet' }] }],
+    ['ein Admin', { currentUser: { id: 'chef', role: 'admin' } }],
+  ])('%s legt auch am Rechner ein Event an, über den Knopf im Kopf (Tech-Check P79)', (_wer, props) => {
+    render(<EventsPage {...props} />);
+    const knopf = screen.getByRole('button', { name: 'Neues Event anlegen' });
+    expect(knopf).toHaveTextContent('+ Event');
+    fireEvent.click(knopf);
     expect(screen.getByText('EventForm geöffnet')).toBeInTheDocument();
   });
 
@@ -319,6 +332,20 @@ describe('EventsPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Events' })).toBeInTheDocument();
     expect(screen.queryByText('WichtelPage geöffnet')).toBeNull();
+  });
+
+  describe('Stelle auf der Seite (Tech-Check P77)', () => {
+    const seite = stelleSeiteNach();
+
+    test('eine Unterseite beginnt oben, zurück in der Übersicht geht es an der alten Stelle weiter', () => {
+      render(<EventsPage currentUser={currentUser} />);
+      seite.scrolle(900);
+      fireEvent.click(screen.getAllByRole('button', { name: /Wichteln/ })[0]);
+      expect(screen.getByText('WichtelPage geöffnet')).toBeInTheDocument();
+      expect(window.scrollY).toBe(0);
+      fireEvent.click(screen.getByRole('button', { name: 'Wichteln schließen' }));
+      expect(window.scrollY).toBe(900);
+    });
   });
 
   test('ohne pendingWichtelSeite startet Events in der Übersicht', () => {

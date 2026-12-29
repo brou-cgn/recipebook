@@ -93,12 +93,11 @@ export function updatePageTitle(text, slogan) {
  * @param {{faviconText: string, headerSlogan: string, appLogoImage: string|null}} settings
  */
 function notifyServiceWorker({ faviconText, headerSlogan, appLogoImage }) {
-  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-    navigator.serviceWorker.controller.postMessage({
-      type: 'UPDATE_APP_SETTINGS',
-      settings: { faviconText, headerSlogan, appLogoImage }
-    });
-  }
+  // Beim ersten Besuch gibt es ihn noch nicht, deshalb auf ihn warten statt nur den zu fragen, der die Seite schon hat
+  navigator.serviceWorker?.ready.then(({ active }) => active.postMessage({
+    type: 'UPDATE_APP_SETTINGS',
+    settings: { faviconText, headerSlogan, appLogoImage }
+  }));
 }
 
 /**

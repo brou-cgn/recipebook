@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { WeinSymbol, Gruende } from './WeinbegleitungTeile';
 import { alleStile, alleRegeln, alleQuellen, formatTemperatur } from '../utils/weinbegleitung/wissensbasis';
 import { RULES_VERSION } from '../utils/weinbegleitung/konstanten';
@@ -36,10 +35,6 @@ function WeinbegleitungSeite({ currentUser, onBack, icons = null }) {
   // Der Lizenzhinweis steht in quellen.json deutsch; der bekannte erscheint übersetzt, andere, wie sie sind
   const hinweise = [...new Set(quellen.map((quelle) => quelle.lizenzhinweis).filter(Boolean))]
     .map((hinweis) => (findeText(weinTexte, hinweis, ['lizenzNurVerlinkt']) ? t('lizenzNurVerlinkt') : hinweis));
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
 
   return (
     <div className="wein-seite">

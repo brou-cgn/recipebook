@@ -2,6 +2,7 @@ import React, { lazy } from 'react';
 import { updateRecipe } from '../utils/recipeFirestore';
 import { ANONYMOUS_NAME } from '../utils/followFirestore';
 import RezeptAnsicht from './RezeptAnsicht';
+import { formularSchluessel } from './useNavigation';
 
 // Erst geladen, wenn sie gebraucht werden: Beim Start zählt nur, womit die App beginnt (startBundlePolicy.test.js)
 const Settings = lazy(() => import('../components/Settings'));
@@ -36,6 +37,7 @@ const EventplanungPage = lazy(() => import('../components/EventplanungPage'));
  * @param {object} props.rezeptformular - aus useRezeptformular
  * @param {object} props.tutorialformular - aus useTutorialFormular
  * @param {object} props.menues - aus useMenueAktionen
+ * @param {object} props.eingaben - aus useUngespeicherteEingaben
  * @param {object} props.listen - aus useListenAktionen
  * @param {object} props.atelier - aus useAtelier
  * @param {function(): void} props.onOpenSearch
@@ -44,7 +46,7 @@ const EventplanungPage = lazy(() => import('../components/EventplanungPage'));
  * @param {number} props.followRequestCount
  */
 export default function Ansicht(props) {
-  const { currentUser, startlinks, daten, nav, filter, rezepte, rezeptformular, tutorialformular, menues } = props;
+  const { currentUser, startlinks, daten, nav, filter, rezepte, rezeptformular, tutorialformular, menues, eingaben } = props;
   const { recipes, allUsers, eventDaten } = daten;
   const { isSettingsOpen, profil, selectedRecipe, tutorialFormular, rezeptFormular, selectedMenu, menueFormular, oeffne } = nav;
 
@@ -94,7 +96,8 @@ export default function Ansicht(props) {
     return (
       <RecipeForm
         // Ein anderes Rezept ist ein neues Formular: Eingaben, „Rückgängig“ und Fotos, die noch hochladen, gehören zum vorigen
-        key={`${recipe?.id ?? 'neu'}|${neueVersion ? 'version' : ''}|${webimportUrl}`}
+        key={formularSchluessel.rezeptFormular(rezeptFormular)}
+        eingaben={eingaben.rezeptFormular}
         recipe={recipe}
         onSave={rezeptformular.speichere}
         onBulkImport={rezeptformular.speichereViele}
@@ -141,7 +144,8 @@ export default function Ansicht(props) {
   if (menueFormular) {
     return (
       <MenuForm
-        key={menueFormular.menu?.id ?? 'neu'}
+        key={formularSchluessel.menueFormular(menueFormular)}
+        eingaben={eingaben.menueFormular}
         menu={menueFormular.menu}
         recipes={recipes}
         onSave={menues.speichere}
@@ -208,7 +212,6 @@ function Bereich({
           recipes={recipes}
           onSelectMenu={menues.zeige}
           onAddMenu={darfAnlegen ? menues.legeAn : undefined}
-          onToggleMenuFavorite={menues.schalteFavorit}
           currentUser={currentUser}
           allUsers={allUsers}
         />

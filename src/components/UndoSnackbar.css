@@ -5,9 +5,9 @@
      Ebenso über der unteren Navigation des Handys (--bottom-nav-offset aus Hauptapp.js, sonst 0): Beide
      liegen auf derselben Ebene (z-index 1200), der Hinweis verschwand sonst hinter der Navigation
      und „Rückgängig“ war nicht zu erreichen.
-     --undo-abstand setzen Ansichten, in denen am Handy runde Knöpfe unten liegen: Der Hinweis steht
-     darüber, sonst läge „Rückgängig“ auf „Speichern“. --undo-platz: so viele neuere stehen darunter
-     (UndoLeisten.js). */
+     --undo-abstand setzen Ansichten, in denen am Handy runde Knöpfe unten liegen, am body: Jede Leiste
+     steht dort darüber, sonst läge „Rückgängig“ auf „Speichern“. --undo-platz: so viele neuere stehen
+     darunter (UndoLeisten.js). */
   bottom: calc(max(24px + var(--bottom-nav-offset, 0px), var(--undo-abstand, 0px)) + var(--cooking-dock-offset, 0px) + var(--undo-platz, 0) * 56px);
   transform: translateX(-50%);
   z-index: var(--z-bar);
@@ -24,6 +24,20 @@
   animation: undo-snackbar-in 0.16s ease;
 }
 
+/* Zeigt auch eine Ansicht gerade welche, rückt die Leiste der App über deren unterste, sonst läge eine
+   auf der anderen: nach dem Verlassen eines Formulars (useUngespeicherteEingaben.js) */
+.App:has(> :not(.undo-snackbar) .undo-snackbar) > .undo-snackbar {
+  margin-bottom: 56px;
+}
+
+/* Rezept- und Menüansicht haben am Handy ebenfalls runde Knöpfe unten. Nur die Leiste der App muss darüber:
+   Die eigenen Leisten dort liegen in Fenstern, die diese Knöpfe verdecken */
+@media (max-width: 768px) {
+  .App:has(.recipe-detail-container, .menu-detail-container) > .undo-snackbar {
+    --undo-abstand: 92px;
+  }
+}
+
 /* Über dem Ablauf eines Menüs (1250), unter seinen Fenstern (1300) */
 .undo-snackbar--ueber-ablauf {
   z-index: calc(var(--z-ablauf) + 10);
@@ -34,7 +48,7 @@
    Versatz der unteren Navigation nicht, deshalb hier: solange sie zu sehen ist, darüber. */
 .undo-snackbar--ueber-allem {
   z-index: var(--z-message);
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(max(24px, var(--undo-abstand, 0px)) + env(safe-area-inset-bottom, 0px));
 }
 
 @media (max-width: 768px) {
@@ -45,7 +59,7 @@
 
 /* Läuft gerade ein „Rückgängig“, rückt der Hinweis darüber, damit es erreichbar bleibt */
 body:has(.undo-snackbar:not(.undo-snackbar--ueber-allem)) .undo-snackbar--ueber-allem {
-  bottom: calc(24px + 77px + 4rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(24px + 77px + 5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .undo-snackbar-message {

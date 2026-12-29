@@ -4,6 +4,7 @@ import './EventsPage.css';
 import OverviewAddFab from './OverviewAddFab';
 import DeleteRowButton from './DeleteRowButton';
 import useButtonIcons from '../hooks/useButtonIcons';
+import useSeitenstelle from '../hooks/useSeitenstelle';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import {
   saveGuestProfile,
@@ -146,6 +147,7 @@ function GuestManagementPage({
   const { sprache } = useSprache();
   const kategorieName = (id) => getraenkKategorieAnzeige(id, tGetraenke);
   const [showForm, setShowForm] = useState(Boolean(editGuest));
+  useSeitenstelle(showForm);
   const [editId, setEditId] = useState(editGuest?.id || null);
   const [editOwnerId, setEditOwnerId] = useState(editGuest?.ownerId || null);
   const [form, setForm] = useState(() => (editGuest ? profileToForm(editGuest) : emptyForm()));

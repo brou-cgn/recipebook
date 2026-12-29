@@ -9,6 +9,7 @@ import BildKachel from './BildKachel';
 import DateiKnopf from './DateiKnopf';
 import DeleteRowButton from './DeleteRowButton';
 import useButtonIcons from '../hooks/useButtonIcons';
+import useSeitenstelle from '../hooks/useSeitenstelle';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import RecipeTypeahead from './RecipeTypeahead';
 import { DRINK_CATEGORIES, getraenkKategorieAnzeige, getraenkNameAnzeige, mergePredefinedDrinks } from '../utils/drinkCategories';
@@ -298,6 +299,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
   const { sprache } = useSprache();
   const kategorieName = (id) => getraenkKategorieAnzeige(id, t);
   const [showForm, setShowForm] = useState(false);
+  useSeitenstelle(showForm);
   const [editId, setEditId] = useState(null);
   const [editOwnerId, setEditOwnerId] = useState(null);
   const [isPredefined, setIsPredefined] = useState(false);

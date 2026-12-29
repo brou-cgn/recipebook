@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, act, cleanup, within, waitFor } from '@testing-library/react';
 import App from './App';
+import { stelleSeiteNach } from './test-utils';
 
 let mockAuthStateCallback;
 let mockAngemeldet = null; // wer beim Laden der Seite noch angemeldet ist
@@ -285,7 +286,7 @@ jest.mock('./utils/pushNotifications', () => ({
 }));
 
 jest.mock('./utils/userFavorites', () => ({
-  toggleFavorite: jest.fn(),
+  setzeFavorit: jest.fn(),
   migrateGlobalFavorites: jest.fn(),
 }));
 
@@ -309,7 +310,7 @@ jest.mock('./contexts/NutritionReferenceContext', () => ({
 }));
 
 jest.mock('./utils/menuFavorites', () => ({
-  toggleMenuFavorite: jest.fn(),
+  setzeMenueFavorit: jest.fn(),
 }));
 
 jest.mock('./utils/onboardingSettings', () => ({
@@ -1179,6 +1180,28 @@ describe('App authentication view handling', () => {
     expect(screen.queryByRole('navigation', { name: 'Hauptnavigation' })).not.toBeInTheDocument();
   });
 
+  test('stolpert die Rezeptansicht, bleiben Kopfzeile und Menü, und es geht zurück ins Kochbuch (Tech-Check P74)', async () => {
+    erwarteMeldung('kaputtes Rezept');
+    mockGetRolePermissions.mockResolvedValue({ user: { startseite: true } });
+    render(<App />);
+    expect(await screen.findByTestId('login-view')).toBeInTheDocument();
+    await act(async () => {
+      mockAuthStateCallback({ id: 'user-1', vorname: 'Test', email: 'test@example.com', role: 'user', startseite: true });
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'go-recipes' }));
+
+    mockRecipeDetailProps.mockImplementation(() => { throw new Error('kaputtes Rezept'); });
+    fireEvent.click(await screen.findByRole('button', { name: 'open-recipe' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Hier ist etwas schiefgegangen');
+    expect(screen.getByRole('button', { name: 'go-recipes' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kochbuch öffnen' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByTestId('recipe-list-view')).toBeVisible();
+    expect(screen.getByRole('navigation', { name: 'Hauptnavigation' })).toBeInTheDocument();
+    await act(async () => {}); // die Symbole der Leiste
+  });
+
   test('bottom navigation is hidden when the menu form is open', async () => {
     render(<App />);
     expect(await screen.findByTestId('login-view')).toBeInTheDocument();
@@ -1320,7 +1343,7 @@ describe('App authentication view handling', () => {
       performance.getEntriesByType = () => [{ type: art }];
       mockAngemeldet = angemeldet ? ben : null;
       localStorage.clear();
-      if (zuletzt) localStorage.setItem('lastSessionSnapshot', JSON.stringify({ view: zuletzt, recipeId: null, scrollY: 0, ts: Date.now() }));
+      if (zuletzt) localStorage.setItem('lastSessionSnapshot', JSON.stringify({ recipeId: null, scrollY: 0, ts: Date.now(), ...zuletzt }));
       mockGetRolePermissions.mockResolvedValue({ user: { startseite: true } });
       render(<App />);
       if (!angemeldet) {
@@ -1337,13 +1360,53 @@ describe('App authentication view handling', () => {
     });
 
     test('nach einem Neustart, den niemand wollte, dort, wo man war, sonst im Kochbuch', async () => {
-      expect(await lade({ art: 'reload', angemeldet: true, zuletzt: 'menus' })).toBe('menus');
+      expect(await lade({ art: 'reload', angemeldet: true, zuletzt: { view: 'menus' } })).toBe('menus');
       cleanup();
       expect(await lade({ art: 'back_forward', angemeldet: true })).toBe('recipes');
     });
 
     test('nach dem Abmelden (es lädt die Seite neu) beginnt die nächste Anmeldung auf der Startseite', async () => {
       expect(await lade({ art: 'reload', angemeldet: false })).toBe('startseite');
+    });
+
+    describe('und wo die Seite steht (Tech-Check P77)', () => {
+      const seite = stelleSeiteNach();
+      const klicke = (name) => fireEvent.click(screen.getByRole('button', { name }));
+
+      beforeEach(() => mockSubscribeToRecipes.mockImplementation((melde) => {
+        melde([{ id: 'recipe-1', title: 'Recipe 1' }]);
+        return () => {};
+      }));
+
+      test('nach dem Neustart in einem Rezept dort, wo man zuletzt las, und im Kochbuch dahinter oben', async () => {
+        await lade({ art: 'reload', angemeldet: true, zuletzt: { view: 'recipes', recipeId: 'recipe-1', scrollY: 500 } });
+        expect(await screen.findByTestId('recipe-detail-view')).toBeInTheDocument();
+        expect(window.scrollY).toBe(500);
+        klicke('back-from-recipe');
+        expect(window.scrollY).toBe(0);
+        await act(async () => {}); // die Symbole der Leiste
+      });
+
+      test('ein Rezept beginnt oben, zurück geht es an die alte Stelle, ein anderer Bereich beginnt immer oben', async () => {
+        await lade({ art: 'back_forward', angemeldet: true });
+        seite.scrolle(2500);
+        klicke('open-recipe');
+        expect(await screen.findByTestId('recipe-detail-view')).toBeInTheDocument();
+        expect(window.scrollY).toBe(0);
+        seite.scrolle(300);
+        klicke('back-from-recipe');
+        expect(window.scrollY).toBe(2500);
+
+        klicke('go-groups');
+        await act(async () => {});
+        expect(window.scrollY).toBe(0);
+        seite.scrolle(900);
+        klicke('go-recipes');
+        expect(window.scrollY).toBe(0);
+        seite.scrolle(900);
+        klicke('go-recipes'); // noch einmal derselbe Bereich
+        expect(window.scrollY).toBe(0);
+      });
     });
   });
 

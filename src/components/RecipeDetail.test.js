@@ -57,10 +57,13 @@ jest.mock('../utils/userFavorites', () => ({
 // Tech-Check S37: einzelne Tests schalten auf „fremdes Rezept“ (Zutaten werden nicht gespeichert).
 // mockDarfZuordnen: Moderator an einem fremden Rezept (Zuordnung über die Cloud Function, S43).
 let mockDarfDirektBearbeiten = true;
+let mockDarfRezepteBearbeiten = false;
 let mockDarfZuordnen = null;
+// Hat eigene Tests; ohne Recht zum Bearbeiten steht hier ohnehin nichts davon
+jest.mock('./AblaufPruefen', () => () => null);
 jest.mock('../utils/userManagement', () => ({
   // Weinbegleitung (WeinDazu): ohne Recht kein Knopf „Passenden Wein finden“
-  canEditRecipes: () => false,
+  canEditRecipes: () => mockDarfRezepteBearbeiten,
   canDirectlyEditRecipe: () => mockDarfDirektBearbeiten,
   canAssignIngredientIDs: () => mockDarfZuordnen ?? mockDarfDirektBearbeiten,
   canCreateNewVersion: () => true,
@@ -72,6 +75,7 @@ jest.mock('../utils/userManagement', () => ({
     { id: 'user-1', vorname: 'Test', nachname: 'User' },
   ],
 }));
+beforeEach(() => { mockDarfRezepteBearbeiten = false; });
 
 jest.mock('../utils/recipeFirestore', () => ({
   updateRecipe: (...args) => mockUpdateRecipe(...args),
@@ -109,6 +113,10 @@ jest.mock('../utils/customLists', () => ({
     closeButton: '✕',
     copyLink: '📋'
   }),
+  // Fragt die Einkaufsliste beim Öffnen ab (Bring!)
+  getCommonAdjectives: () => Promise.resolve({ temperature: [], state: [], sizing: [], protected: [] }),
+  getIgnoredTerms: () => Promise.resolve([]),
+  getAvailableUnits: () => Promise.resolve([]),
   DEFAULT_BUTTON_ICONS: { cookingMode: '👨‍🍳', closeButton: '✕' },
   getEffectiveIcon: (icons, key) => icons[key] ?? '',
   getEffectiveCuisineIcon: (cuisineIcons, cuisineName, isDarkMode) => {
@@ -1510,6 +1518,7 @@ describe('RecipeDetail - Desktop Close Button', () => {
   });
 
   test('zeigt Teilen am Desktop nur einmal, in der Aktionszeile statt in der Werkzeugleiste (Tech-Check P11)', () => {
+    mockDarfRezepteBearbeiten = true;
     render(
       <RecipeDetail
         recipe={mockRecipe}
@@ -1753,57 +1762,6 @@ describe('RecipeDetail - Default category image icon switching', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
-  });
-
-  test('uses default category image icons when current image is a category image', async () => {
-    const categoryImageUrl = 'data:image/png;base64,categoryimage';
-
-    // Kategoriebilder, wie sie der zentrale Speicher nach dem Laden kennt (rezeptBilder.js)
-    require('../utils/rezeptBilder')._kategorieBilderFuerTests([
-      { id: 'cat1', image: categoryImageUrl, categories: ['Hauptgericht'] },
-    ]);
-
-    // Spy on getButtonIcons to return the new default-img icon keys
-    jest.spyOn(require('../utils/customLists'), 'getButtonIcons')
-      .mockResolvedValue({
-        cookingMode: '♨',
-        cookingModeDefaultImg: '🍳',
-        closeButton: '×',
-        closeButtonDefaultImg: '⬅',
-      });
-
-    // Spy on getEffectiveIcon so it can look up the new keys
-    jest.spyOn(require('../utils/customLists'), 'getEffectiveIcon')
-      .mockImplementation((icons, key) => icons[key] ?? '');
-
-    const mockRecipe = {
-      id: 'recipe-1',
-      title: 'Test Recipe',
-      images: [{ url: categoryImageUrl, isDefault: true }],
-      ingredients: ['Ingredient 1'],
-      steps: ['Step 1'],
-    };
-
-    const { isBase64Image } = require('../utils/imageUtils');
-    isBase64Image.mockReturnValue(false);
-
-    await act(async () => {
-      render(
-        <RecipeDetail
-          recipe={mockRecipe}
-          onBack={() => {}}
-          onEdit={() => {}}
-          onDelete={() => {}}
-          currentUser={currentUser}
-        />
-      );
-    });
-
-    // Cooking mode overlay button should exist (mobile viewport)
-    const cookingModeBtn = document.querySelector('.overlay-cooking-mode-static');
-    expect(cookingModeBtn).toBeInTheDocument();
-    // Should show the default-category-image cooking mode icon
-    expect(cookingModeBtn.textContent).toContain('🍳');
   });
 
   // Tech-Check P34, PR 2a: Rezept ohne image und images zeigt sein Kategoriebild (abgeleitet)
@@ -2148,6 +2106,8 @@ describe('RecipeDetail - Share Button Visibility', () => {
     nachname: 'User',
   };
 
+  beforeEach(() => { mockDarfRezepteBearbeiten = true; });
+
   const baseRecipe = {
     id: 'recipe-1',
     title: 'Test Recipe',
@@ -2169,6 +2129,19 @@ describe('RecipeDetail - Share Button Visibility', () => {
     );
 
     expect(screen.getByTitle('Rezept teilen')).toBeInTheDocument();
+  });
+
+  // Den Link legt „Teilen“ an, und für Bring! die Einkaufsliste. Einen vorhandenen gibt jeder weiter (Tech-Check P76)
+  test.each([
+    ['wer bearbeiten darf', true, undefined, ['Rezept teilen', 'Einkaufsliste an Bring! übergeben']],
+    ['wer nur liest', false, undefined, []],
+    ['wer nur liest, mit vorhandenem Link', false, 'some-share-id', ['Share-Link kopieren', 'Einkaufsliste an Bring! übergeben']],
+  ])('Freigabe-Link: %s', (_, darf, shareId, knoepfe) => {
+    mockDarfRezepteBearbeiten = darf;
+    render(<RecipeDetail recipe={{ ...baseRecipe, shareId }} onBack={() => {}} currentUser={{ id: 'gast', isGuest: true }} />);
+    fireEvent.click(screen.getByLabelText('Einkaufsliste öffnen'));
+    const alle = ['Rezept teilen', 'Share-Link kopieren', 'Einkaufsliste an Bring! übergeben'];
+    expect(alle.filter((titel) => screen.queryByTitle(titel))).toEqual(knoepfe);
   });
 
   test('hides Teilen button for recipe with shareId', () => {
@@ -2265,6 +2238,7 @@ describe('RecipeDetail - Share Button Visibility', () => {
           onToggleFavorite={mockToggleFavorite}
         />
       );
+      return true;
     });
 
     const result = render(

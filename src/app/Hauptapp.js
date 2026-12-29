@@ -2,18 +2,21 @@ import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 
 import CookingSessionDock from '../components/CookingSessionDock';
 import Header from '../components/Header';
 import MobileSearchOverlay from '../components/MobileSearchOverlay';
+import UndoLeisten from '../components/UndoLeisten';
 import UndoSnackbar from '../components/UndoSnackbar';
 import { CookingSessionProvider } from '../contexts/CookingSessionContext';
 import { FollowProvider } from '../contexts/FollowContext';
 import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
 import { useTexte } from '../contexts/SpracheContext';
 import useFollowRequestCount from '../hooks/useFollowRequestCount';
+import { Seitenstelle } from '../hooks/useSeitenstelle';
 import appMeldungenTexte from '../i18n/texte/appMeldungen';
 import { isRecoveryNavigation } from '../utils/navigationType';
 import { resolveImportGroupContext } from '../utils/recipeGroupContext';
 import { readRecoverySnapshot } from '../utils/sessionRestore';
 import Ansicht from './Ansicht';
 import AtelierEinfuehrung from './AtelierEinfuehrung';
+import Fehlergrenze from './Fehlergrenze';
 import KochbuchAnsicht from './KochbuchAnsicht';
 import LadeHinweis from './LadeHinweis';
 import UntereLeiste from './UntereLeiste';
@@ -24,11 +27,12 @@ import useImportPruefung from './useImportPruefung';
 import useKochbuchFilter from './useKochbuchFilter';
 import useListenAktionen from './useListenAktionen';
 import useMenueAktionen from './useMenueAktionen';
-import useNavigation from './useNavigation';
+import useNavigation, { ohneRezept } from './useNavigation';
 import usePushAnmeldung from './usePushAnmeldung';
 import useRezeptAktionen from './useRezeptAktionen';
 import useRezeptformular from './useRezeptformular';
 import useTutorialFormular from './useTutorialFormular';
+import useUngespeicherteEingaben from './useUngespeicherteEingaben';
 import useWiederherstellung from './useWiederherstellung';
 
 const PasswordChangeModal = lazy(() => import('../components/PasswordChangeModal'));
@@ -69,8 +73,9 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   const filter = useKochbuchFilter(daten, nav);
   const { reviewRecipes } = useRecipeImportQueue();
   const { zurUebersicht, merkeGeprueft } = useImportPruefung(reviewRecipes, nav, startlinks);
+  const eingaben = useUngespeicherteEingaben(currentUser, daten, reviewRecipes, nav, links);
   const rezepte = useRezeptAktionen(currentUser, daten, nav);
-  const rezeptformular = useRezeptformular(currentUser, daten, nav, startlinks, merkeGeprueft);
+  const rezeptformular = useRezeptformular(currentUser, daten, nav, startlinks, { merkeGeprueft, vergissEingaben: eingaben.vergiss });
   const tutorialformular = useTutorialFormular(currentUser, nav);
   const menues = useMenueAktionen(currentUser, daten, nav);
   const listen = useListenAktionen(currentUser, aendereNutzer, daten, nav);
@@ -139,7 +144,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
         >
           <Header
             ref={headerRef}
-            onSettingsClick={() => oeffne({ isSettingsOpen: true, selectedRecipe: null, rezeptFormular: null })}
+            onSettingsClick={() => oeffne((offen) => ({ isSettingsOpen: true, ...ohneRezept(offen) }))}
             currentView={currentView}
             onViewChange={oeffneBereich}
             currentUser={currentUser}
@@ -154,26 +159,32 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
             }}
             onProfileUpdated={aendereNutzer}
           />
+          <Seitenstelle ort={nav.ort} anfang={nav.stand.bereich} />
           {/* Rezepte der Kochsitzung, die im Hintergrund weiterlaufen: nur auf der Startseite, nicht in den anderen Bereichen */}
           {leisteSichtbar && currentView === 'startseite' && kochtParallel && <CookingSessionDock placement="top" />}
           <Suspense fallback={<LadeHinweis />}>
             {nav.kochbuchSteht && (
               <div style={{ display: nav.kochbuchSichtbar ? 'contents' : 'none' }}>
-                <KochbuchAnsicht {...ansichtProps} />
+                <Fehlergrenze ort={nav.ort}>
+                  <KochbuchAnsicht {...ansichtProps} />
+                </Fehlergrenze>
               </div>
             )}
-            <Ansicht
-              {...ansichtProps}
-              aendereNutzer={aendereNutzer}
-              startlinks={startlinks}
-              nav={nav}
-              menues={menues}
-              listen={listen}
-              atelier={atelier}
-              onHeaderVisibilityChange={setHeaderVisible}
-              onCarouselsLoadedChange={setKarussellsGeladen}
-              followRequestCount={followRequestCount}
-            />
+            <Fehlergrenze ort={nav.ort} onKochbuch={() => oeffneBereich('recipes')}>
+              <Ansicht
+                {...ansichtProps}
+                aendereNutzer={aendereNutzer}
+                startlinks={startlinks}
+                nav={nav}
+                menues={menues}
+                eingaben={eingaben}
+                listen={listen}
+                atelier={atelier}
+                onHeaderVisibilityChange={setHeaderVisible}
+                onCarouselsLoadedChange={setKarussellsGeladen}
+                followRequestCount={followRequestCount}
+              />
+            </Fehlergrenze>
           </Suspense>
           <Suspense fallback={null}>
             {anmeldung.mussPasswortAendern && <PasswordChangeModal user={currentUser} onPasswordChanged={anmeldung.passwortGeaendert} />}
@@ -217,6 +228,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
           )}
           <AtelierEinfuehrung atelier={atelier} />
           {rezeptformular.rueckfrage}
+          <UndoLeisten banners={eingaben.banners} onUndo={eingaben.undoDelete} />
         </div>
       </CookingSessionProvider>
     </FollowProvider>

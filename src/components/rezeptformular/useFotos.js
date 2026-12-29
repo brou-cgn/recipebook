@@ -47,13 +47,14 @@ async function ladeHoch(datei, merke) {
  *
  * @param {object} props
  * @param {Array<object>} props.bilder - `images` im Formular
+ * @param {Array<object>} props.gespeichert - die des Rezepts
  * @param {function(function(Array): Array): void} props.aendere
  * @param {object} props.undo - aus useUndoableDelete
  */
-export default function useFotos({ bilder, aendere, undo }) {
+export default function useFotos({ bilder, gespeichert, aendere, undo }) {
   const t = useTexte(rezeptformularTexte);
   const tAllgemein = useTexte(allgemeinTexte);
-  const { merke, verwerfe, uebergib } = useUngespeicherteFotos();
+  const { merke, verwerfe, uebergib, raeumeAuf } = useUngespeicherteFotos(bilder, gespeichert);
   const [laden, setLaden] = useState(null);
   const [gescheitert, setGescheitert] = useState(false);
 
@@ -64,6 +65,8 @@ export default function useFotos({ bilder, aendere, undo }) {
     gescheitert,
     /** Das Rezept wird gespeichert, ab jetzt gehören die Fotos ihm */
     uebergib,
+    /** Das Formular ist zu, und niemand holt seine Eingaben zurück */
+    raeumeAuf,
 
     fuegeHinzu: async (e) => {
       const dateien = Array.from(e.target.files || []);

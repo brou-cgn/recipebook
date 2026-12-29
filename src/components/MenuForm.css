@@ -461,9 +461,9 @@ span.favorite-indicator {
   }
 }
 
-/* Mobile: keep the undo snackbar clear of the Cancel/Save FABs (56px, bottom: 20px) */
+/* Mobile: keep undo and hint snackbars clear of the Cancel/Save FABs (56px, bottom: 20px) */
 @media (max-width: 768px) {
-  .menu-form-container {
+  body:has(.menu-form-container) {
     --undo-abstand: 92px;
   }
 }

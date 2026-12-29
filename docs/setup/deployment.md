@@ -19,27 +19,27 @@ normalen Arbeit heraus:
 ```
 Pull Request
     └─> CI  (.github/workflows/ci.yml)
-        Tests + Build. Das einzige Tor vor der Produktion.
+        Tests, Build und Startprobe. Das einzige Tor vor dem Merge.
             │
         Merge auf main
             └─> Auto Version Bump  (.github/workflows/version-bump.yml)
-                Bestimmt patch/minor/major aus den Commit-Titeln,
-                schreibt package.json, pusht Commit + Tag.
+                Bestimmt patch/minor/major aus den Commit-Titeln
+                und legt die neue Version als Git-Tag an.
                     │
                 └─> Deploy to Firebase Hosting  (.github/workflows/deploy-firebase.yml)
-                    Baut mit der frischen Versionsnummer und deployt
-                    Hosting, Functions, Firestore Rules & Indexes.
+                    Baut mit der frischen Versionsnummer, startet den Build
+                    zur Probe und deployt Hosting, Functions, Firestore Rules
+                    & Indexes. Danach prüft er, ob die Seite live startet.
 ```
 
 #### Warum der Deploy am Version Bump hängt und nicht am Merge
 
-Der Bump schreibt die neue Versionsnummer in die `package.json` und pusht sie
-als eigenen Commit. `REACT_APP_VERSION` wird beim Build daraus gelesen. Hinge
-der Deploy direkt am Merge, ginge die App mit der *alten* Versionsnummer live.
+Der Bump legt die neue Versionsnummer als Git-Tag an, der Build liest sie dort
+und setzt sie als `REACT_APP_VERSION` ein. Hinge der Deploy direkt am Merge, ginge
+die App mit der *alten* Versionsnummer live.
 
-Aus demselben Grund checkt der Deploy-Workflow `main` aus und nicht den
-auslösenden Commit: der auslösende Commit ist der Merge, die Version steht im
-Bump-Commit darüber.
+Der Deploy-Workflow checkt immer `main` aus und nicht den auslösenden Commit:
+So liefert er auch dann den neuesten Stand aus, wenn sich Läufe überholen.
 
 #### Was das für die Testabdeckung heißt
 
@@ -78,12 +78,50 @@ Functions ändern. Die CLI meldet dann `failed to update function`, wartet und
 schafft es meist im selben Durchlauf (`Successful update operation`); das zählt
 nicht als Fehler.
 
-### Wenn ein Deploy rot wird
+#### Startet die App auch?
 
-Der letzte Schritt des Workflows öffnet das Issue „Deploy fehlgeschlagen“ und
-weist es dem Konto zu, dem das Repo gehört; GitHub benachrichtigt dann (in der
-Voreinstellung per E-Mail). Weitere rote Läufe kommentieren dasselbe Issue, der
-nächste grüne schließt es.
+Ein grüner Build heißt nur, dass sich alles übersetzen ließ. Ob die App startet,
+sieht erst ein Browser: Fehlt eine Firebase-Einstellung oder stolpert ein Modul
+beim Laden, bleibt die Seite weiß. `scripts/startProbe.js` öffnet sie deshalb in
+Chrome und wartet, bis die Anmeldung erscheint (Tech-Check B10):
+
+| Wann | Was | Scheitert es |
+|---|---|---|
+| CI, bei jedem Pull Request | der Build mit Platzhaltern | kein Merge |
+| Deploy, vor dem Hochladen | der Build mit den echten Secrets | nichts geht live, die alte Version bleibt |
+| Deploy, danach | <https://broubook.web.app>, und zwar der Build von eben (fünf Versuche über gut eine Minute) | Issue mit dem Weg zurück (Rollback, unten) |
+
+Sie öffnet auch einen Direktlink (`/wichteln`). Und sie schreibt ins Log, wie
+lange sich Browser was merken dürfen, mit einer Warnung, wenn es nicht stimmt
+(Tech-Check B11). Gewollt ist, was in `firebase.json` steht:
+
+- Die Seite selbst immer nachfragen (`no-cache`), auch unter einem Direktlink.
+  Sonst sucht ein Gerät nach dem Deploy bis zu eine Stunde lang Programmteile der
+  alten Version. Die Regel vergleicht mit der aufgerufenen Adresse, ein neuer
+  Direktlink muss also mit hinein.
+- Fehlt ein Programmteil unter `/assets/`, kommt ein 404 und nicht die Startseite
+  unter seinem Namen.
+- Programmteile nur zehn Minuten merken, obwohl sich ihr Name mit dem Inhalt
+  ändert: Hosting gibt dem 404 dieselbe Merkzeit. Mit einem Jahr fragt ein Gerät,
+  das bei einem Deploy im falschen Augenblick kam, nie wieder nach und bleibt auf
+  der alten Version stehen. Langsamer wird dadurch kaum ein Start: Ab dem zweiten
+  liefert der Service Worker die Programmteile.
+
+Lokal: `npm run build && node scripts/startProbe.js` (braucht Google Chrome und
+die Pakete aus `functions/`; ein anderer Browser über `CHROME_PATH`).
+
+### Wenn ein Deploy rot wird oder ausbleibt
+
+Der Job `hinweis` öffnet das Issue „Deploy fehlgeschlagen“ und weist es dem Konto
+zu, dem das Repo gehört; GitHub benachrichtigt dann (in der Voreinstellung per
+E-Mail). Weitere rote Läufe kommentieren dasselbe Issue, der nächste grüne
+schließt es.
+
+Das gilt auch, wenn der Deploy gar nicht erst beginnt, weil der Version Bump nicht
+durchgelaufen ist. Am 29.12.2026 hing dort das Auschecken bis zur Zeitgrenze, und
+der Merge blieb liegen (Tech-Check B9). Seitdem versucht der Bump es ein zweites
+Mal. Hilft auch das nicht: den Lauf *Auto Version Bump* neu starten (*Re-run failed
+jobs*), der Deploy folgt dann von selbst.
 
 Ein roter Deploy ist nicht folgenlos: App, Functions und Regeln stehen womöglich
 auf verschiedenen Ständen. Also gleich im Log nachsehen und den Lauf neu starten
@@ -105,11 +143,11 @@ Settings → Secrets and variables → Actions:
 | `REACT_APP_FIREBASE_MEASUREMENT_ID` | " |
 | `REACT_APP_FIREBASE_VAPID_KEY` | Web-Push-Benachrichtigungen |
 
-Fehlt eines der `REACT_APP_*`-Secrets, baut der Workflow trotzdem durch – die
-App zeigt dann eine leere Seite, weil die Firebase-Initialisierung im Browser
-fehlschlägt. Das ist der häufigste Grund für „deployed, aber weiß".
+Fehlt eines der `REACT_APP_*`-Secrets, baut der Workflow trotzdem durch. Fehlt
+die Firebase-Konfiguration, schlägt aber der Start im Browser fehl, die Seite
+bliebe leer: Das bemerkt die Startprobe, bevor etwas live geht.
 
-Details zum Anlegen: [GITHUB_SECRETS_SETUP.md](#)
+Wie man sie anlegt, steht unten unter „GitHub Secrets einrichten“.
 
 ### Wenn ein Deploy fehlschlägt
 
@@ -122,6 +160,8 @@ Jeder inhaltliche Fehler bricht sofort ab, statt dreimal dasselbe zu versuchen.
 | `Can't release to … is the current active version` | Derselbe Build ist bereits live. Wird als Erfolg gewertet. |
 | `HTTP Error: 500` / `502` / `503` / `timed out after` | Firebase-seitig. Wird bis zu 3× wiederholt. |
 | Fehler im Build-Schritt | Echter Fehler im Code. Deploy findet nicht statt, die alte Version bleibt live. |
+| `Die App startet nicht (http://127.0.0.1…)` | Der Build läuft, die App nicht: meist ein fehlendes Secret. Deploy findet nicht statt, die alte Version bleibt live. |
+| `Die App startet nicht (https://broubook.web.app/)` | Schon live und kaputt. Zuerst zurückrollen (unten), dann den Grund suchen. |
 
 Ein fehlgeschlagener Deploy nimmt nichts zurück, ist aber nicht unbedingt
 folgenlos: Functions, die vor dem Fehler fertig wurden, laufen schon im neuen
@@ -135,6 +175,12 @@ zum nächsten Merge liegen gelassen.
 Firebase Console → Hosting → Release-Historie → *Rollback* auf einen früheren
 Release. Das betrifft ausschließlich Hosting. Functions und Firestore Rules
 müssen über einen Revert-Commit und den normalen Weg zurückgerollt werden.
+
+Wer die kaputte Version schon geladen hat, behält sie erst einmal, der Service
+Worker liefert sie aus dem Speicher des Geräts. Startet sie noch, holt sie sich
+die nächste Version von selbst. Bleibt sie weiß, hilft Neuladen nicht (im Browser
+nachgestellt, Tech-Check B10): Die App muss einmal **ganz geschlossen** und neu
+geöffnet werden, im Browser heißt das jeder Tab mit ihr.
 
 ### Lokal bauen und prüfen
 
@@ -227,15 +273,6 @@ Nach erfolgreichem Deployment (grüner Haken ✅ bei Actions):
 - Die Web-App sollte nun korrekt geladen werden
 - Sie sollten die Login-Seite sehen
 
-### 🔍 Was wurde geändert?
-
-Die GitHub Actions Workflow-Datei (`.github/workflows/deploy.yml`) wurde aktualisiert, um die Firebase-Umgebungsvariablen aus den GitHub Secrets während des Build-Prozesses zu verwenden.
-
-### 📚 Weitere Informationen
-
-- Detaillierte Deployment-Anleitung: [DEPLOYMENT.md](#)
-- Firebase Setup Guide: [FIREBASE_SETUP.md](firebase.md)
-
 ### ❓ Problemlösung
 
 **Problem: Secrets wurden hinzugefügt, aber die Seite ist immer noch leer**
@@ -250,248 +287,27 @@ Die GitHub Actions Workflow-Datei (`.github/workflows/deploy.yml`) wurde aktuali
 - Lösung: Überprüfen Sie in der Firebase Console, ob die Authentifizierung (Authentication) aktiviert ist
 - Stellen Sie sicher, dass die Email/Password-Anmeldemethode aktiviert ist
 
-## Versionierung - RecipeBook App
+## Versionierung
 
-_Quelle: `VERSIONING.md` (zusammengeführt)._
+_Quelle: `VERSIONING.md` (zusammengeführt), am 29.12.2026 an den heutigen Ablauf angepasst._
 
-### Übersicht
+Die Version hat das Format `MAJOR.MINOR.PATCH`, z. B. 2.30.1. In der App steht sie im Menü unten rechts.
 
-Die RecipeBook App verwendet [Semantic Versioning](https://semver.org/lang/de/) im Format `MAJOR.MINOR.PATCH` (z.B. 0.1.1).
+Sie lebt nur als Git-Tag (`v2.30.1`). Einen Commit dafür gibt es nicht, denn ein Ruleset mit Pflicht-PR würde ihn
+blockieren, und die Version in der `package.json` wird nicht mehr gepflegt. Von Hand ist nichts zu tun: Bei jedem Merge
+auf `main` legt der Workflow *Auto Version Bump* den nächsten Tag an. Wie weit die Version springt, entscheiden die
+Commit-Titel seit dem letzten Tag; der größte Sprung gewinnt.
 
-### Versionsanzeige
+| Titel beginnt mit | Sprung | Beispiel |
+|---|---|---|
+| `feat!:`, `fix!:` oder enthält `BREAKING CHANGE` | Major | 2.30.1 → 3.0.0 |
+| `feat:` | Minor | 2.30.1 → 2.31.0 |
+| `fix:`, `chore:`, `refactor:`, `docs:` oder ohne Präfix | Patch | 2.30.1 → 2.30.2 |
 
-Die aktuelle App-Version wird im Hamburger-Menü (3-Strich-Menü) unten rechts angezeigt.
+Welches Präfix wann passt, steht in `AGENTS.md` unter „Versionierung“.
 
-### Versionierungsregeln
+**Bewusst springen**, auch ohne passenden Titel: Actions → *Auto Version Bump* → *Run workflow* und bei `bump_type`
+patch, minor oder major wählen. Nie `npm version` benutzen und keine lokalen Tags hochladen (`git push --tags`): Der
+nächste Bump zählt vom jüngsten Tag weiter.
 
-#### Wann erhöhe ich welche Version?
-
-##### MAJOR Version (x.0.0)
-Erhöhe die MAJOR-Version bei **rückwärtsinkompatiblen Änderungen**:
-- Breaking Changes in der API
-- Entfernung von Features
-- Grundlegende Architekturänderungen
-- Änderungen, die Benutzer-Migrationen erfordern
-
-**Beispiel:** 0.9.5 → 1.0.0
-
-##### MINOR Version (0.x.0)
-Erhöhe die MINOR-Version bei **neuen Features in bestehender Funktionalität**:
-- Neue Funktionen oder Features
-- Erweiterungen bestehender Funktionalität
-- Neue Komponenten oder Seiten
-- Neue Konfigurationsoptionen
-
-**Beispiel:** 0.1.5 → 0.2.0
-
-##### PATCH Version (0.0.x)
-Erhöhe die PATCH-Version bei **kleineren Änderungen oder Bugfixes**:
-- Fehlerbehebungen
-- Performance-Verbesserungen
-- Kleine UI-Anpassungen
-- Dokumentationsänderungen
-- Sicherheitspatches
-
-**Beispiel:** 0.1.1 → 0.1.2
-
-### Versionierung bei Deployments
-
-#### Automatische Versionierung (Standard)
-
-Die App-Version wird **automatisch bei jedem Deployment** erhöht. Der Workflow analysiert die Commit-Messages seit der letzten Version und bestimmt den passenden Version-Bump-Typ.
-
-##### Wie funktioniert es?
-
-1. **Push zum `main` Branch** - Das Deployment wird automatisch gestartet
-2. **Commit-Analyse** - Der Workflow analysiert alle Commits seit der letzten Version
-3. **Version-Bump-Bestimmung** - Basierend auf den Commit-Präfixen wird der Typ bestimmt:
-   - `BREAKING CHANGE:` oder `feat!:`, `fix!:` → **MAJOR** Version
-   - `feat:`, `feature:` → **MINOR** Version
-   - `fix:`, `bugfix:`, `patch:`, `perf:`, `refactor:`, `docs:`, `chore:` → **PATCH** Version
-   - Andere Commits → **PATCH** Version (Standard)
-4. **Automatischer Tag** - Die neue Version wird als Git-Tag `vX.Y.Z` angelegt. Es gibt keinen Commit auf `main` mehr (ein Branch-Ruleset mit Pflicht-PR würde ihn blockieren). Die Version in `package.json` wird nicht mehr gepflegt; der Deploy liest den jüngsten Tag.
-5. **Deployment** - Die neue Version wird deployed
-
-##### Beispiel-Commits
-
-```bash
-## PATCH Version (0.1.1 → 0.1.2)
-git commit -m "fix: Behebe Fehler bei Rezeptsuche"
-git commit -m "docs: Aktualisiere README"
-git commit -m "chore: Update dependencies"
-
-## MINOR Version (0.1.1 → 0.2.0)
-git commit -m "feat: Füge neue Export-Funktion hinzu"
-git commit -m "feature: Implementiere Dark Mode"
-
-## MAJOR Version (0.1.1 → 1.0.0)
-git commit -m "feat!: Neue Datenbank-Struktur"
-git commit -m "fix: Behebe API
-
-BREAKING CHANGE: API-Endpunkte geändert"
-```
-
-##### Mehrere Commits
-
-Wenn mehrere Commits seit der letzten Version vorhanden sind, gilt:
-- **BREAKING CHANGE** überschreibt alles → MAJOR
-- **feat:** ohne BREAKING CHANGE → MINOR
-- Nur **fix:**, **docs:**, etc. → PATCH
-
-#### Manuelle Versionierung (Optional)
-
-Falls du die Version manuell setzen möchtest (z.B. für Hotfixes):
-
-1. Lege auf dem gewünschten Commit von `main` einen Tag an, z. B. `git tag v2.30.0 && git push origin v2.30.0` (Tags fallen nicht unter das Branch-Ruleset)
-2. Der nächste automatische Bump zählt von diesem Tag aus weiter
-
-
-#### Lokale Versionierung (Entwicklung)
-
-Für lokale Entwicklung und Tests kannst du npm-Scripts verwenden:
-
-##### npm version Commands
-
-```bash
-## Patch-Version erhöhen (0.1.1 → 0.1.2)
-npm version patch
-
-## Minor-Version erhöhen (0.1.1 → 0.2.0)
-npm version minor
-
-## Major-Version erhöhen (0.1.1 → 1.0.0)
-npm version major
-```
-
-Diese Commands:
-- Aktualisieren automatisch die Version in `package.json`
-- Erstellen einen Git-Commit mit der Message "vX.Y.Z"
-- Erstellen einen Git-Tag mit "vX.Y.Z"
-
-##### Lokaler Workflow (Entwicklung)
-
-```bash
-## 1. Änderungen implementieren und testen
-git add .
-git commit -m "feat: neue Funktion hinzugefügt"
-
-## 2. Version erhöhen (automatischer Commit + Tag) - NUR FÜR LOKALE TESTS
-npm version minor  # oder patch/major je nach Änderung
-
-## 3. Push mit Tags
-git push && git push --tags
-```
-
-**Hinweis**: Bei normalem Push zum `main` Branch erfolgt die Versionierung automatisch!
-
-### GitHub Actions Integration
-
-Die App-Version wird während des Build-Prozesses automatisch aus der `package.json` gelesen und als Umgebungsvariable `REACT_APP_VERSION` gesetzt.
-
-#### Automatischer Workflow
-
-Der Deployment-Workflow (`.github/workflows/deploy.yml`) führt folgende Schritte aus:
-
-1. **Version Bump** (`.github/workflows/version-bump.yml`):
-   - Analysiert Commits seit letzter Version
-   - Bestimmt Version-Bump-Typ (major/minor/patch)
-   - Aktualisiert `package.json`
-   - Erstellt Git-Tag
-   - Pusht Änderungen
-
-2. **Build & Deploy**:
-   - Liest neue Version aus `package.json`
-   - Setzt `REACT_APP_VERSION` Umgebungsvariable
-   - Baut die App
-   - Deployed zu GitHub Pages
-
-```yaml
-## Automatischer Version-Bump
-- name: Auto Version Bump
-  uses: ./.github/workflows/version-bump.yml
-
-## Version auslesen
-- name: Read package.json
-  id: package
-  run: |
-    echo "json=$(cat package.json | tr -d '\n')" >> $GITHUB_OUTPUT
-
-## Build mit Version
-- name: Build
-  env:
-    REACT_APP_VERSION: ${{ fromJson(steps.package.outputs.json).version }}
-```
-
-#### Fehlerbehandlung
-
-Der Workflow bricht ab und meldet einen Fehler, wenn:
-- Git-Operationen fehlschlagen
-- Die Version nicht korrekt aktualisiert werden kann
-- Der Push fehlschlägt
-
-Bei Fehlern wird eine detaillierte Zusammenfassung im Workflow-Log angezeigt.
-
-### Best Practices
-
-1. **Conventional Commits verwenden**: 
-   - `feat:` für neue Features (MINOR Version)
-   - `fix:` für Bugfixes (PATCH Version)
-   - `BREAKING CHANGE:` für breaking changes (MAJOR Version)
-   - Beispiel: `git commit -m "feat: Füge Export-Funktion hinzu"`
-
-2. **Pre-Release Versionen**: Für Entwicklungsversionen kann ein Suffix verwendet werden:
-   - `0.2.0-beta.1`
-   - `1.0.0-rc.1`
-
-3. **Changelog führen**: Alle Änderungen werden in `CHANGELOG.md` dokumentiert
-
-4. **Automatische Versionierung**: Die Version wird automatisch bei jedem Push zum `main` Branch erhöht
-
-5. **Git Tags**: Jede Version wird automatisch getaggt (z.B. `v0.2.0`)
-
-6. **Workflow-Zusammenfassung prüfen**: Nach dem Deployment die GitHub Actions Zusammenfassung prüfen, um die neue Version zu sehen
-
-### Troubleshooting
-
-#### Version wurde nicht erhöht
-
-**Problem**: Nach einem Push zum `main` Branch wurde die Version nicht automatisch erhöht.
-
-**Lösung**:
-1. Prüfe den Workflow-Status in GitHub Actions
-2. Stelle sicher, dass der Commit eine gültige Commit-Message hat
-3. Prüfe die Logs des `version-bump` Jobs
-
-#### Fehlgeschlagener Version-Bump
-
-**Problem**: Der Version-Bump Workflow ist fehlgeschlagen.
-
-**Lösung**:
-1. Prüfe die Fehlermeldung im Workflow-Log
-2. Stelle sicher, dass die `package.json` korrekt formatiert ist
-3. Bei Git-Konflikten: Pull die neuesten Änderungen und pushe erneut
-
-#### Manuelle Version-Korrektur
-
-**Problem**: Die automatisch gesetzte Version ist falsch.
-
-**Lösung**:
-1. Ändere die Version manuell in `package.json`
-2. Committe mit `git commit -m "chore: korrigiere Version auf vX.Y.Z [skip ci]"`
-3. Pushe zum `main` Branch
-4. Erstelle manuell ein Tag: `git tag vX.Y.Z && git push origin vX.Y.Z`
-
-**Hinweis**: `[skip ci]` im Commit verhindert, dass der Workflow erneut läuft.
-
-### Versionsverlauf
-
-| Version | Datum | Änderungen |
-|---------|-------|------------|
-| 0.1.1   | 2026-02-17 | Initiale Version mit Versionsanzeige im Menü |
-| 0.1.0   | - | Basis-Version vor Versionierungssystem |
-
-### Weitere Informationen
-
-- [Semantic Versioning Spezifikation](https://semver.org/lang/de/)
-- [npm version Dokumentation](https://docs.npmjs.com/cli/v9/commands/npm-version)
-- [Conventional Commits](https://www.conventionalcommits.org/)
+**Es kam keine neue Version:** siehe „Wenn ein Deploy rot wird oder ausbleibt“.

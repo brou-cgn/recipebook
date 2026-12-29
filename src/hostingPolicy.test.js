@@ -39,9 +39,26 @@ describe('Hosting', () => {
     expect(read('vite.config.mjs')).toMatch(/sourcemap:\s*false/);
   });
 
-  test('gehashte Assets sind unbegrenzt cachebar', () => {
-    const cache = headerFor('/assets/**').find((h) => h.key === 'Cache-Control');
-    expect(cache.value).toMatch(/immutable/);
+  // Hosting gibt auch einem 404 diese Merkzeit. Mit einem Jahr fragt ein Gerät, das bei einem Deploy im falschen Augenblick kam, nach dem
+  // Programmteil nie wieder, und der Service Worker bleibt auf der alten Version stehen. Er hebt die Programmteile ohnehin selbst auf.
+  test('Programmteile merken sich Browser nur kurz, denn dasselbe gilt für fehlende (B11)', () => {
+    expect(headerFor('/assets/**')).toEqual([{ key: 'Cache-Control', value: 'public, max-age=600' }]);
+  });
+
+  // Hosting vergleicht mit der aufgerufenen Adresse, nicht mit der Datei dahinter: „/index.html“ allein träfe niemanden. Ohne Regel
+  // merken sich Browser die Seite eine Stunde und suchen nach einem Deploy Programmteile, die es nicht mehr gibt.
+  test('die Seite selbst merkt sich niemand, unter keiner ihrer Adressen (B11)', () => {
+    const gilt = (pfad) => firebase.hosting.headers
+      .filter(({ regex }) => regex && new RegExp(regex).test(pfad))
+      .flatMap(({ headers }) => headers);
+    ['/', '/index.html', '/menu-share/m1', '/wichteln', '/wichteln/r1/t1'].forEach((pfad) => {
+      expect([pfad, gilt(pfad)]).toEqual([pfad, [{ key: 'Cache-Control', value: 'no-cache' }]]);
+    });
+    expect(gilt('/assets/index-abc.js')).toEqual([]);
+  });
+
+  test('ein fehlender Programmteil ist ein 404, nicht die Startseite unter seinem Namen (B11)', () => {
+    expect(firebase.hosting.rewrites.filter(({ destination }) => destination)).toEqual([{ source: '!/assets/**', destination: '/index.html' }]);
   });
 
   test('Basis-Security-Header sind gesetzt', () => {

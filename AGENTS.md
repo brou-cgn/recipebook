@@ -182,6 +182,24 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Feld Escape selbst (Bearbeiten abbrechen), ruft es `event.stopPropagation()` auf. Der Grund dahinter ist überall gleich:
   weichgezeichnet, im Dunkelmodus zusätzlich abgedunkelt (Klasse `dialog-grund` aus `src/components/DialogGrund.css`, die
   Hülle setzt sie selbst); hell hebt nur `--shadow-dialog` die Karte davon ab. Erzwungen durch `src/dialogPolicy.test.js`.
+- **Neue App-Version** (Tech-Check P72): Nach einem Deploy lädt sich die Seite selbst neu, aber erst, wenn nichts offen ist:
+  kein Fenster (`aria-modal`), kein „Rückgängig“, keine Eingabe in einem Feld, kein Kochmodus und kein laufender Timer
+  (`src/utils/neueVersion.js`). Ginge mit einem Neuladen etwas verloren, das dort nicht auffällt, dort ergänzen. Auf ein
+  Neuladen beim ersten Besuch darf sich nichts verlassen, es gibt keines mehr.
+- **Fehler beim Zeichnen** (Tech-Check P74): Jede Ansicht steht in einer `src/app/Fehlergrenze.js` (gesetzt in `Hauptapp.js`,
+  um alles in `src/index.js`). Stolpert sie oder kommt ihr Teil der App nicht an, steht dort eine Meldung mit einem Weg
+  heraus, statt dass die ganze App weiß wird. Neue Ansichten in `Ansicht.js` sind damit abgedeckt; was jemand dort neu öffnen
+  kann, gehört auch in `ort` (`useNavigation.js`), sonst verschwindet die Meldung beim Wechsel nicht.
+- **Ungespeicherte Eingaben** (Tech-Check P73): Rezept- und Menüformular schließen ohne Rückfrage. Was darin stand, holt
+  „Rückgängig“ 6 Sekunden lang zurück; startet die App mittendrin neu, steht es wieder im Formular (`src/app/useUngespeicherteEingaben.js`,
+  auf dem Gerät höchstens 24 Stunden und nur bis zum Abmelden: `src/utils/eingabenSpeicher.js`). Dafür meldet ein Formular über
+  `eingaben` seine Werte, solange sie von dem abweichen, was gespeichert ist. Ein neues Feld gehört deshalb in seine `werte`, nicht in
+  einen eigenen Zustand; ein neues großes Formular bekommt denselben Anschluss. Wer ein Rezept schließt, nimmt `ohneRezept`
+  (`useNavigation.js`), sonst nimmt er ein Formular darunter mit.
+- **Stelle auf der Seite** (Tech-Check P77): Was aufgeht, beginnt oben, und was darunter lag, steht beim Zurück wieder dort,
+  wo es war. Für alles, was in `ort` steht (`useNavigation.js`), macht das `Hauptapp.js`. Eine Seite, die selbst zwischen
+  ganzen Ansichten wechselt (Liste und Formular, Übersicht und Unterseite), ruft dafür `useSeitenstelle(<welche Ansicht>)`
+  (`src/hooks/useSeitenstelle.js`): kein eigenes `window.scrollTo(0, 0)`, das meldet ESLint, und kein eigenes Merken der Stelle.
 - **Knöpfe**: `src/components/Button.js` mit den Rollen `primary` (die eine abschließende Aktion,
   höchstens eine je Bildschirm oder Dialog), `secondary` (Abbrechen, Zurück, weitere Aktionen),
   `danger` (nur die Bestätigung im Lösch-Dialog), `danger-quiet` (Löschen in Werkzeugleisten) und

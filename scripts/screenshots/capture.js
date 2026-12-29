@@ -885,6 +885,34 @@ const SCREENS = [
   },
   { name: 'rezept', run: async (page, shot) => { await openRecipe(page, 'Linsensuppe mit Kreuzkümmel'); await shot(); } },
   {
+    // Weder eigenes Foto noch Kategoriebild (Tech-Check P75): „Kochmodus“ und „Schließen“ stehen trotzdem oben, am Rechner bleibt die Kopfleiste
+    name: 'rezept-ohne-bild',
+    variants: ['desktop-hell', 'handy-hell', 'handy-dunkel', 'tablet-hell'],
+    run: async (page, shot) => {
+      await patchDoc('recipes/rezept-linsensuppe', { image: undefined, images: undefined });
+      try {
+        await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+        await shot();
+      } finally {
+        await patchDoc('recipes/rezept-linsensuppe', { image: placeholderImage(RECIPES.find((r) => r.id === 'rezept-linsensuppe').hue) });
+      }
+    },
+  },
+  // Meldung statt der Ansicht (src/app/Fehlergrenze.js, Tech-Check P74): Ihr Code kommt nicht an, oder sie stolpert beim Zeichnen
+  ...Object.entries({
+    'rezept-nicht-geladen': `const fehler = new Error('Test');
+      dispatchEvent(Object.assign(new Event('vite:preloadError'), { payload: fehler }));
+      throw fehler;`,
+    'rezept-kaputt': "export default function RecipeDetail() { throw new Error('Test'); }",
+  }).map(([name, body]) => ({
+    name,
+    run: async (page, shot) => {
+      await page.route('**/components/RecipeDetail.js*', (route) => route.fulfill({ contentType: 'text/javascript', body }));
+      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+      await shot();
+    },
+  })),
+  {
     // Rückfrage im Dialog der App statt im Fenster des Browsers (Tech-Check M15)
     name: 'rezept-veroeffentlichen',
     run: async (page, shot) => {
@@ -1059,8 +1087,9 @@ const SCREENS = [
     },
   },
   {
-    // Neues Tutorial: langer Druck auf „Rezept hinzufügen“
+    // Neues Tutorial: langer Druck auf „Rezept hinzufügen“. Nur Handy: am Desktop führt kein Weg dorthin
     name: 'tutorial-formular',
+    variants: ['handy-hell', 'handy-dunkel'],
     run: async (page, shot) => {
       await openMenuItem(page, 'Kochbuch');
       const knopf = page.locator('[aria-label^="Rezept hinzufügen"]:visible').first();

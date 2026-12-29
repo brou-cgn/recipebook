@@ -28,10 +28,11 @@ const auswahl = (werte, felder) => Object.fromEntries(felder.filter((feld) => we
 
 /**
  * Alle Listen aus „Listen & Kategorien“, dazu die Icons der Küchentypen (cuisineIcons, abgeleitet).
+ * @param {{frisch?: boolean}} [optionen] - wie bei getSettings
  * @returns {Promise<Object>}
  */
-export async function getCustomLists() {
-  const [settings, buttonIcons] = await Promise.all([getSettings(), getButtonIcons()]);
+export async function getCustomLists(optionen) {
+  const [settings, buttonIcons] = await Promise.all([getSettings(optionen), getButtonIcons()]);
   return {
     ...auswahl(settings, LISTEN_FELDER),
     packageUnits: normalizePackageUnits(settings.packageUnits),

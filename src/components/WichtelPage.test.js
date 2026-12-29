@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { renderWithProviders } from '../test-utils';
+import { renderWithProviders, stelleSeiteNach } from '../test-utils';
 import WichtelPage, { versandMeldung } from './WichtelPage';
 
 const mockListe = jest.fn();
@@ -594,6 +594,26 @@ describe('WichtelPage – Stift öffnet die Gästekarte', () => {
     act(() => schliessen({ vorname: 'Anna', nachname: 'Beispiel' }));
     expect(await screen.findByText('Anna Beispiel')).toBeInTheDocument();
     expect(mockUmbenennen).toHaveBeenCalledWith('runde1', 't1', 'Anna Beispiel');
+  });
+
+  describe('Stelle auf der Seite (Tech-Check P77)', () => {
+    const seite = stelleSeiteNach();
+
+    it('Runde und Gästekarte beginnen oben, zurück geht es an die alte Stelle', async () => {
+      let schliessen;
+      await oeffne(sicht({}, [tn('t1', 'Anna Muster', { gastId: 'g1' })]), (gast, onClose) => {
+        schliessen = onClose;
+        return <div>Gästekarte</div>;
+      });
+      seite.scrolle(800);
+      fireEvent.click(screen.getByRole('button', { name: 'Anna Muster bearbeiten' }));
+      expect(window.scrollY).toBe(0);
+      act(() => schliessen(null));
+      expect(window.scrollY).toBe(800);
+      fireEvent.click(screen.getByRole('button', { name: 'Zur Übersicht' }));
+      expect(window.scrollY).toBe(0);
+      await screen.findByText('Advent 2026');
+    });
   });
 
   it('abgebrochen oder ohne Namensänderung wird nichts umbenannt', async () => {
