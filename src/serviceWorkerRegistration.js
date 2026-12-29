@@ -63,6 +63,13 @@ function registerValidSW(swUrl, config) {
       // deploy. Force an explicit check on every load instead.
       registration.update();
 
+      // An update can still be waiting from before a reload: onUpdate holds it
+      // back while a form is open (utils/neueVersion.js), and 'updatefound'
+      // does not fire for it again.
+      if (registration.waiting && navigator.serviceWorker.controller && config && config.onUpdate) {
+        config.onUpdate(registration);
+      }
+
       // Alle 60 Minuten auf Updates prüfen
       setInterval(() => {
         registration.update();

@@ -11,7 +11,7 @@ import HinweisAnzeige from './components/HinweisAnzeige';
 import { SpracheProvider } from './contexts/SpracheContext';
 import * as serviceWorkerRegistration from './serviceWorkerRegistration';
 import reportWebVitals from './reportWebVitals';
-import { markSwUpdateReload } from './utils/swUpdateReloadFlag';
+import beobachteNeueVersion from './utils/neueVersion';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
@@ -28,27 +28,7 @@ root.render(
   </React.StrictMode>
 );
 
-// Guard against triggering more than one reload: onUpdate can fire again
-// before the pending reload has happened, and controllerchange can also
-// fire for unrelated service worker registrations (e.g. Firebase Messaging).
-let refreshingAfterSwUpdate = false;
-navigator.serviceWorker?.addEventListener('controllerchange', () => {
-  if (refreshingAfterSwUpdate) return;
-  refreshingAfterSwUpdate = true;
-  // Skip the splash screen's entrance animations on the reload we're about
-  // to force, so activating a newly installed version reads as a seamless
-  // continuation instead of the tagline visibly re-animating.
-  markSwUpdateReload();
-  window.location.reload();
-});
-
-serviceWorkerRegistration.register({
-  onUpdate: (registration) => {
-    if (registration && registration.waiting) {
-      registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-    }
-  },
-});
+serviceWorkerRegistration.register({ onUpdate: beobachteNeueVersion() });
 
 // In the installed iOS home-screen app, `overscroll-behavior-x: none` (see
 // index.css) doesn't reliably suppress WebKit's native edge-swipe back

@@ -9,12 +9,25 @@ function gibFrei(sperre) {
   }
 }
 
+let aktive = 0;
+
+/** Kocht gerade jemand (Kochmodus offen oder Timer läuft)? Gilt auch, wo der Browser den Bildschirm nicht wach halten kann */
+export const istWach = () => aktive > 0;
+
 /**
  * Hält den Bildschirm wach, solange `aktiv` gilt: im Kochmodus und solange ein Timer läuft (CookingSessionContext.js).
  *
  * @param {boolean} aktiv
  */
 export default function useBildschirmWach(aktiv) {
+  useEffect(() => {
+    if (!aktiv) return undefined;
+    aktive += 1;
+    return () => {
+      aktive -= 1;
+    };
+  }, [aktiv]);
+
   useEffect(() => {
     if (!aktiv || !('wakeLock' in navigator)) return undefined;
     let gilt = true;

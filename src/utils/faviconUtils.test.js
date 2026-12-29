@@ -1,3 +1,4 @@
+import { act } from '@testing-library/react';
 import { updateFavicon, updateAppLogo, updatePageTitle, applyFaviconSettings } from './faviconUtils';
 import { getSettings, getSettingsImages } from './customLists';
 
@@ -266,6 +267,23 @@ describe('faviconUtils', () => {
       expect(ogImage.getAttribute('content')).toContain('/logo512.png');
       expect(twitterImage.getAttribute('content')).toContain('/logo512.png');
       expect(document.title).toBe('Custom Recipe Book - Delicious Recipes');
+    });
+
+    test('schickt dem Service Worker Name und Logo, auch wenn es ihn beim ersten Besuch noch nicht gibt', async () => {
+      getSettings.mockResolvedValue({ faviconText: 'Kochbuch', headerSlogan: 'Guten Appetit' });
+      getSettingsImages.mockResolvedValue({ faviconImage: null, appLogoImage: 'data:image/png;base64,LOGO' });
+      let bereit;
+      navigator.serviceWorker = { controller: null, ready: new Promise((resolve) => { bereit = resolve; }) };
+
+      await applyFaviconSettings();
+      const active = { postMessage: jest.fn() };
+      await act(async () => bereit({ active }));
+      delete navigator.serviceWorker;
+
+      expect(active.postMessage).toHaveBeenCalledWith({
+        type: 'UPDATE_APP_SETTINGS',
+        settings: { faviconText: 'Kochbuch', headerSlogan: 'Guten Appetit', appLogoImage: 'data:image/png;base64,LOGO' },
+      });
     });
 
     test('uses defaults on error', async () => {
