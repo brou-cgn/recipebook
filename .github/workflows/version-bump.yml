@@ -18,18 +18,30 @@ permissions:
 jobs:
   bump-version:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.bump.outputs.new_version }}
       bump_type: ${{ steps.determine-bump.outputs.bump_type }}
     
     steps:
+      # Am 29.12.2026 hing das Auschecken, bis die Zeitgrenze des Jobs griff: kein Tag, kein Deploy, und niemand merkte es
+      # (Tech-Check B9). Sonst dauert es wenige Sekunden, ein zweiter Versuch genügt.
       - name: Checkout
+        id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checkout (zweiter Versuch)
+        if: steps.checkout.outcome != 'success'
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:

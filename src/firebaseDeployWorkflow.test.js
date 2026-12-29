@@ -191,8 +191,9 @@ describe('Firebase deploy workflow: Gescheitert ist nur, was gescheitert bleibt 
   });
 });
 
-describe('Hinweis bei rotem Deploy (Tech-Check B7)', () => {
-  const schritt = workflow.jobs.deploy.steps.find((step) => step.name === 'Hinweis bei rotem Deploy');
+describe('Hinweis, wenn der Deploy ausbleibt (Tech-Check B7, B9)', () => {
+  const { hinweis } = workflow.jobs;
+  const [schritt] = hinweis.steps;
 
   // gh nachgestellt: schreibt jeden Aufruf in eine Zeile und nennt bei der Suche die Nummer des offenen Issues
   function runHinweis(ergebnis, offenesIssue = '') {
@@ -207,26 +208,42 @@ describe('Hinweis bei rotem Deploy (Tech-Check B7)', () => {
       timeout: 5000,
       env: {
         PATH: process.env.PATH, ERGEBNIS: ergebnis, GITHUB_REPOSITORY: 'koch/buch', GITHUB_REPOSITORY_OWNER: 'koch',
-        GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: '4711',
+        GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: '4711', VERSIONSLAUF: 'https://github.com/koch/buch/actions/runs/4710',
       },
     });
     expect(result.status).toBe(0);
     return result.stderr.trim().split('\n').slice(1); // ohne die Suche
   }
 
-  test('läuft immer, darf Issues schreiben und entscheidet nie über den Deploy', () => {
-    expect(schritt.if).toBe('always()');
+  test('läuft auch, wenn der Deploy gar nicht beginnt, und entscheidet nie über ihn', () => {
+    expect(hinweis.needs).toBe('deploy');
+    expect(hinweis.if).toBe('always()');
     expect(schritt['continue-on-error']).toBe(true);
-    expect(workflow.permissions).toEqual({ contents: 'read', issues: 'write' });
+    expect(schritt.env.ERGEBNIS).toBe('${{ needs.deploy.result }}');
   });
 
-  test('rot: öffnet ein Issue und weist es dem Eigentümer zu', () => {
-    const aufrufe = runHinweis('failure');
+  test('nur er darf Issues schreiben, nicht der Deploy', () => {
+    expect(workflow.permissions).toEqual({ contents: 'read' });
+    expect(workflow.jobs.deploy.permissions).toBeUndefined();
+    expect(hinweis.permissions).toEqual({ issues: 'write' });
+  });
+
+  // „cancelled“ ist auch ein Deploy, den die Zeitgrenze beendet hat
+  test.each(['failure', 'cancelled'])('%s: öffnet ein Issue und weist es dem Eigentümer zu', (ergebnis) => {
+    const aufrufe = runHinweis(ergebnis);
 
     expect(aufrufe).toHaveLength(1);
     expect(aufrufe[0]).toMatch(/^gh api repos\/koch\/buch\/issues -f title=Deploy fehlgeschlagen /);
     expect(aufrufe[0]).toContain('https://github.com/koch/buch/actions/runs/4711');
     expect(aufrufe[0]).toContain('assignees[]=koch');
+  });
+
+  test('ohne Version Bump kein Deploy: nennt den Lauf, der hängen blieb', () => {
+    const aufrufe = runHinweis('skipped');
+
+    expect(aufrufe).toHaveLength(1);
+    expect(aufrufe[0]).toMatch(/^gh api repos\/koch\/buch\/issues -f title=Deploy fehlgeschlagen /);
+    expect(aufrufe[0]).toContain('https://github.com/koch/buch/actions/runs/4710');
   });
 
   test('weiter rot: kommentiert das offene Issue, statt ein zweites zu öffnen', () => {
@@ -242,7 +259,17 @@ describe('Hinweis bei rotem Deploy (Tech-Check B7)', () => {
     expect(aufrufe[0]).toMatch(/issues\/12\/comments -f body=Wieder grün/);
     expect(aufrufe[1]).toMatch(/^gh api -X PATCH repos\/koch\/buch\/issues\/12 -f state=closed/);
     expect(runHinweis('success')).toEqual([]);
-    expect(runHinweis('cancelled', '12')).toEqual([]);
+  });
+});
+
+describe('Version Bump (Tech-Check B9)', () => {
+  test('hängt das Auschecken, gibt es einen zweiten Versuch, und die Zeit reicht für beide', () => {
+    const job = parse(fs.readFileSync(path.resolve(__dirname, '../.github/workflows/version-bump.yml'), 'utf8')).jobs['bump-version'];
+    const [erster, zweiter] = job.steps;
+
+    expect(erster).toMatchObject({ id: 'checkout', 'timeout-minutes': 2, 'continue-on-error': true });
+    expect(zweiter).toMatchObject({ uses: erster.uses, with: erster.with, if: "steps.checkout.outcome != 'success'" });
+    expect(job['timeout-minutes']).toBeGreaterThanOrEqual(10);
   });
 });
 

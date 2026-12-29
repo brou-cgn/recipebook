@@ -39,8 +39,6 @@ on:
 
 permissions:
   contents: read
-  # Hinweis bei rotem Deploy (letzter Schritt)
-  issues: write
 
 # Deploys duerfen sich nie ueberholen und laufende Deploys nie abgebrochen
 # werden: ein mitten im `firebase deploy` gekillter Lauf hinterlaesst Hosting,
@@ -247,18 +245,29 @@ jobs:
             echo "- **Live**: https://broubook.web.app"
           } >> $GITHUB_STEP_SUMMARY
 
-      # Im Dezember 2026 war ein Deploy zwei Tage lang rot, ohne dass es jemand
-      # merkte: Functions neu, App alt (Tech-Check B7). Deshalb oeffnet ein roter
-      # Deploy ein Issue und weist es dem Konto zu, dem das Repo gehoert; GitHub
-      # benachrichtigt dann (in der Voreinstellung per E-Mail). Weitere rote Laeufe
-      # kommentieren dasselbe Issue, der naechste gruene schliesst es. Der Schritt
-      # selbst entscheidet nie ueber den Deploy.
-      - name: Hinweis bei rotem Deploy
-        if: always()
+  # Im Dezember 2026 war ein Deploy zwei Tage lang rot, ohne dass es jemand
+  # merkte: Functions neu, App alt (Tech-Check B7). Am 29.12.2026 blieb einer ganz
+  # aus, weil der Version Bump hing (B9). Deshalb oeffnet ein Deploy, der nicht
+  # gruen endet oder gar nicht erst beginnt, ein Issue und weist es dem Konto zu,
+  # dem das Repo gehoert; GitHub benachrichtigt dann (in der Voreinstellung per
+  # E-Mail). Weitere kommentieren dasselbe Issue, der naechste gruene schliesst es.
+  #
+  # Eigener Job, denn im Deploy selbst liefe der Hinweis nicht, wenn es keinen gibt.
+  # Verdraengt ein neuerer Lauf einen wartenden, startet keiner der beiden Jobs.
+  hinweis:
+    needs: deploy
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Hinweis, wenn der Deploy ausbleibt
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          ERGEBNIS: ${{ job.status }}
+          ERGEBNIS: ${{ needs.deploy.result }}
+          VERSIONSLAUF: ${{ github.event.workflow_run.html_url }}
         run: |
           titel="Deploy fehlgeschlagen"
           issues="repos/$GITHUB_REPOSITORY/issues"
@@ -266,16 +275,25 @@ jobs:
           # Nur das eigene Issue zählt, nicht eines mit gleichem Titel von jemand anderem.
           offen=$(gh api "$issues?state=open&per_page=100" --jq "[.[] | select(.title == \"$titel\" and .user.login == \"github-actions[bot]\")][0].number // empty")
 
-          if [ "$ERGEBNIS" = "failure" ]; then
-            text="Der Deploy ist rot: $lauf
+          if [ "$ERGEBNIS" = "success" ]; then
+            if [ -n "$offen" ]; then
+              gh api "$issues/$offen/comments" -f body="Wieder grün: $lauf" --silent
+              gh api -X PATCH "$issues/$offen" -f state=closed --silent
+            fi
+            exit 0
+          fi
+
+          if [ "$ERGEBNIS" = "skipped" ]; then
+            text="Der Version Bump ist nicht durchgelaufen, deshalb gab es keinen Deploy: $VERSIONSLAUF
+
+          Was zuletzt gemergt wurde, ist noch nicht live. Den Lauf neu starten (\"Re-run failed jobs\"), der Deploy folgt dann von selbst, siehe docs/setup/deployment.md. Der nächste grüne Deploy schließt dieses Issue."
+          else
+            text="Der Deploy ist rot oder wurde abgebrochen: $lauf
 
           App, Functions und Regeln stehen jetzt womöglich auf verschiedenen Ständen. Meist hilft es, den Lauf neu zu starten (\"Re-run failed jobs\"), siehe docs/setup/deployment.md. Der nächste grüne Deploy schließt dieses Issue."
-            if [ -n "$offen" ]; then
-              gh api "$issues/$offen/comments" -f body="$text" --silent
-            else
-              gh api "$issues" -f title="$titel" -f body="$text" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
-            fi
-          elif [ "$ERGEBNIS" = "success" ] && [ -n "$offen" ]; then
-            gh api "$issues/$offen/comments" -f body="Wieder grün: $lauf" --silent
-            gh api -X PATCH "$issues/$offen" -f state=closed --silent
+          fi
+          if [ -n "$offen" ]; then
+            gh api "$issues/$offen/comments" -f body="$text" --silent
+          else
+            gh api "$issues" -f title="$titel" -f body="$text" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
           fi
