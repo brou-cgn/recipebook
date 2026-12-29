@@ -9,17 +9,27 @@ Bei Aufrufen von Firebase `httpsCallable(...)` auf Gen2 Functions (z. B. `scanRe
 
 Das ist typischerweise **kein OCR-/Gemini-Inhaltsfehler**, sondern ein **Invoker/IAM-Setup-Problem** am zugrunde liegenden Cloud-Run-Service.
 
-## Wichtig: `onRequest` vs `onCall`
+## Ursache und Abhilfe (geklärt am 29.12.2026, Tech-Check S24)
 
-- `onRequest`:
-  - klassischer HTTP-Endpunkt
-  - für öffentliche Endpunkte kann `allUsers` + `roles/run.invoker` korrekt sein
-- `onCall`:
-  - wird über Firebase SDK + Callable-Protokoll aufgerufen
-  - **nicht pauschal** mit `allUsers` öffnen
-  - benötigt funktionierende Firebase/Functions-Service-Principal-Berechtigungen auf Cloud Run
+Ein `onCall` muss in Cloud Run öffentlich aufrufbar sein: `allUsers` als `roles/run.invoker`, oder die Prüfung ist mit
+`invoker-iam-disabled` ganz abgeschaltet. Sonst weist Cloud Run jeden Aufruf aus der App mit 401 oder 403 ab, bevor
+unser Code läuft. Wer etwas darf, prüft der Handler über `request.auth`.
 
-Darum ist `allUsers` für `onCall` **nicht** der Standard-Fix.
+- **`invoker: 'public'` im Code bewirkt bei `onCall` nichts**, nur bei `onRequest`. Im Manifest, das die Firebase-CLI
+  beim Deploy liest, steht ein Callable als `callableTrigger: {}`; die Angabe kommt dort nie an.
+- **Beim Anlegen** einer Function vergibt die CLI den öffentlichen Zugriff von selbst. Scheitert das, gilt die Function
+  als fehlgeschlagen. Steht im Deploy-Log „Successful create operation“, ist er gesetzt.
+- **Beim Aktualisieren** fasst die CLI den Zugriff eines `onCall` nicht an. Fehlt er einmal, holt ihn kein Deploy nach.
+
+Fehlt er, einmal von Hand setzen: in der Cloud Console beim Cloud-Run-Service „Öffentlichen Zugriff zulassen“, oder
+
+```bash
+gcloud functions add-invoker-policy-binding <NAME> \
+  --gen2 --region=us-central1 --project=<PROJECT_ID> --member=allUsers
+```
+
+Nachgelesen in firebase-tools 13.35.1 und 16.0.1 (`createV2Function` und `updateV2Function` in
+`lib/deploy/functions/release/fabricator.js`) und in firebase-functions 7.4.1.
 
 ## Diagnose
 
@@ -33,7 +43,10 @@ Darum ist `allUsers` für `onCall` **nicht** der Standard-Fix.
 - existiert der zugehörige Cloud-Run-Service?
 - enthält `roles/run.invoker` die erwarteten Service-Principal(s)?
 
-## Fix anwenden (nicht-destruktiv)
+## Dienstkonten ergänzen (Skript, nicht-destruktiv)
+
+Das Skript trägt nur Dienstkonten ein. Einen gesperrten Zugriff aus der App behebt es nicht, siehe oben und
+„Realer Vorfall“.
 
 Für `scanRecipeWithAI`:
 

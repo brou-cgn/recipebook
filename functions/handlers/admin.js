@@ -650,11 +650,12 @@ exports.setUserPassword = onCall(
 exports.createUserProfile = onCall(
     {
       maxInstances: 10,
-      // Grants the Cloud Run "allUsers" invoker role so the callable SDK's
-      // Firebase Auth ID token reaches request.auth below instead of being
-      // rejected by Cloud Run's own IAM check first. Every other onCall/
-      // onRequest function in this file sets this for the same reason.
-      // Note: this alone is not sufficient if Identity-Aware Proxy (IAP) is
+      // Cloud Run must allow public calls ("allUsers"), otherwise its own IAM
+      // check rejects the callable SDK's Firebase Auth ID token before it
+      // reaches request.auth below. For onCall the option has no effect: the
+      // CLI grants public access only when it creates the function, never on
+      // an update (Tech-Check S24, docs/functions-callable-auth-fix.md).
+      // Note: that alone is not sufficient if Identity-Aware Proxy (IAP) is
       // also enabled on the underlying Cloud Run service - IAP enforces its
       // own token check ahead of the IAM invoker check regardless of this
       // setting, and must be disabled separately (Cloud Run console -> this
