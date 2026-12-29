@@ -99,8 +99,13 @@ lange sich Browser was merken dürfen, mit einer Warnung, wenn es nicht stimmt
   Sonst sucht ein Gerät nach dem Deploy bis zu eine Stunde lang Programmteile der
   alten Version. Die Regel vergleicht mit der aufgerufenen Adresse, ein neuer
   Direktlink muss also mit hinein.
-- Programmteile unter `/assets/` auf Dauer merken, ihr Name ändert sich mit dem
-  Inhalt. Fehlt einer, kommt ein 404 und nicht die Startseite unter seinem Namen.
+- Fehlt ein Programmteil unter `/assets/`, kommt ein 404 und nicht die Startseite
+  unter seinem Namen.
+- Programmteile nur zehn Minuten merken, obwohl sich ihr Name mit dem Inhalt
+  ändert: Hosting gibt dem 404 dieselbe Merkzeit. Mit einem Jahr fragt ein Gerät,
+  das bei einem Deploy im falschen Augenblick kam, nie wieder nach und bleibt auf
+  der alten Version stehen. Langsamer wird dadurch kaum ein Start: Ab dem zweiten
+  liefert der Service Worker die Programmteile.
 
 Lokal: `npm run build && node scripts/startProbe.js` (braucht Google Chrome und
 die Pakete aus `functions/`; ein anderer Browser über `CHROME_PATH`).
