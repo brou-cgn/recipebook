@@ -4,7 +4,8 @@ Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offe
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 29.12.2026.
 **In Arbeit** (Auftrag des Eigentümers vom 29.12.2026: „Druckdesign vollständig umsetzen“, Reihenfolge 4 → 6 → 5 → 7,
 ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Stufen 1 bis 4 sind gemergt und ausgeliefert, Aufbau C
-ist gewählt, die Fragen unter „Offen“ (Anordnung ändern, Umfang der Optionen) sind entschieden.
+ist gewählt, die Fragen unter „Offen“ (Anordnung ändern, Umfang der Optionen) sind entschieden. Stufe 4 ist noch nicht
+live (Deploy nach dem Merge übersprungen, Issue #4073).
 
 **Ziel:** Die Konfiguration der Druckvorlagen unter Einstellungen › Drucklayout ist bedienbar und fühlt
 sich an wie Word: Menüband oben, das Blatt im Mittelpunkt, Formatvorlagen, Elemente verschiebbar. Dafür
@@ -91,7 +92,7 @@ Alle Entscheidungen vom Eigentümer am 25.11.2026 per Auswahl, soweit nicht ande
 | E | **Entwürfe** der neuen Konfiguration als Entscheidungsseite: drei Varianten, zeigen auch „gleicher Umfang“ gegen „weniger Regler“. | veröffentlicht 25.11.2026 (Link oben); Aufbau C gewählt, Umfang offen |
 | 2 | **Struktur**, verhaltensgleich: Druck-Dateien in eigene Ordner (`src/components/print/`, `src/utils/print/`), Persistenz aus `customLists.js` nach `src/utils/printFormatsFirestore.js` (AGENTS.md: Firestore-Zugriffe in `*Firestore.js`), Re-Exporte aus `customLists.js` entfernen, Druck-Abschnitt von `Settings.css` in den Druck-Ordner, `window.confirm` durch `ConfirmDialog` ersetzen, feste Drucktexte ins Wörterbuch (de/en/fr, gedruckt wird deutsch). | gemergt 25.11.2026 (PR #3795, Merge 6c476a9, Deploy-Lauf 2162 erfolgreich); Einzelheiten unter „Stufe 2: Umsetzung und Prüfung“ |
 | 3 | **Formatliste** nach Entwurf C: Übersicht mit einer Karte je Format und der Regel in Klartext, ein Format zur Zeit im Editor im Vollfenster, Speichern immer erreichbar, Einleitungstext neu (du). Der Vorlagen-Editor selbst (Galerie, Bedienfeld, schwebende Leiste) bleibt bis Stufe 4, wie er ist. | gemergt 25.11.2026 (PR #3796, Merge e7f1c3c, Deploy-Lauf 2163 erfolgreich); Einzelheiten unter „Stufe 3: Umsetzung und Prüfung“ |
-| 4 | **Editor nach Entwurf C**: Menüband oben, Blatt im Mittelpunkt (Zoom, Seitenzahl), Auswahl im Blatt, das Menüband formatiert das Angeklickte. Löst Seitenleiste und schwebende Leiste ab. | gemergt 29.12.2026 (PR #4072, Merge 7f90340, Deploy-Lauf 2435 erfolgreich); Einzelheiten unter „Stufe 4: Umsetzung und Prüfung“ |
+| 4 | **Editor nach Entwurf C**: Menüband oben, Blatt im Mittelpunkt (Zoom, Seitenzahl), Auswahl im Blatt, das Menüband formatiert das Angeklickte. Löst Seitenleiste und schwebende Leiste ab. | gemergt 29.12.2026 (PR #4072, Merge 7f90340), noch nicht live: Deploy-Lauf 2435 übersprang den Deploy, weil der Version Bump (Lauf 2985) mit einem Netzfehler abbrach (Issue #4073); Einzelheiten unter „Stufe 4: Umsetzung und Prüfung“ |
 | 5 | **Formatvorlagen**: Stile (Titel, Überschrift, Fließtext, Infos) statt Einzelformatierung je Element, Schriftart je Vorlage wählbar. Braucht eine Erweiterung des Datenmodells und eine Regel, wie gespeicherte Einzelformatierungen (`overrides`) übergehen (entschieden am 29.12.2026, siehe „Entschieden“). | offen, als Nächstes (nach Stufe 6) |
 | 6 | **Elemente verschieben**: Blöcke im Blatt umsortieren, Fotos umsetzen, wie im Detailblatt gezeichnet. Neue Funktion; braucht eine Reihenfolge im Datenmodell. | PR #4074 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-6-verschieben`, Commit 37a9df0d); Einzelheiten unter „Stufe 6: Umsetzung und Prüfung“ |
 | 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | offen, nach Stufe 5 |
@@ -359,7 +360,8 @@ funktioniert trotzdem.
   „Vorlage“ mit Miniaturen, „Foto“ mit gewähltem Foto, Zoom 90 % mit gescrolltem Tisch; „Ganze Seite“ ergibt am
   Rechner 74 % (64 % bei offenem Reiter „Vorlage“, dessen Miniaturen das Band höher machen). Kein seitliches Scrollen.
   Am Handy brechen Band und Vorlagen-Reihe um, das Blatt füllt die Breite.
-- CI zu PR #4072 grün (Tests & Build, Firestore Rules, Functions); gemergt am 29.12.2026, Deploy-Lauf 2435 erfolgreich.
+- CI zu PR #4072 grün (Tests & Build, Firestore Rules, Functions); gemergt am 29.12.2026. Noch nicht ausgeliefert: Der
+  Version Bump (Lauf 2985) brach mit einem Netzfehler bei GitHub ab, Deploy-Lauf 2435 übersprang deshalb den Deploy (Issue #4073).
 
 **Nicht geprüft:** iOS, Safari, Firefox; Bedienung nur mit Tastatur über Reiter, Auswahl und Escape hinaus; zwei
 Admins gleichzeitig.
