@@ -32,8 +32,9 @@ module.exports = {
         'src/**/*.test.js', 'scripts/*.js', 'scripts/screenshots/*.js', 'config/*.js', 'config/jest/*.js',
       ],
       project: ['src/**/*.js!', 'scripts/**/*.js', 'config/**/*.js', '!src/**/__fixtures__/**!', '!src/test-utils.js!', '!src/setupTests.js!'],
-      // Playwright bringt die Umgebung mit, in der die Bildschirmfotos entstehen (scripts/screenshots/run.sh)
-      ignoreDependencies: ['playwright'],
+      // Playwright bringt die Umgebung mit, in der die Bildschirmfotos entstehen (scripts/screenshots/run.sh), puppeteer-core
+      // nimmt die Startprobe aus functions/ (scripts/startProbe.js)
+      ignoreDependencies: ['playwright', 'puppeteer-core'],
     },
     functions: {
       entry: ['handlers/*.js!', '**/*.test.js'],

@@ -54,6 +54,8 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      live: ${{ steps.live.outcome }}
 
     steps:
       - name: Checkout
@@ -123,6 +125,11 @@ jobs:
         env:
           PUPPETEER_SKIP_DOWNLOAD: 'true'
           PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: 'true'
+
+      # Fehlt ein Secret oder stolpert der Build beim Start, bliebe die Seite weiß (Tech-Check B10). Dann geht
+      # nichts live, und die alte Version bleibt.
+      - name: Startprobe vor dem Deploy
+        run: node scripts/startProbe.js
 
       - name: Install Firebase CLI
         run: npm install -g firebase-tools@13.35.1
@@ -234,6 +241,11 @@ jobs:
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
 
+      # Und so, wie Hosting sie ausliefert: mit dessen Kopfzeilen, Umleitungen und Zwischenspeicher.
+      - name: Startprobe live
+        id: live
+        run: node scripts/startProbe.js https://broubook.web.app/
+
       - name: Summary
         if: always()
         run: |
@@ -267,6 +279,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ERGEBNIS: ${{ needs.deploy.result }}
+          LIVE: ${{ needs.deploy.outputs.live }}
           VERSIONSLAUF: ${{ github.event.workflow_run.html_url }}
         run: |
           titel="Deploy fehlgeschlagen"
@@ -287,6 +300,10 @@ jobs:
             text="Der Version Bump ist nicht durchgelaufen, deshalb gab es keinen Deploy: $VERSIONSLAUF
 
           Was zuletzt gemergt wurde, ist noch nicht live. Den Lauf neu starten (\"Re-run failed jobs\"), der Deploy folgt dann von selbst, siehe docs/setup/deployment.md. Der nächste grüne Deploy schließt dieses Issue."
+          elif [ "$LIVE" = "failure" ]; then
+            text="Der Deploy ist durch, aber die App startet auf https://broubook.web.app nicht: $lauf
+
+          Der schnelle Weg zurück: Firebase Console, Hosting, Release-Historie, \"Rollback\" auf die vorige Version. Wer die kaputte schon geladen hat, muss die App danach einmal ganz schließen und neu öffnen, Neuladen reicht nicht, siehe docs/setup/deployment.md. Der nächste grüne Deploy schließt dieses Issue."
           else
             text="Der Deploy ist rot oder wurde abgebrochen: $lauf
 

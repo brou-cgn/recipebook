@@ -19,7 +19,7 @@ normalen Arbeit heraus:
 ```
 Pull Request
     └─> CI  (.github/workflows/ci.yml)
-        Tests + Build. Das einzige Tor vor der Produktion.
+        Tests, Build und Startprobe. Das einzige Tor vor dem Merge.
             │
         Merge auf main
             └─> Auto Version Bump  (.github/workflows/version-bump.yml)
@@ -27,8 +27,9 @@ Pull Request
                 und legt die neue Version als Git-Tag an.
                     │
                 └─> Deploy to Firebase Hosting  (.github/workflows/deploy-firebase.yml)
-                    Baut mit der frischen Versionsnummer und deployt
-                    Hosting, Functions, Firestore Rules & Indexes.
+                    Baut mit der frischen Versionsnummer, startet den Build
+                    zur Probe und deployt Hosting, Functions, Firestore Rules
+                    & Indexes. Danach prüft er, ob die Seite live startet.
 ```
 
 #### Warum der Deploy am Version Bump hängt und nicht am Merge
@@ -77,6 +78,22 @@ Functions ändern. Die CLI meldet dann `failed to update function`, wartet und
 schafft es meist im selben Durchlauf (`Successful update operation`); das zählt
 nicht als Fehler.
 
+#### Startet die App auch?
+
+Ein grüner Build heißt nur, dass sich alles übersetzen ließ. Ob die App startet,
+sieht erst ein Browser: Fehlt eine Firebase-Einstellung oder stolpert ein Modul
+beim Laden, bleibt die Seite weiß. `scripts/startProbe.js` öffnet sie deshalb in
+Chrome und wartet, bis die Anmeldung erscheint (Tech-Check B10):
+
+| Wann | Was | Scheitert es |
+|---|---|---|
+| CI, bei jedem Pull Request | der Build mit Platzhaltern | kein Merge |
+| Deploy, vor dem Hochladen | der Build mit den echten Secrets | nichts geht live, die alte Version bleibt |
+| Deploy, danach | <https://broubook.web.app>, und zwar der Build von eben (fünf Versuche über gut eine Minute) | Issue mit dem Weg zurück (Rollback, unten) |
+
+Lokal: `npm run build && node scripts/startProbe.js` (braucht Google Chrome und
+die Pakete aus `functions/`; ein anderer Browser über `CHROME_PATH`).
+
 ### Wenn ein Deploy rot wird oder ausbleibt
 
 Der Job `hinweis` öffnet das Issue „Deploy fehlgeschlagen“ und weist es dem Konto
@@ -110,9 +127,9 @@ Settings → Secrets and variables → Actions:
 | `REACT_APP_FIREBASE_MEASUREMENT_ID` | " |
 | `REACT_APP_FIREBASE_VAPID_KEY` | Web-Push-Benachrichtigungen |
 
-Fehlt eines der `REACT_APP_*`-Secrets, baut der Workflow trotzdem durch – die
-App zeigt dann eine leere Seite, weil die Firebase-Initialisierung im Browser
-fehlschlägt. Das ist der häufigste Grund für „deployed, aber weiß".
+Fehlt eines der `REACT_APP_*`-Secrets, baut der Workflow trotzdem durch. Fehlt
+die Firebase-Konfiguration, schlägt aber der Start im Browser fehl, die Seite
+bliebe leer: Das bemerkt die Startprobe, bevor etwas live geht.
 
 Wie man sie anlegt, steht unten unter „GitHub Secrets einrichten“.
 
@@ -127,6 +144,8 @@ Jeder inhaltliche Fehler bricht sofort ab, statt dreimal dasselbe zu versuchen.
 | `Can't release to … is the current active version` | Derselbe Build ist bereits live. Wird als Erfolg gewertet. |
 | `HTTP Error: 500` / `502` / `503` / `timed out after` | Firebase-seitig. Wird bis zu 3× wiederholt. |
 | Fehler im Build-Schritt | Echter Fehler im Code. Deploy findet nicht statt, die alte Version bleibt live. |
+| `Die App startet nicht (http://127.0.0.1…)` | Der Build läuft, die App nicht: meist ein fehlendes Secret. Deploy findet nicht statt, die alte Version bleibt live. |
+| `Die App startet nicht (https://broubook.web.app/)` | Schon live und kaputt. Zuerst zurückrollen (unten), dann den Grund suchen. |
 
 Ein fehlgeschlagener Deploy nimmt nichts zurück, ist aber nicht unbedingt
 folgenlos: Functions, die vor dem Fehler fertig wurden, laufen schon im neuen
@@ -140,6 +159,12 @@ zum nächsten Merge liegen gelassen.
 Firebase Console → Hosting → Release-Historie → *Rollback* auf einen früheren
 Release. Das betrifft ausschließlich Hosting. Functions und Firestore Rules
 müssen über einen Revert-Commit und den normalen Weg zurückgerollt werden.
+
+Wer die kaputte Version schon geladen hat, behält sie erst einmal, der Service
+Worker liefert sie aus dem Speicher des Geräts. Startet sie noch, holt sie sich
+die nächste Version von selbst. Bleibt sie weiß, hilft Neuladen nicht (im Browser
+nachgestellt, Tech-Check B10): Die App muss einmal **ganz geschlossen** und neu
+geöffnet werden, im Browser heißt das jeder Tab mit ihr.
 
 ### Lokal bauen und prüfen
 

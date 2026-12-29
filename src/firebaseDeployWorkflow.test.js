@@ -196,7 +196,7 @@ describe('Hinweis, wenn der Deploy ausbleibt (Tech-Check B7, B9)', () => {
   const [schritt] = hinweis.steps;
 
   // gh nachgestellt: schreibt jeden Aufruf in eine Zeile und nennt bei der Suche die Nummer des offenen Issues
-  function runHinweis(ergebnis, offenesIssue = '') {
+  function runHinweis(ergebnis, offenesIssue = '', live = '') {
     const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', `
       gh() {
         echo "gh $*" | tr '\\n' ' ' >&2; echo >&2
@@ -207,7 +207,7 @@ describe('Hinweis, wenn der Deploy ausbleibt (Tech-Check B7, B9)', () => {
       encoding: 'utf8',
       timeout: 5000,
       env: {
-        PATH: process.env.PATH, ERGEBNIS: ergebnis, GITHUB_REPOSITORY: 'koch/buch', GITHUB_REPOSITORY_OWNER: 'koch',
+        PATH: process.env.PATH, ERGEBNIS: ergebnis, LIVE: live, GITHUB_REPOSITORY: 'koch/buch', GITHUB_REPOSITORY_OWNER: 'koch',
         GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: '4711', VERSIONSLAUF: 'https://github.com/koch/buch/actions/runs/4710',
       },
     });
@@ -246,6 +246,17 @@ describe('Hinweis, wenn der Deploy ausbleibt (Tech-Check B7, B9)', () => {
     expect(aufrufe[0]).toContain('https://github.com/koch/buch/actions/runs/4710');
   });
 
+  test('live, aber die App startet nicht: nennt den Weg zurück (Tech-Check B10)', () => {
+    expect(schritt.env.LIVE).toBe('${{ needs.deploy.outputs.live }}');
+    expect(workflow.jobs.deploy.outputs).toEqual({ live: '${{ steps.live.outcome }}' });
+    const [aufruf] = runHinweis('failure', '', 'failure');
+
+    expect(aufruf).toMatch(/startet auf https:\/\/broubook\.web\.app nicht: https:\/\/github\.com\/koch\/buch\/actions\/runs\/4711/);
+    expect(aufruf).toContain('Rollback');
+    expect(aufruf).toContain('ganz schließen');
+    expect(runHinweis('failure', '', 'success')[0]).not.toContain('Rollback');
+  });
+
   test('weiter rot: kommentiert das offene Issue, statt ein zweites zu öffnen', () => {
     const aufrufe = runHinweis('failure', '12');
 
@@ -259,6 +270,32 @@ describe('Hinweis, wenn der Deploy ausbleibt (Tech-Check B7, B9)', () => {
     expect(aufrufe[0]).toMatch(/issues\/12\/comments -f body=Wieder grün/);
     expect(aufrufe[1]).toMatch(/^gh api -X PATCH repos\/koch\/buch\/issues\/12 -f state=closed/);
     expect(runHinweis('success')).toEqual([]);
+  });
+});
+
+describe('Startprobe (Tech-Check B10)', () => {
+  const befehle = (job) => job.steps.map(({ name, run = '' }) => (run.startsWith('node scripts/startProbe.js') ? run : name));
+
+  test('im Deploy zweimal: bevor etwas live geht, und danach auf der echten Adresse', () => {
+    const schritte = befehle(workflow.jobs.deploy);
+    const stelle = (name) => schritte.indexOf(name);
+    const deploy = stelle('Deploy (Hosting, Functions, Firestore & Storage Rules, Indexes)');
+
+    // Sie nimmt puppeteer-core aus functions/
+    expect(stelle('Install Functions dependencies')).toBeGreaterThan(stelle('Build'));
+    expect(stelle('node scripts/startProbe.js')).toBeGreaterThan(stelle('Install Functions dependencies'));
+    expect(stelle('node scripts/startProbe.js')).toBeLessThan(deploy);
+    expect(stelle('node scripts/startProbe.js https://broubook.web.app/')).toBeGreaterThan(deploy);
+    expect(workflow.jobs.deploy.steps.find(({ id }) => id === 'live').run).toBe('node scripts/startProbe.js https://broubook.web.app/');
+  });
+
+  test('in der CI mit jedem Pull Request, mit Platzhaltern statt der echten Konfiguration', () => {
+    const { test: job } = parse(fs.readFileSync(path.resolve(__dirname, '../.github/workflows/ci.yml'), 'utf8')).jobs;
+    const schritte = befehle(job);
+
+    expect(schritte.indexOf('node scripts/startProbe.js')).toBeGreaterThan(schritte.indexOf('Install functions dependencies'));
+    expect(schritte.indexOf('Install functions dependencies')).toBeGreaterThan(schritte.indexOf('Build'));
+    expect(job.steps.find(({ name }) => name === 'Build').env).toHaveProperty('REACT_APP_FIREBASE_API_KEY', 'platzhalter');
   });
 });
 
