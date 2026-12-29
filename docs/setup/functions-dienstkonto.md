@@ -1,9 +1,8 @@
 # Eigenes Dienstkonto für die Cloud Functions (Tech-Check S15, S53)
 
-Stand: 29.12.2026. Seit Deploy-Lauf 2432 laufen alle Functions unter dem eigenen Konto (Schritte 1 bis 4, S15). Offen ist
-Schritt 5 (S53): den beiden Standardkonten die Rolle Bearbeiter entziehen. **Nicht einfach entfernen:** Ohne 5a
-droht ein stiller Ausfall (geplante Jobs, BigQuery-Export), und der nächste Deploy, der Functions ändert, scheitert beim
-Bauen.
+Stand: 29.12.2026. Seit Deploy-Lauf 2432 laufen alle Functions unter dem eigenen Konto (Schritte 1 bis 4, S15). Schritt 5
+(S53), den beiden Standardkonten die Rolle Bearbeiter entziehen, läuft: a) und b) sind erledigt. **Die Reihenfolge
+einhalten:** Ohne a) können geplante Jobs ausfallen, und der nächste Deploy, der Functions ändert, scheitert beim Bauen.
 
 ## Worum es geht
 
@@ -18,25 +17,30 @@ Welches Konto gilt, steht in `functions/shared/runtimeOptions.js` (`FUNCTIONS_SE
 Änderung gilt beim nächsten Deploy für **alle** Functions auf einmal; `functions/runtimeOptions.test.js`
 prüft, dass keine Function ausschert.
 
-## Was noch an den Standardkonten hängt
+## Was an den Standardkonten hängt
 
-Erhoben am 29.12.2026 aus dem Quelltext der Firebase-CLI, der Dokumentation von Google und
-`gcloud builds get-default-service-account`. Was im Projekt wirklich eingestellt ist, zeigt 5b.
+Nachgesehen am 29.12.2026 mit den Befehlen aus 5b. Nur das Konto von Cloud Build stammt aus Googles Dokumentation, die
+letzten Builds zeigt 5c.
 
-| Was | Konto | Was es ohne Bearbeiter braucht |
+| Was | Konto | Folge |
 |---|---|---|
-| Cloud Build: baut die Functions bei jedem Deploy, der sie ändert | Compute | `roles/cloudbuild.builds.builder` |
-| Auslöser der Erweiterung „Stream Firestore to BigQuery“ (`docs/architecture/security.md`) | Compute | `roles/eventarc.eventReceiver` und `roles/run.invoker` |
-| Geplante Jobs, die es vor der Umstellung schon gab | Compute | auf das eigene Konto umstellen |
-| Prüfung der Firebase-CLI vor jedem Deploy | App Engine | keine Rolle, aber das Konto muss bestehen bleiben |
+| Cloud Build: baut die Functions bei jedem Deploy, der sie ändert | Compute | braucht `roles/cloudbuild.builds.builder` |
+| 9 von 16 geplanten Jobs | Compute | am selben Tag auf das eigene Konto umgestellt (5a) |
+| Prüfung der Firebase-CLI vor jedem Deploy | App Engine | braucht keine Rolle, aber das Konto muss bestehen bleiben |
+
+Sonst läuft nichts darunter, keine Function, kein Dienst und kein Auslöser. Auch der BigQuery-Export nicht: Er hat eigene
+Konten (`docs/architecture/security.md`).
 
 **Falle bei den geplanten Jobs:** Wechselt das Konto, schreibt die Firebase-CLI (16.0.1) einen vorhandenen Job in Cloud
-Scheduler nur neu, wenn sich auch Zeitplan, Zeitzone, Frist oder Wiederholung ändern. Nachgespielt mit der echten CLI
-und unseren Functions gegen nachgebaute Google-Dienste, rufen mindestens 9 von 16 Jobs ihre Function
-weiter mit dem Compute-Standardkonto auf. Solange es Bearbeiter ist, fällt das nicht auf. Danach käme es nur noch mit
-`roles/run.invoker` durch, denn das Aufrufrecht an der einzelnen Function trägt die CLI nur für das neue Konto ein.
-Saubere Nachtläufe beweisen also erst nach 5a etwas. Wer `FUNCTIONS_SERVICE_ACCOUNT` noch einmal ändert, stellt die Jobs
-danach wieder so um.
+Scheduler nur neu, wenn sich auch Zeitplan, Zeitzone, Frist oder Wiederholung ändern. Deshalb riefen nach der Umstellung
+9 Jobs ihre Function weiter mit dem Compute-Standardkonto auf. Solange es Bearbeiter ist, fällt das nicht auf. Danach käme
+es nur noch mit `roles/run.invoker` durch, denn das Aufrufrecht an der einzelnen Function trägt die CLI nur für das neue
+Konto ein. Wer `FUNCTIONS_SERVICE_ACCOUNT` noch einmal ändert, stellt die Jobs danach wieder so um.
+
+**Bearbeiter allein reicht nicht:** Das Compute-Standardkonto hat auf Projektebene auch
+`roles/iam.serviceAccountTokenCreator`, vermutlich aus der Zeit, als die Functions damit signierten. Damit stellt es sich
+Zugangstoken für **jedes** Dienstkonto des Projekts aus, auch für eins mit Bearbeiter. Die Functions brauchen das nicht
+mehr, ihr eigenes Konto hat die Rolle nur auf sich selbst. Sie geht deshalb in 5d mit weg.
 
 ## Welche Rollen der Code braucht
 
@@ -107,18 +111,16 @@ Die Schritte 1 bis 4 sind seit dem 29.12.2026 erledigt.
 
 5. Den Standardkonten die Rolle Bearbeiter entziehen (S53), in dieser Reihenfolge.
 
-   **a) Vorbereiten.** Nimmt niemandem etwas weg: Das Compute-Standardkonto bekommt die drei Rollen, die es ohne
-   Bearbeiter braucht, und geplante Jobs, die es noch benutzen, wechseln auf das eigene Konto. Die letzte Zeile schaltet
-   die Auskunft frei, wann ein Konto zuletzt benutzt wurde (kostenlos).
+   **a) Vorbereiten** (erledigt am 29.12.2026). Nimmt niemandem etwas weg: Das Compute-Standardkonto bekommt die Rolle, mit
+   der es ohne Bearbeiter noch bauen kann, und geplante Jobs, die es benutzen, wechseln auf das eigene Konto. Die letzte
+   Zeile schaltet die Auskunft frei, wann ein Konto zuletzt benutzt wurde (kostenlos).
 
    ```bash
    gcloud config set project broubook
    ALT=78971303279-compute@developer.gserviceaccount.com
    NEU=recipebook-functions@broubook.iam.gserviceaccount.com
 
-   for rolle in roles/cloudbuild.builds.builder roles/eventarc.eventReceiver roles/run.invoker; do
-     gcloud projects add-iam-policy-binding broubook --member="serviceAccount:$ALT" --role="$rolle" --condition=None --format=none
-   done
+   gcloud projects add-iam-policy-binding broubook --member="serviceAccount:$ALT" --role=roles/cloudbuild.builds.builder --condition=None --format=none
 
    for job in $(gcloud scheduler jobs list --location=us-central1 --filter="httpTarget.oidcToken.serviceAccountEmail=$ALT" --format="value(name.basename())"); do
      gcloud scheduler jobs update http "$job" --location=us-central1 --oidc-service-account-email="$NEU" --format=none && echo "umgestellt: $job"
@@ -127,7 +129,8 @@ Die Schritte 1 bis 4 sind seit dem 29.12.2026 erledigt.
    gcloud services enable policyanalyzer.googleapis.com
    ```
 
-   **b) Nachsehen, was noch an den Standardkonten hängt.** Liest nur.
+   **b) Nachsehen, was noch an den Standardkonten hängt** (erledigt am 29.12.2026, Ergebnis oben). Liest nur. Außer unter
+   „Rollen“ und „Zuletzt benutzt“ darf nichts stehen.
 
    ```bash
    ALTE='compute@developer|@appspot'
@@ -138,48 +141,60 @@ Die Schritte 1 bis 4 sind seit dem 29.12.2026 erledigt.
    echo "== Auslöser unter altem Konto"
    gcloud eventarc triggers list --location=- --filter="serviceAccount~'$ALTE'" --format="value(name.basename())"
    echo "== Functions und Dienste unter altem oder unbekanntem Konto"
-   gcloud functions list --filter="NOT serviceAccountEmail~'^(recipebook-functions|ext-)' AND NOT serviceConfig.serviceAccountEmail~'^(recipebook-functions|ext-)'" --format="value(name.basename(), serviceAccountEmail, serviceConfig.serviceAccountEmail)"
-   gcloud run services list --filter="NOT spec.template.spec.serviceAccountName~'^(recipebook-functions|ext-)'" --format="value(metadata.name, spec.template.spec.serviceAccountName)"
+   gcloud functions list --filter="NOT serviceConfig.serviceAccountEmail~'^(recipebook-functions|firebase-fn-)'" --format="value(name.basename(), serviceConfig.serviceAccountEmail)"
+   gcloud run services list --filter="NOT spec.template.spec.serviceAccountName~'^(recipebook-functions|firebase-fn-)'" --format="value(metadata.name, spec.template.spec.serviceAccountName)"
    echo "== Zuletzt benutzt"
    gcloud policy-intelligence query-activity --activity-type=serviceAccountLastAuthentication --project=broubook --limit=unlimited --format="value(fullResourceName.basename(), activity.lastAuthenticatedTime)" | grep -E "$ALTE"
    ```
 
-   Weiter geht es, wenn unter „Rollen“ beim Compute-Standardkonto neben `roles/editor` die drei Rollen aus a) stehen,
-   unter „Geplante Jobs“ und „Functions und Dienste“ nichts steht und unter „Auslöser“ höchstens Namen, die mit `ext-`
-   beginnen (die Erweiterung). Alles andere zuerst klären.
-
-   **c) Eine Nacht abwarten,** nach 10 Uhr dann die letzten Läufe ansehen:
+   **c) Letzte Prüfung vor dem Entziehen.** Liest nur.
 
    ```bash
-   gcloud scheduler jobs list --location=us-central1 --format="table(name.basename():label=JOB, lastAttemptTime.date(tz='Europe/Berlin', format='%d.%m. %H:%M'):label=LETZTER_LAUF, status.code:label=FEHLER)"
+   echo "== Auslöser je Konto"
+   gcloud eventarc triggers list --location=- --format="value(serviceAccount)" | sort | uniq -c
+   echo "== Die letzten Builds je Konto"
+   gcloud builds list --region=us-central1 --limit=50 --format="value(serviceAccount.basename())" | sort | uniq -c
+   echo "== Virtuelle Maschinen und Cloud-Run-Jobs"
+   gcloud compute instances list --quiet --format="value(name, serviceAccounts[].email)"
+   gcloud run jobs list --format="value(metadata.name, spec.template.spec.template.spec.serviceAccountName)"
+   echo "== Eigene Schlüssel der Standardkonten"
+   for konto in 78971303279-compute@developer.gserviceaccount.com broubook@appspot.gserviceaccount.com; do
+     gcloud iam service-accounts keys list --iam-account="$konto" --managed-by=user --format="value(name.basename(), validAfterTime)"
+   done
+   echo "== Letzte Läufe"
+   gcloud scheduler jobs list --location=us-central1 --sort-by=~lastAttemptTime --format="table(name.basename():label=JOB, lastAttemptTime.date(tz='Europe/Berlin', format='%d.%m. %H:%M'):label=LETZTER_LAUF, status.code:label=FEHLER)"
    ```
 
-   `FEHLER` ist leer, wenn der letzte Lauf geklappt hat; 7 heißt, der Aufruf war nicht erlaubt. Alle Jobs müssen seit a)
-   gelaufen sein, außer `vorschaubilderNachtragen` (nur dienstags).
+   Weiter geht es, wenn
+   - bei den Auslösern kein Standardkonto steht
+   - keine virtuelle Maschine und kein Cloud-Run-Job aufgeführt ist (die Meldung, dass Compute Engine nicht eingeschaltet
+     ist, heißt dasselbe)
+   - kein Schlüssel aufgeführt ist, sonst benutzt vielleicht ein Programm von außen das Konto
+   - Jobs, die seit a) gelaufen sind, unter `FEHLER` nichts zeigen (7 heißt, der Aufruf war nicht erlaubt);
+     `recoverStuckImportJobs` läuft alle zehn Minuten und zeigt es deshalb als erster
 
-   **d) Dem Compute-Standardkonto die Rolle Bearbeiter entziehen:**
+   Eine Nacht abzuwarten ist nicht nötig: Bis auf die Builds benutzt dann nichts mehr das Compute-Standardkonto.
+
+   **d) Dem Compute-Standardkonto alles außer dem Bauen entziehen:** Bearbeiter, den Token-Ersteller und zwei Rollen für
+   Auslöser und Aufrufe, die es nicht mehr braucht.
 
    ```bash
-   gcloud projects remove-iam-policy-binding broubook --member="serviceAccount:78971303279-compute@developer.gserviceaccount.com" --role=roles/editor --condition=None --format=none
+   for rolle in roles/editor roles/iam.serviceAccountTokenCreator roles/run.invoker roles/eventarc.eventReceiver; do
+     gcloud projects remove-iam-policy-binding broubook --member="serviceAccount:78971303279-compute@developer.gserviceaccount.com" --role="$rolle" --condition=None --format=none
+   done
    ```
 
-   Zurück geht es mit demselben Befehl und `add-iam-policy-binding` statt `remove-iam-policy-binding`. Beides braucht ein
+   Zurück geht es mit derselben Schleife und `add-iam-policy-binding` statt `remove-iam-policy-binding`. Beides braucht ein
    paar Minuten, bis es wirkt.
 
    **e) Prüfen:**
    - einen PR mergen, der etwas in `functions/` ändert, und den Deploy ansehen (ohne Änderung überspringt die CLI das
      Bauen, dann beweist ein grüner Deploy nichts)
-   - ein Rezept speichern: In BigQuery steht danach eine neue Zeile in `firestore_export.recipes_raw_changelog`.
-     Bleibt sie aus, gleich zurück: Nicht zugestellte Ereignisse versucht Google nur 24 Stunden lang erneut
-   - am nächsten Morgen c) wiederholen
+   - am nächsten Morgen nach 10 Uhr die letzten Läufe aus c) ansehen: Alle Jobs müssen gelaufen sein, außer
+     `vorschaubilderNachtragen` (nur dienstags)
 
-   **f) App-Engine-Standardkonto,** wenn e) in Ordnung ist. Nur entziehen, wenn b) unter „Zuletzt benutzt“ für
-   `broubook@appspot.gserviceaccount.com` kein Datum nennt (die Auskunft reicht etwa 90 Tage zurück) und das Konto keine
-   eigenen Schlüssel hat:
-
-   ```bash
-   gcloud iam service-accounts keys list --iam-account=broubook@appspot.gserviceaccount.com --managed-by=user
-   ```
+   **f) App-Engine-Standardkonto,** wenn der Deploy aus e) durch ist. b) nannte unter „Zuletzt benutzt“ kein Datum (die Auskunft
+   reicht etwa 90 Tage zurück, hinkt aber einige Tage nach). Hat es laut c) auch keinen eigenen Schlüssel:
 
    ```bash
    gcloud projects remove-iam-policy-binding broubook --member="serviceAccount:broubook@appspot.gserviceaccount.com" --role=roles/editor --condition=None --format=none
