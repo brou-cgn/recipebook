@@ -885,6 +885,25 @@ const SCREENS = [
   },
   { name: 'rezept', run: async (page, shot) => { await openRecipe(page, 'Linsensuppe mit Kreuzkümmel'); await shot(); } },
   {
+    // Küchentypen als Text und als Symbol: Zwischen Text und Symbol muss Abstand sein (29.12.2026: klebte aneinander)
+    name: 'rezept-kuechensymbol',
+    run: async (page, shot) => {
+      const blatt = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#4a7c59" stroke-width="1.5"><path d="M1 3c10-2 22 0 21 13-9 4-20 0-21-13zM5 7l18 15"/></svg>';
+      await setDoc('buttonIcons/cuisineType__Vegetarisch', { value: `data:image/svg+xml;utf8,${encodeURIComponent(blatt)}` });
+      await patchDoc('recipes/rezept-linsensuppe', { kulinarik: ['Vegetarisch', 'Orientalische Küche', 'Weihnachtliche Küche'] });
+      try {
+        await page.reload({ waitUntil: 'load' });
+        await page.locator('.hamburger-btn').waitFor({ timeout: 30000 });
+        await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+        await page.locator('.cuisine-badge-icon-img').waitFor();
+        await shot();
+      } finally {
+        await patchDoc('recipes/rezept-linsensuppe', { kulinarik: RECIPES.find((r) => r.id === 'rezept-linsensuppe').kulinarik });
+        await deleteDoc('buttonIcons/cuisineType__Vegetarisch');
+      }
+    },
+  },
+  {
     // Weder eigenes Foto noch Kategoriebild (Tech-Check P75): „Kochmodus“ und „Schließen“ stehen trotzdem oben, am Rechner bleibt die Kopfleiste
     name: 'rezept-ohne-bild',
     variants: ['desktop-hell', 'handy-hell', 'handy-dunkel', 'tablet-hell'],

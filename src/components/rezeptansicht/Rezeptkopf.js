@@ -117,10 +117,11 @@ function Kulinarik({ kulinarik, symbole }) {
     <div className="recipe-cuisine-line">
       <span className="metadata-label metadata-label--hidden">{tAnsicht('kulinarik')}</span>
       <span className="metadata-value cuisine-badge">
+        {/* Den Abstand macht die Stildatei: Leerzeichen am Ende eines inline-flex-Elements zeigt der Browser nicht */}
         {sortiert.map((typ, i) => (
-          <span key={i} className="cuisine-badge-item">
+          <span key={i} className={`cuisine-badge-item${sortiert[i + 1]?.symbol ? ' cuisine-badge-item--vor-symbol' : ''}`}>
             {zeige(typ)}
-            {i < sortiert.length - 1 && (sortiert[i + 1].symbol ? '  ' : ', ')}
+            {i < sortiert.length - 1 && (sortiert[i + 1].symbol ? ' ' : ', ')}
           </span>
         ))}
       </span>

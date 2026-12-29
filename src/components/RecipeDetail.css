@@ -777,6 +777,14 @@ p.recipe-translation-note {
   align-items: center;
 }
 
+.cuisine-badge-item:not(:last-child) {
+  margin-right: 0.3em;
+}
+
+.cuisine-badge-item--vor-symbol:not(:last-child) {
+  margin-right: 0.7em;
+}
+
 .cuisine-badge-icon-img {
   height: 0.85rem;
   width: auto;
