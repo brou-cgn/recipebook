@@ -1,12 +1,13 @@
 /**
  * Aufräumen beim Löschen eines Kontos: Der Löschzweig von syncPublicProfile (handlers/admin.js) ruft `raeumeKontoAuf`, sobald
- * users/{uid} weg ist. Entscheidungen des Eigentümers vom 25.10.2026 (Tech-Check S23) und 28.12.2026 (S49):
+ * users/{uid} weg ist. Entscheidungen des Eigentümers vom 25.10.2026 (Tech-Check S23), 28.12.2026 (S49) und 29.12.2026 (S50):
  *
  * Weg ist alles Private: der Login samt E-Mail-Adresse, Gästeliste, Events, Wichtelrunden, private Menüs, nicht öffentliche Rezepte
  * (Entwürfe, unbestätigte Importe, Rezepte nur in privaten Listen), eigene Listen ohne andere Mitglieder, Kochtagebuch, Vorrat,
  * Merklisten, Kochsitzung, Follow-Verbindungen und alles, was sonst unter users/{uid} liegt.
  *
  * Es bleibt, was andere mitbenutzen: öffentliche Rezepte und Menüs, Bewertungen, eigene Getränke und Listen mit anderen Mitgliedern.
+ * Bewertungen und die Aufruf-Protokolle für Admins verlieren den Namen, die App zeigt dort „Anonym“.
  *
  * Mit einem Rezept gehen seine Bewertungen und alle cookDates darauf (auch von anderen). Seine Fotos löscht der Trigger
  * raeumeRezeptFotosAuf, sofern keine Version eines anderen Mitglieds sie noch zeigt. Verweise anderer auf Gelöschtes (Menüs,
@@ -16,6 +17,7 @@
  * Konto hängt, gehört hierher; accountCleanup.test.js vergleicht mit firestore.rules.
  */
 
+const {CALL_LOGS} = require('./callLogConsolidation');
 const {cleanupFollowData} = require('./followCleanup');
 const {loescheRundenVon} = require('./wichteln');
 
@@ -30,6 +32,8 @@ const MIT_FELD = {
   recipeSwipeFlags: 'userID',
   cookingTimerAlarms: 'uid',
 };
+// Namen in den Aufruf-Protokollen, dort steht er an jedem Eintrag
+const NAMEN = ['userVorname', 'userNachname'];
 // Unterseiten von users/{uid}, die bleiben: Mit den eigenen Getränken rechnen alle Mitglieder
 const BLEIBENDE_UNTERSEITEN = ['customDrinks'];
 // Rollen, die eine Liste verwalten dürfen (isEditOrAdmin in firestore.rules)
@@ -38,19 +42,41 @@ const VERWALTENDE_ROLLEN = ['edit', 'moderator', 'admin'];
 const isUid = (value) => typeof value === 'string' && value.length > 0 && value.length <= 128 &&
   !value.includes('/');
 
-const loescheRefs = async (db, refs) => {
+/** Schreibt in Paketen: `schreibe` bekommt je Verweis den Batch und den Verweis. */
+const inPaketen = async (db, refs, schreibe) => {
   for (let i = 0; i < refs.length; i += BATCH_SIZE) {
     const batch = db.batch();
-    refs.slice(i, i + BATCH_SIZE).forEach((ref) => batch.delete(ref));
+    refs.slice(i, i + BATCH_SIZE).forEach((ref) => schreibe(batch, ref));
     await batch.commit();
   }
 };
+
+const loescheRefs = (db, refs) => inPaketen(db, refs, (batch, ref) => batch.delete(ref));
 
 /** Löscht alle Dokumente einer Sammlung mit `feld == wert`. Lädt nur die Verweise, nicht den Inhalt. */
 const loescheWo = async (db, sammlung, feld, wert) => {
   const treffer = await db.collection(sammlung).where(feld, '==', wert).select().get();
   await loescheRefs(db, treffer.docs.map((doc) => doc.ref));
 };
+
+/** Nimmt `felder` aus allen Dokumenten der Abfrage, der Rest bleibt stehen. */
+const entferneFelder = async ({FieldValue}, db, abfrage, felder) => {
+  const treffer = await abfrage.select().get();
+  const leer = felder.flatMap((feld) => [feld, FieldValue.delete()]);
+  await inPaketen(db, treffer.docs.map((doc) => doc.ref), (batch, ref) => batch.update(ref, ...leer));
+};
+
+/** Je Aufruf-Protokoll drei Schritte: Einzelaufrufe, Monate und Jahre je Anwender, Tage mit allen Anwendern im Feld `users`. */
+const namenImProtokoll = (firestore, db, uid) => Object.fromEntries(CALL_LOGS.flatMap(({source, target, days}) => {
+  const {FieldPath} = firestore;
+  const jeAnwender = (sammlung) => entferneFelder(firestore, db, db.collection(sammlung).where('userId', '==', uid), NAMEN);
+  return [
+    [source, () => jeAnwender(source)],
+    [target, () => jeAnwender(target)],
+    [days, () => entferneFelder(firestore, db, db.collection(days).where(new FieldPath('users', uid, 'userId'), '==', uid),
+        NAMEN.map((name) => new FieldPath('users', uid, name)))],
+  ];
+}));
 
 /** Danach kann sich die Person mit derselben Adresse neu registrieren. */
 const loescheLogin = async (auth, uid) => {
@@ -162,6 +188,9 @@ const raeumeKontoAuf = async (firestore, {db, auth}, uid) => {
     'wichtelRunden': () => loescheRundenVon(db, uid),
     'menus': () => loeschePrivateMenues(db, uid),
     'recipes': () => loescheNichtOeffentlicheRezepte(db, uid),
+    // erst nach den Rezepten, mit den gelöschten gehen auch ihre Bewertungen
+    'ratings': () => entferneFelder(firestore, db, db.collectionGroup('ratings').where('userId', '==', uid), ['raterName']),
+    ...namenImProtokoll(firestore, db, uid),
     'groups': () => raeumeListenAuf(firestore, db, uid),
     // liest noch users/{uid}/followBlocks, deshalb vor den Unterseiten
     'follows': () => cleanupFollowData(firestore, db, uid),

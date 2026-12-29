@@ -45,6 +45,8 @@ export function expandCallDays(days) {
 const countOf = (aggregate) => (Number.isFinite(aggregate.count) ? aggregate.count : 0);
 const formatNumber = (value) => Number(value).toLocaleString('de-DE');
 const nameKey = (entry) => `${entry.userNachname || ''} ${entry.userVorname || ''}`;
+/** Aufrufe eines gelöschten Kontos bleiben ohne Namen stehen (functions/accountCleanup.js, Tech-Check S50). */
+const vornameVon = ({ userVorname, userNachname }) => userVorname || (userNachname ? '' : 'Anonym');
 
 /** Neuester Zeitraum zuerst, darin die meisten Aufrufe zuerst. */
 function sortAggregates(aggregates) {
@@ -135,7 +137,7 @@ function CallLogPanel({ kind, log, limit, canSeeEmails, getEmail, ownUserId }) {
                   <tr key={call.id}>
                     <td>{formatCallTime(call)}</td>
                     {isRecipe && <td>{call.recipeTitle}</td>}
-                    <td>{call.userVorname}</td>
+                    <td>{vornameVon(call)}</td>
                     <td>{call.userNachname}</td>
                     {canSeeEmails && <td className="app-calls-col-desktop">{emailOf(call)}</td>}
                     <td className="app-calls-col-desktop">{call.isGuest ? 'Gast' : 'Angemeldet'}</td>
@@ -182,7 +184,7 @@ function CallLogPanel({ kind, log, limit, canSeeEmails, getEmail, ownUserId }) {
                 {aggregates.map((entry) => (
                   <tr key={entry.id}>
                     <td>{formatCallPeriod(entry)}</td>
-                    <td>{entry.isGuest ? 'Alle Gäste' : entry.userVorname}</td>
+                    <td>{entry.isGuest ? 'Alle Gäste' : vornameVon(entry)}</td>
                     <td>{entry.isGuest ? '' : entry.userNachname}</td>
                     {canSeeEmails && <td className="app-calls-col-desktop">{emailOf(entry)}</td>}
                     <td className="app-calls-col-desktop">{entry.isGuest ? 'Gast' : 'Angemeldet'}</td>

@@ -224,17 +224,20 @@ Namen ab und löscht nie eine. Was kein Menü mehr nennt, löscht nachts um 1:30
 ## Konto löschen
 
 Ein Konto löscht nur ein Admin, in der Benutzerverwaltung. Die App entfernt dabei nur `users/{uid}`; den Rest räumt der
-Trigger `syncPublicProfile` auf (`functions/accountCleanup.js`, Entscheidungen des Eigentümers vom 25.10. und 28.12.2026,
-Tech-Check S23 und S49). Es gibt kein Zurück.
+Trigger `syncPublicProfile` auf (`functions/accountCleanup.js`, Entscheidungen des Eigentümers vom 25.10., 28.12. und
+29.12.2026, Tech-Check S23, S49 und S50). Es gibt kein Zurück.
 
 | Weg | Bleibt |
 | --- | --- |
 | Login samt E-Mail-Adresse, Profil und Profilfoto | Öffentliche Rezepte und Menüs |
 | Gästeliste, Events, Wichtelrunden (auch laufende) | Eigene Getränke (`customDrinks`), mit ihnen rechnen alle |
-| Private Menüs (ihre Collagen im nächsten Nachtlauf), nicht öffentliche Rezepte samt Fotos | Bewertungen, mit Vornamen |
+| Private Menüs (ihre Collagen im nächsten Nachtlauf), nicht öffentliche Rezepte samt Fotos | Bewertungen, ohne Namen |
 | Eigene Listen ohne andere Mitglieder, samt offenen Einladungen | Listen mit anderen Mitgliedern: Sie gehen an ein Mitglied über, das Listen verwalten darf, sonst an das nächste |
-| Kochtagebuch, Vorrat, Einkaufslisten, Merklisten, Kochsitzung, Weckrufe, unfertige Importe | Aufruf-Protokolle für Admins, mit Namen (Tech-Check S50) |
+| Kochtagebuch, Vorrat, Einkaufslisten, Merklisten, Kochsitzung, Weckrufe, unfertige Importe | Aufruf-Protokolle für Admins, ohne Namen |
 | Follow-Verbindungen in beide Richtungen, Kurzbefehl-Schlüssel, alles übrige unter `users/{uid}` | Rezeptverlauf in BigQuery (siehe unten) |
+
+An Bewertungen und Aufrufen steht danach „Anonym“, gezählt werden sie weiter. Die Einträge tragen noch die uid; sie führt
+zu keiner Person mehr. Konten, die vor dem 29.12.2026 gelöscht wurden, stehen dort weiter mit Namen.
 
 Scheitert ein Schritt, laufen die übrigen trotzdem, und die Function endet mit einem Fehler, der sie nennt. Der alte Login
 kann noch bis zu eine Stunde gelten, so lange läuft ein ausgestelltes Token. Eine neue Sammlung, die an einem Konto hängt,

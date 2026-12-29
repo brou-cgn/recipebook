@@ -568,7 +568,7 @@ function UserManagement({ onBack, currentUser, allUsers = [] }) {
             Gelöscht wird alles Private: der Login, Gästeliste, Events und Wichtelrunden (auch laufende), private Menüs,
             nicht öffentliche Rezepte, eigene Listen, Kochtagebuch, Merklisten und Follow-Verbindungen. Eine Liste mit
             anderen Mitgliedern geht an eines von ihnen über. Öffentliche Rezepte und Menüs, Bewertungen und eigene
-            Getränke bleiben.
+            Getränke bleiben, ohne den Namen.
           </p>
           <div className="modal-actions">
             <Button onClick={handleCancelDelete}>

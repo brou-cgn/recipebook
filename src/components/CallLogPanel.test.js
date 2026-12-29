@@ -165,6 +165,19 @@ describe('CallLogPanel', () => {
     expect(screen.getByText(/Zusammengefasst:/).textContent).toBe('Zusammengefasst: 37 Aufrufe in 4 Einträgen (gefiltert)');
   });
 
+  it('calls of a deleted account stay, shown as „Anonym“ (Tech-Check S50)', () => {
+    renderPanel({
+      log: {
+        loading: false,
+        calls: [rawCall('weg', undefined, undefined), rawCall('halb', '', 'Bauer')],
+        days: [{ id: '2026-11-03', day: '2026-11-03', users: { weg: { userId: 'u-weg', isGuest: false, count: 4 } } }],
+        aggregates: [],
+      },
+    });
+    const namen = screen.getAllByRole('row').map((row) => within(row).queryAllByRole('cell').slice(1, 3).map((cell) => cell.textContent));
+    expect(namen.filter((zelle) => zelle.length > 0)).toEqual([['Anonym', ''], ['', 'Bauer'], ['Anonym', '']]);
+  });
+
   it('expandCallDays tolerates incomplete day documents', () => {
     expect(expandCallDays(undefined)).toEqual([]);
     expect(expandCallDays([{ id: '2026-11-03' }])).toEqual([]);
