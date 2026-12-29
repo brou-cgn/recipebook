@@ -93,7 +93,7 @@ Alle Entscheidungen vom Eigentümer am 25.11.2026 per Auswahl, soweit nicht ande
 | 3 | **Formatliste** nach Entwurf C: Übersicht mit einer Karte je Format und der Regel in Klartext, ein Format zur Zeit im Editor im Vollfenster, Speichern immer erreichbar, Einleitungstext neu (du). Der Vorlagen-Editor selbst (Galerie, Bedienfeld, schwebende Leiste) bleibt bis Stufe 4, wie er ist. | gemergt 25.11.2026 (PR #3796, Merge e7f1c3c, Deploy-Lauf 2163 erfolgreich); Einzelheiten unter „Stufe 3: Umsetzung und Prüfung“ |
 | 4 | **Editor nach Entwurf C**: Menüband oben, Blatt im Mittelpunkt (Zoom, Seitenzahl), Auswahl im Blatt, das Menüband formatiert das Angeklickte. Löst Seitenleiste und schwebende Leiste ab. | gemergt 29.12.2026 (PR #4072, Merge 7f90340, Deploy-Lauf 2435 erfolgreich); Einzelheiten unter „Stufe 4: Umsetzung und Prüfung“ |
 | 5 | **Formatvorlagen**: Stile (Titel, Überschrift, Fließtext, Infos) statt Einzelformatierung je Element, Schriftart je Vorlage wählbar. Braucht eine Erweiterung des Datenmodells und eine Regel, wie gespeicherte Einzelformatierungen (`overrides`) übergehen (entschieden am 29.12.2026, siehe „Entschieden“). | offen, als Nächstes (nach Stufe 6) |
-| 6 | **Elemente verschieben**: Blöcke im Blatt umsortieren, Fotos umsetzen, wie im Detailblatt gezeichnet. Neue Funktion; braucht eine Reihenfolge im Datenmodell. | Branch `claude/drucklayout-stufe-6-verschieben` (noch kein PR); Einzelheiten unter „Stufe 6: Umsetzung und Prüfung“ |
+| 6 | **Elemente verschieben**: Blöcke im Blatt umsortieren, Fotos umsetzen, wie im Detailblatt gezeichnet. Neue Funktion; braucht eine Reihenfolge im Datenmodell. | PR #4074 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-6-verschieben`, Commit 37a9df0d); Einzelheiten unter „Stufe 6: Umsetzung und Prüfung“ |
 | 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | offen, nach Stufe 5 |
 
 Reihenfolge 2 vor 3 bis 6, damit die neue Oberfläche in der bereinigten Struktur entsteht. Für die offenen Stufen
@@ -371,7 +371,7 @@ das Fenster, sondern nur die Auswahl.
 
 ## Stufe 6: Umsetzung und Prüfung (29.12.2026)
 
-Branch `claude/drucklayout-stufe-6-verschieben`, begonnen auf Stufe 4; da PR #4072 noch in derselben Session gemergt wurde, geht der PR gegen `main`.
+PR #4074 (Branch `claude/drucklayout-stufe-6-verschieben`, Commit 37a9df0d), begonnen auf Stufe 4; da PR #4072 noch in derselben Session gemergt wurde, geht der PR gegen `main`.
 
 **Datenmodell** (`src/utils/print/printOrder.js`): Jedes Format speichert in `order` die Element-IDs von oben nach
 unten; die fünf Vorlagen liefern nur noch die Startreihenfolge (`FLOW_ORDER_DEFAULT`: Titel, Fotos, Autor & Datum,
@@ -419,10 +419,13 @@ alle drei ausgeblendet, steht das Foto im Fluss. Druck und Vorschau nutzen dense
   Ablageflächen, Seiten tauschen), Vorlagen-Editor (11 neue: Knöpfe in allen Reitern mit Enden, ausgeblendete
   Elemente, Paar und „Seiten tauschen“, Foto an der Seite, Alt+Pfeil, Ziehen in eine Lücke, ans Ende, Foto neben
   den Titel und zurück, Tauschen durch Ziehen, Escape und Loslassen ohne Ziel, Vorlage fragt bei geänderter
-  Reihenfolge). `npm run lint:ci`, `npm run test:ci`, `npm run knip`, `npx vite build`: siehe PR.
+  Reihenfolge). `npm run lint:ci` ohne Fehler, `npm run test:ci` grün (467 Suites, 8.402 Tests), `npm run knip` ohne Fund,
+  `npx vite build` läuft durch.
 - Richtlinien wie in Stufe 4 (Farben, Maße, Papier, Stilgrenzen, Knöpfe, deutsche Texte).
-- Im Browser gegen die Emulatoren (Chromium): siehe PR (Griff am gewählten Titel, Ziehen mit Ablagelinie, Foto mit
-  Ablageflächen, Handy).
+- Im Browser gegen die Emulatoren (Chromium, `scripts/screenshots/run.sh`; Desktop hell und dunkel, Handy hell, alle
+  Bilder angesehen): Griff am gewählten Titel mit Gruppe „Anordnung“ (Pfeil hoch aus, da oben), Ziehen der Infos mit
+  Ablagelinie zwischen Titel und Fotos, Foto mit beiden Ablageflächen (rechte aktiv), Zutaten auf Zubereitung mit
+  „Seiten tauschen“; am Handy Griff in Fingergröße und Ablageflächen im Blatt.
 
 **Nicht geprüft:** Ziehen mit dem Finger auf iPhone und iPad (jsdom und Chromium am Rechner kennen nur die Maus);
 Safari, Firefox; Bildschirmleser am Griff.
