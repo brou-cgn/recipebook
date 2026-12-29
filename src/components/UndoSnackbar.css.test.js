@@ -23,6 +23,13 @@ describe('UndoSnackbar CSS', () => {
     expect(bottom).toContain('var(--cooking-dock-offset, 0px)');
   });
 
+  test('hält nur dort Abstand zur unteren Navigation, wo es sie gibt: nicht am Rechner, am Tablet und am quer gehaltenen Handy', () => {
+    const app = read('..', 'App.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(app).toMatch(/^\.App \{[^}]*--bottom-nav-height: 0px;/);
+    expect(app).toMatch(/@media \(max-width: 768px\) \{\s*\.App \{\s*--bottom-nav-height: calc\(/);
+    expect(read('BottomNavigation.css')).toMatch(/@media \(max-width: 768px\) \{\s*\.bottom-navigation \{\s*display: flex;/);
+  });
+
   test('„… läuft im Hintergrund“ steht über dem Ablauf eines Menüs, aus dem jemand gekocht hat, und unter dessen Fenstern', () => {
     const hinweis = ebene(css, 'undo-snackbar--ueber-ablauf');
     expect(hinweis).toBeGreaterThan(ebene(read('MenueAblauf.css'), 'menue-ablauf'));
