@@ -220,6 +220,17 @@ describe('preview', () => {
       expect(screen.queryByTestId('page-break')).toBeNull();
       expect(screen.queryByRole('status')).toBeNull();
     });
+
+    test('reports the page count to the editor, which shows it in its own footer (embedded: no summary line)', () => {
+      spy = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(3000);
+      const onPageCount = jest.fn();
+      const { rerender } = render(<PrintPage recipe={recipe} format={flow({ marginCm: 1.5 })} embedded onPageCount={onPageCount} />);
+      expect(onPageCount).toHaveBeenLastCalledWith(3);
+      expect(screen.queryByRole('status')).toBeNull();
+      spy.mockReturnValue(500);
+      rerender(<PrintPage recipe={recipe} format={flow({ marginCm: 1.4 })} embedded onPageCount={onPageCount} />);
+      expect(onPageCount).toHaveBeenLastCalledWith(1);
+    });
   });
 });
 

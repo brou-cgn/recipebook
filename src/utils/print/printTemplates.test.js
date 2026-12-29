@@ -1,8 +1,19 @@
 import {
   PRINT_TEMPLATES, FLOW_ELEMENTS, FLOW_STYLE_DEFAULTS, getTemplate, getTemplateStyle, normalizeFlowStyle,
   normalizeFlowOverrides, resolveFlowStyle, getFormatMarginCm, hasFlowCustomisations, applyTemplate,
-  buildFlowFormat, isFlowFormat, PAPER_PRESETS, findPaperPreset, describePaper,
+  buildFlowFormat, isFlowFormat, isElementShown, PAPER_PRESETS, findPaperPreset, describePaper,
 } from './printTemplates';
+
+describe('isElementShown', () => {
+  test('an element is on the sheet unless hidden; the photos also need a position', () => {
+    const style = normalizeFlowStyle({ show: { authorDate: false } });
+    expect(isElementShown(style, 'title')).toBe(true);
+    expect(isElementShown(style, 'authorDate')).toBe(false);
+    expect(isElementShown(style, 'photos')).toBe(true);
+    expect(isElementShown(normalizeFlowStyle({ photoPosition: 'none' }), 'photos')).toBe(false);
+    expect(isElementShown(normalizeFlowStyle({ show: { photos: false } }), 'photos')).toBe(false);
+  });
+});
 
 describe('templates', () => {
   test('ids are unique and every template resolves to a valid complete style', () => {

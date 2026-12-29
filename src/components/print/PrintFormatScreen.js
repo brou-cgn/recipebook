@@ -16,9 +16,10 @@ const photoCountText = (n) => (n === 0 ? 'ohne Foto' : n === 1 ? '1 Foto' : `${n
 
 /**
  * Ein Druckformat im Vollfenster bearbeiten (Vorhaben Drucklayout, Entwurf C): oben die Leiste mit
- * Zurück, Name, Regel in Klartext und Speichern, darunter der Vorlagen-Editor, unten das Rezept der
- * Vorschau. Gespeichert wird nur dieses Format. Die Leiste bleibt beim Scrollen stehen, am Handy
- * nur „Zurück“ und „Speichern“ (PrintFormatScreen.css).
+ * Zurück, Name, Regel in Klartext und Speichern, darunter der Vorlagen-Editor mit Menüband, Blatt und
+ * Seitenleiste; „Vorschau mit“ steht in dessen Fußzeile neben Seitenzahl und Zoom. Gespeichert wird nur
+ * dieses Format. Am Desktop bleiben Leiste und Fußzeile stehen, der Tisch mit dem Blatt scrollt; am Handy
+ * scrollt alles, nur „Zurück“ und „Speichern“ bleiben oben (PrintFormatScreen.css).
  *
  * Props:
  *   format          {object}   das Format beim Öffnen (ein neues ist noch nicht gespeichert)
@@ -277,41 +278,38 @@ export default function PrintFormatScreen({
           )}
         </header>
 
-        <div className="pfs-body">
-          <div className="pfs-content">
-            <TemplateFormatEditor
-              format={draft}
-              onChange={update}
-              previewRecipe={previewRecipe}
-              authorName={previewAuthor}
-            />
-          </div>
+        <div className="pfs-editor">
+          <TemplateFormatEditor
+            format={draft}
+            onChange={update}
+            previewRecipe={previewRecipe}
+            authorName={previewAuthor}
+            footerStart={sortedRecipes.length > 0 && (
+              <div className="pfs-preview-pick">
+                <label htmlFor={recipeId} className="pfs-label">Vorschau mit</label>
+                <select
+                  id={recipeId}
+                  className="pfe-select pfs-recipe-select"
+                  value={previewRecipe ? previewRecipeId : ''}
+                  onChange={(e) => onPreviewRecipeChange(e.target.value)}
+                >
+                  <option value="">Beispielrezept</option>
+                  {sortedRecipes.map((r) => (
+                    <option key={r.id} value={r.id}>{r.title} ({photoCountText(getRecipeImages(r).length)})</option>
+                  ))}
+                </select>
+                {chosen && (
+                  <span className={`pfs-chosen${chosen.id === draft.id ? ' pfs-chosen--this' : ''}`} role="status">
+                    {chosen.id === draft.id
+                      ? 'Dieses Rezept druckt mit diesem Format.'
+                      : `Dieses Rezept druckt mit „${chosen.name}“, nicht mit diesem Format.`}
+                  </span>
+                )}
+              </div>
+            )}
+          />
         </div>
       </div>
-
-      {sortedRecipes.length > 0 && (
-        <footer className="pfs-footer">
-          <label htmlFor={recipeId} className="pfs-label">Vorschau mit</label>
-          <select
-            id={recipeId}
-            className="pfe-select pfs-recipe-select"
-            value={previewRecipe ? previewRecipeId : ''}
-            onChange={(e) => onPreviewRecipeChange(e.target.value)}
-          >
-            <option value="">Beispielrezept</option>
-            {sortedRecipes.map((r) => (
-              <option key={r.id} value={r.id}>{r.title} ({photoCountText(getRecipeImages(r).length)})</option>
-            ))}
-          </select>
-          {chosen && (
-            <span className={`pfs-chosen${chosen.id === draft.id ? ' pfs-chosen--this' : ''}`} role="status">
-              {chosen.id === draft.id
-                ? 'Dieses Rezept druckt mit diesem Format.'
-                : `Dieses Rezept druckt mit „${chosen.name}“, nicht mit diesem Format.`}
-            </span>
-          )}
-        </footer>
-      )}
 
       {askDiscard && (
         <ConfirmDialog
