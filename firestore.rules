@@ -198,8 +198,8 @@ service cloud.firestore {
         return resource.data.get('shareId', null) == null
           && request.resource.data.get('shareId', null) is string;
       }
-      // Nährwerte speichern setzt oder entfernt das Schlagwort „Low Carb“ (withLowCarbTag in
-      // RecipeDetail, src/utils/lowCarb.js); alle anderen Kulinarik-Einträge bleiben. Umbenannte
+      // Nährwerte speichern setzt oder entfernt das Schlagwort „Low Carb“ (useNaehrwerte.js,
+      // src/utils/lowCarb.js); alle anderen Kulinarik-Einträge bleiben. Umbenannte
       // und gelöschte Küchentypen und Speisekategorien zieht die Cloud Function
       // uebernimmListenAenderungen in allen Rezepten nach (Tech-Check P61).
       function alsListe(wert) {

@@ -16,7 +16,7 @@ const AI_ALLOWED_ROLES = ['edit', 'moderator', 'admin'];
 
 /**
  * Throw unless the role holds at least one of the rolePermissions features.
- * Mirrors the client (App.js applyRolePermissionsToUser): the flag comes from
+ * Mirrors the client (src/app/useAnmeldung.js): the flag comes from
  * rolePermissions/{role}, a missing value counts as false. Admins always pass
  * (their defaults are true and an admin must not be locked out by a stale
  * flag). The nightly importer test account is exempt: its UID can only be

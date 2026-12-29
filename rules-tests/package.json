@@ -1,9 +1,9 @@
 {
   "name": "recipebook-rules-tests",
   "private": true,
-  "description": "Tests f\u00fcr firestore.rules und storage.rules gegen die Firebase-Emulatoren",
+  "description": "Tests f\u00fcr firestore.rules, storage.rules und die Functions gegen die Firebase-Emulatoren",
   "scripts": {
-    "test": "firebase emulators:exec --config ../firebase.json --only firestore,storage --project demo-recipebook \"node --test --test-concurrency=1\""
+    "test": "firebase emulators:exec --config ../firebase.json --only firestore,storage,auth --project demo-recipebook \"node --test --test-concurrency=1\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

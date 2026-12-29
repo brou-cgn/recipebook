@@ -88,7 +88,7 @@ const uebrigeMitglieder = async (db, liste, uid) => {
 /**
  * Eigene private Listen ohne andere Mitglieder verschwinden, samt offenen Einladungen (E-Mail-Adressen). Die übrigen gehen an ein
  * anderes Mitglied über: Sonst könnte sie nur noch ein Admin verwalten, und beim gemeinsamen Wischen zählte das gelöschte Konto als
- * Besitzer weiter mit (Tagesmenu.js). Aus Listen anderer wird das Konto ausgetragen.
+ * Besitzer weiter mit. Aus Listen anderer wird das Konto ausgetragen.
  */
 const raeumeListenAuf = async ({FieldPath, FieldValue}, db, uid) => {
   const listen = db.collection('groups');

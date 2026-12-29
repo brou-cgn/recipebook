@@ -741,8 +741,8 @@ function validateAndNormaliseRecipeInput(body) {
  *                            Link im Rezept angezeigt, nicht abgerufen
  *
  * The recipe is attached to the caller's configured Inspirationssammlung list
- * (users/{uid}.defaultWebImportListId – same private list RecipeForm.js
- * pre-selects for review-queue imports) when one is set up, and is made
+ * (users/{uid}.defaultWebImportListId – same private list the recipe
+ * form pre-selects for review-queue imports) when one is set up, and is made
  * shareable immediately via a generated shareId (see enableSharing in
  * src/utils/recipeFirestore.js), matching how recipes created through the
  * normal review flow can be attached/shared.
@@ -846,7 +846,7 @@ exports.addRecipeViaAPI = onRequest(
         const now = FieldValue.serverTimestamp();
 
         // Attach to the user's configured Inspirationssammlung list (the same
-        // private list RecipeForm.js pre-selects for review-queue imports, see
+        // private list the recipe form pre-selects for review-queue imports, see
         // resolveImportGroupContext in src/utils/recipeGroupContext.js) so the
         // recipe lands in the same place other import paths put it, instead of
         // floating with no list at all. Falls back to no list if the user never

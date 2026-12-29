@@ -1,0 +1,138 @@
+/**
+ * Functions mit dem echten Admin SDK gegen die Emulatoren (Tech-Check F15).
+ *
+ * Die Tests in functions/ ersetzen firebase-admin durch Attrappen. Deshalb blieb die CI am 30.10. und 06.11.2026 grün,
+ * obwohl der Sprung auf firebase-admin 14 in der Produktion alle geplanten Jobs samt Mails abstürzen ließ. Hier läuft
+ * jeder Zeitplan einmal durch, dazu je ein Weg über Anmeldung und Storage. Braucht `npm ci` in functions/.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createRequire } = require('node:module');
+
+const PROJEKT = 'demo-recipebook';
+process.env.GCLOUD_PROJECT = PROJEKT;
+process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: PROJEKT, storageBucket: `${PROJEKT}.appspot.com` });
+// Die Recalc-Mail fragt nach einem Google-Zugang. Hier gibt es keinen, und niemand soll danach im Netz suchen.
+process.env.METADATA_SERVER_DETECTION = 'none';
+Object.assign(process.env, { SMTP_HOST: 'x', SMTP_PORT: '587', SMTP_USER: 'x', SMTP_PASSWORD: 'x', SMTP_FROM: 'app@example.test' });
+
+const ausFunctions = createRequire(require.resolve('../functions/index.js'));
+const mails = [];
+const nodemailer = ausFunctions.resolve('nodemailer');
+require.cache[nodemailer] = {
+  id: nodemailer, filename: nodemailer, loaded: true,
+  exports: { createTransport: () => ({ sendMail: async (mail) => mails.push(mail), close() {} }) },
+};
+
+const functions = ausFunctions('./index.js');
+const { getAuth } = ausFunctions('firebase-admin/auth');
+const { getFirestore, Timestamp } = ausFunctions('firebase-admin/firestore');
+const { getStorage } = ausFunctions('firebase-admin/storage');
+const sharp = ausFunctions('sharp');
+
+const db = getFirestore();
+const auth = getAuth();
+const bucket = getStorage().bucket();
+const vorTagen = (tage) => Timestamp.fromMillis(Date.now() - tage * 24 * 60 * 60 * 1000);
+const lies = async (pfad) => (await db.doc(pfad).get()).data();
+const adresse = (pfad) => `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(pfad)}?alt=media`;
+const legeFotoAb = async (pfad) => {
+  const jpeg = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#d4820a' } }).jpeg().toBuffer();
+  await bucket.file(pfad).save(jpeg, { resumable: false, contentType: 'image/jpeg' });
+};
+const seed = async (dokumente) => {
+  for (const [pfad, daten] of Object.entries(dokumente)) await db.doc(pfad).set(daten);
+};
+
+/** Führt `fn` aus und gibt zurück, was dabei als Fehler im Protokoll landet: Viele Jobs fangen Fehler ab und melden sie nur. */
+const fehlerBei = async (fn) => {
+  const echt = { log: console.log, warn: console.warn, error: console.error };
+  const fehler = [];
+  Object.assign(console, { log() {}, warn() {}, error: (...teile) => fehler.push(teile.map(String).join(' ')) });
+  try {
+    await fn();
+  } catch (error) {
+    fehler.push(String(error.stack));
+  } finally {
+    Object.assign(console, echt);
+  }
+  return fehler;
+};
+
+test.before(async () => {
+  for (const sammlung of await db.listCollections()) await db.recursiveDelete(sammlung);
+  await seed({
+    'users/chef': { role: 'admin', vorname: 'Chef', email: 'chef@example.test' },
+    'recipeSwipeFlags/f1': { flag: 'kandidat', expiresAt: vorTagen(1), calculatedExpiresAt: vorTagen(1) },
+    'groups/alt': { type: 'private', ownerId: 'chef', memberIds: ['chef'], invitedEmails: ['Dora@example.test'] },
+    'appCalls/alt': { userId: 'chef', timestamp: vorTagen(20) },
+    'bringExports/alt': { items: [], expiresAt: vorTagen(2).toMillis() },
+    'nutritionReferences/moehre': { ingredientID: 'moehre', recalc: true, kalorien: 41 },
+    'recipes/suppe': { title: 'Suppe', authorId: 'chef', ingredients: [{ text: '500 g Möhren', ingredientID: 'moehre' }], naehrwerte: { calcCompletedAt: 1000 } },
+    'recipes/haengt': { authorId: 'chef', isTemp: true, importStatus: 'processing', importHeartbeatAt: vorTagen(1).toMillis(), importAttempts: 3, importSource: { type: 'web' } },
+  });
+  await legeFotoAb('recipes/mitOrt.jpg');
+});
+
+test('jeder Zeitplan läuft ohne Fehler durch', async (t) => {
+  // dailyAiImporterTest fragt Gemini und öffnet fremde Seiten.
+  const zeitplaene = Object.keys(functions).filter((name) => functions[name].__endpoint?.scheduleTrigger && name !== 'dailyAiImporterTest');
+  assert.ok(zeitplaene.length > 10, `nur ${zeitplaene.length} Zeitpläne gefunden`);
+  for (const name of zeitplaene) {
+    await t.test(name, async () => {
+      assert.deepEqual(await fehlerBei(() => functions[name].run({ scheduleTime: new Date().toISOString() })), []);
+    });
+  }
+  await t.test('und hat gearbeitet', async () => {
+    assert.equal((await lies('recipeSwipeFlags/f1')).flag, null);
+    assert.equal((await lies('groups/alt')).invitedEmails, undefined);
+    assert.equal(await lies('appCalls/alt'), undefined);
+    assert.equal(await lies('bringExports/alt'), undefined);
+    assert.equal((await lies('nutritionReferences/moehre')).recalc, false);
+    assert.equal((await lies('recipes/suppe')).naehrwerte.kalorien, 205);
+    assert.equal((await lies('recipes/haengt')).importStatus, 'error');
+    assert.equal((await db.collection('nutzungTage').get()).size, 7);
+    assert.equal((await bucket.file('recipes/mitOrt.jpg').getMetadata())[0].metadata.ohneMetadaten, '1');
+  });
+  await t.test('die Recalc-Mail nennt den Bestand', () => {
+    const [mail] = mails;
+    assert.equal(mail?.bcc, 'chef@example.test');
+    assert.match(mail.text, /Suppe/);
+    assert.match(mail.text, /nutritionReferences/);
+  });
+});
+
+test('Konto: anlegen, Passwort setzen, löschen samt Login', async () => {
+  await auth.createUser({ uid: 'anna', email: 'anna@example.test', password: 'geheim-1234' });
+  await functions.createUserProfile.run({
+    auth: { uid: 'anna', token: {} }, rawRequest: { headers: {}, ip: '127.0.0.1' },
+    data: { vorname: 'Anna', nachname: 'Test', email: 'anna@example.test' },
+  });
+  assert.equal((await lies('users/anna')).role, 'read');
+
+  const alsChef = (data) => functions.setUserPassword.run({ auth: { uid: 'chef', token: {} }, data });
+  await alsChef({ targetUserId: 'anna', newPassword: 'Ganz-Neu-98765' });
+  assert.equal((await lies('users/anna')).requiresPasswordChange, true);
+  assert.equal((await fehlerBei(() => assert.rejects(alsChef({ targetUserId: 'niemand', newPassword: 'Ganz-Neu-98765' }), { code: 'not-found' }))).length, 1);
+
+  await seed({ 'users/anna/events/fest': { eventName: 'Fest' }, 'guests/anna/profiles/oma': { vorname: 'Oma' } });
+  await db.doc('users/anna').delete();
+  await functions.syncPublicProfile.run({ params: { userId: 'anna' }, data: { after: { exists: false } } });
+  assert.equal(await lies('users/anna/events/fest'), undefined);
+  assert.equal(await lies('guests/anna/profiles/oma'), undefined);
+  await assert.rejects(auth.getUser('anna'), { code: 'auth/user-not-found' });
+});
+
+test('Foto: fällt es am Rezept weg, verschwindet die Datei', async () => {
+  await Promise.all([legeFotoAb('recipes/a.jpg'), legeFotoAb('recipes/b.jpg')]);
+  await seed({ 'recipes/kuchen': { title: 'Kuchen', images: [{ url: adresse('recipes/a.jpg') }] } });
+  await fehlerBei(() => functions.raeumeRezeptFotosAuf.run({
+    params: { recipeId: 'kuchen' },
+    data: {
+      before: { exists: true, data: () => ({ images: [{ url: adresse('recipes/a.jpg') }, { url: adresse('recipes/b.jpg') }] }) },
+      after: { exists: true, data: () => ({ images: [{ url: adresse('recipes/a.jpg') }] }) },
+    },
+  }));
+  assert.deepEqual(await bucket.file('recipes/a.jpg').exists(), [true]);
+  assert.deepEqual(await bucket.file('recipes/b.jpg').exists(), [false]);
+});

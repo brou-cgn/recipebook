@@ -168,7 +168,7 @@ const REGEL_STAND = 2;
 // MINUTEN_MAX ist geblieben, sieben Tage Fermentieren passen weiter nicht hinein.
 const NEUE_CHANCE_STAND_2 = ['grad', 'kurz', 'warten', 'schritt_fehlt', 'zeit_fehlt', 'kuehlschrank'];
 
-// Zeitangabe in einem Schritt, wie bei den Schritt-Timern (TIME_REGEX_SOURCE in RecipeDetail.js),
+// Zeitangabe in einem Schritt, wie bei den Schritt-Timern (rezeptansicht/schrittZeit.js),
 // dazu Spannen („50–60 Minuten“).
 const ZEIT_IM_SCHRITT = /(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|—|bis)\s*(\d+(?:[.,]\d+)?))?\s*(stunden?|std\.?|h\b|minuten?|min\.?)/gi;
 

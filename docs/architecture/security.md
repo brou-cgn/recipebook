@@ -284,10 +284,13 @@ Die Tests in `rules-tests/access.test.js` halten diese Zustände fest (sie erset
 `rules-tests/` enthält Tests gegen den Firestore- und den Storage-Emulator (`@firebase/rules-unit-testing`; `storage.test.js` für `storage.rules`). Sie laufen in der CI (Job „Firestore Rules") und lokal:
 
 ```bash
+(cd functions && npm ci)   # für functions.test.js
 cd rules-tests
 npm ci
-npm test   # startet den Emulator, braucht Java 25 (CI: Node 24)
+npm test   # startet die Emulatoren, braucht Java 25 (CI: Node 24)
 ```
+
+`functions.test.js` prüft keine Regeln, sondern die Functions mit dem echten Admin SDK: jeden Zeitplan einmal, dazu Konto und Fotos (Tech-Check F15).
 
 Neue oder geänderte Regeln brauchen einen Test pro Rolle (nicht angemeldet, anonym, Mitglied, Editor, Admin), jeweils mit Erlaubt- und Verboten-Fall.
 
