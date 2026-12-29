@@ -14,6 +14,7 @@ import { resolveImportGroupContext } from '../utils/recipeGroupContext';
 import { readRecoverySnapshot } from '../utils/sessionRestore';
 import Ansicht from './Ansicht';
 import AtelierEinfuehrung from './AtelierEinfuehrung';
+import Fehlergrenze from './Fehlergrenze';
 import KochbuchAnsicht from './KochbuchAnsicht';
 import LadeHinweis from './LadeHinweis';
 import UntereLeiste from './UntereLeiste';
@@ -159,21 +160,25 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
           <Suspense fallback={<LadeHinweis />}>
             {nav.kochbuchSteht && (
               <div style={{ display: nav.kochbuchSichtbar ? 'contents' : 'none' }}>
-                <KochbuchAnsicht {...ansichtProps} />
+                <Fehlergrenze ort={nav.ort}>
+                  <KochbuchAnsicht {...ansichtProps} />
+                </Fehlergrenze>
               </div>
             )}
-            <Ansicht
-              {...ansichtProps}
-              aendereNutzer={aendereNutzer}
-              startlinks={startlinks}
-              nav={nav}
-              menues={menues}
-              listen={listen}
-              atelier={atelier}
-              onHeaderVisibilityChange={setHeaderVisible}
-              onCarouselsLoadedChange={setKarussellsGeladen}
-              followRequestCount={followRequestCount}
-            />
+            <Fehlergrenze ort={nav.ort} onKochbuch={() => oeffneBereich('recipes')}>
+              <Ansicht
+                {...ansichtProps}
+                aendereNutzer={aendereNutzer}
+                startlinks={startlinks}
+                nav={nav}
+                menues={menues}
+                listen={listen}
+                atelier={atelier}
+                onHeaderVisibilityChange={setHeaderVisible}
+                onCarouselsLoadedChange={setKarussellsGeladen}
+                followRequestCount={followRequestCount}
+              />
+            </Fehlergrenze>
           </Suspense>
           <Suspense fallback={null}>
             {anmeldung.mussPasswortAendern && <PasswordChangeModal user={currentUser} onPasswordChanged={anmeldung.passwortGeaendert} />}

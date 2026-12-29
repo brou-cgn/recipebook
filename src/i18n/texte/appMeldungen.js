@@ -1,7 +1,8 @@
 /**
  * Meldungen und Hinweise aus src/app/: Fehler beim Speichern, Löschen und Veröffentlichen von Rezepten, Menüs,
- * Gruppen und Listen, das Ergebnis des CSV-Imports, der Hinweis auf ein Rezept zur Prüfung und die Rückfrage beim
- * Verwerfen eines wartenden Imports. Vorhaben Mehrsprachigkeit, PR 6m. Aufbau und Regeln: src/i18n/texte.js.
+ * Gruppen und Listen, das Ergebnis des CSV-Imports, der Hinweis auf ein Rezept zur Prüfung, die Rückfrage beim
+ * Verwerfen eines wartenden Imports und was statt einer Ansicht steht, die sich nicht zeichnen lässt. Vorhaben
+ * Mehrsprachigkeit, PR 6m. Aufbau und Regeln: src/i18n/texte.js.
  *
  * Bewusst klein: src/app/ liegt im Start-Chunk. Einträge im Push-Protokoll (appendPushLog) sind Diagnose und bleiben
  * deutsch.
@@ -39,6 +40,13 @@ export default {
     importVerwerfenFrage: 'Möchtest du den Import „{titel}“ wirklich verwerfen?',
     verwerfen: 'Verwerfen',
     unbenanntesRezept: 'Unbenanntes Rezept',
+    // Statt einer Ansicht (Fehlergrenze.js)
+    teilNichtGeladen: 'Dieser Teil der App konnte nicht geladen werden',
+    teilNichtGeladenText: 'Prüfe deine Internetverbindung und lade die App dann neu.',
+    ansichtKaputt: 'Hier ist etwas schiefgegangen',
+    ansichtKaputtText: 'Diese Seite lässt sich gerade nicht anzeigen. Was du gespeichert hast, ist noch da.',
+    bereichOeffnen: '{bereich} öffnen',
+    neuLaden: 'Neu laden',
   },
   en: {
     // Fehler beim Speichern, Löschen und Veröffentlichen
@@ -69,6 +77,13 @@ export default {
     importVerwerfenFrage: 'Do you really want to discard the import “{titel}”?',
     verwerfen: 'Discard',
     unbenanntesRezept: 'Untitled recipe',
+    // Statt einer Ansicht (Fehlergrenze.js)
+    teilNichtGeladen: 'This part of the app couldn’t be loaded',
+    teilNichtGeladenText: 'Check your internet connection, then reload the app.',
+    ansichtKaputt: 'Something went wrong here',
+    ansichtKaputtText: 'This page can’t be displayed right now. Everything you’ve saved is still there.',
+    bereichOeffnen: 'Open {bereich}',
+    neuLaden: 'Reload',
   },
   fr: {
     // Fehler beim Speichern, Löschen und Veröffentlichen
@@ -99,5 +114,12 @@ export default {
     importVerwerfenFrage: `Veux-tu vraiment abandonner l’import «${NBSP}{titel}${NBSP}»${NBSP}?`,
     verwerfen: 'Abandonner',
     unbenanntesRezept: 'Recette sans titre',
+    // Statt einer Ansicht (Fehlergrenze.js)
+    teilNichtGeladen: 'Cette partie de l’application n’a pas pu être chargée',
+    teilNichtGeladenText: 'Vérifie ta connexion Internet, puis recharge l’application.',
+    ansichtKaputt: 'Un problème est survenu ici',
+    ansichtKaputtText: 'Cette page ne peut pas s’afficher pour le moment. Tout ce que tu as enregistré est toujours là.',
+    bereichOeffnen: 'Ouvrir {bereich}',
+    neuLaden: 'Recharger',
   },
 };

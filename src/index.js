@@ -5,6 +5,7 @@ import './tokens.css';
 import './darkMode.css';
 import './focusRing.css';
 import App from './App';
+import Fehlergrenze from './app/Fehlergrenze';
 import Scrollbalken from './components/Scrollbalken';
 import Gummiband from './components/Gummiband';
 import HinweisAnzeige from './components/HinweisAnzeige';
@@ -17,13 +18,16 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <SpracheProvider>
-      <App />
-      {/* Neben der App statt darin: gilt für jede Ansicht, auch Anmeldung und Freigabe-Links */}
-      <Scrollbalken />
-      {/* Über den Anfang und das Ende der Seite hinaus ziehen und zurückfedern lassen, wie in iOS */}
-      <Gummiband />
-      {/* Kurze Hinweise statt alert(), siehe src/utils/hinweis.js */}
-      <HinweisAnzeige />
+      {/* Für alles, was keine eigene Grenze hat (die Ansichten haben eine, siehe Hauptapp.js) */}
+      <Fehlergrenze>
+        <App />
+        {/* Neben der App statt darin: gilt für jede Ansicht, auch Anmeldung und Freigabe-Links */}
+        <Scrollbalken />
+        {/* Über den Anfang und das Ende der Seite hinaus ziehen und zurückfedern lassen, wie in iOS */}
+        <Gummiband />
+        {/* Kurze Hinweise statt alert(), siehe src/utils/hinweis.js */}
+        <HinweisAnzeige />
+      </Fehlergrenze>
     </SpracheProvider>
   </React.StrictMode>
 );

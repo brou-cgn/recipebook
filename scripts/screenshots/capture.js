@@ -884,6 +884,20 @@ const SCREENS = [
     },
   },
   { name: 'rezept', run: async (page, shot) => { await openRecipe(page, 'Linsensuppe mit Kreuzkümmel'); await shot(); } },
+  // Meldung statt der Ansicht (src/app/Fehlergrenze.js, Tech-Check P74): Ihr Code kommt nicht an, oder sie stolpert beim Zeichnen
+  ...Object.entries({
+    'rezept-nicht-geladen': `const fehler = new Error('Test');
+      dispatchEvent(Object.assign(new Event('vite:preloadError'), { payload: fehler }));
+      throw fehler;`,
+    'rezept-kaputt': "export default function RecipeDetail() { throw new Error('Test'); }",
+  }).map(([name, body]) => ({
+    name,
+    run: async (page, shot) => {
+      await page.route('**/components/RecipeDetail.js*', (route) => route.fulfill({ contentType: 'text/javascript', body }));
+      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+      await shot();
+    },
+  })),
   {
     // Rückfrage im Dialog der App statt im Fenster des Browsers (Tech-Check M15)
     name: 'rezept-veroeffentlichen',
