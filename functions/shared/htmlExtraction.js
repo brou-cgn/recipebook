@@ -9,6 +9,27 @@ const {UEBERSCHRIFT_PRAEFIX, istUeberschrift, istAbschnittsname, bereinigeUebers
 // Seitentext einer Seite, die ihren Inhalt erst im Browser aufbaut
 const KURZER_TEXT = 1200;
 
+// Eine echte Rezept- oder Shopseite kommt mit einigen Tausend Tags aus
+const MAX_TAGS = 20000;
+
+/**
+ * Kürzt das HTML einer fremden Seite auf die ersten MAX_TAGS Tags. Cheerio und die Ausdrücke unten rechnen bei
+ * präparierten Seiten quadratisch: 1 MB aus verschachtelten Elementen hielt eine Function länger als eine Minute
+ * fest, und so lange antwortet die Instanz auch sonst niemandem (Tech-Check F36).
+ *
+ * @param {string} html
+ * @returns {string}
+ */
+function kuerzeHtml(html) {
+  let stelle = -1;
+  for (let tags = 0; tags <= MAX_TAGS; tags++) {
+    stelle = html.indexOf('<', stelle + 1);
+    if (stelle < 0) return html;
+  }
+  console.warn(`kuerzeHtml: Seite mit mehr als ${MAX_TAGS} Tags gekürzt (${stelle} von ${html.length} Zeichen)`);
+  return html.slice(0, stelle);
+}
+
 /**
  * @param {*} type - A JSON-LD `@type` value (string or array of strings).
  * @returns {boolean} True if the type is (or includes) "Recipe".
@@ -452,4 +473,4 @@ function rezeptdatenVollstaendig(candidate, seitentext) {
   return zutaten && schritte && (seitentext?.length || 0) >= KURZER_TEXT;
 }
 
-module.exports = {isRecipeType, hasUsableRecipeContent, extractJsonLdRecipeCandidateFromHtml, microdataPropValue, directItemProps, extractMicrodataInstructions, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe, rezeptdatenVollstaendig};
+module.exports = {MAX_TAGS, kuerzeHtml, isRecipeType, hasUsableRecipeContent, extractJsonLdRecipeCandidateFromHtml, microdataPropValue, directItemProps, extractMicrodataInstructions, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe, rezeptdatenVollstaendig};

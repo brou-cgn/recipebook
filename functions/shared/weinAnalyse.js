@@ -8,6 +8,8 @@
  * src/utils/weinAngaben.js); src/utils/weinAnalyse.test.js prüft, dass beide gleich sind.
  */
 
+const {kuerzeHtml} = require('./htmlExtraction');
+
 /** Feste Begriffe des Geschmacksprofils, Reihenfolge wie im Client. */
 const GESCHMACKSPROFIL = [
   'trocken', 'feinherb', 'suess',
@@ -132,7 +134,7 @@ function hatJsonLdProdukt(bloecke) {
 function seitenTextAusHtml(html) {
   if (typeof html !== 'string' || !html.trim()) return '';
   const cheerio = require('cheerio');
-  const $ = cheerio.load(html);
+  const $ = cheerio.load(kuerzeHtml(html));
   const teile = [];
   const titel = sauber($('title').first().text());
   if (titel) teile.push(`Titel: ${titel}`);

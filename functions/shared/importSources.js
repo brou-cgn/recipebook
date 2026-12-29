@@ -8,7 +8,7 @@ const {launchBrowser} = require('../launchBrowser');
 const {istOeffentlicheAdresse, rohHost, abrufOeffentlich, schuetzeSeite} = require('./oeffentlicherAbruf');
 const {oeffneGeschuetzteSeite, akzeptiereConsent} = require('./browserSeite');
 const {transcribeVideoWithGemini, callGeminiTextAPI, callGeminiAPI} = require('./gemini');
-const {extractJsonLdRecipeCandidateFromHtml, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe, rezeptdatenVollstaendig} = require('./htmlExtraction');
+const {kuerzeHtml, extractJsonLdRecipeCandidateFromHtml, extractMicrodataRecipeCandidateFromHtml, extractIngredientGroupsFromHtml, jsonLdCandidateToText, extractPlainTextFromHtml, looksLikeIncompleteRecipe, rezeptdatenVollstaendig} = require('./htmlExtraction');
 const {istUeberschrift, anzahlOhneUeberschriften} = require('./rezeptUeberschriften');
 const {erkenneLink} = require('./linkQuelle');
 const {fehlerMitUrsache, istLeeresRezept} = require('./importProtokoll');
@@ -667,7 +667,7 @@ async function runImportFromUrl(url, {apiKey, cuisineTypes, mealCategories, sour
       timeoutMs: 20000,
     });
     if (fetchResponse.ok) {
-      html = (await fetchResponse.text()).slice(0, MAX_FETCH_HTML_SIZE);
+      html = kuerzeHtml((await fetchResponse.text()).slice(0, MAX_FETCH_HTML_SIZE));
       console.log(
           `[importRecipe:fetch_html:ok] host=${hostname} ` +
           `size=${html.length} elapsed=${Date.now() - startMs}ms`,
