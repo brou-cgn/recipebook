@@ -2,9 +2,10 @@
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 29.12.2026.
-**In Arbeit** (Auftrag des Eigentümers vom 29.12.2026: „Druckdesign vollständig umsetzen“, Reihenfolge 4 → 6 → 5 → 7,
+**Umgesetzt** (Auftrag des Eigentümers vom 29.12.2026: „Druckdesign vollständig umsetzen“, Reihenfolge 4 → 6 → 5 → 7,
 ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Stufen 1 bis 4 und 6 sind gemergt und ausgeliefert,
-Aufbau C ist gewählt, die Fragen unter „Offen“ (Anordnung ändern, Umfang der Optionen) sind entschieden.
+Stufe 5 (PR #4075) und Stufe 7 (Abschluss, PR folgt) warten auf den Merge. Aufbau C ist gewählt, die Fragen unter
+„Offen“ (Anordnung ändern, Umfang der Optionen) sind entschieden; was noch aussteht, sind die Prüfungen am Gerät.
 
 **Ziel:** Die Konfiguration der Druckvorlagen unter Einstellungen › Drucklayout ist bedienbar und fühlt
 sich an wie Word: Menüband oben, das Blatt im Mittelpunkt, Formatvorlagen, Elemente verschiebbar. Dafür
@@ -94,7 +95,7 @@ Alle Entscheidungen vom Eigentümer am 25.11.2026 per Auswahl, soweit nicht ande
 | 4 | **Editor nach Entwurf C**: Menüband oben, Blatt im Mittelpunkt (Zoom, Seitenzahl), Auswahl im Blatt, das Menüband formatiert das Angeklickte. Löst Seitenleiste und schwebende Leiste ab. | gemergt 29.12.2026 (PR #4072, Merge 7f90340; Deploy-Lauf 2435 übersprang den Deploy nach einem Netzfehler im Version Bump, Issue #4073, ausgeliefert dann mit Deploy-Lauf 2436 nach dem Merge von Stufe 6); Einzelheiten unter „Stufe 4: Umsetzung und Prüfung“ |
 | 5 | **Formatvorlagen**: Stile (Titel, Überschrift, Fließtext, Infos) statt Einzelformatierung je Element, Schriftart je Vorlage wählbar. Braucht eine Erweiterung des Datenmodells und eine Regel, wie gespeicherte Einzelformatierungen (`overrides`) übergehen (entschieden am 29.12.2026, siehe „Entschieden“). | PR #4075 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-5-formatvorlagen`, Commit f31ee702); Einzelheiten unter „Stufe 5: Umsetzung und Prüfung“ |
 | 6 | **Elemente verschieben**: Blöcke im Blatt umsortieren, Fotos umsetzen, wie im Detailblatt gezeichnet. Neue Funktion; braucht eine Reihenfolge im Datenmodell. | gemergt 29.12.2026 (PR #4074, Merge 4bba6a0, Deploy-Lauf 2436 erfolgreich); Einzelheiten unter „Stufe 6: Umsetzung und Prüfung“ |
-| 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | offen, als Nächstes |
+| 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | Branch `claude/drucklayout-stufe-7-abschluss` (Commit folgt, noch kein PR), gestapelt auf PR #4075; Einzelheiten unter „Stufe 7: Abschluss“ |
 
 Reihenfolge 2 vor 3 bis 6, damit die neue Oberfläche in der bereinigten Struktur entsteht. Für die offenen Stufen
 gilt seit dem 29.12.2026 die Reihenfolge 4 → 6 → 5 → 7: Das Verschieben kommt vor den Formatvorlagen, weil die
@@ -512,6 +513,68 @@ Safari, Firefox; Bildschirmleser am Griff.
 erreicht man mit „Nach oben“/„Nach unten“ oder kleinerem Zoom. Die Ablagelinie steht zwischen den Einheiten der
 ersten Seite wie der Vorschau; die Seitenumbruch-Markierung bleibt ungefähr.
 
+## Stufe 7: Abschluss (29.12.2026)
+
+Branch `claude/drucklayout-stufe-7-abschluss`, begonnen auf Stufe 5 (PR #4075 noch offen), der PR geht deshalb
+gestapelt gegen `claude/drucklayout-stufe-5-formatvorlagen`; nach dem Merge von #4075 kann er auf `main` umgestellt
+werden. Kein Produktivcode: nur Doku, Tracker und der Machbarkeitstest.
+
+**Doku:** `docs/features/druck.md` von 759 auf 278 Zeilen. Die Entwicklerdoku (Vorlagen, Einstellungen, Bausteine,
+Sprache, Datenmodell, Umstellung freier Formate, Druckablauf) ist jetzt der Inhalt der Datei, Stand Stufe 7. Die
+beiden Altabschnitte vom 04.10.2026 (Feature-Inventar mit Lücken und Anforderungen, Akzeptanzkriterien des
+Refactorings) sind zu einem Abschnitt „Verlauf“ gestrafft: was die Analyse fand, was der Umbau und die Stufen 1 bis 7
+davon erledigt haben, und eine Tabelle „Noch offen aus der Analyse“ (REQ-04 Druckdialog, REQ-05 weitere Teile,
+REQ-06 PDF, REQ-09 Sammeldruck, REQ-10 Schwarz-Weiß und Webfonts, REQ-11 eigenes Recht; REQ-07 überholt). Der
+Volltext bleibt über `git show 4bba6a06:docs/features/druck.md` erreichbar. `README.md` (Abschnitt Druck-Layouts)
+nennt den Umbau als abgeschlossen.
+
+**Kochschule:** Die Kochschule (Einstellungen › Kochschule, Sammlung `tutorials` in Firestore) hält nur Videos mit
+Titel, Kategorie und Link; im Repo gibt es keinen Eintrag zum Drucken. Ob im Live-Projekt ein Video den alten Editor
+(Bedienfeld neben der Vorschau, schwebende Leiste) zeigt, ist von der Session aus nicht zu sehen; siehe „Offen“.
+
+**Tech-Check:** P5 ist seit dem 28.12.2026 abgeschlossen (Druck-Teil mit Stufe 1 erledigt, der Icon-Admin bleibt
+nach Entscheidung des Betreibers), M20 seit PR #4001 behoben, D12 behoben. P27 steht mit Stufe 5 auf „teilweise“
+mit dem Rest „Merge und Deploy von PR #4075“; mit dem Deploy ist der Befund behoben (alle vier bestätigten
+Schmerzpunkte erledigt). Das Dashboard trägt je Stufe den PR mit Prüfstand; Stufe 7 ist dort als Doku-PR eingetragen.
+
+**Machbarkeitstest „Word als Stil-Editor“ (Lesart 2):** im Scratchpad der Session, kein Produktivcode, Node
+22.24; Bibliotheken `docx` 9.22, `docx-templates` 4.15, `docxtemplater` 3.72 mit `pizzip`, `jszip` 3.10,
+`fast-xml-parser` 5.12.
+- *Hinweg:* Aus dem App-Format (A4 quer, Rand 1,5 cm, Blattschrift Georgia 11 pt, die vier Formatvorlagen mit
+  Schrift, Größenfaktor, fett/kursiv/unterstrichen, Farbe, Ausrichtung) erzeugt `docx` eine Datei mit vier
+  Absatz-Formatvorlagen (`BrouTitel`, `BrouUeberschrift`, `BrouText`, `BrouInfos`) und dem Beispielrezept als
+  Absätzen, 9,9 KB.
+- *Rückweg:* `word/styles.xml` und der Seitenabschnitt in `word/document.xml` werden mit `jszip` und
+  `fast-xml-parser` gelesen (rund 60 Zeilen): Schrift (`w:rFonts`), Größe (`w:sz` in halben Punkten, als Faktor
+  zur Blattgröße), fett/kursiv/unterstrichen (`w:b`, `w:i`, `w:u`; Word schreibt `w:val="0"` für „aus“), Farbe
+  (`w:color`), Ausrichtung (`w:jc`), Seite (`w:pgSz` in Twips, bei `orient="landscape"` ist `w:w` die lange Seite),
+  Ränder (`w:pgMar`). Direkte Formatierung an Textläufen (`w:rPr` im Absatz) wird erkannt und gemeldet, statt sie
+  in eine Vorlage zu übernehmen.
+- *Ergebnis:* Die Rundreise ohne Änderung liefert dasselbe Modell bis auf die Rundung auf halbe Punkte (Faktor
+  2,2 → 2,18; 1,26 → 1,27; 0,9 → 0,91). Änderungen, wie Word sie bei „Formatvorlage ändern“ schreibt (Titel: Arial,
+  28 pt, nicht fett, dunkelrot, linksbündig; Infos kursiv; Ränder 2 cm), kommen vollständig zurück; eine von Hand fett
+  gesetzte Zutat wird als direkte Formatierung gemeldet. `docx-templates` (`+++INS title+++`) und `docxtemplater`
+  (`{title}`) füllen beide eine Word-Vorlage mit Platzhaltern fehlerfrei.
+- *Bibliotheken:* `docx` erzeugt, liest nicht: 1,13 MB ESM, 258 KB gzip, müsste nachgeladen werden. `docx-templates`
+  (195 KB, 58 KB gzip) und `docxtemplater` mit `pizzip` (190 KB, 52 KB gzip) füllen Vorlagen, lesen aber ebenfalls
+  keine Formatvorlagen zurück; für den Rückweg reichen `jszip` und `fast-xml-parser` (zusammen rund 55 KB gzip).
+  Alle MIT-lizenziert.
+- *Nicht geprüft:* echtes Word (nicht in der Session; die Änderungen wurden so ins XML geschrieben, wie die
+  OOXML-Spezifikation sie für „Formatvorlage ändern“ vorsieht, nicht in Word beobachtet), Pages und LibreOffice
+  (Pages flacht Formatvorlagen beim Speichern als docx häufig zu direkter Formatierung ab), der Rundweg am iPhone
+  (Download, Word, Teilen, Datei-Upload in der PWA), Schriften, die Word kennt und der Browser nicht.
+- *Bewertung:* technisch machbar, Aufwand mittel (geschätzt zwei Tage: Export, Upload, Zuordnung der Vorlagen,
+  Meldungen für direkte Formatierung und unbekannte Vorlagen, Tests). Der Nutzen ist seit Stufe 5 gering: Der
+  Editor stellt dieselben vier Formatvorlagen direkt am Blatt ein, der Word-Weg brächte nur die gewohnte
+  Word-Oberfläche und drei Fallen (direkte Formatierung statt Vorlage, Schriften und Umbruch in Word anders als im
+  Browser, Pages und LibreOffice). **Empfehlung: nicht bauen, solange der Editor reicht.** Wenn doch, dann als Import
+  „Formatvorlagen aus Word übernehmen“ (nur Formatvorlagen und Seite, Fotos und Anordnung bleiben in der App), mit
+  `docx` für den Export und eigenem Rücklesen; eine Vorlagen-Bibliothek braucht es dafür nicht.
+
+**Geprüft:** `npm run lint:ci` ohne Fehler, `src/i18nPolicy.test.js` und `src/browserBasisPolicy.test.js` (lesen
+die Doku) grün; Links und Pfade in `druck.md` gegen das Repo geprüft. Kein Test- oder Buildlauf nötig, weil sich
+kein Code ändert.
+
 ## Bewusste Verhaltensänderungen
 
 | # | Vorher | Nachher | Stufe |
@@ -556,12 +619,14 @@ Format wie vorher.
   speichern.
 - **Abnahme am Gerät:** Der Druck auf iPhone und iPad lässt sich in der Session nicht prüfen. Der iOS-Weg in
   `printRunner` wird in keiner Stufe logisch geändert; nach Stufe 1 trotzdem einmal am Gerät drucken.
-- **Tech-Check:** P5 betrifft auch den Icon-Admin; mit Stufe 1 ist nur der Druck-Teil erledigt (P5 seit
-  25.11.2026 „teilweise“). Die Bedienbarkeit der Vorlagen-Konfiguration ist dort Befund P27 (seit Stufe 3
-  „teilweise“: „alles untereinander“ und „unklar, welches Format gilt“ sind erledigt; mit Stufe 4 auch „Regler
-  fern der Vorschau“; Stufe 6 ergänzt das Verschieben; Stufe 5 nimmt „zu viele, unklare Regler“ mit den
-  Formatvorlagen, damit ist P27 im Code behoben und wartet auf Merge und Deploy). Aus Stufe 3 stammen außerdem D12
-  (Rückgängig-Hinweis am Handy, behoben) und M20 (Linksswipe und passiver Touch-Listener, offen).
+- **Tech-Check:** P27 (Bedienbarkeit der Vorlagen-Konfiguration) steht auf „teilweise“ mit dem Rest „Merge und
+  Deploy von PR #4075“; nach dem Deploy von Stufe 5 im Dashboard auf „behoben“ setzen (Datensätze `findings` und
+  `umsetzungen`, mit Merge-Commit und Deploy-Lauf). P5 ist seit dem 28.12.2026 abgeschlossen, M20 und D12 behoben.
+- **Kochschule:** Nach dem Deploy in Einstellungen › Kochschule nachsehen, ob ein Video den alten Editor zeigt
+  (Bedienfeld neben der Vorschau, schwebende Leiste, Vorlagen-Reihe); wenn ja, neu aufnehmen oder entfernen. Im
+  Repo gibt es keinen Eintrag, die Videos liegen nur im Live-Projekt.
+- **Word als Stil-Editor:** laut Machbarkeitstest (Stufe 7) machbar, aber nicht empfohlen; kein Plan, solange der
+  Editor reicht.
 
 Erledigt am 29.12.2026 (per Auswahl des Eigentümers, siehe „Entschieden“): Anordnung ändern (Umsortieren, Stufe 6),
 Word-Weg (Machbarkeitstest in Stufe 7), Umfang (voll, ohne Einzelabweichung), Stufe 3 bestätigt, Übergang der
