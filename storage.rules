@@ -40,22 +40,19 @@ service firebase.storage {
     }
 
     // The app only deletes photos that were uploaded in an open form and never
-    // saved. Saved ones are cleaned up by the server (raeumeRezeptFotosAuf).
+    // saved. Saved ones are cleaned up by the server (raeumeRezeptFotosAuf),
+    // menu collages by nightlyLoeschfristen.
     function isJustUploaded() {
       return request.time < resource.timeCreated + duration.value(1, 'd');
     }
 
-    // Recipe photos - require edit permission. No one can replace a photo
-    // (resource == null: the file is new) or delete saved photos of others
-    // (Tech-Check S47).
+    // Recipe photos and the menu collages made from them (menu-grid-...) -
+    // require edit permission. No one can replace a picture (resource == null:
+    // the file is new) or delete saved ones of others (Tech-Check S47, S51).
     match /recipes/{recipeImage} {
       allow read: if true;  // Public read access
       allow create: if hasEditPermission() && isImage() && resource == null;
       allow delete: if isAdmin() || (hasEditPermission() && isJustUploaded());
-
-      // Menu pictures: generated anew each time a menu is saved
-      allow create: if hasEditPermission() && isImage() && recipeImage.matches('menu-grid-.*');
-      allow delete: if hasEditPermission() && recipeImage.matches('menu-grid-.*');
     }
 
     // Settings images (favicon, app logo) - require admin permission

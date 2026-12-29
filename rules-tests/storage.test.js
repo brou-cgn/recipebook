@@ -84,14 +84,13 @@ test('Rezeptfotos: hochladen ab der Rolle edit, nur Bilder unter 20 MB', async (
   }
 });
 
-test('Rezeptfotos: ein vorhandenes ersetzt niemand, nur Menübilder entstehen neu', async () => {
+test('Rezeptfotos: ein vorhandenes ersetzt niemand, auch keine Collage eines Menüs', async () => {
   await legeFotosAn();
   for (const wer of ['editor', 'admin']) {
-    await assertFails(upload(storageAs.user(env, wer), 'recipes/foto.png'));
-    await assertFails(upload(storageAs.user(env, wer), 'thumbnails/karte-r1.png'));
+    for (const pfad of FOTOS) await assertFails(upload(storageAs.user(env, wer), pfad));
   }
-  await assertSucceeds(upload(storageAs.user(env, 'editor'), 'recipes/menu-grid-m1.jpg'));
-  await assertFails(upload(storageAs.user(env, 'reader'), 'recipes/menu-grid-m1.jpg'));
+  await assertSucceeds(upload(storageAs.user(env, 'editor'), 'recipes/menu-grid-m1-neu.jpg'));
+  await assertFails(upload(storageAs.user(env, 'reader'), 'recipes/menu-grid-m1-leser.jpg'));
 });
 
 test('Rezeptfotos: gerade Hochgeladenes löscht, wer bearbeiten darf', async () => {
@@ -104,7 +103,7 @@ test('Rezeptfotos: gerade Hochgeladenes löscht, wer bearbeiten darf', async () 
   }
 });
 
-test('Rezeptfotos: nach einem Tag löschen nur noch Admins, Menübilder weiter ab edit', async () => {
+test('Rezeptfotos: nach einem Tag löschen nur noch Admins, auch die Collagen der Menüs', async () => {
   const frist = "duration.value(1, 'd')";
   env = await setupStorageEnv((regeln) => {
     assert.equal(regeln.split(frist).length, 2);
@@ -112,12 +111,10 @@ test('Rezeptfotos: nach einem Tag löschen nur noch Admins, Menübilder weiter a
   });
   try {
     await legeFotosAn();
-    const editor = storageAs.user(env, 'editor');
-    await assertFails(editor.ref('recipes/foto.png').delete());
-    await assertFails(editor.ref('thumbnails/karte-r1.png').delete());
-    await assertSucceeds(editor.ref('recipes/menu-grid-m1.jpg').delete());
-    await assertSucceeds(storageAs.user(env, 'admin').ref('recipes/foto.png').delete());
-    await assertSucceeds(storageAs.user(env, 'admin').ref('thumbnails/karte-r1.png').delete());
+    for (const pfad of FOTOS) {
+      await assertFails(storageAs.user(env, 'editor').ref(pfad).delete());
+      await assertSucceeds(storageAs.user(env, 'admin').ref(pfad).delete());
+    }
   } finally {
     env = await setupStorageEnv();
   }

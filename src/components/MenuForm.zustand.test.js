@@ -9,7 +9,7 @@ import { calculateEventDrinks, getEvent, saveCustomDrink, subscribeToEvent } fro
 import { aktuellerHinweis, schliesseHinweis } from '../utils/hinweis';
 import { buildMenuGridImage, compressImage } from '../utils/imageUtils';
 import { updateMenu } from '../utils/menuFirestore';
-import { deleteMenuGridImage, uploadMenuGridImage } from '../utils/storageUtils';
+import { uploadMenuGridImage } from '../utils/storageUtils';
 
 jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
 
@@ -23,16 +23,10 @@ jest.mock('../utils/eventsFirestore', () => ({
 
 jest.mock('../utils/menuFirestore', () => ({ updateMenu: jest.fn() }));
 
-// Hell und dunkel laufen über dieselbe Attrappe; was hochgeladen und gelöscht wird, zählt zusammen
-jest.mock('../utils/storageUtils', () => {
-  const hochladen = jest.fn();
-  const loeschen = jest.fn();
-  return {
-    uploadMenuGridImage: hochladen,
-    deleteMenuGridImage: loeschen,
-    isStorageUrl: (url) => url.startsWith('https://firebasestorage.googleapis.com/'),
-  };
-});
+jest.mock('../utils/storageUtils', () => ({
+  uploadMenuGridImage: jest.fn(),
+  isStorageUrl: (url) => url.startsWith('https://firebasestorage.googleapis.com/'),
+}));
 
 jest.mock('../utils/imageUtils', () => ({
   ...jest.requireActual('../utils/imageUtils'),
@@ -145,7 +139,6 @@ beforeEach(() => {
   buildMenuGridImage.mockResolvedValue('data:image/jpeg;base64,raster');
   compressImage.mockResolvedValue('data:image/jpeg;base64,klein');
   uploadMenuGridImage.mockImplementation(async (bild, name) => `https://firebasestorage.googleapis.com/v0/b/test/o/recipes%2Fmenu-grid-${name}.jpg?alt=media`);
-  deleteMenuGridImage.mockResolvedValue();
 });
 
 afterEach(() => {
@@ -388,27 +381,13 @@ describe('Speichern', () => {
     await zeige(mitBild());
     await speichere();
     expect(gespeichert()).toMatchObject({ gridImage: mitBild().gridImage, gridImageDark: mitBild().gridImageDark });
-    expect(deleteMenuGridImage).not.toHaveBeenCalled();
   });
 
-  test('das bisherige Rasterbild verschwindet erst, wenn das Menü mit dem neuen gespeichert ist', async () => {
-    onSave.mockImplementation(async () => {
-      expect(deleteMenuGridImage).not.toHaveBeenCalled();
-      return true;
-    });
+  test('ein neues Rasterbild bekommt einen neuen Namen, das bisherige löscht nachts der Server', async () => {
     await zeige(mitBild());
     await speichere();
-    expect(gespeichert().gridImage).not.toBe(ALT);
-    expect(deleteMenuGridImage.mock.calls.map(([url]) => url)).toEqual([mitBild().gridImage, mitBild().gridImageDark]);
-  });
-
-  test('scheitert das Speichern, bleibt das bisherige Rasterbild und das neue nicht liegen', async () => {
-    onSave.mockResolvedValue(false);
-    await zeige(mitBild());
-    await speichere();
-    const geloescht = deleteMenuGridImage.mock.calls.map(([url]) => url);
-    expect(geloescht).toEqual([gespeichert().gridImage, gespeichert().gridImageDark]);
-    expect(geloescht).not.toContain(ALT);
+    expect(uploadMenuGridImage.mock.calls.map(([, name]) => name)).toEqual([expect.stringMatching(/^menue-\w+-\d+$/), expect.stringMatching(/^dark-menue-\w+-\d+$/)]);
+    expect(gespeichert().gridImage).toContain(uploadMenuGridImage.mock.calls[0][1]);
   });
 
   test('baut das Rasterbild nur neu, wenn sich seine Fotos geändert haben', async () => {
@@ -423,7 +402,6 @@ describe('Speichern', () => {
     await speichere();
     expect(uploadMenuGridImage).toHaveBeenCalledTimes(2);
     expect(gespeichert()).toMatchObject({ name: 'Sonntagsbraten', gridImage, gridImageDark });
-    expect(deleteMenuGridImage).not.toHaveBeenCalled();
   });
 
   test('ein entferntes Menüfoto kommt mit „Rückgängig“ zurück', async () => {

@@ -314,37 +314,6 @@ export async function uploadMenuGridImage(base64Image, name) {
 }
 
 /**
- * Delete a menu grid image from Firebase Storage.
- * Errors are logged but not re-thrown so that deletion never blocks saving.
- *
- * @param {string} imageUrl - The download URL of the grid image to delete
- * @returns {Promise<void>}
- */
-export async function deleteMenuGridImage(imageUrl) {
-  if (!imageUrl || !isStorageUrl(imageUrl)) {
-    return;
-  }
-
-  try {
-    const url = new URL(imageUrl);
-    const pathMatch = url.pathname.match(/\/o\/(.+)/);
-
-    if (!pathMatch || !pathMatch[1]) {
-      console.warn('Could not extract path from Storage URL:', imageUrl);
-      return;
-    }
-
-    const encodedPath = pathMatch[1];
-    const path = decodeURIComponent(encodedPath);
-
-    const storageRef = ref(storage, path);
-    await deleteObject(storageRef);
-  } catch (error) {
-    console.error('Error deleting menu grid image from Firebase Storage:', error);
-  }
-}
-
-/**
  * Check if a URL is a Firebase Storage URL
  * @param {string} imageUrl - The URL to check
  * @returns {boolean} - True if it's a Firebase Storage URL

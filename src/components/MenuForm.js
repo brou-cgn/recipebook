@@ -77,8 +77,7 @@ export default function MenuForm({
     try {
       undo.commitAll();
       const [rasterbild] = await Promise.all([baueRasterbild(menu, sections, recipes), event.gleicheAb()]);
-      const gespeichert = await onSave({ ...menueAus(werte, { menu, userId }), ...rasterbild.felder });
-      await rasterbild.raeumeAuf(gespeichert !== false);
+      await onSave({ ...menueAus(werte, { menu, userId }), ...rasterbild });
     } finally {
       setSpeichert(false);
     }

@@ -60,17 +60,11 @@ export default function useMenueAktionen(currentUser, { menus, zeichneMenuesNeu 
       oeffne({ menueFormular: null });
     }),
     loesche: async (menuId) => {
-      const menu = menueMitId(menuId);
-      if (!darf(canDeleteMenu(currentUser, menu), 'keineBerechtigungMenueLoeschen')) return;
-      const geloescht = await versuche('fehlerMenueLoeschen', async () => {
+      if (!darf(canDeleteMenu(currentUser, menueMitId(menuId)), 'keineBerechtigungMenueLoeschen')) return;
+      await versuche('fehlerMenueLoeschen', async () => {
         await deleteMenu(menuId);
         oeffne({ selectedMenu: null });
       });
-      // Die Rasterbilder in Storage gehören nur zu diesem Menü
-      if (geloescht && menu.gridImage) {
-        const { deleteMenuGridImage } = await import('../utils/storageUtils');
-        await Promise.all([menu.gridImage, menu.gridImageDark].map((url) => deleteMenuGridImage(url)));
-      }
     },
     veroeffentliche: async (menuId) => {
       if (!darf(canEditMenu(currentUser, menueMitId(menuId)), 'keineBerechtigungMenueVeroeffentlichen')) return;

@@ -82,7 +82,7 @@ Quelle ist immer `firestore.rules` bzw. `storage.rules`; diese Tabelle gibt den 
 | `cuisineProposals` | `isAnyUser()` | Anlegen: `edit`+ (nicht freigegeben); Ändern: Autor oder `moderator`+; Löschen: `moderator`+ |
 | Collection-Group `events`, `profiles` | Admin | |
 | Collection-Group `customDrinks` | `isAnyUser()` | |
-| Storage `recipes/` (Rezeptbilder, `storage.rules`) | öffentlich | Anlegen: `edit`+, nur Bilder unter 20 MB, nie über ein vorhandenes; Löschen: `edit`+ bis einen Tag nach dem Hochladen, danach nur Admin (Tech-Check S47, siehe „Fotos löschen“). Die erzeugten Menübilder (`menu-grid-…`) ersetzt und löscht `edit`+ |
+| Storage `recipes/` (Rezeptbilder, `storage.rules`) | öffentlich | Anlegen: `edit`+, nur Bilder unter 20 MB, nie über ein vorhandenes; Löschen: `edit`+ bis einen Tag nach dem Hochladen, danach nur Admin (Tech-Check S47, siehe „Fotos löschen“). Dasselbe gilt für die Collagen der Menüs (`menu-grid-…`, Tech-Check S51) |
 | Storage `thumbnails/` (Vorschaubilder) | öffentlich | wie `recipes/` |
 | Storage `settings/` (Favicon, App-Logo) | öffentlich | Admin |
 | Storage `drinks/{uid}/` (Getränkebilder) | öffentlich | Anlegen: nur das Mitglied selbst (nicht anonym), nur Bilder bis 5 MB; Löschen: Eigentümer oder Admin (Tech-Check S25) |
@@ -217,6 +217,10 @@ Kategorie-, Themen- oder Getränkebilder, auch wenn ein Rezept auf sie zeigt.
 Die App löscht nur Fotos, die im Formular hochgeladen und nie gespeichert wurden (`src/hooks/useUngespeicherteFotos.js`).
 Mehr erlauben auch die Regeln nicht: Löschen geht bis einen Tag nach dem Hochladen, ersetzen gar nicht (Tech-Check S47).
 
+Die Collagen der Menüs (`recipes/menu-grid-…`, je Menü eine helle und eine dunkle) legt die App beim Speichern unter neuem
+Namen ab und löscht nie eine. Was kein Menü mehr nennt, löscht nachts um 1:30 `nightlyLoeschfristen`
+(`functions/shared/menueCollagen.js`, Tech-Check S51), frühestens einen Tag nach dem Hochladen.
+
 ## Konto löschen
 
 Ein Konto löscht nur ein Admin, in der Benutzerverwaltung. Die App entfernt dabei nur `users/{uid}`; den Rest räumt der
@@ -227,7 +231,7 @@ Tech-Check S23 und S49). Es gibt kein Zurück.
 | --- | --- |
 | Login samt E-Mail-Adresse, Profil und Profilfoto | Öffentliche Rezepte und Menüs |
 | Gästeliste, Events, Wichtelrunden (auch laufende) | Eigene Getränke (`customDrinks`), mit ihnen rechnen alle |
-| Private Menüs, nicht öffentliche Rezepte samt Fotos | Bewertungen, mit Vornamen |
+| Private Menüs (ihre Collagen im nächsten Nachtlauf), nicht öffentliche Rezepte samt Fotos | Bewertungen, mit Vornamen |
 | Eigene Listen ohne andere Mitglieder, samt offenen Einladungen | Listen mit anderen Mitgliedern: Sie gehen an ein Mitglied über, das Listen verwalten darf, sonst an das nächste |
 | Kochtagebuch, Vorrat, Einkaufslisten, Merklisten, Kochsitzung, Weckrufe, unfertige Importe | Aufruf-Protokolle für Admins, mit Namen (Tech-Check S50) |
 | Follow-Verbindungen in beide Richtungen, Kurzbefehl-Schlüssel, alles übrige unter `users/{uid}` | Rezeptverlauf in BigQuery (siehe unten) |

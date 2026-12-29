@@ -33,7 +33,6 @@ jest.mock('../utils/imageUtils', () => ({
 
 jest.mock('../utils/storageUtils', () => ({
   uploadMenuGridImage: jest.fn(() => Promise.resolve('')),
-  deleteMenuGridImage: jest.fn(() => Promise.resolve()),
   isStorageUrl: jest.fn(() => false),
 }));
 
