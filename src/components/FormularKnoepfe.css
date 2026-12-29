@@ -1,0 +1,54 @@
+/* Abbrechen und Speichern unten im Formular (FormularKnoepfe.js), nur bis 768 px: Darüber stehen beide in der Kopfzeile */
+.cancel-fab-button,
+.save-fab-button {
+  position: fixed;
+  bottom: 20px;
+  z-index: var(--z-fab);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-fab);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xl);
+  opacity: 0.85;
+  cursor: pointer;
+  appearance: none;
+  touch-action: manipulation;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cancel-fab-button {
+  left: 20px;
+}
+
+.save-fab-button {
+  right: 20px;
+}
+
+.cancel-fab-button.pressed,
+.save-fab-button.pressed {
+  box-shadow: var(--shadow-fab-active);
+  transform: scale(1.15);
+}
+
+.cancel-fab-button .button-icon-image,
+.save-fab-button .button-icon-image {
+  width: 1.2rem;
+  height: 1.2rem;
+  object-fit: contain;
+}
+
+@media (min-width: 769px) {
+  .cancel-fab-button,
+  .save-fab-button {
+    display: none;
+  }
+}

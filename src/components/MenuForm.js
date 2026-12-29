@@ -25,6 +25,7 @@ import { encodeRecipeLink, decodeRecipeLink } from '../utils/recipeLinks';
 import SavingOverlay from './SavingOverlay';
 import { computeRecipeDrinkEinheitsgroesse } from '../utils/ingredientUtils';
 import EventForm from './EventForm';
+import { AbbrechenKnopf, SpeichernKnopf } from './FormularKnoepfe';
 import DrinkManagementPage from './DrinkManagementPage';
 import DeleteRowButton from './DeleteRowButton';
 import UndoSnackbar from './UndoSnackbar';
@@ -585,8 +586,6 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
   const [savingMenu, setSavingMenu] = useState(false);
   const { icons: buttonIcons, isDarkMode } = useButtonIcons();
   const addSectionIcon = getEffectiveIcon(buttonIcons, 'addSection', isDarkMode) || defaultButtonIcon('addSection', isDarkMode);
-  const [fabPressed, setFabPressed] = useState(false);
-  const [cancelPressed, setCancelPressed] = useState(false);
   const formRef = useRef(null);
   const menuImageFileRef = useRef(null);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= MOBILE_BREAKPOINT);
@@ -1072,14 +1071,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
     }
   }, [menu]);
 
-  const handleFabClick = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    formRef.current?.requestSubmit();
-  };
-
-  const handleFabMouseDown = () => setFabPressed(true);
-  const handleFabMouseUp = () => setFabPressed(false);
+  const reicheEin = () => formRef.current?.requestSubmit();
 
   // Check if section already exists (also under its displayed name, e.g. „Main course“ for Hauptspeise)
   const hatAbschnitt = (sectionName) => {
@@ -1697,7 +1689,7 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
           </Button>
           <Button
             variant="primary"
-            onClick={handleFabClick}
+            onClick={reicheEin}
             loading={savingMenu}
             title={menu ? t('menueAktualisieren') : t('menueSpeichern')}
             aria-label={menu ? t('menueAktualisieren') : t('menueSpeichern')}
@@ -2025,47 +2017,8 @@ function MenuForm({ menu, recipes, onSave, onCancel, currentUser, allUsers = [],
         </div>
       </form>
 
-      {/* Cancel FAB button - positioned at bottom-left */}
-      <button
-        className={`cancel-fab-button ${cancelPressed ? 'pressed' : ''}`}
-        onClick={onCancel}
-        onTouchStart={() => setCancelPressed(true)}
-        onTouchEnd={() => setCancelPressed(false)}
-        onTouchCancel={() => setCancelPressed(false)}
-        onMouseDown={() => setCancelPressed(true)}
-        onMouseUp={() => setCancelPressed(false)}
-        onMouseLeave={() => setCancelPressed(false)}
-        disabled={savingMenu}
-        title={tAllgemein('abbrechen')}
-        aria-label={t('bearbeitungAbbrechen')}
-      >
-        {isBase64Image(getEffectiveIcon(buttonIcons, 'closeButtonDefaultImg', isDarkMode)) ? (
-          <img src={getEffectiveIcon(buttonIcons, 'closeButtonDefaultImg', isDarkMode)} alt={tAllgemein('abbrechen')} className="button-icon-image" draggable="false" />
-        ) : (
-          getEffectiveIcon(buttonIcons, 'closeButtonDefaultImg', isDarkMode)
-        )}
-      </button>
-
-      {/* FAB Save Button */}
-      <button
-        type="button"
-        className={`save-fab-button ${fabPressed ? 'pressed' : ''}`}
-        onClick={handleFabClick}
-        onMouseDown={handleFabMouseDown}
-        onMouseUp={handleFabMouseUp}
-        onMouseLeave={handleFabMouseUp}
-        onTouchStart={handleFabMouseDown}
-        onTouchEnd={handleFabMouseUp}
-        disabled={savingMenu}
-        aria-label={menu ? t('menueAktualisieren') : t('menueSpeichern')}
-        title={menu ? t('menueAktualisieren') : t('menueSpeichern')}
-      >
-        {isBase64Image(getEffectiveIcon(buttonIcons, 'saveRecipe', isDarkMode)) ? (
-          <img src={getEffectiveIcon(buttonIcons, 'saveRecipe', isDarkMode)} alt={tAllgemein('speichern')} className="button-icon-image" draggable="false" />
-        ) : (
-          getEffectiveIcon(buttonIcons, 'saveRecipe', isDarkMode)
-        )}
-      </button>
+      <AbbrechenKnopf beschriftung={t('bearbeitungAbbrechen')} onClick={onCancel} disabled={savingMenu} />
+      <SpeichernKnopf beschriftung={menu ? t('menueAktualisieren') : t('menueSpeichern')} onClick={reicheEin} disabled={savingMenu} />
       {savingMenu && <SavingOverlay label={t('menueWirdGespeichert')} />}
       {vorschau && (
         <RezeptVorschau

@@ -10,15 +10,18 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
+const NACH_KURZEM_HALTEN = { activationConstraint: { delay: 200, tolerance: 8 } };
+
 /**
  * Untereinander stehende Zeilen, die sich mit Maus, Finger und Tastatur umsortieren lassen.
  * @param {string[]} props.ids - ids der Zeilen in ihrer Reihenfolge
  * @param {(gezogen: string, ziel: string) => void} props.onVerschiebe
+ * @param {boolean} [props.fingerHaelt] - der Finger zieht erst, wenn er kurz stillhält: für lange Formulare, in denen er auch scrollt
  */
-export default function ZiehListe({ ids, onVerschiebe, children }) {
+export default function ZiehListe({ ids, onVerschiebe, fingerHaelt = false, children }) {
   const sensors = useSensors(
     useSensor(PointerSensor),
-    useSensor(TouchSensor),
+    useSensor(TouchSensor, fingerHaelt ? NACH_KURZEM_HALTEN : undefined),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const handleDragEnd = ({ active, over }) => {

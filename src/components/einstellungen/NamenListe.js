@@ -5,7 +5,7 @@ import LoeschZeile from '../LoeschZeile';
 import ImageIcon from '../icons/ImageIcon';
 import PencilIcon from '../icons/PencilIcon';
 import RowIconButton from '../RowIconButton';
-import ZiehListe, { useZiehZeile } from './ZiehListe';
+import ZiehListe, { useZiehZeile } from '../ZiehListe';
 
 function NeuerName({ platzhalter, onNeu }) {
   const [name, setName] = useState('');

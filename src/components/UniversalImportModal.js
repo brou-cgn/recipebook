@@ -62,7 +62,6 @@ function UniversalImportModal({ onCancel, initialImages = [], initialText = '', 
       // Meldung von fileToBase64 über ihren Schlüssel (Mehrsprachigkeit PR 6o)
       setError(t('fehlerBilderLaden', { fehler: ergebnisText(err, tAllgemein) }));
     }
-    e.target.value = '';
   };
 
   const handleRemoveImage = (index) => {

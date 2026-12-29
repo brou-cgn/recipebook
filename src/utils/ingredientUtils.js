@@ -622,6 +622,17 @@ export function computeRecipeDrinkEinheitsgroesse(ingredients, portionen) {
   return roundedMl / 1000;
 }
 
+// "Zwiebeln" and "Zwiebel" share the key "zwiebel".
+const namensSchluessel = (name) => name.toLowerCase().replace(/n$/, '');
+
+/**
+ * Dieselbe Zutat, höchstens mit anderer Menge („1 Zwiebel“, „2 Zwiebeln“)? Nur dann gilt eine gespeicherte Zuordnung zur Nährwertreferenz
+ * (`ingredientID`, `ignoreNutritionCalculation`) weiter: Wird aus „200 g Mehl“ „200 g Zucker“, gehört sie zu etwas anderem.
+ */
+export const istDieselbeZutat = (text, anderer) => (
+  namensSchluessel(parseIngredientPartsSync(text).name) === namensSchluessel(parseIngredientPartsSync(anderer).name)
+);
+
 /**
  * Combines duplicate ingredients by summing their amounts, and says which input lines went into each combined line
  * (their indices, in input order).
@@ -643,10 +654,8 @@ export function combineIngredientsWithSources(ingredients) {
     const { amount, amountMax, unit, name } = parseIngredientPartsSync(ingredient);
     // Bei Bereichsmengen: obere Grenze für die Einkaufsliste verwenden
     const effectiveAmount = amountMax !== undefined ? amountMax : amount;
-    const lowerName = name.toLowerCase();
-    const endsWithN = lowerName.endsWith('n');
-    // "Zwiebeln" and "Zwiebel" share the key "zwiebel".
-    const key = `${endsWithN ? lowerName.slice(0, -1) : lowerName}|${(unit || '').toLowerCase()}`;
+    const endsWithN = /n$/i.test(name);
+    const key = `${namensSchluessel(name)}|${(unit || '').toLowerCase()}`;
 
     if (combined.has(key)) {
       const existing = combined.get(key);

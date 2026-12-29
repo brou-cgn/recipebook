@@ -3,10 +3,8 @@ import './RecipeForm.css';
 import './TutorialForm.css';
 import Button from './Button';
 import FeldFehler from './FeldFehler';
+import { AbbrechenKnopf, SpeichernKnopf } from './FormularKnoepfe';
 import SavingOverlay from './SavingOverlay';
-import { isBase64Image } from '../utils/imageUtils';
-import useButtonIcons from '../hooks/useButtonIcons';
-import { getEffectiveIcon } from '../utils/customLists';
 import { TUTORIAL_CATEGORIES } from '../utils/tutorialsFirestore';
 import { tutorialKategorieAnzeige } from '../utils/tutorialKategorien';
 import { useListenwerte, useTexte } from '../contexts/SpracheContext';
@@ -56,9 +54,6 @@ function TutorialForm({ onSave, onCancel, tutorial = null, nutritionReferenceRow
   const [ingredientSearch, setIngredientSearch] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
-  const [savePressed, setSavePressed] = useState(false);
-  const [cancelPressed, setCancelPressed] = useState(false);
-  const { icons: buttonIcons, isDarkMode } = useButtonIcons();
 
   // Vorschau-Zuschnitt: YouTubes Standbild kommt für nicht-16:9-Videos mit
   // eingebrannten Weichzeichner-Balken (Pillarboxing). zoom/pos erlauben es,
@@ -227,14 +222,6 @@ function TutorialForm({ onSave, onCancel, tutorial = null, nutritionReferenceRow
       setIsSaving(false);
     }
   };
-
-  const renderIcon = (key, alt) => (
-    isBase64Image(getEffectiveIcon(buttonIcons, key, isDarkMode)) ? (
-      <img src={getEffectiveIcon(buttonIcons, key, isDarkMode)} alt={alt} className="button-icon-image" draggable="false" />
-    ) : (
-      getEffectiveIcon(buttonIcons, key, isDarkMode)
-    )
-  );
 
   return (
     <div className="recipe-form-container">
@@ -417,37 +404,8 @@ function TutorialForm({ onSave, onCancel, tutorial = null, nutritionReferenceRow
 
       {isSaving && <SavingOverlay label={t('wirdGespeichert')} />}
 
-      <button
-        type="button"
-        className={`cancel-fab-button ${cancelPressed ? 'pressed' : ''}`}
-        onClick={onCancel}
-        onTouchStart={() => setCancelPressed(true)}
-        onTouchEnd={() => setCancelPressed(false)}
-        onTouchCancel={() => setCancelPressed(false)}
-        onMouseDown={() => setCancelPressed(true)}
-        onMouseUp={() => setCancelPressed(false)}
-        onMouseLeave={() => setCancelPressed(false)}
-        title={tAllgemein('abbrechen')}
-        aria-label={isEditing ? t('bearbeitungAbbrechen') : t('erstellungAbbrechen')}
-      >
-        {renderIcon('closeButtonDefaultImg', tAllgemein('abbrechen'))}
-      </button>
-      <button
-        type="button"
-        className={`save-fab-button ${savePressed ? 'pressed' : ''}`}
-        onClick={handleSave}
-        disabled={!canSave}
-        onTouchStart={() => setSavePressed(true)}
-        onTouchEnd={() => setSavePressed(false)}
-        onTouchCancel={() => setSavePressed(false)}
-        onMouseDown={() => setSavePressed(true)}
-        onMouseUp={() => setSavePressed(false)}
-        onMouseLeave={() => setSavePressed(false)}
-        title={t('tutorialSpeichern')}
-        aria-label={t('tutorialSpeichern')}
-      >
-        {renderIcon('saveRecipe', tAllgemein('speichern'))}
-      </button>
+      <AbbrechenKnopf beschriftung={isEditing ? t('bearbeitungAbbrechen') : t('erstellungAbbrechen')} onClick={onCancel} />
+      <SpeichernKnopf beschriftung={t('tutorialSpeichern')} onClick={handleSave} disabled={!canSave} />
     </div>
   );
 }

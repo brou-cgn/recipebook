@@ -14,7 +14,9 @@ const { leseQuellen, stilGrenzen } = require('../scripts/stilGrenzen');
 
 const ERLAUBT = {
   // Hebt die runden Knöpfe über die KI-Eingabe. Die Klasse tragen sie nur, solange das Fenster offen ist, das diese Datei mitbringt.
-  'components/RecipeVersionDescribe.css': ['.new-version-fab-button.version-describing', '.edit-fab-button.version-describing'],
+  'components/RecipeVersionDescribe.css': [
+    '.new-version-fab-button.version-describing', '.edit-fab-button.version-describing', '.save-fab-button.version-describing',
+  ],
 };
 
 const quellen = leseQuellen(__dirname);

@@ -5,7 +5,7 @@ import holeEintragZurueck from '../../utils/holeEintragZurueck';
 import Button from '../Button';
 import DeleteRowButton from '../DeleteRowButton';
 import TrashIcon from '../icons/TrashIcon';
-import ZiehListe, { useZiehZeile } from './ZiehListe';
+import ZiehListe, { useZiehZeile } from '../ZiehListe';
 
 // Gespeichert werden die Einheiten weiter in vier Listen: Maßeinheiten als Texte, die übrigen als { id, singular, plural }.
 // Nur diese Tabelle führt sie zusammen und nennt die Liste in der Spalte „Art“.

@@ -115,7 +115,7 @@
 }
 
 /* Im Rezeptformular (Bearbeiten mit KI) sitzt der runde Button 20 px über der
-   Unterkante, ohne Navigationsleiste (.save-fab-button in RecipeForm.css). */
+   Unterkante, ohne Navigationsleiste (FormularKnoepfe.css). */
 .version-describe.has-fab.im-formular {
   padding-bottom: 20px;
 }

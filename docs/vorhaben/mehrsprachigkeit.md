@@ -282,7 +282,8 @@ aktualisieren.
   (Fortschritt im Header, Meldungen der Warteschlange), steht in `importFortschritt.js`: Ein Wörterbuch, das der Start
   lädt, bleibt klein (Tech-Check P24)
 - Rezeptformular (PR 6h): Wörterbuch `src/i18n/texte/rezeptformular.js`, auch für `RecipeTypeahead.js`; Listenwerte über
-  `useListenwerte`, Dubletten-Schutz für neue Kulinariktypen über `kulinarikGleich` in `RecipeForm.js`
+  `useListenwerte`, Dubletten-Schutz für neue Kulinariktypen über `gibtEs` in
+  `src/components/rezeptformular/useKulinarik.js`
 - Festtafel, Teil 2 (PR 6g): Menü-Formular `MenuForm.js` und `GuestLinkConflictDialog.js` mit `festtafel.js`;
   Standardnamen der Abschnitte über `abschnittAnzeige` (`src/utils/menuSections.js`); Weinbegleitung im Menü
   (`Weinbegleitung.js`, Meldungen in `src/hooks/useMenueWeinbegleitung.js`) mit `wein.js` und `sprache.js`

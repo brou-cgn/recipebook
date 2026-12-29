@@ -11,7 +11,7 @@
  * diesem Gerät führt jedes Schreiben beide Caches nach (Tech-Check A15). settings/images liegt nur im
  * Speicher: Die Bilder sind zu groß für den localStorage.
  */
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { arrayUnion, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { APP_VORGABEN, BILD_FELDER, mitVorgaben } from './settingsDefaults';
 
@@ -127,6 +127,17 @@ export async function saveSettings(felder) {
     await setDoc(bilderDokument(), bilder, { merge: true });
     if (bilderCache) bilderCache = { ...bilderCache, ...bilder };
   }
+}
+
+/**
+ * Hängt einen Wert an eine Liste von settings/app an, ohne die Liste selbst zu schreiben: Dieses Gerät kennt sie nur so, wie sie vor bis zu
+ * einer Stunde war, und was andere seitdem ergänzt haben, ginge verloren.
+ * @param {string} feld - eine Liste, die in Firestore steht, z. B. cuisineTypes. Gölte noch die Vorgabe, bliebe von ihr nur `wert`.
+ * @param {string} wert
+ */
+export async function ergaenzeListe(feld, wert) {
+  await updateDoc(appDokument(), { [feld]: arrayUnion(wert) });
+  if (appCache) updateSettingsCache({ [feld]: [...new Set([...appCache[feld], wert])] });
 }
 
 /**

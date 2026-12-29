@@ -1,5 +1,5 @@
 /**
- * Texte des Rezeptformulars (src/components/RecipeForm.js: anlegen, bearbeiten, eigene Version, Import prüfen)
+ * Texte des Rezeptformulars (src/components/RecipeForm.js und rezeptformular/: anlegen, bearbeiten, eigene Version, Import prüfen)
  * und der Rezeptsuche beim Verlinken (RecipeTypeahead.js). Vorhaben Mehrsprachigkeit, PR 6h.
  * Aufbau und Regeln: src/i18n/texte.js.
  *
@@ -66,10 +66,12 @@ export default {
     alsStandardbild: 'Als Standardbild festlegen',
     standard: 'Standard',
     bildNummerEntfernen: 'Bild {nummer} entfernen',
+    bildGeloescht: 'Bild gelöscht.',
     kategoriebild: 'Kategoriebild',
     kategoriebildHinweis: 'Das Kategoriebild zeigt die App aus der Speisekategorie an. Beim Speichern wird es nicht mehr im Rezept abgelegt.',
     // Angaben zum Rezept
     autor: 'Autor',
+    autorFremd: 'Nicht in der Mitgliederliste',
     portionen: 'Portionen',
     kochdauer: 'Kochdauer (Minuten)',
     kochdauerHinweis: 'Vorbereitung und Garen, ohne Ruhezeit',
@@ -83,8 +85,8 @@ export default {
     kulinarikNeuTitel: '„{name}“ als neuen Kulinariktyp vorschlagen und auswählen',
     kulinarikSuchen: 'Kulinarik oder Speisekategorien suchen …',
     kulinarikSuchenLabel: 'Kulinarik und Speisekategorien suchen',
-    kulinarikVorhanden: 'Dieser Kulinariktyp ist bereits vorhanden und wurde ausgewählt.',
     schwierigkeitsgrad: 'Schwierigkeitsgrad',
+    schwierigkeitStufe: 'Schwierigkeit {stufe} von 5',
     // Zutaten und Schritte
     zutaten: 'Zutaten',
     emojisAusZutaten: 'Emojis aus allen Zutaten entfernen',
@@ -188,10 +190,12 @@ export default {
     alsStandardbild: 'Set as default photo',
     standard: 'Default',
     bildNummerEntfernen: 'Remove photo {nummer}',
+    bildGeloescht: 'Photo deleted.',
     kategoriebild: 'Category image',
     kategoriebildHinweis: 'The app shows the category image based on the meal category. It is no longer stored in the recipe when you save.',
     // Angaben zum Rezept
     autor: 'Author',
+    autorFremd: 'Not in the member list',
     portionen: 'Servings',
     kochdauer: 'Cooking time (minutes)',
     kochdauerHinweis: 'Prep and cooking, without resting time',
@@ -205,8 +209,8 @@ export default {
     kulinarikNeuTitel: 'Suggest “{name}” as a new cuisine type and select it',
     kulinarikSuchen: 'Search cuisines or meal categories…',
     kulinarikSuchenLabel: 'Search cuisines and meal categories',
-    kulinarikVorhanden: 'This cuisine type already exists and has been selected.',
     schwierigkeitsgrad: 'Difficulty',
+    schwierigkeitStufe: 'Difficulty {stufe} of 5',
     // Zutaten und Schritte
     zutaten: 'Ingredients',
     emojisAusZutaten: 'Remove emojis from all ingredients',
@@ -309,10 +313,12 @@ export default {
     alsStandardbild: 'Définir comme photo par défaut',
     standard: 'Par défaut',
     bildNummerEntfernen: 'Retirer la photo {nummer}',
+    bildGeloescht: 'Photo supprimée.',
     kategoriebild: 'Image de catégorie',
     kategoriebildHinweis: 'L’app affiche l’image de catégorie selon la catégorie du plat. Elle n’est plus enregistrée dans la recette lors de l’enregistrement.',
     // Angaben zum Rezept
     autor: 'Auteur',
+    autorFremd: 'Absent de la liste des membres',
     portionen: 'Portions',
     kochdauer: 'Durée (minutes)',
     kochdauerHinweis: 'Préparation et cuisson, sans temps de repos',
@@ -326,8 +332,8 @@ export default {
     kulinarikNeuTitel: `Proposer «${NBSP}{name}${NBSP}» comme nouveau type de cuisine et le sélectionner`,
     kulinarikSuchen: 'Rechercher une cuisine ou une catégorie de plat…',
     kulinarikSuchenLabel: 'Rechercher des cuisines et des catégories de plats',
-    kulinarikVorhanden: 'Ce type de cuisine existe déjà et a été sélectionné.',
     schwierigkeitsgrad: 'Difficulté',
+    schwierigkeitStufe: 'Difficulté {stufe} sur 5',
     // Zutaten und Schritte
     zutaten: 'Ingrédients',
     emojisAusZutaten: 'Supprimer les émojis de tous les ingrédients',

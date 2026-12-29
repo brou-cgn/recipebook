@@ -41,16 +41,18 @@ const BASELINE = {
   // Menübild (menu.image)
   'components/MenuForm.js': 1,
   'components/MenuList.js': 1,
-  // Bearbeiten: Formular lädt die gespeicherten Felder in den Formularstand (Laden, Vergleich
-  // auf ungespeicherte Änderungen, Import ins Formular). Gespeichert wird über
-  // ohneGespeicherteKategoriebilder, das Laden der Bilder über eigeneRezeptBilder.
-  'components/RecipeForm.js': 5,
+  // Bilder im Formular (Stand `werte`), nicht am Rezept: Geladen werden sie über eigeneRezeptBilder, gespeichert über
+  // ohneGespeicherteKategoriebilder
+  'components/RecipeForm.js': 1,
   // Prop images: bekommt die Bilder vom Aufrufer (rezeptBilderGeordnet)
   'components/RecipeImageCarousel.js': 1,
   // Menübild (menu.image) in der Zeitleiste
   'components/RecipeTimeline.js': 1,
   // Importquelle (Fotos des Imports)
   'components/UniversalImportModal.js': 1,
+  // Wie in RecipeForm.js
+  'components/rezeptformular/TitelUndBilder.js': 1,
+  'components/rezeptformular/formularWerte.js': 1,
   'contexts/RecipeImportQueueContext.js': 2,
   // Kategoriebild-Dokumente
   'utils/categoryImages.js': 6,

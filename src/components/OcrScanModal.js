@@ -106,7 +106,6 @@ function OcrScanModal({ onCancel, onImported, initialImage = '', initialImages =
   const handleAddMoreImages = async (e) => {
     const files = Array.from(e.target.files);
     if (files.length === 0) return;
-    e.target.value = '';
 
     setError('');
     try {

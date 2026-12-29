@@ -392,16 +392,6 @@
   border-style: dashed;
 }
 
-.recipe-form-cuisine-duplicate-hint {
-  font-size: 0.8rem;
-  color: var(--color-info-text);
-  background-color: var(--color-info-tint);
-  border: 1px solid color-mix(in srgb, var(--color-info-text) 30%, transparent);
-  border-radius: var(--radius-s);
-  padding: 4px 8px;
-  margin: 4px 0 0;
-}
-
 .recipe-form-mobile-only {
   display: none;
 }
@@ -414,21 +404,6 @@
 :where(.recipe-form-container) .form-group select:focus {
   outline: none;
   border-color: var(--color-brand);
-}
-
-.image-preview {
-  margin-top: 1rem;
-  border-radius: var(--radius-m);
-  overflow: hidden;
-  max-height: 200px;
-  position: relative;
-}
-
-.image-preview img {
-  width: 100%;
-  height: auto;
-  max-height: 200px;
-  object-fit: cover;
 }
 
 /* Multi-image grid */
@@ -617,7 +592,6 @@
   overflow: hidden;
 }
 
-/* Inline remove button inside the text field */
 /* Extra padding for input/textarea when drag handle is shown inside field */
 .input-wrapper.has-drag-handle input,
 .input-wrapper.has-drag-handle textarea {
@@ -749,8 +723,6 @@
   color: var(--color-text-faint);
 }
 
-/* Toggle type button */
-
 .add-item-button {
   width: 44px;
   height: 44px;
@@ -777,29 +749,11 @@
   object-fit: contain;
 }
 
-/*.add-item-button--ingredient {
-  color: #5f4a3d;
-  border-color: #d9c1ab;
-}
-
-.add-item-button--step {
-  color: #365979;
-  border-color: #b7cde0;
-}*/
-
 .add-item-button:hover {
   background: var(--color-surface-input);
   transform: translateY(-1px);
   box-shadow: 0 6px 12px rgba(0, 0, 0, 0.22);
 }
-
-/*.add-item-button--ingredient:hover {
-  border-color: #b08a67;
-}
-
-.add-item-button--step:hover {
-  border-color: #6e96b9;
-}*/
 
 .form-row {
   display: grid;
@@ -824,15 +778,17 @@
 .difficulty-slider {
   display: flex;
   gap: 0.25rem;
-  cursor: pointer;
 }
 
 .difficulty-slider .star {
-  font-size: 2rem;
+  padding: 0;
+  border: none;
+  background: none;
   color: var(--color-accent);
+  font: inherit;
+  font-size: 2rem;
   cursor: pointer;
   transition: all 0.2s ease;
-  user-select: none;
 }
 
 .difficulty-slider .star.empty {
@@ -882,15 +838,6 @@
 
   .form-row {
     grid-template-columns: 1fr;
-  }
-
-  /* Difficulty slider - ensure consistent styling on mobile */
-  .difficulty-slider {
-    gap: 0.25rem;
-  }
-
-  .difficulty-slider .star {
-    font-size: 2rem;
   }
 
   /* Remove hover effects on mobile/touch for difficulty slider */
@@ -962,81 +909,6 @@
   border-color: var(--color-text-strong);
 }
 
-/* FAB Save Button - Desktop */
-:where(.recipe-form-container) .save-fab-button {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  z-index: var(--z-fab);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border);
-  padding: 0;
-  border-radius: 50%;
-  font-size: 1.1rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  box-shadow: var(--shadow-fab);
-  opacity: 0.85;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-appearance: none;
-  appearance: none;
-  touch-action: manipulation;
-  will-change: transform;
-}
-
-/* Cancel FAB button - circular button positioned at bottom-left */
-:where(.recipe-form-container) .cancel-fab-button {
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border);
-  padding: 0;
-  border-radius: 50%;
-  font-size: 1.1rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  box-shadow: var(--shadow-fab);
-  position: fixed;
-  bottom: 20px;
-  left: 20px;
-  z-index: var(--z-fab);
-  opacity: 0.85;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-appearance: none;
-  appearance: none;
-  touch-action: manipulation;
-  will-change: transform;
-}
-
-:where(.recipe-form-container) .save-fab-button:active {
-  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
-              background 0.15s ease,
-              box-shadow 0.15s ease;
-}
-
-:where(.recipe-form-container) .cancel-fab-button:active {
-  background: var(--color-surface);
-  outline: none;
-}
-
-:where(.recipe-form-container) .save-fab-button .button-icon-image {
-  width: 1.2rem;
-  height: 1.2rem;
-  object-fit: contain;
-}
-
 /* Bearbeiten mit KI: Speichern, Bearbeiten, Beschreibung offen und Text erfasst liegen
    übereinander; nur das aktive Icon ist sichtbar (wie .new-version-fab-icon im Rezept). */
 .save-fab-icons {
@@ -1061,8 +933,7 @@
 /* Bearbeiten, Beschreibung offen und Text erfasst: so groß wie in der Rezeptansicht
    (.edit-fab-button und .new-version-fab-button, 1.4rem), damit der Button beim Wechsel
    ins Formular gleich bleibt und der Haken auf allen Wegen gleich groß ist. Das
-   Speichern-Icon bleibt 1.2rem wie bei allen Speichern-Buttons. Drei Klassen, damit die
-   Regel auch gegen .save-fab-button .button-icon-image aus MenuForm.css gewinnt. */
+   Speichern-Icon bleibt 1.2rem wie bei allen Speichern-Buttons (FormularKnoepfe.css). */
 :where(.recipe-form-container) .save-fab-button .save-fab-icon.is-ki .button-icon-image {
   width: 1.4rem;
   height: 1.4rem;
@@ -1074,21 +945,7 @@
   }
 }
 
-:where(.recipe-form-container) .cancel-fab-button .button-icon-image {
-  width: 1.2rem;
-  height: 1.2rem;
-  object-fit: contain;
-}
-
-/* Desktop: buttons live in the header, floating FABs are not shown */
-@media (min-width: 769px) {
-  :where(.recipe-form-container) .cancel-fab-button,
-  :where(.recipe-form-container) .save-fab-button {
-    display: none;
-  }
-}
-
-/* Mobile: Larger FAB button with pressed animation */
+/* Speisekategorie: am Rechner eine Liste, auf dem Handy Pillen */
 @media (max-width: 768px) {
   .recipe-form-mobile-only {
     display: block;
@@ -1097,37 +954,7 @@
   .recipe-form-desktop-only {
     display: none;
   }
-
-  :where(.recipe-form-container) .save-fab-button {
-    width: 56px;
-    height: 56px;
-    /* Matches Add-Button opacity from RecipeList for design consistency */
-    opacity: 0.85;
-    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
-                background 0.15s ease,
-                box-shadow 0.15s ease;
-  }
-  
-  :where(.recipe-form-container) .save-fab-button.pressed {
-    transform: scale(1.15);
-    box-shadow: var(--shadow-fab-active);
-  }
-  
-  :where(.recipe-form-container) .cancel-fab-button.pressed {
-    transform: scale(1.15);
-    box-shadow: var(--shadow-fab-active);
-  }
 }
-
-/* Mobile adjustments for cancel FAB button */
-@media (max-width: 768px) {
-  :where(.recipe-form-container) .cancel-fab-button {
-    width: 56px;
-    height: 56px;
-  }
-}
-
-/* Saving overlay - see SavingOverlay.css (shared with menus/events) */
 
 .version-info-text .version-change-summary {
   margin-top: 0.5rem;

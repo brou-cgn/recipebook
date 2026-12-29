@@ -563,7 +563,8 @@ function mitNutzungTagen() {
 
 async function openRecipeForm(page, title) {
   await openRecipe(page, title);
-  await page.locator('[title="Rezept bearbeiten"]').first().click();
+  // Am Rechner in der Kopfleiste, am Handy schwebend; der jeweils andere Knopf ist da, aber ausgeblendet
+  await page.locator('[title="Rezept bearbeiten"]:visible, .edit-fab-button:visible').first().click();
   await page.locator('form.recipe-form').waitFor();
   await pause(page, 1200);
 }
@@ -1041,16 +1042,55 @@ const SCREENS = [
     },
   },
   {
-    // Auf dem Handy öffnet der schwebende Knopf das Formular in der Testumgebung nicht zuverlässig
     name: 'rezept-bearbeiten',
-    variants: ['desktop-hell', 'desktop-dunkel'],
     fullPage: true,
     run: async (page, shot) => {
-      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
-      await page.locator('[title="Rezept bearbeiten"]').first().click();
-      await page.locator('form.recipe-form').first().waitFor();
-      await pause(page, 1200);
+      await openRecipeForm(page, 'Linsensuppe mit Kreuzkümmel');
       await shot();
+    },
+  },
+  {
+    // Rechtsklick (am Handy: langer Druck) auf eine Zutat: aus der Zeile wird eine Zwischenüberschrift
+    name: 'rezept-zeile-menue',
+    run: async (page, shot) => {
+      await openRecipeForm(page, 'Linsensuppe mit Kreuzkümmel');
+      const feld = page.getByPlaceholder('Zutat 2', { exact: true });
+      await feld.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await pause(page, 300);
+      if (page.viewportSize().width > 768) await feld.click({ button: 'right' });
+      else {
+        const { x, y, height } = await feld.boundingBox();
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + 60, y: y + height / 2 }] });
+        await pause(page, 700);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      }
+      await page.getByRole('button', { name: 'Als Überschrift formatieren' }).waitFor();
+      await pause(page, 300);
+      await shot();
+    },
+  },
+  {
+    // Ein fertiger Import wartet auf die Prüfung: Er öffnet sich beim Betreten des Kochbuchs im Formular
+    name: 'import-pruefen',
+    fullPage: true,
+    run: async (page, shot) => {
+      const uid = await accountUid();
+      await setDoc('recipes/import-fertig', {
+        title: 'Zitronennudeln', authorId: uid, isTemp: true, createdAt: SEED_NOW.toISOString(), portionen: 2, kochdauer: 20, schwierigkeit: 2,
+        kulinarik: ['Italienisch'], speisekategorie: ['Hauptgericht'],
+        ingredients: ['250 g Spaghetti', '1 Zitrone (Bio)', '80 g Parmesan'].map((text) => ({ type: 'ingredient', text })),
+        steps: ['Nudeln kochen.', 'Zitronenschale abreiben und mit dem Parmesan unterheben.'].map((text) => ({ type: 'step', text })),
+      });
+      try {
+        await pause(page, 1000);
+        await openMenuItem(page, 'Kochbuch');
+        await page.locator('form.recipe-form').waitFor();
+        await pause(page, 1200);
+        await shot();
+      } finally {
+        await deleteDoc('recipes/import-fertig');
+      }
     },
   },
   {
@@ -1088,7 +1128,6 @@ const SCREENS = [
   {
     // Neues Rezept: Feld „Kochdauer (Minuten)“ ohne Platzhalter, mit Hinweis darunter
     name: 'rezept-neu',
-    variants: ['desktop-hell', 'desktop-dunkel'],
     run: async (page, shot) => {
       await openNewRecipeForm(page);
       await page.locator('#kochdauer').scrollIntoViewIfNeeded();

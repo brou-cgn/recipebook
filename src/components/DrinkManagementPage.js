@@ -484,8 +484,7 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
   };
 
   const handleImageUpload = async (e) => {
-    const input = e.target;
-    const auswahl = input.files[0];
+    const auswahl = e.target.files[0];
     if (!auswahl) return;
     setUploadingImage(true);
     setError('');
@@ -512,7 +511,6 @@ function DrinkManagementPage({ onBack, currentUser, recipes, customDrinks: drink
       setError(t('fehlerBild'));
     } finally {
       setUploadingImage(false);
-      input.value = '';
     }
   };
 
