@@ -9,6 +9,7 @@ import { FollowProvider } from '../contexts/FollowContext';
 import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
 import { useTexte } from '../contexts/SpracheContext';
 import useFollowRequestCount from '../hooks/useFollowRequestCount';
+import { Seitenstelle } from '../hooks/useSeitenstelle';
 import appMeldungenTexte from '../i18n/texte/appMeldungen';
 import { isRecoveryNavigation } from '../utils/navigationType';
 import { resolveImportGroupContext } from '../utils/recipeGroupContext';
@@ -158,6 +159,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
             }}
             onProfileUpdated={aendereNutzer}
           />
+          <Seitenstelle ort={nav.ort} anfang={nav.stand.bereich} />
           {/* Rezepte der Kochsitzung, die im Hintergrund weiterlaufen: nur auf der Startseite, nicht in den anderen Bereichen */}
           {leisteSichtbar && currentView === 'startseite' && kochtParallel && <CookingSessionDock placement="top" />}
           <Suspense fallback={<LadeHinweis />}>

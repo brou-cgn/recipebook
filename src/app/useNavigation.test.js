@@ -94,6 +94,17 @@ describe('useNavigation', () => {
     expect(neuerOrt()).toBe(true);
   });
 
+  test('beim Beschreiben einer eigenen Version bleibt der Ort das Rezept dahinter, erst das Formular ist ein neuer', () => {
+    const { nav, oeffne } = starte();
+    const recipe = { id: 'r1' };
+    oeffne({ selectedRecipe: recipe });
+    const amRezept = nav().ort;
+    oeffne({ rezeptFormular: { recipe, neueVersion: true, beschreiben: true } });
+    expect(nav().ort).toBe(amRezept);
+    oeffne({ rezeptFormular: { recipe, neueVersion: true, beschreiben: false }, selectedRecipe: null });
+    expect(nav().ort).not.toBe(amRezept);
+  });
+
   test('ein Rezept schließen lässt das Formular darunter stehen, außer es beschreibt gerade eine eigene Version davon', () => {
     const { nav, oeffne } = starte();
     const neuesRezept = { recipe: null };

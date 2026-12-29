@@ -2238,6 +2238,7 @@ describe('RecipeDetail - Share Button Visibility', () => {
           onToggleFavorite={mockToggleFavorite}
         />
       );
+      return true;
     });
 
     const result = render(

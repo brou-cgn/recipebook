@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import DrinkManagementPage from './DrinkManagementPage';
-import { renderWithProviders } from '../test-utils';
+import { renderWithProviders, stelleSeiteNach } from '../test-utils';
 
 const mockSaveCustomDrink = jest.fn();
 const mockDeleteCustomDrink = jest.fn();
@@ -66,6 +66,22 @@ describe('DrinkManagementPage', () => {
     mockBildInErlaubtesFormat.mockImplementation((file) => Promise.resolve(file));
     mockDeleteRecipeImage.mockResolvedValue(undefined);
     mockSaveCustomDrink.mockResolvedValue('new-id');
+  });
+
+  describe('Stelle auf der Seite (Tech-Check P77)', () => {
+    const seite = stelleSeiteNach();
+
+    test('ein Getränk öffnet oben, danach geht es in der Liste an der alten Stelle weiter', () => {
+      const bier = { id: 'd1', name: 'Eigenes Bier', kategorie: 'bier', einheiten: [], ownerId: 'u1' };
+      render(<DrinkManagementPage currentUser={currentUser} customDrinks={[bier]} />);
+      seite.scrolle(900);
+      fireEvent.click(screen.getByText('Eigenes Bier'));
+      expect(screen.getByRole('heading', { level: 2, name: 'Getränk bearbeiten' })).toBeInTheDocument();
+      expect(window.scrollY).toBe(0);
+      seite.scrolle(100);
+      fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+      expect(window.scrollY).toBe(900);
+    });
   });
 
   test('renders the mobile add FAB even in the empty state and opens the create form', () => {

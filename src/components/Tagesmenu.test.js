@@ -4,7 +4,7 @@ import Kochatelier from './Tagesmenu';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import { updateRecipe } from '../utils/recipeFirestore';
 import { addRecipeToGroup, removeRecipeFromGroup } from '../utils/groupFirestore';
-import { addFavorite } from '../utils/userFavorites';
+import { setzeFavorit } from '../utils/userFavorites';
 import { aktuellerHinweis } from '../utils/hinweis';
 
 let mockActiveFlagsValue = {};
@@ -105,7 +105,7 @@ jest.mock('../utils/groupFirestore', () => ({
 }));
 
 jest.mock('../utils/userFavorites', () => ({
-  addFavorite: jest.fn(),
+  setzeFavorit: jest.fn(),
   getUserFavorites: async () => [],
   getCachedUserFavorites: () => null,
 }));
@@ -2701,7 +2701,7 @@ describe('Tagesmenu – Kachel-Kontextmenü', () => {
     expect(addRecipeToGroup).toHaveBeenCalledWith('target-list-1', 'r-target', { ausListe: 'list1' });
     expect(deleteSwipeFlagsByListAndRecipe).toHaveBeenCalledWith('list1', 'r-target');
     expect(updateRecipe).toHaveBeenCalledWith('r-target', { groupId: 'target-list-1' });
-    expect(addFavorite).not.toHaveBeenCalled();
+    expect(setzeFavorit).not.toHaveBeenCalled();
   });
 
   test('Option "Koche ich regelmäßig" setzt zusätzlich den Favoritenstatus', async () => {
@@ -2735,7 +2735,7 @@ describe('Tagesmenu – Kachel-Kontextmenü', () => {
     expect(addRecipeToGroup).toHaveBeenCalledWith('target-list-2', 'r-fav', { ausListe: 'list1' });
     expect(deleteSwipeFlagsByListAndRecipe).toHaveBeenCalledWith('list1', 'r-fav');
     expect(updateRecipe).toHaveBeenCalledWith('r-fav', { groupId: 'target-list-2' });
-    expect(addFavorite).toHaveBeenCalledWith('user1', 'r-fav');
+    expect(setzeFavorit).toHaveBeenCalledWith('user1', 'r-fav', true);
   });
 });
 

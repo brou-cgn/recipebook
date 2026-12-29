@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import EventForm from './EventForm';
-import { renderWithProviders } from '../test-utils';
+import { renderWithProviders, stelleSeiteNach } from '../test-utils';
 
 jest.mock('firebase/firestore', () => jest.requireActual('../../config/jest/leereDatenbank'));
 
@@ -477,6 +477,20 @@ describe('EventForm', () => {
 
     expect(getInlineCalculateButton()).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Getränke speichern' })).not.toBeInTheDocument();
+  });
+
+  describe('Stelle auf der Seite (Tech-Check P77)', () => {
+    const seite = stelleSeiteNach();
+
+    test('die Auswahl der Getränke beginnt oben, danach geht es im Formular an der alten Stelle weiter', () => {
+      render(<EventForm onSaved={jest.fn()} onCancel={jest.fn()} currentUser={{ id: 'u1' }} guestProfiles={defaultGuestProfiles} customDrinks={defaultCustomDrinks} />);
+      seite.scrolle(400);
+      fireEvent.click(screen.getByRole('button', { name: 'Getränke verwalten' }));
+      expect(window.scrollY).toBe(0);
+      seite.scrolle(1200);
+      fireEvent.click(screen.getByRole('button', { name: 'Getränke abbrechen' }));
+      expect(window.scrollY).toBe(400);
+    });
   });
 
   test('updates selected drinks when drink sub-page is saved', async () => {

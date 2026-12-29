@@ -13,10 +13,7 @@ jest.mock("firebase/firestore", () => ({
 
 import {
   getUserMenuFavorites,
-  isMenuFavorite,
-  addMenuFavorite,
-  removeMenuFavorite,
-  toggleMenuFavorite
+  setzeMenueFavorit
 } from "./menuFavorites";
 
 beforeEach(() => {
@@ -54,78 +51,15 @@ describe("menuFavorites utility functions", () => {
     });
   });
 
-  describe("isMenuFavorite", () => {
-    test("returns false when menu is not a favorite", async () => {
-      seedUser("user1", []);
-      expect(await isMenuFavorite("user1", "menu1")).toBe(false);
-    });
-
-    test("returns false when userId or menuId is null", async () => {
-      expect(await isMenuFavorite(null, "menu1")).toBe(false);
-      expect(await isMenuFavorite("user1", null)).toBe(false);
-    });
-
-    test("returns true when menu is a favorite", async () => {
-      seedUser("user1", ["menu1"]);
-      expect(await isMenuFavorite("user1", "menu1")).toBe(true);
-    });
+  test("setzeMenueFavorit nimmt genau dieses Menü auf oder heraus; scheitert es, erfährt es der Aufrufer", async () => {
+    const { updateDoc, arrayUnion, arrayRemove } = require("firebase/firestore");
+    arrayUnion.mockImplementation((id) => ({ dazu: id }));
+    arrayRemove.mockImplementation((id) => ({ weg: id }));
+    await setzeMenueFavorit("user1", "menu1", true);
+    expect(updateDoc).toHaveBeenLastCalledWith(expect.objectContaining({ _key: "users/user1" }), { favoriteMenus: { dazu: "menu1" } });
+    await setzeMenueFavorit("user1", "menu1", false);
+    expect(updateDoc).toHaveBeenLastCalledWith(expect.objectContaining({ _key: "users/user1" }), { favoriteMenus: { weg: "menu1" } });
+    updateDoc.mockRejectedValueOnce(new Error("offline"));
+    await expect(setzeMenueFavorit("user1", "menu1", true)).rejects.toThrow("offline");
   });
-
-  describe("addMenuFavorite", () => {
-    test("returns true on success", async () => {
-      seedUser("user1", []);
-      expect(await addMenuFavorite("user1", "menu1")).toBe(true);
-    });
-
-    test("calls updateDoc with correct arguments", async () => {
-      const { updateDoc } = require("firebase/firestore");
-      seedUser("user1", []);
-      await addMenuFavorite("user1", "menu1");
-      expect(updateDoc).toHaveBeenCalled();
-    });
-
-    test("returns false when userId or menuId is invalid", async () => {
-      expect(await addMenuFavorite(null, "menu1")).toBe(false);
-      expect(await addMenuFavorite("user1", null)).toBe(false);
-    });
-  });
-
-  describe("removeMenuFavorite", () => {
-    test("returns true on success", async () => {
-      seedUser("user1", ["menu1", "menu2"]);
-      expect(await removeMenuFavorite("user1", "menu1")).toBe(true);
-    });
-
-    test("calls updateDoc with correct arguments", async () => {
-      const { updateDoc } = require("firebase/firestore");
-      seedUser("user1", ["menu1"]);
-      await removeMenuFavorite("user1", "menu1");
-      expect(updateDoc).toHaveBeenCalled();
-    });
-
-    test("returns false when userId or menuId is invalid", async () => {
-      expect(await removeMenuFavorite(null, "menu1")).toBe(false);
-      expect(await removeMenuFavorite("user1", null)).toBe(false);
-    });
-  });
-
-  describe("toggleMenuFavorite", () => {
-    test("adds menu when not already a favorite (returns true)", async () => {
-      seedUser("user1", []);
-      const result = await toggleMenuFavorite("user1", "menu1");
-      expect(result).toBe(true);
-    });
-
-    test("removes menu when already a favorite (returns false)", async () => {
-      seedUser("user1", ["menu1"]);
-      const result = await toggleMenuFavorite("user1", "menu1");
-      expect(result).toBe(false);
-    });
-
-    test("returns false when userId or menuId is invalid", async () => {
-      expect(await toggleMenuFavorite(null, "menu1")).toBe(false);
-      expect(await toggleMenuFavorite("user1", null)).toBe(false);
-    });
-  });
-
 });

@@ -2,7 +2,7 @@ import { bulkUpdateSwipeFlagsByListAndRecipe, deleteSwipeFlagsByListAndRecipe } 
 import { addRecipeToGroup, removeRecipeFromGroup } from '../../utils/groupFirestore';
 import { liegtInListe } from '../../utils/listenRezepte';
 import { updateRecipe } from '../../utils/recipeFirestore';
-import { addFavorite } from '../../utils/userFavorites';
+import { setzeFavorit } from '../../utils/userFavorites';
 
 /**
  * Das Menü „Erzähl, wie war es?“ auf den Kacheln. `text` ist der Schlüssel in i18n/texte/tagesmenu.js. Mit `stimme` entscheidet einer
@@ -40,7 +40,7 @@ async function zieheUm({ alsFavorit }, recipe, liste, userId) {
     removeRecipeFromGroup(liste.id, recipe.id),
     recipe.groupId === liste.id && updateRecipe(recipe.id, { groupId: liste.targetListId }),
     deleteSwipeFlagsByListAndRecipe(liste.id, recipe.id),
-    alsFavorit && addFavorite(userId, recipe.id),
+    alsFavorit && setzeFavorit(userId, recipe.id, true),
   ]);
 }
 

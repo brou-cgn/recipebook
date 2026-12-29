@@ -16,8 +16,8 @@ import { resetRecipeThumbnail, updateRecipe } from '../../utils/recipeFirestore'
  * @param {string} props.titel - in der geltenden Sprache
  * @param {object} [props.currentUser]
  * @param {function(string): void} [props.onDelete]
- * @param {function(string): Promise<void>} [props.onPublish]
- * @param {function(string): Promise<void>} [props.onToggleFavorite]
+ * @param {function(string): Promise<boolean>} [props.onPublish] - ob es geklappt hat; warum nicht, hat dann schon ein Hinweis gesagt
+ * @param {function(string, boolean): Promise<boolean>} [props.onToggleFavorite] - ob es danach Favorit ist; ebenso
  */
 export default function useBefehle({ stand: { recipe, aendere }, titel, currentUser, onDelete, onPublish, onToggleFavorite }) {
   const tAnsicht = useTexte(rezeptansichtTexte);
@@ -39,9 +39,9 @@ export default function useBefehle({ stand: { recipe, aendere }, titel, currentU
     setztZurueck,
 
     schalteFavorit: async () => {
-      const bisher = istFavorit(recipe.id);
-      await onToggleFavorite(recipe.id);
-      setUmgeschaltet((alle) => ({ ...alle, [recipe.id]: !bisher }));
+      const favorit = !istFavorit(recipe.id);
+      if (!await onToggleFavorite(recipe.id, favorit)) return;
+      setUmgeschaltet((alle) => ({ ...alle, [recipe.id]: favorit }));
       // Die App zeichnet danach neu. Kennt sie einen eben angelegten Freigabe-Link noch nicht, bliebe hier sonst „Teilen“ statt „Link
       // kopieren“ stehen, und ein zweiter Link entwertete den ersten
       if (recipe.shareId) aendere(recipe.id, { shareId: recipe.shareId });
@@ -62,12 +62,8 @@ export default function useBefehle({ stand: { recipe, aendere }, titel, currentU
       });
       if (!ja) return;
       setVeroeffentlicht(true);
-      aendere(recipe.id, { publishedToPublic: true });
-      try {
-        await onPublish(recipe.id);
-      } finally {
-        setVeroeffentlicht(false);
-      }
+      if (await onPublish(recipe.id)) aendere(recipe.id, { publishedToPublic: true });
+      setVeroeffentlicht(false);
     },
 
     setzeVorschaubildZurueck: async () => {

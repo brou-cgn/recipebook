@@ -8,7 +8,7 @@ import { doc, getDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firest
 
 // Zuletzt gelesene Favoriten je Nutzer (Tech-Check P32): Die Startseite sortiert damit beim nächsten Besuch sofort
 // richtig, statt erst nach dem Lesen umzusortieren. getUserFavorites liest trotzdem immer aus Firestore und trägt das
-// Ergebnis hier ein; Hinzufügen, Entfernen und die Migration führen den Eintrag nach.
+// Ergebnis hier ein; setzeFavorit und die Migration führen den Eintrag nach.
 const favoritenCache = new Map();
 
 const favoritenMerken = (userId, ids) => {
@@ -44,83 +44,18 @@ export const getUserFavorites = async (userId) => {
 };
 
 /**
- * Check if a recipe is a favorite for a specific user
- * Note: This is an async operation, so UI components should manage state appropriately
+ * Merkt sich ein Rezept als Favorit oder nimmt es wieder heraus. Scheitert das Speichern, bekommt der Aufrufer den Fehler.
  * @param {string} userId - User ID
  * @param {string} recipeId - Recipe ID
- * @returns {Promise<boolean>} Promise resolving to true if the recipe is a favorite for this user
+ * @param {boolean} favorit - ob es danach einer ist
+ * @returns {Promise<void>}
  */
-export const isRecipeFavorite = async (userId, recipeId) => {
-  if (!userId || !recipeId) return false;
-  
-  const userFavorites = await getUserFavorites(userId);
-  return userFavorites.includes(recipeId);
-};
-
-/**
- * Add a recipe to user's favorites in Firestore
- * @param {string} userId - User ID
- * @param {string} recipeId - Recipe ID
- * @returns {Promise<boolean>} Promise resolving to true if added successfully
- */
-export const addFavorite = async (userId, recipeId) => {
-  if (!userId || !recipeId) return false;
-  
-  try {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      favoriteRecipes: arrayUnion(recipeId)
-    });
-    const bisher = getCachedUserFavorites(userId);
-    if (bisher && !bisher.includes(recipeId)) favoritenMerken(userId, [...bisher, recipeId]);
-    return true;
-  } catch (error) {
-    console.error('Error adding favorite:', error);
-    return false;
-  }
-};
-
-/**
- * Remove a recipe from user's favorites in Firestore
- * @param {string} userId - User ID
- * @param {string} recipeId - Recipe ID
- * @returns {Promise<boolean>} Promise resolving to true if removed successfully
- */
-export const removeFavorite = async (userId, recipeId) => {
-  if (!userId || !recipeId) return false;
-  
-  try {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      favoriteRecipes: arrayRemove(recipeId)
-    });
-    const bisher = getCachedUserFavorites(userId);
-    if (bisher) favoritenMerken(userId, bisher.filter((id) => id !== recipeId));
-    return true;
-  } catch (error) {
-    console.error('Error removing favorite:', error);
-    return false;
-  }
-};
-
-/**
- * Toggle a recipe's favorite status for a user
- * @param {string} userId - User ID
- * @param {string} recipeId - Recipe ID
- * @returns {Promise<boolean>} Promise resolving to new favorite status (true if now favorite, false if not)
- */
-export const toggleFavorite = async (userId, recipeId) => {
-  if (!userId || !recipeId) return false;
-  
-  const isFavorite = await isRecipeFavorite(userId, recipeId);
-  
-  if (isFavorite) {
-    await removeFavorite(userId, recipeId);
-    return false;
-  } else {
-    await addFavorite(userId, recipeId);
-    return true;
-  }
+export const setzeFavorit = async (userId, recipeId, favorit) => {
+  await updateDoc(doc(db, 'users', userId), {
+    favoriteRecipes: favorit ? arrayUnion(recipeId) : arrayRemove(recipeId)
+  });
+  const bisher = getCachedUserFavorites(userId);
+  if (bisher) favoritenMerken(userId, [...bisher.filter((id) => id !== recipeId), ...(favorit ? [recipeId] : [])]);
 };
 
 /**

@@ -43,27 +43,43 @@ test('veröffentlicht nach einer Rückfrage und sperrt den Knopf, bis es fertig 
   expect(onPublish).not.toHaveBeenCalled();
   await antworte('Veröffentlichen');
   expect(onPublish).toHaveBeenCalledWith('suppe');
-  expect(aendere).toHaveBeenCalledWith('suppe', { publishedToPublic: true });
   expect(befehle.veroeffentlicht).toBe(true);
-  await act(async () => fertig());
+  expect(aendere).not.toHaveBeenCalled();
+  await act(async () => fertig(true));
+  expect(aendere).toHaveBeenCalledWith('suppe', { publishedToPublic: true });
+  expect(befehle.veroeffentlicht).toBe(false);
+});
+
+test('scheitert das Veröffentlichen, bleibt das Rezept unveröffentlicht und der Knopf frei', async () => {
+  render(<Ansicht onPublish={async () => false} />);
+  await tue((b) => b.veroeffentliche());
+  await antworte('Veröffentlichen');
+  expect(aendere).not.toHaveBeenCalled();
   expect(befehle.veroeffentlicht).toBe(false);
 });
 
 describe('Favorit', () => {
   test('schaltet um, sobald es gespeichert ist, und zurück', async () => {
-    const onToggleFavorite = jest.fn().mockResolvedValue();
+    const onToggleFavorite = jest.fn().mockResolvedValue(true);
     render(<Ansicht onToggleFavorite={onToggleFavorite} />);
     expect(befehle.istFavorit('suppe')).toBe(true);
     await tue((b) => b.schalteFavorit());
-    expect(onToggleFavorite).toHaveBeenCalledWith('suppe');
+    expect(onToggleFavorite).toHaveBeenLastCalledWith('suppe', false);
     expect(befehle.istFavorit('suppe')).toBe(false);
     await tue((b) => b.schalteFavorit());
+    expect(onToggleFavorite).toHaveBeenLastCalledWith('suppe', true);
     expect(befehle.istFavorit('suppe')).toBe(true);
     expect(befehle.istFavorit('fond')).toBe(false);
   });
 
+  test('scheitert das Speichern, bleibt das Herz, wie es ist', async () => {
+    render(<Ansicht onToggleFavorite={async () => false} />);
+    await tue((b) => b.schalteFavorit());
+    expect(befehle.istFavorit('suppe')).toBe(true);
+  });
+
   test('ein eben angelegter Freigabe-Link bleibt dabei stehen, auch wenn die App ihn noch nicht kennt', async () => {
-    render(<Ansicht recipe={{ ...suppe, shareId: 'abc' }} onToggleFavorite={async () => {}} />);
+    render(<Ansicht recipe={{ ...suppe, shareId: 'abc' }} onToggleFavorite={async () => true} />);
     await tue((b) => b.schalteFavorit());
     expect(aendere).toHaveBeenCalledWith('suppe', { shareId: 'abc' });
   });

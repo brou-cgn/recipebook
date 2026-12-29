@@ -212,7 +212,6 @@ function Bereich({
           recipes={recipes}
           onSelectMenu={menues.zeige}
           onAddMenu={darfAnlegen ? menues.legeAn : undefined}
-          onToggleMenuFavorite={menues.schalteFavorit}
           currentUser={currentUser}
           allUsers={allUsers}
         />

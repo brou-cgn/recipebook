@@ -46,7 +46,6 @@ export default function UntereLeiste({ currentView, sichtbar, onWechsel, onAteli
       return;
     }
     onWechsel(view);
-    window.scrollTo(0, 0);
   };
 
   return <BottomNavigation tabs={tabs} activeKey={aktiv} isVisible={sichtbar} onSelect={waehle} badgeCounts={badgeCounts} />;

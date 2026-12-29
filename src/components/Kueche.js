@@ -8,6 +8,7 @@ import WeinbegleitungSeite from './WeinbegleitungSeite';
 import { alleStile, alleQuellen } from '../utils/weinbegleitung/wissensbasis';
 import { weinIconsAus } from '../utils/weinbegleitung/anzeige';
 import useButtonIcons from '../hooks/useButtonIcons';
+import useSeitenstelle from '../hooks/useSeitenstelle';
 import { getCookDatesForRecipes } from '../utils/recipeCookDates';
 import { alsDatum } from '../utils/zeitstempel';
 import { getRecentAppCalls } from '../utils/appCallsFirestore';
@@ -205,13 +206,12 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
   const [showPersonalData, setShowPersonalData] = useState(false);
   const [showNetwork, setShowNetwork] = useState(false);
   const [showWeinbegleitung, setShowWeinbegleitung] = useState(false);
+  useSeitenstelle([showWeinbegleitung, showNetwork, showPersonalData].join());
   const canUseFollow = Boolean(currentUser?.follow) && !currentUser?.isGuest;
   const [appCalls, setAppCalls] = useState([]);
   const [aufrufTage, setAufrufTage] = useState([]);
   const [cookDates, setCookDates] = useState([]);
   const prevOpenPersonalData = React.useRef(false);
-  const kuecheScrollPositionRef = React.useRef(0);
-  const hadPersonalDataOpenRef = React.useRef(false);
   const { icon } = useButtonIcons();
   const kuecheFabIcon = icon('kuecheFab');
   // Wein-Icons wie in Rezept-Sheet und Menü, für die Seite „Weinbegleitung“ (leer = Glas)
@@ -220,18 +220,6 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
   const [cuisineProposals, setCuisineProposals] = useState([]);
   const [kalibrierungsSnapshots, setKalibrierungsSnapshots] = useState([]);
   const personalDataVisibilityChangeRef = React.useRef(onPersonalDataVisibilityChange);
-
-  useEffect(() => {
-    if (showPersonalData) {
-      kuecheScrollPositionRef.current = window.scrollY;
-      hadPersonalDataOpenRef.current = true;
-      window.scrollTo(0, 0);
-    } else if (hadPersonalDataOpenRef.current) {
-      const savedPos = kuecheScrollPositionRef.current;
-      hadPersonalDataOpenRef.current = false;
-      requestAnimationFrame(() => window.scrollTo(0, savedPos));
-    }
-  }, [showPersonalData]);
 
   useEffect(() => {
     if (openPersonalData && !prevOpenPersonalData.current) {

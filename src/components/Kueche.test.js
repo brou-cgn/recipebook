@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, within, act, waitFor } from '@testing-library/react';
 import Kueche from './Kueche';
 import { SpracheProvider } from '../contexts/SpracheContext';
+import { stelleSeiteNach } from '../test-utils';
 import { getKalibrierungsSnapshotsOnce } from '../utils/drinkWeightsFirestore';
 import { getCookDatesForRecipes } from '../utils/recipeCookDates';
 
@@ -1153,6 +1154,20 @@ describe('Kueche', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Seite schließen' }));
     expect(screen.getByTestId('weinbegleitung-tile')).toBeInTheDocument();
+  });
+
+  describe('Stelle auf der Seite (Tech-Check P77)', () => {
+    const seite = stelleSeiteNach();
+
+    test('eine Unterseite beginnt oben, zurück bei den Kacheln geht es an der alten Stelle weiter', () => {
+      render(<Kueche recipes={[]} menus={[]} onSelectRecipe={() => {}} allUsers={[]} currentUser={{ id: 'user-1', role: 'read' }} />);
+      seite.scrolle(300);
+      fireEvent.click(within(screen.getByTestId('weinbegleitung-tile')).getByRole('button', { name: 'Weinbegleitung' }));
+      expect(window.scrollY).toBe(0);
+      seite.scrolle(2000);
+      fireEvent.click(screen.getByRole('button', { name: 'Seite schließen' }));
+      expect(window.scrollY).toBe(300);
+    });
   });
 
   test('Abschnitt „Verwaltung“ erscheint nur mit Küchenbetrieb oder Eventplanung', () => {

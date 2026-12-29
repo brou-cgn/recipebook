@@ -11,15 +11,20 @@
   }
 }
 
-/* Toolbar row: private list selector + import buttons on one line */
+/* Toolbar row: private list selector + import buttons on one line, the buttons below it where that is too narrow */
 .recipe-form-toolbar {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 1rem;
+}
+
+.toolbar-importe {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .toolbar-private-list {
@@ -780,12 +785,13 @@
     padding: 1rem;
   }
 
-  .recipe-form-toolbar {
-    gap: 0.5rem;
+  .toolbar-private-list {
+    flex-grow: 1;
   }
 
   .toolbar-private-list select {
-    max-width: 140px;
+    flex-grow: 1;
+    width: 140px;
   }
 
   .import-button-header,

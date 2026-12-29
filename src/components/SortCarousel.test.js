@@ -3,11 +3,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import SortCarousel, { SORT_OPTIONS } from './SortCarousel';
 import { renderWithProviders } from '../test-utils';
 
-// JSDOM does not implement scrollIntoView — provide a no-op mock.
-beforeAll(() => {
-  Element.prototype.scrollIntoView = jest.fn();
-});
-
 describe('SortCarousel', () => {
   test('renders all option labels', () => {
     render(<SortCarousel activeSort="alphabetical" onSortChange={() => {}} />);
@@ -76,6 +71,28 @@ describe('SortCarousel', () => {
   test('has an accessible tablist role', () => {
     render(<SortCarousel activeSort="alphabetical" onSortChange={() => {}} />);
     expect(screen.getByRole('tablist', { name: 'Sortierung' })).toBeInTheDocument();
+  });
+});
+
+describe('SortCarousel: gewählte Sortierung in der Mitte (Tech-Check P77)', () => {
+  const lage = (el, werte) => Object.entries(werte).forEach(([name, value]) => Object.defineProperty(el, name, { configurable: true, value }));
+
+  afterEach(() => { delete Element.prototype.scrollTo; delete Element.prototype.scrollIntoView; });
+
+  test('bewegt nur die Leiste, nie die Seite, und gleitet erst beim Umschalten', () => {
+    Element.prototype.scrollTo = jest.fn();
+    Element.prototype.scrollIntoView = jest.fn();
+    const { rerender } = render(<SortCarousel activeSort="alphabetical" onSortChange={() => {}} />);
+    const leiste = screen.getByRole('tablist');
+    expect(Element.prototype.scrollTo.mock.contexts[0]).toBe(leiste);
+    expect(Element.prototype.scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'auto' });
+
+    lage(leiste, { offsetLeft: 10, clientWidth: 300 });
+    lage(screen.getByRole('tab', { name: 'Nach Bewertung' }), { offsetLeft: 410, offsetWidth: 100 });
+    rerender(<SortCarousel activeSort="rating" onSortChange={() => {}} />);
+    expect(Element.prototype.scrollTo.mock.contexts[1]).toBe(leiste);
+    expect(Element.prototype.scrollTo).toHaveBeenLastCalledWith({ left: 300, behavior: 'smooth' });
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 });
 

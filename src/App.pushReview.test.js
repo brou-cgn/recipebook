@@ -280,7 +280,7 @@ jest.mock('./utils/pushTapHandoff', () => ({
 }));
 
 jest.mock('./utils/userFavorites', () => ({
-  toggleFavorite: jest.fn(),
+  setzeFavorit: jest.fn(),
   migrateGlobalFavorites: jest.fn(),
 }));
 
@@ -304,7 +304,7 @@ jest.mock('./contexts/NutritionReferenceContext', () => ({
 }));
 
 jest.mock('./utils/menuFavorites', () => ({
-  toggleMenuFavorite: jest.fn(),
+  setzeMenueFavorit: jest.fn(),
 }));
 
 jest.mock('./utils/onboardingSettings', () => ({

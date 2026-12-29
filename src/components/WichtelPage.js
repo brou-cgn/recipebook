@@ -8,6 +8,7 @@ import WichtelTeilnehmerFormular from './WichtelTeilnehmerFormular';
 import PencilIcon from './icons/PencilIcon';
 import WarningIcon from './icons/WarningIcon';
 import useButtonIcons from '../hooks/useButtonIcons';
+import useSeitenstelle from '../hooks/useSeitenstelle';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import useInlineRename from '../hooks/useInlineRename';
 import { canEditRecipes } from '../utils/userManagement';
@@ -437,6 +438,7 @@ function WichtelPage({ onBack, currentUser, guestProfiles = [], renderGastBearbe
   const [sichtbarerLink, setSichtbarerLink] = useState(null);
   const [ausschlussFuer, setAusschlussFuer] = useState(null);
   const [gastInBearbeitung, setGastInBearbeitung] = useState(null); // { teilnehmer, gast }
+  useSeitenstelle(gastInBearbeitung ? 'gast' : ansicht);
   const { icons: buttonIcons, isDarkMode } = useButtonIcons();
   const offeneRundeIdRef = useRef(null);
   const hinweisTimerRef = useRef(null);

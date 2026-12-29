@@ -79,11 +79,8 @@ export default function useRezeptformular(currentUser, daten, nav, { links, erle
     if (nochOffen()) oeffne({ rezeptFormular: null, ...danach });
   };
 
-  /** Zeigt das Formular statt des Rezepts, von oben */
-  const wechsleInsFormular = (rezeptFormular) => {
-    oeffne({ rezeptFormular, selectedRecipe: null });
-    window.scrollTo(0, 0);
-  };
+  /** Zeigt das Formular statt des Rezepts */
+  const wechsleInsFormular = (rezeptFormular) => oeffne({ rezeptFormular, selectedRecipe: null });
 
   /** Für ein Rezept, das gerade erst ins Kochbuch kommt: Link zum Teilen anlegen und die Mitglieder seiner Liste benachrichtigen */
   const macheBekannt = async (id, { groupId, groupType }) => {

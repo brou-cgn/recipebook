@@ -30,3 +30,30 @@ export function renderWithProviders(ui, { sprache = 'de', inhalteUebersetzen = f
   );
   return render(ui, { wrapper: Wrapper, ...options });
 }
+
+/**
+ * Lässt das Fenster in jedem Test der Datei scrollen wie im Browser: nie weiter als bis zum Ende der Seite. jsdom kennt weder Höhen noch
+ * Stellen.
+ */
+export function stelleSeiteNach({ hoehe = 5000 } = {}) {
+  const bisher = window.scrollTo;
+  let seitenhoehe;
+  let y;
+  const scrolle = (ziel) => { y = Math.max(0, Math.min(ziel, seitenhoehe - window.innerHeight)); };
+  beforeEach(() => {
+    seitenhoehe = hoehe;
+    y = 0;
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, get: () => seitenhoehe });
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => y });
+    window.scrollTo = (_, ziel) => scrolle(ziel);
+  });
+  afterEach(() => {
+    delete document.documentElement.scrollHeight;
+    Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value: 0 });
+    window.scrollTo = bisher;
+  });
+  return {
+    scrolle,
+    setzeHoehe: (neu) => { seitenhoehe = neu; scrolle(y); },
+  };
+}

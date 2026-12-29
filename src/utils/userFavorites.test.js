@@ -14,10 +14,7 @@ jest.mock("firebase/firestore", () => ({
 import {
   getUserFavorites,
   getCachedUserFavorites,
-  isRecipeFavorite,
-  addFavorite,
-  removeFavorite,
-  toggleFavorite,
+  setzeFavorit,
   migrateGlobalFavorites
 } from "./userFavorites";
 
@@ -56,81 +53,22 @@ describe("userFavorites utility functions", () => {
     });
   });
 
-  describe("isRecipeFavorite", () => {
-    beforeEach(() => {
-      seedUser("user1", ["recipe1", "recipe2"]);
-      seedUser("user2", ["recipe3"]);
+  describe("setzeFavorit", () => {
+    test("nimmt genau dieses Rezept auf oder heraus, ohne vorher zu lesen", async () => {
+      const { getDoc, updateDoc, arrayUnion, arrayRemove } = require("firebase/firestore");
+      arrayUnion.mockImplementation((id) => ({ dazu: id }));
+      arrayRemove.mockImplementation((id) => ({ weg: id }));
+      await setzeFavorit("user1", "recipe1", true);
+      expect(updateDoc).toHaveBeenLastCalledWith(expect.objectContaining({ _key: "users/user1" }), { favoriteRecipes: { dazu: "recipe1" } });
+      await setzeFavorit("user1", "recipe1", false);
+      expect(updateDoc).toHaveBeenLastCalledWith(expect.objectContaining({ _key: "users/user1" }), { favoriteRecipes: { weg: "recipe1" } });
+      expect(getDoc).not.toHaveBeenCalled();
     });
 
-    test("returns true when recipe is a favorite", async () => {
-      expect(await isRecipeFavorite("user1", "recipe1")).toBe(true);
-      expect(await isRecipeFavorite("user1", "recipe2")).toBe(true);
-    });
-
-    test("returns false when recipe is not a favorite", async () => {
-      expect(await isRecipeFavorite("user1", "recipe3")).toBe(false);
-      expect(await isRecipeFavorite("user2", "recipe1")).toBe(false);
-    });
-
-    test("returns false when userId or recipeId is null/undefined", async () => {
-      expect(await isRecipeFavorite(null, "recipe1")).toBe(false);
-      expect(await isRecipeFavorite("user1", null)).toBe(false);
-      expect(await isRecipeFavorite(undefined, undefined)).toBe(false);
-    });
-  });
-
-  describe("addFavorite", () => {
-    test("returns true on success", async () => {
-      seedUser("user1", []);
-      expect(await addFavorite("user1", "recipe1")).toBe(true);
-    });
-
-    test("calls updateDoc when adding a favorite", async () => {
+    test("scheitert das Speichern, erfährt es der Aufrufer", async () => {
       const { updateDoc } = require("firebase/firestore");
-      seedUser("user1", []);
-      await addFavorite("user1", "recipe1");
-      expect(updateDoc).toHaveBeenCalled();
-    });
-
-    test("returns false when userId or recipeId is null/undefined", async () => {
-      expect(await addFavorite(null, "recipe1")).toBe(false);
-      expect(await addFavorite("user1", null)).toBe(false);
-    });
-  });
-
-  describe("removeFavorite", () => {
-    test("returns true on success", async () => {
-      seedUser("user1", ["recipe1", "recipe2", "recipe3"]);
-      expect(await removeFavorite("user1", "recipe2")).toBe(true);
-    });
-
-    test("calls updateDoc when removing a favorite", async () => {
-      const { updateDoc } = require("firebase/firestore");
-      seedUser("user1", ["recipe1"]);
-      await removeFavorite("user1", "recipe1");
-      expect(updateDoc).toHaveBeenCalled();
-    });
-
-    test("returns false when userId or recipeId is null/undefined", async () => {
-      expect(await removeFavorite(null, "recipe1")).toBe(false);
-      expect(await removeFavorite("user1", null)).toBe(false);
-    });
-  });
-
-  describe("toggleFavorite", () => {
-    test("returns true when adding (not already a favorite)", async () => {
-      seedUser("user1", []);
-      expect(await toggleFavorite("user1", "recipe1")).toBe(true);
-    });
-
-    test("returns false when removing (already a favorite)", async () => {
-      seedUser("user1", ["recipe1"]);
-      expect(await toggleFavorite("user1", "recipe1")).toBe(false);
-    });
-
-    test("returns false when userId or recipeId is null/undefined", async () => {
-      expect(await toggleFavorite(null, "recipe1")).toBe(false);
-      expect(await toggleFavorite("user1", null)).toBe(false);
+      updateDoc.mockRejectedValueOnce(new Error("offline"));
+      await expect(setzeFavorit("user1", "recipe1", true)).rejects.toThrow("offline");
     });
   });
 
@@ -172,9 +110,11 @@ describe("getCachedUserFavorites (Tech-Check P32)", () => {
     expect(getCachedUserFavorites("cache-user")).toBeNull();
     await getUserFavorites("cache-user");
     expect(getCachedUserFavorites("cache-user")).toEqual(["a"]);
-    await addFavorite("cache-user", "b");
+    await setzeFavorit("cache-user", "b", true);
     expect(getCachedUserFavorites("cache-user")).toEqual(["a", "b"]);
-    await removeFavorite("cache-user", "a");
+    await setzeFavorit("cache-user", "b", true);
+    expect(getCachedUserFavorites("cache-user")).toEqual(["a", "b"]);
+    await setzeFavorit("cache-user", "a", false);
     expect(getCachedUserFavorites("cache-user")).toEqual(["b"]);
   });
 
@@ -188,7 +128,7 @@ describe("getCachedUserFavorites (Tech-Check P32)", () => {
     seedUser("fehler-user", ["a"]);
     await getUserFavorites("fehler-user");
     updateDoc.mockRejectedValueOnce(new Error("offline"));
-    await addFavorite("fehler-user", "b");
+    await expect(setzeFavorit("fehler-user", "b", true)).rejects.toThrow("offline");
     expect(getCachedUserFavorites("fehler-user")).toEqual(["a"]);
     consoleError.mockRestore();
   });
