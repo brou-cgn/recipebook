@@ -3,9 +3,8 @@
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 29.12.2026.
 **In Arbeit** (Auftrag des Eigentümers vom 29.12.2026: „Druckdesign vollständig umsetzen“, Reihenfolge 4 → 6 → 5 → 7,
-ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Stufen 1 bis 4 sind gemergt und ausgeliefert, Aufbau C
-ist gewählt, die Fragen unter „Offen“ (Anordnung ändern, Umfang der Optionen) sind entschieden. Stufe 4 ist noch nicht
-live (Deploy nach dem Merge übersprungen, Issue #4073).
+ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Stufen 1 bis 4 und 6 sind gemergt und ausgeliefert,
+Aufbau C ist gewählt, die Fragen unter „Offen“ (Anordnung ändern, Umfang der Optionen) sind entschieden.
 
 **Ziel:** Die Konfiguration der Druckvorlagen unter Einstellungen › Drucklayout ist bedienbar und fühlt
 sich an wie Word: Menüband oben, das Blatt im Mittelpunkt, Formatvorlagen, Elemente verschiebbar. Dafür
@@ -92,10 +91,10 @@ Alle Entscheidungen vom Eigentümer am 25.11.2026 per Auswahl, soweit nicht ande
 | E | **Entwürfe** der neuen Konfiguration als Entscheidungsseite: drei Varianten, zeigen auch „gleicher Umfang“ gegen „weniger Regler“. | veröffentlicht 25.11.2026 (Link oben); Aufbau C gewählt, Umfang offen |
 | 2 | **Struktur**, verhaltensgleich: Druck-Dateien in eigene Ordner (`src/components/print/`, `src/utils/print/`), Persistenz aus `customLists.js` nach `src/utils/printFormatsFirestore.js` (AGENTS.md: Firestore-Zugriffe in `*Firestore.js`), Re-Exporte aus `customLists.js` entfernen, Druck-Abschnitt von `Settings.css` in den Druck-Ordner, `window.confirm` durch `ConfirmDialog` ersetzen, feste Drucktexte ins Wörterbuch (de/en/fr, gedruckt wird deutsch). | gemergt 25.11.2026 (PR #3795, Merge 6c476a9, Deploy-Lauf 2162 erfolgreich); Einzelheiten unter „Stufe 2: Umsetzung und Prüfung“ |
 | 3 | **Formatliste** nach Entwurf C: Übersicht mit einer Karte je Format und der Regel in Klartext, ein Format zur Zeit im Editor im Vollfenster, Speichern immer erreichbar, Einleitungstext neu (du). Der Vorlagen-Editor selbst (Galerie, Bedienfeld, schwebende Leiste) bleibt bis Stufe 4, wie er ist. | gemergt 25.11.2026 (PR #3796, Merge e7f1c3c, Deploy-Lauf 2163 erfolgreich); Einzelheiten unter „Stufe 3: Umsetzung und Prüfung“ |
-| 4 | **Editor nach Entwurf C**: Menüband oben, Blatt im Mittelpunkt (Zoom, Seitenzahl), Auswahl im Blatt, das Menüband formatiert das Angeklickte. Löst Seitenleiste und schwebende Leiste ab. | gemergt 29.12.2026 (PR #4072, Merge 7f90340), noch nicht live: Deploy-Lauf 2435 übersprang den Deploy, weil der Version Bump (Lauf 2985) mit einem Netzfehler abbrach (Issue #4073); Einzelheiten unter „Stufe 4: Umsetzung und Prüfung“ |
-| 5 | **Formatvorlagen**: Stile (Titel, Überschrift, Fließtext, Infos) statt Einzelformatierung je Element, Schriftart je Vorlage wählbar. Braucht eine Erweiterung des Datenmodells und eine Regel, wie gespeicherte Einzelformatierungen (`overrides`) übergehen (entschieden am 29.12.2026, siehe „Entschieden“). | offen, als Nächstes (nach Stufe 6) |
-| 6 | **Elemente verschieben**: Blöcke im Blatt umsortieren, Fotos umsetzen, wie im Detailblatt gezeichnet. Neue Funktion; braucht eine Reihenfolge im Datenmodell. | PR #4074 (offen, noch nicht gemergt; Branch `claude/drucklayout-stufe-6-verschieben`, Commit 37a9df0d); Einzelheiten unter „Stufe 6: Umsetzung und Prüfung“ |
-| 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | offen, nach Stufe 5 |
+| 4 | **Editor nach Entwurf C**: Menüband oben, Blatt im Mittelpunkt (Zoom, Seitenzahl), Auswahl im Blatt, das Menüband formatiert das Angeklickte. Löst Seitenleiste und schwebende Leiste ab. | gemergt 29.12.2026 (PR #4072, Merge 7f90340; Deploy-Lauf 2435 übersprang den Deploy nach einem Netzfehler im Version Bump, Issue #4073, ausgeliefert dann mit Deploy-Lauf 2436 nach dem Merge von Stufe 6); Einzelheiten unter „Stufe 4: Umsetzung und Prüfung“ |
+| 5 | **Formatvorlagen**: Stile (Titel, Überschrift, Fließtext, Infos) statt Einzelformatierung je Element, Schriftart je Vorlage wählbar. Braucht eine Erweiterung des Datenmodells und eine Regel, wie gespeicherte Einzelformatierungen (`overrides`) übergehen (entschieden am 29.12.2026, siehe „Entschieden“). | Branch `claude/drucklayout-stufe-5-formatvorlagen` (Commit folgt, noch kein PR); Einzelheiten unter „Stufe 5: Umsetzung und Prüfung“ |
+| 6 | **Elemente verschieben**: Blöcke im Blatt umsortieren, Fotos umsetzen, wie im Detailblatt gezeichnet. Neue Funktion; braucht eine Reihenfolge im Datenmodell. | gemergt 29.12.2026 (PR #4074, Merge 4bba6a0, Deploy-Lauf 2436 erfolgreich); Einzelheiten unter „Stufe 6: Umsetzung und Prüfung“ |
+| 7 | **Abschluss**: `docs/features/druck.md` neu schreiben (Altabschnitte vom 04.10.2026 straffen), Kochschule-Eintrag zum Drucken prüfen, Tech-Check abschließen, Machbarkeitstest „Word als Stil-Editor“ (Lesart 2, ohne Produktivcode). | offen, als Nächstes |
 
 Reihenfolge 2 vor 3 bis 6, damit die neue Oberfläche in der bereinigten Struktur entsteht. Für die offenen Stufen
 gilt seit dem 29.12.2026 die Reihenfolge 4 → 6 → 5 → 7: Das Verschieben kommt vor den Formatvorlagen, weil die
@@ -360,8 +359,9 @@ funktioniert trotzdem.
   „Vorlage“ mit Miniaturen, „Foto“ mit gewähltem Foto, Zoom 90 % mit gescrolltem Tisch; „Ganze Seite“ ergibt am
   Rechner 74 % (64 % bei offenem Reiter „Vorlage“, dessen Miniaturen das Band höher machen). Kein seitliches Scrollen.
   Am Handy brechen Band und Vorlagen-Reihe um, das Blatt füllt die Breite.
-- CI zu PR #4072 grün (Tests & Build, Firestore Rules, Functions); gemergt am 29.12.2026. Noch nicht ausgeliefert: Der
-  Version Bump (Lauf 2985) brach mit einem Netzfehler bei GitHub ab, Deploy-Lauf 2435 übersprang deshalb den Deploy (Issue #4073).
+- CI zu PR #4072 grün (Tests & Build, Firestore Rules, Functions); gemergt am 29.12.2026. Der Version Bump (Lauf 2985)
+  brach mit einem Netzfehler bei GitHub ab, Deploy-Lauf 2435 übersprang deshalb den Deploy (Issue #4073); ausgeliefert
+  wurde Stufe 4 mit Deploy-Lauf 2436 nach dem Merge von Stufe 6 (PR #4074).
 
 **Nicht geprüft:** iOS, Safari, Firefox; Bedienung nur mit Tastatur über Reiter, Auswahl und Escape hinaus; zwei
 Admins gleichzeitig.
@@ -371,9 +371,85 @@ Tisch) und zeigt Seite 1. Die Reiter wechseln nicht von selbst, wenn man in der 
 „Seite“ oder „Vorlage“ offen ist; sie wechseln zu „Schrift“ wie beim Klick ins Blatt. Escape schließt weiter nicht
 das Fenster, sondern nur die Auswahl.
 
+## Stufe 5: Umsetzung und Prüfung (29.12.2026)
+
+Branch `claude/drucklayout-stufe-5-formatvorlagen`, begonnen auf Stufe 6; da PR #4074 noch in derselben Session gemergt
+wurde, geht der PR gegen `main`.
+
+**Datenmodell** (`src/utils/print/printTemplates.js`): Jedes Format trägt in `styles` die vier Formatvorlagen
+`title`, `heading`, `text`, `info`, jede vollständig: `fontFamily` (`''` = Schriftart des Blatts), `fontSizeScale`
+(0,6 bis 2, Faktor zur Blattgröße), `fontBold`, `fontItalic`, `fontUnderline`, `fontColor` (`''` = die Farbe, die das
+Element bisher hatte) und `align`. Die fünf Druckvorlagen bringen ihre Abweichungen davon mit (`getTemplateStyles`:
+„Foto groß“, „Karte“, „Kompakt“ und „Schlicht“ setzen Titel und Infos linksbündig); `style.titleAlign` entfällt.
+`normalizeFlowStyles` ergänzt fehlende Vorlagen aus der Druckvorlage und klemmt Werte. Formate von vor Stufe 5
+überführt `stylesFromLegacy` beim Lesen nach der Regel unter „Entschieden“ (Titel → Titel, Autor & Datum und Infos →
+Infos, Zutaten und Zubereitung → Text, die erste gewinnt, Überschriften bleiben; die Titelausrichtung des Formats
+gilt für Titel und Infos, solange das Element keine eigene hatte). `migrateFormat` schreibt `styles` und streicht
+`overrides`; nichts wird zurückgeschrieben, bis jemand speichert. Eine Vorlage anzuwenden setzt auch `styles` zurück,
+abweichende Vorlagen zählen als eigene Anpassung (`hasFlowCustomisations`).
+
+**Blatt** (`FlowPage`, `FlowPage.css`): keine Inline-Stile mehr an den Elementen. `textStyleVars` (`printLayout.js`)
+setzt je Vorlage die Variablen `--ppf-<vorlage>-font`, `-scale`, `-weight`, `-style`, `-deco`, `-color` und `-align`
+ans Blatt, `-font` und `-color` nur mit eigenem Wert; das CSS ordnet sie zu: Titel auf den Titelblock und sein `h1`,
+Infos auf Autor & Datum und die Infos-Zeile (Autor & Datum ohne eigene Farbe weiter grau wie bisher), Text auf die
+Listen von Zutaten und Zubereitung, Überschrift auf deren `h2` (ohne eigene Farbe schwarz bzw. die Akzentfarbe bei
+„Schlicht“). Weil Text an den Listen und Überschrift am `h2` hängt, sind beide Größen unabhängig voneinander.
+
+**Editor:**
+- **Reiter Schrift** (`FontTab`): vorn die vier Schalter der Formatvorlagen („Aa“ in der jeweiligen Schrift, Name
+  darunter), dann Schriftart der Vorlage (erste Option „Wie das Blatt (Georgia)“), A−/A+ mit Prozent, Fett, Kursiv,
+  Unterstrichen, Farbe mit „Auto“ (Standardfarbe zurück), „Formatvorlage … zurücksetzen“ (nur solange sie von der
+  Druckvorlage abweicht), Ausrichtung, Anordnung (Stufe 6). Es ist immer eine Vorlage gewählt (zu Beginn Titel):
+  Ein Element im Blatt anzuklicken wählt seine Vorlage; eine Vorlage zu wählen (Schalter oder Karte) markiert im Blatt
+  ein sichtbares Element, das sie trägt, bei „Überschrift“ Zutaten oder Zubereitung.
+- **Seitenleiste** (`StyleAside`, vorher `ElementAside`): wie gezeichnet eine Karte je Formatvorlage mit Beispielzeile
+  in ihrer Formatierung (die Überschrift mit Linie, Farbbalken oder in der Akzentfarbe wie auf dem Blatt) und der
+  Formatierung in Worten („fett · 120 % · Arial · zentriert“), darunter „Ausgeblendet“ mit „Einblenden“.
+- **Schriftart des Blatts** steht jetzt im Reiter Seite („Schriftart gesamt“ neben „Schriftgröße gesamt“); alle
+  Vorlagen ohne eigene Schrift folgen ihr.
+- Jede Änderung schreibt `styles` mit; ein Format von vor Stufe 5 verliert dabei `overrides` und `style.titleAlign`.
+
+**Entscheidungen bei der Umsetzung:**
+- Kein „Klicke ein Element an“ mehr und keine ausgegrauten Werkzeuge: Der Reiter Schrift formatiert immer die
+  gewählte Formatvorlage, auch ohne Auswahl im Blatt (Word hat ebenfalls immer eine Formatvorlage „am Cursor“).
+- Die Schriftart des ganzen Blatts gehört zu den Blatt-Einstellungen (Seite), nicht in den Reiter Schrift: Dort
+  stünden sonst zwei Schriftart-Felder nebeneinander. Die Option „Wie das Blatt (…)“ nennt, was geerbt wird.
+- Infos ohne eigene Farbe: Autor & Datum bleibt grau (`#555`), die Infos-Zeile schwarz, wie vor Stufe 5; eine eigene
+  Farbe gilt für beide. Die Schwierigkeit in der Infos-Zeile behält ihre Farbe.
+- Die vier Formatvorlagen-Schalter im Band sind `role="radio"` wie die Vorlagen im Reiter Vorlage, gestaltet als
+  Werkzeug-Schalter (`tfe-tb-btn--style`, Ausnahme der Knopf-Richtlinie wie bisher).
+- Die Screenshot-Fixtures (`scripts/screenshots/capture.js`) schreiben kein `overrides: {}` mehr; ihre
+  `titleAlign`-Werte laufen über die Überführung und prüfen sie damit mit.
+
+**Geprüft:**
+- Tests: `printTemplates` (Vorlagen vollständig, `normalizeTextStyle`, `normalizeFlowStyles`, `stylesFromLegacy`
+  mit „erste gewinnt“ und Titelausrichtung, `resolveFlowStyles`, eigene Anpassung, Vorlage setzt zurück),
+  `printFormats` (Umstellung schreibt `styles`, streicht `overrides` und `titleAlign`, idempotent), `printLayout`
+  (`textStyleCss`, `textStyleVars`, `fontShortName`), Druckblatt (Variablen am Blatt, keine Inline-Stile, Format von
+  vor Stufe 5), Vorlagen-Editor (7 neue im Reiter Schrift: Vorlage folgt der Auswahl und umgekehrt, Schriftart je
+  Vorlage und „Wie das Blatt“, Größe, Auszeichnung mit fettem Titel, Farbe und Ausrichtung der Infos mit „Auto“,
+  Format von vor Stufe 5 wird beim ersten Ändern überführt, Zurücksetzen; Seitenleiste: vier Karten in Worten,
+  Beispielzeile, Markierung). `npm run lint:ci` ohne Fehler, `npm run test:ci` grün (467 Suites, 8.407 Tests),
+  `npm run knip` ohne Fund, `npx vite build` läuft durch.
+- Richtlinien wie in Stufe 4 (Farben, Maße, Papier, Stilgrenzen, Knöpfe, deutsche Texte; `StyleAside.js` statt
+  `ElementAside.js` in `NUR_DEUTSCH`).
+- Im Browser gegen die Emulatoren (Chromium, `scripts/screenshots/run.sh`, Bildschirm `einstellungen-druck-editor`;
+  Desktop hell und dunkel, Handy hell, alle Bilder angesehen): Reiter Schrift mit den vier Schaltern („Aa“ in Georgia,
+  Titel und Überschrift fett), „Wie das Blatt (Georgia)“, 100 %, Fett gedrückt beim gewählten Titel, Mitte, Anordnung;
+  Seitenleiste mit den vier Karten (Apfelkuchen zentriert, Zutaten mit Linie, 300 g Mehl, Infos klein zentriert) und
+  ihren Worten; am Handy bricht das Band in drei Zeilen um, die Schalter bleiben fingergroß.
+
+**Nicht geprüft:** gespeicherte Formate mit `overrides` aus der Produktion (laut Eigentümer gibt es keine; die Regel
+ist durch Tests abgedeckt); Safari, Firefox; iPhone und iPad.
+
+**Bekannte Grenzen:** Die Größe einer Formatvorlage ist ein Faktor zur Blattgröße, keine Punktgröße; das Blatt
+bleibt die eine Stellschraube für „alles größer“. Eine Formatvorlage gilt für alle Elemente, die sie tragen; eine
+Abweichung einzelner Elemente gibt es nicht mehr (entschieden: „Voll, ohne Einzelabweichung“).
+
 ## Stufe 6: Umsetzung und Prüfung (29.12.2026)
 
 PR #4074 (Branch `claude/drucklayout-stufe-6-verschieben`, Commit 37a9df0d), begonnen auf Stufe 4; da PR #4072 noch in derselben Session gemergt wurde, geht der PR gegen `main`.
+Gemergt am 29.12.2026 (Merge 4bba6a0), Version Bump 2986 und Deploy-Lauf 2436 erfolgreich; damit ist auch Stufe 4 live.
 
 **Datenmodell** (`src/utils/print/printOrder.js`): Jedes Format speichert in `order` die Element-IDs von oben nach
 unten; die fünf Vorlagen liefern nur noch die Startreihenfolge (`FLOW_ORDER_DEFAULT`: Titel, Fotos, Autor & Datum,
@@ -469,6 +545,9 @@ Format wie vorher.
   Chromium geprüft), dort auch einmal ein Format per Linksswipe entfernen und „Rückgängig“ antippen (D12).
 - **Nach dem Deploy von Stufe 4 am Gerät ansehen:** das Menüband am iPhone (Reiter scrollen seitlich), das Blatt in
   voller Breite, die Seitenleiste darunter; am Rechner Zoom und „Ganze Seite“ mit Maus und Tastatur.
+- **Nach dem Deploy von Stufe 5 am Gerät ansehen:** den Reiter Schrift mit den vier Schaltern am iPhone (das Band
+  scrollt seitlich), die Karten der Formatvorlagen unter dem Blatt; am Rechner einmal eine Vorlage mit eigener
+  Schriftart drucken.
 - **Nach dem Deploy von Stufe 6 am Gerät ansehen:** den Griff mit dem Finger ziehen (iPhone, iPad mit Stift), ob
   die Seite dabei stillhält (`touch-action: none` am Griff) und die Ablagelinie dem Finger folgt; „Nach oben“ und
   „Nach unten“ als Ausweg.
@@ -480,7 +559,8 @@ Format wie vorher.
 - **Tech-Check:** P5 betrifft auch den Icon-Admin; mit Stufe 1 ist nur der Druck-Teil erledigt (P5 seit
   25.11.2026 „teilweise“). Die Bedienbarkeit der Vorlagen-Konfiguration ist dort Befund P27 (seit Stufe 3
   „teilweise“: „alles untereinander“ und „unklar, welches Format gilt“ sind erledigt; mit Stufe 4 auch „Regler
-  fern der Vorschau“; Stufe 6 ergänzt das Verschieben; „zu viele, unklare Regler“ bleibt für Stufe 5). Aus Stufe 3 stammen außerdem D12
+  fern der Vorschau“; Stufe 6 ergänzt das Verschieben; Stufe 5 nimmt „zu viele, unklare Regler“ mit den
+  Formatvorlagen, damit ist P27 im Code behoben und wartet auf Merge und Deploy). Aus Stufe 3 stammen außerdem D12
   (Rückgängig-Hinweis am Handy, behoben) und M20 (Linksswipe und passiver Touch-Listener, offen).
 
 Erledigt am 29.12.2026 (per Auswahl des Eigentümers, siehe „Entschieden“): Anordnung ändern (Umsortieren, Stufe 6),

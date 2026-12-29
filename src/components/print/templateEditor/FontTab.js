@@ -3,60 +3,76 @@ import Segmented from './Segmented';
 import { RibbonGroup, ToolButton } from './Ribbon';
 import ArrangeGroup from './ArrangeGroup';
 import UndoIcon from '../../icons/UndoIcon';
-import { PRINT_FONT_OPTIONS } from '../../../utils/print/printLayout';
-import { FLOW_ALIGNMENTS, FLOW_ELEMENTS, MIN_FONT_SCALE, MAX_FONT_SCALE } from '../../../utils/print/printTemplates';
+import { PRINT_FONT_OPTIONS, fontShortName, textStyleCss } from '../../../utils/print/printLayout';
+import { FLOW_ALIGNMENTS, FLOW_TEXT_STYLES, MIN_FONT_SCALE, MAX_FONT_SCALE } from '../../../utils/print/printTemplates';
 
 const round1 = (n) => Math.round(n * 10) / 10;
-/** Titel, Autor & Datum und Infos folgen ohne eigene Ausrichtung der des Titels (FlowPage.css, --ppf-title-align) */
-const HEADER_ELEMENTS = ['title', 'authorDate', 'metadata'];
+/** Das „Aa“ im Schalter: Schrift und Auszeichnung der Vorlage, Größe und Ausrichtung kommen aus dem CSS */
+const sampleCss = (s, sheetFont) => {
+  const { fontSize: _size, textAlign: _align, ...css } = textStyleCss(s);
+  return { fontFamily: s.fontFamily || sheetFont, ...css };
+};
 
 /**
- * Reiter „Schrift“: Schriftart des ganzen Blatts, dann Größe, Auszeichnung, Farbe und Ausrichtung des gewählten
- * Elements. Bis Stufe 5 des Vorhabens (Formatvorlagen) formatiert das jedes Element für sich (`overrides`).
- * Die Ausrichtung des Titels ist die Titelausrichtung des Formats (`style.titleAlign`), der auch Autor & Datum und
- * Infos folgen, solange sie keine eigene haben.
+ * Reiter „Schrift“ (Stufe 5 des Vorhabens Drucklayout): formatiert eine der vier Formatvorlagen (Titel, Überschrift,
+ * Text, Infos), nie ein einzelnes Element. Die Schalter vorn zeigen, welche gewählt ist; ein Element im Blatt
+ * anzuklicken wählt seine Vorlage. Schriftart je Vorlage, „Wie das Blatt“ erbt die des Blatts (Reiter Seite); „Auto“
+ * neben der Farbe gibt der Vorlage ihre Standardfarbe zurück. Zurücksetzen holt alle Werte der Druckvorlage zurück,
+ * solange die Formatvorlage davon abweicht.
  */
-export default function FontTab({ selected, style, override = {}, onStyle, onOverride, onTitleAlign, onResetOverride, arrange }) {
-  const element = FLOW_ELEMENTS.find((e) => e.id === selected);
-  const textSelected = !!element && selected !== 'photos';
-  const name = element?.label;
-  const scale = override.fontSizeScale ?? 1;
-  const align = override.textAlignH ?? (HEADER_ELEMENTS.includes(selected) ? style.titleAlign : 'left');
-  const hasOverride = Object.keys(override).length > 0;
-  const toggle = (key) => onOverride({ [key]: !override[key] });
+export default function FontTab({ styleKey, styles, templateStyles, sheetFont, onSelectStyle, onTextStyle, onReset, arrange }) {
+  const current = styles[styleKey];
+  const name = FLOW_TEXT_STYLES.find((s) => s.id === styleKey)?.label;
+  const scale = current.fontSizeScale;
+  const changed = JSON.stringify(current) !== JSON.stringify(templateStyles[styleKey]);
+  const toggle = (key) => onTextStyle({ [key]: !current[key] });
 
   return (
     <>
-      <RibbonGroup label="Schriftart (ganzes Blatt)">
-        <select className="pfe-select tfe-select" aria-label="Schriftart" value={style.fontFamily} onChange={(e) => onStyle({ fontFamily: e.target.value })}>
+      <RibbonGroup label="Formatvorlagen">
+        <div className="tfe-styles" role="radiogroup" aria-label="Formatvorlage">
+          {FLOW_TEXT_STYLES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              role="radio"
+              aria-checked={styleKey === s.id}
+              data-style={s.id}
+              className={`tfe-tb-btn tfe-tb-btn--style${styleKey === s.id ? ' tfe-tb-btn--active' : ''}`}
+              onClick={() => onSelectStyle(s.id)}
+            >
+              <span className="tfe-style-sample" aria-hidden="true" style={sampleCss(styles[s.id], sheetFont)}>Aa</span>
+              <span className="tfe-style-name">{s.label}</span>
+            </button>
+          ))}
+        </div>
+      </RibbonGroup>
+      <RibbonGroup label="Schriftart und Größe">
+        <select className="pfe-select tfe-select" aria-label="Schriftart" value={current.fontFamily} onChange={(e) => onTextStyle({ fontFamily: e.target.value })}>
+          <option value="">Wie das Blatt ({fontShortName(sheetFont)})</option>
           {PRINT_FONT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
-      </RibbonGroup>
-      <RibbonGroup label="Gewähltes Element">
-        {textSelected
-          ? <span className="tfe-selected-name">{name}</span>
-          : <span className="tfe-ribbon-hint">Klicke ein Element im Blatt an, um es zu formatieren.</span>}
-      </RibbonGroup>
-      <RibbonGroup label="Größe">
-        <ToolButton label="Schrift kleiner" disabled={!textSelected || scale <= MIN_FONT_SCALE}
-          onClick={() => onOverride({ fontSizeScale: round1(Math.max(MIN_FONT_SCALE, scale - 0.1)) })}>A−</ToolButton>
-        <span className="tfe-tb-value" aria-label="Schriftgröße">{textSelected ? `${Math.round(scale * 100)} %` : '–'}</span>
-        <ToolButton label="Schrift größer" disabled={!textSelected || scale >= MAX_FONT_SCALE}
-          onClick={() => onOverride({ fontSizeScale: round1(Math.min(MAX_FONT_SCALE, scale + 0.1)) })}>A+</ToolButton>
+        <ToolButton label="Schrift kleiner" disabled={scale <= MIN_FONT_SCALE}
+          onClick={() => onTextStyle({ fontSizeScale: round1(Math.max(MIN_FONT_SCALE, scale - 0.1)) })}>A−</ToolButton>
+        <span className="tfe-tb-value" aria-label="Schriftgröße">{Math.round(scale * 100)} %</span>
+        <ToolButton label="Schrift größer" disabled={scale >= MAX_FONT_SCALE}
+          onClick={() => onTextStyle({ fontSizeScale: round1(Math.min(MAX_FONT_SCALE, scale + 0.1)) })}>A+</ToolButton>
       </RibbonGroup>
       <RibbonGroup label="Auszeichnung, Farbe">
-        <ToolButton label="Fett" className="tfe-tb-bold" pressed={!!override.fontBold} disabled={!textSelected} onClick={() => toggle('fontBold')}>F</ToolButton>
-        <ToolButton label="Kursiv" className="tfe-tb-italic" pressed={!!override.fontItalic} disabled={!textSelected} onClick={() => toggle('fontItalic')}>K</ToolButton>
-        <ToolButton label="Unterstrichen" className="tfe-tb-underline" pressed={!!override.fontUnderline} disabled={!textSelected} onClick={() => toggle('fontUnderline')}>U</ToolButton>
-        <input type="color" className="tfe-tb-color" aria-label="Schriftfarbe" title="Schriftfarbe" disabled={!textSelected}
-          value={override.fontColor || '#000000'} onChange={(e) => onOverride({ fontColor: e.target.value })} />
-        {hasOverride && textSelected && (
-          <ToolButton label={`Formatierung von ${name} zurücksetzen`} onClick={onResetOverride}><UndoIcon size={16} /></ToolButton>
+        <ToolButton label="Fett" className="tfe-tb-bold" pressed={current.fontBold} onClick={() => toggle('fontBold')}>F</ToolButton>
+        <ToolButton label="Kursiv" className="tfe-tb-italic" pressed={current.fontItalic} onClick={() => toggle('fontItalic')}>K</ToolButton>
+        <ToolButton label="Unterstrichen" className="tfe-tb-underline" pressed={current.fontUnderline} onClick={() => toggle('fontUnderline')}>U</ToolButton>
+        <input type="color" className="tfe-tb-color" aria-label="Schriftfarbe" title="Schriftfarbe"
+          value={current.fontColor || '#000000'} onChange={(e) => onTextStyle({ fontColor: e.target.value })} />
+        {current.fontColor && (
+          <ToolButton className="tfe-tb-btn--text" label="Standardfarbe" onClick={() => onTextStyle({ fontColor: '' })}>Auto</ToolButton>
+        )}
+        {changed && (
+          <ToolButton label={`Formatvorlage ${name} zurücksetzen`} onClick={onReset}><UndoIcon size={16} /></ToolButton>
         )}
       </RibbonGroup>
       <RibbonGroup label="Ausrichtung">
-        <Segmented label="Textausrichtung" options={FLOW_ALIGNMENTS} value={align} disabled={!textSelected}
-          onChange={(v) => (selected === 'title' ? onTitleAlign(v) : onOverride({ textAlignH: v }))} />
+        <Segmented label="Textausrichtung" options={FLOW_ALIGNMENTS} value={current.align} onChange={(v) => onTextStyle({ align: v })} />
       </RibbonGroup>
       <ArrangeGroup {...arrange} />
     </>

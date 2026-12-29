@@ -222,14 +222,13 @@ describe('photos', () => {
 });
 
 describe('style options', () => {
-  test('applies font, size, spacing, accent and alignment as page variables', () => {
-    const { container } = render(<PrintPage recipe={recipe} format={flow({ fontFamily: 'Arial, sans-serif', baseSize: 'l', spacing: 'airy', accent: '#a33a26', titleAlign: 'left' })} mode="print" />);
+  test('applies font, size, spacing and accent as page variables', () => {
+    const { container } = render(<PrintPage recipe={recipe} format={flow({ fontFamily: 'Arial, sans-serif', baseSize: 'l', spacing: 'airy', accent: '#a33a26' })} mode="print" />);
     const sheet = container.querySelector('.ppf-sheet');
     expect(sheet.style.fontFamily).toContain('Arial');
     expect(sheet.style.fontSize).toBe('17px');
     expect(sheet.style.getPropertyValue('--ppf-gap')).toBe('1.6em');
     expect(sheet.style.getPropertyValue('--ppf-accent')).toBe('#a33a26');
-    expect(sheet.style.getPropertyValue('--ppf-title-align')).toBe('left');
   });
 
   test('heading and metadata style are exposed for the CSS', () => {
@@ -247,14 +246,35 @@ describe('style options', () => {
     expect(one.container.querySelector('.ppf-body--one')).not.toBeNull();
   });
 
-  test('per-element overrides become inline text formatting on that block only', () => {
-    const { container } = render(<PrintPage recipe={recipe} format={flow({}, { overrides: { title: { fontBold: true, fontSizeScale: 1.5, fontColor: '#ff0000', textAlignH: 'right' } } })} mode="print" />);
-    const s = el(container, 'title').style;
-    expect(s.fontWeight).toBe('bold');
-    expect(s.fontSize).toBe('1.5em');
-    expect(s.color).toBe('rgb(255, 0, 0)');
-    expect(s.textAlign).toBe('right');
-    expect(el(container, 'steps').getAttribute('style') || '').toBe('');
+  test('the Formatvorlagen (Stufe 5) become variables of the sheet, nothing is inline on the blocks', () => {
+    const f = createFlowFormat('classic');
+    const styles = {
+      ...f.styles,
+      title: { ...f.styles.title, fontBold: false, fontSizeScale: 1.5, fontColor: '#ff0000', align: 'right' },
+      text: { ...f.styles.text, fontFamily: 'Arial, sans-serif', fontItalic: true },
+    };
+    const { container } = render(<PrintPage recipe={recipe} format={flow({}, { styles })} mode="print" />);
+    const s = container.querySelector('.ppf-sheet').style;
+    expect(s.getPropertyValue('--ppf-title-weight')).toBe('normal');
+    expect(s.getPropertyValue('--ppf-title-scale')).toBe('1.5');
+    expect(s.getPropertyValue('--ppf-title-color')).toBe('#ff0000');
+    expect(s.getPropertyValue('--ppf-title-align')).toBe('right');
+    expect(s.getPropertyValue('--ppf-text-font')).toBe('Arial, sans-serif');
+    expect(s.getPropertyValue('--ppf-text-style')).toBe('italic');
+    expect(s.getPropertyValue('--ppf-heading-weight')).toBe('bold');
+    expect(s.getPropertyValue('--ppf-heading-color')).toBe('');
+    expect(s.getPropertyValue('--ppf-info-align')).toBe('center');
+    expect(el(container, 'title').getAttribute('style')).toBeNull();
+    expect(el(container, 'steps').getAttribute('style')).toBeNull();
+  });
+
+  test('a format from before Stufe 5 draws its overrides and title alignment through the styles', () => {
+    const { container } = render(<PrintPage recipe={recipe} format={flow({ titleAlign: 'left' }, { styles: undefined, overrides: { steps: { fontItalic: true, fontSizeScale: 1.2 } } })} mode="print" />);
+    const s = container.querySelector('.ppf-sheet').style;
+    expect(s.getPropertyValue('--ppf-title-align')).toBe('left');
+    expect(s.getPropertyValue('--ppf-info-align')).toBe('left');
+    expect(s.getPropertyValue('--ppf-text-style')).toBe('italic');
+    expect(s.getPropertyValue('--ppf-text-scale')).toBe('1.2');
   });
 });
 
