@@ -148,6 +148,27 @@ test('Konto: anlegen, Einladung einlösen, Passwort setzen, löschen samt Login'
   assert.deepEqual(await lies('appCallAggregates/2026-10_anna'), { userId: 'anna', count: 9 });
 });
 
+test('Bewertung: Schnitt und Anzahl stehen am Rezept, ohne Bewertung sind sie leer', async () => {
+  await seed({
+    'recipes/salat': { title: 'Salat' },
+    'recipes/salat/ratings/anna': { rating: 5 },
+    'recipes/salat/ratings/bea': { rating: 4 },
+    'recipes/salat/ratings/chef': { rating: 4 },
+  });
+  const zaehle = () => fehlerBei(() => functions.aggregateRecipeRating.run({ params: { recipeId: 'salat', raterKey: 'anna' } }));
+  assert.deepEqual(await zaehle(), []);
+  assert.deepEqual(await lies('recipes/salat'), { title: 'Salat', ratingAvg: 4.3, ratingCount: 3 });
+  for (const wer of ['anna', 'bea', 'chef']) await db.doc(`recipes/salat/ratings/${wer}`).delete();
+  assert.deepEqual(await zaehle(), []);
+  assert.deepEqual(await lies('recipes/salat'), { title: 'Salat', ratingAvg: null, ratingCount: 0 });
+});
+
+test('Nährwert-Referenz geändert: Die Uhrzeit der letzten Änderung wird nachgeführt', async () => {
+  const vorher = Date.now();
+  assert.deepEqual(await fehlerBei(() => functions.onNutritionReferenceChanged.run({ params: { refId: 'moehre' } })), []);
+  assert.ok((await lies('appConfig/nutritionReferences')).lastUpdatedAt.toMillis() >= vorher - 1000);
+});
+
 test('Foto: fällt es am Rezept weg, verschwindet die Datei', async () => {
   await Promise.all([legeFotoAb('recipes/a.jpg'), legeFotoAb('recipes/b.jpg')]);
   await seed({ 'recipes/kuchen': { title: 'Kuchen', images: [{ url: adresse('recipes/a.jpg') }] } });
