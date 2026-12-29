@@ -321,8 +321,8 @@ Once installed, RecipeBook works completely offline thanks to:
 ## Druck-Layouts
 
 Rezepte werden über Druckformate gedruckt, die auf Vorlagen beruhen (Einstellungen → Drucklayout).
-Aufbau, Datenmodell und Migration: siehe [Drucklayout](docs/features/druck.md); Stand und Plan des
-laufenden Umbaus: [Vorhaben Drucklayout](docs/vorhaben/drucklayout.md).
+Aufbau, Datenmodell und Migration: siehe [Drucklayout](docs/features/druck.md); Entscheidungen, Verlauf
+und offene Punkte des Umbaus (25.11. bis 29.12.2026): [Vorhaben Drucklayout](docs/vorhaben/drucklayout.md).
 
 ## Technology Stack
 
