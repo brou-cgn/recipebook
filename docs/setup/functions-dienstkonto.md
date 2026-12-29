@@ -1,6 +1,9 @@
 # Eigenes Dienstkonto für die Cloud Functions (Tech-Check S15)
 
-Stand: 23.11.2026. Der Code ist vorbereitet, umgestellt ist noch nichts.
+Stand: 29.12.2026. Konto angelegt, Rollen und Secret-Zugriff vergeben (Schritt 1); der Schalter ist mit
+diesem Stand gesetzt (Schritt 3). Offen: Prüfliste (Schritt 4) und Rolle Bearbeiter entfernen (Schritt 5).
+Cloud Build baut mit dem Compute-Standardkonto (geprüft 29.12.2026), es braucht vor Schritt 5 also
+`roles/cloudbuild.builds.builder`.
 
 ## Worum es geht
 

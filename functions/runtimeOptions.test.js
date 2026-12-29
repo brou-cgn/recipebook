@@ -61,8 +61,8 @@ test('jede Function nennt ihre Region, damit nicht die Firebase-CLI entscheidet 
   }
 });
 
-test('im Code ist noch kein eigenes Dienstkonto eingetragen (Umstellung erst nach dem IAM-Teil)', () => {
-  assert.equal(runtimeOptions.FUNCTIONS_SERVICE_ACCOUNT, null);
+test('im Code ist das eigene Dienstkonto der Functions eingetragen (Tech-Check S15)', () => {
+  assert.equal(runtimeOptions.FUNCTIONS_SERVICE_ACCOUNT, 'recipebook-functions@broubook.iam.gserviceaccount.com');
 });
 
 test('ohne eingetragenes Konto bleibt jede Function beim Standardkonto', () => {
