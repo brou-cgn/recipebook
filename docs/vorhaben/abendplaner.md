@@ -45,7 +45,7 @@ Paket E, PR 3: gleiche Uhrzeiten in „Als Nächstes“ und Kalender: PR #3969 g
 Paket 10, Kopfleiste: Ablauf und Uhrzeiten als Symbol-Knöpfe am Menü: PR #3983 gemergt;
 Paket H, PR 3: Zeilen der Mise en Place abhaken, ändern, entfernen: PR #4003 gemergt;
 Paket I, PR 2: Stand der Anweisung je Ablauf, „Ablaufprofile nachtragen“ bringt alle darauf: PR #4067 gemergt;
-Paket I, PR 2b: Fertiges Warmes wartet kaum noch, auch „zerrupfter Fior di Latte“ ist Arbeit: PR offen).
+Paket I, PR 2b: Fertiges Warmes wartet kaum noch, auch „zerrupfter Fior di Latte“ ist Arbeit: PR #4071 offen).
 
 **Ziel:** Ein Planer rechnet aus, wann welches Gericht eines Abends angefangen werden muss. Dafür bekommt
 jedes Gericht einmal eine Beschreibung seines Ablaufs (Paket 6, „Ablaufprofil“), aus der der Planer
@@ -1907,7 +1907,7 @@ welcher Anweisung ein Ablauf stammt, stand nirgends.
 | PR | Inhalt | Stand |
 |---|---|---|
 | Paket I, PR 2 | Stand der Anweisung an Ablauf und Fehlversuch (`ANWEISUNG_STAND` 2), Einordnung und Fälle in `ablaufStand.js`, Vorschau mit Kosten, Lauf nach den Regeln 2 bis 4, Ergebnisliste, Diagnose | PR #4067 gemergt 29.12.2026 (Merge c840a79), Deploy-Lauf 2431 erfolgreich |
-| Paket I, PR 2b | Wartestufen von fertigem Warmem und Knusprigem, Vorbereitung, die nur als Eigenschaft im Schritt steht (Paket A, Offen, Punkt 9); `ANWEISUNG_STAND` 3 | PR offen (Branch `claude/tender-meitner-o84ltz`) |
+| Paket I, PR 2b | Wartestufen von fertigem Warmem und Knusprigem, Vorbereitung, die nur als Eigenschaft im Schritt steht (Paket A, Offen, Punkt 9); `ANWEISUNG_STAND` 3 | PR #4071 (offen, Branch `claude/tender-meitner-o84ltz`) |
 | Lauf über den Bestand | Einstellungen › KI, „Ablaufprofile nachtragen“, nach dem Deploy von PR 2b; danach Menüpläne neu berechnen | offen, Eigentümer |
 
 ### Umsetzungsnotiz Paket I, PR 2 (29.12.2026)
