@@ -43,9 +43,11 @@ const wegfallendeFelder = (bisher, felder) => ({
  * @param {object} daten - aus useAppDaten
  * @param {object} nav - aus useNavigation
  * @param {object} startlinks - aus useStartlinks
- * @param {function(string): void} merkeGeprueft - ein Import ist bestätigt oder verworfen (useImportPruefung)
+ * @param {object} melde
+ * @param {function(string): void} melde.merkeGeprueft - ein Import ist bestätigt oder verworfen (useImportPruefung)
+ * @param {function(): void} melde.vergissEingaben - was im Formular steht, ist hinfällig (useUngespeicherteEingaben)
  */
-export default function useRezeptformular(currentUser, daten, nav, { links, erledige }, merkeGeprueft) {
+export default function useRezeptformular(currentUser, daten, nav, { links, erledige }, { merkeGeprueft, vergissEingaben }) {
   const { recipes, groups, publicGroupId } = daten;
   const { rezeptFormular: formular, oeffne } = nav;
   const t = useTexte(appMeldungenTexte);
@@ -124,6 +126,7 @@ export default function useRezeptformular(currentUser, daten, nav, { links, erle
   const verwirf = (recipe) => {
     merkeGeprueft(recipe.id);
     deleteRecipe(recipe.id).catch((error) => console.error('Error discarding temp recipe:', error));
+    if (nochOffen()) vergissEingaben();
     schliesse();
   };
 

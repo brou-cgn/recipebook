@@ -41,9 +41,9 @@ const BASELINE = {
   // Menübild (menu.image)
   'components/menueformular/menueWerte.js': 1,
   'components/MenuList.js': 1,
-  // Bilder im Formular (Stand `werte`), nicht am Rezept: Geladen werden sie über eigeneRezeptBilder, gespeichert über
-  // ohneGespeicherteKategoriebilder
-  'components/RecipeForm.js': 1,
+  // Bilder im Formular (Stand `werte` und sein Anfang `original`, P73), nicht am Rezept: Geladen werden sie über eigeneRezeptBilder,
+  // gespeichert über ohneGespeicherteKategoriebilder
+  'components/RecipeForm.js': 2,
   // Prop images: bekommt die Bilder vom Aufrufer (rezeptBilderGeordnet)
   'components/RecipeImageCarousel.js': 1,
   // Menübild (menu.image) in der Zeitleiste

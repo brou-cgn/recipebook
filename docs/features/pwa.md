@@ -176,6 +176,18 @@ Jeder Deploy bringt einen neuen Service-Worker mit und mit ihm die neue App-Vers
    (`src/utils/sessionRestore.js`). Ist länger etwas offen, prüft die App alle zwei Sekunden, ob es so weit ist.
 3. Beim allerersten Besuch lädt sich die Seite nicht neu: Sie zeigt ja schon die neueste Version.
 
+#### Eingaben nach einem Neustart
+iOS räumt eine App im Hintergrund weg, ohne es ihr zu sagen: Wer beim Tippen kurz in eine andere App wechselt, findet sie danach
+womöglich frisch gestartet vor. Was im Rezept- oder Menüformular stand, ist dann wieder da, samt Hinweis „Deine Eingaben von vorhin
+sind wieder da.“ (`src/app/useUngespeicherteEingaben.js`):
+- Festgehalten wird es in `localStorage` auf diesem Gerät (`src/utils/eingabenSpeicher.js`), höchstens 24 Stunden lang und nur für
+  dieselbe Person; Speichern, Abbrechen und Abmelden löschen es. Es gibt einen Platz: Dort steht das Formular, in dem zuletzt jemand
+  geschrieben hat.
+- Sind mehrere Tabs offen, nimmt keiner dem anderen etwas weg: Solange eine Seite lebt, hält sie eine Sperre (Web Locks).
+- Kommt jemand mit einem Link in die App, geht der vor. Die Eingaben warten dann auf den nächsten Start.
+- Stürzt die App beim Wiederherstellen zweimal ab, lässt sie es bleiben.
+- Nicht dabei: Fotos, die noch hochladen, und Text, der erst in einem Import-Fenster steht.
+
 #### Testing Service Worker Locally
 ```bash
 ## Build the app

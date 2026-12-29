@@ -1,8 +1,8 @@
 /**
  * Meldungen und Hinweise aus src/app/: Fehler beim Speichern, Löschen und Veröffentlichen von Rezepten, Menüs,
  * Gruppen und Listen, das Ergebnis des CSV-Imports, der Hinweis auf ein Rezept zur Prüfung, die Rückfrage beim
- * Verwerfen eines wartenden Imports und was statt einer Ansicht steht, die sich nicht zeichnen lässt. Vorhaben
- * Mehrsprachigkeit, PR 6m. Aufbau und Regeln: src/i18n/texte.js.
+ * Verwerfen eines wartenden Imports, nicht gespeicherte Eingaben und was statt einer Ansicht steht, die sich nicht
+ * zeichnen lässt. Vorhaben Mehrsprachigkeit, PR 6m. Aufbau und Regeln: src/i18n/texte.js.
  *
  * Bewusst klein: src/app/ liegt im Start-Chunk. Einträge im Push-Protokoll (appendPushLog) sind Diagnose und bleiben
  * deutsch.
@@ -40,6 +40,9 @@ export default {
     importVerwerfenFrage: 'Möchtest du den Import „{titel}“ wirklich verwerfen?',
     verwerfen: 'Verwerfen',
     unbenanntesRezept: 'Unbenanntes Rezept',
+    // Formulare, die sich ohne Speichern schließen, und ihre Eingaben nach einem Neustart (useUngespeicherteEingaben.js)
+    eingabenVerworfen: 'Eingaben verworfen',
+    eingabenWiederDa: 'Deine Eingaben von vorhin sind wieder da.',
     // Statt einer Ansicht (Fehlergrenze.js)
     teilNichtGeladen: 'Dieser Teil der App konnte nicht geladen werden',
     teilNichtGeladenText: 'Prüfe deine Internetverbindung und lade die App dann neu.',
@@ -77,6 +80,9 @@ export default {
     importVerwerfenFrage: 'Do you really want to discard the import “{titel}”?',
     verwerfen: 'Discard',
     unbenanntesRezept: 'Untitled recipe',
+    // Formulare, die sich ohne Speichern schließen, und ihre Eingaben nach einem Neustart (useUngespeicherteEingaben.js)
+    eingabenVerworfen: 'Changes discarded',
+    eingabenWiederDa: 'Your unsaved changes are back.',
     // Statt einer Ansicht (Fehlergrenze.js)
     teilNichtGeladen: 'This part of the app couldn’t be loaded',
     teilNichtGeladenText: 'Check your internet connection, then reload the app.',
@@ -114,6 +120,9 @@ export default {
     importVerwerfenFrage: `Veux-tu vraiment abandonner l’import «${NBSP}{titel}${NBSP}»${NBSP}?`,
     verwerfen: 'Abandonner',
     unbenanntesRezept: 'Recette sans titre',
+    // Formulare, die sich ohne Speichern schließen, und ihre Eingaben nach einem Neustart (useUngespeicherteEingaben.js)
+    eingabenVerworfen: 'Modifications abandonnées',
+    eingabenWiederDa: 'Tes modifications non enregistrées sont de retour.',
     // Statt einer Ansicht (Fehlergrenze.js)
     teilNichtGeladen: 'Cette partie de l’application n’a pas pu être chargée',
     teilNichtGeladenText: 'Vérifie ta connexion Internet, puis recharge l’application.',

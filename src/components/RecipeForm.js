@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNutritionReference } from '../contexts/NutritionReferenceContext';
 import { useTexte } from '../contexts/SpracheContext';
+import useEingabenVonVorhin from '../hooks/useEingabenVonVorhin';
 import useFormularWerte from '../hooks/useFormularWerte';
 import usePflichtfelder from '../hooks/usePflichtfelder';
 import useUndoableDelete from '../hooks/useUndoableDelete';
@@ -54,17 +55,20 @@ import './RecipeForm.css';
  * @param {string} [props.initialWebImportUrl] - öffnet gleich den Webimport
  * @param {string} [props.initialWebImportAuthorId]
  * @param {function(object): void} [props.onSelectTempRecipe] - prüft einen wartenden Import
+ * @param {object} [props.eingaben] - Anschluss aus src/app/useUngespeicherteEingaben.js
  */
 export default function RecipeForm({
   recipe, onSave, onBulkImport, onCancel, currentUser, allUsers = [], isCreatingVersion = false, versionChangeSummary = '', allRecipes = [],
   activeGroupId = null, groups = [], publicGroupId, privateLists = [], initialWebImportUrl = '', initialWebImportAuthorId = '', onSelectTempRecipe,
+  eingaben,
 }) {
   const t = useTexte(rezeptformularTexte);
   const { rows: referenzen } = useNutritionReference();
   const userId = currentUser?.id;
 
-  const [werte, setze] = useFormularWerte(() => werteAus(recipe, { neueVersion: isCreatingVersion, userId }));
-  const [anfang] = useState(() => stand(werte));
+  const vorhin = useEingabenVonVorhin(eingaben);
+  const [original] = useState(() => werteAus(recipe, { neueVersion: isCreatingVersion, userId }));
+  const [werte, setze] = useFormularWerte({ ...original, ...vorhin?.werte });
 
   const [listen, setListen] = useState({ cuisineTypes: [], mealCategories: [], portionUnits: [] });
   useEffect(() => {
@@ -79,6 +83,10 @@ export default function RecipeForm({
   useEffect(() => {
     if (recipe?.isTemp) setze('speisekategorie', (bisher) => kategorienDerListe(bisher, listen.mealCategories));
   }, [recipe?.isTemp, listen.mealCategories, setze]);
+  const anfang = useMemo(() => stand(recipe?.isTemp
+    ? { ...original, speisekategorie: kategorienDerListe(original.speisekategorie, listen.mealCategories) }
+    : original), [original, recipe?.isTemp, listen.mealCategories]);
+  const unveraendert = stand(werte) === anfang;
   // Nur ein Rezept mit gespeichertem Bild kann ein Kategoriebild enthalten
   useEffect(() => {
     if (recipe && hatEigenesBild(recipe)) ladeKategorieBilder();
@@ -87,7 +95,7 @@ export default function RecipeForm({
   const undo = useUndoableDelete();
   const aendereZutaten = (fn) => setze('ingredients', fn);
   const aendereSchritte = (fn) => setze('steps', fn);
-  const fotos = useFotos({ bilder: werte.images, aendere: (fn) => setze('images', fn), undo });
+  const fotos = useFotos({ bilder: werte.images, gespeichert: original.images, aendere: (fn) => setze('images', fn), undo });
   const zutaten = zeilenAktionen({
     art: 'ingredient', zeilen: werte.ingredients, aendere: aendereZutaten, undo, geloescht: t('zutatGeloescht'),
   });
@@ -95,11 +103,12 @@ export default function RecipeForm({
   const umformulieren = useUmformulieren(werte.steps, aendereSchritte);
 
   const kiErlaubt = Boolean(recipe?.id && !isCreatingVersion && !recipe.isTemp && currentUser?.versionDictation);
-  const ki = useKiBearbeitung({ moeglich: kiErlaubt && stand(werte) === anfang, werte, setze });
+  const ki = useKiBearbeitung({ moeglich: kiErlaubt && unveraendert, werte, setze });
 
-  const [auswahl, setAuswahl] = useState(null);
-  const listeId = auswahl ?? vorausgewaehlteListe({ recipe, webimportUrl: initialWebImportUrl, activeGroupId, privateLists, currentUser });
-  const [fenster, setFenster] = useState(!recipe && initialWebImportUrl ? { art: 'web' } : null);
+  const [auswahl, setAuswahl] = useState(vorhin?.auswahl ?? null);
+  const vorausgewaehlt = vorausgewaehlteListe({ recipe, webimportUrl: initialWebImportUrl, activeGroupId, privateLists, currentUser });
+  const listeId = auswahl ?? vorausgewaehlt;
+  const [fenster, setFenster] = useState(!recipe && initialWebImportUrl && !vorhin ? { art: 'web' } : null);
 
   // Ein „#“ in einer Zutat sucht nach dem Rezept, das sie verlinken soll. Was davor steht, ist die Menge
   const [verlinkt, setVerlinkt] = useState(null);
@@ -146,6 +155,12 @@ export default function RecipeForm({
     setWartet(false);
     if (!fotos.gescheitert) formular.current?.requestSubmit();
   }, [wartet, fotos.laden, fotos.gescheitert]);
+
+  // Auch was die KI an einer eigenen Version schon geändert hat, ginge beim Schließen verloren. Was gerade gespeichert wird, nicht mehr
+  const ungespeichert = !speichert && (!unveraendert || listeId !== vorausgewaehlt || Boolean(versionChangeSummary));
+  useEffect(() => {
+    eingaben?.melde(ungespeichert ? { werte, auswahl, raeumeAuf: fotos.raeumeAuf } : null);
+  }, [eingaben, ungespeichert, werte, auswahl, fotos.raeumeAuf]);
 
   let titel = recipe ? t('rezeptBearbeiten') : t('neuesRezept');
   if (recipe?.isTemp) titel = t('importPruefen');

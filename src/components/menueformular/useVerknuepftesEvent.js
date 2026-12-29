@@ -36,13 +36,14 @@ function useLaufendesEvent({ id, ownerId } = {}) {
  * @param {object} [props.menu]
  * @param {object} props.werte - aus menueWerte.js
  * @param {function(string, *): void} props.setze
+ * @param {function(string, *): void} props.merkeGespeichert - was davon sofort am Menü steht
  * @param {string} props.userId
  * @param {Array<object>} props.guests
  * @param {Array<object>} props.recipes
  * @param {Array<object>} props.customDrinks - Getränke aller Mitglieder
  * @param {function(string, function(): void): void} props.meldeEntfernt - Name und was „Rückgängig“ tut
  */
-export default function useVerknuepftesEvent({ menu, werte, setze, userId, guests, recipes, customDrinks, meldeEntfernt }) {
+export default function useVerknuepftesEvent({ menu, werte, setze, merkeGespeichert, userId, guests, recipes, customDrinks, meldeEntfernt }) {
   const t = useTexte(festtafelTexte);
   const { verknuepft, sections, descriptionGuestIds: gaeste } = werte;
   const { event, laedt } = useLaufendesEvent(verknuepft ?? undefined);
@@ -55,8 +56,11 @@ export default function useVerknuepftesEvent({ menu, werte, setze, userId, guest
       .map((id) => ({ id, recipeId: decodeRecipeLink(customDrinks.find((getraenk) => getraenk.id === id)?.name)?.recipeId }));
   }, [event, verknuepft, customDrinks]);
 
-  const merkeAmMenue = (felder) => {
-    if (menu?.id) updateMenu(menu.id, felder)?.catch((err) => console.error('[MenuForm] Menü nicht aktualisiert:', err));
+  /** @param {object} [felder] - wie es am Menü heißt, wenn nicht wie im Formular */
+  const merkeAmMenue = (feld, wert, felder = { [feld]: wert }) => {
+    if (!menu?.id) return;
+    updateMenu(menu.id, felder)?.catch((err) => console.error('[MenuForm] Menü nicht aktualisiert:', err));
+    merkeGespeichert(feld, wert);
   };
   const melde = (err) => {
     console.error('[MenuForm] Event nicht aktualisiert:', err);
@@ -78,7 +82,7 @@ export default function useVerknuepftesEvent({ menu, werte, setze, userId, guest
   const setzeGaeste = (guestIds, fahrer) => {
     setze('descriptionGuestIds', guestIds);
     if (!menu?.id || !eigenes) return;
-    merkeAmMenue({ descriptionGuestIds: guestIds });
+    merkeAmMenue('descriptionGuestIds', guestIds);
     uebertrage(guestIds, event, fahrer);
   };
   const nimmGastAuf = useStabilerCallback((id, index, fahrer) => setzeGaeste(mit(gaeste, id, index), fahrer));
@@ -103,9 +107,10 @@ export default function useVerknuepftesEvent({ menu, werte, setze, userId, guest
   };
 
   const setzeVerknuepfung = (eventId) => {
-    setze('verknuepft', eventId ? verknuepfung(eventId, userId) : null);
+    const neue = eventId ? verknuepfung(eventId, userId) : null;
+    setze('verknuepft', neue);
     if (eventId) setze('sections', mitGetraenkeAbschnitt);
-    merkeAmMenue({ eventId, eventOwnerId: eventId ? userId : null });
+    merkeAmMenue('verknuepft', neue, { eventId, eventOwnerId: eventId ? userId : null });
   };
 
   return {
@@ -125,7 +130,7 @@ export default function useVerknuepftesEvent({ menu, werte, setze, userId, guest
       const { menuGuestIds, eventGuestIds } = resolveGuestLinkChoice(wahl, neues.selectedGuestIds, gaeste);
       setzeVerknuepfung(neues.id);
       setze('descriptionGuestIds', menuGuestIds);
-      if (!sameIds(menuGuestIds, gaeste)) merkeAmMenue({ descriptionGuestIds: menuGuestIds });
+      if (!sameIds(menuGuestIds, gaeste)) merkeAmMenue('descriptionGuestIds', menuGuestIds);
       if (wahl !== 'event') uebertrage(eventGuestIds, neues);
     },
     loese: () => setzeVerknuepfung(null),
@@ -138,7 +143,7 @@ export default function useVerknuepftesEvent({ menu, werte, setze, userId, guest
       try {
         const { selectedGuestIds = gaeste, customDrinkIds = [] } = await getEvent(userId, eventId) ?? {};
         setze('descriptionGuestIds', selectedGuestIds);
-        merkeAmMenue({ descriptionGuestIds: selectedGuestIds });
+        merkeAmMenue('descriptionGuestIds', selectedGuestIds);
         if (customDrinkIds.includes(MINERALWASSER)) {
           setze('sections', (jetzt) => mitGetraenk(jetzt, jetzt.find(istGetraenkeAbschnitt)?.id, MINERALWASSER));
         }

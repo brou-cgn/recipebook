@@ -4346,20 +4346,25 @@ describe('RecipeForm - Mehrere Fotos auf einmal hochladen', () => {
     expect(srcs).toEqual(['https://img/a.jpg', 'https://img/c.jpg']);
   });
 
-  // Tech-Check P56: Gespeicherte Fotos löscht nur der Server, die App nur, was nie gespeichert wurde
-  test('abgebrochen gehen hochgeladene Fotos wieder, gespeichert bleiben sie', async () => {
+  // Tech-Check P56: Gespeicherte Fotos löscht nur der Server, die App nur, was nie gespeichert wurde. Wann ein abgebrochenes Formular so weit
+  // ist, entscheidet useUngespeicherteEingaben.js: Bis dahin lassen sich seine Eingaben samt Fotos zurückholen (Tech-Check P73)
+  test('verworfen gehen hochgeladene Fotos wieder, gespeichert bleiben sie', async () => {
     const { deleteRecipeImage } = jest.requireMock('../utils/storageUtils');
     const rezept = { id: 'r1', title: 'Suppe', authorId: 'user-1', speisekategorie: ['Dessert'], ingredients: ['Mehl'], steps: ['Kochen'] };
     const onSave = jest.fn(() => Promise.resolve());
+    let ungespeichert;
+    const eingaben = { lies: () => undefined, melde: (stand) => { ungespeichert = stand; } };
     uploadRecipeImage.mockImplementation((file) => Promise.resolve(`https://img/${file.name}`));
     const hochladen = async () => {
-      const ansicht = render(<RecipeForm recipe={rezept} onSave={onSave} onCancel={jest.fn()} currentUser={user} />);
+      const ansicht = render(<RecipeForm recipe={rezept} onSave={onSave} onCancel={jest.fn()} currentUser={user} eingaben={eingaben} />);
       fireEvent.change(document.getElementById('imageFile'), { target: { files: [makeFile('a.jpg')] } });
       expect(await screen.findByAltText('Rezeptbild 1')).toHaveAttribute('src', 'https://img/a.jpg');
       return ansicht;
     };
 
     (await hochladen()).unmount();
+    expect(deleteRecipeImage).not.toHaveBeenCalled();
+    ungespeichert.raeumeAuf();
     expect(deleteRecipeImage.mock.calls).toEqual([['https://img/a.jpg']]);
 
     deleteRecipeImage.mockClear();
@@ -4368,6 +4373,7 @@ describe('RecipeForm - Mehrere Fotos auf einmal hochladen', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave.mock.calls[0][0].images.map((bild) => bild.url)).toEqual(['https://img/a.jpg']);
     ansicht.unmount();
+    ungespeichert?.raeumeAuf();
     expect(deleteRecipeImage).not.toHaveBeenCalled();
   });
 

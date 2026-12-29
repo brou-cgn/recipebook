@@ -190,6 +190,12 @@ erzwungen — wo das gilt, steht die Datei dabei.
   um alles in `src/index.js`). Stolpert sie oder kommt ihr Teil der App nicht an, steht dort eine Meldung mit einem Weg
   heraus, statt dass die ganze App weiß wird. Neue Ansichten in `Ansicht.js` sind damit abgedeckt; was jemand dort neu öffnen
   kann, gehört auch in `ort` (`useNavigation.js`), sonst verschwindet die Meldung beim Wechsel nicht.
+- **Ungespeicherte Eingaben** (Tech-Check P73): Rezept- und Menüformular schließen ohne Rückfrage. Was darin stand, holt
+  „Rückgängig“ 6 Sekunden lang zurück; startet die App mittendrin neu, steht es wieder im Formular (`src/app/useUngespeicherteEingaben.js`,
+  auf dem Gerät höchstens 24 Stunden und nur bis zum Abmelden: `src/utils/eingabenSpeicher.js`). Dafür meldet ein Formular über
+  `eingaben` seine Werte, solange sie von dem abweichen, was gespeichert ist. Ein neues Feld gehört deshalb in seine `werte`, nicht in
+  einen eigenen Zustand; ein neues großes Formular bekommt denselben Anschluss. Wer ein Rezept schließt, nimmt `ohneRezept`
+  (`useNavigation.js`), sonst nimmt er ein Formular darunter mit.
 - **Knöpfe**: `src/components/Button.js` mit den Rollen `primary` (die eine abschließende Aktion,
   höchstens eine je Bildschirm oder Dialog), `secondary` (Abbrechen, Zurück, weitere Aktionen),
   `danger` (nur die Bestätigung im Lösch-Dialog), `danger-quiet` (Löschen in Werkzeugleisten) und

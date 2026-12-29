@@ -1,4 +1,4 @@
-import { eintraegeVon, menueAus, verschiebeEintrag, werteAus } from './menueWerte';
+import { eintraegeVon, menueAus, mitNeuenKennungen, verschiebeEintrag, werteAus } from './menueWerte';
 
 const REZEPTE = [{ id: 'mojito', title: 'Mojito' }, { id: 'bowle', title: 'Bowle' }, { id: 'eis', title: 'Vanilleeis' }];
 const schluessel = (eintraege) => eintraege.map(({ key }) => key);
@@ -21,6 +21,14 @@ describe('werteAus und menueAus', () => {
   test('mit verknüpftem Event gibt es den Abschnitt „Drinks“', () => {
     const { sections } = werteAus({ sections: [{ name: 'Dessert', recipeIds: ['eis'] }], eventId: 'fest', eventOwnerId: 'ada' });
     expect(sections.map(({ name }) => name)).toEqual(['Dessert', 'Drinks']);
+  });
+
+  test('Eingaben von vor einem Neustart bekommen neue Kennungen: Die alten vergäbe das Formular sonst ein zweites Mal', () => {
+    const werte = werteAus({ name: 'Fest', sections: [{ name: 'Vorspeise', recipeIds: [] }, { name: 'Dessert', recipeIds: ['eis'] }] });
+    const neue = mitNeuenKennungen(werte);
+    const kennungen = [...werte.sections, ...neue.sections].map(({ id }) => id);
+    expect(new Set(kennungen).size).toBe(4);
+    expect(menueAus(neue, {})).toEqual(menueAus(werte, {}));
   });
 });
 

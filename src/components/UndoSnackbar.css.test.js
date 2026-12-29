@@ -42,9 +42,19 @@ describe('UndoSnackbar CSS', () => {
   test('steht am Handy über „Abbrechen“ und „Speichern“ der Formulare und stapelt sich nach oben', () => {
     expect(bottom).toContain('var(--undo-abstand, 0px)');
     expect(bottom).toContain('var(--undo-platz, 0)');
+    // Ebenso der Hinweis der App. Er und ihr eigenes „Rückgängig“ liegen nicht im Formular, deshalb steht der Abstand am body
+    expect(css.match(/\.undo-snackbar--ueber-allem\s*\{[^}]*bottom:\s*([^;]+);/)[1]).toContain('var(--undo-abstand, 0px)');
     [['RecipeForm.css', 'recipe-form-container'], ['MenuForm.css', 'menu-form-container'], ['EventsPage.css', 'events-page-container']].forEach(([datei, ansicht]) => {
-      expect(read(datei)).toMatch(new RegExp(`@media \\(max-width: 768px\\) \\{\\s*\\.${ansicht} \\{\\s*--undo-abstand: \\d+px;`));
+      expect(read(datei)).toMatch(new RegExp(`@media \\(max-width: 768px\\) \\{\\s*body:has\\(\\.${ansicht}\\) \\{\\s*--undo-abstand: \\d+px;`));
     });
+  });
+
+  test('das der App liegt nicht auf dem einer Ansicht: nach dem Verlassen eines Formulars stünden sonst beide an derselben Stelle', () => {
+    expect(css).toMatch(/\.App:has\(> :not\(\.undo-snackbar\) \.undo-snackbar\) > \.undo-snackbar \{\s*margin-bottom: 56px;/);
+    // Und nicht auf „Löschen“ und „Bearbeiten“ in Rezept und Menü
+    expect(css).toMatch(/@media \(max-width: 768px\) \{\s*\.App:has\(\.recipe-detail-container, \.menu-detail-container\) > \.undo-snackbar \{\s*--undo-abstand: 92px;/);
+    // Beide Regeln gelten nur, wenn es direkt in .App steht
+    expect(read('..', 'app', 'Hauptapp.js')).toMatch(/<UndoLeisten banners=\{eingaben\.banners\}[^>]*\/>\n\s*<\/div>\n\s*<\/CookingSessionProvider>/);
   });
 
   test('gibt es nur einmal: Keine Ansicht baut eine eigene Leiste (UndoLeisten für mehrere)', () => {
