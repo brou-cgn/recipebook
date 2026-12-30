@@ -10,8 +10,8 @@
  * einmal. Geplante Jobs, die es schon gibt, danach von Hand umstellen: Bei den meisten lässt die
  * Firebase-CLI das alte Konto stehen (Tech-Check S53, Schritt 5a der Anleitung).
  *
- * null ist kein Weg zurück. Dann liefen alle unter dem Compute-Standardkonto, und dem nimmt S53 die
- * Projektrolle Bearbeiter: Der Deploy wäre grün, aber keine Function käme mehr an Firestore.
+ * null ist kein Weg zurück. Dann liefen alle unter dem Compute-Standardkonto, und das darf seit S53
+ * nur noch bauen: Der Deploy wäre grün, aber keine Function käme mehr an Firestore.
  *
  * firebase-functions liest die globalen Optionen, wenn eine Function definiert wird, nicht erst
  * beim Deploy. functions/index.js ruft applyGlobalOptions deshalb vor dem ersten Handler auf
