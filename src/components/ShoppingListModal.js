@@ -42,8 +42,9 @@ const istHeute = (ms) => new Date(ms).toDateString() === new Date().toDateString
  * („6 Portionen“) sagt, dass die Ansicht die Portionen der angefangenen Liste übernommen hat.
  *
  * Bring! holt die Liste über einen Freigabe-Link: `shareId`, sonst legt `onEnableSharing` ihn an. Ohne beides fehlt der Knopf.
+ * Ein Event hat keinen Link: Dort ist `shareId` seine ID, und `eventOwnerId` sagt dem Server, wem es gehört.
  */
-function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnableSharing, bringButtonIcon, accentTheme, person = null, listeId = null, mitVorrat = true, portionen = null, wieZuletzt = null }) {
+function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, eventOwnerId, onEnableSharing, bringButtonIcon, accentTheme, person = null, listeId = null, mitVorrat = true, portionen = null, wieZuletzt = null }) {
   const [closing, onClose] = useFadeOutClose(onCloseProp);
   const t = useTexte(einkaufslisteTexte);
   const tAllgemein = useTexte(allgemeinTexte);
@@ -186,7 +187,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, onEnab
       const saveRes = await fetch('/bring-export', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shareId: sid, items: uncheckedItems }),
+        body: JSON.stringify({ shareId: sid, eventOwnerId, items: uncheckedItems }),
       });
       if (!saveRes.ok) {
         throw new Error(`Export failed: ${saveRes.status} ${saveRes.statusText}`);

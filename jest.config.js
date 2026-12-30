@@ -63,5 +63,7 @@ module.exports = {
   },
   moduleFileExtensions: ['js', 'jsx', 'mjs', 'cjs', 'json', 'node'],
   resetMocks: true,
+  // Mehr als die Frist von findBy… und waitFor (src/setupTests.js), sonst ginge deren Meldung verloren
+  testTimeout: 15000,
   snapshotFormat: { escapeString: true, printBasicPrototype: true },
 };

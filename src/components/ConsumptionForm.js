@@ -913,6 +913,7 @@ function ConsumptionForm({ event, recipes = [], onDone, onCancel, currentUser, o
           title={eventName(event)}
           onClose={() => setShowShoppingListModal(false)}
           shareId={event.id}
+          eventOwnerId={effectiveOwnerId}
           bringButtonIcon={icon('bringButton')}
           accentTheme="event"
           person={einkaufPerson}
