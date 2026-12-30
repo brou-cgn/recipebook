@@ -10,6 +10,7 @@ const crypto = require('crypto');
 const {isVisibleToUser} = require('../fuerDichEntdecktRotation');
 const {authorizeListPush} = require('../listPushGuard');
 const {ALLOWED_ORIGINS, escapeHtml} = require('../shared/common');
+const {jsonImScript} = require('../shared/jsonImScript');
 const {istClaudeLeseabruf, rezeptLesefassungHtml} = require('../rezeptLesefassung');
 const {rezeptFuerAusgabe} = require('../shared/rezeptAusgabe');
 const {speichereVorschaubild, verkleinere} = require('../shared/vorschaubilder');
@@ -116,7 +117,7 @@ const sendBringHtml = (res, title, rawIngredients) => {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
-  const jsonLd = JSON.stringify({
+  const jsonLd = jsonImScript({
     '@context': 'https://schema.org',
     '@type': 'Recipe',
     'name': title,
@@ -140,23 +141,67 @@ const sendBringHtml = (res, title, rawIngredients) => {
 </body>
 </html>`;
 
-  res.set('Cache-Control', 'public, max-age=300');
+  res.set('Cache-Control', 'no-store');
   res.status(200).send(html);
 };
+
+/**
+ * Grenzen einer Übergabe an Bring!, weit über dem, was vorkommt: Am 30.12.2026 hatte das längste von 297 Rezepten
+ * 26 Zutaten und die längste Zutat 86 Zeichen, ein Menü aus zwölf solchen Rezepten käme auf gut 300 Zeilen. Zusammen
+ * bleiben sie unter dem Limit eines Firestore-Dokuments (1 MiB, höchstens drei Byte je Zeichen).
+ */
+const MAX_BRING_ZEILEN = 500;
+const MAX_BRING_ZEICHEN = 500;
+
+/**
+ * Prüft die Zeilen einer Übergabe. Leere entfallen, eine Liste ohne Zeilen ist erlaubt (alles schon abgehakt).
+ * @param {Array} items - aus dem Aufruf, ungeprüft
+ * @return {string[]|null} null, wenn etwas kein Text, zu lang oder zu viel ist
+ */
+function bringZeilen(items) {
+  if (items.length > MAX_BRING_ZEILEN) return null;
+  if (!items.every((zeile) => typeof zeile === 'string' && zeile.length <= MAX_BRING_ZEICHEN)) return null;
+  return items.filter((zeile) => zeile.trim());
+}
+
+/**
+ * Ob es das gibt, wozu eine Übergabe gehört: ein Rezept oder Menü mit diesem Freigabe-Link oder ein Event. Events haben
+ * keinen Link; an seiner Stelle steht ihre ID, und mit `eventOwnerId` sagt die App, wem das Event gehört.
+ * @param {object} db - Firestore-Instanz
+ * @param {*} shareId - ungeprüft
+ * @param {*} [eventOwnerId] - ungeprüft
+ * @return {Promise<boolean>}
+ */
+async function gibtEsBringQuelle(db, shareId, eventOwnerId) {
+  if (eventOwnerId !== undefined) {
+    if (!isValidLinkedRecipeId(eventOwnerId) || !isValidLinkedRecipeId(shareId)) return false;
+    const event = await db.collection('users').doc(eventOwnerId).collection('events').doc(shareId).get();
+    return event.exists;
+  }
+  if (typeof shareId !== 'string' || !SHARE_ID_REGEX.test(shareId)) return false;
+  // select() ohne Felder liest nur, ob es das Dokument gibt. Beides zugleich, denn auf dem Handy öffnet sich Bring! nur,
+  // wenn die Antwort kurz nach dem Tippen da ist (siehe ShoppingListModal.js).
+  const treffer = await Promise.all(['recipes', 'menus'].map((sammlung) => (
+    db.collection(sammlung).where('shareId', '==', shareId).limit(1).select().get()
+  )));
+  return treffer.some((snapshot) => !snapshot.empty);
+}
 
 /**
  * HTTP function to serve Schema.org Recipe HTML for Bring! deeplink integration.
  * Accepts ?shareId=<id> and returns an HTML page with structured Recipe JSON-LD
  * so the Bring! shopping list app can parse the ingredients.
  *
- * POST with { shareId, items }: saves items to Firestore and returns { exportId }.
+ * POST with { shareId, items } (for an event also { eventOwnerId }): saves items to Firestore and
+ *   returns { exportId }. 400 if the items are out of bounds (bringZeilen) or nothing with this
+ *   shareId exists (gibtEsBringQuelle). No login: visitors of a share link use Bring! too.
  * GET with ?shareId=<id>&exportId=<id>: loads items from Firestore and renders HTML.
  * GET with ?shareId=<id> only: falls back to loading all ingredients from the recipe.
  */
 const BRING_EXPORT_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 exports.bringRecipeExport = onRequest(
-    {region: 'us-central1', invoker: 'public'},
+    {maxInstances: 10, region: 'us-central1', invoker: 'public'},
     async (req, res) => {
       const origin = req.headers.origin;
       const hasOrigin = typeof origin === 'string' && origin.length > 0;
@@ -204,17 +249,26 @@ exports.bringRecipeExport = onRequest(
             console.error('Failed to parse rawBody:', e);
           }
         }
-        const {shareId, items} = parsedBody || {};
+        const {shareId, eventOwnerId, items} = parsedBody || {};
         if (!shareId || !Array.isArray(items)) {
           res.status(400).send('Missing shareId or items');
           return;
         }
+        const zeilen = bringZeilen(items);
+        if (!zeilen) {
+          res.status(400).send('Invalid items');
+          return;
+        }
         try {
           const db = getFirestore();
+          if (!await gibtEsBringQuelle(db, shareId, eventOwnerId)) {
+            res.status(400).send('Unknown shareId');
+            return;
+          }
           const exportRef = db.collection('bringExports').doc();
           await exportRef.set({
             shareId,
-            items,
+            items: zeilen,
             expiresAt: Date.now() + BRING_EXPORT_TTL_MS,
           });
           res.status(200).json({exportId: exportRef.id});
@@ -447,7 +501,7 @@ function generateRecipeShareHtml(recipe, shareId, functionUrl, defaultLogoUrl = 
 </head>
 <body>
   <p>Wird weitergeleitet&#8230;</p>
-  <script>window.location.href = ${JSON.stringify(appUrl)};</script>
+  <script>window.location.href = ${jsonImScript(appUrl)};</script>
 </body>
 </html>`;
 }
