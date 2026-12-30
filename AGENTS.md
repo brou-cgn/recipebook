@@ -100,6 +100,9 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Hängt eine Collection an einem Konto, räumt `functions/accountCleanup.js` sie beim Löschen des Kontos auf
   (`accountCleanup.test.js` vergleicht mit `firestore.rules`, Tech-Check S49).
 - Gäste (nicht angemeldet) lesen nur per Freigabe-Link.
+- HTML aus einer Function: Text durch `escapeHtml` (`functions/shared/common.js`), JSON in einem script-Block durch
+  `jsonImScript` (`functions/shared/jsonImScript.js`), nie `JSON.stringify` direkt. Erzwungen durch
+  `functions/jsonImScript.test.js` (Tech-Check F6, S55).
 - Keine Secrets im Repo.
 
 ## UI-Regeln
