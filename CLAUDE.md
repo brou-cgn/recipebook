@@ -78,6 +78,20 @@ das Dashboard im selben Arbeitsgang – nicht erst auf Nachfrage:
     `oeffnung` = erst vor der öffentlichen Freigabe nötig; `wartet` = kein
     Handlungsbedarf, bis es eine neue Funktion bremst oder ein Termin naht.
   - `wer`: `claude`, `du` (der Eigentümer) oder `beide`.
+- Datensatz `anleitungen`: Jeder offene Befund mit `wer` = `du` oder `beide` hat dort eine
+  Schritt-für-Schritt-Anleitung, ebenso ein Befund für Claude Code, der einen Handgriff des
+  Eigentümers in einer Konsole braucht (Beispiele K11, S64). Neue Befunde bekommen sie gleich
+  mit; ändert sich der Rest eines Befunds, wird sie im selben Arbeitsgang angepasst.
+  - Eine Zeile je Schritt: `befund`, `nr`, `titel`, `text`, `link`, `link_text`, `eingabe`,
+    `eingabe_art`, `achtung`, `pruefung`; `nr` 0 ist der Kopf mit `titel`, `text` und `dauer`.
+  - `eingabe` ist ohne Nacharbeit einfügbar: Werte per Befehl ermitteln statt Platzhalter; wo
+    es nicht anders geht, `[in Klammern]`. Nach einem Befehl mit Rückfrage folgt kein weiterer
+    in einer neuen Zeile, er würde als Antwort gelesen (mit `&&` verbinden).
+  - Vor Befehlen, die löschen oder Rechte ändern, steht `achtung`; `pruefung` sagt, woran man
+    den Erfolg erkennt. Nie Passwörter, Schlüssel oder Token eintragen.
+  - Befehle und Klickwege vorher an der aktuellen Doku oder `--help` prüfen; was ungeprüft ist,
+    steht so im Text.
+  - Anleitungen behobener Befunde blendet das Dashboard selbst aus.
 - Bei `etikett` `oeffnung` ist die `schwere` am öffentlichen Start gemessen, nicht am
   heutigen Betrieb.
 - Roadmap, Kacheln, Kernaussage und Umsetzungsstand nicht von Hand pflegen –
@@ -88,8 +102,8 @@ das Dashboard im selben Arbeitsgang – nicht erst auf Nachfrage:
   `startklar` nur ändern, wenn ein Punkt der Liste dazukommt oder wegfällt.
 - Der Datensatz `neucheck` ist die Sicherung des Durchgangs vom 29.12.2026 und wird
   nicht gepflegt.
-- Vor jedem Schreiben die Datensätze `findings` und `umsetzungen` frisch aus dem
-  Dashboard laden, nie eine Kopie aus einer früheren Stunde zurückschreiben: Beide werden
+- Vor jedem Schreiben die Datensätze `findings`, `umsetzungen` und `anleitungen` frisch aus dem
+  Dashboard laden, nie eine Kopie aus einer früheren Stunde zurückschreiben: Alle drei werden
   als ganze Datei ersetzt, sonst gehen Einträge anderer Sitzungen verloren.
 - Vor jeder Arbeit am Tech-Check den Stand mit `main` abgleichen (Tech-Check W6):
   `git fetch origin main` (im flachen Klon `--unshallow`), die Datensätze
