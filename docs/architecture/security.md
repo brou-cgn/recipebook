@@ -273,6 +273,9 @@ entstehen Auswertungen, zum Beispiel für die Vorhaben in `docs/vorhaben/`.
   schreibt niemand mehr (Tech-Check S39). Am 28.12.2026 sind Importfotos, eingebettete Bilder und `authorName` aus dem
   Verlauf entfernt worden (992 von 1.205 Zeilen, die Tabelle hat statt 185 noch 10,5 MB); Rezepttexte und Zeitpunkte
   sind unverändert. BigQuery hält gelöschte Inhalte noch bis zu 14 Tage wiederherstellbar.
+- **Konto:** Die Functions des Exports (`kit-firestore-bigquery-export-…` und `kit-ablaufprofile-export-…`) laufen unter
+  zwei eigenen Dienstkonten (`firebase-fn-…`). An den Standardkonten von Google Cloud hängt der Export nicht, auch seine
+  Auslöser nicht (nachgesehen am 29.12.2026, Tech-Check S53).
 - **Neue Felder in `recipes`** gehen automatisch mit. Wer dort etwas Persönliches oder Großes ablegen will, legt es
   in eine eigene Sammlung.
 
