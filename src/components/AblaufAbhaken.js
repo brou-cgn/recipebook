@@ -44,11 +44,12 @@ export default function useAbhaken({ haken: { erledigt, setze, fehler }, schritt
     vergiss: () => setGemeldet(null),
     meldung: (
       <>
-        {fehler && <UndoSnackbar mehrzeilig message={t('fehlerHaken')} actionLabel={t('nochEinmal')} onUndo={() => setze(fehler.kennung, fehler.an)} />}
+        {fehler && <UndoSnackbar art="fehler" mehrzeilig message={t('fehlerHaken')} actionLabel={t('nochEinmal')} onUndo={() => setze(fehler.kennung, fehler.an)} />}
         {!fehler && gemeldet && erledigt.has(gemeldet.kennung) && (
           <UndoSnackbar
             key={gemeldet.kennung}
             mehrzeilig
+            dauer={MELDUNG_MS}
             message={t('istErledigt', { schritt: schrittText(gemeldet, werkzeug).titel })}
             onUndo={() => { setze(gemeldet.kennung, false); setGemeldet(null); }}
           />

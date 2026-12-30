@@ -5,12 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 // moment the gesture completes; the actual mutation (a Firestore delete, or nothing
 // at all for a purely local list) only runs once the undo window has passed without
 // being cancelled.
-const UNDO_TIMEOUT_MS = 6000;
+export const UNDO_TIMEOUT_MS = 6000;
 
 /**
  * @param {number} [timeoutMs] - How long the "Rückgängig" snackbar stays up.
  * @returns {{
- *   banners: Array<{id: number, key: string, message: string}>,
+ *   banners: Array<{id: number, key: string, message: string, seit: number}>,
  *   pendingKeys: Set<string>,
  *   scheduleDelete: (opts: { key: string, message: string, onConfirm: () => void, onUndo: () => void }) => void,
  *   undoDelete: (id: number) => void,
@@ -18,7 +18,9 @@ const UNDO_TIMEOUT_MS = 6000;
  *   notifyDeleted: (opts: { id: string|number, name: string, undo: () => void }) => void,
  *   undo: () => void,
  *   pendingName: string|null,
- * }} `commitAll` ends every undo window at once, for a view that saves its deletes itself.
+ *   pendingSeit: number|null,
+ * }} `seit`/`pendingSeit`: since when the snackbar has been up (ring around its symbol).
+ *   `commitAll` ends every undo window at once, for a view that saves its deletes itself.
  */
 export default function useUndoableDelete(timeoutMs = UNDO_TIMEOUT_MS) {
   const [banners, setBanners] = useState([]);
@@ -58,7 +60,7 @@ export default function useUndoableDelete(timeoutMs = UNDO_TIMEOUT_MS) {
       onConfirm();
     }, timeoutMs);
     entriesRef.current.set(id, { key, timeoutId, onConfirm, onUndo });
-    setBanners((prev) => [...prev, { id, key, message }]);
+    setBanners((prev) => [...prev, { id, key, message, seit: Date.now() }]);
   }, [timeoutMs]);
 
   const undoDelete = useCallback((id) => {
@@ -99,7 +101,9 @@ export default function useUndoableDelete(timeoutMs = UNDO_TIMEOUT_MS) {
     undoDelete(bannerId);
   }, [undoDelete]);
 
-  const pendingName = banners.some((b) => b.id === lastCompatIdRef.current) ? lastCompatNameRef.current : null;
+  const pendingBanner = banners.find((b) => b.id === lastCompatIdRef.current);
+  const pendingName = pendingBanner ? lastCompatNameRef.current : null;
+  const pendingSeit = pendingBanner?.seit ?? null;
 
-  return { banners, pendingKeys, scheduleDelete, undoDelete, commitAll, notifyDeleted, undo, pendingName };
+  return { banners, pendingKeys, scheduleDelete, undoDelete, commitAll, notifyDeleted, undo, pendingName, pendingSeit };
 }

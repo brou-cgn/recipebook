@@ -115,7 +115,7 @@ export function useAblaufAendern({ plan, stand, kalender, jetzt, darfPlanen, dar
   const { worte, eintraege, schritte, uhrLaeuft, bereich, zuZweit, personen } = stand;
   const { flaecheRef, minuteAn, zeitraum: sichtbar } = lage;
   const [abgelegt, setAbgelegt] = useState(null); // { id, von, bis, person }: losgelassen, der Planer rechnet noch
-  const [meldung, setMeldung] = useState(null); // { text, fuer, knopf, nimm? }; `fuer` null: gilt für jeden Plan
+  const [meldung, setMeldung] = useState(null); // { text, fuer, knopf, nimm?, seit }; `fuer` null: gilt für jeden Plan
   const [blick, setBlick] = useState(null);
 
   const hatBegonnen = ({ von }) => uhrLaeuft && von < jetzt;
@@ -129,7 +129,7 @@ export function useAblaufAendern({ plan, stand, kalender, jetzt, darfPlanen, dar
   }, [meldung]);
 
   /** Eine Meldung gehört zu dem Plan, zu dem sie entstand; ändert er sich, ist sie weg. */
-  const melde = (text, { fuer = plan.berechnetAm, knopf = 'verstanden', nimm = null } = {}) => setMeldung({ text, fuer, knopf, nimm });
+  const melde = (text, { fuer = plan.berechnetAm, knopf = 'verstanden', nimm = null } = {}) => setMeldung({ text, fuer, knopf, nimm, seit: Date.now() });
   const sperrgrund = veraltet ? t('erstNeu') : !kalender.bereit ? t('ohneAblaeufe') : null;
 
   /** @param {object|null} getan - Antwort aus useAblaufKalender; null: Es gilt schon ein neuerer Plan; ohne `plan` ist nichts rückgängig zu machen */
@@ -265,6 +265,9 @@ export function useAblaufAendern({ plan, stand, kalender, jetzt, darfPlanen, dar
       {sichtbareMeldung && (
         <UndoSnackbar
           key={sichtbareMeldung.text}
+          art={!sichtbareMeldung.nimm && sichtbareMeldung.knopf === 'zurueck' ? 'zurueck' : 'hinweis'}
+          dauer={MELDUNG_MS}
+          seit={sichtbareMeldung.seit}
           mehrzeilig
           message={sichtbareMeldung.text}
           actionLabel={sichtbareMeldung.nimm ? t('nehmen', { zeit: worte.uhrMitTag(sichtbareMeldung.nimm.von) }) : sichtbareMeldung.knopf === 'zurueck' ? tAllgemein('rueckgaengig') : t('verstanden')}

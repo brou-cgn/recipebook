@@ -87,7 +87,7 @@ export default function StandardbegriffeTab({ standardbegriffe }) {
         ))}
       </div>
       {meldung && <p className="app-calls-info-text" role="status">{meldung}</p>}
-      <UndoSnackbar itemName={geloescht.pendingName} onUndo={geloescht.undo} />
+      <UndoSnackbar itemName={geloescht.pendingName} seit={geloescht.pendingSeit} onUndo={geloescht.undo} />
     </>
   );
 }

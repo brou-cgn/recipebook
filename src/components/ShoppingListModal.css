@@ -163,12 +163,8 @@
   position: static;
   transform: none;
   animation: none;
-  max-width: none;
+  width: auto;
   box-shadow: none;
-}
-
-.shopping-list-meldung .undo-snackbar-message {
-  flex: 1;
 }
 
 .shopping-list-modal .shopping-list-fehler {

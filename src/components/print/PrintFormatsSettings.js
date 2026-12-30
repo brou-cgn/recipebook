@@ -195,7 +195,7 @@ export default function PrintFormatsSettings({ allRecipes = [], allUsers = [] })
           onClose={() => setEditing(null)}
         />
       )}
-      <UndoSnackbar itemName={undo.pendingName} onUndo={undo.undo} />
+      <UndoSnackbar itemName={undo.pendingName} seit={undo.pendingSeit} onUndo={undo.undo} />
     </>
   );
 }

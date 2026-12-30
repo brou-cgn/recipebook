@@ -129,7 +129,7 @@ export default function useNaehrwerte({ stand: { recipe, aendere }, allRecipes, 
     }
     if (referenzen.length === 0) {
       console.error('Nährwert-Referenzdaten konnten nicht geladen werden.');
-      zeigeHinweis(tNaehr('referenzNichtGeladen'));
+      zeigeHinweis(tNaehr('referenzNichtGeladen'), { art: 'fehler' });
       return;
     }
     const fertig = await zuordnung.ensureIngredientIDsForNutrition();

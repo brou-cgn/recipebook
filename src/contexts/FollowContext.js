@@ -70,7 +70,7 @@ export function FollowProvider({ userId, enabled, onOpenProfile, children }) {
   return (
     <FollowContext.Provider value={value}>
       {children}
-      {notice && <UndoSnackbar message={notice.message} onUndo={notice.undo} />}
+      {notice && <UndoSnackbar art={notice.undo ? 'zurueck' : 'fehler'} dauer={NOTICE_MS} message={notice.message} onUndo={notice.undo} />}
     </FollowContext.Provider>
   );
 }

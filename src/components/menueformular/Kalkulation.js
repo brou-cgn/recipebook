@@ -26,7 +26,7 @@ export default function Kalkulation({ verknuepft, event: { event, laedt, loese, 
       onNeu(await bereiteVor());
     } catch (err) {
       console.error('[MenuForm] Neue Kalkulation nicht vorbereitet:', err);
-      zeigeHinweis(tAllgemein('fehlerAllgemein'));
+      zeigeHinweis(tAllgemein('fehlerAllgemein'), { art: 'fehler' });
     } finally {
       setBereitetVor(false);
     }

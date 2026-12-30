@@ -80,7 +80,7 @@ export default function useBefehle({ stand: { recipe, aendere }, titel, currentU
         aendere(recipe.id, { imageThumbnail: undefined });
       } catch (error) {
         console.error('Error resetting thumbnail:', error);
-        zeigeHinweis(tAnsicht('fehlerThumbnail'));
+        zeigeHinweis(tAnsicht('fehlerThumbnail'), { art: 'fehler' });
       } finally {
         setSetztZurueck(false);
       }
@@ -93,7 +93,7 @@ export default function useBefehle({ stand: { recipe, aendere }, titel, currentU
         aendere(recipe.id, { isPrivate });
       } catch (error) {
         console.error('Error updating draft status:', error);
-        zeigeHinweis(tAnsicht('fehlerStatus'));
+        zeigeHinweis(tAnsicht('fehlerStatus'), { art: 'fehler' });
       }
     },
   };

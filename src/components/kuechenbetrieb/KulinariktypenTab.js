@@ -115,7 +115,7 @@ export default function KulinariktypenTab() {
   };
   const speichere = (aenderung, ueberall) => listen.aendere(aenderung, ueberall).catch((error) => {
     console.error('Error saving cuisine lists:', error);
-    zeigeHinweis('Fehler beim Speichern der Kulinarik-Listen. Bitte versuche es erneut.');
+    zeigeHinweis('Fehler beim Speichern der Kulinarik-Listen. Bitte versuche es erneut.', { art: 'fehler' });
   });
 
   const neuerTyp = (name) => {
@@ -140,7 +140,7 @@ export default function KulinariktypenTab() {
   return (
     <>
       {/* Vor den Abschnitten: Settings.css gestaltet den letzten anders (:last-of-type) */}
-      <UndoSnackbar message={banner?.message} onUndo={() => geloescht.undoDelete(banner.id)} />
+      <UndoSnackbar message={banner?.message} seit={banner?.seit} onUndo={() => geloescht.undoDelete(banner.id)} />
       <LowCarb />
       <KulinarikVorschlaege listen={listen} geloescht={geloescht} />
       {stand && (

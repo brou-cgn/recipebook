@@ -92,6 +92,7 @@ function MemberProfilePage({ userId, name, recipes = [], onBack, onSelectRecipe 
 
       <UndoSnackbar
         itemName={lastBanner?.message}
+        seit={lastBanner?.seit}
         onUndo={() => lastBanner && undoDelete(lastBanner.id)}
       />
     </div>

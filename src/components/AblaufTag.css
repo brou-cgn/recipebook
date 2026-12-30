@@ -1154,7 +1154,7 @@ button.ablauf-woche-tab {
 .ablauf-tag--handy-quer .ablauf-jetzt .undo-snackbar {
   bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   left: calc((100% - clamp(240px, 36vw, 330px)) / 2);
-  max-width: calc(100% - clamp(240px, 36vw, 330px) - 2rem);
+  --undo-breite: calc(100vw - clamp(240px, 36vw, 330px) - 2rem);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -85,7 +85,7 @@ describe('CookDateModal – date prefill behaviour', () => {
       mockSetCookDate.mockResolvedValue(false);
       render(<CookDateModal {...defaultProps} prefillToday onSaved={onSaved} />);
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Speichern' })); });
-      expect(zeigeHinweis).toHaveBeenCalledWith('Das hat nicht geklappt. Bitte versuch es noch einmal.');
+      expect(zeigeHinweis).toHaveBeenCalledWith('Das hat nicht geklappt. Bitte versuch es noch einmal.', { art: 'fehler' });
       expect(onSaved).not.toHaveBeenCalled();
     });
   });

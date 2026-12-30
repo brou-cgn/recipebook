@@ -95,9 +95,9 @@ export default function KiTab({ currentUser, allUsers, allRecipes }) {
     try {
       setPrompt(await resetAIRecipePrompt(currentUser?.id));
       setVersionen(await getAIRecipePromptHistory());
-      zeigeHinweis('KI-Prompt auf den Standard zurückgesetzt.');
+      zeigeHinweis('KI-Prompt auf den Standard zurückgesetzt.', { art: 'fertig' });
     } catch (error) {
-      zeigeHinweis('Fehler beim Zurücksetzen: ' + error.message);
+      zeigeHinweis('Fehler beim Zurücksetzen: ' + error.message, { art: 'fehler' });
     }
   };
 
@@ -105,9 +105,9 @@ export default function KiTab({ currentUser, allUsers, allRecipes }) {
     try {
       await saveAIRecipePrompt(prompt, currentUser?.id);
       setVersionen(await getAIRecipePromptHistory());
-      zeigeHinweis('KI-Prompt gespeichert.');
+      zeigeHinweis('KI-Prompt gespeichert.', { art: 'fertig' });
     } catch (error) {
-      zeigeHinweis('Fehler beim Speichern: ' + error.message);
+      zeigeHinweis('Fehler beim Speichern: ' + error.message, { art: 'fehler' });
     }
   };
 

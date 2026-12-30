@@ -399,7 +399,7 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
     try {
       bild = await erstelleProfilfoto(datei);
     } catch (err) {
-      zeigeHinweis(ergebnisText(err, tA));
+      zeigeHinweis(ergebnisText(err, tA), { art: 'fehler' });
       return;
     } finally {
       setFotoLaedt(false);
@@ -412,7 +412,7 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
       await speichereProfilfoto(currentUser.id, bild);
     } catch (err) {
       console.warn('Fehler beim Speichern des Profilfotos:', err);
-      zeigeHinweis(tA('bildHochladenFehlgeschlagen'));
+      zeigeHinweis(tA('bildHochladenFehlgeschlagen'), { art: 'fehler' });
     }
   };
 
@@ -426,7 +426,7 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
           await loescheProfilfoto(currentUser.id);
         } catch (err) {
           console.warn('Fehler beim Entfernen des Profilfotos:', err);
-          zeigeHinweis(t('aenderungNichtGespeichert'));
+          zeigeHinweis(t('aenderungNichtGespeichert'), { art: 'fehler' });
         } finally {
           setFotoEntfernt(false);
         }
@@ -867,7 +867,7 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
         </section>
       )}
       </div>
-      <UndoSnackbar itemName={letztesBanner?.message} onUndo={() => undoDelete(letztesBanner.id)} />
+      <UndoSnackbar itemName={letztesBanner?.message} seit={letztesBanner?.seit} onUndo={() => undoDelete(letztesBanner.id)} />
     </div>
   );
 }

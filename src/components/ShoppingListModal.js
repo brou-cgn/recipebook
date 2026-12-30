@@ -201,7 +201,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, eventO
       window.location.href = bringUrl;
     } catch (err) {
       console.error('Bring! export failed:', err);
-      zeigeHinweis(t('fehlerBring'));
+      zeigeHinweis(t('fehlerBring'), { art: 'fehler' });
     } finally {
       setBringLoading(false);
     }
@@ -300,7 +300,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, eventO
 
       {meldung && (
         <div className="shopping-list-meldung">
-          <UndoSnackbar key={meldung.id} message={meldung.message} onUndo={() => nimmZurueck(meldung.id)} />
+          <UndoSnackbar key={meldung.id} message={meldung.message} seit={meldung.seit} onUndo={() => nimmZurueck(meldung.id)} />
         </div>
       )}
       {speicherfehler && (

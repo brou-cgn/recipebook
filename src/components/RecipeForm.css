@@ -7,7 +7,7 @@
 /* Handy: „Rückgängig“ und Hinweise (UndoSnackbar) über „Abbrechen“ und „Speichern“ am unteren Rand */
 @media (max-width: 768px) {
   body:has(.recipe-form-container) {
-    --undo-abstand: 92px;
+    --undo-abstand: calc(92px + env(safe-area-inset-bottom, 0px));
   }
 }
 
