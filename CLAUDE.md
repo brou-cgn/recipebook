@@ -68,9 +68,28 @@ das Dashboard im selben Arbeitsgang – nicht erst auf Nachfrage:
 - Bei der Umsetzung neu entdeckte Probleme als eigenen Befund aufnehmen
   (nächste freie ID im Kapitel, mit Schwere, Konfidenz, Nutzen, Aufwand;
   `schwere_ursprung` = `schwere`).
+- Jeder offene Befund (Status offen oder teilweise) trägt zusätzlich diese Felder.
+  Neue Befunde bekommen sie gleich mit; ohne sie zeigt das Dashboard nur den Titel:
+  - `klartext`: ein Satz in Alltagssprache – was ist das Problem?
+  - `folge`: Was heißt das für den Eigentümer?
+  - `schritt`: Was ist zu tun?
+  - `etikett`: `jetzt` = Risiko für Sicherheit oder Kosten schon im heutigen Betrieb;
+    `oeffnung` = erst vor der öffentlichen Freigabe nötig; `wartet` = kein
+    Handlungsbedarf, bis es eine neue Funktion bremst oder ein Termin naht.
+  - `wer`: `claude`, `du` (der Eigentümer) oder `beide`.
+- Bei `etikett` `oeffnung` ist die `schwere` am öffentlichen Start gemessen, nicht am
+  heutigen Betrieb.
 - Roadmap, Kacheln, Kernaussage und Umsetzungsstand nicht von Hand pflegen –
   sie werden aus `findings` und `umsetzungen` berechnet. Die Roadmap selbst
   nur ändern, wenn sich die Planung (Phasen, Zuordnung) ändert.
+- Startseite, Ampel, nächste Schritte, Startklar-Liste und Fortschritt rechnet das
+  Dashboard selbst aus `findings`, `umsetzungen` und `startklar`. Den Datensatz
+  `startklar` nur ändern, wenn ein Punkt der Liste dazukommt oder wegfällt.
+- Der Datensatz `neucheck` ist die Sicherung des Durchgangs vom 29.12.2026 und wird
+  nicht gepflegt.
+- Vor jedem Schreiben den Datensatz `findings` frisch aus dem Dashboard laden, nie eine
+  Kopie aus einer früheren Stunde zurückschreiben: Sonst gehen Einträge anderer
+  Sitzungen verloren.
 - Vor jeder Arbeit am Tech-Check den Stand mit `main` abgleichen (Tech-Check W6):
   `git fetch origin main` (im flachen Klon `--unshallow`), die Datensätze
   `umsetzungen` und `findings` herunterladen (Blob-ID aus `datasets/<id>.source.url`,
