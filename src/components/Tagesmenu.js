@@ -75,7 +75,7 @@ export default function Tagesmenu({
   useSeiteFesthalten();
 
   const userId = currentUser?.id;
-  const ansicht = useAnsicht(interactiveLists, restoreState, onRestoreStateConsumed);
+  const ansicht = useAnsicht(interactiveLists, recipes, restoreState, onRestoreStateConsumed);
   const { liste } = ansicht;
   const istFuerDich = isFuerDichEntdecktList(liste);
   const vorgaben = useAtelierVorgaben();

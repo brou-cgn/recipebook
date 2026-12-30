@@ -651,6 +651,16 @@ describe('GroupDetail – edit list properties feature', () => {
     expect(screen.queryByRole('button', { name: /Liste bearbeiten/i })).not.toBeInTheDocument();
   });
 
+  // Neue Mitglieder dürfen nur lesen und besitzen trotzdem schon ihre beiden Standardlisten
+  it('zeigt dem Besitzer ohne Recht zum Bearbeiten keine Knöpfe, an denen firestore.rules ihn abwiese', () => {
+    render(<GroupDetail {...defaultProps} darfVerwalten={false} />);
+    goToEinstellungen();
+    expect(screen.getByText('Ben Schmidt')).toBeInTheDocument();
+    [/Liste bearbeiten/, /Liste löschen/, /Mitglied hinzufügen/, /entfernen$/, /Liste verlassen/].forEach((name) => {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    });
+  });
+
   it('does NOT show "Liste bearbeiten" button for a public group', () => {
     render(<GroupDetail {...defaultProps} group={mockPublicGroup} />);
     expect(screen.queryByRole('button', { name: /Liste bearbeiten/i })).not.toBeInTheDocument();

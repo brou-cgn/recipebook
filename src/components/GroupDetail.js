@@ -109,6 +109,7 @@ function GroupMemberRemovableRow({ name, onRemove }) {
  * @param {Function} [props.onSelectRecipe] - Called with a recipe when a tile is clicked
  * @param {Array}  [props.privateLists] - Private lists available as target lists when editing an interactive list
  * @param {Array}  [props.assignableLists] - Listen, in die die Rezeptkarten hier Rezepte legen dürfen; leer: kein Wischen
+ * @param {boolean} [props.darfVerwalten] - ob die Rolle eigene Listen ändern darf; ohne sie gibt es keine Knöpfe dafür
  * @param {Function} [props.onEditGroupProperties] - Called with (groupId, editData) to save list property changes
  * @param {Map}    [props.cookDatesMap] - Eigene Kochdaten (useEigeneKochdaten) für die Sortierung nach Relevanz
  * @param {Array}  [props.seasonMatrixEntries] - Saisonmatrix (useSaisonmatrix), ebenfalls dafür
@@ -127,6 +128,7 @@ function GroupDetail({
   onSelectRecipe,
   privateLists = [],
   assignableLists = privateLists,
+  darfVerwalten = true,
   onEditGroupProperties,
   searchTerm,
   onOpenSearch,
@@ -305,6 +307,8 @@ function GroupDetail({
   if (!group) return null;
 
   const isOwner = group.ownerId === currentUser?.id;
+  // Ab der Rolle „Bearbeiten“ (firestore.rules). Neue Mitglieder dürfen nur lesen und besitzen trotzdem schon zwei Listen.
+  const verwaltet = isOwner && darfVerwalten;
   // Systemliste "Für dich entdeckt": weder manuell befüllbar noch konfigurierbar
   const isSystemList = isFuerDichEntdecktList(group);
   const isPublic = group.type === 'public';
@@ -332,7 +336,7 @@ function GroupDetail({
   // Die Zeile verschwindet sofort; entfernt wird erst nach dem Undo-Fenster, auch wenn die Ansicht
   // vorher verlassen wird. Rückgängig blendet sie am alten Platz wieder ein.
   const handleRemoveMember = (userId) => {
-    if (!isOwner || userId === group.ownerId || !onRemoveMember) return;
+    if (!verwaltet || userId === group.ownerId || !onRemoveMember) return;
     const groupId = group.id;
     scheduleDelete({
       key: userId,
@@ -687,7 +691,7 @@ function GroupDetail({
           <div className="group-detail-section">
             <div className="group-section-header">
               <h3>{t('mitgliederAnzahl', { anzahl: visibleMemberIds.length })}</h3>
-              {isOwner && (
+              {verwaltet && (
                 <button
                   className="group-add-member-icon-btn"
                   onClick={() => { setShowAddMember((v) => !v); setAddMemberError(''); setAddMemberSuccess(''); setAddMemberIds([]); setInviteEmail(''); }}
@@ -762,7 +766,7 @@ function GroupDetail({
               <p className="group-empty-hint">{t('keineMitglieder')}</p>
             ) : (
               <ul className="group-member-list">
-                {visibleMemberIds.map((userId) => (isOwner && userId !== group.ownerId && onRemoveMember ? (
+                {visibleMemberIds.map((userId) => (verwaltet && userId !== group.ownerId && onRemoveMember ? (
                   <GroupMemberRemovableRow
                     key={userId}
                     name={getMemberName(userId)}
@@ -787,7 +791,7 @@ function GroupDetail({
             )}
           </div>
 
-          {isOwner && (
+          {verwaltet && (
             <div className="group-recipes-footer">
               <Button onClick={() => setShowEditDialog(true)} disabled={saving}>
                 {t('listeBearbeiten')}
@@ -821,7 +825,7 @@ function GroupDetail({
         </div>
       )}
 
-      {isOwner && !isPublic && !isSystemList && activeTab === TAB_SETTINGS && !showPortionSelector && !showShoppingListModal && (
+      {verwaltet && !isPublic && !isSystemList && activeTab === TAB_SETTINGS && !showPortionSelector && !showShoppingListModal && (
         <>
           <button
             className={`delete-fab-button at-publish-position${deleteFabPressed ? ' pressed' : ''}`}

@@ -16,6 +16,12 @@ test('die Rückfall-Listen der Cloud Functions sind dieselben', () => {
   expect(liste('FALLBACK_MEAL_CATEGORIES')).toEqual(DEFAULT_MEAL_CATEGORIES);
 });
 
+test('die Listen eines neuen Kontos heißen ohne eigene Einstellung wie beim Knopf „Inspirationssammlung anlegen“', () => {
+  const { VORGABEN } = require('../../functions/shared/standardlisten');
+  expect(Object.keys(VORGABEN)).toHaveLength(4);
+  expect(APP_VORGABEN).toMatchObject(VORGABEN);
+});
+
 test('mitVorgaben verändert die übergebenen Daten nicht', () => {
   const gespeichert = { trendingDays: 7 };
   expect(mitVorgaben(gespeichert).ratingMinVotes).toBe(5);

@@ -102,9 +102,9 @@ export default function KochatelierTab({ werte, setze, onSave, speichert }) {
       </div>
 
       <div className="settings-section">
-        <h3>Inspirationssammlung anlegen – Listen-Namen</h3>
+        <h3>Inspirationssammlung und Alltagsklassiker – Listen-Namen</h3>
         <p className="section-description">
-          Konfigurieren Sie die Namen und Beschreibungen der Listen, die beim Klick auf „Inspirationssammlung anlegen" automatisch erstellt werden.
+          Konfigurieren Sie die Namen und Beschreibungen der beiden Listen, die jedes neue Konto bei der Registrierung bekommt. Dieselben entstehen beim Klick auf „Inspirationssammlung anlegen".
         </p>
         <div className="sort-settings-grid">
           <div className="sort-settings-group">

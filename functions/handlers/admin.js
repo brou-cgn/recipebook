@@ -12,6 +12,7 @@ const {mailFehlerCode} = require('../shared/mailFehler');
 const {requireAiCaller} = require('../shared/auth');
 const {escapeHtml} = require('../shared/common');
 const {registrierungErlaubt} = require('../shared/registrierungsLimit');
+const {bereiteStandardlistenVor} = require('../shared/standardlisten');
 const {
   acceptInvitations, addRegisteredMember, assertCanInvite, recordInvitation,
 } = require('../groupInvitations');
@@ -652,6 +653,10 @@ exports.setUserPassword = onCall(
  * processGroupInvitationsOnUserRegistration redeems invitations by it
  * (Tech-Check S56). Anonymous guests get no profile.
  *
+ * Every new account starts with its Inspirationssammlung and Alltagsklassiker
+ * (shared/standardlisten.js), written in the same transaction: either all of
+ * it exists or none.
+ *
  * Expected request.data: { vorname, nachname } (an email in it is ignored)
  */
 exports.createUserProfile = onCall(
@@ -720,6 +725,7 @@ exports.createUserProfile = onCall(
         // users already exist but the sentinel has not been set yet.
         const existingUsersSnap = await db.collection('users').limit(1).get();
         const usersAlreadyExist = !existingUsersSnap.empty;
+        const {profilfelder, listen} = await bereiteStandardlistenVor(db, {FieldValue}, uid);
 
         const isFirstUser = await db.runTransaction(async (transaction) => {
           // Check whether the profile already exists (idempotency)
@@ -745,9 +751,11 @@ exports.createUserProfile = onCall(
             role: first ? 'admin' : 'read',
             fotoscan: false,
             createdAt: new Date().toISOString(),
+            ...profilfelder,
           };
 
           transaction.set(userRef, userProfile);
+          listen.forEach(({ref, daten}) => transaction.set(ref, daten));
           if (first) {
             // Mark that the first admin has been registered
             transaction.set(sentinelRef, {createdAt: new Date().toISOString()});
