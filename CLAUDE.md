@@ -69,7 +69,8 @@ das Dashboard im selben Arbeitsgang – nicht erst auf Nachfrage:
   (nächste freie ID im Kapitel, mit Schwere, Konfidenz, Nutzen, Aufwand;
   `schwere_ursprung` = `schwere`).
 - Jeder offene Befund (Status offen oder teilweise) trägt zusätzlich diese Felder.
-  Neue Befunde bekommen sie gleich mit; ohne sie zeigt das Dashboard nur den Titel:
+  Neue Befunde bekommen sie gleich mit; ohne sie zeigt das Dashboard nur den Titel, und
+  ohne `etikett` zählt der Befund wie `jetzt`, auch in der Ampel:
   - `klartext`: ein Satz in Alltagssprache – was ist das Problem?
   - `folge`: Was heißt das für den Eigentümer?
   - `schritt`: Was ist zu tun?
@@ -87,9 +88,9 @@ das Dashboard im selben Arbeitsgang – nicht erst auf Nachfrage:
   `startklar` nur ändern, wenn ein Punkt der Liste dazukommt oder wegfällt.
 - Der Datensatz `neucheck` ist die Sicherung des Durchgangs vom 29.12.2026 und wird
   nicht gepflegt.
-- Vor jedem Schreiben den Datensatz `findings` frisch aus dem Dashboard laden, nie eine
-  Kopie aus einer früheren Stunde zurückschreiben: Sonst gehen Einträge anderer
-  Sitzungen verloren.
+- Vor jedem Schreiben die Datensätze `findings` und `umsetzungen` frisch aus dem
+  Dashboard laden, nie eine Kopie aus einer früheren Stunde zurückschreiben: Beide werden
+  als ganze Datei ersetzt, sonst gehen Einträge anderer Sitzungen verloren.
 - Vor jeder Arbeit am Tech-Check den Stand mit `main` abgleichen (Tech-Check W6):
   `git fetch origin main` (im flachen Klon `--unshallow`), die Datensätze
   `umsetzungen` und `findings` herunterladen (Blob-ID aus `datasets/<id>.source.url`,
