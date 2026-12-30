@@ -233,6 +233,7 @@ function Bereich({
           onSelectRecipe={rezepte.zeige}
           privateLists={daten.privateLists}
           assignableLists={daten.assignableLists}
+          darfVerwalten={darfAnlegen}
           onEditGroupProperties={listen.aendereEigenschaften}
           searchTerm={filter.searchTerm}
           onOpenSearch={onOpenSearch}

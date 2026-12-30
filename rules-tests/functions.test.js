@@ -64,6 +64,7 @@ test.before(async () => {
   for (const sammlung of await db.listCollections()) await db.recursiveDelete(sammlung);
   await seed({
     'users/chef': { role: 'admin', vorname: 'Chef', email: 'chef@example.test' },
+    'settings/app': { inspirationListName: 'Ideen' },
     'recipeSwipeFlags/f1': { flag: 'kandidat', expiresAt: vorTagen(1), calculatedExpiresAt: vorTagen(1) },
     'appCalls/alt': { userId: 'chef', timestamp: vorTagen(20) },
     'bringExports/alt': { items: [], expiresAt: vorTagen(2).toMillis() },
@@ -106,13 +107,23 @@ test('jeder Zeitplan läuft ohne Fehler durch', async (t) => {
 test('Konto: anlegen, Einladung einlösen, Passwort setzen, löschen samt Login', async () => {
   await auth.createUser({ uid: 'anna', email: 'anna@example.test', password: 'geheim-1234' });
   // Die Adresse kommt aus der Anmeldung, nicht aus der Anfrage (Tech-Check S56)
-  await functions.createUserProfile.run({
+  const registriere = () => functions.createUserProfile.run({
     auth: { uid: 'anna', token: { email: 'anna@example.test', firebase: { sign_in_provider: 'password' } } },
     rawRequest: { headers: {}, ip: '127.0.0.1' },
     data: { vorname: 'Anna', nachname: 'Test', email: 'andere@example.test' },
   });
-  const { role, email } = await lies('users/anna');
+  await registriere();
+  const { role, email, defaultWebImportListId, defaultEverydayClassicsListId } = await lies('users/anna');
   assert.deepEqual({ role, email }, { role: 'read', email: 'anna@example.test' });
+
+  // Inspirationssammlung und Alltagsklassiker sind gleich da, und ein zweiter Aufruf legt keine weiteren an
+  await registriere();
+  const eigeneListen = () => db.collection('groups').where('ownerId', '==', 'anna').get();
+  assert.deepEqual((await eigeneListen()).docs.map(({ id }) => id).sort(), [defaultWebImportListId, defaultEverydayClassicsListId].sort());
+  const inspiration = await lies(`groups/${defaultWebImportListId}`);
+  assert.deepEqual([inspiration.name, inspiration.listKind, inspiration.targetListId], ['Ideen', 'interactive', defaultEverydayClassicsListId]);
+  const klassiker = await lies(`groups/${defaultEverydayClassicsListId}`);
+  assert.deepEqual([klassiker.name, klassiker.listKind, klassiker.memberIds], ['Für jeden Tag', 'classic', ['anna']]);
 
   await seed({
     'groups/familie': { type: 'private', ownerId: 'chef', memberIds: ['chef'] },
@@ -148,6 +159,7 @@ test('Konto: anlegen, Einladung einlösen, Passwort setzen, löschen samt Login'
   await functions.syncPublicProfile.run({ params: { userId: 'anna' }, data: { after: { exists: false } } });
   assert.equal(await lies('users/anna/events/fest'), undefined);
   assert.equal(await lies('guests/anna/profiles/oma'), undefined);
+  assert.equal((await eigeneListen()).size, 0);
   await assert.rejects(auth.getUser('anna'), { code: 'auth/user-not-found' });
   // Bewertungen und Aufrufe zählen weiter, ohne den Namen (Tech-Check S50)
   assert.deepEqual(await lies('recipes/suppe/ratings/anna'), { userId: 'anna', rating: 4 });
