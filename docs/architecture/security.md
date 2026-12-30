@@ -153,6 +153,11 @@ privaten Listen. Das galt schon vorher für geteilte Menüs, jetzt gilt es für 
   Ebenso `authorName`, Vor- und Nachname des Autors als Text aus dem alten CSV-Import, den die App nicht liest (sie
   löst `authorId` auf). Der Import schreibt ihn nicht mehr, `addRecipe` übernimmt ihn nicht aus exportierten
   Rezepten, aus dem Bestand ist er seit dem 21.12.2026 entfernt (Tech-Check S39).
+- **`bringRecipeExport`** (HTTP, Hosting-Rewrite `/bring-export`): Übergabe der Einkaufsliste an Bring!, auch für
+  Besucher eines Freigabe-Links. Ein POST legt die Zeilen in `bringExports` ab und liefert eine `exportId`, unter der
+  Bring! sie zehn Minuten lang als HTML-Seite abholt (`Cache-Control: no-store`). Angenommen werden nur Texte, höchstens
+  500 Zeilen mit je 500 Zeichen, und nur zu einem Rezept oder Menü mit dieser `shareId` oder zu einem Event (dann ist
+  `shareId` die Event-ID, und die App schickt `eventOwnerId` mit); alles andere bekommt 400 und wird nicht gespeichert.
 - **`shareRecipe`** (HTTP, Hosting-Rewrite `/share/**`): leitet Browser ohne Lesezugriff in die App weiter,
   Vorschau-Crawlern (User-Agent mit „bot“, WhatsApp usw.) gibt sie nur Open-Graph-Angaben (Titel, Beschreibung
   oder die ersten fünf Zutaten, Bild). Für **Claude** (User-Agent `Claude-User`, ein Abruf, den ein Nutzer im
