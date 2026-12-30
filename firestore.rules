@@ -113,8 +113,9 @@ service cloud.firestore {
     }
 
     // textUebersetzung (übersetzter Name und übersetzte Beschreibung, Mehrsprachigkeit PR 6u) an
-    // Listen, Menüs, Events und Tutorials schreiben nur die Cloud Functions uebersetzeListenTexte,
-    // uebersetzeMenueTexte, uebersetzeEventTexte, uebersetzeTutorialTexte und backfillTextUebersetzungen.
+    // Listen, Menüs, Events, Tutorials und der Kochschule schreiben nur die Cloud Functions uebersetzeListenTexte,
+    // uebersetzeMenueTexte, uebersetzeEventTexte, uebersetzeTutorialTexte, uebersetzeKochschuleTexte und
+    // backfillTextUebersetzungen.
     // Ein Client bringt es beim Anlegen nicht mit und ändert oder löscht es nicht; unverändert mitgeschickt
     // (setDoc mit merge, Update mit dem ganzen Dokument) zählt nicht als Änderung.
     function setsTextUebersetzung() {
@@ -416,10 +417,13 @@ service cloud.firestore {
       allow create, update, delete: if isModeratorOrAdmin();
     }
 
-    // FAQs collection
+    // FAQs collection (Kochschule). textUebersetzung schreiben nur Cloud Functions
+    // (setsTextUebersetzung, changesTextUebersetzung).
     match /faqs/{faqId} {
       allow read: if isAnyUser();
-      allow create, update, delete: if isAdmin();
+      allow create: if isAdmin() && !setsTextUebersetzung();
+      allow update: if isAdmin() && !changesTextUebersetzung();
+      allow delete: if isAdmin();
     }
 
     // Tutorials collection - kuratierte Links zu Zubereitungstechnik-Videos.

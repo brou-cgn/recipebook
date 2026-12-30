@@ -3,13 +3,16 @@
  * Antwortaufbau in functions/handlers/uebersetzung.js):
  *  - backfillTitelUebersetzungen (PR 3): Rezepttitel,
  *  - backfillInhaltUebersetzungen (PR 4): Zutaten und Schritte,
- *  - backfillTextUebersetzungen (PR 6u, 6w): Namen und Beschreibungen von Listen, Menüs, Events und Tutorials,
+ *  - backfillTextUebersetzungen (PR 6u, 6w): Namen und Beschreibungen von Listen, Menüs, Events, Tutorials und der Kochschule,
  *  - uebersetzeListenwerte (PR 5): Vorschläge für die Auswahllisten (schreibt nichts).
  */
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../firebase';
 
-/** Rezepte bzw. Listen, Menüs, Events und Tutorials je Aufruf; die Functions erlauben 1 bis 50 (Titel, Texte) bzw. 1 bis 20 (Inhalt). */
+/**
+ * Rezepte bzw. Listen, Menüs, Events, Tutorials und Einträge der Kochschule je Aufruf; die Functions erlauben 1 bis 50
+ * (Titel, Texte) bzw. 1 bis 20 (Inhalt).
+ */
 export const TITEL_BACKFILL_ANZAHL = 25;
 export const TEXT_BACKFILL_ANZAHL = 25;
 export const INHALT_BACKFILL_ANZAHL = 10;

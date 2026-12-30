@@ -1,13 +1,14 @@
 /**
- * Namen und Beschreibungen von Listen, Menüs, Events und Tutorials in der geltenden Sprache (Vorhaben
- * Mehrsprachigkeit, PR 6u, docs/vorhaben/mehrsprachigkeit.md). Muster: Rezepttitel (src/i18n/rezeptTitel.js).
+ * Namen und Beschreibungen von Listen, Menüs, Events, Tutorials und der Kochschule in der geltenden Sprache (Vorhaben
+ * Mehrsprachigkeit, PR 6u und 6w, docs/vorhaben/mehrsprachigkeit.md). Muster: Rezepttitel (src/i18n/rezeptTitel.js).
  *
  * Die Übersetzung schreiben die Cloud Functions uebersetzeListenTexte, uebersetzeMenueTexte,
- * uebersetzeEventTexte und uebersetzeTutorialTexte in das Feld `textUebersetzung` ({quelle: {name, description}, originalSprache,
- * en: {name, description}, fr: {…}, …}, functions/shared/namenUebersetzung.js). `name` und `description`
- * sind dort die Schlüssel, im Dokument heißt das Feld je nach Art anders (Events: `eventName`,
- * Tutorials: `title`, beide ohne Beschreibung). Bei der Liste „Für dich entdeckt“ steht daneben `rubrik` für die Rubrik über dem Thema
- * (im Dokument `themeLabel`). Angezeigt wird sie je Feld nur, wenn
+ * uebersetzeEventTexte, uebersetzeTutorialTexte und uebersetzeKochschuleTexte in das Feld `textUebersetzung`
+ * ({quelle: {name, description}, originalSprache, en: {name, description}, fr: {…}, …},
+ * functions/shared/namenUebersetzung.js). `name` und `description` sind dort die Schlüssel, im Dokument heißt das
+ * Feld je nach Art anders (Events: `eventName`, Tutorials: `title`, beide ohne Beschreibung; Kochschule: `title` und
+ * `description`). Bei der Liste „Für dich entdeckt“ steht daneben `rubrik` für die Rubrik über dem Thema (im Dokument
+ * `themeLabel`). Angezeigt wird sie je Feld nur, wenn
  *  - Übersetzungen eingeschaltet sind (`aktiv`; in der App die Berechtigung sprachwahl, siehe
  *    `inhalteUebersetzen` im SpracheContext),
  *  - sie zum aktuellen Text passt (`quelle.<feld>` gleich dem getrimmten Feld des Dokuments; nach einer
@@ -31,11 +32,11 @@ function passendeUebersetzung(objekt, feld, dokFeld) {
 }
 
 /**
- * @param {object} objekt - Liste, Menü oder Event aus Firestore
+ * @param {object} objekt - Liste, Menü, Event, Tutorial oder Eintrag der Kochschule aus Firestore
  * @param {'name'|'description'|'rubrik'} feld - Schlüssel in textUebersetzung
  * @param {string} sprache - geltende Sprache
  * @param {boolean} [aktiv] - Übersetzungen anzeigen
- * @param {string} [dokFeld] - Feld im Dokument, wenn es anders heißt (Events: 'eventName', Tutorials: 'title')
+ * @param {string} [dokFeld] - Feld im Dokument, wenn es anders heißt (Events: 'eventName', Tutorials und Kochschule: 'title')
  * @returns {string} Text für die Anzeige; Beschreibung und Rubrik getrimmt, der Name wie gespeichert
  */
 export function uebersetzterText(objekt, feld, sprache, aktiv = true, dokFeld = feld) {

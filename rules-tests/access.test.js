@@ -320,6 +320,23 @@ test('tutorials (Mehrsprachigkeit PR 6w): textUebersetzung schreiben nur Cloud F
   await assertSucceeds(editor.doc('tutorials/t1').delete());
 });
 
+test('faqs (Mehrsprachigkeit PR 6w): textUebersetzung schreiben nur Cloud Functions, auch nicht der Admin', async () => {
+  const uebersetzung = { quelle: { name: 'Suchen', description: 'So geht es' }, en: { name: 'Search', description: 'How it works' } };
+  await seed(env, (db) => db.doc('faqs/f1').set({ title: 'Suchen', description: 'So geht es', order: 0, textUebersetzung: uebersetzung }));
+  const admin = as.user(env, 'admin');
+  await assertFails(admin.doc('faqs/f1').update({ textUebersetzung: { quelle: { name: 'Erfunden', description: '' } } }));
+  await assertFails(admin.doc('faqs/f1').update({ textUebersetzung: firebase.firestore.FieldValue.delete() }));
+  await assertFails(admin.collection('faqs').add({ title: 'X', textUebersetzung: {} }));
+  // Was Einstellungen › Kochschule schreibt, bleibt dem Admin erlaubt; alle anderen lesen nur
+  await assertSucceeds(admin.collection('faqs').add({ title: 'Neu', description: '', level: 1, order: 1 }));
+  await assertSucceeds(admin.doc('faqs/f1').update({ title: 'Finden', order: 2 }));
+  for (const uid of ['reader', 'editor', 'moderator']) {
+    await assertSucceeds(as.user(env, uid).doc('faqs/f1').get());
+    await assertFails(as.user(env, uid).doc('faqs/f1').update({ title: 'Fremd' }));
+  }
+  await assertSucceeds(admin.doc('faqs/f1').delete());
+});
+
 test('groups (Mehrsprachigkeit PR 6u): textUebersetzung schreiben nur Cloud Functions', async () => {
   await seed(env, async (db) => {
     await db.doc('groups/g1').update({ name: 'Grillen', textUebersetzung: { quelle: { name: 'Grillen', description: '' } } });

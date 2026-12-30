@@ -33,9 +33,9 @@
  * uebersetzeListenwerteAutomatisch (Trigger auf settings/app, PR 6t) übersetzt neue Listenwerte
  * selbst, sobald eine Liste sich ändert, und füllt dabei nur leere Felder.
  *
- * uebersetzeListenTexte, uebersetzeMenueTexte, uebersetzeEventTexte und uebersetzeTutorialTexte (Trigger auf
- * groups/{id}, menus/{id}, users/{uid}/events/{id} und tutorials/{id}, PR 6u und 6w) übersetzen Namen und Beschreibungen wie die
- * Rezepttitel, sobald ein Dokument angelegt wird oder sich Name oder Beschreibung ändern, und
+ * uebersetzeListenTexte, uebersetzeMenueTexte, uebersetzeEventTexte, uebersetzeTutorialTexte und
+ * uebersetzeKochschuleTexte (Trigger auf groups/{id}, menus/{id}, users/{uid}/events/{id}, tutorials/{id} und
+ * faqs/{id}, PR 6u und 6w) übersetzen Namen und Beschreibungen wie die Rezepttitel, sobald ein Dokument angelegt wird oder sich Name oder Beschreibung ändern, und
  * schreiben das Feld `textUebersetzung` (Aufbau in shared/namenUebersetzung.js);
  * backfillTextUebersetzungen (nur admin) trägt sie für den Bestand nach.
  */
@@ -57,7 +57,7 @@ const {
   baueTitelUebersetzung,
 } = require('../shared/titelUebersetzung');
 const {
-  MAX_NAMEN_JE_AUFRUF,
+  kiEinstellung,
   baueNamenSchema,
   quelleAus,
   baueNamenPrompt,
@@ -112,16 +112,18 @@ const GRUND = {
 /**
  * Fragt Gemini nach einer Übersetzung, JSON nach festem Schema.
  * @param {string} apiKey
- * @param {{zweck: string, prompt: string, schema: object, hoechstensMs?: number}} auftrag - zweck aus KI_ZWECKE
+ * @param {{zweck: string, aufgabe?: ('import'|'text'), prompt: string, schema: object, hoechstensMs?: number}} auftrag -
+ *   zweck aus KI_ZWECKE, aufgabe wie in frageGemini (ohne: das Modell für Text)
  * @param {string} protokoll - Präfix und Umfang für Protokolle, etwa „titelUebersetzung (3 Titel)“
  * @return {Promise<{antwort: *, ki: {modell: string, modellAntwort: (string|null)}}|null>} geparste
  *   Antwort und das angefragte und das antwortende Modell, oder null, wenn der KI-Dienst nicht brauchbar
  *   geantwortet hat
  */
-async function geminiJson(apiKey, {zweck, prompt, schema, hoechstensMs = GEMINI_TIMEOUT_MS}, protokoll) {
+async function geminiJson(apiKey, {zweck, aufgabe, prompt, schema, hoechstensMs = GEMINI_TIMEOUT_MS}, protokoll) {
   try {
     const {text, ...ki} = await frageGemini(apiKey, {
       zweck,
+      aufgabe,
       contents: [{parts: [{text: prompt}]}],
       antwort: {responseMimeType: 'application/json', responseSchema: schema},
       hoechstensMs,
@@ -836,7 +838,7 @@ exports.uebersetzeListenwerteAutomatisch = onDocumentWritten(
 const LIMIT_TEXTE_AUTOMATIK = 1000;
 const AUTOMATIK_TEXTE = {...AUTOMATIK, userId: 'automatikTexte'};
 /** Reihenfolge im Backfill; der Cursor nennt die Art („menue|<id>“). */
-const TEXT_ARTEN = ['liste', 'menue', 'event', 'tutorial'];
+const TEXT_ARTEN = ['liste', 'menue', 'event', 'tutorial', 'kochschule'];
 const EVENT_PFAD = /^users\/[^/]+\/events\/[^/]+$/;
 
 /**
@@ -848,7 +850,9 @@ const EVENT_PFAD = /^users\/[^/]+\/events\/[^/]+$/;
  *   {en, fr} oder null; ki: angefragtes und antwortendes Modell (geminiJson)
  */
 async function uebersetzeNamen(apiKey, art, quellen) {
-  const json = await geminiJson(apiKey, {zweck: 'namen', prompt: baueNamenPrompt(art, quellen), schema: baueNamenSchema(quellen)},
+  const {aufgabe, hoechstensMs} = kiEinstellung(art);
+  const json = await geminiJson(apiKey,
+      {zweck: 'namen', aufgabe, hoechstensMs, prompt: baueNamenPrompt(art, quellen), schema: baueNamenSchema(quellen)},
       `namenUebersetzung (${quellen.length} × ${art})`);
   if (json === null) return {ergebnisse: quellen.map(() => null), ki: null};
   return {ergebnisse: pruefeNamenAntwort(json.antwort, quellen), ki: json.ki};
@@ -939,6 +943,7 @@ exports.uebersetzeListenTexte = namenTrigger('liste', 'groups/{groupId}', 'ueber
 exports.uebersetzeMenueTexte = namenTrigger('menue', 'menus/{menuId}', 'uebersetzeMenueTexte');
 exports.uebersetzeEventTexte = namenTrigger('event', 'users/{userId}/events/{eventId}', 'uebersetzeEventTexte');
 exports.uebersetzeTutorialTexte = namenTrigger('tutorial', 'tutorials/{tutorialId}', 'uebersetzeTutorialTexte');
+exports.uebersetzeKochschuleTexte = namenTrigger('kochschule', 'faqs/{faqId}', 'uebersetzeKochschuleTexte');
 
 /**
  * Cursor des Backfills: null (Anfang), „<art>|“ (Anfang einer Art) oder „<art>|<nach>“, wobei
@@ -976,17 +981,18 @@ function textSammlung(db, art) {
   if (art === 'liste') return db.collection('groups');
   if (art === 'menue') return db.collection('menus');
   if (art === 'tutorial') return db.collection('tutorials');
+  if (art === 'kochschule') return db.collection('faqs');
   return db.collectionGroup('events');
 }
 
 /**
- * Cloud Function: Übersetzungen der Namen und Beschreibungen von Listen, Menüs, Events und Tutorials für den
- * Bestand nachtragen (nur admin), wie backfillTitelUebersetzungen.
+ * Cloud Function: Übersetzungen der Namen und Beschreibungen von Listen, Menüs, Events, Tutorials und der
+ * Kochschule für den Bestand nachtragen (nur admin), wie backfillTitelUebersetzungen.
  *
  * Eingabe: {cursor: string|null, anzahl: 1 bis 50 (Standard 25)}. Geht die Arten nacheinander durch
- * (Listen, Menüs, Events, Tutorials), je Aufruf eine Seite einer Art nach Dokument-ID bzw. Pfad ab dem Cursor.
+ * (Listen, Menüs, Events, Tutorials, Kochschule), je Aufruf eine Seite einer Art nach Dokument-ID bzw. Pfad ab dem Cursor.
  * Übersprungen werden die öffentliche Systemliste, Dokumente ohne Namen und solche mit passender
- * Übersetzung; die übrigen gehen mit bis zu 25 je Gemini-Aufruf an die KI. Jedes übersetzte Dokument
+ * Übersetzung; die übrigen gehen mit bis zu 25 (Kochschule: 5) je Gemini-Aufruf an die KI. Jedes übersetzte Dokument
  * zählt gegen das Tageslimit des Admins für Titel.
  *
  * Antwort wie backfillTitelUebersetzungen; `gesamt` (nur beim ersten Aufruf) zählt alle Arten,
@@ -1008,7 +1014,7 @@ exports.backfillTextUebersetzungen = onCall(
       const {art, nach, anzahl} = pruefeTextBackfillEingabe(request.data);
       const caller = await requireAiCaller(request.auth);
       if (!caller.isAdmin) {
-        throw new HttpsError('permission-denied', 'Übersetzungen von Listen, Menüs, Events und Tutorials nachtragen dürfen nur Admins.');
+        throw new HttpsError('permission-denied', 'Übersetzungen von Listen, Menüs, Events, Tutorials und der Kochschule nachtragen dürfen nur Admins.');
       }
       const apiKey = geminiApiKey.value();
       if (!apiKey) {
@@ -1019,6 +1025,8 @@ exports.backfillTextUebersetzungen = onCall(
       const db = getFirestore();
       const sammlung = textSammlung(db, art);
       let abfrage = sammlung.orderBy(FieldPath.documentId()).limit(anzahl);
+      // Einträge der Kochschule tragen ihren Screenshot im Dokument, eine Seite wären sonst bis zu 25 MB
+      if (art === 'kochschule') abfrage = abfrage.select('title', 'description', 'textUebersetzung');
       if (nach) abfrage = abfrage.startAfter(art === 'event' ? db.doc(nach) : nach);
       const anfang = request.data?.cursor == null;
       const [seite, gesamt] = await Promise.all([
@@ -1060,8 +1068,9 @@ exports.backfillTextUebersetzungen = onCall(
       let neu = 0;
       const fehlgeschlagen = [];
       const fehlerGruende = {};
-      for (let start = 0; start < zuUebersetzen.length; start += MAX_NAMEN_JE_AUFRUF) {
-        const block = zuUebersetzen.slice(start, start + MAX_NAMEN_JE_AUFRUF);
+      const {jeAufruf} = kiEinstellung(art);
+      for (let start = 0; start < zuUebersetzen.length; start += jeAufruf) {
+        const block = zuUebersetzen.slice(start, start + jeAufruf);
         const {ergebnisse, ki} = await uebersetzeNamen(apiKey, art, block.map((eintrag) => eintrag.quelle));
         for (const [index, eintrag] of block.entries()) {
           const kennung = `${art}|${eintrag.pfad}`;
@@ -1106,7 +1115,7 @@ exports.backfillTextUebersetzungen = onCall(
 );
 
 /**
- * Anzahl aller Listen, Menüs, Events und Tutorials für die Fortschrittsanzeige; fehlt eine Zahl, fehlt die Summe.
+ * Anzahl aller Listen, Menüs, Events, Tutorials und Einträge der Kochschule für die Fortschrittsanzeige; fehlt eine Zahl, fehlt die Summe.
  * @param {object} db - Firestore
  * @return {Promise<number|null>}
  */

@@ -298,9 +298,15 @@ async function main() {
   });
 
   // Zwei Einträge der Kochschule (Einstellungen › Kochschule: Zeilen mit Pfeilen, Bearbeiten und Löschen), der erste mit
-  // Screenshot (das Bearbeiten-Formular zeigt dann „Entfernen“)
+  // Screenshot (das Bearbeiten-Formular zeigt dann „Entfernen“) und Übersetzung (kochschule-englisch)
   await setDoc('faqs/faq-rezept-anlegen', {
     sourceId: 'faq-rezept-anlegen', title: 'Wie lege ich ein Rezept an?', description: 'Im Kochbuch über „+ Rezept“ (Testdaten).',
+    textUebersetzung: {
+      quelle: { name: 'Wie lege ich ein Rezept an?', description: 'Im Kochbuch über „+ Rezept“ (Testdaten).' }, originalSprache: 'de',
+      en: { name: 'How do I add a recipe?', description: 'In the Cookbook via **“+ Recipe”** (test data).' },
+      fr: { name: 'Comment ajouter une recette ?', description: 'Dans Recettes via **« + Recette »** (données de test).' },
+      version: 1, modell: 'testdaten', modellAntwort: null, erstelltAm: 0,
+    },
     screenshot: placeholderImage(200), order: 0, level: 1, showOnDesktop: true, showOnMobile: true, createdAt: now, updatedAt: now,
   });
   await setDoc('faqs/faq-liste-teilen', {

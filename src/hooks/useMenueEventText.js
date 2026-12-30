@@ -40,3 +40,16 @@ export function useTutorialTitel() {
     [sprache, inhalteUebersetzen],
   );
 }
+
+/**
+ * Titel (`title`) und Beschreibung eines Eintrags der Kochschule in der geltenden Sprache (Mehrsprachigkeit
+ * PR 6w), wie useMenueText. Bearbeitet wird das Original (Einstellungen › Kochschule).
+ * @returns {{titel: (eintrag: object) => string, beschreibung: (eintrag: object) => string}}
+ */
+export function useKochschulText() {
+  const { sprache, inhalteUebersetzen } = useSprache();
+  return useMemo(() => ({
+    titel: (eintrag) => uebersetzterText(eintrag, 'name', sprache, inhalteUebersetzen, 'title'),
+    beschreibung: (eintrag) => uebersetzterText(eintrag, 'description', sprache, inhalteUebersetzen),
+  }), [sprache, inhalteUebersetzen]);
+}

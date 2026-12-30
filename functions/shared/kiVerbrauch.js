@@ -28,7 +28,7 @@ const KI_ZWECKE = Object.freeze({
   ablaufNamen: 'Ablaufprofil: Namen der Teilerzeugnisse',
   titel: 'Übersetzung: Titel',
   inhalt: 'Übersetzung: Zutaten und Schritte',
-  namen: 'Übersetzung: Listen, Menüs, Events',
+  namen: 'Übersetzung: Listen, Menüs, Events, Tutorials, Kochschule',
   listenwerte: 'Übersetzung: Auswahllisten',
   weinprofil: 'Weinprofil',
   weinLink: 'Wein aus Link',

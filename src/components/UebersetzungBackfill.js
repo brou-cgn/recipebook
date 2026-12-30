@@ -34,7 +34,8 @@ export function BackfillStand({ lauf: { status, stand, fehler, haltAngefragt }, 
 
 /**
  * Einstellungen › KI: Übersetzungen für den Bestand nachtragen (Vorhaben Mehrsprachigkeit: Rezepttitel
- * mit PR 3, Inhalte mit PR 4, Namen und Beschreibungen von Listen, Menüs, Events und Tutorials mit PR 6u und 6w; nur Admins).
+ * mit PR 3, Inhalte mit PR 4, Namen und Beschreibungen von Listen, Menüs, Events, Tutorials und der Kochschule mit
+ * PR 6u und 6w; nur Admins).
  * Neue und geänderte Einträge übersetzen die Trigger ohnehin. Admin-Bereich, deshalb deutsch (NUR_DEUTSCH
  * in src/i18nPolicy.test.js).
  *

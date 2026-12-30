@@ -17,6 +17,7 @@ import CloseThinIcon from './icons/CloseThinIcon';
 import { createShortcutToken } from '../utils/shortcutToken';
 import { zeigeHinweis } from '../utils/hinweis';
 import { canUseShortcuts } from '../utils/userManagement';
+import { useKochschulText } from '../hooks/useMenueEventText';
 import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import bereicheTexte from '../i18n/texte/bereiche';
@@ -138,6 +139,7 @@ const Header = forwardRef(function Header({
   // Slogan in der geltenden Sprache (src/i18n/slogan.js): gepflegte Übersetzung, für den
   // Standard-Slogan die eingebaute, sonst das deutsche Original. Der Seitentitel folgt mit.
   const { sprache } = useSprache();
+  const kochschulText = useKochschulText();
   const slogan = sloganInSprache({
     slogan: headerSlogan,
     uebersetzungen: sloganUebersetzungen,
@@ -545,9 +547,9 @@ const Header = forwardRef(function Header({
             {visibleFaqs.map((faq) => (
               faq.level === 0 ? (
                 <div key={faq.id} className="faq-section-heading">
-                  {renderBoldText(faq.title)}
+                  {renderBoldText(kochschulText.titel(faq))}
                   {faq.description && (
-                    <p className="faq-section-description">{renderBoldText(faq.description)}</p>
+                    <p className="faq-section-description">{renderBoldText(kochschulText.beschreibung(faq))}</p>
                   )}
                 </div>
               ) : (
@@ -557,7 +559,7 @@ const Header = forwardRef(function Header({
                   onClick={() => setExpandedFaqId(expandedFaqId === faq.id ? null : faq.id)}
                   aria-expanded={expandedFaqId === faq.id}
                 >
-                  <span className="faq-question-text">{renderBoldText(faq.title)}</span>
+                  <span className="faq-question-text">{renderBoldText(kochschulText.titel(faq))}</span>
                   <span className="faq-question-arrow">
                     {expandedFaqId === faq.id ? '▲' : '▼'}
                   </span>
@@ -565,7 +567,7 @@ const Header = forwardRef(function Header({
                 {expandedFaqId === faq.id && (
                   <div className="faq-answer">
                     {faq.description && (
-                      <p className="faq-answer-text">{renderBoldText(faq.description)}</p>
+                      <p className="faq-answer-text">{renderBoldText(kochschulText.beschreibung(faq))}</p>
                     )}
                     {faq.screenshot && (
                       <img
