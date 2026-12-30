@@ -920,6 +920,18 @@ const SCREENS = [
   },
   { name: 'rezept', run: async (page, shot) => { await openRecipe(page, 'Linsensuppe mit Kreuzkümmel'); await shot(); } },
   {
+    // Drucken auf dem iPhone: Das Fenster bleibt offen und zeigt das Blatt mit dem Knopf „Drucken“ (30.12.2026: blitzte nur auf)
+    name: 'druckfenster',
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: async (page, shot) => {
+      await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
+      const [fenster] = await Promise.all([page.waitForEvent('popup'), page.locator('.print-recipe-button').click()]);
+      await fenster.locator('.ppv-fensterleiste button').waitFor();
+      await fenster.waitForLoadState('load');
+      await shot(fenster);
+    },
+  },
+  {
     // Küchentypen als Text und als Symbol: Zwischen Text und Symbol muss Abstand sein (29.12.2026: klebte aneinander)
     name: 'rezept-kuechensymbol',
     run: async (page, shot) => {
@@ -3185,8 +3197,12 @@ async function main() {
           if (screen.loggedOut) await page.goto(URL, { waitUntil: 'load' }).then(() => page.locator('input[type="password"]').waitFor());
           else await login(page);
           let overflow = 0;
-          await screen.run(page, async () => {
+          await screen.run(page, async (fenster) => {
             await pause(page);
+            if (fenster) { // ein zweites Fenster statt der App
+              await fenster.screenshot({ path: file });
+              return;
+            }
             // Seitlich scrollbar? Dann ist etwas breiter als der Bildschirm (z. B. eine Knopfreihe).
             // Gemessen an der Fensterbreite der Variante: In der Handy-Emulation zoomt Chromium eine
             // zu breite Seite heraus, dann wächst innerWidth mit und der Vergleich damit sähe nichts

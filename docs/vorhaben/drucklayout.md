@@ -10,7 +10,7 @@ ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Alle sieben Stu
 **Ziel:** Die Konfiguration der Druckvorlagen unter Einstellungen › Drucklayout ist bedienbar und fühlt
 sich an wie Word: Menüband oben, das Blatt im Mittelpunkt, Formatvorlagen, Elemente verschiebbar. Dafür
 wird das Druckmodul vollständig umgebaut: nur noch ein Layoutsystem (Vorlagen), aufgeräumte Struktur.
-Der Druckablauf selbst (`printRunner`, `@page`, iOS-Weg) bleibt, wie er ist.
+Der Druckablauf selbst (`printRunner`, `@page`, iOS-Weg) bleibt, wie er ist (Ausnahme: der Fehler vom 30.12.2026 unten).
 
 **Auslöser (Eigentümer, 25.11.2026):** „Die Konfiguration der Layouttemplates ist von der Bedienbarkeit
 katastrophal“, dazu „Ich hätte lieber ein Word-Gefühl in der Einstellung der Templates“.
@@ -606,8 +606,17 @@ Druckvorschau in Chromium geprüft, nicht auf Papier und nicht auf iPhone oder i
 Alles Übrige bleibt gleich: Vorlagen-Formate sehen in Vorschau und Druck aus wie vorher, und die App wählt das
 Format wie vorher.
 
+**Fehler am iPhone behoben, 30.12.2026** (Meldung des Eigentümers mit Video, Branch `claude/magical-lovelace-cc4vvl`,
+noch kein PR): Beim Drucken blitzte nur ein leeres Fenster auf. `printRunner` schloss es direkt nach `print()`, Safari
+wartet dort aber nicht auf den Druckdialog. Jetzt bleibt es offen, druckt erst fertig geladen und zeigt das Blatt mit
+einem Knopf „Drucken“ (`druckfenster.js`, Bildschirm `druckfenster` der Sichtprüfung). Geprüft gegen den
+Produktions-Build in Chromium mit iPhone-Maßen, nicht am Gerät.
+
 ## Offen
 
+- **Nach dem Deploy des Fixes vom 30.12.2026 am iPhone drucken,** in der App vom Home-Bildschirm: Kommt der Druckdialog
+  von selbst, nach dem Tipp auf „Drucken“ oder gar nicht? Kommt er nicht, druckt iOS aus diesem Fenster nicht, und es
+  braucht einen anderen Weg (etwa ein PDF zum Teilen). Dasselbe einmal am iPad: Dort druckt die App ohne eigenes Fenster.
 - **Nach dem Deploy von Stufe 3 am Gerät ansehen:** Übersicht und Editor am iPhone (in der Session nur in
   Chromium geprüft), dort auch einmal ein Format per Linksswipe entfernen und „Rückgängig“ antippen (D12).
 - **Nach dem Deploy von Stufe 4 am Gerät ansehen:** das Menüband am iPhone (Reiter scrollen seitlich), das Blatt in
@@ -621,8 +630,6 @@ Format wie vorher.
 - **Produktivdaten:** Welche Formate im Live-Projekt gespeichert sind, ist von der Session aus nicht zu sehen.
   Nach dem Deploy von Stufe 1 einmal Einstellungen › Drucklayout öffnen, die umgestellten Formate prüfen und
   speichern.
-- **Abnahme am Gerät:** Der Druck auf iPhone und iPad lässt sich in der Session nicht prüfen. Der iOS-Weg in
-  `printRunner` wird in keiner Stufe logisch geändert; nach Stufe 1 trotzdem einmal am Gerät drucken.
 - **Tech-Check:** nichts mehr offen; P27 (Bedienbarkeit der Vorlagen-Konfiguration) ist mit dem Deploy von
   Stufe 5 behoben, P5 seit dem 28.12.2026 abgeschlossen, M20 und D12 behoben; das Dashboard führt PR #4077 als
   gemergt.

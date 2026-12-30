@@ -1,7 +1,9 @@
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import Button from '../Button';
 import PrintPage from './PrintPage';
+import { druckeImFenster, withTimeout } from './druckfenster';
 import { getPageSize } from '../../utils/print/printLayout';
 import { getFormatMarginCm } from '../../utils/print/printTemplates';
 import { erstelleT } from '../../i18n/texte';
@@ -9,7 +11,7 @@ import rezeptansichtTexte from '../../i18n/texte/rezeptansicht';
 import { hatEigenesBild, ladeKategorieBilder } from '../../utils/rezeptBilder';
 import { zeigeHinweis } from '../../utils/hinweis';
 
-// Ohne mitgegebenen Hinweis gilt der deutsche Text (Mehrsprachigkeit PR 6p)
+// Ohne mitgegebene Texte gilt Deutsch (Mehrsprachigkeit PR 6p)
 const T_DEUTSCH = erstelleT(rezeptansichtTexte, 'de');
 
 const ROOT_ID = 'print-root';
@@ -18,9 +20,6 @@ const BODY_CLASS = 'ppv-printing';
 const CLEANUP_FALLBACK_MS = 30000;
 const IMAGE_TIMEOUT_MS = 5000;
 const FONT_TIMEOUT_MS = 2000;
-
-const withTimeout = (promise, ms) =>
-  Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms))]);
 
 /** Resolves when every <img> in the container has loaded (or failed), or after the timeout. */
 function waitForImages(container, ms = IMAGE_TIMEOUT_MS) {
@@ -42,6 +41,7 @@ const isIOS = () =>
  * Renders <PrintPage mode="print"> into a detached #print-root container, sets a
  * single @page rule (size and margin in cm), waits for fonts and images and opens the print
  * dialog. Everything is removed again afterwards; the on-screen UI is never touched.
+ * iOS prints the same container from a window of its own (druckfenster.js).
  *
  * @param {object} options
  * @param {object} options.recipe
@@ -51,14 +51,15 @@ const isIOS = () =>
  * @param {string} [options.portionLabel]
  * @param {string} [options.sprache] - Sprache der festen Texte auf dem Blatt; ohne Angabe Deutsch
  *   (Phase B des Vorhabens Mehrsprachigkeit gibt hier die Sprache der App mit)
- * @param {string} [options.popupHinweis] - Hinweis in der geltenden Sprache, wenn iOS das Druckfenster blockiert
+ * @param {function(string): string} [options.t] - Texte der Rezeptansicht in der geltenden Sprache: Knopf im Druckfenster
+ *   und Hinweis, wenn iOS es blockiert
  * @returns {Promise<void>} resolves once the print dialog was handed over to the browser
  */
-export async function printRecipe({ recipe, format, servings, authorName, portionLabel, sprache, popupHinweis }) {
-  // iOS needs the popup to be opened synchronously inside the click handler.
-  const popup = isIOS() ? window.open('', '_blank') : null;
-  if (isIOS() && !popup) {
-    zeigeHinweis(popupHinweis || T_DEUTSCH('popupsErlauben'));
+export async function printRecipe({ recipe, format, servings, authorName, portionLabel, sprache, t = T_DEUTSCH }) {
+  // iOS needs the window to be opened synchronously inside the click handler.
+  const fenster = isIOS() ? window.open('', '_blank') : null;
+  if (isIOS() && !fenster) {
+    zeigeHinweis(t('popupsErlauben'));
     return;
   }
 
@@ -93,38 +94,41 @@ export async function printRecipe({ recipe, format, servings, authorName, portio
 
   flushSync(() => {
     root.render(
-      <PrintPage
-        mode="print"
-        recipe={recipe}
-        format={format}
-        servings={servings}
-        authorName={authorName}
-        portionLabel={portionLabel}
-        sprache={sprache}
-      />,
+      <>
+        {fenster && <div className="ppv-fensterleiste"><Button variant="primary">{t('drucken')}</Button></div>}
+        <PrintPage
+          mode="print"
+          recipe={recipe}
+          format={format}
+          servings={servings}
+          authorName={authorName}
+          portionLabel={portionLabel}
+          sprache={sprache}
+        />
+      </>,
     );
   });
+
+  if (fenster) {
+    const inhalt = container.outerHTML;
+    try {
+      // Schon wieder geschlossen, während die Kategoriebilder luden: nichts mehr zu drucken
+      if (!fenster.closed) {
+        await druckeImFenster(fenster, {
+          inhalt, bodyClass: BODY_CLASS, titel: recipe.title || '', sprache: sprache || 'de',
+        });
+      }
+    } finally {
+      cleanup();
+    }
+    return;
+  }
 
   try {
     if (document.fonts?.ready) await withTimeout(document.fonts.ready, FONT_TIMEOUT_MS);
     await waitForImages(container);
   } catch {
     // Fonts or images failing must not block printing.
-  }
-
-  if (popup) {
-    const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
-      .map((el) => el.outerHTML)
-      .join('\n');
-    popup.document.write(
-      `<html><head>${styles}</head><body class="${BODY_CLASS}">${container.outerHTML}</body></html>`,
-    );
-    popup.document.close();
-    popup.focus();
-    popup.print();
-    popup.close();
-    cleanup();
-    return;
   }
 
   window.addEventListener('afterprint', cleanup, { once: true });
