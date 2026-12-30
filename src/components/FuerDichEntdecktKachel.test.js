@@ -95,6 +95,25 @@ describe('FuerDichEntdecktKachel in anderer Sprache (Mehrsprachigkeit PR 6e)', (
     expect(screen.getByText('1 recipe · October 2026')).toBeInTheDocument();
   });
 
+  test('Rubrik und Thema erscheinen übersetzt, eine Rubrik ohne Übersetzung im Original', () => {
+    const thema = {
+      ...systemListe,
+      description: 'Lange nicht gesehen',
+      themeLabel: 'Erinnerung',
+      textUebersetzung: {
+        quelle: { name: 'Für dich entdeckt', description: 'Lange nicht gesehen', rubrik: 'Erinnerung' },
+        en: { name: 'Discovered for you', description: 'Long time no see', rubrik: 'Memory' },
+      },
+    };
+    const { unmount } = renderWithProviders(<FuerDichEntdecktKachel list={thema} recipes={[{ id: 'r1' }]} />, { sprache: 'en', inhalteUebersetzen: true });
+    expect(screen.getByText('Memory')).toHaveClass('fuer-dich-entdeckt-eyebrow');
+    expect(screen.getByText('Long time no see')).toBeInTheDocument();
+    expect(screen.queryByText('Erinnerung')).not.toBeInTheDocument();
+    unmount();
+    renderWithProviders(<FuerDichEntdecktKachel list={{ ...thema, themeLabel: 'Saison' }} recipes={[{ id: 'r1' }]} />, { sprache: 'en', inhalteUebersetzen: true });
+    expect(screen.getByText('Saison')).toHaveClass('fuer-dich-entdeckt-eyebrow');
+  });
+
   test('eigene Listennamen und gepflegte Themen bleiben', () => {
     renderWithProviders(
       <FuerDichEntdecktKachel list={{ ...systemListe, systemKey: undefined, name: 'Meine Liste', description: 'Kürbis-Zeit' }} recipes={[{ id: 'r1' }, { id: 'r2' }]} />,

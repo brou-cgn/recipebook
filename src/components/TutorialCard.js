@@ -5,6 +5,7 @@ import { tutorialKategorieAnzeige } from '../utils/tutorialKategorien';
 import { extractYouTubeVideoId, getYouTubeThumbnailUrl, getYouTubeFrameUrls } from '../utils/youtubeUtils';
 import { useTexte } from '../contexts/SpracheContext';
 import kochbuchTexte from '../i18n/texte/kochbuch';
+import { useTutorialTitel } from '../hooks/useMenueEventText';
 
 // Same timings as the long-press on the "Rezept hinzufügen" button in
 // RecipeList.js, so both gestures feel identical.
@@ -75,6 +76,7 @@ function CategoryIcon({ category }) {
 // without taking one away.
 function TutorialCard({ tutorial, onEdit }) {
   const t = useTexte(kochbuchTexte);
+  const titel = useTutorialTitel()(tutorial);
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
   const [thumbFailed, setThumbFailed] = useState(false);
   const longPressTimer = useRef(null);
@@ -145,7 +147,7 @@ function TutorialCard({ tutorial, onEdit }) {
 
   const ContentTag = videoId ? 'button' : 'a';
   const contentTagProps = videoId
-    ? { type: 'button', 'aria-label': t('videoAbspielen', { titel: tutorial.title }) }
+    ? { type: 'button', 'aria-label': t('videoAbspielen', { titel }) }
     : { href: tutorial.videoUrl, target: '_blank', rel: 'noopener noreferrer' };
 
   return (
@@ -159,7 +161,7 @@ function TutorialCard({ tutorial, onEdit }) {
         onPointerCancel={cancelLongPress}
         onPointerLeave={cancelLongPress}
         onContextMenu={onEdit ? (e) => e.preventDefault() : undefined}
-        title={onEdit ? t('tutorialBearbeiten', { titel: tutorial.title }) : undefined}
+        title={onEdit ? t('tutorialBearbeiten', { titel }) : undefined}
         {...contentTagProps}
       >
         <div className="tutorial-card-thumb">
@@ -188,7 +190,7 @@ function TutorialCard({ tutorial, onEdit }) {
         </div>
         <div className="tutorial-card-body">
           <div className="tutorial-card-text">
-            <h3>{tutorial.title}</h3>
+            <h3>{titel}</h3>
             <span className="kulinarik-tag">
               {tutorialKategorieAnzeige(tutorial.category, t) || t('tutorial')}
             </span>
@@ -198,7 +200,7 @@ function TutorialCard({ tutorial, onEdit }) {
       {isPlayerOpen && (
         <TutorialVideoModal
           videoId={videoId}
-          title={tutorial.title}
+          title={titel}
           onClose={() => setIsPlayerOpen(false)}
         />
       )}

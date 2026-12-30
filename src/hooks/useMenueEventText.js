@@ -27,3 +27,16 @@ export function useEventName() {
     [sprache, inhalteUebersetzen],
   );
 }
+
+/**
+ * Titel eines Tutorials (`title`) in der geltenden Sprache (Mehrsprachigkeit PR 6w), wie useMenueText.
+ * Bearbeitet wird das Original (TutorialForm).
+ * @returns {(tutorial: object) => string}
+ */
+export function useTutorialTitel() {
+  const { sprache, inhalteUebersetzen } = useSprache();
+  return useCallback(
+    (tutorial) => uebersetzterText(tutorial, 'name', sprache, inhalteUebersetzen, 'title'),
+    [sprache, inhalteUebersetzen],
+  );
+}

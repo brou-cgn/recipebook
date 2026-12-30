@@ -31,13 +31,13 @@ const NACHTRAEGE = [
     textNurAdmins: 'Inhaltsübersetzungen nachtragen dürfen nur Admins.',
   },
   {
-    titel: 'Listen, Menüs und Events übersetzen',
-    text: 'Namen und Beschreibungen neuer und geänderter privater Listen, Menüs und Events übersetzt die App '
+    titel: 'Listen, Menüs, Events und Tutorials übersetzen',
+    text: 'Namen und Beschreibungen neuer und geänderter privater Listen, Menüs, Events und Tutorials übersetzt die App '
       + 'automatisch. Hier trägst du die Übersetzungen für den Bestand aller Mitglieder nach, erst die Listen, '
-      + 'dann die Menüs, dann die Events; Einträge mit passender Übersetzung und die öffentliche Liste werden '
+      + 'dann Menüs, Events und Tutorials; Einträge mit passender Übersetzung und die öffentliche Liste werden '
       + 'übersprungen. Zählt zum Tageslimit der Titel.',
     aufruf: trageTextUebersetzungenNach,
-    textNurAdmins: 'Übersetzungen von Listen, Menüs und Events nachtragen dürfen nur Admins.',
+    textNurAdmins: 'Übersetzungen von Listen, Menüs, Events und Tutorials nachtragen dürfen nur Admins.',
     einheit: 'Einträge',
   },
 ];

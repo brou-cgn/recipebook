@@ -301,6 +301,25 @@ test('menus und events (Mehrsprachigkeit PR 6u): textUebersetzung schreiben nur 
   await assertFails(as.user(env, 'reader').doc('users/editor/events/e2').set({ eventName: 'Fremd' }));
 });
 
+test('tutorials (Mehrsprachigkeit PR 6w): textUebersetzung schreiben nur Cloud Functions', async () => {
+  const uebersetzung = { quelle: { name: 'Pizzateig schleifen', description: '' }, en: { name: 'Shaping pizza dough', description: '' } };
+  await seed(env, (db) => db.doc('tutorials/t1').set({ title: 'Pizzateig schleifen', textUebersetzung: uebersetzung }));
+  for (const uid of ['editor', 'admin']) {
+    const db = as.user(env, uid);
+    await assertFails(db.doc('tutorials/t1').update({ textUebersetzung: { quelle: { name: 'Erfunden', description: '' } } }));
+    await assertFails(db.doc('tutorials/t1').update({ textUebersetzung: firebase.firestore.FieldValue.delete() }));
+    await assertFails(db.collection('tutorials').add({ title: 'X', textUebersetzung: {} }));
+  }
+  // Was die App schreibt, bleibt erlaubt: anlegen, Titel ändern, löschen; ohne Bearbeitungsrecht nur lesen.
+  const editor = as.user(env, 'editor');
+  await assertSucceeds(editor.collection('tutorials').add({ title: 'Neu', videoUrl: 'https://x/v', createdBy: 'editor' }));
+  await assertSucceeds(editor.doc('tutorials/t1').update({ title: 'Teig rundschleifen' }));
+  const reader = as.user(env, 'reader');
+  await assertSucceeds(reader.doc('tutorials/t1').get());
+  await assertFails(reader.doc('tutorials/t1').update({ title: 'Fremd' }));
+  await assertSucceeds(editor.doc('tutorials/t1').delete());
+});
+
 test('groups (Mehrsprachigkeit PR 6u): textUebersetzung schreiben nur Cloud Functions', async () => {
   await seed(env, async (db) => {
     await db.doc('groups/g1').update({ name: 'Grillen', textUebersetzung: { quelle: { name: 'Grillen', description: '' } } });

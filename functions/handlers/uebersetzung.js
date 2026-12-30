@@ -33,8 +33,8 @@
  * uebersetzeListenwerteAutomatisch (Trigger auf settings/app, PR 6t) übersetzt neue Listenwerte
  * selbst, sobald eine Liste sich ändert, und füllt dabei nur leere Felder.
  *
- * uebersetzeListenTexte, uebersetzeMenueTexte und uebersetzeEventTexte (Trigger auf groups/{id},
- * menus/{id} und users/{uid}/events/{id}, PR 6u) übersetzen Namen und Beschreibungen wie die
+ * uebersetzeListenTexte, uebersetzeMenueTexte, uebersetzeEventTexte und uebersetzeTutorialTexte (Trigger auf
+ * groups/{id}, menus/{id}, users/{uid}/events/{id} und tutorials/{id}, PR 6u und 6w) übersetzen Namen und Beschreibungen wie die
  * Rezepttitel, sobald ein Dokument angelegt wird oder sich Name oder Beschreibung ändern, und
  * schreiben das Feld `textUebersetzung` (Aufbau in shared/namenUebersetzung.js);
  * backfillTextUebersetzungen (nur admin) trägt sie für den Bestand nach.
@@ -58,7 +58,7 @@ const {
 } = require('../shared/titelUebersetzung');
 const {
   MAX_NAMEN_JE_AUFRUF,
-  NAMEN_RESPONSE_SCHEMA,
+  baueNamenSchema,
   quelleAus,
   baueNamenPrompt,
   pruefeNamenAntwort,
@@ -826,29 +826,29 @@ exports.uebersetzeListenwerteAutomatisch = onDocumentWritten(
     },
 );
 
-// ── Namen und Beschreibungen von Listen, Menüs und Events (PR 6u) ───────────
+// ── Namen und Beschreibungen von Listen, Menüs, Events und Tutorials (PR 6u, 6w) ──
 
 /**
  * Tageslimits in aiTitelUebersetzungLimits (wie Rezepttitel, je übersetztem Dokument, fail closed):
- * Die drei Trigger zählen gemeinsam unter einem eigenen Schlüssel, damit eine Schleife hier nicht die
+ * Die Trigger zählen gemeinsam unter einem eigenen Schlüssel, damit eine Schleife hier nicht die
  * Rezepttitel aufhält; der Backfill zählt beim Admin mit seinen Titeln zusammen.
  */
 const LIMIT_TEXTE_AUTOMATIK = 1000;
 const AUTOMATIK_TEXTE = {...AUTOMATIK, userId: 'automatikTexte'};
 /** Reihenfolge im Backfill; der Cursor nennt die Art („menue|<id>“). */
-const TEXT_ARTEN = ['liste', 'menue', 'event'];
+const TEXT_ARTEN = ['liste', 'menue', 'event', 'tutorial'];
 const EVENT_PFAD = /^users\/[^/]+\/events\/[^/]+$/;
 
 /**
- * Ein Gemini-Aufruf für Name und Beschreibung eines oder mehrerer Dokumente einer Art.
+ * Ein Gemini-Aufruf für Name, Beschreibung und Rubrik eines oder mehrerer Dokumente einer Art.
  * @param {string} apiKey
- * @param {string} art - liste, menue oder event
- * @param {Array<{name: string, description: string}>} quellen
+ * @param {string} art - aus TEXT_ARTEN
+ * @param {Array<{name: string, description: string, rubrik?: string}>} quellen
  * @return {Promise<{ergebnisse: Array<object|null>, ki: (object|null)}>} ergebnisse: je Dokument
  *   {en, fr} oder null; ki: angefragtes und antwortendes Modell (geminiJson)
  */
 async function uebersetzeNamen(apiKey, art, quellen) {
-  const json = await geminiJson(apiKey, {zweck: 'namen', prompt: baueNamenPrompt(art, quellen), schema: NAMEN_RESPONSE_SCHEMA},
+  const json = await geminiJson(apiKey, {zweck: 'namen', prompt: baueNamenPrompt(art, quellen), schema: baueNamenSchema(quellen)},
       `namenUebersetzung (${quellen.length} × ${art})`);
   if (json === null) return {ergebnisse: quellen.map(() => null), ki: null};
   return {ergebnisse: pruefeNamenAntwort(json.antwort, quellen), ki: json.ki};
@@ -879,10 +879,10 @@ async function speichereNamen(eintrag, ergebnis, ki) {
 }
 
 /**
- * Trigger einer Art: übersetzt Name und Beschreibung eines neuen Dokuments oder nach einer Änderung
- * an einem von beiden. Andere Änderungen (Rezepte, Mitglieder, Getränke) und das eigene Schreiben
- * lösen keinen KI-Aufruf aus, weil `textUebersetzung` dann schon passt.
- * @param {string} art - liste, menue oder event
+ * Trigger einer Art: übersetzt Name und Beschreibung (bei Listen auch die Rubrik des Themas) eines neuen
+ * Dokuments oder nach einer Änderung daran. Andere Änderungen (Rezepte, Mitglieder, Getränke) und das
+ * eigene Schreiben lösen keinen KI-Aufruf aus, weil `textUebersetzung` dann schon passt.
+ * @param {string} art - aus TEXT_ARTEN
  * @param {string} document - Pfadmuster des Triggers
  * @param {string} name - Name der Function, für Protokolle
  * @return {Function}
@@ -938,6 +938,7 @@ function namenTrigger(art, document, name) {
 exports.uebersetzeListenTexte = namenTrigger('liste', 'groups/{groupId}', 'uebersetzeListenTexte');
 exports.uebersetzeMenueTexte = namenTrigger('menue', 'menus/{menuId}', 'uebersetzeMenueTexte');
 exports.uebersetzeEventTexte = namenTrigger('event', 'users/{userId}/events/{eventId}', 'uebersetzeEventTexte');
+exports.uebersetzeTutorialTexte = namenTrigger('tutorial', 'tutorials/{tutorialId}', 'uebersetzeTutorialTexte');
 
 /**
  * Cursor des Backfills: null (Anfang), „<art>|“ (Anfang einer Art) oder „<art>|<nach>“, wobei
@@ -956,7 +957,7 @@ function pruefeTextBackfillEingabe(data) {
     const nachGueltig = nach === null || (nach.length <= MAX_ID_LAENGE * 2 &&
       (art === 'event' ? EVENT_PFAD.test(nach) : !nach.includes('/') && nach.trim() === nach && nach !== ''));
     if (!TEXT_ARTEN.includes(art) || !nachGueltig) {
-      throw new HttpsError('invalid-argument', 'cursor muss „<liste|menue|event>|<ID>“ oder null sein');
+      throw new HttpsError('invalid-argument', `cursor muss „<${TEXT_ARTEN.join('|')}>|<ID>“ oder null sein`);
     }
   }
   const anzahl = data?.anzahl ?? BACKFILL_ANZAHL_STANDARD;
@@ -974,20 +975,21 @@ function pruefeTextBackfillEingabe(data) {
 function textSammlung(db, art) {
   if (art === 'liste') return db.collection('groups');
   if (art === 'menue') return db.collection('menus');
+  if (art === 'tutorial') return db.collection('tutorials');
   return db.collectionGroup('events');
 }
 
 /**
- * Cloud Function: Übersetzungen der Namen und Beschreibungen von Listen, Menüs und Events für den
+ * Cloud Function: Übersetzungen der Namen und Beschreibungen von Listen, Menüs, Events und Tutorials für den
  * Bestand nachtragen (nur admin), wie backfillTitelUebersetzungen.
  *
  * Eingabe: {cursor: string|null, anzahl: 1 bis 50 (Standard 25)}. Geht die Arten nacheinander durch
- * (Listen, Menüs, Events), je Aufruf eine Seite einer Art nach Dokument-ID bzw. Pfad ab dem Cursor.
+ * (Listen, Menüs, Events, Tutorials), je Aufruf eine Seite einer Art nach Dokument-ID bzw. Pfad ab dem Cursor.
  * Übersprungen werden die öffentliche Systemliste, Dokumente ohne Namen und solche mit passender
  * Übersetzung; die übrigen gehen mit bis zu 25 je Gemini-Aufruf an die KI. Jedes übersetzte Dokument
  * zählt gegen das Tageslimit des Admins für Titel.
  *
- * Antwort wie backfillTitelUebersetzungen; `gesamt` (nur beim ersten Aufruf) zählt alle drei Arten,
+ * Antwort wie backfillTitelUebersetzungen; `gesamt` (nur beim ersten Aufruf) zählt alle Arten,
  * `naechsterCursor` nennt die Art.
  */
 exports.backfillTextUebersetzungen = onCall(
@@ -1006,7 +1008,7 @@ exports.backfillTextUebersetzungen = onCall(
       const {art, nach, anzahl} = pruefeTextBackfillEingabe(request.data);
       const caller = await requireAiCaller(request.auth);
       if (!caller.isAdmin) {
-        throw new HttpsError('permission-denied', 'Übersetzungen von Listen, Menüs und Events nachtragen dürfen nur Admins.');
+        throw new HttpsError('permission-denied', 'Übersetzungen von Listen, Menüs, Events und Tutorials nachtragen dürfen nur Admins.');
       }
       const apiKey = geminiApiKey.value();
       if (!apiKey) {
@@ -1104,7 +1106,7 @@ exports.backfillTextUebersetzungen = onCall(
 );
 
 /**
- * Anzahl aller Listen, Menüs und Events für die Fortschrittsanzeige; fehlt eine Zahl, fehlt die Summe.
+ * Anzahl aller Listen, Menüs, Events und Tutorials für die Fortschrittsanzeige; fehlt eine Zahl, fehlt die Summe.
  * @param {object} db - Firestore
  * @return {Promise<number|null>}
  */

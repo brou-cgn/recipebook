@@ -1,12 +1,13 @@
 /**
- * Namen und Beschreibungen von Listen, Menüs und Events in der geltenden Sprache (Vorhaben
+ * Namen und Beschreibungen von Listen, Menüs, Events und Tutorials in der geltenden Sprache (Vorhaben
  * Mehrsprachigkeit, PR 6u, docs/vorhaben/mehrsprachigkeit.md). Muster: Rezepttitel (src/i18n/rezeptTitel.js).
  *
- * Die Übersetzung schreiben die Cloud Functions uebersetzeListenTexte, uebersetzeMenueTexte und
- * uebersetzeEventTexte in das Feld `textUebersetzung` ({quelle: {name, description}, originalSprache,
+ * Die Übersetzung schreiben die Cloud Functions uebersetzeListenTexte, uebersetzeMenueTexte,
+ * uebersetzeEventTexte und uebersetzeTutorialTexte in das Feld `textUebersetzung` ({quelle: {name, description}, originalSprache,
  * en: {name, description}, fr: {…}, …}, functions/shared/namenUebersetzung.js). `name` und `description`
- * sind dort die Schlüssel, im Dokument heißt das Feld je nach Art anders (Events: `eventName`, ohne
- * Beschreibung). Angezeigt wird sie je Feld nur, wenn
+ * sind dort die Schlüssel, im Dokument heißt das Feld je nach Art anders (Events: `eventName`,
+ * Tutorials: `title`, beide ohne Beschreibung). Bei der Liste „Für dich entdeckt“ steht daneben `rubrik` für die Rubrik über dem Thema
+ * (im Dokument `themeLabel`). Angezeigt wird sie je Feld nur, wenn
  *  - Übersetzungen eingeschaltet sind (`aktiv`; in der App die Berechtigung sprachwahl, siehe
  *    `inhalteUebersetzen` im SpracheContext),
  *  - sie zum aktuellen Text passt (`quelle.<feld>` gleich dem getrimmten Feld des Dokuments; nach einer
@@ -31,14 +32,14 @@ function passendeUebersetzung(objekt, feld, dokFeld) {
 
 /**
  * @param {object} objekt - Liste, Menü oder Event aus Firestore
- * @param {'name'|'description'} feld - Schlüssel in textUebersetzung
+ * @param {'name'|'description'|'rubrik'} feld - Schlüssel in textUebersetzung
  * @param {string} sprache - geltende Sprache
  * @param {boolean} [aktiv] - Übersetzungen anzeigen
- * @param {string} [dokFeld] - Feld im Dokument, wenn es anders heißt (Events: 'eventName')
- * @returns {string} Text für die Anzeige; die Beschreibung getrimmt, der Name wie gespeichert
+ * @param {string} [dokFeld] - Feld im Dokument, wenn es anders heißt (Events: 'eventName', Tutorials: 'title')
+ * @returns {string} Text für die Anzeige; Beschreibung und Rubrik getrimmt, der Name wie gespeichert
  */
 export function uebersetzterText(objekt, feld, sprache, aktiv = true, dokFeld = feld) {
-  const original = feld === 'description' ? getrimmt(objekt, dokFeld) : (objekt?.[dokFeld] || '');
+  const original = feld === 'name' ? (objekt?.[dokFeld] || '') : getrimmt(objekt, dokFeld);
   if (!aktiv || sprache === ORIGINAL_SPRACHE) return original;
   const uebersetzung = passendeUebersetzung(objekt, feld, dokFeld);
   const text = uebersetzung?.[sprache]?.[feld];
