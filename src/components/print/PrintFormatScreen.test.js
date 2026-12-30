@@ -5,12 +5,13 @@ import PrintFormatScreen from './PrintFormatScreen';
 import { createFlowFormat, migrateFormat } from '../../utils/print/printFormats';
 
 // Der Vorlagen-Editor hat eigene Tests; hier geht es um Leiste, Regel, Speichern und Schließen.
-jest.mock('./TemplateFormatEditor', () => function FakeTemplateEditor({ format, onChange, previewRecipe, authorName }) {
+jest.mock('./TemplateFormatEditor', () => function FakeTemplateEditor({ format, onChange, previewRecipe, authorName, footerStart }) {
   return (
     <div data-testid="template-editor">
       <span>vorlage {format.template}</span>
       <button type="button" onClick={() => onChange({ ...format, template: 'minimal' })}>auf schlicht</button>
       {previewRecipe && <span>vorschau {previewRecipe.title} von {authorName}</span>}
+      <footer>{footerStart}</footer>
     </div>
   );
 });

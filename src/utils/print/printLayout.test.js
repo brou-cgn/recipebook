@@ -1,5 +1,5 @@
 import {
-  getPageSize, elementTextStyle,
+  getPageSize, textStyleCss, textStyleVars, fontShortName,
   DEFAULT_PRINT_PAGE_WIDTH_CM, DEFAULT_PRINT_PAGE_HEIGHT_CM, DEFAULT_PRINT_FONT_FAMILY, PRINT_FONT_OPTIONS,
 } from './printLayout';
 
@@ -20,24 +20,39 @@ describe('getPageSize', () => {
   });
 });
 
-describe('elementTextStyle', () => {
-  test('no formatting gives an empty style', () => {
-    expect(elementTextStyle({})).toEqual({});
+const plain = { fontFamily: '', fontSizeScale: 1, fontBold: false, fontItalic: false, fontUnderline: false, fontColor: '', align: 'left' };
+
+describe('textStyleCss', () => {
+  test('a plain style still names weight, style, decoration and alignment (they may switch a default off)', () => {
+    expect(textStyleCss(plain)).toEqual({ fontWeight: 'normal', fontStyle: 'normal', textDecoration: 'none', textAlign: 'left' });
   });
-  test('size factor, bold, italic, underline, colour and alignment', () => {
-    expect(elementTextStyle({
-      fontSizeScale: 1.5, fontBold: true, fontItalic: true, fontUnderline: true,
-      fontColor: '#123456', textAlignH: 'center',
+  test('own font, size factor, bold, italic, underline and colour', () => {
+    expect(textStyleCss({
+      fontFamily: 'Arial, sans-serif', fontSizeScale: 1.5, fontBold: true, fontItalic: true, fontUnderline: true, fontColor: '#123456', align: 'center',
     })).toEqual({
-      fontSize: '1.5em', fontWeight: 'bold', fontStyle: 'italic', textDecoration: 'underline',
+      fontFamily: 'Arial, sans-serif', fontSize: '1.5em', fontWeight: 'bold', fontStyle: 'italic', textDecoration: 'underline',
       color: '#123456', textAlign: 'center',
     });
   });
-  test('fontSizeScale 1 is ignored', () => {
-    expect(elementTextStyle({ fontSizeScale: 1 }).fontSize).toBeUndefined();
+});
+
+describe('textStyleVars', () => {
+  test('one set of sheet variables per style; font and colour only when the style has its own', () => {
+    const vars = textStyleVars({ title: { ...plain, fontBold: true, align: 'center' }, text: { ...plain, fontFamily: 'Arial', fontColor: '#ff0000', fontSizeScale: 0.9 } });
+    expect(vars).toEqual({
+      '--ppf-title-scale': '1', '--ppf-title-weight': 'bold', '--ppf-title-style': 'normal', '--ppf-title-deco': 'none', '--ppf-title-align': 'center',
+      '--ppf-text-font': 'Arial', '--ppf-text-scale': '0.9', '--ppf-text-weight': 'normal', '--ppf-text-style': 'normal', '--ppf-text-deco': 'none',
+      '--ppf-text-color': '#ff0000', '--ppf-text-align': 'left',
+    });
   });
-  test('switched-off flags leave no keys behind', () => {
-    expect(elementTextStyle({ fontBold: false, fontItalic: false, fontUnderline: false })).toEqual({});
+});
+
+describe('fontShortName', () => {
+  test('the label of a known font without its kind, else the first family', () => {
+    expect(fontShortName("Georgia, 'Times New Roman', serif")).toBe('Georgia');
+    expect(fontShortName("'Courier New', Courier, monospace")).toBe('Courier New');
+    expect(fontShortName("'Comic Sans MS', cursive")).toBe('Comic Sans MS');
+    expect(fontShortName('')).toBe('');
   });
 });
 

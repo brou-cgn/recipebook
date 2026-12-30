@@ -99,7 +99,13 @@ erzwungen — wo das gilt, steht die Datei dabei.
   neue Storage-Ordner ebenso (`storage.rules`). Erzwungen durch `src/securityDocsPolicy.test.js`.
   Hängt eine Collection an einem Konto, räumt `functions/accountCleanup.js` sie beim Löschen des Kontos auf
   (`accountCleanup.test.js` vergleicht mit `firestore.rules`, Tech-Check S49).
+- Am eigenen Profil (`users/{uid}`) schreiben Mitglieder nur die Felder der Positivliste `aendertEigenesProfil`
+  (`firestore.rules`, Tech-Check S54). Speichert die App dort ein neues Feld, gehört es in diese Liste und in
+  `rules-tests/profil.test.js`, sonst scheitert das Speichern. Rechte und Freischaltungen gehören nie hinein.
 - Gäste (nicht angemeldet) lesen nur per Freigabe-Link.
+- HTML aus einer Function: Text durch `escapeHtml` (`functions/shared/common.js`), JSON in einem script-Block durch
+  `jsonImScript` (`functions/shared/jsonImScript.js`), nie `JSON.stringify` direkt. Erzwungen durch
+  `functions/jsonImScript.test.js` (Tech-Check F6, S55).
 - Keine Secrets im Repo.
 
 ## UI-Regeln
@@ -268,7 +274,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Modul ersetzen, das es benutzt, oder ein Firestore ohne Dokumente einsetzen (`config/jest/leereDatenbank.js`). In
   `jest.mock` einfache Funktionen statt `jest.fn(() => …)`: `resetMocks` nimmt denen vor jedem Test die Antwort.
 - Auf das Ereignis warten (`waitFor`) oder die Uhr stellen (`jest.useFakeTimers`), nicht eine feste Zeit. Nur was
-  ausbleiben soll, braucht eine kurze Frist.
+  ausbleiben soll, braucht eine kurze Frist. `findBy…` und `waitFor` warten bis zu fünf Sekunden (`src/setupTests.js`,
+  geprüft durch `src/testFristen.test.js`), damit eine volle CI keinen Test scheitern lässt.
 - Komponententests mit dem Helper `renderWithProviders` (`src/test-utils.js`). Standard ist
   Deutsch; `renderWithProviders(ui, { sprache: 'en' })` bzw. `'fr'` rendert in einer anderen Sprache.
 - Sichtprüfung: Wer UI ändert und Java plus Playwright hat, fotografiert die Bildschirme vorher und

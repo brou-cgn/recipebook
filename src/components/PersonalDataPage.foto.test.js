@@ -27,7 +27,7 @@ jest.mock('../utils/profilfotoFirestore', () => ({
   loescheProfilfoto: (...args) => mockLoesche(...args),
 }));
 
-jest.mock('../utils/userManagement', () => ({}));
+jest.mock('../utils/userManagement', () => ({ canUseShortcuts: () => false }));
 jest.mock('../utils/pushNotifications', () => ({}));
 
 const nutzer = { id: 'user-1', vorname: 'John', nachname: 'Doe', email: 'john@example.com' };

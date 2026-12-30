@@ -3,26 +3,33 @@
  *
  * A flow format does not position boxes: its content flows top to bottom like a
  * Word document (and continues on the next page when it is long). The format only
- * stores a small set of style options plus optional per-element text formatting:
+ * stores a small set of style options plus the four text styles (Formatvorlagen):
  *
  *   {
  *     layoutType: 'flow',
  *     template: 'classic',            // which template the style started from
  *     style: { ...FLOW_STYLE },       // complete resolved options (see below)
- *     overrides: { title: { fontSizeScale, fontBold, fontItalic, fontUnderline, fontColor, textAlignH } }
+ *     styles: { title, heading, text, info },  // Formatvorlagen (Stufe 5), each complete:
+ *                                      //   { fontFamily ('' = wie das Blatt), fontSizeScale, fontBold, fontItalic,
+ *                                      //     fontUnderline, fontColor ('' = wie die Vorlage), align }
+ *     order: ['title', 'photos', ...]  // Reihenfolge auf dem Blatt (printOrder.js), Stufe 6
  *   }
+ *
+ * Bis Stufe 5 trug ein Format `overrides` (Formatierung je Element) und `style.titleAlign`; beide werden beim Lesen
+ * in `styles` überführt (stylesFromLegacy) und nicht mehr gespeichert.
  */
 import {
   DEFAULT_PRINT_FONT_FAMILY,
   DEFAULT_PRINT_PAGE_WIDTH_CM,
   DEFAULT_PRINT_PAGE_HEIGHT_CM,
 } from './printLayout';
+import { FLOW_ORDER_DEFAULT, isDefaultOrder } from './printOrder';
 
 /** Elements of the flow layout (the photos are one element). */
 export const FLOW_ELEMENTS = [
   { id: 'title', label: 'Titel' },
   { id: 'authorDate', label: 'Autor & Datum' },
-  { id: 'metadata', label: 'Kulinarik / Zeit / Infos' },
+  { id: 'metadata', label: 'Infos' },
   { id: 'photos', label: 'Fotos' },
   { id: 'ingredients', label: 'Zutaten' },
   { id: 'steps', label: 'Zubereitung' },
@@ -64,7 +71,7 @@ export const FLOW_PHOTO_ASPECTS = [
   { value: 'none', label: 'Original' },
 ];
 export const FLOW_COLUMNS = [
-  { value: 'two', label: 'Zutaten und Zubereitung nebeneinander' },
+  { value: 'two', label: 'Nebeneinander' },
   { value: 'one', label: 'Untereinander' },
 ];
 export const FLOW_METADATA_STYLES = [
@@ -76,6 +83,16 @@ export const FLOW_ALIGNMENTS = [
   { value: 'center', label: 'Mitte' },
   { value: 'right', label: 'Rechts' },
 ];
+
+/** Die vier Formatvorlagen (Stufe 5): Titel, Überschriften der Abschnitte, Fließtext (Zutaten, Zubereitung), Infos. */
+export const FLOW_TEXT_STYLES = [
+  { id: 'title', label: 'Titel' },
+  { id: 'heading', label: 'Überschrift' },
+  { id: 'text', label: 'Text' },
+  { id: 'info', label: 'Infos' },
+];
+/** Welche Formatvorlage ein Textelement des Blatts trägt (Fotos keine) */
+export const STYLE_OF_ELEMENT = { title: 'title', authorDate: 'info', metadata: 'info', ingredients: 'text', steps: 'text' };
 
 export const PAPER_PRESETS = [
   { id: 'a4', label: 'A4 (21 × 29,7 cm)', widthCm: DEFAULT_PRINT_PAGE_WIDTH_CM, heightCm: DEFAULT_PRINT_PAGE_HEIGHT_CM },
@@ -115,7 +132,6 @@ export const FLOW_STYLE_DEFAULTS = {
   accent: '#333333',
   spacing: 'normal',
   headingStyle: 'underline',
-  titleAlign: 'center',
   metadataStyle: 'line',
   photoPosition: 'top',
   photoSize: 'l',
@@ -125,6 +141,18 @@ export const FLOW_STYLE_DEFAULTS = {
   tintIngredients: false,
   marginCm: 1.5,
   show: { title: true, authorDate: true, metadata: true, photos: true, ingredients: true, steps: true },
+};
+
+const TEXT_STYLE = (align, fontBold) => ({ fontFamily: '', fontSizeScale: 1, fontBold, fontItalic: false, fontUnderline: false, fontColor: '', align });
+/**
+ * Die Formatvorlagen, wie das Blatt sie ohne Angaben zeichnet (PrintPage.css: Titel und Überschriften fett).
+ * fontSizeScale 1 ist die Größe des Blatts, fontFamily '' die Schriftart des Blatts, fontColor '' die Farbe der Vorlage.
+ */
+export const FLOW_TEXT_STYLE_DEFAULTS = {
+  title: TEXT_STYLE('center', true),
+  heading: TEXT_STYLE('left', true),
+  text: TEXT_STYLE('left', false),
+  info: TEXT_STYLE('center', false),
 };
 
 export const PRINT_TEMPLATES = [
@@ -142,10 +170,10 @@ export const PRINT_TEMPLATES = [
       fontFamily: "Helvetica, Arial, sans-serif",
       accent: '#a33a26',
       headingStyle: 'bar',
-      titleAlign: 'left',
       metadataStyle: 'plain',
       photoAspect: '4/3',
     },
+    styles: { title: { align: 'left' }, info: { align: 'left' } },
   },
   {
     id: 'card',
@@ -153,12 +181,12 @@ export const PRINT_TEMPLATES = [
     description: 'Foto links neben dem Titel, getönte Zutatenspalte.',
     style: {
       accent: '#7a4e2d',
-      titleAlign: 'left',
       photoPosition: 'left',
       photoSize: 'm',
       photoAspect: '1/1',
       tintIngredients: true,
     },
+    styles: { title: { align: 'left' }, info: { align: 'left' } },
   },
   {
     id: 'compact',
@@ -168,12 +196,12 @@ export const PRINT_TEMPLATES = [
       fontFamily: "Arial, Helvetica, sans-serif",
       baseSize: 's',
       spacing: 'compact',
-      titleAlign: 'left',
       photoPosition: 'right',
       photoSize: 's',
       photoAspect: '3/2',
       marginCm: 1.2,
     },
+    styles: { title: { align: 'left' }, info: { align: 'left' } },
   },
   {
     id: 'minimal',
@@ -183,11 +211,11 @@ export const PRINT_TEMPLATES = [
       fontFamily: "Helvetica, Arial, sans-serif",
       accent: '#000000',
       headingStyle: 'plain',
-      titleAlign: 'left',
       metadataStyle: 'plain',
       photoPosition: 'none',
       columns: 'one',
     },
+    styles: { title: { align: 'left' }, info: { align: 'left' } },
   },
 ];
 
@@ -201,6 +229,14 @@ export function getTemplate(id) {
 export function getTemplateStyle(id) {
   const t = getTemplate(id);
   return { ...FLOW_STYLE_DEFAULTS, ...t.style, show: { ...FLOW_STYLE_DEFAULTS.show, ...(t.style.show || {}) } };
+}
+
+/** Complete text styles (Formatvorlagen) of a template: defaults + the template's deviations. */
+export function getTemplateStyles(id) {
+  const t = getTemplate(id);
+  const out = {};
+  FLOW_TEXT_STYLES.forEach(({ id: key }) => { out[key] = { ...FLOW_TEXT_STYLE_DEFAULTS[key], ...(t.styles?.[key] || {}) }; });
+  return out;
 }
 
 const oneOf = (options, value, fallback) => (options.some((o) => o.value === value) ? value : fallback);
@@ -220,7 +256,6 @@ export function normalizeFlowStyle(style) {
     accent: isHex(s.accent) ? s.accent : d.accent,
     spacing: oneOf(FLOW_SPACINGS, s.spacing, d.spacing),
     headingStyle: oneOf(FLOW_HEADING_STYLES, s.headingStyle, d.headingStyle),
-    titleAlign: oneOf(FLOW_ALIGNMENTS, s.titleAlign, d.titleAlign),
     metadataStyle: oneOf(FLOW_METADATA_STYLES, s.metadataStyle, d.metadataStyle),
     photoPosition: oneOf(FLOW_PHOTO_POSITIONS, s.photoPosition, d.photoPosition),
     photoSize: oneOf(FLOW_PHOTO_SIZES, s.photoSize, d.photoSize),
@@ -233,8 +268,8 @@ export function normalizeFlowStyle(style) {
   };
 }
 
-/** Keeps only known text-formatting keys of known elements; drops empty entries. Pure. */
-export function normalizeFlowOverrides(overrides) {
+/** Bis Stufe 5: keeps only known text-formatting keys of known elements; drops empty entries. Pure. */
+function normalizeFlowOverrides(overrides) {
   const out = {};
   if (!overrides || typeof overrides !== 'object') return out;
   FLOW_ELEMENTS.forEach(({ id }) => {
@@ -257,6 +292,81 @@ export function resolveFlowStyle(format) {
   return normalizeFlowStyle(format?.style);
 }
 
+const clampScale = (v, fallback) => (Number.isFinite(v) ? Math.min(MAX_FONT_SCALE, Math.max(MIN_FONT_SCALE, v)) : fallback);
+
+/** One text style brought into shape; what is missing or invalid comes from `base`. Pure. */
+export function normalizeTextStyle(style, base) {
+  const s = style && typeof style === 'object' ? style : {};
+  return {
+    fontFamily: typeof s.fontFamily === 'string' ? s.fontFamily : base.fontFamily,
+    fontSizeScale: Math.round(clampScale(s.fontSizeScale, base.fontSizeScale) * 100) / 100,
+    fontBold: typeof s.fontBold === 'boolean' ? s.fontBold : base.fontBold,
+    fontItalic: typeof s.fontItalic === 'boolean' ? s.fontItalic : base.fontItalic,
+    fontUnderline: typeof s.fontUnderline === 'boolean' ? s.fontUnderline : base.fontUnderline,
+    fontColor: isHex(s.fontColor) ? s.fontColor : (s.fontColor === '' ? '' : base.fontColor),
+    align: oneOf(FLOW_ALIGNMENTS, s.align, base.align),
+  };
+}
+
+/**
+ * All four text styles of a format brought into shape (Stufe 5); a missing style is the template's.
+ * Pure and idempotent.
+ */
+export function normalizeFlowStyles(styles, templateId) {
+  const base = getTemplateStyles(templateId);
+  const out = {};
+  FLOW_TEXT_STYLES.forEach(({ id }) => { out[id] = normalizeTextStyle(styles?.[id], base[id]); });
+  return out;
+}
+
+/**
+ * Formatvorlagen eines Formats von vor Stufe 5, aus `overrides` (Formatierung je Element) und `style.titleAlign`:
+ * Titel → Titel, Autor & Datum und Infos → Infos, Zutaten und Zubereitung → Text (die erste gewinnt, Reihenfolge
+ * von FLOW_ELEMENTS); Überschriften behalten den Stil der Vorlage. Die Titelausrichtung des Formats gilt für Titel
+ * und Infos, solange das Element keine eigene hatte (Regel bis Stufe 5). Entscheidung vom 29.12.2026.
+ */
+export function stylesFromLegacy(format) {
+  const base = getTemplateStyles(format?.template);
+  const overrides = normalizeFlowOverrides(format?.overrides);
+  const titleAlign = oneOf(FLOW_ALIGNMENTS, format?.style?.titleAlign, null);
+  const out = {};
+  FLOW_TEXT_STYLES.forEach(({ id }) => { out[id] = { ...base[id] }; });
+  if (titleAlign) {
+    out.title.align = titleAlign;
+    out.info.align = titleAlign;
+  }
+  FLOW_ELEMENTS.forEach(({ id }) => {
+    const target = STYLE_OF_ELEMENT[id];
+    const o = overrides[id];
+    if (!target || !o || out[target].legacy) return;
+    out[target] = {
+      ...out[target],
+      legacy: true,
+      ...(o.fontSizeScale !== undefined ? { fontSizeScale: o.fontSizeScale } : {}),
+      ...(o.fontBold ? { fontBold: true } : {}),
+      ...(o.fontItalic ? { fontItalic: true } : {}),
+      ...(o.fontUnderline ? { fontUnderline: true } : {}),
+      ...(o.fontColor ? { fontColor: o.fontColor } : {}),
+      ...(o.textAlignH ? { align: o.textAlignH } : {}),
+    };
+  });
+  FLOW_TEXT_STYLES.forEach(({ id }) => { delete out[id].legacy; });
+  return normalizeFlowStyles(out, format?.template);
+}
+
+/** The effective text styles of a format: `styles` if present, else converted from the old fields. */
+export function resolveFlowStyles(format) {
+  return format?.styles && typeof format.styles === 'object'
+    ? normalizeFlowStyles(format.styles, format.template)
+    : stylesFromLegacy(format);
+}
+
+/** True when the element is on the sheet: hidden elements are not, nor the photos at position "none". */
+export function isElementShown(style, id) {
+  if (id === 'photos') return style.show.photos !== false && style.photoPosition !== 'none';
+  return style.show[id] !== false;
+}
+
 /**
  * True for a stored template format. Formats of the former free layout lack the marker;
  * migrateFormat (printFormats.js) converts them when they are read.
@@ -273,7 +383,8 @@ export function hasFlowCustomisations(format) {
   const base = getTemplateStyle(format?.template);
   const current = resolveFlowStyle(format);
   return JSON.stringify(current) !== JSON.stringify(normalizeFlowStyle(base))
-    || Object.keys(normalizeFlowOverrides(format?.overrides)).length > 0;
+    || JSON.stringify(resolveFlowStyles(format)) !== JSON.stringify(getTemplateStyles(format?.template))
+    || !isDefaultOrder(format?.order);
 }
 
 /** A new flow format from a template. IDs are generated by the caller to keep this module pure of printFormats. */
@@ -291,19 +402,22 @@ export function buildFlowFormat({ id, name, templateId = DEFAULT_TEMPLATE_ID, or
     fontFamily: getTemplateStyle(templateId).fontFamily,
     layoutVersion: 3,
     style: getTemplateStyle(templateId),
-    overrides: {},
+    styles: getTemplateStyles(templateId),
+    order: [...FLOW_ORDER_DEFAULT],
   };
 }
 
-/** Same format with another template applied: style and overrides are reset, identity and page size are kept. */
+/** Same format with another template applied: style, text styles and order are reset, identity and page size are kept. */
 export function applyTemplate(format, templateId) {
   const style = getTemplateStyle(templateId);
+  const { overrides: _legacy, ...rest } = format;
   return {
-    ...format,
+    ...rest,
     layoutType: 'flow',
     template: getTemplate(templateId).id,
     fontFamily: style.fontFamily,
     style,
-    overrides: {},
+    styles: getTemplateStyles(templateId),
+    order: [...FLOW_ORDER_DEFAULT],
   };
 }

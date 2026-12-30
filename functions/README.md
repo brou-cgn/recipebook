@@ -47,7 +47,9 @@ Firebase Auth tokens and CORS automatically.
 **personal key** (Tech-Check S7): header `X-Shortcut-Token: rbk.<uid>.<secret>`. Members create or
 revoke it in the app (Chefkoch › Kurzbefehl-Schlüssel) via the callables `createShortcutToken` /
 `revokeShortcutToken` (`shortcutToken.js`). Only the SHA-256 hash of the secret is stored, in
-`users/{uid}/security/shortcutToken` (no client access, see `firestore.rules`). After the key, the
+`users/{uid}/security/shortcutToken` (no client access, see `firestore.rules`). Both callables need an
+existing profile and refuse anonymous guests; creating a key also needs role `edit`, `moderator`, `admin`
+or `isShortcutUser: true`, revoking works with any role (Tech-Check S54). After the key, the
 user's role is checked (`edit`, `admin`, `moderator`, or `isShortcutUser: true` where allowed).
 
 The shared `SHORTCUT_API_KEY` (`X-Api-Key` + `X-User-Email`) and the Webimport-PIN were retired on
@@ -302,7 +304,7 @@ X-Shortcut-Token: <personal key of the user/service account>
 
 To use a technical service account for authentication:
 
-1. Create a dedicated user in Firebase Authentication for the shortcut/service account
+1. Register a dedicated user for the shortcut/service account in the app (an account created only in Firebase Authentication has no profile and cannot create a key)
 2. In Firestore `users` collection, set `isShortcutUser: true` on that user's document
 3. Sign in to the app once as the service user, create its personal key (Chefkoch › Kurzbefehl-Schlüssel) and put it in `X-Shortcut-Token` in the iOS Shortcut
 

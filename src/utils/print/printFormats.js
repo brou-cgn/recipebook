@@ -4,7 +4,12 @@
  * Every print format is a template-based (flow) format, see printTemplates.js:
  *
  *   { id, name, maxPhotos, layoutType: 'flow', template, orientation, pageWidthCm,
- *     pageHeightCm, fontFamily, layoutVersion: 3, style, overrides }
+ *     pageHeightCm, fontFamily, layoutVersion: 3, style, styles, order }
+ *
+ * `order` (seit Stufe 6 des Vorhabens Drucklayout) ist die Reihenfolge der Elemente auf dem Blatt
+ * (printOrder.js); ein Format ohne `order` bekommt beim Lesen die Startreihenfolge. `styles` (seit Stufe 5)
+ * sind die vier Formatvorlagen; ein Format mit `overrides` (Formatierung je Element) und `style.titleAlign`
+ * von davor bekommt sie beim Lesen daraus (stylesFromLegacy), die alten Felder entfallen.
  *
  * Until 25.11.2026 there was a second, free layout with boxes positioned by hand (formats
  * without `layoutType`, carrying `elements`; before that a flex layout with `elementOrder`,
@@ -13,10 +18,11 @@
  * written back until the formats are saved in the settings.
  */
 import { getPageSize } from './printLayout';
+import { normalizeFlowOrder } from './printOrder';
 import {
   buildFlowFormat,
-  normalizeFlowOverrides,
   normalizeFlowStyle,
+  resolveFlowStyles,
   DEFAULT_TEMPLATE_ID,
   getTemplate,
   getTemplateStyle,
@@ -119,7 +125,6 @@ function convertFreeFormat(base) {
     layoutType: 'flow',
     template: DEFAULT_TEMPLATE_ID,
     style,
-    overrides: {},
     migrationNotes: [FREE_LAYOUT_CONVERTED_NOTE],
   };
 }
@@ -130,6 +135,7 @@ function normalizeFlowFormat(format, { orientation, page }) {
   const out = { ...format };
   LEGACY_FIELDS.forEach((f) => delete out[f]);
   delete out.migrationNotes;
+  delete out.overrides;
   Object.assign(out, {
     id: typeof format.id === 'string' && format.id ? format.id : generateFormatId(),
     name: typeof format.name === 'string' ? format.name : 'Standard',
@@ -142,7 +148,8 @@ function normalizeFlowFormat(format, { orientation, page }) {
     pageHeightCm: page.heightCm,
     layoutVersion: PRINT_FORMAT_LAYOUT_VERSION,
     style,
-    overrides: normalizeFlowOverrides(format.overrides),
+    styles: resolveFlowStyles(format),
+    order: normalizeFlowOrder(format.order),
   });
   if (isConvertedFreeFormat(format)) out.migrationNotes = [FREE_LAYOUT_CONVERTED_NOTE];
   return out;

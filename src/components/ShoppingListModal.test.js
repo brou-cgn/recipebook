@@ -170,6 +170,23 @@ describe('ShoppingListModal', () => {
       });
     });
 
+    test('sagt dem Server bei einem Event, wem es gehört, sonst nichts dergleichen (Tech-Check S55)', async () => {
+      const liste = (props) => <ShoppingListModal items={mockItems} title="Test" onClose={mockOnClose} {...props} />;
+      const { unmount } = render(liste({ shareId: 'event1', eventOwnerId: 'anna' }));
+      fireEvent.click(screen.getByTitle('Einkaufsliste an Bring! übergeben'));
+      await waitFor(() => expect(window.location.href).toContain('exportId'));
+      expect(JSON.parse(fetchSpy.mock.calls[0][1].body)).toEqual({ shareId: 'event1', eventOwnerId: 'anna', items: mockItems });
+      // Bring! bekommt die ID der Person nicht zu sehen
+      expect(window.location.href).not.toContain('anna');
+      unmount();
+
+      window.location.href = '';
+      render(liste({ shareId: 'test-share-id-123' }));
+      fireEvent.click(screen.getByTitle('Einkaufsliste an Bring! übergeben'));
+      await waitFor(() => expect(window.location.href).toContain('exportId'));
+      expect(JSON.parse(fetchSpy.mock.calls[1][1].body)).toEqual({ shareId: 'test-share-id-123', items: mockItems });
+    });
+
     test('flushes open inline edit before exporting to Bring!', async () => {
       render(
         <ShoppingListModal

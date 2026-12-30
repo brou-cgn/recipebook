@@ -1,8 +1,22 @@
 import {
   PRINT_TEMPLATES, FLOW_ELEMENTS, FLOW_STYLE_DEFAULTS, getTemplate, getTemplateStyle, normalizeFlowStyle,
-  normalizeFlowOverrides, resolveFlowStyle, getFormatMarginCm, hasFlowCustomisations, applyTemplate,
-  buildFlowFormat, isFlowFormat, PAPER_PRESETS, findPaperPreset, describePaper,
+  resolveFlowStyle, getFormatMarginCm, hasFlowCustomisations, applyTemplate,
+  FLOW_TEXT_STYLES, FLOW_TEXT_STYLE_DEFAULTS, STYLE_OF_ELEMENT, getTemplateStyles, normalizeTextStyle, normalizeFlowStyles,
+  stylesFromLegacy, resolveFlowStyles,
+  buildFlowFormat, isFlowFormat, isElementShown, PAPER_PRESETS, findPaperPreset, describePaper,
 } from './printTemplates';
+import { FLOW_ORDER_DEFAULT } from './printOrder';
+
+describe('isElementShown', () => {
+  test('an element is on the sheet unless hidden; the photos also need a position', () => {
+    const style = normalizeFlowStyle({ show: { authorDate: false } });
+    expect(isElementShown(style, 'title')).toBe(true);
+    expect(isElementShown(style, 'authorDate')).toBe(false);
+    expect(isElementShown(style, 'photos')).toBe(true);
+    expect(isElementShown(normalizeFlowStyle({ photoPosition: 'none' }), 'photos')).toBe(false);
+    expect(isElementShown(normalizeFlowStyle({ show: { photos: false } }), 'photos')).toBe(false);
+  });
+});
 
 describe('templates', () => {
   test('ids are unique and every template resolves to a valid complete style', () => {
@@ -73,21 +87,70 @@ describe('normalizeFlowStyle', () => {
   });
 });
 
-describe('normalizeFlowOverrides', () => {
-  test('keeps valid formatting only and drops empty entries', () => {
-    expect(normalizeFlowOverrides({
-      title: { fontBold: true, fontColor: '#ff0000', textAlignH: 'center', fontSizeScale: 1.2 },
-      steps: { fontSizeScale: 1, fontBold: false },
-      ghost: { fontBold: true },
-      metadata: { textAlignH: 'justify', fontColor: 'red' },
-    })).toEqual({ title: { fontBold: true, fontColor: '#ff0000', textAlignH: 'center', fontSizeScale: 1.2 } });
+describe('Formatvorlagen (Stufe 5)', () => {
+  const classic = getTemplateStyles('classic');
+
+  test('every template has the four complete styles, the defaults where it says nothing', () => {
+    PRINT_TEMPLATES.forEach((t) => {
+      const styles = getTemplateStyles(t.id);
+      expect(Object.keys(styles).sort()).toEqual(FLOW_TEXT_STYLES.map((x) => x.id).sort());
+      expect(normalizeFlowStyles(styles, t.id)).toEqual(styles); // nothing is silently corrected
+    });
+    expect(classic.title).toEqual({ ...FLOW_TEXT_STYLE_DEFAULTS.title, align: 'center' });
+    expect(getTemplateStyles('photo').title.align).toBe('left');
+    expect(getTemplateStyles('photo').info.align).toBe('left');
+    expect(getTemplateStyles('photo').heading).toEqual(FLOW_TEXT_STYLE_DEFAULTS.heading);
   });
-  test('clamps the font scale', () => {
-    expect(normalizeFlowOverrides({ title: { fontSizeScale: 0.1 } }).title.fontSizeScale).toBe(0.6);
-    expect(normalizeFlowOverrides({ title: { fontSizeScale: 7 } }).title.fontSizeScale).toBe(2);
+
+  test('normalizeTextStyle keeps valid values, takes the rest from the base and clamps the scale', () => {
+    const base = classic.text;
+    expect(normalizeTextStyle({ fontBold: true, fontColor: '#ff0000', align: 'right', fontSizeScale: 1.2, fontFamily: 'Arial, Helvetica, sans-serif' }, base))
+      .toEqual({ ...base, fontBold: true, fontColor: '#ff0000', align: 'right', fontSizeScale: 1.2, fontFamily: 'Arial, Helvetica, sans-serif' });
+    expect(normalizeTextStyle({ fontColor: 'red', align: 'justify', fontBold: 'yes', fontSizeScale: 'big' }, base)).toEqual(base);
+    expect(normalizeTextStyle({ fontColor: '' }, { ...base, fontColor: '#123456' }).fontColor).toBe('');
+    expect(normalizeTextStyle({ fontSizeScale: 0.1 }, base).fontSizeScale).toBe(0.6);
+    expect(normalizeTextStyle({ fontSizeScale: 7 }, base).fontSizeScale).toBe(2);
+    expect(normalizeTextStyle({ fontSizeScale: 1.23456 }, base).fontSizeScale).toBe(1.23);
   });
-  test.each([[undefined], [null], ['x'], [[]]])('tolerates %p', (v) => {
-    expect(normalizeFlowOverrides(v)).toEqual({});
+
+  test.each([[undefined], [null], ['x'], [[]]])('normalizeFlowStyles tolerates %p and completes missing styles', (v) => {
+    expect(normalizeFlowStyles(v, 'classic')).toEqual(classic);
+    expect(normalizeFlowStyles({ title: { fontItalic: true }, ghost: { fontBold: true } }, 'classic'))
+      .toEqual({ ...classic, title: { ...classic.title, fontItalic: true } });
+  });
+
+  test('stylesFromLegacy: element formatting goes to its style, the first element wins, headings keep the template', () => {
+    const format = {
+      template: 'classic',
+      style: { titleAlign: 'left' },
+      overrides: {
+        title: { fontItalic: true, fontSizeScale: 1.5, fontColor: '#ff0000' },
+        authorDate: { fontBold: true, textAlignH: 'right' },
+        metadata: { fontUnderline: true },
+        ingredients: { fontSizeScale: 0.9 },
+        steps: { fontItalic: true },
+      },
+    };
+    expect(stylesFromLegacy(format)).toEqual({
+      title: { ...classic.title, fontItalic: true, fontSizeScale: 1.5, fontColor: '#ff0000', align: 'left' },
+      heading: classic.heading,
+      text: { ...classic.text, fontSizeScale: 0.9 },
+      info: { ...classic.info, fontBold: true, align: 'right' },
+    });
+    expect(STYLE_OF_ELEMENT).toEqual({ title: 'title', authorDate: 'info', metadata: 'info', ingredients: 'text', steps: 'text' });
+  });
+
+  test('stylesFromLegacy: the title alignment of the format applies to title and infos; without old fields the template', () => {
+    expect(stylesFromLegacy({ template: 'classic', style: { titleAlign: 'right' } }))
+      .toEqual({ ...classic, title: { ...classic.title, align: 'right' }, info: { ...classic.info, align: 'right' } });
+    expect(stylesFromLegacy({ template: 'card' })).toEqual(getTemplateStyles('card'));
+    expect(stylesFromLegacy(undefined)).toEqual(classic);
+  });
+
+  test('resolveFlowStyles uses the stored styles and converts a format from before Stufe 5', () => {
+    const stored = { ...classic, text: { ...classic.text, fontItalic: true } };
+    expect(resolveFlowStyles({ template: 'classic', styles: stored, overrides: { title: { fontItalic: true } } })).toEqual(stored);
+    expect(resolveFlowStyles({ template: 'classic', overrides: { title: { fontItalic: true } } }).title.fontItalic).toBe(true);
   });
 });
 
@@ -106,17 +169,30 @@ describe('format helpers', () => {
     expect(resolveFlowStyle(undefined)).toEqual(FLOW_STYLE_DEFAULTS);
   });
 
-  test('hasFlowCustomisations detects style changes and overrides', () => {
+  test('hasFlowCustomisations detects style changes, changed text styles (also old overrides) and a changed order', () => {
     expect(hasFlowCustomisations(flow())).toBe(false);
     expect(hasFlowCustomisations({ ...flow(), style: { ...flow().style, baseSize: 'l' } })).toBe(true);
-    expect(hasFlowCustomisations({ ...flow(), overrides: { title: { fontBold: true } } })).toBe(true);
-    expect(hasFlowCustomisations({ ...flow(), overrides: { title: {} } })).toBe(false);
+    expect(hasFlowCustomisations({ ...flow(), styles: { ...flow().styles, text: { ...flow().styles.text, fontItalic: true } } })).toBe(true);
+    const { styles: _stored, ...legacy } = flow();
+    expect(hasFlowCustomisations({ ...legacy, overrides: { title: { fontItalic: true } } })).toBe(true);
+    expect(hasFlowCustomisations({ ...legacy, overrides: { title: {} } })).toBe(false);
+    expect(hasFlowCustomisations({ ...flow(), order: ['photos', 'title'] })).toBe(true);
+    const { order: _none, ...withoutOrder } = flow();
+    expect(hasFlowCustomisations(withoutOrder)).toBe(false);
   });
 
-  test('applyTemplate resets style and overrides but keeps identity and page', () => {
-    const custom = { ...flow(), name: 'Mein', maxPhotos: 2, pageWidthCm: 14.8, pageHeightCm: 21, overrides: { title: { fontBold: true } } };
+  test('a new format starts with the default order and the text styles of its template', () => {
+    expect(flow().order).toEqual(FLOW_ORDER_DEFAULT);
+    expect(flow().styles).toEqual(getTemplateStyles('photo'));
+    expect(flow()).not.toHaveProperty('overrides');
+  });
+
+  test('applyTemplate resets style, text styles and order but keeps identity and page; old overrides go', () => {
+    const custom = { ...flow(), name: 'Mein', maxPhotos: 2, pageWidthCm: 14.8, pageHeightCm: 21, overrides: { title: { fontBold: true } }, order: ['photos', 'title'] };
     const out = applyTemplate(custom, 'minimal');
-    expect(out).toMatchObject({ id: 'a', name: 'Mein', maxPhotos: 2, pageWidthCm: 14.8, template: 'minimal', overrides: {} });
+    expect(out).toMatchObject({ id: 'a', name: 'Mein', maxPhotos: 2, pageWidthCm: 14.8, template: 'minimal', order: FLOW_ORDER_DEFAULT });
+    expect(out).not.toHaveProperty('overrides');
+    expect(out.styles).toEqual(getTemplateStyles('minimal'));
     expect(out.style).toEqual(getTemplateStyle('minimal'));
     expect(out.fontFamily).toBe(getTemplateStyle('minimal').fontFamily);
   });

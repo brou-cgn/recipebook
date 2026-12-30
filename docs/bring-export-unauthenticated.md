@@ -60,6 +60,9 @@ Erwartung:
 - Kein `403 unauthenticated` mehr
 - Stattdessen `400 Missing shareId or items` aus der Funktion
 
+Mit `shareId` und `items` sind zwei weitere 400 möglich: `Invalid items` (kein Text, mehr als 500 Zeilen oder mehr als
+500 Zeichen je Zeile) und `Unknown shareId` (kein Rezept, Menü oder Event dazu).
+
 3. Browser-Checks (Hardening):
 - erlaubte Origins (`ALLOWED_ORIGINS`): `https://broubook.web.app`, `https://broubook.firebaseapp.com` -> normaler Ablauf
 - fremde Origin -> `403 Forbidden origin`

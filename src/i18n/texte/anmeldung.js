@@ -88,7 +88,7 @@ export default {
     fehlerAktuellesPasswort: 'Das aktuelle Passwort ist nicht korrekt.',
     fehlerPasswortAendern: 'Fehler beim Ändern des Passworts.',
     // updateUserProfile (persönliche Daten), PR 6m
-    fehlerProfilFelderLeer: 'Vorname, Nachname und E-Mail dürfen nicht leer sein.',
+    fehlerProfilFelderLeer: 'Vorname und Nachname dürfen nicht leer sein.',
     profilAktualisiert: 'Profil erfolgreich aktualisiert.',
     fehlerProfilAktualisieren: 'Fehler beim Aktualisieren des Profils.',
   },
@@ -167,7 +167,7 @@ export default {
     fehlerAktuellesPasswort: 'The current password is incorrect.',
     fehlerPasswortAendern: 'The password couldn’t be changed.',
     // updateUserProfile (persönliche Daten), PR 6m
-    fehlerProfilFelderLeer: 'First name, last name and email must not be empty.',
+    fehlerProfilFelderLeer: 'First name and last name must not be empty.',
     profilAktualisiert: 'Profile updated.',
     fehlerProfilAktualisieren: 'The profile couldn’t be updated.',
   },
@@ -246,7 +246,7 @@ export default {
     fehlerAktuellesPasswort: 'Le mot de passe actuel est incorrect.',
     fehlerPasswortAendern: 'Le mot de passe n’a pas pu être modifié.',
     // updateUserProfile (persönliche Daten), PR 6m
-    fehlerProfilFelderLeer: 'Le prénom, le nom et l’e-mail ne peuvent pas être vides.',
+    fehlerProfilFelderLeer: 'Le prénom et le nom ne peuvent pas être vides.',
     profilAktualisiert: 'Profil mis à jour.',
     fehlerProfilAktualisieren: 'Le profil n’a pas pu être mis à jour.',
   },

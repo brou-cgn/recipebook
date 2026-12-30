@@ -1,5 +1,5 @@
 /**
- * Persönlicher Kurzbefehl-Schlüssel (Tech-Check S7): erzeugen, widerrufen, prüfen.
+ * Persönlicher Kurzbefehl-Schlüssel (Tech-Check S7): erzeugen, widerrufen, prüfen, und wer das darf (S54).
  * Die Anmeldung der Endpunkte damit prüft index.shortcutAuth.test.js.
  */
 const test = require('node:test');
@@ -11,7 +11,7 @@ const {isFirebaseAdminRequest, firebaseAdminModule, purgeFunctionsCache} = requi
 const SERVER_TS = {__serverTimestamp: true};
 const DELETE = {__delete: true};
 
-/** Firestore-Ersatz: Pfad -> Daten, set mit merge, delete. */
+/** Firestore-Ersatz: Pfad -> Daten, set mit merge, update (nur Vorhandenes), delete, Batch (alles oder nichts). */
 function makeDb(seed = {}) {
   const store = new Map(Object.entries(seed));
   const ref = (path) => ({
@@ -24,10 +24,31 @@ function makeDb(seed = {}) {
       }
       store.set(path, base);
     },
+    update: async (data) => {
+      if (!store.has(path)) throw Object.assign(new Error('NOT_FOUND'), {code: 5});
+      await ref(path).set(data, {merge: true});
+    },
     delete: async () => store.delete(path),
     collection: (name) => ({doc: (id) => ref(`${path}/${name}/${id}`)}),
   });
-  return {store, collection: (name) => ({doc: (id) => ref(`${name}/${id}`)})};
+  const batch = () => {
+    const schritte = [];
+    const merke = (art) => (ziel, ...args) => schritte.push(() => ziel[art](...args));
+    return {
+      set: merke('set'), update: merke('update'), delete: merke('delete'),
+      commit: async () => {
+        const vorher = new Map(store);
+        try {
+          for (const schritt of schritte) await schritt();
+        } catch (err) {
+          store.clear();
+          vorher.forEach((daten, pfad) => store.set(pfad, daten));
+          throw err;
+        }
+      },
+    };
+  };
+  return {store, batch, collection: (name) => ({doc: (id) => ref(`${name}/${id}`)})};
 }
 
 function loadModule(db) {
@@ -128,4 +149,49 @@ test('ohne Anmeldung weder erzeugen noch widerrufen', async () => {
   await assert.rejects(mod.createShortcutToken({}), (err) => err.code === 'unauthenticated');
   await assert.rejects(mod.revokeShortcutToken({}), (err) => err.code === 'unauthenticated');
   assert.equal(db.store.size, 0);
+});
+
+const gast = {uid: 'g1', token: {firebase: {sign_in_provider: 'anonymous'}}};
+const mitglied = {uid: 'u1', token: {firebase: {sign_in_provider: 'password'}}};
+const abgelehnt = (err) => err.code === 'permission-denied';
+
+test('Gäste und Konten ohne Profil: weder erzeugen noch widerrufen, und es entsteht kein Profil', async () => {
+  for (const auth of [gast, mitglied]) {
+    const db = makeDb();
+    const mod = loadModule(db);
+    await assert.rejects(mod.createShortcutToken({auth}), abgelehnt);
+    await assert.rejects(mod.revokeShortcutToken({auth}), abgelehnt);
+    assert.equal(db.store.size, 0);
+  }
+});
+
+test('ein Gast bekommt auch mit vorhandenem Dokument keinen Schlüssel', async () => {
+  const db = makeDb({'users/g1': {role: 'edit', isShortcutUser: true}});
+  await assert.rejects(loadModule(db).createShortcutToken({auth: gast}), abgelehnt);
+  assert.equal(db.store.has('users/g1/security/shortcutToken'), false);
+});
+
+test('erzeugen: ab Rolle edit oder mit isShortcutUser', async () => {
+  const profile = [
+    [{role: 'edit'}, true], [{role: 'moderator'}, true], [{role: 'admin'}, true],
+    [{role: 'read', isShortcutUser: true}, true], [{isShortcutUser: true}, true],
+    [{role: 'read'}, false], [{role: 'comment'}, false], [{}, false], [{role: 'read', isShortcutUser: 'true'}, false],
+  ];
+  for (const [profil, darf] of profile) {
+    const db = makeDb({'users/u1': profil});
+    const aufruf = loadModule(db).createShortcutToken({auth: mitglied});
+    if (darf) await aufruf;
+    else await assert.rejects(aufruf, abgelehnt);
+    assert.equal(db.store.has('users/u1/security/shortcutToken'), darf, JSON.stringify(profil));
+  }
+});
+
+test('widerrufen geht auch ohne die Rolle fürs Erzeugen', async () => {
+  const db = makeDb({'users/u1': {role: 'edit'}});
+  const mod = loadModule(db);
+  await mod.createShortcutToken({auth: mitglied});
+  db.store.get('users/u1').role = 'read';
+  await mod.revokeShortcutToken({auth: mitglied});
+  assert.equal(db.store.has('users/u1/security/shortcutToken'), false);
+  assert.deepEqual(db.store.get('users/u1'), {role: 'read', shortcutTokenEnabled: false});
 });

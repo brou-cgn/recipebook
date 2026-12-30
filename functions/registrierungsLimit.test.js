@@ -145,3 +145,26 @@ test('createUserProfile fragt das Limit mit der rohen Anfrage und lehnt danach a
   );
   assert.deepEqual(gefragt, [rawRequest]);
 });
+
+test('createUserProfile weist anonyme Gäste ab, bevor das Limit zählt', async () => {
+  const createUserProfile = ladeCreateUserProfile(async () => assert.fail('Limit gefragt'));
+  await assert.rejects(
+      createUserProfile({
+        auth: {uid: 'gast', token: {firebase: {sign_in_provider: 'anonymous'}}},
+        rawRequest: anfrage('80.187.1.2'),
+        data: {vorname: 'A', nachname: 'B', email: 'a@example.test'},
+      }),
+      (err) => err.code === 'permission-denied',
+  );
+});
+
+test('createUserProfile verlässt sich nicht auf eine Adresse aus der Anfrage', async () => {
+  const createUserProfile = ladeCreateUserProfile(async () => true);
+  await assert.rejects(
+      createUserProfile({
+        auth: {uid: 'neu', token: {}}, rawRequest: anfrage('80.187.1.2'),
+        data: {vorname: 'A', nachname: 'B', email: 'a@example.test'},
+      }),
+      (err) => err.code === 'invalid-argument',
+  );
+});

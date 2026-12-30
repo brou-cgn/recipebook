@@ -121,7 +121,7 @@ Mit Listen sortierst du Rezepte für dich oder gemeinsam mit anderen. Du findest
 
 Über **„Mitglied hinzufügen"** lädst du andere ein – bestehende Nutzer direkt oder neue per E-Mail. Rezepte in einer privaten Liste sehen nur ihre Mitglieder.
 
-In deinen persönlichen Daten legst du fest, welche Liste deine **Inspirationssammlung** (hier landen Webimporte) und welche deine **Alltagsklassiker** sind.
+Mit der Registrierung bekommst du schon zwei Listen: deine **Inspirationssammlung** (hier landen Webimporte) und deine **Alltagsklassiker**. In deinen persönlichen Daten kannst du dafür auch andere Listen auswählen.
 
 ### Festtafel: Menü zusammenstellen
 <!-- id: faq-menue-erstellen -->

@@ -12,6 +12,7 @@ const {mailFehlerCode} = require('../shared/mailFehler');
 const {requireAiCaller} = require('../shared/auth');
 const {escapeHtml} = require('../shared/common');
 const {registrierungErlaubt} = require('../shared/registrierungsLimit');
+const {bereiteStandardlistenVor} = require('../shared/standardlisten');
 const {
   acceptInvitations, addRegisteredMember, assertCanInvite, recordInvitation,
 } = require('../groupInvitations');
@@ -603,15 +604,18 @@ exports.setUserPassword = onCall(
         );
       }
 
+      // Only accounts with a profile: nobody signs in without one, and this function must not
+      // create one without a role (Tech-Check S54).
+      const targetRef = db.collection('users').doc(targetUserId);
+      if (!(await targetRef.get()).exists) {
+        throw new HttpsError('not-found', 'Benutzer nicht gefunden.');
+      }
+
       try {
         // Update the target user's password via Firebase Admin SDK
         await getAuth().updateUser(targetUserId, {password: newPassword});
 
-        // Set requiresPasswordChange flag in Firestore (use set with merge to handle missing docs)
-        await db.collection('users').doc(targetUserId).set(
-            {requiresPasswordChange: true},
-            {merge: true},
-        );
+        await targetRef.update({requiresPasswordChange: true});
       } catch (err) {
         console.error(`[${new Date().toISOString()}] Error setting password for user ${targetUserId}:`, err);
         if (err.code === 'auth/user-not-found') {
@@ -645,7 +649,15 @@ exports.setUserPassword = onCall(
  * first user and grants admin rights only in that case, eliminating the
  * client-side race condition.
  *
- * Expected request.data: { vorname, nachname, email }
+ * The e-mail address comes from the caller's login, never from request.data:
+ * processGroupInvitationsOnUserRegistration redeems invitations by it
+ * (Tech-Check S56). Anonymous guests get no profile.
+ *
+ * Every new account starts with its Inspirationssammlung and Alltagsklassiker
+ * (shared/standardlisten.js), written in the same transaction: either all of
+ * it exists or none.
+ *
+ * Expected request.data: { vorname, nachname } (an email in it is ignored)
  */
 exports.createUserProfile = onCall(
     {
@@ -671,7 +683,15 @@ exports.createUserProfile = onCall(
         );
       }
 
-      const {vorname, nachname, email} = request.data || {};
+      if (request.auth.token?.firebase?.sign_in_provider === 'anonymous') {
+        throw new HttpsError(
+            'permission-denied',
+            'Gäste haben kein Profil. Bitte registriere dich mit deiner E-Mail-Adresse.',
+        );
+      }
+
+      const {vorname, nachname} = request.data || {};
+      const email = request.auth.token?.email;
       const uid = request.auth.uid;
 
       if (!(await registrierungErlaubt(request.rawRequest))) {
@@ -705,6 +725,7 @@ exports.createUserProfile = onCall(
         // users already exist but the sentinel has not been set yet.
         const existingUsersSnap = await db.collection('users').limit(1).get();
         const usersAlreadyExist = !existingUsersSnap.empty;
+        const {profilfelder, listen} = await bereiteStandardlistenVor(db, {FieldValue}, uid);
 
         const isFirstUser = await db.runTransaction(async (transaction) => {
           // Check whether the profile already exists (idempotency)
@@ -730,9 +751,11 @@ exports.createUserProfile = onCall(
             role: first ? 'admin' : 'read',
             fotoscan: false,
             createdAt: new Date().toISOString(),
+            ...profilfelder,
           };
 
           transaction.set(userRef, userProfile);
+          listen.forEach(({ref, daten}) => transaction.set(ref, daten));
           if (first) {
             // Mark that the first admin has been registered
             transaction.set(sentinelRef, {createdAt: new Date().toISOString()});

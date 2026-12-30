@@ -366,11 +366,7 @@ test('users: anonyme Gäste lesen und listen keine Nutzerprofile (Tech-Check S1)
   await assertFails(as.anonymous(env).collection('users').get());
 });
 
-test('users: die eigene Rolle lässt sich nicht ändern, andere eigene Felder schon', async () => {
-  await assertFails(as.user(env, 'reader').doc('users/reader').update({ role: 'admin' }));
-  await assertSucceeds(as.user(env, 'reader').doc('users/reader').update({ vorname: 'Neu' }));
-});
-
+// Wer welche Felder am Profil schreibt: profil.test.js
 test('users (Mehrsprachigkeit): die eigene Sprache ist nur de, en oder fr', async () => {
   const db = as.user(env, 'reader');
   await assertSucceeds(db.doc('users/reader').update({ sprache: 'en' }));
@@ -384,12 +380,6 @@ test('users (Mehrsprachigkeit): die eigene Sprache ist nur de, en oder fr', asyn
   await assertSucceeds(db.doc('users/reader').update({ vorname: 'Noch neuer' }));
   // Fremde Profile ändert ein Mitglied auch mit gültiger Sprache nicht.
   await assertFails(as.user(env, 'reader').doc('users/other').update({ sprache: 'en' }));
-});
-
-test('users: anonyme Gäste legen kein Profil an, Mitglieder nur mit Rolle read', async () => {
-  await assertFails(as.anonymous(env, 'gast9').doc('users/gast9').set({ role: 'read' }));
-  await assertSucceeds(as.user(env, 'neu').doc('users/neu').set({ role: 'read' }));
-  await assertFails(as.user(env, 'neu2').doc('users/neu2').set({ role: 'admin' }));
 });
 
 test('Sammlungen nur für Cloud Functions bleiben für Clients gesperrt', async () => {

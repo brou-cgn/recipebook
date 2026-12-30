@@ -120,10 +120,8 @@ const BASELINE = {
   'components/WichtelZeile.css': 3,
   'components/ZutatenZuordnungDialog.css': 8,
   'components/print/FlowPage.css': 2,
-  'components/print/PrintFormatScreen.css': 7,
   'components/print/PrintFormatsSettings.css': 7,
   'components/print/PrintPage.css': 3,
-  'components/print/TemplateFormatEditor.css': 11,
 };
 
 const LAENGE = /^-?(?:\d*\.)?\d+(?:px|rem)$/;

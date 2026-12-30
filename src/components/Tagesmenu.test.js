@@ -2511,6 +2511,26 @@ describe('Tagesmenu – Kachel-Kontextmenü', () => {
     expect(grid.querySelectorAll('.tagesmenu-results-tile')).toHaveLength(3);
   });
 
+  test.each([
+    ['die geteilte', { id: 'geteilt', name: 'Familie', recipeIds: ['r1'] }],
+    ['„Für dich entdeckt“', { id: 'entdeckt', name: 'Für dich entdeckt', recipeIds: ['r1'], systemKey: 'fuerDichEntdeckt' }],
+  ])('neben der leeren Inspirationssammlung eines neuen Kontos öffnet sich %s Liste', async (_name, gefuellt) => {
+    const leer = { ...list, id: 'inspirationen', name: 'Inspirationen' };
+    await act(async () => {
+      render(
+        <Tagesmenu
+          interactiveLists={[leer, gefuellt]}
+          recipes={[{ ...recipes[0], id: 'r1', groupId: 'oeffentlich' }]}
+          allUsers={[]}
+          onSelectRecipe={() => {}}
+          currentUser={currentUser}
+        />
+      );
+    });
+    expect(document.querySelector('.tagesmenu-empty')).toBeNull();
+    expect(document.querySelector('.tagesmenu-card-top')).not.toBeNull();
+  });
+
   test('"Für dich entdeckt" nennt auf der Karte, wer das Rezept gekocht hat', async () => {
     const day = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const yesterday = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;

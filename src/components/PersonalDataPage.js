@@ -2,7 +2,7 @@ import React, { useState, useEffect, useId, useRef } from 'react';
 import './PersonalDataPage.css';
 import Button from './Button';
 import AuswahlGruppe from './AuswahlGruppe';
-import { updateUserProfile, changePassword, saveFcmToken, setBackgroundUpdatesEnabled, setUserSprache } from '../utils/userManagement';
+import { updateUserProfile, canUseShortcuts, changePassword, saveFcmToken, setBackgroundUpdatesEnabled, setUserSprache } from '../utils/userManagement';
 import { ALARM_SOUNDS, getAlarmSoundPreference, saveAlarmSoundPreference, getDarkModeMode, saveDarkModePreference, applyDarkModePreference } from '../utils/customLists';
 import { wechsleFarbschema } from '../utils/farbwechsel';
 import { previewAlarmSound } from '../utils/alarmAudioUtils';
@@ -80,7 +80,6 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
   const isIosDevice = typeof navigator !== 'undefined' && /iPhone|iPad/.test(navigator.userAgent);
   const [vorname, setVorname] = useState(currentUser?.vorname || '');
   const [nachname, setNachname] = useState(currentUser?.nachname || '');
-  const [email, setEmail] = useState(currentUser?.email || '');
   const [signatureSatz, setSignatureSatz] = useState(currentUser?.signatureSatz || '');
   const [defaultWebImportListId, setDefaultWebImportListId] = useState(currentUser?.defaultWebImportListId || '');
   const [defaultEverydayClassicsListId, setDefaultEverydayClassicsListId] = useState(currentUser?.defaultEverydayClassicsListId || '');
@@ -120,6 +119,8 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
   const { banners, scheduleDelete, undoDelete } = useUndoableDelete();
   const letztesBanner = banners[banners.length - 1];
   const tokenActive = tokenEnabled && !tokenRevokedLocally;
+  // Wer keine Kurzbefehle nutzen darf, sieht den Abschnitt nur, um einen vorhandenen Schlüssel zu entfernen
+  const darfKurzbefehle = canUseShortcuts(currentUser);
 
   // Profilfoto: wirkt sofort, unabhängig vom Formular darunter. Gäste haben kein Profil, also auch kein Foto.
   const fotoId = `${idBasis}-foto`;
@@ -243,7 +244,6 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
       result = await updateUserProfile(currentUser.id, {
         vorname: currentUser.vorname,
         nachname: currentUser.nachname,
-        email: currentUser.email,
         signatureSatz: currentUser.signatureSatz,
         ...neu,
       });
@@ -294,7 +294,6 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
     const result = await updateUserProfile(currentUser.id, {
       vorname: vorname.trim(),
       nachname: nachname.trim(),
-      email: email.trim(),
       signatureSatz: signatureSatz.trim(),
       defaultWebImportListId: defaultWebImportListId,
       defaultEverydayClassicsListId: defaultEverydayClassicsListId
@@ -308,7 +307,6 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
         ...currentUser,
         vorname: vorname.trim(),
         nachname: nachname.trim(),
-        email: email.trim(),
         signatureSatz: signatureSatz.trim(),
         defaultWebImportListId: defaultWebImportListId,
         defaultEverydayClassicsListId: defaultEverydayClassicsListId
@@ -560,11 +558,11 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
               <input
                 id="email"
                 type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
+                value={currentUser?.email || ''}
+                readOnly
+                aria-describedby={`${idBasis}-email-hinweis`}
               />
+              <p id={`${idBasis}-email-hinweis`} className="personal-data-password-hint">{t('emailHinweis')}</p>
             </div>
             <div className="personal-data-field">
               <label htmlFor="signatureSatz">{t('signatureSatz')}</label>
@@ -828,40 +826,46 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
         </form>
       </section>
 
-      <section className="personal-data-abschnitt personal-data-kurzbefehl-section">
-        <h3 className="personal-data-section-title">{tKey('titel')}</h3>
-        <p className="personal-data-password-hint">{tKey('hinweis')}</p>
-        {tokenActive ? (
-          <div className="personal-data-gruppe">
-            <div className="settings-row settings-row--static delete-row-hover-target">
-              <span className="settings-row-label">
-                {tokenCreatedAt ? tKey('aktivSeit', { datum: formatiereDatum(tokenCreatedAt, sprache) }) : tKey('aktiv')}
-              </span>
-              <span className="settings-row-right">
-                <DeleteRowButton itemName={tKey('name')} onClick={handleRevokeToken} />
-              </span>
+      {(darfKurzbefehle || tokenEnabled) && (
+        <section className="personal-data-abschnitt personal-data-kurzbefehl-section">
+          <h3 className="personal-data-section-title">{tKey('titel')}</h3>
+          <p className="personal-data-password-hint">{darfKurzbefehle ? tKey('hinweis') : tKey('nurEntfernen')}</p>
+          {tokenActive ? (
+            <div className="personal-data-gruppe">
+              <div className="settings-row settings-row--static delete-row-hover-target">
+                <span className="settings-row-label">
+                  {tokenCreatedAt ? tKey('aktivSeit', { datum: formatiereDatum(tokenCreatedAt, sprache) }) : tKey('aktiv')}
+                </span>
+                <span className="settings-row-right">
+                  <DeleteRowButton itemName={tKey('name')} onClick={handleRevokeToken} />
+                </span>
+              </div>
             </div>
-          </div>
-        ) : (
-          <p className="personal-data-password-hint">{tKey('keiner')}</p>
-        )}
-        {newToken && tokenActive && (
-          <div className="personal-data-token">
-            <p className="personal-data-password-hint">{tKey('einmalig')}</p>
-            <div className="personal-data-token-zeile">
-              <code className="personal-data-token-wert">{newToken}</code>
-              <Button onClick={handleCopyToken}>{tokenCopied ? tKey('kopiert') : tKey('kopieren')}</Button>
+          ) : darfKurzbefehle && (
+            <p className="personal-data-password-hint">{tKey('keiner')}</p>
+          )}
+          {newToken && tokenActive && (
+            <div className="personal-data-token">
+              <p className="personal-data-password-hint">{tKey('einmalig')}</p>
+              <div className="personal-data-token-zeile">
+                <code className="personal-data-token-wert">{newToken}</code>
+                <Button onClick={handleCopyToken}>{tokenCopied ? tKey('kopiert') : tKey('kopieren')}</Button>
+              </div>
             </div>
-          </div>
-        )}
-        {tokenFehler && <div className="personal-data-message error">{tokenFehler}</div>}
-        {tokenActive && <p className="personal-data-password-hint">{tKey('neuHinweis')}</p>}
-        <div className="personal-data-actions">
-          <Button onClick={handleCreateToken} loading={creatingToken}>
-            {creatingToken ? tKey('wirdErzeugt') : tokenActive ? tKey('neuErzeugen') : tKey('erzeugen')}
-          </Button>
-        </div>
-      </section>
+          )}
+          {tokenFehler && <div className="personal-data-message error">{tokenFehler}</div>}
+          {darfKurzbefehle && (
+            <>
+              {tokenActive && <p className="personal-data-password-hint">{tKey('neuHinweis')}</p>}
+              <div className="personal-data-actions">
+                <Button onClick={handleCreateToken} loading={creatingToken}>
+                  {creatingToken ? tKey('wirdErzeugt') : tokenActive ? tKey('neuErzeugen') : tKey('erzeugen')}
+                </Button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
       </div>
       <UndoSnackbar itemName={letztesBanner?.message} onUndo={() => undoDelete(letztesBanner.id)} />
     </div>

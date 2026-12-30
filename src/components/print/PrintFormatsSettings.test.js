@@ -12,12 +12,13 @@ jest.mock('../../utils/printFormatsFirestore', () => ({
 jest.mock('./PrintPage', () => function FakePrintPage({ format }) {
   return <div data-testid="print-page">blatt {format.template}</div>;
 });
-jest.mock('./TemplateFormatEditor', () => function FakeTemplateEditor({ format, onChange, previewRecipe }) {
+jest.mock('./TemplateFormatEditor', () => function FakeTemplateEditor({ format, onChange, previewRecipe, footerStart }) {
   return (
     <div data-testid="template-editor">
       <span>vorlage {format.template}</span>
       <button type="button" onClick={() => onChange({ ...format, template: 'minimal' })}>auf schlicht</button>
       {previewRecipe && <span>vorschau {previewRecipe.title}</span>}
+      <footer>{footerStart}</footer>
     </div>
   );
 });

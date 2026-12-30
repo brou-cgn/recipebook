@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react';
 import { isFuerDichEntdecktList } from '../../utils/fuerDichEntdeckt';
+import { liegtInListe } from '../../utils/listenRezepte';
 
-/** „Für dich entdeckt“ öffnet ihre Kachel auf der Startseite, von selbst kommt zuerst eine andere Liste */
-const ersteListe = (listen) => listen.find((liste) => !isFuerDichEntdecktList(liste)) ?? listen[0] ?? null;
+/**
+ * Welche Liste sich von selbst öffnet: eine mit Rezepten, denn jedes neue Konto hat schon eine leere Inspirationssammlung. „Für dich
+ * entdeckt“ öffnet ihre Kachel auf der Startseite, zuerst kommt deshalb eine andere.
+ */
+function ersteListe(listen, recipes) {
+  const andere = listen.filter((liste) => !isFuerDichEntdecktList(liste));
+  const gefuellt = (liste) => recipes.some((recipe) => liegtInListe(recipe, liste));
+  return andere.find(gefuellt) ?? listen.find(gefuellt) ?? andere[0] ?? listen[0] ?? null;
+}
 
 /**
  * Was im Kochatelier offen ist: eine Liste, darin der Stapel oder die Ergebnisse, und darüber vielleicht „Meine Auswahl“ (`auswahl`)
@@ -12,13 +20,14 @@ const ersteListe = (listen) => listen.find((liste) => !isFuerDichEntdecktList(li
  * Kandidaten hat, sonst liegt dort der Stapel.
  *
  * @param {Array<object>} listen - die interaktiven Listen
+ * @param {Array<object>} recipes - alle Rezepte
  * @param {{ listId: string, view?: 'stack'|'results'|'auswahl' }|null} [zurueck] - woher das Rezept kam, das gerade geschlossen wurde, oder welche
  *   Liste sich öffnen soll
  * @param {function(): void} [onZurueck] - `zurueck` ist verbraucht
  */
-export default function useAnsicht(listen, zurueck, onZurueck) {
+export default function useAnsicht(listen, recipes, zurueck, onZurueck) {
   const [stand, setStand] = useState(() => {
-    const { listId, view } = listen.some(({ id }) => id === zurueck?.listId) ? zurueck : { listId: ersteListe(listen)?.id };
+    const { listId, view } = listen.some(({ id }) => id === zurueck?.listId) ? zurueck : { listId: ersteListe(listen, recipes)?.id };
     return { listId, ergebnisse: view === 'results', mitgenommen: false, darueber: view === 'auswahl' ? 'auswahl' : null };
   });
   useEffect(() => {
@@ -26,7 +35,7 @@ export default function useAnsicht(listen, zurueck, onZurueck) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const liste = listen.find(({ id }) => id === stand.listId) ?? ersteListe(listen);
+  const liste = listen.find(({ id }) => id === stand.listId) ?? ersteListe(listen, recipes);
   const aendere = (neu) => setStand((alt) => ({ ...alt, ...neu }));
 
   return {

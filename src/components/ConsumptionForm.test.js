@@ -210,6 +210,27 @@ describe('ConsumptionForm', () => {
     expect(await screen.findByText('Cola, 1 Kasten')).toBeInTheDocument();
   });
 
+  it('schickt die Einkaufsliste mit Event und Eigentümer an Bring (Tech-Check S55)', async () => {
+    const abgelegt = jest.spyOn(global, 'fetch').mockResolvedValue({ ok: true, json: async () => ({ exportId: 'x1' }) });
+    const ort = window.location;
+    delete window.location;
+    window.location = { href: '', origin: 'http://localhost' };
+    const ergebnis = [{
+      kategorie: 'drink2:0', drinkId: 'drink2', drinkLabel: 'Cola', isCustomDrink: true, einheitIdx: 0, literMitPuffer: 12.7,
+      gebinde: 'Kasten', gebindeGroesseLiter: 0.33,
+      einheiten: [{ einheitsgroesse: 0.33, einheit: 'Flasche', gebindeinheit: 'Kasten', einheitenProGebinde: 24 }],
+    }];
+
+    render(<ConsumptionForm event={makeEvent(ergebnis)} ownerId="anna" currentUser={{ id: 'admin' }} recipes={[]} onDone={jest.fn()} onCancel={jest.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Einkaufsliste erstellen/ }));
+    fireEvent.click(await screen.findByTitle('Einkaufsliste an Bring! übergeben'));
+
+    await waitFor(() => expect(window.location.href).toContain('exportId'));
+    expect(JSON.parse(abgelegt.mock.calls[0][1].body)).toMatchObject({ shareId: 'event1', eventOwnerId: 'anna' });
+    abgelegt.mockRestore();
+    window.location = ort;
+  });
+
   it('übergibt an Bring bei Menge 2 den Plural der Gebindeeinheit', async () => {
     mockGetCustomLists.mockResolvedValue({
       conversionTable: [],

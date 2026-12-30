@@ -72,6 +72,119 @@ describe('content and order', () => {
   });
 });
 
+describe('stored order (Stufe 6)', () => {
+  test('the elements follow the order of the format; ingredients and steps stay one body', () => {
+    const { container } = render(<PrintPage recipe={recipe} format={flow({}, { order: ['metadata', 'steps', 'ingredients', 'photos', 'title', 'authorDate'] })} mode="print" />);
+    expect(ids(container)).toEqual(['metadata', 'steps', 'ingredients', 'photos', 'title', 'authorDate']);
+    const body = container.querySelector('.ppf-body');
+    expect(body.children[0]).toHaveAttribute('data-flow-el', 'steps');
+    expect(body.children[1]).toHaveAttribute('data-flow-el', 'ingredients');
+    expect(body.previousElementSibling).toHaveAttribute('data-flow-el', 'metadata');
+  });
+
+  test('every top-level unit carries its index and first element for the drag', () => {
+    const { container } = render(<PrintPage recipe={recipe} format={flow()} mode="print" />);
+    const units = Array.from(container.querySelectorAll('[data-flow-unit]'));
+    expect(units.map((u) => u.dataset.flowUnit)).toEqual(['0', '1', '2', '3', '4']);
+    expect(units.map((u) => u.dataset.flowFirst)).toEqual(['title', 'photos', 'authorDate', 'metadata', 'ingredients']);
+    expect(container.querySelector('[data-flow-el="steps"][data-flow-unit]')).toBeNull();
+  });
+
+  test('with the photo beside the title, the run of header elements shares the grid; other elements keep their place', () => {
+    const { container } = render(<PrintPage recipe={recipe} format={flow({ photoPosition: 'left' }, { order: ['ingredients', 'steps', 'title', 'metadata', 'photos', 'authorDate'] })} mode="print" />);
+    const header = container.querySelector('.ppf-header--left');
+    expect(header).not.toBeNull();
+    expect(header.previousElementSibling).toHaveClass('ppf-body');
+    expect(Array.from(header.querySelectorAll('[data-flow-el]')).map((n) => n.dataset.flowEl)).toEqual(['photos', 'title', 'metadata', 'authorDate']);
+    expect(header.dataset.flowFirst).toBe('title');
+    expect(container.querySelector('[data-flow-unit="1"]')).toBe(header);
+  });
+
+  test('a header unit split by the body stays in two parts: only the first run joins the photo', () => {
+    const { container } = render(<PrintPage recipe={recipe} format={flow({ photoPosition: 'right' }, { order: ['title', 'ingredients', 'steps', 'authorDate', 'metadata', 'photos'] })} mode="print" />);
+    const header = container.querySelector('.ppf-header--right');
+    expect(Array.from(header.querySelectorAll('[data-flow-el]')).map((n) => n.dataset.flowEl)).toEqual(['photos', 'title']);
+    expect(ids(container)).toEqual(['photos', 'title', 'ingredients', 'steps', 'authorDate', 'metadata']);
+  });
+
+  test('no header element shown: the photo at the side stands in the flow where its order says', () => {
+    const { container } = render(<PrintPage recipe={recipe} format={flow({ photoPosition: 'left', show: { title: false, authorDate: false, metadata: false } })} mode="print" />);
+    expect(container.querySelector('.ppf-header')).toBeNull();
+    expect(ids(container)).toEqual(['photos', 'ingredients', 'steps']);
+  });
+});
+
+describe('moving in the editor (Stufe 6)', () => {
+  const interactive = (props) => render(<PrintPage recipe={recipe} format={flow()} onSelectElement={() => {}} {...props} />);
+
+  test('the grip stands only at the selected element and starts the drag on pointerdown without selecting', () => {
+    const onGrip = jest.fn();
+    const onSelect = jest.fn();
+    const { container } = interactive({ selectedElement: 'metadata', onGrip, onSelectElement: onSelect });
+    const grips = container.querySelectorAll('.ppf-grip');
+    expect(grips).toHaveLength(1);
+    expect(grips[0]).toHaveAccessibleName('Infos verschieben');
+    expect(el(container, 'metadata')).toContainElement(grips[0]);
+    fireEvent.pointerDown(grips[0], { button: 0 });
+    expect(onGrip).toHaveBeenCalledWith('metadata', expect.anything());
+    fireEvent.click(grips[0]);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  test('no grip without onGrip, in print, in thumbnails or without a selection', () => {
+    expect(interactive({ selectedElement: 'title' }).container.querySelector('.ppf-grip')).toBeNull();
+    expect(interactive({ selectedElement: 'title', onGrip: () => {}, thumbnail: true }).container.querySelector('.ppf-grip')).toBeNull();
+    expect(interactive({ onGrip: () => {} }).container.querySelector('.ppf-grip')).toBeNull();
+    expect(render(<PrintPage recipe={recipe} format={flow()} mode="print" selectedElement="title" onGrip={() => {}} />).container.querySelector('.ppf-grip')).toBeNull();
+  });
+
+  test('Alt+ArrowUp/ArrowDown on a focused element moves it; plain arrows do nothing', () => {
+    const onMove = jest.fn();
+    const { container } = interactive({ onMoveElement: onMove });
+    fireEvent.keyDown(el(container, 'metadata'), { key: 'ArrowUp', altKey: true });
+    expect(onMove).toHaveBeenLastCalledWith('metadata', -1);
+    fireEvent.keyDown(el(container, 'steps'), { key: 'ArrowDown', altKey: true });
+    expect(onMove).toHaveBeenLastCalledWith('steps', 1);
+    fireEvent.keyDown(el(container, 'title'), { key: 'ArrowDown' });
+    expect(onMove).toHaveBeenCalledTimes(2);
+  });
+
+  test('while dragging, the element is dimmed and the drop line marks the gap', () => {
+    const { container } = interactive({ dragging: 'metadata', dropTarget: { kind: 'gap', index: 1 } });
+    expect(el(container, 'metadata')).toHaveClass('ppf-block--dragging');
+    const line = container.querySelector('.ppf-drop-line');
+    expect(line).toHaveTextContent('Hier ablegen');
+    expect(line.nextElementSibling).toHaveAttribute('data-flow-unit', '1');
+    expect(container.querySelector('.ppf-drop-zone')).toBeNull();
+  });
+
+  test('the drop line after the last unit', () => {
+    const { container } = interactive({ dragging: 'title', dropTarget: { kind: 'gap', index: 5 } });
+    const line = container.querySelector('.ppf-drop-line');
+    expect(line.previousElementSibling).toHaveClass('ppf-body');
+    expect(line.nextElementSibling).toBeNull();
+  });
+
+  test('dragging the photo shows the two zones beside the title, the aimed one highlighted', () => {
+    const { container } = interactive({ dragging: 'photos', dropTarget: { kind: 'side', side: 'right' } });
+    const zones = container.querySelectorAll('.ppf-drop-zone');
+    expect(Array.from(zones).map((z) => z.dataset.dropSide)).toEqual(['left', 'right']);
+    expect(zones[0]).toHaveTextContent('Foto links neben den Titel');
+    expect(zones[1]).toHaveTextContent('Foto rechts neben den Titel');
+    expect(zones[1]).toHaveClass('ppf-drop-zone--active');
+    expect(zones[0]).not.toHaveClass('ppf-drop-zone--active');
+    expect(container.querySelector('.ppf-title-row')).toHaveAttribute('data-flow-first', 'title');
+    expect(container.querySelector('.ppf-drop-line')).toBeNull();
+  });
+
+  test('dragging one half of the pair onto the other marks the partner with "Seiten tauschen"', () => {
+    const { container } = interactive({ dragging: 'ingredients', dropTarget: { kind: 'swap' } });
+    expect(el(container, 'steps')).toHaveClass('ppf-block--swap-target');
+    expect(el(container, 'steps')).toHaveAttribute('data-swap-label', 'Seiten tauschen');
+    expect(el(container, 'ingredients')).not.toHaveClass('ppf-block--swap-target');
+  });
+});
+
 describe('photos', () => {
   test('position none shows no photo area', () => {
     const { container } = render(<PrintPage recipe={recipe} format={flow({ photoPosition: 'none' })} mode="print" />);
@@ -109,14 +222,13 @@ describe('photos', () => {
 });
 
 describe('style options', () => {
-  test('applies font, size, spacing, accent and alignment as page variables', () => {
-    const { container } = render(<PrintPage recipe={recipe} format={flow({ fontFamily: 'Arial, sans-serif', baseSize: 'l', spacing: 'airy', accent: '#a33a26', titleAlign: 'left' })} mode="print" />);
+  test('applies font, size, spacing and accent as page variables', () => {
+    const { container } = render(<PrintPage recipe={recipe} format={flow({ fontFamily: 'Arial, sans-serif', baseSize: 'l', spacing: 'airy', accent: '#a33a26' })} mode="print" />);
     const sheet = container.querySelector('.ppf-sheet');
     expect(sheet.style.fontFamily).toContain('Arial');
     expect(sheet.style.fontSize).toBe('17px');
     expect(sheet.style.getPropertyValue('--ppf-gap')).toBe('1.6em');
     expect(sheet.style.getPropertyValue('--ppf-accent')).toBe('#a33a26');
-    expect(sheet.style.getPropertyValue('--ppf-title-align')).toBe('left');
   });
 
   test('heading and metadata style are exposed for the CSS', () => {
@@ -134,14 +246,35 @@ describe('style options', () => {
     expect(one.container.querySelector('.ppf-body--one')).not.toBeNull();
   });
 
-  test('per-element overrides become inline text formatting on that block only', () => {
-    const { container } = render(<PrintPage recipe={recipe} format={flow({}, { overrides: { title: { fontBold: true, fontSizeScale: 1.5, fontColor: '#ff0000', textAlignH: 'right' } } })} mode="print" />);
-    const s = el(container, 'title').style;
-    expect(s.fontWeight).toBe('bold');
-    expect(s.fontSize).toBe('1.5em');
-    expect(s.color).toBe('rgb(255, 0, 0)');
-    expect(s.textAlign).toBe('right');
-    expect(el(container, 'steps').getAttribute('style') || '').toBe('');
+  test('the Formatvorlagen (Stufe 5) become variables of the sheet, nothing is inline on the blocks', () => {
+    const f = createFlowFormat('classic');
+    const styles = {
+      ...f.styles,
+      title: { ...f.styles.title, fontBold: false, fontSizeScale: 1.5, fontColor: '#ff0000', align: 'right' },
+      text: { ...f.styles.text, fontFamily: 'Arial, sans-serif', fontItalic: true },
+    };
+    const { container } = render(<PrintPage recipe={recipe} format={flow({}, { styles })} mode="print" />);
+    const s = container.querySelector('.ppf-sheet').style;
+    expect(s.getPropertyValue('--ppf-title-weight')).toBe('normal');
+    expect(s.getPropertyValue('--ppf-title-scale')).toBe('1.5');
+    expect(s.getPropertyValue('--ppf-title-color')).toBe('#ff0000');
+    expect(s.getPropertyValue('--ppf-title-align')).toBe('right');
+    expect(s.getPropertyValue('--ppf-text-font')).toBe('Arial, sans-serif');
+    expect(s.getPropertyValue('--ppf-text-style')).toBe('italic');
+    expect(s.getPropertyValue('--ppf-heading-weight')).toBe('bold');
+    expect(s.getPropertyValue('--ppf-heading-color')).toBe('');
+    expect(s.getPropertyValue('--ppf-info-align')).toBe('center');
+    expect(el(container, 'title').getAttribute('style')).toBeNull();
+    expect(el(container, 'steps').getAttribute('style')).toBeNull();
+  });
+
+  test('a format from before Stufe 5 draws its overrides and title alignment through the styles', () => {
+    const { container } = render(<PrintPage recipe={recipe} format={flow({ titleAlign: 'left' }, { styles: undefined, overrides: { steps: { fontItalic: true, fontSizeScale: 1.2 } } })} mode="print" />);
+    const s = container.querySelector('.ppf-sheet').style;
+    expect(s.getPropertyValue('--ppf-title-align')).toBe('left');
+    expect(s.getPropertyValue('--ppf-info-align')).toBe('left');
+    expect(s.getPropertyValue('--ppf-text-style')).toBe('italic');
+    expect(s.getPropertyValue('--ppf-text-scale')).toBe('1.2');
   });
 });
 
@@ -219,6 +352,17 @@ describe('preview', () => {
       render(<PrintPage recipe={recipe} format={flow()} />);
       expect(screen.queryByTestId('page-break')).toBeNull();
       expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    test('reports the page count to the editor, which shows it in its own footer (embedded: no summary line)', () => {
+      spy = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(3000);
+      const onPageCount = jest.fn();
+      const { rerender } = render(<PrintPage recipe={recipe} format={flow({ marginCm: 1.5 })} embedded onPageCount={onPageCount} />);
+      expect(onPageCount).toHaveBeenLastCalledWith(3);
+      expect(screen.queryByRole('status')).toBeNull();
+      spy.mockReturnValue(500);
+      rerender(<PrintPage recipe={recipe} format={flow({ marginCm: 1.4 })} embedded onPageCount={onPageCount} />);
+      expect(onPageCount).toHaveBeenLastCalledWith(1);
     });
   });
 });
