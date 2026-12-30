@@ -89,7 +89,7 @@ export default function useFotos({ bilder, gespeichert, aendere, undo }) {
       if (fehler.length > 0) {
         setGescheitert(true);
         const grund = ergebnisText(fehler[0].fehler, tAllgemein) || t('unbekannterFehler');
-        zeigeHinweis(dateien.length === 1 ? grund : t('bilderFehlgeschlagen', { anzahl: fehler.length, gesamt: dateien.length, grund }));
+        zeigeHinweis(dateien.length === 1 ? grund : t('bilderFehlgeschlagen', { anzahl: fehler.length, gesamt: dateien.length, grund }), { art: 'fehler' });
       }
       setLaden(null);
     },

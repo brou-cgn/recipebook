@@ -133,7 +133,10 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
       >
         {links.importPruefung && (
           // Ein angetippter Import ist noch unterwegs, oder ein Formular mit eigenen Eingaben geht vor (useImportPruefung)
-          <UndoSnackbar message={t(nav.eigeneEingaben ? 'pruefRezeptNachFormular' : 'rezeptWirdGeoeffnet')} />
+          <UndoSnackbar
+            art={nav.eigeneEingaben ? 'hinweis' : 'laeuft'}
+            message={t(nav.eigeneEingaben ? 'pruefRezeptNachFormular' : 'rezeptWirdGeoeffnet')}
+          />
         )}
         <div
           className="App"

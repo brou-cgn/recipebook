@@ -179,8 +179,11 @@ erzwungen — wo das gilt, steht die Datei dabei.
   `DeleteRowButton` (Entscheidung vom 28.12.2026). Am Rechner geht das mit gedrückter Maustaste (`useSwipeToDelete`
   mit `mouse: true`) und auf der Tastatur mit Entf.
 - **Meldungen und Rückfragen** (Tech-Check M15): nie `alert`, `confirm` oder `prompt` des Browsers, ESLint (`no-alert`)
-  lehnt sie ab. Ergebnis oder Fehler einer Aktion: `zeigeHinweis(text)` (`src/utils/hinweis.js`), mit
-  `{ bleibt: true }`, wenn man den Text in Ruhe lesen muss. Fehlt etwas in einem Formular: `usePflichtfelder`, dann
+  lehnt sie ab. Ergebnis oder Fehler einer Aktion: `zeigeHinweis(text, { art })` (`src/utils/hinweis.js`), mit
+  `bleibt: true`, wenn man den Text in Ruhe lesen muss. Die Karte unten in der Mitte zeichnet nur
+  `src/components/UndoSnackbar.js`, `art` bestimmt ihr Symbol: `fertig`, `fehler`, `laeuft`, sonst `hinweis`; bei
+  „Rückgängig“ läuft der Ring mit der Zeit ab (`dauer`, `seit`). Neue runde Knöpfe am unteren Rand des Handys kommen in
+  die Liste in `UndoSnackbar.css`, sonst liegt die Karte darauf. Fehlt etwas in einem Formular: `usePflichtfelder`, dann
   steht die Meldung am Feld. Ja oder Nein: `useRueckfrage` (`ConfirmDialog`), beim Löschen nur in den Fällen oben.
 - **Dialoge** (Tech-Check A9): Mit Hintergrund und Karte `src/components/DialogHuelle.js`, Sheets und Vollbild-Fenster den
   Hook `src/hooks/useDialog.js` direkt. Beide regeln Fokus, Tab, Escape (nur der oberste Dialog schließt) und die

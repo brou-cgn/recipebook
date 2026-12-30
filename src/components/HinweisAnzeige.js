@@ -27,6 +27,8 @@ function HinweisAnzeige() {
       key={hinweis.nummer}
       ueberAllem
       mehrzeilig
+      art={hinweis.art}
+      symbol={hinweis.symbol}
       message={hinweis.text}
       actionLabel={hinweis.aktion?.text || t('ok')}
       onUndo={schliesse}

@@ -40,7 +40,7 @@ export default function useUmformulieren(schritte, aendere) {
         const neu = new Map(gemeint.map((schritt, i) => [schritt, { ...schritt, text: texte[i] }]));
         aendere((jetzt) => jetzt.map((schritt) => neu.get(schritt) ?? schritt));
       } catch (error) {
-        zeigeHinweis(meldungZu(error));
+        zeigeHinweis(meldungZu(error), { art: 'fehler' });
       } finally {
         setLaeuft(false);
       }

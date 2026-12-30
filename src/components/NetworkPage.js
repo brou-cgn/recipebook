@@ -262,6 +262,7 @@ function NetworkPage({ currentUser, onBack }) {
 
       <UndoSnackbar
         itemName={lastBanner?.message}
+        seit={lastBanner?.seit}
         onUndo={() => lastBanner && undoDelete(lastBanner.id)}
       />
     </div>

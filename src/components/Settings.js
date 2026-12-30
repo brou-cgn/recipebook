@@ -94,10 +94,10 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [] }) {
         setOnboardingTestmodeGespeichert(onboardingTestmodeActive);
       }
       await applyFaviconSettings();
-      zeigeHinweis('Einstellungen gespeichert.');
+      zeigeHinweis('Einstellungen gespeichert.', { art: 'fertig' });
     } catch (error) {
       console.error('Fehler beim Speichern der Einstellungen:', error);
-      zeigeHinweis('Fehler beim Speichern der Einstellungen. Bitte versuche es erneut.');
+      zeigeHinweis('Fehler beim Speichern der Einstellungen. Bitte versuche es erneut.', { art: 'fehler' });
     }
     setSpeichert(false);
   };
@@ -107,10 +107,10 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [] }) {
       await setzeListenZurueck();
       invalidateUnitsCache();
       aenderungen.vergissAlle();
-      zeigeHinweis('Listen auf die Standardwerte zurückgesetzt.');
+      zeigeHinweis('Listen auf die Standardwerte zurückgesetzt.', { art: 'fertig' });
     } catch (error) {
       console.error('Fehler beim Zurücksetzen der Listen:', error);
-      zeigeHinweis('Fehler beim Zurücksetzen der Listen. Bitte versuche es erneut.');
+      zeigeHinweis('Fehler beim Zurücksetzen der Listen. Bitte versuche es erneut.', { art: 'fehler' });
     }
   };
 

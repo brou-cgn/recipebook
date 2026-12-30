@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders, stelleSeiteNach } from '../test-utils';
+import HinweisAnzeige from './HinweisAnzeige';
 import WichtelPage, { versandMeldung } from './WichtelPage';
+import { schliesseHinweis } from '../utils/hinweis';
 
 const mockListe = jest.fn();
 const mockLaden = jest.fn();
@@ -70,7 +72,10 @@ const tippe = ({ vorname, nachname, email } = {}) => {
 };
 
 const renderPage = (props = {}) => renderWithProviders(
-  <WichtelPage currentUser={{ id: 'u1', role: 'edit' }} onBack={jest.fn()} {...props} />,
+  <>
+    <WichtelPage currentUser={{ id: 'u1', role: 'edit' }} onBack={jest.fn()} {...props} />
+    <HinweisAnzeige />
+  </>,
 );
 
 const oeffneRunde = async (antwort) => {
@@ -86,6 +91,8 @@ beforeEach(() => {
   mockIcons = {};
   mockListe.mockResolvedValue([]);
 });
+
+afterEach(() => act(() => schliesseHinweis()));
 
 describe('WichtelPage', () => {
   it('ohne Bearbeiten-Recht nur ein Hinweis', async () => {

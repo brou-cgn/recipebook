@@ -139,6 +139,7 @@ function CookingSessionDock({ placement = 'inline', currentRecipeId = null, onSe
       )}
       <UndoSnackbar
         itemName={lastBanner?.message}
+        seit={lastBanner?.seit}
         onUndo={() => lastBanner && undoDelete(lastBanner.id)}
       />
     </>

@@ -190,6 +190,7 @@ function RatingModal({ recipeId, currentUser, canDeleteRatings = false, onClose 
         <div className="rating-undo">
           <UndoSnackbar
             itemName={deleteBanners[deleteBanners.length - 1].message}
+            seit={deleteBanners[deleteBanners.length - 1].seit}
             onUndo={() => undoDelete(deleteBanners[deleteBanners.length - 1].id)}
           />
         </div>

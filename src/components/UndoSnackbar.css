@@ -7,34 +7,53 @@
      und „Rückgängig“ war nicht zu erreichen.
      --undo-abstand setzen Ansichten, in denen am Handy runde Knöpfe unten liegen, am body: Jede Leiste
      steht dort darüber, sonst läge „Rückgängig“ auf „Speichern“. --undo-platz: so viele neuere stehen
-     darunter (UndoLeisten.js). */
-  bottom: calc(max(24px + var(--bottom-nav-offset, 0px), var(--undo-abstand, 0px)) + var(--cooking-dock-offset, 0px) + var(--undo-platz, 0) * 56px);
+     darunter (UndoLeisten.js); 76px sind eine Karte (68px) und die Lücke zur nächsten. */
+  bottom: calc(max(24px + var(--bottom-nav-offset, 0px), 8px + env(safe-area-inset-bottom, 0px), var(--undo-abstand, 0px)) + var(--cooking-dock-offset, 0px) + var(--undo-platz, 0) * 76px);
   transform: translateX(-50%);
   z-index: var(--z-bar);
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 0.9rem;
-  max-width: calc(100vw - 2rem);
-  padding: 0.75rem 1rem;
+  gap: 12px;
+  /* --undo-breite: so viel Platz ist da, wo nicht der ganze Bildschirm gemeint ist (AblaufTag.css) */
+  width: min(420px, var(--undo-breite, calc(100vw - 2rem)));
+  min-height: 68px;
+  padding: 5px 6px 5px 12px;
+  border: 1px solid var(--color-undo-floating-border);
+  border-radius: var(--radius-2xl);
   background: var(--color-undo-floating-bg);
   color: var(--color-undo-floating-text);
-  border-radius: 10px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
-  font-size: 0.9rem;
+  box-shadow: var(--shadow-dialog);
+  font-size: var(--font-size-l);
+  font-weight: 500;
+  line-height: 18px;
+  text-align: left;
   animation: undo-snackbar-in 0.16s ease;
 }
 
 /* Zeigt auch eine Ansicht gerade welche, rückt die Leiste der App über deren unterste, sonst läge eine
    auf der anderen: nach dem Verlassen eines Formulars (useUngespeicherteEingaben.js) */
 .App:has(> :not(.undo-snackbar) .undo-snackbar) > .undo-snackbar {
-  margin-bottom: 56px;
+  margin-bottom: 76px;
 }
 
-/* Rezept- und Menüansicht haben am Handy ebenfalls runde Knöpfe unten. Nur die Leiste der App muss darüber:
-   Die eigenen Leisten dort liegen in Fenstern, die diese Knöpfe verdecken */
 @media (max-width: 768px) {
-  .App:has(.recipe-detail-container, .menu-detail-container) > .undo-snackbar {
-    --undo-abstand: 92px;
+  /* Leisten neben .App (HinweisAnzeige, FollowContext, CookingSessionContext, „Rezept wird geöffnet“) kennen den
+     Versatz aus Hauptapp.js nicht: derselbe Wert wie --bottom-nav-height in App.css, solange die Navigation zu sehen ist */
+  body:has(.bottom-navigation:not(.bottom-navigation--hidden)) {
+    --bottom-nav-offset: calc(85px + 0.8rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Runde Knöpfe in den Ecken. Nur die Leisten der App selbst müssen darüber: Die der Ansichten liegen dort in
+     Fenstern, die diese Knöpfe verdecken. In den Übersichten liegen die Knöpfe neben der schmalen Navigation … */
+  body:has(.add-icon-button, .filter-button, .menu-favorites-filter-button, .add-menu-fab-button, .add-group-fab-button, .tagesmenu-fab) :is(#root, .App) > .undo-snackbar,
+  body:has(.group-edit-fab-button) .undo-snackbar {
+    --undo-abstand: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* … hier über ihr */
+  body:has(.recipe-detail-container, .menu-detail-container, .startseite-fab-button, .kueche-fab-button) :is(#root, .App) > .undo-snackbar {
+    --undo-abstand: calc(92px + env(safe-area-inset-bottom, 0px) + var(--bottom-nav-offset, 0px));
   }
 }
 
@@ -44,69 +63,149 @@
 }
 
 /* Hinweis der App (HinweisAnzeige, src/index.js): über Fenstern und Dialogen, nur der Wecker des
-   Kochmodus und der Startbildschirm (9999) liegen höher. Er steht außerhalb von .App und kennt den
-   Versatz der unteren Navigation nicht, deshalb hier: solange sie zu sehen ist, darüber. */
+   Kochmodus und der Startbildschirm (9999) liegen höher */
 .undo-snackbar--ueber-allem {
   z-index: var(--z-message);
-  bottom: calc(max(24px, var(--undo-abstand, 0px)) + env(safe-area-inset-bottom, 0px));
 }
 
-@media (max-width: 768px) {
-  body:has(.bottom-navigation:not(.bottom-navigation--hidden)) .undo-snackbar--ueber-allem {
-    bottom: calc(24px + 77px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-/* Läuft gerade ein „Rückgängig“, rückt der Hinweis darüber, damit es erreichbar bleibt */
+/* Läuft gerade ein „Rückgängig“, rückt der Hinweis darüber, damit es erreichbar bleibt: egal, ob mit oder ohne Navigation */
 body:has(.undo-snackbar:not(.undo-snackbar--ueber-allem)) .undo-snackbar--ueber-allem {
-  bottom: calc(24px + 77px + 5rem + env(safe-area-inset-bottom, 0px));
+  --bottom-nav-offset: calc(85px + 0.8rem + env(safe-area-inset-bottom, 0px));
+  margin-bottom: 76px;
 }
 
+/* Symbol links: getönter Kreis, bei „Rückgängig“ und bei etwas Laufendem mit Ring darum */
+.undo-snackbar-symbol {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-undo-floating-symbol);
+}
+
+.undo-snackbar-symbol::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: var(--color-undo-floating-tint);
+}
+
+.undo-snackbar--zurueck .undo-snackbar-symbol::before,
+.undo-snackbar--laeuft .undo-snackbar-symbol::before {
+  inset: 5px;
+}
+
+.undo-snackbar-symbol svg {
+  position: relative;
+}
+
+.undo-snackbar--fertig .undo-snackbar-symbol {
+  color: var(--color-ok-text);
+}
+
+.undo-snackbar--fertig .undo-snackbar-symbol::before {
+  background: var(--color-ok-tint);
+}
+
+.undo-snackbar--fehler .undo-snackbar-symbol {
+  color: var(--color-bad-text);
+}
+
+.undo-snackbar--fehler .undo-snackbar-symbol::before {
+  background: var(--color-bad-tint);
+}
+
+.undo-snackbar-symbol .undo-snackbar-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+}
+
+.undo-snackbar-spur {
+  stroke: var(--color-undo-floating-border);
+}
+
+.undo-snackbar-rest {
+  stroke: var(--color-progress-fill);
+  stroke-dasharray: 100;
+}
+
+.undo-snackbar--zurueck .undo-snackbar-rest {
+  animation: undo-snackbar-rest linear forwards;
+}
+
+.undo-snackbar--laeuft .undo-snackbar-rest {
+  stroke-dasharray: 28 72;
+}
+
+.undo-snackbar--laeuft .undo-snackbar-ring {
+  animation: undo-snackbar-dreht 1.1s linear infinite;
+}
+
+/* Höchstens drei Zeilen: So viele passen in die 68px, und mehrere Karten stapeln sich ohne Überdeckung */
 .undo-snackbar-message {
+  flex: 1;
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.undo-snackbar-message:last-child {
+  padding-right: 10px;
 }
 
 .undo-snackbar .undo-snackbar-message {
   color: var(--color-undo-floating-text);
 }
 
-/* Mehrere Sätze: umbrechen statt abschneiden. Eine lange Liste (Import mit Fehlern) scrollt in sich */
+/* Mehrere Sätze: ganz zeigen statt kürzen. Eine lange Liste (Import mit Fehlern) scrollt in sich */
 .undo-snackbar--mehrzeilig {
-  box-sizing: border-box;
+  padding-block: 10px;
+  line-height: 20px;
   width: max-content;
-  max-width: min(620px, calc(100vw - 1.5rem));
+  min-width: min(420px, var(--undo-breite, calc(100vw - 2rem)));
+  max-width: min(620px, var(--undo-breite, calc(100vw - 2rem)));
 }
 
 .undo-snackbar--mehrzeilig .undo-snackbar-message {
+  display: block;
   max-height: 50vh;
   overflow-y: auto;
-  line-height: 1.4;
   white-space: pre-line;
 }
 
 .undo-snackbar-action {
   flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
   border: none;
+  border-radius: var(--radius-l);
   background: transparent;
   color: var(--color-undo-floating-action);
+  font: inherit;
   font-weight: 600;
-  font-size: 0.9rem;
   cursor: pointer;
-  padding: 0.2rem 0.3rem;
-  border-radius: var(--radius-s);
-  transition: color 0.16s ease;
+  transition: background 0.16s ease;
 }
 
 .undo-snackbar-action:hover {
-  color: var(--color-undo-floating-action-hover);
+  background: var(--color-undo-floating-tint);
 }
 
 .undo-snackbar-action:focus-visible {
-  outline: 2px solid var(--color-undo-floating-focus);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-undo-floating-action);
+  outline-offset: -2px;
 }
 
 @keyframes undo-snackbar-in {
@@ -120,8 +219,22 @@ body:has(.undo-snackbar:not(.undo-snackbar--ueber-allem)) .undo-snackbar--ueber-
   }
 }
 
+@keyframes undo-snackbar-rest {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes undo-snackbar-dreht {
+  to {
+    transform: rotate(270deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .undo-snackbar {
+  .undo-snackbar,
+  .undo-snackbar .undo-snackbar-ring,
+  .undo-snackbar .undo-snackbar-rest {
     animation: none;
   }
 }

@@ -70,6 +70,15 @@ describe('HinweisAnzeige', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Zwei');
   });
 
+  test('gibt Art und Symbol weiter, ohne Angabe ist es ein Hinweis', () => {
+    render(<HinweisAnzeige />);
+    act(() => zeigeHinweis('Eins'));
+    expect(screen.getByRole('status')).toHaveClass('undo-snackbar--hinweis');
+    act(() => zeigeHinweis('Zwei', { art: 'laeuft', symbol: 'drucken' }));
+    expect(screen.getByRole('status')).toHaveClass('undo-snackbar--laeuft');
+    expect(screen.getByRole('status').querySelectorAll('svg')).toHaveLength(2);
+  });
+
   test('liegt über Fenstern und Dialogen (ueberAllem) und trägt den Knopf in der geltenden Sprache', () => {
     render(<SpracheProvider sprache="fr"><HinweisAnzeige /></SpracheProvider>);
     act(() => zeigeHinweis('Bonjour'));

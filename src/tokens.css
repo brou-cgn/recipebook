@@ -78,11 +78,14 @@
   --color-delete-hover-bg: rgba(163, 58, 38, 0.12);
   --color-delete-row: rgba(120, 84, 52, 0.07);
   --color-swipe-delete: #e05245;
-  --color-undo-floating-bg: #2b2018;
-  --color-undo-floating-text: #fff;
-  --color-undo-floating-action: #ffb4a3;
-  --color-undo-floating-action-hover: #ffd4c8;
-  --color-undo-floating-focus: rgba(163, 58, 38, 0.5);
+  /* Karte unten in der Mitte (UndoSnackbar): „border“ ist auch die Spur des Rings, „tint“ der Kreis hinter dem Symbol.
+     Der Ring selbst füllt in --color-progress-fill, „fertig“ und „Fehler“ nehmen --color-ok-… und --color-bad-… */
+  --color-undo-floating-bg: #ffffff;
+  --color-undo-floating-border: #e0d5cb;
+  --color-undo-floating-text: #333333;
+  --color-undo-floating-action: #a65800;
+  --color-undo-floating-tint: #faf3ef;
+  --color-undo-floating-symbol: #402c1c;
   /* Timer in der Schrittkarte des Kochmodus (Start-Knopf, laufende Zeit); „done“ ist das Häkchen.
      Der Fortschrittsbalken unten an der Karte füllt in --color-timer-fill, der Farbe der Portionen-Knöpfe
      (.serving-btn: Hell Braun, Dunkel Orange), abgelaufen in --color-timer-done wie das Häkchen; seine Spur
@@ -378,11 +381,12 @@
   --color-delete-hover-bg: rgba(255, 114, 90, 0.18);
   --color-delete-row: rgba(255, 255, 255, 0.06);
   --color-swipe-delete: #a7372d;
-  --color-undo-floating-bg: #2b2018;
+  --color-undo-floating-bg: #352d27;
+  --color-undo-floating-border: #5a4d42;
   --color-undo-floating-text: #f1e6df;
-  --color-undo-floating-action: #ffb4a3;
-  --color-undo-floating-action-hover: #ffd4c8;
-  --color-undo-floating-focus: rgba(163, 58, 38, 0.5);
+  --color-undo-floating-action: #f59a3c;
+  --color-undo-floating-tint: #46382c;
+  --color-undo-floating-symbol: #f1e6df;
   /* Zeitpille (Start-Knopf und laufende Zeit): Rahmen und Schrift hell beige statt Braun (#7a5c3a / #c08060),
      Vorgabe des Eigentümers vom 15.12.2026; auf #2a2a2a 11 : 1. Balken und aktive Schrittanzeige orange wie die Portionen-Knöpfe. */
   --color-timer-surface: #2a2a2a;

@@ -38,7 +38,7 @@ export default function Werkzeugleiste({ importe, currentUser, privateLists, lis
     try {
       onImport({ art: 'scan', bilder: await Promise.all(dateien.map((datei) => fileToBase64(datei))) });
     } catch (error) {
-      zeigeHinweis(t('fehlerBildHochladen', { fehler: ergebnisText(error, tAllgemein) }));
+      zeigeHinweis(t('fehlerBildHochladen', { fehler: ergebnisText(error, tAllgemein) }), { art: 'fehler' });
     }
   };
 

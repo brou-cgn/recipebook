@@ -932,6 +932,7 @@ function GroupDetail({
       )}
       <UndoSnackbar
         itemName={lastMemberRemovalBanner?.message}
+        seit={lastMemberRemovalBanner?.seit}
         onUndo={() => lastMemberRemovalBanner && undoDelete(lastMemberRemovalBanner.id)}
       />
     </div>

@@ -319,7 +319,7 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken, 
   const tKalender = useTexte(kalenderTexte);
   const tAllgemein = useTexte(allgemeinTexte);
   const worte = useMemo(() => ({ ...werkzeug, tKalender }), [werkzeug, tKalender]);
-  const [meldung, setMeldung] = useState(null); // zu einer Änderung am Plan: { text, fuer }; `fuer`: Plan, der sich rückgängig machen lässt
+  const [meldung, setMeldung] = useState(null); // zu einer Änderung am Plan: { text, fuer, seit }; `fuer`: Plan, der sich rückgängig machen lässt
   useEffect(() => {
     if (!meldung) return undefined;
     const ende = setTimeout(() => setMeldung(null), AENDERUNG_MELDUNG_MS);
@@ -327,7 +327,8 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken, 
   }, [meldung]);
   const melde = (getan, text) => {
     vergiss();
-    setMeldung(getan ? { text, fuer: getan.plan?.berechnetAm ?? null } : { text: tKalender('inzwischen'), fuer: null });
+    const seit = Date.now();
+    setMeldung(getan ? { text, fuer: getan.plan?.berechnetAm ?? null, seit } : { text: tKalender('inzwischen'), fuer: null, seit });
   };
   const rechner = useDauer({ plan, kalender, worte, melde });
   const [dauerOffen, setDauerOffen] = useState(null); // Eintrag mit aufgeklappter DauerWahl
@@ -481,6 +482,9 @@ export default function AblaufNaechstes({ plan, jetzt, schmal, werkzeug, haken, 
       {!fehler && !gemeldet && meldung && [null, plan.berechnetAm].includes(meldung.fuer) && (
         <UndoSnackbar
           key={meldung.text}
+          art={meldung.fuer === null ? 'hinweis' : 'zurueck'}
+          dauer={AENDERUNG_MELDUNG_MS}
+          seit={meldung.seit}
           mehrzeilig
           message={meldung.text}
           actionLabel={meldung.fuer === null ? tKalender('verstanden') : tAllgemein('rueckgaengig')}

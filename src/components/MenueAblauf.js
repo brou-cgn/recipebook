@@ -134,7 +134,7 @@ function MiseMeldung({ meldung }) {
   return (
     <div className="ablauf-mise-meldung">
       {meldung.fehler
-        ? <UndoSnackbar mehrzeilig message={t('fehler')} actionLabel={tPlan('nochEinmal')} onUndo={meldung.nochEinmal} />
+        ? <UndoSnackbar art="fehler" mehrzeilig message={t('fehler')} actionLabel={tPlan('nochEinmal')} onUndo={meldung.nochEinmal} />
         : <UndoSnackbar key={meldung.id} mehrzeilig message={meldung.text} onUndo={meldung.zurueck} />}
     </div>
   );

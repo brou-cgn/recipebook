@@ -532,7 +532,9 @@ function WichtelTeilnahmePage({ rundeId, token, gueltig = true, currentUser, onC
       {letzterBanner && (
         <UndoSnackbar
           key={letzterBanner.id}
+          art="zurueck"
           message={letzterBanner.message}
+          seit={letzterBanner.seit}
           actionLabel={t.rueckgaengig}
           onUndo={() => undoDelete(letzterBanner.id)}
         />

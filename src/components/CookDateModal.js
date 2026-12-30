@@ -128,7 +128,7 @@ function CookDateModal({ recipeId, currentUser, allUsers = [], recipeAuthorId, r
       // Kurz nach Mitternacht läge „heute“ damit in der Zukunft, und die lehnen die Firestore-Regeln ab
       const date = tag > jetzt ? jetzt : tag;
       if (!(await setCookDate(currentUser.id, recipeId, date))) {
-        zeigeHinweis(tAllgemein('fehlerAllgemein'));
+        zeigeHinweis(tAllgemein('fehlerAllgemein'), { art: 'fehler' });
         setIsSubmitting(false);
         return;
       }
@@ -169,6 +169,7 @@ function CookDateModal({ recipeId, currentUser, allUsers = [], recipeAuthorId, r
         <div className="cook-date-undo">
           <UndoSnackbar
             itemName={deleteBanners[deleteBanners.length - 1].message}
+            seit={deleteBanners[deleteBanners.length - 1].seit}
             onUndo={() => undoDelete(deleteBanners[deleteBanners.length - 1].id)}
           />
         </div>

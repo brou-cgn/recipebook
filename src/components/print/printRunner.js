@@ -90,11 +90,11 @@ async function teilePdf(datei, t) {
     if (error.name === 'AbortError') return; // ohne Auswahl geschlossen
     if (error.name === 'NotAllowedError') {
       // Das PDF hat zu lange gebraucht, der Tipp zählt nicht mehr: Es braucht einen neuen
-      zeigeHinweis(t('druckBereit'), { bleibt: true, aktion: { text: t('drucken'), tue: () => teilePdf(datei, t) } });
+      zeigeHinweis(t('druckBereit'), { art: 'fertig', bleibt: true, aktion: { text: t('drucken'), tue: () => teilePdf(datei, t) } });
       return;
     }
     console.error('Error sharing the recipe PDF:', error);
-    zeigeHinweis(t('fehlerDrucken'));
+    zeigeHinweis(t('fehlerDrucken'), { art: 'fehler' });
   }
 }
 
@@ -103,7 +103,7 @@ let bereitetVor = false;
 async function druckeAlsPdf({ blatt, format, titel, t }) {
   if (bereitetVor) return;
   bereitetVor = true;
-  const uhr = setTimeout(() => zeigeHinweis(t('druckVorbereiten'), { bleibt: true }), HINWEIS_NACH_MS);
+  const uhr = setTimeout(() => zeigeHinweis(t('druckVorbereiten'), { art: 'laeuft', symbol: 'drucken', bleibt: true }), HINWEIS_NACH_MS);
   let entferne = () => {};
   let datei;
   try {
@@ -126,7 +126,7 @@ async function druckeAlsPdf({ blatt, format, titel, t }) {
   }
   if (aktuellerHinweis()?.text === t('druckVorbereiten')) schliesseHinweis();
   if (datei) await teilePdf(datei, t);
-  else zeigeHinweis(t('fehlerDrucken'));
+  else zeigeHinweis(t('fehlerDrucken'), { art: 'fehler' });
 }
 
 /**

@@ -14,7 +14,7 @@ export default function useVersuch() {
       return true;
     } catch (error) {
       console.error(`${fehlerText}:`, error);
-      zeigeHinweis(t(fehlerText));
+      zeigeHinweis(t(fehlerText), { art: 'fehler' });
       return false;
     }
   };

@@ -64,7 +64,7 @@ export default function useVerknuepftesEvent({ menu, werte, setze, merkeGespeich
   };
   const melde = (err) => {
     console.error('[MenuForm] Event nicht aktualisiert:', err);
-    zeigeHinweis(t('fehlerKalkulation'));
+    zeigeHinweis(t('fehlerKalkulation'), { art: 'fehler' });
   };
 
   // Nacheinander, jede Änderung auf dem Stand, den die vorige im Event hinterließ: Sonst überholt eine die andere

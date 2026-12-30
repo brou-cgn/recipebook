@@ -218,7 +218,7 @@ export default function useRezeptStand({
       const verlinktes = allRecipes.find((r) => r.id === recipeId);
       if (!verlinktes) {
         // Der Knopf trägt den Namen von damals, auch wenn das Rezept gelöscht oder unter neuer ID angelegt ist: sagen, warum nichts aufgeht
-        zeigeHinweis(tAnsicht('verlinktNichtGefunden', { name }));
+        zeigeHinweis(tAnsicht('verlinktNichtGefunden', { name }), { art: 'fehler' });
         return;
       }
       // Hat ihn nur das Querformat geöffnet, ist der Kochmodus nach dem Zurückdrehen auch im vorigen Rezept vorbei

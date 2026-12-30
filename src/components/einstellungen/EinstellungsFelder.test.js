@@ -80,7 +80,7 @@ describe('BildFeld', () => {
     fileToBase64.mockRejectedValue(new Error('Bild ist zu groß'));
     oeffne({ anfang: { x: 'data:alt' } });
     waehle();
-    await waitFor(() => expect(zeigeHinweis).toHaveBeenCalledWith('Bild ist zu groß'));
+    await waitFor(() => expect(zeigeHinweis).toHaveBeenCalledWith('Bild ist zu groß', { art: 'fehler' }));
     expect(screen.getByRole('img', { name: 'Logo' })).toHaveAttribute('src', 'data:alt');
   });
 });

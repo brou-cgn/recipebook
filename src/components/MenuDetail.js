@@ -441,7 +441,7 @@ function MenuDetail({ menu: initialMenu, recipes, customDrinks = KEINE_GETRAENKE
       }
     } catch (error) {
       console.error('Error toggling share:', error);
-      zeigeHinweis(tAnsicht('fehlerTeilen'));
+      zeigeHinweis(tAnsicht('fehlerTeilen'), { art: 'fehler' });
     }
     setShareLoading(false);
   };

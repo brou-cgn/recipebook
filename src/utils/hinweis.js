@@ -3,7 +3,7 @@
  * src/utils. Gezeigt wird er vom einen HinweisAnzeige-Element in src/index.js, das neben der App steht
  * und deshalb in jeder Ansicht gilt. Es gibt höchstens einen Hinweis; ein neuer ersetzt den alten.
  *
- *   zeigeHinweis(t('fehlerSpeichern'));
+ *   zeigeHinweis(t('fehlerSpeichern'), { art: 'fehler' });
  *   zeigeHinweis(langeListe, { bleibt: true }); // steht, bis ihn jemand schließt
  */
 let aktuell = null;
@@ -14,13 +14,14 @@ const melden = () => zuhoerer.forEach((fn) => fn());
 
 /**
  * @param {string} text - schon in der geltenden Sprache; Zeilenumbrüche bleiben
- * @param {{bleibt?: boolean, aktion?: {text: string, tue: () => void}}} [optionen] - `bleibt`: geht nicht von selbst weg,
+ * @param {{art?: 'hinweis'|'laeuft'|'fertig'|'fehler', symbol?: 'drucken', bleibt?: boolean, aktion?: {text: string, tue: () => void}}} [optionen]
+ *   `art`: Symbol und Farbe (UndoSnackbar), `symbol`: ein anderes Symbol. `bleibt`: geht nicht von selbst weg,
  *   für Texte, die man in Ruhe lesen muss. `aktion`: Knopf statt „OK“, der den Hinweis schließt und `tue` ausführt
  */
-export function zeigeHinweis(text, { bleibt = false, aktion = null } = {}) {
+export function zeigeHinweis(text, { art = 'hinweis', symbol, bleibt = false, aktion = null } = {}) {
   if (!text) return;
   laufendeNummer += 1;
-  aktuell = { nummer: laufendeNummer, text: String(text), bleibt, aktion };
+  aktuell = { nummer: laufendeNummer, text: String(text), art, symbol, bleibt, aktion };
   melden();
 }
 
@@ -36,7 +37,7 @@ export function abonniereHinweis(fn) {
   return () => zuhoerer.delete(fn);
 }
 
-/** @returns {{nummer: number, text: string, bleibt: boolean, aktion: Object|null}|null} dasselbe Objekt, solange sich nichts ändert */
+/** @returns {{nummer: number, text: string, art: string, symbol: string|undefined, bleibt: boolean, aktion: Object|null}|null} dasselbe Objekt, solange sich nichts ändert */
 export const aktuellerHinweis = () => aktuell;
 
 /**

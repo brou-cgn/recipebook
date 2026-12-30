@@ -112,7 +112,7 @@ export default function useUngespeicherteEingaben(currentUser, { recipes, menus 
     if (woanders) return;
     uebernimmEingaben(gefunden);
     zeigeWieder(feld, { ...formular, [feld === 'menueFormular' ? 'menu' : 'recipe']: vorlage || null }, stehtNoch, stand);
-    zeigeHinweis(t('eingabenWiederDa'));
+    zeigeHinweis(t('eingabenWiederDa'), { art: 'fertig' });
   });
   useEffect(() => {
     if (gefunden) setzeFort();
