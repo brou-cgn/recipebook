@@ -611,7 +611,7 @@ Format wie vorher.
 1. PR #4088 (gemergt, Merge 39e11d9, Deploy-Lauf 2450 erfolgreich): `printRunner` schloss sein Druckfenster direkt nach
    `print()`, es blitzte nur auf. Seitdem blieb es offen, mit einem Knopf „Drucken“. Am Gerät: Weder von selbst noch nach
    dem Tipp kam ein Druckdialog, iOS ignoriert `print()` dort.
-2. Branch `claude/magical-lovelace-cc4vvl` (noch kein PR): Das Fenster ist wieder weg. Das iPhone, und das iPad als
+2. PR #4089 (offen, Branch `claude/magical-lovelace-cc4vvl`): Das Fenster ist wieder weg. Das iPhone, und das iPad als
    installierte App, machen aus dem Blatt ein PDF und öffnen das Teilen-Menü, dort steht „Drucken“
    (`docs/features/druck.md`, „Druckablauf“). Dabei behoben: Viele Küchentypen liefen neben einem Foto ins Bild, jetzt
    brechen sie um. Geprüft mit dem Produktions-Build in Chromium und in WebKit 2.52 (WebKitGTK, dieselbe Engine wie
