@@ -1,6 +1,6 @@
 import { printRecipe } from './printRunner';
 import { createFlowFormat } from '../../utils/print/printFormats';
-import { aktuellerHinweis } from '../../utils/hinweis';
+import { aktuellerHinweis, schliesseHinweis } from '../../utils/hinweis';
 
 const recipe = { id: 'r', title: 'Testrezept', portionen: 2, ingredients: ['1 Ei'], steps: ['Kochen'] };
 
@@ -134,93 +134,111 @@ describe('printRecipe', () => {
     expect(printSpy).toHaveBeenCalledTimes(1);
     window.dispatchEvent(new Event('afterprint'));
   });
+});
 
-  describe('iOS prints from a window of its own', () => {
-    let rahmen;
-    let fenster;
+// In der App vom Home-Bildschirm tut window.print() auf iOS nichts (30.12.2026): ein PDF für das Teilen-Menü
+describe('printRecipe – iPhone', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
+  const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'; // so meldet sich auch ein iPad
+  const datei = new File(['%PDF'], 'Testrezept.pdf', { type: 'application/pdf' });
+  const druckPdf = require('./druckPdf');
+  const eigenschaft = (name, value) => Object.defineProperty(navigator, name, { configurable: true, writable: true, value });
+  const geraet = (userAgent) => jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+  const fehler = (name) => Object.assign(new Error(name), { name });
+  let gezeichnet;
 
-    // Ein iframe als Fenster: ein echtes Dokument, in das geschrieben wird und das selbst lädt
-    beforeEach(() => {
-      rahmen = document.createElement('iframe');
-      document.body.appendChild(rahmen);
-      fenster = rahmen.contentWindow;
-      fenster.print = jest.fn();
-      fenster.close = jest.fn();
-      fenster.focus = jest.fn();
-      jest.spyOn(window, 'open').mockReturnValue(fenster);
-      jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)');
-    });
-
-    afterEach(() => rahmen.remove());
-
-    const knopf = () => fenster.document.querySelector('.ppv-fensterleiste button');
-
-    test('it holds the sheet, prints once and leaves nothing behind in the app', async () => {
-      await printRecipe({ recipe, format: createFlowFormat() });
-      expect(window.open).toHaveBeenCalledWith('', '_blank');
-      expect(fenster.document.title).toBe('Testrezept');
-      expect(fenster.document.querySelector('#print-root h1').textContent).toBe('Testrezept');
-      expect(fenster.document.body).toHaveClass('ppv-printing', 'ppv-druckfenster');
-      expect(fenster.document.getElementById('print-page-format').textContent).toContain('@page { size: 21cm 29.7cm;');
-      expect(fenster.print).toHaveBeenCalledTimes(1);
-      expect(printSpy).not.toHaveBeenCalled();
-      expect(leftovers()).toEqual({ root: null, style: null, bodyClass: false, printStyles: 0 });
-    });
-
-    // print() wartet in Safari nicht auf den Druckdialog: Ein close() danach nahm ihn mit, das Fenster blitzte nur auf
-    test('it stays open after print(), also after afterprint', async () => {
-      await printRecipe({ recipe, format: createFlowFormat() });
-      fenster.dispatchEvent(new Event('afterprint'));
-      expect(fenster.close).not.toHaveBeenCalled();
-    });
-
-    test('its button prints again, in the language passed in', async () => {
-      await printRecipe({ recipe, format: createFlowFormat(), t: (key) => ({ drucken: 'Print' })[key] });
-      expect(knopf()).toHaveTextContent('Print');
-      knopf().click();
-      expect(fenster.print).toHaveBeenCalledTimes(2);
-    });
-
-    test('it prints only after it has loaded', async () => {
-      let zustand = 'loading';
-      const oeffne = fenster.document.write.bind(fenster.document);
-      jest.spyOn(fenster.document, 'write').mockImplementation((html) => {
-        oeffne(html);
-        Object.defineProperty(fenster.document, 'readyState', { configurable: true, get: () => zustand });
-      });
-      jest.spyOn(fenster.document, 'close').mockImplementation(() => {});
-      const druck = printRecipe({ recipe, format: createFlowFormat() });
-      await Promise.resolve();
-      expect(knopf()).toHaveTextContent('Drucken');
-      expect(fenster.print).not.toHaveBeenCalled();
-      zustand = 'complete';
-      fenster.dispatchEvent(new Event('load'));
-      await druck;
-      expect(fenster.print).toHaveBeenCalledTimes(1);
-    });
-
-    test('closed before the sheet is ready: nothing is printed or left behind', async () => {
-      Object.defineProperty(fenster, 'closed', { configurable: true, get: () => true });
-      await printRecipe({ recipe, format: createFlowFormat() });
-      expect(fenster.print).not.toHaveBeenCalled();
-      expect(leftovers()).toEqual({ root: null, style: null, bodyClass: false, printStyles: 0 });
+  beforeEach(() => {
+    eigenschaft('canShare', () => true);
+    eigenschaft('share', jest.fn().mockResolvedValue(undefined));
+    jest.spyOn(druckPdf, 'erstelleBlattPdf').mockImplementation(async (sheet, papier) => {
+      gezeichnet = { titel: sheet.querySelector('h1').textContent, imDokument: document.contains(sheet), papier };
+      return datei;
     });
   });
 
-  test('iOS with blocked popup shows a hint and prints nothing', async () => {
-    jest.spyOn(window, 'open').mockReturnValue(null);
-    jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)');
-    await printRecipe({ recipe, format: createFlowFormat() });
-    expect(aktuellerHinweis().text).toBe('Bitte erlaube Popups für diese Seite, um das Rezept zu drucken.');
+  afterEach(() => {
+    ['canShare', 'share', 'standalone'].forEach((name) => delete navigator[name]);
+    schliesseHinweis();
+  });
+
+  test('macht aus dem Blatt ein PDF und öffnet das Teilen-Menü nur mit der Datei', async () => {
+    geraet(IPHONE);
+    await printRecipe({ recipe, format: createFlowFormat(), servings: 2 });
+    expect(gezeichnet).toEqual({
+      titel: 'Testrezept', imDokument: true, papier: { breiteCm: 21, hoeheCm: 29.7, randCm: 1.5, titel: 'Testrezept' },
+    });
+    expect(navigator.share).toHaveBeenCalledWith({ files: [datei] });
     expect(printSpy).not.toHaveBeenCalled();
-    expect(leftovers().root).toBeNull();
+    expect(leftovers()).toEqual({ root: null, style: null, bodyClass: false, printStyles: 0 });
+    expect(aktuellerHinweis()).toBeNull();
   });
 
-  test('iOS with blocked popup shows the hint in the language passed in (Mehrsprachigkeit PR 6p)', async () => {
-    jest.spyOn(window, 'open').mockReturnValue(null);
-    jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)');
-    await printRecipe({ recipe, format: createFlowFormat(), t: (key) => ({ popupsErlauben: 'Please allow pop-ups for this page to print the recipe.' })[key] });
-    expect(aktuellerHinweis().text).toBe('Please allow pop-ups for this page to print the recipe.');
+  test('das iPad geht diesen Weg nur als installierte App, sonst druckt es selbst', async () => {
+    geraet(MAC);
+    await printRecipe({ recipe, format: createFlowFormat() });
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    expect(navigator.share).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event('afterprint'));
+
+    eigenschaft('standalone', true);
+    await printRecipe({ recipe, format: createFlowFormat() });
+    expect(navigator.share).toHaveBeenCalledTimes(1);
+    expect(printSpy).toHaveBeenCalledTimes(1);
+  });
+
+  test('kann das Gerät keine Dateien teilen, bleibt es beim Druckdialog', async () => {
+    geraet(IPHONE);
+    eigenschaft('canShare', () => false);
+    await printRecipe({ recipe, format: createFlowFormat() });
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event('afterprint'));
+  });
+
+  test('zählt der Tipp nicht mehr, bietet ein Hinweis „Drucken“ für einen neuen an', async () => {
+    geraet(IPHONE);
+    navigator.share.mockRejectedValueOnce(fehler('NotAllowedError'));
+    await printRecipe({ recipe, format: createFlowFormat() });
+    const hinweis = aktuellerHinweis();
+    expect(hinweis).toMatchObject({ text: 'Das Rezept ist bereit zum Drucken.', bleibt: true, aktion: { text: 'Drucken' } });
+    hinweis.aktion.tue();
+    expect(navigator.share).toHaveBeenCalledTimes(2);
+    expect(druckPdf.erstelleBlattPdf).toHaveBeenCalledTimes(1);
+  });
+
+  test('ohne Auswahl geschlossen ist kein Fehler', async () => {
+    geraet(IPHONE);
+    navigator.share.mockRejectedValueOnce(fehler('AbortError'));
+    await printRecipe({ recipe, format: createFlowFormat() });
+    expect(aktuellerHinweis()).toBeNull();
+  });
+
+  test('misslingt das PDF, sagt es ein Hinweis in der geltenden Sprache und nichts bleibt zurück', async () => {
+    geraet(IPHONE);
+    const konsole = jest.spyOn(console, 'error').mockImplementation(() => {});
+    druckPdf.erstelleBlattPdf.mockRejectedValueOnce(new Error('kein Speicher'));
+    await printRecipe({ recipe, format: createFlowFormat(), t: (key) => ({ fehlerDrucken: 'Printing didn’t work.' })[key] });
+    expect(aktuellerHinweis().text).toBe('Printing didn’t work.');
+    expect(navigator.share).not.toHaveBeenCalled();
+    expect(leftovers().root).toBeNull();
+    expect(konsole).toHaveBeenCalled();
+  });
+
+  test('dauert es länger, steht so lange ein Hinweis da; ein zweiter Tipp startet nichts Neues', async () => {
+    geraet(IPHONE);
+    jest.useFakeTimers();
+    let fertig;
+    druckPdf.erstelleBlattPdf.mockImplementationOnce(() => new Promise((resolve) => { fertig = resolve; }));
+    const druck = printRecipe({ recipe, format: createFlowFormat() });
+    await jest.advanceTimersByTimeAsync(500);
+    expect(aktuellerHinweis()).toBeNull();
+    await jest.advanceTimersByTimeAsync(200);
+    expect(aktuellerHinweis().text).toBe('Das Rezept wird zum Drucken vorbereitet …');
+    await printRecipe({ recipe, format: createFlowFormat() });
+    expect(druckPdf.erstelleBlattPdf).toHaveBeenCalledTimes(1);
+    fertig(datei);
+    await druck;
+    expect(aktuellerHinweis()).toBeNull();
+    expect(navigator.share).toHaveBeenCalledTimes(1);
   });
 });
 

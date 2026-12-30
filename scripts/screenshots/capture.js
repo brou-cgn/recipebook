@@ -920,15 +920,18 @@ const SCREENS = [
   },
   { name: 'rezept', run: async (page, shot) => { await openRecipe(page, 'Linsensuppe mit Kreuzkümmel'); await shot(); } },
   {
-    // Drucken auf dem iPhone: Das Fenster bleibt offen und zeigt das Blatt mit dem Knopf „Drucken“ (30.12.2026: blitzte nur auf)
-    name: 'druckfenster',
+    // Drucken auf dem iPhone (printRunner.js): Das PDF ist fertig, iOS will aber noch einen Tipp, bevor das Teilen-Menü aufgeht
+    name: 'drucken-bereit',
     variants: ['handy-hell', 'handy-dunkel'],
     run: async (page, shot) => {
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+        Object.defineProperty(navigator, 'share', { configurable: true, value: () => Promise.reject(new DOMException('', 'NotAllowedError')) });
+      });
       await openRecipe(page, 'Linsensuppe mit Kreuzkümmel');
-      const [fenster] = await Promise.all([page.waitForEvent('popup'), page.locator('.print-recipe-button').click()]);
-      await fenster.locator('.ppv-fensterleiste button').waitFor();
-      await fenster.waitForLoadState('load');
-      await shot(fenster);
+      await page.locator('.print-recipe-button').click();
+      await page.getByRole('status').getByRole('button', { name: 'Drucken' }).waitFor();
+      await shot();
     },
   },
   {
@@ -3197,12 +3200,8 @@ async function main() {
           if (screen.loggedOut) await page.goto(URL, { waitUntil: 'load' }).then(() => page.locator('input[type="password"]').waitFor());
           else await login(page);
           let overflow = 0;
-          await screen.run(page, async (fenster) => {
+          await screen.run(page, async () => {
             await pause(page);
-            if (fenster) { // ein zweites Fenster statt der App
-              await fenster.screenshot({ path: file });
-              return;
-            }
             // Seitlich scrollbar? Dann ist etwas breiter als der Bildschirm (z. B. eine Knopfreihe).
             // Gemessen an der Fensterbreite der Variante: In der Handy-Emulation zoomt Chromium eine
             // zu breite Seite heraus, dann wächst innerWidth mit und der Vergleich damit sähe nichts

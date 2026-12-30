@@ -14,12 +14,13 @@ const melden = () => zuhoerer.forEach((fn) => fn());
 
 /**
  * @param {string} text - schon in der geltenden Sprache; Zeilenumbrüche bleiben
- * @param {{bleibt?: boolean}} [optionen] - `bleibt`: geht nicht von selbst weg, für Texte, die man in Ruhe lesen muss
+ * @param {{bleibt?: boolean, aktion?: {text: string, tue: () => void}}} [optionen] - `bleibt`: geht nicht von selbst weg,
+ *   für Texte, die man in Ruhe lesen muss. `aktion`: Knopf statt „OK“, der den Hinweis schließt und `tue` ausführt
  */
-export function zeigeHinweis(text, { bleibt = false } = {}) {
+export function zeigeHinweis(text, { bleibt = false, aktion = null } = {}) {
   if (!text) return;
   laufendeNummer += 1;
-  aktuell = { nummer: laufendeNummer, text: String(text), bleibt };
+  aktuell = { nummer: laufendeNummer, text: String(text), bleibt, aktion };
   melden();
 }
 
@@ -35,7 +36,7 @@ export function abonniereHinweis(fn) {
   return () => zuhoerer.delete(fn);
 }
 
-/** @returns {{nummer: number, text: string, bleibt: boolean}|null} dasselbe Objekt, solange sich nichts ändert */
+/** @returns {{nummer: number, text: string, bleibt: boolean, aktion: Object|null}|null} dasselbe Objekt, solange sich nichts ändert */
 export const aktuellerHinweis = () => aktuell;
 
 /**
