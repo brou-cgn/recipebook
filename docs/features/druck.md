@@ -231,11 +231,18 @@ Vorlagen druckt.
 3. Nach `afterprint` (Fallback 30 s) wird alles entfernt. Das Bildschirm-DOM wird nie verändert.
 4. `PrintPage.css` blendet im Druck alles außer `#print-root` aus.
 
-iOS (`src/components/print/druckfenster.js`): Ein eigenes Fenster wird synchron im Klick geöffnet, aus `#print-root`
-befüllt und druckt, sobald es geladen ist. Es schließt sich nie von selbst: `print()` wartet in Safari nicht auf den
-Druckdialog, ein `close()` danach nahm ihn mit, bevor er zu sehen war (bis 30.12.2026 blitzte das Fenster deshalb nur
-auf). Am Bildschirm zeigt es das Blatt in Gerätebreite mit dem Knopf „Drucken“, falls iOS den Druck ohne Tipp nicht
-zulässt; geschlossen wird es mit dem × des Fensters. iPads melden sich als Mac und drucken wie der Rechner.
+**iPhone und installierte App auf dem iPad:** Dort kann eine Webseite nicht drucken. In der App vom Home-Bildschirm tut
+`window.print()` nichts, auch nicht in einem eigenen Fenster und nach einem Tipp darin (iPhone des Eigentümers,
+30.12.2026). `printRunner` macht deshalb aus demselben Blatt ein PDF und öffnet damit das Teilen-Menü
+(`navigator.share`), in dem „Drucken“ und „In Dateien sichern“ stehen. Kann ein Gerät keine Dateien teilen, bleibt es bei
+`window.print()`.
+
+- `druckPdf.js` zeichnet das Blatt je Seite mit 300 dpi auf ein Canvas: Text und Kästen als SVG mit `foreignObject` (als
+  `data:`-Adresse, mit `blob:` sperrt Safari das Canvas), die Fotos einzeln darüber (mit CORS, `storage-cors.json`). Der
+  Text ist Teil des Bilds, also nicht markierbar. Ein Foto, das sich nicht laden lässt, fehlt.
+- `seitenumbruch.js` rückt vorher auf die nächste Seite, was auf der Grenze läge, jede Spalte für sich.
+- `utils/print/bildPdf.js` schreibt die PDF-Datei, ohne Bibliothek.
+- Zählt der Tipp nicht mehr, weil das PDF zu lange gebraucht hat, bietet ein Hinweis „Drucken“ für einen neuen an.
 
 Das Blatt wird in echter Breite (cm) gelayoutet. Die Vorschau skaliert es nur per `transform`, deshalb
 stimmen die Zeilenumbrüche mit dem Druck überein. Abgeschnitten wird nichts: Ist der Inhalt länger als

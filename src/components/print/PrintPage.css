@@ -54,8 +54,7 @@
 
 .ppv-el-metadata-item {
   display: inline-block;
-  margin: 0 0.5em;
-  white-space: nowrap;
+  margin: 0 0.5em; /* inline-block: bricht als Ganzes um, im Inneren nur, wenn eine Zeile nicht reicht (viele Küchentypen) */
 }
 
 .ppf-sheet .ppv-el-metadata-item--difficulty {
@@ -129,42 +128,5 @@
 
   #print-root {
     display: block !important;
-  }
-}
-
-/* ===== Druckfenster auf iOS (druckfenster.js) =====
-   Zeigt am Bildschirm, was gedruckt wird, so breit wie das Gerät und auf dem Handy in einer Spalte. Die Maße des
-   Papiers gelten erst im Druck. */
-@media screen {
-  .ppv-druckfenster {
-    padding: 16px;
-    background: #fff;
-  }
-
-  .ppv-druckfenster #print-root {
-    display: block;
-  }
-
-  .ppv-druckfenster .ppf-sheet--print {
-    max-width: 100%;
-    margin: 0 auto;
-  }
-
-  .ppv-fensterleiste {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 24px;
-  }
-}
-
-@media screen and (max-width: 768px) {
-  .ppv-druckfenster .ppf-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media print {
-  .ppv-fensterleiste {
-    display: none;
   }
 }

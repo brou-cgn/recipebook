@@ -5,7 +5,7 @@ import { getPrintFormats } from '../../utils/printFormatsFirestore';
 
 /**
  * Was die Rezeptansicht aus den Einstellungen braucht. Die Druckformate liegen schon vor dem Tipp auf „Drucken“ bereit: Safari öffnet das
- * Druckfenster nur, solange der Tipp noch gilt.
+ * Teilen-Menü nur, solange der Tipp noch gilt.
  */
 export default function useRezeptStammdaten() {
   const [stammdaten, setStammdaten] = useState({

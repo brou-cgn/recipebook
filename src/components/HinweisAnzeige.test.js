@@ -40,6 +40,16 @@ describe('HinweisAnzeige', () => {
     expect(hinweisDauer('x'.repeat(1000))).toBe(15000);
   });
 
+  test('mit `aktion` steht deren Knopf statt „OK“ da, er schließt und führt sie aus', () => {
+    render(<HinweisAnzeige />);
+    const tue = jest.fn();
+    act(() => zeigeHinweis('Das Rezept ist bereit zum Drucken.', { bleibt: true, aktion: { text: 'Drucken', tue } }));
+    expect(screen.queryByRole('button', { name: 'OK' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Drucken' }));
+    expect(tue).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   test('mit `bleibt` steht er, bis ihn jemand schließt', () => {
     render(<HinweisAnzeige />);
     act(() => zeigeHinweis('Import abgeschlossen\n- Zeile 4: ohne Titel', { bleibt: true }));

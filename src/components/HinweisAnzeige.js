@@ -18,14 +18,18 @@ function HinweisAnzeige() {
   }, [hinweis]);
 
   if (!hinweis) return null;
+  const schliesse = () => {
+    schliesseHinweis();
+    hinweis.aktion?.tue();
+  };
   return (
     <UndoSnackbar
       key={hinweis.nummer}
       ueberAllem
       mehrzeilig
       message={hinweis.text}
-      actionLabel={t('ok')}
-      onUndo={schliesseHinweis}
+      actionLabel={hinweis.aktion?.text || t('ok')}
+      onUndo={schliesse}
     />
   );
 }
