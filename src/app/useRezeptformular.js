@@ -175,7 +175,7 @@ export default function useRezeptformular(currentUser, daten, nav, { links, erle
       schliesse();
       const anzahl = rezepte.length - fehlgeschlagen.length;
       if (fehlgeschlagen.length === 0) {
-        zeigeHinweis(t('rezepteImportiert', { anzahl }));
+        zeigeHinweis(t('rezepteImportiert', { anzahl }), { art: 'fertig' });
         return;
       }
       // Bleibt stehen: Welche Rezepte fehlen, steht nur hier
@@ -184,7 +184,7 @@ export default function useRezeptformular(currentUser, daten, nav, { links, erle
         t('rezepteImportiertKurz', { anzahl }),
         t('rezepteFehlgeschlagen', { anzahl: fehlgeschlagen.length }),
         ...fehlgeschlagen,
-      ].join('\n'), { bleibt: true });
+      ].join('\n'), { art: 'fehler', bleibt: true });
     },
 
     brichAb: async () => {

@@ -285,7 +285,7 @@ export function RecipeImportQueueProvider({ userId, children }) {
     }).catch(async (error) => {
       // Der Dialog ist schon zu: Ohne Hinweis verschwände der Import spurlos (Tech-Check F34)
       console.error('Fehler beim Anlegen des Import-Jobs:', error);
-      zeigeHinweis(t('nichtGestartet', { name: await titelAnzeige(title, sprache) }));
+      zeigeHinweis(t('nichtGestartet', { name: await titelAnzeige(title, sprache) }), { art: 'fehler' });
     });
   }, [processQueue, t, sprache]);
 

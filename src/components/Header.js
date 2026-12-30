@@ -15,6 +15,7 @@ import RowIconButton from './RowIconButton';
 import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import { createShortcutToken } from '../utils/shortcutToken';
+import { zeigeHinweis } from '../utils/hinweis';
 import { canUseShortcuts } from '../utils/userManagement';
 import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
@@ -92,7 +93,6 @@ const Header = forwardRef(function Header({
   const [isApple] = useState(isAppleDevice);
   const zeigeKurzbefehl = isApple && canUseShortcuts(currentUser);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
-  const [shortcutHinweis, setShortcutHinweis] = useState(null);
   const [schluesselRueckfrage, setSchluesselRueckfrage] = useState(false);
   const menuRef = useRef(null);
   const dropdownRef = useRef(null);
@@ -295,7 +295,6 @@ const Header = forwardRef(function Header({
 
   const installShortcut = async () => {
     setSchluesselRueckfrage(false);
-    setShortcutHinweis(null);
     let hinweis;
     try {
       const token = await createShortcutToken();
@@ -311,7 +310,8 @@ const Header = forwardRef(function Header({
     } catch {
       hinweis = 'kurzbefehlFehler';
     }
-    setShortcutHinweis(hinweis);
+    // Bleibt stehen: Wer aus dem Kurzbefehl zurückkommt, liest hier, wohin mit dem Schlüssel
+    zeigeHinweis(t(hinweis), { art: hinweis === 'kurzbefehlSchluesselKopiert' ? 'fertig' : 'fehler', bleibt: true });
     // Nach dem await zählt window.open in iOS-Safari nicht mehr als Nutzeraktion; eine Navigation schon
     window.location.assign(RECIPE_IMPORT_SHORTCUT_URL);
   };
@@ -592,13 +592,6 @@ const Header = forwardRef(function Header({
           onConfirm={installShortcut}
           onCancel={() => setSchluesselRueckfrage(false)}
         />
-      )}
-
-      {shortcutHinweis && (
-        <div className="header-shortcut-hinweis" role="status">
-          <span>{t(shortcutHinweis)}</span>
-          <button type="button" onClick={() => setShortcutHinweis(null)} aria-label={t('hinweisSchliessen')}>{t('ok')}</button>
-        </div>
       )}
 
       {importDialogOpen && (

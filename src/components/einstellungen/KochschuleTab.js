@@ -45,7 +45,7 @@ function ScreenshotFeld({ screenshot, onAendere }) {
       // Das Bild steht im Eintrag selbst, der höchstens 1 MB groß sein darf. Bildschirmfotos sind PNGs, die wären zu groß.
       onAendere(await compressAlsJpeg(await fileToBase64(file), 800, 600, 0.9));
     } catch (error) {
-      zeigeHinweis(error.message);
+      zeigeHinweis(error.message, { art: 'fehler' });
     } finally {
       setLaedt(false);
     }
@@ -85,7 +85,7 @@ function EintragFormular({ form, setForm, naechsteStelle }) {
 
   const speichere = async () => {
     if (!form.title.trim()) {
-      zeigeHinweis('Bitte gib einen Titel für den Kochschule-Eintrag ein.');
+      zeigeHinweis('Bitte gib einen Titel für den Kochschule-Eintrag ein.', { art: 'fehler' });
       return;
     }
     const { id, ...felder } = form;
@@ -96,7 +96,7 @@ function EintragFormular({ form, setForm, naechsteStelle }) {
       else await addFaq({ ...eintrag, order: naechsteStelle });
       setForm(LEER);
     } catch (error) {
-      zeigeHinweis('Fehler beim Speichern des Kochschule-Eintrags: ' + error.message);
+      zeigeHinweis('Fehler beim Speichern des Kochschule-Eintrags: ' + error.message, { art: 'fehler' });
     } finally {
       setSpeichert(false);
     }
@@ -241,7 +241,7 @@ export default function KochschuleTab() {
         try {
           await deleteFaq(faq.id);
         } catch (error) {
-          zeigeHinweis('Fehler beim Löschen des Kochschule-Eintrags: ' + error.message);
+          zeigeHinweis('Fehler beim Löschen des Kochschule-Eintrags: ' + error.message, { art: 'fehler' });
         }
       },
       onUndo: () => {},
@@ -263,9 +263,9 @@ export default function KochschuleTab() {
       const response = await fetch(process.env.PUBLIC_URL + '/FAQ.md', { cache: 'no-cache' });
       if (!response.ok) throw new Error('FAQ.md konnte nicht geladen werden.');
       const anzahl = await importFaqsFromMarkdown(await response.text(), faqs);
-      zeigeHinweis(anzahl === 1 ? '1 FAQ-Eintrag importiert.' : `${anzahl} FAQ-Einträge importiert.`);
+      zeigeHinweis(anzahl === 1 ? '1 FAQ-Eintrag importiert.' : `${anzahl} FAQ-Einträge importiert.`, { art: 'fertig' });
     } catch (error) {
-      zeigeHinweis('Fehler beim Import: ' + error.message);
+      zeigeHinweis('Fehler beim Import: ' + error.message, { art: 'fehler' });
     } finally {
       setImportiert(false);
     }
@@ -321,7 +321,7 @@ export default function KochschuleTab() {
             </div>
           </>
         )}
-        <UndoSnackbar message={banner?.message} onUndo={() => banner && undoDelete(banner.id)} />
+        <UndoSnackbar message={banner?.message} seit={banner?.seit} onUndo={() => banner && undoDelete(banner.id)} />
       </div>
       {rueckfrage}
     </>

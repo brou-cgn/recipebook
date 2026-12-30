@@ -56,7 +56,7 @@ export default function useTeilen({ recipe, aendere }) {
         await gibFrei();
       } catch (error) {
         console.error('Error enabling recipe sharing:', error);
-        zeigeHinweis(tAnsicht('fehlerTeilen'));
+        zeigeHinweis(tAnsicht('fehlerTeilen'), { art: 'fehler' });
       }
       setLegtAn(false);
     },

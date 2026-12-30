@@ -8,7 +8,7 @@
 /* Handy: „Rückgängig“ und Hinweise (UndoSnackbar) über den runden Knöpfen am unteren Rand */
 @media (max-width: 768px) {
   body:has(.events-page-container) {
-    --undo-abstand: 92px;
+    --undo-abstand: calc(92px + env(safe-area-inset-bottom, 0px));
   }
 }
 

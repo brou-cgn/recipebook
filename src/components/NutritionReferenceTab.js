@@ -368,15 +368,15 @@ function NutritionReferenceTab({ currentUser }) {
     const ingredientID = getIngredientID(row);
     const synonyms = parseNutritionReferenceSynonyms(row);
     if (!ingredientID) {
-      zeigeHinweis('Bitte eine eindeutige ingredientID eingeben.');
+      zeigeHinweis('Bitte eine eindeutige ingredientID eingeben.', { art: 'fehler' });
       return null;
     }
     if (synonyms.length === 0) {
-      zeigeHinweis('Bitte mindestens ein Synonym eingeben.');
+      zeigeHinweis('Bitte mindestens ein Synonym eingeben.', { art: 'fehler' });
       return null;
     }
     if (hasIngredientIDConflict(ingredientID, row.id)) {
-      zeigeHinweis('Diese ingredientID existiert bereits.');
+      zeigeHinweis('Diese ingredientID existiert bereits.', { art: 'fehler' });
       return null;
     }
     if (!await confirmSynonymConflicts(synonyms, row.id)) {
@@ -449,7 +449,7 @@ function NutritionReferenceTab({ currentUser }) {
       );
     } catch (error) {
       console.error('Error saving nutrition reference changes:', error);
-      zeigeHinweis('Fehler beim Speichern der Nährwerttabelle. Bitte versuche es erneut.');
+      zeigeHinweis('Fehler beim Speichern der Nährwerttabelle. Bitte versuche es erneut.', { art: 'fehler' });
     } finally {
       setSavingChanges(false);
     }
@@ -459,15 +459,15 @@ function NutritionReferenceTab({ currentUser }) {
     const ingredientID = newIngredientID.trim();
     const synonyms = parseNutritionReferenceSynonyms({ synonyms: newSynonyms });
     if (!ingredientID) {
-      zeigeHinweis('Bitte eine eindeutige ingredientID eingeben.');
+      zeigeHinweis('Bitte eine eindeutige ingredientID eingeben.', { art: 'fehler' });
       return;
     }
     if (synonyms.length === 0) {
-      zeigeHinweis('Bitte mindestens ein Synonym eingeben.');
+      zeigeHinweis('Bitte mindestens ein Synonym eingeben.', { art: 'fehler' });
       return;
     }
     if (hasIngredientIDConflict(ingredientID)) {
-      zeigeHinweis('Diese ingredientID existiert bereits.');
+      zeigeHinweis('Diese ingredientID existiert bereits.', { art: 'fehler' });
       return;
     }
     if (!await confirmSynonymConflicts(synonyms)) {
@@ -1181,6 +1181,7 @@ function NutritionReferenceTab({ currentUser }) {
       {rowDeleteBanners.length > 0 && (
         <UndoSnackbar
           itemName={rowDeleteBanners[rowDeleteBanners.length - 1].message}
+          seit={rowDeleteBanners[rowDeleteBanners.length - 1].seit}
           onUndo={() => undoRowDelete(rowDeleteBanners[rowDeleteBanners.length - 1].id)}
         />
       )}

@@ -1,6 +1,8 @@
 import React, { createRef, act } from 'react';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import Header from './Header';
+import HinweisAnzeige from './HinweisAnzeige';
+import { schliesseHinweis } from '../utils/hinweis';
 import { SpracheProvider } from '../contexts/SpracheContext';
 
 // Mock the custom lists utility
@@ -500,17 +502,21 @@ describe('Header - Kurzbefehl installieren', () => {
   });
   afterEach(() => {
     window.location = originalLocation;
+    act(() => schliesseHinweis());
   });
 
   const klickeInstallieren = (props = {}) => {
     render(
-      <Header
-        currentView="recipes"
-        currentUser={mitglied}
-        onViewChange={() => {}}
-        onLogout={() => {}}
-        {...props}
-      />
+      <>
+        <Header
+          currentView="recipes"
+          currentUser={mitglied}
+          onViewChange={() => {}}
+          onLogout={() => {}}
+          {...props}
+        />
+        <HinweisAnzeige />
+      </>
     );
     fireEvent.click(screen.getByLabelText('Menü öffnen'));
     fireEvent.click(screen.getByText('Kurzbefehl installieren'));

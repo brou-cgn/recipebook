@@ -35,12 +35,12 @@ import { formatBudget } from '../utils/formatBudget';
 import { WICHTEL_ANLAESSE, wichtelAnlassLabel, vorgeschlagenerWichtelAnlass } from '../utils/wichtelAnlaesse';
 import { formatWichtelDatum, heuteAlsWichtelDatum, wichtelAbstandText, wichtelKalenderblatt } from '../utils/wichtelDatum';
 import { istGueltigeEmail } from '../utils/wichtelGaeste';
+import { zeigeHinweis } from '../utils/hinweis';
 import Button from './Button';
 import RowIconButton from './RowIconButton';
 import UndoLeisten from './UndoLeisten';
 
 const MIN_TEILNEHMER = 3;
-const HINWEIS_DAUER_MS = 3500;
 
 const formatDatum = (ms) => (ms ? new Date(ms).toLocaleDateString('de-DE') : '');
 const formatZeitpunkt = (ms) => (ms
@@ -433,7 +433,6 @@ function WichtelPage({ onBack, currentUser, guestProfiles = [], renderGastBearbe
   const [detailStatus, setDetailStatus] = useState('laden');
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState('');
-  const [hinweis, setHinweis] = useState('');
   const [zuruecksetzenFragen, setZuruecksetzenFragen] = useState(false);
   const [sichtbarerLink, setSichtbarerLink] = useState(null);
   const [ausschlussFuer, setAusschlussFuer] = useState(null);
@@ -441,21 +440,12 @@ function WichtelPage({ onBack, currentUser, guestProfiles = [], renderGastBearbe
   useSeitenstelle(gastInBearbeitung ? 'gast' : ansicht);
   const { icons: buttonIcons, isDarkMode } = useButtonIcons();
   const offeneRundeIdRef = useRef(null);
-  const hinweisTimerRef = useRef(null);
   const { banners, pendingKeys, scheduleDelete, undoDelete } = useUndoableDelete();
-
-  useEffect(() => () => clearTimeout(hinweisTimerRef.current), []);
 
   const closeIcon = getEffectiveIcon(buttonIcons, 'closeButtonDefaultImg', isDarkMode)
     || getEffectiveIcon(buttonIcons, 'closeButton', isDarkMode);
   const swipeIcon = getEffectiveIcon(buttonIcons, 'swipeDelete', isDarkMode);
   const stiftIcon = getEffectiveIcon(buttonIcons, 'wichtelTeilnehmerBearbeiten', isDarkMode);
-
-  const zeigeHinweis = useCallback((text) => {
-    setHinweis(text);
-    clearTimeout(hinweisTimerRef.current);
-    hinweisTimerRef.current = setTimeout(() => setHinweis(''), HINWEIS_DAUER_MS);
-  }, []);
 
   // Antwort einer Organisator-Aktion in Liste und (falls offen) Detailansicht übernehmen.
   const uebernehme = useCallback((sicht) => {
@@ -487,7 +477,7 @@ function WichtelPage({ onBack, currentUser, guestProfiles = [], renderGastBearbe
     try {
       const sicht = await aktion();
       uebernehme(sicht);
-      if (erfolg) zeigeHinweis(erfolg);
+      if (erfolg) zeigeHinweis(erfolg, { art: 'fertig' });
       return sicht;
     } catch (error) {
       setFehler(getWichtelFehlertext(error));
@@ -556,7 +546,7 @@ function WichtelPage({ onBack, currentUser, guestProfiles = [], renderGastBearbe
   // Erfolg kurz unten einblenden; was nicht rausging, bleibt als Fehlerzeile stehen.
   const meldeVersand = (versand) => {
     const meldung = versandMeldung(versand);
-    if (meldung?.art === 'ok') zeigeHinweis(meldung.text);
+    if (meldung?.art === 'ok') zeigeHinweis(meldung.text, { art: 'fertig' });
     if (meldung?.art === 'fehler') setFehler(meldung.text);
   };
 
@@ -620,10 +610,10 @@ function WichtelPage({ onBack, currentUser, guestProfiles = [], renderGastBearbe
       sprache: normalizeGuestLanguage(gastZuTeilnehmer(teilnehmer)?.sprache),
     });
     if (ergebnis === 'kopiert') {
-      zeigeHinweis(`Einladung für ${teilnehmer.name} kopiert.`);
+      zeigeHinweis(`Einladung für ${teilnehmer.name} kopiert.`, { art: 'fertig' });
     } else if (ergebnis === 'fehler') {
       setSichtbarerLink(teilnehmer.id);
-      zeigeHinweis('Kopieren ging nicht – der Link steht jetzt unter dem Namen.');
+      zeigeHinweis('Kopieren ging nicht – der Link steht jetzt unter dem Namen.', { art: 'fehler' });
     }
   };
 
@@ -633,7 +623,7 @@ function WichtelPage({ onBack, currentUser, guestProfiles = [], renderGastBearbe
     if (!sicht) return;
     const meldung = versandMeldung(sicht.versand);
     if (meldung?.art === 'fehler') setFehler(meldung.text);
-    zeigeHinweis(meldung?.art === 'ok' ? `Ausgelost – ${meldung.text}` : 'Ausgelost – jetzt kann jeder sein Los ziehen.');
+    zeigeHinweis(meldung?.art === 'ok' ? `Ausgelost – ${meldung.text}` : 'Ausgelost – jetzt kann jeder sein Los ziehen.', { art: 'fertig' });
   };
 
   const handleZuruecksetzen = async () => {
@@ -716,12 +706,7 @@ function WichtelPage({ onBack, currentUser, guestProfiles = [], renderGastBearbe
   );
 
   const fehlerZeile = fehler ? <p className="wichtel-fehler" role="alert">{fehler}</p> : null;
-  const snackbars = (
-    <>
-      <UndoLeisten banners={banners} onUndo={undoDelete} />
-      {hinweis && <div className="wichtel-hinweis" role="status">{hinweis}</div>}
-    </>
-  );
+  const snackbars = <UndoLeisten banners={banners} onUndo={undoDelete} />;
 
   if (!darfVerwalten) {
     return (

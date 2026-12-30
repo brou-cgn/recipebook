@@ -77,7 +77,7 @@ export function BildFeld({
     try {
       setze(feld, await verkleinere(await fileToBase64(file), file));
     } catch (error) {
-      zeigeHinweis(error.message);
+      zeigeHinweis(error.message, { art: 'fehler' });
     } finally {
       e.target.value = ''; // sonst meldet dieselbe Datei nach „Entfernen“ keine Änderung
       setLaedt(false);

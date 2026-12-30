@@ -59,7 +59,7 @@ export default function ListenTab({ werte, setWerte, aenderungen, rolle, isAdmin
           Einstellungen speichern
         </Button>
       </div>
-      <UndoSnackbar itemName={geloescht.pendingName} onUndo={geloescht.undo} />
+      <UndoSnackbar itemName={geloescht.pendingName} seit={geloescht.pendingSeit} onUndo={geloescht.undo} />
       {rueckfrage}
     </>
   );

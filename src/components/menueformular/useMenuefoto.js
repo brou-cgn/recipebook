@@ -29,7 +29,7 @@ export default function useMenuefoto({ url, setze, meldeEntfernt }) {
       try {
         setze('foto', await compressAlsJpeg(await fileToBase64(datei), 800, 600, 0.7));
       } catch {
-        zeigeHinweis(t('fehlerBild'));
+        zeigeHinweis(t('fehlerBild'), { art: 'fehler' });
       } finally {
         setLaedt(false);
       }

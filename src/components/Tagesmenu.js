@@ -109,7 +109,7 @@ export default function Tagesmenu({
 
   const autorName = (authorId) => (authorId && allUsers.find(({ id }) => id === authorId)?.vorname) || '';
   const gefolgteHinter = (recipeId) => (describeActors(gefolgte[recipeId], autorName) ? gefolgte[recipeId] : null);
-  const melde = (geklappt) => { if (!geklappt) zeigeHinweis(tAllgemein('fehlerAllgemein')); };
+  const melde = (geklappt) => { if (!geklappt) zeigeHinweis(tAllgemein('fehlerAllgemein'), { art: 'fehler' }); };
 
   const stimmeAb = async (recipe, flag) => {
     ansicht.zeigeStapel(); // sonst spränge der erste gemeinsame Kandidat nach einem Listenwechsel in die Ergebnisse

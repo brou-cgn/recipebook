@@ -856,7 +856,7 @@ function ButtonIconsAdminTab() {
       const newImage = await addCategoryImage('', [name], categoryImages.length);
       setCategoryImages((prev) => [...prev, newImage]);
     } catch (error) {
-      zeigeHinweis(error.message);
+      zeigeHinweis(error.message, { art: 'fehler' });
     }
   };
 
@@ -881,7 +881,7 @@ function ButtonIconsAdminTab() {
         setCategoryImages((prev) => prev.map((img) => (img.id === targetId ? { ...img, image: compressed } : img)));
       }
     } catch (error) {
-      zeigeHinweis(error.message);
+      zeigeHinweis(error.message, { art: 'fehler' });
     } finally {
       setUploadingRowId(null);
     }
@@ -903,7 +903,7 @@ function ButtonIconsAdminTab() {
     if (!editingCategoryImageId) return;
     const alreadyAssigned = await getAlreadyAssignedCategories(selectedCategories, editingCategoryImageId);
     if (alreadyAssigned.length > 0) {
-      zeigeHinweis(CATEGORY_ALREADY_ASSIGNED_ERROR.replace('{categories}', alreadyAssigned.join(', ')));
+      zeigeHinweis(CATEGORY_ALREADY_ASSIGNED_ERROR.replace('{categories}', alreadyAssigned.join(', ')), { art: 'fehler' });
       return;
     }
     const ok = await updateCategoryImage(editingCategoryImageId, { categories: selectedCategories });
@@ -1000,7 +1000,7 @@ function ButtonIconsAdminTab() {
     try {
       newImage = await addCategoryImage(image, [], categoryImages.length);
     } catch (error) {
-      zeigeHinweis(error.message);
+      zeigeHinweis(error.message, { art: 'fehler' });
       return;
     }
 
@@ -1202,7 +1202,7 @@ function ButtonIconsAdminTab() {
       const compressed = await compressImage(base64, 800, 600, 0.7, !base64.startsWith('data:image/jpeg'));
       patchEditing({ value: compressed });
     } catch (error) {
-      zeigeHinweis(`Fehler beim Hochladen des Bildes: ${error.message}`);
+      zeigeHinweis(`Fehler beim Hochladen des Bildes: ${error.message}`, { art: 'fehler' });
     }
   };
 
@@ -1225,7 +1225,7 @@ function ButtonIconsAdminTab() {
     try {
       await Promise.all(targets.map((k) => saveButtonIcon(k, finalValue)));
     } catch (error) {
-      zeigeHinweis(`Fehler beim Speichern des Icons: ${error.message}`);
+      zeigeHinweis(`Fehler beim Speichern des Icons: ${error.message}`, { art: 'fehler' });
     }
   };
 
@@ -1424,7 +1424,7 @@ function ButtonIconsAdminTab() {
         />
       </div>
 
-      <UndoSnackbar itemName={undo.pendingName} onUndo={undo.undo} />
+      <UndoSnackbar itemName={undo.pendingName} seit={undo.pendingSeit} onUndo={undo.undo} />
 
       {editing && editingDef && (
         <DialogHuelle grundKlasse="bia-modal-overlay" className="bia-modal" titel={`Icon für „${editingLabel}“`} onSchliessen={closeEditor}>
