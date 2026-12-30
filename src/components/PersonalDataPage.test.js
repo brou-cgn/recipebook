@@ -5,6 +5,7 @@ import { updateUserProfile, changePassword, saveFcmToken, setUserSprache } from 
 import { renderWithProviders } from '../test-utils';
 
 jest.mock('../utils/userManagement', () => ({
+  canUseShortcuts: () => true,
   updateUserProfile: jest.fn(),
   changePassword: jest.fn(),
   saveFcmToken: jest.fn(),
@@ -100,6 +101,15 @@ describe('PersonalDataPage', () => {
     expect(screen.getByDisplayValue('john@example.com')).toBeInTheDocument();
   });
 
+  test('zeigt die E-Mail-Adresse nur an, sie gehört zur Anmeldung (Tech-Check S54)', () => {
+    render(<PersonalDataPage currentUser={mockUser} onBack={() => {}} />);
+
+    const feld = screen.getByLabelText('E-Mail');
+    expect(feld).toHaveValue('john@example.com');
+    expect(feld).toHaveAttribute('readonly');
+    expect(feld).toHaveAccessibleDescription('Lässt sich hier nicht ändern.');
+  });
+
   test('calls onBack when cancel button is clicked', () => {
     const onBack = jest.fn();
     render(<PersonalDataPage currentUser={mockUser} onBack={onBack} />);
@@ -121,7 +131,6 @@ describe('PersonalDataPage', () => {
       expect(updateUserProfile).toHaveBeenCalledWith('user-1', {
         vorname: 'Max',
         nachname: 'Mustermann',
-        email: 'john@example.com',
         signatureSatz: 'Guten Appetit!',
         defaultWebImportListId: '',
         defaultEverydayClassicsListId: '',

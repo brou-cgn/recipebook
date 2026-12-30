@@ -99,6 +99,9 @@ erzwungen — wo das gilt, steht die Datei dabei.
   neue Storage-Ordner ebenso (`storage.rules`). Erzwungen durch `src/securityDocsPolicy.test.js`.
   Hängt eine Collection an einem Konto, räumt `functions/accountCleanup.js` sie beim Löschen des Kontos auf
   (`accountCleanup.test.js` vergleicht mit `firestore.rules`, Tech-Check S49).
+- Am eigenen Profil (`users/{uid}`) schreiben Mitglieder nur die Felder der Positivliste `aendertEigenesProfil`
+  (`firestore.rules`, Tech-Check S54). Speichert die App dort ein neues Feld, gehört es in diese Liste und in
+  `rules-tests/profil.test.js`, sonst scheitert das Speichern. Rechte und Freischaltungen gehören nie hinein.
 - Gäste (nicht angemeldet) lesen nur per Freigabe-Link.
 - HTML aus einer Function: Text durch `escapeHtml` (`functions/shared/common.js`), JSON in einem script-Block durch
   `jsonImScript` (`functions/shared/jsonImScript.js`), nie `JSON.stringify` direkt. Erzwungen durch

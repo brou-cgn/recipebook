@@ -603,15 +603,18 @@ exports.setUserPassword = onCall(
         );
       }
 
+      // Only accounts with a profile: nobody signs in without one, and this function must not
+      // create one without a role (Tech-Check S54).
+      const targetRef = db.collection('users').doc(targetUserId);
+      if (!(await targetRef.get()).exists) {
+        throw new HttpsError('not-found', 'Benutzer nicht gefunden.');
+      }
+
       try {
         // Update the target user's password via Firebase Admin SDK
         await getAuth().updateUser(targetUserId, {password: newPassword});
 
-        // Set requiresPasswordChange flag in Firestore (use set with merge to handle missing docs)
-        await db.collection('users').doc(targetUserId).set(
-            {requiresPasswordChange: true},
-            {merge: true},
-        );
+        await targetRef.update({requiresPasswordChange: true});
       } catch (err) {
         console.error(`[${new Date().toISOString()}] Error setting password for user ${targetUserId}:`, err);
         if (err.code === 'auth/user-not-found') {
@@ -645,7 +648,11 @@ exports.setUserPassword = onCall(
  * first user and grants admin rights only in that case, eliminating the
  * client-side race condition.
  *
- * Expected request.data: { vorname, nachname, email }
+ * The e-mail address comes from the caller's login, never from request.data:
+ * processGroupInvitationsOnUserRegistration redeems invitations by it
+ * (Tech-Check S56). Anonymous guests get no profile.
+ *
+ * Expected request.data: { vorname, nachname } (an email in it is ignored)
  */
 exports.createUserProfile = onCall(
     {
@@ -671,7 +678,15 @@ exports.createUserProfile = onCall(
         );
       }
 
-      const {vorname, nachname, email} = request.data || {};
+      if (request.auth.token?.firebase?.sign_in_provider === 'anonymous') {
+        throw new HttpsError(
+            'permission-denied',
+            'Gäste haben kein Profil. Bitte registriere dich mit deiner E-Mail-Adresse.',
+        );
+      }
+
+      const {vorname, nachname} = request.data || {};
+      const email = request.auth.token?.email;
       const uid = request.auth.uid;
 
       if (!(await registrierungErlaubt(request.rawRequest))) {

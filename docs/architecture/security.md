@@ -37,7 +37,7 @@ Quelle ist immer `firestore.rules` bzw. `storage.rules`; diese Tabelle gibt den 
 | `settings` | `isAnyUser()`; `settings/app`, `settings/images` und `settings/icons` auch öffentlich | Admin, `settings/icons` niemand (baut `iconPaketAktualisieren` aus `buttonIcons`, Tech-Check P64); `edit`+ in `settings/app` nur die Listen aus „Listen & Kategorien“ einschließlich der Übersetzungen `listenUebersetzungen` (Map), `moderator` zusätzlich die Texte der Inspirationslisten |
 | `settings/app/aiPromptHistory` | Admin | Anlegen und Löschen: Admin; Ändern: niemand (Einträge unveränderlich). Die Migration in `functions/shared/gemini.js` schreibt per Admin SDK |
 | `nutritionReferences`, `commonTerms`, `buttonIcons`, `customLists`, `appConfig/nutritionReferences` | öffentlich (Freigabelink-Betrachter brauchen sie) | `moderator`/`admin` (Icons, Listen: Admin; `appConfig`: nur Cloud Function) |
-| `users/{uid}` | Eigentümer, Admin | Eigentümer ändert alles außer `role`, `sprache` nur auf `de`, `en` oder `fr` (Mehrsprachigkeit); Anlegen nur mit `role == 'read'`, nicht anonym; Löschen Admin |
+| `users/{uid}` | Eigentümer, Admin | Anlegen: niemand (nur `createUserProfile`). Ändern: Admin jedes Feld; der Eigentümer nur die Felder der Positivliste `aendertEigenesProfil` (Name, Signature-Satz, Sprache, Vorauswahl der Listen, Merklisten, `recipe_count`, Push-Token, Hintergrundaktualisierung), dabei `sprache` nur auf `de`, `en` oder `fr`, `email` nur auf die Adresse der Anmeldung, `requiresPasswordChange` nur auf `false`; anonyme Gäste nie. `role`, `isShortcutUser` und `versteckt` setzt nur ein Admin, `shortcutTokenEnabled` und `shortcutTokenCreatedAt` nur `createShortcutToken`/`revokeShortcutToken` (Tech-Check S54, S56; `rules-tests/profil.test.js`). Ein neues Feld, das die App selbst speichert, muss in die Positivliste. Löschen: Admin |
 | `publicProfiles/{uid}` | angemeldet (**schließt Gäste ein**) | Admin und `syncPublicProfile` (Cloud Function) |
 | `profilfotos/{uid}` | Mitglieder, nur einzeln (`get`); keine Gäste, kein Auflisten | Anlegen und ersetzen: nur das Mitglied selbst, nur `bild` (JPEG als Data-URL, ≤ 200.000 Zeichen); Löschen: Eigentümer oder Admin. Das Profilfoto, von der App auf 320 × 320 px verkleinert (`src/utils/profilfotoFirestore.js`). Nicht in `publicProfiles`, das lesen auch anonyme Gäste (Punkt 3 unter „Bekannte Lücken“). Beim Löschen des Kontos entfernt es `syncPublicProfile` (`functions/accountCleanup.js`) |
 | `users/{uid}/favorites`, `menuFavorites`, `erfahrungswerte`, `guestProfiles` | Eigentümer | Eigentümer (`erfahrungswerte`, `guestProfiles`: nur Cloud Function) |
@@ -110,7 +110,7 @@ Die Prüfung liegt serverseitig in `functions/index.js`, nicht nur in der UI:
 - **`iconPaketAktualisieren`** (Trigger auf `buttonIcons/{key}`, Tech-Check P64): ohne Aufrufer. Verkleinert alle gepflegten Icons auf Anzeigegröße und schreibt sie gesammelt nach `settings/icons`, dazu deren Stand nach `settings/app.iconsStand`. Beide sind öffentlich lesbar wie `buttonIcons` selbst, sie enthalten nichts darüber hinaus. Der Wochenlauf `vorschaubilderNachtragen` baut dasselbe Paket noch einmal.
 - **`uebersetzeListenwerteAutomatisch`** (Trigger auf `settings/app`, Mehrsprachigkeit PR 6t): ohne Aufrufer. Wacht nur auf, wenn sich eine der übersetzbaren Listen oder `listenUebersetzungen` geändert hat (Vergleich vorher und nachher, ohne Lesezugriff), liest dann `settings/app` frisch und ruft Gemini nur für Werte ohne vollständige Übersetzung auf, höchstens 100 je Lauf; Werte, die die Prüfung von `uebersetzeListenwerte` nicht bestünden, bleiben außen vor. Die Antwort ist auf ein festes Schema beschränkt und wird wie bei den Vorschlägen geprüft. Geschrieben wird nur `listenUebersetzungen`, in einer Transaktion und nur in leere Felder: Von Hand gepflegte Übersetzungen bleiben, Werte, die es inzwischen nicht mehr gibt oder deren deutscher Text sich geändert hat, bekommen nichts. Die gefüllten Sprachen stehen in `kiUngeprueft`, bis jemand sie in den Einstellungen ändert oder als geprüft markiert. Bringt ein Lauf nichts Neues, schreibt er nicht, das eigene Schreiben weckt den Trigger also höchstens so oft, wie er Fortschritt macht; `maxInstances` 1. Gesamt-Tageslimit in `aiListenUebersetzungLimits` unter `automatik` (50 Aufrufe), fail closed.
 - **`applyRecipeVersionChanges`** (Beschreibung einer eigenen Version bzw. beim Bearbeiten mit KI einarbeiten): zusätzlich muss die Rolle `versionDictation` in `rolePermissions/{rolle}` haben (`requireRoleFeature`, Admins ausgenommen). Die Beschreibung und das Rezept werden nicht gespeichert, nur der Tageszähler.
-- **Kurzbefehl-Endpunkte** (`importRecipeShortcut`, `addRecipeViaAPI`, `createRecipeImportFromText`, `getVideoUploadUrl`, `scrapeInstagramReelShortcut`, `scanRecipePhotoShortcut`, `getRecipeOptionsShortcut`; ohne Firebase-Login): `authenticateShortcutRequest` in `functions/shared/shortcutAuth.js`. Einziger Zugang ist der persönliche Schlüssel im Header `X-Shortcut-Token` (`rbk.<uid>.<geheim>`, Tech-Check S7): `createShortcutToken` erzeugt ihn und gibt ihn nur einmal zurück, gespeichert wird nur der SHA-256-Fingerabdruck in `users/{uid}/security/shortcutToken`; `revokeShortcutToken` widerruft ihn. Danach Rolle ab `edit` (oder `isShortcutUser`, je Endpunkt). Der gemeinsame `SHORTCUT_API_KEY` mit `X-User-Email` und der Webimport-PIN sind seit dem 23.11.2026 abgeschafft; Anfragen mit `X-Api-Key` oder `X-User-Email` statt `X-Shortcut-Token` bekommen 401 mit Hinweis auf den persönlichen Schlüssel.
+- **Kurzbefehl-Endpunkte** (`importRecipeShortcut`, `addRecipeViaAPI`, `createRecipeImportFromText`, `getVideoUploadUrl`, `scrapeInstagramReelShortcut`, `scanRecipePhotoShortcut`, `getRecipeOptionsShortcut`; ohne Firebase-Login): `authenticateShortcutRequest` in `functions/shared/shortcutAuth.js`. Einziger Zugang ist der persönliche Schlüssel im Header `X-Shortcut-Token` (`rbk.<uid>.<geheim>`, Tech-Check S7): `createShortcutToken` erzeugt ihn und gibt ihn nur einmal zurück, gespeichert wird nur der SHA-256-Fingerabdruck in `users/{uid}/security/shortcutToken`; `revokeShortcutToken` widerruft ihn. Beide verlangen ein vorhandenes Profil und lehnen anonyme Gäste ab, keine legt ein Profil an; Erzeugen geht erst ab Rolle `edit` oder mit `isShortcutUser`, Widerrufen mit jeder Rolle (Tech-Check S54). Danach Rolle ab `edit` (oder `isShortcutUser`, je Endpunkt). Der gemeinsame `SHORTCUT_API_KEY` mit `X-User-Email` und der Webimport-PIN sind seit dem 23.11.2026 abgeschafft; Anfragen mit `X-Api-Key` oder `X-User-Email` statt `X-Shortcut-Token` bekommen 401 mit Hinweis auf den persönlichen Schlüssel.
 - **`uebersetzeListenTexte`, `uebersetzeMenueTexte`, `uebersetzeEventTexte`** (Trigger auf `groups/{id}`, `menus/{id}` und `users/{uid}/events/{id}`, Mehrsprachigkeit PR 6u): ohne Aufrufer. Rufen Gemini nur, wenn das Dokument neu ist oder sich Name oder Beschreibung geändert haben (Vergleich mit `textUebersetzung.quelle`, ohne Lesezugriff); die öffentliche Systemliste bleibt außen vor (die App übersetzt ihren Namen selbst), Events haben nur einen Namen (`eventName`). Name und Beschreibung gehen als JSON in den Prompt, die Antwort ist auf ein festes Schema beschränkt und wird geprüft (Länge, im Namen keine Zeilenumbrüche, leere Beschreibung bleibt leer). Geschrieben wird nur `textUebersetzung`, mit der Vorbedingung `lastUpdateTime`. Gemeinsames Tageslimit in `aiTitelUebersetzungLimits` unter `automatikTexte` (1000 Dokumente), fail closed.
 - **`backfillTextUebersetzungen`** (Übersetzungen von Listen, Menüs und Events für den Bestand nachtragen, Einstellungen › KI): nur `admin` (Rolle über `requireAiCaller`, danach Admin-Prüfung). Geht Listen, Menüs und Events nacheinander durch, seitenweise nach Dokument-ID bzw. Pfad (Collection-Group `events`) mit Cursor (höchstens 50 Dokumente je Aufruf, Cursor geprüft), bis zu 25 Dokumente je Gemini-Aufruf, schreibt wie die Trigger nur `textUebersetzung` mit Vorbedingung. Jedes übersetzte Dokument zählt gegen das Titel-Tageslimit des Admins in `aiTitelUebersetzungLimits` (10000).
 - **Tageslimits** je Person und Berliner Tag, Zähler nur per Admin SDK: `aiScanLimits` (Scans und Importe, auch für die Kurzbefehl-Endpunkte und die Wein-Analyse `analysiereWeinUrl`), `aiRephraseLimits` (Umformulieren), `aiVersionLimits` (`applyRecipeVersionChanges`, Admin 1000, Moderator 100, Mitglied 40), `aiNutritionLimits` (`parseIngredientAmountG`, `calculateNutritionFromOpenFoodFacts`, `generateNutritionFromReference`; Admin 5000, Moderator 1000, Mitglied 500), `aiWeinprofilLimits` (`generateWeinprofile` und `backfillWeinprofile`, gezählt je von Gemini geschätztes Rezept, übersprungene Rezepte mit aktuellem Profil zählen nicht; Grenzen wie `aiNutritionLimits`), `aiAblaufprofilLimits` (`generateAblaufprofile`, `backfillAblaufprofile` und `ergaenzeAblaufStufen`, gezählt wie `aiWeinprofilLimits`, Grenzen wie `aiNutritionLimits`), `aiTitelUebersetzungLimits` (`uebersetzeRezeptTitel` gemeinsam unter `automatik`, 3000 Titel; `uebersetzeListenTexte`, `uebersetzeMenueTexte` und `uebersetzeEventTexte` gemeinsam unter `automatikTexte`, 1000 Dokumente; `backfillTitelUebersetzungen` und `backfillTextUebersetzungen` je Admin, zusammen 10000 Titel, Listen, Menüs und Events), `aiInhaltUebersetzungLimits` (`uebersetzeRezeptInhalt` gemeinsam unter `automatik`, 1000 Rezepte; `backfillInhaltUebersetzungen` je Admin, 3000 Rezepte), `aiListenUebersetzungLimits` (`uebersetzeListenwerte` je Admin, 100 Aufrufe; `uebersetzeListenwerteAutomatisch` gemeinsam unter `automatik`, 50 Aufrufe zu je bis zu 100 Werten). Ist der Zähler nicht prüfbar, wird der Aufruf abgelehnt. Alle Tageszähler löscht `nightlyLoeschfristen` nach 30 Tagen; die Liste samt Fristen steht in `functions/shared/loeschfristen.js`, ein Test meldet eine Zähler-Sammlung ohne Frist (Tech-Check K5). Der Import-Sweeper `recoverStuckImportJobs` hat einen eigenen Zähler `importSweeperLimits` (20 Neustarts je Autor und Tag, Tech-Check S21), damit hängengebliebene App-Imports nicht gegen das Scan-Limit zählen; ist er nicht prüfbar, bleibt der Job liegen und wird im nächsten Lauf erneut geprüft.
@@ -485,11 +485,11 @@ export async function loginUser(email, password) {
 
 **Mögliche Ursachen:**
 
-1. **Firestore Write-Berechtigung fehlt**
+1. **Cloud Function `createUserProfile` schlägt fehl** (Log der Function ansehen)
    ```javascript
-   // Firestore Rules müssen CREATE erlauben:
+   // Das Profil legt nur die Cloud Function createUserProfile an, für Clients ist CREATE gesperrt:
    match /users/{userId} {
-     allow create: if request.auth != null || !exists(/databases/$(database)/documents/users/$(userId));
+     allow create: if false;
    }
    ```
 
@@ -649,11 +649,9 @@ service cloud.firestore {
     
     // Benutzer – nur eigenes Dokument, keine Rolle client-seitig setzbar
     match /users/{userId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn()
-                    && request.auth.uid == userId
-                    && request.resource.data.role == 'read';
-      allow update: if isSignedIn() && request.auth.uid == userId;
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create: if false; // nur createUserProfile (Cloud Function)
+      allow update: if isSignedIn() && aendertEigenesProfil(); // Positivliste, siehe firestore.rules
     }
     
     // Menüs
@@ -688,14 +686,12 @@ service cloud.firestore {
 
 Die sichere Konfiguration für die `users`-Collection verhindert, dass Clients eine privilegierte Rolle selbst setzen können. Admin ist ausschließlich `role == 'admin'`; ein separates `isAdmin`-Feld gibt es nicht mehr. Die Erkennung des ersten Administrators erfolgt atomisch durch die `createUserProfile` Cloud Function:
 ```javascript
-// Sichere Rules – Feldwerte auf client-seitig erstellten Dokumenten einschränken
+// Sichere Rules – Anlegen nur über createUserProfile, Ändern nur mit den Feldern der Positivliste
 match /users/{userId} {
-  allow read: if request.auth != null;
-  allow create: if request.auth != null
-                && request.auth.uid == userId
-                && request.resource.data.role == 'read';
-  allow update: if request.auth != null && request.auth.uid == userId;
-  allow delete: if false; // Nur Admins via Admin SDK
+  allow read: if isAdmin() || request.auth.uid == userId;
+  allow create: if false;
+  allow update: if isAdmin() || (isAuthenticated() && aendertEigenesProfil());
+  allow delete: if isAdmin();
 }
 ```
 Die vollständigen, produktionsreifen Regeln befinden sich in [`firestore.rules`](../../firestore.rules). Weitere Dokumentation: [FIRESTORE_RULES.md](#)
@@ -705,7 +701,8 @@ Die vollständigen, produktionsreifen Regeln befinden sich in [`firestore.rules`
 **Ursache:** Security Rules erlauben kein CREATE ohne Authentication
 
 **Lösung:** Stellen Sie sicher, dass Firebase Authentication (Email/Password) aktiviert ist. Die App erstellt zunächst einen Firebase Auth-Account (client-seitig) und delegiert dann die Firestore-Profilerstellung an die `createUserProfile` Cloud Function:
-- Die Cloud Function prüft atomar, ob bereits Benutzer existieren
+- Die Cloud Function nimmt die Adresse aus der Anmeldung, nicht aus der Anfrage, und lehnt anonyme Gäste ab (Tech-Check S56)
+- Sie prüft atomar, ob bereits Benutzer existieren
 - Der erste Benutzer erhält automatisch Admin-Rechte (serverseitig, ohne Race Condition)
 - Alle weiteren Benutzer erhalten die Rolle `read`
 

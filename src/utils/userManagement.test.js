@@ -95,6 +95,8 @@ import {
   updateUserRole,
   deleteUser,
   canEditRecipes,
+  canUseShortcuts,
+  updateUserProfile,
   canDeleteRecipes,
   canManageSeasonMatrix,
   canViewRecipeIndex,
@@ -588,6 +590,37 @@ describe("User Management Utilities", () => {
     test("should return false for read users", () => { expect(canEditRecipes({ role: ROLES.READ })).toBe(false); });
     test("should return false for guest users", () => { expect(canEditRecipes({ role: ROLES.GUEST })).toBe(false); });
     test("should return false for null user", () => { expect(canEditRecipes(null)).toBe(false); });
+  });
+
+  describe("canUseShortcuts", () => {
+    test("ab Rolle edit oder mit Freischaltung durch den Admin, sonst nicht", () => {
+      const darf = (user) => canUseShortcuts(user);
+      expect([ROLES.EDIT, ROLES.MODERATOR, ROLES.ADMIN].map((role) => darf({ role }))).toEqual([true, true, true]);
+      expect([ROLES.GUEST, ROLES.READ, ROLES.COMMENT].map((role) => darf({ role }))).toEqual([false, false, false]);
+      expect(darf({ role: ROLES.READ, isShortcutUser: true })).toBe(true);
+      expect(darf({ role: ROLES.READ, isShortcutUser: "true" })).toBe(false);
+      expect(darf(null)).toBe(false);
+    });
+  });
+
+  // Welche Felder ein Mitglied am eigenen Profil ändern darf, steht in firestore.rules (aendertEigenesProfil)
+  describe("updateUserProfile", () => {
+    test("schreibt nur die Felder aus dem Formular, nie die E-Mail-Adresse", async () => {
+      _firestoreStore["users/u1"] = { vorname: "Alt", nachname: "Name", email: "login@example.com", role: "read" };
+      const { updateDoc } = require("firebase/firestore");
+      const ergebnis = await updateUserProfile("u1", {
+        vorname: "Neu", nachname: "Name", email: "andere@example.com", role: "admin", signatureSatz: "Guten Appetit",
+      });
+      expect(ergebnis.success).toBe(true);
+      expect(updateDoc.mock.calls.at(-1)[1]).toEqual({
+        vorname: "Neu", nachname: "Name", signatureSatz: "Guten Appetit", defaultWebImportListId: "", defaultEverydayClassicsListId: "",
+      });
+      expect(_firestoreStore["users/u1"].email).toBe("login@example.com");
+    });
+
+    test("ohne Vor- oder Nachname wird nichts gespeichert", async () => {
+      expect((await updateUserProfile("u1", { vorname: "", nachname: "Name" })).schluessel).toBe("fehlerProfilFelderLeer");
+    });
   });
 
   describe("canDeleteRecipes", () => {

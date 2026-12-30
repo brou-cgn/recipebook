@@ -17,6 +17,7 @@
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const crypto = require('crypto');
+const {AI_ALLOWED_ROLES} = require('./shared/auth');
 
 const TOKEN_PREFIX = 'rbk';
 const SECRET_BYTES = 32;
@@ -41,31 +42,54 @@ function getTokenDocRef(db, uid) {
 }
 
 /**
- * Cloud Function: createShortcutToken
- * Erzeugt einen neuen persönlichen Schlüssel für das eigene Konto und ersetzt einen vorhandenen
- * (der alte gilt danach nicht mehr). Gibt den Schlüssel genau einmal zurück.
+ * Eigenes Profil des Aufrufers. Anonyme Gäste und Konten ohne Profil weist es ab: Ein Schlüssel gehört
+ * immer zu einem Mitglied, und keine der beiden Functions legt ein Profil an (Tech-Check S54).
+ * @param {object} auth request.auth des Aufrufs.
+ * @return {Promise<{db: object, uid: string, userRef: object, profil: object}>}
  */
-exports.createShortcutToken = onCall({maxInstances: 10}, async (request) => {
-  if (!request.auth) {
+async function ladeEigenesProfil(auth) {
+  if (!auth) {
     throw new HttpsError('unauthenticated', 'Login erforderlich.');
   }
-  const uid = request.auth.uid;
+  const {uid} = auth;
   const db = getFirestore();
+  const userRef = db.collection('users').doc(uid);
+  const snap = auth.token?.firebase?.sign_in_provider === 'anonymous' ? null : await userRef.get();
+  if (!snap?.exists) {
+    throw new HttpsError('permission-denied', 'Kurzbefehl-Schlüssel gibt es nur für Mitglieder.');
+  }
+  return {db, uid, userRef, profil: snap.data() || {}};
+}
+
+/**
+ * Cloud Function: createShortcutToken
+ * Erzeugt einen neuen persönlichen Schlüssel für das eigene Konto und ersetzt einen vorhandenen
+ * (der alte gilt danach nicht mehr). Gibt den Schlüssel genau einmal zurück. Nur ab Rolle edit oder
+ * mit isShortcutUser, wie an den Endpunkten (shared/shortcutAuth.js).
+ */
+exports.createShortcutToken = onCall({maxInstances: 10}, async (request) => {
+  const {db, uid, userRef, profil} = await ladeEigenesProfil(request.auth);
+  if (!AI_ALLOWED_ROLES.includes(profil.role) && profil.isShortcutUser !== true) {
+    throw new HttpsError('permission-denied', 'Kurzbefehle sind erst ab der Rolle „Bearbeiten“ verfügbar.');
+  }
   const secret = crypto.randomBytes(SECRET_BYTES).toString('base64url');
 
-  await getTokenDocRef(db, uid).set({
+  const batch = db.batch();
+  batch.set(getTokenDocRef(db, uid), {
     hash: hashSecret(secret),
     createdAt: FieldValue.serverTimestamp(),
     lastUsedAt: null,
   });
   // Altbestand des abgeschafften Webimport-PINs mit aufräumen, wenn das Mitglied umstellt
-  await db.collection('users').doc(uid).collection('security').doc('webImportPin').delete();
-  // Nicht vertraulicher Spiegel für die Anzeige in den persönlichen Daten
-  await db.collection('users').doc(uid).set({
+  batch.delete(userRef.collection('security').doc('webImportPin'));
+  // Nicht vertraulicher Spiegel für die Anzeige in den persönlichen Daten. update statt set: Ist das
+  // Profil inzwischen gelöscht, scheitert der Vorgang als Ganzes.
+  batch.update(userRef, {
     shortcutTokenEnabled: true,
     shortcutTokenCreatedAt: FieldValue.serverTimestamp(),
     webImportPinEnabled: FieldValue.delete(),
-  }, {merge: true});
+  });
+  await batch.commit();
 
   return {token: `${TOKEN_PREFIX}.${uid}.${secret}`};
 });
@@ -73,19 +97,18 @@ exports.createShortcutToken = onCall({maxInstances: 10}, async (request) => {
 /**
  * Cloud Function: revokeShortcutToken
  * Widerruft den persönlichen Schlüssel des eigenen Kontos. Danach nimmt der Server für das Konto
- * keinen Kurzbefehl mehr an, bis ein neuer Schlüssel erzeugt ist.
+ * keinen Kurzbefehl mehr an, bis ein neuer Schlüssel erzeugt ist. Bewusst ohne Prüfung der Rolle:
+ * Wer keine Kurzbefehle mehr nutzen darf, soll seinen Schlüssel trotzdem entfernen können.
  */
 exports.revokeShortcutToken = onCall({maxInstances: 10}, async (request) => {
-  if (!request.auth) {
-    throw new HttpsError('unauthenticated', 'Login erforderlich.');
-  }
-  const uid = request.auth.uid;
-  const db = getFirestore();
-  await getTokenDocRef(db, uid).delete();
-  await db.collection('users').doc(uid).set({
+  const {db, uid, userRef} = await ladeEigenesProfil(request.auth);
+  const batch = db.batch();
+  batch.delete(getTokenDocRef(db, uid));
+  batch.update(userRef, {
     shortcutTokenEnabled: false,
     shortcutTokenCreatedAt: FieldValue.delete(),
-  }, {merge: true});
+  });
+  await batch.commit();
   return {success: true};
 });
 

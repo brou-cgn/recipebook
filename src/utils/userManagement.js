@@ -608,6 +608,15 @@ export const canEditRecipes = (user) => {
 };
 
 /**
+ * Check if user may use the Kurzbefehl endpoints and create the personal key for them: from the EDIT role on, or
+ * accounts an admin has marked with isShortcutUser. The server decides (functions/shortcutToken.js); this only hides
+ * what it would refuse.
+ * @param {Object} user - User object
+ * @returns {boolean}
+ */
+export const canUseShortcuts = (user) => canEditRecipes(user) || user?.isShortcutUser === true;
+
+/**
  * Check if user has permission to delete recipes (general permission)
  * Only administrators can delete recipes.
  * @param {Object} user - User object
@@ -858,15 +867,16 @@ export const updateUserName = async (userId, vorname, nachname) => {
 };
 
 /**
- * Update personal profile data (vorname, nachname, email, signatureSatz) for the current user
+ * Update personal profile data for the current user. The e-mail address is not part of it: it belongs to the login,
+ * and firestore.rules accepts no other one. New fields must be added to the list there (aendertEigenesProfil).
  * @param {string} userId - ID of user to update
- * @param {Object} profileData - Profile fields to update { vorname, nachname, email, signatureSatz }
+ * @param {Object} profileData - { vorname, nachname, signatureSatz, defaultWebImportListId, defaultEverydayClassicsListId }
  * @returns {Promise<Object>} Promise resolving to { success: boolean, message: string }
  */
 export const updateUserProfile = async (userId, profileData) => {
-  const { vorname, nachname, email, signatureSatz, defaultWebImportListId, defaultEverydayClassicsListId } = profileData;
+  const { vorname, nachname, signatureSatz, defaultWebImportListId, defaultEverydayClassicsListId } = profileData;
 
-  if (!vorname || !nachname || !email) {
+  if (!vorname || !nachname) {
     return mitMeldung({ success: false }, 'fehlerProfilFelderLeer');
   }
 
@@ -874,7 +884,6 @@ export const updateUserProfile = async (userId, profileData) => {
     const updates = {
       vorname,
       nachname,
-      email: email.toLowerCase().trim(),
       signatureSatz: signatureSatz || '',
       defaultWebImportListId: defaultWebImportListId || '',
       defaultEverydayClassicsListId: defaultEverydayClassicsListId || ''
