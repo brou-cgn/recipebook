@@ -62,8 +62,10 @@ export default {
     kochdatum: 'Kochdatum',
     rezeptDrucken: 'Rezept drucken',
     drucken: 'Drucken',
-    // Hinweis, wenn iOS das Druckfenster blockiert (printRunner.js), PR 6p
-    popupsErlauben: 'Bitte erlaube Popups für diese Seite, um das Rezept zu drucken.',
+    // Auf dem iPhone druckt die App über ein PDF und das Teilen-Menü (printRunner.js)
+    druckVorbereiten: 'Das Rezept wird zum Drucken vorbereitet …',
+    druckBereit: 'Das Rezept ist bereit zum Drucken.',
+    fehlerDrucken: 'Das Drucken hat nicht geklappt. Bitte versuche es erneut.',
     rezeptTeilen: 'Rezept teilen',
     teilen: '↑ Teilen',
     teilenLaeuft: 'Wird geteilt …',
@@ -183,8 +185,10 @@ export default {
     kochdatum: 'Cooking date',
     rezeptDrucken: 'Print recipe',
     drucken: 'Print',
-    // Hinweis, wenn iOS das Druckfenster blockiert (printRunner.js), PR 6p
-    popupsErlauben: 'Please allow pop-ups for this page to print the recipe.',
+    // Auf dem iPhone druckt die App über ein PDF und das Teilen-Menü (printRunner.js)
+    druckVorbereiten: 'Preparing the recipe for printing…',
+    druckBereit: 'The recipe is ready to print.',
+    fehlerDrucken: 'Printing didn’t work. Please try again.',
     rezeptTeilen: 'Share recipe',
     teilen: '↑ Share',
     teilenLaeuft: 'Sharing…',
@@ -304,8 +308,10 @@ export default {
     kochdatum: 'Date de cuisine',
     rezeptDrucken: 'Imprimer la recette',
     drucken: 'Imprimer',
-    // Hinweis, wenn iOS das Druckfenster blockiert (printRunner.js), PR 6p
-    popupsErlauben: 'Autorise les fenêtres pop-up pour cette page afin d’imprimer la recette.',
+    // Auf dem iPhone druckt die App über ein PDF und das Teilen-Menü (printRunner.js)
+    druckVorbereiten: 'Préparation de la recette pour l’impression…',
+    druckBereit: 'La recette est prête à être imprimée.',
+    fehlerDrucken: 'L’impression n’a pas fonctionné. Réessaie.',
     rezeptTeilen: 'Partager la recette',
     teilen: '↑ Partager',
     teilenLaeuft: 'Partage…',

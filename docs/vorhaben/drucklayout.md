@@ -10,7 +10,7 @@ ein PR je Stufe; die Pause vom selben Tag ist damit aufgehoben). Alle sieben Stu
 **Ziel:** Die Konfiguration der Druckvorlagen unter Einstellungen › Drucklayout ist bedienbar und fühlt
 sich an wie Word: Menüband oben, das Blatt im Mittelpunkt, Formatvorlagen, Elemente verschiebbar. Dafür
 wird das Druckmodul vollständig umgebaut: nur noch ein Layoutsystem (Vorlagen), aufgeräumte Struktur.
-Der Druckablauf selbst (`printRunner`, `@page`, iOS-Weg) bleibt, wie er ist (Ausnahme: der Fehler vom 30.12.2026 unten).
+Der Druckablauf selbst (`printRunner`, `@page`, iOS-Weg) bleibt, wie er ist (Ausnahme: das iPhone, siehe „Drucken am iPhone, 30.12.2026“ unten).
 
 **Auslöser (Eigentümer, 25.11.2026):** „Die Konfiguration der Layouttemplates ist von der Bedienbarkeit
 katastrophal“, dazu „Ich hätte lieber ein Word-Gefühl in der Einstellung der Templates“.
@@ -606,17 +606,21 @@ Druckvorschau in Chromium geprüft, nicht auf Papier und nicht auf iPhone oder i
 Alles Übrige bleibt gleich: Vorlagen-Formate sehen in Vorschau und Druck aus wie vorher, und die App wählt das
 Format wie vorher.
 
-**Fehler am iPhone behoben, 30.12.2026** (Meldung des Eigentümers mit Video, Branch `claude/magical-lovelace-cc4vvl`,
-noch kein PR): Beim Drucken blitzte nur ein leeres Fenster auf. `printRunner` schloss es direkt nach `print()`, Safari
-wartet dort aber nicht auf den Druckdialog. Jetzt bleibt es offen, druckt erst fertig geladen und zeigt das Blatt mit
-einem Knopf „Drucken“ (`druckfenster.js`, Bildschirm `druckfenster` der Sichtprüfung). Geprüft gegen den
-Produktions-Build in Chromium mit iPhone-Maßen, nicht am Gerät.
+**Drucken am iPhone, 30.12.2026** (Meldung des Eigentümers mit Video), in zwei Schritten:
+
+1. PR #4088 (gemergt, Merge 39e11d9, Deploy-Lauf 2450 erfolgreich): `printRunner` schloss sein Druckfenster direkt nach
+   `print()`, es blitzte nur auf. Seitdem blieb es offen, mit einem Knopf „Drucken“. Am Gerät: Weder von selbst noch nach
+   dem Tipp kam ein Druckdialog, iOS ignoriert `print()` dort.
+2. PR #4089 (offen, Branch `claude/magical-lovelace-cc4vvl`): Das Fenster ist wieder weg. Das iPhone, und das iPad als
+   installierte App, machen aus dem Blatt ein PDF und öffnen das Teilen-Menü, dort steht „Drucken“
+   (`docs/features/druck.md`, „Druckablauf“). Dabei behoben: Viele Küchentypen liefen neben einem Foto ins Bild, jetzt
+   brechen sie um. Geprüft mit dem Produktions-Build in Chromium und in WebKit 2.52 (WebKitGTK, dieselbe Engine wie
+   Safari) mit A4 zweispaltig und A6 einspaltig über mehrere Seiten; das Teilen-Menü selbst nur nachgestellt.
 
 ## Offen
 
-- **Nach dem Deploy des Fixes vom 30.12.2026 am iPhone drucken,** in der App vom Home-Bildschirm: Kommt der Druckdialog
-  von selbst, nach dem Tipp auf „Drucken“ oder gar nicht? Kommt er nicht, druckt iOS aus diesem Fenster nicht, und es
-  braucht einen anderen Weg (etwa ein PDF zum Teilen). Dasselbe einmal am iPad: Dort druckt die App ohne eigenes Fenster.
+- **Nach dem Deploy am iPhone drucken,** in der App vom Home-Bildschirm: Geht das Teilen-Menü auf, steht „Drucken“ darin,
+  und stimmt das Blatt auf Papier? Dasselbe einmal am iPad als installierte App.
 - **Nach dem Deploy von Stufe 3 am Gerät ansehen:** Übersicht und Editor am iPhone (in der Session nur in
   Chromium geprüft), dort auch einmal ein Format per Linksswipe entfernen und „Rückgängig“ antippen (D12).
 - **Nach dem Deploy von Stufe 4 am Gerät ansehen:** das Menüband am iPhone (Reiter scrollen seitlich), das Blatt in
