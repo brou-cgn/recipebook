@@ -66,7 +66,10 @@ export default function useListenAktionen(currentUser, aendereNutzer, { groups, 
       schliesse();
     }),
 
-    /** Legt eine Inspirationssammlung samt Zielliste an, mit den Namen aus den Einstellungen */
+    /**
+     * Legt eine Inspirationssammlung samt Zielliste an, mit den Namen aus den Einstellungen. Die Zielliste wird zu den Alltagsklassikern,
+     * außer es ist schon eine Liste dafür ausgewählt, die es noch gibt.
+     */
     legeInspirationAn: () => versuche('fehlerInspirationAnlegen', async () => {
       const namen = await getInspirationListSettings();
       const memberIds = [currentUser.id];
@@ -83,7 +86,11 @@ export default function useListenAktionen(currentUser, aendereNutzer, { groups, 
         listKind: 'interactive',
         targetListId: ziel.id,
       });
-      await speichereStandardlisten({ defaultWebImportListId: inspiration.id });
+      const hatKlassiker = privateLists.some((g) => g.id === currentUser.defaultEverydayClassicsListId);
+      await speichereStandardlisten({
+        defaultWebImportListId: inspiration.id,
+        ...(hatKlassiker ? {} : { defaultEverydayClassicsListId: ziel.id }),
+      });
     }),
 
     /** Nimmt eine vorhandene Liste als Inspirationssammlung. Wer zu ihrer Zielliste gehört, bekommt diese gleich als Alltagsklassiker. */
