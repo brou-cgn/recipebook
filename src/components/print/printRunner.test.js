@@ -135,19 +135,76 @@ describe('printRecipe', () => {
     window.dispatchEvent(new Event('afterprint'));
   });
 
-  test('iOS prints from a popup built from the print container', async () => {
-    const popupDoc = { write: jest.fn(), close: jest.fn() };
-    const popup = { document: popupDoc, focus: jest.fn(), print: jest.fn(), close: jest.fn() };
-    jest.spyOn(window, 'open').mockReturnValue(popup);
-    jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)');
-    await printRecipe({ recipe, format: createFlowFormat() });
-    expect(window.open).toHaveBeenCalledWith('', '_blank');
-    expect(popupDoc.write.mock.calls[0][0]).toContain('id="print-root"');
-    expect(popupDoc.write.mock.calls[0][0]).toContain('Testrezept');
-    expect(popup.print).toHaveBeenCalledTimes(1);
-    expect(popup.close).toHaveBeenCalled();
-    expect(printSpy).not.toHaveBeenCalled();
-    expect(leftovers().root).toBeNull();
+  describe('iOS prints from a window of its own', () => {
+    let rahmen;
+    let fenster;
+
+    // Ein iframe als Fenster: ein echtes Dokument, in das geschrieben wird und das selbst lädt
+    beforeEach(() => {
+      rahmen = document.createElement('iframe');
+      document.body.appendChild(rahmen);
+      fenster = rahmen.contentWindow;
+      fenster.print = jest.fn();
+      fenster.close = jest.fn();
+      fenster.focus = jest.fn();
+      jest.spyOn(window, 'open').mockReturnValue(fenster);
+      jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)');
+    });
+
+    afterEach(() => rahmen.remove());
+
+    const knopf = () => fenster.document.querySelector('.ppv-fensterleiste button');
+
+    test('it holds the sheet, prints once and leaves nothing behind in the app', async () => {
+      await printRecipe({ recipe, format: createFlowFormat() });
+      expect(window.open).toHaveBeenCalledWith('', '_blank');
+      expect(fenster.document.title).toBe('Testrezept');
+      expect(fenster.document.querySelector('#print-root h1').textContent).toBe('Testrezept');
+      expect(fenster.document.body).toHaveClass('ppv-printing', 'ppv-druckfenster');
+      expect(fenster.document.getElementById('print-page-format').textContent).toContain('@page { size: 21cm 29.7cm;');
+      expect(fenster.print).toHaveBeenCalledTimes(1);
+      expect(printSpy).not.toHaveBeenCalled();
+      expect(leftovers()).toEqual({ root: null, style: null, bodyClass: false, printStyles: 0 });
+    });
+
+    // print() wartet in Safari nicht auf den Druckdialog: Ein close() danach nahm ihn mit, das Fenster blitzte nur auf
+    test('it stays open after print(), also after afterprint', async () => {
+      await printRecipe({ recipe, format: createFlowFormat() });
+      fenster.dispatchEvent(new Event('afterprint'));
+      expect(fenster.close).not.toHaveBeenCalled();
+    });
+
+    test('its button prints again, in the language passed in', async () => {
+      await printRecipe({ recipe, format: createFlowFormat(), t: (key) => ({ drucken: 'Print' })[key] });
+      expect(knopf()).toHaveTextContent('Print');
+      knopf().click();
+      expect(fenster.print).toHaveBeenCalledTimes(2);
+    });
+
+    test('it prints only after it has loaded', async () => {
+      let zustand = 'loading';
+      const oeffne = fenster.document.write.bind(fenster.document);
+      jest.spyOn(fenster.document, 'write').mockImplementation((html) => {
+        oeffne(html);
+        Object.defineProperty(fenster.document, 'readyState', { configurable: true, get: () => zustand });
+      });
+      jest.spyOn(fenster.document, 'close').mockImplementation(() => {});
+      const druck = printRecipe({ recipe, format: createFlowFormat() });
+      await Promise.resolve();
+      expect(knopf()).toHaveTextContent('Drucken');
+      expect(fenster.print).not.toHaveBeenCalled();
+      zustand = 'complete';
+      fenster.dispatchEvent(new Event('load'));
+      await druck;
+      expect(fenster.print).toHaveBeenCalledTimes(1);
+    });
+
+    test('closed before the sheet is ready: nothing is printed or left behind', async () => {
+      Object.defineProperty(fenster, 'closed', { configurable: true, get: () => true });
+      await printRecipe({ recipe, format: createFlowFormat() });
+      expect(fenster.print).not.toHaveBeenCalled();
+      expect(leftovers()).toEqual({ root: null, style: null, bodyClass: false, printStyles: 0 });
+    });
   });
 
   test('iOS with blocked popup shows a hint and prints nothing', async () => {
@@ -162,7 +219,7 @@ describe('printRecipe', () => {
   test('iOS with blocked popup shows the hint in the language passed in (Mehrsprachigkeit PR 6p)', async () => {
     jest.spyOn(window, 'open').mockReturnValue(null);
     jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)');
-    await printRecipe({ recipe, format: createFlowFormat(), popupHinweis: 'Please allow pop-ups for this page to print the recipe.' });
+    await printRecipe({ recipe, format: createFlowFormat(), t: (key) => ({ popupsErlauben: 'Please allow pop-ups for this page to print the recipe.' })[key] });
     expect(aktuellerHinweis().text).toBe('Please allow pop-ups for this page to print the recipe.');
   });
 });

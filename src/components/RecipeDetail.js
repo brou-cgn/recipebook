@@ -132,7 +132,7 @@ export default function RecipeDetail({
       servings,
       authorName: autor,
       portionLabel: portionen.einheitFuer(servings),
-      popupHinweis: tAnsicht('popupsErlauben'),
+      t: tAnsicht,
     });
   };
 

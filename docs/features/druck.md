@@ -231,7 +231,11 @@ Vorlagen druckt.
 3. Nach `afterprint` (Fallback 30 s) wird alles entfernt. Das Bildschirm-DOM wird nie verändert.
 4. `PrintPage.css` blendet im Druck alles außer `#print-root` aus.
 
-iOS: Das Popup wird synchron im Klick geöffnet und aus `#print-root` befüllt.
+iOS (`src/components/print/druckfenster.js`): Ein eigenes Fenster wird synchron im Klick geöffnet, aus `#print-root`
+befüllt und druckt, sobald es geladen ist. Es schließt sich nie von selbst: `print()` wartet in Safari nicht auf den
+Druckdialog, ein `close()` danach nahm ihn mit, bevor er zu sehen war (bis 30.12.2026 blitzte das Fenster deshalb nur
+auf). Am Bildschirm zeigt es das Blatt in Gerätebreite mit dem Knopf „Drucken“, falls iOS den Druck ohne Tipp nicht
+zulässt; geschlossen wird es mit dem × des Fensters. iPads melden sich als Mac und drucken wie der Rechner.
 
 Das Blatt wird in echter Breite (cm) gelayoutet. Die Vorschau skaliert es nur per `transform`, deshalb
 stimmen die Zeilenumbrüche mit dem Druck überein. Abgeschnitten wird nichts: Ist der Inhalt länger als
