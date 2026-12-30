@@ -105,11 +105,14 @@ test('jeder Zeitplan läuft ohne Fehler durch', async (t) => {
 
 test('Konto: anlegen, Einladung einlösen, Passwort setzen, löschen samt Login', async () => {
   await auth.createUser({ uid: 'anna', email: 'anna@example.test', password: 'geheim-1234' });
+  // Die Adresse kommt aus der Anmeldung, nicht aus der Anfrage (Tech-Check S56)
   await functions.createUserProfile.run({
-    auth: { uid: 'anna', token: {} }, rawRequest: { headers: {}, ip: '127.0.0.1' },
-    data: { vorname: 'Anna', nachname: 'Test', email: 'anna@example.test' },
+    auth: { uid: 'anna', token: { email: 'anna@example.test', firebase: { sign_in_provider: 'password' } } },
+    rawRequest: { headers: {}, ip: '127.0.0.1' },
+    data: { vorname: 'Anna', nachname: 'Test', email: 'andere@example.test' },
   });
-  assert.equal((await lies('users/anna')).role, 'read');
+  const { role, email } = await lies('users/anna');
+  assert.deepEqual({ role, email }, { role: 'read', email: 'anna@example.test' });
 
   await seed({
     'groups/familie': { type: 'private', ownerId: 'chef', memberIds: ['chef'] },
@@ -125,7 +128,12 @@ test('Konto: anlegen, Einladung einlösen, Passwort setzen, löschen samt Login'
   const alsChef = (data) => functions.setUserPassword.run({ auth: { uid: 'chef', token: {} }, data });
   await alsChef({ targetUserId: 'anna', newPassword: 'Ganz-Neu-98765' });
   assert.equal((await lies('users/anna')).requiresPasswordChange, true);
-  assert.equal((await fehlerBei(() => assert.rejects(alsChef({ targetUserId: 'niemand', newPassword: 'Ganz-Neu-98765' }), { code: 'not-found' }))).length, 1);
+  // Ein Login ohne Profil bekommt keines (Tech-Check S54)
+  await auth.createUser({ uid: 'ohneProfil', email: 'ohne@example.test', password: 'geheim-1234' });
+  for (const targetUserId of ['niemand', 'ohneProfil']) {
+    await assert.rejects(alsChef({ targetUserId, newPassword: 'Ganz-Neu-98765' }), { code: 'not-found' });
+    assert.equal(await lies(`users/${targetUserId}`), undefined);
+  }
 
   const name = { userVorname: 'Anna', userNachname: 'Test' };
   await seed({
@@ -146,6 +154,23 @@ test('Konto: anlegen, Einladung einlösen, Passwort setzen, löschen samt Login'
   assert.deepEqual(Object.keys(await lies('appCalls/anna')).sort(), ['isGuest', 'timestamp', 'userId']);
   assert.deepEqual(await lies('recipeCallDays/2026-12-01'), { count: 3, users: { anna: { userId: 'anna', count: 2 }, chef: { userId: 'chef', count: 1, userVorname: 'Chef' } } });
   assert.deepEqual(await lies('appCallAggregates/2026-10_anna'), { userId: 'anna', count: 9 });
+});
+
+test('Kurzbefehl-Schlüssel: Mitglied ab edit erzeugt und widerruft, ein Gast bekommt weder Schlüssel noch Profil (Tech-Check S54)', async () => {
+  await seed({ 'users/bea': { role: 'edit', vorname: 'Bea' } });
+  const bea = { uid: 'bea', token: { firebase: { sign_in_provider: 'password' } } };
+  const { token } = await functions.createShortcutToken.run({ auth: bea });
+  assert.match(token, /^rbk\.bea\./);
+  assert.ok((await lies('users/bea/security/shortcutToken')).hash);
+  assert.equal((await lies('users/bea')).shortcutTokenEnabled, true);
+  await functions.revokeShortcutToken.run({ auth: bea });
+  assert.equal(await lies('users/bea/security/shortcutToken'), undefined);
+  assert.deepEqual(await lies('users/bea'), { role: 'edit', vorname: 'Bea', shortcutTokenEnabled: false });
+
+  const gast = { uid: 'gast', token: { firebase: { sign_in_provider: 'anonymous' } } };
+  await assert.rejects(functions.createShortcutToken.run({ auth: gast }), { code: 'permission-denied' });
+  assert.equal(await lies('users/gast'), undefined);
+  assert.equal(await lies('users/gast/security/shortcutToken'), undefined);
 });
 
 test('Bewertung: Schnitt und Anzahl stehen am Rezept, ohne Bewertung sind sie leer', async () => {

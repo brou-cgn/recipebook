@@ -473,6 +473,7 @@ jest.mock('../utils/shortcutToken', () => ({
 const { createShortcutToken: mockCreateShortcutToken } = jest.requireMock('../utils/shortcutToken');
 
 describe('Header - Kurzbefehl installieren', () => {
+  const mitglied = { ...mockCurrentUser, role: 'edit' };
   const originalPlatform = window.navigator.platform;
   const originalMaxTouchPoints = window.navigator.maxTouchPoints;
 
@@ -505,7 +506,7 @@ describe('Header - Kurzbefehl installieren', () => {
     render(
       <Header
         currentView="recipes"
-        currentUser={mockCurrentUser}
+        currentUser={mitglied}
         onViewChange={() => {}}
         onLogout={() => {}}
         {...props}
@@ -532,7 +533,7 @@ describe('Header - Kurzbefehl installieren', () => {
   });
 
   test('fragt vorher nach, wenn schon ein Schlüssel aktiv ist', async () => {
-    klickeInstallieren({ currentUser: { ...mockCurrentUser, shortcutTokenEnabled: true } });
+    klickeInstallieren({ currentUser: { ...mitglied, shortcutTokenEnabled: true } });
 
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     expect(mockCreateShortcutToken).not.toHaveBeenCalled();
@@ -543,7 +544,7 @@ describe('Header - Kurzbefehl installieren', () => {
   });
 
   test('Abbrechen der Rückfrage lässt den Schlüssel unberührt', () => {
-    klickeInstallieren({ currentUser: { ...mockCurrentUser, shortcutTokenEnabled: true } });
+    klickeInstallieren({ currentUser: { ...mitglied, shortcutTokenEnabled: true } });
     fireEvent.click(screen.getByText('Abbrechen'));
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
@@ -573,7 +574,7 @@ describe('Header - Kurzbefehl installieren', () => {
     render(
       <Header
         currentView="recipes"
-        currentUser={mockCurrentUser}
+        currentUser={mitglied}
         onViewChange={() => {}}
         onLogout={() => {}}
       />
@@ -581,6 +582,22 @@ describe('Header - Kurzbefehl installieren', () => {
 
     fireEvent.click(screen.getByLabelText('Menü öffnen'));
     expect(screen.queryByText('Kurzbefehl installieren')).not.toBeInTheDocument();
+  });
+
+  test('zeigt den Eintrag nur, wer Kurzbefehle nutzen darf (Tech-Check S54)', () => {
+    const eintrag = (nutzer) => {
+      const { unmount } = render(
+        <Header currentView="recipes" currentUser={{ ...mockCurrentUser, ...nutzer }} onViewChange={() => {}} onLogout={() => {}} />
+      );
+      fireEvent.click(screen.getByLabelText('Menü öffnen'));
+      const da = screen.queryByText('Kurzbefehl installieren') !== null;
+      unmount();
+      return da;
+    };
+    expect(eintrag({ role: 'guest', isGuest: true })).toBe(false);
+    expect(eintrag({ role: 'read' })).toBe(false);
+    expect(eintrag({ role: 'read', isShortcutUser: true })).toBe(true);
+    expect(eintrag({ role: 'moderator' })).toBe(true);
   });
 });
 

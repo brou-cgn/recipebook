@@ -55,6 +55,7 @@ jest.mock('../utils/recipeCallsFirestore', () => ({
 }));
 
 jest.mock('../utils/userManagement', () => ({
+  canUseShortcuts: () => true,
   updateUserProfile: jest.fn(() => Promise.resolve({ success: true, message: 'Profil erfolgreich aktualisiert.' })),
   setUserSprache: jest.fn(() => Promise.resolve()),
 }));

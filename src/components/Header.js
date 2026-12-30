@@ -15,6 +15,7 @@ import RowIconButton from './RowIconButton';
 import DialogHuelle from './DialogHuelle';
 import CloseThinIcon from './icons/CloseThinIcon';
 import { createShortcutToken } from '../utils/shortcutToken';
+import { canUseShortcuts } from '../utils/userManagement';
 import { useRecipeImportQueue } from '../contexts/RecipeImportQueueContext';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import bereicheTexte from '../i18n/texte/bereiche';
@@ -89,6 +90,7 @@ const Header = forwardRef(function Header({
   const [expandedFaqId, setExpandedFaqId] = useState(null);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 768);
   const [isApple] = useState(isAppleDevice);
+  const zeigeKurzbefehl = isApple && canUseShortcuts(currentUser);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [shortcutHinweis, setShortcutHinweis] = useState(null);
   const [schluesselRueckfrage, setSchluesselRueckfrage] = useState(false);
@@ -450,7 +452,7 @@ const Header = forwardRef(function Header({
                       </button>
                     </div>
                   )}
-                  {(visibleFaqs.length > 0 || isApple) && (
+                  {(visibleFaqs.length > 0 || zeigeKurzbefehl) && (
                     <div className="menu-section">
                       <div className="menu-section-title">{t('hilfe')}</div>
                       {visibleFaqs.length > 0 && (
@@ -465,7 +467,7 @@ const Header = forwardRef(function Header({
                           {tB('kochschule')}
                         </button>
                       )}
-                      {isApple && (
+                      {zeigeKurzbefehl && (
                         <button
                           className="menu-item"
                           onClick={handleInstallShortcutClick}

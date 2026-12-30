@@ -13,7 +13,7 @@ service cloud.firestore {
     }
 
     // Any authenticated user with a recognised role, OR authenticated but no user
-    // document yet (bootstrap – allows the first /users/{uid} write).
+    // document yet (anonymous guests, and accounts whose profile is just being created).
     function isAnyUser() {
       return isAuthenticated() && (
         !exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
@@ -544,28 +544,38 @@ service cloud.firestore {
       // Full profiles (e-mail, FCM tokens, feature flags) are private to their
       // owner and admins. Everyone else reads names via /publicProfiles below.
       allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
-      // Authenticated users may create only their own document and may not
-      // self-assign elevated privileges (any role above 'read').
-      // The first-user / admin-bootstrap is handled atomically by the
-      // createUserProfile Cloud Function (Admin SDK bypasses these rules).
-      // Anonymous guests may not create one: that would turn a one-click
-      // guest session into a 'read' member.
-      allow create: if isAuthenticated()
-                    && !isAnonymous()
-                    && request.auth.uid == userId
-                    && request.resource.data.role == 'read';
-      // Admins may update any field. Authenticated users may update only their own
-      // document, but may NOT change the privilege field (role). The language from
-      // the personal settings (sprache, docs/vorhaben/mehrsprachigkeit.md) must be
-      // one of the app's languages.
-      allow update: if isAdmin()
-                    || (isAuthenticated()
-                        && request.auth.uid == userId
-                        && !request.resource.data.diff(resource.data).affectedKeys()
-                             .hasAny(['role'])
-                        && (!request.resource.data.diff(resource.data).affectedKeys()
-                              .hasAny(['sprache'])
-                            || request.resource.data.sprache in ['de', 'en', 'fr']));
+      // Ein Profil legt nur die Cloud Function createUserProfile an (Admin SDK, umgeht die Regeln):
+      // Sie vergibt die Rolle, nimmt die Adresse aus der Anmeldung und zählt das Registrierungslimit
+      // (Tech-Check S56).
+      allow create: if false;
+
+      // Was ein Mitglied an seinem eigenen Profil ändert, eine Positivliste (Tech-Check S54). Alles
+      // andere schreiben nur Admins (role, versteckt, isShortcutUser) oder Cloud Functions
+      // (shortcutTokenEnabled, shortcutTokenCreatedAt, createdAt, fotoscan). Ein neues Feld, das die
+      // App selbst speichert, gehört hierher und in rules-tests/profil.test.js, sonst scheitert das
+      // Speichern.
+      function geaenderteProfilFelder() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      function aendertEigenesProfil() {
+        let felder = geaenderteProfilFelder();
+        return request.auth.uid == userId
+          && !isAnonymous()
+          && felder.hasOnly(['vorname', 'nachname', 'email', 'signatureSatz', 'sprache',
+                             'defaultWebImportListId', 'defaultEverydayClassicsListId',
+                             'favoriteRecipes', 'favoriteMenus', 'recipe_count',
+                             'fcmTokens', 'timerPushTokens', 'backgroundUpdatesEnabled',
+                             'requiresPasswordChange'])
+          // Eine der Sprachen der App (docs/vorhaben/mehrsprachigkeit.md)
+          && (!felder.hasAny(['sprache']) || request.resource.data.sprache in ['de', 'en', 'fr'])
+          // Nur die Adresse, mit der sich das Konto anmeldet. Die App schreibt das Feld nicht mehr;
+          // ältere, noch offene Stände schicken es beim Speichern des Profils mit.
+          && (!felder.hasAny(['email']) || request.resource.data.email == request.auth.token.email)
+          // Nach dem Passwortwechsel erledigt; setzen kann es nur setUserPassword.
+          && (!felder.hasAny(['requiresPasswordChange']) || request.resource.data.requiresPasswordChange == false);
+      }
+      // Admins ändern jedes Feld an jedem Profil.
+      allow update: if isAdmin() || (isAuthenticated() && aendertEigenesProfil());
       allow delete: if isAdmin();
     }
 

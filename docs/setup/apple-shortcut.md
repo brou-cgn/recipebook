@@ -8,7 +8,7 @@ Statt den Kurzbefehl manuell nachzubauen (siehe unten), kannst du auch den ferti
 
 **[Kurzbefehl herunterladen](https://www.icloud.com/shortcuts/7825443f6ad640ccb3a626869ca501b9)**
 
-Der Link ist außerdem im Hamburger-Menü der App unter **Hilfe → Kurzbefehl installieren** hinterlegt und dort für alle Nutzer sichtbar (nicht nur Admins) – der Menüpunkt erscheint aber nur auf iPhone, iPad und Mac, da nur dort eine Kurzbefehle-App existiert.
+Der Link ist außerdem im Hamburger-Menü der App unter **Hilfe → Kurzbefehl installieren** hinterlegt und dort ab der Rolle `edit` (oder mit `isShortcutUser`) sichtbar – der Menüpunkt erscheint nur auf iPhone, iPad und Mac, da nur dort eine Kurzbefehle-App existiert.
 
 **Schlüssel beim Installieren:** Der Menüpunkt erzeugt bei jedem Klick einen neuen persönlichen Schlüssel (ein vorhandener gilt danach nicht mehr), legt ihn in die Zwischenablage und öffnet den Kurzbefehl. Dessen erstes Textfeld nimmt den Schlüssel auf; der Kurzbefehl schickt ihn als Header `X-Shortcut-Token`. Schlägt die Zwischenablage fehl, zeigt die App einen Hinweis, wo sich der Schlüssel unter Persönliche Daten erzeugen lässt. Hinweis: Apple erlaubt kein serverseitiges Einsetzen in eine iCloud-Kurzbefehl-Datei – das Einsetzen geschieht über die Zwischenablage (Textfeld bzw. Import-Frage im Kurzbefehl).
 
@@ -18,7 +18,7 @@ Alle Shortcut-Endpoints (`importRecipeShortcut`, `addRecipeViaAPI`, `createRecip
 
 - **`X-Shortcut-Token`** Header: dein persönlicher Schlüssel (`rbk.…`)
 
-Erzeuge ihn in der App unter **Chefkoch › Kurzbefehl-Schlüssel**. Er wird nur einmal angezeigt; kopiere ihn und trage ihn im Kurzbefehl ein. Ein neuer Schlüssel ersetzt den alten, widerrufen kannst du ihn an derselben Stelle. Ohne Schlüssel nimmt der Server für dein Konto keinen Kurzbefehl an. Danach prüft er wie bisher die Rolle (`edit`, `admin` oder `moderator`; außer bei `addRecipeViaAPI` und `getRecipeOptionsShortcut` genügt auch `isShortcutUser`).
+Erzeuge ihn in der App unter **Chefkoch › Kurzbefehl-Schlüssel**. Er wird nur einmal angezeigt; kopiere ihn und trage ihn im Kurzbefehl ein. Ein neuer Schlüssel ersetzt den alten, widerrufen kannst du ihn an derselben Stelle. Erzeugen geht ab der Rolle `edit` oder mit `isShortcutUser`; ohne diese Berechtigung zeigt die App den Abschnitt nur, solange noch ein Schlüssel aktiv ist, damit du ihn entfernen kannst. Ohne Schlüssel nimmt der Server für dein Konto keinen Kurzbefehl an. Danach prüft er wie bisher die Rolle (`edit`, `admin` oder `moderator`; außer bei `addRecipeViaAPI` und `getRecipeOptionsShortcut` genügt auch `isShortcutUser`).
 
 Seit dem 23.11.2026 gibt es keinen anderen Weg: Der gemeinsame Schlüssel (`X-Api-Key` mit `X-User-Email`, Firebase Secret `SHORTCUT_API_KEY`) und der Webimport-PIN (Feld bzw. Parameter `pin`) sind abgeschafft. Ein Kurzbefehl, der noch `X-Api-Key` oder `X-User-Email` statt `X-Shortcut-Token` schickt, bekommt HTTP 401 mit dem Hinweis, wo du deinen Schlüssel erzeugst. Ein noch mitgeschicktes `pin` wird ignoriert und kann weg.
 
@@ -421,9 +421,9 @@ Für den Kurzbefehl „Rezept exportieren" wird ein technischer **Service-User**
 
 ### Voraussetzungen
 
-1. Erstelle einen dedizierten Service-User in Firebase Authentication (z. B. `shortcut-service@example.com`)
-2. Setze in der Firestore `users`-Collection auf diesem User-Dokument: `isShortcutUser: true`
-3. Melde dich einmal mit dem Service-User in der App an und erzeuge unter **Chefkoch › Kurzbefehl-Schlüssel** seinen persönlichen Schlüssel
+1. Registriere den dedizierten Service-User in der App (z. B. `shortcut-service@example.com`). Ein nur in der Firebase-Konsole angelegtes Konto hat kein Profil und kann keinen Schlüssel erzeugen
+2. Setze als Admin in der Firebase-Konsole in der Firestore `users`-Collection auf diesem User-Dokument: `isShortcutUser: true`
+3. Melde dich danach einmal mit dem Service-User in der App an und erzeuge unter **Chefkoch › Kurzbefehl-Schlüssel** seinen persönlichen Schlüssel
 
 ### Kurzbefehl-Aktion: `createRecipeImportFromText`
 
