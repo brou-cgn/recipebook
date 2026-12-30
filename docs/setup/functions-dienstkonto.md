@@ -1,8 +1,8 @@
 # Eigenes Dienstkonto für die Cloud Functions (Tech-Check S15, S53)
 
 Stand: 30.12.2026. Seit dem 29.12.2026 (Deploy-Lauf 2432) laufen die Functions unter dem eigenen Konto (S15), seit dem
-30.12.2026 darf das Compute-Standardkonto nur noch bauen (S53). Offen ist nur das App-Engine-Standardkonto, der letzte
-Befehl in 5c.
+30.12.2026 darf das Compute-Standardkonto nur noch bauen (S53). Welche Rollen die beiden Standardkonten gerade haben,
+zeigt 5b; was von S53 noch offen ist, steht im Tech-Check-Dashboard.
 
 ## Worum es geht
 
@@ -61,7 +61,7 @@ Pub/Sub nutzt der Code nicht selbst.
 
 ## Schritte (Betreiber, Cloud Shell)
 
-1 bis 4 sind seit dem 29.12.2026 erledigt, 5 seit dem 30.12.2026 bis auf das App-Engine-Standardkonto.
+1 bis 4 sind seit dem 29.12.2026 erledigt. Den Stand von 5 führt der Befund S53 im Tech-Check-Dashboard.
 
 1. Konto anlegen und Rollen vergeben:
 
