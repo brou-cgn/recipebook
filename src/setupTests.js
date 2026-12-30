@@ -3,6 +3,13 @@
 // expect(element).toHaveTextContent(/react/i)
 // learn more: https://github.com/testing-library/jest-dom
 import '@testing-library/jest-dom';
+import { configure } from '@testing-library/dom';
+
+// findBy… und waitFor warten bis zu fünf Sekunden statt einer: Steht der Prozess länger still (volle CI,
+// Speicherbereinigung), läuft die Frist ab, bevor React gezeichnet hat, und ein Test scheitert an Code, der stimmt.
+// Wer findet, was er sucht, wartet nicht länger als vorher. Die Frist je Test (testTimeout in jest.config.js) liegt
+// darüber, damit im Fehlerfall dasteht, was fehlt, und nicht nur, dass der Test zu lange lief.
+configure({ asyncUtilTimeout: 5000 });
 
 // Kein Test erreicht das echte Firebase (config/jest/firebaseSperre.js)
 jest.mock('./firebase', () => jest.requireActual('../config/jest/firebaseSperre'));

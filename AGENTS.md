@@ -271,7 +271,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
   Modul ersetzen, das es benutzt, oder ein Firestore ohne Dokumente einsetzen (`config/jest/leereDatenbank.js`). In
   `jest.mock` einfache Funktionen statt `jest.fn(() => …)`: `resetMocks` nimmt denen vor jedem Test die Antwort.
 - Auf das Ereignis warten (`waitFor`) oder die Uhr stellen (`jest.useFakeTimers`), nicht eine feste Zeit. Nur was
-  ausbleiben soll, braucht eine kurze Frist.
+  ausbleiben soll, braucht eine kurze Frist. `findBy…` und `waitFor` warten bis zu fünf Sekunden (`src/setupTests.js`,
+  geprüft durch `src/testFristen.test.js`), damit eine volle CI keinen Test scheitern lässt.
 - Komponententests mit dem Helper `renderWithProviders` (`src/test-utils.js`). Standard ist
   Deutsch; `renderWithProviders(ui, { sprache: 'en' })` bzw. `'fr'` rendert in einer anderen Sprache.
 - Sichtprüfung: Wer UI ändert und Java plus Playwright hat, fotografiert die Bildschirme vorher und
