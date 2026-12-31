@@ -129,29 +129,67 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   werden soll) besser hervorgehoben werden kann. Ideen: Minimalistisch moderner Rahmen mit oder ohne Lupe, den Rest
   der Seite temporär abdunkeln oder blurred darstellen etc“
   Nach den Vorschlägen, am selben Tag: „Baue in die Blurred Variante den Rahmen aus Variante B ein“
-- **Heißt**: In jeder Szene soll der Zuschauer sehen, welcher Bereich der Seite gemeint ist, deutlicher als heute.
-  Heute zeigt das nur der Fingerpunkt, und erst in dem Augenblick, in dem der Finger aufsetzt. Wie die Hervorhebung
-  aussieht, hat er noch nicht entschieden: Verlangt sind drei Vorschläge, aus denen er wählt. Mit dem zweiten Satz
-  will er die unscharfe Variante mit Rahmen sehen; dass sie damit schon gewählt ist, hat er nicht gesagt.
+  Gewählt, am selben Tag: „Ich möchte die abgedunkelte blurred Variante mit Rahmen“
+- **Heißt**: Wer zusieht oder sich durchklickt, soll sehen, welcher Bereich der Seite gemeint ist. Gewählt ist aus
+  drei Vorschlägen der dritte: Der Rest der Seite ist abgedunkelt und unscharf, das Ziel bleibt hell und scharf und
+  trägt einen Rahmen.
 - **Deutung**:
-  - Bis er gewählt hat, ändert sich an den Videos nichts; der Fingerpunkt bleibt (Ausgangswerte).
-  - Die drei Vorschläge liegen als Entwurf auf echten Bildern aus `kochbuch` vor (Tracker, offene Frage 8):
+  - Die Wahl gilt für das Onboarding in der App (R5); ein aufgenommener Film zeigt sie, weil er die App zeigt.
+  - Maße und Farbe sind die Vorgaben des Entwurfs, auf den er sich bezieht: Rahmen in der Akzentfarbe, Grund zur
+    Hälfte abgedunkelt und leicht weichgezeichnet. Die Vergrößerung war dort ausgeschaltet und ist nicht gewählt.
+  - Die drei Vorschläge lagen als Entwurf auf echten Bildern aus `kochbuch` vor
+    (https://claude.ai/artifact/XnVCEsb4mqafSv7xsd2p31, privat beim Eigentümer):
     1 Rahmen mit weichem Schein, 2 Rahmen mit vergrößertem Ausschnitt, 3 der Rest der Seite abgedunkelt und unscharf,
     seit seinem zweiten Satz mit dem Rahmen um das Ziel. „Lupe“ ist als vergrößerter Ausschnitt verstanden, nicht als
     Bild einer Lupe.
   - „Variante B“ ist als der zweite Vorschlag verstanden. Sein Rahmen ist derselbe wie in Vorschlag 1. Eingebaut ist
     der Rahmen; die Vergrößerung ist im Entwurf nur ein Schalter (aus), weil er „Rahmen“ schrieb und nicht „Lupe“.
-  - „Temporär“ ist für alle drei angenommen: Die Hervorhebung kommt mit der Einblendung, steht, solange der
-    Zuschauer liest, und geht, wenn der Finger aufsetzt.
-  - Die Hervorhebung ist eine Zutat des Videos wie der Fingerpunkt: Sie liegt über dem Bild der App und ändert
-    nichts an ihr. Vorschlag 2 und 3 verdecken dabei für einen Moment einen Teil der Seite. Das ist etwas anderes
-    als das Überdecken von Störendem, das `SKILL.md` ausschließt („Nichts verstecken“), gehört aber zu seiner Wahl.
-- **Umgesetzt**: in den Videos noch nicht, wartet auf seine Wahl; im Entwurf trägt Vorschlag 3 seit dem 31.12.2026
-  den Rahmen. Nach der Wahl braucht jede Szene ihr Ziel (aus dem Drehbuch), Aufnahme oder Schnitt zeichnen die
-  Hervorhebung, und `kochbuch` und `kochmodus` werden neu aufgenommen.
-- **Prüfen**: wird mit seiner Wahl festgelegt. Schon jetzt gilt als Maß: An jeder Szene ist vor dem ersten
-  Handgriff zu erkennen, welcher Bereich gemeint ist, und die Hervorhebung liegt auf dem, wovon die Einblendung
-  spricht.
+  - „Temporär“: Die Hervorhebung steht, bis der Anwender die Stelle bedient hat, und wandert dann zur nächsten.
+  - Die App zeichnet den Grund hinter jedem Fenster ebenfalls weich (`src/components/DialogGrund.css`). Der Rahmen
+    unterscheidet die Einführung davon; den Einwand hat Claude genannt, gewählt hat er trotzdem so.
+- **Umgesetzt**: in Arbeit, zusammen mit R5 (Stand im Tracker). Die Filme `kochbuch` und `kochmodus` zeigen sie nicht.
+- **Prüfen**: Vor jedem Handgriff ist zu erkennen, welche Stelle gemeint ist: Sie ist hell und scharf und trägt den
+  Rahmen, alles andere ist abgedunkelt und unscharf, und der Text spricht von genau dieser Stelle.
+
+### R5 · Das Onboarding läuft in der App, und der Anwender klickt sich selbst durch
+
+- **Wunsch** (31.12.2026): „Das Video soll starten, wenn ein Anwender das erste Mal eine Seite öffnet und das
+  Onboarding Video noch nie gesehen hat. Er soll durch eigene Klickgesten selbst durch das Video navigieren, soll
+  aber immer nur auf die hervorgehobenen Stellen Klicken können. Also: Video highlighted Neue Rezepte im
+  Sortierkarussell, das Video sortiert die Rezepteübersicht und signalisiert als Nächstes dass der Anwender eine
+  Kachel seinen soll, dann soll Anwender das freigelegte Icon tippen und eine private Liste auswählen. Als Nächstes
+  wird Dach Such Icon hervorgehoben, Anwender muss wieder klicken, die Suche öffnet sich und hebt zum Beispiel
+  Italienische Küche hervor, Anwender klickt die Filterpille und schließt das Video ab“
+  Gleich darauf: „Beachte die bestehende Logik in den Einstellungen: Testmodus im Reiter Allgemein und Funktionen
+  nach Berechtigungen“
+- **Heißt**: Das Onboarding einer Seite ist eine geführte Folge von Handgriffen auf der Seite selbst. Sie beginnt,
+  wenn ein Mitglied die Seite zum ersten Mal öffnet und die Einführung dieser Seite noch nicht gesehen hat. Weiter
+  geht es nur durch den eigenen Tipp oder Wisch, und bedienen lässt sich nur die hervorgehobene Stelle (R4). Für
+  das Kochbuch hat er die Folge genannt: „Neue Rezepte“ im Sortier-Karussell, eine Kachel wischen, das freigelegte
+  Symbol antippen und eine eigene Liste wählen, die Lupe, eine Filterpille der Suche. Zu sehen ist die Einführung
+  nur, wo die Einstellungen es heute schon für jedes Onboarding verlangen: Der „Onboarding-Testmodus“ ist an
+  (Reiter Allgemein), und die Rolle hat die Berechtigung „Onboarding-Testmodus“ (Funktionen nach Berechtigung).
+- **Deutung**:
+  - „Video“ ist hier die Einführung in der App, kein abgespielter Film: Ein Film lässt sich nicht bedienen, und die
+    Einstellungen der App nennen so etwas „Onboarding-Overlay“. Sie läuft auf der echten Seite mit den echten
+    Daten des Mitglieds. Die Handgriffe wirken deshalb wirklich: Das Kochbuch ist danach neu sortiert, das Rezept
+    liegt in der gewählten Liste, der Filter ist gesetzt.
+  - „seinen“ ist als „wischen“ gelesen, „Dach Such Icon“ als „das Such-Icon“.
+  - „Nur auf die hervorgehobenen Stellen“: Daneben gibt es einen einzigen weiteren Knopf, „Überspringen“. Ohne ihn
+    säße fest, wer die Einführung nicht will oder bei wem ein Schritt nicht gelingt.
+  - „Noch nie gesehen“ gilt je Mitglied und Seite, nicht je Gerät (Feld im Profil). Gesehen ist sie, wenn das
+    Mitglied sie beendet oder überspringt; bricht es mittendrin ab, beginnt sie beim nächsten Öffnen von vorn.
+  - „Funktionen nach Berechtigungen“ ist doppelt gelesen: Die Einführung erscheint nur mit der Berechtigung
+    „Onboarding-Testmodus“, und einen Schritt, dessen Funktion die Rolle nicht hat (Sortier-Karussell) oder für den
+    etwas fehlt (keine eigene Liste, keine Kulinarik-Filter), lässt sie aus.
+  - „Neue Rezepte“ und „Italienische Küche“ sind seine Beispiele. Fehlt die Pille oder ist sie schon gewählt, nimmt
+    die Einführung die nächste.
+  - Vorerst nur auf dem Handy: Den Wisch auf der Kachel gibt es nur mit dem Finger, und am Rechner sieht das
+    Kochbuch anders aus (Filter links statt Lupe).
+  - Die aufgenommenen Filme (R1 bis R3) sind damit nicht mehr das Onboarding in der App. Ob sie für außerhalb der
+    App weiterlaufen, ist offen (Tracker).
+- **Umgesetzt**: in Arbeit (Stand im Tracker).
+- **Prüfen**: wird mit dem Bau festgelegt.
 
 ## Ausgangswerte
 

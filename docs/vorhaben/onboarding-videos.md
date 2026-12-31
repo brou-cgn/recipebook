@@ -1,20 +1,21 @@
 # Vorhaben: Onboarding-Videos
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Technik und Skill
-stehen, der Skill ist an drei erfundenen Wünschen erprobt, die Videos sind ohne Ton und zeigen die echten Icons.
-Seit der Regel „ein Video je Seite“ gibt es zwei Videos, Kochbuch und Kochmodus, beide nicht abgenommen; welche
-Seiten sonst ein Video bekommen und mit welchen Punkten, ist nicht entschieden. Wie der erklärte Bereich
-hervorgehoben wird, ist offen: Drei Vorschläge liegen als Entwurf beim Eigentümer, offene Frage 8).
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Der Eigentümer hat
+am 31.12.2026 entschieden, dass das Onboarding in der App läuft: Es startet beim ersten Öffnen einer Seite, und der
+Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Gebaut wird zuerst die
+Einführung des Kochbuchs, Abschnitt „Einführung in der App“. Daneben stehen Technik und Skill für aufgenommene
+Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
-**Ziel:** Kurze Videos, die Mitgliedern die App erklären, je eine Seite der App (`regeln.md`, R3). Sie entstehen
-per Skript aus der laufenden App und lassen sich nach jeder Änderung der Oberfläche mit einem Befehl neu aufnehmen.
+**Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
+selbst, beim ersten Öffnen der Seite, zum Selbst-Durchklicken. Aufgenommene Filme derselben Seiten entstehen per
+Skript aus der laufenden App und lassen sich nach jeder Änderung der Oberfläche mit einem Befehl neu aufnehmen.
 
-**Fertig, wenn:** offen. Hängt an der Liste der Videos und daran, wo sie erscheinen (offene Fragen 1 und 2).
+**Fertig, wenn:** offen. Hängt an der Liste der Seiten (offene Frage 2).
 
-**Grenzen:** Aufgenommen wird die App im Browser gegen die Emulatoren, kein iPhone: keine Systemdialoge
-(Teilen-Menü, „Zum Home-Bildschirm“, Kurzbefehle). Veröffentlichen und Einbauen in die App gehören nicht dazu; das
-wäre eine eigene Aufgabe.
+**Grenzen:** Aufgenommen und geprüft wird die App im Browser gegen die Emulatoren, kein iPhone: keine Systemdialoge
+(Teilen-Menü, „Zum Home-Bildschirm“, Kurzbefehle, das Auswahlfenster einer Liste). Was nur ein iPhone zeigt, prüft
+der Eigentümer im Onboarding-Testmodus.
 
 **Arbeitsweise:** Skill `.claude/skills/onboarding-videos/`. Er beschreibt den Ablauf, die Selbstprüfung vor der
 Abgabe und wie aus jedem Anpassungswunsch des Eigentümers eine Regel wird. Die Regeln für alle Videos stehen dort in
@@ -33,7 +34,8 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Lernender Skill (31.12.2026, Eigentümer) | „Erstelle einen Skill, der für Onboarding Videos genutzt wird und der immer dazu lernt auf Basis meiner Anpassungswünsche“. Umgesetzt als Skill im Repo mit `regeln.md`: Gelernt ist, was dort steht und gemergt ist. |
 | Wünsche an die Videos (31.12.2026, Eigentümer) | Sicht der Rolle Edit, Teilen-Knopf als Share-Symbol: `regeln.md`, R1 und R2. |
 | Ein Video je Seite, kurz (31.12.2026, Eigentümer) | „Videos sollen immer nur kurz das zeigen, was auf einer Seite zu sehen ist“, mit dem Kochbuch als Beispiel und vier Punkten dafür: `regeln.md`, R3. Die Probe „Vom Rezept in den Kochmodus“ führte über vier Seiten; an ihre Stelle tritt ein Video nur zum Kochmodus. Die Reihe ist damit eine Liste von Seiten, nicht von Funktionen (unten). |
-| Erklärten Bereich hervorheben (31.12.2026, Eigentümer) | Er will den Bereich, den eine Szene erklärt, „besser hervorgehoben“ sehen und hat dafür drei Vorschläge verlangt: `regeln.md`, R4. Dass hervorgehoben wird, ist damit gesetzt; wie, entscheidet er an den Vorschlägen (offene Frage 8). Bis dahin bleiben die Videos, wie sie sind. |
+| Erklärten Bereich hervorheben (31.12.2026, Eigentümer) | Er wollte den erklärten Bereich „besser hervorgehoben“ sehen, ließ sich drei Vorschläge machen und wählte: „Ich möchte die abgedunkelte blurred Variante mit Rahmen“. `regeln.md`, R4. |
+| Onboarding in der App, selbst durchklicken (31.12.2026, Eigentümer) | „Das Video soll starten, wenn ein Anwender das erste Mal eine Seite öffnet und das Onboarding Video noch nie gesehen hat. Er soll durch eigene Klickgesten selbst durch das Video navigieren, soll aber immer nur auf die hervorgehobenen Stellen Klicken können.“ Dazu die Folge für das Kochbuch und: „Beachte die bestehende Logik in den Einstellungen: Testmodus im Reiter Allgemein und Funktionen nach Berechtigungen“. Voller Wortlaut und Deutung: `regeln.md`, R5. Damit ist offene Frage 1 beantwortet. |
 | Kein Ton, echte Icons und Logos (31.12.2026, Eigentümer in einer anderen Sitzung; `AGENTS.md`, PR #4095) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. Sein Wortlaut, wie die andere Sitzung ihn übermittelt hat, und die Deutung stehen in `regeln.md`. |
 | Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
 | Per Skript statt von Hand (31.12.2026, Claude) | Die Videos sind Aufnahmen der laufenden App mit Demo-Daten, gesteuert von einem Drehbuch je Video. Grund: Eine Änderung kostet rund zwei Minuten, und jedes Video lässt sich nach einem Umbau der Oberfläche neu aufnehmen. Vom Eigentümer nicht ausdrücklich bestätigt. |
@@ -44,8 +46,8 @@ Alles, was Claude sonst gewählt hat (Format, Texte, Tempo, Demo-Daten), steht i
 
 | Name | Zeigt | Stand |
 |---|---|---|
-| `kochbuch` | Die Rezeptübersicht mit den vier Punkten des Eigentümers: sortieren im Karussell („Nach Bewertung“), eine Kachel nach rechts wischen (Symbol für die eigenen Listen), Lupe mit Suche und Filtern („Hauptspeisen“), neues Rezept (das Formular als Schlussbild) | Fassung 1 vom 31.12.2026: 24 s, vier Szenen. Beim Eigentümer, nicht abgenommen. Das Hinzufügen zur Liste selbst zeigt es nicht (offene Frage 7). Neu aufnehmen, sobald die Hervorhebung gewählt ist (R4). |
-| `kochmodus` | Der Kochmodus: von Schritt zu Schritt wischen, Timer starten, über die Lasche beenden (die Rezeptansicht als Schlussbild) | Fassung 6 vom 31.12.2026: 17 s, drei Szenen, nach R3 neu gebaut; die Punkte sind ein Vorschlag von Claude. Beim Eigentümer, nicht abgenommen. Überholt ist Fassung 5 (35 s, „Vom Rezept in den Kochmodus“, über vier Seiten); Portionen und der Start des Kochmodus gehören jetzt zur Rezeptansicht. Neu aufnehmen, sobald die Hervorhebung gewählt ist (R4). |
+| `kochbuch` | Die Rezeptübersicht mit den vier Punkten des Eigentümers: sortieren im Karussell („Nach Bewertung“), eine Kachel nach rechts wischen (Symbol für die eigenen Listen), Lupe mit Suche und Filtern („Hauptspeisen“), neues Rezept (das Formular als Schlussbild) | Fassung 1 vom 31.12.2026: 24 s, vier Szenen. Beim Eigentümer, nicht abgenommen. Das Hinzufügen zur Liste selbst zeigt es nicht (offene Frage 7). Zeigt die Hervorhebung nicht; ob neu aufgenommen wird, hängt an Frage 9. |
+| `kochmodus` | Der Kochmodus: von Schritt zu Schritt wischen, Timer starten, über die Lasche beenden (die Rezeptansicht als Schlussbild) | Fassung 6 vom 31.12.2026: 17 s, drei Szenen, nach R3 neu gebaut; die Punkte sind ein Vorschlag von Claude. Beim Eigentümer, nicht abgenommen. Überholt ist Fassung 5 (35 s, „Vom Rezept in den Kochmodus“, über vier Seiten); Portionen und der Start des Kochmodus gehören jetzt zur Rezeptansicht. Zeigt die Hervorhebung nicht; ob neu aufgenommen wird, hängt an Frage 9. |
 
 ### Vorschlag für die Reihe
 
@@ -73,11 +75,7 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 
 ## Offene Fragen an den Eigentümer
 
-1. **Wofür und wo?** In der App, als Link für neue Mitglieder, für soziale Medien? Davon hängen Format (Hochformat
-   mit Rahmen oder nur der Bildschirm), Länge und Sprachen ab. Sein Satz „Bei Klick auf Kochbuch soll nur die
-   Rezepteübersicht erklärt werden“ (31.12.2026) lässt sich auch so lesen, dass die Videos in der App erscheinen,
-   als Hilfe zu der Seite, die man gerade öffnet. Nachgefragt, nicht beantwortet. Wenn ja, ist der Einbau in die
-   App eine eigene Aufgabe (Grenzen oben).
+1. **Wofür und wo?** Beantwortet am 31.12.2026: in der App, beim ersten Öffnen einer Seite (`regeln.md`, R5).
 2. **Welche Seiten, mit welchen Punkten, in welcher Reihenfolge, bis wann?** Der Vorschlag oben ist nicht
    entschieden. Dazu: „Erstellen eines neuen Rezepts“ ist in `kochbuch` der Einstieg (Knopf unten rechts, das
    Formular als Schlussbild). Ob er damit zufrieden ist oder das Formular in diesem Video sehen will, ist offen;
@@ -98,29 +96,15 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
    Auswahlfenster des Handys, das die Aufnahme nicht wiedergibt, und nach der Wahl meldet die App nichts
    (Nebenbefunde). Reicht ihm das, oder soll die App dort eine eigene Auswahl samt Rückmeldung bekommen? Das wäre
    eine Änderung an der App, kein Wunsch ans Video; danach ließe sich das Hinzufügen zeigen.
-8. **Hervorhebung wählen (R4):** Drei Vorschläge als Entwurf vom 31.12.2026, auf echten Bildern aus `kochbuch`, je
-   an einem kleinen Ziel (Such-Knopf) und einem breiten (Sortierleiste), daneben der heutige Stand:
-   https://claude.ai/artifact/XnVCEsb4mqafSv7xsd2p31 (privat beim Eigentümer). Es sind Standbilder; in den Videos
-   ist noch nichts davon.
-   - 1 · Rahmen: eine dünne Linie mit weichem Schein um das Ziel. Verdeckt nichts, passt auf kleine wie breite Ziele.
-   - 2 · Rahmen mit Vergrößerung: dazu ein vergrößerter Ausschnitt des Ziels. Macht ein kleines Symbol erkennbar,
-     verdeckt aber ein Stück der Seite und bringt bei breiten Zielen wenig.
-   - 3 · Rest abgedunkelt und unscharf, mit Rahmen: nur das Ziel bleibt hell und scharf. Lenkt am stärksten, nimmt
-     der Seite aber für die Dauer der Hervorhebung die Lesbarkeit. Den Rahmen um das Ziel trägt 3 seit dem
-     31.12.2026 auf Wunsch des Eigentümers („Baue in die Blurred Variante den Rahmen aus Variante B ein“); die
-     Vergrößerung aus 2 lässt sich im Entwurf dazuschalten (Regler „lupe“, Vorgabe aus).
-
-   Empfehlung von Claude: 1. Gegen 3 spricht außer der Unruhe (die Seite würde in `kochbuch` viermal dunkel und
-   wieder hell), dass die App selbst den Grund hinter jedem Dialog und Blatt weichzeichnet
-   (`src/components/DialogGrund.css`, Entscheidung vom 28.12.2026; in `kochbuch` zu sehen, sobald die Suche
-   aufgeht): „Rest unscharf“ heißt in der App „hier ist ein Fenster offen“, der Zuschauer könnte Video und App nicht
-   auseinanderhalten. 2 lohnt erst, wenn sich ein Symbol in einem fertigen Video als zu klein erweist. Nach seiner
-   Wahl: einbauen, `kochbuch` und `kochmodus` neu aufnehmen, die Zeile „Prüfen“ von R4 festlegen.
-
-   Stand nach seinem zweiten Wunsch (31.12.2026): Er lässt 3 mit Rahmen ausarbeiten; dass es damit gewählt ist,
-   hat er nicht gesagt. Der Rahmen macht das Ziel selbst als Zutat des Videos erkennbar, der unscharfe Grund bleibt
-   das Zeichen der App für ein offenes Fenster. Ein Mittelweg ohne diesen Einwand: abdunkeln ohne Unschärfe (im
-   Entwurf der Regler „unscharf“ auf 0).
+8. **Hervorhebung wählen (R4):** Gewählt am 31.12.2026: der Rest der Seite abgedunkelt und unscharf, das Ziel
+   im Rahmen (`regeln.md`, R4). Der Entwurf mit den drei Vorschlägen:
+   https://claude.ai/artifact/XnVCEsb4mqafSv7xsd2p31 (privat beim Eigentümer).
+9. **Was wird aus den aufgenommenen Filmen?** Seit R5 ist das Onboarding die Einführung in der App. Die Filme
+   (`kochbuch`, `kochmodus`) könnten für außerhalb der App weiterlaufen (Link für neue Mitglieder, soziale Medien)
+   oder entfallen. Bis er sich äußert, bleiben Technik und Skill stehen, neue Filme entstehen nicht.
+10. **Annahmen zur Einführung bestätigen** (`regeln.md`, R5, „Deutung“): der Knopf „Überspringen“; dass die
+    Handgriffe wirklich wirken (das Rezept liegt danach in der gewählten Liste); vorerst nur auf dem Handy;
+    „gesehen“ je Mitglied und Seite.
 
 ## Nebenbefunde
 
