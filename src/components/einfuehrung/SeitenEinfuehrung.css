@@ -1,0 +1,200 @@
+/* Einführung einer Seite (SeitenEinfuehrung.js): Der Rest der Seite ist abgedunkelt und unscharf, die Stelle, um die es geht, bleibt
+   hell und scharf und trägt einen Rahmen (Entscheidung des Eigentümers vom 31.12.2026, .claude/skills/onboarding-videos/regeln.md, R4).
+   Wo die Stelle liegt, schreibt der Code in --x, --y, --w, --h und --r. */
+
+.seiten-einfuehrung {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-einfuehrung);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Vier Flächen um die Stelle herum zeichnen weich. So bleibt die Stelle scharf, ohne dass eine Fläche ein Loch bräuchte (clip-path
+   über einem Weichzeichner ist in Safari nicht geprüft). Sie fangen auch jede Berührung neben der Stelle ab. */
+.seiten-einfuehrung__unscharf {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.seiten-einfuehrung__unscharf--oben {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--y);
+}
+
+.seiten-einfuehrung__unscharf--links {
+  top: var(--y);
+  left: 0;
+  width: var(--x);
+  height: var(--h);
+}
+
+.seiten-einfuehrung__unscharf--rechts {
+  top: var(--y);
+  left: calc(var(--x) + var(--w));
+  right: 0;
+  height: var(--h);
+}
+
+.seiten-einfuehrung__unscharf--unten {
+  top: calc(var(--y) + var(--h));
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+/* Die Stelle: Rahmen mit weichem Schein, außen herum abgedunkelt. Der Schatten folgt der Rundung, die Ecken bleiben sauber. */
+.seiten-einfuehrung__stelle {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--w);
+  height: var(--h);
+  border-radius: var(--r);
+  box-shadow: 0 0 0 3px var(--color-accent), var(--shadow-einfuehrung-schein), 0 0 0 9999px var(--color-einfuehrung-grund);
+}
+
+/* „Hier tippen“: Ein zweiter Ring löst sich vom Rahmen */
+.seiten-einfuehrung__stelle::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--color-accent);
+  border-radius: inherit;
+  opacity: 0;
+  animation: seiten-einfuehrung-puls 1.8s ease-out infinite;
+}
+
+@keyframes seiten-einfuehrung-puls {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.12, 1.2);
+  }
+}
+
+/* „Hier wischen“: Ein Punkt zieht wie ein Finger nach rechts */
+.seiten-einfuehrung__finger {
+  display: none;
+}
+
+.seiten-einfuehrung[data-geste='wischen'] .seiten-einfuehrung__stelle::after {
+  animation: none;
+}
+
+.seiten-einfuehrung[data-geste='wischen'] .seiten-einfuehrung__finger {
+  --weg: min(96px, calc(var(--w) * 0.45));
+  display: block;
+  position: absolute;
+  top: calc(50% - 22px);
+  left: 14%;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+  animation: seiten-einfuehrung-wisch 1.7s ease-in-out infinite;
+}
+
+@keyframes seiten-einfuehrung-wisch {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scale(0.85);
+  }
+  15% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  65% {
+    opacity: 1;
+    transform: translateX(var(--weg)) scale(1);
+  }
+  85%,
+  100% {
+    opacity: 0;
+    transform: translateX(var(--weg)) scale(1);
+  }
+}
+
+/* Der Satz zum Schritt, über oder unter der Stelle, je nachdem, wo Platz ist */
+.seiten-einfuehrung__karte {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 14px 16px 6px;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-dialog);
+  pointer-events: auto;
+}
+
+.seiten-einfuehrung__karte:focus {
+  outline: none;
+}
+
+.seiten-einfuehrung[data-lage='unten'] .seiten-einfuehrung__karte {
+  top: min(calc(var(--y) + var(--h) + 16px), calc(100% - 150px));
+}
+
+.seiten-einfuehrung[data-lage='oben'] .seiten-einfuehrung__karte {
+  bottom: min(calc(100% - var(--y) + 16px), calc(100% - 150px));
+}
+
+.seiten-einfuehrung__fortschritt {
+  margin: 0 0 4px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent-text);
+}
+
+.seiten-einfuehrung__text {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  line-height: 1.4;
+  color: var(--color-text-strong);
+}
+
+.seiten-einfuehrung__ueberspringen {
+  display: flex;
+  margin-left: auto;
+}
+
+/* Solange die Stelle des Schritts noch fehlt (ein Fenster geht gerade auf), ist die ganze Seite abgedunkelt und nichts hervorgehoben */
+.seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__unscharf--oben {
+  height: 100%;
+  background: var(--color-einfuehrung-grund);
+}
+
+.seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__unscharf:not(.seiten-einfuehrung__unscharf--oben),
+.seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__stelle {
+  display: none;
+}
+
+.seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__karte {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seiten-einfuehrung__stelle::after,
+  .seiten-einfuehrung[data-geste='wischen'] .seiten-einfuehrung__finger {
+    animation: none;
+  }
+
+  /* Ohne Bewegung zeigt der Punkt nur, wo der Finger ansetzt; der Satz sagt, wohin es geht */
+  .seiten-einfuehrung__stelle::after {
+    opacity: 0;
+  }
+}

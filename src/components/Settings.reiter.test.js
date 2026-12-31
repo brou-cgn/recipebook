@@ -2,8 +2,9 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import Settings from './Settings';
 import { getSettings, getSettingsImages, saveSettings } from '../utils/settingsFirestore';
+import { mitVorgaben } from '../utils/settingsDefaults';
 import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
-import { getRolePermissions } from '../utils/userManagement';
+import { getRolePermissions, vergissEinfuehrungen } from '../utils/userManagement';
 import { subscribeToFaqs, deleteFaq } from '../utils/faqFirestore';
 import { getOnboardingTestmodeActive } from '../utils/onboardingSettings';
 import { aktuellerHinweis } from '../utils/hinweis';
@@ -26,6 +27,7 @@ jest.mock('../utils/userManagement', () => ({
   getRolePermissions: jest.fn(() => Promise.resolve({})),
   canManageSeasonMatrix: () => false,
   canManageDrinkWeights: () => false,
+  vergissEinfuehrungen: jest.fn(),
 }));
 jest.mock('../utils/faqFirestore', () => ({
   addFaq: jest.fn(), updateFaq: jest.fn(), deleteFaq: jest.fn(),
@@ -68,6 +70,20 @@ const zeige = async () => {
   await screen.findByRole('heading', { name: 'Allgemein' });
 };
 const oeffne = (name) => act(async () => fireEvent.click(screen.getByRole('button', { name })));
+
+test('Allgemein › Onboarding: „Einführungen für mich wieder zeigen“ wirkt für das eigene Konto, sofort und ohne „Speichern“', async () => {
+  vergissEinfuehrungen.mockResolvedValue();
+  // Wie getSettings sie wirklich liefert: Der Reiter bleibt hier offen, bis alles geladen ist
+  getSettings.mockResolvedValue(mitVorgaben(LISTEN));
+  const aendereNutzer = jest.fn();
+  render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'admin', einfuehrungenGesehen: ['kochbuch'] }} aendereNutzer={aendereNutzer} />);
+  await screen.findByRole('heading', { name: 'Allgemein' });
+  await oeffne('Einführungen für mich wieder zeigen');
+  expect(vergissEinfuehrungen).toHaveBeenCalledWith('u1');
+  expect(aendereNutzer).toHaveBeenCalledWith({ einfuehrungenGesehen: [] });
+  expect(saveSettings).not.toHaveBeenCalled();
+  expect(aktuellerHinweis().text).toMatch(/erscheinen für dich wieder/);
+});
 
 test('lädt KI-Anweisung und Kochschule erst mit ihrem Reiter', async () => {
   await zeige();

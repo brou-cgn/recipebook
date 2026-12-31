@@ -33,6 +33,8 @@ export default function useAtelier(currentUser, { interactiveLists, recipes }, {
     gewaehlt,
     setAuswahl,
     einfuehrung,
+    /** Der Onboarding-Testmodus der App (Einstellungen › Allgemein), auch für die Einführungen der Seiten (useSeitenEinfuehrung) */
+    testmodus,
     /** Öffnet eine Liste des Ateliers, ohne Angabe die zuletzt offene */
     oeffneListe: (listId) => {
       setAtelierStand(listId ? { listId } : null);

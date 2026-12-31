@@ -97,6 +97,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Wunsch** (31.12.2026): „Videos sollen immer nur kurz das zeigen, was auf einer Seite zu sehen ist. Beispiel: Bei
   Klick auf Kochbuch soll nur die Rezepteübersicht erklärt werden: - Suchfilter - Sortierungskarussell - Links-Swipe
   zum Hinzufügen eines Rezepts zu einer eigenen privaten Liste“, gleich darauf: „Und Erstellen eines neuen Rezepts“
+  Bekräftigt am selben Tag, als er die nächsten Seiten nannte (Tracker, „Entschieden“): „jeweils einzelne Videos“
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`.
@@ -147,9 +148,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - „Temporär“: Die Hervorhebung steht, bis der Anwender die Stelle bedient hat, und wandert dann zur nächsten.
   - Die App zeichnet den Grund hinter jedem Fenster ebenfalls weich (`src/components/DialogGrund.css`). Der Rahmen
     unterscheidet die Einführung davon; den Einwand hat Claude genannt, gewählt hat er trotzdem so.
-- **Umgesetzt**: in Arbeit, zusammen mit R5 (Stand im Tracker). Die Filme `kochbuch` und `kochmodus` zeigen sie nicht.
+- **Umgesetzt**: `src/components/einfuehrung/SeitenEinfuehrung.css` (Farben in `src/tokens.css`:
+  `--color-einfuehrung-grund`, `--shadow-einfuehrung-schein`). Die Filme `kochbuch` und `kochmodus` zeigen sie nicht.
 - **Prüfen**: Vor jedem Handgriff ist zu erkennen, welche Stelle gemeint ist: Sie ist hell und scharf und trägt den
-  Rahmen, alles andere ist abgedunkelt und unscharf, und der Text spricht von genau dieser Stelle.
+  Rahmen, alles andere ist abgedunkelt und unscharf, und der Text spricht von genau dieser Stelle. Am Bild: die
+  Bildschirme `kochbuch-einfuehrung-…` der Sichtprüfung (`scripts/screenshots/capture.js`), hell und dunkel.
 
 ### R5 · Das Onboarding läuft in der App, und der Anwender klickt sich selbst durch
 
@@ -188,6 +191,35 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Kochbuch anders aus (Filter links statt Lupe).
   - Die aufgenommenen Filme (R1 bis R3) sind damit nicht mehr das Onboarding in der App. Ob sie für außerhalb der
     App weiterlaufen, ist offen (Tracker).
+  - Die Kachel zum Wischen ist die erste, deren Rezept noch in keiner seiner Listen liegt: Bei den anderen nähme
+    die Auswahl das Rezept wieder heraus. Gibt es keine, entfallen der Wisch und die Wahl der Liste.
+  - Steht gerade eine Meldung der App am unteren Rand („Rückgängig“, „OK“), bleibt auch sie bedienbar.
+  - Ein Fenster der App, das nicht zum Schritt gehört (eine Rückfrage), geht vor: Solange es offen ist, tritt die
+    Einführung zurück.
+- **Umgesetzt**: `src/components/einfuehrung/` (`SeitenEinfuehrung.js` führt durch die Schritte, `sperre.js` sperrt
+  den Rest der Seite, je Seite eine Datei mit ihren Schritten: `kochbuch.js`), Sätze in
+  `src/i18n/texte/einfuehrung.js`. Wer sie bekommt, entscheidet `src/app/useSeitenEinfuehrung.js`; „gesehen“ steht
+  am Profil (`einfuehrungenGesehen`). Einstellungen › Allgemein hat „Einführungen für mich wieder zeigen“. Stand
+  je Seite: Tracker, Abschnitt „Einführung in der App“.
+- **Prüfen**: In der laufenden App mit eingeschaltetem Testmodus, am Handy: Die Einführung erscheint beim ersten
+  Öffnen der Seite. Ein Tipp neben die hervorgehobene Stelle bewirkt nichts, auch das Menü geht nicht auf. Jeder
+  Schritt geht erst weiter, wenn der Handgriff getan ist. Nach dem Ende oder nach „Überspringen“ kommt sie nicht
+  wieder, auch nicht nach dem Neuladen. Am Rechner und ohne Testmodus oder Berechtigung erscheint sie nie.
+
+### R6 · Die Erklärungstexte sind einrichtbar
+
+- **Wunsch** (31.12.2026): „Baue die Erklärungstexte einrichtbar.“
+- **Heißt**: Den Satz, der zu einem Schritt einer Einführung im Bild steht, ändert der Eigentümer selbst in der App,
+  ohne dass jemand Code anfasst.
+- **Deutung**:
+  - „Einrichtbar“ ist als „in den Einstellungen der App“ gelesen, dort, wo auch der Onboarding-Testmodus steht, und
+    nur für Admins.
+  - Einrichtbar ist der Satz, nicht die Folge der Stellen: Welche Stelle hervorgehoben ist und woran die Einführung
+    erkennt, dass ein Schritt getan ist, bleibt Code. Eine andere Folge ist ein Wunsch an Claude.
+  - Je Sprache der App ein Satz (Deutsch, Englisch, Französisch), wie beim Header-Slogan. Ein leeres Feld heißt: Es
+    gilt der Satz, den Claude vorgegeben hat.
+  - Im Satz steht `{name}` für die Beschriftung der hervorgehobenen Stelle („Neue Rezepte“), weil die Einführung
+    je nach Stand der Seite eine andere Pille nimmt (R5).
 - **Umgesetzt**: in Arbeit (Stand im Tracker).
 - **Prüfen**: wird mit dem Bau festgelegt.
 

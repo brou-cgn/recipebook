@@ -31,10 +31,12 @@ import useNavigation, { ohneRezept } from './useNavigation';
 import usePushAnmeldung from './usePushAnmeldung';
 import useRezeptAktionen from './useRezeptAktionen';
 import useRezeptformular from './useRezeptformular';
+import useSeitenEinfuehrung from './useSeitenEinfuehrung';
 import useTutorialFormular from './useTutorialFormular';
 import useUngespeicherteEingaben from './useUngespeicherteEingaben';
 import useWiederherstellung from './useWiederherstellung';
 
+const Einfuehrung = lazy(() => import('../components/einfuehrung/Einfuehrung'));
 const PasswordChangeModal = lazy(() => import('../components/PasswordChangeModal'));
 const UniversalImportModal = lazy(() => import('../components/UniversalImportModal'));
 
@@ -81,6 +83,10 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   const listen = useListenAktionen(currentUser, aendereNutzer, daten, nav);
   const atelier = useAtelier(currentUser, daten, nav);
   const { geteilt, verwirf: verwirfGeteiltes } = useGeteilteInhalte(links.geteilteInhalte);
+  // Die Einführung des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht,
+  // und sie beginnt erst, wenn die Rezepte da sind
+  const imKochbuch = nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded;
+  const einfuehrung = useSeitenEinfuehrung({ currentUser, aendereNutzer, testmodus: atelier.testmodus, seite: imKochbuch ? 'kochbuch' : null });
   useWiederherstellung(start.vorher, daten, nav);
   usePushAnmeldung(currentUser);
 
@@ -230,6 +236,17 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
             />
           )}
           <AtelierEinfuehrung atelier={atelier} />
+          {einfuehrung.seite && (
+            <Suspense fallback={null}>
+              <Einfuehrung
+                key={einfuehrung.seite}
+                seite={einfuehrung.seite}
+                currentUser={currentUser}
+                listen={daten.assignableLists}
+                onEnde={einfuehrung.beende}
+              />
+            </Suspense>
+          )}
           {rezeptformular.rueckfrage}
           <UndoLeisten banners={eingaben.banners} onUndo={eingaben.undoDelete} />
         </div>

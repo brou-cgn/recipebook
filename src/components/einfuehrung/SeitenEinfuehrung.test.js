@@ -1,0 +1,307 @@
+import React, { useState } from 'react';
+import { act, fireEvent, screen } from '@testing-library/react';
+import SeitenEinfuehrung from './SeitenEinfuehrung';
+import { renderWithProviders } from '../../test-utils';
+
+// Eine kleine Seite mit dem, was die Einführung des Kochbuchs antrifft: ein Knopf zum Tippen, eine Kachel zum Wischen, eine Auswahl
+const geklickt = jest.fn();
+
+function Seite() {
+  const [sortiert, setSortiert] = useState(false);
+  const [aufgedeckt, setAufgedeckt] = useState(false);
+  return (
+    <main>
+      <button id="pille" aria-selected={sortiert} onClick={() => { geklickt('pille'); setSortiert(true); }}>Neue Rezepte</button>
+      <button id="daneben" onClick={() => geklickt('daneben')}>Rezept öffnen</button>
+      <div id="kachel" data-aufgedeckt={aufgedeckt ? '' : undefined} onClick={() => geklickt('kachel')} onTouchEnd={() => setAufgedeckt(true)}>
+        Linsensuppe
+      </div>
+      <span id="symbol-rahmen">
+        <span id="symbol" />
+        <select aria-label="Liste" onChange={() => geklickt('auswahl')}>
+          <option value="">Zu Liste hinzufügen…</option>
+          <option value="familie">Familienrezepte</option>
+        </select>
+      </span>
+    </main>
+  );
+}
+
+const TIPPEN = {
+  text: 'kochbuchSortieren',
+  ziel: () => document.getElementById('pille'),
+  erledigt: (ziel) => ziel.getAttribute('aria-selected') === 'true',
+};
+const WISCHEN = {
+  text: 'kochbuchWischen',
+  geste: 'wischen',
+  ziel: () => document.getElementById('kachel'),
+  erledigt: (ziel) => ziel.hasAttribute('data-aufgedeckt'),
+};
+const WAEHLEN = {
+  text: 'kochbuchListe',
+  ziel: () => document.getElementById('symbol'),
+  bedienbar: (ziel) => ziel.parentElement,
+  ereignis: 'change',
+};
+const FEHLT = { text: 'kochbuchSuche', ziel: () => document.getElementById('gibt-es-nicht'), geduld: 200 };
+
+const onEnde = jest.fn();
+const vor = (ms) => act(() => { jest.advanceTimersByTime(ms); });
+const wurzel = () => document.querySelector('.seiten-einfuehrung');
+const karte = () => screen.queryByRole('dialog', { name: 'Einführung' });
+
+function oeffne(schritte, optionen) {
+  const ansicht = renderWithProviders(
+    <>
+      <Seite />
+      <SeitenEinfuehrung schritte={schritte} onEnde={onEnde} />
+    </>,
+    optionen
+  );
+  vor(50);
+  return ansicht;
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+  document.body.querySelectorAll('.splash-screen, [aria-modal="true"]').forEach((el) => el.remove());
+});
+
+test('zeigt den ersten Schritt: Text mit dem Namen der Stelle, Fortschritt und „Überspringen“', () => {
+  oeffne([TIPPEN, WISCHEN]);
+  expect(karte()).toHaveTextContent('Schritt 1 von 2');
+  expect(karte()).toHaveTextContent('Tippe auf „Neue Rezepte“, um das Kochbuch neu zu sortieren.');
+  expect(screen.getByRole('button', { name: 'Überspringen' })).toBeInTheDocument();
+  expect(wurzel()).not.toHaveAttribute('hidden');
+  // Solange sie zu sehen ist, lädt die App nicht von selbst neu (utils/neueVersion.js)
+  expect(wurzel()).toHaveAttribute('data-einfuehrung-laeuft');
+});
+
+test('der Rahmen steht um die Stelle, mit Abstand und nie über den Bildschirm hinaus', () => {
+  const rechteck = { left: 100, top: 200, right: 180, bottom: 240, width: 80, height: 40 };
+  const messen = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {
+    return this.id === 'pille' ? rechteck : { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+  });
+  oeffne([TIPPEN]);
+  const stil = wurzel().style;
+  expect(['--x', '--y', '--w', '--h'].map((name) => stil.getPropertyValue(name))).toEqual(['92px', '192px', '96px', '56px']);
+  expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+
+  // Am Rand des Bildschirms (1024 × 768 in jsdom) endet der Rahmen mit ihm
+  Object.assign(rechteck, { left: 2, top: 740, right: 1020, bottom: 764 });
+  vor(300);
+  expect(['--x', '--y', '--w', '--h'].map((name) => stil.getPropertyValue(name))).toEqual(['0px', '732px', '1024px', '36px']);
+  messen.mockRestore();
+});
+
+test('bedienen lässt sich nur die hervorgehobene Stelle', () => {
+  oeffne([TIPPEN, WISCHEN]);
+  fireEvent.click(screen.getByRole('button', { name: 'Rezept öffnen' }));
+  expect(fireEvent.touchStart(document.getElementById('kachel'), { touches: [{ clientX: 5, clientY: 5 }] })).toBe(false);
+  expect(geklickt).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+  expect(geklickt).toHaveBeenCalledWith('pille');
+});
+
+test('die Meldungsleiste der App bleibt bedienbar, wie bei jedem Dialog', () => {
+  const ok = jest.fn();
+  const leiste = document.createElement('div');
+  leiste.className = 'undo-snackbar';
+  leiste.innerHTML = '<button>OK</button>';
+  leiste.firstChild.addEventListener('click', ok);
+  document.body.appendChild(leiste);
+  oeffne([TIPPEN]);
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+  expect(ok).toHaveBeenCalled();
+  leiste.remove();
+});
+
+test('weiter geht es erst, wenn der Anwender es selbst getan hat, und nach einem Augenblick zum Hinsehen', () => {
+  oeffne([TIPPEN, WISCHEN]);
+  vor(3000);
+  expect(karte()).toHaveTextContent('Schritt 1 von 2');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+  vor(100);
+  // Bis es weitergeht, lässt sich nichts bedienen, auch die erledigte Stelle nicht
+  expect(karte()).toHaveTextContent('Schritt 1 von 2');
+  fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+  expect(geklickt).toHaveBeenCalledTimes(1);
+
+  vor(500);
+  expect(karte()).toHaveTextContent('Schritt 2 von 2');
+  expect(karte()).toHaveTextContent('Wische die Kachel nach rechts.');
+  expect(wurzel()).toHaveAttribute('data-geste', 'wischen');
+});
+
+test('bei einem Schritt zum Wischen löst ein Tipp nichts aus, der Wisch kommt an', () => {
+  oeffne([WISCHEN]);
+  const kachel = document.getElementById('kachel');
+  fireEvent.click(kachel);
+  expect(geklickt).not.toHaveBeenCalled();
+
+  expect(fireEvent.touchStart(kachel, { touches: [{ clientX: 5, clientY: 5 }] })).toBe(true);
+  fireEvent.touchMove(kachel, { touches: [{ clientX: 80, clientY: 5 }] });
+  fireEvent.touchEnd(kachel, { touches: [] });
+  vor(600);
+  expect(onEnde).toHaveBeenCalledWith('fertig');
+});
+
+test('eine Auswahl unter einem Symbol: Bedient wird die Auswahl, fertig ist der Schritt, wenn sie sich ändert', () => {
+  oeffne([WAEHLEN, TIPPEN]);
+  expect(karte()).toHaveTextContent('Tippe auf das Symbol und wähle eine deiner Listen für das Rezept.');
+  // Tab erreicht neben „Überspringen“ auch die Stelle (hooks/useDialog.js)
+  expect(document.getElementById('symbol-rahmen')).toHaveAttribute('data-zum-dialog');
+
+  fireEvent.change(screen.getByRole('combobox', { name: 'Liste' }), { target: { value: 'familie' } });
+  expect(geklickt).toHaveBeenCalledWith('auswahl');
+  vor(600);
+  expect(karte()).toHaveTextContent('Schritt 2 von 2');
+  expect(document.getElementById('symbol-rahmen')).not.toHaveAttribute('data-zum-dialog');
+});
+
+test('fehlt die Stelle eines Schritts, entfällt er nach kurzer Wartezeit', () => {
+  oeffne([TIPPEN, FEHLT, WISCHEN]);
+  fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+  vor(500);
+  // Solange nichts hervorgehoben ist, steht auch kein Satz da
+  expect(karte()).toHaveTextContent('Schritt 2 von 3');
+  expect(wurzel()).toHaveAttribute('data-stelle', 'nein');
+  vor(300);
+  expect(karte()).toHaveTextContent('Schritt 3 von 3');
+  expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+});
+
+test('nach dem letzten Schritt ist die Einführung fertig, genau einmal', () => {
+  oeffne([TIPPEN]);
+  fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+  vor(2000);
+  expect(onEnde).toHaveBeenCalledTimes(1);
+  expect(onEnde).toHaveBeenCalledWith('fertig');
+});
+
+test('fand sie keine einzige Stelle, hat sie nichts gezeigt und meldet das', () => {
+  oeffne([FEHLT, { ...FEHLT, text: 'kochbuchFilter' }]);
+  expect(wurzel()).toHaveAttribute('hidden');
+  // Ohne etwas zu zeigen, sperrt sie auch nichts
+  fireEvent.click(screen.getByRole('button', { name: 'Rezept öffnen' }));
+  expect(geklickt).toHaveBeenCalledWith('daneben');
+  vor(600);
+  expect(onEnde).toHaveBeenCalledTimes(1);
+  expect(onEnde).toHaveBeenCalledWith('leer');
+});
+
+test('„Überspringen“ und Escape beenden sie', () => {
+  const erste = oeffne([TIPPEN, WISCHEN]);
+  fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+  expect(onEnde).toHaveBeenCalledWith('uebersprungen');
+  erste.unmount();
+
+  onEnde.mockClear();
+  oeffne([TIPPEN, WISCHEN]);
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(onEnde).toHaveBeenCalledTimes(1);
+  expect(onEnde).toHaveBeenCalledWith('uebersprungen');
+});
+
+test('ein Fenster der App geht vor: Solange es offen ist, tritt die Einführung zurück und sperrt nichts', () => {
+  oeffne([TIPPEN]);
+  const fenster = document.createElement('div');
+  fenster.setAttribute('role', 'dialog');
+  fenster.setAttribute('aria-modal', 'true');
+  document.body.appendChild(fenster);
+  vor(300);
+  expect(wurzel()).toHaveAttribute('hidden');
+  expect(wurzel()).not.toHaveAttribute('data-einfuehrung-laeuft');
+  fireEvent.click(screen.getByRole('button', { name: 'Rezept öffnen' }));
+  expect(geklickt).toHaveBeenCalledWith('daneben');
+
+  fenster.remove();
+  vor(300);
+  expect(wurzel()).not.toHaveAttribute('hidden');
+  geklickt.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: 'Rezept öffnen' }));
+  expect(geklickt).not.toHaveBeenCalled();
+});
+
+test('öffnet der Handgriff selbst ein Fenster, ist der Schritt getan, in welchem Augenblick es auch aufgeht', () => {
+  // Die Einführung sieht nur alle 150 ms nach fremden Fenstern. Ging die Suche genau dann auf, trat sie zurück, statt weiterzugehen.
+  const SUCHEN = {
+    text: 'kochbuchSuche',
+    ziel: () => document.getElementById('pille'),
+    erledigt: () => Boolean(document.querySelector('.suche')),
+  };
+  const FILTERN = { text: 'kochbuchFilter', fenster: '.suche', ziel: () => document.getElementById('filter'), erledigt: () => false };
+  for (let versatz = 0; versatz <= 160; versatz += 8) {
+    const { unmount } = oeffne([SUCHEN, FILTERN]);
+    vor(versatz);
+    const fenster = document.createElement('div');
+    fenster.className = 'suche';
+    fenster.setAttribute('aria-modal', 'true');
+    fenster.innerHTML = '<button id="filter">Italienische Küche</button>';
+    document.body.appendChild(fenster);
+    vor(1000);
+    expect(wurzel()).not.toHaveAttribute('hidden');
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    unmount();
+    fenster.remove();
+  }
+});
+
+test('das Fenster, in dem die Stelle liegt, gehört zum Schritt', () => {
+  const fenster = document.createElement('div');
+  fenster.className = 'suche';
+  fenster.setAttribute('aria-modal', 'true');
+  fenster.innerHTML = '<button id="filter" aria-pressed="false">Italienische Küche</button>';
+  document.body.appendChild(fenster);
+  oeffne([{ text: 'kochbuchFilter', fenster: '.suche', ziel: () => document.getElementById('filter'), erledigt: (ziel) => ziel.getAttribute('aria-pressed') === 'true' }]);
+  vor(300);
+  expect(wurzel()).not.toHaveAttribute('hidden');
+  expect(karte()).toHaveTextContent('Tippe auf „Italienische Küche“, um nur diese Rezepte zu sehen.');
+});
+
+test('sie wartet, bis das Startbild der App weg ist', () => {
+  const startbild = document.createElement('div');
+  startbild.className = 'splash-screen';
+  document.body.appendChild(startbild);
+  oeffne([TIPPEN]);
+  vor(4000);
+  expect(wurzel()).toHaveAttribute('hidden');
+  expect(onEnde).not.toHaveBeenCalled();
+
+  startbild.remove();
+  vor(300);
+  expect(wurzel()).not.toHaveAttribute('hidden');
+});
+
+test('verschwindet sie mitten im Schritt, bleibt an der Seite nichts zurück', () => {
+  const { rerender } = oeffne([TIPPEN]);
+  const pille = document.getElementById('pille');
+  expect(pille).toHaveAttribute('data-zum-dialog');
+  // Der Anwender verlässt die Seite (ein Link von außen, „Zurück“ des Handys): Die App nimmt die Einführung weg
+  rerender(<Seite />);
+  expect(pille).not.toHaveAttribute('data-zum-dialog');
+  expect(wurzel()).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Rezept öffnen' }));
+  expect(geklickt).toHaveBeenCalledWith('daneben');
+  expect(onEnde).not.toHaveBeenCalled();
+});
+
+test.each([
+  ['en', 'Step 1 of 2', 'Tap “Neue Rezepte” to sort the cookbook differently.', 'Skip', 'Introduction'],
+  ['fr', 'Étape 1 sur 2', 'Touche «\u00a0Neue Rezepte\u00a0» pour trier les recettes autrement.', 'Passer', 'Introduction'],
+])('spricht die Sprache des Anwenders (%s)', (sprache, fortschritt, text, ueberspringen, name) => {
+  oeffne([TIPPEN, WISCHEN], { sprache });
+  const dialog = screen.getByRole('dialog', { name });
+  expect(dialog).toHaveTextContent(fortschritt);
+  // textContent statt toHaveTextContent: Das geschützte Leerzeichen des Französischen soll erhalten sein
+  expect(dialog.textContent).toContain(text);
+  expect(screen.getByRole('button', { name: ueberspringen })).toBeInTheDocument();
+});

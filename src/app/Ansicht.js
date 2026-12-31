@@ -46,7 +46,7 @@ const EventplanungPage = lazy(() => import('../components/EventplanungPage'));
  * @param {number} props.followRequestCount
  */
 export default function Ansicht(props) {
-  const { currentUser, startlinks, daten, nav, filter, rezepte, rezeptformular, tutorialformular, menues, eingaben } = props;
+  const { currentUser, aendereNutzer, startlinks, daten, nav, filter, rezepte, rezeptformular, tutorialformular, menues, eingaben } = props;
   const { recipes, allUsers, eventDaten } = daten;
   const { isSettingsOpen, profil, selectedRecipe, tutorialFormular, rezeptFormular, selectedMenu, menueFormular, oeffne } = nav;
 
@@ -55,6 +55,7 @@ export default function Ansicht(props) {
       <Settings
         onBack={() => oeffne({ isSettingsOpen: false })}
         currentUser={currentUser}
+        aendereNutzer={aendereNutzer}
         allUsers={allUsers}
         allRecipes={recipes}
       />

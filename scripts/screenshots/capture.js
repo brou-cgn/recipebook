@@ -477,6 +477,63 @@ async function mitAtelier(page, run) {
   }
 }
 
+// Einführung des Kochbuchs (Onboarding in der App, src/components/einfuehrung/): erscheint am Handy, solange der
+// Onboarding-Testmodus an ist (Admins haben die Berechtigung dazu ohne Eintrag), einmal je Mitglied. „Neue Rezepte“
+// zeigt die letzten 30 Tage, die Testdaten sind älter: Drei Rezepte sind hier frisch, das neueste liegt in keiner
+// Liste. Die Suche bietet eine Kulinarik nur an, wenn sie in den Listen der App steht und ein Rezept sie trägt: Die
+// Spaghetti sind hier „Italienische Küche“ (eine Vorgabe der App) statt „Italienisch“. Jeder Bildschirm geht die
+// Schritte bis zu seinem eigenen; danach ist alles wieder wie in seed.js.
+const EINFUEHRUNG_SCHRITTE = ['sortieren', 'wischen', 'liste', 'suche', 'filter'];
+const EINFUEHRUNG_FRISCH = ['rezept-shakshuka', 'rezept-spargel', 'rezept-aglio-olio'];
+const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
+async function mitEinfuehrung(page, bis, run) {
+  const uid = await accountUid();
+  const vorher = {};
+  for (const id of EINFUEHRUNG_FRISCH) vorher[id] = (await getDoc(`recipes/${id}`)).fields.createdAt.stringValue;
+  const kulinarik = (await getDoc(`recipes/${EINFUEHRUNG_ITALIENISCH}`)).fields.kulinarik.arrayValue.values.map((wert) => wert.stringValue);
+  const wische = async () => {
+    const box = await page.locator('[data-einfuehrung="kachel"][data-zum-dialog] .recipe-card').boundingBox();
+    // Unterhalb des Bildes, wie in „kochbuch-karte-aufgedeckt“
+    const x = box.x + 40;
+    const y = box.y + box.height - 30;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });
+    await touch('touchStart', [{ x, y }]);
+    for (let i = 1; i <= 10; i += 1) await touch('touchMove', [{ x: x + i * 12, y }]);
+    await touch('touchEnd', []);
+  };
+  // Was das Mitglied in jedem Schritt tut, damit der nächste kommt
+  const weiter = [
+    () => page.locator('[data-sortierung="newest"]').click(),
+    wische,
+    () => page.locator('[data-aufgedeckt] .recipe-card-list-reveal-select').selectOption({ label: 'Familienrezepte' }, { force: true }),
+    () => page.locator('[data-einfuehrung="suche"]').click(),
+  ];
+  try {
+    await setDoc('appSettings/onboarding', { testmodeActive: true });
+    for (const [i, id] of EINFUEHRUNG_FRISCH.entries()) {
+      await patchDoc(`recipes/${id}`, { createdAt: new Date(Date.now() - (i + 1) * 86400000).toISOString() });
+    }
+    await patchDoc(`recipes/${EINFUEHRUNG_ITALIENISCH}`, { kulinarik: ['Italienische Küche'] });
+    await page.reload();
+    await openMenuItem(page, 'Kochbuch');
+    const ziel = EINFUEHRUNG_SCHRITTE.indexOf(bis);
+    for (let i = 0; i <= ziel; i += 1) {
+      // Hervorgehoben ist die Stelle erst, wenn der Rahmen bei ihr angekommen ist
+      await page.locator('.seiten-einfuehrung[data-stelle="ja"] .seiten-einfuehrung__fortschritt', { hasText: `Schritt ${i + 1} von 5` }).waitFor();
+      await pause(page, 500);
+      if (i < ziel) await weiter[i]();
+    }
+    await run();
+  } finally {
+    await deleteDoc('appSettings/onboarding');
+    for (const id of EINFUEHRUNG_FRISCH) await patchDoc(`recipes/${id}`, { createdAt: vorher[id] });
+    await patchDoc(`recipes/${EINFUEHRUNG_ITALIENISCH}`, { kulinarik });
+    await patchDoc('groups/familie', { recipeIds: ['rezept-linsensuppe', 'rezept-apfelkuchen'] });
+    await patchDoc(`users/${uid}`, { einfuehrungenGesehen: undefined });
+  }
+}
+
 // Buchstabenleiste der alphabetischen Rezeptübersicht (Rückmeldung 18.12.2026): erscheint erst ab 10 Rezepten
 // (RecipeList.js, BUCHSTABENLEISTE_AB), die Testdaten haben sechs. Fünf weitere nur für „kochbuch-buchstabenleiste“;
 // danach sind die Rezepte wieder wie in seed.js.
@@ -840,6 +897,14 @@ const SCREENS = [
       await shot();
     },
   },
+  // Einführung des Kochbuchs, Schritt für Schritt (Onboarding in der App, 31.12.2026): Der Rest der Seite ist
+  // abgedunkelt und unscharf, die Stelle scharf im Rahmen, die Karte mit dem Satz steht daneben. Sortier-Pille,
+  // Kachel mit Wisch-Hinweis, freigelegtes Symbol, Such-Knopf, Filter-Pille im Suchfenster
+  ...EINFUEHRUNG_SCHRITTE.map((schritt) => ({
+    name: `kochbuch-einfuehrung-${schritt}`,
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: (page, shot) => mitEinfuehrung(page, schritt, shot),
+  })),
   // Rezept aus der Liste nehmen, zu der es über groupId fest gehört (Tech-Check S40): Rückfrage vor dem
   // Veröffentlichen; wer es nicht darf (hier: fremdes Rezept in fremder Liste, gelesen als Mitglied mit
   // Rolle edit), liest stattdessen den Hinweis der App (HinweisAnzeige)

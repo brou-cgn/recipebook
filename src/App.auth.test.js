@@ -270,9 +270,21 @@ jest.mock('./utils/userManagement', () => ({
   getRolePermissions: jest.fn(() => Promise.resolve({})),
   ROLE_PERMISSIONS_DEFAULT: {},
   saveFcmToken: () => Promise.resolve(),
+  merkeEinfuehrungGesehen: jest.fn(),
 }));
 
-const { getRolePermissions: mockGetRolePermissions, canEditMenu: mockCanEditMenu } = jest.requireMock('./utils/userManagement');
+const {
+  getRolePermissions: mockGetRolePermissions, canEditMenu: mockCanEditMenu, merkeEinfuehrungGesehen: mockMerkeEinfuehrungGesehen,
+} = jest.requireMock('./utils/userManagement');
+
+// Die Einführung einer Seite selbst prüft components/einfuehrung/; hier zählt, wann die App sie zeigt
+jest.mock('./components/einfuehrung/Einfuehrung', () => function MockEinfuehrung({ seite, onEnde }) {
+  return (
+    <div data-testid="einfuehrung" data-seite={seite}>
+      <button type="button" onClick={() => onEnde('fertig')}>einfuehrung-fertig</button>
+    </div>
+  );
+});
 const { subscribeToRecipes: mockSubscribeToRecipes } = jest.requireMock('./utils/recipeFirestore');
 const { subscribeToGroups: mockSubscribeToGroups } = jest.requireMock('./utils/groupFirestore');
 const { subscribeToMenus: mockSubscribeToMenus, updateMenuPortionCount: mockUpdateMenuPortionCount } = jest.requireMock('./utils/menuFirestore');
@@ -1407,6 +1419,68 @@ describe('App authentication view handling', () => {
         klicke('go-recipes'); // noch einmal derselbe Bereich
         expect(window.scrollY).toBe(0);
       });
+    });
+  });
+
+  describe('Einführung des Kochbuchs (Onboarding in der App)', () => {
+    const anna = { id: 'user-einfuehrung', vorname: 'Anna', role: 'user' };
+    const breite = window.innerWidth;
+    const starte = async ({ testmodus = true, berechtigt = true, handy = true, startseite = false, profil = {} } = {}) => {
+      mockGetOnboardingTestmodeActive.mockResolvedValue(testmodus);
+      mockGetRolePermissions.mockResolvedValue({ user: { onboardingTestmode: berechtigt, startseite } });
+      mockMerkeEinfuehrungGesehen.mockResolvedValue();
+      mockSubscribeToRecipes.mockImplementation((melde) => {
+        melde([{ id: 'recipe-1', title: 'Recipe 1' }]);
+        return () => {};
+      });
+      window.innerWidth = handy ? 390 : 1280;
+      window.matchMedia = jest.fn().mockImplementation((query) => ({
+        matches: handy && query === '(pointer: coarse)', media: query, addEventListener: jest.fn(), removeEventListener: jest.fn(),
+      }));
+      mockAngemeldet = { ...anna, ...profil };
+      render(<App />);
+      await screen.findByTestId(startseite ? 'startseite-view' : 'recipe-list-view');
+      // Der Testmodus ist geladen und angekommen
+      await waitFor(() => expect(mockGetOnboardingTestmodeActive).toHaveBeenCalled());
+      await act(async () => {});
+    };
+    afterEach(() => { window.innerWidth = breite; });
+
+    test('erscheint beim ersten Öffnen des Kochbuchs; beendet, gilt sie als gesehen und ist weg', async () => {
+      await starte();
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'kochbuch');
+
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenCalledWith('user-einfuehrung', 'kochbuch');
+    });
+
+    test.each([
+      ['der Onboarding-Testmodus ist aus (Einstellungen › Allgemein)', { testmodus: false }],
+      ['der Rolle fehlt die Berechtigung „Onboarding-Testmodus“', { berechtigt: false }],
+      ['am Rechner', { handy: false }],
+      ['das Mitglied hat sie schon gesehen', { profil: { einfuehrungenGesehen: ['kochbuch'] } }],
+    ])('erscheint nicht: %s', async (_warum, lage) => {
+      // Der Baustein ist da schon geladen: Fehlt er hier, dann nicht, weil er noch unterwegs wäre
+      await starte();
+      expect(await screen.findByTestId('einfuehrung')).toBeInTheDocument();
+      cleanup();
+
+      await starte(lage);
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+    });
+
+    test('beginnt die App auf der Startseite, erscheint sie erst im Kochbuch', async () => {
+      await starte({ startseite: true });
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'go-recipes' }));
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'kochbuch');
+      // In einem Rezept ist das Kochbuch nicht zu sehen: Die Einführung wartet, als gesehen gilt sie nicht
+      fireEvent.click(screen.getByRole('button', { name: 'open-recipe' }));
+      expect(await screen.findByTestId('recipe-detail-view')).toBeInTheDocument();
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      expect(mockMerkeEinfuehrungGesehen).not.toHaveBeenCalled();
     });
   });
 

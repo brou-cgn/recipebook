@@ -176,6 +176,35 @@ describe('RecipeCard swipe-to-reveal list button', () => {
 
 // Rückmeldung 20.12.2026: Zurückwischen im Bildkarussell und Wischen der Kachel nutzen dieselbe
 // Fingerbewegung. Das Karussell gewinnt, solange es nicht auf dem ersten Bild steht.
+describe('RecipeCard – Markierung für die Einführung des Kochbuchs', () => {
+  const liste = { id: 'l1', name: 'Meine Liste', recipeIds: [] };
+  const huelle = (recipe, privateLists = [liste]) => render(<RecipeCard recipe={{ id: 'r1', title: 'Test', ...recipe }} onClick={jest.fn()} privateLists={privateLists} />)
+    .container.querySelector('.recipe-card-swipe-wrapper');
+
+  test('eine Kachel, deren Rezept jede Liste einfach aufnimmt, ist markiert; aufgedeckt erst nach dem Wisch', () => {
+    const wrapper = huelle({});
+    expect(wrapper).toHaveAttribute('data-einfuehrung', 'kachel');
+    expect(wrapper).not.toHaveAttribute('data-aufgedeckt');
+
+    const card = wrapper.querySelector('.recipe-card');
+    fireEvent.touchStart(card, { touches: [{ clientX: 0, clientY: 0 }] });
+    fireEvent.touchMove(card, { touches: [{ clientX: 60, clientY: 0 }] });
+    // Solange der Finger noch zieht, ist nichts aufgedeckt
+    expect(wrapper).not.toHaveAttribute('data-aufgedeckt');
+    fireEvent.touchEnd(card);
+    expect(wrapper).toHaveAttribute('data-aufgedeckt');
+  });
+
+  test.each([
+    ['ohne eigene Liste gibt es nichts aufzudecken', {}, []],
+    ['ein privates Rezept bleibt in seiner Liste', { isPrivate: true }, [liste]],
+    ['ein Rezept, das fest zu einer eigenen Liste gehört, fragte beim Herausnehmen nach', { groupId: 'l1' }, [liste]],
+    ['ein Rezept, das schon in einer eigenen Liste liegt, nähme die Auswahl wieder heraus', {}, [{ ...liste, recipeIds: ['r1'] }]],
+  ])('nicht markiert: %s', (_warum, recipe, privateLists) => {
+    expect(huelle(recipe, privateLists)).not.toHaveAttribute('data-einfuehrung');
+  });
+});
+
 describe('RecipeCard – Wischen im Bildkarussell', () => {
   const privateLists = [{ id: 'l1', name: 'Meine Liste', recipeIds: [] }];
   const recipe = {

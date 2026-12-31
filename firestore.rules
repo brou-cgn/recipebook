@@ -572,9 +572,14 @@ service cloud.firestore {
                              'defaultWebImportListId', 'defaultEverydayClassicsListId',
                              'favoriteRecipes', 'favoriteMenus', 'recipe_count',
                              'fcmTokens', 'timerPushTokens', 'backgroundUpdatesEnabled',
-                             'requiresPasswordChange'])
+                             'requiresPasswordChange', 'einfuehrungenGesehen'])
           // Eine der Sprachen der App (docs/vorhaben/mehrsprachigkeit.md)
           && (!felder.hasAny(['sprache']) || request.resource.data.sprache in ['de', 'en', 'fr'])
+          // Welche Einführungen jemand gesehen hat (docs/vorhaben/onboarding-videos.md): eine kurze Liste
+          // mit Namen von Seiten, kein Ablageort für anderes.
+          && (!felder.hasAny(['einfuehrungenGesehen'])
+              || (request.resource.data.einfuehrungenGesehen is list
+                  && request.resource.data.einfuehrungenGesehen.size() <= 50))
           // Nur die Adresse, mit der sich das Konto anmeldet. Die App schreibt das Feld nicht mehr;
           // ältere, noch offene Stände schicken es beim Speichern des Profils mit.
           && (!felder.hasAny(['email']) || request.resource.data.email == request.auth.token.email)

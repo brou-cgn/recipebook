@@ -15,7 +15,8 @@ export const SORT_OPTIONS = [
 // Simple tap-to-select pill bar with native horizontal scrolling/snapping.
 // Replaces the previous long-press + drag gesture carousel, whose custom
 // touch-velocity math reacted unpredictably.
-function SortCarousel({ activeSort = 'alphabetical', onSortChange }) {
+// `leer`: Sortierungen, die gerade kein Rezept zeigen. Die Einführung des Kochbuchs hebt eine solche nicht hervor.
+function SortCarousel({ activeSort = 'alphabetical', onSortChange, leer }) {
   const t = useTexte(kochbuchTexte);
   const leisteRef = useRef(null);
   const itemRefs = useRef([]);
@@ -65,6 +66,9 @@ function SortCarousel({ activeSort = 'alphabetical', onSortChange }) {
           aria-selected={idx === safeIndex}
           tabIndex={idx === safeIndex ? 0 : -1}
           className={`sort-carousel-item${idx === safeIndex ? ' sort-carousel-item--active' : ''}`}
+          // Daran findet die Einführung des Kochbuchs die Pille (components/einfuehrung/kochbuch.js)
+          data-sortierung={option.id}
+          data-leer={leer?.includes(option.id) ? '' : undefined}
           onClick={() => handleSelect(option.id)}
           onKeyDown={onKeyDown}
         >

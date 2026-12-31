@@ -65,7 +65,7 @@ function Seitenleiste({ reiter, aktiv, onWaehle }) {
  * Kategorien“ ändern `werte`; „Einstellungen speichern“ schreibt immer alles, was in einem von ihnen offen ist. Alle
  * anderen Reiter laden und speichern für sich.
  */
-function Settings({ onBack, currentUser, allUsers = [], allRecipes = [] }) {
+function Settings({ onBack, currentUser, aendereNutzer, allUsers = [], allRecipes = [] }) {
   const isAdmin = isCurrentUserAdmin();
   const [aktiv, setAktiv] = useState(currentUser?.role === ROLES.MODERATOR ? 'lists' : 'general');
   const { werte, setWerte, setze, speichere, setzeListenZurueck } = useEinstellungen(isAdmin);
@@ -156,6 +156,8 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [] }) {
                 allRecipes={allRecipes}
                 onboardingTestmodeActive={onboardingTestmodeActive}
                 onOnboardingTestmodeChange={setOnboardingTestmodeActive}
+                currentUser={currentUser}
+                aendereNutzer={aendereNutzer}
                 onSave={handleSave}
                 speichert={speichert}
               />

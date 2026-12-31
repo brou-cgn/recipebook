@@ -1,0 +1,93 @@
+import { fireEvent } from '@testing-library/react';
+import sperreSeite from './sperre';
+
+let stelle;
+let daneben;
+let gehoert;
+let oeffne;
+
+const hoere = (element, art) => element.addEventListener(art, () => gehoert.push(`${art}@${element.id}`));
+
+beforeEach(() => {
+  document.body.innerHTML = '<button id="stelle">Neue Rezepte</button><button id="daneben">Rezept öffnen</button>';
+  stelle = document.getElementById('stelle');
+  daneben = document.getElementById('daneben');
+  gehoert = [];
+  for (const element of [stelle, daneben]) {
+    for (const art of ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'mousedown', 'click', 'keydown', 'wheel', 'contextmenu']) hoere(element, art);
+  }
+  oeffne = sperreSeite((ereignis) => stelle.contains(ereignis.target));
+});
+
+afterEach(() => oeffne());
+
+test('eine Berührung neben der Stelle kommt nicht an und löst auch keinen Klick aus', () => {
+  // dispatchEvent meldet false, wenn die Berührung verworfen ist: Dann macht der Browser keinen Klick daraus
+  expect(fireEvent.touchStart(daneben, { touches: [{ clientX: 10, clientY: 10 }] })).toBe(false);
+  expect(fireEvent.touchMove(daneben, { touches: [{ clientX: 40, clientY: 10 }] })).toBe(false);
+  expect(fireEvent.touchEnd(daneben, { touches: [] })).toBe(false);
+  expect(gehoert).toEqual([]);
+});
+
+test('eine Berührung der Stelle kommt an, mit Bewegung und Ende', () => {
+  expect(fireEvent.touchStart(stelle, { touches: [{ clientX: 10, clientY: 10 }] })).toBe(true);
+  expect(fireEvent.touchMove(stelle, { touches: [{ clientX: 40, clientY: 10 }] })).toBe(true);
+  expect(fireEvent.touchEnd(stelle, { touches: [] })).toBe(true);
+  expect(gehoert).toEqual(['touchstart@stelle', 'touchmove@stelle', 'touchend@stelle']);
+});
+
+test('mit zwei Fingern kommt nichts an, auch nicht auf der Stelle', () => {
+  expect(fireEvent.touchStart(stelle, { touches: [{ clientX: 10, clientY: 10 }, { clientX: 60, clientY: 10 }] })).toBe(false);
+  fireEvent.touchMove(stelle, { touches: [{ clientX: 5, clientY: 10 }, { clientX: 90, clientY: 10 }] });
+  expect(gehoert).toEqual([]);
+});
+
+test('über eine Berührung entscheidet ihr Anfang: Was erlaubt begann, kommt bis zum Ende an', () => {
+  let erlaubt = true;
+  oeffne();
+  oeffne = sperreSeite(() => erlaubt);
+  fireEvent.touchStart(stelle, { touches: [{ clientX: 10, clientY: 10 }] });
+  erlaubt = false;
+  fireEvent.touchMove(stelle, { touches: [{ clientX: 40, clientY: 10 }] });
+  fireEvent.touchEnd(stelle, { touches: [] });
+  expect(gehoert).toEqual(['touchstart@stelle', 'touchmove@stelle', 'touchend@stelle']);
+});
+
+test('Maus und Zeiger: nur auf der Stelle', () => {
+  fireEvent.pointerDown(daneben);
+  fireEvent.mouseDown(daneben);
+  expect(fireEvent.click(daneben)).toBe(false);
+  fireEvent.contextMenu(daneben);
+  expect(gehoert).toEqual([]);
+
+  fireEvent.pointerDown(stelle);
+  fireEvent.mouseDown(stelle);
+  expect(fireEvent.click(stelle)).toBe(true);
+  expect(gehoert).toEqual(['pointerdown@stelle', 'mousedown@stelle', 'click@stelle']);
+});
+
+test('Tasten: Tab und Escape immer, alles andere nur auf der Stelle', () => {
+  fireEvent.keyDown(daneben, { key: 'Enter' });
+  fireEvent.keyDown(daneben, { key: ' ' });
+  expect(gehoert).toEqual([]);
+
+  fireEvent.keyDown(daneben, { key: 'Tab' });
+  fireEvent.keyDown(daneben, { key: 'Escape' });
+  fireEvent.keyDown(stelle, { key: 'Enter' });
+  expect(gehoert).toEqual(['keydown@daneben', 'keydown@daneben', 'keydown@stelle']);
+});
+
+test('das Mausrad scrollt die Seite nicht, auch nicht über der Stelle', () => {
+  expect(fireEvent.wheel(stelle, { deltaY: 120 })).toBe(false);
+  expect(fireEvent.wheel(daneben, { deltaY: 120 })).toBe(false);
+  expect(gehoert).toEqual([]);
+});
+
+test('nach dem Öffnen kommt wieder alles an', () => {
+  oeffne();
+  fireEvent.touchStart(daneben, { touches: [{ clientX: 10, clientY: 10 }] });
+  fireEvent.click(daneben);
+  fireEvent.keyDown(daneben, { key: 'Enter' });
+  fireEvent.wheel(daneben, { deltaY: 120 });
+  expect(gehoert).toEqual(['touchstart@daneben', 'click@daneben', 'keydown@daneben', 'wheel@daneben']);
+});

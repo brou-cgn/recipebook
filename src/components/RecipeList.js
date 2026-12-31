@@ -167,6 +167,8 @@ const LONG_PRESS_CLICK_SUPPRESSION_MS = 500;
 
 // Feste Vorgaben: Ein bei jedem Zeichnen neues Objekt ließe die Liste jedes Mal neu sortieren
 const EMPTY_ROWS = [];
+// Für das Sortier-Karussell: die Sortierung, die gerade kein Rezept zeigt
+const NUR_NEUE = ['newest'];
 const KEINE_KOCHDATEN = new Map();
 
 function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEditTutorial, tutorials = EMPTY_ROWS, currentUser, searchTerm, onOpenSearch, onClearSearch, activePrivateListName, activePrivateListId, activeFilters, onClearCuisineFilter, onClearAllFilters, showFavoritesOnly: showFavoritesOnlyProp, showSeasonalOnly = false, showRecipes = true, showTutorials = true, onShowFavoritesOnlyChange, privateLists, onAddToPrivateList, onRemoveFromPrivateList, publicGroupId, onMoveRecipeToPublic, cookDatesMap = KEINE_KOCHDATEN, seasonMatrixEntries = EMPTY_ROWS, alleRezepte = null }) {
@@ -374,6 +376,8 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
 
   // Group recipes by parent first
   const allRecipeGroups = useMemo(() => groupRecipesByParent(recipes), [recipes]);
+  // „Neue Rezepte“ zeigt nur, was in den letzten Tagen dazukam. Gibt es nichts davon, sagt die Pille das der Einführung des Kochbuchs
+  const ohneNeue = useMemo(() => !allRecipeGroups.some((group) => isNewRecipe(group.primaryRecipe, sortSettings)), [allRecipeGroups, sortSettings]);
 
   // Filter and sort recipe groups with memoization for performance
   const recipeGroups = useMemo(() => {
@@ -458,7 +462,7 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
           <div className="recipe-list-title-area">
             <h2 className={currentUser?.sortCarousel ? 'recipe-list-heading--replaced-on-mobile' : ''}>{getHeading()}</h2>
             {currentUser?.sortCarousel && (
-              <SortCarousel activeSort={activeSort} onSortChange={handleSortChange} />
+              <SortCarousel activeSort={activeSort} onSortChange={handleSortChange} leer={ohneNeue ? NUR_NEUE : undefined} />
             )}
           </div>
           <div className="recipe-list-actions">
@@ -474,6 +478,8 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
                   onMouseUp={() => setFilterPressed(false)}
                   onMouseLeave={() => setFilterPressed(false)}
                   title={t('weitereFilter')}
+                  // Daran findet die Einführung des Kochbuchs den Knopf (components/einfuehrung/kochbuch.js)
+                  data-einfuehrung="suche"
                 >
                   {hasActiveFilters ? (
                     isBase64Image(getEffectiveIcon(buttonIcons, 'filterButtonActive', isDarkMode)) ? (

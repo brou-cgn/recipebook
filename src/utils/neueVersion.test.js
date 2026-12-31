@@ -54,6 +54,7 @@ test.each([
   ['ein Formular, in dem etwas steht', '<form><input value="Kürbissuppe"></form>'],
   ['ein Fenster', '<div role="dialog" aria-modal="true"></div>'],
   ['ein „Rückgängig“', '<div class="undo-snackbar"></div>'],
+  ['die Einführung einer Seite', '<div class="seiten-einfuehrung" data-einfuehrung-laeuft=""></div>'],
 ])('wartet, solange %s offen ist', (_was, html) => {
   const seite = oeffneSeite();
   document.body.innerHTML = html;

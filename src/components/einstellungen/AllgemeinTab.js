@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import Button from '../Button';
 import { BildFeld, ZahlFeld } from './EinstellungsFelder';
+import { zeigeHinweis } from '../../utils/hinweis';
 import { compressImage } from '../../utils/imageUtils';
 import { downloadRecipesKeywordCsv } from '../../utils/recipeKeywordsCsv';
 import { DEFAULT_SLOGAN } from '../../utils/settingsDefaults';
+import { vergissEinfuehrungen } from '../../utils/userManagement';
 import kopfzeileTexte from '../../i18n/texte/kopfzeile';
 
 // Größer als das Favicon (PWA-Symbole); ein PNG behält seine Transparenz
@@ -87,8 +89,39 @@ function Testfehler() {
   );
 }
 
+/**
+ * Die Einführung einer Seite sieht jedes Mitglied einmal (app/useSeitenEinfuehrung.js). Wer sie prüft, braucht sie öfter: Der Knopf
+ * vergisst für das eigene Konto, welche schon gesehen sind. Wirkt sofort, ohne „Einstellungen speichern“.
+ */
+function EinfuehrungenWiederZeigen({ currentUser, aendereNutzer }) {
+  const [laeuft, setLaeuft] = useState(false);
+  const zeigeWieder = async () => {
+    setLaeuft(true);
+    try {
+      await vergissEinfuehrungen(currentUser.id);
+      aendereNutzer({ einfuehrungenGesehen: [] });
+      zeigeHinweis('Die Einführungen erscheinen für dich wieder, sobald du ihre Seite am Handy öffnest.', { art: 'fertig' });
+    } catch (error) {
+      console.error('Einführungen nicht zurückgesetzt:', error);
+      zeigeHinweis('Das hat nicht geklappt. Bitte versuche es erneut.', { art: 'fehler' });
+    }
+    setLaeuft(false);
+  };
+  return (
+    <>
+      <p className="section-description">
+        Zum Onboarding gehören die Einführungen der Seiten, bisher die des Kochbuchs am Handy: Sie führt Schritt für Schritt durch die Seite,
+        und bedienen lässt sich nur die hervorgehobene Stelle. Jedes Mitglied sieht eine Einführung einmal, bis es sie beendet oder überspringt.
+      </p>
+      <Button variant="secondary" onClick={zeigeWieder} loading={laeuft}>Einführungen für mich wieder zeigen</Button>
+    </>
+  );
+}
+
 /** Einstellungen › Allgemein (nur Admins). */
-export default function AllgemeinTab({ werte, setze, allRecipes, onboardingTestmodeActive, onOnboardingTestmodeChange, onSave, speichert }) {
+export default function AllgemeinTab({
+  werte, setze, allRecipes, onboardingTestmodeActive, onOnboardingTestmodeChange, currentUser, aendereNutzer, onSave, speichert,
+}) {
   const felder = { werte, setze };
   return (
     <>
@@ -110,6 +143,7 @@ export default function AllgemeinTab({ werte, setze, allRecipes, onboardingTestm
           />
           Onboarding-Testmodus aktiv
         </label>
+        <EinfuehrungenWiederZeigen currentUser={currentUser} aendereNutzer={aendereNutzer} />
       </div>
 
       <div className="settings-section">

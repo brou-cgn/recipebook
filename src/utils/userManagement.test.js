@@ -116,7 +116,9 @@ import {
   ROLES,
   ROLE_PERMISSIONS_DEFAULT,
   updateRolePermission,
-  setUserSprache
+  setUserSprache,
+  merkeEinfuehrungGesehen,
+  vergissEinfuehrungen
 } from "./userManagement";
 import anmeldungTexte from "../i18n/texte/anmeldung";
 
@@ -1110,6 +1112,32 @@ describe("User Management Utilities", () => {
     test("ohne Nutzer-ID passiert nichts", async () => {
       const { updateDoc } = require("firebase/firestore");
       await expect(setUserSprache("", "en")).resolves.toBeUndefined();
+      expect(updateDoc).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────
+  describe("Einführungen der Seiten (Onboarding in der App)", () => {
+    test("merkt am Profil, welche Einführung jemand gesehen hat, ohne die anderen zu überschreiben", async () => {
+      const { updateDoc, arrayUnion } = require("firebase/firestore");
+      arrayUnion.mockImplementation((...items) => ({ _type: "arrayUnion", items }));
+      _firestoreStore["users/u1"] = { role: "read" };
+      await merkeEinfuehrungGesehen("u1", "kochbuch");
+      // arrayUnion: Zwei Geräte, die zugleich speichern, verlieren keinen Eintrag
+      expect(updateDoc).toHaveBeenCalledWith(expect.anything(), { einfuehrungenGesehen: { _type: "arrayUnion", items: ["kochbuch"] } });
+    });
+
+    test("vergisst sie wieder: Jede Einführung erscheint noch einmal", async () => {
+      _firestoreStore["users/u1"] = { role: "read", einfuehrungenGesehen: ["kochbuch"] };
+      await vergissEinfuehrungen("u1");
+      expect(_firestoreStore["users/u1"]).toEqual({ role: "read", einfuehrungenGesehen: [] });
+    });
+
+    test("ohne Nutzer-ID oder Seite passiert nichts", async () => {
+      const { updateDoc } = require("firebase/firestore");
+      await expect(merkeEinfuehrungGesehen("", "kochbuch")).resolves.toBeUndefined();
+      await expect(merkeEinfuehrungGesehen("u1", "")).resolves.toBeUndefined();
+      await expect(vergissEinfuehrungen("")).resolves.toBeUndefined();
       expect(updateDoc).not.toHaveBeenCalled();
     });
   });

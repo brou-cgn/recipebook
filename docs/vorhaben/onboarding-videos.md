@@ -3,9 +3,10 @@
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Der Eigentümer hat
 am 31.12.2026 entschieden, dass das Onboarding in der App läuft: Es startet beim ersten Öffnen einer Seite, und der
-Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Gebaut wird zuerst die
-Einführung des Kochbuchs, Abschnitt „Einführung in der App“. Daneben stehen Technik und Skill für aufgenommene
-Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
+Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführung des Kochbuchs
+ist gebaut; als Nächstes werden die Sätze einrichtbar, R6, dann folgen Küche, Kochatelier, Festtafel und Chefkoch,
+Abschnitt „Einführung in der App“. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch
+und Kochmodus, beide nicht abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
 **Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
 selbst, beim ersten Öffnen der Seite, zum Selbst-Durchklicken. Aufgenommene Filme derselben Seiten entstehen per
@@ -36,11 +37,58 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Ein Video je Seite, kurz (31.12.2026, Eigentümer) | „Videos sollen immer nur kurz das zeigen, was auf einer Seite zu sehen ist“, mit dem Kochbuch als Beispiel und vier Punkten dafür: `regeln.md`, R3. Die Probe „Vom Rezept in den Kochmodus“ führte über vier Seiten; an ihre Stelle tritt ein Video nur zum Kochmodus. Die Reihe ist damit eine Liste von Seiten, nicht von Funktionen (unten). |
 | Erklärten Bereich hervorheben (31.12.2026, Eigentümer) | Er wollte den erklärten Bereich „besser hervorgehoben“ sehen, ließ sich drei Vorschläge machen und wählte: „Ich möchte die abgedunkelte blurred Variante mit Rahmen“. `regeln.md`, R4. |
 | Onboarding in der App, selbst durchklicken (31.12.2026, Eigentümer) | „Das Video soll starten, wenn ein Anwender das erste Mal eine Seite öffnet und das Onboarding Video noch nie gesehen hat. Er soll durch eigene Klickgesten selbst durch das Video navigieren, soll aber immer nur auf die hervorgehobenen Stellen Klicken können.“ Dazu die Folge für das Kochbuch und: „Beachte die bestehende Logik in den Einstellungen: Testmodus im Reiter Allgemein und Funktionen nach Berechtigungen“. Voller Wortlaut und Deutung: `regeln.md`, R5. Damit ist offene Frage 1 beantwortet. |
+| Erklärungstexte einrichtbar (31.12.2026, Eigentümer) | „Baue die Erklärungstexte einrichtbar.“ `regeln.md`, R6. |
+| Die nächsten Seiten (31.12.2026, Eigentümer) | „Mache danach mit der Startseite weiter, dann das Atelier, dann die Festtafel, dann die Chefkochseite, jeweils einzelne Videos“. Gelesen: Nach dem Kochbuch bekommen die Küche (Startseite), das Kochatelier, die Festtafel und „Chefkoch & mehr“ je eine eigene Einführung in der App (R5; „Video“ nennt er sie weiterhin), gebaut in dieser Reihenfolge. Welche Handgriffe jede zeigt, hat er nicht gesagt: Vorschlag von Claude (Abschnitt „Einführung in der App“). Damit ist offene Frage 2 für diese fünf Seiten beantwortet. |
 | Kein Ton, echte Icons und Logos (31.12.2026, Eigentümer in einer anderen Sitzung; `AGENTS.md`, PR #4095) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. Sein Wortlaut, wie die andere Sitzung ihn übermittelt hat, und die Deutung stehen in `regeln.md`. |
 | Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
 | Per Skript statt von Hand (31.12.2026, Claude) | Die Videos sind Aufnahmen der laufenden App mit Demo-Daten, gesteuert von einem Drehbuch je Video. Grund: Eine Änderung kostet rund zwei Minuten, und jedes Video lässt sich nach einem Umbau der Oberfläche neu aufnehmen. Vom Eigentümer nicht ausdrücklich bestätigt. |
 
 Alles, was Claude sonst gewählt hat (Format, Texte, Tempo, Demo-Daten), steht in `regeln.md` unter „Ausgangswerte“.
+
+## Einführung in der App
+
+Seit R5 ist das Onboarding eine geführte Einführung je Seite, in der App selbst (der Eigentümer nennt auch sie
+„Video“). Zu sehen ist sie nur, solange der Onboarding-Testmodus an ist (Einstellungen › Allgemein) und die Rolle
+die Berechtigung „Onboarding-Testmodus“ hat (Benutzerverwaltung, Funktionen nach Berechtigung; Admins haben sie
+ohne Eintrag), und nur am Handy. Jedes Mitglied sieht eine Einführung einmal; „Einführungen für mich wieder
+zeigen“ (Einstellungen › Allgemein) setzt das für das eigene Konto zurück.
+
+**Code:** `src/components/einfuehrung/`: `SeitenEinfuehrung.js` führt durch die Schritte und zeichnet die
+Hervorhebung, `sperre.js` sperrt den Rest der Seite, je Seite eine Datei mit ihren Schritten, `Einfuehrung.js` wählt
+sie aus. Sätze in `src/i18n/texte/einfuehrung.js`. Wer sie bekommt: `src/app/useSeitenEinfuehrung.js`. „Gesehen“
+steht am Profil (`einfuehrungenGesehen`, eigenes Profil in `firestore.rules`). Die Einführung bedient nichts selbst
+und kennt keine Daten: Sie findet ihre Stellen über Attribute, die die Seite setzt (`data-einfuehrung` u. a.), und
+liest an der Seite ab, dass ein Handgriff getan ist. Eine neue Seite braucht also ihre Schritte-Datei, einen Eintrag
+in `Einfuehrung.js`, die Sätze, in `src/app/Hauptapp.js` die Angabe, wann die Seite offen dasteht, und Bildschirme in
+der Sichtprüfung (`scripts/screenshots/capture.js`, `mitEinfuehrung`).
+
+| Seite | Schritte | Stand |
+|---|---|---|
+| Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie) | gebaut am 31.12.2026, nicht abgenommen |
+| Küche (Startseite) | noch kein Vorschlag | als Nächstes |
+| Kochatelier | noch kein Vorschlag; dort gibt es schon eine Einführung hinter demselben Testmodus (Wisch-Trainer) | offen |
+| Festtafel | noch kein Vorschlag | offen |
+| Chefkoch & mehr | noch kein Vorschlag | offen |
+
+**Geprüft am Kochbuch** (31.12.2026, Chromium im Handyformat mit Berührung, gegen die Emulatoren): der ganze
+Durchgang mit und ohne neue Rezepte; ein Tipp neben die Stelle, auf das Menü oder (im Wisch-Schritt) auf die Kachel
+bewirkt nichts; die Wahl der Liste legt das Rezept wirklich hinein; „Überspringen“; nach dem Neuladen kommt sie
+nicht wieder; „Einführungen für mich wieder zeigen“ bringt sie ohne Neuladen zurück; hell und dunkel am Bild
+(`kochbuch-einfuehrung-…`). Automatisch: die Tests in `src/components/einfuehrung/`, `src/app/`, `src/App.auth.test.js`
+und die Regel-Tests des Profils.
+
+**Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen), die Bildschirmtastatur
+im Suchfenster (die Karte soll über der Pille stehen) und das Auswahlfenster der Listen, das dem Handy gehört. Das
+prüft der Eigentümer im Testmodus.
+
+**Was die Einführung des Kochbuchs nach sich zieht:**
+
+- Die Handgriffe sind echt. Danach ist das Kochbuch so sortiert und gefiltert, wie das Mitglied es getan hat, die
+  Suche steht offen, und das Rezept liegt in der gewählten Liste; die Kachel bleibt verschoben (Nebenbefunde).
+- Wer keine eigene Liste hat, bekommt drei statt fünf Schritte; ohne die Funktion „Sortier-Karussell“ fehlt der
+  erste; hat das Kochbuch weder Kulinarik noch Speisekategorie, endet sie nach dem Öffnen der Suche.
+- Sobald die Einführungen über den Testmodus hinaus freigegeben werden, sehen sie auch alle bestehenden Mitglieder
+  einmal je Seite. Dafür gibt es noch keinen Schalter; er wäre eine eigene Entscheidung.
 
 ## Videos
 
@@ -105,6 +153,8 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 10. **Annahmen zur Einführung bestätigen** (`regeln.md`, R5, „Deutung“): der Knopf „Überspringen“; dass die
     Handgriffe wirklich wirken (das Rezept liegt danach in der gewählten Liste); vorerst nur auf dem Handy;
     „gesehen“ je Mitglied und Seite.
+11. **Freigabe über den Testmodus hinaus:** Wann sehen alle Mitglieder die Einführungen, und sollen bestehende
+    Mitglieder sie dann auch bekommen? Bis dahin bleibt alles hinter Testmodus und Berechtigung.
 
 ## Nebenbefunde
 

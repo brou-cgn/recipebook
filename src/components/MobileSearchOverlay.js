@@ -555,6 +555,8 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
                     className={`mobile-search-filter-pill mobile-search-cuisine-pill${selectedCategories.includes(name) ? ' active' : ''}`}
                     onClick={() => handleCategoryPillClick(name)}
                     aria-pressed={selectedCategories.includes(name)}
+                    // Daran findet die Einführung des Kochbuchs die Pille (components/einfuehrung/kochbuch.js)
+                    data-speisekategorie={name}
                     title={selectedCategories.includes(name) ? t('filterAufheben') : t('nachFiltern', { name: listen.text('mealCategories', name) })}
                   >
                     {listen.text('mealCategories', name)}
@@ -577,6 +579,8 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
                     className={`mobile-search-filter-pill mobile-search-cuisine-pill${selectedCuisines.includes(name) ? ' active' : ''}`}
                     onClick={() => handleCuisinePillClick(name)}
                     aria-pressed={selectedCuisines.includes(name)}
+                    // Daran findet die Einführung des Kochbuchs die Pille (components/einfuehrung/kochbuch.js)
+                    data-kulinarik={name}
                     title={selectedCuisines.includes(name) ? t('filterAufheben') : t('nachFiltern', { name: listen.kulinarik(name) })}
                   >
                     {listen.kulinarik(name)}
