@@ -4,8 +4,8 @@ Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offe
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Der Eigentümer hat
 am 31.12.2026 entschieden, dass das Onboarding in der App läuft: Es startet beim ersten Öffnen einer Seite, und der
 Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführungen des Kochbuchs,
-der Küche und des Kochateliers sind gebaut, ihre Sätze sind in den Einstellungen einrichtbar, R6; als Nächstes folgen
-Festtafel und Chefkoch, Abschnitt „Einführung in der App“. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch
+der Küche, des Kochateliers und der Festtafel sind gebaut, ihre Sätze sind in den Einstellungen einrichtbar, R6; als
+Nächstes folgt Chefkoch, Abschnitt „Einführung in der App“. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch
 und Kochmodus, beide nicht abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
 **Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
@@ -59,7 +59,8 @@ Seiten auf, `Einfuehrung.js` lädt die eigenen Sätze und beginnt. Vorgaben der 
 `src/i18n/texte/einfuehrung.js`. Wer sie bekommt: `src/app/useSeitenEinfuehrung.js`. „Gesehen“
 steht am Profil (`einfuehrungenGesehen`, eigenes Profil in `firestore.rules`). Die Einführung bedient nichts selbst
 und kennt keine Daten: Sie findet ihre Stellen über Attribute, die die Seite setzt (`data-einfuehrung` u. a.), und
-liest an der Seite ab, dass ein Handgriff getan ist. Eine neue Seite braucht also ihre Schritte-Datei, einen Eintrag
+liest an der Seite ab, dass ein Handgriff getan ist. Welche Schritte es für jemanden gibt, steht beim Öffnen fest
+(`wenn`: nach Rolle, eigenen Listen und Menüs der Festtafel). Eine neue Seite braucht also ihre Schritte-Datei, einen Eintrag
 in `seiten.js`, die Sätze, in `src/app/Hauptapp.js` die Angabe, wann die Seite offen dasteht, und Bildschirme in
 der Sichtprüfung (`scripts/screenshots/capture.js`: `SEITEN_EINFUEHRUNGEN` und `EINFUEHRUNG_SEITEN`; hinterlässt
 ein Handgriff etwas in den Testdaten, räumt `danach` es weg; das Kochbuch geht mit `mitEinfuehrung` einen eigenen
@@ -81,7 +82,7 @@ Sprache und ein geleerter Schritt verschwinden aus dem Speicher, der Testmodus b
 | Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie) | gebaut am 31.12.2026, nicht abgenommen |
 | Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 | Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die bisherige Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist unverändert | gebaut am 31.12.2026, nicht abgenommen |
-| Festtafel | noch kein Vorschlag | offen |
+| Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
 | Chefkoch & mehr | noch kein Vorschlag | offen |
 
 **Geprüft am Kochbuch** (31.12.2026, Chromium im Handyformat mit Berührung, gegen die Emulatoren): der ganze
@@ -104,6 +105,14 @@ antippen; derselbe Knopf schließt sie; der Tipp auf den Filter öffnet ihn, und
 `atelier-einfuehrung-stapel`, `-auswahl`, `-zurueck`, `-filter`, hell und dunkel. Nur per Test, nicht am Gerät: die
 zwei Schritte ohne „Testmodus Tagesmenü“.
 
+**Geprüft an der Festtafel** (31.12.2026, ebenso): In Schritt 1 und 2 öffnet ein Tipp auf eine Kachel kein Menü
+und ein Tipp auf den Knopf für ein neues Menü kein Formular; der Favoriten-Knopf zeigt „Meine Festtafel“ (das
+Testkonto hat keine Favoriten, die Seite steht dann leer da) und beim zweiten Tipp wieder alle; in Schritt 3 bewirkt
+der Favoriten-Knopf nichts; der Tipp auf die Kachel öffnet das Menü, und die Festtafel gilt als gesehen. Leere
+Festtafel: ein Schritt, der Tipp öffnet „Neues Menü erstellen“. „Zurück“ des Browsers aus dem geöffneten Menü
+reagiert mit und ohne Einführung gleich. Am Bild: `festtafel-einfuehrung-favoriten`, `-alle`, `-menue`, hell und
+dunkel.
+
 **Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen, das Wischen im
 Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),
 das Auswahlfenster der Listen, das dem Handy gehört, und der untere Rand auf Geräten mit Balken (der Rahmen um die
@@ -124,6 +133,10 @@ Karte des Ateliers soll über der unteren Leiste enden). Das prüft der Eigentü
   und Filter). Ist das Atelier leer, kommt die Einführung nicht und gilt nicht als gesehen; sie kommt, sobald Karten
   da sind. Über den Reiter „Atelier“ läuft im Testmodus vorher jedes Mal die bisherige Einführung: Wer beide sieht,
   wischt erst die Übungskarten und dann eine echte (offene Frage 12).
+- Festtafel: Wer Menüs sieht, lernt den Knopf für ein neues Menü in der Einführung nicht kennen: Ein Tipp darauf
+  führte von der Seite weg, und das tut schon der Tipp auf ein Menü. Wer keine Menüs sieht und keins anlegen darf,
+  bekommt die Einführung erst, wenn es ein Menü gibt. Die Sätze nennen kein Symbol („Tippe hier“), weil sich die
+  Symbole der Knöpfe einrichten lassen.
 - Sobald die Einführungen über den Testmodus hinaus freigegeben werden, sehen sie auch alle bestehenden Mitglieder
   einmal je Seite. Dafür gibt es noch keinen Schalter; er wäre eine eigene Entscheidung.
 
@@ -203,6 +216,12 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 
 Beim Bau aufgefallen, nicht behoben, nicht im Tech-Check eingetragen:
 
+- Favoriten-Knopf der Festtafel (`src/components/MenuList.js`): Für das Symbol des gewählten Zustands
+  („Menü-Favoriten (aktiv)“) ist die Vorgabe leer (`src/utils/buttonIconDefaults.js`). Ohne eingerichtetes Symbol
+  ist der gewählte Knopf eine leere orange Fläche, so in den Testdaten. Ob im echten Projekt eins eingerichtet ist,
+  ist nicht geprüft.
+- Geöffnetes Menü: „Zurück“ des Browsers führte im gesteuerten Browser aus der App hinaus statt zur Festtafel
+  (31.12.2026, beobachtet, Ursache nicht gesucht; auf einem Handy mit Zurück-Geste nicht geprüft).
 - Rezeptkachel im Kochbuch (`src/components/RecipeCard.js`, `legeInListe` in `src/app/useRezeptAktionen.js`): Nach
   der Wahl einer Liste meldet die App nichts, und die Kachel bleibt verschoben stehen. Ob das Rezept in der Liste
   liegt, sieht man erst am Haken, wenn man die Auswahl noch einmal öffnet. Am Code gelesen (31.12.2026), am Bild

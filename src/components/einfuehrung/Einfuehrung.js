@@ -12,10 +12,11 @@ import { getEinfuehrungTexte } from '../../utils/onboardingSettings';
  * @param {string} props.seite - Schlüssel aus seiten.js
  * @param {object} props.currentUser
  * @param {Array} props.listen - Listen, in die er Rezepte legen darf
+ * @param {Array} props.menues - Menüs, die er auf der Festtafel sieht
  * @param {function('fertig'|'uebersprungen'|'leer'): void} props.onEnde
  */
-export default function Einfuehrung({ seite, currentUser, listen, onEnde }) {
-  const [schritte] = useState(() => schritteFuer(seite, { currentUser, listen }));
+export default function Einfuehrung({ seite, currentUser, listen, menues, onEnde }) {
+  const [schritte] = useState(() => schritteFuer(seite, { currentUser, listen, menues }));
   const [eigeneTexte, setEigeneTexte] = useState(null);
 
   useEffect(() => {

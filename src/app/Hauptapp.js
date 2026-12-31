@@ -111,6 +111,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   const offeneSeite = [
     ['kueche', aufStartseite && startBereit],
     ['kochbuch', nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded],
+    ['festtafel', nav.bereichSichtbar && currentView === 'menus' && daten.menusLoaded],
     ['atelier', nav.bereichSichtbar && currentView === 'tagesmenu' && atelier.einfuehrung === null],
   ].find(([, offen]) => offen)?.[0] ?? null;
   const einfuehrung = useSeitenEinfuehrung({ currentUser, aendereNutzer, testmodus: atelier.testmodus, seite: offeneSeite });
@@ -249,6 +250,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
                 seite={einfuehrung.seite}
                 currentUser={currentUser}
                 listen={daten.assignableLists}
+                menues={daten.menus}
                 onEnde={einfuehrung.beende}
               />
             </Suspense>

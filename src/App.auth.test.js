@@ -279,9 +279,9 @@ const {
 } = jest.requireMock('./utils/userManagement');
 
 // Die Einführung einer Seite selbst prüft components/einfuehrung/; hier zählt, wann die App sie zeigt
-jest.mock('./components/einfuehrung/Einfuehrung', () => function MockEinfuehrung({ seite, onEnde }) {
+jest.mock('./components/einfuehrung/Einfuehrung', () => function MockEinfuehrung({ seite, menues, onEnde }) {
   return (
-    <div data-testid="einfuehrung" data-seite={seite}>
+    <div data-testid="einfuehrung" data-seite={seite} data-menues={menues.length}>
       <button type="button" onClick={() => onEnde('fertig')}>einfuehrung-fertig</button>
     </div>
   );
@@ -1493,6 +1493,23 @@ describe('App authentication view handling', () => {
       expect(await screen.findByTestId('recipe-detail-view')).toBeInTheDocument();
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
       expect(mockMerkeEinfuehrungGesehen).not.toHaveBeenCalled();
+    });
+
+    test('die der Festtafel beginnt, sobald die Menüs geladen sind: Von ihnen hängt ab, welche Schritte es gibt', async () => {
+      let meldeMenues;
+      mockSubscribeToMenus.mockImplementation((_uid, _admin, melde) => {
+        meldeMenues = melde;
+        return () => {};
+      });
+      await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche'] } });
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Festtafel' }));
+      expect(await screen.findByTestId('menu-list-view')).toBeInTheDocument();
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+
+      await act(async () => { meldeMenues([{ id: 'menu-1', title: 'Menu 1' }]); });
+      const einfuehrung = await screen.findByTestId('einfuehrung');
+      expect(einfuehrung).toHaveAttribute('data-seite', 'festtafel');
+      expect(einfuehrung).toHaveAttribute('data-menues', '1');
     });
 
     test('die des Kochateliers wartet, bis dessen eigene Einführung davor durch ist (Swipe-Training)', async () => {

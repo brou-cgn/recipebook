@@ -488,7 +488,7 @@ const EINFUEHRUNG_FRISCH = ['rezept-shakshuka', 'rezept-spargel', 'rezept-aglio-
 const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Alle Seiten mit einer Einführung (src/components/einfuehrung/seiten.js). Die App beginnt auf der Startseite: Liefe dort
 // die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite.
-const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch', 'atelier'];
+const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch', 'festtafel', 'atelier'];
 /** Testmodus an, und nur die Einführung dieser einen Seite steht noch aus */
 async function nurEinfuehrungVon(seite) {
   await setDoc('appSettings/onboarding', { testmodeActive: true });
@@ -532,6 +532,15 @@ const SEITEN_EINFUEHRUNGEN = {
     oeffne: async () => {},
     schritte: ['karussell', 'leiste'],
     weiter: [(page) => wischeStelle(page, -140)],
+  },
+  // Das Testkonto hat keine Favoriten: Nach dem ersten Tipp steht die Festtafel leer da
+  festtafel: {
+    oeffne: (page) => openMenuItem(page, 'Festtafel'),
+    schritte: ['favoriten', 'alle', 'menue'],
+    weiter: [
+      (page) => page.locator('[data-einfuehrung="festtafel-favoriten"]').click(),
+      (page) => page.locator('[data-einfuehrung="festtafel-favoriten"]').click(),
+    ],
   },
   // Über das Menü: Der Reiter der unteren Leiste zeigte im Testmodus zuerst das Swipe-Training. Der Wisch nach rechts parkt
   // die oberste Karte wirklich, sie steht danach in „Meine Auswahl“.

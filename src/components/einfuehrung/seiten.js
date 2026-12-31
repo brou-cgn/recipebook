@@ -1,4 +1,5 @@
 import atelier from './atelier';
+import festtafel from './festtafel';
 import kochbuch from './kochbuch';
 import kueche from './kueche';
 
@@ -10,7 +11,7 @@ import kueche from './kueche';
  * Eine neue Seite braucht hier ihren Eintrag, ihre Sätze in i18n/texte/einfuehrung.js und in app/Hauptapp.js die Angabe, wann sie offen
  * dasteht. Die Felder in Einstellungen › Allgemein entstehen daraus von selbst.
  */
-const SEITEN = { kueche, kochbuch, atelier };
+const SEITEN = { kueche, kochbuch, festtafel, atelier };
 
 export default SEITEN;
 
@@ -19,6 +20,7 @@ export default SEITEN;
  * @param {object} kontext
  * @param {object} kontext.currentUser - mit den Rechten seiner Rolle
  * @param {Array} kontext.listen - Listen, in die er Rezepte legen darf (assignableLists)
+ * @param {Array} kontext.menues - Menüs, die er auf der Festtafel sieht
  * @returns {Array<object>} die Schritte, die es für ihn gibt: Was seine Rolle nicht hat (`wenn`), kommt nicht vor
  */
 export function schritteFuer(seite, kontext) {
