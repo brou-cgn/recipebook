@@ -105,8 +105,10 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
    - 1 · Rahmen: eine dünne Linie mit weichem Schein um das Ziel. Verdeckt nichts, passt auf kleine wie breite Ziele.
    - 2 · Rahmen mit Vergrößerung: dazu ein vergrößerter Ausschnitt des Ziels. Macht ein kleines Symbol erkennbar,
      verdeckt aber ein Stück der Seite und bringt bei breiten Zielen wenig.
-   - 3 · Rest abgedunkelt und unscharf: nur das Ziel bleibt hell und scharf. Lenkt am stärksten, nimmt der Seite
-     aber für die Dauer der Hervorhebung die Lesbarkeit.
+   - 3 · Rest abgedunkelt und unscharf, mit Rahmen: nur das Ziel bleibt hell und scharf. Lenkt am stärksten, nimmt
+     der Seite aber für die Dauer der Hervorhebung die Lesbarkeit. Den Rahmen um das Ziel trägt 3 seit dem
+     31.12.2026 auf Wunsch des Eigentümers („Baue in die Blurred Variante den Rahmen aus Variante B ein“); die
+     Vergrößerung aus 2 lässt sich im Entwurf dazuschalten (Regler „lupe“, Vorgabe aus).
 
    Empfehlung von Claude: 1. Gegen 3 spricht außer der Unruhe (die Seite würde in `kochbuch` viermal dunkel und
    wieder hell), dass die App selbst den Grund hinter jedem Dialog und Blatt weichzeichnet
@@ -114,6 +116,11 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
    aufgeht): „Rest unscharf“ heißt in der App „hier ist ein Fenster offen“, der Zuschauer könnte Video und App nicht
    auseinanderhalten. 2 lohnt erst, wenn sich ein Symbol in einem fertigen Video als zu klein erweist. Nach seiner
    Wahl: einbauen, `kochbuch` und `kochmodus` neu aufnehmen, die Zeile „Prüfen“ von R4 festlegen.
+
+   Stand nach seinem zweiten Wunsch (31.12.2026): Er lässt 3 mit Rahmen ausarbeiten; dass es damit gewählt ist,
+   hat er nicht gesagt. Der Rahmen macht das Ziel selbst als Zutat des Videos erkennbar, der unscharfe Grund bleibt
+   das Zeichen der App für ein offenes Fenster. Ein Mittelweg ohne diesen Einwand: abdunkeln ohne Unschärfe (im
+   Entwurf der Regler „unscharf“ auf 0).
 
 ## Nebenbefunde
 
