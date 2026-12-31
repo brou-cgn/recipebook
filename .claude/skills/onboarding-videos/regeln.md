@@ -123,6 +123,30 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
   letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 
+### R4 · Der erklärte Bereich ist hervorgehoben
+
+- **Wunsch** (31.12.2026): „bitte mache 3 Vorschläge, wie der relevante Bereich (zum Beispiel der Button der erklärt
+  werden soll) besser hervorgehoben werden kann. Ideen: Minimalistisch moderner Rahmen mit oder ohne Lupe, den Rest
+  der Seite temporär abdunkeln oder blurred darstellen etc“
+- **Heißt**: In jeder Szene soll der Zuschauer sehen, welcher Bereich der Seite gemeint ist, deutlicher als heute.
+  Heute zeigt das nur der Fingerpunkt, und erst in dem Augenblick, in dem der Finger aufsetzt. Wie die Hervorhebung
+  aussieht, hat er noch nicht entschieden: Verlangt sind drei Vorschläge, aus denen er wählt.
+- **Deutung**:
+  - Bis er gewählt hat, ändert sich an den Videos nichts; der Fingerpunkt bleibt (Ausgangswerte).
+  - Die drei Vorschläge liegen als Entwurf auf echten Bildern aus `kochbuch` vor (Tracker, offene Frage 8):
+    1 Rahmen mit weichem Schein, 2 Rahmen mit vergrößertem Ausschnitt, 3 der Rest der Seite abgedunkelt und unscharf.
+    „Lupe“ ist als vergrößerter Ausschnitt verstanden, nicht als Bild einer Lupe.
+  - „Temporär“ ist für alle drei angenommen: Die Hervorhebung kommt mit der Einblendung, steht, solange der
+    Zuschauer liest, und geht, wenn der Finger aufsetzt.
+  - Die Hervorhebung ist eine Zutat des Videos wie der Fingerpunkt: Sie liegt über dem Bild der App und ändert
+    nichts an ihr. Vorschlag 2 und 3 verdecken dabei für einen Moment einen Teil der Seite. Das ist etwas anderes
+    als das Überdecken von Störendem, das `SKILL.md` ausschließt („Nichts verstecken“), gehört aber zu seiner Wahl.
+- **Umgesetzt**: noch nicht, wartet auf seine Wahl. Dann braucht jede Szene ihr Ziel (aus dem Drehbuch), Aufnahme
+  oder Schnitt zeichnen die Hervorhebung, und `kochbuch` und `kochmodus` werden neu aufgenommen.
+- **Prüfen**: wird mit seiner Wahl festgelegt. Schon jetzt gilt als Maß: An jeder Szene ist vor dem ersten
+  Handgriff zu erkennen, welcher Bereich gemeint ist, und die Hervorhebung liegt auf dem, wovon die Einblendung
+  spricht.
+
 ## Ausgangswerte
 
 Von Claude gewählt, vom Eigentümer weder bestätigt noch beanstandet. Äußert er sich zu einem, wird daraus eine

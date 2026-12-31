@@ -4,7 +4,8 @@ Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offe
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Technik und Skill
 stehen, der Skill ist an drei erfundenen Wünschen erprobt, die Videos sind ohne Ton und zeigen die echten Icons.
 Seit der Regel „ein Video je Seite“ gibt es zwei Videos, Kochbuch und Kochmodus, beide nicht abgenommen; welche
-Seiten sonst ein Video bekommen und mit welchen Punkten, ist nicht entschieden).
+Seiten sonst ein Video bekommen und mit welchen Punkten, ist nicht entschieden. Wie der erklärte Bereich
+hervorgehoben wird, ist offen: Drei Vorschläge liegen als Entwurf beim Eigentümer, offene Frage 8).
 
 **Ziel:** Kurze Videos, die Mitgliedern die App erklären, je eine Seite der App (`regeln.md`, R3). Sie entstehen
 per Skript aus der laufenden App und lassen sich nach jeder Änderung der Oberfläche mit einem Befehl neu aufnehmen.
@@ -32,6 +33,7 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Lernender Skill (31.12.2026, Eigentümer) | „Erstelle einen Skill, der für Onboarding Videos genutzt wird und der immer dazu lernt auf Basis meiner Anpassungswünsche“. Umgesetzt als Skill im Repo mit `regeln.md`: Gelernt ist, was dort steht und gemergt ist. |
 | Wünsche an die Videos (31.12.2026, Eigentümer) | Sicht der Rolle Edit, Teilen-Knopf als Share-Symbol: `regeln.md`, R1 und R2. |
 | Ein Video je Seite, kurz (31.12.2026, Eigentümer) | „Videos sollen immer nur kurz das zeigen, was auf einer Seite zu sehen ist“, mit dem Kochbuch als Beispiel und vier Punkten dafür: `regeln.md`, R3. Die Probe „Vom Rezept in den Kochmodus“ führte über vier Seiten; an ihre Stelle tritt ein Video nur zum Kochmodus. Die Reihe ist damit eine Liste von Seiten, nicht von Funktionen (unten). |
+| Erklärten Bereich hervorheben (31.12.2026, Eigentümer) | Er will den Bereich, den eine Szene erklärt, „besser hervorgehoben“ sehen und hat dafür drei Vorschläge verlangt: `regeln.md`, R4. Dass hervorgehoben wird, ist damit gesetzt; wie, entscheidet er an den Vorschlägen (offene Frage 8). Bis dahin bleiben die Videos, wie sie sind. |
 | Kein Ton, echte Icons und Logos (31.12.2026, Eigentümer in einer anderen Sitzung; `AGENTS.md`, PR #4095) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. Sein Wortlaut, wie die andere Sitzung ihn übermittelt hat, und die Deutung stehen in `regeln.md`. |
 | Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
 | Per Skript statt von Hand (31.12.2026, Claude) | Die Videos sind Aufnahmen der laufenden App mit Demo-Daten, gesteuert von einem Drehbuch je Video. Grund: Eine Änderung kostet rund zwei Minuten, und jedes Video lässt sich nach einem Umbau der Oberfläche neu aufnehmen. Vom Eigentümer nicht ausdrücklich bestätigt. |
@@ -42,8 +44,8 @@ Alles, was Claude sonst gewählt hat (Format, Texte, Tempo, Demo-Daten), steht i
 
 | Name | Zeigt | Stand |
 |---|---|---|
-| `kochbuch` | Die Rezeptübersicht mit den vier Punkten des Eigentümers: sortieren im Karussell („Nach Bewertung“), eine Kachel nach rechts wischen (Symbol für die eigenen Listen), Lupe mit Suche und Filtern („Hauptspeisen“), neues Rezept (das Formular als Schlussbild) | Fassung 1 vom 31.12.2026: 24 s, vier Szenen. Beim Eigentümer, nicht abgenommen. Das Hinzufügen zur Liste selbst zeigt es nicht (offene Frage 7). |
-| `kochmodus` | Der Kochmodus: von Schritt zu Schritt wischen, Timer starten, über die Lasche beenden (die Rezeptansicht als Schlussbild) | Fassung 6 vom 31.12.2026: 17 s, drei Szenen, nach R3 neu gebaut; die Punkte sind ein Vorschlag von Claude. Beim Eigentümer, nicht abgenommen. Überholt ist Fassung 5 (35 s, „Vom Rezept in den Kochmodus“, über vier Seiten); Portionen und der Start des Kochmodus gehören jetzt zur Rezeptansicht. |
+| `kochbuch` | Die Rezeptübersicht mit den vier Punkten des Eigentümers: sortieren im Karussell („Nach Bewertung“), eine Kachel nach rechts wischen (Symbol für die eigenen Listen), Lupe mit Suche und Filtern („Hauptspeisen“), neues Rezept (das Formular als Schlussbild) | Fassung 1 vom 31.12.2026: 24 s, vier Szenen. Beim Eigentümer, nicht abgenommen. Das Hinzufügen zur Liste selbst zeigt es nicht (offene Frage 7). Neu aufnehmen, sobald die Hervorhebung gewählt ist (R4). |
+| `kochmodus` | Der Kochmodus: von Schritt zu Schritt wischen, Timer starten, über die Lasche beenden (die Rezeptansicht als Schlussbild) | Fassung 6 vom 31.12.2026: 17 s, drei Szenen, nach R3 neu gebaut; die Punkte sind ein Vorschlag von Claude. Beim Eigentümer, nicht abgenommen. Überholt ist Fassung 5 (35 s, „Vom Rezept in den Kochmodus“, über vier Seiten); Portionen und der Start des Kochmodus gehören jetzt zur Rezeptansicht. Neu aufnehmen, sobald die Hervorhebung gewählt ist (R4). |
 
 ### Vorschlag für die Reihe
 
@@ -96,6 +98,22 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
    Auswahlfenster des Handys, das die Aufnahme nicht wiedergibt, und nach der Wahl meldet die App nichts
    (Nebenbefunde). Reicht ihm das, oder soll die App dort eine eigene Auswahl samt Rückmeldung bekommen? Das wäre
    eine Änderung an der App, kein Wunsch ans Video; danach ließe sich das Hinzufügen zeigen.
+8. **Hervorhebung wählen (R4):** Drei Vorschläge als Entwurf vom 31.12.2026, auf echten Bildern aus `kochbuch`, je
+   an einem kleinen Ziel (Such-Knopf) und einem breiten (Sortierleiste), daneben der heutige Stand:
+   https://claude.ai/artifact/XnVCEsb4mqafSv7xsd2p31 (privat beim Eigentümer). Es sind Standbilder; in den Videos
+   ist noch nichts davon.
+   - 1 · Rahmen: eine dünne Linie mit weichem Schein um das Ziel. Verdeckt nichts, passt auf kleine wie breite Ziele.
+   - 2 · Rahmen mit Vergrößerung: dazu ein vergrößerter Ausschnitt des Ziels. Macht ein kleines Symbol erkennbar,
+     verdeckt aber ein Stück der Seite und bringt bei breiten Zielen wenig.
+   - 3 · Rest abgedunkelt und unscharf: nur das Ziel bleibt hell und scharf. Lenkt am stärksten, nimmt der Seite
+     aber für die Dauer der Hervorhebung die Lesbarkeit.
+
+   Empfehlung von Claude: 1. Gegen 3 spricht außer der Unruhe (die Seite würde in `kochbuch` viermal dunkel und
+   wieder hell), dass die App selbst den Grund hinter jedem Dialog und Blatt weichzeichnet
+   (`src/components/DialogGrund.css`, Entscheidung vom 28.12.2026; in `kochbuch` zu sehen, sobald die Suche
+   aufgeht): „Rest unscharf“ heißt in der App „hier ist ein Fenster offen“, der Zuschauer könnte Video und App nicht
+   auseinanderhalten. 2 lohnt erst, wenn sich ein Symbol in einem fertigen Video als zu klein erweist. Nach seiner
+   Wahl: einbauen, `kochbuch` und `kochmodus` neu aufnehmen, die Zeile „Prüfen“ von R4 festlegen.
 
 ## Nebenbefunde
 
