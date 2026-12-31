@@ -9,6 +9,7 @@
  */
 import { db } from '../firebase';
 import { deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 
 const fotoRef = (userId) => doc(db, 'profilfotos', userId);
 
@@ -22,10 +23,10 @@ export function beobachteProfilfoto(userId, onChange) {
   return onSnapshot(
     fotoRef(userId),
     (snap) => onChange(snap.data()?.bild || null),
-    (err) => {
+    aboFehler('profilfotos', (err) => {
       console.warn('Profilfoto nicht lesbar:', err);
       onChange(null);
-    },
+    }),
   );
 }
 

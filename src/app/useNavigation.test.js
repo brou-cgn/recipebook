@@ -1,5 +1,11 @@
+import fs from 'fs';
+import path from 'path';
 import { act, renderHook } from '@testing-library/react';
+import { ANSICHTEN } from '../../functions/shared/fehlerListen';
+import { merkeAnsicht } from '../utils/fehlerMeldung';
 import useNavigation, { formularSchluessel, ohneRezept } from './useNavigation';
+
+jest.mock('../utils/fehlerMeldung', () => ({ merkeAnsicht: jest.fn() }));
 
 const starte = (ansicht = 'recipes') => {
   const { result } = renderHook(() => useNavigation(ansicht));
@@ -178,5 +184,40 @@ describe('formularSchluessel', () => {
 
   test('kein Formular, solange keines zu sehen ist: geschlossen oder noch beim Beschreiben der eigenen Version', () => {
     expect([rezeptFormular(null), menueFormular(null), rezeptFormular({ recipe: { id: 'r1' }, beschreiben: true })]).toEqual([null, null, null]);
+  });
+
+  describe('Ansicht in Fehlermeldungen (Tech-Check M29)', () => {
+    const zuletzt = () => merkeAnsicht.mock.calls.at(-1)[0];
+
+    test('nennt, was zu sehen ist: das Offene vor dem Bereich, ohne ID', () => {
+      const { oeffne, wechsle } = starte();
+      expect(zuletzt()).toBe('recipes');
+      oeffne({ selectedMenu: { id: 'm1' } });
+      expect(zuletzt()).toBe('menue');
+      oeffne({ selectedRecipe: { id: 'r1' } });
+      expect(zuletzt()).toBe('rezept');
+      oeffne({ isSettingsOpen: true });
+      expect(zuletzt()).toBe('einstellungen');
+      wechsle('groups');
+      oeffne({ selectedGroup: { id: 'g1' } });
+      expect(zuletzt()).toBe('liste');
+    });
+
+    test('jeder Name steht in der Liste des Servers, sonst zählte er als „sonstige“', () => {
+      const { oeffne } = starte();
+      const offen = ['isSettingsOpen', 'profil', 'selectedRecipe', 'selectedMenu', 'selectedGroup', 'rezeptFormular', 'menueFormular', 'tutorialFormular'];
+      offen.forEach((feld) => {
+        oeffne(Object.fromEntries(offen.map((name) => [name, name === feld ? {} : null])));
+        expect(ANSICHTEN).toHaveProperty(zuletzt());
+        expect(zuletzt()).not.toBe('recipes');
+      });
+      // Bereiche und geteilte Seiten, wie sie Ansicht.js, useGeteilteSeite.js und App.js nennen
+      const lies = (datei) => fs.readFileSync(path.join(__dirname, datei), 'utf8');
+      const bereiche = [...lies('Ansicht.js').matchAll(/(?:case |wechsle\()'(\w+)'/g)].map(([, name]) => name);
+      const links = [...lies('useGeteilteSeite.js').matchAll(/art: '(\w+)'/g)].map(([, art]) => `link-${art}`);
+      expect(bereiche.length).toBeGreaterThan(8);
+      expect(links).toHaveLength(3);
+      [...bereiche, ...links, 'start', 'anmeldung', 'recipes'].forEach((name) => expect(ANSICHTEN).toHaveProperty(name));
+    });
   });
 });

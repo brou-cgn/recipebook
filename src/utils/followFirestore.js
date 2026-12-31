@@ -3,6 +3,7 @@ import {
   collection, doc, query, where, limit, getDocs, getDoc, deleteDoc, onSnapshot,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
+import { aboFehler } from './aboFehler';
 
 // Datenzugriff für Follow (Vorhaben docs/vorhaben/follow.md). Anfragen und
 // Antworten laufen über Callables, nur Zurückziehen/Entfernen löscht direkt
@@ -63,7 +64,7 @@ export function subscribeOpenFollowRequests(uid, onChange, onError) {
       inboxIds = new Set(snap.docs.map((d) => d.id));
       emit();
     },
-    handleError,
+    aboFehler('followInbox', handleError),
   );
   const unsubIncoming = onSnapshot(
     query(collection(db, 'follows'), where('followeeId', '==', uid), where('status', '==', 'pending'), limit(MAX_ROWS)),
@@ -71,7 +72,7 @@ export function subscribeOpenFollowRequests(uid, onChange, onError) {
       incoming = snap.docs.map((d) => d.data());
       emit();
     },
-    handleError,
+    aboFehler('follows', handleError),
   );
   return () => {
     unsubInbox();
@@ -139,10 +140,10 @@ export function subscribeMyFollows(uid, onChange, onError) {
       snap.docs.forEach((d) => { statuses[d.data().followeeId] = d.data().status; });
       onChange(statuses);
     },
-    (err) => {
+    aboFehler('follows', (err) => {
       console.error('Eigene Follows nicht lesbar:', err);
       if (onError) onError(err);
-    },
+    }),
   );
 }
 

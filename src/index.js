@@ -1,3 +1,5 @@
+// Zuerst, damit es auch meldet, was beim Start der übrigen Module schiefgeht
+import './utils/fehlerMeldung';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';

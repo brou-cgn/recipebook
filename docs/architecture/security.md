@@ -78,6 +78,8 @@ Quelle ist immer `firestore.rules` bzw. `storage.rules`; diese Tabelle gibt den 
 | `appConfig/firestoreInventory` | niemand (nur Cloud Functions; Vergleichsstand für den Bestand je Collection im Nährwert-Recalc-Bericht, nur Dokumentenzahlen je Tag) | niemand |
 | `importTage` | Admin | niemand (nur Cloud Functions, `functions/shared/importProtokoll.js`; Fahrplan zum Abendplaner, Paket 4, PR 3). Ein Dokument je Berliner Tag: Importe je Quelle (Plattform des Links oder `ohneLink`) und Stufe bzw. Ursache, nur Summen. Liest der Nachtlauf `nightlyNutzungszaehler` für `importFehler`; die Recalc-Mail zeigt die Summen der letzten 30 Tage (`functions/shared/importBericht.js`) |
 | `importFehlschlaege` | Admin | niemand (nur Cloud Functions, wie `importTage`). Je Fehlschlag Quelle, Ursache, Fehlercode und der Link in Grundform (Instagram ohne Nutzernamen und `igsh`, sonst ohne Anker, Zugangsdaten und Parameter außer denen, die den Inhalt bezeichnen). **Keine Nutzer-ID, kein Titel, kein Fehlertext.** Gelöscht nach 30 Tagen (`loeschenAb`, Nachtjob `nightlyLoeschfristen`) |
+| `fehlerTage` | Admin | niemand (nur die Function `meldeFehler`, `functions/shared/fehlerProtokoll.js`; Tech-Check M29). Ein Dokument je Berliner Tag: Fehler auf den Geräten je Fehlerart und Ansicht, nur Summen. Zeigt die Recalc-Mail (`functions/shared/fehlerBericht.js`); gelöscht nach 60 Tagen (`nightlyLoeschfristen`) |
+| `fehlerFaelle` | Admin | niemand (nur `meldeFehler`). Gleiche Fehler eines Tages in einem Eintrag: Text, Ansicht, Stelle im Programm, App-Version, Gerätetyp, Anzahl. **Keine Nutzer-ID, kein Name, keine ID, keine IP-Adresse:** Den Text bereinigt `functions/shared/fehlerText.js` vor dem Speichern, siehe „Fehler auf den Geräten“. Gelöscht nach 30 Tagen (`loeschenAb`, `nightlyLoeschfristen`) |
 | `kiVerbrauchTage` | niemand (nur Cloud Functions, `functions/shared/kiVerbrauch.js`; Tech-Check F30) | niemand. Ein Dokument je Berliner Tag: Aufrufe der KI und ihre Tokens je Funktion und Modell, nur Zahlen. **Keine Nutzer-ID, keine Rezept-ID, kein Text.** Zeigt die Recalc-Mail; gelöscht nach 60 Tagen (`nightlyLoeschfristen`) |
 | `importFotos` | nur einzeln (`get`), wer sie angelegt hat; kein Auflisten, auch kein Admin | Anlegen: ab `edit`, eigene `userId`, nur `userId`, `bild` (Data-URL) und `loeschenAb` (höchstens 31 Tage voraus), ID `{Rezept-ID}_{Nummer}`; Löschen: wer sie angelegt hat; Ändern: niemand. Verkleinerte Kopien der Fotos eines laufenden Imports, damit er sich neu starten lässt (Tech-Check S44, `src/utils/importFotosFirestore.js`, `functions/shared/importFotos.js`). Im Rezept steht nur ihre Zahl (`importSource.fotos`), denn Rezepte laden alle Mitglieder, und jede Fassung geht in den BigQuery-Export. Weg sind sie mit dem Ergebnis, beim Verwerfen oder nach 30 Tagen (`nightlyLoeschfristen`); löscht jemand sein Konto, sofort |
 | `failedWebImports` (abgelöst) | niemand (keine Regel mehr) | niemand; der Altbestand mit Nutzer-IDs ist gelöscht (Eigentümer, 21.12.2026) |
@@ -172,6 +174,25 @@ privaten Listen. Das galt schon vorher für geteilte Menüs, jetzt gilt es für 
   sperrt alles und gibt nur `Claude-User` den Pfad `/share/` frei; Training (`ClaudeBot`) und Suche
   (`Claude-SearchBot`) bleiben ausgesperrt (erzwungen durch `src/hostingPolicy.test.js`). Menü-Links
   (`#menu-share/…`) stehen hinter `#` und erreichen den Server nicht; für Claude sind sie nicht lesbar.
+
+## Fehler auf den Geräten
+
+Die App meldet Fehler, die sonst nur in der Konsole eines Handys stünden, an die Function `meldeFehler` (Tech-Check M29,
+`src/utils/fehlerMeldung.js` → `functions/shared/fehlerProtokoll.js`): abgestürzte Ansichten (`src/app/Fehlergrenze.js`), nicht
+geladene Teile der App, unbehandelte Fehler und Live-Abos, die Firestore einem Mitglied ablehnt (`src/utils/aboFehler.js`).
+
+- **Ohne Anmeldung erreichbar**, sonst fehlten Fehler auf der Anmeldeseite und hinter geteilten Links. Die Function schreibt nur in
+  `fehlerTage` und `fehlerFaelle`, liest sonst nichts und antwortet immer leer (204). Die App schickt keine Anmeldung, kein Cookie
+  und keine Seitenadresse mit.
+- **Kein Personenbezug:** Fehlerart und Ansicht kommen aus festen Listen, Unbekanntes wird „sonstige“. Der Text läuft vor dem
+  Speichern durch `functions/shared/fehlerText.js`: Adressen, E-Mails, IDs, Dokumentpfade und Zitate aus Inhalten fallen weg, höchstens
+  200 Zeichen bleiben. Vom `User-Agent` bleibt nur der Gerätetyp. Wer die App selbst einen Fehler werfen lässt, setzt keine Namen und
+  Titel in dessen Text: Freien Text ohne Anführungszeichen erkennt die Bereinigung nicht als Namen.
+- **Grenzen:** je Gerät 10 Meldungen am Tag, höchstens 3 je Fehlerart, derselbe Fehler einmal (in der App); je Anschluss 30 in der
+  Stunde (`absenderAnschluss`, nur im Arbeitsspeicher der einen Instanz); insgesamt 500 am Tag und 50 verschiedene Fehler. Was darüber
+  liegt, fällt weg, die Mail sagt es. `maxInstances: 1` begrenzt die Kosten.
+- Die Meldungen sind nicht vertrauenswürdig: Wer die Adresse kennt, kann Fehler erfinden. Sie stehen deshalb nur in der Mail an die
+  Admins (durch `escapeHtml`) und lösen nichts aus.
 
 ## Serverseitige Abrufe fremder Seiten
 

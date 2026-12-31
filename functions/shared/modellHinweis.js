@@ -97,7 +97,8 @@ function modellHinweise(jetzt = Date.now(), modelle = GEMINI_MODELLE) {
  * Abschnitt „KI-Modelle“ für die Recalc-Mail.
  * @param {number} [jetzt=Date.now()]
  * @param {object} [modelle=GEMINI_MODELLE]
- * @return {{text: string, html: string, warnung: boolean}} warnung: mindestens ein Modell braucht Aufmerksamkeit
+ * @return {{text: string, html: string, betreff: (string|undefined)}} `betreff` steht im Betreff der Mail: mindestens ein Modell
+ *   braucht Aufmerksamkeit
  */
 function buildModellHinweisSection(jetzt = Date.now(), modelle = GEMINI_MODELLE) {
   const hinweise = modellHinweise(jetzt, modelle);
@@ -120,7 +121,7 @@ function buildModellHinweisSection(jetzt = Date.now(), modelle = GEMINI_MODELLE)
       <p style="color:#666;font-size:12px">Abschaltdaten: ` +
     '<a href="https://aistudio.google.com/docs/deprecations">aistudio.google.com/docs/deprecations</a></p>';
 
-  return {text, html, warnung: hinweise.some((h) => h.warnungen.length > 0)};
+  return {text, html, betreff: hinweise.some((h) => h.warnungen.length > 0) ? '⚠️ KI-Modell prüfen' : undefined};
 }
 
 module.exports = {

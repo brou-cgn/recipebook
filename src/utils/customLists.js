@@ -11,6 +11,7 @@
  */
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
+import { aboFehler } from './aboFehler';
 import { DEFAULT_UNITS, LISTEN_FELDER, normalizePackageUnits } from './settingsDefaults';
 import { getSetting, getSettings, saveSettings, updateSettingsCache } from './settingsFirestore';
 import { buildCuisineIconsMap } from './buttonIconDefaults';
@@ -117,7 +118,7 @@ export function subscribeListenUebersetzungen(callback) {
       updateSettingsCache({ listenUebersetzungen });
       callback(listenUebersetzungen);
     },
-    (error) => console.warn('Übersetzungen der Listen konnten nicht abonniert werden:', error)
+    aboFehler('settings', (error) => console.warn('Übersetzungen der Listen konnten nicht abonniert werden:', error))
   );
 }
 

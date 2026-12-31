@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import Button from '../Button';
 import { BildFeld, ZahlFeld } from './EinstellungsFelder';
 import { compressImage } from '../../utils/imageUtils';
@@ -63,6 +64,25 @@ function SloganEinstellung({ werte, setze }) {
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Lässt diese Ansicht abstürzen, um den Weg einer Fehlermeldung zu prüfen: Fehlergrenze, Function meldeFehler, tägliche Mail
+ * (Tech-Check M29).
+ */
+function Testfehler() {
+  const [ausgeloest, setAusgeloest] = useState(false);
+  if (ausgeloest) throw new Error('Testfehler aus den Einstellungen');
+  return (
+    <div className="settings-section">
+      <h3>Fehlermeldungen prüfen</h3>
+      <p className="section-description">
+        Lässt die Einstellungen absichtlich abstürzen. Der Fehler steht am nächsten Morgen in der Nährwert-Mail unter „Fehler auf den
+        Geräten“, je Gerät einmal am Tag. Was hier nicht gespeichert ist, geht dabei verloren.
+      </p>
+      <Button variant="secondary" onClick={() => setAusgeloest(true)}>Testfehler auslösen</Button>
     </div>
   );
 }
@@ -214,6 +234,8 @@ export default function AllgemeinTab({ werte, setze, allRecipes, onboardingTestm
           CSV exportieren
         </Button>
       </div>
+
+      <Testfehler />
 
       <div className="settings-actions">
         <Button variant="primary" onClick={onSave} loading={speichert}>

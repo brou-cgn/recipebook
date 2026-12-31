@@ -18,6 +18,7 @@ import {
   limit,
   query,
 } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 
 /**
  * Get or create a persistent guest rater ID stored in localStorage.
@@ -226,9 +227,9 @@ export const subscribeToRatingSummary = (recipeId, callback) => {
         count
       });
     },
-    (error) => {
+    aboFehler('ratings', (error) => {
       console.error('Error subscribing to ratings:', error);
       callback({ avg: 0, count: 0 });
-    }
+    })
   );
 };

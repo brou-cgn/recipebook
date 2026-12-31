@@ -12,6 +12,7 @@
  */
 import { db } from '../firebase';
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 
 export const COOKING_SESSIONS = 'cookingSessions';
 // Dieselbe Grenze wie MAX_SESSION_RECIPES in der Kochsitzung, mit Luft für spätere Erhöhung
@@ -66,9 +67,7 @@ export function subscribeCookingSession(uid, callback, onError) {
         hasPendingWrites: Boolean(snapshot.metadata?.hasPendingWrites),
       });
     },
-    (error) => {
-      if (onError) onError(error);
-    }
+    aboFehler('cookingSessions', onError)
   );
 }
 

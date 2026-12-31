@@ -15,6 +15,7 @@ const {NUTRITION_REFERENCE_COLLECTION, leseZutatenmenge} = require('../shared/nu
 const {smtpHost, smtpPort, smtpUser, smtpPassword, smtpFrom, geminiApiKey} = require('../shared/secrets');
 const {mailVersandFehler} = require('../shared/mailFehler');
 const {buildModellHinweisSection} = require('../shared/modellHinweis');
+const {ladeGeraeteFehler, buildGeraeteFehlerSection} = require('../shared/fehlerBericht');
 const {buildImportSection, ladeImporte} = require('../shared/importBericht');
 const {buildKiVerbrauchSection, ladeKiVerbrauch} = require('../shared/kiVerbrauch');
 
@@ -84,8 +85,8 @@ function nutritionRecalcLabel(entry) {
  * Die Mail nach einem Nährwert-Recalc.
  * @param {Object} report - Ergebnis des Laufs
  * @param {string} runAt - Zeitpunkt als Text
- * @param {Array<{text: string, html: string, warnung: (boolean|undefined)}|null>} abschnitte - hängen in dieser
- *   Reihenfolge am Bericht, null fällt weg
+ * @param {Array<{text: string, html: string, betreff: (string|undefined)}|null>} abschnitte - hängen in dieser
+ *   Reihenfolge am Bericht, null fällt weg. `betreff` steht auch im Betreff, damit es in der täglichen Mail nicht untergeht
  * @return {{subject: string, text: string, html: string}}
  */
 function buildNutritionRecalcSummaryMail(report, runAt, abschnitte) {
@@ -99,9 +100,8 @@ function buildNutritionRecalcSummaryMail(report, runAt, abschnitte) {
       .filter((entry) => entry.lowCarbAction === 'removed').length;
   const korrigierteSummen = report.updatedRecipes.filter((entry) => entry.grund === 'summe').length;
   const status = failedCount === 0 && !report.fatalError ? '✅ Erfolgreich' : '⚠️ Mit Fehlern';
-  // Warnung zu den KI-Modellen (Tech-Check F29) auch im Betreff, damit sie nicht in der täglichen Mail untergeht
-  const modellWarnung = abschnitte.some((abschnitt) => abschnitt?.warnung) ? ' · ⚠️ KI-Modell prüfen' : '';
-  const subject = `[RecipeBook] Nährwert-Recalc ${status}${modellWarnung} (${runAt})`;
+  const hinweise = abschnitte.map((abschnitt) => abschnitt?.betreff).filter(Boolean);
+  const subject = `[RecipeBook] Nährwert-Recalc ${[status, ...hinweise].join(' · ')} (${runAt})`;
 
   let text = `Nährwert-Recalc Bericht\n`;
   text += `Ausgeführt: ${runAt}\n`;
@@ -249,8 +249,8 @@ async function loadFirestoreUsageSection() {
  * Ein Abschnitt des Berichts aus Firestore. Schlägt nie fehl: Bei einem Fehler steht ein Hinweis im Bericht.
  * @param {string} name - fürs Log
  * @param {Function} lade - (db) => Promise mit den Daten
- * @param {Function} baue - (daten | {error}) => {text, html}
- * @return {Promise<{text: string, html: string}>}
+ * @param {Function} baue - (daten | {error}) => {text, html, betreff}
+ * @return {Promise<{text: string, html: string, betreff: (string|undefined)}>}
  */
 async function ladeAbschnitt(name, lade, baue) {
   try {
@@ -264,7 +264,7 @@ async function ladeAbschnitt(name, lade, baue) {
 
 /**
  * Abschnitt „KI-Modelle“ (Tech-Check F29). Ein Fehler darin darf die Mail nicht verhindern.
- * @return {{text: string, html: string, warnung: boolean}|null}
+ * @return {{text: string, html: string, betreff: (string|undefined)}|null}
  */
 function loadModellHinweisSection() {
   try {
@@ -278,6 +278,7 @@ function loadModellHinweisSection() {
 async function sendNutritionRecalcSummary(report) {
   const runAt = new Date(report.finishedAt || Date.now()).toLocaleString('de-DE', {timeZone: 'Europe/Berlin'});
   const mailContent = buildNutritionRecalcSummaryMail(report, runAt, await Promise.all([
+    ladeAbschnitt('Fehler auf den Geräten', ladeGeraeteFehler, buildGeraeteFehlerSection),
     loadModellHinweisSection(),
     ladeAbschnitt('KI-Verbrauch', ladeKiVerbrauch, buildKiVerbrauchSection),
     ladeAbschnitt('Importe', ladeImporte, buildImportSection),

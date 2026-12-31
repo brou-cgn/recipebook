@@ -16,6 +16,7 @@ import {
   orderBy,
   limit,
 } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 import { removeUndefinedFields } from './firestoreUtils';
 
 // Rund 35 Einträge (Dezember 2026), von Hand gepflegt; die Grenze schützt vor einem Ausreißer.
@@ -38,10 +39,10 @@ export const subscribeToFaqs = (callback) => {
       });
     });
     callback(faqs);
-  }, (error) => {
+  }, aboFehler('faqs', (error) => {
     console.error('Error subscribing to FAQs:', error);
     callback([]);
-  });
+  }));
 };
 
 /**
