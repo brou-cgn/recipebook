@@ -53,13 +53,10 @@ erzwungen — wo das gilt, steht die Datei dabei.
   (KI-Antwort, Zusammenführen mehrerer Fotos) ist eine Überschrift ein Text mit `### ` davor; in die Rezeptform bringt
   sie `mitUeberschriften` aus `functions/shared/rezeptUeberschriften.js` bzw. `src/utils/rezeptUeberschriften.js`
   (gleiche Ergebnisse, geprüft durch `src/utils/rezeptUeberschriften.test.js`). Ein neuer Importweg nutzt diesen Helfer.
-- Von welcher Plattform ein Import-Link stammt (Instagram-Beitrag in jeder Form, TikTok, YouTube, Pinterest, Facebook,
-  sonst Webseite) und die Grundform eines Instagram-Beitrags liefert nur `erkenneLink` bzw. `isInstagramUrl` aus
-  `functions/shared/linkQuelle.js` und `src/utils/linkQuelle.js` (Tech-Check P42), keine eigene Prüfung auf
-  `instagram.com`. Beide Dateien haben denselben Code; erzwungen durch `src/utils/linkQuelle.test.js` (eine Falltabelle
-  für beide Seiten und Vergleich der Dateien). Dort steht auch, was ein Import aus Link und Text macht
-  (`zerlegeEingabe`: Link mit höchstens 200 Zeichen Begleittext wird abgerufen, längerer Text geht als Text an die KI
-  und der Link ist nur Quelle). Text geht als Text an die KI, nie als gemaltes Bild (Tech-Check P41, P44).
+- Von welcher Plattform ein Import-Link stammt und die Grundform eines Instagram-Beitrags liefert nur `erkenneLink` bzw.
+  `isInstagramUrl` aus `functions/shared/linkQuelle.js` und `src/utils/linkQuelle.js` (gleicher Code, geprüft durch
+  `src/utils/linkQuelle.test.js`, Tech-Check P42), keine eigene Prüfung auf `instagram.com`. Was ein Import aus Link und
+  Text macht, sagt dort `zerlegeEingabe`. Text geht als Text an die KI, nie als gemaltes Bild (Tech-Check P41, P44).
 - Ein Importfehler, den die Person selbst beheben kann, trägt seine Ursache: `fehlerMitUrsache` aus
   `functions/shared/importProtokoll.js` (Ursachen dort in `URSACHEN`), der Text kommt aus
   `functions/shared/importMeldungen.js` und steht wortgleich in `DIENST_MELDUNGEN` von `src/i18n/texte/rezeptimport.js`
@@ -130,26 +127,21 @@ erzwungen — wo das gilt, steht die Datei dabei.
   dort entsteht auch die Dunkelvariante), keinen Text. Der Knopf trägt seinen Namen über `aria-label`
   oder den `alt`-Text des Bildes. Erzwungen durch `src/utils/defaultButtonIcons.test.js`.
 - **Farben nur über Tokens** (Tech-Check A5, A7). Farben stehen nur in `src/tokens.css`, jede mit einem hellen und einem
-  dunklen Wert. Komponenten nennen in CSS und Code nur `var(--color-…)`; durchscheinendes Schwarz oder Weiß ist allein in
-  Schatten und Masken erlaubt. Passt kein Token, eines mit beiden Werten anlegen, nach Aufgabe benannt, nicht nach Farbe.
-  Eigene Dunkel-Regeln (`[data-theme="dark"]`) schreibt keine Komponente: `src/darkMode.css` enthält nur die Grundfarben
-  für Text und Formularfelder. Hell oder dunkel entscheidet der Schalter der App, nie `prefers-color-scheme` im CSS.
-  Orange als Schrift ist `--color-accent-text`; `--color-accent` ist auf Hell zu blass dafür und bleibt Flächen, Rändern
-  und Symbolen (Tech-Check A13). Erzwungen durch `src/colorTokenPolicy.test.js`, ohne Bestandsliste.
+  dunklen Wert; Komponenten nennen in CSS und Code nur `var(--color-…)`. Passt kein Token, eines mit beiden Werten anlegen,
+  nach Aufgabe benannt, nicht nach Farbe. Keine eigenen Dunkel-Regeln, kein `prefers-color-scheme` im CSS. Orange als
+  Schrift ist `--color-accent-text`, nie `--color-accent` (Tech-Check A13). Erzwungen durch `src/colorTokenPolicy.test.js`.
 - **Maße nur über Tokens** (Tech-Check A10). Schriftgröße, Radius, Schatten und Ebene kommen aus `src/tokens.css`:
   `--font-size-…`, `--radius-…`, `--shadow-…` (nach Rolle: Karte, Dialog, schwebender Knopf) und `--z-…`. Passt keine
-  Stufe genau, die nächste nehmen, nicht eine neue anlegen. Frei bleiben `em`, `%`, `clamp()`, Ringe aus `box-shadow`
-  und kleine Ebenen innerhalb einer Komponente (`z-index` unter 90). Erzwungen durch `src/massTokenPolicy.test.js`
-  (Baseline je Datei, darf nur sinken). Wer eine Datei ohnehin umbaut, rückt ihre eigenen Werte dabei auf die nächste Stufe.
-- **Stilregeln bleiben in ihrer Ansicht** (Tech-Check D13): Klassen gelten in der ganzen App, und die Stildatei einer Ansicht
-  bleibt geladen, wenn man sie verlässt. Kommt eine Klasse auch anderswo vor (`.form-group`, `.action-buttons`), beginnt der
-  Selektor mit der äußersten Klasse der eigenen Ansicht: `:where(.recipe-form-container) .form-group`. Was mehrere Ansichten
-  gleich gestalten, wird ein Baustein, der seine Stildatei selbst importiert. Erzwungen durch
+  Stufe genau, die nächste nehmen, nicht eine neue anlegen. Erzwungen durch `src/massTokenPolicy.test.js` (was frei bleibt,
+  steht dort; Baseline je Datei, darf nur sinken). Wer eine Datei ohnehin umbaut, rückt ihre eigenen Werte dabei auf die
+  nächste Stufe.
+- **Stilregeln bleiben in ihrer Ansicht** (Tech-Check D13), denn Klassen gelten in der ganzen App. Kommt eine auch anderswo
+  vor, beginnt der Selektor mit der äußersten Klasse der eigenen Ansicht: `:where(.recipe-form-container) .form-group`. Was
+  mehrere Ansichten gleich gestalten, wird ein Baustein, der seine Stildatei selbst importiert. Erzwungen durch
   `src/stilGrenzenPolicy.test.js`; `node scripts/stilGrenzen.js` zeigt, welche Regel wohin reicht.
-- **Druckvorschau und Ausdruck sind Papier** (Tech-Check P21): weiß mit dunkler Schrift, auch im
-  Dunkelmodus, denn gedruckt wird im selben Dokument. Farben auf dem Blatt (`.ppf-sheet`, in `FlowPage.css` und
-  `PrintPage.css` unter `src/components/print/`) stehen deshalb fest da, nicht als Token. Erzwungen durch
-  `src/printPaperPolicy.test.js`.
+- **Druckvorschau und Ausdruck sind Papier** (Tech-Check P21): weiß mit dunkler Schrift, auch im Dunkelmodus. Farben auf dem
+  Blatt (`.ppf-sheet`, in `FlowPage.css` und `PrintPage.css` unter `src/components/print/`) stehen deshalb fest da, nicht
+  als Token. Erzwungen durch `src/printPaperPolicy.test.js`.
 - **Löschaktionen**: ausschließlich `DeleteRowButton` (kein eigenes ×, kein gefüllter Kreis,
   kein Icon im Eingabefeld). 28 × 28 px, Radius 999, transparent; Rot `#a33a26` auf 12 % Fläche
   erst bei Hover/Fokus; am rechten Zeilenrand; Tooltip und `aria-label` „<Name> entfernen".
@@ -188,9 +180,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
 - **Dialoge** (Tech-Check A9): Mit Hintergrund und Karte `src/components/DialogHuelle.js`, Sheets und Vollbild-Fenster den
   Hook `src/hooks/useDialog.js` direkt. Beide regeln Fokus, Tab, Escape (nur der oberste Dialog schließt) und die
   Scroll-Sperre; dafür also kein eigener `keydown`-Listener und kein eigener Aufruf von `useModalScrollLock`. Verbraucht ein
-  Feld Escape selbst (Bearbeiten abbrechen), ruft es `event.stopPropagation()` auf. Der Grund dahinter ist überall gleich:
-  weichgezeichnet, im Dunkelmodus zusätzlich abgedunkelt (Klasse `dialog-grund` aus `src/components/DialogGrund.css`, die
-  Hülle setzt sie selbst); hell hebt nur `--shadow-dialog` die Karte davon ab. Erzwungen durch `src/dialogPolicy.test.js`.
+  Feld Escape selbst (Bearbeiten abbrechen), ruft es `event.stopPropagation()` auf. Der Grund dahinter ist überall die
+  Klasse `dialog-grund` (die Hülle setzt sie selbst). Erzwungen durch `src/dialogPolicy.test.js`.
 - **Neue App-Version** (Tech-Check P72): Nach einem Deploy lädt sich die Seite selbst neu, aber erst, wenn nichts offen ist:
   kein Fenster (`aria-modal`), kein „Rückgängig“, keine Eingabe in einem Feld, kein Kochmodus und kein laufender Timer
   (`src/utils/neueVersion.js`). Ginge mit einem Neuladen etwas verloren, das dort nicht auffällt, dort ergänzen. Auf ein
@@ -310,13 +301,10 @@ erzwungen — wo das gilt, steht die Datei dabei.
     Verbrauch für die Recalc-Mail (Tech-Check F16, F30, `geminiConfig.test.js` prüft es).
   - Function-Tests laden `index.js` mit Stubs über `testSupport.purgeFunctionsCache()`.
   - firebase-admin nur modular und destrukturiert laden, z. B.
-    `const {getFirestore, FieldValue} = require('firebase-admin/firestore')` (ebenso `/app`, `/auth`,
-    `/storage`, `/messaging`), nie `require('firebase-admin')`: Die Namespace-API (`admin.firestore()`
-    usw.) gibt es ab v14 nicht mehr (Tech-Check F18). Module, die ohne Emulator testbar sein sollen,
-    bekommen `FieldValue`, `Timestamp`, `FieldPath` bzw. die `messaging`-Instanz vom Handler
-    hereingereicht. Erzwungen durch `firebaseAdminApi.test.js`, der auch prüft, dass jeder genutzte
-    Name im installierten Paket existiert. In Tests baut `testSupport.firebaseAdminModule()` die
-    Subpfade aus einem Fake.
+    `const {getFirestore, FieldValue} = require('firebase-admin/firestore')`, nie `require('firebase-admin')` (Tech-Check
+    F18, erzwungen durch `firebaseAdminApi.test.js`). Module, die ohne Emulator testbar sein sollen, bekommen `FieldValue`,
+    `Timestamp`, `FieldPath` bzw. die `messaging`-Instanz vom Handler hereingereicht. In Tests baut
+    `testSupport.firebaseAdminModule()` die Subpfade aus einem Fake.
   - Mit dem echten Admin SDK laufen die Functions in `rules-tests/functions.test.js` gegen die Emulatoren
     (CI-Job „Firestore Rules“, Tech-Check F15): jeder Zeitplan einmal. Ein neuer ist automatisch dabei; braucht er
     Daten, um etwas zu tun, bekommt er sie dort im Seed.
