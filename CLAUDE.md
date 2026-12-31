@@ -153,6 +153,11 @@ entscheidet. Er gilt für `src/utils/ablauf/`, `src/utils/ablaufprofil/`, `funct
 und die Felder `ablauf`, `ablaufHaken` (Menü) und `miseZeilen` (Rezept).
 Den Stand der KI-Anweisung (`ANWEISUNG_STAND`) nur nach Rückfrage beim Eigentümer anheben, die Kosten des Laufs vorab.
 
+### Onboarding-Videos (Videos der App per Skript)
+Entscheidungen, Liste der Videos und offene Fragen stehen in `docs/vorhaben/onboarding-videos.md`.
+Jede Arbeit an einem Video der App folgt dem Skill `.claude/skills/onboarding-videos/`: Ein Anpassungswunsch des Eigentümers
+wird dort im selben Arbeitsgang zur Regel (`regeln.md`), nicht erst auf Nachfrage. Technik: `docs/setup/videos.md`.
+
 ### Vorrat abziehen (Einkaufsliste, „Habe ich immer da“)
 Entscheidungen, PR-Plan und offene Punkte stehen in `docs/vorhaben/vorrat.md`.
 Jede Änderung daran trägt dort den Stand nach; berührt sie einen Tech-Check-Befund,

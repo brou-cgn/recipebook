@@ -3248,4 +3248,5 @@ if (require.main === module) {
   });
 }
 
-module.exports = { SCREENS, VARIANTS, main };
+// Anmeldung, Dev-Server und der Ablauf der Linsensuppe auch für die Videos (scripts/videos/)
+module.exports = { SCREENS, VARIANTS, main, login, startVite, stopVite, assertPortFree, waitForServer, ablaufprofilLinsensuppe };
