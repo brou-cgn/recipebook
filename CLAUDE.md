@@ -146,27 +146,12 @@ aktualisiert sie auch das Dashboard.
 ### Abendplaner (Fahrplan; Paket 5: Nutzungszähler, Paket 6: Ablaufprofil je Rezept, Paket 7: Planer, Paket 10: Ablauf im Menü)
 Entscheidungen, Spezifikation, PR-Plan und offene Punkte stehen in `docs/vorhaben/abendplaner.md`.
 Jede Änderung daran trägt dort den Stand nach; berührt sie einen Tech-Check-Befund (z. B. F29, S39),
-aktualisiert sie auch das Dashboard. Das Ablaufprofil (`ablaufprofile/{recipeId}`) schreiben nur Cloud Functions.
-Die Nutzungszähler (`nutzungTage/{Tag}`) auch: nur Summen über alle, nie Namen, uids oder IDs; neue Zähler
-nur über `ZAEHLER_SCHEMA` in `functions/nutzungZaehler.js` (mit Versionssprung).
-Nach welchem Stand der KI-Anweisung ein Ablauf entstanden ist und was ihm bis zum aktuellen fehlt, sagt nur `functions/shared/ablaufStand.js`. Den Stand (`ANWEISUNG_STAND`) nur nach Rückfrage beim Eigentümer anheben, die Kosten des Laufs vorab.
-Den Plan rechnet nur `planeAblauf` (`src/utils/ablauf/`), einen fertigen ändert nur `verschieben.js`; beide gehen durch den Prüfer
-(`pruefer.js`), der weder Modell noch Suche benutzt, und jede neue Regel steht auch dort. Auswege nennt nur `findeAuswege`, und nur solche, mit denen der Plan nachgerechnet aufgeht.
-Wie lange ein Schritt an diesem Abend dauert, steht am Plan (`dauern`), nie im Profil. Das ändert nur `aendereDauer` (`dauer.js`); der Beginn bleibt dabei, solange dafür niemand weiter rücken muss. Geht es nicht auf, schlägt es einen späteren Gang vor; übernommen stehen Menüzeit, Plan und Hash in einem Schreibvorgang (`saveMenuAblauf`).
-Was den Plan nur angenehmer macht (Ruhe vor dem Gang, Schneiden am Stück, spät anfangen), steht in `entspannen.js`: Wünsche, nie Grenzen, und nie ein früherer Beginn. Ergeben neue Regeln spürbar bessere Pläne, steigt `REGEL_STAND` (`regeln.js`).
-Eigene Aufgaben hängen über `bezug` („vor“, „nach“) an einem Gang, einem Schritt oder einer Aufgabe (`bezug.js`): Die Reihenfolge ist eine Grenze, der Abstand ein Wunsch. Freie Zeiten nennt nur `aufgabe.js`,
-und nur nachgerechnete; was mitwandert, legt nur `mitziehen.js` neu.
-Die Mise en Place legt nur `mise.js` an, als Aufgabe nach allen Vorbereitungen (`kochbeginn` in `bezug.js`): ein Wunsch, nie eine Grenze, und gelöscht bleibt sie weg. Was Vorbereitung ist, sagt nur `vorbereitung.js`,
-was bereitstehen muss, nur `miseListe.js`; die Liste steht nicht am Plan, und was sie keinem Schritt zuordnen kann, lässt sie nicht still weg.
-Was jemand an ihren Zeilen ändert oder entfernt, steht am Rezept (`recipes/{id}.miseZeilen`) und gilt in jedem Menü: Aufbau nur in `miseZeilen.js`, geschrieben nur mit `saveRecipeMiseZeile`. Haken an Zeilen gelten je Menü (`ablaufHaken`).
-Wie ein Teilerzeugnis heißt (`ergebnis`), fragt nur `functions/shared/ablaufNamen.js`, getrennt von der Schätzung, und zeigt nur `ergebnisText` (`ablaufprofil/anzeige.js`); am Plan steht `{gericht}` statt des Rezepttitels.
-Den Plan am Menü (`menus/{id}.ablauf`) baut nur `erstellePlan` (`menuePlan.js`), ohne Rezepttitel, und was jemand im Kalender ändert, schreibt nur `aenderePlan`; ändert sich sein Aufbau, steigt `PLAN_VERSION`.
-Es gibt zwei Kalender, am Rechner `AblaufKalender.js`, auf Tablet und Handy `AblaufTag.js` (Format aus `useAblaufFormat`, „Jetzt“ daneben, darunter oder im Blatt `AblaufBlatt.js`): Ziehen, Dehnen, Fenster und Meldungen stehen für beide nur in `AblaufSteuerung.js`, was in der Tagesansicht wo steht, rechnet nur `tagesansicht.js`.
-Welche Uhrzeit an einem Schritt steht, sagt nur `um` aus `baueSchritte`: der Beginn, fürs Herausnehmen das Ende. So nennen „Als Nächstes“ und beide Kalender dieselbe; `von` ist, ab wann der Plan die Hände braucht.
-Was erledigt ist, steht neben dem Plan (`menus/{id}.ablaufHaken`, `haken.js`): Das schreibt nur `saveMenuAblaufHaken`, und ein Haken ändert den Plan nie.
-Was an den Tagen vor dem Essen liegen darf, wie sich die Arbeit dort verteilt und was davon schon getan ist, entscheidet nur `vortag.js`. Von sich aus legt der Planer nur dann etwas dorthin, wenn am Plan
-Vorbereitungstage eingestellt sind (`vorbereitung.tage`, Vorgabe 0): ein Wunsch, nie eine Grenze, und kein Lebensmittel wartet deshalb länger, als seine Wartestufe erlaubt.
-Welches Rezept sich aus dem Plan im Kochmodus öffnet, an welchem Schritt und mit wie vielen Portionen, sagt nur `kochmodusZiel.js`; der Weg hin und zurück (`useAblaufWeg.js`) ändert weder Plan noch Haken.
+aktualisiert sie auch das Dashboard.
+Vor jeder Änderung am Code dort zuerst den Abschnitt „Regeln für den Code“ lesen: Er sagt, welche Datei was allein
+entscheidet. Er gilt für `src/utils/ablauf/`, `src/utils/ablaufprofil/`, `functions/shared/ablauf*.js`,
+`functions/nutzungZaehler.js`, die Ansichten `Ablauf*.js`, `MenueAblauf.js` und `VorbereitungSheet.js` samt ihren Hooks
+und die Felder `ablauf`, `ablaufHaken` (Menü) und `miseZeilen` (Rezept).
+Den Stand der KI-Anweisung (`ANWEISUNG_STAND`) nur nach Rückfrage beim Eigentümer anheben, die Kosten des Laufs vorab.
 
 ### Vorrat abziehen (Einkaufsliste, „Habe ich immer da“)
 Entscheidungen, PR-Plan und offene Punkte stehen in `docs/vorhaben/vorrat.md`.
