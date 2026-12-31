@@ -1,6 +1,6 @@
 ---
 name: onboarding-videos
-description: Erstellt, ändert und prüft die Onboarding- und Erklärvideos von brouBook (Bildschirmaufnahmen der App im Handyformat mit Einblendungen und Sprecherstimme, Skripte in `scripts/videos/`) und lernt aus jedem Anpassungswunsch des Eigentümers – was er an einem Video ändern will, wird sofort zur Regel für alle weiteren. Nutze diesen Skill IMMER, sobald es um ein Video der App geht – „Onboarding-Video“, „Erklärvideo“, „Clip“, „nimm … auf“, „dreh das neu“, „Drehbuch“, „Sprecher“, „Einblendung“, ein neues Video zu einer Funktion, Neuaufnahmen nach einer Änderung der Oberfläche – und auch bei jeder knappen Rückmeldung zu einem gelieferten Video („der Teilen-Knopf soll …“, „zu schnell“, „das sieht nur ein Admin“, „andere Stimme“), selbst wenn das Wort Video nicht fällt. Nicht für die Kochschule der App (verlinkte Technik-Videos, `tutorials`) als Programmieraufgabe.
+description: Erstellt, ändert und prüft die Onboarding- und Erklärvideos von brouBook (Bildschirmaufnahmen der App im Handyformat, ohne Ton, mit Text im Bild, Skripte in `scripts/videos/`) und lernt aus jedem Anpassungswunsch des Eigentümers – was er an einem Video ändern will, wird sofort zur Regel für alle weiteren. Nutze diesen Skill IMMER, sobald es um ein Video der App geht – „Onboarding-Video“, „Erklärvideo“, „Clip“, „nimm … auf“, „dreh das neu“, „Drehbuch“, „Einblendung“, „Text im Bild“, ein neues Video zu einer Funktion, Neuaufnahmen nach einer Änderung der Oberfläche – und auch bei jeder knappen Rückmeldung zu einem gelieferten Video („der Teilen-Knopf soll …“, „zu schnell“, „das sieht nur ein Admin“, „doch mit Ton“), selbst wenn das Wort Video nicht fällt. Nicht für die Kochschule der App (verlinkte Technik-Videos, `tutorials`) als Programmieraufgabe.
 ---
 
 # Onboarding-Videos
@@ -8,9 +8,13 @@ description: Erstellt, ändert und prüft die Onboarding- und Erklärvideos von 
 ## Worum es geht
 
 Die Videos entstehen per Skript, nicht von Hand: Die echte App läuft lokal gegen die Firebase-Emulatoren, ein
-Drehbuch je Video steuert Finger, Einblendungen und Sprecher, ein Befehl nimmt auf und schneidet. Eine Aufnahme
-kostet deshalb rund zwei Minuten je Video. Daraus folgt die Arbeitsweise: einen Wunsch umsetzen und das Ergebnis
-zeigen, statt ihn lange zu besprechen.
+Drehbuch je Video steuert Finger und Einblendungen, ein Befehl nimmt auf und schneidet. Eine Aufnahme kostet
+deshalb rund zwei Minuten je Video. Daraus folgt die Arbeitsweise: einen Wunsch umsetzen und das Ergebnis zeigen,
+statt ihn lange zu besprechen.
+
+Die Videos haben keinen Ton, und sie zeigen die echten Icons und Logos der App. Beides steht in `AGENTS.md`
+(Abschnitt „Arbeitsweise“), weil es auch für Mockups und Entwürfe gilt; die Skripte halten es ein. Der Text im Bild
+muss also allein erklären, was zu sehen ist.
 
 Der Eigentümer ist kein Entwickler. Er sieht ein Video an und sagt knapp, was ihn stört. **Jeder Wunsch soll nur
 einmal nötig sein.** Dafür gibt es `regeln.md` neben dieser Datei: Dort steht, was er für alle Videos entschieden
@@ -19,7 +23,8 @@ wichtigste Teil der Arbeit.
 
 ## Bevor du etwas aufnimmst
 
-1. `regeln.md` ganz lesen. Sie gilt für jedes Video, auch für eins, das nur neu aufgenommen wird.
+1. `regeln.md` ganz lesen. Sie gilt für jedes Video, auch für eins, das nur neu aufgenommen wird. Am Anfang nennt
+   sie die beiden Regeln aus `AGENTS.md`.
 2. Den Tracker `docs/vorhaben/onboarding-videos.md` lesen: welche Videos es gibt, wie weit sie sind, welche Fragen
    an den Eigentümer offen sind.
 3. Bei Bedarf die Technik: `docs/setup/videos.md` (Voraussetzungen, Befehl, Aufbau eines Drehbuchs, Fallen).
@@ -32,10 +37,10 @@ Alles unter `scripts/videos/`. Die Tabelle erspart die Suche: Fast jeder Wunsch 
 |---|---|
 | was die App zeigt: Rolle, freigeschaltete Funktionen, Rezepte, Fotos, Zustand (geteilt, berechnet) | `demoDaten.js` |
 | was ein Video zeigt: Reihenfolge, Sätze, Handlung, Pausen einer Szene | `filme/<name>.js` |
-| Tempo aller Videos: Abstand zwischen Einblendung, Stimme und nächster Szene | `dreh.js` (`VORLAUF`, `PAUSE`, `OHNE_TEXT`) |
+| Tempo aller Videos: Lesezeit eines Textes, wie lange er steht, bevor sich etwas bewegt | `dreh.js` (`LESEN`, `VORLAUF`, `OHNE_TEXT`) |
 | den Finger: Aussehen der Tipp-Anzeige, Art von Tipp, Wisch und Scrollen | `aufnahme.js` (`seitenSkript`, `tippe`, `wische`, `scrolle`) |
 | die Bühne: Format, Rahmen, Farben, Titel, Schrift und Lage der Einblendungen | `schnitt.js` (`B`, `SCHIRM`, `FARBEN`, `buehneHtml`, `textHtml`) |
-| die Stimme | `gemini.js` (`sprich`), für ein einzelnes Video `stimme` im Drehbuch |
+| ein Icon oder das Logo der App | nicht hier: Sie kommen aus dem echten Projekt (`scripts/ladeIcons.js` lädt sie, `demoDaten.js` legt sie in die Emulatoren). Ein falsches Icon ändert der Eigentümer in der App (Einstellungen › Bilder & Icons) |
 | was nie im Bild stehen darf | `regelpruefung.js` |
 
 ## Ein Video erstellen oder ändern
@@ -43,13 +48,15 @@ Alles unter `scripts/videos/`. Die Tabelle erspart die Suche: Fast jeder Wunsch 
 Welche Videos es gibt, entscheidet der Eigentümer; die Liste steht im Tracker. Fehlt dort ein Video, das du für
 sinnvoll hältst, schlag es vor und trag es als Vorschlag ein, statt ungefragt eine ganze Reihe aufzunehmen.
 
-1. **Drehbuch** schreiben oder ändern: `scripts/videos/filme/<name>.js`. Eine Szene ist eine Einblendung, der
-   gesprochene Satz dazu und die Handlung am Bildschirm. Eine Aussage je Szene, und die Handlung zeigt genau das,
-   was der Satz sagt – sonst liest der Zuschauer das eine und sieht das andere.
-2. **Aufnehmen**: `scripts/videos/run.sh <name>`. Der Befehl startet Emulatoren und App, legt die Demo-Daten an,
-   spielt das Drehbuch erst zur Probe durch und nimmt dann auf. Scheitert die Probe, liegt das letzte Bild in
-   `videos-out/<name>/fehler.png`. In einer frischen Sitzung zuerst die Voraussetzungen aus `docs/setup/videos.md`
-   herstellen (Java 25, `npm ci` im Repo und in `rules-tests/`), sonst bricht der Befehl ab.
+1. **Drehbuch** schreiben oder ändern: `scripts/videos/filme/<name>.js`. Eine Szene ist eine Einblendung und die
+   Handlung am Bildschirm. Eine Aussage je Szene, und die Handlung zeigt genau das, was der Satz sagt – sonst liest
+   der Zuschauer das eine und sieht das andere. Ohne Ton trägt der Satz allein: kurz (höchstens zwei Zeilen, rund
+   65 Zeichen), und er nennt, was gleich geschieht. Der Lauf lässt ihn erst stehen und beginnt dann die Handlung;
+   eine Szene braucht am Anfang keine eigene Pause.
+2. **Aufnehmen**: `scripts/videos/run.sh <name>`. Der Befehl lädt die echten Icons, startet Emulatoren und App, legt
+   die Demo-Daten an, spielt das Drehbuch erst zur Probe durch und nimmt dann auf. Scheitert die Probe, liegt das
+   letzte Bild in `videos-out/<name>/fehler.png`. In einer frischen Sitzung zuerst die Voraussetzungen aus
+   `docs/setup/videos.md` herstellen (Java 25, `npm ci` im Repo und in `rules-tests/`), sonst bricht der Befehl ab.
 
    Hat sich nur die Bühne geändert (`schnitt.js`: Rahmen, Farben, Titel, Aussehen der Einblendungen), reicht
    `scripts/videos/run.sh <name> --nur-schnitt`: Es schneidet die letzte Aufnahme in rund einer halben Minute neu,
@@ -66,8 +73,9 @@ Was du selbst hättest sehen können, soll er nicht finden müssen. Der Lauf leg
 an:
 
 - `videos-out/<name>/kontakt-1.png` und folgende: je Szene ein Streifen mit sechs Einzelbildern.
-- `videos-out/<name>/finger.png`: jede Berührung im Ausschnitt. Trifft der Finger, wovon der Satz spricht, und ist
-  er auf seinem Untergrund zu sehen? Die Streifen treffen einen Tipp nur zufällig, er dauert eine Zehntelsekunde.
+- `videos-out/<name>/finger.png`: jede Berührung im Ausschnitt. Trifft der Finger, wovon der Satz spricht, ist er
+  auf seinem Untergrund zu sehen, und erkennt man das Symbol, das er antippt? Die Streifen treffen einen Tipp nur
+  zufällig, er dauert eine Zehntelsekunde.
 
 Einen Teil prüft der Lauf selbst: Was nach einer Regel nie im Bild stehen darf (ein Text, oder ein Knopf, der nur
 ein Symbol trägt), steht in `scripts/videos/regelpruefung.js`, und ein Verstoß bricht die Aufnahme ab („Regel R1
@@ -78,10 +86,11 @@ nicht.
   die Demo-Daten die Rolle setzen, heißt nicht, dass im Bild nichts mehr steht, was nur ein Admin sieht.
 - **Passt jede Szene zu ihrem Satz?** Zeigt das Bild, was die Einblendung sagt, und ist der Zustand richtig
   (Zähler, Portionen, geöffnete Ansicht)?
-- **Meldungen des Laufs lesen**: „gesprochen wird … statt …“ (die Stimme sagt etwas anderes als den Text),
-  „Einblendung … ist zu lang“, „Seitenfehler“, „Die App wollte fremde Adressen laden“. Je Szene nennt der Lauf
-  außerdem, wie lange die Einblendung steht, wie lange der Sprecher braucht und wann der Finger zum ersten Mal
-  aufsetzt.
+- **Meldungen des Laufs lesen**: „Icons nicht neu geladen“, „Einblendung … ist zu lang“, „Seitenfehler“, „Die App
+  wollte fremde Adressen laden“. Je Szene nennt der Lauf außerdem, wie lange die Einblendung steht, wie lang ihre
+  Lesezeit ist und wann der Finger zum ersten Mal aufsetzt.
+- **Echte Icons und Logo im Bild?** Kopfzeile mit dem Logo der App, untere Leiste und Knöpfe mit den eingerichteten
+  Symbolen. Ein Ersatzbild (Emoji, Buchstabe im Kreis, graue Fläche) heißt: Der Bestand ist nicht angekommen.
 - **Neuer Bildschirm im Video?** Dann im Code nachsehen, was Rolle und Schalter dort steuern (`rechteAm` in
   `src/components/rezeptansicht/rechte.js`, die `can…`-Funktionen und `ROLE_PERMISSIONS_DEFAULT` in
   `src/utils/userManagement.js`). Im Emulator kann etwas sichtbar sein, das ein Mitglied im echten Betrieb nie sieht,
@@ -89,9 +98,6 @@ nicht.
   berechnet ist – live ist er das fast immer, in frischen Testdaten nie.
 - **Ladezustände und Leerbilder**: Steht „Wird geladen …“ länger als einen Augenblick, fehlt ein Foto, ist ein Text
   abgeschnitten?
-
-Den Klang der Stimme kannst du nicht beurteilen, nur den gesprochenen Text (der Lauf wandelt jede Sprachdatei zurück
-in Text und vergleicht). Sag das bei der Abgabe, solange der Eigentümer die Stimme nicht ausdrücklich bestätigt hat.
 
 **Nichts verstecken.** Die Videos zeigen die echte App. Stört etwas im Bild, wird die Ursache behoben (Rolle,
 Demo-Daten, Drehbuch) – nie per CSS ausgeblendet, überdeckt oder weggeschnitten. Sonst sieht der Zuschauer später
@@ -104,7 +110,7 @@ Jede Rückmeldung des Eigentümers zu einem Video ist ein Wunsch: „soll … se
 
 1. **Wortlaut festhalten.** Du brauchst ihn für den Eintrag; an ihm lässt sich später prüfen, ob die Auslegung
    stimmt.
-2. **Einordnen.** Geht es darum, *wie* die Videos aussehen, klingen oder aufgebaut sind, oder darum, *was* in
+2. **Einordnen.** Geht es darum, *wie* die Videos aussehen oder aufgebaut sind, oder darum, *was* in
    ihnen zu sehen sein darf (Rolle, Daten, Zustand der App)? Dann gilt es für alle Videos und wird eine Regel. Geht
    es darum, was *dieses eine* Video zeigt (Reihenfolge, welches Rezept, welcher Satz)? Dann gehört es nur ins
    Drehbuch. Im Zweifel als Regel aufnehmen und dem Eigentümer sagen, dass du es so verstanden hast: Eine Regel zu
@@ -147,11 +153,14 @@ Was dabei zählt:
 - **Sag ihm, was sein Wunsch nach sich zieht.** Wird das Video dadurch doppelt so lang, zeigt es danach etwas, das
   die App im Alltag selten zeigt, oder widerspricht der Wunsch einer seiner früheren Entscheidungen, dann setz ihn
   um und sag es in einem Satz dazu. Er entscheidet, du lieferst die Folge mit.
-- **Auch Zustimmung ist ein Wunsch.** Sagt er ausdrücklich, dass etwas passt (Stimme, Tempo, Aussehen), wandert es
+- **Auch Zustimmung ist ein Wunsch.** Sagt er ausdrücklich, dass etwas passt (Tempo, Aussehen, Texte), wandert es
   in `regeln.md` von den Ausgangswerten zu den Regeln. So ändert ein späterer Lauf es nicht ohne Not.
 - **Ein Wunsch an die App ist kein Wunsch ans Video.** „Der Knopf soll anders aussehen“ kann heißen: im Video einen
   anderen Zustand zeigen – oder die App ändern. Das Zweite ist eine eigene Aufgabe nach den Projektregeln
   (`AGENTS.md`). Sag, wie du es verstanden hast.
+- **Ein Wunsch gegen `AGENTS.md` wird dort entschieden.** Will er doch Ton oder ein eigens gezeichnetes Symbol,
+  widerspricht das einer Regel, die für alle Agenten gilt. Sag ihm das in einem Satz und ändere sie dort erst mit
+  seinem ausdrücklichen Ja; danach folgen Skripte und `regeln.md`.
 - **Eine Ausnahme braucht seinen Auftrag.** Soll ein einzelnes Video genau das zeigen, was eine Regel sonst
   ausschließt, setzt das Drehbuch sie mit `ausnahmen: { R2: 'Grund' }` aus. Das ist seine Entscheidung, nicht deine:
   vorschlagen und erst nach seinem Ja eintragen.

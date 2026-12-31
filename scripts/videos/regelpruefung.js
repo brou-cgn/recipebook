@@ -4,7 +4,7 @@
  * dreh.js prüft sie vor der ersten und nach jeder Szene, schon in der Probe: Ein Video, das eine Regel verletzt,
  * entsteht nicht. So gilt eine Regel auch für ein Video, an das beim Aufschreiben niemand gedacht hat.
  *
- * Was sich so nicht prüfen lässt (Tempo, Stimme, Aussehen), steht nur in regeln.md und wird an den Kontaktbögen
+ * Was sich so nicht prüfen lässt (Tempo, Aussehen), steht nur in regeln.md und wird an den Kontaktbögen
  * geprüft. Mehr als Text und Element kann die Prüfung mit Absicht nicht: Eine Messung, die sich irrt, hielte jede
  * spätere Aufnahme auf.
  */

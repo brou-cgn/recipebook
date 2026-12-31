@@ -2,7 +2,8 @@
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Technik, Skill und
-eine Probe stehen, der Skill ist an drei erfundenen Wünschen erprobt; die Liste der Videos ist nicht entschieden).
+eine Probe stehen, der Skill ist an drei erfundenen Wünschen erprobt, die Videos sind ohne Ton und zeigen die echten
+Icons; die Liste der Videos ist nicht entschieden).
 
 **Ziel:** Kurze Videos, die Mitgliedern die App erklären, je eine Funktion. Sie entstehen per Skript aus der
 laufenden App und lassen sich nach jeder Änderung der Oberfläche mit einem Befehl neu aufnehmen.
@@ -18,8 +19,9 @@ Abgabe und wie aus jedem Anpassungswunsch des Eigentümers eine Regel wird. Die 
 `regeln.md` und nur dort; dieser Tracker wiederholt sie nicht.
 
 **Code:** `scripts/videos/` (`run.sh` startet alles, `dreh.js` führt Regie, `aufnahme.js` nimmt auf, `schnitt.js`
-schneidet, `gemini.js` holt Stimme und Fotos, `demoDaten.js` legt die Demo-Daten an, `regelpruefung.js` bricht eine
-Aufnahme ab, die eine Regel des Eigentümers verletzt, Drehbücher in `filme/`).
+schneidet, `gemini.js` holt die Fotos, `demoDaten.js` legt die Demo-Daten samt den echten Icons an,
+`regelpruefung.js` bricht eine Aufnahme ab, die eine Regel des Eigentümers verletzt, Drehbücher in `filme/`).
+Die Icons und Logos lädt `scripts/ladeIcons.js`.
 Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 
 ## Entschieden
@@ -28,16 +30,17 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 |---|---|
 | Lernender Skill (31.12.2026, Eigentümer) | „Erstelle einen Skill, der für Onboarding Videos genutzt wird und der immer dazu lernt auf Basis meiner Anpassungswünsche“. Umgesetzt als Skill im Repo mit `regeln.md`: Gelernt ist, was dort steht und gemergt ist. |
 | Wünsche an die Videos (31.12.2026, Eigentümer) | Sicht der Rolle Edit, Teilen-Knopf als Share-Symbol: `regeln.md`, R1 und R2. |
+| Kein Ton, echte Icons und Logos (31.12.2026, `AGENTS.md`, PR #4095 aus einer anderen Sitzung) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. |
 | Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
 | Per Skript statt von Hand (31.12.2026, Claude) | Die Videos sind Aufnahmen der laufenden App mit Demo-Daten, gesteuert von einem Drehbuch je Video. Grund: Eine Änderung kostet rund zwei Minuten, und jedes Video lässt sich nach einem Umbau der Oberfläche neu aufnehmen. Vom Eigentümer nicht ausdrücklich bestätigt. |
 
-Alles, was Claude sonst gewählt hat (Format, Stimme, Tempo, Demo-Daten), steht in `regeln.md` unter „Ausgangswerte“.
+Alles, was Claude sonst gewählt hat (Format, Texte, Tempo, Demo-Daten), steht in `regeln.md` unter „Ausgangswerte“.
 
 ## Videos
 
 | Name | Zeigt | Stand |
 |---|---|---|
-| `kochmodus` | Vom Rezept in den Kochmodus: Rezept im Kochbuch wählen, Portionen umstellen, Kochmodus starten, von Schritt zu Schritt wischen, Timer starten | Probe aufgenommen am 31.12.2026 (30 s; Rolle Edit, Share-Symbol, Küche als Startseite; Fassung 4: erste Einblendung ab dem ersten Bild, Fingerpunkt auf Fotos besser zu sehen). Vom Eigentümer nicht abgenommen. |
+| `kochmodus` | Vom Rezept in den Kochmodus: Rezept im Kochbuch wählen, Portionen umstellen, Kochmodus starten, von Schritt zu Schritt wischen, Timer starten | Probe aufgenommen am 31.12.2026, Fassung 5: 35 s, ohne Ton, echte Icons und Logo, Rolle Edit, Share-Symbol, Küche als Startseite, erste Einblendung ab dem ersten Bild. Vom Eigentümer nicht abgenommen (er kennt die Fassungen 2 und 3, beide noch mit Stimme und Ersatz-Icons). |
 
 ### Vorschlag für die Reihe
 
@@ -65,20 +68,16 @@ Events, Für dich entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App au
 ## Offene Fragen an den Eigentümer
 
 1. **Wofür und wo?** In der App, als Link für neue Mitglieder, für soziale Medien? Davon hängen Format (Hochformat
-   mit Rahmen oder nur der Bildschirm), Länge, Sprecher und Sprachen ab.
+   mit Rahmen oder nur der Bildschirm), Länge und Sprachen ab.
 2. **Welche Videos, in welcher Reihenfolge, bis wann?** Der Vorschlag oben ist nicht entschieden.
 3. **Was hat die Rolle Edit im echten Projekt?** Die Schalter (Einstellungen › Benutzer, Rechte der Rolle Edit) sind
    von hier aus nicht lesbar; angenommen ist, was `regeln.md` unter R1 nennt. Ein Bildschirmfoto der Tabelle genügt.
-   Dasselbe gilt für die Icons der Knöpfe: Die Videos zeigen die Standard-Symbole der App. Nur der Teilen-Knopf
-   trägt ein für die Videos gezeichnetes Teilen-Zeichen (`regeln.md`, R2); der Standard der App wäre dort ein
-   Kettenglied. **Welches Symbol steht im echten Projekt am Teilen-Knopf eines Rezepts?**
-4. **Stimme:** „Kore“ von Gemini ist von Claude gewählt und vom Eigentümer nicht bestätigt. Claude kann sie nicht
-   hören, nur den gesprochenen Text prüfen.
-5. **Fotos:** Die Rezeptfotos erzeugt eine KI, sie liegen nur im Cache der Sitzung. Für eine Reihe mit einheitlichem
+   (Die Icons sind seit dem 31.12.2026 die echten, die Frage danach ist erledigt.)
+4. **Fotos:** Die Rezeptfotos erzeugt eine KI, sie liegen nur im Cache der Sitzung. Für eine Reihe mit einheitlichem
    Aussehen müssten sie ins Repo (rund 1 MB) oder durch echte Fotos ersetzt werden.
-6. **Sprachen:** nur Deutsch, oder auch Englisch und Französisch (die App kann alle drei)?
-7. **Stil am ersten Video abnehmen:** Tempo (der Finger setzt 0,5 bis 1,5 s nach der Einblendung auf, Text und
-   Handlung laufen also gleichzeitig), Fingerpunkt, Rahmen, Länge. Was er dazu sagt, wird Regel für die Reihe.
+5. **Sprachen:** nur Deutsch, oder auch Englisch und Französisch (die App kann alle drei)?
+6. **Stil am ersten Video abnehmen:** Tempo (ein Text steht bis zu 2 s still, bevor der Finger aufsetzt; das Video
+   wurde dadurch 35 statt 30 s lang), Texte, Fingerpunkt, Rahmen. Was er dazu sagt, wird Regel für die Reihe.
 
 ## Nebenbefunde
 
@@ -88,3 +87,7 @@ Beim Bau aufgefallen, nicht behoben, nicht im Tech-Check eingetragen:
   oder Plus-Knopf beginnt, zählte in der Aufnahme weiter, solange der Finger auflag (6 Portionen wurden zu 1). Nur im
   gesteuerten Browser beobachtet; ein echtes Handy bricht die Berührung beim Scrollen vermutlich ab. Ungeprüft.
 - Dieselben Knöpfe tragen als Namen nur „-“ und „+“, kein `aria-label`.
+- Rezeptansicht: Das Kochmodus-Symbol und das Kreuz liegen weiß und ohne Fläche oder Schatten dahinter oben auf dem
+  Foto (`.overlay-cooking-mode-icon-img` in `src/components/RecipeDetail.css`). Auf einem Foto mit hellem oberem Rand
+  war das Symbol in der Aufnahme kaum zu erkennen; das dürfte echte Rezeptfotos genauso treffen. Für das Video ist
+  das Demo-Foto getauscht, die App ist unverändert.

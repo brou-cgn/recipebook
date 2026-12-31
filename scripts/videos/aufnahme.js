@@ -1,6 +1,6 @@
 /**
  * Nimmt die App im Handyformat als Video auf (docs/setup/videos.md): Bild für Bild über den Screencast von
- * Chromium, mit sichtbarer Tipp-Anzeige und einer Zeitleiste für Einblendungen, Sprechertext und Berührungen.
+ * Chromium, mit sichtbarer Tipp-Anzeige und einer Zeitleiste für Einblendungen und Berührungen.
  *
  * Schärfe: Der Screencast liefert CSS-Pixel, ein iPhone-Layout (390 px) wäre nur 390 px breit. Deshalb ist das
  * Fenster `faktor`-mal so groß, und der viewport-Meta-Tag hält das Layout bei 390 px fest: Die Seite wird wie auf
@@ -144,7 +144,7 @@ async function oeffne({ faktor = 2, dunkel = false, ordner }) {
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     },
 
-    /** Merkt eine Stelle der Zeitleiste (Einblendung, Sprecher). */
+    /** Merkt eine Stelle der Zeitleiste (Einblendung und ihre Lesezeit). */
     marke(daten) {
       const m = { t: jetzt(), ...daten };
       zustand.marken.push(m);

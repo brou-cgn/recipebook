@@ -1,10 +1,11 @@
 /**
  * Schneidet aus einer Aufnahme (aufnahme.js) die Videos (docs/setup/videos.md):
- * - `roh`: nur der Bildschirm im Format des Handys, ohne Ton
- * - `schneide`: Hochformat 1080 x 1920 mit Handy im Rahmen, Titel, Einblendungen und Sprecherspur
+ * - `roh`: nur der Bildschirm im Format des Handys
+ * - `schneide`: Hochformat 1080 x 1920 mit Handy im Rahmen, Titel und Einblendungen
  * - `kontaktboegen`: je Szene ein Streifen mit Einzelbildern, zum Prüfen vor der Abgabe
  * - `fingerbogen`: jede Berührung im Ausschnitt, zum Prüfen, was der Finger trifft und ob man ihn sieht
  * Rahmen und Texte zeichnet Chromium (saubere Schrift, runde Ecken), zusammengesetzt wird mit ffmpeg.
+ * Die Videos haben keinen Ton (AGENTS.md): Was zu erklären ist, steht als Einblendung im Bild.
  */
 const fs = require('fs');
 const path = require('path');
@@ -24,7 +25,6 @@ const RAHMEN = 14;
 const TEXTFELD = { hoehe: 300 };
 const FARBEN = { oben: '#fbf6ef', unten: '#f0e4d5', rahmen: '#1c1b1d', text: '#231d16', akzent: '#a65800' };
 const BLENDE = 0.22;
-const TONRATE = 24000;
 
 /** Liste der Einzelbilder mit ihrer Standzeit für ffmpeg (der Screencast liefert nur Bilder, wenn sich etwas bewegt). */
 function bildliste(ordner, daten) {
@@ -41,7 +41,7 @@ function bildliste(ordner, daten) {
   return datei;
 }
 
-/** Video ohne Rahmen und Ton, so groß wie die Aufnahme. */
+/** Video ohne Rahmen und Einblendungen, so groß wie die Aufnahme. */
 function roh(ordner, daten, ziel, { fps = 30 } = {}) {
   execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y', '-f', 'concat', '-safe', '0', '-i', bildliste(ordner, daten),
     '-vf', `fps=${fps},scale=${daten.breite}:${daten.hoehe}:flags=lanczos:${VON_JPEG}:${NACH_VIDEO},format=yuv420p`,
@@ -103,33 +103,6 @@ async function zeichne(ordner, titel, texte) {
   return { buehne, tafeln };
 }
 
-/** Kopf einer WAV-Datei (16 Bit, mono) für `bytes` Bytes Ton. */
-function wavKopf(bytes, rate) {
-  const kopf = Buffer.alloc(44);
-  kopf.write('RIFF', 0); kopf.writeUInt32LE(36 + bytes, 4); kopf.write('WAVEfmt ', 8); kopf.writeUInt32LE(16, 16);
-  kopf.writeUInt16LE(1, 20); kopf.writeUInt16LE(1, 22); kopf.writeUInt32LE(rate, 24); kopf.writeUInt32LE(rate * 2, 28);
-  kopf.writeUInt16LE(2, 32); kopf.writeUInt16LE(16, 34); kopf.write('data', 36); kopf.writeUInt32LE(bytes, 40);
-  return kopf;
-}
-
-/** Sprecherspur: jede Sprachdatei an ihre Stelle der Zeitleiste. */
-function tonspur(ordner, dauer, klips) {
-  const spur = new Int16Array(Math.ceil(dauer * TONRATE));
-  for (const { datei, ab } of klips) {
-    const wav = fs.readFileSync(datei);
-    const rate = wav.readUInt32LE(wav.indexOf(Buffer.from('fmt ')) + 12);
-    if (rate !== TONRATE) throw new Error(`${datei}: ${rate} Hz statt ${TONRATE} Hz`);
-    const start = wav.indexOf(Buffer.from('data')) + 8;
-    const proben = new Int16Array(wav.buffer.slice(wav.byteOffset + start, wav.byteOffset + start + Math.floor((wav.length - start) / 2) * 2));
-    const versatz = Math.round(ab * TONRATE);
-    for (let i = 0; i < proben.length && versatz + i < spur.length; i += 1) spur[versatz + i] = proben[i];
-  }
-  const pcm = Buffer.from(spur.buffer);
-  const ziel = path.join(ordner, 'ton.wav');
-  fs.writeFileSync(ziel, Buffer.concat([wavKopf(pcm.length, TONRATE), pcm]));
-  return ziel;
-}
-
 /**
  * Das fertige Video im Hochformat.
  * @param {string} ordner Arbeitsordner der Aufnahme
@@ -139,8 +112,6 @@ function tonspur(ordner, dauer, klips) {
 async function schneide(ordner, daten, { titel, ziel, fps = 30 }) {
   const marken = daten.marken.filter((m) => m.text);
   const { buehne, tafeln } = await zeichne(ordner, titel, marken.map((m) => m.text));
-  const klips = daten.marken.filter((m) => m.sprecherDatei).map((m) => ({ datei: m.sprecherDatei, ab: m.sprecherAb }));
-  const ton = klips.length ? tonspur(ordner, daten.dauer, klips) : null;
 
   const args = ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y', '-f', 'concat', '-safe', '0', '-i', bildliste(ordner, daten), '-i', buehne];
   // Zusammengesetzt wird in RGB, damit die Schrift der Tafeln scharf bleibt; erst am Ende entsteht das Videoformat
@@ -165,11 +136,7 @@ async function schneide(ordner, daten, { titel, ziel, fps = 30 }) {
     letzter = `w${i}`;
   });
   filter.push(`[${letzter}]scale=${B.breite}:${B.hoehe}:${NACH_VIDEO},format=yuv420p[v]`);
-  if (ton) args.push('-i', ton);
-  args.push('-filter_complex', filter.join(';'), '-map', '[v]');
-  // 3 dB Luft nach oben: AAC schwingt über die Spitzen der Vorlage hinaus
-  if (ton) args.push('-map', `${marken.length + 2}:a`, '-af', 'volume=-3dB', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000');
-  args.push(...H264, '-crf', '18', '-t', daten.dauer.toFixed(3), ziel);
+  args.push('-filter_complex', filter.join(';'), '-map', '[v]', ...H264, '-crf', '18', '-t', daten.dauer.toFixed(3), ziel);
   execFileSync('ffmpeg', args, { stdio: 'inherit' });
   return ziel;
 }
@@ -217,4 +184,4 @@ function fingerbogen(ordner, daten, { spalten = 6, kante = 260 } = {}) {
   return ziel;
 }
 
-module.exports = { roh, schneide, kontaktboegen, fingerbogen, wavKopf, TONRATE };
+module.exports = { roh, schneide, kontaktboegen, fingerbogen };

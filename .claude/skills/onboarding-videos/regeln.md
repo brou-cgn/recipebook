@@ -17,6 +17,20 @@ Eine neue Regel bekommt die nächste freie Nummer. Die Nummer eines Eintrags ble
 in `scripts/videos/demoDaten.js`). Ändert der Eigentümer seine Meinung, wird der Eintrag geändert und bekommt
 „geändert am“ samt dem früheren Wortlaut; ein zweiter Eintrag zum selben Thema entsteht nicht.
 
+## Regeln aus AGENTS.md
+
+Zwei Regeln für die Videos stehen in `AGENTS.md` (Abschnitt „Arbeitsweise“), weil sie auch für Mockups und Entwürfe
+gelten. Sie kamen am 31.12.2026 aus einer anderen Sitzung nach `main` (PR #4095, vom Eigentümer gemergt); sein
+Wortlaut dazu liegt hier nicht vor. Geändert werden sie dort, nicht hier.
+
+- **Echte Icons und Logos, keine Platzhalter.** Umgesetzt: `scripts/videos/run.sh` lädt vor jeder Aufnahme den
+  Bestand des echten Projekts (`scripts/ladeIcons.js`), `demoDaten.js` legt Icon-Paket und Logo in die Emulatoren
+  (`ICONS`). Ohne Bestand wird nicht aufgenommen. Prüfen: Kopfzeile mit dem Logo der App, untere Leiste und Knöpfe
+  mit den eingerichteten Symbolen, nirgends ein Emoji oder ein Buchstabe im Kreis als Ersatz.
+- **Kein Ton: Was zu erklären ist, steht als Text im Bild.** Umgesetzt: `schnitt.js` schreibt keine Tonspur, `dreh.js`
+  gibt jedem Text Zeit zum Lesen (Ausgangswerte unten). Prüfen: Das Video hat nur eine Bildspur; jede Szene ist an
+  ihrer Einblendung allein zu verstehen.
+
 ## Regeln
 
 ### R1 · Die App aus Sicht der Rolle Edit
@@ -55,13 +69,13 @@ in `scripts/videos/demoDaten.js`). Ändert der Eigentümer seine Meinung, wird d
     selbst an, sobald ein neues Rezept gespeichert wird (`macheBekannt` in `src/app/useRezeptformular.js`) und
     sobald ein Menü entsteht (`addMenu` in `src/utils/menuFirestore.js`, Entscheidung des Eigentümers vom
     28.12.2026). Den Textknopf zeigen dort nur ältere Einträge ohne Link – und die Testdaten der Sichtprüfung.
-  - Als Symbol dient das übliche Teilen-Zeichen (Kasten mit Pfeil nach oben), für die Videos gezeichnet im Stil der
-    Standard-Symbole der App. Die App selbst bringt an dieser Stelle ein Kettenglied mit (`copyLink: 'link'` in
-    `src/utils/defaultButtonIcons.js`); welches Symbol im echten Projekt eingerichtet ist, ist von hier aus nicht
-    lesbar und beim Eigentümer erfragt (Tracker, offene Frage 3). Nennt er es, wird das gezeichnete ersetzt.
+  - Das Symbol selbst kommt wie alle Icons aus dem echten Projekt (Regel aus `AGENTS.md`, oben). Eingerichtet ist
+    dort unter `copyLink` das übliche Teilen-Zeichen, ein Kasten mit Pfeil nach oben (gesehen am 31.12.2026). Ohne
+    den Bestand zeigte die App ihr eingebautes Ersatzbild, ein Kettenglied (`copyLink: 'link'` in
+    `src/utils/defaultButtonIcons.js`).
   - Dahinter steht vermutlich mehr als dieser eine Knopf: Die Videos sollen die App im eingelebten Zustand zeigen,
     wie Mitglieder sie täglich sehen, nicht im Zustand frischer Testdaten.
-- **Umgesetzt**: `scripts/videos/demoDaten.js` (`shareId` an Rezepten und Menü, `buttonIcons/copyLink`).
+- **Umgesetzt**: `scripts/videos/demoDaten.js` (`shareId` an Rezepten und Menü; das Symbol über `ICONS`).
 - **Prüfen**: Der Lauf prüft „↑ Teilen“. Am Bild: In der Rezeptansicht steht rechts in der Knopfzeile unter dem
   Foto das Symbol.
 
@@ -71,12 +85,13 @@ Von Claude gewählt, vom Eigentümer weder bestätigt noch beanstandet. Äußert
 Regel oben.
 
 - Bild: Hochformat 1080 × 1920, Handy im Rahmen auf hellem Grund, oben der Titel des Videos, darunter je Szene eine
-  Einblendung. Dazu eine zweite Fassung ohne Rahmen, Einblendungen und Ton.
+  Einblendung. Dazu eine zweite Fassung ohne Rahmen und Einblendungen.
 - App: Handy-Ansicht (390 × 844), hell, deutsch.
-- Sprecher: Stimme „Kore“ von Gemini, Du-Form, kurze Sätze. Gesprochen wird die Einblendung, außer der Satz liest
-  sich gesprochen holprig.
-- Tempo und Länge: fünf bis sechs Szenen, 20 bis 40 Sekunden, eine Aussage je Szene. Einblendung, Stimme und
-  Handlung beginnen zusammen: Der Finger setzt 0,5 bis 1,5 Sekunden nach der Einblendung auf.
+- Texte: Du-Form, kurze Sätze, höchstens zwei Zeilen (rund 65 Zeichen).
+- Tempo und Länge: fünf bis sechs Szenen, 25 bis 40 Sekunden, eine Aussage je Szene. Weil es keinen Ton gibt, liest
+  der Zuschauer erst und sieht dann zu: Ein Text steht still, bevor sich etwas bewegt (die halbe Lesezeit, höchstens
+  2 Sekunden), und eine Szene dauert mindestens ihre Lesezeit (1 Sekunde und 14 Zeichen je Sekunde).
 - Finger: ein grauer, halb durchsichtiger Punkt mit weißem Ring, zu sehen, solange der Finger aufliegt.
 - Demo-Daten: Konto „Anna Beispiel“, drei Autoren im Kochbuch (Anna, Marc, Sophie), sechs Rezepte mit
-  KI-erzeugten Fotos.
+  KI-erzeugten Fotos. Ein Foto, auf dem die Rezeptansicht gezeigt wird, hat oben dunklen Grund: Dort liegen das
+  Kochmodus-Symbol und das Kreuz, beide weiß.
