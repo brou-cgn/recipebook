@@ -30,7 +30,7 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 |---|---|
 | Lernender Skill (31.12.2026, Eigentümer) | „Erstelle einen Skill, der für Onboarding Videos genutzt wird und der immer dazu lernt auf Basis meiner Anpassungswünsche“. Umgesetzt als Skill im Repo mit `regeln.md`: Gelernt ist, was dort steht und gemergt ist. |
 | Wünsche an die Videos (31.12.2026, Eigentümer) | Sicht der Rolle Edit, Teilen-Knopf als Share-Symbol: `regeln.md`, R1 und R2. |
-| Kein Ton, echte Icons und Logos (31.12.2026, `AGENTS.md`, PR #4095 aus einer anderen Sitzung) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. |
+| Kein Ton, echte Icons und Logos (31.12.2026, Eigentümer in einer anderen Sitzung; `AGENTS.md`, PR #4095) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. Sein Wortlaut, wie die andere Sitzung ihn übermittelt hat, und die Deutung stehen in `regeln.md`. |
 | Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
 | Per Skript statt von Hand (31.12.2026, Claude) | Die Videos sind Aufnahmen der laufenden App mit Demo-Daten, gesteuert von einem Drehbuch je Video. Grund: Eine Änderung kostet rund zwei Minuten, und jedes Video lässt sich nach einem Umbau der Oberfläche neu aufnehmen. Vom Eigentümer nicht ausdrücklich bestätigt. |
 
@@ -78,6 +78,9 @@ Events, Für dich entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App au
 5. **Sprachen:** nur Deutsch, oder auch Englisch und Französisch (die App kann alle drei)?
 6. **Stil am ersten Video abnehmen:** Tempo (ein Text steht bis zu 2 s still, bevor der Finger aufsetzt; das Video
    wurde dadurch 35 statt 30 s lang), Texte, Fingerpunkt, Rahmen. Was er dazu sagt, wird Regel für die Reihe.
+   Dabei zwei Deutungen bestätigen lassen (`regeln.md`, „Regeln aus AGENTS.md“): Stehen die Beschreibungen richtig
+   über dem Handy, oder sollen sie auf dem Bildschirm der App liegen? Reicht das Logo in der Kopfzeile der App, oder
+   soll es auch auf die Bühne?
 
 ## Nebenbefunde
 

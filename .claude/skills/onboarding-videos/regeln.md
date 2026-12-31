@@ -20,16 +20,29 @@ in `scripts/videos/demoDaten.js`). Ändert der Eigentümer seine Meinung, wird d
 ## Regeln aus AGENTS.md
 
 Zwei Regeln für die Videos stehen in `AGENTS.md` (Abschnitt „Arbeitsweise“), weil sie auch für Mockups und Entwürfe
-gelten. Sie kamen am 31.12.2026 aus einer anderen Sitzung nach `main` (PR #4095, vom Eigentümer gemergt); sein
-Wortlaut dazu liegt hier nicht vor. Geändert werden sie dort, nicht hier.
+gelten. Der Eigentümer hat sie am 31.12.2026 in einer anderen Sitzung geäußert, von dort kamen sie nach `main`
+(PR #4095, von ihm gemergt). Geändert werden sie dort, nicht hier. Sein Wortlaut steht hier so, wie jene Sitzung
+ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 
-- **Echte Icons und Logos, keine Platzhalter.** Umgesetzt: `scripts/videos/run.sh` lädt vor jeder Aufnahme den
-  Bestand des echten Projekts (`scripts/ladeIcons.js`), `demoDaten.js` legt Icon-Paket und Logo in die Emulatoren
-  (`ICONS`). Ohne Bestand wird nicht aufgenommen. Prüfen: Kopfzeile mit dem Logo der App, untere Leiste und Knöpfe
-  mit den eingerichteten Symbolen, nirgends ein Emoji oder ein Buchstabe im Kreis als Ersatz.
-- **Kein Ton: Was zu erklären ist, steht als Text im Bild.** Umgesetzt: `schnitt.js` schreibt keine Tonspur, `dreh.js`
-  gibt jedem Text Zeit zum Lesen (Ausgangswerte unten). Prüfen: Das Video hat nur eine Bildspur; jede Szene ist an
-  ihrer Einblendung allein zu verstehen.
+- **Echte Icons und Logos, keine Platzhalter.**
+  - **Wunsch** (31.12.2026, übermittelt): „Claude Code erstellt immer wieder Onboarding Videos. Dafür sollen die
+    Original Icons und Logos etc verwendet werden. Da nutzt Code gerade nur Platzhalter“ und „Ergänze im Video die
+    Original Icons und Bilder (z.B. Logo)“
+  - **Deutung**: Das Logo steht dort, wo die App es zeigt, in der Kopfzeile. Zusätzlich auf die Bühne über dem
+    Handy gesetzt ist es nicht.
+  - **Umgesetzt**: `scripts/videos/run.sh` lädt vor jeder Aufnahme den Bestand des echten Projekts
+    (`scripts/ladeIcons.js`), `demoDaten.js` legt Icon-Paket und Logo in die Emulatoren (`ICONS`). Ohne Bestand wird
+    nicht aufgenommen.
+  - **Prüfen**: Kopfzeile mit dem Logo der App, untere Leiste und Knöpfe mit den eingerichteten Symbolen, nirgends
+    ein Emoji oder ein Buchstabe im Kreis als Ersatz.
+- **Kein Ton: Was zu erklären ist, steht als Text im Bild.**
+  - **Wunsch** (31.12.2026, übermittelt): „Bitte ohne Ton dafür mit In-Screen-Beschreibungen“
+  - **Deutung**: Die Beschreibungen sind die Einblendungen über dem Handy, also Text im Bild des Videos. Text, der
+    auf dem Bildschirm der App selbst liegt (Sprechblasen, Pfeile), gibt es nicht. Die Fassung ohne Rahmen trägt
+    keinen Text: Sie ist Rohmaterial, kein fertiges Video.
+  - **Umgesetzt**: `schnitt.js` schreibt keine Tonspur, `dreh.js` gibt jedem Text Zeit zum Lesen (Ausgangswerte
+    unten).
+  - **Prüfen**: Das Video hat nur eine Bildspur; jede Szene ist an ihrer Einblendung allein zu verstehen.
 
 ## Regeln
 
@@ -85,7 +98,7 @@ Von Claude gewählt, vom Eigentümer weder bestätigt noch beanstandet. Äußert
 Regel oben.
 
 - Bild: Hochformat 1080 × 1920, Handy im Rahmen auf hellem Grund, oben der Titel des Videos, darunter je Szene eine
-  Einblendung. Dazu eine zweite Fassung ohne Rahmen und Einblendungen.
+  Einblendung. Dazu als Rohmaterial eine zweite Fassung ohne Rahmen und Einblendungen.
 - App: Handy-Ansicht (390 × 844), hell, deutsch.
 - Texte: Du-Form, kurze Sätze, höchstens zwei Zeilen (rund 65 Zeichen).
 - Tempo und Länge: fünf bis sechs Szenen, 25 bis 40 Sekunden, eine Aussage je Szene. Weil es keinen Ton gibt, liest

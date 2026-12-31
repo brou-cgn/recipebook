@@ -35,7 +35,7 @@ Ergebnis in `videos-out/` (steht in `.gitignore`):
 | Datei | Inhalt |
 |---|---|
 | `<name>.mp4` | Das Video: 1080 × 1920, H.264 mit 30 Bildern je Sekunde, ohne Tonspur. Handy im Rahmen, Titel, Einblendungen |
-| `<name>-ohne-rahmen.mp4` | Nur der Bildschirm (780 × 1688), ohne Einblendungen |
+| `<name>-ohne-rahmen.mp4` | Nur der Bildschirm (780 × 1688), ohne Einblendungen. Rohmaterial, kein fertiges Video: Ohne Text erklärt es nichts |
 | `<name>/kontakt-1.png` … | Je Szene ein Streifen mit sechs Einzelbildern, zum Prüfen vor der Abgabe |
 | `<name>/finger.png` | Jede Berührung im Ausschnitt: Trifft der Finger das Richtige, und sieht man ihn dort? |
 | `<name>/aufnahme.json`, `<name>/bilder/` | Die Aufnahme selbst: Einzelbilder mit Zeitstempel, Einblendungen, Berührungen. Daraus schneidet `--nur-schnitt` |
@@ -140,7 +140,9 @@ Beim Bau am 31.12.2026 aufgetreten:
   Weinstile nicht vor: Ein Video dazu prüft es an seinen Bildern.
 - **Die Aufnahme zeigt das Icon-Paket, nicht `icons-out/original/`.** Die App liest die Icons in Anzeigegröße
   (128 Pixel), wie im echten Betrieb. Die Originale (bis 800 Pixel) sind für Bilder, die außerhalb der App ins Video
-  kommen, etwa auf die Bühne.
+  kommen, etwa auf die Bühne. `settings/app.iconsStand` setzen die Demo-Daten nicht: Daran misst die App nur, ob
+  die auf dem Gerät gemerkten Icons noch gelten, und jede Aufnahme beginnt mit leerem Speicher des Browsers
+  (`gleicheAb` in `src/utils/buttonIconsFirestore.js`).
 - **Weiße Symbole brauchen dunklen Grund.** In der Rezeptansicht liegen das Kochmodus-Symbol und das Kreuz weiß und
   ohne Fläche dahinter oben auf dem Foto (`RecipeDetail.css`). Auf einem Demo-Foto mit hellem Fenster war das Symbol
   kaum zu erkennen. Das Foto der Linsensuppe hat deshalb oben dunklen Grund (`FOTOS` in `demoDaten.js`); die fünf
