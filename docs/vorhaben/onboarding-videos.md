@@ -41,6 +41,7 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Onboarding in der App, selbst durchklicken (31.12.2026, Eigentümer) | „Das Video soll starten, wenn ein Anwender das erste Mal eine Seite öffnet und das Onboarding Video noch nie gesehen hat. Er soll durch eigene Klickgesten selbst durch das Video navigieren, soll aber immer nur auf die hervorgehobenen Stellen Klicken können.“ Dazu die Folge für das Kochbuch und: „Beachte die bestehende Logik in den Einstellungen: Testmodus im Reiter Allgemein und Funktionen nach Berechtigungen“. Voller Wortlaut und Deutung: `regeln.md`, R5. Damit ist offene Frage 1 beantwortet. |
 | Erklärungstexte einrichtbar (31.12.2026, Eigentümer) | „Baue die Erklärungstexte einrichtbar.“ `regeln.md`, R6. |
 | Die nächsten Seiten (31.12.2026, Eigentümer) | „Mache danach mit der Startseite weiter, dann das Atelier, dann die Festtafel, dann die Chefkochseite, jeweils einzelne Videos“. Gelesen: Nach dem Kochbuch bekommen die Küche (Startseite), das Kochatelier, die Festtafel und „Chefkoch & mehr“ je eine eigene Einführung in der App (R5; „Video“ nennt er sie weiterhin), gebaut in dieser Reihenfolge. Welche Handgriffe jede zeigt, hat er nicht gesagt: Vorschlag von Claude (Abschnitt „Einführung in der App“). Damit ist offene Frage 2 für diese fünf Seiten beantwortet. |
+| PRs betreuen und mergen (31.12.2026, Eigentümer) | „Schaue auch immer nach den PRs und merge sie“. Gelesen: Den PR aus dieser Arbeit verfolgt Claude selbst, behebt eine rote CI und mergt bei grüner. Steht im Skill unter „Abschluss der Arbeit“. Ob Claude ohne Auftrag einen neuen PR öffnen darf, hat er damit nicht gesagt. |
 | Kein Ton, echte Icons und Logos (31.12.2026, Eigentümer in einer anderen Sitzung; `AGENTS.md`, PR #4095) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. Sein Wortlaut, wie die andere Sitzung ihn übermittelt hat, und die Deutung stehen in `regeln.md`. |
 | Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
 | Per Skript statt von Hand (31.12.2026, Claude) | Die Videos sind Aufnahmen der laufenden App mit Demo-Daten, gesteuert von einem Drehbuch je Video. Grund: Eine Änderung kostet rund zwei Minuten, und jedes Video lässt sich nach einem Umbau der Oberfläche neu aufnehmen. Vom Eigentümer nicht ausdrücklich bestätigt. |
@@ -75,7 +76,7 @@ aber nie hinter die untere Leiste; bedienen lässt sich weiter nur die Stelle se
 
 **Sätze einrichten (R6, gebaut am 31.12.2026):** Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
 (`src/components/einstellungen/EinfuehrungTexte.js`), je Seite, Schritt und Sprache ein Feld; leer heißt Vorgabe.
-Gespeichert in `appSettings/onboarding` neben dem Testmodus (`src/utils/onboardingSettings.js`; lesen darf jedes
+Gespeichert in `appSettings/onboarding` neben dem Testmodus (`src/utils/einfuehrungSaetze.js`; lesen darf jedes
 Mitglied, schreiben nur ein Admin, `firestore.rules` unverändert). Geschrieben werden nur geänderte Schritte.
 Geprüft gegen die Emulatoren: Ein gespeicherter Satz steht in der Einführung, `{name}` ist ersetzt; eine geleerte
 Sprache und ein geleerter Schritt verschwinden aus dem Speicher, der Testmodus bleibt. Am Bild:
@@ -124,6 +125,22 @@ das Profil öffnet die persönlichen Daten, und die Seite gilt als gesehen; nach
 mehr, und die Kacheln lassen sich wieder bedienen. Ohne eigene Rezepte und Menüs (so sieht es ein neues Mitglied):
 dieselben drei Schritte, im Rahmen steht der Hinweis „Keine Rezepte vorhanden“. Am Bild:
 `chefkoch-einfuehrung-zeitleiste`, `-zu`, `-profil`, hell und dunkel.
+
+**Vorher und nachher** (31.12.2026, `scripts/screenshots/run.sh`, Handy hell, Handy dunkel, Desktop hell): `kochbuch`,
+`kochbuch-karte-aufgedeckt`, `startseite`, `kochatelier-stapel`, `festtafel`, `chefkoch` und `chefkoch-zeitleiste`
+sind Bildpunkt für Bildpunkt gleich wie vor den Einführungen (Commit `cb9845e`): Ohne Einführung sehen die Seiten
+aus wie bisher. `einstellungen-allgemein` ist um den Abschnitt Onboarding gewachsen (Hinweis, „Einführungen für mich
+wieder zeigen“, „Sätze der Einführungen“ mit den fünf Seiten).
+
+**Startdateien** (31.12.2026): Was beim Start der App lädt, prüft die CI nach dem Build (`scripts/startBudget.js`,
+Grenze 352 kB gezippt). `main` lag vor den Einführungen bei 352,0 kB, mit ihnen bei 352,8 kB: Die CI war rot.
+Am Start bleibt von den Einführungen nur die Frage, ob eine dran ist (`src/app/useSeitenEinfuehrung.js`); alles
+andere lädt nach, auch die eigenen Sätze (`src/utils/einfuehrungSaetze.js`). Dazu lädt `src/utils/imageUtils.js`
+nicht mehr mit dem Start: Kacheln und Leisten brauchten daraus nur die Frage, ob ein Bild eine Data-URL ist
+(`src/utils/bildArt.js`), und der Import verkleinert Fotos erst, wenn einer läuft. Stand danach: 350,2 kB, also
+1,8 kB weniger als vor den Einführungen. `src/startBundlePolicy.test.js` hält `imageUtils.js` vom Start fern. Nach
+dem Umbau erneut fotografiert: die Seiten oben bildgleich, bei den Einführungen weicht nur die Animation des
+Rahmens ab; die gebaute App startet (`scripts/startProbe.js`).
 
 **Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen, das Wischen im
 Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),

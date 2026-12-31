@@ -1,6 +1,6 @@
 ---
 name: onboarding-videos
-description: Erstellt, ändert und prüft die Onboarding- und Erklärvideos von brouBook (Bildschirmaufnahmen der App im Handyformat, ohne Ton, mit Text im Bild, Skripte in `scripts/videos/`) und lernt aus jedem Anpassungswunsch des Eigentümers – was er an einem Video ändern will, wird sofort zur Regel für alle weiteren. Nutze diesen Skill IMMER, sobald es um ein Video der App geht – „Onboarding-Video“, „Erklärvideo“, „Clip“, „nimm … auf“, „dreh das neu“, „Drehbuch“, „Einblendung“, „Text im Bild“, ein neues Video zu einer Seite oder Funktion, Neuaufnahmen nach einer Änderung der Oberfläche – und auch bei jeder knappen Rückmeldung zu einem gelieferten Video („der Teilen-Knopf soll …“, „zu schnell“, „das sieht nur ein Admin“, „doch mit Ton“), selbst wenn das Wort Video nicht fällt. Nicht für die Kochschule der App (verlinkte Technik-Videos, `tutorials`) als Programmieraufgabe.
+description: Erstellt, ändert und prüft die Onboarding- und Erklärvideos von brouBook (Bildschirmaufnahmen der App im Handyformat, ohne Ton, mit Text im Bild, Skripte in `scripts/videos/`) und die geführten Einführungen in der App selbst (Onboarding beim ersten Öffnen einer Seite, `src/components/einfuehrung/`; der Eigentümer nennt auch sie „Video“) und lernt aus jedem Anpassungswunsch des Eigentümers – was er an einem Video ändern will, wird sofort zur Regel für alle weiteren. Nutze diesen Skill IMMER, sobald es um ein Video der App geht – „Onboarding-Video“, „Erklärvideo“, „Clip“, „nimm … auf“, „dreh das neu“, „Drehbuch“, „Einblendung“, „Text im Bild“, ein neues Video zu einer Seite oder Funktion, Neuaufnahmen nach einer Änderung der Oberfläche – und auch bei jeder knappen Rückmeldung zu einem gelieferten Video („der Teilen-Knopf soll …“, „zu schnell“, „das sieht nur ein Admin“, „doch mit Ton“), selbst wenn das Wort Video nicht fällt. Nicht für die Kochschule der App (verlinkte Technik-Videos, `tutorials`) als Programmieraufgabe.
 ---
 
 # Onboarding-Videos
@@ -20,6 +20,33 @@ Der Eigentümer ist kein Entwickler. Er sieht ein Video an und sagt knapp, was i
 einmal nötig sein.** Dafür gibt es `regeln.md` neben dieser Datei: Dort steht, was er für alle Videos entschieden
 hat. Der Skill ist so gut, wie diese Datei gepflegt ist – das Lernen (unten) ist deshalb kein Nachgang, sondern der
 wichtigste Teil der Arbeit.
+
+## Zwei Arten von „Video“
+
+Seit dem 31.12.2026 (`regeln.md`, R5) ist das Onboarding eine **Einführung in der App selbst**: Öffnet ein Mitglied
+eine Seite zum ersten Mal, führt sie es Schritt für Schritt durch die echte Seite, und es tippt und wischt selbst.
+Der Eigentümer nennt auch sie „Video“. Sagt er „das Video der Festtafel“, meint er im Zweifel die Einführung.
+Aufgenommene Filme (der Rest dieser Datei) entstehen nur noch, wenn er sie ausdrücklich verlangt (Tracker, Frage 9).
+
+Für die Einführungen gilt dasselbe Lernen wie für die Filme („Aus Anpassungswünschen lernen“): Wortlaut und Deutung
+nach `regeln.md`, die kleinste Änderung, dann zeigen. Anders ist:
+
+- **Wo**: `src/components/einfuehrung/`, je Seite eine Datei mit ihren Schritten, Vorgaben der Sätze in
+  `src/i18n/texte/einfuehrung.js` (Deutsch, Englisch, Französisch). Was ein Schritt angeben kann, steht am Kopf von
+  `SeitenEinfuehrung.js`. Welche Schritte jede Seite hat, wer sie genannt hat und was eine neue Seite braucht, steht
+  im Tracker, Abschnitt „Einführung in der App“.
+- **Sätze** ändert der Eigentümer selbst (Einstellungen › Allgemein, R6). Eine andere Vorgabe oder eine andere Folge
+  von Stellen ist eine Änderung am Code.
+- **Es ist Code der App**: Es gelten die Projektregeln aus `AGENTS.md` (Texte über `src/i18n`, Tokens, Tests, Lint,
+  knip), und es wirkt erst nach Merge und Deploy. Bis er sie freigibt, bleibt jede Einführung hinter
+  Onboarding-Testmodus und Berechtigung.
+- **Prüfen**: an der laufenden App im Handyformat gegen die Emulatoren, nicht am Film. Jeden Schritt selbst gehen,
+  auch: Ein Tipp neben die Stelle bewirkt nichts. Dazu die Bildschirme `<seite>-einfuehrung-<schritt>` mit
+  `scripts/screenshots/run.sh` fotografieren und ansehen (`SEITEN_EINFUEHRUNGEN` in
+  `scripts/screenshots/capture.js`). Ein Probe-Tipp gehört nicht knapp neben „Überspringen“: Der Browser zieht einen
+  Finger-Tipp auf den nächsten Knopf.
+- **Abgeben**: Bilder der Schritte. Dazu in wenigen Zeilen, welche Handgriffe wirklich etwas ändern (eine Stimme
+  im Atelier, ein Rezept in einer Liste) und was nicht geprüft ist (iPhone, Safari).
 
 ## Bevor du etwas aufnimmst
 
@@ -186,4 +213,7 @@ Bau keinen Ersatz, um die Aufnahme nachzustellen: Er kostet mehr als die Aufnahm
   Tests). Eine Regel, die nur in der Sitzung steht, ist beim nächsten Mal weg.
 - Neue Sitzungen starten vom Stand in `main`. Gelernte Regeln wirken dort erst nach dem Merge. Sag das dem
   Eigentümer und frag, ob du den PR öffnen sollst; ohne Auftrag öffnest du keinen.
+- Einen offenen PR aus dieser Arbeit betreust du selbst (Eigentümer am 31.12.2026: „Schaue auch immer nach den PRs
+  und merge sie“): CI verfolgen, Rotes an der Ursache beheben, bei grüner CI mergen und ihm das Ergebnis sagen.
+  Vor dem Merge steht im Tracker nichts mehr, was danach falsch wäre („PR offen“).
 - Die Videos selbst (`videos-out/`) liegen nicht im Repo. Was der Eigentümer behalten soll, bekommt er als Datei.

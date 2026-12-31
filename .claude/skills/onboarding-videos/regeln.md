@@ -197,7 +197,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Ein Fenster der App, das nicht zum Schritt gehört (eine Rückfrage), geht vor: Solange es offen ist, tritt die
     Einführung zurück.
 - **Umgesetzt**: `src/components/einfuehrung/` (`SeitenEinfuehrung.js` führt durch die Schritte, `sperre.js` sperrt
-  den Rest der Seite, je Seite eine Datei mit ihren Schritten: `kochbuch.js`), Sätze in
+  den Rest der Seite, je Seite eine Datei mit ihren Schritten: `kueche.js`, `kochbuch.js`, `festtafel.js`,
+  `atelier.js`, `chefkoch.js`), Sätze in
   `src/i18n/texte/einfuehrung.js`. Wer sie bekommt, entscheidet `src/app/useSeitenEinfuehrung.js`; „gesehen“ steht
   am Profil (`einfuehrungenGesehen`). Einstellungen › Allgemein hat „Einführungen für mich wieder zeigen“. Stand
   je Seite: Tracker, Abschnitt „Einführung in der App“.
@@ -227,7 +228,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Umgesetzt**: Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
   (`src/components/einstellungen/EinfuehrungTexte.js`): je Seite ihre Schritte, je Schritt ein Feld je Sprache. Im
   leeren Feld steht grau die Vorgabe, unter einem gefüllten bleibt sie lesbar. Gespeichert wird neben dem
-  Testmodus (`appSettings/onboarding`, `src/utils/onboardingSettings.js`); die Einführung lädt die eigenen Sätze,
+  Testmodus (`appSettings/onboarding`, `src/utils/einfuehrungSaetze.js`); die Einführung lädt die eigenen Sätze,
   bevor sie beginnt (`src/components/einfuehrung/Einfuehrung.js`). Die Felder entstehen aus
   `src/components/einfuehrung/seiten.js`: Eine neue Einführung steht dort von selbst. Die Vorgaben bleiben in
   `src/i18n/texte/einfuehrung.js`.

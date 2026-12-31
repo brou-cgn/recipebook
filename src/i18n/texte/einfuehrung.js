@@ -37,7 +37,7 @@ export default {
     atelierFilter: 'Tippe auf den Filter: Dort wechselst du die Liste und wählst Speisekategorien.',
     // Chefkoch & mehr (chefkoch.js)
     chefkochZeitleiste: 'Tippe auf „{name}“: Die Zeitleiste zeigt deine Rezepte und Menüs.',
-    chefkochZu: 'Das ist deine Zeitleiste. Tippe noch einmal auf „{name}“, und sie schließt sich wieder.',
+    chefkochZu: 'Das ist deine Zeitleiste. Tippe wieder auf „{name}“, und sie schließt sich.',
     chefkochProfil: 'Tippe auf dein Profil: Dort stehen deine persönlichen Daten und Einstellungen.',
   },
   en: {
