@@ -16,6 +16,7 @@ import {
   limit,
   query,
 } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 import { removeUndefinedFields } from './firestoreUtils';
 
 export const DRINK_WEIGHTS_COLLECTION = 'drinkWeights';
@@ -37,14 +38,14 @@ const snapshotToMap = (snapshot) => {
 const subscribeToCollection = (collectionName, callback) => {
   return onSnapshot(query(collection(db, collectionName), limit(MAX_KATEGORIEN)), (snapshot) => {
     callback(snapshotToMap(snapshot));
-  }, (error) => {
+  }, aboFehler(collectionName, (error) => {
     if (error?.code === 'permission-denied') {
       console.warn(`${collectionName} subscription skipped: permission denied`);
     } else {
       console.error(`Error subscribing to ${collectionName}:`, error);
     }
     callback({});
-  });
+  }));
 };
 
 const setCollectionEntry = async (collectionName, categoryId, data, updatedBy) => {

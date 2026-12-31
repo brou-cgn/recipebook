@@ -1195,6 +1195,19 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Fehler auf den Geräten ohne Personenbezug (Tech-Check M29; functions/shared/fehlerProtokoll.js): fehlerTage zählt je
+    // Berliner Tag, Fehlerart und Ansicht, fehlerFaelle hält die einzelnen Fehler 30 Tage lang mit bereinigtem Text. Die App meldet
+    // sie an die Function meldeFehler, nie direkt hierher.
+    match /fehlerTage/{tag} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /fehlerFaelle/{fallId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // Verbrauch der KI je Berliner Tag, Funktion und Modell, nur Zahlen (Tech-Check F30; functions/shared/kiVerbrauch.js).
     // Zeigt die Recalc-Mail; die App braucht ihn nicht.
     match /kiVerbrauchTage/{tag} {

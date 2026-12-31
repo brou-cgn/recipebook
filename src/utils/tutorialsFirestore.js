@@ -18,6 +18,7 @@ import {
   orderBy,
   limit,
 } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 import { removeUndefinedFields } from './firestoreUtils';
 
 // Mehrfachfelder am Tutorial werden immer als Array normalisiert: alte
@@ -52,10 +53,10 @@ export const subscribeToTutorials = (callback) => {
       tutorials.push({ id: docSnap.id, ...docSnap.data() });
     });
     callback(tutorials);
-  }, (error) => {
+  }, aboFehler('tutorials', (error) => {
     console.error('Error subscribing to tutorials:', error);
     callback([]);
-  });
+  }));
 };
 
 /**

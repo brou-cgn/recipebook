@@ -190,6 +190,12 @@ erzwungen — wo das gilt, steht die Datei dabei.
   um alles in `src/index.js`). Stolpert sie oder kommt ihr Teil der App nicht an, steht dort eine Meldung mit einem Weg
   heraus, statt dass die ganze App weiß wird. Neue Ansichten in `Ansicht.js` sind damit abgedeckt; was jemand dort neu öffnen
   kann, gehört auch in `ort` (`useNavigation.js`), sonst verschwindet die Meldung beim Wechsel nicht.
+- **Fehler auf den Geräten** (Tech-Check M29): Was sonst nur in der Konsole eines Handys stünde, meldet `src/utils/fehlerMeldung.js` an die
+  Function `meldeFehler`, die Recalc-Mail zeigt es am nächsten Morgen. Es kommt von selbst an, wenn eine Ansicht abstürzt, ein Teil der App
+  fehlt oder ein Fehler unbehandelt bleibt. Ein Live-Abo endet dagegen still: `onSnapshot` bekommt als letztes Argument
+  `aboFehler('<Sammlung>', …)` (`src/utils/aboFehler.js`, geprüft durch `aboFehler.test.js`). Eine neue Ansicht gehört in `ANSICHTEN`
+  (`functions/shared/fehlerListen.js`). In den Text eines geworfenen Fehlers gehören keine Namen, Titel oder Eingaben: Was
+  `functions/shared/fehlerText.js` stehen lässt, wird gespeichert.
 - **Ungespeicherte Eingaben** (Tech-Check P73): Rezept- und Menüformular schließen ohne Rückfrage. Was darin stand, holt
   „Rückgängig“ 6 Sekunden lang zurück; startet die App mittendrin neu, steht es wieder im Formular (`src/app/useUngespeicherteEingaben.js`,
   auf dem Gerät höchstens 24 Stunden und nur bis zum Abmelden: `src/utils/eingabenSpeicher.js`). Dafür meldet ein Formular über

@@ -20,6 +20,7 @@ import {
   FieldPath
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
+import { aboFehler } from './aboFehler';
 import { removeUndefinedFields } from './firestoreUtils';
 
 /**
@@ -109,11 +110,11 @@ export const subscribeToMenus = (userId, isAdmin, callback) => {
     });
     teile[index] = menus;
     melde();
-  }, (error) => {
+  }, aboFehler('menus', (error) => {
     console.error('Error subscribing to menus:', error);
     teile[index] = [];
     melde();
-  }));
+  })));
 
   return () => abmelden.forEach((abmelde) => abmelde());
 };

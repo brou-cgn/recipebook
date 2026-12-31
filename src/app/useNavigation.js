@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { merkeAnsicht } from '../utils/fehlerMeldung';
 
 // Bereiche mit eigener Ansicht. Alle anderen Namen zeigen das Kochbuch, auch `seasonalRecipes`
 const EIGENE_ANSICHT = new Set([
@@ -44,6 +45,13 @@ export const formularSchluessel = {
   },
   menueFormular: (formular) => formular && ['menue', formular.menu?.id ?? 'neu', formular.fassung ?? ''].join('|'),
 };
+
+// Was über dem Bereich zu sehen ist, wenn mehreres offen ist: dieselbe Reihenfolge wie in Ansicht.js. Der Name steht in Fehlermeldungen
+// (ANSICHTEN in functions/shared/fehlerListen.js).
+const NAMEN_DARUEBER = [
+  ['isSettingsOpen', 'einstellungen'], ['profil', 'profil'], ['selectedRecipe', 'rezept'], ['tutorialFormular', 'tutorialformular'],
+  ['rezeptFormular', 'rezeptformular'], ['selectedMenu', 'menue'], ['menueFormular', 'menueformular'], ['selectedGroup', 'liste'],
+];
 
 /** Schließt das Rezept, für `oeffne`. Beschreibt darin gerade jemand eine eigene Version, endet auch das. Jedes andere Formular lag darunter und bleibt */
 export const ohneRezept = ({ rezeptFormular }) => ({ selectedRecipe: null, ...(rezeptFormular?.beschreiben && { rezeptFormular: null }) });
@@ -96,6 +104,7 @@ export default function useNavigation(startAnsicht) {
     rezeptFormular && !rezeptFormular.beschreiben ? [rezeptFormular.recipe?.id] : null,
     menueFormular && [menueFormular.menu?.id], tutorialFormular && [tutorialFormular.tutorial?.id],
   ]);
+  merkeAnsicht(NAMEN_DARUEBER.find(([feld]) => offen[feld])?.[1] || currentView);
   // Das Kochbuch bleibt stehen, solange ein Rezept oder Profil darüber offen ist, nur ausgeblendet: Baute es sich beim Zurück neu auf,
   // begänne die Liste kurz oben, spränge zur alten Stelle und lüde alle Bilder neu.
   const kochbuchSteht = !isSettingsOpen && !formularOffen && !selectedMenu && !EIGENE_ANSICHT.has(currentView);

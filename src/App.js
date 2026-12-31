@@ -6,6 +6,7 @@ import { NutritionReferenceProvider } from './contexts/NutritionReferenceContext
 import { RecipeImportQueueProvider } from './contexts/RecipeImportQueueContext';
 import { useSprache, useSpracheFuerNutzer } from './contexts/SpracheContext';
 import { applyDarkModePreference, applyTileSizePreference, getListenUebersetzungen } from './utils/customLists';
+import { merkeAnsicht } from './utils/fehlerMeldung';
 import { isRecoveryNavigation } from './utils/navigationType';
 import AnmeldeSeite from './app/AnmeldeSeite';
 import GeteilteSeite from './app/GeteilteSeite';
@@ -49,6 +50,10 @@ function App() {
     const uhr = setTimeout(() => setStartbildWeg(true), STARTBILD_AUSBLENDEN_MS);
     return () => clearTimeout(uhr);
   }, [startBereit, startbildWeg]);
+
+  // Für Fehlermeldungen; in der App selbst sagt es useNavigation.js
+  if (seite) merkeAnsicht(`link-${seite.art}`);
+  else if (!currentUser) merkeAnsicht(laedt ? 'start' : 'anmeldung');
 
   // Wichtel-Link: Das Token darin ist die Berechtigung. Wer teilnimmt, wartet weder auf die Anmeldung noch auf das Startbild.
   if (seite?.art === 'wichteln') return <GeteilteSeite seite={seite} currentUser={currentUser} onClose={schliesse} />;

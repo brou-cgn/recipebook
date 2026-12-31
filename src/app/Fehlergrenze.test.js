@@ -1,8 +1,10 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { melde } from '../utils/fehlerMeldung';
 import { ladeSeiteNeu } from '../utils/seiteNeuLaden';
 import Fehlergrenze from './Fehlergrenze';
 
+jest.mock('../utils/fehlerMeldung', () => ({ melde: jest.fn() }));
 jest.mock('../utils/seiteNeuLaden', () => ({ ladeSeiteNeu: jest.fn() }));
 
 function Ansicht({ fehler }) {
@@ -34,6 +36,14 @@ describe('Fehlergrenze (Tech-Check P74)', () => {
     expect(knoepfe()).toEqual(['Kochbuch öffnen']);
     fireEvent.click(screen.getByRole('button', { name: 'Kochbuch öffnen' }));
     expect(onKochbuch).toHaveBeenCalledTimes(1);
+  });
+
+  test('meldet den Fehler, den sonst nur die Konsole des Geräts sähe (Tech-Check M29)', () => {
+    erwarteMeldung('kaputt');
+    const fehler = new Error('kaputt');
+    render(<Fehlergrenze><Ansicht fehler={fehler} /></Fehlergrenze>);
+    expect(melde).toHaveBeenCalledTimes(1);
+    expect(melde).toHaveBeenCalledWith('absturz', fehler);
   });
 
   test('kam ein Teil der App nicht an, hilft Neuladen', () => {

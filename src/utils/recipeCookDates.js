@@ -11,6 +11,7 @@
 
 import { db } from '../firebase';
 import { collection, addDoc, query, where, orderBy, limit, getDocs, onSnapshot, Timestamp, doc, deleteDoc } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 import { meldeKochdatenGeaendert } from './kochdatenEreignis';
 
 /**
@@ -180,10 +181,10 @@ export const subscribeCookDates = (recipeId, callback) => {
   const unsubscribe = onSnapshot(
     q,
     (snapshot) => callback(snapshot.docs.map(alsKochdatum).sort((a, b) => b.date - a.date)),
-    (error) => {
+    aboFehler('cookDates', (error) => {
       console.error('Error subscribing to cook dates:', error);
       callback([]);
-    }
+    })
   );
   return unsubscribe;
 };

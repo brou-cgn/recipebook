@@ -38,6 +38,7 @@ Object.assign(exports, require('./handlers/discover'), require('./handlers/follo
     require('./handlers/importVideo'),
     require('./handlers/importScheduled'),
     require('./handlers/loeschfristen'),
+    require('./handlers/fehlerMeldung'),
     require('./handlers/vorschaubilder'),
     require('./handlers/iconPaket'),
     require('./handlers/bildMetadaten'),

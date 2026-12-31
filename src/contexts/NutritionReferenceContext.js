@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { collection, doc, getDoc, getDocs, onSnapshot, limit, query } from 'firebase/firestore';
 import { db } from '../firebase';
+import { aboFehler } from '../utils/aboFehler';
 import {
   NUTRITION_REFERENCE_FIELDS,
   NUTRITION_SOURCE_SUFFIX,
@@ -311,9 +312,9 @@ export function NutritionReferenceProvider({ children, enabled = true }) {
               console.error('Fehler beim Live-Aktualisieren der Nährwert-Referenzen:', error);
             });
         },
-        (error) => {
+        aboFehler('appConfig', (error) => {
           console.error('Nährwert-Referenzen Live-Listener fehlgeschlagen:', error);
-        }
+        })
       ) || (() => {});
     } catch (error) {
       console.error('Nährwert-Referenzen Live-Listener konnte nicht gestartet werden:', error);
